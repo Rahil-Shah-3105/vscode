@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,7 +12,9 @@ export class StableEditorScrollState {
 
 	public static capture(editor: ICodeEditor): StableEditorScrollState {
 		if (editor.getScrollTop() === 0 || editor.hasPendingScrollAnimation()) {
+			consoleObservableLogger.debug(`>>> Entering capture(editor=${editor})`);
 			// Never mess with the scroll top if the editor is at the top of the file or if there is a pending scroll animation
+			consoleObservableLogger.debug(`<<< Exiting capture(editor=${editor})`);
 			return new StableEditorScrollState(editor.getScrollTop(), editor.getContentHeight(), null, 0, null);
 		}
 
@@ -21,6 +24,7 @@ export class StableEditorScrollState {
 		if (visibleRanges.length > 0) {
 			visiblePosition = visibleRanges[0].getStartPosition();
 			const visiblePositionScrollTop = editor.getTopForPosition(visiblePosition.lineNumber, visiblePosition.column);
+			consoleObservableLogger.debug(`capture(editor=${editor}): visiblePositionScrollTop → ${visiblePositionScrollTop}`);
 			visiblePositionScrollDelta = editor.getScrollTop() - visiblePositionScrollTop;
 		}
 		return new StableEditorScrollState(editor.getScrollTop(), editor.getContentHeight(), visiblePosition, visiblePositionScrollDelta, editor.getPosition());
@@ -33,27 +37,33 @@ export class StableEditorScrollState {
 		private readonly _visiblePositionScrollDelta: number,
 		private readonly _cursorPosition: Position | null,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_initialScrollTop=${_initialScrollTop},_initialContentHeight=${_initialContentHeight},_visiblePosition=${_visiblePosition},_visiblePositionScrollDelta=${_visiblePositionScrollDelta},_cursorPosition=${_cursorPosition})`);
 	}
 
 	public restore(editor: ICodeEditor): void {
 		if (this._initialContentHeight === editor.getContentHeight() && this._initialScrollTop === editor.getScrollTop()) {
+			consoleObservableLogger.debug(`>>> Entering restore(editor=${editor})`);
 			// The editor's content height and scroll top haven't changed, so we don't need to do anything
+			consoleObservableLogger.debug(`<<< Exiting restore(editor=${editor})`);
 			return;
 		}
 
 		if (this._visiblePosition) {
 			const visiblePositionScrollTop = editor.getTopForPosition(this._visiblePosition.lineNumber, this._visiblePosition.column);
+			consoleObservableLogger.debug(`restore(editor=${editor}): visiblePositionScrollTop → ${visiblePositionScrollTop}`);
 			editor.setScrollTop(visiblePositionScrollTop + this._visiblePositionScrollDelta);
 		}
 	}
 
 	public restoreRelativeVerticalPositionOfCursor(editor: ICodeEditor): void {
 		if (this._initialContentHeight === editor.getContentHeight() && this._initialScrollTop === editor.getScrollTop()) {
+			consoleObservableLogger.debug(`>>> Entering restoreRelativeVerticalPositionOfCursor(editor=${editor})`);
 			// The editor's content height and scroll top haven't changed, so we don't need to do anything
 			return;
 		}
 
 		const currentCursorPosition = editor.getPosition();
+		consoleObservableLogger.debug(`restoreRelativeVerticalPositionOfCursor(editor=${editor}): currentCursorPosition → ${currentCursorPosition}`);
 
 		if (!this._cursorPosition || !currentCursorPosition) {
 			return;
@@ -61,6 +71,7 @@ export class StableEditorScrollState {
 
 		const offset = editor.getTopForLineNumber(currentCursorPosition.lineNumber) - editor.getTopForLineNumber(this._cursorPosition.lineNumber);
 		editor.setScrollTop(editor.getScrollTop() + offset, ScrollType.Immediate);
+		consoleObservableLogger.debug(`restoreRelativeVerticalPositionOfCursor(editor=${editor}): offset → ${offset}`);
 	}
 }
 
@@ -90,6 +101,7 @@ export class StableEditorBottomScrollState {
 		private readonly _visiblePosition: Position | null,
 		private readonly _visiblePositionScrollDelta: number,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_initialScrollTop=${_initialScrollTop},_initialContentHeight=${_initialContentHeight},_visiblePosition=${_visiblePosition},_visiblePositionScrollDelta=${_visiblePositionScrollDelta})`);
 	}
 
 	public restore(editor: ICodeEditor): void {
@@ -101,6 +113,7 @@ export class StableEditorBottomScrollState {
 		if (this._visiblePosition) {
 			const visiblePositionScrollBottom = editor.getBottomForLineNumber(this._visiblePosition.lineNumber);
 			editor.setScrollTop(visiblePositionScrollBottom - this._visiblePositionScrollDelta, ScrollType.Immediate);
+			consoleObservableLogger.debug(`restore(editor=${editor}): visiblePositionScrollBottom → ${visiblePositionScrollBottom}`);
 		}
 	}
 }

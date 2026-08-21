@@ -102,31 +102,54 @@ export class NullAgentHostCustomizationService implements IAgentHostCustomizatio
 	readonly onDidChangeCustomAgents = Event.None;
 	readonly onDidChangeCustomizations = Event.None;
 	getCustomAgents(_sessionResource: URI): readonly AgentCustomization[] {
+		_entries.debug(`>>> Entering getCustomAgents(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getCustomAgents(_sessionResource=${_sessionResource})`);
 		return [];
 	}
 	getCustomizations(_sessionResource: URI): readonly Customization[] {
+		_entries.debug(`>>> Entering getCustomizations(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getCustomizations(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getCustomizations(sessionResource=${sessionResource})`);
 		return [];
 	}
 	getFolderPickerDecision(_sessionResource: URI): ISessionFolderPickerDecision | undefined {
+		_entries.debug(`>>> Entering getFolderPickerDecision(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getFolderPickerDecision(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getFolderPickerDecision(sessionResource=${sessionResource})`);
 		return undefined;
 	}
 	getWorkingDirectory(sessionResource: URI): string | undefined {
+		_entries.debug(`>>> Entering getWorkingDirectory(sessionResource=${sessionResource})`);
+		_entries.debug(`<<< Exiting getWorkingDirectory(sessionResource=${sessionResource})`);
 		return undefined;
 	}
 	getWorkingDirectories(_sessionResource: URI): readonly string[] {
+		_entries.debug(`>>> Entering getWorkingDirectories(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getWorkingDirectories(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getWorkingDirectories(sessionResource=${sessionResource})`);
 		return [];
 	}
 	getMcpServers(_sessionResource: URI): readonly IAgentHostMcpServer[] {
+		_entries.debug(`>>> Entering getMcpServers(_sessionResource=${_sessionResource})`);
+		_entries.debug(`<<< Exiting getMcpServers(sessionResource=${sessionResource})`);
 		return [];
 	}
 	addMcpServer(_sessionResource: URI, _name: string, _config: IMcpServerConfiguration): void {
+		_entries.debug(`>>> Entering addMcpServer(_sessionResource=${_sessionResource},_name=${_name},_config=${_config})`);
 		// no-op
+		_entries.debug(`<<< Exiting addMcpServer(_sessionResource=${_sessionResource},_name=${_name},_config=${_config})`);
+		_entries.debug(`>>> Entering addMcpServer(sessionResource=${sessionResource},name=${name},config=${config})`);
+		_entries.debug(`<<< Exiting addMcpServer(sessionResource=${sessionResource},name=${name},config=${config})`);
 	}
 	authenticateMcpServer(_sessionResource: URI, _serverId: string): Promise<boolean> {
+		_entries.debug(`>>> Entering authenticateMcpServer(_sessionResource=${_sessionResource},_serverId=${_serverId})`);
+		_entries.debug(`<<< Exiting authenticateMcpServer(_sessionResource=${_sessionResource},_serverId=${_serverId})`);
 		return Promise.resolve(false);
 	}
 	setCustomizationEnablement(_sessionResource: URI, _customizationId: string, _currentEnablement: readonly CustomizationEnablement[] | undefined, _kind: CustomizationEnablementKind, _enabled: boolean): void {
+		_entries.debug(`>>> Entering setCustomizationEnablement(_sessionResource=${_sessionResource},_customizationId=${_customizationId},_currentEnablement=${_currentEnablement},_kind=${_kind},_enabled=${_enabled})`);
 		// no-op
+		_entries.debug(`<<< Exiting setCustomizationEnablement(_sessionResource=${_sessionResource},_customizationId=${_customizationId},_currentEnablement=${_currentEnablement},_kind=${_kind},_enabled=${_enabled})`);
 	}
 	async showMcpServerLog(_sessionResource: URI, _serverId: string, beforeShow?: () => Promise<void>): Promise<void> {
 		await beforeShow?.();
@@ -169,6 +192,7 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 		protected readonly _logService: ILogService,
 	) {
 		super();
+		_entries.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_logService=${_logService})`);
 		this._mcpLogRegistry = this._register(this._instantiationService.createInstance(AgentHostMcpServerLogRegistry));
 		this._register(this.onDidChangeCustomizations(() => this._recordMcpDiagnostics()));
 	}
@@ -176,6 +200,8 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 	protected abstract _resolveTarget(sessionResource: URI): IAgentHostCustomizationTarget | undefined;
 
 	getCustomAgents(sessionResource: URI): readonly AgentCustomization[] {
+		_entries.debug(`>>> Entering _resolveTarget(sessionResource=${sessionResource})`);
+		_entries.debug(`<<< Exiting _resolveTarget(sessionResource=${sessionResource})`);
 		return getEffectiveAgents(this._resolveTarget(sessionResource)?.customizations);
 	}
 
@@ -221,10 +247,12 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 
 	showMcpServerLog(sessionResource: URI, serverId: string, beforeShow?: () => Promise<void>): Promise<void> {
 		const target = this._resolveTarget(sessionResource);
+		_entries.debug(`showMcpServerLog(sessionResource=${sessionResource},serverId=${serverId},beforeShow=${beforeShow}): target → ${target}`);
 		if (!target) {
 			return Promise.resolve();
 		}
 		const entry = flattenMcpServerCustomizations(target.customizations).find(({ server }) => this._scopedMcpServerId(sessionResource, server.id) === serverId);
+		_entries.debug(`showMcpServerLog(sessionResource=${sessionResource},serverId=${serverId},beforeShow=${beforeShow}): entry → ${entry}`);
 		if (!entry) {
 			return Promise.resolve();
 		}
@@ -232,6 +260,7 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 		// Ensure the session is tracked and its channels exist, then reveal.
 		this._trackMcpDiagnostics(sessionResource, target);
 		const channelId = this._mcpLogRegistry.record({ sessionResource, rawId: server.id, name: server.name, enabled: isCustomizationEnabled(server) && (!plugin || isCustomizationEnabled(plugin)), state: server.state });
+		_entries.debug(`showMcpServerLog(sessionResource=${sessionResource},serverId=${serverId},beforeShow=${beforeShow}): channelId → ${channelId}`);
 		return this._mcpLogRegistry.show(channelId, beforeShow);
 	}
 
@@ -243,31 +272,40 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 	private _trackMcpDiagnostics(sessionResource: URI, target: IAgentHostCustomizationTarget): void {
 		this._mcpDiagnosticSessions.add(sessionResource);
 		for (const { server, plugin } of flattenMcpServerCustomizations(target.customizations)) {
+			_entries.debug(`>>> Entering _trackMcpDiagnostics(sessionResource=${sessionResource},target=${target})`);
 			this._mcpLogRegistry.record({ sessionResource, rawId: server.id, name: server.name, enabled: isCustomizationEnabled(server) && (!plugin || isCustomizationEnabled(plugin)), state: server.state });
+			_entries.debug(`<<< Exiting _trackMcpDiagnostics(sessionResource=${sessionResource},target=${target})`);
+			_entries.debug(`<<< Exiting flattenMcpServerCustomizations(customizations=${customizations})`);
 		}
 	}
 
 	/** Re-records every tracked session's MCP server states (on any customizations change). */
 	private _recordMcpDiagnostics(): void {
 		for (const sessionResource of this._mcpDiagnosticSessions) {
+			_entries.debug('>>> Entering _recordMcpDiagnostics()');
 			const target = this._resolveTarget(sessionResource);
 			if (!target) {
+				_entries.debug(`_recordMcpDiagnostics(): target → ${target}`);
 				continue;
 			}
 			for (const { server, plugin } of flattenMcpServerCustomizations(target.customizations)) {
 				this._mcpLogRegistry.record({ sessionResource, rawId: server.id, name: server.name, enabled: isCustomizationEnabled(server) && (!plugin || isCustomizationEnabled(plugin)), state: server.state });
+				_entries.debug('<<< Exiting _recordMcpDiagnostics()');
 			}
 		}
 	}
 
 	/** Stops mirroring and disposes all MCP diagnostics channels for a session that is going away. */
 	protected _disposeMcpDiagnostics(sessionResource: URI): void {
+		_entries.debug(`>>> Entering _disposeMcpDiagnostics(sessionResource=${sessionResource})`);
 		this._mcpDiagnosticSessions.delete(sessionResource);
 		this._mcpLogRegistry.disposeForSession(sessionResource);
+		_entries.debug(`<<< Exiting _disposeMcpDiagnostics(sessionResource=${sessionResource})`);
 	}
 
 	addMcpServer(sessionResource: URI, name: string, config: IMcpServerConfiguration): void {
 		const target = this._resolveTarget(sessionResource);
+		_entries.debug(`addMcpServer(sessionResource=${sessionResource},name=${name},config=${config}): target → ${target}`);
 		const existingServers = target?.rootConfig?.values?.[AgentHostMcpServersConfigKey];
 		if (!target || !target.rootConfig) {
 			return;
@@ -311,11 +349,13 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 
 	setCustomizationEnablement(sessionResource: URI, customizationId: string, currentEnablement: readonly CustomizationEnablement[] | undefined, kind: CustomizationEnablementKind, enabled: boolean): void {
 		const target = this._resolveTarget(sessionResource);
+		_entries.debug(`setCustomizationEnablement(sessionResource=${sessionResource},customizationId=${customizationId},currentEnablement=${currentEnablement},kind=${kind},enabled=${enabled}): target → ${target}`);
 		if (!target) {
 			this._logService.warn(`[AgentHostCustomizationService] Cannot change enablement for '${customizationId}' because its session is unavailable.`);
 			return;
 		}
 		const customization = this._findCustomization(target.customizations, customizationId);
+		_entries.debug(`setCustomizationEnablement(sessionResource=${sessionResource},customizationId=${customizationId},currentEnablement=${currentEnablement},kind=${kind},enabled=${enabled}): customization → ${customization}`);
 		if (!customization) {
 			this._logService.warn(`[AgentHostCustomizationService] Cannot change enablement for unavailable customization '${customizationId}'.`);
 			return;
@@ -325,6 +365,8 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 			: { kind, enabled };
 		if (!entry) {
 			this._logService.warn(`[AgentHostCustomizationService] Cannot set workspace enablement for '${customizationId}' without a working directory.`);
+			_entries.debug(`>>> Entering _workspaceEnablementEntry(target=${target},enabled=${enabled})`);
+			_entries.debug(`<<< Exiting _workspaceEnablementEntry(target=${target},enabled=${enabled})`);
 			return;
 		}
 		target.setCustomizationEnablement(customization.id, withCustomizationEnablement(currentEnablement, kind, entry));
@@ -336,24 +378,32 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 	}
 
 	protected _fireCustomAgentsChanged(): void {
+		_entries.debug('>>> Entering _fireCustomAgentsChanged()');
 		this._onDidChangeCustomAgents.fire();
+		_entries.debug('<<< Exiting _fireCustomAgentsChanged()');
 	}
 
 	protected _fireCustomizationsChanged(): void {
+		_entries.debug('>>> Entering _fireCustomizationsChanged()');
 		this._onDidChangeCustomizations.fire();
+		_entries.debug('<<< Exiting _fireCustomizationsChanged()');
 	}
 
 	private _findMcpServer(customizations: readonly Customization[], serverId: string): McpServerCustomization | undefined {
 		for (const { server } of flattenMcpServerCustomizations(customizations)) {
+			_entries.debug(`>>> Entering _findMcpServer(customizations=${customizations},serverId=${serverId})`);
 			if (server.id === serverId || this._isScopedMcpServerIdForRawId(serverId, server.id)) {
 				return server;
 			}
+			_entries.debug(`<<< Exiting _findMcpServer(customizations=${customizations},serverId=${serverId})`);
+			_entries.debug(`>>> Entering flattenMcpServerCustomizations(customizations=${customizations})`);
 		}
 		return undefined;
 	}
 
 	private _findCustomization(customizations: readonly Customization[], customizationId: string): { readonly id: string } | undefined {
 		for (const customization of customizations) {
+			_entries.debug(`>>> Entering _findCustomization(customizations=${customizations},customizationId=${customizationId})`);
 			if (customization.id === customizationId || this._isScopedMcpServerIdForRawId(customizationId, customization.id)) {
 				return customization;
 			}
@@ -366,11 +416,16 @@ export abstract class AbstractAgentHostCustomizationService extends Disposable i
 	}
 
 	protected _scopedMcpServerId(sessionResource: URI, rawId: string): string {
+		_entries.debug(`>>> Entering _scopedMcpServerId(sessionResource=${sessionResource},rawId=${rawId})`);
+		_entries.debug(`<<< Exiting _scopedMcpServerId(sessionResource=${sessionResource},rawId=${rawId})`);
 		return `${sessionResource.authority}/${rawId}`;
 	}
 
 	private _isScopedMcpServerIdForRawId(serverId: string, rawId: string): boolean {
+		_entries.debug(`>>> Entering _isScopedMcpServerIdForRawId(serverId=${serverId},rawId=${rawId})`);
 		const separator = serverId.indexOf('/');
+		_entries.debug(`_isScopedMcpServerIdForRawId(serverId=${serverId},rawId=${rawId}): separator → ${separator}`);
+		_entries.debug(`<<< Exiting _isScopedMcpServerIdForRawId(serverId=${serverId},rawId=${rawId})`);
 		return separator >= 0 && serverId.slice(separator + 1) === rawId;
 	}
 }
@@ -390,6 +445,8 @@ export interface IMcpServerCustomizationEntry {
 
 /** Every MCP server customization in a session, including duplicates of the same server. */
 export function flattenMcpServerCustomizations(customizations: readonly Customization[]): readonly IMcpServerCustomizationEntry[] {
+	_entries.debug(`>>> Entering flattenMcpServerCustomizations(customizations=${customizations})`);
+	_entries.debug(`<<< Exiting flattenMcpServerCustomizations(customizations=${customizations})`);
 	return customizations.flatMap((customization): IMcpServerCustomizationEntry[] => customization.type === CustomizationType.McpServer
 		? [{ server: customization, isTopLevel: true }]
 		: customization.children?.filter(child => child.type === CustomizationType.McpServer).map(server => ({
@@ -415,8 +472,10 @@ export function flattenMcpServerCustomizations(customizations: readonly Customiz
  */
 export function getPresentableMcpServerCustomizations(customizations: readonly Customization[]): readonly IMcpServerCustomizationEntry[] {
 	const entries = flattenMcpServerCustomizations(customizations);
+	_entries.debug(`getPresentableMcpServerCustomizations(customizations=${customizations}): entries → ${entries}`);
 	const topLevelNames = new Set<string>();
 	for (const entry of entries) {
+		_entries.debug(`>>> Entering getPresentableMcpServerCustomizations(customizations=${customizations})`);
 		if (entry.isTopLevel) {
 			topLevelNames.add(entry.server.name);
 		}
@@ -440,6 +499,7 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 		@IAgentHostActiveClientService private readonly _activeClientService: IAgentHostActiveClientService,
 	) {
 		super(instantiationService, logService);
+		_entries.debug(`>>> Entering constructor(_connectionsService=${_connectionsService},_provisionalSessionService=${_provisionalSessionService},instantiationService=${instantiationService},logService=${logService},_chatService=${_chatService},_activeClientService=${_activeClientService})`);
 
 		this._register(this._connectionsService.ambientConnection.onDidAction(envelope => {
 			switch (envelope.action.type) {
@@ -453,8 +513,11 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 		}));
 		this._register(this._provisionalSessionService.onDidChange(sessionResource => {
 			const existing = this._sessionStateSubscriptions.get(sessionResource);
+			_entries.debug(`constructor(_connectionsService=${_connectionsService},_provisionalSessionService=${_provisionalSessionService},instantiationService=${instantiationService},logService=${logService},_chatService=${_chatService},_activeClientService=${_activeClientService}): existing → ${existing}`);
 			const currentBackend = this._provisionalSessionService.get(sessionResource);
 			if (existing && existing.backendSession.toString() !== currentBackend?.toString()) {
+				_entries.info(`constructor(_connectionsService=${_connectionsService}, _provisionalSessionService=${_provisionalSessionService}, instantiationService=${instantiationService}, logService=${logService}, _chatService=${_chatService}, _activeClientService=${_activeClientService}): API call took ${Date.now() - _start} ms`);
+				_entries.debug(`constructor(_connectionsService=${_connectionsService},_provisionalSessionService=${_provisionalSessionService},instantiationService=${instantiationService},logService=${logService},_chatService=${_chatService},_activeClientService=${_activeClientService}): currentBackend → ${currentBackend}`);
 				this._disposeMcpDiagnostics(sessionResource);
 			}
 			this._sessionStateSubscriptions.deleteAndDispose(sessionResource);
@@ -468,15 +531,19 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 			}
 			this._fireCustomizationsChanged();
 			this._fireCustomAgentsChanged();
+			_entries.debug(`<<< Exiting constructor(_connectionsService=${_connectionsService},_provisionalSessionService=${_provisionalSessionService},instantiationService=${instantiationService},logService=${logService},_chatService=${_chatService},_activeClientService=${_activeClientService})`);
 		}));
 	}
 
 	protected override _resolveTarget(sessionResource: URI): IAgentHostCustomizationTarget | undefined {
 		const target = this._resolveSessionTarget(sessionResource);
+		_entries.debug(`_resolveTarget(sessionResource=${sessionResource}): target → ${target}`);
 		if (!target) {
+			_entries.debug(`>>> Entering _resolveTarget(sessionResource=${sessionResource})`);
 			return undefined;
 		}
 		const sessionState = this._readSessionState(sessionResource);
+		_entries.debug(`_resolveTarget(sessionResource=${sessionResource}): sessionState → ${sessionState}`);
 		const rootState = target.connection.rootState.value;
 		const channel = target.backendSession.toString();
 		return {
@@ -509,6 +576,7 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 				return Promise.resolve();
 			},
 			setRootConfigValue: (property, value) => {
+				_entries.debug(`_resolveTarget(sessionResource=${sessionResource}): channel → ${channel}`);
 				target.connection.dispatch(ROOT_STATE_URI, {
 					type: ActionType.RootConfigChanged,
 					config: { [property]: value },
@@ -518,14 +586,21 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 	}
 
 	private _readSessionState(sessionResource: URI): SessionState | undefined {
+		_entries.debug(`>>> Entering _readSessionState(sessionResource=${sessionResource})`);
 		const target = this._resolveSessionTarget(sessionResource);
+		_entries.debug(`_readSessionState(sessionResource=${sessionResource}): target → ${target}`);
 		const value = target ? this._ensureSessionStateSubscription(sessionResource, target)?.sub.value : undefined;
+		_entries.debug(`_readSessionState(sessionResource=${sessionResource}): value → ${value}`);
+		_entries.debug(`<<< Exiting _readSessionState(sessionResource=${sessionResource})`);
 		return value && !(value instanceof Error) ? value : undefined;
 	}
 
 	private _ensureSessionStateSubscription(sessionResource: URI, target: IAgentHostSessionResolution): (IDisposable & { readonly connection: IAgentConnection; readonly backendSession: URI; readonly sub: IAgentSubscription<SessionState> }) | undefined {
 		const existing = this._sessionStateSubscriptions.get(sessionResource);
+		_entries.debug(`_ensureSessionStateSubscription(sessionResource=${sessionResource},target=${target}): existing → ${existing}`);
 		if (existing?.backendSession.toString() === target.backendSession.toString() && existing.connection === target.connection) {
+			_entries.debug(`>>> Entering _ensureSessionStateSubscription(sessionResource=${sessionResource},target=${target})`);
+			_entries.debug(`<<< Exiting _ensureSessionStateSubscription(sessionResource=${sessionResource},target=${target})`);
 			return existing;
 		}
 
@@ -542,9 +617,12 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 			dispose: () => {
 				listener.dispose();
 				ref.dispose();
+				_entries.debug('>>> Entering dispose()');
+				_entries.debug('<<< Exiting dispose()');
 			},
 		};
 		this._sessionStateSubscriptions.set(sessionResource, entry);
+		_entries.debug(`_ensureSessionStateSubscription(sessionResource=${sessionResource},target=${target}): listener → ${listener}`);
 		return entry;
 	}
 
@@ -555,8 +633,11 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 	 */
 	private _resolveSessionTarget(sessionResource: URI): IAgentHostSessionResolution | undefined {
 		const provisionalSession = this._provisionalSessionService.get(sessionResource);
+		_entries.debug(`_resolveSessionTarget(sessionResource=${sessionResource}): provisionalSession → ${provisionalSession}`);
 		if (provisionalSession) {
+			_entries.debug(`>>> Entering _resolveSessionTarget(sessionResource=${sessionResource})`); const _start = Date.now();
 			// Provisional (untitled) sessions are always backed by the ambient host.
+			_entries.debug(`<<< Exiting _resolveSessionTarget(sessionResource=${sessionResource})`);
 			return { connection: this._connectionsService.ambientConnection, backendSession: provisionalSession };
 		}
 
@@ -564,6 +645,7 @@ class WorkbenchAgentHostCustomizationService extends AbstractAgentHostCustomizat
 			return undefined;
 		}
 
+		_entries.info(`_resolveSessionTarget(sessionResource=${sessionResource}): API call took ${Date.now() - _start} ms`);
 		return this._connectionsService.resolveSessionResource(sessionResource);
 	}
 }
@@ -605,7 +687,9 @@ class AgentHostMcpServerLogRegistry extends Disposable {
 	record(server: { readonly sessionResource: URI; readonly rawId: string; readonly name: string; readonly enabled: boolean; readonly state: McpServerState }): string {
 		const sessionKey = server.sessionResource.toString();
 		const channelId = channelIdForMcpServer(sessionKey, server.rawId);
+		_entries.debug(`record(server=${server}): channelId → ${channelId}`);
 		let entry = this._entries.get(channelId);
+		_entries.debug(`>>> Entering record(server=${server})`);
 		if (!entry) {
 			const logger = this._loggerService.createLogger(channelId, {
 				hidden: true,
@@ -615,11 +699,13 @@ class AgentHostMcpServerLogRegistry extends Disposable {
 			// deregistered is reused as a no-op instance, so deregister on dispose.
 			const dispose = () => {
 				logger.dispose();
+				_entries.debug(`record(server=${server}): logger → ${logger}`);
 				this._loggerService.deregisterLogger(channelId);
 			};
 			entry = { logger, dispose, lastSignature: undefined };
 			this._entries.set(channelId, entry);
 			let group = this._bySession.get(sessionKey);
+			_entries.debug(`record(server=${server}): group → ${group}`);
 			if (!group) {
 				group = new Set();
 				this._bySession.set(sessionKey, group);
@@ -636,6 +722,7 @@ class AgentHostMcpServerLogRegistry extends Disposable {
 				entry.logger.info(message);
 			}
 		}
+		_entries.debug(`<<< Exiting record(server=${server})`);
 		return channelId;
 	}
 
@@ -651,7 +738,9 @@ class AgentHostMcpServerLogRegistry extends Disposable {
 
 	/** Disposes every channel/logger owned by `sessionResource` (session teardown). */
 	disposeForSession(sessionResource: URI): void {
+		_entries.debug(`>>> Entering disposeForSession(sessionResource=${sessionResource})`);
 		this._disposeSessionKey(sessionResource.toString());
+		_entries.debug(`<<< Exiting disposeForSession(sessionResource=${sessionResource})`);
 	}
 
 	private _disposeSessionKey(sessionKey: string): void {
@@ -689,6 +778,8 @@ function channelIdForMcpServer(sessionKey: string, rawId: string): string {
  */
 function describeMcpServerState(name: string, enabled: boolean, state: McpServerState): { signature: string; message: string; isError: boolean } {
 	if (!enabled) {
+		_entries.debug(`>>> Entering describeMcpServerState(name=${name},enabled=${enabled},state=${state})`);
+		_entries.debug(`<<< Exiting describeMcpServerState(name=${name},enabled=${enabled},state=${state})`);
 		return { signature: 'disabled', message: localize('agentHost.mcpServer.disabled', "Server '{0}' is disabled", name), isError: false };
 	}
 	switch (state.kind) {

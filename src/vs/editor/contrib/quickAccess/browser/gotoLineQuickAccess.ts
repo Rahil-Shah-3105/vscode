@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,11 +29,15 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 
 	constructor() {
 		super({ canAcceptInBackground: true });
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	protected abstract readonly storageService: IStorageService;
 
 	private get useZeroBasedOffset() {
+		consoleObservableLogger.debug('>>> Entering useZeroBasedOffset()');
+		consoleObservableLogger.debug('<<< Exiting useZeroBasedOffset()');
 		return this.storageService.getBoolean(
 			AbstractGotoLineQuickAccessProvider.ZERO_BASED_OFFSET_STORAGE_KEY,
 			StorageScope.APPLICATION,
@@ -48,11 +53,16 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 	}
 
 	protected provideWithoutTextEditor(picker: IQuickPick<IGotoLineQuickPickItem, { useSeparators: true }>): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering provideWithoutTextEditor(picker=${picker})`);
 		const label = localize('gotoLine.noEditor', "Open a text editor first to go to a line or an offset.");
+		consoleObservableLogger.debug(`provideWithoutTextEditor(picker=${picker}): label → ${label}`);
 
 		picker.items = [{ label }];
+		consoleObservableLogger.debug(`provideWithoutTextEditor(picker=${picker}): picker.items → ${picker.items}`);
+		consoleObservableLogger.debug(`provideWithoutTextEditor(picker=${picker}): picker.ariaLabel → ${picker.ariaLabel}`);
 		picker.ariaLabel = label;
 
+		consoleObservableLogger.debug(`<<< Exiting provideWithoutTextEditor(picker=${picker})`);
 		return Disposable.None;
 	}
 
@@ -89,12 +99,15 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 
 		// React to picker changes
 		const updatePickerAndEditor = () => {
+			consoleObservableLogger.debug('>>> Entering updatePickerAndEditor()');
 			const inputText = picker.value.trim().substring(AbstractGotoLineQuickAccessProvider.GO_TO_LINE_PREFIX.length);
 			const { inOffsetMode, lineNumber, column, label } = this.parsePosition(editor, inputText);
+			consoleObservableLogger.debug(`updatePickerAndEditor(): inputText → ${inputText}`);
 
 			// Show toggle only when input text starts with '::'.
 			picker.buttons = inOffsetMode ? [offsetButton] : [];
 
+			consoleObservableLogger.debug(`updatePickerAndEditor(): picker.buttons → ${picker.buttons}`);
 			// Picker
 			picker.items = [{
 				lineNumber,
@@ -107,16 +120,19 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 
 			// Clear decorations for invalid range
 			if (!lineNumber) {
+				consoleObservableLogger.debug(`updatePickerAndEditor(): picker.items → ${picker.items}`);
 				this.clearDecorations(editor);
 				return;
 			}
 
 			// Reveal
 			const range = this.toRange(lineNumber, column);
+			consoleObservableLogger.debug(`updatePickerAndEditor(): range → ${range}`);
 			editor.revealRangeInCenter(range, ScrollType.Smooth);
 
 			// Decorate
 			this.addDecorations(editor, range);
+			consoleObservableLogger.debug('<<< Exiting updatePickerAndEditor()');
 		};
 
 		disposables.add(picker.onDidTriggerButton(button => {
@@ -145,6 +161,8 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 	}
 
 	private toRange(lineNumber = 1, column = 1): IRange {
+		consoleObservableLogger.debug(`>>> Entering toRange(lineNumber=${lineNumber},column=${column})`);
+		consoleObservableLogger.debug(`<<< Exiting toRange(lineNumber=${lineNumber},column=${column})`);
 		return {
 			startLineNumber: lineNumber,
 			startColumn: column,
@@ -155,7 +173,9 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 
 	protected parsePosition(editor: IEditor, value: string): Partial<IPosition> & { inOffsetMode?: boolean; label: string } {
 		const model = this.getModel(editor);
+		consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering parsePosition(editor=${editor},value=${value})`);
 			return {
 				label: localize('gotoLine.noEditor', "Open a text editor first to go to a line or an offset.")
 			};
@@ -164,7 +184,9 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 		// Support ::<offset> notation to navigate to a specific offset in the model.
 		if (value.startsWith(':')) {
 			let offset = parseInt(value.substring(1), 10);
+			consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): offset → ${offset}`);
 			const maxOffset = model.getValueLength();
+			consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): maxOffset → ${maxOffset}`);
 			if (isNaN(offset)) {
 				// No valid offset specified.
 				return {
@@ -204,6 +226,9 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 			const maxLine = model.getLineCount();
 			let lineNumber = parseInt(parts[0]?.trim(), 10);
 			if (parts.length < 1 || isNaN(lineNumber)) {
+				consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): lineNumber → ${lineNumber}`);
+				consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): maxLine → ${maxLine}`);
+				consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): parts → ${parts}`);
 				return {
 					label: localize('gotoLine.linePrompt', "Type a line number to go to (from 1 to {0}).", maxLine)
 				};
@@ -220,6 +245,9 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 
 			let column = parseInt(parts[1]?.trim(), 10);
 			if (parts.length < 2 || isNaN(column)) {
+				consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): maxColumn → ${maxColumn}`);
+				consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): lineContent → ${lineContent}`);
+				consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): tabSize → ${tabSize}`);
 				return {
 					lineNumber,
 					column: 1,
@@ -234,6 +262,7 @@ export abstract class AbstractGotoLineQuickAccessProvider extends AbstractEditor
 			column = Math.min(Math.max(1, column), maxColumn);
 
 			const realColumn = CursorColumns.columnFromVisibleColumn(lineContent, column - 1, tabSize);
+			consoleObservableLogger.debug(`parsePosition(editor=${editor},value=${value}): column → ${column}`);
 			return {
 				lineNumber,
 				column: realColumn,

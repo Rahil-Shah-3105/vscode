@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ export interface IAgentFeedbackContext {
 
 export function changeMatchesResource(change: ISessionFileChange, resourceUri: URI): boolean {
 	if (isIChatSessionFileChange2(change)) {
+		consoleObservableLogger.debug(`>>> Entering changeMatchesResource(change=${change},resourceUri=${resourceUri})`);
 		return isEqual(change.uri, resourceUri)
 			|| isEqual(change.modifiedUri, resourceUri)
 			|| isEqual(change.originalUri, resourceUri);
@@ -127,29 +129,39 @@ function getDiffHunks(
 		modifiedLines.pop();
 	}
 
+	consoleObservableLogger.debug(`>>> Entering groupChanges(changes=${changes})`);
+	consoleObservableLogger.debug(`<<< Exiting groupChanges(changes=${changes})`);
 	return relevantGroups.map(group => renderHunkGroup(group, originalLines, modifiedLines, originalEndsWithNewline, modifiedEndsWithNewline)).join('\n');
 }
 
 function getContainingDiffEditor(editor: ICodeEditor, codeEditorService: ICodeEditorService): IDiffEditor | undefined {
+	consoleObservableLogger.debug(`>>> Entering getContainingDiffEditor(editor=${editor},codeEditorService=${codeEditorService})`);
+	consoleObservableLogger.debug(`<<< Exiting getContainingDiffEditor(editor=${editor},codeEditorService=${codeEditorService})`);
 	return codeEditorService.listDiffEditors().find(diffEditor =>
 		diffEditor.getModifiedEditor() === editor || diffEditor.getOriginalEditor() === editor
 	);
 }
 
 function getModelForResource(editor: ICodeEditor, codeEditorService: ICodeEditorService, resourceUri: URI) {
+	consoleObservableLogger.debug(`>>> Entering getModelForResource(editor=${editor},codeEditorService=${codeEditorService},resourceUri=${resourceUri})`);
 	const currentModel = editor.getModel();
 	if (currentModel && isEqual(currentModel.uri, resourceUri)) {
+		consoleObservableLogger.debug(`getModelForResource(editor=${editor},codeEditorService=${codeEditorService},resourceUri=${resourceUri}): currentModel → ${currentModel}`);
 		return currentModel;
 	}
 
 	const diffEditor = getContainingDiffEditor(editor, codeEditorService);
+	consoleObservableLogger.debug(`getModelForResource(editor=${editor},codeEditorService=${codeEditorService},resourceUri=${resourceUri}): diffEditor → ${diffEditor}`);
 	const originalModel = diffEditor?.getOriginalEditor().getModel();
+	consoleObservableLogger.debug(`getModelForResource(editor=${editor},codeEditorService=${codeEditorService},resourceUri=${resourceUri}): originalModel → ${originalModel}`);
 	if (originalModel && isEqual(originalModel.uri, resourceUri)) {
 		return originalModel;
 	}
 
 	const modifiedModel = diffEditor?.getModifiedEditor().getModel();
+	consoleObservableLogger.debug(`getModelForResource(editor=${editor},codeEditorService=${codeEditorService},resourceUri=${resourceUri}): modifiedModel → ${modifiedModel}`);
 	if (modifiedModel && isEqual(modifiedModel.uri, resourceUri)) {
+	consoleObservableLogger.debug(`<<< Exiting getModelForResource(editor=${editor},codeEditorService=${codeEditorService},resourceUri=${resourceUri})`);
 		return modifiedModel;
 	}
 
@@ -293,17 +305,21 @@ export function getActiveResourceCandidates(input: Parameters<typeof EditorResou
 
 	const multiDiffInput = input instanceof SessionChangesEditorInput ? input.multiDiffInput : input;
 	if (multiDiffInput instanceof MultiDiffEditorInput) {
+		consoleObservableLogger.debug(`>>> Entering getActiveResourceCandidates(input=${input})`);
 		const items = multiDiffInput.resources.get();
 		if (items) {
+			consoleObservableLogger.debug(`getActiveResourceCandidates(input=${input}): items → ${items}`);
 			for (const item of items) {
 				if (item.originalUri) { result.push(item.originalUri); }
 				if (item.modifiedUri) { result.push(item.modifiedUri); }
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting getActiveResourceCandidates(input=${input})`);
 		return result;
 	}
 
 	const resources = EditorResourceAccessor.getOriginalUri(input, { supportSideBySide: SideBySideEditor.BOTH });
+	consoleObservableLogger.debug(`getActiveResourceCandidates(input=${input}): resources → ${resources}`);
 	if (!resources) {
 		return result;
 	}

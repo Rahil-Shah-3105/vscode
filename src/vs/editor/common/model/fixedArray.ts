@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ export class FixedArray<T> {
 
 	public get(index: number): T {
 		if (index < this._store.length) {
+			consoleObservableLogger.debug(`>>> Entering get(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting get(index=${index})`);
 			return this._store[index];
 		}
 		return this._default;
@@ -25,6 +28,8 @@ export class FixedArray<T> {
 
 	public set(index: number, value: T): void {
 		while (index >= this._store.length) {
+			consoleObservableLogger.debug(`>>> Entering set(index=${index},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting set(index=${index},value=${value})`);
 			this._store[this._store.length] = this._default;
 		}
 		this._store[index] = value;
@@ -32,6 +37,7 @@ export class FixedArray<T> {
 
 	public replace(index: number, oldLength: number, newLength: number): void {
 		if (index >= this._store.length) {
+			consoleObservableLogger.debug(`>>> Entering replace(index=${index},oldLength=${oldLength},newLength=${newLength})`);
 			return;
 		}
 
@@ -44,13 +50,17 @@ export class FixedArray<T> {
 		}
 
 		const before = this._store.slice(0, index);
+		consoleObservableLogger.debug(`replace(index=${index},oldLength=${oldLength},newLength=${newLength}): before → ${before}`);
 		const after = this._store.slice(index + oldLength);
+		consoleObservableLogger.debug(`replace(index=${index},oldLength=${oldLength},newLength=${newLength}): after → ${after}`);
 		const insertArr = arrayFill(newLength, this._default);
 		this._store = before.concat(insertArr, after);
+		consoleObservableLogger.debug(`replace(index=${index},oldLength=${oldLength},newLength=${newLength}): insertArr → ${insertArr}`);
 	}
 
 	public delete(deleteIndex: number, deleteCount: number): void {
 		if (deleteCount === 0 || deleteIndex >= this._store.length) {
+			consoleObservableLogger.debug(`>>> Entering delete(deleteIndex=${deleteIndex},deleteCount=${deleteCount})`);
 			return;
 		}
 		this._store.splice(deleteIndex, deleteCount);
@@ -58,6 +68,7 @@ export class FixedArray<T> {
 
 	public insert(insertIndex: number, insertCount: number): void {
 		if (insertCount === 0 || insertIndex >= this._store.length) {
+			consoleObservableLogger.debug(`>>> Entering insert(insertIndex=${insertIndex},insertCount=${insertCount})`);
 			return;
 		}
 		const arr: T[] = [];

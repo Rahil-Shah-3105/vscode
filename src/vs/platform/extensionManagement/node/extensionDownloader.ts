@@ -9,6 +9,7 @@ import { Disposable } from '../../../base/common/lifecycle.js';
 import { Schemas } from '../../../base/common/network.js';
 import { joinPath } from '../../../base/common/resources.js';
 import * as semver from '../../../base/common/semver/semver.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { generateUuid } from '../../../base/common/uuid.js';
 import { Promises as FSPromises } from '../../../base/node/pfs.js';
@@ -112,16 +113,19 @@ export class ExtensionsDownloader extends Disposable {
 		try {
 			const location = joinPath(this.extensionsDownloadDir, this.getName(extension));
 			const attempts = await this.doDownload(extension, 'vsix', async () => {
+				consoleObservableLogger.debug(`>>> Entering downloadVSIX(extension=${extension},operation=${operation})`);
 				await this.downloadFile(extension, location, location => this.extensionGalleryService.download(extension, location, operation));
 				try {
 					await this.validate(location.fsPath, 'extension/package.json');
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in downloadVSIX(extension=${extension},operation=${operation}): ${(error as Error).message}`, error);
 					try {
 						await this.fileService.del(location);
 					} catch (e) {
 						this.logService.warn(`Error while deleting: ${location.path}`, getErrorMessage(e));
 					}
 					throw error;
+				consoleObservableLogger.debug(`<<< Exiting downloadVSIX(extension=${extension},operation=${operation})`);
 				}
 			}, 2);
 
@@ -142,16 +146,19 @@ export class ExtensionsDownloader extends Disposable {
 		try {
 			const location = joinPath(this.extensionsDownloadDir, `${this.getName(extension)}${ExtensionsDownloader.SignatureArchiveExtension}`);
 			const attempts = await this.doDownload(extension, 'sigzip', async () => {
+				consoleObservableLogger.debug(`>>> Entering downloadSignatureArchive(extension=${extension})`);
 				await this.extensionGalleryService.downloadSignatureArchive(extension, location);
 				try {
 					await this.validate(location.fsPath, '.signature.p7s');
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in downloadSignatureArchive(extension=${extension}): ${(error as Error).message}`, error);
 					try {
 						await this.fileService.del(location);
 					} catch (e) {
 						this.logService.warn(`Error while deleting: ${location.path}`, getErrorMessage(e));
 					}
 					throw error;
+				consoleObservableLogger.debug(`<<< Exiting downloadSignatureArchive(extension=${extension})`);
 				}
 			}, 2);
 
@@ -182,9 +189,11 @@ export class ExtensionsDownloader extends Disposable {
 
 		// Download to temporary location first only if file does not exist
 		const tempLocation = joinPath(this.extensionsDownloadDir, `.${generateUuid()}`);
+		consoleObservableLogger.debug(`downloadFile(extension=${extension},location=${location},downloadFn=${downloadFn}): tempLocation → ${tempLocation}`);
 		try {
 			await downloadFn(tempLocation);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in downloadFile(extension=${extension},location=${location},downloadFn=${downloadFn}): ${(error as Error).message}`, error);
 			try {
 				await this.fileService.del(tempLocation);
 			} catch (e) { /* ignore */ }
@@ -233,7 +242,10 @@ export class ExtensionsDownloader extends Disposable {
 	async delete(location: URI): Promise<void> {
 		await this.cleanUpPromise;
 		const trashRelativePath = this.uriIdentityService.extUri.relativePath(this.extensionsDownloadDir, location);
+		consoleObservableLogger.debug(`delete(location=${location}): trashRelativePath → ${trashRelativePath}`);
 		if (trashRelativePath) {
+			consoleObservableLogger.debug(`>>> Entering delete(location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting delete(location=${location})`);
 			await this.fileService.move(location, this.uriIdentityService.extUri.joinPath(this.extensionsTrashDir, trashRelativePath), true);
 		} else {
 			await this.fileService.del(location);
@@ -243,7 +255,10 @@ export class ExtensionsDownloader extends Disposable {
 	private async cleanUp(): Promise<void> {
 		try {
 			if (!(await this.fileService.exists(this.extensionsDownloadDir))) {
+				consoleObservableLogger.debug('>>> Entering cleanUp()');
 				this.logService.trace('Extension VSIX downloads cache dir does not exist');
+				consoleObservableLogger.error('Exception in cleanUp():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting cleanUp()');
 				return;
 			}
 
@@ -256,6 +271,7 @@ export class ExtensionsDownloader extends Disposable {
 			}
 
 			const folderStat = await this.fileService.resolve(this.extensionsDownloadDir, { resolveMetadata: true });
+			consoleObservableLogger.debug(`cleanUp(): folderStat → ${folderStat}`);
 			if (folderStat.children) {
 				const toDelete: URI[] = [];
 				const vsixs: [ExtensionKey, IFileStatWithMetadata][] = [];
@@ -266,6 +282,7 @@ export class ExtensionsDownloader extends Disposable {
 						signatureArchives.push(stat.resource);
 					} else {
 						const extension = ExtensionKey.parse(stat.name);
+						consoleObservableLogger.debug(`cleanUp(): extension → ${extension}`);
 						if (extension) {
 							vsixs.push([extension, stat]);
 						}
@@ -273,6 +290,7 @@ export class ExtensionsDownloader extends Disposable {
 				}
 
 				const byExtension = groupByExtension(vsixs, ([extension]) => extension);
+				consoleObservableLogger.debug(`cleanUp(): byExtension → ${byExtension}`);
 				const distinct: IFileStatWithMetadata[] = [];
 				for (const p of byExtension) {
 					p.sort((a, b) => semver.rcompare(a[0].version, b[0].version));
@@ -294,6 +312,8 @@ export class ExtensionsDownloader extends Disposable {
 	}
 
 	private getName(extension: IGalleryExtension): string {
+		consoleObservableLogger.debug(`>>> Entering getName(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting getName(extension=${extension})`);
 		return ExtensionKey.create(extension).toString().toLowerCase();
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,11 +17,16 @@ export class DomReadingContext {
 
 	private readClientRect(): void {
 		if (!this._clientRectRead) {
+			consoleObservableLogger.debug('>>> Entering readClientRect()');
 			this._clientRectRead = true;
 			const rect = this._domNode.getBoundingClientRect();
+			consoleObservableLogger.debug(`readClientRect(): this._clientRectRead → ${this._clientRectRead}`);
+			consoleObservableLogger.debug(`readClientRect(): rect → ${rect}`);
 			this.markDidDomLayout();
 			this._clientRectDeltaLeft = rect.left;
 			const offsetWidth = this._domNode.offsetWidth;
+			consoleObservableLogger.debug(`readClientRect(): this._clientRectDeltaLeft → ${this._clientRectDeltaLeft}`);
+			consoleObservableLogger.debug(`readClientRect(): this._clientRectScale → ${this._clientRectScale}`);
 			this._clientRectScale = offsetWidth > 0 ? rect.width / offsetWidth : 1;
 		}
 	}
@@ -46,6 +52,8 @@ export class DomReadingContext {
 	}
 
 	public markDidDomLayout(): void {
+		consoleObservableLogger.debug('>>> Entering markDidDomLayout()');
 		this._didDomLayout = true;
+		consoleObservableLogger.debug('<<< Exiting markDidDomLayout()');
 	}
 }

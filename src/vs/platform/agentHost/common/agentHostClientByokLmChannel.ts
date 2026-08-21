@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ export const AGENT_HOST_CLIENT_BYOK_LM_CHANNEL = 'agentHostClientByokLm';
  * `onDidChangeModels` is the renderer's pushed model snapshot stream.
  */
 export function createAgentHostClientByokLmConnection(channel: IChannel): IByokLmBridgeConnection {
+	consoleObservableLogger.debug(`>>> Entering createAgentHostClientByokLmConnection(channel=${channel})`);
+	consoleObservableLogger.debug(`<<< Exiting createAgentHostClientByokLmConnection(channel=${channel})`);
 	return {
 		chat: (request) => channel.call('chat', request) as Promise<IByokLmChatResult>,
 		onDidChangeModels: channel.listen<IByokLmModelInfo[]>('models'),
@@ -57,6 +60,8 @@ export class AgentHostClientByokLmChannel implements IServerChannel {
 
 	listen<T>(_ctx: unknown, event: string): Event<T> {
 		if (event === 'models') {
+			consoleObservableLogger.debug(`>>> Entering listen(_ctx=${_ctx},event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting listen(_ctx=${_ctx},event=${event})`);
 			return this._modelsSnapshotEvent() as Event<T>;
 		}
 		throw new Error(`No event '${event}' on AgentHostClientByokLmChannel`);
@@ -72,17 +77,22 @@ export class AgentHostClientByokLmChannel implements IServerChannel {
 	 */
 	private _modelsSnapshotEvent(): Event<IByokLmModelInfo[]> {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_modelsSnapshotEvent(): store → ${store}`);
 		const throttler = store.add(new Throttler());
 		const emitter = store.add(new Emitter<IByokLmModelInfo[]>({
 			onDidAddFirstListener: () => {
+				consoleObservableLogger.debug('>>> Entering _modelsSnapshotEvent()');
 				if (this._handler.onDidChangeModels) {
 					store.add(this._handler.onDidChangeModels(() => void publish()));
 				}
+				consoleObservableLogger.error('Exception in _modelsSnapshotEvent():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting _modelsSnapshotEvent()');
 				void publish();
 			},
 			onDidRemoveLastListener: () => store.dispose(),
 		}));
 		const publish = () => {
+			consoleObservableLogger.debug('>>> Entering publish()');
 			if (store.isDisposed) {
 				return; // avoid a floating rejection from a disposed throttler
 			}
@@ -98,6 +108,8 @@ export class AgentHostClientByokLmChannel implements IServerChannel {
 					this._logService.warn('AgentHostClientByokLmChannel: failed to enumerate BYOK models from the renderer', err);
 				}
 			});
+			consoleObservableLogger.error('Exception in publish():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting publish()');
 		};
 		return emitter.event;
 	}
@@ -107,6 +119,8 @@ export class AgentHostClientByokLmChannel implements IServerChannel {
 			case 'chat': {
 				const result = await this._handler.chat(arg as IByokLmChatRequest, CancellationToken.None);
 				return result as T;
+			consoleObservableLogger.debug(`<<< Exiting call(_ctx=${_ctx},command=${command},arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting call(_ctx=${_ctx},command=${command})`);
 			}
 		}
 		throw new Error(`Unknown command '${command}' on AgentHostClientByokLmChannel`);

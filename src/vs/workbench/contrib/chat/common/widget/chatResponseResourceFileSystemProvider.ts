@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,20 +96,24 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 		@IFileService private readonly _fileService: IFileService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatService=${chatService},_fileService=${_fileService})`);
 		this._register(this.chatService.onDidDisposeSession(e => {
 			for (const sessionResource of e.sessionResources) {
 				const uris = this._sessionAssociations.get(sessionResource);
+				consoleObservableLogger.debug(`constructor(chatService=${chatService},_fileService=${_fileService}): uris → ${uris}`);
 				if (!uris) {
 					continue;
 				}
 				// Releasing mutates the session's set, so iterate over a snapshot of it.
 				for (const uri of [...uris]) {
 					const entry = this._associated.get(uri);
+					consoleObservableLogger.debug(`constructor(chatService=${chatService},_fileService=${_fileService}): entry → ${entry}`);
 					if (entry) {
 						this._forget(uri, entry);
 					}
 				}
 				this._sessionAssociations.delete(sessionResource);
+				consoleObservableLogger.debug(`<<< Exiting constructor(chatService=${chatService},_fileService=${_fileService})`);
 			}
 		}));
 	}
@@ -123,8 +128,11 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 		// opened twice, so those associations share one entry that the last of them
 		// releases. Without that, one consumer would invalidate the data of another.
 		let entry = this._associated.get(uri);
+		consoleObservableLogger.debug(`associate(data=${data},options=${options}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering associate(data=${data},options=${options})`);
 			entry.data = data;
+			consoleObservableLogger.debug(`<<< Exiting associate(data=${data},options=${options})`);
 			entry.refCount++;
 		} else {
 			entry = { data, refCount: 1, sessionResources: new ResourceSet() };
@@ -134,6 +142,7 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 		if (options?.sessionResource) {
 			entry.sessionResources.add(options.sessionResource);
 			let set = this._sessionAssociations.get(options.sessionResource);
+			consoleObservableLogger.debug(`associate(data=${data},options=${options}): set → ${set}`);
 			if (!set) {
 				set = new ResourceSet();
 				this._sessionAssociations.set(options.sessionResource, set);
@@ -151,7 +160,10 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 	/** Drops one reference to the data at `uri`, releasing it once none are left. */
 	private _release(uri: URI): void {
 		const entry = this._associated.get(uri);
+		consoleObservableLogger.debug(`_release(uri=${uri}): entry → ${entry}`);
 		if (!entry || --entry.refCount > 0) {
+			consoleObservableLogger.debug(`>>> Entering _release(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting _release(uri=${uri})`);
 			return;
 		}
 
@@ -162,25 +174,35 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 	private _forget(uri: URI, entry: IAssociatedEntry): void {
 		this._associated.delete(uri);
 		for (const sessionResource of entry.sessionResources) {
+			consoleObservableLogger.debug(`>>> Entering _forget(uri=${uri},entry=${entry})`);
 			const uris = this._sessionAssociations.get(sessionResource);
 			if (uris?.delete(uri) && uris.size === 0) {
+				consoleObservableLogger.debug(`_forget(uri=${uri},entry=${entry}): uris → ${uris}`);
 				this._sessionAssociations.delete(sessionResource);
+				consoleObservableLogger.debug(`<<< Exiting _forget(uri=${uri},entry=${entry})`);
 			}
 		}
 	}
 
 	readFile(resource: URI): Promise<Uint8Array> {
+		consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource})`);
 		return Promise.resolve(this.lookupURI(resource));
 	}
 
 	readFileStream(resource: URI): ReadableStreamEvents<Uint8Array> {
+		consoleObservableLogger.debug(`>>> Entering readFileStream(resource=${resource})`);
 		const stream = newWriteableStream<Uint8Array>(data => VSBuffer.concat(data.map(data => VSBuffer.wrap(data))).buffer);
+		consoleObservableLogger.debug(`readFileStream(resource=${resource}): stream → ${stream}`);
 		Promise.resolve(this.lookupURI(resource)).then(v => stream.end(v));
+		consoleObservableLogger.debug(`<<< Exiting readFileStream(resource=${resource})`);
 		return stream;
 	}
 
 	async stat(resource: URI): Promise<IStat> {
+		consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
 		const r = await this.lookupURI(resource);
+		consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 		return {
 			type: FileType.File,
 			ctime: 0,
@@ -190,45 +212,63 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 	}
 
 	delete(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering delete()');
+		consoleObservableLogger.debug('<<< Exiting delete()');
 		throw createFileSystemProviderError('fs is readonly', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	watch(): IDisposable {
+		consoleObservableLogger.debug('>>> Entering watch()');
+		consoleObservableLogger.debug('<<< Exiting watch()');
 		return Disposable.None;
 	}
 
 	mkdir(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering mkdir()');
+		consoleObservableLogger.debug('<<< Exiting mkdir()');
 		throw createFileSystemProviderError('fs is readonly', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	readdir(): Promise<[string, FileType][]> {
+		consoleObservableLogger.debug('>>> Entering readdir()');
+		consoleObservableLogger.debug('<<< Exiting readdir()');
 		return Promise.resolve([]);
 	}
 
 	rename(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering rename()');
+		consoleObservableLogger.debug('<<< Exiting rename()');
 		throw createFileSystemProviderError('fs is readonly', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	writeFile(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering writeFile()');
+		consoleObservableLogger.debug('<<< Exiting writeFile()');
 		throw createFileSystemProviderError('fs is readonly', FileSystemProviderErrorCode.NoPermissions);
 	}
 
 	private findMatchingInvocation(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering findMatchingInvocation(uri=${uri})`);
 		const parsed = ChatResponseResource.parseUri(uri);
 		if (!parsed) {
+			consoleObservableLogger.debug(`findMatchingInvocation(uri=${uri}): parsed → ${parsed}`);
 			throw createFileSystemProviderError(`File not found`, FileSystemProviderErrorCode.FileNotFound);
 		}
 		const { sessionResource, toolCallId, index } = parsed;
 		const session = this.chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`findMatchingInvocation(uri=${uri}): session → ${session}`);
 		if (!session) {
 			throw createFileSystemProviderError(`File not found`, FileSystemProviderErrorCode.FileNotFound);
 		}
 
 		const requests = session.getRequests();
+		consoleObservableLogger.debug(`findMatchingInvocation(uri=${uri}): requests → ${requests}`);
 		for (let k = requests.length - 1; k >= 0; k--) {
 			const req = requests[k];
 			const tc = req.response?.entireResponse.value.find((r): r is IChatToolInvocation | IChatToolInvocationSerialized => (r.kind === 'toolInvocation' || r.kind === 'toolInvocationSerialized') && r.toolCallId === toolCallId);
+			consoleObservableLogger.debug(`findMatchingInvocation(uri=${uri}): tc → ${tc}`);
 			if (tc) {
+				consoleObservableLogger.debug(`<<< Exiting findMatchingInvocation(uri=${uri})`);
 				return { result: tc, index };
 			}
 		}
@@ -238,22 +278,28 @@ export class ChatResponseResourceFileSystemProvider extends Disposable implement
 
 	private lookupURI(uri: URI): Uint8Array | Promise<Uint8Array> {
 		const associated = this._associated.get(uri);
+		consoleObservableLogger.debug(`lookupURI(uri=${uri}): associated → ${associated}`);
 		if (associated) {
+			consoleObservableLogger.debug(`>>> Entering lookupURI(uri=${uri})`);
 			if (associated.data instanceof Uint8Array) {
 				return associated.data;
 			}
 			const decoded = decodeBase64(associated.data.base64).buffer;
+			consoleObservableLogger.debug(`lookupURI(uri=${uri}): decoded → ${decoded}`);
 			associated.data = decoded;
+			consoleObservableLogger.debug(`<<< Exiting lookupURI(uri=${uri})`);
 			return decoded;
 		}
 
 		const { result, index } = this.findMatchingInvocation(uri);
 		const details = IChatToolInvocation.resultDetails(result);
+		consoleObservableLogger.debug(`lookupURI(uri=${uri}): details → ${details}`);
 		if (!isToolResultInputOutputDetails(details)) {
 			throw createFileSystemProviderError(`Tool does not have I/O`, FileSystemProviderErrorCode.FileNotFound);
 		}
 
 		const part = details.output.at(index);
+		consoleObservableLogger.debug(`lookupURI(uri=${uri}): part → ${part}`);
 		if (!part) {
 			throw createFileSystemProviderError(`Tool does not have part`, FileSystemProviderErrorCode.FileNotFound);
 		}
@@ -275,6 +321,7 @@ export class ChatResponseResourceWorkbenchContribution extends Disposable implem
 		@IFileService fileService: IFileService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatResponseResourceFsProvider=${chatResponseResourceFsProvider},fileService=${fileService})`);
 		this._register(fileService.registerProvider(ChatResponseResource.scheme, chatResponseResourceFsProvider));
 	}
 }

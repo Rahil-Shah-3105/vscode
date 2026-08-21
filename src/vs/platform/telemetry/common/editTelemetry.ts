@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,7 +50,9 @@ type EditSourcesDetailsTelemetryClassification = {
 };
 
 export function sendEditSourcesDetailsTelemetry(telemetryService: ITelemetryService, data: IEditSourcesDetailsTelemetryData): void {
+	consoleObservableLogger.debug(`>>> Entering sendEditSourcesDetailsTelemetry(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<IEditSourcesDetailsTelemetryData, EditSourcesDetailsTelemetryClassification>('editTelemetry.editSources.details', data);
+	consoleObservableLogger.debug(`<<< Exiting sendEditSourcesDetailsTelemetry(telemetryService=${telemetryService},data=${data})`);
 }
 
 export interface IEditSourcesStatsTelemetryData {
@@ -107,5 +110,7 @@ type EditSourcesStatsTelemetryClassification = {
 };
 
 export function sendEditSourcesStatsTelemetry(telemetryService: ITelemetryService, data: IEditSourcesStatsTelemetryData): void {
+	consoleObservableLogger.debug(`>>> Entering sendEditSourcesStatsTelemetry(telemetryService=${telemetryService},data=${data})`);
 	telemetryService.publicLog2<IEditSourcesStatsTelemetryData, EditSourcesStatsTelemetryClassification>('editTelemetry.editSources.stats', data);
+	consoleObservableLogger.debug(`<<< Exiting sendEditSourcesStatsTelemetry(telemetryService=${telemetryService},data=${data})`);
 }

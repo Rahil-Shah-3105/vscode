@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,18 +63,22 @@ export class VisibleSession extends Disposable implements IActiveSession {
 		initialClosedChatUris?: Iterable<string>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_session=${_session},initialChat=${initialChat},initialClosedChatUris=${initialClosedChatUris})`);
 		this._activeChat = observableValue<IChat>(`activeChat-${_session.sessionId}`, initialChat);
 		this.activeChat = this._activeChat;
 
 		this._activeChatModelId = derived(this, reader => this._activeChat.read(reader).modelId.read(reader));
+		consoleObservableLogger.debug(`constructor(_session=${_session},initialChat=${initialChat},initialClosedChatUris=${initialClosedChatUris}): this.activeChat → ${this.activeChat}`);
 		this._activeChatMode = derived(this, reader => this._activeChat.read(reader).mode.read(reader));
 
 		// Seed the closed set from persisted state, but never hide the chat that
 		// is being restored as active, nor the main chat (which can never be
 		// closed and must always remain in the tab strip).
 		const seed = new Set(initialClosedChatUris);
+		consoleObservableLogger.debug(`constructor(_session=${_session},initialChat=${initialChat},initialClosedChatUris=${initialClosedChatUris}): seed → ${seed}`);
 		seed.delete(_session.mainChat.get().resource.toString());
 		const activeUri = initialChat?.resource.toString();
+		consoleObservableLogger.debug(`constructor(_session=${_session},initialChat=${initialChat},initialClosedChatUris=${initialClosedChatUris}): activeUri → ${activeUri}`);
 		if (activeUri) {
 			seed.delete(activeUri);
 		}
@@ -82,6 +87,7 @@ export class VisibleSession extends Disposable implements IActiveSession {
 		// Subagents are hidden by default; if the restored active chat is one,
 		// surface its tab so the session opens where the user left off.
 		const shownSubagents = new Set<string>();
+		consoleObservableLogger.debug(`constructor(_session=${_session},initialChat=${initialChat},initialClosedChatUris=${initialClosedChatUris}): shownSubagents → ${shownSubagents}`);
 		if (initialChat?.origin?.kind === ChatOriginKind.Tool) {
 			shownSubagents.add(initialChat.resource.toString());
 		}
@@ -99,6 +105,7 @@ export class VisibleSession extends Disposable implements IActiveSession {
 				c.interactivity.read(reader) !== ChatInteractivity.Hidden &&
 				!closed.has(c.resource.toString()));
 		});
+		consoleObservableLogger.debug(`constructor(_session=${_session},initialChat=${initialChat},initialClosedChatUris=${initialClosedChatUris}): this.isCreated → ${this.isCreated}`);
 		this.closedChats = derived(this, reader => {
 			const closed = this._closedChatUris.read(reader);
 			if (closed.size === 0) {
@@ -126,13 +133,19 @@ export class VisibleSession extends Disposable implements IActiveSession {
 	}
 
 	setActiveChat(chat: IChat): void {
+		consoleObservableLogger.debug(`>>> Entering setActiveChat(chat=${chat})`);
 		this._activeChat.set(chat, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setActiveChat(chat=${chat})`);
+		consoleObservableLogger.debug(`>>> Entering setActiveChat(session=${session},chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting setActiveChat(session=${session},chat=${chat})`);
 	}
 
 	closeChat(chat: IChat): void {
 		const chatUri = chat.resource.toString();
+		consoleObservableLogger.debug(`closeChat(chat=${chat}): chatUri → ${chatUri}`);
 		// The main chat represents the session itself and is never closed.
 		if (chatUri === this._session.mainChat.get().resource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering closeChat(chat=${chat})`);
 			return;
 		}
 		// Closing a subagent (tool-origin) tab just hides it again; it stays
@@ -140,10 +153,12 @@ export class VisibleSession extends Disposable implements IActiveSession {
 		// reopenable closed set.
 		if (chat.origin?.kind === ChatOriginKind.Tool) {
 			const shown = this._shownSubagentUris.get();
+			consoleObservableLogger.debug(`closeChat(chat=${chat}): shown → ${shown}`);
 			if (!shown.has(chatUri)) {
 				return;
 			}
 			const nextShown = new Set(shown);
+			consoleObservableLogger.debug(`closeChat(chat=${chat}): nextShown → ${nextShown}`);
 			nextShown.delete(chatUri);
 			transaction(tx => {
 				this._shownSubagentUris.set(nextShown, tx);
@@ -154,10 +169,12 @@ export class VisibleSession extends Disposable implements IActiveSession {
 			return;
 		}
 		const closed = this._closedChatUris.get();
+		consoleObservableLogger.debug(`closeChat(chat=${chat}): closed → ${closed}`);
 		if (closed.has(chatUri)) {
 			return;
 		}
 		const next = new Set(closed);
+		consoleObservableLogger.debug(`closeChat(chat=${chat}): next → ${next}`);
 		next.add(chatUri);
 		this._closedChatOrder.push(chat);
 		transaction(tx => {
@@ -167,21 +184,27 @@ export class VisibleSession extends Disposable implements IActiveSession {
 				this._activeChat.set(this._defaultActiveChat(next, this._shownSubagentUris.get()), tx);
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering closeChat(session=${session},chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting closeChat(chat=${chat})`);
 	}
 
 	openChat(chat: IChat): void {
 		// Opening a subagent (tool-origin) chat surfaces it as a tab.
 		if (chat.origin?.kind === ChatOriginKind.Tool) {
+			consoleObservableLogger.debug(`>>> Entering openChat(chat=${chat})`);
 			const shown = this._shownSubagentUris.get();
 			if (shown.has(chat.resource.toString())) {
+				consoleObservableLogger.debug(`openChat(chat=${chat}): shown → ${shown}`);
 				return;
 			}
 			const next = new Set(shown);
+			consoleObservableLogger.debug(`openChat(chat=${chat}): next → ${next}`);
 			next.add(chat.resource.toString());
 			this._shownSubagentUris.set(next, undefined);
 			return;
 		}
 		const closed = this._closedChatUris.get();
+		consoleObservableLogger.debug(`openChat(chat=${chat}): closed → ${closed}`);
 		if (!closed.has(chat.resource.toString())) {
 			return;
 		}
@@ -189,9 +212,12 @@ export class VisibleSession extends Disposable implements IActiveSession {
 		next.delete(chat.resource.toString());
 		this._closedChatUris.set(next, undefined);
 		const idx = this._closedChatOrder.findLastIndex(c => c.resource.toString() === chat.resource.toString());
+		consoleObservableLogger.debug(`openChat(chat=${chat}): idx → ${idx}`);
 		if (idx !== -1) {
 			this._closedChatOrder.splice(idx, 1);
 		}
+		consoleObservableLogger.debug(`>>> Entering openChat(session=${session},chat=${chat})`);
+		consoleObservableLogger.debug(`<<< Exiting openChat(chat=${chat})`);
 	}
 
 	/**
@@ -200,10 +226,12 @@ export class VisibleSession extends Disposable implements IActiveSession {
 	 * subagent sets, or the main chat.
 	 */
 	private _defaultActiveChat(closed: ReadonlySet<string>, shownSubagents: ReadonlySet<string>): IChat {
+		consoleObservableLogger.debug(`>>> Entering _defaultActiveChat(closed=${closed},shownSubagents=${shownSubagents})`);
 		const candidates = this._session.chats.get().filter(c =>
 			c.interactivity.get() !== ChatInteractivity.Hidden &&
 			!closed.has(c.resource.toString()) &&
 			(c.origin?.kind !== ChatOriginKind.Tool || shownSubagents.has(c.resource.toString())));
+		consoleObservableLogger.debug(`_defaultActiveChat(closed=${closed},shownSubagents=${shownSubagents}): candidates → ${candidates}`);
 		return candidates[candidates.length - 1] ?? this._session.mainChat.get();
 	}
 
@@ -222,11 +250,15 @@ export class VisibleSession extends Disposable implements IActiveSession {
 	}
 
 	setSticky(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setSticky(value=${value})`);
 		this._sticky.set(value, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setSticky(value=${value})`);
 	}
 
 	/** Register a disposable that lives as long as this wrapper. */
 	addDisposable(disposable: IDisposable): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 		return this._register(disposable);
 	}
 
@@ -383,6 +415,7 @@ export class VisibleSessions extends Disposable {
 		@IUriIdentityService private readonly _uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_resolveInitialChat=${_resolveInitialChat},_resolveInitialClosedChats=${_resolveInitialClosedChats},_onSlotReplaced=${_onSlotReplaced},_uriIdentityService=${_uriIdentityService})`);
 	}
 
 	/**
@@ -392,8 +425,10 @@ export class VisibleSessions extends Disposable {
 	 * never goes stale (callers that do not preserve focus pass `false`).
 	 */
 	private _setActiveSession(session: IActiveSession | undefined, preserveFocus: boolean, tsx: ITransaction): void {
+		consoleObservableLogger.debug(`>>> Entering _setActiveSession(session=${session},preserveFocus=${preserveFocus},tsx=${tsx})`);
 		this._activeSession.set(session, tsx);
 		this._activePreserveFocus.set(preserveFocus, tsx);
+		consoleObservableLogger.debug(`<<< Exiting _setActiveSession(session=${session},preserveFocus=${preserveFocus},tsx=${tsx})`);
 	}
 
 	/**
@@ -416,10 +451,14 @@ export class VisibleSessions extends Disposable {
 	setActive(session: ISession | undefined, preserveFocus: boolean = false): VisibleSession | undefined {
 		const targetId: string | undefined = session?.sessionId;
 		const targetHasVisibleSlot = this._visibleList.includes(targetId);
+		consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): targetHasVisibleSlot → ${targetHasVisibleSlot}`);
 
 		if (!targetHasVisibleSlot) {
+			consoleObservableLogger.debug(`>>> Entering setActive(session=${session},preserveFocus=${preserveFocus})`);
 			const activeSlot = this._currentActiveSlot();
 			const activeIsNonSticky = activeSlot !== NO_RECENT && !this._isStickySlot(activeSlot);
+			consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): activeSlot → ${activeSlot}`);
+			consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): activeIsNonSticky → ${activeIsNonSticky}`);
 
 			let replaceSlot: string | undefined | typeof NO_RECENT;
 			if (activeIsNonSticky) {
@@ -434,10 +473,13 @@ export class VisibleSessions extends Disposable {
 
 			if (replaceSlot !== NO_RECENT) {
 				const idx = this._visibleList.indexOf(replaceSlot);
+				consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): idx → ${idx}`);
 				this._visibleList.splice(idx, 1, targetId);
 				if (replaceSlot !== undefined) {
 					const replaced = this._wrappers.get(replaceSlot)?.session;
+					consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): replaced → ${replaced}`);
 					const sticky = this._stickyIds.has(replaceSlot);
+					consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): sticky → ${sticky}`);
 					this._wrappers.deleteAndDispose(replaceSlot);
 					if (replaced) {
 						this._onSlotReplaced(replaced, idx, sticky, targetId);
@@ -446,10 +488,13 @@ export class VisibleSessions extends Disposable {
 			} else {
 				this._visibleList.push(targetId);
 			}
+			consoleObservableLogger.debug(`<<< Exiting setActive(session=${session},preserveFocus=${preserveFocus})`);
 			this._mostRecentNonStickySlot = targetId;
 		}
 
+		consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): this._mostRecentNonStickySlot → ${this._mostRecentNonStickySlot}`);
 		const visibleSession = session ? this._getOrCreateVisibleSession(session) : undefined;
+		consoleObservableLogger.debug(`setActive(session=${session},preserveFocus=${preserveFocus}): visibleSession → ${visibleSession}`);
 		transaction((tsx) => {
 			this._setActiveSession(visibleSession, preserveFocus, tsx);
 			if (!targetHasVisibleSlot) {
@@ -543,14 +588,18 @@ export class VisibleSessions extends Disposable {
 		this._visibleList = [];
 		this._stickyIds.clear();
 
+		consoleObservableLogger.debug(`restoreGrid(slots=${slots},activeIndex=${activeIndex}): this._visibleList → ${this._visibleList}`);
 		let activeWrapper: VisibleSession | undefined;
 		let lastNonStickySlot: string | undefined | typeof NO_RECENT = NO_RECENT;
 		for (let i = 0; i < slots.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering restoreGrid(slots=${slots},activeIndex=${activeIndex})`);
 			const { session, sticky } = slots[i];
 			const id = session?.sessionId;
+			consoleObservableLogger.debug(`restoreGrid(slots=${slots},activeIndex=${activeIndex}): id → ${id}`);
 			this._visibleList.push(id);
 			if (session) {
 				const wrapper = this._getOrCreateVisibleSession(session);
+				consoleObservableLogger.debug(`restoreGrid(slots=${slots},activeIndex=${activeIndex}): wrapper → ${wrapper}`);
 				if (sticky) {
 					this._stickyIds.add(session.sessionId);
 				}
@@ -560,6 +609,7 @@ export class VisibleSessions extends Disposable {
 			}
 			if (!this._isStickySlot(id)) {
 				lastNonStickySlot = id;
+			consoleObservableLogger.debug(`<<< Exiting restoreGrid(slots=${slots},activeIndex=${activeIndex})`);
 			}
 		}
 
@@ -607,14 +657,20 @@ export class VisibleSessions extends Disposable {
 	 */
 	insertAtIndex(session: ISession, index: number, sticky: boolean): VisibleSession | undefined {
 		const id = session.sessionId;
+		consoleObservableLogger.debug(`insertAtIndex(session=${session},index=${index},sticky=${sticky}): id → ${id}`);
 		if (this._visibleList.includes(id)) {
+			consoleObservableLogger.debug(`>>> Entering insertAtIndex(session=${session},index=${index},sticky=${sticky})`);
 			const existing = this._wrappers.get(id);
 			transaction(tsx => this._setActiveSession(existing, false, tsx));
+			consoleObservableLogger.debug(`insertAtIndex(session=${session},index=${index},sticky=${sticky}): existing → ${existing}`);
+			consoleObservableLogger.debug(`<<< Exiting insertAtIndex(session=${session},index=${index},sticky=${sticky})`);
 			return existing;
 		}
 
 		const destIdx = Math.max(0, Math.min(index, this._visibleList.length));
+		consoleObservableLogger.debug(`insertAtIndex(session=${session},index=${index},sticky=${sticky}): destIdx → ${destIdx}`);
 		const wrapper = this._getOrCreateVisibleSession(session);
+		consoleObservableLogger.debug(`insertAtIndex(session=${session},index=${index},sticky=${sticky}): wrapper → ${wrapper}`);
 		this._visibleList.splice(destIdx, 0, id);
 		if (sticky) {
 			this._stickyIds.add(id);
@@ -622,6 +678,7 @@ export class VisibleSessions extends Disposable {
 			this._mostRecentNonStickySlot = id;
 		}
 
+		consoleObservableLogger.debug(`insertAtIndex(session=${session},index=${index},sticky=${sticky}): this._mostRecentNonStickySlot → ${this._mostRecentNonStickySlot}`);
 		transaction((tsx) => {
 			this._setActiveSession(wrapper, false, tsx);
 			this._refresh(tsx);
@@ -638,8 +695,12 @@ export class VisibleSessions extends Disposable {
 	 */
 	replaceSlot(slotId: string | undefined, session: ISession, sticky: boolean): VisibleSession | undefined {
 		const id = session.sessionId;
+		consoleObservableLogger.debug(`replaceSlot(slotId=${slotId},session=${session},sticky=${sticky}): id → ${id}`);
 		const idx = this._visibleList.indexOf(slotId);
+		consoleObservableLogger.debug(`replaceSlot(slotId=${slotId},session=${session},sticky=${sticky}): idx → ${idx}`);
 		if (idx < 0 || this._visibleList.includes(id)) {
+			consoleObservableLogger.debug(`>>> Entering replaceSlot(slotId=${slotId},session=${session},sticky=${sticky})`);
+			consoleObservableLogger.debug(`<<< Exiting replaceSlot(slotId=${slotId},session=${session},sticky=${sticky})`);
 			return undefined;
 		}
 
@@ -656,6 +717,7 @@ export class VisibleSessions extends Disposable {
 		}
 
 		const wrapper = this._getOrCreateVisibleSession(session);
+		consoleObservableLogger.debug(`replaceSlot(slotId=${slotId},session=${session},sticky=${sticky}): wrapper → ${wrapper}`);
 		transaction((tsx) => {
 			this._setActiveSession(wrapper, false, tsx);
 			this._refresh(tsx);
@@ -674,6 +736,7 @@ export class VisibleSessions extends Disposable {
 	toggleStickiness(session: ISession): boolean {
 		const id = session.sessionId;
 		if (!this._visibleList.includes(id)) {
+			consoleObservableLogger.debug(`>>> Entering toggleStickiness(session=${session})`);
 			this._stickyIds.add(id);
 			this._getOrCreateVisibleSession(session);
 			this._visibleList.push(id);
@@ -682,6 +745,7 @@ export class VisibleSessions extends Disposable {
 			this._mostRecentNonStickySlot = id;
 		} else {
 			this._stickyIds.add(id);
+			consoleObservableLogger.debug(`toggleStickiness(session=${session}): this._mostRecentNonStickySlot → ${this._mostRecentNonStickySlot}`);
 			if (this._mostRecentNonStickySlot === id) {
 				this._mostRecentNonStickySlot = this._findLastNonSticky();
 			}
@@ -768,10 +832,13 @@ export class VisibleSessions extends Disposable {
 	updateSession(session: ISession, updatedSession: ISession): void {
 		const fromId = session.sessionId;
 		if (!this._visibleList.includes(fromId)) {
+			consoleObservableLogger.debug(`>>> Entering updateSession(session=${session},updatedSession=${updatedSession})`);
+			consoleObservableLogger.debug(`<<< Exiting updateSession(session=${session},updatedSession=${updatedSession})`);
 			return;
 		}
 
 		const wasActive = this._activeSession.get()?.sessionId === fromId;
+		consoleObservableLogger.debug(`updateSession(session=${session},updatedSession=${updatedSession}): wasActive → ${wasActive}`);
 		this.replaceId(fromId, updatedSession.sessionId);
 		// `replaceId` is a no-op when ids match — dispose the old wrapper
 		// directly so a fresh one is created against `updatedSession`.
@@ -781,6 +848,7 @@ export class VisibleSessions extends Disposable {
 
 		transaction((tsx) => {
 			const visibleSession = this._getOrCreateVisibleSession(updatedSession);
+			consoleObservableLogger.debug(`updateSession(session=${session},updatedSession=${updatedSession}): visibleSession → ${visibleSession}`);
 			if (wasActive) {
 				this._setActiveSession(visibleSession, false, tsx);
 			}
@@ -800,8 +868,11 @@ export class VisibleSessions extends Disposable {
 	 * currently in the grid.
 	 */
 	updateResourceOfSession(session: ISession, resource: URI): ISession {
+		consoleObservableLogger.debug(`>>> Entering updateResourceOfSession(session=${session},resource=${resource})`);
 		const tmpSession = new ResourceOverrideSession(session, resource);
+		consoleObservableLogger.debug(`updateResourceOfSession(session=${session},resource=${resource}): tmpSession → ${tmpSession}`);
 		this.updateSession(session, tmpSession);
+		consoleObservableLogger.debug(`<<< Exiting updateResourceOfSession(session=${session},resource=${resource})`);
 		return tmpSession;
 	}
 
@@ -813,9 +884,12 @@ export class VisibleSessions extends Disposable {
 	 */
 	replaceId(fromId: string, toId: string): void {
 		if (fromId === toId) {
+			consoleObservableLogger.debug(`>>> Entering replaceId(fromId=${fromId},toId=${toId})`);
+			consoleObservableLogger.debug(`<<< Exiting replaceId(fromId=${fromId},toId=${toId})`);
 			return;
 		}
 		const idx = this._visibleList.indexOf(fromId);
+		consoleObservableLogger.debug(`replaceId(fromId=${fromId},toId=${toId}): idx → ${idx}`);
 		if (idx >= 0) {
 			this._visibleList.splice(idx, 1, toId);
 		}
@@ -826,20 +900,25 @@ export class VisibleSessions extends Disposable {
 			this._mostRecentNonStickySlot = toId;
 		}
 		if (this._wrappers.has(fromId)) {
+			consoleObservableLogger.debug(`replaceId(fromId=${fromId},toId=${toId}): this._mostRecentNonStickySlot → ${this._mostRecentNonStickySlot}`);
 			this._wrappers.deleteAndDispose(fromId);
 		}
 	}
 
 	/** Re-publish the visible sessions and sticky ids observables. */
 	refresh(): void {
+		consoleObservableLogger.debug('>>> Entering refresh()');
 		this._refresh(undefined);
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 	}
 
 	private _findLastNonSticky(): string | undefined | typeof NO_RECENT {
 		for (let i = this._visibleList.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug('>>> Entering _findLastNonSticky()');
 			const sid = this._visibleList[i];
 			if (!this._isStickySlot(sid)) {
 				return sid;
+			consoleObservableLogger.debug('<<< Exiting _findLastNonSticky()');
 			}
 		}
 		return NO_RECENT;
@@ -847,6 +926,8 @@ export class VisibleSessions extends Disposable {
 
 	/** True if the given slot id refers to a sticky session. The empty slot is never sticky. */
 	private _isStickySlot(id: string | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isStickySlot(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting _isStickySlot(id=${id})`);
 		return id !== undefined && this._stickyIds.has(id);
 	}
 
@@ -856,7 +937,10 @@ export class VisibleSessions extends Disposable {
 	 */
 	private _currentActiveSlot(): string | undefined | typeof NO_RECENT {
 		const activeId = this._activeSession.get()?.sessionId;
+		consoleObservableLogger.debug(`_currentActiveSlot(): activeId → ${activeId}`);
+		consoleObservableLogger.debug('>>> Entering _currentActiveSlot()');
 		if (activeId !== undefined) {
+		consoleObservableLogger.debug('<<< Exiting _currentActiveSlot()');
 			return this._visibleList.includes(activeId) ? activeId : NO_RECENT;
 		}
 		return this._visibleList.includes(undefined) ? undefined : NO_RECENT;
@@ -886,6 +970,7 @@ export class VisibleSessions extends Disposable {
 	private _refresh(tsx: ITransaction | undefined): void {
 		const wrappers: (IActiveSession | undefined)[] = [];
 		for (const id of this._visibleList) {
+			consoleObservableLogger.debug(`>>> Entering _refresh(tsx=${tsx})`);
 			if (id === undefined) {
 				wrappers.push(undefined);
 				continue;
@@ -901,21 +986,30 @@ export class VisibleSessions extends Disposable {
 
 	private _getOrCreateVisibleSession(session: ISession): VisibleSession {
 		let visibleSession = this._wrappers.get(session.sessionId);
+		consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): visibleSession → ${visibleSession}`);
 		if (visibleSession) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateVisibleSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateVisibleSession(session=${session})`);
 			return visibleSession;
 		}
 
 		const initialChat = this._resolveInitialChat(session);
+		consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): initialChat → ${initialChat}`);
 		visibleSession = new VisibleSession(session, initialChat, this._resolveInitialClosedChats(session));
 		const visibleSessionRef = visibleSession;
+		consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): visibleSessionRef → ${visibleSessionRef}`);
 
 		// Track chat list changes — if the active chat is removed, fall back to the last visible tab.
 		visibleSession.addDisposable(autorun(reader => {
 			const chats = session.chats.read(reader);
+			consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): chats → ${chats}`);
 			const activeChat = visibleSessionRef.activeChat.read(reader);
+			consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): activeChat → ${activeChat}`);
 			if (activeChat && !chats.some(c => this._uriIdentityService.extUri.isEqual(c.resource, activeChat.resource))) {
 				const visibleChatTabs = visibleSessionRef.visibleChatTabs.read(reader);
+				consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): visibleChatTabs → ${visibleChatTabs}`);
 				const fallback = visibleChatTabs[visibleChatTabs.length - 1] ?? session.mainChat.read(reader);
+				consoleObservableLogger.debug(`_getOrCreateVisibleSession(session=${session}): fallback → ${fallback}`);
 				if (fallback) {
 					visibleSessionRef.setActiveChat(fallback);
 				}

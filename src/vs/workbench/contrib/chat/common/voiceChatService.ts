@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -96,17 +97,23 @@ export class VoiceChatService extends Disposable implements IVoiceChatService {
 
 	private createPhrases(model?: IChatModel): Map<string, IPhraseValue> {
 		const phrases = new Map<string, IPhraseValue>();
+		consoleObservableLogger.debug(`createPhrases(model=${model}): phrases → ${phrases}`);
 
 		for (const agent of this.chatAgentService.getActivatedAgents()) {
+			consoleObservableLogger.debug(`>>> Entering createPhrases(model=${model})`);
 			const agentPhrase = `${VoiceChatService.PHRASES_LOWER[VoiceChatService.AGENT_PREFIX]} ${VoiceChatService.CHAT_AGENT_ALIAS.get(agent.name) ?? agent.name}`.toLowerCase();
 			phrases.set(agentPhrase, { agent: agent.name });
+			consoleObservableLogger.debug(`createPhrases(model=${model}): agentPhrase → ${agentPhrase}`);
 
 			for (const slashCommand of agent.slashCommands) {
 				const slashCommandPhrase = `${VoiceChatService.PHRASES_LOWER[VoiceChatService.COMMAND_PREFIX]} ${slashCommand.name}`.toLowerCase();
+				consoleObservableLogger.debug(`createPhrases(model=${model}): slashCommandPhrase → ${slashCommandPhrase}`);
 				phrases.set(slashCommandPhrase, { agent: agent.name, command: slashCommand.name });
 
 				const agentSlashCommandPhrase = `${agentPhrase} ${slashCommandPhrase}`.toLowerCase();
+				consoleObservableLogger.debug(`createPhrases(model=${model}): agentSlashCommandPhrase → ${agentSlashCommandPhrase}`);
 				phrases.set(agentSlashCommandPhrase, { agent: agent.name, command: slashCommand.name });
+			consoleObservableLogger.debug(`<<< Exiting createPhrases(model=${model})`);
 			}
 		}
 
@@ -120,6 +127,7 @@ export class VoiceChatService extends Disposable implements IVoiceChatService {
 			case PhraseTextType.COMMAND:
 				return `${VoiceChatService.COMMAND_PREFIX}${value.command}`;
 			case PhraseTextType.AGENT_AND_COMMAND:
+				consoleObservableLogger.debug(`<<< Exiting toText(value=${value},type=${type})`);
 				return `${VoiceChatService.AGENT_PREFIX}${value.agent} ${VoiceChatService.COMMAND_PREFIX}${value.command}`;
 		}
 	}
@@ -129,12 +137,14 @@ export class VoiceChatService extends Disposable implements IVoiceChatService {
 
 		const onSessionStoppedOrCanceled = (dispose: boolean) => {
 			this.activeVoiceChatSessions = Math.max(0, this.activeVoiceChatSessions - 1);
+			consoleObservableLogger.debug(`>>> Entering onSessionStoppedOrCanceled(dispose=${dispose})`);
 			if (this.activeVoiceChatSessions === 0) {
 				this.voiceChatInProgress.reset();
 			}
 
 			if (dispose) {
 				disposables.dispose();
+				consoleObservableLogger.debug(`<<< Exiting onSessionStoppedOrCanceled(dispose=${dispose})`);
 			}
 		};
 
@@ -242,10 +252,13 @@ export class VoiceChatService extends Disposable implements IVoiceChatService {
 	}
 
 	private normalizeWord(word: string): string {
+		consoleObservableLogger.debug(`>>> Entering normalizeWord(word=${word})`);
 		word = rtrim(word, '.');
 		word = rtrim(word, ',');
 		word = rtrim(word, '?');
 
+		consoleObservableLogger.debug(`normalizeWord(word=${word}): word → ${word}`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeWord(word=${word})`);
 		return word.toLowerCase();
 	}
 }

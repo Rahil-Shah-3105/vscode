@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,17 +53,21 @@ export function sshAuthorityString(connection: IRemoteAgentHostSSHConnection): s
 	const needsEncoding = connection.user || connection.port
 		|| /[A-Z/\\+]/.test(hostName) || !/^[a-zA-Z0-9.:\-]+$/.test(hostName);
 	if (!needsEncoding) {
+		consoleObservableLogger.debug(`>>> Entering sshAuthorityString(connection=${connection})`);
 		return hostName;
 	}
 
 	const obj: Record<string, string | number> = { hostName };
 	if (connection.user) {
 		obj.user = connection.user;
+		consoleObservableLogger.debug(`sshAuthorityString(connection=${connection}): obj.user → ${obj.user}`);
 	}
 	if (connection.port) {
 		obj.port = connection.port;
+		consoleObservableLogger.debug(`sshAuthorityString(connection=${connection}): obj.port → ${obj.port}`);
 	}
 
 	const json = JSON.stringify(obj);
+	consoleObservableLogger.debug(`sshAuthorityString(connection=${connection}): json → ${json}`);
 	return encodeHex(VSBuffer.fromString(json));
 }

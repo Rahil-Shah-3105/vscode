@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/notificationsToasts.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { INotificationsModel, NotificationChangeType, INotificationChangeEvent, INotificationViewItem, NotificationViewItemContentChangeKind, NotificationsSettings, NotificationsPosition, getNotificationsPosition } from '../../../common/notifications.js';
 import { IDisposable, dispose, toDisposable, DisposableStore } from '../../../../base/common/lifecycle.js';
@@ -111,8 +112,11 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		this.mapNotificationToToast.forEach(({ list }) => list.updateNotificationHeights());
 
 		const maxDimensions = this.computeMaxDimensions();
+		consoleObservableLogger.debug(`updateNotificationHeights(): maxDimensions → ${maxDimensions}`);
+		consoleObservableLogger.debug('>>> Entering updateNotificationHeights()');
 		if (maxDimensions.height) {
 			this.layoutContainer(maxDimensions.height);
+			consoleObservableLogger.debug('<<< Exiting updateNotificationHeights()');
 		}
 	}
 
@@ -123,8 +127,10 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		// Position changes
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration(NotificationsSettings.NOTIFICATIONS_POSITION)) {
 				this.updateNotificationPosition();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 
@@ -155,10 +161,13 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 	private updateNotificationPosition(): void {
 		if (!this.notificationsToastsContainer) {
+			consoleObservableLogger.debug('>>> Entering updateNotificationPosition()');
+			consoleObservableLogger.debug('<<< Exiting updateNotificationPosition()');
 			return;
 		}
 
 		const position = getNotificationsPosition(this.configurationService);
+		consoleObservableLogger.debug(`updateNotificationPosition(): position → ${position}`);
 		this.notificationsToastsContainer.classList.remove('bottom-right', 'bottom-left', 'top-right');
 		this.notificationsToastsContainer.classList.add(position);
 
@@ -167,10 +176,13 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 	private updateTopOffset(): void {
 		if (!this.notificationsToastsContainer) {
+			consoleObservableLogger.debug('>>> Entering updateTopOffset()');
+			consoleObservableLogger.debug('<<< Exiting updateTopOffset()');
 			return;
 		}
 
 		const position = getNotificationsPosition(this.configurationService);
+		consoleObservableLogger.debug(`updateTopOffset(): position → ${position}`);
 		if (position === NotificationsPosition.TOP_RIGHT) {
 			let topOffset = 3;
 			if (this.layoutService.isVisible(Parts.TITLEBAR_PART, mainWindow)) {
@@ -187,12 +199,15 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 			case NotificationChangeType.ADD:
 				return this.addToast(e.item);
 			case NotificationChangeType.REMOVE:
+				consoleObservableLogger.debug(`<<< Exiting onDidChangeNotification(e=${e})`);
 				return this.removeToast(e.item);
 		}
 	}
 
 	private addToast(item: INotificationViewItem): void {
 		if (this.isNotificationsCenterVisible) {
+			consoleObservableLogger.debug(`>>> Entering addToast(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting addToast(item=${item})`);
 			return; // do not show toasts while notification center is visible
 		}
 
@@ -206,6 +221,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		if (item.priority === NotificationPriority.OPTIONAL) {
 			const activeElement = getActiveElement();
+			consoleObservableLogger.debug(`addToast(item=${item}): activeElement → ${activeElement}`);
 			if (isHTMLElement(activeElement) && isEditableElement(activeElement) && this.isElementInNotificationQuarter(activeElement)) {
 				return; // skip showing optional toast that potentially covers input fields
 			}
@@ -234,6 +250,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	private isElementInNotificationQuarter(element: HTMLElement): boolean {
 		const position = getNotificationsPosition(this.configurationService);
 		const domPosition = getDomNodePagePosition(element);
+		consoleObservableLogger.debug(`isElementInNotificationQuarter(element=${element}): position → ${position}`);
 		const clientArea = getClientArea(this.layoutService.mainContainer);
 
 		switch (position) {
@@ -243,6 +260,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 				return domPosition.left > clientArea.width / 2 && domPosition.top < clientArea.height / 2;
 			case NotificationsPosition.BOTTOM_RIGHT:
 			default:
+				consoleObservableLogger.debug(`<<< Exiting isElementInNotificationQuarter(element=${element})`);
 				return domPosition.left > clientArea.width / 2 && domPosition.top > clientArea.height / 2;
 		}
 	}
@@ -251,7 +269,9 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		// Lazily create toasts containers
 		let notificationsToastsContainer = this.notificationsToastsContainer;
+		consoleObservableLogger.debug(`doAddToast(item=${item},itemDisposables=${itemDisposables}): notificationsToastsContainer → ${notificationsToastsContainer}`);
 		if (!notificationsToastsContainer) {
+			consoleObservableLogger.debug(`>>> Entering doAddToast(item=${item},itemDisposables=${itemDisposables})`);
 			notificationsToastsContainer = this.notificationsToastsContainer = $('.notifications-toasts');
 
 			this.container.appendChild(notificationsToastsContainer);
@@ -265,6 +285,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		// Container
 		const notificationToastContainer = $('.notification-toast-container');
+		consoleObservableLogger.debug(`doAddToast(item=${item},itemDisposables=${itemDisposables}): notificationToastContainer → ${notificationToastContainer}`);
 
 		const firstToast = notificationsToastsContainer.firstChild;
 		if (firstToast) {
@@ -275,6 +296,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		// Toast
 		const notificationToast = $('.notification-toast');
+		consoleObservableLogger.debug(`doAddToast(item=${item},itemDisposables=${itemDisposables}): notificationToast → ${notificationToast}`);
 		notificationToastContainer.appendChild(notificationToast);
 
 		// Create toast with item and show
@@ -289,6 +311,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 			})()
 		});
 		itemDisposables.add(notificationList);
+		consoleObservableLogger.debug(`doAddToast(item=${item},itemDisposables=${itemDisposables}): notificationList → ${notificationList}`);
 
 		const toast: INotificationToast = { item, list: notificationList, container: notificationToastContainer, toast: notificationToast };
 		this.mapNotificationToToast.set(item, toast);
@@ -301,6 +324,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		// Layout lists
 		const maxDimensions = this.computeMaxDimensions();
+		consoleObservableLogger.debug(`doAddToast(item=${item},itemDisposables=${itemDisposables}): maxDimensions → ${maxDimensions}`);
 		this.layoutLists(maxDimensions.width);
 
 		// Show notification
@@ -359,6 +383,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		if (!this._isVisible) {
 			this._isVisible = true;
 			this._onDidChangeVisibility.fire();
+			consoleObservableLogger.debug(`doAddToast(item=${item},itemDisposables=${itemDisposables}): this._isVisible → ${this._isVisible}`);
 		}
 	}
 
@@ -374,7 +399,9 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		let listener: IDisposable;
 
 		const hideAfterTimeout = () => {
+		consoleObservableLogger.debug(`>>> Entering purgeNotification(item=${item},notificationToastContainer=${notificationToastContainer},notificationList=${notificationList},disposables=${disposables})`);
 
+			consoleObservableLogger.debug('>>> Entering hideAfterTimeout()');
 			purgeTimeoutHandle = setTimeout(() => {
 
 				// If the window does not have focus, we wait for the window to gain focus
@@ -403,31 +430,39 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 					this.removeToast(item);
 				}
 			}, NotificationsToasts.PURGE_TIMEOUT[item.severity]);
+			consoleObservableLogger.debug('<<< Exiting hideAfterTimeout()');
 		};
 
 		hideAfterTimeout();
 
 		disposables.add(toDisposable(() => clearTimeout(purgeTimeoutHandle)));
+		consoleObservableLogger.debug(`<<< Exiting purgeNotification(item=${item},notificationToastContainer=${notificationToastContainer},notificationList=${notificationList},disposables=${disposables})`);
 	}
 
 	private removeToast(item: INotificationViewItem): void {
 		let focusEditor = false;
+		consoleObservableLogger.debug(`removeToast(item=${item}): focusEditor → ${focusEditor}`);
 
 		this.pendingToasts.remove(item);
 
 		// UI
 		const notificationToast = this.mapNotificationToToast.get(item);
+		consoleObservableLogger.debug(`removeToast(item=${item}): notificationToast → ${notificationToast}`);
 		if (notificationToast) {
+			consoleObservableLogger.debug(`>>> Entering removeToast(item=${item})`);
 			const toastHasDOMFocus = isAncestorOfActiveElement(notificationToast.container);
 			if (toastHasDOMFocus) {
+				consoleObservableLogger.debug(`removeToast(item=${item}): toastHasDOMFocus → ${toastHasDOMFocus}`);
 				focusEditor = !(this.focusNext() || this.focusPrevious()); // focus next if any, otherwise focus editor
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting removeToast(item=${item})`);
 			this.mapNotificationToToast.delete(item);
 		}
 
 		// Disposables
 		const notificationDisposables = this.mapNotificationToDisposable.get(item);
+		consoleObservableLogger.debug(`removeToast(item=${item}): notificationDisposables → ${notificationDisposables}`);
 		if (notificationDisposables) {
 			dispose(notificationDisposables);
 
@@ -451,6 +486,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	}
 
 	private removeToasts(): void {
+	consoleObservableLogger.debug('>>> Entering removeToasts()');
 
 		// Pending
 		this.pendingToasts.clear();
@@ -463,6 +499,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		this.mapNotificationToDisposable.clear();
 
 		this.doHide();
+		consoleObservableLogger.debug('<<< Exiting removeToasts()');
 	}
 
 	private doHide(): void {
@@ -473,26 +510,33 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		// Events
 		if (this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering doHide()');
 			this._isVisible = false;
 			this._onDidChangeVisibility.fire();
+			consoleObservableLogger.debug(`doHide(): this._isVisible → ${this._isVisible}`);
 		}
 	}
 
 	hide(): void {
 		const focusEditor = this.notificationsToastsContainer ? isAncestorOfActiveElement(this.notificationsToastsContainer) : false;
+		consoleObservableLogger.debug(`hide(): focusEditor → ${focusEditor}`);
 
 		this.removeToasts();
 
 		if (focusEditor) {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			this.editorGroupService.activeGroup.focus();
+			consoleObservableLogger.debug('<<< Exiting hide()');
 		}
 	}
 
 	focus(): boolean {
 		const toasts = this.getToasts(ToastVisibility.VISIBLE);
 		if (toasts.length > 0) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			toasts[0].list.focusFirst();
 
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			return true;
 		}
 
@@ -502,6 +546,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	focusNext(): boolean {
 		const toasts = this.getToasts(ToastVisibility.VISIBLE);
 		for (let i = 0; i < toasts.length; i++) {
+			consoleObservableLogger.debug('>>> Entering focusNext()');
 			const toast = toasts[i];
 			if (toast.list.hasFocus()) {
 				const nextToast = toasts[i + 1];
@@ -512,6 +557,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 				}
 
 				break;
+			consoleObservableLogger.debug('<<< Exiting focusNext()');
 			}
 		}
 
@@ -521,6 +567,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	focusPrevious(): boolean {
 		const toasts = this.getToasts(ToastVisibility.VISIBLE);
 		for (let i = 0; i < toasts.length; i++) {
+			consoleObservableLogger.debug('>>> Entering focusPrevious()');
 			const toast = toasts[i];
 			if (toast.list.hasFocus()) {
 				const previousToast = toasts[i - 1];
@@ -531,6 +578,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 				}
 
 				break;
+			consoleObservableLogger.debug('<<< Exiting focusPrevious()');
 			}
 		}
 
@@ -540,6 +588,8 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	focusFirst(): boolean {
 		const toast = this.getToasts(ToastVisibility.VISIBLE)[0];
 		if (toast) {
+			consoleObservableLogger.debug('>>> Entering focusFirst()');
+			consoleObservableLogger.debug('<<< Exiting focusFirst()');
 			toast.list.focusFirst();
 
 			return true;
@@ -551,6 +601,8 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	focusLast(): boolean {
 		const toasts = this.getToasts(ToastVisibility.VISIBLE);
 		if (toasts.length > 0) {
+			consoleObservableLogger.debug('>>> Entering focusLast()');
+			consoleObservableLogger.debug('<<< Exiting focusLast()');
 			toasts[toasts.length - 1].list.focusFirst();
 
 			return true;
@@ -561,21 +613,28 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 	update(isCenterVisible: boolean): void {
 		if (this.isNotificationsCenterVisible !== isCenterVisible) {
+			consoleObservableLogger.debug(`>>> Entering update(isCenterVisible=${isCenterVisible})`);
 			this.isNotificationsCenterVisible = isCenterVisible;
 
+			consoleObservableLogger.debug(`update(isCenterVisible=${isCenterVisible}): this.isNotificationsCenterVisible → ${this.isNotificationsCenterVisible}`);
 			// Hide all toasts when the notificationcenter gets visible
 			if (this.isNotificationsCenterVisible) {
 				this.removeToasts();
+				consoleObservableLogger.debug(`<<< Exiting update(isCenterVisible=${isCenterVisible})`);
 			}
 		}
 	}
 
 	override updateStyles(): void {
 		this.mapNotificationToToast.forEach(({ toast }) => {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
 			const backgroundColor = this.getColor(NOTIFICATIONS_BACKGROUND);
 			toast.style.background = backgroundColor ? backgroundColor : '';
+			consoleObservableLogger.debug(`updateStyles(): backgroundColor → ${backgroundColor}`);
 
 			const borderColor = this.getColor(NOTIFICATIONS_TOAST_BORDER);
+			consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
+			consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			toast.style.border = borderColor ? `1px solid ${borderColor}` : '';
 		});
 	}
@@ -584,6 +643,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		const notificationToasts: INotificationToast[] = [];
 
 		this.mapNotificationToToast.forEach(toast => {
+			consoleObservableLogger.debug(`>>> Entering getToasts(state=${state})`);
 			switch (state) {
 				case ToastVisibility.HIDDEN_OR_VISIBLE:
 					notificationToasts.push(toast);
@@ -598,6 +658,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 						notificationToasts.push(toast);
 					}
 					break;
+			consoleObservableLogger.debug(`<<< Exiting getToasts(state=${state})`);
 			}
 		});
 
@@ -608,12 +669,16 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		this.workbenchDimensions = dimension;
 
 		const maxDimensions = this.computeMaxDimensions();
+		consoleObservableLogger.debug(`layout(dimension=${dimension}): maxDimensions → ${maxDimensions}`);
+		consoleObservableLogger.debug(`layout(dimension=${dimension}): this.workbenchDimensions → ${this.workbenchDimensions}`);
 
 		// Update position offset
 		this.updateTopOffset();
 
 		// Hide toasts that exceed height
 		if (maxDimensions.height) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 			this.layoutContainer(maxDimensions.height);
 		}
 
@@ -625,9 +690,11 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 		const maxWidth = NotificationsToasts.MAX_WIDTH;
 
 		let availableWidth = maxWidth;
+		consoleObservableLogger.debug(`computeMaxDimensions(): availableWidth → ${availableWidth}`);
 		let availableHeight: number | undefined;
 
 		if (this.workbenchDimensions) {
+		consoleObservableLogger.debug('>>> Entering computeMaxDimensions()');
 
 			// Make sure notifications are not exceding available width
 			availableWidth = this.workbenchDimensions.width;
@@ -646,11 +713,14 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 			availableHeight -= (2 * 12); // adjust for paddings top and bottom
 		}
 
+		consoleObservableLogger.debug('<<< Exiting computeMaxDimensions()');
 		return new Dimension(Math.min(maxWidth, availableWidth), availableHeight ?? 0);
 	}
 
 	private layoutLists(width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutLists(width=${width})`);
 		this.mapNotificationToToast.forEach(({ list }) => list.layout(width));
+		consoleObservableLogger.debug(`<<< Exiting layoutLists(width=${width})`);
 	}
 
 	private layoutContainer(heightToGive: number): void {
@@ -660,9 +730,11 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 		let singleToastHeightToGive = heightToGive;
 		let multipleToastsHeightToGive = Math.round(heightToGive * 0.618);
+		consoleObservableLogger.debug(`layoutContainer(heightToGive=${heightToGive}): multipleToastsHeightToGive → ${multipleToastsHeightToGive}`);
 
 		let visibleToasts = 0;
 		for (const toast of this.getToasts(ToastVisibility.HIDDEN_OR_VISIBLE)) {
+		consoleObservableLogger.debug(`>>> Entering layoutContainer(heightToGive=${heightToGive})`);
 
 			// In order to measure the client height, the element cannot have display: none
 			toast.container.style.opacity = '0';
@@ -672,6 +744,7 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 			multipleToastsHeightToGive -= toast.container.offsetHeight;
 
 			let makeVisible = false;
+			consoleObservableLogger.debug(`layoutContainer(heightToGive=${heightToGive}): makeVisible → ${makeVisible}`);
 			if (visibleToasts === NotificationsToasts.MAX_NOTIFICATIONS) {
 				makeVisible = false; // never show more than MAX_NOTIFICATIONS
 			} else if ((visibleToasts === 0 && singleToastHeightToGive >= 0) || (visibleToasts > 0 && multipleToastsHeightToGive >= 0)) {
@@ -684,17 +757,21 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 
 			if (makeVisible) {
 				visibleToasts++;
+				consoleObservableLogger.debug(`<<< Exiting layoutContainer(heightToGive=${heightToGive})`);
 			}
 		}
 	}
 
 	private updateToastVisibility(toast: INotificationToast, visible: boolean): void {
 		if (this.isToastInDOM(toast) === visible) {
+			consoleObservableLogger.debug(`>>> Entering updateToastVisibility(toast=${toast},visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting updateToastVisibility(toast=${toast},visible=${visible})`);
 			return;
 		}
 
 		// Update visibility in DOM
 		const notificationsToastsContainer = assertReturnsDefined(this.notificationsToastsContainer);
+		consoleObservableLogger.debug(`updateToastVisibility(toast=${toast},visible=${visible}): notificationsToastsContainer → ${notificationsToastsContainer}`);
 		if (visible) {
 			notificationsToastsContainer.appendChild(toast.container);
 		} else {
@@ -706,6 +783,8 @@ export class NotificationsToasts extends Themable implements INotificationsToast
 	}
 
 	private isToastInDOM(toast: INotificationToast): boolean {
+		consoleObservableLogger.debug(`>>> Entering isToastInDOM(toast=${toast})`);
+		consoleObservableLogger.debug(`<<< Exiting isToastInDOM(toast=${toast})`);
 		return !!toast.container.parentElement;
 	}
 }

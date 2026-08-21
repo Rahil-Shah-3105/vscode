@@ -20,6 +20,7 @@ import { ChatTreeItem } from '../../chat.js';
 import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
 import { IChatContentPart } from './chatContentParts.js';
 import './media/chatMcpServersInteractionContent.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ChatMcpAuthenticationContentPart extends Disposable implements IChatContentPart {
 	public readonly domNode: HTMLElement;
@@ -56,6 +57,8 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 		this._register(autorun(reader => {
 			const servers = this.data.servers.read(reader);
 			const authenticating = this._authenticating.read(reader);
+			consoleObservableLogger.debug(`constructor(data=${data},markdownRendererService=${markdownRendererService},agentHostCustomizationService=${agentHostCustomizationService}): servers → ${servers}`);
+			consoleObservableLogger.debug(`constructor(data=${data},markdownRendererService=${markdownRendererService},agentHostCustomizationService=${agentHostCustomizationService}): authenticating → ${authenticating}`);
 			this.render(servers, authenticating);
 			this.updateVisibility(servers, authenticating);
 		}));
@@ -67,10 +70,12 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 		this.rendered.clear();
 
 		if (authenticating) {
+			consoleObservableLogger.debug(`>>> Entering render(servers=${servers},authenticating=${authenticating})`);
 			this._renderMessage(
 				ThemeIcon.modify(Codicon.loading, 'spin'),
 				localize('mcp.auth.authenticating', 'Authenticating {0}...', '`' + escapeMarkdownSyntaxTokens(authenticating.name) + '`'),
 			);
+			consoleObservableLogger.debug(`<<< Exiting render(servers=${servers},authenticating=${authenticating})`);
 			return;
 		}
 
@@ -89,8 +94,11 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 
 	private _renderMessage(icon: ThemeIcon, content: string, action?: { href: string; run: () => void }): void {
 		const container = dom.$('.chat-mcp-servers-interaction-hint');
+		consoleObservableLogger.debug(`_renderMessage(icon=${icon},content=${content},action=${action}): container → ${container}`);
 		const messageContainer = dom.$('.chat-mcp-servers-message');
+		consoleObservableLogger.debug(`_renderMessage(icon=${icon},content=${content},action=${action}): messageContainer → ${messageContainer}`);
 		const iconElement = dom.$('.chat-mcp-servers-icon');
+		consoleObservableLogger.debug(`_renderMessage(icon=${icon},content=${content},action=${action}): iconElement → ${iconElement}`);
 		iconElement.classList.add(...ThemeIcon.asClassNameArray(icon));
 
 		const rendered = this.rendered.value = this.markdownRendererService.render(new MarkdownString(content, { isTrusted: true }), action ? {
@@ -101,6 +109,7 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 					return Promise.resolve(false);
 				}
 				action.run();
+		consoleObservableLogger.debug(`_renderMessage(icon=${icon},content=${content},action=${action}): rendered → ${rendered}`);
 				return Promise.resolve(true);
 			},
 		} : undefined);
@@ -115,18 +124,23 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 			// and clear its href so it doesn't behave like a navigable link.
 			// eslint-disable-next-line no-restricted-syntax
 			const actionLink = rendered.element.querySelector<HTMLAnchorElement>(`a[data-href="${action.href}"]`);
+			consoleObservableLogger.debug(`_renderMessage(icon=${icon},content=${content},action=${action}): actionLink → ${actionLink}`);
 			if (actionLink) {
 				actionLink.setAttribute('role', 'button');
 				actionLink.href = '';
+				consoleObservableLogger.debug(`_renderMessage(icon=${icon},content=${content},action=${action}): actionLink.href → ${actionLink.href}`);
 			}
 		}
 	}
 
 	private async authenticate(): Promise<void> {
 		const sessionResource = URI.revive(this.data.sessionResource);
+		consoleObservableLogger.debug(`authenticate(): sessionResource → ${sessionResource}`);
 		try {
 			for (const server of this.data.servers.get()) {
+				consoleObservableLogger.debug('>>> Entering authenticate()');
 				this._authenticating.set(server, undefined);
+				consoleObservableLogger.debug('<<< Exiting authenticate()');
 				await this.agentHostCustomizationService.authenticateMcpServer(sessionResource, server.id);
 			}
 		} finally {
@@ -137,13 +151,19 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 	private updateVisibility(dataServers: readonly IChatMcpAuthenticationRequiredServer[], authenticating: IChatMcpAuthenticationRequiredServer | undefined): void {
 		// Stay visible while actively authenticating so the progress message is shown.
 		if (authenticating) {
+			consoleObservableLogger.debug(`>>> Entering updateVisibility(dataServers=${dataServers},authenticating=${authenticating})`);
 			this.domNode.style.display = '';
 			this._hasBeenVisible = true;
+			consoleObservableLogger.debug(`<<< Exiting updateVisibility(dataServers=${dataServers},authenticating=${authenticating})`);
 			return;
 		}
 		const sessionResource = URI.revive(this.data.sessionResource);
+		consoleObservableLogger.debug(`updateVisibility(dataServers=${dataServers},authenticating=${authenticating}): sessionResource → ${sessionResource}`);
+		consoleObservableLogger.debug(`updateVisibility(dataServers=${dataServers},authenticating=${authenticating}): this._hasBeenVisible → ${this._hasBeenVisible}`);
 		const servers = this.agentHostCustomizationService.getMcpServers(sessionResource);
+		consoleObservableLogger.debug(`updateVisibility(dataServers=${dataServers},authenticating=${authenticating}): servers → ${servers}`);
 		const visible = dataServers.some(server => servers.some(current => current.id === server.id && current.status === McpServerStatus.AuthRequired));
+		consoleObservableLogger.debug(`updateVisibility(dataServers=${dataServers},authenticating=${authenticating}): visible → ${visible}`);
 		this.domNode.style.display = visible ? '' : 'none';
 		if (visible) {
 			this._hasBeenVisible = true;
@@ -156,10 +176,14 @@ export class ChatMcpAuthenticationContentPart extends Disposable implements ICha
 	}
 
 	hasSameContent(other: IChatRendererContent, _followingContent: IChatRendererContent[], _element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},_followingContent=${_followingContent},_element=${_element})`);
 		return other.kind === 'mcpAuthenticationRequired';
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

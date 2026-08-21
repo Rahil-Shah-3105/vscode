@@ -6,6 +6,7 @@
 import { IIconSelectBoxOptions, IconSelectBox } from '../../../../base/browser/ui/icons/iconSelectBox.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextKeyExpr, IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { KeybindingsRegistry, KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 
@@ -17,6 +18,8 @@ export class WorkbenchIconSelectBox extends IconSelectBox {
 
 	private static focusedWidget: WorkbenchIconSelectBox | undefined;
 	static getFocusedWidget(): WorkbenchIconSelectBox | undefined {
+		consoleObservableLogger.debug('>>> Entering getFocusedWidget()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedWidget()');
 		return WorkbenchIconSelectBox.focusedWidget;
 	}
 
@@ -35,6 +38,7 @@ export class WorkbenchIconSelectBox extends IconSelectBox {
 		this.inputEmptyContextKey = WorkbenchIconSelectBoxInputEmptyContextKey.bindTo(this.contextKeyService);
 		if (this.inputBox) {
 			const focusTracker = this._register(dom.trackFocus(this.inputBox.inputElement));
+			consoleObservableLogger.debug(`constructor(options=${options},contextKeyService=${contextKeyService}): focusTracker → ${focusTracker}`);
 			this._register(focusTracker.onDidFocus(() => this.inputFocusContextKey.set(true)));
 			this._register(focusTracker.onDidBlur(() => this.inputFocusContextKey.set(false)));
 			this._register(this.inputBox.onDidChange(() => this.inputEmptyContextKey.set(this.inputBox?.value.length === 0)));
@@ -42,8 +46,10 @@ export class WorkbenchIconSelectBox extends IconSelectBox {
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		WorkbenchIconSelectBox.focusedWidget = this;
+		consoleObservableLogger.debug(`focus(): WorkbenchIconSelectBox.focusedWidget → ${WorkbenchIconSelectBox.focusedWidget}`);
 	}
 
 }

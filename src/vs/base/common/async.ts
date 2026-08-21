@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -118,6 +119,8 @@ export function raceCancellationError<T>(promise: Promise<T>, token: Cancellatio
 
 export function rejectIfNotCanceled(err: unknown): undefined {
 	if (isCancellationError(err)) {
+		consoleObservableLogger.debug(`>>> Entering rejectIfNotCanceled(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting rejectIfNotCanceled(err=${err})`);
 		return undefined;
 	}
 	return Promise.reject(err) as never;
@@ -217,14 +220,18 @@ export interface ICancellableTask<T> {
  * 		const letters = [];
  *
  * 		function deliver() {
+consoleObservableLogger.debug('>>> Entering deliver()');
  * 			const lettersToDeliver = letters;
+consoleObservableLogger.debug('<<< Exiting deliver()');
  * 			letters = [];
  * 			return makeTheTrip(lettersToDeliver);
  * 		}
  *
  * 		function onLetterReceived(l) {
+consoleObservableLogger.debug(`>>> Entering onLetterReceived(l=${l})`);
  * 			letters.push(l);
  * 			throttler.queue(deliver);
+consoleObservableLogger.debug(`<<< Exiting onLetterReceived(l=${l})`);
  * 		}
  */
 export class Throttler implements IDisposable {
@@ -235,11 +242,15 @@ export class Throttler implements IDisposable {
 	private cancellationTokenSource: CancellationTokenSource;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.activePromise = null;
 		this.queuedPromise = null;
 		this.queuedPromiseFactory = null;
+		consoleObservableLogger.debug(`constructor(): this.activePromise → ${this.activePromise}`);
 
 		this.cancellationTokenSource = new CancellationTokenSource();
+		consoleObservableLogger.debug(`constructor(): this.queuedPromise → ${this.queuedPromise}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(autoOpenTimeMs=${autoOpenTimeMs})`);
 	}
 
 	queue<T>(promiseFactory: ICancellableTask<Promise<T>>): Promise<T> {
@@ -252,15 +263,19 @@ export class Throttler implements IDisposable {
 
 			if (!this.queuedPromise) {
 				const onComplete = () => {
+					consoleObservableLogger.debug('>>> Entering onComplete()');
 					this.queuedPromise = null;
 
 					if (this.cancellationTokenSource.token.isCancellationRequested) {
+						consoleObservableLogger.debug(`onComplete(): this.queuedPromise → ${this.queuedPromise}`);
 						return;
 					}
 
 					const result = this.queue(this.queuedPromiseFactory!);
+					consoleObservableLogger.debug(`onComplete(): result → ${result}`);
 					this.queuedPromiseFactory = null;
 
+					consoleObservableLogger.debug(`onComplete(): this.queuedPromiseFactory → ${this.queuedPromiseFactory}`);
 					return result;
 				};
 
@@ -366,23 +381,30 @@ interface IScheduledLater extends IDisposable {
 }
 
 const timeoutDeferred = (timeout: number, fn: () => void): IScheduledLater => {
+	consoleObservableLogger.debug(`>>> Entering timeoutDeferred(timeout=${timeout},fn=${fn})`);
 	let scheduled = true;
 	const handle = setTimeout(() => {
+		consoleObservableLogger.debug(`timeoutDeferred(timeout=${timeout},fn=${fn}): scheduled → ${scheduled}`);
 		scheduled = false;
 		fn();
 	}, timeout);
 	return {
 		isTriggered: () => scheduled,
 		dispose: () => {
+			consoleObservableLogger.debug(`<<< Exiting timeoutDeferred(timeout=${timeout},fn=${fn})`);
+			consoleObservableLogger.debug(`timeoutDeferred(timeout=${timeout},fn=${fn}): handle → ${handle}`);
 			clearTimeout(handle);
 			scheduled = false;
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		},
 	};
 };
 
 const microtaskDeferred = (fn: () => void): IScheduledLater => {
+	consoleObservableLogger.debug(`>>> Entering microtaskDeferred(fn=${fn})`);
 	let scheduled = true;
 	queueMicrotask(() => {
+		consoleObservableLogger.debug(`microtaskDeferred(fn=${fn}): scheduled → ${scheduled}`);
 		if (scheduled) {
 			scheduled = false;
 			fn();
@@ -393,6 +415,8 @@ const microtaskDeferred = (fn: () => void): IScheduledLater => {
 		isTriggered: () => scheduled,
 		dispose: () => { scheduled = false; },
 	};
+	consoleObservableLogger.debug(`<<< Exiting microtaskDeferred(fn=${fn})`);
+	consoleObservableLogger.debug('>>> Entering fn()');
 };
 
 /**
@@ -414,7 +438,9 @@ const microtaskDeferred = (fn: () => void): IScheduledLater => {
  * 		const letters = [];
  *
  * 		function letterReceived(l) {
+consoleObservableLogger.debug(`>>> Entering letterReceived(l=${l})`);
  * 			letters.push(l);
+consoleObservableLogger.debug(`<<< Exiting letterReceived(l=${l})`);
  * 			delayer.trigger(() => { return makeTheTrip(); });
  * 		}
  */
@@ -427,11 +453,14 @@ export class Delayer<T> implements IDisposable {
 	private task: ITask<T | Promise<T>> | null;
 
 	constructor(public defaultDelay: number | typeof MicrotaskDelay) {
+		consoleObservableLogger.debug(`>>> Entering constructor(defaultDelay=${defaultDelay})`);
 		this.deferred = null;
 		this.completionPromise = null;
 		this.doResolve = null;
+		consoleObservableLogger.debug(`constructor(defaultDelay=${defaultDelay}): this.deferred → ${this.deferred}`);
 		this.doReject = null;
 		this.task = null;
+		consoleObservableLogger.debug(`constructor(defaultDelay=${defaultDelay}): this.task → ${this.task}`);
 	}
 
 	trigger(task: ITask<T | Promise<T>>, delay = this.defaultDelay): Promise<T> {
@@ -455,12 +484,15 @@ export class Delayer<T> implements IDisposable {
 		}
 
 		const fn = () => {
+			consoleObservableLogger.debug('>>> Entering fn()');
 			this.deferred = null;
 			this.doResolve?.(null);
+			consoleObservableLogger.debug(`fn(): deferred → ${deferred}`);
 		};
 
 		this.deferred = delay === MicrotaskDelay ? microtaskDeferred(fn) : timeoutDeferred(delay, fn);
 
+		consoleObservableLogger.debug(`>>> Entering delay(value=${value})`);
 		return this.completionPromise;
 	}
 
@@ -563,6 +595,7 @@ export class AutoOpenBarrier extends Barrier {
 
 	constructor(autoOpenTimeMs: number) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(autoOpenTimeMs=${autoOpenTimeMs})`);
 		this._timeout = setTimeout(() => this.open(), autoOpenTimeMs);
 	}
 
@@ -617,10 +650,12 @@ export function disposableTimeout(handler: () => void, timeout = 0, store?: Disp
 		}
 	}, timeout);
 	const disposable = toDisposable(() => {
+		consoleObservableLogger.debug(`disposableTimeout(handler=${handler},timeout=${timeout},store=${store}): timer → ${timer}`);
 		clearTimeout(timer);
 		store?.delete(disposable);
 	});
 	store?.add(disposable);
+	consoleObservableLogger.debug(`disposableTimeout(handler=${handler},timeout=${timeout},store=${store}): disposable → ${disposable}`);
 	return disposable;
 }
 
@@ -646,9 +681,11 @@ export const MAX_TIMEOUT_DELAY = 2 ** 31 - 1; // ~24.8 days
  */
 export function disposableLongTimeout(handler: () => void, timeout: number, store?: DisposableStore): IDisposable {
 	const target = Date.now() + timeout;
+	consoleObservableLogger.debug(`disposableLongTimeout(handler=${handler},timeout=${timeout},store=${store}): target → ${target}`);
 	let timer: Timeout;
 
 	const arm = () => {
+		consoleObservableLogger.debug('>>> Entering arm()');
 		const remaining = target - Date.now();
 		if (remaining <= 0) {
 			handler();
@@ -658,6 +695,7 @@ export function disposableLongTimeout(handler: () => void, timeout: number, stor
 			return;
 		}
 		timer = setTimeout(arm, Math.min(remaining, MAX_TIMEOUT_DELAY));
+		consoleObservableLogger.debug(`arm(): remaining → ${remaining}`);
 	};
 
 	const disposable = toDisposable(() => {
@@ -665,6 +703,7 @@ export function disposableLongTimeout(handler: () => void, timeout: number, stor
 		store?.delete(disposable);
 	});
 
+	consoleObservableLogger.debug(`disposableLongTimeout(handler=${handler},timeout=${timeout},store=${store}): disposable → ${disposable}`);
 	timer = setTimeout(arm, Math.min(Math.max(0, timeout), MAX_TIMEOUT_DELAY));
 	store?.add(disposable);
 	return disposable;
@@ -681,15 +720,20 @@ export function sequence<T>(promiseFactories: ITask<Promise<T>>[]): Promise<T[]>
 	const len = promiseFactories.length;
 
 	function next(): Promise<T> | null {
+		consoleObservableLogger.debug('>>> Entering next()');
+		consoleObservableLogger.debug('<<< Exiting next()');
 		return index < len ? promiseFactories[index++]() : null;
 	}
 
 	function thenHandler(result: unknown): Promise<any> {
 		if (result !== undefined && result !== null) {
+			consoleObservableLogger.debug(`>>> Entering thenHandler(result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting thenHandler(result=${result})`);
 			results.push(result as T);
 		}
 
 		const n = next();
+		consoleObservableLogger.debug(`thenHandler(result=${result}): n → ${n}`);
 		if (n) {
 			return n.then(thenHandler);
 		}
@@ -737,9 +781,11 @@ export function firstParallel<T>(promiseList: Promise<T>[], shouldStop: (t: T) =
 
 	let todo = promiseList.length;
 	const finish = () => {
+		consoleObservableLogger.debug('>>> Entering finish()');
 		todo = -1;
 		for (const promise of promiseList) {
 			(promise as Partial<CancelablePromise<T>>).cancel?.();
+			consoleObservableLogger.debug('<<< Exiting finish()');
 		}
 	};
 
@@ -792,10 +838,13 @@ export class Limiter<T> implements ILimiter<T> {
 	private readonly _onDrained: Emitter<void>;
 
 	constructor(maxDegreeOfParalellism: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(maxDegreeOfParalellism=${maxDegreeOfParalellism})`);
 		this.maxDegreeOfParalellism = maxDegreeOfParalellism;
 		this.outstandingPromises = [];
 		this.runningPromises = 0;
+		consoleObservableLogger.debug(`constructor(maxDegreeOfParalellism=${maxDegreeOfParalellism}): this.maxDegreeOfParalellism → ${this.maxDegreeOfParalellism}`);
 		this._onDrained = new Emitter<void>();
+		consoleObservableLogger.debug(`<<< Exiting constructor(maxDegreeOfParalellism=${maxDegreeOfParalellism})`);
 	}
 
 	/**
@@ -1192,10 +1241,13 @@ export class RunOnceScheduler<Runner extends (...args: any[]) => any = () => any
 	private timeoutHandler: () => void;
 
 	constructor(runner: Runner, delay: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(runner=${runner},delay=${delay})`);
 		this.timeoutToken = undefined;
 		this.runner = runner;
 		this.timeout = delay;
+		consoleObservableLogger.debug(`constructor(runner=${runner},delay=${delay}): this.timeoutToken → ${this.timeoutToken}`);
 		this.timeoutHandler = this.onTimeout.bind(this);
+		consoleObservableLogger.debug(`<<< Exiting constructor(runner=${runner},delay=${delay})`);
 	}
 
 	/**
@@ -1247,9 +1299,12 @@ export class RunOnceScheduler<Runner extends (...args: any[]) => any = () => any
 	}
 
 	private onTimeout() {
+		consoleObservableLogger.debug('>>> Entering onTimeout()');
 		this.timeoutToken = undefined;
 		if (this.runner) {
 			this.doRun();
+			consoleObservableLogger.debug('<<< Exiting onTimeout()');
+			consoleObservableLogger.debug(`onTimeout(): this.timeoutToken → ${this.timeoutToken}`);
 		}
 	}
 
@@ -1318,6 +1373,7 @@ export class ProcessTimeRunOnceScheduler {
 	}
 
 	private onInterval() {
+		consoleObservableLogger.debug('>>> Entering onInterval()');
 		this.counter--;
 		if (this.counter > 0) {
 			// still need to wait
@@ -1494,6 +1550,8 @@ export class ThrottledWorker<T> extends Disposable {
 
 		this.pendingWork.length = 0;
 		this.disposed = true;
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -1533,6 +1591,7 @@ export let runWhenGlobalIdle: (callback: (idle: IdleDeadline) => void, timeout?:
 export let _runWhenIdle: (targetWindow: IdleApi, callback: (idle: IdleDeadline) => void, timeout?: number) => IDisposable;
 
 (function () {
+	consoleObservableLogger.debug(`>>> Entering function(safeGlobal=${safeGlobal})`);
 	const safeGlobal: any = globalThis;
 	if (typeof safeGlobal.requestIdleCallback !== 'function' || typeof safeGlobal.cancelIdleCallback !== 'function') {
 		_runWhenIdle = (_targetWindow, runner, timeout?) => {
@@ -1541,9 +1600,12 @@ export let _runWhenIdle: (targetWindow: IdleApi, callback: (idle: IdleDeadline) 
 					return;
 				}
 				const end = Date.now() + 15; // one frame at 64fps
+				consoleObservableLogger.debug(`<<< Exiting function(safeGlobal=${safeGlobal})`);
 				const deadline: IdleDeadline = {
 					didTimeout: true,
 					timeRemaining() {
+						consoleObservableLogger.debug('>>> Entering timeRemaining()');
+						consoleObservableLogger.debug('<<< Exiting timeRemaining()');
 						return Math.max(0, end - Date.now());
 					}
 				};
@@ -1552,10 +1614,12 @@ export let _runWhenIdle: (targetWindow: IdleApi, callback: (idle: IdleDeadline) 
 			let disposed = false;
 			return {
 				dispose() {
+					consoleObservableLogger.debug('>>> Entering dispose()');
 					if (disposed) {
 						return;
 					}
 					disposed = true;
+					consoleObservableLogger.debug('<<< Exiting dispose()');
 				}
 			};
 		};
@@ -1570,6 +1634,7 @@ export let _runWhenIdle: (targetWindow: IdleApi, callback: (idle: IdleDeadline) 
 					}
 					disposed = true;
 					targetWindow.cancelIdleCallback(handle);
+					consoleObservableLogger.debug(`dispose(): disposed → ${disposed}`);
 				}
 			};
 		};
@@ -1583,7 +1648,9 @@ export function installFakeRunWhenIdle(fakeImpl: typeof _runWhenIdle): IDisposab
 	_runWhenIdle = fakeImpl;
 	runWhenGlobalIdle = (runner, timeout) => fakeImpl(globalThis, runner, timeout);
 	return toDisposable(() => {
+	consoleObservableLogger.debug(`>>> Entering installFakeRunWhenIdle(fakeImpl=${fakeImpl})`);
 		_runWhenIdle = origRunWhenIdle;
+		consoleObservableLogger.debug(`<<< Exiting installFakeRunWhenIdle(fakeImpl=${fakeImpl})`);
 		runWhenGlobalIdle = origRunWhenGlobalIdle;
 	});
 }
@@ -1622,6 +1689,8 @@ export abstract class AbstractIdleValue<T> {
 		if (this._error) {
 			throw this._error;
 		}
+		consoleObservableLogger.debug('>>> Entering value()');
+		consoleObservableLogger.debug('<<< Exiting value()');
 		return this._value!;
 	}
 
@@ -1713,6 +1782,8 @@ export class TaskSequentializer {
 
 		promise.then(() => this.doneRunning(taskId), () => this.doneRunning(taskId));
 
+		consoleObservableLogger.debug('>>> Entering cancel()');
+		consoleObservableLogger.debug('<<< Exiting cancel()');
 		return promise;
 	}
 
@@ -1837,14 +1908,20 @@ export class DeferredPromise<T> {
 	private outcome?: { outcome: DeferredOutcome.Rejected; value: unknown } | { outcome: DeferredOutcome.Resolved; value: T };
 
 	public get isRejected() {
+		consoleObservableLogger.debug('>>> Entering isRejected()');
+		consoleObservableLogger.debug('<<< Exiting isRejected()');
 		return this.outcome?.outcome === DeferredOutcome.Rejected;
 	}
 
 	public get isResolved() {
+		consoleObservableLogger.debug('>>> Entering isResolved()');
+		consoleObservableLogger.debug('<<< Exiting isResolved()');
 		return this.outcome?.outcome === DeferredOutcome.Resolved;
 	}
 
 	public get isSettled() {
+		consoleObservableLogger.debug('>>> Entering isSettled()');
+		consoleObservableLogger.debug('<<< Exiting isSettled()');
 		return !!this.outcome;
 	}
 
@@ -1862,6 +1939,7 @@ export class DeferredPromise<T> {
 	}
 
 	public complete(value: T) {
+		consoleObservableLogger.debug(`>>> Entering complete(value=${value})`);
 		if (this.isSettled) {
 			return Promise.resolve();
 		}
@@ -1871,9 +1949,11 @@ export class DeferredPromise<T> {
 			this.outcome = { outcome: DeferredOutcome.Resolved, value };
 			resolve();
 		});
+		consoleObservableLogger.debug(`complete(value=${value}): this.outcome → ${this.outcome}`);
 	}
 
 	public error(err: unknown) {
+		consoleObservableLogger.debug(`>>> Entering error(err=${err})`);
 		if (this.isSettled) {
 			return Promise.resolve();
 		}
@@ -1883,6 +1963,7 @@ export class DeferredPromise<T> {
 			this.outcome = { outcome: DeferredOutcome.Rejected, value: err };
 			resolve();
 		});
+		consoleObservableLogger.debug(`error(err=${err}): this.outcome → ${this.outcome}`);
 	}
 
 	public settleWith(promise: Promise<T>): Promise<void> {
@@ -1947,6 +2028,8 @@ export namespace Promises {
 				reject(error);
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering reject(error=${error})`);
+		consoleObservableLogger.debug(`reject(error=${error}): this._state → ${this._state}`);
 	}
 }
 
@@ -1963,6 +2046,7 @@ export class StatefulPromise<T> {
 	public readonly promise: Promise<T>;
 
 	constructor(promise: Promise<T>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(promise=${promise})`);
 		this.promise = promise.then(
 			value => {
 				this._value = value;
@@ -2096,6 +2180,7 @@ export class AsyncIterableObject<T> implements AsyncIterable<T> {
 			await Promise.all(iterables.map(async (iterable) => {
 				for await (const item of iterable) {
 					emitter.emitOne(item);
+					consoleObservableLogger.debug(`<<< Exiting await(iterable=${iterable})`);
 				}
 			}));
 		});
@@ -2133,6 +2218,7 @@ export class AsyncIterableObject<T> implements AsyncIterable<T> {
 				writer.emitOne = () => { };
 				writer.emitMany = () => { };
 				writer.reject = () => { };
+				consoleObservableLogger.debug(`<<< Exiting emitMany(items=${items})`);
 			}
 		});
 	}
@@ -2165,6 +2251,8 @@ export class AsyncIterableObject<T> implements AsyncIterable<T> {
 		return new AsyncIterableObject<R>(async (emitter) => {
 			for await (const item of iterable) {
 				emitter.emitOne(mapFn(item));
+				consoleObservableLogger.debug(`>>> Entering await(iterable=${iterable})`);
+				consoleObservableLogger.debug(`<<< Exiting await(iterable=${iterable})`);
 			}
 		});
 	}
@@ -2237,6 +2325,7 @@ export class AsyncIterableObject<T> implements AsyncIterable<T> {
 		// as we may have iterators already running on the array
 		this._results = this._results.concat(values);
 		this._onStateChanged.fire();
+		consoleObservableLogger.debug(`>>> Entering emitMany(items=${items})`);
 	}
 
 	/**
@@ -2282,11 +2371,13 @@ export function createCancelableAsyncIterableProducer<T>(callback: (token: Cance
 		});
 		try {
 			for await (const item of innerIterable) {
+				consoleObservableLogger.debug(`>>> Entering await(innerIterable=${innerIterable})`);
 				if (source.token.isCancellationRequested) {
 					// canceled in the meantime
 					return;
 				}
 				emitter.emitOne(item);
+				consoleObservableLogger.debug(`<<< Exiting await(innerIterable=${innerIterable})`);
 			}
 			subscription.dispose();
 			source.dispose();
@@ -2535,7 +2626,9 @@ export class AsyncIterableProducer<T> implements AsyncIterable<T> {
 		const defer = new DeferredPromise<void>();
 
 		const start = async () => {
+			consoleObservableLogger.debug('>>> Entering start()');
 			if (!emitter1 || !emitter2) {
+				consoleObservableLogger.debug('<<< Exiting start()');
 				return; // not yet ready
 			}
 			try {
@@ -2744,5 +2837,6 @@ export class AsyncReader<T> {
 
 export function createTimeout(ms: number, cb: () => void): IDisposable {
 	const t = setTimeout(cb, ms);
+	consoleObservableLogger.debug(`createTimeout(ms=${ms},cb=${cb}): t → ${t}`);
 	return toDisposable(() => clearTimeout(t));
 }

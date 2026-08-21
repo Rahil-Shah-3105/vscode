@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,12 +70,15 @@ export class BrowserViewDebugger extends Disposable {
 		private readonly view: BrowserView
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(view=${view})`);
 
 		this._electronDebugger = view.webContents.debugger;
 		this.targetId = view.webContents.getOrCreateDevToolsTargetId();
+		consoleObservableLogger.debug(`constructor(view=${view}): this._electronDebugger → ${this._electronDebugger}`);
 
 		this._messageHandler = (_event: Electron.Event, method: string, params: unknown, sessionId?: string) => {
 			this.routeCDPEvent(method, params, sessionId);
+			consoleObservableLogger.debug(`<<< Exiting constructor(view=${view})`);
 		};
 	}
 
@@ -84,6 +88,8 @@ export class BrowserViewDebugger extends Disposable {
 	 * Works for both the root page and sub-targets.
 	 */
 	async attach(): Promise<ICDPConnection> {
+		consoleObservableLogger.debug('>>> Entering attach()');
+		consoleObservableLogger.debug('<<< Exiting attach()');
 		return this.attachToTarget(this.targetId);
 	}
 
@@ -95,15 +101,21 @@ export class BrowserViewDebugger extends Disposable {
 		}) as { sessionId: string };
 
 		if (!this._sessions.has(result.sessionId)) {
+			consoleObservableLogger.debug(`>>> Entering attachToTarget(targetId=${targetId})`);
+			consoleObservableLogger.debug(`<<< Exiting attachToTarget(targetId=${targetId})`);
 			throw new Error(`Failed to attach to target ${targetId}`);
 		}
 
+		consoleObservableLogger.debug(`>>> Entering sendCommand(method=${method},params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting sendCommand(method=${method},params=${params})`);
 		return this._sessions.get(result.sessionId)!;
 	}
 
 	async getTargetInfo(): Promise<CDPTargetInfo> {
+		consoleObservableLogger.debug('>>> Entering getTargetInfo()');
 		this.ensureAttached();
 		const result = await this._electronDebugger.sendCommand('Target.getTargetInfo') as { targetInfo: CDPTargetInfo };
+		consoleObservableLogger.debug(`getTargetInfo(): result → ${result}`);
 		return result.targetInfo;
 	}
 
@@ -150,12 +162,16 @@ export class BrowserViewDebugger extends Disposable {
 	 * the first to return a non-`undefined` value wins.
 	 */
 	registerCommandInterceptor(interceptor: CDPCommandInterceptor): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerCommandInterceptor(interceptor=${interceptor})`);
 		this._interceptors.add(interceptor);
+		consoleObservableLogger.debug(`<<< Exiting registerCommandInterceptor(interceptor=${interceptor})`);
 		return toDisposable(() => this._interceptors.delete(interceptor));
 	}
 
 	private ensureAttached(): void {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug('>>> Entering ensureAttached()');
+			consoleObservableLogger.debug('<<< Exiting ensureAttached()');
 			throw new Error('Browser view debugger is disposed');
 		}
 		if (this.view.webContents.isDestroyed()) {
@@ -187,6 +203,9 @@ export class BrowserViewDebugger extends Disposable {
 	private detachElectronDebugger(): void {
 		try {
 			if (this.view.webContents.isDestroyed() || !this._electronDebugger.isAttached()) {
+				consoleObservableLogger.debug('>>> Entering detachElectronDebugger()');
+				consoleObservableLogger.error('Exception in detachElectronDebugger()');
+				consoleObservableLogger.debug('<<< Exiting detachElectronDebugger()');
 				return;
 			}
 
@@ -236,8 +255,10 @@ export class BrowserViewDebugger extends Disposable {
 	private destroyTarget(targetId: string): void {
 		const toDispose: string[] = [];
 		for (const [sessionId, session] of this._sessions) {
+			consoleObservableLogger.debug(`>>> Entering destroyTarget(targetId=${targetId})`);
 			if (session.targetId === targetId) {
 				toDispose.push(sessionId);
+			consoleObservableLogger.debug(`<<< Exiting destroyTarget(targetId=${targetId})`);
 			}
 		}
 		for (const sessionId of toDispose) {
@@ -286,9 +307,11 @@ export class BrowserViewDebugger extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		this.detachElectronDebugger();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

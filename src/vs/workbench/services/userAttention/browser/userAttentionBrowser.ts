@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from '../../../../base/browser/window.js';
 import { Event } from '../../../../base/common/event.js';
 import { Disposable, IDisposable } from '../../../../base/common/lifecycle.js';
@@ -37,8 +38,10 @@ export class UserAttentionService extends Disposable implements IUserAttentionSe
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},_logService=${_logService})`);
 
 		const hostAdapter = this._register(instantiationService.createInstance(UserAttentionServiceEnv));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},_logService=${_logService}): hostAdapter → ${hostAdapter}`);
 		this.isVsCodeFocused = hostAdapter.isVsCodeFocused;
 		this.isUserActive = hostAdapter.isUserActive;
 
@@ -48,7 +51,10 @@ export class UserAttentionService extends Disposable implements IUserAttentionSe
 			() => this._logService.getLevel() === LogLevel.Trace
 		);
 
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},_logService=${_logService}): this.isVsCodeFocused → ${this.isVsCodeFocused}`);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},_logService=${_logService}): this.isUserActive → ${this.isUserActive}`);
 		const hadRecentActivity = wasTrueRecently(this.isUserActive, USER_ATTENTION_TIMEOUT_MS, this._store);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},_logService=${_logService}): hadRecentActivity → ${hadRecentActivity}`);
 
 		this.hasUserAttention = derived(this, reader => {
 			return hadRecentActivity.read(reader);
@@ -68,6 +74,7 @@ export class UserAttentionService extends Disposable implements IUserAttentionSe
 			reader.store.add(autorun(innerReader => {
 				const hasAttention = this.hasUserAttention.read(innerReader);
 				this._logService.trace(`[UserAttentionService] User attention changed: ${hasAttention}`);
+				consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},_logService=${_logService})`);
 			}));
 		}));
 	}
@@ -93,12 +100,15 @@ export class UserAttentionServiceEnv extends Disposable {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_hostService=${_hostService},_logService=${_logService})`);
 
 		this.isVsCodeFocused = observableFromEvent(this, this._hostService.onDidChangeFocus, () => this._hostService.hasFocus);
 		this.isUserActive = this._isUserActive;
 
 		const onActivity = () => {
+			consoleObservableLogger.debug('>>> Entering onActivity()');
 			this._markUserActivity();
+			consoleObservableLogger.debug(`constructor(_hostService=${_hostService},_logService=${_logService}): this.isUserActive → ${this.isUserActive}`);
 		};
 
 		this._register(Event.runAndSubscribe(dom.onDidRegisterWindow, ({ window, disposables }) => {
@@ -115,6 +125,7 @@ export class UserAttentionServiceEnv extends Disposable {
 
 	private _markUserActivity(): void {
 		if (this._activityDebounceTimeout !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _markUserActivity()');
 			clearTimeout(this._activityDebounceTimeout);
 		} else {
 			this._logService.trace('[UserAttentionService] User activity detected');
@@ -129,8 +140,10 @@ export class UserAttentionServiceEnv extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		clearTimeout(this._activityDebounceTimeout);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

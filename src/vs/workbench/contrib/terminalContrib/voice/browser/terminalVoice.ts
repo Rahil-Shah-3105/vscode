@@ -18,6 +18,7 @@ import { ISpeechService, AccessibilityVoiceSettingId, ISpeechToTextEvent, Speech
 import { ChatSpeechToTextState, IChatSpeechToTextService } from '../../../chat/browser/speechToText/chatSpeechToTextService.js';
 import { getDictationPreparingLabel } from '../../../chat/browser/speechToText/dictationDownloadRing.js';
 import type { IMarker, IDecoration } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { alert } from '../../../../../base/browser/ui/aria/aria.js';
 import { addDisposableListener, EventType, getActiveWindow } from '../../../../../base/browser/dom.js';
 import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
@@ -82,11 +83,13 @@ const symbolMap: [spoken: string, symbol: string][] = [
 export function postProcessTerminalDictation(text: string): string {
 	let input = text.replaceAll(/[.,?;!]/g, '');
 	for (const [spoken, symbol] of symbolMap) {
+		consoleObservableLogger.debug(`>>> Entering postProcessTerminalDictation(text=${text})`);
 		input = input.replace(new RegExp('\\b' + spoken + '\\b', 'gi'), symbol);
 	}
 	// Speech transcription capitalizes the first word of an utterance, which is
 	// unexpected for shell commands (e.g. `Echo` instead of `echo`).
 	input = input.replace(/^(\s*)([A-Z])/, (_, leading: string, letter: string) => leading + letter.toLowerCase());
+	consoleObservableLogger.debug(`postProcessTerminalDictation(text=${text}): input → ${input}`);
 	return input;
 }
 
@@ -107,6 +110,8 @@ export class TerminalVoiceSession extends Disposable {
 	private _sessionTerminalDisposed = false;
 	static getInstance(instantiationService: IInstantiationService): TerminalVoiceSession {
 		if (!TerminalVoiceSession._instance) {
+			consoleObservableLogger.debug(`>>> Entering getInstance(instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug(`<<< Exiting getInstance(instantiationService=${instantiationService})`);
 			TerminalVoiceSession._instance = instantiationService.createInstance(TerminalVoiceSession);
 		}
 
@@ -133,11 +138,16 @@ export class TerminalVoiceSession extends Disposable {
 	async start(): Promise<void> {
 		this.stop();
 		const activeInstance = this._terminalService.activeInstance;
+		consoleObservableLogger.debug(`start(): activeInstance → ${activeInstance}`);
 		this._sessionTerminalInstanceId = activeInstance?.instanceId;
 		this._sessionTerminalDisposed = false;
 		this._disposables.add(this._terminalService.onDidChangeActiveInstance(instance => {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.debug(`start(): this._sessionTerminalInstanceId → ${this._sessionTerminalInstanceId}`);
+			consoleObservableLogger.debug(`start(): this._sessionTerminalDisposed → ${this._sessionTerminalDisposed}`);
 			if (instance?.instanceId !== this._sessionTerminalInstanceId) {
 				this.stop();
+			consoleObservableLogger.debug('<<< Exiting start()');
 			}
 		}));
 		this._disposables.add(this._terminalService.onDidDisposeInstance(instance => {
@@ -150,6 +160,7 @@ export class TerminalVoiceSession extends Disposable {
 			TerminalInitialHintContribution.get(activeInstance)?.dispose();
 		}
 		let voiceTimeout = this._configurationService.getValue<number>(AccessibilityVoiceSettingId.SpeechTimeout);
+		consoleObservableLogger.debug(`start(): voiceTimeout → ${voiceTimeout}`);
 		if (!isNumber(voiceTimeout) || voiceTimeout < 0) {
 			voiceTimeout = SpeechTimeoutDefault;
 		}
@@ -174,6 +185,7 @@ export class TerminalVoiceSession extends Disposable {
 		}
 
 		const session = await this._speechService.createSpeechToTextSession(this._cancellationTokenSource?.token, 'terminal');
+		consoleObservableLogger.debug(`start(): session → ${session}`);
 
 		this._disposables.add(session.onDidChange((e) => {
 			if (this._cancellationTokenSource?.token.isCancellationRequested) {
@@ -203,13 +215,16 @@ export class TerminalVoiceSession extends Disposable {
 					this._ghostText?.dispose();
 					this._ghostText = undefined;
 					this._ghostTextMarker?.dispose();
+					consoleObservableLogger.debug(`start(): this._ghostText → ${this._ghostText}`);
 					this._ghostTextMarker = undefined;
 					// Update decoration position for next recognition
 					this._updateDecoration();
+					consoleObservableLogger.debug(`start(): this._ghostTextMarker → ${this._ghostTextMarker}`);
 					this._input = '';
 					break;
 				case SpeechToTextStatus.Stopped:
 					this.stop();
+					consoleObservableLogger.debug(`start(): this._input → ${this._input}`);
 					break;
 			}
 		}));
@@ -224,6 +239,7 @@ export class TerminalVoiceSession extends Disposable {
 	 */
 	private async _startBuiltin(voiceTimeout: number): Promise<void> {
 		const service = this._chatSpeechToTextService;
+		consoleObservableLogger.debug(`_startBuiltin(voiceTimeout=${voiceTimeout}): service → ${service}`);
 
 		// Only one dictation can run at a time (the on-device engine is a shared
 		// singleton). If it is already recording elsewhere (chat input or an
@@ -232,6 +248,9 @@ export class TerminalVoiceSession extends Disposable {
 		// This runs before we attach our own listeners below, so it cannot tear
 		// down this new terminal session.
 		if (service.isBusy) {
+			consoleObservableLogger.debug(`>>> Entering _startBuiltin(voiceTimeout=${voiceTimeout})`);
+			consoleObservableLogger.error(`Exception in _startBuiltin(voiceTimeout=${voiceTimeout}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _startBuiltin(voiceTimeout=${voiceTimeout})`);
 			await service.cancel();
 		}
 		// If the engine somehow stayed busy, bail rather than subscribing to it.
@@ -242,6 +261,7 @@ export class TerminalVoiceSession extends Disposable {
 
 		this._usingBuiltin = true;
 		this._terminalDictationInProgress.set(true);
+		consoleObservableLogger.debug(`_startBuiltin(voiceTimeout=${voiceTimeout}): this._usingBuiltin → ${this._usingBuiltin}`);
 		if (!this._decoration) {
 			this._createDecoration();
 		}
@@ -252,12 +272,14 @@ export class TerminalVoiceSession extends Disposable {
 		// hint in the ghost-text slot until the model is ready and real
 		// transcripts start streaming.
 		const renderPreparing = () => {
+			consoleObservableLogger.debug('>>> Entering renderPreparing()');
 			if (this._cancellationTokenSource?.token.isCancellationRequested || this._builtinFinalizing) {
 				return;
 			}
 			if (service.isPreparingModel) {
 				this._renderPreparingText(getDictationPreparingLabel(service));
 			}
+			consoleObservableLogger.debug('<<< Exiting renderPreparing()');
 		};
 		renderPreparing();
 		this._disposables.add(service.onDidChangePreparingModel(() => renderPreparing()));
@@ -314,6 +336,9 @@ export class TerminalVoiceSession extends Disposable {
 		}
 		// A concurrent abort (e.g. the terminal was disposed) already tore down.
 		if (!this._usingBuiltin || this._cancellationTokenSource?.token.isCancellationRequested) {
+			consoleObservableLogger.debug('>>> Entering _finalizeBuiltinThenStop()');
+			consoleObservableLogger.error('Exception in _finalizeBuiltinThenStop()');
+			consoleObservableLogger.debug('<<< Exiting _finalizeBuiltinThenStop()');
 			return;
 		}
 		if (finalText !== undefined) {
@@ -327,8 +352,10 @@ export class TerminalVoiceSession extends Disposable {
 	stop(send?: boolean): void {
 		// Built-in accept path: fetch the final transcript before tearing down.
 		if (this._usingBuiltin && send && !this._builtinFinalizing) {
+			consoleObservableLogger.debug(`>>> Entering stop(send=${send})`);
 			this._builtinFinalizing = true;
 			this._acceptTranscriptionScheduler?.cancel();
+			consoleObservableLogger.debug(`stop(send=${send}): this._builtinFinalizing → ${this._builtinFinalizing}`);
 			this._finalizeBuiltinThenStop();
 			return;
 		}
@@ -344,40 +371,53 @@ export class TerminalVoiceSession extends Disposable {
 		}
 		this._ghostText = undefined;
 		this._decoration?.dispose();
+		consoleObservableLogger.debug(`stop(send=${send}): this._ghostText → ${this._ghostText}`);
 		this._decoration = undefined;
 		this._marker?.dispose();
+		consoleObservableLogger.debug(`stop(send=${send}): this._decoration → ${this._decoration}`);
 		this._marker = undefined;
 		this._ghostTextMarker = undefined;
+		consoleObservableLogger.debug(`stop(send=${send}): this._marker → ${this._marker}`);
 		this._cancellationTokenSource?.cancel();
 		// Abort the on-device engine on teardown. On the accept path the engine
 		// has already finished via stopAndTranscribe(), so this is a no-op there.
 		if (this._usingBuiltin) {
+			consoleObservableLogger.debug(`stop(send=${send}): this._ghostTextMarker → ${this._ghostTextMarker}`);
 			void this._chatSpeechToTextService.cancel();
 		}
 		this._disposables.clear();
 		this._input = '';
 		this._terminalDictationInProgress.reset();
 		this._usingBuiltin = false;
+		consoleObservableLogger.debug(`stop(send=${send}): this._input → ${this._input}`);
 		this._builtinFinalizing = false;
 		this._sessionTerminalInstanceId = undefined;
+		consoleObservableLogger.debug(`stop(send=${send}): this._usingBuiltin → ${this._usingBuiltin}`);
 		this._sessionTerminalDisposed = false;
 	}
 
 	private _sendText(): void {
+		consoleObservableLogger.debug('>>> Entering _sendText()');
 		this._terminalService.activeInstance?.sendText(this._input, false);
 		alert(localize('terminalVoiceTextInserted', '{0} inserted', this._input));
+		consoleObservableLogger.debug('<<< Exiting _sendText()');
 	}
 
 	private _updateInput(e: ISpeechToTextEvent): void {
 		if (e.text) {
+			consoleObservableLogger.debug(`>>> Entering _updateInput(e=${e})`);
 			this._input = ' ' + postProcessTerminalDictation(e.text);
+			consoleObservableLogger.debug(`<<< Exiting _updateInput(e=${e})`);
 		}
 	}
 
 	private _createDecoration(): void {
 		const activeInstance = this._terminalService.activeInstance;
+		consoleObservableLogger.debug(`_createDecoration(): activeInstance → ${activeInstance}`);
 		const xterm = activeInstance?.xterm?.raw;
 		if (!xterm) {
+			consoleObservableLogger.debug('>>> Entering _createDecoration()');
+			consoleObservableLogger.debug('<<< Exiting _createDecoration()');
 			return;
 		}
 		const onFirstLine = xterm.buffer.active.cursorY === 0;
@@ -401,6 +441,7 @@ export class TerminalVoiceSession extends Disposable {
 			return;
 		}
 		this._decoration.onRender((e: HTMLElement) => {
+			consoleObservableLogger.debug(`_createDecoration(): this._marker → ${this._marker}`);
 			e.classList.add(...ThemeIcon.asClassNameArray(Codicon.micFilled), 'terminal-voice', 'recording');
 			e.style.transform = onFirstLine ? 'translate(10px, -2px)' : 'translate(-6px, -5px)';
 			this._registerMicInteractions(e);
@@ -417,6 +458,8 @@ export class TerminalVoiceSession extends Disposable {
 		// The decoration's onRender can fire multiple times for the same element
 		// (e.g. on scroll/resize); only wire up the listeners once.
 		if (element.dataset.terminalVoiceInteractive) {
+			consoleObservableLogger.debug(`>>> Entering _registerMicInteractions(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting _registerMicInteractions(element=${element})`);
 			return;
 		}
 		element.dataset.terminalVoiceInteractive = 'true';
@@ -429,6 +472,7 @@ export class TerminalVoiceSession extends Disposable {
 			}
 		}));
 		const keybindingLabel = this._keybindingService.lookupKeybinding(TerminalCommandId.StopVoice)?.getLabel();
+		consoleObservableLogger.debug(`_registerMicInteractions(element=${element}): keybindingLabel → ${keybindingLabel}`);
 		const title = keybindingLabel
 			? localize('terminalVoice.stopDictationHover', "Stop Dictation ({0})", keybindingLabel)
 			: localize('terminalVoice.stopDictationHoverNoKeybinding', "Stop Dictation");
@@ -436,21 +480,28 @@ export class TerminalVoiceSession extends Disposable {
 	}
 
 	private _updateDecoration(): void {
+		consoleObservableLogger.debug('>>> Entering _updateDecoration()');
 		// Dispose the old decoration and its interaction listeners before recreating
 		this._decorationDisposables.clear();
 		this._decoration?.dispose();
 		this._marker?.dispose();
 		this._decoration = undefined;
 		this._marker = undefined;
+		consoleObservableLogger.debug(`_updateDecoration(): this._decoration → ${this._decoration}`);
+		consoleObservableLogger.debug(`_updateDecoration(): this._marker → ${this._marker}`);
 		this._createDecoration();
 	}
 
 	private _setInactive(): void {
+		consoleObservableLogger.debug('>>> Entering _setInactive()');
 		this._decoration?.element?.classList.remove('recording');
+		consoleObservableLogger.debug('<<< Exiting _setInactive()');
 	}
 
 	private _renderGhostText(e: ISpeechToTextEvent): void {
+		consoleObservableLogger.debug(`>>> Entering _renderGhostText(e=${e})`);
 		this._renderGhostTextContent(e.text, 'terminal-voice-progress-text');
+		consoleObservableLogger.debug(`<<< Exiting _renderGhostText(e=${e})`);
 	}
 
 	/**
@@ -459,7 +510,9 @@ export class TerminalVoiceSession extends Disposable {
 	 * Styled distinctly from the live transcript so it does not read as speech.
 	 */
 	private _renderPreparingText(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering _renderPreparingText(label=${label})`);
 		this._renderGhostTextContent(label, 'terminal-voice-preparing-text');
+		consoleObservableLogger.debug(`<<< Exiting _renderPreparingText(label=${label})`);
 	}
 
 	private _renderGhostTextContent(text: string | undefined, className: string): void {

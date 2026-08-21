@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -94,15 +95,19 @@ export class FindModelBoundToEditorModel {
 	private _isDisposed: boolean;
 
 	constructor(editor: IActiveCodeEditor, state: FindReplaceState) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},state=${state})`);
 		this._editor = editor;
 		this._state = state;
 		this._isDisposed = false;
+		consoleObservableLogger.debug(`constructor(editor=${editor},state=${state}): this._editor → ${this._editor}`);
 		this._startSearchingTimer = new TimeoutTimer();
 
 		this._decorations = new FindDecorations(editor);
+		consoleObservableLogger.debug(`constructor(editor=${editor},state=${state}): this._state → ${this._state}`);
 		this._toDispose.add(this._decorations);
 
 		this._updateDecorationsScheduler = new RunOnceScheduler(() => {
+			consoleObservableLogger.debug(`constructor(editor=${editor},state=${state}): this._isDisposed → ${this._isDisposed}`);
 			if (!this._editor.hasModel()) {
 				return;
 			}
@@ -122,6 +127,7 @@ export class FindModelBoundToEditorModel {
 
 		this._ignoreModelContentChanged = false;
 		this._toDispose.add(this._editor.onDidChangeModelContent((e) => {
+			consoleObservableLogger.debug(`constructor(editor=${editor},state=${state}): this._ignoreModelContentChanged → ${this._ignoreModelContentChanged}`);
 			if (this._ignoreModelContentChanged) {
 				return;
 			}
@@ -136,6 +142,7 @@ export class FindModelBoundToEditorModel {
 		this._toDispose.add(this._state.onFindReplaceStateChange((e) => this._onStateChanged(e)));
 
 		this.research(false, this._state.searchScope);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},state=${state})`);
 	}
 
 	public dispose(): void {
@@ -265,12 +272,14 @@ export class FindModelBoundToEditorModel {
 	}
 
 	private _prevSearchPosition(before: Position) {
+		consoleObservableLogger.debug(`>>> Entering _prevSearchPosition(before=${before})`);
 		const isUsingLineStops = this._state.isRegex && (
 			this._state.searchString.indexOf('^') >= 0
 			|| this._state.searchString.indexOf('$') >= 0
 		);
 		let { lineNumber, column } = before;
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_prevSearchPosition(before=${before}): model → ${model}`);
 
 		if (isUsingLineStops || column === 1) {
 			if (lineNumber === 1) {
@@ -283,6 +292,7 @@ export class FindModelBoundToEditorModel {
 			column--;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _prevSearchPosition(before=${before})`);
 		return new Position(lineNumber, column);
 	}
 
@@ -359,14 +369,18 @@ export class FindModelBoundToEditorModel {
 	}
 
 	private _nextSearchPosition(after: Position) {
+		consoleObservableLogger.debug(`>>> Entering _nextSearchPosition(after=${after})`);
 		const isUsingLineStops = this._state.isRegex && (
 			this._state.searchString.indexOf('^') >= 0
 			|| this._state.searchString.indexOf('$') >= 0
 		);
 
 		let { lineNumber, column } = after;
+		consoleObservableLogger.debug(`_nextSearchPosition(after=${after}): lineNumber → ${lineNumber}`);
+		consoleObservableLogger.debug(`_nextSearchPosition(after=${after}): column → ${column}`);
 		const model = this._editor.getModel();
 
+		consoleObservableLogger.debug(`_nextSearchPosition(after=${after}): model → ${model}`);
 		if (isUsingLineStops || column === model.getLineMaxColumn(lineNumber)) {
 			if (lineNumber === model.getLineCount()) {
 				lineNumber = 1;
@@ -378,6 +392,7 @@ export class FindModelBoundToEditorModel {
 			column++;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _nextSearchPosition(after=${after})`);
 		return new Position(lineNumber, column);
 	}
 
@@ -502,6 +517,7 @@ export class FindModelBoundToEditorModel {
 				this._setCurrentFindMatch(nextMatch.range);
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering replace(searchRegex=${searchRegex})`);
 	}
 
 	private _findMatches(findScopes: Range[] | null, captureMatches: boolean, limitResultCount: number): FindMatch[] {

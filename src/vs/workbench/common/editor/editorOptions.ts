@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,12 +11,16 @@ import { isTextEditorViewState } from '../editor.js';
 
 export function applyTextEditorOptions(options: ITextEditorOptions, editor: IEditor, scrollType: ScrollType): boolean {
 	let applied = false;
+	consoleObservableLogger.debug(`applyTextEditorOptions(options=${options},editor=${editor},scrollType=${scrollType}): applied → ${applied}`);
 
 	// Restore view state if any
 	const viewState = massageEditorViewState(options);
+	consoleObservableLogger.debug(`applyTextEditorOptions(options=${options},editor=${editor},scrollType=${scrollType}): viewState → ${viewState}`);
 	if (isTextEditorViewState(viewState)) {
+		consoleObservableLogger.debug(`>>> Entering applyTextEditorOptions(options=${options},editor=${editor},scrollType=${scrollType})`);
 		editor.restoreViewState(viewState);
 
+		consoleObservableLogger.debug(`<<< Exiting applyTextEditorOptions(options=${options},editor=${editor},scrollType=${scrollType})`);
 		applied = true;
 	}
 
@@ -55,6 +60,8 @@ function massageEditorViewState(options: ITextEditorOptions): object | undefined
 
 	// Without a selection or view state, just return immediately
 	if (!options.selection || !options.viewState) {
+		consoleObservableLogger.debug(`>>> Entering massageEditorViewState(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting massageEditorViewState(options=${options})`);
 		return options.viewState;
 	}
 
@@ -73,6 +80,7 @@ function massageEditorViewState(options: ITextEditorOptions): object | undefined
 	const candidateEditorViewState = options.viewState as ICodeEditorViewState;
 	if (candidateEditorViewState.cursorState) {
 		candidateEditorViewState.cursorState = [];
+		consoleObservableLogger.debug(`massageEditorViewState(options=${options}): candidateEditorViewState.cursorState → ${candidateEditorViewState.cursorState}`);
 	}
 
 	return candidateEditorViewState;

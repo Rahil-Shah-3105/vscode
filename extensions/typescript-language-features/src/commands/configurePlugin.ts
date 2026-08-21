@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export class ConfigurePluginCommand implements Command {
 	) { }
 
 	public execute(pluginId: string, configuration: unknown) {
+		logger.debug(`>>> Entering execute(pluginId=${pluginId},configuration=${configuration})`);
 		this.pluginManager.setConfiguration(pluginId, configuration);
+		logger.debug(`<<< Exiting execute(pluginId=${pluginId},configuration=${configuration})`);
 	}
 }

@@ -6,6 +6,7 @@
 import { Emitter, Event } from './event.js';
 import { Disposable, IDisposable } from './lifecycle.js';
 import * as nls from '../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ITelemetryData {
 	readonly from?: string;
@@ -74,9 +75,13 @@ export class Action extends Disposable implements IAction {
 		super();
 		this._id = id;
 		this._label = label;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},cssClass=${cssClass},enabled=${enabled},actionCallback=${actionCallback}): this._id → ${this._id}`);
 		this._cssClass = cssClass;
 		this._enabled = enabled;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},cssClass=${cssClass},enabled=${enabled},actionCallback=${actionCallback}): this._label → ${this._label}`);
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},cssClass=${cssClass},enabled=${enabled},actionCallback=${actionCallback}): this._cssClass → ${this._cssClass}`);
 		this._actionCallback = actionCallback;
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	get id(): string {
@@ -84,6 +89,8 @@ export class Action extends Disposable implements IAction {
 	}
 
 	get label(): string {
+		consoleObservableLogger.debug(`>>> Entering label(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting label(value=${value})`);
 		return this._label;
 	}
 
@@ -93,12 +100,16 @@ export class Action extends Disposable implements IAction {
 
 	private _setLabel(value: string): void {
 		if (this._label !== value) {
+			consoleObservableLogger.debug(`>>> Entering _setLabel(value=${value})`);
 			this._label = value;
 			this._onDidChange.fire({ label: value });
+			consoleObservableLogger.debug(`_setLabel(value=${value}): this._label → ${this._label}`);
 		}
 	}
 
 	get tooltip(): string {
+		consoleObservableLogger.debug(`>>> Entering tooltip(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting tooltip(value=${value})`);
 		return this._tooltip || '';
 	}
 
@@ -108,12 +119,16 @@ export class Action extends Disposable implements IAction {
 
 	protected _setTooltip(value: string): void {
 		if (this._tooltip !== value) {
+			consoleObservableLogger.debug(`>>> Entering _setTooltip(value=${value})`);
 			this._tooltip = value;
 			this._onDidChange.fire({ tooltip: value });
+			consoleObservableLogger.debug(`_setTooltip(value=${value}): this._tooltip → ${this._tooltip}`);
 		}
 	}
 
 	get class(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering class(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting class(value=${value})`);
 		return this._cssClass;
 	}
 
@@ -123,12 +138,16 @@ export class Action extends Disposable implements IAction {
 
 	protected _setClass(value: string | undefined): void {
 		if (this._cssClass !== value) {
+			consoleObservableLogger.debug(`>>> Entering _setClass(value=${value})`);
 			this._cssClass = value;
 			this._onDidChange.fire({ class: value });
+			consoleObservableLogger.debug(`_setClass(value=${value}): this._cssClass → ${this._cssClass}`);
 		}
 	}
 
 	get enabled(): boolean {
+		consoleObservableLogger.debug(`>>> Entering enabled(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting enabled(value=${value})`);
 		return this._enabled;
 	}
 
@@ -138,12 +157,16 @@ export class Action extends Disposable implements IAction {
 
 	protected _setEnabled(value: boolean): void {
 		if (this._enabled !== value) {
+			consoleObservableLogger.debug(`>>> Entering _setEnabled(value=${value})`);
 			this._enabled = value;
 			this._onDidChange.fire({ enabled: value });
+			consoleObservableLogger.debug(`_setEnabled(value=${value}): this._enabled → ${this._enabled}`);
 		}
 	}
 
 	get checked(): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering checked(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting checked(value=${value})`);
 		return this._checked;
 	}
 
@@ -153,15 +176,22 @@ export class Action extends Disposable implements IAction {
 
 	protected _setChecked(value: boolean | undefined): void {
 		if (this._checked !== value) {
+			consoleObservableLogger.debug(`>>> Entering _setChecked(value=${value})`);
 			this._checked = value;
 			this._onDidChange.fire({ checked: value });
+			consoleObservableLogger.debug(`_setChecked(value=${value}): this._checked → ${this._checked}`);
 		}
 	}
 
 	async run(event?: unknown, data?: ITelemetryData): Promise<void> {
 		if (this._actionCallback) {
+			consoleObservableLogger.debug(`>>> Entering run(event=${event},data=${data})`);
 			await this._actionCallback(event);
+			consoleObservableLogger.debug(`<<< Exiting run(event=${event},data=${data})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering run(action=${action},context=${context})`);
+		consoleObservableLogger.error(`Exception in run(action=${action},context=${context}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting run(action=${action},context=${context})`);
 	}
 }
 
@@ -180,6 +210,7 @@ export class ActionRunner extends Disposable implements IActionRunner {
 
 	async run(action: IAction, context?: unknown): Promise<void> {
 		if (!action.enabled) {
+			consoleObservableLogger.debug(`>>> Entering run(action=${action},context=${context})`);
 			return;
 		}
 
@@ -189,6 +220,7 @@ export class ActionRunner extends Disposable implements IActionRunner {
 		try {
 			await this.runAction(action, context);
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in run(action=${action},context=${context}): ${(e as Error).message}`, e);
 			error = e;
 		}
 
@@ -196,7 +228,9 @@ export class ActionRunner extends Disposable implements IActionRunner {
 	}
 
 	protected async runAction(action: IAction, context?: unknown): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 		await action.run(context);
+		consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 	}
 }
 
@@ -206,6 +240,7 @@ export class Separator implements IAction {
 	 * Joins all non-empty lists of actions with separators.
 	 */
 	public static join(...actionLists: readonly IAction[][]) {
+		consoleObservableLogger.debug(`>>> Entering join(actionLists=${actionLists})`);
 		let out: IAction[] = [];
 		for (const list of actionLists) {
 			if (!list.length) {
@@ -217,6 +252,7 @@ export class Separator implements IAction {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting join(actionLists=${actionLists})`);
 		return out;
 	}
 
@@ -225,6 +261,8 @@ export class Separator implements IAction {
 	 */
 	public static clean(actions: IAction[]): IAction[] {
 		while (actions.length > 0 && actions[0].id === Separator.ID) {
+			consoleObservableLogger.debug(`>>> Entering clean(actions=${actions})`);
+			consoleObservableLogger.debug(`<<< Exiting clean(actions=${actions})`);
 			actions.shift();
 		}
 		while (actions.length > 0 && actions[actions.length - 1].id === Separator.ID) {
@@ -263,9 +301,11 @@ export class SubmenuAction implements IAction {
 	get actions(): readonly IAction[] { return this._actions; }
 
 	constructor(id: string, label: string, actions: readonly IAction[], cssClass?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},actions=${actions},cssClass=${cssClass})`);
 		this.id = id;
 		this.label = label;
 		this.class = cssClass;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},actions=${actions},cssClass=${cssClass}): this._actions → ${this._actions}`);
 		this._actions = actions;
 	}
 
@@ -282,6 +322,8 @@ export class EmptySubmenuAction extends Action {
 }
 
 export function toAction(props: { id: string; label: string; tooltip?: string; enabled?: boolean; checked?: boolean; class?: string; run: Function }): IAction {
+	consoleObservableLogger.debug(`>>> Entering toAction(props=${props})`);
+	consoleObservableLogger.debug(`<<< Exiting toAction(props=${props})`);
 	return {
 		id: props.id,
 		label: props.label,

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ import { URI } from '../../../../base/common/uri.js';
 import { FileKind } from '../../../../platform/files/common/files.js';
 
 export function getAriaId(index: number): string {
+	consoleObservableLogger.debug(`>>> Entering getAriaId(index=${index})`);
+	consoleObservableLogger.debug(`<<< Exiting getAriaId(index=${index})`);
 	return `simple-suggest-aria-id-${index}`;
 }
 
@@ -73,38 +76,54 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 		@ILanguageService private readonly _languageService: ILanguageService) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidToggleDetails.dispose();
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	renderTemplate(container: HTMLElement): ISimpleSuggestionTemplateData {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): disposables → ${disposables}`);
 
 		const root = container;
 		root.classList.add('show-file-icons');
 
 		const icon = append(container, $('.icon'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): icon → ${icon}`);
 		const colorspan = append(icon, $('span.colorspan'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): colorspan → ${colorspan}`);
 
 		const text = append(container, $('.contents'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): text → ${text}`);
 		const main = append(text, $('.main'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): main → ${main}`);
 
 		const iconContainer = append(main, $('.icon-label.codicon'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconContainer → ${iconContainer}`);
 		const left = append(main, $('span.left'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): left → ${left}`);
 		const right = append(main, $('span.right'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): right → ${right}`);
 
 		const iconLabel = new IconLabel(left, { supportHighlights: true, supportIcons: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconLabel → ${iconLabel}`);
 		disposables.add(iconLabel);
 
 		const parametersLabel = append(left, $('span.signature-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): parametersLabel → ${parametersLabel}`);
 		const qualifierLabel = append(left, $('span.qualifier-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): qualifierLabel → ${qualifierLabel}`);
 		const detailsLabel = append(right, $('span.details-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): detailsLabel → ${detailsLabel}`);
 
 		// const readMore = append(right, $('span.readMore' + ThemeIcon.asCSSSelector(suggestMoreInfoIcon)));
 		// readMore.title = nls.localize('readMore', "Read More");
 
 		const configureFont = () => {
+			consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 			const fontFeatureSettings = '';
+			consoleObservableLogger.debug('>>> Entering configureFont()');
 			const { fontFamily, fontSize, lineHeight, fontWeight, letterSpacing } = this._getFontInfo();
 			const fontSizePx = `${fontSize}px`;
 			const lineHeightPx = `${lineHeight}px`;
@@ -118,7 +137,9 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 			main.style.lineHeight = lineHeightPx;
 			icon.style.height = lineHeightPx;
 			icon.style.width = lineHeightPx;
+			consoleObservableLogger.debug('<<< Exiting configureFont()');
 			// readMore.style.height = lineHeightPx;
+			consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 			// readMore.style.width = lineHeightPx;
 		};
 
@@ -139,6 +160,7 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 
 		// const color: string[] = [];
 		// if (completion.kind === CompletionItemKind.Color && _completionItemColor.extract(element, color)) {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},data=${data})`);
 		// 	// special logic for 'color' completion items
 		// 	data.icon.className = 'icon customcolor';
 		// 	data.iconContainer.className = 'icon hide';
@@ -150,7 +172,9 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 			data.icon.className = 'icon hide';
 			data.iconContainer.className = 'icon hide';
 			const labelClasses = getIconClasses(this._modelService, this._languageService, URI.from({ scheme: 'fake', path: element.textLabel }), FileKind.FILE);
+			consoleObservableLogger.debug(`renderElement(element=${element},index=${index},data=${data}): labelClasses → ${labelClasses}`);
 			const detailClasses = getIconClasses(this._modelService, this._languageService, URI.from({ scheme: 'fake', path: completion.detail }), FileKind.FILE);
+			consoleObservableLogger.debug(`renderElement(element=${element},index=${index},data=${data}): detailClasses → ${detailClasses}`);
 			labelOptions.extraClasses = labelClasses.length > detailClasses.length ? labelClasses : detailClasses;
 
 		} else if (completion.kindLabel === 'Folder' && this._themeService.getFileIconTheme().hasFolderIcons) {
@@ -180,6 +204,7 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 			data.root.classList.add('string-label');
 		} else {
 			const labelDetail = stripNewLines(completion.label.detail || '');
+			consoleObservableLogger.debug(`renderElement(element=${element},index=${index},data=${data}): labelDetail → ${labelDetail}`);
 			data.parametersLabel.textContent = normalizeLabelDetail(labelDetail);
 			data.detailsLabel.textContent = stripNewLines(completion.label.description || '');
 			data.root.classList.remove('string-label');
@@ -205,6 +230,7 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 		// 	};
 		// } else {
 		data.right.classList.remove('can-expand-details');
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},data=${data})`);
 		// hide(data.readMore);
 		// data.readMore.onmousedown = null;
 		// data.readMore.onclick = null;
@@ -212,11 +238,15 @@ export class SimpleSuggestWidgetItemRenderer implements IListRenderer<SimpleComp
 	}
 
 	disposeTemplate(templateData: ISimpleSuggestionTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.disposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
 function stripNewLines(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripNewLines(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting stripNewLines(str=${str})`);
 	return str.replace(/\r\n|\r|\n/g, '');
 }
 

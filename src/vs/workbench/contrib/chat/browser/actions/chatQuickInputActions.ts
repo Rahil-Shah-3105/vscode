@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,9 +17,11 @@ import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 
 export const ASK_QUICK_QUESTION_ACTION_ID = 'workbench.action.quickchat.toggle';
 export function registerQuickChatActions() {
+	consoleObservableLogger.debug('>>> Entering registerQuickChatActions()');
 	registerAction2(QuickChatGlobalAction);
 	registerAction2(AskQuickChatAction);
 
+	consoleObservableLogger.debug('<<< Exiting registerQuickChatActions()');
 	registerAction2(class OpenInChatViewAction extends Action2 {
 		constructor() {
 			super({
@@ -33,11 +36,14 @@ export function registerQuickChatActions() {
 					order: 10
 				}
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		run(accessor: ServicesAccessor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const quickChatService = accessor.get(IQuickChatService);
 			quickChatService.openInChatView();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	});
 
@@ -125,6 +131,7 @@ class QuickChatGlobalAction extends Action2 {
 			options.selection = new Selection(1, options.query.length + 1, 1, options.query.length + 1);
 		}
 		quickChatService.toggle(options);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},query=${query})`);
 	}
 }
 
@@ -141,6 +148,8 @@ class AskQuickChatAction extends Action2 {
 
 	override run(accessor: ServicesAccessor, query?: string): void {
 		const quickChatService = accessor.get(IQuickChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickChatService → ${quickChatService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},query=${query}): quickChatService → ${quickChatService}`);
 		quickChatService.toggle(query ? {
 			query,
 			selection: new Selection(1, query.length + 1, 1, query.length + 1)

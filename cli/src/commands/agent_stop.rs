@@ -19,6 +19,7 @@ use super::CommandContext;
 /// Cancels the active turn of every in-progress chat in a session on a running
 /// agent host.
 pub async fn agent_stop(ctx: CommandContext, args: AgentStopArgs) -> Result<i32, AnyError> {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	let client = match (
 		args.discovery.address.as_deref(),
 		args.discovery.tunnel.as_deref(),

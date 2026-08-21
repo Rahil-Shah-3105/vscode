@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,9 +29,12 @@ export class RestartLocalAgentHostAction extends Action2 {
 				RemoteNameContext.isEqualTo(''),
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return accessor.get(IAgentHostService).restartAgentHost();
 	}
 }

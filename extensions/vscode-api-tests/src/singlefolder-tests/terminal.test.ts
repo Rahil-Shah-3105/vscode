@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -410,6 +411,7 @@ import { assertNoRpc, poll } from '../utils';
 		suite('window.onDidWriteTerminalData', () => {
 			// still flaky with retries, skipping https://github.com/microsoft/vscode/issues/193505
 			test.skip('should listen to all future terminal data events', function (done) {
+				logger.debug('>>> Entering skip()');
 				// This test has been flaky in the past but it's not clear why, possibly because
 				// events from previous tests polluting the event recording in this test. Retries
 				// was added so we continue to have coverage of the onDidWriteTerminalData API.
@@ -444,11 +446,13 @@ import { assertNoRpc, poll } from '../utils';
 						}
 						resolveOnceClosed!();
 					} catch (e) {
+						logger.error('Exception in skip():', (e as Error).message, e);
 						done(e);
 					}
 				}));
 
 				const term1Write = new EventEmitter<string>();
+				logger.debug(`skip(): term1Write → ${term1Write}`);
 				const term1Close = new EventEmitter<void>();
 				window.createTerminal({
 					name: 'test1', pty: {
@@ -456,6 +460,7 @@ import { assertNoRpc, poll } from '../utils';
 						onDidClose: term1Close.event,
 						open: async () => {
 							term1Write.fire('write1');
+							logger.debug(`skip(): term1Close → ${term1Close}`);
 
 							// Wait until the data is written
 							await new Promise<void>(resolve => { resolveOnceDataWritten = resolve; });
@@ -483,6 +488,7 @@ import { assertNoRpc, poll } from '../utils';
 										await new Promise<void>(resolve => { resolveOnceClosed = resolve; });
 
 										done();
+										logger.debug('<<< Exiting skip()');
 									},
 									close: () => { }
 								}
@@ -973,6 +979,7 @@ import { assertNoRpc, poll } from '../utils';
 });
 
 function sanitizeData(data: string): string {
+	logger.debug(`>>> Entering sanitizeData(data=${data})`);
 	// Strip NL/CR so terminal dimensions don't impact tests
 	data = data.replace(/[\r\n]/g, '');
 

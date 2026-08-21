@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,8 @@ export function setStyle(
 }
 
 function toSize(value: number | string): string {
+	consoleObservableLogger.debug(`>>> Entering toSize(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting toSize(value=${value})`);
 	return typeof value === 'number' ? `${value}px` : value;
 }
 
@@ -33,6 +36,7 @@ export function applyObservableDecorations(editor: CodeEditorWidget, decorations
 	const d = new DisposableStore();
 	let decorationIds: string[] = [];
 	d.add(autorunOpts({ debugName: () => `Apply decorations from ${decorations.debugName}` }, reader => {
+		consoleObservableLogger.debug(`>>> Entering applyObservableDecorations(editor=${editor},decorations=${decorations})`);
 		const d = decorations.read(reader);
 		editor.changeDecorations(a => {
 			decorationIds = a.deltaDecorations(decorationIds, d);
@@ -114,22 +118,27 @@ export class PersistentStore<T> {
 
 	public get(): Readonly<T> | undefined {
 		if (!this.hasValue) {
+			consoleObservableLogger.debug('>>> Entering get()'); const _start = Date.now();
 			const value = this.storageService.get(this.key, StorageScope.PROFILE);
 			if (value !== undefined) {
+				consoleObservableLogger.debug(`get(): value → ${value}`);
 				try {
 					// eslint-disable-next-line local/code-no-any-casts
 					this.value = JSON.parse(value) as any;
 				} catch (e) {
+					consoleObservableLogger.error('Exception in get():', (e as Error).message, e);
 					onUnexpectedError(e);
 				}
 			}
 			this.hasValue = true;
 		}
 
+		consoleObservableLogger.info(`get(): API call took ${Date.now() - _start} ms`);
 		return this.value;
 	}
 
 	public set(newValue: T | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering set(newValue=${newValue})`);
 		this.value = newValue;
 
 		this.storageService.store(
@@ -138,5 +147,6 @@ export class PersistentStore<T> {
 			StorageScope.PROFILE,
 			StorageTarget.USER
 		);
+		consoleObservableLogger.debug(`<<< Exiting set(newValue=${newValue})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,24 +37,30 @@ export class EnterAgentSessionProjectionAction extends Action2 {
 				inAgentSessionProjection.negate()
 			),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, context?: IAgentSession | IMarshalledAgentSessionContext): Promise<void> {
 		const projectionService = accessor.get(IAgentSessionProjectionService);
 		const agentSessionsService = accessor.get(IAgentSessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): agentSessionsService → ${agentSessionsService}`);
 
 		let session: IAgentSession | undefined;
 		if (context) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 			if (isMarshalledAgentSessionContext(context)) {
 				session = agentSessionsService.getSession(context.session.resource);
 			} else {
 				session = context;
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): session → ${session}`);
 			}
 		}
 
 		if (session) {
 			await projectionService.enterProjection(session);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 }
 
@@ -84,6 +91,8 @@ export class ExitAgentSessionProjectionAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const projectionService = accessor.get(IAgentSessionProjectionService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): projectionService → ${projectionService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): projectionService → ${projectionService}`);
 		await projectionService.exitProjection();
 	}
 }

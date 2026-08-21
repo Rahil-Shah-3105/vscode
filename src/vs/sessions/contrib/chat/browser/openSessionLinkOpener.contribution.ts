@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,7 @@ export class OpenSessionLinkOpenerContribution extends Disposable implements IWo
 		@ILinkPresentationService linkPresentationService: ILinkPresentationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(openerService=${openerService},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService},_connectionsService=${_connectionsService},linkPresentationService=${linkPresentationService})`);
 		this._register(openerService.registerOpener({
 			open: async resource => this._open(resource),
 		}));
@@ -54,14 +56,19 @@ export class OpenSessionLinkOpenerContribution extends Disposable implements IWo
 
 	private async _open(resource: URI | string): Promise<boolean> {
 		const backendSession = parseOpenSessionLinkUri(resource);
+		consoleObservableLogger.debug(`_open(resource=${resource}): backendSession → ${backendSession}`);
 		if (!backendSession) {
+			consoleObservableLogger.debug(`>>> Entering _open(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _open(resource=${resource})`);
 			return false;
 		}
 		const session = findSession(backendSession, this._sessionsManagementService, this._connectionsService);
+		consoleObservableLogger.debug(`_open(resource=${resource}): session → ${session}`);
 		if (!session) {
 			return false;
 		}
 		const chatId = parseOpenSessionLinkChatId(resource);
+		consoleObservableLogger.debug(`_open(resource=${resource}): chatId → ${chatId}`);
 		if (chatId) {
 			await this._sessionsService.openChat(session, session.resource.with({ fragment: chatId }));
 			return true;
@@ -80,8 +87,11 @@ class AgentSessionLinkPresentationWatcher extends Disposable implements ILinkPre
 		connectionsService: IAgentHostConnectionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},sessionsManagementService=${sessionsManagementService},connectionsService=${connectionsService})`);
 		const backendSession = parseOpenSessionLinkUri(resource);
+		consoleObservableLogger.debug(`constructor(resource=${resource},sessionsManagementService=${sessionsManagementService},connectionsService=${connectionsService}): backendSession → ${backendSession}`);
 		const chatId = parseOpenSessionLinkChatId(resource);
+		consoleObservableLogger.debug(`constructor(resource=${resource},sessionsManagementService=${sessionsManagementService},connectionsService=${connectionsService}): chatId → ${chatId}`);
 		const sessionsChanged = observableSignalFromEvent(this, sessionsManagementService.onDidChangeSessions);
 		this.presentation = derivedOpts(
 			{ owner: this, equalsFn: structuralEquals },
@@ -90,6 +100,7 @@ class AgentSessionLinkPresentationWatcher extends Disposable implements ILinkPre
 				const session = backendSession
 					? findSession(backendSession, sessionsManagementService, connectionsService)
 					: undefined;
+		consoleObservableLogger.debug(`constructor(resource=${resource},sessionsManagementService=${sessionsManagementService},connectionsService=${connectionsService}): sessionsChanged → ${sessionsChanged}`);
 				return session ? readSessionState(session, chatId, reader) : undefined;
 			},
 		);
@@ -138,6 +149,8 @@ function findSession(
 }
 
 function findChat(session: ISessionLinkState, chatId: string | undefined, reader: IReader): ISessionLinkChatState | undefined {
+	consoleObservableLogger.debug(`>>> Entering findChat(session=${session},chatId=${chatId},reader=${reader})`);
+	consoleObservableLogger.debug(`<<< Exiting findChat(session=${session},chatId=${chatId},reader=${reader})`);
 	return chatId ? session.chats.read(reader).find(chat => chat.resource.fragment === chatId) : undefined;
 }
 
@@ -148,5 +161,6 @@ function sessionStatusName(status: SessionStatus): AgentSessionLinkStatus {
 		case SessionStatus.NeedsInput: return 'needsInput';
 		case SessionStatus.Completed: return 'completed';
 		case SessionStatus.Error: return 'error';
+		consoleObservableLogger.debug(`<<< Exiting sessionStatusName(status=${status})`);
 	}
 }

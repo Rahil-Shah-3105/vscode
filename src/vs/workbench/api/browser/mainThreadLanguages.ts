@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,10 +51,12 @@ export class MainThreadLanguages extends Disposable implements MainThreadLanguag
 	async $changeLanguage(resource: UriComponents, languageId: string): Promise<void> {
 
 		if (!this._languageService.isRegisteredLanguageId(languageId)) {
+			consoleObservableLogger.debug(`>>> Entering $changeLanguage(resource=${resource},languageId=${languageId})`);
 			return Promise.reject(new Error(`Unknown language id: ${languageId}`));
 		}
 
 		const uri = URI.revive(resource);
+		consoleObservableLogger.debug(`$changeLanguage(resource=${resource},languageId=${languageId}): uri → ${uri}`);
 		const ref = await this._resolverService.createModelReference(uri);
 		try {
 			ref.object.textEditorModel.setLanguage(this._languageService.createById(languageId));
@@ -79,6 +82,7 @@ export class MainThreadLanguages extends Disposable implements MainThreadLanguag
 
 	async $computeFullSyntaxHighlighting(source: string, languageId: string): Promise<ISyntaxHighlightingResultDto> {
 		const colorMap = (TokenizationRegistry.getColorMap() ?? []).map((c: Color | null) => c ? Color.Format.CSS.formatHexA(c) : '');
+		consoleObservableLogger.debug(`$computeFullSyntaxHighlighting(source=${source},languageId=${languageId}): colorMap → ${colorMap}`);
 		const resolvedLanguageId = this._languageService.isRegisteredLanguageId(languageId)
 			? languageId
 			: this._languageService.getLanguageIdByLanguageName(languageId);
@@ -86,22 +90,28 @@ export class MainThreadLanguages extends Disposable implements MainThreadLanguag
 			? await this._textMateService.createTokenizer(resolvedLanguageId)
 			: null;
 
+		consoleObservableLogger.debug(`$computeFullSyntaxHighlighting(source=${source},languageId=${languageId}): resolvedLanguageId → ${resolvedLanguageId}`);
 		if (!grammar) {
+			consoleObservableLogger.debug(`>>> Entering $computeFullSyntaxHighlighting(source=${source},languageId=${languageId})`);
 			const tokens: ISyntaxHighlightingTokenDto[] = source.length === 0 ? [] : [{ length: source.length, foreground: 0, fontStyle: FontStyle.None }];
+			consoleObservableLogger.debug(`<<< Exiting $computeFullSyntaxHighlighting(source=${source},languageId=${languageId})`);
 			return { tokens, colorMap };
 		}
 
 		const tokens: ISyntaxHighlightingTokenDto[] = [];
 		const lines = source.split('\n');
+		consoleObservableLogger.debug(`$computeFullSyntaxHighlighting(source=${source},languageId=${languageId}): lines → ${lines}`);
 		let state = null;
 		for (let i = 0; i < lines.length; i++) {
 			const line = lines[i];
 			const result = grammar.tokenizeLine2(line, state, 500);
+			consoleObservableLogger.debug(`$computeFullSyntaxHighlighting(source=${source},languageId=${languageId}): result → ${result}`);
 			state = result.ruleStack;
 			const binary = result.tokens;
 			for (let j = 0; j < binary.length; j += 2) {
 				const startOffset = binary[j];
 				const metadata = binary[j + 1];
+				consoleObservableLogger.debug(`$computeFullSyntaxHighlighting(source=${source},languageId=${languageId}): metadata → ${metadata}`);
 				const endOffset = j + 2 < binary.length ? binary[j + 2] : line.length;
 				if (endOffset > startOffset) {
 					tokens.push({
@@ -121,10 +131,14 @@ export class MainThreadLanguages extends Disposable implements MainThreadLanguag
 	// --- language status
 
 	$setLanguageStatus(handle: number, status: ILanguageStatus): void {
+		consoleObservableLogger.debug(`>>> Entering $setLanguageStatus(handle=${handle},status=${status})`);
 		this._status.set(handle, this._languageStatusService.addStatus(status));
+		consoleObservableLogger.debug(`<<< Exiting $setLanguageStatus(handle=${handle},status=${status})`);
 	}
 
 	$removeLanguageStatus(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $removeLanguageStatus(handle=${handle})`);
 		this._status.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $removeLanguageStatus(handle=${handle})`);
 	}
 }

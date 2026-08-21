@@ -22,6 +22,7 @@ import { ThemeIcon } from '../../../common/themables.js';
 import './button.css';
 import { localize } from '../../../../nls.js';
 import type { IManagedHover } from '../hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getBaseLayerHoverDelegate } from '../hover/hoverDelegate2.js';
 import { IActionProvider } from '../dropdown/dropdown.js';
 import { safeSetInnerHtml, DomSanitizerConfig } from '../../domSanitize.js';
@@ -122,9 +123,11 @@ export class Button extends Disposable implements IButton {
 
 	constructor(container: HTMLElement, options: IButtonOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options})`);
 
 		this.options = options;
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.options → ${this.options}`);
 		this._element = document.createElement('a');
 		this._element.classList.add('monaco-button');
 		this._element.tabIndex = 0;
@@ -164,6 +167,7 @@ export class Button extends Disposable implements IButton {
 		container.appendChild(this._element);
 		this.enabled = !options.disabled;
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.enabled → ${this.enabled}`);
 		this._register(Gesture.addTarget(this._element));
 
 		[EventType.CLICK, TouchEventType.Tap].forEach(eventType => {
@@ -179,7 +183,9 @@ export class Button extends Disposable implements IButton {
 
 		this._register(addDisposableListener(this._element, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`constructor(container=${container},options=${options}): event → ${event}`);
 			let eventHandled = false;
+			consoleObservableLogger.debug(`constructor(container=${container},options=${options}): eventHandled → ${eventHandled}`);
 			if (this.enabled && (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space))) {
 				this._onDidClick.fire(e);
 				eventHandled = true;
@@ -208,16 +214,20 @@ export class Button extends Disposable implements IButton {
 		this.focusTracker = this._register(trackFocus(this._element));
 		this._register(this.focusTracker.onDidFocus(() => { if (this.enabled) { this.updateStyles(true); } }));
 		this._register(this.focusTracker.onDidBlur(() => { if (this.enabled) { this.updateStyles(false); } }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options})`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._element.remove();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	protected getContentElements(content: string): HTMLElement[] {
 		const elements: HTMLSpanElement[] = [];
 		for (let segment of renderLabelWithIcons(content)) {
+			consoleObservableLogger.debug(`>>> Entering getContentElements(content=${content})`);
 			if (typeof (segment) === 'string') {
 				segment = segment.trim();
 
@@ -228,10 +238,12 @@ export class Button extends Disposable implements IButton {
 
 				// Convert string segments to <span> nodes
 				const node = document.createElement('span');
+				consoleObservableLogger.debug(`getContentElements(content=${content}): node → ${node}`);
 				node.textContent = segment;
 				elements.push(node);
 			} else {
 				elements.push(segment);
+			consoleObservableLogger.debug(`<<< Exiting getContentElements(content=${content})`);
 			}
 		}
 
@@ -243,12 +255,16 @@ export class Button extends Disposable implements IButton {
 		let foreground;
 		let border;
 		if (this.options.secondary) {
+			consoleObservableLogger.debug(`>>> Entering updateStyles(hover=${hover})`);
 			background = hover ? this.options.buttonSecondaryHoverBackground : this.options.buttonSecondaryBackground;
 			foreground = this.options.buttonSecondaryForeground;
+			consoleObservableLogger.debug(`<<< Exiting updateStyles(hover=${hover})`);
 			border = this.options.buttonSecondaryBorder;
 		} else {
 			background = hover ? this.options.buttonHoverBackground : this.options.buttonBackground;
 			foreground = this.options.buttonForeground;
+			consoleObservableLogger.debug(`updateStyles(hover=${hover}): background → ${background}`);
+			consoleObservableLogger.debug(`updateStyles(hover=${hover}): foreground → ${foreground}`);
 			border = this.options.buttonBorder;
 		}
 
@@ -262,6 +278,7 @@ export class Button extends Disposable implements IButton {
 	}
 
 	set label(value: string | IMarkdownString) {
+		consoleObservableLogger.debug(`>>> Entering label(value=${value})`);
 		if (this._label === value) {
 			return;
 		}
@@ -290,6 +307,7 @@ export class Button extends Disposable implements IButton {
 				reset(labelElement, ...this.getContentElements(value));
 			} else {
 				labelElement.textContent = value;
+				consoleObservableLogger.debug(`label(value=${value}): labelElement.textContent → ${labelElement.textContent}`);
 			}
 		}
 
@@ -305,6 +323,7 @@ export class Button extends Disposable implements IButton {
 		this._setAriaLabel();
 
 		this._label = value;
+		consoleObservableLogger.debug(`label(value=${value}): this._label → ${this._label}`);
 	}
 
 	get label(): string | IMarkdownString {
@@ -312,6 +331,7 @@ export class Button extends Disposable implements IButton {
 	}
 
 	set labelShort(value: string) {
+		consoleObservableLogger.debug(`>>> Entering labelShort(value=${value})`);
 		if (!this.options.supportShortLabel || !this._labelShortElement) {
 			return;
 		}
@@ -321,10 +341,13 @@ export class Button extends Disposable implements IButton {
 		} else {
 			this._labelShortElement.textContent = value;
 		}
+		consoleObservableLogger.debug(`<<< Exiting labelShort(value=${value})`);
 	}
 
 	protected _setAriaLabel(): void {
 		if (typeof this.options.ariaLabel === 'string') {
+			consoleObservableLogger.debug('>>> Entering _setAriaLabel()');
+			consoleObservableLogger.debug('<<< Exiting _setAriaLabel()');
 			this._element.setAttribute('aria-label', this.options.ariaLabel);
 		} else if (typeof this.options.title === 'string') {
 			this._element.setAttribute('aria-label', this.options.title);
@@ -332,14 +355,19 @@ export class Button extends Disposable implements IButton {
 	}
 
 	set icon(icon: ThemeIcon) {
+		consoleObservableLogger.debug(`>>> Entering icon(icon=${icon})`);
 		this._setAriaLabel();
 
 		const oldIcons = Array.from(this._element.classList).filter(item => item.startsWith('codicon-'));
+		consoleObservableLogger.debug(`icon(icon=${icon}): oldIcons → ${oldIcons}`);
 		this._element.classList.remove(...oldIcons);
 		this._element.classList.add(...ThemeIcon.asClassNameArray(icon));
+		consoleObservableLogger.debug(`<<< Exiting icon(icon=${icon})`);
 	}
 
 	set enabled(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering enabled(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering enabled()');
 		if (value) {
 			this._element.classList.remove('disabled');
 			this._element.setAttribute('aria-disabled', String(false));
@@ -347,7 +375,9 @@ export class Button extends Disposable implements IButton {
 		} else {
 			this._element.classList.add('disabled');
 			this._element.setAttribute('aria-disabled', String(true));
+			consoleObservableLogger.debug(`<<< Exiting enabled(value=${value})`);
 		}
+		consoleObservableLogger.debug('<<< Exiting enabled()');
 	}
 
 	get enabled() {
@@ -355,19 +385,25 @@ export class Button extends Disposable implements IButton {
 	}
 
 	set secondary(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering secondary(value=${value})`);
 		this._element.classList.toggle('secondary', value);
 		(this.options as { secondary?: boolean }).secondary = value;
 		this.updateStyles(false);
+		consoleObservableLogger.debug(`<<< Exiting secondary(value=${value})`);
 	}
 
 	set checked(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering checked(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering checked()');
 		if (value) {
 			this._element.classList.add('checked');
 			this._element.setAttribute('aria-pressed', 'true');
 		} else {
 			this._element.classList.remove('checked');
 			this._element.setAttribute('aria-pressed', 'false');
+			consoleObservableLogger.debug(`<<< Exiting checked(value=${value})`);
 		}
+		consoleObservableLogger.debug('<<< Exiting checked()');
 	}
 
 	get checked() {
@@ -375,22 +411,30 @@ export class Button extends Disposable implements IButton {
 	}
 
 	setTitle(title: string) {
+		consoleObservableLogger.debug(`>>> Entering setTitle(title=${title})`);
 		if (!this._hover && title !== '') {
 			this._hover = this._register(getBaseLayerHoverDelegate().setupManagedHover(this.options.hoverDelegate ?? getDefaultHoverDelegate('element'), this._element, title));
 		} else if (this._hover) {
 			this._hover.update(title);
+			consoleObservableLogger.debug(`<<< Exiting setTitle(title=${title})`);
 		}
 	}
 
 	setAriaLabel(ariaLabel: string): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabel(ariaLabel=${ariaLabel})`);
 		this._element.setAttribute('aria-label', ariaLabel);
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabel(ariaLabel=${ariaLabel})`);
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._element.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return isActiveElement(this._element);
 	}
 }
@@ -429,6 +473,7 @@ export class ButtonWithDropdown extends Disposable implements IButton {
 			options = { ...options, hoverDelegate: this._register(createInstantHoverDelegate()) };
 		}
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): options → ${options}`);
 		this.primaryButton = this._register(new Button(this.element, options));
 		this._register(this.primaryButton.onDidClick(e => this._onDidClick.fire(e)));
 		this.action = toAction({ id: 'primaryAction', label: renderAsPlaintext(this.primaryButton.label), run: async () => this._onDidClick.fire(undefined) });
@@ -484,10 +529,12 @@ export class ButtonWithDropdown extends Disposable implements IButton {
 	}
 
 	set enabled(enabled: boolean) {
+		consoleObservableLogger.debug(`>>> Entering enabled(enabled=${enabled})`);
 		this.primaryButton.enabled = enabled;
 		this.dropdownButton.enabled = enabled;
 
 		this.element.classList.toggle('disabled', !enabled);
+		consoleObservableLogger.debug(`<<< Exiting enabled(enabled=${enabled})`);
 	}
 
 	get enabled(): boolean {
@@ -526,6 +573,7 @@ export class ButtonWithDescription implements IButtonWithDescription {
 	private _descriptionElement: HTMLElement;
 
 	constructor(container: HTMLElement, private readonly options: IButtonOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},IButtonOptions=${IButtonOptions})`);
 		this._element = document.createElement('div');
 		this._element.classList.add('monaco-description-button');
 		this._button = new Button(this._element, options);
@@ -535,6 +583,7 @@ export class ButtonWithDescription implements IButtonWithDescription {
 		this._element.appendChild(this._descriptionElement);
 
 		container.appendChild(this._element);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},IButtonOptions=${IButtonOptions})`);
 	}
 
 	get onDidClick(): BaseEvent<Event | undefined> {
@@ -588,10 +637,12 @@ export class ButtonWithDescription implements IButtonWithDescription {
 	}
 
 	set description(value: string) {
+		consoleObservableLogger.debug(`>>> Entering description(value=${value})`);
 		if (this.options.supportIcons) {
 			reset(this._descriptionElement, ...renderLabelWithIcons(value));
 		} else {
 			this._descriptionElement.textContent = value;
+			consoleObservableLogger.debug(`<<< Exiting description(value=${value})`);
 		}
 	}
 }
@@ -617,25 +668,36 @@ export class ButtonBar {
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._buttonStore.clear();
 		this._buttons.length = 0;
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	addButton(options: IButtonOptions): IButton {
+		consoleObservableLogger.debug(`>>> Entering addButton(options=${options})`);
 		const button = this._buttonStore.add(new Button(this.container, options));
+		consoleObservableLogger.debug(`addButton(options=${options}): button → ${button}`);
 		this.pushButton(button);
+		consoleObservableLogger.debug(`<<< Exiting addButton(options=${options})`);
 		return button;
 	}
 
 	addButtonWithDescription(options: IButtonOptions): IButtonWithDescription {
+		consoleObservableLogger.debug(`>>> Entering addButtonWithDescription(options=${options})`);
 		const button = this._buttonStore.add(new ButtonWithDescription(this.container, options));
+		consoleObservableLogger.debug(`addButtonWithDescription(options=${options}): button → ${button}`);
 		this.pushButton(button);
+		consoleObservableLogger.debug(`<<< Exiting addButtonWithDescription(options=${options})`);
 		return button;
 	}
 
 	addButtonWithDropdown(options: IButtonWithDropdownOptions): IButton {
+		consoleObservableLogger.debug(`>>> Entering addButtonWithDropdown(options=${options})`);
 		const button = this._buttonStore.add(new ButtonWithDropdown(this.container, options));
+		consoleObservableLogger.debug(`addButtonWithDropdown(options=${options}): button → ${button}`);
 		this.pushButton(button);
+		consoleObservableLogger.debug(`<<< Exiting addButtonWithDropdown(options=${options})`);
 		return button;
 	}
 
@@ -644,8 +706,11 @@ export class ButtonBar {
 
 		const index = this._buttons.length - 1;
 		this._buttonStore.add(addDisposableListener(button.element, EventType.KEY_DOWN, e => {
+			consoleObservableLogger.debug(`>>> Entering pushButton(button=${button})`);
 			const event = new StandardKeyboardEvent(e);
 			let eventHandled = true;
+			consoleObservableLogger.debug(`pushButton(button=${button}): event → ${event}`);
+			consoleObservableLogger.debug(`pushButton(button=${button}): eventHandled → ${eventHandled}`);
 
 			// Next / Previous Button
 			let buttonIndexToFocus: number | undefined;
@@ -662,6 +727,7 @@ export class ButtonBar {
 				EventHelper.stop(e, true);
 			}
 
+		consoleObservableLogger.debug(`pushButton(button=${button}): buttonIndexToFocus → ${buttonIndexToFocus}`);
 		}));
 	}
 }

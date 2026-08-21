@@ -5,6 +5,7 @@
 
 import { localize, localize2 } from '../../../nls.js';
 import product from '../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isMacintosh, isLinux, language, isWeb } from '../../../base/common/platform.js';
 import { ITelemetryService } from '../../../platform/telemetry/common/telemetry.js';
 import { IOpenerService } from '../../../platform/opener/common/opener.js';
@@ -44,15 +45,21 @@ class KeybindingsReferenceAction extends Action2 {
 				order: 1
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 
 		const url = isLinux ? productService.keyboardShortcutsUrlLinux : isMacintosh ? productService.keyboardShortcutsUrlMac : productService.keyboardShortcutsUrlWin;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): url → ${url}`);
 		if (url) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			openerService.open(URI.parse(url));
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }
@@ -172,6 +179,7 @@ class OpenNewsletterSignupUrlAction extends Action2 {
 		const productService = accessor.get(IProductService);
 		const openerService = accessor.get(IOpenerService);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): telemetryService → ${telemetryService}`);
 		openerService.open(URI.parse(`${productService.newsletterSignupUrl}?machineId=${encodeURIComponent(telemetryService.machineId)}`));
 	}
 }
@@ -270,6 +278,7 @@ class OpenLicenseUrlAction extends Action2 {
 		if (url) {
 			if (language) {
 				const queryArgChar = url.indexOf('?') > 0 ? '&' : '?';
+				consoleObservableLogger.debug(`run(accessor=${accessor}): queryArgChar → ${queryArgChar}`);
 				openerService.open(URI.parse(`${url}${queryArgChar}lang=${language}`));
 			} else {
 				openerService.open(URI.parse(url));
@@ -350,6 +359,7 @@ class AskVSCodeCopilot extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		commandService.executeCommand('workbench.action.chat.open', { mode: 'agent', query: '@vscode ', isPartialQuery: true });
 
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -102,15 +103,23 @@ type AnyTreeItem = IBucketTreeItem | IToolSetTreeItem | IToolTreeItemData | ICal
 
 // Type guards for new QuickTree types
 function isBucketTreeItem(item: AnyTreeItem): item is IBucketTreeItem {
+	consoleObservableLogger.debug(`>>> Entering isBucketTreeItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isBucketTreeItem(item=${item})`);
 	return item.itemType === 'bucket';
 }
 function isToolSetTreeItem(item: AnyTreeItem): item is IToolSetTreeItem {
+	consoleObservableLogger.debug(`>>> Entering isToolSetTreeItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolSetTreeItem(item=${item})`);
 	return item.itemType === 'toolset';
 }
 function isToolTreeItem(item: AnyTreeItem): item is IToolTreeItemData {
+	consoleObservableLogger.debug(`>>> Entering isToolTreeItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolTreeItem(item=${item})`);
 	return item.itemType === 'tool';
 }
 function isCallbackTreeItem(item: AnyTreeItem): item is ICallbackTreeItem {
+	consoleObservableLogger.debug(`>>> Entering isCallbackTreeItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isCallbackTreeItem(item=${item})`);
 	return item.itemType === 'callback';
 }
 
@@ -125,9 +134,11 @@ function isCallbackTreeItem(item: AnyTreeItem): item is ICallbackTreeItem {
  */
 function mapIconToTreeItem(icon: ThemeIcon | { dark: URI; light?: URI } | undefined, useDefaultToolIcon: boolean = false): Pick<IQuickTreeItem, 'iconClass' | 'iconPath'> {
 	if (!icon) {
+		consoleObservableLogger.debug(`>>> Entering mapIconToTreeItem(icon=${icon},useDefaultToolIcon=${useDefaultToolIcon})`);
 		if (useDefaultToolIcon) {
 			return { iconClass: ThemeIcon.asClassName(Codicon.tools) };
 		}
+		consoleObservableLogger.debug(`<<< Exiting mapIconToTreeItem(icon=${icon},useDefaultToolIcon=${useDefaultToolIcon})`);
 		return {};
 	}
 
@@ -139,8 +150,10 @@ function mapIconToTreeItem(icon: ThemeIcon | { dark: URI; light?: URI } | undefi
 }
 
 function createToolTreeItemFromData(tool: IToolData, checked: boolean): IToolTreeItemData {
+	consoleObservableLogger.debug(`>>> Entering createToolTreeItemFromData(tool=${tool},checked=${checked})`);
 	const iconProps = mapIconToTreeItem(tool.icon, true); // Use default tool icon if none provided
 
+	consoleObservableLogger.debug(`<<< Exiting createToolTreeItemFromData(tool=${tool},checked=${checked})`);
 	return {
 		itemType: 'tool',
 		tool,
@@ -154,6 +167,7 @@ function createToolTreeItemFromData(tool: IToolData, checked: boolean): IToolTre
 
 function createToolSetTreeItem(toolset: IToolSet, checked: boolean, editorService: IEditorService, removeToolSet: (toolSet: IToolSet) => void): IToolSetTreeItem {
 	const iconProps = mapIconToTreeItem(toolset.icon);
+	consoleObservableLogger.debug(`createToolSetTreeItem(toolset=${toolset},checked=${checked},editorService=${editorService},removeToolSet=${removeToolSet}): iconProps → ${iconProps}`);
 	const buttons = [];
 	if (toolset.source.type === 'user') {
 		const resource = toolset.source.file;
@@ -179,6 +193,11 @@ function createToolSetTreeItem(toolset: IToolSet, checked: boolean, editorServic
 		collapsed: true,
 		...iconProps
 	};
+	consoleObservableLogger.debug(`>>> Entering removeToolSet(toolSet=${toolSet})`);
+	const startTime: number = Date.now();
+	consoleObservableLogger.info(`removeToolSet(toolSet)=${toolSet}: delete operation took ${Date.now() - startTime} ms`);
+	consoleObservableLogger.error(`Exception in removeToolSet(toolSet=${toolSet}): ${(error as Error).message}`, error);
+	consoleObservableLogger.debug(`<<< Exiting removeToolSet(toolSet=${toolSet})`);
 }
 
 /**
@@ -224,6 +243,7 @@ export async function showToolsPicker(
 	const notificationService = accessor.get(INotificationService);
 
 	const removeToolSet = async (toolSet: IToolSet): Promise<void> => {
+		consoleObservableLogger.debug(`>>> Entering removeToolSet(toolSet=${toolSet})`);
 		if (toolSet.source.type !== 'user') {
 			return;
 		}
@@ -234,14 +254,18 @@ export async function showToolsPicker(
 			detail: localize('deleteToolSet.confirm.detail', "This removes the tool set definition from {0}.", toolSet.source.label),
 			primaryButton: localize('deleteToolSet.confirm.primary', "Delete")
 		});
+		const startTime: number = Date.now();
 
 		if (!result.confirmed) {
+		consoleObservableLogger.debug(`removeToolSet(toolSet=${toolSet}): result → ${result}`);
 			return;
 		}
 
 		try {
 			const rawContent = await textFileService.read(toolSet.source.file);
+			consoleObservableLogger.debug(`removeToolSet(toolSet=${toolSet}): rawContent → ${rawContent}`);
 			const updated = deleteToolSetFromFileContents(rawContent.value, toolSet.referenceName);
+			consoleObservableLogger.debug(`removeToolSet(toolSet=${toolSet}): updated → ${updated}`);
 			if (!updated) {
 				return;
 			}
@@ -249,11 +273,13 @@ export async function showToolsPicker(
 			if (updated.isEmpty) {
 				// No tool sets remain in the file, so remove the file entirely.
 				const useTrash = fileService.hasCapability(toolSet.source.file, FileSystemProviderCapabilities.Trash);
+				consoleObservableLogger.debug(`removeToolSet(toolSet=${toolSet}): useTrash → ${useTrash}`);
 				await fileService.del(toolSet.source.file, { useTrash });
 			} else {
 				await textFileService.write(toolSet.source.file, updated.contents);
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in removeToolSet(toolSet=${toolSet}): ${(error as Error).message}`, error);
 			notificationService.error(localize('deleteToolSet.error', "Failed to delete tool set '{0}': {1}", toolSet.referenceName, toErrorMessage(error)));
 		}
 	};
@@ -266,10 +292,13 @@ export async function showToolsPicker(
 	}
 
 	function computeItems(previousToolsEntries?: ToolAndToolSetEnablementMap) {
+		consoleObservableLogger.debug(`>>> Entering computeItems(previousToolsEntries=${previousToolsEntries})`);
 		// Create default entries if none provided
 		let toolsEntries = getToolsEntries ? new Map([...getToolsEntries()].map(([k, enabled]) => [k.id, enabled])) : undefined;
+		consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): toolsEntries → ${toolsEntries}`);
 		if (!toolsEntries) {
 			const defaultEntries = new Map();
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): defaultEntries → ${defaultEntries}`);
 			for (const tool of toolsService.getTools(model)) {
 				if (tool.canBeReferencedInPrompt) {
 					defaultEntries.set(tool, false);
@@ -290,8 +319,10 @@ export async function showToolsPicker(
 		// Build tree structure
 		const treeItems: AnyTreeItem[] = [];
 		const bucketMap = new Map<string, IBucketTreeItem>();
+		consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): bucketMap → ${bucketMap}`);
 
 		const getKey = (source: ToolDataSource): string => {
+			consoleObservableLogger.debug(`>>> Entering getKey(source=${source})`);
 			switch (source.type) {
 				case 'mcp':
 				case 'extension':
@@ -305,19 +336,26 @@ export async function showToolsPicker(
 				default:
 					assertNever(source);
 			}
+			consoleObservableLogger.debug(`<<< Exiting getKey(source=${source})`);
 		};
 
 		const mcpServers = new Map(mcpService.servers.get().map(s => [s.definition.id, { server: s, seen: false }]));
+		consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): mcpServers → ${mcpServers}`);
 		const createBucket = (source: ToolDataSource, key: string): IBucketTreeItem | undefined => {
+			consoleObservableLogger.debug(`>>> Entering createBucket(source=${source},key=${key})`);
 			if (source.type === 'mcp') {
 				const mcpServerEntry = mcpServers.get(source.definitionId);
+				consoleObservableLogger.debug(`createBucket(source=${source},key=${key}): mcpServerEntry → ${mcpServerEntry}`);
 				if (!mcpServerEntry) {
 					return undefined;
 				}
 				mcpServerEntry.seen = true;
+				consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): mcpServerEntry.seen → ${mcpServerEntry.seen}`);
 				const mcpServer = mcpServerEntry.server;
+				consoleObservableLogger.debug(`createBucket(source=${source},key=${key}): mcpServerEntry.seen → ${mcpServerEntry.seen}`);
 				const buttons: ActionableButton[] = [];
 				const collection = mcpRegistry.collections.get().find(c => c.id === mcpServer.collection.id);
+				consoleObservableLogger.debug(`createBucket(source=${source},key=${key}): collection → ${collection}`);
 				if (collection?.source) {
 					buttons.push({
 						iconClass: ThemeIcon.asClassName(Codicon.settingsGear),
@@ -341,8 +379,10 @@ export async function showToolsPicker(
 					});
 				}
 				const cacheState = mcpServer.cacheState.get();
+				consoleObservableLogger.debug(`createBucket(source=${source},key=${key}): cacheState → ${cacheState}`);
 				const children: AnyTreeItem[] = [];
 				let collapsed = true;
+				consoleObservableLogger.debug(`createBucket(source=${source},key=${key}): collapsed → ${collapsed}`);
 				if (cacheState === McpServerCacheState.Unknown || cacheState === McpServerCacheState.Outdated) {
 					collapsed = false;
 					children.push({
@@ -378,6 +418,7 @@ export async function showToolsPicker(
 					sortOrder: 2,
 				};
 				const iconPath = mcpServer.serverMetadata.get()?.icons.getUrl(22);
+				consoleObservableLogger.debug(`createBucket(source=${source},key=${key}): iconPath → ${iconPath}`);
 				if (iconPath) {
 					bucket.iconPath = iconPath;
 				} else {
@@ -410,6 +451,7 @@ export async function showToolsPicker(
 					sortOrder: 1,
 				};
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting createBucket(source=${source},key=${key})`);
 				return {
 					itemType: 'bucket',
 					ordinal: BucketOrdinal.User,
@@ -425,14 +467,17 @@ export async function showToolsPicker(
 		};
 
 		const getBucket = (source: ToolDataSource): IBucketTreeItem | undefined => {
+			consoleObservableLogger.debug(`>>> Entering getBucket(source=${source})`);
 			const key = getKey(source);
 			let bucket = bucketMap.get(key);
+			consoleObservableLogger.warn(`getBucket(source=${source}): key → ${key}`);
 			if (!bucket) {
 				bucket = createBucket(source, key);
 				if (bucket) {
 					bucketMap.set(key, bucket);
 				}
 			}
+			consoleObservableLogger.debug(`getBucket(source=${source}): bucket → ${bucket}`);
 			return bucket;
 		};
 
@@ -448,15 +493,19 @@ export async function showToolsPicker(
 				continue;
 			}
 			const toolSetChecked = toolsEntries.get(toolSet.id) === true;
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): toolSetChecked → ${toolSetChecked}`);
 			if (toolSet.source.type === 'mcp') {
 				// bucket represents the toolset
 				bucket.toolset = toolSet;
+				consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): bucket.toolset → ${bucket.toolset}`);
 				if (toolSetChecked) {
 					bucket.checked = toolSetChecked;
+					consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): bucket.checked → ${bucket.checked}`);
 				}
 				// all mcp tools are part of toolsService.getTools()
 			} else {
 				const treeItem = createToolSetTreeItem(toolSet, toolSetChecked, editorService, toolSet => void removeToolSet(toolSet));
+				consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): treeItem → ${treeItem}`);
 				bucket.children.push(treeItem);
 				const children = [];
 				for (const tool of toolSet.getTools()) {
@@ -466,6 +515,7 @@ export async function showToolsPicker(
 				}
 				if (children.length > 0) {
 					treeItem.children = children;
+					consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): treeItem.children → ${treeItem.children}`);
 				}
 			}
 		}
@@ -475,17 +525,21 @@ export async function showToolsPicker(
 				continue;
 			}
 			const bucket = getBucket(tool.source);
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): bucket → ${bucket}`);
 			if (!bucket) {
 				continue;
 			}
 			const toolChecked = bucket.checked === true || toolsEntries.get(tool.id) === true;
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): toolChecked → ${toolChecked}`);
 			const toolTreeItem = createToolTreeItemFromData(tool, toolChecked);
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): toolTreeItem → ${toolTreeItem}`);
 			bucket.children.push(toolTreeItem);
 		}
 
 		// Show entries for MCP servers that don't have any tools in them and might need to be started.
 		for (const { server, seen } of mcpServers.values()) {
 			const cacheState = server.cacheState.get();
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): cacheState → ${cacheState}`);
 			if (!seen && (cacheState === McpServerCacheState.Unknown || cacheState === McpServerCacheState.Outdated)) {
 				getBucket({ type: 'mcp', definitionId: server.definition.id, label: server.definition.label, instructions: '', serverLabel: '', collectionId: server.collection.id });
 			}
@@ -499,6 +553,7 @@ export async function showToolsPicker(
 			return a.label.localeCompare(b.label);
 		});
 		for (const bucket of sortedBuckets) {
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): sortedBuckets → ${sortedBuckets}`);
 			treeItems.push(bucket);
 			// Sort children alphabetically
 			bucket.children.sort((a, b) => a.label.localeCompare(b.label));
@@ -512,11 +567,13 @@ export async function showToolsPicker(
 		for (const bucket of sortedBuckets) {
 			const isMcpBucket = bucket.ordinal === BucketOrdinal.Mcp;
 			const addConfirmationButton = (toolItem: IToolTreeItemData) => {
+				consoleObservableLogger.debug(`>>> Entering addConfirmationButton(toolItem=${toolItem})`);
 				if (!confirmationService.toolCanManageConfirmation(toolItem.tool)) {
 					return;
 				}
 				const tool = toolItem.tool;
 				const manageTools = isMcpBucket ? bucket.children.flatMap(c => isToolTreeItem(c) ? [c.tool] : isToolSetTreeItem(c) && c.children ? c.children.filter(isToolTreeItem).map(gc => gc.tool) : []) : [tool];
+				consoleObservableLogger.debug(`addConfirmationButton(toolItem=${toolItem}): manageTools → ${manageTools}`);
 				const buttons: ActionableButton[] = toolItem.buttons ? [...toolItem.buttons] : [];
 				buttons.push({
 					iconClass: ThemeIcon.asClassName(Codicon.pass),
@@ -525,8 +582,10 @@ export async function showToolsPicker(
 					action: () => confirmationService.manageConfirmationPreferences(manageTools, { focusToolId: tool.id })
 				});
 				toolItem.buttons = buttons;
+				consoleObservableLogger.debug(`<<< Exiting addConfirmationButton(toolItem=${toolItem})`);
 			};
 
+			consoleObservableLogger.debug(`computeItems(previousToolsEntries=${previousToolsEntries}): toolItem.buttons → ${toolItem.buttons}`);
 			for (const child of bucket.children) {
 				if (isToolTreeItem(child)) {
 					addConfirmationButton(child);
@@ -546,6 +605,7 @@ export async function showToolsPicker(
 			treePicker.placeholder = placeHolder;
 		}
 		treePicker.setItemTree(treeItems);
+		consoleObservableLogger.debug(`<<< Exiting computeItems(previousToolsEntries=${previousToolsEntries})`);
 	}
 
 	// Create and configure the tree picker
@@ -570,9 +630,12 @@ export async function showToolsPicker(
 	}));
 
 	const collectResults = (): ToolAndToolSetEnablementMap => {
+	consoleObservableLogger.debug('>>> Entering collectResults()');
 
 		const result = new Map<IToolData | IToolSet, boolean>();
+		consoleObservableLogger.debug(`collectResults(): result → ${result}`);
 		const traverse = (items: readonly AnyTreeItem[]) => {
+			consoleObservableLogger.debug(`>>> Entering traverse(items=${items})`);
 			for (const item of items) {
 				if (isBucketTreeItem(item)) {
 					if (item.toolset) { // MCP server
@@ -583,8 +646,10 @@ export async function showToolsPicker(
 					traverse(item.children);
 				} else if (isToolSetTreeItem(item)) {
 					let toolSetChecked = item.checked === true;
+					consoleObservableLogger.debug(`traverse(items=${items}): toolSetChecked → ${toolSetChecked}`);
 					if (item.children) {
 						const allChildrenChecked = item.children.filter(isToolTreeItem).every(child => child.checked === true);
+						consoleObservableLogger.debug(`traverse(items=${items}): allChildrenChecked → ${allChildrenChecked}`);
 						toolSetChecked = toolSetChecked && allChildrenChecked;
 					}
 					result.set(item.toolset, toolSetChecked);
@@ -594,14 +659,17 @@ export async function showToolsPicker(
 				} else if (isToolTreeItem(item)) {
 					const checked = item.checked === true;
 					const previous = result.get(item.tool);
+					consoleObservableLogger.debug(`traverse(items=${items}): previous → ${previous}`);
 					// Tools can show up in multiple places (e.g. buckets and tool sets). If a tool is
 					// explicitly unchecked anywhere, preserve that deselection.
 					result.set(item.tool, previous === undefined ? checked : previous && checked);
+					consoleObservableLogger.debug(`<<< Exiting traverse(items=${items})`);
 				}
 			}
 		};
 
 		traverse(treePicker.itemTree);
+		consoleObservableLogger.debug('<<< Exiting collectResults()');
 		return ToolAndToolSetEnablementMap.fromMap(result);
 	};
 
@@ -693,6 +761,7 @@ function categorizeTool(item: IToolData | IToolSet, mcpRegistry: IMcpRegistry): 
 			// Never include tool names for privacy, but include extension ID if from an extension
 			const collection = mcpRegistry.collections.get().find(c => c.id === source.collectionId);
 			if (collection?.source instanceof ExtensionIdentifier) {
+				consoleObservableLogger.debug(`categorizeTool(item=${item},mcpRegistry=${mcpRegistry}): collection → ${collection}`);
 				return { category: 'extension-mcp', extensionId: collection.source.value };
 			}
 			// User-configured MCP server - don't include any identifying info
@@ -705,6 +774,7 @@ function categorizeTool(item: IToolData | IToolSet, mcpRegistry: IMcpRegistry): 
 			// External tools shouldn't appear in the picker, treat as user-defined for safety
 			return { category: 'user-toolset' };
 		default:
+		consoleObservableLogger.debug(`<<< Exiting categorizeTool(item=${item},mcpRegistry=${mcpRegistry})`);
 			assertNever(source);
 	}
 }

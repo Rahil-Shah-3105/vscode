@@ -8,6 +8,7 @@ import { isPowerShell } from '../../runInTerminalHelpers.js';
 import { TreeSitterCommandParser, TreeSitterCommandParserLanguage } from '../../treeSitterCommandParser.js';
 import { ITerminalSandboxService, TerminalSandboxPrerequisiteCheck, type ITerminalSandboxCommand } from '../../../common/terminalSandboxService.js';
 import type { ICommandLineRewriter, ICommandLineRewriterOptions, ICommandLineRewriterResult } from './commandLineRewriter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class CommandLineSandboxRewriter extends Disposable implements ICommandLineRewriter {
 	constructor(
@@ -19,11 +20,15 @@ export class CommandLineSandboxRewriter extends Disposable implements ICommandLi
 
 	async rewrite(options: ICommandLineRewriterOptions): Promise<ICommandLineRewriterResult | undefined> {
 		const sandboxPrereqs = await this._sandboxService.checkForSandboxingPrereqs(false, options.sandboxPrecheckInputs);
+		consoleObservableLogger.debug(`rewrite(options=${options}): sandboxPrereqs → ${sandboxPrereqs}`);
 		if (!sandboxPrereqs.enabled || sandboxPrereqs.failedCheck === TerminalSandboxPrerequisiteCheck.Config) {
+			consoleObservableLogger.debug(`>>> Entering rewrite(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting rewrite(options=${options})`);
 			return undefined;
 		}
 
 		const commandDetails = await this._parseCommandDetails(options);
+		consoleObservableLogger.debug(`rewrite(options=${options}): commandDetails → ${commandDetails}`);
 		const wrappedCommand = await this._sandboxService.wrapCommand(options.commandLine, options.requestUnsandboxedExecution, options.shell, options.cwd, commandDetails, options.requestAllowNetwork);
 		return {
 			rewritten: wrappedCommand.command,
@@ -44,7 +49,10 @@ export class CommandLineSandboxRewriter extends Disposable implements ICommandLi
 	private async _parseCommandDetails(options: ICommandLineRewriterOptions): Promise<ITerminalSandboxCommand[]> {
 		try {
 			if (options.requestUnsandboxedExecution === true) {
+				consoleObservableLogger.debug(`>>> Entering _parseCommandDetails(options=${options})`);
 				// if the user is requesting unsandboxed execution, not required to parse the command.
+				consoleObservableLogger.error(`Exception in _parseCommandDetails(options=${options}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting _parseCommandDetails(options=${options})`);
 				return [];
 			}
 			const languageId = isPowerShell(options.shell, options.os)
@@ -52,6 +60,7 @@ export class CommandLineSandboxRewriter extends Disposable implements ICommandLi
 				: TreeSitterCommandParserLanguage.Bash;
 			return await this._treeSitterCommandParser.extractCommands(languageId, options.commandLine);
 		} catch {
+			consoleObservableLogger.debug(`_parseCommandDetails(options=${options}): languageId → ${languageId}`);
 			return [];
 		}
 	}

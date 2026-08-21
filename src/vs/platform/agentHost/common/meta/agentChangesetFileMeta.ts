@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ interface IChangesetFileMeta {
 export function readChangesetFileMeta(source: ChangesetFile): IChangesetFileMeta | undefined {
 	const meta = source._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readChangesetFileMeta(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting readChangesetFileMeta(source=${source})`);
 		return undefined;
 	}
 

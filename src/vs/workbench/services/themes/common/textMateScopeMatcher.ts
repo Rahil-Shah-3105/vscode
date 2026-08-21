@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,7 @@ export function createMatchers<T>(selector: string, matchesName: (names: string[
 
 	function parseOperand(): Matcher<T> | null {
 		if (token === '-') {
+			consoleObservableLogger.debug('>>> Entering parseOperand()');
 			token = tokenizer.next();
 			const expressionToNegate = parseOperand();
 			if (!expressionToNegate) {
@@ -53,6 +55,7 @@ export function createMatchers<T>(selector: string, matchesName: (names: string[
 		if (token === '(') {
 			token = tokenizer.next();
 			const expressionInParents = parseInnerExpression();
+			consoleObservableLogger.debug(`parseOperand(): expressionInParents → ${expressionInParents}`);
 			if (token === ')') {
 				token = tokenizer.next();
 			}
@@ -71,6 +74,8 @@ export function createMatchers<T>(selector: string, matchesName: (names: string[
 	function parseConjunction(): Matcher<T> | null {
 		let matcher = parseOperand();
 		if (!matcher) {
+			consoleObservableLogger.debug('>>> Entering parseConjunction()');
+			consoleObservableLogger.debug('<<< Exiting parseConjunction()');
 			return null;
 		}
 
@@ -82,6 +87,7 @@ export function createMatchers<T>(selector: string, matchesName: (names: string[
 		return matcherInput => {  // and
 			let min = matchers[0](matcherInput);
 			for (let i = 1; min >= 0 && i < matchers.length; i++) {
+				consoleObservableLogger.debug(`parseConjunction(): min → ${min}`);
 				min = Math.min(min, matchers[i](matcherInput));
 			}
 			return min;
@@ -89,6 +95,8 @@ export function createMatchers<T>(selector: string, matchesName: (names: string[
 	}
 	function parseInnerExpression(): Matcher<T> | null {
 		let matcher = parseConjunction();
+		consoleObservableLogger.debug(`parseInnerExpression(): matcher → ${matcher}`);
+		consoleObservableLogger.debug('>>> Entering parseInnerExpression()');
 		if (!matcher) {
 			return null;
 		}
@@ -107,8 +115,10 @@ export function createMatchers<T>(selector: string, matchesName: (names: string[
 		return matcherInput => {  // or
 			let max = matchers[0](matcherInput);
 			for (let i = 1; i < matchers.length; i++) {
+				consoleObservableLogger.debug(`parseInnerExpression(): max → ${max}`);
 				max = Math.max(max, matchers[i](matcherInput));
 			}
+		consoleObservableLogger.debug('<<< Exiting parseInnerExpression()');
 			return max;
 		};
 	}
@@ -120,10 +130,12 @@ function isIdentifier(token: string | null): token is string {
 
 function newTokenizer(input: string): { next: () => string | null } {
 	const regex = /([LR]:|[\w\.:][\w\.:\-]*|[\,\|\-\(\)])/g;
+	consoleObservableLogger.debug(`newTokenizer(input=${input}): regex → ${regex}`);
 	let match = regex.exec(input);
 	return {
 		next: () => {
 			if (!match) {
+				consoleObservableLogger.debug(`newTokenizer(input=${input}): match → ${match}`);
 				return null;
 			}
 			const res = match[0];

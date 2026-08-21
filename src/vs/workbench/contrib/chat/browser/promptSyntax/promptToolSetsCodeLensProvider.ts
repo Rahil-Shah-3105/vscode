@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,20 +99,28 @@ class ToolSetsCodeLensProvider extends Disposable implements CodeLensProvider {
 	}
 
 	private rangeFromNode(model: ITextModel, node: Node): Range {
+		consoleObservableLogger.debug(`>>> Entering rangeFromNode(model=${model},node=${node})`);
 		const start = model.getPositionAt(node.offset);
 		const end = model.getPositionAt(node.offset + node.length);
+		consoleObservableLogger.debug(`rangeFromNode(model=${model},node=${node}): end → ${end}`);
+		consoleObservableLogger.debug(`<<< Exiting rangeFromNode(model=${model},node=${node})`);
 		return Range.fromPositions(start, end);
 	}
 
 	private async updateTools(model: ITextModel, range: Range, selectedTools: readonly string[]): Promise<void> {
 		const getToolsEntries = () => this.languageModelToolsService.toToolAndToolSetEnablementMap(selectedTools, undefined);
 		const newSelected = await this.instantiationService.invokeFunction(showToolsPicker, localize('placeholder', "Select tools"), 'toolSetCodeLens', undefined, getToolsEntries);
+		consoleObservableLogger.debug(`updateTools(model=${model},range=${range},selectedTools=${selectedTools}): newSelected → ${newSelected}`);
 		if (!newSelected) {
+			consoleObservableLogger.debug(`>>> Entering updateTools(model=${model},range=${range},selectedTools=${selectedTools})`);
+			consoleObservableLogger.debug(`<<< Exiting updateTools(model=${model},range=${range},selectedTools=${selectedTools})`);
 			return;
 		}
 
 		const newNames = this.languageModelToolsService.toFullReferenceNames(newSelected);
+		consoleObservableLogger.debug(`updateTools(model=${model},range=${range},selectedTools=${selectedTools}): newNames → ${newNames}`);
 		const newValue = this.formatToolsArray(model, range, newNames);
+		consoleObservableLogger.debug(`updateTools(model=${model},range=${range},selectedTools=${selectedTools}): newValue → ${newValue}`);
 
 		model.pushStackElement();
 		model.pushEditOperations(null, [EditOperation.replaceMove(range, newValue)], () => null);
@@ -120,15 +129,20 @@ class ToolSetsCodeLensProvider extends Disposable implements CodeLensProvider {
 
 	private formatToolsArray(model: ITextModel, range: Range, toolNames: readonly string[]): string {
 		if (toolNames.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering formatToolsArray(model=${model},range=${range},toolNames=${toolNames})`);
+			consoleObservableLogger.debug(`<<< Exiting formatToolsArray(model=${model},range=${range},toolNames=${toolNames})`);
 			return '[]';
 		}
 
 		const { insertSpaces, indentSize } = model.getOptions();
 		const oneIndent = insertSpaces ? ' '.repeat(indentSize) : '\t';
+		consoleObservableLogger.debug(`formatToolsArray(model=${model},range=${range},toolNames=${toolNames}): oneIndent → ${oneIndent}`);
 		const baseIndent = getLeadingWhitespace(model.getLineContent(range.startLineNumber));
+		consoleObservableLogger.debug(`formatToolsArray(model=${model},range=${range},toolNames=${toolNames}): baseIndent → ${baseIndent}`);
 		const itemIndent = baseIndent + oneIndent;
 
 		const items = toolNames.map(name => `${itemIndent}${JSON.stringify(name)}`).join(',\n');
+		consoleObservableLogger.debug(`formatToolsArray(model=${model},range=${range},toolNames=${toolNames}): items → ${items}`);
 		return `[\n${items}\n${baseIndent}]`;
 	}
 }

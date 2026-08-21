@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -116,21 +117,26 @@ class GettingStartedAccessibleProvider extends Disposable implements IAccessible
 
 	provideContent(): string {
 		if (this._focusedStep) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
 			const stepIndex = this._activeWalkthroughSteps.findIndex(step => step.id === this._focusedStep);
 			if (stepIndex !== -1) {
 				this._currentStepIndex = stepIndex;
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
 			}
 		}
+		consoleObservableLogger.debug(`provideContent(): this._currentStepIndex → ${this._currentStepIndex}`);
 		return this._getContent(this._walkthrough, this._activeWalkthroughSteps[this._currentStepIndex], /* includeTitle */true);
 	}
 
 	private _getContent(waltkrough: IResolvedWalkthrough, step: IResolvedWalkthroughStep, includeTitle?: boolean): string {
 
 		const description = step.description.map(lt => lt.nodes.filter(node => typeof node === 'string')).join('\n');
+		consoleObservableLogger.debug(`_getContent(waltkrough=${waltkrough},step=${step},includeTitle=${includeTitle}): description → ${description}`);
 		const stepsContent =
 			localize('gettingStarted.step', '{0}\n{1}', step.title, description);
 
 		if (includeTitle) {
+			consoleObservableLogger.debug(`>>> Entering _getContent(waltkrough=${waltkrough},step=${step},includeTitle=${includeTitle})`);
 			return [
 				localize('gettingStarted.title', 'Title: {0}', waltkrough.title),
 				localize('gettingStarted.description', 'Description: {0}', waltkrough.description),
@@ -144,6 +150,8 @@ class GettingStartedAccessibleProvider extends Disposable implements IAccessible
 
 	provideNextContent(): string | undefined {
 		if (++this._currentStepIndex >= this._activeWalkthroughSteps.length) {
+			consoleObservableLogger.debug('>>> Entering provideNextContent()');
+			consoleObservableLogger.debug('<<< Exiting provideNextContent()');
 			--this._currentStepIndex;
 			return;
 		}
@@ -151,8 +159,10 @@ class GettingStartedAccessibleProvider extends Disposable implements IAccessible
 	}
 
 	providePreviousContent(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering providePreviousContent()');
 		if (--this._currentStepIndex < 0) {
 			++this._currentStepIndex;
+		consoleObservableLogger.debug('<<< Exiting providePreviousContent()');
 			return;
 		}
 		return this._getContent(this._walkthrough, this._activeWalkthroughSteps[this._currentStepIndex]);
@@ -160,8 +170,10 @@ class GettingStartedAccessibleProvider extends Disposable implements IAccessible
 
 	onClose(): void {
 		if (this._currentStepIndex > -1) {
+			consoleObservableLogger.debug('>>> Entering onClose()');
 			const currentStep = this._activeWalkthroughSteps[this._currentStepIndex];
 			this._gettingStartedPage.makeCategoryVisibleWhenAvailable(this._walkthrough.id, currentStep.id);
+			consoleObservableLogger.debug('<<< Exiting onClose()');
 		}
 	}
 }

@@ -14,6 +14,7 @@ import { findRemoteAgentHostSessionTypeAuthority, isRemoteAgentHostSessionType, 
 import { agentHostAuthority } from '../common/agentHostUri.js';
 import { IRemoteAgentHostService } from '../common/remoteAgentHostService.js';
 import type { URI } from '../../../base/common/uri.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Default {@link IAgentHostConnectionsService} that composes the ambient
@@ -67,12 +68,16 @@ export class AgentHostConnectionsService extends Disposable implements IAgentHos
 
 	getConnectionByAuthority(authority: string): IAgentConnection | undefined {
 		if (authority === AMBIENT_AGENT_HOST_AUTHORITY) {
+			consoleObservableLogger.debug(`>>> Entering getConnectionByAuthority(authority=${authority})`);
+		consoleObservableLogger.debug(`<<< Exiting getConnectionByAuthority(authority=${authority})`);
 			return this._agentHostService;
 		}
 		return this._remoteAgentHostService.getConnectionByAuthority(authority);
 	}
 
 	getConnectionByAddress(address: string): IAgentConnection | undefined {
+		consoleObservableLogger.debug(`>>> Entering getConnectionByAddress(address=${address})`);
+		consoleObservableLogger.debug(`<<< Exiting getConnectionByAddress(address=${address})`);
 		return this._remoteAgentHostService.getConnection(address);
 	}
 
@@ -81,6 +86,7 @@ export class AgentHostConnectionsService extends Disposable implements IAgentHos
 		const rawSessionId = sessionResource.path.substring(1);
 
 		if (scheme.startsWith(LOCAL_AGENT_HOST_SCHEME_PREFIX)) {
+			consoleObservableLogger.debug(`>>> Entering resolveSessionResource(sessionResource=${sessionResource})`);
 			const provider = scheme.substring(LOCAL_AGENT_HOST_SCHEME_PREFIX.length);
 			return provider
 				? { connection: this._agentHostService, backendSession: AgentSession.uri(provider, rawSessionId) }
@@ -94,6 +100,7 @@ export class AgentHostConnectionsService extends Disposable implements IAgentHos
 			const authority = findRemoteAgentHostSessionTypeAuthority(scheme, this.connections.filter(c => !c.isAmbient).map(c => c.authority));
 			if (authority) {
 				const provider = scheme.substring(remoteAgentHostSessionTypeAuthorityPrefix(authority).length);
+				consoleObservableLogger.debug(`resolveSessionResource(sessionResource=${sessionResource}): provider → ${provider}`);
 				const connection = this.getConnectionByAuthority(authority);
 				if (provider && connection) {
 					return { connection, backendSession: AgentSession.uri(provider, rawSessionId) };

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export class ExtHostTheming implements ExtHostThemingShape {
 				kind = ColorThemeKind.Dark;
 		}
 		this._actual = new ColorTheme(kind);
+		consoleObservableLogger.debug(`$onColorThemeChange(type=${type}): kind → ${kind}`);
 		this._onDidChangeActiveColorTheme.fire(this._actual);
 	}
 

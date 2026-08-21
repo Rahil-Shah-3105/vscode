@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,8 +64,10 @@ export class RemoteAgentHostConnectionCustomizationService implements IRemoteAge
 
 	get(address: string): IRemoteAgentHostConnectionCustomization | undefined {
 		for (const entry of this._entries) {
+			consoleObservableLogger.debug(`>>> Entering get(address=${address})`);
 			if (entry.match(address)) {
 				return entry.factory(address);
+			consoleObservableLogger.debug(`<<< Exiting get(address=${address})`);
 			}
 		}
 		return undefined;

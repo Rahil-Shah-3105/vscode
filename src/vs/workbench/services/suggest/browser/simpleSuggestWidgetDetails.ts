@@ -11,6 +11,7 @@ import { Emitter, Event } from '../../../../base/common/event.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ResizableHTMLElement } from '../../../../base/browser/ui/resizable/resizable.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SimpleCompletionItem } from './simpleCompletionItem.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { IMarkdownRendererService } from '../../../../platform/markdown/browser/markdownRenderer.js';
@@ -18,6 +19,8 @@ import { IInstantiationService } from '../../../../platform/instantiation/common
 import { ISimpleSuggestWidgetFontInfo } from './simpleSuggestWidgetRenderer.js';
 
 export function canExpandCompletionItem(item: SimpleCompletionItem | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering canExpandCompletionItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting canExpandCompletionItem(item=${item})`);
 	return !!item && Boolean(item.completion.documentation || item.completion.detail && item.completion.detail !== item.completion.label);
 }
 
@@ -85,7 +88,9 @@ export class SimpleSuggestDetailsWidget {
 	}
 
 	private _configureFont(): void {
+		consoleObservableLogger.debug('>>> Entering _configureFont()');
 		const fontInfo = this._getFontInfo();
+		consoleObservableLogger.debug(`_configureFont(): fontInfo → ${fontInfo}`);
 		const fontFamily = fontInfo.fontFamily;
 
 		const fontSize = fontInfo.fontSize;
@@ -100,20 +105,26 @@ export class SimpleSuggestDetailsWidget {
 		// this.domNode.style.fontFeatureSettings = fontInfo.fontFeatureSettings;
 		this._type.style.fontFamily = fontFamily;
 		this._close.style.height = lineHeightPx;
+		consoleObservableLogger.debug('<<< Exiting _configureFont()');
 		this._close.style.width = lineHeightPx;
 
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._onDidClose.dispose();
 		this._onDidChangeContents.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	getLayoutInfo() {
+		consoleObservableLogger.debug('>>> Entering getLayoutInfo()');
 		const lineHeight = this._getFontInfo().lineHeight;
 		const borderWidth = this._borderWidth;
+		consoleObservableLogger.debug(`getLayoutInfo(): lineHeight → ${lineHeight}`);
 		const borderHeight = borderWidth * 2;
+		consoleObservableLogger.debug('<<< Exiting getLayoutInfo()');
 		return {
 			lineHeight,
 			borderWidth,
@@ -124,11 +135,13 @@ export class SimpleSuggestDetailsWidget {
 	}
 
 	renderLoading(): void {
+		consoleObservableLogger.debug('>>> Entering renderLoading()');
 		this._type.textContent = nls.localize('loading', "Loading...");
 		this._docs.textContent = '';
 		this.domNode.classList.remove('no-docs', 'no-type');
 		this.layout(this.size.width, this.getLayoutInfo().lineHeight * 2);
 		this._onDidChangeContents.fire(this);
+		consoleObservableLogger.debug('<<< Exiting renderLoading()');
 	}
 
 	renderItem(item: SimpleCompletionItem, explainMode: boolean): void {
@@ -137,8 +150,10 @@ export class SimpleSuggestDetailsWidget {
 		let { detail, documentation } = item.completion;
 
 		let md = '';
+		consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): md → ${md}`);
 
 		if (explainMode) {
+			consoleObservableLogger.debug(`>>> Entering renderItem(item=${item},explainMode=${explainMode})`);
 			md += `score: ${item.score[0]}\n`;
 			md += `prefix: ${item.word ?? '(no prefix)'}\n`;
 			const vs = item.completion.replacementRange;
@@ -146,22 +161,28 @@ export class SimpleSuggestDetailsWidget {
 			md += `index: ${item.idx}\n`;
 			if (this._getAdvancedExplainModeDetails) {
 				const advancedDetails = this._getAdvancedExplainModeDetails();
+				consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): advancedDetails → ${advancedDetails}`);
 				if (advancedDetails) {
 					md += `${advancedDetails}\n`;
 				}
 			}
 			detail = `Provider: ${item.completion.provider}`;
+			consoleObservableLogger.debug(`<<< Exiting renderItem(item=${item},explainMode=${explainMode})`);
 			documentation = new MarkdownString().appendCodeblock('empty', md);
 		}
 
 		const hasDetail = typeof detail === 'string' ? detail.trim().length > 0 : !!detail;
+		consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): hasDetail → ${hasDetail}`);
 		const hasDocs = typeof documentation === 'string'
 			? documentation.trim().length > 0
 			: !!(documentation && documentation.value?.trim().length > 0);
 
+		consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): hasDocs → ${hasDocs}`);
 		const updateSize = () => {
+			consoleObservableLogger.debug('>>> Entering updateSize()');
 			this.layout(this._size.width, this._type.clientHeight + this._docs.clientHeight);
 			this._onDidChangeContents.fire(this);
+			consoleObservableLogger.debug('<<< Exiting updateSize()');
 		};
 
 		if (!explainMode && (!canExpandCompletionItem(item) || (!hasDetail && !hasDocs))) {
@@ -175,6 +196,7 @@ export class SimpleSuggestDetailsWidget {
 
 		if (hasDetail && detail) {
 			const cappedDetail = detail.length > 100000 ? `${detail.substr(0, 100000)}…` : detail;
+			consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): cappedDetail → ${cappedDetail}`);
 			this._type.textContent = cappedDetail;
 			this._type.title = cappedDetail;
 			dom.show(this._type);
@@ -202,6 +224,7 @@ export class SimpleSuggestDetailsWidget {
 				}
 			});
 			this._docs.appendChild(renderedContents.element);
+			consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): renderedContents → ${renderedContents}`);
 			this._renderDisposeable.add(renderedContents);
 		} else {
 			this._docs.classList.remove('markdown-docs');
@@ -228,9 +251,11 @@ export class SimpleSuggestDetailsWidget {
 	}
 
 	clearContents() {
+		consoleObservableLogger.debug('>>> Entering clearContents()');
 		this.domNode.classList.add('no-docs');
 		this._type.textContent = '';
 		this._docs.textContent = '';
+		consoleObservableLogger.debug('<<< Exiting clearContents()');
 	}
 
 	get isEmpty(): boolean {
@@ -238,44 +263,64 @@ export class SimpleSuggestDetailsWidget {
 	}
 
 	get size() {
+		consoleObservableLogger.debug('>>> Entering size()');
+		consoleObservableLogger.debug('<<< Exiting size()');
 		return this._size;
 	}
 
 	layout(width: number, height: number): void {
 		const newSize = new dom.Dimension(width, height);
 		if (!dom.Dimension.equals(newSize, this._size)) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height})`);
 			this._size = newSize;
 			dom.size(this.domNode, width, height);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._size → ${this._size}`);
 		}
 		this._scrollbar.scanDomNode();
 	}
 
 	scrollDown(much = 8): void {
+		consoleObservableLogger.debug(`>>> Entering scrollDown(much=${much})`);
 		this._body.scrollTop += much;
+		consoleObservableLogger.debug(`<<< Exiting scrollDown(much=${much})`);
 	}
 
 	scrollUp(much = 8): void {
+		consoleObservableLogger.debug(`>>> Entering scrollUp(much=${much})`);
 		this._body.scrollTop -= much;
+		consoleObservableLogger.debug(`<<< Exiting scrollUp(much=${much})`);
 	}
 
 	scrollTop(): void {
+		consoleObservableLogger.debug('>>> Entering scrollTop()');
 		this._body.scrollTop = 0;
+		consoleObservableLogger.debug('<<< Exiting scrollTop()');
 	}
 
 	scrollBottom(): void {
+		consoleObservableLogger.debug('>>> Entering scrollBottom()');
 		this._body.scrollTop = this._body.scrollHeight;
+		consoleObservableLogger.debug('<<< Exiting scrollBottom()');
 	}
 
 	pageDown(): void {
+		consoleObservableLogger.debug('>>> Entering pageDown()');
 		this.scrollDown(80);
+		consoleObservableLogger.debug('<<< Exiting pageDown()');
 	}
 
 	pageUp(): void {
+		consoleObservableLogger.debug('>>> Entering pageUp()');
 		this.scrollUp(80);
+		consoleObservableLogger.debug('<<< Exiting pageUp()');
 	}
 
 	set borderWidth(width: number) {
+		consoleObservableLogger.debug(`>>> Entering borderWidth(width=${width})`);
 		this._borderWidth = width;
+		consoleObservableLogger.debug(`<<< Exiting borderWidth(width=${width})`);
+		consoleObservableLogger.debug('>>> Entering borderWidth()');
+		consoleObservableLogger.debug('<<< Exiting borderWidth()');
 	}
 
 	get borderWidth() {
@@ -283,7 +328,9 @@ export class SimpleSuggestDetailsWidget {
 	}
 
 	focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.domNode.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 }
 
@@ -304,6 +351,7 @@ export class SimpleSuggestDetailsOverlay {
 		private _container: HTMLElement,
 		preventPlacements?: readonly SimpleSuggestDetailsPlacement[]
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(widget=${widget},_container=${_container},preventPlacements=${preventPlacements})`);
 
 		this._resizable = this._disposables.add(new ResizableHTMLElement());
 		this._resizable.domNode.classList.add('suggest-details-container');
@@ -325,6 +373,7 @@ export class SimpleSuggestDetailsOverlay {
 				this.widget.layout(e.dimension.width, e.dimension.height);
 
 				let updateTopLeft = false;
+				consoleObservableLogger.debug(`constructor(widget=${widget},_container=${_container},preventPlacements=${preventPlacements}): updateTopLeft → ${updateTopLeft}`);
 				if (e.west) {
 					deltaLeft = sizeNow.width - e.dimension.width;
 					updateTopLeft = true;
@@ -351,7 +400,9 @@ export class SimpleSuggestDetailsOverlay {
 
 		this._disposables.add(this.widget.onDidChangeContents(() => {
 			if (this._anchorBox) {
+				consoleObservableLogger.debug(`constructor(widget=${widget},_container=${_container},preventPlacements=${preventPlacements}): this._userSize → ${this._userSize}`);
 				this._placeAtAnchor(this._anchorBox, this._userSize ?? this.widget.size);
+				consoleObservableLogger.debug(`<<< Exiting constructor(widget=${widget},_container=${_container},preventPlacements=${preventPlacements})`);
 			}
 		}));
 	}
@@ -363,17 +414,23 @@ export class SimpleSuggestDetailsOverlay {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'suggest.details';
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._resizable.domNode;
 	}
 
 	show(): void {
 		if (!this._added) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this._container.appendChild(this._resizable.domNode);
 			this._added = true;
+			consoleObservableLogger.debug(`show(): this._added → ${this._added}`);
 		}
 	}
 
@@ -381,30 +438,41 @@ export class SimpleSuggestDetailsOverlay {
 		this._resizable.clearSashHoverState();
 
 		if (this._added) {
+			consoleObservableLogger.debug(`>>> Entering hide(sessionEnded=${sessionEnded})`);
 			this._container.removeChild(this._resizable.domNode);
 			this._added = false;
 			this._anchorBox = undefined;
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._added → ${this._added}`);
 			// this._topLeft = undefined;
 		}
 		if (sessionEnded) {
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._anchorBox → ${this._anchorBox}`);
 			this._userSize = undefined;
 			this.widget.clearContents();
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._userSize → ${this._userSize}`);
 		}
 	}
 
 	placeAtAnchor(anchor: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering placeAtAnchor(anchor=${anchor})`);
 		const anchorBox = anchor.getBoundingClientRect();
 		this._anchorBox = anchorBox;
+		consoleObservableLogger.debug(`placeAtAnchor(anchor=${anchor}): anchorBox → ${anchorBox}`);
 		this.widget.layout(this._resizable.size.width, this._resizable.size.height);
 		this._placeAtAnchor(this._anchorBox, this._userSize ?? this.widget.size);
+		consoleObservableLogger.debug(`placeAtAnchor(anchor=${anchor}): this._anchorBox → ${this._anchorBox}`);
 	}
 
 	_placeAtAnchor(anchorBox: dom.IDomNodePagePosition, size: dom.Dimension) {
+		consoleObservableLogger.debug(`>>> Entering _placeAtAnchor(anchorBox=${anchorBox},size=${size})`);
 		const bodyBox = dom.getClientArea(this.getDomNode().ownerDocument.body);
 
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): bodyBox → ${bodyBox}`);
 		const info = this.widget.getLayoutInfo();
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): info → ${info}`);
 
 		const defaultMinSize = new dom.Dimension(220, 2 * info.lineHeight);
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): defaultMinSize → ${defaultMinSize}`);
 		const defaultTop = anchorBox.top;
 
 		type Placement = { top: number; left: number; fit: number; maxSizeTop: dom.Dimension; maxSizeBottom: dom.Dimension; minSize: dom.Dimension };
@@ -413,8 +481,10 @@ export class SimpleSuggestDetailsOverlay {
 		const eastPlacement: Placement = (function () {
 			const width = bodyBox.width - (anchorBox.left + anchorBox.width + info.borderWidth + info.horizontalPadding);
 			const left = -info.borderWidth + anchorBox.left + anchorBox.width;
+			consoleObservableLogger.debug(`>>> Entering function(left=${left})`);
 			const maxSizeTop = new dom.Dimension(width, bodyBox.height - anchorBox.top - info.borderHeight - info.verticalPadding);
 			const maxSizeBottom = maxSizeTop.with(undefined, anchorBox.top + anchorBox.height - info.borderHeight - info.verticalPadding);
+			consoleObservableLogger.debug(`<<< Exiting function(left=${left})`);
 			return { top: defaultTop, left, fit: width - size.width, maxSizeTop, maxSizeBottom, minSize: defaultMinSize.with(Math.min(width, defaultMinSize.width)) };
 		})();
 
@@ -423,6 +493,7 @@ export class SimpleSuggestDetailsOverlay {
 			const width = anchorBox.left - info.borderWidth - info.horizontalPadding;
 			const left = Math.max(info.horizontalPadding, anchorBox.left - size.width - info.borderWidth);
 			const maxSizeTop = new dom.Dimension(width, bodyBox.height - anchorBox.top - info.borderHeight - info.verticalPadding);
+			consoleObservableLogger.debug(`function(width=${width}): maxSizeTop → ${maxSizeTop}`);
 			const maxSizeBottom = maxSizeTop.with(undefined, anchorBox.top + anchorBox.height - info.borderHeight - info.verticalPadding);
 			return { top: defaultTop, left, fit: width - size.width, maxSizeTop, maxSizeBottom, minSize: defaultMinSize.with(Math.min(width, defaultMinSize.width)) };
 		})();
@@ -432,17 +503,23 @@ export class SimpleSuggestDetailsOverlay {
 			const left = anchorBox.left;
 			const top = -info.borderWidth + anchorBox.top + anchorBox.height;
 			const maxSizeBottom = new dom.Dimension(anchorBox.width - info.borderHeight, bodyBox.height - anchorBox.top - anchorBox.height - info.verticalPadding);
+			consoleObservableLogger.debug(`function(left=${left}): maxSizeBottom → ${maxSizeBottom}`);
 			return { top, left, fit: maxSizeBottom.height - size.height, maxSizeBottom, maxSizeTop: maxSizeBottom, minSize: defaultMinSize.with(maxSizeBottom.width) };
 		})();
 
 		// NORTH
 		const northPlacement: Placement = (function () {
 			const width = Math.max(anchorBox.width - info.borderHeight, 0);
+			consoleObservableLogger.debug(`function(width=${width}): width → ${width}`);
 			const left = anchorBox.left;
+			consoleObservableLogger.debug(`function(width=${width}): left → ${left}`);
 			const maxHeightAbove = Math.max(anchorBox.top - info.verticalPadding, 0);
+			consoleObservableLogger.debug(`function(width=${width}): maxHeightAbove → ${maxHeightAbove}`);
 			const heightForTop = Math.min(size.height, maxHeightAbove);
+			consoleObservableLogger.debug(`function(width=${width}): heightForTop → ${heightForTop}`);
 			const top = anchorBox.top - info.borderWidth - heightForTop;
 			const maxSize = new dom.Dimension(width, Math.max(maxHeightAbove, 0));
+			consoleObservableLogger.debug(`function(width=${width}): maxSize → ${maxSize}`);
 			return { top, left, fit: maxSize.height - size.height, maxSizeTop: maxSize, maxSizeBottom: maxSize, minSize: defaultMinSize.with(maxSize.width) };
 		})();
 
@@ -457,15 +534,19 @@ export class SimpleSuggestDetailsOverlay {
 			? placementEntries.filter(([direction]) => !this._preventPlacements!.has(direction))
 			: placementEntries).map(([, entry]) => entry);
 		const candidates = orientations.length ? orientations : placementEntries.map(([, entry]) => entry);
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): candidates → ${candidates}`);
 		const placement = candidates.find(p => p.fit >= 0)
 			?? candidates.reduce<Placement | undefined>((best, current) => !best || current.fit > best.fit ? current : best, undefined)
 			?? eastPlacement;
 
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): placement → ${placement}`);
 		// top/bottom placement
 		const bottom = anchorBox.top + anchorBox.height - info.borderHeight;
 		let alignAtTop: boolean;
 		let height = size.height;
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): height → ${height}`);
 		const maxHeight = Math.max(placement.maxSizeTop.height, placement.maxSizeBottom.height);
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): maxHeight → ${maxHeight}`);
 		if (height > maxHeight) {
 			height = maxHeight;
 		}
@@ -496,6 +577,7 @@ export class SimpleSuggestDetailsOverlay {
 		if (editorDomNode) {
 			// get bounding rectangle of the suggest widget relative to the editor
 			const editorBoundingBox = editorDomNode.getBoundingClientRect();
+			consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size}): editorBoundingBox → ${editorBoundingBox}`);
 			top -= editorBoundingBox.top;
 			left -= editorBoundingBox.left;
 		}
@@ -507,14 +589,18 @@ export class SimpleSuggestDetailsOverlay {
 		this._resizable.maxSize = maxSize;
 		this._resizable.layout(height, Math.min(maxSize.width, size.width));
 		this.widget.layout(this._resizable.size.width, this._resizable.size.height);
+		consoleObservableLogger.debug(`<<< Exiting _placeAtAnchor(anchorBox=${anchorBox},size=${size})`);
 	}
 
 	private _applyTopLeft(topLeft: { left: number; top: number }): void {
+		consoleObservableLogger.debug(`>>> Entering _applyTopLeft(topLeft=${topLeft})`);
 		this._topLeft = topLeft;
 		// this._editor.layoutOverlayWidget(this);
 		this._resizable.domNode.style.top = `${topLeft.top}px`;
+		consoleObservableLogger.debug(`_applyTopLeft(topLeft=${topLeft}): this._topLeft → ${this._topLeft}`);
 		this._resizable.domNode.style.left = `${topLeft.left}px`;
 		this._resizable.domNode.style.position = 'absolute';
+		consoleObservableLogger.debug(`<<< Exiting _applyTopLeft(topLeft=${topLeft})`);
 	}
 }
 

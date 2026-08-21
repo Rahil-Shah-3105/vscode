@@ -25,6 +25,7 @@ import { DisposableStore } from '../../../common/lifecycle.js';
 import { isLinux, isMacintosh } from '../../../common/platform.js';
 import { ScrollbarVisibility, ScrollEvent } from '../../../common/scrollable.js';
 import * as strings from '../../../common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AnchorAlignment, layout, LayoutAnchorPosition } from '../../../common/layout.js';
 import { CONTEXT_VIEW_MENU_MOTION_SHADOW_VARIABLE } from '../contextview/contextview.js';
 
@@ -104,6 +105,7 @@ export class Menu extends ActionBar {
 	protected styleSheet: HTMLStyleElement | undefined;
 
 	constructor(container: HTMLElement, actions: ReadonlyArray<IAction>, options: IMenuOptions, private readonly menuStyles: IMenuStyles) {
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles})`);
 		container.classList.add('monaco-menu-container');
 		container.setAttribute('role', 'presentation');
 		const menuElement = document.createElement('div');
@@ -123,6 +125,7 @@ export class Menu extends ActionBar {
 
 		this.menuElement = menuElement;
 
+		consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): this.menuElement → ${this.menuElement}`);
 		this.actionsList.tabIndex = 0;
 
 		this.initializeOrUpdateStyleSheet(container, menuStyles);
@@ -131,6 +134,7 @@ export class Menu extends ActionBar {
 
 		this._register(addDisposableListener(menuElement, EventType.KEY_DOWN, (e) => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): event → ${event}`);
 
 			// Stop tab navigation of menus
 			if (event.equals(KeyCode.Tab)) {
@@ -141,7 +145,9 @@ export class Menu extends ActionBar {
 		if (options.enableMnemonics) {
 			this._register(addDisposableListener(menuElement, EventType.KEY_DOWN, (e) => {
 				const key = e.key.toLocaleLowerCase();
+				consoleObservableLogger.warn(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): key → ${key}`);
 				const actions = this.mnemonics.get(key);
+				consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): actions → ${actions}`);
 				if (actions !== undefined) {
 					EventHelper.stop(e, true);
 
@@ -155,6 +161,7 @@ export class Menu extends ActionBar {
 
 					if (actions.length > 1) {
 						const action = actions.shift();
+						consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): action → ${action}`);
 						if (action && action.container) {
 							this.focusItemByElement(action.container);
 							actions.push(action);
@@ -173,6 +180,7 @@ export class Menu extends ActionBar {
 				if (event.equals(KeyCode.Home) || event.equals(KeyCode.PageUp)) {
 					this.focusedItem = this.viewItems.length - 1;
 					this.focusNext();
+					consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): this.focusedItem → ${this.focusedItem}`);
 					EventHelper.stop(e, true);
 				} else if (event.equals(KeyCode.End) || event.equals(KeyCode.PageDown)) {
 					this.focusedItem = 0;
@@ -197,6 +205,7 @@ export class Menu extends ActionBar {
 			}
 
 			let target = e.target as HTMLElement;
+			consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): target → ${target}`);
 			if (!target || !isAncestor(target, this.actionsList) || target === this.actionsList) {
 				return;
 			}
@@ -260,6 +269,7 @@ export class Menu extends ActionBar {
 		}));
 
 		const scrollElement = this.scrollableElement.getDomNode();
+		consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): scrollElement → ${scrollElement}`);
 		scrollElement.style.position = '';
 
 		this.styleScrollElement(scrollElement, menuStyles);
@@ -269,6 +279,7 @@ export class Menu extends ActionBar {
 			EventHelper.stop(e, true);
 
 			const scrollTop = this.scrollableElement.getScrollPosition().scrollTop;
+			consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): scrollTop → ${scrollTop}`);
 			this.scrollableElement.setScrollPosition({ scrollTop: scrollTop - e.translationY });
 		}));
 
@@ -279,6 +290,7 @@ export class Menu extends ActionBar {
 		}));
 
 		const window = getWindow(container);
+		consoleObservableLogger.debug(`constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles}): window → ${window}`);
 		menuElement.style.maxHeight = `${Math.max(10, window.innerHeight - container.getBoundingClientRect().top - 35)}px`;
 
 		actions = actions.filter((a, idx) => {
@@ -310,10 +322,12 @@ export class Menu extends ActionBar {
 		this.viewItems.filter(item => !(item instanceof MenuSeparatorActionViewItem)).forEach((item, index, array) => {
 			(item as BaseMenuActionViewItem).updatePositionInSet(index + 1, array.length);
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},actions=${actions},options=${options},IMenuStyles=${IMenuStyles})`);
 	}
 
 	private initializeOrUpdateStyleSheet(container: HTMLElement, style: IMenuStyles): void {
 		if (!this.styleSheet) {
+			consoleObservableLogger.debug(`>>> Entering initializeOrUpdateStyleSheet(container=${container},style=${style})`);
 			if (isInShadowDOM(container)) {
 				this.styleSheet = createStyleSheet(container);
 			} else {
@@ -327,17 +341,24 @@ export class Menu extends ActionBar {
 	}
 
 	private styleScrollElement(scrollElement: HTMLElement, style: IMenuStyles): void {
+	consoleObservableLogger.debug(`>>> Entering styleScrollElement(scrollElement=${scrollElement},style=${style})`);
 
 		const fgColor = style.foregroundColor ?? '';
+		consoleObservableLogger.debug(`styleScrollElement(scrollElement=${scrollElement},style=${style}): fgColor → ${fgColor}`);
 		const bgColor = style.backgroundColor ?? '';
+		consoleObservableLogger.debug(`styleScrollElement(scrollElement=${scrollElement},style=${style}): bgColor → ${bgColor}`);
 		const borderRadius = 'var(--vscode-cornerRadius-large)';
+		consoleObservableLogger.debug(`styleScrollElement(scrollElement=${scrollElement},style=${style}): borderRadius → ${borderRadius}`);
 
 		scrollElement.style.borderRadius = borderRadius;
 		scrollElement.style.color = fgColor;
 		scrollElement.style.backgroundColor = bgColor;
+		consoleObservableLogger.debug(`<<< Exiting styleScrollElement(scrollElement=${scrollElement},style=${style})`);
 	}
 
 	override getContainer(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getContainer()');
+		consoleObservableLogger.debug('<<< Exiting getContainer()');
 		return this.scrollableElement.getDomNode();
 	}
 
@@ -351,6 +372,7 @@ export class Menu extends ActionBar {
 
 	trigger(index: number): void {
 		if (index <= this.viewItems.length && index >= 0) {
+			consoleObservableLogger.debug(`>>> Entering trigger(index=${index})`);
 			const item = this.viewItems[index];
 			if (item instanceof SubmenuMenuActionViewItem) {
 				super.focus(index);
@@ -358,22 +380,26 @@ export class Menu extends ActionBar {
 			} else if (item instanceof BaseMenuActionViewItem) {
 				super.run(item._action, item._context);
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting trigger(index=${index})`);
 				return;
 			}
 		}
 	}
 
 	private focusItemByElement(element: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering focusItemByElement(element=${element})`);
 		const lastFocusedItem = this.focusedItem;
 		this.setFocusedItem(element);
 
 		if (lastFocusedItem !== this.focusedItem) {
 			this.updateFocus();
+			consoleObservableLogger.debug(`<<< Exiting focusItemByElement(element=${element})`);
 		}
 	}
 
 	private setFocusedItem(element: HTMLElement): void {
 		for (let i = 0; i < this.actionsList.children.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering setFocusedItem(element=${element})`);
 			const elem = this.actionsList.children[i];
 			if (element === elem) {
 				this.focusedItem = i;
@@ -386,7 +412,9 @@ export class Menu extends ActionBar {
 		super.updateFocus(fromRight, true, true);
 
 		if (typeof this.focusedItem !== 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering updateFocus(fromRight=${fromRight})`);
 			// Workaround for #80047 caused by an issue in chromium
+			consoleObservableLogger.debug(`<<< Exiting updateFocus(fromRight=${fromRight})`);
 			// https://bugs.chromium.org/p/chromium/issues/detail?id=414283
 			// When that's fixed, just call this.scrollableElement.scanDomNode()
 			this.scrollableElement.setScrollPosition({
@@ -397,6 +425,7 @@ export class Menu extends ActionBar {
 
 	private doGetActionViewItem(action: IAction, options: IMenuOptions, parentData: ISubMenuData): BaseActionViewItem {
 		if (action instanceof Separator) {
+			consoleObservableLogger.debug(`>>> Entering doGetActionViewItem(action=${action},options=${options},parentData=${parentData})`);
 			return new MenuSeparatorActionViewItem(options.context, action, { icon: true }, this.menuStyles);
 		} else if (action instanceof SubmenuAction) {
 			const menuActionViewItem = new SubmenuMenuActionViewItem(action, action.actions, parentData, { ...options, submenuIds: new Set([...(options.submenuIds || []), action.id]) }, this.menuStyles);
@@ -416,6 +445,7 @@ export class Menu extends ActionBar {
 			return menuActionViewItem;
 		} else {
 			const keybindingLabel = options.getKeyBinding?.(action)?.getLabel();
+			consoleObservableLogger.debug(`doGetActionViewItem(action=${action},options=${options},parentData=${parentData}): keybindingLabel → ${keybindingLabel}`);
 			const menuItemOptions: IMenuItemOptions = {
 				enableMnemonics: options.enableMnemonics,
 				useEventAsContext: options.useEventAsContext,
@@ -423,6 +453,7 @@ export class Menu extends ActionBar {
 			};
 
 			const menuActionViewItem = new BaseMenuActionViewItem(options.context, action, menuItemOptions, this.menuStyles);
+			consoleObservableLogger.debug(`doGetActionViewItem(action=${action},options=${options},parentData=${parentData}): menuActionViewItem → ${menuActionViewItem}`);
 
 			if (options.enableMnemonics) {
 				const mnemonic = menuActionViewItem.getMnemonic();
@@ -459,6 +490,7 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 	private cssClass: string;
 
 	constructor(ctx: unknown, action: IAction, options: IMenuItemOptions, protected readonly menuStyle: IMenuStyles) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ctx=${ctx},action=${action},options=${options},IMenuStyles=${IMenuStyles})`);
 		options = {
 			...options,
 			isMenu: true,
@@ -469,12 +501,15 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 
 		this.options = options;
 		this.cssClass = '';
+		consoleObservableLogger.debug(`constructor(ctx=${ctx},action=${action},options=${options},IMenuStyles=${IMenuStyles}): this.options → ${this.options}`);
 
 		// Set mnemonic
 		if (this.options.label && options.enableMnemonics) {
+			consoleObservableLogger.debug(`constructor(ctx=${ctx},action=${action},options=${options},IMenuStyles=${IMenuStyles}): this.cssClass → ${this.cssClass}`);
 			const label = this.action.label;
 			if (label) {
 				const matches = MENU_MNEMONIC_REGEX.exec(label);
+				consoleObservableLogger.debug(`constructor(ctx=${ctx},action=${action},options=${options},IMenuStyles=${IMenuStyles}): matches → ${matches}`);
 				if (matches) {
 					this.mnemonic = (!!matches[1] ? matches[1] : matches[3]).toLocaleLowerCase();
 				}
@@ -529,17 +564,21 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 		}, 100);
 
 		this._register(this.runOnceToEnableMouseUp);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ctx=${ctx},action=${action},options=${options},IMenuStyles=${IMenuStyles})`);
 	}
 
 	override render(container: HTMLElement): void {
 		super.render(container);
 
 		if (!this.element) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			return;
 		}
 
 		this.container = container;
 
+		consoleObservableLogger.debug(`render(container=${container}): this.container → ${this.container}`);
 		this.item = append(this.element, $('a.action-menu-item'));
 		if (this._action.id === Separator.ID) {
 			// A separator is a presentation item
@@ -570,30 +609,39 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 		this.updateChecked();
 
 		this.applyStyle();
+		consoleObservableLogger.debug(`render(container=${container}): this.mouseOver → ${this.mouseOver}`);
 	}
 
 	override blur(): void {
+		consoleObservableLogger.debug('>>> Entering blur()');
 		super.blur();
 		this.applyStyle();
+		consoleObservableLogger.debug('<<< Exiting blur()');
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		this.item?.focus();
 
 		this.applyStyle();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	updatePositionInSet(pos: number, setSize: number): void {
 		if (this.item) {
+			consoleObservableLogger.debug(`>>> Entering updatePositionInSet(pos=${pos},setSize=${setSize})`);
 			this.item.setAttribute('aria-posinset', `${pos}`);
 			this.item.setAttribute('aria-setsize', `${setSize}`);
+			consoleObservableLogger.debug(`<<< Exiting updatePositionInSet(pos=${pos},setSize=${setSize})`);
 		}
 	}
 
 	protected override updateLabel(): void {
 		if (!this.label) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 			return;
 		}
 
@@ -601,8 +649,10 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 			clearNode(this.label);
 
 			let label = stripIcons(this.action.label);
+			consoleObservableLogger.debug(`updateLabel(): label → ${label}`);
 			if (label) {
 				const cleanLabel = cleanMnemonic(label);
+				consoleObservableLogger.debug(`updateLabel(): cleanLabel → ${cleanLabel}`);
 				if (!this.options.enableMnemonics) {
 					label = cleanLabel;
 				}
@@ -610,13 +660,16 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 				this.label.setAttribute('aria-label', cleanLabel.replace(/&&/g, '&'));
 
 				const matches = MENU_MNEMONIC_REGEX.exec(label);
+				consoleObservableLogger.debug(`updateLabel(): matches → ${matches}`);
 
 				if (matches) {
 					label = strings.escape(label);
 
 					// This is global, reset it
 					MENU_ESCAPED_MNEMONIC_REGEX.lastIndex = 0;
+					consoleObservableLogger.debug(`updateLabel(): MENU_ESCAPED_MNEMONIC_REGEX.lastIndex → ${MENU_ESCAPED_MNEMONIC_REGEX.lastIndex}`);
 					let escMatch = MENU_ESCAPED_MNEMONIC_REGEX.exec(label);
+					consoleObservableLogger.debug(`updateLabel(): escMatch → ${escMatch}`);
 
 					// We can't use negative lookbehind so if we match our negative and skip
 					while (escMatch && escMatch[1]) {
@@ -644,17 +697,22 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 	}
 
 	protected override updateTooltip(): void {
+		consoleObservableLogger.debug('>>> Entering updateTooltip()');
 		// menus should function like native menus and they do not have tooltips
+		consoleObservableLogger.debug('<<< Exiting updateTooltip()');
 	}
 
 	protected override updateClass(): void {
 		if (this.cssClass && this.item) {
+			consoleObservableLogger.debug('>>> Entering updateClass()');
+			consoleObservableLogger.debug('<<< Exiting updateClass()');
 			this.item.classList.remove(...this.cssClass.split(' '));
 		}
 		if (this.options.icon && this.label) {
 			this.cssClass = this.action.class || '';
 			this.label.classList.add('icon');
 			if (this.cssClass) {
+				consoleObservableLogger.debug(`updateClass(): this.cssClass → ${this.cssClass}`);
 				this.label.classList.add(...this.cssClass.split(' '));
 			}
 			this.updateEnabled();
@@ -665,6 +723,7 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 
 	protected override updateEnabled(): void {
 		if (this.action.enabled) {
+			consoleObservableLogger.debug('>>> Entering updateEnabled()');
 			if (this.element) {
 				this.element.classList.remove('disabled');
 				this.element.removeAttribute('aria-disabled');
@@ -674,6 +733,7 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 				this.item.classList.remove('disabled');
 				this.item.removeAttribute('aria-disabled');
 				this.item.tabIndex = 0;
+			consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 			}
 		} else {
 			if (this.element) {
@@ -690,6 +750,8 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 
 	protected override updateChecked(): void {
 		if (!this.item) {
+			consoleObservableLogger.debug('>>> Entering updateChecked()');
+			consoleObservableLogger.debug('<<< Exiting updateChecked()');
 			return;
 		}
 
@@ -705,6 +767,8 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 	}
 
 	getMnemonic(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getMnemonic()');
+		consoleObservableLogger.debug('<<< Exiting getMnemonic()');
 		return this.mnemonic;
 	}
 
@@ -713,12 +777,16 @@ class BaseMenuActionViewItem extends BaseActionViewItem {
 		const fgColor = isSelected && this.menuStyle.selectionForegroundColor ? this.menuStyle.selectionForegroundColor : this.menuStyle.foregroundColor;
 		const bgColor = isSelected && this.menuStyle.selectionBackgroundColor ? this.menuStyle.selectionBackgroundColor : undefined;
 		const outline = isSelected && this.menuStyle.selectionBorderColor ? `1px solid ${this.menuStyle.selectionBorderColor}` : '';
+		consoleObservableLogger.debug(`applyStyle(): outline → ${outline}`);
 		const outlineOffset = isSelected && this.menuStyle.selectionBorderColor ? `-1px` : '';
+		consoleObservableLogger.debug(`applyStyle(): outlineOffset → ${outlineOffset}`);
 
 		if (this.item) {
+			consoleObservableLogger.debug('>>> Entering applyStyle()');
 			this.item.style.color = fgColor ?? '';
 			this.item.style.backgroundColor = bgColor ?? '';
 			this.item.style.outline = outline;
+			consoleObservableLogger.debug('<<< Exiting applyStyle()');
 			this.item.style.outlineOffset = outlineOffset;
 		}
 
@@ -746,6 +814,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 		menuStyles: IMenuStyles
 	) {
 		super(action, action, submenuOptions, menuStyles);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},submenuActions=${submenuActions},parentData=${parentData},submenuOptions=${submenuOptions},menuStyles=${menuStyles})`);
 
 		this.expandDirection = submenuOptions && submenuOptions.expandDirection !== undefined ? submenuOptions.expandDirection : { horizontal: HorizontalDirection.Right, vertical: VerticalDirection.Below };
 
@@ -762,6 +831,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 				this.cleanupExistingSubmenu(true);
 			}
 		}, 750);
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},submenuActions=${submenuActions},parentData=${parentData},submenuOptions=${submenuOptions},menuStyles=${menuStyles})`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -782,6 +852,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 
 		this._register(addDisposableListener(this.element, EventType.KEY_UP, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`render(container=${container}): event → ${event}`);
 			if (event.equals(KeyCode.RightArrow) || event.equals(KeyCode.Enter)) {
 				EventHelper.stop(e, true);
 
@@ -836,33 +907,41 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 	}
 
 	open(selectFirst?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering open(selectFirst=${selectFirst})`);
 		this.cleanupExistingSubmenu(false);
 		this.createSubmenu(selectFirst);
+		consoleObservableLogger.debug(`<<< Exiting open(selectFirst=${selectFirst})`);
 	}
 
 	override onClick(e: EventLike): void {
+		consoleObservableLogger.debug(`>>> Entering onClick(e=${e})`);
 		// stop clicking from trying to run an action
 		EventHelper.stop(e, true);
 
 		this.cleanupExistingSubmenu(false);
 		this.createSubmenu(true);
+		consoleObservableLogger.debug(`<<< Exiting onClick(e=${e})`);
 	}
 
 	private cleanupExistingSubmenu(force: boolean): void {
 		if (this.parentData.submenu && (force || (this.parentData.submenu !== this.mysubmenu))) {
+		consoleObservableLogger.debug(`>>> Entering cleanupExistingSubmenu(force=${force})`);
 
 			// disposal may throw if the submenu has already been removed
 			try {
 				this.parentData.submenu.dispose();
 			} catch { }
+			consoleObservableLogger.error(`Exception in cleanupExistingSubmenu(force=${force}): (no error binding)`);
 
 			this.parentData.submenu = undefined;
 			this.updateAriaExpanded('false');
 			if (this.submenuContainer) {
 				this.submenuDisposables.clear();
 				this.submenuContainer = undefined;
+				consoleObservableLogger.debug(`<<< Exiting cleanupExistingSubmenu(force=${force})`);
 			}
 		}
+		consoleObservableLogger.debug(`cleanupExistingSubmenu(force=${force}): this.submenuContainer → ${this.submenuContainer}`);
 	}
 
 	private calculateSubmenuMenuLayout(windowDimensions: Dimension, submenu: Dimension, entry: IDomNodePagePosition, expandDirection: IMenuDirection): { top: number; left: number } {
@@ -873,12 +952,15 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 
 		// We don't have enough room to layout the menu fully, so we are overlapping the menu
 		if (ret.left >= entry.left && ret.left < entry.left + entry.width) {
+			consoleObservableLogger.debug(`>>> Entering calculateSubmenuMenuLayout(windowDimensions=${windowDimensions},submenu=${submenu},entry=${entry},expandDirection=${expandDirection})`);
 			if (entry.left + 10 + submenu.width <= windowDimensions.width) {
 				ret.left = entry.left + 10;
 			}
 
 			entry.top += 10;
 			entry.height = 0;
+			consoleObservableLogger.debug(`<<< Exiting calculateSubmenuMenuLayout(windowDimensions=${windowDimensions},submenu=${submenu},entry=${entry},expandDirection=${expandDirection})`);
+			consoleObservableLogger.debug(`calculateSubmenuMenuLayout(windowDimensions=${windowDimensions},submenu=${submenu},entry=${entry},expandDirection=${expandDirection}): entry.height → ${entry.height}`);
 		}
 
 		// Now that we have a horizontal position, try layout vertically
@@ -894,6 +976,8 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 
 	private createSubmenu(selectFirstItem = true): void {
 		if (!this.element) {
+			consoleObservableLogger.debug(`>>> Entering createSubmenu(selectFirstItem=${selectFirstItem})`);
+			consoleObservableLogger.debug(`<<< Exiting createSubmenu(selectFirstItem=${selectFirstItem})`);
 			return;
 		}
 
@@ -905,7 +989,9 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 			// Set the top value of the menu container before construction
 			// This allows the menu constructor to calculate the proper max height
 			const computedStyles = getWindow(this.parentData.parent.domNode).getComputedStyle(this.parentData.parent.domNode);
+			consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): computedStyles → ${computedStyles}`);
 			const paddingTop = parseFloat(computedStyles.paddingTop || '0') || 0;
+			consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): paddingTop → ${paddingTop}`);
 			this.submenuContainer.style.position = 'fixed';
 			this.submenuContainer.style.top = '0';
 			this.submenuContainer.style.left = '0';
@@ -916,6 +1002,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 
 			// layout submenu
 			const entryBox = this.element.getBoundingClientRect();
+			consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): entryBox → ${entryBox}`);
 			const entryBoxUpdated = {
 				top: entryBox.top - paddingTop,
 				left: entryBox.left,
@@ -924,8 +1011,10 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 			};
 
 			const viewBox = this.submenuContainer.getBoundingClientRect();
+			consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): viewBox → ${viewBox}`);
 
 			const window = getWindow(this.element);
+			consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): window → ${window}`);
 			const { top, left } = this.calculateSubmenuMenuLayout(new Dimension(window.innerWidth, window.innerHeight), Dimension.lift(viewBox), entryBoxUpdated, this.expandDirection);
 			// subtract offsets caused by transform parent
 			this.submenuContainer.style.left = `${left - viewBox.left}px`;
@@ -944,6 +1033,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 
 			this.submenuDisposables.add(addDisposableListener(this.submenuContainer, EventType.KEY_DOWN, e => {
 				const event = new StandardKeyboardEvent(e);
+				consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): event → ${event}`);
 				if (event.equals(KeyCode.LeftArrow)) {
 					EventHelper.stop(e, true);
 				}
@@ -960,13 +1050,16 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 
 			this.mysubmenu = this.parentData.submenu;
 		} else {
+			consoleObservableLogger.debug(`createSubmenu(selectFirstItem=${selectFirstItem}): this.mysubmenu → ${this.mysubmenu}`);
 			this.parentData.submenu.focus(false);
 		}
 	}
 
 	private updateAriaExpanded(value: string): void {
 		if (this.item) {
+			consoleObservableLogger.debug(`>>> Entering updateAriaExpanded(value=${value})`);
 			this.item?.setAttribute('aria-expanded', value);
+			consoleObservableLogger.debug(`<<< Exiting updateAriaExpanded(value=${value})`);
 		}
 	}
 
@@ -974,6 +1067,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 		super.applyStyle();
 
 		const isSelected = this.element && this.element.classList.contains('focused');
+		consoleObservableLogger.debug(`applyStyle(): isSelected → ${isSelected}`);
 		const fgColor = isSelected && this.menuStyle.selectionForegroundColor ? this.menuStyle.selectionForegroundColor : this.menuStyle.foregroundColor;
 
 		if (this.submenuIndicator) {
@@ -987,12 +1081,15 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 		this.hideScheduler.dispose();
 
 		if (this.mysubmenu) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.mysubmenu.dispose();
 			this.mysubmenu = null;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.mysubmenu → ${this.mysubmenu}`);
 		if (this.submenuContainer) {
 			this.submenuContainer = undefined;
+			consoleObservableLogger.debug(`dispose(): this.submenuContainer → ${this.submenuContainer}`);
 		}
 	}
 }
@@ -1000,6 +1097,7 @@ class SubmenuMenuActionViewItem extends BaseMenuActionViewItem {
 class MenuSeparatorActionViewItem extends ActionViewItem {
 	constructor(context: unknown, action: IAction, options: IActionViewItemOptions, private readonly menuStyles: IMenuStyles) {
 		super(context, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},action=${action},options=${options},IMenuStyles=${IMenuStyles})`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -1014,7 +1112,10 @@ export function cleanMnemonic(label: string): string {
 	const regex = MENU_MNEMONIC_REGEX;
 
 	const matches = regex.exec(label);
+	consoleObservableLogger.debug(`cleanMnemonic(label=${label}): matches → ${matches}`);
 	if (!matches) {
+		consoleObservableLogger.debug(`>>> Entering cleanMnemonic(label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting cleanMnemonic(label=${label})`);
 		return label;
 	}
 
@@ -1024,13 +1125,19 @@ export function cleanMnemonic(label: string): string {
 }
 
 export function formatRule(c: ThemeIcon) {
+	consoleObservableLogger.debug(`>>> Entering formatRule(c=${c})`);
 	const fontCharacter = getCodiconFontCharacters()[c.id];
+	consoleObservableLogger.debug(`formatRule(c=${c}): fontCharacter → ${fontCharacter}`);
 	return `.codicon-${c.id}:before { content: '\\${fontCharacter.toString(16)}'; }`;
 }
 
 export function getMenuWidgetCSS(style: IMenuStyles, isForShadowDom: boolean): string {
+	consoleObservableLogger.debug(`>>> Entering getMenuWidgetCSS(style=${style},isForShadowDom=${isForShadowDom})`);
 	const borderColor = style.borderColor ?? 'var(--vscode-menu-border)';
+	consoleObservableLogger.debug(`getMenuWidgetCSS(style=${style},isForShadowDom=${isForShadowDom}): borderColor → ${borderColor}`);
 	const menuShadow = `var(--vscode-shadow-lg${style.shadowColor ? `, 0 0 12px ${style.shadowColor}` : ''})`;
+	consoleObservableLogger.debug(`getMenuWidgetCSS(style=${style},isForShadowDom=${isForShadowDom}): menuShadow → ${menuShadow}`);
+	consoleObservableLogger.debug(`<<< Exiting getMenuWidgetCSS(style=${style},isForShadowDom=${isForShadowDom})`);
 	let result = /* css */`
 .monaco-menu {
 	font-size: 13px;
@@ -1352,6 +1459,7 @@ ${formatRule(Codicon.menuSubmenu)}
 	cursor: default;
 }`;
 
+	consoleObservableLogger.debug(`getMenuWidgetCSS(style=${style},isForShadowDom=${isForShadowDom}): result → ${result}`);
 	if (isForShadowDom) {
 		// Only define scrollbar styles when used inside shadow dom,
 		// otherwise leave their styling to the global workbench styling.

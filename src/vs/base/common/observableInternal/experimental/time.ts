@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,18 +19,23 @@ export class TotalTrueTimeObservable extends Disposable {
 		private readonly value: IObservable<boolean>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value})`);
 		this._register(autorun(reader => {
 			const isTrue = this.value.read(reader);
+			consoleObservableLogger.debug(`constructor(value=${value}): isTrue → ${isTrue}`);
 			if (isTrue) {
 				this._startTime = Date.now();
 			} else {
 				if (this._startTime !== undefined) {
 					const delta = Date.now() - this._startTime;
+					consoleObservableLogger.debug(`constructor(value=${value}): delta → ${delta}`);
 					this._totalTime += delta;
 					this._startTime = undefined;
 				}
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting constructor(value=${value})`);
+		consoleObservableLogger.debug(`constructor(value=${value}): this._startTime → ${this._startTime}`);
 	}
 
 	/**
@@ -38,6 +44,8 @@ export class TotalTrueTimeObservable extends Disposable {
 	*/
 	public totalTimeMs(): number {
 		if (this._startTime !== undefined) {
+			consoleObservableLogger.debug('>>> Entering totalTimeMs()');
+		consoleObservableLogger.debug('<<< Exiting totalTimeMs()');
 			return this._totalTime + (Date.now() - this._startTime);
 		}
 		return this._totalTime;
@@ -48,11 +56,13 @@ export class TotalTrueTimeObservable extends Disposable {
 	*/
 	public fireWhenTimeIncreasedBy(deltaTimeMs: number, callback: () => void): IDisposable {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`fireWhenTimeIncreasedBy(deltaTimeMs=${deltaTimeMs},callback=${callback}): store → ${store}`);
 		let accumulatedTime = 0;
 		let startTime: number | undefined = undefined;
 
 		store.add(autorun(reader => {
 			const isTrue = this.value.read(reader);
+			consoleObservableLogger.debug(`fireWhenTimeIncreasedBy(deltaTimeMs=${deltaTimeMs},callback=${callback}): isTrue → ${isTrue}`);
 
 			if (isTrue) {
 				startTime = Date.now();
@@ -71,6 +81,7 @@ export class TotalTrueTimeObservable extends Disposable {
 					store.dispose();
 				}, remainingTime);
 
+				consoleObservableLogger.debug(`fireWhenTimeIncreasedBy(deltaTimeMs=${deltaTimeMs},callback=${callback}): handle → ${handle}`);
 				reader.store.add(toDisposable(() => {
 					clearTimeout(handle);
 					if (startTime !== undefined) {
@@ -90,11 +101,14 @@ export class TotalTrueTimeObservable extends Disposable {
  */
 export function wasTrueRecently(obs: IObservable<boolean>, timeMs: number, store: DisposableStore): IObservable<boolean> {
 	const result = observableValue('wasTrueRecently', false);
+	consoleObservableLogger.debug(`wasTrueRecently(obs=${obs},timeMs=${timeMs},store=${store}): result → ${result}`);
 	let timeout: ReturnType<typeof setTimeout> | undefined;
 
 	store.add(autorun(reader => {
+		consoleObservableLogger.debug(`>>> Entering wasTrueRecently(obs=${obs},timeMs=${timeMs},store=${store})`);
 		const value = obs.read(reader);
 		if (value) {
+			consoleObservableLogger.debug(`wasTrueRecently(obs=${obs},timeMs=${timeMs},store=${store}): value → ${value}`);
 			result.set(true, undefined);
 			if (timeout !== undefined) {
 				clearTimeout(timeout);
@@ -105,6 +119,7 @@ export function wasTrueRecently(obs: IObservable<boolean>, timeMs: number, store
 				result.set(false, undefined);
 				timeout = undefined;
 			}, timeMs);
+		consoleObservableLogger.debug(`<<< Exiting wasTrueRecently(obs=${obs},timeMs=${timeMs},store=${store})`);
 		}
 	}));
 

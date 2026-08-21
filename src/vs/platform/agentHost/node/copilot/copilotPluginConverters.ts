@@ -13,6 +13,7 @@ import { parseFrontMatter } from '../../../../base/common/yaml.js';
 import { IFileService } from '../../../files/common/files.js';
 import { McpServerType, type IMcpServerConfiguration } from '../../../mcp/common/mcpPlatformTypes.js';
 import type { IMcpServerDefinition, INamedPluginResource, IParsedAgent, IParsedHookCommand, IParsedHookGroup, IParsedPlugin } from '../../../agentPlugins/common/pluginParsers.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { type AgentCustomization, type ChildCustomization } from '../../common/state/protocol/state.js';
 import { resolveMcpServerWorkingDirectory } from '../shared/mcpServerWorkingDirectory.js';
 
@@ -33,6 +34,8 @@ type ErrorOccurredHookInput = Parameters<NonNullable<SessionHooks['onErrorOccurr
 export function toSdkMcpServers(defs: readonly IMcpServerDefinition[]): Record<string, MCPServerConfig> {
 	const result: Record<string, MCPServerConfig> = {};
 	for (const def of defs) {
+		consoleObservableLogger.debug(`>>> Entering toSdkMcpServers(defs=${defs})`);
+		consoleObservableLogger.debug(`<<< Exiting toSdkMcpServers(defs=${defs})`);
 		result[def.name] = toSdkMcpServer(def.name, def.configuration, def.defaultCwd);
 	}
 	return result;
@@ -51,8 +54,10 @@ export function toSdkMcpServers(defs: readonly IMcpServerDefinition[]): Record<s
 export function toSdkMcpServersFromConfigMap(servers: Record<string, unknown>): Record<string, MCPServerConfig> {
 	const result: Record<string, MCPServerConfig> = {};
 	for (const [name, config] of Object.entries(servers)) {
+		consoleObservableLogger.debug(`>>> Entering toSdkMcpServersFromConfigMap(servers=${servers})`);
 		if (isSupportedMcpServerConfiguration(config)) {
 			result[name] = toSdkMcpServer(name, config);
+		consoleObservableLogger.debug(`<<< Exiting toSdkMcpServersFromConfigMap(servers=${servers})`);
 		}
 	}
 	return result;
@@ -65,6 +70,8 @@ export function toSdkMcpServersFromConfigMap(servers: Record<string, unknown>): 
  */
 function isSupportedMcpServerConfiguration(value: unknown): value is IMcpServerConfiguration {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isSupportedMcpServerConfiguration(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isSupportedMcpServerConfiguration(value=${value})`);
 		return false;
 	}
 	const candidate = value as { type?: unknown; command?: unknown; url?: unknown };
@@ -79,6 +86,7 @@ function isSupportedMcpServerConfiguration(value: unknown): value is IMcpServerC
 
 function toSdkMcpServer(_name: string, config: IMcpServerConfiguration, defaultCwd?: URI): MCPServerConfig {
 	if (config.type === McpServerType.LOCAL) {
+		consoleObservableLogger.debug(`>>> Entering toSdkMcpServer(_name=${_name},config=${config},defaultCwd=${defaultCwd})`);
 		const effectiveCwd = resolveMcpServerWorkingDirectory(config.cwd, defaultCwd);
 		return {
 			type: 'local',
@@ -103,8 +111,10 @@ function toSdkMcpServer(_name: string, config: IMcpServerConfiguration, defaultC
 function toStringEnv(env: Record<string, string | number | null>): Record<string, string> {
 	const result: Record<string, string> = {};
 	for (const [key, value] of Object.entries(env)) {
+		consoleObservableLogger.debug(`>>> Entering toStringEnv(env=${env})`);
 		if (value !== null) {
 			result[key] = String(value);
+		consoleObservableLogger.debug(`<<< Exiting toStringEnv(env=${env})`);
 		}
 	}
 	return result;
@@ -128,10 +138,14 @@ function toStringEnv(env: Record<string, string | number | null>): Record<string
 export async function toSdkCustomAgents(agents: readonly INamedPluginResource[], fileService: IFileService): Promise<CustomAgentConfig[]> {
 	const configs: CustomAgentConfig[] = [];
 	for (const agent of agents) {
+		consoleObservableLogger.debug(`>>> Entering toSdkCustomAgents(agents=${agents},fileService=${fileService})`);
 		try {
 			const content = await fileService.readFile(agent.uri);
+			consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): content → ${content}`);
 			const raw = content.value.toString();
+			consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): raw → ${raw}`);
 			const md = parseFrontMatter(raw);
+			consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): md → ${md}`);
 			if (!md) {
 				configs.push({
 					name: agent.name,
@@ -143,17 +157,24 @@ export async function toSdkCustomAgents(agents: readonly INamedPluginResource[],
 				// parsed plugin agent; otherwise a whitespace-padded frontmatter `name`
 				// would make the SDK reject the session-start `agent:` as not found.
 				const name = md.getStringValue('name')?.trim() || agent.name;
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): name → ${name}`);
 				const description = md.getStringValue('description');
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): description → ${description}`);
 				const tools = md.getStringArrayValue('tools');
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): tools → ${tools}`);
 				const skills = md.getStringArrayValue('skills');
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): skills → ${skills}`);
 				let infer = md.getBooleanValue('infer');
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): infer → ${infer}`);
 				const disableModelInvocation = md.getBooleanValue('disable-model-invocation');
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): disableModelInvocation → ${disableModelInvocation}`);
 				if (infer === undefined && disableModelInvocation === true) {
 					infer = false;
 				}
 				const prompt = md.body ?? raw;
 				let model: string | undefined = md.getStringValue('model') ?? undefined;
 				const models = md.getStringArrayValue('model') ?? undefined;
+				consoleObservableLogger.debug(`toSdkCustomAgents(agents=${agents},fileService=${fileService}): models → ${models}`);
 				if (!model && models && Array.isArray(models) && models.length > 0) {
 					model = models[0];
 				}
@@ -168,7 +189,9 @@ export async function toSdkCustomAgents(agents: readonly INamedPluginResource[],
 				});
 			}
 		} catch {
+			consoleObservableLogger.error(`Exception in toSdkCustomAgents(agents=${agents},fileService=${fileService}): (no error binding)`);
 			// Skip agents whose file cannot be read
+		consoleObservableLogger.debug(`<<< Exiting toSdkCustomAgents(agents=${agents},fileService=${fileService})`);
 		}
 	}
 	return configs;
@@ -216,6 +239,8 @@ export async function toSdkSessionCustomAgents(
  * {@link AgentCustomization} shape.
  */
 export function toAgentCustomizations(agents: readonly IParsedAgent[]): AgentCustomization[] {
+	consoleObservableLogger.debug(`>>> Entering toAgentCustomizations(agents=${agents})`);
+	consoleObservableLogger.debug(`<<< Exiting toAgentCustomizations(agents=${agents})`);
 	return agents.map(a => a.customization);
 }
 
@@ -228,9 +253,14 @@ export function toAgentCustomizations(agents: readonly IParsedAgent[]): AgentCus
  */
 export function toChildCustomizations(plugins: readonly IParsedPlugin[]): ChildCustomization[] {
 	const byId = new Map<string, ChildCustomization>();
+	consoleObservableLogger.debug(`toChildCustomizations(plugins=${plugins}): byId → ${byId}`);
 	const add = (c: ChildCustomization) => {
+		consoleObservableLogger.debug(`>>> Entering toChildCustomizations(plugins=${plugins})`);
 		if (!byId.has(c.id)) {
+			consoleObservableLogger.debug(`>>> Entering add(c=${c})`);
 			byId.set(c.id, c);
+			consoleObservableLogger.debug(`<<< Exiting add(c=${c})`);
+		consoleObservableLogger.debug(`<<< Exiting toChildCustomizations(plugins=${plugins})`);
 		}
 	};
 	for (const plugin of plugins) {
@@ -252,6 +282,8 @@ export function toChildCustomizations(plugins: readonly IParsedPlugin[]): ChildC
  * The SDK expects directory paths; we extract the parent directory of each SKILL.md.
  */
 export function toSdkSkillDirectories(skills: readonly INamedPluginResource[]): string[] {
+	consoleObservableLogger.debug(`>>> Entering toSdkSkillDirectories(skills=${skills})`);
+	consoleObservableLogger.debug(`<<< Exiting toSdkSkillDirectories(skills=${skills})`);
 	return toSdkResourceDirectories(skills);
 }
 
@@ -260,13 +292,17 @@ export function toSdkSkillDirectories(skills: readonly INamedPluginResource[]): 
  * `instructionDirectories` config.
  */
 export function toSdkInstructionDirectories(instructions: readonly INamedPluginResource[]): string[] {
+	consoleObservableLogger.debug(`>>> Entering toSdkInstructionDirectories(instructions=${instructions})`);
+	consoleObservableLogger.debug(`<<< Exiting toSdkInstructionDirectories(instructions=${instructions})`);
 	return toSdkResourceDirectories(instructions);
 }
 
 function toSdkResourceDirectories(resources: readonly INamedPluginResource[]): string[] {
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`toSdkResourceDirectories(resources=${resources}): seen → ${seen}`);
 	const result: string[] = [];
 	for (const resource of resources) {
+		consoleObservableLogger.debug(`>>> Entering toSdkResourceDirectories(resources=${resources})`);
 		const dir = dirname(resource.uri.fsPath);
 		if (!seen.has(dir)) {
 			seen.add(dir);
@@ -285,6 +321,8 @@ function toSdkResourceDirectories(resources: readonly INamedPluginResource[]): s
  */
 function resolveEffectiveCommand(hook: IParsedHookCommand, os: OperatingSystem): string | undefined {
 	if (os === OperatingSystem.Windows && hook.windows) {
+		consoleObservableLogger.debug(`>>> Entering resolveEffectiveCommand(hook=${hook},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveEffectiveCommand(hook=${hook},os=${os})`);
 		return hook.windows;
 	} else if (os === OperatingSystem.Macintosh && hook.osx) {
 		return hook.osx;
@@ -300,16 +338,21 @@ function resolveEffectiveCommand(hook: IParsedHookCommand, os: OperatingSystem):
  */
 function executeHookCommand(hook: IParsedHookCommand, stdin?: string): Promise<string> {
 	const command = resolveEffectiveCommand(hook, OS);
+	consoleObservableLogger.debug(`executeHookCommand(hook=${hook},stdin=${stdin}): command → ${command}`);
 	if (!command) {
+		consoleObservableLogger.debug(`>>> Entering executeHookCommand(hook=${hook},stdin=${stdin})`);
+		consoleObservableLogger.debug(`<<< Exiting executeHookCommand(hook=${hook},stdin=${stdin})`);
 		return Promise.resolve('');
 	}
 
 	const timeout = (hook.timeout ?? 30) * 1000;
+	consoleObservableLogger.debug(`executeHookCommand(hook=${hook},stdin=${stdin}): timeout → ${timeout}`);
 	const cwd = hook.cwd?.fsPath;
 
 	return new Promise<string>((resolve, reject) => {
 		const isWindows = OS === OperatingSystem.Windows;
 		const shell = isWindows ? 'cmd.exe' : '/bin/sh';
+		consoleObservableLogger.debug(`executeHookCommand(hook=${hook},stdin=${stdin}): shell → ${shell}`);
 		const shellArgs = isWindows ? ['/c', command] : ['-c', command];
 
 		const child = spawn(shell, shellArgs, {
@@ -319,8 +362,11 @@ function executeHookCommand(hook: IParsedHookCommand, stdin?: string): Promise<s
 			timeout,
 		});
 
+		consoleObservableLogger.debug(`executeHookCommand(hook=${hook},stdin=${stdin}): shellArgs → ${shellArgs}`);
 		let stdout = '';
+		consoleObservableLogger.debug(`executeHookCommand(hook=${hook},stdin=${stdin}): stdout → ${stdout}`);
 		let stderr = '';
+		consoleObservableLogger.debug(`executeHookCommand(hook=${hook},stdin=${stdin}): stderr → ${stderr}`);
 
 		child.stdout.on('data', (data: Buffer) => { stdout += data.toString(); });
 		child.stderr.on('data', (data: Buffer) => { stderr += data.toString(); });
@@ -351,15 +397,19 @@ function executeHookCommand(hook: IParsedHookCommand, stdin?: string): Promise<s
  */
 async function runHookCommands(commands: readonly IParsedHookCommand[] | undefined, input: unknown): Promise<object | undefined> {
 	if (!commands) {
+		consoleObservableLogger.debug(`>>> Entering runHookCommands(commands=${commands},input=${input})`);
+		consoleObservableLogger.error(`Exception in runHookCommands(commands=${commands},input=${input}): (no error binding)`);
 		return undefined;
 	}
 	const stdin = JSON.stringify(input);
 	for (const cmd of commands) {
 		try {
 			const output = await executeHookCommand(cmd, stdin);
+			consoleObservableLogger.debug(`runHookCommands(commands=${commands},input=${input}): output → ${output}`);
 			if (output.trim()) {
 				try {
 					const parsed = JSON.parse(output);
+					consoleObservableLogger.debug(`runHookCommands(commands=${commands},input=${input}): parsed → ${parsed}`);
 					if (parsed && typeof parsed === 'object') {
 						return parsed;
 					}
@@ -371,6 +421,7 @@ async function runHookCommands(commands: readonly IParsedHookCommand[] | undefin
 			// Hook failures are non-fatal
 		}
 	}
+	consoleObservableLogger.debug(`runHookCommands(commands=${commands},input=${input}): stdin → ${stdin}`);
 	return undefined;
 }
 
@@ -507,6 +558,7 @@ export function parsedPluginsEqual(a: readonly IParsedPlugin[], b: readonly IPar
 	// Simple structural comparison via JSON serialization.
 	// We serialize only the essential fields, replacing URIs with strings.
 	const serialize = (plugins: readonly IParsedPlugin[]) => {
+		consoleObservableLogger.debug(`>>> Entering parsedPluginsEqual(a=${a},b=${b})`);
 		return JSON.stringify(plugins.map(p => ({
 			format: p.format,
 			hooks: p.hooks.map(h => ({ type: h.type, commands: h.commands.map(c => ({ command: c.command, windows: c.windows, linux: c.linux, osx: c.osx, cwd: c.cwd?.toString(), env: c.env, timeout: c.timeout })) })),
@@ -515,6 +567,8 @@ export function parsedPluginsEqual(a: readonly IParsedPlugin[], b: readonly IPar
 			agents: p.agents.map(a => ({ uri: a.uri.toString(), name: a.name })),
 			instructions: p.instructions.map(i => ({ uri: i.uri.toString(), name: i.name })),
 		})));
+		consoleObservableLogger.debug(`<<< Exiting parsedPluginsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`>>> Entering serialize(plugins=${plugins})`);
 	};
 	return serialize(a) === serialize(b);
 }

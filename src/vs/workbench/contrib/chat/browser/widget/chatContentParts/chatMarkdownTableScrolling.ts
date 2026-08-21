@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DomScrollableElement } from '../../../../../../base/browser/ui/scrollbar/scrollableElement.js';
 import { Lazy } from '../../../../../../base/common/lazy.js';
 import { DisposableStore } from '../../../../../../base/common/lifecycle.js';
@@ -24,6 +25,7 @@ import { ScrollbarVisibility } from '../../../../../../base/common/scrollable.js
  */
 export function wrapTablesWithScrollable(domNode: HTMLElement, layoutParticipants: Lazy<Set<() => void>>): DisposableStore {
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`wrapTablesWithScrollable(domNode=${domNode},layoutParticipants=${layoutParticipants}): store → ${store}`);
 	// eslint-disable-next-line no-restricted-syntax
 	for (const table of domNode.querySelectorAll('table')) {
 		if (!dom.isHTMLElement(table)) {
@@ -39,12 +41,15 @@ export function wrapTablesWithScrollable(domNode: HTMLElement, layoutParticipant
 		const parent = table.parentElement;
 		const nextSibling = table.nextSibling;
 		const tableContainer = document.createElement('div');
+		consoleObservableLogger.debug(`wrapTablesWithScrollable(domNode=${domNode},layoutParticipants=${layoutParticipants}): tableContainer → ${tableContainer}`);
 		tableContainer.appendChild(table); // moves table out of DOM
 		const scrollable = store.add(new DomScrollableElement(tableContainer, { // moves tableContainer into scrollNode
 			vertical: ScrollbarVisibility.Hidden,
 			horizontal: ScrollbarVisibility.Auto,
 		}));
 		const scrollNode = scrollable.getDomNode();
+		consoleObservableLogger.debug(`wrapTablesWithScrollable(domNode=${domNode},layoutParticipants=${layoutParticipants}): scrollable → ${scrollable}`);
+		consoleObservableLogger.debug(`wrapTablesWithScrollable(domNode=${domNode},layoutParticipants=${layoutParticipants}): scrollNode → ${scrollNode}`);
 		scrollNode.classList.add('rendered-markdown-table-scroll-wrapper');
 		parent?.insertBefore(scrollNode, nextSibling);
 
@@ -61,11 +66,13 @@ function applyTableColumnMinWidths(table: HTMLTableElement): void {
 	const rows = table.rows;
 	const colMaxChars: number[] = [];
 	for (const row of rows) {
+		consoleObservableLogger.debug(`>>> Entering applyTableColumnMinWidths(table=${table})`);
 		for (let c = 0; c < row.cells.length; c++) {
 			const len = row.cells[c].textContent?.length ?? 0;
 			if (len > (colMaxChars[c] ?? 0)) {
 				colMaxChars[c] = len;
 			}
+		consoleObservableLogger.debug(`<<< Exiting applyTableColumnMinWidths(table=${table})`);
 		}
 	}
 	// Apply min-width only to the first row's cells so each column width

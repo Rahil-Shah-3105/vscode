@@ -23,6 +23,7 @@ import { autorun } from '../../../../base/common/observable.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { Extensions as ConfigurationExtensions, ConfigurationScope, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { ContextKeyExpr, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
@@ -76,8 +77,10 @@ class AgentsVoiceEntitlementKeyContribution extends Disposable implements IWorkb
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(chatEntitlementService=${chatEntitlementService},contextKeyService=${contextKeyService})`);
 
 		const entitledKey = AGENTS_VOICE_ENTITLED.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(chatEntitlementService=${chatEntitlementService},contextKeyService=${contextKeyService}): entitledKey → ${entitledKey}`);
 		const update = () => entitledKey.set(isVoiceEntitled(chatEntitlementService));
 		update();
 		this._register(chatEntitlementService.onDidChangeEntitlement(update));
@@ -97,16 +100,22 @@ class AgentsVoiceConnectedKeyContribution extends Disposable implements IWorkben
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(voiceSessionController=${voiceSessionController},contextKeyService=${contextKeyService})`);
 
 		const connectedKey = AGENTS_VOICE_CONNECTED.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},contextKeyService=${contextKeyService}): connectedKey → ${connectedKey}`);
 		const connectingKey = AGENTS_VOICE_CONNECTING.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},contextKeyService=${contextKeyService}): connectingKey → ${connectingKey}`);
 		const listeningKey = AGENTS_VOICE_LISTENING.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},contextKeyService=${contextKeyService}): listeningKey → ${listeningKey}`);
 		const reconnectingKey = AGENTS_VOICE_RECONNECTING.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},contextKeyService=${contextKeyService}): reconnectingKey → ${reconnectingKey}`);
 		this._register(autorun(reader => {
 			connectedKey.set(voiceSessionController.isConnected.read(reader));
 			connectingKey.set(voiceSessionController.isConnecting.read(reader));
 			reconnectingKey.set(voiceSessionController.isReconnecting.read(reader));
 			listeningKey.set(voiceSessionController.voiceState.read(reader) === 'listening');
+			consoleObservableLogger.debug(`<<< Exiting constructor(voiceSessionController=${voiceSessionController},contextKeyService=${contextKeyService})`);
 		}));
 	}
 }
@@ -162,10 +171,12 @@ class AgentsVoiceOnboardingContribution extends Disposable implements IWorkbench
 		@IVoiceModeOnboardingService voiceModeOnboardingService: IVoiceModeOnboardingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(voiceSessionController=${voiceSessionController},voiceModeOnboardingService=${voiceModeOnboardingService})`);
 
 		this._register(autorun(reader => {
 			if (voiceSessionController.isConnecting.read(reader) || voiceSessionController.isConnected.read(reader)) {
 				voiceModeOnboardingService.showIfNeeded();
+				consoleObservableLogger.debug(`<<< Exiting constructor(voiceSessionController=${voiceSessionController},voiceModeOnboardingService=${voiceModeOnboardingService})`);
 			}
 		}));
 	}
@@ -210,9 +221,15 @@ registerAction2(class extends Action2 {
 				order: -10
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(): Promise<void> {
 		// No-op — just a visual indicator
+		consoleObservableLogger.debug('>>> Entering run()');
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor}): (no error binding)`);
+		consoleObservableLogger.info(`run(accessor=${accessor}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -257,7 +274,9 @@ registerAction2(class extends Action2 {
 		const voiceController = accessor.get(IVoiceSessionController);
 		const keybindingService = accessor.get(IKeybindingService);
 		const handsFree = accessor.get(IConfigurationService).getValue<boolean>('agents.voice.handsFree') === true;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): handsFree → ${handsFree}`);
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeWindow → ${activeWindow}`);
 		voiceController.setActiveWindow(activeWindow);
 
 		// Capture hold-mode FIRST, synchronously, before any `await`. The
@@ -273,9 +292,12 @@ registerAction2(class extends Action2 {
 		// An explicit press in another composer transfers Voice Mode ownership to
 		// that composer. The draft sentinel deliberately clears the concrete target.
 		const currentSession = await accessor.get(ICommandService).executeCommand<string | undefined>('_chat.voice.getCurrentSession');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): currentSession → ${currentSession}`);
 		if (currentSession) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 			try {
 				const resource = URI.parse(currentSession);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): resource → ${resource}`);
 				if (resource.scheme === 'sessions-voice') {
 					voiceController.setDraftTarget();
 				} else {
@@ -283,6 +305,7 @@ registerAction2(class extends Action2 {
 					voiceController.activateSession(resource);
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor}): (no error binding)`);
 				// The routing command owns validation; leave the current target unchanged.
 			}
 		}
@@ -294,6 +317,7 @@ registerAction2(class extends Action2 {
 		// early and the awaited release below fires right after pttDown() — the
 		// controller then treats it as a quick tap (toggle on).
 		const wasConnected = voiceController.isConnected.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): wasConnected → ${wasConnected}`);
 		if (!wasConnected) {
 			await voiceController.connect(activeWindow);
 		}
@@ -315,11 +339,13 @@ registerAction2(class extends Action2 {
 			// palette): emulate a tap so the controller enters toggle mode and
 			// keeps listening. Pressing the button/shortcut again stops.
 			voiceController.pttUp();
+			consoleObservableLogger.info(`run(accessor=${accessor}): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
 		await holdMode;
 		voiceController.pttUp();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 });
 
@@ -471,6 +497,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		await commandService.executeCommand('workbench.action.openSettings', { query: 'agents.voice' });
 	}
 });
@@ -520,6 +547,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		storageService.remove(AgentsVoiceStorageKeys.OnboardingCompleted, StorageScope.PROFILE);
 		storageService.remove(AgentsVoiceStorageKeys.IntroBannerShown, StorageScope.APPLICATION);
 	}
@@ -546,10 +574,13 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const voiceController = accessor.get(IVoiceSessionController);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): voiceController → ${voiceController}`);
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 
 		// Capture hold mode before awaiting so the dispatching command is still available.
 		const holdMode = keybindingService.enableKeybindingHoldMode('agentsVoice.pushToTalk');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): holdMode → ${holdMode}`);
 
 		// Auto-connect on first PTT press
 		if (!voiceController.isConnected.get() && !voiceController.isConnecting.get()) {

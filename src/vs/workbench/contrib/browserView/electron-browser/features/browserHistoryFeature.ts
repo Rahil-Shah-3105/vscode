@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 		@IQuickInputService private readonly _quickInputService: IQuickInputService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_quickInputService=${_quickInputService})`);
 	}
 
 	private readonly _recentsProvider: IBrowserUrlSuggestionProvider = {
@@ -77,17 +79,23 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 	}
 
 	protected override onModelAttached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelAttached()');
 		this._modelDisposables.clear();
 		this._model = this.editor.model!;
 		this._history = this._model.history;
+		consoleObservableLogger.debug(`onModelAttached(): this._model → ${this._model}`);
 		this._modelDisposables.add(this._history.onDidChange(() => this._onDidChange.fire()));
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`onModelAttached(): this._history → ${this._history}`);
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._modelDisposables.clear();
 		this._model = undefined;
 		this._history = undefined;
+		consoleObservableLogger.debug(`onModelDetached(): this._model → ${this._model}`);
+		consoleObservableLogger.debug(`onModelDetached(): this._history → ${this._history}`);
 		this._onDidChange.fire();
 	}
 
@@ -95,6 +103,8 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 		const model = this._model;
 		const history = this._history;
 		if (!model || !history) {
+			consoleObservableLogger.debug('>>> Entering showManagementPicker()');
+			consoleObservableLogger.debug('<<< Exiting showManagementPicker()');
 			return;
 		}
 		showHistoryPicker(this._quickInputService, model, history);
@@ -102,6 +112,8 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 
 	private _buildRecents(currentUrl: string | undefined, text: string): IBrowserUrlSuggestion[] {
 		if (text.trim().length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _buildRecents(currentUrl=${currentUrl},text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting _buildRecents(currentUrl=${currentUrl},text=${text})`);
 			return [];
 		}
 		return this._buildList(currentUrl, '', /* onlyUserInitiated */ true, MAX_RECENTS);
@@ -110,6 +122,7 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 	private _buildHistory(currentUrl: string | undefined, text: string): IBrowserUrlSuggestion[] {
 		const needle = text.trim().toLowerCase();
 		if (needle.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _buildHistory(currentUrl=${currentUrl},text=${text})`);
 			return [];
 		}
 		return this._buildList(currentUrl, needle, /* onlyUserInitiated */ false, MAX_HISTORY);
@@ -119,6 +132,8 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 		const history = this._history;
 		const model = this._model;
 		if (!history || !model) {
+			consoleObservableLogger.debug(`>>> Entering _buildList(currentUrl=${currentUrl},needle=${needle},onlyUserInitiated=${onlyUserInitiated},max=${max})`);
+			consoleObservableLogger.debug(`<<< Exiting _buildList(currentUrl=${currentUrl},needle=${needle},onlyUserInitiated=${onlyUserInitiated},max=${max})`);
 			return [];
 		}
 		const entries = history.entries.items;
@@ -127,6 +142,7 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 		}
 
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_buildList(currentUrl=${currentUrl},needle=${needle},onlyUserInitiated=${onlyUserInitiated},max=${max}): seen → ${seen}`);
 		if (currentUrl) {
 			seen.add(dedupKey(currentUrl));
 		}
@@ -141,6 +157,7 @@ export class BrowserHistoryFeature extends BrowserEditorContribution {
 				continue;
 			}
 			const key = dedupKey(entry.url);
+			consoleObservableLogger.warn(`_buildList(currentUrl=${currentUrl},needle=${needle},onlyUserInitiated=${onlyUserInitiated},max=${max}): key → ${key}`);
 			if (seen.has(key)) {
 				continue;
 			}
@@ -159,15 +176,18 @@ BrowserEditor.registerContribution(BrowserHistoryFeature);
 // -- Suggestion helpers ----------------------------------------------
 
 function toSuggestion(model: IBrowserViewModel, history: BrowserHistoryStore, entry: IBrowserHistoryEntry): IBrowserUrlSuggestion {
+	consoleObservableLogger.debug(`>>> Entering toSuggestion(model=${model},history=${history},entry=${entry})`);
 	const label = entry.title || entry.url;
 	const description = entry.title ? entry.url : undefined;
 	const faviconUri = entry.icon ? resolveFavicon(history, entry.icon) : undefined;
+	consoleObservableLogger.debug(`toSuggestion(model=${model},history=${history},entry=${entry}): faviconUri → ${faviconUri}`);
 	const deleteAction: IBrowserUrlSuggestionAction = {
 		id: 'browser.history.delete',
 		iconClass: ThemeIcon.asClassName(Codicon.close),
 		tooltip: localize('browser.removeFromHistory', "Remove from History"),
 		run: () => model.deleteHistory([entry.id]),
 	};
+	consoleObservableLogger.debug(`<<< Exiting toSuggestion(model=${model},history=${history},entry=${entry})`);
 	return {
 		id: 'history:' + entry.id,
 		label,
@@ -182,12 +202,15 @@ function toSuggestion(model: IBrowserViewModel, history: BrowserHistoryStore, en
 function dedupKey(url: string): string {
 	const parsed = URL.parse(url);
 	if (!parsed) {
+		consoleObservableLogger.debug(`>>> Entering dedupKey(url=${url})`);
 		return url;
 	}
 	return parsed.host + parsed.pathname;
 }
 
 function matches(entry: IBrowserHistoryEntry, needle: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering matches(entry=${entry},needle=${needle})`);
+	consoleObservableLogger.debug(`<<< Exiting matches(entry=${entry},needle=${needle})`);
 	return entry.url.toLowerCase().includes(needle)
 		|| entry.title.toLowerCase().includes(needle);
 }
@@ -217,10 +240,14 @@ interface HistorySeparator extends IQuickPickSeparator {
 
 function showHistoryPicker(quickInputService: IQuickInputService, model: IBrowserViewModel, history: BrowserHistoryStore): void {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history}): disposables → ${disposables}`);
 	const picker = disposables.add(quickInputService.createQuickPick<HistoryQuickPickItem>({ useSeparators: true }));
+	consoleObservableLogger.debug(`showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history}): picker → ${picker}`);
 	picker.title = localize('browser.history.title', "Browser History");
 	picker.placeholder = localize('browser.history.placeholder', "Filter browser history");
 	picker.matchOnDescription = true;
+	consoleObservableLogger.debug(`showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history}): picker.matchOnDescription → ${picker.matchOnDescription}`);
+	consoleObservableLogger.debug(`showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history}): picker.matchOnDetail → ${picker.matchOnDetail}`);
 	picker.matchOnDetail = true;
 
 	const clearAllButton: IQuickInputButton = {
@@ -236,9 +263,13 @@ function showHistoryPicker(quickInputService: IQuickInputService, model: IBrowse
 		tooltip: localize('browser.removeFromHistory', "Remove from History"),
 	};
 	picker.buttons = [clearAllButton];
+	consoleObservableLogger.debug(`showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history}): picker.buttons → ${picker.buttons}`);
 
 	const rebuild = () => {
+		consoleObservableLogger.debug(`>>> Entering showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history})`);
 		picker.items = buildPickerItems(history, clearDayButton, removeEntryButton);
+		consoleObservableLogger.debug(`<<< Exiting showHistoryPicker(quickInputService=${quickInputService},model=${model},history=${history})`);
+		consoleObservableLogger.debug('>>> Entering rebuild()');
 	};
 	rebuild();
 	disposables.add(history.onDidChange(rebuild));
@@ -276,12 +307,17 @@ function showHistoryPicker(quickInputService: IQuickInputService, model: IBrowse
 function buildPickerItems(history: BrowserHistoryStore, clearDayButton: IQuickInputButton, removeEntryButton: IQuickInputButton): (HistoryQuickPickItem | HistorySeparator)[] {
 	// Group by calendar day, newest-first within each day and across days.
 	const sorted = [...history.entries.items].sort((a, b) => b.time - a.time);
+	consoleObservableLogger.debug(`buildPickerItems(history=${history},clearDayButton=${clearDayButton},removeEntryButton=${removeEntryButton}): sorted → ${sorted}`);
 	const groups = new Map<string, { label: string; entries: IBrowserHistoryEntry[] }>();
+	consoleObservableLogger.debug(`buildPickerItems(history=${history},clearDayButton=${clearDayButton},removeEntryButton=${removeEntryButton}): groups → ${groups}`);
 	const orderedKeys: string[] = [];
 	const now = new Date();
+	consoleObservableLogger.debug(`buildPickerItems(history=${history},clearDayButton=${clearDayButton},removeEntryButton=${removeEntryButton}): now → ${now}`);
 	for (const entry of sorted) {
+		consoleObservableLogger.debug(`>>> Entering buildPickerItems(history=${history},clearDayButton=${clearDayButton},removeEntryButton=${removeEntryButton})`);
 		const key = dayKey(entry.time);
 		let group = groups.get(key);
+		consoleObservableLogger.warn(`buildPickerItems(history=${history},clearDayButton=${clearDayButton},removeEntryButton=${removeEntryButton}): key → ${key}`);
 		if (!group) {
 			group = { label: dayLabel(entry.time, now), entries: [] };
 			groups.set(key, group);
@@ -317,16 +353,22 @@ function buildPickerItems(history: BrowserHistoryStore, clearDayButton: IQuickIn
 }
 
 function dayKey(ts: number): string {
+	consoleObservableLogger.debug(`>>> Entering dayKey(ts=${ts})`);
 	const d = new Date(ts);
+	consoleObservableLogger.debug(`dayKey(ts=${ts}): d → ${d}`);
 	return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
 function dayLabel(ts: number, now: Date): string {
 	const d = new Date(ts);
+	consoleObservableLogger.debug(`dayLabel(ts=${ts},now=${now}): d → ${d}`);
 	if (isSameDay(d, now)) {
+		consoleObservableLogger.debug(`>>> Entering dayLabel(ts=${ts},now=${now})`);
+		consoleObservableLogger.debug(`<<< Exiting dayLabel(ts=${ts},now=${now})`);
 		return localize('browser.history.today', "Today");
 	}
 	const yesterday = new Date(now);
+	consoleObservableLogger.debug(`dayLabel(ts=${ts},now=${now}): yesterday → ${yesterday}`);
 	yesterday.setDate(now.getDate() - 1);
 	if (isSameDay(d, yesterday)) {
 		return localize('browser.history.yesterday', "Yesterday");
@@ -335,6 +377,8 @@ function dayLabel(ts: number, now: Date): string {
 }
 
 function isSameDay(a: Date, b: Date): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSameDay(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting isSameDay(a=${a},b=${b})`);
 	return a.getFullYear() === b.getFullYear()
 		&& a.getMonth() === b.getMonth()
 		&& a.getDate() === b.getDate();
@@ -371,7 +415,9 @@ class ShowBrowserHistoryAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			browserEditor.getContribution(BrowserHistoryFeature)?.showManagementPicker();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }

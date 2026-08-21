@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,11 +57,14 @@ export class SessionBrowserViewController extends Disposable implements IWorkben
 		// Restrict the window's contextual browser views to those owned by the
 		// active session (or those with no known owning session).
 		const onDidChangeActiveSession = this._register(new Emitter<void>());
+		consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): onDidChangeActiveSession → ${onDidChangeActiveSession}`);
 		this._register(runOnChange(this._sessionsService.activeSession, () => onDidChangeActiveSession.fire()));
 		this._register(this._browserViewService.registerContextualFilter({
 			include: (input, context) => {
 				const tracked = this._trackedInputs.get(input.id);
+				consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): tracked → ${tracked}`);
 				const ownerId = input.model?.owner.sessionId ?? tracked?.session.resource.toString();
+				consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): ownerId → ${ownerId}`);
 				if (!ownerId) {
 					return true; // no owning session known
 				}
@@ -81,10 +85,12 @@ export class SessionBrowserViewController extends Disposable implements IWorkben
 					return true; // no owning session known; open in the active session
 				}
 				const owningSession = this._resolveOwningSession(owner.sessionId);
+				consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): owningSession → ${owningSession}`);
 				if (!owningSession) {
 					return true; // owning chat/session no longer known; open in the active session
 				}
 				const activeSession = this._sessionsService.activeSession.read(undefined);
+				consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): activeSession → ${activeSession}`);
 				return owningSession.sessionId === activeSession?.sessionId;
 			},
 		}));
@@ -97,9 +103,11 @@ export class SessionBrowserViewController extends Disposable implements IWorkben
 
 			const removedSessionIds = new Set(e.removed.map(s => s.resource.toString()));
 			const known = this._browserViewService.getKnownBrowserViews();
+			consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): known → ${known}`);
 			for (const [id, { session }] of this._trackedInputs) {
 				if (removedSessionIds.has(session.resource.toString())) {
 					const existingInput = known.get(id);
+					consoleObservableLogger.debug(`constructor(_sessionManagementService=${_sessionManagementService},_sessionsService=${_sessionsService},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): existingInput → ${existingInput}`);
 					if (existingInput instanceof BrowserEditorInput) {
 						existingInput.dispose(true);
 					}
@@ -117,10 +125,13 @@ export class SessionBrowserViewController extends Disposable implements IWorkben
 	 * own resource directly.
 	 */
 	private _resolveOwningSession(ownerId: string): ISession | undefined {
+		consoleObservableLogger.debug(`>>> Entering _resolveOwningSession(ownerId=${ownerId})`);
 		let resource: URI;
 		try {
 			resource = URI.parse(ownerId);
 		} catch {
+			consoleObservableLogger.error(`Exception in _resolveOwningSession(ownerId=${ownerId}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveOwningSession(ownerId=${ownerId})`);
 			return undefined;
 		}
 		return this._sessionManagementService.getSessionForChatResource(resource)?.session ?? this._sessionManagementService.getSession(resource);
@@ -128,15 +139,19 @@ export class SessionBrowserViewController extends Disposable implements IWorkben
 
 	private _attachLifecycle(input: BrowserEditorInput): void {
 		if (this._trackedInputs.has(input.id)) {
+			consoleObservableLogger.debug(`>>> Entering _attachLifecycle(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting _attachLifecycle(input=${input})`);
 			return;
 		}
 
 		const session = this._sessionsService.activeSession.read(undefined);
+		consoleObservableLogger.debug(`_attachLifecycle(input=${input}): session → ${session}`);
 		if (!session) {
 			return; // no session, no lifecycle management needed
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_attachLifecycle(input=${input}): store → ${store}`);
 		this._trackedInputs.set(input.id, { session, dispose: () => store.dispose() });
 
 		// When the owning session is archived, force-dispose the browser view.
@@ -148,6 +163,7 @@ export class SessionBrowserViewController extends Disposable implements IWorkben
 
 		store.add(input.onBeforeDispose(e => {
 			const activeSession = this._sessionsService.activeSession.read(undefined);
+			consoleObservableLogger.debug(`_attachLifecycle(input=${input}): activeSession → ${activeSession}`);
 
 			// If the input is being disposed, but we are not currently in the owning session,
 			// assume a session swap is happening and do not actually dispose the browser yet.

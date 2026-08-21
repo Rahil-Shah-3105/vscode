@@ -11,6 +11,7 @@ import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IStringDictionary } from '../../../../base/common/collections.js';
 import { ResolvedKeybinding } from '../../../../base/common/keybindings.js';
 import { Color } from '../../../../base/common/color.js';
@@ -109,6 +110,8 @@ class ExtensionFeaturesRegistry implements IExtensionFeaturesRegistry {
 
 	registerExtensionFeature(descriptor: IExtensionFeatureDescriptor): IDisposable {
 		if (this.extensionFeatures.has(descriptor.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerExtensionFeature(descriptor=${descriptor})`);
+			consoleObservableLogger.debug(`<<< Exiting registerExtensionFeature(descriptor=${descriptor})`);
 			throw new Error(`Extension feature with id '${descriptor.id}' already exists`);
 		}
 		this.extensionFeatures.set(descriptor.id, descriptor);
@@ -118,10 +121,14 @@ class ExtensionFeaturesRegistry implements IExtensionFeaturesRegistry {
 	}
 
 	getExtensionFeature(id: string): IExtensionFeatureDescriptor | undefined {
+		consoleObservableLogger.debug(`>>> Entering getExtensionFeature(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getExtensionFeature(id=${id})`);
 		return this.extensionFeatures.get(id);
 	}
 
 	getExtensionFeatures(): ReadonlyArray<IExtensionFeatureDescriptor> {
+		consoleObservableLogger.debug('>>> Entering getExtensionFeatures()');
+		consoleObservableLogger.debug('<<< Exiting getExtensionFeatures()');
 		return Array.from(this.extensionFeatures.values());
 	}
 }

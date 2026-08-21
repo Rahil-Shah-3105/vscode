@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,9 +76,11 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 		@IEditorService private readonly editorService: IEditorService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(preferredName=${preferredName},preferredDescription=${preferredDescription},secondary=${secondary},primary=${primary},editorService=${editorService})`);
 
 		this.hasIdenticalSides = this.primary.matches(this.secondary);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(preferredName=${preferredName},preferredDescription=${preferredDescription},secondary=${secondary},primary=${primary},editorService=${editorService})`);
 		this.registerListeners();
 	}
 
@@ -85,8 +88,10 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 
 		// When the primary or secondary input gets disposed, dispose this diff editor input
 		this._register(Event.once(Event.any(this.primary.onWillDispose, this.secondary.onWillDispose))(() => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (!this.isDisposed()) {
 				this.dispose();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 
@@ -102,11 +107,14 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 
 	override getName(): string {
 		const preferredName = this.getPreferredName();
+		consoleObservableLogger.debug(`getName(): preferredName → ${preferredName}`);
+		consoleObservableLogger.debug('>>> Entering getName()');
 		if (preferredName) {
 			return preferredName;
 		}
 
 		if (this.hasIdenticalSides) {
+		consoleObservableLogger.debug('<<< Exiting getName()');
 			return this.primary.getName(); // keep name concise when same editor is opened side by side
 		}
 
@@ -114,12 +122,17 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 	}
 
 	getPreferredName(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getPreferredName()');
+		consoleObservableLogger.debug('<<< Exiting getPreferredName()');
 		return this.preferredName;
 	}
 
 	override getDescription(verbosity?: Verbosity): string | undefined {
 		const preferredDescription = this.getPreferredDescription();
+		consoleObservableLogger.debug(`getDescription(verbosity=${verbosity}): preferredDescription → ${preferredDescription}`);
 		if (preferredDescription) {
+			consoleObservableLogger.debug(`>>> Entering getDescription(verbosity=${verbosity})`);
+			consoleObservableLogger.debug(`<<< Exiting getDescription(verbosity=${verbosity})`);
 			return preferredDescription;
 		}
 
@@ -131,12 +144,15 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 	}
 
 	getPreferredDescription(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getPreferredDescription()');
+		consoleObservableLogger.debug('<<< Exiting getPreferredDescription()');
 		return this.preferredDescription;
 	}
 
 	override getTitle(verbosity?: Verbosity): string {
 		let title: string;
 		if (this.hasIdenticalSides) {
+			consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
 			title = this.primary.getTitle(verbosity) ?? this.getName();
 		} else {
 			title = super.getTitle(verbosity);
@@ -147,11 +163,15 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 			title = `${preferredTitle} (${title})`;
 		}
 
+		consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): preferredTitle → ${preferredTitle}`);
+		consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): title → ${title}`);
 		return title;
 	}
 
 	protected getPreferredTitle(): string | undefined {
 		if (this.preferredName && this.preferredDescription) {
+			consoleObservableLogger.debug('>>> Entering getPreferredTitle()');
+			consoleObservableLogger.debug('<<< Exiting getPreferredTitle()');
 			return `${this.preferredName} ${this.preferredDescription}`;
 		}
 
@@ -164,6 +184,8 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 
 	override getLabelExtraClasses(): string[] {
 		if (this.hasIdenticalSides) {
+			consoleObservableLogger.debug('>>> Entering getLabelExtraClasses()');
+		consoleObservableLogger.debug('<<< Exiting getLabelExtraClasses()');
 			return this.primary.getLabelExtraClasses();
 		}
 
@@ -172,6 +194,8 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 
 	override getAriaLabel(): string {
 		if (this.hasIdenticalSides) {
+			consoleObservableLogger.debug('>>> Entering getAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getAriaLabel()');
 			return this.primary.getAriaLabel();
 		}
 
@@ -179,33 +203,48 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 	}
 
 	override getTelemetryDescriptor(): { [key: string]: unknown } {
+		consoleObservableLogger.debug('>>> Entering getTelemetryDescriptor()');
 		const descriptor = this.primary.getTelemetryDescriptor();
+		consoleObservableLogger.debug(`getTelemetryDescriptor(): descriptor → ${descriptor}`);
 
+		consoleObservableLogger.debug('<<< Exiting getTelemetryDescriptor()');
 		return { ...descriptor, ...super.getTelemetryDescriptor() };
 	}
 
 	override isDirty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 		return this.primary.isDirty();
 	}
 
 	override isSaving(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSaving()');
+		consoleObservableLogger.debug('<<< Exiting isSaving()');
 		return this.primary.isSaving();
 	}
 
 	override async save(group: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
+		consoleObservableLogger.debug(`>>> Entering save(group=${group},options=${options})`);
 		const primarySaveResult = await this.primary.save(group, options);
+		consoleObservableLogger.debug(`save(group=${group},options=${options}): primarySaveResult → ${primarySaveResult}`);
 
+		consoleObservableLogger.debug(`<<< Exiting save(group=${group},options=${options})`);
 		return this.saveResultToEditor(primarySaveResult);
 	}
 
 	override async saveAs(group: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
+		consoleObservableLogger.debug(`>>> Entering saveAs(group=${group},options=${options})`);
 		const primarySaveResult = await this.primary.saveAs(group, options);
+		consoleObservableLogger.debug(`saveAs(group=${group},options=${options}): primarySaveResult → ${primarySaveResult}`);
 
+		consoleObservableLogger.debug(`<<< Exiting saveAs(group=${group},options=${options})`);
 		return this.saveResultToEditor(primarySaveResult);
 	}
 
 	private saveResultToEditor(primarySaveResult: EditorInput | IUntypedEditorInput | undefined): EditorInput | IUntypedEditorInput | undefined {
 		if (!primarySaveResult || !this.hasIdenticalSides) {
+			consoleObservableLogger.debug(`>>> Entering saveResultToEditor(primarySaveResult=${primarySaveResult})`);
+			consoleObservableLogger.debug(`<<< Exiting saveResultToEditor(primarySaveResult=${primarySaveResult})`);
 			return primarySaveResult;
 		}
 
@@ -230,16 +269,21 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 	}
 
 	override revert(group: GroupIdentifier, options?: IRevertOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering revert(group=${group},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting revert(group=${group},options=${options})`);
 		return this.primary.revert(group, options);
 	}
 
 	override async rename(group: GroupIdentifier, target: URI): Promise<IMoveResult | undefined> {
 		if (!this.hasIdenticalSides) {
+			consoleObservableLogger.debug(`>>> Entering rename(group=${group},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting rename(group=${group},target=${target})`);
 			return; // currently only enabled when both sides are identical
 		}
 
 		// Forward rename to primary side
 		const renameResult = await this.primary.rename(group, target);
+		consoleObservableLogger.debug(`rename(group=${group},target=${target}): renameResult → ${renameResult}`);
 		if (!renameResult) {
 			return undefined;
 		}
@@ -275,12 +319,16 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 	}
 
 	override isReadonly(): boolean | IMarkdownString {
+		consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 		return this.primary.isReadonly();
 	}
 
 	override toUntyped(options?: IUntypedEditorOptions): IResourceSideBySideEditorInput | undefined {
 		const primaryResourceEditorInput = this.primary.toUntyped(options);
+		consoleObservableLogger.debug(`toUntyped(options=${options}): primaryResourceEditorInput → ${primaryResourceEditorInput}`);
 		const secondaryResourceEditorInput = this.secondary.toUntyped(options);
+		consoleObservableLogger.debug(`toUntyped(options=${options}): secondaryResourceEditorInput → ${secondaryResourceEditorInput}`);
 
 		// Prevent nested side by side editors which are unsupported
 		if (
@@ -290,6 +338,7 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 			!isResourceSideBySideEditorInput(primaryResourceEditorInput) && !isResourceSideBySideEditorInput(secondaryResourceEditorInput) &&
 			!isResourceMergeEditorInput(primaryResourceEditorInput) && !isResourceMergeEditorInput(secondaryResourceEditorInput)
 		) {
+			consoleObservableLogger.debug(`>>> Entering toUntyped(options=${options})`);
 			const untypedInput: IResourceSideBySideEditorInput = {
 				label: this.preferredName,
 				description: this.preferredDescription,
@@ -303,6 +352,8 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 				};
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting toUntyped(options=${options})`);
+			consoleObservableLogger.debug(`toUntyped(options=${options}): untypedInput.options → ${untypedInput.options}`);
 			return untypedInput;
 		}
 
@@ -311,6 +362,8 @@ export class SideBySideEditorInput extends EditorInput implements ISideBySideEdi
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 
@@ -348,6 +401,8 @@ export abstract class AbstractSideBySideEditorInputSerializer implements IEditor
 		const input = editorInput as SideBySideEditorInput;
 
 		if (input.primary && input.secondary) {
+			consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+			consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 			const [secondaryInputSerializer, primaryInputSerializer] = this.getSerializers(input.secondary.typeId, input.primary.typeId);
 
 			return !!(secondaryInputSerializer?.canSerialize(input.secondary) && primaryInputSerializer?.canSerialize(input.primary));
@@ -360,10 +415,13 @@ export abstract class AbstractSideBySideEditorInputSerializer implements IEditor
 		const input = editorInput as SideBySideEditorInput;
 
 		if (input.primary && input.secondary) {
+			consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
 			const [secondaryInputSerializer, primaryInputSerializer] = this.getSerializers(input.secondary.typeId, input.primary.typeId);
 			if (primaryInputSerializer && secondaryInputSerializer) {
 				const primarySerialized = primaryInputSerializer.serialize(input.primary);
+				consoleObservableLogger.debug(`serialize(editorInput=${editorInput}): primarySerialized → ${primarySerialized}`);
 				const secondarySerialized = secondaryInputSerializer.serialize(input.secondary);
+				consoleObservableLogger.debug(`serialize(editorInput=${editorInput}): secondarySerialized → ${secondarySerialized}`);
 
 				if (primarySerialized && secondarySerialized) {
 					const serializedEditorInput: ISerializedSideBySideEditorInput = {
@@ -377,6 +435,7 @@ export abstract class AbstractSideBySideEditorInputSerializer implements IEditor
 
 					return JSON.stringify(serializedEditorInput);
 				}
+			consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 			}
 		}
 
@@ -388,11 +447,14 @@ export abstract class AbstractSideBySideEditorInputSerializer implements IEditor
 
 		const [secondaryInputSerializer, primaryInputSerializer] = this.getSerializers(deserialized.secondaryTypeId, deserialized.primaryTypeId);
 		if (primaryInputSerializer && secondaryInputSerializer) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 			const primaryInput = primaryInputSerializer.deserialize(instantiationService, deserialized.primarySerialized);
 			const secondaryInput = secondaryInputSerializer.deserialize(instantiationService, deserialized.secondarySerialized);
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput}): secondaryInput → ${secondaryInput}`);
 
 			if (primaryInput instanceof EditorInput && secondaryInput instanceof EditorInput) {
 				return this.createEditorInput(instantiationService, deserialized.name, deserialized.description, secondaryInput, primaryInput);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 			}
 		}
 
@@ -400,8 +462,11 @@ export abstract class AbstractSideBySideEditorInputSerializer implements IEditor
 	}
 
 	private getSerializers(secondaryEditorInputTypeId: string, primaryEditorInputTypeId: string): [IEditorSerializer | undefined, IEditorSerializer | undefined] {
+		consoleObservableLogger.debug(`>>> Entering getSerializers(secondaryEditorInputTypeId=${secondaryEditorInputTypeId},primaryEditorInputTypeId=${primaryEditorInputTypeId})`);
 		const registry = Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory);
+		consoleObservableLogger.debug(`getSerializers(secondaryEditorInputTypeId=${secondaryEditorInputTypeId},primaryEditorInputTypeId=${primaryEditorInputTypeId}): registry → ${registry}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getSerializers(secondaryEditorInputTypeId=${secondaryEditorInputTypeId},primaryEditorInputTypeId=${primaryEditorInputTypeId})`);
 		return [registry.getEditorSerializer(secondaryEditorInputTypeId), registry.getEditorSerializer(primaryEditorInputTypeId)];
 	}
 
@@ -411,6 +476,8 @@ export abstract class AbstractSideBySideEditorInputSerializer implements IEditor
 export class SideBySideEditorInputSerializer extends AbstractSideBySideEditorInputSerializer {
 
 	protected createEditorInput(instantiationService: IInstantiationService, name: string | undefined, description: string | undefined, secondaryInput: EditorInput, primaryInput: EditorInput): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering createEditorInput(instantiationService=${instantiationService},name=${name},description=${description},secondaryInput=${secondaryInput},primaryInput=${primaryInput})`);
+		consoleObservableLogger.debug(`<<< Exiting createEditorInput(instantiationService=${instantiationService},name=${name},description=${description},secondaryInput=${secondaryInput},primaryInput=${primaryInput})`);
 		return instantiationService.createInstance(SideBySideEditorInput, name, description, secondaryInput, primaryInput);
 	}
 }

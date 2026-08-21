@@ -8,6 +8,7 @@ import { Command, CommandManager } from '../commands/commandManager';
 import { isSupportedLanguageMode } from '../configuration/languageIds';
 import { API } from '../tsServer/api';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 
 
@@ -23,6 +24,7 @@ class SourceDefinitionCommand implements Command {
 	) { }
 
 	public async execute() {
+		logger.debug('>>> Entering execute()');
 		if (this.client.apiVersion.lt(SourceDefinitionCommand.minVersion)) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Go to Source Definition failed. Requires TypeScript 4.7+."));
 			return;
@@ -36,12 +38,14 @@ class SourceDefinitionCommand implements Command {
 
 		const resource = activeEditor.document.uri;
 		const document = await vscode.workspace.openTextDocument(resource);
+		logger.debug(`execute(): document → ${document}`);
 		if (!isSupportedLanguageMode(document)) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Go to Source Definition failed. Unsupported file type."));
 			return;
 		}
 
 		const openedFiledPath = this.client.toOpenTsFilePath(document);
+		logger.debug(`execute(): openedFiledPath → ${openedFiledPath}`);
 		if (!openedFiledPath) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Go to Source Definition failed. Unknown file type."));
 			return;
@@ -54,7 +58,9 @@ class SourceDefinitionCommand implements Command {
 
 			const position = activeEditor.selection.anchor;
 			const args = typeConverters.Position.toFileLocationRequestArgs(openedFiledPath, position);
+			logger.debug(`execute(): args → ${args}`);
 			const response = await this.client.execute('findSourceDefinition', args, token);
+			logger.debug(`execute(): response → ${response}`);
 			if (response.type === 'response' && response.body) {
 				const locations: vscode.Location[] = response.body.map(reference =>
 					typeConverters.Location.fromTextSpan(this.client.toResource(reference.file), reference));
@@ -73,6 +79,7 @@ class SourceDefinitionCommand implements Command {
 
 			vscode.window.showErrorMessage(vscode.l10n.t("No source definitions found."));
 		});
+		logger.debug('<<< Exiting execute()');
 	}
 }
 
@@ -82,7 +89,9 @@ export function register(
 	commandManager: CommandManager
 ): vscode.Disposable {
 	function updateContext(overrideValue?: boolean) {
+		logger.debug(`>>> Entering updateContext(overrideValue=${overrideValue})`);
 		vscode.commands.executeCommand('setContext', SourceDefinitionCommand.context, overrideValue ?? client.apiVersion.gte(SourceDefinitionCommand.minVersion));
+		logger.debug(`<<< Exiting updateContext(overrideValue=${overrideValue})`);
 	}
 	updateContext();
 

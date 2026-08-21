@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,7 +39,11 @@ export class ActionWidgetDropdownActionViewItem extends BaseActionViewItem {
 		this.actionItem = container;
 
 		const labelRenderer: ILabelRenderer = (el: HTMLElement): IDisposable | null => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`render(container=${container}): this.actionItem → ${this.actionItem}`);
 			this.element = append(el, $('a.action-label'));
+			consoleObservableLogger.debug(`>>> Entering labelRenderer(el=${el})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			return this.renderLabel(this.element);
 		};
 
@@ -56,6 +61,8 @@ export class ActionWidgetDropdownActionViewItem extends BaseActionViewItem {
 		element.classList.add('codicon');
 
 		if (this._action.label) {
+			consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
 			this._register(getBaseLayerHoverDelegate().setupManagedHover(this.options.hoverDelegate ?? getDefaultHoverDelegate('mouse'), element, this._action.label));
 		}
 
@@ -64,35 +71,47 @@ export class ActionWidgetDropdownActionViewItem extends BaseActionViewItem {
 
 	protected override updateAriaLabel(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering updateAriaLabel()');
 			this.setAriaLabelAttributes(this.element);
+			consoleObservableLogger.debug('<<< Exiting updateAriaLabel()');
 		}
 	}
 
 	protected setAriaLabelAttributes(element: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabelAttributes(element=${element})`);
 		element.setAttribute('role', 'button');
 		element.setAttribute('aria-haspopup', 'true');
 		element.setAttribute('aria-expanded', 'false');
 		element.ariaLabel = (this.getTooltip() + ' - ' + (element.textContent || this._action.label)) || '';
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabelAttributes(element=${element})`);
 	}
 
 	protected override getTooltip() {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
 		const tooltip = this.action.tooltip ?? this.action.label;
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return this._keybindingService.appendKeybinding(tooltip, this.action.id, this._contextKeyService);
 	}
 
 	show(): void {
+		consoleObservableLogger.debug('>>> Entering show()');
 		this.actionWidgetDropdown?.show();
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	protected setDropdownEnabled(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setDropdownEnabled(enabled=${enabled})`);
 		this.actionWidgetDropdown?.setEnabled(enabled && this.action.enabled);
+		consoleObservableLogger.debug(`<<< Exiting setDropdownEnabled(enabled=${enabled})`);
 	}
 
 	protected override updateEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering updateEnabled()');
 		const disabled = !this.action.enabled;
 		this.actionItem?.classList.toggle('disabled', disabled);
 		this.element?.classList.toggle('disabled', disabled);
 		this.setDropdownEnabled(true);
+		consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 	}
 
 }

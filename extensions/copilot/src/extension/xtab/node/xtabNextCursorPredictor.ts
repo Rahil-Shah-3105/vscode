@@ -63,6 +63,8 @@ export class XtabNextCursorPredictor {
 
 	public determineEnablement(supportsNextCursorLinePrediction?: boolean): NextCursorLinePrediction | undefined {
 		if (this.isDisabled) {
+			tracer.debug(`>>> Entering determineEnablement(supportsNextCursorLinePrediction=${supportsNextCursorLinePrediction})`);
+			tracer.debug(`<<< Exiting determineEnablement(supportsNextCursorLinePrediction=${supportsNextCursorLinePrediction})`);
 			return undefined;
 		}
 
@@ -75,6 +77,7 @@ export class XtabNextCursorPredictor {
 
 		switch (originalNextCursorLinePrediction) {
 			case true:
+				tracer.debug(`determineEnablement(supportsNextCursorLinePrediction=${supportsNextCursorLinePrediction}): originalNextCursorLinePrediction → ${originalNextCursorLinePrediction}`);
 				return NextCursorLinePrediction.OnlyWithEdit;
 
 			case false:
@@ -126,6 +129,8 @@ export class XtabNextCursorPredictor {
 		);
 
 		if (currentFileContentR.isError()) {
+			tracer.debug(`>>> Entering buildCursorPredictionPrompt(promptPieces=${promptPieces})`);
+			tracer.debug(`<<< Exiting buildCursorPredictionPrompt(promptPieces=${promptPieces})`);
 			return Result.fromString(currentFileContentR.err);
 		}
 
@@ -133,12 +138,14 @@ export class XtabNextCursorPredictor {
 
 		// Get lint diagnostics if enabled for cursor prediction
 		const lintOptions = this.determineLintOptions();
+		tracer.debug(`buildCursorPredictionPrompt(promptPieces=${promptPieces}): lintOptions → ${lintOptions}`);
 		const lintErrors = new LintErrors(promptPieces.activeDoc.id, promptPieces.currentDocument, this.langDiagService, promptPieces.xtabHistory);
 
 		const includeLineNumbersInRecentSnippets = backwardCompatSetting<boolean, xtabPromptOptions.IncludeLineNumbersOption>(
 			this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsNextCursorPredictionRecentSnippetsIncludeLineNumbers, this.expService),
 			(oldValue) => {
 				if (typeof oldValue === 'boolean') {
+					tracer.debug(`buildCursorPredictionPrompt(promptPieces=${promptPieces}): lintErrors → ${lintErrors}`);
 					return oldValue ? xtabPromptOptions.IncludeLineNumbersOption.WithSpaceAfter : xtabPromptOptions.IncludeLineNumbersOption.None;
 				}
 				return oldValue;
@@ -173,6 +180,7 @@ export class XtabNextCursorPredictor {
 			undefined,
 		);
 
+		tracer.debug(`buildCursorPredictionPrompt(promptPieces=${promptPieces}): newPromptPieces → ${newPromptPieces}`);
 		const { prompt: userMessage } = getUserPrompt(newPromptPieces);
 
 		const messages = constructMessages({
@@ -237,6 +245,7 @@ export class XtabNextCursorPredictor {
 				tracer.trace('Next cursor position prediction endpoint not found; disabling predictor for current session.');
 				this.isDisabled = true;
 			}
+			tracer.debug(`predictNextCursorPosition(promptPieces=${promptPieces},tracing=${tracing},cancellationToken=<redacted>): this.isDisabled → ${this.isDisabled}`);
 			return Result.fromString(`fetchError:${response.type}`);
 		}
 
@@ -252,14 +261,20 @@ export class XtabNextCursorPredictor {
 
 	private async resolveEndpoint(modelName: string, tracer: ILogger): Promise<{ endpoint: IChatEndpoint; usesResponsesApi: boolean } | undefined> {
 		const useEndpointProvider = this.configService.getConfig(ConfigKey.TeamInternal.InlineEditsNextCursorPredictionUseEndpointProvider);
+		tracer.debug(`resolveEndpoint(modelName=${modelName},tracer=${tracer}): useEndpointProvider → ${useEndpointProvider}`);
 		if (useEndpointProvider) {
+			tracer.debug(`>>> Entering resolveEndpoint(modelName=${modelName},tracer=${tracer})`);
 			const allEndpoints = await this.endpointProvider.getAllChatEndpoints();
 			const endpoint = allEndpoints.find(e => e.model === modelName || e.family === modelName);
+			tracer.debug(`resolveEndpoint(modelName=${modelName},tracer=${tracer}): allEndpoints → ${allEndpoints}`);
+			tracer.debug(`resolveEndpoint(modelName=${modelName},tracer=${tracer}): endpoint → ${endpoint}`);
 			if (!endpoint) {
 				tracer.trace(`Could not find endpoint for model '${modelName}' via endpoint provider`);
 				return undefined;
 			}
 			const usesResponsesApi = endpoint.apiType === 'responses';
+			tracer.debug(`resolveEndpoint(modelName=${modelName},tracer=${tracer}): usesResponsesApi → ${usesResponsesApi}`);
+			tracer.debug(`<<< Exiting resolveEndpoint(modelName=${modelName},tracer=${tracer})`);
 			return { endpoint, usesResponsesApi };
 		}
 
@@ -294,8 +309,10 @@ export class XtabNextCursorPredictor {
 	}
 
 	private determineModelName(): string {
+		tracer.debug('>>> Entering determineModelName()');
 		// Priority: experiment-configured model name, then the first `CursorJumpChat`
 		// model advertised by the `/models` endpoint, then a hard-coded fallback.
+		tracer.debug('<<< Exiting determineModelName()');
 		return this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsNextCursorPredictionModelName, this.expService)
 			?? this.proxyModelsService.cursorJumpModels?.[0]?.name
 			?? DEFAULT_CURSOR_JUMP_MODEL_NAME;
@@ -303,12 +320,16 @@ export class XtabNextCursorPredictor {
 
 	private determineLintOptions(): xtabPromptOptions.LintOptions | undefined {
 		const localLintOptions = this.configService.getConfig(ConfigKey.TeamInternal.InlineEditsNextCursorPredictionLintOptions);
+		tracer.debug(`determineLintOptions(): localLintOptions → ${localLintOptions}`);
+		tracer.debug('>>> Entering determineLintOptions()');
 		if (localLintOptions) {
 			return { ...DEFAULT_CURSOR_PREDICTION_LINT_OPTIONS, ...localLintOptions };
 		}
 
 		const expLintOptions = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsNextCursorPredictionLintOptionsString, this.expService);
 		if (expLintOptions) {
+		tracer.debug(`determineLintOptions(): expLintOptions → ${expLintOptions}`);
+		tracer.debug('<<< Exiting determineLintOptions()');
 			return parseLintOptionString(expLintOptions, DEFAULT_CURSOR_PREDICTION_LINT_OPTIONS);
 		}
 
@@ -317,22 +338,30 @@ export class XtabNextCursorPredictor {
 
 	public parseResponse(rawResponse: string, keptRange: OffsetRange): Result<CursorJumpPrediction, Error> {
 		const trimmed = stripThinkTags(rawResponse);
+		tracer.debug(`parseResponse(rawResponse=${rawResponse},keptRange=${keptRange}): trimmed → ${trimmed}`);
 
 		// Try parsing as a plain line number (same-file jump)
 		const lineNumber = parseInt(trimmed, 10);
+		tracer.debug(`parseResponse(rawResponse=${rawResponse},keptRange=${keptRange}): lineNumber → ${lineNumber}`);
 		if (!isNaN(lineNumber) && String(lineNumber) === trimmed) {
+			tracer.debug(`>>> Entering parseResponse(rawResponse=${rawResponse},keptRange=${keptRange})`);
+			tracer.debug(`<<< Exiting parseResponse(rawResponse=${rawResponse},keptRange=${keptRange})`);
 			return this.parseSameFileLineNumber(lineNumber, keptRange);
 		}
 
 		// Try parsing as filepath:lineNumber (cross-file jump)
 		const lastColonIdx = trimmed.lastIndexOf(':');
+		tracer.debug(`parseResponse(rawResponse=${rawResponse},keptRange=${keptRange}): lastColonIdx → ${lastColonIdx}`);
 		if (lastColonIdx <= 0) {
 			return Result.fromString(`gotNaN`);
 		}
 
 		const filePath = trimmed.substring(0, lastColonIdx);
+		tracer.debug(`parseResponse(rawResponse=${rawResponse},keptRange=${keptRange}): filePath → ${filePath}`);
 		const lineNumberStr = trimmed.substring(lastColonIdx + 1);
+		tracer.debug(`parseResponse(rawResponse=${rawResponse},keptRange=${keptRange}): lineNumberStr → ${lineNumberStr}`);
 		const crossFileLineNumber = parseInt(lineNumberStr, 10);
+		tracer.debug(`parseResponse(rawResponse=${rawResponse},keptRange=${keptRange}): crossFileLineNumber → ${crossFileLineNumber}`);
 
 		if (isNaN(crossFileLineNumber) || crossFileLineNumber < 0) {
 			return Result.fromString(`crossFileInvalidLineNumber`);
@@ -347,6 +376,8 @@ export class XtabNextCursorPredictor {
 
 	private parseSameFileLineNumber(lineNumber: number, keptRange: OffsetRange): Result<CursorJumpPrediction, Error> {
 		if (lineNumber < 0) {
+			tracer.debug(`>>> Entering parseSameFileLineNumber(lineNumber=${lineNumber},keptRange=${keptRange})`);
+			tracer.debug(`<<< Exiting parseSameFileLineNumber(lineNumber=${lineNumber},keptRange=${keptRange})`);
 			return Result.fromString(`negativeLineNumber`);
 		}
 		if (lineNumber < keptRange.start || keptRange.endExclusive <= lineNumber) {
@@ -365,6 +396,7 @@ export class XtabNextCursorPredictor {
 function stripThinkTags(text: string): string {
 	let result = text.replace(/<think>[\s\S]*?<\/think>\s*/g, '');
 	if (result.trimStart().startsWith('<think>')) {
+		tracer.debug(`>>> Entering stripThinkTags(text=${text})`);
 		result = '';
 	}
 	return result.trim();

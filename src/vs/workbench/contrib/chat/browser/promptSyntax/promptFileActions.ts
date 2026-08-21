@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ import { SaveAsAgentFileAction, SaveAsInstructionsFileAction, SaveAsPromptFileAc
  * Helper to register all actions related to reusable prompt files.
  */
 export function registerPromptActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerPromptActions()');
 	registerRunPromptActions();
 	registerAttachPromptActions();
 	registerSkillActions();
@@ -26,4 +28,5 @@ export function registerPromptActions(): void {
 	registerAction2(SaveAsAgentFileAction);
 	registerAgentActions();
 	registerNewPromptFileActions();
+	consoleObservableLogger.debug('<<< Exiting registerPromptActions()');
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,6 +76,8 @@ export async function generateCustomizationDebugReport(
 		lines.push('');
 		await appendRawServiceData(lines, promptsService, promptType);
 		await appendUnfilteredData(lines, promptsService, promptType);
+		consoleObservableLogger.debug(`>>> Entering appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label})`);
 	}
 
 
@@ -87,6 +90,9 @@ export async function generateCustomizationDebugReport(
 	// Stage 5: All registered harnesses
 	if (harnessService) {
 		appendAllHarnesses(lines, harnessService);
+		consoleObservableLogger.debug(`>>> Entering appendSourceFolders(lines=${lines},promptsService=${promptsService},promptType=${promptType})`);
+		consoleObservableLogger.debug(`<<< Exiting appendSourceFolders(lines=${lines},promptsService=${promptsService},promptType=${promptType})`);
+		consoleObservableLogger.error(`Exception in appendSourceFolders(lines=${lines},promptsService=${promptsService},promptType=${promptType}): (no error binding)`);
 	}
 
 	// Stage 6: Installed plugins
@@ -104,12 +110,14 @@ interface IPromptFilesByStorage {
 }
 
 async function getPromptFilesByStorage(promptsService: IPromptsService, promptType: PromptsType): Promise<IPromptFilesByStorage> {
+	consoleObservableLogger.debug(`>>> Entering getPromptFilesByStorage(promptsService=${promptsService},promptType=${promptType})`);
 	const [localFiles, userFiles, extensionFiles] = await Promise.all([
 		promptsService.listPromptFilesForStorage(promptType, PromptsStorage.local, CancellationToken.None),
 		promptsService.listPromptFilesForStorage(promptType, PromptsStorage.user, CancellationToken.None),
 		promptsService.listPromptFilesForStorage(promptType, PromptsStorage.extension, CancellationToken.None),
 	]);
 
+	consoleObservableLogger.debug(`<<< Exiting getPromptFilesByStorage(promptsService=${promptsService},promptType=${promptType})`);
 	return { localFiles, userFiles, extensionFiles };
 }
 
@@ -117,6 +125,7 @@ async function appendProviderData(lines: string[], itemSource: IAICustomizationI
 	lines.push(`--- Stage 1: Provider Output (${label}) ---`);
 
 	const allItems = await itemSource.fetchProviderItems();
+	consoleObservableLogger.debug(`appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label}): allItems → ${allItems}`);
 
 	if (allItems.length === 0) {
 		lines.push(`  Total items from provider: 0 (or provider returned undefined and the item source normalized it to an empty array)`);
@@ -126,8 +135,10 @@ async function appendProviderData(lines: string[], itemSource: IAICustomizationI
 
 	// Group by type for summary
 	const byType = new Map<string, ICustomizationItem[]>();
+	consoleObservableLogger.debug(`appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label}): byType → ${byType}`);
 	for (const item of allItems) {
 		const existing = byType.get(item.type) ?? [];
+		consoleObservableLogger.debug(`appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label}): existing → ${existing}`);
 		existing.push(item);
 		byType.set(item.type, existing);
 	}
@@ -135,6 +146,7 @@ async function appendProviderData(lines: string[], itemSource: IAICustomizationI
 		lines.push(`  ${type}: ${items.length} items`);
 		for (const item of items) {
 			const path = item.uri.scheme === 'file' ? item.uri.fsPath : item.uri.toString();
+			consoleObservableLogger.debug(`appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label}): path → ${path}`);
 			lines.push(`    ${item.name} — ${path}`);
 			if (item.description) {
 				lines.push(`      desc: ${item.description}`);
@@ -165,6 +177,7 @@ async function appendProviderData(lines: string[], itemSource: IAICustomizationI
 	}
 
 	const sectionItems = allItems.filter(i => i.type === promptType);
+	consoleObservableLogger.debug(`appendProviderData(lines=${lines},itemSource=${itemSource},promptType=${promptType},label=${label}): sectionItems → ${sectionItems}`);
 	lines.push(`  Items matching current section (${promptType}): ${sectionItems.length}`);
 	lines.push('');
 }
@@ -184,16 +197,21 @@ async function appendRawServiceData(lines: string[], promptsService: IPromptsSer
 	appendFileList(lines, extensionFiles);
 
 	const allFiles = await promptsService.listPromptFiles(promptType, CancellationToken.None);
+	consoleObservableLogger.debug(`appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType}): allFiles → ${allFiles}`);
 	lines.push(`  listPromptFiles (merged):          ${allFiles.length} files`);
 
 	if (promptType === PromptsType.instructions) {
+		consoleObservableLogger.debug(`>>> Entering appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType})`);
 		const agentInstructions = await promptsService.listAgentInstructions(CancellationToken.None, undefined);
 		lines.push(`  listAgentInstructions (extra):     ${agentInstructions.length} files`);
+		consoleObservableLogger.debug(`appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType}): agentInstructions → ${agentInstructions}`);
+		consoleObservableLogger.debug(`<<< Exiting appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType})`);
 		appendFileList(lines, agentInstructions);
 	}
 
 	if (promptType === PromptsType.skill) {
 		const skills = await promptsService.findAgentSkills(CancellationToken.None);
+		consoleObservableLogger.debug(`appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType}): skills → ${skills}`);
 		lines.push(`  findAgentSkills:                   ${skills?.length ?? 0} skills`);
 		for (const s of skills ?? []) {
 			lines.push(`    ${s.name ?? '?'} [${s.storage}] ${s.uri.fsPath}`);
@@ -202,6 +220,7 @@ async function appendRawServiceData(lines: string[], promptsService: IPromptsSer
 
 	if (promptType === PromptsType.agent) {
 		const agents = await promptsService.getCustomAgents(CancellationToken.None);
+		consoleObservableLogger.debug(`appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType}): agents → ${agents}`);
 		lines.push(`  getCustomAgents:                   ${agents.length} agents`);
 		for (const a of agents) {
 			lines.push(`    ${a.name} [${a.source.storage}] ${a.uri.fsPath}`);
@@ -210,6 +229,7 @@ async function appendRawServiceData(lines: string[], promptsService: IPromptsSer
 
 	if (promptType === PromptsType.prompt) {
 		const commands = await promptsService.getPromptSlashCommands(CancellationToken.None);
+		consoleObservableLogger.debug(`appendRawServiceData(lines=${lines},promptsService=${promptsService},promptType=${promptType}): commands → ${commands}`);
 		lines.push(`  getPromptSlashCommands:            ${commands.length} commands`);
 		for (const c of commands) {
 			lines.push(`    /${c.name} [${c.storage}] ${c.uri.fsPath} (type=${c.type})`);
@@ -220,6 +240,7 @@ async function appendRawServiceData(lines: string[], promptsService: IPromptsSer
 }
 
 async function appendUnfilteredData(lines: string[], promptsService: IPromptsService, promptType: PromptsType): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering appendUnfilteredData(lines=${lines},promptsService=${promptsService},promptType=${promptType})`);
 	lines.push('--- Stage 2b: All files (no filtering applied) ---');
 
 	const { localFiles, userFiles, extensionFiles } = await getPromptFilesByStorage(promptsService, promptType);
@@ -230,6 +251,7 @@ async function appendUnfilteredData(lines: string[], promptsService: IPromptsSer
 	lines.push(`    extension: ${all.filter(f => f.storage === PromptsStorage.extension).length}`);
 
 	lines.push('');
+	consoleObservableLogger.debug(`<<< Exiting appendUnfilteredData(lines=${lines},promptsService=${promptsService},promptType=${promptType})`);
 }
 
 function appendWidgetState(lines: string[], state: IDebugWidgetState): void {
@@ -241,7 +263,9 @@ function appendWidgetState(lines: string[], state: IDebugWidgetState): void {
 	lines.push(`    plugin:    ${state.allItems.filter(i => i.source === AICustomizationSources.plugin).length}`);
 	lines.push(`    built-in:  ${state.allItems.filter(i => i.source === AICustomizationSources.builtin).length}`);
 	const syncableCount = state.allItems.filter(i => i.syncable).length;
+	consoleObservableLogger.debug(`appendWidgetState(lines=${lines},state=${state}): syncableCount → ${syncableCount}`);
 	if (syncableCount > 0) {
+		consoleObservableLogger.debug(`>>> Entering appendWidgetState(lines=${lines},state=${state})`);
 		lines.push(`    syncable:  ${syncableCount}`);
 	}
 
@@ -258,23 +282,27 @@ function appendWidgetState(lines: string[], state: IDebugWidgetState): void {
 
 	lines.push(`  displayEntries (after filterItems): ${state.displayEntries.length}`);
 	const fileEntries = state.displayEntries.filter(e => e.type === 'file-item');
+	consoleObservableLogger.debug(`appendWidgetState(lines=${lines},state=${state}): fileEntries → ${fileEntries}`);
 	lines.push(`    file items shown: ${fileEntries.length}`);
 	const groupEntries = state.displayEntries.filter(e => e.type === 'group-header');
 	for (const g of groupEntries) {
 		lines.push(`    group "${g.label}": count=${g.count}, collapsed=${g.collapsed}`);
 	}
 	lines.push('');
+	consoleObservableLogger.debug(`appendWidgetState(lines=${lines},state=${state}): groupEntries → ${groupEntries}`);
 }
 
 async function appendSourceFolders(lines: string[], promptsService: IPromptsService, promptType: PromptsType): Promise<void> {
 	lines.push('--- Stage 4: Source Folders (creation targets) ---');
 	const sourceFolders = await promptsService.getSourceFolders(promptType);
+	consoleObservableLogger.debug(`appendSourceFolders(lines=${lines},promptsService=${promptsService},promptType=${promptType}): sourceFolders → ${sourceFolders}`);
 	for (const sf of sourceFolders) {
 		lines.push(`  [${sf.storage}] ${sf.uri.fsPath}`);
 	}
 
 	try {
 		const resolvedFolders = await promptsService.getResolvedSourceFolders(promptType);
+		consoleObservableLogger.debug(`appendSourceFolders(lines=${lines},promptsService=${promptsService},promptType=${promptType}): resolvedFolders → ${resolvedFolders}`);
 		lines.push('');
 		lines.push('--- Resolved Source Folders (discovery order) ---');
 		for (const rf of resolvedFolders) {
@@ -287,19 +315,25 @@ async function appendSourceFolders(lines: string[], promptsService: IPromptsServ
 
 function appendFileList(lines: string[], files: readonly { uri: URI }[]): void {
 	for (const f of files) {
+		consoleObservableLogger.debug(`>>> Entering appendFileList(lines=${lines},files=${files})`);
 		lines.push(`    ${f.uri.fsPath}`);
+		consoleObservableLogger.debug(`<<< Exiting appendFileList(lines=${lines},files=${files})`);
 	}
 }
 
 function appendAllHarnesses(lines: string[], harnessService: ICustomizationHarnessService): void {
 	lines.push('--- Stage 5: All Registered Harnesses ---');
 	const activeId = harnessService.activeHarness.get();
+	consoleObservableLogger.debug(`appendAllHarnesses(lines=${lines},harnessService=${harnessService}): activeId → ${activeId}`);
 	const harnesses = harnessService.availableHarnesses.get();
+	consoleObservableLogger.debug(`appendAllHarnesses(lines=${lines},harnessService=${harnessService}): harnesses → ${harnesses}`);
 	lines.push(`  Active: ${activeId}`);
 	lines.push(`  Total harnesses: ${harnesses.length}`);
 	for (const h of harnesses) {
+		consoleObservableLogger.debug(`>>> Entering appendAllHarnesses(lines=${lines},harnessService=${harnessService})`);
 		const isActive = h.id === activeId ? ' (ACTIVE)' : '';
 		lines.push(`  [${h.id}]${isActive} "${h.label}"`);
+		consoleObservableLogger.debug(`appendAllHarnesses(lines=${lines},harnessService=${harnessService}): isActive → ${isActive}`);
 		lines.push(`    hasItemProvider: ${!!h.itemProvider}`);
 		lines.push(`    hasDisableProvider: ${!!h.syncProvider}`);
 		lines.push(`    hiddenSections: ${h.hiddenSections ? `[${h.hiddenSections.join(', ')}]` : '(none)'}`);
@@ -309,6 +343,7 @@ function appendAllHarnesses(lines: string[], harnessService: ICustomizationHarne
 			for (const a of h.pluginActions) {
 				lines.push(`      - ${a.id}: ${a.label}`);
 			}
+		consoleObservableLogger.debug(`<<< Exiting appendAllHarnesses(lines=${lines},harnessService=${harnessService})`);
 		}
 	}
 	lines.push('');
@@ -317,14 +352,17 @@ function appendAllHarnesses(lines: string[], harnessService: ICustomizationHarne
 function appendInstalledPlugins(lines: string[], agentPluginService: IAgentPluginService): void {
 	lines.push('--- Stage 6: Installed Plugins ---');
 	const plugins = agentPluginService.plugins.get();
+	consoleObservableLogger.debug(`appendInstalledPlugins(lines=${lines},agentPluginService=${agentPluginService}): plugins → ${plugins}`);
 	lines.push(`  Total: ${plugins.length}`);
 	for (const p of plugins) {
+		consoleObservableLogger.debug(`>>> Entering appendInstalledPlugins(lines=${lines},agentPluginService=${agentPluginService})`);
 		lines.push(`  [${p.label}] ${p.uri.toString()}`);
 		if (p.fromMarketplace) {
 			const m = p.fromMarketplace;
 			lines.push(`    fromMarketplace: ${m.name}@${m.version} (marketplace=${m.marketplace}, type=${m.marketplaceType})`);
 		} else {
 			lines.push(`    fromMarketplace: (none)`);
+		consoleObservableLogger.debug(`<<< Exiting appendInstalledPlugins(lines=${lines},agentPluginService=${agentPluginService})`);
 		}
 	}
 	lines.push('');

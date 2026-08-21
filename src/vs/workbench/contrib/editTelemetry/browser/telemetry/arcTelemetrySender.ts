@@ -12,6 +12,7 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
 import { EditSourceData, IDocumentWithAnnotatedEdits, createDocWithJustReason } from '../helpers/documentWithAnnotatedEdits.js';
 import { IAiEditTelemetryService } from './aiEditTelemetry/aiEditTelemetryService.js';
 import type { IScmRepoAdapter } from './scmAdapter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { forwardToChannelIf, isCopilotLikeExtension } from '../../../../../platform/dataChannel/browser/forwardingTelemetryService.js';
 import { ProviderId } from '../../../../../editor/common/languages.js';
 import { ArcTelemetryReporter } from './arcTelemetryReporter.js';
@@ -25,7 +26,9 @@ export class EditTelemetryReportInlineEditArcSender extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService})`);
 
+		consoleObservableLogger.debug(`>>> Entering constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService},_randomService=${_randomService})`);
 		this._register(runOnChange(docWithAnnotatedEdits.value, (_val, _prev, changes) => {
 			const edit = AnnotatedStringEdit.compose(changes.map(c => c.edit));
 
@@ -97,6 +100,7 @@ export class EditTelemetryReportInlineEditArcSender extends Disposable {
 				});
 			}, () => {
 				this._store.delete(reporter);
+				consoleObservableLogger.debug(`<<< Exiting constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService})`);
 			}));
 		}));
 	}
@@ -131,10 +135,13 @@ export class CreateSuggestionIdForChatOrInlineChatCaller extends Disposable {
 				}
 			} else {
 				feature = 'inlineChat';
+				consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},_aiEditTelemetryService=${_aiEditTelemetryService}): feature → ${feature}`);
 			}
 
 			const providerId = new ProviderId(data.props.$extensionId, data.props.$extensionVersion, data.props.$providerId);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},_aiEditTelemetryService=${_aiEditTelemetryService}): providerId → ${providerId}`);
 
+			consoleObservableLogger.debug(`<<< Exiting constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},_aiEditTelemetryService=${_aiEditTelemetryService})`);
 			// TODO@hediet tie this suggestion id to hunks, so acceptance can be correlated.
 			this._aiEditTelemetryService.createSuggestionId({
 				applyCodeBlockSuggestionId,
@@ -163,10 +170,15 @@ export class EditTelemetryReportEditArcForChatOrInlineChatSender extends Disposa
 
 		this._register(runOnChange(docWithAnnotatedEdits.value, (_val, _prev, changes) => {
 			const edit = AnnotatedStringEdit.compose(changes.map(c => c.edit));
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService}): edit → ${edit}`);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},_aiEditTelemetryService=${_aiEditTelemetryService}): edit → ${edit}`);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService},_randomService=${_randomService}): edit → ${edit}`);
 
 			const supportedSource = new Set(['Chat.applyEdits', 'inlineChat.applyEdits'] as ITextModelEditSourceMetadata['source'][]);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},_aiEditTelemetryService=${_aiEditTelemetryService}): supportedSource → ${supportedSource}`);
 
 			if (!edit.replacements.some(r => supportedSource.has(r.data.editSource.metadata.source))) {
+				consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService},_randomService=${_randomService}): supportedSource → ${supportedSource}`);
 				return;
 			}
 			if (!edit.replacements.every(r => supportedSource.has(r.data.editSource.metadata.source))) {
@@ -174,10 +186,16 @@ export class EditTelemetryReportEditArcForChatOrInlineChatSender extends Disposa
 				return;
 			}
 			const data = edit.replacements[0].data.editSource;
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService}): data → ${data}`);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},_aiEditTelemetryService=${_aiEditTelemetryService}): data → ${data}`);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService},_randomService=${_randomService}): data → ${data}`);
 
 			const uniqueEditId = this._randomService.generateUuid();
 
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService},_randomService=${_randomService}): uniqueEditId → ${uniqueEditId}`);
 			const docWithJustReason = createDocWithJustReason(docWithAnnotatedEdits, this._store);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService}): docWithJustReason → ${docWithJustReason}`);
+			consoleObservableLogger.debug(`constructor(docWithAnnotatedEdits=${docWithAnnotatedEdits},scmRepoBridge=${scmRepoBridge},_instantiationService=${_instantiationService},_randomService=${_randomService}): docWithJustReason → ${docWithJustReason}`);
 			const reporter = this._store.add(this._instantiationService.createInstance(ArcTelemetryReporter, [0, 60, 300].map(s => s * 1000), _prev, docWithJustReason, scmRepoBridge, edit, res => {
 				res.telemetryService.publicLog2<IEditArcTelemetryEvent, IEditArcTelemetryClassification>('editTelemetry.reportEditArc', {
 					sourceKeyCleaned: data.toKey(Number.MAX_SAFE_INTEGER, {

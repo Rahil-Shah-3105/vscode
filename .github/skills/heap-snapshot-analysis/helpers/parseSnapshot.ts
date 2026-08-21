@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ export interface HeapGraph {
  * Uses Buffer-based extraction to handle files larger than V8's string limit.
  */
 export function parseSnapshot(path: string): SnapshotData {
+	consoleObservableLogger.debug(`>>> Entering parseSnapshot(path=${path})`);
 	console.log(`Parsing ${path}...`);
 	const startTime = Date.now();
 	const stat = statSync(path);
@@ -121,6 +123,7 @@ export function parseSnapshot(path: string): SnapshotData {
 	const strings: string[] = JSON.parse(buf.subarray(stringsArrayStart, stringsEnd).toString('utf8'));
 	console.log(`  Parsed ${strings.length} strings in ${Date.now() - startTime}ms`);
 
+	consoleObservableLogger.debug(`<<< Exiting parseSnapshot(path=${path})`);
 	return { meta, nodes, edges, strings };
 }
 
@@ -137,19 +140,28 @@ export function buildGraph(data: SnapshotData): HeapGraph {
 	const edgeTypes = meta.edge_types[0];
 
 	const typeIdx = meta.node_fields.indexOf('type');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): typeIdx → ${typeIdx}`);
 	const nameIdx = meta.node_fields.indexOf('name');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): nameIdx → ${nameIdx}`);
 	const idIdx = meta.node_fields.indexOf('id');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): idIdx → ${idIdx}`);
 	const selfSizeIdx = meta.node_fields.indexOf('self_size');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): selfSizeIdx → ${selfSizeIdx}`);
 	const edgeCountIdx = meta.node_fields.indexOf('edge_count');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): edgeCountIdx → ${edgeCountIdx}`);
 
 	const eTypeIdx = meta.edge_fields.indexOf('type');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): eTypeIdx → ${eTypeIdx}`);
 	const eNameIdx = meta.edge_fields.indexOf('name_or_index');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): eNameIdx → ${eNameIdx}`);
 	const eToIdx = meta.edge_fields.indexOf('to_node');
+	consoleObservableLogger.debug(`buildGraph(data=${data}): eToIdx → ${eToIdx}`);
 
 	const nodeCount = nodes.length / nfc;
 	const heapNodes: HeapNode[] = [];
 
 	for (let i = 0; i < nodes.length; i += nfc) {
+		consoleObservableLogger.debug(`>>> Entering buildGraph(data=${data})`);
 		heapNodes.push({
 			type: nodeTypes[nodes[i + typeIdx]],
 			name: strings[nodes[i + nameIdx]],
@@ -163,6 +175,7 @@ export function buildGraph(data: SnapshotData): HeapGraph {
 	// Build forward edges and reverse edges (non-weak)
 	const forwardEdges: HeapEdge[][] = new Array(nodeCount);
 	const reverseEdges = new Map<number, { fromNodeIndex: number; edgeName: string; edgeType: string }[]>();
+	consoleObservableLogger.debug(`buildGraph(data=${data}): reverseEdges → ${reverseEdges}`);
 	let edgeOffset = 0;
 
 	for (let ni = 0; ni < nodeCount; ni++) {
@@ -171,6 +184,7 @@ export function buildGraph(data: SnapshotData): HeapGraph {
 
 		for (let j = 0; j < ec; j++) {
 			const base = (edgeOffset + j) * efc;
+			consoleObservableLogger.debug(`buildGraph(data=${data}): base → ${base}`);
 			const edgeType = edgeTypes[edges[base + eTypeIdx]];
 			const nameOrIndex = edges[base + eNameIdx];
 			const toNodeOffset = edges[base + eToIdx];
@@ -179,6 +193,7 @@ export function buildGraph(data: SnapshotData): HeapGraph {
 				? String(nameOrIndex)
 				: strings[nameOrIndex];
 
+			consoleObservableLogger.debug(`buildGraph(data=${data}): edgeName → ${edgeName}`);
 			myEdges.push({ type: edgeType, name: edgeName, toNodeIndex });
 
 			// Build reverse edges, skipping weak refs
@@ -202,9 +217,11 @@ export function buildGraph(data: SnapshotData): HeapGraph {
  */
 export function collectNodeIds(data: SnapshotData): Set<number> {
 	const ids = new Set<number>();
+	consoleObservableLogger.debug(`collectNodeIds(data=${data}): ids → ${ids}`);
 	const nfc = data.meta.node_fields.length;
 	const idIdx = data.meta.node_fields.indexOf('id');
 	for (let i = 0; i < data.nodes.length; i += nfc) {
+		consoleObservableLogger.debug(`>>> Entering collectNodeIds(data=${data})`);
 		ids.add(data.nodes[i + idIdx]);
 	}
 	return ids;

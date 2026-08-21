@@ -28,6 +28,7 @@ import { ITextEditorModel, ITextModelService } from '../../../../common/services
 import { AccessibilityProvider, DataSource, Delegate, FileReferencesRenderer, IdentityProvider, OneReferenceRenderer, StringRepresentationProvider, TreeElement } from './referencesTree.js';
 import * as peekView from '../../../peekView/browser/peekView.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IKeybindingService } from '../../../../../platform/keybinding/common/keybinding.js';
 import { ILabelService } from '../../../../../platform/label/common/label.js';
@@ -53,8 +54,10 @@ class DecorationsManager implements IDisposable {
 	private readonly _callOnModelChange = new DisposableStore();
 
 	constructor(private _editor: ICodeEditor, private _model: ReferencesModel) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor},ReferencesModel=${ReferencesModel})`);
 		this._callOnDispose.add(this._editor.onDidChangeModel(() => this._onModelChanged()));
 		this._onModelChanged();
+		consoleObservableLogger.debug(`<<< Exiting constructor(ICodeEditor=${ICodeEditor},ReferencesModel=${ReferencesModel})`);
 	}
 
 	dispose(): void {
@@ -282,6 +285,8 @@ export class ReferenceWidget extends peekView.PeekViewWidget {
 	}
 
 	get isClosing() {
+		consoleObservableLogger.debug('>>> Entering isClosing()');
+		consoleObservableLogger.debug('<<< Exiting isClosing()');
 		return this._isClosing;
 	}
 
@@ -299,6 +304,7 @@ export class ReferenceWidget extends peekView.PeekViewWidget {
 	}
 
 	private _applyTheme(theme: IColorTheme) {
+		consoleObservableLogger.debug(`>>> Entering _applyTheme(theme=${theme})`);
 		const borderColor = theme.getColor(peekView.peekViewBorder) || Color.transparent;
 		this.style({
 			arrowColor: borderColor,
@@ -307,10 +313,13 @@ export class ReferenceWidget extends peekView.PeekViewWidget {
 			primaryHeadingColor: theme.getColor(peekView.peekViewTitleForeground),
 			secondaryHeadingColor: theme.getColor(peekView.peekViewTitleInfoForeground)
 		});
+		consoleObservableLogger.debug(`<<< Exiting _applyTheme(theme=${theme})`);
 	}
 
 	override show(where: IRange) {
+		consoleObservableLogger.debug(`>>> Entering show(where=${where})`);
 		super.show(where, this.layoutData.heightInLines || 18);
+		consoleObservableLogger.debug(`<<< Exiting show(where=${where})`);
 	}
 
 	focusOnReferenceTree(): void {
@@ -433,11 +442,13 @@ export class ReferenceWidget extends peekView.PeekViewWidget {
 
 		// listen on selection and focus
 		const onEvent = (element: TreeElement | undefined, kind: 'show' | 'goto' | 'side') => {
+			consoleObservableLogger.debug(`>>> Entering onEvent(element=${element},kind=${kind})`);
 			if (element instanceof OneReference) {
 				if (kind === 'show') {
 					this._revealReference(element, false);
 				}
 				this._onDidSelectReference.fire({ element, kind, source: 'tree' });
+				consoleObservableLogger.debug(`<<< Exiting onEvent(element=${element},kind=${kind})`);
 			}
 		};
 		this._disposables.add(this._tree.onDidOpen(e => {
@@ -454,8 +465,10 @@ export class ReferenceWidget extends peekView.PeekViewWidget {
 	}
 
 	protected override _onWidth(width: number) {
+		consoleObservableLogger.debug(`>>> Entering _onWidth(width=${width})`);
 		if (this._dim) {
 			this._doLayoutBody(this._dim.height, width);
+			consoleObservableLogger.debug(`<<< Exiting _onWidth(width=${width})`);
 		}
 	}
 

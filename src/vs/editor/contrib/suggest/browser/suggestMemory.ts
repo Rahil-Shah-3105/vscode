@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export abstract class Memory {
 
 	select(model: ITextModel, pos: IPosition, items: CompletionItem[]): number {
 		if (items.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering select(model=${model},pos=${pos},items=${items})`);
+			consoleObservableLogger.debug(`<<< Exiting select(model=${model},pos=${pos},items=${items})`);
 			return 0;
 		}
 		const topScore = items[0].score[0];
@@ -37,6 +40,8 @@ export abstract class Memory {
 				return i;
 			}
 		}
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 		return 0;
 	}
 
@@ -54,15 +59,21 @@ export class NoMemory extends Memory {
 	}
 
 	memorize(model: ITextModel, pos: IPosition, item: CompletionItem): void {
+		consoleObservableLogger.debug(`>>> Entering memorize(model=${model},pos=${pos},item=${item})`);
 		// no-op
+		consoleObservableLogger.debug(`<<< Exiting memorize(model=${model},pos=${pos},item=${item})`);
 	}
 
 	toJSON() {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return undefined;
 	}
 
 	fromJSON() {
+		consoleObservableLogger.debug('>>> Entering fromJSON()');
 		//
+		consoleObservableLogger.debug('<<< Exiting fromJSON()');
 	}
 }
 
@@ -97,6 +108,7 @@ export class LRUMemory extends Memory {
 		}
 
 		const lineSuffix = model.getLineContent(pos.lineNumber).substr(pos.column - 10, pos.column - 1);
+		consoleObservableLogger.debug(`select(model=${model},pos=${pos},items=${items}): lineSuffix → ${lineSuffix}`);
 		if (/\s$/.test(lineSuffix)) {
 			return super.select(model, pos, items);
 		}
@@ -104,14 +116,18 @@ export class LRUMemory extends Memory {
 		const topScore = items[0].score[0];
 		let indexPreselect = -1;
 		let indexRecency = -1;
+		consoleObservableLogger.debug(`select(model=${model},pos=${pos},items=${items}): indexRecency → ${indexRecency}`);
 		let seq = -1;
+		consoleObservableLogger.debug(`select(model=${model},pos=${pos},items=${items}): seq → ${seq}`);
 		for (let i = 0; i < items.length; i++) {
 			if (items[i].score[0] !== topScore) {
 				// consider only top items
 				break;
 			}
 			const key = `${model.getLanguageId()}/${items[i].textLabel}`;
+			consoleObservableLogger.warn(`select(model=${model},pos=${pos},items=${items}): key → ${key}`);
 			const item = this._cache.peek(key);
+			consoleObservableLogger.debug(`select(model=${model},pos=${pos},items=${items}): item → ${item}`);
 			if (item && item.touch > seq && item.type === items[i].completion.kind && item.insertText === items[i].completion.insertText) {
 				seq = item.touch;
 				indexRecency = i;
@@ -138,11 +154,14 @@ export class LRUMemory extends Memory {
 		this._cache.clear();
 		const seq = 0;
 		for (const [key, value] of data) {
+			consoleObservableLogger.debug(`>>> Entering fromJSON(data=${data})`);
 			value.touch = seq;
 			value.type = typeof value.type === 'number' ? value.type : CompletionItemKinds.fromString(value.type);
+			consoleObservableLogger.debug(`fromJSON(data=${data}): value.touch → ${value.touch}`);
 			this._cache.set(key, value);
 		}
 		this._seq = this._cache.size;
+		consoleObservableLogger.debug(`fromJSON(data=${data}): this._seq → ${this._seq}`);
 	}
 }
 
@@ -247,8 +266,10 @@ export class SuggestMemoryService implements ISuggestMemoryService {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._persistSoon.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	memorize(model: ITextModel, pos: IPosition, item: CompletionItem): void {
@@ -267,33 +288,44 @@ export class SuggestMemoryService implements ISuggestMemoryService {
 			resource: model.uri
 		});
 
+		consoleObservableLogger.debug(`_withStrategy(model=${model},pos=${pos}): mode → ${mode}`);
 		if (this._strategy?.name !== mode) {
+		consoleObservableLogger.debug(`>>> Entering _withStrategy(model=${model},pos=${pos})`); const _start = Date.now();
 
 			this._saveState();
 			const ctor = SuggestMemoryService._strategyCtors.get(mode) || NoMemory;
+			consoleObservableLogger.debug(`_withStrategy(model=${model},pos=${pos}): ctor → ${ctor}`);
 			this._strategy = new ctor();
 
 			try {
 				const share = this._configService.getValue<boolean>('editor.suggest.shareSuggestSelections');
+				consoleObservableLogger.debug(`_withStrategy(model=${model},pos=${pos}): share → ${share}`);
 				const scope = share ? StorageScope.PROFILE : StorageScope.WORKSPACE;
 				const raw = this._storageService.get(`${SuggestMemoryService._storagePrefix}/${mode}`, scope);
+				consoleObservableLogger.debug(`_withStrategy(model=${model},pos=${pos}): raw → ${raw}`);
 				if (raw) {
 					this._strategy.fromJSON(JSON.parse(raw));
 				}
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in _withStrategy(model=${model},pos=${pos}): ${(e as Error).message}`, e);
 				// things can go wrong with JSON...
 			}
 		}
 
+		consoleObservableLogger.info(`_withStrategy(model=${model}, pos=${pos}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`<<< Exiting _withStrategy(model=${model},pos=${pos})`);
 		return this._strategy;
 	}
 
 	private _saveState() {
+		consoleObservableLogger.debug('>>> Entering _saveState()');
 		if (this._strategy) {
 			const share = this._configService.getValue<boolean>('editor.suggest.shareSuggestSelections');
+			consoleObservableLogger.debug(`_saveState(): share → ${share}`);
 			const scope = share ? StorageScope.PROFILE : StorageScope.WORKSPACE;
 			const raw = JSON.stringify(this._strategy);
 			this._storageService.store(`${SuggestMemoryService._storagePrefix}/${this._strategy.name}`, raw, scope, StorageTarget.MACHINE);
+			consoleObservableLogger.debug(`_saveState(): raw → ${raw}`);
 		}
 	}
 }

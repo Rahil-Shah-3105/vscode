@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 		private _lineContext: LineContext,
 		private readonly _rawCompareFn?: (leadingLineContent: string, a: T, b: T) => number,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_items=${_items},_lineContext=${_lineContext},_rawCompareFn=${_rawCompareFn})`);
 	}
 
 	get items(): T[] {
@@ -58,6 +60,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 
 
 	get lineContext(): LineContext {
+		consoleObservableLogger.debug(`>>> Entering lineContext(value=${value})`);
 		return this._lineContext;
 	}
 
@@ -71,12 +74,16 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 	}
 
 	forceRefilterAll() {
+		consoleObservableLogger.debug('>>> Entering forceRefilterAll()');
+		consoleObservableLogger.debug(`forceRefilterAll(): this._refilterKind → ${this._refilterKind}`);
 		this._refilterKind = Refilter.All;
 	}
 
 	private _ensureCachedState(): void {
 		if (this._refilterKind !== Refilter.Nothing) {
+			consoleObservableLogger.debug('>>> Entering _ensureCachedState()');
 			this._createCachedState();
+			consoleObservableLogger.debug('<<< Exiting _ensureCachedState()');
 		}
 	}
 	private _createCachedState(): void {
@@ -87,7 +94,9 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 
 		const { leadingLineContent, characterCountDelta } = this._lineContext;
 		let word = '';
+		consoleObservableLogger.debug(`_createCachedState(): word → ${word}`);
 		let wordLow = '';
+		consoleObservableLogger.debug(`_createCachedState(): wordLow → ${wordLow}`);
 
 		// incrementally filter less
 		const source = this._refilterKind === Refilter.All ? this._items : this._filteredItems!;
@@ -99,6 +108,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 		const scoreFn: FuzzyScorer = (!this._options.filterGraceful || source.length > 2000) ? fuzzyScore : fuzzyScoreGracefulAggressive;
 
 		for (let i = 0; i < source.length; i++) {
+		consoleObservableLogger.debug('>>> Entering _createCachedState()');
 
 			const item = source[i];
 
@@ -114,6 +124,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 			// different word, but in practice not - that's why we cache
 
 			const overwriteBefore = item.completion.replacementRange ? (item.completion.replacementRange[1] - item.completion.replacementRange[0]) : 0;
+			consoleObservableLogger.debug(`_createCachedState(): overwriteBefore → ${overwriteBefore}`);
 			const wordLen = overwriteBefore + characterCountDelta;
 			if (word.length !== wordLen) {
 				word = wordLen === 0 ? '' : leadingLineContent.slice(-wordLen);
@@ -123,6 +134,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 			// remember the word against which this item was
 			// scored. If word is undefined, then match against the empty string.
 			item.word = word;
+			consoleObservableLogger.debug(`_createCachedState(): item.word → ${item.word}`);
 			if (wordLen === 0) {
 				// when there is nothing to score against, don't
 				// event try to do. Use a const rank and rely on
@@ -137,6 +149,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 				let wordPos = 0;
 				while (wordPos < overwriteBefore) {
 					const ch = word.charCodeAt(wordPos);
+					consoleObservableLogger.debug(`_createCachedState(): ch → ${ch}`);
 					if (ch === CharCode.Space || ch === CharCode.Tab) {
 						wordPos += 1;
 					} else {
@@ -171,6 +184,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 				} else {
 					// by default match `word` against the `label`
 					const match = scoreFn(word, wordLow, wordPos, item.textLabel, item.labelLow, 0, this._fuzzyScoreOptions);
+					consoleObservableLogger.debug(`_createCachedState(): match → ${match}`);
 					if (!match && word !== '') {
 						continue; // NO match
 					}
@@ -179,6 +193,7 @@ export class SimpleCompletionModel<T extends SimpleCompletionItem> {
 				}
 			}
 			item.idx = i;
+			consoleObservableLogger.debug(`_createCachedState(): item.idx → ${item.idx}`);
 			target.push(item);
 
 			// update stats

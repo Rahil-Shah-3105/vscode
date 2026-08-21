@@ -5,6 +5,7 @@
 
 import * as net from 'net';
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { BROWSER_RESTRICTED_PORTS, findFreePortFaster } from '../../../base/node/ports.js';
 import { NodeSocket } from '../../../base/parts/ipc/node/ipc.net.js';
 
@@ -24,13 +25,16 @@ import { VSBuffer } from '../../../base/common/buffer.js';
 async function createRemoteTunnel(options: IConnectionOptions, defaultTunnelHost: string, tunnelRemoteHost: string, tunnelRemotePort: number, tunnelLocalPort?: number): Promise<RemoteTunnel> {
 	let readyTunnel: NodeRemoteTunnel | undefined;
 	for (let attempts = 3; attempts; attempts--) {
+		consoleObservableLogger.debug(`>>> Entering createRemoteTunnel(options=${options},defaultTunnelHost=${defaultTunnelHost},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},tunnelLocalPort=${tunnelLocalPort})`);
 		readyTunnel?.dispose();
 		const tunnel = new NodeRemoteTunnel(options, defaultTunnelHost, tunnelRemoteHost, tunnelRemotePort, tunnelLocalPort);
+		consoleObservableLogger.debug(`createRemoteTunnel(options=${options},defaultTunnelHost=${defaultTunnelHost},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},tunnelLocalPort=${tunnelLocalPort}): tunnel → ${tunnel}`);
 		readyTunnel = await tunnel.waitForReady();
 		if ((tunnelLocalPort && BROWSER_RESTRICTED_PORTS[tunnelLocalPort]) || !BROWSER_RESTRICTED_PORTS[readyTunnel.tunnelLocalPort]) {
 			break;
 		}
 	}
+	consoleObservableLogger.debug(`createRemoteTunnel(options=${options},defaultTunnelHost=${defaultTunnelHost},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},tunnelLocalPort=${tunnelLocalPort}): readyTunnel → ${readyTunnel}`);
 	return readyTunnel!;
 }
 
@@ -54,8 +58,10 @@ export class NodeRemoteTunnel extends Disposable implements RemoteTunnel {
 
 	constructor(options: IConnectionOptions, private readonly defaultTunnelHost: string, tunnelRemoteHost: string, tunnelRemotePort: number, private readonly suggestedLocalPort?: number) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},string=${string},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},number=${number})`);
 		this._options = options;
 		this._server = net.createServer();
+		consoleObservableLogger.debug(`constructor(options=${options},string=${string},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},number=${number}): this._options → ${this._options}`);
 		this._barrier = new Barrier();
 
 		this._listeningListener = () => this._barrier.open();
@@ -70,6 +76,7 @@ export class NodeRemoteTunnel extends Disposable implements RemoteTunnel {
 
 		this.tunnelRemotePort = tunnelRemotePort;
 		this.tunnelRemoteHost = tunnelRemoteHost;
+		consoleObservableLogger.debug(`constructor(options=${options},string=${string},tunnelRemoteHost=${tunnelRemoteHost},tunnelRemotePort=${tunnelRemotePort},number=${number}): this.tunnelRemoteHost → ${this.tunnelRemoteHost}`);
 	}
 
 	public override async dispose(): Promise<void> {
@@ -157,14 +164,17 @@ export class NodeRemoteTunnel extends Disposable implements RemoteTunnel {
 	}
 
 	private _mirrorGenericSocket(localSocket: net.Socket, remoteSocket: ISocket) {
+		consoleObservableLogger.debug(`>>> Entering _mirrorGenericSocket(localSocket=${localSocket},remoteSocket=${remoteSocket})`);
 		remoteSocket.onClose(() => localSocket.destroy());
 		remoteSocket.onEnd(() => localSocket.end());
 		remoteSocket.onData(d => localSocket.write(d.buffer));
 		localSocket.on('data', d => remoteSocket.write(VSBuffer.wrap(d)));
 		localSocket.resume();
+		consoleObservableLogger.debug(`<<< Exiting _mirrorGenericSocket(localSocket=${localSocket},remoteSocket=${remoteSocket})`);
 	}
 
 	private _mirrorNodeSocket(localSocket: net.Socket, remoteNodeSocket: NodeSocket) {
+		consoleObservableLogger.debug(`>>> Entering _mirrorNodeSocket(localSocket=${localSocket},remoteNodeSocket=${remoteNodeSocket})`);
 		const remoteSocket = remoteNodeSocket.socket;
 		remoteSocket.on('end', () => localSocket.end());
 		remoteSocket.on('close', () => localSocket.end());
@@ -174,6 +184,7 @@ export class NodeRemoteTunnel extends Disposable implements RemoteTunnel {
 
 		remoteSocket.pipe(localSocket);
 		localSocket.pipe(remoteSocket);
+		consoleObservableLogger.debug(`<<< Exiting _mirrorNodeSocket(localSocket=${localSocket},remoteNodeSocket=${remoteNodeSocket})`);
 	}
 }
 

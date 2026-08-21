@@ -29,6 +29,7 @@ import { KeybindingsRegistry, KeybindingWeight } from '../../../../platform/keyb
 import { KeyMod, KeyCode } from '../../../../base/common/keyCodes.js';
 import schemaVersion1 from '../common/jsonSchema_v1.js';
 import schemaVersion2, { updateProblemMatchers, updateTaskDefinitions } from '../common/jsonSchema_v2.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AbstractTaskService, ConfigureTaskAction } from './abstractTaskService.js';
 import { tasksSchemaId } from '../../../services/configuration/common/configuration.js';
 import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
@@ -358,6 +359,7 @@ class UserTasksGlobalActionContribution extends Disposable implements IWorkbench
 	}
 
 	private registerActions() {
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		const id = 'workbench.action.tasks.openUserTasks';
 		const title = nls.localize('tasks', "Tasks");
 		this._register(MenuRegistry.appendMenuItem(MenuId.GlobalActivity, {
@@ -378,6 +380,7 @@ class UserTasksGlobalActionContribution extends Disposable implements IWorkbench
 			group: '2_configuration',
 			order: 6
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerActions()');
 	}
 }
 workbenchRegistry.registerWorkbenchContribution(UserTasksGlobalActionContribution, LifecyclePhase.Restored);
@@ -457,6 +460,7 @@ export class TaskRegistryContribution extends Disposable implements IWorkbenchCo
 			updateTaskDefinitions();
 			jsonRegistry.notifySchemaChanged(tasksSchemaId);
 		}));
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 }
 registerWorkbenchContribution2(TaskRegistryContribution.ID, TaskRegistryContribution, WorkbenchPhase.AfterRestored);

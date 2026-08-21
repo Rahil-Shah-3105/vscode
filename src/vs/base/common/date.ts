@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,8 @@ const year = day * 365;
  */
 export function fromNow(date: number | Date, appendAgoLabel?: boolean, useFullTimeWords?: boolean, disallowNow?: boolean): string {
 	if (typeof date === 'undefined') {
+		consoleObservableLogger.debug(`>>> Entering fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
+		consoleObservableLogger.debug(`<<< Exiting fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
 		return localize('date.fromNow.unknown', 'unknown');
 	}
 
@@ -32,7 +35,9 @@ export function fromNow(date: number | Date, appendAgoLabel?: boolean, useFullTi
 		date = date.getTime();
 	}
 
+	consoleObservableLogger.debug(`fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow}): date → ${date}`);
 	const seconds = Math.round((new Date().getTime() - date) / 1000);
+	consoleObservableLogger.debug(`fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow}): seconds → ${seconds}`);
 	if (seconds < -30) {
 		return localize('date.fromNow.in', 'in {0}', fromNow(new Date().getTime() + seconds * 1000, false));
 	}
@@ -207,12 +212,17 @@ export function fromNow(date: number | Date, appendAgoLabel?: boolean, useFullTi
 
 export function fromNowByDay(date: number | Date, appendAgoLabel?: boolean, useFullTimeWords?: boolean): string {
 	if (typeof date !== 'number') {
+		consoleObservableLogger.debug(`>>> Entering fromNowByDay(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords})`);
+		consoleObservableLogger.debug(`<<< Exiting fromNowByDay(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords})`);
 		date = date.getTime();
 	}
 
+	consoleObservableLogger.debug(`fromNowByDay(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords}): date → ${date}`);
 	const todayMidnightTime = new Date();
+	consoleObservableLogger.debug(`fromNowByDay(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords}): todayMidnightTime → ${todayMidnightTime}`);
 	todayMidnightTime.setHours(0, 0, 0, 0);
 	const yesterdayMidnightTime = new Date(todayMidnightTime.getTime());
+	consoleObservableLogger.debug(`fromNowByDay(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords}): yesterdayMidnightTime → ${yesterdayMidnightTime}`);
 	yesterdayMidnightTime.setDate(yesterdayMidnightTime.getDate() - 1);
 
 	if (date > todayMidnightTime.getTime()) {
@@ -233,6 +243,7 @@ export function fromNowByDay(date: number | Date, appendAgoLabel?: boolean, useF
  * shortened (eg. secs).
  */
 export function getDurationString(ms: number, useFullTimeWords?: boolean) {
+	consoleObservableLogger.debug(`>>> Entering getDurationString(ms=${ms},useFullTimeWords=${useFullTimeWords})`);
 	const seconds = Math.abs(ms / 1000);
 	if (seconds < 1) {
 		return useFullTimeWords
@@ -254,10 +265,13 @@ export function getDurationString(ms: number, useFullTimeWords?: boolean) {
 			? localize('duration.h.full', '{0} hours', Math.round(ms / (1000 * hour)))
 			: localize('duration.h', '{0} hrs', Math.round(ms / (1000 * hour)));
 	}
+	consoleObservableLogger.debug(`getDurationString(ms=${ms},useFullTimeWords=${useFullTimeWords}): seconds → ${seconds}`);
 	return localize('duration.d', '{0} days', Math.round(ms / (1000 * day)));
 }
 
 export function toLocalISOString(date: Date): string {
+	consoleObservableLogger.debug(`>>> Entering toLocalISOString(date=${date})`);
+	consoleObservableLogger.debug(`<<< Exiting toLocalISOString(date=${date})`);
 	return date.getFullYear() +
 		'-' + String(date.getMonth() + 1).padStart(2, '0') +
 		'-' + String(date.getDate()).padStart(2, '0') +
@@ -271,45 +285,60 @@ export function toLocalISOString(date: Date): string {
 export const safeIntl = {
 	DateTimeFormat(locales?: Intl.LocalesArgument, options?: Intl.DateTimeFormatOptions): Lazy<Intl.DateTimeFormat> {
 		return new Lazy(() => {
+		consoleObservableLogger.debug(`>>> Entering DateTimeFormat(locales=${locales},options=${options})`);
 			try {
 				return new Intl.DateTimeFormat(locales, options);
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting DateTimeFormat(locales=${locales},options=${options})`);
+				consoleObservableLogger.error(`Exception in DateTimeFormat(locales=${locales},options=${options}): (no error binding)`);
 				return new Intl.DateTimeFormat(undefined, options);
 			}
 		});
 	},
 	Collator(locales?: Intl.LocalesArgument, options?: Intl.CollatorOptions): Lazy<Intl.Collator> {
 		return new Lazy(() => {
+		consoleObservableLogger.debug(`>>> Entering Collator(locales=${locales},options=${options})`);
 			try {
 				return new Intl.Collator(locales, options);
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting Collator(locales=${locales},options=${options})`);
+				consoleObservableLogger.error(`Exception in Collator(locales=${locales},options=${options}): (no error binding)`);
 				return new Intl.Collator(undefined, options);
 			}
 		});
 	},
 	Segmenter(locales?: Intl.LocalesArgument, options?: Intl.SegmenterOptions): Lazy<Intl.Segmenter> {
 		return new Lazy(() => {
+		consoleObservableLogger.debug(`>>> Entering Segmenter(locales=${locales},options=${options})`);
 			try {
 				return new Intl.Segmenter(locales, options);
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting Segmenter(locales=${locales},options=${options})`);
+				consoleObservableLogger.error(`Exception in Segmenter(locales=${locales},options=${options}): (no error binding)`);
 				return new Intl.Segmenter(undefined, options);
 			}
 		});
 	},
 	Locale(tag: Intl.Locale | string, options?: Intl.LocaleOptions): Lazy<Intl.Locale> {
 		return new Lazy(() => {
+		consoleObservableLogger.debug(`>>> Entering Locale(tag=${tag},options=${options})`);
 			try {
 				return new Intl.Locale(tag, options);
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting Locale(tag=${tag},options=${options})`);
+				consoleObservableLogger.error(`Exception in Locale(tag=${tag},options=${options}): (no error binding)`);
 				return new Intl.Locale(LANGUAGE_DEFAULT, options);
 			}
 		});
 	},
 	NumberFormat(locales?: Intl.LocalesArgument, options?: Intl.NumberFormatOptions): Lazy<Intl.NumberFormat> {
 		return new Lazy(() => {
+		consoleObservableLogger.debug(`>>> Entering NumberFormat(locales=${locales},options=${options})`);
 			try {
 				return new Intl.NumberFormat(locales, options);
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting NumberFormat(locales=${locales},options=${options})`);
+				consoleObservableLogger.error(`Exception in NumberFormat(locales=${locales},options=${options}): (no error binding)`);
 				return new Intl.NumberFormat(undefined, options);
 			}
 		});

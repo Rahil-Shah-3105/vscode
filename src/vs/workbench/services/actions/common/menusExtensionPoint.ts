@@ -6,6 +6,7 @@
 import { localize } from '../../../../nls.js';
 import { isFalsyOrWhitespace } from '../../../../base/common/strings.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { IExtensionPointUser, ExtensionMessageCollector, ExtensionsRegistry } from '../../extensions/common/extensionsRegistry.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
@@ -923,6 +924,7 @@ export const commandsExtensionPoint = ExtensionsRegistry.registerExtensionPoint<
 commandsExtensionPoint.setHandler(extensions => {
 
 	function handleCommand(userFriendlyCommand: schema.IUserFriendlyCommand, extension: IExtensionPointUser<unknown>) {
+	consoleObservableLogger.debug(`>>> Entering handleCommand(userFriendlyCommand=${userFriendlyCommand},extension=${extension})`);
 
 		if (!schema.isValidCommand(userFriendlyCommand, extension.collector)) {
 			return;
@@ -961,6 +963,7 @@ commandsExtensionPoint.setHandler(extensions => {
 			precondition: ContextKeyExpr.deserialize(enablement),
 			icon: absoluteIcon
 		}));
+		consoleObservableLogger.debug(`<<< Exiting handleCommand(userFriendlyCommand=${userFriendlyCommand},extension=${extension})`);
 	}
 
 	// remove all previous command registrations
@@ -1168,6 +1171,8 @@ class CommandsTableRenderer extends Disposable implements IExtensionFeatureTable
 	) { super(); }
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.commands;
 	}
 
@@ -1181,14 +1186,18 @@ class CommandsTableRenderer extends Disposable implements IExtensionFeatureTable
 		}));
 
 		const byId = index(commands, c => c.id);
+		consoleObservableLogger.debug(`render(manifest=${manifest}): byId → ${byId}`);
 
 		const menus = manifest.contributes?.menus || {};
 
 		// Add to commandPalette array any commands not explicitly contributed to it
 		const implicitlyOnCommandPalette = index(commands, c => c.id);
+		consoleObservableLogger.debug(`render(manifest=${manifest}): implicitlyOnCommandPalette → ${implicitlyOnCommandPalette}`);
 		if (menus['commandPalette']) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
 			for (const command of menus['commandPalette']) {
 				delete implicitlyOnCommandPalette[command.command];
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			}
 		}
 
@@ -1224,15 +1233,18 @@ class CommandsTableRenderer extends Disposable implements IExtensionFeatureTable
 		}
 
 		const rawKeybindings = manifest.contributes?.keybindings ? (Array.isArray(manifest.contributes.keybindings) ? manifest.contributes.keybindings : [manifest.contributes.keybindings]) : [];
+		consoleObservableLogger.debug(`render(manifest=${manifest}): rawKeybindings → ${rawKeybindings}`);
 
 		rawKeybindings.forEach(rawKeybinding => {
 			const keybinding = this.resolveKeybinding(rawKeybinding);
+			consoleObservableLogger.debug(`render(manifest=${manifest}): keybinding → ${keybinding}`);
 
 			if (!keybinding) {
 				return;
 			}
 
 			let command = byId[rawKeybinding.command];
+			consoleObservableLogger.debug(`render(manifest=${manifest}): command → ${command}`);
 
 			if (command) {
 				command.keybindings.push(keybinding);
@@ -1279,6 +1291,7 @@ class CommandsTableRenderer extends Disposable implements IExtensionFeatureTable
 		switch (platform) {
 			case 'win32': key = rawKeyBinding.win; break;
 			case 'linux': key = rawKeyBinding.linux; break;
+			consoleObservableLogger.debug(`<<< Exiting resolveKeybinding(rawKeyBinding=${rawKeyBinding})`);
 			case 'darwin': key = rawKeyBinding.mac; break;
 		}
 

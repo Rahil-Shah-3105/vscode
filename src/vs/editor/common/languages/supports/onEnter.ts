@@ -5,6 +5,7 @@
 
 import { onUnexpectedError } from '../../../../base/common/errors.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CharacterPair, EnterAction, IndentAction, OnEnterRule } from '../languageConfiguration.js';
 import { EditorAutoIndentStrategy } from '../../config/editorOptions.js';
 
@@ -26,16 +27,20 @@ export class OnEnterSupport {
 	private readonly _regExpRules: OnEnterRule[];
 
 	constructor(opts: IOnEnterSupportOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 		opts = opts || {};
 		opts.brackets = opts.brackets || [
 			['(', ')'],
 			['{', '}'],
 			['[', ']']
 		];
+		consoleObservableLogger.debug(`constructor(opts=${opts}): opts.brackets → ${opts.brackets}`);
 
 		this._brackets = [];
 		opts.brackets.forEach((bracket) => {
+			consoleObservableLogger.debug(`constructor(opts=${opts}): this._brackets → ${this._brackets}`);
 			const openRegExp = OnEnterSupport._createOpenBracketRegExp(bracket[0]);
+			consoleObservableLogger.debug(`constructor(opts=${opts}): openRegExp → ${openRegExp}`);
 			const closeRegExp = OnEnterSupport._createCloseBracketRegExp(bracket[1]);
 			if (openRegExp && closeRegExp) {
 				this._brackets.push({
@@ -52,6 +57,7 @@ export class OnEnterSupport {
 	public onEnter(autoIndent: EditorAutoIndentStrategy, previousLineText: string, beforeEnterText: string, afterEnterText: string): EnterAction | null {
 		// (1): `regExpRules`
 		if (autoIndent >= EditorAutoIndentStrategy.Advanced) {
+			consoleObservableLogger.debug(`>>> Entering onEnter(autoIndent=${autoIndent},previousLineText=${previousLineText},beforeEnterText=${beforeEnterText},afterEnterText=${afterEnterText})`);
 			for (let i = 0, len = this._regExpRules.length; i < len; i++) {
 				const rule = this._regExpRules[i];
 				const regResult = [{
@@ -75,6 +81,7 @@ export class OnEnterSupport {
 				if (regResult) {
 					return rule.action;
 				}
+			consoleObservableLogger.debug(`<<< Exiting onEnter(autoIndent=${autoIndent},previousLineText=${previousLineText},beforeEnterText=${beforeEnterText},afterEnterText=${afterEnterText})`);
 			}
 		}
 
@@ -109,6 +116,8 @@ export class OnEnterSupport {
 	private static _createOpenBracketRegExp(bracket: string): RegExp | null {
 		let str = strings.escapeRegExpCharacters(bracket);
 		if (!/\B/.test(str.charAt(0))) {
+			consoleObservableLogger.debug(`>>> Entering _createOpenBracketRegExp(bracket=${bracket})`);
+			consoleObservableLogger.debug(`<<< Exiting _createOpenBracketRegExp(bracket=${bracket})`);
 			str = '\\b' + str;
 		}
 		str += '\\s*$';
@@ -117,7 +126,10 @@ export class OnEnterSupport {
 
 	private static _createCloseBracketRegExp(bracket: string): RegExp | null {
 		let str = strings.escapeRegExpCharacters(bracket);
+		consoleObservableLogger.debug(`_createCloseBracketRegExp(bracket=${bracket}): str → ${str}`);
 		if (!/\B/.test(str.charAt(str.length - 1))) {
+			consoleObservableLogger.debug(`>>> Entering _createCloseBracketRegExp(bracket=${bracket})`);
+			consoleObservableLogger.debug(`<<< Exiting _createCloseBracketRegExp(bracket=${bracket})`);
 			str = str + '\\b';
 		}
 		str = '^\\s*' + str;
@@ -128,7 +140,9 @@ export class OnEnterSupport {
 		try {
 			return new RegExp(def);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _safeRegExp(def=${def})`);
 			onUnexpectedError(err);
+			consoleObservableLogger.debug(`<<< Exiting _safeRegExp(def=${def})`);
 			return null;
 		}
 	}

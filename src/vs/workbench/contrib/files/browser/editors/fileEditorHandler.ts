@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,10 +29,13 @@ interface ISerializedFileEditorInput {
 export class FileEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	serialize(editorInput: EditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
 		const fileEditorInput = editorInput as FileEditorInput;
 		const resource = fileEditorInput.resource;
 		const preferredResource = fileEditorInput.preferredResource;
@@ -44,10 +48,12 @@ export class FileEditorInputSerializer implements IEditorSerializer {
 			modeId: fileEditorInput.getPreferredLanguageId() // only using the preferred user associated language here if available to not store redundant data
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 		return JSON.stringify(serializedFileEditorInput);
 	}
 
 	deserialize(instantiationService: IInstantiationService, serializedEditorInput: string): FileEditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 		return instantiationService.invokeFunction(accessor => {
 			const serializedFileEditorInput: ISerializedFileEditorInput = JSON.parse(serializedEditorInput);
 			const resource = URI.revive(serializedFileEditorInput.resourceJSON);
@@ -59,6 +65,8 @@ export class FileEditorInputSerializer implements IEditorSerializer {
 
 			const fileEditorInput = accessor.get(ITextEditorService).createTextEditor({ resource, label: name, description, encoding, languageId, forceFile: true }) as FileEditorInput;
 			if (preferredResource) {
+				consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput}): resource → ${resource}`);
+				consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput}): name → ${name}`);
 				fileEditorInput.setPreferredResource(preferredResource);
 			}
 
@@ -82,15 +90,21 @@ export class FileEditorWorkingCopyEditorHandler extends Disposable implements IW
 	}
 
 	handles(workingCopy: IWorkingCopyIdentifier): boolean | Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering handles(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting handles(workingCopy=${workingCopy})`);
 		return workingCopy.typeId === NO_TYPE_ID && this.fileService.canHandleResource(workingCopy.resource);
 	}
 
 	private handlesSync(workingCopy: IWorkingCopyIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering handlesSync(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting handlesSync(workingCopy=${workingCopy})`);
 		return workingCopy.typeId === NO_TYPE_ID && this.fileService.hasProvider(workingCopy.resource);
 	}
 
 	isOpen(workingCopy: IWorkingCopyIdentifier, editor: EditorInput): boolean {
 		if (!this.handlesSync(workingCopy)) {
+			consoleObservableLogger.debug(`>>> Entering isOpen(workingCopy=${workingCopy},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isOpen(workingCopy=${workingCopy},editor=${editor})`);
 			return false;
 		}
 
@@ -102,6 +116,8 @@ export class FileEditorWorkingCopyEditorHandler extends Disposable implements IW
 	}
 
 	createEditor(workingCopy: IWorkingCopyIdentifier): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering createEditor(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting createEditor(workingCopy=${workingCopy})`);
 		return this.textEditorService.createTextEditor({ resource: workingCopy.resource, forceFile: true });
 	}
 }

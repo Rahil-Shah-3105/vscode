@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AddressInfo } from 'net';
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { ILogService } from '../../../log/common/log.js';
@@ -72,9 +73,11 @@ interface IInternalRuntime<TState> extends ILoopbackProxyRuntime<TState> {
  */
 function generateNonce(): string {
 	const bytes = new Uint8Array(32);
+	consoleObservableLogger.debug(`generateNonce(): bytes → ${bytes}`);
 	crypto.getRandomValues(bytes);
 	let out = '';
 	for (let i = 0; i < bytes.length; i++) {
+		consoleObservableLogger.debug('>>> Entering generateNonce()');
 		out += bytes[i].toString(16).padStart(2, '0');
 	}
 	return out;
@@ -87,7 +90,9 @@ function generateNonce(): string {
  */
 export function readProxyRequestBody(req: http.IncomingMessage): Promise<string> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering readProxyRequestBody(req=${req})`);
 		const chunks: Buffer[] = [];
+		consoleObservableLogger.debug(`<<< Exiting readProxyRequestBody(req=${req})`);
 		req.on('data', chunk => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
 		req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
 		req.on('error', reject);
@@ -153,8 +158,10 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 	 * JSON error envelope.
 	 */
 	protected writeInternalError(res: http.ServerResponse): void {
+		consoleObservableLogger.debug(`>>> Entering writeInternalError(res=${res})`);
 		res.writeHead(500, { 'Content-Type': 'application/json' });
 		res.end(JSON.stringify({ error: { type: 'api_error', message: 'Internal proxy error' } }));
+		consoleObservableLogger.debug(`<<< Exiting writeInternalError(res=${res})`);
 	}
 
 	/**
@@ -175,6 +182,7 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 			throw new Error(`${this.name} has been disposed`);
 		}
 		const runtime = await this._ensureRuntime(seed);
+		consoleObservableLogger.debug(`acquire(seed=${seed}): runtime → ${runtime}`);
 		// Re-check after the await: dispose() may have run while
 		// _ensureRuntime was awaiting the bind, in which case the runtime
 		// we received is already torn down — but a fresh start() in between
@@ -185,18 +193,22 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 		runtime.refcount++;
 
 		let released = false;
+		consoleObservableLogger.debug(`acquire(seed=${seed}): released → ${released}`);
 		const release = () => {
+			consoleObservableLogger.debug('>>> Entering release()');
 			if (released) {
 				return;
 			}
 			released = true;
 			this._releaseHandle(runtime);
+			consoleObservableLogger.debug(`release(): released → ${released}`);
 		};
 		return { runtime, release };
 	}
 
 	dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			return;
 		}
 		this._disposed = true;
@@ -215,12 +227,14 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 	 */
 	private _ensureRuntime(seed: TSeed): Promise<IInternalRuntime<TState>> {
 		if (this._runtime) {
+			consoleObservableLogger.debug(`>>> Entering _ensureRuntime(seed=${seed})`);
 			return Promise.resolve(this._runtime);
 		}
 		if (!this._starting) {
 			this._starting = (async () => {
 				try {
 					const rt = await this._startServer(seed);
+					consoleObservableLogger.debug(`_ensureRuntime(seed=${seed}): rt → ${rt}`);
 					if (this._disposed) {
 						// dispose() ran while we were binding — the teardown
 						// noop'd because _runtime was still undefined, so
@@ -230,12 +244,14 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 						throw new Error(`${this.name} has been disposed`);
 					}
 					this._runtime = rt;
+					consoleObservableLogger.debug(`_ensureRuntime(seed=${seed}): this._runtime → ${this._runtime}`);
 					return rt;
 				} finally {
 					this._starting = undefined;
 				}
 			})();
 		}
+		consoleObservableLogger.debug(`_ensureRuntime(seed=${seed}): this._starting → ${this._starting}`);
 		return this._starting;
 	}
 
@@ -243,6 +259,8 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 		// If `dispose()` (or a later bind) already replaced the runtime, the
 		// handle's refcount no longer applies.
 		if (this._runtime !== runtime) {
+			consoleObservableLogger.debug(`>>> Entering _releaseHandle(runtime=${runtime})`);
+			consoleObservableLogger.debug(`<<< Exiting _releaseHandle(runtime=${runtime})`);
 			return;
 		}
 		runtime.refcount--;
@@ -254,6 +272,8 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 	private _teardownRuntime(): void {
 		const runtime = this._runtime;
 		if (!runtime) {
+			consoleObservableLogger.debug('>>> Entering _teardownRuntime()');
+			consoleObservableLogger.debug('<<< Exiting _teardownRuntime()');
 			return;
 		}
 		this._runtime = undefined;
@@ -261,6 +281,7 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 		// still-open responses; closeAllConnections() then frees the
 		// listening socket immediately.
 		for (const entry of runtime.inFlight) {
+			consoleObservableLogger.debug(`_teardownRuntime(): this._runtime → ${this._runtime}`);
 			entry.ac.abort();
 		}
 		runtime.server.closeAllConnections();
@@ -274,24 +295,32 @@ export abstract class LoopbackProxyServer<TState, TSeed = void> {
 	private async _startServer(seed: TSeed): Promise<IInternalRuntime<TState>> {
 		const nonce = generateNonce();
 		const inFlight = new Set<IProxyInFlight>();
+		consoleObservableLogger.debug(`_startServer(seed=${seed}): inFlight → ${inFlight}`);
 		const httpModule = await import('http');
+		consoleObservableLogger.debug(`_startServer(seed=${seed}): httpModule → ${httpModule}`);
 		const server = httpModule.createServer();
+		consoleObservableLogger.debug(`_startServer(seed=${seed}): server → ${server}`);
 
 		await new Promise<void>((resolve, reject) => {
+			consoleObservableLogger.debug(`>>> Entering _startServer(seed=${seed})`);
 			const onError = (err: Error) => reject(err);
 			server.once('error', onError);
 			server.listen(0, '127.0.0.1', () => {
 				server.removeListener('error', onError);
 				resolve();
+			consoleObservableLogger.error(`Exception in _startServer(seed=${seed}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _startServer(seed=${seed})`);
 			});
 		});
 
 		const address = server.address();
+		consoleObservableLogger.debug(`_startServer(seed=${seed}): address → ${address}`);
 		if (!address || typeof address === 'string') {
 			server.close();
 			throw new Error(`${this.name} failed to bind: unexpected address ${String(address)}`);
 		}
 		const baseUrl = `http://127.0.0.1:${(address as AddressInfo).port}`;
+		consoleObservableLogger.debug(`_startServer(seed=${seed}): baseUrl → ${baseUrl}`);
 		this._logService.info(`[${this.name}] listening on ${baseUrl}`);
 
 		const runtime: IInternalRuntime<TState> = {

@@ -6,6 +6,7 @@
 import { OperatingSystem } from '../../../../../../../base/common/platform.js';
 import { isPowerShell } from '../../runInTerminalHelpers.js';
 import type { ICommandLinePresenter, ICommandLinePresenterOptions, ICommandLinePresenterResult } from './commandLinePresenter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Command line presenter for Python inline commands (`python -c "..."`).
@@ -15,7 +16,9 @@ export class PythonCommandLinePresenter implements ICommandLinePresenter {
 	present(options: ICommandLinePresenterOptions): ICommandLinePresenterResult | undefined {
 		const commandLine = options.commandLine.forDisplay;
 		const extractedPython = extractPythonCommand(commandLine, options.shell, options.os);
+		consoleObservableLogger.debug(`present(options=${options}): extractedPython → ${extractedPython}`);
 		if (extractedPython) {
+			consoleObservableLogger.debug(`>>> Entering present(options=${options})`);
 			return {
 				commandLine: extractedPython,
 				language: 'python',
@@ -38,9 +41,12 @@ export class PythonCommandLinePresenter implements ICommandLinePresenter {
 export function extractPythonCommand(commandLine: string, shell: string, os: OperatingSystem): string | undefined {
 	// Match python/python3 -c "..." pattern (double quotes)
 	const doubleQuoteMatch = commandLine.match(/^python(?:3)?\s+-c\s+"(?<python>.+)"$/s);
+	consoleObservableLogger.debug(`extractPythonCommand(commandLine=${commandLine},shell=${shell},os=${os}): doubleQuoteMatch → ${doubleQuoteMatch}`);
 	if (doubleQuoteMatch?.groups?.python) {
+		consoleObservableLogger.debug(`>>> Entering extractPythonCommand(commandLine=${commandLine},shell=${shell},os=${os})`);
 		let pythonCode = doubleQuoteMatch.groups.python.trim();
 
+		consoleObservableLogger.debug(`extractPythonCommand(commandLine=${commandLine},shell=${shell},os=${os}): pythonCode → ${pythonCode}`);
 		// Unescape quotes based on shell type
 		if (isPowerShell(shell, os)) {
 			// PowerShell uses backtick-quote (`") to escape quotes inside double-quoted strings
@@ -50,6 +56,7 @@ export function extractPythonCommand(commandLine: string, shell: string, os: Ope
 			pythonCode = pythonCode.replace(/\\"/g, '"');
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting extractPythonCommand(commandLine=${commandLine},shell=${shell},os=${os})`);
 		return pythonCode;
 	}
 
@@ -57,6 +64,7 @@ export function extractPythonCommand(commandLine: string, shell: string, os: Ope
 	// Single quotes in bash/sh/zsh are literal - no escaping inside
 	// Single quotes in PowerShell are also literal
 	const singleQuoteMatch = commandLine.match(/^python(?:3)?\s+-c\s+'(?<python>.+)'$/s);
+	consoleObservableLogger.debug(`extractPythonCommand(commandLine=${commandLine},shell=${shell},os=${os}): singleQuoteMatch → ${singleQuoteMatch}`);
 	if (singleQuoteMatch?.groups?.python) {
 		return singleQuoteMatch.groups.python.trim();
 	}

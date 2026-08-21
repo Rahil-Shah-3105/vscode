@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Delayer } from '../../../../base/common/async.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -41,14 +42,18 @@ export class DetachedTerminal extends Disposable implements IDetachedTerminalIns
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_xterm=${_xterm},options=${options},instantiationService=${instantiationService})`);
 		this.onData = this._xterm.raw.onData;
 		const capabilities = options.capabilities ?? new TerminalCapabilityStore();
+		consoleObservableLogger.debug(`constructor(_xterm=${_xterm},options=${options},instantiationService=${instantiationService}): this.onData → ${this.onData}`);
 		this._register(capabilities);
 		this.capabilities = capabilities;
 		this._register(_xterm);
+		consoleObservableLogger.debug(`constructor(_xterm=${_xterm},options=${options},instantiationService=${instantiationService}): this.capabilities → ${this.capabilities}`);
 
 		// Initialize contributions
 		const contributionDescs = TerminalExtensionsRegistry.getTerminalContributions();
+		consoleObservableLogger.debug(`constructor(_xterm=${_xterm},options=${options},instantiationService=${instantiationService}): contributionDescs → ${contributionDescs}`);
 		for (const desc of contributionDescs) {
 			if (this._contributions.has(desc.id)) {
 				onUnexpectedError(new Error(`Cannot have two terminal contributions with the same id ${desc.id}`));
@@ -68,6 +73,7 @@ export class DetachedTerminal extends Disposable implements IDetachedTerminalIns
 				this._contributions.set(desc.id, contribution);
 				this._register(contribution);
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in constructor(_xterm=${_xterm},options=${options},instantiationService=${instantiationService}): ${(err as Error).message}`, err);
 				onUnexpectedError(err);
 			}
 		}
@@ -77,6 +83,7 @@ export class DetachedTerminal extends Disposable implements IDetachedTerminalIns
 		this._register(new Delayer(MicrotaskDelay)).trigger(() => {
 			for (const contr of this._contributions.values()) {
 				contr.xtermReady?.(this._xterm);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_xterm=${_xterm},options=${options},instantiationService=${instantiationService})`);
 			}
 		});
 	}
@@ -86,16 +93,22 @@ export class DetachedTerminal extends Disposable implements IDetachedTerminalIns
 	}
 
 	hasSelection(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasSelection()');
+		consoleObservableLogger.debug('<<< Exiting hasSelection()');
 		return this._xterm.hasSelection();
 	}
 
 	clearSelection(): void {
+		consoleObservableLogger.debug('>>> Entering clearSelection()');
 		this._xterm.clearSelection();
+		consoleObservableLogger.debug('<<< Exiting clearSelection()');
 	}
 
 	focus(force?: boolean): void {
 		if (force || !dom.getActiveWindow().getSelection()?.toString()) {
+			consoleObservableLogger.debug(`>>> Entering focus(force=${force})`);
 			this.xterm.focus();
+			consoleObservableLogger.debug(`<<< Exiting focus(force=${force})`);
 		}
 	}
 
@@ -103,25 +116,38 @@ export class DetachedTerminal extends Disposable implements IDetachedTerminalIns
 		this.domElement = container;
 		const screenElement = this._xterm.attachToElement(container, options);
 		this._widgets.attachToElement(screenElement);
+		consoleObservableLogger.debug(`attachToElement(container=${container},options=${options}): screenElement → ${screenElement}`);
+		consoleObservableLogger.debug(`attachToElement(container=${container},options=${options}): this.domElement → ${this.domElement}`);
 
 		const attachStore = new DisposableStore();
+		consoleObservableLogger.debug(`attachToElement(container=${container},options=${options}): attachStore → ${attachStore}`);
 		const scheduleFocus = () => {
+			consoleObservableLogger.debug(`>>> Entering attachToElement(container=${container},options=${options})`);
 			// Defer so scrollable containers can handle focus first; ensures textarea focus sticks
+			consoleObservableLogger.debug('>>> Entering scheduleFocus()');
 			setTimeout(() => this.focus(true), 0);
+			consoleObservableLogger.debug(`<<< Exiting attachToElement(container=${container},options=${options})`);
+			consoleObservableLogger.debug('<<< Exiting scheduleFocus()');
 		};
 		attachStore.add(dom.addDisposableListener(container, dom.EventType.MOUSE_DOWN, scheduleFocus));
 		this._attachDisposables.value = attachStore;
 	}
 
 	forceScrollbarVisibility(): void {
+		consoleObservableLogger.debug('>>> Entering forceScrollbarVisibility()');
 		this.domElement?.classList.add('force-scrollbar');
+		consoleObservableLogger.debug('<<< Exiting forceScrollbarVisibility()');
 	}
 
 	resetScrollbarVisibility(): void {
+		consoleObservableLogger.debug('>>> Entering resetScrollbarVisibility()');
 		this.domElement?.classList.remove('force-scrollbar');
+		consoleObservableLogger.debug('<<< Exiting resetScrollbarVisibility()');
 	}
 
 	getContribution<T extends ITerminalContribution>(id: string): T | null {
+		consoleObservableLogger.debug(`>>> Entering getContribution(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getContribution(id=${id})`);
 		return this._contributions.get(id) as T | null;
 	}
 }
@@ -151,6 +177,7 @@ export class DetachedProcessInfo extends Disposable implements ITerminalProcessI
 
 	constructor(initialValues: Partial<ITerminalProcessInfo>) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(initialValues=${initialValues})`);
 		Object.assign(this, initialValues);
 		this.capabilities = this._register(new TerminalCapabilityStore());
 	}

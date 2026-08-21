@@ -40,9 +40,12 @@ import './features/browserEditorFindFeature.js';
 import './features/browserSearchFeatures.js';
 import './features/browserTabManagementFeatures.js';
 import './features/browserRemoteFeatures.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function getBrowserViewStateUrl(viewState: object | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getBrowserViewStateUrl(viewState=${viewState})`);
 	const url = Object.entries(viewState ?? {}).find(([key]) => key === 'url')?.[1];
+	consoleObservableLogger.debug(`getBrowserViewStateUrl(viewState=${viewState}): url → ${url}`);
 	return typeof url === 'string' ? url : undefined;
 }
 
@@ -84,6 +87,7 @@ class BrowserEditorResolverContribution implements IWorkbenchContribution {
 			{
 				createEditorInput: ({ resource, options }) => {
 					const parsed = BrowserViewUri.parse(resource);
+					consoleObservableLogger.debug(`constructor(editorResolverService=${editorResolverService},browserViewWorkbenchService=${browserViewWorkbenchService},telemetryService=${telemetryService}): parsed → ${parsed}`);
 					if (!parsed) {
 						throw new Error(`Invalid browser view resource: ${resource.toString()}`);
 					}

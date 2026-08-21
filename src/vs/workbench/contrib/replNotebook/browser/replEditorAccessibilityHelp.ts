@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,11 +18,14 @@ export class ReplEditorInputAccessibilityHelp implements IAccessibleViewImplemen
 	readonly when = ContextKeyExpr.and(IS_COMPOSITE_NOTEBOOK, NOTEBOOK_CELL_LIST_FOCUSED.negate());
 	readonly type: AccessibleViewType = AccessibleViewType.Help;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		return getAccessibilityHelpProvider(accessor.get(ICodeEditorService), getAccessibilityInputHelpText());
 	}
 }
 
 function getAccessibilityInputHelpText(): string {
+	consoleObservableLogger.debug('>>> Entering getAccessibilityInputHelpText()');
+	consoleObservableLogger.debug('<<< Exiting getAccessibilityInputHelpText()');
 	return [
 		localize('replEditor.inputOverview', 'You are in a REPL Editor Input box which will accept code to be executed in the REPL.'),
 		localize('replEditor.execute', 'The Execute command{0} will evaluate the expression in the input box.', '<keybinding:repl.execute>'),
@@ -44,6 +48,8 @@ export class ReplEditorHistoryAccessibilityHelp implements IAccessibleViewImplem
 }
 
 function getAccessibilityHistoryHelpText(): string {
+	consoleObservableLogger.debug('>>> Entering getAccessibilityHistoryHelpText()');
+	consoleObservableLogger.debug('<<< Exiting getAccessibilityHistoryHelpText()');
 	return [
 		localize('replEditor.historyOverview', 'You are in a REPL History which is a list of cells that have been executed in the REPL. Each cell has an input, an output, and the cell container.'),
 		localize('replEditor.focusCellEditor', 'The Edit Cell command{0} will move focus to the read-only editor for the input of the cell.', '<keybinding:notebook.cell.edit>'),
@@ -56,10 +62,13 @@ function getAccessibilityHistoryHelpText(): string {
 }
 
 function getAccessibilityHelpProvider(editorService: ICodeEditorService, helpText: string) {
+	consoleObservableLogger.debug(`>>> Entering getAccessibilityHelpProvider(editorService=${editorService},helpText=${helpText})`);
 	const activeEditor = editorService.getActiveCodeEditor()
 		|| editorService.getFocusedCodeEditor();
 
+	consoleObservableLogger.debug(`getAccessibilityHelpProvider(editorService=${editorService},helpText=${helpText}): activeEditor → ${activeEditor}`);
 	if (!activeEditor) {
+	consoleObservableLogger.debug(`<<< Exiting getAccessibilityHelpProvider(editorService=${editorService},helpText=${helpText})`);
 		return;
 	}
 

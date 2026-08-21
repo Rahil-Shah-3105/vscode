@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,6 +10,8 @@ import { TextLength } from '../../../../../editor/common/core/text/textLength.js
 
 export function rangeContainsPosition(range: Range, position: Position): boolean {
 	if (position.lineNumber < range.startLineNumber || position.lineNumber > range.endLineNumber) {
+		consoleObservableLogger.debug(`>>> Entering rangeContainsPosition(range=${range},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting rangeContainsPosition(range=${range},position=${position})`);
 		return false;
 	}
 	if (position.lineNumber === range.startLineNumber && position.column < range.startColumn) {
@@ -22,6 +25,8 @@ export function rangeContainsPosition(range: Range, position: Position): boolean
 
 export function lengthOfRange(range: Range): TextLength {
 	if (range.startLineNumber === range.endLineNumber) {
+		consoleObservableLogger.debug(`>>> Entering lengthOfRange(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting lengthOfRange(range=${range})`);
 		return new TextLength(0, range.endColumn - range.startColumn);
 	} else {
 		return new TextLength(range.endLineNumber - range.startLineNumber, range.endColumn - 1);
@@ -30,6 +35,8 @@ export function lengthOfRange(range: Range): TextLength {
 
 export function lengthBetweenPositions(position1: Position, position2: Position): TextLength {
 	if (position1.lineNumber === position2.lineNumber) {
+		consoleObservableLogger.debug(`>>> Entering lengthBetweenPositions(position1=${position1},position2=${position2})`);
+		consoleObservableLogger.debug(`<<< Exiting lengthBetweenPositions(position1=${position1},position2=${position2})`);
 		return new TextLength(0, position2.column - position1.column);
 	} else {
 		return new TextLength(position2.lineNumber - position1.lineNumber, position2.column - 1);
@@ -38,6 +45,8 @@ export function lengthBetweenPositions(position1: Position, position2: Position)
 
 export function addLength(position: Position, length: TextLength): Position {
 	if (length.lineCount === 0) {
+		consoleObservableLogger.debug(`>>> Entering addLength(position=${position},length=${length})`);
+		consoleObservableLogger.debug(`<<< Exiting addLength(position=${position},length=${length})`);
 		return new Position(position.lineNumber, position.column + length.columnCount);
 	} else {
 		return new Position(position.lineNumber + length.lineCount, length.columnCount + 1);
@@ -45,6 +54,8 @@ export function addLength(position: Position, length: TextLength): Position {
 }
 
 export function rangeIsBeforeOrTouching(range: Range, other: Range): boolean {
+	consoleObservableLogger.debug(`>>> Entering rangeIsBeforeOrTouching(range=${range},other=${other})`);
+	consoleObservableLogger.debug(`<<< Exiting rangeIsBeforeOrTouching(range=${range},other=${other})`);
 	return (
 		range.endLineNumber < other.startLineNumber ||
 		(range.endLineNumber === other.startLineNumber &&

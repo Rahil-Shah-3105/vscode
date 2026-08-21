@@ -12,12 +12,15 @@ import { ILanguageFeaturesService } from '../../../../editor/common/services/lan
 import { codeActionCommandId, refactorCommandId, sourceActionCommandId } from '../../../../editor/contrib/codeAction/browser/codeAction.js';
 import { CodeActionKind } from '../../../../editor/contrib/codeAction/common/types.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationScope, Extensions, IConfigurationNode, IConfigurationPropertySchema, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 
 const createCodeActionsAutoSave = (description: string): IJSONSchema => {
+	consoleObservableLogger.debug(`>>> Entering createCodeActionsAutoSave(description=${description})`);
+	consoleObservableLogger.debug(`<<< Exiting createCodeActionsAutoSave(description=${description})`);
 	return {
 		type: 'string',
 		enum: ['always', 'explicit', 'never', true, false],
@@ -34,6 +37,8 @@ const createCodeActionsAutoSave = (description: string): IJSONSchema => {
 };
 
 const createNotebookCodeActionsAutoSave = (description: string): IJSONSchema => {
+	consoleObservableLogger.debug(`>>> Entering createNotebookCodeActionsAutoSave(description=${description})`);
+	consoleObservableLogger.debug(`<<< Exiting createNotebookCodeActionsAutoSave(description=${description})`);
 	return {
 		type: ['string', 'boolean'],
 		enum: ['explicit', 'never', true, false],
@@ -141,6 +146,7 @@ export class CodeActionsContribution extends Disposable implements IWorkbenchCon
 	private getAllProvidedCodeActionKinds(): Array<HierarchicalKind> {
 		const out = new Map<string, HierarchicalKind>();
 		for (const provider of this.languageFeatures.codeActionProvider.allNoModel()) {
+			consoleObservableLogger.debug('>>> Entering getAllProvidedCodeActionKinds()');
 			for (const kind of provider.providedCodeActionKinds ?? []) {
 				out.set(kind, new HierarchicalKind(kind));
 			}
@@ -152,12 +158,16 @@ export class CodeActionsContribution extends Disposable implements IWorkbenchCon
 		const properties: IJSONSchemaMap = { ...codeActionsOnSaveSchema.properties };
 		const notebookProperties: IJSONSchemaMap = { ...notebookCodeActionsOnSaveSchema.properties };
 		for (const codeActionKind of allProvidedKinds) {
+			consoleObservableLogger.debug(`>>> Entering updateConfigurationSchema(allProvidedKinds=${allProvidedKinds})`);
 			if (CodeActionKind.Source.contains(codeActionKind) && !properties[codeActionKind.value]) {
 				properties[codeActionKind.value] = createCodeActionsAutoSave(nls.localize('codeActionsOnSave.generic', "Controls whether '{0}' actions should be run on file save.", codeActionKind.value));
 				notebookProperties[codeActionKind.value] = createNotebookCodeActionsAutoSave(nls.localize('codeActionsOnSave.generic', "Controls whether '{0}' actions should be run on file save.", codeActionKind.value));
+			consoleObservableLogger.debug(`<<< Exiting updateConfigurationSchema(allProvidedKinds=${allProvidedKinds})`);
 			}
 		}
 		codeActionsOnSaveSchema.properties = properties;
+		consoleObservableLogger.debug(`updateConfigurationSchema(allProvidedKinds=${allProvidedKinds}): codeActionsOnSaveSchema.properties → ${codeActionsOnSaveSchema.properties}`);
+		consoleObservableLogger.debug(`updateConfigurationSchema(allProvidedKinds=${allProvidedKinds}): notebookCodeActionsOnSaveSchema.properties → ${notebookCodeActionsOnSaveSchema.properties}`);
 		notebookCodeActionsOnSaveSchema.properties = notebookProperties;
 
 		Registry.as<IConfigurationRegistry>(Extensions.Configuration)
@@ -166,6 +176,8 @@ export class CodeActionsContribution extends Disposable implements IWorkbenchCon
 
 	private getKeybindingSchemaAdditions(): IJSONSchema[] {
 		const conditionalSchema = (command: string, kinds: readonly string[]): IJSONSchema => {
+			consoleObservableLogger.debug('>>> Entering getKeybindingSchemaAdditions()');
+			consoleObservableLogger.debug(`>>> Entering conditionalSchema(command=${command},kinds=${kinds})`);
 			return {
 				if: {
 					required: ['command'],
@@ -192,12 +204,14 @@ export class CodeActionsContribution extends Disposable implements IWorkbenchCon
 		};
 
 		const filterProvidedKinds = (ofKind: HierarchicalKind): string[] => {
+			consoleObservableLogger.debug(`>>> Entering filterProvidedKinds(ofKind=${ofKind})`);
 			const out = new Set<string>();
 			for (const providedKind of this._allProvidedCodeActionKinds) {
 				if (ofKind.contains(providedKind)) {
 					out.add(providedKind.value);
 				}
 			}
+			consoleObservableLogger.debug(`filterProvidedKinds(ofKind=${ofKind}): out → ${out}`);
 			return Array.from(out);
 		};
 

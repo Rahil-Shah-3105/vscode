@@ -18,6 +18,7 @@ import { IDisposable, dispose } from '../../../common/lifecycle.js';
 import * as platform from '../../../common/platform.js';
 import { INewScrollDimensions, INewScrollPosition, IScrollDimensions, IScrollPosition, ScrollEvent, Scrollable, ScrollbarVisibility } from '../../../common/scrollable.js';
 import './media/scrollbars.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const HIDE_TIMEOUT = 500;
 const SCROLL_WHEEL_SENSITIVITY = 50;
@@ -36,8 +37,10 @@ export const onDidChangeDefaultScrollbarSize: Event<number> = _onDidChangeDefaul
  */
 export function setGlobalDefaultScrollbarSize(size: number): void {
 	if (size !== globalDefaultScrollbarSize) {
+		consoleObservableLogger.debug(`>>> Entering setGlobalDefaultScrollbarSize(size=${size})`);
 		globalDefaultScrollbarSize = size;
 		_onDidChangeDefaultScrollbarSizeEmitter.fire(size);
+		consoleObservableLogger.debug(`setGlobalDefaultScrollbarSize(size=${size}): globalDefaultScrollbarSize → ${globalDefaultScrollbarSize}`);
 	}
 }
 
@@ -53,9 +56,12 @@ class MouseWheelClassifierItem {
 	public score: number;
 
 	constructor(timestamp: number, deltaX: number, deltaY: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY})`);
 		this.timestamp = timestamp;
 		this.deltaX = deltaX;
 		this.deltaY = deltaY;
+		consoleObservableLogger.debug(`constructor(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY}): this.timestamp → ${this.timestamp}`);
+		consoleObservableLogger.debug(`constructor(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY}): this.score → ${this.score}`);
 		this.score = 0;
 	}
 }
@@ -70,15 +76,20 @@ export class MouseWheelClassifier {
 	private _rear: number;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._capacity = 5;
 		this._memory = [];
 		this._front = -1;
+		consoleObservableLogger.debug(`constructor(): this._capacity → ${this._capacity}`);
+		consoleObservableLogger.debug(`constructor(): this._rear → ${this._rear}`);
 		this._rear = -1;
 	}
 
 	public isPhysicalMouseWheel(): boolean {
 		if (this._front === -1 && this._rear === -1) {
+			consoleObservableLogger.debug('>>> Entering isPhysicalMouseWheel()');
 			// no elements
+			consoleObservableLogger.debug('<<< Exiting isPhysicalMouseWheel()');
 			return false;
 		}
 
@@ -90,6 +101,7 @@ export class MouseWheelClassifier {
 		let index = this._rear;
 		do {
 			const influence = (index === this._front ? remainingInfluence : Math.pow(2, -iteration));
+			consoleObservableLogger.debug(`isPhysicalMouseWheel(): influence → ${influence}`);
 			remainingInfluence -= influence;
 			score += this._memory[index].score * influence;
 
@@ -106,8 +118,10 @@ export class MouseWheelClassifier {
 
 	public acceptStandardWheelEvent(e: StandardWheelEvent): void {
 		if (isChrome) {
+			consoleObservableLogger.debug(`>>> Entering acceptStandardWheelEvent(e=${e})`);
 			const targetWindow = dom.getWindow(e.browserEvent);
 			const pageZoomFactor = getZoomFactor(targetWindow);
+			consoleObservableLogger.debug(`acceptStandardWheelEvent(e=${e}): targetWindow → ${targetWindow}`);
 			// On Chrome, the incoming delta events are multiplied with the OS zoom factor.
 			// The OS zoom factor can be reverse engineered by using the device pixel ratio and the configured zoom factor into account.
 			this.accept(Date.now(), e.deltaX * pageZoomFactor, e.deltaY * pageZoomFactor);
@@ -118,16 +132,22 @@ export class MouseWheelClassifier {
 
 	public accept(timestamp: number, deltaX: number, deltaY: number): void {
 		let previousItem = null;
+		consoleObservableLogger.debug(`accept(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY}): previousItem → ${previousItem}`);
 		const item = new MouseWheelClassifierItem(timestamp, deltaX, deltaY);
+		consoleObservableLogger.debug(`accept(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY}): item → ${item}`);
 
 		if (this._front === -1 && this._rear === -1) {
+			consoleObservableLogger.debug(`>>> Entering accept(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY})`);
 			this._memory[0] = item;
 			this._front = 0;
+			consoleObservableLogger.debug(`<<< Exiting accept(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY})`);
 			this._rear = 0;
 		} else {
+			consoleObservableLogger.debug(`accept(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY}): this._front → ${this._front}`);
 			previousItem = this._memory[this._rear];
 
 			this._rear = (this._rear + 1) % this._capacity;
+			consoleObservableLogger.debug(`accept(timestamp=${timestamp},deltaX=${deltaX},deltaY=${deltaY}): this._rear → ${this._rear}`);
 			if (this._rear === this._front) {
 				// Drop oldest
 				this._front = (this._front + 1) % this._capacity;
@@ -146,6 +166,7 @@ export class MouseWheelClassifier {
 	private _computeScore(item: MouseWheelClassifierItem, previousItem: MouseWheelClassifierItem | null): number {
 
 		if (Math.abs(item.deltaX) > 0 && Math.abs(item.deltaY) > 0) {
+			consoleObservableLogger.debug(`>>> Entering _computeScore(item=${item},previousItem=${previousItem})`);
 			// both axes exercised => definitely not a physical mouse wheel
 			return 1;
 		}
@@ -161,17 +182,23 @@ export class MouseWheelClassifier {
 		// These can be identified by seeing whether they are the module of one another.
 		if (previousItem) {
 			const absDeltaX = Math.abs(item.deltaX);
+			consoleObservableLogger.debug(`_computeScore(item=${item},previousItem=${previousItem}): absDeltaX → ${absDeltaX}`);
 			const absDeltaY = Math.abs(item.deltaY);
+			consoleObservableLogger.debug(`_computeScore(item=${item},previousItem=${previousItem}): absDeltaY → ${absDeltaY}`);
 
 			const absPreviousDeltaX = Math.abs(previousItem.deltaX);
+			consoleObservableLogger.debug(`_computeScore(item=${item},previousItem=${previousItem}): absPreviousDeltaX → ${absPreviousDeltaX}`);
 			const absPreviousDeltaY = Math.abs(previousItem.deltaY);
+			consoleObservableLogger.debug(`_computeScore(item=${item},previousItem=${previousItem}): absPreviousDeltaY → ${absPreviousDeltaY}`);
 
 			// Min 1 to avoid division by zero, module 1 will still be 0.
 			const minDeltaX = Math.max(Math.min(absDeltaX, absPreviousDeltaX), 1);
 			const minDeltaY = Math.max(Math.min(absDeltaY, absPreviousDeltaY), 1);
 
 			const maxDeltaX = Math.max(absDeltaX, absPreviousDeltaX);
+			consoleObservableLogger.debug(`_computeScore(item=${item},previousItem=${previousItem}): maxDeltaX → ${maxDeltaX}`);
 			const maxDeltaY = Math.max(absDeltaY, absPreviousDeltaY);
+			consoleObservableLogger.debug(`_computeScore(item=${item},previousItem=${previousItem}): maxDeltaY → ${maxDeltaY}`);
 
 			const isSameModulo = (maxDeltaX % minDeltaX === 0 && maxDeltaY % minDeltaY === 0);
 			if (isSameModulo) {
@@ -183,8 +210,11 @@ export class MouseWheelClassifier {
 	}
 
 	private _isAlmostInt(value: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isAlmostInt(value=${value})`);
 		const epsilon = Number.EPSILON * 100; // Use a small tolerance factor for floating-point errors
 		const delta = Math.abs(Math.round(value) - value);
+		consoleObservableLogger.debug(`_isAlmostInt(value=${value}): delta → ${delta}`);
+		consoleObservableLogger.debug(`<<< Exiting _isAlmostInt(value=${value})`);
 		return (delta < 0.01 + epsilon);
 	}
 }
@@ -228,11 +258,13 @@ export abstract class AbstractScrollableElement extends Widget {
 
 	protected constructor(element: HTMLElement, options: ScrollableElementCreationOptions, scrollable: Scrollable) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(element=${element},options=${options},scrollable=${scrollable})`);
 		element.style.overflow = 'hidden';
 		this._options = resolveOptions(options);
 		this._scrollable = scrollable;
 
 		this._register(this._scrollable.onScroll((e) => {
+			consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._scrollable → ${this._scrollable}`);
 			this._onWillScroll.fire(e);
 			this._onDidScroll(e);
 			this._onScroll.fire(e);
@@ -270,14 +302,19 @@ export abstract class AbstractScrollableElement extends Widget {
 		} else {
 			this._leftShadowDomNode = null;
 			this._topShadowDomNode = null;
+			consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._leftShadowDomNode → ${this._leftShadowDomNode}`);
 			this._topLeftShadowDomNode = null;
 		}
 
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._topShadowDomNode → ${this._topShadowDomNode}`);
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._topLeftShadowDomNode → ${this._topLeftShadowDomNode}`);
 		this._listenOnDomNode = this._options.listenOnDomNode || this._domNode;
 
 		this._mouseWheelToDispose = [];
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._listenOnDomNode → ${this._listenOnDomNode}`);
 		this._setListeningToMouseWheel(this._options.handleMouseWheel);
 
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._mouseWheelToDispose → ${this._mouseWheelToDispose}`);
 		this.onmouseover(this._listenOnDomNode, (e) => this._onMouseOver(e));
 		this.onmouseleave(this._listenOnDomNode, (e) => this._onMouseLeave(e));
 
@@ -285,17 +322,24 @@ export abstract class AbstractScrollableElement extends Widget {
 		this._isDragging = false;
 		this._mouseIsOver = false;
 
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._isDragging → ${this._isDragging}`);
 		this._shouldRender = true;
 
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._mouseIsOver → ${this._mouseIsOver}`);
 		this._revealOnScroll = true;
 
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._shouldRender → ${this._shouldRender}`);
 		// Subscribe to global default size changes, but only for axes whose size
 		// was NOT explicitly provided. Elements with explicit sizes (editor,
 		// menus, peek, chat input, etc.) use a fixed size and must not be updated.
 		const hSizeExplicit = typeof options.horizontalScrollbarSize !== 'undefined';
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): hSizeExplicit → ${hSizeExplicit}`);
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): this._revealOnScroll → ${this._revealOnScroll}`);
 		const vSizeExplicit = typeof options.verticalScrollbarSize !== 'undefined';
+		consoleObservableLogger.debug(`constructor(element=${element},options=${options},scrollable=${scrollable}): vSizeExplicit → ${vSizeExplicit}`);
 		if (!hSizeExplicit || !vSizeExplicit) {
 			this._register(onDidChangeDefaultScrollbarSize(newSize => {
+				consoleObservableLogger.debug(`<<< Exiting constructor(element=${element},options=${options},scrollable=${scrollable})`);
 				this.updateOptions({
 					...(!hSizeExplicit ? { horizontalScrollbarSize: newSize } : {}),
 					...(!vSizeExplicit ? { verticalScrollbarSize: newSize } : {}),
@@ -307,6 +351,7 @@ export abstract class AbstractScrollableElement extends Widget {
 	public override dispose(): void {
 		this._mouseWheelToDispose = dispose(this._mouseWheelToDispose);
 		if (this._inertialTimeout) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._inertialTimeout.dispose();
 			this._inertialTimeout = null;
 		}
@@ -317,10 +362,14 @@ export abstract class AbstractScrollableElement extends Widget {
 	 * Get the generated 'scrollable' dom node
 	 */
 	public getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	public getOverviewRulerLayoutInfo(): IOverviewRulerLayoutInfo {
+		consoleObservableLogger.debug('>>> Entering getOverviewRulerLayoutInfo()');
+		consoleObservableLogger.debug('<<< Exiting getOverviewRulerLayoutInfo()');
 		return {
 			parent: this._domNode,
 			insertBefore: this._verticalScrollbar.domNode.domNode,
@@ -332,15 +381,21 @@ export abstract class AbstractScrollableElement extends Widget {
 	 * This is to help with clicking somewhere else and having the scrollbar react.
 	 */
 	public delegateVerticalScrollbarPointerDown(browserEvent: PointerEvent): void {
+		consoleObservableLogger.debug(`>>> Entering delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 		this._verticalScrollbar.delegatePointerDown(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 	}
 
 	public getScrollDimensions(): IScrollDimensions {
+		consoleObservableLogger.debug('>>> Entering getScrollDimensions()');
+		consoleObservableLogger.debug('<<< Exiting getScrollDimensions()');
 		return this._scrollable.getScrollDimensions();
 	}
 
 	public setScrollDimensions(dimensions: INewScrollDimensions): void {
+		consoleObservableLogger.debug(`>>> Entering setScrollDimensions(dimensions=${dimensions})`);
 		this._scrollable.setScrollDimensions(dimensions, false);
+		consoleObservableLogger.debug(`<<< Exiting setScrollDimensions(dimensions=${dimensions})`);
 	}
 
 	/**
@@ -360,7 +415,9 @@ export abstract class AbstractScrollableElement extends Widget {
 	 */
 	public updateOptions(newOptions: ScrollableElementChangeOptions): void {
 		if (typeof newOptions.handleMouseWheel !== 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(newOptions=${newOptions})`);
 			this._options.handleMouseWheel = newOptions.handleMouseWheel;
+			consoleObservableLogger.debug(`<<< Exiting updateOptions(newOptions=${newOptions})`);
 			this._setListeningToMouseWheel(this._options.handleMouseWheel);
 		}
 		if (typeof newOptions.mouseWheelScrollSensitivity !== 'undefined') {
@@ -396,17 +453,23 @@ export abstract class AbstractScrollableElement extends Widget {
 	}
 
 	public setRevealOnScroll(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setRevealOnScroll(value=${value})`);
+		consoleObservableLogger.debug(`setRevealOnScroll(value=${value}): this._revealOnScroll → ${this._revealOnScroll}`);
 		this._revealOnScroll = value;
 	}
 
 	public delegateScrollFromMouseWheelEvent(browserEvent: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 		this._onMouseWheel(new StandardWheelEvent(browserEvent));
+		consoleObservableLogger.debug(`<<< Exiting delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 	}
 
 	private async _periodicSync(): Promise<void> {
 		let scheduleAgain = false;
+		consoleObservableLogger.debug(`_periodicSync(): scheduleAgain → ${scheduleAgain}`);
 
 		if (this._inertialSpeed.X !== 0 || this._inertialSpeed.Y !== 0) {
+			consoleObservableLogger.debug('>>> Entering _periodicSync()');
 			this._scrollable.setScrollPositionNow({
 				scrollTop: this._scrollable.getCurrentScrollPosition().scrollTop - this._inertialSpeed.Y * 100,
 				scrollLeft: this._scrollable.getCurrentScrollPosition().scrollLeft - this._inertialSpeed.X * 100
@@ -431,6 +494,7 @@ export abstract class AbstractScrollableElement extends Widget {
 		} else {
 			this._inertialTimeout?.dispose();
 			this._inertialTimeout = null;
+			consoleObservableLogger.debug(`_periodicSync(): this._inertialTimeout → ${this._inertialTimeout}`);
 		}
 	}
 
@@ -438,9 +502,12 @@ export abstract class AbstractScrollableElement extends Widget {
 
 	private _setListeningToMouseWheel(shouldListen: boolean): void {
 		const isListening = (this._mouseWheelToDispose.length > 0);
+		consoleObservableLogger.debug(`_setListeningToMouseWheel(shouldListen=${shouldListen}): isListening → ${isListening}`);
 
 		if (isListening === shouldListen) {
+			consoleObservableLogger.debug(`>>> Entering _setListeningToMouseWheel(shouldListen=${shouldListen})`);
 			// No change
+			consoleObservableLogger.debug(`<<< Exiting _setListeningToMouseWheel(shouldListen=${shouldListen})`);
 			return;
 		}
 
@@ -450,7 +517,9 @@ export abstract class AbstractScrollableElement extends Widget {
 		// Start listening (if necessary)
 		if (shouldListen) {
 			const onMouseWheel = (browserEvent: IMouseWheelEvent) => {
+				consoleObservableLogger.debug(`>>> Entering onMouseWheel(browserEvent=${browserEvent})`);
 				this._onMouseWheel(new StandardWheelEvent(browserEvent));
+				consoleObservableLogger.debug(`<<< Exiting onMouseWheel(browserEvent=${browserEvent})`);
 			};
 
 			this._mouseWheelToDispose.push(dom.addDisposableListener(this._listenOnDomNode, dom.EventType.MOUSE_WHEEL, onMouseWheel, { passive: false }));
@@ -459,6 +528,8 @@ export abstract class AbstractScrollableElement extends Widget {
 
 	private _onMouseWheel(e: StandardWheelEvent): void {
 		if (e.browserEvent?.defaultPrevented) {
+			consoleObservableLogger.debug(`>>> Entering _onMouseWheel(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onMouseWheel(e=${e})`);
 			return;
 		}
 
@@ -577,9 +648,12 @@ export abstract class AbstractScrollableElement extends Widget {
 		this._shouldRender = this._verticalScrollbar.onDidScroll(e) || this._shouldRender;
 
 		if (this._options.useShadows) {
+			consoleObservableLogger.debug(`>>> Entering _onDidScroll(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onDidScroll(e=${e})`);
 			this._shouldRender = true;
 		}
 
+		consoleObservableLogger.debug(`_onDidScroll(e=${e}): this._shouldRender → ${this._shouldRender}`);
 		if (this._revealOnScroll) {
 			this._reveal();
 		}
@@ -595,6 +669,8 @@ export abstract class AbstractScrollableElement extends Widget {
 	 */
 	public renderNow(): void {
 		if (!this._options.lazyRender) {
+			consoleObservableLogger.debug('>>> Entering renderNow()');
+			consoleObservableLogger.debug('<<< Exiting renderNow()');
 			throw new Error('Please use `lazyRender` together with `renderNow`!');
 		}
 
@@ -603,16 +679,20 @@ export abstract class AbstractScrollableElement extends Widget {
 
 	private _render(): void {
 		if (!this._shouldRender) {
+			consoleObservableLogger.debug('>>> Entering _render()');
+			consoleObservableLogger.debug('<<< Exiting _render()');
 			return;
 		}
 
 		this._shouldRender = false;
 
+		consoleObservableLogger.debug(`_render(): this._shouldRender → ${this._shouldRender}`);
 		this._horizontalScrollbar.render();
 		this._verticalScrollbar.render();
 
 		if (this._options.useShadows) {
 			const scrollState = this._scrollable.getCurrentScrollPosition();
+			consoleObservableLogger.debug(`_render(): scrollState → ${scrollState}`);
 			const enableTop = scrollState.scrollTop > 0;
 			const enableLeft = scrollState.scrollLeft > 0;
 
@@ -628,41 +708,55 @@ export abstract class AbstractScrollableElement extends Widget {
 	// -------------------- fade in / fade out --------------------
 
 	private _onDragStart(): void {
+		consoleObservableLogger.debug('>>> Entering _onDragStart()');
 		this._isDragging = true;
 		this._reveal();
+		consoleObservableLogger.debug(`_onDragStart(): this._isDragging → ${this._isDragging}`);
 	}
 
 	private _onDragEnd(): void {
+		consoleObservableLogger.debug('>>> Entering _onDragEnd()');
 		this._isDragging = false;
 		this._hide();
+		consoleObservableLogger.debug(`_onDragEnd(): this._isDragging → ${this._isDragging}`);
 	}
 
 	private _onMouseLeave(e: IMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering _onMouseLeave(e=${e})`);
 		this._mouseIsOver = false;
 		this._hide();
+		consoleObservableLogger.debug(`_onMouseLeave(e=${e}): this._mouseIsOver → ${this._mouseIsOver}`);
 	}
 
 	private _onMouseOver(e: IMouseEvent): void {
+		consoleObservableLogger.debug(`>>> Entering _onMouseOver(e=${e})`);
 		this._mouseIsOver = true;
 		this._reveal();
+		consoleObservableLogger.debug(`_onMouseOver(e=${e}): this._mouseIsOver → ${this._mouseIsOver}`);
 	}
 
 	private _reveal(): void {
+		consoleObservableLogger.debug('>>> Entering _reveal()');
 		this._verticalScrollbar.beginReveal();
 		this._horizontalScrollbar.beginReveal();
 		this._scheduleHide();
+		consoleObservableLogger.debug('<<< Exiting _reveal()');
 	}
 
 	private _hide(): void {
 		if (!this._mouseIsOver && !this._isDragging) {
+			consoleObservableLogger.debug('>>> Entering _hide()');
 			this._verticalScrollbar.beginHide();
 			this._horizontalScrollbar.beginHide();
+			consoleObservableLogger.debug('<<< Exiting _hide()');
 		}
 	}
 
 	private _scheduleHide(): void {
 		if (!this._mouseIsOver && !this._isDragging) {
+			consoleObservableLogger.debug('>>> Entering _scheduleHide()');
 			this._hideTimeout.cancelAndSet(() => this._hide(), HIDE_TIMEOUT);
+			consoleObservableLogger.debug('<<< Exiting _scheduleHide()');
 		}
 	}
 }
@@ -670,6 +764,7 @@ export abstract class AbstractScrollableElement extends Widget {
 export class ScrollableElement extends AbstractScrollableElement {
 
 	constructor(element: HTMLElement, options: ScrollableElementCreationOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(element=${element},options=${options})`);
 		options = options || {};
 		options.mouseWheelSmoothScroll = false;
 		const scrollable = new Scrollable({
@@ -679,13 +774,18 @@ export class ScrollableElement extends AbstractScrollableElement {
 		});
 		super(element, options, scrollable);
 		this._register(scrollable);
+		consoleObservableLogger.debug(`<<< Exiting constructor(element=${element},options=${options})`);
 	}
 
 	public setScrollPosition(update: INewScrollPosition): void {
+		consoleObservableLogger.debug(`>>> Entering setScrollPosition(update=${update})`);
 		this._scrollable.setScrollPositionNow(update);
+		consoleObservableLogger.debug(`<<< Exiting setScrollPosition(update=${update})`);
 	}
 
 	public getScrollPosition(): IScrollPosition {
+		consoleObservableLogger.debug('>>> Entering getScrollPosition()');
+		consoleObservableLogger.debug('<<< Exiting getScrollPosition()');
 		return this._scrollable.getCurrentScrollPosition();
 	}
 }
@@ -726,6 +826,7 @@ export class DomScrollableElement extends AbstractScrollableElement {
 		this._register(scrollable);
 		this._element = element;
 		this._register(this.onScroll((e) => {
+			consoleObservableLogger.debug(`constructor(element=${element},options=${options}): this._element → ${this._element}`);
 			if (e.scrollTopChanged) {
 				this._element.scrollTop = e.scrollTop;
 			}
@@ -745,6 +846,7 @@ export class DomScrollableElement extends AbstractScrollableElement {
 	}
 
 	public scanDomNode(): void {
+		consoleObservableLogger.debug('>>> Entering scanDomNode()');
 		// width, scrollLeft, scrollWidth, height, scrollTop, scrollHeight
 		this.setScrollDimensions({
 			width: this._element.clientWidth,
@@ -756,6 +858,7 @@ export class DomScrollableElement extends AbstractScrollableElement {
 			scrollLeft: this._element.scrollLeft,
 			scrollTop: this._element.scrollTop,
 		});
+		consoleObservableLogger.debug('<<< Exiting scanDomNode()');
 	}
 }
 
@@ -796,6 +899,8 @@ function resolveOptions(opts: ScrollableElementCreationOptions): ScrollableEleme
 
 	// Defaults are different on Macs
 	if (platform.isMacintosh) {
+		consoleObservableLogger.debug(`>>> Entering resolveOptions(opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveOptions(opts=${opts})`);
 		result.className += ' mac';
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ class WelcomeBannerContribution {
 	) {
 		const welcomeBanner = environmentService.options?.welcomeBanner;
 		if (!welcomeBanner) {
+			consoleObservableLogger.debug(`constructor(bannerService=${bannerService},storageService=${storageService},environmentService=${environmentService}): welcomeBanner → ${welcomeBanner}`);
 			return; // welcome banner is not enabled
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,18 +54,25 @@ export class DraggedEditorGroupIdentifier {
 export async function extractTreeDropData(dataTransfer: VSDataTransfer): Promise<Array<IDraggedResourceEditorInput>> {
 	const editors: IDraggedResourceEditorInput[] = [];
 	const resourcesKey = Mimes.uriList.toLowerCase();
+	consoleObservableLogger.debug(`extractTreeDropData(dataTransfer=${dataTransfer}): resourcesKey → ${resourcesKey}`);
 
 	// Data Transfer: Resources
 	if (dataTransfer.has(resourcesKey)) {
+		consoleObservableLogger.debug(`>>> Entering extractTreeDropData(dataTransfer=${dataTransfer})`); const _start = Date.now();
 		try {
 			const asString = await dataTransfer.get(resourcesKey)?.asString();
+			consoleObservableLogger.debug(`extractTreeDropData(dataTransfer=${dataTransfer}): asString → ${asString}`);
 			const rawResourcesData = JSON.stringify(UriList.parse(asString ?? ''));
+			consoleObservableLogger.debug(`extractTreeDropData(dataTransfer=${dataTransfer}): rawResourcesData → ${rawResourcesData}`);
 			editors.push(...createDraggedEditorInputFromRawResourcesData(rawResourcesData));
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in extractTreeDropData(dataTransfer=${dataTransfer}): ${(error as Error).message}`, error);
 			// Invalid transfer
+		consoleObservableLogger.debug(`<<< Exiting extractTreeDropData(dataTransfer=${dataTransfer})`);
 		}
 	}
 
+	consoleObservableLogger.info(`extractTreeDropData(dataTransfer=${dataTransfer}): API call took ${Date.now() - _start} ms`);
 	return editors;
 }
 
@@ -99,6 +107,7 @@ export class ResourcesDropHandler {
 
 	async handleDrop(event: DragEvent, targetWindow: Window, resolveTargetGroup?: () => IEditorGroup | undefined, afterDrop?: (targetGroup: IEditorGroup | undefined) => void, options?: IEditorOptions): Promise<void> {
 		const editors = await this.instantiationService.invokeFunction(accessor => extractEditorsAndFilesDropData(accessor, event));
+		consoleObservableLogger.debug(`handleDrop(event=${event},targetWindow=${targetWindow},resolveTargetGroup=${resolveTargetGroup},afterDrop=${afterDrop},options=${options}): editors → ${editors}`);
 		if (!editors.length) {
 			return;
 		}
@@ -108,9 +117,11 @@ export class ResourcesDropHandler {
 
 		// Check for registered drop handlers
 		const dndRegistry = Registry.as<IDragAndDropContributionRegistry>(Extensions.DragAndDropContribution);
+		consoleObservableLogger.debug(`handleDrop(event=${event},targetWindow=${targetWindow},resolveTargetGroup=${resolveTargetGroup},afterDrop=${afterDrop},options=${options}): dndRegistry → ${dndRegistry}`);
 		for (const { resource } of editors) {
 			if (resource) {
 				const handled = await this.instantiationService.invokeFunction(accessor => dndRegistry.handleResourceDrop(resource, accessor));
+				consoleObservableLogger.debug(`handleDrop(event=${event},targetWindow=${targetWindow},resolveTargetGroup=${resolveTargetGroup},afterDrop=${afterDrop},options=${options}): handled → ${handled}`);
 				if (handled) {
 					return;
 				}
@@ -120,8 +131,10 @@ export class ResourcesDropHandler {
 		// Check for workspace file / folder being dropped if we are allowed to do so
 		if (this.options.allowWorkspaceOpen) {
 			const localFilesAllowedToOpenAsWorkspace = coalesce(editors.filter(editor => editor.allowWorkspaceOpen && editor.resource?.scheme === Schemas.file).map(editor => editor.resource));
+			consoleObservableLogger.debug(`handleDrop(event=${event},targetWindow=${targetWindow},resolveTargetGroup=${resolveTargetGroup},afterDrop=${afterDrop},options=${options}): localFilesAllowedToOpenAsWorkspace → ${localFilesAllowedToOpenAsWorkspace}`);
 			if (localFilesAllowedToOpenAsWorkspace.length > 0) {
 				const isWorkspaceOpening = await this.handleWorkspaceDrop(localFilesAllowedToOpenAsWorkspace);
+				consoleObservableLogger.debug(`handleDrop(event=${event},targetWindow=${targetWindow},resolveTargetGroup=${resolveTargetGroup},afterDrop=${afterDrop},options=${options}): isWorkspaceOpening → ${isWorkspaceOpening}`);
 				if (isWorkspaceOpening) {
 					return; // return early if the drop operation resulted in this window changing to a workspace
 				}
@@ -130,6 +143,7 @@ export class ResourcesDropHandler {
 
 		// Add external ones to recently open list unless dropped resource is a workspace
 		const externalLocalFiles = coalesce(editors.filter(editor => editor.isExternal && editor.resource?.scheme === Schemas.file).map(editor => editor.resource));
+		consoleObservableLogger.debug(`handleDrop(event=${event},targetWindow=${targetWindow},resolveTargetGroup=${resolveTargetGroup},afterDrop=${afterDrop},options=${options}): externalLocalFiles → ${externalLocalFiles}`);
 		if (externalLocalFiles.length) {
 			this.workspacesService.addRecentlyOpened(externalLocalFiles.map(resource => ({ fileUri: resource })));
 		}
@@ -155,6 +169,7 @@ export class ResourcesDropHandler {
 		const folderURIs: IWorkspaceFolderCreationData[] = [];
 
 		await Promise.all(resources.map(async resource => {
+		consoleObservableLogger.debug(`>>> Entering handleWorkspaceDrop(resources=${resources})`);
 
 			// Check for Workspace
 			if (hasWorkspaceFileExtension(resource)) {
@@ -166,11 +181,13 @@ export class ResourcesDropHandler {
 			// Check for Folder
 			try {
 				const stat = await this.fileService.stat(resource);
+				consoleObservableLogger.debug(`handleWorkspaceDrop(resources=${resources}): stat → ${stat}`);
 				if (stat.isDirectory) {
 					toOpen.push({ folderUri: stat.resource });
 					folderURIs.push({ uri: stat.resource });
 				}
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in handleWorkspaceDrop(resources=${resources}): ${(error as Error).message}`, error);
 				// Ignore error
 			}
 		}));
@@ -195,6 +212,7 @@ export class ResourcesDropHandler {
 			await this.workspaceEditingService.createAndEnterWorkspace(folderURIs);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting handleWorkspaceDrop(resources=${resources})`);
 		return true;
 	}
 }
@@ -203,14 +221,19 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resources: URI[]
 export function fillEditorsDragData(accessor: ServicesAccessor, resources: IResourceStat[], event: DragMouseEvent | DragEvent, options?: { disableStandardTransfer: boolean }): void;
 export function fillEditorsDragData(accessor: ServicesAccessor, editors: IEditorIdentifier[], event: DragMouseEvent | DragEvent, options?: { disableStandardTransfer: boolean }): void;
 export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEditors: Array<URI | IResourceStat | IEditorIdentifier>, event: DragMouseEvent | DragEvent, options?: { disableStandardTransfer: boolean }): void {
+	consoleObservableLogger.debug(`>>> Entering fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options})`);
 	if (resourcesOrEditors.length === 0 || !event.dataTransfer) {
 		return;
 	}
 
 	const textFileService = accessor.get(ITextFileService);
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): textFileService → ${textFileService}`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): editorService → ${editorService}`);
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): fileService → ${fileService}`);
 	const labelService = accessor.get(ILabelService);
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): labelService → ${labelService}`);
 
 	// Extract resources from URIs or Editors that
 	// can be handled by the file service
@@ -234,11 +257,14 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 		};
 	}));
 
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): resources → ${resources}`);
 	const fileSystemResources = resources.filter(({ resource }) => fileService.hasProvider(resource));
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): fileSystemResources → ${fileSystemResources}`);
 	if (!options?.disableStandardTransfer) {
 
 		// Text: allows to paste into text-capable areas
 		const lineDelimiter = isWindows ? '\r\n' : '\n';
+		consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): lineDelimiter → ${lineDelimiter}`);
 		event.dataTransfer.setData(DataTransfers.TEXT, fileSystemResources.map(({ resource }) => labelService.getUriLabel(resource, { noPrefix: true })).join(lineDelimiter));
 
 		// Download URL: enables support to drag a tab as file to desktop
@@ -247,8 +273,10 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 		// - only a single file is supported
 		// - only file:/ resources are supported
 		const firstFile = fileSystemResources.find(({ isDirectory }) => !isDirectory);
+		consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): firstFile → ${firstFile}`);
 		if (firstFile) {
 			const firstFileUri = FileAccess.uriToFileUri(firstFile.resource); // enforce `file:` URIs
+			consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): firstFileUri → ${firstFileUri}`);
 			if (firstFileUri.scheme === Schemas.file) {
 				event.dataTransfer.setData(DataTransfers.DOWNLOAD_URL, [Mimes.binary, basename(firstFile.resource), firstFileUri.toString()].join(':'));
 			}
@@ -257,12 +285,14 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 
 	// Resource URLs: allows to drop multiple file resources to a target in VS Code
 	const files = fileSystemResources.filter(({ isDirectory }) => !isDirectory);
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): files → ${files}`);
 	if (files.length) {
 		event.dataTransfer.setData(DataTransfers.RESOURCES, JSON.stringify(files.map(({ resource }) => resource.toString())));
 	}
 
 	// Contributions
 	const contributions = Registry.as<IDragAndDropContributionRegistry>(Extensions.DragAndDropContribution).getAll();
+	consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): contributions → ${contributions}`);
 	for (const contribution of contributions) {
 		contribution.setData(resources, event);
 	}
@@ -277,6 +307,7 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 		let editor: IDraggedResourceEditorInput | undefined = undefined;
 		if (isEditorIdentifier(resourceOrEditor)) {
 			const untypedEditor = resourceOrEditor.editor.toUntyped({ preserveViewState: resourceOrEditor.groupId });
+			consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): untypedEditor → ${untypedEditor}`);
 			if (untypedEditor) {
 				editor = { ...untypedEditor, resource: EditorResourceAccessor.getCanonicalUri(untypedEditor) };
 			}
@@ -292,6 +323,7 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 			};
 		}
 
+		consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): editor → ${editor}`);
 		if (!editor) {
 			continue; // skip over editors that cannot be transferred via dnd
 		}
@@ -304,6 +336,7 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 			const resource = editor.resource;
 			if (resource) {
 				const textFileModel = textFileService.files.get(resource);
+				consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): textFileModel → ${textFileModel}`);
 				if (textFileModel) {
 
 					// language
@@ -328,8 +361,10 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 						...editor.options,
 						viewState: (() => {
 							for (const visibleEditorPane of editorService.visibleEditorPanes) {
+								consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): editor.options → ${editor.options}`);
 								if (isEqual(visibleEditorPane.input.resource, resource)) {
 									const viewState = visibleEditorPane.getViewState();
+									consoleObservableLogger.debug(`fillEditorsDragData(accessor=${accessor},resourcesOrEditors=${resourcesOrEditors},event=${event},options=${options}): viewState → ${viewState}`);
 									if (viewState) {
 										return viewState;
 									}
@@ -380,6 +415,7 @@ export function fillEditorsDragData(accessor: ServicesAccessor, resourcesOrEdito
 		}
 		event.dataTransfer.setData(DataTransfers.INTERNAL_URI_LIST, UriList.create(uriListEntries));
 	}
+	consoleObservableLogger.debug(`<<< Exiting fillEditorsDragData(accessor=${accessor},resources=${resources},event=${event},options=${options})`);
 }
 
 //#endregion
@@ -411,7 +447,9 @@ export class CompositeDragAndDropData implements IDragAndDropData {
 	constructor(private type: 'view' | 'composite', private id: string) { }
 
 	update(dataTransfer: DataTransfer): void {
+		consoleObservableLogger.debug(`>>> Entering update(dataTransfer=${dataTransfer})`);
 		// no-op
+		consoleObservableLogger.debug(`<<< Exiting update(dataTransfer=${dataTransfer})`);
 	}
 
 	getData(): {
@@ -467,22 +505,29 @@ export class CompositeDragAndDropObserver extends Disposable {
 
 	private constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this._register(this.onDragEnd.event(e => {
 			const id = e.dragAndDropData.getData().id;
+			consoleObservableLogger.debug(`constructor(): id → ${id}`);
 			const type = e.dragAndDropData.getData().type;
+			consoleObservableLogger.debug(`constructor(): type → ${type}`);
 			const data = this.readDragData(type);
+			consoleObservableLogger.debug(`constructor(): data → ${data}`);
 			if (data?.getData().id === id) {
 				this.transferData.clearData(type === 'view' ? DraggedViewIdentifier.prototype : DraggedCompositeIdentifier.prototype);
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 		}));
 	}
 
 	private readDragData(type: ViewType): CompositeDragAndDropData | undefined {
 		if (this.transferData.hasData(type === 'view' ? DraggedViewIdentifier.prototype : DraggedCompositeIdentifier.prototype)) {
+			consoleObservableLogger.debug(`>>> Entering readDragData(type=${type})`);
 			const data = this.transferData.getData(type === 'view' ? DraggedViewIdentifier.prototype : DraggedCompositeIdentifier.prototype);
 			if (data?.[0]) {
 				return new CompositeDragAndDropData(type, data[0].id);
+			consoleObservableLogger.debug(`<<< Exiting readDragData(type=${type})`);
 			}
 		}
 
@@ -490,11 +535,14 @@ export class CompositeDragAndDropObserver extends Disposable {
 	}
 
 	private writeDragData(id: string, type: ViewType): void {
+		consoleObservableLogger.debug(`>>> Entering writeDragData(id=${id},type=${type})`);
 		this.transferData.setData([type === 'view' ? new DraggedViewIdentifier(id) : new DraggedCompositeIdentifier(id)], type === 'view' ? DraggedViewIdentifier.prototype : DraggedCompositeIdentifier.prototype);
+		consoleObservableLogger.debug(`<<< Exiting writeDragData(id=${id},type=${type})`);
 	}
 
 	registerTarget(element: HTMLElement, callbacks: ICompositeDragAndDropObserverCallbacks): IDisposable {
 		const disposableStore = new DisposableStore();
+		consoleObservableLogger.debug(`>>> Entering registerTarget(element=${element},callbacks=${callbacks})`);
 		disposableStore.add(new DragAndDropObserver(element, {
 			onDragEnter: e => {
 				e.preventDefault();
@@ -530,12 +578,14 @@ export class CompositeDragAndDropObserver extends Disposable {
 
 				if (callbacks.onDragOver) {
 					const data = this.readDragData('composite') || this.readDragData('view');
+					consoleObservableLogger.debug(`registerTarget(element=${element},callbacks=${callbacks}): data → ${data}`);
 					if (!data) {
 						return;
 					}
 
 					callbacks.onDragOver({ eventData: e, dragAndDropData: data });
 				}
+				consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 			}
 		}));
 
@@ -551,14 +601,17 @@ export class CompositeDragAndDropObserver extends Disposable {
 			}, this, disposableStore);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting registerTarget(element=${element},callbacks=${callbacks})`);
 		return this._register(disposableStore);
 	}
 
 	registerDraggable(element: HTMLElement, draggedItemProvider: () => { type: ViewType; id: string }, callbacks: ICompositeDragAndDropObserverCallbacks): IDisposable {
 		element.draggable = true;
 
+		consoleObservableLogger.debug(`registerDraggable(element=${element},draggedItemProvider=${draggedItemProvider},callbacks=${callbacks}): element.draggable → ${element.draggable}`);
 		const disposableStore = new DisposableStore();
 
+		consoleObservableLogger.debug(`>>> Entering registerDraggable(element=${element},draggedItemProvider=${draggedItemProvider},callbacks=${callbacks})`);
 		disposableStore.add(new DragAndDropObserver(element, {
 			onDragStart: e => {
 				const { id, type } = draggedItemProvider();
@@ -567,6 +620,8 @@ export class CompositeDragAndDropObserver extends Disposable {
 				e.dataTransfer?.setDragImage(element, 0, 0);
 
 				this.onDragStart.fire({ eventData: e, dragAndDropData: this.readDragData(type)! });
+				consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
+				consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 			},
 			onDragEnd: e => {
 				const { type } = draggedItemProvider();
@@ -613,12 +668,14 @@ export class CompositeDragAndDropObserver extends Disposable {
 			onDragOver: e => {
 				if (callbacks.onDragOver) {
 					const data = this.readDragData('composite') || this.readDragData('view');
+					consoleObservableLogger.debug(`registerDraggable(element=${element},draggedItemProvider=${draggedItemProvider},callbacks=${callbacks}): data → ${data}`);
 					if (!data) {
 						return;
 					}
 
 					callbacks.onDragOver({ eventData: e, dragAndDropData: data });
 				}
+				consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 			}
 		}));
 
@@ -634,16 +691,19 @@ export class CompositeDragAndDropObserver extends Disposable {
 			}, this, disposableStore);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting registerDraggable(element=${element},draggedItemProvider=${draggedItemProvider},callbacks=${callbacks})`);
 		return this._register(disposableStore);
 	}
 }
 
 export function toggleDropEffect(dataTransfer: DataTransfer | null, dropEffect: 'none' | 'copy' | 'link' | 'move', shouldHaveIt: boolean) {
+	consoleObservableLogger.debug(`>>> Entering toggleDropEffect(dataTransfer=${dataTransfer},dropEffect=${dropEffect},shouldHaveIt=${shouldHaveIt})`);
 	if (!dataTransfer) {
 		return;
 	}
 
 	dataTransfer.dropEffect = shouldHaveIt ? dropEffect : 'none';
+	consoleObservableLogger.debug(`toggleDropEffect(dataTransfer=${dataTransfer},dropEffect=${dropEffect},shouldHaveIt=${shouldHaveIt}): dataTransfer.dropEffect → ${dataTransfer.dropEffect}`);
 }
 
 export class ResourceListDnDHandler<T> implements IListDragAndDrop<T> {
@@ -653,21 +713,30 @@ export class ResourceListDnDHandler<T> implements IListDragAndDrop<T> {
 	) { }
 
 	getDragURI(element: T): string | null {
+		consoleObservableLogger.debug(`>>> Entering getDragURI(element=${element})`);
 		const resource = this.toResource(element);
+		consoleObservableLogger.debug(`getDragURI(element=${element}): resource → ${resource}`);
+		consoleObservableLogger.debug(`<<< Exiting getDragURI(element=${element})`);
 		return resource ? resource.toString() : null;
 	}
 
 	getDragLabel(elements: T[]): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDragLabel(elements=${elements})`);
 		const resources = coalesce(elements.map(this.toResource));
+		consoleObservableLogger.debug(`getDragLabel(elements=${elements}): resources → ${resources}`);
+		consoleObservableLogger.debug(`<<< Exiting getDragLabel(elements=${elements})`);
 		return resources.length === 1 ? basename(resources[0]) : resources.length > 1 ? String(resources.length) : undefined;
 	}
 
 	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
 		const resources: URI[] = [];
 		const elements = (data as ElementsDragAndDropData<T>).elements;
+		consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): elements → ${elements}`);
 		for (const element of elements) {
+			consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
 			const resource = this.toResource(element);
 			if (resource) {
+				consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): resource → ${resource}`);
 				resources.push(resource);
 			}
 		}
@@ -675,14 +744,19 @@ export class ResourceListDnDHandler<T> implements IListDragAndDrop<T> {
 		if (resources.length) {
 			// Apply some datatransfer types to allow for dragging the element outside of the application
 			this.instantiationService.invokeFunction(accessor => fillEditorsDragData(accessor, resources, originalEvent));
+			consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 		}
 	}
 
 	protected onWillDragElements(elements: readonly T[], originalEvent: DragEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onWillDragElements(elements=${elements},originalEvent=${originalEvent})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting onWillDragElements(elements=${elements},originalEvent=${originalEvent})`);
 	}
 
 	onDragOver(data: IDragAndDropData, targetElement: T, targetIndex: number, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): boolean | ITreeDragOverReaction {
+		consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},targetElement=${targetElement},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 		return false;
 	}
 
@@ -707,7 +781,9 @@ class GlobalWindowDraggedOverTracker extends Disposable {
 
 	private registerListeners(): void {
 		this._register(Event.runAndSubscribe(onDidRegisterWindow, ({ window, disposables }) => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			disposables.add(addDisposableListener(window, EventType.DRAG_OVER, () => this.markDraggedOver(false), true));
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			disposables.add(addDisposableListener(window, EventType.DRAG_LEAVE, () => this.clearDraggedOver(false), true));
 		}, { window: mainWindow, disposables: this._store }));
 
@@ -725,11 +801,14 @@ class GlobalWindowDraggedOverTracker extends Disposable {
 
 	private markDraggedOver(fromBroadcast: boolean): void {
 		if (this.draggedOver === true) {
+			consoleObservableLogger.debug(`>>> Entering markDraggedOver(fromBroadcast=${fromBroadcast})`);
+			consoleObservableLogger.debug(`<<< Exiting markDraggedOver(fromBroadcast=${fromBroadcast})`);
 			return; // alrady marked
 		}
 
 		this.draggedOver = true;
 
+		consoleObservableLogger.debug(`markDraggedOver(fromBroadcast=${fromBroadcast}): this.draggedOver → ${this.draggedOver}`);
 		if (!fromBroadcast) {
 			this.broadcaster.postData(true);
 		}
@@ -737,11 +816,14 @@ class GlobalWindowDraggedOverTracker extends Disposable {
 
 	private clearDraggedOver(fromBroadcast: boolean): void {
 		if (this.draggedOver === false) {
+			consoleObservableLogger.debug(`>>> Entering clearDraggedOver(fromBroadcast=${fromBroadcast})`);
+			consoleObservableLogger.debug(`<<< Exiting clearDraggedOver(fromBroadcast=${fromBroadcast})`);
 			return; // alrady cleared
 		}
 
 		this.draggedOver = false;
 
+		consoleObservableLogger.debug(`clearDraggedOver(fromBroadcast=${fromBroadcast}): this.draggedOver → ${this.draggedOver}`);
 		if (!fromBroadcast) {
 			this.broadcaster.postData(false);
 		}
@@ -755,5 +837,7 @@ const globalDraggedOverTracker = new GlobalWindowDraggedOverTracker();
  * the opened windows (main windows and auxiliary windows).
  */
 export function isWindowDraggedOver(): boolean {
+	consoleObservableLogger.debug('>>> Entering isWindowDraggedOver()');
+	consoleObservableLogger.debug('<<< Exiting isWindowDraggedOver()');
 	return globalDraggedOverTracker.isDraggedOver;
 }

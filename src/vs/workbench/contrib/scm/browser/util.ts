@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,63 +24,93 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { SCMArtifactGroupTreeElement, SCMArtifactTreeElement } from '../common/artifact.js';
 
 export function isSCMViewService(element: unknown): element is ISCMViewService {
+	consoleObservableLogger.debug(`>>> Entering isSCMViewService(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMViewService(element=${element})`);
 	return Array.isArray((element as ISCMViewService).repositories) && Array.isArray((element as ISCMViewService).visibleRepositories);
 }
 
 export function isSCMRepository(element: unknown): element is ISCMRepository {
+	consoleObservableLogger.debug(`>>> Entering isSCMRepository(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMRepository(element=${element})`);
 	return !!(element as ISCMRepository).provider && !!(element as ISCMRepository).input;
 }
 
 export function isSCMInput(element: unknown): element is ISCMInput {
+	consoleObservableLogger.debug(`>>> Entering isSCMInput(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMInput(element=${element})`);
 	return !!(element as ISCMInput).validateInput && typeof (element as ISCMInput).value === 'string';
 }
 
 export function isSCMActionButton(element: unknown): element is ISCMActionButton {
+	consoleObservableLogger.debug(`>>> Entering isSCMActionButton(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMActionButton(element=${element})`);
 	return (element as ISCMActionButton).type === 'actionButton';
 }
 
 export function isSCMResourceGroup(element: unknown): element is ISCMResourceGroup {
+	consoleObservableLogger.debug(`>>> Entering isSCMResourceGroup(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMResourceGroup(element=${element})`);
 	return !!(element as ISCMResourceGroup).provider && !!(element as ISCMResourceGroup).resources;
 }
 
 export function isSCMResource(element: unknown): element is ISCMResource {
+	consoleObservableLogger.debug(`>>> Entering isSCMResource(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMResource(element=${element})`);
 	return !!(element as ISCMResource).sourceUri && isSCMResourceGroup((element as ISCMResource).resourceGroup);
 }
 
 export function isSCMResourceNode(element: unknown): element is IResourceNode<ISCMResource, ISCMResourceGroup> {
+	consoleObservableLogger.debug(`>>> Entering isSCMResourceNode(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMResourceNode(element=${element})`);
 	return ResourceTree.isResourceNode(element) && isSCMResourceGroup(element.context);
 }
 
 export function isSCMHistoryItemViewModelTreeElement(element: unknown): element is SCMHistoryItemViewModelTreeElement {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemViewModelTreeElement(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemViewModelTreeElement(element=${element})`);
 	return (element as SCMHistoryItemViewModelTreeElement).type === 'historyItemViewModel';
 }
 
 export function isSCMHistoryItemLoadMoreTreeElement(element: unknown): element is SCMHistoryItemLoadMoreTreeElement {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemLoadMoreTreeElement(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemLoadMoreTreeElement(element=${element})`);
 	return (element as SCMHistoryItemLoadMoreTreeElement).type === 'historyItemLoadMore';
 }
 
 export function isSCMHistoryItemChangeViewModelTreeElement(element: unknown): element is SCMHistoryItemChangeViewModelTreeElement {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemChangeViewModelTreeElement(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemChangeViewModelTreeElement(element=${element})`);
 	return (element as SCMHistoryItemChangeViewModelTreeElement).type === 'historyItemChangeViewModel';
 }
 
 export function isSCMHistoryItemChangeNode(element: unknown): element is IResourceNode<ISCMHistoryItem, SCMHistoryItemChangeViewModelTreeElement> {
+	consoleObservableLogger.debug(`>>> Entering isSCMHistoryItemChangeNode(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMHistoryItemChangeNode(element=${element})`);
 	return ResourceTree.isResourceNode(element) && isSCMHistoryItemViewModelTreeElement(element.context);
 }
 
 export function isSCMArtifactGroupTreeElement(element: unknown): element is SCMArtifactGroupTreeElement {
+	consoleObservableLogger.debug(`>>> Entering isSCMArtifactGroupTreeElement(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMArtifactGroupTreeElement(element=${element})`);
 	return (element as SCMArtifactGroupTreeElement).type === 'artifactGroup';
 }
 
 export function isSCMArtifactNode(element: unknown): element is IResourceNode<SCMArtifactTreeElement, SCMArtifactGroupTreeElement> {
+	consoleObservableLogger.debug(`>>> Entering isSCMArtifactNode(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMArtifactNode(element=${element})`);
 	return ResourceTree.isResourceNode(element) && isSCMArtifactGroupTreeElement(element.context);
 }
 
 export function isSCMArtifactTreeElement(element: unknown): element is SCMArtifactTreeElement {
+	consoleObservableLogger.debug(`>>> Entering isSCMArtifactTreeElement(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isSCMArtifactTreeElement(element=${element})`);
 	return (element as SCMArtifactTreeElement).type === 'artifact';
 }
 
 const compareActions = (a: IAction, b: IAction) => {
+	consoleObservableLogger.debug(`>>> Entering compareActions(a=${a},b=${b})`);
 	if (a instanceof MenuItemAction && b instanceof MenuItemAction) {
+	consoleObservableLogger.debug(`<<< Exiting compareActions(a=${a},b=${b})`);
 		return a.id === b.id && a.enabled === b.enabled && a.hideActions?.isHidden === b.hideActions?.isHidden;
 	}
 
@@ -91,6 +122,7 @@ export function connectPrimaryMenu(menu: IMenu, callback: (primary: IAction[], s
 	let cachedSecondary: IAction[] = [];
 
 	const updateActions = () => {
+		consoleObservableLogger.debug('>>> Entering updateActions()');
 		const { primary, secondary } = getActionBarActions(menu.getActions({ arg, shouldForwardArgs: true }), primaryGroup);
 
 		if (equals(cachedPrimary, primary, compareActions) && equals(cachedSecondary, secondary, compareActions)) {
@@ -101,6 +133,7 @@ export function connectPrimaryMenu(menu: IMenu, callback: (primary: IAction[], s
 		cachedSecondary = secondary;
 
 		callback(primary, secondary);
+		consoleObservableLogger.debug('<<< Exiting updateActions()');
 	};
 
 	updateActions();
@@ -109,6 +142,8 @@ export function connectPrimaryMenu(menu: IMenu, callback: (primary: IAction[], s
 }
 
 export function collectContextMenuActions(menu: IMenu, arg?: unknown): IAction[] {
+	consoleObservableLogger.debug(`>>> Entering collectContextMenuActions(menu=${menu},arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting collectContextMenuActions(menu=${menu},arg=${arg})`);
 	return getContextMenuActions(menu.getActions({ arg, shouldForwardArgs: true }), 'inline').secondary;
 }
 
@@ -120,12 +155,16 @@ export class StatusBarAction extends Action {
 		private commandService: ICommandService
 	) {
 		super(`statusbaraction{${command.id}}`, getStatusBarCommandGenericName(command), '', true);
+		consoleObservableLogger.debug(`>>> Entering constructor(command=${command},commandService=${commandService})`);
 
 		this.commandTitle = command.title;
 		this.tooltip = command.tooltip || '';
+		consoleObservableLogger.debug(`constructor(command=${command},commandService=${commandService}): this.tooltip → ${this.tooltip}`);
 	}
 
 	override run(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering run()');
+		consoleObservableLogger.debug('<<< Exiting run()');
 		return this.commandService.executeCommand(this.command.id, ...(this.command.arguments || []));
 	}
 }
@@ -135,36 +174,47 @@ class StatusBarActionViewItem extends ActionViewItem {
 
 	constructor(action: StatusBarAction, options: IBaseActionViewItemOptions) {
 		super(null, action, { ...options, icon: false, label: true });
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options})`);
 		this._commandTitle = action.commandTitle;
+		consoleObservableLogger.debug(`constructor(action=${action},options=${options}): this._commandTitle → ${this._commandTitle}`);
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		container.classList.add('scm-status-bar-action');
 		super.render(container);
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override updateLabel(): void {
 		if (this.options.label && this.label) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
 			// Convert text nodes to span elements to enable
 			// text overflow on the left hand side of the label
 			const elements = renderLabelWithIcons(this._commandTitle ?? this.action.label)
 				.map(element => {
 					if (typeof element === 'string') {
+						consoleObservableLogger.debug(`updateLabel(): elements → ${elements}`);
 						const span = document.createElement('span');
+						consoleObservableLogger.debug(`updateLabel(): span → ${span}`);
 						span.textContent = element;
+						consoleObservableLogger.debug(`updateLabel(): span.textContent → ${span.textContent}`);
 						return span;
 					}
 					return element;
 				});
 
 			reset(this.label, ...elements);
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 		}
 	}
 }
 
 export function getActionViewItemProvider(instaService: IInstantiationService): IActionViewItemProvider {
 	return (action, options) => {
+	consoleObservableLogger.debug(`>>> Entering getActionViewItemProvider(instaService=${instaService})`);
 		if (action instanceof StatusBarAction) {
+			consoleObservableLogger.debug(`<<< Exiting getActionViewItemProvider(instaService=${instaService})`);
 			return new StatusBarActionViewItem(action, options);
 		}
 
@@ -173,14 +223,20 @@ export function getActionViewItemProvider(instaService: IInstantiationService): 
 }
 
 export function getProviderKey(provider: ISCMProvider): string {
+	consoleObservableLogger.debug(`>>> Entering getProviderKey(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting getProviderKey(provider=${provider})`);
 	return `${provider.providerId}:${provider.label}${provider.rootUri ? `:${provider.rootUri.toString()}` : ''}`;
 }
 
 export function getRepositoryResourceCount(provider: ISCMProvider): number {
+	consoleObservableLogger.debug(`>>> Entering getRepositoryResourceCount(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting getRepositoryResourceCount(provider=${provider})`);
 	return provider.groups.reduce<number>((r, g) => r + g.resources.length, 0);
 }
 
 export function getHistoryItemEditorTitle(historyItem: ISCMHistoryItem): string {
+	consoleObservableLogger.debug(`>>> Entering getHistoryItemEditorTitle(historyItem=${historyItem})`);
+	consoleObservableLogger.debug(`<<< Exiting getHistoryItemEditorTitle(historyItem=${historyItem})`);
 	return `${historyItem.displayId ?? historyItem.id} - ${historyItem.subject}`;
 }
 
@@ -209,8 +265,10 @@ export function getStatusBarCommandGenericName(command: Command): string | undef
 	// Get a generic name for the status bar action, derive this from the first
 	// command argument which is in the form of "<extension>.<command>/<number>"
 	if (typeof command.arguments?.[0] === 'string') {
+		consoleObservableLogger.debug(`>>> Entering getStatusBarCommandGenericName(command=${command})`);
 		const lastIndex = command.arguments[0].lastIndexOf('/');
 
+		consoleObservableLogger.debug(`getStatusBarCommandGenericName(command=${command}): lastIndex → ${lastIndex}`);
 		genericName = lastIndex !== -1
 			? command.arguments[0].substring(0, lastIndex)
 			: command.arguments[0];
@@ -224,6 +282,7 @@ export function getStatusBarCommandGenericName(command: Command): string | undef
 		}
 
 		// Capitalize first letter
+		consoleObservableLogger.debug(`<<< Exiting getStatusBarCommandGenericName(command=${command})`);
 		genericName = genericName[0].toLocaleUpperCase() + genericName.slice(1);
 	}
 

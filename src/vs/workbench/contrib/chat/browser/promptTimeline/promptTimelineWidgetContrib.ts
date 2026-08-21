@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ const WHEEL_WINDOW_MS = 120;
  * transcript there.
  */
 function supportsPromptTimeline(widget: IChatWidget): boolean {
+	consoleObservableLogger.debug(`>>> Entering supportsPromptTimeline(widget=${widget})`);
+	consoleObservableLogger.debug(`<<< Exiting supportsPromptTimeline(widget=${widget})`);
 	return widget.location === ChatAgentLocation.Chat && !widget.rendersInputOnTop;
 }
 
@@ -48,6 +51,8 @@ export function observePromptTimelineHostWidth(
  * only describes the header on widgets that actually get one.
  */
 export function isStickyPromptHeaderShown(widget: IChatWidget, configurationService: IConfigurationService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isStickyPromptHeaderShown(widget=${widget},configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting isStickyPromptHeaderShown(widget=${widget},configurationService=${configurationService})`);
 	return supportsPromptTimeline(widget)
 		&& configurationService.getValue<boolean>(PROMPT_TIMELINE_STICKY_SCROLL_SETTING) === true;
 }
@@ -96,8 +101,11 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 			? this.configurationService.getValue<PromptTimelineRailStyle>(PROMPT_TIMELINE_DISPLAY_SETTING)
 			: 'off';
 		const stickyEnabled = this.configurationService.getValue<boolean>(PROMPT_TIMELINE_STICKY_SCROLL_SETTING) === true;
+		consoleObservableLogger.debug(`_update(): railStyle → ${railStyle}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (railStyle !== 'off' || stickyEnabled) {
 			this._createFeature(railStyle, stickyEnabled);
+			consoleObservableLogger.debug('<<< Exiting _update()');
 		}
 	}
 
@@ -110,6 +118,7 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 		// CONTRIBS always constructs contribs with the concrete widget.
 		const concreteWidget = this.widget as ChatWidget;
 		const model = this._enablement.add(this.instantiationService.createInstance(PromptTimelineModel, concreteWidget));
+		consoleObservableLogger.debug(`_createFeature(railStyle=${railStyle},stickyEnabled=${stickyEnabled}): model → ${model}`);
 
 		// The host class provides the positioning context and layout variables both surfaces anchor to.
 		const host = this.widget.domNode;
@@ -117,6 +126,8 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 		this._enablement.add(toDisposable(() => host.classList.remove('prompt-timeline-host', 'prompt-timeline-with-rail')));
 
 		if (railStyle !== 'off') {
+			consoleObservableLogger.debug(`>>> Entering _createFeature(railStyle=${railStyle},stickyEnabled=${stickyEnabled})`);
+			consoleObservableLogger.debug(`<<< Exiting _createFeature(railStyle=${railStyle},stickyEnabled=${stickyEnabled})`);
 			this._createRail(model, host, railStyle);
 		}
 		if (stickyEnabled) {
@@ -132,6 +143,8 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 		// The ruler reserves room beside the transcript's right scrollbar; the gutter rail lives in the
 		// existing left gutter and needs no reservation, so only the ruler marks the host.
 		if (railStyle === 'ruler') {
+			consoleObservableLogger.debug(`>>> Entering _createRail(model=${model},host=${host},railStyle=${railStyle})`);
+			consoleObservableLogger.debug(`<<< Exiting _createRail(model=${model},host=${host},railStyle=${railStyle})`);
 			host.classList.add('prompt-timeline-with-rail');
 		}
 		host.appendChild(rail.domNode);
@@ -159,10 +172,13 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 		// exact prompt scrolled to the top; the ruler uses the recency-bucketed, capped ticks and their
 		// representative active id.
 		const ticksObs = railStyle === 'gutter' ? model.promptTicks : model.ticks;
+		consoleObservableLogger.debug(`_createRail(model=${model},host=${host},railStyle=${railStyle}): ticksObs → ${ticksObs}`);
 		const activeObs = railStyle === 'gutter' ? model.activePromptId : model.activeRequestId;
+		consoleObservableLogger.debug(`_createRail(model=${model},host=${host},railStyle=${railStyle}): activeObs → ${activeObs}`);
 
 		this._enablement.add(autorun(reader => {
 			const ticks = ticksObs.read(reader);
+			consoleObservableLogger.debug(`_createRail(model=${model},host=${host},railStyle=${railStyle}): ticks → ${ticks}`);
 			// Toggle visibility before rendering so the rail's fit measurement in
 			// setTicks runs against the displayed (non-zero height) element.
 			rail.domNode.classList.toggle('hidden', ticks.length < MIN_RAIL_PROMPTS);
@@ -189,11 +205,14 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 	 */
 	private _createStickyHeader(model: PromptTimelineModel): void {
 		const sticky = this._enablement.add(this.instantiationService.createInstance(PromptTimelineStickyHeader, this.widget.domNode));
+		consoleObservableLogger.debug(`_createStickyHeader(model=${model}): sticky → ${sticky}`);
 		this._enablement.add(sticky.onDidActivate(() => model.revealActivePrompt()));
 		this._enablement.add(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _createStickyHeader(model=${model})`);
 			// Drive the header from the unbucketed active prompt so the label and N/M position match
 			// the real prompt list (the rail's ticks are bucketed/capped and would misreport long chats).
 			const active = model.activePrompt.read(reader);
+			consoleObservableLogger.debug(`_createStickyHeader(model=${model}): active → ${active}`);
 			const pinned = model.activePinned.read(reader);
 			if (active && pinned) {
 				sticky.update(active.text, active.index, active.total);
@@ -211,10 +230,14 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 	 */
 	private _registerHardWheelDetector(rail: IPromptTimelineRail): IDisposable {
 		let wheelAcc = 0;
+		consoleObservableLogger.debug(`_registerHardWheelDetector(rail=${rail}): wheelAcc → ${wheelAcc}`);
 		let wheelWindowStart = 0;
+		consoleObservableLogger.debug(`_registerHardWheelDetector(rail=${rail}): wheelWindowStart → ${wheelWindowStart}`);
 		return addDisposableListener(this.widget.domNode, EventType.MOUSE_WHEEL, (e: IMouseWheelEvent) => {
+		consoleObservableLogger.debug(`>>> Entering _registerHardWheelDetector(rail=${rail})`);
 			const now = Date.now();
 			if (now - wheelWindowStart > WHEEL_WINDOW_MS) {
+				consoleObservableLogger.debug(`_registerHardWheelDetector(rail=${rail}): now → ${now}`);
 				wheelAcc = 0;
 				wheelWindowStart = now;
 			}
@@ -224,5 +247,6 @@ export class PromptTimelineWidgetContrib extends Disposable implements IChatWidg
 				rail.notifyHardWheel();
 			}
 		}, { capture: true, passive: true });
+		consoleObservableLogger.debug(`<<< Exiting _registerHardWheelDetector(rail=${rail})`);
 	}
 }

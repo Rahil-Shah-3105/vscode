@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,6 +83,8 @@ export abstract class AbstractChatResponseFileChangesService extends Disposable 
 
 	registerProvider(chatSessionType: string, provider: IChatResponseFileChangesProvider): IDisposable {
 		if (this._providers.has(chatSessionType)) {
+			consoleObservableLogger.debug(`>>> Entering registerProvider(chatSessionType=${chatSessionType},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProvider(chatSessionType=${chatSessionType},provider=${provider})`);
 			throw new Error(`A chat response file changes provider is already registered for session type '${chatSessionType}'`);
 		}
 		this._providers.set(chatSessionType, provider);
@@ -93,12 +96,18 @@ export abstract class AbstractChatResponseFileChangesService extends Disposable 
 	}
 
 	getChangesForRequest(sessionResource: URI, requestId: string): IObservable<readonly IEditSessionEntryDiff[]> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId})`);
 		const provider = this._providers.get(getChatSessionType(sessionResource));
+		consoleObservableLogger.debug(`getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId}): provider → ${provider}`);
+		consoleObservableLogger.debug(`<<< Exiting getChangesForRequest(sessionResource=${sessionResource},requestId=${requestId})`);
 		return provider?.getChangesForRequest(sessionResource, requestId);
 	}
 
 	getFileEditsForRequest(sessionResource: URI, requestId: string): IObservable<readonly IChatResponseFileEdit[]> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId})`);
 		const provider = this._providers.get(getChatSessionType(sessionResource));
+		consoleObservableLogger.debug(`getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId}): provider → ${provider}`);
+		consoleObservableLogger.debug(`<<< Exiting getFileEditsForRequest(sessionResource=${sessionResource},requestId=${requestId})`);
 		return provider?.getFileEditsForRequest?.(sessionResource, requestId);
 	}
 

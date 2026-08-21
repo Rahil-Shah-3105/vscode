@@ -26,6 +26,7 @@ import { AgentHostLaunchKind, AgentHostLaunchKindEnvVar, telemetryLevelToAgentHo
 import { AgentHostClaudeAgentEnabledSettingId, AgentHostCodexAgentBinaryArgsSettingId, AgentHostCodexAgentEnabledSettingId, AgentHostCodexAgentSdkRootSettingId, AgentHostCodexAgentCodexHomeSettingId, AgentHostIpcChannels, AgentHostOTelCaptureContentSettingId, AgentHostOTelDbSpanExporterEnabledSettingId, AgentHostOTelEnabledSettingId, AgentHostOTelExporterTypeSettingId, AgentHostOTelOtlpEndpointSettingId, AgentHostOTelOtlpProtocolSettingId, AgentHostOTelOutfileSettingId, AgentHostOTelResourceAttributesSettingId, AgentHostOTelServiceNameSettingId, AgentHostOTelPolicyIpcChannel, AgentHostRestartIpcChannel, AgentHostWillRestartIpcChannel, buildAgentHostOTelEnv, buildAgentSdkEnv, IAgentHostManagementService, IAgentHostOTelSettings, sanitizeAgentHostOTelPolicySettings } from '../common/agentService.js';
 import { deepClone } from '../../../base/common/objects.js';
 import '../common/agentHostStarter.config.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ElectronAgentHostStarter extends Disposable implements IAgentHostStarter {
 
@@ -71,7 +72,9 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 		// Capture the enterprise OTel policy the renderer forwards before it requests a
 		// connection (FIFO per sender ensures this lands before the spawn in `start()`).
 		const onOTelPolicy = (_e: IpcMainEvent, policy: unknown) => {
+			consoleObservableLogger.debug(`>>> Entering onOTelPolicy(_e=${_e},policy=${policy})`);
 			this._otelPolicyFromRenderer = sanitizeAgentHostOTelPolicySettings(policy);
+			consoleObservableLogger.debug(`<<< Exiting onOTelPolicy(_e=${_e},policy=${policy})`);
 		};
 		validatedIpcMain.on(AgentHostOTelPolicyIpcChannel, onOTelPolicy);
 		this._register(toDisposable(() => {
@@ -86,8 +89,10 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 		}));
 
 		const onRestart = () => {
+			consoleObservableLogger.debug('>>> Entering onRestart()');
 			this._notifyWindowsWillRestart();
 			this._onRequestRestart.fire();
+			consoleObservableLogger.debug('<<< Exiting onRestart()');
 		};
 		validatedIpcMain.on(AgentHostRestartIpcChannel, onRestart);
 		this._register(toDisposable(() => {
@@ -97,10 +102,14 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 
 	async start(): Promise<IAgentHostConnection> {
 		if (this.utilityProcess) {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.error('Exception in start():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting start()');
 			throw new Error('Agent Host utility process is already running.');
 		}
 
 		const inspectParams = parseAgentHostDebugPort(this._environmentMainService.args, this._environmentMainService.isBuilt);
+		consoleObservableLogger.debug(`start(): inspectParams → ${inspectParams}`);
 		const execArgv = inspectParams.port ? [
 			'--nolazy',
 			`--inspect${inspectParams.break ? '-brk' : ''}=${inspectParams.port}`
@@ -109,6 +118,7 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 		// Resolve user shell environment so spawned tools/terminals inherit
 		// PATH and other vars from the user's login shell (macOS/Linux GUI launches).
 		const shellEnv = await this._resolveShellEnv();
+		consoleObservableLogger.debug(`start(): shellEnv → ${shellEnv}`);
 		if (this._store.isDisposed) {
 			throw new Error('Agent Host starter was disposed during startup.');
 		}
@@ -147,6 +157,7 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 			serviceName: policyValue<string>(AgentHostOTelServiceNameSettingId),
 			resourceAttributes: policyValue<Record<string, string>>(AgentHostOTelResourceAttributesSettingId),
 		};
+		consoleObservableLogger.debug(`start(): policyValue → ${policyValue}`);
 		const otelEnv = buildAgentHostOTelEnv({
 			enabled: this._configurationService.getValue<boolean>(AgentHostOTelEnabledSettingId),
 			exporterType: this._configurationService.getValue<string>(AgentHostOTelExporterTypeSettingId),
@@ -166,9 +177,12 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 		// reuses the same persisted machineId/sqmId/devDeviceId instead of
 		// recomputing them live (which can diverge). See `agentHostTelemetryEnv`.
 		const telemetryIdEnv = buildAgentHostTelemetryIdEnv(this._telemetryIds);
+		consoleObservableLogger.debug(`start(): telemetryIdEnv → ${telemetryIdEnv}`);
 		const utilityProcess = new UtilityProcess(this._logService, NullTelemetryService, this._lifecycleMainService);
+		consoleObservableLogger.debug(`start(): utilityProcess → ${utilityProcess}`);
 		this.utilityProcess = utilityProcess;
 
+		consoleObservableLogger.debug(`start(): this.utilityProcess → ${this.utilityProcess}`);
 		try {
 			if (!utilityProcess.start({
 				type: 'agentHost',
@@ -196,10 +210,14 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 			}
 
 			const port = utilityProcess.connect();
+			consoleObservableLogger.debug(`start(): port → ${port}`);
 			const client = new MessagePortClient(port, 'agentHost');
+			consoleObservableLogger.debug(`start(): client → ${client}`);
 			const managementService = ProxyChannel.toService<IAgentHostManagementService>(client.getChannel(AgentHostIpcChannels.Management));
+			consoleObservableLogger.debug(`start(): managementService → ${managementService}`);
 
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`start(): store → ${store}`);
 			store.add(client);
 			store.add(utilityProcess.onStderr(data => {
 				if (this._isExpectedStderr(data)) {
@@ -229,7 +247,10 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 		try {
 			return await getResolvedShellEnv(this._configurationService, this._logService, this._environmentMainService.args, process.env);
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _resolveShellEnv()');
 			this._logService.error('AgentHostStarter was unable to resolve shell environment', error);
+			consoleObservableLogger.error('Exception in _resolveShellEnv():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _resolveShellEnv()');
 			return {};
 		}
 	}
@@ -283,20 +304,26 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 		utilityProcess.kill();
 		utilityProcess.dispose();
 		if (this.utilityProcess === utilityProcess) {
+			consoleObservableLogger.debug(`>>> Entering _disposeUtilityProcess(utilityProcess=${utilityProcess})`);
+			consoleObservableLogger.debug(`_disposeUtilityProcess(utilityProcess=${utilityProcess}): this.utilityProcess → ${this.utilityProcess}`);
 			this.utilityProcess = undefined;
+			consoleObservableLogger.debug(`<<< Exiting _disposeUtilityProcess(utilityProcess=${utilityProcess})`);
 		}
 	}
 
 	private _notifyWindowsWillRestart(): void {
 		for (const sender of this._windowSenders.values()) {
+			consoleObservableLogger.debug('>>> Entering _notifyWindowsWillRestart()');
 			if (!sender.isDestroyed()) {
 				sender.send(AgentHostWillRestartIpcChannel);
+				consoleObservableLogger.debug('<<< Exiting _notifyWindowsWillRestart()');
 			}
 		}
 	}
 
 	private _trackWindowSender(sender: WebContents): void {
 		if (this._windowSenders.has(sender.id)) {
+			consoleObservableLogger.debug(`>>> Entering _trackWindowSender(sender=${sender})`);
 			return;
 		}
 		this._windowSenders.set(sender.id, sender);
@@ -316,6 +343,8 @@ export class ElectronAgentHostStarter extends Disposable implements IAgentHostSt
 	];
 
 	private _isExpectedStderr(data: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isExpectedStderr(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting _isExpectedStderr(data=${data})`);
 		return ElectronAgentHostStarter._expectedStderrPatterns.some(pattern => data.includes(pattern));
 	}
 }

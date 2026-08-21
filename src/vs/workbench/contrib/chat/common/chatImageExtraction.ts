@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,12 +72,16 @@ export function extractImagesFromToolInvocationOutputDetails(toolInvocation: ICh
 	const images: IChatExtractedImage[] = [];
 
 	const resultDetails = IChatToolInvocation.resultDetails(toolInvocation);
+	consoleObservableLogger.debug(`extractImagesFromToolInvocationOutputDetails(toolInvocation=${toolInvocation},sessionResource=${sessionResource}): resultDetails → ${resultDetails}`);
 
 	const caption = toolInvocation.pastTenseMessage ?? toolInvocation.invocationMessage;
 	const pushImage = (mimeType: string, data: VSBuffer, outputIndex: number) => {
+		consoleObservableLogger.debug(`>>> Entering extractImagesFromToolInvocationOutputDetails(toolInvocation=${toolInvocation},sessionResource=${sessionResource})`);
 		const ext = getExtensionForMimeType(mimeType);
+		consoleObservableLogger.debug(`>>> Entering pushImage(mimeType=${mimeType},data=${data},outputIndex=${outputIndex})`);
 		const permalinkBasename = ext ? `file${ext}` : 'file.bin';
 		const uri = ChatResponseResource.createUri(sessionResource, toolInvocation.toolCallId, outputIndex, permalinkBasename);
+		consoleObservableLogger.debug(`<<< Exiting pushImage(mimeType=${mimeType},data=${data},outputIndex=${outputIndex})`);
 		images.push({
 			id: `${toolInvocation.toolCallId}_${outputIndex}`,
 			uri,
@@ -100,6 +105,7 @@ export function extractImagesFromToolInvocationOutputDetails(toolInvocation: ICh
 		const output = resultDetails.output;
 		if (output.mimeType?.startsWith('image/')) {
 			const data = getImageDataFromOutputDetails(resultDetails, toolInvocation);
+			consoleObservableLogger.debug(`extractImagesFromToolInvocationOutputDetails(toolInvocation=${toolInvocation},sessionResource=${sessionResource}): data → ${data}`);
 			if (data) {
 				pushImage(output.mimeType, data, 0);
 			}
@@ -149,10 +155,12 @@ export async function extractImagesFromToolInvocationMessages(
 
 function getImageDataFromOutputDetails(resultDetails: IToolResultOutputDetails, toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized): VSBuffer | undefined {
 	if (toolInvocation.kind === 'toolInvocationSerialized') {
+		consoleObservableLogger.debug(`>>> Entering getImageDataFromOutputDetails(resultDetails=${resultDetails},toolInvocation=${toolInvocation})`);
 		const serializedDetails = resultDetails as unknown as IToolResultOutputDetailsSerialized;
 		if (serializedDetails.output.base64Data) {
 			return decodeBase64(serializedDetails.output.base64Data);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getImageDataFromOutputDetails(resultDetails=${resultDetails},toolInvocation=${toolInvocation})`);
 		return undefined;
 	} else {
 		return resultDetails.output.value;
@@ -190,6 +198,7 @@ async function extractImageFromInlineReference(
 
 export function coerceImageBuffer(value: unknown): Uint8Array | undefined {
 	if (value instanceof Uint8Array) {
+		consoleObservableLogger.debug(`>>> Entering coerceImageBuffer(value=${value})`);
 		return value;
 	}
 	if (value instanceof ArrayBuffer) {
@@ -201,6 +210,7 @@ export function coerceImageBuffer(value: unknown): Uint8Array | undefined {
 
 	const record = value as Record<string, unknown>;
 	const keys = Object.keys(record).sort((a, b) => Number(a) - Number(b));
+	consoleObservableLogger.debug(`coerceImageBuffer(value=${value}): keys → ${keys}`);
 	if (keys.length === 0) {
 		return undefined;
 	}
@@ -213,6 +223,7 @@ export function coerceImageBuffer(value: unknown): Uint8Array | undefined {
 		}
 		result[index] = byte;
 	}
+	consoleObservableLogger.debug(`coerceImageBuffer(value=${value}): result → ${result}`);
 	return result;
 }
 

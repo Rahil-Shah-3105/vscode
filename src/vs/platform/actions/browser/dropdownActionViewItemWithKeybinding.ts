@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,7 +24,9 @@ export class DropdownMenuActionViewItemWithKeybinding extends DropdownMenuAction
 	}
 
 	protected override getTooltip() {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
 		const tooltip = this.action.tooltip ?? this.action.label;
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return this.keybindingService.appendKeybinding(tooltip, this.action.id, this.contextKeyService);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,9 +64,12 @@ export class RenameTool extends Disposable implements IToolImpl {
 		@IBulkEditService private readonly _bulkEditService: IBulkEditService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageFeaturesService=${_languageFeaturesService},_textModelService=${_textModelService},_workspaceContextService=${_workspaceContextService},_chatService=${_chatService},_bulkEditService=${_bulkEditService})`);
 	}
 
 	getToolData(): IToolData {
+		consoleObservableLogger.debug('>>> Entering getToolData()');
+		consoleObservableLogger.debug('<<< Exiting getToolData()');
 		return this._buildToolData(
 			StaticModelDescription,
 			localize('tool.rename.userDescription', 'Rename a symbol across the workspace'),
@@ -73,6 +77,8 @@ export class RenameTool extends Disposable implements IToolImpl {
 	}
 
 	private _buildToolData(modelDescription: string, userDescription: string): IToolData {
+		consoleObservableLogger.debug(`>>> Entering _buildToolData(modelDescription=${modelDescription},userDescription=${userDescription})`);
+		consoleObservableLogger.debug(`<<< Exiting _buildToolData(modelDescription=${modelDescription},userDescription=${userDescription})`);
 		return {
 			id: RenameToolId,
 			toolReferenceName: 'rename',
@@ -216,11 +222,14 @@ export class RenameTool extends Disposable implements IToolImpl {
 	}
 
 	private _successResult(input: IRenameToolInput, fileCount: number, editCount: number): IToolResult {
+		consoleObservableLogger.debug(`>>> Entering _successResult(input=${input},fileCount=${fileCount},editCount=${editCount})`);
 		const text = editCount === 1
 			? localize('tool.rename.oneEdit', "Renamed `{0}` to `{1}` - 1 edit in {2} file.", input.symbol, input.newName, fileCount)
 			: localize('tool.rename.edits', "Renamed `{0}` to `{1}` - {2} edits across {3} files.", input.symbol, input.newName, editCount, fileCount);
 		const result = createToolSimpleTextResult(text);
+		consoleObservableLogger.debug(`_successResult(input=${input},fileCount=${fileCount},editCount=${editCount}): result → ${result}`);
 		result.toolResultMessage = new MarkdownString(text);
+		consoleObservableLogger.debug(`<<< Exiting _successResult(input=${input},fileCount=${fileCount},editCount=${editCount})`);
 		return result;
 	}
 
@@ -237,8 +246,10 @@ export class RenameToolContribution extends Disposable implements IWorkbenchCont
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(toolsService=${toolsService},instantiationService=${instantiationService})`);
 
 		const renameTool = this._store.add(instantiationService.createInstance(RenameTool));
 		this._store.add(toolsService.registerTool(renameTool.getToolData(), renameTool));
+		consoleObservableLogger.debug(`constructor(toolsService=${toolsService},instantiationService=${instantiationService}): renameTool → ${renameTool}`);
 	}
 }

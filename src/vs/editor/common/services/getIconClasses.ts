@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,8 @@ const fileIconDirectoryRegex = /(?:\/|^)(?:([^\/]+)\/)?([^\/]+)$/;
 
 export function getIconClasses(modelService: IModelService, languageService: ILanguageService, resource: uri | undefined, fileKind?: FileKind, icon?: ThemeIcon | URI): string[] {
 	if (ThemeIcon.isThemeIcon(icon)) {
+		consoleObservableLogger.debug(`>>> Entering getIconClasses(modelService=${modelService},languageService=${languageService},resource=${resource},fileKind=${fileKind},icon=${icon})`);
+		consoleObservableLogger.debug(`<<< Exiting getIconClasses(modelService=${modelService},languageService=${languageService},resource=${resource},fileKind=${fileKind},icon=${icon})`);
 		return [`codicon-${icon.id}`, 'predefined-file-icon'];
 	}
 
@@ -25,15 +28,18 @@ export function getIconClasses(modelService: IModelService, languageService: ILa
 
 	// we always set these base classes even if we do not have a path
 	const classes = fileKind === FileKind.ROOT_FOLDER ? ['rootfolder-icon'] : fileKind === FileKind.FOLDER ? ['folder-icon'] : ['file-icon'];
+	consoleObservableLogger.debug(`getIconClasses(modelService=${modelService},languageService=${languageService},resource=${resource},fileKind=${fileKind},icon=${icon}): classes → ${classes}`);
 	if (resource) {
 
 		// Get the path and name of the resource. For data-URIs, we need to parse specially
 		let name: string | undefined;
 		if (resource.scheme === Schemas.data) {
 			const metadata = DataUri.parseMetaData(resource);
+			consoleObservableLogger.debug(`getIconClasses(modelService=${modelService},languageService=${languageService},resource=${resource},fileKind=${fileKind},icon=${icon}): metadata → ${metadata}`);
 			name = metadata.get(DataUri.META_DATA_LABEL);
 		} else {
 			const match = resource.path.match(fileIconDirectoryRegex);
+			consoleObservableLogger.debug(`getIconClasses(modelService=${modelService},languageService=${languageService},resource=${resource},fileKind=${fileKind},icon=${icon}): match → ${match}`);
 			if (match) {
 				name = fileIconSelectorEscape(match[2].toLowerCase());
 				if (match[1]) {
@@ -85,11 +91,15 @@ export function getIconClasses(modelService: IModelService, languageService: ILa
 }
 
 export function getIconClassesForLanguageId(languageId: string): string[] {
+	consoleObservableLogger.debug(`>>> Entering getIconClassesForLanguageId(languageId=${languageId})`);
+	consoleObservableLogger.debug(`<<< Exiting getIconClassesForLanguageId(languageId=${languageId})`);
 	return ['file-icon', `${fileIconSelectorEscape(languageId)}-lang-file-icon`];
 }
 
 function detectLanguageId(modelService: IModelService, languageService: ILanguageService, resource: uri): string | null {
 	if (!resource) {
+		consoleObservableLogger.debug(`>>> Entering detectLanguageId(modelService=${modelService},languageService=${languageService},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting detectLanguageId(modelService=${modelService},languageService=${languageService},resource=${resource})`);
 		return null; // we need a resource at least
 	}
 
@@ -98,7 +108,9 @@ function detectLanguageId(modelService: IModelService, languageService: ILanguag
 	// Data URI: check for encoded metadata
 	if (resource.scheme === Schemas.data) {
 		const metadata = DataUri.parseMetaData(resource);
+		consoleObservableLogger.debug(`detectLanguageId(modelService=${modelService},languageService=${languageService},resource=${resource}): metadata → ${metadata}`);
 		const mime = metadata.get(DataUri.META_DATA_MIME);
+		consoleObservableLogger.debug(`detectLanguageId(modelService=${modelService},languageService=${languageService},resource=${resource}): mime → ${mime}`);
 
 		if (mime) {
 			languageId = languageService.getLanguageIdByMimeType(mime);
@@ -108,6 +120,7 @@ function detectLanguageId(modelService: IModelService, languageService: ILanguag
 	// Any other URI: check for model if existing
 	else {
 		const model = modelService.getModel(resource);
+		consoleObservableLogger.debug(`detectLanguageId(modelService=${modelService},languageService=${languageService},resource=${resource}): model → ${model}`);
 		if (model) {
 			languageId = model.getLanguageId();
 		}
@@ -123,5 +136,7 @@ function detectLanguageId(modelService: IModelService, languageService: ILanguag
 }
 
 export function fileIconSelectorEscape(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering fileIconSelectorEscape(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting fileIconSelectorEscape(str=${str})`);
 	return str.replace(/[\s]/g, '/'); // HTML class names can not contain certain whitespace characters (https://dom.spec.whatwg.org/#interface-domtokenlist), use / instead, which doesn't exist in file names.
 }

@@ -24,6 +24,7 @@ import { IChatRendererContent, IChatResponseViewModel, isResponseVM } from '../.
 import { IChatContentPart, IChatContentPartRenderContext } from './chatContentParts.js';
 import { ChatProgressContentPart } from './chatProgressContentPart.js';
 import './media/chatMcpServersInteractionContent.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ChatMcpServersInteractionContentPart extends Disposable implements IChatContentPart {
 	public readonly domNode: HTMLElement;
@@ -66,6 +67,7 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 
 	private updateForState(state: IAutostartResult): void {
 		if (!state.working) {
+			consoleObservableLogger.debug(`>>> Entering updateForState(state=${state})`);
 			this.workingProgressPart?.domNode.remove();
 			this.workingProgressPart = undefined;
 			this.showSpecificServersScheduler.cancel();
@@ -100,10 +102,13 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 		} else if (requiringInteraction.length === 0 && this.interactionContainer) {
 			this.interactionContainer.remove();
 			this.interactionContainer = undefined;
+			consoleObservableLogger.debug(`updateForState(state=${state}): this.interactionContainer → ${this.interactionContainer}`);
 		}
 	}
 
 	private createServerCommandLinks(servers: Array<{ id: string; label: string }>): string {
+		consoleObservableLogger.debug(`>>> Entering createServerCommandLinks(servers=${servers})`);
+		consoleObservableLogger.debug(`<<< Exiting createServerCommandLinks(servers=${servers})`);
 		return servers.map(s => createMarkdownCommandLink({
 			text: '`' + escapeMarkdownSyntaxTokens(s.label) + '`',
 			id: McpCommandIds.ServerOptions,
@@ -121,10 +126,13 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 
 		let content: MarkdownString;
 		if (state.starting.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering updateDetailedProgress(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting updateDetailedProgress(state=${state})`);
 			content = new MarkdownString(undefined, { isTrusted: true }).appendText(localize('mcp.working.mcp', 'Activating MCP extensions...') + ' ').appendMarkdown(skipText);
 		} else {
 			// Update to show specific server names as command links
 			const serverLinks = this.createServerCommandLinks(state.starting);
+			consoleObservableLogger.debug(`updateDetailedProgress(state=${state}): serverLinks → ${serverLinks}`);
 			content = new MarkdownString(undefined, { isTrusted: true }).appendMarkdown(localize('mcp.starting.servers', 'Starting MCP servers {0}...', serverLinks) + ' ').appendMarkdown(skipText);
 		}
 
@@ -147,11 +155,14 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 	}
 
 	private renderInteractionRequired(serversRequiringInteraction: Array<{ id: string; label: string; errorMessage?: string }>): void {
+		consoleObservableLogger.debug(`>>> Entering renderInteractionRequired(serversRequiringInteraction=${serversRequiringInteraction})`);
 		this.interactionContainer = dom.$('.chat-mcp-servers-interaction-hint');
 
 		// Create subtle hint message
 		const messageContainer = dom.$('.chat-mcp-servers-message');
+		consoleObservableLogger.debug(`renderInteractionRequired(serversRequiringInteraction=${serversRequiringInteraction}): messageContainer → ${messageContainer}`);
 		const icon = dom.$('.chat-mcp-servers-icon');
+		consoleObservableLogger.debug(`renderInteractionRequired(serversRequiringInteraction=${serversRequiringInteraction}): icon → ${icon}`);
 		icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.mcp));
 
 		const { messageMd } = this.createInteractionMessage(serversRequiringInteraction);
@@ -161,16 +172,22 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 
 		this.interactionContainer.appendChild(messageContainer);
 		this.domNode.prepend(this.interactionContainer);
+		consoleObservableLogger.debug(`<<< Exiting renderInteractionRequired(serversRequiringInteraction=${serversRequiringInteraction})`);
 	}
 
 	private updateInteractionRequired(oldElement: HTMLElement, serversRequiringInteraction: Array<{ id: string; label: string; errorMessage?: string }>): void {
+		consoleObservableLogger.debug(`>>> Entering updateInteractionRequired(oldElement=${oldElement},serversRequiringInteraction=${serversRequiringInteraction})`);
 		const { messageMd } = this.createInteractionMessage(serversRequiringInteraction);
 		oldElement.replaceWith(messageMd.element);
+		consoleObservableLogger.debug(`<<< Exiting updateInteractionRequired(oldElement=${oldElement},serversRequiringInteraction=${serversRequiringInteraction})`);
 	}
 
 	private createInteractionMessage(serversRequiringInteraction: Array<{ id: string; label: string; errorMessage?: string }>) {
+		consoleObservableLogger.debug(`>>> Entering createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction})`);
 		const count = serversRequiringInteraction.length;
 		const links = this.createServerCommandLinks(serversRequiringInteraction);
+		consoleObservableLogger.debug(`createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction}): count → ${count}`);
+		consoleObservableLogger.debug(`createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction}): links → ${links}`);
 
 		const content = count === 1
 			? localize('mcp.start.single', 'The MCP server {0} may have new tools and requires interaction to start. [Start it now?]({1})', links, '#start')
@@ -179,6 +196,7 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 		const messageMd = this.interactionMd.value = this._markdownRendererService.render(str, {
 			actionHandler: (content) => {
 				if (!content.startsWith('command:')) {
+					consoleObservableLogger.debug(`createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction}): str → ${str}`);
 					this._start(startLink!);
 					return Promise.resolve(true);
 				}
@@ -186,8 +204,10 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 			}
 		});
 
+		consoleObservableLogger.debug(`createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction}): messageMd → ${messageMd}`);
 		// eslint-disable-next-line no-restricted-syntax
 		const startLink = [...messageMd.element.querySelectorAll('a')].find(a => !a.getAttribute('data-href')?.startsWith('command:'));
+		consoleObservableLogger.debug(`createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction}): startLink → ${startLink}`);
 		if (!startLink) {
 			// Should not happen
 			return { messageMd, startLink: undefined };
@@ -195,11 +215,14 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 
 		startLink.setAttribute('role', 'button');
 		startLink.href = '';
+		consoleObservableLogger.debug(`createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction}): startLink.href → ${startLink.href}`);
 
+		consoleObservableLogger.debug(`<<< Exiting createInteractionMessage(serversRequiringInteraction=${serversRequiringInteraction})`);
 		return { messageMd, startLink };
 	}
 
 	private async _start(startLink: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _start(startLink=${startLink})`);
 		// Update to starting state
 		startLink.style.pointerEvents = 'none';
 		startLink.style.opacity = '0.7';
@@ -218,6 +241,7 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 				startLink.textContent = localize('mcp.starting', "Starting {0}...", serverInfo.label);
 
 				const server = this.mcpService.servers.get().find(s => s.definition.id === serverInfo.id);
+				consoleObservableLogger.debug(`_start(startLink=${startLink}): server → ${server}`);
 				if (server) {
 					await startServerAndWaitForLiveTools(server, { promptType: 'all-untrusted' });
 
@@ -232,19 +256,26 @@ export class ChatMcpServersInteractionContentPart extends Disposable implements 
 				this.interactionContainer = undefined;
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in _start(startLink=${startLink}): ${(error as Error).message}`, error);
 			// Reset link on error
 			startLink.style.pointerEvents = '';
+			consoleObservableLogger.debug(`_start(startLink=${startLink}): this.interactionContainer → ${this.interactionContainer}`);
 			startLink.style.opacity = '';
 			startLink.textContent = 'Start now?';
+			consoleObservableLogger.debug(`_start(startLink=${startLink}): startLink.textContent → ${startLink.textContent}`);
 		}
 	}
 
 	hasSameContent(other: IChatRendererContent): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other})`);
 		// Simple implementation that checks if it's the same type
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other})`);
 		return other.kind === 'mcpServersStarting';
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,16 +28,20 @@ export class ResolvedKeybindingItem {
 	public readonly systemWide: boolean;
 
 	constructor(resolvedKeybinding: ResolvedKeybinding | undefined, command: string | null, commandArgs: any, when: ContextKeyExpression | undefined, isDefault: boolean, extensionId: string | null, isBuiltinExtension: boolean, systemWide: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resolvedKeybinding=${resolvedKeybinding},command=${command},commandArgs=${commandArgs},when=${when},isDefault=${isDefault},extensionId=${extensionId},isBuiltinExtension=${isBuiltinExtension},systemWide=${systemWide})`);
 		this.resolvedKeybinding = resolvedKeybinding;
 		this.chords = resolvedKeybinding ? toEmptyArrayIfContainsNull(resolvedKeybinding.getDispatchChords()) : [];
 		if (resolvedKeybinding && this.chords.length === 0) {
 			// handle possible single modifier chord keybindings
 			this.chords = toEmptyArrayIfContainsNull(resolvedKeybinding.getSingleModifierDispatchChords());
+			consoleObservableLogger.debug(`constructor(resolvedKeybinding=${resolvedKeybinding},command=${command},commandArgs=${commandArgs},when=${when},isDefault=${isDefault},extensionId=${extensionId},isBuiltinExtension=${isBuiltinExtension},systemWide=${systemWide}): this.resolvedKeybinding → ${this.resolvedKeybinding}`);
 		}
 		this.bubble = (command ? command.charCodeAt(0) === CharCode.Caret : false);
 		this.command = this.bubble ? command!.substr(1) : command;
 		this.commandArgs = commandArgs;
 		this.when = when;
+		consoleObservableLogger.debug(`constructor(resolvedKeybinding=${resolvedKeybinding},command=${command},commandArgs=${commandArgs},when=${when},isDefault=${isDefault},extensionId=${extensionId},isBuiltinExtension=${isBuiltinExtension},systemWide=${systemWide}): this.commandArgs → ${this.commandArgs}`);
+		consoleObservableLogger.debug(`constructor(resolvedKeybinding=${resolvedKeybinding},command=${command},commandArgs=${commandArgs},when=${when},isDefault=${isDefault},extensionId=${extensionId},isBuiltinExtension=${isBuiltinExtension},systemWide=${systemWide}): this.systemWide → ${this.systemWide}`);
 		this.isDefault = isDefault;
 		this.extensionId = extensionId;
 		this.isBuiltinExtension = isBuiltinExtension;

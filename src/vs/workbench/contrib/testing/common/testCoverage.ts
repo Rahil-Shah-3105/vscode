@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,13 +39,16 @@ export class TestCoverage {
 
 	/** Gets all test IDs that were included in this test run. */
 	public *allPerTestIDs() {
+		consoleObservableLogger.debug('>>> Entering allPerTestIDs()');
 		const seen = new Set<string>();
 		for (const root of this.tree.nodes) {
+			consoleObservableLogger.debug(`allPerTestIDs(): seen → ${seen}`);
 			if (root.value && root.value.perTestData) {
 				for (const id of root.value.perTestData) {
 					if (!seen.has(id)) {
 						seen.add(id);
 						yield id;
+						consoleObservableLogger.debug('<<< Exiting allPerTestIDs()');
 					}
 				}
 			}
@@ -52,9 +56,12 @@ export class TestCoverage {
 	}
 
 	public append(coverage: IFileCoverage, tx: ITransaction | undefined) {
+		consoleObservableLogger.debug(`>>> Entering append(coverage=${coverage},tx=${tx})`);
 		const previous = this.getComputedForUri(coverage.uri);
 		const result = this.result;
+		consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): previous → ${previous}`);
 		const applyDelta = (kind: 'statement' | 'branch' | 'declaration', node: ComputedFileCoverage) => {
+			consoleObservableLogger.debug(`>>> Entering applyDelta(kind=${kind},node=${node})`);
 			if (!node[kind]) {
 				if (coverage[kind]) {
 					node[kind] = { ...coverage[kind]! };
@@ -62,6 +69,7 @@ export class TestCoverage {
 			} else {
 				node[kind]!.covered += (coverage[kind]?.covered || 0) - (previous?.[kind]?.covered || 0);
 				node[kind]!.total += (coverage[kind]?.total || 0) - (previous?.[kind]?.total || 0);
+				consoleObservableLogger.debug(`<<< Exiting applyDelta(kind=${kind},node=${node})`);
 			}
 		};
 
@@ -69,6 +77,7 @@ export class TestCoverage {
 		// between URIs, but when inserting an intermediate node always use 'a' canonical
 		// version.
 		const canonical = [...this.treePathForUri(coverage.uri, /* canonical = */ true)];
+		consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): canonical → ${canonical}`);
 		const chain: IPrefixTreeNode<AbstractFileCoverage>[] = [];
 
 		this.tree.mutatePath(this.treePathForUri(coverage.uri, /* canonical = */ false), node => {
@@ -80,11 +89,16 @@ export class TestCoverage {
 					const v = node.value;
 					// if ID was generated from a test-specific coverage, reassign it to get its real ID in the extension host.
 					v.id = coverage.id;
+					consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): v.id → ${v.id}`);
+					consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): v.statement → ${v.statement}`);
+					consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): v.branch → ${v.branch}`);
+					consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): v.declaration → ${v.declaration}`);
 					v.statement = coverage.statement;
 					v.branch = coverage.branch;
 					v.declaration = coverage.declaration;
 				} else {
 					const v = node.value = new FileCoverage(coverage, result, this.accessor);
+					consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): v → ${v}`);
 					this.fileCoverage.set(coverage.uri, v);
 				}
 			} else {
@@ -94,6 +108,7 @@ export class TestCoverage {
 				if (!node.value) {
 					// clone because later intersertions can modify the counts:
 					const intermediate = deepClone(coverage);
+					consoleObservableLogger.debug(`append(coverage=${coverage},tx=${tx}): intermediate → ${intermediate}`);
 					intermediate.id = String(incId++);
 					intermediate.uri = this.treePathToUri(canonical.slice(0, chain.length));
 					node.value = new ComputedFileCoverage(intermediate, result);
@@ -115,6 +130,7 @@ export class TestCoverage {
 
 		if (chain) {
 			this.didAddCoverage.trigger(tx, chain);
+			consoleObservableLogger.debug(`<<< Exiting append(coverage=${coverage},tx=${tx})`);
 		}
 	}
 
@@ -122,14 +138,17 @@ export class TestCoverage {
 	 * Builds a new tree filtered to per-test coverage data for the given ID.
 	 */
 	public filterTreeForTest(testId: TestId) {
+		consoleObservableLogger.debug(`>>> Entering filterTreeForTest(testId=${testId})`);
 		const tree = new WellDefinedPrefixTree<AbstractFileCoverage>();
 		for (const node of this.tree.values()) {
+			consoleObservableLogger.debug(`filterTreeForTest(testId=${testId}): tree → ${tree}`);
 			if (node instanceof FileCoverage) {
 				if (!node.perTestData?.has(testId.toString())) {
 					continue;
 				}
 
 				const canonical = [...this.treePathForUri(node.uri, /* canonical = */ true)];
+				consoleObservableLogger.debug(`filterTreeForTest(testId=${testId}): canonical → ${canonical}`);
 				const chain: IPrefixTreeNode<AbstractFileCoverage>[] = [];
 				tree.mutatePath(this.treePathForUri(node.uri, /* canonical = */ false), n => {
 					chain.push(n);
@@ -138,6 +157,7 @@ export class TestCoverage {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting filterTreeForTest(testId=${testId})`);
 		return tree;
 	}
 
@@ -145,6 +165,8 @@ export class TestCoverage {
 	 * Gets coverage information for all files.
 	 */
 	public getAllFiles() {
+		consoleObservableLogger.debug('>>> Entering getAllFiles()');
+		consoleObservableLogger.debug('<<< Exiting getAllFiles()');
 		return this.fileCoverage;
 	}
 
@@ -152,6 +174,8 @@ export class TestCoverage {
 	 * Gets coverage information for a specific file.
 	 */
 	public getUri(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering getUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getUri(uri=${uri})`);
 		return this.fileCoverage.get(uri);
 	}
 
@@ -160,23 +184,30 @@ export class TestCoverage {
 	 * from child tests.
 	 */
 	public getComputedForUri(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering getComputedForUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getComputedForUri(uri=${uri})`);
 		return this.tree.find(this.treePathForUri(uri, /* canonical = */ false));
 	}
 
 	private *treePathForUri(uri: URI, canconicalPath: boolean) {
+		consoleObservableLogger.debug(`>>> Entering treePathForUri(uri=${uri},canconicalPath=${canconicalPath})`);
 		yield uri.scheme;
 		yield uri.authority;
 
 		const path = !canconicalPath && this.uriIdentityService.extUri.ignorePathCasing(uri) ? uri.path.toLowerCase() : uri.path;
 		yield* path.split('/');
+		consoleObservableLogger.debug(`treePathForUri(uri=${uri},canconicalPath=${canconicalPath}): path → ${path}`);
 	}
 
 	private treePathToUri(path: string[]) {
+		consoleObservableLogger.debug(`>>> Entering treePathToUri(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting treePathToUri(path=${path})`);
 		return URI.from({ scheme: path[0], authority: path[1], path: path.slice(2).join('/') });
 	}
 }
 
 export const getTotalCoveragePercent = (statement: ICoverageCount, branch: ICoverageCount | undefined, function_: ICoverageCount | undefined) => {
+	consoleObservableLogger.debug(`>>> Entering getTotalCoveragePercent(statement=${statement},branch=${branch},function_=${function_})`);
 	let numerator = statement.covered;
 	let denominator = statement.total;
 
@@ -190,6 +221,7 @@ export const getTotalCoveragePercent = (statement: ICoverageCount, branch: ICove
 		denominator += function_.total;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getTotalCoveragePercent(statement=${statement},branch=${branch},function_=${function_})`);
 	return denominator === 0 ? 1 : numerator / denominator;
 };
 
@@ -206,6 +238,8 @@ export abstract class AbstractFileCoverage {
 	 * This is based on the Clover total coverage formula
 	 */
 	public get tpc() {
+		consoleObservableLogger.debug('>>> Entering tpc()');
+		consoleObservableLogger.debug('<<< Exiting tpc()');
 		return getTotalCoveragePercent(this.statement, this.branch, this.declaration);
 	}
 
@@ -215,10 +249,13 @@ export abstract class AbstractFileCoverage {
 	public perTestData?: Set<string>;
 
 	constructor(coverage: IFileCoverage, public readonly fromResult: LiveTestResult) {
+		consoleObservableLogger.debug(`>>> Entering constructor(coverage=${coverage},LiveTestResult=${LiveTestResult})`);
 		this.id = coverage.id;
 		this.uri = coverage.uri;
 		this.statement = coverage.statement;
 		this.branch = coverage.branch;
+		consoleObservableLogger.debug(`constructor(coverage=${coverage},LiveTestResult=${LiveTestResult}): this.id → ${this.id}`);
+		consoleObservableLogger.debug(`constructor(coverage=${coverage},LiveTestResult=${LiveTestResult}): this.declaration → ${this.declaration}`);
 		this.declaration = coverage.declaration;
 	}
 }
@@ -235,6 +272,7 @@ export class ComputedFileCoverage extends AbstractFileCoverage { }
 export class BypassedFileCoverage extends ComputedFileCoverage {
 	constructor(uri: URI, result: LiveTestResult) {
 		super({ id: String(incId++), uri, statement: { covered: 0, total: 0 } }, result);
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},result=${result})`);
 	}
 }
 
@@ -245,11 +283,14 @@ export class FileCoverage extends AbstractFileCoverage {
 
 	/** Gets whether details are synchronously available */
 	public get hasSynchronousDetails() {
+		consoleObservableLogger.debug('>>> Entering hasSynchronousDetails()');
+		consoleObservableLogger.debug('<<< Exiting hasSynchronousDetails()');
 		return this._details instanceof Array || this.resolved;
 	}
 
 	constructor(coverage: IFileCoverage, fromResult: LiveTestResult, private readonly accessor: ICoverageAccessor) {
 		super(coverage, fromResult);
+		consoleObservableLogger.debug(`>>> Entering constructor(coverage=${coverage},fromResult=${fromResult},ICoverageAccessor=${ICoverageAccessor})`);
 	}
 
 	/**
@@ -294,6 +335,7 @@ export class FileCoverage extends AbstractFileCoverage {
 }
 
 export const totalFromCoverageDetails = (uri: URI, details: CoverageDetails[]): IFileCoverage => {
+	consoleObservableLogger.debug(`>>> Entering totalFromCoverageDetails(uri=${uri},details=${details})`);
 	const fc: IFileCoverage = {
 		id: '',
 		uri,
@@ -317,5 +359,6 @@ export const totalFromCoverageDetails = (uri: URI, details: CoverageDetails[]): 
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting totalFromCoverageDetails(uri=${uri},details=${details})`);
 	return fc;
 };

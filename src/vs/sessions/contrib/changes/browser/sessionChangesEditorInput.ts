@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,14 +61,20 @@ export class SessionChangesEditorInput extends DockedEditorInput {
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('sessionChangesEditor.name', "Changes");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return Codicon.diffMultiple;
 	}
 
 	override getTitle(_verbosity?: Verbosity): string {
+		consoleObservableLogger.debug(`>>> Entering getTitle(_verbosity=${_verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getTitle(_verbosity=${_verbosity})`);
 		return this.getName();
 	}
 
@@ -91,15 +98,21 @@ export class SessionChangesEditorInput extends DockedEditorInput {
 	}
 
 	async getViewModel(): Promise<MultiDiffEditorViewModel> {
+		consoleObservableLogger.debug('>>> Entering getViewModel()');
+		consoleObservableLogger.debug('<<< Exiting getViewModel()');
 		return this.innerInput.getViewModel();
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._innerInput.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 		return otherInput instanceof SessionChangesEditorInput
@@ -114,11 +127,15 @@ interface ISerializedSessionChangesEditorInput {
 export class SessionChangesEditorSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): editorInput is SessionChangesEditorInput {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return editorInput instanceof SessionChangesEditorInput;
 	}
 
 	serialize(editorInput: EditorInput): string | undefined {
 		if (!this.canSerialize(editorInput)) {
+			consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+			consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 			return undefined;
 		}
 		const data: ISerializedSessionChangesEditorInput = { multiDiffSourceUri: editorInput.multiDiffSource.toString() };
@@ -126,10 +143,14 @@ export class SessionChangesEditorSerializer implements IEditorSerializer {
 	}
 
 	deserialize(instantiationService: IInstantiationService, serializedEditor: string): EditorInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 		try {
 			const data = JSON.parse(serializedEditor) as ISerializedSessionChangesEditorInput;
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor}): data → ${data}`);
 			return instantiationService.createInstance(SessionChangesEditorInput, URI.parse(data.multiDiffSourceUri));
 		} catch {
+			consoleObservableLogger.error(`Exception in deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 			return undefined;
 		}
 	}

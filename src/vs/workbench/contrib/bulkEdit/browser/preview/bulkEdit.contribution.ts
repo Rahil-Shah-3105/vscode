@@ -25,6 +25,7 @@ import type { ServicesAccessor } from '../../../../../platform/instantiation/com
 import { CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
 import Severity from '../../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { registerIcon } from '../../../../../platform/theme/common/iconRegistry.js';
 import { IPaneCompositePartService } from '../../../../services/panecomposite/browser/panecomposite.js';
@@ -32,6 +33,7 @@ import { IPaneCompositePartService } from '../../../../services/panecomposite/br
 async function getBulkEditPane(viewsService: IViewsService): Promise<BulkEditPane | undefined> {
 	const view = await viewsService.openView(BulkEditPane.ID, true);
 	if (view instanceof BulkEditPane) {
+		consoleObservableLogger.debug(`>>> Entering getBulkEditPane(viewsService=${viewsService})`);
 		return view;
 	}
 	return undefined;
@@ -45,6 +47,7 @@ class UXState {
 		@IPaneCompositePartService private readonly _paneCompositeService: IPaneCompositePartService,
 		@IEditorGroupsService private readonly _editorGroupsService: IEditorGroupsService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_paneCompositeService=${_paneCompositeService},_editorGroupsService=${_editorGroupsService})`);
 		this._activePanel = _paneCompositeService.getActivePaneComposite(ViewContainerLocation.Panel)?.getId();
 	}
 
@@ -52,10 +55,12 @@ class UXState {
 
 		// (1) restore previous panel
 		if (panels) {
+			consoleObservableLogger.debug(`>>> Entering restore(panels=${panels},editors=${editors})`);
 			if (typeof this._activePanel === 'string') {
 				await this._paneCompositeService.openPaneComposite(this._activePanel, ViewContainerLocation.Panel);
 			} else {
 				this._paneCompositeService.hideActivePaneComposite(ViewContainerLocation.Panel);
+			consoleObservableLogger.debug(`<<< Exiting restore(panels=${panels},editors=${editors})`);
 			}
 		}
 
@@ -66,6 +71,7 @@ class UXState {
 				for (const input of group.editors) {
 
 					const resource = EditorResourceAccessor.getCanonicalUri(input, { supportSideBySide: SideBySideEditor.PRIMARY });
+					consoleObservableLogger.debug(`restore(panels=${panels},editors=${editors}): resource → ${resource}`);
 					if (resource?.scheme === BulkEditPane.Schema) {
 						previewEditors.push(input);
 					}
@@ -104,17 +110,23 @@ class BulkEditPreviewContribution {
 		@IBulkEditService bulkEditService: IBulkEditService,
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_paneCompositeService=${_paneCompositeService},_viewsService=${_viewsService},_editorGroupsService=${_editorGroupsService},_dialogService=${_dialogService},bulkEditService=${bulkEditService},contextKeyService=${contextKeyService})`);
 		bulkEditService.setPreviewHandler(edits => this._previewEdit(edits));
 		this._ctxEnabled = BulkEditPreviewContribution.ctxEnabled.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_paneCompositeService=${_paneCompositeService},_viewsService=${_viewsService},_editorGroupsService=${_editorGroupsService},_dialogService=${_dialogService},bulkEditService=${bulkEditService},contextKeyService=${contextKeyService})`);
 	}
 
 	private async _previewEdit(edits: ResourceEdit[]): Promise<ResourceEdit[]> {
 		this._ctxEnabled.set(true);
 
 		const uxState = this._activeSession?.uxState ?? new UXState(this._paneCompositeService, this._editorGroupsService);
+		consoleObservableLogger.debug(`_previewEdit(edits=${edits}): uxState → ${uxState}`);
 		const view = await getBulkEditPane(this._viewsService);
+		consoleObservableLogger.debug(`_previewEdit(edits=${edits}): view → ${view}`);
 		if (!view) {
+			consoleObservableLogger.debug(`>>> Entering _previewEdit(edits=${edits})`);
 			this._ctxEnabled.set(false);
+			consoleObservableLogger.debug(`<<< Exiting _previewEdit(edits=${edits})`);
 			return edits;
 		}
 
@@ -143,6 +155,7 @@ class BulkEditPreviewContribution {
 		}
 		this._activeSession = session;
 
+		consoleObservableLogger.debug(`_previewEdit(edits=${edits}): this._activeSession → ${this._activeSession}`);
 		// the actual work...
 		try {
 
@@ -184,9 +197,11 @@ registerAction2(class ApplyAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const viewsService = accessor.get(IViewsService);
 		const view = await getBulkEditPane(viewsService);
 		view?.accept();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -292,6 +307,8 @@ registerAction2(class GroupByType extends Action2 {
 		const viewsService = accessor.get(IViewsService);
 		const view = await getBulkEditPane(viewsService);
 		view?.groupByType();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): view → ${view}`);
 	}
 });
 

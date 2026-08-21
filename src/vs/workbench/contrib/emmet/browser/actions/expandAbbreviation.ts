@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EmmetEditorAction } from '../emmetActions.js';
 import { registerEditorAction } from '../../../../../editor/browser/editorExtensions.js';
 import { EditorContextKeys } from '../../../../../editor/common/editorContextKeys.js';

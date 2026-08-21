@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,10 +21,12 @@ export function formatQuestionPrompt(question: IVoicePendingQuestion, allowSkip:
 	const parts: string[] = [];
 	const title = question.title.trim();
 	if (title) {
+		consoleObservableLogger.debug(`>>> Entering formatQuestionPrompt(question=${question},allowSkip=${allowSkip})`);
 		parts.push(title);
 	}
 	if (question.options.length > 0) {
 		const choices = question.options.map((option, index) => `${index + 1}, ${option.label}`).join('. ');
+		consoleObservableLogger.debug(`formatQuestionPrompt(question=${question},allowSkip=${allowSkip}): choices → ${choices}`);
 		parts.push(`Options: ${choices}.`);
 		// Only worth saying when there is something to say it *instead of*. A
 		// text question is freeform by definition, so the hint would be noise.

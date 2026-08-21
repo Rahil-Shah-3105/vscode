@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { onUnexpectedError } from '../../../common/errors.js';
 import { Event } from '../../../common/event.js';
 import { VSCODE_AUTHORITY } from '../../../common/network.js';
@@ -26,8 +27,12 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 		// Remember the wrapped listener so that later we can
 		// properly implement `removeListener`.
 		const wrappedListener = (event: electron.IpcMainEvent, ...args: unknown[]) => {
+			consoleObservableLogger.debug(`>>> Entering on(channel=${channel},listener=${listener})`);
 			if (this.validateEvent(channel, event)) {
+				consoleObservableLogger.debug(`>>> Entering wrappedListener(event=${event},args=${args})`);
 				listener(event, ...args);
+				consoleObservableLogger.debug(`<<< Exiting wrappedListener(event=${event},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting on(channel=${channel},listener=${listener})`);
 			}
 		};
 
@@ -44,8 +49,10 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 	 */
 	once(channel: string, listener: ipcMainListener): this {
 		electron.ipcMain.once(channel, (event: electron.IpcMainEvent, ...args: unknown[]) => {
+			consoleObservableLogger.debug(`>>> Entering once(channel=${channel},listener=${listener})`);
 			if (this.validateEvent(channel, event)) {
 				listener(event, ...args);
+			consoleObservableLogger.debug(`<<< Exiting once(channel=${channel},listener=${listener})`);
 			}
 		});
 
@@ -84,8 +91,10 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 	 * Removes any handler for `channel`, if present.
 	 */
 	removeHandler(channel: string): this {
+		consoleObservableLogger.debug(`>>> Entering removeHandler(channel=${channel})`);
 		electron.ipcMain.removeHandler(channel);
 
+		consoleObservableLogger.debug(`<<< Exiting removeHandler(channel=${channel})`);
 		return this;
 	}
 
@@ -96,7 +105,9 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 	removeListener(channel: string, listener: ipcMainListener): this {
 		const wrappedListener = this.mapListenerToWrapper.get(listener);
 		if (wrappedListener) {
+			consoleObservableLogger.debug(`>>> Entering removeListener(channel=${channel},listener=${listener})`);
 			electron.ipcMain.removeListener(channel, wrappedListener);
+			consoleObservableLogger.debug(`<<< Exiting removeListener(channel=${channel},listener=${listener})`);
 			this.mapListenerToWrapper.delete(listener);
 		}
 
@@ -105,7 +116,10 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 
 	private validateEvent(channel: string, event: electron.IpcMainEvent | electron.IpcMainInvokeEvent): boolean {
 		if (!channel?.startsWith('vscode:')) {
+			consoleObservableLogger.debug(`>>> Entering validateEvent(channel=${channel},event=${event})`);
 			onUnexpectedError(`Refused to handle ipcMain event for channel '${channel}' because the channel is unknown.`);
+			consoleObservableLogger.error(`Exception in validateEvent(channel=${channel},event=${event}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting validateEvent(channel=${channel},event=${event})`);
 			return false; // unexpected channel
 		}
 
@@ -121,6 +135,7 @@ class ValidatedIpcMain implements Event.NodeEventEmitter {
 		}
 
 		let host = 'unknown';
+		consoleObservableLogger.debug(`validateEvent(channel=${channel},event=${event}): host → ${host}`);
 		try {
 			host = new URL(url).host;
 		} catch (error) {

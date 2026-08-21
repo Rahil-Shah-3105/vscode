@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ class SCMInput extends Disposable implements ISCMInput {
 	private _placeholder = '';
 
 	get placeholder(): string {
+		consoleObservableLogger.debug(`>>> Entering placeholder(placeholder=${placeholder})`);
 		return this._placeholder;
 	}
 
@@ -47,6 +49,7 @@ class SCMInput extends Disposable implements ISCMInput {
 	private _enabled = true;
 
 	get enabled(): boolean {
+		consoleObservableLogger.debug(`>>> Entering enabled(enabled=${enabled})`);
 		return this._enabled;
 	}
 
@@ -61,6 +64,7 @@ class SCMInput extends Disposable implements ISCMInput {
 	private _visible = true;
 
 	get visible(): boolean {
+		consoleObservableLogger.debug(`>>> Entering visible(visible=${visible})`);
 		return this._visible;
 	}
 
@@ -73,21 +77,27 @@ class SCMInput extends Disposable implements ISCMInput {
 	readonly onDidChangeVisibility: Event<boolean> = this._onDidChangeVisibility.event;
 
 	setFocus(): void {
+		consoleObservableLogger.debug('>>> Entering setFocus()');
 		this._onDidChangeFocus.fire();
+		consoleObservableLogger.debug('<<< Exiting setFocus()');
 	}
 
 	private readonly _onDidChangeFocus = this._register(new Emitter<void>());
 	readonly onDidChangeFocus: Event<void> = this._onDidChangeFocus.event;
 
 	showValidationMessage(message: string | IMarkdownString, type: InputValidationType): void {
+		consoleObservableLogger.debug(`>>> Entering showValidationMessage(message=${message},type=${type})`);
 		this._onDidChangeValidationMessage.fire({ message: message, type: type });
+		consoleObservableLogger.debug(`<<< Exiting showValidationMessage(message=${message},type=${type})`);
 	}
 
 	private readonly _onDidChangeValidationMessage = this._register(new Emitter<IInputValidation>());
 	readonly onDidChangeValidationMessage: Event<IInputValidation> = this._onDidChangeValidationMessage.event;
 
 	clearValidation(): void {
+		consoleObservableLogger.debug('>>> Entering clearValidation()');
 		this._onDidClearValidation.fire();
+		consoleObservableLogger.debug('<<< Exiting clearValidation()');
 	}
 
 	private readonly _onDidClearValidation = this._register(new Emitter<void>());
@@ -115,6 +125,7 @@ class SCMInput extends Disposable implements ISCMInput {
 		private readonly history: SCMInputHistory
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(repository=${repository},history=${history})`);
 
 		if (this.repository.provider.rootUri) {
 			this.historyNavigator = history.getHistory(this.repository.provider.label, this.repository.provider.rootUri);
@@ -130,6 +141,7 @@ class SCMInput extends Disposable implements ISCMInput {
 				this.didChangeHistory = false;
 			}));
 		} else { // in memory only
+			consoleObservableLogger.debug(`constructor(repository=${repository},history=${history}): this.didChangeHistory → ${this.didChangeHistory}`);
 			this.historyNavigator = new HistoryNavigator2([''], 100);
 		}
 
@@ -153,6 +165,7 @@ class SCMInput extends Disposable implements ISCMInput {
 
 	showNextHistoryValue(): void {
 		if (this.historyNavigator.isAtEnd()) {
+			consoleObservableLogger.debug('>>> Entering showNextHistoryValue()');
 			return;
 		} else if (!this.historyNavigator.has(this.value)) {
 			this.saveValue();
@@ -161,10 +174,12 @@ class SCMInput extends Disposable implements ISCMInput {
 
 		const value = this.historyNavigator.next();
 		this.setValue(value, true, SCMInputChangeReason.HistoryNext);
+		consoleObservableLogger.debug(`showNextHistoryValue(): value → ${value}`);
 	}
 
 	showPreviousHistoryValue(): void {
 		if (this.historyNavigator.isAtEnd()) {
+			consoleObservableLogger.debug('>>> Entering showPreviousHistoryValue()');
 			this.saveValue();
 		} else if (!this.historyNavigator.has(this._value)) {
 			this.saveValue();
@@ -173,11 +188,15 @@ class SCMInput extends Disposable implements ISCMInput {
 
 		const value = this.historyNavigator.previous();
 		this.setValue(value, true, SCMInputChangeReason.HistoryPrevious);
+		consoleObservableLogger.debug(`showPreviousHistoryValue(): value → ${value}`);
 	}
 
 	private saveValue(): void {
+		consoleObservableLogger.debug('>>> Entering saveValue()');
 		const oldValue = this.historyNavigator.replaceLast(this._value);
+		consoleObservableLogger.debug(`saveValue(): oldValue → ${oldValue}`);
 		this.didChangeHistory = this.didChangeHistory || (oldValue !== this._value);
+		consoleObservableLogger.debug('<<< Exiting saveValue()');
 	}
 }
 
@@ -204,6 +223,7 @@ class SCMRepository implements ISCMRepository {
 
 	setSelected(selected: boolean): void {
 		if (this._selected === selected) {
+			consoleObservableLogger.debug(`>>> Entering setSelected(selected=${selected})`);
 			return;
 		}
 
@@ -212,10 +232,12 @@ class SCMRepository implements ISCMRepository {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
 		this._onDidChangeSelection.dispose();
 		this.input.dispose();
 		this.provider.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -237,12 +259,15 @@ class SCMInputHistory {
 		@IStorageService private storageService: IStorageService,
 		@IWorkspaceContextService private workspaceContextService: IWorkspaceContextService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService},workspaceContextService=${workspaceContextService})`);
 		this.histories = new Map();
 
 		const entries = this.storageService.getObject<[string, URI, string[]][]>('scm.history', StorageScope.WORKSPACE, []);
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},workspaceContextService=${workspaceContextService}): entries → ${entries}`);
 
 		for (const [providerLabel, rootUri, history] of entries) {
 			let providerHistories = this.histories.get(providerLabel);
+			consoleObservableLogger.debug(`constructor(storageService=${storageService},workspaceContextService=${workspaceContextService}): providerHistories → ${providerHistories}`);
 
 			if (!providerHistories) {
 				providerHistories = new ResourceMap();
@@ -259,9 +284,11 @@ class SCMInputHistory {
 		this.disposables.add(this.storageService.onDidChangeValue(StorageScope.WORKSPACE, 'scm.history', this.disposables)(e => {
 			if (e.external && e.key === 'scm.history') {
 				const raw = this.storageService.getObject<[string, URI, string[]][]>('scm.history', StorageScope.WORKSPACE, []);
+				consoleObservableLogger.debug(`constructor(storageService=${storageService},workspaceContextService=${workspaceContextService}): raw → ${raw}`);
 
 				for (const [providerLabel, uri, rawHistory] of raw) {
 					const history = this.getHistory(providerLabel, uri);
+					consoleObservableLogger.debug(`constructor(storageService=${storageService},workspaceContextService=${workspaceContextService}): history → ${history}`);
 
 					for (const value of Iterable.reverse(rawHistory)) {
 						history.prepend(value);
@@ -272,10 +299,12 @@ class SCMInputHistory {
 
 		this.disposables.add(this.storageService.onWillSaveState(_ => {
 			const event = new WillSaveHistoryEvent();
+			consoleObservableLogger.debug(`constructor(storageService=${storageService},workspaceContextService=${workspaceContextService}): event → ${event}`);
 			this._onWillSaveHistory.fire(event);
 
 			if (event.didChangeHistory) {
 				this.saveToStorage();
+				consoleObservableLogger.debug(`<<< Exiting constructor(storageService=${storageService},workspaceContextService=${workspaceContextService})`);
 			}
 		}));
 	}
@@ -284,10 +313,12 @@ class SCMInputHistory {
 		const raw: [string, URI, string[]][] = [];
 
 		for (const [providerLabel, providerHistories] of this.histories) {
+			consoleObservableLogger.debug('>>> Entering saveToStorage()');
 			for (const [rootUri, history] of providerHistories) {
 				if (!(history.size === 1 && history.current() === '')) {
 					raw.push([providerLabel, rootUri, [...history]]);
 				}
+			consoleObservableLogger.debug('<<< Exiting saveToStorage()');
 			}
 		}
 
@@ -296,13 +327,17 @@ class SCMInputHistory {
 
 	getHistory(providerLabel: string, rootUri: URI): HistoryNavigator2<string> {
 		let providerHistories = this.histories.get(providerLabel);
+		consoleObservableLogger.debug(`getHistory(providerLabel=${providerLabel},rootUri=${rootUri}): providerHistories → ${providerHistories}`);
 
 		if (!providerHistories) {
+			consoleObservableLogger.debug(`>>> Entering getHistory(providerLabel=${providerLabel},rootUri=${rootUri})`);
 			providerHistories = new ResourceMap();
+			consoleObservableLogger.debug(`<<< Exiting getHistory(providerLabel=${providerLabel},rootUri=${rootUri})`);
 			this.histories.set(providerLabel, providerHistories);
 		}
 
 		let history = providerHistories.get(rootUri);
+		consoleObservableLogger.debug(`getHistory(providerLabel=${providerLabel},rootUri=${rootUri}): history → ${history}`);
 
 		if (!history) {
 			history = new HistoryNavigator2([''], 100);
@@ -316,12 +351,17 @@ class SCMInputHistory {
 	// TODO@joaomoreno: Change from January 2024 onwards such that the only code is to remove all `scm/input:` storage keys
 	private migrateStorage(): boolean {
 		let didSomethingChange = false;
+		consoleObservableLogger.debug(`migrateStorage(): didSomethingChange → ${didSomethingChange}`);
 		const machineKeys = Iterable.filter(this.storageService.keys(StorageScope.APPLICATION, StorageTarget.MACHINE), key => key.startsWith('scm/input:'));
+		consoleObservableLogger.debug(`migrateStorage(): machineKeys → ${machineKeys}`);
 
 		for (const key of machineKeys) {
+			consoleObservableLogger.debug('>>> Entering migrateStorage()'); const _start = Date.now();
 			try {
 				const legacyHistory = JSON.parse(this.storageService.get(key, StorageScope.APPLICATION, ''));
+				consoleObservableLogger.debug(`migrateStorage(): legacyHistory → ${legacyHistory}`);
 				const match = /^scm\/input:([^:]+):(.+)$/.exec(key);
+				consoleObservableLogger.debug(`migrateStorage(): match → ${match}`);
 
 				if (!match || !Array.isArray(legacyHistory?.history) || !Number.isInteger(legacyHistory?.timestamp)) {
 					this.storageService.remove(key, StorageScope.APPLICATION);
@@ -330,9 +370,11 @@ class SCMInputHistory {
 
 				const [, providerLabel, rootPath] = match;
 				const rootUri = URI.file(rootPath);
+				consoleObservableLogger.debug(`migrateStorage(): rootUri → ${rootUri}`);
 
 				if (this.workspaceContextService.getWorkspaceFolder(rootUri)) {
 					const history = this.getHistory(providerLabel, rootUri);
+					consoleObservableLogger.debug(`migrateStorage(): history → ${history}`);
 
 					for (const entry of Iterable.reverse(legacyHistory.history as string[])) {
 						history.prepend(entry);
@@ -342,10 +384,13 @@ class SCMInputHistory {
 					this.storageService.remove(key, StorageScope.APPLICATION);
 				}
 			} catch {
+				consoleObservableLogger.error('Exception in migrateStorage()');
 				this.storageService.remove(key, StorageScope.APPLICATION);
+			consoleObservableLogger.debug('<<< Exiting migrateStorage()');
 			}
 		}
 
+		consoleObservableLogger.info(`migrateStorage(): API call took ${Date.now() - _start} ms`);
 		return didSomethingChange;
 	}
 
@@ -380,6 +425,7 @@ export class SCMService implements ISCMService {
 		@IStorageService storageService: IStorageService,
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService},workspaceContextService=${workspaceContextService},contextKeyService=${contextKeyService},storageService=${storageService},uriIdentityService=${uriIdentityService})`);
 		this.inputHistory = new SCMInputHistory(storageService, workspaceContextService);
 
 		this.providerCount = contextKeyService.createKey('scm.providerCount', 0);
@@ -390,12 +436,17 @@ export class SCMService implements ISCMService {
 		this.logService.trace('SCMService#registerSCMProvider');
 
 		if (this._repositories.has(provider.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerSCMProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerSCMProvider(provider=${provider})`);
 			throw new Error(`SCM Provider ${provider.id} already exists.`);
 		}
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerSCMProvider(provider=${provider}): disposables → ${disposables}`);
 
 		const historyProviderCount = () => {
+			consoleObservableLogger.debug('>>> Entering historyProviderCount()');
+			consoleObservableLogger.debug('<<< Exiting historyProviderCount()');
 			return Array.from(this._repositories.values())
 				.filter(r => !!r.provider.historyProvider.get()).length;
 		};
@@ -409,6 +460,7 @@ export class SCMService implements ISCMService {
 		}));
 
 		const repository = new SCMRepository(provider.id, provider, disposables, this.inputHistory);
+		consoleObservableLogger.debug(`registerSCMProvider(provider=${provider}): repository → ${repository}`);
 		this._repositories.set(provider.id, repository);
 
 		disposables.add(runOnChange(provider.historyProvider, () => {
@@ -427,6 +479,8 @@ export class SCMService implements ISCMService {
 	getRepository(resource: URI): ISCMRepository | undefined;
 	getRepository(idOrResource: string | URI): ISCMRepository | undefined {
 		if (typeof idOrResource === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getRepository(idOrResource=${idOrResource})`);
+			consoleObservableLogger.debug(`<<< Exiting getRepository(idOrResource=${idOrResource})`);
 			return this._repositories.get(idOrResource);
 		}
 
@@ -450,6 +504,7 @@ export class SCMService implements ISCMService {
 			}
 
 			const path = this.uriIdentityService.extUri.relativePath(root, idOrResource);
+			consoleObservableLogger.debug(`getRepository(idOrResource=${idOrResource}): path → ${path}`);
 
 			if (path && !/^\.\./.test(path) && path.length < bestMatchLength) {
 				bestRepository = repository;
@@ -457,6 +512,7 @@ export class SCMService implements ISCMService {
 			}
 		}
 
+		consoleObservableLogger.debug(`getRepository(idOrResource=${idOrResource}): bestMatchLength → ${bestMatchLength}`);
 		return bestRepository;
 	}
 }

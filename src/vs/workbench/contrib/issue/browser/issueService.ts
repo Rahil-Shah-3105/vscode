@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,7 @@ export class BrowserIssueService implements IWorkbenchIssueService {
 	async openReporter(options: Partial<IssueReporterData>): Promise<void> {
 		// If web reporter setting is false open the old GitHub issue reporter
 		if (!this.configurationService.getValue<boolean>('issueReporter.experimental.webReporter')) {
+			consoleObservableLogger.debug(`>>> Entering openReporter(options=${options})`);
 			const extensionId = options.extensionId;
 			// If we don't have a extensionId, treat this as a Core issue
 			if (!extensionId) {
@@ -60,22 +62,31 @@ export class BrowserIssueService implements IWorkbenchIssueService {
 			}
 
 			const selectedExtension = this.extensionService.extensions.filter(ext => ext.identifier.value === options.extensionId)[0];
+			consoleObservableLogger.debug(`openReporter(options=${options}): selectedExtension → ${selectedExtension}`);
 			const extensionGitHubUrl = this.getExtensionGitHubUrl(selectedExtension);
+			consoleObservableLogger.debug(`openReporter(options=${options}): extensionGitHubUrl → ${extensionGitHubUrl}`);
 			if (!extensionGitHubUrl) {
 				throw new Error(`Unable to find issue reporting url for ${extensionId}`);
 			}
 			const uri = this.getIssueUriFromStaticContent(`${extensionGitHubUrl}/issues/new`, selectedExtension);
+			consoleObservableLogger.debug(`openReporter(options=${options}): uri → ${uri}`);
+			consoleObservableLogger.error(`Exception in openReporter(options=${options}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting openReporter(options=${options})`);
 			await this.openerService.open(uri, { openExternal: true });
 		}
 
 		if (this.productService.reportIssueUrl) {
 			const theme = this.themeService.getColorTheme();
+			consoleObservableLogger.debug(`openReporter(options=${options}): theme → ${theme}`);
 			const experiments = await this.experimentService.getCurrentExperiments();
+			consoleObservableLogger.debug(`openReporter(options=${options}): experiments → ${experiments}`);
 
 			let githubAccessToken = '';
 			try {
 				const githubSessions = await this.authenticationService.getSessions('github');
+				consoleObservableLogger.debug(`openReporter(options=${options}): githubSessions → ${githubSessions}`);
 				const potentialSessions = githubSessions.filter(session => session.scopes.includes('repo'));
+				consoleObservableLogger.debug(`openReporter(options=${options}): potentialSessions → ${potentialSessions}`);
 				githubAccessToken = potentialSessions[0]?.accessToken;
 			} catch (e) {
 				// Ignore
@@ -84,6 +95,7 @@ export class BrowserIssueService implements IWorkbenchIssueService {
 			// Default to true (pure) so an integrity-check failure doesn't push an
 			// inaccurate `Modes: ..., Unsupported` line into the issue body.
 			let isInstallationPure = true;
+			consoleObservableLogger.debug(`openReporter(options=${options}): isInstallationPure → ${isInstallationPure}`);
 			try {
 				isInstallationPure = (await this.integrityService.isPure()).isPure;
 			} catch (e) {
@@ -93,11 +105,15 @@ export class BrowserIssueService implements IWorkbenchIssueService {
 			const extensionData: IssueReporterExtensionData[] = [];
 			try {
 				const extensions = await this.extensionManagementService.getInstalled();
+				consoleObservableLogger.debug(`openReporter(options=${options}): extensions → ${extensions}`);
 				const enabledExtensions = extensions.filter(extension => this.extensionEnablementService.isEnabled(extension) || (options.extensionId && extension.identifier.id === options.extensionId));
+				consoleObservableLogger.debug(`openReporter(options=${options}): enabledExtensions → ${enabledExtensions}`);
 				extensionData.push(...enabledExtensions.map((extension): IssueReporterExtensionData => {
 					const { manifest } = extension;
 					const manifestKeys = manifest.contributes ? Object.keys(manifest.contributes) : [];
+					consoleObservableLogger.debug(`openReporter(options=${options}): manifestKeys → ${manifestKeys}`);
 					const isTheme = !manifest.main && !manifest.browser && manifestKeys.length === 1 && manifestKeys[0] === 'themes';
+					consoleObservableLogger.debug(`openReporter(options=${options}): isTheme → ${isTheme}`);
 					const isBuiltin = extension.type === ExtensionType.System;
 					return {
 						name: manifest.name,
@@ -148,6 +164,8 @@ export class BrowserIssueService implements IWorkbenchIssueService {
 
 	private getExtensionGitHubUrl(extension: IExtensionDescription): string {
 		if (extension.isBuiltin && this.productService.reportIssueUrl) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionGitHubUrl(extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting getExtensionGitHubUrl(extension=${extension})`);
 			return normalizeGitHubUrl(this.productService.reportIssueUrl);
 		}
 
@@ -163,10 +181,13 @@ export class BrowserIssueService implements IWorkbenchIssueService {
 			repositoryUrl = normalizeGitHubUrl(extensionUrl);
 		}
 
+		consoleObservableLogger.debug(`getExtensionGitHubUrl(extension=${extension}): repositoryUrl → ${repositoryUrl}`);
 		return repositoryUrl;
 	}
 
 	private getIssueUriFromStaticContent(baseUri: string, extension?: IExtensionDescription): string {
+		consoleObservableLogger.debug(`>>> Entering getIssueUriFromStaticContent(baseUri=${baseUri},extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting getIssueUriFromStaticContent(baseUri=${baseUri},extension=${extension})`);
 		const issueDescription = `ADD ISSUE DESCRIPTION HERE
 
 Version: ${this.productService.version}
@@ -181,6 +202,8 @@ ${extension?.version ? `\nExtension version: ${extension.version}` : ''}
 }
 
 export function getIssueReporterStyles(theme: IColorTheme): IssueReporterStyles {
+	consoleObservableLogger.debug(`>>> Entering getIssueReporterStyles(theme=${theme})`);
+	consoleObservableLogger.debug(`<<< Exiting getIssueReporterStyles(theme=${theme})`);
 	return {
 		backgroundColor: getColor(theme, SIDE_BAR_BACKGROUND),
 		color: getColor(theme, foreground),
@@ -203,7 +226,9 @@ export function getIssueReporterStyles(theme: IColorTheme): IssueReporterStyles 
 }
 
 function getColor(theme: IColorTheme, key: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getColor(theme=${theme},key=${key})`);
 	const color = theme.getColor(key);
+	consoleObservableLogger.debug(`getColor(theme=${theme},key=${key}): color → ${color}`);
 	return color ? color.toString() : undefined;
 }
 

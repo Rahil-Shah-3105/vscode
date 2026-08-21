@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,13 +49,17 @@ export class ManagedReconnectState extends Disposable {
 	}
 
 	cancelTimer(): void {
+		consoleObservableLogger.debug('>>> Entering cancelTimer()');
 		this._timer.clear();
+		consoleObservableLogger.debug('<<< Exiting cancelTimer()');
 	}
 
 	resetForResume(): void {
+		consoleObservableLogger.debug('>>> Entering resetForResume()');
 		this.attempts = 0;
 		this.paused = false;
 		this._timer.clear();
+		consoleObservableLogger.debug('<<< Exiting resetForResume()');
 	}
 }
 
@@ -139,6 +144,8 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 			onDidReportConnectProgress: options.onDidReportConnectProgress,
 		});
 		if (options.initialStatus !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _createProvider(address=${address},name=${name},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting _createProvider(address=${address},name=${name},options=${options})`);
 			provider.setConnectionStatus(options.initialStatus);
 		}
 		store.add(provider);
@@ -155,7 +162,9 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 	protected _getOrCreateReconnectState(key: string): ManagedReconnectState {
 		let state = this._reconnectStates.get(key);
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateReconnectState(key=${key})`);
 			state = new ManagedReconnectState();
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateReconnectState(key=${key})`);
 			this._reconnectStates.set(key, state);
 		}
 		return state;
@@ -169,9 +178,11 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 	protected _resumeReconnects(logKind: string): number {
 		let resumed = 0;
 		for (const [, state] of this._reconnectStates) {
+			consoleObservableLogger.debug(`>>> Entering _resumeReconnects(logKind=${logKind})`);
 			if (state.paused) {
 				state.resetForResume();
 				resumed++;
+			consoleObservableLogger.debug(`<<< Exiting _resumeReconnects(logKind=${logKind})`);
 			}
 		}
 		if (resumed > 0) {
@@ -190,9 +201,11 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 		// Wrap the body so we can store our own promise in `_pendingReconnects`
 		// for concurrent on-demand callers to join.
 		const runPromise = (async () => {
+			consoleObservableLogger.debug(`>>> Entering _attemptManagedReconnect(opts=${opts})`);
 			const state = this._getOrCreateReconnectState(opts.key);
 			const attempt = state.attempts;
 			const provider = this._providerInstances.get(opts.address);
+			consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): provider → ${provider}`);
 			if (opts.userInitiated) {
 				provider?.setConnectionStatus(RemoteAgentHostConnectionStatus.connecting);
 			}
@@ -200,6 +213,7 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 			try {
 				if (opts.preCheck) {
 					const result = await opts.preCheck(opts.userInitiated);
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): result → ${result}`);
 					if (result?.skip) {
 						if (result.reason) {
 							this._logService.info(`[RemoteAgentHost] ${opts.kind} reconnect for ${opts.key}: ${result.reason}; skipping`);
@@ -211,6 +225,7 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 				this._reconnectStates.deleteAndDispose(opts.key);
 				this._logService.info(`[RemoteAgentHost] ${opts.kind} connection re-established for ${opts.key}`);
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _attemptManagedReconnect(opts=${opts}): ${(err as Error).message}`, err);
 				if (!this._enabled) {
 					this._reconnectStates.deleteAndDispose(opts.key);
 					return;
@@ -224,6 +239,7 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 					const liveState = this._getOrCreateReconnectState(opts.key);
 					liveState.paused = true;
 					liveState.pausedAt = Date.now();
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState.paused → ${liveState.paused}`);
 					return;
 				}
 				this._logService.error(`[RemoteAgentHost] ${opts.kind} reconnect failed for ${opts.key}`, err);
@@ -231,6 +247,7 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 				// workspace picker can show the host's message. Other errors
 				// stay as the existing disconnected state.
 				const incompatible = RemoteAgentHostConnectionStatus.fromConnectError(err, [PROTOCOL_VERSION]);
+				consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): incompatible → ${incompatible}`);
 				if (incompatible) {
 					provider?.setConnectionStatus(incompatible);
 					// Don't keep retrying on incompatible — user needs to
@@ -245,8 +262,10 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 				// State may have been cleared (e.g. host removed) while the
 				// reconnect was in flight — re-resolve to be safe.
 				const liveState = this._getOrCreateReconnectState(opts.key);
+				consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState → ${liveState}`);
 				liveState.attempts = attempt + 1;
 				if (liveState.attempts >= opts.maxAttempts) {
+					consoleObservableLogger.debug(`_attemptManagedReconnect(opts=${opts}): liveState.attempts → ${liveState.attempts}`);
 					this._logService.info(`[RemoteAgentHost] Pausing ${opts.kind} auto-reconnect for ${opts.key} after ${liveState.attempts} consecutive failures`);
 					liveState.paused = true;
 					liveState.pausedAt = Date.now();
@@ -256,6 +275,7 @@ export abstract class ManagedReconnectAgentHostContribution extends Disposable {
 					return;
 				}
 				opts.schedule(liveState);
+			consoleObservableLogger.debug(`<<< Exiting _attemptManagedReconnect(opts=${opts})`);
 			}
 		})();
 		this._pendingReconnects.set(opts.key, runPromise);

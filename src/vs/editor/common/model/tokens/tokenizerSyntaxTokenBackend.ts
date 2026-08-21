@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 		this._register(TokenizationRegistry.onDidChange((e) => {
 			const languageId = this.getLanguageId();
+			consoleObservableLogger.debug(`constructor(languageIdCodec=${languageIdCodec},textModel=${textModel},getLanguageId=${getLanguageId},attachedViews=${attachedViews}): languageId → ${languageId}`);
 			if (e.changedLanguages.indexOf(languageId) === -1) {
 				return;
 			}
@@ -61,6 +63,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 		this._register(attachedViews.onDidChangeVisibleRanges(({ view, state }) => {
 			if (state) {
 				let existing = this._attachedViewStates.get(view);
+				consoleObservableLogger.debug(`constructor(languageIdCodec=${languageIdCodec},textModel=${textModel},getLanguageId=${getLanguageId},attachedViews=${attachedViews}): existing → ${existing}`);
 				if (!existing) {
 					existing = new AttachedViewHandler(() => this.refreshRanges(existing!.lineRanges));
 					this._attachedViewStates.set(view, existing);
@@ -74,6 +77,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 	public todo_resetTokenization(fireTokenChangeEvent: boolean = true): void {
 		this._tokens.flush();
+		const startTime: number = Date.now();
 		this._debugBackgroundTokens?.flush();
 		if (this._debugBackgroundStates) {
 			this._debugBackgroundStates = new TrackingTokenizationStateStore(this._textModel.getLineCount());
@@ -91,6 +95,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 		}
 
 		const initializeTokenization = (): [ITokenizationSupport, IState] | [null, null] => {
+			consoleObservableLogger.debug('>>> Entering initializeTokenization()');
 			if (this._textModel.isTooLargeForTokenization()) {
 				return [null, null];
 			}
@@ -103,6 +108,8 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 				initialState = tokenizationSupport.getInitialState();
 			} catch (e) {
 				onUnexpectedError(e);
+				consoleObservableLogger.error('Exception in initializeTokenization():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting initializeTokenization()');
 				return [null, null];
 			}
 			return [tokenizationSupport, initialState];
@@ -125,6 +132,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 				},
 				setFontInfo: (changes: FontTokensUpdate) => {
 					this.setFontInfo(changes);
+					consoleObservableLogger.debug(`<<< Exiting setFontInfo(changes=${changes})`);
 				},
 				backgroundTokenizationFinished: () => {
 					if (this._backgroundTokenizationState === BackgroundTokenizationState.Completed) {
@@ -134,6 +142,8 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 					const newState = BackgroundTokenizationState.Completed;
 					this._backgroundTokenizationState = newState;
 					this._onDidChangeBackgroundTokenizationState.fire();
+					consoleObservableLogger.debug('>>> Entering backgroundTokenizationFinished()');
+					consoleObservableLogger.debug('<<< Exiting backgroundTokenizationFinished()');
 				},
 				setEndState: (lineNumber, state) => {
 					if (!this._tokenizer) { return; }
@@ -164,9 +174,13 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 					},
 					setFontInfo: (changes: FontTokensUpdate) => {
 						this.setFontInfo(changes);
+						consoleObservableLogger.debug(`>>> Entering setFontInfo(changes=${changes})`);
+						consoleObservableLogger.debug(`<<< Exiting setFontInfo(changes=${changes})`);
 					},
 					backgroundTokenizationFinished() {
+						consoleObservableLogger.debug('>>> Entering backgroundTokenizationFinished()');
 						// NO OP
+						consoleObservableLogger.debug('<<< Exiting backgroundTokenizationFinished()');
 					},
 					setEndState: (lineNumber, state) => {
 						this._debugBackgroundStates?.setEndState(lineNumber, state);
@@ -183,12 +197,16 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 	}
 
 	public handleDidChangeAttached() {
+		consoleObservableLogger.debug('>>> Entering handleDidChangeAttached()');
 		this._defaultBackgroundTokenizer?.handleChanges();
+		consoleObservableLogger.debug('<<< Exiting handleDidChangeAttached()');
 	}
 
 	public handleDidChangeContent(e: IModelContentChangedEvent): void {
 		if (e.isFlush) {
+			consoleObservableLogger.debug(`>>> Entering handleDidChangeContent(e=${e})`);
 			// Don't fire the event, as the view might not have got the text change event yet
+			consoleObservableLogger.debug(`<<< Exiting handleDidChangeContent(e=${e})`);
 			this.todo_resetTokenization(false);
 		} else if (!e.isEolChange) { // We don't have to do anything on an EOL change
 			for (const c of e.changes) {
@@ -217,29 +235,40 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 	}
 
 	private setFontInfo(changes: FontTokensUpdate): void {
+		consoleObservableLogger.debug(`>>> Entering setFontInfo(changes=${changes})`);
 		this._onDidChangeFontTokens.fire({ changes });
+		consoleObservableLogger.debug(`<<< Exiting setFontInfo(changes=${changes})`);
 	}
 
 	private refreshAllVisibleLineTokens(): void {
+		consoleObservableLogger.debug('>>> Entering refreshAllVisibleLineTokens()');
 		const ranges = LineRange.joinMany([...this._attachedViewStates].map(([_, s]) => s.lineRanges));
+		consoleObservableLogger.debug(`refreshAllVisibleLineTokens(): ranges → ${ranges}`);
 		this.refreshRanges(ranges);
+		consoleObservableLogger.debug('<<< Exiting refreshAllVisibleLineTokens()');
 	}
 
 	private refreshRanges(ranges: readonly LineRange[]): void {
 		for (const range of ranges) {
+			consoleObservableLogger.debug(`>>> Entering refreshRanges(ranges=${ranges})`);
 			this.refreshRange(range.startLineNumber, range.endLineNumberExclusive - 1);
+			consoleObservableLogger.debug(`<<< Exiting refreshRanges(ranges=${ranges})`);
 		}
 	}
 
 	private refreshRange(startLineNumber: number, endLineNumber: number): void {
 		if (!this._tokenizer) {
+			consoleObservableLogger.debug(`>>> Entering refreshRange(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber})`);
 			return;
 		}
 
 		startLineNumber = Math.max(1, Math.min(this._textModel.getLineCount(), startLineNumber));
 		endLineNumber = Math.min(this._textModel.getLineCount(), endLineNumber);
+		consoleObservableLogger.debug(`refreshRange(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): startLineNumber → ${startLineNumber}`);
+		consoleObservableLogger.debug(`refreshRange(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): endLineNumber → ${endLineNumber}`);
 
 		const builder = new ContiguousMultilineTokensBuilder();
+		consoleObservableLogger.debug(`refreshRange(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): builder → ${builder}`);
 		const { heuristicTokens } = this._tokenizer.tokenizeHeuristically(builder, startLineNumber, endLineNumber);
 		const changedTokens = this.setTokens(builder.finalize());
 
@@ -256,14 +285,19 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 	}
 
 	public forceTokenization(lineNumber: number): void {
+		consoleObservableLogger.debug(`>>> Entering forceTokenization(lineNumber=${lineNumber})`);
 		const builder = new ContiguousMultilineTokensBuilder();
+		consoleObservableLogger.debug(`forceTokenization(lineNumber=${lineNumber}): builder → ${builder}`);
 		this._tokenizer?.updateTokensUntilLine(builder, lineNumber);
 		this.setTokens(builder.finalize());
 		this._defaultBackgroundTokenizer?.checkFinished();
+		consoleObservableLogger.debug(`<<< Exiting forceTokenization(lineNumber=${lineNumber})`);
 	}
 
 	public hasAccurateTokensForLine(lineNumber: number): boolean {
 		if (!this._tokenizer) {
+			consoleObservableLogger.debug(`>>> Entering hasAccurateTokensForLine(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting hasAccurateTokensForLine(lineNumber=${lineNumber})`);
 			return true;
 		}
 		return this._tokenizer.hasAccurateTokensForLine(lineNumber);
@@ -271,6 +305,8 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 	public isCheapToTokenize(lineNumber: number): boolean {
 		if (!this._tokenizer) {
+			consoleObservableLogger.debug(`>>> Entering isCheapToTokenize(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting isCheapToTokenize(lineNumber=${lineNumber})`);
 			return true;
 		}
 		return this._tokenizer.isCheapToTokenize(lineNumber);
@@ -284,6 +320,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 			lineText
 		);
 		if (this._debugBackgroundTokens && this._debugBackgroundStates && this._tokenizer) {
+			consoleObservableLogger.debug(`>>> Entering getLineTokens(lineNumber=${lineNumber})`);
 			if (this._debugBackgroundStates.getFirstInvalidEndStateLineNumberOrMax() > lineNumber && this._tokenizer.store.getFirstInvalidEndStateLineNumberOrMax() > lineNumber) {
 				const backgroundResult = this._debugBackgroundTokens.getTokens(
 					this._textModel.getLanguageId(),
@@ -293,6 +330,7 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 				if (!result.equals(backgroundResult) && this._debugBackgroundTokenizer.value?.reportMismatchingTokens) {
 					this._debugBackgroundTokenizer.value.reportMismatchingTokens(lineNumber);
 				}
+			consoleObservableLogger.debug(`<<< Exiting getLineTokens(lineNumber=${lineNumber})`);
 			}
 		}
 		return result;
@@ -300,17 +338,22 @@ export class TokenizerSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 	public getTokenTypeIfInsertingCharacter(lineNumber: number, column: number, character: string): StandardTokenType {
 		if (!this._tokenizer) {
+			consoleObservableLogger.debug(`>>> Entering getTokenTypeIfInsertingCharacter(lineNumber=${lineNumber},column=${column},character=${character})`);
+			consoleObservableLogger.debug(`<<< Exiting getTokenTypeIfInsertingCharacter(lineNumber=${lineNumber},column=${column},character=${character})`);
 			return StandardTokenType.Other;
 		}
 
 		const position = this._textModel.validatePosition(new Position(lineNumber, column));
 		this.forceTokenization(position.lineNumber);
+		consoleObservableLogger.debug(`getTokenTypeIfInsertingCharacter(lineNumber=${lineNumber},column=${column},character=${character}): position → ${position}`);
 		return this._tokenizer.getTokenTypeIfInsertingCharacter(position, character);
 	}
 
 
 	public tokenizeLinesAt(lineNumber: number, lines: string[]): LineTokens[] | null {
 		if (!this._tokenizer) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines})`);
+			consoleObservableLogger.debug(`<<< Exiting tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines})`);
 			return null;
 		}
 		this.forceTokenization(lineNumber);

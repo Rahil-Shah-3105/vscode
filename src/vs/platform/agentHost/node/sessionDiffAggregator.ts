@@ -7,16 +7,21 @@ import { URI } from '../../../base/common/uri.js';
 import { extUriBiasedIgnorePathCase } from '../../../base/common/resources.js';
 import type { IFileEditRecord, ISessionDatabase } from '../common/sessionDataService.js';
 import type { IDiffComputeService } from '../common/diffComputeService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FileEditKind, type ISessionFileDiff } from '../common/state/sessionState.js';
 import { buildSessionDbUri } from '../common/sessionDbUri.js';
 
 function getFileEditUri(diff: ISessionFileDiff): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getFileEditUri(diff=${diff})`);
+	consoleObservableLogger.debug(`<<< Exiting getFileEditUri(diff=${diff})`);
 	return diff.after?.uri ?? diff.before?.uri;
 }
 
 function createSessionFileDiff(beforeSessionUri: string, afterSessionUri: string, identity: IFileIdentity, added: number, removed: number): ISessionFileDiff {
+	consoleObservableLogger.debug(`>>> Entering createSessionFileDiff(beforeSessionUri=${beforeSessionUri},afterSessionUri=${afterSessionUri},identity=${identity},added=${added},removed=${removed})`);
 	const hasBefore = identity.firstKind !== FileEditKind.Create;
 	const hasAfter = identity.lastKind !== FileEditKind.Delete;
+	consoleObservableLogger.debug(`<<< Exiting createSessionFileDiff(beforeSessionUri=${beforeSessionUri},afterSessionUri=${afterSessionUri},identity=${identity},added=${added},removed=${removed})`);
 	return {
 		...(hasBefore ? {
 			before: {
@@ -405,7 +410,9 @@ export async function computeUnionedDiffs(
  * case-sensitive elsewhere) rather than doing a naive string prefix compare.
  */
 function isPathWithinFolderScope(filePath: string, folderRoots: readonly URI[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPathWithinFolderScope(filePath=${filePath},folderRoots=${folderRoots})`);
 	const fileUri = URI.file(filePath);
+	consoleObservableLogger.debug(`isPathWithinFolderScope(filePath=${filePath},folderRoots=${folderRoots}): fileUri → ${fileUri}`);
 	return folderRoots.some(root => extUriBiasedIgnorePathCase.isEqualOrParent(fileUri, root));
 }
 

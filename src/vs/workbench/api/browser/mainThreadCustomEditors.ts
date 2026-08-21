@@ -25,6 +25,7 @@ import { IUndoRedoService, UndoRedoElementType } from '../../../platform/undoRed
 import { MainThreadWebviewPanels } from './mainThreadWebviewPanels.js';
 import { MainThreadWebviews, reviveWebviewExtension } from './mainThreadWebviews.js';
 import * as extHostProtocol from '../common/extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IRevertOptions, ISaveOptions } from '../../common/editor.js';
 import { CustomEditorDiffInput, CustomEditorSideBySideDiffInput } from '../../contrib/customEditor/browser/customEditorDiffInput.js';
 import { CustomEditorInput } from '../../contrib/customEditor/browser/customEditorInput.js';
@@ -138,6 +139,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 	}
 
 	public $registerTextEditorProvider(extensionData: extHostProtocol.WebviewExtensionDescription, viewType: string, options: extHostProtocol.IWebviewPanelOptions, capabilities: extHostProtocol.CustomEditorProviderCapabilities, serializeBuffersForPostMessage: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering $registerTextEditorProvider(extensionData=${extensionData},viewType=${viewType},options=${options},capabilities=${capabilities},serializeBuffersForPostMessage=${serializeBuffersForPostMessage})`);
 		this.registerEditorProvider(
 			CustomEditorModelType.Text,
 			reviveWebviewExtension(extensionData),
@@ -147,9 +149,11 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 			true,
 			serializeBuffersForPostMessage
 		);
+		consoleObservableLogger.debug(`<<< Exiting $registerTextEditorProvider(extensionData=${extensionData},viewType=${viewType},options=${options},capabilities=${capabilities},serializeBuffersForPostMessage=${serializeBuffersForPostMessage})`);
 	}
 
 	public $registerCustomEditorProvider(extensionData: extHostProtocol.WebviewExtensionDescription, viewType: string, options: extHostProtocol.IWebviewPanelOptions, capabilities: extHostProtocol.CustomEditorProviderCapabilities, supportsMultipleEditorsPerDocument: boolean, serializeBuffersForPostMessage: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering $registerCustomEditorProvider(extensionData=${extensionData},viewType=${viewType},options=${options},capabilities=${capabilities},supportsMultipleEditorsPerDocument=${supportsMultipleEditorsPerDocument},serializeBuffersForPostMessage=${serializeBuffersForPostMessage})`);
 		this.registerEditorProvider(
 			CustomEditorModelType.Custom,
 			reviveWebviewExtension(extensionData),
@@ -159,6 +163,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 			supportsMultipleEditorsPerDocument,
 			serializeBuffersForPostMessage
 		);
+		consoleObservableLogger.debug(`<<< Exiting $registerCustomEditorProvider(extensionData=${extensionData},viewType=${viewType},options=${options},capabilities=${capabilities},supportsMultipleEditorsPerDocument=${supportsMultipleEditorsPerDocument},serializeBuffersForPostMessage=${serializeBuffersForPostMessage})`);
 	}
 
 	private registerEditorProvider(
@@ -247,6 +252,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 				}
 
 				const disposeModelRefs = () => {
+					consoleObservableLogger.debug('>>> Entering disposeModelRefs()');
 					additionalModelRefs.dispose();
 
 					// If the model is still dirty, make sure we have time to save it
@@ -261,6 +267,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 					}
 
 					resolvedModelRef.dispose();
+					consoleObservableLogger.debug('<<< Exiting disposeModelRefs()');
 				};
 
 				const disposeSub = webviewInput.webview.onDidDispose(() => {
@@ -324,6 +331,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 		}));
 
 		this._editorProviders.set(viewType, disposables);
+		consoleObservableLogger.debug(`<<< Exiting registerEditorProvider(modelType=${modelType},extension=${extension},viewType=${viewType},options=${options},capabilities=${capabilities},supportsMultipleEditorsPerDocument=${supportsMultipleEditorsPerDocument},serializeBuffersForPostMessage=${serializeBuffersForPostMessage})`);
 	}
 
 	private resolveCustomEditorSideBySideDiff(
@@ -336,19 +344,24 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 		cancellation: CancellationToken,
 	): Promise<void> {
 		let pending = this._pendingSideBySideDiffResolutions.get(webviewInput.diffId);
+		consoleObservableLogger.debug(`resolveCustomEditorSideBySideDiff(modelType=${modelType},webviewInput=${webviewInput},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation}): pending → ${pending}`);
 		if (!pending) {
+			consoleObservableLogger.debug(`>>> Entering resolveCustomEditorSideBySideDiff(modelType=${modelType},webviewInput=${webviewInput},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation})`);
 			pending = {
 				promise: new DeferredPromise<void>(),
 				cancellation: new CancellationTokenSource(),
 				disposables: new DisposableStore(),
 			};
+			consoleObservableLogger.debug(`<<< Exiting resolveCustomEditorSideBySideDiff(modelType=${modelType},webviewInput=${webviewInput},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation})`);
 			this._pendingSideBySideDiffResolutions.set(webviewInput.diffId, pending);
 		}
 
 		const cleanup = () => {
+			consoleObservableLogger.debug('>>> Entering cleanup()');
 			this._pendingSideBySideDiffResolutions.delete(webviewInput.diffId);
 			pending.disposables.dispose();
 			pending.cancellation.dispose();
+			consoleObservableLogger.debug('<<< Exiting cleanup()');
 		};
 
 		pending.disposables.add(cancellation.onCancellationRequested(() => {
@@ -366,6 +379,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 			pending.promise.settleWith((async () => {
 				try {
 					const originalResource = modelType === CustomEditorModelType.Text ? this._uriIdentityService.asCanonicalUri(webviewInput.originalResource) : webviewInput.originalResource;
+					consoleObservableLogger.debug(`resolveCustomEditorSideBySideDiff(modelType=${modelType},webviewInput=${webviewInput},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation}): originalResource → ${originalResource}`);
 					const modifiedResource = modelType === CustomEditorModelType.Text ? this._uriIdentityService.asCanonicalUri(webviewInput.modifiedResource) : webviewInput.modifiedResource;
 					await this._proxyCustomEditors.$resolveCustomEditorSideBySideDiff(
 						originalResource,
@@ -393,6 +407,8 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 
 	public $unregisterEditorProvider(viewType: string): void {
 		if (!this._editorProviders.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterEditorProvider(viewType=${viewType})`);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterEditorProvider(viewType=${viewType})`);
 			throw new Error(`No provider for ${viewType} registered`);
 		}
 
@@ -409,7 +425,9 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 		cancellation: CancellationToken,
 	): Promise<IReference<ICustomEditorModel>> {
 		const existingModel = this._customEditorService.models.tryRetain(resource, viewType);
+		consoleObservableLogger.debug(`getOrCreateCustomEditorModel(modelType=${modelType},resource=${resource},viewType=${viewType},options=${options},cancellation=${cancellation}): existingModel → ${existingModel}`);
 		if (existingModel) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateCustomEditorModel(modelType=${modelType},resource=${resource},viewType=${viewType},options=${options},cancellation=${cancellation})`);
 			return existingModel;
 		}
 
@@ -428,25 +446,36 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 								|| (editor instanceof CustomEditorDiffInput && (isEqual(editor.originalResource, resource) || isEqual(editor.modifiedResource, resource)))
 								|| (editor instanceof CustomEditorSideBySideDiffInput && isEqual(editor.resource, resource))) as CustomEditorWebviewInput[];
 					}, cancellation);
+					consoleObservableLogger.debug(`>>> Entering create(instantiationService=${instantiationService},proxy=${proxy},viewType=${viewType},resource=${resource},options=${options},untitledTextEditorService=${untitledTextEditorService},getEditors=${getEditors},cancellation=${cancellation})`);
+					consoleObservableLogger.debug(`<<< Exiting create(instantiationService=${instantiationService},proxy=${proxy},viewType=${viewType},resource=${resource},options=${options},untitledTextEditorService=${untitledTextEditorService},getEditors=${getEditors},cancellation=${cancellation})`);
 					return this._customEditorService.models.add(resource, viewType, model);
 				}
 		}
 	}
 
 	public async $onDidEdit(resourceComponents: UriComponents, viewType: string, editId: number, label: string | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $onDidEdit(resourceComponents=${resourceComponents},viewType=${viewType},editId=${editId},label=${label})`);
 		const model = await this.getCustomEditorModel(resourceComponents, viewType);
+		consoleObservableLogger.debug(`$onDidEdit(resourceComponents=${resourceComponents},viewType=${viewType},editId=${editId},label=${label}): model → ${model}`);
 		model.pushEdit(editId, label);
+		consoleObservableLogger.debug(`<<< Exiting $onDidEdit(resourceComponents=${resourceComponents},viewType=${viewType},editId=${editId},label=${label})`);
 	}
 
 	public async $onContentChange(resourceComponents: UriComponents, viewType: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $onContentChange(resourceComponents=${resourceComponents},viewType=${viewType})`);
 		const model = await this.getCustomEditorModel(resourceComponents, viewType);
+		consoleObservableLogger.debug(`$onContentChange(resourceComponents=${resourceComponents},viewType=${viewType}): model → ${model}`);
 		model.changeContent();
+		consoleObservableLogger.debug(`<<< Exiting $onContentChange(resourceComponents=${resourceComponents},viewType=${viewType})`);
 	}
 
 	private async getCustomEditorModel(resourceComponents: UriComponents, viewType: string) {
+		consoleObservableLogger.debug(`>>> Entering getCustomEditorModel(resourceComponents=${resourceComponents},viewType=${viewType})`);
 		const resource = URI.revive(resourceComponents);
 		const model = await this._customEditorService.models.get(resource, viewType);
+		consoleObservableLogger.debug(`getCustomEditorModel(resourceComponents=${resourceComponents},viewType=${viewType}): resource → ${resource}`);
 		if (!model || !(model instanceof MainThreadCustomEditorModel)) {
+		consoleObservableLogger.debug(`getCustomEditorModel(resourceComponents=${resourceComponents},viewType=${viewType}): model → ${model}`);
 			throw new Error('Could not find model for webview editor');
 		}
 		return model;
@@ -454,6 +483,7 @@ export class MainThreadCustomEditors extends Disposable implements extHostProtoc
 
 	//#region Working Copy
 	private async onWillRunWorkingCopyFileOperation(e: WorkingCopyFileEvent) {
+		consoleObservableLogger.debug(`>>> Entering onWillRunWorkingCopyFileOperation(e=${e})`);
 		if (e.operation !== FileOperation.MOVE) {
 			return;
 		}
@@ -571,27 +601,34 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 		@IExtensionService extensionService: IExtensionService,
 	) {
 		super(MainThreadCustomEditorModel.toWorkingCopyResource(_viewType, _editorResource), fileService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_proxy=${_proxy},_viewType=${_viewType},_editorResource=${_editorResource},fromBackup=${fromBackup},_editable=${_editable},startDirty=${startDirty},_getEditors=${_getEditors},_fileDialogService=${_fileDialogService},fileService=${fileService},_labelService=${_labelService},_undoService=${_undoService},_environmentService=${_environmentService},workingCopyService=${workingCopyService},_pathService=${_pathService},extensionService=${extensionService})`);
 
 		this._fromBackup = fromBackup;
 
+		consoleObservableLogger.debug(`constructor(_proxy=${_proxy},_viewType=${_viewType},_editorResource=${_editorResource},fromBackup=${fromBackup},_editable=${_editable},startDirty=${startDirty},_getEditors=${_getEditors},_fileDialogService=${_fileDialogService},fileService=${fileService},_labelService=${_labelService},_undoService=${_undoService},_environmentService=${_environmentService},workingCopyService=${workingCopyService},_pathService=${_pathService},extensionService=${extensionService}): this._fromBackup → ${this._fromBackup}`);
 		// Normally means we're re-opening an untitled file (set this before registering the working copy
 		// so that dirty state is correct when first queried).
 		this._isDirtyFromContentChange = startDirty;
 
+		consoleObservableLogger.debug(`constructor(_proxy=${_proxy},_viewType=${_viewType},_editorResource=${_editorResource},fromBackup=${fromBackup},_editable=${_editable},startDirty=${startDirty},_getEditors=${_getEditors},_fileDialogService=${_fileDialogService},fileService=${fileService},_labelService=${_labelService},_undoService=${_undoService},_environmentService=${_environmentService},workingCopyService=${workingCopyService},_pathService=${_pathService},extensionService=${extensionService}): this._isDirtyFromContentChange → ${this._isDirtyFromContentChange}`);
 		if (_editable) {
 			this._register(workingCopyService.registerWorkingCopy(this));
 
 			this._register(extensionService.onWillStop(e => {
 				e.veto(true, localize('vetoExtHostRestart', "An extension provided editor for '{0}' is still open that would close otherwise.", this.name));
+				consoleObservableLogger.debug(`<<< Exiting constructor(_proxy=${_proxy},_viewType=${_viewType},_editorResource=${_editorResource},fromBackup=${fromBackup},_editable=${_editable},startDirty=${startDirty},_getEditors=${_getEditors},_fileDialogService=${_fileDialogService},fileService=${fileService},_labelService=${_labelService},_undoService=${_undoService},_environmentService=${_environmentService},workingCopyService=${workingCopyService},_pathService=${_pathService},extensionService=${extensionService})`);
 			}));
 		}
 	}
 
 	get editorResource() {
+		consoleObservableLogger.debug('>>> Entering editorResource()');
+		consoleObservableLogger.debug('<<< Exiting editorResource()');
 		return this._editorResource;
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this._editable) {
 			this._undoService.removeElements(this._editorResource);
 		}
@@ -599,14 +636,17 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 		this._proxy.$disposeCustomDocument(this._editorResource, this._viewType);
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	//#region IWorkingCopy
 
 	// Make sure each custom editor has a unique resource for backup and edits
 	private static toWorkingCopyResource(viewType: string, resource: URI) {
+		consoleObservableLogger.debug(`>>> Entering toWorkingCopyResource(viewType=${viewType},resource=${resource})`);
 		const authority = viewType.replace(/[^a-z0-9\-_]/gi, '-');
 		const path = `/${multibyteAwareBtoa(resource.with({ query: null, fragment: null }).toString(true))}`;
+		consoleObservableLogger.debug(`<<< Exiting toWorkingCopyResource(viewType=${viewType},resource=${resource})`);
 		return URI.from({
 			scheme: Schemas.vscodeCustomEditor,
 			authority: authority,
@@ -616,6 +656,8 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 	}
 
 	public get name() {
+		consoleObservableLogger.debug('>>> Entering name()');
+		consoleObservableLogger.debug('<<< Exiting name()');
 		return basename(this._labelService.getUriLabel(this._editorResource));
 	}
 
@@ -625,6 +667,8 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 
 	public isDirty(): boolean {
 		if (this._isDirtyFromContentChange) {
+			consoleObservableLogger.debug('>>> Entering isDirty()');
+			consoleObservableLogger.debug('<<< Exiting isDirty()');
 			return true;
 		}
 		if (this._edits.length > 0) {
@@ -634,6 +678,8 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 	}
 
 	private isUntitled() {
+		consoleObservableLogger.debug('>>> Entering isUntitled()');
+		consoleObservableLogger.debug('<<< Exiting isUntitled()');
 		return this._editorResource.scheme === Schemas.untitled;
 	}
 
@@ -651,18 +697,25 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 	//#endregion
 
 	public isReadonly(): boolean {
+		consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 		return !this._editable;
 	}
 
 	public get viewType() {
+		consoleObservableLogger.debug('>>> Entering viewType()');
+		consoleObservableLogger.debug('<<< Exiting viewType()');
 		return this._viewType;
 	}
 
 	public get backupId() {
+		consoleObservableLogger.debug('>>> Entering backupId()');
+		consoleObservableLogger.debug('<<< Exiting backupId()');
 		return this._backupId;
 	}
 
 	public pushEdit(editId: number, label: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering pushEdit(editId=${editId},label=${label})`);
 		if (!this._editable) {
 			throw new Error('Document is not editable');
 		}
@@ -671,6 +724,7 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 			this.spliceEdits(editId);
 			this._currentEditIndex = this._edits.length - 1;
 		});
+		consoleObservableLogger.debug(`<<< Exiting pushEdit(editId=${editId},label=${label})`);
 
 		this._undoService.pushElement({
 			type: UndoRedoElementType.Resource,
@@ -680,16 +734,23 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 			undo: () => this.undo(),
 			redo: () => this.redo(),
 		});
+		consoleObservableLogger.debug(`pushEdit(editId=${editId},label=${label}): this._currentEditIndex → ${this._currentEditIndex}`);
 	}
 
 	public changeContent() {
+		consoleObservableLogger.debug('>>> Entering changeContent()');
 		this.change(() => {
 			this._isDirtyFromContentChange = true;
 		});
+		consoleObservableLogger.debug('<<< Exiting changeContent()');
+		consoleObservableLogger.debug('>>> Entering redo()');
+		consoleObservableLogger.debug('<<< Exiting redo()');
 	}
 
 	private async undo(): Promise<void> {
 		if (!this._editable) {
+			consoleObservableLogger.debug('>>> Entering undo()');
+			consoleObservableLogger.debug('<<< Exiting undo()');
 			return;
 		}
 
@@ -707,6 +768,7 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 
 	private async redo(): Promise<void> {
 		if (!this._editable) {
+			consoleObservableLogger.debug('>>> Entering redo()');
 			return;
 		}
 
@@ -723,6 +785,7 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 	}
 
 	private spliceEdits(editToInsert?: number) {
+		consoleObservableLogger.debug(`>>> Entering spliceEdits(editToInsert=${editToInsert})`);
 		const start = this._currentEditIndex + 1;
 		const toRemove = this._edits.length - this._currentEditIndex;
 
@@ -730,13 +793,16 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 			? this._edits.splice(start, toRemove, editToInsert)
 			: this._edits.splice(start, toRemove);
 
+		consoleObservableLogger.debug(`spliceEdits(editToInsert=${editToInsert}): removedEdits → ${removedEdits}`);
 		if (removedEdits.length) {
 			this._proxy.$disposeEdits(this._editorResource, this._viewType, removedEdits);
+			consoleObservableLogger.debug(`<<< Exiting spliceEdits(editToInsert=${editToInsert})`);
 		}
 	}
 
 	private change(makeEdit: () => void): void {
 		const wasDirty = this.isDirty();
+		consoleObservableLogger.debug(`change(makeEdit=${makeEdit}): wasDirty → ${wasDirty}`);
 		makeEdit();
 		this._onDidChangeContent.fire();
 
@@ -746,6 +812,7 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 	}
 
 	public async revert(options?: IRevertOptions) {
+		consoleObservableLogger.debug(`>>> Entering revert(options=${options})`);
 		if (!this._editable) {
 			return;
 		}
@@ -761,16 +828,21 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 		this.change(() => {
 			this._isDirtyFromContentChange = false;
 			this._fromBackup = false;
+			consoleObservableLogger.debug(`revert(options=${options}): this._isDirtyFromContentChange → ${this._isDirtyFromContentChange}`);
 			this._currentEditIndex = this._savePoint;
 			this.spliceEdits();
 		});
+		consoleObservableLogger.debug(`revert(options=${options}): this._fromBackup → ${this._fromBackup}`);
 	}
 
 	public async save(options?: ISaveOptions): Promise<boolean> {
 		const result = !!await this.saveCustomEditor(options);
+		consoleObservableLogger.debug(`save(options=${options}): result → ${result}`);
 
 		// Emit Save Event
 		if (result) {
+			consoleObservableLogger.debug(`>>> Entering save(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting save(options=${options})`);
 			this._onDidSave.fire({ reason: options?.reason, source: options?.source });
 		}
 
@@ -779,11 +851,14 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 
 	public async saveCustomEditor(options?: ISaveOptions): Promise<URI | undefined> {
 		if (!this._editable) {
+			consoleObservableLogger.debug(`>>> Entering saveCustomEditor(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting saveCustomEditor(options=${options})`);
 			return undefined;
 		}
 
 		if (this.isUntitled()) {
 			const targetUri = await this.suggestUntitledSavePath(options);
+			consoleObservableLogger.debug(`saveCustomEditor(options=${options}): targetUri → ${targetUri}`);
 			if (!targetUri) {
 				return undefined;
 			}
@@ -793,9 +868,11 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 		}
 
 		const savePromise = createCancelablePromise(token => this._proxy.$onSave(this._editorResource, this.viewType, token));
+		consoleObservableLogger.debug(`saveCustomEditor(options=${options}): savePromise → ${savePromise}`);
 		this._ongoingSave?.cancel();
 		this._ongoingSave = savePromise;
 
+		consoleObservableLogger.debug(`saveCustomEditor(options=${options}): this._ongoingSave → ${this._ongoingSave}`);
 		try {
 			await savePromise;
 
@@ -803,10 +880,13 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 				this.change(() => {
 					this._isDirtyFromContentChange = false;
 					this._savePoint = this._currentEditIndex;
+					consoleObservableLogger.debug(`saveCustomEditor(options=${options}): this._isDirtyFromContentChange → ${this._isDirtyFromContentChange}`);
 					this._fromBackup = false;
 				});
 			}
 		} finally {
+			consoleObservableLogger.debug(`saveCustomEditor(options=${options}): this._savePoint → ${this._savePoint}`);
+			consoleObservableLogger.debug(`saveCustomEditor(options=${options}): this._fromBackup → ${this._fromBackup}`);
 			if (this._ongoingSave === savePromise) { // Make sure we are still doing the same save
 				this._ongoingSave = undefined;
 			}
@@ -817,24 +897,33 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 
 	private suggestUntitledSavePath(options: ISaveOptions | undefined): Promise<URI | undefined> {
 		if (!this.isUntitled()) {
+			consoleObservableLogger.debug(`>>> Entering suggestUntitledSavePath(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting suggestUntitledSavePath(options=${options})`);
 			throw new Error('Resource is not untitled');
 		}
 
 		const remoteAuthority = this._environmentService.remoteAuthority;
+		consoleObservableLogger.debug(`suggestUntitledSavePath(options=${options}): remoteAuthority → ${remoteAuthority}`);
 		const localResource = toLocalResource(this._editorResource, remoteAuthority, this._pathService.defaultUriScheme);
 
+		consoleObservableLogger.debug(`suggestUntitledSavePath(options=${options}): localResource → ${localResource}`);
 		return this._fileDialogService.pickFileToSave(localResource, options?.availableFileSystems);
 	}
 
 	public async saveCustomEditorAs(resource: URI, targetResource: URI, _options?: ISaveOptions): Promise<boolean> {
 		if (this._editable) {
+			consoleObservableLogger.debug(`>>> Entering saveCustomEditorAs(resource=${resource},targetResource=${targetResource},_options=${_options})`);
 			// TODO: handle cancellation
 			await createCancelablePromise(token => this._proxy.$onSaveAs(this._editorResource, this.viewType, targetResource, token));
 			this.change(() => {
 				this._isDirtyFromContentChange = false;
 				this._savePoint = this._currentEditIndex;
+				consoleObservableLogger.debug(`saveCustomEditorAs(resource=${resource},targetResource=${targetResource},_options=${_options}): this._isDirtyFromContentChange → ${this._isDirtyFromContentChange}`);
 				this._fromBackup = false;
 			});
+			consoleObservableLogger.debug(`saveCustomEditorAs(resource=${resource},targetResource=${targetResource},_options=${_options}): this._savePoint → ${this._savePoint}`);
+			consoleObservableLogger.debug(`saveCustomEditorAs(resource=${resource},targetResource=${targetResource},_options=${_options}): this._fromBackup → ${this._fromBackup}`);
+			consoleObservableLogger.debug(`<<< Exiting saveCustomEditorAs(resource=${resource},targetResource=${targetResource},_options=${_options})`);
 			return true;
 		} else {
 			// Since the editor is readonly, just copy the file over
@@ -918,6 +1007,7 @@ class MainThreadCustomEditorModel extends ResourceWorkingCopy implements ICustom
 			return backupData;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting backup(token=<redacted>)`);
 		throw new Error(`Cannot backup in this state: ${errorMessage}`);
 	}
 }

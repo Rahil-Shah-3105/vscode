@@ -5,12 +5,15 @@
 
 import * as extHostProtocol from '../common/extHost.protocol.js';
 import * as notebookCommon from '../../contrib/notebook/common/notebookCommon.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CellExecutionUpdateType } from '../../contrib/notebook/common/notebookExecutionService.js';
 import { ICellExecuteUpdate, ICellExecutionComplete } from '../../contrib/notebook/common/notebookExecutionStateService.js';
 
 export namespace NotebookDto {
 
 	export function toNotebookOutputItemDto(item: notebookCommon.IOutputItemDto): extHostProtocol.NotebookOutputItemDto {
+		consoleObservableLogger.debug(`>>> Entering toNotebookOutputItemDto(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting toNotebookOutputItemDto(item=${item})`);
 		return {
 			mime: item.mime,
 			valueBytes: item.data
@@ -18,6 +21,8 @@ export namespace NotebookDto {
 	}
 
 	export function toNotebookOutputDto(output: notebookCommon.IOutputDto): extHostProtocol.NotebookOutputDto {
+		consoleObservableLogger.debug(`>>> Entering toNotebookOutputDto(output=${output})`);
+		consoleObservableLogger.debug(`<<< Exiting toNotebookOutputDto(output=${output})`);
 		return {
 			outputId: output.outputId,
 			metadata: output.metadata,
@@ -26,6 +31,8 @@ export namespace NotebookDto {
 	}
 
 	export function toNotebookCellDataDto(cell: notebookCommon.ICellDto2): extHostProtocol.NotebookCellDataDto {
+		consoleObservableLogger.debug(`>>> Entering toNotebookCellDataDto(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting toNotebookCellDataDto(cell=${cell})`);
 		return {
 			cellKind: cell.cellKind,
 			language: cell.language,
@@ -38,6 +45,8 @@ export namespace NotebookDto {
 	}
 
 	export function toNotebookDataDto(data: notebookCommon.NotebookData): extHostProtocol.NotebookDataDto {
+		consoleObservableLogger.debug(`>>> Entering toNotebookDataDto(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting toNotebookDataDto(data=${data})`);
 		return {
 			metadata: data.metadata,
 			cells: data.cells.map(toNotebookCellDataDto)
@@ -45,6 +54,8 @@ export namespace NotebookDto {
 	}
 
 	export function fromNotebookOutputItemDto(item: extHostProtocol.NotebookOutputItemDto): notebookCommon.IOutputItemDto {
+		consoleObservableLogger.debug(`>>> Entering fromNotebookOutputItemDto(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting fromNotebookOutputItemDto(item=${item})`);
 		return {
 			mime: item.mime,
 			data: item.valueBytes
@@ -52,6 +63,8 @@ export namespace NotebookDto {
 	}
 
 	export function fromNotebookOutputDto(output: extHostProtocol.NotebookOutputDto): notebookCommon.IOutputDto {
+		consoleObservableLogger.debug(`>>> Entering fromNotebookOutputDto(output=${output})`);
+		consoleObservableLogger.debug(`<<< Exiting fromNotebookOutputDto(output=${output})`);
 		return {
 			outputId: output.outputId,
 			metadata: output.metadata,
@@ -60,6 +73,8 @@ export namespace NotebookDto {
 	}
 
 	export function fromNotebookCellDataDto(cell: extHostProtocol.NotebookCellDataDto): notebookCommon.ICellDto2 {
+		consoleObservableLogger.debug(`>>> Entering fromNotebookCellDataDto(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting fromNotebookCellDataDto(cell=${cell})`);
 		return {
 			cellKind: cell.cellKind,
 			language: cell.language,
@@ -72,6 +87,8 @@ export namespace NotebookDto {
 	}
 
 	export function fromNotebookDataDto(data: extHostProtocol.NotebookDataDto): notebookCommon.NotebookData {
+		consoleObservableLogger.debug(`>>> Entering fromNotebookDataDto(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting fromNotebookDataDto(data=${data})`);
 		return {
 			metadata: data.metadata,
 			cells: data.cells.map(fromNotebookCellDataDto)
@@ -79,6 +96,8 @@ export namespace NotebookDto {
 	}
 
 	export function toNotebookCellDto(cell: notebookCommon.ICell): extHostProtocol.NotebookCellDto {
+		consoleObservableLogger.debug(`>>> Entering toNotebookCellDto(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting toNotebookCellDto(cell=${cell})`);
 		return {
 			handle: cell.handle,
 			uri: cell.uri,
@@ -94,6 +113,7 @@ export namespace NotebookDto {
 
 	export function fromCellExecuteUpdateDto(data: extHostProtocol.ICellExecuteUpdateDto): ICellExecuteUpdate {
 		if (data.editType === CellExecutionUpdateType.Output) {
+			consoleObservableLogger.debug(`>>> Entering fromCellExecuteUpdateDto(data=${data})`);
 			return {
 				editType: data.editType,
 				cellHandle: data.cellHandle,
@@ -113,11 +133,14 @@ export namespace NotebookDto {
 	}
 
 	export function fromCellExecuteCompleteDto(data: extHostProtocol.ICellExecutionCompleteDto): ICellExecutionComplete {
+		consoleObservableLogger.debug(`>>> Entering fromCellExecuteCompleteDto(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting fromCellExecuteCompleteDto(data=${data})`);
 		return data;
 	}
 
 	export function fromCellEditOperationDto(edit: extHostProtocol.ICellEditOperationDto): notebookCommon.ICellEditOperation {
 		if (edit.editType === notebookCommon.CellEditType.Replace) {
+			consoleObservableLogger.debug(`>>> Entering fromCellEditOperationDto(edit=${edit})`);
 			return {
 				editType: edit.editType,
 				index: edit.index,

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,16 +33,21 @@ export class PullRequestScheduler extends Disposable {
 
 	cancel(key: string): void {
 		if (this._tasks.delete(key)) {
+			consoleObservableLogger.debug(`>>> Entering cancel(key=${key})`);
 			this._updateTimer();
+			consoleObservableLogger.debug(`<<< Exiting cancel(key=${key})`);
 		}
 	}
 
 	cancelPrefix(prefix: string): void {
 		let changed = false;
+		consoleObservableLogger.debug(`cancelPrefix(prefix=${prefix}): changed → ${changed}`);
 		for (const key of this._tasks.keys()) {
+			consoleObservableLogger.debug(`>>> Entering cancelPrefix(prefix=${prefix})`);
 			if (key.startsWith(prefix)) {
 				this._tasks.delete(key);
 				changed = true;
+			consoleObservableLogger.debug(`<<< Exiting cancelPrefix(prefix=${prefix})`);
 			}
 		}
 		if (changed) {
@@ -50,21 +56,27 @@ export class PullRequestScheduler extends Disposable {
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._tasks.clear();
 		this._timer.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _updateTimer(): void {
 		this._timer.clear();
 		let next: IScheduledPullRequestTask | undefined;
 		for (const task of this._tasks.values()) {
+			consoleObservableLogger.debug('>>> Entering _updateTimer()');
 			if (!next || task.dueAt < next.dueAt || task.dueAt === next.dueAt && task.sequence < next.sequence) {
 				next = task;
+			consoleObservableLogger.debug('<<< Exiting _updateTimer()');
 			}
 		}
 		if (!next) {
@@ -76,6 +88,7 @@ export class PullRequestScheduler extends Disposable {
 				.filter(task => task.dueAt <= this._scheduler.now())
 				.sort((left, right) => left.dueAt - right.dueAt || left.sequence - right.sequence);
 			for (const task of due) {
+				consoleObservableLogger.debug(`_updateTimer(): due → ${due}`);
 				if (this._tasks.get(task.key) !== task) {
 					continue;
 				}

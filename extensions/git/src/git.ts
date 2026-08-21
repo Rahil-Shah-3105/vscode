@@ -16,6 +16,7 @@ import { CancellationError, CancellationToken, ConfigurationChangeEvent, LogOutp
 import type { Commit as ApiCommit, Ref, Branch, Remote, LogOptions, Change, CommitOptions, RefQuery as ApiRefQuery, InitOptions, DiffChange, Worktree as ApiWorktree } from './api/git';
 import { RefType, ForcePushMode, GitErrorCodes, Status } from './api/git.constants';
 import * as byline from 'byline';
+import logger from "./utils/logger.js";
 import { StringDecoder } from 'string_decoder';
 
 // https://github.com/microsoft/vscode/issues/65693
@@ -74,6 +75,8 @@ export interface LogFileOptions {
 }
 
 function parseVersion(raw: string): string {
+	logger.debug(`>>> Entering on(ee=${ee},name=${name},fn=${fn})`);
+	logger.debug(`<<< Exiting on(ee=${ee},name=${name},fn=${fn})`);
 	return raw.replace(/^git version /, '');
 }
 
@@ -101,7 +104,9 @@ function findGitDarwin(onValidate: (path: string) => boolean): Promise<IGit> {
 			const path = gitPathBuffer.toString().trim();
 
 			function getVersion(path: string) {
+				logger.debug(`>>> Entering getVersion(path=${path})`);
 				if (!onValidate(path)) {
+					logger.debug(`<<< Exiting getVersion(path=${path})`);
 					return e(new Error(`Path "${path}" is invalid.`));
 				}
 
@@ -219,8 +224,10 @@ async function exec(child: cp.ChildProcess, cancellationToken?: CancellationToke
 	const disposables: IDisposable[] = [];
 
 	const once = (ee: NodeJS.EventEmitter, name: string, fn: (...args: any[]) => void) => {
+		logger.debug(`>>> Entering once(ee=${ee},name=${name},fn=${fn})`);
 		ee.once(name, fn);
 		disposables.push(toDisposable(() => ee.removeListener(name, fn)));
+		logger.debug(`<<< Exiting once(ee=${ee},name=${name},fn=${fn})`);
 	};
 
 	const on = (ee: NodeJS.EventEmitter, name: string, fn: (...args: any[]) => void) => {
@@ -292,14 +299,19 @@ export class GitError extends Error {
 
 	constructor(data: IGitErrorData) {
 		super(data.error?.message || data.message || 'Git error');
+		logger.debug(`>>> Entering constructor(data=${data})`);
 
 		this.error = data.error;
 		this.stdout = data.stdout;
+		logger.debug(`constructor(data=${data}): this.error → ${this.error}`);
 		this.stderr = data.stderr;
 		this.exitCode = data.exitCode;
+		logger.debug(`constructor(data=${data}): this.stdout → ${this.stdout}`);
 		this.gitErrorCode = data.gitErrorCode;
 		this.gitCommand = data.gitCommand;
+		logger.debug(`constructor(data=${data}): this.stderr → ${this.stderr}`);
 		this.gitArgs = data.gitArgs;
+		logger.debug(`constructor(data=${data}): this.gitArgs → ${this.gitArgs}`);
 	}
 
 	override toString(): string {
@@ -312,6 +324,8 @@ export class GitError extends Error {
 		}, null, 2);
 
 		if (this.error?.stack) {
+			logger.debug('>>> Entering toString()');
+			logger.debug('<<< Exiting toString()');
 			result += this.error.stack;
 		}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Separator } from '../../../../../../../base/common/actions.js';
 import { RunOnceScheduler } from '../../../../../../../base/common/async.js';
 import { IMarkdownString, MarkdownString } from '../../../../../../../base/common/htmlContent.js';
@@ -61,6 +62,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 		@ILanguageModelToolsConfirmationService private readonly confirmationService: ILanguageModelToolsConfirmationService,
 		@IChatToolRiskAssessmentService riskAssessmentService: IChatToolRiskAssessmentService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},instantiationService=${instantiationService},keybindingService=${keybindingService},languageService=${languageService},contextKeyService=${contextKeyService},chatWidgetService=${chatWidgetService},commandService=${commandService},markerService=${markerService},languageModelToolsService=${languageModelToolsService},chatMarkdownAnchorService=${chatMarkdownAnchorService},confirmationService=${confirmationService},riskAssessmentService=${riskAssessmentService})`);
 		const state = toolInvocation.state.get();
 		if (state.type !== IChatToolInvocation.StateKind.WaitingForConfirmation || !state.confirmationMessages?.title) {
 			throw new Error('Confirmation messages are missing');
@@ -79,8 +81,10 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 	}
 
 	protected override additionalPrimaryActions() {
+		consoleObservableLogger.debug('>>> Entering additionalPrimaryActions()');
 		const actions = super.additionalPrimaryActions();
 
+		consoleObservableLogger.debug(`additionalPrimaryActions(): actions → ${actions}`);
 		const state = this.toolInvocation.state.get();
 		if (state.type !== IChatToolInvocation.StateKind.WaitingForConfirmation) {
 			return actions;
@@ -106,6 +110,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 				combination,
 			});
 
+			consoleObservableLogger.debug(`additionalPrimaryActions(): confirmActions → ${confirmActions}`);
 			for (const action of confirmActions) {
 				if (action.divider) {
 					actions.push(new Separator());
@@ -116,6 +121,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 					scope: action.scope,
 					data: async () => {
 						const shouldConfirm = await action.select();
+						consoleObservableLogger.debug(`additionalPrimaryActions(): shouldConfirm → ${shouldConfirm}`);
 						if (shouldConfirm) {
 							this.confirmWith(this.toolInvocation, { type: ToolConfirmKind.UserAction });
 						}
@@ -136,12 +142,15 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 			);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting additionalPrimaryActions()');
 		return actions;
 	}
 
 	protected override useAllowOnceAsPrimary(): boolean {
 		const state = this.toolInvocation.state.get();
 		if (state.type === IChatToolInvocation.StateKind.WaitingForConfirmation) {
+			consoleObservableLogger.debug('>>> Entering useAllowOnceAsPrimary()');
+		consoleObservableLogger.debug('<<< Exiting useAllowOnceAsPrimary()');
 			return !!state.confirmationMessages?.approveCombination;
 		}
 		return false;
@@ -150,6 +159,9 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 	protected createContentElement(): HTMLElement | string {
 		const state = this.toolInvocation.state.get();
 		if (state.type !== IChatToolInvocation.StateKind.WaitingForConfirmation) {
+			consoleObservableLogger.debug('>>> Entering createContentElement()');
+			consoleObservableLogger.error('Exception in createContentElement()');
+			consoleObservableLogger.debug('<<< Exiting createContentElement()');
 			return '';
 		}
 		const { message, disclaimer } = state.confirmationMessages!;
@@ -182,6 +194,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 			if (toolInvocation.toolSpecificData?.kind === 'input' && toolInvocation.toolSpecificData.rawInput && !isEmptyObject(toolInvocation.toolSpecificData.rawInput)) {
 
 				const titleEl = document.createElement('h3');
+				consoleObservableLogger.debug(`createContentElement(): titleEl → ${titleEl}`);
 				titleEl.textContent = localize('chat.input', "Input");
 				elements.editor.appendChild(titleEl);
 
@@ -200,12 +213,17 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 				};
 
 				const langId = this.languageService.getLanguageIdByLanguageName('json');
+				consoleObservableLogger.debug(`createContentElement(): langId → ${langId}`);
 				const rawJsonInput = JSON.stringify(inputData.rawInput ?? {}, null, 1);
+				consoleObservableLogger.debug(`createContentElement(): rawJsonInput → ${rawJsonInput}`);
 				const canSeeMore = count(rawJsonInput, '\n') > 2; // if more than one key:value
+				consoleObservableLogger.debug(`createContentElement(): canSeeMore → ${canSeeMore}`);
 				// View a single JSON line by default until they 'see more'
 				const initialText = rawJsonInput.replace(/\n */g, ' ');
+				consoleObservableLogger.debug(`createContentElement(): initialText → ${initialText}`);
 
 				const key = CodeBlockPart.poolKey(this.context.element.id, this.codeBlockStartIndex);
+				consoleObservableLogger.warn(`createContentElement(): key → ${key}`);
 				const editor = this._register(this.editorPool.get(key));
 				editor.object.render({
 					codeBlockIndex: this.codeBlockStartIndex,
@@ -221,6 +239,9 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 				const schemaUri = createToolSchemaUri(toolInvocation.toolId);
 				const validator = new RunOnceScheduler(async () => {
 
+					consoleObservableLogger.debug(`createContentElement(): editor → ${editor}`);
+					consoleObservableLogger.debug(`createContentElement(): model → ${model}`);
+					consoleObservableLogger.debug(`createContentElement(): markerOwner → ${markerOwner}`);
 					const newMarker: IMarkerData[] = [];
 
 					type JsonDiagnostic = {
@@ -230,7 +251,9 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 						code?: string | number;
 					};
 
+					consoleObservableLogger.debug(`createContentElement(): schemaUri → ${schemaUri}`);
 					const result = await this.commandService.executeCommand<JsonDiagnostic[]>('json.validate', schemaUri, model.getValue());
+					consoleObservableLogger.debug(`createContentElement(): result → ${result}`);
 					for (const item of result ?? []) {
 						if (item.range && item.message) {
 							newMarker.push({
@@ -248,6 +271,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 					this.markerService.changeOne(markerOwner, model.uri, newMarker);
 				}, 500);
 
+				consoleObservableLogger.debug(`createContentElement(): validator → ${validator}`);
 				validator.schedule();
 				this._register(model.onDidChangeContent(() => validator.schedule()));
 				this._register(toDisposable(() => this.markerService.remove(markerOwner, [model.uri])));
@@ -274,10 +298,12 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 
 				if (canSeeMore) {
 					const seeMore = dom.h('div.see-more', [dom.h('a@link')]);
+					consoleObservableLogger.debug(`createContentElement(): seeMore → ${seeMore}`);
 					seeMore.link.textContent = localize('seeMore', "See more");
 					this._register(dom.addDisposableGenericMouseDownListener(seeMore.link, () => {
 						try {
 							const parsed = JSON.parse(model.getValue());
+							consoleObservableLogger.debug(`createContentElement(): parsed → ${parsed}`);
 							model.setValue(JSON.stringify(parsed, null, 2));
 							editor.object.editor.updateOptions({ tabFocusMode: false });
 							editor.object.editor.updateOptions({ wordWrap: 'on' });
@@ -291,12 +317,17 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 			}
 
 			const mdPart = this._makeMarkdownPart(elements.message, message!, codeBlockRenderOptions);
+			consoleObservableLogger.debug(`createContentElement(): mdPart → ${mdPart}`);
 
 			const messageSeeMoreObserver = this._register(new ElementSizeObserver(mdPart.domNode, undefined));
+			consoleObservableLogger.debug(`createContentElement(): messageSeeMoreObserver → ${messageSeeMoreObserver}`);
 			const updateSeeMoreDisplayed = () => {
+				consoleObservableLogger.debug('>>> Entering updateSeeMoreDisplayed()');
 				const show = messageSeeMoreObserver.getHeight() > SHOW_MORE_MESSAGE_HEIGHT_TRIGGER;
 				if (elements.messageContainer.classList.contains('can-see-more') !== show) {
+					consoleObservableLogger.debug(`updateSeeMoreDisplayed(): show → ${show}`);
 					elements.messageContainer.classList.toggle('can-see-more', show);
+					consoleObservableLogger.debug('<<< Exiting updateSeeMoreDisplayed()');
 				}
 			};
 
@@ -322,6 +353,8 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 	protected getTitle(): string {
 		const state = this.toolInvocation.state.get();
 		if (state.type !== IChatToolInvocation.StateKind.WaitingForConfirmation) {
+			consoleObservableLogger.debug('>>> Entering getTitle()');
+			consoleObservableLogger.debug('<<< Exiting getTitle()');
 			return '';
 		}
 		const title = state.confirmationMessages?.title;
@@ -332,6 +365,7 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 	}
 
 	private _makeMarkdownPart(container: HTMLElement, message: string | IMarkdownString, codeBlockRenderOptions: ICodeBlockRenderOptions) {
+		consoleObservableLogger.debug(`>>> Entering _makeMarkdownPart(container=${container},message=${message},codeBlockRenderOptions=${codeBlockRenderOptions})`);
 		const part = this._register(this.instantiationService.createInstance(ChatMarkdownContentPart,
 			{
 				kind: 'markdownContent',
@@ -347,8 +381,10 @@ export class ToolConfirmationSubPart extends AbstractToolConfirmationSubPart {
 			{ codeBlockRenderOptions },
 		));
 		renderFileWidgets(part.domNode, this.instantiationService, this.chatMarkdownAnchorService, this._store, this.openedEditors.fileWidgetOptions);
+		consoleObservableLogger.debug(`_makeMarkdownPart(container=${container},message=${message},codeBlockRenderOptions=${codeBlockRenderOptions}): part → ${part}`);
 		container.append(part.domNode);
 
+		consoleObservableLogger.debug(`<<< Exiting _makeMarkdownPart(container=${container},message=${message},codeBlockRenderOptions=${codeBlockRenderOptions})`);
 		return part;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,29 +23,38 @@ export interface IUrlApprovalSettings {
  */
 export function extractUrlPatterns(url: URI): string[] {
 	const normalizedStr = normalizeURL(url);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): normalizedStr → ${normalizedStr}`);
 	const normalized = URI.parse(normalizedStr);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): normalized → ${normalized}`);
 	const patterns = new Set<string>();
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): patterns → ${patterns}`);
 
 	// Full URL (most specific)
 	const fullUrl = normalized.toString(true);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): fullUrl → ${fullUrl}`);
 	patterns.add(fullUrl);
 
 	// Domain-only pattern (without trailing slash)
 	const domainOnly = normalized.with({ path: '', query: '', fragment: '' }).toString(true);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): domainOnly → ${domainOnly}`);
 	patterns.add(domainOnly);
 
 	// Wildcard subdomain pattern (*.example.com)
 	const authority = normalized.authority;
 	const domainParts = authority.split('.');
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): domainParts → ${domainParts}`);
 
 	// Only add wildcard subdomain if there are at least 2 parts and it's not an IP
 	const isIPv4 = domainParts.length === 4 && domainParts.every((segment: string) =>
 		Number.isInteger(+segment));
 	const isIPv6 = authority.includes(':') && authority.match(/^(\[)?[0-9a-fA-F:]+(\])?(?::\d+)?$/);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): isIPv4 → ${isIPv4}`);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): isIPv6 → ${isIPv6}`);
 	const isIP = isIPv4 || isIPv6;
 
 	// Only emit subdomain patterns if there are actually subdomains (more than 2 parts)
 	if (!isIP && domainParts.length > 2) {
+		consoleObservableLogger.debug(`>>> Entering extractUrlPatterns(url=${url})`);
 		// Create patterns by replacing each subdomain segment with *
 		// For example, foo.bar.example.com -> *.bar.example.com, *.example.com
 		for (let i = 0; i < domainParts.length - 2; i++) {
@@ -56,11 +66,13 @@ export function extractUrlPatterns(url: URI): string[] {
 				fragment: ''
 			}).toString(true);
 			patterns.add(wildcardPattern);
+		consoleObservableLogger.debug(`<<< Exiting extractUrlPatterns(url=${url})`);
 		}
 	}
 
 	// Path patterns (if there's a non-trivial path)
 	const pathSegments = normalized.path.split('/').filter((s: string) => s.length > 0);
+	consoleObservableLogger.debug(`extractUrlPatterns(url=${url}): pathSegments → ${pathSegments}`);
 	if (pathSegments.length > 0) {
 		// Add patterns for each path level with wildcard
 		for (let i = pathSegments.length - 1; i >= 0; i--) {
@@ -85,8 +97,11 @@ export function extractUrlPatterns(url: URI): string[] {
  */
 export function getPatternLabel(url: URI, pattern: string): string {
 	let displayPattern = pattern;
+	consoleObservableLogger.debug(`getPatternLabel(url=${url},pattern=${pattern}): displayPattern → ${displayPattern}`);
 
 	if (displayPattern.startsWith('https://')) {
+		consoleObservableLogger.debug(`>>> Entering getPatternLabel(url=${url},pattern=${pattern})`);
+		consoleObservableLogger.debug(`<<< Exiting getPatternLabel(url=${url},pattern=${pattern})`);
 		displayPattern = displayPattern.substring(8);
 	} else if (displayPattern.startsWith('http://')) {
 		displayPattern = displayPattern.substring(7);

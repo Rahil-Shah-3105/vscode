@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,8 +35,11 @@ export class HideUnchangedRegionsFeature extends Disposable {
 	public static readonly _breadcrumbsSourceFactory = observableValue<((textModel: ITextModel, instantiationService: IInstantiationService) => IDiffEditorBreadcrumbsSource)>(
 		this, () => ({
 			dispose() {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			},
 			getBreadcrumbItems(startRange, reader) {
+				consoleObservableLogger.debug(`>>> Entering getBreadcrumbItems(startRange=${startRange},reader=${reader})`);
+				consoleObservableLogger.debug(`<<< Exiting getBreadcrumbItems(startRange=${startRange},reader=${reader})`);
 				return [];
 			},
 			getAt: () => [],
@@ -65,10 +69,12 @@ export class HideUnchangedRegionsFeature extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService})`);
 
 		this._register(this._editors.original.onDidChangeCursorPosition(e => {
 			if (e.reason === CursorChangeReason.ContentFlush) { return; }
 			const m = this._diffModel.get();
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): m → ${m}`);
 			transaction(tx => {
 				for (const s of this._editors.original.getSelections() || []) {
 					m?.ensureOriginalLineIsVisible(s.getStartPosition().lineNumber, RevealPreference.FromCloserSide, tx);
@@ -90,24 +96,30 @@ export class HideUnchangedRegionsFeature extends Disposable {
 
 		const unchangedRegions = this._diffModel.map((m, reader) => {
 			const regions = m?.unchangedRegions.read(reader) ?? [];
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): regions → ${regions}`);
 			if (regions.length === 1 && regions[0].modifiedLineNumber === 1 && regions[0].lineCount === this._editors.modifiedModel.read(reader)?.getLineCount()) {
 				return [];
 			}
+		consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): unchangedRegions → ${unchangedRegions}`);
 			return regions;
 		});
 
 		this.viewZones = derived(this, (reader) => {
 			/** @description view Zones */
 			const modifiedOutlineSource = this._modifiedOutlineSource.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): modifiedOutlineSource → ${modifiedOutlineSource}`);
 			if (!modifiedOutlineSource) { return { origViewZones: [], modViewZones: [] }; }
 
 			const origViewZones: IObservableViewZone[] = [];
 			const modViewZones: IObservableViewZone[] = [];
 			const sideBySide = this._options.renderSideBySide.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): sideBySide → ${sideBySide}`);
 
 			const compactMode = this._options.compactMode.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): compactMode → ${compactMode}`);
 
 			const curUnchangedRegions = unchangedRegions.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): curUnchangedRegions → ${curUnchangedRegions}`);
 			for (let i = 0; i < curUnchangedRegions.length; i++) {
 				const r = curUnchangedRegions[i];
 				if (r.shouldHideControls(reader)) {
@@ -133,6 +145,7 @@ export class HideUnchangedRegionsFeature extends Disposable {
 					{
 						const d = derived(this, reader => /** @description hiddenModifiedRangeStart */ r.getHiddenModifiedRange(reader).startLineNumber - 1);
 						const modViewZone = new PlaceholderViewZone(d, 12);
+						consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): modViewZone → ${modViewZone}`);
 						modViewZones.push(modViewZone);
 						reader.store.add(new CompactCollapsedCodeOverlayWidget(
 							this._editors.modified,
@@ -199,6 +212,7 @@ export class HideUnchangedRegionsFeature extends Disposable {
 				options: unchangedLinesDecoration,
 			}));
 			for (const r of curUnchangedRegions) {
+				consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): result → ${result}`);
 				if (r.shouldHideControls(reader)) {
 					result.push({
 						range: Range.fromPositions(new Position(r.originalLineNumber, 1)),
@@ -233,6 +247,7 @@ export class HideUnchangedRegionsFeature extends Disposable {
 			this._isUpdatingHiddenAreas = true;
 			try {
 				this._editors.original.setHiddenAreas(curUnchangedRegions.map(r => r.getHiddenOriginalRange(reader).toInclusiveRange()).filter(isDefined));
+				consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): this._isUpdatingHiddenAreas → ${this._isUpdatingHiddenAreas}`);
 				this._editors.modified.setHiddenAreas(curUnchangedRegions.map(r => r.getHiddenModifiedRange(reader).toInclusiveRange()).filter(isDefined));
 			} finally {
 				this._isUpdatingHiddenAreas = false;
@@ -243,8 +258,10 @@ export class HideUnchangedRegionsFeature extends Disposable {
 			if (!event.event.rightButton && event.target.position && event.target.element?.className.includes('fold-unchanged')) {
 				const lineNumber = event.target.position.lineNumber;
 				const model = this._diffModel.get();
+				consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): model → ${model}`);
 				if (!model) { return; }
 				const region = model.unchangedRegions.get().find(r => r.modifiedUnchangedRange.contains(lineNumber));
+				consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService}): region → ${region}`);
 				if (!region) { return; }
 				region.collapseAll(undefined);
 				event.event.stopPropagation();
@@ -262,6 +279,7 @@ export class HideUnchangedRegionsFeature extends Disposable {
 				region.collapseAll(undefined);
 				event.event.stopPropagation();
 				event.event.preventDefault();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_instantiationService=${_instantiationService})`);
 			}
 		}));
 	}
@@ -323,9 +341,11 @@ class CollapsedCodeOverlayWidget extends ViewZoneOverlayWidget {
 		private readonly _revealModifiedHiddenLine: (lineNumber: number) => void,
 		private readonly _options: DiffEditorOptions,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options})`);
 		const root = h('div.diff-hidden-lines-widget');
 		super(_editor, _viewZone, root.root);
 		root.root.appendChild(this._nodes.root);
+		consoleObservableLogger.warn(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): root → ${root}`);
 
 		if (!this._hide) {
 			this._register(applyStyle(this._nodes.first, { width: observableCodeEditor(this._editor).layoutInfoContentLeft }));
@@ -336,13 +356,16 @@ class CollapsedCodeOverlayWidget extends ViewZoneOverlayWidget {
 		this._register(autorun(reader => {
 			/** @description Update CollapsedCodeOverlayWidget canMove* css classes */
 			const isFullyRevealed = this._unchangedRegion.visibleLineCountTop.read(reader) + this._unchangedRegion.visibleLineCountBottom.read(reader) === this._unchangedRegion.lineCount;
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): isFullyRevealed → ${isFullyRevealed}`);
 
 			this._nodes.bottom.classList.toggle('canMoveTop', !isFullyRevealed);
 			this._nodes.bottom.classList.toggle('canMoveBottom', this._unchangedRegion.visibleLineCountBottom.read(reader) > 0);
 			this._nodes.top.classList.toggle('canMoveTop', this._unchangedRegion.visibleLineCountTop.read(reader) > 0);
 			this._nodes.top.classList.toggle('canMoveBottom', !isFullyRevealed);
 			const isDragged = this._unchangedRegion.isDragged.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): isDragged → ${isDragged}`);
 			const domNode = this._editor.getDomNode();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): domNode → ${domNode}`);
 			if (domNode) {
 				domNode.classList.toggle('draggingUnchangedRegion', !!isDragged);
 				if (isDragged === 'top') {
@@ -359,6 +382,7 @@ class CollapsedCodeOverlayWidget extends ViewZoneOverlayWidget {
 		}));
 
 		const editor = this._editor;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): editor → ${editor}`);
 
 		this._register(addDisposableListener(this._nodes.top, 'mousedown', e => {
 			if (e.button !== 0) {
@@ -404,10 +428,13 @@ class CollapsedCodeOverlayWidget extends ViewZoneOverlayWidget {
 			e.preventDefault();
 			const startTop = e.clientY;
 			let didMove = false;
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): didMove → ${didMove}`);
 			const cur = this._unchangedRegion.visibleLineCountBottom.get();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): cur → ${cur}`);
 			this._unchangedRegion.isDragged.set('bottom', undefined);
 
 			const window = getWindow(this._nodes.bottom);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): window → ${window}`);
 
 			const mouseMoveListener = addDisposableListener(window, 'mousemove', e => {
 				const currentTop = e.clientY;
@@ -448,17 +475,24 @@ class CollapsedCodeOverlayWidget extends ViewZoneOverlayWidget {
 			const children: HTMLElement[] = [];
 			if (!this._hide) {
 				const lineCount = _unchangedRegion.getHiddenModifiedRange(reader).length;
+				consoleObservableLogger.debug(`constructor(editor=${editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_hide=${_hide}): lineCount → ${lineCount}`);
 				const linesHiddenText = localize('hiddenLines', '{0} hidden lines', lineCount);
+				consoleObservableLogger.debug(`constructor(editor=${editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_hide=${_hide}): linesHiddenText → ${linesHiddenText}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): lineCount → ${lineCount}`);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): linesHiddenText → ${linesHiddenText}`);
 				const span = $('span', { title: localize('diff.hiddenLines.expandAll', 'Double click to unfold') }, linesHiddenText);
 				span.addEventListener('dblclick', e => {
 					if (e.button !== 0) { return; }
+					consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): span → ${span}`);
 					e.preventDefault();
 					this._unchangedRegion.showAll(undefined);
 				});
 				children.push(span);
 
 				const range = this._unchangedRegion.getHiddenModifiedRange(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): range → ${range}`);
 				const items = this._modifiedOutlineSource.getBreadcrumbItems(range, reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): items → ${items}`);
 
 				if (items.length > 0) {
 					children.push($('span', undefined, '\u00a0\u00a0|\u00a0\u00a0'));
@@ -480,12 +514,14 @@ class CollapsedCodeOverlayWidget extends ViewZoneOverlayWidget {
 						children.push(divItem);
 						divItem.onclick = () => {
 							this._revealModifiedHiddenLine(item.startLineNumber);
+							consoleObservableLogger.debug(`constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options}): icon → ${icon}`);
 						};
 					}
 				}
 			}
 
 			reset(this._nodes.others, ...children);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_viewZone=${_viewZone},_unchangedRegion=${_unchangedRegion},_unchangedRegionRange=${_unchangedRegionRange},_hide=${_hide},_modifiedOutlineSource=${_modifiedOutlineSource},_revealModifiedHiddenLine=${_revealModifiedHiddenLine},_options=${_options})`);
 		}));
 	}
 }

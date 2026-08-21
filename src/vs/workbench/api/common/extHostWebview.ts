@@ -19,6 +19,7 @@ import { WebviewRemoteInfo, asWebviewUri, webviewGenericCspSource } from '../../
 import { SerializableObjectWithBuffers } from '../../services/extensions/common/proxyIdentifier.js';
 import type * as vscode from 'vscode';
 import * as extHostProtocol from './extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ExtHostWebview implements vscode.Webview {
 
@@ -65,16 +66,20 @@ export class ExtHostWebview implements vscode.Webview {
 	/* internal */ readonly _onDidDispose: Event<void> = this.#onDidDisposeEmitter.event;
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.#isDisposed = true;
 
 		this.#onDidDisposeEmitter.fire();
 
 		this.#onDidDisposeEmitter.dispose();
 		this._onMessageEmitter.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public asWebviewUri(resource: vscode.Uri): vscode.Uri {
+		consoleObservableLogger.debug(`>>> Entering asWebviewUri(resource=${resource})`);
 		this.#hasCalledAsWebviewUri = true;
+		consoleObservableLogger.debug(`<<< Exiting asWebviewUri(resource=${resource})`);
 		return asWebviewUri(resource, this.#remoteInfo);
 	}
 
@@ -95,6 +100,7 @@ export class ExtHostWebview implements vscode.Webview {
 
 	public get html(): string {
 		this.assertNotDisposed();
+		consoleObservableLogger.debug(`>>> Entering html(value=${value})`);
 		return this.#html;
 	}
 
@@ -113,6 +119,8 @@ export class ExtHostWebview implements vscode.Webview {
 
 	public get options(): vscode.WebviewOptions {
 		this.assertNotDisposed();
+		consoleObservableLogger.debug(`>>> Entering options(newOptions=${newOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting options(newOptions=${newOptions})`);
 		return this.#options;
 	}
 
@@ -128,20 +136,26 @@ export class ExtHostWebview implements vscode.Webview {
 
 	public async postMessage(message: any): Promise<boolean> {
 		if (this.#isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering postMessage(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting postMessage(message=${message})`);
 			return false;
 		}
 		const serialized = serializeWebviewMessage(message, { serializeBuffersForPostMessage: this.#serializeBuffersForPostMessage });
+		consoleObservableLogger.debug(`postMessage(message=${message}): serialized → ${serialized}`);
 		return this.#proxy.$postMessage(this.#handle, serialized.message, ...serialized.buffers);
 	}
 
 	private assertNotDisposed() {
+		consoleObservableLogger.debug('>>> Entering assertNotDisposed()');
 		if (this.#isDisposed) {
+			consoleObservableLogger.debug('<<< Exiting assertNotDisposed()');
 			throw new Error('Webview is disposed');
 		}
 	}
 
 	private rewriteOldResourceUrlsIfNeeded(value: string): string {
 		if (!this.#shouldRewriteOldResourceUris) {
+			consoleObservableLogger.debug(`>>> Entering rewriteOldResourceUrlsIfNeeded(value=${value})`);
 			return value;
 		}
 
@@ -168,10 +182,14 @@ export class ExtHostWebview implements vscode.Webview {
 }
 
 export function shouldSerializeBuffersForPostMessage(extension: IExtensionDescription): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldSerializeBuffersForPostMessage(extension=${extension})`);
 	try {
 		const version = normalizeVersion(parseVersion(extension.engines.vscode));
+		consoleObservableLogger.debug(`shouldSerializeBuffersForPostMessage(extension=${extension}): version → ${version}`);
 		return !!version && version.majorBase >= 1 && version.minorBase >= 57;
 	} catch {
+		consoleObservableLogger.error(`Exception in shouldSerializeBuffersForPostMessage(extension=${extension}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting shouldSerializeBuffersForPostMessage(extension=${extension})`);
 		return false;
 	}
 }
@@ -179,7 +197,11 @@ export function shouldSerializeBuffersForPostMessage(extension: IExtensionDescri
 function shouldTryRewritingOldResourceUris(extension: IExtensionDescription): boolean {
 	try {
 		const version = normalizeVersion(parseVersion(extension.engines.vscode));
+		consoleObservableLogger.debug(`shouldTryRewritingOldResourceUris(extension=${extension}): version → ${version}`);
 		if (!version) {
+			consoleObservableLogger.debug(`>>> Entering shouldTryRewritingOldResourceUris(extension=${extension})`);
+			consoleObservableLogger.error(`Exception in shouldTryRewritingOldResourceUris(extension=${extension}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting shouldTryRewritingOldResourceUris(extension=${extension})`);
 			return false;
 		}
 
@@ -203,7 +225,9 @@ export class ExtHostWebviews extends Disposable implements extHostProtocol.ExtHo
 		private readonly _deprecationService: IExtHostApiDeprecationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},remoteInfo=${remoteInfo},workspace=${workspace},_logService=${_logService},_deprecationService=${_deprecationService})`);
 		this._webviewProxy = mainContext.getProxy(extHostProtocol.MainContext.MainThreadWebviews);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext},remoteInfo=${remoteInfo},workspace=${workspace},_logService=${_logService},_deprecationService=${_deprecationService})`);
 	}
 
 	public override dispose(): void {
@@ -221,9 +245,12 @@ export class ExtHostWebviews extends Disposable implements extHostProtocol.ExtHo
 		buffers: SerializableObjectWithBuffers<VSBuffer[]>
 	): void {
 		const webview = this.getWebview(handle);
+		consoleObservableLogger.debug(`$onMessage(handle=${handle},jsonMessage=${jsonMessage},buffers=${buffers}): webview → ${webview}`);
 		if (webview) {
+			consoleObservableLogger.debug(`>>> Entering $onMessage(handle=${handle},jsonMessage=${jsonMessage},buffers=${buffers})`);
 			const { message } = deserializeWebviewMessage(jsonMessage, buffers.value);
 			webview._onMessageEmitter.fire(message);
+			consoleObservableLogger.debug(`<<< Exiting $onMessage(handle=${handle},jsonMessage=${jsonMessage},buffers=${buffers})`);
 		}
 	}
 
@@ -231,15 +258,20 @@ export class ExtHostWebviews extends Disposable implements extHostProtocol.ExtHo
 		_handle: extHostProtocol.WebviewHandle,
 		extensionId: string
 	): void {
+		consoleObservableLogger.debug(`>>> Entering $onMissingCsp(_handle=${_handle},extensionId=${extensionId})`);
 		this._logService.warn(`${extensionId} created a webview without a content security policy: https://aka.ms/vscode-webview-missing-csp`);
+		consoleObservableLogger.debug(`<<< Exiting $onMissingCsp(_handle=${_handle},extensionId=${extensionId})`);
 	}
 
 	public createNewWebview(handle: string, options: extHostProtocol.IWebviewContentOptions, extension: IExtensionDescription): ExtHostWebview {
 		const webview = new ExtHostWebview(handle, this._webviewProxy, reviveOptions(options), this.remoteInfo, this.workspace, extension, this._deprecationService);
+		consoleObservableLogger.debug(`createNewWebview(handle=${handle},options=${options},extension=${extension}): webview → ${webview}`);
 		this._webviews.set(handle, webview);
 
 		const sub = webview._onDidDispose(() => {
+			consoleObservableLogger.debug(`>>> Entering createNewWebview(handle=${handle},options=${options},extension=${extension})`);
 			sub.dispose();
+			consoleObservableLogger.debug(`<<< Exiting createNewWebview(handle=${handle},options=${options},extension=${extension})`);
 			this.deleteWebview(handle);
 		});
 
@@ -258,6 +290,8 @@ export class ExtHostWebviews extends Disposable implements extHostProtocol.ExtHo
 	 */
 	public ensureDefaultContentOptions(handle: extHostProtocol.WebviewHandle, contentOptions: extHostProtocol.IWebviewContentOptions, extension: IExtensionDescription): void {
 		if (contentOptions.localResourceRoots) {
+			consoleObservableLogger.debug(`>>> Entering ensureDefaultContentOptions(handle=${handle},contentOptions=${contentOptions},extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureDefaultContentOptions(handle=${handle},contentOptions=${contentOptions},extension=${extension})`);
 			return;
 		}
 		this._webviewProxy.$setOptions(handle, {
@@ -267,15 +301,21 @@ export class ExtHostWebviews extends Disposable implements extHostProtocol.ExtHo
 	}
 
 	public deleteWebview(handle: string) {
+		consoleObservableLogger.debug(`>>> Entering deleteWebview(handle=${handle})`);
 		this._webviews.delete(handle);
+		consoleObservableLogger.debug(`<<< Exiting deleteWebview(handle=${handle})`);
 	}
 
 	private getWebview(handle: extHostProtocol.WebviewHandle): ExtHostWebview | undefined {
+		consoleObservableLogger.debug(`>>> Entering getWebview(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getWebview(handle=${handle})`);
 		return this._webviews.get(handle);
 	}
 }
 
 export function toExtensionData(extension: IExtensionDescription): extHostProtocol.WebviewExtensionDescription {
+	consoleObservableLogger.debug(`>>> Entering toExtensionData(extension=${extension})`);
+	consoleObservableLogger.debug(`<<< Exiting toExtensionData(extension=${extension})`);
 	return { id: extension.identifier, location: extension.extensionLocation };
 }
 
@@ -294,6 +334,8 @@ export function serializeWebviewOptions(
 }
 
 function reviveOptions(options: extHostProtocol.IWebviewContentOptions): vscode.WebviewOptions {
+	consoleObservableLogger.debug(`>>> Entering reviveOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveOptions(options=${options})`);
 	return {
 		enableCommandUris: options.enableCommandUris,
 		enableScripts: options.enableScripts,

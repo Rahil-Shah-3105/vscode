@@ -16,6 +16,7 @@ import { Lazy } from '../utils/lazy';
 import { equals } from '../utils/objects';
 import { DiagnosticsManager } from './diagnostics';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { applyCodeActionCommands, getEditForCodeAction } from './util/codeAction';
 import { CompositeCommand, EditorChatFollowUp, EditorChatFollowUp_Args, Expand } from './util/copilot';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
@@ -38,6 +39,7 @@ class ApplyCodeActionCommand implements Command {
 	) { }
 
 	public async execute({ document, action, diagnostic, followupAction }: ApplyCodeActionCommand_args): Promise<boolean> {
+		logger.debug('>>> Entering execute()');
 		/* __GDPR__
 			"quickFix.execute" : {
 				"owner": "mjbvz",
@@ -53,7 +55,10 @@ class ApplyCodeActionCommand implements Command {
 
 		this.diagnosticManager.deleteDiagnostic(document.uri, diagnostic);
 		const codeActionResult = await applyCodeActionCommands(this.client, action.commands, nulToken);
+		logger.debug(`execute(): codeActionResult → ${codeActionResult}`);
 		await followupAction?.execute();
+		logger.debug('<<< Exiting execute()');
+		logger.debug(`<<< Exiting execute(args=${args})`);
 		return codeActionResult;
 	}
 }
@@ -96,15 +101,20 @@ class ApplyFixAllCodeAction implements Command {
  */
 class DiagnosticsSet {
 	public static from(diagnostics: vscode.Diagnostic[]) {
+		logger.debug(`>>> Entering from(diagnostics=${diagnostics})`);
 		const values = new Map<string, vscode.Diagnostic>();
 		for (const diagnostic of diagnostics) {
 			values.set(DiagnosticsSet.key(diagnostic), diagnostic);
+			logger.debug('<<< Exiting values()');
 		}
+		logger.debug(`<<< Exiting from(diagnostics=${diagnostics})`);
 		return new DiagnosticsSet(values);
 	}
 
 	private static key(diagnostic: vscode.Diagnostic) {
+		logger.debug(`>>> Entering key(diagnostic=${diagnostic})`);
 		const { start, end } = diagnostic.range;
+		logger.debug(`<<< Exiting key(diagnostic=${diagnostic})`);
 		return `${diagnostic.code}-${start.line},${start.character}-${end.line},${end.character}`;
 	}
 
@@ -113,10 +123,13 @@ class DiagnosticsSet {
 	) { }
 
 	public get values(): Iterable<vscode.Diagnostic> {
+		logger.debug('<<< Exiting values()');
 		return this._values.values();
 	}
 
 	public get size() {
+		logger.debug('>>> Entering size()');
+		logger.debug('<<< Exiting size()');
 		return this._values.size;
 	}
 }
@@ -155,6 +168,7 @@ class CodeActionSet {
 	}
 
 	public addAction(action: VsCodeCodeAction) {
+		logger.debug(`>>> Entering addAction(action=${action})`);
 		if (action.isAI) {
 			// there are no separate fixAllActions for AI, and no duplicates, so return immediately
 			this._aiActions.add(action);
@@ -171,24 +185,31 @@ class CodeActionSet {
 		if (action.tsAction.fixId) {
 			// If we have an existing fix all action, then make sure it follows this action
 			const existingFixAll = this._fixAllActions.get(action.tsAction.fixId);
+			logger.debug(`addAction(action=${action}): existingFixAll → ${existingFixAll}`);
 			if (existingFixAll) {
 				this._actions.delete(existingFixAll);
 				this._actions.add(existingFixAll);
 			}
 		}
+		logger.debug(`<<< Exiting addAction(action=${action})`);
 	}
 
 	public addFixAllAction(fixId: {}, action: VsCodeCodeAction) {
+		logger.debug(`>>> Entering addFixAllAction(fixId=${fixId},action=${action})`);
 		const existing = this._fixAllActions.get(fixId);
 		if (existing) {
+			logger.debug(`addFixAllAction(fixId=${fixId},action=${action}): existing → ${existing}`);
 			// reinsert action at back of actions list
 			this._actions.delete(existing);
 		}
 		this.addAction(action);
 		this._fixAllActions.set(fixId, action);
+		logger.debug(`<<< Exiting addFixAllAction(fixId=${fixId},action=${action})`);
 	}
 
 	public hasFixAllAction(fixId: {}) {
+		logger.debug(`>>> Entering hasFixAllAction(fixId=${fixId})`);
+		logger.debug(`<<< Exiting hasFixAllAction(fixId=${fixId})`);
 		return this._fixAllActions.has(fixId);
 	}
 }
@@ -199,7 +220,9 @@ class SupportedCodeActionProvider {
 	) { }
 
 	public async getFixableDiagnosticsForContext(diagnostics: readonly vscode.Diagnostic[]): Promise<DiagnosticsSet> {
+		logger.debug(`>>> Entering getFixableDiagnosticsForContext(diagnostics=${diagnostics})`);
 		const fixableCodes = await this.fixableDiagnosticCodes.value;
+		logger.debug(`<<< Exiting getFixableDiagnosticsForContext(diagnostics=${diagnostics})`);
 		return DiagnosticsSet.from(
 			diagnostics.filter(diagnostic => typeof diagnostic.code !== 'undefined' && fixableCodes.has(diagnostic.code + '')));
 	}
@@ -293,6 +316,7 @@ class TypeScriptQuickFixProvider implements vscode.CodeActionProvider<VsCodeCode
 		for (const action of allActions) {
 			action.isPreferred = isPreferredFix(action, allActions);
 		}
+		logger.debug(`provideCodeActions(document=${document},range=${range},context=${context},token=<redacted>): allActions → ${allActions}`);
 		return allActions;
 	}
 
@@ -340,6 +364,7 @@ class TypeScriptQuickFixProvider implements vscode.CodeActionProvider<VsCodeCode
 			}
 			this.addFixAllForTsCodeAction(results, document.uri, file, diagnostic, tsCodeFix as Proto.CodeFixAction);
 		}
+		logger.debug(`<<< Exiting getFixesForDiagnostic(document=${document},file=${file},diagnostic=${diagnostic},results=${results},token=<redacted>)`);
 		return results;
 	}
 
@@ -443,6 +468,8 @@ class TypeScriptQuickFixProvider implements vscode.CodeActionProvider<VsCodeCode
 		tsAction: Proto.CodeFixAction,
 	): CodeActionSet {
 		if (!tsAction.fixId || results.hasFixAllAction(tsAction.fixId)) {
+			logger.debug(`>>> Entering addFixAllForTsCodeAction(results=${results},resource=${resource},file=${file},diagnostic=${diagnostic},tsAction=${tsAction})`);
+			logger.debug(`<<< Exiting addFixAllForTsCodeAction(results=${results},resource=${resource},file=${file},diagnostic=${diagnostic},tsAction=${tsAction})`);
 			return results;
 		}
 
@@ -463,14 +490,18 @@ class TypeScriptQuickFixProvider implements vscode.CodeActionProvider<VsCodeCode
 			tsAction.fixAllDescription || vscode.l10n.t("{0} (Fix all in file)", tsAction.description),
 			vscode.CodeActionKind.QuickFix);
 
+		logger.debug(`addFixAllForTsCodeAction(results=${results},resource=${resource},file=${file},diagnostic=${diagnostic},tsAction=${tsAction}): action → ${action}`);
 		action.diagnostics = [diagnostic];
+		logger.debug(`addFixAllForTsCodeAction(results=${results},resource=${resource},file=${file},diagnostic=${diagnostic},tsAction=${tsAction}): action.diagnostics → ${action.diagnostics}`);
 		action.ranges = [diagnostic.range];
+		logger.debug(`addFixAllForTsCodeAction(results=${results},resource=${resource},file=${file},diagnostic=${diagnostic},tsAction=${tsAction}): action.ranges → ${action.ranges}`);
 		action.command = {
 			command: ApplyFixAllCodeAction.ID,
 			arguments: [{ action } satisfies ApplyFixAllCodeAction_args],
 			title: ''
 		};
 		results.addFixAllAction(tsAction.fixId, action);
+		logger.debug(`addFixAllForTsCodeAction(results=${results},resource=${resource},file=${file},diagnostic=${diagnostic},tsAction=${tsAction}): action.command → ${action.command}`);
 		return results;
 	}
 }

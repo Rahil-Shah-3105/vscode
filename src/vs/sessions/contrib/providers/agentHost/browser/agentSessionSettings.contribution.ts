@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,9 +33,12 @@ class AgentSessionSettingsContribution extends Disposable implements IWorkbenchC
 		@ILabelService labelService: ILabelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService})`);
 
 		const schemaRegistrar = this._register(instantiationService.createInstance(AgentSessionSettingsSchemaRegistrar));
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService}): schemaRegistrar → ${schemaRegistrar}`);
 		const provider = this._register(instantiationService.createInstance(AgentSessionSettingsFileSystemProvider, schemaRegistrar));
+		consoleObservableLogger.debug(`<<< Exiting constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService})`);
 		this._register(fileService.registerProvider(AGENT_SESSION_SETTINGS_SCHEME, provider));
 
 		this._register(labelService.registerFormatter({
@@ -64,11 +68,15 @@ registerAction2(class OpenSessionSettingsAction extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context?: ISession | ISession[]): Promise<void> {
 		const session = Array.isArray(context) ? context[0] : context;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 			return;
 		}
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): editorService → ${editorService}`);
 		const resource = agentSessionSettingsUri(session);
 		await editorService.openEditor({ resource, options: { pinned: true } });
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): resource → ${resource}`);
 	}
 });

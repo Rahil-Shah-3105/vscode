@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,16 +45,21 @@ export class ExtensionsResourceInitializer implements IProfileResourceInitialize
 	async initialize(content: string): Promise<void> {
 		const profileExtensions: IProfileExtension[] = JSON.parse(content);
 		const installedExtensions = await this.extensionManagementService.getInstalled(undefined, this.userDataProfileService.currentProfile.extensionsResource);
+		consoleObservableLogger.debug(`initialize(content=${content}): installedExtensions → ${installedExtensions}`);
 		const extensionsToEnableOrDisable: { extension: IExtensionIdentifier; enable: boolean }[] = [];
 		const extensionsToInstall: IProfileExtension[] = [];
 		for (const e of profileExtensions) {
+			consoleObservableLogger.debug(`>>> Entering initialize(content=${content})`);
 			const isDisabled = this.extensionEnablementService.getDisabledExtensions().some(disabledExtension => areSameExtensions(disabledExtension, e.identifier));
 			const installedExtension = installedExtensions.find(installed => areSameExtensions(installed.identifier, e.identifier));
+			consoleObservableLogger.debug(`initialize(content=${content}): isDisabled → ${isDisabled}`);
+			consoleObservableLogger.debug(`initialize(content=${content}): installedExtension → ${installedExtension}`);
 			if (!installedExtension || (!installedExtension.isBuiltin && installedExtension.preRelease !== e.preRelease)) {
 				extensionsToInstall.push(e);
 			}
 			if (isDisabled !== !!e.disabled) {
 				extensionsToEnableOrDisable.push({ extension: e.identifier, enable: !e.disabled });
+			consoleObservableLogger.debug(`<<< Exiting initialize(content=${content})`);
 			}
 		}
 		const extensionsToUninstall: ILocalExtension[] = installedExtensions.filter(extension => !extension.isBuiltin && !profileExtensions.some(({ identifier }) => areSameExtensions(identifier, extension.identifier)));
@@ -70,8 +76,10 @@ export class ExtensionsResourceInitializer implements IProfileResourceInitialize
 		}
 		if (extensionsToInstall.length) {
 			const galleryExtensions = await this.extensionGalleryService.getExtensions(extensionsToInstall.map(e => ({ ...e.identifier, version: e.version, hasPreRelease: e.version ? undefined : e.preRelease })), CancellationToken.None);
+			consoleObservableLogger.debug(`initialize(content=${content}): galleryExtensions → ${galleryExtensions}`);
 			await Promise.all(extensionsToInstall.map(async e => {
 				const extension = galleryExtensions.find(galleryExtension => areSameExtensions(galleryExtension.identifier, e.identifier));
+				consoleObservableLogger.debug(`initialize(content=${content}): extension → ${extension}`);
 				if (!extension) {
 					return;
 				}
@@ -109,11 +117,16 @@ export class ExtensionsResource implements IProfileResource {
 	}
 
 	async getContent(profile: IUserDataProfile, exclude?: string[]): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getContent(profile=${profile},exclude=${exclude})`);
 		const extensions = await this.getLocalExtensions(profile);
+		consoleObservableLogger.debug(`<<< Exiting getContent(profile=${profile},exclude=${exclude})`);
+		consoleObservableLogger.debug('<<< Exiting getContent()');
 		return this.toContent(extensions, exclude);
 	}
 
 	toContent(extensions: IProfileExtension[], exclude?: string[]): string {
+		consoleObservableLogger.debug(`>>> Entering toContent(extensions=${extensions},exclude=${exclude})`);
+		consoleObservableLogger.debug(`<<< Exiting toContent(extensions=${extensions},exclude=${exclude})`);
 		return JSON.stringify(exclude?.length ? extensions.filter(e => !exclude.includes(e.identifier.id.toLowerCase())) : extensions);
 	}
 
@@ -197,9 +210,12 @@ export class ExtensionsResource implements IProfileResource {
 		const extensionsToDisable = await this.withProfileScopedServices(from, async (extensionEnablementService) =>
 			extensionEnablementService.getDisabledExtensions());
 		if (disableExtensions) {
+			consoleObservableLogger.debug(`>>> Entering copy(from=${from},to=${to},disableExtensions=${disableExtensions})`);
 			const extensions = await this.extensionManagementService.getInstalled(ExtensionType.User, to.extensionsResource);
+			consoleObservableLogger.debug(`copy(from=${from},to=${to},disableExtensions=${disableExtensions}): extensions → ${extensions}`);
 			for (const extension of extensions) {
 				extensionsToDisable.push(extension.identifier);
+			consoleObservableLogger.debug(`<<< Exiting copy(from=${from},to=${to},disableExtensions=${disableExtensions})`);
 			}
 		}
 		await this.withProfileScopedServices(to, async (extensionEnablementService) =>
@@ -208,12 +224,17 @@ export class ExtensionsResource implements IProfileResource {
 
 	async getLocalExtensions(profile: IUserDataProfile): Promise<IProfileExtension[]> {
 		return this.withProfileScopedServices(profile, async (extensionEnablementService) => {
+		consoleObservableLogger.debug(`>>> Entering getLocalExtensions(profile=${profile})`);
 			const result = new Map<string, IProfileExtension & { displayName?: string }>();
 			const installedExtensions = await this.extensionManagementService.getInstalled(undefined, profile.extensionsResource);
+			consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): result → ${result}`);
+			consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): installedExtensions → ${installedExtensions}`);
 			const disabledExtensions = extensionEnablementService.getDisabledExtensions();
 			for (const extension of installedExtensions) {
+				consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): disabledExtensions → ${disabledExtensions}`);
 				const { identifier, preRelease } = extension;
 				const disabled = disabledExtensions.some(disabledExtension => areSameExtensions(disabledExtension, identifier));
+				consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): disabled → ${disabled}`);
 				if (extension.isBuiltin && !disabled) {
 					// skip enabled builtin extensions
 					continue;
@@ -225,6 +246,7 @@ export class ExtensionsResource implements IProfileResource {
 					}
 				}
 				const existing = result.get(identifier.id.toLowerCase());
+				consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): existing → ${existing}`);
 				if (existing?.disabled) {
 					// Remove the duplicate disabled extension
 					result.delete(identifier.id.toLowerCase());
@@ -232,21 +254,28 @@ export class ExtensionsResource implements IProfileResource {
 				const profileExtension: IProfileExtension = { identifier, displayName: extension.manifest.displayName };
 				if (disabled) {
 					profileExtension.disabled = true;
+					consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): profileExtension.disabled → ${profileExtension.disabled}`);
 				}
 				if (!extension.isBuiltin && extension.pinned) {
 					profileExtension.version = extension.manifest.version;
+					consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): profileExtension.version → ${profileExtension.version}`);
 				}
 				if (!profileExtension.version && preRelease) {
 					profileExtension.preRelease = true;
+					consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): profileExtension.preRelease → ${profileExtension.preRelease}`);
 				}
 				profileExtension.applicationScoped = extension.isApplicationScoped;
+				consoleObservableLogger.debug(`getLocalExtensions(profile=${profile}): profileExtension.applicationScoped → ${profileExtension.applicationScoped}`);
 				result.set(profileExtension.identifier.id.toLowerCase(), profileExtension);
+				consoleObservableLogger.debug(`<<< Exiting getLocalExtensions(profile=${profile})`);
 			}
 			return [...result.values()];
 		});
 	}
 
 	async getProfileExtensions(content: string): Promise<IProfileExtension[]> {
+		consoleObservableLogger.debug(`>>> Entering getProfileExtensions(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting getProfileExtensions(content=${content})`);
 		return JSON.parse(content);
 	}
 
@@ -278,6 +307,7 @@ export abstract class ExtensionsResourceTreeItem implements IProfileResourceTree
 
 	async getChildren(): Promise<Array<IProfileResourceChildTreeItem & IProfileExtension>> {
 		const extensions = (await this.getExtensions()).sort((a, b) => (a.displayName ?? a.identifier.id).localeCompare(b.displayName ?? b.identifier.id));
+		consoleObservableLogger.debug(`getChildren(): extensions → ${extensions}`);
 		const that = this;
 		return extensions.map<IProfileResourceChildTreeItem & IProfileExtension>(e => ({
 			...e,
@@ -289,10 +319,14 @@ export abstract class ExtensionsResourceTreeItem implements IProfileResourceTree
 			checkbox: that.checkbox ? {
 				get isChecked() { return !that.excludedExtensions.has(e.identifier.id.toLowerCase()); },
 				set isChecked(value: boolean) {
+					consoleObservableLogger.debug('>>> Entering getChildren()');
 					if (value) {
+						consoleObservableLogger.debug(`>>> Entering isChecked(value=${value})`);
+						consoleObservableLogger.debug(`<<< Exiting isChecked(value=${value})`);
 						that.excludedExtensions.delete(e.identifier.id.toLowerCase());
 					} else {
 						that.excludedExtensions.add(e.identifier.id.toLowerCase());
+					consoleObservableLogger.debug('<<< Exiting getChildren()');
 					}
 				},
 				tooltip: localize('exclude', "Select {0} Extension", e.displayName || e.identifier.id),
@@ -310,7 +344,9 @@ export abstract class ExtensionsResourceTreeItem implements IProfileResourceTree
 	}
 
 	async hasContent(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasContent()');
 		const extensions = await this.getExtensions();
+		consoleObservableLogger.debug(`hasContent(): extensions → ${extensions}`);
 		return extensions.length > 0;
 	}
 
@@ -330,10 +366,14 @@ export class ExtensionsResourceExportTreeItem extends ExtensionsResourceTreeItem
 	}
 
 	isFromDefaultProfile(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFromDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting isFromDefaultProfile()');
 		return !this.profile.isDefault && !!this.profile.useDefaultFlags?.extensions;
 	}
 
 	protected getExtensions(): Promise<IProfileExtension[]> {
+		consoleObservableLogger.debug('>>> Entering getExtensions()');
+		consoleObservableLogger.debug('<<< Exiting getExtensions()');
 		return this.instantiationService.createInstance(ExtensionsResource).getLocalExtensions(this.profile);
 	}
 
@@ -363,6 +403,7 @@ export class ExtensionsResourceImportTreeItem extends ExtensionsResourceTreeItem
 	async getContent(): Promise<string> {
 		const extensionsResource = this.instantiationService.createInstance(ExtensionsResource);
 		const extensions = await extensionsResource.getProfileExtensions(this.content);
+		consoleObservableLogger.debug(`getContent(profile=${profile},exclude=${exclude}): extensions → ${extensions}`);
 		return extensionsResource.toContent(extensions, [...this.excludedExtensions.values()]);
 	}
 

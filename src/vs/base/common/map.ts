@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export function mapToString<K, V>(map: Map<K, V>): string {
 export function setToString<K>(set: Set<K>): string {
 	const entries: K[] = [];
 	set.forEach(value => {
+		consoleObservableLogger.debug('>>> Entering Map()');
+		consoleObservableLogger.debug('<<< Exiting Map()');
 		entries.push(value);
 	});
 
@@ -75,11 +78,13 @@ export class ResourceMap<T> implements Map<URI, T> {
 	constructor(entries?: readonly (readonly [URI, T])[], toKey?: ResourceMapKeyFn);
 
 	constructor(arg?: ResourceMap<T> | ResourceMapKeyFn | readonly (readonly [URI, T])[], toKey?: ResourceMapKeyFn) {
+		consoleObservableLogger.debug(`>>> Entering constructor(arg=${arg},toKey=${toKey})`);
 		if (arg instanceof ResourceMap) {
 			this.map = new Map(arg.map);
 			this.toKey = toKey ?? ResourceMap.defaultToKey;
 		} else if (isEntries(arg)) {
 			this.map = new Map();
+			consoleObservableLogger.debug(`constructor(arg=${arg},toKey=${toKey}): this.toKey → ${this.toKey}`);
 			this.toKey = toKey ?? ResourceMap.defaultToKey;
 
 			for (const [resource, value] of arg) {
@@ -88,19 +93,35 @@ export class ResourceMap<T> implements Map<URI, T> {
 		} else {
 			this.map = new Map();
 			this.toKey = arg ?? ResourceMap.defaultToKey;
+			consoleObservableLogger.debug(`<<< Exiting constructor(arg=${arg},toKey=${toKey})`);
 		}
 	}
 
 	set(resource: URI, value: T): this {
+		consoleObservableLogger.debug(`>>> Entering set(resource=${resource},value=${value})`);
 		this.map.set(this.toKey(resource), new ResourceMapEntry(resource, value));
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value},touch=${touch})`);
+		consoleObservableLogger.debug(`set(key=${key},value=${value},touch=${touch}): item.value → ${item.value}`);
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting set(resource=${resource},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value},touch=${touch})`);
+		consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 		return this;
 	}
 
 	get(resource: URI): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(resource=${resource})`);
+		consoleObservableLogger.debug(`>>> Entering get(key=${key},touch=${touch})`);
+		consoleObservableLogger.debug(`<<< Exiting get(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key},touch=${touch})`);
 		return this.map.get(this.toKey(resource))?.value;
 	}
 
 	has(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting has(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting has(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting has(key=${key})`);
 		return this.map.has(this.toKey(resource));
 	}
 
@@ -109,10 +130,15 @@ export class ResourceMap<T> implements Map<URI, T> {
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
+		consoleObservableLogger.debug(`clear(): this._tail → ${this._tail}`);
 		this.map.clear();
 	}
 
 	delete(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering delete(resource=${resource})`);
+		consoleObservableLogger.debug(`delete(key=${key}): value → ${value}`);
+		consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource})`);
 		return this.map.delete(this.toKey(resource));
 	}
 
@@ -127,19 +153,25 @@ export class ResourceMap<T> implements Map<URI, T> {
 
 	*values(): MapIterator<T> {
 		for (const entry of this.map.values()) {
+			consoleObservableLogger.debug('>>> Entering values()');
 			yield entry.value;
+			consoleObservableLogger.debug('<<< Exiting values()');
 		}
 	}
 
 	*keys(): MapIterator<URI> {
 		for (const entry of this.map.values()) {
+			consoleObservableLogger.debug('>>> Entering keys()');
 			yield entry.uri;
+			consoleObservableLogger.debug('<<< Exiting keys()');
 		}
 	}
 
 	*entries(): MapIterator<[URI, T]> {
 		for (const entry of this.map.values()) {
+			consoleObservableLogger.debug('>>> Entering entries()');
 			yield [entry.uri, entry.value];
+			consoleObservableLogger.debug('<<< Exiting entries()');
 		}
 	}
 
@@ -159,12 +191,16 @@ export class ResourceSet implements Set<URI> {
 	constructor(toKey?: ResourceMapKeyFn);
 	constructor(entries: readonly URI[], toKey?: ResourceMapKeyFn);
 	constructor(entriesOrKey?: readonly URI[] | ResourceMapKeyFn, toKey?: ResourceMapKeyFn) {
+		consoleObservableLogger.debug(`>>> Entering constructor(entriesOrKey=${entriesOrKey},toKey=${toKey})`);
 		if (!entriesOrKey || typeof entriesOrKey === 'function') {
 			this._map = new ResourceMap(entriesOrKey);
 		} else {
 			this._map = new ResourceMap(toKey);
 			entriesOrKey.forEach(this.add, this);
+			consoleObservableLogger.debug(`<<< Exiting constructor(entriesOrKey=${entriesOrKey},toKey=${toKey})`);
 		}
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this._state → ${this._state}`);
 	}
 
 
@@ -173,7 +209,10 @@ export class ResourceSet implements Set<URI> {
 	}
 
 	add(value: URI): this {
+		consoleObservableLogger.debug(`>>> Entering add(value=${value})`);
 		this._map.set(value, value);
+		consoleObservableLogger.debug(`<<< Exiting add(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting add(key=${key},value=${value})`);
 		return this;
 	}
 
@@ -247,11 +286,14 @@ export class LinkedMap<K, V> implements Map<K, V> {
 		this._map.clear();
 		this._head = undefined;
 		this._tail = undefined;
+		consoleObservableLogger.debug(`clear(): this._head → ${this._head}`);
 		this._size = 0;
 		this._state++;
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return !this._head && !this._tail;
 	}
 
@@ -317,7 +359,10 @@ export class LinkedMap<K, V> implements Map<K, V> {
 
 	remove(key: K): V | undefined {
 		const item = this._map.get(key);
+		consoleObservableLogger.debug(`remove(key=${key}): item → ${item}`);
 		if (!item) {
+			consoleObservableLogger.debug(`>>> Entering remove(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting remove(key=${key})`);
 			return undefined;
 		}
 		this._map.delete(key);
@@ -328,6 +373,8 @@ export class LinkedMap<K, V> implements Map<K, V> {
 
 	shift(): V | undefined {
 		if (!this._head && !this._tail) {
+			consoleObservableLogger.debug('>>> Entering shift()');
+			consoleObservableLogger.debug('<<< Exiting shift()');
 			return undefined;
 		}
 		if (!this._head || !this._tail) {
@@ -367,13 +414,18 @@ export class LinkedMap<K, V> implements Map<K, V> {
 			[Symbol.dispose]() { /* no-op */ },
 			next(): IteratorResult<K> {
 				if (map._state !== state) {
+					consoleObservableLogger.debug('>>> Entering next()');
+					consoleObservableLogger.debug(`keys(): current → ${current}`);
+					consoleObservableLogger.debug('<<< Exiting next()');
 					throw new Error(`LinkedMap got modified during iteration.`);
 				}
 				if (current) {
 					const result = { value: current.key, done: false };
+					consoleObservableLogger.debug(`next(): result → ${result}`);
 					current = current.next;
 					return result;
 				} else {
+					consoleObservableLogger.debug(`next(): current → ${current}`);
 					return { value: undefined, done: true };
 				}
 			}
@@ -392,6 +444,7 @@ export class LinkedMap<K, V> implements Map<K, V> {
 			[Symbol.dispose]() { /* no-op */ },
 			next(): IteratorResult<V> {
 				if (map._state !== state) {
+					consoleObservableLogger.debug(`values(): current → ${current}`);
 					throw new Error(`LinkedMap got modified during iteration.`);
 				}
 				if (current) {
@@ -417,6 +470,7 @@ export class LinkedMap<K, V> implements Map<K, V> {
 			[Symbol.dispose]() { /* no-op */ },
 			next(): IteratorResult<[K, V]> {
 				if (map._state !== state) {
+					consoleObservableLogger.debug(`entries(): current → ${current}`);
 					throw new Error(`LinkedMap got modified during iteration.`);
 				}
 				if (current) {
@@ -436,6 +490,7 @@ export class LinkedMap<K, V> implements Map<K, V> {
 	}
 
 	protected trimOld(newSize: number) {
+		consoleObservableLogger.debug(`>>> Entering trimOld(newSize=${newSize})`);
 		if (newSize >= this.size) {
 			return;
 		}
@@ -444,6 +499,7 @@ export class LinkedMap<K, V> implements Map<K, V> {
 			return;
 		}
 		let current = this._head;
+		consoleObservableLogger.debug(`trimOld(newSize=${newSize}): current → ${current}`);
 		let currentSize = this.size;
 		while (current && currentSize > newSize) {
 			this._map.delete(current.key);
@@ -452,13 +508,16 @@ export class LinkedMap<K, V> implements Map<K, V> {
 		}
 		this._head = current;
 		this._size = currentSize;
+		consoleObservableLogger.debug(`trimOld(newSize=${newSize}): this._head → ${this._head}`);
 		if (current) {
 			current.previous = undefined;
+			consoleObservableLogger.debug(`trimOld(newSize=${newSize}): this._size → ${this._size}`);
 		}
 		this._state++;
 	}
 
 	protected trimNew(newSize: number) {
+		consoleObservableLogger.debug(`>>> Entering trimNew(newSize=${newSize})`);
 		if (newSize >= this.size) {
 			return;
 		}
@@ -467,6 +526,7 @@ export class LinkedMap<K, V> implements Map<K, V> {
 			return;
 		}
 		let current = this._tail;
+		consoleObservableLogger.debug(`trimNew(newSize=${newSize}): current → ${current}`);
 		let currentSize = this.size;
 		while (current && currentSize > newSize) {
 			this._map.delete(current.key);
@@ -475,46 +535,61 @@ export class LinkedMap<K, V> implements Map<K, V> {
 		}
 		this._tail = current;
 		this._size = currentSize;
+		consoleObservableLogger.debug(`trimNew(newSize=${newSize}): this._tail → ${this._tail}`);
 		if (current) {
 			current.next = undefined;
+			consoleObservableLogger.debug(`trimNew(newSize=${newSize}): this._size → ${this._size}`);
 		}
 		this._state++;
+		consoleObservableLogger.debug(`trimNew(newSize=${newSize}): current.next → ${current.next}`);
 	}
 
 	private addItemFirst(item: Item<K, V>): void {
 		// First time Insert
 		if (!this._head && !this._tail) {
+			consoleObservableLogger.debug(`>>> Entering addItemFirst(item=${item})`);
 			this._tail = item;
 		} else if (!this._head) {
+			consoleObservableLogger.debug(`addItemFirst(item=${item}): this._tail → ${this._tail}`);
 			throw new Error('Invalid list');
 		} else {
 			item.next = this._head;
+			consoleObservableLogger.debug(`addItemFirst(item=${item}): item.next → ${item.next}`);
 			this._head.previous = item;
 		}
 		this._head = item;
 		this._state++;
+		consoleObservableLogger.debug(`addItemFirst(item=${item}): this._head → ${this._head}`);
 	}
 
 	private addItemLast(item: Item<K, V>): void {
 		// First time Insert
 		if (!this._head && !this._tail) {
+			consoleObservableLogger.debug(`>>> Entering addItemLast(item=${item})`);
 			this._head = item;
 		} else if (!this._tail) {
+			consoleObservableLogger.debug(`addItemLast(item=${item}): this._head → ${this._head}`);
 			throw new Error('Invalid list');
 		} else {
 			item.previous = this._tail;
+			consoleObservableLogger.debug(`addItemLast(item=${item}): item.previous → ${item.previous}`);
 			this._tail.next = item;
 		}
 		this._tail = item;
 		this._state++;
+		consoleObservableLogger.debug(`addItemLast(item=${item}): this._tail → ${this._tail}`);
 	}
 
 	private removeItem(item: Item<K, V>): void {
 		if (item === this._head && item === this._tail) {
+			consoleObservableLogger.debug(`>>> Entering removeItem(item=${item})`);
 			this._head = undefined;
 			this._tail = undefined;
+			consoleObservableLogger.debug(`<<< Exiting removeItem(item=${item})`);
+			consoleObservableLogger.debug(`removeItem(item=${item}): this._head → ${this._head}`);
 		}
 		else if (item === this._head) {
+			consoleObservableLogger.debug(`removeItem(item=${item}): this._tail → ${this._tail}`);
 			// This can only happen if size === 1 which is handled
 			// by the case above.
 			if (!item.next) {
@@ -539,15 +614,20 @@ export class LinkedMap<K, V> implements Map<K, V> {
 				throw new Error('Invalid list');
 			}
 			next.previous = previous;
+			consoleObservableLogger.debug(`removeItem(item=${item}): next.previous → ${next.previous}`);
+			consoleObservableLogger.debug(`removeItem(item=${item}): previous.next → ${previous.next}`);
 			previous.next = next;
 		}
 		item.next = undefined;
+		consoleObservableLogger.debug(`removeItem(item=${item}): item.next → ${item.next}`);
+		consoleObservableLogger.debug(`removeItem(item=${item}): item.previous → ${item.previous}`);
 		item.previous = undefined;
 		this._state++;
 	}
 
 	private touch(item: Item<K, V>, touch: Touch): void {
 		if (!this._head || !this._tail) {
+			consoleObservableLogger.debug(`>>> Entering touch(item=${item},touch=${touch})`);
 			throw new Error('Invalid list');
 		}
 		if ((touch !== Touch.AsOld && touch !== Touch.AsNew)) {
@@ -570,6 +650,7 @@ export class LinkedMap<K, V> implements Map<K, V> {
 				this._tail = previous;
 			}
 			else {
+				consoleObservableLogger.debug(`touch(item=${item},touch=${touch}): this._tail → ${this._tail}`);
 				// Both next and previous are not undefined since item was neither head nor tail.
 				next!.previous = previous;
 				previous!.next = next;
@@ -577,6 +658,8 @@ export class LinkedMap<K, V> implements Map<K, V> {
 
 			// Insert the node at head
 			item.previous = undefined;
+			consoleObservableLogger.debug(`touch(item=${item},touch=${touch}): item.previous → ${item.previous}`);
+			consoleObservableLogger.debug(`touch(item=${item},touch=${touch}): item.next → ${item.next}`);
 			item.next = this._head;
 			this._head.previous = item;
 			this._head = item;
@@ -612,6 +695,8 @@ export class LinkedMap<K, V> implements Map<K, V> {
 		const data: [K, V][] = [];
 
 		this.forEach((value, key) => {
+			consoleObservableLogger.debug('>>> Entering toJSON()');
+			consoleObservableLogger.debug('<<< Exiting toJSON()');
 			data.push([key, value]);
 		});
 
@@ -622,7 +707,9 @@ export class LinkedMap<K, V> implements Map<K, V> {
 		this.clear();
 
 		for (const [key, value] of data) {
+			consoleObservableLogger.debug(`>>> Entering fromJSON(data=${data})`);
 			this.set(key, value);
+			consoleObservableLogger.debug(`<<< Exiting fromJSON(data=${data})`);
 		}
 	}
 }
@@ -634,11 +721,14 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 
 	constructor(limit: number, ratio: number = 1) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(limit=${limit},ratio=${ratio})`);
 		this._limit = limit;
 		this._ratio = Math.min(Math.max(0, ratio), 1);
+		consoleObservableLogger.debug(`<<< Exiting constructor(limit=${limit},ratio=${ratio})`);
 	}
 
 	get limit(): number {
+		consoleObservableLogger.debug(`>>> Entering limit(limit=${limit})`);
 		return this._limit;
 	}
 
@@ -648,6 +738,7 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 	}
 
 	get ratio(): number {
+		consoleObservableLogger.debug(`>>> Entering ratio(ratio=${ratio})`);
 		return this._ratio;
 	}
 
@@ -661,6 +752,8 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 	}
 
 	peek(key: K): V | undefined {
+		consoleObservableLogger.debug(`>>> Entering peek(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting peek(key=${key})`);
 		return super.get(key, Touch.None);
 	}
 
@@ -670,8 +763,10 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 	}
 
 	protected checkTrim() {
+		consoleObservableLogger.debug('>>> Entering checkTrim()');
 		if (this.size > this._limit) {
 			this.trim(Math.round(this._limit * this._ratio));
+			consoleObservableLogger.debug('<<< Exiting checkTrim()');
 		}
 	}
 
@@ -685,7 +780,9 @@ export class LRUCache<K, V> extends Cache<K, V> {
 	}
 
 	protected override trim(newSize: number) {
+		consoleObservableLogger.debug(`>>> Entering trim(newSize=${newSize})`);
 		this.trimOld(newSize);
+		consoleObservableLogger.debug(`<<< Exiting trim(newSize=${newSize})`);
 	}
 
 	override set(key: K, value: V): this {
@@ -757,9 +854,11 @@ export class BidirectionalMap<K, V> {
 	private readonly _m2 = new Map<V, K>();
 
 	constructor(entries?: readonly (readonly [K, V])[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(entries=${entries})`);
 		if (entries) {
 			for (const [key, value] of entries) {
 				this.set(key, value);
+				consoleObservableLogger.debug(`<<< Exiting constructor(entries=${entries})`);
 			}
 		}
 	}
@@ -783,6 +882,8 @@ export class BidirectionalMap<K, V> {
 	}
 
 	getKey(value: V): K | undefined {
+		consoleObservableLogger.debug(`>>> Entering getKey(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting getKey(value=${value})`);
 		return this._m2.get(value);
 	}
 
@@ -861,6 +962,8 @@ export class SetMap<K, V> {
 
 export function mapsStrictEqualIgnoreOrder(a: Map<unknown, unknown>, b: Map<unknown, unknown>): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering mapsStrictEqualIgnoreOrder(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting mapsStrictEqualIgnoreOrder(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -945,14 +1048,17 @@ export class NKeyMap<TValue, TKeys extends (string | boolean | number)[]> {
 
 	public deleteAll(...keys: Partial<TKeys>): boolean {
 		if (keys.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering deleteAll(keys=${keys})`);
 			const hadData = this._data.size > 0;
 			this._data.clear();
 			return hadData;
 		}
 		const maps: Map<any, any>[] = [this._data];
 		let currentMap = this._data;
+		consoleObservableLogger.debug(`deleteAll(keys=${keys}): currentMap → ${currentMap}`);
 		for (let i = 0; i < keys.length - 1; i++) {
 			const nextMap = currentMap.get(keys[i]);
+			consoleObservableLogger.debug(`deleteAll(keys=${keys}): nextMap → ${nextMap}`);
 			if (nextMap === undefined) {
 				return false;
 			}
@@ -965,6 +1071,7 @@ export class NKeyMap<TValue, TKeys extends (string | boolean | number)[]> {
 				maps[i].delete(keys[i]);
 			}
 		}
+		consoleObservableLogger.debug(`deleteAll(keys=${keys}): deleted → ${deleted}`);
 		return deleted;
 	}
 
@@ -975,8 +1082,10 @@ export class NKeyMap<TValue, TKeys extends (string | boolean | number)[]> {
 	public *getAll(...keys: Partial<TKeys>): IterableIterator<TValue> {
 		let currentMap = this._data;
 		for (const key of keys) {
+			consoleObservableLogger.debug(`>>> Entering getAll(keys=${keys})`);
 			const nextMap = currentMap.get(key);
 			if (nextMap === undefined) {
+				consoleObservableLogger.debug(`getAll(keys=${keys}): nextMap → ${nextMap}`);
 				return;
 			}
 			currentMap = nextMap;
@@ -990,10 +1099,12 @@ export class NKeyMap<TValue, TKeys extends (string | boolean | number)[]> {
 
 	private *_values(map: Map<any, any>): IterableIterator<TValue> {
 		for (const value of map.values()) {
+			consoleObservableLogger.debug(`>>> Entering _values(map=${map})`);
 			if (value instanceof Map) {
 				yield* this._values(value);
 			} else {
 				yield value;
+				consoleObservableLogger.debug(`<<< Exiting _values(map=${map})`);
 			}
 		}
 	}
@@ -1003,6 +1114,7 @@ export class NKeyMap<TValue, TKeys extends (string | boolean | number)[]> {
 	 */
 	public toString(): string {
 		const printMap = (map: Map<any, any>, depth: number): string => {
+			consoleObservableLogger.debug('>>> Entering toString()');
 			let result = '';
 			for (const [key, value] of map) {
 				result += `${'  '.repeat(depth)}${key}: `;
@@ -1011,6 +1123,7 @@ export class NKeyMap<TValue, TKeys extends (string | boolean | number)[]> {
 				} else {
 					result += `${value}\n`;
 				}
+			consoleObservableLogger.debug('<<< Exiting toString()');
 			}
 			return result;
 		};

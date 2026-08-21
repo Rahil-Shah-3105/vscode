@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IChatSideChatSelection } from '../common/chatSideChatService.js';
 import { IChatWidget } from './chat.js';
 
@@ -15,10 +16,13 @@ import { IChatWidget } from './chat.js';
  */
 export function captureSideChatSelection(widget: IChatWidget | undefined): IChatSideChatSelection | undefined {
 	if (!widget) {
+		consoleObservableLogger.debug(`>>> Entering captureSideChatSelection(widget=${widget})`);
 		return undefined;
 	}
 	const nativeSelection = dom.getActiveWindow().getSelection();
+	consoleObservableLogger.debug(`captureSideChatSelection(widget=${widget}): nativeSelection → ${nativeSelection}`);
 	const selectedText = nativeSelection?.toString();
+	consoleObservableLogger.debug(`captureSideChatSelection(widget=${widget}): selectedText → ${selectedText}`);
 	if (!nativeSelection || !selectedText || !selectedText.trim()) {
 		return undefined;
 	}
@@ -28,6 +32,7 @@ export function captureSideChatSelection(widget: IChatWidget | undefined): IChat
 	}
 	const inputEditorDomNode = widget.inputEditor.getDomNode();
 	if (inputEditorDomNode && (dom.isAncestor(anchorNode, inputEditorDomNode) || dom.isAncestor(focusNode, inputEditorDomNode))) {
+	consoleObservableLogger.debug(`captureSideChatSelection(widget=${widget}): inputEditorDomNode → ${inputEditorDomNode}`);
 		return undefined;
 	}
 	return { text: selectedText };

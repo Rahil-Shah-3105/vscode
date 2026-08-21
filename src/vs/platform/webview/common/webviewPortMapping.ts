@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,16 +30,22 @@ export class WebviewPortMappingManager implements IDisposable {
 
 	public async getRedirect(resolveAuthority: IAddress | null | undefined, url: string): Promise<string | undefined> {
 		const uri = URI.parse(url);
+		consoleObservableLogger.debug(`getRedirect(resolveAuthority=${resolveAuthority},url=${url}): uri → ${uri}`);
 		const requestLocalHostInfo = extractLocalHostUriMetaDataForPortMapping(uri);
+		consoleObservableLogger.debug(`getRedirect(resolveAuthority=${resolveAuthority},url=${url}): requestLocalHostInfo → ${requestLocalHostInfo}`);
 		if (!requestLocalHostInfo) {
+			consoleObservableLogger.debug(`>>> Entering getRedirect(resolveAuthority=${resolveAuthority},url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting getRedirect(resolveAuthority=${resolveAuthority},url=${url})`);
 			return undefined;
 		}
 
 		for (const mapping of this._getMappings()) {
 			if (mapping.webviewPort === requestLocalHostInfo.port) {
 				const extensionLocation = this._getExtensionLocation();
+				consoleObservableLogger.debug(`getRedirect(resolveAuthority=${resolveAuthority},url=${url}): extensionLocation → ${extensionLocation}`);
 				if (extensionLocation && extensionLocation.scheme === Schemas.vscodeRemote) {
 					const tunnel = resolveAuthority && await this.getOrCreateTunnel(resolveAuthority, mapping.extensionHostPort);
+					consoleObservableLogger.debug(`getRedirect(resolveAuthority=${resolveAuthority},url=${url}): tunnel → ${tunnel}`);
 					if (tunnel) {
 						if (tunnel.tunnelLocalPort === mapping.webviewPort) {
 							return undefined;
@@ -61,15 +68,19 @@ export class WebviewPortMappingManager implements IDisposable {
 	}
 
 	async dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		for (const tunnel of this._tunnels.values()) {
 			await tunnel.dispose();
 		}
 		this._tunnels.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async getOrCreateTunnel(remoteAuthority: IAddress, remotePort: number): Promise<RemoteTunnel | undefined> {
 		const existing = this._tunnels.get(remotePort);
+		consoleObservableLogger.debug(`getOrCreateTunnel(remoteAuthority=${remoteAuthority},remotePort=${remotePort}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateTunnel(remoteAuthority=${remoteAuthority},remotePort=${remotePort})`);
 			return existing;
 		}
 		const tunnelOrError = await this.tunnelService.openTunnel({ getAddress: async () => remoteAuthority }, undefined, remotePort);
@@ -80,6 +91,7 @@ export class WebviewPortMappingManager implements IDisposable {
 		if (tunnel) {
 			this._tunnels.set(remotePort, tunnel);
 		}
+		consoleObservableLogger.debug(`getOrCreateTunnel(remoteAuthority=${remoteAuthority},remotePort=${remotePort}): tunnelOrError → ${tunnelOrError}`);
 		return tunnel;
 	}
 }

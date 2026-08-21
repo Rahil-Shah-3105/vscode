@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export class ElectronRemoteResourceLoader extends Disposable {
 
 		const channel: IServerChannel = {
 			listen<T>(_: unknown, event: string): Event<T> {
+				consoleObservableLogger.debug(`>>> Entering listen(_=${_},event=${event})`);
+				consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event})`);
 				throw new Error(`Event not found: ${event}`);
 			},
 
@@ -50,7 +53,10 @@ export class ElectronRemoteResourceLoader extends Disposable {
 			});
 			content = await this.fileService.readFile(actual);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering doRequest(uri=${uri})`);
 			const str = encodeBase64(VSBuffer.fromString(e.message));
+			consoleObservableLogger.error(`Exception in doRequest(uri=${uri}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`doRequest(uri=${uri}): str → ${str}`);
 			if (e instanceof FileOperationError && e.fileOperationResult === FileOperationResult.FILE_NOT_FOUND) {
 				return { statusCode: 404, body: str };
 			} else {
@@ -59,10 +65,13 @@ export class ElectronRemoteResourceLoader extends Disposable {
 		}
 
 		const mimeType = uri.path && getMediaOrTextMime(uri.path);
+		consoleObservableLogger.debug(`doRequest(uri=${uri}): mimeType → ${mimeType}`);
 		return { statusCode: 200, body: encodeBase64(content.value), mimeType };
 	}
 
 	public getResourceUriProvider() {
+		consoleObservableLogger.debug('>>> Entering getResourceUriProvider()');
+		consoleObservableLogger.debug('<<< Exiting getResourceUriProvider()');
 		return (uri: URI) => uri.with({
 			scheme: Schemas.vscodeManagedRemoteResource,
 			authority: `window:${this.windowId}`,

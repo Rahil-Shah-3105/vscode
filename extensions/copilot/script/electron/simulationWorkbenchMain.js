@@ -1,3 +1,4 @@
+const logger = require('../../src/extension/completions-core/vscode-node/lib/src/snippy/logger');
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ const app = electron.app;
 let mainWindow = null;
 
 function createWindow() {
+	logger.debug('>>> Entering createWindow()');
 	const { width, height } = electron.screen.getPrimaryDisplay().workAreaSize;
 	mainWindow = new electron.BrowserWindow({
 		width: width * 0.75,
@@ -31,6 +33,7 @@ function createWindow() {
 	mainWindow.on('closed', function () {
 		mainWindow = null;
 	});
+	logger.debug('<<< Exiting createWindow()');
 }
 
 /**
@@ -41,6 +44,7 @@ function createWindow() {
  * especially on macOS.
  */
 function setupApplicationMenu() {
+	logger.debug('>>> Entering setupApplicationMenu()');
 	/** @type {Electron.MenuItemConstructorOptions[]} */
 	const template = [];
 	if (process.platform === 'darwin') {
@@ -52,6 +56,7 @@ function setupApplicationMenu() {
 	template.push({ role: 'windowMenu' });
 
 	electron.Menu.setApplicationMenu(electron.Menu.buildFromTemplate(template));
+	logger.debug('<<< Exiting setupApplicationMenu()');
 }
 
 app.on('ready', () => {
@@ -67,8 +72,10 @@ app.on('ready', () => {
 });
 
 app.on('window-all-closed', function () {
+	logger.debug('>>> Entering on()');
 	if (process.platform !== 'darwin') {
 		app.quit();
+		logger.debug('<<< Exiting on()');
 	}
 });
 
@@ -84,11 +91,14 @@ const log = {
 };
 
 function registerListeners() {
+logger.debug('>>> Entering registerListeners()');
 
 	/** @type {Map<string, child_process.ChildProcess>} */
 	const spawnedProcesses = new Map();
 
+	logger.debug(`registerListeners(): spawnedProcesses → ${spawnedProcesses}`);
 	/**
+	logger.debug('<<< Exiting registerListeners()');
 	 * Spawns a new child process and sets up listeners for its stdout, stderr, and exit events.
 	 *
 	 * @param {Object} event - The event object from the Electron IPC.
@@ -97,6 +107,7 @@ function registerListeners() {
 	 * @param {Array<string>} options.processArgs - The arguments to pass to the child process.
 	 */
 	function spawnProcess(event, { id, processArgs }) {
+	logger.debug(`>>> Entering spawnProcess(event=${event})`);
 
 		log.debug(`main process: spawn-process (id: ${id}, processArgs: ${JSON.stringify(processArgs)})`);
 
@@ -122,6 +133,7 @@ function registerListeners() {
 				event.sender.send('process-exit', { id, code });
 			});
 			spawnedProcesses.set(id, child);
+			logger.debug(`<<< Exiting spawnProcess(event=${event})`);
 		}
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,11 +80,15 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 		// Name
 		let name: string;
 		let forceDescription = false;
+		consoleObservableLogger.debug(`computeLabels(): forceDescription → ${forceDescription}`);
+		consoleObservableLogger.debug('>>> Entering computeLabels()');
 		if (this.preferredName) {
 			name = this.preferredName;
 		} else {
 			const originalName = this.original.getName();
+			consoleObservableLogger.debug(`computeLabels(): originalName → ${originalName}`);
 			const modifiedName = this.modified.getName();
+			consoleObservableLogger.debug(`computeLabels(): modifiedName → ${modifiedName}`);
 
 			name = localize('sideBySideLabels', "{0} ↔ {1}", originalName, modifiedName);
 
@@ -106,7 +111,9 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 			// Medium Description: try to be verbose by computing
 			// a label that resembles the difference between the two
 			const originalMediumDescription = this.original.getDescription(Verbosity.MEDIUM);
+			consoleObservableLogger.debug(`computeLabels(): originalMediumDescription → ${originalMediumDescription}`);
 			const modifiedMediumDescription = this.modified.getDescription(Verbosity.MEDIUM);
+			consoleObservableLogger.debug(`computeLabels(): modifiedMediumDescription → ${modifiedMediumDescription}`);
 			forceDescription = forceDescription
 				&& !!originalMediumDescription
 				&& !!modifiedMediumDescription
@@ -122,7 +129,9 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 
 		// Title
 		let shortTitle = this.computeLabel(this.original.getTitle(Verbosity.SHORT) ?? this.original.getName(), this.modified.getTitle(Verbosity.SHORT) ?? this.modified.getName(), ' ↔ ');
+		consoleObservableLogger.debug(`computeLabels(): shortTitle → ${shortTitle}`);
 		let mediumTitle = this.computeLabel(this.original.getTitle(Verbosity.MEDIUM) ?? this.original.getName(), this.modified.getTitle(Verbosity.MEDIUM) ?? this.modified.getName(), ' ↔ ');
+		consoleObservableLogger.debug(`computeLabels(): mediumTitle → ${mediumTitle}`);
 		let longTitle = this.computeLabel(this.original.getTitle(Verbosity.LONG) ?? this.original.getName(), this.modified.getTitle(Verbosity.LONG) ?? this.modified.getName(), ' ↔ ');
 
 		const preferredTitle = this.getPreferredTitle();
@@ -132,6 +141,8 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 			longTitle = `${preferredTitle} (${longTitle})`;
 		}
 
+		consoleObservableLogger.debug(`computeLabels(): longTitle → ${longTitle}`);
+		consoleObservableLogger.debug(`computeLabels(): preferredTitle → ${preferredTitle}`);
 		return { name, shortDescription, mediumDescription, longDescription, forceDescription, shortTitle, mediumTitle, longTitle };
 	}
 
@@ -139,6 +150,8 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 	private computeLabel(originalLabel: string | undefined, modifiedLabel: string | undefined, separator?: string): string | undefined;
 	private computeLabel(originalLabel: string | undefined, modifiedLabel: string | undefined, separator = ' - '): string | undefined {
 		if (!originalLabel || !modifiedLabel) {
+			consoleObservableLogger.debug(`>>> Entering computeLabel(originalLabel=${originalLabel},modifiedLabel=${modifiedLabel},separator=${separator})`);
+			consoleObservableLogger.debug(`<<< Exiting computeLabel(originalLabel=${originalLabel},modifiedLabel=${modifiedLabel},separator=${separator})`);
 			return undefined;
 		}
 
@@ -150,6 +163,8 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.labels.name;
 	}
 
@@ -161,6 +176,7 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 				return this.labels.longDescription;
 			case Verbosity.MEDIUM:
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getDescription(verbosity=${verbosity})`);
 				return this.labels.mediumDescription;
 		}
 	}
@@ -173,26 +189,33 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 				return this.labels.longTitle;
 			default:
 			case Verbosity.MEDIUM:
+				consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 				return this.labels.mediumTitle;
 		}
 	}
 
 	override async resolve(): Promise<EditorModel> {
+	consoleObservableLogger.debug('>>> Entering resolve()');
 
 		// Create Model - we never reuse our cached model if refresh is true because we cannot
 		// decide for the inputs within if the cached model can be reused or not. There may be
 		// inputs that need to be loaded again and thus we always recreate the model and dispose
 		// the previous one - if any.
 		const resolvedModel = await this.createModel();
+		consoleObservableLogger.debug(`resolve(): resolvedModel → ${resolvedModel}`);
 		this.cachedModel?.dispose();
 
 		this.cachedModel = resolvedModel;
 
+		consoleObservableLogger.debug(`resolve(): this.cachedModel → ${this.cachedModel}`);
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return this.cachedModel;
 	}
 
 	override prefersEditorPane<T extends IEditorDescriptor<IEditorPane>>(editorPanes: T[]): T | undefined {
 		if (this.forceOpenAsBinary) {
+			consoleObservableLogger.debug(`>>> Entering prefersEditorPane(editorPanes=${editorPanes})`);
+		consoleObservableLogger.debug(`<<< Exiting prefersEditorPane(editorPanes=${editorPanes})`);
 			return editorPanes.find(editorPane => editorPane.typeId === BINARY_DIFF_EDITOR_ID);
 		}
 
@@ -209,6 +232,8 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 
 		// If both are text models, return textdiffeditor model
 		if (modifiedEditorModel instanceof BaseTextEditorModel && originalEditorModel instanceof BaseTextEditorModel) {
+			consoleObservableLogger.debug('>>> Entering createModel()');
+		consoleObservableLogger.debug('<<< Exiting createModel()');
 			return new TextDiffEditorModel(originalEditorModel, modifiedEditorModel);
 		}
 
@@ -219,6 +244,7 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 	override toUntyped(options?: IUntypedEditorOptions): (IResourceDiffEditorInput & IResourceSideBySideEditorInput) | undefined {
 		const untyped = super.toUntyped(options);
 		if (untyped) {
+			consoleObservableLogger.debug(`>>> Entering toUntyped(options=${options})`);
 			return {
 				...untyped,
 				modified: untyped.primary,
@@ -231,6 +257,8 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 
@@ -251,10 +279,13 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 		// We never created the two inputs (original and modified) so we can not dispose
 		// them without sideeffects.
 		if (this.cachedModel) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.cachedModel.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this.cachedModel = undefined;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.cachedModel → ${this.cachedModel}`);
 		super.dispose();
 	}
 }
@@ -262,6 +293,8 @@ export class DiffEditorInput extends SideBySideEditorInput implements IDiffEdito
 export class DiffEditorInputSerializer extends AbstractSideBySideEditorInputSerializer {
 
 	protected createEditorInput(instantiationService: IInstantiationService, name: string | undefined, description: string | undefined, secondaryInput: EditorInput, primaryInput: EditorInput): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering createEditorInput(instantiationService=${instantiationService},name=${name},description=${description},secondaryInput=${secondaryInput},primaryInput=${primaryInput})`);
+		consoleObservableLogger.debug(`<<< Exiting createEditorInput(instantiationService=${instantiationService},name=${name},description=${description},secondaryInput=${secondaryInput},primaryInput=${primaryInput})`);
 		return instantiationService.createInstance(DiffEditorInput, name, description, secondaryInput, primaryInput, undefined);
 	}
 }

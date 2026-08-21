@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -71,10 +72,12 @@ export function flatten<T>(arr: T[][]): T[] {
 export function range(to: number): number[];
 export function range(from: number, to: number): number[];
 export function range(arg: number, to?: number): number[] {
+	consoleObservableLogger.debug(`>>> Entering range(arg=${arg},to=${to})`);
 	const from = to !== undefined ? arg : 0;
 	const end = to !== undefined ? to : arg;
 	const result: number[] = [];
 	for (let i = from; i < end; i++) { result.push(i); }
+	consoleObservableLogger.debug(`<<< Exiting range(arg=${arg},to=${to})`);
 	return result;
 }
 

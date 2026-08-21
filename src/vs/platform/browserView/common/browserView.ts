@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -248,6 +249,8 @@ export interface IBrowserViewAgentAudience {
 export type IBrowserViewAudience = IBrowserViewAgentAudience;
 
 export function equalsBrowserViewAudience(first: IBrowserViewAudience, second: IBrowserViewAudience): boolean {
+	consoleObservableLogger.debug(`>>> Entering equalsBrowserViewAudience(first=${first},second=${second})`);
+	consoleObservableLogger.debug(`<<< Exiting equalsBrowserViewAudience(first=${first},second=${second})`);
 	return first.type === second.type
 		&& first.sessionId === second.sessionId;
 }
@@ -256,6 +259,8 @@ export function equalsBrowserViewAudience(first: IBrowserViewAudience, second: I
  * Returns whether an audience satisfies a pattern whose omitted identifiers are wildcards.
  */
 export function matchesBrowserViewAudience(candidate: IBrowserViewAudience, pattern: IBrowserViewAudience): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesBrowserViewAudience(candidate=${candidate},pattern=${pattern})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesBrowserViewAudience(candidate=${candidate},pattern=${pattern})`);
 	return candidate.type === pattern.type
 		&& (pattern.sessionId === undefined || pattern.sessionId === candidate.sessionId);
 }
@@ -299,7 +304,10 @@ export interface IBrowserViewCreateOptions {
 }
 
 export function isBrowserViewAssociatedResourceNavigation(associatedResource: URI, target: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isBrowserViewAssociatedResourceNavigation(associatedResource=${associatedResource},target=${target})`);
 	const targetResource = URI.parse(target);
+	consoleObservableLogger.debug(`isBrowserViewAssociatedResourceNavigation(associatedResource=${associatedResource},target=${target}): targetResource → ${targetResource}`);
+	consoleObservableLogger.debug(`<<< Exiting isBrowserViewAssociatedResourceNavigation(associatedResource=${associatedResource},target=${target})`);
 	return extUriBiasedIgnorePathCase.isEqual(
 		associatedResource.with({ query: null, fragment: null }),
 		targetResource.with({ query: null, fragment: null })
@@ -445,9 +453,13 @@ export const ipcBrowserViewChannelName = 'browserView';
 export const browserZoomFactors = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5] as const;
 export const browserZoomDefaultIndex = browserZoomFactors.indexOf(1);
 export function browserZoomLabel(zoomFactor: number): string {
+	consoleObservableLogger.debug(`>>> Entering browserZoomLabel(zoomFactor=${zoomFactor})`);
+	consoleObservableLogger.debug(`<<< Exiting browserZoomLabel(zoomFactor=${zoomFactor})`);
 	return localize('browserZoomPercent', "{0}%", Math.round(zoomFactor * 100));
 }
 export function browserZoomAccessibilityLabel(zoomFactor: number): string {
+	consoleObservableLogger.debug(`>>> Entering browserZoomAccessibilityLabel(zoomFactor=${zoomFactor})`);
+	consoleObservableLogger.debug(`<<< Exiting browserZoomAccessibilityLabel(zoomFactor=${zoomFactor})`);
 	return localize('browserZoomAccessibilityLabel', "Page Zoom: {0}%", Math.round(zoomFactor * 100));
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,7 @@ export function selectFirstClaudeCustomizationByKey<T>(groups: readonly (readonl
 export function selectEnabledClaudePluginIds(groups: readonly ReadonlyMap<string, boolean>[]): readonly string[] {
 	const selected = new Map<string, boolean>();
 	for (const group of groups) {
+		consoleObservableLogger.debug(`>>> Entering selectEnabledClaudePluginIds(groups=${groups})`);
 		for (const [id, enabled] of group) {
 			if (!selected.has(id)) {
 				selected.set(id, enabled);
@@ -34,9 +36,11 @@ export function selectEnabledClaudePluginIds(groups: readonly ReadonlyMap<string
 export function findMostSpecificClaudeWorkspaceRoot(resource: URI, workingDirectories: readonly URI[]): URI | undefined {
 	let result: URI | undefined;
 	for (const directory of workingDirectories) {
+		consoleObservableLogger.debug(`>>> Entering findMostSpecificClaudeWorkspaceRoot(resource=${resource},workingDirectories=${workingDirectories})`);
 		if (resource.scheme === directory.scheme && isEqualOrParent(resource, directory) && (!result || directory.path.length > result.path.length)) {
 			result = directory;
 		}
 	}
+	consoleObservableLogger.debug(`findMostSpecificClaudeWorkspaceRoot(resource=${resource},workingDirectories=${workingDirectories}): result → ${result}`);
 	return result;
 }

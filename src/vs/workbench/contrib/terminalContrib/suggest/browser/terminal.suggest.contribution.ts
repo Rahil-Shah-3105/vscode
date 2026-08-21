@@ -33,6 +33,7 @@ import { EditorContextKeys } from '../../../../../editor/common/editorContextKey
 import { MenuId } from '../../../../../platform/actions/common/actions.js';
 import { IPreferencesService } from '../../../../services/preferences/common/preferences.js';
 import './terminalSymbolIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { LspCompletionProviderAddon } from './lspCompletionProviderAddon.js';
 import { createTerminalLanguageVirtualUri, LspTerminalModelContentProvider } from './lspTerminalModelContentProvider.js';
 import { ITextModelService } from '../../../../../editor/common/services/resolverService.js';
@@ -49,6 +50,8 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 	static readonly ID = 'terminal.suggest';
 
 	static get(instance: ITerminalInstance): TerminalSuggestContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalSuggestContribution>(TerminalSuggestContribution.ID);
 	}
 
@@ -79,6 +82,7 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 		this.add(this._configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(TerminalSuggestSettingId.Enabled)) {
 				const completionsEnabled = this._configurationService.getValue<ITerminalSuggestConfiguration>(terminalSuggestConfigSection).enabled;
+				consoleObservableLogger.debug(`constructor(_ctx=${_ctx},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_terminalCompletionService=${_terminalCompletionService},_textModelService=${_textModelService},_languageFeaturesService=${_languageFeaturesService}): completionsEnabled → ${completionsEnabled}`);
 				if (!completionsEnabled) {
 					this._addon.clear();
 					this._lspAddons.clearAndDisposeAll();
@@ -104,14 +108,18 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 			const xtermRaw = this._ctx.instance.xterm?.raw;
 			if (xtermRaw) {
 				this._prepareAddonLayout(xtermRaw);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_ctx=${_ctx},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_terminalCompletionService=${_terminalCompletionService},_textModelService=${_textModelService},_languageFeaturesService=${_languageFeaturesService})`);
 			}
 		}));
 	}
 
 	xtermOpen(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		const config = this._configurationService.getValue<ITerminalSuggestConfiguration>(terminalSuggestConfigSection);
+		consoleObservableLogger.debug(`xtermOpen(xterm=${xterm}): config → ${config}`);
 		const enabled = config.enabled;
 		if (!enabled) {
+			consoleObservableLogger.debug(`>>> Entering xtermOpen(xterm=${xterm})`);
+			consoleObservableLogger.debug(`<<< Exiting xtermOpen(xterm=${xterm})`);
 			return;
 		}
 		this._loadAddons(xterm.raw);
@@ -125,26 +133,33 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 		let lspTerminalObj = undefined;
 		// TODO: Change to always load after settings update for terminal suggest provider
 		if (!this._ctx.instance.shellType || !(lspTerminalObj = getTerminalLspSupportedLanguageObj(this._ctx.instance.shellType))) {
+			consoleObservableLogger.debug(`>>> Entering _loadLspCompletionAddon(xterm=${xterm})`);
 			this._lspAddons.clearAndDisposeAll();
+			consoleObservableLogger.debug(`<<< Exiting _loadLspCompletionAddon(xterm=${xterm})`);
 			return;
 		}
 
 		const virtualTerminalDocumentUri = createTerminalLanguageVirtualUri(this._ctx.instance.instanceId, lspTerminalObj.extension);
+		consoleObservableLogger.debug(`_loadLspCompletionAddon(xterm=${xterm}): virtualTerminalDocumentUri → ${virtualTerminalDocumentUri}`);
 
 		// Load and register the LSP completion providers (one per language server)
 		this._lspModelProvider.value = this._instantiationService.createInstance(LspTerminalModelContentProvider, this._ctx.instance.capabilities, this._ctx.instance.instanceId, virtualTerminalDocumentUri, this._ctx.instance.shellType);
 		this.add(this._lspModelProvider.value);
 
 		const textVirtualModel = await this._textModelService.createModelReference(virtualTerminalDocumentUri);
+		consoleObservableLogger.debug(`_loadLspCompletionAddon(xterm=${xterm}): textVirtualModel → ${textVirtualModel}`);
 		this.add(textVirtualModel);
 
 		const virtualProviders = this._languageFeaturesService.completionProvider.all(textVirtualModel.object.textEditorModel);
+		consoleObservableLogger.debug(`_loadLspCompletionAddon(xterm=${xterm}): virtualProviders → ${virtualProviders}`);
 		const filteredProviders = virtualProviders.filter(p => p._debugDisplayName !== 'wordbasedCompletions');
+		consoleObservableLogger.debug(`_loadLspCompletionAddon(xterm=${xterm}): filteredProviders → ${filteredProviders}`);
 
 		// Iterate through all available providers
 		for (const provider of filteredProviders) {
 			const lspCompletionProviderAddon = this._instantiationService.createInstance(LspCompletionProviderAddon, provider, textVirtualModel, this._lspModelProvider.value);
 			this._lspAddons.set(provider._debugDisplayName, lspCompletionProviderAddon);
+			consoleObservableLogger.debug(`_loadLspCompletionAddon(xterm=${xterm}): lspCompletionProviderAddon → ${lspCompletionProviderAddon}`);
 			xterm.loadAddon(lspCompletionProviderAddon);
 			this.add(this._terminalCompletionService.registerTerminalCompletionProvider(
 				'lsp',
@@ -158,10 +173,13 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 	private _loadAddons(xterm: RawXtermTerminal): void {
 		// Don't re-create the addon
 		if (this._addon.value) {
+			consoleObservableLogger.debug(`>>> Entering _loadAddons(xterm=${xterm})`);
+			consoleObservableLogger.debug(`<<< Exiting _loadAddons(xterm=${xterm})`);
 			return;
 		}
 
 		const addon = this._addon.value = this._instantiationService.createInstance(SuggestAddon, this._ctx.instance.sessionId, this._ctx.instance.shellType, this._ctx.instance.capabilities, this._terminalSuggestWidgetVisibleContextKey);
+		consoleObservableLogger.debug(`_loadAddons(xterm=${xterm}): addon → ${addon}`);
 		xterm.loadAddon(addon);
 		this._loadLspCompletionAddon(xterm);
 
@@ -181,6 +199,7 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 			this._ctx.instance.sendText(text, false);
 		}));
 		const clipboardContrib = TerminalClipboardContribution.get(this._ctx.instance)!;
+		consoleObservableLogger.debug(`_loadAddons(xterm=${xterm}): clipboardContrib → ${clipboardContrib}`);
 		this.add(clipboardContrib.onWillPaste(() => addon.isPasting = true));
 		this.add(clipboardContrib.onDidPaste(() => {
 			// Delay this slightly as synchronizing the prompt input is debounced
@@ -198,6 +217,8 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 	private _refreshAddons(): void {
 		const addon = this._addon.value;
 		if (!addon) {
+			consoleObservableLogger.debug('>>> Entering _refreshAddons()');
+			consoleObservableLogger.debug('<<< Exiting _refreshAddons()');
 			return;
 		}
 		addon.shellType = this._ctx.instance.shellType;
@@ -211,6 +232,8 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 	private _updateContainerForTarget(target: TerminalLocation | undefined): void {
 		const addon = this._addon.value;
 		if (!addon || !this._ctx.instance.xterm?.raw) {
+			consoleObservableLogger.debug(`>>> Entering _updateContainerForTarget(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateContainerForTarget(target=${target})`);
 			return;
 		}
 
@@ -220,19 +243,25 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 
 	private async _prepareAddonLayout(xterm: RawXtermTerminal): Promise<void> {
 		const addon = this._addon.value;
+		consoleObservableLogger.debug(`_prepareAddonLayout(xterm=${xterm}): addon → ${addon}`);
 		if (!addon || this.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _prepareAddonLayout(xterm=${xterm})`);
+			consoleObservableLogger.debug(`<<< Exiting _prepareAddonLayout(xterm=${xterm})`);
 			return;
 		}
 
 		const xtermElement = xterm.element ?? await this._waitForXtermElement(xterm);
+		consoleObservableLogger.debug(`_prepareAddonLayout(xterm=${xterm}): xtermElement → ${xtermElement}`);
 		if (!xtermElement || this.isDisposed || addon !== this._addon.value) {
 			return;
 		}
 
 		const container = this._resolveAddonContainer(xtermElement);
+		consoleObservableLogger.debug(`_prepareAddonLayout(xterm=${xterm}): container → ${container}`);
 		addon.setContainerWithOverflow(container);
 		// eslint-disable-next-line no-restricted-syntax
 		const screenElement = xtermElement?.querySelector('.xterm-screen');
+		consoleObservableLogger.debug(`_prepareAddonLayout(xterm=${xterm}): screenElement → ${screenElement}`);
 		if (dom.isHTMLElement(screenElement)) {
 			addon.setScreen(screenElement);
 		}
@@ -240,6 +269,8 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 
 	private async _waitForXtermElement(xterm: RawXtermTerminal): Promise<HTMLElement | undefined> {
 		if (xterm.element) {
+			consoleObservableLogger.debug(`>>> Entering _waitForXtermElement(xterm=${xterm})`);
+			consoleObservableLogger.debug(`<<< Exiting _waitForXtermElement(xterm=${xterm})`);
 			return xterm.element;
 		}
 
@@ -257,6 +288,8 @@ class TerminalSuggestContribution extends DisposableStore implements ITerminalCo
 
 	private _resolveAddonContainer(xtermElement: HTMLElement): HTMLElement {
 		if (this._ctx.instance.target === TerminalLocation.Editor) {
+			consoleObservableLogger.debug(`>>> Entering _resolveAddonContainer(xtermElement=${xtermElement})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveAddonContainer(xtermElement=${xtermElement})`);
 			return xtermElement;
 		}
 
@@ -614,7 +647,9 @@ class TerminalSuggestProvidersConfigurationManager extends Disposable {
 
 	static initialize(instantiationService: IInstantiationService): void {
 		if (!this._instance) {
+			consoleObservableLogger.debug(`>>> Entering initialize(instantiationService=${instantiationService})`);
 			this._instance = instantiationService.createInstance(TerminalSuggestProvidersConfigurationManager);
+			consoleObservableLogger.debug(`<<< Exiting initialize(instantiationService=${instantiationService})`);
 		}
 	}
 
@@ -623,6 +658,7 @@ class TerminalSuggestProvidersConfigurationManager extends Disposable {
 		@ITerminalContributionService private readonly _terminalContributionService: ITerminalContributionService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_terminalCompletionService=${_terminalCompletionService},_terminalContributionService=${_terminalContributionService})`);
 		this._register(this._terminalCompletionService.onDidChangeProviders(() => {
 			this._updateConfiguration();
 		}));
@@ -636,12 +672,15 @@ class TerminalSuggestProvidersConfigurationManager extends Disposable {
 	private _updateConfiguration(): void {
 		// Add statically declared providers from package.json contributions
 		const providers = new Map<string, ITerminalSuggestProviderInfo>();
+		consoleObservableLogger.debug(`_updateConfiguration(): providers → ${providers}`);
 		this._terminalContributionService.terminalCompletionProviders.forEach(o => providers.set(o.extensionIdentifier, { ...o, id: o.extensionIdentifier }));
 
 		// Add dynamically registered providers (that aren't already declared statically)
 		for (const { id } of this._terminalCompletionService.providers) {
+			consoleObservableLogger.debug('>>> Entering _updateConfiguration()');
 			if (id && !providers.has(id)) {
 				providers.set(id, { id });
+			consoleObservableLogger.debug('<<< Exiting _updateConfiguration()');
 			}
 		}
 

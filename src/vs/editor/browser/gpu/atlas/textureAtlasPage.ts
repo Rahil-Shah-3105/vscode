@@ -9,6 +9,7 @@ import { ILogService, LogLevel } from '../../../../platform/log/common/log.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import type { IBoundingBox, IGlyphRasterizer } from '../raster/raster.js';
 import type { IReadableTextureAtlasPage, ITextureAtlasAllocator, ITextureAtlasPageGlyph, GlyphMap } from './atlas.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TextureAtlasShelfAllocator } from './textureAtlasShelfAllocator.js';
 import { TextureAtlasSlabAllocator } from './textureAtlasSlabAllocator.js';
 
@@ -111,10 +112,14 @@ export class TextureAtlasPage extends Disposable implements IReadableTextureAtla
 	}
 
 	getUsagePreview(): Promise<Blob> {
+		consoleObservableLogger.debug('>>> Entering getUsagePreview()');
+		consoleObservableLogger.debug('<<< Exiting getUsagePreview()');
 		return this._allocator.getUsagePreview();
 	}
 
 	getStats(): string {
+		consoleObservableLogger.debug('>>> Entering getStats()');
+		consoleObservableLogger.debug('<<< Exiting getStats()');
 		return this._allocator.getStats();
 	}
 }

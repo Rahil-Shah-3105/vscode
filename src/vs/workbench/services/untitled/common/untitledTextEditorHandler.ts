@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,17 +37,22 @@ export class UntitledTextEditorInputSerializer implements IEditorSerializer {
 	) { }
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return this.filesConfigurationService.isHotExitEnabled && !editorInput.isDisposed();
 	}
 
 	serialize(editorInput: EditorInput): string | undefined {
 		if (!this.canSerialize(editorInput)) {
+			consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+			consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 			return undefined;
 		}
 
 		const untitledTextEditorInput = editorInput as UntitledTextEditorInput;
 
 		let resource = untitledTextEditorInput.resource;
+		consoleObservableLogger.debug(`serialize(editorInput=${editorInput}): resource → ${resource}`);
 		if (untitledTextEditorInput.hasAssociatedFilePath) {
 			resource = toLocalResource(resource, this.environmentService.remoteAuthority, this.pathService.defaultUriScheme); // untitled with associated file path use the local schema
 		}
@@ -57,6 +63,7 @@ export class UntitledTextEditorInputSerializer implements IEditorSerializer {
 		// this is the case.
 		let languageId: string | undefined;
 		const languageIdCandidate = untitledTextEditorInput.getLanguageId();
+		consoleObservableLogger.debug(`serialize(editorInput=${editorInput}): languageIdCandidate → ${languageIdCandidate}`);
 		if (languageIdCandidate !== PLAINTEXT_LANGUAGE_ID) {
 			languageId = languageIdCandidate;
 		} else if (untitledTextEditorInput.hasLanguageSetExplicitly) {
@@ -73,6 +80,7 @@ export class UntitledTextEditorInputSerializer implements IEditorSerializer {
 	}
 
 	deserialize(instantiationService: IInstantiationService, serializedEditorInput: string): UntitledTextEditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditorInput=${serializedEditorInput})`);
 		return instantiationService.invokeFunction(accessor => {
 			const deserialized: ISerializedUntitledTextEditorInput = JSON.parse(serializedEditorInput);
 			const resource = URI.revive(deserialized.resourceJSON);
@@ -96,16 +104,22 @@ export class UntitledTextEditorWorkingCopyEditorHandler extends Disposable imple
 		@IUntitledTextEditorService private readonly untitledTextEditorService: IUntitledTextEditorService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(workingCopyEditorService=${workingCopyEditorService},environmentService=${environmentService},pathService=${pathService},textEditorService=${textEditorService},untitledTextEditorService=${untitledTextEditorService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(workingCopyEditorService=${workingCopyEditorService},environmentService=${environmentService},pathService=${pathService},textEditorService=${textEditorService},untitledTextEditorService=${untitledTextEditorService})`);
 		this._register(workingCopyEditorService.registerHandler(this));
 	}
 
 	handles(workingCopy: IWorkingCopyIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering handles(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting handles(workingCopy=${workingCopy})`);
 		return workingCopy.resource.scheme === Schemas.untitled && workingCopy.typeId === NO_TYPE_ID;
 	}
 
 	isOpen(workingCopy: IWorkingCopyIdentifier, editor: EditorInput): boolean {
 		if (!this.handles(workingCopy)) {
+			consoleObservableLogger.debug(`>>> Entering isOpen(workingCopy=${workingCopy},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isOpen(workingCopy=${workingCopy},editor=${editor})`);
 			return false;
 		}
 
@@ -122,11 +136,14 @@ export class UntitledTextEditorWorkingCopyEditorHandler extends Disposable imple
 		// If the untitled has an associated resource,
 		// ensure to restore the local resource it had
 		if (this.untitledTextEditorService.isUntitledWithAssociatedResource(workingCopy.resource)) {
+			consoleObservableLogger.debug(`>>> Entering createEditor(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting createEditor(workingCopy=${workingCopy})`);
 			editorInputResource = toLocalResource(workingCopy.resource, this.environmentService.remoteAuthority, this.pathService.defaultUriScheme);
 		} else {
 			editorInputResource = workingCopy.resource;
 		}
 
+		consoleObservableLogger.debug(`createEditor(workingCopy=${workingCopy}): editorInputResource → ${editorInputResource}`);
 		return this.textEditorService.createTextEditor({ resource: editorInputResource, forceUntitled: true });
 	}
 }

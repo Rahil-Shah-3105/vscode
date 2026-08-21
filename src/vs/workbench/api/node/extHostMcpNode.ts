@@ -12,6 +12,7 @@ import { untildify } from '../../../base/common/labels.js';
 import { Lazy } from '../../../base/common/lazy.js';
 import { DisposableMap } from '../../../base/common/lifecycle.js';
 import * as path from '../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { StreamSplitter } from '../../../base/node/nodeStreams.js';
 import { findExecutable } from '../../../base/node/processes.js';
@@ -25,6 +26,8 @@ export class NodeExtHostMpcService extends ExtHostMcpService {
 
 	protected override _startMcp(id: number, launch: McpServerLaunch, defaultCwd?: URI, errorOnUserInteraction?: boolean): void {
 		if (launch.type === McpServerTransportType.Stdio) {
+			consoleObservableLogger.debug(`>>> Entering _startMcp(id=${id},launch=${launch},defaultCwd=${defaultCwd},errorOnUserInteraction=${errorOnUserInteraction})`);
+			consoleObservableLogger.debug(`<<< Exiting _startMcp(id=${id},launch=${launch},defaultCwd=${defaultCwd},errorOnUserInteraction=${errorOnUserInteraction})`);
 			this.startNodeMpc(id, launch, defaultCwd);
 		} else if (launch.type === McpServerTransportType.HTTP) {
 			this._sseEventSources.set(id, new McpHTTPHandleNode(id, launch, this._proxy, this._logService, errorOnUserInteraction));
@@ -35,7 +38,10 @@ export class NodeExtHostMpcService extends ExtHostMcpService {
 
 	override $stopMcp(id: number): void {
 		const nodeServer = this.nodeServers.get(id);
+		consoleObservableLogger.debug(`$stopMcp(id=${id}): nodeServer → ${nodeServer}`);
 		if (nodeServer) {
+			consoleObservableLogger.debug(`>>> Entering $stopMcp(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting $stopMcp(id=${id})`);
 			nodeServer.stop(); // will get removed from map when process is fully stopped
 		} else {
 			super.$stopMcp(id);
@@ -44,7 +50,10 @@ export class NodeExtHostMpcService extends ExtHostMcpService {
 
 	override $sendMessage(id: number, message: string): void {
 		const nodeServer = this.nodeServers.get(id);
+		consoleObservableLogger.debug(`$sendMessage(id=${id},message=${message}): nodeServer → ${nodeServer}`);
 		if (nodeServer) {
+			consoleObservableLogger.debug(`>>> Entering $sendMessage(id=${id},message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting $sendMessage(id=${id},message=${message})`);
 			nodeServer.write(message);
 		} else {
 			super.$sendMessage(id, message);
@@ -63,13 +72,16 @@ export class NodeExtHostMpcService extends ExtHostMcpService {
 		// reading the envfile based on its path off the filesystem here is fine.
 		const env = { ...process.env };
 		if (launch.envFile) {
+			consoleObservableLogger.debug(`>>> Entering startNodeMpc(id=${id},launch=${launch},defaultCwd=${defaultCwd})`);
 			try {
 				for (const [key, value] of parseEnvFile(await readFile(launch.envFile, 'utf-8'))) {
 					env[key] = value;
 				}
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in startNodeMpc(id=${id},launch=${launch},defaultCwd=${defaultCwd}): ${(e as Error).message}`, e);
 				onError(`Failed to read envFile '${launch.envFile}': ${e.message}`);
 				return;
+			consoleObservableLogger.debug(`<<< Exiting startNodeMpc(id=${id},launch=${launch},defaultCwd=${defaultCwd})`);
 			}
 		}
 		for (const [key, value] of Object.entries(launch.env)) {
@@ -84,7 +96,9 @@ export class NodeExtHostMpcService extends ExtHostMcpService {
 		let child: ChildProcessWithoutNullStreams;
 		try {
 			const home = homedir();
+			consoleObservableLogger.debug(`startNodeMpc(id=${id},launch=${launch},defaultCwd=${defaultCwd}): home → ${home}`);
 			let cwd = launch.cwd ? untildify(launch.cwd, home) : (defaultCwd?.fsPath || home);
+			consoleObservableLogger.debug(`startNodeMpc(id=${id},launch=${launch},defaultCwd=${defaultCwd}): cwd → ${cwd}`);
 			if (!path.isAbsolute(cwd)) {
 				cwd = defaultCwd ? path.join(defaultCwd.fsPath, cwd) : path.join(home, cwd);
 			}
@@ -105,11 +119,13 @@ export class NodeExtHostMpcService extends ExtHostMcpService {
 			});
 		} catch (e) {
 			onError(e);
+			consoleObservableLogger.debug(`<<< Exiting formatSubprocessArguments(executable=${executable},args=${args},cwd=${cwd},env=${env})`);
 			return;
 		}
 
 		// Create the connection manager for graceful shutdown
 		const connectionManager = new McpStdioStateHandler(child);
+		consoleObservableLogger.debug(`startNodeMpc(id=${id},launch=${launch},defaultCwd=${defaultCwd}): connectionManager → ${connectionManager}`);
 
 		this._proxy.$onDidChangeState(id, { state: McpConnectionState.Kind.Starting });
 
@@ -155,8 +171,10 @@ class McpHTTPHandleNode extends McpHTTPHandle {
 
 		let httpUrl = url;
 		const uri = URI.parse(url);
+		consoleObservableLogger.debug(`_fetchInternal(url=${url},init=${init}): uri → ${uri}`);
 
 		if (uri.scheme === 'unix' || uri.scheme === 'pipe') {
+			consoleObservableLogger.debug(`>>> Entering _fetchInternal(url=${url},init=${init})`); const _start = Date.now();
 			// By convention, we put the *socket path* as the URI path, and the *request path* in the fragment
 			// So, set the dispatcher with the socket path
 			undiciInit.dispatcher = new Agent({

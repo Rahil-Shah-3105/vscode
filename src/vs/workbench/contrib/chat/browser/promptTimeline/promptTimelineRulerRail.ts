@@ -15,6 +15,7 @@ import { MIN_HOST_WIDTH, spaceMarkCenters } from './promptTimelineLayout.js';
 import { IPromptScrollLayout, PromptFileDiff, PromptTick } from './promptTimelineModel.js';
 import { IPromptReviewFileEvent, IPromptTimelineRail } from './promptTimelineRail.js';
 import './media/promptTimeline.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Minimum clickable target size (WCAG 2.5.8) for each mark's hit area. */
 const MIN_TARGET = 24;
@@ -108,6 +109,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._domNode = $('nav.prompt-timeline-rail.prompt-timeline-rail-ruler');
 		this._domNode.setAttribute('aria-label', localize('promptTimeline.railLabel', "Prompt timeline"));
 		this._domNode.setAttribute('role', 'toolbar');
@@ -130,6 +132,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 			this._hovering = true;
 			this._fanHide.clear(); // hovering keeps the fan open — no linger countdown
 			this._engage(e.clientY - this._laneTop);
+			consoleObservableLogger.debug(`constructor(): this._hovering → ${this._hovering}`);
 		}));
 		this._register(addDisposableListener(this._marksContainer, EventType.MOUSE_MOVE, e => {
 			this._hovering = true;
@@ -143,10 +146,13 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		// The fan is a pointer-only flourish, so it must respect reduced-motion. Read it now and
 		// track changes; keyboard users always get the calm, static marks + card + navigation.
 		const win = getWindow(this._domNode);
+		consoleObservableLogger.debug(`constructor(): win → ${win}`);
 		const reducedMotionQuery = win.matchMedia?.('(prefers-reduced-motion: reduce)');
+		consoleObservableLogger.debug(`constructor(): reducedMotionQuery → ${reducedMotionQuery}`);
 		if (reducedMotionQuery) {
 			this._reducedMotion = reducedMotionQuery.matches;
 			this._register(addDisposableListener(reducedMotionQuery, 'change', () => {
+				consoleObservableLogger.debug(`constructor(): this._reducedMotion → ${this._reducedMotion}`);
 				this._reducedMotion = reducedMotionQuery.matches;
 				this._applyFan();
 			}));
@@ -157,6 +163,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		this._register(addDisposableListener(this._domNode, EventType.FOCUS_IN, () => {
 			this._focused = true;
 			this._collapseFan();
+			consoleObservableLogger.debug(`constructor(): this._focused → ${this._focused}`);
 		}));
 		this._register(addDisposableListener(this._domNode, EventType.FOCUS_OUT, () => {
 			if (!this._domNode.contains(getWindow(this._domNode).document.activeElement)) {
@@ -174,11 +181,13 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		const sameStructure = ticks.length === this._marks.length
 			&& ticks.every((t, i) => this._marks[i]?.tick.requestId === t.requestId);
 		if (sameStructure) {
+			consoleObservableLogger.debug(`>>> Entering setTicks(ticks=${ticks})`);
 			for (let i = 0; i < ticks.length; i++) {
 				this._renderMark(this._marks[i], ticks[i]);
 			}
 			this._updateActiveClasses();
 			this._relayout();
+			consoleObservableLogger.debug(`<<< Exiting setTicks(ticks=${ticks})`);
 			return;
 		}
 
@@ -193,8 +202,11 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 
 		for (const tick of ticks) {
 			const button = append(this._marksContainer, $<HTMLButtonElement>('button.prompt-timeline-ruler-mark'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): button → ${button}`);
 			button.tabIndex = -1;
 			const bar = append(button, $('span.prompt-timeline-ruler-bar'));
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): bar → ${bar}`);
+			consoleObservableLogger.debug(`setTicks(ticks=${ticks}): button.tabIndex → ${button.tabIndex}`);
 			const entry: IMarkEntry = { tick, button, bar };
 			this._renderMark(entry, tick);
 			const requestId = tick.requestId;
@@ -208,6 +220,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		this._ensureResizeObserver();
 		// Make the active mark (else the first) the single Tab stop into the toolbar.
 		const activeIndex = this._marks.findIndex(m => m.tick.requestId === this._activeRequestId);
+		consoleObservableLogger.debug(`setTicks(ticks=${ticks}): activeIndex → ${activeIndex}`);
 		this._updateTabStops(activeIndex >= 0 ? activeIndex : 0);
 		this._updateActiveClasses();
 		this._relayout();
@@ -218,16 +231,22 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	/** Roving tabindex: exactly one mark is tabbable so the toolbar is a single Tab stop. */
 	private _updateTabStops(focusIndex: number): void {
 		for (let i = 0; i < this._marks.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _updateTabStops(focusIndex=${focusIndex})`);
 			this._marks[i].button.tabIndex = i === focusIndex ? 0 : -1;
+			consoleObservableLogger.debug(`<<< Exiting _updateTabStops(focusIndex=${focusIndex})`);
 		}
 	}
 
 	private _onMarksKeyDown(e: KeyboardEvent): void {
 		if (this._marks.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _onMarksKeyDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onMarksKeyDown(e=${e})`);
 			return;
 		}
 		const event = new StandardKeyboardEvent(e);
+		consoleObservableLogger.debug(`_onMarksKeyDown(e=${e}): event → ${event}`);
 		const currentIndex = this._marks.findIndex(m => m.button === getWindow(this._domNode).document.activeElement);
+		consoleObservableLogger.debug(`_onMarksKeyDown(e=${e}): currentIndex → ${currentIndex}`);
 		let nextIndex: number;
 		switch (event.keyCode) {
 			case KeyCode.DownArrow: nextIndex = Math.min(this._marks.length - 1, currentIndex + 1); break;
@@ -245,6 +264,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	private _renderMark(entry: IMarkEntry, tick: PromptTick): void {
 		entry.tick = tick;
 		entry.button.setAttribute('aria-label', tick.ariaLabel);
+		consoleObservableLogger.debug(`_renderMark(entry=${entry},tick=${tick}): entry.tick → ${entry.tick}`);
 		// Two-tone bar: a green added segment and a red removed segment, sized by
 		// the turn's diff split. Gray when the turn made no edits.
 		clearNode(entry.bar);
@@ -252,6 +272,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		const edited = !!stat && stat.added + stat.removed > 0;
 		entry.bar.classList.toggle('edited', edited);
 		if (edited) {
+			consoleObservableLogger.debug(`>>> Entering _renderMark(entry=${entry},tick=${tick})`);
 			// Only append the sides that exist so a pure-add turn is fully green and a
 			// pure-delete turn fully red; the min-width floor keeps a lopsided split visible.
 			if (stat!.added > 0) {
@@ -259,6 +280,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 			}
 			if (stat!.removed > 0) {
 				append(entry.bar, $('span.seg-del')).style.flexGrow = String(stat!.removed);
+				consoleObservableLogger.debug(`<<< Exiting _renderMark(entry=${entry},tick=${tick})`);
 			}
 		}
 	}
@@ -269,17 +291,23 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	 * top/bottom scroll limit, which moves nothing, never reveals the fan.
 	 */
 	notifyHardWheel(): void {
+		consoleObservableLogger.debug('>>> Entering notifyHardWheel()');
 		this._hardWheelAt = Date.now();
+		consoleObservableLogger.debug('<<< Exiting notifyHardWheel()');
 	}
 
 	/** Lane-local Y of the active mark (the prompt currently scrolled to), or the nearest visible one. */
 	private _activeCenter(): number | undefined {
 		const active = this._marks.find(m => m.tick.requestId === this._activeRequestId && m.baseCenter !== undefined);
+		consoleObservableLogger.debug(`_activeCenter(): active → ${active}`);
+		consoleObservableLogger.debug('>>> Entering _activeCenter()');
 		if (active?.baseCenter !== undefined) {
 			return active.baseCenter;
 		}
 		// Fall back to the last laid-out mark (or the first) so a scroll still blooms somewhere real.
 		const laidOut = this._marks.filter(m => m.baseCenter !== undefined);
+		consoleObservableLogger.debug(`_activeCenter(): laidOut → ${laidOut}`);
+		consoleObservableLogger.debug('<<< Exiting _activeCenter()');
 		return laidOut.at(-1)?.baseCenter;
 	}
 
@@ -294,12 +322,16 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	private _scrollFanCenter(): number | undefined {
 		const layout = this._layout;
 		if (!layout) {
+			consoleObservableLogger.debug('>>> Entering _scrollFanCenter()');
+			consoleObservableLogger.debug('<<< Exiting _scrollFanCenter()');
 			return undefined;
 		}
 		const topById = new Map(layout.marks.map(m => [m.requestId, m.top]));
+		consoleObservableLogger.debug(`_scrollFanCenter(): topById → ${topById}`);
 		const pts: { contentTop: number; center: number }[] = [];
 		for (const entry of this._marks) {
 			const contentTop = topById.get(entry.tick.requestId);
+			consoleObservableLogger.debug(`_scrollFanCenter(): contentTop → ${contentTop}`);
 			if (contentTop !== undefined && entry.baseCenter !== undefined) {
 				pts.push({ contentTop, center: entry.baseCenter });
 			}
@@ -327,6 +359,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 			if (scrollTop >= a.contentTop && scrollTop <= b.contentTop) {
 				const span = b.contentTop - a.contentTop;
 				const frac = span > 0 ? (scrollTop - a.contentTop) / span : 0;
+				consoleObservableLogger.debug(`_scrollFanCenter(): frac → ${frac}`);
 				return a.center + frac * (b.center - a.center);
 			}
 		}
@@ -334,20 +367,26 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	}
 
 	setActive(requestId: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setActive(requestId=${requestId})`);
 		this._activeRequestId = requestId;
 		this._updateActiveClasses();
 		// Note: the scroll-driven fan follow is handled continuously in `_relayout` (it glides with the
 		// viewport), so we do not re-centre here — that would snap the fan at prompt boundaries.
+		consoleObservableLogger.debug(`setActive(requestId=${requestId}): this._activeRequestId → ${this._activeRequestId}`);
 	}
 
 	focusTick(requestId: string): void {
+		consoleObservableLogger.debug(`>>> Entering focusTick(requestId=${requestId})`);
 		this._marks.find(m => m.tick.requestId === requestId || m.tick.allRequestIds.includes(requestId))?.button.focus();
+		consoleObservableLogger.debug(`<<< Exiting focusTick(requestId=${requestId})`);
 	}
 
 	setHostWidth(width: number): void {
 		if (width > 0 && width !== this._hostWidth) {
+			consoleObservableLogger.debug(`>>> Entering setHostWidth(width=${width})`);
 			this._hostWidth = width;
 			this._relayout();
+			consoleObservableLogger.debug(`setHostWidth(width=${width}): this._hostWidth → ${this._hostWidth}`);
 		}
 	}
 
@@ -355,13 +394,17 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		const prevScrollTop = this._lastScrollTop;
 		this._layout = layout;
 		if (layout) {
+			consoleObservableLogger.debug(`>>> Entering setScrollLayout(layout=${layout})`);
+			consoleObservableLogger.debug(`setScrollLayout(layout=${layout}): this._layout → ${this._layout}`);
 			this._lastScrollTop = layout.scrollTop;
 			// Only react to a REAL scroll movement. A wheel flick against the top/bottom limit fires
 			// wheel events (so notifyHardWheel runs) but doesn't change scrollTop, so it never reveals
 			// the fan here. Programmatic nudges during virtualization re-measure lack a recent hard
 			// wheel, so they don't reveal it either.
 			if (prevScrollTop !== undefined && Math.abs(layout.scrollTop - prevScrollTop) > 0.5) {
+				consoleObservableLogger.debug(`setScrollLayout(layout=${layout}): this._lastScrollTop → ${this._lastScrollTop}`);
 				this._onScrolled();
+			consoleObservableLogger.debug(`<<< Exiting setScrollLayout(layout=${layout})`);
 			}
 		}
 		// Scroll fires many events per frame; coalesce so we lay out (and touch the DOM) once.
@@ -375,6 +418,8 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	 */
 	private _onScrolled(): void {
 		if (this._hovering || this._focused) {
+			consoleObservableLogger.debug('>>> Entering _onScrolled()');
+			consoleObservableLogger.debug('<<< Exiting _onScrolled()');
 			return;
 		}
 		if (this._domNode.classList.contains('engaged')) {
@@ -385,6 +430,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		// Not open yet: only a deliberate hard flick that actually moved the transcript blooms it.
 		if (Date.now() - this._hardWheelAt <= HARD_WHEEL_REVEAL_WINDOW) {
 			const center = this._scrollFanCenter() ?? this._activeCenter();
+			consoleObservableLogger.debug(`_onScrolled(): center → ${center}`);
 			if (center !== undefined) {
 				this._engage(center);
 				this._scheduleFanHide();
@@ -395,6 +441,8 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	/** Coalesces relayout to at most once per animation frame. */
 	private _scheduleRelayout(): void {
 		if (this._relayoutScheduled.value) {
+			consoleObservableLogger.debug('>>> Entering _scheduleRelayout()');
+			consoleObservableLogger.debug('<<< Exiting _scheduleRelayout()');
 			return;
 		}
 		this._relayoutScheduled.value = scheduleAtNextAnimationFrame(getWindow(this._domNode), () => {
@@ -407,22 +455,29 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	private _relayout(): void {
 		// Use the cached height (refreshed only on resize) to avoid a forced reflow per scroll.
 		const height = this._railHeight > 0 ? this._railHeight : (this._railHeight = this._domNode.clientHeight);
+		consoleObservableLogger.debug(`_relayout(): height → ${height}`);
 		const layout = this._layout;
 		const overflowing = this._hostWidth < MIN_HOST_WIDTH;
 		this._domNode.classList.toggle('overflowing', overflowing);
 		if (overflowing || height <= 0 || !layout || layout.total <= 0) {
+			consoleObservableLogger.debug('>>> Entering _relayout()');
+			consoleObservableLogger.debug('<<< Exiting _relayout()');
 			return;
 		}
 		const scale = height / layout.total;
 		const topById = new Map(layout.marks.map(m => [m.requestId, m.top]));
+		consoleObservableLogger.debug(`_relayout(): topById → ${topById}`);
 
 		// Collect visible marks (in order) with their desired proportional centre.
 		const visible: { entry: IMarkEntry; center: number }[] = [];
 		for (const entry of this._marks) {
 			const top = topById.get(entry.tick.requestId);
+			consoleObservableLogger.debug(`_relayout(): top → ${top}`);
 			if (top === undefined) {
 				entry.button.classList.add('hidden');
 				entry.lastTop = undefined;
+				consoleObservableLogger.debug(`_relayout(): entry.lastTop → ${entry.lastTop}`);
+				consoleObservableLogger.debug(`_relayout(): entry.baseCenter → ${entry.baseCenter}`);
 				entry.baseCenter = undefined;
 				entry.button.style.transform = '';
 				entry.bar.style.transform = '';
@@ -461,11 +516,13 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		// smoothly through the pills as you scroll.
 		if (this._domNode.classList.contains('engaged') && !this._hovering && !this._focused) {
 			const scrollCenter = this._scrollFanCenter();
+			consoleObservableLogger.debug(`_relayout(): scrollCenter → ${scrollCenter}`);
 			if (scrollCenter !== undefined) {
 				this._fanCenter = scrollCenter;
 			}
 		}
 
+		consoleObservableLogger.debug(`_relayout(): this._fanCenter → ${this._fanCenter}`);
 		// Re-apply the pointer fisheye against the freshly measured rest positions.
 		this._applyFan();
 	}
@@ -478,6 +535,8 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	private _spaceEvenCenters(visible: { entry: IMarkEntry; center: number }[], height: number): void {
 		const n = visible.length;
 		if (n === 0) {
+			consoleObservableLogger.debug(`>>> Entering _spaceEvenCenters(visible=${visible},height=${height})`);
+			consoleObservableLogger.debug(`<<< Exiting _spaceEvenCenters(visible=${visible},height=${height})`);
 			return;
 		}
 		const groupHeight = n * EVEN_PILL_SPACING;
@@ -508,6 +567,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		const center = this._fanCenter;
 		const fanning = center !== undefined && !this._reducedMotion;
 		for (const entry of this._marks) {
+			consoleObservableLogger.debug('>>> Entering _applyFan()');
 			if (entry.baseCenter === undefined) {
 				continue;
 			}
@@ -518,9 +578,11 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 			}
 			const d = entry.baseCenter - center!;
 			const m = Math.exp(-(d * d) / (2 * FAN_SIGMA * FAN_SIGMA));
+			consoleObservableLogger.debug(`_applyFan(): m → ${m}`);
 			// Spread neighbours away from the focus (dock feel) and grow the focused bar the most.
 			entry.button.style.transform = `translateY(${FAN_SPREAD * Math.tanh(d / FAN_SIGMA)}px)`;
 			entry.bar.style.transform = `scale(${1 + m * 0.9}, ${1 + m * 0.6})`;
+			consoleObservableLogger.debug('<<< Exiting _applyFan()');
 		}
 	}
 
@@ -529,14 +591,17 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	 * the fisheye. Reveal happens even under reduced motion (the marks just don't magnify).
 	 */
 	private _engage(center: number): void {
+		consoleObservableLogger.debug(`>>> Entering _engage(center=${center})`);
 		this._domNode.classList.add('engaged');
 		this._fanCenter = center;
 		this._applyFan();
+		consoleObservableLogger.debug(`_engage(center=${center}): this._fanCenter → ${this._fanCenter}`);
 	}
 
 	/** Collapses the fan back to the plain scrollbar (marks hidden, no fisheye). */
 	private _collapseFan(): void {
 		if (!this._domNode.classList.contains('engaged')) {
+			consoleObservableLogger.debug('>>> Entering _collapseFan()');
 			return;
 		}
 		this._domNode.classList.remove('engaged');
@@ -553,12 +618,15 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	private _scheduleFanHide(): void {
 		this._lastFanActivityAt = Date.now();
 		if (!this._fanHide.value) {
+			consoleObservableLogger.debug('>>> Entering _scheduleFanHide()');
 			this._armFanHide(FAN_LINGER);
+			consoleObservableLogger.debug('<<< Exiting _scheduleFanHide()');
 		}
 	}
 
 	private _armFanHide(delay: number): void {
 		this._fanHide.value = disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _armFanHide(delay=${delay})`);
 			this._fanHide.clear();
 			if (this._hovering) {
 				return; // hovering keeps it up; leaving re-arms the countdown
@@ -570,16 +638,19 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 				this._collapseFan();
 			}
 		}, delay);
+		consoleObservableLogger.debug(`_armFanHide(delay=${delay}): remaining → ${remaining}`);
 	}
 
 	private _updateActiveClasses(): void {
 		for (const entry of this._marks) {
+			consoleObservableLogger.debug('>>> Entering _updateActiveClasses()');
 			const isActive = entry.tick.requestId === this._activeRequestId;
 			entry.button.classList.toggle('active', isActive);
 			if (isActive) {
 				entry.button.setAttribute('aria-current', 'location');
 			} else {
 				entry.button.removeAttribute('aria-current');
+				consoleObservableLogger.debug('<<< Exiting _updateActiveClasses()');
 			}
 		}
 	}
@@ -587,6 +658,8 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	/** Lane-local Y (client px) of the marks column top, from the cached rail top (refreshed on resize). Reads layout lazily only if the cache is not yet primed, so hovering never forces a reflow mid-scroll. */
 	private _laneTopNow(): number {
 		if (this._domTop === undefined) {
+			consoleObservableLogger.debug('>>> Entering _laneTopNow()');
+			consoleObservableLogger.debug('<<< Exiting _laneTopNow()');
 			this._domTop = this._domNode.getBoundingClientRect().top;
 		}
 		// The marks column is inset:0 at the top, so its client top equals the rail's.
@@ -594,6 +667,7 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 	}
 
 	private _showCard(entry: IMarkEntry): void {
+		consoleObservableLogger.debug(`>>> Entering _showCard(entry=${entry})`);
 		// Position the card from the mark's known lane-local centre instead of reading
 		// getBoundingClientRect (a forced synchronous layout that stutters while the transcript's
 		// styles are dirty during scroll). The marks column is inset:0 at the top, so `baseCenter`
@@ -603,22 +677,28 @@ export class PromptTimelineRulerRail extends Disposable implements IPromptTimeli
 		const centerY = entry.baseCenter
 			?? (entry.button.getBoundingClientRect().top - this._domNode.getBoundingClientRect().top + MIN_TARGET / 2);
 		this._card.show(entry.tick, centerY);
+		consoleObservableLogger.debug(`<<< Exiting _showCard(entry=${entry})`);
 	}
 
 	private _ensureResizeObserver(): void {
 		if (this._resizeObserverReady) {
+			consoleObservableLogger.debug('>>> Entering _ensureResizeObserver()');
+			consoleObservableLogger.debug('<<< Exiting _ensureResizeObserver()');
 			return;
 		}
 		const ResizeObserverCtor = getWindow(this._domNode).ResizeObserver;
+		consoleObservableLogger.debug(`_ensureResizeObserver(): ResizeObserverCtor → ${ResizeObserverCtor}`);
 		if (!ResizeObserverCtor) {
 			return;
 		}
 		this._resizeObserverReady = true;
 		const observer = new ResizeObserverCtor(() => {
+			consoleObservableLogger.debug(`_ensureResizeObserver(): this._resizeObserverReady → ${this._resizeObserverReady}`);
 			// Height only changes here (window/input-part resize); refresh the cached height and top
 			// (used by hover/scrub to avoid per-event reflows) and lay out.
 			this._railHeight = this._domNode.clientHeight;
 			this._domTop = this._domNode.getBoundingClientRect().top;
+			consoleObservableLogger.debug(`_ensureResizeObserver(): this._railHeight → ${this._railHeight}`);
 			this._relayout();
 		});
 		observer.observe(this._domNode);

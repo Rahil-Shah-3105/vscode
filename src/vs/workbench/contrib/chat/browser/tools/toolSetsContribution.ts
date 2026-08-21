@@ -34,6 +34,7 @@ import { ITextFileService } from '../../../../services/textfile/common/textfiles
 import { parse } from '../../../../../base/common/jsonc.js';
 import { IJSONSchema } from '../../../../../base/common/jsonSchema.js';
 import * as JSONContributionRegistry from '../../../../../platform/jsonschemas/common/jsonContributionRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { ContextKeyExpr } from '../../../../../platform/contextkey/common/contextkey.js';
 import { ChatViewId, IChatWidgetService } from '../chat.js';
@@ -91,15 +92,19 @@ export abstract class RawToolSetsShape {
 	static readonly suffix = '.toolsets.jsonc';
 
 	static isToolSetFileName(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isToolSetFileName(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting isToolSetFileName(uri=${uri})`);
 		return basename(uri).endsWith(RawToolSetsShape.suffix);
 	}
 
 	static from(data: unknown, logService: ILogService) {
+		consoleObservableLogger.debug(`>>> Entering from(data=${data},logService=${logService})`);
 		if (!isObject(data)) {
 			throw new Error(`Invalid tool set data`);
 		}
 
 		const map = new Map<string, Exclude<IRawToolSetContribution, 'name'>>();
+		consoleObservableLogger.debug(`from(data=${data},logService=${logService}): map → ${map}`);
 
 		for (const [name, value] of Object.entries(data as RawToolSetsShape)) {
 
@@ -118,13 +123,16 @@ export abstract class RawToolSetsShape {
 			});
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting from(data=${data},logService=${logService})`);
 		return new class extends RawToolSetsShape { }(map);
 	}
 
 	entries: ReadonlyMap<string, Exclude<IRawToolSetContribution, 'name'>>;
 
 	private constructor(entries: Map<string, Exclude<IRawToolSetContribution, 'name'>>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(entries=${entries})`);
 		this.entries = Object.freeze(new Map(entries));
+		consoleObservableLogger.debug(`<<< Exiting constructor(entries=${entries})`);
 	}
 }
 
@@ -141,17 +149,22 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService})`);
 		Promise.allSettled([
 			extensionService.whenInstalledExtensionsRegistered,
 			lifecycleService.when(LifecyclePhase.Restored)
 		]).then(() => this._initToolSets());
 
 		const toolsObs = observableFromEvent(this, _languageModelToolsService.onDidChangeTools, () => Array.from(_languageModelToolsService.getAllToolsIncludingDisabled()));
+		consoleObservableLogger.debug(`constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService}): toolsObs → ${toolsObs}`);
 		const store = this._store.add(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService}): store → ${store}`);
 
 		this._store.add(autorun(r => {
 			const tools = toolsObs.read(r);
+			consoleObservableLogger.debug(`constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService}): tools → ${tools}`);
 			const toolSets = this._languageModelToolsService.toolSets.read(r);
+			consoleObservableLogger.debug(`constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService}): toolSets → ${toolSets}`);
 
 
 			type ToolDesc = {
@@ -182,6 +195,8 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
 			}
 
 			toolEnumValues.length = 0;
+			consoleObservableLogger.debug(`constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService}): toolEnumValues.length → ${toolEnumValues.length}`);
+			consoleObservableLogger.debug(`constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService}): toolEnumDescriptions.length → ${toolEnumDescriptions.length}`);
 			toolEnumDescriptions.length = 0;
 
 			data.sort((a, b) => {
@@ -203,22 +218,32 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
 			reg.registerSchema(toolSetSchemaId, toolSetsSchema, store);
 		}));
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(extensionService=${extensionService},lifecycleService=${lifecycleService},_languageModelToolsService=${_languageModelToolsService},_userDataProfileService=${_userDataProfileService},_fileService=${_fileService},_logService=${_logService})`);
 	}
 
 	private _initToolSets(): void {
 
 		const promptFolder = observableFromEvent(this, this._userDataProfileService.onDidChangeCurrentProfile, () => this._userDataProfileService.currentProfile.promptsHome);
+		consoleObservableLogger.debug(`_initToolSets(): promptFolder → ${promptFolder}`);
 
 		const toolsSig = observableSignalFromEvent(this, this._languageModelToolsService.onDidChangeTools);
+		consoleObservableLogger.debug(`_initToolSets(): toolsSig → ${toolsSig}`);
 		const fileEventSig = observableSignalFromEvent(this, Event.filter(this._fileService.onDidFilesChange, e => e.affects(promptFolder.get())));
+		consoleObservableLogger.debug(`_initToolSets(): fileEventSig → ${fileEventSig}`);
 
 		const store = this._store.add(new DisposableStore());
+		consoleObservableLogger.debug(`_initToolSets(): store → ${store}`);
 
 		const getFilesInFolder = async (folder: URI) => {
+			consoleObservableLogger.debug('>>> Entering _initToolSets()');
 			try {
+				consoleObservableLogger.debug(`>>> Entering getFilesInFolder(folder=${folder})`);
+				consoleObservableLogger.debug(`<<< Exiting getFilesInFolder(folder=${folder})`);
 				return (await this._fileService.resolve(folder)).children ?? [];
 			} catch (err) {
 				return []; // folder does not exist or cannot be read
+			consoleObservableLogger.error('Exception in _initToolSets():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _initToolSets()');
 			}
 		};
 
@@ -230,11 +255,14 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
 			fileEventSig.read(r);
 
 			const uri = promptFolder.read(r);
+			consoleObservableLogger.debug(`_initToolSets(): uri → ${uri}`);
 
 			const cts = new CancellationTokenSource();
+			consoleObservableLogger.debug(`_initToolSets(): cts → ${cts}`);
 			store.add(toDisposable(() => cts.dispose(true)));
 
 			const entries = await getFilesInFolder(uri);
+			consoleObservableLogger.debug(`_initToolSets(): entries → ${entries}`);
 
 			if (cts.token.isCancellationRequested) {
 				return;
@@ -253,7 +281,9 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
 				let data: RawToolSetsShape | undefined;
 				try {
 					const content = await this._fileService.readFile(entry.resource, undefined, cts.token);
+					consoleObservableLogger.debug(`_initToolSets(): content → ${content}`);
 					const rawObj = parse(content.value.toString());
+					consoleObservableLogger.debug(`_initToolSets(): rawObj → ${rawObj}`);
 					data = RawToolSetsShape.from(rawObj, this._logService);
 
 				} catch (err) {
@@ -311,6 +341,7 @@ export class UserToolSetsContributions extends Disposable implements IWorkbenchC
 						}
 					);
 
+					consoleObservableLogger.debug(`_initToolSets(): toolset → ${toolset}`);
 					transaction(tx => {
 						store.add(toolset);
 						tools.forEach(tool => store.add(toolset.addTool(tool, tx)));
@@ -328,10 +359,13 @@ export interface IConfigureToolSetsOptions {
 
 function getSelectionFromArg(arg: unknown): ToolAndToolSetEnablementMap | undefined {
 	if (!isObject(arg)) {
+		consoleObservableLogger.debug(`>>> Entering getSelectionFromArg(arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting getSelectionFromArg(arg=${arg})`);
 		return undefined;
 	}
 
 	const selection = (arg as IConfigureToolSetsOptions).selection;
+	consoleObservableLogger.debug(`getSelectionFromArg(arg=${arg}): selection → ${selection}`);
 	if (!(selection instanceof ToolAndToolSetEnablementMap)) {
 		return undefined;
 	}
@@ -344,6 +378,7 @@ export function getEnabledSelectionReferences(selection: ToolAndToolSetEnablemen
 	const enabledTools: IToolData[] = [];
 
 	for (const [item, enabled] of selection) {
+		consoleObservableLogger.debug(`>>> Entering getEnabledSelectionReferences(selection=${selection},toolsService=${toolsService})`);
 		if (!enabled) {
 			continue;
 		}
@@ -358,10 +393,12 @@ export function getEnabledSelectionReferences(selection: ToolAndToolSetEnablemen
 			}
 		} else {
 			enabledTools.push(item);
+		consoleObservableLogger.debug(`<<< Exiting getEnabledSelectionReferences(selection=${selection},toolsService=${toolsService})`);
 		}
 	}
 
 	const coveredToolIds = new Set<string>();
+	consoleObservableLogger.debug(`getEnabledSelectionReferences(selection=${selection},toolsService=${toolsService}): coveredToolIds → ${coveredToolIds}`);
 	for (const toolSet of enabledToolSets) {
 		for (const tool of toolSet.getTools()) {
 			coveredToolIds.add(tool.id);
@@ -370,12 +407,15 @@ export function getEnabledSelectionReferences(selection: ToolAndToolSetEnablemen
 
 	const references: string[] = [];
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`getEnabledSelectionReferences(selection=${selection},toolsService=${toolsService}): seen → ${seen}`);
 	const addReference = (referenceName: string) => {
+		consoleObservableLogger.debug(`>>> Entering addReference(referenceName=${referenceName})`);
 		if (seen.has(referenceName)) {
 			return;
 		}
 		seen.add(referenceName);
 		references.push(referenceName);
+		consoleObservableLogger.debug(`<<< Exiting addReference(referenceName=${referenceName})`);
 	};
 
 	for (const toolSet of enabledToolSets) {
@@ -391,6 +431,7 @@ export function getEnabledSelectionReferences(selection: ToolAndToolSetEnablemen
 		// referenceable in prompts. Only include the tool when the reference round-trips, which
 		// filters out orphan tools that cannot be referenced at all.
 		const referenceName = toolsService.getFullReferenceName(tool);
+		consoleObservableLogger.debug(`getEnabledSelectionReferences(selection=${selection},toolsService=${toolsService}): referenceName → ${referenceName}`);
 		if (toolsService.getToolByFullReferenceName(referenceName) !== tool) {
 			continue;
 		}
@@ -401,8 +442,11 @@ export function getEnabledSelectionReferences(selection: ToolAndToolSetEnablemen
 }
 
 export function createToolSetFileContents(toolSetName: string, toolReferences: readonly string[]): string {
+	consoleObservableLogger.debug(`>>> Entering createToolSetFileContents(toolSetName=${toolSetName},toolReferences=${toolReferences})`);
 	const serializedReferences = toolReferences.map(reference => `\t\t\t${JSON.stringify(reference)}`).join(',\n');
+	consoleObservableLogger.debug(`createToolSetFileContents(toolSetName=${toolSetName},toolReferences=${toolReferences}): serializedReferences → ${serializedReferences}`);
 
+	consoleObservableLogger.debug(`<<< Exiting createToolSetFileContents(toolSetName=${toolSetName},toolReferences=${toolReferences})`);
 	return [
 		'{',
 		`\t${JSON.stringify(toolSetName)}: {`,
@@ -418,7 +462,10 @@ export function createToolSetFileContents(toolSetName: string, toolReferences: r
 
 export function deleteToolSetFromFileContents(rawContents: string, toolSetName: string): { contents: string; isEmpty: boolean } | undefined {
 	const parsed = parse(rawContents);
+	consoleObservableLogger.debug(`deleteToolSetFromFileContents(rawContents=${rawContents},toolSetName=${toolSetName}): parsed → ${parsed}`);
 	if (!isObject(parsed)) {
+		consoleObservableLogger.debug(`>>> Entering deleteToolSetFromFileContents(rawContents=${rawContents},toolSetName=${toolSetName})`);
+		consoleObservableLogger.debug(`<<< Exiting deleteToolSetFromFileContents(rawContents=${rawContents},toolSetName=${toolSetName})`);
 		return undefined;
 	}
 
@@ -463,12 +510,19 @@ export class ConfigureToolSets extends Action2 {
 	override async run(accessor: ServicesAccessor, options?: IConfigureToolSetsOptions): Promise<void> {
 
 		const toolsService = accessor.get(ILanguageModelToolsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): toolsService → ${toolsService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): quickInputService → ${quickInputService}`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): editorService → ${editorService}`);
 		const userDataProfileService = accessor.get(IUserDataProfileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): userDataProfileService → ${userDataProfileService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): fileService → ${fileService}`);
 		const textFileService = accessor.get(ITextFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): textFileService → ${textFileService}`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): chatWidgetService → ${chatWidgetService}`);
 
 		const picks: (IQuickPickItem & { toolset?: IToolSet; kind: 'createFromSelection' | 'createNewFile' | 'existing' })[] = [];
 		// When the command is invoked without an explicit selection (e.g. from F1 or the chat
@@ -477,8 +531,11 @@ export class ConfigureToolSets extends Action2 {
 			?? chatWidgetService.lastFocusedWidget?.input.selectedToolsModel.entriesMap.get()
 			?? ToolAndToolSetEnablementMap.fromEntries([]);
 		const selectedReferences = getEnabledSelectionReferences(currentSelection, toolsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): currentSelection → ${currentSelection}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): selectedReferences → ${selectedReferences}`);
 
 		if (selectedReferences.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 			picks.push({
 				label: localize('chat.configureToolSets.createFromCurrentSelection', "Create from current selection..."),
 				kind: 'createFromSelection',
@@ -493,6 +550,7 @@ export class ConfigureToolSets extends Action2 {
 			alwaysShow: true,
 			iconClass: ThemeIcon.asClassName(Codicon.plus)
 		});
+		const startTime: number = Date.now();
 
 		for (const toolSet of toolsService.toolSets.get()) {
 			if (toolSet.source.type !== 'user') {
@@ -514,6 +572,7 @@ export class ConfigureToolSets extends Action2 {
 		});
 
 		if (!pick) {
+			consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): pick → ${pick}`);
 			return; // user cancelled
 		}
 
@@ -532,6 +591,7 @@ export class ConfigureToolSets extends Action2 {
 					}
 					if (pick.kind === 'createFromSelection') {
 						const candidate = joinPath(userDataProfileService.currentProfile.promptsHome, `${input}${RawToolSetsShape.suffix}`);
+						consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): candidate → ${candidate}`);
 						if (await fileService.exists(candidate)) {
 							return localize('chat.configureToolSets.fileAlreadyExists', "A file with this name already exists");
 						}
@@ -540,6 +600,7 @@ export class ConfigureToolSets extends Action2 {
 				}
 			});
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): name → ${name}`);
 			if (isFalsyOrWhitespace(name)) {
 				return; // user cancelled
 			}
@@ -557,6 +618,7 @@ export class ConfigureToolSets extends Action2 {
 					}
 				});
 
+				consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): toolSetName → ${toolSetName}`);
 				if (!toolSetName || isFalsyOrWhitespace(toolSetName)) {
 					return;
 				}

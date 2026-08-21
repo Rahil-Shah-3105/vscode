@@ -22,6 +22,7 @@ import { NodeVersionManager } from './tsServer/nodeManager';
 import { TypeScriptPluginPathsProvider } from './tsServer/pluginPathsProvider';
 import { PluginManager } from './tsServer/plugins';
 import * as Proto from './tsServer/protocol/protocol';
+const logger = new Logger();
 import { EventName } from './tsServer/protocol/protocol.const';
 import { ITypeScriptServer, TsServerLog, TsServerProcessFactory, TypeScriptServerExitEvent } from './tsServer/server';
 import { TypeScriptServerError } from './tsServer/serverError';
@@ -77,11 +78,14 @@ namespace ServerState {
 		public readonly toCancelOnResourceChange = new Set<ToCancelOnResourceChanged>();
 
 		updateTsserverVersion(tsserverVersion: string) {
+			logger.debug('typescriptServiceClient', `>>> Entering updateTsserverVersion(tsserverVersion=${tsserverVersion})`);
 			this.tsserverVersion = tsserverVersion;
 		}
 
 		updateLanguageServiceEnabled(enabled: boolean) {
+			logger.debug('typescriptServiceClient', `>>> Entering updateLanguageServiceEnabled(enabled=${enabled})`);
 			this.languageServiceEnabled = enabled;
+			logger.debug('typescriptServiceClient', `<<< Exiting updateLanguageServiceEnabled(enabled=${enabled})`);
 		}
 	}
 
@@ -163,28 +167,37 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 
 		this.logger = services.logger;
 		this.tracer = new Tracer(this.logger);
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.logger → ${this.logger}`);
 
 		this.pluginManager = services.pluginManager;
 		this.logDirectoryProvider = services.logDirectoryProvider;
 		this.cancellerFactory = services.cancellerFactory;
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.pluginManager → ${this.pluginManager}`);
 		this.versionProvider = services.versionProvider;
 		this.processFactory = services.processFactory;
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.logDirectoryProvider → ${this.logDirectoryProvider}`);
 
 		this.lastStart = Date.now();
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.cancellerFactory → ${this.cancellerFactory}`);
 
 		let resolve: () => void;
 		let reject: () => void;
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.versionProvider → ${this.versionProvider}`);
 		const p = new Promise<void>((res, rej) => {
 			resolve = res;
+			logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.processFactory → ${this.processFactory}`);
 			reject = rej;
 		});
 		this._onReady = { promise: p, resolve: resolve!, reject: reject! };
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): p → ${p}`);
 
 		this.numberRestarts = 0;
 
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this._onReady → ${this._onReady}`);
 		this._configuration = services.serviceConfigurationProvider.loadFromWorkspace();
 		this.versionProvider.updateConfiguration(this._configuration);
 
+		logger.debug(`constructor(context=${context},onCaseInsensitiveFileSystem=${onCaseInsensitiveFileSystem},services=${services},allModeIds=${allModeIds}): this.numberRestarts → ${this.numberRestarts}`);
 		this.pluginPathsProvider = new TypeScriptPluginPathsProvider(this._configuration);
 		this._versionManager = this._register(new TypeScriptVersionManager(this._configuration, this.versionProvider, context.workspaceState));
 		this._register(this._versionManager.onDidPickNewVersion(() => {
@@ -250,6 +263,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	public get capabilities() {
+		logger.debug('typescriptServiceClient', '>>> Entering capabilities()');
 		if (this._configuration.useSyntaxServer === SyntaxServerConfiguration.Always) {
 			return new ClientCapabilities(
 				ClientCapability.Syntax,
@@ -270,6 +284,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		}
 
 		if (this.apiVersion.gte(API.v400)) {
+		logger.debug('typescriptServiceClient', '<<< Exiting capabilities()');
 			return new ClientCapabilities(
 				ClientCapability.Syntax,
 				ClientCapability.EnhancedSyntax,
@@ -285,11 +300,15 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	readonly onDidChangeCapabilities = this._onDidChangeCapabilities.event;
 
 	private isProjectWideIntellisenseOnWebEnabled(): boolean {
+		logger.debug('typescriptServiceClient', '>>> Entering isProjectWideIntellisenseOnWebEnabled()');
+		logger.debug('typescriptServiceClient', '<<< Exiting isProjectWideIntellisenseOnWebEnabled()');
 		return isWebAndHasSharedArrayBuffers() && this._configuration.webProjectWideIntellisenseEnabled;
 	}
 
 	private cancelInflightRequestsForResource(resource: vscode.Uri): void {
 		if (this.serverState.type !== ServerState.Type.Running) {
+			logger.debug('typescriptServiceClient', `>>> Entering cancelInflightRequestsForResource(resource=${resource})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting cancelInflightRequestsForResource(resource=${resource})`);
 			return;
 		}
 
@@ -301,10 +320,13 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	public get configuration() {
+		logger.debug('typescriptServiceClient', '>>> Entering configuration()');
+		logger.debug('typescriptServiceClient', '<<< Exiting configuration()');
 		return this._configuration;
 	}
 
 	public override dispose() {
+		logger.debug('typescriptServiceClient', '>>> Entering dispose()');
 		super.dispose();
 
 		this.bufferSyncSupport.dispose();
@@ -316,22 +338,28 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		this.loadingIndicator.reset();
 
 		this.resetWatchers();
+		logger.debug('typescriptServiceClient', '<<< Exiting dispose()');
 	}
 
 	public restartTsServer(fromUserAction = false): void {
 		if (this.serverState.type === ServerState.Type.Running) {
+			logger.debug('typescriptServiceClient', `>>> Entering restartTsServer(fromUserAction=${fromUserAction})`);
 			this.logger.info('Killing TS Server');
 			this.isRestarting = true;
 			this.serverState.server.kill();
+			logger.debug('typescriptServiceClient', `<<< Exiting restartTsServer(fromUserAction=${fromUserAction})`);
+			logger.debug(`restartTsServer(fromUserAction=${fromUserAction}): this.isRestarting → ${this.isRestarting}`);
 		}
 
 		if (fromUserAction) {
 			// Reset crash trackers
 			this.hasServerFatallyCrashedTooManyTimes = false;
 			this.numberRestarts = 0;
+			logger.debug(`restartTsServer(fromUserAction=${fromUserAction}): this.hasServerFatallyCrashedTooManyTimes → ${this.hasServerFatallyCrashedTooManyTimes}`);
 			this.lastStart = Date.now();
 		}
 
+		logger.debug(`restartTsServer(fromUserAction=${fromUserAction}): this.numberRestarts → ${this.numberRestarts}`);
 		this.serverState = this.startService(true);
 	}
 
@@ -374,8 +402,10 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	public ensureServiceStarted() {
+		logger.debug('typescriptServiceClient', '>>> Entering ensureServiceStarted()');
 		if (this.serverState.type !== ServerState.Type.Running) {
 			this.startService();
+			logger.debug('typescriptServiceClient', '<<< Exiting ensureServiceStarted()');
 		}
 	}
 
@@ -394,6 +424,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		}
 
 		let version = this._versionManager.currentVersion;
+		logger.debug(`startService(resendModels=${resendModels}): version → ${version}`);
 		if (!version.isValid) {
 			vscode.window.showWarningMessage(vscode.l10n.t("The path {0} doesn't point to a valid tsserver install. Falling back to bundled TypeScript version.", version.path));
 
@@ -524,6 +555,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 			event => this.dispatchEvent(event),
 		));
 
+		logger.debug(`startService(resendModels=${resendModels}): this.isRestarting → ${this.isRestarting}`);
 		this.serviceStarted(resendModels);
 
 		this._onReady!.resolve();
@@ -533,16 +565,21 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	private resetWatchers() {
+		logger.debug('typescriptServiceClient', '>>> Entering resetWatchers()');
 		clearTimeout(this.watchChangeTimeout);
 		disposeAll(Array.from(this.watches.values()));
+		logger.debug('typescriptServiceClient', '<<< Exiting resetWatchers()');
 	}
 
 	public async showVersionPicker(): Promise<void> {
+		logger.debug('typescriptServiceClient', '>>> Entering showVersionPicker()');
 		this._versionManager.promptUserForVersion();
+		logger.debug('typescriptServiceClient', '<<< Exiting showVersionPicker()');
 	}
 
 	public async openTsServerLogFile(): Promise<boolean> {
 		if (this._configuration.tsServerLogLevel === TsServerLogLevel.Off) {
+			logger.debug('typescriptServiceClient', '>>> Entering openTsServerLogFile()');
 			vscode.window.showErrorMessage<vscode.MessageItem>(
 				vscode.l10n.t("TS Server logging is off. Please set 'js/ts.tsserver.log' and restart the TS server to enable logging"),
 				{
@@ -556,6 +593,8 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 					}
 					return undefined;
 				});
+			logger.error('Exception in openTsServerLogFile()');
+			logger.debug('typescriptServiceClient', '<<< Exiting openTsServerLogFile()');
 			return false;
 		}
 
@@ -572,6 +611,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 			case 'file': {
 				try {
 					const doc = await vscode.workspace.openTextDocument(this.serverState.server.tsServerLog.uri);
+					logger.debug(`openTsServerLogFile(): doc → ${doc}`);
 					await vscode.window.showTextDocument(doc);
 					return true;
 				} catch {
@@ -596,6 +636,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 			? this.configuration.watchOptions
 			: undefined;
 
+		logger.debug(`serviceStarted(resendModels=${resendModels}): watchOptions → ${watchOptions}`);
 		const configureOptions: Proto.ConfigureRequestArguments = {
 			hostInfo: 'vscode',
 			preferences: {
@@ -609,8 +650,10 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		this.executeWithoutWaitingForResponse('configure', configureOptions);
 		this.setCompilerOptionsForInferredProjects(this._configuration);
 		if (resendModels) {
+			logger.debug('typescriptServiceClient', `>>> Entering serviceStarted(resendModels=${resendModels})`);
 			this._onResendModelsRequested.fire();
 			this.bufferSyncSupport.reinitialize();
+			logger.debug('typescriptServiceClient', `<<< Exiting serviceStarted(resendModels=${resendModels})`);
 			this.bufferSyncSupport.requestAllDiagnostics();
 		}
 
@@ -621,13 +664,17 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	private setCompilerOptionsForInferredProjects(configuration: TypeScriptServiceConfiguration): void {
+		logger.debug('typescriptServiceClient', `>>> Entering setCompilerOptionsForInferredProjects(configuration=${configuration})`);
 		const args: Proto.SetCompilerOptionsForInferredProjectsArgs = {
 			options: this.getCompilerOptionsForInferredProjects(configuration)
 		};
 		this.executeWithoutWaitingForResponse('compilerOptionsForInferredProjects', args);
+		logger.debug('typescriptServiceClient', `<<< Exiting setCompilerOptionsForInferredProjects(configuration=${configuration})`);
 	}
 
 	private getCompilerOptionsForInferredProjects(configuration: TypeScriptServiceConfiguration): Proto.ExternalProjectCompilerOptions {
+		logger.debug('typescriptServiceClient', `>>> Entering getCompilerOptionsForInferredProjects(configuration=${configuration})`);
+		logger.debug('typescriptServiceClient', `<<< Exiting getCompilerOptionsForInferredProjects(configuration=${configuration})`);
 		return {
 			...inferredProjectCompilerOptions(this.apiVersion, ProjectType.TypeScript, configuration),
 			allowJs: true,
@@ -643,18 +690,24 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 
 		this.serverState = ServerState.None;
 
+		logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): this.serverState → ${this.serverState}`);
 		if (this.isDisposed) {
+			logger.debug('typescriptServiceClient', `>>> Entering serviceExited(restart=${restart},tsVersion=${tsVersion})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting serviceExited(restart=${restart},tsVersion=${tsVersion})`);
 			return;
 		}
 
 		if (restart) {
 			const diff = Date.now() - this.lastStart;
+			logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): diff → ${diff}`);
 			this.numberRestarts++;
 			let startService = true;
 
 			const plugins = this.pluginManager.plugins;
 			const pluginsForCrashPrompt = plugins.filter(plugin => plugin.extension.id.toLowerCase() !== copilotChatExtensionId);
+			logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): pluginsForCrashPrompt → ${pluginsForCrashPrompt}`);
 			const pluginExtensionList = [...new Set(pluginsForCrashPrompt.map(plugin => plugin.extension.id))].join(', ');
+			logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): pluginExtensionList → ${pluginExtensionList}`);
 			const reportIssueItem: vscode.MessageItem = {
 				title: vscode.l10n.t("Report Issue"),
 			};
@@ -663,6 +716,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 			if (this.numberRestarts > 5) {
 				this.numberRestarts = 0;
 				if (diff < 10 * 1000 /* 10 seconds */) {
+					logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): this.numberRestarts → ${this.numberRestarts}`);
 					this.lastStart = Date.now();
 					startService = false;
 					this.hasServerFatallyCrashedTooManyTimes = true;
@@ -670,6 +724,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 						prompt = vscode.window.showErrorMessage<vscode.MessageItem>(
 							vscode.l10n.t("The JS/TS language service immediately crashed 5 times. The service will not be restarted.\nThis may be caused by a plugin contributed by one of these extensions: {0}.\nPlease try disabling these extensions before filing an issue against VS Code.", pluginExtensionList));
 					} else if (!plugins.length) {
+						logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): this.hasServerFatallyCrashedTooManyTimes → ${this.hasServerFatallyCrashedTooManyTimes}`);
 						prompt = vscode.window.showErrorMessage(
 							vscode.l10n.t("The JS/TS language service immediately crashed 5 times. The service will not be restarted."),
 							reportIssueItem);
@@ -716,6 +771,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 				this._isPromptingAfterCrash = true;
 			}
 
+			logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): this._isPromptingAfterCrash → ${this._isPromptingAfterCrash}`);
 			prompt?.then(async item => {
 				this._isPromptingAfterCrash = false;
 
@@ -736,6 +792,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 							},
 							reportIssue);
 
+						logger.debug(`serviceExited(restart=${restart},tsVersion=${tsVersion}): response → ${response}`);
 						if (response === reportIssue) {
 							vscode.env.openExternal(vscode.Uri.parse('https://github.com/yarnpkg/berry/issues'));
 						}
@@ -768,6 +825,8 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 
 	public toTsFilePath(resource: vscode.Uri): string | undefined {
 		if (fileSchemes.disabledSchemes.has(resource.scheme)) {
+			logger.debug('typescriptServiceClient', `>>> Entering toTsFilePath(resource=${resource})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting toTsFilePath(resource=${resource})`);
 			return undefined;
 		}
 
@@ -786,8 +845,10 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	public toOpenTsFilePath(document: vscode.TextDocument | vscode.Uri, options: { suppressAlertOnFailure?: boolean } = {}): string | undefined {
 		const uri = document instanceof vscode.Uri ? document : document.uri;
 		if (!this.bufferSyncSupport.ensureHasBuffer(uri)) {
+			logger.debug('typescriptServiceClient', `>>> Entering toOpenTsFilePath(document=${document},options=${options})`);
 			if (!options.suppressAlertOnFailure && !fileSchemes.disabledSchemes.has(uri.scheme)) {
 				console.error(`Unexpected resource ${uri}`);
+			logger.debug('typescriptServiceClient', `<<< Exiting toOpenTsFilePath(document=${document},options=${options})`);
 			}
 			return undefined;
 		}
@@ -796,6 +857,8 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 
 	public hasCapabilityForResource(resource: vscode.Uri, capability: ClientCapability): boolean {
 		if (!this.capabilities.has(capability)) {
+			logger.debug('typescriptServiceClient', `>>> Entering hasCapabilityForResource(resource=${resource},capability=${capability})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting hasCapabilityForResource(resource=${resource},capability=${capability})`);
 			return false;
 		}
 
@@ -812,6 +875,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 
 	public toResource(filepath: string): vscode.Uri {
 		if (isWeb()) {
+			logger.debug('typescriptServiceClient', `>>> Entering toResource(filepath=${filepath})`);
 			// On web, the stdlib paths that TS return look like: '/lib.es2015.collection.d.ts'
 			// TODO: Find out what extensionUri is when testing (should be http://localhost:8080/static/sources/extensions/typescript-language-features/)
 			// TODO:  make sure that this code path is getting hit
@@ -821,14 +885,17 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 			const parts = filepath.match(/^\/([^\/]+)\/([^\/]*)\/(.+)$/);
 			if (parts) {
 				const resource = vscode.Uri.parse(parts[1] + '://' + (parts[2] === emptyAuthority ? '' : parts[2]) + '/' + parts[3]);
+			logger.debug('typescriptServiceClient', `<<< Exiting toResource(filepath=${filepath})`);
 				return this.bufferSyncSupport.toVsCodeResource(resource);
 			}
 		}
 
 		if (filepath.startsWith(inMemoryResourcePrefix)) {
 			const parts = filepath.match(/^\^\/([^\/]+)\/([^\/]*)\/(.+)$/);
+			logger.debug(`toResource(filepath=${filepath}): parts → ${parts}`);
 			if (parts) {
 				const resource = vscode.Uri.parse(parts[1] + '://' + (parts[2] === emptyAuthority ? '' : parts[2]) + '/' + parts[3]);
+				logger.debug(`toResource(filepath=${filepath}): resource → ${resource}`);
 				return this.bufferSyncSupport.toVsCodeResource(resource);
 			}
 		}
@@ -837,7 +904,10 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 
 	public getWorkspaceRootForResource(resource: vscode.Uri): vscode.Uri | undefined {
 		const roots = vscode.workspace.workspaceFolders ? Array.from(vscode.workspace.workspaceFolders) : undefined;
+		logger.debug(`getWorkspaceRootForResource(resource=${resource}): roots → ${roots}`);
 		if (!roots?.length) {
+			logger.debug('typescriptServiceClient', `>>> Entering getWorkspaceRootForResource(resource=${resource})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting getWorkspaceRootForResource(resource=${resource})`);
 			return undefined;
 		}
 
@@ -869,6 +939,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		let executions: Array<Promise<ServerResponse.Response<Proto.Response>> | undefined> | undefined;
 
 		if (config?.cancelOnResourceChange) {
+			logger.debug('typescriptServiceClient', `>>> Entering execute(command=${command},args=${args},token=${token},config=${config})`);
 			const runningServerState = this.serverState;
 			if (runningServerState.type === ServerState.Type.Running) {
 				const source = new vscode.CancellationTokenSource();
@@ -890,6 +961,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 					runningServerState.toCancelOnResourceChange.delete(inFlight);
 					source.dispose();
 				});
+			logger.debug('typescriptServiceClient', `<<< Exiting execute(command=${command},args=${args},token=${token},config=${config})`);
 			}
 		}
 
@@ -922,14 +994,18 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	public executeWithoutWaitingForResponse(command: keyof TypeScriptRequests, args: unknown): void {
+		logger.debug('typescriptServiceClient', `>>> Entering executeWithoutWaitingForResponse(command=${command},args=${args})`);
 		this.executeImpl(command, args, {
 			isAsync: false,
 			token: undefined,
 			expectsResult: false
 		});
+		logger.debug('typescriptServiceClient', `<<< Exiting executeWithoutWaitingForResponse(command=${command},args=${args})`);
 	}
 
 	public executeAsync(command: keyof TypeScriptRequests, args: Proto.GeterrRequestArgs, token: vscode.CancellationToken): Promise<ServerResponse.Response<Proto.Response>> {
+		logger.debug('typescriptServiceClient', `>>> Entering executeAsync(command=${command},args=${args},token=${token})`);
+		logger.debug('typescriptServiceClient', `<<< Exiting executeAsync(command=${command},args=${args},token=${token})`);
 		return this.executeImpl(command, args, {
 			isAsync: true,
 			token,
@@ -940,7 +1016,9 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	private executeImpl(command: keyof TypeScriptRequests, args: unknown, executeInfo: { isAsync: boolean; token?: vscode.CancellationToken; expectsResult: boolean; lowPriority?: boolean; requireSemantic?: boolean }): Array<Promise<ServerResponse.Response<Proto.Response>> | undefined> {
 		const serverState = this.serverState;
 		if (serverState.type === ServerState.Type.Running) {
+			logger.debug('typescriptServiceClient', `>>> Entering executeImpl(command=${command},args=${args},executeInfo=${executeInfo})`);
 			this.bufferSyncSupport.beforeCommand(command);
+			logger.debug('typescriptServiceClient', `<<< Exiting executeImpl(command=${command},args=${args},executeInfo=${executeInfo})`);
 			return serverState.server.executeImpl(command, args, executeInfo);
 		} else {
 			return [Promise.resolve(ServerResponse.NoServer)];
@@ -965,6 +1043,8 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		this.telemetryReporter.logTelemetry('fatalError', { ...(error instanceof TypeScriptServerError ? error.telemetry : { command }) });
 		console.error(`A non-recoverable error occurred while executing tsserver command: ${command}`);
 		if (error instanceof TypeScriptServerError && error.serverErrorText) {
+			logger.debug('typescriptServiceClient', `>>> Entering fatalError(command=${command},error=${error})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting fatalError(command=${command},error=${error})`);
 			console.error(error.serverErrorText);
 		}
 
@@ -979,6 +1059,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	private dispatchEvent(event: Proto.Event) {
+		logger.debug('typescriptServiceClient', `>>> Entering dispatchEvent(event=${event})`);
 		switch (event.event) {
 			case EventName.syntaxDiag:
 			case EventName.semanticDiag:
@@ -1095,12 +1176,14 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 						})
 					);
 				}
+				logger.debug('typescriptServiceClient', `<<< Exiting dispatchEvent(event=${event})`);
 				return;
 			}
 		}
 	}
 
 	private scheduleExecuteWatchChangeRequest() {
+		logger.debug('typescriptServiceClient', '>>> Entering scheduleExecuteWatchChangeRequest()');
 		if (!this.watchChangeTimeout) {
 			this.watchChangeTimeout = setTimeout(() => {
 				this.watchChangeTimeout = undefined;
@@ -1111,23 +1194,31 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 					deleted: event.deleted && Array.from(event.deleted)
 				}));
 				this.watchEvents.clear();
+				logger.debug(`scheduleExecuteWatchChangeRequest(): this.watchChangeTimeout → ${this.watchChangeTimeout}`);
+				logger.debug(`scheduleExecuteWatchChangeRequest(): allEvents → ${allEvents}`);
 				this.executeWithoutWaitingForResponse('watchChange', allEvents);
 			}, 100); /* aggregate events over 100ms to reduce client<->server IPC overhead */
 		}
+		logger.debug('typescriptServiceClient', '<<< Exiting scheduleExecuteWatchChangeRequest()');
 	}
 
 	private addWatchEvent(id: number, eventType: keyof WatchEvent, path: string) {
+		logger.debug('typescriptServiceClient', `>>> Entering addWatchEvent(id=${id},eventType=${eventType},path=${path})`);
 		let event = this.watchEvents.get(id);
 		const removeEvent = (typeOfEventToRemove: keyof WatchEvent) => {
+			logger.debug('typescriptServiceClient', `>>> Entering removeEvent(typeOfEventToRemove=${typeOfEventToRemove})`);
 			if (event?.[typeOfEventToRemove]?.delete(path) && event[typeOfEventToRemove].size === 0) {
 				event[typeOfEventToRemove] = undefined;
+				logger.debug('typescriptServiceClient', `<<< Exiting removeEvent(typeOfEventToRemove=${typeOfEventToRemove})`);
 			}
 		};
 		const aggregateEvent = () => {
+			logger.debug('typescriptServiceClient', '>>> Entering aggregateEvent()');
 			if (!event) {
 				this.watchEvents.set(id, event = {});
 			}
 			(event[eventType] ??= new Set()).add(path);
+			logger.debug('typescriptServiceClient', '<<< Exiting aggregateEvent()');
 		};
 		switch (eventType) {
 			case 'created':
@@ -1149,6 +1240,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 				break;
 		}
 		this.scheduleExecuteWatchChangeRequest();
+		logger.debug('typescriptServiceClient', `<<< Exiting addWatchEvent(id=${id},eventType=${eventType},path=${path})`);
 	}
 
 	private createFileSystemWatcher(
@@ -1156,6 +1248,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		pattern: vscode.RelativePattern,
 		ignoreChangeEvents?: boolean,
 	) {
+		logger.debug('typescriptServiceClient', `>>> Entering createFileSystemWatcher(id=${id},pattern=${pattern},ignoreChangeEvents=${ignoreChangeEvents})`);
 		const disposable = new DisposableStore();
 		const watcher = disposable.add(vscode.workspace.createFileSystemWatcher(pattern, undefined, ignoreChangeEvents));
 		disposable.add(watcher.onDidChange(changeFile =>
@@ -1169,6 +1262,7 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 		));
 		disposable.add({
 			dispose: () => {
+				logger.debug(`createFileSystemWatcher(id=${id},pattern=${pattern},ignoreChangeEvents=${ignoreChangeEvents}): watcher → ${watcher}`);
 				this.watchEvents.delete(id);
 				this.watches.delete(id);
 			}
@@ -1178,11 +1272,14 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 			this.closeFileSystemWatcher(id);
 		}
 		this.watches.set(id, disposable);
+		logger.debug('typescriptServiceClient', `<<< Exiting createFileSystemWatcher(id=${id},pattern=${pattern},ignoreChangeEvents=${ignoreChangeEvents})`);
 	}
 
 	private closeFileSystemWatcher(id: number) {
+		logger.debug('typescriptServiceClient', `>>> Entering closeFileSystemWatcher(id=${id})`);
 		const existing = this.watches.get(id);
 		existing?.dispose();
+		logger.debug(`closeFileSystemWatcher(id=${id}): existing → ${existing}`);
 	}
 
 	private dispatchTelemetryEvent(telemetryData: Proto.TelemetryEventBody): void {
@@ -1209,11 +1306,13 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 								properties[key] = typeof payload[key] === 'string' ? payload[key] : JSON.stringify(payload[key]);
 							}
 						} catch (e) {
+							logger.error(`Exception in dispatchTelemetryEvent(telemetryData=${telemetryData}): ${(e as Error).message}`, e);
 							// noop
 						}
 					});
 				}
 				break;
+			logger.debug('typescriptServiceClient', `<<< Exiting dispatchTelemetryEvent(telemetryData=${telemetryData})`);
 			}
 		}
 
@@ -1240,16 +1339,20 @@ export default class TypeScriptServiceClient extends Disposable implements IType
 	}
 
 	private configurePlugin(pluginName: string, configuration: unknown): void {
+		logger.debug('typescriptServiceClient', `>>> Entering configurePlugin(pluginName=${pluginName},configuration=${configuration})`);
 		this.executeWithoutWaitingForResponse('configurePlugin', { pluginName, configuration });
+		logger.debug('typescriptServiceClient', `<<< Exiting configurePlugin(pluginName=${pluginName},configuration=${configuration})`);
 	}
 }
 
 function getDiagnosticsKind(event: Proto.Event) {
+	logger.debug('typescriptServiceClient', `>>> Entering getDiagnosticsKind(event=${event})`);
 	switch (event.event) {
 		case 'syntaxDiag': return DiagnosticKind.Syntax;
 		case 'semanticDiag': return DiagnosticKind.Semantic;
 		case 'suggestionDiag': return DiagnosticKind.Suggestion;
 		case 'regionSemanticDiag': return DiagnosticKind.RegionSemantic;
+		logger.debug('typescriptServiceClient', `<<< Exiting getDiagnosticsKind(event=${event})`);
 	}
 	throw new Error('Unknown dignostics kind');
 }
@@ -1266,8 +1369,10 @@ class ServerInitializingIndicator extends Disposable {
 
 	public reset(): void {
 		if (this._task) {
+			logger.debug('typescriptServiceClient', '>>> Entering reset()');
 			this._task.resolve();
 			this._task = undefined;
+			logger.debug(`reset(): this._task → ${this._task}`);
 		}
 	}
 
@@ -1285,16 +1390,23 @@ class ServerInitializingIndicator extends Disposable {
 			location: vscode.ProgressLocation.Window,
 			title: vscode.l10n.t("Initializing '{0}'", projectDisplayName),
 		}, () => new Promise<void>(resolve => {
+			logger.debug('typescriptServiceClient', `>>> Entering startedLoadingProject(projectName=${projectName})`);
+			logger.debug('typescriptServiceClient', `<<< Exiting startedLoadingProject(projectName=${projectName})`);
 			this._task = { project: projectName, resolve };
 		}));
+		logger.debug(`startedLoadingProject(projectName=${projectName}): this._task → ${this._task}`);
 	}
 
 	private getProjectDisplayName(projectName: string): string {
 		const projectUri = this.client.toResource(projectName);
+		logger.debug(`getProjectDisplayName(projectName=${projectName}): projectUri → ${projectUri}`);
 		const relPath = vscode.workspace.asRelativePath(projectUri);
+		logger.debug(`getProjectDisplayName(projectName=${projectName}): relPath → ${relPath}`);
 
 		const maxDisplayLength = 60;
 		if (relPath.length > maxDisplayLength) {
+			logger.debug('typescriptServiceClient', `>>> Entering getProjectDisplayName(projectName=${projectName})`);
+		logger.debug('typescriptServiceClient', `<<< Exiting getProjectDisplayName(projectName=${projectName})`);
 			return '...' + relPath.slice(-maxDisplayLength);
 		}
 
@@ -1303,17 +1415,21 @@ class ServerInitializingIndicator extends Disposable {
 
 	public startedLoadingFile(fileName: string, task: Promise<unknown>): void {
 		if (!this._task) {
+			logger.debug('typescriptServiceClient', `>>> Entering startedLoadingFile(fileName=${fileName},task=${task})`);
 			vscode.window.withProgress({
 				location: vscode.ProgressLocation.Window,
 				title: vscode.l10n.t("Analyzing '{0}' and its dependencies", path.basename(fileName)),
 			}, () => task);
+				logger.debug('typescriptServiceClient', `<<< Exiting startedLoadingFile(fileName=${fileName},task=${task})`);
 		}
 	}
 
 	public finishedLoadingProject(projectName: string): void {
 		if (this._task?.project === projectName) {
+			logger.debug('typescriptServiceClient', `>>> Entering finishedLoadingProject(projectName=${projectName})`);
 			this._task.resolve();
 			this._task = undefined;
+			logger.debug(`finishedLoadingProject(projectName=${projectName}): this._task → ${this._task}`);
 		}
 	}
 }

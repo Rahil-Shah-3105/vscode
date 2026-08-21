@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,11 +49,15 @@ const INFO = new Map<number, IVoiceCloseCodeInfo>([
 
 /** Return the registry entry for `code`, or `undefined` if it is unknown. */
 export function voiceCloseCodeInfo(code: number): IVoiceCloseCodeInfo | undefined {
+	consoleObservableLogger.debug(`>>> Entering voiceCloseCodeInfo(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting voiceCloseCodeInfo(code=${code})`);
 	return INFO.get(code);
 }
 
 /** Whether `code` ends the session. Unknown codes, including 1006, stay retryable. */
 export function isTerminalCloseCode(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTerminalCloseCode(code=${code})`);
 	const info = INFO.get(code);
+	consoleObservableLogger.debug(`isTerminalCloseCode(code=${code}): info → ${info}`);
 	return info !== undefined && info.kind !== 'transient';
 }

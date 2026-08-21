@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderMarkdown } from '../../../../../../../base/browser/markdownRenderer.js';
 import { decodeBase64 } from '../../../../../../../base/common/buffer.js';
 import { CancellationTokenSource } from '../../../../../../../base/common/cancellation.js';
@@ -55,11 +56,13 @@ export class ChatToolOutputSubPart extends BaseChatToolInvocationSubPart {
 
 		if (toolInvocation.invocationMessage) {
 			const titleEl = dom.$('.output-title');
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},onDidRemount=${onDidRemount},chatOutputItemRendererService=${chatOutputItemRendererService},instantiationService=${instantiationService},stateCache=${stateCache}): titleEl → ${titleEl}`);
 			this.domNode.appendChild(titleEl);
 			if (typeof toolInvocation.invocationMessage === 'string') {
 				titleEl.textContent = toolInvocation.invocationMessage;
 			} else {
 				const md = this._register(renderMarkdown(toolInvocation.invocationMessage));
+				consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},context=${context},onDidRemount=${onDidRemount},chatOutputItemRendererService=${chatOutputItemRendererService},instantiationService=${instantiationService},stateCache=${stateCache}): md → ${md}`);
 				titleEl.appendChild(md.element);
 			}
 		}
@@ -68,12 +71,15 @@ export class ChatToolOutputSubPart extends BaseChatToolInvocationSubPart {
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposeCts.dispose(true);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private createOutputPart(toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized, details: IToolResultOutputDetails): HTMLElement {
 		const parent = dom.$('div.webview-output');
+		consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): parent → ${parent}`);
 		parent.style.maxHeight = '80vh';
 
 		// Try to restore cached state, or create new state
@@ -83,12 +89,16 @@ export class ChatToolOutputSubPart extends BaseChatToolInvocationSubPart {
 		this.stateCache.set(toolInvocation.toolCallId, partState);
 
 		if (partState.height) {
+			consoleObservableLogger.debug(`>>> Entering createOutputPart(toolInvocation=${toolInvocation},details=${details})`);
+			consoleObservableLogger.debug(`<<< Exiting createOutputPart(toolInvocation=${toolInvocation},details=${details})`);
 			parent.style.height = `${partState.height}px`;
 		}
 
 		const progressMessage = dom.$('span');
+		consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): progressMessage → ${progressMessage}`);
 		progressMessage.textContent = localize('loading', 'Rendering tool output...');
 		const progressPart = this._register(this.instantiationService.createInstance(ChatProgressSubPart, progressMessage, ThemeIcon.modify(Codicon.loading, 'spin'), undefined));
+		consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): progressPart → ${progressPart}`);
 		parent.appendChild(progressPart.domNode);
 
 		// TODO: we also need to show the tool output in the UI
@@ -106,10 +116,12 @@ export class ChatToolOutputSubPart extends BaseChatToolInvocationSubPart {
 
 			this._register(renderedItem.webview.onDidUpdateState(e => {
 				partState.webviewState = e;
+				consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): partState.webviewState → ${partState.webviewState}`);
 			}));
 
 			this._register(renderedItem.onDidChangeHeight(newHeight => {
 				partState.height = newHeight;
+				consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): partState.height → ${partState.height}`);
 			}));
 
 			// When the webview is disconnected from the DOM due to being hidden, we need to reload it when it is shown again.
@@ -130,19 +142,24 @@ export class ChatToolOutputSubPart extends BaseChatToolInvocationSubPart {
 			console.error('Error rendering tool output:', error);
 
 			const errorNode = dom.$('.output-error');
+			consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): errorNode → ${errorNode}`);
 
 			const errorHeaderNode = dom.$('.output-error-header');
+			consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): errorHeaderNode → ${errorHeaderNode}`);
 			dom.append(errorNode, errorHeaderNode);
 
 			const iconElement = dom.$('div');
+			consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): iconElement → ${iconElement}`);
 			iconElement.classList.add(...ThemeIcon.asClassNameArray(Codicon.error));
 			errorHeaderNode.append(iconElement);
 
 			const errorTitleNode = dom.$('.output-error-title');
+			consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): errorTitleNode → ${errorTitleNode}`);
 			errorTitleNode.textContent = localize('chat.toolOutputError', "Error rendering the tool output");
 			errorHeaderNode.append(errorTitleNode);
 
 			const errorMessageNode = dom.$('.output-error-details');
+			consoleObservableLogger.debug(`createOutputPart(toolInvocation=${toolInvocation},details=${details}): errorMessageNode → ${errorMessageNode}`);
 			errorMessageNode.textContent = error?.message || String(error);
 			errorNode.append(errorMessageNode);
 

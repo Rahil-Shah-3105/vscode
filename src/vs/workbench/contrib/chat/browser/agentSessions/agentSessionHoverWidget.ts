@@ -26,6 +26,7 @@ import { AgentSessionProviders, getAgentSessionProvider, getAgentSessionProvider
 import { IAgentSessionsService } from './agentSessionsService.js';
 import { AgentSessionStatus, getAgentChangesSummary, hasValidDiff, IAgentSession } from './agentSessionsModel.js';
 import './media/agentSessionHoverWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const HEADER_HEIGHT = 60;
 const CHAT_LIST_HEIGHT = 240;
@@ -49,6 +50,7 @@ export class AgentSessionHoverWidget extends Disposable {
 		@IAgentSessionsService private readonly agentSessionsService: IAgentSessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(session=${session},chatService=${chatService},instantiationService=${instantiationService},chatWidgetService=${chatWidgetService},agentSessionsService=${agentSessionsService})`);
 
 		this.domNode = dom.$('.agent-session-hover.interactive-session');
 		this.domNode.style.width = `${CHAT_HOVER_WIDTH}px`;
@@ -67,10 +69,12 @@ export class AgentSessionHoverWidget extends Disposable {
 		dom.append(this.loadingElement, renderIcon(ThemeIcon.modify(Codicon.loading, 'spin')));
 
 		// Delay rendering by 200ms to avoid expensive rendering for brief hovers
+		consoleObservableLogger.debug(`<<< Exiting constructor(session=${session},chatService=${chatService},instantiationService=${instantiationService},chatWidgetService=${chatWidgetService},agentSessionsService=${agentSessionsService})`);
 		this.renderScheduler = this._register(new RunOnceScheduler(() => this.render(), 200));
 	}
 
 	onRendered() {
+		consoleObservableLogger.debug('>>> Entering onRendered()');
 		this.modelRef ??= this.loadModel();
 
 		if (this.listWidget) {
@@ -80,13 +84,17 @@ export class AgentSessionHoverWidget extends Disposable {
 		}
 
 		this.renderScheduler.schedule();
+		consoleObservableLogger.debug('<<< Exiting onRendered()');
 	}
 
 	onHidden() {
+		consoleObservableLogger.debug('>>> Entering onHidden()');
 		this.renderScheduler.cancel();
+		consoleObservableLogger.debug('<<< Exiting onHidden()');
 	}
 
 	private async loadModel() {
+		consoleObservableLogger.debug('>>> Entering loadModel()');
 		// A surfaced-but-un-adopted legacy Copilot CLI session must NOT be loaded here:
 		// loading its model subscribes/restores it on the agent host, which adopts
 		// (migrates) it. Migration must happen only on explicit open, so render the
@@ -98,6 +106,7 @@ export class AgentSessionHoverWidget extends Disposable {
 			return;
 		}
 		const modelRef = await this.chatService.acquireOrLoadSession(this.session.resource, ChatAgentLocation.Chat, this.cts.token, 'AgentSessionHoverWidget#loadModel');
+		consoleObservableLogger.debug(`loadModel(): modelRef → ${modelRef}`);
 		if (this._store.isDisposed) {
 			modelRef?.dispose();
 			return;
@@ -107,15 +116,18 @@ export class AgentSessionHoverWidget extends Disposable {
 			// Show fallback tooltip text
 			this.loadingElement.remove();
 			const tooltip = this.buildFallbackTooltip(this.session);
+			consoleObservableLogger.debug(`loadModel(): tooltip → ${tooltip}`);
 			this.domNode.textContent = typeof tooltip === 'string' ? tooltip : tooltip.value;
 			return;
 		}
 
 		this._register(modelRef);
+		consoleObservableLogger.debug('<<< Exiting loadModel()');
 		return modelRef.object;
 	}
 
 	private async render() {
+		consoleObservableLogger.debug('>>> Entering render()');
 		this.modelRef ??= this.loadModel();
 		const model = await this.modelRef;
 		if (!model || this._store.isDisposed || !this.domNode.isConnected) {
@@ -138,6 +150,7 @@ export class AgentSessionHoverWidget extends Disposable {
 			{ maxVisibleItems: 2 }
 		));
 
+		consoleObservableLogger.debug(`render(): viewModel → ${viewModel}`);
 		// Create the chat list widget
 		const container = dom.append(this.contentElement, dom.$('.interactive-list'));
 		const listWidget = this._register(this.instantiationService.createInstance(
@@ -153,9 +166,12 @@ export class AgentSessionHoverWidget extends Disposable {
 			}
 		));
 		this.listWidget = listWidget;
+		consoleObservableLogger.debug(`render(): listWidget → ${listWidget}`);
+		consoleObservableLogger.debug(`render(): container → ${container}`);
 		listWidget.layout(CHAT_LIST_HEIGHT, CHAT_HOVER_WIDTH);
 		listWidget.setScrollLock(true);
 		listWidget.setViewModel(viewModel);
+		consoleObservableLogger.debug(`render(): this.listWidget → ${this.listWidget}`);
 		listWidget.refresh();
 
 		const viewModelScheduler = this._register(new RunOnceScheduler(() => {
@@ -164,6 +180,7 @@ export class AgentSessionHoverWidget extends Disposable {
 			}
 		}, 500));
 		this._register(viewModel.onDidChange(() => {
+			consoleObservableLogger.debug(`render(): viewModelScheduler → ${viewModelScheduler}`);
 			if (this.domNode.isConnected && !viewModelScheduler.isScheduled()) {
 				viewModelScheduler.schedule();
 			}
@@ -172,35 +189,45 @@ export class AgentSessionHoverWidget extends Disposable {
 		// Handle followup clicks - open the session and accept input
 		this._register(listWidget.onDidClickFollowup(async (followup) => {
 			const widget = await this.chatWidgetService.openSession(model.sessionResource);
+			consoleObservableLogger.debug(`render(): widget → ${widget}`);
 			if (widget) {
 				widget.acceptInput(followup.message);
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting render()');
 	}
 
 	private buildHeader(): void {
 		const session = this.session;
 		const header = dom.append(this.domNode, dom.$('.agent-session-hover-header'));
+		consoleObservableLogger.debug(`buildHeader(): header → ${header}`);
 
 		// Title row
 		const titleRow = dom.append(header, dom.$('.agent-session-hover-title'));
+		consoleObservableLogger.debug(`buildHeader(): titleRow → ${titleRow}`);
 		dom.append(titleRow, dom.$('span', undefined, session.label));
 
 		// Details row: Provider icon + Duration/Time • Diff • Status (if not completed)
 		const detailsRow = dom.append(header, dom.$('.agent-session-hover-details'));
+		consoleObservableLogger.debug(`buildHeader(): detailsRow → ${detailsRow}`);
 
 		// Provider icon + name + Duration or start time
 		const providerType = getAgentSessionProvider(session.providerType);
+		consoleObservableLogger.debug(`buildHeader(): providerType → ${providerType}`);
 		const provider = providerType ?? AgentSessionProviders.Local;
 		const providerIcon = getAgentSessionProviderIcon(provider);
+		consoleObservableLogger.debug(`buildHeader(): providerIcon → ${providerIcon}`);
 		dom.append(detailsRow, renderIcon(providerIcon));
 		dom.append(detailsRow, dom.$('span', undefined, getAgentSessionProviderName(provider)));
 		dom.append(detailsRow, dom.$('span.separator', undefined, '•'));
 
 		if (session.timing.lastRequestEnded && session.timing.lastRequestStarted) {
+			consoleObservableLogger.debug('>>> Entering buildHeader()');
 			const duration = this.toDuration(session.timing.lastRequestStarted, session.timing.lastRequestEnded, true);
 			if (duration) {
+				consoleObservableLogger.debug(`buildHeader(): duration → ${duration}`);
 				dom.append(detailsRow, dom.$('span', undefined, duration));
+			consoleObservableLogger.debug('<<< Exiting buildHeader()');
 			}
 		} else {
 			const startTime = session.timing.lastRequestStarted ?? session.timing.created;
@@ -212,14 +239,19 @@ export class AgentSessionHoverWidget extends Disposable {
 		// reserve a separator + container slot here and update them whenever the
 		// observed session emits a fresh value.
 		const diffSeparator = dom.append(detailsRow, dom.$('span.separator', undefined, '•'));
+		consoleObservableLogger.debug(`buildHeader(): diffSeparator → ${diffSeparator}`);
 		const diffContainer = dom.append(detailsRow, dom.$('.agent-session-hover-diff'));
+		consoleObservableLogger.debug(`buildHeader(): diffContainer → ${diffContainer}`);
 		diffSeparator.style.display = 'none';
 		diffContainer.style.display = 'none';
 
 		const observed = this.agentSessionsService.model.observeSession(session.resource);
+		consoleObservableLogger.debug(`buildHeader(): observed → ${observed}`);
 		this._register(autorun(reader => {
 			const latest = observed.read(reader) ?? session;
+			consoleObservableLogger.debug(`buildHeader(): latest → ${latest}`);
 			const diff = getAgentChangesSummary(latest.changes);
+			consoleObservableLogger.debug(`buildHeader(): diff → ${diff}`);
 			dom.clearNode(diffContainer);
 			if (diff && hasValidDiff(latest.changes)) {
 				diffSeparator.style.display = '';
@@ -261,6 +293,7 @@ export class AgentSessionHoverWidget extends Disposable {
 
 		// Tooltip (from provider)
 		if (session.tooltip) {
+			consoleObservableLogger.debug(`>>> Entering buildFallbackTooltip(session=${session})`);
 			const tooltip = typeof session.tooltip === 'string' ? session.tooltip : session.tooltip.value;
 			lines.push(tooltip);
 		} else {
@@ -268,12 +301,14 @@ export class AgentSessionHoverWidget extends Disposable {
 			// Description
 			if (session.description) {
 				const description = typeof session.description === 'string' ? session.description : session.description.value;
+				consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): description → ${description}`);
 				lines.push(description);
 			}
 
 			// Badge
 			if (session.badge) {
 				const badge = typeof session.badge === 'string' ? session.badge : session.badge.value;
+				consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): badge → ${badge}`);
 				lines.push(badge);
 			}
 		}
@@ -283,12 +318,16 @@ export class AgentSessionHoverWidget extends Disposable {
 
 		// Provider icon + name + Duration or start time
 		const providerType = getAgentSessionProvider(session.providerType);
+		consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): providerType → ${providerType}`);
 		const provider = providerType ?? AgentSessionProviders.Local;
 		const providerIcon = getAgentSessionProviderIcon(provider);
+		consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): providerIcon → ${providerIcon}`);
 		const providerName = getAgentSessionProviderName(provider);
+		consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): providerName → ${providerName}`);
 		let timeLabel: string;
 		if (session.timing.lastRequestEnded && session.timing.lastRequestStarted) {
 			const duration = this.toDuration(session.timing.lastRequestStarted, session.timing.lastRequestEnded, true);
+			consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): duration → ${duration}`);
 			timeLabel = duration ?? fromNow(session.timing.lastRequestStarted, true, true);
 		} else {
 			const startTime = session.timing.lastRequestStarted ?? session.timing.created;
@@ -298,6 +337,7 @@ export class AgentSessionHoverWidget extends Disposable {
 
 		// Diff information
 		const diff = getAgentChangesSummary(session.changes);
+		consoleObservableLogger.debug(`buildFallbackTooltip(session=${session}): diff → ${diff}`);
 		if (diff && hasValidDiff(session.changes)) {
 			const diffParts: string[] = [];
 			if (diff.files > 0) {
@@ -332,6 +372,8 @@ export class AgentSessionHoverWidget extends Disposable {
 	private toDuration(startTime: number, endTime: number, useFullTimeWords: boolean): string | undefined {
 		const elapsed = Math.round((endTime - startTime) / 1000) * 1000;
 		if (elapsed < 1000) {
+			consoleObservableLogger.debug(`>>> Entering toDuration(startTime=${startTime},endTime=${endTime},useFullTimeWords=${useFullTimeWords})`);
+		consoleObservableLogger.debug(`<<< Exiting toDuration(startTime=${startTime},endTime=${endTime},useFullTimeWords=${useFullTimeWords})`);
 			return undefined;
 		}
 
@@ -351,9 +393,11 @@ export class AgentSessionHoverWidget extends Disposable {
 				statusLabel = localize('agentSessionFailed', "Failed");
 				break;
 			default:
+			consoleObservableLogger.debug(`<<< Exiting toStatusLabel(status=${status})`);
 				statusLabel = localize('agentSessionCompleted', "Completed");
 		}
 
+		consoleObservableLogger.debug(`toStatusLabel(status=${status}): statusLabel → ${statusLabel}`);
 		return statusLabel;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,9 +45,11 @@ class AccessibleViewNextAction extends Action2 {
 			icon: Codicon.arrowDown,
 			title: localize('editor.action.accessibleViewNext', "Show Next in Accessible View")
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	run(accessor: ServicesAccessor): void {
 		accessor.get(IAccessibleViewService).next();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 }
 registerAction2(AccessibleViewNextAction);
@@ -250,6 +253,7 @@ class AccessibilityHelpConfigureKeybindingsAction extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 		await accessor.get(IAccessibleViewService).configureKeybindings(true);
 	}
 }
@@ -325,11 +329,14 @@ class AccessibleViewAcceptInlineCompletionAction extends Action2 {
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const editor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 		if (!editor) {
 			return;
 		}
 		const model = InlineCompletionsController.get(editor)?.model.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): model → ${model}`);
 		const state = model?.state.get();
 		if (!model || !state) {
 			return;

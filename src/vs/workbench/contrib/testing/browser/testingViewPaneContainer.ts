@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,15 +38,21 @@ export class TestingViewPaneContainer extends ViewPaneContainer {
 	}
 
 	override create(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 		super.create(parent);
 		parent.classList.add('testing-view-pane');
+		consoleObservableLogger.debug(`<<< Exiting create(parent=${parent})`);
 	}
 
 	override getOptimalWidth(): number {
+		consoleObservableLogger.debug('>>> Entering getOptimalWidth()');
+		consoleObservableLogger.debug('<<< Exiting getOptimalWidth()');
 		return 400;
 	}
 
 	override getTitle(): string {
+		consoleObservableLogger.debug('>>> Entering getTitle()');
+		consoleObservableLogger.debug('<<< Exiting getTitle()');
 		return localize('testing', "Testing");
 	}
 }

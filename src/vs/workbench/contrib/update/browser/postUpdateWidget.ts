@@ -29,6 +29,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { URI } from '../../../../base/common/uri.js';
 import './media/postUpdateWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const LAST_KNOWN_VERSION_KEY = 'postUpdateWidget/lastKnownVersion';
 
@@ -69,6 +70,7 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 	}
 
 	private async tryShowOnStartup() {
+		consoleObservableLogger.debug('>>> Entering tryShowOnStartup()');
 		if (!await this.hostService.hadLastFocus()) {
 			return;
 		}
@@ -82,16 +84,21 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 		}
 
 		await this.showUpdateInfo();
+		consoleObservableLogger.debug('<<< Exiting tryShowOnStartup()');
 	}
 
 	private async showUpdateInfo(markdown?: string) {
+		consoleObservableLogger.debug(`>>> Entering showUpdateInfo(markdown=${markdown})`);
 		const info = await this.getUpdateInfo(markdown);
 		if (!info) {
+			consoleObservableLogger.debug(`showUpdateInfo(markdown=${markdown}): info → ${info}`);
 			return;
 		}
 
 		const contentDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`showUpdateInfo(markdown=${markdown}): contentDisposables → ${contentDisposables}`);
 		const target = this.layoutService.mainContainer;
+		consoleObservableLogger.debug(`showUpdateInfo(markdown=${markdown}): target → ${target}`);
 		const { clientWidth } = target;
 		const maxWidth = 420;
 		const x = Math.max(clientWidth - maxWidth - 80, 16);
@@ -109,22 +116,30 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 			appearance: { showPointer: false, compact: true, maxHeightRatio: 1 },
 			trapFocus: true,
 		}, true);
+		consoleObservableLogger.debug(`<<< Exiting showUpdateInfo(markdown=${markdown})`);
 	}
 
 	private async getUpdateInfo(input?: string | null): Promise<IParsedUpdateInfoInput | undefined> {
 		if (!input) {
+			consoleObservableLogger.debug(`>>> Entering getUpdateInfo(input=${input})`); const _start = Date.now();
 			try {
 				const url = getUpdateInfoUrl(this.productService.version);
+				consoleObservableLogger.debug(`getUpdateInfo(input=${input}): url → ${url}`);
 				const context = await this.requestService.request({ url, callSite: 'postUpdateWidget' }, CancellationToken.None);
+				consoleObservableLogger.debug(`getUpdateInfo(input=${input}): context → ${context}`);
 				input = await asTextOrError(context);
 			} catch { }
+			consoleObservableLogger.debug(`<<< Exiting getUpdateInfo(input=${input})`);
+			consoleObservableLogger.error(`Exception in getUpdateInfo(input=${input}): (no error binding)`);
 		}
 
+		consoleObservableLogger.debug(`getUpdateInfo(input=${input}): input → ${input}`);
 		if (!input) {
 			return undefined;
 		}
 
 		let info = parseUpdateInfoInput(input);
+		consoleObservableLogger.debug(`getUpdateInfo(input=${input}): info → ${info}`);
 		if (!info?.buttons?.length) {
 			info = {
 				...info, buttons: [{
@@ -136,12 +151,14 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 			};
 		}
 
+		consoleObservableLogger.info(`getUpdateInfo(input=${input}): API call took ${Date.now() - _start} ms`);
 		return info;
 	}
 
 	private buildContent(info: IParsedUpdateInfoInput, disposables: DisposableStore): HTMLElement {
 		const { markdown, buttons, bannerImageUrl, badge, title, features } = info;
 		const container = dom.$('.post-update-widget');
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): container → ${container}`);
 		const titleId = `post-update-widget-title-${PostUpdateWidgetContribution.idCounter++}`;
 		container.setAttribute('role', 'dialog');
 		container.setAttribute('aria-labelledby', titleId);
@@ -150,17 +167,23 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 
 		// Banner (decorative). Default is a CSS gradient; an image from the markdown frontmatter overrides it.
 		const banner = dom.append(container, dom.$('.banner'));
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): banner → ${banner}`);
 		banner.setAttribute('aria-hidden', 'true');
 		const safeBannerUrl = sanitizeBannerImageUrl(bannerImageUrl);
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): safeBannerUrl → ${safeBannerUrl}`);
 		if (safeBannerUrl) {
+			consoleObservableLogger.debug(`>>> Entering buildContent(info=${info},disposables=${disposables})`);
 			// Use setProperty + JSON.stringify to safely quote the URL inside CSS without breaking out.
+			consoleObservableLogger.debug(`<<< Exiting buildContent(info=${info},disposables=${disposables})`);
 			banner.style.setProperty('background-image', `url(${JSON.stringify(safeBannerUrl)})`);
 		}
 
 		// Close button is a sibling of the banner so it isn't a focusable descendant of an aria-hidden region.
 		const closeButton = dom.append(container, dom.$('button.banner-close')) as HTMLButtonElement;
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): closeButton → ${closeButton}`);
 		closeButton.setAttribute('aria-label', localize('postUpdate.close', "Close"));
 		const closeIcon = dom.append(closeButton, dom.$(ThemeIcon.asCSSSelector(Codicon.close)));
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): closeIcon → ${closeIcon}`);
 		closeIcon.setAttribute('aria-hidden', 'true');
 		disposables.add(dom.addDisposableListener(closeButton, 'click', () => {
 			this.hoverService.hideHover(true);
@@ -168,34 +191,45 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 
 		// Body
 		const body = dom.append(container, dom.$('.body'));
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): body → ${body}`);
 
 		// Badge
 		if (badge) {
 			const badgeEl = dom.append(body, dom.$('.badge'));
+			consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): badgeEl → ${badgeEl}`);
 			badgeEl.textContent = badge;
 		}
 
 		// Title
 		const titleEl = dom.append(body, dom.$('.title'));
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): titleEl → ${titleEl}`);
 		titleEl.id = titleId;
 		titleEl.textContent = title ?? localize('postUpdate.title', "New in {0}", this.productService.version);
+		consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): titleEl.id → ${titleEl.id}`);
 
 		// Features (preferred) or markdown body
 		if (features?.length) {
 			const list = dom.append(body, dom.$('.features'));
+			consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): list → ${list}`);
 			list.setAttribute('role', 'list');
 			for (const feature of features) {
 				const row = dom.append(list, dom.$('.feature'));
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): row → ${row}`);
 				row.setAttribute('role', 'listitem');
 				const iconEl = dom.append(row, dom.$('.feature-icon'));
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): iconEl → ${iconEl}`);
 				const iconId = feature.icon ?? Codicon.sparkle.id;
 				const themeIcon = ThemeIcon.fromId(iconId);
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): themeIcon → ${themeIcon}`);
 				iconEl.classList.add(...ThemeIcon.asClassNameArray(themeIcon));
 				iconEl.setAttribute('aria-hidden', 'true');
 				const text = dom.append(row, dom.$('.feature-text'));
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): text → ${text}`);
 				const featureTitle = dom.append(text, dom.$('.feature-title'));
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): featureTitle → ${featureTitle}`);
 				featureTitle.textContent = feature.title;
 				const featureDescription = dom.append(text, dom.$('.feature-description'));
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): featureDescription → ${featureDescription}`);
 				// Render description as markdown so it can include inline links and emphasis.
 				const rendered = disposables.add(this.markdownRendererService.render(
 					new MarkdownString(feature.description, {
@@ -205,6 +239,7 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 					{
 						actionHandler: (link, mdStr) => {
 							openLinkFromMarkdown(this.openerService, link, mdStr.isTrusted);
+							consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): featureTitle.textContent → ${featureTitle.textContent}`);
 							this.hoverService.hideHover(true);
 						},
 					}));
@@ -221,22 +256,28 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 				{
 					actionHandler: (link, mdStr) => {
 						openLinkFromMarkdown(this.openerService, link, mdStr.isTrusted);
+						consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): markdownContainer → ${markdownContainer}`);
 						this.hoverService.hideHover(true);
 					},
 				}));
 			markdownContainer.appendChild(rendered.element);
+			consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): rendered → ${rendered}`);
 		}
 
 		// Buttons
 		if (buttons?.length) {
 			const buttonBar = dom.append(body, dom.$('.button-bar'));
+			consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): buttonBar → ${buttonBar}`);
 			const isSingleButton = buttons.length === 1;
 			let seenSecondary = false;
+			consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): seenSecondary → ${seenSecondary}`);
 
 			for (const { label, style, commandId, args } of buttons) {
 				const button = dom.append(buttonBar, dom.$('button')) as HTMLButtonElement;
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): button → ${button}`);
 				button.textContent = label;
 
+				consoleObservableLogger.debug(`buildContent(info=${info},disposables=${disposables}): button.textContent → ${button.textContent}`);
 				if (style === 'secondary') {
 					button.classList.add('update-button-secondary');
 					if (!seenSecondary && buttons.length > 1) {
@@ -279,6 +320,9 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
 		};
 
 		if (from?.commit === to.commit) {
+			consoleObservableLogger.debug('>>> Entering detectVersionChange()');
+			consoleObservableLogger.error('Exception in detectVersionChange()');
+			consoleObservableLogger.debug('<<< Exiting detectVersionChange()');
 			return false;
 		}
 
@@ -298,10 +342,14 @@ export class PostUpdateWidgetContribution extends Disposable implements IWorkben
  */
 function sanitizeBannerImageUrl(value: string | undefined): string | undefined {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeBannerImageUrl(value=${value})`);
+		consoleObservableLogger.error(`Exception in sanitizeBannerImageUrl(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting sanitizeBannerImageUrl(value=${value})`);
 		return undefined;
 	}
 	try {
 		const uri = URI.parse(value, true);
+		consoleObservableLogger.debug(`sanitizeBannerImageUrl(value=${value}): uri → ${uri}`);
 		if (uri.scheme === 'https') {
 			return uri.toString(true);
 		}

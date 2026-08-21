@@ -5,6 +5,7 @@
 
 import './media/chatTipContent.css';
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardMouseEvent } from '../../../../../../base/browser/mouseEvent.js';
 import { Codicon } from '../../../../../../base/common/codicons.js';
 import { Emitter } from '../../../../../../base/common/event.js';
@@ -72,6 +73,7 @@ export class ChatTipContentPart extends Disposable {
 		this._multipleChatTipsContextKey = ChatContextKeys.multipleChatTips.bindTo(this._contextKeyService);
 		const focusTracker = this._register(dom.trackFocus(this.domNode));
 		this._register(focusTracker.onDidFocus(() => this._inChatTipContextKey.set(true)));
+		consoleObservableLogger.debug(`constructor(tip=${tip},_renderer=${_renderer},_chatTipService=${_chatTipService},_contextMenuService=${_contextMenuService},_menuService=${_menuService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService},_openerService=${_openerService},_commandService=${_commandService},_chatEntitlementService=${_chatEntitlementService}): focusTracker → ${focusTracker}`);
 		this._register(focusTracker.onDidBlur(() => this._inChatTipContextKey.set(false)));
 		this._register({
 			dispose: () => {
@@ -106,6 +108,8 @@ export class ChatTipContentPart extends Disposable {
 				getAnchor: () => event,
 				getActions: () => {
 					const menu = this._menuService.getMenuActions(MenuId.ChatTipContext, this._contextKeyService);
+					consoleObservableLogger.debug(`<<< Exiting constructor(tip=${tip},_renderer=${_renderer},_chatTipService=${_chatTipService},_contextMenuService=${_contextMenuService},_menuService=${_menuService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService},_openerService=${_openerService},_commandService=${_commandService},_chatEntitlementService=${_chatEntitlementService})`);
+					consoleObservableLogger.debug(`constructor(tip=${tip},_renderer=${_renderer},_chatTipService=${_chatTipService},_contextMenuService=${_contextMenuService},_menuService=${_menuService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService},_openerService=${_openerService},_commandService=${_commandService},_chatEntitlementService=${_chatEntitlementService}): event → ${event}`);
 					return getFlatContextMenuActions(menu);
 				},
 			});
@@ -113,14 +117,19 @@ export class ChatTipContentPart extends Disposable {
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this._notice.hasFocus();
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._notice.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private _renderTip(tip: IChatTip): void {
+		consoleObservableLogger.debug(`>>> Entering _renderTip(tip=${tip})`);
 		dom.clearNode(this.domNode);
 		this._toolbar.clear();
 		this._multipleChatTipsContextKey.set(this._chatTipService.hasMultipleTips());
@@ -129,6 +138,7 @@ export class ChatTipContentPart extends Disposable {
 			actionHandler: (link, md) => { this._handleTipAction(link, md).catch(onUnexpectedError); }
 		});
 		this._renderedContent.value = markdownContent;
+		consoleObservableLogger.error(`Exception in _renderTip(tip=${tip}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
 		this.domNode.appendChild(markdownContent.element);
 
 		// Toolbar with previous, next, and dismiss actions via MenuWorkbenchToolBar
@@ -139,20 +149,27 @@ export class ChatTipContentPart extends Disposable {
 			},
 		});
 		this.domNode.appendChild(toolbarContainer);
+		consoleObservableLogger.debug(`_renderTip(tip=${tip}): toolbarContainer → ${toolbarContainer}`);
 
 		const textContent = markdownContent.element.textContent ?? localize('chatTip', "Chat tip");
+		consoleObservableLogger.debug(`_renderTip(tip=${tip}): textContent → ${textContent}`);
 		const hasLink = /\[.*?\]\(.*?\)/.test(tip.content.value);
+		consoleObservableLogger.debug(`_renderTip(tip=${tip}): hasLink → ${hasLink}`);
 		const ariaLabel = hasLink
 			? localize('chatTipWithAction', "{0} Tab to reach the action.", textContent)
 			: textContent;
 		this._notice.setAriaLabel(ariaLabel);
+		consoleObservableLogger.debug(`<<< Exiting _renderTip(tip=${tip})`);
 	}
 
 	private async _handleTipAction(link: string, mdStr: IMarkdownString): Promise<void> {
 		if (link.startsWith('command:') && this._shouldTriggerSetup()) {
+			consoleObservableLogger.debug(`>>> Entering _handleTipAction(link=${link},mdStr=${mdStr})`);
 			const setupSucceeded = await this._commandService.executeCommand<boolean | undefined>(CHAT_SETUP_ACTION_ID);
 			if (!setupSucceeded) {
+				consoleObservableLogger.debug(`_handleTipAction(link=${link},mdStr=${mdStr}): setupSucceeded → ${setupSucceeded}`);
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _handleTipAction(link=${link},mdStr=${mdStr})`);
 			}
 		}
 
@@ -161,11 +178,14 @@ export class ChatTipContentPart extends Disposable {
 
 	private _shouldTriggerSetup(): boolean {
 		if (this._chatEntitlementService.hasByokModels) {
+			consoleObservableLogger.debug('>>> Entering _shouldTriggerSetup()');
+			consoleObservableLogger.debug('<<< Exiting _shouldTriggerSetup()');
 			return false;
 		}
 
 		const sentiment = this._chatEntitlementService.sentiment;
 		if (!sentiment?.completed) {
+		consoleObservableLogger.debug(`_shouldTriggerSetup(): sentiment → ${sentiment}`);
 			return true;
 		}
 
@@ -189,11 +209,14 @@ registerAction2(class PreviousTipAction extends Action2 {
 				order: 1,
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const chatTipService = accessor.get(IChatTipService);
 		chatTipService.navigateToPreviousTip();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatTipService → ${chatTipService}`);
 	}
 });
 
@@ -284,6 +307,7 @@ registerAction2(class DisableTipsAction extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const chatTipService = accessor.get(IChatTipService);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 
 		await chatTipService.disableTips();
 		await commandService.executeCommand('workbench.action.openSettings', 'chat.tips.enabled');

@@ -24,6 +24,7 @@ import { DomScrollableElement } from '../../../../base/browser/ui/scrollbar/scro
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { errorIcon, infoIcon, warningIcon } from './extensionsIcons.js';
 import { SeverityIcon } from '../../../../base/browser/ui/severityIcon/severityIcon.js';
 import { KeybindingLabel } from '../../../../base/browser/ui/keybindingLabel/keybindingLabel.js';
@@ -263,11 +264,14 @@ class RuntimeStatusMarkdownRenderer extends Disposable implements IExtensionFeat
 
 		const hoverDisposable = disposables.add(new MutableDisposable<IDisposable>());
 		const mouseMoveListener = (event: MouseEvent): void => {
+			consoleObservableLogger.debug(`>>> Entering mouseMoveListener(event=${event})`);
 			const rect = svg.getBoundingClientRect();
 			const mouseX = event.clientX - rect.left - margin.left;
+			consoleObservableLogger.debug(`mouseMoveListener(event=${event}): rect → ${rect}`);
 
 			let closestPoint: Point | undefined;
 			let minDistance = Infinity;
+			consoleObservableLogger.debug(`mouseMoveListener(event=${event}): minDistance → ${minDistance}`);
 
 			points.forEach(point => {
 				const distance = Math.abs(point.x - mouseX);
@@ -293,11 +297,13 @@ class RuntimeStatusMarkdownRenderer extends Disposable implements IExtensionFeat
 				});
 			} else {
 				hoverDisposable.value = undefined;
+				consoleObservableLogger.debug(`<<< Exiting mouseMoveListener(event=${event})`);
 			}
 		};
 		disposables.add(addDisposableListener(svg, EventType.MOUSE_MOVE, mouseMoveListener));
 
 		const mouseLeaveListener = () => {
+			consoleObservableLogger.debug('>>> Entering mouseLeaveListener()');
 			highlightCircle.style.display = 'none';
 			hoverDisposable.value = undefined;
 		};
@@ -495,6 +501,7 @@ class ExtensionFeatureItemRenderer implements IListRenderer<IExtensionFeatureDes
 	}
 
 	renderElement(element: IExtensionFeatureDescriptor, index: number, templateData: IExtensionFeatureItemTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.disposables.clear();
 		templateData.label.textContent = element.label;
 		templateData.disabledElement.style.display = element.id === runtimeStatusFeature.id || this.extensionFeaturesManagementService.isEnabled(this.extensionId, element.id) ? 'none' : 'inherit';
@@ -507,18 +514,22 @@ class ExtensionFeatureItemRenderer implements IListRenderer<IExtensionFeatureDes
 
 		const statusElementClassName = templateData.statusElement.className;
 		const updateStatus = () => {
+			consoleObservableLogger.debug('>>> Entering updateStatus()');
 			const accessData = this.extensionFeaturesManagementService.getAccessData(this.extensionId, element.id);
 			if (accessData?.current?.status) {
+				consoleObservableLogger.debug(`updateStatus(): accessData → ${accessData}`);
 				templateData.statusElement.style.display = 'inherit';
 				templateData.statusElement.className = `${statusElementClassName} ${SeverityIcon.className(accessData.current.status.severity)}`;
 			} else {
 				templateData.statusElement.style.display = 'none';
+				consoleObservableLogger.debug('<<< Exiting updateStatus()');
 			}
 		};
 		updateStatus();
 		templateData.disposables.add(this.extensionFeaturesManagementService.onDidChangeAccessData(({ extension, featureId }) => {
 			if (ExtensionIdentifier.equals(extension, this.extensionId) && featureId === element.id) {
 				updateStatus();
+				consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},templateData=${templateData})`);
 			}
 		}));
 	}
@@ -528,7 +539,9 @@ class ExtensionFeatureItemRenderer implements IListRenderer<IExtensionFeatureDes
 	}
 
 	disposeTemplate(templateData: IExtensionFeatureItemTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.disposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 }

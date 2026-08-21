@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -159,6 +160,7 @@ class BuiltinCellStatusBarProviders extends Disposable {
 		@IInstantiationService instantiationService: IInstantiationService,
 		@INotebookCellStatusBarService notebookCellStatusBarService: INotebookCellStatusBarService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},notebookCellStatusBarService=${notebookCellStatusBarService})`);
 
 		const builtinProviders = [
 			CellStatusBarLanguagePickerProvider,
@@ -166,6 +168,7 @@ class BuiltinCellStatusBarProviders extends Disposable {
 		];
 		builtinProviders.forEach(p => {
 			this._register(notebookCellStatusBarService.registerCellStatusBarItemProvider(instantiationService.createInstance(p)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},notebookCellStatusBarService=${notebookCellStatusBarService})`);
 		});
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,10 +24,14 @@ export class SearchAccessibilityHelp implements IAccessibleViewImplementation {
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider | undefined {
 		const searchViewModelService = accessor.get(ISearchViewModelWorkbenchService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): searchViewModelService → ${searchViewModelService}`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): viewsService → ${viewsService}`);
 
 		const searchModel = searchViewModelService.searchModel;
 		if (!searchModel) {
+			consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return undefined;
 		}
 
@@ -47,12 +52,15 @@ class SearchAccessibilityHelpProvider extends Disposable implements IAccessibleV
 	}
 
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		getSearchView(this._viewsService)?.focus();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 
 	provideContent(): string {
 		const content: string[] = [];
 		const resultCount = this._searchModel.searchResult.count();
+		consoleObservableLogger.debug(`provideContent(): resultCount → ${resultCount}`);
 		const isReplaceMode = this._searchModel.replaceActive;
 
 		// Header
@@ -64,10 +72,12 @@ class SearchAccessibilityHelpProvider extends Disposable implements IAccessibleV
 		content.push(localize('search.statusHeader', "Current Search Status:"));
 		content.push(localize('search.statusIntro', "You are searching across your workspace."));
 		if (resultCount !== undefined) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
 			if (resultCount === 0) {
 				content.push(localize('search.noResults', "No results found. Check your search term or adjust options below."));
 			} else {
 				content.push(localize('search.resultCount', "{0} results found.", resultCount));
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
 			}
 		} else {
 			content.push(localize('search.noSearch', "Type a search term to find results."));

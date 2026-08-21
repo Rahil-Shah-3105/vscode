@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IViewletViewOptions } from '../../../../browser/parts/views/viewsViewlet.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IThemeService } from '../../../../../platform/theme/common/themeService.js';
@@ -50,12 +51,15 @@ export class EmptyView extends ViewPane {
 	}
 
 	override shouldShowWelcome(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowWelcome()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowWelcome()');
 		return true;
 	}
 
 	protected override renderBody(container: HTMLElement): void {
 		super.renderBody(container);
 
+		consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 		this._register(new DragAndDropObserver(container, {
 			onDrop: e => {
 				container.style.backgroundColor = '';
@@ -64,6 +68,7 @@ export class EmptyView extends ViewPane {
 			},
 			onDragEnter: () => {
 				const color = this.themeService.getColorTheme().getColor(listDropOverBackground);
+				consoleObservableLogger.debug(`renderBody(container=${container}): color → ${color}`);
 				container.style.backgroundColor = color ? color.toString() : '';
 			},
 			onDragEnd: () => {
@@ -80,10 +85,13 @@ export class EmptyView extends ViewPane {
 		}));
 
 		this.refreshTitle();
+		consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 	}
 
 	private refreshTitle(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering refreshTitle()');
+			consoleObservableLogger.debug('<<< Exiting refreshTitle()');
 			return;
 		}
 
@@ -95,7 +103,9 @@ export class EmptyView extends ViewPane {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposed = true;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

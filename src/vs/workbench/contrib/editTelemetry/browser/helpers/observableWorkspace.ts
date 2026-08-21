@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,10 +16,14 @@ export abstract class ObservableWorkspace {
 
 
 	getFirstOpenDocument(): IObservableDocument | undefined {
+		consoleObservableLogger.debug('>>> Entering getFirstOpenDocument()');
+		consoleObservableLogger.debug('<<< Exiting getFirstOpenDocument()');
 		return this.documents.get()[0];
 	}
 
 	getDocument(documentId: URI): IObservableDocument | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDocument(documentId=${documentId})`);
+		consoleObservableLogger.debug(`<<< Exiting getDocument(documentId=${documentId})`);
 		return this.documents.get().find(d => d.uri.toString() === documentId.toString());
 	}
 
@@ -87,6 +92,8 @@ export interface IObservableDocument {
 
 export class StringEditWithReason extends StringEdit {
 	public static override replace(range: OffsetRange, newText: string, source: TextModelEditSource = EditSources.unknown({})): StringEditWithReason {
+		consoleObservableLogger.debug(`>>> Entering replace(range=${range},newText=${newText},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting replace(range=${range},newText=${newText},source=${source})`);
 		return new StringEditWithReason([new StringReplacement(range, newText)], source);
 	}
 

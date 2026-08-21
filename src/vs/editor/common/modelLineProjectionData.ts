@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,11 +57,15 @@ export class ModelLineProjectionData {
 	}
 
 	public getOutputLineCount(): number {
+		consoleObservableLogger.debug('>>> Entering getOutputLineCount()');
+		consoleObservableLogger.debug('<<< Exiting getOutputLineCount()');
 		return this.breakOffsets.length;
 	}
 
 	public getMinOutputOffset(outputLineIndex: number): number {
 		if (outputLineIndex > 0) {
+			consoleObservableLogger.debug(`>>> Entering getMinOutputOffset(outputLineIndex=${outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getMinOutputOffset(outputLineIndex=${outputLineIndex})`);
 			return this.wrappedTextIndentLength;
 		}
 		return 0;
@@ -73,22 +78,30 @@ export class ModelLineProjectionData {
 
 		let lineLength = endOffset - startOffset;
 		if (outputLineIndex > 0) {
+			consoleObservableLogger.debug(`>>> Entering getLineLength(outputLineIndex=${outputLineIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getLineLength(outputLineIndex=${outputLineIndex})`);
 			lineLength += this.wrappedTextIndentLength;
 		}
 		return lineLength;
 	}
 
 	public getMaxOutputOffset(outputLineIndex: number): number {
+		consoleObservableLogger.debug(`>>> Entering getMaxOutputOffset(outputLineIndex=${outputLineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getMaxOutputOffset(outputLineIndex=${outputLineIndex})`);
 		return this.getLineLength(outputLineIndex);
 	}
 
 	public translateToInputOffset(outputLineIndex: number, outputOffset: number): number {
 		if (outputLineIndex > 0) {
+			consoleObservableLogger.debug(`>>> Entering translateToInputOffset(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting translateToInputOffset(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset})`);
 			outputOffset = Math.max(0, outputOffset - this.wrappedTextIndentLength);
 		}
 
+		consoleObservableLogger.debug(`translateToInputOffset(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset}): outputOffset → ${outputOffset}`);
 		const offsetInInputWithInjection = outputLineIndex === 0 ? outputOffset : this.breakOffsets[outputLineIndex - 1] + outputOffset;
 		let offsetInInput = offsetInInputWithInjection;
+		consoleObservableLogger.debug(`translateToInputOffset(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset}): offsetInInput → ${offsetInInput}`);
 
 		if (this.injectionOffsets !== null) {
 			for (let i = 0; i < this.injectionOffsets.length; i++) {
@@ -111,6 +124,7 @@ export class ModelLineProjectionData {
 	public translateToOutputPosition(inputOffset: number, affinity: PositionAffinity = PositionAffinity.None): OutputPosition {
 		let inputOffsetInInputWithInjection = inputOffset;
 		if (this.injectionOffsets !== null) {
+			consoleObservableLogger.debug(`>>> Entering translateToOutputPosition(inputOffset=${inputOffset},affinity=${affinity})`);
 			for (let i = 0; i < this.injectionOffsets.length; i++) {
 				if (inputOffset < this.injectionOffsets[i]) {
 					break;
@@ -121,6 +135,7 @@ export class ModelLineProjectionData {
 				}
 
 				inputOffsetInInputWithInjection += this.injectionOptions![i].content.length;
+			consoleObservableLogger.debug(`<<< Exiting translateToOutputPosition(inputOffset=${inputOffset},affinity=${affinity})`);
 			}
 		}
 
@@ -129,11 +144,16 @@ export class ModelLineProjectionData {
 
 	private offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections: number, affinity: PositionAffinity = PositionAffinity.None): OutputPosition {
 		let low = 0;
+		consoleObservableLogger.debug(`offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity}): low → ${low}`);
 		let high = this.breakOffsets.length - 1;
+		consoleObservableLogger.debug(`offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity}): high → ${high}`);
 		let mid = 0;
+		consoleObservableLogger.debug(`offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity}): mid → ${mid}`);
 		let midStart = 0;
+		consoleObservableLogger.debug(`offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity}): midStart → ${midStart}`);
 
 		while (low <= high) {
+			consoleObservableLogger.debug(`>>> Entering offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity})`);
 			mid = low + ((high - low) / 2) | 0;
 
 			const midStop = this.breakOffsets[mid];
@@ -155,6 +175,7 @@ export class ModelLineProjectionData {
 				} else {
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting offsetInInputWithInjectionsToOutputPosition(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity})`);
 			}
 		}
 
@@ -168,11 +189,15 @@ export class ModelLineProjectionData {
 
 	public normalizeOutputPosition(outputLineIndex: number, outputOffset: number, affinity: PositionAffinity): OutputPosition {
 		if (this.injectionOffsets !== null) {
+			consoleObservableLogger.debug(`>>> Entering normalizeOutputPosition(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset},affinity=${affinity})`);
 			const offsetInInputWithInjections = this.outputPositionToOffsetInInputWithInjections(outputLineIndex, outputOffset);
 			const normalizedOffsetInUnwrappedLine = this.normalizeOffsetInInputWithInjectionsAroundInjections(offsetInInputWithInjections, affinity);
+			consoleObservableLogger.debug(`normalizeOutputPosition(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset},affinity=${affinity}): offsetInInputWithInjections → ${offsetInInputWithInjections}`);
+			consoleObservableLogger.debug(`normalizeOutputPosition(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset},affinity=${affinity}): normalizedOffsetInUnwrappedLine → ${normalizedOffsetInUnwrappedLine}`);
 			if (normalizedOffsetInUnwrappedLine !== offsetInInputWithInjections) {
 				// injected text caused a change
 				return this.offsetInInputWithInjectionsToOutputPosition(normalizedOffsetInUnwrappedLine, affinity);
+			consoleObservableLogger.debug(`<<< Exiting normalizeOutputPosition(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset},affinity=${affinity})`);
 			}
 		}
 
@@ -193,15 +218,21 @@ export class ModelLineProjectionData {
 
 	private outputPositionToOffsetInInputWithInjections(outputLineIndex: number, outputOffset: number): number {
 		if (outputLineIndex > 0) {
+			consoleObservableLogger.debug(`>>> Entering outputPositionToOffsetInInputWithInjections(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting outputPositionToOffsetInInputWithInjections(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset})`);
 			outputOffset = Math.max(0, outputOffset - this.wrappedTextIndentLength);
 		}
 		const result = (outputLineIndex > 0 ? this.breakOffsets[outputLineIndex - 1] : 0) + outputOffset;
+		consoleObservableLogger.debug(`outputPositionToOffsetInInputWithInjections(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset}): outputOffset → ${outputOffset}`);
 		return result;
 	}
 
 	private normalizeOffsetInInputWithInjectionsAroundInjections(offsetInInputWithInjections: number, affinity: PositionAffinity): number {
 		const injectedText = this.getInjectedTextAtOffset(offsetInInputWithInjections);
+		consoleObservableLogger.debug(`normalizeOffsetInInputWithInjectionsAroundInjections(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity}): injectedText → ${injectedText}`);
 		if (!injectedText) {
+			consoleObservableLogger.debug(`>>> Entering normalizeOffsetInInputWithInjectionsAroundInjections(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity})`);
+			consoleObservableLogger.debug(`<<< Exiting normalizeOffsetInInputWithInjectionsAroundInjections(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity})`);
 			return offsetInInputWithInjections;
 		}
 
@@ -227,6 +258,7 @@ export class ModelLineProjectionData {
 					index--;
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting hasRightCursorStop(cursorStop=${cursorStop})`);
 				return result;
 			}
 		} else if (affinity === PositionAffinity.Right || affinity === PositionAffinity.RightOfInjectedText) {
@@ -241,6 +273,7 @@ export class ModelLineProjectionData {
 		} else if (affinity === PositionAffinity.Left || affinity === PositionAffinity.LeftOfInjectedText) {
 			// affinity is left
 			let result = injectedText.offsetInInputWithInjections;
+			consoleObservableLogger.debug(`normalizeOffsetInInputWithInjectionsAroundInjections(offsetInInputWithInjections=${offsetInInputWithInjections},affinity=${affinity}): result → ${result}`);
 			let index = injectedText.injectedTextIndex;
 			// traverse all injected text that touch each other
 			while (index - 1 >= 0 && this.injectionOffsets![index - 1] === this.injectionOffsets![index]) {
@@ -255,8 +288,12 @@ export class ModelLineProjectionData {
 
 	public getInjectedText(outputLineIndex: number, outputOffset: number): InjectedText | null {
 		const offset = this.outputPositionToOffsetInInputWithInjections(outputLineIndex, outputOffset);
+		consoleObservableLogger.debug(`getInjectedText(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset}): offset → ${offset}`);
 		const injectedText = this.getInjectedTextAtOffset(offset);
+		consoleObservableLogger.debug(`getInjectedText(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset}): injectedText → ${injectedText}`);
 		if (!injectedText) {
+			consoleObservableLogger.debug(`>>> Entering getInjectedText(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset})`);
+		consoleObservableLogger.debug(`<<< Exiting getInjectedText(outputLineIndex=${outputLineIndex},outputOffset=${outputOffset})`);
 			return null;
 		}
 		return {
@@ -269,6 +306,7 @@ export class ModelLineProjectionData {
 		const injectionOptions = this.injectionOptions;
 
 		if (injectionOffsets !== null) {
+			consoleObservableLogger.debug(`>>> Entering getInjectedTextAtOffset(offsetInInputWithInjections=${offsetInInputWithInjections})`);
 			let totalInjectedTextLengthBefore = 0;
 			for (let i = 0; i < injectionOffsets.length; i++) {
 				const length = injectionOptions![i].content.length;
@@ -290,6 +328,7 @@ export class ModelLineProjectionData {
 				}
 
 				totalInjectedTextLengthBefore += length;
+			consoleObservableLogger.debug(`<<< Exiting getInjectedTextAtOffset(offsetInInputWithInjections=${offsetInInputWithInjections})`);
 			}
 		}
 
@@ -302,7 +341,9 @@ function hasRightCursorStop(cursorStop: InjectedTextCursorStops | null | undefin
 	return cursorStop === InjectedTextCursorStops.Right || cursorStop === InjectedTextCursorStops.Both;
 }
 function hasLeftCursorStop(cursorStop: InjectedTextCursorStops | null | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasLeftCursorStop(cursorStop=${cursorStop})`);
 	if (cursorStop === null || cursorStop === undefined) { return true; }
+	consoleObservableLogger.debug(`<<< Exiting hasLeftCursorStop(cursorStop=${cursorStop})`);
 	return cursorStop === InjectedTextCursorStops.Left || cursorStop === InjectedTextCursorStops.Both;
 }
 
@@ -320,10 +361,14 @@ export class OutputPosition {
 	}
 
 	toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `${this.outputLineIndex}:${this.outputOffset}`;
 	}
 
 	toPosition(baseLineNumber: number): Position {
+		consoleObservableLogger.debug(`>>> Entering toPosition(baseLineNumber=${baseLineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting toPosition(baseLineNumber=${baseLineNumber})`);
 		return new Position(baseLineNumber + this.outputLineIndex, this.outputOffset + 1);
 	}
 }

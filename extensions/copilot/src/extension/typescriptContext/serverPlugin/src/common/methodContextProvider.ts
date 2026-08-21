@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import { FunctionLikeContextProvider, FunctionLikeContextRunnable } from './baseContextProviders';
@@ -23,18 +24,25 @@ abstract class ClassPropertyBlueprintSearch<T extends tt.MethodDeclaration | tt.
 
 	constructor(program: tt.Program, symbols: Symbols, declaration: T, stateProvider: StateProvider) {
 		super(program, symbols);
+		logger.debug(`>>> Entering constructor(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider})`);
 		this.declaration = declaration;
 		this.stateProvider = stateProvider;
+		logger.debug(`constructor(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): this.declaration → ${this.declaration}`);
+		logger.debug(`<<< Exiting constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},extendsSymbol=${extendsSymbol},declaration=${declaration},stateProvider=${stateProvider})`);
 	}
 
 
 	public isSame(other: T): boolean {
+		logger.debug(`>>> Entering isSame(other=${other})`);
+		logger.debug(`<<< Exiting isSame(other=${other})`);
 		return this.declaration === other ||
 			(this.declaration.getSourceFile().fileName === other.getSourceFile().fileName && this.declaration.pos === other.pos);
 	}
 
 	public score(program: tt.Program, context: RequestContext): number {
 		if (program.getSourceFile(this.declaration.getSourceFile().fileName) === undefined) {
+			logger.debug(`>>> Entering score(program=${program},context=${context})`);
+			logger.debug(`<<< Exiting score(program=${program},context=${context})`);
 			return 0;
 		}
 		const neighborFiles = context.neighborFiles;
@@ -42,6 +50,7 @@ abstract class ClassPropertyBlueprintSearch<T extends tt.MethodDeclaration | tt.
 			return 1;
 		}
 		let result = Math.pow(10, neighborFiles.length.toString().length);
+		logger.debug(`score(program=${program},context=${context}): result → ${result}`);
 		for (const file of neighborFiles) {
 			if (program.getSourceFile(file) !== undefined) {
 				result += 1;
@@ -60,13 +69,17 @@ abstract class MethodBlueprintSearch extends ClassPropertyBlueprintSearch<tt.Met
 	public static create(program: tt.Program, symbols: Symbols, declaration: tt.MethodDeclaration, stateProvider: StateProvider): ClassPropertyBlueprintSearch<tt.MethodDeclaration> | undefined {
 		const classDeclaration = declaration.parent;
 		if (!ts.isClassDeclaration(classDeclaration)) {
+			logger.debug(`>>> Entering create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider})`);
+			logger.debug(`<<< Exiting create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider})`);
 			return undefined;
 		}
 		const isPrivate = Declarations.isPrivate(declaration);
+		logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): isPrivate → ${isPrivate}`);
 		const typesToCheck: tt.Symbol[] = [];
 		let classToCheck: tt.Symbol | undefined = undefined;
 		if (!isPrivate) {
 			const symbol = symbols.getLeafSymbolAtLocation(classDeclaration.name !== undefined ? classDeclaration.name : classDeclaration);
+			logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): symbol → ${symbol}`);
 			if (symbol === undefined || !Symbols.isClass(symbol)) {
 				return undefined;
 			}
@@ -84,6 +97,7 @@ abstract class MethodBlueprintSearch extends ClassPropertyBlueprintSearch<tt.Met
 				}
 				path!.push(superTypeSymbol);
 				const method = superTypeSymbol.members?.get(name);
+				logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): method → ${method}`);
 				if (method !== undefined) {
 					if (Symbols.isInterface(superTypeSymbol) || Symbols.isTypeLiteral(superTypeSymbol)) {
 						typesToCheck.push(...path!);
@@ -106,10 +120,12 @@ abstract class MethodBlueprintSearch extends ClassPropertyBlueprintSearch<tt.Met
 		}
 		if (isPrivate) {
 			const extendsClause = ClassDeclarations.getExtendsClause(classDeclaration);
+			logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): extendsClause → ${extendsClause}`);
 			if (extendsClause === undefined || extendsClause.types.length === 0) {
 				return undefined;
 			} else {
 				const extendsSymbol = symbols.getLeafSymbolAtLocation(extendsClause.types[0].expression);
+				logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): extendsSymbol → ${extendsSymbol}`);
 				if (extendsSymbol === undefined || !Symbols.isClass(extendsSymbol)) {
 					return undefined;
 				}
@@ -126,11 +142,13 @@ abstract class MethodBlueprintSearch extends ClassPropertyBlueprintSearch<tt.Met
 						return false;
 					}
 					const name = symbol.escapedName;
+					logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): name → ${name}`);
 					if (name === '__type' || name === '__class') {
 						return false;
 					}
 					return true;
 				});
+				logger.debug(`create(program=${program},symbols=${symbols},declaration=${declaration},stateProvider=${stateProvider}): filteredTypesToCheck → ${filteredTypesToCheck}`);
 				return new FindMethodInHierarchySearch(program, symbols, classDeclaration, declaration, filteredTypesToCheck, stateProvider);
 			} else {
 				return undefined;
@@ -147,10 +165,12 @@ abstract class FindInSiblingClassSearch<T extends tt.MethodDeclaration | tt.Cons
 	constructor(program: tt.Program, symbols: Symbols, search: FindInSiblingClassSearch<T>);
 	constructor(program: tt.Program, symbols: Symbols, classDeclaration: tt.ClassDeclaration, extendsSymbol: tt.Symbol, declaration: T, stateProvider: StateProvider);
 	constructor(program: tt.Program, symbols: Symbols, classDeclarationOrSearch: tt.ClassDeclaration | FindInSiblingClassSearch<T>, extendsSymbol?: tt.Symbol, declaration?: T, stateProvider?: StateProvider) {
+		logger.debug(`>>> Entering constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},extendsSymbol=${extendsSymbol},declaration=${declaration},stateProvider=${stateProvider})`);
 		if (classDeclarationOrSearch instanceof FindInSiblingClassSearch) {
 			const search = classDeclarationOrSearch as FindInSiblingClassSearch<T>;
 			const methodDeclaration = Search.getNodeInProgram(program, search.declaration);
 			super(program, symbols, methodDeclaration, search.stateProvider);
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},extendsSymbol=${extendsSymbol},declaration=${declaration},stateProvider=${stateProvider}): methodDeclaration → ${methodDeclaration}`);
 			this.classDeclaration = Search.getNodeInProgram(program, search.classDeclaration);
 			const declarations = search.extendsSymbol.declarations;
 			if (declarations === undefined || declarations.length === 0) {
@@ -160,6 +180,7 @@ abstract class FindInSiblingClassSearch<T extends tt.MethodDeclaration | tt.Cons
 			for (const declaration of declarations) {
 				if (ts.isClassDeclaration(declaration)) {
 					const heritageClause = ClassDeclarations.getExtendsClause(declaration);
+					logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},extendsSymbol=${extendsSymbol},declaration=${declaration},stateProvider=${stateProvider}): heritageClause → ${heritageClause}`);
 					if (heritageClause === undefined || heritageClause.types.length === 0) {
 						throw new Error('No extends clause found');
 					}
@@ -178,6 +199,8 @@ abstract class FindInSiblingClassSearch<T extends tt.MethodDeclaration | tt.Cons
 			super(program, symbols, declaration!, stateProvider!);
 			this.classDeclaration = classDeclarationOrSearch;
 			this.extendsSymbol = extendsSymbol!;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},extendsSymbol=${extendsSymbol},declaration=${declaration},stateProvider=${stateProvider}): this.extendsSymbol → ${this.extendsSymbol}`);
+			logger.debug(`<<< Exiting constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},extendsSymbol=${extendsSymbol},declaration=${declaration},stateProvider=${stateProvider})`);
 		}
 	}
 
@@ -227,12 +250,16 @@ class PrivateMethodBlueprintSearch extends FindInSiblingClassSearch<tt.MethodDec
 
 	public with(program: tt.Program): PrivateMethodBlueprintSearch {
 		if (program === this.program) {
+			logger.debug(`>>> Entering with(program=${program})`);
+		logger.debug(`<<< Exiting with(program=${program})`);
 			return this;
 		}
 		return new PrivateMethodBlueprintSearch(program, new Symbols(program), this);
 	}
 
 	protected getMemberName(): tt.__String {
+		logger.debug('>>> Entering getMemberName()');
+		logger.debug('<<< Exiting getMemberName()');
 		return ts.escapeLeadingUnderscores(this.declaration.name.getText());
 	}
 }
@@ -245,10 +272,12 @@ class FindMethodInSubclassSearch extends MethodBlueprintSearch {
 	constructor(program: tt.Program, symbols: Symbols, search: FindMethodInSubclassSearch);
 	constructor(program: tt.Program, symbols: Symbols, classDeclaration: tt.ClassDeclaration, declaration: tt.MethodDeclaration, startClass: tt.Symbol, stateProvider: StateProvider);
 	constructor(program: tt.Program, symbols: Symbols, classDeclarationOrSearch: tt.ClassDeclaration | FindMethodInSubclassSearch, declaration?: tt.MethodDeclaration, startClass?: tt.Symbol, stateProvider?: StateProvider) {
+		logger.debug(`>>> Entering constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},startClass=${startClass},stateProvider=${stateProvider})`);
 		if (classDeclarationOrSearch instanceof FindMethodInSubclassSearch) {
 			const search = classDeclarationOrSearch as FindMethodInSubclassSearch;
 			const declaration = Search.getNodeInProgram(program, search.declaration);
 			super(program, symbols, declaration, search.stateProvider);
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},startClass=${startClass},stateProvider=${stateProvider}): declaration → ${declaration}`);
 			this.classDeclaration = Search.getNodeInProgram(program, search.classDeclaration);
 			const startClass = search.startClass;
 			const declarations = startClass.declarations;
@@ -273,6 +302,8 @@ class FindMethodInSubclassSearch extends MethodBlueprintSearch {
 			super(program, symbols, declaration!, stateProvider!);
 			this.classDeclaration = classDeclarationOrSearch;
 			this.startClass = startClass!;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},startClass=${startClass},stateProvider=${stateProvider}): this.startClass → ${this.startClass}`);
+			logger.debug(`<<< Exiting constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},startClass=${startClass},stateProvider=${stateProvider})`);
 		}
 	}
 
@@ -324,10 +355,12 @@ class FindMethodInHierarchySearch extends MethodBlueprintSearch {
 	constructor(program: tt.Program, symbols: Symbols, search: FindMethodInHierarchySearch);
 	constructor(program: tt.Program, symbols: Symbols, classDeclaration: tt.ClassDeclaration, declaration: tt.MethodDeclaration, typesToCheck: tt.Symbol[], stateProvider: StateProvider);
 	constructor(program: tt.Program, symbols: Symbols, classDeclarationOrSearch: tt.ClassDeclaration | FindMethodInHierarchySearch, declaration?: tt.MethodDeclaration, typesToCheck?: tt.Symbol[], stateProvider?: StateProvider) {
+		logger.debug(`>>> Entering constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},typesToCheck=${typesToCheck},stateProvider=${stateProvider})`);
 		if (classDeclarationOrSearch instanceof FindMethodInHierarchySearch) {
 			const search = classDeclarationOrSearch as FindMethodInHierarchySearch;
 			const declaration = Search.getNodeInProgram(program, search.declaration);
 			super(program, symbols, declaration, search.stateProvider);
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},typesToCheck=${typesToCheck},stateProvider=${stateProvider}): declaration → ${declaration}`);
 			this.classDeclaration = Search.getNodeInProgram(program, search.classDeclaration);
 			const typesToCheck: tt.Symbol[] = [];
 			for (const symbolToCheck of search.typesToCheck) {
@@ -356,6 +389,8 @@ class FindMethodInHierarchySearch extends MethodBlueprintSearch {
 			super(program, symbols, declaration!, stateProvider!);
 			this.classDeclaration = classDeclarationOrSearch;
 			this.typesToCheck = typesToCheck!;
+			logger.debug(`constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},typesToCheck=${typesToCheck},stateProvider=${stateProvider}): this.typesToCheck → ${this.typesToCheck}`);
+			logger.debug(`<<< Exiting constructor(program=${program},symbols=${symbols},classDeclarationOrSearch=${classDeclarationOrSearch},declaration=${declaration},typesToCheck=${typesToCheck},stateProvider=${stateProvider})`);
 		}
 	}
 
@@ -431,11 +466,15 @@ abstract class SimilarPropertyRunnable<T extends tt.MethodDeclaration | tt.Const
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, declaration: T, priority: number = Priorities.Blueprints) {
 		super(session, languageService, context, 'SimilarPropertyRunnable', declaration, priority, ComputeCost.High);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},declaration=${declaration},priority=${priority})`);
 	}
 
 	protected override createRunnableResult(result: ContextResult): RunnableResult {
+		logger.debug(`>>> Entering createRunnableResult(result=${result})`);
 		const scope = this.getCacheScope();
+		logger.debug(`createRunnableResult(result=${result}): scope → ${scope}`);
 		const cacheInfo: CacheInfo | undefined = scope !== undefined ? { emitMode: EmitMode.ClientBased, scope } : undefined;
+		logger.debug(`<<< Exiting createRunnableResult(result=${result})`);
 		return result.createRunnableResult(this.id, this.priority, SpeculativeKind.emit, cacheInfo);
 	}
 
@@ -463,9 +502,12 @@ class SimilarMethodRunnable extends SimilarPropertyRunnable<tt.MethodDeclaration
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, declaration: tt.MethodDeclaration) {
 		super(session, languageService, context, declaration);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},declaration=${declaration})`);
 	}
 
 	protected override createSearch(): Search<tt.ClassDeclaration> | undefined {
+		logger.debug('>>> Entering createSearch()');
+		logger.debug('<<< Exiting createSearch()');
 		return MethodBlueprintSearch.create(this.getProgram(), this.symbols, this.declaration, this.session);
 	}
 }
@@ -484,22 +526,28 @@ abstract class ClassPropertyContextProvider<T extends tt.MethodDeclaration | tt.
 
 	protected getTypeExcludes(languageService: tt.LanguageService, context: RequestContext): Set<tt.Symbol> {
 		const result = new Set<tt.Symbol>();
+		logger.debug(`getTypeExcludes(languageService=${languageService},context=${context}): result → ${result}`);
 		const classDeclaration = this.declaration.parent;
 		if (ts.isClassDeclaration(classDeclaration) && classDeclaration.heritageClauses !== undefined && classDeclaration.heritageClauses.length > 0) {
+			logger.debug(`>>> Entering getTypeExcludes(languageService=${languageService},context=${context})`);
 			const program = languageService.getProgram();
 			if (program !== undefined) {
+				logger.debug(`getTypeExcludes(languageService=${languageService},context=${context}): program → ${program}`);
 				const symbols = context.getSymbols(program);
+				logger.debug(`getTypeExcludes(languageService=${languageService},context=${context}): symbols → ${symbols}`);
 				for (const heritageClause of classDeclaration.heritageClauses) {
 					if (heritageClause.token !== ts.SyntaxKind.ExtendsKeyword) {
 						continue;
 					}
 					for (const type of heritageClause.types) {
 						const symbol = symbols.getLeafSymbolAtLocation(type.expression);
+						logger.debug(`getTypeExcludes(languageService=${languageService},context=${context}): symbol → ${symbol}`);
 						if (symbol !== undefined && Symbols.isClass(symbol)) {
 							return result.add(symbol);
 						}
 					}
 				}
+			logger.debug(`<<< Exiting getTypeExcludes(languageService=${languageService},context=${context})`);
 			}
 		}
 		return result;
@@ -513,9 +561,12 @@ class PropertiesTypeRunnable extends AbstractContextRunnable {
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, declaration: tt.MethodDeclaration | tt.ConstructorDeclaration | tt.GetAccessorDeclaration | tt.SetAccessorDeclaration, priority: number = Priorities.Properties) {
 		super(session, languageService, context, 'PropertiesTypeRunnable', SnippetLocation.Secondary, priority, ComputeCost.Medium);
 		this.declaration = declaration;
+		logger.debug(`constructor(session=${session},languageService=${languageService},context=${context},declaration=${declaration},priority=${priority}): this.declaration → ${this.declaration}`);
 	}
 
 	public override getActiveSourceFile(): tt.SourceFile {
+		logger.debug('>>> Entering getActiveSourceFile()');
+		logger.debug('<<< Exiting getActiveSourceFile()');
 		return this.declaration.getSourceFile();
 	}
 
@@ -562,6 +613,8 @@ class PropertiesTypeRunnable extends AbstractContextRunnable {
 
 	private handleMember(_result: RunnableResult, symbol: tt.Symbol, symbols: Symbols, flags: tt.ModifierFlags): boolean {
 		if (!Symbols.hasModifierFlags(symbol, flags)) {
+			logger.debug(`>>> Entering handleMember(_result=${_result},symbol=${symbol},symbols=${symbols},flags=${flags})`);
+			logger.debug(`<<< Exiting handleMember(_result=${_result},symbol=${symbol},symbols=${symbols},flags=${flags})`);
 			return true;
 		}
 
@@ -581,6 +634,7 @@ class PropertiesTypeRunnable extends AbstractContextRunnable {
 	private static readonly NoEmitData: readonly [tt.Symbol | undefined, string | undefined] = Object.freeze<[tt.Symbol | undefined, string | undefined]>([undefined, undefined]);
 	private *getEmitMemberData(symbol: tt.Symbol, symbols: Symbols): IterableIterator<readonly [tt.Symbol | undefined, string | undefined]> {
 		if (Symbols.isProperty(symbol)) {
+			logger.debug(`>>> Entering getEmitMemberData(symbol=${symbol},symbols=${symbols})`);
 			const type = symbols.getTypeChecker().getTypeOfSymbol(symbol);
 			let typeSymbol = type.symbol;
 			if (typeSymbol === undefined) {
@@ -598,12 +652,14 @@ class PropertiesTypeRunnable extends AbstractContextRunnable {
 			return;
 		} else if (Symbols.isMethod(symbol)) {
 			const type = symbols.getTypeChecker().getTypeOfSymbol(symbol);
+			logger.debug(`getEmitMemberData(symbol=${symbol},symbols=${symbols}): type → ${type}`);
 			const signatures = type.getCallSignatures();
 			if (signatures.length === 0) {
 				return;
 			}
 			for (const signature of signatures) {
 				let typeSymbol = signature.getReturnType().symbol;
+				logger.debug(`getEmitMemberData(symbol=${symbol},symbols=${symbols}): typeSymbol → ${typeSymbol}`);
 				if (typeSymbol === undefined) {
 					yield PropertiesTypeRunnable.NoEmitData;
 				}
@@ -616,6 +672,7 @@ class PropertiesTypeRunnable extends AbstractContextRunnable {
 					}
 				}
 				yield [typeSymbol, name];
+				logger.debug(`getEmitMemberData(symbol=${symbol},symbols=${symbols}): declaration → ${declaration}`);
 			}
 		}
 		return;

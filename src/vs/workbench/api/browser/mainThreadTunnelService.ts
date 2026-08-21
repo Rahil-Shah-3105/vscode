@@ -11,6 +11,7 @@ import { IRemoteExplorerService, PORT_AUTO_FORWARD_SETTING, PORT_AUTO_SOURCE_SET
 import { ITunnelProvider, ITunnelService, TunnelCreationOptions, TunnelProviderFeatures, TunnelOptions, RemoteTunnel, ProvidedPortAttributes, PortAttributesProvider, TunnelProtocol } from '../../../platform/tunnel/common/tunnel.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import type { TunnelDescription } from '../../../platform/remote/common/remoteAuthorityResolver.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INotificationService, Severity } from '../../../platform/notification/common/notification.js';
 import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
 import { ILogService } from '../../../platform/log/common/log.js';
@@ -44,6 +45,8 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	}
 
 	private processFindingEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering processFindingEnabled()');
+		consoleObservableLogger.debug('<<< Exiting processFindingEnabled()');
 		return (!!this.configurationService.getValue(PORT_AUTO_FORWARD_SETTING) || this.tunnelService.hasTunnelProvider)
 			&& (this.configurationService.getValue(PORT_AUTO_SOURCE_SETTING) !== PORT_AUTO_SOURCE_SETTING_OUTPUT);
 	}
@@ -51,6 +54,8 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	async $setRemoteTunnelService(processId: number): Promise<void> {
 		this.remoteExplorerService.namedProcesses.set(processId, 'Code Extension Host');
 		if (this.remoteExplorerService.portsFeaturesEnabled === PortsEnablement.AdditionalFeatures) {
+			consoleObservableLogger.debug(`>>> Entering $setRemoteTunnelService(processId=${processId})`);
+			consoleObservableLogger.debug(`<<< Exiting $setRemoteTunnelService(processId=${processId})`);
 			this._proxy.$registerCandidateFinder(this.processFindingEnabled());
 		} else {
 			this._register(this.remoteExplorerService.onEnabledPortsFeatures(() => this._proxy.$registerCandidateFinder(this.processFindingEnabled())));
@@ -77,7 +82,9 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	}
 
 	async $unregisterPortsAttributesProvider(providerHandle: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $unregisterPortsAttributesProvider(providerHandle=${providerHandle})`);
 		this.portsAttributesProviders.delete(providerHandle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterPortsAttributesProvider(providerHandle=${providerHandle})`);
 	}
 
 	async providePortAttributes(ports: number[], pid: number | undefined, commandLine: string | undefined, token: CancellationToken): Promise<ProvidedPortAttributes[]> {
@@ -112,6 +119,7 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 			elevateIfNeeded: false
 		});
 		if (!tunnel || (typeof tunnel === 'string')) {
+			consoleObservableLogger.debug(`>>> Entering $openTunnel(tunnelOptions=${tunnelOptions},source=${source})`);
 			return undefined;
 		}
 		if (!this.elevateionRetry
@@ -127,6 +135,9 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	}
 
 	private async elevationPrompt(tunnelOptions: TunnelOptions, tunnel: RemoteTunnel, source: string) {
+		consoleObservableLogger.debug(`>>> Entering elevationPrompt(tunnelOptions=${tunnelOptions},tunnel=${tunnel},source=${source})`);
+		consoleObservableLogger.debug(`elevationPrompt(tunnelOptions=${tunnelOptions},tunnel=${tunnel},source=${source}): this.elevateionRetry → ${this.elevateionRetry}`);
+		consoleObservableLogger.debug(`<<< Exiting elevationPrompt(tunnelOptions=${tunnelOptions},tunnel=${tunnel},source=${source})`);
 		return this.notificationService.prompt(Severity.Info,
 			nls.localize('remote.tunnel.openTunnel', "The extension {0} has forwarded port {1}. You'll need to run as superuser to use port {2} locally.", source, tunnelOptions.remoteAddress.port, tunnelOptions.localAddressPort),
 			[{
@@ -150,11 +161,14 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	}
 
 	async $closeTunnel(remote: { host: string; port: number }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $closeTunnel(remote=${remote})`);
+		consoleObservableLogger.debug(`<<< Exiting $closeTunnel(remote=${remote})`);
 		return this.remoteExplorerService.close(remote, TunnelCloseReason.Other);
 	}
 
 	async $getTunnels(): Promise<TunnelDescription[]> {
 		return (await this.tunnelService.tunnels).map(tunnel => {
+		consoleObservableLogger.debug('>>> Entering $getTunnels()');
 			return {
 				remoteAddress: { port: tunnel.tunnelRemotePort, host: tunnel.tunnelRemoteHost },
 				localAddress: tunnel.localAddress,
@@ -165,15 +179,19 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	}
 
 	async $onFoundNewCandidates(candidates: CandidatePort[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $onFoundNewCandidates(candidates=${candidates})`);
 		this.remoteExplorerService.onFoundNewCandidates(candidates);
+		consoleObservableLogger.debug(`<<< Exiting $onFoundNewCandidates(candidates=${candidates})`);
 	}
 
 	async $setTunnelProvider(features: TunnelProviderFeatures | undefined, isResolver: boolean): Promise<void> {
 		const tunnelProvider: ITunnelProvider = {
 			forwardPort: (tunnelOptions: TunnelOptions, tunnelCreationOptions: TunnelCreationOptions) => {
+				consoleObservableLogger.debug(`>>> Entering $setTunnelProvider(features=${features},isResolver=${isResolver})`);
 				const forward = this._proxy.$forwardPort(tunnelOptions, tunnelCreationOptions);
 				return forward.then(tunnelOrError => {
 					if (!tunnelOrError) {
+						consoleObservableLogger.debug(`$setTunnelProvider(features=${features},isResolver=${isResolver}): forward → ${forward}`);
 						return undefined;
 					} else if (typeof tunnelOrError === 'string') {
 						return tunnelOrError;
@@ -190,6 +208,7 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 						privacy: tunnel.privacy,
 						protocol: tunnel.protocol ?? TunnelProtocol.Http,
 						dispose: async (silent?: boolean) => {
+							consoleObservableLogger.debug(`<<< Exiting $setTunnelProvider(features=${features},isResolver=${isResolver})`);
 							this.logService.trace(`ForwardedPorts: (MainThreadTunnelService) Closing tunnel from tunnel provider: ${tunnel?.remoteAddress.host}:${tunnel?.remoteAddress.port}`);
 							return this._proxy.$closeTunnel({ host: tunnel.remoteAddress.host, port: tunnel.remoteAddress.port }, silent);
 						}
@@ -208,11 +227,14 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	}
 
 	async $hasTunnelProvider(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering $hasTunnelProvider()');
+		consoleObservableLogger.debug('<<< Exiting $hasTunnelProvider()');
 		return this.tunnelService.hasTunnelProvider;
 	}
 
 	async $setCandidateFilter(): Promise<void> {
 		this.remoteExplorerService.setCandidateFilter((candidates: CandidatePort[]): Promise<CandidatePort[]> => {
+			consoleObservableLogger.debug('>>> Entering $setCandidateFilter()');
 			return this._proxy.$applyCandidateFilter(candidates);
 		});
 	}
@@ -220,6 +242,7 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 	async $setCandidatePortSource(source: CandidatePortSource): Promise<void> {
 		// Must wait for the remote environment before trying to set settings there.
 		this.remoteAgentService.getEnvironment().then(() => {
+			consoleObservableLogger.debug(`>>> Entering $setCandidatePortSource(source=${source})`);
 			switch (source) {
 				case CandidatePortSource.None: {
 					Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration)
@@ -237,6 +260,8 @@ export class MainThreadTunnelService extends Disposable implements MainThreadTun
 					break;
 				}
 				default: // Do nothing, the defaults for these settings should be used.
+			consoleObservableLogger.error(`Exception in $setCandidatePortSource(source=${source}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting $setCandidatePortSource(source=${source})`);
 			}
 		}).catch(() => {
 			// The remote failed to get setup. Errors from that area will already be surfaced to the user.

@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ namespace RemoteRepositories {
 
 	function getRemoteExtension(): Extension<RemoteHubApi> {
 		if (remoteHub !== undefined) {
+			logger.debug('>>> Entering getRemoteExtension()');
+			logger.debug('<<< Exiting getRemoteExtension()');
 			return remoteHub;
 		}
 
@@ -35,6 +38,8 @@ namespace RemoteRepositories {
 	}
 
 	export function getApi(): Thenable<RemoteHubApi> {
+		logger.debug('>>> Entering getApi()');
+		logger.debug('<<< Exiting getApi()');
 		return getRemoteExtension().activate();
 	}
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { Event } from '../../../base/common/event.js';
 import { IDisposable } from '../../../base/common/lifecycle.js';
@@ -139,7 +140,9 @@ export interface IWindowState {
 }
 
 export const defaultWindowState = function (mode = WindowMode.Normal, hasWorkspace = false): IWindowState {
+	consoleObservableLogger.debug(`>>> Entering defaultWindowState(mode=${mode},hasWorkspace=${hasWorkspace})`);
 	const size = hasWorkspace ? DEFAULT_WORKSPACE_WINDOW_SIZE : DEFAULT_EMPTY_WINDOW_SIZE;
+	consoleObservableLogger.debug(`<<< Exiting defaultWindowState(mode=${mode},hasWorkspace=${hasWorkspace})`);
 	return {
 		width: size.width,
 		height: size.height,
@@ -148,6 +151,7 @@ export const defaultWindowState = function (mode = WindowMode.Normal, hasWorkspa
 };
 
 export const defaultAuxWindowState = function (): IWindowState {
+consoleObservableLogger.debug('>>> Entering defaultAuxWindowState()');
 
 	// Auxiliary windows are being created from a `window.open` call
 	// that sets `windowFeatures` that encode the desired size and
@@ -159,9 +163,12 @@ export const defaultAuxWindowState = function (): IWindowState {
 	const width = DEFAULT_AUX_WINDOW_SIZE.width;
 	const height = DEFAULT_AUX_WINDOW_SIZE.height;
 	const workArea = electron.screen.getPrimaryDisplay().workArea;
+	consoleObservableLogger.debug(`defaultAuxWindowState(): workArea → ${workArea}`);
 	const x = Math.max(workArea.x + (workArea.width / 2) - (width / 2), 0);
+	consoleObservableLogger.debug(`defaultAuxWindowState(): x → ${x}`);
 	const y = Math.max(workArea.y + (workArea.height / 2) - (height / 2), 0);
 
+	consoleObservableLogger.debug('<<< Exiting defaultAuxWindowState()');
 	return {
 		x,
 		y,

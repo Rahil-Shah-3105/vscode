@@ -23,6 +23,7 @@ import { InjectedText } from '../../common/modelLineProjectionData.js';
 import { Mutable } from '../../../base/common/types.js';
 import { Lazy } from '../../../base/common/lazy.js';
 import type { ViewLinesGpu } from '../viewParts/viewLinesGpu/viewLinesGpu.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const enum HitTestResultType {
 	Unknown,
@@ -249,9 +250,11 @@ export class HitTestContext {
 	private readonly _viewHelper: IPointerHandlerHelper;
 
 	constructor(context: ViewContext, viewHelper: IPointerHandlerHelper, lastRenderData: PointerHandlerLastRenderData) {
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},viewHelper=${viewHelper},lastRenderData=${lastRenderData})`);
 		this.viewModel = context.viewModel;
 		const options = context.configuration.options;
 		this.layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`constructor(context=${context},viewHelper=${viewHelper},lastRenderData=${lastRenderData}): this.viewModel → ${this.viewModel}`);
 		this.viewDomNode = viewHelper.viewDomNode;
 		this.viewLinesGpu = viewHelper.viewLinesGpu;
 		this.lineHeight = options.get(EditorOption.lineHeight);
@@ -259,6 +262,8 @@ export class HitTestContext {
 		this.typicalHalfwidthCharacterWidth = options.get(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
 		this.lastRenderData = lastRenderData;
 		this._context = context;
+		consoleObservableLogger.debug(`constructor(context=${context},viewHelper=${viewHelper},lastRenderData=${lastRenderData}): this.viewDomNode → ${this.viewDomNode}`);
+		consoleObservableLogger.debug(`constructor(context=${context},viewHelper=${viewHelper},lastRenderData=${lastRenderData}): this._viewHelper → ${this._viewHelper}`);
 		this._viewHelper = viewHelper;
 	}
 

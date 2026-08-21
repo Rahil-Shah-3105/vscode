@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,11 +19,13 @@ let _hookTypeToClaudeName: Map<HookType, string> | undefined;
 
 function getHookTypeToClaudeNameMap(): Map<HookType, string> {
 	if (!_hookTypeToClaudeName) {
+		consoleObservableLogger.debug('>>> Entering getHookTypeToClaudeNameMap()');
 		_hookTypeToClaudeName = new Map();
 		for (const [claudeName, hookType] of Object.entries(HOOKS_BY_TARGET[Target.Claude])) {
 			_hookTypeToClaudeName.set(hookType, claudeName);
 		}
 	}
+	consoleObservableLogger.debug(`getHookTypeToClaudeNameMap(): _hookTypeToClaudeName → ${_hookTypeToClaudeName}`);
 	return _hookTypeToClaudeName;
 }
 
@@ -30,6 +33,8 @@ function getHookTypeToClaudeNameMap(): Map<HookType, string> {
  * Resolves a Claude hook type name to our abstract HookType.
  */
 export function resolveClaudeHookType(name: string): HookType | undefined {
+	consoleObservableLogger.debug(`>>> Entering resolveClaudeHookType(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveClaudeHookType(name=${name})`);
 	return HOOKS_BY_TARGET[Target.Claude][name];
 }
 
@@ -38,6 +43,8 @@ export function resolveClaudeHookType(name: string): HookType | undefined {
  * Returns undefined if the hook type is not supported in Claude.
  */
 export function getClaudeHookTypeName(hookType: HookType): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getClaudeHookTypeName(hookType=${hookType})`);
+	consoleObservableLogger.debug(`<<< Exiting getClaudeHookTypeName(hookType=${hookType})`);
 	return getHookTypeToClaudeNameMap().get(hookType);
 }
 

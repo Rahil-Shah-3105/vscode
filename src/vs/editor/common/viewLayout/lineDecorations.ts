@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Constants } from '../../../base/common/uint.js';
 import { InlineDecoration, InlineDecorationType } from '../viewModel/inlineDecorations.js';
 import { LinePartMetadata } from './linePart.js';
@@ -20,6 +21,8 @@ export class LineDecoration {
 	}
 
 	private static _equals(a: LineDecoration, b: LineDecoration): boolean {
+		consoleObservableLogger.debug(`>>> Entering _equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _equals(a=${a},b=${b})`);
 		return (
 			a.startColumn === b.startColumn
 			&& a.endColumn === b.endColumn
@@ -32,6 +35,8 @@ export class LineDecoration {
 		const aLen = a.length;
 		const bLen = b.length;
 		if (aLen !== bLen) {
+			consoleObservableLogger.debug(`>>> Entering equalsArr(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting equalsArr(a=${a},b=${b})`);
 			return false;
 		}
 		for (let i = 0; i < aLen; i++) {
@@ -44,6 +49,8 @@ export class LineDecoration {
 
 	public static extractWrapped(arr: LineDecoration[], startOffset: number, endOffset: number): LineDecoration[] {
 		if (arr.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering extractWrapped(arr=${arr},startOffset=${startOffset},endOffset=${endOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting extractWrapped(arr=${arr},startOffset=${startOffset},endOffset=${endOffset})`);
 			return arr;
 		}
 		const startColumn = startOffset + 1;
@@ -62,11 +69,14 @@ export class LineDecoration {
 
 	public static filter(lineDecorations: InlineDecoration[], lineNumber: number, minLineColumn: number, maxLineColumn: number): LineDecoration[] {
 		if (lineDecorations.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering filter(lineDecorations=${lineDecorations},lineNumber=${lineNumber},minLineColumn=${minLineColumn},maxLineColumn=${maxLineColumn})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(lineDecorations=${lineDecorations},lineNumber=${lineNumber},minLineColumn=${minLineColumn},maxLineColumn=${maxLineColumn})`);
 			return [];
 		}
 
 		const result: LineDecoration[] = [];
 		let resultLen = 0;
+		consoleObservableLogger.debug(`filter(lineDecorations=${lineDecorations},lineNumber=${lineNumber},minLineColumn=${minLineColumn},maxLineColumn=${maxLineColumn}): resultLen → ${resultLen}`);
 
 		for (let i = 0, len = lineDecorations.length; i < len; i++) {
 			const d = lineDecorations[i];
@@ -83,7 +93,9 @@ export class LineDecoration {
 			}
 
 			const startColumn = (range.startLineNumber === lineNumber ? range.startColumn : minLineColumn);
+			consoleObservableLogger.debug(`filter(lineDecorations=${lineDecorations},lineNumber=${lineNumber},minLineColumn=${minLineColumn},maxLineColumn=${maxLineColumn}): startColumn → ${startColumn}`);
 			const endColumn = (range.endLineNumber === lineNumber ? range.endColumn : maxLineColumn);
+			consoleObservableLogger.debug(`filter(lineDecorations=${lineDecorations},lineNumber=${lineNumber},minLineColumn=${minLineColumn},maxLineColumn=${maxLineColumn}): endColumn → ${endColumn}`);
 
 			result[resultLen++] = new LineDecoration(startColumn, endColumn, d.inlineClassName, d.type);
 		}
@@ -92,12 +104,16 @@ export class LineDecoration {
 	}
 
 	private static _typeCompare(a: InlineDecorationType, b: InlineDecorationType): number {
+		consoleObservableLogger.debug(`>>> Entering _typeCompare(a=${a},b=${b})`);
 		const ORDER = [2, 0, 1, 3];
+		consoleObservableLogger.debug(`<<< Exiting _typeCompare(a=${a},b=${b})`);
 		return ORDER[a] - ORDER[b];
 	}
 
 	public static compare(a: LineDecoration, b: LineDecoration): number {
 		if (a.startColumn !== b.startColumn) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			return a.startColumn - b.startColumn;
 		}
 
@@ -106,6 +122,7 @@ export class LineDecoration {
 		}
 
 		const typeCmp = LineDecoration._typeCompare(a.type, b.type);
+		consoleObservableLogger.debug(`compare(a=${a},b=${b}): typeCmp → ${typeCmp}`);
 		if (typeCmp !== 0) {
 			return typeCmp;
 		}
@@ -129,6 +146,7 @@ export class DecorationSegment {
 		this.endOffset = endOffset;
 		this.className = className;
 		this.metadata = metadata;
+		consoleObservableLogger.debug(`constructor(): this.stopOffsets → ${this.stopOffsets}`);
 	}
 }
 
@@ -147,7 +165,10 @@ class Stack {
 
 	private static _metadata(metadata: number[]): number {
 		let result = 0;
+		consoleObservableLogger.debug(`_metadata(metadata=${metadata}): result → ${result}`);
 		for (let i = 0, len = metadata.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _metadata(metadata=${metadata})`);
+			consoleObservableLogger.debug(`<<< Exiting _metadata(metadata=${metadata})`);
 			result |= metadata[i];
 		}
 		return result;
@@ -156,6 +177,7 @@ class Stack {
 	public consumeLowerThan(maxStopOffset: number, nextStartOffset: number, result: DecorationSegment[]): number {
 
 		while (this.count > 0 && this.stopOffsets[0] < maxStopOffset) {
+			consoleObservableLogger.debug(`>>> Entering consumeLowerThan(maxStopOffset=${maxStopOffset},nextStartOffset=${nextStartOffset},result=${result})`);
 			let i = 0;
 
 			// Take all equal stopping offsets
@@ -171,6 +193,7 @@ class Stack {
 			this.stopOffsets.splice(0, i + 1);
 			this.classNames.splice(0, i + 1);
 			this.metadata.splice(0, i + 1);
+			consoleObservableLogger.debug(`<<< Exiting consumeLowerThan(maxStopOffset=${maxStopOffset},nextStartOffset=${nextStartOffset},result=${result})`);
 			this.count -= (i + 1);
 		}
 
@@ -179,6 +202,7 @@ class Stack {
 			nextStartOffset = maxStopOffset;
 		}
 
+		consoleObservableLogger.debug(`consumeLowerThan(maxStopOffset=${maxStopOffset},nextStartOffset=${nextStartOffset},result=${result}): nextStartOffset → ${nextStartOffset}`);
 		return nextStartOffset;
 	}
 
@@ -210,13 +234,17 @@ export class LineDecorationsNormalizer {
 	 */
 	public static normalize(lineContent: string, lineDecorations: LineDecoration[]): DecorationSegment[] {
 		if (lineDecorations.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering normalize(lineContent=${lineContent},lineDecorations=${lineDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting normalize(lineContent=${lineContent},lineDecorations=${lineDecorations})`);
 			return [];
 		}
 
 		const result: DecorationSegment[] = [];
 
 		const stack = new Stack();
+		consoleObservableLogger.debug(`normalize(lineContent=${lineContent},lineDecorations=${lineDecorations}): stack → ${stack}`);
 		let nextStartOffset = 0;
+		consoleObservableLogger.debug(`normalize(lineContent=${lineContent},lineDecorations=${lineDecorations}): nextStartOffset → ${nextStartOffset}`);
 
 		for (let i = 0, len = lineDecorations.length; i < len; i++) {
 			const d = lineDecorations[i];
@@ -231,6 +259,7 @@ export class LineDecorationsNormalizer {
 						: 0
 			);
 
+			consoleObservableLogger.debug(`normalize(lineContent=${lineContent},lineDecorations=${lineDecorations}): metadata → ${metadata}`);
 			// If the position would end up in the middle of a high-low surrogate pair, we move it to before the pair
 			if (startColumn > 1) {
 				const charCodeBefore = lineContent.charCodeAt(startColumn - 2);
@@ -241,6 +270,7 @@ export class LineDecorationsNormalizer {
 
 			if (endColumn > 1) {
 				const charCodeBefore = lineContent.charCodeAt(endColumn - 2);
+				consoleObservableLogger.debug(`normalize(lineContent=${lineContent},lineDecorations=${lineDecorations}): charCodeBefore → ${charCodeBefore}`);
 				if (strings.isHighSurrogate(charCodeBefore)) {
 					endColumn--;
 				}

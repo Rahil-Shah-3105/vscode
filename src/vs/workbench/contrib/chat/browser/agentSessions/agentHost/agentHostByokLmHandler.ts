@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -112,8 +113,10 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 			let usage: IByokLmChatResult['usage'];
 			const streaming = (async () => {
 				for await (const part of response.stream) {
+					consoleObservableLogger.debug('>>> Entering await()');
 					const parts = Array.isArray(part) ? part : [part];
 					for (const p of parts) {
+						consoleObservableLogger.debug(`await(): parts → ${parts}`);
 						if (p.type === 'text') {
 							this._appendTextOutput(output, p.value);
 						} else if (p.type === 'thinking') {
@@ -121,6 +124,7 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 								completedReasoningSummaryParts.add(p.id);
 							} else {
 								const startsNewSummaryPart = p.value.length > 0 && completedReasoningSummaryParts.delete(p.id);
+								consoleObservableLogger.debug(`await(): startsNewSummaryPart → ${startsNewSummaryPart}`);
 								this._appendReasoningOutput(output, p, startsNewSummaryPart);
 							}
 						} else if (p.type === 'tool_use') {
@@ -143,6 +147,7 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 							responseId = this._decodeStatefulMarker(p.data, request.modelId);
 						} else if (p.type === 'data' && p.mimeType === USAGE_MIME_TYPE) {
 							usage = this._decodeUsage(p.data);
+							consoleObservableLogger.debug('<<< Exiting await()');
 						}
 					}
 				}
@@ -197,11 +202,15 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 	private _resolveModelIdentifier(vendor: string, modelId: string): string | undefined {
 		const exactIdentifier = `${vendor}/${modelId}`;
 		const exactMetadata = this._languageModelsService.lookupLanguageModel(exactIdentifier);
+		consoleObservableLogger.debug(`_resolveModelIdentifier(vendor=${vendor},modelId=${modelId}): exactMetadata → ${exactMetadata}`);
 		if (exactMetadata?.isBYOK && exactMetadata.vendor === vendor) {
+			consoleObservableLogger.debug(`>>> Entering _resolveModelIdentifier(vendor=${vendor},modelId=${modelId})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveModelIdentifier(vendor=${vendor},modelId=${modelId})`);
 			return exactIdentifier;
 		}
 		for (const identifier of this._languageModelsService.getLanguageModelIds()) {
 			const metadata = this._languageModelsService.lookupLanguageModel(identifier);
+			consoleObservableLogger.debug(`_resolveModelIdentifier(vendor=${vendor},modelId=${modelId}): metadata → ${metadata}`);
 			if (metadata?.isBYOK && metadata.vendor === vendor && metadata.id === modelId) {
 				return identifier;
 			}
@@ -212,6 +221,7 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 	private _toChatMessages(request: IByokLmChatRequest): IChatMessage[] {
 		const messages: IChatMessage[] = [];
 		if (request.previousResponseId) {
+			consoleObservableLogger.debug(`>>> Entering _toChatMessages(request=${request})`);
 			messages.push({
 				role: ChatMessageRole.Assistant,
 				content: [{
@@ -229,6 +239,7 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 		}
 		for (const item of request.input) {
 			const message = this._toChatMessage(item);
+			consoleObservableLogger.debug(`_toChatMessages(request=${request}): message → ${message}`);
 			const previous = messages.at(-1);
 			if (message.role === ChatMessageRole.Assistant && previous?.role === ChatMessageRole.Assistant) {
 				messages[messages.length - 1] = {
@@ -250,6 +261,8 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 					content: this._toChatMessageParts(item.content),
 				};
 			case 'reasoning': {
+				consoleObservableLogger.debug(`>>> Entering _toChatMessageParts(parts=${parts})`);
+				consoleObservableLogger.debug(`<<< Exiting _toChatMessageParts(parts=${parts})`);
 				return {
 					role: ChatMessageRole.Assistant,
 					content: [{
@@ -285,6 +298,7 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 				};
 			case 'function_call_output':
 			case 'custom_tool_call_output':
+				consoleObservableLogger.debug(`<<< Exiting _toChatMessage(item=${item})`);
 				return {
 					role: ChatMessageRole.User,
 					content: [{
@@ -324,13 +338,16 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 			case 'image/webp':
 				return ChatImageMimeType.WEBP;
 			case 'image/bmp':
+				consoleObservableLogger.debug(`<<< Exiting _toChatImageMimeType(mimeType=${mimeType})`);
 				return ChatImageMimeType.BMP;
 		}
 	}
 
 	private _appendTextOutput(output: IByokLmOutputItem[], value: string): void {
 		const previous = output.at(-1);
+		consoleObservableLogger.debug(`_appendTextOutput(output=${output},value=${value}): previous → ${previous}`);
 		if (previous?.type === 'message') {
+			consoleObservableLogger.debug(`>>> Entering _appendTextOutput(output=${output},value=${value})`);
 			output[output.length - 1] = {
 				...previous,
 				content: [{ type: 'text', text: previous.content.map(part => part.text).join('') + value }],
@@ -342,10 +359,14 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 
 	private _appendReasoningOutput(output: IByokLmOutputItem[], part: Extract<IChatMessagePart, { type: 'thinking' }>, startsNewSummaryPart: boolean): void {
 		if (part.metadata?.vscode_reasoning_done === true) {
+			consoleObservableLogger.debug(`>>> Entering _appendReasoningOutput(output=${output},part=${part},startsNewSummaryPart=${startsNewSummaryPart})`);
+			consoleObservableLogger.debug(`<<< Exiting _appendReasoningOutput(output=${output},part=${part},startsNewSummaryPart=${startsNewSummaryPart})`);
 			return;
 		}
 		const summary = Array.isArray(part.value) ? part.value : [part.value];
+		consoleObservableLogger.debug(`_appendReasoningOutput(output=${output},part=${part},startsNewSummaryPart=${startsNewSummaryPart}): summary → ${summary}`);
 		const encryptedContent = this._encodeReasoningMetadata(part.metadata);
+		consoleObservableLogger.debug(`_appendReasoningOutput(output=${output},part=${part},startsNewSummaryPart=${startsNewSummaryPart}): encryptedContent → ${encryptedContent}`);
 		const reasoning: IByokLmReasoningItem = {
 			type: 'reasoning',
 			id: part.id,
@@ -354,6 +375,7 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 			metadata: part.metadata,
 		};
 		const previous = output.at(-1);
+		consoleObservableLogger.debug(`_appendReasoningOutput(output=${output},part=${part},startsNewSummaryPart=${startsNewSummaryPart}): previous → ${previous}`);
 		if (previous?.type === 'reasoning' && previous.id === reasoning.id) {
 			output[output.length - 1] = {
 				...previous,
@@ -370,6 +392,8 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 
 	private _mergeReasoningSummary(summary: readonly string[], value: string): string[] {
 		if (summary.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _mergeReasoningSummary(summary=${summary},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _mergeReasoningSummary(summary=${summary},value=${value})`);
 			return [value];
 		}
 		return [...summary.slice(0, -1), summary[summary.length - 1] + value];
@@ -377,7 +401,10 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 
 	private _encodeReasoningMetadata(metadata: Readonly<Record<string, unknown>> | undefined): string | undefined {
 		const encryptedContent = this._stringMetadata(metadata, 'encrypted_content') ?? this._stringMetadata(metadata, 'encrypted');
+		consoleObservableLogger.debug(`_encodeReasoningMetadata(metadata=${metadata}): encryptedContent → ${encryptedContent}`);
 		if (encryptedContent) {
+			consoleObservableLogger.debug(`>>> Entering _encodeReasoningMetadata(metadata=${metadata})`);
+			consoleObservableLogger.debug(`<<< Exiting _encodeReasoningMetadata(metadata=${metadata})`);
 			return encryptedContent;
 		}
 		const continuationMetadata = {
@@ -392,9 +419,12 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 
 	private _decodeReasoningMetadata(value: string): Record<string, unknown> {
 		if (!value.startsWith(REASONING_METADATA_PREFIX)) {
+			consoleObservableLogger.debug(`>>> Entering _decodeReasoningMetadata(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting _decodeReasoningMetadata(value=${value})`);
 			return { encrypted_content: value };
 		}
 		const metadata = JSON.parse(value.slice(REASONING_METADATA_PREFIX.length));
+		consoleObservableLogger.debug(`_decodeReasoningMetadata(value=${value}): metadata → ${metadata}`);
 		if (typeof metadata !== 'object' || metadata === null || Array.isArray(metadata)) {
 			throw new Error('Invalid Agent Host BYOK reasoning metadata');
 		}
@@ -403,8 +433,11 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 
 	private _customToolInput(parameters: unknown): string {
 		if (typeof parameters === 'object' && parameters !== null) {
+			consoleObservableLogger.debug(`>>> Entering _customToolInput(parameters=${parameters})`);
 			const input = Object.getOwnPropertyDescriptor(parameters, 'input')?.value;
 			if (typeof input === 'string') {
+				consoleObservableLogger.debug(`<<< Exiting _customToolInput(parameters=${parameters})`);
+				consoleObservableLogger.debug(`_customToolInput(parameters=${parameters}): input → ${input}`);
 				return input;
 			}
 		}
@@ -413,16 +446,22 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 
 	private _decodeStatefulMarker(data: VSBuffer, expectedModelId: string): string | undefined {
 		const decoded = data.toString();
+		consoleObservableLogger.debug(`_decodeStatefulMarker(data=${data},expectedModelId=${expectedModelId}): decoded → ${decoded}`);
 		const separator = decoded.indexOf('\\');
+		consoleObservableLogger.debug(`_decodeStatefulMarker(data=${data},expectedModelId=${expectedModelId}): separator → ${separator}`);
 		if (separator === -1 || decoded.slice(0, separator) !== expectedModelId) {
+			consoleObservableLogger.debug(`>>> Entering _decodeStatefulMarker(data=${data},expectedModelId=${expectedModelId})`);
+		consoleObservableLogger.debug(`<<< Exiting _decodeStatefulMarker(data=${data},expectedModelId=${expectedModelId})`);
 			return undefined;
 		}
 		return decoded.slice(separator + 1) || undefined;
 	}
 
 	private _decodeUsage(data: VSBuffer): IByokLmChatResult['usage'] {
+		consoleObservableLogger.debug(`>>> Entering _decodeUsage(data=${data})`);
 		try {
 			const value = JSON.parse(data.toString()) as Record<string, unknown>;
+			consoleObservableLogger.debug(`_decodeUsage(data=${data}): value → ${value}`);
 			const outputDetails = typeof value.completion_tokens_details === 'object' && value.completion_tokens_details !== null
 				? value.completion_tokens_details as Record<string, unknown>
 				: undefined;
@@ -432,6 +471,11 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 				reasoningTokens: outputDetails ? this._numberProperty(outputDetails, 'reasoning_tokens') : undefined,
 			};
 		} catch {
+			consoleObservableLogger.error(`Exception in _decodeUsage(data=${data}): (no error binding)`);
+			consoleObservableLogger.debug(`_decodeUsage(data=${data}): outputDetails → ${outputDetails}`);
+			consoleObservableLogger.debug(`>>> Entering _numberProperty(value=${value},key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting _numberProperty(value=${value},key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting _decodeUsage(data=${data})`);
 			return undefined;
 		}
 	}
@@ -442,7 +486,9 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 	}
 
 	private _stringMetadata(metadata: Readonly<Record<string, unknown>> | undefined, key: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _stringMetadata(metadata=${metadata},key=${key})`);
 		const value = metadata?.[key];
+		consoleObservableLogger.debug(`<<< Exiting _stringMetadata(metadata=${metadata},key=${key})`);
 		return typeof value === 'string' ? value : undefined;
 	}
 
@@ -454,14 +500,18 @@ export class AgentHostByokLmHandler extends Disposable implements IAgentHostByok
 			case 'assistant':
 				return ChatMessageRole.Assistant;
 			case 'user':
+				consoleObservableLogger.debug(`<<< Exiting _toChatRole(role=${role})`);
 				return ChatMessageRole.User;
 		}
 	}
 
 	private _safeParseJson(json: string): unknown {
+		consoleObservableLogger.debug(`>>> Entering _safeParseJson(json=${json})`);
 		try {
 			return JSON.parse(json);
 		} catch {
+			consoleObservableLogger.error(`Exception in _safeParseJson(json=${json}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _safeParseJson(json=${json})`);
 			return {};
 		}
 	}

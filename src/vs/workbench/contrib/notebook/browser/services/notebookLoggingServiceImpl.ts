@@ -25,23 +25,33 @@ export class NotebookLoggingService extends Disposable implements INotebookLoggi
 	}
 
 	trace(category: string, output: string): void {
+		_logger.debug(`>>> Entering trace(category=${category},output=${output})`);
 		this._logger.trace(`[${category}] ${output}`);
+		_logger.debug(`<<< Exiting trace(category=${category},output=${output})`);
 	}
 
 	debug(category: string, output: string): void {
+		_logger.debug(`>>> Entering debug(category=${category},output=${output})`);
 		this._logger.debug(`[${category}] ${output}`);
+		_logger.debug(`<<< Exiting debug(category=${category},output=${output})`);
 	}
 
 	info(category: string, output: string): void {
+		_logger.debug(`>>> Entering info(category=${category},output=${output})`);
 		this._logger.info(`[${category}] ${output}`);
+		_logger.debug(`<<< Exiting info(category=${category},output=${output})`);
 	}
 
 	warn(category: string, output: string): void {
+		_logger.debug(`>>> Entering warn(category=${category},output=${output})`);
 		this._logger.warn(`[${category}] ${output}`);
+		_logger.debug(`<<< Exiting warn(category=${category},output=${output})`);
 	}
 
 	error(category: string, output: string): void {
+		_logger.debug(`>>> Entering error(category=${category},output=${output})`);
 		this._logger.error(`[${category}] ${output}`);
+		_logger.debug(`<<< Exiting error(category=${category},output=${output})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ import { registerNotebookContribution } from '../../notebookEditorExtensions.js'
 
 class InlineSegment {
 	constructor(public column: number, public text: string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(number=${number},string=${string})`);
 	}
 }
 
@@ -57,6 +59,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 
 		this._register(this.notebookExecutionStateService.onDidChangeExecution(async e => {
 			const inlineValuesSetting = this.configurationService.getValue<'on' | 'auto' | 'off'>(NotebookSetting.notebookInlineValues);
+			consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},notebookKernelService=${notebookKernelService},notebookExecutionStateService=${notebookExecutionStateService},languageFeaturesService=${languageFeaturesService},configurationService=${configurationService},debugService=${debugService}): inlineValuesSetting → ${inlineValuesSetting}`);
 			if (inlineValuesSetting === 'off') {
 				return;
 			}
@@ -70,6 +73,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 			if (!e || e.affectsConfiguration(NotebookSetting.notebookInlineValues)) {
 				if (this.configurationService.getValue<'on' | 'auto' | 'off'>(NotebookSetting.notebookInlineValues) === 'off') {
 					this.clearNotebookInlineDecorations();
+					consoleObservableLogger.debug(`<<< Exiting constructor(notebookEditor=${notebookEditor},notebookKernelService=${notebookKernelService},notebookExecutionStateService=${notebookExecutionStateService},languageFeaturesService=${languageFeaturesService},configurationService=${configurationService},debugService=${debugService})`);
 				}
 			}
 		}));
@@ -81,12 +85,16 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 		}
 
 		const cell = this.notebookEditor.getCellByHandle(event.cellHandle);
+		consoleObservableLogger.debug(`updateInlineVariables(event=${event}): cell → ${cell}`);
 		if (!cell) {
+			consoleObservableLogger.debug(`>>> Entering updateInlineVariables(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting updateInlineVariables(event=${event})`);
 			return;
 		}
 
 		// Cancel any ongoing request in this cell
 		const existingSource = this.currentCancellationTokenSources.get(cell.uri);
+		consoleObservableLogger.debug(`updateInlineVariables(event=${event}): existingSource → ${existingSource}`);
 		if (existingSource) {
 			existingSource.cancel();
 		}
@@ -105,12 +113,15 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 		}
 
 		const model = await cell.resolveTextModel();
+		consoleObservableLogger.debug(`updateInlineVariables(event=${event}): model → ${model}`);
 		if (!model) {
 			return;
 		}
 
 		const inlineValuesSetting = this.configurationService.getValue<'on' | 'auto' | 'off'>(NotebookSetting.notebookInlineValues);
+		consoleObservableLogger.debug(`updateInlineVariables(event=${event}): inlineValuesSetting → ${inlineValuesSetting}`);
 		const hasInlineValueProvider = this.languageFeaturesService.inlineValuesProvider.has(model);
+		consoleObservableLogger.debug(`updateInlineVariables(event=${event}): hasInlineValueProvider → ${hasInlineValueProvider}`);
 
 		// Skip if setting is off or if auto and no provider is registered
 		if (inlineValuesSetting === 'off' || (inlineValuesSetting === 'auto' && !hasInlineValueProvider)) {
@@ -124,16 +135,20 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 		if (hasInlineValueProvider) {
 			// use extension based provider, borrowed from https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/debug/browser/debugEditorContribution.ts#L679
 			const lastLine = model.getLineCount();
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): lastLine → ${lastLine}`);
 			const lastColumn = model.getLineMaxColumn(lastLine);
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): lastColumn → ${lastColumn}`);
 			const ctx: InlineValueContext = {
 				frameId: 0, // ignored, we won't have a stack from since not in a debug session
 				stoppedLocation: new Range(lastLine, lastColumn, lastLine, lastColumn) // executing cell by cell, so "stopped" location would just be the end of document
 			};
 
 			const providers = this.languageFeaturesService.inlineValuesProvider.ordered(model).reverse();
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): providers → ${providers}`);
 			const lineDecorations = new Map<number, InlineSegment[]>();
 
 			const fullCellRange = new Range(1, 1, lastLine, lastColumn);
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): fullCellRange → ${fullCellRange}`);
 
 			const promises = providers.flatMap(provider => Promise.resolve(provider.provideInlineValues(model, fullCellRange, ctx, token)).then(async (result) => {
 				if (!result) {
@@ -154,7 +169,9 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 					const variables = kernel.selected?.provideVariables(event.notebook, undefined, 'named', 0, token);
 					if (variables) {
 						for await (const v of variables) {
+							consoleObservableLogger.debug(`>>> Entering await(variables=${variables})`);
 							kernelVars.push(v);
+							consoleObservableLogger.debug(`<<< Exiting await(variables=${variables})`);
 						}
 					}
 				}
@@ -168,10 +185,12 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 						case 'variable': {
 							const name = (iv as InlineValueVariableLookup).variableName;
 							if (!name) {
+								consoleObservableLogger.debug(`updateInlineVariables(event=${event}): name → ${name}`);
 								continue; // skip to next var, no valid name to lookup with
 							}
 							const value = kernelVars.find(v => v.name === name)?.value;
 							if (!value) {
+								consoleObservableLogger.debug(`updateInlineVariables(event=${event}): value → ${value}`);
 								continue;
 							}
 							text = format('{0} = {1}', name, value);
@@ -198,6 +217,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 				onUnexpectedExternalError(err);
 			}));
 
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): promises → ${promises}`);
 			await Promise.all(promises);
 
 			// sort line segments and concatenate them into a decoration
@@ -223,7 +243,9 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 				return; // should not happen, a cell will be executed
 			}
 			const kernel = this.notebookKernelService.getMatchingKernel(this.notebookEditor.textModel);
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): kernel → ${kernel}`);
 			const variables = kernel?.selected?.provideVariables(event.notebook, undefined, 'named', 0, token);
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): variables → ${variables}`);
 			if (!variables) {
 				return;
 			}
@@ -245,12 +267,16 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 			}
 
 			const processedVars = new Set<string>();
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): processedVars → ${processedVars}`);
 
 			// Get both function ranges and comment ranges
 			const functionRanges = this.getFunctionRanges(document);
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): functionRanges → ${functionRanges}`);
 			const commentedRanges = this.getCommentedRanges(document);
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): commentedRanges → ${commentedRanges}`);
 			const ignoredRanges = [...functionRanges, ...commentedRanges];
 			const lineDecorations = new Map<number, InlineSegment[]>();
+			consoleObservableLogger.debug(`updateInlineVariables(event=${event}): lineDecorations → ${lineDecorations}`);
 
 			// For each variable name found in the kernel results
 			for (const varName of varNames) {
@@ -260,11 +286,14 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 
 				// Look for variable usage globally - using word boundaries to ensure exact matches
 				const regex = new RegExp(`\\b${varName}\\b(?!\\w)`, 'g');
+				consoleObservableLogger.debug(`updateInlineVariables(event=${event}): regex → ${regex}`);
 				let lastMatchOutsideIgnored: { line: number; column: number } | null = null;
 				let foundMatch = false;
+				consoleObservableLogger.debug(`updateInlineVariables(event=${event}): foundMatch → ${foundMatch}`);
 
 				// Scan lines in reverse to find last occurrence first
 				const lines = document.getValue().split('\n');
+				consoleObservableLogger.debug(`updateInlineVariables(event=${event}): lines → ${lines}`);
 				for (let lineNumber = lines.length - 1; lineNumber >= 0; lineNumber--) {
 					const line = lines[lineNumber];
 					let match: RegExpExecArray | null;
@@ -272,6 +301,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 					while ((match = regex.exec(line)) !== null) {
 						const startIndex = match.index;
 						const pos = new Position(lineNumber + 1, startIndex + 1);
+						consoleObservableLogger.debug(`updateInlineVariables(event=${event}): pos → ${pos}`);
 
 						// Check if this position is in any ignored range (function or comment)
 						if (!this.isPositionInRanges(pos, ignoredRanges)) {
@@ -291,8 +321,10 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 
 				if (lastMatchOutsideIgnored) {
 					const inlineVal = varName + ' = ' + vars.find(v => v.name === varName)?.value;
+					consoleObservableLogger.debug(`updateInlineVariables(event=${event}): inlineVal → ${inlineVal}`);
 
 					let lineSegments = lineDecorations.get(lastMatchOutsideIgnored.line);
+					consoleObservableLogger.debug(`updateInlineVariables(event=${event}): lineSegments → ${lineSegments}`);
 					if (!lineSegments) {
 						lineSegments = [];
 						lineDecorations.set(lastMatchOutsideIgnored.line, lineSegments);
@@ -310,12 +342,16 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 				if (segments.length > 0) {
 					segments.sort((a, b) => a.column - b.column);
 					const text = segments.map(s => s.text).join(', ');
+					consoleObservableLogger.debug(`updateInlineVariables(event=${event}): text → ${text}`);
 					const editorWidth = cell.layoutInfo.editorWidth;
 					const fontInfo = cell.layoutInfo.fontInfo;
 					if (fontInfo && cell.textModel) {
 						const base = Math.floor((editorWidth - 50) / fontInfo.typicalHalfwidthCharacterWidth);
+						consoleObservableLogger.debug(`updateInlineVariables(event=${event}): base → ${base}`);
 						const lineLength = cell.textModel.getLineLength(line);
+						consoleObservableLogger.debug(`updateInlineVariables(event=${event}): lineLength → ${lineLength}`);
 						const available = Math.max(0, base - lineLength);
+						consoleObservableLogger.debug(`updateInlineVariables(event=${event}): available → ${available}`);
 						inlineDecorations.push(...createInlineValueDecoration(line, text, 'nb', undefined, available));
 					} else {
 						inlineDecorations.push(...createInlineValueDecoration(line, text, 'nb'));
@@ -331,6 +367,8 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 	}
 
 	private getFunctionRanges(document: ITextModel): Range[] {
+		consoleObservableLogger.debug(`>>> Entering getFunctionRanges(document=${document})`);
+		consoleObservableLogger.debug(`<<< Exiting getFunctionRanges(document=${document})`);
 		return document.getLanguageId() === 'python'
 			? this.getPythonFunctionRanges(document.getValue())
 			: this.getBracedFunctionRanges(document.getValue());
@@ -339,9 +377,13 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 	private getPythonFunctionRanges(code: string): Range[] {
 		const functionRanges: Range[] = [];
 		const lines = code.split('\n');
+		consoleObservableLogger.debug(`getPythonFunctionRanges(code=${code}): lines → ${lines}`);
 		let functionStartLine = -1;
+		consoleObservableLogger.debug(`getPythonFunctionRanges(code=${code}): functionStartLine → ${functionStartLine}`);
 		let inFunction = false;
+		consoleObservableLogger.debug(`getPythonFunctionRanges(code=${code}): inFunction → ${inFunction}`);
 		let pythonIndentLevel = -1;
+		consoleObservableLogger.debug(`>>> Entering getPythonFunctionRanges(code=${code})`);
 		const pythonFunctionDeclRegex = /^(\s*)(async\s+)?(?:def\s+\w+|class\s+\w+)\s*\([^)]*\)\s*:/;
 
 		for (let lineNumber = 0; lineNumber < lines.length; lineNumber++) {
@@ -392,15 +434,19 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 			functionRanges.push(new Range(functionStartLine + 1, 1, lines.length, lines[lines.length - 1].length + 1));
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getPythonFunctionRanges(code=${code})`);
 		return functionRanges;
 	}
 
 	private getBracedFunctionRanges(code: string): Range[] {
 		const functionRanges: Range[] = [];
 		const lines = code.split('\n');
+		consoleObservableLogger.debug(`getBracedFunctionRanges(code=${code}): lines → ${lines}`);
 		let braceDepth = 0;
 		let functionStartLine = -1;
+		consoleObservableLogger.debug(`getBracedFunctionRanges(code=${code}): functionStartLine → ${functionStartLine}`);
 		let inFunction = false;
+		consoleObservableLogger.debug(`>>> Entering getBracedFunctionRanges(code=${code})`);
 		const functionDeclRegex = /\b(?:function\s+\w+|(?:async\s+)?(?:\w+\s*=\s*)?\([^)]*\)\s*=>|class\s+\w+|(?:public|private|protected|static)?\s*\w+\s*\([^)]*\)\s*{)/;
 
 		for (let lineNumber = 0; lineNumber < lines.length; lineNumber++) {
@@ -422,10 +468,13 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getBracedFunctionRanges(code=${code})`);
 		return functionRanges;
 	}
 
 	private getCommentedRanges(document: ITextModel): Range[] {
+		consoleObservableLogger.debug(`>>> Entering getCommentedRanges(document=${document})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommentedRanges(document=${document})`);
 		return this._getCommentedRanges(document);
 	}
 
@@ -433,7 +482,9 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 		try {
 			return this.getCommentedRangesByAccurateTokenization(document);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering _getCommentedRanges(document=${document})`);
 			// Fall back to manual parsing if tokenization fails
+			consoleObservableLogger.debug(`<<< Exiting _getCommentedRanges(document=${document})`);
 			return this.getCommentedRangesByManualParsing(document);
 		}
 	}
@@ -441,9 +492,12 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 	private getCommentedRangesByAccurateTokenization(document: ITextModel): Range[] {
 		const commentRanges: Range[] = [];
 		const lineCount = document.getLineCount();
+		consoleObservableLogger.debug(`getCommentedRangesByAccurateTokenization(document=${document}): lineCount → ${lineCount}`);
 
 		// Skip processing for extremely large documents
 		if (lineCount > NotebookInlineVariablesController.MAX_CELL_LINES) {
+			consoleObservableLogger.debug(`>>> Entering getCommentedRangesByAccurateTokenization(document=${document})`);
+			consoleObservableLogger.debug(`<<< Exiting getCommentedRangesByAccurateTokenization(document=${document})`);
 			return commentRanges;
 		}
 
@@ -474,6 +528,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 					}
 
 					const endCharacter = lineTokens.getEndOffset(tokenIndex);
+					consoleObservableLogger.debug(`getCommentedRangesByAccurateTokenization(document=${document}): endCharacter → ${endCharacter}`);
 
 					// Check if this is the end of the comment/string section (either end of line or different token type follows)
 					const isLastToken = tokenIndex === lineTokens.getCount() - 1;
@@ -498,7 +553,9 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 	private getCommentedRangesByManualParsing(document: ITextModel): Range[] {
 		const commentRanges: Range[] = [];
 		const lines = document.getValue().split('\n');
+		consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): lines → ${lines}`);
 		const languageId = document.getLanguageId();
+		consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): languageId → ${languageId}`);
 
 		// Different comment patterns by language
 		const lineCommentToken =
@@ -511,12 +568,17 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 				null;
 
 		let inBlockComment = false;
+		consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): inBlockComment → ${inBlockComment}`);
 		let blockCommentStartLine = -1;
+		consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): blockCommentStartLine → ${blockCommentStartLine}`);
 		let blockCommentStartCol = -1;
+		consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): blockCommentStartCol → ${blockCommentStartCol}`);
 
 		for (let lineNumber = 0; lineNumber < lines.length; lineNumber++) {
+			consoleObservableLogger.debug(`>>> Entering getCommentedRangesByManualParsing(document=${document})`);
 			const line = lines[lineNumber];
 			const trimmedLine = line.trim();
+			consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): trimmedLine → ${trimmedLine}`);
 
 			// Skip empty lines
 			if (trimmedLine.length === 0) {
@@ -526,6 +588,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 			if (blockComments) {
 				if (!inBlockComment) {
 					const startIndex = line.indexOf(blockComments.start);
+					consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): startIndex → ${startIndex}`);
 					if (startIndex !== -1) {
 						inBlockComment = true;
 						blockCommentStartLine = lineNumber;
@@ -535,6 +598,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 
 				if (inBlockComment) {
 					const endIndex = line.indexOf(blockComments.end);
+					consoleObservableLogger.debug(`getCommentedRangesByManualParsing(document=${document}): endIndex → ${endIndex}`);
 					if (endIndex !== -1) {
 						commentRanges.push(new Range(
 							blockCommentStartLine + 1,
@@ -556,6 +620,7 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 					lineNumber + 1,
 					line.length + 1
 				));
+			consoleObservableLogger.debug(`<<< Exiting getCommentedRangesByManualParsing(document=${document})`);
 			}
 		}
 
@@ -573,18 +638,23 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 	}
 
 	private isPositionInRanges(position: Position, ranges: Range[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPositionInRanges(position=${position},ranges=${ranges})`);
+		consoleObservableLogger.debug(`<<< Exiting isPositionInRanges(position=${position},ranges=${ranges})`);
 		return ranges.some(range => range.containsPosition(position));
 	}
 
 	private updateCellInlineDecorations(cell: ICellViewModel, decorations: IModelDeltaDecoration[]) {
+		consoleObservableLogger.debug(`>>> Entering updateCellInlineDecorations(cell=${cell},decorations=${decorations})`);
 		const oldDecorations = this.cellDecorationIds.get(cell) ?? [];
 		this.cellDecorationIds.set(cell, cell.deltaModelDecorations(
 			oldDecorations,
 			decorations
 		));
+		consoleObservableLogger.debug(`<<< Exiting updateCellInlineDecorations(cell=${cell},decorations=${decorations})`);
 	}
 
 	private initCellContentListener(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering initCellContentListener(cell=${cell})`);
 		const cellModel = cell.textModel;
 		if (!cellModel) {
 			return; // should not happen
@@ -594,39 +664,50 @@ export class NotebookInlineVariablesController extends Disposable implements INo
 		this.cellContentListeners.set(cell.uri, cellModel.onDidChangeContent(() => {
 			this.clearCellInlineDecorations(cell);
 		}));
+		consoleObservableLogger.debug(`<<< Exiting initCellContentListener(cell=${cell})`);
 	}
 
 	private clearCellInlineDecorations(cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering clearCellInlineDecorations(cell=${cell})`);
 		const cellDecorations = this.cellDecorationIds.get(cell) ?? [];
 		if (cellDecorations) {
+			consoleObservableLogger.debug(`clearCellInlineDecorations(cell=${cell}): cellDecorations → ${cellDecorations}`);
 			cell.deltaModelDecorations(cellDecorations, []);
 			this.cellDecorationIds.delete(cell);
 		}
 
 		const listener = this.cellContentListeners.get(cell.uri);
+		consoleObservableLogger.debug(`clearCellInlineDecorations(cell=${cell}): listener → ${listener}`);
 		if (listener) {
 			listener.dispose();
 			this.cellContentListeners.delete(cell.uri);
+			consoleObservableLogger.debug(`<<< Exiting clearCellInlineDecorations(cell=${cell})`);
 		}
 	}
 
 	private _clearNotebookInlineDecorations() {
+		consoleObservableLogger.debug('>>> Entering _clearNotebookInlineDecorations()');
 		this.cellDecorationIds.forEach((_, cell) => {
 			this.clearCellInlineDecorations(cell);
 		});
+		consoleObservableLogger.debug('<<< Exiting _clearNotebookInlineDecorations()');
 	}
 
 	public clearNotebookInlineDecorations() {
+		consoleObservableLogger.debug('>>> Entering clearNotebookInlineDecorations()');
 		this._clearNotebookInlineDecorations();
+		consoleObservableLogger.debug('<<< Exiting clearNotebookInlineDecorations()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._clearNotebookInlineDecorations();
 		this.currentCancellationTokenSources.forEach(source => source.cancel());
 		this.currentCancellationTokenSources.clear();
 		this.cellContentListeners.forEach(listener => listener.dispose());
 		this.cellContentListeners.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -641,9 +722,12 @@ registerAction2(class ClearNotebookInlineValues extends NotebookAction {
 	}
 
 	override runWithContext(accessor: ServicesAccessor, context: INotebookActionContext): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
 		const editor = context.notebookEditor;
 		const controller = editor.getContribution<NotebookInlineVariablesController>(NotebookInlineVariablesController.id);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): controller → ${controller}`);
 		controller.clearNotebookInlineDecorations();
+		consoleObservableLogger.debug(`<<< Exiting runWithContext(accessor=${accessor},context=${context})`);
 		return Promise.resolve();
 	}
 

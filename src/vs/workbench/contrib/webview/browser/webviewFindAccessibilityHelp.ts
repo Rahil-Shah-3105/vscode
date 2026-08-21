@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ export class WebviewFindAccessibilityHelp implements IAccessibleViewImplementati
 	readonly when = KEYBINDING_CONTEXT_WEBVIEW_FIND_WIDGET_FOCUSED;
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new WebviewFindAccessibilityHelpProvider();
 	}
 }
@@ -28,10 +31,13 @@ class WebviewFindAccessibilityHelpProvider extends Disposable implements IAccess
 	readonly options: IAccessibleViewOptions = { type: AccessibleViewType.Help };
 
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		// Focus will remain on webview
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
 		const content: string[] = [];
 
 		// Header
@@ -94,6 +100,7 @@ class WebviewFindAccessibilityHelpProvider extends Disposable implements IAccess
 		content.push(localize('webview.closingHeader', "Closing:"));
 		content.push(localize('webview.closingDesc', "Press Escape to close Webview Find. Focus moves back into the webview content, and your search history is available on next Find."));
 
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return content.join('\n');
 	}
 }

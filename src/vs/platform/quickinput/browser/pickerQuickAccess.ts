@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -141,6 +142,8 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 
 	constructor(private prefix: string, protected options?: IPickerQuickAccessProviderOptions<T>) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string})`);
 	}
 
 	provide(picker: IQuickPick<T, { useSeparators: true }>, token: CancellationToken, runOptions?: IQuickAccessProviderRunOptions): IDisposable {
@@ -157,18 +160,22 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 		const picksDisposable = disposables.add(new MutableDisposable());
 		const updatePickerItems = async () => {
 			// Cancel any previous ask for picks and busy
+			consoleObservableLogger.debug('>>> Entering updatePickerItems()');
 			picksCts?.dispose(true);
 			picker.busy = false;
 
+			consoleObservableLogger.debug(`updatePickerItems(): picker.busy → ${picker.busy}`);
 			// Setting the .value will call dispose() on the previous value, so we need to do this AFTER cancelling with dispose(true).
 			const picksDisposables = picksDisposable.value = new DisposableStore();
 
+			consoleObservableLogger.debug(`updatePickerItems(): picksDisposables → ${picksDisposables}`);
 			// Create new cancellation source for this run
 			picksCts = picksDisposables.add(new CancellationTokenSource(token));
 
 			// Collect picks and support both long running and short or combined
 			const picksToken = picksCts.token;
 			let picksFilter = picker.value.substring(this.prefix.length);
+			consoleObservableLogger.debug(`updatePickerItems(): picksFilter → ${picksFilter}`);
 
 			if (!this.options?.shouldSkipTrimPickFilter) {
 				picksFilter = picksFilter.trim();
@@ -177,6 +184,7 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 			const providedPicks = this._getPicks(picksFilter, picksDisposables, picksToken, runOptions);
 
 			const applyPicks = (picks: Picks<T>, skipEmpty?: boolean): boolean => {
+				consoleObservableLogger.debug(`>>> Entering applyPicks(picks=${picks},skipEmpty=${skipEmpty})`);
 				let items: readonly Pick<T>[];
 				let activeItem: T | undefined = undefined;
 
@@ -207,12 +215,17 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 					picker.activeItems = [activeItem];
 				}
 
+				consoleObservableLogger.debug(`updatePickerItems(): picker.items → ${picker.items}`);
+				consoleObservableLogger.debug(`applyPicks(picks=${picks},skipEmpty=${skipEmpty}): picker.items → ${picker.items}`);
 				return true;
 			};
 
 			const applyFastAndSlowPicks = async (fastAndSlowPicks: FastAndSlowPicks<T>): Promise<void> => {
+				consoleObservableLogger.debug(`>>> Entering applyFastAndSlowPicks(fastAndSlowPicks=${fastAndSlowPicks})`);
 				let fastPicksApplied = false;
+				consoleObservableLogger.debug(`updatePickerItems(): picker.activeItems → ${picker.activeItems}`);
 				let slowPicksApplied = false;
+				consoleObservableLogger.debug(`applyFastAndSlowPicks(fastAndSlowPicks=${fastAndSlowPicks}): fastPicksApplied → ${fastPicksApplied}`);
 
 				await Promise.all([
 
@@ -243,6 +256,7 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 						picker.busy = true;
 						try {
 							const awaitedAdditionalPicks = await fastAndSlowPicks.additionalPicks;
+							consoleObservableLogger.debug(`applyFastAndSlowPicks(fastAndSlowPicks=${fastAndSlowPicks}): picker.busy → ${picker.busy}`);
 							if (picksToken.isCancellationRequested) {
 								return;
 							}
@@ -294,6 +308,7 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 						}
 					})()
 				]);
+				consoleObservableLogger.debug(`applyFastAndSlowPicks(fastAndSlowPicks=${fastAndSlowPicks}): slowPicksApplied → ${slowPicksApplied}`);
 			};
 
 			// No Picks
@@ -331,6 +346,7 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 					}
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting updatePickerItems()');
 		};
 		disposables.add(picker.onDidChangeValue(() => updatePickerItems()));
 		updatePickerItems();
@@ -361,14 +377,18 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 		}));
 
 		const buttonTrigger = async (button: IQuickInputButton, item: T | IPickerQuickAccessSeparator) => {
+			consoleObservableLogger.debug(`>>> Entering buttonTrigger(button=${button},item=${item})`);
 			if (typeof item.trigger !== 'function') {
 				return;
 			}
 
 			const buttonIndex = item.buttons?.indexOf(button) ?? -1;
+			consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): buttonIndex → ${buttonIndex}`);
 			if (buttonIndex >= 0) {
 				const result = item.trigger(buttonIndex, picker.keyMods);
+				consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): result → ${result}`);
 				const action = (typeof result === 'number') ? result : await result;
+				consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): action → ${action}`);
 
 				if (token.isCancellationRequested) {
 					return;
@@ -387,8 +407,11 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 						const index = picker.items.indexOf(item);
 						if (index !== -1) {
 							const items = picker.items.slice();
+							consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): items → ${items}`);
 							const removed = items.splice(index, 1);
+							consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): removed → ${removed}`);
 							const activeItems = picker.activeItems.filter(activeItem => activeItem !== removed[0]);
+							consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): activeItems → ${activeItems}`);
 							const keepScrollPositionBefore = picker.keepScrollPosition;
 							picker.keepScrollPosition = true;
 							picker.items = items;
@@ -399,8 +422,10 @@ export abstract class PickerQuickAccessProvider<T extends IPickerQuickAccessItem
 						}
 						break;
 					}
+					consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): picker.items → ${picker.items}`);
 				}
 			}
+			consoleObservableLogger.debug(`buttonTrigger(button=${button},item=${item}): picker.keepScrollPosition → ${picker.keepScrollPosition}`);
 		};
 
 		// Trigger the pick with button index if button triggered

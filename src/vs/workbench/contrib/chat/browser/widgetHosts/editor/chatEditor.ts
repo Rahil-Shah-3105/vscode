@@ -12,6 +12,7 @@ import { ThemeIcon } from '../../../../../../base/common/themables.js';
 import { URI } from '../../../../../../base/common/uri.js';
 import { isEqual } from '../../../../../../base/common/resources.js';
 import * as nls from '../../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextResourceConfigurationService } from '../../../../../../editor/common/services/textResourceConfiguration.js';
 import { IContextKeyService, IScopedContextKeyService } from '../../../../../../platform/contextkey/common/contextkey.js';
 import { IEditorOptions } from '../../../../../../platform/editor/common/editor.js';
@@ -69,6 +70,8 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 	}
 	private _scopedContextKeyService!: IScopedContextKeyService;
 	override get scopedContextKeyService() {
+		consoleObservableLogger.debug('>>> Entering scopedContextKeyService()');
+		consoleObservableLogger.debug('<<< Exiting scopedContextKeyService()');
 		return this._scopedContextKeyService;
 	}
 
@@ -93,8 +96,10 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 	}
 
 	private async clear(targetSessionType?: string) {
+		consoleObservableLogger.debug(`>>> Entering clear(targetSessionType=${targetSessionType})`);
 		if (this.input) {
 			return this.instantiationService.invokeFunction(clearChatEditor, this.input as ChatEditorInput, targetSessionType);
+		consoleObservableLogger.debug(`<<< Exiting clear(targetSessionType=${targetSessionType})`);
 		}
 	}
 
@@ -102,6 +107,7 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		this._editorContainer = parent;
 		// Ensure the container has position relative for the loading overlay
 		parent.classList.add('chat-editor-relative');
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): this._editorContainer → ${this._editorContainer}`);
 		this._scopedContextKeyService = this._register(this.contextKeyService.createScoped(parent));
 		const scopedInstantiationService = this._register(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, this.scopedContextKeyService])));
 		ChatContextKeys.inChatEditor.bindTo(this._scopedContextKeyService).set(true);
@@ -120,6 +126,8 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 					enableFind: true,
 					rendererOptions: {
 						renderTextEditsAsSummary: (uri) => {
+							consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
+							consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 							return true;
 						},
 						referencesExpandedWhenEmptyResponse: false,
@@ -142,6 +150,7 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		this._register(this.widget.onDidChangeViewModel((e) => {
 			if (e.currentSessionResource && this.input instanceof ChatEditorInput) {
 				const newModel = this.chatService.getSession(e.currentSessionResource);
+				consoleObservableLogger.debug(`createEditor(parent=${parent}): newModel → ${newModel}`);
 				if (newModel) {
 					this.input.updateModel(newModel);
 				}
@@ -157,14 +166,18 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		this.widget?.setVisible(visible);
 
 		if (visible && this.widget) {
+			consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
 			this.widget.layout(this.dimension.height, this.dimension.width);
+			consoleObservableLogger.debug(`<<< Exiting setEditorVisible(visible=${visible})`);
 		}
 	}
 
 	public override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		this.widget?.focusInput();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override clearInput(): void {
@@ -174,12 +187,15 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		// test automation can wait for the next `updateModel` cycle to finish
 		// before acting on the editor.
 		if (this._editorContainer) {
+			consoleObservableLogger.debug('>>> Entering clearInput()');
 			delete this._editorContainer.dataset.boundChatResource;
+			consoleObservableLogger.debug('<<< Exiting clearInput()');
 		}
 	}
 
 	private showLoadingInChatWidget(message: string): void {
 		if (!this._editorContainer) {
+			consoleObservableLogger.debug(`>>> Entering showLoadingInChatWidget(message=${message})`);
 			return;
 		}
 
@@ -187,8 +203,10 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		if (this._loadingContainer) {
 			// eslint-disable-next-line no-restricted-syntax
 			const existingText = this._loadingContainer.querySelector('.chat-loading-content span');
+			consoleObservableLogger.debug(`showLoadingInChatWidget(message=${message}): existingText → ${existingText}`);
 			if (existingText) {
 				existingText.textContent = message;
+				consoleObservableLogger.debug(`showLoadingInChatWidget(message=${message}): existingText.textContent → ${existingText.textContent}`);
 				return; // aria-live will announce the text change
 			}
 			this.hideLoadingInChatWidget(); // unexpected structure
@@ -204,19 +222,24 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		// Rely on live region text content instead of aria-label to avoid duplicate announcements
 		this._loadingContainer.tabIndex = -1; // ensure it isn't focusable
 		const loadingContent = dom.append(this._loadingContainer, dom.$('.chat-loading-content'));
+		consoleObservableLogger.debug(`showLoadingInChatWidget(message=${message}): loadingContent → ${loadingContent}`);
 		const spinner = renderIcon(ThemeIcon.modify(Codicon.loading, 'spin'));
 		spinner.setAttribute('aria-hidden', 'true');
 		loadingContent.appendChild(spinner);
 		const text = dom.append(loadingContent, dom.$('span'));
 		text.textContent = message;
+		consoleObservableLogger.debug(`showLoadingInChatWidget(message=${message}): text → ${text}`);
 	}
 
 	private hideLoadingInChatWidget(): void {
 		if (this._loadingContainer) {
+			consoleObservableLogger.debug('>>> Entering hideLoadingInChatWidget()');
 			this._loadingContainer.remove();
+			consoleObservableLogger.debug('<<< Exiting hideLoadingInChatWidget()');
 			this._loadingContainer = undefined;
 		}
 		if (this._editorContainer) {
+			consoleObservableLogger.debug(`hideLoadingInChatWidget(): this._loadingContainer → ${this._loadingContainer}`);
 			this._editorContainer.removeAttribute('aria-busy');
 		}
 	}
@@ -303,29 +326,39 @@ export class ChatEditor extends AbstractEditorWithViewState<IChatEditorViewState
 		// widget is fully attached to the loaded model. Mirrors the same
 		// signal exposed by the Agents Window's `ChatView`.
 		if (this._editorContainer) {
+			consoleObservableLogger.debug(`>>> Entering updateModel(model=${model})`);
 			this._editorContainer.dataset.boundChatResource = model.sessionResource.toString();
+			consoleObservableLogger.debug(`<<< Exiting updateModel(model=${model})`);
 		}
 	}
 
 	protected computeEditorViewState(resource: URI): IChatEditorViewState | undefined {
 		if (!this._widget || !isEqual(this._widget.viewModel?.sessionResource, resource)) {
+			consoleObservableLogger.debug(`>>> Entering computeEditorViewState(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting computeEditorViewState(resource=${resource})`);
 			return undefined;
 		}
 		return this._widget.getViewState();
 	}
 
 	protected tracksEditorViewState(input: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering tracksEditorViewState(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting tracksEditorViewState(input=${input})`);
 		return input instanceof ChatEditorInput;
 	}
 
 	protected toEditorViewStateResource(input: EditorInput): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering toEditorViewStateResource(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting toEditorViewStateResource(input=${input})`);
 		return (input as ChatEditorInput).sessionResource;
 	}
 
 	override layout(dimension: dom.Dimension, position?: dom.IDomPosition | undefined): void {
 		this.dimension = dimension;
 		if (this.widget) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension},position=${position})`);
 			this.widget.layout(dimension.height, dimension.width);
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension},position=${position})`);
 		}
 	}
 }

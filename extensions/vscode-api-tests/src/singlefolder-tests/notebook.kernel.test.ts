@@ -7,20 +7,27 @@ import * as assert from 'assert';
 import 'mocha';
 import { TextDecoder } from 'util';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { asPromise, assertNoRpc, closeAllEditors, createRandomFile, DeferredPromise, disposeAll, revertAllDirty, saveAllEditors } from '../utils';
 
 async function createRandomNotebookFile() {
+	logger.debug('>>> Entering createRandomNotebookFile()');
+	logger.debug('<<< Exiting createRandomNotebookFile()');
 	return createRandomFile('', undefined, '.vsctestnb');
 }
 
 async function openRandomNotebookDocument() {
+	logger.debug('>>> Entering openRandomNotebookDocument()');
 	const uri = await createRandomNotebookFile();
+	logger.debug(`openRandomNotebookDocument(): uri → ${uri}`);
 	return vscode.workspace.openNotebookDocument(uri);
 }
 
 export async function saveAllFilesAndCloseAll() {
+	logger.debug('>>> Entering saveAllFilesAndCloseAll()');
 	await saveAllEditors();
 	await closeAllEditors();
+	logger.debug('<<< Exiting saveAllFilesAndCloseAll()');
 }
 
 async function withEvent<T>(event: vscode.Event<T>, callback: (e: Promise<T>) => Promise<void>) {
@@ -30,9 +37,11 @@ async function withEvent<T>(event: vscode.Event<T>, callback: (e: Promise<T>) =>
 
 
 function sleep(ms: number): Promise<void> {
+	logger.debug(`>>> Entering sleep(ms=${ms})`);
 	return new Promise(resolve => {
 		setTimeout(resolve, ms);
 	});
+	logger.debug(`<<< Exiting sleep(ms=${ms})`);
 }
 
 export class Kernel {
@@ -42,6 +51,7 @@ export class Kernel {
 	readonly associatedNotebooks = new Set<string>();
 
 	constructor(id: string, label: string, viewType: string = 'notebookCoreTest') {
+		logger.debug(`>>> Entering constructor(id=${id},label=${label},viewType=${viewType})`);
 		this.controller = vscode.notebooks.createNotebookController(id, viewType, label);
 		this.controller.executeHandler = this._execute.bind(this);
 		this.controller.supportsExecutionOrder = true;
@@ -51,23 +61,31 @@ export class Kernel {
 				this.associatedNotebooks.add(e.notebook.uri.toString());
 			} else {
 				this.associatedNotebooks.delete(e.notebook.uri.toString());
+				logger.debug(`<<< Exiting constructor(id=${id},label=${label},viewType=${viewType})`);
 			}
 		});
+		logger.debug('>>> Entering constructor()');
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	protected async _execute(cells: vscode.NotebookCell[]): Promise<void> {
 		for (const cell of cells) {
+			logger.debug(`>>> Entering _execute(cells=${cells})`);
 			await this._runCell(cell);
+			logger.debug(`<<< Exiting _execute(cells=${cells})`);
 		}
 	}
 
 	protected async _runCell(cell: vscode.NotebookCell) {
+		logger.debug(`>>> Entering _runCell(cell=${cell})`);
 		// create a single output with exec order 1 and output is plain/text
 		// of either the cell itself or (iff empty) the cell's document's uri
 		const task = this.controller.createNotebookCellExecution(cell);
 		task.start(Date.now());
 		task.executionOrder = 1;
+		logger.debug(`_runCell(cell=${cell}): task.executionOrder → ${task.executionOrder}`);
 		await sleep(10); // Force to be take some time
+		logger.debug(`<<< Exiting _runCell(cell=${cell})`);
 		await task.replaceOutput([new vscode.NotebookCellOutput([
 			vscode.NotebookCellOutputItem.text(cell.document.getText() || cell.document.uri.toString(), 'text/plain')
 		])]);
@@ -77,11 +95,13 @@ export class Kernel {
 
 
 async function assertKernel(kernel: Kernel, notebook: vscode.NotebookDocument): Promise<void> {
+	logger.debug(`>>> Entering assertKernel(kernel=${kernel},notebook=${notebook})`);
 	const success = await vscode.commands.executeCommand('notebook.selectKernel', {
 		extension: 'vscode.vscode-api-tests',
 		id: kernel.controller.id
 	});
 	assert.ok(success, `expected selected kernel to be ${kernel.controller.id}`);
+	logger.debug(`<<< Exiting assertKernel(kernel=${kernel},notebook=${notebook})`);
 	assert.ok(kernel.associatedNotebooks.has(notebook.uri.toString()));
 }
 
@@ -124,11 +144,13 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 };
 
 (vscode.env.uiKind === vscode.UIKind.Web ? suite.skip : suite)('Notebook Kernel API tests', function () {
+logger.debug('>>> Entering function()');
 
 	const testDisposables: vscode.Disposable[] = [];
 	const suiteDisposables: vscode.Disposable[] = [];
 
 	suiteTeardown(async function () {
+	logger.debug('>>> Entering suiteTeardown()');
 
 		assertNoRpc();
 
@@ -136,6 +158,7 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 		await closeAllEditors();
 
 		disposeAll(suiteDisposables);
+		logger.debug('<<< Exiting suiteTeardown()');
 		suiteDisposables.length = 0;
 	});
 
@@ -146,15 +169,19 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 	let defaultKernel: Kernel;
 
 	setup(async function () {
+		logger.debug(`>>> Entering setup(defaultKernel=${defaultKernel})`);
 		// there should be ONE default kernel in this suite
 		defaultKernel = new Kernel('mainKernel', 'Notebook Default Kernel');
 		testDisposables.push(defaultKernel.controller);
+		logger.debug(`setup(defaultKernel=${defaultKernel}): defaultKernel → ${defaultKernel}`);
 		await saveAllFilesAndCloseAll();
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		disposeAll(testDisposables);
 		testDisposables.length = 0;
+		logger.debug('<<< Exiting teardown()');
 		await saveAllFilesAndCloseAll();
 	});
 
@@ -253,6 +280,9 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 			await event;
 			assert.strictEqual(cell.outputs.length, 1, 'should execute'); // runnable, it worked
 		});
+		logger.debug('>>> Entering test()');
+		logger.debug('<<< Exiting test()');
+		logger.debug(`test(): cell → ${cell}`);
 	});
 
 	test('cell execute and select kernel', async function () {
@@ -265,7 +295,9 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 		const alternativeKernel = new class extends Kernel {
 			constructor() {
 				super('secondaryKernel', 'Notebook Secondary Test Kernel');
+				logger.debug('>>> Entering constructor()');
 				this.controller.supportsExecutionOrder = false;
+				logger.debug('<<< Exiting constructor()');
 			}
 
 			override async _runCell(cell: vscode.NotebookCell) {
@@ -303,6 +335,7 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 	test('Output changes are applied once the promise resolves', async function () {
 
 		let called = false;
+		logger.debug(`test(): called → ${called}`);
 
 		const verifyOutputSyncKernel = new class extends Kernel {
 
@@ -313,6 +346,7 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 			override async _execute(cells: vscode.NotebookCell[]) {
 				const [cell] = cells;
 				const task = this.controller.createNotebookCellExecution(cell);
+				logger.debug(`_execute(cells=${cells}): task → ${task}`);
 				task.start();
 				await task.replaceOutput([new vscode.NotebookCellOutput([
 					vscode.NotebookCellOutputItem.text('Some output', 'text/plain')
@@ -371,6 +405,7 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 				const [cell] = cells;
 				const exe = this.controller.createNotebookCellExecution(cell);
 				exe.token.onCancellationRequested(() => executionWasCancelled = true);
+				logger.debug(`_execute(cells=${cells}): exe → ${exe}`);
 			}
 		};
 		testDisposables.push(cancelledKernel.controller);
@@ -425,8 +460,15 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 			assert.strictEqual(cell1.outputs[0].items.length, 1);
 			assert.deepStrictEqual(new TextDecoder().decode(cell1.outputs[0].items[0].data), 'my output');
 		});
+		logger.debug(`test(): notebook → ${notebook}`);
+		logger.debug(`test(): editor → ${editor}`);
+		logger.debug(`test(): cell0 → ${cell0}`);
+		logger.debug(`test(): notebookEdit → ${notebookEdit}`);
+		logger.debug(`test(): edit → ${edit}`);
+		logger.debug(`test(): cell1 → ${cell1}`);
 	});
 
+	logger.debug('<<< Exiting function()');
 	test('replaceOutput to different cell', async function () {
 		const notebook = await openRandomNotebookDocument();
 		const editor = await vscode.window.showNotebookDocument(notebook);
@@ -445,6 +487,7 @@ const apiTestSerializer: vscode.NotebookSerializer = {
 			override async _runCell(cell: vscode.NotebookCell) {
 				const task = this.controller.createNotebookCellExecution(cell);
 				task.start();
+				logger.debug(`_runCell(cell=${cell}): task → ${task}`);
 				await task.replaceOutput([new vscode.NotebookCellOutput([
 					vscode.NotebookCellOutputItem.text('my output')
 				])], cell1);

@@ -15,6 +15,7 @@ import { createDecorator } from '../../../../../platform/instantiation/common/in
 import { InstantiationType, registerSingleton } from '../../../../../platform/instantiation/common/extensions.js';
 import { ChatMessageRole, ILanguageModelsService } from '../../common/languageModels.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Simple diff info interface for explanation generation
@@ -107,13 +108,16 @@ function getChangeTexts(change: LineRangeMapping | DetailedLineRangeMapping, dif
 
 	// Get original text
 	for (let i = change.original.startLineNumber; i < change.original.endLineNumberExclusive; i++) {
+		consoleObservableLogger.debug(`>>> Entering getChangeTexts(change=${change},diffInfo=${diffInfo})`);
 		const line = diffInfo.originalModel.getLineContent(i);
+		consoleObservableLogger.debug(`<<< Exiting getChangeTexts(change=${change},diffInfo=${diffInfo})`);
 		originalLines.push(line);
 	}
 
 	// Get modified text
 	for (let i = change.modified.startLineNumber; i < change.modified.endLineNumberExclusive; i++) {
 		const line = diffInfo.modifiedModel.getLineContent(i);
+		consoleObservableLogger.debug(`getChangeTexts(change=${change},diffInfo=${diffInfo}): line → ${line}`);
 		modifiedLines.push(line);
 	}
 
@@ -136,26 +140,37 @@ export class ChatEditingExplanationModelManager extends Disposable implements IC
 	}
 
 	private _updateUriState(uri: URI, uriState: IExplanationState): void {
+		consoleObservableLogger.debug(`>>> Entering _updateUriState(uri=${uri},uriState=${uriState})`);
 		const current = this._state.get();
+		consoleObservableLogger.debug(`_updateUriState(uri=${uri},uriState=${uriState}): current → ${current}`);
 		const newState = new ResourceMap<IExplanationState>(current);
+		consoleObservableLogger.debug(`_updateUriState(uri=${uri},uriState=${uriState}): newState → ${newState}`);
 		newState.set(uri, uriState);
 		this._state.set(newState, undefined);
+		consoleObservableLogger.debug(`<<< Exiting _updateUriState(uri=${uri},uriState=${uriState})`);
 	}
 
 	private _updateUriStatePartial(uri: URI, partial: Partial<IExplanationState>): void {
 		const current = this._state.get();
+		consoleObservableLogger.debug(`_updateUriStatePartial(uri=${uri},partial=${partial}): current → ${current}`);
 		const existing = current.get(uri);
+		consoleObservableLogger.debug(`_updateUriStatePartial(uri=${uri},partial=${partial}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _updateUriStatePartial(uri=${uri},partial=${partial})`);
 			const newState = new ResourceMap<IExplanationState>(current);
 			newState.set(uri, { ...existing, ...partial });
+			consoleObservableLogger.debug(`_updateUriStatePartial(uri=${uri},partial=${partial}): newState → ${newState}`);
 			this._state.set(newState, undefined);
+			consoleObservableLogger.debug(`<<< Exiting _updateUriStatePartial(uri=${uri},partial=${partial})`);
 		}
 	}
 
 	private _removeUris(uris: readonly URI[]): void {
 		const current = this._state.get();
+		consoleObservableLogger.debug(`_removeUris(uris=${uris}): current → ${current}`);
 		const newState = new ResourceMap<IExplanationState>(current);
 		for (const uri of uris) {
+			consoleObservableLogger.debug(`>>> Entering _removeUris(uris=${uris})`);
 			newState.delete(uri);
 		}
 		this._state.set(newState, undefined);
@@ -291,6 +306,7 @@ Example response format:
 
 			let responseText = '';
 			for await (const part of response.stream) {
+				consoleObservableLogger.debug('>>> Entering await()');
 				if (cancellationToken.isCancellationRequested) {
 					return;
 				}
@@ -302,6 +318,7 @@ Example response format:
 					}
 				} else if (part.type === 'text') {
 					responseText += part.value;
+					consoleObservableLogger.debug('<<< Exiting await()');
 				}
 			}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,14 +36,18 @@ export class GoToFileAction extends Action2 {
 				group: 'navigation',
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const uri = args[0] as URI;
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const activeEditorPane = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): activeEditorPane → ${activeEditorPane}`);
 		let selections: Selection[] | undefined = undefined;
 		if (!(activeEditorPane instanceof MultiDiffEditor)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -52,7 +57,9 @@ export class GoToFileAction extends Action2 {
 		}
 
 		let targetUri = uri;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): targetUri → ${targetUri}`);
 		const item = activeEditorPane.findDocumentDiffItem(uri);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): item → ${item}`);
 		if (item && item.goToFileUri) {
 			targetUri = item.goToFileUri;
 		}
@@ -65,6 +72,8 @@ export class GoToFileAction extends Action2 {
 				selectionRevealType: TextEditorSelectionRevealType.CenterIfOutsideViewport,
 			} satisfies ITextEditorOptions,
 		});
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -92,9 +101,12 @@ export class GoToNextChangeAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const activeEditorPane = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeEditorPane → ${activeEditorPane}`);
 
 		if (!(activeEditorPane instanceof MultiDiffEditor)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return;
 		}
 
@@ -182,6 +194,8 @@ export class CollapseAllAction extends Action2 {
 			const viewModel = await editor.getViewModel();
 			viewModel.collapseAll();
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): resolvedContext → ${resolvedContext}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editor → ${editor}`);
 	}
 }
 
@@ -230,6 +244,7 @@ export class ExpandAllAction extends Action2 {
 		if (editor instanceof MultiDiffEditorInput) {
 			const viewModel = await editor.getViewModel();
 			viewModel.expandAll();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): viewModel → ${viewModel}`);
 		}
 	}
 }

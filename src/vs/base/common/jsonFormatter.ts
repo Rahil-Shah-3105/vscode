@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,6 +61,7 @@ export function format(documentText: string, range: Range | undefined, options: 
 	let rangeStart: number;
 	let rangeEnd: number;
 	if (range) {
+		consoleObservableLogger.debug(`>>> Entering format(documentText=${documentText},range=${range},options=${options})`);
 		rangeStart = range.offset;
 		rangeEnd = rangeStart + range.length;
 
@@ -72,6 +74,7 @@ export function format(documentText: string, range: Range | undefined, options: 
 			endOffset++;
 		}
 		formatText = documentText.substring(formatTextStart, endOffset);
+		consoleObservableLogger.debug(`<<< Exiting format(documentText=${documentText},range=${range},options=${options})`);
 		initialIndentLevel = computeIndentLevel(formatText, options);
 	} else {
 		formatText = documentText;
@@ -82,6 +85,7 @@ export function format(documentText: string, range: Range | undefined, options: 
 	}
 	const eol = getEOL(options, documentText);
 
+	consoleObservableLogger.debug(`format(documentText=${documentText},range=${range},options=${options}): eol → ${eol}`);
 	let lineBreak = false;
 	let indentLevel = 0;
 	let indentValue: string;
@@ -93,24 +97,31 @@ export function format(documentText: string, range: Range | undefined, options: 
 
 	const scanner = createScanner(formatText, false);
 	let hasError = false;
+	consoleObservableLogger.debug(`format(documentText=${documentText},range=${range},options=${options}): scanner → ${scanner}`);
 
 	function newLineAndIndent(): string {
+		consoleObservableLogger.debug('>>> Entering newLineAndIndent()');
+		consoleObservableLogger.debug('<<< Exiting newLineAndIndent()');
 		return eol + repeat(indentValue, initialIndentLevel + indentLevel);
 	}
 	function scanNext(): SyntaxKind {
 		let token = scanner.scan();
 		lineBreak = false;
 		while (token === SyntaxKind.Trivia || token === SyntaxKind.LineBreakTrivia) {
+			consoleObservableLogger.debug('>>> Entering scanNext()');
 			lineBreak = lineBreak || (token === SyntaxKind.LineBreakTrivia);
 			token = scanner.scan();
 		}
 		hasError = token === SyntaxKind.Unknown || scanner.getTokenError() !== ScanError.None;
+		consoleObservableLogger.debug(`scanNext(): hasError → ${hasError}`);
 		return token;
 	}
 	const editOperations: Edit[] = [];
 	function addEdit(text: string, startOffset: number, endOffset: number) {
+		consoleObservableLogger.debug(`>>> Entering addEdit(text=${text},startOffset=${startOffset},endOffset=${endOffset})`);
 		if (!hasError && startOffset < rangeEnd && endOffset > rangeStart && documentText.substring(startOffset, endOffset) !== text) {
 			editOperations.push({ offset: startOffset, length: endOffset - startOffset, content: text });
+			consoleObservableLogger.debug(`<<< Exiting addEdit(text=${text},startOffset=${startOffset},endOffset=${endOffset})`);
 		}
 	}
 
@@ -208,8 +219,10 @@ export function format(documentText: string, range: Range | undefined, options: 
  * @param options The formatting options to use
  */
 export function toFormattedString(obj: unknown, options: FormattingOptions) {
+	consoleObservableLogger.debug(`>>> Entering toFormattedString(obj=${obj},options=${options})`);
 	const content = JSON.stringify(obj, undefined, options.insertSpaces ? options.tabSize || 4 : '\t');
 	if (options.eol !== undefined) {
+	consoleObservableLogger.debug(`toFormattedString(obj=${obj},options=${options}): content → ${content}`);
 		return content.replace(/\r\n|\r|\n/g, options.eol);
 	}
 	return content;
@@ -218,6 +231,7 @@ export function toFormattedString(obj: unknown, options: FormattingOptions) {
 function repeat(s: string, count: number): string {
 	let result = '';
 	for (let i = 0; i < count; i++) {
+		consoleObservableLogger.debug(`>>> Entering repeat(s=${s},count=${count})`);
 		result += s;
 	}
 	return result;
@@ -228,14 +242,17 @@ function computeIndentLevel(content: string, options: FormattingOptions): number
 	let nChars = 0;
 	const tabSize = options.tabSize || 4;
 	while (i < content.length) {
+		consoleObservableLogger.debug(`>>> Entering computeIndentLevel(content=${content},options=${options})`);
 		const ch = content.charAt(i);
 		if (ch === ' ') {
+			consoleObservableLogger.debug(`computeIndentLevel(content=${content},options=${options}): ch → ${ch}`);
 			nChars++;
 		} else if (ch === '\t') {
 			nChars += tabSize;
 		} else {
 			break;
 		}
+		consoleObservableLogger.debug(`<<< Exiting computeIndentLevel(content=${content},options=${options})`);
 		i++;
 	}
 	return Math.floor(nChars / tabSize);
@@ -243,6 +260,7 @@ function computeIndentLevel(content: string, options: FormattingOptions): number
 
 export function getEOL(options: FormattingOptions, text: string): string {
 	for (let i = 0; i < text.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering getEOL(options=${options},text=${text})`);
 		const ch = text.charAt(i);
 		if (ch === '\r') {
 			if (i + 1 < text.length && text.charAt(i + 1) === '\n') {
@@ -257,5 +275,7 @@ export function getEOL(options: FormattingOptions, text: string): string {
 }
 
 export function isEOL(text: string, offset: number) {
+	consoleObservableLogger.debug(`>>> Entering isEOL(text=${text},offset=${offset})`);
+	consoleObservableLogger.debug(`<<< Exiting isEOL(text=${text},offset=${offset})`);
 	return '\r\n'.indexOf(text.charAt(offset)) !== -1;
 }

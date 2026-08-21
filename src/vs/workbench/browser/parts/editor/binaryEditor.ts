@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,19 +45,25 @@ export abstract class BaseBinaryResourceEditor extends EditorPlaceholder {
 	}
 
 	override getTitle(): string {
+		consoleObservableLogger.debug('>>> Entering getTitle()');
+		consoleObservableLogger.debug('<<< Exiting getTitle()');
 		return this.input ? this.input.getName() : localize('binaryEditor', "Binary Viewer");
 	}
 
 	protected async getContents(input: EditorInput, options: IEditorOptions): Promise<IEditorPlaceholderContents> {
 		const model = await input.resolve();
+		consoleObservableLogger.debug(`getContents(input=${input},options=${options}): model → ${model}`);
 
 		// Assert Model instance
 		if (!(model instanceof BinaryEditorModel)) {
+			consoleObservableLogger.debug(`>>> Entering getContents(input=${input},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getContents(input=${input},options=${options})`);
 			throw new Error('Unable to open file as binary');
 		}
 
 		// Update metadata
 		const size = model.getSize();
+		consoleObservableLogger.debug(`getContents(input=${input},options=${options}): size → ${size}`);
 		this.handleMetadataChanged(typeof size === 'number' ? ByteSize.formatSize(size) : '');
 
 		return {
@@ -79,12 +86,16 @@ export abstract class BaseBinaryResourceEditor extends EditorPlaceholder {
 	}
 
 	private handleMetadataChanged(meta: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering handleMetadataChanged(meta=${meta})`);
 		this.metadata = meta;
 
 		this._onDidChangeMetadata.fire();
+		consoleObservableLogger.debug(`handleMetadataChanged(meta=${meta}): this.metadata → ${this.metadata}`);
 	}
 
 	getMetadata(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getMetadata()');
+		consoleObservableLogger.debug('<<< Exiting getMetadata()');
 		return this.metadata;
 	}
 }

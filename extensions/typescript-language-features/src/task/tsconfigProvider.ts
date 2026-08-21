@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 
 export interface TSConfig {
 	readonly uri: vscode.Uri;

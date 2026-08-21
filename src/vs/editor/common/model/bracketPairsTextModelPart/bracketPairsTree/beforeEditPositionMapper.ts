@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,7 @@ import { IModelContentChange } from '../../mirrorTextModel.js';
 export class TextEditInfo {
 	public static fromModelContentChanges(changes: IModelContentChange[]): TextEditInfo[] {
 		// Must be sorted in ascending order
+		consoleObservableLogger.debug(`>>> Entering fromModelContentChanges(changes=${changes})`);
 		const edits = changes.map(c => {
 			const range = Range.lift(c.range);
 			return new TextEditInfo(
@@ -19,6 +21,7 @@ export class TextEditInfo {
 				lengthOfString(c.text)
 			);
 		}).reverse();
+		consoleObservableLogger.debug(`<<< Exiting fromModelContentChanges(changes=${changes})`);
 		return edits;
 	}
 
@@ -27,9 +30,12 @@ export class TextEditInfo {
 		public readonly endOffset: Length,
 		public readonly newLength: Length
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(startOffset=${startOffset},endOffset=${endOffset},newLength=${newLength})`);
 	}
 
 	toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `[${lengthToObj(this.startOffset)}...${lengthToObj(this.endOffset)}) -> ${lengthToObj(this.newLength)}`;
 	}
 }
@@ -54,7 +60,9 @@ export class BeforeEditPositionMapper {
 	 * @param offset Must be equal to or greater than the last offset this method has been called with.
 	*/
 	getOffsetBeforeChange(offset: Length): Length {
+		consoleObservableLogger.debug(`>>> Entering getOffsetBeforeChange(offset=${offset})`);
 		this.adjustNextEdit(offset);
+		consoleObservableLogger.debug(`<<< Exiting getOffsetBeforeChange(offset=${offset})`);
 		return this.translateCurToOld(offset);
 	}
 
@@ -68,6 +76,8 @@ export class BeforeEditPositionMapper {
 		const nextEdit = this.edits[this.nextEditIdx];
 		const nextChangeOffset = nextEdit ? this.translateOldToCur(nextEdit.offsetObj) : null;
 		if (nextChangeOffset === null) {
+			consoleObservableLogger.debug(`>>> Entering getDistanceToNextChange(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting getDistanceToNextChange(offset=${offset})`);
 			return null;
 		}
 
@@ -76,6 +86,8 @@ export class BeforeEditPositionMapper {
 
 	private translateOldToCur(oldOffsetObj: TextLength): Length {
 		if (oldOffsetObj.lineCount === this.deltaLineIdxInOld) {
+			consoleObservableLogger.debug(`>>> Entering translateOldToCur(oldOffsetObj=${oldOffsetObj})`);
+			consoleObservableLogger.debug(`<<< Exiting translateOldToCur(oldOffsetObj=${oldOffsetObj})`);
 			return toLength(oldOffsetObj.lineCount + this.deltaOldToNewLineCount, oldOffsetObj.columnCount + this.deltaOldToNewColumnCount);
 		} else {
 			return toLength(oldOffsetObj.lineCount + this.deltaOldToNewLineCount, oldOffsetObj.columnCount);
@@ -84,7 +96,10 @@ export class BeforeEditPositionMapper {
 
 	private translateCurToOld(newOffset: Length): Length {
 		const offsetObj = lengthToObj(newOffset);
+		consoleObservableLogger.debug(`translateCurToOld(newOffset=${newOffset}): offsetObj → ${offsetObj}`);
 		if (offsetObj.lineCount - this.deltaOldToNewLineCount === this.deltaLineIdxInOld) {
+			consoleObservableLogger.debug(`>>> Entering translateCurToOld(newOffset=${newOffset})`);
+			consoleObservableLogger.debug(`<<< Exiting translateCurToOld(newOffset=${newOffset})`);
 			return toLength(offsetObj.lineCount - this.deltaOldToNewLineCount, offsetObj.columnCount - this.deltaOldToNewColumnCount);
 		} else {
 			return toLength(offsetObj.lineCount - this.deltaOldToNewLineCount, offsetObj.columnCount);
@@ -92,20 +107,24 @@ export class BeforeEditPositionMapper {
 	}
 
 	private adjustNextEdit(offset: Length) {
+		consoleObservableLogger.debug(`>>> Entering adjustNextEdit(offset=${offset})`);
 		while (this.nextEditIdx < this.edits.length) {
 			const nextEdit = this.edits[this.nextEditIdx];
 
 			// After applying the edit, what is its end offset (considering all previous edits)?
 			const nextEditEndOffsetInCur = this.translateOldToCur(nextEdit.endOffsetAfterObj);
+			consoleObservableLogger.debug(`adjustNextEdit(offset=${offset}): nextEditEndOffsetInCur → ${nextEditEndOffsetInCur}`);
 
 			if (lengthLessThanEqual(nextEditEndOffsetInCur, offset)) {
 				// We are after the edit, skip it
 				this.nextEditIdx++;
 
 				const nextEditEndOffsetInCurObj = lengthToObj(nextEditEndOffsetInCur);
+				consoleObservableLogger.debug(`adjustNextEdit(offset=${offset}): nextEditEndOffsetInCurObj → ${nextEditEndOffsetInCurObj}`);
 
 				// Before applying the edit, what is its end offset (considering all previous edits)?
 				const nextEditEndOffsetBeforeInCurObj = lengthToObj(this.translateOldToCur(nextEdit.endOffsetBeforeObj));
+				consoleObservableLogger.debug(`adjustNextEdit(offset=${offset}): nextEditEndOffsetBeforeInCurObj → ${nextEditEndOffsetBeforeInCurObj}`);
 
 				const lineDelta = nextEditEndOffsetInCurObj.lineCount - nextEditEndOffsetBeforeInCurObj.lineCount;
 				this.deltaOldToNewLineCount += lineDelta;
@@ -116,6 +135,7 @@ export class BeforeEditPositionMapper {
 				this.deltaLineIdxInOld = nextEdit.endOffsetBeforeObj.lineCount;
 			} else {
 				// We are in or before the edit.
+				consoleObservableLogger.debug(`<<< Exiting adjustNextEdit(offset=${offset})`);
 				break;
 			}
 		}
@@ -124,6 +144,8 @@ export class BeforeEditPositionMapper {
 
 class TextEditInfoCache {
 	static from(edit: TextEditInfo): TextEditInfoCache {
+		consoleObservableLogger.debug(`>>> Entering from(edit=${edit})`);
+		consoleObservableLogger.debug(`<<< Exiting from(edit=${edit})`);
 		return new TextEditInfoCache(edit.startOffset, edit.endOffset, edit.newLength);
 	}
 
@@ -136,6 +158,7 @@ class TextEditInfoCache {
 		endOffset: Length,
 		textLength: Length,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startOffset=${startOffset},endOffset=${endOffset},textLength=${textLength})`);
 		this.endOffsetBeforeObj = lengthToObj(endOffset);
 		this.endOffsetAfterObj = lengthToObj(lengthAdd(startOffset, textLength));
 		this.offsetObj = lengthToObj(startOffset);

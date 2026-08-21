@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ export class CommandCenterControl {
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IQuickInputService quickInputService: IQuickInputService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(windowTitle=${windowTitle},hoverDelegate=${hoverDelegate},instantiationService=${instantiationService},quickInputService=${quickInputService})`);
 		this.element.classList.add('command-center');
 
 		const titleToolbar = instantiationService.createInstance(MenuWorkbenchToolBar, this.element, MenuId.CommandCenter, {
@@ -61,7 +63,9 @@ export class CommandCenterControl {
 			}
 		});
 
+		consoleObservableLogger.debug(`constructor(windowTitle=${windowTitle},hoverDelegate=${hoverDelegate},instantiationService=${instantiationService},quickInputService=${quickInputService}): titleToolbar → ${titleToolbar}`);
 		let quickInputVisible = false;
+		consoleObservableLogger.debug(`constructor(windowTitle=${windowTitle},hoverDelegate=${hoverDelegate},instantiationService=${instantiationService},quickInputService=${quickInputService}): quickInputVisible → ${quickInputVisible}`);
 		this._disposables.add(Event.filter(quickInputService.onShow, () => isActiveDocument(this.element), this._disposables)(() => {
 			quickInputVisible = true;
 			this._setVisibility(quickInputService.alignment.get() !== 'top');
@@ -72,6 +76,7 @@ export class CommandCenterControl {
 		}));
 		this._disposables.add(autorun(reader => {
 			const alignment = quickInputService.alignment.read(reader);
+			consoleObservableLogger.debug(`constructor(windowTitle=${windowTitle},hoverDelegate=${hoverDelegate},instantiationService=${instantiationService},quickInputService=${quickInputService}): alignment → ${alignment}`);
 			if (quickInputVisible) {
 				this._setVisibility(alignment !== 'top');
 			}
@@ -80,12 +85,16 @@ export class CommandCenterControl {
 	}
 
 	private _setVisibility(show: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setVisibility(show=${show})`);
 		this.element.classList.toggle('hide', !show);
 		this._onDidChangeVisibility.fire();
+		consoleObservableLogger.debug(`<<< Exiting _setVisibility(show=${show})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -107,7 +116,9 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 		@IConfigurationService private _configurationService: IConfigurationService,
 	) {
 		super(undefined, _submenu.actions.find(action => action.id === 'workbench.action.quickOpenWithModes') ?? _submenu.actions[0], options);
+		consoleObservableLogger.debug(`>>> Entering constructor(_submenu=${_submenu},_windowTitle=${_windowTitle},options=${options},_hoverService=${_hoverService},_keybindingService=${_keybindingService},_instaService=${_instaService},_editorGroupService=${_editorGroupService},_configurationService=${_configurationService})`);
 		this._hoverDelegate = options.hoverDelegate ?? getDefaultHoverDelegate('mouse');
+		consoleObservableLogger.debug(`<<< Exiting constructor(_submenu=${_submenu},_windowTitle=${_windowTitle},options=${options},_hoverService=${_hoverService},_keybindingService=${_keybindingService},_instaService=${_instaService},_editorGroupService=${_editorGroupService},_configurationService=${_configurationService})`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -119,6 +130,8 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 
 		// update label & tooltip when window title changes
 		this._store.add(this._windowTitle.onDidChange(() => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			hover.update(this.getTooltip());
 		}));
 
@@ -161,31 +174,41 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 							super.render(container);
 							container.classList.toggle('command-center-quick-pick');
 							container.role = 'button';
+							consoleObservableLogger.debug(`render(container=${container}): container.role → ${container.role}`);
 							container.setAttribute('aria-description', this.getTooltip());
 
 							// When agent control mode is 'compact', hide search icon and left-align the label
 							// Backward compat: the old boolean setting (true) and the new default (undefined) both map to compact
 							const aiFeaturesDisabled = that._configurationService.getValue<boolean>(ChatAIDisabledSettingId) === true;
+							consoleObservableLogger.debug(`render(container=${container}): aiFeaturesDisabled → ${aiFeaturesDisabled}`);
 							const aiCustomizationsDisabled = that._configurationService.getValue<boolean>('disableAICustomizations') === true
 								|| that._configurationService.getValue<boolean>('workbench.disableAICustomizations') === true;
 							const forcedHidden = aiFeaturesDisabled && aiCustomizationsDisabled;
+							consoleObservableLogger.debug(`render(container=${container}): aiCustomizationsDisabled → ${aiCustomizationsDisabled}`);
 							const agentControlValue = that._configurationService.getValue(AGENT_STATUS_ENABLED_SETTING);
+							consoleObservableLogger.debug(`render(container=${container}): agentControlValue → ${agentControlValue}`);
 							const isCompactMode = !forcedHidden && (agentControlValue === true || agentControlValue === undefined || agentControlValue === 'compact');
+							consoleObservableLogger.debug(`render(container=${container}): isCompactMode → ${isCompactMode}`);
 							container.classList.toggle('compact-mode', isCompactMode);
 
 							const action = this.action;
 
 							// icon (search) - hidden in compact mode
 							const searchIcon = document.createElement('span');
+							consoleObservableLogger.debug(`render(container=${container}): searchIcon → ${searchIcon}`);
 							searchIcon.ariaHidden = 'true';
 							searchIcon.className = action.class ?? '';
+							consoleObservableLogger.debug(`render(container=${container}): searchIcon.ariaHidden → ${searchIcon.ariaHidden}`);
+							consoleObservableLogger.debug(`render(container=${container}): searchIcon.className → ${searchIcon.className}`);
 							searchIcon.classList.add('search-icon');
 
 							// label: just workspace name and optional decorations
 							const label = this._getLabel();
 							const labelElement = document.createElement('span');
+							consoleObservableLogger.debug(`render(container=${container}): labelElement → ${labelElement}`);
 							labelElement.classList.add('search-label');
 							labelElement.textContent = label;
+							consoleObservableLogger.debug(`render(container=${container}): labelElement.textContent → ${labelElement.textContent}`);
 							if (isCompactMode) {
 								reset(container, labelElement);
 							} else {
@@ -193,6 +216,7 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 							}
 
 							const hover = this._store.add(that._hoverService.setupManagedHover(that._hoverDelegate, container, this.getTooltip()));
+							consoleObservableLogger.debug(`render(container=${container}): hover → ${hover}`);
 
 							// update label & tooltip when window title changes
 							this._store.add(that._windowTitle.onDidChange(() => {
@@ -210,6 +234,8 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 						}
 
 						protected override getTooltip() {
+							consoleObservableLogger.debug('>>> Entering getTooltip()');
+							consoleObservableLogger.debug('<<< Exiting getTooltip()');
 							return that.getTooltip();
 						}
 
@@ -217,6 +243,8 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 							const { prefix, suffix } = that._windowTitle.getTitleDecorations();
 							let label = that._windowTitle.workspaceName;
 							if (that._windowTitle.isCustomTitleFormat()) {
+								consoleObservableLogger.debug('>>> Entering _getLabel()');
+								consoleObservableLogger.debug('<<< Exiting _getLabel()');
 								label = that._windowTitle.getWindowTitle();
 							} else if (that._editorGroupService.partOptions.showTabs === 'none') {
 								label = that._windowTitle.fileName ?? label;
@@ -243,6 +271,7 @@ class CommandCenterCenterViewItem extends BaseActionViewItem {
 			// spacer
 			if (i < groups.length - 1) {
 				const icon = renderIcon(Codicon.circleSmallFilled);
+				consoleObservableLogger.debug(`render(container=${container}): icon → ${icon}`);
 				icon.style.padding = '0 8px';
 				icon.style.height = '100%';
 				icon.style.opacity = '0.5';

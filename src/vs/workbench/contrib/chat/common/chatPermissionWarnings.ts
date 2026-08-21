@@ -6,6 +6,7 @@
 import { Codicon } from '../../../../base/common/codicons.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { localize } from '../../../../nls.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
@@ -26,6 +27,8 @@ const shownWarnings = new Set<ChatPermissionLevel>();
 
 function dontShowAgainKey(level: ChatPermissionLevel): string | undefined {
 	if (level === ChatPermissionLevel.Autopilot) {
+		consoleObservableLogger.debug(`>>> Entering dontShowAgainKey(level=${level})`);
+		consoleObservableLogger.debug(`<<< Exiting dontShowAgainKey(level=${level})`);
 		return AUTOPILOT_DONT_SHOW_AGAIN_KEY;
 	}
 	if (level === ChatPermissionLevel.AutoApprove) {
@@ -44,7 +47,9 @@ function dontShowAgainKey(level: ChatPermissionLevel): string | undefined {
  * "reset" developer action.
  */
 export function resetShownWarnings(): void {
+	consoleObservableLogger.debug('>>> Entering resetShownWarnings()');
 	shownWarnings.clear();
+	consoleObservableLogger.debug('<<< Exiting resetShownWarnings()');
 }
 
 /**
@@ -63,6 +68,7 @@ const ELEVATION_RANK: ReadonlyMap<ChatPermissionLevel, number> = new Map([
 export function hasShownElevatedWarning(level: ChatPermissionLevel, storageService: IStorageService): boolean {
 	const rank = ELEVATION_RANK.get(level);
 	if (rank === undefined) {
+		consoleObservableLogger.debug(`>>> Entering hasShownElevatedWarning(level=${level},storageService=${storageService})`);
 		return false;
 	}
 	// Accepting any elevated level whose reach is >= this one (in this session
@@ -115,6 +121,7 @@ function getElevatedWarningCopy(level: ChatPermissionLevel, defaultSettingKey: s
 				detail: localize('permissions.autoApprove.warning.detail', "{0} will auto-approve all tool calls without asking for confirmation. This includes file edits, terminal commands, and external tool calls.\n\nTo make this the starting permission level for new sessions, change the [{1}](command:workbench.action.openSettings?%5B%22{1}%22%5D) setting.", levelLabel, defaultSettingKey),
 			};
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getElevatedWarningCopy(level=${level},defaultSettingKey=${defaultSettingKey},levelLabel=${levelLabel})`);
 			return undefined;
 	}
 }

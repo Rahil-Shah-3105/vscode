@@ -90,6 +90,7 @@ import type { IMenu } from '../../../../platform/actions/common/actions.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { TerminalContribCommandId } from '../terminalContribExports.js';
 import type { IProgressState } from '@xterm/addon-progress';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { PromptInputState } from '../../../../platform/terminal/common/capabilities/commandDetection/promptInputModel.js';
 import { hasKey, isNumber, isString } from '../../../../base/common/types.js';
@@ -226,7 +227,9 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 
 	get waitOnExit(): ITerminalInstance['waitOnExit'] { return this._shellLaunchConfig.attachPersistentProcess?.waitOnExit || this._shellLaunchConfig.waitOnExit; }
 	set waitOnExit(value: ITerminalInstance['waitOnExit']) {
+		consoleObservableLogger.debug(`>>> Entering waitOnExit(value=${value})`);
 		this._shellLaunchConfig.waitOnExit = value;
+		consoleObservableLogger.debug(`<<< Exiting waitOnExit(value=${value})`);
 	}
 
 	private _isVisible: boolean;
@@ -237,8 +240,10 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 
 	get target(): TerminalLocation | undefined { return this._targetRef.object; }
 	set target(value: TerminalLocation | undefined) {
+		consoleObservableLogger.debug(`>>> Entering target(value=${value})`);
 		this._targetRef.object = value;
 		this._onDidChangeTarget.fire(value);
+		consoleObservableLogger.debug(`<<< Exiting target(value=${value})`);
 	}
 
 	get instanceId(): number { return this._instanceId; }
@@ -480,8 +485,10 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		this._register(this.capabilities.onDidAddCapability(e => {
 			capabilityListeners.get(e.id)?.dispose();
 			const refreshInfo = () => {
+				consoleObservableLogger.debug('>>> Entering refreshInfo()');
 				this._labelComputer?.refreshLabel(this);
 				this._refreshShellIntegrationInfoStatus(this);
+				consoleObservableLogger.debug('<<< Exiting refreshInfo()');
 			};
 			switch (e.id) {
 				case TerminalCapability.CwdDetection: {
@@ -563,6 +570,8 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 				this.shellLaunchConfig.icon ??= defaultProfile.icon;
 				this.shellLaunchConfig.color ??= defaultProfile.color;
 				this.shellLaunchConfig.env ??= defaultProfile.env;
+				consoleObservableLogger.debug('>>> Entering defaultProfile()');
+				consoleObservableLogger.debug('<<< Exiting defaultProfile()');
 			}
 
 			// Resolve the shell type ahead of time to allow features that depend upon it to work
@@ -674,12 +683,15 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	}
 
 	private async _handleOnData(data: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _handleOnData(data=${data})`);
 		await this._processManager.write(data);
 		this._onDidInputData.fire(data);
+		consoleObservableLogger.debug(`<<< Exiting _handleOnData(data=${data})`);
 	}
 
 	private _getIcon(): TerminalIcon | undefined {
 		if (!this._icon) {
+			consoleObservableLogger.debug('>>> Entering _getIcon()');
 			this._icon = this._processManager.processState >= ProcessState.Launching
 				? getIconRegistry().getIcon(this._configurationService.getValue(TerminalSettingId.TabsDefaultIcon))
 				: undefined;
@@ -689,6 +701,8 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 
 	private _getColor(): string | undefined {
 		if (this.shellLaunchConfig.color) {
+			consoleObservableLogger.debug('>>> Entering _getColor()');
+			consoleObservableLogger.debug('<<< Exiting _getColor()');
 			return this.shellLaunchConfig.color;
 		}
 		if (this.shellLaunchConfig?.attachPersistentProcess?.color) {
@@ -704,15 +718,22 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	private _initDimensions(): void {
 		// The terminal panel needs to have been created to get the real view dimensions
 		if (!this._container) {
+			consoleObservableLogger.debug('>>> Entering _initDimensions()');
 			// Set the fallback dimensions if not
 			this._cols = Constants.DefaultCols;
+			consoleObservableLogger.debug('<<< Exiting _initDimensions()');
 			this._rows = Constants.DefaultRows;
+		consoleObservableLogger.debug(`_initDimensions(): this._cols → ${this._cols}`);
+		consoleObservableLogger.debug(`_initDimensions(): this._rows → ${this._rows}`);
 			return;
 		}
 
 		const computedStyle = dom.getWindow(this._container).getComputedStyle(this._container);
+		consoleObservableLogger.debug(`_initDimensions(): computedStyle → ${computedStyle}`);
 		const width = parseInt(computedStyle.width);
+		consoleObservableLogger.debug(`_initDimensions(): width → ${width}`);
 		const height = parseInt(computedStyle.height);
+		consoleObservableLogger.debug(`_initDimensions(): height → ${height}`);
 
 		this._evaluateColsAndRows(width, height);
 	}
@@ -726,18 +747,22 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	private _evaluateColsAndRows(width: number, height: number): number | null {
 		// Ignore if dimensions are undefined or 0
 		if (!width || !height) {
+			consoleObservableLogger.debug(`>>> Entering _evaluateColsAndRows(width=${width},height=${height})`);
 			this._setLastKnownColsAndRows();
 			return null;
 		}
 
 		const dimension = this._getDimension(width, height);
+		consoleObservableLogger.debug(`_evaluateColsAndRows(width=${width},height=${height}): dimension → ${dimension}`);
 		if (!dimension) {
 			this._setLastKnownColsAndRows();
 			return null;
 		}
 
 		const font = this.xterm ? this.xterm.getFont() : this._terminalConfigurationService.getFont(dom.getWindow(this.domElement));
+		consoleObservableLogger.debug(`_evaluateColsAndRows(width=${width},height=${height}): font → ${font}`);
 		const newRC = getXtermScaledDimensions(dom.getWindow(this.domElement), font, dimension.width, dimension.height);
+		consoleObservableLogger.debug(`_evaluateColsAndRows(width=${width},height=${height}): newRC → ${newRC}`);
 		if (!newRC) {
 			this._setLastKnownColsAndRows();
 			return null;
@@ -749,11 +774,14 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			this._fireMaximumDimensionsChanged();
 		}
 
+		consoleObservableLogger.debug(`_evaluateColsAndRows(width=${width},height=${height}): this._cols → ${this._cols}`);
+		consoleObservableLogger.debug(`_evaluateColsAndRows(width=${width},height=${height}): this._rows → ${this._rows}`);
 		return dimension.width;
 	}
 
 	private _setLastKnownColsAndRows(): void {
 		if (TerminalInstance._lastKnownGridDimensions) {
+			consoleObservableLogger.debug('>>> Entering _setLastKnownColsAndRows()');
 			this._cols = TerminalInstance._lastKnownGridDimensions.cols;
 			this._rows = TerminalInstance._lastKnownGridDimensions.rows;
 		}
@@ -761,13 +789,18 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 
 	@debounce(50)
 	private _fireMaximumDimensionsChanged(): void {
+		consoleObservableLogger.debug('>>> Entering _fireMaximumDimensionsChanged()');
 		this._onMaximumDimensionsChanged.fire();
+		consoleObservableLogger.debug('<<< Exiting _fireMaximumDimensionsChanged()');
 	}
 
 	private _getDimension(width: number, height: number): ICanvasDimensions | undefined {
 		// The font needs to have been initialized
 		const font = this.xterm ? this.xterm.getFont() : this._terminalConfigurationService.getFont(dom.getWindow(this.domElement));
+		consoleObservableLogger.debug(`_getDimension(width=${width},height=${height}): font → ${font}`);
 		if (!font || !font.charWidth || !font.charHeight) {
+			consoleObservableLogger.debug(`>>> Entering _getDimension(width=${width},height=${height})`);
+			consoleObservableLogger.debug(`<<< Exiting _getDimension(width=${width},height=${height})`);
 			return undefined;
 		}
 
@@ -776,10 +809,12 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		}
 		const computedStyle = dom.getWindow(this.xterm.raw.element).getComputedStyle(this.xterm.raw.element);
 		const horizontalPadding = parseInt(computedStyle.paddingLeft) + parseInt(computedStyle.paddingRight) + this.xterm.scrollbarWidth/*scroll bar padding*/;
+		consoleObservableLogger.debug(`_getDimension(width=${width},height=${height}): computedStyle → ${computedStyle}`);
 		const verticalPadding = parseInt(computedStyle.paddingTop) + parseInt(computedStyle.paddingBottom);
 		TerminalInstance._lastKnownCanvasDimensions = new dom.Dimension(
 			Math.min(Constants.MaxCanvasWidth, width - horizontalPadding),
 			height - verticalPadding + (this._hasScrollBar && this._horizontalScrollbar ? -5/* scroll bar height */ : 0));
+		consoleObservableLogger.debug(`_getDimension(width=${width},height=${height}): horizontalPadding → ${horizontalPadding}`);
 		return TerminalInstance._lastKnownCanvasDimensions;
 	}
 
@@ -787,17 +822,20 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	get shouldPersist(): boolean { return this._processManager.shouldPersist && !this.shellLaunchConfig.isTransient && (!this.reconnectionProperties || this._configurationService.getValue('task.reconnection') === true); }
 
 	public static getXtermConstructor(keybindingService: IKeybindingService, contextKeyService: IContextKeyService) {
+		consoleObservableLogger.debug(`>>> Entering getXtermConstructor(keybindingService=${keybindingService},contextKeyService=${contextKeyService})`);
 		const keybinding = keybindingService.lookupKeybinding(TerminalContribCommandId.A11yFocusAccessibleBuffer, contextKeyService);
 		if (xtermConstructor) {
 			return xtermConstructor;
 		}
 		xtermConstructor = Promises.withAsyncBody<typeof XTermTerminal>(async (resolve) => {
 			const Terminal = (await importAMDNodeModule<typeof import('@xterm/xterm')>('@xterm/xterm', 'lib/xterm.js')).Terminal;
+			consoleObservableLogger.debug(`getXtermConstructor(keybindingService=${keybindingService},contextKeyService=${contextKeyService}): Terminal → ${Terminal}`);
 			// Localize strings
 			Terminal.strings.promptLabel = nls.localize('terminal.integrated.a11yPromptLabel', 'Terminal input');
 			Terminal.strings.tooMuchOutput = keybinding ? nls.localize('terminal.integrated.useAccessibleBuffer', 'Use the accessible buffer {0} to manually review output', keybinding.getLabel()) : nls.localize('terminal.integrated.useAccessibleBufferNoKb', 'Use the Terminal: Focus Accessible Buffer command to manually review output');
 			resolve(Terminal);
 		});
+		consoleObservableLogger.debug(`getXtermConstructor(keybindingService=${keybindingService},contextKeyService=${contextKeyService}): keybinding → ${keybinding}`);
 		return xtermConstructor;
 	}
 
@@ -806,6 +844,8 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	 */
 	protected async _createXterm(): Promise<XtermTerminal | undefined> {
 		const Terminal = await TerminalInstance.getXtermConstructor(this._keybindingService, this._contextKeyService);
+		consoleObservableLogger.debug(`_createXterm(): Terminal → ${Terminal}`);
+		consoleObservableLogger.debug('>>> Entering _createXterm()');
 		if (this.isDisposed) {
 			return undefined;
 		}
@@ -825,9 +865,12 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			() => xterm,
 			async (cols, rows) => {
 				if (this.isDisposed) {
+					consoleObservableLogger.debug(`_createXterm(): this.xterm → ${this.xterm}`);
 					return;
 				}
 				xterm.resize(cols, rows);
+				consoleObservableLogger.debug(`_createXterm(): disableShellIntegrationReporting → ${disableShellIntegrationReporting}`);
+				consoleObservableLogger.debug(`_createXterm(): xterm → ${xterm}`);
 				await this._updatePtyDimensions(xterm.raw);
 			},
 			async (cols) => {
@@ -858,12 +901,15 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		// Write initial text, deferring onLineFeed listener when applicable to avoid firing
 		// onLineData events containing initialText
 		const initialTextWrittenPromise = this._shellLaunchConfig.initialText ? new Promise<void>(r => this._writeInitialText(xterm, r)) : undefined;
+		consoleObservableLogger.debug(`_createXterm(): initialTextWrittenPromise → ${initialTextWrittenPromise}`);
 		const lineDataEventAddon = this._register(new LineDataEventAddon(initialTextWrittenPromise));
+		consoleObservableLogger.debug(`_createXterm(): lineDataEventAddon → ${lineDataEventAddon}`);
 		this._register(lineDataEventAddon.onLineData(e => this._onLineData.fire(e)));
 		this._lineDataEventAddon = lineDataEventAddon;
 		// Delay the creation of the bell listener to avoid showing the bell when the terminal
 		// starts up or reconnects
 		disposableTimeout(() => {
+			consoleObservableLogger.debug(`_createXterm(): this._lineDataEventAddon → ${this._lineDataEventAddon}`);
 			this._register(xterm.raw.onBell(() => {
 				if (this._configurationService.getValue(TerminalSettingId.EnableBell) || this._configurationService.getValue(TerminalSettingId.EnableVisualBell)) {
 					this.statusList.add({
@@ -949,12 +995,14 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			this._open();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _createXterm()');
 		return xterm;
 	}
 
 	// Debounce this to avoid impacting input latency while typing into the prompt
 	@debounce(500)
 	private _refreshShellIntegrationInfoStatus(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering _refreshShellIntegrationInfoStatus(instance=${instance})`);
 		if (!instance.xterm) {
 			return;
 		}
@@ -998,9 +1046,11 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			tooltip: `${nls.localize('shellIntegration', "Shell integration")}: ${cmdDetectionType}`,
 			detailedTooltip: `${nls.localize('shellIntegration', "Shell integration")}: ${cmdDetectionType}${detailedAdditionsString}`
 		});
+		consoleObservableLogger.debug(`<<< Exiting _refreshShellIntegrationInfoStatus(instance=${instance})`);
 	}
 
 	async runCommand(commandLine: string, shouldExecute: boolean, commandId?: string, forceBracketedPasteMode?: boolean, commandLineForMetadata?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runCommand(commandLine=${commandLine},shouldExecute=${shouldExecute},commandId=${commandId},forceBracketedPasteMode=${forceBracketedPasteMode},commandLineForMetadata=${commandLineForMetadata})`);
 		let commandDetection = this.capabilities.get(TerminalCapability.CommandDetection);
 		const siInjectionEnabled = this._configurationService.getValue(TerminalSettingId.ShellIntegrationEnabled) === true;
 		const timeoutMs = getShellIntegrationTimeout(
@@ -1050,15 +1100,19 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		// By default, use bracketed paste mode only when not running the command; callers can override
 		// this by explicitly enabling it via the bracketedPasteMode argument.
 		await this.sendText(commandLine, shouldExecute, !shouldExecute || forceBracketedPasteMode);
+		consoleObservableLogger.debug(`<<< Exiting runCommand(commandLine=${commandLine},shouldExecute=${shouldExecute},commandId=${commandId},forceBracketedPasteMode=${forceBracketedPasteMode},commandLineForMetadata=${commandLineForMetadata})`);
 	}
 
 	detachFromElement(): void {
+		consoleObservableLogger.debug('>>> Entering detachFromElement()');
 		this._wrapperElement.remove();
 		this._container = undefined;
+		consoleObservableLogger.debug('<<< Exiting detachFromElement()');
 	}
 
 	attachToElement(container: HTMLElement): void {
 		// The container did not change, do nothing
+		consoleObservableLogger.debug(`>>> Entering attachToElement(container=${container})`);
 		if (this._container === container) {
 			return;
 		}
@@ -1084,6 +1138,7 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			}
 			this._initDragAndDrop(container);
 		}, 0);
+		consoleObservableLogger.debug(`<<< Exiting attachToElement(container=${container})`);
 	}
 
 	/**
@@ -1092,6 +1147,7 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	 * invoking this function as it performs some DOM calculations internally
 	 */
 	private _open(): void {
+		consoleObservableLogger.debug('>>> Entering _open()');
 		if (!this.xterm || this.xterm.raw.element) {
 			return;
 		}
@@ -1239,9 +1295,11 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		if (xterm.raw.options.disableStdin) {
 			this._attachPressAnyKeyToCloseListener(xterm.raw);
 		}
+		consoleObservableLogger.debug('<<< Exiting _open()');
 	}
 
 	private _setFocus(focused?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setFocus(focused=${focused})`);
 		if (focused) {
 			this._terminalFocusContextKey.set(true);
 			this._setShellIntegrationContextKey();
@@ -1250,21 +1308,27 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			this.resetFocusContextKey();
 			this._onDidBlur.fire(this);
 			this._refreshSelectionContextKey();
+			consoleObservableLogger.debug(`<<< Exiting _setFocus(focused=${focused})`);
 		}
 	}
 
 	private _setShellIntegrationContextKey(): void {
+		consoleObservableLogger.debug('>>> Entering _setShellIntegrationContextKey()');
 		if (this.xterm) {
 			this._terminalShellIntegrationEnabledContextKey.set(this.xterm.shellIntegration.status === ShellIntegrationStatus.VSCode);
+			consoleObservableLogger.debug('<<< Exiting _setShellIntegrationContextKey()');
 		}
 	}
 
 	resetFocusContextKey(): void {
+		consoleObservableLogger.debug('>>> Entering resetFocusContextKey()');
 		this._terminalFocusContextKey.reset();
 		this._terminalShellIntegrationEnabledContextKey.reset();
+		consoleObservableLogger.debug('<<< Exiting resetFocusContextKey()');
 	}
 
 	private _initDragAndDrop(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _initDragAndDrop(container=${container})`);
 		const store = new DisposableStore();
 		const dndController = store.add(this._scopedInstantiationService.createInstance(TerminalInstanceDragAndDropController, container));
 		store.add(dndController.onDropTerminal(e => this._onRequestAddInstanceToGroup.fire(e)));
@@ -1274,9 +1338,11 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		}));
 		store.add(new dom.DragAndDropObserver(container, dndController));
 		this._dndObserver.value = store;
+		consoleObservableLogger.debug(`<<< Exiting _initDragAndDrop(container=${container})`);
 	}
 
 	hasSelection(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasSelection()');
 		return this.xterm ? this.xterm.raw.hasSelection() : false;
 	}
 
@@ -1286,13 +1352,17 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 
 	clearSelection(): void {
 		this.xterm?.raw.clearSelection();
+		consoleObservableLogger.debug('>>> Entering clearSelection()');
 	}
 
 	private _refreshAltBufferContextKey() {
+		consoleObservableLogger.debug('>>> Entering _refreshAltBufferContextKey()');
 		this._terminalAltBufferActiveContextKey.set(!!(this.xterm && this.xterm.raw.buffer.active === this.xterm.raw.buffer.alternate));
+		consoleObservableLogger.debug('<<< Exiting _refreshAltBufferContextKey()');
 	}
 
 	override dispose(reason?: TerminalExitReason): void {
+		consoleObservableLogger.debug(`>>> Entering dispose(reason=${reason})`);
 		if (this.shellLaunchConfig.type === 'Task' && reason === TerminalExitReason.Process && this._exitCode !== 0 && !this.shellLaunchConfig.waitOnExit) {
 			return;
 		}
@@ -1361,16 +1431,20 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		this._onDisposed.fire(this);
 
 		super.dispose();
+		consoleObservableLogger.debug(`<<< Exiting dispose(reason=${reason})`);
 	}
 
 	async detachProcessAndDispose(reason: TerminalExitReason): Promise<void> {
 		// Detach the process and dispose the instance, without the instance dispose the terminal
 		// won't go away. Force persist if the detach was requested by the user (not shutdown).
+		consoleObservableLogger.debug(`>>> Entering detachProcessAndDispose(reason=${reason})`);
 		await this._processManager.detachFromProcess(reason === TerminalExitReason.User);
 		this.dispose(reason);
+		consoleObservableLogger.debug(`<<< Exiting detachProcessAndDispose(reason=${reason})`);
 	}
 
 	focus(force?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering focus(force=${force})`);
 		this._refreshAltBufferContextKey();
 		if (!this.xterm) {
 			return;
@@ -1379,17 +1453,21 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			this.xterm.raw.focus();
 			this._onDidRequestFocus.fire();
 		}
+		consoleObservableLogger.debug(`<<< Exiting focus(force=${force})`);
 	}
 
 	async focusWhenReady(force?: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focusWhenReady(force=${force})`);
 		await this._xtermReadyPromise;
 		await this._attachBarrier.wait();
 		this.focus(force);
+		consoleObservableLogger.debug(`<<< Exiting focusWhenReady(force=${force})`);
 	}
 
 	async sendText(text: string, shouldExecute: boolean, forceBracketedPasteMode?: boolean): Promise<void> {
 		// Apply bracketed paste sequences if the terminal has the mode enabled, this will prevent
 		// the text from triggering keybindings and ensure new lines are handled properly
+		consoleObservableLogger.debug(`>>> Entering sendText(text=${text},shouldExecute=${shouldExecute},forceBracketedPasteMode=${forceBracketedPasteMode})`);
 		if (forceBracketedPasteMode && this.xterm?.raw.modes.bracketedPasteMode) {
 			text = `\x1b[200~${text}\x1b[201~`;
 		}
@@ -1408,31 +1486,40 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		this.xterm?.scrollToBottom();
 		if (shouldExecute) {
 			this._onDidExecuteText.fire();
+			consoleObservableLogger.debug(`<<< Exiting sendText(text=${text},shouldExecute=${shouldExecute},forceBracketedPasteMode=${forceBracketedPasteMode})`);
 		}
 	}
 
 	async sendSignal(signal: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendSignal(signal=${signal})`);
 		this._logService.debug('sending signal (vscode)', signal);
 		await this._processManager.sendSignal(signal);
+		consoleObservableLogger.debug(`<<< Exiting sendSignal(signal=${signal})`);
 	}
 
 	async sendPath(originalPath: string | URI, shouldExecute: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering sendPath(originalPath=${originalPath},shouldExecute=${shouldExecute})`);
 		return this.sendText(await this.preparePathForShell(originalPath), shouldExecute);
 	}
 
 	async preparePathForShell(originalPath: string | URI): Promise<string> {
 		// Wait for shell type to be ready
+		consoleObservableLogger.debug(`>>> Entering preparePathForShell(originalPath=${originalPath})`);
 		await this.processReady;
+		consoleObservableLogger.debug(`<<< Exiting preparePathForShell(originalPath=${originalPath})`);
 		return preparePathForShell(originalPath, this.shellLaunchConfig.executable, this.title, this.shellType, this._processManager.backend, this._processManager.os);
 	}
 
 	async getUriLabelForShell(uri: URI): Promise<string> {
 		// Wait for shell type to be ready
+		consoleObservableLogger.debug(`>>> Entering getUriLabelForShell(uri=${uri})`);
 		await this.processReady;
+		consoleObservableLogger.debug(`<<< Exiting getUriLabelForShell(uri=${uri})`);
 		return getUriLabelForShell(uri, this._processManager.backend!, this.shellType, this.os);
 	}
 
 	setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		const didChange = this._isVisible !== visible;
 		this._isVisible = visible;
 		this._wrapperElement.classList.toggle('active', visible);
@@ -1447,39 +1534,49 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 		}
 		if (didChange) {
 			this._onDidChangeVisibility.fire(visible);
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 		}
 	}
 
 	scrollDownLine(): void {
 		this.xterm?.scrollDownLine();
+		consoleObservableLogger.debug('>>> Entering scrollDownLine()');
 	}
 
 	scrollDownPage(): void {
 		this.xterm?.scrollDownPage();
+		consoleObservableLogger.debug('>>> Entering scrollDownPage()');
 	}
 
 	scrollToBottom(): void {
 		this.xterm?.scrollToBottom();
+		consoleObservableLogger.debug('>>> Entering scrollToBottom()');
 	}
 
 	scrollUpLine(): void {
 		this.xterm?.scrollUpLine();
+		consoleObservableLogger.debug('>>> Entering scrollUpLine()');
 	}
 
 	scrollUpPage(): void {
 		this.xterm?.scrollUpPage();
+		consoleObservableLogger.debug('>>> Entering scrollUpPage()');
 	}
 
 	scrollToTop(): void {
 		this.xterm?.scrollToTop();
+		consoleObservableLogger.debug('>>> Entering scrollToTop()');
 	}
 
 	clearBuffer(): void {
+		consoleObservableLogger.debug('>>> Entering clearBuffer()');
 		this._processManager.clearBuffer();
 		this.xterm?.clearBuffer();
+		consoleObservableLogger.debug('<<< Exiting clearBuffer()');
 	}
 
 	private _refreshSelectionContextKey() {
+		consoleObservableLogger.debug('>>> Entering _refreshSelectionContextKey()');
 		const isActive = !!this._viewsService.getActiveViewWithId(TERMINAL_VIEW_ID);
 		let isEditorActive = false;
 		const editor = this._editorService.activeEditor;
@@ -1487,9 +1584,11 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			isEditorActive = editor instanceof TerminalEditorInput;
 		}
 		this._terminalHasTextContextKey.set((isActive || isEditorActive) && this.hasSelection());
+		consoleObservableLogger.debug('<<< Exiting _refreshSelectionContextKey()');
 	}
 
 	protected _createProcessManager(): TerminalProcessManager {
+		consoleObservableLogger.debug('>>> Entering _createProcessManager()');
 		let deserializedCollections: ReadonlyMap<string, IEnvironmentVariableCollection> | undefined;
 		if (this.shellLaunchConfig.attachPersistentProcess?.environmentVariableCollections) {
 			deserializedCollections = deserializeEnvironmentVariableCollections(this.shellLaunchConfig.attachPersistentProcess.environmentVariableCollections);
@@ -1598,10 +1697,12 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 			this.statusList.remove(TerminalStatus.Disconnected);
 		}));
 
+		consoleObservableLogger.debug('<<< Exiting _createProcessManager()');
 		return processManager;
 	}
 
 	private async _createProcess(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _createProcess()');
 		if (this.isDisposed) {
 			return;
 		}
@@ -1644,20 +1745,25 @@ export class TerminalInstance extends Disposable implements ITerminalInstance {
 	}
 
 	public registerMarker(offset?: number): IMarker | undefined {
+		consoleObservableLogger.debug(`>>> Entering registerMarker(offset=${offset})`);
 		return this.xterm?.raw.registerMarker(offset);
 	}
 
 	public addBufferMarker(properties: IMarkProperties): void {
 		this.capabilities.get(TerminalCapability.BufferMarkDetection)?.addMark(properties);
+		consoleObservableLogger.debug(`>>> Entering addBufferMarker(properties=${properties})`);
 	}
 
 	public scrollToMark(startMarkId: string, endMarkId?: string, highlight?: boolean): void {
 		this.xterm?.markTracker.scrollToClosestMarker(startMarkId, endMarkId, highlight);
+		consoleObservableLogger.debug(`>>> Entering scrollToMark(startMarkId=${startMarkId},endMarkId=${endMarkId},highlight=${highlight})`);
 	}
 
 	public async freePortKillProcess(port: string, command: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering freePortKillProcess(port=${port},command=${command})`);
 		await this._processManager?.freePortKillProcess(port);
 		this.runCommand(command, false);
+		consoleObservableLogger.debug(`<<< Exiting freePortKillProcess(port=${port},command=${command})`);
 	}
 
 	private _onProcessData(ev: IProcessDataEvent): void {

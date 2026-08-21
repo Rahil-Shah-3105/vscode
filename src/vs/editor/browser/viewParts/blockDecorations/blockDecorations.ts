@@ -9,6 +9,7 @@ import { RenderingContext, RestrictedRenderingContext } from '../../view/renderi
 import { ViewPart } from '../../view/viewPart.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 
 export class BlockDecorations extends ViewPart {
@@ -22,6 +23,7 @@ export class BlockDecorations extends ViewPart {
 
 	constructor(context: ViewContext) {
 		super(context);
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 
 		this.domNode = createFastDomNode<HTMLElement>(document.createElement('div'));
 		this.domNode.setAttribute('role', 'presentation');
@@ -29,23 +31,29 @@ export class BlockDecorations extends ViewPart {
 		this.domNode.setClassName('blockDecorations-container');
 
 		this.update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(context=${context})`);
 	}
 
 	private update(): boolean {
 		let didChange = false;
 		const options = this._context.configuration.options;
 		const layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`update(): layoutInfo → ${layoutInfo}`);
 		const newContentWidth = layoutInfo.contentWidth - layoutInfo.verticalScrollbarWidth;
 
 		if (this.contentWidth !== newContentWidth) {
+			consoleObservableLogger.debug('>>> Entering update()');
 			this.contentWidth = newContentWidth;
 			didChange = true;
+			consoleObservableLogger.debug('<<< Exiting update()');
+			consoleObservableLogger.debug(`update(): this.contentWidth → ${this.contentWidth}`);
 		}
 
 		const newContentLeft = layoutInfo.contentLeft;
 		if (this.contentLeft !== newContentLeft) {
 			this.contentLeft = newContentLeft;
 			didChange = true;
+			consoleObservableLogger.debug(`update(): this.contentLeft → ${this.contentLeft}`);
 		}
 
 		return didChange;
@@ -55,33 +63,47 @@ export class BlockDecorations extends ViewPart {
 	// --- begin event handlers
 
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return this.update();
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return e.scrollTopChanged || e.scrollLeftChanged;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;
 	}
 
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 
 	// --- end event handlers
 	public prepareRender(ctx: RenderingContext): void {
+		consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
 		// Nothing to read
+		consoleObservableLogger.debug(`<<< Exiting prepareRender(ctx=${ctx})`);
 	}
 
 	public render(ctx: RestrictedRenderingContext): void {
 		let count = 0;
+		consoleObservableLogger.debug(`render(ctx=${ctx}): count → ${count}`);
 		const decorations = ctx.getDecorationsInViewport();
+		consoleObservableLogger.debug(`render(ctx=${ctx}): decorations → ${decorations}`);
 		for (const decoration of decorations) {
+			consoleObservableLogger.debug(`>>> Entering render(ctx=${ctx})`);
 			if (!decoration.options.blockClassName) {
 				continue;
 			}
 
 			let block = this.blocks[count];
+			consoleObservableLogger.debug(`render(ctx=${ctx}): block → ${block}`);
 			if (!block) {
 				block = this.blocks[count] = createFastDomNode(document.createElement('div'));
 				this.domNode.appendChild(block);
@@ -102,6 +124,7 @@ export class BlockDecorations extends ViewPart {
 			}
 
 			const [paddingTop, paddingRight, paddingBottom, paddingLeft] = decoration.options.blockPadding ?? [0, 0, 0, 0];
+			consoleObservableLogger.debug(`render(ctx=${ctx}): bottom → ${bottom}`);
 
 			block.setClassName('blockDecorations-block ' + decoration.options.blockClassName);
 			block.setLeft(this.contentLeft - paddingLeft);
@@ -109,6 +132,7 @@ export class BlockDecorations extends ViewPart {
 			block.setTop(top - ctx.scrollTop - paddingTop);
 			block.setHeight(bottom - top + paddingTop + paddingBottom);
 
+			consoleObservableLogger.debug(`<<< Exiting render(ctx=${ctx})`);
 			count++;
 		}
 

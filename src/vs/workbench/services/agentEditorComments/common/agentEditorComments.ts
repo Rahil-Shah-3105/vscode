@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -84,8 +85,10 @@ export class AgentEditorCommentsBridge extends Disposable implements IAgentEdito
 			listener: combinedDisposable(
 				provider.onDidChangeComments(() => this._onDidChangeComments.fire()),
 				provider.onDidRevealComment(event => {
+					consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider})`);
 					if (this._getProvider(event.resource) === provider) {
 						this._onDidRevealComment.fire(event);
+					consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider})`);
 					}
 				}),
 			),
@@ -103,34 +106,48 @@ export class AgentEditorCommentsBridge extends Disposable implements IAgentEdito
 	}
 
 	acceptsComments(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering acceptsComments(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting acceptsComments(resource=${resource})`);
 		return !!this._getProvider(resource);
 	}
 
 	getComments(resource: URI, includeRelated = false): readonly IAgentEditorComment[] {
+		consoleObservableLogger.debug(`>>> Entering getComments(resource=${resource},includeRelated=${includeRelated})`);
 		const comments = this._getProvider(resource)?.getComments(resource, includeRelated) ?? [];
+		consoleObservableLogger.debug(`getComments(resource=${resource},includeRelated=${includeRelated}): comments → ${comments}`);
 		return includeRelated ? comments : comments.filter(comment => isEqual(comment.resource, resource));
 	}
 
 	getCommentIds(resource: URI, includeRelated = false): readonly string[] {
+		consoleObservableLogger.debug(`>>> Entering getCommentIds(resource=${resource},includeRelated=${includeRelated})`);
 		const provider = this._getProvider(resource);
+		consoleObservableLogger.debug(`getCommentIds(resource=${resource},includeRelated=${includeRelated}): provider → ${provider}`);
 		return provider?.getCommentIds?.(resource, includeRelated)
 			?? provider?.getComments(resource, includeRelated).map(comment => comment.id)
 			?? [];
 	}
 
 	addComment(resource: URI, range: IRange, body: string): void {
+		consoleObservableLogger.debug(`>>> Entering addComment(resource=${resource},range=${range},body=${body})`);
 		this._getProvider(resource)?.addComment(resource, range, body);
+		consoleObservableLogger.debug(`<<< Exiting addComment(resource=${resource},range=${range},body=${body})`);
 	}
 
 	deleteComment(resource: URI, id: string): void {
+		consoleObservableLogger.debug(`>>> Entering deleteComment(resource=${resource},id=${id})`);
 		this._getProvider(resource)?.deleteComment(resource, id);
+		consoleObservableLogger.debug(`<<< Exiting deleteComment(resource=${resource},id=${id})`);
 	}
 
 	revealComment(resource: URI, id: string): void {
+		consoleObservableLogger.debug(`>>> Entering revealComment(resource=${resource},id=${id})`);
 		this._onDidRevealComment.fire({ resource, id });
+		consoleObservableLogger.debug(`<<< Exiting revealComment(resource=${resource},id=${id})`);
 	}
 
 	private _getProvider(resource: URI): IAgentEditorCommentsProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getProvider(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _getProvider(resource=${resource})`);
 		return this._providers
 			.filter(entry => entry.provider.acceptsComments(resource))
 			.sort((first, second) => (second.provider.priority ?? 0) - (first.provider.priority ?? 0))[0]?.provider;
@@ -138,6 +155,8 @@ export class AgentEditorCommentsBridge extends Disposable implements IAgentEdito
 
 	override dispose(): void {
 		for (const entry of this._providers) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			entry.listener.dispose();
 		}
 		this._providers.length = 0;

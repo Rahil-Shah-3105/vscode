@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,10 +34,13 @@ type ChatModeChangeEvent = {
 
 export function reportChatModeChange(telemetryService: ITelemetryService, currentMode: IChatMode, targetMode: IChatMode, requestCount: number): void {
 	if (currentMode.id === targetMode.id) {
+		consoleObservableLogger.debug(`>>> Entering reportChatModeChange(telemetryService=${telemetryService},currentMode=${currentMode},targetMode=${targetMode},requestCount=${requestCount})`);
+		consoleObservableLogger.debug(`<<< Exiting reportChatModeChange(telemetryService=${telemetryService},currentMode=${currentMode},targetMode=${targetMode},requestCount=${requestCount})`);
 		return;
 	}
 
 	const storage = targetMode.source?.storage ?? 'builtin';
+	consoleObservableLogger.debug(`reportChatModeChange(telemetryService=${telemetryService},currentMode=${currentMode},targetMode=${targetMode},requestCount=${requestCount}): storage → ${storage}`);
 	const extensionId = targetMode.source?.storage === 'extension' ? targetMode.source.extensionId.value : undefined;
 	const modeUri = targetMode.uri?.get();
 

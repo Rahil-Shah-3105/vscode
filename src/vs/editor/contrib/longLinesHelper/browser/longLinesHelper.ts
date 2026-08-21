@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ class LongLinesHelper extends Disposable implements IEditorContribution {
 	public static readonly ID = 'editor.contrib.longLinesHelper';
 
 	public static get(editor: ICodeEditor): LongLinesHelper | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<LongLinesHelper>(LongLinesHelper.ID);
 	}
 
@@ -23,6 +26,7 @@ class LongLinesHelper extends Disposable implements IEditorContribution {
 
 		this._register(this._editor.onMouseDown((e) => {
 			const stopRenderingLineAfter = this._editor.getOption(EditorOption.stopRenderingLineAfter);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor}): stopRenderingLineAfter → ${stopRenderingLineAfter}`);
 			if (stopRenderingLineAfter >= 0 && e.target.type === MouseTargetType.CONTENT_TEXT && e.target.position.column >= stopRenderingLineAfter) {
 				this._editor.updateOptions({
 					stopRenderingLineAfter: -1

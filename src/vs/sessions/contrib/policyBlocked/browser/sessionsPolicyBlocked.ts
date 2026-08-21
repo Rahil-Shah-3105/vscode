@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/sessionsPolicyBlocked.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { $, addDisposableGenericMouseDownListener, append, EventType, addDisposableListener, getWindow } from '../../../../base/browser/dom.js';
 import { localize } from '../../../../nls.js';
@@ -54,10 +55,12 @@ export class SessionsPolicyBlockedOverlay extends Disposable {
 		this._register(toDisposable(() => this.overlay.remove()));
 
 		const workbenchRoot = layoutService.mainContainer;
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options},commandService=${commandService},openerService=${openerService},productService=${productService},layoutService=${layoutService}): workbenchRoot → ${workbenchRoot}`);
 		workbenchRoot.classList.add('sessions-policy-blocked');
 		this._register(toDisposable(() => workbenchRoot.classList.remove('sessions-policy-blocked')));
 
 		const card = append(this.overlay, $('.sessions-policy-blocked-card'));
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options},commandService=${commandService},openerService=${openerService},productService=${productService},layoutService=${layoutService}): card → ${card}`);
 
 		this._register(addDisposableListener(getWindow(this.overlay), EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			if (card.contains(e.target as Node)) {
@@ -95,26 +98,34 @@ export class SessionsPolicyBlockedOverlay extends Disposable {
 		append(card, $('h2', undefined, localize('policyBlocked.title', "Agents Disabled")));
 
 		const description = append(card, $('p'));
+		consoleObservableLogger.debug(`_renderAgentDisabled(card=${card}): description → ${description}`);
 		append(description, document.createTextNode(localize('policyBlocked.description', "Your organization has disabled Agents via policy.")));
 		append(description, document.createTextNode(' '));
 		const learnMore = append(description, $('a.sessions-policy-blocked-link')) as HTMLAnchorElement;
+		consoleObservableLogger.debug(`_renderAgentDisabled(card=${card}): learnMore → ${learnMore}`);
 		learnMore.textContent = localize('policyBlocked.learnMore', "Learn more");
 		learnMore.href = 'https://aka.ms/VSCode/Agents/docs';
+		consoleObservableLogger.debug(`_renderAgentDisabled(card=${card}): learnMore.href → ${learnMore.href}`);
 		this._register(addDisposableListener(learnMore, EventType.CLICK, (e) => {
+			consoleObservableLogger.debug(`>>> Entering _renderAgentDisabled(card=${card})`);
 			e.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting _renderAgentDisabled(card=${card})`);
 			this.openerService.open(URI.parse('https://aka.ms/VSCode/Agents/docs'));
 		}));
 
 		const button = this._register(new Button(card, { ...defaultButtonStyles, secondary: true }));
+		consoleObservableLogger.debug(`_renderAgentDisabled(card=${card}): button → ${button}`);
 		button.label = localize('policyBlocked.openVSCode', "Open VS Code");
 		this._register(button.onDidClick(() => this._openVSCode()));
 	}
 
 	private _renderLoading(card: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering _renderLoading(card=${card})`);
 		this.overlay.setAttribute('aria-label', localize('loading.aria', "Loading"));
 		append(card, $('div.sessions-policy-blocked-progress-bar', undefined,
 			$('div.sessions-policy-blocked-progress-bar-fill')
 		));
+		consoleObservableLogger.debug(`<<< Exiting _renderLoading(card=${card})`);
 	}
 
 	private _renderAccountPolicyGate(card: HTMLElement, options: ISessionsBlockedOverlayOptions): void {
@@ -123,7 +134,9 @@ export class SessionsPolicyBlockedOverlay extends Disposable {
 		append(card, $('h2', undefined, localize('accountGate.title', "Sign-In Required")));
 
 		const description = append(card, $('p'));
+		consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): description → ${description}`);
 		if (options.accountName) {
+			consoleObservableLogger.debug(`>>> Entering _renderAccountPolicyGate(card=${card},options=${options})`);
 			append(description, document.createTextNode(
 				localize('accountGate.descriptionWithAccount', "The account \"{0}\" is not a member of an organization that your administrator allows for Agents.", options.accountName)
 			));
@@ -135,29 +148,36 @@ export class SessionsPolicyBlockedOverlay extends Disposable {
 
 		const approvedOrgs = options.approvedOrganizations ?? [];
 		const hasConcreteOrgs = approvedOrgs.length > 0 && !approvedOrgs.includes('*');
+		consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): hasConcreteOrgs → ${hasConcreteOrgs}`);
 		if (hasConcreteOrgs) {
 			const orgSection = append(card, $('div.sessions-policy-blocked-orgs'));
+			consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): orgSection → ${orgSection}`);
 			append(orgSection, $('p.sessions-policy-blocked-orgs-label', undefined,
 				localize('accountGate.approvedOrgs', "Allowed organizations:")
 			));
 			const orgList = append(orgSection, $('ul'));
+			consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): orgList → ${orgList}`);
 			for (const org of approvedOrgs) {
 				append(orgList, $('li', undefined, org));
 			}
 		}
 
 		const footer = append(card, $('p.sessions-policy-blocked-footer'));
+		consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): footer → ${footer}`);
 		append(footer, document.createTextNode(localize('accountGate.contactAdmin', "Contact your administrator for more information.")));
 		append(footer, document.createTextNode(' '));
 		const learnMore = append(footer, $('a.sessions-policy-blocked-link')) as HTMLAnchorElement;
+		consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): learnMore → ${learnMore}`);
 		learnMore.textContent = localize('accountGate.learnMore', "Learn more");
 		learnMore.href = 'https://code.visualstudio.com/docs/enterprise/overview';
+		consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): learnMore.href → ${learnMore.href}`);
 		this._register(addDisposableListener(learnMore, EventType.CLICK, (e) => {
 			e.preventDefault();
 			this.openerService.open(URI.parse('https://code.visualstudio.com/docs/enterprise/overview'));
 		}));
 
 		const signInButton = this._register(new Button(card, { ...defaultButtonStyles }));
+		consoleObservableLogger.debug(`_renderAccountPolicyGate(card=${card},options=${options}): signInButton → ${signInButton}`);
 		signInButton.label = localize('accountGate.signIn', "Sign In");
 		this._register(signInButton.onDidClick(() => {
 			this.commandService.executeCommand('workbench.action.agenticSignIn');
@@ -165,7 +185,10 @@ export class SessionsPolicyBlockedOverlay extends Disposable {
 	}
 
 	private _openVSCode(): void {
+		consoleObservableLogger.debug('>>> Entering _openVSCode()');
 		const scheme = this.productService.parentPolicyConfig?.urlProtocol ?? this.productService.urlProtocol;
+		consoleObservableLogger.debug(`_openVSCode(): scheme → ${scheme}`);
 		this.openerService.open(URI.from({ scheme, query: 'windowId=_blank' }), { openExternal: true });
+		consoleObservableLogger.debug('<<< Exiting _openVSCode()');
 	}
 }

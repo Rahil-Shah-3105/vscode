@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,32 +25,40 @@ export class MultiplexPolicyService extends AbstractPolicyService implements IPo
 	}
 
 	override async updatePolicyDefinitions(policyDefinitions: IStringDictionary<PolicyDefinition>): Promise<IStringDictionary<PolicyValue>> {
+		consoleObservableLogger.debug(`>>> Entering updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 		await this._updatePolicyDefinitions(policyDefinitions);
+		consoleObservableLogger.debug(`<<< Exiting updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 		return this.getPolicyValues();
 	}
 
 	protected async _updatePolicyDefinitions(policyDefinitions: IStringDictionary<PolicyDefinition>): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 		await Promise.all(this.policyServices.map(service => service.updatePolicyDefinitions(policyDefinitions)));
 		this.updatePolicies();
+		consoleObservableLogger.debug(`<<< Exiting _updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 	}
 
 	private updatePolicies(): void {
 		this.clearPolicyValues();
 		const updated: string[] = [];
 		for (const service of this.policyServices) {
+			consoleObservableLogger.debug('>>> Entering updatePolicies()');
 			const definitions = service.policyDefinitions;
 			for (const name in definitions) {
 				const value = service.getPolicyValue(name);
+				consoleObservableLogger.debug(`updatePolicies(): value → ${value}`);
 				this.policyDefinitions[name] = definitions[name];
 				if (value !== undefined) {
 					updated.push(name);
 					this.updatePolicyValue(name, value, service.getPolicyValueSource(name));
 				}
+			consoleObservableLogger.debug('<<< Exiting updatePolicies()');
 			}
 		}
 
 		// Check that no results have overlapping keys
 		const changed = new Set<string>();
+		consoleObservableLogger.debug(`updatePolicies(): changed → ${changed}`);
 		for (const key of updated) {
 			if (changed.has(key)) {
 				this.logService.warn(`MultiplexPolicyService#_updatePolicyDefinitions - Found overlapping keys in policy services: ${key}`);

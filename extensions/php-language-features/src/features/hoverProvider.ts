@@ -7,6 +7,7 @@ import { HoverProvider, Hover, MarkedString, TextDocument, CancellationToken, Po
 import { textToMarkedString } from './utils/markedTextUtil';
 import * as phpGlobals from './phpGlobals';
 import * as phpGlobalFunctions from './phpGlobalFunctions';
+import logger from "../utils/logger.js";
 
 export default class PHPHoverProvider implements HoverProvider {
 

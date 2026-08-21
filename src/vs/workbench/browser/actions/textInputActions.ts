@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,10 @@ import { Lazy } from '../../../base/common/lazy.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 
 export function createTextInputActions(clipboardService: IClipboardService, logService: ILogService): IAction[] {
+	consoleObservableLogger.debug(`>>> Entering createTextInputActions(clipboardService=${clipboardService},logService=${logService})`);
+	consoleObservableLogger.debug(`createTextInputActions(clipboardService=${clipboardService},logService=${logService}): element.selectionStart → ${element.selectionStart}`);
+	consoleObservableLogger.debug(`createTextInputActions(clipboardService=${clipboardService},logService=${logService}): element.selectionEnd → ${element.selectionEnd}`);
+	consoleObservableLogger.debug(`<<< Exiting createTextInputActions(clipboardService=${clipboardService},logService=${logService})`);
 	return [
 
 		toAction({ id: 'undo', label: localize('undo', "Undo"), run: () => getActiveDocument().execCommand('undo') }),
@@ -77,12 +82,16 @@ export class TextInputActionsProvider extends Disposable implements IWorkbenchCo
 
 		// Context menu support in input/textarea
 		this._register(BaseEvent.runAndSubscribe(this.layoutService.onDidAddContainer, ({ container, disposables }) => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			disposables.add(addDisposableListener(container, 'contextmenu', e => this.onContextMenu(getWindow(container), e)));
 		}, { container: this.layoutService.mainContainer, disposables: this._store }));
 	}
 
 	private onContextMenu(targetWindow: Window, e: MouseEvent): void {
 		if (e.defaultPrevented) {
+			consoleObservableLogger.debug(`>>> Entering onContextMenu(targetWindow=${targetWindow},e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onContextMenu(targetWindow=${targetWindow},e=${e})`);
 			return; // make sure to not show these actions by accident if component indicated to prevent
 		}
 

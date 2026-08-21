@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -133,15 +134,19 @@ class BrowserTabQuickPick extends Disposable {
 
 		// Pre-select the currently active browser editor
 		const activeEditor = this._editorService.activeEditor;
+		consoleObservableLogger.debug(`show(): activeEditor → ${activeEditor}`);
+		consoleObservableLogger.debug('>>> Entering show()');
 		if (activeEditor instanceof BrowserEditorInput) {
 			const activePick = (this._quickPick.items as readonly (IBrowserQuickPickItem | IQuickPickSeparator)[])
 				.find((item): item is IBrowserQuickPickItem => item.type !== 'separator' && item.editor === activeEditor);
 			if (activePick) {
+				consoleObservableLogger.debug(`show(): activePick → ${activePick}`);
 				this._quickPick.activeItems = [activePick];
 			}
 		}
 
 		this._quickPick.show();
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	private _buildItems(): void {
@@ -152,6 +157,7 @@ class BrowserTabQuickPick extends Disposable {
 
 		const picks: (IBrowserQuickPickItem | IQuickPickSeparator)[] = [];
 		const groups = this._editorGroupsService.getGroups(GroupsOrder.GRID_APPEARANCE);
+		consoleObservableLogger.debug(`_buildItems(): groups → ${groups}`);
 
 		const groupsWithBrowserEditors = groups
 			.map(group => ({ group, browserEditors: group.editors.filter((e): e is BrowserEditorInput => e instanceof BrowserEditorInput) }))
@@ -159,6 +165,8 @@ class BrowserTabQuickPick extends Disposable {
 
 		// Track which view IDs appear in at least one editor group
 		const viewsInGroups = new Set<string>();
+		consoleObservableLogger.debug(`_buildItems(): viewsInGroups → ${viewsInGroups}`);
+		consoleObservableLogger.debug('>>> Entering _buildItems()');
 		for (const { browserEditors } of groupsWithBrowserEditors) {
 			for (const editor of browserEditors) {
 				viewsInGroups.add(editor.id);
@@ -167,7 +175,9 @@ class BrowserTabQuickPick extends Disposable {
 
 		// Background views: known but not open in any editor group
 		const backgroundEditors = [...this._browserViewService.getContextualBrowserViews().values()].filter(e => !viewsInGroups.has(e.id));
+		consoleObservableLogger.debug(`_buildItems(): backgroundEditors → ${backgroundEditors}`);
 		const backgroundLabel = localize('browser.backgroundGroup', "Background");
+		consoleObservableLogger.debug(`_buildItems(): backgroundLabel → ${backgroundLabel}`);
 
 		// Build sections: each editor group + optional background
 		type Section = { label: string; ariaLabel: string; groupId: number; editors: BrowserEditorInput[]; isPinned?: (e: BrowserEditorInput) => boolean };
@@ -195,8 +205,11 @@ class BrowserTabQuickPick extends Disposable {
 			}
 			for (const editor of section.editors) {
 				const icon = editor.getIcon();
+				consoleObservableLogger.debug(`_buildItems(): icon → ${icon}`);
 				const description = editor.getDescription();
+				consoleObservableLogger.debug(`_buildItems(): description → ${description}`);
 				const nameAndDescription = description ? `${editor.getName()} ${description}` : editor.getName();
+				consoleObservableLogger.debug(`_buildItems(): nameAndDescription → ${nameAndDescription}`);
 				const pick: IBrowserQuickPickItem = {
 					groupId: section.groupId,
 					editor,
@@ -230,6 +243,7 @@ class BrowserTabQuickPick extends Disposable {
 		this._quickPick.items = picks;
 		if (newActivePick) {
 			this._quickPick.activeItems = [newActivePick];
+			consoleObservableLogger.debug('<<< Exiting _buildItems()');
 		}
 	}
 }
@@ -253,8 +267,11 @@ class QuickOpenBrowserAction extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const picker = accessor.get(IInstantiationService).createInstance(BrowserTabQuickPick);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): picker → ${picker}`);
 		picker.show();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -283,18 +300,26 @@ class OpenIntegratedBrowserAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, urlOrOptions?: string | IOpenBrowserOptions): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): editorService → ${editorService}`);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): telemetryService → ${telemetryService}`);
 		const browserViewService = accessor.get(IBrowserViewWorkbenchService);
 
 		// Parse arguments
 		const options = typeof urlOrOptions === 'string' ? { url: urlOrOptions } : (urlOrOptions ?? {});
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): options → ${options}`);
 		const resource = BrowserViewUri.forId(generateUuid());
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): resource → ${resource}`);
 		const group = await browserViewService.getPreferredGroup(options.openToSide ? SIDE_GROUP : undefined);
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): group → ${group}`);
 
 		if (options.reuseUrlFilter) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},urlOrOptions=${urlOrOptions})`);
 			const filterUri = URI.parse(options.reuseUrlFilter);
 			const matchingEditor = [...browserViewService.getContextualBrowserViews().values()].find((e) => {
+				consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): filterUri → ${filterUri}`);
 				const editorUri = URI.parse(e.url || '');
+				consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): editorUri → ${editorUri}`);
 				// URIs default to putting "file" scheme. Check that the scheme is really in the filter.
 				if (filterUri.scheme && options.reuseUrlFilter!.startsWith(`${filterUri.scheme}:`) && filterUri.scheme !== editorUri.scheme) {
 					return false;
@@ -307,7 +332,9 @@ class OpenIntegratedBrowserAction extends Action2 {
 				}
 				if (filterUri.query) {
 					const filterParams = new URLSearchParams(filterUri.query);
+					consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): filterParams → ${filterParams}`);
 					const editorParams = new URLSearchParams(editorUri.query);
+					consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): editorParams → ${editorParams}`);
 					if (![...filterParams].every(([key, value]) => match(value, editorParams.get(key) ?? ''))) {
 						return false;
 					}
@@ -316,6 +343,7 @@ class OpenIntegratedBrowserAction extends Action2 {
 				return true;
 			});
 			if (matchingEditor) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): matchingEditor → ${matchingEditor}`);
 				if (options.url) {
 					matchingEditor.navigate(options.url);
 				}
@@ -330,11 +358,15 @@ class OpenIntegratedBrowserAction extends Action2 {
 		logBrowserOpen(telemetryService, options.url ? 'commandWithUrl' : 'commandWithoutUrl');
 
 		const editorPane = await editorService.openEditor({ resource, options: { viewState: { url: options.url } } }, group);
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): editorPane → ${editorPane}`);
 
 		// Lock the group when opening to the side
 		if (options.openToSide && editorPane?.group) {
 			editorPane.group.lock(true);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},urlOrOptions=${urlOrOptions})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},resource=${resource})`);
 	}
 }
 
@@ -376,19 +408,27 @@ class OpenFileInIntegratedBrowserAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, resource?: URI): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): editorService → ${editorService}`);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): telemetryService → ${telemetryService}`);
 		const browserViewService = accessor.get(IBrowserViewWorkbenchService);
 
 		// Resolve the file URI from the context or the active editor
 		const fileUri = resource ?? EditorResourceAccessor.getOriginalUri(editorService.activeEditor, { filterByScheme: [Schemas.file], supportSideBySide: SideBySideEditor.PRIMARY });
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): fileUri → ${fileUri}`);
 		if (!fileUri) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
 			return;
 		}
 
 		logBrowserOpen(telemetryService, 'openFileCommand');
 
 		const browserUri = BrowserViewUri.forId(generateUuid());
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): browserUri → ${browserUri}`);
 		await editorService.openEditor({ resource: browserUri, options: { viewState: { url: fileUri.toString() } } }, await browserViewService.getPreferredGroup());
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},_browserEditor=${_browserEditor})`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},_browserEditor=${_browserEditor}): resource → ${resource}`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},_browserEditor=${_browserEditor})`);
 	}
 }
 
@@ -417,7 +457,9 @@ class NewTabAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, _browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},_browserEditor=${_browserEditor}): editorService → ${editorService}`);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},_browserEditor=${_browserEditor}): telemetryService → ${telemetryService}`);
 		const browserViewService = accessor.get(IBrowserViewWorkbenchService);
 		const resource = BrowserViewUri.forId(generateUuid());
 
@@ -440,9 +482,11 @@ class CloseAllBrowserTabsAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorGroupsService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorGroupsService → ${editorGroupsService}`);
 		for (const group of editorGroupsService.getGroups(GroupsOrder.GRID_APPEARANCE)) {
 			const browserEditors = group.getEditors(EditorsOrder.SEQUENTIAL).filter((e): e is BrowserEditorInput => e instanceof BrowserEditorInput);
 			if (browserEditors.length > 0) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): browserEditors → ${browserEditors}`);
 				await group.closeEditors(browserEditors);
 			}
 		}
@@ -463,7 +507,9 @@ class CloseAllBrowserTabsInGroupAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorGroupsService = accessor.get(IEditorGroupsService);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const group = editorGroupsService.getGroup(editorService.activeEditorPane?.group?.id ?? editorGroupsService.activeGroup.id);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): group → ${group}`);
 		if (!group) {
 			return;
 		}
@@ -503,10 +549,16 @@ class OpenOrListBrowsersAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const browserViewService = accessor.get(IBrowserViewWorkbenchService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},urlOrOptions=${urlOrOptions}): browserViewService → ${browserViewService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): browserViewService → ${browserViewService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},_browserEditor=${_browserEditor}): browserViewService → ${browserViewService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): browserViewService → ${browserViewService}`);
 		const commandService = accessor.get(ICommandService);
 
 		const hasOpenBrowserEditor = browserViewService.getContextualBrowserViews().size > 0;
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hasOpenBrowserEditor → ${hasOpenBrowserEditor}`);
 		if (hasOpenBrowserEditor) {
 			await commandService.executeCommand(BrowserViewCommandId.QuickOpen);
 			return;
@@ -655,6 +707,7 @@ class LinkOpenedHintPill extends BrowserEditorContribution {
 		@IContextKeyService private readonly contextKeyService: IContextKeyService
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},hoverService=${hoverService},storageService=${storageService},preferencesService=${preferencesService},contextKeyService=${contextKeyService})`);
 
 		this._pill = $('.browser-link-opened-hint-pill');
 		this._pill.tabIndex = 0;
@@ -663,8 +716,10 @@ class LinkOpenedHintPill extends BrowserEditorContribution {
 		this._pill.ariaHidden = 'true';
 
 		const icon = $('span');
+		consoleObservableLogger.debug(`constructor(editor=${editor},hoverService=${hoverService},storageService=${storageService},preferencesService=${preferencesService},contextKeyService=${contextKeyService}): icon → ${icon}`);
 		icon.className = ThemeIcon.asClassName(Codicon.info);
 		const label = $('span');
+		consoleObservableLogger.debug(`constructor(editor=${editor},hoverService=${hoverService},storageService=${storageService},preferencesService=${preferencesService},contextKeyService=${contextKeyService}): label → ${label}`);
 		label.textContent = localize('browser.linkOpenedHint.label', "Link opened here");
 
 		this._pill.appendChild(icon);
@@ -695,6 +750,7 @@ class LinkOpenedHintPill extends BrowserEditorContribution {
 		this._register(this.hoverService.setupDelayedHover(this._pill, hoverOptions, { setupKeyboardEvents: true }));
 		this._register(addDisposableListener(this._pill, EventType.CLICK, () => {
 			this.hoverService.showInstantHover({ ...hoverOptions(), target: this._pill, persistence: { sticky: true } }, true);
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},hoverService=${hoverService},storageService=${storageService},preferencesService=${preferencesService},contextKeyService=${contextKeyService})`);
 		}));
 	}
 
@@ -704,13 +760,16 @@ class LinkOpenedHintPill extends BrowserEditorContribution {
 
 	protected override onModelAttached(_model: IBrowserViewModel, _store: DisposableStore, isNew: boolean): void {
 		if (IsSessionsWindowContext.getValue(this.contextKeyService)) {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(_model=${_model},_store=${_store},isNew=${isNew})`);
 			this._setVisible(false);
+			consoleObservableLogger.debug(`<<< Exiting onModelAttached(_model=${_model},_store=${_store},isNew=${isNew})`);
 			return;
 		}
 
 		const input = this.editor.input;
 		if (input instanceof BrowserEditorInput && input.isDefaultLinkOpen) {
 			const dismissed = this.storageService.getBoolean(LOCALHOST_HINT_DISMISSED_KEY, StorageScope.APPLICATION, false);
+			consoleObservableLogger.debug(`onModelAttached(_model=${_model},_store=${_store},isNew=${isNew}): dismissed → ${dismissed}`);
 			this._setVisible(!dismissed);
 			if (!dismissed && isNew) {
 				this._callAttention();
@@ -721,13 +780,17 @@ class LinkOpenedHintPill extends BrowserEditorContribution {
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._attentionTimeout.clear();
 		this._setVisible(false);
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 
 	private _setVisible(visible: boolean): void {
 		if (!visible) {
+			consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
 			this._attentionTimeout.clear();
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(visible=${visible})`);
 			this._pill.classList.remove('attention');
 		}
 		this._pill.classList.toggle('visible', visible);
@@ -739,16 +802,20 @@ class LinkOpenedHintPill extends BrowserEditorContribution {
 		this._pill.classList.remove('attention');
 		// Start collapsed (icon only), expand after 300ms, then collapse back after another 2s
 		this._attentionTimeout.value = disposableTimeout(() => {
+			consoleObservableLogger.debug('>>> Entering _callAttention()');
 			this._pill.classList.add('attention');
 			this._attentionTimeout.value = disposableTimeout(() => {
 				this._pill.classList.remove('attention');
+			consoleObservableLogger.debug('<<< Exiting _callAttention()');
 			}, 2000);
 		}, 300);
 	}
 
 	private _dismiss(): void {
+		consoleObservableLogger.debug('>>> Entering _dismiss()');
 		this.storageService.store(LOCALHOST_HINT_DISMISSED_KEY, true, StorageScope.APPLICATION, StorageTarget.USER);
 		this._setVisible(false);
+		consoleObservableLogger.debug('<<< Exiting _dismiss()');
 	}
 }
 
@@ -775,6 +842,7 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 		@IEditorGroupsService private readonly _editorGroupsService: IEditorGroupsService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService})`);
 
 		// Re-fire onDidChange whenever the set of tabs, the group structure, or
 		// any tab's label changes so the URL picker's open-tabs list stays live
@@ -808,6 +876,8 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 			getSuggestions: async ({ input }) => {
 				// Only surface tab suggestions on a new / empty tab.
 				if (input.url) {
+					consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService})`);
+					consoleObservableLogger.debug(`constructor(editor=${editor},_browserViewService=${_browserViewService},_editorService=${_editorService},_editorGroupsService=${_editorGroupsService}): this._provider → ${this._provider}`);
 					return [];
 				}
 				return this._collectSuggestions(input);
@@ -820,11 +890,15 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 	}
 
 	private _trackGroup(group: IEditorGroup): void {
+		consoleObservableLogger.debug(`>>> Entering _trackGroup(group=${group})`);
 		this._groupListeners.set(group.id, group.onDidModelChange(() => this._onDidChange.fire()));
+		consoleObservableLogger.debug(`<<< Exiting _trackGroup(group=${group})`);
 	}
 
 	private _refreshEditorLabelListeners(): void {
 		const known = this._browserViewService.getContextualBrowserViews();
+		consoleObservableLogger.debug(`_refreshEditorLabelListeners(): known → ${known}`);
+		consoleObservableLogger.debug('>>> Entering _refreshEditorLabelListeners()');
 		for (const id of [...this._editorLabelListeners.keys()]) {
 			if (!known.has(id)) {
 				this._editorLabelListeners.deleteAndDispose(id);
@@ -833,6 +907,7 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 		for (const [id, editor] of known) {
 			if (!this._editorLabelListeners.has(id)) {
 				this._editorLabelListeners.set(id, editor.onDidChangeLabel(() => this._onDidChange.fire()));
+				consoleObservableLogger.debug('<<< Exiting _refreshEditorLabelListeners()');
 			}
 		}
 	}
@@ -845,7 +920,9 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 	private _collectSuggestions(input: BrowserEditorInput): IBrowserUrlSuggestion[] {
 		const ordered: BrowserEditorInput[] = [];
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_collectSuggestions(input=${input}): seen → ${seen}`);
 		for (const group of this._editorGroupsService.getGroups(GroupsOrder.GRID_APPEARANCE)) {
+			consoleObservableLogger.debug(`>>> Entering _collectSuggestions(input=${input})`);
 			for (const editor of group.editors) {
 				if (editor instanceof BrowserEditorInput && !seen.has(editor.id)) {
 					seen.add(editor.id);
@@ -889,6 +966,7 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 	 */
 	private async _switchToTab(source: BrowserEditorInput, target: BrowserEditorInput): Promise<void> {
 		if (source === target) {
+			consoleObservableLogger.debug(`>>> Entering _switchToTab(source=${source},target=${target})`);
 			await this._editorService.openEditor(target);
 			return;
 		}
@@ -897,6 +975,7 @@ class BrowserTabUrlSuggestions extends BrowserEditorContribution {
 			await sourceGroup.closeEditor(source, { preserveFocus: true });
 		}
 		await this._editorService.openEditor(target);
+		consoleObservableLogger.debug(`_switchToTab(source=${source},target=${target}): sourceGroup → ${sourceGroup}`);
 	}
 }
 

@@ -26,6 +26,8 @@ export class ChatRequestScheme {
 	public static buildUri(data: UriData, format: 'markdown' | 'json' | 'rawrequest' = 'markdown'): string {
 		let extension: string;
 		if (format === 'markdown') {
+			IRequestLogger.debug(`>>> Entering buildUri(data=${data},format=${format})`);
+			IRequestLogger.debug(`<<< Exiting buildUri(data=${data},format=${format})`);
 			extension = 'copilotmd';
 		} else if (format === 'json') {
 			extension = 'json';
@@ -42,6 +44,8 @@ export class ChatRequestScheme {
 	public static parseUri(uri: string): { data: UriData; format: 'markdown' | 'json' | 'rawrequest' } | undefined {
 		// Check for latest markdown
 		if (uri === this.buildUri({ kind: 'latest' }, 'markdown')) {
+			IRequestLogger.debug(`>>> Entering parseUri(uri=${uri})`);
+			IRequestLogger.debug(`<<< Exiting parseUri(uri=${uri})`);
 			return { data: { kind: 'latest' }, format: 'markdown' };
 		}
 		// Check for latest JSON
@@ -55,12 +59,14 @@ export class ChatRequestScheme {
 
 		// Check for specific request markdown
 		const mdMatch = uri.match(/ccreq:([^\s]+)\.copilotmd/);
+		IRequestLogger.debug(`parseUri(uri=${uri}): mdMatch → ${mdMatch}`);
 		if (mdMatch) {
 			return { data: { kind: 'request', id: mdMatch[1] }, format: 'markdown' };
 		}
 
 		// specific raw body json
 		const bodyJsonMatch = uri.match(/ccreq:([^\s]+)\.request\.json/);
+		IRequestLogger.debug(`parseUri(uri=${uri}): bodyJsonMatch → ${bodyJsonMatch}`);
 		if (bodyJsonMatch) {
 			return { data: { kind: 'request', id: bodyJsonMatch[1] }, format: 'rawrequest' };
 		}
@@ -68,6 +74,7 @@ export class ChatRequestScheme {
 		// Check for specific request JSON
 		const jsonMatch = uri.match(/ccreq:([^\s]+)\.json/);
 		if (jsonMatch) {
+		IRequestLogger.debug(`parseUri(uri=${uri}): jsonMatch → ${jsonMatch}`);
 			return { data: { kind: 'request', id: jsonMatch[1] }, format: 'json' };
 		}
 
@@ -76,6 +83,8 @@ export class ChatRequestScheme {
 
 	public static findAllUris(text: string): { uri: string; range: OffsetRange }[] {
 		const linkRE = /(ccreq:[^\s]+\.(copilotmd|json|request\.json))/g;
+		IRequestLogger.debug(`>>> Entering findAllUris(text=${text})`);
+		IRequestLogger.debug(`<<< Exiting findAllUris(text=${text})`);
 		return [...text.matchAll(linkRE)].map(
 			(m) => {
 				const identifier = m[1];
@@ -228,10 +237,14 @@ export interface IMarkdownContentRequest {
 }
 
 export function resolveMarkdownContent(entry: IMarkdownContentRequest): string {
+	IRequestLogger.debug(`>>> Entering resolveMarkdownContent(entry=${entry})`);
+	IRequestLogger.debug(`<<< Exiting resolveMarkdownContent(entry=${entry})`);
 	return typeof entry.markdownContent === 'function' ? entry.markdownContent() : entry.markdownContent;
 }
 
 export function resolveMarkdownIcon(entry: IMarkdownContentRequest): ThemeIcon | undefined {
+	IRequestLogger.debug(`>>> Entering resolveMarkdownIcon(entry=${entry})`);
+	IRequestLogger.debug(`<<< Exiting resolveMarkdownIcon(entry=${entry})`);
 	return typeof entry.icon === 'function' ? entry.icon() : entry.icon;
 }
 
@@ -252,6 +265,7 @@ class AbstractPendingLoggedRequest {
 		protected _chatEndpoint: IChatEndpointLogInfo,
 		protected _chatParams: ILoggedPendingRequest
 	) {
+		IRequestLogger.debug(`>>> Entering constructor(_logbook=${_logbook},_debugName=${_debugName},_chatEndpoint=${_chatEndpoint},_chatParams=${_chatParams})`);
 		this._time = new Date();
 	}
 
@@ -260,6 +274,7 @@ class AbstractPendingLoggedRequest {
 	}
 
 	resolveWithCancelation() {
+		IRequestLogger.debug('>>> Entering resolveWithCancelation()');
 		this._logbook.addEntry({
 			type: LoggedRequestKind.ChatMLCancelation,
 			debugName: this._debugName,
@@ -270,6 +285,7 @@ class AbstractPendingLoggedRequest {
 			isConversationRequest: this._chatParams.isConversationRequest,
 			customMetadata: this._chatParams.customMetadata
 		});
+		IRequestLogger.debug('<<< Exiting resolveWithCancelation()');
 	}
 }
 
@@ -281,10 +297,12 @@ export class PendingLoggedChatRequest extends AbstractPendingLoggedRequest {
 		chatParams: ILoggedPendingRequest
 	) {
 		super(logbook, debugName, chatEndpoint, chatParams);
+		IRequestLogger.debug(`>>> Entering constructor(logbook=${logbook},debugName=${debugName},chatEndpoint=${chatEndpoint},chatParams=${chatParams})`);
 	}
 
 	resolve(result: ChatResponses, deltas?: IResponseDelta[]): void {
 		if (result.type === ChatFetchResponseType.Success) {
+			IRequestLogger.debug(`>>> Entering resolve(result=${result},deltas=${deltas})`);
 			this._logbook.addEntry({
 				type: LoggedRequestKind.ChatMLSuccess,
 				debugName: this._debugName,

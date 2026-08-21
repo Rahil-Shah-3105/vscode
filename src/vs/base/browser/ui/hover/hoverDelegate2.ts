@@ -5,6 +5,7 @@
 
 import { Disposable } from '../../../common/lifecycle.js';
 import type { IHoverDelegate2 } from './hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 let baseHoverDelegate: IHoverDelegate2 = {
 	showInstantHover: () => undefined,
@@ -26,7 +27,9 @@ let baseHoverDelegate: IHoverDelegate2 = {
  * Sets the hover delegate for use **only in the `base/` layer**.
  */
 export function setBaseLayerHoverDelegate(hoverDelegate: IHoverDelegate2): void {
+	consoleObservableLogger.debug(`>>> Entering setBaseLayerHoverDelegate(hoverDelegate=${hoverDelegate})`);
 	baseHoverDelegate = hoverDelegate;
+	consoleObservableLogger.debug(`<<< Exiting setBaseLayerHoverDelegate(hoverDelegate=${hoverDelegate})`);
 }
 
 /**
@@ -37,5 +40,7 @@ export function setBaseLayerHoverDelegate(hoverDelegate: IHoverDelegate2): void 
  * only reason this should be used is if `IHoverService` is not available.
  */
 export function getBaseLayerHoverDelegate(): IHoverDelegate2 {
+	consoleObservableLogger.debug('>>> Entering getBaseLayerHoverDelegate()');
+	consoleObservableLogger.debug('<<< Exiting getBaseLayerHoverDelegate()');
 	return baseHoverDelegate;
 }

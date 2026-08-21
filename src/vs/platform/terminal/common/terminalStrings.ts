@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,10 @@ export interface ITerminalFormatMessageOptions {
  */
 export function formatMessageForTerminal(message: string, options: ITerminalFormatMessageOptions = {}): string {
 	let result = '';
+	consoleObservableLogger.debug(`formatMessageForTerminal(message=${message},options=${options}): result → ${result}`);
 	if (!options.excludeLeadingNewLine) {
+		consoleObservableLogger.debug(`>>> Entering formatMessageForTerminal(message=${message},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting formatMessageForTerminal(message=${message},options=${options})`);
 		result += '\r\n';
 	}
 	result += '\x1b[0m\x1b[7m * ';

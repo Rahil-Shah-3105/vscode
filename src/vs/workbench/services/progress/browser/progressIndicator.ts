@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,11 +18,13 @@ export class EditorProgressIndicator extends Disposable implements IProgressIndi
 		private readonly group: IEditorGroupView
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(progressBar=${progressBar},group=${group})`);
 
 		this.registerListeners();
 	}
 
 	private registerListeners() {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Stop any running progress when the active editor changes or
 		// the group becomes empty.
@@ -33,6 +36,7 @@ export class EditorProgressIndicator extends Disposable implements IProgressIndi
 				(e.kind === GroupModelChangeKind.EDITOR_CLOSE && this.group.isEmpty)
 			) {
 				this.progressBar.stop().hide();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -43,6 +47,7 @@ export class EditorProgressIndicator extends Disposable implements IProgressIndi
 
 		// No editor open: ignore any progress reporting
 		if (this.group.isEmpty) {
+			consoleObservableLogger.debug(`>>> Entering show(infiniteOrTotal=${infiniteOrTotal},delay=${delay})`);
 			return emptyProgressRunner;
 		}
 
@@ -57,6 +62,8 @@ export class EditorProgressIndicator extends Disposable implements IProgressIndi
 	private doShow(total: number, delay?: number): IProgressRunner;
 	private doShow(infiniteOrTotal: true | number, delay?: number): IProgressRunner {
 		if (typeof infiniteOrTotal === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering doShow(infiniteOrTotal=${infiniteOrTotal},delay=${delay})`);
+			consoleObservableLogger.debug(`<<< Exiting doShow(infiniteOrTotal=${infiniteOrTotal},delay=${delay})`);
 			this.progressBar.infinite().show(delay);
 		} else {
 			this.progressBar.total(infiniteOrTotal).show(delay);
@@ -85,10 +92,13 @@ export class EditorProgressIndicator extends Disposable implements IProgressIndi
 
 		// No editor open: ignore any progress reporting
 		if (this.group.isEmpty) {
+			consoleObservableLogger.debug(`>>> Entering showWhile(promise=${promise},delay=${delay})`);
 			try {
 				await promise;
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in showWhile(promise=${promise},delay=${delay}): ${(error as Error).message}`, error);
 				// ignore
+			consoleObservableLogger.debug(`<<< Exiting showWhile(promise=${promise},delay=${delay})`);
 			}
 		}
 
@@ -101,10 +111,15 @@ export class EditorProgressIndicator extends Disposable implements IProgressIndi
 
 			await promise;
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering doShowWhile(promise=${promise},delay=${delay})`);
 			// ignore
+			consoleObservableLogger.error(`Exception in doShowWhile(promise=${promise},delay=${delay}): ${(error as Error).message}`, error);
 		} finally {
 			this.progressBar.stop().hide();
+			consoleObservableLogger.debug(`<<< Exiting doShowWhile(promise=${promise},delay=${delay})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering doShowWhile(delay=${delay})`);
+		consoleObservableLogger.debug(`<<< Exiting doShowWhile(delay=${delay})`);
 	}
 }
 
@@ -173,8 +188,10 @@ export class ScopedProgressIndicator extends Disposable implements IProgressIndi
 		private readonly scope: IProgressScope
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(progressBar=${progressBar},scope=${scope})`);
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(progressBar=${progressBar},scope=${scope})`);
 	}
 
 	registerListeners() {
@@ -191,6 +208,8 @@ export class ScopedProgressIndicator extends Disposable implements IProgressIndi
 
 		// Return early if progress state indicates that progress is done
 		if (this.progressState.type === ProgressIndicatorState.Done.type) {
+			consoleObservableLogger.debug('>>> Entering onDidScopeActivate()');
+			consoleObservableLogger.debug('<<< Exiting onDidScopeActivate()');
 			return;
 		}
 
@@ -199,6 +218,7 @@ export class ScopedProgressIndicator extends Disposable implements IProgressIndi
 			let delay: number | undefined;
 			if (this.progressState.whileDelay > 0) {
 				const remainingDelay = this.progressState.whileDelay - (Date.now() - this.progressState.whileStart);
+				consoleObservableLogger.debug(`onDidScopeActivate(): remainingDelay → ${remainingDelay}`);
 				if (remainingDelay > 0) {
 					delay = remainingDelay;
 				}
@@ -225,7 +245,9 @@ export class ScopedProgressIndicator extends Disposable implements IProgressIndi
 	}
 
 	private onDidScopeDeactivate(): void {
+		consoleObservableLogger.debug('>>> Entering onDidScopeDeactivate()');
 		this.progressBar.stop().hide();
+		consoleObservableLogger.debug('<<< Exiting onDidScopeDeactivate()');
 	}
 
 	show(infinite: true, delay?: number): IProgressRunner;
@@ -346,24 +368,31 @@ export abstract class AbstractProgressScope extends Disposable implements IProgr
 		private _isActive: boolean
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(scopeId=${scopeId},_isActive=${_isActive})`);
 	}
 
 	protected onScopeOpened(scopeId: string) {
+		consoleObservableLogger.debug(`>>> Entering onScopeOpened(scopeId=${scopeId})`);
 		if (scopeId === this.scopeId) {
 			if (!this._isActive) {
 				this._isActive = true;
 
+				consoleObservableLogger.debug(`onScopeOpened(scopeId=${scopeId}): this._isActive → ${this._isActive}`);
 				this._onDidChangeActive.fire();
+				consoleObservableLogger.debug(`<<< Exiting onScopeOpened(scopeId=${scopeId})`);
 			}
 		}
 	}
 
 	protected onScopeClosed(scopeId: string) {
+		consoleObservableLogger.debug(`>>> Entering onScopeClosed(scopeId=${scopeId})`);
 		if (scopeId === this.scopeId) {
 			if (this._isActive) {
 				this._isActive = false;
 
+				consoleObservableLogger.debug(`onScopeClosed(scopeId=${scopeId}): this._isActive → ${this._isActive}`);
 				this._onDidChangeActive.fire();
+				consoleObservableLogger.debug(`<<< Exiting onScopeClosed(scopeId=${scopeId})`);
 			}
 		}
 	}

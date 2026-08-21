@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ export function isCloudSandboxSealedToken(token: string | undefined): boolean {
 }
 /** The Mission Control environment id encoded in a cloud sandbox connection address, if any. */
 export function cloudSandboxEnvironmentId(address: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering cloudSandboxEnvironmentId(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting cloudSandboxEnvironmentId(address=${address})`);
 	return address.startsWith(CLOUD_SANDBOX_ADDRESS_PREFIX)
 		? address.slice(CLOUD_SANDBOX_ADDRESS_PREFIX.length)
 		: undefined;
@@ -82,6 +85,8 @@ export interface ICloudSandboxDiscoveredSession {
 
 /** Build the synthesized remote-agent-host address for a sandbox environment. */
 export function cloudSandboxAddress(environmentId: string): string {
+	consoleObservableLogger.debug(`>>> Entering cloudSandboxAddress(environmentId=${environmentId})`);
+	consoleObservableLogger.debug(`<<< Exiting cloudSandboxAddress(environmentId=${environmentId})`);
 	return `${CLOUD_SANDBOX_ADDRESS_PREFIX}${environmentId}`;
 }
 
@@ -244,6 +249,8 @@ export type ICloudSandboxDiscoveryResult =
 export class CloudSandboxAuthenticationRequiredError extends Error {
 	constructor() {
 		super('Connecting to a cloud sandbox requires a signed-in GitHub account.');
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this.name → ${this.name}`);
 		this.name = 'CloudSandboxAuthenticationRequiredError';
 	}
 }
@@ -256,6 +263,7 @@ export class CloudSandboxRequestError extends Error {
 	constructor(readonly statusCode: number | undefined, message: string) {
 		super(message);
 		this.name = 'CloudSandboxRequestError';
+		consoleObservableLogger.debug(`constructor(undefined=${undefined},message=${message}): this.name → ${this.name}`);
 	}
 }
 
@@ -273,9 +281,11 @@ export class CloudSandboxRequestError extends Error {
  */
 export function isRetryableCloudSandboxError(error: unknown): boolean {
 	if (!(error instanceof CloudSandboxRequestError) || error.statusCode === undefined) {
+		consoleObservableLogger.debug(`>>> Entering isRetryableCloudSandboxError(error=${error})`);
 		return true;
 	}
 	const status = error.statusCode;
+	consoleObservableLogger.debug(`isRetryableCloudSandboxError(error=${error}): status → ${status}`);
 	return status === 408 || status === 429 || status < 400 || status >= 500;
 }
 

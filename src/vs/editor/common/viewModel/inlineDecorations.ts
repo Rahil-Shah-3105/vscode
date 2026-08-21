@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,18 +66,26 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 		private readonly model: ITextModel,
 		private readonly coordinatesConverter: ICoordinatesConverter
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},model=${model},coordinatesConverter=${coordinatesConverter})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(context=${context},model=${model},coordinatesConverter=${coordinatesConverter})`);
 		this._decorationsCache = Object.create(null);
 	}
 
 	public getInlineDecorations(modelLineNumber: number): InlineDecoration[][] {
+		consoleObservableLogger.debug(`>>> Entering getInlineDecorations(modelLineNumber=${modelLineNumber})`);
 		const modelRange = new Range(modelLineNumber, 1, modelLineNumber, this.model.getLineMaxColumn(modelLineNumber));
+		consoleObservableLogger.debug(`getInlineDecorations(modelLineNumber=${modelLineNumber}): modelRange → ${modelRange}`);
 		const viewRange = this.coordinatesConverter.convertModelRangeToViewRange(modelRange);
+		consoleObservableLogger.debug(`getInlineDecorations(modelLineNumber=${modelLineNumber}): viewRange → ${viewRange}`);
 		const decorationsViewportData = this.getDecorations(viewRange, false, false);
+		consoleObservableLogger.debug(`getInlineDecorations(modelLineNumber=${modelLineNumber}): decorationsViewportData → ${decorationsViewportData}`);
+		consoleObservableLogger.debug(`<<< Exiting getInlineDecorations(modelLineNumber=${modelLineNumber})`);
 		return decorationsViewportData.inlineDecorations;
 	}
 
 	public getDecorations(viewRange: Range, onlyMinimapDecorations: boolean, onlyMarginDecorations: boolean): IViewDecorationsCollection {
 		const modelDecorations = this.context.getModelDecorations(viewRange, onlyMinimapDecorations, onlyMarginDecorations);
+		consoleObservableLogger.debug(`getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations}): modelDecorations → ${modelDecorations}`);
 		const startLineNumber = viewRange.startLineNumber;
 		const endLineNumber = viewRange.endLineNumber;
 
@@ -85,7 +94,9 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 		const inlineDecorations: InlineDecoration[][] = [];
 		const hasVariableFonts: boolean[] = [];
 		for (let j = startLineNumber; j <= endLineNumber; j++) {
+			consoleObservableLogger.debug(`>>> Entering getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations})`);
 			inlineDecorations[j - startLineNumber] = [];
+			consoleObservableLogger.debug(`<<< Exiting getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations})`);
 			hasVariableFonts[j - startLineNumber] = false;
 		}
 
@@ -98,6 +109,7 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 			}
 
 			const viewModelDecoration = this._getOrCreateViewModelDecoration(modelDecoration);
+			consoleObservableLogger.debug(`getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations}): viewModelDecoration → ${viewModelDecoration}`);
 			const viewRange = viewModelDecoration.range;
 
 			decorationsInViewport[decorationsInViewportLen++] = viewModelDecoration;
@@ -105,7 +117,9 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 			if (decorationOptions.inlineClassName) {
 				const inlineDecoration = new InlineDecoration(viewRange, decorationOptions.inlineClassName, decorationOptions.inlineClassNameAffectsLetterSpacing ? InlineDecorationType.RegularAffectingLetterSpacing : InlineDecorationType.Regular);
 				const intersectedStartLineNumber = Math.max(startLineNumber, viewRange.startLineNumber);
+				consoleObservableLogger.debug(`getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations}): intersectedStartLineNumber → ${intersectedStartLineNumber}`);
 				const intersectedEndLineNumber = Math.min(endLineNumber, viewRange.endLineNumber);
+				consoleObservableLogger.debug(`getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations}): intersectedEndLineNumber → ${intersectedEndLineNumber}`);
 				for (let j = intersectedStartLineNumber; j <= intersectedEndLineNumber; j++) {
 					inlineDecorations[j - startLineNumber].push(inlineDecoration);
 					if (decorationOptions.affectsFont) {
@@ -134,6 +148,7 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 						InlineDecorationType.After
 					);
 					inlineDecorations[viewRange.endLineNumber - startLineNumber].push(inlineDecoration);
+					consoleObservableLogger.debug(`getDecorations(viewRange=${viewRange},onlyMinimapDecorations=${onlyMinimapDecorations},onlyMarginDecorations=${onlyMarginDecorations}): inlineDecoration → ${inlineDecoration}`);
 					if (decorationOptions.affectsFont) {
 						hasVariableFonts[viewRange.endLineNumber - startLineNumber] = true;
 					}
@@ -149,27 +164,36 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 	}
 
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._decorationsCache = Object.create(null);
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	public onModelDecorationsChanged(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDecorationsChanged()');
 		this.reset();
+		consoleObservableLogger.debug('<<< Exiting onModelDecorationsChanged()');
 	}
 
 	public onLineMappingChanged(): void {
+		consoleObservableLogger.debug('>>> Entering onLineMappingChanged()');
 		this.reset();
+		consoleObservableLogger.debug('<<< Exiting onLineMappingChanged()');
 	}
 
 	private _getOrCreateViewModelDecoration(modelDecoration: IModelDecoration): ViewModelDecoration {
 		const id = modelDecoration.id;
+		consoleObservableLogger.debug(`_getOrCreateViewModelDecoration(modelDecoration=${modelDecoration}): id → ${id}`);
 		let r = this._decorationsCache[id];
 		if (!r) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateViewModelDecoration(modelDecoration=${modelDecoration})`);
 			const modelRange = modelDecoration.range;
 			const options = modelDecoration.options;
 			let viewRange: Range;
 			if (options.isWholeLine) {
 				const start = this.coordinatesConverter.convertModelPositionToViewPosition(new Position(modelRange.startLineNumber, 1), PositionAffinity.Left, false, true);
 				const end = this.coordinatesConverter.convertModelPositionToViewPosition(new Position(modelRange.endLineNumber, this.model.getLineMaxColumn(modelRange.endLineNumber)), PositionAffinity.Right);
+				consoleObservableLogger.debug(`_getOrCreateViewModelDecoration(modelDecoration=${modelDecoration}): end → ${end}`);
 				viewRange = new Range(start.lineNumber, start.column, end.lineNumber, end.column);
 			} else {
 				// For backwards compatibility reasons, we want injected text before any decoration.
@@ -178,6 +202,7 @@ export class InlineModelDecorationsComputer implements IInlineDecorationsCompute
 			}
 			r = new ViewModelDecoration(viewRange, options);
 			this._decorationsCache[id] = r;
+			consoleObservableLogger.debug(`_getOrCreateViewModelDecoration(modelDecoration=${modelDecoration}): r → ${r}`);
 		}
 		return r;
 	}

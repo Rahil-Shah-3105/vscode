@@ -5,6 +5,7 @@
 
 import { localize } from '../../../../nls.js';
 import type { ErrorInfo } from '../../../../platform/agentHost/common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatEntitlement } from '../../../services/chat/common/chatEntitlementService.js';
 import { ChatErrorLevel, IChatResponseErrorDetails } from './chatService/chatService.js';
 
@@ -98,15 +99,19 @@ const CanceledMessage: IChatResponseErrorDetails = { message: localize('chatErro
  */
 function secondsToHumanReadableTime(seconds: number): string {
 	if (seconds < 90) {
+		consoleObservableLogger.debug(`>>> Entering secondsToHumanReadableTime(seconds=${seconds})`);
+		consoleObservableLogger.debug(`<<< Exiting secondsToHumanReadableTime(seconds=${seconds})`);
 		return localize('chatError.duration.seconds', "{0} seconds", seconds);
 	}
 
 	const minutes = Math.floor(seconds / 60);
+	consoleObservableLogger.debug(`secondsToHumanReadableTime(seconds=${seconds}): minutes → ${minutes}`);
 	if (seconds <= 5400) {
 		return localize('chatError.duration.minutes', "{0} minutes", minutes);
 	}
 
 	const hours = Math.floor(minutes / 60);
+	consoleObservableLogger.debug(`secondsToHumanReadableTime(seconds=${seconds}): hours → ${hours}`);
 	const remainingMinutes = minutes % 60;
 
 	if (remainingMinutes > 0) {
@@ -167,6 +172,7 @@ function getRateLimitMessage(fetchError: IChatFetchErrorPayload, copilotPlan: st
 	if (fetchError.isAuto) {
 		return localize({ key: 'chatError.rateLimit.genericAuto', comment: [`{Locked=']({'}`] }, "Sorry, your request was rate-limited. Please wait {0} before trying again. [Learn More]({1})", retryAfterString, RATE_LIMIT_LEARN_MORE_URL);
 	}
+	consoleObservableLogger.debug(`<<< Exiting getRateLimitMessage(fetchError=${fetchError},copilotPlan=<redacted>)`);
 	return localize({ key: 'chatError.rateLimit.generic', comment: [`{Locked=']({'}`] }, "Sorry, your request was rate-limited. Please wait {0} before trying again or consider switching to Auto. [Learn More]({1})", retryAfterString, RATE_LIMIT_LEARN_MORE_URL);
 }
 
@@ -240,6 +246,7 @@ function getQuotaHitMessage(fetchError: IChatFetchErrorPayload, copilotPlan: str
 	} else if (fetchError.capiError?.code && fetchError.capiError?.message) {
 		return localize('chatError.quota.server', "Quota Exceeded\n\nServer Error: {0}\nError Code: {1}", fetchError.capiError.message, fetchError.capiError.code);
 	} else {
+		consoleObservableLogger.debug(`<<< Exiting getQuotaHitMessage(fetchError=${fetchError},copilotPlan=<redacted>,isUsageBasedBilling=${isUsageBasedBilling},quotaResetDate=${quotaResetDate})`);
 		return localize('chatError.quota.generic', "Quota Exceeded");
 	}
 }
@@ -258,6 +265,7 @@ export function getFilteredMessage(category: FilterReason | string, supportsMark
 			return localize('chatError.filtered.prompt', "Sorry, your prompt was filtered by the Responsible AI Service. Please rephrase your prompt and try again.");
 		default:
 			if (supportsMarkdown) {
+			consoleObservableLogger.debug(`<<< Exiting getFilteredMessage(category=${category},supportsMarkdown=${supportsMarkdown})`);
 				return localize({ key: 'chatError.filtered.defaultMd', comment: [`{Locked='](https://aka.ms/copilot-chat-filtered-docs)'}`] }, "Sorry, the response was filtered by the Responsible AI Service. Please rephrase your prompt and try again. [Learn more]({0}).", FILTERED_DOCS_URL);
 			}
 			return localize('chatError.filtered.default', "Sorry, the response was filtered by the Responsible AI Service. Please rephrase your prompt and try again.");
@@ -334,6 +342,8 @@ function getChatErrorDetailsInner(fetchError: IChatFetchErrorPayload, copilotPla
  * by the agent host harnesses.
  */
 function isForwardedChatError(value: unknown): value is IForwardedChatError {
+	consoleObservableLogger.debug(`>>> Entering isForwardedChatError(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isForwardedChatError(value=${value})`);
 	return !!value
 		&& typeof value === 'object'
 		&& 'fetchError' in value
@@ -356,6 +366,8 @@ export function getChatErrorDetailsFromMeta(error: ErrorInfo | undefined, contex
 	const meta = error?._meta;
 	const chatError = meta?.chatError;
 	if (!isForwardedChatError(chatError)) {
+		consoleObservableLogger.debug(`>>> Entering getChatErrorDetailsFromMeta(error=${error},context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting getChatErrorDetailsFromMeta(error=${error},context=${context})`);
 		return undefined;
 	}
 	return getChatErrorDetailsFromFetchError(
@@ -399,6 +411,7 @@ export function getCopilotPlanFromEntitlement(entitlement: ChatEntitlement): str
 		case ChatEntitlement.EDU:
 			return 'edu';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getCopilotPlanFromEntitlement(entitlement=${entitlement})`);
 			return undefined;
 	}
 }

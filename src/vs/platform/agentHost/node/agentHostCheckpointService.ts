@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,34 +55,44 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 	}
 
 	captureBaselineCheckpoint(sessionUri: URI, workingDirectories: readonly URI[] | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering captureBaselineCheckpoint(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
+		consoleObservableLogger.debug(`<<< Exiting captureBaselineCheckpoint(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
 		return this._sequencer.queue(sessionUri.toString(), () => this._captureBaseline(sessionUri, workingDirectories));
 	}
 
 	private async _captureBaseline(sessionUri: URI, workingDirectories: readonly URI[] | undefined): Promise<void> {
 		if (!workingDirectories || workingDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
 			this._logService.trace(`[AgentHostCheckpoint] Skipping baseline capture for ${sessionUri.toString()} as no working directories are found`);
+			consoleObservableLogger.error(`Exception in _captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
 			return;
 		}
 
 		const sanitized = this._sanitizedSessionId(sessionUri);
+		consoleObservableLogger.debug(`_captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): sanitized → ${sanitized}`);
 		const baselineRefName = buildCheckpointRefName(sanitized, 0);
+		consoleObservableLogger.debug(`_captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): baselineRefName → ${baselineRefName}`);
 
 		for (const workingDirectoryUri of workingDirectories) {
 			try {
 				// Check that the working directory has a git repository
 				const repositoryRootUri = await this._gitService.getRepositoryRoot(workingDirectoryUri);
+				consoleObservableLogger.debug(`_captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): repositoryRootUri → ${repositoryRootUri}`);
 				if (!repositoryRootUri) {
 					continue;
 				}
 
 				// Check if the baseline ref already exists
 				const baselineCheckpointRef = await this.getBaselineCheckpoint(sessionUri, repositoryRootUri);
+				consoleObservableLogger.debug(`_captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): baselineCheckpointRef → ${baselineCheckpointRef}`);
 				if (baselineCheckpointRef) {
 					continue;
 				}
 
 				// Create checkpoint commit
 				const commit = await this._writeCheckpointCommit(repositoryRootUri, undefined, `Agent host session ${sanitized} - baseline checkpoint`);
+				consoleObservableLogger.debug(`_captureBaseline(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): commit → ${commit}`);
 				if (!commit) {
 					continue;
 				}
@@ -96,18 +107,25 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 	}
 
 	captureTurnStartCheckpoint(sessionUri: URI, chatUri: URI, turnId: string, workingDirectories: readonly URI[] | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories})`);
 		return this._sequencer.queue(sessionUri.toString(), () => this._captureTurnStartCheckpoint(sessionUri, chatUri, turnId, workingDirectories));
 	}
 
 	private async _captureTurnStartCheckpoint(sessionUri: URI, chatUri: URI, turnId: string, workingDirectories: readonly URI[] | undefined): Promise<void> {
 		if (!workingDirectories || workingDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories})`);
+			consoleObservableLogger.error(`Exception in _captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories})`);
 			return;
 		}
 
 		const sessionKey = sessionUri.toString();
 		const chatKey = chatUri.toString();
+		consoleObservableLogger.debug(`_captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): chatKey → ${chatKey}`);
 		const turnKey = this._turnKey(chatKey, turnId);
+		consoleObservableLogger.debug(`_captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): turnKey → ${turnKey}`);
 		let sessionCheckpoints = this._turnStartCheckpoints.get(sessionKey);
+		consoleObservableLogger.debug(`_captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): sessionCheckpoints → ${sessionCheckpoints}`);
 		if (!sessionCheckpoints) {
 			sessionCheckpoints = new Map();
 			this._turnStartCheckpoints.set(sessionKey, sessionCheckpoints);
@@ -120,6 +138,7 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 		if (hasConcurrentTurn) {
 			for (const checkpoint of sessionCheckpoints.values()) {
 				checkpoint.gitEligible = false;
+				consoleObservableLogger.debug(`_captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): checkpoint.gitEligible → ${checkpoint.gitEligible}`);
 			}
 		}
 		const checkpoint: ITurnStartCheckpoint = { chatKey, trees: new Map(), gitEligible: !hasConcurrentTurn };
@@ -136,11 +155,13 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 			for (const workingDirectoryUri of workingDirectories) {
 				try {
 					const repositoryRootUri = await this._gitService.getRepositoryRoot(workingDirectoryUri);
+					consoleObservableLogger.debug(`_captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): repositoryRootUri → ${repositoryRootUri}`);
 					if (!repositoryRootUri) {
 						continue;
 					}
 
 					const tree = await this._gitService.captureWorkingTreeAsTree(repositoryRootUri);
+					consoleObservableLogger.debug(`_captureTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): tree → ${tree}`);
 					if (tree) {
 						await this._ensureBaselineCheckpoint(sessionUri, repositoryRootUri, tree);
 						checkpoint.trees.set(repositoryRootUri.toString(), tree);
@@ -162,17 +183,21 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 
 	discardTurnStartCheckpoint(sessionUri: URI, chatUri: URI, turnId: string): Promise<void> {
 		return this._sequencer.queue(sessionUri.toString(), async () => {
+		consoleObservableLogger.debug(`>>> Entering discardTurnStartCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId})`);
 			this._deleteTurnStartCheckpoint(sessionUri, this._turnKey(chatUri.toString(), turnId));
 		});
 	}
 
 	discardChatTurnStartCheckpoints(sessionUri: URI, chatUri: URI): Promise<void> {
 		return this._sequencer.queue(sessionUri.toString(), async () => {
+		consoleObservableLogger.debug(`>>> Entering discardChatTurnStartCheckpoints(sessionUri=${sessionUri},chatUri=${chatUri})`);
 			const sessionCheckpoints = this._turnStartCheckpoints.get(sessionUri.toString());
 			if (!sessionCheckpoints) {
+				consoleObservableLogger.debug(`discardChatTurnStartCheckpoints(sessionUri=${sessionUri},chatUri=${chatUri}): sessionCheckpoints → ${sessionCheckpoints}`);
 				return;
 			}
 			const chatKey = chatUri.toString();
+			consoleObservableLogger.debug(`discardChatTurnStartCheckpoints(sessionUri=${sessionUri},chatUri=${chatUri}): chatKey → ${chatKey}`);
 			for (const [turnKey, checkpoint] of sessionCheckpoints) {
 				if (checkpoint.chatKey === chatKey) {
 					sessionCheckpoints.delete(turnKey);
@@ -180,23 +205,30 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 			}
 			if (sessionCheckpoints.size === 0) {
 				this._turnStartCheckpoints.delete(sessionUri.toString());
+				consoleObservableLogger.debug(`<<< Exiting discardChatTurnStartCheckpoints(sessionUri=${sessionUri},chatUri=${chatUri})`);
 			}
 		});
 	}
 
 	captureTurnCheckpoint(sessionUri: URI, chatUri: URI, turnId: string, workingDirectories: readonly URI[] | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories})`);
 		return this._sequencer.queue(sessionUri.toString(), () => this._captureTurnCheckpoint(sessionUri, chatUri, turnId, workingDirectories));
 	}
 
 	private async _captureTurnCheckpoint(sessionUri: URI, chatUri: URI, turnId: string, workingDirectories: readonly URI[] | undefined): Promise<void> {
 		const turnKey = this._turnKey(chatUri.toString(), turnId);
+		consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): turnKey → ${turnKey}`);
 		if (!workingDirectories || workingDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories})`);
 			this._logService.trace(`[AgentHostCheckpoint] Skipping turn checkpoint capture for ${sessionUri.toString()} as no working directories are found`);
 			this._deleteTurnStartCheckpoint(sessionUri, turnKey);
+			consoleObservableLogger.error(`Exception in _captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories})`);
 			return;
 		}
 
 		const startCheckpoint = this._turnStartCheckpoints.get(sessionUri.toString())?.get(turnKey);
+		consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): startCheckpoint → ${startCheckpoint}`);
 		let ref: ReturnType<ISessionDataService['openDatabase']> | undefined;
 
 		try {
@@ -205,8 +237,11 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 			}
 			ref = this._sessionDataService.openDatabase(sessionUri);
 			const sanitized = this._sanitizedSessionId(sessionUri);
+			consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): sanitized → ${sanitized}`);
 			const turnNumber = await this._nextTurnNumber(ref.object);
+			consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): turnNumber → ${turnNumber}`);
 			const refName = buildCheckpointRefName(sanitized, turnNumber);
+			consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): refName → ${refName}`);
 
 			const [checkpointRef, prevTurnCheckpointRef] = await Promise.all([
 				ref.object.getTurnCheckpointRef(turnId),
@@ -220,10 +255,12 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 			}
 
 			let capturedCheckpointRef = false;
+			consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): capturedCheckpointRef → ${capturedCheckpointRef}`);
 			for (const workingDirectoryUri of workingDirectories) {
 				try {
 					// Check that the working directory has a git repository
 					const repositoryRootUri = await this._gitService.getRepositoryRoot(workingDirectoryUri);
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): repositoryRootUri → ${repositoryRootUri}`);
 					if (!repositoryRootUri) {
 						continue;
 					}
@@ -231,33 +268,39 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 					// Check if the baseline ref exists for this repository. If it
 					// doesn't exist, we cannot capture a turn checkpoint for this repository.
 					const baselineCheckpointRef = await this.getBaselineCheckpoint(sessionUri, repositoryRootUri);
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): baselineCheckpointRef → ${baselineCheckpointRef}`);
 					if (!baselineCheckpointRef) {
 						continue;
 					}
 
 					const parentRef = prevTurnCheckpointRef ?? baselineCheckpointRef;
 					let parentCommitOid = await this._gitService.revParse(repositoryRootUri, parentRef);
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): parentCommitOid → ${parentCommitOid}`);
 					if (!parentCommitOid) {
 						this._logService.warn(`[AgentHostCheckpoint] Parent ref ${parentRef} missing for session ${sessionUri.toString()} in working directory ${workingDirectoryUri.toString()}`);
 						continue;
 					}
 
 					const startTree = startCheckpoint.trees.get(repositoryRootUri.toString());
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): startTree → ${startTree}`);
 					if (!startTree) {
 						continue;
 					}
 					const startCommitOid = await this._gitService.commitTree(repositoryRootUri, startTree, parentCommitOid, `Agent host session ${sanitized} - turn ${turnNumber} start`);
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): startCommitOid → ${startCommitOid}`);
 					if (!startCommitOid) {
 						continue;
 					}
 					parentCommitOid = startCommitOid;
 
 					const tree = await this._gitService.captureWorkingTreeAsTree(repositoryRootUri);
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): tree → ${tree}`);
 					if (!tree) {
 						continue;
 					}
 
 					const commitOid = await this._gitService.commitTree(repositoryRootUri, tree, parentCommitOid, `Agent host session ${sanitized} - turn ${turnNumber}`);
+					consoleObservableLogger.debug(`_captureTurnCheckpoint(sessionUri=${sessionUri},chatUri=${chatUri},turnId=${turnId},workingDirectories=${workingDirectories}): commitOid → ${commitOid}`);
 					if (!commitOid) {
 						continue;
 					}
@@ -288,13 +331,17 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 		workingDirectory?: URI
 	): Promise<{ parent: string; current: string } | undefined> {
 		if (!workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering getTurnCheckpointPair(sessionUri=${sessionUri},turnId=${turnId},workingDirectory=${workingDirectory})`);
 			const workingDirectories = this._agentConfigService.getEffectiveWorkingDirectories(sessionUri.toString());
 			if (!workingDirectories || workingDirectories.length === 0) {
+				consoleObservableLogger.debug(`getTurnCheckpointPair(sessionUri=${sessionUri},turnId=${turnId},workingDirectory=${workingDirectory}): workingDirectories → ${workingDirectories}`);
 				return undefined;
 			}
+			consoleObservableLogger.debug(`<<< Exiting getTurnCheckpointPair(sessionUri=${sessionUri},turnId=${turnId},workingDirectory=${workingDirectory})`);
 			workingDirectory = URI.parse(workingDirectories[0]);
 		}
 
+		consoleObservableLogger.debug(`getTurnCheckpointPair(sessionUri=${sessionUri},turnId=${turnId},workingDirectory=${workingDirectory}): workingDirectory → ${workingDirectory}`);
 		const ref = this._sessionDataService.openDatabase(sessionUri);
 		try {
 			const [currentCheckpointRef, previousCheckpointRef, baselineCheckpointRef] = await Promise.all([
@@ -303,6 +350,8 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 				this.getBaselineCheckpoint(sessionUri, workingDirectory)
 			]);
 			if (!currentCheckpointRef || !baselineCheckpointRef) {
+				consoleObservableLogger.debug(`>>> Entering getBaselineCheckpoint(sessionUri=${sessionUri},workingDirectory=${workingDirectory})`);
+				consoleObservableLogger.debug(`getBaselineCheckpoint(sessionUri=${sessionUri},workingDirectory=${workingDirectory}): workingDirectory → ${workingDirectory}`);
 				return undefined;
 			}
 
@@ -311,6 +360,7 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 			}
 
 			const parentCheckpoint = await this._gitService.revParse(workingDirectory, `${currentCheckpointRef}^`);
+			consoleObservableLogger.debug(`getTurnCheckpointPair(sessionUri=${sessionUri},turnId=${turnId},workingDirectory=${workingDirectory}): parentCheckpoint → ${parentCheckpoint}`);
 			if (!parentCheckpoint) {
 				return undefined;
 			}
@@ -394,31 +444,41 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 	}
 
 	async deleteCheckpoints(sessionUri: URI, workingDirectories?: readonly string[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
 		await this._sequencer.queue(sessionUri.toString(), () => this._deleteCheckpoints(sessionUri, workingDirectories));
+		consoleObservableLogger.debug(`<<< Exiting deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
 	}
 
 	private async _deleteCheckpoints(sessionUri: URI, workingDirectories?: readonly string[]): Promise<void> {
 		if (!workingDirectories || workingDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
+			consoleObservableLogger.error(`Exception in _deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories})`);
 			return;
 		}
 
 		const refHandle = await this._sessionDataService.tryOpenDatabase(sessionUri);
+		consoleObservableLogger.debug(`_deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): refHandle → ${refHandle}`);
 		if (!refHandle) {
 			return;
 		}
 
 		try {
 			const turnRefs = await refHandle.object.getAllCheckpointRefs();
+			consoleObservableLogger.debug(`_deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): turnRefs → ${turnRefs}`);
 			for (const workingDirectory of workingDirectories) {
 				try {
 					const workingDirectoryUri = URI.parse(workingDirectory);
+					consoleObservableLogger.debug(`_deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): workingDirectoryUri → ${workingDirectoryUri}`);
 
 					const repositoryRootUri = await this._gitService.getRepositoryRoot(workingDirectoryUri);
+					consoleObservableLogger.debug(`_deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): repositoryRootUri → ${repositoryRootUri}`);
 					if (!repositoryRootUri) {
 						continue;
 					}
 
 					const baselineCheckpointRef = await this.getBaselineCheckpoint(sessionUri, repositoryRootUri);
+					consoleObservableLogger.debug(`_deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): baselineCheckpointRef → ${baselineCheckpointRef}`);
 					if (!baselineCheckpointRef) {
 						continue;
 					}
@@ -427,6 +487,7 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 					// parent's ref). Deleting the same ref twice is harmless but
 					// noisy, and the batch API takes a list.
 					const checkpointRefs = new Set<string>([baselineCheckpointRef, ...turnRefs]);
+					consoleObservableLogger.debug(`_deleteCheckpoints(sessionUri=${sessionUri},workingDirectories=${workingDirectories}): checkpointRefs → ${checkpointRefs}`);
 					await this._gitService.deleteRefs(repositoryRootUri, [...checkpointRefs]);
 					this._logService.trace(`[AgentHostCheckpoint] Deleted ${checkpointRefs.size} checkpoint refs for ${sessionUri.toString()} in working directory ${workingDirectory}`);
 				} catch (err) {
@@ -446,11 +507,15 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 		message: string,
 	): Promise<string | undefined> {
 		const tree = await this._gitService.captureWorkingTreeAsTree(repositoryRootUri);
+		consoleObservableLogger.debug(`_writeCheckpointCommit(repositoryRootUri=${repositoryRootUri},parentOid=${parentOid},message=${message}): tree → ${tree}`);
 		if (!tree) {
+			consoleObservableLogger.debug(`>>> Entering _writeCheckpointCommit(repositoryRootUri=${repositoryRootUri},parentOid=${parentOid},message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting _writeCheckpointCommit(repositoryRootUri=${repositoryRootUri},parentOid=${parentOid},message=${message})`);
 			return undefined;
 		}
 
 		const commitOid = await this._gitService.commitTree(repositoryRootUri, tree, parentOid, message);
+		consoleObservableLogger.debug(`_writeCheckpointCommit(repositoryRootUri=${repositoryRootUri},parentOid=${parentOid},message=${message}): commitOid → ${commitOid}`);
 		if (!commitOid) {
 			return undefined;
 		}
@@ -460,12 +525,17 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 
 	private async _ensureBaselineCheckpoint(sessionUri: URI, repositoryRootUri: URI, tree: string): Promise<void> {
 		if (await this.getBaselineCheckpoint(sessionUri, repositoryRootUri)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureBaselineCheckpoint(sessionUri=${sessionUri},repositoryRootUri=${repositoryRootUri},tree=${tree})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureBaselineCheckpoint(sessionUri=${sessionUri},repositoryRootUri=${repositoryRootUri},tree=${tree})`);
 			return;
 		}
 
 		const sanitized = this._sanitizedSessionId(sessionUri);
+		consoleObservableLogger.debug(`_ensureBaselineCheckpoint(sessionUri=${sessionUri},repositoryRootUri=${repositoryRootUri},tree=${tree}): sanitized → ${sanitized}`);
 		const baselineRefName = buildCheckpointRefName(sanitized, 0);
+		consoleObservableLogger.debug(`_ensureBaselineCheckpoint(sessionUri=${sessionUri},repositoryRootUri=${repositoryRootUri},tree=${tree}): baselineRefName → ${baselineRefName}`);
 		const commit = await this._gitService.commitTree(repositoryRootUri, tree, undefined, `Agent host session ${sanitized} - baseline checkpoint`);
+		consoleObservableLogger.debug(`_ensureBaselineCheckpoint(sessionUri=${sessionUri},repositoryRootUri=${repositoryRootUri},tree=${tree}): commit → ${commit}`);
 		if (commit) {
 			await this._gitService.updateRef(repositoryRootUri, baselineRefName, commit);
 		}
@@ -477,10 +547,14 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 	 */
 	private async _nextTurnNumber(db: ISessionDatabase): Promise<number> {
 		const refs = await db.getAllCheckpointRefs();
+		consoleObservableLogger.debug(`_nextTurnNumber(db=${db}): refs → ${refs}`);
 		let max = 0;
 		for (const ref of refs) {
+			consoleObservableLogger.debug(`>>> Entering _nextTurnNumber(db=${db})`);
 			const idx = ref.lastIndexOf('/');
 			const tail = idx >= 0 ? ref.substring(idx + 1) : ref;
+			consoleObservableLogger.debug(`_nextTurnNumber(db=${db}): idx → ${idx}`);
+			consoleObservableLogger.debug(`_nextTurnNumber(db=${db}): tail → ${tail}`);
 			const n = parseInt(tail, 10);
 			if (Number.isFinite(n) && n > max) {
 				max = n;
@@ -490,19 +564,26 @@ export class AgentHostCheckpointService extends Disposable implements IAgentHost
 	}
 
 	private _sanitizedSessionId(sessionUri: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _sanitizedSessionId(sessionUri=${sessionUri})`);
+		consoleObservableLogger.debug(`<<< Exiting _sanitizedSessionId(sessionUri=${sessionUri})`);
 		return AgentSession.id(sessionUri).replace(/[^a-zA-Z0-9_.-]/g, '-');
 	}
 
 	private _deleteTurnStartCheckpoint(sessionUri: URI, turnKey: string): void {
 		const sessionKey = sessionUri.toString();
 		const sessionCheckpoints = this._turnStartCheckpoints.get(sessionKey);
+		consoleObservableLogger.debug(`_deleteTurnStartCheckpoint(sessionUri=${sessionUri},turnKey=${turnKey}): sessionCheckpoints → ${sessionCheckpoints}`);
 		sessionCheckpoints?.delete(turnKey);
 		if (sessionCheckpoints?.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _deleteTurnStartCheckpoint(sessionUri=${sessionUri},turnKey=${turnKey})`);
 			this._turnStartCheckpoints.delete(sessionKey);
+			consoleObservableLogger.debug(`<<< Exiting _deleteTurnStartCheckpoint(sessionUri=${sessionUri},turnKey=${turnKey})`);
 		}
 	}
 
 	private _turnKey(chatKey: string, turnId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _turnKey(chatKey=${chatKey},turnId=${turnId})`);
+		consoleObservableLogger.debug(`<<< Exiting _turnKey(chatKey=${chatKey},turnId=${turnId})`);
 		return `${chatKey}\0${turnId}`;
 	}
 }

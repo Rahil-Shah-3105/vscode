@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,7 +100,11 @@ export interface IToolResultCompressor {
  */
 export function isProtectedFromCompression(text: string): boolean {
 	const trimmed = text.trim();
+	consoleObservableLogger.debug(`isProtectedFromCompression(text=${text}): trimmed → ${trimmed}`);
 	if (!trimmed) {
+		consoleObservableLogger.debug(`>>> Entering isProtectedFromCompression(text=${text})`);
+		consoleObservableLogger.error(`Exception in isProtectedFromCompression(text=${text}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isProtectedFromCompression(text=${text})`);
 		return false;
 	}
 	// Top-level JSON object or array — refuse to touch.
@@ -136,6 +141,8 @@ export const MIN_COMPRESSIBLE_LENGTH = 1024;
  * model knows compression happened, which filters fired, and how to opt out.
  */
 export function formatCompressionBanner(filterIds: readonly string[], beforeChars: number, afterChars: number): string {
+	consoleObservableLogger.debug(`>>> Entering formatCompressionBanner(filterIds=${filterIds},beforeChars=${beforeChars},afterChars=${afterChars})`);
 	const ids = filterIds.length > 0 ? filterIds.join(', ') : 'unknown';
+	consoleObservableLogger.debug(`formatCompressionBanner(filterIds=${filterIds},beforeChars=${beforeChars},afterChars=${afterChars}): ids → ${ids}`);
 	return `[Output compressed by ${ids} (${beforeChars} → ${afterChars} chars). To disable, set chat.tools.compressOutput.enabled to false.]`;
 }

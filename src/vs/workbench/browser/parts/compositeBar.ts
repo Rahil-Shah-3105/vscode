@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,12 +47,17 @@ export class CompositeDragAndDrop implements ICompositeDragAndDrop {
 
 	drop(data: CompositeDragAndDropData, targetCompositeId: string | undefined, originalEvent: DragEvent, before?: Before2D): void {
 		const dragData = data.getData();
+		consoleObservableLogger.debug(`drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before}): dragData → ${dragData}`);
 
 		if (dragData.type === 'composite') {
+			consoleObservableLogger.debug(`>>> Entering drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before})`);
 			const currentContainer = this.viewDescriptorService.getViewContainerById(dragData.id)!;
 			const currentLocation = this.viewDescriptorService.getViewContainerLocation(currentContainer);
+			consoleObservableLogger.debug(`drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before}): currentContainer → ${currentContainer}`);
+			consoleObservableLogger.debug(`drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before}): currentLocation → ${currentLocation}`);
 			let moved = false;
 
+			consoleObservableLogger.debug(`drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before}): moved → ${moved}`);
 			// ... on the same composite bar
 			if (currentLocation === this.targetContainerLocation) {
 				if (targetCompositeId) {
@@ -67,15 +73,18 @@ export class CompositeDragAndDrop implements ICompositeDragAndDrop {
 
 			if (moved) {
 				this.openComposite(currentContainer.id, true);
+			consoleObservableLogger.debug(`<<< Exiting drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before})`);
 			}
 		}
 
 		if (dragData.type === 'view') {
 			const viewToMove = this.viewDescriptorService.getViewDescriptorById(dragData.id)!;
+			consoleObservableLogger.debug(`drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before}): viewToMove → ${viewToMove}`);
 			if (viewToMove.canMoveView) {
 				this.viewDescriptorService.moveViewToLocation(viewToMove, this.targetContainerLocation, 'dnd');
 
 				const newContainer = this.viewDescriptorService.getViewContainerByViewId(viewToMove.id)!;
+				consoleObservableLogger.debug(`drop(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent},before=${before}): newContainer → ${newContainer}`);
 
 				if (targetCompositeId) {
 					this.moveComposite(newContainer.id, targetCompositeId, before);
@@ -89,31 +98,42 @@ export class CompositeDragAndDrop implements ICompositeDragAndDrop {
 	}
 
 	onDragEnter(data: CompositeDragAndDropData, targetCompositeId: string | undefined, originalEvent: DragEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDragEnter(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting onDragEnter(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent})`);
 		return this.canDrop(data, targetCompositeId);
 	}
 
 	onDragOver(data: CompositeDragAndDropData, targetCompositeId: string | undefined, originalEvent: DragEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},targetCompositeId=${targetCompositeId},originalEvent=${originalEvent})`);
 		return this.canDrop(data, targetCompositeId);
 	}
 
 	private getTargetIndex(targetId: string | undefined, before2d: Before2D | undefined): number | undefined {
 		if (!targetId) {
+			consoleObservableLogger.debug(`>>> Entering getTargetIndex(targetId=${targetId},before2d=${before2d})`);
+			consoleObservableLogger.debug(`<<< Exiting getTargetIndex(targetId=${targetId},before2d=${before2d})`);
 			return undefined;
 		}
 
 		const items = this.getItems();
 		const before = this.orientation === ActionsOrientation.HORIZONTAL ? before2d?.horizontallyBefore : before2d?.verticallyBefore;
+		consoleObservableLogger.debug(`getTargetIndex(targetId=${targetId},before2d=${before2d}): items → ${items}`);
 		return items.filter(item => item.visible).findIndex(item => item.id === targetId) + (before ? 0 : 1);
 	}
 
 	private canDrop(data: CompositeDragAndDropData, targetCompositeId: string | undefined): boolean {
 		const dragData = data.getData();
+		consoleObservableLogger.debug(`canDrop(data=${data},targetCompositeId=${targetCompositeId}): dragData → ${dragData}`);
 
 		if (dragData.type === 'composite') {
+		consoleObservableLogger.debug(`>>> Entering canDrop(data=${data},targetCompositeId=${targetCompositeId})`);
 
 			// Dragging a composite
 			const currentContainer = this.viewDescriptorService.getViewContainerById(dragData.id)!;
+			consoleObservableLogger.debug(`canDrop(data=${data},targetCompositeId=${targetCompositeId}): currentContainer → ${currentContainer}`);
 			const currentLocation = this.viewDescriptorService.getViewContainerLocation(currentContainer);
+			consoleObservableLogger.debug(`canDrop(data=${data},targetCompositeId=${targetCompositeId}): currentLocation → ${currentLocation}`);
 
 			// ... to the same composite location
 			if (currentLocation === this.targetContainerLocation) {
@@ -125,9 +145,11 @@ export class CompositeDragAndDrop implements ICompositeDragAndDrop {
 
 			// Dragging an individual view
 			const viewDescriptor = this.viewDescriptorService.getViewDescriptorById(dragData.id);
+			consoleObservableLogger.debug(`canDrop(data=${data},targetCompositeId=${targetCompositeId}): viewDescriptor → ${viewDescriptor}`);
 
 			// ... that cannot move
 			if (!viewDescriptor?.canMoveView) {
+			consoleObservableLogger.debug(`<<< Exiting canDrop(data=${data},targetCompositeId=${targetCompositeId})`);
 				return false;
 			}
 
@@ -189,32 +211,41 @@ class CompositeBarDndCallbacks implements ICompositeDragAndDropObserverCallbacks
 	}
 
 	onDragLeave(e: IDraggedCompositeData) {
+		consoleObservableLogger.debug(`>>> Entering onDragLeave(e=${e})`);
 		this.insertDropBefore = this.updateFromDragging(this.compositeBarContainer, false, false, false);
+		consoleObservableLogger.debug(`<<< Exiting onDragLeave(e=${e})`);
 	}
 
 	onDragEnd(e: IDraggedCompositeData) {
+		consoleObservableLogger.debug(`>>> Entering onDragEnd(e=${e})`);
 		this.insertDropBefore = this.updateFromDragging(this.compositeBarContainer, false, false, false);
+		consoleObservableLogger.debug(`<<< Exiting onDragEnd(e=${e})`);
 	}
 
 	onDrop(e: IDraggedCompositeData) {
+		consoleObservableLogger.debug(`>>> Entering onDrop(e=${e})`);
 		const visibleItems = this.compositeBarModel.visibleItems;
 		let targetId = undefined;
+		consoleObservableLogger.debug(`onDrop(e=${e}): targetId → ${targetId}`);
 		if (visibleItems.length) {
 			targetId = this.insertAtFront(this.actionBarContainer, e.eventData) ? visibleItems[0].id : visibleItems[visibleItems.length - 1].id;
 		}
 		this.dndHandler.drop(e.dragAndDropData, targetId, e.eventData, this.insertDropBefore);
 		this.insertDropBefore = this.updateFromDragging(this.compositeBarContainer, false, false, false);
+		consoleObservableLogger.debug(`<<< Exiting onDrop(e=${e})`);
 	}
 
 	private insertAtFront(element: HTMLElement, event: DragEvent): boolean {
 		const rect = element.getBoundingClientRect();
 		const posX = event.clientX;
+		consoleObservableLogger.debug(`insertAtFront(element=${element},event=${event}): rect → ${rect}`);
 		const posY = event.clientY;
 
 		switch (this.orientation) {
 			case ActionsOrientation.HORIZONTAL:
 				return posX < rect.left;
 			case ActionsOrientation.VERTICAL:
+				consoleObservableLogger.debug(`<<< Exiting insertAtFront(element=${element},event=${event})`);
 				return posY < rect.top;
 		}
 	}
@@ -225,6 +256,8 @@ class CompositeBarDndCallbacks implements ICompositeDragAndDropObserverCallbacks
 		element.classList.toggle('dragged-over-tail', showFeedback && !front);
 
 		if (!showFeedback) {
+			consoleObservableLogger.debug(`>>> Entering updateFromDragging(element=${element},showFeedback=${showFeedback},front=${front},isDragging=${isDragging})`);
+		consoleObservableLogger.debug(`<<< Exiting updateFromDragging(element=${element},showFeedback=${showFeedback},front=${front},isDragging=${isDragging})`);
 			return undefined;
 		}
 
@@ -263,23 +296,33 @@ export class CompositeBar extends Widget implements ICompositeBar {
 	}
 
 	getCompositeBarItems(): ICompositeBarItem[] {
+		consoleObservableLogger.debug('>>> Entering getCompositeBarItems()');
+		consoleObservableLogger.debug('<<< Exiting getCompositeBarItems()');
 		return [...this.model.items];
 	}
 
 	setCompositeBarItems(items: ICompositeBarItem[]): void {
+		consoleObservableLogger.debug(`>>> Entering setCompositeBarItems(items=${items})`);
 		this.model.setItems(items);
 		this.updateCompositeSwitcher(true);
+		consoleObservableLogger.debug(`<<< Exiting setCompositeBarItems(items=${items})`);
 	}
 
 	getPinnedComposites(): ICompositeBarItem[] {
+		consoleObservableLogger.debug('>>> Entering getPinnedComposites()');
+		consoleObservableLogger.debug('<<< Exiting getPinnedComposites()');
 		return this.model.pinnedItems;
 	}
 
 	getPinnedCompositeIds(): string[] {
+		consoleObservableLogger.debug('>>> Entering getPinnedCompositeIds()');
+		consoleObservableLogger.debug('<<< Exiting getPinnedCompositeIds()');
 		return this.getPinnedComposites().map(c => c.id);
 	}
 
 	getVisibleComposites(): ICompositeBarItem[] {
+		consoleObservableLogger.debug('>>> Entering getVisibleComposites()');
+		consoleObservableLogger.debug('<<< Exiting getVisibleComposites()');
 		return this.model.visibleItems;
 	}
 
@@ -287,10 +330,12 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		const actionBarDiv = parent.appendChild($('.composite-bar'));
 		this.compositeSwitcherBar = this._register(new ActionBar(actionBarDiv, {
 			actionViewItemProvider: (action, options) => {
+				consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 				if (action instanceof CompositeOverflowActivityAction) {
 					return this.compositeOverflowActionViewItem.value;
 				}
 				const item = this.model.findItem(action.id);
+				consoleObservableLogger.debug(`create(parent=${parent}): item → ${item}`);
 				return item && this.instantiationService.createInstance(
 					CompositeActionViewItem,
 					{ ...options, draggable: true, colors: this.options.colors, icon: this.options.icon, hoverOptions: this.options.activityHoverOptions, compact: this.options.compact },
@@ -317,25 +362,33 @@ export class CompositeBar extends Widget implements ICompositeBar {
 
 		// Register a drop target on the whole bar to prevent forbidden feedback
 		const dndCallback = new CompositeBarDndCallbacks(parent, actionBarDiv, this.model, this.options.dndHandler, this.options.orientation);
+		consoleObservableLogger.debug(`create(parent=${parent}): dndCallback → ${dndCallback}`);
 		this._register(CompositeDragAndDropObserver.INSTANCE.registerTarget(parent, dndCallback));
 
 		return actionBarDiv;
 	}
 
 	focus(index?: number): void {
+		consoleObservableLogger.debug(`>>> Entering focus(index=${index})`);
 		this.compositeSwitcherBar?.focus(index);
+		consoleObservableLogger.debug(`<<< Exiting focus(index=${index})`);
 	}
 
 	recomputeSizes(): void {
+		consoleObservableLogger.debug('>>> Entering recomputeSizes()');
 		this.computeSizes(this.model.visibleItems);
 		this.updateCompositeSwitcher();
+		consoleObservableLogger.debug('<<< Exiting recomputeSizes()');
 	}
 
 	layout(dimension: Dimension): void {
 		this.dimension = dimension;
 
+		consoleObservableLogger.debug(`layout(dimension=${dimension}): this.dimension → ${this.dimension}`);
 		if (dimension.height === 0 || dimension.width === 0) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 			// Do not layout if not visible. Otherwise the size measurment would be computed wrongly
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 			return;
 		}
 
@@ -350,8 +403,10 @@ export class CompositeBar extends Widget implements ICompositeBar {
 
 	addComposite({ id, name, order, requestedIndex }: { id: string; name: string; order?: number; requestedIndex?: number }): void {
 		if (this.model.add(id, name, order, requestedIndex)) {
+			consoleObservableLogger.debug('>>> Entering addComposite()');
 			this.computeSizes([this.model.findItem(id)]);
 			this.updateCompositeSwitcher();
+			consoleObservableLogger.debug('<<< Exiting addComposite()');
 		}
 	}
 
@@ -359,6 +414,8 @@ export class CompositeBar extends Widget implements ICompositeBar {
 
 		// If it pinned, unpin it first
 		if (this.isPinned(id)) {
+			consoleObservableLogger.debug(`>>> Entering removeComposite(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting removeComposite(id=${id})`);
 			this.unpin(id);
 		}
 
@@ -370,18 +427,22 @@ export class CompositeBar extends Widget implements ICompositeBar {
 
 	hideComposite(id: string): void {
 		if (this.model.hide(id)) {
+			consoleObservableLogger.debug(`>>> Entering hideComposite(id=${id})`);
 			this.resetActiveComposite(id);
 			this.updateCompositeSwitcher();
+			consoleObservableLogger.debug(`<<< Exiting hideComposite(id=${id})`);
 		}
 	}
 
 	activateComposite(id: string): void {
 		const previousActiveItem = this.model.activeItem;
 		if (this.model.activate(id)) {
+			consoleObservableLogger.debug(`>>> Entering activateComposite(id=${id})`);
 			// Update if current composite is neither visible nor pinned
 			// or previous active composite is not pinned
 			if (this.visibleComposites.indexOf(id) === - 1 || (!!this.model.activeItem && !this.model.activeItem.pinned) || (previousActiveItem && !previousActiveItem.pinned)) {
 				this.updateCompositeSwitcher();
+				consoleObservableLogger.debug(`<<< Exiting activateComposite(id=${id})`);
 			}
 		}
 	}
@@ -389,33 +450,41 @@ export class CompositeBar extends Widget implements ICompositeBar {
 	deactivateComposite(id: string): void {
 		const previousActiveItem = this.model.activeItem;
 		if (this.model.deactivate()) {
+			consoleObservableLogger.debug(`>>> Entering deactivateComposite(id=${id})`);
 			if (previousActiveItem && !previousActiveItem.pinned) {
 				this.updateCompositeSwitcher();
+				consoleObservableLogger.debug(`<<< Exiting deactivateComposite(id=${id})`);
 			}
 		}
 	}
 
 	async pin(compositeId: string, open?: boolean): Promise<void> {
 		if (this.model.setPinned(compositeId, true)) {
+			consoleObservableLogger.debug(`>>> Entering pin(compositeId=${compositeId},open=${open})`);
 			this.updateCompositeSwitcher();
 
 			if (open) {
 				await this.options.openComposite(compositeId);
 				this.activateComposite(compositeId); // Activate after opening
+				consoleObservableLogger.debug(`<<< Exiting pin(compositeId=${compositeId},open=${open})`);
 			}
 		}
 	}
 
 	unpin(compositeId: string): void {
 		if (this.model.setPinned(compositeId, false)) {
+		consoleObservableLogger.debug(`>>> Entering unpin(compositeId=${compositeId})`);
 
 			this.updateCompositeSwitcher();
 
 			this.resetActiveComposite(compositeId);
+			consoleObservableLogger.debug(`<<< Exiting unpin(compositeId=${compositeId})`);
 		}
 	}
 
 	areBadgesEnabled(compositeId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering areBadgesEnabled(compositeId=${compositeId})`);
+		consoleObservableLogger.debug(`<<< Exiting areBadgesEnabled(compositeId=${compositeId})`);
 		return this.viewDescriptorService.getViewContainerBadgeEnablementState(compositeId);
 	}
 
@@ -423,16 +492,21 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		this.viewDescriptorService.setViewContainerBadgeEnablementState(compositeId, !this.areBadgesEnabled(compositeId));
 		this.updateCompositeSwitcher();
 		const item = this.model.findItem(compositeId);
+		consoleObservableLogger.debug(`toggleBadgeEnablement(compositeId=${compositeId}): item → ${item}`);
 		if (item) {
+			consoleObservableLogger.debug(`>>> Entering toggleBadgeEnablement(compositeId=${compositeId})`);
 			// TODO @lramos15 how do we tell the activity to re-render the badge? This triggers an onDidChange but isn't the right way to do it.
 			// I could add another specific function like `activity.updateBadgeEnablement` would then the activity store the sate?
 			item.activityAction.activities = item.activityAction.activities;
+			consoleObservableLogger.debug(`<<< Exiting toggleBadgeEnablement(compositeId=${compositeId})`);
 		}
 	}
 
 	private resetActiveComposite(compositeId: string) {
+		consoleObservableLogger.debug(`>>> Entering resetActiveComposite(compositeId=${compositeId})`);
 		const defaultCompositeId = this.options.getDefaultCompositeId();
 
+		consoleObservableLogger.debug(`resetActiveComposite(compositeId=${compositeId}): defaultCompositeId → ${defaultCompositeId}`);
 		// Case: composite is not the active one or the active one is a different one
 		// Solv: we do nothing
 		if (!this.model.activeItem || this.model.activeItem.id !== compositeId) {
@@ -452,19 +526,25 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		// Solv: we open the next visible composite from top
 		else {
 			const visibleComposite = this.visibleComposites.find(cid => cid !== compositeId);
+			consoleObservableLogger.debug(`resetActiveComposite(compositeId=${compositeId}): visibleComposite → ${visibleComposite}`);
 			if (visibleComposite) {
 				this.options.openComposite(visibleComposite);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting resetActiveComposite(compositeId=${compositeId})`);
 	}
 
 	isPinned(compositeId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPinned(compositeId=${compositeId})`);
 		const item = this.model.findItem(compositeId);
+		consoleObservableLogger.debug(`isPinned(compositeId=${compositeId}): item → ${item}`);
+		consoleObservableLogger.debug(`<<< Exiting isPinned(compositeId=${compositeId})`);
 		return item?.pinned;
 	}
 
 	move(compositeId: string, toCompositeId: string, before?: boolean): void {
 		if (before !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering move(compositeId=${compositeId},toCompositeId=${toCompositeId},before=${before})`);
 			const fromIndex = this.model.items.findIndex(c => c.id === compositeId);
 			let toIndex = this.model.items.findIndex(c => c.id === toCompositeId);
 
@@ -488,19 +568,31 @@ export class CompositeBar extends Widget implements ICompositeBar {
 			if (this.model.move(compositeId, toCompositeId)) {
 				// timeout helps to prevent artifacts from showing up
 				setTimeout(() => this.updateCompositeSwitcher(), 0);
+				consoleObservableLogger.debug(`<<< Exiting move(compositeId=${compositeId},toCompositeId=${toCompositeId},before=${before})`);
 			}
 		}
+		consoleObservableLogger.debug(`move(compositeId=${compositeId},toCompositeId=${toCompositeId},before=${before}): fromIndex → ${fromIndex}`);
+		consoleObservableLogger.debug(`move(compositeId=${compositeId},toCompositeId=${toCompositeId},before=${before}): toIndex → ${toIndex}`);
+		consoleObservableLogger.debug(`move(compositeId=${compositeId},toCompositeId=${toCompositeId}): fromIndex → ${fromIndex}`);
+		consoleObservableLogger.debug(`>>> Entering move(compositeId=${compositeId},toCompositeId=${toCompositeId})`);
+		consoleObservableLogger.debug(`move(compositeId=${compositeId},toCompositeId=${toCompositeId}): toIndex → ${toIndex}`);
+		consoleObservableLogger.debug(`<<< Exiting move(compositeId=${compositeId},toCompositeId=${toCompositeId})`);
 	}
 
 	getAction(compositeId: string): CompositeBarAction {
+		consoleObservableLogger.debug(`>>> Entering getAction(compositeId=${compositeId})`);
 		const item = this.model.findItem(compositeId);
+		consoleObservableLogger.debug(`getAction(compositeId=${compositeId}): item → ${item}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getAction(compositeId=${compositeId})`);
 		return item?.activityAction;
 	}
 
 	private computeSizes(items: ICompositeBarModelItem[]): void {
 		const size = this.options.compositeSize;
 		if (size) {
+			consoleObservableLogger.debug(`>>> Entering computeSizes(items=${items})`);
+			consoleObservableLogger.debug(`<<< Exiting computeSizes(items=${items})`);
 			items.forEach(composite => this.compositeSizeInBar.set(composite.id, size));
 		} else {
 			const compositeSwitcherBar = this.compositeSwitcherBar;
@@ -521,6 +613,8 @@ export class CompositeBar extends Widget implements ICompositeBar {
 	private updateCompositeSwitcher(donotTrigger?: boolean): void {
 		const compositeSwitcherBar = this.compositeSwitcherBar;
 		if (!compositeSwitcherBar || !this.dimension) {
+			consoleObservableLogger.debug(`>>> Entering updateCompositeSwitcher(donotTrigger=${donotTrigger})`);
+			consoleObservableLogger.debug(`<<< Exiting updateCompositeSwitcher(donotTrigger=${donotTrigger})`);
 			return; // We have not been rendered yet so there is nothing to update.
 		}
 
@@ -529,8 +623,10 @@ export class CompositeBar extends Widget implements ICompositeBar {
 			|| (this.model.activeItem && this.model.activeItem.id === item.id) /* Show the active composite even if it is not pinned */
 		).map(item => item.id);
 
+		consoleObservableLogger.debug(`updateCompositeSwitcher(donotTrigger=${donotTrigger}): compositesToShow → ${compositesToShow}`);
 		// Ensure we are not showing more composites than we have height for
 		let maxVisible = compositesToShow.length;
+		consoleObservableLogger.debug(`updateCompositeSwitcher(donotTrigger=${donotTrigger}): maxVisible → ${maxVisible}`);
 		const totalComposites = compositesToShow.length;
 		let size = 0;
 		const limit = this.options.orientation === ActionsOrientation.VERTICAL ? this.dimension.height : this.dimension.width;
@@ -538,6 +634,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		// Add composites while they fit
 		for (let i = 0; i < compositesToShow.length; i++) {
 			const compositeSize = this.compositeSizeInBar.get(compositesToShow[i])!;
+			consoleObservableLogger.debug(`updateCompositeSwitcher(donotTrigger=${donotTrigger}): compositeSize → ${compositeSize}`);
 			// Adding this composite will overflow available size, so don't
 			if (size + compositeSize > limit) {
 				maxVisible = i;
@@ -601,6 +698,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 		// Update the positions of the composites
 		compositesToShow.forEach((compositeId, newIndex) => {
 			const currentIndex = this.visibleComposites.indexOf(compositeId);
+			consoleObservableLogger.debug(`updateCompositeSwitcher(donotTrigger=${donotTrigger}): currentIndex → ${currentIndex}`);
 			if (newIndex !== currentIndex) {
 				if (currentIndex !== -1) {
 					compositeSwitcherBar.pull(currentIndex);
@@ -624,6 +722,9 @@ export class CompositeBar extends Widget implements ICompositeBar {
 				() => this.model.activeItem ? this.model.activeItem.id : undefined,
 				compositeId => {
 					const item = this.model.findItem(compositeId);
+					consoleObservableLogger.debug('>>> Entering getOverflowingComposites()');
+					consoleObservableLogger.debug('<<< Exiting getOverflowingComposites()');
+			consoleObservableLogger.debug(`updateCompositeSwitcher(donotTrigger=${donotTrigger}): item → ${item}`);
 					return item?.activity[0]?.badge;
 				},
 				this.options.getOnCompositeClickAction,
@@ -652,6 +753,7 @@ export class CompositeBar extends Widget implements ICompositeBar {
 	}
 
 	private showContextMenu(targetWindow: Window, e: MouseEvent | GestureEvent): void {
+		consoleObservableLogger.debug(`>>> Entering showContextMenu(targetWindow=${targetWindow},e=${e})`);
 		EventHelper.stop(e, true);
 
 		const event = new StandardMouseEvent(targetWindow, e);
@@ -659,11 +761,13 @@ export class CompositeBar extends Widget implements ICompositeBar {
 			getAnchor: () => event,
 			getActions: () => this.getContextMenuActions(e)
 		});
+		consoleObservableLogger.debug(`<<< Exiting showContextMenu(targetWindow=${targetWindow},e=${e})`);
 	}
 
 	getContextMenuActions(e?: MouseEvent | GestureEvent): IAction[] {
 		const actions: IAction[] = this.model.visibleItems
 			.map(({ id, name, activityAction }) => {
+				consoleObservableLogger.debug(`>>> Entering getContextMenuActions(e=${e})`);
 				const isPinned = this.isPinned(id);
 				return toAction({
 					id,
@@ -711,9 +815,11 @@ class CompositeBarModel {
 	}
 
 	setItems(items: ICompositeBarItem[]): void {
+		consoleObservableLogger.debug(`>>> Entering setItems(items=${items})`);
 		this._items = [];
 		this._items = items
 			.map(i => this.createCompositeBarItem(i.id, i.name, i.order, i.pinned, i.visible));
+			consoleObservableLogger.debug(`setItems(items=${items}): this._items → ${this._items}`);
 	}
 
 	get visibleItems(): ICompositeBarModelItem[] {
@@ -730,12 +836,15 @@ class CompositeBarModel {
 			id, name, pinned, order, visible,
 			activity: [],
 			get activityAction() {
+				consoleObservableLogger.debug('>>> Entering activityAction()');
 				return options.getActivityAction(id);
 			},
 			get pinnedAction() {
+				consoleObservableLogger.debug('>>> Entering pinnedAction()');
 				return options.getCompositePinnedAction(id);
 			},
 			get toggleBadgeAction() {
+				consoleObservableLogger.debug('>>> Entering toggleBadgeAction()');
 				return options.getCompositeBadgeAction(id);
 			}
 		};
@@ -744,17 +853,20 @@ class CompositeBarModel {
 	add(id: string, name: string, order: number | undefined, requestedIndex: number | undefined): boolean {
 		const item = this.findItem(id);
 		if (item) {
+			consoleObservableLogger.debug(`>>> Entering add(id=${id},name=${name},order=${order},requestedIndex=${requestedIndex})`);
 			let changed = false;
 			item.name = name;
 			if (!isUndefinedOrNull(order)) {
 				changed = item.order !== order;
 				item.order = order;
+				consoleObservableLogger.debug(`add(id=${id},name=${name},order=${order},requestedIndex=${requestedIndex}): changed → ${changed}`);
 			}
 			if (!item.visible) {
 				item.visible = true;
 				changed = true;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting add(id=${id},name=${name},order=${order},requestedIndex=${requestedIndex})`);
 			return changed;
 		} else {
 			const item = this.createCompositeBarItem(id, name, order, true, true);
@@ -778,15 +890,18 @@ class CompositeBarModel {
 				this.items.splice(index, 0, item);
 			}
 
+			consoleObservableLogger.debug(`add(id=${id},name=${name},order=${order},requestedIndex=${requestedIndex}): item → ${item}`);
 			return true;
 		}
 	}
 
 	remove(id: string): boolean {
 		for (let index = 0; index < this.items.length; index++) {
+			consoleObservableLogger.debug(`>>> Entering remove(id=${id})`);
 			if (this.items[index].id === id) {
 				this.items.splice(index, 1);
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting remove(id=${id})`);
 			}
 		}
 		return false;
@@ -794,12 +909,14 @@ class CompositeBarModel {
 
 	hide(id: string): boolean {
 		for (const item of this.items) {
+			consoleObservableLogger.debug(`>>> Entering hide(id=${id})`);
 			if (item.id === id) {
 				if (item.visible) {
 					item.visible = false;
 					return true;
 				}
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting hide(id=${id})`);
 			}
 		}
 		return false;
@@ -816,10 +933,12 @@ class CompositeBarModel {
 		}
 
 		const sourceItem = this.items.splice(fromIndex, 1)[0];
+		consoleObservableLogger.debug(`move(compositeId=${compositeId},toCompositeId=${toCompositeId}): sourceItem → ${sourceItem}`);
 		this.items.splice(toIndex, 0, sourceItem);
 
 		// Make sure a moved composite gets pinned
 		sourceItem.pinned = true;
+		consoleObservableLogger.debug(`move(compositeId=${compositeId},toCompositeId=${toCompositeId}): sourceItem.pinned → ${sourceItem.pinned}`);
 
 		return true;
 	}
@@ -839,6 +958,7 @@ class CompositeBarModel {
 
 	activate(id: string): boolean {
 		if (!this.activeItem || this.activeItem.id !== id) {
+			consoleObservableLogger.debug(`>>> Entering activate(id=${id})`);
 			if (this.activeItem) {
 				this.deactivate();
 			}
@@ -846,6 +966,7 @@ class CompositeBarModel {
 				if (item.id === id) {
 					this.activeItem = item;
 					this.activeItem.activityAction.activate();
+					consoleObservableLogger.debug(`activate(id=${id}): this.activeItem → ${this.activeItem}`);
 					return true;
 				}
 			}
@@ -855,21 +976,28 @@ class CompositeBarModel {
 
 	deactivate(): boolean {
 		if (this.activeItem) {
+			consoleObservableLogger.debug('>>> Entering deactivate()');
 			this.activeItem.activityAction.deactivate();
 			this.activeItem = undefined;
+			consoleObservableLogger.debug('<<< Exiting deactivate()');
+			consoleObservableLogger.debug(`deactivate(): this.activeItem → ${this.activeItem}`);
 			return true;
 		}
 		return false;
 	}
 
 	findItem(id: string): ICompositeBarModelItem {
+		consoleObservableLogger.debug(`>>> Entering findItem(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting findItem(id=${id})`);
 		return this.items.filter(item => item.id === id)[0];
 	}
 
 	private findIndex(id: string): number {
 		for (let index = 0; index < this.items.length; index++) {
+			consoleObservableLogger.debug(`>>> Entering findIndex(id=${id})`);
 			if (this.items[index].id === id) {
 				return index;
+			consoleObservableLogger.debug(`<<< Exiting findIndex(id=${id})`);
 			}
 		}
 

@@ -5,6 +5,7 @@
 
 import './media/aiCustomizationManagement.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import { autorun } from '../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -38,6 +39,8 @@ const $ = DOM.$;
 export const AI_CUSTOMIZATION_OVERVIEW_VIEW_ID = 'workbench.view.aiCustomizationOverview';
 
 function isWelcomePageEditor(editor: unknown): editor is { showWelcomePage(): void } {
+	consoleObservableLogger.debug(`>>> Entering isWelcomePageEditor(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isWelcomePageEditor(editor=${editor})`);
 	return typeof (editor as { showWelcomePage?: unknown })?.showWelcomePage === 'function';
 }
 
@@ -109,10 +112,12 @@ export class AICustomizationOverviewView extends ViewPane {
 	}
 
 	protected override renderBody(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 		super.renderBody(container);
 
 		this.bodyElement = container;
 		this.container = DOM.append(container, $('.ai-customization-overview'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): this.bodyElement → ${this.bodyElement}`);
 		this.sectionsContainer = DOM.append(this.container, $('.overview-sections'));
 
 		this.renderSections();
@@ -120,6 +125,7 @@ export class AICustomizationOverviewView extends ViewPane {
 
 		// Force initial layout
 		this.layoutBody(this.bodyElement.offsetHeight, this.bodyElement.offsetWidth);
+		consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 	}
 
 	private renderSections(): void {
@@ -128,22 +134,31 @@ export class AICustomizationOverviewView extends ViewPane {
 		this.sectionElements.clear();
 
 		for (const section of this.sections) {
+			consoleObservableLogger.debug('>>> Entering renderSections()');
 			const sectionElement = DOM.append(this.sectionsContainer, $('.overview-section'));
 			sectionElement.tabIndex = 0;
+			consoleObservableLogger.debug(`renderSections(): sectionElement → ${sectionElement}`);
+			consoleObservableLogger.debug(`renderSections(): sectionElement.tabIndex → ${sectionElement.tabIndex}`);
 			sectionElement.setAttribute('role', 'button');
 			sectionElement.setAttribute('aria-label', this.getSectionAriaLabel(section));
 			this.sectionElements.set(section.id, sectionElement);
 
 			const iconElement = DOM.append(sectionElement, $('.section-icon'));
+			consoleObservableLogger.debug(`renderSections(): iconElement → ${iconElement}`);
 			iconElement.classList.add(...ThemeIcon.asClassNameArray(section.icon));
 
 			const textContainer = DOM.append(sectionElement, $('.section-text'));
+			consoleObservableLogger.debug(`renderSections(): textContainer → ${textContainer}`);
 			const labelElement = DOM.append(textContainer, $('.section-label'));
+			consoleObservableLogger.debug(`renderSections(): labelElement → ${labelElement}`);
 			labelElement.textContent = section.label;
 
+			consoleObservableLogger.debug(`renderSections(): labelElement.textContent → ${labelElement.textContent}`);
 			const countElement = DOM.append(sectionElement, $('.section-count'));
+			consoleObservableLogger.debug(`renderSections(): countElement → ${countElement}`);
 			countElement.textContent = `${section.count}`;
 			this.countElements.set(section.id, countElement);
+			consoleObservableLogger.debug(`renderSections(): countElement.textContent → ${countElement.textContent}`);
 
 			// Click handler to open the management editor overview
 			this._register(DOM.addDisposableListener(sectionElement, 'click', () => {
@@ -158,6 +173,7 @@ export class AICustomizationOverviewView extends ViewPane {
 				}
 			}));
 
+			consoleObservableLogger.debug('<<< Exiting renderSections()');
 			// Hover tooltip
 			this._register(this.hoverService.setupDelayedHoverAtMouse(sectionElement, () => ({
 				content: localize('openOverview', "Open Chat Customizations editor"),
@@ -174,20 +190,26 @@ export class AICustomizationOverviewView extends ViewPane {
 		];
 
 		await Promise.all(sectionPromptTypes.map(async ({ section, type }) => {
+			consoleObservableLogger.debug('>>> Entering loadCounts()');
 			let count = 0;
 			if (type === PromptsType.skill) {
+				consoleObservableLogger.debug(`loadCounts(): count → ${count}`);
 				const skills = await this.promptsService.findAgentSkills(CancellationToken.None);
+				consoleObservableLogger.debug(`loadCounts(): skills → ${skills}`);
 				if (skills) {
 					count = skills.length;
 				}
 			} else {
 				const allItems = await this.promptsService.listPromptFiles(type, CancellationToken.None);
+				consoleObservableLogger.debug(`loadCounts(): allItems → ${allItems}`);
 				count = allItems.length;
 
 				// For instructions, also count agent instructions (AGENTS.md, copilot-instructions.md, CLAUDE.md, etc.)
 				if (type === PromptsType.instructions) {
 					const existingUris = new ResourceSet(allItems.map(item => item.uri));
+					consoleObservableLogger.debug(`loadCounts(): existingUris → ${existingUris}`);
 					const agentInstructions = await this.promptsService.listAgentInstructions(CancellationToken.None);
+					consoleObservableLogger.debug(`loadCounts(): agentInstructions → ${agentInstructions}`);
 					for (const file of agentInstructions) {
 						if (!existingUris.has(file.uri)) {
 							count++;
@@ -197,37 +219,48 @@ export class AICustomizationOverviewView extends ViewPane {
 			}
 
 			const sectionData = this.sections.find(s => s.id === section);
+			consoleObservableLogger.debug(`loadCounts(): sectionData → ${sectionData}`);
 			if (sectionData) {
 				sectionData.count = count;
+				consoleObservableLogger.debug(`loadCounts(): sectionData.count → ${sectionData.count}`);
+			consoleObservableLogger.debug('<<< Exiting loadCounts()');
 			}
 		}));
 
 		// Update MCP server count reactively
 		const mcpSection = this.sections.find(s => s.id === AICustomizationManagementSection.McpServers);
+		consoleObservableLogger.debug(`loadCounts(): mcpSection → ${mcpSection}`);
 		if (mcpSection) {
 			this._register(autorun(reader => {
 				const servers = this.mcpService.servers.read(reader);
+				consoleObservableLogger.debug(`loadCounts(): servers → ${servers}`);
 				mcpSection.count = servers.length;
 				this.updateCountElements();
 			}));
 		}
 
+		consoleObservableLogger.debug(`loadCounts(): mcpSection.count → ${mcpSection.count}`);
 		// Update plugin count reactively
 		const pluginSection = this.sections.find(s => s.id === AICustomizationManagementSection.Plugins);
+		consoleObservableLogger.debug(`loadCounts(): pluginSection → ${pluginSection}`);
 		if (pluginSection) {
 			this._register(autorun(reader => {
 				const plugins = this.agentPluginService.plugins.read(reader);
+				consoleObservableLogger.debug(`loadCounts(): plugins → ${plugins}`);
 				pluginSection.count = plugins.length;
 				this.updateCountElements();
 			}));
 		}
 
+		consoleObservableLogger.debug(`loadCounts(): pluginSection.count → ${pluginSection.count}`);
 		// Update tools count reactively
 		const toolsSection = this.sections.find(s => s.id === AICustomizationManagementSection.Tools);
+		consoleObservableLogger.debug(`loadCounts(): toolsSection → ${toolsSection}`);
 		if (toolsSection) {
 			this._register(autorun(reader => {
 				const state = this.toolEnablementService.observe(AGENT_HOST_COPILOT_CLI_SESSION_TYPE).read(reader);
 				const toolSets = this.languageModelToolsService.toolSets.read(reader);
+				consoleObservableLogger.debug(`loadCounts(): toolSets → ${toolSets}`);
 				toolsSection.count = countEnabledCustomizationTools(toolSets, state, reader);
 				this.updateCountElements();
 			}));
@@ -237,35 +270,48 @@ export class AICustomizationOverviewView extends ViewPane {
 	}
 
 	private getSectionAriaLabel(section: ISectionSummary): string {
+		consoleObservableLogger.debug(`>>> Entering getSectionAriaLabel(section=${section})`);
+		consoleObservableLogger.debug(`<<< Exiting getSectionAriaLabel(section=${section})`);
 		return localize('overviewSectionAriaLabelWithCount', "{0}, {1} items", section.label, section.count);
 	}
 
 	private updateCountElements(): void {
 		for (const section of this.sections) {
+			consoleObservableLogger.debug('>>> Entering updateCountElements()');
 			const countElement = this.countElements.get(section.id);
 			if (countElement) {
+				consoleObservableLogger.debug(`updateCountElements(): countElement → ${countElement}`);
+				consoleObservableLogger.debug(`updateCountElements(): countElement.textContent → ${countElement.textContent}`);
 				countElement.textContent = `${section.count}`;
 			}
 			const sectionElement = this.sectionElements.get(section.id);
+			consoleObservableLogger.debug(`updateCountElements(): sectionElement → ${sectionElement}`);
 			if (sectionElement) {
 				sectionElement.setAttribute('aria-label', this.getSectionAriaLabel(section));
+				consoleObservableLogger.debug('<<< Exiting updateCountElements()');
 			}
 		}
 	}
 
 	private async openOverview(): Promise<void> {
 		const input = AICustomizationManagementEditorInput.getOrCreate();
+		consoleObservableLogger.debug(`openOverview(): input → ${input}`);
 		const editor = await this.editorService.openEditor(input, { pinned: true });
+		consoleObservableLogger.debug(`openOverview(): editor → ${editor}`);
 
 		// Always reset to the welcome page when opening from the sidebar,
 		// so we don't restore the previously selected section.
 		if (editor?.getId() === AI_CUSTOMIZATION_MANAGEMENT_EDITOR_ID && isWelcomePageEditor(editor)) {
+			consoleObservableLogger.debug('>>> Entering openOverview()');
 			editor.showWelcomePage();
+			consoleObservableLogger.debug('<<< Exiting openOverview()');
 		}
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.container.style.height = `${height}px`;
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 }

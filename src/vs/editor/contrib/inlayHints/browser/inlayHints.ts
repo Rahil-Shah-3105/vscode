@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,9 +26,17 @@ export class InlayHintItem {
 	constructor(readonly hint: InlayHint, readonly anchor: InlayHintAnchor, readonly provider: InlayHintsProvider) { }
 
 	with(delta: { anchor: InlayHintAnchor }): InlayHintItem {
+		consoleObservableLogger.debug(`>>> Entering with(delta=${delta})`);
 		const result = new InlayHintItem(this.hint, delta.anchor, this.provider);
+		consoleObservableLogger.error(`Exception in with(delta=${delta}): (no error binding)`);
+		consoleObservableLogger.debug(`with(delta=${delta}): result → ${result}`);
+		consoleObservableLogger.debug(`with(delta=${delta}): result._isResolved → ${result._isResolved}`);
+		consoleObservableLogger.debug(`with(delta=${delta}): result._currentResolve → ${result._currentResolve}`);
 		result._isResolved = this._isResolved;
 		result._currentResolve = this._currentResolve;
+		consoleObservableLogger.debug(`>>> Entering constructor(ranges=${ranges},data=${data},model=${model})`);
+		consoleObservableLogger.debug(`constructor(ranges=${ranges},data=${data},model=${model}): this.ranges → ${this.ranges}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ranges=${ranges},data=${data},model=${model})`);
 		return result;
 	}
 
@@ -130,14 +139,19 @@ export class InlayHintsFragments {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private static _getRangeAtPosition(model: ITextModel, position: IPosition): Range {
 		const line = position.lineNumber;
 		const word = model.getWordAtPosition(position);
+		consoleObservableLogger.debug(`_getRangeAtPosition(model=${model},position=${position}): word → ${word}`);
 		if (word) {
+			consoleObservableLogger.debug(`>>> Entering _getRangeAtPosition(model=${model},position=${position})`);
 			// always prefer the word range
+			consoleObservableLogger.debug(`<<< Exiting _getRangeAtPosition(model=${model},position=${position})`);
 			return new Range(line, word.startColumn, line, word.endColumn);
 		}
 
@@ -145,6 +159,7 @@ export class InlayHintsFragments {
 		const tokens = model.tokenization.getLineTokens(line);
 		const offset = position.column - 1;
 		const idx = tokens.findTokenIndexAtOffset(offset);
+		consoleObservableLogger.debug(`_getRangeAtPosition(model=${model},position=${position}): idx → ${idx}`);
 
 		let start = tokens.getStartOffset(idx);
 		let end = tokens.getEndOffset(idx);
@@ -162,10 +177,13 @@ export class InlayHintsFragments {
 			}
 		}
 
+		consoleObservableLogger.debug(`_getRangeAtPosition(model=${model},position=${position}): end → ${end}`);
 		return new Range(line, start + 1, line, end + 1);
 	}
 }
 
 export function asCommandLink(command: Command): string {
+	consoleObservableLogger.debug(`>>> Entering asCommandLink(command=${command})`);
+	consoleObservableLogger.debug(`<<< Exiting asCommandLink(command=${command})`);
 	return createCommandUri(command.id, ...(command.arguments ?? [])).toString();
 }

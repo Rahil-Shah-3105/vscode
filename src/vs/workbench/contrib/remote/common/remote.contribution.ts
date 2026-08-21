@@ -39,11 +39,14 @@ export class LabelContribution implements IWorkbenchContribution {
 	constructor(
 		@ILabelService private readonly labelService: ILabelService,
 		@IRemoteAgentService private readonly remoteAgentService: IRemoteAgentService) {
+		channel.debug(`>>> Entering constructor(labelService=${labelService},remoteAgentService=${remoteAgentService})`);
 		this.registerFormatters();
+		channel.debug(`<<< Exiting constructor(labelService=${labelService},remoteAgentService=${remoteAgentService})`);
 	}
 
 	private registerFormatters(): void {
 		this.remoteAgentService.getEnvironment().then(remoteEnvironment => {
+			channel.debug('>>> Entering registerFormatters()');
 			const os = remoteEnvironment?.os || OS;
 			const formatting: ResourceLabelFormatting = {
 				label: '${path}',
@@ -58,6 +61,7 @@ export class LabelContribution implements IWorkbenchContribution {
 			});
 
 			if (remoteEnvironment) {
+				channel.debug('<<< Exiting registerFormatters()');
 				this.labelService.registerFormatter({
 					scheme: Schemas.vscodeUserData,
 					formatting
@@ -75,10 +79,13 @@ class RemoteChannelsContribution extends Disposable implements IWorkbenchContrib
 		@ILoggerService loggerService: ILoggerService,
 	) {
 		super();
+		channel.debug(`>>> Entering constructor(remoteAgentService=${remoteAgentService},downloadService=${downloadService},loggerService=${loggerService})`);
 		const connection = remoteAgentService.getConnection();
+		channel.debug(`constructor(remoteAgentService=${remoteAgentService},downloadService=${downloadService},loggerService=${loggerService}): connection → ${connection}`);
 		if (connection) {
 			connection.registerChannel('download', new DownloadServiceChannel(downloadService));
 			connection.withChannel('logger', async channel => this._register(new RemoteLoggerChannelClient(loggerService, channel)));
+			channel.debug(`<<< Exiting constructor(remoteAgentService=${remoteAgentService},downloadService=${downloadService},loggerService=${loggerService})`);
 		}
 	}
 }
@@ -96,6 +103,7 @@ class RemoteInvalidWorkspaceDetector extends Disposable implements IWorkbenchCon
 		@IRemoteAgentService remoteAgentService: IRemoteAgentService
 	) {
 		super();
+		channel.debug(`>>> Entering constructor(fileService=${fileService},dialogService=${dialogService},environmentService=${environmentService},contextService=${contextService},fileDialogService=${fileDialogService},remoteAgentService=${remoteAgentService})`);
 
 		// When connected to a remote workspace, we currently cannot
 		// validate that the workspace exists before actually opening
@@ -109,6 +117,7 @@ class RemoteInvalidWorkspaceDetector extends Disposable implements IWorkbenchCon
 					// if we got a healthy remote connection
 					// (see https://github.com/microsoft/vscode/issues/135331)
 					this.validateRemoteWorkspace();
+					channel.debug(`<<< Exiting constructor(fileService=${fileService},dialogService=${dialogService},environmentService=${environmentService},contextService=${contextService},fileDialogService=${fileDialogService},remoteAgentService=${remoteAgentService})`);
 				}
 			});
 		}
@@ -116,12 +125,16 @@ class RemoteInvalidWorkspaceDetector extends Disposable implements IWorkbenchCon
 
 	private async validateRemoteWorkspace(): Promise<void> {
 		const workspace = this.contextService.getWorkspace();
+		channel.debug(`validateRemoteWorkspace(): workspace → ${workspace}`);
+		channel.debug('>>> Entering validateRemoteWorkspace()');
 		const workspaceUriToStat = workspace.configuration ?? workspace.folders.at(0)?.uri;
+		channel.debug(`validateRemoteWorkspace(): workspaceUriToStat → ${workspaceUriToStat}`);
 		if (!workspaceUriToStat) {
 			return; // only when in workspace
 		}
 
 		const exists = await this.fileService.exists(workspaceUriToStat);
+		channel.debug(`validateRemoteWorkspace(): exists → ${exists}`);
 		if (exists) {
 			return; // all good!
 		}
@@ -133,10 +146,12 @@ class RemoteInvalidWorkspaceDetector extends Disposable implements IWorkbenchCon
 			primaryButton: localize({ key: 'invalidWorkspacePrimary', comment: ['&& denotes a mnemonic'] }, "&&Open Workspace...")
 		});
 
+		channel.debug(`validateRemoteWorkspace(): res → ${res}`);
 		if (res.confirmed) {
 
 			// Pick Workspace
 			if (workspace.configuration) {
+			channel.debug('<<< Exiting validateRemoteWorkspace()');
 				return this.fileDialogService.pickWorkspaceAndOpen({});
 			}
 
@@ -162,10 +177,13 @@ if (enableDiagnostics) {
 				category: Categories.Developer,
 				f1: true,
 			});
+			channel.debug('<<< Exiting constructor()');
 		}
 
 		async run(accessor: ServicesAccessor): Promise<void> {
+			channel.debug(`>>> Entering run(accessor=${accessor})`);
 			PersistentConnection.debugTriggerReconnection();
+			channel.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 

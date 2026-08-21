@@ -6,6 +6,7 @@
 import { Event } from '../../../base/common/event.js';
 import { IDisposable } from '../../../base/common/lifecycle.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
@@ -63,6 +64,8 @@ export enum MarkerSeverity {
 export namespace MarkerSeverity {
 
 	export function compare(a: MarkerSeverity, b: MarkerSeverity): number {
+		consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 		return b - a;
 	}
 
@@ -72,6 +75,8 @@ export namespace MarkerSeverity {
 	_displayStrings[MarkerSeverity.Info] = localize('sev.info', "Info");
 
 	export function toString(a: MarkerSeverity): string {
+		consoleObservableLogger.debug(`>>> Entering toString(a=${a})`);
+		consoleObservableLogger.debug(`<<< Exiting toString(a=${a})`);
 		return _displayStrings[a] || '';
 	}
 
@@ -81,6 +86,8 @@ export namespace MarkerSeverity {
 	_displayStringsPlural[MarkerSeverity.Info] = localize('sev.infos', "Infos");
 
 	export function toStringPlural(a: MarkerSeverity): string {
+		consoleObservableLogger.debug(`>>> Entering toStringPlural(a=${a})`);
+		consoleObservableLogger.debug(`<<< Exiting toStringPlural(a=${a})`);
 		return _displayStringsPlural[a] || '';
 	}
 
@@ -90,6 +97,7 @@ export namespace MarkerSeverity {
 			case Severity.Warning: return MarkerSeverity.Warning;
 			case Severity.Info: return MarkerSeverity.Info;
 			case Severity.Ignore: return MarkerSeverity.Hint;
+			consoleObservableLogger.debug(`<<< Exiting fromSeverity(severity=${severity})`);
 		}
 	}
 
@@ -99,6 +107,7 @@ export namespace MarkerSeverity {
 			case MarkerSeverity.Warning: return Severity.Warning;
 			case MarkerSeverity.Info: return Severity.Info;
 			case MarkerSeverity.Hint: return Severity.Ignore;
+			consoleObservableLogger.debug(`<<< Exiting toSeverity(severity=${severity})`);
 		}
 	}
 }
@@ -153,12 +162,16 @@ export interface MarkerStatistics {
 export namespace IMarkerData {
 	const emptyString = '';
 	export function makeKey(markerData: IMarkerData): string {
+		consoleObservableLogger.debug(`>>> Entering makeKey(markerData=${markerData})`);
+		consoleObservableLogger.debug(`<<< Exiting makeKey(markerData=${markerData})`);
 		return makeKeyOptionalMessage(markerData, true);
 	}
 
 	export function makeKeyOptionalMessage(markerData: IMarkerData, useMessage: boolean): string {
 		const result: string[] = [emptyString];
 		if (markerData.source) {
+			consoleObservableLogger.debug(`>>> Entering makeKeyOptionalMessage(markerData=${markerData},useMessage=${useMessage})`);
+			consoleObservableLogger.debug(`<<< Exiting makeKeyOptionalMessage(markerData=${markerData},useMessage=${useMessage})`);
 			result.push(markerData.source.replace('¦', '\\¦'));
 		} else {
 			result.push(emptyString);

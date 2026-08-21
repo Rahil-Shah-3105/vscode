@@ -9,6 +9,7 @@ import { editorBracketHighlightingForeground1, editorBracketHighlightingForegrou
 import { RenderingContext } from '../../view/renderingContext.js';
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { registerThemingParticipant } from '../../../../platform/theme/common/themeService.js';
 import { EditorOption, InternalGuidesOptions } from '../../../common/config/editorOptions.js';
 import { Position } from '../../../common/core/position.js';
@@ -33,74 +34,105 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
 
 	constructor(context: ViewContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 		this._context = context;
 		this._primaryPosition = null;
+		consoleObservableLogger.debug(`constructor(context=${context}): this._context → ${this._context}`);
 
 		const options = this._context.configuration.options;
+		consoleObservableLogger.debug(`constructor(context=${context}): this._primaryPosition → ${this._primaryPosition}`);
 		const wrappingInfo = options.get(EditorOption.wrappingInfo);
 		const fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`constructor(context=${context}): fontInfo → ${fontInfo}`);
 
 		this._spaceWidth = fontInfo.spaceWidth;
 		this._maxIndentLeft = wrappingInfo.wrappingColumn === -1 ? -1 : (wrappingInfo.wrappingColumn * fontInfo.typicalHalfwidthCharacterWidth);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._spaceWidth → ${this._spaceWidth}`);
 		this._bracketPairGuideOptions = options.get(EditorOption.guides);
 
 		this._renderResult = null;
 
 		this._context.addEventHandler(this);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._renderResult → ${this._renderResult}`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._context.removeEventHandler(this);
 		this._renderResult = null;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._renderResult → ${this._renderResult}`);
 	}
 
 	// --- begin event handlers
 
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 		const options = this._context.configuration.options;
 		const wrappingInfo = options.get(EditorOption.wrappingInfo);
 		const fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`onConfigurationChanged(e=${e}): fontInfo → ${fontInfo}`);
 
 		this._spaceWidth = fontInfo.spaceWidth;
 		this._maxIndentLeft = wrappingInfo.wrappingColumn === -1 ? -1 : (wrappingInfo.wrappingColumn * fontInfo.typicalHalfwidthCharacterWidth);
+		consoleObservableLogger.debug(`onConfigurationChanged(e=${e}): this._spaceWidth → ${this._spaceWidth}`);
 		this._bracketPairGuideOptions = options.get(EditorOption.guides);
 
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return true;
 	}
 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
 		const selection = e.selections[0];
 		const newPosition = selection.getPosition();
 		if (!this._primaryPosition?.equals(newPosition)) {
+			consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
 			this._primaryPosition = newPosition;
+			consoleObservableLogger.debug(`<<< Exiting onCursorStateChanged(e=${e})`);
+			consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): this._primaryPosition → ${this._primaryPosition}`);
 			return true;
 		}
 
 		return false;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
 		// true for inline decorations
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;
 	}
 	public override onFlushed(e: viewEvents.ViewFlushedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(e=${e})`);
 		return true;
 	}
 	public override onLinesChanged(e: viewEvents.ViewLinesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesChanged(e=${e})`);
 		return true;
 	}
 	public override onLinesDeleted(e: viewEvents.ViewLinesDeletedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesDeleted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(e=${e})`);
 		return true;
 	}
 	public override onLinesInserted(e: viewEvents.ViewLinesInsertedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesInserted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesInserted(e=${e})`);
 		return true;
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return e.scrollTopChanged;// || e.scrollWidthChanged;
 	}
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 	public override onLanguageConfigurationChanged(e: viewEvents.ViewLanguageConfigurationEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLanguageConfigurationChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLanguageConfigurationChanged(e=${e})`);
 		return true;
 	}
 
@@ -108,7 +140,10 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
 
 	public prepareRender(ctx: RenderingContext): void {
 		if (!this._bracketPairGuideOptions.indentation && this._bracketPairGuideOptions.bracketPairs === false) {
+			consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
+			consoleObservableLogger.debug(`<<< Exiting prepareRender(ctx=${ctx})`);
 			this._renderResult = null;
+		consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): this._renderResult → ${this._renderResult}`);
 			return;
 		}
 
@@ -129,7 +164,9 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
 			const lineIndex = lineNumber - visibleStartLineNumber;
 			const indent = indents[lineIndex];
 			let result = '';
+			consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): result → ${result}`);
 			const leftOffset = ctx.visibleRangeForPosition(new Position(lineNumber, 1))?.left ?? 0;
+			consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): leftOffset → ${leftOffset}`);
 			for (const guide of indent) {
 				const left =
 					guide.column === -1
@@ -236,11 +273,14 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
 			lineGuides.push(...bracketGuidesInLineQueue.takeWhile(g => true) || []);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getGuidesByLine(visibleStartLineNumber=${visibleStartLineNumber},visibleEndLineNumber=${visibleEndLineNumber},activeCursorPosition=${activeCursorPosition})`);
 		return result;
 	}
 
 	public render(startLineNumber: number, lineNumber: number): string {
 		if (!this._renderResult) {
+			consoleObservableLogger.debug(`>>> Entering render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
 			return '';
 		}
 		const lineIndex = lineNumber - startLineNumber;
@@ -253,6 +293,8 @@ export class IndentGuidesOverlay extends DynamicViewOverlay {
 
 function transparentToUndefined(color: Color | undefined): Color | undefined {
 	if (color && color.isTransparent()) {
+		consoleObservableLogger.debug(`>>> Entering transparentToUndefined(color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting transparentToUndefined(color=${color})`);
 		return undefined;
 	}
 	return color;

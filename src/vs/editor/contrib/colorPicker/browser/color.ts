@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -105,10 +106,13 @@ export async function _findColorData<T extends IColorPresentation | IExtColorDat
 export function _setupColorCommand(accessor: ServicesAccessor, resource: URI): { model: ITextModel; colorProviderRegistry: LanguageFeatureRegistry<DocumentColorProvider>; defaultColorDecoratorsEnablement: 'auto' | 'always' | 'never' } {
 	const { colorProvider: colorProviderRegistry } = accessor.get(ILanguageFeaturesService);
 	const model = accessor.get(IModelService).getModel(resource);
+	consoleObservableLogger.debug(`_setupColorCommand(accessor=${accessor},resource=${resource}): model → ${model}`);
 	if (!model) {
+		consoleObservableLogger.debug(`>>> Entering _setupColorCommand(accessor=${accessor},resource=${resource})`);
 		throw illegalArgument();
 	}
 	const defaultColorDecoratorsEnablement = accessor.get(IConfigurationService).getValue<'auto' | 'always' | 'never'>('editor.defaultColorDecorators', { resource });
+	consoleObservableLogger.debug(`_setupColorCommand(accessor=${accessor},resource=${resource}): defaultColorDecoratorsEnablement → ${defaultColorDecoratorsEnablement}`);
 	return { model, colorProviderRegistry, defaultColorDecoratorsEnablement };
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,23 +37,31 @@ export class CSSDevelopmentService implements ICSSDevelopmentService {
 	}
 
 	getCssModules(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getCssModules()');
 		this._cssModules ??= this.computeCssModules();
+		consoleObservableLogger.debug('<<< Exiting getCssModules()');
 		return this._cssModules;
 	}
 
 	private async computeCssModules(): Promise<string[]> {
 		if (!this.isEnabled) {
+			consoleObservableLogger.debug('>>> Entering computeCssModules()');
+			consoleObservableLogger.debug('<<< Exiting computeCssModules()');
 			return [];
 		}
 
 		const rgBinPath = await rgDiskPath();
+		consoleObservableLogger.debug(`computeCssModules(): rgBinPath → ${rgBinPath}`);
 		return await new Promise<string[]>((resolve) => {
 
 			const sw = StopWatch.create();
+			consoleObservableLogger.debug(`computeCssModules(): sw → ${sw}`);
 
 			const chunks: Buffer[] = [];
 			const basePath = FileAccess.asFileUri('').fsPath;
+			consoleObservableLogger.debug(`computeCssModules(): basePath → ${basePath}`);
 			const process = spawn(rgBinPath, ['-g', '**/*.css', '--files', '--no-ignore', basePath], {});
+			consoleObservableLogger.debug(`computeCssModules(): process → ${process}`);
 
 			process.stdout.on('data', data => {
 				chunks.push(data);

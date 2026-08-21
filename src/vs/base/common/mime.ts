@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,8 +87,12 @@ const mapExtToMediaMimes: MapExtToMediaMimes = {
 
 export function getMediaOrTextMime(path: string): string | undefined {
 	const ext = extname(path);
+	consoleObservableLogger.debug(`getMediaOrTextMime(path=${path}): ext → ${ext}`);
 	const textMime = mapExtToTextMimes[ext.toLowerCase()];
+	consoleObservableLogger.debug(`getMediaOrTextMime(path=${path}): textMime → ${textMime}`);
 	if (textMime !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getMediaOrTextMime(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting getMediaOrTextMime(path=${path})`);
 		return textMime;
 	} else {
 		return getMediaMime(path);
@@ -95,18 +100,23 @@ export function getMediaOrTextMime(path: string): string | undefined {
 }
 
 export function getMediaMime(path: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getMediaMime(path=${path})`);
 	const ext = extname(path);
+	consoleObservableLogger.debug(`getMediaMime(path=${path}): ext → ${ext}`);
 	const mimeType = mapExtToMediaMimes[ext.toLowerCase()];
+	consoleObservableLogger.debug(`getMediaMime(path=${path}): mimeType → ${mimeType}`);
 	return Array.isArray(mimeType) ? mimeType[0] : mimeType;
 }
 
 export function getExtensionForMimeType(mimeType: string): string | undefined {
 	for (const mapping of [mapExtToTextMimes, mapExtToMediaMimes]) {
+		consoleObservableLogger.debug(`>>> Entering getExtensionForMimeType(mimeType=${mimeType})`);
 		for (const extension in mapping) {
 			const value = mapping[extension];
 			if (Array.isArray(value) ? value.includes(mimeType) : value === mimeType) {
 				return extension;
 			}
+		consoleObservableLogger.debug(`<<< Exiting getExtensionForMimeType(mimeType=${mimeType})`);
 		}
 	}
 
@@ -120,7 +130,9 @@ export function normalizeMimeType(mimeType: string, strict: true): string | unde
 export function normalizeMimeType(mimeType: string, strict?: true): string | undefined {
 
 	const match = _simplePattern.exec(mimeType);
+	consoleObservableLogger.debug(`normalizeMimeType(mimeType=${mimeType},strict=${strict}): match → ${match}`);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering normalizeMimeType(mimeType=${mimeType},strict=${strict})`);
 		return strict
 			? undefined
 			: mimeType;
@@ -134,5 +146,7 @@ export function normalizeMimeType(mimeType: string, strict?: true): string | und
  * Whether the provided mime type is a text stream like `stdout`, `stderr`.
  */
 export function isTextStreamMime(mimeType: string) {
+	consoleObservableLogger.debug(`>>> Entering isTextStreamMime(mimeType=${mimeType})`);
+	consoleObservableLogger.debug(`<<< Exiting isTextStreamMime(mimeType=${mimeType})`);
 	return ['application/vnd.code.notebook.stdout', 'application/vnd.code.notebook.stderr'].includes(mimeType);
 }

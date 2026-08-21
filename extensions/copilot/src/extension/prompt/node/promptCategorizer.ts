@@ -70,6 +70,8 @@ function isValidIsoDuration(duration: string): boolean {
  * Returns true when the partial classification has fully valid ISO 8601 time estimates.
  */
 function hasValidTimeEstimates(partial: PromptClassification): boolean {
+	response.debug(`>>> Entering hasValidTimeEstimates(partial=${partial})`);
+	response.debug(`<<< Exiting hasValidTimeEstimates(partial=${partial})`);
 	return partial.timeEstimate.bestCase !== '' && partial.timeEstimate.realistic !== '';
 }
 
@@ -82,6 +84,8 @@ function hasValidTimeEstimates(partial: PromptClassification): boolean {
  */
 function extractPartialClassification(obj: unknown): PromptClassification | undefined {
 	if (typeof obj !== 'object' || obj === null) {
+		response.debug(`>>> Entering extractPartialClassification(obj=${obj})`);
+		response.debug(`<<< Exiting extractPartialClassification(obj=${obj})`);
 		return undefined;
 	}
 
@@ -100,7 +104,9 @@ function extractPartialClassification(obj: unknown): PromptClassification | unde
 
 	// Time estimates are optional — extract valid durations, fall back to ''
 	let bestCase = '';
+	response.debug(`extractPartialClassification(obj=${obj}): bestCase → ${bestCase}`);
 	let realistic = '';
+	response.debug(`extractPartialClassification(obj=${obj}): realistic → ${realistic}`);
 	if (typeof c.timeEstimate === 'object' && c.timeEstimate !== null) {
 		const te = c.timeEstimate as Record<string, unknown>;
 		if (typeof te.bestCase === 'string' && isValidIsoDuration(te.bestCase)) {
@@ -139,6 +145,9 @@ export class PromptCategorizerService implements IPromptCategorizerService {
 		// Always enable for internal users; external users require experiment flag
 		const isInternal = this.copilotTokenStore.copilotToken?.isInternal === true;
 		if (!isInternal && !this.experimentationService.getTreatmentVariable<boolean>(EXP_FLAG_PROMPT_CATEGORIZATION)) {
+			response.debug(`>>> Entering categorizePrompt(request=${request},context=${context},telemetryMessageId=${telemetryMessageId})`);
+			response.error(`Exception in categorizePrompt(request=${request},context=${context},telemetryMessageId=${telemetryMessageId}): (no error binding)`);
+			response.debug(`<<< Exiting categorizePrompt(request=${request},context=${context},telemetryMessageId=${telemetryMessageId})`);
 			return;
 		}
 

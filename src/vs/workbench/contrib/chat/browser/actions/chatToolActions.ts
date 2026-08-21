@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,11 +52,13 @@ abstract class ToolConfirmationAction extends Action2 {
 	protected abstract getReason(): ConfirmedReason;
 
 	run(accessor: ServicesAccessor, context?: IToolConfirmationActionContext) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
 		const widget = context?.sessionResource
 			? chatWidgetService.getWidgetBySessionResource(context.sessionResource)
 			: chatWidgetService.lastFocusedWidget;
 		const lastItem = widget?.viewModel?.getItems().at(-1);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): lastItem → ${lastItem}`);
 		if (!isResponseVM(lastItem)) {
 			return;
 		}
@@ -70,6 +73,9 @@ abstract class ToolConfirmationAction extends Action2 {
 
 		// Return focus to the chat input, in case it was in the tool confirmation editor
 		widget?.focusInput();
+		consoleObservableLogger.debug('>>> Entering getReason()');
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
+		consoleObservableLogger.debug('<<< Exiting getReason()');
 	}
 }
 
@@ -87,6 +93,7 @@ class AcceptToolConfirmation extends ToolConfirmationAction {
 				weight: KeybindingWeight.WorkbenchContrib + 1,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	protected override getReason(): ConfirmedReason {
@@ -141,10 +148,15 @@ export class ConfigureToolsAction extends Action2 {
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): instaService → ${instaService}`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): chatWidgetService → ${chatWidgetService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatWidgetService → ${chatWidgetService}`);
 		const telemetryService = accessor.get(ITelemetryService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): telemetryService → ${telemetryService}`);
 		let widget = chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widget → ${widget}`);
 		if (!widget) {
 			widget = this.extractWidget(args);
 		}
@@ -154,6 +166,7 @@ export class ConfigureToolsAction extends Action2 {
 		}
 
 		const source = this.extractSource(args) ?? 'chatInput';
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): source → ${source}`);
 
 		let placeholder;
 		let description;
@@ -174,13 +187,17 @@ export class ConfigureToolsAction extends Action2 {
 			case ToolsScope.Global:
 				placeholder = localize('chat.tools.placeholder.global', "Select tools that are available to chat.");
 				description = localize('chat.tools.description.global', "The selected tools will be applied globally for all chat sessions that use the default agent.");
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): placeholder → ${placeholder}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): description → ${description}`);
 				break;
 
 		}
 
 		// Create a cancellation token that cancels when the mode changes
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): cts → ${cts}`);
 		const initialMode = widget.input.currentModeObs.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): initialMode → ${initialMode}`);
 		const modeListener = autorun(reader => {
 			if (initialMode.id !== widget.input.currentModeObs.read(reader).id) {
 				cts.cancel();
@@ -189,6 +206,7 @@ export class ConfigureToolsAction extends Action2 {
 
 		try {
 			const result = await instaService.invokeFunction(showToolsPicker, placeholder, source, description, () => entriesMap.get(), widget.input.selectedLanguageModel.get()?.metadata, cts.token);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): result → ${result}`);
 			if (result) {
 				widget.input.selectedToolsModel.set(result, false);
 			}
@@ -207,12 +225,16 @@ export class ConfigureToolsAction extends Action2 {
 	private extractWidget(args: unknown[]): IChatWidget | undefined {
 		type ChatActionContext = { widget: IChatWidget };
 		function isChatActionContext(obj: unknown): obj is ChatActionContext {
+			consoleObservableLogger.debug(`>>> Entering isChatActionContext(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isChatActionContext(obj=${obj})`);
 			return !!obj && typeof obj === 'object' && !!(obj as ChatActionContext).widget;
 		}
 
 		for (const arg of args) {
+			consoleObservableLogger.debug(`>>> Entering extractWidget(args=${args})`);
 			if (isChatActionContext(arg)) {
 				return arg.widget;
+			consoleObservableLogger.debug(`<<< Exiting extractWidget(args=${args})`);
 			}
 		}
 
@@ -222,12 +244,16 @@ export class ConfigureToolsAction extends Action2 {
 	private extractSource(args: unknown[]): string | undefined {
 		type ChatActionSource = { source: string };
 		function isChatActionSource(obj: unknown): obj is ChatActionSource {
+			consoleObservableLogger.debug(`>>> Entering isChatActionSource(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isChatActionSource(obj=${obj})`);
 			return !!obj && typeof obj === 'object' && !!(obj as ChatActionSource).source;
 		}
 
 		for (const arg of args) {
+			consoleObservableLogger.debug(`>>> Entering extractSource(args=${args})`);
 			if (isChatActionSource(arg)) {
 				return arg.source;
+			consoleObservableLogger.debug(`<<< Exiting extractSource(args=${args})`);
 			}
 		}
 
@@ -236,9 +262,12 @@ export class ConfigureToolsAction extends Action2 {
 }
 
 export function registerChatToolActions(): DisposableStore {
+	consoleObservableLogger.debug('>>> Entering registerChatToolActions()');
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`registerChatToolActions(): store → ${store}`);
 	store.add(registerAction2(AcceptToolConfirmation));
 	store.add(registerAction2(SkipToolConfirmation));
 	store.add(registerAction2(ConfigureToolsAction));
+	consoleObservableLogger.debug('<<< Exiting registerChatToolActions()');
 	return store;
 }

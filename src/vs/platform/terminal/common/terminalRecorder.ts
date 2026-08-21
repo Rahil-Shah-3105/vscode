@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,15 +27,19 @@ export class TerminalRecorder {
 	private _totalDataLength: number = 0;
 
 	constructor(cols: number, rows: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(cols=${cols},rows=${rows})`);
+		consoleObservableLogger.debug(`constructor(cols=${cols},rows=${rows}): this._entries → ${this._entries}`);
 		this._entries = [{ cols, rows, data: [] }];
 	}
 
 	handleResize(cols: number, rows: number): void {
 		if (this._entries.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering handleResize(cols=${cols},rows=${rows})`);
 			const lastEntry = this._entries[this._entries.length - 1];
 			if (lastEntry.data.length === 0) {
 				// last entry is just a resize, so just remove it
 				this._entries.pop();
+			consoleObservableLogger.debug(`<<< Exiting handleResize(cols=${cols},rows=${rows})`);
 			}
 		}
 
@@ -47,6 +52,8 @@ export class TerminalRecorder {
 			if (lastEntry.cols === 0 && lastEntry.rows === 0) {
 				// we finally received a good size!
 				lastEntry.cols = cols;
+				consoleObservableLogger.debug(`handleResize(cols=${cols},rows=${rows}): lastEntry.cols → ${lastEntry.cols}`);
+				consoleObservableLogger.debug(`handleResize(cols=${cols},rows=${rows}): lastEntry.rows → ${lastEntry.rows}`);
 				lastEntry.rows = rows;
 				return;
 			}
@@ -61,6 +68,7 @@ export class TerminalRecorder {
 
 		this._totalDataLength += data.length;
 		while (this._totalDataLength > Constants.MaxRecorderDataSize) {
+			consoleObservableLogger.debug(`>>> Entering handleData(data=${data})`);
 			const firstEntry = this._entries[0];
 			const remainingToDelete = this._totalDataLength - Constants.MaxRecorderDataSize;
 			if (remainingToDelete >= firstEntry.data[0].length) {
@@ -75,6 +83,7 @@ export class TerminalRecorder {
 				// the first data piece must be partially deleted
 				firstEntry.data[0] = firstEntry.data[0].substr(remainingToDelete);
 				this._totalDataLength -= remainingToDelete;
+				consoleObservableLogger.debug(`<<< Exiting handleData(data=${data})`);
 			}
 		}
 	}
@@ -82,8 +91,10 @@ export class TerminalRecorder {
 	generateReplayEventSync(): IPtyHostProcessReplayEvent {
 		// normalize entries to one element per data array
 		this._entries.forEach((entry) => {
+			consoleObservableLogger.debug('>>> Entering generateReplayEventSync()');
 			if (entry.data.length > 0) {
 				entry.data = [entry.data.join('')];
+			consoleObservableLogger.debug('<<< Exiting generateReplayEventSync()');
 			}
 		});
 		return {
@@ -99,6 +110,8 @@ export class TerminalRecorder {
 	}
 
 	async generateReplayEvent(): Promise<IPtyHostProcessReplayEvent> {
+		consoleObservableLogger.debug('>>> Entering generateReplayEvent()');
+		consoleObservableLogger.debug('<<< Exiting generateReplayEvent()');
 		return this.generateReplayEventSync();
 	}
 }

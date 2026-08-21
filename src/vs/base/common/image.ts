@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export interface IImageDimensions {
 export function readImageDimensions(buffer: VSBuffer): IImageDimensions | undefined {
 	const bytes = buffer.buffer;
 	if (bytes.length < 12) {
+		consoleObservableLogger.debug(`>>> Entering readImageDimensions(buffer=${buffer})`);
+		consoleObservableLogger.debug(`<<< Exiting readImageDimensions(buffer=${buffer})`);
 		return undefined;
 	}
 	// JPEG: FF D8
@@ -49,6 +52,7 @@ export function readImageDimensions(buffer: VSBuffer): IImageDimensions | undefi
 function readJpegDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 	let i = 2;
 	while (i < bytes.length - 9) {
+		consoleObservableLogger.debug(`>>> Entering readJpegDimensions(bytes=${bytes})`);
 		// Skip fill bytes (0xFF) before the marker.
 		while (i < bytes.length && bytes[i] === 0xFF) {
 			i++;
@@ -66,6 +70,7 @@ function readJpegDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 			return undefined;
 		}
 		const segLength = (bytes[i] << 8) | bytes[i + 1];
+		consoleObservableLogger.debug(`readJpegDimensions(bytes=${bytes}): segLength → ${segLength}`);
 		// The 2-byte length field includes itself, so anything < 2 is corrupt.
 		if (segLength < 2) {
 			return undefined;
@@ -76,9 +81,12 @@ function readJpegDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 				return undefined;
 			}
 			const height = (bytes[i + 3] << 8) | bytes[i + 4];
+			consoleObservableLogger.debug(`readJpegDimensions(bytes=${bytes}): height → ${height}`);
 			const width = (bytes[i + 5] << 8) | bytes[i + 6];
+			consoleObservableLogger.debug(`readJpegDimensions(bytes=${bytes}): width → ${width}`);
 			return { width, height };
 		}
+		consoleObservableLogger.debug(`<<< Exiting readJpegDimensions(bytes=${bytes})`);
 		i += segLength;
 	}
 	return undefined;
@@ -89,31 +97,40 @@ function readPngDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 	// then 4-byte width (BE) and 4-byte height (BE).
 	if (bytes.length < 24 ||
 		bytes[12] !== 0x49 || bytes[13] !== 0x48 || bytes[14] !== 0x44 || bytes[15] !== 0x52) {
+		consoleObservableLogger.debug(`>>> Entering readPngDimensions(bytes=${bytes})`);
 		return undefined;
 	}
 	const width = (bytes[16] << 24 | bytes[17] << 16 | bytes[18] << 8 | bytes[19]) >>> 0;
+	consoleObservableLogger.debug(`readPngDimensions(bytes=${bytes}): width → ${width}`);
 	const height = (bytes[20] << 24 | bytes[21] << 16 | bytes[22] << 8 | bytes[23]) >>> 0;
+	consoleObservableLogger.debug(`readPngDimensions(bytes=${bytes}): height → ${height}`);
 	return { width, height };
 }
 
 function readGifDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 	// Logical screen width/height are at bytes 6..9, little-endian.
 	if (bytes.length < 10) {
+		consoleObservableLogger.debug(`>>> Entering readGifDimensions(bytes=${bytes})`);
 		return undefined;
 	}
 	const width = bytes[6] | (bytes[7] << 8);
+	consoleObservableLogger.debug(`readGifDimensions(bytes=${bytes}): width → ${width}`);
 	const height = bytes[8] | (bytes[9] << 8);
+	consoleObservableLogger.debug(`readGifDimensions(bytes=${bytes}): height → ${height}`);
 	return { width, height };
 }
 
 function readWebPDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 	// Chunk header at bytes 12..15 selects the WebP variant.
 	if (bytes.length < 30) {
+		consoleObservableLogger.debug(`>>> Entering readWebPDimensions(bytes=${bytes})`);
+		consoleObservableLogger.debug(`<<< Exiting readWebPDimensions(bytes=${bytes})`);
 		return undefined;
 	}
 	// The RIFF chunk payload size is declared at bytes 16..19 (LE) and must be large enough
 	// to contain the bytes each variant reads, and must fit within the buffer.
 	const chunkSize = (bytes[16] | (bytes[17] << 8) | (bytes[18] << 16) | (bytes[19] << 24)) >>> 0;
+	consoleObservableLogger.debug(`readWebPDimensions(bytes=${bytes}): chunkSize → ${chunkSize}`);
 	if (chunkSize > bytes.length - 20) {
 		return undefined;
 	}
@@ -143,7 +160,9 @@ function readWebPDimensions(bytes: Uint8Array): IImageDimensions | undefined {
 			return undefined;
 		}
 		const width = ((bytes[24] | (bytes[25] << 8) | (bytes[26] << 16)) & 0xFFFFFF) + 1;
+		consoleObservableLogger.debug(`readWebPDimensions(bytes=${bytes}): width → ${width}`);
 		const height = ((bytes[27] | (bytes[28] << 8) | (bytes[29] << 16)) & 0xFFFFFF) + 1;
+		consoleObservableLogger.debug(`readWebPDimensions(bytes=${bytes}): height → ${height}`);
 		return { width, height };
 	}
 	return undefined;

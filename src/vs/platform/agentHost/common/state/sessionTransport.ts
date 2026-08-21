@@ -14,6 +14,7 @@ import { Event } from '../../../../base/common/event.js';
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import type { AgentHostClientConnectionKind, AgentHostTransportKind } from '../agentHostTelemetry.js';
 import type { ProtocolMessage, AhpServerNotification, JsonRpcNotification, JsonRpcParseErrorResponse, JsonRpcResponse, JsonRpcRequest } from './sessionProtocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Signals that reconnecting the transport cannot recover the connection. */
 export class NonReconnectableTransportError extends Error { }
@@ -57,6 +58,8 @@ export interface IClientTransport extends IProtocolTransport {
 
 /** Type guard for transports that require an explicit connection step. */
 export function isClientTransport(transport: IProtocolTransport): transport is IClientTransport {
+	consoleObservableLogger.debug(`>>> Entering isClientTransport(transport=${transport})`);
+	consoleObservableLogger.debug(`<<< Exiting isClientTransport(transport=${transport})`);
 	return typeof (transport as IClientTransport).connect === 'function';
 }
 

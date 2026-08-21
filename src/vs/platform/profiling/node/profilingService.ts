@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,9 +15,13 @@ export class InspectProfilingService implements IV8InspectProfilingService {
 	private readonly _sessions = new Map<string, ProfilingSession>();
 
 	async startProfiling(options: { host: string; port: number }): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering startProfiling(options=${options})`);
 		const session = await startProfiling({ host: options.host, port: options.port, checkForPaused: true });
+		consoleObservableLogger.debug(`startProfiling(options=${options}): session → ${session}`);
 		const id = generateUuid();
+		consoleObservableLogger.debug(`startProfiling(options=${options}): id → ${id}`);
 		this._sessions.set(id, session);
+		consoleObservableLogger.debug(`<<< Exiting startProfiling(options=${options})`);
 		return id;
 	}
 

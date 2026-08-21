@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,9 +29,11 @@ CONSTANT_VALUES.set('isSafari', isSafari);
 
 /** allow register constant context keys that are known only after startup; requires running `substituteConstants` on the context key - https://github.com/microsoft/vscode/issues/174218#issuecomment-1437972127 */
 export function setConstant(key: string, value: boolean) {
+	consoleObservableLogger.debug(`>>> Entering setConstant(key=${key},value=${value})`);
 	if (CONSTANT_VALUES.get(key) !== undefined) { throw illegalArgument('contextkey.setConstant(k, v) invoked with already set constant `k`'); }
 
 	CONSTANT_VALUES.set(key, value);
+	consoleObservableLogger.debug(`<<< Exiting setConstant(key=${key},value=${value})`);
 }
 
 const hasOwnProperty = Object.prototype.hasOwnProperty;
@@ -193,6 +196,7 @@ export class Parser {
 	}
 
 	constructor(private readonly _config: ParserConfig = defaultConfig) {
+	consoleObservableLogger.debug(`>>> Entering constructor(ParserConfig=${ParserConfig})`);
 	}
 
 	/**
@@ -204,7 +208,9 @@ export class Parser {
 	parse(input: string): ContextKeyExpression | undefined {
 
 		if (input === '') {
+			consoleObservableLogger.debug(`>>> Entering parse(input=${input})`);
 			this._parsingErrors.push({ message: errorEmptyString, offset: 0, lexeme: '', additionalInfo: hintEmptyString });
+			consoleObservableLogger.debug(`<<< Exiting parse(input=${input})`);
 			return undefined;
 		}
 
@@ -213,11 +219,15 @@ export class Parser {
 
 		this._current = 0;
 		this._parsingErrors = [];
+		consoleObservableLogger.debug(`parse(input=${input}): this._current → ${this._current}`);
 
 		try {
+			consoleObservableLogger.debug(`parse(input=${input}): this._parsingErrors → ${this._parsingErrors}`);
 			const expr = this._expr();
+			consoleObservableLogger.debug(`parse(input=${input}): expr → ${expr}`);
 			if (!this._isAtEnd()) {
 				const peek = this._peek();
+				consoleObservableLogger.debug(`parse(input=${input}): peek → ${peek}`);
 				const additionalInfo = peek.type === TokenType.Str ? hintUnexpectedToken : undefined;
 				this._parsingErrors.push({ message: errorUnexpectedToken, offset: peek.offset, lexeme: Scanner.getLexeme(peek), additionalInfo });
 				throw Parser._parseError;
@@ -232,15 +242,21 @@ export class Parser {
 	}
 
 	private _expr(): ContextKeyExpression | undefined {
+		consoleObservableLogger.debug('>>> Entering _expr()');
+		consoleObservableLogger.debug('<<< Exiting _expr()');
 		return this._or();
 	}
 
 	private _or(): ContextKeyExpression | undefined {
 		const expr = [this._and()];
+		consoleObservableLogger.debug(`_or(): expr → ${expr}`);
 
 		while (this._matchOne(TokenType.Or)) {
+			consoleObservableLogger.debug('>>> Entering _or()');
 			const right = this._and();
 			expr.push(right);
+			consoleObservableLogger.debug('<<< Exiting _or()');
+			consoleObservableLogger.debug(`_or(): right → ${right}`);
 		}
 
 		return expr.length === 1 ? expr[0] : ContextKeyExpr.or(...expr);
@@ -248,17 +264,24 @@ export class Parser {
 
 	private _and(): ContextKeyExpression | undefined {
 		const expr = [this._term()];
+		consoleObservableLogger.debug(`_and(): expr → ${expr}`);
 
 		while (this._matchOne(TokenType.And)) {
+			consoleObservableLogger.debug('>>> Entering _and()');
 			const right = this._term();
 			expr.push(right);
+			consoleObservableLogger.debug('<<< Exiting _and()');
+			consoleObservableLogger.debug(`_and(): right → ${right}`);
 		}
 
+		consoleObservableLogger.debug(`>>> Entering and(expr=${expr})`);
+		consoleObservableLogger.debug(`<<< Exiting and(expr=${expr})`);
 		return expr.length === 1 ? expr[0] : ContextKeyExpr.and(...expr);
 	}
 
 	private _term(): ContextKeyExpression | undefined {
 		if (this._matchOne(TokenType.Neg)) {
+			consoleObservableLogger.debug('>>> Entering _term()');
 			const peek = this._peek();
 			switch (peek.type) {
 				case TokenType.True:
@@ -310,8 +333,10 @@ export class Parser {
 				// =~ regex
 				if (this._matchOne(TokenType.RegexOp)) {
 
+					consoleObservableLogger.warn(`_primary(): key → ${key}`);
 					// @ulugbekna: we need to reconstruct the regex from the tokens because some extensions use unescaped slashes in regexes
 					const expr = this._peek();
+					consoleObservableLogger.debug(`_primary(): expr → ${expr}`);
 
 					if (!this._config.regexParsingWithErrorRecovery) {
 						this._advance();
@@ -325,6 +350,7 @@ export class Parser {
 						try {
 							regexp = new RegExp(regexLexeme.substring(1, closingSlashIndex), flags);
 						} catch (e) {
+							consoleObservableLogger.error('Exception in _primary():', (e as Error).message, e);
 							throw this._errExpectedButGot(`REGEX`, expr);
 						}
 						return ContextKeyRegexExpr.create(key, regexp);
@@ -377,6 +403,9 @@ export class Parser {
 							const flags = closingSlashIndex === regexLexeme.length - 1 ? undefined : this._removeFlagsGY(regexLexeme.substring(closingSlashIndex + 1));
 							let regexp: RegExp | null;
 							try {
+								consoleObservableLogger.debug(`_primary(): flags → ${flags}`);
+								consoleObservableLogger.debug(`_primary(): regexLexeme → ${regexLexeme}`);
+								consoleObservableLogger.debug(`_primary(): closingSlashIndex → ${closingSlashIndex}`);
 								regexp = new RegExp(regexLexeme.substring(1, closingSlashIndex), flags);
 							} catch (e) {
 								throw this._errExpectedButGot(`REGEX`, expr);
@@ -394,10 +423,13 @@ export class Parser {
 							if (!isFalsyOrWhitespace(serializedValue)) {
 								const start = serializedValue.indexOf('/');
 								const end = serializedValue.lastIndexOf('/');
+								consoleObservableLogger.debug(`_primary(): end → ${end}`);
 								if (start !== end && start >= 0) {
 
 									const value = serializedValue.slice(start + 1, end);
+									consoleObservableLogger.debug(`_primary(): value → ${value}`);
 									const caseIgnoreFlag = serializedValue[end + 1] === 'i' ? 'i' : '';
+									consoleObservableLogger.debug(`_primary(): caseIgnoreFlag → ${caseIgnoreFlag}`);
 									try {
 										regex = new RegExp(value, caseIgnoreFlag);
 									} catch (_e) {
@@ -439,6 +471,7 @@ export class Parser {
 							case 'true':
 								return ContextKeyExpr.has(key);
 							case 'false':
+								consoleObservableLogger.debug(`_primary(): maybeOp → ${maybeOp}`);
 								return ContextKeyExpr.not(key);
 							default:
 								return ContextKeyExpr.equals(key, right);
@@ -456,6 +489,7 @@ export class Parser {
 							case 'true':
 								return ContextKeyExpr.not(key);
 							case 'false':
+								consoleObservableLogger.debug(`_primary(): right → ${right}`);
 								return ContextKeyExpr.has(key);
 							default:
 								return ContextKeyExpr.notEquals(key, right);
@@ -492,6 +526,7 @@ export class Parser {
 				this._parsingErrors.push({ message: errorUnexpectedEOF, offset: peek.offset, lexeme: '', additionalInfo: hintUnexpectedEOF });
 				throw Parser._parseError;
 
+			consoleObservableLogger.debug('<<< Exiting _primary()');
 			default:
 				throw this._errExpectedButGot(`true | false | KEY \n\t| KEY '=~' REGEX \n\t| KEY ('==' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'not' 'in') value`, this._peek());
 
@@ -517,17 +552,22 @@ export class Parser {
 			default:
 				// this allows "when": "foo == " which's used by existing extensions
 				// we do not call `_advance` on purpose - we don't want to eat unintended tokens
+				consoleObservableLogger.debug('<<< Exiting _value()');
 				return '';
 		}
 	}
 
 	private _flagsGYRe = /g|y/g;
 	private _removeFlagsGY(flags: string): string {
+		consoleObservableLogger.debug(`>>> Entering _removeFlagsGY(flags=${flags})`);
+		consoleObservableLogger.debug(`<<< Exiting _removeFlagsGY(flags=${flags})`);
 		return flags.replaceAll(this._flagsGYRe, '');
 	}
 
 	// careful: this can throw if current token is the initial one (ie index = 0)
 	private _previous() {
+		consoleObservableLogger.debug('>>> Entering _previous()');
+		consoleObservableLogger.debug('<<< Exiting _previous()');
 		return this._tokens[this._current - 1];
 	}
 
@@ -541,14 +581,18 @@ export class Parser {
 	}
 
 	private _advance() {
+		consoleObservableLogger.debug('>>> Entering _advance()');
 		if (!this._isAtEnd()) {
 			this._current++;
 		}
+		consoleObservableLogger.debug('<<< Exiting _advance()');
 		return this._previous();
 	}
 
 	private _consume(type: TokenType, message: string) {
+		consoleObservableLogger.debug(`>>> Entering _consume(type=${type},message=${message})`);
 		if (this._check(type)) {
+			consoleObservableLogger.debug(`<<< Exiting _consume(type=${type},message=${message})`);
 			return this._advance();
 		}
 
@@ -556,22 +600,32 @@ export class Parser {
 	}
 
 	private _errExpectedButGot(expected: string, got: Token, additionalInfo?: string) {
+		consoleObservableLogger.debug(`>>> Entering _errExpectedButGot(expected=${expected},got=${got},additionalInfo=${additionalInfo})`);
 		const message = localize('contextkey.parser.error.expectedButGot', "Expected: {0}\nReceived: '{1}'.", expected, Scanner.getLexeme(got));
 		const offset = got.offset;
+		consoleObservableLogger.debug(`_errExpectedButGot(expected=${expected},got=${got},additionalInfo=${additionalInfo}): message → ${message}`);
 		const lexeme = Scanner.getLexeme(got);
 		this._parsingErrors.push({ message, offset, lexeme, additionalInfo });
+		consoleObservableLogger.debug(`_errExpectedButGot(expected=${expected},got=${got},additionalInfo=${additionalInfo}): lexeme → ${lexeme}`);
+		consoleObservableLogger.debug(`<<< Exiting _errExpectedButGot(expected=${expected},got=${got},additionalInfo=${additionalInfo})`);
 		return Parser._parseError;
 	}
 
 	private _check(type: TokenType) {
+		consoleObservableLogger.debug(`>>> Entering _check(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting _check(type=${type})`);
 		return this._peek().type === type;
 	}
 
 	private _peek() {
+		consoleObservableLogger.debug('>>> Entering _peek()');
+		consoleObservableLogger.debug('<<< Exiting _peek()');
 		return this._tokens[this._current];
 	}
 
 	private _isAtEnd() {
+		consoleObservableLogger.debug('>>> Entering _isAtEnd()');
+		consoleObservableLogger.debug('<<< Exiting _isAtEnd()');
 		return this._peek().type === TokenType.EOF;
 	}
 }
@@ -579,58 +633,91 @@ export class Parser {
 export abstract class ContextKeyExpr {
 
 	public static false(): ContextKeyExpression {
+		consoleObservableLogger.debug('>>> Entering false()');
+		consoleObservableLogger.debug('<<< Exiting false()');
 		return ContextKeyFalseExpr.INSTANCE;
 	}
 	public static true(): ContextKeyExpression {
+		consoleObservableLogger.debug('>>> Entering true()');
+		consoleObservableLogger.debug('<<< Exiting true()');
 		return ContextKeyTrueExpr.INSTANCE;
 	}
 	public static has(key: string): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering has(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting has(key=${key})`);
 		return ContextKeyDefinedExpr.create(key);
 	}
 	public static equals(key: string, value: any): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering equals(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return ContextKeyEqualsExpr.create(key, value);
 	}
 	public static notEquals(key: string, value: any): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering notEquals(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting notEquals(key=${key},value=${value})`);
 		return ContextKeyNotEqualsExpr.create(key, value);
 	}
 	public static regex(key: string, value: RegExp): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering regex(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting regex(key=${key},value=${value})`);
 		return ContextKeyRegexExpr.create(key, value);
 	}
 	public static in(key: string, value: string): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering in(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting in(key=${key},value=${value})`);
 		return ContextKeyInExpr.create(key, value);
 	}
 	public static notIn(key: string, value: string): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering notIn(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting notIn(key=${key},value=${value})`);
 		return ContextKeyNotInExpr.create(key, value);
 	}
 	public static not(key: string): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering not(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting not(key=${key})`);
 		return ContextKeyNotExpr.create(key);
 	}
 	public static and(...expr: Array<ContextKeyExpression | undefined | null>): ContextKeyExpression | undefined {
 		return ContextKeyAndExpr.create(expr, null, true);
 	}
 	public static or(...expr: Array<ContextKeyExpression | undefined | null>): ContextKeyExpression | undefined {
+		consoleObservableLogger.debug(`>>> Entering or(expr=${expr})`);
+		consoleObservableLogger.debug(`<<< Exiting or(expr=${expr})`);
 		return ContextKeyOrExpr.create(expr, null, true);
 	}
 	public static greater(key: string, value: number): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering greater(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting greater(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting greater(value=${value})`);
 		return ContextKeyGreaterExpr.create(key, value);
 	}
 	public static greaterEquals(key: string, value: number): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering greaterEquals(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting greaterEquals(key=${key},value=${value})`);
 		return ContextKeyGreaterEqualsExpr.create(key, value);
 	}
 	public static smaller(key: string, value: number): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering smaller(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting smaller(key=${key},value=${value})`);
 		return ContextKeySmallerExpr.create(key, value);
 	}
 	public static smallerEquals(key: string, value: number): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering smallerEquals(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting smallerEquals(key=${key},value=${value})`);
 		return ContextKeySmallerEqualsExpr.create(key, value);
 	}
 
 	private static _parser = new Parser({ regexParsingWithErrorRecovery: false });
 	public static deserialize(serialized: string | null | undefined): ContextKeyExpression | undefined {
+		consoleObservableLogger.debug(`>>> Entering deserialize(serialized=${serialized})`);
 		if (serialized === undefined || serialized === null) { // an empty string needs to be handled by the parser to get a corresponding parsing error reported
 			return undefined;
 		}
 
 		const expr = this._parser.parse(serialized);
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return expr;
 	}
 
@@ -640,11 +727,14 @@ export abstract class ContextKeyExpr {
 export function validateWhenClauses(whenClauses: string[]): any {
 
 	const parser = new Parser({ regexParsingWithErrorRecovery: false }); // we run with no recovery to guide users to use correct regexes
+	consoleObservableLogger.debug(`validateWhenClauses(whenClauses=${whenClauses}): parser → ${parser}`);
 
+	consoleObservableLogger.debug(`>>> Entering validateWhenClauses(whenClauses=${whenClauses})`);
 	return whenClauses.map(whenClause => {
 		parser.parse(whenClause);
 
 		if (parser.lexingErrors.length > 0) {
+			consoleObservableLogger.debug(`<<< Exiting validateWhenClauses(whenClauses=${whenClauses})`);
 			return parser.lexingErrors.map((se: LexingError) => ({
 				errorMessage: se.additionalInfo ?
 					localize('contextkey.scanner.errorForLinterWithHint', "Unexpected token. Hint: {0}", se.additionalInfo) :
@@ -666,8 +756,10 @@ export function validateWhenClauses(whenClauses: string[]): any {
 
 export function expressionsAreEqualWithConstantSubstitution(a: ContextKeyExpression | null | undefined, b: ContextKeyExpression | null | undefined): boolean {
 	const aExpr = a ? a.substituteConstants() : undefined;
+	consoleObservableLogger.debug(`expressionsAreEqualWithConstantSubstitution(a=${a},b=${b}): aExpr → ${aExpr}`);
 	const bExpr = b ? b.substituteConstants() : undefined;
 	if (!aExpr && !bExpr) {
+		consoleObservableLogger.debug(`>>> Entering expressionsAreEqualWithConstantSubstitution(a=${a},b=${b})`);
 		return true;
 	}
 	if (!aExpr || !bExpr) {
@@ -677,6 +769,9 @@ export function expressionsAreEqualWithConstantSubstitution(a: ContextKeyExpress
 }
 
 function cmp(a: ContextKeyExpression, b: ContextKeyExpression): number {
+	consoleObservableLogger.debug(`>>> Entering cmp(other=${other})`);
+	consoleObservableLogger.debug(`>>> Entering cmp(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting cmp(other=${other})`);
 	return a.cmp(b);
 }
 
@@ -686,6 +781,8 @@ export class ContextKeyFalseExpr implements IContextKeyExpression {
 	public readonly type = ContextKeyExprType.False;
 
 	protected constructor() {
+	consoleObservableLogger.debug('>>> Entering constructor()');
+	consoleObservableLogger.debug(`<<< Exiting constructor(key=${key},regexp=${regexp})`);
 	}
 
 	public cmp(other: ContextKeyExpression): number {
@@ -697,10 +794,14 @@ export class ContextKeyFalseExpr implements IContextKeyExpression {
 	}
 
 	public substituteConstants(): ContextKeyExpression | undefined {
+		consoleObservableLogger.debug('>>> Entering substituteConstants()');
+		consoleObservableLogger.debug('<<< Exiting substituteConstants()');
 		return this;
 	}
 
 	public evaluate(context: IContext): boolean {
+		consoleObservableLogger.debug(`>>> Entering evaluate(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting evaluate(context=${context})`);
 		return false;
 	}
 
@@ -709,14 +810,20 @@ export class ContextKeyFalseExpr implements IContextKeyExpression {
 	}
 
 	public keys(): string[] {
+		consoleObservableLogger.debug('>>> Entering keys()');
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return [];
 	}
 
 	public map(mapFnc: IContextKeyExprMapper): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering map(mapFnc=${mapFnc})`);
+		consoleObservableLogger.debug(`<<< Exiting map(mapFnc=${mapFnc})`);
 		return this;
 	}
 
 	public negate(): ContextKeyExpression {
+		consoleObservableLogger.debug('>>> Entering negate()');
+		consoleObservableLogger.debug('<<< Exiting negate()');
 		return ContextKeyTrueExpr.INSTANCE;
 	}
 }
@@ -765,7 +872,16 @@ export class ContextKeyTrueExpr implements IContextKeyExpression {
 export class ContextKeyDefinedExpr implements IContextKeyExpression {
 	public static create(key: string, negated: ContextKeyExpression | null = null): ContextKeyExpression {
 		const constantValue = CONSTANT_VALUES.get(key);
+		consoleObservableLogger.debug(`create(key=${key},negated=${negated}): constantValue → ${constantValue}`);
 		if (typeof constantValue === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering create(key=${key},negated=${negated})`);
+		consoleObservableLogger.debug(`<<< Exiting create(key=${key},negated=${negated})`);
+		consoleObservableLogger.debug(`<<< Exiting create(key=${key},value=${value},negated=${negated})`);
+		consoleObservableLogger.debug(`<<< Exiting create(key=${key},valueKey=${valueKey})`);
+		consoleObservableLogger.debug(`<<< Exiting create(key=${key},_value=${_value},negated=${negated})`);
+		consoleObservableLogger.debug(`<<< Exiting create(key=${key},regexp=${regexp})`);
+		consoleObservableLogger.debug(`<<< Exiting create(actual=${actual})`);
+		consoleObservableLogger.debug(`<<< Exiting create(_expr=${_expr},negated=${negated},extraRedundantCheck=${extraRedundantCheck})`);
 			return constantValue ? ContextKeyTrueExpr.INSTANCE : ContextKeyFalseExpr.INSTANCE;
 		}
 		return new ContextKeyDefinedExpr(key, negated);
@@ -777,6 +893,7 @@ export class ContextKeyDefinedExpr implements IContextKeyExpression {
 		readonly key: string,
 		private negated: ContextKeyExpression | null
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(key=${key},negated=${negated})`);
 	}
 
 	public cmp(other: ContextKeyExpression): number {
@@ -788,6 +905,7 @@ export class ContextKeyDefinedExpr implements IContextKeyExpression {
 
 	public equals(other: ContextKeyExpression): boolean {
 		if (other.type === this.type) {
+		consoleObservableLogger.warn(`equals(other=${other}): key → ${key}`);
 			return (this.key === other.key);
 		}
 		return false;
@@ -910,6 +1028,7 @@ export class ContextKeyInExpr implements IContextKeyExpression {
 		private readonly key: string,
 		private readonly valueKey: string,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(key=${key},valueKey=${valueKey})`);
 	}
 
 	public cmp(other: ContextKeyExpression): number {
@@ -1443,7 +1562,9 @@ export class ContextKeyRegexExpr implements IContextKeyExpression {
 		private readonly key: string,
 		private readonly regexp: RegExp | null
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(key=${key},regexp=${regexp})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(key=${key},regexp=${regexp})`);
 	}
 
 	public cmp(other: ContextKeyExpression): number {
@@ -1517,7 +1638,9 @@ export class ContextKeyNotRegexExpr implements IContextKeyExpression {
 	public readonly type = ContextKeyExprType.NotRegex;
 
 	private constructor(private readonly _actual: ContextKeyRegexExpr) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ContextKeyRegexExpr=${ContextKeyRegexExpr})`);
 		//
+		consoleObservableLogger.debug(`<<< Exiting constructor(ContextKeyRegexExpr=${ContextKeyRegexExpr})`);
 	}
 
 	public cmp(other: ContextKeyExpression): number {
@@ -1566,8 +1689,10 @@ function eliminateConstantsInArray(arr: ContextKeyExpression[]): (ContextKeyExpr
 	// Allocate array only if there is a difference
 	let newArr: (ContextKeyExpression | undefined)[] | null = null;
 	for (let i = 0, len = arr.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering eliminateConstantsInArray(arr=${arr})`);
 		const newExpr = arr[i].substituteConstants();
 
+		consoleObservableLogger.debug(`eliminateConstantsInArray(arr=${arr}): newExpr → ${newExpr}`);
 		if (arr[i] !== newExpr) {
 			// something has changed!
 
@@ -1582,6 +1707,7 @@ function eliminateConstantsInArray(arr: ContextKeyExpression[]): (ContextKeyExpr
 
 		if (newArr !== null) {
 			newArr[i] = newExpr;
+		consoleObservableLogger.debug(`<<< Exiting eliminateConstantsInArray(arr=${arr})`);
 		}
 	}
 
@@ -1660,8 +1786,10 @@ export class ContextKeyAndExpr implements IContextKeyExpression {
 	private static _normalizeArr(arr: ReadonlyArray<ContextKeyExpression | null | undefined>, negated: ContextKeyExpression | null, extraRedundantCheck: boolean): ContextKeyExpression | undefined {
 		const expr: ContextKeyExpression[] = [];
 		let hasTrue = false;
+		consoleObservableLogger.debug(`_normalizeArr(arr=${arr},negated=${negated},extraRedundantCheck=${extraRedundantCheck}): hasTrue → ${hasTrue}`);
 
 		for (const e of arr) {
+			consoleObservableLogger.debug(`>>> Entering _normalizeArr(arr=${arr},negated=${negated},extraRedundantCheck=${extraRedundantCheck})`);
 			if (!e) {
 				continue;
 			}
@@ -1682,6 +1810,7 @@ export class ContextKeyAndExpr implements IContextKeyExpression {
 				continue;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting _normalizeArr(arr=${arr},negated=${negated},extraRedundantCheck=${extraRedundantCheck})`);
 			expr.push(e);
 		}
 
@@ -1723,8 +1852,10 @@ export class ContextKeyAndExpr implements IContextKeyExpression {
 
 			// pop the second to last element
 			const secondToLastElement = expr.pop()!;
+			consoleObservableLogger.debug(`_normalizeArr(arr=${arr},negated=${negated},extraRedundantCheck=${extraRedundantCheck}): secondToLastElement → ${secondToLastElement}`);
 
 			const isFinished = (expr.length === 0);
+			consoleObservableLogger.debug(`_normalizeArr(arr=${arr},negated=${negated},extraRedundantCheck=${extraRedundantCheck}): isFinished → ${isFinished}`);
 
 			// distribute `lastElement` over `secondToLastElement`
 			const resultElement = ContextKeyOrExpr.create(
@@ -1733,6 +1864,7 @@ export class ContextKeyAndExpr implements IContextKeyExpression {
 				isFinished
 			);
 
+			consoleObservableLogger.debug(`_normalizeArr(arr=${arr},negated=${negated},extraRedundantCheck=${extraRedundantCheck}): resultElement → ${resultElement}`);
 			if (resultElement) {
 				expr.push(resultElement);
 				expr.sort(cmp);
@@ -1842,6 +1974,7 @@ export class ContextKeyOrExpr implements IContextKeyExpression {
 		const exprArr = eliminateConstantsInArray(this.expr);
 		if (exprArr === this.expr) {
 			// no change
+		consoleObservableLogger.debug(`substituteConstants(): exprArr → ${exprArr}`);
 			return this;
 		}
 		return ContextKeyOrExpr.create(exprArr, this.negated, false);
@@ -1966,6 +2099,8 @@ export class ContextKeyOrExpr implements IContextKeyExpression {
 					for (const right of getTerminals(RIGHT)) {
 						all.push(ContextKeyAndExpr.create([left, right], null, false)!);
 					}
+					consoleObservableLogger.debug(`>>> Entering getTerminals(node=${node})`);
+					consoleObservableLogger.debug(`<<< Exiting getTerminals(node=${node})`);
 				}
 
 				result.unshift(ContextKeyOrExpr.create(all, null, false)!);
@@ -1988,6 +2123,8 @@ export class RawContextKey<T extends ContextKeyValue> extends ContextKeyDefinedE
 	private static _info: ContextKeyInfo[] = [];
 
 	static all(): IterableIterator<ContextKeyInfo> {
+		consoleObservableLogger.debug('>>> Entering all()');
+		consoleObservableLogger.debug('<<< Exiting all()');
 		return RawContextKey._info.values();
 	}
 
@@ -1995,33 +2132,46 @@ export class RawContextKey<T extends ContextKeyValue> extends ContextKeyDefinedE
 
 	constructor(key: string, defaultValue: T | undefined, metaOrHide?: string | true | { type: string; description: string }) {
 		super(key, null);
+		consoleObservableLogger.debug(`>>> Entering constructor(key=${key},defaultValue=${defaultValue},metaOrHide=${metaOrHide})`);
 		this._defaultValue = defaultValue;
 
+		consoleObservableLogger.debug(`constructor(key=${key},defaultValue=${defaultValue},metaOrHide=${metaOrHide}): this._defaultValue → ${this._defaultValue}`);
 		// collect all context keys into a central place
 		if (typeof metaOrHide === 'object') {
 			RawContextKey._info.push({ ...metaOrHide, key });
 		} else if (metaOrHide !== true) {
 			RawContextKey._info.push({ key, description: metaOrHide, type: defaultValue !== null && defaultValue !== undefined ? typeof defaultValue : undefined });
+			consoleObservableLogger.debug(`<<< Exiting constructor(key=${key},defaultValue=${defaultValue},metaOrHide=${metaOrHide})`);
 		}
 	}
 
 	public bindTo(target: IContextKeyService): IContextKey<T> {
+		consoleObservableLogger.debug(`>>> Entering bindTo(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting bindTo(target=${target})`);
 		return target.createKey(this.key, this._defaultValue);
 	}
 
 	public getValue(target: IContextKeyService): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering getValue(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(target=${target})`);
 		return target.getContextKeyValue<T>(this.key);
 	}
 
 	public toNegated(): ContextKeyExpression {
+		consoleObservableLogger.debug('>>> Entering toNegated()');
+		consoleObservableLogger.debug('<<< Exiting toNegated()');
 		return this.negate();
 	}
 
 	public isEqualTo(value: any): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering isEqualTo(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isEqualTo(value=${value})`);
 		return ContextKeyEqualsExpr.create(this.key, value);
 	}
 
 	public notEqualsTo(value: any): ContextKeyExpression {
+		consoleObservableLogger.debug(`>>> Entering notEqualsTo(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting notEqualsTo(value=${value})`);
 		return ContextKeyNotEqualsExpr.create(this.key, value);
 	}
 
@@ -2084,6 +2234,8 @@ export interface IContextKeyService {
 
 function cmp1(key1: string, key2: string): number {
 	if (key1 < key2) {
+		consoleObservableLogger.debug(`>>> Entering cmp1(key1=${key1},key2=${key2})`);
+		consoleObservableLogger.debug(`<<< Exiting cmp1(key1=${key1},key2=${key2})`);
 		return -1;
 	}
 	if (key1 > key2) {
@@ -2094,6 +2246,8 @@ function cmp1(key1: string, key2: string): number {
 
 function cmp2(key1: string, value1: any, key2: string, value2: any): number {
 	if (key1 < key2) {
+		consoleObservableLogger.debug(`>>> Entering cmp2(key1=${key1},value1=${value1},key2=${key2},value2=${value2})`);
+		consoleObservableLogger.debug(`<<< Exiting cmp2(key1=${key1},value1=${value1},key2=${key2},value2=${value2})`);
 		return -1;
 	}
 	if (key1 > key2) {
@@ -2114,8 +2268,10 @@ function cmp2(key1: string, value1: any, key2: string, value2: any): number {
 export function implies(p: ContextKeyExpression, q: ContextKeyExpression): boolean {
 
 	if (p.type === ContextKeyExprType.False || q.type === ContextKeyExprType.True) {
+		consoleObservableLogger.debug(`>>> Entering implies(p=${p},q=${q})`);
 		// false implies anything
 		// anything implies true
+		consoleObservableLogger.debug(`<<< Exiting implies(p=${p},q=${q})`);
 		return true;
 	}
 
@@ -2160,6 +2316,7 @@ function allElementsIncluded(p: ContextKeyExpression[], q: ContextKeyExpression[
 	let pIndex = 0;
 	let qIndex = 0;
 	while (pIndex < p.length && qIndex < q.length) {
+		consoleObservableLogger.debug(`>>> Entering allElementsIncluded(p=${p},q=${q})`);
 		const cmp = p[pIndex].cmp(q[qIndex]);
 
 		if (cmp < 0) {
@@ -2170,12 +2327,14 @@ function allElementsIncluded(p: ContextKeyExpression[], q: ContextKeyExpression[
 			qIndex++;
 		} else {
 			qIndex++;
+		consoleObservableLogger.debug(`<<< Exiting allElementsIncluded(p=${p},q=${q})`);
 		}
 	}
 	return (pIndex === p.length);
 }
 
 function getTerminals(node: ContextKeyExpression) {
+	consoleObservableLogger.debug(`>>> Entering getTerminals(node=${node})`);
 	if (node.type === ContextKeyExprType.Or) {
 		return node.expr;
 	}

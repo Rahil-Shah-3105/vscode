@@ -35,6 +35,7 @@ import { autorun } from '../../../../../../../base/common/observable.js';
 import { ThemeIcon } from '../../../../../../../base/common/themables.js';
 import { DecorationSelector, getTerminalCommandDecorationState, getTerminalCommandDecorationTooltip } from '../../../../../terminal/browser/xterm/decorationStyles.js';
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardKeyboardEvent } from '../../../../../../../base/browser/keyboardEvent.js';
 import { KeyCode } from '../../../../../../../base/common/keyCodes.js';
 import { DomScrollableElement } from '../../../../../../../base/browser/ui/scrollbar/scrollableElement.js';
@@ -159,14 +160,19 @@ class TerminalCommandDecoration extends Disposable {
 		@IHoverService private readonly _hoverService: IHoverService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_options=${_options},_hoverService=${_hoverService})`);
 		const decorationElements = h('span.chat-terminal-command-decoration@decoration', { role: 'img', tabIndex: 0 });
+		consoleObservableLogger.debug(`constructor(_options=${_options},_hoverService=${_hoverService}): decorationElements → ${decorationElements}`);
 		this._element = decorationElements.decoration;
 		this._register(createPixelSpinner(this._element));
 		this._attachElementToContainer();
+		consoleObservableLogger.debug(`constructor(_options=${_options},_hoverService=${_hoverService}): this._element → ${this._element}`);
 	}
 
 	private _attachElementToContainer(): void {
 		const container = this._options.getCommandBlock();
+		consoleObservableLogger.debug(`_attachElementToContainer(): container → ${container}`);
+		consoleObservableLogger.debug('>>> Entering _attachElementToContainer()');
 		if (!container) {
 			return;
 		}
@@ -174,6 +180,7 @@ class TerminalCommandDecoration extends Disposable {
 		const decoration = this._element;
 		if (!decoration.isConnected || decoration.parentElement !== container) {
 			const icon = this._options.getIconElement();
+			consoleObservableLogger.debug(`_attachElementToContainer(): icon → ${icon}`);
 			if (icon && icon.parentElement === container) {
 				icon.insertAdjacentElement('afterend', decoration);
 			} else {
@@ -187,24 +194,33 @@ class TerminalCommandDecoration extends Disposable {
 				content: this._getHoverText()
 			})));
 		}
+		consoleObservableLogger.debug(`_attachElementToContainer(): this._hoverRegistered → ${this._hoverRegistered}`);
+		consoleObservableLogger.debug('<<< Exiting _attachElementToContainer()');
 	}
 
 	private _getHoverText(): string {
+		consoleObservableLogger.debug('>>> Entering _getHoverText()');
 		const command = this._options.getResolvedCommand();
+		consoleObservableLogger.debug(`_getHoverText(): command → ${command}`);
 		const { effectiveCommand, storedState } = this._getDecorationInput(command);
+		consoleObservableLogger.debug('<<< Exiting _getHoverText()');
 		return getTerminalCommandDecorationTooltip(effectiveCommand, storedState) || '';
 	}
 
 	public update(command?: ITerminalCommand): void {
+		consoleObservableLogger.debug(`>>> Entering update(command=${command})`);
 		this._attachElementToContainer();
 		const decoration = this._element;
 		const resolvedCommand = command ?? this._options.getResolvedCommand();
+		consoleObservableLogger.debug(`update(command=${command}): resolvedCommand → ${resolvedCommand}`);
 		this._apply(decoration, resolvedCommand);
+		consoleObservableLogger.debug(`<<< Exiting update(command=${command})`);
 	}
 
 	private _apply(decoration: HTMLElement, command: ITerminalCommand | undefined): void {
 		const terminalData = this._options.terminalData;
 		if (terminalData.isPty !== false && command) {
+			consoleObservableLogger.debug(`>>> Entering _apply(decoration=${decoration},command=${command})`);
 			const existingState = terminalData.terminalCommandState ?? {};
 			terminalData.terminalCommandState = {
 				...existingState,
@@ -214,25 +230,33 @@ class TerminalCommandDecoration extends Disposable {
 			};
 		} else if (terminalData.isPty !== false && !terminalData.terminalCommandState) {
 			const now = Date.now();
+			consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): now → ${now}`);
 			terminalData.terminalCommandState = { exitCode: undefined, timestamp: now };
 		}
 
 		const { effectiveCommand, storedState } = this._getDecorationInput(command);
 		const decorationState = getTerminalCommandDecorationState(effectiveCommand, storedState);
+		consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): decorationState → ${decorationState}`);
 		const tooltip = getTerminalCommandDecorationTooltip(effectiveCommand, storedState);
+		consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): tooltip → ${tooltip}`);
 
 		const isRunning = this._options.getIsRunning();
+		consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): isRunning → ${isRunning}`);
 
 		decoration.className = `chat-terminal-command-decoration ${DecorationSelector.CommandDecoration}`;
+		consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): decoration.className → ${decoration.className}`);
 		if (isRunning) {
 			const nonIconClasses = decorationState.classNames.filter(c => c !== DecorationSelector.Codicon && !c.startsWith('codicon-'));
+			consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): nonIconClasses → ${nonIconClasses}`);
 			decoration.classList.add('chat-terminal-running-spinner', ...nonIconClasses);
 		} else {
 			decoration.classList.add(DecorationSelector.Codicon, ...decorationState.classNames, ...ThemeIcon.asClassNameArray(decorationState.icon));
 		}
 		const isInteractive = !decoration.classList.contains(DecorationSelector.Default);
+		consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): isInteractive → ${isInteractive}`);
 		decoration.tabIndex = isInteractive ? 0 : -1;
 		if (isInteractive) {
+			consoleObservableLogger.debug(`_apply(decoration=${decoration},command=${command}): decoration.tabIndex → ${decoration.tabIndex}`);
 			decoration.removeAttribute('aria-disabled');
 		} else {
 			decoration.setAttribute('aria-disabled', 'true');
@@ -250,7 +274,10 @@ class TerminalCommandDecoration extends Disposable {
 		storedState: IChatTerminalToolInvocationData['terminalCommandState'];
 	} {
 		let storedState = this._options.terminalData.terminalCommandState;
+		consoleObservableLogger.debug(`_getDecorationInput(command=${command}): storedState → ${storedState}`);
 		if (this._options.terminalData.isPty !== false) {
+			consoleObservableLogger.debug(`>>> Entering _getDecorationInput(command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting _getDecorationInput(command=${command})`);
 			return { effectiveCommand: command, storedState };
 		}
 		const exitCode = this._options.getExitCode();
@@ -357,6 +384,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 
 		terminalData = migrateLegacyTerminalToolSpecificData(terminalData);
 		this._terminalData = terminalData;
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},terminalData=${terminalData},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},_instantiationService=${_instantiationService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService},_chatWidgetService=${_chatWidgetService},_configurationService=${_configurationService},_terminalEditorService=${_terminalEditorService},_terminalGroupService=${_terminalGroupService},_telemetryService=${_telemetryService}): terminalData → ${terminalData}`);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},terminalData=${terminalData},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},_instantiationService=${_instantiationService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService},_chatWidgetService=${_chatWidgetService},_configurationService=${_configurationService},_terminalEditorService=${_terminalEditorService},_terminalGroupService=${_terminalGroupService},_telemetryService=${_telemetryService}): this._sessionResource → ${this._sessionResource}`);
 		this._terminalCommandUri = terminalData.terminalCommandUri ? URI.revive(terminalData.terminalCommandUri) : undefined;
 		this._isSerializedInvocation = (toolInvocation.kind === 'toolInvocationSerialized');
 
@@ -367,8 +396,11 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 			h('.chat-terminal-content-message@message')
 		]);
 		this._titleElement = elements.title;
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},terminalData=${terminalData},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},_instantiationService=${_instantiationService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService},_chatWidgetService=${_chatWidgetService},_configurationService=${_configurationService},_terminalEditorService=${_terminalEditorService},_terminalGroupService=${_terminalGroupService},_telemetryService=${_telemetryService}): this._terminalData → ${this._terminalData}`);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},terminalData=${terminalData},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},_instantiationService=${_instantiationService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService},_chatWidgetService=${_chatWidgetService},_configurationService=${_configurationService},_terminalEditorService=${_terminalEditorService},_terminalGroupService=${_terminalGroupService},_telemetryService=${_telemetryService}): this._titleElement → ${this._titleElement}`);
 
 		const command = (terminalData.commandLine.forDisplay ?? terminalData.commandLine.userEdited ?? terminalData.commandLine.toolEdited ?? terminalData.commandLine.original).trimStart();
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},terminalData=${terminalData},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},_instantiationService=${_instantiationService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService},_chatWidgetService=${_chatWidgetService},_configurationService=${_configurationService},_terminalEditorService=${_terminalEditorService},_terminalGroupService=${_terminalGroupService},_telemetryService=${_telemetryService}): command → ${command}`);
 		this._commandText = command;
 		this._terminalOutputContextKey = ChatContextKeys.inChatTerminalToolOutput.bindTo(this._contextKeyService);
 
@@ -381,6 +413,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 			getExitCode: () => this._outputSource?.exitCode,
 		}));
 
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},terminalData=${terminalData},context=${context},renderer=${renderer},editorPool=${editorPool},currentWidthDelegate=${currentWidthDelegate},codeBlockStartIndex=${codeBlockStartIndex},_instantiationService=${_instantiationService},_terminalChatService=${_terminalChatService},_terminalService=${_terminalService},_contextKeyService=${_contextKeyService},_chatWidgetService=${_chatWidgetService},_configurationService=${_configurationService},_terminalEditorService=${_terminalEditorService},_terminalGroupService=${_terminalGroupService},_telemetryService=${_telemetryService}): this._commandText → ${this._commandText}`);
 		// Use presentationOverrides for display if available (e.g., extracted Python code with syntax highlighting)
 		const displayCommand = terminalData.presentationOverrides?.commandLine ?? command;
 		const displayLanguage = terminalData.presentationOverrides?.language ?? terminalData.language;
@@ -427,11 +460,13 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 		this._register(this._actionBarActions);
 		let didInitializeTerminalActions = false;
 		const initializeTerminalActionsOnce = () => {
+			consoleObservableLogger.debug('>>> Entering initializeTerminalActionsOnce()');
 			if (didInitializeTerminalActions || this._store.isDisposed) {
 				return;
 			}
 			didInitializeTerminalActions = true;
 			this._initializeTerminalActions();
+			consoleObservableLogger.debug('<<< Exiting initializeTerminalActionsOnce()');
 		};
 		initializeTerminalActionsOnce();
 		this._terminalService.whenConnected.then(() => {
@@ -531,6 +566,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	 */
 	private _renderImagePills(toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized, context: IChatContentPartRenderContext, innerContainer: HTMLElement): void {
 		const renderImages = () => {
+			consoleObservableLogger.debug(`>>> Entering _renderImagePills(toolInvocation=${toolInvocation},context=${context},innerContainer=${innerContainer})`);
 			const extracted = extractImagesFromToolInvocationOutputDetails(toolInvocation, context.element.sessionResource);
 			const imageParts: IChatCollapsibleIODataPart[] = extracted.map(img => ({
 				kind: 'data',
@@ -548,11 +584,13 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 				// Reparent the single widget between inner (expanded) and outer (collapsed)
 				const wrapper = this._thinkingCollapsibleWrapper;
 				const placeWidget = (expanded: boolean) => {
+					consoleObservableLogger.debug(`>>> Entering placeWidget(expanded=${expanded})`);
 					if (expanded) {
 						innerContainer.appendChild(widget.domNode);
 					} else {
 						wrapper.domNode.appendChild(widget.domNode);
 					}
+					consoleObservableLogger.debug(`<<< Exiting placeWidget(expanded=${expanded})`);
 				};
 				placeWidget(wrapper.expanded.get());
 				this._register(autorun(reader => {
@@ -561,6 +599,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 			} else {
 				innerContainer.appendChild(widget.domNode);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _renderImagePills(toolInvocation=${toolInvocation},context=${context},innerContainer=${innerContainer})`);
 		};
 
 		if (toolInvocation.kind === 'toolInvocationSerialized') {
@@ -611,11 +650,13 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 		// Skip the initial run — initial state is handled separately.
 		let isFirstRun = true;
 		this._register(autorun(r => {
+			consoleObservableLogger.debug(`>>> Entering _createCollapsibleWrapper(contentElement=${contentElement},commandText=${commandText},toolInvocation=${toolInvocation},context=${context})`);
 			const expanded = wrapper.expanded.read(r);
 			if (isFirstRun) {
 				isFirstRun = false;
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _createCollapsibleWrapper(contentElement=${contentElement},commandText=${commandText},toolInvocation=${toolInvocation},context=${context})`);
 			this._toggleOutput(expanded);
 		}));
 
@@ -623,15 +664,20 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	}
 
 	public expandCollapsibleWrapper(): void {
+		consoleObservableLogger.debug('>>> Entering expandCollapsibleWrapper()');
 		this._thinkingCollapsibleWrapper?.expand();
+		consoleObservableLogger.debug('<<< Exiting expandCollapsibleWrapper()');
 	}
 
 	public markCollapsibleWrapperComplete(): void {
+		consoleObservableLogger.debug('>>> Entering markCollapsibleWrapperComplete()');
 		this._thinkingCollapsibleWrapper?.markComplete();
+		consoleObservableLogger.debug('<<< Exiting markCollapsibleWrapperComplete()');
 	}
 
 	private async _initializeTerminalActions(): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _initializeTerminalActions()');
 			return;
 		}
 		const terminalToolSessionId = this._terminalData.terminalToolSessionId;
@@ -646,6 +692,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 		}
 
 		const attachInstance = async (instance: ITerminalInstance | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering attachInstance(instance=${instance})`);
 			if (this._store.isDisposed) {
 				return;
 			}
@@ -662,6 +709,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 				this._registerInstanceListener(instance);
 			}
 			this._updateToolbarContextKeys(instance, terminalToolSessionId);
+			consoleObservableLogger.debug(`<<< Exiting attachInstance(instance=${instance})`);
 		};
 
 		const initialInstance = await this._terminalChatService.getTerminalInstanceByToolSessionId(terminalToolSessionId);
@@ -740,6 +788,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	 */
 	private _updateToolbarActions(): void {
 		if (!this._actionBar || this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _updateToolbarActions()');
+			consoleObservableLogger.debug('<<< Exiting _updateToolbarActions()');
 			return;
 		}
 		this._actionBar.clear();
@@ -791,6 +841,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	private _getResolvedCommand(instance?: ITerminalInstance): ITerminalCommand | undefined {
 		const target = instance ?? this._terminalInstance;
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering _getResolvedCommand(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting _getResolvedCommand(instance=${instance})`);
 			return undefined;
 		}
 		return this._resolveCommand(target);
@@ -801,12 +853,14 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 			? migrateLegacyTerminalToolSpecificData(this.toolInvocation.toolSpecificData)
 			: this._terminalData;
 		if (currentTerminalData.isPty === false) {
+			consoleObservableLogger.debug('>>> Entering _isInvocationRunning()');
 			if (this._outputSource?.exitCode !== undefined || currentTerminalData.terminalCommandState?.exitCode !== undefined) {
 				return false;
 			}
 			if (!IChatToolInvocation.isComplete(this.toolInvocation)) {
 				return true;
 			}
+			consoleObservableLogger.debug('<<< Exiting _isInvocationRunning()');
 			return currentTerminalData.isBackground === true || currentTerminalData.didContinueInBackground === true;
 		}
 		const commandExitCode = this._getResolvedCommand()?.exitCode;
@@ -826,11 +880,13 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	private _clearCommandAssociation(options?: { clearPersistentData?: boolean }): void {
 		this._terminalCommandUri = undefined;
 		if (options?.clearPersistentData) {
+			consoleObservableLogger.debug(`>>> Entering _clearCommandAssociation(options=${options})`);
 			if (this._terminalData.terminalCommandUri) {
 				delete this._terminalData.terminalCommandUri;
 			}
 			if (this._terminalData.terminalToolSessionId) {
 				delete this._terminalData.terminalToolSessionId;
+			consoleObservableLogger.debug(`<<< Exiting _clearCommandAssociation(options=${options})`);
 			}
 		}
 		this._decoration.update();
@@ -842,6 +898,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	 * or if the invocation was previously expanded (to preserve state across re-renders).
 	 */
 	private _shouldAutoExpand(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldAutoExpand()');
+		consoleObservableLogger.debug('<<< Exiting _shouldAutoExpand()');
 		return !this._outputView.isExpanded &&
 			!this._userToggledOutput &&
 			!this._store.isDisposed &&
@@ -861,8 +919,10 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	private _registerInstanceListener(terminalInstance: ITerminalInstance): void {
 		const commandDetectionListener = this._register(new MutableDisposable<IDisposable>());
 		const tryResolveCommand = async (): Promise<ITerminalCommand | undefined> => {
+			consoleObservableLogger.debug(`>>> Entering _registerInstanceListener(terminalInstance=${terminalInstance})`);
 			const resolvedCommand = this._resolveCommand(terminalInstance);
 			this._updateToolbarContextKeys(terminalInstance, this._terminalData.terminalToolSessionId);
+			consoleObservableLogger.debug(`<<< Exiting _registerInstanceListener(terminalInstance=${terminalInstance})`);
 			return resolvedCommand;
 		};
 
@@ -884,6 +944,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 			let receivedDataCount = 0;
 
 			const hasRealOutput = (): boolean => {
+				consoleObservableLogger.debug('>>> Entering hasRealOutput()');
 				// Check for snapshot output
 				if (this._terminalData.terminalCommandOutput?.text?.trim()) {
 					return true;
@@ -899,6 +960,7 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 				}
 				const cursorLine = buffer.baseY + buffer.cursorY;
 				if (cursorLine > command.executedMarker.line) {
+				consoleObservableLogger.debug('<<< Exiting hasRealOutput()');
 					return true;
 				}
 				// If we've received many data events, treat it as real output even if cursor
@@ -979,12 +1041,14 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 		const store = new DisposableStore();
 
 		const hasRealOutput = (): boolean => {
+			consoleObservableLogger.debug(`>>> Entering _attachAhpCommandSource(terminalInstance=${terminalInstance},ahpSource=${ahpSource},commandDetectionListener=${commandDetectionListener})`);
 			// For AHP terminals, shell integration sequences are stripped server-side.
 			// Real output is simply whether the command has non-empty output.
 			const command = this._getResolvedCommand(terminalInstance);
 			if (command?.hasOutput()) {
 				return true;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _attachAhpCommandSource(terminalInstance=${terminalInstance},ahpSource=${ahpSource},commandDetectionListener=${commandDetectionListener})`);
 			return !!this._terminalData.terminalCommandOutput?.text?.trim();
 		};
 
@@ -1043,6 +1107,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 
 		// Auto-collapse on success (exit code 0)
 		if (resolvedCommand?.exitCode === 0 && this._outputView.isExpanded && !this._userToggledOutput && !this._forceExpandTerminalOutput) {
+			consoleObservableLogger.debug(`>>> Entering _handleCommandCompletion(resolvedCommand=${resolvedCommand})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleCommandCompletion(resolvedCommand=${resolvedCommand})`);
 			this._toggleOutput(false);
 		}
 
@@ -1066,6 +1132,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 		this._toolbarOutputExpanded = isExpanded;
 		this._updateToolbarActions();
 		if (didChange) {
+			consoleObservableLogger.debug(`>>> Entering _toggleOutput(expanded=${expanded})`);
+			consoleObservableLogger.debug(`<<< Exiting _toggleOutput(expanded=${expanded})`);
 			expandedStateByInvocation.set(this.toolInvocation, isExpanded);
 		}
 		return didChange;
@@ -1073,6 +1141,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 
 	private async _ensureTerminalInstance(): Promise<ITerminalInstance | undefined> {
 		if (this._terminalData.isPty === false) {
+			consoleObservableLogger.debug('>>> Entering _ensureTerminalInstance()');
+			consoleObservableLogger.debug('<<< Exiting _ensureTerminalInstance()');
 			return undefined;
 		}
 		if (this._terminalInstance?.isDisposed) {
@@ -1090,6 +1160,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	private _attachOutputSource(): void {
 		const source = this._terminalChatService.getOutputSource(this._terminalData.terminalToolSessionId);
 		if (!source || source === this._outputSource) {
+			consoleObservableLogger.debug('>>> Entering _attachOutputSource()');
+			consoleObservableLogger.debug('<<< Exiting _attachOutputSource()');
 			return;
 		}
 		this._outputSource = source;
@@ -1129,14 +1201,18 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	}
 
 	private _handleOutputFocus(): void {
+		consoleObservableLogger.debug('>>> Entering _handleOutputFocus()');
 		this._terminalOutputContextKey.set(true);
 		this._terminalChatService.setFocusedProgressPart(this);
 		this._outputView.updateAriaLabel();
+		consoleObservableLogger.debug('<<< Exiting _handleOutputFocus()');
 	}
 
 	private _handleOutputBlur(event: FocusEvent): void {
 		const nextTarget = event.relatedTarget as HTMLElement | null;
 		if (this._outputView.containsElement(nextTarget)) {
+			consoleObservableLogger.debug(`>>> Entering _handleOutputBlur(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleOutputBlur(event=${event})`);
 			return;
 		}
 		this._terminalOutputContextKey.reset();
@@ -1144,25 +1220,35 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	}
 
 	private _handleDispose(): void {
+		consoleObservableLogger.debug('>>> Entering _handleDispose()');
 		this._terminalOutputContextKey.reset();
 		this._terminalChatService.clearFocusedProgressPart(this);
+		consoleObservableLogger.debug('<<< Exiting _handleDispose()');
 	}
 
 	public getCommandAndOutputAsText(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getCommandAndOutputAsText()');
+		consoleObservableLogger.debug('<<< Exiting getCommandAndOutputAsText()');
 		return this._outputView.getCommandAndOutputAsText();
 	}
 
 	public focusOutput(): void {
+		consoleObservableLogger.debug('>>> Entering focusOutput()');
 		this._outputView.focus();
+		consoleObservableLogger.debug('<<< Exiting focusOutput()');
 	}
 
 	private _focusChatInput(): void {
+		consoleObservableLogger.debug('>>> Entering _focusChatInput()');
 		const widget = this._chatWidgetService.getWidgetBySessionResource(this._sessionResource);
 		widget?.focusInput();
+		consoleObservableLogger.debug('<<< Exiting _focusChatInput()');
 	}
 
 	public async focusTerminal(): Promise<void> {
 		if (this._terminalData.isPty === false) {
+			consoleObservableLogger.debug('>>> Entering focusTerminal()');
+			consoleObservableLogger.debug('<<< Exiting focusTerminal()');
 			return;
 		}
 		const instance = await this._ensureTerminalInstance();
@@ -1213,7 +1299,9 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	public continueInBackground(): void {
 		const sessionId = this._terminalData.terminalToolSessionId;
 		if (sessionId) {
+			consoleObservableLogger.debug('>>> Entering continueInBackground()');
 			this._terminalChatService.continueInBackground(sessionId);
+			consoleObservableLogger.debug('<<< Exiting continueInBackground()');
 		}
 	}
 
@@ -1233,7 +1321,9 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 		});
 
 		if (!this._outputView.isExpanded) {
+			consoleObservableLogger.debug('>>> Entering toggleOutputFromAction()');
 			await this._toggleOutput(true);
+			consoleObservableLogger.debug('<<< Exiting toggleOutputFromAction()');
 			return;
 		}
 		await this._toggleOutput(false);
@@ -1242,8 +1332,10 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 	public async toggleOutputFromKeyboard(): Promise<void> {
 		this._userToggledOutput = true;
 		if (!this._outputView.isExpanded) {
+			consoleObservableLogger.debug('>>> Entering toggleOutputFromKeyboard()');
 			await this._toggleOutput(true);
 			this.focusOutput();
+			consoleObservableLogger.debug('<<< Exiting toggleOutputFromKeyboard()');
 			return;
 		}
 		await this._collapseOutputAndFocusInput();
@@ -1251,6 +1343,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 
 	private async _collapseOutputAndFocusInput(): Promise<void> {
 		if (this._outputView.isExpanded) {
+			consoleObservableLogger.debug('>>> Entering _collapseOutputAndFocusInput()');
+			consoleObservableLogger.debug('<<< Exiting _collapseOutputAndFocusInput()');
 			await this._toggleOutput(false);
 		}
 		this._focusChatInput();
@@ -1258,6 +1352,8 @@ export class ChatTerminalToolProgressPart extends BaseChatToolInvocationSubPart 
 
 	private _resolveCommand(instance: ITerminalInstance): ITerminalCommand | undefined {
 		if (instance.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _resolveCommand(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveCommand(instance=${instance})`);
 			return undefined;
 		}
 
@@ -1351,6 +1447,7 @@ export class ChatTerminalToolOutputSection extends Disposable {
 		@IContextKeyService private readonly _contextKeyService: IContextKeyService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_ensureTerminalInstance=${_ensureTerminalInstance},_resolveCommand=${_resolveCommand},_getOutputSource=${_getOutputSource},_getTerminalCommandOutput=${_getTerminalCommandOutput},_getCommandText=${_getCommandText},_getStoredTheme=${_getStoredTheme},_isInvocationRunning=${_isInvocationRunning},_hasTerminalSession=${_hasTerminalSession},_accessibleViewService=${_accessibleViewService},_instantiationService=${_instantiationService},_terminalConfigurationService=${_terminalConfigurationService},_themeService=${_themeService},_contextKeyService=${_contextKeyService})`);
 
 		const containerElements = h('.chat-terminal-output-container@container', [
 			h('.chat-terminal-output-body@body', [
@@ -1377,14 +1474,17 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 		this._applyBackgroundColor();
 		this._register(this._themeService.onDidColorThemeChange(() => this._applyBackgroundColor()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_ensureTerminalInstance=${_ensureTerminalInstance},_resolveCommand=${_resolveCommand},_getOutputSource=${_getOutputSource},_getTerminalCommandOutput=${_getTerminalCommandOutput},_getCommandText=${_getCommandText},_getStoredTheme=${_getStoredTheme},_isInvocationRunning=${_isInvocationRunning},_hasTerminalSession=${_hasTerminalSession},_accessibleViewService=${_accessibleViewService},_instantiationService=${_instantiationService},_terminalConfigurationService=${_terminalConfigurationService},_themeService=${_themeService},_contextKeyService=${_contextKeyService})`);
 	}
 
 	public async toggle(expanded: boolean): Promise<boolean> {
 		const currentlyExpanded = this.isExpanded;
 		if (expanded === currentlyExpanded) {
+			consoleObservableLogger.debug(`>>> Entering toggle(expanded=${expanded})`);
 			if (expanded) {
 				await this._updateTerminalContent();
 			}
+			consoleObservableLogger.debug(`<<< Exiting toggle(expanded=${expanded})`);
 			return false;
 		}
 
@@ -1410,20 +1510,28 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 	public async refresh(): Promise<void> {
 		if (this.isExpanded) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			await this._updateTerminalContent();
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		}
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._scrollableContainer?.getDomNode().focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	public containsElement(element: HTMLElement | null): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsElement(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting containsElement(element=${element})`);
 		return !!element && this.domNode.contains(element);
 	}
 
 	public updateAriaLabel(): void {
 		if (!this._scrollableContainer) {
+			consoleObservableLogger.debug('>>> Entering updateAriaLabel()');
+			consoleObservableLogger.debug('<<< Exiting updateAriaLabel()');
 			return;
 		}
 		const command = this._resolveCommand();
@@ -1474,8 +1582,10 @@ export class ChatTerminalToolOutputSection extends Disposable {
 	}
 
 	private _setExpanded(expanded: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setExpanded(expanded=${expanded})`);
 		this.domNode.classList.toggle('expanded', expanded);
 		this.domNode.classList.toggle('collapsed', !expanded);
+		consoleObservableLogger.debug(`<<< Exiting _setExpanded(expanded=${expanded})`);
 	}
 
 	private async _createScrollableContainer(): Promise<void> {
@@ -1491,6 +1601,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 		// Show horizontal scrollbar on hover/focus, hide otherwise to prevent flickering during streaming
 		this._register(dom.addDisposableListener(this.domNode, dom.EventType.MOUSE_ENTER, () => {
+			consoleObservableLogger.debug('>>> Entering _createScrollableContainer()');
+			consoleObservableLogger.debug('<<< Exiting _createScrollableContainer()');
 			this._scrollableContainer?.updateOptions({ horizontal: ScrollbarVisibility.Auto });
 		}));
 		this._register(dom.addDisposableListener(this.domNode, dom.EventType.MOUSE_LEAVE, () => {
@@ -1515,6 +1627,7 @@ export class ChatTerminalToolOutputSection extends Disposable {
 	private async _updateTerminalContent(): Promise<void> {
 		const outputSource = this._getOutputSource();
 		if (outputSource) {
+			consoleObservableLogger.debug('>>> Entering _updateTerminalContent()');
 			this._disposeLiveMirror();
 			if (outputSource.output) {
 				await this._renderSnapshotOutput({ text: outputSource.output });
@@ -1525,6 +1638,7 @@ export class ChatTerminalToolOutputSection extends Disposable {
 				this._showEmptyMessage(localize('chat.terminalOutputEmpty', 'No output was produced by the command.'));
 				this._layoutOutput(0);
 			}
+			consoleObservableLogger.debug('<<< Exiting _updateTerminalContent()');
 			return;
 		}
 		const liveTerminalInstance = await this._resolveLiveTerminal();
@@ -1560,6 +1674,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 	private async _renderLiveOutput(liveTerminalInstance: ITerminalInstance, command: ITerminalCommand): Promise<boolean> {
 		if (this._mirror) {
+			consoleObservableLogger.debug(`>>> Entering _renderLiveOutput(liveTerminalInstance=${liveTerminalInstance},command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderLiveOutput(liveTerminalInstance=${liveTerminalInstance},command=${command})`);
 			return true;
 		}
 		await liveTerminalInstance.xtermReadyPromise;
@@ -1630,10 +1746,12 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 	private async _renderSnapshotOutput(snapshot: NonNullable<IChatTerminalToolInvocationData['terminalCommandOutput']>): Promise<void> {
 		if (this._snapshotMirror) {
+			consoleObservableLogger.debug(`>>> Entering _renderSnapshotOutput(snapshot=${snapshot})`);
 			this._snapshotMirror.setOutput(snapshot);
 			await this._layoutMirrorWidth(this._snapshotMirror);
 			const result = await this._snapshotMirror.render();
 			this._layoutOutput(result?.lineCount ?? snapshot.lineCount ?? this._lastRenderedLineCount ?? 0);
+			consoleObservableLogger.debug(`<<< Exiting _renderSnapshotOutput(snapshot=${snapshot})`);
 			return;
 		}
 		if (this._store.isDisposed) {
@@ -1660,6 +1778,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 		dom.clearNode(this._terminalContainer);
 		this._lastRenderedLineCount = undefined;
 		if (!liveTerminalInstance) {
+			consoleObservableLogger.debug(`>>> Entering _renderUnavailableMessage(liveTerminalInstance=${liveTerminalInstance})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderUnavailableMessage(liveTerminalInstance=${liveTerminalInstance})`);
 			this._showEmptyMessage(localize('chat.terminalOutputTerminalMissing', 'Terminal is no longer available.'));
 		} else {
 			this._showEmptyMessage(localize('chat.terminalOutputCommandMissing', 'Command information is not available.'));
@@ -1667,31 +1787,40 @@ export class ChatTerminalToolOutputSection extends Disposable {
 	}
 
 	private async _resolveLiveTerminal(): Promise<ITerminalInstance | undefined> {
+		consoleObservableLogger.debug('>>> Entering _resolveLiveTerminal()');
 		const instance = await this._ensureTerminalInstance();
+		consoleObservableLogger.debug('<<< Exiting _resolveLiveTerminal()');
 		return instance && !instance.isDisposed ? instance : undefined;
 	}
 
 	private _showEmptyMessage(message: string): void {
+		consoleObservableLogger.debug(`>>> Entering _showEmptyMessage(message=${message})`);
 		this._emptyElement.textContent = message;
 		this._terminalContainer.classList.add('chat-terminal-output-terminal-no-output');
 		this.domNode.classList.add('chat-terminal-output-container-no-output');
+		consoleObservableLogger.debug(`<<< Exiting _showEmptyMessage(message=${message})`);
 	}
 
 	private _hideEmptyMessage(): void {
+		consoleObservableLogger.debug('>>> Entering _hideEmptyMessage()');
 		this._emptyElement.textContent = '';
 		this._terminalContainer.classList.remove('chat-terminal-output-terminal-no-output');
 		this.domNode.classList.remove('chat-terminal-output-container-no-output');
+		consoleObservableLogger.debug('<<< Exiting _hideEmptyMessage()');
 	}
 
 	private _disposeLiveMirror(): void {
 		if (this._mirror) {
+			consoleObservableLogger.debug('>>> Entering _disposeLiveMirror()');
 			this._mirror.dispose();
 			this._mirror = undefined;
+			consoleObservableLogger.debug('<<< Exiting _disposeLiveMirror()');
 		}
 	}
 
 	private _scheduleOutputRelayout(): void {
 		dom.getWindow(this.domNode).requestAnimationFrame(() => {
+			consoleObservableLogger.debug('>>> Entering _scheduleOutputRelayout()');
 			this._layoutOutput();
 			this._scrollOutputToBottom();
 		});
@@ -1703,12 +1832,16 @@ export class ChatTerminalToolOutputSection extends Disposable {
 	 * height and wrap width match what xterm actually painted.
 	 */
 	private _handleMirrorRowHeightChange(): void {
+		consoleObservableLogger.debug('>>> Entering _handleMirrorRowHeightChange()');
 		void this._layoutMirrorWidth();
 		this._layoutOutput();
+		consoleObservableLogger.debug('<<< Exiting _handleMirrorRowHeightChange()');
 	}
 
 	private _handleResize(): void {
 		if (!this._scrollableContainer) {
+			consoleObservableLogger.debug('>>> Entering _handleResize()');
+			consoleObservableLogger.debug('<<< Exiting _handleResize()');
 			return;
 		}
 		if (this.isExpanded) {
@@ -1727,6 +1860,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 	 */
 	private async _layoutMirrorWidth(mirror: DetachedTerminalCommandMirror | DetachedTerminalSnapshotMirror | undefined = this._snapshotMirror ?? this._mirror): Promise<void> {
 		if (!mirror) {
+			consoleObservableLogger.debug(`>>> Entering _layoutMirrorWidth(mirror=${mirror})`);
+			consoleObservableLogger.debug(`<<< Exiting _layoutMirrorWidth(mirror=${mirror})`);
 			return;
 		}
 		const width = this._terminalContainer.clientWidth || this._outputBody.clientWidth || this.domNode.clientWidth || (this.domNode.parentElement?.clientWidth ?? 0);
@@ -1742,6 +1877,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 	private _layoutOutput(lineCount?: number): void {
 		if (!this._scrollableContainer) {
+			consoleObservableLogger.debug(`>>> Entering _layoutOutput(lineCount=${lineCount})`);
+			consoleObservableLogger.debug(`<<< Exiting _layoutOutput(lineCount=${lineCount})`);
 			return;
 		}
 
@@ -1780,6 +1917,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 	private _computeIsAtBottom(): boolean {
 		if (!this._scrollableContainer) {
+			consoleObservableLogger.debug('>>> Entering _computeIsAtBottom()');
+			consoleObservableLogger.debug('<<< Exiting _computeIsAtBottom()');
 			return true;
 		}
 		const dimensions = this._scrollableContainer.getScrollDimensions();
@@ -1791,6 +1930,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 
 	private _scrollOutputToBottom(): void {
 		if (!this._scrollableContainer) {
+			consoleObservableLogger.debug('>>> Entering _scrollOutputToBottom()');
+			consoleObservableLogger.debug('<<< Exiting _scrollOutputToBottom()');
 			return;
 		}
 		this._isProgrammaticScroll = true;
@@ -1800,9 +1941,11 @@ export class ChatTerminalToolOutputSection extends Disposable {
 	}
 
 	private _getOutputPadding(): number {
+		consoleObservableLogger.debug('>>> Entering _getOutputPadding()');
 		const style = dom.getComputedStyle(this._outputBody);
 		const paddingTop = Number.parseFloat(style.paddingTop || '0');
 		const paddingBottom = Number.parseFloat(style.paddingBottom || '0');
+		consoleObservableLogger.debug('<<< Exiting _getOutputPadding()');
 		return paddingTop + paddingBottom;
 	}
 
@@ -1812,6 +1955,8 @@ export class ChatTerminalToolOutputSection extends Disposable {
 		// the last one via the config-based estimate below.
 		const mirrorRowHeight = (this._snapshotMirror ?? this._mirror)?.getRowHeightPx();
 		if (mirrorRowHeight !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _computeRowHeightPx()');
+			consoleObservableLogger.debug('<<< Exiting _computeRowHeightPx()');
 			return mirrorRowHeight;
 		}
 		const window = dom.getWindow(this.domNode);
@@ -1830,7 +1975,9 @@ export class ChatTerminalToolOutputSection extends Disposable {
 		const isInEditor = ChatContextKeys.inChatEditor.getValue(this._contextKeyService);
 		const backgroundColor = theme.getColor(isInEditor ? editorBackground : PANEL_BACKGROUND);
 		if (backgroundColor) {
+			consoleObservableLogger.debug('>>> Entering _applyBackgroundColor()');
 			this.domNode.style.backgroundColor = backgroundColor.toString();
+			consoleObservableLogger.debug('<<< Exiting _applyBackgroundColor()');
 		}
 	}
 }
@@ -1902,11 +2049,15 @@ export class ChatTerminalThinkingCollapsibleWrapper extends ChatCollapsibleConte
 	}
 
 	protected override shouldAnimateContent(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldAnimateContent()');
+		consoleObservableLogger.debug('<<< Exiting shouldAnimateContent()');
 		return true;
 	}
 
 	private _setCodeFormattedTitle(): void {
 		if (!this._collapseButton) {
+			consoleObservableLogger.debug('>>> Entering _setCodeFormattedTitle()');
+			consoleObservableLogger.debug('<<< Exiting _setCodeFormattedTitle()');
 			return;
 		}
 
@@ -1969,6 +2120,8 @@ export class ChatTerminalThinkingCollapsibleWrapper extends ChatCollapsibleConte
 		this._showLinkElement = undefined;
 		this._showLinkDisposables.value = undefined;
 		if (!this._isRunningInBackground || !this._onFocusTerminal || !this._collapseButton) {
+			consoleObservableLogger.debug('>>> Entering _updateShowLink()');
+			consoleObservableLogger.debug('<<< Exiting _updateShowLink()');
 			return;
 		}
 		const labelElement = this._collapseButton.labelElement;
@@ -1998,6 +2151,8 @@ export class ChatTerminalThinkingCollapsibleWrapper extends ChatCollapsibleConte
 
 	public markComplete(): void {
 		if (this._isComplete) {
+			consoleObservableLogger.debug('>>> Entering markComplete()');
+			consoleObservableLogger.debug('<<< Exiting markComplete()');
 			return;
 		}
 		this._isComplete = true;
@@ -2008,16 +2163,26 @@ export class ChatTerminalThinkingCollapsibleWrapper extends ChatCollapsibleConte
 	}
 
 	protected override initContent(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering initContent()');
 		const listWrapper = dom.$('.chat-used-context-list.chat-terminal-thinking-content');
 		listWrapper.appendChild(this._terminalContentElement);
+		consoleObservableLogger.debug('<<< Exiting initContent()');
 		return listWrapper;
 	}
 
 	public expand(): void {
+		consoleObservableLogger.debug('>>> Entering expand()');
 		this.setExpanded(true);
+		consoleObservableLogger.debug('<<< Exiting expand()');
 	}
 
 	override hasSameContent(_other: IChatRendererContent, _followingContent: IChatRendererContent[], _element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(_other=${_other},_followingContent=${_followingContent},_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(_other=${_other},_followingContent=${_followingContent},_element=${_element})`);
+		consoleObservableLogger.debug('>>> Entering renderImages()');
+		consoleObservableLogger.debug('>>> Entering tryResolveCommand()');
+		consoleObservableLogger.debug('<<< Exiting renderImages()');
+		consoleObservableLogger.debug('<<< Exiting tryResolveCommand()');
 		return false;
 	}
 }

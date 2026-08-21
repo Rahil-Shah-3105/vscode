@@ -5,6 +5,7 @@
 
 import { CharCode } from '../../../base/common/charCode.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorAutoClosingEditStrategy, EditorAutoClosingStrategy } from '../config/editorOptions.js';
 import { CursorConfiguration, ICursorSimpleModel, SelectionStartKind, SingleCursorState } from '../cursorCommon.js';
 import { DeleteOperations } from './cursorDeleteOperations.js';
@@ -556,20 +557,26 @@ export class WordOperations {
 		}
 
 		const touchesWord = (word: IFindWordResult) => {
+			consoleObservableLogger.debug(`>>> Entering touchesWord(word=${word})`);
+			consoleObservableLogger.debug(`<<< Exiting touchesWord(word=${word})`);
 			return (word.start + 1 <= position.column && position.column <= word.end + 1);
 		};
 		const createRangeWithPosition = (startColumn: number, endColumn: number) => {
 			startColumn = Math.min(startColumn, position.column);
 			endColumn = Math.max(endColumn, position.column);
+			consoleObservableLogger.debug(`createRangeWithPosition(startColumn=${startColumn},endColumn=${endColumn}): startColumn → ${startColumn}`);
+			consoleObservableLogger.debug(`createRangeWithPosition(startColumn=${startColumn},endColumn=${endColumn}): endColumn → ${endColumn}`);
 			return new Range(position.lineNumber, startColumn, position.lineNumber, endColumn);
 		};
 		const deleteWordAndAdjacentWhitespace = (word: IFindWordResult) => {
+			consoleObservableLogger.debug(`>>> Entering deleteWordAndAdjacentWhitespace(word=${word})`);
 			let startColumn = word.start + 1;
 			let endColumn = word.end + 1;
 			if (onlyWord) {
 				return createRangeWithPosition(startColumn, endColumn);
 			}
 			let expandedToTheRight = false;
+			consoleObservableLogger.debug(`deleteWordAndAdjacentWhitespace(word=${word}): expandedToTheRight → ${expandedToTheRight}`);
 			while (endColumn - 1 < lineLength && this._charAtIsWhitespace(lineContent, endColumn - 1)) {
 				expandedToTheRight = true;
 				endColumn++;
@@ -579,6 +586,7 @@ export class WordOperations {
 					startColumn--;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting deleteWordAndAdjacentWhitespace(word=${word})`);
 			return createRangeWithPosition(startColumn, endColumn);
 		};
 

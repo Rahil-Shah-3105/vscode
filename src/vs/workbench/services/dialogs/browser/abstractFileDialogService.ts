@@ -20,6 +20,7 @@ import { IFileService } from '../../../../platform/files/common/files.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { IHostService } from '../../host/browser/host.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { coalesce, distinct } from '../../../../base/common/arrays.js';
 import { trim } from '../../../../base/common/strings.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
@@ -63,10 +64,13 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 		// Check for last active file first...
 		let candidate = this.historyService.getLastActiveFile(schemeFilter, authorityFilter);
+		consoleObservableLogger.debug(`defaultFilePath(schemeFilter=${schemeFilter},authorityFilter=${authorityFilter}): candidate → ${candidate}`);
 
 		// Skip user data files (e.g. Machine/settings.json) as default path candidates
 		if (candidate && await this.isRemoteUserData(candidate)) {
+			consoleObservableLogger.debug(`>>> Entering defaultFilePath(schemeFilter=${schemeFilter},authorityFilter=${authorityFilter})`);
 			this.logService.debug(`[FileDialogService] Skipping last active file as it is a remote user data resource: ${candidate}`);
+			consoleObservableLogger.debug(`<<< Exiting defaultFilePath(schemeFilter=${schemeFilter},authorityFilter=${authorityFilter})`);
 			candidate = undefined;
 		}
 
@@ -86,6 +90,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 			this.logService.debug(`[FileDialogService] Default file path using preferred home: ${candidate}`);
 		}
 
+		consoleObservableLogger.debug('>>> Entering getAuthorityFilterForWindow()');
+		consoleObservableLogger.debug('<<< Exiting getAuthorityFilterForWindow()');
 		return candidate;
 	}
 
@@ -93,9 +99,11 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 		// Check for last active file root first...
 		let candidate = this.historyService.getLastActiveWorkspaceRoot(schemeFilter, authorityFilter);
+		consoleObservableLogger.debug(`defaultFolderPath(schemeFilter=${schemeFilter},authorityFilter=${authorityFilter}): candidate → ${candidate}`);
 
 		// ...then for last active file
 		if (!candidate) {
+			consoleObservableLogger.debug(`>>> Entering defaultFolderPath(schemeFilter=${schemeFilter},authorityFilter=${authorityFilter})`);
 			candidate = this.historyService.getLastActiveFile(schemeFilter, authorityFilter);
 
 			// Skip user data files (e.g. Machine/settings.json) as default path candidates
@@ -106,6 +114,7 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 			if (candidate) {
 				this.logService.debug(`[FileDialogService] Default folder path using parent of last active file: ${candidate}`);
+			consoleObservableLogger.debug(`<<< Exiting defaultFolderPath(schemeFilter=${schemeFilter},authorityFilter=${authorityFilter})`);
 			}
 		} else {
 			this.logService.debug(`[FileDialogService] Default folder path using last active workspace root: ${candidate}`);
@@ -123,12 +132,16 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	async preferredHome(schemeFilter = this.getSchemeFilterForWindow()): Promise<URI> {
 		const preferLocal = schemeFilter === Schemas.file;
 		const preferredHomeConfig = this.configurationService.inspect<string>('files.dialog.defaultPath');
+		consoleObservableLogger.debug(`preferredHome(schemeFilter=${schemeFilter}): preferredHomeConfig → ${preferredHomeConfig}`);
 		const preferredHomeCandidate = preferLocal ? preferredHomeConfig.userLocalValue : preferredHomeConfig.userRemoteValue;
 		this.logService.debug(`[FileDialogService] Preferred home: preferLocal=${preferLocal}, userLocalValue=${preferredHomeConfig.userLocalValue}, userRemoteValue=${preferredHomeConfig.userRemoteValue}`);
 		if (preferredHomeCandidate) {
+			consoleObservableLogger.debug(`>>> Entering preferredHome(schemeFilter=${schemeFilter})`);
 			const isPreferredHomeCandidateAbsolute = preferLocal ? localPathIsAbsolute(preferredHomeCandidate) : (await this.pathService.path).isAbsolute(preferredHomeCandidate);
 			if (isPreferredHomeCandidateAbsolute) {
+				consoleObservableLogger.debug(`preferredHome(schemeFilter=${schemeFilter}): isPreferredHomeCandidateAbsolute → ${isPreferredHomeCandidateAbsolute}`);
 				const preferredHomeNormalized = preferLocal ? localPathNormalize(preferredHomeCandidate) : (await this.pathService.path).normalize(preferredHomeCandidate);
+				consoleObservableLogger.debug(`preferredHome(schemeFilter=${schemeFilter}): preferredHomeNormalized → ${preferredHomeNormalized}`);
 				const preferredHome = resources.toLocalResource(await this.pathService.fileURI(preferredHomeNormalized), this.environmentService.remoteAuthority, this.pathService.defaultUriScheme);
 				if (await this.fileService.exists(preferredHome)) {
 					this.logService.debug(`[FileDialogService] Preferred home using files.dialog.defaultPath setting: ${preferredHome}`);
@@ -137,10 +150,12 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 				this.logService.debug(`[FileDialogService] Preferred home files.dialog.defaultPath path does not exist: ${preferredHome}`);
 			} else {
 				this.logService.debug(`[FileDialogService] Preferred home files.dialog.defaultPath is not absolute: ${preferredHomeCandidate}`);
+			consoleObservableLogger.debug(`<<< Exiting preferredHome(schemeFilter=${schemeFilter})`);
 			}
 		}
 
 		const userHome = this.pathService.userHome({ preferLocal });
+		consoleObservableLogger.debug(`preferredHome(schemeFilter=${schemeFilter}): userHome → ${userHome}`);
 		this.logService.debug(`[FileDialogService] Preferred home using user home: ${userHome}`);
 		return userHome;
 	}
@@ -150,9 +165,12 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 		// Check for current workspace config file first...
 		if (this.contextService.getWorkbenchState() === WorkbenchState.WORKSPACE) {
+			consoleObservableLogger.debug(`>>> Entering defaultWorkspacePath(schemeFilter=${schemeFilter})`);
 			const configuration = this.contextService.getWorkspace().configuration;
 			if (configuration?.scheme === schemeFilter && isSavedWorkspace(configuration, this.environmentService) && !isTemporaryWorkspace(configuration)) {
+				consoleObservableLogger.debug(`defaultWorkspacePath(schemeFilter=${schemeFilter}): configuration → ${configuration}`);
 				defaultWorkspacePath = resources.dirname(configuration);
+			consoleObservableLogger.debug(`<<< Exiting defaultWorkspacePath(schemeFilter=${schemeFilter})`);
 			}
 		}
 
@@ -166,8 +184,10 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 	async showSaveConfirm(fileNamesOrResources: (string | URI)[]): Promise<ConfirmResult> {
 		if (this.skipDialogs()) {
+			consoleObservableLogger.debug(`>>> Entering showSaveConfirm(fileNamesOrResources=${fileNamesOrResources})`);
 			this.logService.trace('FileDialogService: refused to show save confirmation dialog in tests.');
 
+			consoleObservableLogger.debug(`<<< Exiting showSaveConfirm(fileNamesOrResources=${fileNamesOrResources})`);
 			// no veto when we are in extension dev testing mode because we cannot assume we run interactive
 			return ConfirmResult.DONT_SAVE;
 		}
@@ -177,6 +197,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 	private skipDialogs(): boolean {
 		if (this.environmentService.enableSmokeTestDriver) {
+			consoleObservableLogger.debug('>>> Entering skipDialogs()');
+			consoleObservableLogger.debug('<<< Exiting skipDialogs()');
 			this.logService.warn('DialogService: Dialog requested during smoke test.');
 		}
 		// integration tests
@@ -185,11 +207,14 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 	private async doShowSaveConfirm(fileNamesOrResources: (string | URI)[]): Promise<ConfirmResult> {
 		if (fileNamesOrResources.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering doShowSaveConfirm(fileNamesOrResources=${fileNamesOrResources})`);
+			consoleObservableLogger.debug(`<<< Exiting doShowSaveConfirm(fileNamesOrResources=${fileNamesOrResources})`);
 			return ConfirmResult.DONT_SAVE;
 		}
 
 		let message: string;
 		let detail = nls.localize('saveChangesDetail', "Your changes will be lost if you don't save them.");
+		consoleObservableLogger.debug(`doShowSaveConfirm(fileNamesOrResources=${fileNamesOrResources}): detail → ${detail}`);
 		if (fileNamesOrResources.length === 1) {
 			message = nls.localize('saveChangesMessage', "Do you want to save the changes you made to {0}?", typeof fileNamesOrResources[0] === 'string' ? fileNamesOrResources[0] : resources.basename(fileNamesOrResources[0]));
 		} else {
@@ -222,19 +247,26 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	}
 
 	protected addFileSchemaIfNeeded(schema: string, _isFolder?: boolean): string[] {
+		consoleObservableLogger.debug(`>>> Entering addFileSchemaIfNeeded(schema=${schema},_isFolder=${_isFolder})`);
+		consoleObservableLogger.debug(`<<< Exiting addFileSchemaIfNeeded(schema=${schema},_isFolder=${_isFolder})`);
 		return schema === Schemas.untitled ? [Schemas.file] : (schema !== Schemas.file ? [schema, Schemas.file] : [schema]);
 	}
 
 	protected async pickFileFolderAndOpenSimplified(schema: string, options: IPickAndOpenOptions, preferNewWindow: boolean): Promise<void> {
 		const title = nls.localize('openFileOrFolder.title', 'Open File or Folder');
+		consoleObservableLogger.debug(`pickFileFolderAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): title → ${title}`);
 		const availableFileSystems = this.addFileSchemaIfNeeded(schema);
+		consoleObservableLogger.debug(`pickFileFolderAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): availableFileSystems → ${availableFileSystems}`);
 
 		const uris = await this.pickResource({ canSelectFiles: true, canSelectFolders: true, canSelectMany: false, defaultUri: options.defaultUri, title, availableFileSystems });
+		consoleObservableLogger.debug(`pickFileFolderAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): uris → ${uris}`);
 		const uri = uris?.[0];
 
 		if (uri) {
+			consoleObservableLogger.debug(`>>> Entering pickFileFolderAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow})`);
 			const stat = await this.fileService.stat(uri);
 
+			consoleObservableLogger.debug(`pickFileFolderAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): stat → ${stat}`);
 			const toOpen: IWindowOpenable = stat.isDirectory ? { folderUri: uri } : { fileUri: uri };
 			if (!isWorkspaceToOpen(toOpen) && isFileToOpen(toOpen)) {
 				this.addFileToRecentlyOpened(toOpen.fileUri);
@@ -244,61 +276,82 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 				await this.hostService.openWindow([toOpen], { forceNewWindow: options.forceNewWindow, remoteAuthority: options.remoteAuthority });
 			} else {
 				await this.editorService.openEditors([{ resource: uri, options: { source: EditorOpenSource.USER, pinned: true } }], undefined, { validateTrust: true });
+				consoleObservableLogger.debug(`<<< Exiting pickFileFolderAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow})`);
 			}
 		}
 	}
 
 	protected async pickFileAndOpenSimplified(schema: string, options: IPickAndOpenOptions, preferNewWindow: boolean): Promise<void> {
 		const title = nls.localize('openFile.title', 'Open File');
+		consoleObservableLogger.debug(`pickFileAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): title → ${title}`);
 		const availableFileSystems = this.addFileSchemaIfNeeded(schema);
+		consoleObservableLogger.debug(`pickFileAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): availableFileSystems → ${availableFileSystems}`);
 
 		const uris = await this.pickResource({ canSelectFiles: true, canSelectFolders: false, canSelectMany: false, defaultUri: options.defaultUri, title, availableFileSystems });
+		consoleObservableLogger.debug(`pickFileAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow}): uris → ${uris}`);
 		const uri = uris?.[0];
 		if (uri) {
+			consoleObservableLogger.debug(`>>> Entering pickFileAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow})`);
 			this.addFileToRecentlyOpened(uri);
 
 			if (options.forceNewWindow || preferNewWindow) {
 				await this.hostService.openWindow([{ fileUri: uri }], { forceNewWindow: options.forceNewWindow, remoteAuthority: options.remoteAuthority });
 			} else {
 				await this.editorService.openEditors([{ resource: uri, options: { source: EditorOpenSource.USER, pinned: true } }], undefined, { validateTrust: true });
+				consoleObservableLogger.debug(`<<< Exiting pickFileAndOpenSimplified(schema=${schema},options=${options},preferNewWindow=${preferNewWindow})`);
 			}
 		}
 	}
 
 	protected addFileToRecentlyOpened(uri: URI): void {
+		consoleObservableLogger.debug(`>>> Entering addFileToRecentlyOpened(uri=${uri})`);
 		this.workspacesService.addRecentlyOpened([{ fileUri: uri, label: this.labelService.getUriLabel(uri, { appendWorkspaceSuffix: true }) }]);
+		consoleObservableLogger.debug(`<<< Exiting addFileToRecentlyOpened(uri=${uri})`);
 	}
 
 	protected async pickFolderAndOpenSimplified(schema: string, options: IPickAndOpenOptions): Promise<void> {
 		const title = nls.localize('openFolder.title', 'Open Folder');
+		consoleObservableLogger.debug(`pickFolderAndOpenSimplified(schema=${schema},options=${options}): title → ${title}`);
 		const availableFileSystems = this.addFileSchemaIfNeeded(schema, true);
+		consoleObservableLogger.debug(`pickFolderAndOpenSimplified(schema=${schema},options=${options}): availableFileSystems → ${availableFileSystems}`);
 
 		const uris = await this.pickResource({ canSelectFiles: false, canSelectFolders: true, canSelectMany: false, defaultUri: options.defaultUri, title, availableFileSystems });
+		consoleObservableLogger.debug(`pickFolderAndOpenSimplified(schema=${schema},options=${options}): uris → ${uris}`);
 		const uri = uris?.[0];
 		if (uri) {
+			consoleObservableLogger.debug(`>>> Entering pickFolderAndOpenSimplified(schema=${schema},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pickFolderAndOpenSimplified(schema=${schema},options=${options})`);
 			return this.hostService.openWindow([{ folderUri: uri }], { forceNewWindow: options.forceNewWindow, remoteAuthority: options.remoteAuthority });
 		}
 	}
 
 	protected async pickWorkspaceAndOpenSimplified(schema: string, options: IPickAndOpenOptions): Promise<void> {
 		const title = nls.localize('openWorkspace.title', 'Open Workspace from File');
+		consoleObservableLogger.debug(`pickWorkspaceAndOpenSimplified(schema=${schema},options=${options}): title → ${title}`);
 		const filters: FileFilter[] = [{ name: nls.localize('filterName.workspace', 'Workspace'), extensions: [WORKSPACE_EXTENSION] }];
 		const availableFileSystems = this.addFileSchemaIfNeeded(schema, true);
+		consoleObservableLogger.debug(`pickWorkspaceAndOpenSimplified(schema=${schema},options=${options}): availableFileSystems → ${availableFileSystems}`);
 
 		const uris = await this.pickResource({ canSelectFiles: true, canSelectFolders: false, canSelectMany: false, defaultUri: options.defaultUri, title, filters, availableFileSystems });
+		consoleObservableLogger.debug(`pickWorkspaceAndOpenSimplified(schema=${schema},options=${options}): uris → ${uris}`);
 		const uri = uris?.[0];
 		if (uri) {
+			consoleObservableLogger.debug(`>>> Entering pickWorkspaceAndOpenSimplified(schema=${schema},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pickWorkspaceAndOpenSimplified(schema=${schema},options=${options})`);
 			return this.hostService.openWindow([{ workspaceUri: uri }], { forceNewWindow: options.forceNewWindow, remoteAuthority: options.remoteAuthority });
 		}
 	}
 
 	protected async pickFileToSaveSimplified(schema: string, options: ISaveDialogOptions): Promise<URI | undefined> {
 		if (!options.availableFileSystems) {
+			consoleObservableLogger.debug(`>>> Entering pickFileToSaveSimplified(schema=${schema},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting pickFileToSaveSimplified(schema=${schema},options=${options})`);
 			options.availableFileSystems = this.addFileSchemaIfNeeded(schema);
 		}
 
 		options.title = nls.localize('saveFileAs.title', 'Save As');
 		const uri = await this.saveRemoteResource(options);
+		consoleObservableLogger.debug(`pickFileToSaveSimplified(schema=${schema},options=${options}): uri → ${uri}`);
 
 		if (uri) {
 			this.addFileToRecentlyOpened(uri);
@@ -309,6 +362,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 	protected async showSaveDialogSimplified(schema: string, options: ISaveDialogOptions): Promise<URI | undefined> {
 		if (!options.availableFileSystems) {
+			consoleObservableLogger.debug(`>>> Entering showSaveDialogSimplified(schema=${schema},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting showSaveDialogSimplified(schema=${schema},options=${options})`);
 			options.availableFileSystems = this.addFileSchemaIfNeeded(schema);
 		}
 
@@ -317,6 +372,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 
 	protected async showOpenDialogSimplified(schema: string, options: IOpenDialogOptions): Promise<URI[] | undefined> {
 		if (!options.availableFileSystems) {
+			consoleObservableLogger.debug(`>>> Entering showOpenDialogSimplified(schema=${schema},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting showOpenDialogSimplified(schema=${schema},options=${options})`);
 			options.availableFileSystems = this.addFileSchemaIfNeeded(schema, options.canSelectFolders);
 		}
 
@@ -324,14 +381,20 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	}
 
 	protected getSimpleFileDialog(): ISimpleFileDialog {
+		consoleObservableLogger.debug('>>> Entering getSimpleFileDialog()');
+		consoleObservableLogger.debug('<<< Exiting getSimpleFileDialog()');
 		return this.instantiationService.createInstance(SimpleFileDialog);
 	}
 
 	private pickResource(options: IOpenDialogOptions): Promise<URI[] | undefined> {
+		consoleObservableLogger.debug(`>>> Entering pickResource(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting pickResource(options=${options})`);
 		return this.getSimpleFileDialog().showOpenDialog(options);
 	}
 
 	private saveRemoteResource(options: ISaveDialogOptions): Promise<URI | undefined> {
+		consoleObservableLogger.debug(`>>> Entering saveRemoteResource(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting saveRemoteResource(options=${options})`);
 		return this.getSimpleFileDialog().showSaveDialog(options);
 	}
 
@@ -342,13 +405,17 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	 */
 	private async isRemoteUserData(resource: URI): Promise<boolean> {
 		if (!this.environmentService.remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering isRemoteUserData(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting isRemoteUserData(resource=${resource})`);
 			return false;
 		}
 
 		const remoteEnv = await this.remoteAgentService.getEnvironment();
+		consoleObservableLogger.debug(`isRemoteUserData(resource=${resource}): remoteEnv → ${remoteEnv}`);
 		if (remoteEnv) {
 
 			const remoteDataHome = resources.dirname(resources.dirname(remoteEnv.settingsPath));
+			consoleObservableLogger.debug(`isRemoteUserData(resource=${resource}): remoteDataHome → ${remoteDataHome}`);
 			if (!resources.isEqual(remoteDataHome, remoteDataHome.with({ path: '/' })) && resources.isEqualOrParent(resource, remoteDataHome)) {
 				return true;
 			}
@@ -358,6 +425,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	}
 
 	private getSchemeFilterForWindow(defaultUriScheme?: string): string {
+		consoleObservableLogger.debug(`>>> Entering getSchemeFilterForWindow(defaultUriScheme=${defaultUriScheme})`);
+		consoleObservableLogger.debug(`<<< Exiting getSchemeFilterForWindow(defaultUriScheme=${defaultUriScheme})`);
 		return defaultUriScheme ?? this.pathService.defaultUriScheme;
 	}
 
@@ -366,6 +435,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	}
 
 	protected getFileSystemSchema(options: { availableFileSystems?: readonly string[]; defaultUri?: URI }): string {
+		consoleObservableLogger.debug(`>>> Entering getFileSystemSchema(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getFileSystemSchema(options=${options})`);
 		return options.availableFileSystems?.[0] || this.getSchemeFilterForWindow(options.defaultUri?.scheme);
 	}
 
@@ -375,6 +446,8 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 	abstract pickWorkspaceAndOpen(options: IPickAndOpenOptions): Promise<void>;
 	protected getWorkspaceAvailableFileSystems(options: IPickAndOpenOptions): string[] {
 		if (options.availableFileSystems && (options.availableFileSystems.length > 0)) {
+			consoleObservableLogger.debug(`>>> Entering getWorkspaceAvailableFileSystems(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getWorkspaceAvailableFileSystems(options=${options})`);
 			return options.availableFileSystems;
 		}
 		const availableFileSystems = [Schemas.file];
@@ -402,9 +475,12 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 		let matchingFilter: IFilter | undefined;
 
 		const registeredLanguageNames = this.languageService.getSortedRegisteredLanguageNames();
+		consoleObservableLogger.debug(`getPickFileToSaveDialogOptions(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): registeredLanguageNames → ${registeredLanguageNames}`);
 		const registeredLanguageFilters: IFilter[] = coalesce(registeredLanguageNames.map(({ languageName, languageId }) => {
+			consoleObservableLogger.debug(`>>> Entering getPickFileToSaveDialogOptions(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems})`);
 			const extensions = this.languageService.getExtensions(languageId);
 			if (!extensions.length) {
+				consoleObservableLogger.debug(`getPickFileToSaveDialogOptions(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): extensions → ${extensions}`);
 				return null;
 			}
 
@@ -418,6 +494,7 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 				// The selected extension must be in the set of extensions that are in the filter list that is sent to the save dialog.
 				// If it isn't, add it manually. https://github.com/microsoft/vscode/issues/147657
 				const trimmedExt = trim(extOrPlaintext, '.');
+				consoleObservableLogger.debug(`getPickFileToSaveDialogOptions(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems}): trimmedExt → ${trimmedExt}`);
 				if (!filter.extensions.includes(trimmedExt)) {
 					filter.extensions.unshift(trimmedExt);
 				}
@@ -425,6 +502,7 @@ export abstract class AbstractFileDialogService implements IFileDialogService {
 				return null; // first matching filter will be added to the top
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getPickFileToSaveDialogOptions(defaultUri=${defaultUri},availableFileSystems=${availableFileSystems})`);
 			return filter;
 		}));
 

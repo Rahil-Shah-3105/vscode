@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,12 +62,15 @@ export class BrowserPermissionsFeature extends BrowserEditorContribution {
 		@IDialogService private readonly _dialogService: IDialogService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_dialogService=${_dialogService})`);
 	}
 
 	protected override onModelAttached(): void {
 		this._modelDisposables.clear();
 		this._model = this.editor.model!;
 		this._permissions = this._model.permissions;
+		consoleObservableLogger.debug(`onModelAttached(): this._model → ${this._model}`);
+		consoleObservableLogger.debug('>>> Entering onModelAttached()');
 		this._modelDisposables.add(this._model.onDidRequestPermission(e => {
 			if (e.device) {
 				this._onDidRequestDevice(e.origin, e.device);
@@ -76,16 +80,21 @@ export class BrowserPermissionsFeature extends BrowserEditorContribution {
 		}));
 		// Close any open device choosers when the model goes away.
 		this._modelDisposables.add(toDisposable(() => this._closeDevicePickers()));
+		consoleObservableLogger.debug('<<< Exiting onModelAttached()');
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._modelDisposables.clear();
 		this._model = undefined;
 		this._permissions = undefined;
+		consoleObservableLogger.debug(`onModelDetached(): this._permissions → ${this._permissions}`);
 	}
 
 	private _closeDevicePickers(): void {
 		for (const picker of [...this._devicePickers.values()]) {
+			consoleObservableLogger.debug('>>> Entering _closeDevicePickers()');
+			consoleObservableLogger.debug('<<< Exiting _closeDevicePickers()');
 			picker.dispose();
 		}
 		this._devicePickers.clear();
@@ -93,7 +102,9 @@ export class BrowserPermissionsFeature extends BrowserEditorContribution {
 
 	private _onDidRequestDevice(origin: string, request: IBrowserViewDeviceRequest): void {
 		const existing = this._devicePickers.get(request.requestId);
+		consoleObservableLogger.debug(`_onDidRequestDevice(origin=${origin},request=${request}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _onDidRequestDevice(origin=${origin},request=${request})`);
 			existing.update(request);
 			return;
 		}
@@ -103,11 +114,15 @@ export class BrowserPermissionsFeature extends BrowserEditorContribution {
 		}
 		const handle = showDevicePicker(this._quickInputService, model, origin, request, () => this._devicePickers.delete(request.requestId));
 		this._devicePickers.set(request.requestId, handle);
+		consoleObservableLogger.debug(`_onDidRequestDevice(origin=${origin},request=${request}): handle → ${handle}`);
 	}
 
 	private async _onDidRequestPermission(origin: string, category: PermissionCategory): Promise<void> {
 		const model = this._model;
+		consoleObservableLogger.debug(`_onDidRequestPermission(origin=${origin},category=${category}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _onDidRequestPermission(origin=${origin},category=${category})`);
+			consoleObservableLogger.debug(`<<< Exiting _onDidRequestPermission(origin=${origin},category=${category})`);
 			return;
 		}
 		const descriptor = PERMISSION_CATEGORY_DESCRIPTORS[category];
@@ -143,6 +158,7 @@ export class BrowserPermissionsFeature extends BrowserEditorContribution {
 		const model = this._model;
 		const permissions = this._permissions;
 		if (!model || !permissions) {
+			consoleObservableLogger.debug('>>> Entering showManagementPicker()');
 			return;
 		}
 		const origin = toOriginKey(model.url);
@@ -151,6 +167,7 @@ export class BrowserPermissionsFeature extends BrowserEditorContribution {
 			return;
 		}
 		showPermissionsPicker(this._quickInputService, model, permissions, origin);
+		consoleObservableLogger.debug(`showManagementPicker(): origin → ${origin}`);
 	}
 }
 
@@ -177,6 +194,7 @@ function deviceTypeLabel(deviceType: BrowserDeviceType): string {
 		case 'hid': return localize('browser.device.kind.hid', "an HID device");
 		case 'bluetooth': return localize('browser.device.kind.bluetooth', "a Bluetooth device");
 		default: assertNever(deviceType);
+		consoleObservableLogger.debug(`<<< Exiting deviceTypeLabel(deviceType=${deviceType})`);
 	}
 }
 
@@ -188,47 +206,63 @@ function deviceTypeLabel(deviceType: BrowserDeviceType): string {
  */
 function showDevicePicker(quickInputService: IQuickInputService, model: IBrowserViewModel, origin: string, request: IBrowserViewDeviceRequest, onDone: () => void): IDevicePickerHandle {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): disposables → ${disposables}`);
 	const picker = disposables.add(quickInputService.createQuickPick<DevicePickItem>());
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): picker → ${picker}`);
 	picker.title = localize('browser.device.title', "{0} wants to connect to {1}", displayOrigin(origin), deviceTypeLabel(request.deviceType));
 	picker.placeholder = localize('browser.device.placeholder', "Select a device to connect to");
 	picker.matchOnDescription = true;
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): picker.matchOnDescription → ${picker.matchOnDescription}`);
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): picker.ignoreFocusOut → ${picker.ignoreFocusOut}`);
 	picker.ignoreFocusOut = true;
 	// Still scanning: the list may keep growing until the user picks or cancels.
 	picker.busy = true;
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): picker.busy → ${picker.busy}`);
 
 	let resolved = false;
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): resolved → ${resolved}`);
 	let finished = false;
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): finished → ${finished}`);
 
 	const finish = () => {
+		consoleObservableLogger.debug('>>> Entering finish()');
 		if (finished) {
 			return;
 		}
 		finished = true;
 		disposables.dispose();
 		onDone();
+		consoleObservableLogger.debug('<<< Exiting finish()');
 	};
 
 	// Report a single decision to the model: a chosen id, or null to cancel.
 	const resolve = (deviceId: string | null) => {
+		consoleObservableLogger.debug(`>>> Entering resolve(deviceId=${deviceId})`);
 		if (resolved) {
 			return;
 		}
 		resolved = true;
 		void model.selectDevice(request.requestId, deviceId);
+		consoleObservableLogger.debug(`resolve(deviceId=${deviceId}): resolved → ${resolved}`);
 	};
 
 	const setDevices = (devices: readonly { deviceId: string; label: string; detail?: string }[]) => {
+		consoleObservableLogger.debug(`>>> Entering setDevices(devices=${devices})`);
 		const activeId = picker.activeItems[0]?.deviceId;
 		const items: DevicePickItem[] = devices.map(device => ({ label: device.label, description: device.detail, deviceId: device.deviceId }));
 		picker.items = items;
+		consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): picker.items → ${picker.items}`);
 		if (activeId !== undefined) {
 			const active = items.find(item => item.deviceId === activeId);
+			consoleObservableLogger.debug(`setDevices(devices=${devices}): active → ${active}`);
 			if (active) {
 				picker.activeItems = [active];
+				consoleObservableLogger.debug(`<<< Exiting setDevices(devices=${devices})`);
 			}
 		}
 	};
 
+	consoleObservableLogger.debug(`showDevicePicker(quickInputService=${quickInputService},model=${model},origin=${origin},request=${request},onDone=${onDone}): picker.activeItems → ${picker.activeItems}`);
 	setDevices(request.devices);
 
 	disposables.add(picker.onDidAccept(() => {
@@ -272,19 +306,27 @@ interface PermissionItemButton extends IQuickInputButton {
 
 function showPermissionsPicker(quickInputService: IQuickInputService, model: IBrowserViewModel, permissions: BrowserPermissionStore, origin: string): void {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin}): disposables → ${disposables}`);
 	const picker = disposables.add(quickInputService.createQuickPick<PermissionPickItem>());
+	consoleObservableLogger.debug(`showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin}): picker → ${picker}`);
 	picker.title = localize('browser.permissions.title', "Permissions for {0}", displayOrigin(origin));
 	picker.placeholder = localize('browser.permissions.placeholder', "Filter permissions");
 	picker.sortByLabel = false;
+	consoleObservableLogger.debug(`showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin}): picker.sortByLabel → ${picker.sortByLabel}`);
+	consoleObservableLogger.debug(`showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin}): picker.ignoreFocusOut → ${picker.ignoreFocusOut}`);
 	picker.ignoreFocusOut = true;
 
 	// Pending, unsaved decision changes keyed by category. A value maps to the
 	// desired decision (`null` clears it); absence means no change from the
 	// stored value. Edits are committed only when the user saves.
 	const edits = new Map<PermissionCategory, PermissionDecision | null>();
+	consoleObservableLogger.debug(`showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin}): edits → ${edits}`);
 
 	// The stored decision for a category, or `undefined` when none is recorded.
 	const storedDecision = (category: PermissionCategory): PermissionDecision | null => {
+		consoleObservableLogger.debug(`>>> Entering showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin})`);
+		consoleObservableLogger.debug(`>>> Entering storedDecision(category=${category})`);
+		consoleObservableLogger.debug(`<<< Exiting showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin})`);
 		return permissions.getDecision(origin, category) ?? null;
 	};
 
@@ -293,15 +335,18 @@ function showPermissionsPicker(quickInputService: IQuickInputService, model: IBr
 		edits.has(category) ? edits.get(category)! : storedDecision(category);
 
 	const setPendingDecision = (category: PermissionCategory, decision: PermissionDecision | null): void => {
+		consoleObservableLogger.debug(`>>> Entering setPendingDecision(category=${category},decision=${decision})`);
 		if (decision === storedDecision(category)) {
 			edits.delete(category); // back to stored value: no pending change
 		} else {
 			edits.set(category, decision);
 		}
 		rebuild();
+		consoleObservableLogger.debug(`<<< Exiting setPendingDecision(category=${category},decision=${decision})`);
 	};
 
 	const rebuild = (): void => {
+		consoleObservableLogger.debug('>>> Entering rebuild()');
 		// Preserve the focused row across rebuilds (item identity changes because
 		// we recreate the items each time).
 		const activeCategory = picker.activeItems[0]?.category;
@@ -314,9 +359,11 @@ function showPermissionsPicker(quickInputService: IQuickInputService, model: IBr
 			}
 		}
 		picker.customButton = edits.size > 0;
+		consoleObservableLogger.debug(`rebuild(): items → ${items}`);
 		picker.customLabel = edits.size === 1
 			? localize('browser.permissions.saveOne', "Save 1 Change")
 			: localize('browser.permissions.saveMany', "Save {0} Changes", edits.size);
+			consoleObservableLogger.debug('<<< Exiting rebuild()');
 	};
 
 	rebuild();
@@ -340,6 +387,7 @@ function showPermissionsPicker(quickInputService: IQuickInputService, model: IBr
 			return;
 		}
 		const grants = [...edits].map(([category, state]) => ({ category, state }));
+		consoleObservableLogger.debug(`showPermissionsPicker(quickInputService=${quickInputService},model=${model},permissions=${permissions},origin=${origin}): grants → ${grants}`);
 		void model.setPermissions(origin, grants);
 		picker.hide();
 	}));
@@ -352,12 +400,15 @@ function showPermissionsPicker(quickInputService: IQuickInputService, model: IBr
 	picker.show();
 
 	function buildItems(): PermissionPickItem[] {
+		consoleObservableLogger.debug('>>> Entering buildItems()');
+		consoleObservableLogger.debug('<<< Exiting buildItems()');
 		return ALL_PERMISSION_CATEGORIES.map(buildItem);
 	}
 
 	function buildItem(category: PermissionCategory): PermissionPickItem {
 		const descriptor = PERMISSION_CATEGORY_DESCRIPTORS[category];
 		const override = pendingDecision(category);
+		consoleObservableLogger.debug(`buildItem(category=${category}): override → ${override}`);
 		const hasOverride = !!override;
 		// The effective state shown under the name is the (pending) override when
 		// set, otherwise the category default.
@@ -371,8 +422,10 @@ function showPermissionsPicker(quickInputService: IQuickInputService, model: IBr
 			? stateLabel
 			: localize('browser.permissions.state.default', "{0} (default)", stateLabel);
 
+		consoleObservableLogger.debug(`buildItem(category=${category}): stateLabel → ${stateLabel}`);
 		const buttons: PermissionItemButton[] = [];
 		if (effective !== 'allow') {
+			consoleObservableLogger.debug(`>>> Entering buildItem(category=${category})`);
 			buttons.push({
 				kind: 'allow',
 				iconClass: ThemeIcon.asClassName(Codicon.check),
@@ -407,9 +460,12 @@ function showPermissionsPicker(quickInputService: IQuickInputService, model: IBr
 }
 
 function displayOrigin(origin: string): string {
+	consoleObservableLogger.debug(`>>> Entering displayOrigin(origin=${origin})`);
 	try {
 		return new URL(origin).host || origin;
 	} catch {
+		consoleObservableLogger.error(`Exception in displayOrigin(origin=${origin}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting displayOrigin(origin=${origin})`);
 		return origin;
 	}
 }
@@ -440,7 +496,9 @@ class ManageBrowserPermissionsAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			browserEditor.getContribution(BrowserPermissionsFeature)?.showManagementPicker();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }

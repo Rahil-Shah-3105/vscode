@@ -6,6 +6,7 @@
 import { localize } from '../../../nls.js';
 import { getReasoningEffortDescription, getReasoningEffortLabel } from './reasoningEffort.js';
 import type { ConfigSchema, ModelSelection } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Sub-key in `ModelSelection.config` carrying the user's reasoning-effort
@@ -53,6 +54,8 @@ export type ClaudeRuntimeEffortLevel = 'low' | 'medium' | 'high' | 'xhigh';
  * (anthropics/claude-agent-sdk-typescript#377).
  */
 export function toRuntimeEffortLevel(effort: ClaudeEffortLevel | undefined): ClaudeRuntimeEffortLevel | undefined {
+	consoleObservableLogger.debug(`>>> Entering toRuntimeEffortLevel(effort=${effort})`);
+	consoleObservableLogger.debug(`<<< Exiting toRuntimeEffortLevel(effort=${effort})`);
 	return effort as ClaudeRuntimeEffortLevel | undefined;
 }
 
@@ -73,6 +76,7 @@ export function resolveClaudeEffort(model: ModelSelection | undefined): ClaudeEf
 		case 'max':
 			return raw;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting resolveClaudeEffort(model=${model})`);
 			return undefined;
 	}
 }
@@ -82,6 +86,8 @@ const CLAUDE_EFFORT_LEVELS: readonly ClaudeEffortLevel[] = ['low', 'medium', 'hi
 
 /** Type guard narrowing an arbitrary string to {@link ClaudeEffortLevel}. */
 export function isClaudeEffortLevel(value: string): value is ClaudeEffortLevel {
+	consoleObservableLogger.debug(`>>> Entering isClaudeEffortLevel(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isClaudeEffortLevel(value=${value})`);
 	return (CLAUDE_EFFORT_LEVELS as readonly string[]).includes(value);
 }
 
@@ -106,6 +112,8 @@ export function isClaudeEffortLevel(value: string): value is ClaudeEffortLevel {
  */
 export function createClaudeThinkingLevelSchema(supportedEfforts: readonly ClaudeEffortLevel[]): ConfigSchema | undefined {
 	if (supportedEfforts.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering createClaudeThinkingLevelSchema(supportedEfforts=${supportedEfforts})`);
+		consoleObservableLogger.debug(`<<< Exiting createClaudeThinkingLevelSchema(supportedEfforts=${supportedEfforts})`);
 		return undefined;
 	}
 	const defaultEffort: ClaudeEffortLevel | undefined = supportedEfforts.includes('high') ? 'high' : undefined;

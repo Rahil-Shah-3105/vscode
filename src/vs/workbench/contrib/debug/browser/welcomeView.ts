@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,15 +61,19 @@ export class WelcomeView extends ViewPane {
 		this.debuggerInterestedContext = CONTEXT_DEBUGGER_INTERESTED_IN_ACTIVE_EDITOR.bindTo(contextKeyService);
 		const lastSetLanguage = storageSevice.get(debugStartLanguageKey, StorageScope.WORKSPACE);
 		this.debugStartLanguageContext.set(lastSetLanguage);
+		consoleObservableLogger.debug(`constructor(options=${options},themeService=${themeService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},configurationService=${configurationService},contextKeyService=${contextKeyService},debugService=${debugService},editorService=${editorService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},openerService=${openerService},storageSevice=${storageSevice},hoverService=${hoverService}): lastSetLanguage → ${lastSetLanguage}`);
 
 		const setContextKey = () => {
+			consoleObservableLogger.debug('>>> Entering setContextKey()');
 			let editorControl = this.editorService.activeTextEditorControl;
 			if (isDiffEditor(editorControl)) {
+				consoleObservableLogger.debug(`setContextKey(): editorControl → ${editorControl}`);
 				editorControl = editorControl.getModifiedEditor();
 			}
 
 			if (isCodeEditor(editorControl)) {
 				const model = editorControl.getModel();
+				consoleObservableLogger.debug(`setContextKey(): model → ${model}`);
 				const language = model ? model.getLanguageId() : undefined;
 				if (language && this.debugService.getAdapterManager().someDebuggerInterestedInLanguage(language)) {
 					this.debugStartLanguageContext.set(language);
@@ -81,12 +86,14 @@ export class WelcomeView extends ViewPane {
 		};
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`constructor(options=${options},themeService=${themeService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},configurationService=${configurationService},contextKeyService=${contextKeyService},debugService=${debugService},editorService=${editorService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},openerService=${openerService},storageSevice=${storageSevice},hoverService=${hoverService}): disposables → ${disposables}`);
 		this._register(disposables);
 
 		this._register(editorService.onDidActiveEditorChange(() => {
 			disposables.clear();
 
 			let editorControl = this.editorService.activeTextEditorControl;
+			consoleObservableLogger.debug(`constructor(options=${options},themeService=${themeService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},configurationService=${configurationService},contextKeyService=${contextKeyService},debugService=${debugService},editorService=${editorService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},openerService=${openerService},storageSevice=${storageSevice},hoverService=${hoverService}): editorControl → ${editorControl}`);
 			if (isDiffEditor(editorControl)) {
 				editorControl = editorControl.getModifiedEditor();
 			}
@@ -109,6 +116,8 @@ export class WelcomeView extends ViewPane {
 	}
 
 	override shouldShowWelcome(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowWelcome()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowWelcome()');
 		return true;
 	}
 }

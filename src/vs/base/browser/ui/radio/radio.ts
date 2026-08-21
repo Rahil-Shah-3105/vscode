@@ -7,6 +7,7 @@ import { Widget } from '../widget.js';
 import { ThemeIcon } from '../../../common/themables.js';
 import { Emitter } from '../../../common/event.js';
 import './radio.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $ } from '../../dom.js';
 import { IHoverDelegate } from '../hover/hoverDelegate.js';
 import { Button } from '../button/button.js';
@@ -52,6 +53,7 @@ export class Radio extends Widget {
 
 	constructor(opts: IRadioOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 
 		this.hoverDelegate = opts.hoverDelegate ?? this._register(createInstantHoverDelegate());
 
@@ -59,13 +61,16 @@ export class Radio extends Widget {
 		this.domNode.setAttribute('role', 'radio');
 
 		this.setItems(opts.items);
+		consoleObservableLogger.debug(`<<< Exiting constructor(opts=${opts})`);
 	}
 
 	setItems(items: ReadonlyArray<IRadioOptionItem>): void {
 		this.buttons.clearAndDisposeAll();
 		this.items = items;
 		this.activeItem = this.items.find(item => item.isActive) ?? this.items[0];
+		consoleObservableLogger.debug(`setItems(items=${items}): this.items → ${this.items}`);
 		for (let index = 0; index < this.items.length; index++) {
+			consoleObservableLogger.debug(`>>> Entering setItems(items=${items})`);
 			const item = this.items[index];
 			const disposables = new DisposableStore();
 			const button = disposables.add(new Button(this.domNode, {
@@ -74,13 +79,18 @@ export class Radio extends Widget {
 				supportIcons: true,
 			}));
 			button.enabled = !item.disabled;
+			consoleObservableLogger.debug(`setItems(items=${items}): disposables → ${disposables}`);
+			consoleObservableLogger.debug(`setItems(items=${items}): button → ${button}`);
+			consoleObservableLogger.debug(`setItems(items=${items}): button.enabled → ${button.enabled}`);
 			disposables.add(button.onDidClick(() => {
 				if (this.activeItem !== item) {
 					this.activeItem = item;
 					this.updateButtons();
+					consoleObservableLogger.debug(`setItems(items=${items}): this.activeItem → ${this.activeItem}`);
 					this._onDidSelect.fire(index);
 				}
 			}));
+			consoleObservableLogger.debug(`<<< Exiting setItems(items=${items})`);
 			this.buttons.set(button, { item, dispose: () => disposables.dispose() });
 		}
 		this.updateButtons();
@@ -88,20 +98,26 @@ export class Radio extends Widget {
 
 	setActiveItem(index: number): void {
 		if (index < 0 || index >= this.items.length) {
+			consoleObservableLogger.debug(`>>> Entering setActiveItem(index=${index})`);
 			throw new Error('Invalid Index');
 		}
 		this.activeItem = this.items[index];
 		this.updateButtons();
+		consoleObservableLogger.debug(`setActiveItem(index=${index}): this.activeItem → ${this.activeItem}`);
 	}
 
 	setEnabled(enabled: boolean): void {
 		for (const [button] of this.buttons) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
 			button.enabled = enabled;
+			consoleObservableLogger.debug(`<<< Exiting setEnabled(enabled=${enabled})`);
 		}
 	}
 
 	private updateButtons(): void {
 		let isActive = false;
+		consoleObservableLogger.debug(`updateButtons(): isActive → ${isActive}`);
+		consoleObservableLogger.debug('>>> Entering updateButtons()');
 		for (const [button, { item }] of this.buttons) {
 			const isPreviousActive = isActive;
 			isActive = item === this.activeItem;

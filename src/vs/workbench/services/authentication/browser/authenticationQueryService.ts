@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,21 +54,29 @@ class AccountExtensionQuery extends BaseQuery implements IAccountExtensionQuery 
 		queryService: AuthenticationQueryService
 	) {
 		super(providerId, queryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(providerId=${providerId},accountName=${accountName},extensionId=${extensionId},queryService=${queryService})`);
 	}
 
 	isAccessAllowed(): boolean | undefined {
+		consoleObservableLogger.debug('>>> Entering isAccessAllowed()');
+		consoleObservableLogger.debug('<<< Exiting isAccessAllowed()');
 		return this.queryService.authenticationAccessService.isAccessAllowed(this.providerId, this.accountName, this.extensionId);
 	}
 
 	setAccessAllowed(allowed: boolean, extensionName?: string): void {
+		consoleObservableLogger.debug(`>>> Entering setAccessAllowed(allowed=${allowed},extensionName=${extensionName})`);
 		this.queryService.authenticationAccessService.updateAllowedExtensions(
 			this.providerId,
 			this.accountName,
 			[{ id: this.extensionId, name: extensionName || this.extensionId, allowed }]
 		);
+		consoleObservableLogger.debug(`<<< Exiting setAccessAllowed(allowed=${allowed},extensionName=${extensionName})`);
+		consoleObservableLogger.debug(`>>> Entering setAccessAllowed(allowed=${allowed},mcpServerName=${mcpServerName})`);
+		consoleObservableLogger.debug(`<<< Exiting setAccessAllowed(allowed=${allowed},mcpServerName=${mcpServerName})`);
 	}
 
 	addUsage(scopes: readonly string[], extensionName: string): void {
+		consoleObservableLogger.debug(`>>> Entering addUsage(scopes=${scopes},extensionName=${extensionName})`);
 		this.queryService.authenticationUsageService.addAccountUsage(
 			this.providerId,
 			this.accountName,
@@ -75,6 +84,9 @@ class AccountExtensionQuery extends BaseQuery implements IAccountExtensionQuery 
 			this.extensionId,
 			extensionName
 		);
+		consoleObservableLogger.debug(`<<< Exiting addUsage(scopes=${scopes},extensionName=${extensionName})`);
+		consoleObservableLogger.debug(`>>> Entering addUsage(scopes=${scopes},mcpServerName=${mcpServerName})`);
+		consoleObservableLogger.debug(`<<< Exiting addUsage(scopes=${scopes},mcpServerName=${mcpServerName})`);
 	}
 
 	getUsage(): {
@@ -84,6 +96,7 @@ class AccountExtensionQuery extends BaseQuery implements IAccountExtensionQuery 
 		readonly lastUsed: number;
 	}[] {
 		const allUsages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`getUsage(): allUsages → ${allUsages}`);
 		return allUsages
 			.filter(usage => usage.extensionId === ExtensionIdentifier.toKey(this.extensionId))
 			.map(usage => ({
@@ -102,6 +115,7 @@ class AccountExtensionQuery extends BaseQuery implements IAccountExtensionQuery 
 		// Clear all usages and re-add the filtered ones
 		this.queryService.authenticationUsageService.removeAccountUsage(this.providerId, this.accountName);
 		for (const usage of filteredUsages) {
+			consoleObservableLogger.debug('>>> Entering removeUsage()');
 			this.queryService.authenticationUsageService.addAccountUsage(
 				this.providerId,
 				this.accountName,
@@ -113,21 +127,28 @@ class AccountExtensionQuery extends BaseQuery implements IAccountExtensionQuery 
 	}
 
 	setAsPreferred(): void {
+		consoleObservableLogger.debug('>>> Entering setAsPreferred()');
 		this.queryService.authenticationExtensionsService.updateAccountPreference(
 			this.extensionId,
 			this.providerId,
 			{ label: this.accountName, id: this.accountName }
 		);
+		consoleObservableLogger.debug('<<< Exiting setAsPreferred()');
 	}
 
 	isPreferred(): boolean {
+		consoleObservableLogger.debug('>>> Entering isPreferred()');
 		const preferredAccount = this.queryService.authenticationExtensionsService.getAccountPreference(this.extensionId, this.providerId);
+		consoleObservableLogger.debug('<<< Exiting isPreferred()');
 		return preferredAccount === this.accountName;
 	}
 
 	isTrusted(): boolean {
+		consoleObservableLogger.debug('>>> Entering isTrusted()');
 		const allowedExtensions = this.queryService.authenticationAccessService.readAllowedExtensions(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`isTrusted(): allowedExtensions → ${allowedExtensions}`);
 		const extension = allowedExtensions.find(ext => ext.id === this.extensionId);
+		consoleObservableLogger.debug('<<< Exiting isTrusted()');
 		return extension?.trusted === true;
 	}
 }
@@ -143,6 +164,7 @@ class AccountMcpServerQuery extends BaseQuery implements IAccountMcpServerQuery 
 		queryService: AuthenticationQueryService
 	) {
 		super(providerId, queryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},queryService=${queryService})`);
 	}
 
 	isAccessAllowed(): boolean | undefined {
@@ -187,7 +209,9 @@ class AccountMcpServerQuery extends BaseQuery implements IAccountMcpServerQuery 
 	removeUsage(): void {
 		// Get current usages, filter out this MCP server, and store the rest
 		const allUsages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`removeUsage(): allUsages → ${allUsages}`);
 		const filteredUsages = allUsages.filter(usage => usage.mcpServerId !== this.mcpServerId);
+		consoleObservableLogger.debug(`removeUsage(): filteredUsages → ${filteredUsages}`);
 
 		// Clear all usages and re-add the filtered ones
 		this.queryService.authenticationMcpUsageService.removeAccountUsage(this.providerId, this.accountName);
@@ -232,12 +256,17 @@ class AccountExtensionsQuery extends BaseQuery implements IAccountExtensionsQuer
 		queryService: AuthenticationQueryService
 	) {
 		super(providerId, queryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(providerId=${providerId},accountName=${accountName},queryService=${queryService})`);
 	}
 
 	getAllowedExtensions(): { id: string; name: string; allowed?: boolean; lastUsed?: number; trusted?: boolean }[] {
 		const allowedExtensions = this.queryService.authenticationAccessService.readAllowedExtensions(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`getAllowedExtensions(): allowedExtensions → ${allowedExtensions}`);
 		const usages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`getAllowedExtensions(): usages → ${usages}`);
 
+		consoleObservableLogger.debug('>>> Entering getAllowedExtensions()');
+		consoleObservableLogger.debug('<<< Exiting getAllowedExtensions()');
 		return allowedExtensions
 			.filter(ext => ext.allowed !== false)
 			.map(ext => {
@@ -260,28 +289,43 @@ class AccountExtensionsQuery extends BaseQuery implements IAccountExtensionsQuer
 	}
 
 	allowAccess(extensionIds: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering allowAccess(extensionIds=${extensionIds})`);
 		const extensionsToAllow = extensionIds.map(id => ({ id, name: id, allowed: true }));
+		consoleObservableLogger.debug(`allowAccess(extensionIds=${extensionIds}): extensionsToAllow → ${extensionsToAllow}`);
 		this.queryService.authenticationAccessService.updateAllowedExtensions(this.providerId, this.accountName, extensionsToAllow);
+		consoleObservableLogger.debug(`<<< Exiting allowAccess(extensionIds=${extensionIds})`);
+		consoleObservableLogger.debug(`>>> Entering allowAccess(mcpServerIds=${mcpServerIds})`);
+		consoleObservableLogger.debug(`<<< Exiting allowAccess(mcpServerIds=${mcpServerIds})`);
 	}
 
 	removeAccess(extensionIds: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering removeAccess(extensionIds=${extensionIds})`);
 		const extensionsToRemove = extensionIds.map(id => ({ id, name: id, allowed: false }));
+		consoleObservableLogger.debug(`removeAccess(extensionIds=${extensionIds}): extensionsToRemove → ${extensionsToRemove}`);
 		this.queryService.authenticationAccessService.updateAllowedExtensions(this.providerId, this.accountName, extensionsToRemove);
+		consoleObservableLogger.debug(`<<< Exiting removeAccess(extensionIds=${extensionIds})`);
+		consoleObservableLogger.debug(`>>> Entering removeAccess(mcpServerIds=${mcpServerIds})`);
+		consoleObservableLogger.debug(`<<< Exiting removeAccess(mcpServerIds=${mcpServerIds})`);
 	}
 
 	forEach(callback: (extensionQuery: IAccountExtensionQuery) => void): void {
 		const usages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`forEach(callback=${callback}): usages → ${usages}`);
 		const allowedExtensions = this.queryService.authenticationAccessService.readAllowedExtensions(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`forEach(callback=${callback}): allowedExtensions → ${allowedExtensions}`);
 
 		// Combine extensions from both usage and access data
 		const extensionIds = new Set<string>();
+		consoleObservableLogger.debug(`forEach(callback=${callback}): extensionIds → ${extensionIds}`);
 		usages.forEach(usage => extensionIds.add(usage.extensionId));
 		allowedExtensions.forEach(ext => extensionIds.add(ext.id));
 
 		for (const extensionId of extensionIds) {
 			const extensionQuery = new AccountExtensionQuery(this.providerId, this.accountName, extensionId, this.queryService);
+			consoleObservableLogger.debug(`forEach(callback=${callback}): extensionQuery → ${extensionQuery}`);
 			callback(extensionQuery);
 		}
+		consoleObservableLogger.debug(`forEach(callback=${callback}): mcpServerIds → ${mcpServerIds}`);
 	}
 }
 
@@ -298,23 +342,28 @@ class AccountMcpServersQuery extends BaseQuery implements IAccountMcpServersQuer
 	}
 
 	getAllowedMcpServers(): { id: string; name: string; allowed?: boolean; lastUsed?: number; trusted?: boolean; url?: string; agentHost?: { authority: string; label: string } }[] {
+		consoleObservableLogger.debug('>>> Entering getAllowedMcpServers()');
+		consoleObservableLogger.debug('<<< Exiting getAllowedMcpServers()');
 		return this.queryService.authenticationMcpAccessService.readAllowedMcpServers(this.providerId, this.accountName)
 			.filter(server => server.allowed !== false);
 	}
 
 	allowAccess(mcpServerIds: string[]): void {
 		const mcpServersToAllow = mcpServerIds.map(id => ({ id, name: id, allowed: true }));
+		consoleObservableLogger.debug(`allowAccess(mcpServerIds=${mcpServerIds}): mcpServersToAllow → ${mcpServersToAllow}`);
 		this.queryService.authenticationMcpAccessService.updateAllowedMcpServers(this.providerId, this.accountName, mcpServersToAllow);
 	}
 
 	removeAccess(mcpServerIds: string[]): void {
 		const mcpServersToRemove = mcpServerIds.map(id => ({ id, name: id, allowed: false }));
+		consoleObservableLogger.debug(`removeAccess(mcpServerIds=${mcpServerIds}): mcpServersToRemove → ${mcpServersToRemove}`);
 		this.queryService.authenticationMcpAccessService.updateAllowedMcpServers(this.providerId, this.accountName, mcpServersToRemove);
 	}
 
 	forEach(callback: (mcpServerQuery: IAccountMcpServerQuery) => void): void {
 		const usages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, this.accountName);
 		const allowedMcpServers = this.queryService.authenticationMcpAccessService.readAllowedMcpServers(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`forEach(callback=${callback}): allowedMcpServers → ${allowedMcpServers}`);
 
 		// Combine MCP servers from both usage and access data
 		const mcpServerIds = new Set<string>();
@@ -323,6 +372,7 @@ class AccountMcpServersQuery extends BaseQuery implements IAccountMcpServersQuer
 
 		for (const mcpServerId of mcpServerIds) {
 			const mcpServerQuery = new AccountMcpServerQuery(this.providerId, this.accountName, mcpServerId, this.queryService);
+			consoleObservableLogger.debug(`forEach(callback=${callback}): mcpServerQuery → ${mcpServerQuery}`);
 			callback(mcpServerQuery);
 		}
 	}
@@ -343,18 +393,22 @@ class AccountEntitiesQuery extends BaseQuery implements IAccountEntitiesQuery {
 	hasAnyUsage(): boolean {
 		// Check extension usage
 		const extensionUsages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`hasAnyUsage(): extensionUsages → ${extensionUsages}`);
+		consoleObservableLogger.debug('>>> Entering hasAnyUsage()');
 		if (extensionUsages.length > 0) {
 			return true;
 		}
 
 		// Check MCP server usage
 		const mcpUsages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`hasAnyUsage(): mcpUsages → ${mcpUsages}`);
 		if (mcpUsages.length > 0) {
 			return true;
 		}
 
 		// Check extension access
 		const allowedExtensions = this.queryService.authenticationAccessService.readAllowedExtensions(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`hasAnyUsage(): allowedExtensions → ${allowedExtensions}`);
 		if (allowedExtensions.some(ext => ext.allowed !== false)) {
 			return true;
 		}
@@ -362,6 +416,8 @@ class AccountEntitiesQuery extends BaseQuery implements IAccountEntitiesQuery {
 		// Check MCP server access
 		const allowedMcpServers = this.queryService.authenticationMcpAccessService.readAllowedMcpServers(this.providerId, this.accountName);
 		if (allowedMcpServers.some(server => server.allowed !== false)) {
+		consoleObservableLogger.debug(`hasAnyUsage(): allowedMcpServers → ${allowedMcpServers}`);
+		consoleObservableLogger.debug('<<< Exiting hasAnyUsage()');
 			return true;
 		}
 
@@ -369,22 +425,30 @@ class AccountEntitiesQuery extends BaseQuery implements IAccountEntitiesQuery {
 	}
 
 	getEntityCount(): { extensions: number; mcpServers: number; total: number } {
+		consoleObservableLogger.debug('>>> Entering getEntityCount()');
 		// Use the same logic as getAllEntities to count all entities with usage or access
 		const extensionUsages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`getEntityCount(): extensionUsages → ${extensionUsages}`);
 		const allowedExtensions = this.queryService.authenticationAccessService.readAllowedExtensions(this.providerId, this.accountName).filter(ext => ext.allowed);
+		consoleObservableLogger.debug(`getEntityCount(): allowedExtensions → ${allowedExtensions}`);
 		const extensionIds = new Set<string>();
+		consoleObservableLogger.debug(`getEntityCount(): extensionIds → ${extensionIds}`);
 		extensionUsages.forEach(usage => extensionIds.add(usage.extensionId));
 		allowedExtensions.forEach(ext => extensionIds.add(ext.id));
 
 		const mcpUsages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, this.accountName);
+		consoleObservableLogger.debug(`getEntityCount(): mcpUsages → ${mcpUsages}`);
 		const allowedMcpServers = this.queryService.authenticationMcpAccessService.readAllowedMcpServers(this.providerId, this.accountName).filter(server => server.allowed);
+		consoleObservableLogger.debug(`getEntityCount(): allowedMcpServers → ${allowedMcpServers}`);
 		const mcpServerIds = new Set<string>();
+		consoleObservableLogger.debug(`getEntityCount(): mcpServerIds → ${mcpServerIds}`);
 		mcpUsages.forEach(usage => mcpServerIds.add(usage.mcpServerId));
 		allowedMcpServers.forEach(server => mcpServerIds.add(server.id));
 
 		const extensionCount = extensionIds.size;
 		const mcpServerCount = mcpServerIds.size;
 
+		consoleObservableLogger.debug('<<< Exiting getEntityCount()');
 		return {
 			extensions: extensionCount,
 			mcpServers: mcpServerCount,
@@ -395,30 +459,40 @@ class AccountEntitiesQuery extends BaseQuery implements IAccountEntitiesQuery {
 	removeAllAccess(): void {
 		// Remove all extension access
 		const extensionsQuery = new AccountExtensionsQuery(this.providerId, this.accountName, this.queryService);
+		consoleObservableLogger.debug(`removeAllAccess(): extensionsQuery → ${extensionsQuery}`);
 		const extensions = extensionsQuery.getAllowedExtensions();
 		const extensionIds = extensions.map(ext => ext.id);
+		consoleObservableLogger.debug(`removeAllAccess(): extensionIds → ${extensionIds}`);
+		consoleObservableLogger.debug('>>> Entering removeAllAccess()');
 		if (extensionIds.length > 0) {
 			extensionsQuery.removeAccess(extensionIds);
+			consoleObservableLogger.debug('>>> Entering extensions()');
+			consoleObservableLogger.debug('<<< Exiting extensions()');
 		}
 
 		// Remove all MCP server access
 		const mcpServersQuery = new AccountMcpServersQuery(this.providerId, this.accountName, this.queryService);
+		consoleObservableLogger.debug(`removeAllAccess(): mcpServersQuery → ${mcpServersQuery}`);
 		const mcpServers = mcpServersQuery.getAllowedMcpServers();
 		const mcpServerIds = mcpServers.map(server => server.id);
+		consoleObservableLogger.debug(`removeAllAccess(): mcpServerIds → ${mcpServerIds}`);
 		if (mcpServerIds.length > 0) {
 			mcpServersQuery.removeAccess(mcpServerIds);
+			consoleObservableLogger.debug('<<< Exiting removeAllAccess()');
 		}
 	}
 
 	forEach(callback: (entityId: string, entityType: 'extension' | 'mcpServer') => void): void {
 		// Iterate over extensions
 		const extensionsQuery = new AccountExtensionsQuery(this.providerId, this.accountName, this.queryService);
+		consoleObservableLogger.debug(`forEach(callback=${callback}): extensionsQuery → ${extensionsQuery}`);
 		extensionsQuery.forEach(extensionQuery => {
 			callback(extensionQuery.extensionId, 'extension');
 		});
 
 		// Iterate over MCP servers
 		const mcpServersQuery = new AccountMcpServersQuery(this.providerId, this.accountName, this.queryService);
+		consoleObservableLogger.debug(`forEach(callback=${callback}): mcpServersQuery → ${mcpServersQuery}`);
 		mcpServersQuery.forEach(mcpServerQuery => {
 			callback(mcpServerQuery.mcpServerId, 'mcpServer');
 		});
@@ -438,26 +512,37 @@ class AccountQuery extends BaseQuery implements IAccountQuery {
 	}
 
 	extension(extensionId: string): IAccountExtensionQuery {
+		consoleObservableLogger.debug(`>>> Entering extension(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting extension(extensionId=${extensionId})`);
 		return new AccountExtensionQuery(this.providerId, this.accountName, extensionId, this.queryService);
 	}
 
 	mcpServer(mcpServerId: string): IAccountMcpServerQuery {
+		consoleObservableLogger.debug(`>>> Entering mcpServer(mcpServerId=${mcpServerId})`);
+		consoleObservableLogger.debug(`<<< Exiting mcpServer(mcpServerId=${mcpServerId})`);
 		return new AccountMcpServerQuery(this.providerId, this.accountName, mcpServerId, this.queryService);
 	}
 
 	extensions(): IAccountExtensionsQuery {
+		consoleObservableLogger.debug('>>> Entering extensions()');
+		consoleObservableLogger.debug('<<< Exiting extensions()');
 		return new AccountExtensionsQuery(this.providerId, this.accountName, this.queryService);
 	}
 
 	mcpServers(): IAccountMcpServersQuery {
+		consoleObservableLogger.debug('>>> Entering mcpServers()');
+		consoleObservableLogger.debug('<<< Exiting mcpServers()');
 		return new AccountMcpServersQuery(this.providerId, this.accountName, this.queryService);
 	}
 
 	entities(): IAccountEntitiesQuery {
+		consoleObservableLogger.debug('>>> Entering entities()');
+		consoleObservableLogger.debug('<<< Exiting entities()');
 		return new AccountEntitiesQuery(this.providerId, this.accountName, this.queryService);
 	}
 
 	remove(): void {
+		consoleObservableLogger.debug('>>> Entering remove()');
 		// Remove all extension access and usage data
 		this.queryService.authenticationAccessService.removeAllowedExtensions(this.providerId, this.accountName);
 		this.queryService.authenticationUsageService.removeAccountUsage(this.providerId, this.accountName);
@@ -465,6 +550,7 @@ class AccountQuery extends BaseQuery implements IAccountQuery {
 		// Remove all MCP server access and usage data
 		this.queryService.authenticationMcpAccessService.removeAllowedMcpServers(this.providerId, this.accountName);
 		this.queryService.authenticationMcpUsageService.removeAccountUsage(this.providerId, this.accountName);
+		consoleObservableLogger.debug('<<< Exiting remove()');
 	}
 }
 
@@ -478,18 +564,25 @@ class ProviderExtensionQuery extends BaseQuery implements IProviderExtensionQuer
 		queryService: AuthenticationQueryService
 	) {
 		super(providerId, queryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(providerId=${providerId},extensionId=${extensionId},queryService=${queryService})`);
 	}
 
 	getPreferredAccount(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getPreferredAccount()');
+		consoleObservableLogger.debug('<<< Exiting getPreferredAccount()');
 		return this.queryService.authenticationExtensionsService.getAccountPreference(this.extensionId, this.providerId);
 	}
 
 	setPreferredAccount(account: AuthenticationSessionAccount): void {
+		consoleObservableLogger.debug(`>>> Entering setPreferredAccount(account=${account})`);
 		this.queryService.authenticationExtensionsService.updateAccountPreference(this.extensionId, this.providerId, account);
+		consoleObservableLogger.debug(`<<< Exiting setPreferredAccount(account=${account})`);
 	}
 
 	removeAccountPreference(): void {
+		consoleObservableLogger.debug('>>> Entering removeAccountPreference()');
 		this.queryService.authenticationExtensionsService.removeAccountPreference(this.extensionId, this.providerId);
+		consoleObservableLogger.debug('<<< Exiting removeAccountPreference()');
 	}
 }
 
@@ -503,23 +596,31 @@ class ProviderMcpServerQuery extends BaseQuery implements IProviderMcpServerQuer
 		queryService: AuthenticationQueryService
 	) {
 		super(providerId, queryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(providerId=${providerId},mcpServerId=${mcpServerId},queryService=${queryService})`);
 	}
 
 	async getLastUsedAccount(): Promise<string | undefined> {
 		try {
 			const accounts = await this.queryService.authenticationService.getAccounts(this.providerId);
+			consoleObservableLogger.debug(`getLastUsedAccount(): accounts → ${accounts}`);
 			let lastUsedAccount: string | undefined;
 			let lastUsedTime = 0;
+			consoleObservableLogger.debug(`getLastUsedAccount(): lastUsedTime → ${lastUsedTime}`);
 
 			for (const account of accounts) {
+				consoleObservableLogger.debug('>>> Entering getLastUsedAccount()');
 				const usages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, account.label);
 				const mcpServerUsages = usages.filter(usage => usage.mcpServerId === this.mcpServerId);
+				consoleObservableLogger.debug(`getLastUsedAccount(): usages → ${usages}`);
+				consoleObservableLogger.debug(`getLastUsedAccount(): mcpServerUsages → ${mcpServerUsages}`);
 
 				for (const usage of mcpServerUsages) {
 					if (usage.lastUsed > lastUsedTime) {
 						lastUsedTime = usage.lastUsed;
 						lastUsedAccount = account.label;
 					}
+				consoleObservableLogger.error('Exception in getLastUsedAccount()');
+				consoleObservableLogger.debug('<<< Exiting getLastUsedAccount()');
 				}
 			}
 
@@ -544,12 +645,16 @@ class ProviderMcpServerQuery extends BaseQuery implements IProviderMcpServerQuer
 	async getUsedAccounts(): Promise<string[]> {
 		try {
 			const accounts = await this.queryService.authenticationService.getAccounts(this.providerId);
+			consoleObservableLogger.debug(`getUsedAccounts(): accounts → ${accounts}`);
 			const usedAccounts: string[] = [];
 
 			for (const account of accounts) {
+				consoleObservableLogger.debug('>>> Entering getUsedAccounts()');
 				const usages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, account.label);
 				if (usages.some(usage => usage.mcpServerId === this.mcpServerId)) {
+					consoleObservableLogger.debug(`getUsedAccounts(): usages → ${usages}`);
 					usedAccounts.push(account.label);
+				consoleObservableLogger.debug('<<< Exiting getUsedAccounts()');
 				}
 			}
 
@@ -569,9 +674,11 @@ class ProviderQuery extends BaseQuery implements IProviderQuery {
 		queryService: AuthenticationQueryService
 	) {
 		super(providerId, queryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(providerId=${providerId},queryService=${queryService})`);
 	}
 
 	account(accountName: string): IAccountQuery {
+		consoleObservableLogger.debug(`>>> Entering account(accountName=${accountName})`);
 		return new AccountQuery(this.providerId, accountName, this.queryService);
 	}
 
@@ -589,10 +696,13 @@ class ProviderQuery extends BaseQuery implements IProviderQuery {
 
 		try {
 			const accounts = await this.queryService.authenticationService.getAccounts(this.providerId);
+			consoleObservableLogger.debug(`getActiveEntities(): accounts → ${accounts}`);
 
 			for (const account of accounts) {
+				consoleObservableLogger.debug('>>> Entering getActiveEntities()');
 				// Get extension usages
 				const extensionUsages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, account.label);
+				consoleObservableLogger.debug(`getActiveEntities(): extensionUsages → ${extensionUsages}`);
 				for (const usage of extensionUsages) {
 					if (!extensions.includes(usage.extensionId)) {
 						extensions.push(usage.extensionId);
@@ -601,10 +711,13 @@ class ProviderQuery extends BaseQuery implements IProviderQuery {
 
 				// Get MCP server usages
 				const mcpUsages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, account.label);
+				consoleObservableLogger.debug(`getActiveEntities(): mcpUsages → ${mcpUsages}`);
 				for (const usage of mcpUsages) {
 					if (!mcpServers.includes(usage.mcpServerId)) {
 						mcpServers.push(usage.mcpServerId);
 					}
+				consoleObservableLogger.error('Exception in getActiveEntities()');
+				consoleObservableLogger.debug('<<< Exiting getActiveEntities()');
 				}
 			}
 		} catch {
@@ -615,10 +728,14 @@ class ProviderQuery extends BaseQuery implements IProviderQuery {
 	}
 
 	async getAccountNames(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getAccountNames()');
 		try {
 			const accounts = await this.queryService.authenticationService.getAccounts(this.providerId);
+			consoleObservableLogger.debug(`getAccountNames(): accounts → ${accounts}`);
 			return accounts.map(account => account.label);
 		} catch {
+			consoleObservableLogger.error('Exception in getAccountNames()');
+			consoleObservableLogger.debug('<<< Exiting getAccountNames()');
 			return [];
 		}
 	}
@@ -626,22 +743,31 @@ class ProviderQuery extends BaseQuery implements IProviderQuery {
 	async getUsageStats(): Promise<IAuthenticationUsageStats> {
 		const recentActivity: { accountName: string; lastUsed: number; usageCount: number }[] = [];
 		let totalSessions = 0;
+		consoleObservableLogger.debug(`getUsageStats(): totalSessions → ${totalSessions}`);
 		let totalAccounts = 0;
+		consoleObservableLogger.debug(`getUsageStats(): totalAccounts → ${totalAccounts}`);
 
 		try {
 			const accounts = await this.queryService.authenticationService.getAccounts(this.providerId);
+			consoleObservableLogger.debug(`getUsageStats(): accounts → ${accounts}`);
 			totalAccounts = accounts.length;
 
 			for (const account of accounts) {
+				consoleObservableLogger.debug('>>> Entering getUsageStats()');
 				const extensionUsages = this.queryService.authenticationUsageService.readAccountUsages(this.providerId, account.label);
 				const mcpUsages = this.queryService.authenticationMcpUsageService.readAccountUsages(this.providerId, account.label);
+				consoleObservableLogger.debug(`getUsageStats(): extensionUsages → ${extensionUsages}`);
+				consoleObservableLogger.debug(`getUsageStats(): mcpUsages → ${mcpUsages}`);
 
 				const allUsages = [...extensionUsages, ...mcpUsages];
 				const usageCount = allUsages.length;
 				const lastUsed = Math.max(...allUsages.map(u => u.lastUsed), 0);
+				consoleObservableLogger.debug(`getUsageStats(): lastUsed → ${lastUsed}`);
 
 				if (usageCount > 0) {
 					recentActivity.push({ accountName: account.label, lastUsed, usageCount });
+				consoleObservableLogger.error('Exception in getUsageStats()');
+				consoleObservableLogger.debug('<<< Exiting getUsageStats()');
 				}
 			}
 
@@ -660,11 +786,14 @@ class ProviderQuery extends BaseQuery implements IProviderQuery {
 	async forEachAccount(callback: (accountQuery: IAccountQuery) => void): Promise<void> {
 		try {
 			const accounts = await this.queryService.authenticationService.getAccounts(this.providerId);
+			consoleObservableLogger.debug(`forEachAccount(callback=${callback}): accounts → ${accounts}`);
 			for (const account of accounts) {
 				const accountQuery = new AccountQuery(this.providerId, account.label, this.queryService);
+				consoleObservableLogger.debug(`forEachAccount(callback=${callback}): accountQuery → ${accountQuery}`);
 				callback(accountQuery);
 			}
 		} catch {
+			consoleObservableLogger.error(`Exception in forEachAccount(callback=${callback}): (no error binding)`);
 			// Silently handle errors in enumeration
 		}
 	}
@@ -684,6 +813,7 @@ class ExtensionQuery implements IExtensionQuery {
 		const providerIds = this.queryService.authenticationService.getProviderIds();
 
 		for (const providerId of providerIds) {
+			consoleObservableLogger.debug(`>>> Entering getProvidersWithAccess(includeInternal=${includeInternal})`);
 			// Skip internal providers unless explicitly requested
 			if (!includeInternal && providerId.startsWith(INTERNAL_AUTH_PROVIDER_PREFIX)) {
 				continue;
@@ -700,7 +830,9 @@ class ExtensionQuery implements IExtensionQuery {
 					providersWithAccess.push(providerId);
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in getProvidersWithAccess(includeInternal=${includeInternal}): (no error binding)`);
 				// Skip providers that error
+			consoleObservableLogger.debug(`<<< Exiting getProvidersWithAccess(includeInternal=${includeInternal})`);
 			}
 		}
 
@@ -712,6 +844,7 @@ class ExtensionQuery implements IExtensionQuery {
 		const providerIds = this.queryService.authenticationService.getProviderIds();
 
 		for (const providerId of providerIds) {
+			consoleObservableLogger.debug(`>>> Entering getAllAccountPreferences(includeInternal=${includeInternal})`);
 			// Skip internal providers unless explicitly requested
 			if (!includeInternal && providerId.startsWith(INTERNAL_AUTH_PROVIDER_PREFIX)) {
 				continue;
@@ -720,6 +853,7 @@ class ExtensionQuery implements IExtensionQuery {
 			const preferredAccount = this.queryService.authenticationExtensionsService.getAccountPreference(this.extensionId, providerId);
 			if (preferredAccount) {
 				preferences.set(providerId, preferredAccount);
+			consoleObservableLogger.debug(`<<< Exiting getAllAccountPreferences(includeInternal=${includeInternal})`);
 			}
 		}
 
@@ -727,6 +861,8 @@ class ExtensionQuery implements IExtensionQuery {
 	}
 
 	provider(providerId: string): IProviderExtensionQuery {
+		consoleObservableLogger.debug(`>>> Entering provider(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting provider(providerId=${providerId})`);
 		return new ProviderExtensionQuery(providerId, this.extensionId, this.queryService);
 	}
 }
@@ -822,6 +958,7 @@ export class AuthenticationQueryService extends Disposable implements IAuthentic
 		@ILogService public readonly logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(authenticationService=${authenticationService},authenticationUsageService=${authenticationUsageService},authenticationMcpUsageService=${authenticationMcpUsageService},authenticationAccessService=${authenticationAccessService},authenticationMcpAccessService=${authenticationMcpAccessService},authenticationExtensionsService=${authenticationExtensionsService},authenticationMcpService=${authenticationMcpService},logService=${logService})`);
 
 		// Forward events from underlying services
 		this._register(this.authenticationExtensionsService.onDidChangeAccountPreference(e => {
@@ -848,6 +985,7 @@ export class AuthenticationQueryService extends Disposable implements IAuthentic
 		}));
 
 		this._register(this.authenticationMcpAccessService.onDidChangeMcpSessionAccess(e => {
+			consoleObservableLogger.debug(`<<< Exiting constructor(authenticationService=${authenticationService},authenticationUsageService=${authenticationUsageService},authenticationMcpUsageService=${authenticationMcpUsageService},authenticationAccessService=${authenticationAccessService},authenticationMcpAccessService=${authenticationMcpAccessService},authenticationExtensionsService=${authenticationExtensionsService},authenticationMcpService=${authenticationMcpService},logService=${logService})`);
 			this._onDidChangeAccess.fire({
 				providerId: e.providerId,
 				accountName: e.accountName
@@ -869,6 +1007,7 @@ export class AuthenticationQueryService extends Disposable implements IAuthentic
 
 	getProviderIds(includeInternal?: boolean): string[] {
 		return this.authenticationService.getProviderIds().filter(providerId => {
+		consoleObservableLogger.debug(`>>> Entering getProviderIds(includeInternal=${includeInternal})`);
 			// Filter out internal providers unless explicitly included
 			return includeInternal || !providerId.startsWith(INTERNAL_AUTH_PROVIDER_PREFIX);
 		});
@@ -876,14 +1015,19 @@ export class AuthenticationQueryService extends Disposable implements IAuthentic
 
 	async clearAllData(confirmation: 'CLEAR_ALL_AUTH_DATA', includeInternal: boolean = true): Promise<void> {
 		if (confirmation !== 'CLEAR_ALL_AUTH_DATA') {
+			consoleObservableLogger.debug(`>>> Entering clearAllData(confirmation=${confirmation},includeInternal=${includeInternal})`);
+			consoleObservableLogger.error(`Exception in clearAllData(confirmation=${confirmation},includeInternal=${includeInternal}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting clearAllData(confirmation=${confirmation},includeInternal=${includeInternal})`);
 			throw new Error('Must provide confirmation string to clear all authentication data');
 		}
 
 		const providerIds = this.getProviderIds(includeInternal);
+		consoleObservableLogger.debug(`clearAllData(confirmation=${confirmation},includeInternal=${includeInternal}): providerIds → ${providerIds}`);
 
 		for (const providerId of providerIds) {
 			try {
 				const accounts = await this.authenticationService.getAccounts(providerId);
+				consoleObservableLogger.debug(`clearAllData(confirmation=${confirmation},includeInternal=${includeInternal}): accounts → ${accounts}`);
 
 				for (const account of accounts) {
 					// Clear extension data

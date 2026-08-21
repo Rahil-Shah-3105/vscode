@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import type MarkdownIt from 'markdown-it';
+import logger from "../utils/logger.js";
 
 const mermaidLanguageId = 'mermaid';
 const containerTokenName = 'mermaidContainer';
@@ -28,6 +29,8 @@ export function extendMarkdownItWithMermaid(md: MarkdownIt, config: { languageId
 			let max = state.eMarks[startLine];
 
 			if (markerChar !== state.src.charCodeAt(start)) {
+				logger.debug(`>>> Entering container(state=${state},startLine=${startLine},endLine=${endLine},silent=${silent})`);
+				logger.debug(`<<< Exiting container(state=${state},startLine=${startLine},endLine=${endLine},silent=${silent})`);
 				return false;
 			}
 
@@ -130,6 +133,7 @@ export function extendMarkdownItWithMermaid(md: MarkdownIt, config: { languageId
 	const highlight = md.options.highlight;
 	md.options.highlight = (code: string, lang: string, attrs: string) => {
 		const reg = new RegExp('\\b(' + config.languageIds().map(escapeRegExp).join('|') + ')\\b', 'i');
+		logger.debug(`extendMarkdownItWithMermaid(md=${md},config=${config}): reg → ${reg}`);
 		if (lang && reg.test(lang)) {
 			return `<pre class="${mermaidLanguageId}" style="all: unset;">${preProcess(code)}</pre>`;
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,9 +61,12 @@ class FileEditorInputLeakError extends Error {
 
 	constructor(message: string, stack: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},stack=${stack})`);
 
 		this.name = 'FileEditorInputLeakError';
 		this.stack = stack;
+		consoleObservableLogger.debug(`constructor(message=${message},stack=${stack}): this.stack → ${this.stack}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(untitledTextEditorService=${untitledTextEditorService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService},fileService=${fileService},editorResolverService=${editorResolverService})`);
 	}
 }
 
@@ -82,6 +86,7 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 		@IEditorResolverService private readonly editorResolverService: IEditorResolverService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(untitledTextEditorService=${untitledTextEditorService},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService},fileService=${fileService},editorResolverService=${editorResolverService})`);
 
 		// Register the default editor to the editor resolver
 		// service so that it shows up in the editors picker
@@ -89,6 +94,7 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 	}
 
 	private registerDefaultEditor(): void {
+		consoleObservableLogger.debug('>>> Entering registerDefaultEditor()');
 		this._register(this.editorResolverService.registerEditor(
 			'*',
 			{
@@ -104,11 +110,14 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 				createDiffEditorInput: diffEditor => ({ editor: this.createTextEditor(diffEditor) })
 			}
 		));
+		consoleObservableLogger.debug('<<< Exiting registerDefaultEditor()');
 	}
 
 	resolveTextEditor(input: IUntypedEditorInput): Promise<EditorInput>;
 	resolveTextEditor(input: IUntypedFileEditorInput): Promise<IFileEditorInput>;
 	async resolveTextEditor(input: IUntypedEditorInput | IUntypedFileEditorInput): Promise<EditorInput | IFileEditorInput> {
+		consoleObservableLogger.debug(`>>> Entering resolveTextEditor(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveTextEditor(input=${input})`);
 		return this.createTextEditor(input);
 	}
 
@@ -118,13 +127,17 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 
 		// Merge Editor Not Supported (we fallback to showing the result only)
 		if (isResourceMergeEditorInput(input)) {
+			consoleObservableLogger.debug(`>>> Entering createTextEditor(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting createTextEditor(input=${input})`);
 			return this.createTextEditor(input.result);
 		}
 
 		// Diff Editor Support
 		if (isResourceDiffEditorInput(input)) {
 			const original = this.createTextEditor(input.original);
+			consoleObservableLogger.debug(`createTextEditor(input=${input}): original → ${original}`);
 			const modified = this.createTextEditor(input.modified);
+			consoleObservableLogger.debug(`createTextEditor(input=${input}): modified → ${modified}`);
 
 			return this.instantiationService.createInstance(DiffEditorInput, input.label, input.description, original, modified, undefined);
 		}
@@ -132,7 +145,9 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 		// Side by Side Editor Support
 		if (isResourceSideBySideEditorInput(input)) {
 			const primary = this.createTextEditor(input.primary);
+			consoleObservableLogger.debug(`createTextEditor(input=${input}): primary → ${primary}`);
 			const secondary = this.createTextEditor(input.secondary);
+			consoleObservableLogger.debug(`createTextEditor(input=${input}): secondary → ${secondary}`);
 
 			return this.instantiationService.createInstance(SideBySideEditorInput, input.label, input.description, secondary, primary);
 		}
@@ -166,6 +181,7 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 
 			// Derive the label from the path if not provided explicitly
 			const label = textResourceEditorInput.label || basename(textResourceEditorInput.resource);
+			consoleObservableLogger.debug(`createTextEditor(input=${input}): label → ${label}`);
 
 			// We keep track of the preferred resource this input is to be created
 			// with but it may be different from the canonical resource (see below)
@@ -175,6 +191,7 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 			// to ensure we reduce the chance of opening the same resource
 			// with different resource forms (e.g. path casing on Windows)
 			const canonicalResource = this.uriIdentityService.asCanonicalUri(preferredResource);
+			consoleObservableLogger.debug(`createTextEditor(input=${input}): canonicalResource → ${canonicalResource}`);
 
 			return this.createOrGetCached(canonicalResource, () => {
 
@@ -249,9 +266,12 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 
 		// Return early if already cached
 		let input = this.editorInputCache.get(resource);
+		consoleObservableLogger.debug(`createOrGetCached(resource=${resource},factoryFn=${factoryFn},cachedFn=${cachedFn}): input → ${input}`);
 		if (input) {
+			consoleObservableLogger.debug(`>>> Entering createOrGetCached(resource=${resource},factoryFn=${factoryFn},cachedFn=${cachedFn})`);
 			cachedFn?.(input);
 
+			consoleObservableLogger.debug(`<<< Exiting createOrGetCached(resource=${resource},factoryFn=${factoryFn},cachedFn=${cachedFn})`);
 			return input;
 		}
 
@@ -261,6 +281,7 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 
 		// Track Leaks
 		const leakId = this.trackLeaks(input);
+		consoleObservableLogger.debug(`createOrGetCached(resource=${resource},factoryFn=${factoryFn},cachedFn=${cachedFn}): leakId → ${leakId}`);
 
 		Event.once(input.onWillDispose)(() => {
 
@@ -286,11 +307,15 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 
 	private trackLeaks(input: TextResourceEditorInput | IFileEditorInput | UntitledTextEditorInput): string | undefined {
 		if (TextEditorService.LEAK_REPORTED || this.editorInputCache.size < TextEditorService.LEAK_TRACKING_THRESHOLD) {
+			consoleObservableLogger.debug(`>>> Entering trackLeaks(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting trackLeaks(input=${input})`);
 			return undefined;
 		}
 
 		const leakId = `${input.resource.scheme}#${input.typeId || '<no typeId>'}#${input.editorId || '<no editorId>'}\n${new Error().stack?.split('\n').slice(2).join('\n') ?? ''}`;
+		consoleObservableLogger.debug(`trackLeaks(input=${input}): leakId → ${leakId}`);
 		const leakCounter = (this.mapLeakToCounter.get(leakId) ?? 0) + 1;
+		consoleObservableLogger.debug(`trackLeaks(input=${input}): leakCounter → ${leakCounter}`);
 		this.mapLeakToCounter.set(leakId, leakCounter);
 
 		if (this.editorInputCache.size > TextEditorService.LEAK_REPORTING_THRESHOLD) {
@@ -300,7 +325,9 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 				([topLeak, topCount], [key, val]) => val > topCount ? [key, val] : [topLeak, topCount]
 			);
 
+			consoleObservableLogger.debug(`trackLeaks(input=${input}): TextEditorService.LEAK_REPORTED → ${TextEditorService.LEAK_REPORTED}`);
 			const message = `Potential text editor input LEAK detected, having ${this.editorInputCache.size} text editor inputs already. Most frequent owner (${topCount})`;
+			consoleObservableLogger.debug(`trackLeaks(input=${input}): message → ${message}`);
 			onUnexpectedError(new FileEditorInputLeakError(message, topLeak));
 		}
 
@@ -309,10 +336,13 @@ export class TextEditorService extends Disposable implements ITextEditorService 
 
 	private untrackLeaks(leakId: string): void {
 		const stackCounter = (this.mapLeakToCounter.get(leakId) ?? 1) - 1;
+		consoleObservableLogger.debug(`untrackLeaks(leakId=${leakId}): stackCounter → ${stackCounter}`);
 		this.mapLeakToCounter.set(leakId, stackCounter);
 
 		if (stackCounter === 0) {
+			consoleObservableLogger.debug(`>>> Entering untrackLeaks(leakId=${leakId})`);
 			this.mapLeakToCounter.delete(leakId);
+			consoleObservableLogger.debug(`<<< Exiting untrackLeaks(leakId=${leakId})`);
 		}
 	}
 

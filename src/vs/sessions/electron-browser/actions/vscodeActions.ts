@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,34 +50,47 @@ export class OpenSessionInVSCodeAction extends Action2 {
 				when: ContextKeyExpr.and(IsAuxiliaryWindowContext.toNegated(), SessionsWelcomeVisibleContext.toNegated(), IsPhoneLayoutContext.negate()),
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): telemetryService → ${telemetryService}`);
 		logSessionsInteraction(telemetryService, 'openInVSCode');
 
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const sessionsProvidersService = accessor.get(ISessionsProvidersService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsProvidersService → ${sessionsProvidersService}`);
 		const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): remoteAgentHostService → ${remoteAgentHostService}`);
 		const nativeHostService = accessor.get(INativeHostService);
 
 		const folderUri = this.getFolderUriToOpen(sessionsService, sessionsProvidersService, remoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folderUri → ${folderUri}`);
 		if (!folderUri) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return nativeHostService.openWindow();
 		}
 
 		// Hand off the active session so the opened window restores it too, not just the folder.
 		const chatSessionToOpen = sessionsService.activeSession.get()?.resource;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatSessionToOpen → ${chatSessionToOpen}`);
 		return nativeHostService.openWindow([{ folderUri }], { forceNewWindow: true, chatSessionToOpen });
 	}
 
 	private getFolderUriToOpen(sessionsService: ISessionsService, sessionsProvidersService: ISessionsProvidersService, remoteAgentHostService: IRemoteAgentHostService): URI | undefined {
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`getFolderUriToOpen(sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},remoteAgentHostService=${remoteAgentHostService}): activeSession → ${activeSession}`);
 		if (!activeSession) {
+			consoleObservableLogger.debug(`>>> Entering getFolderUriToOpen(sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},remoteAgentHostService=${remoteAgentHostService})`);
+			consoleObservableLogger.debug(`<<< Exiting getFolderUriToOpen(sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},remoteAgentHostService=${remoteAgentHostService})`);
 			return undefined;
 		}
 
 		const workspace = activeSession.workspace.get();
+		consoleObservableLogger.debug(`getFolderUriToOpen(sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},remoteAgentHostService=${remoteAgentHostService}): workspace → ${workspace}`);
 		const rawFolderUri = workspace?.folders[0]?.workingDirectory;
 		if (!rawFolderUri) {
 			return undefined;
@@ -87,11 +101,13 @@ export class OpenSessionInVSCodeAction extends Action2 {
 		}
 
 		const remoteAuthority = resolveRemoteAuthority(activeSession.providerId, sessionsProvidersService, remoteAgentHostService);
+		consoleObservableLogger.debug(`getFolderUriToOpen(sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},remoteAgentHostService=${remoteAgentHostService}): remoteAuthority → ${remoteAuthority}`);
 		if (!remoteAuthority) {
 			return rawFolderUri;
 		}
 
 		const agentHostUri = fromAgentHostUri(rawFolderUri);
+		consoleObservableLogger.debug(`getFolderUriToOpen(sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},remoteAgentHostService=${remoteAgentHostService}): agentHostUri → ${agentHostUri}`);
 		return agentHostUri.with({ authority: remoteAuthority, scheme: Schemas.vscodeRemote });
 	}
 }
@@ -138,6 +154,7 @@ export class ReturnToVSCodeEditorAction extends Action2 {
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const nativeHostService = accessor.get(INativeHostService);
 		await returnToVSCodeEditor(nativeHostService, getWindowId(mainWindow));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 	}
 }
 
@@ -158,12 +175,16 @@ export class ShouldShowReturnToVSCodeEditorAction extends Action2 {
 }
 
 export function shouldShowReturnToVSCodeEditor(windows: readonly IOpenedMainWindow[], currentWindowId: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowReturnToVSCodeEditor(windows=${windows},currentWindowId=${currentWindowId})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowReturnToVSCodeEditor(windows=${windows},currentWindowId=${currentWindowId})`);
 	return !windows.some(window => window.id !== currentWindowId);
 }
 
 export async function returnToVSCodeEditor(nativeHostService: INativeHostService, currentWindowId: number): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering returnToVSCodeEditor(nativeHostService=${nativeHostService},currentWindowId=${currentWindowId})`);
 	await nativeHostService.openWindow();
 	await nativeHostService.closeWindow({ targetWindowId: currentWindowId });
+	consoleObservableLogger.debug(`<<< Exiting returnToVSCodeEditor(nativeHostService=${nativeHostService},currentWindowId=${currentWindowId})`);
 }
 
 export class OpenInVSCodeWidgetContribution extends Disposable implements IWorkbenchContribution {
@@ -175,7 +196,9 @@ export class OpenInVSCodeWidgetContribution extends Disposable implements IWorkb
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService})`);
 		this._register(actionViewItemService.register(Menus.TitleBarCenterRight, OpenSessionInVSCodeAction.ID, (action, options) => {
+		consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService})`);
 			return instantiationService.createInstance(OpenInVSCodeTitleBarWidget, action, options, OpenVSCodeWindowAction.ID);
 		}, undefined));
 	}

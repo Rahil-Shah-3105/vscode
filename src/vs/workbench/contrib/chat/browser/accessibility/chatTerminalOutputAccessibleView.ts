@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,14 +18,19 @@ export class ChatTerminalOutputAccessibleView implements IAccessibleViewImplemen
 	readonly when = ChatContextKeys.inChatTerminalToolOutput;
 
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const terminalChatService = accessor.get(ITerminalChatService);
 		const part = terminalChatService.getFocusedProgressPart();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): terminalChatService → ${terminalChatService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): part → ${part}`);
 		if (!part) {
 			return;
 		}
 
 		const content = part.getCommandAndOutputAsText();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): content → ${content}`);
 		if (!content) {
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return;
 		}
 

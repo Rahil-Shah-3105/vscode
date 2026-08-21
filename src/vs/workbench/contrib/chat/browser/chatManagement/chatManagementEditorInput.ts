@@ -6,6 +6,7 @@
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../../base/common/themables.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { registerIcon } from '../../../../../platform/theme/common/iconRegistry.js';
 import { EditorInputCapabilities, IUntypedEditorInput } from '../../../../common/editor.js';
 import { EditorInput } from '../../../../common/editor/editorInput.js';
@@ -24,9 +25,13 @@ export class ModelsManagementEditorInput extends EditorInput {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 		return super.matches(otherInput) || otherInput instanceof ModelsManagementEditorInput;
 	}
 
@@ -35,14 +40,20 @@ export class ModelsManagementEditorInput extends EditorInput {
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return nls.localize('modelsManagementEditorInputName', "Language Models");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return ModelsManagementEditorIcon;
 	}
 
 	override async resolve(): Promise<null> {
+		consoleObservableLogger.debug('>>> Entering resolve()');
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return null;
 	}
 }

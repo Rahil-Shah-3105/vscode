@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,15 +17,21 @@ import { addLength, lengthBetweenPositions, lengthOfRange } from '../model/range
 export type LineAlignment = [input1LineNumber: number | undefined, baseLineNumber: number, input2LineNumber: number | undefined];
 
 export function getAlignments(m: ModifiedBaseRange): LineAlignment[] {
+	consoleObservableLogger.debug(`>>> Entering getAlignments(m=${m})`);
 	const equalRanges1 = toEqualRangeMappings(m.input1Diffs.flatMap(d => d.rangeMappings), m.baseRange.toExclusiveRange(), m.input1Range.toExclusiveRange());
+	consoleObservableLogger.debug(`getAlignments(m=${m}): equalRanges1 → ${equalRanges1}`);
 	const equalRanges2 = toEqualRangeMappings(m.input2Diffs.flatMap(d => d.rangeMappings), m.baseRange.toExclusiveRange(), m.input2Range.toExclusiveRange());
+	consoleObservableLogger.debug(`getAlignments(m=${m}): equalRanges2 → ${equalRanges2}`);
 
 	const commonRanges = splitUpCommonEqualRangeMappings(equalRanges1, equalRanges2);
+	consoleObservableLogger.debug(`getAlignments(m=${m}): commonRanges → ${commonRanges}`);
 
 	let result: LineAlignment[] = [];
 	result.push([m.input1Range.startLineNumber - 1, m.baseRange.startLineNumber - 1, m.input2Range.startLineNumber - 1]);
 
 	function isFullSync(lineAlignment: LineAlignment) {
+		consoleObservableLogger.debug(`>>> Entering isFullSync(lineAlignment=${lineAlignment})`);
+		consoleObservableLogger.debug(`<<< Exiting isFullSync(lineAlignment=${lineAlignment})`);
 		return lineAlignment.every((i) => i !== undefined);
 	}
 
@@ -69,6 +76,7 @@ export function getAlignments(m: ModifiedBaseRange): LineAlignment[] {
 		&& result.every(alignment => alignment.filter(isDefined).length >= 2)
 	);
 
+	consoleObservableLogger.debug(`<<< Exiting getAlignments(m=${m})`);
 	return result;
 }
 interface CommonRangeMapping {
@@ -82,9 +90,12 @@ function toEqualRangeMappings(diffs: RangeMapping[], inputRange: Range, outputRa
 	const result: RangeMapping[] = [];
 
 	let equalRangeInputStart = inputRange.getStartPosition();
+	consoleObservableLogger.debug(`toEqualRangeMappings(diffs=${diffs},inputRange=${inputRange},outputRange=${outputRange}): equalRangeInputStart → ${equalRangeInputStart}`);
 	let equalRangeOutputStart = outputRange.getStartPosition();
+	consoleObservableLogger.debug(`toEqualRangeMappings(diffs=${diffs},inputRange=${inputRange},outputRange=${outputRange}): equalRangeOutputStart → ${equalRangeOutputStart}`);
 
 	for (const d of diffs) {
+		consoleObservableLogger.debug(`>>> Entering toEqualRangeMappings(diffs=${diffs},inputRange=${inputRange},outputRange=${outputRange})`);
 		const equalRangeMapping = new RangeMapping(
 			Range.fromPositions(equalRangeInputStart, d.inputRange.getStartPosition()),
 			Range.fromPositions(equalRangeOutputStart, d.outputRange.getStartPosition())
@@ -98,6 +109,7 @@ function toEqualRangeMappings(diffs: RangeMapping[], inputRange: Range, outputRa
 		}
 
 		equalRangeInputStart = d.inputRange.getEndPosition();
+		consoleObservableLogger.debug(`<<< Exiting toEqualRangeMappings(diffs=${diffs},inputRange=${inputRange},outputRange=${outputRange})`);
 		equalRangeOutputStart = d.outputRange.getEndPosition();
 	}
 

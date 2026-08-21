@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,14 +17,20 @@ export class ExtensionRecommendationNotificationServiceChannelClient implements 
 	get ignoredRecommendations(): string[] { throw new Error('not supported'); }
 
 	promptImportantExtensionsInstallNotification(extensionRecommendations: IExtensionRecommendations): Promise<RecommendationsNotificationResult> {
+		consoleObservableLogger.debug(`>>> Entering promptImportantExtensionsInstallNotification(extensionRecommendations=${extensionRecommendations})`);
+		consoleObservableLogger.debug(`<<< Exiting promptImportantExtensionsInstallNotification(extensionRecommendations=${extensionRecommendations})`);
 		return this.channel.call('promptImportantExtensionsInstallNotification', [extensionRecommendations]);
 	}
 
 	promptWorkspaceRecommendations(recommendations: string[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering promptWorkspaceRecommendations(recommendations=${recommendations})`);
+		consoleObservableLogger.debug(`<<< Exiting promptWorkspaceRecommendations(recommendations=${recommendations})`);
 		throw new Error('not supported');
 	}
 
 	hasToIgnoreRecommendationNotifications(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasToIgnoreRecommendationNotifications()');
+		consoleObservableLogger.debug('<<< Exiting hasToIgnoreRecommendationNotifications()');
 		throw new Error('not supported');
 	}
 
@@ -35,6 +42,8 @@ export class ExtensionRecommendationNotificationServiceChannel implements IServe
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	listen(_: unknown, event: string): Event<any> {
+		consoleObservableLogger.debug(`>>> Entering listen(_=${_},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event})`);
 		throw new Error(`Event not found: ${event}`);
 	}
 

@@ -18,6 +18,7 @@ import { ContextKeyExpr, IContextKeyService } from '../../../../../platform/cont
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import product from '../../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { IWorkspaceTrustManagementService } from '../../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchEnvironmentService } from '../../../../services/environment/common/environmentService.js';
@@ -73,11 +74,13 @@ const ToolsAgentContextKey = ContextKeyExpr.and(
 export class SetupAgent extends Disposable implements IChatAgentImplementation {
 
 	static registerDefaultAgents(instantiationService: IInstantiationService, location: ChatAgentLocation, mode: ChatModeKind, context: ChatEntitlementContext, controller: Lazy<ChatSetupController>): { agent: SetupAgent; disposable: IDisposable } {
+		consoleObservableLogger.debug(`>>> Entering registerDefaultAgents(instantiationService=${instantiationService},location=${location},mode=${mode},context=${context},controller=${controller})`);
 		return instantiationService.invokeFunction(accessor => {
 			const chatAgentService = accessor.get(IChatAgentService);
 
 			let description;
 			if (mode === ChatModeKind.Ask) {
+				consoleObservableLogger.debug(`registerDefaultAgents(instantiationService=${instantiationService},location=${location},mode=${mode},context=${context},controller=${controller}): chatAgentService → ${chatAgentService}`);
 				description = ChatMode.Ask.description.get();
 			} else if (mode === ChatModeKind.Edit) {
 				description = ChatMode.Edit.description.get();
@@ -88,6 +91,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 			let id: string;
 			switch (location) {
 				case ChatAgentLocation.Chat:
+					consoleObservableLogger.debug(`registerDefaultAgents(instantiationService=${instantiationService},location=${location},mode=${mode},context=${context},controller=${controller}): description → ${description}`);
 					if (mode === ChatModeKind.Ask) {
 						id = 'setup.chat';
 					} else if (mode === ChatModeKind.Edit) {
@@ -107,11 +111,13 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 					break;
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting registerDefaultAgents(instantiationService=${instantiationService},location=${location},mode=${mode},context=${context},controller=${controller})`);
 			return SetupAgent.doRegisterAgent(instantiationService, chatAgentService, id, `${defaultChat.provider.default.name} Copilot` /* Do NOT change, this hides the username altogether in Chat */, true, description, location, mode, context, controller);
 		});
 	}
 
 	static registerBuiltInAgents(instantiationService: IInstantiationService, context: ChatEntitlementContext, controller: Lazy<ChatSetupController>): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerBuiltInAgents(instantiationService=${instantiationService},context=${context},controller=${controller})`);
 		return instantiationService.invokeFunction(accessor => {
 			const chatAgentService = accessor.get(IChatAgentService);
 
@@ -166,9 +172,13 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 			extensionPublisherId: nullExtensionDescription.publisher
 		}));
 
+		consoleObservableLogger.debug(`doRegisterAgent(instantiationService=${instantiationService},chatAgentService=${chatAgentService},id=${id},name=${name},isDefault=${isDefault},description=${description},location=${location},mode=${mode},context=${context},controller=${controller}): disposables → ${disposables}`);
 		const agent = disposables.add(instantiationService.createInstance(SetupAgent, context, controller, location));
+		consoleObservableLogger.debug(`doRegisterAgent(instantiationService=${instantiationService},chatAgentService=${chatAgentService},id=${id},name=${name},isDefault=${isDefault},description=${description},location=${location},mode=${mode},context=${context},controller=${controller}): agent → ${agent}`);
 		disposables.add(chatAgentService.registerAgentImplementation(id, agent));
 		if (mode === ChatModeKind.Agent) {
+			consoleObservableLogger.debug(`>>> Entering doRegisterAgent(instantiationService=${instantiationService},chatAgentService=${chatAgentService},id=${id},name=${name},isDefault=${isDefault},description=${description},location=${location},mode=${mode},context=${context},controller=${controller})`);
+			consoleObservableLogger.debug(`<<< Exiting doRegisterAgent(instantiationService=${instantiationService},chatAgentService=${chatAgentService},id=${id},name=${name},isDefault=${isDefault},description=${description},location=${location},mode=${mode},context=${context},controller=${controller})`);
 			chatAgentService.updateAgent(id, { themeIcon: Codicon.tools });
 		}
 
@@ -203,6 +213,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		@ICommandService private readonly commandService: ICommandService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},controller=${controller},location=${location},instantiationService=${instantiationService},logService=${logService},telemetryService=${telemetryService},environmentService=${environmentService},workspaceTrustManagementService=${workspaceTrustManagementService},chatEntitlementService=${chatEntitlementService},viewsService=${viewsService},contextKeyService=${contextKeyService},outputService=${outputService},extensionsWorkbenchService=${extensionsWorkbenchService},commandService=${commandService})`);
 
 		this.registerCommands();
 	}
@@ -211,18 +222,24 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 
 		// Retry chat command
 		this._register(CommandsRegistry.registerCommand(SetupAgent.CHAT_RETRY_COMMAND_ID, async (accessor, sessionResource: URI) => {
+			consoleObservableLogger.debug('>>> Entering registerCommands()');
 			const hostService = accessor.get(IHostService);
 			const chatWidgetService = accessor.get(IChatWidgetService);
+			consoleObservableLogger.debug(`registerCommands(): hostService → ${hostService}`);
+			consoleObservableLogger.debug(`registerCommands(): chatWidgetService → ${chatWidgetService}`);
 
 			const widget = chatWidgetService.getWidgetBySessionResource(sessionResource);
+			consoleObservableLogger.debug(`registerCommands(): widget → ${widget}`);
 			await widget?.clear();
 
+			consoleObservableLogger.debug('<<< Exiting registerCommands()');
 			hostService.reload();
 		}));
 
 		// Show output command: execute extension state command if available, then show output channel
 		this._register(CommandsRegistry.registerCommand(SetupAgent.CHAT_SHOW_OUTPUT_COMMAND_ID, async (accessor) => {
 			const commandService = accessor.get(ICommandService);
+			consoleObservableLogger.debug(`registerCommands(): commandService → ${commandService}`);
 
 			if (defaultChat.outputExtensionStateCommand) {
 				// Command invocation may fail or is blocked by the extension activating
@@ -292,6 +309,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		try {
 			await this.doForwardRequestToChat(requestModel, progress, chatService, languageModelsService, chatAgentService, chatWidgetService, languageModelToolsService);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in forwardRequestToChat(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): ${(error as Error).message}`, error);
 			this.logService.error('[chat setup] Failed to forward request to chat', error);
 
 			progress({
@@ -307,6 +325,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		}
 
 		const forwardRequest = this.doForwardRequestToChatWhenReady(requestModel, progress, chatService, languageModelsService, chatAgentService, chatWidgetService, languageModelToolsService);
+		consoleObservableLogger.debug(`doForwardRequestToChat(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): forwardRequest → ${forwardRequest}`);
 		this.pendingForwardedRequests.set(requestModel.session.sessionResource, forwardRequest);
 
 		try {
@@ -322,11 +341,13 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		// This must run before the readiness event listeners are set up because
 		// updateRunningExtensions restarts all extension hosts.
 		const authExtensionReEnabled = await maybeEnableAuthExtension(this.extensionsWorkbenchService, this.logService);
+		consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): authExtensionReEnabled → ${authExtensionReEnabled}`);
 		if (authExtensionReEnabled) {
 			refreshTokens(this.commandService);
 		}
 
 		const widget = chatWidgetService.getWidgetBySessionResource(requestModel.session.sessionResource);
+		consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): widget → ${widget}`);
 		const modeInfo = widget?.input.currentModeInfo;
 
 		// We need a signal to know when we can resend the request to
@@ -335,8 +356,11 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 
 		let agentActivated = false;
 		let agentReady = false;
+		consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): agentReady → ${agentReady}`);
 		let languageModelReady = false;
+		consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): languageModelReady → ${languageModelReady}`);
 		let toolsModelReady = false;
+		consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): toolsModelReady → ${toolsModelReady}`);
 
 		markChatGlobal(ChatGlobalPerfMark.WillWaitForActivation);
 
@@ -348,10 +372,14 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		const whenLanguageModelReady = this.whenLanguageModelReady(languageModelsService, requestModel.modelId)?.then(() => languageModelReady = true);
 		if (!whenLanguageModelReady) {
 			languageModelReady = true;
+			consoleObservableLogger.debug(`>>> Entering whenLanguageModelReady(languageModelsService=${languageModelsService},modelId=${modelId})`);
+			consoleObservableLogger.debug(`<<< Exiting whenLanguageModelReady(languageModelsService=${languageModelsService},modelId=${modelId})`);
 		}
 		const whenToolsModelReady = this.whenToolsModelReady(languageModelToolsService, requestModel)?.then(() => toolsModelReady = true);
 		if (!whenToolsModelReady) {
 			toolsModelReady = true;
+			consoleObservableLogger.debug(`>>> Entering whenToolsModelReady(languageModelToolsService=${languageModelToolsService},requestModel=${requestModel})`);
+			consoleObservableLogger.debug(`<<< Exiting whenToolsModelReady(languageModelToolsService=${languageModelToolsService},requestModel=${requestModel})`);
 		}
 
 		if (whenLanguageModelReady instanceof Promise || whenAgentReady instanceof Promise || whenToolsModelReady instanceof Promise) {
@@ -363,7 +391,9 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 				});
 			}, 10000);
 
+			consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): timeoutHandle → ${timeoutHandle}`);
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): disposables → ${disposables}`);
 			disposables.add(toDisposable(() => clearTimeout(timeoutHandle)));
 			try {
 				const allReady = Promise.allSettled([
@@ -386,6 +416,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 						content: new MarkdownString(warningMessage)
 					});
 
+					consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): warningMessage → ${warningMessage}`);
 					// This means Chat is unhealthy and we cannot retry the
 					// request. Signal this to the outside via an event.
 					this._onUnresolvableError.fire();
@@ -401,6 +432,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 					}
 
 					const diagnosticInfo = this.computeDiagnosticInfo(agentActivated, agentReady, languageModelReady, toolsModelReady, requestModel, languageModelsService, chatAgentService, modeInfo);
+					consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): diagnosticInfo → ${diagnosticInfo}`);
 
 					this.logService.warn(`[chat setup] ${warningMessage}`, diagnosticInfo);
 
@@ -479,6 +511,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 					await allReady;
 
 					const recoveryDiagnosticInfo = this.computeDiagnosticInfo(agentActivated, agentReady, languageModelReady, toolsModelReady, requestModel, languageModelsService, chatAgentService, modeInfo);
+					consoleObservableLogger.debug(`doForwardRequestToChatWhenReady(requestModel=${requestModel},progress=${progress},chatService=${chatService},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService}): recoveryDiagnosticInfo → ${recoveryDiagnosticInfo}`);
 
 					this.logService.info('[chat setup] Chat setup timeout recovered', recoveryDiagnosticInfo);
 
@@ -542,14 +575,18 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		const panelAgentHasGuidance = () => chatViewsWelcomeRegistry.get().some(descriptor => this.contextKeyService.contextMatchesRules(descriptor.when));
 
 		if (panelAgentHasGuidance()) {
+			consoleObservableLogger.debug(`>>> Entering whenPanelAgentHasGuidance(disposables=${disposables})`);
+			consoleObservableLogger.debug(`<<< Exiting whenPanelAgentHasGuidance(disposables=${disposables})`);
 			return;
 		}
 
 		return new Promise<void>(resolve => {
 			let descriptorKeys: Set<string> = new Set();
 			const updateDescriptorKeys = () => {
+				consoleObservableLogger.debug('>>> Entering updateDescriptorKeys()');
 				const descriptors = chatViewsWelcomeRegistry.get();
 				descriptorKeys = new Set(descriptors.flatMap(d => d.when.keys()));
+				consoleObservableLogger.debug(`updateDescriptorKeys(): descriptors → ${descriptors}`);
 			};
 			updateDescriptorKeys();
 
@@ -563,6 +600,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 				onDidChangeRegistry,
 				onDidChangeRelevantContext
 			)(source => {
+				consoleObservableLogger.debug(`whenPanelAgentHasGuidance(disposables=${disposables}): onDidChangeRegistry → ${onDidChangeRegistry}`);
 				if (source === 'registry') {
 					updateDescriptorKeys();
 				}
@@ -576,11 +614,14 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 	private whenLanguageModelReady(languageModelsService: ILanguageModelsService, modelId: string | undefined): Promise<unknown> | void {
 		const hasModelForRequest = () => {
 			if (modelId) {
+				consoleObservableLogger.debug('>>> Entering hasModelForRequest()');
+				consoleObservableLogger.debug('<<< Exiting hasModelForRequest()');
 				return !!languageModelsService.lookupLanguageModel(modelId);
 			}
 
 			for (const id of languageModelsService.getLanguageModelIds()) {
 				const model = languageModelsService.lookupLanguageModel(id);
+				consoleObservableLogger.debug(`hasModelForRequest(): model → ${model}`);
 				if (model?.isDefaultForLocation[ChatAgentLocation.Chat]) {
 					return true;
 				}
@@ -598,6 +639,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 
 	private whenToolsModelReady(languageModelToolsService: ILanguageModelToolsService, requestModel: IChatRequestModel): Promise<unknown> | void {
 		const needsToolsModel = requestModel.message.parts.some(part => part instanceof ChatRequestToolPart);
+		consoleObservableLogger.debug(`whenToolsModelReady(languageModelToolsService=${languageModelToolsService},requestModel=${requestModel}): needsToolsModel → ${needsToolsModel}`);
 		if (!needsToolsModel) {
 			return; // No tools in this request, no need to check
 		}
@@ -623,11 +665,14 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 	private whenAgentReady(chatAgentService: IChatAgentService, mode: ChatModeKind | undefined): Promise<unknown> | void {
 		const defaultAgent = chatAgentService.getDefaultAgent(this.location, mode);
 		if (defaultAgent && !defaultAgent.isCore) {
+			consoleObservableLogger.debug(`>>> Entering whenAgentReady(chatAgentService=${chatAgentService},mode=${mode})`);
+			consoleObservableLogger.debug(`<<< Exiting whenAgentReady(chatAgentService=${chatAgentService},mode=${mode})`);
 			return; // we have a default agent from an extension!
 		}
 
 		return Event.toPromise(Event.filter(chatAgentService.onDidChangeAgents, () => {
 			const defaultAgent = chatAgentService.getDefaultAgent(this.location, mode);
+			consoleObservableLogger.debug(`whenAgentReady(chatAgentService=${chatAgentService},mode=${mode}): defaultAgent → ${defaultAgent}`);
 			return Boolean(defaultAgent && !defaultAgent.isCore);
 		}));
 	}
@@ -636,25 +681,35 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 		try {
 			await chatService.activateDefaultAgent(this.location);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering whenAgentActivated(chatService=${chatService})`);
 			this.logService.error(error);
+			consoleObservableLogger.error(`Exception in whenAgentActivated(chatService=${chatService}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting whenAgentActivated(chatService=${chatService})`);
 		}
 	}
 
 	private computeDiagnosticInfo(agentActivated: boolean, agentReady: boolean, languageModelReady: boolean, toolsModelReady: boolean, requestModel: IChatRequestModel, languageModelsService: ILanguageModelsService, chatAgentService: IChatAgentService, modeInfo: { kind?: ChatModeKind } | undefined) {
+		consoleObservableLogger.debug(`>>> Entering computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo})`);
 		const languageModelIds = languageModelsService.getLanguageModelIds();
 		let languageModelDefaultCount = 0;
+		consoleObservableLogger.debug(`computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo}): languageModelIds → ${languageModelIds}`);
 		for (const id of languageModelIds) {
 			const model = languageModelsService.lookupLanguageModel(id);
+			consoleObservableLogger.debug(`computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo}): model → ${model}`);
 			if (model?.isDefaultForLocation[ChatAgentLocation.Chat]) {
 				languageModelDefaultCount++;
 			}
 		}
 
 		const defaultAgent = chatAgentService.getDefaultAgent(this.location, modeInfo?.kind);
+		consoleObservableLogger.debug(`computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo}): defaultAgent → ${defaultAgent}`);
 		const contributedDefaultAgent = chatAgentService.getContributedDefaultAgent(this.location);
+		consoleObservableLogger.debug(`computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo}): contributedDefaultAgent → ${contributedDefaultAgent}`);
 		const chatViewPane = this.viewsService.getActiveViewWithId(ChatViewId) as ChatViewPane | undefined;
+		consoleObservableLogger.debug(`computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo}): chatViewPane → ${chatViewPane}`);
 		const matchingWelcomeView = chatViewPane?.getMatchingWelcomeView();
 
+		consoleObservableLogger.debug(`<<< Exiting computeDiagnosticInfo(agentActivated=${agentActivated},agentReady=${agentReady},languageModelReady=${languageModelReady},toolsModelReady=${toolsModelReady},requestModel=${requestModel},languageModelsService=${languageModelsService},chatAgentService=${chatAgentService},modeInfo=${modeInfo})`);
 		return {
 			agentActivated,
 			agentReady,
@@ -745,18 +800,24 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 
 	private replaceAgentInRequestModel(requestModel: IChatRequestModel, chatAgentService: IChatAgentService): IChatRequestModel {
 		const agentPart = requestModel.message.parts.find((r): r is ChatRequestAgentPart => r instanceof ChatRequestAgentPart);
+		consoleObservableLogger.debug(`replaceAgentInRequestModel(requestModel=${requestModel},chatAgentService=${chatAgentService}): agentPart → ${agentPart}`);
 		if (!agentPart) {
+			consoleObservableLogger.debug(`>>> Entering replaceAgentInRequestModel(requestModel=${requestModel},chatAgentService=${chatAgentService})`);
+			consoleObservableLogger.debug(`<<< Exiting replaceAgentInRequestModel(requestModel=${requestModel},chatAgentService=${chatAgentService})`);
 			return requestModel;
 		}
 
 		const agentId = agentPart.agent.id.replace(/setup\./, `${defaultChat.extensionId}.`.toLowerCase());
+		consoleObservableLogger.debug(`replaceAgentInRequestModel(requestModel=${requestModel},chatAgentService=${chatAgentService}): agentId → ${agentId}`);
 		const githubAgent = chatAgentService.getAgent(agentId);
+		consoleObservableLogger.debug(`replaceAgentInRequestModel(requestModel=${requestModel},chatAgentService=${chatAgentService}): githubAgent → ${githubAgent}`);
 		if (!githubAgent) {
 			return requestModel;
 		}
 
 		const newAgentPart = new ChatRequestAgentPart(agentPart.range, agentPart.editorRange, githubAgent);
 
+		consoleObservableLogger.debug(`replaceAgentInRequestModel(requestModel=${requestModel},chatAgentService=${chatAgentService}): newAgentPart → ${newAgentPart}`);
 		return new ChatRequestModel({
 			session: requestModel.session as ChatModel,
 			message: {
@@ -781,7 +842,10 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 
 	private replaceToolInRequestModel(requestModel: IChatRequestModel): IChatRequestModel {
 		const toolPart = requestModel.message.parts.find((r): r is ChatRequestToolPart => r instanceof ChatRequestToolPart);
+		consoleObservableLogger.debug(`replaceToolInRequestModel(requestModel=${requestModel}): toolPart → ${toolPart}`);
 		if (!toolPart) {
+			consoleObservableLogger.debug(`>>> Entering replaceToolInRequestModel(requestModel=${requestModel})`);
+			consoleObservableLogger.debug(`<<< Exiting replaceToolInRequestModel(requestModel=${requestModel})`);
 			return requestModel;
 		}
 
@@ -795,6 +859,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 			toolPart.icon
 		);
 
+		consoleObservableLogger.debug(`replaceToolInRequestModel(requestModel=${requestModel}): toolId → ${toolId}`);
 		const chatRequestToolEntry: IChatRequestToolEntry = {
 			id: toolId,
 			name: 'new',
@@ -803,6 +868,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 			value: undefined
 		};
 
+		consoleObservableLogger.debug(`replaceToolInRequestModel(requestModel=${requestModel}): newToolPart → ${newToolPart}`);
 		const variableData: IChatRequestVariableData = {
 			variables: [chatRequestToolEntry]
 		};
@@ -833,6 +899,7 @@ export class SetupAgent extends Disposable implements IChatAgentImplementation {
 export class SetupTool implements IToolImpl {
 
 	static registerTool(instantiationService: IInstantiationService, toolData: IToolData): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerTool(instantiationService=${instantiationService},toolData=${toolData})`);
 		return instantiationService.invokeFunction(accessor => {
 			const toolService = accessor.get(ILanguageModelToolsService);
 
@@ -851,10 +918,12 @@ export class SetupTool implements IToolImpl {
 			]
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting invoke(invocation=${invocation},countTokens=<redacted>,progress=${progress},token=<redacted>)`);
 		return result;
 	}
 
 	async prepareToolInvocation?(parameters: unknown, token: CancellationToken): Promise<IPreparedToolInvocation | undefined> {
+		consoleObservableLogger.debug(`<<< Exiting prepareToolInvocation(parameters=${parameters},token=<redacted>)`);
 		return undefined;
 	}
 }
@@ -862,12 +931,15 @@ export class SetupTool implements IToolImpl {
 export class AINewSymbolNamesProvider {
 
 	static registerProvider(instantiationService: IInstantiationService, context: ChatEntitlementContext, controller: Lazy<ChatSetupController>): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(instantiationService=${instantiationService},context=${context},controller=${controller})`);
 		return instantiationService.invokeFunction(accessor => {
 			const languageFeaturesService = accessor.get(ILanguageFeaturesService);
 
 			const provider = instantiationService.createInstance(AINewSymbolNamesProvider, context, controller);
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(instantiationService=${instantiationService},context=${context},controller=${controller})`);
 			return languageFeaturesService.newSymbolNamesProvider.register('*', provider);
 		});
+		consoleObservableLogger.debug(`>>> Entering registerProvider(instantiationService=${instantiationService})`);
 	}
 
 	constructor(
@@ -876,6 +948,7 @@ export class AINewSymbolNamesProvider {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IChatEntitlementService private readonly chatEntitlementService: IChatEntitlementService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(context=${context},controller=${controller},instantiationService=${instantiationService},chatEntitlementService=${chatEntitlementService})`);
 	}
 
 	async provideNewSymbolNames(model: ITextModel, range: IRange, triggerKind: NewSymbolNameTriggerKind, token: CancellationToken): Promise<NewSymbolName[] | undefined> {
@@ -903,6 +976,7 @@ export class ChatCodeActionsProvider {
 	constructor(
 		@IMarkerService private readonly markerService: IMarkerService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(markerService=${markerService})`);
 	}
 
 	async provideCodeActions(model: ITextModel, range: Range | Selection): Promise<CodeActionList | undefined> {
@@ -913,13 +987,17 @@ export class ChatCodeActionsProvider {
 		let generateOrModifyTitle: string | undefined;
 		let generateOrModifyCommand: Command | undefined;
 		if (range.isEmpty()) {
+			consoleObservableLogger.debug(`>>> Entering provideCodeActions(model=${model},range=${range})`);
 			const textAtLine = model.getLineContent(range.startLineNumber);
 			if (/^\s*$/.test(textAtLine)) {
+				consoleObservableLogger.debug(`provideCodeActions(model=${model},range=${range}): textAtLine → ${textAtLine}`);
 				generateOrModifyTitle = localize('generate', "Generate");
 				generateOrModifyCommand = AICodeActionsHelper.generate(range);
+			consoleObservableLogger.debug(`<<< Exiting provideCodeActions(model=${model},range=${range})`);
 			}
 		} else {
 			const textInSelection = model.getValueInRange(range);
+			consoleObservableLogger.debug(`provideCodeActions(model=${model},range=${range}): textInSelection → ${textInSelection}`);
 			if (!/^\s*$/.test(textInSelection)) {
 				generateOrModifyTitle = localize('modify', "Modify");
 				generateOrModifyCommand = AICodeActionsHelper.modify(range);
@@ -936,6 +1014,7 @@ export class ChatCodeActionsProvider {
 		}
 
 		const markers = AICodeActionsHelper.warningOrErrorMarkersAtRange(this.markerService, model.uri, range);
+		consoleObservableLogger.debug(`provideCodeActions(model=${model},range=${range}): markers → ${markers}`);
 		if (markers.length > 0) {
 
 			// "Fix" if there are diagnostics in the range
@@ -967,12 +1046,16 @@ export class ChatCodeActionsProvider {
 export class AICodeActionsHelper {
 
 	static warningOrErrorMarkersAtRange(markerService: IMarkerService, resource: URI, range: Range | Selection): IMarker[] {
+		consoleObservableLogger.debug(`>>> Entering warningOrErrorMarkersAtRange(markerService=${markerService},resource=${resource},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting warningOrErrorMarkersAtRange(markerService=${markerService},resource=${resource},range=${range})`);
 		return markerService
 			.read({ resource, severities: MarkerSeverity.Error | MarkerSeverity.Warning })
 			.filter(marker => range.startLineNumber <= marker.endLineNumber && range.endLineNumber >= marker.startLineNumber);
 	}
 
 	static modify(range: Range): Command {
+		consoleObservableLogger.debug(`>>> Entering modify(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting modify(range=${range})`);
 		return {
 			id: INLINE_CHAT_START,
 			title: localize('modify', "Modify"),
@@ -987,6 +1070,8 @@ export class AICodeActionsHelper {
 	}
 
 	static generate(range: Range): Command {
+		consoleObservableLogger.debug(`>>> Entering generate(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting generate(range=${range})`);
 		return {
 			id: INLINE_CHAT_START,
 			title: localize('generate', "Generate"),
@@ -1001,10 +1086,14 @@ export class AICodeActionsHelper {
 	}
 
 	private static rangeToSelection(range: Range): ISelection {
+		consoleObservableLogger.debug(`>>> Entering rangeToSelection(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting rangeToSelection(range=${range})`);
 		return new Selection(range.startLineNumber, range.startColumn, range.endLineNumber, range.endColumn);
 	}
 
 	static explainMarkers(markers: IMarker[]): Command {
+		consoleObservableLogger.debug(`>>> Entering explainMarkers(markers=${markers})`);
+		consoleObservableLogger.debug(`<<< Exiting explainMarkers(markers=${markers})`);
 		return {
 			id: CHAT_OPEN_ACTION_ID,
 			title: localize('explain', "Explain"),
@@ -1018,6 +1107,8 @@ export class AICodeActionsHelper {
 	}
 
 	static fixMarkers(markers: IMarker[], range: Range): Command {
+		consoleObservableLogger.debug(`>>> Entering fixMarkers(markers=${markers},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting fixMarkers(markers=${markers},range=${range})`);
 		return {
 			id: INLINE_CHAT_START,
 			title: localize('fix', "Fix"),

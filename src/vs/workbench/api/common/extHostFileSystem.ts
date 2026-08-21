@@ -10,6 +10,7 @@ import * as files from '../../../platform/files/common/files.js';
 import { IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { FileChangeType } from './extHostTypes.js';
 import * as typeConverter from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtHostLanguageFeatures } from './extHostLanguageFeatures.js';
 import { State, StateMachine, LinkComputer, Edge } from '../../../editor/common/languages/linkComputer.js';
 import { commonPrefixLength } from '../../../base/common/strings.js';
@@ -25,34 +26,44 @@ class FsLinkProvider {
 	private _stateMachine?: StateMachine;
 
 	add(scheme: string): void {
+		consoleObservableLogger.debug(`>>> Entering add(scheme=${scheme})`);
 		this._stateMachine = undefined;
 		this._schemes.push(scheme);
+		consoleObservableLogger.debug(`add(scheme=${scheme}): this._stateMachine → ${this._stateMachine}`);
 	}
 
 	delete(scheme: string): void {
 		const idx = this._schemes.indexOf(scheme);
+		consoleObservableLogger.debug(`delete(scheme=${scheme}): idx → ${idx}`);
 		if (idx >= 0) {
+			consoleObservableLogger.debug(`>>> Entering delete(scheme=${scheme})`);
 			this._schemes.splice(idx, 1);
 			this._stateMachine = undefined;
+			consoleObservableLogger.debug(`delete(scheme=${scheme}): this._stateMachine → ${this._stateMachine}`);
 		}
 	}
 
 	private _initStateMachine(): void {
 		if (!this._stateMachine) {
+		consoleObservableLogger.debug('>>> Entering _initStateMachine()');
 
 			// sort and compute common prefix with previous scheme
 			// then build state transitions based on the data
 			const schemes = this._schemes.sort();
+			consoleObservableLogger.debug(`_initStateMachine(): schemes → ${schemes}`);
 			const edges: Edge[] = [];
 			let prevScheme: string | undefined;
 			let prevState: State;
 			let lastState = State.LastKnownState;
+			consoleObservableLogger.debug(`_initStateMachine(): lastState → ${lastState}`);
 			let nextState = State.LastKnownState;
+			consoleObservableLogger.debug(`_initStateMachine(): nextState → ${nextState}`);
 			for (const scheme of schemes) {
 
 				// skip the common prefix of the prev scheme
 				// and continue with its last state
 				let pos = !prevScheme ? 0 : commonPrefixLength(prevScheme, scheme);
+				consoleObservableLogger.debug(`_initStateMachine(): pos → ${pos}`);
 				if (pos === 0) {
 					prevState = State.Start;
 				} else {
@@ -84,6 +95,7 @@ class FsLinkProvider {
 			edges.push([State.AfterColon, CharCode.Slash, State.End]);
 
 			this._stateMachine = new StateMachine(edges);
+			consoleObservableLogger.debug('<<< Exiting _initStateMachine()');
 		}
 	}
 
@@ -93,14 +105,19 @@ class FsLinkProvider {
 		const result: vscode.DocumentLink[] = [];
 		const links = LinkComputer.computeLinks({
 			getLineContent(lineNumber: number): string {
+				consoleObservableLogger.debug(`>>> Entering getLineContent(lineNumber=${lineNumber})`);
+				consoleObservableLogger.debug(`<<< Exiting getLineContent(lineNumber=${lineNumber})`);
 				return document.lineAt(lineNumber - 1).text;
 			},
 			getLineCount(): number {
+				consoleObservableLogger.debug('>>> Entering getLineCount()');
+				consoleObservableLogger.debug('<<< Exiting getLineCount()');
 				return document.lineCount;
 			}
 		}, this._stateMachine);
 
 		for (const link of links) {
+			consoleObservableLogger.debug(`>>> Entering provideDocumentLinks(document=${document})`);
 			const docLink = typeConverter.DocumentLink.to(link);
 			if (docLink.target) {
 				result.push(docLink);
@@ -122,14 +139,19 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 	private _handlePool: number = 0;
 
 	constructor(mainContext: IMainContext, private _extHostLanguageFeatures: ExtHostLanguageFeatures) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},ExtHostLanguageFeatures=${ExtHostLanguageFeatures})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadFileSystem);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext},ExtHostLanguageFeatures=${ExtHostLanguageFeatures})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._linkProviderRegistration?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	registerFileSystemProvider(extension: IExtensionDescription, scheme: string, provider: vscode.FileSystemProvider, options: { isCaseSensitive?: boolean; isReadonly?: boolean | vscode.MarkdownString } = {}) {
+	consoleObservableLogger.debug(`>>> Entering registerFileSystemProvider(extension=${extension},scheme=${scheme},provider=${provider},options=${options})`);
 
 		// validate the given provider is complete
 		ExtHostFileSystem._validateFileSystemProvider(provider);
@@ -209,6 +231,7 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 			this._proxy.$onFileSystemChange(handle, mapped);
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting registerFileSystemProvider(extension=${extension},scheme=${scheme},provider=${provider},options=${options})`);
 		return toDisposable(() => {
 			subscription.dispose();
 			this._linkProvider.delete(scheme);
@@ -219,6 +242,7 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 	}
 
 	private static _validateFileSystemProvider(provider: vscode.FileSystemProvider) {
+		consoleObservableLogger.debug(`>>> Entering _validateFileSystemProvider(provider=${provider})`);
 		if (!provider) {
 			throw new Error('MISSING provider');
 		}
@@ -244,12 +268,15 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 			throw new Error('Provider does NOT implement delete');
 		}
 		if (typeof provider.rename !== 'function') {
+			consoleObservableLogger.debug(`<<< Exiting _validateFileSystemProvider(provider=${provider})`);
 			throw new Error('Provider does NOT implement rename');
 		}
 	}
 
 	private static _asIStat(stat: vscode.FileStat): files.IStat {
+		consoleObservableLogger.debug(`>>> Entering _asIStat(stat=${stat})`);
 		const { type, ctime, mtime, size, permissions } = stat;
+		consoleObservableLogger.debug(`<<< Exiting _asIStat(stat=${stat})`);
 		return { type, ctime, mtime, size, permissions };
 	}
 
@@ -292,13 +319,17 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 	$watch(handle: number, session: number, resource: UriComponents, opts: files.IWatchOptions): void {
 		const subscription = this._getFsProvider(handle).watch(URI.revive(resource), opts);
 		this._watches.set(session, subscription);
+		consoleObservableLogger.debug(`<<< Exiting $watch(handle=${handle},session=${session},resource=${resource},opts=${opts})`);
 	}
 
 	$unwatch(_handle: number, session: number): void {
 		const subscription = this._watches.get(session);
+		consoleObservableLogger.debug(`$unwatch(_handle=${_handle},session=${session}): subscription → ${subscription}`);
 		if (subscription) {
+			consoleObservableLogger.debug(`>>> Entering $unwatch(_handle=${_handle},session=${session})`);
 			subscription.dispose();
 			this._watches.delete(session);
+			consoleObservableLogger.debug(`<<< Exiting $unwatch(_handle=${_handle},session=${session})`);
 		}
 	}
 
@@ -325,6 +356,7 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 		}
 		const data = VSBuffer.alloc(length);
 		return Promise.resolve(provider.read(fd, pos, data.buffer, 0, length)).then(read => {
+		consoleObservableLogger.debug(`<<< Exiting $read(handle=${handle},fd=${fd},pos=${pos},length=${length})`);
 			return data.slice(0, read); // don't send zeros
 		});
 	}
@@ -339,9 +371,14 @@ export class ExtHostFileSystem implements ExtHostFileSystemShape {
 
 	private _getFsProvider(handle: number): vscode.FileSystemProvider {
 		const provider = this._fsProvider.get(handle);
+		consoleObservableLogger.debug(`_getFsProvider(handle=${handle}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering _getFsProvider(handle=${handle})`);
 			const err = new Error();
 			err.name = 'ENOPRO';
+			consoleObservableLogger.debug(`_getFsProvider(handle=${handle}): err → ${err}`);
+			consoleObservableLogger.debug(`_getFsProvider(handle=${handle}): err.name → ${err.name}`);
+			consoleObservableLogger.debug(`_getFsProvider(handle=${handle}): err.message → ${err.message}`);
 			err.message = `no provider`;
 			throw err;
 		}

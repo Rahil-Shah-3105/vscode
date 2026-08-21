@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -78,11 +79,15 @@ export interface INotebookOutputActionContext extends INotebookCellActionContext
 
 export function getContextFromActiveEditor(editorService: IEditorService): INotebookActionContext | undefined {
 	const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+	consoleObservableLogger.debug(`getContextFromActiveEditor(editorService=${editorService}): editor → ${editor}`);
 	if (!editor || !editor.hasModel()) {
+		consoleObservableLogger.debug(`>>> Entering getContextFromActiveEditor(editorService=${editorService})`);
+		consoleObservableLogger.debug(`<<< Exiting getContextFromActiveEditor(editorService=${editorService})`);
 		return;
 	}
 
 	const activeCell = editor.getActiveCell();
+	consoleObservableLogger.debug(`getContextFromActiveEditor(editorService=${editorService}): activeCell → ${activeCell}`);
 	const selectedCells = editor.getSelectionViewModels();
 	return {
 		cell: activeCell,
@@ -92,10 +97,14 @@ export function getContextFromActiveEditor(editorService: IEditorService): INote
 }
 
 function getWidgetFromUri(accessor: ServicesAccessor, uri: URI) {
+	consoleObservableLogger.debug(`>>> Entering getWidgetFromUri(accessor=${accessor},uri=${uri})`);
 	const notebookEditorService = accessor.get(INotebookEditorService);
 	const widget = notebookEditorService.listNotebookEditors().find(widget => widget.hasModel() && widget.textModel.uri.toString() === uri.toString());
+	consoleObservableLogger.debug(`getWidgetFromUri(accessor=${accessor},uri=${uri}): notebookEditorService → ${notebookEditorService}`);
+	consoleObservableLogger.debug(`getWidgetFromUri(accessor=${accessor},uri=${uri}): widget → ${widget}`);
 
 	if (widget && widget.hasModel()) {
+	consoleObservableLogger.debug(`<<< Exiting getWidgetFromUri(accessor=${accessor},uri=${uri})`);
 		return widget;
 	}
 
@@ -103,10 +112,13 @@ function getWidgetFromUri(accessor: ServicesAccessor, uri: URI) {
 }
 
 export function getContextFromUri(accessor: ServicesAccessor, context?: any) {
+	consoleObservableLogger.debug(`>>> Entering getContextFromUri(accessor=${accessor},context=${context})`);
 	const uri = URI.revive(context);
 
+	consoleObservableLogger.debug(`getContextFromUri(accessor=${accessor},context=${context}): uri → ${uri}`);
 	if (uri) {
 		const widget = getWidgetFromUri(accessor, uri);
+		consoleObservableLogger.debug(`getContextFromUri(accessor=${accessor},context=${context}): widget → ${widget}`);
 
 		if (widget) {
 			return {
@@ -115,10 +127,12 @@ export function getContextFromUri(accessor: ServicesAccessor, context?: any) {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getContextFromUri(accessor=${accessor},context=${context})`);
 	return undefined;
 }
 
 export function findTargetCellEditor(context: INotebookCellActionContext, targetCell: ICellViewModel) {
+	consoleObservableLogger.debug(`>>> Entering findTargetCellEditor(context=${context},targetCell=${targetCell})`);
 	let foundEditor: ICodeEditor | undefined = undefined;
 	for (const [, codeEditor] of context.notebookEditor.codeEditors) {
 		if (isEqual(codeEditor.getModel()?.uri, targetCell.uri)) {
@@ -127,13 +141,16 @@ export function findTargetCellEditor(context: INotebookCellActionContext, target
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting findTargetCellEditor(context=${context},targetCell=${targetCell})`);
 	return foundEditor;
 }
 
 export abstract class NotebookAction extends Action2 {
 	constructor(desc: IAction2Options) {
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
 		if (desc.f1 !== false) {
 			desc.f1 = false;
+			consoleObservableLogger.debug(`constructor(desc=${desc}): desc.f1 → ${desc.f1}`);
 			const f1Menu = {
 				id: MenuId.CommandPalette,
 				when: ContextKeyExpr.or(NOTEBOOK_IS_ACTIVE_EDITOR, INTERACTIVE_WINDOW_IS_ACTIVE_EDITOR, REPL_NOTEBOOK_IS_ACTIVE_EDITOR)
@@ -152,17 +169,23 @@ export abstract class NotebookAction extends Action2 {
 		}
 
 		desc.category = NOTEBOOK_ACTIONS_CATEGORY;
+		consoleObservableLogger.debug(`constructor(desc=${desc}): desc.category → ${desc.category}`);
 
 		super(desc);
+		consoleObservableLogger.debug(`<<< Exiting constructor(desc=${desc})`);
 	}
 
 	async run(accessor: ServicesAccessor, context?: any, ...additionalArgs: any[]): Promise<void> {
 		sendEntryTelemetry(accessor, this.desc.id, context);
 
 		if (!this.isNotebookActionContext(context)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context},additionalArgs=${additionalArgs})`);
 			context = this.getEditorContextFromArgsOrActive(accessor, context, ...additionalArgs);
 			if (!context) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context},additionalArgs=${additionalArgs}): context → ${context}`);
 				return;
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context},additionalArgs=${additionalArgs})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},additionalArgs=${additionalArgs})`);
 			}
 		}
 
@@ -172,10 +195,14 @@ export abstract class NotebookAction extends Action2 {
 	abstract runWithContext(accessor: ServicesAccessor, context: INotebookActionContext): Promise<void>;
 
 	private isNotebookActionContext(context?: unknown): context is INotebookActionContext {
+		consoleObservableLogger.debug(`>>> Entering isNotebookActionContext(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting isNotebookActionContext(context=${context})`);
 		return !!context && !!(context as INotebookActionContext).notebookEditor;
 	}
 
 	getEditorContextFromArgsOrActive(accessor: ServicesAccessor, context?: any, ...additionalArgs: any[]): INotebookActionContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditorContextFromArgsOrActive(accessor=${accessor},context=${context},additionalArgs=${additionalArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorContextFromArgsOrActive(accessor=${accessor},context=${context},additionalArgs=${additionalArgs})`);
 		return getContextFromActiveEditor(accessor.get(IEditorService));
 	}
 }
@@ -208,6 +235,8 @@ export abstract class NotebookMultiCellAction extends Action2 {
 	}
 
 	parseArgs(accessor: ServicesAccessor, ...args: unknown[]): INotebookCommandContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering parseArgs(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting parseArgs(accessor=${accessor},args=${args})`);
 		return undefined;
 	}
 
@@ -252,10 +281,14 @@ export abstract class NotebookMultiCellAction extends Action2 {
 
 export abstract class NotebookCellAction<T = INotebookCellActionContext> extends NotebookAction {
 	protected isCellActionContext(context?: unknown): context is INotebookCellActionContext {
+		consoleObservableLogger.debug(`>>> Entering isCellActionContext(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting isCellActionContext(context=${context})`);
 		return !!context && !!(context as INotebookCellActionContext).notebookEditor && !!(context as INotebookCellActionContext).cell;
 	}
 
 	protected getCellContextFromArgs(accessor: ServicesAccessor, context?: T, ...additionalArgs: any[]): INotebookCellActionContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCellContextFromArgs(accessor=${accessor},context=${context},additionalArgs=${additionalArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellContextFromArgs(accessor=${accessor},context=${context},additionalArgs=${additionalArgs})`);
 		return undefined;
 	}
 
@@ -290,8 +323,10 @@ interface IMultiCellArgs {
 }
 
 function sendEntryTelemetry(accessor: ServicesAccessor, id: string, context?: any) {
+	consoleObservableLogger.debug(`>>> Entering sendEntryTelemetry(accessor=${accessor},id=${id},context=${context})`);
 	if (context) {
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`sendEntryTelemetry(accessor=${accessor},id=${id},context=${context}): telemetryService → ${telemetryService}`);
 		if (context.source) {
 			telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: id, from: context.source });
 		} else if (URI.isUri(context)) {
@@ -301,19 +336,25 @@ function sendEntryTelemetry(accessor: ServicesAccessor, id: string, context?: an
 		} else {
 			const from = isCellToolbarContext(context) ? 'cellToolbar' : (isEditorCommandsContext(context) ? 'editorToolbar' : 'other');
 			telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: id, from: from });
+			consoleObservableLogger.debug(`sendEntryTelemetry(accessor=${accessor},id=${id},context=${context}): from → ${from}`);
 		}
 	}
 }
 
 function isCellToolbarContext(context?: unknown): context is INotebookCellToolbarActionContext {
+	consoleObservableLogger.debug(`>>> Entering isCellToolbarContext(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isCellToolbarContext(context=${context})`);
 	return !!context && !!(context as INotebookActionContext).notebookEditor && (context as INotebookActionContext & { $mid: MarshalledId }).$mid === MarshalledId.NotebookCellActionContext;
 }
 
 function isMultiCellArgs(arg: unknown): arg is IMultiCellArgs {
 	if (arg === undefined) {
+		consoleObservableLogger.debug(`>>> Entering isMultiCellArgs(arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting isMultiCellArgs(arg=${arg})`);
 		return false;
 	}
 	const ranges = (arg as IMultiCellArgs).ranges;
+	consoleObservableLogger.debug(`isMultiCellArgs(arg=${arg}): ranges → ${ranges}`);
 	if (!ranges) {
 		return false;
 	}
@@ -324,6 +365,7 @@ function isMultiCellArgs(arg: unknown): arg is IMultiCellArgs {
 
 	if ((arg as IMultiCellArgs).document) {
 		const uri = URI.revive((arg as IMultiCellArgs).document);
+		consoleObservableLogger.debug(`isMultiCellArgs(arg=${arg}): uri → ${uri}`);
 
 		if (!uri) {
 			return false;
@@ -335,12 +377,16 @@ function isMultiCellArgs(arg: unknown): arg is IMultiCellArgs {
 
 export function getEditorFromArgsOrActivePane(accessor: ServicesAccessor, context?: UriComponents): IActiveNotebookEditor | undefined {
 	const editorFromUri = getContextFromUri(accessor, context)?.notebookEditor;
+	consoleObservableLogger.debug(`getEditorFromArgsOrActivePane(accessor=${accessor},context=${context}): editorFromUri → ${editorFromUri}`);
 
 	if (editorFromUri) {
+		consoleObservableLogger.debug(`>>> Entering getEditorFromArgsOrActivePane(accessor=${accessor},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorFromArgsOrActivePane(accessor=${accessor},context=${context})`);
 		return editorFromUri;
 	}
 
 	const editor = getNotebookEditorFromEditorPane(accessor.get(IEditorService).activeEditorPane);
+	consoleObservableLogger.debug(`getEditorFromArgsOrActivePane(accessor=${accessor},context=${context}): editor → ${editor}`);
 	if (!editor || !editor.hasModel()) {
 		return;
 	}
@@ -352,6 +398,7 @@ export function parseMultiCellExecutionArgs(accessor: ServicesAccessor, ...args:
 	const firstArg = args[0];
 
 	if (isMultiCellArgs(firstArg)) {
+		consoleObservableLogger.debug(`>>> Entering parseMultiCellExecutionArgs(accessor=${accessor},args=${args})`);
 		const editor = getEditorFromArgsOrActivePane(accessor, firstArg.document);
 		if (!editor) {
 			return;
@@ -359,6 +406,7 @@ export function parseMultiCellExecutionArgs(accessor: ServicesAccessor, ...args:
 
 		const ranges = firstArg.ranges;
 		const selectedCells = ranges.map(range => editor.getCellsInRange(range).slice(0)).flat();
+		consoleObservableLogger.debug(`parseMultiCellExecutionArgs(accessor=${accessor},args=${args}): selectedCells → ${selectedCells}`);
 		const autoReveal = firstArg.autoReveal;
 		return {
 			ui: false,
@@ -373,6 +421,7 @@ export function parseMultiCellExecutionArgs(accessor: ServicesAccessor, ...args:
 		// cellRange, document
 		const secondArg = args[1];
 		const editor = getEditorFromArgsOrActivePane(accessor, secondArg);
+		consoleObservableLogger.debug(`parseMultiCellExecutionArgs(accessor=${accessor},args=${args}): editor → ${editor}`);
 		if (!editor) {
 			return;
 		}
@@ -386,6 +435,7 @@ export function parseMultiCellExecutionArgs(accessor: ServicesAccessor, ...args:
 
 	// let's just execute the active cell
 	const context = getContextFromActiveEditor(accessor.get(IEditorService));
+	consoleObservableLogger.debug(`parseMultiCellExecutionArgs(accessor=${accessor},args=${args}): context → ${context}`);
 	return context ? {
 		ui: false,
 		notebookEditor: context.notebookEditor,

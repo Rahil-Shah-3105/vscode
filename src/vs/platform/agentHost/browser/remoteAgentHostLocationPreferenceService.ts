@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,7 +19,11 @@ export const REMOTE_AGENT_HOST_LOCATION_PREFERENCE_STORAGE_KEY = 'remoteAgentHos
  */
 export function parseRemoteAgentHostLocationPreferences(raw: string | undefined): Map<string, RemoteAgentHostLocationPreference> {
 	const preferences = new Map<string, RemoteAgentHostLocationPreference>();
+	consoleObservableLogger.debug(`parseRemoteAgentHostLocationPreferences(raw=${raw}): preferences → ${preferences}`);
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseRemoteAgentHostLocationPreferences(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseRemoteAgentHostLocationPreferences(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseRemoteAgentHostLocationPreferences(raw=${raw})`);
 		return preferences;
 	}
 
@@ -54,23 +59,32 @@ export class RemoteAgentHostLocationPreferenceService extends Disposable impleme
 	}
 
 	getPreference(hostKey: string): RemoteAgentHostLocationPreference | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPreference(hostKey=${hostKey})`);
+		consoleObservableLogger.debug(`<<< Exiting getPreference(hostKey=${hostKey})`);
 		return this._readPreferences().get(hostKey);
 	}
 
 	setPreference(hostKey: string, preference: RemoteAgentHostLocationPreference): void {
+		consoleObservableLogger.debug(`>>> Entering setPreference(hostKey=${hostKey},preference=${preference})`);
 		const preferences = this._readPreferences();
+		consoleObservableLogger.debug(`setPreference(hostKey=${hostKey},preference=${preference}): preferences → ${preferences}`);
 		preferences.set(hostKey, preference);
 		this._writePreferences(preferences);
 		this._onDidChangePreference.fire(hostKey);
+		consoleObservableLogger.debug(`<<< Exiting setPreference(hostKey=${hostKey},preference=${preference})`);
 	}
 
 	private _readPreferences(): Map<string, RemoteAgentHostLocationPreference> {
+		consoleObservableLogger.debug('>>> Entering _readPreferences()'); const _start = Date.now();
+		consoleObservableLogger.info(`_readPreferences(): API call took ${Date.now() - _start} ms`);
 		return parseRemoteAgentHostLocationPreferences(this._storageService.get(REMOTE_AGENT_HOST_LOCATION_PREFERENCE_STORAGE_KEY, StorageScope.APPLICATION));
 	}
 
 	private _writePreferences(preferences: Map<string, RemoteAgentHostLocationPreference>): void {
 		if (preferences.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _writePreferences(preferences=${preferences})`);
 			this._storageService.remove(REMOTE_AGENT_HOST_LOCATION_PREFERENCE_STORAGE_KEY, StorageScope.APPLICATION);
+			consoleObservableLogger.debug(`<<< Exiting _writePreferences(preferences=${preferences})`);
 			return;
 		}
 		this._storageService.store(

@@ -8,6 +8,7 @@ import type { IRequestService } from '../../request/common/request.js';
 import type { ICommonProperties } from '../../telemetry/common/telemetry.js';
 import { OneDataSystemAppender } from '../../telemetry/node/1dsAppender.js';
 import type { IAgentHostInternalTelemetryContext, IAgentHostInternalTelemetrySink, TelemetryMeasurements, TelemetryProps } from './agentHostRestrictedTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // Public instrumentation key shipped as internalLargeStorageAriaKey in extensions/copilot/package.json.
 const INTERNAL_LARGE_STORAGE_ARIA_KEY = 'ec712b3202c5462fb6877acae7f1f9d7-c19ad55e-3e3c-4f99-984b-827f6d95bd9e-6917';
@@ -28,9 +29,12 @@ interface IAgentHostInternalTelemetrySenderOptions {
 
 function getInternalCommonProperties(commonProperties: ICommonProperties | undefined, extensionVersion: string | undefined): ICommonProperties | undefined {
 	if (!commonProperties) {
+		consoleObservableLogger.debug(`>>> Entering getInternalCommonProperties(commonProperties=${commonProperties},extensionVersion=${extensionVersion})`);
+		consoleObservableLogger.debug(`<<< Exiting getInternalCommonProperties(commonProperties=${commonProperties},extensionVersion=${extensionVersion})`);
 		return undefined;
 	}
 	const result = Object.create(null) as ICommonProperties;
+	consoleObservableLogger.debug(`getInternalCommonProperties(commonProperties=${commonProperties},extensionVersion=${extensionVersion}): result → ${result}`);
 	Object.defineProperties(result, Object.getOwnPropertyDescriptors(commonProperties));
 	result['common.extname'] = INTERNAL_EXTENSION_ID;
 	result['common.extversion'] = extensionVersion;
@@ -45,7 +49,9 @@ class InternalTelemetryAppender extends Disposable {
 
 	constructor(readonly appender: IInternalTelemetryAppender) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IInternalTelemetryAppender=${IInternalTelemetryAppender})`);
 		this._register(toDisposable(() => { void appender.flush(); }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(IInternalTelemetryAppender=${IInternalTelemetryAppender})`);
 	}
 }
 
@@ -61,15 +67,20 @@ export class AgentHostInternalTelemetrySender extends Disposable implements IAge
 	setContext(context: IAgentHostInternalTelemetryContext | undefined): void {
 		this._context = context?.isInternal ? context : undefined;
 		if (!this._context) {
+			consoleObservableLogger.debug(`>>> Entering setContext(context=${context})`);
 			this._appender.clear();
 			return;
 		}
 		const createAppender = this._options.createAppender ?? ((requestService, commonProperties) => new OneDataSystemAppender(requestService, true, INTERNAL_EVENT_PREFIX, commonProperties ?? null, INTERNAL_LARGE_STORAGE_ARIA_KEY));
+		consoleObservableLogger.debug(`setContext(context=${context}): this._context → ${this._context}`);
+		consoleObservableLogger.debug(`setContext(context=${context}): createAppender → ${createAppender}`);
 		this._appender.value ??= new InternalTelemetryAppender(createAppender(this._options.requestService, getInternalCommonProperties(this._options.commonProperties, this._options.extensionVersion), INTERNAL_EVENT_PREFIX));
 	}
 
 	send(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (!this._context) {
+			consoleObservableLogger.debug(`>>> Entering send(eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting send(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		this.sendForContext(this._context, eventName, properties, measurements);
@@ -77,6 +88,8 @@ export class AgentHostInternalTelemetrySender extends Disposable implements IAge
 
 	sendForContext(context: IAgentHostInternalTelemetryContext, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (!context.isInternal) {
+			consoleObservableLogger.debug(`>>> Entering sendForContext(context=${context},eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting sendForContext(context=${context},eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		const createAppender = this._options.createAppender ?? ((requestService, commonProperties) => new OneDataSystemAppender(requestService, true, INTERNAL_EVENT_PREFIX, commonProperties ?? null, INTERNAL_LARGE_STORAGE_ARIA_KEY));

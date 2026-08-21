@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -433,20 +434,27 @@ class KeyCodeStrMap {
 	public _strToKeyCode: { [str: string]: KeyCode };
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._keyCodeToStr = [];
 		this._strToKeyCode = Object.create(null);
 	}
 
 	define(keyCode: KeyCode, str: string): void {
+		consoleObservableLogger.debug(`>>> Entering define(keyCode=${keyCode},str=${str})`);
 		this._keyCodeToStr[keyCode] = str;
 		this._strToKeyCode[str.toLowerCase()] = keyCode;
+		consoleObservableLogger.debug(`<<< Exiting define(keyCode=${keyCode},str=${str})`);
 	}
 
 	keyCodeToStr(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering keyCodeToStr(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting keyCodeToStr(keyCode=${keyCode})`);
 		return this._keyCodeToStr[keyCode];
 	}
 
 	strToKeyCode(str: string): KeyCode {
+		consoleObservableLogger.debug(`>>> Entering strToKeyCode(str=${str})`);
+		consoleObservableLogger.debug(`<<< Exiting strToKeyCode(str=${str})`);
 		return this._strToKeyCode[str.toLowerCase()] || KeyCode.Unknown;
 	}
 }
@@ -486,11 +494,13 @@ for (let i = 0; i <= KeyCode.MAX_VALUE; i++) {
 }
 
 (function () {
+consoleObservableLogger.debug('>>> Entering function()');
 
 	// See https://msdn.microsoft.com/en-us/library/windows/desktop/dd375731(v=vs.85).aspx
 	// See https://github.com/microsoft/node-native-keymap/blob/88c0b0e5/deps/chromium/keyboard_codes_win.h
 
 	const empty = '';
+	consoleObservableLogger.debug(`function(): empty → ${empty}`);
 	type IMappingEntry = [0 | 1, ScanCode, string, KeyCode, string, number, string, string, string];
 	const mappings: IMappingEntry[] = [
 		// immutable, scanCode, scanCodeStr, keyCode, keyCodeStr, eventKeyCode, vkey, usUserSettingsLabel, generalUserSettingsLabel
@@ -766,28 +776,40 @@ for (let i = 0; i <= KeyCode.MAX_VALUE; i++) {
 	// Manually added due to the exclusion above (due to duplication with NumpadEnter)
 	IMMUTABLE_KEY_CODE_TO_CODE[KeyCode.Enter] = ScanCode.Enter;
 
+consoleObservableLogger.debug('<<< Exiting function()');
 })();
 
 export namespace KeyCodeUtils {
 	export function toString(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering toString(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting toString(keyCode=${keyCode})`);
 		return uiMap.keyCodeToStr(keyCode);
 	}
 	export function fromString(key: string): KeyCode {
+		consoleObservableLogger.debug(`>>> Entering fromString(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting fromString(key=${key})`);
 		return uiMap.strToKeyCode(key);
 	}
 
 	export function toUserSettingsUS(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering toUserSettingsUS(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting toUserSettingsUS(keyCode=${keyCode})`);
 		return userSettingsUSMap.keyCodeToStr(keyCode);
 	}
 	export function toUserSettingsGeneral(keyCode: KeyCode): string {
+		consoleObservableLogger.debug(`>>> Entering toUserSettingsGeneral(keyCode=${keyCode})`);
+		consoleObservableLogger.debug(`<<< Exiting toUserSettingsGeneral(keyCode=${keyCode})`);
 		return userSettingsGeneralMap.keyCodeToStr(keyCode);
 	}
 	export function fromUserSettings(key: string): KeyCode {
+		consoleObservableLogger.debug(`>>> Entering fromUserSettings(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting fromUserSettings(key=${key})`);
 		return userSettingsUSMap.strToKeyCode(key) || userSettingsGeneralMap.strToKeyCode(key);
 	}
 
 	export function toElectronAccelerator(keyCode: KeyCode): string | null {
 		if (keyCode >= KeyCode.Numpad0 && keyCode <= KeyCode.NumpadDivide) {
+			consoleObservableLogger.debug(`>>> Entering toElectronAccelerator(keyCode=${keyCode})`);
 			// [Electron Accelerators] Electron is able to parse numpad keys, but unfortunately it
 			// renders them just as regular keys in menus. For example, num0 is rendered as "0",
 			// numdiv is rendered as "/", numsub is rendered as "-".
@@ -796,6 +818,7 @@ export namespace KeyCodeUtils {
 			// from keybindings based on regular keys.
 			//
 			// We therefore need to fall back to custom rendering for numpad keys.
+			consoleObservableLogger.debug(`<<< Exiting toElectronAccelerator(keyCode=${keyCode})`);
 			return null;
 		}
 
@@ -824,11 +847,15 @@ export const enum KeyMod {
 }
 
 export function KeyChord(firstPart: number, secondPart: number): number {
+	consoleObservableLogger.debug(`>>> Entering KeyChord(firstPart=${firstPart},secondPart=${secondPart})`);
 	const chordPart = ((secondPart & 0x0000FFFF) << 16) >>> 0;
+	consoleObservableLogger.debug(`KeyChord(firstPart=${firstPart},secondPart=${secondPart}): chordPart → ${chordPart}`);
 	return (firstPart | chordPart) >>> 0;
 }
 
 export function isModifierKey(keyCode: KeyCode): boolean {
+	consoleObservableLogger.debug(`>>> Entering isModifierKey(keyCode=${keyCode})`);
+	consoleObservableLogger.debug(`<<< Exiting isModifierKey(keyCode=${keyCode})`);
 	return (
 		keyCode === KeyCode.Ctrl
 		|| keyCode === KeyCode.Shift

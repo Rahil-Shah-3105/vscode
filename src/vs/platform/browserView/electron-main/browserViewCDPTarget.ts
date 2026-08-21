@@ -7,6 +7,7 @@ import { Emitter } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { CDPTargetInfo, ICDPConnection, ICDPSessionCreatedEvent, ICDPTarget } from '../common/cdp/types.js';
 import type { BrowserView } from './browserView.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Wraps a {@link BrowserViewDebugger} transport as an {@link ICDPTarget},
@@ -91,10 +92,13 @@ export class BrowserViewCDPTarget extends Disposable implements ICDPTarget {
 
 	override dispose(): void {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._isDisposed = true;
 
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		// Dispose owned sessions.
 		for (const [, session] of this._sessions) {
 			session.dispose();

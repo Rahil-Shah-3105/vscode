@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,14 +34,19 @@ export class ExtHostStorage implements ExtHostStorageShape {
 	}
 
 	registerExtensionStorageKeysToSync(extension: IExtensionIdWithVersion, keys: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering registerExtensionStorageKeysToSync(extension=${extension},keys=${keys})`);
 		this._proxy.$registerExtensionStorageKeysToSync(extension, keys);
+		consoleObservableLogger.debug(`<<< Exiting registerExtensionStorageKeysToSync(extension=${extension},keys=${keys})`);
 	}
 
 	async initializeExtensionStorage(shared: boolean, key: string, defaultValue?: object): Promise<object | undefined> {
 		const value = await this._proxy.$initializeExtensionStorage(shared, key);
+		consoleObservableLogger.debug(`initializeExtensionStorage(shared=${shared},key=${key},defaultValue=${defaultValue}): value → ${value}`);
 
 		let parsedValue: object | undefined;
 		if (value) {
+			consoleObservableLogger.debug(`>>> Entering initializeExtensionStorage(shared=${shared},key=${key},defaultValue=${defaultValue})`);
+			consoleObservableLogger.debug(`<<< Exiting initializeExtensionStorage(shared=${shared},key=${key},defaultValue=${defaultValue})`);
 			parsedValue = this.safeParseValue(shared, key, value);
 		}
 
@@ -56,14 +62,18 @@ export class ExtHostStorage implements ExtHostStorageShape {
 		if (parsedValue) {
 			this._onDidChangeStorage.fire({ shared, key, value: parsedValue });
 		}
+		consoleObservableLogger.debug(`<<< Exiting $acceptValue(shared=${shared},key=${key},value=${value})`);
 	}
 
 	private safeParseValue(shared: boolean, key: string, value: string): object | undefined {
 		try {
 			return JSON.parse(value);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering safeParseValue(shared=${shared},key=${key},value=${value})`);
 			// Do not fail this call but log it for diagnostics
+			consoleObservableLogger.error(`Exception in safeParseValue(shared=${shared},key=${key},value=${value}): ${(error as Error).message}`, error);
 			// https://github.com/microsoft/vscode/issues/132777
+			consoleObservableLogger.debug(`<<< Exiting safeParseValue(shared=${shared},key=${key},value=${value})`);
 			this._logService.error(`[extHostStorage] unexpected error parsing storage contents (extensionId: ${key}, global: ${shared}): ${error}`);
 		}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { DefaultCompletionItemProvider } from './defaultCompletionProvider';
 import { expandEmmetAbbreviation, wrapWithAbbreviation } from './abbreviationActions';
 import { removeTag } from './removeTag';
@@ -22,6 +23,7 @@ import { reflectCssValue } from './reflectCssValue';
 import { addFileToParseCache, clearParseCache, removeFileFromParseCache } from './parseDocument';
 
 export function activateEmmetExtension(context: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering activateEmmetExtension(context=${context})`);
 	migrateEmmetExtensionsPath();
 	refreshCompletionProviders(context);
 	updateEmmetExtensionsPath();
@@ -150,6 +152,7 @@ export function activateEmmetExtension(context: vscode.ExtensionContext) {
 		const syntaxes = getSyntaxes();
 		if (syntaxes.markup.includes(emmetMode) || syntaxes.stylesheet.includes(emmetMode)) {
 			removeFileFromParseCache(e);
+			logger.debug(`<<< Exiting activateEmmetExtension(context=${context})`);
 		}
 	}));
 }
@@ -161,6 +164,7 @@ const languageMappingForCompletionProviders: Map<string, string> = new Map<strin
 const completionProviderDisposables: vscode.Disposable[] = [];
 
 function refreshCompletionProviders(_: vscode.ExtensionContext) {
+	logger.debug(`>>> Entering refreshCompletionProviders(_=${_})`);
 	clearCompletionProviderInfo();
 
 	const completionProvider = new DefaultCompletionItemProvider();
@@ -223,17 +227,22 @@ function refreshCompletionProviders(_: vscode.ExtensionContext) {
 			languageMappingForCompletionProviders.set(language, language);
 		}
 	});
+	logger.debug(`<<< Exiting refreshCompletionProviders(_=${_})`);
 }
 
 function clearCompletionProviderInfo() {
+	logger.debug('>>> Entering clearCompletionProviderInfo()');
 	languageMappingForCompletionProviders.clear();
 	let disposable: vscode.Disposable | undefined;
 	while (disposable = completionProviderDisposables.pop()) {
 		disposable.dispose();
+		logger.debug('<<< Exiting clearCompletionProviderInfo()');
 	}
 }
 
 export function deactivate() {
+	logger.debug('>>> Entering deactivate()');
 	clearCompletionProviderInfo();
 	clearParseCache();
+	logger.debug('<<< Exiting deactivate()');
 }

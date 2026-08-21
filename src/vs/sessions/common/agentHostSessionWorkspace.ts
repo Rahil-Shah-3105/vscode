@@ -10,6 +10,7 @@ import { extUri, basename } from '../../base/common/resources.js';
 import { ThemeIcon } from '../../base/common/themables.js';
 import { URI } from '../../base/common/uri.js';
 import type { ISessionGitState } from '../../platform/agentHost/common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
 import { IGitHubInfo, ISessionFolder, ISessionWorkspace } from '../services/sessions/common/session.js';
 
@@ -43,6 +44,7 @@ export interface IAgentHostSessionWorkspaceOptions {
  */
 export function matchesAnyBranchProtectionPattern(branchName: string, patterns: readonly string[] | undefined): boolean {
 	if (!patterns) {
+		consoleObservableLogger.debug(`>>> Entering matchesAnyBranchProtectionPattern(branchName=${branchName},patterns=${patterns})`);
 		return false;
 	}
 	for (const pattern of patterns) {
@@ -65,8 +67,11 @@ export function matchesAnyBranchProtectionPattern(branchName: string, patterns: 
  * window's active workspace.
  */
 export function readBranchProtectionPatterns(configurationService: IConfigurationService, resource?: URI): readonly string[] {
+	consoleObservableLogger.debug(`>>> Entering readBranchProtectionPatterns(configurationService=${configurationService},resource=${resource})`);
 	const raw = configurationService.getValue<unknown>('git.branchProtection', { resource }) ?? [];
+	consoleObservableLogger.debug(`readBranchProtectionPatterns(configurationService=${configurationService},resource=${resource}): raw → ${raw}`);
 	const list = Array.isArray(raw) ? raw : [raw];
+	consoleObservableLogger.debug(`readBranchProtectionPatterns(configurationService=${configurationService},resource=${resource}): list → ${list}`);
 	return list
 		.map(p => typeof p === 'string' ? p.trim() : '')
 		.filter(p => p !== '');
@@ -75,6 +80,8 @@ export function readBranchProtectionPatterns(configurationService: IConfiguratio
 export function agentHostSessionWorkspaceKey(workspace: ISessionWorkspace | undefined): string | undefined {
 	const folder = workspace?.folders[0];
 	if (!workspace || !folder) {
+		consoleObservableLogger.debug(`>>> Entering agentHostSessionWorkspaceKey(workspace=${workspace})`);
+		consoleObservableLogger.debug(`<<< Exiting agentHostSessionWorkspaceKey(workspace=${workspace})`);
 		return undefined;
 	}
 	// Hash every folder so a change to any peer directory (added/removed/reordered)
@@ -116,12 +123,15 @@ export function buildAgentHostSessionWorkspace(project: IAgentHostSessionProject
 	// is not populated here.
 	const primary = workingDirectories?.[0];
 	const additionalFolders: ISessionFolder[] = (workingDirectories ?? []).slice(1).map(dir => {
+		consoleObservableLogger.debug(`>>> Entering buildAgentHostSessionWorkspace(project=${project},workingDirectories=${workingDirectories},options=${options},gitHubInfo=${gitHubInfo},gitState=${gitState})`);
 		const name = basename(dir) || dir.path;
+		consoleObservableLogger.debug(`<<< Exiting buildAgentHostSessionWorkspace(project=${project},workingDirectories=${workingDirectories},options=${options},gitHubInfo=${gitHubInfo},gitState=${gitState})`);
 		return { root: dir, workingDirectory: dir, name, description: options.description };
 	});
 
 	if (project) {
 		const workTreeUri = extUri.isEqual(primary, project.uri) ? undefined : primary;
+		consoleObservableLogger.debug(`buildAgentHostSessionWorkspace(project=${project},workingDirectories=${workingDirectories},options=${options},gitHubInfo=${gitHubInfo},gitState=${gitState}): workTreeUri → ${workTreeUri}`);
 		const label = options.providerLabel ? `${project.displayName} [${options.providerLabel}]` : project.displayName;
 		return {
 			uri: project.uri,
@@ -147,6 +157,7 @@ export function buildAgentHostSessionWorkspace(project: IAgentHostSessionProject
 	}
 
 	const folderName = basename(primary) || primary.path;
+	consoleObservableLogger.debug(`buildAgentHostSessionWorkspace(project=${project},workingDirectories=${workingDirectories},options=${options},gitHubInfo=${gitHubInfo},gitState=${gitState}): folderName → ${folderName}`);
 	const label = options.providerLabel ? `${folderName} [${options.providerLabel}]` : folderName;
 	return {
 		uri: primary,

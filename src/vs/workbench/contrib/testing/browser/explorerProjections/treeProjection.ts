@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ const computedStateAccessor: IComputedStateAndDurationAccessor<TreeTestItemEleme
 	*getParents(i) {
 		for (let parent = i.parent; parent; parent = parent.parent) {
 			yield parent as TreeTestItemElement;
+			consoleObservableLogger.debug(`<<< Exiting getParents(i=${i})`);
 		}
 	},
 };
@@ -54,6 +56,8 @@ class TreeTestItemElement extends TestItemTreeElement {
 	public ownDuration: number | undefined;
 
 	public override get description() {
+		consoleObservableLogger.debug('>>> Entering description()');
+		consoleObservableLogger.debug('<<< Exiting description()');
 		return this.test.item.description;
 	}
 
@@ -65,29 +69,37 @@ class TreeTestItemElement extends TestItemTreeElement {
 		protected readonly addedOrRemoved: (n: TestItemTreeElement) => void,
 	) {
 		super({ ...test, item: { ...test.item } }, parent);
+		consoleObservableLogger.debug(`>>> Entering constructor(test=${test},parent=${parent},addedOrRemoved=${addedOrRemoved})`);
 		this.updateErrorVisibility();
 	}
 
 	public update(patch: ITestItemUpdate) {
+		consoleObservableLogger.debug(`>>> Entering update(patch=${patch})`);
 		applyTestItemUpdate(this.test, patch);
 		this.updateErrorVisibility(patch);
 		this.fireChange();
+		consoleObservableLogger.debug(`<<< Exiting update(patch=${patch})`);
 	}
 
 	public fireChange() {
+		consoleObservableLogger.debug('>>> Entering fireChange()');
 		this.changeEmitter.fire();
+		consoleObservableLogger.debug('<<< Exiting fireChange()');
 	}
 
 	private updateErrorVisibility(patch?: ITestItemUpdate) {
+		consoleObservableLogger.debug(`>>> Entering updateErrorVisibility(patch=${patch})`);
 		if (this.errorChild && (!this.test.item.error || patch?.item?.error)) {
 			this.addedOrRemoved(this);
 			this.children.delete(this.errorChild);
 			this.errorChild = undefined;
 		}
 		if (this.test.item.error && !this.errorChild) {
+			consoleObservableLogger.debug(`updateErrorVisibility(patch=${patch}): this.errorChild → ${this.errorChild}`);
 			this.errorChild = new TestTreeErrorMessage(this.test.item.error, this);
 			this.children.add(this.errorChild);
 			this.addedOrRemoved(this);
+			consoleObservableLogger.debug(`<<< Exiting updateErrorVisibility(patch=${patch})`);
 		}
 	}
 }
@@ -122,6 +134,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 		@ITestResultService private readonly results: ITestResultService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(lastState=${lastState},testService=${testService},results=${results})`);
 		this._register(testService.onDidProcessDiff((diff) => this.applyDiff(diff)));
 
 		// when test results are cleared, recalculate all state
@@ -132,8 +145,10 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 
 			for (const inTree of [...this.items.values()].sort((a, b) => b.depth - a.depth)) {
 				const lookup = this.results.getStateById(inTree.test.item.extId)?.[1];
+				consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): lookup → ${lookup}`);
 				inTree.ownDuration = lookup?.ownDuration;
 				refreshComputedState(computedStateAccessor, inTree, lookup?.ownComputedState ?? TestResultState.Unset).forEach(i => i.fireChange());
+				consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): inTree.ownDuration → ${inTree.ownDuration}`);
 			}
 		}));
 
@@ -144,17 +159,20 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 			}
 
 			let result = ev.item;
+			consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): result → ${result}`);
 			// if the state is unset, or the latest run is not making the change,
 			// double check that it's valid. Retire calls might cause previous
 			// emit a state change for a test run that's already long completed.
 			if (result.ownComputedState === TestResultState.Unset || ev.result !== results.results[0]) {
 				const fallback = results.getStateById(result.item.extId);
+				consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): fallback → ${fallback}`);
 				if (fallback) {
 					result = fallback[1];
 				}
 			}
 
 			const item = this.items.get(result.item.extId);
+			consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): item → ${item}`);
 			if (!item) {
 				return;
 			}
@@ -167,6 +185,9 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 			const explicitComputed = item.children.size ? undefined : result.computedState;
 
 			item.retired = !!result.retired;
+			consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): item.retired → ${item.retired}`);
+			consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): item.ownState → ${item.ownState}`);
+			consoleObservableLogger.debug(`constructor(lastState=${lastState},testService=${testService},results=${results}): item.ownDuration → ${item.ownDuration}`);
 			item.ownState = result.ownComputedState;
 			item.ownDuration = result.ownDuration;
 			item.fireChange();
@@ -176,6 +197,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 
 		for (const test of testService.collection.all) {
 			this.storeItem(this.createItem(test));
+			consoleObservableLogger.debug(`<<< Exiting constructor(lastState=${lastState},testService=${testService},results=${results})`);
 		}
 	}
 
@@ -183,6 +205,8 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 	 * @inheritdoc
 	 */
 	public getElementByTestId(testId: string): TestItemTreeElement | undefined {
+		consoleObservableLogger.debug(`>>> Entering getElementByTestId(testId=${testId})`);
+		consoleObservableLogger.debug(`<<< Exiting getElementByTestId(testId=${testId})`);
 		return this.items.get(testId);
 	}
 
@@ -190,6 +214,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 	 * @inheritdoc
 	 */
 	private applyDiff(diff: TestsDiff) {
+		consoleObservableLogger.debug(`>>> Entering applyDiff(diff=${diff})`);
 		for (const op of diff) {
 			switch (op.op) {
 				case TestDiffOpType.Add: {
@@ -202,6 +227,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 					const patch = op.item;
 					const existing = this.items.get(patch.extId);
 					if (!existing) {
+						consoleObservableLogger.debug(`applyDiff(diff=${diff}): existing → ${existing}`);
 						break;
 					}
 
@@ -220,6 +246,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 				case TestDiffOpType.Remove: {
 					const toRemove = this.items.get(op.itemId);
 					if (!toRemove) {
+						consoleObservableLogger.debug(`applyDiff(diff=${diff}): toRemove → ${toRemove}`);
 						break;
 					}
 
@@ -232,6 +259,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 
 					const queue: Iterable<TestExplorerTreeElement>[] = [[toRemove]];
 					while (queue.length) {
+						consoleObservableLogger.debug(`applyDiff(diff=${diff}): affectsRootElement → ${affectsRootElement}`);
 						for (const item of queue.pop()!) {
 							if (item instanceof TreeTestItemElement) {
 								queue.push(this.unstoreItem(item));
@@ -248,6 +276,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 
 		if (diff.length !== 0) {
 			this.updateEmitter.fire();
+			consoleObservableLogger.debug(`<<< Exiting applyDiff(diff=${diff})`);
 		}
 	}
 
@@ -255,6 +284,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 	 * @inheritdoc
 	 */
 	public applyTo(tree: ObjectTree<TestExplorerTreeElement, FuzzyScore>) {
+		consoleObservableLogger.debug(`>>> Entering applyTo(tree=${tree})`);
 		for (const parent of this.changedParents) {
 			if (!parent || tree.hasElement(parent)) {
 				tree.setChildren(parent, getChildrenForParent(this.lastState, this.rootsWithChildren, parent), { diffIdentityProvider: testIdentityProvider });
@@ -269,6 +299,7 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 
 		this.changedParents.clear();
 		this.resortedParents.clear();
+		consoleObservableLogger.debug(`<<< Exiting applyTo(tree=${tree})`);
 	}
 
 	/**
@@ -276,6 +307,8 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 	 */
 	public expandElement(element: TestItemTreeElement, depth: number): void {
 		if (!(element instanceof TreeTestItemElement)) {
+			consoleObservableLogger.debug(`>>> Entering expandElement(element=${element},depth=${depth})`);
+			consoleObservableLogger.debug(`<<< Exiting expandElement(element=${element},depth=${depth})`);
 			return;
 		}
 
@@ -287,15 +320,26 @@ export class TreeProjection extends Disposable implements ITestTreeProjection {
 	}
 
 	private createItem(item: InternalTestItem): TreeTestItemElement {
+		consoleObservableLogger.debug(`>>> Entering createItem(item=${item})`);
 		const parentId = TestId.parentId(item.item.extId);
+		consoleObservableLogger.debug(`createItem(item=${item}): parentId → ${parentId}`);
 		const parent = parentId ? this.items.get(parentId)! : null;
+		consoleObservableLogger.debug(`createItem(item=${item}): parent → ${parent}`);
+		consoleObservableLogger.debug(`<<< Exiting createItem(item=${item})`);
 		return new TreeTestItemElement(item, parent, n => this.changedParents.add(n));
 	}
 
 	private unstoreItem(treeElement: TreeTestItemElement) {
+		consoleObservableLogger.debug(`>>> Entering unstoreItem(treeElement=${treeElement})`);
 		const parent = treeElement.parent;
 		parent?.children.delete(treeElement);
 		this.items.delete(treeElement.test.item.extId);
+		consoleObservableLogger.debug(`>>> Entering storeItem(treeElement=${treeElement})`);
+		consoleObservableLogger.debug(`storeItem(treeElement=${treeElement}): treeElement.retired → ${treeElement.retired}`);
+		consoleObservableLogger.debug(`storeItem(treeElement=${treeElement}): treeElement.ownState → ${treeElement.ownState}`);
+		consoleObservableLogger.debug(`storeItem(treeElement=${treeElement}): treeElement.ownDuration → ${treeElement.ownDuration}`);
+		consoleObservableLogger.debug(`<<< Exiting storeItem(treeElement=${treeElement})`);
+		consoleObservableLogger.debug(`<<< Exiting unstoreItem(treeElement=${treeElement})`);
 		return treeElement.children;
 	}
 

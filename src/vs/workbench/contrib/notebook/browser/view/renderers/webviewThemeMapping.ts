@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -78,10 +79,13 @@ const constants: Readonly<WebviewStyles> = {
  * @deprecated
  */
 export const transformWebviewThemeVars = (s: Readonly<WebviewStyles>): WebviewStyles => {
+	consoleObservableLogger.debug(`>>> Entering transformWebviewThemeVars(s=${s})`);
 	const result = { ...s, ...constants };
 	for (const [target, src] of mapping) {
+		consoleObservableLogger.debug(`transformWebviewThemeVars(s=${s}): result → ${result}`);
 		result[target] = s[src];
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting transformWebviewThemeVars(s=${s})`);
 	return result;
 };

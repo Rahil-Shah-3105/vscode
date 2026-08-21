@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,8 +21,10 @@ export class FolderQuerySearchTree<FolderQueryInfo extends { folder: URI }> exte
 		super(uriIterator);
 
 		const fqBySameBase = new ResourceMap<{ fq: IFolderQuery<URI>; i: number }[]>();
+		consoleObservableLogger.debug(`constructor(folderQueries=${folderQueries},getFolderQueryInfo=${getFolderQueryInfo},ignorePathCasing=${ignorePathCasing}): fqBySameBase → ${fqBySameBase}`);
 		folderQueries.forEach((fq, i) => {
 			const uriWithoutQueryOrFragment = fq.folder.with({ query: '', fragment: '' });
+			consoleObservableLogger.debug(`constructor(folderQueries=${folderQueries},getFolderQueryInfo=${getFolderQueryInfo},ignorePathCasing=${ignorePathCasing}): uriWithoutQueryOrFragment → ${uriWithoutQueryOrFragment}`);
 			if (fqBySameBase.has(uriWithoutQueryOrFragment)) {
 				fqBySameBase.get(uriWithoutQueryOrFragment)!.push({ fq, i });
 			} else {
@@ -30,8 +33,10 @@ export class FolderQuerySearchTree<FolderQueryInfo extends { folder: URI }> exte
 		});
 		fqBySameBase.forEach((values, key) => {
 			const folderQueriesWithQueries = new Map<string, FolderQueryInfo>();
+			consoleObservableLogger.debug(`constructor(folderQueries=${folderQueries},getFolderQueryInfo=${getFolderQueryInfo},ignorePathCasing=${ignorePathCasing}): folderQueriesWithQueries → ${folderQueriesWithQueries}`);
 			for (const fqBases of values) {
 				const folderQueryInfo = getFolderQueryInfo(fqBases.fq, fqBases.i);
+				consoleObservableLogger.debug(`constructor(folderQueries=${folderQueries},getFolderQueryInfo=${getFolderQueryInfo},ignorePathCasing=${ignorePathCasing}): folderQueryInfo → ${folderQueryInfo}`);
 				folderQueriesWithQueries.set(this.encodeKey(fqBases.fq.folder), folderQueryInfo);
 			}
 			super.set(key, folderQueriesWithQueries);
@@ -41,10 +46,14 @@ export class FolderQuerySearchTree<FolderQueryInfo extends { folder: URI }> exte
 	findQueryFragmentAwareSubstr(key: URI): FolderQueryInfo | undefined {
 
 		const baseURIResult = super.findSubstr(key.with({ query: '', fragment: '' }));
+		consoleObservableLogger.debug(`findQueryFragmentAwareSubstr(key=${key}): baseURIResult → ${baseURIResult}`);
 		if (!baseURIResult) {
+			consoleObservableLogger.debug(`>>> Entering findQueryFragmentAwareSubstr(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting findQueryFragmentAwareSubstr(key=${key})`);
 			return undefined;
 		}
 		const queryAndFragmentKey = this.encodeKey(key);
+		consoleObservableLogger.debug(`findQueryFragmentAwareSubstr(key=${key}): queryAndFragmentKey → ${queryAndFragmentKey}`);
 		return baseURIResult.get(queryAndFragmentKey);
 
 	}
@@ -55,7 +64,10 @@ export class FolderQuerySearchTree<FolderQueryInfo extends { folder: URI }> exte
 
 	private encodeKey(key: URI): string {
 		let str = '';
+		consoleObservableLogger.debug(`encodeKey(key=${key}): str → ${str}`);
 		if (key.query) {
+			consoleObservableLogger.debug(`>>> Entering encodeKey(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting encodeKey(key=${key})`);
 			str += key.query;
 		}
 		if (key.fragment) {

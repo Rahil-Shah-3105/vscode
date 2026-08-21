@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,12 +57,15 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 		this.activeProjectRoot = derived(reader => {
 			const override = this._overrideRoot.read(reader);
 			if (override) {
+				consoleObservableLogger.debug(`constructor(sessionsService=${sessionsService},instantiationService=${instantiationService},promptsService=${promptsService},commandService=${commandService},logService=${logService},fileService=${fileService},notificationService=${notificationService}): override → ${override}`);
 				return override;
 			}
 			const session = this.sessionsService.activeSession.read(reader);
 			const folder = session?.workspace.read(reader)?.folders[0];
 			const root = folder?.workingDirectory;
 			if (root?.scheme === AGENT_HOST_SCHEME) {
+				consoleObservableLogger.debug(`constructor(sessionsService=${sessionsService},instantiationService=${instantiationService},promptsService=${promptsService},commandService=${commandService},logService=${logService},fileService=${fileService},notificationService=${notificationService}): folder → ${folder}`);
+				consoleObservableLogger.debug(`constructor(sessionsService=${sessionsService},instantiationService=${instantiationService},promptsService=${promptsService},commandService=${commandService},logService=${logService},fileService=${fileService},notificationService=${notificationService}): session → ${session}`);
 				return undefined;
 			}
 			return root;
@@ -74,24 +78,33 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 
 	getActiveProjectRoot(): URI | undefined {
 		const override = this._overrideRoot.get();
+		consoleObservableLogger.debug(`getActiveProjectRoot(): override → ${override}`);
+		consoleObservableLogger.debug('>>> Entering getActiveProjectRoot()');
 		if (override) {
 			return override;
 		}
 		const session = this.sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`getActiveProjectRoot(): session → ${session}`);
 		const folder = session?.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`getActiveProjectRoot(): folder → ${folder}`);
 		const root = folder?.workingDirectory;
 		if (root?.scheme === AGENT_HOST_SCHEME) {
+		consoleObservableLogger.debug('<<< Exiting getActiveProjectRoot()');
 			return undefined;
 		}
 		return root;
 	}
 
 	setOverrideProjectRoot(root: URI): void {
+		consoleObservableLogger.debug(`>>> Entering setOverrideProjectRoot(root=${root})`);
 		this._overrideRoot.set(root, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setOverrideProjectRoot(root=${root})`);
 	}
 
 	clearOverrideProjectRoot(): void {
+		consoleObservableLogger.debug('>>> Entering clearOverrideProjectRoot()');
 		this._overrideRoot.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting clearOverrideProjectRoot()');
 	}
 
 	readonly managementSections: readonly AICustomizationManagementSection[] = [
@@ -119,8 +132,12 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	 */
 	async commitFiles(_projectRoot: URI, fileUris: URI[]): Promise<void> {
 		const session = this.sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`commitFiles(_projectRoot=${_projectRoot},fileUris=${fileUris}): session → ${session}`);
 		const folder = session?.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`commitFiles(_projectRoot=${_projectRoot},fileUris=${fileUris}): folder → ${folder}`);
 		if (!folder?.root) {
+			consoleObservableLogger.debug(`>>> Entering commitFiles(_projectRoot=${_projectRoot},fileUris=${fileUris})`);
+			consoleObservableLogger.debug(`<<< Exiting commitFiles(_projectRoot=${_projectRoot},fileUris=${fileUris})`);
 			return;
 		}
 
@@ -136,8 +153,12 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	 */
 	async deleteFiles(_projectRoot: URI, fileUris: URI[]): Promise<void> {
 		const session = this.sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`deleteFiles(_projectRoot=${_projectRoot},fileUris=${fileUris}): session → ${session}`);
 		const folder = session?.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`deleteFiles(_projectRoot=${_projectRoot},fileUris=${fileUris}): folder → ${folder}`);
 		if (!folder?.root) {
+			consoleObservableLogger.debug(`>>> Entering deleteFiles(_projectRoot=${_projectRoot},fileUris=${fileUris})`);
+			consoleObservableLogger.debug(`<<< Exiting deleteFiles(_projectRoot=${_projectRoot},fileUris=${fileUris})`);
 			return;
 		}
 
@@ -153,9 +174,12 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	private getRelativePath(fileUri: URI, repositoryUri: URI, worktreeUri: URI | undefined): string | undefined {
 		// Try worktree first (when active, files are written under it)
 		if (worktreeUri) {
+			consoleObservableLogger.debug(`>>> Entering getRelativePath(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri})`);
 			const rel = relativePath(worktreeUri, fileUri);
 			if (rel) {
+				consoleObservableLogger.debug(`getRelativePath(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): rel → ${rel}`);
 				return rel;
+			consoleObservableLogger.debug(`<<< Exiting getRelativePath(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri})`);
 			}
 		}
 		return relativePath(repositoryUri, fileUri);
@@ -167,11 +191,16 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	 */
 	private async commitFileToRepos(fileUri: URI, repositoryUri: URI, worktreeUri: URI | undefined): Promise<void> {
 		const relPath = this.getRelativePath(fileUri, repositoryUri, worktreeUri);
+		consoleObservableLogger.debug(`commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): relPath → ${relPath}`);
 		if (!relPath) {
+			consoleObservableLogger.debug(`>>> Entering commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri})`);
+			consoleObservableLogger.error(`Exception in commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri})`);
 			return;
 		}
 
 		const repoFileUri = URI.joinPath(repositoryUri, relPath);
+		consoleObservableLogger.debug(`commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): repoFileUri → ${repoFileUri}`);
 
 		// 1. Always commit to main repository
 		try {
@@ -196,9 +225,11 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 		// 2. Also commit to the worktree if active
 		if (worktreeUri) {
 			const worktreeFileUri = URI.joinPath(worktreeUri, relPath);
+			consoleObservableLogger.debug(`commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): worktreeFileUri → ${worktreeFileUri}`);
 			try {
 				if (worktreeFileUri.toString() !== fileUri.toString()) {
 					const content = await this.fileService.readFile(fileUri);
+					consoleObservableLogger.debug(`commitFileToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): content → ${content}`);
 					await this.fileService.writeFile(worktreeFileUri, content.value);
 				}
 				await this.commandService.executeCommand(
@@ -218,11 +249,16 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	 */
 	private async commitDeletionToRepos(fileUri: URI, repositoryUri: URI, worktreeUri: URI | undefined): Promise<void> {
 		const relPath = this.getRelativePath(fileUri, repositoryUri, worktreeUri);
+		consoleObservableLogger.debug(`commitDeletionToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): relPath → ${relPath}`);
 		if (!relPath) {
+			consoleObservableLogger.debug(`>>> Entering commitDeletionToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri})`);
+			consoleObservableLogger.error(`Exception in commitDeletionToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting commitDeletionToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri})`);
 			return;
 		}
 
 		const repoFileUri = URI.joinPath(repositoryUri, relPath);
+		consoleObservableLogger.debug(`commitDeletionToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): repoFileUri → ${repoFileUri}`);
 
 		// 1. Delete from main repository if it exists there, then commit
 		try {
@@ -246,6 +282,7 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 		// 2. Also commit the deletion in the worktree if active
 		if (worktreeUri) {
 			const worktreeFileUri = URI.joinPath(worktreeUri, relPath);
+			consoleObservableLogger.debug(`commitDeletionToRepos(fileUri=${fileUri},repositoryUri=${repositoryUri},worktreeUri=${worktreeUri}): worktreeFileUri → ${worktreeFileUri}`);
 			try {
 				// The file may already be deleted from the worktree by the caller
 				await this.commandService.executeCommand(
@@ -259,8 +296,11 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	}
 
 	async generateCustomization(type: PromptsType): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering generateCustomization(type=${type})`);
 		const creator = this.instantiationService.createInstance(CustomizationCreatorService);
+		consoleObservableLogger.debug(`generateCustomization(type=${type}): creator → ${creator}`);
 		await creator.createWithAI(type);
+		consoleObservableLogger.debug(`<<< Exiting generateCustomization(type=${type})`);
 	}
 
 	async getFilteredPromptSlashCommands(token: CancellationToken): Promise<readonly IChatPromptSlashCommand[]> {
@@ -280,6 +320,8 @@ export class SessionsAICustomizationWorkspaceService implements IAICustomization
 	]);
 
 	getSkillUIIntegrations(): ReadonlyMap<string, string> {
+		consoleObservableLogger.debug('>>> Entering getSkillUIIntegrations()');
+		consoleObservableLogger.debug('<<< Exiting getSkillUIIntegrations()');
 		return SessionsAICustomizationWorkspaceService._skillUIIntegrations;
 	}
 }

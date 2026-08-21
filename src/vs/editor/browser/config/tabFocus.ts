@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,12 +13,16 @@ class TabFocusImpl extends Disposable {
 	public readonly onDidChangeTabFocus: Event<boolean> = this._onDidChangeTabFocus.event;
 
 	public getTabFocusMode(): boolean {
+		consoleObservableLogger.debug('>>> Entering getTabFocusMode()');
+		consoleObservableLogger.debug('<<< Exiting getTabFocusMode()');
 		return this._tabFocus;
 	}
 
 	public setTabFocusMode(tabFocusMode: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setTabFocusMode(tabFocusMode=${tabFocusMode})`);
 		this._tabFocus = tabFocusMode;
 		this._onDidChangeTabFocus.fire(this._tabFocus);
+		consoleObservableLogger.debug(`<<< Exiting setTabFocusMode(tabFocusMode=${tabFocusMode})`);
 	}
 }
 

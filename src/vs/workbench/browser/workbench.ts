@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './style.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { runWhenWindowIdle } from '../../base/browser/dom.js';
 import { Event, Emitter, setGlobalLeakWarningThreshold } from '../../base/common/event.js';
 import { RunOnceScheduler, timeout } from '../../base/common/async.js';
@@ -90,9 +91,12 @@ export class Workbench extends Layout {
 
 		// Increase stack trace limit for better errors stacks
 		if (!isFirefox) {
+			consoleObservableLogger.debug(`>>> Entering registerErrorHandler(logService=${logService})`);
+			consoleObservableLogger.debug(`<<< Exiting registerErrorHandler(logService=${logService})`);
 			Error.stackTraceLimit = 100;
 		}
 
+		consoleObservableLogger.debug(`registerErrorHandler(logService=${logService}): Error.stackTraceLimit → ${Error.stackTraceLimit}`);
 		// Listen on unhandled rejection events
 		// Note: intentionally not registered as disposable to handle
 		//       errors that can occur during shutdown phase.
@@ -112,11 +116,15 @@ export class Workbench extends Layout {
 	private previousUnexpectedError: { message: string | undefined; time: number } = { message: undefined, time: 0 };
 	private handleUnexpectedError(error: unknown, logService: ILogService): void {
 		const message = toErrorMessage(error, true);
+		consoleObservableLogger.debug(`handleUnexpectedError(error=${error},logService=${logService}): message → ${message}`);
 		if (!message) {
+			consoleObservableLogger.debug(`>>> Entering handleUnexpectedError(error=${error},logService=${logService})`);
+			consoleObservableLogger.debug(`<<< Exiting handleUnexpectedError(error=${error},logService=${logService})`);
 			return;
 		}
 
 		const now = Date.now();
+		consoleObservableLogger.debug(`handleUnexpectedError(error=${error},logService=${logService}): now → ${now}`);
 		if (message === this.previousUnexpectedError.message && now - this.previousUnexpectedError.time <= 1000) {
 			return; // Return if error message identical to previous and shorter than 1 second
 		}
@@ -136,16 +144,26 @@ export class Workbench extends Layout {
 
 			// Services
 			const instantiationService = this.initServices(this.serviceCollection);
+			consoleObservableLogger.debug(`startup(): instantiationService → ${instantiationService}`);
 
 			instantiationService.invokeFunction(accessor => {
+				consoleObservableLogger.debug('>>> Entering startup()');
 				const lifecycleService = accessor.get(ILifecycleService);
 				const storageService = accessor.get(IStorageService);
+				consoleObservableLogger.debug(`startup(): lifecycleService → ${lifecycleService}`);
+				consoleObservableLogger.debug(`startup(): storageService → ${storageService}`);
 				const configurationService = accessor.get(IConfigurationService);
 				const hostService = accessor.get(IHostService);
+				consoleObservableLogger.debug(`startup(): configurationService → ${configurationService}`);
+				consoleObservableLogger.debug(`startup(): hostService → ${hostService}`);
 				const hoverService = accessor.get(IHoverService);
 				const dialogService = accessor.get(IDialogService);
+				consoleObservableLogger.debug(`startup(): hoverService → ${hoverService}`);
+				consoleObservableLogger.debug(`startup(): dialogService → ${dialogService}`);
 				const notificationService = accessor.get(INotificationService) as NotificationService;
 				const markdownRendererService = accessor.get(IMarkdownRendererService);
+				consoleObservableLogger.debug(`startup(): notificationService → ${notificationService}`);
+				consoleObservableLogger.debug(`startup(): markdownRendererService → ${markdownRendererService}`);
 
 				// Set code block renderer for markdown rendering
 				markdownRendererService.setDefaultCodeBlockRenderer(instantiationService.createInstance(EditorMarkdownCodeBlockRenderer));
@@ -178,6 +196,7 @@ export class Workbench extends Layout {
 				this.layout();
 
 				// Restore
+				consoleObservableLogger.debug('<<< Exiting startup()');
 				this.restore(lifecycleService);
 			});
 
@@ -205,18 +224,24 @@ export class Workbench extends Layout {
 
 		// All Contributed Services
 		const contributedServices = getSingletonServiceDescriptors();
+		consoleObservableLogger.debug(`initServices(serviceCollection=${serviceCollection}): contributedServices → ${contributedServices}`);
 		for (const [id, descriptor] of contributedServices) {
+			consoleObservableLogger.debug(`>>> Entering initServices(serviceCollection=${serviceCollection})`);
+			consoleObservableLogger.debug(`<<< Exiting initServices(serviceCollection=${serviceCollection})`);
 			serviceCollection.set(id, descriptor);
 		}
 
 		const instantiationService = new InstantiationService(serviceCollection, true);
+		consoleObservableLogger.debug(`initServices(serviceCollection=${serviceCollection}): instantiationService → ${instantiationService}`);
 
 		// Wrap up
 		instantiationService.invokeFunction(accessor => {
 			const lifecycleService = accessor.get(ILifecycleService);
+			consoleObservableLogger.debug(`initServices(serviceCollection=${serviceCollection}): lifecycleService → ${lifecycleService}`);
 
 			// TODO@Sandeep debt around cyclic dependencies
 			const configurationService = accessor.get(IConfigurationService);
+			consoleObservableLogger.debug(`initServices(serviceCollection=${serviceCollection}): configurationService → ${configurationService}`);
 			if (configurationService && 'acquireInstantiationService' in configurationService) {
 				(configurationService as { acquireInstantiationService: (instantiationService: unknown) => void }).acquireInstantiationService(instantiationService);
 			}
@@ -235,10 +260,12 @@ export class Workbench extends Layout {
 
 		// Font Info
 		if (isNative) {
+			consoleObservableLogger.debug(`>>> Entering registerListeners(lifecycleService=${lifecycleService},storageService=${storageService},configurationService=${configurationService},hostService=${hostService},dialogService=${dialogService})`);
 			this._register(storageService.onWillSaveState(e => {
 				if (e.reason === WillSaveStateReason.SHUTDOWN) {
 					this.storeFontInfo(storageService);
 				}
+			consoleObservableLogger.debug(`<<< Exiting registerListeners(lifecycleService=${lifecycleService},storageService=${storageService},configurationService=${configurationService},hostService=${hostService},dialogService=${dialogService})`);
 			}));
 		} else {
 			this._register(lifecycleService.onWillShutdown(() => this.storeFontInfo(storageService)));
@@ -261,6 +288,8 @@ export class Workbench extends Layout {
 				storageService.flush();
 			}
 		}));
+		consoleObservableLogger.info(`registerListeners(lifecycleService,storageService,configurationService,hostService,dialogService)=${lifecycleService},${storageService},${configurationService},${hostService},${dialogService}: database operation took ${Date.now() - startTime} ms`);
+		const startTime: number = Date.now();
 
 		// Dialogs showing/hiding
 		this._register(dialogService.onWillShowDialog(() => this.mainContainer.classList.add('modal-dialog-visible')));
@@ -269,6 +298,7 @@ export class Workbench extends Layout {
 
 	private fontAliasing: 'default' | 'antialiased' | 'none' | 'auto' | undefined;
 	private updateFontAliasing(e: IConfigurationChangeEvent | undefined, configurationService: IConfigurationService) {
+		consoleObservableLogger.debug(`>>> Entering updateFontAliasing(e=${e},configurationService=${configurationService})`);
 		if (!isMacintosh) {
 			return; // macOS only
 		}
@@ -278,12 +308,14 @@ export class Workbench extends Layout {
 		}
 
 		const aliasing = configurationService.getValue<'default' | 'antialiased' | 'none' | 'auto'>('workbench.fontAliasing');
+		consoleObservableLogger.debug(`updateFontAliasing(e=${e},configurationService=${configurationService}): aliasing → ${aliasing}`);
 		if (this.fontAliasing === aliasing) {
 			return;
 		}
 
 		this.fontAliasing = aliasing;
 
+		consoleObservableLogger.debug(`updateFontAliasing(e=${e},configurationService=${configurationService}): this.fontAliasing → ${this.fontAliasing}`);
 		// Remove all
 		const fontAliasingValues: (typeof aliasing)[] = ['antialiased', 'none', 'auto'];
 		this.mainContainer.classList.remove(...fontAliasingValues.map(value => `monaco-font-aliasing-${value}`));
@@ -292,18 +324,24 @@ export class Workbench extends Layout {
 		if (fontAliasingValues.some(option => option === aliasing)) {
 			this.mainContainer.classList.add(`monaco-font-aliasing-${aliasing}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateFontAliasing(e=${e},configurationService=${configurationService})`);
 	}
 
 	private restoreFontInfo(storageService: IStorageService, configurationService: IConfigurationService): void {
 		const storedFontInfoRaw = storageService.get('editorFontInfo', StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`restoreFontInfo(storageService=${storageService},configurationService=${configurationService}): storedFontInfoRaw → ${storedFontInfoRaw}`);
 		if (storedFontInfoRaw) {
+			consoleObservableLogger.debug(`>>> Entering restoreFontInfo(storageService=${storageService},configurationService=${configurationService})`);
 			try {
 				const storedFontInfo = JSON.parse(storedFontInfoRaw);
+				consoleObservableLogger.debug(`restoreFontInfo(storageService=${storageService},configurationService=${configurationService}): storedFontInfo → ${storedFontInfo}`);
 				if (Array.isArray(storedFontInfo)) {
 					FontMeasurements.restoreFontInfo(mainWindow, storedFontInfo);
 				}
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in restoreFontInfo(storageService=${storageService},configurationService=${configurationService}): ${(err as Error).message}`, err);
 				/* ignore */
+			consoleObservableLogger.debug(`<<< Exiting restoreFontInfo(storageService=${storageService},configurationService=${configurationService})`);
 			}
 		}
 
@@ -312,8 +350,11 @@ export class Workbench extends Layout {
 
 	private storeFontInfo(storageService: IStorageService): void {
 		const serializedFontInfo = FontMeasurements.serializeFontInfo(mainWindow);
+		consoleObservableLogger.debug(`storeFontInfo(storageService=${storageService}): serializedFontInfo → ${serializedFontInfo}`);
 		if (serializedFontInfo) {
+			consoleObservableLogger.debug(`>>> Entering storeFontInfo(storageService=${storageService})`);
 			storageService.store('editorFontInfo', JSON.stringify(serializedFontInfo), StorageScope.APPLICATION, StorageTarget.MACHINE);
+			consoleObservableLogger.debug(`<<< Exiting storeFontInfo(storageService=${storageService})`);
 		}
 	}
 
@@ -325,6 +366,7 @@ export class Workbench extends Layout {
 
 		// State specific classes
 		const platformClass = isWindows ? 'windows' : isLinux ? 'linux' : 'mac';
+		consoleObservableLogger.debug(`renderWorkbench(instantiationService=${instantiationService},notificationService=${notificationService},storageService=${storageService},configurationService=${configurationService}): platformClass → ${platformClass}`);
 		const workbenchClasses = coalesce([
 			'monaco-workbench',
 			platformClass,
@@ -353,10 +395,13 @@ export class Workbench extends Layout {
 			{ id: Parts.AUXILIARYBAR_PART, role: 'none', classes: ['auxiliarybar', 'basepanel', this.getSideBarPosition() === Position.LEFT ? 'right' : 'left'] },
 			{ id: Parts.STATUSBAR_PART, role: 'status', classes: ['statusbar'] }
 		]) {
+			consoleObservableLogger.debug(`>>> Entering renderWorkbench(instantiationService=${instantiationService},notificationService=${notificationService},storageService=${storageService},configurationService=${configurationService})`);
 			const partContainer = this.createPart(id, role, classes);
 
+			consoleObservableLogger.debug(`renderWorkbench(instantiationService=${instantiationService},notificationService=${notificationService},storageService=${storageService},configurationService=${configurationService}): partContainer → ${partContainer}`);
 			mark(`code/willCreatePart/${id}`);
 			this.getPart(id).create(partContainer, options);
+			consoleObservableLogger.debug(`<<< Exiting renderWorkbench(instantiationService=${instantiationService},notificationService=${notificationService},storageService=${storageService},configurationService=${configurationService})`);
 			mark(`code/didCreatePart/${id}`);
 		}
 
@@ -373,6 +418,8 @@ export class Workbench extends Layout {
 		part.id = id;
 		part.setAttribute('role', role);
 		if (role === 'status') {
+			consoleObservableLogger.debug(`>>> Entering createPart(id=${id},role=${role},classes=${classes})`);
+			consoleObservableLogger.debug(`<<< Exiting createPart(id=${id},role=${role},classes=${classes})`);
 			part.setAttribute('aria-live', 'off');
 		}
 
@@ -383,13 +430,18 @@ export class Workbench extends Layout {
 
 		// Instantiate Notification components
 		const notificationsCenter = this._register(instantiationService.createInstance(NotificationsCenter, this.mainContainer, notificationService.model));
+		consoleObservableLogger.debug(`createNotificationsHandlers(instantiationService=${instantiationService},notificationService=${notificationService}): notificationsCenter → ${notificationsCenter}`);
 		const notificationsToasts = this._register(instantiationService.createInstance(NotificationsToasts, this.mainContainer, notificationService.model));
+		consoleObservableLogger.debug(`createNotificationsHandlers(instantiationService=${instantiationService},notificationService=${notificationService}): notificationsToasts → ${notificationsToasts}`);
 		this._register(instantiationService.createInstance(NotificationsAlerts, notificationService.model));
 		const notificationsStatus = instantiationService.createInstance(NotificationsStatus, notificationService.model);
+		consoleObservableLogger.debug(`createNotificationsHandlers(instantiationService=${instantiationService},notificationService=${notificationService}): notificationsStatus → ${notificationsStatus}`);
 
 		// Visibility
 		this._register(notificationsCenter.onDidChangeVisibility(() => {
+			consoleObservableLogger.debug(`>>> Entering createNotificationsHandlers(instantiationService=${instantiationService},notificationService=${notificationService})`);
 			notificationsStatus.update(notificationsCenter.isVisible, notificationsToasts.isVisible);
+			consoleObservableLogger.debug(`<<< Exiting createNotificationsHandlers(instantiationService=${instantiationService},notificationService=${notificationService})`);
 			notificationsToasts.update(notificationsCenter.isVisible);
 		}));
 
@@ -415,7 +467,10 @@ export class Workbench extends Layout {
 		try {
 			this.restoreParts();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering restore(lifecycleService=${lifecycleService})`);
 			onUnexpectedError(error);
+			consoleObservableLogger.debug(`<<< Exiting restore(lifecycleService=${lifecycleService})`);
+			consoleObservableLogger.error(`Exception in restore(lifecycleService=${lifecycleService}): ${(error as Error).message}`, error);
 		}
 
 		// Transition into restored phase after layout has restored
@@ -438,8 +493,10 @@ export class Workbench extends Layout {
 				// editors to be included in these numbers
 
 				function markDidStartWorkbench() {
+					consoleObservableLogger.debug('>>> Entering markDidStartWorkbench()');
 					mark('code/didStartWorkbench');
 					performance.measure('perf: workbench create & restore', 'code/didLoadWorkbenchMain', 'code/didStartWorkbench');
+					consoleObservableLogger.debug('<<< Exiting markDidStartWorkbench()');
 				}
 
 				if (this.isRestored()) {
@@ -450,6 +507,7 @@ export class Workbench extends Layout {
 
 				// Set lifecycle phase to `Restored`
 				lifecycleService.phase = LifecyclePhase.Restored;
+				consoleObservableLogger.debug(`restore(lifecycleService=${lifecycleService}): lifecycleService.phase → ${lifecycleService.phase}`);
 
 				// Set lifecycle phase to `Eventually` after a short delay and when idle (min 2.5sec, max 5sec)
 				const eventuallyPhaseScheduler = this._register(new RunOnceScheduler(() => {

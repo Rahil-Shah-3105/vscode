@@ -12,6 +12,7 @@ import { BrowserTabDto, ExtHostBrowsersShape, IMainContext, MainContext, MainThr
 import { generateUuid } from '../../../base/common/uuid.js';
 import * as extHostTypes from './extHostTypes.js';
 import * as typeConverters from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CDPEvent, CDPRequest, CDPResponse } from '../../../platform/browserView/common/cdp/types.js';
 
 // #region Internal browser tab object
@@ -29,11 +30,14 @@ class ExtHostBrowserTab {
 		private readonly _sessions: DisposableMap<string, ExtHostBrowserCDPSession>,
 		data: BrowserTabDto,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},_proxy=${_proxy},_sessions=${_sessions},data=${data})`);
 		this._url = data.url;
 		this._title = data.title;
 		this._favicon = data.favicon;
+		consoleObservableLogger.debug(`constructor(id=${id},_proxy=${_proxy},_sessions=${_sessions},data=${data}): this._url → ${this._url}`);
 
 		const that = this;
+		consoleObservableLogger.debug(`constructor(id=${id},_proxy=${_proxy},_sessions=${_sessions},data=${data}): this._title → ${this._title}`);
 		this.value = {
 			get url(): string { return that._url; },
 			get title(): string { return that._title; },
@@ -43,9 +47,11 @@ class ExtHostBrowserTab {
 					: new extHostTypes.ThemeIcon(Codicon.globe.id) as vscode.ThemeIcon;
 			},
 			startCDPSession(): Promise<vscode.BrowserCDPSession> {
+				consoleObservableLogger.debug('>>> Entering startCDPSession()');
 				return that._startCDPSession();
 			},
 			close(): Promise<void> {
+				consoleObservableLogger.debug('>>> Entering close()');
 				return that._close();
 			}
 		};
@@ -53,30 +59,40 @@ class ExtHostBrowserTab {
 
 	update(data: BrowserTabDto): boolean {
 		let changed = false;
+		consoleObservableLogger.debug(`update(data=${data}): changed → ${changed}`);
 		if (data.url !== this._url) {
+			consoleObservableLogger.debug(`>>> Entering update(data=${data})`);
 			this._url = data.url;
 			changed = true;
+			consoleObservableLogger.debug(`update(data=${data}): this._url → ${this._url}`);
 		}
 		if (data.title !== this._title) {
 			this._title = data.title;
 			changed = true;
+			consoleObservableLogger.debug(`update(data=${data}): this._title → ${this._title}`);
 		}
 		if (data.favicon !== this._favicon) {
 			this._favicon = data.favicon;
 			changed = true;
+			consoleObservableLogger.debug(`update(data=${data}): this._favicon → ${this._favicon}`);
 		}
 		return changed;
 	}
 
 	private async _startCDPSession(): Promise<vscode.BrowserCDPSession> {
+		consoleObservableLogger.debug('>>> Entering _startCDPSession()');
 		const sessionId = generateUuid();
 		await this._proxy.$startCDPSession(sessionId, this.id);
 		const session = new ExtHostBrowserCDPSession(sessionId, this._proxy);
+		consoleObservableLogger.debug(`_startCDPSession(): session → ${session}`);
 		this._sessions.set(sessionId, session);
+		consoleObservableLogger.debug('<<< Exiting _startCDPSession()');
 		return session.value;
 	}
 
 	private async _close(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _close()');
+		consoleObservableLogger.debug(`_close(): this._closed → ${this._closed}`);
 		await this._proxy.$closeBrowserTab(this.id);
 	}
 }
@@ -97,11 +113,14 @@ class ExtHostBrowserCDPSession {
 		readonly id: string,
 		private readonly _proxy: MainThreadBrowsersShape,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},_proxy=${_proxy})`);
 		const that = this;
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},_proxy=${_proxy})`);
 		this.value = {
 			get onDidReceiveMessage(): Event<unknown> { return that._onDidReceiveMessage.event; },
 			get onDidClose(): Event<void> { return that._onDidClose.event; },
 			sendMessage(message: unknown): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering sendMessage(message=${message})`);
 				return that._sendMessage(message as CDPRequest);
 			},
 			close(): Promise<void> {
@@ -111,12 +130,16 @@ class ExtHostBrowserCDPSession {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidReceiveMessage.dispose();
 		this._onDidClose.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async _sendMessage(message: CDPRequest): Promise<void> {
 		if (this._closed) {
+			consoleObservableLogger.debug(`>>> Entering _sendMessage(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting _sendMessage(message=${message})`);
 			throw new Error('Session is closed');
 		}
 		if (!message || typeof message !== 'object') {
@@ -144,12 +167,16 @@ class ExtHostBrowserCDPSession {
 
 	// Called from main thread
 	_acceptMessage(message: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering _acceptMessage(message=${message})`);
 		this._onDidReceiveMessage.fire(message);
+		consoleObservableLogger.debug(`<<< Exiting _acceptMessage(message=${message})`);
 	}
 
 	_acceptClosed(): void {
+		consoleObservableLogger.debug('>>> Entering _acceptClosed()');
 		this._closed = true;
 		this._onDidClose.fire();
+		consoleObservableLogger.debug('<<< Exiting _acceptClosed()');
 	}
 }
 
@@ -176,7 +203,9 @@ export class ExtHostBrowsers extends Disposable implements ExtHostBrowsersShape 
 
 	constructor(mainContext: IMainContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadBrowsers);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext})`);
 	}
 
 	// #region Public API (called from extension code)
@@ -193,12 +222,15 @@ export class ExtHostBrowsers extends Disposable implements ExtHostBrowsersShape 
 	}
 
 	async openBrowserTab(url: string, options?: vscode.BrowserTabShowOptions): Promise<vscode.BrowserTab> {
+		consoleObservableLogger.debug(`>>> Entering openBrowserTab(url=${url},options=${options})`);
 		const viewColumn = typeConverters.ViewColumn.from(options?.viewColumn);
 		const dto = await this._proxy.$openBrowserTab(url, viewColumn, {
 			preserveFocus: options?.preserveFocus,
 			inactive: options?.background,
 		});
 
+		consoleObservableLogger.debug(`openBrowserTab(url=${url},options=${options}): viewColumn → ${viewColumn}`);
+		consoleObservableLogger.debug(`<<< Exiting openBrowserTab(url=${url},options=${options})`);
 		return this._getOrCreateTab(dto).value;
 	}
 
@@ -208,9 +240,12 @@ export class ExtHostBrowsers extends Disposable implements ExtHostBrowsersShape 
 
 	private _getOrCreateTab(dto: BrowserTabDto): ExtHostBrowserTab {
 		let tab = this._browserTabs.get(dto.id);
+		consoleObservableLogger.debug(`_getOrCreateTab(dto=${dto}): tab → ${tab}`);
 		if (!tab) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateTab(dto=${dto})`);
 			tab = new ExtHostBrowserTab(dto.id, this._proxy, this._sessions, dto);
 			this._browserTabs.set(dto.id, tab);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateTab(dto=${dto})`);
 			this._onDidOpenBrowserTab.fire(tab.value);
 		} else {
 			tab.update(dto);
@@ -224,28 +259,37 @@ export class ExtHostBrowsers extends Disposable implements ExtHostBrowsersShape 
 
 	$onDidOpenBrowserTab(dto: BrowserTabDto): void {
 		this._getOrCreateTab(dto);
+		consoleObservableLogger.debug(`<<< Exiting $onDidOpenBrowserTab(dto=${dto})`);
 	}
 
 	$onDidCloseBrowserTab(browserId: string): void {
 		const tab = this._browserTabs.get(browserId);
+		consoleObservableLogger.debug(`$onDidCloseBrowserTab(browserId=${browserId}): tab → ${tab}`);
 		if (tab) {
+			consoleObservableLogger.debug(`>>> Entering $onDidCloseBrowserTab(browserId=${browserId})`);
 			this._browserTabs.delete(browserId);
 			if (this._activeBrowserTabId === browserId) {
 				this._activeBrowserTabId = undefined;
 			}
 			this._onDidCloseBrowserTab.fire(tab.value);
+			consoleObservableLogger.debug(`$onDidCloseBrowserTab(browserId=${browserId}): this._activeBrowserTabId → ${this._activeBrowserTabId}`);
 		}
 	}
 
 	$onDidChangeActiveBrowserTab(browserId: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering $onDidChangeActiveBrowserTab(browserId=${browserId})`);
 		this._activeBrowserTabId = browserId;
 		this._onDidChangeActiveBrowserTab.fire(this.activeBrowserTab);
+		consoleObservableLogger.debug(`$onDidChangeActiveBrowserTab(browserId=${browserId}): this._activeBrowserTabId → ${this._activeBrowserTabId}`);
 	}
 
 	$onDidChangeBrowserTabState(data: BrowserTabDto): void {
 		const tab = this._browserTabs.get(data.id);
+		consoleObservableLogger.debug(`$onDidChangeBrowserTabState(data=${data}): tab → ${tab}`);
 		if (tab && tab.update(data)) {
+			consoleObservableLogger.debug(`>>> Entering $onDidChangeBrowserTabState(data=${data})`);
 			this._onDidChangeBrowserTabState.fire(tab.value);
+			consoleObservableLogger.debug(`<<< Exiting $onDidChangeBrowserTabState(data=${data})`);
 		}
 	}
 

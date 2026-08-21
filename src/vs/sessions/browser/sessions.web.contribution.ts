@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,9 +10,13 @@ import { OpenInVSCodeAction, OpenInVSCodeWidgetContribution } from './actions/vs
 
 // Actions
 (function registerActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerActions()');
 	registerAction2(OpenInVSCodeAction);
+	consoleObservableLogger.debug('<<< Exiting registerActions()');
 })();
 
 (function registerWorkbenchContributions(): void {
+	consoleObservableLogger.debug('>>> Entering registerWorkbenchContributions()');
 	registerWorkbenchContribution2(OpenInVSCodeWidgetContribution.ID, OpenInVSCodeWidgetContribution, WorkbenchPhase.BlockRestore);
+	consoleObservableLogger.debug('<<< Exiting registerWorkbenchContributions()');
 })();

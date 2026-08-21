@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,8 +87,10 @@ export class EventBufferer {
 
 	bufferEvents<R = void>(fn: () => R): R {
 		const data = { buffers: new Array<Function>() };
+		Logger.debug(`bufferEvents(fn=${fn}): data → ${data}`);
 		this.data.push(data);
 		const r = fn();
+		Logger.debug(`bufferEvents(fn=${fn}): r → ${r}`);
 		this.data.pop();
 		data.buffers.forEach(flush => flush());
 		return r;
@@ -95,9 +98,11 @@ export class EventBufferer {
 
 	async bufferEventsAsync<R = void>(fn: () => Promise<R>): Promise<R> {
 		const data = { buffers: new Array<Function>() };
+		Logger.debug(`bufferEventsAsync(fn=${fn}): data → ${data}`);
 		this.data.push(data);
 		try {
 			const r = await fn();
+			Logger.debug(`bufferEventsAsync(fn=${fn}): r → ${r}`);
 			return r;
 		} finally {
 			this.data.pop();

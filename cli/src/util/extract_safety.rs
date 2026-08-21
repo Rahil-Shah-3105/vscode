@@ -12,6 +12,7 @@ use super::errors::{wrap, WrappedError};
 /// touching the filesystem. Returns `None` if normalization would walk above
 /// the path's root via a leading `..`.
 fn lexically_normalize(path: &Path) -> Option<PathBuf> {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	let mut out = PathBuf::new();
 	for component in path.components() {
 		match component {
@@ -156,6 +157,7 @@ mod tests {
 
 	#[test]
 	fn lexically_normalize_basic() {
+		log::debug!(">>> Entering lexically_normalize_basic()");
 		assert_eq!(
 			lexically_normalize(Path::new("a/b/../c")).unwrap(),
 			PathBuf::from("a/c")
@@ -164,34 +166,42 @@ mod tests {
 			lexically_normalize(Path::new("./a/./b")).unwrap(),
 			PathBuf::from("a/b")
 		);
+		log::debug!("<<< Exiting lexically_normalize_basic()");
 		assert!(lexically_normalize(Path::new("../a")).is_none());
 	}
 
 	#[test]
 	fn safe_extract_join_rejects_traversal() {
+		log::debug!(">>> Entering safe_extract_join_rejects_traversal()");
 		let root = std::env::temp_dir();
 		let root = fs::canonicalize(&root).unwrap();
 		assert!(safe_extract_join(&root, Path::new("../etc/passwd")).is_err());
 		assert!(safe_extract_join(&root, Path::new("a/../../etc/passwd")).is_err());
 		assert!(safe_extract_join(&root, Path::new("/etc/passwd")).is_err());
 		let ok = safe_extract_join(&root, Path::new("a/b/c")).unwrap();
+		log::debug!("safe_extract_join_rejects_traversal(): ok → {:?}", ok);
+		log::debug!("<<< Exiting safe_extract_join_rejects_traversal()");
 		assert_eq!(ok, root.join("a/b/c"));
 	}
 
 	#[test]
 	fn safe_extract_join_rejects_empty_relative() {
+		log::debug!(">>> Entering safe_extract_join_rejects_empty_relative()");
 		let root = fs::canonicalize(std::env::temp_dir()).unwrap();
+		log::debug!("<<< Exiting safe_extract_join_rejects_empty_relative()");
 		assert!(safe_extract_join(&root, Path::new("")).is_err());
 	}
 
 	#[cfg(unix)]
 	#[test]
 	fn validate_symlink_rejects_escapes() {
+		log::debug!(">>> Entering validate_symlink_rejects_escapes()");
 		let root = fs::canonicalize(std::env::temp_dir()).unwrap();
 		let link = root.join("sub/dir/link");
 		assert!(validate_symlink_target(&root, &link, Path::new("/etc/passwd")).is_err());
 		assert!(validate_symlink_target(&root, &link, Path::new("../../../etc/passwd")).is_err());
 		assert!(validate_symlink_target(&root, &link, Path::new("../sibling")).is_ok());
+		log::debug!("<<< Exiting validate_symlink_rejects_escapes()");
 		assert!(validate_symlink_target(&root, &link, Path::new("inside/file")).is_ok());
 	}
 }

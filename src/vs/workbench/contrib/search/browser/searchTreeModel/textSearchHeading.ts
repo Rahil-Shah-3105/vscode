@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,11 +54,14 @@ export abstract class TextSearchHeadingImpl<QueryType extends ITextSearchQuery> 
 	}
 
 	hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this.hidden = true;
 		this.clear();
 	}
 
 	parent() {
+		consoleObservableLogger.debug('>>> Entering parent()');
+		consoleObservableLogger.debug('<<< Exiting parent()');
 		return this._parent;
 	}
 
@@ -159,6 +163,8 @@ export abstract class TextSearchHeadingImpl<QueryType extends ITextSearchQuery> 
 	}
 
 	findFolderSubstr(resource: URI) {
+		consoleObservableLogger.debug(`>>> Entering findFolderSubstr(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting findFolderSubstr(resource=${resource})`);
 		return this._folderMatchesMap.findSubstr(resource);
 	}
 

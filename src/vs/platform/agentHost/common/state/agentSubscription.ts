@@ -15,6 +15,7 @@ import { terminalReducer } from './protocol/reducers.js';
 import type { RootAction, SessionAction as IProtocolSessionAction, ChatAction as IProtocolChatAction, TerminalAction } from './protocol/action-origin.generated.js';
 import type { AnnotationsState, ChangesetState, ChatState, RootState, SessionState, TerminalState } from './protocol/state.js';
 import type { IStateSnapshot } from './sessionProtocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isAhpRootChannel, ROOT_STATE_URI, StateComponents } from './sessionState.js';
 
 // --- Public API --------------------------------------------------------------
@@ -122,6 +123,7 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 		super();
 		this._clientId = clientId;
 		this._log = log;
+		consoleObservableLogger.debug(`constructor(clientId=${clientId},log=${log}): this._log → ${this._log}`);
 	}
 
 	get value(): T | Error | undefined {
@@ -139,9 +141,12 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 	 * Apply an initial snapshot from the server.
 	 */
 	handleSnapshot(state: T, fromSeq: number): void {
+		consoleObservableLogger.debug(`>>> Entering handleSnapshot(state=${state},fromSeq=${fromSeq})`);
 		this._confirmedState = state;
 		this._error = undefined;
 		this._onSnapshotApplied(fromSeq);
+		consoleObservableLogger.debug(`handleSnapshot(state=${state},fromSeq=${fromSeq}): this._confirmedState → ${this._confirmedState}`);
+		consoleObservableLogger.debug(`handleSnapshot(state=${state},fromSeq=${fromSeq}): this._error → ${this._error}`);
 		this._onDidChange.fire(this.value as T);
 	}
 
@@ -149,8 +154,10 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 	 * Mark this subscription as failed.
 	 */
 	setError(error: Error): void {
+		consoleObservableLogger.debug(`>>> Entering setError(error=${error})`);
 		this._error = error;
 		this._onDidError.fire(error);
+		consoleObservableLogger.debug(`setError(error=${error}): this._error → ${this._error}`);
 	}
 
 	/**
@@ -159,6 +166,8 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 	 */
 	receiveEnvelope(envelope: ActionEnvelope): void {
 		if (!this._isRelevantEnvelope(envelope)) {
+			consoleObservableLogger.debug(`>>> Entering receiveEnvelope(envelope=${envelope})`);
+			consoleObservableLogger.debug(`<<< Exiting receiveEnvelope(envelope=${envelope})`);
 			return;
 		}
 
@@ -169,6 +178,7 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 				this._bufferedEnvelopes = [];
 			}
 			this._bufferedEnvelopes.push(envelope);
+			consoleObservableLogger.debug(`receiveEnvelope(envelope=${envelope}): this._bufferedEnvelopes → ${this._bufferedEnvelopes}`);
 			return;
 		}
 
@@ -188,6 +198,8 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 
 	/** Return optimistic state if write-ahead is active, otherwise `undefined`. */
 	protected _getOptimisticState(): T | undefined {
+		consoleObservableLogger.debug('>>> Entering _getOptimisticState()');
+		consoleObservableLogger.debug('<<< Exiting _getOptimisticState()');
 		return undefined; // No write-ahead by default
 	}
 
@@ -196,15 +208,20 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 		// Replay any actions that arrived before the snapshot
 		const buffered = this._bufferedEnvelopes;
 		if (buffered) {
+			consoleObservableLogger.debug(`>>> Entering _onSnapshotApplied(_fromSeq=${_fromSeq})`);
 			this._bufferedEnvelopes = undefined;
 			for (const envelope of buffered) {
+				consoleObservableLogger.debug(`_onSnapshotApplied(_fromSeq=${_fromSeq}): this._bufferedEnvelopes → ${this._bufferedEnvelopes}`);
 				// Only replay actions with serverSeq > fromSeq (snapshot is authoritative up to fromSeq)
 				if (envelope.serverSeq > _fromSeq) {
 					const isOwnAction = envelope.origin?.clientId === this._clientId;
 					this._reconcile(envelope, isOwnAction);
+					consoleObservableLogger.debug(`<<< Exiting _onSnapshotApplied(_fromSeq=${_fromSeq})`);
 				}
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering _onSnapshotApplied(fromSeq=${fromSeq})`);
+		consoleObservableLogger.debug(`<<< Exiting _onSnapshotApplied(fromSeq=${fromSeq})`);
 	}
 
 	/**
@@ -212,8 +229,12 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 	 * Session subscriptions override this for write-ahead.
 	 */
 	protected _reconcile(envelope: ActionEnvelope, _isOwnAction: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _reconcile(envelope=${envelope},_isOwnAction=${_isOwnAction})`);
 		this._confirmedState = this._applyReducer(this._confirmedState!, envelope.action);
 		this._onDidChange.fire(this.value as T);
+		consoleObservableLogger.debug(`<<< Exiting _reconcile(envelope=${envelope},_isOwnAction=${_isOwnAction})`);
+		consoleObservableLogger.debug(`>>> Entering _reconcile(envelope=${envelope},isOwnAction=${isOwnAction})`);
+		consoleObservableLogger.debug(`<<< Exiting _reconcile(envelope=${envelope},isOwnAction=${isOwnAction})`);
 	}
 }
 
@@ -226,10 +247,14 @@ abstract class BaseAgentSubscription<T> extends Disposable implements IAgentSubs
 export class RootStateSubscription extends BaseAgentSubscription<RootState> {
 
 	protected override _applyReducer(state: RootState, action: StateAction): RootState {
+		consoleObservableLogger.debug(`>>> Entering _applyReducer(state=${state},action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting _applyReducer(state=${state},action=${action})`);
 		return rootReducer(state, action as RootAction, this._log);
 	}
 
 	protected override _isRelevantEnvelope(envelope: ActionEnvelope): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isRelevantEnvelope(envelope=${envelope})`);
+		consoleObservableLogger.debug(`<<< Exiting _isRelevantEnvelope(envelope=${envelope})`);
 		return isAhpRootChannel(envelope.channel) && envelope.action.type.startsWith('root/');
 	}
 }
@@ -273,8 +298,10 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 		log: (msg: string) => void,
 	) {
 		super(clientId, log);
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionUri=${sessionUri},clientId=${clientId},seqAllocator=${seqAllocator},log=${log})`);
 		this._sessionUri = sessionUri;
 		this._seqAllocator = seqAllocator;
+		consoleObservableLogger.debug(`constructor(sessionUri=${sessionUri},clientId=${clientId},seqAllocator=${seqAllocator},log=${log}): this._seqAllocator → ${this._seqAllocator}`);
 	}
 
 	/**
@@ -287,7 +314,9 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 		// Apply on top of current optimistic
 		const base = this._optimisticState ?? this.verifiedValue;
 		if (base) {
+			consoleObservableLogger.debug(`>>> Entering applyOptimistic(action=${action})`);
 			this._optimisticState = sessionReducer(base, action as IProtocolSessionAction, this._log);
+			consoleObservableLogger.debug(`<<< Exiting applyOptimistic(action=${action})`);
 			this._onDidChange.fire(this._optimisticState);
 		}
 		return clientSeq;
@@ -318,6 +347,7 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 		// apply branches also prevents a broadcast rejection from leaking the
 		// rejected action into a non-origin client's state.
 		if (isOwnAction && envelope.origin) {
+			consoleObservableLogger.debug(`>>> Entering _reconcile(envelope=${envelope},isOwnAction=${isOwnAction})`);
 			const idx = this._pendingActions.findIndex(p => p.clientSeq === envelope.origin!.clientSeq);
 			if (idx !== -1) {
 				if (!envelope.rejectionReason) {
@@ -335,14 +365,19 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 
 	private _confirmedApply(action: StateAction): void {
 		if (this._confirmedState) {
+			consoleObservableLogger.debug(`>>> Entering _confirmedApply(action=${action})`);
 			this._confirmedState = this._applyReducer(this._confirmedState, action);
+			consoleObservableLogger.debug(`<<< Exiting _confirmedApply(action=${action})`);
 		}
 	}
 
 	private _recomputeOptimistic(): void {
 		const confirmed = this._confirmedState;
 		if (!confirmed) {
+			consoleObservableLogger.debug('>>> Entering _recomputeOptimistic()');
+			consoleObservableLogger.debug('<<< Exiting _recomputeOptimistic()');
 			this._optimisticState = undefined;
+		consoleObservableLogger.debug(`_recomputeOptimistic(): this._optimisticState → ${this._optimisticState}`);
 			return;
 		}
 
@@ -364,8 +399,10 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 	 * Clear pending actions for this session (e.g., on unsubscribe).
 	 */
 	clearPending(): void {
+		consoleObservableLogger.debug('>>> Entering clearPending()');
 		this._pendingActions.length = 0;
 		this._optimisticState = undefined;
+		consoleObservableLogger.debug(`clearPending(): this._optimisticState → ${this._optimisticState}`);
 	}
 
 	/**
@@ -376,6 +413,8 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 	 * by the server.
 	 */
 	getPendingActions(): IPendingDispatchAction[] {
+		consoleObservableLogger.debug('>>> Entering getPendingActions()');
+		consoleObservableLogger.debug('<<< Exiting getPendingActions()');
 		return this._pendingActions.map(p => ({ clientSeq: p.clientSeq, action: p.action, channel: this._sessionUri }));
 	}
 
@@ -386,7 +425,10 @@ export class SessionStateSubscription extends BaseAgentSubscription<SessionState
 	 */
 	dropPendingByClientSeq(clientSeq: number): boolean {
 		const idx = this._pendingActions.findIndex(p => p.clientSeq === clientSeq);
+		consoleObservableLogger.debug(`dropPendingByClientSeq(clientSeq=${clientSeq}): idx → ${idx}`);
 		if (idx === -1) {
+			consoleObservableLogger.debug(`>>> Entering dropPendingByClientSeq(clientSeq=${clientSeq})`);
+			consoleObservableLogger.debug(`<<< Exiting dropPendingByClientSeq(clientSeq=${clientSeq})`);
 			return false;
 		}
 		this._pendingActions.splice(idx, 1);
@@ -422,8 +464,10 @@ export class ChatStateSubscription extends BaseAgentSubscription<ChatState> {
 		log: (msg: string) => void,
 	) {
 		super(clientId, log);
+		consoleObservableLogger.debug(`>>> Entering constructor(chatUri=${chatUri},clientId=${clientId},seqAllocator=${seqAllocator},log=${log})`);
 		this._chatUri = chatUri;
 		this._seqAllocator = seqAllocator;
+		consoleObservableLogger.debug(`constructor(chatUri=${chatUri},clientId=${clientId},seqAllocator=${seqAllocator},log=${log}): this._seqAllocator → ${this._seqAllocator}`);
 	}
 
 	/**
@@ -485,6 +529,8 @@ export class ChatStateSubscription extends BaseAgentSubscription<ChatState> {
 		// that would normally confirm our optimistic turn start. Promote that start
 		// first so the terminal action can close it instead of leaving it pending.
 		if (!isChatAction(action)) {
+			consoleObservableLogger.debug(`>>> Entering _promotePendingTurnStartIfTerminal(action=${action})`);
+			consoleObservableLogger.debug(`<<< Exiting _promotePendingTurnStartIfTerminal(action=${action})`);
 			return;
 		}
 		if (action.type !== ActionType.ChatTurnComplete && action.type !== ActionType.ChatTurnCancelled && action.type !== ActionType.ChatError) {
@@ -588,6 +634,7 @@ export class ChangesetStateSubscription extends BaseAgentSubscription<ChangesetS
 		super(clientId, log);
 		this._changesetUri = changesetUri;
 		this._seqAllocator = seqAllocator;
+		consoleObservableLogger.debug(`constructor(changesetUri=${changesetUri},clientId=${clientId},seqAllocator=${seqAllocator},log=${log}): this._changesetUri → ${this._changesetUri}`);
 	}
 
 	/**
@@ -698,6 +745,7 @@ export class AnnotationsStateSubscription extends BaseAgentSubscription<Annotati
 		super(clientId, log);
 		this._annotationsUri = annotationsUri;
 		this._seqAllocator = seqAllocator;
+		consoleObservableLogger.debug(`constructor(annotationsUri=${annotationsUri},clientId=${clientId},seqAllocator=${seqAllocator},log=${log}): this._annotationsUri → ${this._annotationsUri}`);
 	}
 
 	/**
@@ -736,6 +784,7 @@ export class AnnotationsStateSubscription extends BaseAgentSubscription<Annotati
 		if (isOwnAction && envelope.origin) {
 			const idx = this._pendingActions.findIndex(p => p.clientSeq === envelope.origin!.clientSeq);
 			if (idx !== -1) {
+				consoleObservableLogger.debug(`_reconcile(envelope=${envelope},isOwnAction=${isOwnAction}): idx → ${idx}`);
 				if (!envelope.rejectionReason) {
 					this._confirmedApply(envelope.action);
 				}
@@ -830,10 +879,13 @@ export class AgentSubscriptionManager extends Disposable {
 		unsubscribe: (resource: URI) => void,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(clientId=${clientId},seqAllocator=${seqAllocator},log=${log},subscribe=${subscribe},unsubscribe=${unsubscribe})`);
 		this._clientId = clientId;
 		this._seqAllocator = seqAllocator;
+		consoleObservableLogger.debug(`constructor(clientId=${clientId},seqAllocator=${seqAllocator},log=${log},subscribe=${subscribe},unsubscribe=${unsubscribe}): this._clientId → ${this._clientId}`);
 		this._log = log;
 		this._subscribe = subscribe;
+		consoleObservableLogger.debug(`constructor(clientId=${clientId},seqAllocator=${seqAllocator},log=${log},subscribe=${subscribe},unsubscribe=${unsubscribe}): this._seqAllocator → ${this._seqAllocator}`);
 		this._unsubscribe = unsubscribe;
 		this._rootState = this._register(new RootStateSubscription(clientId, log));
 	}
@@ -848,7 +900,9 @@ export class AgentSubscriptionManager extends Disposable {
 	 * connection handshake.
 	 */
 	handleRootSnapshot(state: RootState, fromSeq: number): void {
+		consoleObservableLogger.debug(`>>> Entering handleRootSnapshot(state=${state},fromSeq=${fromSeq})`);
 		this._rootState.handleSnapshot(state, fromSeq);
+		consoleObservableLogger.debug(`<<< Exiting handleRootSnapshot(state=${state},fromSeq=${fromSeq})`);
 	}
 
 	/**
@@ -856,7 +910,10 @@ export class AgentSubscriptionManager extends Disposable {
 	 * Returns `undefined` if no subscription is active for the given resource.
 	 */
 	getSubscriptionUnmanaged<T>(resource: URI): IAgentSubscription<T> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSubscriptionUnmanaged(resource=${resource})`);
 		const entry = this._subscriptions.get(resource);
+		consoleObservableLogger.debug(`getSubscriptionUnmanaged(resource=${resource}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting getSubscriptionUnmanaged(resource=${resource})`);
 		return entry?.sub as IAgentSubscription<T> | undefined;
 	}
 
@@ -866,6 +923,8 @@ export class AgentSubscriptionManager extends Disposable {
 	 * this before deciding whether the sessions provider's eager-create raced first send).
 	 */
 	getInflightSessionCreate(resource: URI): Promise<unknown> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getInflightSessionCreate(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getInflightSessionCreate(resource=${resource})`);
 		return this._inflightCreates.get(resource);
 	}
 
@@ -882,8 +941,10 @@ export class AgentSubscriptionManager extends Disposable {
 		// `catch` an expected create failure (e.g. AHP_AUTH_REQUIRED) would be
 		// reported a second time as an unhandled rejection.
 		void promise.finally(() => {
+			consoleObservableLogger.debug(`>>> Entering trackSessionCreate(resource=${resource},promise=${promise})`);
 			if (this._inflightCreates.get(resource) === promise) {
 				this._inflightCreates.delete(resource);
+			consoleObservableLogger.error(`Exception in trackSessionCreate(resource=${resource},promise=${promise}): (no error binding)`);
 			}
 		}).catch(() => { });
 	}
@@ -900,7 +961,9 @@ export class AgentSubscriptionManager extends Disposable {
 	 */
 	getSubscription<T>(kind: StateComponents, resource: URI, owner: string): IReference<IAgentSubscription<T>> {
 		const existing = this._subscriptions.get(resource);
+		consoleObservableLogger.debug(`getSubscription(kind=${kind},resource=${resource},owner=${owner}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering getSubscription(kind=${kind},resource=${resource},owner=${owner})`);
 			if (existing.sub.value instanceof Error) {
 				// Failed subscriptions should not poison the resource forever. Evict
 				// the errored entry so this acquire performs a fresh subscribe.
@@ -909,12 +972,16 @@ export class AgentSubscriptionManager extends Disposable {
 			} else {
 				existing.refCount++;
 				return this._acquireReference<T>(resource, existing, owner);
+			consoleObservableLogger.error(`Exception in getSubscription(kind=${kind},resource=${resource},owner=${owner}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting getSubscription(kind=${kind},resource=${resource},owner=${owner})`);
 			}
 		}
 
 		// Create new subscription based on caller-specified kind
 		const key = resource.toString();
+		consoleObservableLogger.warn(`getSubscription(kind=${kind},resource=${resource},owner=${owner}): key → ${key}`);
 		const sub = this._createSubscription(kind, key);
+		consoleObservableLogger.debug(`getSubscription(kind=${kind},resource=${resource},owner=${owner}): sub → ${sub}`);
 		const entry: ManagedSubscriptionEntry = { sub, kind, refCount: 1, holders: new Map() };
 		this._subscriptions.set(resource, entry);
 
@@ -923,6 +990,7 @@ export class AgentSubscriptionManager extends Disposable {
 		// replaced by a new subscription for the same key (race guard).
 		void (async () => {
 			const inflight = this._inflightCreates.get(resource);
+			consoleObservableLogger.debug(`getSubscription(kind=${kind},resource=${resource},owner=${owner}): inflight → ${inflight}`);
 			if (inflight) {
 				try {
 					await inflight;
@@ -934,6 +1002,7 @@ export class AgentSubscriptionManager extends Disposable {
 			}
 			try {
 				const snapshot = await this._subscribe(resource);
+				consoleObservableLogger.debug(`getSubscription(kind=${kind},resource=${resource},owner=${owner}): snapshot → ${snapshot}`);
 				if (this._subscriptions.get(resource) === entry) {
 					sub.handleSnapshot(snapshot.state as never, snapshot.fromSeq);
 				}
@@ -967,6 +1036,8 @@ export class AgentSubscriptionManager extends Disposable {
 				isDisposed = true;
 				entry.holders.delete(ownerId);
 				this._releaseSubscription(resource, entry);
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			},
 		};
 	}
@@ -974,6 +1045,8 @@ export class AgentSubscriptionManager extends Disposable {
 	private _disposeSubscriptionEntry(resource: URI, entry: ManagedSubscriptionEntry): void {
 		this._tryUnsubscribe(resource);
 		if (entry.sub instanceof SessionStateSubscription || entry.sub instanceof ChatStateSubscription || entry.sub instanceof AnnotationsStateSubscription) {
+			consoleObservableLogger.debug(`>>> Entering _disposeSubscriptionEntry(resource=${resource},entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _disposeSubscriptionEntry(resource=${resource},entry=${entry})`);
 			entry.sub.clearPending();
 		}
 		entry.sub.dispose();
@@ -983,8 +1056,10 @@ export class AgentSubscriptionManager extends Disposable {
 		try {
 			this._unsubscribe(resource);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _tryUnsubscribe(resource=${resource})`);
 			const message = error instanceof Error ? error.message : String(error);
 			this._log(`Failed to unsubscribe ${resource.toString()}: ${message}`);
+			consoleObservableLogger.debug(`_tryUnsubscribe(resource=${resource}): message → ${message}`);
 		}
 	}
 
@@ -1009,6 +1084,7 @@ export class AgentSubscriptionManager extends Disposable {
 	 */
 	dispatchOptimistic(channel: string, action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction): number {
 		if (isSessionAction(action)) {
+			consoleObservableLogger.debug(`>>> Entering dispatchOptimistic(channel=${channel},action=${action})`);
 			const entry = this._subscriptions.get(URI.parse(channel));
 			if (entry?.sub instanceof SessionStateSubscription) {
 				return entry.sub.applyOptimistic(action);
@@ -1041,6 +1117,8 @@ export class AgentSubscriptionManager extends Disposable {
 	 * client manages separately.
 	 */
 	currentSubscriptionUris(): URI[] {
+		consoleObservableLogger.debug('>>> Entering currentSubscriptionUris()');
+		consoleObservableLogger.debug('<<< Exiting currentSubscriptionUris()');
 		return [...this._subscriptions.keys()];
 	}
 
@@ -1052,8 +1130,11 @@ export class AgentSubscriptionManager extends Disposable {
 	getActiveSubscriptions(): readonly IActiveSubscriptionInfo[] {
 		const out: IActiveSubscriptionInfo[] = [];
 		for (const [resource, entry] of this._subscriptions) {
+			consoleObservableLogger.debug('>>> Entering getActiveSubscriptions()');
 			const value = entry.sub.value;
 			const status = value === undefined ? 'pending' : value instanceof Error ? 'error' : 'snapshot';
+			consoleObservableLogger.debug(`getActiveSubscriptions(): status → ${status}`);
+			consoleObservableLogger.debug('<<< Exiting getActiveSubscriptions()');
 			out.push({ resource, kind: entry.kind, refCount: entry.refCount, holders: this._summarizeHolders(entry), status });
 		}
 		return out;
@@ -1063,6 +1144,7 @@ export class AgentSubscriptionManager extends Disposable {
 	private _summarizeHolders(entry: ManagedSubscriptionEntry): IActiveSubscriptionHolder[] {
 		const counts = new Map<string, number>();
 		for (const owner of entry.holders.values()) {
+			consoleObservableLogger.debug(`>>> Entering _summarizeHolders(entry=${entry})`);
 			counts.set(owner, (counts.get(owner) ?? 0) + 1);
 		}
 		return [...counts.entries()]
@@ -1094,8 +1176,11 @@ export class AgentSubscriptionManager extends Disposable {
 	 */
 	dropPendingAction(resource: string, clientSeq: number): void {
 		const entry = this._subscriptions.get(URI.parse(resource));
+		consoleObservableLogger.debug(`dropPendingAction(resource=${resource},clientSeq=${clientSeq}): entry → ${entry}`);
 		if (entry?.sub instanceof SessionStateSubscription || entry?.sub instanceof ChatStateSubscription || entry?.sub instanceof AnnotationsStateSubscription) {
+			consoleObservableLogger.debug(`>>> Entering dropPendingAction(resource=${resource},clientSeq=${clientSeq})`);
 			entry.sub.dropPendingByClientSeq(clientSeq);
+			consoleObservableLogger.debug(`<<< Exiting dropPendingAction(resource=${resource},clientSeq=${clientSeq})`);
 		}
 	}
 
@@ -1108,10 +1193,13 @@ export class AgentSubscriptionManager extends Disposable {
 	 */
 	applyReconnectSnapshot(resource: string, state: unknown, fromSeq: number, preservePending = false): void {
 		if (isAhpRootChannel(resource)) {
+			consoleObservableLogger.debug(`>>> Entering applyReconnectSnapshot(resource=${resource},state=${state},fromSeq=${fromSeq},preservePending=${preservePending})`);
 			this._rootState.handleSnapshot(state as RootState, fromSeq);
+			consoleObservableLogger.debug(`<<< Exiting applyReconnectSnapshot(resource=${resource},state=${state},fromSeq=${fromSeq},preservePending=${preservePending})`);
 			return;
 		}
 		const entry = this._subscriptions.get(URI.parse(resource));
+		consoleObservableLogger.debug(`applyReconnectSnapshot(resource=${resource},state=${state},fromSeq=${fromSeq},preservePending=${preservePending}): entry → ${entry}`);
 		if (!entry) {
 			return;
 		}
@@ -1132,12 +1220,15 @@ export class AgentSubscriptionManager extends Disposable {
 	 */
 	markSubscriptionsMissing(missing: readonly URI[]): void {
 		for (const resource of missing) {
+			consoleObservableLogger.debug(`>>> Entering markSubscriptionsMissing(missing=${missing})`);
 			const entry = this._subscriptions.get(resource);
 			if (entry) {
+				consoleObservableLogger.debug(`markSubscriptionsMissing(missing=${missing}): entry → ${entry}`);
 				if (entry.sub instanceof SessionStateSubscription || entry.sub instanceof ChatStateSubscription || entry.sub instanceof AnnotationsStateSubscription) {
 					entry.sub.clearPending();
 				}
 				entry.sub.setError(new Error(`Subscription no longer available after reconnect: ${resource.toString()}`));
+				consoleObservableLogger.debug(`<<< Exiting markSubscriptionsMissing(missing=${missing})`);
 			}
 		}
 	}
@@ -1157,15 +1248,19 @@ export class AgentSubscriptionManager extends Disposable {
 			case StateComponents.Root:
 				throw new Error('_createSubscription: root subscription is managed separately');
 			default:
+			consoleObservableLogger.debug(`<<< Exiting _createSubscription(kind=${kind},key=${key})`);
 				assertNever(kind, `_createSubscription: unsupported StateComponents kind: ${kind}`);
 		}
 	}
 
 	private _releaseSubscription(resource: URI, expected?: ManagedSubscriptionEntry): void {
 		const entry = this._subscriptions.get(resource);
+		consoleObservableLogger.debug(`_releaseSubscription(resource=${resource},expected=${expected}): entry → ${entry}`);
 		// A failed subscription can be evicted and replaced while old references
 		// still exist; stale disposals must not release the replacement entry.
 		if (!entry || (expected && entry !== expected)) {
+			consoleObservableLogger.debug(`>>> Entering _releaseSubscription(resource=${resource},expected=${expected})`);
+			consoleObservableLogger.debug(`<<< Exiting _releaseSubscription(resource=${resource},expected=${expected})`);
 			return;
 		}
 		entry.refCount--;
@@ -1177,22 +1272,26 @@ export class AgentSubscriptionManager extends Disposable {
 
 	override dispose(): void {
 		for (const [resource, entry] of this._subscriptions) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._tryUnsubscribe(resource);
 			entry.sub.dispose();
 		}
 		this._subscriptions.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 /** Returns whether an action envelope targets one of the subscribed channel URIs. */
 export function isActionEnvelopeRelevantToSubscriptionUris(envelope: ActionEnvelope, subscribedUris: Iterable<string>): boolean {
 	if (isAhpRootChannel(envelope.channel)) {
+		consoleObservableLogger.debug(`>>> Entering isActionEnvelopeRelevantToSubscriptionUris(envelope=${envelope},subscribedUris=${subscribedUris})`);
 		for (const uri of subscribedUris) {
 			if (isAhpRootChannel(uri)) {
 				return true;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting isActionEnvelopeRelevantToSubscriptionUris(envelope=${envelope},subscribedUris=${subscribedUris})`);
 		return false;
 	}
 	for (const uri of subscribedUris) {

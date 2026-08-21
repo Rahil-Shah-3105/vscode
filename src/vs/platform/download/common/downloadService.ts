@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export class DownloadService implements IDownloadService {
 			await this.fileService.writeFile(target, context.stream);
 		} else {
 			const message = await asTextOrError(context);
+			consoleObservableLogger.debug(`download(resource=${resource},target=${target},callSite=${callSite},cancellationToken=<redacted>): message → ${message}`);
 			throw new Error(`Expected 200, got back ${context.res.statusCode} instead.\n\n${message}`);
 		}
 	}

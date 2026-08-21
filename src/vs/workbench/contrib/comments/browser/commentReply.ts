@@ -18,6 +18,7 @@ import * as languages from '../../../../editor/common/languages.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import { ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -82,6 +83,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	private async initialize(focus: boolean) {
+		consoleObservableLogger.debug(`>>> Entering initialize(focus=${focus})`);
 		this.avatar = dom.append(this._form, dom.$('.avatar-container'));
 		this.updateAuthorInfo();
 		const hasExistingComments = this._commentThread.comments && this._commentThread.comments.length > 0;
@@ -92,11 +94,15 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 			path: `/${this._commentThread.extensionId}/commentinput-${modeId}.md`
 		});
 		const commentController = this.commentService.getCommentController(this.owner);
+		consoleObservableLogger.debug(`initialize(focus=${focus}): modeId → ${modeId}`);
+		consoleObservableLogger.debug(`initialize(focus=${focus}): resource → ${resource}`);
+		consoleObservableLogger.debug(`initialize(focus=${focus}): commentController → ${commentController}`);
 		if (commentController) {
 			resource = resource.with({ authority: commentController.id });
 		}
 
 		const model = await this.textModelService.createModelReference(resource);
+		consoleObservableLogger.debug(`initialize(focus=${focus}): model → ${model}`);
 		model.object.textEditorModel.setValue(this._pendingComment?.body || '');
 
 		this._register(model);
@@ -130,6 +136,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 		this._error = dom.append(this._container, dom.$('.validation-error.hidden'));
 		const formActions = dom.append(this._container, dom.$('.form-actions'));
 		this._formActions = dom.append(formActions, dom.$('.other-actions'));
+		consoleObservableLogger.debug(`initialize(focus=${focus}): formActions → ${formActions}`);
 		this.createCommentWidgetFormActions(this._formActions, model.object.textEditorModel);
 		this._editorActions = dom.append(formActions, dom.$('.editor-actions'));
 		this.createCommentWidgetEditorActions(this._editorActions, model.object.textEditorModel);
@@ -145,8 +152,10 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	public updateCommentThread(commentThread: languages.CommentThread<IRange | ICellRange>) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentThread(commentThread=${commentThread})`);
 		const isReplying = this.commentEditor.hasTextFocus();
 		const oldAndNewBothEmpty = !this._commentThread.comments?.length && !commentThread.comments?.length;
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread}): isReplying → ${isReplying}`);
 
 		if (!this._reviewThreadReplyButton) {
 			this.createReplyButton(this.commentEditor, this._form);
@@ -158,6 +167,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 
 		if (isReplying) {
 			this.commentEditor.focus();
+			consoleObservableLogger.debug(`<<< Exiting updateCommentThread(commentThread=${commentThread})`);
 		}
 	}
 
@@ -172,31 +182,42 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	public setPendingComment(pending: languages.PendingComment) {
+		consoleObservableLogger.debug(`>>> Entering setPendingComment(pending=${pending})`);
 		this._pendingComment = pending;
 		this.expandReplyArea();
 		this.commentEditor.setValue(pending.body);
+		consoleObservableLogger.debug(`setPendingComment(pending=${pending}): this._pendingComment → ${this._pendingComment}`);
 		this.commentEditor.setPosition(pending.cursor);
+		consoleObservableLogger.debug(`<<< Exiting setPendingComment(pending=${pending})`);
 	}
 
 	public layout(widthInPixel: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(widthInPixel=${widthInPixel})`);
 		this.commentEditor.layout({ height: this._editorHeight, width: widthInPixel - 54 /* margin 20px * 10 + scrollbar 14px*/ });
+		consoleObservableLogger.debug(`<<< Exiting layout(widthInPixel=${widthInPixel})`);
 	}
 
 	public focusIfNeeded() {
+		consoleObservableLogger.debug('>>> Entering focusIfNeeded()');
 		if (!this._commentThread.comments || !this._commentThread.comments.length) {
 			this.commentEditor.focus();
 		} else if ((this.commentEditor.getModel()?.getValueLength() ?? 0) > 0) {
 			this.expandReplyArea();
+			consoleObservableLogger.debug('<<< Exiting focusIfNeeded()');
 		}
 	}
 
 	public focusCommentEditor() {
+		consoleObservableLogger.debug('>>> Entering focusCommentEditor()');
 		this.commentEditor.focus();
+		consoleObservableLogger.debug('<<< Exiting focusCommentEditor()');
 	}
 
 	public expandReplyAreaAndFocusCommentEditor() {
+		consoleObservableLogger.debug('>>> Entering expandReplyAreaAndFocusCommentEditor()');
 		this.expandReplyArea();
 		this.commentEditor.focus();
+		consoleObservableLogger.debug('<<< Exiting expandReplyAreaAndFocusCommentEditor()');
 	}
 
 	public isCommentEditorFocused(): boolean {
@@ -204,22 +225,27 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	private updateAuthorInfo() {
+		consoleObservableLogger.debug('>>> Entering updateAuthorInfo()');
 		this.avatar.textContent = '';
 		if (typeof this._commentThread.canReply !== 'boolean' && this._commentThread.canReply.iconPath) {
 			this.avatar.style.display = 'block';
 			const img = dom.append(this.avatar, dom.$('img.avatar')) as HTMLImageElement;
+			consoleObservableLogger.debug(`updateAuthorInfo(): img → ${img}`);
 			img.src = FileAccess.uriToBrowserUri(URI.revive(this._commentThread.canReply.iconPath)).toString(true);
 		} else {
 			this.avatar.style.display = 'none';
+			consoleObservableLogger.debug('<<< Exiting updateAuthorInfo()');
 		}
 	}
 
 	public updateCanReply() {
+		consoleObservableLogger.debug('>>> Entering updateCanReply()');
 		this.updateAuthorInfo();
 		if (!this._commentThread.canReply) {
 			this._container.style.display = 'none';
 		} else {
 			this._container.style.display = 'block';
+			consoleObservableLogger.debug('<<< Exiting updateCanReply()');
 		}
 	}
 
@@ -229,15 +255,18 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	setCommentEditorDecorations() {
+		consoleObservableLogger.debug('>>> Entering setCommentEditorDecorations()');
 		const hasExistingComments = this._commentThread.comments && this._commentThread.comments.length > 0;
 		const placeholder = hasExistingComments
 			? (this._commentOptions?.placeHolder || nls.localize('reply', "Reply..."))
 			: (this._commentOptions?.placeHolder || nls.localize('newComment', "Type a new comment"));
 
 		this.commentEditor.updateOptions({ placeholder });
+		consoleObservableLogger.debug('<<< Exiting setCommentEditorDecorations()');
 	}
 
 	private createTextModelListener(commentEditor: ICodeEditor, commentForm: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createTextModelListener(commentEditor=${commentEditor},commentForm=${commentForm})`);
 		this._commentThreadDisposables.push(commentEditor.onDidFocusEditorWidget(() => {
 			this._commentThread.input = {
 				uri: commentEditor.getModel()!.uri,
@@ -249,9 +278,11 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 
 		this._commentThreadDisposables.push(commentEditor.getModel()!.onDidChangeContent(() => {
 			const modelContent = commentEditor.getValue();
+			consoleObservableLogger.debug(`createTextModelListener(commentEditor=${commentEditor},commentForm=${commentForm}): modelContent → ${modelContent}`);
 			if (this._commentThread.input && this._commentThread.input.uri === commentEditor.getModel()!.uri && this._commentThread.input.value !== modelContent) {
 				const newInput: languages.CommentInput = this._commentThread.input;
 				newInput.value = modelContent;
+				consoleObservableLogger.debug(`createTextModelListener(commentEditor=${commentEditor},commentForm=${commentForm}): newInput.value → ${newInput.value}`);
 				this._commentThread.input = newInput;
 			}
 			this.commentService.setActiveEditingCommentThread(this._commentThread);
@@ -260,6 +291,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 		this._commentThreadDisposables.push(this._commentThread.onDidChangeInput(input => {
 			const thread = this._commentThread;
 			const model = commentEditor.getModel();
+			consoleObservableLogger.debug(`createTextModelListener(commentEditor=${commentEditor},commentForm=${commentForm}): model → ${model}`);
 			if (thread.input && model && (thread.input.uri !== model.uri)) {
 				return;
 			}
@@ -276,6 +308,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 					commentEditor.getDomNode()!.style.outline = '';
 					this._error.textContent = '';
 					this._error.classList.add('hidden');
+					consoleObservableLogger.debug(`<<< Exiting createTextModelListener(commentEditor=${commentEditor},commentForm=${commentForm})`);
 				}
 			}
 		}));
@@ -285,8 +318,10 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	 * Command based actions.
 	 */
 	private createCommentWidgetFormActions(container: HTMLElement, model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering createCommentWidgetFormActions(container=${container},model=${model})`);
 		const menu = this._commentMenus.getCommentThreadActions(this._contextKeyService);
 
+		consoleObservableLogger.debug(`createCommentWidgetFormActions(container=${container},model=${model}): menu → ${menu}`);
 		this._register(menu);
 		this._register(menu.onDidChange(() => {
 			this._commentFormActions.setActions(menu);
@@ -306,11 +341,14 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 
 		this._register(this._commentFormActions);
 		this._commentFormActions.setActions(menu);
+		consoleObservableLogger.debug(`<<< Exiting createCommentWidgetFormActions(container=${container},model=${model})`);
 	}
 
 	private createCommentWidgetEditorActions(container: HTMLElement, model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering createCommentWidgetEditorActions(container=${container},model=${model})`);
 		const editorMenu = this._commentMenus.getCommentEditorActions(this._contextKeyService);
 		this._register(editorMenu);
+		consoleObservableLogger.debug(`createCommentWidgetEditorActions(container=${container},model=${model}): editorMenu → ${editorMenu}`);
 		this._register(editorMenu.onDidChange(() => {
 			this._commentEditorActions.setActions(editorMenu, true);
 		}));
@@ -329,6 +367,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 
 		this._register(this._commentEditorActions);
 		this._commentEditorActions.setActions(editorMenu, true);
+		consoleObservableLogger.debug(`<<< Exiting createCommentWidgetEditorActions(container=${container},model=${model})`);
 	}
 
 	private get isReplyExpanded(): boolean {
@@ -336,25 +375,31 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	private expandReplyArea(focus: boolean = true) {
+		consoleObservableLogger.debug(`>>> Entering expandReplyArea(focus=${focus})`);
 		if (!this.isReplyExpanded) {
 			this._container.classList.add('expand');
 			if (focus) {
 				this.commentEditor.focus();
 			}
 			this.commentEditor.layout();
+			consoleObservableLogger.debug(`<<< Exiting expandReplyArea(focus=${focus})`);
 		}
 	}
 
 	private clearAndExpandReplyArea() {
+		consoleObservableLogger.debug('>>> Entering clearAndExpandReplyArea()');
 		if (!this.isReplyExpanded) {
 			this.commentEditor.setValue('');
 			this.expandReplyArea();
+			consoleObservableLogger.debug('<<< Exiting clearAndExpandReplyArea()');
 		}
 	}
 
 	private hideReplyArea() {
+		consoleObservableLogger.debug('>>> Entering hideReplyArea()');
 		const domNode = this.commentEditor.getDomNode();
 		if (domNode) {
+			consoleObservableLogger.debug(`hideReplyArea(): domNode → ${domNode}`);
 			domNode.style.outline = '';
 		}
 		this.commentEditor.setValue('');
@@ -362,9 +407,11 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 		this._container.classList.remove('expand');
 		this._error.textContent = '';
 		this._error.classList.add('hidden');
+		consoleObservableLogger.debug('<<< Exiting hideReplyArea()');
 	}
 
 	private createReplyButton(commentEditor: ICodeEditor, commentForm: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createReplyButton(commentEditor=${commentEditor},commentForm=${commentForm})`);
 		this._reviewThreadReplyButton = <HTMLButtonElement>dom.append(commentForm, dom.$(`button.review-thread-reply-button.${MOUSE_CURSOR_TEXT_CSS_CLASS_NAME}`));
 		this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('mouse'), this._reviewThreadReplyButton, this._commentOptions?.prompt || nls.localize('reply', "Reply...")));
 
@@ -376,6 +423,7 @@ export class CommentReply<T extends IRange | ICellRange> extends Disposable {
 		this._register(commentEditor.onDidBlurEditorWidget(() => {
 			if (commentEditor.getModel()!.getValueLength() === 0 && commentForm.classList.contains('expand')) {
 				commentForm.classList.remove('expand');
+				consoleObservableLogger.debug(`<<< Exiting createReplyButton(commentEditor=${commentEditor},commentForm=${commentForm})`);
 			}
 		}));
 	}

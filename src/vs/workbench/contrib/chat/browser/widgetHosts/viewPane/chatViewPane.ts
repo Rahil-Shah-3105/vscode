@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatViewPane.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, addDisposableListener, append, EventHelper, EventType, getWindow, setVisibility } from '../../../../../../base/browser/dom.js';
 import { StandardMouseEvent } from '../../../../../../base/browser/mouseEvent.js';
 import { Button } from '../../../../../../base/browser/ui/button/button.js';
@@ -174,6 +175,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 	) {
 		super(options, keybindingService2, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},keybindingService2=${keybindingService2},contextMenuService=${contextMenuService},configurationService=${configurationService},contextKeyService=${contextKeyService},viewDescriptorService=${viewDescriptorService},instantiationService=${instantiationService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService},storageService=${storageService},chatService=${chatService},chatAgentService=${chatAgentService},logService=${logService},notificationService=${notificationService},layoutService=${layoutService},chatSessionsService=${chatSessionsService},telemetryService=${telemetryService},lifecycleService=${lifecycleService},progressService=${progressService},agentSessionsService=${agentSessionsService},chatEntitlementService=${chatEntitlementService},commandService=${commandService},activityService=${activityService},hostService=${hostService},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},voiceSessionController=${voiceSessionController},voiceInputModeService=${voiceInputModeService},chatWidgetService=${chatWidgetService},_agentTitleBarStatusService=${_agentTitleBarStatusService},_voicePlaybackService=${_voicePlaybackService},_workbenchEnvironmentService=${_workbenchEnvironmentService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService},accessibilityService=${accessibilityService})`);
 		this.element.classList.add('chat-viewpane-container');
 
 		// View state for the ViewPane is currently global per-provider basically,
@@ -190,6 +192,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}
 		this.sessionsViewerVisible = false; // will be updated from layout code
 		this.sessionsViewerSidebarWidth = Math.max(ChatViewPane.SESSIONS_SIDEBAR_MIN_WIDTH, this.viewState.sessionsSidebarWidth ?? ChatViewPane.SESSIONS_SIDEBAR_DEFAULT_WIDTH);
+		consoleObservableLogger.debug(`constructor(options=${options},keybindingService2=${keybindingService2},contextMenuService=${contextMenuService},configurationService=${configurationService},contextKeyService=${contextKeyService},viewDescriptorService=${viewDescriptorService},instantiationService=${instantiationService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService},storageService=${storageService},chatService=${chatService},chatAgentService=${chatAgentService},logService=${logService},notificationService=${notificationService},layoutService=${layoutService},chatSessionsService=${chatSessionsService},telemetryService=${telemetryService},lifecycleService=${lifecycleService},progressService=${progressService},agentSessionsService=${agentSessionsService},chatEntitlementService=${chatEntitlementService},commandService=${commandService},activityService=${activityService},hostService=${hostService},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},voiceSessionController=${voiceSessionController},voiceInputModeService=${voiceInputModeService},chatWidgetService=${chatWidgetService},_agentTitleBarStatusService=${_agentTitleBarStatusService},_voicePlaybackService=${_voicePlaybackService},_workbenchEnvironmentService=${_workbenchEnvironmentService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService},accessibilityService=${accessibilityService}): this.sessionsViewerVisible → ${this.sessionsViewerVisible}`);
 
 		// Contextkeys
 		this.chatViewLocationContext = ChatContextKeys.panelLocation.bindTo(contextKeyService);
@@ -205,21 +208,26 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			this.chatWidgetService.onDidChangeFocusedSession,
 			() => this.chatWidgetService.lastFocusedWidget?.viewModel?.sessionResource);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},keybindingService2=${keybindingService2},contextMenuService=${contextMenuService},configurationService=${configurationService},contextKeyService=${contextKeyService},viewDescriptorService=${viewDescriptorService},instantiationService=${instantiationService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService},storageService=${storageService},chatService=${chatService},chatAgentService=${chatAgentService},logService=${logService},notificationService=${notificationService},layoutService=${layoutService},chatSessionsService=${chatSessionsService},telemetryService=${telemetryService},lifecycleService=${lifecycleService},progressService=${progressService},agentSessionsService=${agentSessionsService},chatEntitlementService=${chatEntitlementService},commandService=${commandService},activityService=${activityService},hostService=${hostService},micCaptureService=${micCaptureService},ttsPlaybackService=${ttsPlaybackService},voiceSessionController=${voiceSessionController},voiceInputModeService=${voiceInputModeService},chatWidgetService=${chatWidgetService},_agentTitleBarStatusService=${_agentTitleBarStatusService},_voicePlaybackService=${_voicePlaybackService},_workbenchEnvironmentService=${_workbenchEnvironmentService},workspaceContextService=${workspaceContextService},agentHostEnablementService=${agentHostEnablementService},accessibilityService=${accessibilityService})`);
 		this.registerListeners();
 	}
 
 	private updateContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering updateContextKeys()');
 		const { position, location } = this.getViewPositionAndLocation();
 
 		this.chatViewLocationContext.set(location ?? ViewContainerLocation.AuxiliaryBar);
 		this.sessionsViewerOrientationContext.set(this.sessionsViewerOrientation);
 		this.sessionsViewerPositionContext.set(position === Position.RIGHT ? AgentSessionsViewerPosition.Right : AgentSessionsViewerPosition.Left);
+		consoleObservableLogger.debug('<<< Exiting updateContextKeys()');
 	}
 
 	private getViewPositionAndLocation(): { position: Position; location: ViewContainerLocation } {
 		const viewLocation = this.viewDescriptorService.getViewLocationById(this.id);
+		consoleObservableLogger.debug(`getViewPositionAndLocation(): viewLocation → ${viewLocation}`);
 		const sideBarPosition = this.layoutService.getSideBarPosition();
 		const panelPosition = this.layoutService.getPanelPosition();
+		consoleObservableLogger.debug(`getViewPositionAndLocation(): panelPosition → ${panelPosition}`);
 
 		let sideSessionsOnRightPosition: boolean;
 		switch (viewLocation) {
@@ -231,6 +239,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				break;
 			default:
 				sideSessionsOnRightPosition = sideBarPosition === Position.LEFT;
+				consoleObservableLogger.debug(`getViewPositionAndLocation(): sideBarPosition → ${sideBarPosition}`);
 				break;
 		}
 
@@ -241,10 +250,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private getSessionHoverPosition() {
+		consoleObservableLogger.debug('>>> Entering getSessionHoverPosition()');
 		const viewLocation = this.viewDescriptorService.getViewLocationById(this.id);
 		const sideBarPosition = this.layoutService.getSideBarPosition();
+		consoleObservableLogger.debug(`getSessionHoverPosition(): viewLocation → ${viewLocation}`);
+		consoleObservableLogger.debug(`getSessionHoverPosition(): sideBarPosition → ${sideBarPosition}`);
 
 		if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.SideBySide) {
+		consoleObservableLogger.debug('<<< Exiting getSessionHoverPosition()');
 			return viewLocation === ViewContainerLocation.Sidebar && sideBarPosition === Position.RIGHT ? HoverPosition.LEFT : HoverPosition.RIGHT;
 		}
 
@@ -258,10 +271,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private updateViewPaneClasses(fromEvent: boolean): void {
 		const activityBarLocationDefault = this.configurationService.getValue<string>(LayoutSettings.ACTIVITY_BAR_LOCATION) === 'default';
+		consoleObservableLogger.debug(`updateViewPaneClasses(fromEvent=${fromEvent}): activityBarLocationDefault → ${activityBarLocationDefault}`);
 		this.viewPaneContainer?.classList.toggle('activity-bar-location-default', activityBarLocationDefault);
 		this.viewPaneContainer?.classList.toggle('activity-bar-location-other', !activityBarLocationDefault);
 
 		const { position, location } = this.getViewPositionAndLocation();
+		consoleObservableLogger.debug(`updateViewPaneClasses(fromEvent=${fromEvent}): position → ${position}`);
 
 		this.viewPaneContainer?.classList.toggle('chat-view-location-auxiliarybar', location === ViewContainerLocation.AuxiliaryBar);
 		this.viewPaneContainer?.classList.toggle('chat-view-location-sidebar', location === ViewContainerLocation.Sidebar);
@@ -271,7 +286,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this.viewPaneContainer?.classList.toggle('chat-view-position-right', position === Position.RIGHT);
 
 		if (fromEvent) {
+			consoleObservableLogger.debug(`>>> Entering updateViewPaneClasses(fromEvent=${fromEvent})`);
 			this.relayout();
+			consoleObservableLogger.debug(`<<< Exiting updateViewPaneClasses(fromEvent=${fromEvent})`);
 		}
 	}
 
@@ -282,6 +299,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		// Session changes
 		this._register(this.chatSessionsService.onDidCommitSession(async (e) => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (!this.modelRef.value) {
 				return;
 			}
@@ -291,6 +309,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			}
 
 			const modelRef = await this.chatService.acquireOrLoadSession(e.committed, ChatAgentLocation.Chat, CancellationToken.None, 'ChatViewPane#onDidCommitSession');
+			consoleObservableLogger.debug(`registerListeners(): modelRef → ${modelRef}`);
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			await this.showModel(CancellationToken.None, modelRef);
 		}));
 
@@ -313,6 +333,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private onDidChangeAgents(): void {
 		if (this.chatAgentService.getDefaultAgent(ChatAgentLocation.Chat)) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeAgents()');
 			if (!this._widget?.viewModel && !this.restoringSession) {
 				this.restoringSession =
 					this.acquireTransferredOrPersistedSession(CancellationToken.None, 'ChatViewPane#onDidChangeAgents').then(async modelRef => {
@@ -334,6 +355,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 					});
 
 				this.restoringSession.finally(() => this.restoringSession = undefined);
+			consoleObservableLogger.debug('<<< Exiting onDidChangeAgents()');
 			}
 		}
 
@@ -342,6 +364,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private getTransferredOrPersistedSessionInfo(): URI | undefined {
 		if (this.chatService.transferredSessionResource) {
+			consoleObservableLogger.debug('>>> Entering getTransferredOrPersistedSessionInfo()');
+			consoleObservableLogger.debug('<<< Exiting getTransferredOrPersistedSessionInfo()');
 			return this.chatService.transferredSessionResource;
 		}
 
@@ -359,12 +383,15 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		this.viewPaneContainer = parent;
 		this.viewPaneContainer.classList.add('chat-viewpane');
+		consoleObservableLogger.debug(`renderBody(parent=${parent}): this.viewPaneContainer → ${this.viewPaneContainer}`);
 		this.updateViewPaneClasses(false);
 
 		// Controls wrapper — sessions + chat live inside here
 		const controlsWrapper = append(parent, $('.voice-agent-controls-wrapper'));
+		consoleObservableLogger.debug(`renderBody(parent=${parent}): controlsWrapper → ${controlsWrapper}`);
 		this.createControls(controlsWrapper);
 		const workbenchContainer = this.layoutService.getContainer(getWindow(parent));
+		consoleObservableLogger.debug(`renderBody(parent=${parent}): workbenchContainer → ${workbenchContainer}`);
 		this._register(addDisposableListener(workbenchContainer, EventType.MOUSE_DOWN, event => this.handleMouseBackNavigation(event), true));
 
 		// Voice bar — hidden by default, voice is activated via mic button in toolbar.
@@ -376,6 +403,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// Transcript overlay — shown inside the input container when voice is active
 		const inputContainerEl = this._widget.inputPart.inputContainerElement;
 		if (inputContainerEl) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(parent=${parent})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(parent=${parent})`);
 			this._setupVoiceTranscriptOverlay(inputContainerEl);
 		}
 
@@ -398,6 +427,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			this._sessionsListSuppressionCount > 0 ||
 			this.welcomeController?.isShowingWelcome.get()
 		) {
+			consoleObservableLogger.debug(`>>> Entering handleMouseBackNavigation(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting handleMouseBackNavigation(event=${event})`);
 			return;
 		}
 
@@ -414,6 +445,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}
 
 		const activeElement = getWindow(this._widget.domNode).document.activeElement;
+		consoleObservableLogger.debug(`handleMouseBackNavigation(event=${event}): activeElement → ${activeElement}`);
 		if (!activeElement || !this._widget.domNode.contains(activeElement)) {
 			return;
 		}
@@ -425,21 +457,26 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private createControls(parent: HTMLElement): void {
+	consoleObservableLogger.debug(`>>> Entering createControls(parent=${parent})`);
 
 		// Sessions Control
 		const sessionsControl = this.createSessionsControl(parent);
+		consoleObservableLogger.debug(`createControls(parent=${parent}): sessionsControl → ${sessionsControl}`);
 
 		// Welcome Control (used to show chat specific extension provided welcome views via `chatViewsWelcome` contribution point)
 		const welcomeController = this.welcomeController = this._register(this.instantiationService.createInstance(ChatViewWelcomeController, parent, this, ChatAgentLocation.Chat));
+		consoleObservableLogger.debug(`createControls(parent=${parent}): welcomeController → ${welcomeController}`);
 
 		// Chat Control
 		const chatWidget = this.createChatControl(parent);
+		consoleObservableLogger.debug(`createControls(parent=${parent}): chatWidget → ${chatWidget}`);
 
 		// Controls Listeners
 		this.registerControlsListeners(sessionsControl, chatWidget, welcomeController);
 
 		// Update sessions control visibility when all controls are created
 		this.updateSessionsControlVisibility();
+		consoleObservableLogger.debug(`<<< Exiting createControls(parent=${parent})`);
 	}
 
 	//#region Voice Agent Bar
@@ -457,11 +494,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		container.style.display = 'none';
 
 		if (this.configurationService.getValue<boolean>('agents.voice.enabled')) {
+			consoleObservableLogger.debug(`>>> Entering _updateVoiceBar(container=${container})`);
 			// Voice command bridge — lets the VoiceSessionController reach into the chat widget
 			this._voiceBarDisposables.add(CommandsRegistry.registerCommand('_chat.voice.acceptInput', (accessor, text: string) => {
 				const chatWidgetService = accessor.get(IChatWidgetService);
+				consoleObservableLogger.debug(`_updateVoiceBar(container=${container}): chatWidgetService → ${chatWidgetService}`);
 				// Ignore lastFocusedWidget when its input no longer has focus because blur does not clear it.
 				const focusedWidget = chatWidgetService.lastFocusedWidget;
+				consoleObservableLogger.debug(`_updateVoiceBar(container=${container}): focusedWidget → ${focusedWidget}`);
 				const widget = focusedWidget?.hasInputFocus() ? focusedWidget : this._widget;
 				if (text && widget?.viewModel) {
 					if (widget.viewModel.editing) {
@@ -484,12 +524,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				}
 				try {
 					const resource = URI.parse(resourceStr);
+					consoleObservableLogger.debug(`_updateVoiceBar(container=${container}): resource → ${resource}`);
 					this.viewState.sessionResource = resource;
 					this.applyModel();
 					await this.restoringSession;
 					const restoredResource = this._widget?.viewModel?.sessionResource;
 					return !!restoredResource && isEqual(restoredResource, resource);
 				} catch {
+					consoleObservableLogger.error(`Exception in _updateVoiceBar(container=${container}): (no error binding)`);
 					return false;
 				}
 			}));
@@ -498,11 +540,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			}));
 			this._voiceBarDisposables.add(CommandsRegistry.registerCommand('_chat.voice.selectModel', (_accessor, requestedModel: string): IVoiceModelSelectionResult => {
 				const widget = this._getVoiceActionWidget();
+				consoleObservableLogger.debug(`_updateVoiceBar(container=${container}): widget → ${widget}`);
 				if (!widget) {
 					return { ok: false, reason: 'no_input' };
 				}
 				const resolved = resolveVoiceModel(widget.inputPart.availableLanguageModels, requestedModel);
+				consoleObservableLogger.debug(`_updateVoiceBar(container=${container}): resolved → ${resolved}`);
 				if (!resolved.ok || !resolved.identifier) {
+					consoleObservableLogger.debug(`<<< Exiting _updateVoiceBar(container=${container})`);
 					return resolved;
 				}
 				return widget.inputPart.switchModelByIdentifier(resolved.identifier, true, true)
@@ -513,7 +558,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private _getVoiceActionWidget() {
+		consoleObservableLogger.debug('>>> Entering _getVoiceActionWidget()');
 		const target = this._currentVoiceInputResource();
+		consoleObservableLogger.debug(`_getVoiceActionWidget(): target → ${target}`);
 		return target ? this.chatWidgetService.getWidgetBySessionResource(target) : this._widget;
 	}
 
@@ -527,6 +574,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	private _currentVoiceInputResource(reader?: IReader): URI | undefined {
 		const target = reader ? this.voiceSessionController.targetSession.read(reader) : this.voiceSessionController.targetSession.get();
 		if (target) {
+			consoleObservableLogger.debug(`>>> Entering _currentVoiceInputResource(reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting _currentVoiceInputResource(reader=${reader})`);
 			return target;
 		}
 		const focused = reader ? this._focusedSessionResource.read(reader) : this._focusedSessionResource.get();
@@ -556,6 +605,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			vertical: ScrollbarVisibility.Auto,
 		}));
 		const transcriptOverlayNode = transcriptScrollable.getDomNode();
+		consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): transcriptOverlay → ${transcriptOverlay}`);
+		consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): transcriptScrollable → ${transcriptScrollable}`);
+		consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): transcriptOverlayNode → ${transcriptOverlayNode}`);
 		transcriptOverlayNode.classList.add('voice-transcript-overlay-scrollable');
 		transcriptOverlayNode.style.display = 'none';
 		inputContainerEl.append(transcriptOverlayNode);
@@ -570,10 +622,13 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			() => resolveVoiceGlowColors(this.themeService.getColorTheme()),
 		));
 		this._register(this.themeService.onDidColorThemeChange(() => glowController.refreshTheme()));
+		consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): win → ${win}`);
 		// Merge the real voice session with any dev/preview simulation so the walkthrough
 		// commands drive the input-box glow exactly as a live session would.
 		const getEffectiveVoice = (): { connected: boolean; voiceState: VoiceGlowState; simulating: boolean } => {
+			consoleObservableLogger.debug(`>>> Entering _setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl})`);
 			const sim: SimulatedVoiceState | undefined = this.voiceInputModeService.simulatedVoiceState.get();
+			consoleObservableLogger.debug('>>> Entering getEffectiveVoice()');
 			if (sim === 'idle' || sim === 'listening' || sim === 'speaking') {
 				return { connected: true, voiceState: sim, simulating: true };
 			}
@@ -581,6 +636,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				return { connected: false, voiceState: 'idle', simulating: true };
 			}
 			const voiceState = this.voiceSessionController.voiceState.get() as VoiceGlowState;
+			consoleObservableLogger.debug('<<< Exiting getEffectiveVoice()');
 			return {
 				connected: this.voiceSessionController.isConnected.get(),
 				// While muted the mic isn't heard; treat muted-listening as idle (no
@@ -591,8 +647,10 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			};
 		};
 		const startGlowAnimation = () => {
+			consoleObservableLogger.debug('>>> Entering startGlowAnimation()');
 			if (animFrameId !== undefined) { return; }
 			const animate = () => {
+				consoleObservableLogger.debug('>>> Entering animate()');
 				animFrameId = win.requestAnimationFrame(animate);
 				const { connected, voiceState, simulating } = getEffectiveVoice();
 				// Only glow the input of the session voice is bound to. Mirrors the
@@ -602,9 +660,13 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				// editor open alongside this pane. A dev/preview simulation bypasses
 				// ownership so the walkthrough can light up here.
 				const currentSession = this._currentSessionResource.get();
+				consoleObservableLogger.debug(`animate(): currentSession → ${currentSession}`);
 				const boundResource = this._currentVoiceInputResource();
+				consoleObservableLogger.debug(`animate(): boundResource → ${boundResource}`);
 				const isOwner = !!currentSession && !!boundResource && isEqual(currentSession, boundResource);
+				consoleObservableLogger.debug(`animate(): isOwner → ${isOwner}`);
 				const glowActive = connected && isGlowingVoiceState(voiceState) && (simulating || isOwner);
+				consoleObservableLogger.debug(`animate(): glowActive → ${glowActive}`);
 
 				if (!glowActive) {
 					glowController.clear();
@@ -616,25 +678,31 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 					?? (voiceState === 'listening' ? this.micCaptureService.analyserNode : null)
 					?? null;
 				let intensity: number;
+				consoleObservableLogger.debug(`animate(): analyser → ${analyser}`);
 				if (!analyser && simulating) {
 					// No live audio (a simulation): synthesize a lively pulsing intensity
 					// so the walkthrough glow behaves like real speech instead of sitting flat.
 					const t = Date.now() / 1000;
+					consoleObservableLogger.debug(`animate(): t → ${t}`);
 					intensity = Math.min(1, 0.28 + 0.34 * Math.abs(Math.sin(t * 6.1)) + 0.22 * Math.abs(Math.sin(t * 11.3 + 1)));
 				} else {
 					intensity = readVoiceGlowIntensity(analyser, glowDataArrayRef);
 				}
 
 				glowController.render(voiceState, intensity, this.accessibilityService.isMotionReduced());
+				consoleObservableLogger.debug('<<< Exiting animate()');
 			};
 			animFrameId = win.requestAnimationFrame(animate);
+			consoleObservableLogger.debug('<<< Exiting startGlowAnimation()');
 		};
 		const stopGlowAnimation = () => {
+			consoleObservableLogger.debug('>>> Entering stopGlowAnimation()');
 			if (animFrameId !== undefined) {
 				win.cancelAnimationFrame(animFrameId);
 				animFrameId = undefined;
 			}
 			glowController.clear();
+			consoleObservableLogger.debug(`stopGlowAnimation(): animFrameId → ${animFrameId}`);
 		};
 		this._register(autorun(reader => {
 			const connected = this.voiceSessionController.isConnected.read(reader);
@@ -647,8 +715,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			// to the user's voice; treat muted-listening as idle (no glow). The mute
 			// observable is only read in the listening state.
 			const sim = this.voiceInputModeService.simulatedVoiceState.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): sim → ${sim}`);
 			const simGlow = sim === 'listening' || sim === 'speaking';
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): simGlow → ${simGlow}`);
 			const liveGlow = connected && isGlowingVoiceState(voiceState) && !(voiceState === 'listening' && this.voiceSessionController.isMuted.read(reader));
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): liveGlow → ${liveGlow}`);
 			if (simGlow || liveGlow) {
 				startGlowAnimation();
 			} else {
@@ -671,7 +742,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			// Dev/preview: when a walkthrough is simulating, drive the overlay hint from the
 			// simulated state + version so each design shows its own instruction.
 			const simState = this.voiceInputModeService.simulatedVoiceState.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): simState → ${simState}`);
 			const simVersion = this.voiceInputModeService.simulatedVersion.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): simVersion → ${simVersion}`);
 			if (simState !== undefined) {
 				if (simState === 'idle' && simVersion) {
 					transcriptOverlayNode.style.display = '';
@@ -691,6 +764,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 						}
 						case 'buttonHold':
 							hint.textContent = localize('voiceMode.simHint.buttonHold', "Hold the button to talk, tap to turn off");
+							consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): hint.textContent → ${hint.textContent}`);
 							break;
 						case 'clickToggle':
 							hint.textContent = localize('voiceMode.simHint.clickToggle', "Tap the button to start listening");
@@ -706,15 +780,25 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			}
 
 			const turns = this.voiceSessionController.transcriptTurns.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): turns → ${turns}`);
 			const connected = this.voiceSessionController.isConnected.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): connected → ${connected}`);
 			const voiceState = this.voiceSessionController.voiceState.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): voiceState → ${voiceState}`);
 			const targetSession = this.voiceSessionController.targetSession.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): targetSession → ${targetSession}`);
 			const currentSession = this._currentSessionResource.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): currentSession → ${currentSession}`);
 			const showTranscript = showTranscriptSetting.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): showTranscript → ${showTranscript}`);
 			const showLiveTranscript = showLiveTranscriptSetting.read(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): showLiveTranscript → ${showLiveTranscript}`);
 			const hasInput = inputValue.read(reader).length > 0;
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): hasInput → ${hasInput}`);
 			const visible = turns.filter(t => t.text.length > 0 || (t.speaker === 'user' && t.isPartial));
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): visible → ${visible}`);
 			const showListeningPlaceholder = voiceState === 'listening' && (!showTranscript || !showLiveTranscript);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): showListeningPlaceholder → ${showListeningPlaceholder}`);
 
 			if (!connected) {
 				listeningSession = undefined;
@@ -732,6 +816,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				} else if (!targetSession && currentSession && !isEqual(currentSession, listeningSession)) {
 					const dictationSession = listeningSession;
 					const activelyDictating = turns.some(t => t.speaker === 'user' && t.isPartial && t.text.trim().length > 0);
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): activelyDictating → ${activelyDictating}`);
 					if (activelyDictating) {
 						// The user has already spoken — submit their words to the
 						// session they were dictating into rather than losing them
@@ -758,6 +843,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			// on a pane that isn't the single input voice is bound to (focus-aware,
 			// so a chat editor open alongside this pane doesn't also show it).
 			const boundResource = this._currentVoiceInputResource(reader);
+			consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): boundResource → ${boundResource}`);
 			if (boundResource && currentSession && !isEqual(boundResource, currentSession)) {
 				transcriptOverlayNode.style.display = 'none';
 				transcriptOverlayNode.classList.remove('has-transcript');
@@ -778,11 +864,13 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 					return;
 				}
 				const handsFree = this.configurationService.getValue<boolean>('agents.voice.handsFree') === true;
+				consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): handsFree → ${handsFree}`);
 				if (showListeningPlaceholder) {
 					transcriptOverlayNode.style.display = '';
 					transcriptOverlayNode.classList.remove('has-transcript');
 					transcriptOverlay.replaceChildren();
 					const listening = $('span.listening');
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): listening → ${listening}`);
 					listening.textContent = this.voiceSessionController.isMuted.read(reader)
 						? localize('voiceMode.mutedUnmuteToSpeak', "Unmute to speak...")
 						: localize('voiceMode.listening', "Listening...");
@@ -807,8 +895,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 					transcriptOverlayNode.classList.remove('has-transcript');
 					transcriptOverlay.replaceChildren();
 					const hint = $('span.partial');
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): hint → ${hint}`);
 					const kb = this.keybindingService.lookupKeybinding('agentsVoice.pushToTalk');
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): kb → ${kb}`);
 					const kbLabel = kb?.getLabel();
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): kbLabel → ${kbLabel}`);
 					hint.textContent = kbLabel
 						? localize('voiceMode.pttOrBargeInHint', "Press {0} to talk or barge in", kbLabel)
 						: localize('voiceMode.clickMicOrBargeInHint', "Click voice mode to talk or barge in");
@@ -828,26 +919,36 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			const contentElements: HTMLElement[] = [];
 			if (lastTurn.speaker === 'user') {
 				const span = $('span');
+				consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): span → ${span}`);
 				if (lastTurn.isPartial) {
 					const committedPart = lastTurn.committed || '';
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): committedPart → ${committedPart}`);
 					const unsurePart = lastTurn.text.slice(committedPart.length);
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): unsurePart → ${unsurePart}`);
 					if (committedPart) {
 						const c = $('span.committed');
+						consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): c → ${c}`);
 						c.textContent = committedPart;
 						span.append(c);
+						consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): c.textContent → ${c.textContent}`);
 					}
 					const u = $('span.partial');
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): u → ${u}`);
 					u.textContent = unsurePart + '\u2589';
 					span.append(u);
 				} else {
 					span.className = 'committed';
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): span.className → ${span.className}`);
+					consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): span.textContent → ${span.textContent}`);
 					span.textContent = lastTurn.text;
 				}
 				contentElements.push(span);
 			} else {
 				const div = $('div.assistant-text');
+				consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): div → ${div}`);
 				div.textContent = lastTurn.text;
 				contentElements.push(div);
+				consoleObservableLogger.debug(`_setupVoiceTranscriptOverlay(inputContainerEl=${inputContainerEl}): div.textContent → ${div.textContent}`);
 			}
 			transcriptOverlay.replaceChildren(...contentElements);
 			transcriptScrollable.scanDomNode();
@@ -887,13 +988,18 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private createSessionsControl(parent: HTMLElement): AgentSessionsControl {
 		const sessionsContainer = this.sessionsContainer = parent.appendChild($('.agent-sessions-container'));
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsContainer → ${sessionsContainer}`);
 
 		// Sessions Title
 		const sessionsTitleContainer = this.sessionsTitleContainer = append(sessionsContainer, $('.agent-sessions-title-container'));
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsTitleContainer → ${sessionsTitleContainer}`);
 		const sessionsTitle = this.sessionsTitle = append(sessionsTitleContainer, $('span.agent-sessions-title'));
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsTitle → ${sessionsTitle}`);
 		sessionsTitle.textContent = localize('sessions', "Sessions");
 		this._register(addDisposableListener(sessionsTitle, EventType.CLICK, () => {
+			consoleObservableLogger.debug(`>>> Entering createSessionsControl(parent=${parent})`);
 			this.sessionsControl?.scrollToTop();
+			consoleObservableLogger.debug(`<<< Exiting createSessionsControl(parent=${parent})`);
 			this.sessionsControl?.focus();
 		}));
 
@@ -903,19 +1009,24 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			menuOptions: { shouldForwardArgs: true }
 		}));
 
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsToolbarContainer → ${sessionsToolbarContainer}`);
 		// Sessions Filter
 		const sessionsFilter = this._register(this.instantiationService.createInstance(AgentSessionsFilter, {
 			filterMenuId: MenuId.AgentSessionsViewerFilterSubMenu,
 			groupResults: () => this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked ? AgentSessionsGrouping.Capped : AgentSessionsGrouping.Date
 		}));
 		this._register(Event.runAndSubscribe(sessionsFilter.onDidChange, () => {
+			consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsToolbar → ${sessionsToolbar}`);
+			consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsFilter → ${sessionsFilter}`);
 			sessionsToolbarContainer.classList.toggle('filtered', !sessionsFilter.isDefault());
 		}));
 
 		// New Session Button
 		const newSessionButtonContainer = this.sessionsNewButtonContainer = append(sessionsContainer, $('.agent-sessions-new-button-container'));
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): newSessionButtonContainer → ${newSessionButtonContainer}`);
 		const newSessionButton = this._register(new Button(newSessionButtonContainer, { ...defaultButtonStyles, secondary: true }));
 		newSessionButton.label = localize('newSession', "New Session");
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): newSessionButton → ${newSessionButton}`);
 		const createNewChat = () => this.commandService.executeCommand(ACTION_ID_NEW_CHAT, this.getActionsContext());
 		this._register(newSessionButton.onDidClick(createNewChat));
 
@@ -939,18 +1050,23 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}));
 		this._register(this.onDidChangeBodyVisibility(visible => sessionsControl.setVisible(visible)));
 
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsControl → ${sessionsControl}`);
 		sessionsToolbar.context = sessionsControl;
 
+		consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): sessionsToolbar.context → ${sessionsToolbar.context}`);
 		// Refresh sessions when window gets focus to compensate for missing events
 		this._register(this.hostService.onDidChangeFocus(hasFocus => {
+			const startTime: number = Date.now();
 			if (hasFocus) {
 				sessionsControl.refresh();
 			}
 		}));
+		consoleObservableLogger.info(`createSessionsControl(parent)=${parent}: database operation took ${Date.now() - startTime} ms`);
 
 		// Deal with orientation configuration
 		this._register(Event.runAndSubscribe(Event.filter(this.configurationService.onDidChangeConfiguration, e => e.affectsConfiguration(ChatConfiguration.ChatViewSessionsOrientation)), e => {
 			const newSessionsViewerOrientationConfiguration = this.configurationService.getValue<'stacked' | 'sideBySide' | unknown>(ChatConfiguration.ChatViewSessionsOrientation);
+			consoleObservableLogger.debug(`createSessionsControl(parent=${parent}): newSessionsViewerOrientationConfiguration → ${newSessionsViewerOrientationConfiguration}`);
 			this.doUpdateConfiguredSessionsViewerOrientation(newSessionsViewerOrientationConfiguration, { updateConfiguration: false, layout: !!e });
 		}));
 
@@ -958,10 +1074,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	getSessionsViewerOrientation(): AgentSessionsViewerOrientation {
+		consoleObservableLogger.debug('>>> Entering getSessionsViewerOrientation()');
+		consoleObservableLogger.debug('<<< Exiting getSessionsViewerOrientation()');
 		return this.sessionsViewerOrientation;
 	}
 
 	updateConfiguredSessionsViewerOrientation(orientation: 'stacked' | 'sideBySide' | unknown): void {
+		consoleObservableLogger.debug(`>>> Entering updateConfiguredSessionsViewerOrientation(orientation=${orientation})`);
+		consoleObservableLogger.debug(`<<< Exiting updateConfiguredSessionsViewerOrientation(orientation=${orientation})`);
 		return this.doUpdateConfiguredSessionsViewerOrientation(orientation, { updateConfiguration: true, layout: true });
 	}
 
@@ -970,12 +1090,15 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		let validatedOrientation: 'stacked' | 'sideBySide';
 		if (orientation === 'stacked' || orientation === 'sideBySide') {
+			consoleObservableLogger.debug(`>>> Entering doUpdateConfiguredSessionsViewerOrientation(orientation=${orientation},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doUpdateConfiguredSessionsViewerOrientation(orientation=${orientation},options=${options})`);
 			validatedOrientation = orientation;
 		} else {
 			validatedOrientation = 'sideBySide'; // default
 		}
 		this.sessionsViewerOrientationConfiguration = validatedOrientation;
 
+		consoleObservableLogger.debug(`doUpdateConfiguredSessionsViewerOrientation(orientation=${orientation},options=${options}): this.sessionsViewerOrientationConfiguration → ${this.sessionsViewerOrientationConfiguration}`);
 		if (oldSessionsViewerOrientationConfiguration === this.sessionsViewerOrientationConfiguration) {
 			return; // no change from our existing config
 		}
@@ -991,6 +1114,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private updateSessionsControlVisibility(): { changed: boolean; visible: boolean } {
 		if (!this.sessionsContainer || !this.viewPaneContainer) {
+			consoleObservableLogger.debug('>>> Entering updateSessionsControlVisibility()');
+			consoleObservableLogger.debug('<<< Exiting updateSessionsControlVisibility()');
 			return { changed: false, visible: false };
 		}
 
@@ -1019,10 +1144,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this.viewPaneContainer.classList.toggle('has-sessions-control', newSessionsContainerVisible);
 
 		const sessionsContainerVisible = this.sessionsContainer.style.display !== 'none';
+		consoleObservableLogger.debug(`updateSessionsControlVisibility(): sessionsContainerVisible → ${sessionsContainerVisible}`);
 		setVisibility(newSessionsContainerVisible, this.sessionsContainer);
 		this.sessionsViewerVisible = newSessionsContainerVisible;
 		this.sessionsViewerVisibilityContext.set(newSessionsContainerVisible);
 
+		consoleObservableLogger.debug(`updateSessionsControlVisibility(): this.sessionsViewerVisible → ${this.sessionsViewerVisible}`);
 		return {
 			changed: sessionsContainerVisible !== newSessionsContainerVisible,
 			visible: newSessionsContainerVisible
@@ -1032,7 +1159,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	private refreshSessionsControlVisibility(): void {
 		const { changed } = this.updateSessionsControlVisibility();
 		if (changed) {
+			consoleObservableLogger.debug('>>> Entering refreshSessionsControlVisibility()');
 			this.relayout();
+			consoleObservableLogger.debug('<<< Exiting refreshSessionsControlVisibility()');
 		}
 	}
 
@@ -1046,12 +1175,16 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this._sessionsListSuppressionCount++;
 		this.refreshSessionsControlVisibility();
 		return toDisposable(() => {
+		consoleObservableLogger.debug('>>> Entering beginSessionsListSuppression()');
 			this._sessionsListSuppressionCount--;
 			this.refreshSessionsControlVisibility();
 		});
+		consoleObservableLogger.debug('<<< Exiting beginSessionsListSuppression()');
 	}
 
 	getFocusedSessions(): IAgentSession[] {
+		consoleObservableLogger.debug('>>> Entering getFocusedSessions()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedSessions()');
 		return this.sessionsControl?.getFocus() ?? [];
 	}
 
@@ -1068,10 +1201,13 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private createChatControl(parent: HTMLElement): ChatWidget {
 		const chatControlsContainer = append(parent, $('.chat-controls-container'));
+		consoleObservableLogger.debug(`createChatControl(parent=${parent}): chatControlsContainer → ${chatControlsContainer}`);
 
 		const locationBasedColors = this.getLocationBasedColors();
+		consoleObservableLogger.debug(`createChatControl(parent=${parent}): locationBasedColors → ${locationBasedColors}`);
 
 		const editorOverflowWidgetsDomNode = this.layoutService.getContainer(getWindow(chatControlsContainer)).appendChild($('.chat-editor-overflow.monaco-editor'));
+		consoleObservableLogger.debug(`createChatControl(parent=${parent}): editorOverflowWidgetsDomNode → ${editorOverflowWidgetsDomNode}`);
 		this._register(toDisposable(() => editorOverflowWidgetsDomNode.remove()));
 
 		// Chat Title
@@ -1091,6 +1227,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				enableFind: true,
 				rendererOptions: {
 					renderTextEditsAsSummary: (uri) => {
+						consoleObservableLogger.debug(`>>> Entering createChatControl(parent=${parent})`);
+						consoleObservableLogger.debug(`<<< Exiting createChatControl(parent=${parent})`);
 						return true;
 					},
 					referencesExpandedWhenEmptyResponse: false,
@@ -1127,7 +1265,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		));
 
 		this._register(this.titleControl.onDidChangeHeight(() => {
+			consoleObservableLogger.debug(`>>> Entering createChatTitleControl(parent=${parent})`);
 			this.relayout();
+			consoleObservableLogger.debug(`<<< Exiting createChatTitleControl(parent=${parent})`);
 		}));
 	}
 
@@ -1147,12 +1287,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			Event.filter(this.configurationService.onDidChangeConfiguration, e => e.affectsConfiguration(ChatConfiguration.ChatViewSessionsEnabled)),
 			Event.filter(this.contextKeyService.onDidChangeContext, e => e.affectsSome(hasByokModelsContextKeys))
 		)(() => {
+			consoleObservableLogger.debug(`>>> Entering registerControlsListeners(sessionsControl=${sessionsControl},chatWidget=${chatWidget},welcomeController=${welcomeController})`);
 			if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked) {
 				sessionsControl.clearFocus(); // improve visual appearance when switching visibility by clearing focus
 			}
 			const { changed: visibilityChanged } = this.updateSessionsControlVisibility();
 			if (visibilityChanged) {
 				this.relayout();
+			consoleObservableLogger.debug(`<<< Exiting registerControlsListeners(sessionsControl=${sessionsControl},chatWidget=${chatWidget},welcomeController=${welcomeController})`);
 			}
 		}));
 
@@ -1169,6 +1311,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			const sessionResource = chatWidget.viewModel?.sessionResource;
 			if (sessionResource) {
 				const revealed = sessionsControl.reveal(sessionResource);
+				consoleObservableLogger.debug(`registerControlsListeners(sessionsControl=${sessionsControl},chatWidget=${chatWidget},welcomeController=${welcomeController}): revealed → ${revealed}`);
 				if (!revealed) {
 					// Session doesn't exist in the list yet (e.g., new untitled session),
 					// clear the selection so the list doesn't show stale selection
@@ -1214,7 +1357,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		// Show progress badge when the current session is in progress
 		const progressBadgeDisposables = this._register(new MutableDisposable<DisposableStore>());
+		consoleObservableLogger.debug(`registerControlsListeners(sessionsControl=${sessionsControl},chatWidget=${chatWidget},welcomeController=${welcomeController}): progressBadgeDisposables → ${progressBadgeDisposables}`);
 		const updateProgressBadge = () => {
+			consoleObservableLogger.debug('>>> Entering updateProgressBadge()');
 			progressBadgeDisposables.value = new DisposableStore();
 
 			if (!this.configurationService.getValue<boolean>(ChatConfiguration.ChatViewProgressBadgeEnabled)) {
@@ -1236,6 +1381,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			} else {
 				this.activityBadge.clear();
 			}
+			consoleObservableLogger.debug('<<< Exiting updateProgressBadge()');
 		};
 		this._register(chatWidget.onDidChangeViewModel(() => updateProgressBadge()));
 		this._register(Event.filter(this.configurationService.onDidChangeConfiguration, e => e.affectsConfiguration(ChatConfiguration.ChatViewProgressBadgeEnabled))(() => updateProgressBadge()));
@@ -1244,7 +1390,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private setupContextMenu(parent: HTMLElement): void {
 		this._register(addDisposableListener(parent, EventType.CONTEXT_MENU, e => {
+			consoleObservableLogger.debug(`>>> Entering setupContextMenu(parent=${parent})`);
 			EventHelper.stop(e, true);
+			consoleObservableLogger.debug(`<<< Exiting setupContextMenu(parent=${parent})`);
 
 			this.contextMenuService.showContextMenu({
 				menuId: MenuId.ChatWelcomeContext,
@@ -1266,7 +1414,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		this._applyModelCts.value?.cancel();
 		const cts = this._applyModelCts.value = new CancellationTokenSource();
 		this.restoringSession = this._applyModel(cts.token).catch(err => {
+			consoleObservableLogger.debug('>>> Entering applyModel()');
 			if (!isCancellationError(err)) {
+				consoleObservableLogger.error('Exception in applyModel()');
 				this.logService.error('ChatViewPane#applyModel failed', err);
 			}
 		});
@@ -1284,6 +1434,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	 * picker when the user explicitly selects "Local", and by New Local Chat.
 	 */
 	async startNewLocalSession(): Promise<IChatModel | undefined> {
+		consoleObservableLogger.debug('>>> Entering startNewLocalSession()');
 		// Preempt any in-flight initial session resolution (e.g. the computed
 		// default provider). Without this, opening the view kicks off a default
 		// resolution that, when the default is a non-local harness, blocks on
@@ -1291,6 +1442,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// win immediately.
 		this._applyModelCts.value?.cancel();
 		const ref = this.chatService.startNewLocalSession(ChatAgentLocation.Chat, { debugOwner: 'ChatViewPane#startNewLocalSession' });
+		consoleObservableLogger.debug('<<< Exiting startNewLocalSession()');
 		return this.showModel(CancellationToken.None, ref);
 	}
 
@@ -1337,12 +1489,17 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			return undefined;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting acquireTransferredOrPersistedSession(token=<redacted>,debugOwner=${debugOwner})`);
 		return modelRef;
 	}
 
 	private shouldSkipRestoredLocalSession(sessionResource: URI, model: IChatModel): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldSkipRestoredLocalSession(sessionResource=${sessionResource},model=${model})`);
 		const workspace = this.workspaceContextService.getWorkspace();
+		consoleObservableLogger.debug(`shouldSkipRestoredLocalSession(sessionResource=${sessionResource},model=${model}): workspace → ${workspace}`);
 		const defaultType = getDefaultNewChatSessionType(this.configurationService, this.chatSessionsService, this.storageService, workspace, this.agentHostEnablementService.enabled.get(), undefined, this.agentHostEnablementService.managedSandboxEnforced.get());
+		consoleObservableLogger.debug(`shouldSkipRestoredLocalSession(sessionResource=${sessionResource},model=${model}): defaultType → ${defaultType}`);
+		consoleObservableLogger.debug(`<<< Exiting shouldSkipRestoredLocalSession(sessionResource=${sessionResource},model=${model})`);
 		return defaultType !== localChatSessionType
 			&& getChatSessionType(sessionResource) === localChatSessionType
 			&& !model.hasRequests;
@@ -1429,11 +1586,15 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private async updateWidgetLockState(sessionType: string): Promise<void> {
 		if (sessionType === localChatSessionType) {
+			consoleObservableLogger.debug(`>>> Entering updateWidgetLockState(sessionType=${sessionType})`);
 			this._widget.unlockFromCodingAgent();
+			consoleObservableLogger.error(`Exception in updateWidgetLockState(sessionType=${sessionType}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting updateWidgetLockState(sessionType=${sessionType})`);
 			return;
 		}
 
 		let canResolve = false;
+		consoleObservableLogger.debug(`updateWidgetLockState(sessionType=${sessionType}): canResolve → ${canResolve}`);
 		try {
 			canResolve = await this.chatSessionsService.canResolveChatSession(sessionType);
 		} catch (error) {
@@ -1446,6 +1607,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		}
 
 		const contribution = this.chatSessionsService.getChatSessionContribution(sessionType);
+		consoleObservableLogger.debug(`updateWidgetLockState(sessionType=${sessionType}): contribution → ${contribution}`);
 		if (contribution) {
 			this._widget.lockToCodingAgent(contribution.name, contribution.displayName, sessionType, contribution.agentHostProviderId);
 		} else {
@@ -1454,6 +1616,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private async clear(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		// Cancel any in-flight loadSession call to prevent it from
 		// overwriting the fresh session we are about to create.
 		this.loadSessionCts.value?.cancel();
@@ -1464,25 +1627,32 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		// Update the toolbar context with new sessionId
 		this.updateActions();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	async loadSession(sessionResource: URI): Promise<IChatModel | undefined> {
 		const t0 = Date.now();
+		consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): t0 → ${t0}`);
 		this.logService.trace(`[ChatViewPane] loadSession start uri=${sessionResource.toString()}`);
 
 		// Capture the input draft up front: the load window (clear + acquire below)
 		// opens before `showModel` binds, so text typed during loading must be
 		// baselined here to be preserved rather than erased. See #325323.
 		const inputBeforeLoad = this._widget?.getInput() ?? '';
+		consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): inputBeforeLoad → ${inputBeforeLoad}`);
 
 		// Cancel any in-flight loadSession call so the last one always wins
 		this.loadSessionCts.value?.cancel();
 		const cts = this.loadSessionCts.value = new CancellationTokenSource();
+		consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): cts → ${cts}`);
 		const token = cts.token;
 
 		// Wait for any in-progress session restore (e.g. from onDidChangeAgents)
 		// to finish first, so our showModel call is guaranteed to be the last one.
 		if (this.restoringSession) {
+			consoleObservableLogger.debug(`>>> Entering loadSession(sessionResource=${sessionResource})`);
+			consoleObservableLogger.error(`Exception in loadSession(sessionResource=${sessionResource}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting loadSession(sessionResource=${sessionResource})`);
 			await this.restoringSession;
 		}
 
@@ -1505,9 +1675,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				queue = this.showModel(token, undefined, false).then(() => { });
 			}, 100);
 			const clearWidgetCancellationListener = token.onCancellationRequested(() => clearWidget.dispose());
+			consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): clearWidget → ${clearWidget}`);
+			consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): clearWidgetCancellationListener → ${clearWidgetCancellationListener}`);
 
 			try {
 				const newModelRef = await this.chatService.acquireOrLoadSession(sessionResource, ChatAgentLocation.Chat, token, 'ChatViewPane#loadSession');
+				consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): newModelRef → ${newModelRef}`);
 				clearWidget.dispose();
 				await queue;
 
@@ -1534,6 +1707,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 				this.logService.error(`Failed to load chat session '${sessionResource.toString()}'`, err);
 				this.notificationService.error(localize('chat.loadSessionFailed', "Failed to open chat session: {0}", toErrorMessage(err)));
 				const result = await this.showModel(token, undefined, true, false, inputBeforeLoad);
+				consoleObservableLogger.debug(`loadSession(sessionResource=${sessionResource}): result → ${result}`);
 				this.logService.trace(`[ChatViewPane] loadSession done total=${Date.now() - t0}ms uri=${sessionResource.toString()} error=true`);
 				return result;
 			} finally {
@@ -1545,17 +1719,23 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	//#endregion
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		this.focusInput();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	focusInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusInput()');
 		this._widget.focusInput();
+		consoleObservableLogger.debug('<<< Exiting focusInput()');
 	}
 
 	focusSessions(): boolean {
 		if (this.sessionsContainer?.style.display === 'none') {
+			consoleObservableLogger.debug('>>> Entering focusSessions()');
+			consoleObservableLogger.debug('<<< Exiting focusSessions()');
 			return false; // not visible
 		}
 
@@ -1570,6 +1750,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private relayout(): void {
 		if (!this._widget?.visible) {
+			consoleObservableLogger.debug('>>> Entering relayout()');
+			consoleObservableLogger.debug('<<< Exiting relayout()');
 			return;
 		}
 
@@ -1580,6 +1762,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private relayoutForInputHeight(): void {
 		if (this.layoutingBody || !this._widget?.visible || !this.lastDimensions) {
+			consoleObservableLogger.debug('>>> Entering relayoutForInputHeight()');
+			consoleObservableLogger.debug('<<< Exiting relayoutForInputHeight()');
 			return;
 		}
 
@@ -1588,11 +1772,14 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	protected override layoutBody(height: number, width: number): void {
 		if (this.layoutingBody) {
+			consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
+			consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 			return; // prevent re-entrancy
 		}
 
 		this.layoutingBody = true;
 		try {
+			consoleObservableLogger.debug(`layoutBody(height=${height},width=${width}): this.layoutingBody → ${this.layoutingBody}`);
 			this.doLayoutBody(height, width);
 		} finally {
 			this.layoutingBody = false;
@@ -1600,10 +1787,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private doLayoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering doLayoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 
 		this.lastDimensions = { height, width };
 		this.layoutChatAndSessions(height, width, true);
+		consoleObservableLogger.debug(`doLayoutBody(height=${height},width=${width}): this.lastDimensions → ${this.lastDimensions}`);
 	}
 
 	private layoutChatAndSessions(height: number, width: number, layoutInput: boolean): void {
@@ -1614,6 +1803,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		// Title Control
 		const titleHeight = this.titleControl?.getHeight() ?? 0;
+		consoleObservableLogger.debug(`layoutChatAndSessions(height=${height},width=${width},layoutInput=${layoutInput}): titleHeight → ${titleHeight}`);
 		remainingHeight -= titleHeight;
 
 		// Sessions Control
@@ -1629,7 +1819,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		// Chat Widget
 		if (layoutInput) {
+			consoleObservableLogger.debug(`>>> Entering layoutChatAndSessions(height=${height},width=${width},layoutInput=${layoutInput})`);
 			this._widget.setInputPartMaxHeightOverride(inputMaxHeight);
+			consoleObservableLogger.debug(`<<< Exiting layoutChatAndSessions(height=${height},width=${width},layoutInput=${layoutInput})`);
 			this._widget.layout(remainingHeight - heightReduction, remainingWidth - widthReduction);
 		} else {
 			layoutChatWidgetForInputHeight(this._widget, inputMaxHeight, remainingHeight - heightReduction, remainingWidth - widthReduction);
@@ -1641,9 +1833,12 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private layoutSessionsControl(height: number, width: number): { heightReduction: number; widthReduction: number } {
 		let heightReduction = 0;
+		consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): heightReduction → ${heightReduction}`);
 		let widthReduction = 0;
 
 		if (!this.sessionsContainer || !this.sessionsControlContainer || !this.sessionsControl || !this.viewPaneContainer || !this.sessionsTitleContainer || !this.sessionsTitle) {
+			consoleObservableLogger.debug(`>>> Entering layoutSessionsControl(height=${height},width=${width})`);
+			consoleObservableLogger.debug(`<<< Exiting layoutSessionsControl(height=${height},width=${width})`);
 			return { heightReduction, widthReduction };
 		}
 
@@ -1661,6 +1856,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		this.sessionsViewerOrientation = newSessionsViewerOrientation;
 
+		consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): this.sessionsViewerOrientation → ${this.sessionsViewerOrientation}`);
 		if (newSessionsViewerOrientation === AgentSessionsViewerOrientation.SideBySide) {
 			this.viewPaneContainer.classList.toggle('sessions-control-orientation-sidebyside', true);
 			this.viewPaneContainer.classList.toggle('sessions-control-orientation-stacked', false);
@@ -1673,6 +1869,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		if (oldSessionsViewerOrientation !== this.sessionsViewerOrientation) {
 			const updatePromise = this.sessionsControl.update(); // Changing orientation has an impact to grouping, so we need to update
+			consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): updatePromise → ${updatePromise}`);
 
 			// Switching to side-by-side, reveal the current session after elements have loaded
 			if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.SideBySide) {
@@ -1697,6 +1894,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 			this.sessionsViewerSashDisposables.clear();
 			this.sessionsViewerSash = undefined;
 		} else if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.SideBySide) {
+			consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): this.sessionsViewerSash → ${this.sessionsViewerSash}`);
 			if (!this.sessionsViewerSashDisposables.value && this.viewPaneContainer) {
 				this.createSessionsViewerSash(this.viewPaneContainer, height, width);
 			}
@@ -1708,7 +1906,9 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		const sessionsTitleHeight = this.sessionsTitleContainer.offsetHeight;
 		let availableSessionsHeight = height - sessionsTitleHeight;
+		consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): availableSessionsHeight → ${availableSessionsHeight}`);
 		let reservedChatWidgetHeight = 0;
+		consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): reservedChatWidgetHeight → ${reservedChatWidgetHeight}`);
 		if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.Stacked) {
 			reservedChatWidgetHeight = Math.max(ChatViewPane.MIN_CHAT_WIDGET_HEIGHT, this._widget?.input?.height.get() ?? 0);
 			availableSessionsHeight -= reservedChatWidgetHeight;
@@ -1720,6 +1920,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// Show as sidebar
 		if (this.sessionsViewerOrientation === AgentSessionsViewerOrientation.SideBySide) {
 			const sessionsViewerSidebarWidth = this.computeEffectiveSideBySideSessionsSidebarWidth(width);
+			consoleObservableLogger.debug(`layoutSessionsControl(height=${height},width=${width}): sessionsViewerSidebarWidth → ${sessionsViewerSidebarWidth}`);
 
 			this.sessionsControlContainer.style.height = `${availableSessionsHeight}px`;
 			this.sessionsControlContainer.style.width = `${sessionsViewerSidebarWidth}px`;
@@ -1744,6 +1945,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	private computeEffectiveSideBySideSessionsSidebarWidth(width: number, sessionsViewerSidebarWidth = this.sessionsViewerSidebarWidth): number {
+		consoleObservableLogger.debug(`>>> Entering computeEffectiveSideBySideSessionsSidebarWidth(width=${width},sessionsViewerSidebarWidth=${sessionsViewerSidebarWidth})`);
+		consoleObservableLogger.debug(`<<< Exiting computeEffectiveSideBySideSessionsSidebarWidth(width=${width},sessionsViewerSidebarWidth=${sessionsViewerSidebarWidth})`);
 		return Math.max(
 			ChatViewPane.SESSIONS_SIDEBAR_MIN_WIDTH,			// never smaller than min width for side by side sessions
 			Math.min(
@@ -1754,6 +1957,8 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 	}
 
 	getLastDimensions(orientation: AgentSessionsViewerOrientation): { height: number; width: number } | undefined {
+		consoleObservableLogger.debug(`>>> Entering getLastDimensions(orientation=${orientation})`);
+		consoleObservableLogger.debug(`<<< Exiting getLastDimensions(orientation=${orientation})`);
 		return this.lastDimensionsPerOrientation.get(orientation);
 	}
 
@@ -1762,12 +1967,16 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 		const sash = this.sessionsViewerSash = disposables.add(new Sash(container, {
 			getVerticalSashLeft: () => {
+				consoleObservableLogger.debug(`>>> Entering createSessionsViewerSash(container=${container},height=${height},width=${width})`);
 				const sessionsViewerSidebarWidth = this.computeEffectiveSideBySideSessionsSidebarWidth(this.lastDimensions?.width ?? width);
 				const { position } = this.getViewPositionAndLocation();
+				consoleObservableLogger.debug(`createSessionsViewerSash(container=${container},height=${height},width=${width}): sessionsViewerSidebarWidth → ${sessionsViewerSidebarWidth}`);
 				if (position === Position.RIGHT) {
+				consoleObservableLogger.debug(`createSessionsViewerSash(container=${container},height=${height},width=${width}): position → ${position}`);
 					return (this.lastDimensions?.width ?? width) - sessionsViewerSidebarWidth;
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting createSessionsViewerSash(container=${container},height=${height},width=${width})`);
 				return sessionsViewerSidebarWidth;
 			}
 		}, { orientation: Orientation.VERTICAL }));
@@ -1799,6 +2008,7 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		disposables.add(sash.onDidReset(() => {
 			this.sessionsViewerSidebarWidth = ChatViewPane.SESSIONS_SIDEBAR_DEFAULT_WIDTH;
 			this.viewState.sessionsSidebarWidth = this.sessionsViewerSidebarWidth;
+			consoleObservableLogger.debug(`createSessionsViewerSash(container=${container},height=${height},width=${width}): this.sessionsViewerSidebarWidth → ${this.sessionsViewerSidebarWidth}`);
 
 			this.relayout();
 		}));
@@ -1812,9 +2022,11 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 		// the state has not yet been restored - in that case the default
 		// state would overwrite the real state
 		if (this._widget?.viewModel) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
 			this._widget.saveState();
 
 			this.updateViewState();
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			this.memento.saveMemento();
 		}
 
@@ -1823,29 +2035,42 @@ export class ChatViewPane extends ViewPane implements IViewWelcomeDelegate {
 
 	private updateViewState(viewState?: IChatModelInputState): void {
 		const newViewState = viewState ?? this._widget.getInputState();
+		consoleObservableLogger.debug(`updateViewState(viewState=${viewState}): newViewState → ${newViewState}`);
 		if (newViewState) {
+			consoleObservableLogger.debug(`>>> Entering updateViewState(viewState=${viewState})`);
 			for (const [key, value] of Object.entries(newViewState)) {
 				(this.viewState as Record<string, unknown>)[key] = value; // Assign all props to the memento so they get saved
+				consoleObservableLogger.debug(`<<< Exiting updateViewState(viewState=${viewState})`);
 			}
 		}
 	}
 
 	override shouldShowWelcome(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowWelcome()');
 		const noPersistedSessions = !this.chatService.hasSessions();
+		consoleObservableLogger.debug(`shouldShowWelcome(): noPersistedSessions → ${noPersistedSessions}`);
 		const hasCoreAgent = this.chatAgentService.getAgents().some(agent => agent.isCore && agent.locations.includes(ChatAgentLocation.Chat));
+		consoleObservableLogger.debug(`shouldShowWelcome(): hasCoreAgent → ${hasCoreAgent}`);
 		const hasDefaultAgent = this.chatAgentService.getDefaultAgent(ChatAgentLocation.Chat) !== undefined; // only false when Hide AI Features has run and unregistered the setup agents
+		consoleObservableLogger.debug(`shouldShowWelcome(): hasDefaultAgent → ${hasDefaultAgent}`);
 		const shouldShow = !hasCoreAgent && (!hasDefaultAgent || !this._widget?.viewModel && noPersistedSessions);
+		consoleObservableLogger.debug(`shouldShowWelcome(): shouldShow → ${shouldShow}`);
 
 		this.logService.trace(`ChatViewPane#shouldShowWelcome() = ${shouldShow}: hasCoreAgent=${hasCoreAgent} hasDefaultAgent=${hasDefaultAgent} || noViewModel=${!this._widget?.viewModel} && noPersistedSessions=${noPersistedSessions}`);
 
+		consoleObservableLogger.debug('<<< Exiting shouldShowWelcome()');
 		return !!shouldShow;
 	}
 
 	getMatchingWelcomeView(): IChatViewsWelcomeDescriptor | undefined {
+		consoleObservableLogger.debug('>>> Entering getMatchingWelcomeView()');
+		consoleObservableLogger.debug('<<< Exiting getMatchingWelcomeView()');
 		return this.welcomeController?.getMatchingWelcomeView();
 	}
 
 	override getActionsContext(): IChatViewTitleActionContext | undefined {
+		consoleObservableLogger.debug('>>> Entering getActionsContext()');
+		consoleObservableLogger.debug('<<< Exiting getActionsContext()');
 		return this._widget?.viewModel ? {
 			sessionResource: this._widget.viewModel.sessionResource,
 			$mid: MarshalledId.ChatViewContext

@@ -9,6 +9,7 @@ import { CursorColumns } from '../core/cursorColumns.js';
 import { IPosition, Position } from '../core/position.js';
 import { Range } from '../core/range.js';
 import type { TextModel } from './textModel.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TextModelPart } from './textModelPart.js';
 import { computeIndentLevel } from './utils.js';
 import { ILanguageConfigurationService, ResolvedLanguageConfiguration } from '../languages/languageConfigurationRegistry.js';
@@ -26,12 +27,16 @@ export class GuidesTextModelPart extends TextModelPart implements IGuidesTextMod
 	private getLanguageConfiguration(
 		languageId: string
 	): ResolvedLanguageConfiguration {
+		consoleObservableLogger.debug(`>>> Entering getLanguageConfiguration(languageId=${languageId})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguageConfiguration(languageId=${languageId})`);
 		return this.languageConfigurationService.getLanguageConfiguration(
 			languageId
 		);
 	}
 
 	private _computeIndentLevel(lineIndex: number): number {
+		consoleObservableLogger.debug(`>>> Entering _computeIndentLevel(lineIndex=${lineIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting _computeIndentLevel(lineIndex=${lineIndex})`);
 		return computeIndentLevel(
 			this.textModel.getLineContent(lineIndex + 1),
 			this.textModel.getOptions().tabSize
@@ -455,10 +460,13 @@ export class GuidesTextModelPart extends TextModelPart implements IGuidesTextMod
 			guides.sort((a, b) => a.visibleColumn - b.visibleColumn);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getLinesBracketGuides(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},activePosition=${activePosition},options=${options})`);
 		return result;
 	}
 
 	private getVisibleColumnFromPosition(position: Position): number {
+		consoleObservableLogger.debug(`>>> Entering getVisibleColumnFromPosition(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting getVisibleColumnFromPosition(position=${position})`);
 		return (
 			CursorColumns.visibleColumnFromColumn(
 				this.textModel.getLineContent(position.lineNumber),
@@ -556,6 +564,7 @@ export class GuidesTextModelPart extends TextModelPart implements IGuidesTextMod
 				belowContentLineIndent
 			);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getLinesIndentGuides(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber})`);
 		return result;
 	}
 
@@ -584,6 +593,7 @@ export class GuidesTextModelPart extends TextModelPart implements IGuidesTextMod
 				return 1 + Math.floor(belowContentLineIndent / options.indentSize);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _getIndentLevelForWhitespaceLine(offSide=${offSide},aboveContentLineIndent=${aboveContentLineIndent},belowContentLineIndent=${belowContentLineIndent})`);
 	}
 }
 
@@ -591,12 +601,16 @@ export class BracketPairGuidesClassNames {
 	public readonly activeClassName = 'indent-active';
 
 	getInlineClassName(nestingLevel: number, nestingLevelOfEqualBracketType: number, independentColorPoolPerBracketType: boolean): string {
+		consoleObservableLogger.debug(`>>> Entering getInlineClassName(nestingLevel=${nestingLevel},nestingLevelOfEqualBracketType=${nestingLevelOfEqualBracketType},independentColorPoolPerBracketType=${independentColorPoolPerBracketType})`);
+		consoleObservableLogger.debug(`<<< Exiting getInlineClassName(nestingLevel=${nestingLevel},nestingLevelOfEqualBracketType=${nestingLevelOfEqualBracketType},independentColorPoolPerBracketType=${independentColorPoolPerBracketType})`);
 		return this.getInlineClassNameOfLevel(independentColorPoolPerBracketType ? nestingLevelOfEqualBracketType : nestingLevel);
 	}
 
 	getInlineClassNameOfLevel(level: number): string {
+		consoleObservableLogger.debug(`>>> Entering getInlineClassNameOfLevel(level=${level})`);
 		// To support a dynamic amount of colors up to 6 colors,
 		// we use a number that is a lcm of all numbers from 1 to 6.
+		consoleObservableLogger.debug(`<<< Exiting getInlineClassNameOfLevel(level=${level})`);
 		return `bracket-indent-guide lvl-${level % 30}`;
 	}
 }

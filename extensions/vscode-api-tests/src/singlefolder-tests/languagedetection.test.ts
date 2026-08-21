@@ -5,11 +5,13 @@
 
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { asPromise, assertNoRpc, closeAllEditors } from '../utils';
 
 suite('vscode - automatic language detection', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});

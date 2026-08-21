@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export interface IPersistedSideChat {
 export function buildSideChatSourceContext(turns: readonly Turn[], activeTurn?: ActiveTurn): string | undefined {
 	const blocks: string[] = [];
 	for (const turn of turns) {
+		consoleObservableLogger.debug(`>>> Entering buildSideChatSourceContext(turns=${turns},activeTurn=${activeTurn})`);
 		const block = buildSideChatContextBlock(turn.message.text, renderResponseMarkdown(turn.responseParts));
 		if (block) {
 			blocks.push(block);
@@ -34,6 +36,7 @@ export function buildSideChatSourceContext(turns: readonly Turn[], activeTurn?: 
 	}
 	if (activeTurn) {
 		const block = buildSideChatContextBlock(activeTurn.message.text, undefined);
+		consoleObservableLogger.debug(`buildSideChatSourceContext(turns=${turns},activeTurn=${activeTurn}): block → ${block}`);
 		if (block) {
 			blocks.push(block);
 		}
@@ -42,28 +45,34 @@ export function buildSideChatSourceContext(turns: readonly Turn[], activeTurn?: 
 		return undefined;
 	}
 	const conversation = blocks.join('\n\n---\n\n');
+	consoleObservableLogger.debug(`buildSideChatSourceContext(turns=${turns},activeTurn=${activeTurn}): conversation → ${conversation}`);
 	return conversation.length > MAX_SIDE_CHAT_CONTEXT_CHARS ? truncateMiddle(conversation, MAX_SIDE_CHAT_CONTEXT_CHARS) : conversation;
 }
 
 export function getSideChatPartialResponse(activeTurn: ActiveTurn | undefined): string | undefined {
 	if (!activeTurn) {
+		consoleObservableLogger.debug(`>>> Entering getSideChatPartialResponse(activeTurn=${activeTurn})`);
 		return undefined;
 	}
 	const responseMarkdown = renderResponseMarkdown(activeTurn.responseParts);
+	consoleObservableLogger.debug(`getSideChatPartialResponse(activeTurn=${activeTurn}): responseMarkdown → ${responseMarkdown}`);
 	return responseMarkdown ? truncateMiddle(responseMarkdown, MAX_SIDE_CHAT_CONTEXT_CHARS) : undefined;
 }
 
 export function buildBoundedSideChatSourceContext(turns: readonly Turn[], turnId: string, activeTurn?: ActiveTurn): string | undefined {
 	if (activeTurn?.id === turnId) {
+		consoleObservableLogger.debug(`>>> Entering buildBoundedSideChatSourceContext(turns=${turns},turnId=${turnId},activeTurn=${activeTurn})`);
 		return buildSideChatSourceContext(turns, activeTurn);
 	}
 	const turnIndex = turns.findIndex(turn => turn.id === turnId);
+	consoleObservableLogger.debug(`buildBoundedSideChatSourceContext(turns=${turns},turnId=${turnId},activeTurn=${activeTurn}): turnIndex → ${turnIndex}`);
 	return turnIndex === -1 ? undefined : buildSideChatSourceContext(turns.slice(0, turnIndex + 1));
 }
 
 export function injectSideChatContext(prompt: string, partialResponse?: string, sourceContext?: string, selectionText?: string): string {
 	const context = [SIDE_CHAT_GUIDANCE];
 	if (selectionText) {
+		consoleObservableLogger.debug(`>>> Entering injectSideChatContext(prompt=${prompt},partialResponse=${partialResponse},sourceContext=${sourceContext},selectionText=${selectionText})`);
 		context.push(
 			'',
 			'Selected text:',
@@ -89,14 +98,18 @@ export function injectSideChatContext(prompt: string, partialResponse?: string, 
 		);
 	}
 	const contextBody = context.join('\n');
+	consoleObservableLogger.debug(`injectSideChatContext(prompt=${prompt},partialResponse=${partialResponse},sourceContext=${sourceContext},selectionText=${selectionText}): contextBody → ${contextBody}`);
 	return [SIDE_CHAT_CONTEXT_START, `${SIDE_CHAT_CONTEXT_LENGTH_PREFIX}${contextBody.length}`, contextBody, SIDE_CHAT_CONTEXT_END, '', prompt].join('\n');
 }
 
 export function prepareSideChatPrompt(prompt: string, turns: readonly Turn[], sideChat: IPersistedSideChat | undefined): string {
 	if (!sideChat || turns.length > resolveSideChatBoundary(turns, sideChat)) {
+		consoleObservableLogger.debug(`>>> Entering prepareSideChatPrompt(prompt=${prompt},turns=${turns},sideChat=${sideChat})`);
+		consoleObservableLogger.debug(`>>> Entering resolveSideChatBoundary(turns=${turns},sideChat=${sideChat})`);
 		return prompt;
 	}
 	const selectedSourceTurn = turns.find(turn => turn.id === sideChat.turnId);
+	consoleObservableLogger.debug(`prepareSideChatPrompt(prompt=${prompt},turns=${turns},sideChat=${sideChat}): selectedSourceTurn → ${selectedSourceTurn}`);
 	const sourceContext = selectedSourceTurn ? undefined : sideChat.context;
 	let partialResponse = sideChat.partialResponse;
 	if (partialResponse) {
@@ -105,13 +118,16 @@ export function prepareSideChatPrompt(prompt: string, turns: readonly Turn[], si
 			partialResponse = undefined;
 		}
 	}
+	consoleObservableLogger.debug(`prepareSideChatPrompt(prompt=${prompt},turns=${turns},sideChat=${sideChat}): partialResponse → ${partialResponse}`);
 	return injectSideChatContext(prompt, partialResponse, sourceContext, sideChat.selection?.text);
 }
 
 function buildSideChatContextBlock(message: string, response: string | undefined): string | undefined {
 	const userText = message.trim();
+	consoleObservableLogger.debug(`buildSideChatContextBlock(message=${message},response=${response}): userText → ${userText}`);
 	const responseText = response?.trim();
 	if (!userText && !responseText) {
+		consoleObservableLogger.debug(`>>> Entering buildSideChatContextBlock(message=${message},response=${response})`);
 		return undefined;
 	}
 	return responseText
@@ -121,11 +137,13 @@ function buildSideChatContextBlock(message: string, response: string | undefined
 
 function parseSideChatSeed(text: string): string | undefined {
 	if (!text.startsWith(SIDE_CHAT_CONTEXT_START)) {
+		consoleObservableLogger.debug(`>>> Entering parseSideChatSeed(text=${text})`);
 		return undefined;
 	}
 	const lengthHeaderStart = SIDE_CHAT_CONTEXT_START.length + 1;
 	if (text.slice(lengthHeaderStart).startsWith(SIDE_CHAT_CONTEXT_LENGTH_PREFIX)) {
 		const lengthLineEnd = text.indexOf('\n', lengthHeaderStart);
+		consoleObservableLogger.debug(`parseSideChatSeed(text=${text}): lengthLineEnd → ${lengthLineEnd}`);
 		const parsedLength = lengthLineEnd > 0
 			? Number.parseInt(text.slice(lengthHeaderStart + SIDE_CHAT_CONTEXT_LENGTH_PREFIX.length, lengthLineEnd), 10)
 			: Number.NaN;
@@ -138,16 +156,19 @@ function parseSideChatSeed(text: string): string | undefined {
 		}
 	}
 	const endIndex = text.lastIndexOf(SIDE_CHAT_CONTEXT_END);
+	consoleObservableLogger.debug(`parseSideChatSeed(text=${text}): endIndex → ${endIndex}`);
 	return endIndex < 0 ? undefined : text.slice(endIndex + SIDE_CHAT_CONTEXT_END.length).trimStart();
 }
 
 export function stripSideChatContext(turns: readonly Turn[], sideChat: IPersistedSideChat | undefined): readonly Turn[] {
 	if (!sideChat || turns.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering stripSideChatContext(turns=${turns},sideChat=${sideChat})`);
 		return turns;
 	}
 	const first = turns[0];
 	const userPrompt = parseSideChatSeed(first.message.text);
 	if (userPrompt === undefined) {
+	consoleObservableLogger.debug(`stripSideChatContext(turns=${turns},sideChat=${sideChat}): userPrompt → ${userPrompt}`);
 		return turns;
 	}
 	return [{ ...first, message: { ...first.message, text: userPrompt } }, ...turns.slice(1)];
@@ -175,6 +196,8 @@ export function resolveSideChatBoundary(turns: readonly Turn[], sideChat: IPersi
 /** Returns the turns owned by a side chat. */
 export function sliceSideChatTurns(turns: readonly Turn[], sideChat: IPersistedSideChat | undefined): readonly Turn[] {
 	if (!sideChat) {
+		consoleObservableLogger.debug(`>>> Entering sliceSideChatTurns(turns=${turns},sideChat=${sideChat})`);
+	consoleObservableLogger.debug(`<<< Exiting sliceSideChatTurns(turns=${turns},sideChat=${sideChat})`);
 		return turns;
 	}
 
@@ -206,6 +229,8 @@ export interface IResolvedAgentChat<TSession extends IDisposable> {
  * — today it is the JSON of {@link IPersistedChat}.
  */
 export function encodeProviderData(backing: IPersistedChat): string {
+	consoleObservableLogger.debug(`>>> Entering encodeProviderData(backing=${backing})`);
+	consoleObservableLogger.debug(`<<< Exiting encodeProviderData(backing=${backing})`);
 	return JSON.stringify(backing);
 }
 
@@ -217,7 +242,11 @@ export function encodeProviderData(backing: IPersistedChat): string {
 export function decodeProviderData(providerData: string): IPersistedChat | undefined {
 	try {
 		const value = JSON.parse(providerData) as { sdkSessionId?: unknown; model?: unknown; agent?: unknown; sideChat?: unknown };
+		consoleObservableLogger.debug(`decodeProviderData(providerData=${providerData}): value → ${value}`);
 		if (!value || typeof value !== 'object') {
+			consoleObservableLogger.debug(`>>> Entering decodeProviderData(providerData=${providerData})`);
+			consoleObservableLogger.error(`Exception in decodeProviderData(providerData=${providerData}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting decodeProviderData(providerData=${providerData})`);
 			return undefined;
 		}
 		const { sdkSessionId, model } = value;
@@ -231,10 +260,12 @@ export function decodeProviderData(providerData: string): IPersistedChat | undef
 			? model as ModelSelection
 			: undefined;
 		const agent = value.agent as { uri?: unknown } | undefined;
+		consoleObservableLogger.debug(`decodeProviderData(providerData=${providerData}): validModel → ${validModel}`);
 		const validAgent = agent && typeof agent === 'object' && typeof agent.uri === 'string'
 			? { uri: agent.uri }
 			: undefined;
 		const sideChat = value.sideChat as { source?: unknown; turnId?: unknown; selection?: unknown; providerAnchorTurnId?: unknown; inheritedTurnId?: unknown; partialResponse?: unknown; context?: unknown } | undefined;
+		consoleObservableLogger.debug(`decodeProviderData(providerData=${providerData}): validAgent → ${validAgent}`);
 		const validSelection = sideChat?.selection
 			&& typeof sideChat.selection === 'object'
 			&& typeof (sideChat.selection as { text?: unknown }).text === 'string'
@@ -289,9 +320,11 @@ export class AgentSessionEntry<TSession extends IDisposable> extends Disposable 
 
 	constructor(session?: TSession) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(session=${session})`);
 		if (session) {
 			this._ownSession = session;
 			this._register(session);
+			consoleObservableLogger.debug(`constructor(session=${session}): this._ownSession → ${this._ownSession}`);
 		}
 	}
 
@@ -301,22 +334,28 @@ export class AgentSessionEntry<TSession extends IDisposable> extends Disposable 
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 
 	// ---- Uniform chat map (default + peers) --------------------------------
 
 	/** Register the session's default (main) chat leaf under its chat-URI key. */
 	setDefaultChat(chatKey: string, entry: AgentSessionEntry<TSession>): void {
+		consoleObservableLogger.debug(`>>> Entering setDefaultChat(chatKey=${chatKey},entry=${entry})`);
 		this._chats.set(chatKey, entry);
 		this._defaultChatKey = chatKey;
+		consoleObservableLogger.debug(`setDefaultChat(chatKey=${chatKey},entry=${entry}): this._defaultChatKey → ${this._defaultChatKey}`);
 	}
 
 	/** Dispose the default chat leaf (e.g. a config-driven restart) while keeping peer chats. */
 	clearDefaultChat(): void {
 		if (this._defaultChatKey !== undefined) {
+			consoleObservableLogger.debug('>>> Entering clearDefaultChat()');
 			this._chats.deleteAndDispose(this._defaultChatKey);
 			this._defaultChatKey = undefined;
+			consoleObservableLogger.debug(`clearDefaultChat(): this._defaultChatKey → ${this._defaultChatKey}`);
 		}
 	}
 
@@ -327,13 +366,18 @@ export class AgentSessionEntry<TSession extends IDisposable> extends Disposable 
 
 	/** Uniform lookup: the chat's session (default OR peer) by its chat-URI key. */
 	getChat(chatKey: string): TSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChat(chatKey=${chatKey})`);
+		consoleObservableLogger.debug(`<<< Exiting getChat(chatKey=${chatKey})`);
 		return this._chats.get(chatKey)?.ownSession;
 	}
 
 	/** Uniform lookup with default-vs-peer identity from the entry that resolved the chat. */
 	resolveChat(chatKey: string): IResolvedAgentChat<TSession> | undefined {
 		const chatSession = this._chats.get(chatKey)?.ownSession;
+		consoleObservableLogger.debug(`resolveChat(chatKey=${chatKey}): chatSession → ${chatSession}`);
 		if (!chatSession) {
+			consoleObservableLogger.debug(`>>> Entering resolveChat(chatKey=${chatKey})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveChat(chatKey=${chatKey})`);
 			return undefined;
 		}
 		return { chatSession, isDefault: chatKey === this._defaultChatKey };
@@ -343,8 +387,10 @@ export class AgentSessionEntry<TSession extends IDisposable> extends Disposable 
 	allChatSessions(): TSession[] {
 		const sessions: TSession[] = [];
 		for (const entry of this._chats.values()) {
+			consoleObservableLogger.debug('>>> Entering allChatSessions()');
 			if (entry.ownSession) {
 				sessions.push(entry.ownSession);
+			consoleObservableLogger.debug('<<< Exiting allChatSessions()');
 			}
 		}
 		return sessions;
@@ -353,30 +399,41 @@ export class AgentSessionEntry<TSession extends IDisposable> extends Disposable 
 	// ---- Peer chats (every chat except the default) ------------------------
 
 	getPeerChat(chatKey: string): TSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPeerChat(chatKey=${chatKey})`);
+		consoleObservableLogger.debug(`<<< Exiting getPeerChat(chatKey=${chatKey})`);
 		return chatKey === this._defaultChatKey ? undefined : this._chats.get(chatKey)?.ownSession;
 	}
 
 	hasPeerChat(chatKey: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasPeerChat(chatKey=${chatKey})`);
+		consoleObservableLogger.debug(`<<< Exiting hasPeerChat(chatKey=${chatKey})`);
 		return chatKey !== this._defaultChatKey && this._chats.has(chatKey);
 	}
 
 	registerPeerChat(chatKey: string, entry: AgentSessionEntry<TSession>): void {
+		consoleObservableLogger.debug(`>>> Entering registerPeerChat(chatKey=${chatKey},entry=${entry})`);
 		this._chats.set(chatKey, entry);
+		consoleObservableLogger.debug(`<<< Exiting registerPeerChat(chatKey=${chatKey},entry=${entry})`);
 	}
 
 	disposePeerChat(chatKey: string): void {
 		if (chatKey !== this._defaultChatKey) {
+			consoleObservableLogger.debug(`>>> Entering disposePeerChat(chatKey=${chatKey})`);
 			this._chats.deleteAndDispose(chatKey);
+			consoleObservableLogger.debug(`<<< Exiting disposePeerChat(chatKey=${chatKey})`);
 		}
 	}
 
 	peerChatKeys(): string[] {
+		consoleObservableLogger.debug('>>> Entering peerChatKeys()');
+		consoleObservableLogger.debug('<<< Exiting peerChatKeys()');
 		return [...this._chats.keys()].filter(key => key !== this._defaultChatKey);
 	}
 
 	peerChatSessions(): TSession[] {
 		const sessions: TSession[] = [];
 		for (const key of this._chats.keys()) {
+			consoleObservableLogger.debug('>>> Entering peerChatSessions()');
 			if (key === this._defaultChatKey) {
 				continue;
 			}

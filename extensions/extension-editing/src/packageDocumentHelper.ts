@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { getLocation, Location } from 'jsonc-parser';
 import { implicitActivationEvent, redundantImplicitActivationEvent } from './constants';
 
@@ -42,11 +43,15 @@ export class PackageDocument {
 
 	private provideLanguageOverridesCompletionItems(location: Location, position: vscode.Position): vscode.ProviderResult<vscode.CompletionItem[]> {
 		let range = this.getReplaceRange(location, position);
+		logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): range → ${range}`);
 		const text = this.document.getText(range);
+		logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): text → ${text}`);
 
 		if (location.path.length === 2) {
+		logger.debug(`>>> Entering provideLanguageOverridesCompletionItems(location=${location},position=${position})`);
 
 			let snippet = '"[${1:language}]": {\n\t"$0"\n}';
+			logger.debug(`provideLanguageOverridesCompletionItems(location=${location},position=${position}): snippet → ${snippet}`);
 
 			// Suggestion model word matching includes quotes,
 			// hence exclude the starting quote from the snippet and the range
@@ -79,10 +84,12 @@ export class PackageDocument {
 				});
 			});
 		}
+		logger.debug(`<<< Exiting provideLanguageOverridesCompletionItems(location=${location},position=${position})`);
 		return Promise.resolve([]);
 	}
 
 	private getReplaceRange(location: Location, position: vscode.Position) {
+		logger.debug(`>>> Entering getReplaceRange(location=${location},position=${position})`);
 		const node = location.previousNode;
 		if (node) {
 			const nodeStart = this.document.positionAt(node.offset), nodeEnd = this.document.positionAt(node.offset + node.length);
@@ -94,20 +101,32 @@ export class PackageDocument {
 	}
 
 	private newSimpleCompletionItem(text: string, range: vscode.Range, description?: string, insertText?: string): vscode.CompletionItem {
+		logger.debug(`>>> Entering newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText})`);
 		const item = new vscode.CompletionItem(text);
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item → ${item}`);
 		item.kind = vscode.CompletionItemKind.Value;
 		item.detail = description;
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.kind → ${item.kind}`);
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.detail → ${item.detail}`);
 		item.insertText = insertText ? insertText : text;
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.insertText → ${item.insertText}`);
 		item.range = range;
+		logger.debug(`newSimpleCompletionItem(text=${text},range=${range},description=${description},insertText=${insertText}): item.range → ${item.range}`);
 		return item;
 	}
 
 	private newSnippetCompletionItem(o: { label: string; documentation?: string; snippet: string; range: vscode.Range }): vscode.CompletionItem {
+		logger.debug(`>>> Entering newSnippetCompletionItem(o=${o})`);
 		const item = new vscode.CompletionItem(o.label);
+		logger.debug(`newSnippetCompletionItem(o=${o}): item → ${item}`);
 		item.kind = vscode.CompletionItemKind.Value;
 		item.documentation = o.documentation;
+		logger.debug(`newSnippetCompletionItem(o=${o}): item.kind → ${item.kind}`);
+		logger.debug(`newSnippetCompletionItem(o=${o}): item.documentation → ${item.documentation}`);
 		item.insertText = new vscode.SnippetString(o.snippet);
 		item.range = o.range;
+		logger.debug(`newSnippetCompletionItem(o=${o}): item.range → ${item.range}`);
+		logger.debug(`<<< Exiting newSnippetCompletionItem(o=${o})`);
 		return item;
 	}
 }

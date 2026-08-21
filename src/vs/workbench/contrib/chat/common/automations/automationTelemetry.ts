@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,12 +33,14 @@ type AutomationCreateClassification = {
 };
 
 export function publishAutomationCreated(telemetryService: ITelemetryService, automation: IAutomationDescriptor): void {
+	consoleObservableLogger.debug(`>>> Entering publishAutomationCreated(telemetryService=${telemetryService},automation=${automation})`);
 	telemetryService.publicLog2<AutomationCreateEvent, AutomationCreateClassification>('automation.create', {
 		intervalKind: automation.schedule.interval,
 		permissionLevel: automation.permissionLevel ?? '',
 		isolationMode: getAutomationIsolationMode(automation),
 		enabled: automation.enabled,
 	});
+	consoleObservableLogger.debug(`<<< Exiting publishAutomationCreated(telemetryService=${telemetryService},automation=${automation})`);
 }
 
 type AutomationUpdateEvent = {
@@ -57,6 +60,7 @@ type AutomationUpdateClassification = {
 };
 
 export function publishAutomationUpdated(telemetryService: ITelemetryService, before: IAutomationDescriptor, after: IAutomationDescriptor): void {
+	consoleObservableLogger.debug(`>>> Entering publishAutomationUpdated(telemetryService=${telemetryService},before=${before},after=${after})`);
 	telemetryService.publicLog2<AutomationUpdateEvent, AutomationUpdateClassification>('automation.update', {
 		intervalKind: after.schedule.interval,
 		scheduleChanged: before.schedule.interval !== after.schedule.interval
@@ -66,6 +70,7 @@ export function publishAutomationUpdated(telemetryService: ITelemetryService, be
 		enabledChanged: before.enabled !== after.enabled,
 		enabled: after.enabled,
 	});
+	consoleObservableLogger.debug(`<<< Exiting publishAutomationUpdated(telemetryService=${telemetryService},before=${before},after=${after})`);
 }
 
 type AutomationDeleteEvent = {
@@ -79,9 +84,11 @@ type AutomationDeleteClassification = {
 };
 
 export function publishAutomationDeleted(telemetryService: ITelemetryService, automation: IAutomationDescriptor): void {
+	consoleObservableLogger.debug(`>>> Entering publishAutomationDeleted(telemetryService=${telemetryService},automation=${automation})`);
 	telemetryService.publicLog2<AutomationDeleteEvent, AutomationDeleteClassification>('automation.delete', {
 		intervalKind: automation.schedule.interval,
 	});
+	consoleObservableLogger.debug(`<<< Exiting publishAutomationDeleted(telemetryService=${telemetryService},automation=${automation})`);
 }
 
 type AutomationRunEvent = {
@@ -122,6 +129,8 @@ export function publishAutomationRun(telemetryService: ITelemetryService, args: 
 
 function getAutomationIsolationMode(automation: IAutomationDescriptor): string {
 	if (automation.target.kind !== 'workspace') {
+		consoleObservableLogger.debug(`>>> Entering getAutomationIsolationMode(automation=${automation})`);
+	consoleObservableLogger.debug(`<<< Exiting getAutomationIsolationMode(automation=${automation})`);
 		return '';
 	}
 	return automation.target.isolation.kind === 'folder'

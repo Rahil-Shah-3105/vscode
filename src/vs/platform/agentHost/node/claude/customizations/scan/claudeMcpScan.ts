@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,7 +16,9 @@ import { McpServerStatus, type McpServerCustomization, type McpServerState } fro
 function claudeMcpFiles(workingDirectory: URI | undefined, userHome: URI): URI[] {
 	const files: URI[] = [];
 	if (workingDirectory) {
+		consoleObservableLogger.debug(`>>> Entering claudeMcpFiles(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(URI.joinPath(workingDirectory, '.claude', 'settings.json'));
+		consoleObservableLogger.debug(`<<< Exiting claudeMcpFiles(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(URI.joinPath(workingDirectory, '.mcp.json'));
 	}
 	files.push(URI.joinPath(userHome, '.claude', 'settings.json'));
@@ -30,6 +33,8 @@ function claudeMcpFiles(workingDirectory: URI | undefined, userHome: URI): URI[]
  */
 function extractMcpServerMap(uri: URI, raw: unknown): Record<string, unknown> | undefined {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+		consoleObservableLogger.debug(`>>> Entering extractMcpServerMap(uri=${uri},raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting extractMcpServerMap(uri=${uri},raw=${raw})`);
 		return undefined;
 	}
 	const obj = raw as Record<string, unknown>;
@@ -86,6 +91,7 @@ export function deriveMcpState(status: string): McpServerState {
 		case 'disabled':
 			return { kind: McpServerStatus.Stopped };
 		default:
+			consoleObservableLogger.debug(`<<< Exiting deriveMcpState(status=${status})`);
 			return { kind: McpServerStatus.Starting };
 	}
 }

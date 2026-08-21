@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,6 +10,8 @@ import { npmScriptsGenerator, npmSearchGenerator } from './npm';
 import { dependenciesGenerator, nodeClis } from './yarn';
 
 const filterMessages = (out: string): string => {
+	logger.debug(`>>> Entering filterMessages(out=${out})`);
+	logger.debug(`<<< Exiting filterMessages(out=${out})`);
 	return out.startsWith('warning:') || out.startsWith('error:')
 		? out.split('\n').slice(1).join('\n')
 		: out;
@@ -17,6 +20,7 @@ const filterMessages = (out: string): string => {
 const searchBranches: Fig.Generator = {
 	script: ['git', 'branch', '--no-color'],
 	postProcess: function (out) {
+		logger.debug(`>>> Entering postProcess(out=${out})`);
 		const output = filterMessages(out);
 
 		if (output.startsWith('fatal:')) {
@@ -45,6 +49,8 @@ const searchBranches: Fig.Generator = {
 				icon: 'fig://icon?type=git',
 			};
 		});
+		logger.debug(`postProcess(out=${out}): output → ${output}`);
+		logger.debug(`<<< Exiting postProcess(out=${out})`);
 	},
 };
 

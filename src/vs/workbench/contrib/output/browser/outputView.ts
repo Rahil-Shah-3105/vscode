@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import './output.css';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { IEditorOptions as ICodeEditorOptions } from '../../../../editor/common/config/editorOptions.js';
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
@@ -388,7 +389,9 @@ export class FilterController extends Disposable implements IEditorContribution 
 		this.filter(model);
 
 		const computeEndLineNumber = () => {
+			consoleObservableLogger.debug('>>> Entering computeEndLineNumber()');
 			const endLineNumber = model.getLineCount();
+			consoleObservableLogger.debug(`computeEndLineNumber(): endLineNumber → ${endLineNumber}`);
 			return endLineNumber > 1 && model.getLineMaxColumn(endLineNumber) === 1 ? endLineNumber - 1 : endLineNumber;
 		};
 
@@ -436,6 +439,7 @@ export class FilterController extends Disposable implements IEditorContribution 
 								when: ContextKeyExpr.and(ContextKeyExpr.equals('view', OUTPUT_VIEW_ID)),
 							}
 						});
+						consoleObservableLogger.debug('<<< Exiting constructor()');
 					}
 					async run(): Promise<void> {
 						that.outputService.filters.toggleCategory(categoryFilter);

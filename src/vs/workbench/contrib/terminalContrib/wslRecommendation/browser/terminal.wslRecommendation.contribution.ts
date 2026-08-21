@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,13 +33,16 @@ export class TerminalWslRecommendationContribution extends Disposable implements
 		}
 
 		const exeBasedExtensionTips = productService.exeBasedExtensionTips;
+		consoleObservableLogger.debug(`constructor(extensionManagementService=${extensionManagementService},instantiationService=${instantiationService},notificationService=${notificationService},productService=${productService},terminalService=${terminalService}): exeBasedExtensionTips → ${exeBasedExtensionTips}`);
 		if (!exeBasedExtensionTips || !exeBasedExtensionTips.wsl) {
 			return;
 		}
 
 		let listener: IDisposable | undefined = terminalService.onDidCreateInstance(async instance => {
 			async function isExtensionInstalled(id: string): Promise<boolean> {
+				consoleObservableLogger.debug(`>>> Entering isExtensionInstalled(id=${id})`);
 				const extensions = await extensionManagementService.getInstalled();
+				consoleObservableLogger.debug(`isExtensionInstalled(id=${id}): extensions → ${extensions}`);
 				return extensions.some(e => e.identifier.id === id);
 			}
 
@@ -51,6 +55,7 @@ export class TerminalWslRecommendationContribution extends Disposable implements
 
 			const extId = Object.keys(exeBasedExtensionTips.wsl.recommendations).find(extId => exeBasedExtensionTips.wsl.recommendations[extId].important);
 			if (!extId || await isExtensionInstalled(extId)) {
+				consoleObservableLogger.debug(`constructor(extensionManagementService=${extensionManagementService},instantiationService=${instantiationService},notificationService=${notificationService},productService=${productService},terminalService=${terminalService}): extId → ${extId}`);
 				return;
 			}
 

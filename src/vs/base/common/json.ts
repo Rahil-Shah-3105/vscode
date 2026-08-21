@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -199,6 +200,7 @@ export interface JSONVisitor {
  * If ignoreTrivia is set, whitespaces or comments are ignored.
  */
 export function createScanner(text: string, ignoreTrivia: boolean = false): JSONScanner {
+consoleObservableLogger.debug(`>>> Entering createScanner(text=${text},ignoreTrivia=${ignoreTrivia})`);
 
 	let pos = 0;
 	const len = text.length;
@@ -210,9 +212,12 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 	function scanHexDigits(count: number): number {
 		let digits = 0;
 		let hexValue = 0;
+		consoleObservableLogger.debug(`scanHexDigits(count=${count}): hexValue → ${hexValue}`);
 		while (digits < count) {
+			consoleObservableLogger.debug(`>>> Entering scanHexDigits(count=${count})`);
 			const ch = text.charCodeAt(pos);
 			if (ch >= CharacterCodes._0 && ch <= CharacterCodes._9) {
+				consoleObservableLogger.debug(`scanHexDigits(count=${count}): ch → ${ch}`);
 				hexValue = hexValue * 16 + ch - CharacterCodes._0;
 			}
 			else if (ch >= CharacterCodes.A && ch <= CharacterCodes.F) {
@@ -225,6 +230,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 				break;
 			}
 			pos++;
+			consoleObservableLogger.debug(`<<< Exiting scanHexDigits(count=${count})`);
 			digits++;
 		}
 		if (digits < count) {
@@ -234,6 +240,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 	}
 
 	function setPosition(newPosition: number) {
+		consoleObservableLogger.debug(`>>> Entering setPosition(newPosition=${newPosition})`);
 		pos = newPosition;
 		value = '';
 		tokenOffset = 0;
@@ -244,11 +251,13 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 	function scanNumber(): string {
 		const start = pos;
 		if (text.charCodeAt(pos) === CharacterCodes._0) {
+			consoleObservableLogger.debug('>>> Entering scanNumber()');
 			pos++;
 		} else {
 			pos++;
 			while (pos < text.length && isDigit(text.charCodeAt(pos))) {
 				pos++;
+				consoleObservableLogger.debug(`<<< Exiting isDigit(ch=${ch})`);
 			}
 		}
 		if (pos < text.length && text.charCodeAt(pos) === CharacterCodes.dot) {
@@ -264,6 +273,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 			}
 		}
 		let end = pos;
+		consoleObservableLogger.debug(`scanNumber(): end → ${end}`);
 		if (pos < text.length && (text.charCodeAt(pos) === CharacterCodes.E || text.charCodeAt(pos) === CharacterCodes.e)) {
 			pos++;
 			if (pos < text.length && text.charCodeAt(pos) === CharacterCodes.plus || text.charCodeAt(pos) === CharacterCodes.minus) {
@@ -277,8 +287,10 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 				end = pos;
 			} else {
 				scanError = ScanError.UnexpectedEndOfNumber;
+				consoleObservableLogger.debug(`>>> Entering isDigit(ch=${ch})`);
 			}
 		}
+		consoleObservableLogger.debug(`scanNumber(): scanError → ${scanError}`);
 		return text.substring(start, end);
 	}
 
@@ -286,14 +298,17 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 
 		let result = '',
 			start = pos;
+			consoleObservableLogger.debug(`scanString(): result → ${result}`);
 
 		while (true) {
+			consoleObservableLogger.debug('>>> Entering scanString()');
 			if (pos >= len) {
 				result += text.substring(start, pos);
 				scanError = ScanError.UnexpectedEndOfString;
 				break;
 			}
 			const ch = text.charCodeAt(pos);
+			consoleObservableLogger.debug(`scanString(): ch → ${ch}`);
 			if (ch === CharacterCodes.doubleQuote) {
 				result += text.substring(start, pos);
 				pos++;
@@ -310,6 +325,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 				switch (ch2) {
 					case CharacterCodes.doubleQuote:
 						result += '\"';
+						consoleObservableLogger.debug(`scanString(): ch2 → ${ch2}`);
 						break;
 					case CharacterCodes.backslash:
 						result += '\\';
@@ -357,6 +373,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 					// mark as error but continue with string
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting scanString()');
 			pos++;
 		}
 		return result;
@@ -370,12 +387,15 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 		tokenOffset = pos;
 
 		if (pos >= len) {
+			consoleObservableLogger.debug('>>> Entering scanNext()');
 			// at the end
 			tokenOffset = len;
+			consoleObservableLogger.debug('<<< Exiting scanNext()');
 			return token = SyntaxKind.EOF;
 		}
 
 		let code = text.charCodeAt(pos);
+		consoleObservableLogger.debug(`scanNext(): code → ${code}`);
 		// trivia: whitespace
 		if (isWhitespace(code)) {
 			do {
@@ -449,8 +469,10 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 
 					const safeLength = len - 1; // For lookahead.
 					let commentClosed = false;
+					consoleObservableLogger.debug(`scanNext(): commentClosed → ${commentClosed}`);
 					while (pos < safeLength) {
 						const ch = text.charCodeAt(pos);
+						consoleObservableLogger.debug(`scanNext(): ch → ${ch}`);
 
 						if (ch === CharacterCodes.asterisk && text.charCodeAt(pos + 1) === CharacterCodes.slash) {
 							pos += 2;
@@ -463,6 +485,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 					if (!commentClosed) {
 						pos++;
 						scanError = ScanError.UnexpectedEndOfComment;
+						consoleObservableLogger.debug(`scanNext(): scanError → ${scanError}`);
 					}
 
 					value = text.substring(start, pos);
@@ -501,9 +524,12 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 				while (pos < len && isUnknownContentCharacter(code)) {
 					pos++;
 					code = text.charCodeAt(pos);
+					consoleObservableLogger.debug(`>>> Entering isUnknownContentCharacter(code=${code})`);
+					consoleObservableLogger.debug(`<<< Exiting isUnknownContentCharacter(code=${code})`);
 				}
 				if (tokenOffset !== pos) {
 					value = text.substring(tokenOffset, pos);
+					consoleObservableLogger.debug(`scanNext(): value → ${value}`);
 					// keywords: true, false, null
 					switch (value) {
 						case 'true': return token = SyntaxKind.TrueKeyword;
@@ -520,6 +546,7 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 	}
 
 	function isUnknownContentCharacter(code: CharacterCodes) {
+		consoleObservableLogger.debug(`>>> Entering isUnknownContentCharacter(code=${code})`);
 		if (isWhitespace(code) || isLineBreak(code)) {
 			return false;
 		}
@@ -539,10 +566,13 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 
 
 	function scanNextNonTrivia(): SyntaxKind {
+		consoleObservableLogger.debug('>>> Entering scanNextNonTrivia()');
 		let result: SyntaxKind;
 		do {
 			result = scanNext();
 		} while (result >= SyntaxKind.LineCommentTrivia && result <= SyntaxKind.Trivia);
+		consoleObservableLogger.debug('<<< Exiting scanNextNonTrivia()');
+	consoleObservableLogger.debug(`<<< Exiting createScanner(text=${text},ignoreTrivia=${ignoreTrivia})`);
 		return result;
 	}
 
@@ -559,16 +589,22 @@ export function createScanner(text: string, ignoreTrivia: boolean = false): JSON
 }
 
 function isWhitespace(ch: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isWhitespace(ch=${ch})`);
+	consoleObservableLogger.debug(`<<< Exiting isWhitespace(ch=${ch})`);
 	return ch === CharacterCodes.space || ch === CharacterCodes.tab || ch === CharacterCodes.verticalTab || ch === CharacterCodes.formFeed ||
 		ch === CharacterCodes.nonBreakingSpace || ch === CharacterCodes.ogham || ch >= CharacterCodes.enQuad && ch <= CharacterCodes.zeroWidthSpace ||
 		ch === CharacterCodes.narrowNoBreakSpace || ch === CharacterCodes.mathematicalSpace || ch === CharacterCodes.ideographicSpace || ch === CharacterCodes.byteOrderMark;
 }
 
 function isLineBreak(ch: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLineBreak(ch=${ch})`);
+	consoleObservableLogger.debug(`<<< Exiting isLineBreak(ch=${ch})`);
 	return ch === CharacterCodes.lineFeed || ch === CharacterCodes.carriageReturn || ch === CharacterCodes.lineSeparator || ch === CharacterCodes.paragraphSeparator;
 }
 
 function isDigit(ch: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDigit(ch=${ch})`);
+	consoleObservableLogger.debug(`<<< Exiting isDigit(ch=${ch})`);
 	return ch >= CharacterCodes._0 && ch <= CharacterCodes._9;
 }
 
@@ -723,8 +759,10 @@ interface NodeImpl extends Node {
  * For a given offset, evaluate the location in the JSON document. Each segment in the location path is either a property name or an array index.
  */
 export function getLocation(text: string, position: number): Location {
+	consoleObservableLogger.debug(`>>> Entering getLocation(text=${text},position=${position})`);
 	const segments: Segment[] = []; // strings or numbers
 	const earlyReturnException = new Object();
+	consoleObservableLogger.debug(`getLocation(text=${text},position=${position}): earlyReturnException → ${earlyReturnException}`);
 	let previousNode: NodeImpl | undefined = undefined;
 	const previousNodeInst: NodeImpl = {
 		value: {},
@@ -735,8 +773,14 @@ export function getLocation(text: string, position: number): Location {
 	};
 	let isAtPropertyKey = false;
 	function setPreviousNode(value: string, offset: number, length: number, type: NodeType) {
+		consoleObservableLogger.debug(`>>> Entering setPreviousNode(value=${value},offset=${offset},length=${length},type=${type})`);
 		previousNodeInst.value = value;
 		previousNodeInst.offset = offset;
+		consoleObservableLogger.debug(`setPreviousNode(value=${value},offset=${offset},length=${length},type=${type}): previousNodeInst.value → ${previousNodeInst.value}`);
+		consoleObservableLogger.debug(`setPreviousNode(value=${value},offset=${offset},length=${length},type=${type}): previousNodeInst.offset → ${previousNodeInst.offset}`);
+		consoleObservableLogger.debug(`setPreviousNode(value=${value},offset=${offset},length=${length},type=${type}): previousNodeInst.length → ${previousNodeInst.length}`);
+		consoleObservableLogger.debug(`setPreviousNode(value=${value},offset=${offset},length=${length},type=${type}): previousNodeInst.type → ${previousNodeInst.type}`);
+		consoleObservableLogger.debug(`setPreviousNode(value=${value},offset=${offset},length=${length},type=${type}): previousNodeInst.colonOffset → ${previousNodeInst.colonOffset}`);
 		previousNodeInst.length = length;
 		previousNodeInst.type = type;
 		previousNodeInst.colonOffset = undefined;
@@ -836,6 +880,7 @@ export function getLocation(text: string, position: number): Location {
 			return k === pattern.length;
 		}
 	};
+	consoleObservableLogger.debug(`<<< Exiting getLocation(text=${text},position=${position})`);
 }
 
 
@@ -844,15 +889,18 @@ export function getLocation(text: string, position: number): Location {
  * Therefore always check the errors list to find out if the input was valid.
  */
 export function parse(text: string, errors: ParseError[] = [], options: ParseOptions = ParseOptions.DEFAULT): any {
+	consoleObservableLogger.debug(`>>> Entering parse(text=${text},errors=${errors},options=${options})`);
 	let currentProperty: string | null = null;
 	let currentParent: any = [];
 	const previousParents: any[] = [];
 
 	function onValue(value: unknown) {
+		consoleObservableLogger.debug(`>>> Entering onValue(value=${value})`);
 		if (Array.isArray(currentParent)) {
 			currentParent.push(value);
 		} else if (currentProperty !== null) {
 			currentParent[currentProperty] = value;
+			consoleObservableLogger.debug(`<<< Exiting onValue(value=${value})`);
 		}
 	}
 
@@ -886,6 +934,7 @@ export function parse(text: string, errors: ParseError[] = [], options: ParseOpt
 		}
 	};
 	visit(text, visitor, options);
+	consoleObservableLogger.debug(`<<< Exiting parse(text=${text},errors=${errors},options=${options})`);
 	return currentParent[0];
 }
 
@@ -894,17 +943,23 @@ export function parse(text: string, errors: ParseError[] = [], options: ParseOpt
  * Parses the given text and returns a tree representation the JSON content. On invalid input, the parser tries to be as fault tolerant as possible, but still return a result.
  */
 export function parseTree(text: string, errors: ParseError[] = [], options: ParseOptions = ParseOptions.DEFAULT): Node {
+	consoleObservableLogger.debug(`>>> Entering parseTree(text=${text},errors=${errors},options=${options})`);
 	let currentParent: NodeImpl = { type: 'array', offset: -1, length: -1, children: [], parent: undefined }; // artificial root
 
 	function ensurePropertyComplete(endOffset: number) {
+		consoleObservableLogger.debug(`>>> Entering ensurePropertyComplete(endOffset=${endOffset})`);
 		if (currentParent.type === 'property') {
 			currentParent.length = endOffset - currentParent.offset;
+			consoleObservableLogger.debug(`ensurePropertyComplete(endOffset=${endOffset}): currentParent.length → ${currentParent.length}`);
 			currentParent = currentParent.parent!;
+			consoleObservableLogger.debug(`<<< Exiting ensurePropertyComplete(endOffset=${endOffset})`);
 		}
 	}
 
 	function onValue(valueNode: Node): Node {
+		consoleObservableLogger.debug(`>>> Entering onValue(valueNode=${valueNode})`);
 		currentParent.children!.push(valueNode);
+		consoleObservableLogger.debug(`<<< Exiting onValue(valueNode=${valueNode})`);
 		return valueNode;
 	}
 
@@ -952,6 +1007,7 @@ export function parseTree(text: string, errors: ParseError[] = [], options: Pars
 	if (result) {
 		delete result.parent;
 	}
+	consoleObservableLogger.debug(`<<< Exiting parseTree(text=${text},errors=${errors},options=${options})`);
 	return result;
 }
 
@@ -960,6 +1016,7 @@ export function parseTree(text: string, errors: ParseError[] = [], options: Pars
  */
 export function findNodeAtLocation(root: Node, path: JSONPath): Node | undefined {
 	if (!root) {
+		consoleObservableLogger.debug(`>>> Entering findNodeAtLocation(root=${root},path=${path})`);
 		return undefined;
 	}
 	let node = root;
@@ -969,6 +1026,7 @@ export function findNodeAtLocation(root: Node, path: JSONPath): Node | undefined
 				return undefined;
 			}
 			let found = false;
+			consoleObservableLogger.debug(`findNodeAtLocation(root=${root},path=${path}): found → ${found}`);
 			for (const propertyNode of node.children) {
 				if (Array.isArray(propertyNode.children) && propertyNode.children[0].value === segment) {
 					node = propertyNode.children[1];
@@ -987,6 +1045,7 @@ export function findNodeAtLocation(root: Node, path: JSONPath): Node | undefined
 			node = node.children[index];
 		}
 	}
+	consoleObservableLogger.debug(`findNodeAtLocation(root=${root},path=${path}): node → ${node}`);
 	return node;
 }
 
@@ -995,11 +1054,13 @@ export function findNodeAtLocation(root: Node, path: JSONPath): Node | undefined
  */
 export function getNodePath(node: Node): JSONPath {
 	if (!node.parent || !node.parent.children) {
+		consoleObservableLogger.debug(`>>> Entering getNodePath(node=${node})`);
 		return [];
 	}
 	const path = getNodePath(node.parent);
 	if (node.parent.type === 'property') {
 		const key = node.parent.children[0].value;
+		consoleObservableLogger.warn(`getNodePath(node=${node}): key → ${key}`);
 		path.push(key);
 	} else if (node.parent.type === 'array') {
 		const index = node.parent.children.indexOf(node);
@@ -1007,6 +1068,7 @@ export function getNodePath(node: Node): JSONPath {
 			path.push(index);
 		}
 	}
+	consoleObservableLogger.debug(`getNodePath(node=${node}): path → ${path}`);
 	return path;
 }
 
@@ -1021,6 +1083,7 @@ export function getNodeValue(node: Node): any {
 			const obj = Object.create(null);
 			for (const prop of node.children!) {
 				const valueNode = prop.children![1];
+				consoleObservableLogger.debug(`getNodeValue(node=${node}): obj → ${obj}`);
 				if (valueNode) {
 					obj[prop.children![0].value] = getNodeValue(valueNode);
 				}
@@ -1033,12 +1096,15 @@ export function getNodeValue(node: Node): any {
 		case 'boolean':
 			return node.value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getNodeValue(node=${node})`);
 			return undefined;
 	}
 
 }
 
 export function contains(node: Node, offset: number, includeRightBound = false): boolean {
+	consoleObservableLogger.debug(`>>> Entering contains(node=${node},offset=${offset},includeRightBound=${includeRightBound})`);
+	consoleObservableLogger.debug(`<<< Exiting contains(node=${node},offset=${offset},includeRightBound=${includeRightBound})`);
 	return (offset >= node.offset && offset < (node.offset + node.length)) || includeRightBound && (offset === (node.offset + node.length));
 }
 
@@ -1047,15 +1113,18 @@ export function contains(node: Node, offset: number, includeRightBound = false):
  */
 export function findNodeAtOffset(node: Node, offset: number, includeRightBound = false): Node | undefined {
 	if (contains(node, offset, includeRightBound)) {
+		consoleObservableLogger.debug(`>>> Entering findNodeAtOffset(node=${node},offset=${offset},includeRightBound=${includeRightBound})`);
 		const children = node.children;
 		if (Array.isArray(children)) {
 			for (let i = 0; i < children.length && children[i].offset <= offset; i++) {
 				const item = findNodeAtOffset(children[i], offset, includeRightBound);
+				consoleObservableLogger.debug(`findNodeAtOffset(node=${node},offset=${offset},includeRightBound=${includeRightBound}): item → ${item}`);
 				if (item) {
 					return item;
 				}
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting findNodeAtOffset(node=${node},offset=${offset},includeRightBound=${includeRightBound})`);
 		}
 		return node;
 	}
@@ -1067,8 +1136,11 @@ export function findNodeAtOffset(node: Node, offset: number, includeRightBound =
  * Parses the given text and invokes the visitor functions for each object, array and literal reached.
  */
 export function visit(text: string, visitor: JSONVisitor, options: ParseOptions = ParseOptions.DEFAULT): any {
+consoleObservableLogger.debug(`>>> Entering visit(text=${text},visitor=${visitor},options=${options})`);
 
 	const _scanner = createScanner(text, false);
+	consoleObservableLogger.debug(`<<< Exiting visit(text=${text},visitor=${visitor},options=${options})`);
+	consoleObservableLogger.debug(`visit(text=${text},visitor=${visitor},options=${options}): _scanner → ${_scanner}`);
 
 	function toNoArgVisit(visitFunction?: (offset: number, length: number) => void): () => void {
 		return visitFunction ? () => visitFunction(_scanner.getTokenOffset(), _scanner.getTokenLength()) : () => true;
@@ -1138,6 +1210,7 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 	function handleError(error: ParseErrorCode, skipUntilAfter: SyntaxKind[] = [], skipUntil: SyntaxKind[] = []): void {
 		onError(error);
 		if (skipUntilAfter.length + skipUntil.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering handleError(error=${error},skipUntilAfter=${skipUntilAfter},skipUntil=${skipUntil})`);
 			let token = _scanner.getToken();
 			while (token !== SyntaxKind.EOF) {
 				if (skipUntilAfter.indexOf(token) !== -1) {
@@ -1147,13 +1220,17 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 					break;
 				}
 				token = scanNext();
+				consoleObservableLogger.debug(`<<< Exiting handleError(error=${error},skipUntilAfter=${skipUntilAfter},skipUntil=${skipUntil})`);
 			}
 		}
 	}
 
 	function parseString(isValue: boolean): boolean {
 		const value = _scanner.getTokenValue();
+		consoleObservableLogger.debug(`parseString(isValue=${isValue}): value → ${value}`);
 		if (isValue) {
+			consoleObservableLogger.debug(`>>> Entering parseString(isValue=${isValue})`);
+			consoleObservableLogger.debug(`<<< Exiting parseString(isValue=${isValue})`);
 			onLiteralValue(value);
 		} else {
 			onObjectProperty(value);
@@ -1168,11 +1245,13 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 				let value = 0;
 				try {
 					value = JSON.parse(_scanner.getTokenValue());
+					consoleObservableLogger.debug(`parseLiteral(): value → ${value}`);
 					if (typeof value !== 'number') {
 						handleError(ParseErrorCode.InvalidNumberFormat);
 						value = 0;
 					}
 				} catch (e) {
+					consoleObservableLogger.error('Exception in parseLiteral():', (e as Error).message, e);
 					handleError(ParseErrorCode.InvalidNumberFormat);
 				}
 				onLiteralValue(value);
@@ -1188,6 +1267,7 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 				onLiteralValue(false);
 				break;
 			default:
+			consoleObservableLogger.debug('<<< Exiting parseLiteral()');
 				return false;
 		}
 		scanNext();
@@ -1196,7 +1276,9 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 
 	function parseProperty(): boolean {
 		if (_scanner.getToken() !== SyntaxKind.StringLiteral) {
+			consoleObservableLogger.debug('>>> Entering parseProperty()');
 			handleError(ParseErrorCode.PropertyNameExpected, [], [SyntaxKind.CloseBraceToken, SyntaxKind.CommaToken]);
+			consoleObservableLogger.debug('<<< Exiting parseProperty()');
 			return false;
 		}
 		parseString(false);
@@ -1218,6 +1300,8 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 		scanNext(); // consume open brace
 
 		let needsComma = false;
+		consoleObservableLogger.debug(`parseObject(): needsComma → ${needsComma}`);
+		consoleObservableLogger.debug('>>> Entering parseObject()');
 		while (_scanner.getToken() !== SyntaxKind.CloseBraceToken && _scanner.getToken() !== SyntaxKind.EOF) {
 			if (_scanner.getToken() === SyntaxKind.CommaToken) {
 				if (!needsComma) {
@@ -1242,6 +1326,7 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 		} else {
 			scanNext(); // consume close brace
 		}
+		consoleObservableLogger.debug('<<< Exiting parseObject()');
 		return true;
 	}
 
@@ -1250,6 +1335,8 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 		scanNext(); // consume open bracket
 
 		let needsComma = false;
+		consoleObservableLogger.debug(`parseArray(): needsComma → ${needsComma}`);
+		consoleObservableLogger.debug('>>> Entering parseArray()');
 		while (_scanner.getToken() !== SyntaxKind.CloseBracketToken && _scanner.getToken() !== SyntaxKind.EOF) {
 			if (_scanner.getToken() === SyntaxKind.CommaToken) {
 				if (!needsComma) {
@@ -1274,6 +1361,7 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 		} else {
 			scanNext(); // consume close bracket
 		}
+		consoleObservableLogger.debug('<<< Exiting parseArray()');
 		return true;
 	}
 
@@ -1286,6 +1374,7 @@ export function visit(text: string, visitor: JSONVisitor, options: ParseOptions 
 			case SyntaxKind.StringLiteral:
 				return parseString(true);
 			default:
+				consoleObservableLogger.debug('<<< Exiting parseValue()');
 				return parseLiteral();
 		}
 	}
@@ -1321,6 +1410,7 @@ export function getNodeType(value: unknown): NodeType {
 			}
 			return 'object';
 		}
+		consoleObservableLogger.debug(`<<< Exiting getNodeType(value=${value})`);
 		default: return 'null';
 	}
 }

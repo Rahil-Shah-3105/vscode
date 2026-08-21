@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,11 +62,15 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 
 	async setReviewState(channel: ProtocolURI, resources: readonly ProtocolURI[], reviewed: boolean): Promise<void> {
 		const parsed = parseChangesetUri(channel);
+		consoleObservableLogger.debug(`setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed}): parsed → ${parsed}`);
 		if (!parsed || parsed.kind !== ChangesetKind.Branch) {
+			consoleObservableLogger.debug(`>>> Entering setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed})`);
+			consoleObservableLogger.debug(`<<< Exiting setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed})`);
 			throw new Error(`Not a branch changeset URI: ${channel}`);
 		}
 
 		const sessionState = this._stateManager.getSessionState(parsed.sessionUri);
+		consoleObservableLogger.debug(`setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed}): sessionState → ${sessionState}`);
 		if (!sessionState) {
 			throw new Error(`Session not found: ${parsed.sessionUri}`);
 		}
@@ -74,6 +79,7 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 		}
 
 		const databaseRef = this._sessionDataService.openDatabase(URI.parse(parsed.sessionUri));
+		consoleObservableLogger.debug(`setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed}): databaseRef → ${databaseRef}`);
 		let persistedBaseBranch: string | undefined;
 		try {
 			persistedBaseBranch = await databaseRef.object.getMetadata(META_DIFF_BASE_BRANCH);
@@ -82,7 +88,9 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 		}
 
 		const workingDirectory = URI.parse(sessionState.workingDirectories?.[0]);
+		consoleObservableLogger.debug(`setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed}): workingDirectory → ${workingDirectory}`);
 		const baseBranch = resolveDiffBaseBranchName(persistedBaseBranch, readSessionGitState(sessionState._meta)?.baseBranchName);
+		consoleObservableLogger.debug(`setReviewState(channel=${channel},resources=${resources},reviewed=${reviewed}): baseBranch → ${baseBranch}`);
 		await this._sequencer.queue(parsed.sessionUri, async () => {
 			for (const resource of resources) {
 				await this._setReviewed(parsed.sessionUri, workingDirectory, baseBranch, URI.parse(resource), reviewed);
@@ -91,45 +99,62 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 	}
 
 	markFileReviewed(session: ProtocolURI, workingDirectory: URI, baseBranch: string | undefined, resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markFileReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting markFileReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource})`);
 		return this._sequencer.queue(session, () => this._setReviewed(session, workingDirectory, baseBranch, resource, true));
 	}
 
 	markFileUnreviewed(session: ProtocolURI, workingDirectory: URI, baseBranch: string | undefined, resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markFileUnreviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting markFileUnreviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource})`);
 		return this._sequencer.queue(session, () => this._setReviewed(session, workingDirectory, baseBranch, resource, false));
 	}
 
 	getReviewedPaths(session: ProtocolURI, workingDirectory: URI, baseBranch: string | undefined): Promise<ReadonlySet<string>> {
+		consoleObservableLogger.debug(`>>> Entering getReviewedPaths(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
+		consoleObservableLogger.debug(`<<< Exiting getReviewedPaths(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
 		return this._sequencer.queue(session, () => this._getReviewedPaths(session, workingDirectory, baseBranch));
 	}
 
 	copyReviewedRef(sourceSession: ProtocolURI, targetSession: ProtocolURI, workingDirectory: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory})`);
 		return this._sequencer.queue(targetSession, () => this._copyReviewedRef(sourceSession, targetSession, workingDirectory));
 	}
 
 	private async _copyReviewedRef(sourceSession: ProtocolURI, targetSession: ProtocolURI, workingDirectory: URI): Promise<void> {
 		const repoRoot = await this._gitService.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`_copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory}): repoRoot → ${repoRoot}`);
 		if (!repoRoot) {
+			consoleObservableLogger.debug(`>>> Entering _copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory})`);
+			consoleObservableLogger.debug(`<<< Exiting _copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory})`);
 			return;
 		}
 
 		const sourceRef = buildReviewedRefName(this._sanitizedSessionId(sourceSession));
+		consoleObservableLogger.debug(`_copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory}): sourceRef → ${sourceRef}`);
 		const sourceCommit = await this._gitService.revParse(repoRoot, sourceRef);
+		consoleObservableLogger.debug(`_copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory}): sourceCommit → ${sourceCommit}`);
 		if (!sourceCommit) {
 			return;
 		}
 
 		const targetRef = buildReviewedRefName(this._sanitizedSessionId(targetSession));
+		consoleObservableLogger.debug(`_copyReviewedRef(sourceSession=${sourceSession},targetSession=${targetSession},workingDirectory=${workingDirectory}): targetRef → ${targetRef}`);
 		await this._gitService.updateRef(repoRoot, targetRef, sourceCommit);
 		this._logService.trace(`[AgentHostReview][_copyReviewedRef] Copied reviewed ref ${sourceRef} -> ${targetRef} for fork`);
 	}
 
 	private async _setReviewed(session: ProtocolURI, workingDirectory: URI, baseBranch: string | undefined, resource: URI, reviewed: boolean): Promise<void> {
 		const context = await this._resolveContext(session, workingDirectory, baseBranch);
+		consoleObservableLogger.debug(`_setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed}): context → ${context}`);
 		if (!context) {
+			consoleObservableLogger.debug(`>>> Entering _setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed})`);
+			consoleObservableLogger.debug(`<<< Exiting _setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed})`);
 			return;
 		}
 
 		const path = relativePath(context.repoRoot, resource);
+		consoleObservableLogger.debug(`_setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed}): path → ${path}`);
 		if (!path) {
 			this._logService.warn(`[AgentHostReview][_setReviewed] '${resource.toString()}' is not under the repository root '${context.repoRoot.toString()}'; skipping`);
 			return;
@@ -148,6 +173,7 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 		}
 
 		const newTree = await this._gitService.overlayPathIntoTree(context.repoRoot, context.reviewedTree, path, source);
+		consoleObservableLogger.debug(`_setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed}): newTree → ${newTree}`);
 		if (!newTree) {
 			return;
 		}
@@ -163,7 +189,9 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 		// commit is a parentless root, and subsequent commits chain onto the
 		// prior reviewed commit.
 		const message = `review: ${reviewed ? 'mark' : 'unmark'} ${path}`;
+		consoleObservableLogger.debug(`_setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed}): message → ${message}`);
 		const commit = await this._gitService.commitTree(context.repoRoot, newTree, context.reviewedCommit, message);
+		consoleObservableLogger.debug(`_setReviewed(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch},resource=${resource},reviewed=${reviewed}): commit → ${commit}`);
 		if (!commit) {
 			return;
 		}
@@ -175,13 +203,16 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 
 	private async _getReviewedPaths(session: ProtocolURI, workingDirectory: URI, baseBranch: string | undefined): Promise<ReadonlySet<string>> {
 		const context = await this._resolveContext(session, workingDirectory, baseBranch);
+		consoleObservableLogger.debug(`_getReviewedPaths(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): context → ${context}`);
 		if (!context?.reviewedCommit) {
+			consoleObservableLogger.debug(`>>> Entering _getReviewedPaths(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
 			// No reviewed ref yet means
 			// nothing has been reviewed.
 			return new Set();
 		}
 
 		const workingTree = await this._gitService.captureWorkingTreeAsTree(workingDirectory);
+		consoleObservableLogger.debug(`_getReviewedPaths(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): workingTree → ${workingTree}`);
 		if (!workingTree) {
 			return new Set();
 		}
@@ -200,16 +231,21 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 		}
 
 		const unreviewedSet = new Set(unreviewed ?? []);
+		consoleObservableLogger.debug(`_getReviewedPaths(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): unreviewedSet → ${unreviewedSet}`);
 		return new Set(changed.filter(path => !unreviewedSet.has(path)));
 	}
 
 	private async _resolveContext(session: ProtocolURI, workingDirectory: URI, baseBranch: string | undefined): Promise<IReviewContext | undefined> {
 		const repoRoot = await this._gitService.getRepositoryRoot(workingDirectory);
+		consoleObservableLogger.debug(`_resolveContext(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): repoRoot → ${repoRoot}`);
 		if (!repoRoot) {
+			consoleObservableLogger.debug(`>>> Entering _resolveContext(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveContext(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch})`);
 			return undefined;
 		}
 
 		const baselineCommit = await this._gitService.resolveBranchBaselineCommit(workingDirectory, baseBranch);
+		consoleObservableLogger.debug(`_resolveContext(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): baselineCommit → ${baselineCommit}`);
 		if (!baselineCommit) {
 			return undefined;
 		}
@@ -222,7 +258,9 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 		}
 
 		const reviewedRef = buildReviewedRefName(this._sanitizedSessionId(session));
+		consoleObservableLogger.debug(`_resolveContext(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): reviewedRef → ${reviewedRef}`);
 		const reviewedCommit = await this._gitService.revParse(repoRoot, reviewedRef);
+		consoleObservableLogger.debug(`_resolveContext(session=${session},workingDirectory=${workingDirectory},baseBranch=${baseBranch}): reviewedCommit → ${reviewedCommit}`);
 		const reviewedTree = reviewedCommit
 			? await this._gitService.revParse(repoRoot, `${reviewedCommit}^{tree}`) ?? baselineTree
 			: baselineTree;
@@ -231,21 +269,29 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 	}
 
 	async disposeSessionData(session: ProtocolURI, workingDirectories?: readonly string[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disposeSessionData(session=${session},workingDirectories=${workingDirectories})`);
 		await this._sequencer.queue(session, () => this._disposeSessionData(session, workingDirectories));
+		consoleObservableLogger.debug(`<<< Exiting disposeSessionData(session=${session},workingDirectories=${workingDirectories})`);
 	}
 
 	private async _disposeSessionData(session: ProtocolURI, workingDirectories?: readonly string[]): Promise<void> {
 		if (!workingDirectories || workingDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _disposeSessionData(session=${session},workingDirectories=${workingDirectories})`);
+			consoleObservableLogger.error(`Exception in _disposeSessionData(session=${session},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _disposeSessionData(session=${session},workingDirectories=${workingDirectories})`);
 			return;
 		}
 
 		const sanitizedSessionId = this._sanitizedSessionId(session);
 		const reviewedRef = buildReviewedRefName(sanitizedSessionId);
+		consoleObservableLogger.debug(`_disposeSessionData(session=${session},workingDirectories=${workingDirectories}): reviewedRef → ${reviewedRef}`);
 
 		for (const workingDirectory of workingDirectories) {
 			try {
 				const workingDirectoryUri = URI.parse(workingDirectory);
+				consoleObservableLogger.debug(`_disposeSessionData(session=${session},workingDirectories=${workingDirectories}): workingDirectoryUri → ${workingDirectoryUri}`);
 				const repositoryRootUri = await this._gitService.getRepositoryRoot(workingDirectoryUri);
+				consoleObservableLogger.debug(`_disposeSessionData(session=${session},workingDirectories=${workingDirectories}): repositoryRootUri → ${repositoryRootUri}`);
 				if (!repositoryRootUri) {
 					continue;
 				}
@@ -259,6 +305,8 @@ export class AgentHostReviewService extends Disposable implements IAgentHostRevi
 	}
 
 	private _sanitizedSessionId(session: ProtocolURI): string {
+		consoleObservableLogger.debug(`>>> Entering _sanitizedSessionId(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _sanitizedSessionId(session=${session})`);
 		return AgentSession.id(session).replace(/[^a-zA-Z0-9_.-]/g, '-');
 	}
 }

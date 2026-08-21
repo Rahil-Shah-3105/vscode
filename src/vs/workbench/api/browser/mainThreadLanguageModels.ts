@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,7 +45,9 @@ class RequestCancellationTokenSource extends Disposable {
 	}
 
 	cancel(): void {
+		consoleObservableLogger.debug('>>> Entering cancel()');
 		this._source.cancel();
+		consoleObservableLogger.debug('<<< Exiting cancel()');
 	}
 }
 
@@ -69,6 +72,7 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 		@IExtensionService private readonly _extensionService: IExtensionService,
 		@ILanguageModelIgnoredFilesService private readonly _ignoredFilesService: ILanguageModelIgnoredFilesService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},_chatProviderService=${_chatProviderService},_logService=${_logService},_productService=${_productService},_authenticationService=${_authenticationService},_authenticationAccessService=${_authenticationAccessService},_extensionService=${_extensionService},_ignoredFilesService=${_ignoredFilesService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostChatProvider);
 
 		// Bridge workbench-side language-model changes to extensions via `vscode.lm.onDidChangeChatModels`.
@@ -76,35 +80,45 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 		// re-publish models with metadata-only diffs many times per second; firing on those lets listeners
 		// that re-resolve models (e.g. `selectChatModels`) spin an unbounded CPU-pinning feedback loop.
 		let lastModelIds = new Set(this._chatProviderService.getLanguageModelIds());
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_chatProviderService=${_chatProviderService},_logService=${_logService},_productService=${_productService},_authenticationService=${_authenticationService},_authenticationAccessService=${_authenticationAccessService},_extensionService=${_extensionService},_ignoredFilesService=${_ignoredFilesService}): lastModelIds → ${lastModelIds}`);
 		this._store.add(this._chatProviderService.onDidChangeLanguageModels(() => {
 			const currentModelIds = new Set(this._chatProviderService.getLanguageModelIds());
+			consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_chatProviderService=${_chatProviderService},_logService=${_logService},_productService=${_productService},_authenticationService=${_authenticationService},_authenticationAccessService=${_authenticationAccessService},_extensionService=${_extensionService},_ignoredFilesService=${_ignoredFilesService}): currentModelIds → ${currentModelIds}`);
 			if (equalSets(lastModelIds, currentModelIds)) {
 				return;
 			}
 			lastModelIds = currentModelIds;
 			this._proxy.$onChatModelsChange();
+			consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},_chatProviderService=${_chatProviderService},_logService=${_logService},_productService=${_productService},_authenticationService=${_authenticationService},_authenticationAccessService=${_authenticationAccessService},_extensionService=${_extensionService},_ignoredFilesService=${_ignoredFilesService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},label=${label},_accountLabel=${_accountLabel})`);
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._lmProviderChange.dispose();
 		this._providerRegistrations.dispose();
 		this._pendingProgress.clear();
 		this._pendingCancelCTS.dispose();
 		this._ignoredFileProviderRegistrations.dispose();
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$registerLanguageModelProvider(vendor: string): void {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): disposables → ${disposables}`);
 		try {
 			disposables.add(this._chatProviderService.registerLanguageModelProvider(vendor, {
 				onDidChange: Event.filter(this._lmProviderChange.event, e => e.vendor === vendor, disposables) as unknown as Event<void>,
 				provideLanguageModelChatInfo: async (options, token) => {
+					consoleObservableLogger.debug(`>>> Entering $registerLanguageModelProvider(vendor=${vendor})`);
 					const modelsAndIdentifiers = await this._proxy.$provideLanguageModelChatInfo(vendor, options, token);
 					const copilotExtensionId = this._productService.defaultChatAgent?.chatExtensionId;
+					consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): modelsAndIdentifiers → ${modelsAndIdentifiers}`);
 					return modelsAndIdentifiers.map(m => {
 						if (m.metadata.auth) {
+							consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): copilotExtensionId → ${copilotExtensionId}`);
 							disposables.add(this._registerAuthenticationProvider(m.metadata.extension, m.metadata.auth));
 						}
 						if (m.metadata.isBYOK !== undefined) {
@@ -113,11 +127,14 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 						// Any contributed model that isn't from the built-in Copilot chat extension is BYOK.
 						const isBuiltinCopilot = !!copilotExtensionId && ExtensionIdentifier.equals(m.metadata.extension, copilotExtensionId);
 						return { ...m, metadata: { ...m.metadata, isBYOK: !isBuiltinCopilot } };
+					consoleObservableLogger.debug(`<<< Exiting $registerLanguageModelProvider(vendor=${vendor})`);
 					});
 				},
 				sendChatRequest: async (modelId, messages, from, options, token) => {
 					const requestId = (Math.random() * 1e6) | 0;
+					consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): requestId → ${requestId}`);
 					const defer = new DeferredPromise<unknown>();
+					consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): defer → ${defer}`);
 					// `result` mirrors the stream's terminal status and is rejected together with the
 					// stream on error (see `$reportResponseDone`). Consumers that read the stream let the
 					// for-await throw and never reach `await response.result`, leaving its rejection (e.g.
@@ -125,6 +142,7 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 					// surface as an unhandled rejection; real awaiters of `result` still see the error.
 					defer.p.catch(() => { });
 					const stream = new AsyncIterableSource<IChatResponsePart | IChatResponsePart[]>();
+					consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): stream → ${stream}`);
 
 					try {
 						this._pendingProgress.set(requestId, { defer, stream });
@@ -145,6 +163,7 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 							this._pendingProgress.delete(requestId);
 							this._pendingCancelCTS.deleteAndDispose(requestId);
 							const err = new CancellationError();
+							consoleObservableLogger.debug(`$registerLanguageModelProvider(vendor=${vendor}): err → ${err}`);
 							stream.reject(err);
 							defer.error(err);
 							return {
@@ -176,7 +195,9 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 	}
 
 	$onLMProviderChange(vendor: string): void {
+		consoleObservableLogger.debug(`>>> Entering $onLMProviderChange(vendor=${vendor})`);
 		this._lmProviderChange.fire({ vendor });
+		consoleObservableLogger.debug(`<<< Exiting $onLMProviderChange(vendor=${vendor})`);
 	}
 
 	async $reportResponsePart(requestId: number, chunk: SerializableObjectWithBuffers<IChatResponsePart | IChatResponsePart[]>): Promise<void> {
@@ -205,14 +226,19 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 	}
 
 	$unregisterProvider(vendor: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterProvider(vendor=${vendor})`);
 		this._providerRegistrations.deleteAndDispose(vendor);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterProvider(vendor=${vendor})`);
 	}
 
 	$cancelLanguageModelChatRequest(requestId: number): void {
 		this._pendingCancelCTS.get(requestId)?.cancel();
+		consoleObservableLogger.debug(`<<< Exiting $cancelLanguageModelChatRequest(requestId=${requestId})`);
 	}
 
 	$selectChatModels(selector: ILanguageModelChatSelector): Promise<string[]> {
+		consoleObservableLogger.debug(`>>> Entering $selectChatModels(selector=${selector})`);
+		consoleObservableLogger.debug(`<<< Exiting $selectChatModels(selector=${selector})`);
 		return this._chatProviderService.selectLanguageModels(selector);
 	}
 
@@ -241,8 +267,10 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 		const streaming = (async () => {
 			try {
 				for await (const part of response.stream) {
+					consoleObservableLogger.debug('>>> Entering await()');
 					this._logService.trace('[CHAT] request PART', extension.value, requestId, part);
 					await this._proxy.$acceptResponsePart(requestId, new SerializableObjectWithBuffers(part));
+					consoleObservableLogger.debug('<<< Exiting await()');
 				}
 				this._logService.trace('[CHAT] request DONE', extension.value, requestId);
 			} catch (err) {
@@ -274,12 +302,16 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 
 		// Only register one auth provider per extension
 		if (this._authenticationService.getProviderIds().includes(authProviderId)) {
+			consoleObservableLogger.debug(`>>> Entering _registerAuthenticationProvider(extension=${extension},auth=${auth})`);
 			return Disposable.None;
 		}
 
 		const accountLabel = auth.accountLabel ?? localize('languageModelsAccountId', 'Language Models');
+		consoleObservableLogger.debug(`_registerAuthenticationProvider(extension=${extension},auth=${auth}): accountLabel → ${accountLabel}`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_registerAuthenticationProvider(extension=${extension},auth=${auth}): disposables → ${disposables}`);
 		const provider = new LanguageModelAccessAuthProvider(authProviderId, auth.providerLabel, accountLabel);
+		consoleObservableLogger.debug(`_registerAuthenticationProvider(extension=${extension},auth=${auth}): provider → ${provider}`);
 		this._authenticationService.registerAuthenticationProvider(authProviderId, provider);
 		disposables.add(toDisposable(() => {
 			this._authenticationService.unregisterAuthenticationProvider(authProviderId);
@@ -287,6 +319,7 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 		}));
 		disposables.add(this._authenticationAccessService.onDidChangeExtensionSessionAccess(async (e) => {
 			const allowedExtensions = this._authenticationAccessService.readAllowedExtensions(authProviderId, accountLabel);
+			consoleObservableLogger.debug(`_registerAuthenticationProvider(extension=${extension},auth=${auth}): allowedExtensions → ${allowedExtensions}`);
 			const accessList = [];
 			for (const allowedExtension of allowedExtensions) {
 				const from = await this._extensionService.getExtension(allowedExtension.id);
@@ -308,13 +341,17 @@ export class MainThreadLanguageModels implements MainThreadLanguageModelsShape {
 	}
 
 	$registerFileIgnoreProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $registerFileIgnoreProvider(handle=${handle})`);
 		this._ignoredFileProviderRegistrations.set(handle, this._ignoredFilesService.registerIgnoredFileProvider({
 			isFileIgnored: async (uri: URI, token: CancellationToken) => this._proxy.$isFileIgnored(handle, uri, token)
 		}));
+		consoleObservableLogger.debug(`<<< Exiting $registerFileIgnoreProvider(handle=${handle})`);
 	}
 
 	$unregisterFileIgnoreProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterFileIgnoreProvider(handle=${handle})`);
 		this._ignoredFileProviderRegistrations.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterFileIgnoreProvider(handle=${handle})`);
 	}
 }
 
@@ -334,6 +371,8 @@ class LanguageModelAccessAuthProvider implements IAuthenticationProvider {
 		// If there are no scopes and no session that means no extension has requested a session yet
 		// and the user is simply opening the Account menu. In that case, we should not return any "sessions".
 		if (scopes === undefined && !this._session) {
+			consoleObservableLogger.debug(`>>> Entering getSessions(scopes=${scopes})`);
+			consoleObservableLogger.debug(`<<< Exiting getSessions(scopes=${scopes})`);
 			return [];
 		}
 		if (this._session) {
@@ -342,8 +381,10 @@ class LanguageModelAccessAuthProvider implements IAuthenticationProvider {
 		return [await this.createSession(scopes || [])];
 	}
 	async createSession(scopes: string[]): Promise<AuthenticationSession> {
+		consoleObservableLogger.debug(`>>> Entering createSession(scopes=${scopes})`);
 		this._session = this._createFakeSession(scopes);
 		this._onDidChangeSessions.fire({ added: [this._session], changed: [], removed: [] });
+		consoleObservableLogger.debug(`<<< Exiting createSession(scopes=${scopes})`);
 		return this._session;
 	}
 	removeSession(sessionId: string): Promise<void> {
@@ -355,10 +396,14 @@ class LanguageModelAccessAuthProvider implements IAuthenticationProvider {
 	}
 
 	confirmation(extensionName: string, _recreatingSession: boolean): string {
+		consoleObservableLogger.debug(`>>> Entering confirmation(extensionName=${extensionName},_recreatingSession=${_recreatingSession})`);
+		consoleObservableLogger.debug(`<<< Exiting confirmation(extensionName=${extensionName},_recreatingSession=${_recreatingSession})`);
 		return localize('confirmLanguageModelAccess', "The extension '{0}' wants to access the language models provided by {1}.", extensionName, this.label);
 	}
 
 	private _createFakeSession(scopes: string[]): AuthenticationSession {
+		consoleObservableLogger.debug(`>>> Entering _createFakeSession(scopes=${scopes})`);
+		consoleObservableLogger.debug(`<<< Exiting _createFakeSession(scopes=${scopes})`);
 		return {
 			id: 'fake-session',
 			account: {

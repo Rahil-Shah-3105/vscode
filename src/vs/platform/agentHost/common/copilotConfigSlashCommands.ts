@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -87,6 +88,8 @@ function autopilotArgumentHint(): string { return localize('copilotConfigSlash.a
 function promptArgumentHint(): string { return localize('copilotConfigSlash.promptHint', "Describe what you want to plan or research"); }
 
 function getConfigSlashCommands(): readonly IConfigSlashCommand[] {
+	consoleObservableLogger.debug('>>> Entering getConfigSlashCommands()');
+	consoleObservableLogger.debug('<<< Exiting getConfigSlashCommands()');
 	return [
 		{
 			command: 'yolo', sortText: 'z1_yolo',
@@ -131,6 +134,8 @@ function getConfigSlashCommands(): readonly IConfigSlashCommand[] {
  * + stripped) rather than dispatched to the runtime.
  */
 export function isCopilotConfigSlashCommand(command: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCopilotConfigSlashCommand(command=${command})`);
+	consoleObservableLogger.debug(`<<< Exiting isCopilotConfigSlashCommand(command=${command})`);
 	return getConfigSlashCommands().some(c => c.command.toLowerCase() === command.toLowerCase());
 }
 
@@ -153,6 +158,8 @@ export interface ICopilotConfigSlashCommandState {
 function shouldOfferOption(option: IConfigSlashOption, state: ICopilotConfigSlashCommandState | undefined): boolean {
 	// Keep-text forms carry a typed prompt/objective and are always relevant.
 	if (option.argumentHint !== undefined || !state) {
+		consoleObservableLogger.debug(`>>> Entering shouldOfferOption(option=${option},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldOfferOption(option=${option},state=${state})`);
 		return true;
 	}
 	const autoApproveTarget = option.config[SessionConfigKey.AutoApprove];
@@ -181,8 +188,10 @@ function shouldOfferOption(option: IConfigSlashOption, state: ICopilotConfigSlas
  */
 export function getCopilotConfigSlashCommandItems(typed: string, state?: ICopilotConfigSlashCommandState): ICopilotConfigSlashCommandItem[] {
 	const typedLower = typed.trim().toLowerCase();
+	consoleObservableLogger.debug(`getCopilotConfigSlashCommandItems(typed=${typed},state=${state}): typedLower → ${typedLower}`);
 	const items: ICopilotConfigSlashCommandItem[] = [];
 	for (const command of getConfigSlashCommands()) {
+		consoleObservableLogger.debug(`>>> Entering getCopilotConfigSlashCommandItems(typed=${typed},state=${state})`);
 		if (typedLower
 			&& !command.command.toLowerCase().startsWith(typedLower)
 			&& (typedLower.length === 1 || matchesFuzzy2(typedLower, command.command) === null)
@@ -198,6 +207,7 @@ export function getCopilotConfigSlashCommandItems(typed: string, state?: ICopilo
 			// comes from `label`).
 			const keep = option.argumentHint !== undefined;
 			const insertText = keep ? `/${command.command} ` : '';
+			consoleObservableLogger.debug(`getCopilotConfigSlashCommandItems(typed=${typed},state=${state}): insertText → ${insertText}`);
 			const label = keep
 				? `/${command.command}`
 				: (option.arg ? `/${command.command} ${option.arg}` : `/${command.command}`);
@@ -210,6 +220,7 @@ export function getCopilotConfigSlashCommandItems(typed: string, state?: ICopilo
 				applyConfig: option.config,
 				sortText: option.arg ? `${command.sortText}_${option.arg}` : command.sortText,
 			});
+		consoleObservableLogger.debug(`<<< Exiting getCopilotConfigSlashCommandItems(typed=${typed},state=${state})`);
 		}
 	}
 	return items;
@@ -238,16 +249,24 @@ export interface ICopilotConfigSlashCommandSendResult {
  */
 export function resolveCopilotConfigSlashCommandOnSend(command: string, rest: string): ICopilotConfigSlashCommandSendResult | undefined {
 	const descriptor = getConfigSlashCommands().find(c => c.command.toLowerCase() === command.toLowerCase());
+	consoleObservableLogger.debug(`resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest}): descriptor → ${descriptor}`);
 	if (!descriptor) {
+		consoleObservableLogger.debug(`>>> Entering resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest})`);
 		return undefined;
 	}
 	const trimmedRest = rest.trim();
+	consoleObservableLogger.debug(`resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest}): trimmedRest → ${trimmedRest}`);
 	const namedOptions = descriptor.options.filter(o => o.arg !== undefined);
+	consoleObservableLogger.debug(`resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest}): namedOptions → ${namedOptions}`);
 	const baseOption = descriptor.options.find(o => o.arg === undefined);
+	consoleObservableLogger.debug(`resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest}): baseOption → ${baseOption}`);
 	if (namedOptions.length > 0 && trimmedRest.length > 0) {
 		const match = /^(\S+)(?:\s+([\s\S]*))?$/.exec(trimmedRest);
+		consoleObservableLogger.debug(`resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest}): match → ${match}`);
 		const firstToken = match?.[1]?.toLowerCase();
 		const matched = namedOptions.find(o => o.arg?.toLowerCase() === firstToken);
+		consoleObservableLogger.debug(`resolveCopilotConfigSlashCommandOnSend(command=${command},rest=${rest}): matched → ${matched}`);
 		if (matched) {
 			return { applyConfig: matched.config, strippedPrompt: (match?.[2] ?? '').trim() };
 		}

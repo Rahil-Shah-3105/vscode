@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -157,12 +158,17 @@ export class SimpleCommentEditor extends CodeEditorWidget {
 
 export function calculateEditorHeight(parentEditor: LayoutableEditor, editor: ICodeEditor, currentHeight: number): number {
 	const layoutInfo = editor.getLayoutInfo();
+	consoleObservableLogger.debug(`calculateEditorHeight(parentEditor=${parentEditor},editor=${editor},currentHeight=${currentHeight}): layoutInfo → ${layoutInfo}`);
 	const lineHeight = editor.getOption(EditorOption.lineHeight);
+	consoleObservableLogger.debug(`calculateEditorHeight(parentEditor=${parentEditor},editor=${editor},currentHeight=${currentHeight}): lineHeight → ${lineHeight}`);
 	const contentHeight = (editor._getViewModel()?.getLineCount()! * lineHeight); // Can't just call getContentHeight() because it returns an incorrect, large, value when the editor is first created.
 	if ((contentHeight > layoutInfo.height) ||
 		(contentHeight < layoutInfo.height && currentHeight > MIN_EDITOR_HEIGHT)) {
+		consoleObservableLogger.debug(`>>> Entering calculateEditorHeight(parentEditor=${parentEditor},editor=${editor},currentHeight=${currentHeight})`);
 		const linesToAdd = Math.ceil((contentHeight - layoutInfo.height) / lineHeight);
 		const proposedHeight = layoutInfo.height + (lineHeight * linesToAdd);
+		consoleObservableLogger.debug(`calculateEditorHeight(parentEditor=${parentEditor},editor=${editor},currentHeight=${currentHeight}): linesToAdd → ${linesToAdd}`);
+		consoleObservableLogger.debug(`calculateEditorHeight(parentEditor=${parentEditor},editor=${editor},currentHeight=${currentHeight}): proposedHeight → ${proposedHeight}`);
 		return clamp(proposedHeight, MIN_EDITOR_HEIGHT, clamp(parentEditor.getLayoutInfo().height - 90, MIN_EDITOR_HEIGHT, MAX_EDITOR_HEIGHT));
 	}
 	return currentHeight;

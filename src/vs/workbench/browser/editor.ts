@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,6 +53,8 @@ export class EditorPaneDescriptor implements IEditorPaneDescriptor {
 
 	private static readonly instantiatedEditorPanes = new Set<string>();
 	static didInstantiateEditorPane(typeId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering didInstantiateEditorPane(typeId=${typeId})`);
+		consoleObservableLogger.debug(`<<< Exiting didInstantiateEditorPane(typeId=${typeId})`);
 		return EditorPaneDescriptor.instantiatedEditorPanes.has(typeId);
 	}
 
@@ -63,6 +66,8 @@ export class EditorPaneDescriptor implements IEditorPaneDescriptor {
 		typeId: string,
 		name: string
 	): EditorPaneDescriptor {
+		consoleObservableLogger.debug(`>>> Entering create(ctor=${ctor},typeId=${typeId},name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting create(ctor=${ctor},typeId=${typeId},name=${name})`);
 		return new EditorPaneDescriptor(ctor as IConstructorSignature<EditorPane, [IEditorGroup]>, typeId, name);
 	}
 
@@ -73,15 +78,20 @@ export class EditorPaneDescriptor implements IEditorPaneDescriptor {
 	) { }
 
 	instantiate(instantiationService: IInstantiationService, group: IEditorGroup): EditorPane {
+		consoleObservableLogger.debug(`>>> Entering instantiate(instantiationService=${instantiationService},group=${group})`);
 		EditorPaneDescriptor._onWillInstantiateEditorPane.fire({ typeId: this.typeId });
 
 		const pane = instantiationService.createInstance(this.ctor, group);
+		consoleObservableLogger.debug(`instantiate(instantiationService=${instantiationService},group=${group}): pane → ${pane}`);
 		EditorPaneDescriptor.instantiatedEditorPanes.add(this.typeId);
 
+		consoleObservableLogger.debug(`<<< Exiting instantiate(instantiationService=${instantiationService},group=${group})`);
 		return pane;
 	}
 
 	describes(editorPane: EditorPane): boolean {
+		consoleObservableLogger.debug(`>>> Entering describes(editorPane=${editorPane})`);
+		consoleObservableLogger.debug(`<<< Exiting describes(editorPane=${editorPane})`);
 		return editorPane.getId() === this.typeId;
 	}
 }
@@ -94,14 +104,18 @@ export class EditorPaneRegistry implements IEditorPaneRegistry {
 		this.mapEditorPanesToEditors.set(editorPaneDescriptor, editorDescriptors);
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerEditorPane(editorPaneDescriptor=${editorPaneDescriptor},editorDescriptors=${editorDescriptors})`);
 			this.mapEditorPanesToEditors.delete(editorPaneDescriptor);
 		});
 	}
 
 	getEditorPane(editor: EditorInput): EditorPaneDescriptor | undefined {
 		const descriptors = this.findEditorPaneDescriptors(editor);
+		consoleObservableLogger.debug(`getEditorPane(editor=${editor}): descriptors → ${descriptors}`);
 
 		if (descriptors.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getEditorPane(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting getEditorPane(editor=${editor})`);
 			return undefined;
 		}
 
@@ -116,8 +130,10 @@ export class EditorPaneRegistry implements IEditorPaneRegistry {
 		const matchingEditorPaneDescriptors: EditorPaneDescriptor[] = [];
 
 		for (const editorPane of this.mapEditorPanesToEditors.keys()) {
+			consoleObservableLogger.debug(`>>> Entering findEditorPaneDescriptors(editor=${editor},byInstanceOf=${byInstanceOf})`);
 			const editorDescriptors = this.mapEditorPanesToEditors.get(editorPane) || [];
 			for (const editorDescriptor of editorDescriptors) {
+				consoleObservableLogger.debug(`findEditorPaneDescriptors(editor=${editor},byInstanceOf=${byInstanceOf}): editorDescriptors → ${editorDescriptors}`);
 				const editorClass = editorDescriptor.ctor;
 
 				// Direct check on constructor type (ignores prototype chain)
@@ -131,6 +147,7 @@ export class EditorPaneRegistry implements IEditorPaneRegistry {
 					matchingEditorPaneDescriptors.push(editorPane);
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findEditorPaneDescriptors(editor=${editor},byInstanceOf=${byInstanceOf})`);
 			}
 		}
 
@@ -145,19 +162,25 @@ export class EditorPaneRegistry implements IEditorPaneRegistry {
 	//#region Used for tests only
 
 	getEditorPaneByType(typeId: string): EditorPaneDescriptor | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditorPaneByType(typeId=${typeId})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorPaneByType(typeId=${typeId})`);
 		return Iterable.find(this.mapEditorPanesToEditors.keys(), editor => editor.typeId === typeId);
 	}
 
 	getEditorPanes(): readonly EditorPaneDescriptor[] {
+		consoleObservableLogger.debug('>>> Entering getEditorPanes()');
+		consoleObservableLogger.debug('<<< Exiting getEditorPanes()');
 		return Array.from(this.mapEditorPanesToEditors.keys());
 	}
 
 	getEditors(): SyncDescriptor<EditorInput>[] {
 		const editorClasses: SyncDescriptor<EditorInput>[] = [];
 		for (const editorPane of this.mapEditorPanesToEditors.keys()) {
+			consoleObservableLogger.debug('>>> Entering getEditors()');
 			const editorDescriptors = this.mapEditorPanesToEditors.get(editorPane);
 			if (editorDescriptors) {
 				editorClasses.push(...editorDescriptors.map(editorDescriptor => editorDescriptor.ctor));
+			consoleObservableLogger.debug('<<< Exiting getEditors()');
 			}
 		}
 
@@ -175,15 +198,20 @@ Registry.add(EditorExtensions.EditorPane, new EditorPaneRegistry());
 
 export function whenEditorClosed(accessor: ServicesAccessor, resources: URI[]): Promise<void> {
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`whenEditorClosed(accessor=${accessor},resources=${resources}): editorService → ${editorService}`);
 	const uriIdentityService = accessor.get(IUriIdentityService);
+	consoleObservableLogger.debug(`whenEditorClosed(accessor=${accessor},resources=${resources}): uriIdentityService → ${uriIdentityService}`);
 	const workingCopyService = accessor.get(IWorkingCopyService);
+	consoleObservableLogger.debug(`whenEditorClosed(accessor=${accessor},resources=${resources}): workingCopyService → ${workingCopyService}`);
 
+	consoleObservableLogger.debug(`>>> Entering whenEditorClosed(accessor=${accessor},resources=${resources})`);
 	return new Promise(resolve => {
 		let remainingResources = [...resources];
 
 		// Observe any editor closing from this moment on
 		const listener = editorService.onDidCloseEditor(async event => {
 			if (event.context === EditorCloseContext.MOVE) {
+				consoleObservableLogger.debug(`<<< Exiting whenEditorClosed(accessor=${accessor},resources=${resources})`);
 				return; // ignore move events where the editor will open in another group
 			}
 
@@ -274,7 +302,10 @@ export function whenEditorClosed(accessor: ServicesAccessor, resources: URI[]): 
 
 export function computeEditorAriaLabel(input: EditorInput, index: number | undefined, group: IEditorGroup | undefined, groupCount: number | undefined): string {
 	let ariaLabel = input.getAriaLabel();
+	consoleObservableLogger.debug(`computeEditorAriaLabel(input=${input},index=${index},group=${group},groupCount=${groupCount}): ariaLabel → ${ariaLabel}`);
 	if (group && !group.isPinned(input)) {
+		consoleObservableLogger.debug(`>>> Entering computeEditorAriaLabel(input=${input},index=${index},group=${group},groupCount=${groupCount})`);
+		consoleObservableLogger.debug(`<<< Exiting computeEditorAriaLabel(input=${input},index=${index},group=${group},groupCount=${groupCount})`);
 		ariaLabel = localize('preview', "{0}, preview", ariaLabel);
 	}
 

@@ -16,6 +16,7 @@ import { IAgentHostGitService, parseUpstreamBranchName } from '../common/agentHo
 import { type IChangesetOperationHandler } from '../common/agentHostChangesetOperationService.js';
 import { type AutoMergeMethod, type CreatedPullRequest, IAgentHostOctoKitService } from './shared/agentHostOctoKitService.js';
 import type { InvokeChangesetOperationParams, InvokeChangesetOperationResult } from '../common/state/protocol/channels-changeset/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICopilotApiService, type ICopilotUtilityChatMessage } from './shared/copilotApiService.js';
 import { buildConversationContext } from '../common/agentHostConversationContext.js';
 
@@ -290,6 +291,7 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 				break;
 			default:
 				mergeMethodLabel = localize('agentHost.changeset.pr.autoMerge.merge', "merge");
+			consoleObservableLogger.debug(`<<< Exiting _buildMessage(pr=${pr},isExisting=${isExisting},autoMergeOutcome=${autoMergeOutcome},autoMergeError=${autoMergeError})`);
 				break;
 		}
 
@@ -318,6 +320,7 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 
 	private _throwIfCancelled(token: CancellationToken): void {
 		if (token.isCancellationRequested) {
+			consoleObservableLogger.debug(`<<< Exiting _throwIfCancelled(token=<redacted>)`);
 			throw new ProtocolError(JsonRpcErrorCodes.InternalError, localize('agentHost.changeset.pr.cancelled', "Pull request operation was cancelled."));
 		}
 	}
@@ -325,19 +328,27 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 	private _formatTitle(branchName: string): string {
 		// Beautify a branch name like `feat/foo-bar` into `feat: foo bar`.
 		const idx = branchName.indexOf('/');
+		consoleObservableLogger.debug(`_formatTitle(branchName=${branchName}): idx → ${idx}`);
 		if (idx > 0 && idx < branchName.length - 1) {
+			consoleObservableLogger.debug(`>>> Entering _formatTitle(branchName=${branchName})`);
 			const prefix = branchName.substring(0, idx);
 			const rest = branchName.substring(idx + 1).replace(/[-_]+/g, ' ');
+			consoleObservableLogger.debug(`<<< Exiting _formatTitle(branchName=${branchName})`);
+			consoleObservableLogger.debug(`_formatTitle(branchName=${branchName}): prefix → ${prefix}`);
 			return `${prefix}: ${rest}`;
 		}
 		return branchName.replace(/[-_]+/g, ' ');
 	}
 
 	private _formatCommitMessage(branchName: string): string {
+		consoleObservableLogger.debug(`>>> Entering _formatCommitMessage(branchName=${branchName})`);
+		consoleObservableLogger.debug(`<<< Exiting _formatCommitMessage(branchName=${branchName})`);
 		return localize('agentHost.changeset.pr.commitMessage', "Agent Host changes for {0}", branchName);
 	}
 
 	private _formatBody(branchName: string, baseBranchName: string): string {
+		consoleObservableLogger.debug(`>>> Entering _formatBody(branchName=${branchName},baseBranchName=${baseBranchName})`);
+		consoleObservableLogger.debug(`<<< Exiting _formatBody(branchName=${branchName},baseBranchName=${baseBranchName})`);
 		return localize('agentHost.changeset.pr.body', "Created from `{0}` targeting `{1}`.", branchName, baseBranchName);
 	}
 
@@ -365,6 +376,7 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 			scopes: copilotResource.scopes_supported,
 		});
 		if (!copilotToken) {
+			consoleObservableLogger.debug(`_generateTitleAndDescription(sessionState=${sessionState},branchName=${branchName},base=${base},branchChanges=${branchChanges},signal=${signal},token=<redacted>): copilotResource → ${copilotResource}`);
 			return undefined;
 		}
 
@@ -382,9 +394,11 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 			return this._parseTitleAndDescription(raw);
 		} catch (err) {
 			if (token.isCancellationRequested) {
+				consoleObservableLogger.debug(`_generateTitleAndDescription(sessionState=${sessionState},branchName=${branchName},base=${base},branchChanges=${branchChanges},signal=${signal},token=<redacted>): raw → ${raw}`);
 				return undefined;
 			}
 			this._logService.warn(`[AgentHostPullRequestOperationHandler] Failed to generate PR title and description: ${err instanceof Error ? err.message : String(err)}`);
+			consoleObservableLogger.debug(`<<< Exiting _generateTitleAndDescription(sessionState=${sessionState},branchName=${branchName},base=${base},branchChanges=${branchChanges},signal=${signal},token=<redacted>)`);
 			return undefined;
 		}
 	}
@@ -395,6 +409,8 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 			`Base branch: ${base}`,
 		];
 		if (changeSummary) {
+			consoleObservableLogger.debug(`>>> Entering _buildTitleAndDescriptionPrompt(branchName=${branchName},base=${base},conversation=${conversation},changeSummary=${changeSummary})`);
+			consoleObservableLogger.debug(`<<< Exiting _buildTitleAndDescriptionPrompt(branchName=${branchName},base=${base},conversation=${conversation},changeSummary=${changeSummary})`);
 			userSections.push(`Changed files:\n${changeSummary}`);
 		}
 		if (conversation) {
@@ -422,10 +438,13 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 		const lines: string[] = [];
 		let length = 0;
 		for (const diff of diffs) {
+			consoleObservableLogger.debug(`>>> Entering _summarizeDiffsForPrompt(diffs=${diffs})`);
 			const before = diff.before?.uri;
 			const after = diff.after?.uri;
 			const path = after ?? before ?? '(unknown)';
+			consoleObservableLogger.debug(`_summarizeDiffsForPrompt(diffs=${diffs}): path → ${path}`);
 			let kind = 'Edit';
+			consoleObservableLogger.debug(`_summarizeDiffsForPrompt(diffs=${diffs}): kind → ${kind}`);
 			if (!before && after) {
 				kind = 'Create';
 			} else if (before && !after) {
@@ -434,30 +453,40 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 				kind = 'Rename';
 			}
 			const line = `- ${kind}: ${this._displayUri(path)} (+${diff.diff?.added ?? 0} -${diff.diff?.removed ?? 0})`;
+			consoleObservableLogger.debug(`_summarizeDiffsForPrompt(diffs=${diffs}): line → ${line}`);
 			lines.push(line);
 			// `+ 1` accounts for the newline that joins this line to the previous one.
 			length += line.length + (lines.length > 1 ? 1 : 0);
 			if (length > MAX_PR_CHANGE_SUMMARY_CHARS) {
 				lines.push('[file list truncated]');
 				break;
+			consoleObservableLogger.debug(`<<< Exiting _summarizeDiffsForPrompt(diffs=${diffs})`);
 			}
 		}
 		return lines.join('\n');
 	}
 
 	private _displayUri(uri: string): string {
+		consoleObservableLogger.debug(`>>> Entering _displayUri(uri=${uri})`);
 		try {
 			const parsed = URI.parse(uri);
+			consoleObservableLogger.debug(`_displayUri(uri=${uri}): parsed → ${parsed}`);
 			return parsed.scheme === 'file' ? parsed.fsPath : parsed.path || uri;
 		} catch {
+			consoleObservableLogger.error(`Exception in _displayUri(uri=${uri}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _displayUri(uri=${uri})`);
 			return uri;
 		}
 	}
 
 	private _parseTitleAndDescription(raw: string): { title: string; description: string } | undefined {
 		let text = raw.trim().replace(/\r\n/g, '\n');
+		consoleObservableLogger.debug(`_parseTitleAndDescription(raw=${raw}): text → ${text}`);
 		const fenced = /^```(?:markdown|md|text)?\s*([\s\S]*?)\s*```$/i.exec(text);
+		consoleObservableLogger.debug(`_parseTitleAndDescription(raw=${raw}): fenced → ${fenced}`);
 		if (fenced) {
+			consoleObservableLogger.debug(`>>> Entering _parseTitleAndDescription(raw=${raw})`);
+			consoleObservableLogger.debug(`<<< Exiting _parseTitleAndDescription(raw=${raw})`);
 			text = fenced[1].trim();
 		}
 		if (!text) {
@@ -465,6 +494,7 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 		}
 
 		const lines = text.split('\n');
+		consoleObservableLogger.debug(`_parseTitleAndDescription(raw=${raw}): lines → ${lines}`);
 		let i = 0;
 		while (i < lines.length && lines[i].trim().length === 0) {
 			i++;
@@ -480,18 +510,22 @@ export class AgentHostPullRequestOperationHandler implements IChangesetOperation
 			.replace(/^"(?<inner>.+)"$/, (_match, inner) => inner)
 			.trim();
 		if (!title) {
+			consoleObservableLogger.debug(`_parseTitleAndDescription(raw=${raw}): title → ${title}`);
 			return undefined;
 		}
 
 		const description = lines.slice(i + 1).join('\n').trim().replace(/^description:\s*/i, '').trim();
+		consoleObservableLogger.debug(`_parseTitleAndDescription(raw=${raw}): description → ${description}`);
 		return { title, description };
 	}
 
 	private _createResult(created: { readonly url: string; readonly number: number }, message: string): InvokeChangesetOperationResult {
+		consoleObservableLogger.debug(`>>> Entering _createResult(created=${created},message=${message})`);
 		const followUp: ChangesetOperationFollowUp = {
 			content: { uri: created.url, contentType: 'text/html' },
 			external: true,
 		};
+		consoleObservableLogger.debug(`<<< Exiting _createResult(created=${created},message=${message})`);
 		return { message: { markdown: message }, followUp };
 	}
 }

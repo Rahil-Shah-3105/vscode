@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,12 +27,14 @@ export class GitHubChangesFetcher {
 	) { }
 
 	async getChangedFiles(owner: string, repo: string, base: string, head: string): Promise<readonly IGitHubChangedFile[]> {
+		consoleObservableLogger.debug(`>>> Entering getChangedFiles(owner=${owner},repo=${repo},base=${base},head=${head})`);
 		const response = await this._apiClient.request<IGitHubCompareResponse>(
 			'GET',
 			`/repos/${e(owner)}/${e(repo)}/compare/${e(base)}...${e(head)}`,
 			'githubApi.getChangedFiles'
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting getChangedFiles(owner=${owner},repo=${repo},base=${base},head=${head})`);
 		return response.data?.files.map(file => ({
 			filename: file.filename,
 			previous_filename: file.previous_filename,

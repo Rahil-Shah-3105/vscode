@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ export class NativeMcpDiscoveryHelperChannel implements IServerChannel<RemoteAge
 	) { }
 
 	listen<T>(context: RemoteAgentConnectionContext, event: string): Event<T> {
+		consoleObservableLogger.debug(`>>> Entering listen(context=${context},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(context=${context},event=${event})`);
 		throw new Error('Invalid listen');
 	}
 

@@ -23,6 +23,7 @@ import { createVoiceGlowController, IVoiceGlowController } from './voiceGlowCont
 import { IVoiceSessionController } from './voiceSessionController.js';
 
 import './media/voiceInputDecorations.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IVoiceInputDecorationsServices {
 	readonly voiceSessionController: IVoiceSessionController;
@@ -67,15 +68,22 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 	const { inputContainer: inputContainerEl, isActive } = options;
 	const glowContainerEl = options.glowContainer ?? inputContainerEl;
 	const isSurfaceOwner = (reader: IReader): boolean => {
+		consoleObservableLogger.debug(`>>> Entering setupVoiceInputDecorations(services=${services},options=${options})`);
 		if (options.isOwner) {
+			consoleObservableLogger.debug(`>>> Entering isSurfaceOwner(reader=${reader})`);
 			return options.isOwner.read(reader);
 		}
 		const owner = options.currentVoiceInputResource?.read(reader);
+		consoleObservableLogger.debug(`isSurfaceOwner(reader=${reader}): owner → ${owner}`);
 		const current = options.getCurrentResource?.();
+		consoleObservableLogger.debug(`isSurfaceOwner(reader=${reader}): current → ${current}`);
+		consoleObservableLogger.error(`Exception in setupVoiceInputDecorations(services=${services},options=${options}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting setupVoiceInputDecorations(services=${services},options=${options})`);
 		return !!current && !!owner && isEqual(current, owner);
 	};
 
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): store → ${store}`);
 
 	inputContainerEl.style.position = 'relative';
 
@@ -85,12 +93,16 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 		vertical: ScrollbarVisibility.Auto,
 	}));
 	const transcriptOverlayNode = transcriptScrollable.getDomNode();
+	consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): transcriptOverlay → ${transcriptOverlay}`);
+	consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): transcriptScrollable → ${transcriptScrollable}`);
+	consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): transcriptOverlayNode → ${transcriptOverlayNode}`);
 	transcriptOverlayNode.classList.add('voice-transcript-overlay-scrollable');
 	transcriptOverlayNode.style.display = 'none';
 	inputContainerEl.append(transcriptOverlayNode);
 
 	// --- Audio-reactive glow ---
 	const win = dom.getWindow(glowContainerEl);
+	consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): win → ${win}`);
 	let animFrameId: number | undefined;
 	const glowDataArrayRef: { value: Uint8Array | undefined } = { value: undefined };
 	let glowController: IVoiceGlowController;
@@ -106,28 +118,37 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 	}
 	store.add(themeService.onDidColorThemeChange(() => glowController.refreshTheme()));
 	const startGlowAnimation = () => {
+		consoleObservableLogger.debug('>>> Entering startGlowAnimation()');
 		if (animFrameId !== undefined) {
 			return;
 		}
 		const animate = () => {
+			consoleObservableLogger.debug('>>> Entering animate()');
 			animFrameId = win.requestAnimationFrame(animate);
 			const voiceState = voiceSessionController.voiceState.get();
 
+			consoleObservableLogger.debug(`animate(): voiceState → ${voiceState}`);
 			const analyser = ttsPlaybackService.analyserNode
 				?? (voiceState === 'listening' ? micCaptureService.analyserNode : null)
 				?? null;
 			const intensity = readVoiceGlowIntensity(analyser, glowDataArrayRef);
+			consoleObservableLogger.debug(`animate(): analyser → ${analyser}`);
+			consoleObservableLogger.debug(`animate(): intensity → ${intensity}`);
 
 			glowController.render(voiceState, intensity, accessibilityService.isMotionReduced());
+			consoleObservableLogger.debug('<<< Exiting animate()');
 		};
 		animFrameId = win.requestAnimationFrame(animate);
+		consoleObservableLogger.debug('<<< Exiting startGlowAnimation()');
 	};
 	const stopGlowAnimation = () => {
+		consoleObservableLogger.debug('>>> Entering stopGlowAnimation()');
 		if (animFrameId !== undefined) {
 			win.cancelAnimationFrame(animFrameId);
 			animFrameId = undefined;
 		}
 		glowController.clear();
+		consoleObservableLogger.debug(`stopGlowAnimation(): animFrameId → ${animFrameId}`);
 	};
 
 	store.add(autorun(reader => {
@@ -135,6 +156,7 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 		const voiceState = voiceSessionController.voiceState.read(reader);
 		const active = isActive.read(reader);
 		const ownsVoice = isSurfaceOwner(reader);
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): ownsVoice → ${ownsVoice}`);
 		// A muted mic isn't heard, so the listening rim would misleadingly react to
 		// the user's voice; treat muted-listening as idle (no glow) until unmuted.
 		// Only read the mute observable while listening, so idle/disconnected surfaces
@@ -151,12 +173,19 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 	// --- Transcript rendering ---
 	store.add(autorun(reader => {
 		const turns = voiceSessionController.transcriptTurns.read(reader);
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): turns → ${turns}`);
 		const connected = voiceSessionController.isConnected.read(reader);
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): connected → ${connected}`);
 		const voiceState = voiceSessionController.voiceState.read(reader);
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): voiceState → ${voiceState}`);
 		const active = isActive.read(reader);
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): active → ${active}`);
 		const hasInput = (options.inputValue?.read(reader).length ?? 0) > 0;
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): hasInput → ${hasInput}`);
 		const showTranscript = configurationService.getValue<boolean>('agents.voice.showTranscript') !== false;
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): showTranscript → ${showTranscript}`);
 		const visible = turns.filter(t => t.text.length > 0 || (t.speaker === 'user' && t.isPartial));
+		consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): visible → ${visible}`);
 
 		if (!connected || !active || !isSurfaceOwner(reader)) {
 			transcriptOverlayNode.style.display = 'none';
@@ -171,6 +200,7 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 				return;
 			}
 			const handsFree = configurationService.getValue<boolean>('agents.voice.handsFree') === true;
+			consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): handsFree → ${handsFree}`);
 			if (!showTranscript && voiceState === 'listening') {
 				// Transcript is disabled: surface a minimal "Listening..." overlay
 				// while listening so the user has feedback. Cleared in any other state.
@@ -178,6 +208,7 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 				transcriptOverlayNode.classList.remove('has-transcript');
 				transcriptOverlay.replaceChildren();
 				const listening = dom.$('span.listening');
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): listening → ${listening}`);
 				listening.textContent = voiceSessionController.isMuted.read(reader)
 					? localize('voiceMode.mutedUnmuteToSpeak', "Unmute to speak...")
 					: localize('voiceMode.listening', "Listening...");
@@ -195,14 +226,18 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 					? localize('voiceMode.bargeInHint', "Speak or use {0}", kbLabel)
 					: localize('voiceMode.bargeInHintNoKb', "Speak to barge in");
 				transcriptOverlay.append(hint);
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): hint.textContent → ${hint.textContent}`);
 				transcriptScrollable.scanDomNode();
 			} else if (voiceState === 'idle' && visible.length === 0 && showTranscript && !handsFree) {
 				transcriptOverlayNode.style.display = '';
 				transcriptOverlayNode.classList.remove('has-transcript');
 				transcriptOverlay.replaceChildren();
 				const hint = dom.$('span.partial');
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): hint → ${hint}`);
 				const kb = keybindingService.lookupKeybinding('agentsVoice.pushToTalk');
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): kb → ${kb}`);
 				const kbLabel = kb?.getLabel();
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): kbLabel → ${kbLabel}`);
 				hint.textContent = kbLabel
 					? localize('voiceMode.pttOrBargeInHint', "Press {0} to talk or barge in", kbLabel)
 					: localize('voiceMode.clickMicOrBargeInHint', "Click voice mode to talk or barge in");
@@ -222,26 +257,36 @@ export function setupVoiceInputDecorations(services: IVoiceInputDecorationsServi
 		const contentElements: HTMLElement[] = [];
 		if (lastTurn.speaker === 'user') {
 			const span = dom.$('span');
+			consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): span → ${span}`);
 			if (lastTurn.isPartial) {
 				const committedPart = lastTurn.committed || '';
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): committedPart → ${committedPart}`);
 				const unsurePart = lastTurn.text.slice(committedPart.length);
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): unsurePart → ${unsurePart}`);
 				if (committedPart) {
 					const c = dom.$('span.committed');
+					consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): c → ${c}`);
 					c.textContent = committedPart;
 					span.append(c);
+					consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): c.textContent → ${c.textContent}`);
 				}
 				const u = dom.$('span.partial');
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): u → ${u}`);
 				u.textContent = unsurePart + '\u2589';
 				span.append(u);
 			} else {
 				span.className = 'committed';
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): span.className → ${span.className}`);
+				consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): span.textContent → ${span.textContent}`);
 				span.textContent = lastTurn.text;
 			}
 			contentElements.push(span);
 		} else {
 			const div = dom.$('div.assistant-text');
+			consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): div → ${div}`);
 			div.textContent = lastTurn.text;
 			contentElements.push(div);
+			consoleObservableLogger.debug(`setupVoiceInputDecorations(services=${services},options=${options}): div.textContent → ${div.textContent}`);
 		}
 		transcriptOverlay.replaceChildren(...contentElements);
 		transcriptScrollable.scanDomNode();

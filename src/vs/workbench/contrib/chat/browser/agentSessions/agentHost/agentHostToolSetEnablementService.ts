@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,14 +33,18 @@ export type TriState = boolean | 'mixed';
 
 /** Whether `toolId`, as a member of `toolSetId`, is effectively enabled. */
 export function isToolEnabledInSet(state: IToolEnablementState, toolSetId: string, toolId: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isToolEnabledInSet(state=${state},toolSetId=${toolSetId},toolId=${toolId})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolEnabledInSet(state=${state},toolSetId=${toolSetId},toolId=${toolId})`);
 	return state.tools.get(toolId) ?? state.toolSets.get(toolSetId) ?? true;
 }
 
 /** Aggregate tri-state of a tool set, derived from its member tools' effective states. */
 export function getToolSetTriState(state: IToolEnablementState, toolSetId: string, toolIds: readonly string[]): TriState {
 	let anyOn = false;
+	consoleObservableLogger.debug(`getToolSetTriState(state=${state},toolSetId=${toolSetId},toolIds=${toolIds}): anyOn → ${anyOn}`);
 	let anyOff = false;
 	for (const toolId of toolIds) {
+		consoleObservableLogger.debug(`>>> Entering getToolSetTriState(state=${state},toolSetId=${toolSetId},toolIds=${toolIds})`);
 		if (isToolEnabledInSet(state, toolSetId, toolId)) {
 			anyOn = true;
 		} else {
@@ -63,6 +68,7 @@ export interface ICountableToolSet {
 export function countEnabledCustomizationTools(toolSets: Iterable<ICountableToolSet>, state: IToolEnablementState, reader?: IReader): number {
 	const enabled = new Set<string>();
 	for (const ts of toolSets) {
+		consoleObservableLogger.debug(`>>> Entering countEnabledCustomizationTools(toolSets=${toolSets},state=${state},reader=${reader})`);
 		if (ts.deprecated) {
 			continue;
 		}
@@ -118,24 +124,33 @@ export class AgentHostToolSetEnablementService extends Disposable implements IAg
 		this._state = observableValue('agentHostToolSetEnablement', this._load());
 		const storeForListener = this._register(new DisposableStore());
 		this._register(this._storageService.onDidChangeValue(StorageScope.PROFILE, STORAGE_KEY, storeForListener)(() => {
+			consoleObservableLogger.debug(`constructor(_storageService=${_storageService}): storeForListener → ${storeForListener}`);
 			this._state.set(this._load(), undefined);
 		}));
 	}
 
 	observe(sessionType: string): IObservable<IToolEnablementState> {
+		consoleObservableLogger.debug(`>>> Entering observe(sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting observe(sessionType=${sessionType})`);
 		return derived(reader => this._state.read(reader).get(sessionType) ?? EMPTY_STATE);
 	}
 
 	getState(sessionType: string): IToolEnablementState {
+		consoleObservableLogger.debug(`>>> Entering getState(sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting getState(sessionType=${sessionType})`);
 		return this._state.get().get(sessionType) ?? EMPTY_STATE;
 	}
 
 	setToolSetEnabled(sessionType: string, toolSetId: string, toolIds: readonly string[], enabled: boolean): void {
 		const state = this.getState(sessionType);
 		const toolSets = new Map(state.toolSets);
+		consoleObservableLogger.debug(`setToolSetEnabled(sessionType=${sessionType},toolSetId=${toolSetId},toolIds=${toolIds},enabled=${enabled}): toolSets → ${toolSets}`);
 		const tools = new Map(state.tools);
+		consoleObservableLogger.debug(`setToolSetEnabled(sessionType=${sessionType},toolSetId=${toolSetId},toolIds=${toolIds},enabled=${enabled}): tools → ${tools}`);
 		// Default is enabled, so an enabled set is the absence of an entry.
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering setToolSetEnabled(sessionType=${sessionType},toolSetId=${toolSetId},toolIds=${toolIds},enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setToolSetEnabled(sessionType=${sessionType},toolSetId=${toolSetId},toolIds=${toolIds},enabled=${enabled})`);
 			toolSets.delete(toolSetId);
 		} else {
 			toolSets.set(toolSetId, false);
@@ -150,9 +165,11 @@ export class AgentHostToolSetEnablementService extends Disposable implements IAg
 	setToolEnabled(sessionType: string, toolSetId: string, toolId: string, enabled: boolean): void {
 		const state = this.getState(sessionType);
 		const tools = new Map(state.tools);
+		consoleObservableLogger.debug(`setToolEnabled(sessionType=${sessionType},toolSetId=${toolSetId},toolId=${toolId},enabled=${enabled}): tools → ${tools}`);
 		// Keep storage sparse: only record overrides that differ from the set's default.
 		const setDefault = state.toolSets.get(toolSetId) ?? true;
 		if (enabled === setDefault) {
+			consoleObservableLogger.debug(`>>> Entering setToolEnabled(sessionType=${sessionType},toolSetId=${toolSetId},toolId=${toolId},enabled=${enabled})`);
 			tools.delete(toolId);
 		} else {
 			tools.set(toolId, enabled);
@@ -162,7 +179,10 @@ export class AgentHostToolSetEnablementService extends Disposable implements IAg
 
 	private _setState(sessionType: string, next: IToolEnablementState): void {
 		const current = new Map(this._state.get());
+		consoleObservableLogger.debug(`_setState(sessionType=${sessionType},next=${next}): current → ${current}`);
 		if (next.toolSets.size === 0 && next.tools.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _setState(sessionType=${sessionType},next=${next})`);
+			consoleObservableLogger.debug(`<<< Exiting _setState(sessionType=${sessionType},next=${next})`);
 			current.delete(sessionType);
 		} else {
 			current.set(sessionType, { toolSets: new Map(next.toolSets), tools: new Map(next.tools) });
@@ -173,15 +193,21 @@ export class AgentHostToolSetEnablementService extends Disposable implements IAg
 
 	private _load(): ReadonlyMap<string, IToolEnablementState> {
 		const raw = this._storageService.get(STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`_load(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _load()'); const _start = Date.now();
 		if (!raw) {
 			return new Map();
 		}
 		try {
 			const parsed = JSON.parse(raw) as IStoredShape;
+			consoleObservableLogger.debug(`_load(): parsed → ${parsed}`);
 			const out = new Map<string, IToolEnablementState>();
+			consoleObservableLogger.debug(`_load(): out → ${out}`);
 			for (const [sessionType, entry] of Object.entries(parsed)) {
 				const toolSets = new Map<string, boolean>();
+				consoleObservableLogger.debug(`_load(): toolSets → ${toolSets}`);
 				const tools = new Map<string, boolean>();
+				consoleObservableLogger.debug(`_load(): tools → ${tools}`);
 				for (const [id, value] of Object.entries(entry.toolSets ?? {})) {
 					toolSets.set(id, value);
 				}
@@ -194,13 +220,17 @@ export class AgentHostToolSetEnablementService extends Disposable implements IAg
 			}
 			return out;
 		} catch {
+			consoleObservableLogger.info(`_load(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _load()');
 			return new Map();
 		}
 	}
 
 	private _save(state: ReadonlyMap<string, IToolEnablementState>): void {
 		if (state.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _save(state=${state})`);
 			this._storageService.remove(STORAGE_KEY, StorageScope.PROFILE);
+			consoleObservableLogger.debug(`<<< Exiting _save(state=${state})`);
 			return;
 		}
 		const out: Record<string, { toolSets: Record<string, boolean>; tools: Record<string, boolean> }> = {};

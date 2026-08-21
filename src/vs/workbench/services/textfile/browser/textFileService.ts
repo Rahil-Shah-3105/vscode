@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -97,8 +98,10 @@ export abstract class AbstractTextFileService extends Disposable implements ITex
 
 			constructor(private readonly files: ITextFileEditorModelManager) {
 				super();
+				consoleObservableLogger.debug(`>>> Entering constructor(ITextFileEditorModelManager=${ITextFileEditorModelManager})`);
 
 				this.registerListeners();
+				consoleObservableLogger.debug(`<<< Exiting constructor(ITextFileEditorModelManager=${ITextFileEditorModelManager})`);
 			}
 
 			private registerListeners(): void {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,14 +30,20 @@ export class ProcessExplorerEditor extends EditorPane {
 	}
 
 	protected override createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this.processExplorerControl = this._register(this.instantiationService.createInstance(BrowserProcessExplorerControl, parent));
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.processExplorerControl?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override layout(dimension: Dimension): void {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this.processExplorerControl?.layout(dimension);
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 }

@@ -7,6 +7,7 @@ import { getWindow, runWhenWindowIdle } from '../../../../base/browser/dom.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import type { XtermTerminal } from './xterm/xtermTerminal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const enum Constants {
 	/**
@@ -42,13 +43,16 @@ export class TerminalResizeDebouncer extends Disposable {
 
 	async resize(cols: number, rows: number, immediate: boolean): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering resize(cols=${cols},rows=${rows},immediate=${immediate})`);
 			return;
 		}
 		this._latestX = cols;
 		this._latestY = rows;
+		consoleObservableLogger.debug(`resize(cols=${cols},rows=${rows},immediate=${immediate}): this._latestX → ${this._latestX}`);
 
 		// Resize immediately if requested explicitly or if the buffer is small
 		if (immediate || this._getXterm()!.raw.buffer.normal.length < Constants.StartDebouncingThreshold) {
+			consoleObservableLogger.debug(`resize(cols=${cols},rows=${rows},immediate=${immediate}): this._latestY → ${this._latestY}`);
 			this._resizeXJob.clear();
 			this._resizeYJob.clear();
 			this._debounceResizeXScheduler.cancel();
@@ -58,6 +62,7 @@ export class TerminalResizeDebouncer extends Disposable {
 
 		// Resize in an idle callback if the terminal is not visible
 		const win = getWindow(this._getXterm()!.raw.element);
+		consoleObservableLogger.debug(`resize(cols=${cols},rows=${rows},immediate=${immediate}): win → ${win}`);
 		if (win && !this._isVisible()) {
 			if (!this._resizeXJob.value) {
 				this._resizeXJob.value = runWhenWindowIdle(win, async () => {
@@ -89,6 +94,8 @@ export class TerminalResizeDebouncer extends Disposable {
 
 	flush(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering flush()');
+			consoleObservableLogger.debug('<<< Exiting flush()');
 			return;
 		}
 		if (this._resizeXJob.value || this._resizeYJob.value || this._debounceResizeXScheduler.isScheduled()) {

@@ -80,12 +80,16 @@ function computeReducedWindow(
 
 function convertLineEditToEdit(nextLineEdit: LineEdit, document: StringText): StringEdit {
 	const rootedLineEdit = new RootedLineEdit(document, nextLineEdit);
+	_logger.debug(`convertLineEditToEdit(nextLineEdit=${nextLineEdit},document=${document}): rootedLineEdit → ${rootedLineEdit}`);
 	const suggestedEdit = rootedLineEdit.toEdit();
+	_logger.debug(`convertLineEditToEdit(nextLineEdit=${nextLineEdit},document=${document}): suggestedEdit → ${suggestedEdit}`);
 	// LineReplacement.toSingleTextEdit always joins newLines with '\n'.
 	// If the document uses '\r\n' line endings, we need to match that in
 	// the replacement text so that applying the edit produces consistent
 	// line endings and the resulting content matches what VS Code reports.
 	if (document.value.includes('\r\n')) {
+		_logger.debug(`>>> Entering convertLineEditToEdit(nextLineEdit=${nextLineEdit},document=${document})`);
+	_logger.debug(`<<< Exiting convertLineEditToEdit(nextLineEdit=${nextLineEdit},document=${document})`);
 		return new StringEdit(suggestedEdit.replacements.map(
 			r => new StringReplacement(r.replaceRange, r.newText.replace(/\n/g, '\r\n'))
 		));
@@ -94,6 +98,8 @@ function convertLineEditToEdit(nextLineEdit: LineEdit, document: StringText): St
 }
 
 function getModelTelemetry(telemetry: IStatelessNextEditTelemetry): IStatelessNextEditModelTelemetry {
+	_logger.debug(`>>> Entering getModelTelemetry(telemetry=${telemetry})`);
+	_logger.debug(`<<< Exiting getModelTelemetry(telemetry=${telemetry})`);
 	return {
 		modelName: telemetry.modelName,
 		modelConfig: telemetry.modelConfig,
@@ -130,8 +136,10 @@ interface RebaseAndCacheStreamedEditArgs {
 
 function createDocStateLookupMap(projectedDocuments: readonly ProcessedDoc[], xtabEditHistory: readonly IXtabHistoryEntry[]): CachedFunction<DocumentId, DocState> {
 	const statePerDoc = new CachedFunction((id: DocumentId) => {
+		_logger.debug(`>>> Entering createDocStateLookupMap(projectedDocuments=${projectedDocuments},xtabEditHistory=${xtabEditHistory})`);
 		const doc = projectedDocuments.find(d => d.nextEditDoc.id === id);
 		if (!doc) {
+			_logger.debug(`createDocStateLookupMap(projectedDocuments=${projectedDocuments},xtabEditHistory=${xtabEditHistory}): doc → ${doc}`);
 			for (let i = xtabEditHistory.length - 1; i >= 0; i--) {
 				const entry = xtabEditHistory[i];
 				if (entry.docId === id && entry.kind === 'edit') {
@@ -174,6 +182,8 @@ function createDocStateLookupMap(projectedDocuments: readonly ProcessedDoc[], xt
  * and must not be masked by entry 0's own patch index.
  */
 function getSourcePatchIndex(cachedEdit: CachedOrRebasedEdit): number | undefined {
+	_logger.debug(`>>> Entering getSourcePatchIndex(cachedEdit=${cachedEdit})`);
+	_logger.debug(`<<< Exiting getSourcePatchIndex(cachedEdit=${cachedEdit})`);
 	return cachedEdit.rebasedEditIndex !== undefined
 		? cachedEdit.patchIndices?.[cachedEdit.rebasedEditIndex]
 		: cachedEdit.patchIndex;
@@ -225,16 +235,22 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 
 	private _lastRejectionTime = 0;
 	public get lastRejectionTime() {
+		_logger.debug('>>> Entering lastRejectionTime()');
+		_logger.debug('<<< Exiting lastRejectionTime()');
 		return this._lastRejectionTime;
 	}
 
 	private _lastTriggerTime = 0;
 	public get lastTriggerTime() {
+		_logger.debug('>>> Entering lastTriggerTime()');
+		_logger.debug('<<< Exiting lastTriggerTime()');
 		return this._lastTriggerTime;
 	}
 
 	private _lastOutcome: NesOutcome | undefined;
 	public get lastOutcome() {
+		_logger.debug('>>> Entering lastOutcome()');
+		_logger.debug('<<< Exiting lastOutcome()');
 		return this._lastOutcome;
 	}
 
@@ -296,16 +312,20 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 	 * `SpeculativeRequestManager.onActiveDocumentChanged` (trajectory check).
 	 */
 	private _cancelPendingRequestDueToDocChange(docId: DocumentId, docValue: StringText) {
+		_logger.debug(`>>> Entering _cancelPendingRequestDueToDocChange(docId=${docId},docValue=${docValue})`);
 		const isAsyncCompletions = this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsAsyncCompletions, this._expService);
 
+		_logger.debug(`_cancelPendingRequestDueToDocChange(docId=${docId},docValue=${docValue}): isAsyncCompletions → ${isAsyncCompletions}`);
 		if (isAsyncCompletions || this._pendingStatelessNextEditRequest === null) {
 			return;
 		}
 
 		const activeDoc = this._pendingStatelessNextEditRequest.getActiveDocument();
+		_logger.debug(`_cancelPendingRequestDueToDocChange(docId=${docId},docValue=${docValue}): activeDoc → ${activeDoc}`);
 		if (activeDoc.id === docId && activeDoc.documentAfterEdits.value !== docValue.value) {
 			this._pendingStatelessNextEditRequest.cancellationTokenSource.cancel();
 		}
+		_logger.debug(`<<< Exiting _cancelPendingRequestDueToDocChange(docId=${docId},docValue=${docValue})`);
 	}
 
 	public async getNextEdit(
@@ -343,6 +363,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 
 		this._lastNextEditResult = result;
 
+		_logger.debug(`<<< Exiting getNextEdit(docId=${docId},context=${context},logContext=${logContext},cancellationToken=<redacted>,telemetryBuilder=${telemetryBuilder})`);
 		return result;
 	}
 
@@ -550,6 +571,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		}
 
 		logger.trace('returning next edit result');
+		_logger.debug(`<<< Exiting _getNextEditCanThrow(docId=${docId},context=${context},triggerTime=${triggerTime},shouldExpandEditWindow=${shouldExpandEditWindow},parentLogger=${parentLogger},logContext=${logContext},cancellationToken=<redacted>,telemetryBuilder=${telemetryBuilder})`);
 		return nextEditResult;
 	}
 
@@ -576,6 +598,8 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		modelTelemetry: IStatelessNextEditModelTelemetry,
 	): boolean {
 		if (ithEdit !== 0 || targetDocId === activeDocId) {
+			_logger.debug(`>>> Entering _maybeCacheCrossFileEditUnderActiveDoc(ithEdit=${ithEdit},activeDocId=${activeDocId},activeDocContents=${activeDocContents},activeDocEditWindow=${activeDocEditWindow},targetDocId=${targetDocId},targetDocContents=${targetDocContents},nextEdit=${nextEdit},streamedEdit=${streamedEdit},source=${source},modelTelemetry=${modelTelemetry})`);
+			_logger.debug(`<<< Exiting _maybeCacheCrossFileEditUnderActiveDoc(ithEdit=${ithEdit},activeDocId=${activeDocId},activeDocContents=${activeDocContents},activeDocEditWindow=${activeDocEditWindow},targetDocId=${targetDocId},targetDocContents=${targetDocContents},nextEdit=${nextEdit},streamedEdit=${streamedEdit},source=${source},modelTelemetry=${modelTelemetry})`);
 			return false; // only the first streamed edit, and only when it targets a different document
 		}
 		this._nextEditCache.setKthNextEdit(
@@ -593,6 +617,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 	}
 
 	private determineNesConfigs(telemetryBuilder: LlmNESTelemetryBuilder, logContext: InlineEditRequestLogContext): INesConfigs {
+		_logger.debug(`>>> Entering determineNesConfigs(telemetryBuilder=${telemetryBuilder},logContext=${logContext})`);
 		const nesConfigs: INesConfigs = {
 			isAsyncCompletions: this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsAsyncCompletions, this._expService),
 		};
@@ -600,15 +625,19 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		telemetryBuilder.setNESConfigs({ ...nesConfigs });
 		logContext.addCodeblockToLog(JSON.stringify(nesConfigs, null, '\t'));
 
+		_logger.debug(`<<< Exiting determineNesConfigs(telemetryBuilder=${telemetryBuilder},logContext=${logContext})`);
 		return nesConfigs;
 	}
 
 	private _processDoc(doc: DocumentHistory): ProcessedDoc {
+		_logger.debug(`>>> Entering _processDoc(doc=${doc})`);
 		const documentLinesBeforeEdit = doc.lastEdit.base.getLines();
+		_logger.debug(`_processDoc(doc=${doc}): documentLinesBeforeEdit → ${documentLinesBeforeEdit}`);
 
 		const recentEdits = doc.lastEdits;
 
 		const recentEdit = RootedLineEdit.fromEdit(new RootedEdit(doc.lastEdit.base, doc.lastEdits.compose())).removeCommonSuffixPrefixLines().edit;
+		_logger.debug(`_processDoc(doc=${doc}): recentEdit → ${recentEdit}`);
 
 		const documentBeforeEdits = doc.lastEdit.base;
 
@@ -627,6 +656,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 			lastSelectionInAfterEdits,
 		);
 
+		_logger.debug(`<<< Exiting _processDoc(doc=${doc})`);
 		return {
 			recentEdit: doc.lastEdit,
 			nextEditDoc,
@@ -766,7 +796,9 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 
 	private _logRebaseFailure(failureInfo: MarkdownLoggable | undefined, logContext: InlineEditRequestLogContext): void {
 		if (failureInfo) {
+			_logger.debug(`>>> Entering _logRebaseFailure(failureInfo=${failureInfo},logContext=${logContext})`);
 			logContext.setRebaseFailure(failureInfo);
+			_logger.debug(`<<< Exiting _logRebaseFailure(failureInfo=${failureInfo},logContext=${logContext})`);
 		}
 	}
 
@@ -786,12 +818,18 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		const { statePerDoc, streamedEdit, ithEdit, activeDoc, userEditSince, modelTelemetry, source, logger } = args;
 
 		const targetDocState = statePerDoc.get(streamedEdit.targetDocument);
+		_logger.debug(`_rebaseAndCacheStreamedEdit(args=${args}): targetDocState → ${targetDocState}`);
 
 		const lineEdit = new LineEdit([streamedEdit.edit]);
+		_logger.debug(`_rebaseAndCacheStreamedEdit(args=${args}): lineEdit → ${lineEdit}`);
 		const edit = convertLineEditToEdit(lineEdit, targetDocState.baseDocState);
+		_logger.debug(`_rebaseAndCacheStreamedEdit(args=${args}): edit → ${edit}`);
 		const rebasedEdit = edit.tryRebase(targetDocState.editsSoFar);
+		_logger.debug(`_rebaseAndCacheStreamedEdit(args=${args}): rebasedEdit → ${rebasedEdit}`);
 
 		if (rebasedEdit === undefined) {
+			_logger.debug(`>>> Entering _rebaseAndCacheStreamedEdit(args=${args})`);
+			_logger.debug(`<<< Exiting _rebaseAndCacheStreamedEdit(args=${args})`);
 			return undefined;
 		}
 
@@ -802,6 +840,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 
 		let cachedEdit: CachedOrRebasedEdit | undefined;
 		let crossFileCached = false;
+		_logger.debug(`_rebaseAndCacheStreamedEdit(args=${args}): crossFileCached → ${crossFileCached}`);
 		if (rebasedEdit.replacements.length === 0 || rebasedEdit.replacements.length > 1) {
 			logger.trace(`WARNING: ${ithEdit} has ${rebasedEdit.replacements.length} edits, but expected only 1`);
 		} else {
@@ -906,8 +945,11 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		this._pendingStatelessNextEditRequest = nextEditRequest;
 
 		const removeFromPending = () => {
+			_logger.debug('>>> Entering removeFromPending()');
 			if (this._pendingStatelessNextEditRequest === nextEditRequest) {
 				this._pendingStatelessNextEditRequest = null;
+				_logger.debug('<<< Exiting removeFromPending()');
+				_logger.debug(`removeFromPending(): this._pendingStatelessNextEditRequest → ${this._pendingStatelessNextEditRequest}`);
 			}
 		};
 
@@ -950,6 +992,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		const processEdit = (streamedEdit: StreamedEdit, telemetry: IStatelessNextEditTelemetry): CachedOrRebasedEdit | undefined => {
 			++ithEdit;
 			const myLogger = logger.createSubLogger('processEdit');
+			_logger.debug(`processEdit(streamedEdit=${streamedEdit},telemetry=${telemetry}): myLogger → ${myLogger}`);
 			myLogger.trace(`processing edit #${ithEdit} (starts at 0)`);
 
 			// reset shouldExpandEditWindow to false when we get any edit
@@ -968,6 +1011,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 			});
 
 			if (cached === undefined) {
+				_logger.debug(`processEdit(streamedEdit=${streamedEdit},telemetry=${telemetry}): this._shouldExpandEditWindow → ${this._shouldExpandEditWindow}`);
 				myLogger.trace(`edit ${ithEdit} is undefined after rebasing`);
 				if (!firstEdit.isSettled) {
 					firstEdit.complete(Result.error(new NoNextEditReason.Uncategorized(new Error('Rebased edit is undefined'))));
@@ -984,12 +1028,15 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 				firstEdit.complete(cachedEdit ? Result.ok(cachedEdit) : Result.error(new NoNextEditReason.Unexpected(new Error('No cached edit'))));
 			}
 
+			_logger.debug(`<<< Exiting processEdit(streamedEdit=${streamedEdit},telemetry=${telemetry})`);
 			return cachedEdit;
 		};
 
 		const handleStreamEnd = (completionReason: NoNextEditReason, lastTelemetry: IStatelessNextEditTelemetry) => {
+			_logger.debug(`>>> Entering handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry})`);
 			const myLogger = logger.createSubLogger('streamEnd');
 
+			_logger.debug(`handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry}): myLogger → ${myLogger}`);
 			// if there was a request made, and it ended without any edits, reset shouldExpandEditWindow
 			const hadNoEdits = ithEdit === -1;
 			if (hadNoEdits && completionReason instanceof NoNextEditReason.NoSuggestions) {
@@ -998,6 +1045,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 			}
 
 			if (statePerDoc.get(curDocId).nextEdits.length) {
+				_logger.debug(`handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry}): this._shouldExpandEditWindow → ${this._shouldExpandEditWindow}`);
 				myLogger.trace(`${statePerDoc.get(curDocId).nextEdits.length} edits returned`);
 			} else {
 				myLogger.trace(`no edit, reason: ${completionReason.kind}`);
@@ -1006,6 +1054,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 				if (completionReason instanceof NoNextEditReason.NoSuggestions && !didCacheCrossFileActiveDocEntry) {
 					const { documentBeforeEdits, window } = completionReason;
 					const reducedWindow = window ? computeReducedWindow(window, activeDocSelection, documentBeforeEdits) : undefined;
+					_logger.debug(`handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry}): reducedWindow → ${reducedWindow}`);
 					this._nextEditCache.setNoNextEdit(curDocId, documentBeforeEdits, reducedWindow, req, getModelTelemetry(lastTelemetry));
 				}
 			}
@@ -1018,6 +1067,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 				? Result.ok(undefined)
 				: Result.error(completionReason);
 			const result = new StatelessNextEditResult(resultForTelemetry, lastTelemetry);
+			_logger.debug(`handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry}): result → ${result}`);
 			nextEditRequest.setResult(result);
 
 			disp.dispose();
@@ -1026,10 +1076,12 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 			// Fire any scheduled speculative request — the last shown edit
 			// was indeed the last edit from this stream.
 			const scheduled = this._specManager.consumeScheduled(nextEditRequest.headerRequestId);
+			_logger.debug(`handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry}): scheduled → ${scheduled}`);
 			if (scheduled) {
 				void this._triggerSpeculativeRequest(scheduled.suggestion);
 			}
 
+			_logger.debug(`<<< Exiting handleStreamEnd(completionReason=${completionReason},lastTelemetry=${lastTelemetry})`);
 			return result;
 		};
 
@@ -1088,8 +1140,10 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		let dependantRemoved = false;
 		const removeDependant = () => {
 			if (!dependantRemoved) {
+				_logger.debug('>>> Entering removeDependant()');
 				dependantRemoved = true;
 				nextEditRequest.liveDependentants--;
+				_logger.debug(`removeDependant(): dependantRemoved → ${dependantRemoved}`);
 			}
 		};
 
@@ -1132,7 +1186,9 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 	private computeMinimumResponseDelay({ triggerTime, isRebasedCachedEdit, isSubsequentCachedEdit, isFromSpeculativeRequest, enforceCacheDelay }: { triggerTime: number; isRebasedCachedEdit: boolean; isSubsequentCachedEdit: boolean; isFromSpeculativeRequest: boolean; enforceCacheDelay: boolean }, logger: ILogger): number {
 
 		if (!enforceCacheDelay) {
+			_logger.debug(`>>> Entering computeMinimumResponseDelay(logger=${logger})`);
 			logger.trace('[minimumDelay] no minimum delay enforced due to enforceCacheDelay being false');
+			_logger.debug(`<<< Exiting computeMinimumResponseDelay(logger=${logger})`);
 			return 0;
 		}
 
@@ -1161,6 +1217,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 	}
 
 	public handleShown(suggestion: NextEditResult) {
+		_logger.debug(`>>> Entering handleShown(suggestion=${suggestion})`);
 		this._lastShownTime = Date.now();
 		this._lastShownSuggestionId = suggestion.requestId;
 		this._lastOutcome = undefined; // clear so that outcome is "pending" until resolved
@@ -1168,12 +1225,15 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 
 		// Trigger speculative request for the post-edit document state
 		const speculativeRequestsEnablement = this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsSpeculativeRequests, this._expService);
+		_logger.debug(`handleShown(suggestion=${suggestion}): speculativeRequestsEnablement → ${speculativeRequestsEnablement}`);
+		_logger.debug(`handleShown(suggestion=${suggestion}): this._lastShownSuggestionId → ${this._lastShownSuggestionId}`);
 		if (speculativeRequestsEnablement === SpeculativeRequestsEnablement.On) {
 			// If the originating stream is still running, defer the speculative request
 			// until the stream completes. If more edits come from this stream, the
 			// schedule is cleared (the shown edit wasn't the last one). The speculative
 			// request only fires when the stream ends with the shown edit as the last one.
 			const originatingRequest = this._pendingStatelessNextEditRequest;
+			_logger.debug(`handleShown(suggestion=${suggestion}): this._lastOutcome → ${this._lastOutcome}`);
 			if (originatingRequest && originatingRequest.headerRequestId === suggestion.source.headerRequestId) {
 				this._specManager.schedule({
 					suggestion,
@@ -1181,6 +1241,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 				});
 			} else {
 				void this._triggerSpeculativeRequest(suggestion);
+				_logger.debug(`<<< Exiting handleShown(suggestion=${suggestion})`);
 			}
 		}
 	}
@@ -1573,34 +1634,46 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 				));
 			}
 		}
+		_logger.debug(`<<< Exiting _runSpeculativeProviderCall(nextEditRequest=${nextEditRequest},projectedDocuments=${projectedDocuments},curDocId=${curDocId},req=${req},cursorOffset=${cursorOffset},parentLogger=${parentLogger})`);
 	}
 
 	private static shiftSelectionAfterEditWindow(postEditContentST: StringText, editWindowOffsetRange: OffsetRange): OffsetRange {
+		_logger.debug(`>>> Entering shiftSelectionAfterEditWindow(postEditContentST=${postEditContentST},editWindowOffsetRange=${editWindowOffsetRange})`);
 		const trans = postEditContentST.getTransformer();
+		_logger.debug(`shiftSelectionAfterEditWindow(postEditContentST=${postEditContentST},editWindowOffsetRange=${editWindowOffsetRange}): trans → ${trans}`);
 		const endOfEditWindow = trans.getPosition(editWindowOffsetRange.endExclusive - 1);
+		_logger.debug(`shiftSelectionAfterEditWindow(postEditContentST=${postEditContentST},editWindowOffsetRange=${editWindowOffsetRange}): endOfEditWindow → ${endOfEditWindow}`);
 		const shiftedCursorLineNumber = (endOfEditWindow.lineNumber + 1 < postEditContentST.lineRange.endLineNumberExclusive
 			? endOfEditWindow.lineNumber + 1
 			: endOfEditWindow.lineNumber);
 		const shiftedSelectionCursorOffset = trans.getOffset(new Position(shiftedCursorLineNumber, 1));
+		_logger.debug(`shiftSelectionAfterEditWindow(postEditContentST=${postEditContentST},editWindowOffsetRange=${editWindowOffsetRange}): shiftedSelectionCursorOffset → ${shiftedSelectionCursorOffset}`);
 		const shiftedSelection = new OffsetRange(shiftedSelectionCursorOffset, shiftedSelectionCursorOffset);
+		_logger.debug(`shiftSelectionAfterEditWindow(postEditContentST=${postEditContentST},editWindowOffsetRange=${editWindowOffsetRange}): shiftedSelection → ${shiftedSelection}`);
+		_logger.debug(`<<< Exiting shiftSelectionAfterEditWindow(postEditContentST=${postEditContentST},editWindowOffsetRange=${editWindowOffsetRange})`);
 		return shiftedSelection;
 	}
 
 	public handleAcceptance(docId: DocumentId, suggestion: NextEditResult) {
+		_logger.debug(`>>> Entering handleAcceptance(docId=${docId},suggestion=${suggestion})`);
 		this.runSnippy(docId, suggestion);
 		this._statelessNextEditProvider.handleAcceptance?.();
 		this._lastOutcome = NesOutcome.Accepted;
 
+		_logger.debug(`handleAcceptance(docId=${docId},suggestion=${suggestion}): this._lastOutcome → ${this._lastOutcome}`);
 		const logger = this._logger.createSubLogger(suggestion.source.opportunityId.substring(4, 8)).createSubLogger('handleAcceptance');
 		if (suggestion === this._lastNextEditResult) {
 			logger.trace('setting shouldExpandEditWindow to true due to acceptance of last suggestion');
 			this._shouldExpandEditWindow = true;
 		} else {
+			_logger.debug(`handleAcceptance(docId=${docId},suggestion=${suggestion}): this._shouldExpandEditWindow → ${this._shouldExpandEditWindow}`);
 			logger.trace('NOT setting shouldExpandEditWindow to true because suggestion is not the last suggestion');
+			_logger.debug(`<<< Exiting handleAcceptance(docId=${docId},suggestion=${suggestion})`);
 		}
 	}
 
 	public handleRejection(docId: DocumentId, suggestion: NextEditResult) {
+		_logger.debug(`>>> Entering handleRejection(docId=${docId},suggestion=${suggestion})`);
 		assertType(suggestion.result, '@ulugbekna: undefined edit cannot be rejected?');
 
 		// The user rejected the suggestion, so the speculative request (which
@@ -1609,6 +1682,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		this._specManager.cancelAll(SpeculativeCancelReason.Rejected);
 
 		const shownDuration = Date.now() - this._lastShownTime;
+		_logger.debug(`handleRejection(docId=${docId},suggestion=${suggestion}): shownDuration → ${shownDuration}`);
 		if (shownDuration > 1000 && suggestion.result.edit) {
 			// we can argue that the user had the time to review this
 			// so it wasn't an accidental rejection
@@ -1623,6 +1697,7 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 		this._lastOutcome = NesOutcome.Rejected;
 
 		this._statelessNextEditProvider.handleRejection?.();
+		_logger.debug(`handleRejection(docId=${docId},suggestion=${suggestion}): this._lastOutcome → ${this._lastOutcome}`);
 	}
 
 	public handleIgnored(docId: DocumentId, suggestion: NextEditResult, supersededBy: INextEditResult | undefined): void {
@@ -1630,12 +1705,15 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 
 		// Check if this was the last shown suggestion
 		const wasShown = this._lastShownSuggestionId === suggestion.requestId;
+		_logger.debug(`handleIgnored(docId=${docId},suggestion=${suggestion},supersededBy=${supersededBy}): this._lastOutcome → ${this._lastOutcome}`);
 		const wasSuperseded = supersededBy !== undefined;
 		if (wasShown && !wasSuperseded) {
+			_logger.debug(`>>> Entering handleIgnored(docId=${docId},suggestion=${suggestion},supersededBy=${supersededBy})`);
 			// The shown suggestion was dismissed (not superseded by a new one),
 			// so the speculative request for its post-accept state is useless.
 			this._specManager.cancelAll(SpeculativeCancelReason.IgnoredDismissed);
 			this._statelessNextEditProvider.handleIgnored?.();
+			_logger.debug(`<<< Exiting handleIgnored(docId=${docId},suggestion=${suggestion},supersededBy=${supersededBy})`);
 		}
 		// Note: the superseded case is intentionally NOT handled here. The trajectory
 		// check on `_specManager.onActiveDocumentChanged` already cancels the
@@ -1646,17 +1724,22 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 	}
 
 	private async runSnippy(docId: DocumentId, suggestion: NextEditResult) {
+		_logger.debug(`>>> Entering runSnippy(docId=${docId},suggestion=${suggestion})`);
 		if (suggestion.result === undefined || suggestion.result.edit === undefined) {
 			return;
 		}
 		this._snippyService.handlePostInsertion(docId.toUri(), suggestion.result.documentBeforeEdits, suggestion.result.edit);
+		_logger.debug(`<<< Exiting runSnippy(docId=${docId},suggestion=${suggestion})`);
 	}
 
 	private _isRejectedEditMemoryEnabled(): boolean {
+		_logger.debug('>>> Entering _isRejectedEditMemoryEnabled()');
+		_logger.debug('<<< Exiting _isRejectedEditMemoryEnabled()');
 		return isRejectedEditMemoryEnabled(this._modelService.selectedModelConfiguration());
 	}
 
 	private _addLiveLogContextEntry(logContext: InlineEditRequestLogContext, debugNameOverride?: string): void {
+		_logger.debug(`>>> Entering _addLiveLogContextEntry(logContext=${logContext},debugNameOverride=${debugNameOverride})`);
 		this._requestLogger.addEntry({
 			type: LoggedRequestKind.MarkdownContentRequest,
 			debugName: debugNameOverride ?? logContext.getDebugName(),
@@ -1666,15 +1749,18 @@ export class NextEditProvider extends Disposable implements INextEditProvider<Ne
 			onDidChange: logContext.onDidChange,
 			isVisible: () => logContext.includeInLogTree,
 		});
+		_logger.debug(`<<< Exiting _addLiveLogContextEntry(logContext=${logContext},debugNameOverride=${debugNameOverride})`);
 	}
 
 	public clearCache() {
+		_logger.debug('>>> Entering clearCache()');
 		this._nextEditCache.clear();
 		this._rejectionCollector.clear();
 		// Any in-flight speculative would land its result into a cache that's
 		// meant to be empty (and may be based on a now-stale model/auth/prompt).
 		this._specManager.cancelAll(SpeculativeCancelReason.CacheCleared);
 		this._specManager.invalidateClaimed(SpeculativeCancelReason.CacheCleared);
+		_logger.debug('<<< Exiting clearCache()');
 	}
 }
 

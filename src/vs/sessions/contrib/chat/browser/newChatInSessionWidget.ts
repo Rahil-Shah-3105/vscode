@@ -6,6 +6,7 @@
 import './media/chatWidget.css';
 import './media/newChatInSession.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { constObservable, derived, IObservable } from '../../../../base/common/observable.js';
@@ -57,6 +58,7 @@ export class NewChatInSessionWidget extends Disposable {
 		const canSendRequest = derived(reader => {
 			const session = this._session.read(reader);
 			if (!session) {
+				consoleObservableLogger.debug(`constructor(_options=${_options},instantiationService=${instantiationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},storageService=${storageService}): session → ${session}`);
 				return false;
 			}
 			return true;
@@ -81,22 +83,30 @@ export class NewChatInSessionWidget extends Disposable {
 	// --- Rendering ---
 
 	render(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(parent=${parent})`);
 		const element = dom.append(parent, dom.$('.sessions-chat-widget.new-chat-in-session'));
+		consoleObservableLogger.debug(`render(parent=${parent}): element → ${element}`);
 		const chatWidgetContainer = dom.append(element, dom.$('.new-chat-widget-container'));
+		consoleObservableLogger.debug(`render(parent=${parent}): chatWidgetContainer → ${chatWidgetContainer}`);
 		const chatWidgetContent = dom.append(chatWidgetContainer, dom.$(`.new-chat-widget-content.${chatInputStackClass}`));
+		consoleObservableLogger.debug(`render(parent=${parent}): chatWidgetContent → ${chatWidgetContent}`);
 
 		this._renderSubSessionTip(chatWidgetContent);
 		this._newChatInput.render(chatWidgetContent, parent);
 
 		chatWidgetContainer.classList.add('revealed');
+		consoleObservableLogger.debug(`<<< Exiting render(parent=${parent})`);
 	}
 
 	private _renderSubSessionTip(container: HTMLElement): void {
 		if (this.storageService.getBoolean(STORAGE_KEY_SUB_SESSION_TIP_DISMISSED, StorageScope.PROFILE, false)) {
+			consoleObservableLogger.debug(`>>> Entering _renderSubSessionTip(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderSubSessionTip(container=${container})`);
 			return;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): store → ${store}`);
 		const tipContainer = dom.append(container, dom.$(`.sub-session-tip-container.${chatInputStackSlotClass}`));
 
 		const message = localize(
@@ -104,6 +114,7 @@ export class NewChatInSessionWidget extends Disposable {
 			"Start a parallel conversation to build on all the changes made in this session."
 		);
 
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): tipContainer → ${tipContainer}`);
 		// Named by what it says, like every other tip: the label is both what the
 		// landmark is called and what is spoken when the tip first appears.
 		const tip = store.add(new ChatInputNoticeWidget({
@@ -113,16 +124,22 @@ export class NewChatInSessionWidget extends Disposable {
 			ariaRoleDescription: localize('subSessionTip.ariaLabel', "New chat tip"),
 		}));
 
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): tip → ${tip}`);
 		const iconEl = dom.append(tip.domNode, renderIcon(Codicon.lightbulb));
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): iconEl → ${iconEl}`);
 		iconEl.classList.add('sub-session-tip-icon');
 
 		const textEl = dom.append(tip.domNode, dom.$('span.sub-session-tip-text'));
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): textEl → ${textEl}`);
 		textEl.textContent = message;
 
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): textEl.textContent → ${textEl.textContent}`);
 		const dismiss = () => {
+			consoleObservableLogger.debug('>>> Entering dismiss()');
 			// Removing the banner would strand keyboard focus on <body>, which also
 			// drops the context keys the chat keybindings depend on.
 			const hadFocus = tip.hasFocus();
+			consoleObservableLogger.debug(`dismiss(): hadFocus → ${hadFocus}`);
 			this.storageService.store(STORAGE_KEY_SUB_SESSION_TIP_DISMISSED, true, StorageScope.PROFILE, StorageTarget.USER);
 			// Stood down before it leaves the DOM: once detached it cannot report.
 			setChatInputStackSlot(tipContainer, ChatInputStackSlot.Empty);
@@ -130,6 +147,7 @@ export class NewChatInSessionWidget extends Disposable {
 			this._tipDisposable.clear();
 			if (hadFocus) {
 				this._newChatInput.focus();
+				consoleObservableLogger.debug('<<< Exiting dismiss()');
 			}
 		};
 
@@ -143,7 +161,9 @@ export class NewChatInSessionWidget extends Disposable {
 		// Hidden until the claim leads, which it does immediately when nothing
 		// else holds the space.
 		let leading = false;
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): leading → ${leading}`);
 		let announced = false;
+		consoleObservableLogger.debug(`_renderSubSessionTip(container=${container}): announced → ${announced}`);
 		setChatInputStackSlot(tipContainer, ChatInputStackSlot.Empty);
 		store.add(this._newChatInput.noticeHost.occupy(ChatInputNoticeLane.Tip, {
 			focusTarget: {
@@ -170,8 +190,12 @@ export class NewChatInSessionWidget extends Disposable {
 	 * Returns the workspace URI from the active session's workspace.
 	 */
 	private _getContextFolderUri(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering _getContextFolderUri()');
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_getContextFolderUri(): session → ${session}`);
 		const workspace = session?.workspace.get();
+		consoleObservableLogger.debug(`_getContextFolderUri(): workspace → ${workspace}`);
+		consoleObservableLogger.debug('<<< Exiting _getContextFolderUri()');
 		return workspace?.folders[0]?.workingDirectory;
 	}
 
@@ -179,10 +203,15 @@ export class NewChatInSessionWidget extends Disposable {
 
 	private async _send(query: string, attachedContext?: IChatRequestVariableEntry[], background?: boolean): Promise<boolean> {
 		const activeSession = this._session.get();
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): activeSession → ${activeSession}`);
 		if (!activeSession) {
+			consoleObservableLogger.debug(`>>> Entering _send(query=${query},attachedContext=${attachedContext},background=${background})`);
+			consoleObservableLogger.error(`Exception in _send(query=${query},attachedContext=${attachedContext},background=${background}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _send(query=${query},attachedContext=${attachedContext},background=${background})`);
 			return false;
 		}
 		const activeChat = activeSession.activeChat.get();
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): activeChat → ${activeChat}`);
 		try {
 			// Reset the composer before dispatching the send: both touch shared
 			// chat-session state for chats in the same group, and running them
@@ -200,15 +229,21 @@ export class NewChatInSessionWidget extends Disposable {
 	}
 
 	layout(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this._newChatInput.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	focusInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusInput()');
 		this._newChatInput.focus();
+		consoleObservableLogger.debug('<<< Exiting focusInput()');
 	}
 
 	attach(uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(uris=${uris})`);
 		this._newChatInput.attach(uris);
+		consoleObservableLogger.debug(`<<< Exiting attach(uris=${uris})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,13 +12,18 @@ import { IChatModel } from '../../common/model/chatModel.js';
 
 export function getInProgressSessionDescription(chatModel: IChatModel): string | undefined {
 	const requests = chatModel.getRequests();
+	consoleObservableLogger.debug(`getInProgressSessionDescription(chatModel=${chatModel}): requests → ${requests}`);
 	if (requests.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getInProgressSessionDescription(chatModel=${chatModel})`);
+		consoleObservableLogger.debug(`<<< Exiting getInProgressSessionDescription(chatModel=${chatModel})`);
 		return undefined;
 	}
 
 	// Get the last request to check its response status
 	const lastRequest = requests.at(-1);
+	consoleObservableLogger.debug(`getInProgressSessionDescription(chatModel=${chatModel}): lastRequest → ${lastRequest}`);
 	const response = lastRequest?.response;
+	consoleObservableLogger.debug(`getInProgressSessionDescription(chatModel=${chatModel}): response → ${response}`);
 	if (!response) {
 		return undefined;
 	}
@@ -29,6 +35,7 @@ export function getInProgressSessionDescription(chatModel: IChatModel): string |
 
 	// Get the response parts to find tool invocations and progress messages
 	const responseParts = response.response.value;
+	consoleObservableLogger.debug(`getInProgressSessionDescription(chatModel=${chatModel}): responseParts → ${responseParts}`);
 	let description: string | IMarkdownString | undefined = '';
 
 	for (let i = responseParts.length - 1; i >= 0; i--) {
@@ -55,6 +62,7 @@ export function getInProgressSessionDescription(chatModel: IChatModel): string |
 					? confirmationTitle
 					: confirmationTitle.value);
 				const descriptionValue = typeof description === 'string' ? description : description.value;
+				consoleObservableLogger.debug(`getInProgressSessionDescription(chatModel=${chatModel}): descriptionValue → ${descriptionValue}`);
 				description = titleMessage ?? localize('chat.sessions.description.waitingForConfirmation', "Waiting for confirmation: {0}", descriptionValue);
 			}
 		} else if (part.kind === 'toolInvocationSerialized') {

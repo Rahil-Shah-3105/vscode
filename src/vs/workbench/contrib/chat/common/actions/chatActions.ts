@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ export interface IChatViewTitleActionContext {
 }
 
 export function isChatViewTitleActionContext(obj: unknown): obj is IChatViewTitleActionContext {
+	consoleObservableLogger.debug(`>>> Entering isChatViewTitleActionContext(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatViewTitleActionContext(obj=${obj})`);
 	return !!obj &&
 		URI.isUri((obj as IChatViewTitleActionContext).sessionResource)
 		&& (obj as IChatViewTitleActionContext).$mid === MarshalledId.ChatViewContext;

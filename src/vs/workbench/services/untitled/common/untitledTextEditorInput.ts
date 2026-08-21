@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,6 +63,7 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 	}
 
 	private registerModelListeners(model: IUntitledTextEditorModel): void {
+		consoleObservableLogger.debug(`>>> Entering registerModelListeners(model=${model})`);
 		this.modelDisposables.clear();
 
 		// re-emit some events from the model
@@ -70,10 +72,12 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 
 		// a reverted untitled text editor model renders this input disposed
 		this.modelDisposables.add(model.onDidRevert(() => this.dispose()));
+		consoleObservableLogger.debug(`<<< Exiting registerModelListeners(model=${model})`);
 	}
 
 	private onDidCreateUntitledModel(model: IUntitledTextEditorModel): void {
 		if (isEqual(model.resource, this.model.resource) && model !== this.model) {
+		consoleObservableLogger.debug(`>>> Entering onDidCreateUntitledModel(model=${model})`);
 
 			// Ensure that we keep our model up to date with
 			// the actual model from the service so that we
@@ -81,10 +85,13 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 
 			this.model = model;
 			this.registerModelListeners(model);
+			consoleObservableLogger.debug(`onDidCreateUntitledModel(model=${model}): this.model → ${this.model}`);
 		}
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.model.name;
 	}
 
@@ -92,9 +99,11 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 
 		// Without associated path: only use if name and description differ
 		if (!this.model.hasAssociatedFilePath) {
+			consoleObservableLogger.debug(`>>> Entering getDescription(verbosity=${verbosity})`);
 			const descriptionCandidate = this.resource.path;
 			if (descriptionCandidate !== this.getName()) {
 				return descriptionCandidate;
+			consoleObservableLogger.debug(`<<< Exiting getDescription(verbosity=${verbosity})`);
 			}
 
 			return undefined;
@@ -109,10 +118,14 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 		// Without associated path: check if name and description differ to decide
 		// if description should appear besides the name to distinguish better
 		if (!this.model.hasAssociatedFilePath) {
+			consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
 			const name = this.getName();
 			const description = this.getDescription();
+			consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): name → ${name}`);
+			consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): description → ${description}`);
 			if (description && description !== name) {
 				return `${name} • ${description}`;
+			consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 			}
 
 			return name;
@@ -123,14 +136,20 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 	}
 
 	override isDirty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 		return this.model.isDirty();
 	}
 
 	getEncoding(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getEncoding()');
+		consoleObservableLogger.debug('<<< Exiting getEncoding()');
 		return this.model.getEncoding();
 	}
 
 	setEncoding(encoding: string, mode: EncodingMode /* ignored, we only have Encode */): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setEncoding(encoding=${encoding},mode=${mode})`);
+		consoleObservableLogger.debug(`<<< Exiting setEncoding(encoding=${encoding},mode=${mode})`);
 		return this.model.setEncoding(encoding);
 	}
 
@@ -139,19 +158,25 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 	get hasAssociatedFilePath() { return this.model.hasAssociatedFilePath; }
 
 	setLanguageId(languageId: string, source?: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLanguageId(languageId=${languageId},source=${source})`);
 		this.model.setLanguageId(languageId, source);
+		consoleObservableLogger.debug(`<<< Exiting setLanguageId(languageId=${languageId},source=${source})`);
 	}
 
 	getLanguageId(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getLanguageId()');
+		consoleObservableLogger.debug('<<< Exiting getLanguageId()');
 		return this.model.getLanguageId();
 	}
 
 	override async resolve(): Promise<IUntitledTextEditorModel> {
 		if (!this.modelResolve) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
 			this.modelResolve = (async () => {
 
 				// Acquire a model reference
 				this.cachedUntitledTextEditorModelReference = await this.textModelService.createModelReference(this.resource) as IReference<IUntitledTextEditorModel>;
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 			})();
 		}
 
@@ -177,6 +202,7 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 		};
 
 		if (typeof options?.preserveViewState === 'number') {
+			consoleObservableLogger.debug(`>>> Entering toUntyped(options=${options})`);
 			untypedInput.encoding = this.getEncoding();
 			untypedInput.languageId = this.getLanguageId();
 			untypedInput.contents = this.model.isModified() ? this.model.textEditorModel?.getValue() : undefined;
@@ -192,6 +218,8 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 				// In that case we can ensure that a new untitled resource is
 				// being created and the contents can be restored properly.
 				untypedInput.resource = undefined;
+				consoleObservableLogger.debug(`toUntyped(options=${options}): untypedInput.resource → ${untypedInput.resource}`);
+			consoleObservableLogger.debug(`<<< Exiting toUntyped(options=${options})`);
 			}
 		}
 
@@ -200,6 +228,8 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 
@@ -215,18 +245,23 @@ export class UntitledTextEditorInput extends AbstractTextResourceEditorInput imp
 	}
 
 	override dispose(): void {
+	consoleObservableLogger.debug('>>> Entering dispose()');
 
 		// Model
 		this.modelResolve = undefined;
 
+		consoleObservableLogger.debug(`dispose(): this.modelResolve → ${this.modelResolve}`);
 		// Model reference
 		this.disposeModelReference();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private disposeModelReference(): void {
+		consoleObservableLogger.debug('>>> Entering disposeModelReference()');
 		dispose(this.cachedUntitledTextEditorModelReference);
 		this.cachedUntitledTextEditorModelReference = undefined;
+		consoleObservableLogger.debug(`disposeModelReference(): this.cachedUntitledTextEditorModelReference → ${this.cachedUntitledTextEditorModelReference}`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,10 +19,13 @@ export class MenuHiddenStatesReset extends Action2 {
 			category: Categories.View,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IMenuService).resetHiddenStates();
 		accessor.get(ILogService).info('did RESET all menu hidden states');
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }

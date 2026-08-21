@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,8 +18,12 @@ import { testUrlMatchesGlob } from './urlGlob.js';
 export function isURLDomainTrusted(url: URI, trustedDomains: string[]): boolean {
 	url = URI.parse(normalizeURL(url.toString(true).replace(/\\/g, '/')));
 	trustedDomains = trustedDomains.map(domain => normalizeURL(domain.replace(/\\/g, '/')));
+	consoleObservableLogger.debug(`isURLDomainTrusted(url=${url},trustedDomains=${trustedDomains}): url → ${url}`);
 
 	if (isLocalhostAuthority(url.authority)) {
+		consoleObservableLogger.debug(`>>> Entering isURLDomainTrusted(url=${url},trustedDomains=${trustedDomains})`);
+		consoleObservableLogger.debug(`>>> Entering normalizeURL(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting isURLDomainTrusted(url=${url},trustedDomains=${trustedDomains})`);
 		return true;
 	}
 
@@ -40,9 +45,11 @@ export function isURLDomainTrusted(url: URI, trustedDomains: string[]): boolean 
  */
 export function normalizeURL(url: string | URI): string {
 	const caseInsensitiveAuthorities = ['github.com'];
+	consoleObservableLogger.debug(`normalizeURL(url=${url}): caseInsensitiveAuthorities → ${caseInsensitiveAuthorities}`);
 	try {
 		const parsed = typeof url === 'string' ? URI.parse(url, true) : url;
 		if (caseInsensitiveAuthorities.includes(parsed.authority)) {
+			consoleObservableLogger.debug(`>>> Entering normalizeURL(url=${url})`);
 			return parsed.with({ path: parsed.path.toLowerCase() }).toString(true);
 		} else {
 			return parsed.toString(true);
@@ -55,6 +62,8 @@ const r127 = /^127\.0\.0\.1(:\d+)?$/;
 const rIPv6Localhost = /^(\[::1\]|\[0:0:0:0:0:0:0:1\])(:\d+)?$/;
 
 export function isLocalhostAuthority(authority: string) {
+	consoleObservableLogger.debug(`>>> Entering isLocalhostAuthority(authority=${authority})`);
+	consoleObservableLogger.debug(`<<< Exiting isLocalhostAuthority(authority=${authority})`);
 	return rLocalhost.test(authority) || r127.test(authority) || rIPv6Localhost.test(authority);
 }
 
@@ -62,5 +71,7 @@ const r0000 = /^0\.0\.0\.0(:\d+)?$/;
 const rIPv6AllInterfaces = /^(\[::\]|\[0:0:0:0:0:0:0:0\])(:\d+)?$/;
 
 export function isAllInterfacesAuthority(authority: string) {
+	consoleObservableLogger.debug(`>>> Entering isAllInterfacesAuthority(authority=${authority})`);
+	consoleObservableLogger.debug(`<<< Exiting isAllInterfacesAuthority(authority=${authority})`);
 	return r0000.test(authority) || rIPv6AllInterfaces.test(authority);
 }

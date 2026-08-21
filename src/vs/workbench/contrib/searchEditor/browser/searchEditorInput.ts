@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/searchEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { basename } from '../../../../base/common/path.js';
 import { extname, isEqual, joinPath } from '../../../../base/common/resources.js';
@@ -52,6 +53,8 @@ export class SearchEditorInput extends EditorInput {
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return SearchEditorIcon;
 	}
 
@@ -79,6 +82,8 @@ export class SearchEditorInput extends EditorInput {
 	private oldDecorationsIDs: string[] = [];
 
 	get resource() {
+		consoleObservableLogger.debug('>>> Entering resource()');
+		consoleObservableLogger.debug('<<< Exiting resource()');
 		return this.backingUri || this.modelUri;
 	}
 
@@ -101,6 +106,7 @@ export class SearchEditorInput extends EditorInput {
 		@IStorageService storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(modelUri=${modelUri},backingUri=${backingUri},modelService=${modelService},textFileService=${textFileService},fileDialogService=${fileDialogService},instantiationService=${instantiationService},workingCopyService=${workingCopyService},telemetryService=${telemetryService},pathService=${pathService},storageService=${storageService})`);
 
 		this.model = instantiationService.createInstance(SearchEditorModel, modelUri);
 
@@ -127,11 +133,13 @@ export class SearchEditorInput extends EditorInput {
 			revert(options?: IRevertOptions): Promise<void> { return input.revert(0, options); }
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(modelUri=${modelUri},backingUri=${backingUri},modelService=${modelService},textFileService=${textFileService},fileDialogService=${fileDialogService},instantiationService=${instantiationService},workingCopyService=${workingCopyService},telemetryService=${telemetryService},pathService=${pathService},storageService=${storageService})`);
 		this._register(this.workingCopyService.registerWorkingCopy(workingCopyAdapter));
 	}
 
 	override async save(group: GroupIdentifier, options?: ITextFileSaveOptions): Promise<EditorInput | undefined> {
 		if (((await this.resolveModels()).resultsModel).isDisposed()) { return; }
+		consoleObservableLogger.debug(`>>> Entering save(group=${group},options=${options})`);
 
 		if (this.backingUri) {
 			await this.textFileService.write(this.backingUri, await this.serializeForDisk(), options);
@@ -139,21 +147,27 @@ export class SearchEditorInput extends EditorInput {
 			this._onDidSave.fire({ reason: options?.reason, source: options?.source });
 			return this;
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting save(group=${group},options=${options})`);
 			return this.saveAs(group, options);
 		}
 	}
 
 	public tryReadConfigSync(): SearchConfiguration | undefined {
+		consoleObservableLogger.debug('>>> Entering tryReadConfigSync()');
+		consoleObservableLogger.debug('<<< Exiting tryReadConfigSync()');
 		return this._cachedConfigurationModel?.config;
 	}
 
 	private async serializeForDisk() {
+		consoleObservableLogger.debug('>>> Entering serializeForDisk()');
 		const { configurationModel, resultsModel } = await this.resolveModels();
+		consoleObservableLogger.debug('<<< Exiting serializeForDisk()');
 		return serializeSearchConfiguration(configurationModel.config) + '\n' + resultsModel.getValue();
 	}
 
 	private configChangeListenerDisposable: IDisposable | undefined;
 	private registerConfigChangeListeners(model: SearchConfigurationModel) {
+		consoleObservableLogger.debug(`>>> Entering registerConfigChangeListeners(model=${model})`);
 		this.configChangeListenerDisposable?.dispose();
 		if (!this.isDisposed()) {
 			this.configChangeListenerDisposable = model.onConfigDidUpdate(() => {
@@ -164,15 +178,20 @@ export class SearchEditorInput extends EditorInput {
 				this.memento.getMemento(StorageScope.WORKSPACE, StorageTarget.MACHINE).searchConfig = model.config;
 			});
 			this._register(this.configChangeListenerDisposable);
+			consoleObservableLogger.debug(`<<< Exiting registerConfigChangeListeners(model=${model})`);
 		}
 	}
 
 	async resolveModels() {
+		consoleObservableLogger.debug('>>> Entering resolveModels()');
+		consoleObservableLogger.debug('<<< Exiting resolveModels()');
 		return this.model.resolve().then(data => {
 			this._cachedResultsModel = data.resultsModel;
 			this._cachedConfigurationModel = data.configurationModel;
+			consoleObservableLogger.debug(`resolveModels(): this._cachedResultsModel → ${this._cachedResultsModel}`);
 			if (this.lastLabel !== this.getName()) {
 				this._onDidChangeLabel.fire();
+				consoleObservableLogger.debug(`resolveModels(): this._cachedConfigurationModel → ${this._cachedConfigurationModel}`);
 				this.lastLabel = this.getName();
 			}
 			this.registerConfigChangeListeners(data.configurationModel);
@@ -182,7 +201,9 @@ export class SearchEditorInput extends EditorInput {
 
 	override async saveAs(group: GroupIdentifier, options?: ITextFileSaveOptions): Promise<EditorInput | undefined> {
 		const path = await this.fileDialogService.pickFileToSave(await this.suggestFileName(), options?.availableFileSystems);
+		consoleObservableLogger.debug(`saveAs(group=${group},options=${options}): path → ${path}`);
 		if (path) {
+			consoleObservableLogger.debug(`>>> Entering saveAs(group=${group},options=${options})`);
 			this.telemetryService.publicLog2<
 				{},
 				{
@@ -193,12 +214,15 @@ export class SearchEditorInput extends EditorInput {
 			const toWrite = await this.serializeForDisk();
 			if (await this.textFileService.create([{ resource: path, value: toWrite, options: { overwrite: true } }])) {
 				this.setDirty(false);
+				consoleObservableLogger.debug(`saveAs(group=${group},options=${options}): toWrite → ${toWrite}`);
 				if (!isEqual(path, this.modelUri)) {
 					const input = this.instantiationService.invokeFunction(getOrMakeSearchEditorInput, { fileUri: path, from: 'existingFile' });
 					input.setMatchRanges(this.getMatchRanges());
+					consoleObservableLogger.debug(`saveAs(group=${group},options=${options}): input → ${input}`);
 					return input;
 				}
 				return this;
+			consoleObservableLogger.debug(`<<< Exiting saveAs(group=${group},options=${options})`);
 			}
 		}
 		return undefined;
@@ -208,31 +232,41 @@ export class SearchEditorInput extends EditorInput {
 		const trimToMax = (label: string) => (label.length < maxLength ? label : `${label.slice(0, maxLength - 3)}...`);
 
 		if (this.backingUri) {
+			consoleObservableLogger.debug(`>>> Entering getName(maxLength=${maxLength})`);
 			const originalURI = EditorResourceAccessor.getOriginalUri(this);
+			consoleObservableLogger.debug(`trimToMax(label=${label}): originalURI → ${originalURI}`);
+			consoleObservableLogger.debug(`<<< Exiting getName(maxLength=${maxLength})`);
 			return localize('searchTitle.withQuery', "Search: {0}", basename((originalURI ?? this.backingUri).path, SEARCH_EDITOR_EXT));
 		}
 
 		const query = this._cachedConfigurationModel?.config?.query?.trim();
 		if (query) {
+			consoleObservableLogger.debug('<<< Exiting query()');
 			return localize('searchTitle.withQuery', "Search: {0}", trimToMax(query));
 		}
 		return localize('searchTitle', "Search");
 	}
 
 	setDirty(dirty: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setDirty(dirty=${dirty})`);
 		const wasDirty = this.dirty;
 		this.dirty = dirty;
 		if (wasDirty !== dirty) {
+			consoleObservableLogger.debug(`setDirty(dirty=${dirty}): this.dirty → ${this.dirty}`);
 			this._onDidChangeDirty.fire();
+			consoleObservableLogger.debug(`<<< Exiting setDirty(dirty=${dirty})`);
 		}
 	}
 
 	override isDirty() {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 		return this.dirty;
 	}
 
 	override async rename(group: GroupIdentifier, target: URI): Promise<IMoveResult | undefined> {
 		if (extname(target) === SEARCH_EDITOR_EXT) {
+			consoleObservableLogger.debug(`>>> Entering rename(group=${group},target=${target})`);
 			return {
 				editor: this.instantiationService.invokeFunction(getOrMakeSearchEditorInput, { from: 'existingFile', fileUri: target })
 			};
@@ -242,12 +276,16 @@ export class SearchEditorInput extends EditorInput {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.modelService.destroyModel(this.modelUri);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 
@@ -258,6 +296,8 @@ export class SearchEditorInput extends EditorInput {
 	}
 
 	getMatchRanges(): Range[] {
+		consoleObservableLogger.debug('>>> Entering getMatchRanges()');
+		consoleObservableLogger.debug('<<< Exiting getMatchRanges()');
 		return (this._cachedResultsModel?.getAllDecorations() ?? [])
 			.filter(decoration => decoration.options.className === SearchEditorFindMatchClass)
 			.filter(({ range }) => !(range.startColumn === 1 && range.endColumn === 1))
@@ -265,11 +305,14 @@ export class SearchEditorInput extends EditorInput {
 	}
 
 	async setMatchRanges(ranges: Range[]) {
+		consoleObservableLogger.debug(`>>> Entering setMatchRanges(ranges=${ranges})`);
 		this.oldDecorationsIDs = (await this.resolveModels()).resultsModel.deltaDecorations(this.oldDecorationsIDs, ranges.map(range =>
 			({ range, options: { description: 'search-editor-find-match', className: SearchEditorFindMatchClass, stickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges } })));
+			consoleObservableLogger.debug(`<<< Exiting setMatchRanges(ranges=${ranges})`);
 	}
 
 	override async revert(group: GroupIdentifier, options?: IRevertOptions) {
+		consoleObservableLogger.debug(`>>> Entering revert(group=${group},options=${options})`);
 		if (options?.soft) {
 			this.setDirty(false);
 			return;
@@ -285,6 +328,7 @@ export class SearchEditorInput extends EditorInput {
 		}
 		super.revert(group, options);
 		this.setDirty(false);
+		consoleObservableLogger.debug(`<<< Exiting revert(group=${group},options=${options})`);
 	}
 
 	private async backup(token: CancellationToken): Promise<IWorkingCopyBackup> {
@@ -299,16 +343,21 @@ export class SearchEditorInput extends EditorInput {
 	}
 
 	private async suggestFileName(): Promise<URI> {
+		consoleObservableLogger.debug('>>> Entering suggestFileName()');
 		const query = (await this.resolveModels()).configurationModel.config.query;
 		const searchFileName = (query.replace(/[^\w \-_]+/g, '_') || 'Search') + SEARCH_EDITOR_EXT;
+		consoleObservableLogger.debug('<<< Exiting suggestFileName()');
 		return joinPath(await this.fileDialogService.defaultFilePath(this.pathService.defaultUriScheme), searchFileName);
 	}
 
 	override toUntyped(): IResourceEditorInput | undefined {
 		if (this.hasCapability(EditorInputCapabilities.Untitled)) {
+			consoleObservableLogger.debug('>>> Entering searchFileName()');
+			consoleObservableLogger.debug('<<< Exiting searchFileName()');
 			return undefined;
 		}
 
+		consoleObservableLogger.debug('>>> Entering toUntyped()');
 		return {
 			resource: this.resource,
 			options: {
@@ -319,10 +368,12 @@ export class SearchEditorInput extends EditorInput {
 
 	override copy(): EditorInput {
 		// Generate a new modelUri for the split editor
+		consoleObservableLogger.debug('>>> Entering copy()');
 		const newModelUri = URI.from({ scheme: SearchEditorScheme, fragment: `${Math.random()}` });
 		const config = this._cachedConfigurationModel?.config ?? {};
 		const results = this._cachedResultsModel?.getValue() ?? '';
 		// Use the 'rawData' variant and pass modelUri
+		consoleObservableLogger.debug('<<< Exiting copy()');
 		return this.instantiationService.invokeFunction(
 			getOrMakeSearchEditorInput,
 			// eslint-disable-next-line local/code-no-any-casts
@@ -338,15 +389,19 @@ export const getOrMakeSearchEditorInput = (
 		| { from: 'rawData'; resultsContents: string | undefined; config: Partial<SearchConfiguration>; modelUri?: URI }
 		| { from: 'existingFile'; fileUri: URI })
 ): SearchEditorInput => {
+consoleObservableLogger.debug(`>>> Entering getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData})`);
 
 	const storageService = accessor.get(IStorageService);
 	const configurationService = accessor.get(IConfigurationService);
 
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): storageService → ${storageService}`);
 	let modelUri: URI;
 	if (existingData.from === 'model') {
+		consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): configurationService → ${configurationService}`);
 		modelUri = existingData.modelUri;
 	} else if (existingData.from === 'rawData' && existingData.modelUri) {
+		consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): instantiationService → ${instantiationService}`);
 		modelUri = existingData.modelUri;
 	} else {
 		modelUri = URI.from({ scheme: SearchEditorScheme, fragment: `${Math.random()}` });
@@ -358,19 +413,24 @@ export const getOrMakeSearchEditorInput = (
 		} else {
 
 			const searchEditorSettings = configurationService.getValue<ISearchConfigurationProperties>('search').searchEditor;
+			consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): searchEditorSettings → ${searchEditorSettings}`);
 
 			const reuseOldSettings = searchEditorSettings.reusePriorSearchConfiguration;
 			const defaultNumberOfContextLines = searchEditorSettings.defaultNumberOfContextLines;
 
 			const priorConfig = reuseOldSettings ? new Memento<{ searchConfig?: SearchConfiguration }>(SearchEditorInput.ID, storageService).getMemento(StorageScope.WORKSPACE, StorageTarget.MACHINE).searchConfig ?? {} : {};
+			consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): priorConfig → ${priorConfig}`);
 			const defaultConfig = defaultSearchConfig();
+			consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): defaultConfig → ${defaultConfig}`);
 
 			const config = { ...defaultConfig, ...priorConfig, ...existingData.config };
+			consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): config → ${config}`);
 
 			if (defaultNumberOfContextLines !== null && defaultNumberOfContextLines !== undefined) {
 				config.contextLines = existingData?.config?.contextLines ?? defaultNumberOfContextLines;
 			}
 			if (existingData.from === 'rawData') {
+				consoleObservableLogger.debug(`getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData}): config.contextLines → ${config.contextLines}`);
 				if (existingData.resultsContents) {
 					config.contextLines = 0;
 				}
@@ -380,6 +440,7 @@ export const getOrMakeSearchEditorInput = (
 			}
 		}
 	}
+				consoleObservableLogger.debug(`<<< Exiting getOrMakeSearchEditorInput(accessor=${accessor},existingData=${existingData})`);
 	return instantiationService.createInstance(
 		SearchEditorInput,
 		modelUri,

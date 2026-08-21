@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -84,10 +85,14 @@ export class PagedModel<T> implements IPagedModel<T> {
 	readonly onDidIncrementLength = Event.None;
 
 	constructor(arg: IPager<T> | T[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(arg=${arg})`);
 		this.pager = Array.isArray(arg) ? singlePagePager<T>(arg) : arg;
+		consoleObservableLogger.debug(`<<< Exiting constructor(model=${model},timeout=${timeout})`);
 
 		const totalPages = Math.ceil(this.pager.total / this.pager.pageSize);
+		consoleObservableLogger.debug(`constructor(arg=${arg}): totalPages → ${totalPages}`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(arg=${arg})`);
 		this.pages = [
 			createPage(this.pager.firstPage.slice()),
 			...range(totalPages - 1).map(() => createPage<T>())
@@ -95,14 +100,19 @@ export class PagedModel<T> implements IPagedModel<T> {
 	}
 
 	isResolved(index: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isResolved(index=${index})`);
 		const pageIndex = Math.floor(index / this.pager.pageSize);
+		consoleObservableLogger.debug(`isResolved(index=${index}): pageIndex → ${pageIndex}`);
 		const page = this.pages[pageIndex];
 
+		consoleObservableLogger.debug(`<<< Exiting isResolved(index=${index})`);
 		return !!page.isResolved;
 	}
 
 	get(index: number): T {
+		consoleObservableLogger.debug(`>>> Entering get(index=${index})`);
 		const pageIndex = Math.floor(index / this.pager.pageSize);
+		consoleObservableLogger.debug(`get(index=${index}): pageIndex → ${pageIndex}`);
 		const indexInPage = index % this.pager.pageSize;
 		const page = this.pages[pageIndex];
 
@@ -212,11 +222,15 @@ export class PageIteratorPager<T> implements IPager<T> {
 	public readonly total: number;
 
 	constructor(initialIterator: IPageIterator<T>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(initialIterator=${initialIterator})`);
 		this.currentIterator = initialIterator;
 		this.firstPage = [...initialIterator.elements];
 		this.pageSize = initialIterator.elements.length || 1; // Use first page size as page size
+		consoleObservableLogger.debug(`constructor(initialIterator=${initialIterator}): this.currentIterator → ${this.currentIterator}`);
 		this.cachedPages[0] = this.firstPage;
 		this.isComplete = !initialIterator.hasNextPage;
+		consoleObservableLogger.debug(`constructor(initialIterator=${initialIterator}): this.firstPage → ${this.firstPage}`);
+		consoleObservableLogger.debug(`constructor(initialIterator=${initialIterator}): this.total → ${this.total}`);
 		this.total = initialIterator.total;
 	}
 
@@ -287,6 +301,7 @@ export class IterativePagedModel<T> implements IPagedModel<T> {
 	private readonly pager: IIterativePager<T>;
 
 	constructor(pager: IIterativePager<T>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(pager=${pager})`);
 		this.pager = pager;
 		this.items = [...pager.firstPage.items];
 		this._hasNextPage = pager.firstPage.hasMore;
@@ -374,7 +389,9 @@ export class IterativePagedModel<T> implements IPagedModel<T> {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidIncrementLength.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

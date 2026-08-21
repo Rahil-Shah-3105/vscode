@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,17 +30,22 @@ async function openInEditor(editorService: IEditorService, resource: URI): Promi
 	});
 
 	const editor = editorService.activeTextEditorControl;
+	consoleObservableLogger.debug(`openInEditor(editorService=${editorService},resource=${resource}): editor → ${editor}`);
 	if (!isCodeEditor(editor)) {
+		consoleObservableLogger.debug(`>>> Entering openInEditor(editorService=${editorService},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting openInEditor(editorService=${editorService},resource=${resource})`);
 		return;
 	}
 
 	const model = editor.getModel();
+	consoleObservableLogger.debug(`openInEditor(editorService=${editorService},resource=${resource}): model → ${model}`);
 	if (!model || !isEqual(model.uri, resource)) {
 		return;
 	}
 
 	// Find first token after [ to place cursor there
 	const scanner = createScanner(model.getValue(), true);
+	consoleObservableLogger.debug(`openInEditor(editorService=${editorService},resource=${resource}): scanner → ${scanner}`);
 	let offset: number | undefined;
 	for (let token = scanner.scan(); token !== SyntaxKind.EOF; token = scanner.scan()) {
 		if (token === SyntaxKind.OpenBracketToken) {
@@ -54,6 +60,7 @@ async function openInEditor(editorService: IEditorService, resource: URI): Promi
 
 	if (offset !== undefined) {
 		const position = model.getPositionAt(offset);
+		consoleObservableLogger.debug(`openInEditor(editorService=${editorService},resource=${resource}): position → ${position}`);
 		editor.setPosition(position);
 		editor.revealPositionInCenter(position);
 	}
@@ -170,7 +177,9 @@ export interface IStaticTrustedDomains {
 }
 
 export async function readTrustedDomains(accessor: ServicesAccessor): Promise<IStaticTrustedDomains> {
+	consoleObservableLogger.debug(`>>> Entering readTrustedDomains(accessor=${accessor})`);
 	const { defaultTrustedDomains, trustedDomains } = readStaticTrustedDomains(accessor);
+	consoleObservableLogger.debug(`<<< Exiting readTrustedDomains(accessor=${accessor})`);
 	return {
 		defaultTrustedDomains,
 		trustedDomains,
@@ -179,8 +188,11 @@ export async function readTrustedDomains(accessor: ServicesAccessor): Promise<IS
 
 export function readStaticTrustedDomains(accessor: ServicesAccessor): IStaticTrustedDomains {
 	const storageService = accessor.get(IStorageService);
+	consoleObservableLogger.debug(`readStaticTrustedDomains(accessor=${accessor}): storageService → ${storageService}`);
 	const productService = accessor.get(IProductService);
+	consoleObservableLogger.debug(`readStaticTrustedDomains(accessor=${accessor}): productService → ${productService}`);
 	const environmentService = accessor.get(IBrowserWorkbenchEnvironmentService);
+	consoleObservableLogger.debug(`readStaticTrustedDomains(accessor=${accessor}): environmentService → ${environmentService}`);
 
 	const defaultTrustedDomains = [
 		...productService.linkProtectionTrustedDomains ?? [],
@@ -190,7 +202,11 @@ export function readStaticTrustedDomains(accessor: ServicesAccessor): IStaticTru
 	let trustedDomains: string[] = [];
 	try {
 		const trustedDomainsSrc = storageService.get(TRUSTED_DOMAINS_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`readStaticTrustedDomains(accessor=${accessor}): trustedDomainsSrc → ${trustedDomainsSrc}`);
 		if (trustedDomainsSrc) {
+			consoleObservableLogger.debug(`>>> Entering readStaticTrustedDomains(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting readStaticTrustedDomains(accessor=${accessor})`);
+			consoleObservableLogger.error(`Exception in readStaticTrustedDomains(accessor=${accessor}): ${(err as Error).message}`, err);
 			trustedDomains = JSON.parse(trustedDomainsSrc);
 		}
 	} catch (err) { }

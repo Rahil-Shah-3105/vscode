@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,9 +37,12 @@ export class InlineEditsCollapsedView extends Disposable implements IInlineEdits
 		this._editorObs = observableCodeEditor(this._editor);
 
 		const firstEdit = this._edit.map(inlineEdit => inlineEdit?.edit?.replacements[0] ?? null);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_accessibilityService=${_accessibilityService}): firstEdit → ${firstEdit}`);
 
 		const startPosition = firstEdit.map(edit => edit ? singleTextRemoveCommonPrefix(edit, this._editor.getModel()!).range.getStartPosition() : null);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_accessibilityService=${_accessibilityService}): startPosition → ${startPosition}`);
 		const observedStartPoint = this._editorObs.observePosition(startPosition, this._store);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_edit=${_edit},_accessibilityService=${_accessibilityService}): observedStartPoint → ${observedStartPoint}`);
 		const startPoint = derived<Point | null>(reader => {
 			const point = observedStartPoint.read(reader);
 			if (!point) { return null; }
@@ -73,6 +77,8 @@ export class InlineEditsCollapsedView extends Disposable implements IInlineEdits
 
 	public triggerAnimation(): Promise<Animation> {
 		if (this._accessibilityService.isMotionReduced()) {
+			consoleObservableLogger.debug('>>> Entering triggerAnimation()');
+			consoleObservableLogger.debug('<<< Exiting triggerAnimation()');
 			return new Animation(null, null).finished;
 		}
 
@@ -91,10 +97,13 @@ export class InlineEditsCollapsedView extends Disposable implements IInlineEdits
 	}
 
 	private getCollapsedIndicator(startPoint: IObservable<Point | null>) {
+		consoleObservableLogger.debug(`>>> Entering getCollapsedIndicator(startPoint=${startPoint})`);
 		const contentLeft = this._editorObs.layoutInfoContentLeft;
 		const startPointTranslated = startPoint.map((p, reader) => p ? p.deltaX(-contentLeft.read(reader)) : null);
+		consoleObservableLogger.debug(`getCollapsedIndicator(startPoint=${startPoint}): startPointTranslated → ${startPointTranslated}`);
 		const iconPath = this.createIconPath(startPointTranslated);
 
+		consoleObservableLogger.debug(`<<< Exiting getCollapsedIndicator(startPoint=${startPoint})`);
 		return n.svg({
 			class: 'collapsedView',
 			ref: this._iconRef,
@@ -118,6 +127,7 @@ export class InlineEditsCollapsedView extends Disposable implements IInlineEdits
 		const triangleHeight = 3;
 		const baseHeight = 1;
 
+		consoleObservableLogger.debug(`>>> Entering createIconPath(indicatorPoint=${indicatorPoint})`);
 		return indicatorPoint.map(point => {
 			if (!point) { return new PathBuilder().build(); }
 			const baseTopLeft = point.deltaX(-width / 2).deltaY(-baseHeight);

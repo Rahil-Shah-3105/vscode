@@ -11,6 +11,7 @@ import { DocumentSelector } from '../configuration/documentSelector';
 import { documentationToMarkdown } from './util/textRendering';
 import * as typeConverters from '../typeConverters';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { API } from '../tsServer/api';
 
 
@@ -73,6 +74,7 @@ class TypeScriptHoverProvider implements vscode.HoverProvider {
 		data: Proto.QuickInfoResponseBody,
 		source: ServerType | undefined,
 	) {
+		logger.debug(`>>> Entering getContents(resource=${resource},data=${data},source=${source})`);
 		const parts: vscode.MarkdownString[] = [];
 
 		if (data.displayString) {
@@ -90,12 +92,16 @@ class TypeScriptHoverProvider implements vscode.HoverProvider {
 			parts.push(new vscode.MarkdownString().appendCodeblock(displayParts.join(' '), 'typescript'));
 		}
 		const md = documentationToMarkdown(data.documentation, data.tags, this.client, resource);
+		logger.debug(`getContents(resource=${resource},data=${data},source=${source}): md → ${md}`);
 		parts.push(md);
+		logger.debug(`<<< Exiting getContents(resource=${resource},data=${data},source=${source})`);
 		return parts;
 	}
 
 	private getPreviousLevel(previousHover: vscode.Hover | undefined): number {
 		if (previousHover && this.lastHoverAndLevel?.[0] === previousHover) {
+			logger.debug(`>>> Entering getPreviousLevel(previousHover=${previousHover})`);
+		logger.debug(`<<< Exiting getPreviousLevel(previousHover=${previousHover})`);
 			return this.lastHoverAndLevel[1];
 		}
 		return 0;

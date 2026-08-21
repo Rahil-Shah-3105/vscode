@@ -5,6 +5,7 @@
 
 import { KeyChord, KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId } from '../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
@@ -36,11 +37,16 @@ abstract class AbstractCopyLinesAction extends EditorAction {
 
 	constructor(down: boolean, opts: IActionOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(down=${down},opts=${opts})`);
 		this.down = down;
+		consoleObservableLogger.debug(`constructor(_pattern=${_pattern},_flags=${_flags}): this._actual → ${this._actual}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(_accessor: ServicesAccessor, editor: ICodeEditor): void {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`);
 			return;
 		}
 
@@ -49,6 +55,7 @@ abstract class AbstractCopyLinesAction extends EditorAction {
 
 		// Remove selections that would result in copying the same line
 		let prev = selections[0];
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): prev → ${prev}`);
 		for (let i = 1; i < selections.length; i++) {
 			const curr = selections[i];
 			if (prev.selection.endLineNumber === curr.selection.startLineNumber) {
@@ -59,6 +66,7 @@ abstract class AbstractCopyLinesAction extends EditorAction {
 				} else {
 					// curr wins
 					prev.ignore = true;
+					consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): prev.ignore → ${prev.ignore}`);
 					prev = curr;
 				}
 			}
@@ -72,6 +80,8 @@ abstract class AbstractCopyLinesAction extends EditorAction {
 		editor.pushUndoStop();
 		editor.executeCommands(this.id, commands);
 		editor.pushUndoStop();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor})`);
 	}
 }
 
@@ -140,6 +150,7 @@ export class DuplicateSelectionAction extends EditorAction {
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor, args: unknown): void {
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 			return;
 		}
 
@@ -152,6 +163,7 @@ export class DuplicateSelectionAction extends EditorAction {
 				commands.push(new CopyLinesCommand(selection, true));
 			} else {
 				const insertSelection = new Selection(selection.endLineNumber, selection.endColumn, selection.endLineNumber, selection.endColumn);
+				consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): insertSelection → ${insertSelection}`);
 				commands.push(new ReplaceCommandThatSelectsText(insertSelection, model.getValueInRange(selection)));
 			}
 		}
@@ -159,6 +171,7 @@ export class DuplicateSelectionAction extends EditorAction {
 		editor.pushUndoStop();
 		editor.executeCommands(this.id, commands);
 		editor.pushUndoStop();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -175,12 +188,15 @@ abstract class AbstractMoveLinesAction extends EditorAction {
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const languageConfigurationService = accessor.get(ILanguageConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): languageConfigurationService → ${languageConfigurationService}`);
 
 		const commands: ICommand[] = [];
 		const selections = editor.getSelections() || [];
 		const autoIndent = editor.getOption(EditorOption.autoIndent);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): autoIndent → ${autoIndent}`);
 
 		for (const selection of selections) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 			commands.push(new MoveLinesCommand(selection, this.down, autoIndent, languageConfigurationService));
 		}
 
@@ -242,6 +258,7 @@ export abstract class AbstractSortLinesAction extends EditorAction {
 	constructor(descending: boolean, opts: IActionOptions) {
 		super(opts);
 		this.descending = descending;
+		consoleObservableLogger.debug(`constructor(descending=${descending},opts=${opts}): this.descending → ${this.descending}`);
 	}
 
 	public run(_accessor: ServicesAccessor, editor: ICodeEditor): void {
@@ -326,14 +343,18 @@ export class DeleteDuplicateLinesAction extends EditorAction {
 			// Apply to whole document.
 			selections = [new Selection(1, 1, model.getLineCount(), model.getLineMaxColumn(model.getLineCount()))];
 			updateSelection = false;
+			consoleObservableLogger.debug(`>>> Entering updateSelection(sel=${sel})`);
+			consoleObservableLogger.debug(`<<< Exiting updateSelection(sel=${sel})`);
 		}
 
 		for (const selection of selections) {
 			const uniqueLines = new Set();
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): uniqueLines → ${uniqueLines}`);
 			const lines = [];
 
 			for (let i = selection.startLineNumber; i <= selection.endLineNumber; i++) {
 				const line = model.getLineContent(i);
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): line → ${line}`);
 
 				if (uniqueLines.has(line)) {
 					continue;
@@ -351,6 +372,7 @@ export class DeleteDuplicateLinesAction extends EditorAction {
 				model.getLineMaxColumn(selection.endLineNumber)
 			);
 
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): selectionToReplace → ${selectionToReplace}`);
 			const adjustedSelectionStart = selection.startLineNumber - linesDeleted;
 			const finalSelection = new Selection(
 				adjustedSelectionStart,
@@ -359,6 +381,7 @@ export class DeleteDuplicateLinesAction extends EditorAction {
 				lines[lines.length - 1].length + 1
 			);
 
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): finalSelection → ${finalSelection}`);
 			edits.push(EditOperation.replace(selectionToReplace, lines.join('\n')));
 			endCursorState.push(finalSelection);
 
@@ -388,6 +411,7 @@ export class ReverseLinesAction extends EditorAction {
 
 		const model: ITextModel = editor.getModel();
 		const originalSelections = editor.getSelections();
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): originalSelections → ${originalSelections}`);
 		let selections = originalSelections;
 		if (selections.length === 1 && selections[0].isSingleLine()) {
 			// Apply to whole document.
@@ -420,21 +444,27 @@ export class ReverseLinesAction extends EditorAction {
 			edits.push(edit);
 
 			const updateLineNumber = function (lineNumber: number): number {
+				consoleObservableLogger.debug(`>>> Entering updateLineNumber(lineNumber=${lineNumber})`);
+				consoleObservableLogger.debug(`<<< Exiting updateLineNumber(lineNumber=${lineNumber})`);
 				return lineNumber <= range.endLineNumber ? range.endLineNumber - lineNumber + range.startLineNumber : lineNumber;
 			};
 			const updateSelection = function (sel: Selection): Selection {
 				if (sel.isEmpty()) {
+					consoleObservableLogger.debug(`>>> Entering updateSelection(sel=${sel})`);
 					// keep just the cursor
 					return new Selection(updateLineNumber(sel.positionLineNumber), sel.positionColumn, updateLineNumber(sel.positionLineNumber), sel.positionColumn);
 				} else {
 					// keep selection - maintain direction by creating backward selection
 					const newSelectionStart = updateLineNumber(sel.selectionStartLineNumber);
+					consoleObservableLogger.debug(`updateSelection(sel=${sel}): newSelectionStart → ${newSelectionStart}`);
 					const newPosition = updateLineNumber(sel.positionLineNumber);
+					consoleObservableLogger.debug(`updateSelection(sel=${sel}): newPosition → ${newPosition}`);
 					const newSelectionStartColumn = sel.selectionStartColumn;
 					const newPositionColumn = sel.positionColumn;
 
 					// Create selection: from (newSelectionStart, newSelectionStartColumn) to (newPosition, newPositionColumn)
 					// After reversal: from (3, 2) to (1, 3)
+					consoleObservableLogger.debug(`<<< Exiting updateSelection(sel=${sel})`);
 					return new Selection(newSelectionStart, newSelectionStartColumn, newPosition, newPositionColumn);
 				}
 			};
@@ -444,6 +474,7 @@ export class ReverseLinesAction extends EditorAction {
 		editor.pushUndoStop();
 		editor.executeEdits(this.id, edits, resultingSelections);
 		editor.pushUndoStop();
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor},args=${args})`);
 	}
 }
 
@@ -472,6 +503,7 @@ export class TrimTrailingWhitespaceAction extends EditorAction {
 
 		let cursors: Position[] = [];
 		if (args.reason === 'auto-save') {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor},args=${args})`);
 			// See https://github.com/editorconfig/editorconfig-vscode/issues/47
 			// It is very convenient for the editor config extension to invoke this action.
 			// So, if we get a reason:'auto-save' passed in, let's preserve cursor positions.
@@ -479,15 +511,19 @@ export class TrimTrailingWhitespaceAction extends EditorAction {
 		}
 
 		const selection = editor.getSelection();
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor},args=${args}): selection → ${selection}`);
 		if (selection === null) {
 			return;
 		}
 
 		const config = _accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor},args=${args}): config → ${config}`);
 		const model = editor.getModel();
 		const trimInRegexAndStrings = config.getValue<boolean>('files.trimTrailingWhitespaceInRegexAndStrings', { overrideIdentifier: model?.getLanguageId(), resource: model?.uri });
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor},args=${args}): trimInRegexAndStrings → ${trimInRegexAndStrings}`);
 
 		const command = new TrimTrailingWhitespaceCommand(selection, cursors, trimInRegexAndStrings);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor},args=${args}): command → ${command}`);
 
 		editor.pushUndoStop();
 		editor.executeCommands(this.id, [command]);
@@ -526,6 +562,7 @@ export class DeleteLinesAction extends EditorAction {
 		}
 
 		const ops = this._getLinesToRemove(editor);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): ops → ${ops}`);
 
 		const model: ITextModel = editor.getModel();
 		if (model.getLineCount() === 1 && model.getLineMaxColumn(1) === 1) {
@@ -543,7 +580,9 @@ export class DeleteLinesAction extends EditorAction {
 			let endLineNumber = op.endLineNumber;
 
 			let startColumn = 1;
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): startColumn → ${startColumn}`);
 			let endColumn = model.getLineMaxColumn(endLineNumber);
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): endColumn → ${endColumn}`);
 			if (endLineNumber < model.getLineCount()) {
 				endLineNumber += 1;
 				endColumn = 1;
@@ -566,6 +605,7 @@ export class DeleteLinesAction extends EditorAction {
 	private _getLinesToRemove(editor: IActiveCodeEditor): IDeleteLinesOperation[] {
 		// Construct delete operations
 		const operations: IDeleteLinesOperation[] = editor.getSelections().map((s) => {
+		consoleObservableLogger.debug(`>>> Entering _getLinesToRemove(editor=${editor})`);
 
 			let endLineNumber = s.endLineNumber;
 			if (s.startLineNumber < s.endLineNumber && s.endColumn === 1) {
@@ -591,6 +631,7 @@ export class DeleteLinesAction extends EditorAction {
 		// Merge delete operations which are adjacent or overlapping
 		const mergedOperations: IDeleteLinesOperation[] = [];
 		let previousOperation = operations[0];
+		consoleObservableLogger.debug(`_getLinesToRemove(editor=${editor}): previousOperation → ${previousOperation}`);
 		for (let i = 1; i < operations.length; i++) {
 			if (previousOperation.endLineNumber + 1 >= operations[i].startLineNumber) {
 				// Merge current operations into the previous one
@@ -604,6 +645,7 @@ export class DeleteLinesAction extends EditorAction {
 		// Push the last operation
 		mergedOperations.push(previousOperation);
 
+		consoleObservableLogger.debug(`<<< Exiting _getLinesToRemove(editor=${editor})`);
 		return mergedOperations;
 	}
 }
@@ -625,6 +667,7 @@ export class IndentLinesAction extends EditorAction {
 
 	public run(_accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const viewModel = editor._getViewModel();
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): viewModel → ${viewModel}`);
 		if (!viewModel) {
 			return;
 		}
@@ -712,8 +755,10 @@ export abstract class AbstractDeleteAllToBoundaryAction extends EditorAction {
 			return;
 		}
 		const primaryCursor = editor.getSelection();
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): primaryCursor → ${primaryCursor}`);
 
 		const rangesToDelete = this._getRangesToDelete(editor);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): rangesToDelete → ${rangesToDelete}`);
 		// merge overlapping selections
 		const effectiveRanges: Range[] = [];
 
@@ -731,6 +776,7 @@ export abstract class AbstractDeleteAllToBoundaryAction extends EditorAction {
 		effectiveRanges.push(rangesToDelete[rangesToDelete.length - 1]);
 
 		const endCursorState = this._getEndCursorState(primaryCursor, effectiveRanges);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): endCursorState → ${endCursorState}`);
 
 		const edits: ISingleEditOperation[] = effectiveRanges.map(range => {
 			return EditOperation.replace(range, '');
@@ -771,6 +817,7 @@ export class DeleteAllLeftAction extends AbstractDeleteAllToBoundaryAction {
 		let deletedLines = 0;
 
 		rangesToDelete.forEach(range => {
+			consoleObservableLogger.debug(`>>> Entering _getEndCursorState(primaryCursor=${primaryCursor},rangesToDelete=${rangesToDelete})`);
 			let endCursor;
 			if (range.endColumn === 1 && deletedLines > 0) {
 				const newStartLine = range.startLineNumber - deletedLines;
@@ -785,6 +832,7 @@ export class DeleteAllLeftAction extends AbstractDeleteAllToBoundaryAction {
 				endPrimaryCursor = endCursor;
 			} else {
 				endCursorState.push(endCursor);
+			consoleObservableLogger.debug(`<<< Exiting _getEndCursorState(primaryCursor=${primaryCursor},rangesToDelete=${rangesToDelete})`);
 			}
 		});
 
@@ -798,6 +846,8 @@ export class DeleteAllLeftAction extends AbstractDeleteAllToBoundaryAction {
 	protected _getRangesToDelete(editor: IActiveCodeEditor): Range[] {
 		const selections = editor.getSelections();
 		if (selections === null) {
+			consoleObservableLogger.debug(`>>> Entering _getRangesToDelete(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting _getRangesToDelete(editor=${editor})`);
 			return [];
 		}
 
@@ -813,7 +863,9 @@ export class DeleteAllLeftAction extends AbstractDeleteAllToBoundaryAction {
 			if (selection.isEmpty()) {
 				if (selection.startColumn === 1) {
 					const deleteFromLine = Math.max(1, selection.startLineNumber - 1);
+					consoleObservableLogger.debug(`_getRangesToDelete(editor=${editor}): deleteFromLine → ${deleteFromLine}`);
 					const deleteFromColumn = selection.startLineNumber === 1 ? 1 : model.getLineLength(deleteFromLine) + 1;
+					consoleObservableLogger.debug(`_getRangesToDelete(editor=${editor}): deleteFromColumn → ${deleteFromColumn}`);
 					return new Range(deleteFromLine, deleteFromColumn, selection.startLineNumber, 1);
 				} else {
 					return new Range(selection.startLineNumber, 1, selection.startLineNumber, selection.startColumn);
@@ -949,6 +1001,7 @@ export class JoinLinesAction extends EditorAction {
 			}
 		});
 
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): lastSelection → ${lastSelection}`);
 		reducedSelections.push(lastSelection);
 
 		const model = editor.getModel();
@@ -959,6 +1012,7 @@ export class JoinLinesAction extends EditorAction {
 		const edits: ISingleEditOperation[] = [];
 		const endCursorState: Selection[] = [];
 		let endPrimaryCursor = primaryCursor;
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): endPrimaryCursor → ${endPrimaryCursor}`);
 		let lineOffset = 0;
 
 		for (let i = 0, len = reducedSelections.length; i < len; i++) {
@@ -966,13 +1020,16 @@ export class JoinLinesAction extends EditorAction {
 			const startLineNumber = selection.startLineNumber;
 			const startColumn = 1;
 			let columnDeltaOffset = 0;
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): columnDeltaOffset → ${columnDeltaOffset}`);
 			let endLineNumber: number,
 				endColumn: number;
 
 			const selectionEndPositionOffset = model.getLineLength(selection.endLineNumber) - selection.endColumn;
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): selectionEndPositionOffset → ${selectionEndPositionOffset}`);
 
 			if (selection.isEmpty() || selection.startLineNumber === selection.endLineNumber) {
 				const position = selection.getStartPosition();
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): position → ${position}`);
 				if (position.lineNumber < model.getLineCount()) {
 					endLineNumber = startLineNumber + 1;
 					endColumn = model.getLineMaxColumn(endLineNumber);
@@ -982,17 +1039,22 @@ export class JoinLinesAction extends EditorAction {
 				}
 			} else {
 				endLineNumber = selection.endLineNumber;
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): endLineNumber → ${endLineNumber}`);
 				endColumn = model.getLineMaxColumn(endLineNumber);
 			}
 
 			let trimmedLinesContent = model.getLineContent(startLineNumber);
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): trimmedLinesContent → ${trimmedLinesContent}`);
 
 			for (let i = startLineNumber + 1; i <= endLineNumber; i++) {
 				const lineText = model.getLineContent(i);
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): lineText → ${lineText}`);
 				const firstNonWhitespaceIdx = model.getLineFirstNonWhitespaceColumn(i);
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): firstNonWhitespaceIdx → ${firstNonWhitespaceIdx}`);
 
 				if (firstNonWhitespaceIdx >= 1) {
 					let insertSpace = true;
+					consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): insertSpace → ${insertSpace}`);
 					if (trimmedLinesContent === '') {
 						insertSpace = false;
 					}
@@ -1004,6 +1066,7 @@ export class JoinLinesAction extends EditorAction {
 					}
 
 					const lineTextWithoutIndent = lineText.substr(firstNonWhitespaceIdx - 1);
+					consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): lineTextWithoutIndent → ${lineTextWithoutIndent}`);
 
 					trimmedLinesContent += (insertSpace ? ' ' : '') + lineTextWithoutIndent;
 
@@ -1018,6 +1081,7 @@ export class JoinLinesAction extends EditorAction {
 			}
 
 			const deleteSelection = new Range(startLineNumber, startColumn, endLineNumber, endColumn);
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): deleteSelection → ${deleteSelection}`);
 
 			if (!deleteSelection.isEmpty()) {
 				let resultSelection: Selection;
@@ -1034,6 +1098,7 @@ export class JoinLinesAction extends EditorAction {
 						edits.push(EditOperation.replace(deleteSelection, trimmedLinesContent));
 						resultSelection = new Selection(selection.startLineNumber - lineOffset, selection.startColumn,
 							selection.startLineNumber - lineOffset, trimmedLinesContent.length - selectionEndPositionOffset);
+							consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): resultSelection → ${resultSelection}`);
 					}
 				}
 
@@ -1086,6 +1151,7 @@ export class TransposeAction extends EditorAction {
 
 			const cursor = selection.getStartPosition();
 			const maxColumn = model.getLineMaxColumn(cursor.lineNumber);
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): maxColumn → ${maxColumn}`);
 
 			if (cursor.column >= maxColumn) {
 				if (cursor.lineNumber === model.getLineCount()) {
@@ -1096,6 +1162,7 @@ export class TransposeAction extends EditorAction {
 				// then we transpose the character before the cursor and the line break if there is any following line.
 				const deleteSelection = new Range(cursor.lineNumber, Math.max(1, cursor.column - 1), cursor.lineNumber + 1, 1);
 				const chars = model.getValueInRange(deleteSelection).split('').reverse().join('');
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): chars → ${chars}`);
 
 				commands.push(new ReplaceCommand(new Selection(cursor.lineNumber, Math.max(1, cursor.column - 1), cursor.lineNumber + 1, 1), chars));
 			} else {
@@ -1109,6 +1176,12 @@ export class TransposeAction extends EditorAction {
 		editor.pushUndoStop();
 		editor.executeCommands(this.id, commands);
 		editor.pushUndoStop();
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): selections → ${selections}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): selections → ${selections}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): selections → ${selections}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): model → ${model}`);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): model → ${model}`);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor},args=${args}): model → ${model}`);
 	}
 }
 
@@ -1125,22 +1198,27 @@ export abstract class AbstractCaseAction extends EditorAction {
 		}
 
 		const wordSeparators = editor.getOption(EditorOption.wordSeparators);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): wordSeparators → ${wordSeparators}`);
 		const textEdits: ISingleEditOperation[] = [];
 
 		for (const selection of selections) {
 			if (selection.isEmpty()) {
 				const cursor = selection.getStartPosition();
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): cursor → ${cursor}`);
 				const word = editor.getConfiguredWordAtPosition(cursor);
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): word → ${word}`);
 
 				if (!word) {
 					continue;
 				}
 
 				const wordRange = new Range(cursor.lineNumber, word.startColumn, cursor.lineNumber, word.endColumn);
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): wordRange → ${wordRange}`);
 				const text = model.getValueInRange(wordRange);
 				textEdits.push(EditOperation.replace(wordRange, this._modifyText(text, wordSeparators)));
 			} else {
 				const text = model.getValueInRange(selection);
+				consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): text → ${text}`);
 				textEdits.push(EditOperation.replace(selection, this._modifyText(text, wordSeparators)));
 			}
 		}
@@ -1164,6 +1242,7 @@ export class UpperCaseAction extends AbstractCaseAction {
 	}
 
 	protected _modifyText(text: string, wordSeparators: string): string {
+		consoleObservableLogger.debug(`>>> Entering _modifyText(text=${text},wordSeparators=${wordSeparators})`);
 		return text.toLocaleUpperCase();
 	}
 }
@@ -1192,23 +1271,30 @@ class BackwardsCompatibleRegExp {
 		private readonly _pattern: string,
 		private readonly _flags: string
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_pattern=${_pattern},_flags=${_flags})`);
 		this._actual = null;
 		this._evaluated = false;
+		consoleObservableLogger.debug(`constructor(_pattern=${_pattern},_flags=${_flags}): this._evaluated → ${this._evaluated}`);
 	}
 
 	public get(): RegExp | null {
 		if (!this._evaluated) {
+			consoleObservableLogger.debug('>>> Entering get()');
 			this._evaluated = true;
 			try {
+				consoleObservableLogger.debug(`get(): this._evaluated → ${this._evaluated}`);
 				this._actual = new RegExp(this._pattern, this._flags);
 			} catch (err) {
 				// this browser does not support this regular expression
+			consoleObservableLogger.debug('<<< Exiting get()');
 			}
 		}
 		return this._actual;
 	}
 
 	public isSupported(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSupported()');
+		consoleObservableLogger.debug('<<< Exiting isSupported()');
 		return (this.get() !== null);
 	}
 }
@@ -1330,6 +1416,8 @@ export class PascalCaseAction extends AbstractCaseAction {
 			}
 			return normalizedWord;
 		}).join('');
+		consoleObservableLogger.debug(`>>> Entering _modifyText(text=${text},_=${_})`);
+		consoleObservableLogger.debug(`<<< Exiting _modifyText(text=${text},wordSeparators=${wordSeparators})`);
 	}
 }
 

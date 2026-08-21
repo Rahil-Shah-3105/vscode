@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,10 +82,14 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 	public static readonly ID = 'editor.contrib.copyPasteActionController';
 
 	public static get(editor: ICodeEditor): CopyPasteController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<CopyPasteController>(CopyPasteController.ID);
 	}
 
 	public static setConfigureDefaultAction(action: IAction) {
+		consoleObservableLogger.debug(`>>> Entering setConfigureDefaultAction(action=${action})`);
+		consoleObservableLogger.debug(`setConfigureDefaultAction(action=${action}): CopyPasteController._configureDefaultAction → ${CopyPasteController._configureDefaultAction}`);
 		CopyPasteController._configureDefaultAction = action;
 	}
 
@@ -123,9 +128,11 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 		@IProgressService private readonly _progressService: IProgressService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},instantiationService=${instantiationService},_logService=${_logService},_bulkEditService=${_bulkEditService},_clipboardService=${_clipboardService},_commandService=${_commandService},_configService=${_configService},_languageFeaturesService=${_languageFeaturesService},_quickInputService=${_quickInputService},_progressService=${_progressService})`);
 
 		this._editor = editor;
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},_logService=${_logService},_bulkEditService=${_bulkEditService},_clipboardService=${_clipboardService},_commandService=${_commandService},_configService=${_configService},_languageFeaturesService=${_languageFeaturesService},_quickInputService=${_quickInputService},_progressService=${_progressService}): this._editor → ${this._editor}`);
 		this._register(editor.onWillCopy(e => this.handleCopy(e)));
 		this._register(editor.onWillCut(e => this.handleCopy(e)));
 		this._register(editor.onWillPaste(e => this.handlePaste(e)));
@@ -139,34 +146,46 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 	}
 
 	public changePasteType() {
+		consoleObservableLogger.debug('>>> Entering changePasteType()');
 		this._postPasteWidgetManager.tryShowSelector();
+		consoleObservableLogger.debug('<<< Exiting changePasteType()');
 	}
 
 	public async pasteAs(preferred?: PastePreference) {
+		consoleObservableLogger.debug(`>>> Entering pasteAs(preferred=${preferred})`);
 		this._logService.trace('CopyPasteController.pasteAs');
 		this._editor.focus();
 		try {
 			this._logService.trace('Before calling editor.action.clipboardPasteAction');
 			this._pasteAsActionContext = { preferred };
 			await this._commandService.executeCommand('editor.action.clipboardPasteAction');
+			consoleObservableLogger.debug(`pasteAs(preferred=${preferred}): this._pasteAsActionContext → ${this._pasteAsActionContext}`);
 		} finally {
 			this._pasteAsActionContext = undefined;
+			consoleObservableLogger.debug(`<<< Exiting pasteAs(preferred=${preferred})`);
 		}
 	}
 
 	public clearWidgets() {
+		consoleObservableLogger.debug('>>> Entering clearWidgets()');
 		this._postPasteWidgetManager.clear();
+		consoleObservableLogger.debug('<<< Exiting clearWidgets()');
 	}
 
 	private isPasteAsEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isPasteAsEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isPasteAsEnabled()');
 		return this._editor.getOption(EditorOption.pasteAs).enabled;
 	}
 
 	public async finishedPaste(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering finishedPaste()');
 		await this._currentPasteOperation;
+		consoleObservableLogger.debug('<<< Exiting finishedPaste()');
 	}
 
 	private handleCopy(e: IClipboardCopyEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleCopy(e=${e})`);
 		this._logService.trace('CopyPasteController#handleCopy');
 		if (!this._editor.hasTextFocus()) {
 			return;
@@ -227,9 +246,11 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 
 		CopyPasteController._currentCopyOperation?.operations.forEach(entry => entry.operation.cancel());
 		CopyPasteController._currentCopyOperation = { handle, operations };
+		consoleObservableLogger.debug(`handleCopy(e=${e}): CopyPasteController._currentCopyOperation → ${CopyPasteController._currentCopyOperation}`);
 	}
 
 	private async handlePaste(e: IClipboardPasteEvent) {
+		consoleObservableLogger.debug(`>>> Entering handlePaste(e=${e})`);
 		this._logService.trace('CopyPasteController#handlePaste for id : ', e.metadata?.id);
 
 		if (!this._editor.hasTextFocus()) {
@@ -237,6 +258,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 		}
 
 		const dataTransfer = e.toExternalVSDataTransfer();
+		consoleObservableLogger.debug(`handlePaste(e=${e}): dataTransfer → ${dataTransfer}`);
 		if (!dataTransfer) {
 			return;
 		}
@@ -246,8 +268,11 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 		this._currentPasteOperation?.cancel();
 		this._currentPasteOperation = undefined;
 
+		consoleObservableLogger.debug(`handlePaste(e=${e}): this._currentPasteOperation → ${this._currentPasteOperation}`);
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`handlePaste(e=${e}): model → ${model}`);
 		const selections = this._editor.getSelections();
+		consoleObservableLogger.debug(`handlePaste(e=${e}): selections → ${selections}`);
 		if (!selections?.length || !model) {
 			return;
 		}
@@ -260,9 +285,11 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 		}
 
 		const metadata = this.fetchCopyMetadata(e);
+		consoleObservableLogger.debug(`handlePaste(e=${e}): metadata → ${metadata}`);
 		this._logService.trace('CopyPasteController#handlePaste with metadata : ', metadata?.id, ' and text.length : ', e.clipboardData.getData('text/plain').length);
 
 		const fileTypes = Array.from(e.clipboardData.files).map(file => file.type);
+		consoleObservableLogger.debug(`handlePaste(e=${e}): fileTypes → ${fileTypes}`);
 
 		const allPotentialMimeTypes = [
 			...e.clipboardData.types,
@@ -279,6 +306,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 			.filter(provider => {
 				// Filter out providers that don't match the requested paste types
 				const preference = this._pasteAsActionContext?.preferred;
+				consoleObservableLogger.debug(`handlePaste(e=${e}): allProviders → ${allProviders}`);
 				if (preference) {
 					if (!this.providerMatchesPreference(provider, preference)) {
 						return false;
@@ -308,26 +336,33 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 		} else {
 			this.doPasteInline(allProviders, selections, dataTransfer, metadata, e.browserEvent);
 		}
+		consoleObservableLogger.debug(`<<< Exiting handlePaste(e=${e})`);
 	}
 
 	private showPasteAsNoEditMessage(selections: readonly Selection[], preference: PastePreference) {
+		consoleObservableLogger.debug(`>>> Entering showPasteAsNoEditMessage(selections=${selections},preference=${preference})`);
 		const kindLabel = 'only' in preference
 			? preference.only.value
 			: 'preferences' in preference
 				? (preference.preferences.length ? preference.preferences.map(preference => preference.value).join(', ') : localize('noPreferences', "empty"))
 				: preference.providerId;
 
+		consoleObservableLogger.debug(`showPasteAsNoEditMessage(selections=${selections},preference=${preference}): kindLabel → ${kindLabel}`);
 		MessageController.get(this._editor)?.showMessage(localize('pasteAsError', "No paste edits for '{0}' found", kindLabel), selections[0].getStartPosition());
+		consoleObservableLogger.debug(`<<< Exiting showPasteAsNoEditMessage(selections=${selections},preference=${preference})`);
 	}
 
 	private doPasteInline(allProviders: readonly DocumentPasteEditProvider[], selections: readonly Selection[], dataTransfer: VSDataTransfer, metadata: CopyMetadata | undefined, clipboardEvent: ClipboardEvent | undefined): void {
 		this._logService.trace('CopyPasteController#doPasteInline');
 		const editor = this._editor;
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent})`);
 			return;
 		}
 
 		const editorStateCts = new EditorStateCancellationTokenSource(editor, CodeEditorStateFlag.Value | CodeEditorStateFlag.Selection, undefined);
+		consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): editorStateCts → ${editorStateCts}`);
 
 		const p = createCancelablePromise(async (pToken) => {
 			const editor = this._editor;
@@ -335,9 +370,12 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 				return;
 			}
 			const model = editor.getModel();
+			consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): model → ${model}`);
 
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): disposables → ${disposables}`);
 			const cts = disposables.add(new CancellationTokenSource(pToken));
+			consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): cts → ${cts}`);
 			disposables.add(editorStateCts.token.onCancellationRequested(() => cts.cancel()));
 
 			const token = cts.token;
@@ -348,6 +386,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 				}
 
 				const supportedProviders = allProviders.filter(provider => this.isSupportedPasteProvider(provider, dataTransfer));
+				consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): supportedProviders → ${supportedProviders}`);
 				if (!supportedProviders.length
 					|| (supportedProviders.length === 1 && supportedProviders[0] instanceof DefaultTextPasteOrDropEditProvider) // Only our default text provider is active
 				) {
@@ -359,6 +398,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 				};
 
 				const editSession = await this.getPasteEdits(supportedProviders, dataTransfer, model, selections, context, token);
+				consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): editSession → ${editSession}`);
 				disposables.add(editSession);
 				if (token.isCancellationRequested) {
 					return;
@@ -371,6 +411,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 
 				if (editSession.edits.length) {
 					const canShowWidget = editor.getOption(EditorOption.pasteAs).showPasteSelector === 'afterPaste';
+					consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): canShowWidget → ${canShowWidget}`);
 					return this._postPasteWidgetManager.applyEditAndShowIfNeeded(selections, { activeEditIndex: this.getInitialActiveEditIndex(model, editSession.edits), allEdits: editSession.edits }, canShowWidget, async (edit, resolveToken) => {
 						if (!edit.provider.resolveDocumentPasteEdit) {
 							return edit;
@@ -384,6 +425,8 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 
 						if (resolved) {
 							edit.insertText = resolved.insertText;
+							consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): edit.insertText → ${edit.insertText}`);
+							consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): edit.additionalEdit → ${edit.additionalEdit}`);
 							edit.additionalEdit = resolved.additionalEdit;
 						}
 						return edit;
@@ -402,6 +445,8 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 		this._pasteProgressManager.showWhile(selections[0].getEndPosition(), localize('pasteIntoEditorProgress', "Running paste handlers. Click to cancel and do basic paste"), p, {
 			cancel: async () => {
 				p.cancel();
+				consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): p → ${p}`);
+				consoleObservableLogger.debug(`doPasteInline(allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata},clipboardEvent=${clipboardEvent}): this._currentPasteOperation → ${this._currentPasteOperation}`);
 				if (editorStateCts.token.isCancellationRequested) {
 					return;
 				}
@@ -417,13 +462,16 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 	private showPasteAsPick(preference: PastePreference | undefined, allProviders: readonly DocumentPasteEditProvider[], selections: readonly Selection[], dataTransfer: VSDataTransfer, metadata: CopyMetadata | undefined): void {
 		this._logService.trace('CopyPasteController#showPasteAsPick');
 		const p = createCancelablePromise(async (token) => {
+			consoleObservableLogger.debug(`>>> Entering showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata})`);
 			const editor = this._editor;
 			if (!editor.hasModel()) {
 				return;
 			}
 			const model = editor.getModel();
+			consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): model → ${model}`);
 
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): disposables → ${disposables}`);
 			const tokenSource = disposables.add(new EditorStateCancellationTokenSource(editor, CodeEditorStateFlag.Value | CodeEditorStateFlag.Selection, undefined, token));
 			try {
 				await this.mergeInDataFromCopy(allProviders, dataTransfer, metadata, tokenSource.token);
@@ -433,6 +481,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 
 				// Filter out any providers the don't match the full data transfer we will send them.
 				let supportedProviders = allProviders.filter(provider => this.isSupportedPasteProvider(provider, dataTransfer, preference));
+				consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): supportedProviders → ${supportedProviders}`);
 				if (preference) {
 					// We are looking for a specific edit
 					supportedProviders = supportedProviders.filter(provider => this.providerMatchesPreference(provider, preference));
@@ -443,6 +492,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 					only: preference && 'only' in preference ? preference.only : undefined,
 				};
 				let editSession = disposables.add(await this.getPasteEdits(supportedProviders, dataTransfer, model, selections, context, tokenSource.token));
+				consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): editSession → ${editSession}`);
 				if (tokenSource.token.isCancellationRequested) {
 					return;
 				}
@@ -499,6 +549,7 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 						placeHolder: localize('pasteAsPickerPlaceholder', "Select Paste Action"),
 					});
 
+					consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): selected → ${selected}`);
 					if (selected === configureDefaultItem) {
 						CopyPasteController._configureDefaultAction?.run();
 						return;
@@ -512,11 +563,13 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 				}
 
 				const combinedWorkspaceEdit = createCombinedWorkspaceEdit(model.uri, selections, pickedEdit);
+				consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): combinedWorkspaceEdit → ${combinedWorkspaceEdit}`);
 				await this._bulkEditService.apply(combinedWorkspaceEdit, { editor: this._editor });
 			} finally {
 				disposables.dispose();
 				if (this._currentPasteOperation === p) {
 					this._currentPasteOperation = undefined;
+					consoleObservableLogger.debug(`<<< Exiting showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata})`);
 				}
 			}
 		});
@@ -525,11 +578,14 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 			location: ProgressLocation.Window,
 			title: localize('pasteAsProgress', "Running paste handlers"),
 		}, () => p);
+		consoleObservableLogger.debug(`showPasteAsPick(preference=${preference},allProviders=${allProviders},selections=${selections},dataTransfer=${dataTransfer},metadata=${metadata}): this._currentPasteOperation → ${this._currentPasteOperation}`);
 	}
 
 	private setCopyMetadata(clipboardData: IWritableClipboardData, metadata: CopyMetadata) {
+		consoleObservableLogger.debug(`>>> Entering setCopyMetadata(clipboardData=${clipboardData},metadata=${metadata})`);
 		this._logService.trace('CopyPasteController#setCopyMetadata new id : ', metadata.id);
 		clipboardData.setData(vscodeClipboardMime, JSON.stringify(metadata));
+		consoleObservableLogger.debug(`<<< Exiting setCopyMetadata(clipboardData=${clipboardData},metadata=${metadata})`);
 	}
 
 	private fetchCopyMetadata(e: IClipboardPasteEvent): CopyMetadata | undefined {
@@ -537,11 +593,15 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 
 		// Prefer using the clipboard data we saved off
 		const rawMetadata = e.clipboardData.getData(vscodeClipboardMime);
+		consoleObservableLogger.debug(`fetchCopyMetadata(e=${e}): rawMetadata → ${rawMetadata}`);
 		if (rawMetadata) {
+			consoleObservableLogger.debug(`>>> Entering fetchCopyMetadata(e=${e})`);
 			try {
 				return JSON.parse(rawMetadata);
 			} catch {
+				consoleObservableLogger.error(`Exception in fetchCopyMetadata(e=${e}): (no error binding)`);
 				return undefined;
+			consoleObservableLogger.debug(`<<< Exiting fetchCopyMetadata(e=${e})`);
 			}
 		}
 
@@ -647,6 +707,8 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 	 */
 	private isSupportedPasteProvider(provider: DocumentPasteEditProvider, dataTransfer: VSDataTransfer, preference?: PastePreference): boolean {
 		if (!provider.pasteMimeTypes?.some(type => dataTransfer.matches(type))) {
+			consoleObservableLogger.debug(`>>> Entering isSupportedPasteProvider(provider=${provider},dataTransfer=${dataTransfer},preference=${preference})`);
+		consoleObservableLogger.debug(`<<< Exiting isSupportedPasteProvider(provider=${provider},dataTransfer=${dataTransfer},preference=${preference})`);
 			return false;
 		}
 
@@ -655,6 +717,8 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 
 	private providerMatchesPreference(provider: DocumentPasteEditProvider, preference: PastePreference): boolean {
 		if ('only' in preference) {
+			consoleObservableLogger.debug(`>>> Entering providerMatchesPreference(provider=${provider},preference=${preference})`);
+			consoleObservableLogger.debug(`<<< Exiting providerMatchesPreference(provider=${provider},preference=${preference})`);
 			return provider.providedPasteEditKinds.some(providedKind => preference.only.contains(providedKind));
 		} else if ('preferences' in preference) {
 			return provider.providedPasteEditKinds.some(providedKind => preference.preferences.some(preferredKind => preferredKind.contains(providedKind)));
@@ -666,8 +730,10 @@ export class CopyPasteController extends Disposable implements IEditorContributi
 	private getInitialActiveEditIndex(model: ITextModel, edits: readonly DocumentPasteEdit[]): number {
 		const preferredProviders = this._configService.getValue<PreferredPasteConfiguration[]>(pasteAsPreferenceConfig, { resource: model.uri });
 		for (const config of Array.isArray(preferredProviders) ? preferredProviders : []) {
+			consoleObservableLogger.debug(`>>> Entering getInitialActiveEditIndex(model=${model},edits=${edits})`);
 			const desiredKind = new HierarchicalKind(config);
 			const editIndex = edits.findIndex(edit => desiredKind.contains(edit.kind));
+			consoleObservableLogger.debug(`getInitialActiveEditIndex(model=${model},edits=${edits}): desiredKind → ${desiredKind}`);
 			if (editIndex >= 0) {
 				return editIndex;
 			}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,15 +49,21 @@ export class MainThreadBrowserTunnelProxy extends Disposable implements MainThre
 	}
 
 	private _isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isEnabled()');
 		return !!this._environmentService.remoteAuthority
 			&& this._configurationService.getValue<boolean>(browserRemoteProxyEnabledSettingId) === true;
 	}
 
 	private _updateEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering _updateEnabled()');
 		this._proxy.$setEnabled(this._isEnabled());
+		consoleObservableLogger.debug('<<< Exiting _updateEnabled()');
 	}
 
 	$updateProxyInfo(info: ITunnelProxyInfo | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering $updateProxyInfo(info=${info})`);
 		this._browserViewWorkbenchService.setRemoteProxyInfo(info);
+		consoleObservableLogger.debug(`<<< Exiting $updateProxyInfo(info=${info})`);
 	}
 }

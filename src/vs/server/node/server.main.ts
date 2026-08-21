@@ -15,6 +15,7 @@ import { performance } from 'perf_hooks';
 import { serverOptions } from './serverEnvironmentService.js';
 import product from '../../platform/product/common/product.js';
 import * as perf from '../../base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 perf.mark('code/server/codeLoaded');
 (global as unknown as { vscodeServerCodeLoadedTime?: number }).vscodeServerCodeLoadedTime = performance.now();
@@ -60,12 +61,16 @@ args['extensions-dir'] = args['extensions-dir'] || join(REMOTE_DATA_FOLDER, 'ext
  * invoked by server-main.js
  */
 export function spawnCli() {
+	consoleObservableLogger.debug('>>> Entering spawnCli()');
 	runCli(args, REMOTE_DATA_FOLDER, serverOptions);
+	consoleObservableLogger.debug('<<< Exiting spawnCli()');
 }
 
 /**
  * invoked by server-main.js
  */
 export function createServer(address: string | net.AddressInfo | null): Promise<IServerAPI> {
+	consoleObservableLogger.debug(`>>> Entering createServer(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting createServer(address=${address})`);
 	return doCreateServer(address, args, REMOTE_DATA_FOLDER);
 }

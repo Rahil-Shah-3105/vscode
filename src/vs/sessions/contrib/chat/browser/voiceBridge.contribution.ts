@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,6 +50,7 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('agents.voice.enabled')) {
 				this._updateCommands();
+				consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},chatWidgetService=${chatWidgetService},sessionsService=${sessionsService},sessionsManagementService=${sessionsManagementService},newChatVoiceTargetService=${newChatVoiceTargetService},voiceSessionController=${voiceSessionController})`);
 			}
 		}));
 	}
@@ -57,6 +59,9 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 		this._commandDisposables.clear();
 
 		if (this.configurationService.getValue<boolean>('agents.voice.enabled') !== true) {
+			consoleObservableLogger.debug('>>> Entering _updateCommands()');
+			consoleObservableLogger.error('Exception in _updateCommands()');
+			consoleObservableLogger.debug('<<< Exiting _updateCommands()');
 			return;
 		}
 
@@ -93,6 +98,7 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 				return NEW_CHAT_VOICE_SENTINEL.toString();
 			}
 			const activeChat = this._createdActiveChatResource();
+			consoleObservableLogger.debug(`_updateCommands(): activeChat → ${activeChat}`);
 			if (activeChat) {
 				return activeChat.toString();
 			}
@@ -102,11 +108,14 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 		this._commandDisposables.add(CommandsRegistry.registerCommand('_chat.voice.selectModel', (_accessor, requestedModel: string): IVoiceModelSelectionResult => {
 			const composer = this._activeComposerTarget();
 			const widget = composer ? undefined : this._activeSessionWidget() ?? this.chatWidgetService.lastFocusedWidget;
+			consoleObservableLogger.debug(`_updateCommands(): widget → ${widget}`);
 			const models = composer?.getVoiceModels() ?? widget?.inputPart.availableLanguageModels;
+			consoleObservableLogger.debug(`_updateCommands(): models → ${models}`);
 			if (!models) {
 				return { ok: false, reason: 'no_input' };
 			}
 			const resolved = resolveVoiceModel(models, requestedModel);
+			consoleObservableLogger.debug(`_updateCommands(): resolved → ${resolved}`);
 			if (!resolved.ok || !resolved.identifier) {
 				return resolved;
 			}
@@ -124,6 +133,7 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 			// The composer sentinel has no session; focus the composer.
 			if (resourceStr === NEW_CHAT_VOICE_SENTINEL.toString()) {
 				const composer = this._activeComposerTarget();
+				consoleObservableLogger.debug(`_updateCommands(): composer → ${composer}`);
 				composer?.focus();
 				return !!composer;
 			}
@@ -136,6 +146,7 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 
 			// Chat resources map to their owning session and chat.
 			const owner = this.sessionsManagementService.getSessionForChatResource(resource);
+			consoleObservableLogger.debug(`_updateCommands(): owner → ${owner}`);
 			if (owner) {
 				await this.sessionsService.openSession(owner.session.resource, { preserveFocus: true });
 				if (!isEqual(owner.chat.resource, owner.session.resource)) {
@@ -146,6 +157,7 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 
 			// Otherwise, treat it as a session resource.
 			const session = this.sessionsManagementService.getSession(resource);
+			consoleObservableLogger.debug(`_updateCommands(): session → ${session}`);
 			if (session) {
 				await this.sessionsService.openSession(session.resource, { preserveFocus: true });
 				return true;
@@ -184,13 +196,18 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 	 * {@link IActiveSession.isCreated} distinguishes it from the welcome composer.
 	 */
 	private _createdActiveChatResource(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering _createdActiveChatResource()');
 		const active = this.sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_createdActiveChatResource(): active → ${active}`);
+		consoleObservableLogger.debug('<<< Exiting _createdActiveChatResource()');
 		return active?.isCreated.get() ? active.activeChat.get()?.resource : undefined;
 	}
 
 	/** The chat widget backing the currently active (created) session, if any. */
 	private _activeSessionWidget() {
+		consoleObservableLogger.debug('>>> Entering _activeSessionWidget()');
 		const resource = this._createdActiveChatResource();
+		consoleObservableLogger.debug(`_activeSessionWidget(): resource → ${resource}`);
 		return resource ? this.chatWidgetService.getWidgetBySessionResource(resource) : undefined;
 	}
 
@@ -200,11 +217,13 @@ class SessionsVoiceBridgeContribution extends Disposable implements IWorkbenchCo
 	 * can opt in via {@link INewChatVoiceComposer.routesWhileSessionActive}.
 	 */
 	private _activeComposerTarget() {
+		consoleObservableLogger.debug('>>> Entering _activeComposerTarget()');
 		const composer = this.newChatVoiceTargetService.activeComposer.get();
 		if (!composer) {
 			return undefined;
 		}
 		if (composer.routesWhileSessionActive || !this._createdActiveChatResource()) {
+		consoleObservableLogger.debug(`_activeComposerTarget(): composer → ${composer}`);
 			return composer;
 		}
 		return undefined;
@@ -230,11 +249,14 @@ class SessionsVoiceActiveSessionContribution extends Disposable implements IWork
 		@ISessionsService private readonly sessionsService: ISessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService})`);
 
 		let voiceDraftSession: IActiveSession | undefined;
 		this._register(autorun(reader => {
 			const active = this.sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): active → ${active}`);
 			const hasDraftTarget = this.voiceSessionController.hasDraftTarget.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): hasDraftTarget → ${hasDraftTarget}`);
 			if (!hasDraftTarget) {
 				voiceDraftSession = undefined;
 			} else if (!voiceDraftSession && active && !active.isCreated.read(reader)) {
@@ -243,6 +265,7 @@ class SessionsVoiceActiveSessionContribution extends Disposable implements IWork
 			if (voiceDraftSession?.isCreated.read(reader)) {
 				this.voiceSessionController.promoteDraftTarget(voiceDraftSession.activeChat.read(reader).resource);
 				voiceDraftSession = undefined;
+				consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): voiceDraftSession → ${voiceDraftSession}`);
 			}
 			if (!active) {
 				this.voiceSessionController.setActiveSessionShown(undefined);
@@ -253,6 +276,7 @@ class SessionsVoiceActiveSessionContribution extends Disposable implements IWork
 				return;
 			}
 			this.voiceSessionController.setActiveSessionShown(active.activeChat.read(reader)?.resource);
+			consoleObservableLogger.debug(`<<< Exiting constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService})`);
 		}));
 	}
 }
@@ -279,10 +303,15 @@ class SessionsVoiceListeningContribution extends Disposable implements IWorkbenc
 		this._register(autorun(reader => {
 			const connected = voiceSessionController.isConnected.read(reader);
 			const voiceState = voiceSessionController.voiceState.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): voiceState → ${voiceState}`);
 			const targetSession = voiceSessionController.targetSession.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): targetSession → ${targetSession}`);
 			const turns = voiceSessionController.transcriptTurns.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): turns → ${turns}`);
 			const activeSession = sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): activeSession → ${activeSession}`);
 			const currentSession = activeSession?.activeChat.read(reader)?.resource;
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): currentSession → ${currentSession}`);
 
 			if (!connected) {
 				listeningSession = undefined;
@@ -300,6 +329,7 @@ class SessionsVoiceListeningContribution extends Disposable implements IWorkbenc
 			} else if (!targetSession && currentSession && !isEqual(currentSession, listeningSession)) {
 				const dictationSession = listeningSession;
 				const activelyDictating = turns.some(t => t.speaker === 'user' && t.isPartial && t.text.trim().length > 0);
+				consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): activelyDictating → ${activelyDictating}`);
 				if (activelyDictating) {
 					// The user already spoke — submit their words to the session
 					// they were dictating into rather than losing them or
@@ -327,14 +357,19 @@ export class SessionsVoiceNewComposerContribution extends Disposable implements 
 		@INewChatVoiceTargetService newChatVoiceTargetService: INewChatVoiceTargetService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(voiceSessionController=${voiceSessionController},newChatVoiceTargetService=${newChatVoiceTargetService})`);
 
 		// Preserve the owner across the disposal/mount gap so a new surface can be detected.
 		let voiceComposer: INewChatVoiceComposer | undefined;
 		let voiceComposerCaptured = false;
+		consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},newChatVoiceTargetService=${newChatVoiceTargetService}): voiceComposerCaptured → ${voiceComposerCaptured}`);
 		this._register(autorun(reader => {
 			const connected = voiceSessionController.isConnected.read(reader) || voiceSessionController.isConnecting.read(reader);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},sessionsService=${sessionsService}): connected → ${connected}`);
+			consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},newChatVoiceTargetService=${newChatVoiceTargetService}): connected → ${connected}`);
 			const activeComposer = newChatVoiceTargetService.activeComposer.read(reader);
 			if (!connected) {
+				consoleObservableLogger.debug(`constructor(voiceSessionController=${voiceSessionController},newChatVoiceTargetService=${newChatVoiceTargetService}): activeComposer → ${activeComposer}`);
 				voiceComposer = activeComposer;
 				voiceComposerCaptured = false;
 				return;
@@ -348,6 +383,7 @@ export class SessionsVoiceNewComposerContribution extends Disposable implements 
 			// connection is bound to the previous surface and can't route here.
 			if (activeComposer && activeComposer !== voiceComposer && !activeComposer.routesWhileSessionActive) {
 				voiceSessionController.disconnect('internal');
+				consoleObservableLogger.debug(`<<< Exiting constructor(voiceSessionController=${voiceSessionController},newChatVoiceTargetService=${newChatVoiceTargetService})`);
 			}
 		}));
 	}

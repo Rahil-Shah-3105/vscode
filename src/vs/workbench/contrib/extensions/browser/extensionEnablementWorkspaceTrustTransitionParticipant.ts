@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,7 +33,9 @@ export class ExtensionEnablementWorkspaceTrustTransitionParticipant extends Disp
 				const workspaceTrustTransitionParticipant = new class implements IWorkspaceTrustTransitionParticipant {
 					async participate(trusted: boolean): Promise<void> {
 						if (trusted) {
+							consoleObservableLogger.debug(`>>> Entering participate(trusted=${trusted})`);
 							// Untrusted -> Trusted
+							consoleObservableLogger.debug(`<<< Exiting participate(trusted=${trusted})`);
 							await extensionEnablementService.updateExtensionsEnablementsWhenWorkspaceTrustChanges();
 						} else {
 							// Trusted -> Untrusted
@@ -40,6 +43,7 @@ export class ExtensionEnablementWorkspaceTrustTransitionParticipant extends Disp
 								hostService.reload();
 							} else {
 								const stopped = await extensionService.stopExtensionHosts(localize('restartExtensionHost.reason', "Changing workspace trust"));
+								consoleObservableLogger.debug(`participate(trusted=${trusted}): stopped → ${stopped}`);
 								await extensionEnablementService.updateExtensionsEnablementsWhenWorkspaceTrustChanges();
 								if (stopped) {
 									extensionService.startExtensionHosts();

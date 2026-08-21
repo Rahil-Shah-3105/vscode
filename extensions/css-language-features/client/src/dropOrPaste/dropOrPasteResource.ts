@@ -5,6 +5,7 @@
 
 import * as path from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { getDocumentDir, Mimes, Schemes } from './shared';
 import { UriList } from './uriList';
 
@@ -63,7 +64,10 @@ class DropOrPasteResourceProvider implements vscode.DocumentDropEditProvider, vs
 
 	private async getUriList(dataTransfer: vscode.DataTransfer): Promise<UriList> {
 		const urlList = await dataTransfer.get(Mimes.uriList)?.asString();
+		logger.debug(`getUriList(dataTransfer=${dataTransfer}): urlList → ${urlList}`);
 		if (urlList) {
+			logger.debug(`>>> Entering getUriList(dataTransfer=${dataTransfer})`); const _start = Date.now();
+			logger.debug(`<<< Exiting getUriList(dataTransfer=${dataTransfer})`);
 			return UriList.from(urlList);
 		}
 
@@ -71,23 +75,29 @@ class DropOrPasteResourceProvider implements vscode.DocumentDropEditProvider, vs
 		const uris: vscode.Uri[] = [];
 		for (const [_, entry] of dataTransfer) {
 			const file = entry.asFile();
+			logger.debug(`getUriList(dataTransfer=${dataTransfer}): file → ${file}`);
 			if (file?.uri) {
 				uris.push(file.uri);
 			}
 		}
 
+		logger.info(`getUriList(dataTransfer=${dataTransfer}): API call took ${Date.now() - _start} ms`);
 		return new UriList(uris.map(uri => ({ uri, str: uri.toString(true) })));
 	}
 
 	private async createUriListSnippet(docUri: vscode.Uri, uriList: UriList): Promise<{ readonly snippet: vscode.SnippetString; readonly label: string } | undefined> {
 		if (!uriList.entries.length) {
+			logger.debug(`>>> Entering createUriListSnippet(docUri=${docUri},uriList=${uriList})`);
+			logger.debug(`<<< Exiting createUriListSnippet(docUri=${docUri},uriList=${uriList})`);
 			return;
 		}
 
 		const snippet = new vscode.SnippetString();
+		logger.debug(`createUriListSnippet(docUri=${docUri},uriList=${uriList}): snippet → ${snippet}`);
 		for (let i = 0; i < uriList.entries.length; i++) {
 			const uri = uriList.entries[i];
 			const relativePath = getRelativePath(getDocumentDir(docUri), uri.uri);
+			logger.debug(`createUriListSnippet(docUri=${docUri},uriList=${uriList}): relativePath → ${relativePath}`);
 			const urlText = relativePath ?? uri.str;
 
 			snippet.appendText(`url(${urlText})`);
@@ -106,8 +116,11 @@ class DropOrPasteResourceProvider implements vscode.DocumentDropEditProvider, vs
 
 	private pasteAsCssUrlByDefault(document: vscode.TextDocument, position: vscode.Position): boolean {
 		const regex = /url\(.+?\)/gi;
+		logger.debug(`pasteAsCssUrlByDefault(document=${document},position=${position}): regex → ${regex}`);
 		for (const match of Array.from(document.lineAt(position.line).text.matchAll(regex))) {
+			logger.debug(`>>> Entering pasteAsCssUrlByDefault(document=${document},position=${position})`);
 			if (position.character > match.index && position.character < match.index + match[0].length) {
+			logger.debug(`<<< Exiting pasteAsCssUrlByDefault(document=${document},position=${position})`);
 				return false;
 			}
 		}
@@ -117,11 +130,14 @@ class DropOrPasteResourceProvider implements vscode.DocumentDropEditProvider, vs
 
 function getRelativePath(fromFile: vscode.Uri | undefined, toFile: vscode.Uri): string | undefined {
 	if (fromFile && fromFile.scheme === toFile.scheme && fromFile.authority === toFile.authority) {
+		logger.debug(`>>> Entering getRelativePath(fromFile=${fromFile},toFile=${toFile})`);
 		if (toFile.scheme === Schemes.file) {
 			// On windows, we must use the native `path.relative` to generate the relative path
 			// so that drive-letters are resolved cast insensitively. However we then want to
 			// convert back to a posix path to insert in to the document
 			const relativePath = path.relative(fromFile.fsPath, toFile.fsPath);
+			logger.debug(`getRelativePath(fromFile=${fromFile},toFile=${toFile}): relativePath → ${relativePath}`);
+		logger.debug(`<<< Exiting getRelativePath(fromFile=${fromFile},toFile=${toFile})`);
 			return path.posix.normalize(relativePath.split(path.sep).join(path.posix.sep));
 		}
 
@@ -132,8 +148,11 @@ function getRelativePath(fromFile: vscode.Uri | undefined, toFile: vscode.Uri): 
 }
 
 export function registerDropOrPasteResourceSupport(selector: vscode.DocumentSelector): vscode.Disposable {
+	logger.debug(`>>> Entering registerDropOrPasteResourceSupport(selector=${selector})`);
 	const provider = new DropOrPasteResourceProvider();
+	logger.debug(`registerDropOrPasteResourceSupport(selector=${selector}): provider → ${provider}`);
 
+	logger.debug(`<<< Exiting registerDropOrPasteResourceSupport(selector=${selector})`);
 	return vscode.Disposable.from(
 		vscode.languages.registerDocumentDropEditProvider(selector, provider, {
 			providedDropEditKinds: [provider.kind],

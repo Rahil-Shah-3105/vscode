@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,10 +46,14 @@ class OpenChangesViewAction extends Action2 {
 
 	constructor() {
 		super(openChangesViewActionOptions);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug('<<< Exiting run()');
 		await viewsService.openView(CHANGES_VIEW_ID, true);
 	}
 }
@@ -110,8 +115,11 @@ class OpenPullRequestAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		if (!activeSession) {
 			return;
 		}
@@ -282,6 +290,7 @@ class CollapseAllSessionChangesDiffsAction extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const activeEditorPane = accessor.get(IEditorService).activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeEditorPane → ${activeEditorPane}`);
 		if (activeEditorPane instanceof SessionChangesEditor) {
 			activeEditorPane.collapseAllDiffs();
 		}
@@ -371,19 +380,24 @@ class OpenChangesAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor, _sessionResource: URI, _ref: string, ...resources: URI[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},_sessionResource=${_sessionResource},_ref=${_ref},resources=${resources})`);
 		const editorService = accessor.get(IEditorService);
 		const changesViewService = accessor.get(IChangesViewService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},_sessionResource=${_sessionResource},_ref=${_ref},resources=${resources}): changesViewService → ${changesViewService}`);
 
 		const sessionChanges = changesViewService.activeSessionChangesObs.get();
 
 		const changes = sessionChanges?.filter(change =>
 			resources.some(resource => isEqual(change.modifiedUri ?? change.originalUri, resource))
 		) ?? [];
+		consoleObservableLogger.debug(`run(accessor=${accessor},_sessionResource=${_sessionResource},_ref=${_ref},resources=${resources}): sessionChanges → ${sessionChanges}`);
 
 		await Promise.all(changes.map(change => editorService.openEditor({
 			original: { resource: change.originalUri },
 			modified: { resource: change.modifiedUri }
 		})));
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},_sessionResource=${_sessionResource},_ref=${_ref},resources=${resources})`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},_sessionResource=${_sessionResource},_ref=${_ref},resources=${resources}): editorService → ${editorService}`);
 	}
 }
 

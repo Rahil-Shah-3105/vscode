@@ -11,6 +11,7 @@ import type { SearchAddon as SearchAddonType } from '@xterm/addon-search';
 import type { SerializeAddon as SerializeAddonType } from '@xterm/addon-serialize';
 import type { Unicode11Addon as Unicode11AddonType } from '@xterm/addon-unicode11';
 import type { WebglAddon as WebglAddonType } from '@xterm/addon-webgl';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { importAMDNodeModule } from '../../../../../amdX.js';
 
 export interface IXtermAddonNameToCtor {
@@ -39,7 +40,9 @@ const importedAddons: IImportedXtermAddonMap = new Map();
 export class XtermAddonImporter {
 	async importAddon<T extends keyof IXtermAddonNameToCtor>(name: T): Promise<IXtermAddonNameToCtor[T]> {
 		let addon = importedAddons.get(name);
+		consoleObservableLogger.debug(`importAddon(name=${name}): addon → ${addon}`);
 		if (!addon) {
+			consoleObservableLogger.debug(`>>> Entering importAddon(name=${name})`);
 			switch (name) {
 				case 'clipboard': addon = (await importAMDNodeModule<typeof import('@xterm/addon-clipboard')>('@xterm/addon-clipboard', 'lib/addon-clipboard.js')).ClipboardAddon as IXtermAddonNameToCtor[T]; break;
 				case 'image': addon = (await importAMDNodeModule<typeof import('@xterm/addon-image')>('@xterm/addon-image', 'lib/addon-image.js')).ImageAddon as IXtermAddonNameToCtor[T]; break;
@@ -53,6 +56,7 @@ export class XtermAddonImporter {
 			if (!addon) {
 				throw new Error(`Could not load addon ${name}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting importAddon(name=${name})`);
 			importedAddons.set(name, addon);
 		}
 		return addon as IXtermAddonNameToCtor[T];

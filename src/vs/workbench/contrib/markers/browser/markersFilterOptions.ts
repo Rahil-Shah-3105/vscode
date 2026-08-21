@@ -6,6 +6,7 @@
 import { IFilter, matchesFuzzy, matchesFuzzy2 } from '../../../../base/common/filters.js';
 import { IExpression, splitGlobAware, getEmptyExpression, ParsedExpression, parse } from '../../../../base/common/glob.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { relativePath } from '../../../../base/common/resources.js';
 import { TernarySearchTree } from '../../../../base/common/ternarySearchTree.js';
@@ -23,19 +24,25 @@ export class ResourceGlobMatcher {
 		rootExpressions: { root: URI; expression: IExpression }[],
 		uriIdentityService: IUriIdentityService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(globalExpression=${globalExpression},rootExpressions=${rootExpressions},uriIdentityService=${uriIdentityService})`);
 		this.globalExpression = parse(globalExpression);
 		this.expressionsByRoot = TernarySearchTree.forUris<{ root: URI; expression: ParsedExpression }>(uri => uriIdentityService.extUri.ignorePathCasing(uri));
 		for (const expression of rootExpressions) {
 			this.expressionsByRoot.set(expression.root, { root: expression.root, expression: parse(expression.expression) });
+			consoleObservableLogger.debug(`<<< Exiting constructor(globalExpression=${globalExpression},rootExpressions=${rootExpressions},uriIdentityService=${uriIdentityService})`);
 		}
 	}
 
 	matches(resource: URI): boolean {
 		const rootExpression = this.expressionsByRoot.findSubstr(resource);
+		consoleObservableLogger.debug(`matches(resource=${resource}): rootExpression → ${rootExpression}`);
 		if (rootExpression) {
+			consoleObservableLogger.debug(`>>> Entering matches(resource=${resource})`);
 			const path = relativePath(rootExpression.root, resource);
 			if (path && !!rootExpression.expression(path)) {
+				consoleObservableLogger.debug(`matches(resource=${resource}): path → ${path}`);
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting matches(resource=${resource})`);
 			}
 		}
 		return !!this.globalExpression(resource.path);
@@ -67,12 +74,17 @@ export class FilterOptions {
 		showInfos: boolean,
 		uriIdentityService: IUriIdentityService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService})`);
 		filter = filter.trim();
 		this.showWarnings = showWarnings;
 		this.showErrors = showErrors;
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): this.showWarnings → ${this.showWarnings}`);
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): this.showErrors → ${this.showErrors}`);
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): this.showInfos → ${this.showInfos}`);
 		this.showInfos = showInfos;
 
 		const filesExcludeByRoot = Array.isArray(filesExclude) ? filesExclude : [];
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): filesExcludeByRoot → ${filesExcludeByRoot}`);
 		const excludesExpression: IExpression = Array.isArray(filesExclude) ? getEmptyExpression() : filesExclude;
 
 		for (const { expression } of filesExcludeByRoot) {
@@ -90,6 +102,7 @@ export class FilterOptions {
 		while ((sourceMatch = SOURCE_FILTER_REGEX.exec(filter)) !== null) {
 			const negate = !!sourceMatch[1];
 			let source = sourceMatch[2];
+			consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): source → ${source}`);
 			// Remove quotes if present
 			if (source.startsWith('"') && source.endsWith('"')) {
 				source = source.slice(1, -1);
@@ -103,17 +116,23 @@ export class FilterOptions {
 			filter = (filter.substring(0, sourceMatch.index) + filter.substring(sourceMatch.index + sourceMatch[0].length)).trim();
 		}
 		this.includeSourceFilters = includeSourceFilters;
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): filter → ${filter}`);
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): this.includeSourceFilters → ${this.includeSourceFilters}`);
 		this.excludeSourceFilters = excludeSourceFilters;
 
 		const negate = filter.startsWith('!');
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): negate → ${negate}`);
+		consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): this.excludeSourceFilters → ${this.excludeSourceFilters}`);
 		this.textFilter = { text: (negate ? strings.ltrim(filter, '!') : filter).trim(), negate };
 		const includeExpression: IExpression = getEmptyExpression();
 
 		if (filter) {
 			const filters = splitGlobAware(filter, ',').map(s => s.trim()).filter(s => !!s.length);
+			consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): filters → ${filters}`);
 			for (const f of filters) {
 				if (f.startsWith('!')) {
 					const filterText = strings.ltrim(f, '!');
+					consoleObservableLogger.debug(`constructor(filter=${filter},filesExclude=${filesExclude},showWarnings=${showWarnings},showErrors=${showErrors},showInfos=${showInfos},uriIdentityService=${uriIdentityService}): filterText → ${filterText}`);
 					if (filterText) {
 						this.setPattern(excludesExpression, filterText);
 					}
@@ -129,10 +148,13 @@ export class FilterOptions {
 
 	matchesSourceFilters(markerSource: string | undefined): boolean {
 		if (this.includeSourceFilters.length === 0 && this.excludeSourceFilters.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering matchesSourceFilters(markerSource=${markerSource})`);
+			consoleObservableLogger.debug(`<<< Exiting matchesSourceFilters(markerSource=${markerSource})`);
 			return true;
 		}
 
 		const source = markerSource?.toLowerCase();
+		consoleObservableLogger.debug(`matchesSourceFilters(markerSource=${markerSource}): source → ${source}`);
 
 		// Check negative filters first - if any match, exclude
 		if (source && this.excludeSourceFilters.includes(source)) {
@@ -148,10 +170,13 @@ export class FilterOptions {
 	}
 
 	private setPattern(expression: IExpression, pattern: string) {
+		consoleObservableLogger.debug(`>>> Entering setPattern(expression=${expression},pattern=${pattern})`);
 		if (pattern[0] === '.') {
 			pattern = '*' + pattern; // convert ".js" to "*.js"
 		}
 		expression[`**/${pattern}/**`] = true;
+		consoleObservableLogger.debug(`setPattern(expression=${expression},pattern=${pattern}): pattern → ${pattern}`);
 		expression[`**/${pattern}`] = true;
+		consoleObservableLogger.debug(`<<< Exiting setPattern(expression=${expression},pattern=${pattern})`);
 	}
 }

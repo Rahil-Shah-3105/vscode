@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ export class AgentHostOpenSessionLinkOpenerContribution extends Disposable imple
 		@ILogService logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(openerService=${openerService},_chatWidgetService=${_chatWidgetService},_chatSessionsService=${_chatSessionsService},linkPresentationService=${linkPresentationService},logService=${logService})`);
 		this._register(openerService.registerOpener({
 			open: async resource => this._open(resource),
 		}));
@@ -61,6 +63,7 @@ export class AgentHostOpenSessionLinkOpenerContribution extends Disposable imple
 			createLinkPresentationWatcher: resource => {
 				const clientResource = toClientSessionResource(resource);
 				if (!clientResource) {
+					consoleObservableLogger.debug(`constructor(openerService=${openerService},_chatWidgetService=${_chatWidgetService},_chatSessionsService=${_chatSessionsService},linkPresentationService=${linkPresentationService},logService=${logService}): clientResource → ${clientResource}`);
 					throw new Error(`Invalid agent session link: ${resource.toString(true)}`);
 				}
 				return new WorkbenchAgentSessionLinkPresentationWatcher(clientResource, this._chatSessionsService, logService);
@@ -70,11 +73,14 @@ export class AgentHostOpenSessionLinkOpenerContribution extends Disposable imple
 
 	private async _open(resource: URI | string): Promise<boolean> {
 		const clientResource = toClientSessionResource(resource);
+		consoleObservableLogger.debug(`_open(resource=${resource}): clientResource → ${clientResource}`);
 		if (!clientResource) {
+			consoleObservableLogger.debug(`>>> Entering _open(resource=${resource})`);
 			return false;
 		}
 		await this._chatSessionsService.activateChatSessionItemProvider(getChatSessionType(clientResource));
 		const widget = await this._chatWidgetService.openSession(clientResource, ChatViewPaneTarget, { revealIfOpened: true });
+		consoleObservableLogger.debug(`_open(resource=${resource}): widget → ${widget}`);
 		return !!widget;
 	}
 }
@@ -99,6 +105,7 @@ class WorkbenchAgentSessionLinkPresentationWatcher extends Disposable implements
 		super();
 		this._clientResource = clientResource;
 		this._chatSessionType = getChatSessionType(this._clientResource);
+		consoleObservableLogger.debug(`constructor(clientResource=${clientResource},_chatSessionsService=${_chatSessionsService},_logService=${_logService}): this._clientResource → ${this._clientResource}`);
 		this._providerReady = this._chatSessionsService.activateChatSessionItemProvider(this._chatSessionType);
 		this._register(Event.any(
 			this._chatSessionsService.onDidChangeAvailability,
@@ -110,20 +117,26 @@ class WorkbenchAgentSessionLinkPresentationWatcher extends Disposable implements
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._refreshCancellation?.cancel();
 		this._refreshCancellation?.dispose();
 		this._refreshCancellation = undefined;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._refreshCancellation → ${this._refreshCancellation}`);
 	}
 
 	private _refresh(): void {
 		this._refreshCancellation?.cancel();
 		this._refreshCancellation?.dispose();
 		const cancellation = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_refresh(): cancellation → ${cancellation}`);
 		this._refreshCancellation = cancellation;
 		void this._resolve(cancellation.token).then(data => {
+			consoleObservableLogger.debug('>>> Entering _refresh()');
 			if (!cancellation.token.isCancellationRequested && this._refreshCancellation === cancellation) {
 				this._data.set(data, undefined);
+				consoleObservableLogger.debug(`_refresh(): this._refreshCancellation → ${this._refreshCancellation}`);
+			consoleObservableLogger.debug('<<< Exiting _refresh()');
 			}
 		}, error => {
 			if (!isCancellationError(error) && !cancellation.token.isCancellationRequested) {
@@ -142,24 +155,31 @@ class WorkbenchAgentSessionLinkPresentationWatcher extends Disposable implements
 				return toSessionLinkPresentation(item);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _resolve(token=<redacted>)`);
 		return undefined;
 	}
 }
 
 function toClientSessionResource(resource: URI | string): URI | undefined {
 	const backendSession = parseOpenSessionLinkUri(resource);
+	consoleObservableLogger.debug(`toClientSessionResource(resource=${resource}): backendSession → ${backendSession}`);
 	if (!backendSession) {
+		consoleObservableLogger.debug(`>>> Entering toClientSessionResource(resource=${resource})`);
 		return undefined;
 	}
 	const provider = AgentSession.provider(backendSession);
+	consoleObservableLogger.debug(`toClientSessionResource(resource=${resource}): provider → ${provider}`);
 	const rawId = AgentSession.id(backendSession);
+	consoleObservableLogger.debug(`toClientSessionResource(resource=${resource}): rawId → ${rawId}`);
 	return provider && rawId
 		? URI.from({ scheme: `${LOCAL_AGENT_HOST_SCHEME_PREFIX}${provider}`, path: `/${rawId}` })
 		: undefined;
 }
 
 function toSessionLinkPresentation(item: IChatSessionItem): ILinkPresentation {
+	consoleObservableLogger.debug(`>>> Entering toSessionLinkPresentation(item=${item})`);
 	const description = typeof item.description === 'string' ? item.description : item.description?.value;
+	consoleObservableLogger.debug(`toSessionLinkPresentation(item=${item}): description → ${description}`);
 	return createAgentSessionLinkPresentation(item.label, description, chatSessionStatusName(item.status));
 }
 
@@ -170,6 +190,7 @@ function chatSessionStatusName(status: ChatSessionStatus | undefined): AgentSess
 		case ChatSessionStatus.NeedsInput: return 'needsInput';
 		case ChatSessionStatus.Completed:
 		case undefined:
+			consoleObservableLogger.debug(`<<< Exiting chatSessionStatusName(status=${status})`);
 			return 'completed';
 	}
 }

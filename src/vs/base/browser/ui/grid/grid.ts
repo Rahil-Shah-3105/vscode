@@ -10,6 +10,7 @@ import { Disposable } from '../../../common/lifecycle.js';
 import './gridview.css';
 import { Box, GridView, IGridViewOptions, IGridViewStyles, IView as IGridViewView, IViewSize, orthogonal, Sizing as GridViewSizing, GridLocation } from './gridview.js';
 import type { SplitView, AutoSizing as SplitViewAutoSizing } from '../splitview/splitview.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type { IViewSize };
 export { LayoutPriority, Orientation, orthogonal } from './gridview.js';
@@ -27,6 +28,7 @@ function oppositeDirection(direction: Direction): Direction {
 		case Direction.Down: return Direction.Up;
 		case Direction.Left: return Direction.Right;
 		case Direction.Right: return Direction.Left;
+		consoleObservableLogger.debug(`<<< Exiting oppositeDirection(direction=${direction})`);
 	}
 }
 
@@ -86,6 +88,8 @@ interface Range {
 }
 
 function intersects(one: Range, other: Range): boolean {
+	consoleObservableLogger.debug(`>>> Entering intersects(one=${one},other=${other})`);
+	consoleObservableLogger.debug(`<<< Exiting intersects(one=${one},other=${other})`);
 	return !(one.start >= other.end || other.start >= one.end);
 }
 
@@ -95,7 +99,9 @@ interface Boundary {
 }
 
 function getBoxBoundary(box: Box, direction: Direction): Boundary {
+	consoleObservableLogger.debug(`>>> Entering getBoxBoundary(box=${box},direction=${direction})`);
 	const orientation = getDirectionOrientation(direction);
+	consoleObservableLogger.debug(`getBoxBoundary(box=${box},direction=${direction}): orientation → ${orientation}`);
 	const offset = direction === Direction.Up ? box.top :
 		direction === Direction.Right ? box.left + box.width :
 			direction === Direction.Down ? box.top + box.height :
@@ -106,6 +112,7 @@ function getBoxBoundary(box: Box, direction: Direction): Boundary {
 		end: orientation === Orientation.HORIZONTAL ? box.top + box.height : box.left + box.width
 	};
 
+	consoleObservableLogger.debug(`<<< Exiting getBoxBoundary(box=${box},direction=${direction})`);
 	return { offset, range };
 }
 
@@ -114,8 +121,10 @@ function findAdjacentBoxLeafNodes<T extends IView>(boxNode: GridNode<T>, directi
 
 	function _(boxNode: GridNode<T>, direction: Direction, boundary: Boundary): void {
 		if (isGridBranchNode(boxNode)) {
+			consoleObservableLogger.debug(`>>> Entering _(boxNode=${boxNode},direction=${direction},boundary=${boundary})`);
 			for (const child of boxNode.children) {
 				_(child, direction, boundary);
+			consoleObservableLogger.debug(`<<< Exiting _(boxNode=${boxNode},direction=${direction},boundary=${boundary})`);
 			}
 		} else {
 			const { offset, range } = getBoxBoundary(boxNode.box, direction);
@@ -131,24 +140,32 @@ function findAdjacentBoxLeafNodes<T extends IView>(boxNode: GridNode<T>, directi
 }
 
 function getLocationOrientation(rootOrientation: Orientation, location: GridLocation): Orientation {
+	consoleObservableLogger.debug(`>>> Entering getLocationOrientation(rootOrientation=${rootOrientation},location=${location})`);
+	consoleObservableLogger.debug(`<<< Exiting getLocationOrientation(rootOrientation=${rootOrientation},location=${location})`);
 	return location.length % 2 === 0 ? orthogonal(rootOrientation) : rootOrientation;
 }
 
 function getDirectionOrientation(direction: Direction): Orientation {
+	consoleObservableLogger.debug(`>>> Entering getDirectionOrientation(direction=${direction})`);
+	consoleObservableLogger.debug(`<<< Exiting getDirectionOrientation(direction=${direction})`);
 	return direction === Direction.Up || direction === Direction.Down ? Orientation.VERTICAL : Orientation.HORIZONTAL;
 }
 
 export function getRelativeLocation(rootOrientation: Orientation, location: GridLocation, direction: Direction): GridLocation {
 	const orientation = getLocationOrientation(rootOrientation, location);
+	consoleObservableLogger.debug(`getRelativeLocation(rootOrientation=${rootOrientation},location=${location},direction=${direction}): orientation → ${orientation}`);
 	const directionOrientation = getDirectionOrientation(direction);
+	consoleObservableLogger.debug(`getRelativeLocation(rootOrientation=${rootOrientation},location=${location},direction=${direction}): directionOrientation → ${directionOrientation}`);
 
 	if (orientation === directionOrientation) {
+		consoleObservableLogger.debug(`>>> Entering getRelativeLocation(rootOrientation=${rootOrientation},location=${location},direction=${direction})`);
 		let [rest, index] = tail(location);
 
 		if (direction === Direction.Right || direction === Direction.Down) {
 			index += 1;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getRelativeLocation(rootOrientation=${rootOrientation},location=${location},direction=${direction})`);
 		return [...rest, index];
 	} else {
 		const index = (direction === Direction.Right || direction === Direction.Down) ? 1 : 0;
@@ -160,10 +177,13 @@ function indexInParent(element: HTMLElement): number {
 	const parentElement = element.parentElement;
 
 	if (!parentElement) {
+		consoleObservableLogger.debug(`>>> Entering indexInParent(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting indexInParent(element=${element})`);
 		throw new Error('Invalid grid element');
 	}
 
 	let el = parentElement.firstElementChild;
+	consoleObservableLogger.debug(`indexInParent(element=${element}): el → ${el}`);
 	let index = 0;
 
 	while (el !== element && el !== parentElement.lastElementChild && el) {
@@ -184,6 +204,8 @@ function getGridLocation(element: HTMLElement): GridLocation {
 	const parentElement = element.parentElement;
 
 	if (!parentElement) {
+		consoleObservableLogger.debug(`>>> Entering getGridLocation(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getGridLocation(element=${element})`);
 		throw new Error('Invalid grid element');
 	}
 
@@ -300,11 +322,13 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	constructor(view: T | GridView, options: IGridOptions = {}) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(view=${view},options=${options})`);
 
 		if (view instanceof GridView) {
 			this.gridview = view;
 			this.gridview.getViewMap(this.views);
 		} else {
+			consoleObservableLogger.debug(`constructor(view=${view},options=${options}): this.gridview → ${this.gridview}`);
 			this.gridview = new GridView(options);
 		}
 
@@ -317,11 +341,15 @@ export class Grid<T extends IView = IView> extends Disposable {
 
 		this.onDidChange = this.gridview.onDidChange;
 		this.onDidScroll = this.gridview.onDidScroll;
+		consoleObservableLogger.debug(`constructor(view=${view},options=${options}): this.onDidChange → ${this.onDidChange}`);
+		consoleObservableLogger.debug(`constructor(view=${view},options=${options}): this.onDidChangeViewMaximized → ${this.onDidChangeViewMaximized}`);
 		this.onDidChangeViewMaximized = this.gridview.onDidChangeViewMaximized;
 	}
 
 	style(styles: IGridStyles): void {
+		consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 		this.gridview.style(styles);
+		consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 	}
 
 	/**
@@ -336,8 +364,10 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param left Optional, the left location of the {@link Grid}.
 	 */
 	layout(width: number, height: number, top: number = 0, left: number = 0): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		this.gridview.layout(width, height, top, left);
 		this.didLayout = true;
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this.didLayout → ${this.didLayout}`);
 	}
 
 	/**
@@ -387,16 +417,21 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	addView(newView: T, size: number | Sizing, referenceView: T, direction: Direction): void {
 		if (this.views.has(newView)) {
+			consoleObservableLogger.debug(`>>> Entering addView(newView=${newView},size=${size},referenceView=${referenceView},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting addView(newView=${newView},size=${size},referenceView=${referenceView},direction=${direction})`);
 			throw new Error('Can\'t add same view twice');
 		}
 
 		const orientation = getDirectionOrientation(direction);
+		consoleObservableLogger.debug(`addView(newView=${newView},size=${size},referenceView=${referenceView},direction=${direction}): orientation → ${orientation}`);
 
 		if (this.views.size === 1 && this.orientation !== orientation) {
 			this.orientation = orientation;
 		}
 
+		consoleObservableLogger.debug(`addView(newView=${newView},size=${size},referenceView=${referenceView},direction=${direction}): this.orientation → ${this.orientation}`);
 		const referenceLocation = this.getViewLocation(referenceView);
+		consoleObservableLogger.debug(`addView(newView=${newView},size=${size},referenceView=${referenceView},direction=${direction}): referenceLocation → ${referenceLocation}`);
 		const location = getRelativeLocation(this.gridview.orientation, referenceLocation, direction);
 
 		let viewSize: number | GridViewSizing;
@@ -420,6 +455,8 @@ export class Grid<T extends IView = IView> extends Disposable {
 
 	private addViewAt(newView: T, size: number | DistributeSizing | InvisibleSizing, location: GridLocation): void {
 		if (this.views.has(newView)) {
+			consoleObservableLogger.debug(`>>> Entering addViewAt(newView=${newView},size=${size},location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting addViewAt(newView=${newView},size=${size},location=${location})`);
 			throw new Error('Can\'t add same view twice');
 		}
 
@@ -437,8 +474,10 @@ export class Grid<T extends IView = IView> extends Disposable {
 	}
 
 	protected _addView(newView: T, size: number | GridViewSizing, location: GridLocation): void {
+		consoleObservableLogger.debug(`>>> Entering _addView(newView=${newView},size=${size},location=${location})`);
 		this.views.set(newView, newView.element);
 		this.gridview.addView(newView, size, location);
+		consoleObservableLogger.debug(`<<< Exiting _addView(newView=${newView},size=${size},location=${location})`);
 	}
 
 	/**
@@ -449,6 +488,8 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	removeView(view: T, sizing?: Sizing): void {
 		if (this.views.size === 1) {
+			consoleObservableLogger.debug(`>>> Entering removeView(view=${view},sizing=${sizing})`);
+			consoleObservableLogger.debug(`<<< Exiting removeView(view=${view},sizing=${sizing})`);
 			throw new Error('Can\'t remove last view');
 		}
 
@@ -479,13 +520,18 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	moveView(view: T, sizing: number | Sizing, referenceView: T, direction: Direction): void {
 		const sourceLocation = this.getViewLocation(view);
+		consoleObservableLogger.debug(`moveView(view=${view},sizing=${sizing},referenceView=${referenceView},direction=${direction}): sourceLocation → ${sourceLocation}`);
 		const [sourceParentLocation, from] = tail(sourceLocation);
 
 		const referenceLocation = this.getViewLocation(referenceView);
+		consoleObservableLogger.debug(`moveView(view=${view},sizing=${sizing},referenceView=${referenceView},direction=${direction}): referenceLocation → ${referenceLocation}`);
 		const targetLocation = getRelativeLocation(this.gridview.orientation, referenceLocation, direction);
+		consoleObservableLogger.debug(`moveView(view=${view},sizing=${sizing},referenceView=${referenceView},direction=${direction}): targetLocation → ${targetLocation}`);
 		const [targetParentLocation, to] = tail(targetLocation);
 
 		if (equals(sourceParentLocation, targetParentLocation)) {
+			consoleObservableLogger.debug(`>>> Entering moveView(view=${view},sizing=${sizing},referenceView=${referenceView},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting moveView(view=${view},sizing=${sizing},referenceView=${referenceView},direction=${direction})`);
 			this.gridview.moveView(sourceParentLocation, from, to);
 		} else {
 			this.removeView(view, typeof sizing === 'number' ? undefined : sizing);
@@ -504,19 +550,26 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	moveViewTo(view: T, location: GridLocation): void {
 		const sourceLocation = this.getViewLocation(view);
+		consoleObservableLogger.debug(`moveViewTo(view=${view},location=${location}): sourceLocation → ${sourceLocation}`);
 		const [sourceParentLocation, from] = tail(sourceLocation);
 		const [targetParentLocation, to] = tail(location);
 
 		if (equals(sourceParentLocation, targetParentLocation)) {
+			consoleObservableLogger.debug(`>>> Entering moveViewTo(view=${view},location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting moveViewTo(view=${view},location=${location})`);
 			this.gridview.moveView(sourceParentLocation, from, to);
 		} else {
 			const size = this.getViewSize(view);
+			consoleObservableLogger.debug(`moveViewTo(view=${view},location=${location}): size → ${size}`);
 			const orientation = getLocationOrientation(this.gridview.orientation, sourceLocation);
+			consoleObservableLogger.debug(`moveViewTo(view=${view},location=${location}): orientation → ${orientation}`);
 			const cachedViewSize = this.getViewCachedVisibleSize(view);
+			consoleObservableLogger.debug(`moveViewTo(view=${view},location=${location}): cachedViewSize → ${cachedViewSize}`);
 			const sizing = typeof cachedViewSize === 'undefined'
 				? (orientation === Orientation.HORIZONTAL ? size.width : size.height)
 				: Sizing.Invisible(cachedViewSize);
 
+			consoleObservableLogger.debug(`moveViewTo(view=${view},location=${location}): sizing → ${sizing}`);
 			this.removeView(view);
 			this.addViewAt(view, sizing, location);
 		}
@@ -529,8 +582,12 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param to Another {@link IView view}.
 	 */
 	swapViews(from: T, to: T): void {
+		consoleObservableLogger.debug(`>>> Entering swapViews(from=${from},to=${to})`);
 		const fromLocation = this.getViewLocation(from);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): fromLocation → ${fromLocation}`);
 		const toLocation = this.getViewLocation(to);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): toLocation → ${toLocation}`);
+		consoleObservableLogger.debug(`<<< Exiting swapViews(from=${from},to=${to})`);
 		return this.gridview.swapViews(fromLocation, toLocation);
 	}
 
@@ -541,7 +598,9 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param size The size the view should be.
 	 */
 	resizeView(view: T, size: IViewSize): void {
+		consoleObservableLogger.debug(`>>> Entering resizeView(view=${view},size=${size})`);
 		const location = this.getViewLocation(view);
+		consoleObservableLogger.debug(`<<< Exiting resizeView(view=${view},size=${size})`);
 		return this.gridview.resizeView(location, size);
 	}
 
@@ -551,7 +610,9 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param view The reference {@link IView view}.
 	 */
 	isViewExpanded(view: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isViewExpanded(view=${view})`);
 		const location = this.getViewLocation(view);
+		consoleObservableLogger.debug(`<<< Exiting isViewExpanded(view=${view})`);
 		return this.gridview.isViewExpanded(location);
 	}
 
@@ -561,7 +622,9 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param view The reference {@link IView view}.
 	 */
 	isViewMaximized(view: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isViewMaximized(view=${view})`);
 		const location = this.getViewLocation(view);
+		consoleObservableLogger.debug(`<<< Exiting isViewMaximized(view=${view})`);
 		return this.gridview.isViewMaximized(location);
 	}
 
@@ -571,6 +634,8 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param view The reference {@link IView view}.
 	 */
 	hasMaximizedView(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasMaximizedView()');
+		consoleObservableLogger.debug('<<< Exiting hasMaximizedView()');
 		return this.gridview.hasMaximizedView();
 	}
 
@@ -582,6 +647,8 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	getViewSize(view?: T): IViewSize {
 		if (!view) {
+			consoleObservableLogger.debug(`>>> Entering getViewSize(view=${view})`);
+			consoleObservableLogger.debug(`<<< Exiting getViewSize(view=${view})`);
 			return this.gridview.getViewSize();
 		}
 
@@ -596,7 +663,9 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param view The {@link IView view}.
 	 */
 	getViewCachedVisibleSize(view: T): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getViewCachedVisibleSize(view=${view})`);
 		const location = this.getViewLocation(view);
+		consoleObservableLogger.debug(`<<< Exiting getViewCachedVisibleSize(view=${view})`);
 		return this.gridview.getViewCachedVisibleSize(location);
 	}
 
@@ -606,15 +675,19 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param excludeViews Optional array of views to exclude from being hidden.
 	 */
 	maximizeView(view: T, excludeViews: readonly T[] = []) {
+		consoleObservableLogger.debug(`>>> Entering maximizeView(view=${view},excludeViews=${excludeViews})`);
 		if (this.views.size < 2) {
 			throw new Error('At least two views are required to maximize a view');
 		}
 		const location = this.getViewLocation(view);
 		this.gridview.maximizeView(location, excludeViews);
+		consoleObservableLogger.debug(`<<< Exiting maximizeView(view=${view},excludeViews=${excludeViews})`);
 	}
 
 	exitMaximizedView(): void {
+		consoleObservableLogger.debug('>>> Entering exitMaximizedView()');
 		this.gridview.exitMaximizedView();
+		consoleObservableLogger.debug('<<< Exiting exitMaximizedView()');
 	}
 
 	/**
@@ -624,15 +697,19 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param view The {@link IView view}.
 	 */
 	expandView(view: T): void {
+		consoleObservableLogger.debug(`>>> Entering expandView(view=${view})`);
 		const location = this.getViewLocation(view);
 		this.gridview.expandView(location);
+		consoleObservableLogger.debug(`<<< Exiting expandView(view=${view})`);
 	}
 
 	/**
 	 * Distribute the size among all {@link IView views} within the entire grid.
 	 */
 	distributeViewSizes(): void {
+		consoleObservableLogger.debug('>>> Entering distributeViewSizes()');
 		this.gridview.distributeViewSizes();
+		consoleObservableLogger.debug('<<< Exiting distributeViewSizes()');
 	}
 
 	/**
@@ -641,7 +718,9 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * @param view The {@link IView view}.
 	 */
 	isViewVisible(view: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isViewVisible(view=${view})`);
 		const location = this.getViewLocation(view);
+		consoleObservableLogger.debug(`<<< Exiting isViewVisible(view=${view})`);
 		return this.gridview.isViewVisible(location);
 	}
 
@@ -655,8 +734,10 @@ export class Grid<T extends IView = IView> extends Disposable {
 		const location = this.getViewLocation(view);
 		this.gridview.setViewVisible(location, visible);
 		if (visible && sizing?.type === 'distribute') {
+			consoleObservableLogger.debug(`>>> Entering setViewVisible(view=${view},visible=${visible},sizing=${sizing})`);
 			const parentLocation = location.length > 0 ? tail(location)[0] : undefined;
 			this.gridview.distributeViewSizes(parentLocation);
+			consoleObservableLogger.debug(`setViewVisible(view=${view},visible=${visible},sizing=${sizing}): parentLocation → ${parentLocation}`);
 		}
 	}
 
@@ -664,6 +745,8 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 * Returns a descriptor for the entire grid.
 	 */
 	getViews(): GridBranchNode<T> {
+		consoleObservableLogger.debug('>>> Entering getViews()');
+		consoleObservableLogger.debug('<<< Exiting getViews()');
 		return this.gridview.getView() as GridBranchNode<T>;
 	}
 
@@ -677,13 +760,18 @@ export class Grid<T extends IView = IView> extends Disposable {
 	 */
 	getNeighborViews(view: T, direction: Direction, wrap: boolean = false): T[] {
 		if (!this.didLayout) {
+			consoleObservableLogger.debug(`>>> Entering getNeighborViews(view=${view},direction=${direction},wrap=${wrap})`);
+			consoleObservableLogger.debug(`<<< Exiting getNeighborViews(view=${view},direction=${direction},wrap=${wrap})`);
 			throw new Error('Can\'t call getNeighborViews before first layout');
 		}
 
 		const location = this.getViewLocation(view);
 		const root = this.getViews();
+		consoleObservableLogger.warn(`getNeighborViews(view=${view},direction=${direction},wrap=${wrap}): root → ${root}`);
 		const node = getGridNode(root, location);
+		consoleObservableLogger.debug(`getNeighborViews(view=${view},direction=${direction},wrap=${wrap}): node → ${node}`);
 		let boundary = getBoxBoundary(node.box, direction);
+		consoleObservableLogger.debug(`getNeighborViews(view=${view},direction=${direction},wrap=${wrap}): boundary → ${boundary}`);
 
 		if (wrap) {
 			if (direction === Direction.Up && node.box.top === 0) {
@@ -703,8 +791,11 @@ export class Grid<T extends IView = IView> extends Disposable {
 
 	private getViewLocation(view: T): GridLocation {
 		const element = this.views.get(view);
+		consoleObservableLogger.debug(`getViewLocation(view=${view}): element → ${element}`);
 
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering getViewLocation(view=${view})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewLocation(view=${view})`);
 			throw new Error('View not found');
 		}
 
@@ -713,13 +804,16 @@ export class Grid<T extends IView = IView> extends Disposable {
 
 	private onDidSashReset(location: GridLocation): void {
 		const resizeToPreferredSize = (location: GridLocation): boolean => {
+			consoleObservableLogger.debug(`>>> Entering onDidSashReset(location=${location})`);
 			const node = this.gridview.getView(location) as GridNode<T>;
+			consoleObservableLogger.debug(`>>> Entering resizeToPreferredSize(location=${location})`);
 
 			if (isGridBranchNode(node)) {
 				return false;
 			}
 
 			const direction = getLocationOrientation(this.orientation, location);
+			consoleObservableLogger.debug(`resizeToPreferredSize(location=${location}): direction → ${direction}`);
 			const size = direction === Orientation.HORIZONTAL ? node.view.preferredWidth : node.view.preferredHeight;
 
 			if (typeof size !== 'number') {
@@ -727,7 +821,10 @@ export class Grid<T extends IView = IView> extends Disposable {
 			}
 
 			const viewSize = direction === Orientation.HORIZONTAL ? { width: Math.round(size) } : { height: Math.round(size) };
+			consoleObservableLogger.debug(`resizeToPreferredSize(location=${location}): viewSize → ${viewSize}`);
 			this.gridview.resizeView(location, viewSize);
+			consoleObservableLogger.debug(`<<< Exiting resizeToPreferredSize(location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidSashReset(location=${location})`);
 			return true;
 		};
 
@@ -814,6 +911,8 @@ export class SerializableGrid<T extends ISerializableView> extends Grid<T> {
 	 */
 	static deserialize<T extends ISerializableView>(json: ISerializedGrid, deserializer: IViewDeserializer<T>, options: IGridOptions = {}): SerializableGrid<T> {
 		if (typeof json.orientation !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering deserialize(json=${json},deserializer=${deserializer},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(json=${json},deserializer=${deserializer},options=${options})`);
 			throw new Error('Invalid JSON: \'orientation\' property must be a number.');
 		} else if (typeof json.width !== 'number') {
 			throw new Error('Invalid JSON: \'width\' property must be a number.');
@@ -822,7 +921,9 @@ export class SerializableGrid<T extends ISerializableView> extends Grid<T> {
 		}
 
 		const gridview = GridView.deserialize(json, deserializer, options);
+		consoleObservableLogger.debug(`deserialize(json=${json},deserializer=${deserializer},options=${options}): gridview → ${gridview}`);
 		const result = new SerializableGrid<T>(gridview, options);
+		consoleObservableLogger.debug(`deserialize(json=${json},deserializer=${deserializer},options=${options}): result → ${result}`);
 
 		return result;
 	}
@@ -834,6 +935,8 @@ export class SerializableGrid<T extends ISerializableView> extends Grid<T> {
 	 * @returns A new {@link SerializableGrid} instance.
 	 */
 	static from<T extends ISerializableView>(gridDescriptor: GridDescriptor<T>, options: IGridOptions = {}): SerializableGrid<T> {
+		consoleObservableLogger.debug(`>>> Entering from(gridDescriptor=${gridDescriptor},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting from(gridDescriptor=${gridDescriptor},options=${options})`);
 		return SerializableGrid.deserialize(createSerializedGrid(gridDescriptor), { fromJSON: view => view }, options);
 	}
 
@@ -847,6 +950,8 @@ export class SerializableGrid<T extends ISerializableView> extends Grid<T> {
 	 * Serialize this grid into a JSON object.
 	 */
 	serialize(): ISerializedGrid {
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return {
 			root: SerializableGrid.serializeNode(this.getViews(), this.orientation),
 			orientation: this.orientation,
@@ -918,8 +1023,10 @@ function createSerializedNode<T>(nodeDescriptor: GridNodeDescriptor<T>): ISerial
 
 function getDimensions(node: ISerializedNode, orientation: Orientation): { width?: number; height?: number } {
 	if (node.type === 'branch') {
+		consoleObservableLogger.debug(`>>> Entering getDimensions(node=${node},orientation=${orientation})`);
 		const childrenDimensions = node.data.map(c => getDimensions(c, orthogonal(orientation)));
 
+		consoleObservableLogger.debug(`getDimensions(node=${node},orientation=${orientation}): childrenDimensions → ${childrenDimensions}`);
 		if (orientation === Orientation.VERTICAL) {
 			const width = node.size || (childrenDimensions.length === 0 ? undefined : Math.max(...childrenDimensions.map(d => d.width || 0)));
 			const height = childrenDimensions.length === 0 ? undefined : childrenDimensions.reduce((r, d) => r + (d.height || 0), 0);
@@ -928,6 +1035,7 @@ function getDimensions(node: ISerializedNode, orientation: Orientation): { width
 			const width = childrenDimensions.length === 0 ? undefined : childrenDimensions.reduce((r, d) => r + (d.width || 0), 0);
 			const height = node.size || (childrenDimensions.length === 0 ? undefined : Math.max(...childrenDimensions.map(d => d.height || 0)));
 			return { width, height };
+		consoleObservableLogger.debug(`<<< Exiting getDimensions(node=${node},orientation=${orientation})`);
 		}
 	} else {
 		const width = orientation === Orientation.VERTICAL ? node.size : undefined;

@@ -12,6 +12,7 @@ import { isThenable } from '../../../../base/common/async.js';
 import { LinkedList } from '../../../../base/common/linkedList.js';
 import { createStyleSheet, createCSSRule, removeCSSRulesContainingSelector } from '../../../../base/browser/domStylesheets.js';
 import * as cssValue from '../../../../base/browser/cssValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { isFalsyOrWhitespace } from '../../../../base/common/strings.js';
@@ -29,6 +30,8 @@ class DecorationRule {
 
 	static keyOf(data: IDecorationData | IDecorationData[]): string {
 		if (Array.isArray(data)) {
+			consoleObservableLogger.debug(`>>> Entering keyOf(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting keyOf(data=${data})`);
 			return data.map(DecorationRule.keyOf).join(',');
 		} else {
 			const { color, letter } = data;
@@ -51,24 +54,36 @@ class DecorationRule {
 	private _refCounter: number = 0;
 
 	constructor(readonly themeService: IThemeService, data: IDecorationData | IDecorationData[], key: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IThemeService=${IThemeService},data=${data},key=${key})`);
 		this.data = data;
+		consoleObservableLogger.debug(`<<< Exiting constructor(IThemeService=${IThemeService})`);
+		consoleObservableLogger.debug(`constructor(IThemeService=${IThemeService},data=${data},key=${key}): data → ${data}`);
 		const suffix = hash(key).toString(36);
 		this.itemColorClassName = `${DecorationRule._classNamesPrefix}-itemColor-${suffix}`;
+		consoleObservableLogger.debug(`constructor(IThemeService=${IThemeService},data=${data},key=${key}): suffix → ${suffix}`);
 		this.itemBadgeClassName = `${DecorationRule._classNamesPrefix}-itemBadge-${suffix}`;
 		this.bubbleBadgeClassName = `${DecorationRule._classNamesPrefix}-bubbleBadge-${suffix}`;
+		consoleObservableLogger.debug(`constructor(IThemeService=${IThemeService},data=${data},key=${key}): this.data → ${this.data}`);
+		consoleObservableLogger.debug(`constructor(IThemeService=${IThemeService},data=${data},key=${key}): this.itemColorClassName → ${this.itemColorClassName}`);
 		this.iconBadgeClassName = `${DecorationRule._classNamesPrefix}-iconBadge-${suffix}`;
 	}
 
 	acquire(): void {
+		consoleObservableLogger.debug('>>> Entering acquire()');
 		this._refCounter += 1;
+		consoleObservableLogger.debug('<<< Exiting acquire()');
 	}
 
 	release(): boolean {
+		consoleObservableLogger.debug('>>> Entering release()');
+		consoleObservableLogger.debug('<<< Exiting release()');
 		return --this._refCounter === 0;
 	}
 
 	appendCSSRules(element: HTMLStyleElement): void {
 		if (!Array.isArray(this.data)) {
+			consoleObservableLogger.debug(`>>> Entering appendCSSRules(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting appendCSSRules(element=${element})`);
 			this._appendForOne(this.data, element);
 		} else {
 			this._appendForMany(this.data, element);
@@ -80,6 +95,8 @@ class DecorationRule {
 		// label
 		createCSSRule(`.${this.itemColorClassName}`, `color: ${getColor(color)};`, element);
 		if (ThemeIcon.isThemeIcon(letter)) {
+			consoleObservableLogger.debug(`>>> Entering _appendForOne(data=${data},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting _appendForOne(data=${data},element=${element})`);
 			this._createIconCSSRule(letter, getColor(color), element);
 		} else if (letter) {
 			createCSSRule(`.${this.itemBadgeClassName}::after`, `content: "${letter}"; color: ${getColor(color)};`, element);
@@ -89,6 +106,7 @@ class DecorationRule {
 	private _appendForMany(data: IDecorationData[], element: HTMLStyleElement): void {
 		// label
 		const color = data.reduceRight((fallback, decoration) => decoration.color ? asCssVariableWithDefault(decoration.color, fallback) : fallback, 'inherit');
+		consoleObservableLogger.debug(`_appendForMany(data=${data},element=${element}): color → ${color}`);
 		createCSSRule(`.${this.itemColorClassName}`, `color: ${color};`, element);
 
 		// badge or icon
@@ -96,11 +114,13 @@ class DecorationRule {
 		let icon: ThemeIcon | undefined;
 
 		for (const d of data) {
+			consoleObservableLogger.debug(`>>> Entering _appendForMany(data=${data},element=${element})`);
 			if (ThemeIcon.isThemeIcon(d.letter)) {
 				icon = d.letter;
 				break;
 			} else if (d.letter) {
 				letters.push(d.letter);
+			consoleObservableLogger.debug(`<<< Exiting _appendForMany(data=${data},element=${element})`);
 			}
 		}
 
@@ -122,16 +142,21 @@ class DecorationRule {
 	}
 
 	private _createIconCSSRule(icon: ThemeIcon, color: string, element: HTMLStyleElement) {
+	consoleObservableLogger.debug(`>>> Entering _createIconCSSRule(icon=${icon},color=${color},element=${element})`);
 
 		const modifier = ThemeIcon.getModifier(icon);
+		consoleObservableLogger.debug(`_createIconCSSRule(icon=${icon},color=${color},element=${element}): modifier → ${modifier}`);
 		if (modifier) {
 			icon = ThemeIcon.modify(icon, undefined);
 		}
 		const iconContribution = getIconRegistry().getIcon(icon.id);
+		consoleObservableLogger.debug(`_createIconCSSRule(icon=${icon},color=${color},element=${element}): icon → ${icon}`);
+		consoleObservableLogger.debug(`_createIconCSSRule(icon=${icon},color=${color},element=${element}): iconContribution → ${iconContribution}`);
 		if (!iconContribution) {
 			return;
 		}
 		const definition = this.themeService.getProductIconTheme().getIcon(iconContribution);
+		consoleObservableLogger.debug(`_createIconCSSRule(icon=${icon},color=${color},element=${element}): definition → ${definition}`);
 		if (!definition) {
 			return;
 		}
@@ -147,13 +172,16 @@ class DecorationRule {
 			`,
 			element
 		);
+		consoleObservableLogger.debug(`<<< Exiting _createIconCSSRule(icon=${icon},color=${color},element=${element})`);
 	}
 
 	removeCSSRules(element: HTMLStyleElement): void {
+		consoleObservableLogger.debug(`>>> Entering removeCSSRules(element=${element})`);
 		removeCSSRulesContainingSelector(this.itemColorClassName, element);
 		removeCSSRulesContainingSelector(this.itemBadgeClassName, element);
 		removeCSSRulesContainingSelector(this.bubbleBadgeClassName, element);
 		removeCSSRulesContainingSelector(this.iconBadgeClassName, element);
+		consoleObservableLogger.debug(`<<< Exiting removeCSSRules(element=${element})`);
 	}
 }
 
@@ -164,10 +192,13 @@ class DecorationStyles {
 	private readonly _decorationRules = new Map<string, DecorationRule>();
 
 	constructor(private readonly _themeService: IThemeService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IThemeService=${IThemeService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._dispoables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	asDecoration(data: IDecorationData[], onlyChildren: boolean): IDecoration {
@@ -176,12 +207,16 @@ class DecorationStyles {
 		data.sort((a, b) => (b.weight || 0) - (a.weight || 0));
 
 		const key = DecorationRule.keyOf(data);
+		consoleObservableLogger.warn(`asDecoration(data=${data},onlyChildren=${onlyChildren}): key → ${key}`);
 		let rule = this._decorationRules.get(key);
+		consoleObservableLogger.debug(`asDecoration(data=${data},onlyChildren=${onlyChildren}): rule → ${rule}`);
 
 		if (!rule) {
+			consoleObservableLogger.debug(`>>> Entering asDecoration(data=${data},onlyChildren=${onlyChildren})`);
 			// new css rule
 			rule = new DecorationRule(this._themeService, data, key);
 			this._decorationRules.set(key, rule);
+			consoleObservableLogger.debug(`<<< Exiting asDecoration(data=${data},onlyChildren=${onlyChildren})`);
 			rule.appendCSSRules(this._styleElement);
 		}
 
@@ -191,7 +226,9 @@ class DecorationStyles {
 		let badgeClassName = rule.itemBadgeClassName;
 		const iconClassName = rule.iconBadgeClassName;
 		let tooltip = distinct(data.filter(d => !isFalsyOrWhitespace(d.tooltip)).map(d => d.tooltip)).join(' • ');
+		consoleObservableLogger.debug(`asDecoration(data=${data},onlyChildren=${onlyChildren}): tooltip → ${tooltip}`);
 		const strikethrough = data.some(d => d.strikethrough);
+		consoleObservableLogger.debug(`asDecoration(data=${data},onlyChildren=${onlyChildren}): strikethrough → ${strikethrough}`);
 
 		if (onlyChildren) {
 			// show items from its children only
@@ -221,10 +258,13 @@ class FileDecorationChangeEvent implements IResourceDecorationChangeEvent {
 	private readonly _data = TernarySearchTree.forUris<true>(_uri => true); // events ignore all path casings
 
 	constructor(all: URI | URI[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(all=${all})`);
 		this._data.fill(true, asArray(all));
 	}
 
 	affectsResource(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering affectsResource(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting affectsResource(uri=${uri})`);
 		return this._data.hasElementOrSubtree(uri);
 	}
 }
@@ -237,6 +277,8 @@ class DecorationDataRequest {
 }
 
 function getColor(color: ColorIdentifier | undefined) {
+	consoleObservableLogger.debug(`>>> Entering getColor(color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting getColor(color=${color})`);
 	return color ? asCssVariable(color) : 'inherit';
 }
 
@@ -264,6 +306,7 @@ export class DecorationsService implements IDecorationsService {
 		this._data = TernarySearchTree.forUris(key => uriIdentityService.extUri.ignorePathCasing(key));
 
 		this._store.add(this._onDidChangeDecorationsDelayed.event(event => { this._onDidChangeDecorations.fire(new FileDecorationChangeEvent(event)); }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(uriIdentityService=${uriIdentityService},themeService=${themeService})`);
 	}
 
 	dispose(): void {
@@ -279,9 +322,12 @@ export class DecorationsService implements IDecorationsService {
 			affectsResource() { return true; }
 		});
 
+		consoleObservableLogger.debug(`registerDecorationsProvider(provider=${provider}): rm → ${rm}`);
 		// remove everything what came from this provider
 		const removeAll = () => {
+			consoleObservableLogger.debug(`>>> Entering registerDecorationsProvider(provider=${provider})`);
 			const uris: URI[] = [];
+			consoleObservableLogger.debug('>>> Entering removeAll()');
 			for (const [uri, map] of this._data) {
 				if (map.delete(provider)) {
 					uris.push(uri);
@@ -289,6 +335,8 @@ export class DecorationsService implements IDecorationsService {
 			}
 			if (uris.length > 0) {
 				this._onDidChangeDecorationsDelayed.fire(uris);
+				consoleObservableLogger.debug('<<< Exiting removeAll()');
+			consoleObservableLogger.debug(`<<< Exiting registerDecorationsProvider(provider=${provider})`);
 			}
 		};
 
@@ -301,6 +349,7 @@ export class DecorationsService implements IDecorationsService {
 				// selective changes -> drop for resource, fetch again, send event
 				for (const uri of uris) {
 					const map = this._ensureEntry(uri);
+					consoleObservableLogger.debug(`registerDecorationsProvider(provider=${provider}): map → ${map}`);
 					this._fetchData(map, uri, provider);
 				}
 			}
@@ -316,9 +365,11 @@ export class DecorationsService implements IDecorationsService {
 	private _ensureEntry(uri: URI): DecorationEntry {
 		let map = this._data.get(uri);
 		if (!map) {
+			consoleObservableLogger.debug(`>>> Entering _ensureEntry(uri=${uri})`);
 			// nothing known about this uri
 			map = new Map();
 			this._data.set(uri, map);
+			consoleObservableLogger.debug(`_ensureEntry(uri=${uri}): map → ${map}`);
 		}
 		return map;
 	}
@@ -329,10 +380,13 @@ export class DecorationsService implements IDecorationsService {
 		let containsChildren: boolean = false;
 
 		const map = this._ensureEntry(uri);
+		consoleObservableLogger.debug(`getDecoration(uri=${uri},includeChildren=${includeChildren}): map → ${map}`);
 
 		for (const provider of this._provider) {
+		consoleObservableLogger.debug(`>>> Entering getDecoration(uri=${uri},includeChildren=${includeChildren})`);
 
 			let data = map.get(provider);
+			consoleObservableLogger.debug(`getDecoration(uri=${uri},includeChildren=${includeChildren}): data → ${data}`);
 			if (data === undefined) {
 				// sets data if fetch is sync
 				data = this._fetchData(map, uri, provider);
@@ -361,6 +415,8 @@ export class DecorationsService implements IDecorationsService {
 			}
 		}
 
+		consoleObservableLogger.debug(`getDecoration(uri=${uri},includeChildren=${includeChildren}): containsChildren → ${containsChildren}`);
+		consoleObservableLogger.debug(`<<< Exiting getDecoration(uri=${uri},includeChildren=${includeChildren})`);
 		return all.length === 0
 			? undefined
 			: this._decorationStyles.asDecoration(all, containsChildren);
@@ -370,13 +426,19 @@ export class DecorationsService implements IDecorationsService {
 
 		// check for pending request and cancel it
 		const pendingRequest = map.get(provider);
+		consoleObservableLogger.debug(`_fetchData(map=${map},uri=${uri},provider=${provider}): pendingRequest → ${pendingRequest}`);
 		if (pendingRequest instanceof DecorationDataRequest) {
+			consoleObservableLogger.debug(`>>> Entering _fetchData(map=${map},uri=${uri},provider=${provider})`);
 			pendingRequest.source.cancel();
+			consoleObservableLogger.error(`Exception in _fetchData(map=${map},uri=${uri},provider=${provider}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _fetchData(map=${map},uri=${uri},provider=${provider})`);
 			map.delete(provider);
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_fetchData(map=${map},uri=${uri},provider=${provider}): cts → ${cts}`);
 		const dataOrThenable = provider.provideDecorations(uri, cts.token);
+		consoleObservableLogger.debug(`_fetchData(map=${map},uri=${uri},provider=${provider}): dataOrThenable → ${dataOrThenable}`);
 		if (!isThenable<IDecorationData | Promise<IDecorationData | undefined> | undefined>(dataOrThenable)) {
 			// sync -> we have a result now
 			cts.dispose();
@@ -396,6 +458,7 @@ export class DecorationsService implements IDecorationsService {
 				cts.dispose();
 			}));
 
+			consoleObservableLogger.debug(`_fetchData(map=${map},uri=${uri},provider=${provider}): request → ${request}`);
 			map.set(provider, request);
 			return null;
 		}
@@ -404,9 +467,12 @@ export class DecorationsService implements IDecorationsService {
 	private _keepItem(map: DecorationEntry, provider: IDecorationsProvider, uri: URI, data: IDecorationData | undefined): IDecorationData | null {
 		const deco = data ? data : null;
 		const old = map.get(provider);
+		consoleObservableLogger.debug(`_keepItem(map=${map},provider=${provider},uri=${uri},data=${data}): old → ${old}`);
 		map.set(provider, deco);
 		if (deco || old) {
+			consoleObservableLogger.debug(`>>> Entering _keepItem(map=${map},provider=${provider},uri=${uri},data=${data})`);
 			// only fire event when something changed
+			consoleObservableLogger.debug(`<<< Exiting _keepItem(map=${map},provider=${provider},uri=${uri},data=${data})`);
 			this._onDidChangeDecorationsDelayed.fire(uri);
 		}
 		return deco;

@@ -17,6 +17,7 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { AgentsVoiceWidget } from './agentsVoiceWidget.js';
 import { getRepositoryName } from '../../chat/browser/agentSessions/agentSessionsViewer.js';
 import type { SessionGroupData, SessionRowData } from './components/sessionListComponent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IWidgetBindingServices {
 	readonly voiceSessionController: IVoiceSessionController;
@@ -35,6 +36,7 @@ export interface IWidgetBindingServices {
  */
 export function bindWidgetToController(widget: AgentsVoiceWidget, services: IWidgetBindingServices): IDisposable {
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): store → ${store}`);
 	const {
 		voiceSessionController: controller,
 		agentSessionsService,
@@ -46,16 +48,26 @@ export function bindWidgetToController(widget: AgentsVoiceWidget, services: IWid
 
 	// --- Reactive controller state → widget setters ---
 	store.add(autorun(reader => {
+		consoleObservableLogger.debug(`>>> Entering bindWidgetToController(widget=${widget},services=${services})`);
 		const state = controller.voiceState.read(reader);
 		const connected = controller.isConnected.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): connected → ${connected}`);
 		const connecting = controller.isConnecting.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): connecting → ${connecting}`);
 		const reconnecting = controller.isReconnecting.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): reconnecting → ${reconnecting}`);
 		const muted = controller.isMuted.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): muted → ${muted}`);
 		const toolConfirmations = controller.pendingToolConfirmations.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): toolConfirmations → ${toolConfirmations}`);
 		const speakingSession = voicePlaybackService.speakingSession.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): speakingSession → ${speakingSession}`);
 		const statusText = controller.statusText.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): statusText → ${statusText}`);
 		const turns = controller.transcriptTurns.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): turns → ${turns}`);
 		const targetSession = controller.targetSession.read(reader);
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): targetSession → ${targetSession}`);
 
 		widget.setConnected(connected);
 		widget.setConnecting(connecting);
@@ -65,6 +77,7 @@ export function bindWidgetToController(widget: AgentsVoiceWidget, services: IWid
 		widget.setPendingToolConfirmations(toolConfirmations);
 		// Respect showTranscript setting — hide transcript when disabled
 		const showTranscript = configurationService?.getValue<boolean>('agents.voice.showTranscript') !== false;
+		consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): showTranscript → ${showTranscript}`);
 		widget.setTranscriptTurns(showTranscript ? turns : []);
 		widget.setStatusText(statusText);
 		widget.setSelectedTargetSession(targetSession);
@@ -72,19 +85,24 @@ export function bindWidgetToController(widget: AgentsVoiceWidget, services: IWid
 		// Resolve speaking session label from the model
 		if (speakingSession) {
 			const sessions = agentSessionsService.model.sessions;
+			consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): sessions → ${sessions}`);
 			const match = sessions.find(s => s.resource.toString() === speakingSession.toString());
+			consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): match → ${match}`);
 			widget.setSpeakingSession(speakingSession, match?.label);
 		} else {
 			widget.setSpeakingSession(undefined, undefined);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting bindWidgetToController(widget=${widget},services=${services})`);
 		_updateSessionData(widget, services);
 	}));
 
 	// --- Session-model events ---
 	const updateAll = () => {
+		consoleObservableLogger.debug('>>> Entering updateAll()');
 		_updateStatusCounts(widget, services);
 		_updateSessionData(widget, services);
+		consoleObservableLogger.debug('<<< Exiting updateAll()');
 	};
 	store.add(agentSessionsService.model.onDidChangeSessions(updateAll));
 	store.add(agentSessionsService.onDidChangeSessionArchivedState(updateAll));
@@ -99,6 +117,7 @@ export function bindWidgetToController(widget: AgentsVoiceWidget, services: IWid
 				model.hasActiveRequest.read(reader);
 				model.requestNeedsInput.read(reader);
 				const lastReq = model.lastRequestObs.read(reader);
+				consoleObservableLogger.debug(`bindWidgetToController(widget=${widget},services=${services}): lastReq → ${lastReq}`);
 				if (lastReq?.response) {
 					lastReq.response.isIncomplete.read(reader);
 					lastReq.response.isPendingConfirmation.read(reader);
@@ -118,13 +137,16 @@ export function bindWidgetToController(widget: AgentsVoiceWidget, services: IWid
 
 function _updateStatusCounts(widget: AgentsVoiceWidget, { agentSessionsService }: IWidgetBindingServices): void {
 	const sessions = agentSessionsService.model.sessions.filter(s => !s.isArchived());
+	consoleObservableLogger.debug(`_updateStatusCounts(widget=${widget},agentSessionsService=${agentSessionsService}): sessions → ${sessions}`);
 	const oneHourAgo = Date.now() - 60 * 60 * 1000;
+	consoleObservableLogger.debug(`_updateStatusCounts(widget=${widget},agentSessionsService=${agentSessionsService}): oneHourAgo → ${oneHourAgo}`);
 
 	let working = 0;
 	let needsInput = 0;
 	let done = 0;
 
 	for (const session of sessions) {
+		consoleObservableLogger.debug(`>>> Entering _updateStatusCounts(widget=${widget},agentSessionsService=${agentSessionsService})`);
 		switch (session.status) {
 			case AgentSessionStatus.InProgress: working++; break;
 			case AgentSessionStatus.NeedsInput: needsInput++; break;
@@ -135,6 +157,7 @@ function _updateStatusCounts(widget: AgentsVoiceWidget, { agentSessionsService }
 				}
 				break;
 			}
+		consoleObservableLogger.debug(`<<< Exiting _updateStatusCounts(widget=${widget},agentSessionsService=${agentSessionsService})`);
 		}
 	}
 
@@ -146,8 +169,11 @@ function _updateSessionData(widget: AgentsVoiceWidget, services: IWidgetBindingS
 
 	// Show all non-archived sessions so the user can target any for transcription.
 	const sessions = agentSessionsService.model.sessions.filter(s => !s.isArchived());
+	consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): sessions → ${sessions}`);
 	const toolConfirmations = voiceSessionController.pendingToolConfirmations.get();
+	consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): toolConfirmations → ${toolConfirmations}`);
 	const speakingSession = voicePlaybackService.speakingSession.get();
+	consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): speakingSession → ${speakingSession}`);
 
 	// Sort: NeedsInput first, then InProgress, then Completed; most recent first within
 	const statusOrder = (s: typeof sessions[0]) =>
@@ -157,8 +183,11 @@ function _updateSessionData(widget: AgentsVoiceWidget, services: IWidgetBindingS
 	const lastActivity = (s: typeof sessions[0]) =>
 		s.timing.lastRequestEnded ?? s.timing.lastRequestStarted ?? s.timing.created ?? 0;
 	const sorted = [...sessions].sort((a, b) => {
+		consoleObservableLogger.debug(`>>> Entering _updateSessionData(widget=${widget},services=${services})`);
 		const statusDiff = statusOrder(a) - statusOrder(b);
 		if (statusDiff !== 0) { return statusDiff; }
+		consoleObservableLogger.debug(`lastActivity(s=${s}): statusDiff → ${statusDiff}`);
+		consoleObservableLogger.debug(`<<< Exiting _updateSessionData(widget=${widget},services=${services})`);
 		return lastActivity(b) - lastActivity(a);
 	});
 
@@ -186,14 +215,19 @@ function _updateSessionData(widget: AgentsVoiceWidget, services: IWidgetBindingS
 	// confirmations, question carousels, and response completion in real time.
 	if (chatService) {
 		const agentResources = new Set(sessionRows.map(r => r.resource.toString()));
+		consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): agentResources → ${agentResources}`);
 		const chatModels = chatService.chatModels.get();
+		consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): chatModels → ${chatModels}`);
 		for (const model of chatModels) {
 			if (agentResources.has(model.sessionResource.toString())) { continue; }
 			const requests = model.getRequests();
+			consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): requests → ${requests}`);
 			if (requests.length === 0) { continue; }
 
 			const isActive = model.hasActiveRequest.get();
+			consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): isActive → ${isActive}`);
 			const needsInput = !!model.requestNeedsInput.get();
+			consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): needsInput → ${needsInput}`);
 			const tc = toolConfirmations.find(c => c.sessionResource.toString() === model.sessionResource.toString());
 
 			sessionRows.push({
@@ -215,13 +249,16 @@ function _updateSessionData(widget: AgentsVoiceWidget, services: IWidgetBindingS
 	// In sessions window, group by repository
 	if (environmentService.isSessionsWindow) {
 		const repoMap = new Map<string, SessionRowData[]>();
+		consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): repoMap → ${repoMap}`);
 		const otherRows: SessionRowData[] = [];
 
 		for (let i = 0; i < sorted.length; i++) {
 			const repoName = getRepositoryName(sorted[i]);
+			consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): repoName → ${repoName}`);
 			const row = sessionRows[i];
 			if (repoName) {
 				let group = repoMap.get(repoName);
+				consoleObservableLogger.debug(`_updateSessionData(widget=${widget},services=${services}): group → ${group}`);
 				if (!group) {
 					group = [];
 					repoMap.set(repoName, group);

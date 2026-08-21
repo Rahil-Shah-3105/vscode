@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,14 +34,20 @@ export class GettingStartedDetailsRenderer {
 
 	async renderMarkdown(path: URI, base: URI): Promise<string> {
 		const content = await this.readAndCacheStepMarkdown(path, base);
+		consoleObservableLogger.debug(`renderMarkdown(path=${path},base=${base}): content → ${content}`);
 		const nonce = generateUuid();
 		const colorMap = TokenizationRegistry.getColorMap();
+		consoleObservableLogger.debug(`renderMarkdown(path=${path},base=${base}): colorMap → ${colorMap}`);
 
 		const css = colorMap ? generateTokensCSSForColorMap(colorMap) : '';
+		consoleObservableLogger.debug(`renderMarkdown(path=${path},base=${base}): css → ${css}`);
 
 		const inDev = document.location.protocol === 'http:';
+		consoleObservableLogger.debug(`renderMarkdown(path=${path},base=${base}): inDev → ${inDev}`);
 		const imgSrcCsp = inDev ? 'img-src https: data: http:' : 'img-src https: data:';
+		consoleObservableLogger.debug(`renderMarkdown(path=${path},base=${base}): imgSrcCsp → ${imgSrcCsp}`);
 
+		consoleObservableLogger.debug(`>>> Entering renderMarkdown(path=${path},base=${base})`);
 		return `<!DOCTYPE html>
 		<html>
 			<head>
@@ -167,12 +174,16 @@ export class GettingStartedDetailsRenderer {
 				});
 		</script>
 		</html>`;
+		consoleObservableLogger.debug(`renderMarkdown(path=${path},base=${base}): element.onload → ${element.onload}`);
 	}
 
 	async renderSVG(path: URI): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering renderSVG(path=${path})`);
 		const content = await this.readAndCacheSVGFile(path);
+		consoleObservableLogger.debug(`renderSVG(path=${path}): content → ${content}`);
 		const nonce = generateUuid();
 		const colorMap = TokenizationRegistry.getColorMap();
+		consoleObservableLogger.debug(`renderSVG(path=${path}): colorMap → ${colorMap}`);
 
 		const css = colorMap ? generateTokensCSSForColorMap(colorMap) : '';
 		return `<!DOCTYPE html>
@@ -199,9 +210,11 @@ export class GettingStartedDetailsRenderer {
 				${content}
 			</body>
 		</html>`;
+		consoleObservableLogger.debug(`renderSVG(path=${path}): css → ${css}`);
 	}
 
 	async renderVideo(path: URI, poster?: URI, description?: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering renderVideo(path=${path},poster=${poster},description=${description})`);
 		const nonce = generateUuid();
 
 		return `<!DOCTYPE html>
@@ -223,18 +236,22 @@ export class GettingStartedDetailsRenderer {
 				</video>
 			</body>
 		</html>`;
+		consoleObservableLogger.debug(`<<< Exiting renderVideo(path=${path},poster=${poster},description=${description})`);
 	}
 
 	private async readAndCacheSVGFile(path: URI): Promise<string> {
 		if (!this.svgCache.has(path)) {
+			consoleObservableLogger.debug(`>>> Entering readAndCacheSVGFile(path=${path})`);
 			const contents = await this.readContentsOfPath(path, false);
 			this.svgCache.set(path, contents);
+			consoleObservableLogger.debug(`readAndCacheSVGFile(path=${path}): contents → ${contents}`);
 		}
 		return assertReturnsDefined(this.svgCache.get(path));
 	}
 
 	private async readAndCacheStepMarkdown(path: URI, base: URI): Promise<TrustedHTML> {
 		if (!this.mdCache.has(path)) {
+			consoleObservableLogger.debug(`>>> Entering readAndCacheStepMarkdown(path=${path},base=${base})`);
 			const contents = await this.readContentsOfPath(path);
 			const markdownContents = await renderMarkdownDocument(transformUris(contents, base), this.extensionService, this.languageService, {
 				sanitizerConfig: {
@@ -260,6 +277,7 @@ export class GettingStartedDetailsRenderer {
 				}
 			});
 			this.mdCache.set(path, markdownContents);
+			consoleObservableLogger.debug(`readAndCacheStepMarkdown(path=${path},base=${base}): contents → ${contents}`);
 		}
 		return assertReturnsDefined(this.mdCache.get(path));
 	}
@@ -267,24 +285,33 @@ export class GettingStartedDetailsRenderer {
 	private async readContentsOfPath(path: URI, useModuleId = true): Promise<string> {
 		try {
 			const moduleId = JSON.parse(path.query).moduleId;
+			consoleObservableLogger.debug(`readContentsOfPath(path=${path},useModuleId=${useModuleId}): moduleId → ${moduleId}`);
 			if (useModuleId && moduleId) {
+				consoleObservableLogger.debug(`>>> Entering readContentsOfPath(path=${path},useModuleId=${useModuleId})`);
 				const contents = await new Promise<string>((resolve, reject) => {
 					const provider = gettingStartedContentRegistry.getProvider(moduleId);
+					consoleObservableLogger.debug(`readContentsOfPath(path=${path},useModuleId=${useModuleId}): provider → ${provider}`);
 					if (!provider) {
 						reject(`Getting started: no provider registered for ${moduleId}`);
 					} else {
 						resolve(provider());
 					}
 				});
+				consoleObservableLogger.debug(`readContentsOfPath(path=${path},useModuleId=${useModuleId}): contents → ${contents}`);
+				consoleObservableLogger.error(`Exception in readContentsOfPath(path=${path},useModuleId=${useModuleId}): ${(e as Error).message}`, e);
+				consoleObservableLogger.debug(`<<< Exiting readContentsOfPath(path=${path},useModuleId=${useModuleId})`);
 				return contents;
 			}
 		} catch { }
 
 		try {
 			const localizedPath = path.with({ path: path.path.replace(/\.md$/, `.nls.${language}.md`) });
+			consoleObservableLogger.debug(`readContentsOfPath(path=${path},useModuleId=${useModuleId}): localizedPath → ${localizedPath}`);
 
 			const generalizedLocale = language?.replace(/-.*$/, '');
+			consoleObservableLogger.debug(`readContentsOfPath(path=${path},useModuleId=${useModuleId}): generalizedLocale → ${generalizedLocale}`);
 			const generalizedLocalizedPath = path.with({ path: path.path.replace(/\.md$/, `.nls.${generalizedLocale}.md`) });
+			consoleObservableLogger.debug(`readContentsOfPath(path=${path},useModuleId=${useModuleId}): generalizedLocalizedPath → ${generalizedLocalizedPath}`);
 
 			const fileExists = (file: URI) => this.fileService
 				.stat(file)
@@ -312,7 +339,9 @@ export class GettingStartedDetailsRenderer {
 }
 
 const transformUri = (src: string, base: URI) => {
+	consoleObservableLogger.debug(`>>> Entering transformUri(src=${src},base=${base})`);
 	const path = joinPath(base, src);
+	consoleObservableLogger.debug(`transformUri(src=${src},base=${base}): path → ${path}`);
 	return asWebviewUri(path).toString(true);
 };
 

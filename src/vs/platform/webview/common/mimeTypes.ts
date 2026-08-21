@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ const webviewMimeTypes = new Map([
 ]);
 
 export function getWebviewContentMimeType(resource: URI): string {
+	consoleObservableLogger.debug(`>>> Entering getWebviewContentMimeType(resource=${resource})`);
 	const ext = extname(resource.fsPath).toLowerCase();
+	consoleObservableLogger.debug(`getWebviewContentMimeType(resource=${resource}): ext → ${ext}`);
 	return webviewMimeTypes.get(ext) || getMediaMime(resource.fsPath) || Mimes.unknown;
 }

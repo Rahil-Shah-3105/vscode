@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ function _memoize(fn: Function, key: string): Function {
 	const memoizeKey = `$memoize$${key}`;
 
 	return function (this: any, ...args: any[]) {
+	logger.debug(`>>> Entering _memoize(fn=${fn},key=${key})`);
 		if (!this.hasOwnProperty(memoizeKey)) {
 			Object.defineProperty(this, memoizeKey, {
 				configurable: false,
@@ -29,7 +31,10 @@ function _memoize(fn: Function, key: string): Function {
 				value: fn.apply(this, args)
 			});
 		}
+		logger.debug(`>>> Entering function(this=${this},args=${args})`);
 
+		logger.debug(`<<< Exiting _memoize(fn=${fn},key=${key})`);
+		logger.debug(`<<< Exiting function(this=${this},args=${args})`);
 		return this[memoizeKey];
 	};
 }
@@ -41,6 +46,7 @@ function _throttle<T>(fn: Function, key: string): Function {
 	const nextKey = `$throttle$next$${key}`;
 
 	const trigger = function (this: any, ...args: any[]) {
+		logger.debug(`>>> Entering trigger(this=${this},args=${args})`);
 		if (this[nextKey]) {
 			return this[nextKey];
 		}
@@ -59,6 +65,7 @@ function _throttle<T>(fn: Function, key: string): Function {
 		const clear = () => this[currentKey] = undefined;
 		done(this[currentKey]).then(clear, clear);
 
+		logger.debug(`<<< Exiting trigger(this=${this},args=${args})`);
 		return this[currentKey];
 	};
 
@@ -71,9 +78,11 @@ function _sequentialize(fn: Function, key: string): Function {
 	const currentKey = `__$sequence$${key}`;
 
 	return function (this: any, ...args: any[]) {
+	logger.debug(`>>> Entering _sequentialize(fn=${fn},key=${key})`);
 		const currentPromise = this[currentKey] as Promise<any> || Promise.resolve(null);
 		const run = async () => await fn.apply(this, args);
 		this[currentKey] = currentPromise.then(run, run);
+		logger.debug(`<<< Exiting _sequentialize(fn=${fn},key=${key})`);
 		return this[currentKey];
 	};
 }
@@ -82,7 +91,9 @@ export const sequentialize = decorate(_sequentialize);
 
 export function debounce(delay: number): Function {
 	return decorate((fn, key) => {
+	logger.debug(`>>> Entering debounce(delay=${delay})`);
 		const timerKey = `$debounce$${key}`;
+		logger.debug(`<<< Exiting debounce(delay=${delay})`);
 
 		return function (this: any, ...args: any[]) {
 			clearTimeout(this[timerKey]);

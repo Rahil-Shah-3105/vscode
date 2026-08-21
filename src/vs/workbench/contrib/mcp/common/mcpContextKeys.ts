@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,14 +41,19 @@ export class McpContextKeysController extends Disposable implements IWorkbenchCo
 		super();
 
 		const ctxServerCount = McpContextKeys.serverCount.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(mcpService=${mcpService},contextKeyService=${contextKeyService}): ctxServerCount → ${ctxServerCount}`);
 		const ctxToolsCount = McpContextKeys.toolsCount.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(mcpService=${mcpService},contextKeyService=${contextKeyService}): ctxToolsCount → ${ctxToolsCount}`);
 		const ctxHasUnknownTools = McpContextKeys.hasUnknownTools.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(mcpService=${mcpService},contextKeyService=${contextKeyService}): ctxHasUnknownTools → ${ctxHasUnknownTools}`);
 
 		this._store.add(bindContextKey(McpContextKeys.hasServersWithErrors, contextKeyService, r => mcpService.servers.read(r).some(c => c.connectionState.read(r).state === McpConnectionState.Kind.Error)));
 
 		this._store.add(autorun(r => {
 			const servers = mcpService.servers.read(r);
+			consoleObservableLogger.debug(`constructor(mcpService=${mcpService},contextKeyService=${contextKeyService}): servers → ${servers}`);
 			const serverTools = servers.map(s => s.tools.read(r));
+			consoleObservableLogger.debug(`constructor(mcpService=${mcpService},contextKeyService=${contextKeyService}): serverTools → ${serverTools}`);
 			ctxServerCount.set(servers.length);
 			ctxToolsCount.set(serverTools.reduce((count, tools) => count + tools.length, 0));
 			ctxHasUnknownTools.set(mcpService.lazyCollectionState.read(r).state !== LazyCollectionState.AllKnown || servers.some(s => {

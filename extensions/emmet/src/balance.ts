@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { getHtmlFlatNode, offsetRangeToSelection, validate } from './util';
 import { getRootNode } from './parseDocument';
 import { HtmlNode as HtmlFlatNode } from 'EmmetFlatNode';
@@ -12,20 +13,26 @@ let balanceOutStack: Array<readonly vscode.Selection[]> = [];
 let lastBalancedSelections: readonly vscode.Selection[] = [];
 
 export function balanceOut() {
+	logger.debug('>>> Entering balanceOut()');
 	balance(true);
+	logger.debug('<<< Exiting balanceOut()');
 }
 
 export function balanceIn() {
+	logger.debug('>>> Entering balanceIn()');
 	balance(false);
+	logger.debug('<<< Exiting balanceIn()');
 }
 
 function balance(out: boolean) {
+	logger.debug(`>>> Entering balance(out=${out})`);
 	if (!validate(false) || !vscode.window.activeTextEditor) {
 		return;
 	}
 	const editor = vscode.window.activeTextEditor;
 	const document = editor.document;
 	const rootNode = <HtmlFlatNode>getRootNode(document, true);
+	logger.debug(`balance(out=${out}): rootNode → ${rootNode}`);
 	if (!rootNode) {
 		return;
 	}
@@ -52,13 +59,18 @@ function balance(out: boolean) {
 	}
 
 	editor.selections = newSelections;
+	logger.debug(`balance(out=${out}): editor.selections → ${editor.selections}`);
 	lastBalancedSelections = editor.selections;
 }
 
 function getRangeToBalanceOut(document: vscode.TextDocument, rootNode: HtmlFlatNode, selection: vscode.Selection): vscode.Selection {
 	const offset = document.offsetAt(selection.start);
+	logger.debug(`getRangeToBalanceOut(document=${document},rootNode=${rootNode},selection=${selection}): offset → ${offset}`);
 	const nodeToBalance = getHtmlFlatNode(document.getText(), rootNode, offset, false);
+	logger.debug(`getRangeToBalanceOut(document=${document},rootNode=${rootNode},selection=${selection}): nodeToBalance → ${nodeToBalance}`);
 	if (!nodeToBalance) {
+		logger.debug(`>>> Entering getRangeToBalanceOut(document=${document},rootNode=${rootNode},selection=${selection})`);
+		logger.debug(`<<< Exiting getRangeToBalanceOut(document=${document},rootNode=${rootNode},selection=${selection})`);
 		return selection;
 	}
 	if (!nodeToBalance.open || !nodeToBalance.close) {
@@ -88,13 +100,19 @@ function getRangeToBalanceOut(document: vscode.TextDocument, rootNode: HtmlFlatN
 
 function getRangeToBalanceIn(document: vscode.TextDocument, rootNode: HtmlFlatNode, selection: vscode.Selection): vscode.Selection {
 	const offset = document.offsetAt(selection.start);
+	logger.debug(`getRangeToBalanceIn(document=${document},rootNode=${rootNode},selection=${selection}): offset → ${offset}`);
 	const nodeToBalance = getHtmlFlatNode(document.getText(), rootNode, offset, true);
+	logger.debug(`getRangeToBalanceIn(document=${document},rootNode=${rootNode},selection=${selection}): nodeToBalance → ${nodeToBalance}`);
 	if (!nodeToBalance) {
+		logger.debug(`>>> Entering getRangeToBalanceIn(document=${document},rootNode=${rootNode},selection=${selection})`);
+		logger.debug(`<<< Exiting getRangeToBalanceIn(document=${document},rootNode=${rootNode},selection=${selection})`);
 		return selection;
 	}
 
 	const selectionStart = document.offsetAt(selection.start);
+	logger.debug(`getRangeToBalanceIn(document=${document},rootNode=${rootNode},selection=${selection}): selectionStart → ${selectionStart}`);
 	const selectionEnd = document.offsetAt(selection.end);
+	logger.debug(`getRangeToBalanceIn(document=${document},rootNode=${rootNode},selection=${selection}): selectionEnd → ${selectionEnd}`);
 	if (nodeToBalance.open && nodeToBalance.close) {
 		const entireNodeSelected = selectionStart === nodeToBalance.start && selectionEnd === nodeToBalance.end;
 		const startInOpenTag = selectionStart > nodeToBalance.open.start && selectionStart < nodeToBalance.open.end;
@@ -122,6 +140,8 @@ function getRangeToBalanceIn(document: vscode.TextDocument, rootNode: HtmlFlatNo
 
 function areSameSelections(a: readonly vscode.Selection[], b: readonly vscode.Selection[]): boolean {
 	if (a.length !== b.length) {
+		logger.debug(`>>> Entering areSameSelections(a=${a},b=${b})`);
+		logger.debug(`<<< Exiting areSameSelections(a=${a},b=${b})`);
 		return false;
 	}
 	for (let i = 0; i < a.length; i++) {

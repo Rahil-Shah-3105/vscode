@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 
 

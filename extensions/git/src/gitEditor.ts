@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as path from 'path';
+import logger from "./utils/logger.js";
 import { CancellationToken, DocumentLink, DocumentLinkProvider, l10n, Range, TabInputText, TextDocument, Uri, window, workspace } from 'vscode';
 import { IIPCHandler, IIPCServer } from './ipc/ipcServer';
 import { ITerminalEnvironmentProvider } from './terminal';
@@ -22,6 +23,7 @@ export class GitEditor implements IIPCHandler, ITerminalEnvironmentProvider {
 	readonly featureDescription = 'git editor';
 
 	constructor(ipc?: IIPCServer) {
+		logger.debug(`>>> Entering constructor(ipc=${ipc})`);
 		if (ipc) {
 			this.disposable = ipc.registerHandler('git-editor', this);
 		}
@@ -36,8 +38,11 @@ export class GitEditor implements IIPCHandler, ITerminalEnvironmentProvider {
 
 	async handle({ commitMessagePath }: GitEditorRequest): Promise<boolean> {
 		if (commitMessagePath) {
+			logger.debug('>>> Entering handle()');
 			const uri = Uri.file(commitMessagePath);
 			const doc = await workspace.openTextDocument(uri);
+			logger.debug(`handle(): uri → ${uri}`);
+			logger.debug(`handle(): doc → ${doc}`);
 			await window.showTextDocument(doc, { preview: false });
 
 			return new Promise((c) => {
@@ -47,6 +52,7 @@ export class GitEditor implements IIPCHandler, ITerminalEnvironmentProvider {
 						return c(true);
 					}
 				});
+			logger.debug('<<< Exiting handle()');
 			});
 		}
 
@@ -64,7 +70,9 @@ export class GitEditor implements IIPCHandler, ITerminalEnvironmentProvider {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposable.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 }
 

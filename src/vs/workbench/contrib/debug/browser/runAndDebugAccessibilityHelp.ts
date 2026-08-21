@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export class RunAndDebugAccessibilityHelp implements IAccessibleViewImplementati
 	);
 	type: AccessibleViewType = AccessibleViewType.Help;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new RunAndDebugAccessibilityHelpProvider(accessor.get(ICommandService), accessor.get(IViewsService));
 	}
 }
@@ -63,10 +66,13 @@ class RunAndDebugAccessibilityHelpProvider extends Disposable implements IAccess
 				break;
 			default:
 				this._commandService.executeCommand('workbench.view.debug');
+				consoleObservableLogger.debug('<<< Exiting onClose()');
 		}
 	}
 
 	public provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return [
 			localize('debug.showRunAndDebug', "The Show Run and Debug view command{0} will open the current view.", '<keybinding:workbench.view.debug>'),
 			localize('debug.startDebugging', "The Debug: Start Debugging command{0} will start a debug session.", '<keybinding:workbench.action.debug.start>'),

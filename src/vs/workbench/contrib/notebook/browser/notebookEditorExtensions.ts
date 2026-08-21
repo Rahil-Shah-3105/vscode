@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,14 +13,20 @@ class EditorContributionRegistry {
 	private readonly editorContributions: INotebookEditorContributionDescription[];
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this.editorContributions → ${this.editorContributions}`);
 		this.editorContributions = [];
 	}
 
 	public registerEditorContribution<Services extends BrandedService[]>(id: string, ctor: { new(editor: INotebookEditor, ...services: Services): INotebookEditorContribution }): void {
+		consoleObservableLogger.debug(`>>> Entering registerEditorContribution(id=${id},ctor=${ctor})`);
 		this.editorContributions.push({ id, ctor: ctor as INotebookEditorContributionCtor });
+		consoleObservableLogger.debug(`<<< Exiting registerEditorContribution(id=${id},ctor=${ctor})`);
 	}
 
 	public getEditorContributions(): INotebookEditorContributionDescription[] {
+		consoleObservableLogger.debug('>>> Entering getEditorContributions()');
+		consoleObservableLogger.debug('<<< Exiting getEditorContributions()');
 		return this.editorContributions.slice(0);
 	}
 }
@@ -35,6 +42,8 @@ export namespace NotebookEditorExtensionsRegistry {
 	}
 
 	export function getSomeEditorContributions(ids: string[]): INotebookEditorContributionDescription[] {
+		consoleObservableLogger.debug(`>>> Entering getSomeEditorContributions(ids=${ids})`);
+		consoleObservableLogger.debug(`<<< Exiting getSomeEditorContributions(ids=${ids})`);
 		return EditorContributionRegistry.INSTANCE.getEditorContributions().filter(c => ids.indexOf(c.id) >= 0);
 	}
 }

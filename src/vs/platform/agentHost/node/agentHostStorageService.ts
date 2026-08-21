@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Throttler } from '../../../base/common/async.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
@@ -57,17 +58,23 @@ export class AgentHostStorageService extends Disposable implements IAgentHostSto
 	}
 
 	get<T>(key: string): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key})`);
 		return this._data[key] as T | undefined;
 	}
 
 	set<T>(key: string, value: T): void {
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value})`);
 		this._data[key] = value;
 		this._onDidChange.fire(key);
 		this._scheduleWrite();
+		consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 	}
 
 	delete(key: string): void {
 		if (!Object.hasOwn(this._data, key)) {
+			consoleObservableLogger.debug(`>>> Entering delete(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting delete(key=${key})`);
 			return;
 		}
 		delete this._data[key];
@@ -77,12 +84,17 @@ export class AgentHostStorageService extends Disposable implements IAgentHostSto
 
 	async whenIdle(): Promise<void> {
 		while (this._pendingWrites.size > 0) {
+			consoleObservableLogger.debug('>>> Entering whenIdle()');
 			await Promise.allSettled([...this._pendingWrites]);
+			consoleObservableLogger.debug('<<< Exiting whenIdle()');
 		}
 	}
 
 	private _load(): Record<string, unknown> {
 		if (this._resource === undefined) {
+			consoleObservableLogger.debug('>>> Entering _load()');
+			consoleObservableLogger.error('Exception in _load():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _load()');
 			return {};
 		}
 
@@ -103,6 +115,9 @@ export class AgentHostStorageService extends Disposable implements IAgentHostSto
 	private _scheduleWrite(): void {
 		const resource = this._resource;
 		if (resource === undefined) {
+			consoleObservableLogger.debug('>>> Entering _scheduleWrite()');
+			consoleObservableLogger.error('Exception in _scheduleWrite():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _scheduleWrite()');
 			return;
 		}
 

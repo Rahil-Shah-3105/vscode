@@ -7,6 +7,7 @@ import { URI } from '../../../base/common/uri.js';
 import type { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { AgentSession } from '../common/agent.js';
 import type { IAgentHostClientTelemetryContext } from '../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { toInitiatorTelemetry, type IAgentHostInitiatorClassification, type IAgentHostInitiatorTelemetry } from './agentHostTelemetryReporter.js';
 
 /** The static changeset slot a compute was for. */
@@ -44,6 +45,7 @@ export interface IStaticChangesetTelemetryData {
  * fabricated defaults.
  */
 export function reportAgentHostStaticChangesetComputed(telemetryService: ITelemetryService, session: string, turnId: string | undefined, data: IStaticChangesetTelemetryData, clientContext?: IAgentHostClientTelemetryContext): void {
+	consoleObservableLogger.debug(`>>> Entering reportAgentHostStaticChangesetComputed(telemetryService=${telemetryService},session=${session},turnId=${turnId},data=${data},clientContext=${clientContext})`);
 	reportChangesetComputed(telemetryService, session, turnId, {
 		kind: data.kind,
 		outcome: data.outcome,
@@ -54,6 +56,7 @@ export function reportAgentHostStaticChangesetComputed(telemetryService: ITeleme
 		...(data.incrementalUsed !== undefined ? { incrementalUsed: data.incrementalUsed } : {}),
 		...(data.usedEditTrackerFallback !== undefined ? { usedEditTrackerFallback: data.usedEditTrackerFallback } : {}),
 	}, clientContext);
+	consoleObservableLogger.debug(`<<< Exiting reportAgentHostStaticChangesetComputed(telemetryService=${telemetryService},session=${session},turnId=${turnId},data=${data},clientContext=${clientContext})`);
 }
 
 /**
@@ -93,6 +96,7 @@ export interface ITurnChangesetTelemetryData {
  * only when computed.
  */
 export function reportAgentHostTurnChangesetComputed(telemetryService: ITelemetryService, session: string, turnId: string, data: ITurnChangesetTelemetryData, clientContext?: IAgentHostClientTelemetryContext): void {
+	consoleObservableLogger.debug(`>>> Entering reportAgentHostTurnChangesetComputed(telemetryService=${telemetryService},session=${session},turnId=${turnId},data=${data},clientContext=${clientContext})`);
 	reportChangesetComputed(telemetryService, session, turnId, {
 		kind: 'turn',
 		outcome: data.outcome,
@@ -106,6 +110,7 @@ export function reportAgentHostTurnChangesetComputed(telemetryService: ITelemetr
 			trackedEditFallbackFolderCount: data.multiRoot.trackedEditFallbackFolderCount,
 		} : {}),
 	}, clientContext);
+	consoleObservableLogger.debug(`<<< Exiting reportAgentHostTurnChangesetComputed(telemetryService=${telemetryService},session=${session},turnId=${turnId},data=${data},clientContext=${clientContext})`);
 }
 
 /** The changeset kind a compute was for: a static slot, or a per-turn diff. */
@@ -155,6 +160,7 @@ type ChangesetComputedClassification = IAgentHostInitiatorClassification & {
  * `agentSessionId`) is derived from `session`; `turnId` is included when set.
  */
 function reportChangesetComputed(telemetryService: ITelemetryService, session: string, turnId: string | undefined, fields: Omit<ChangesetComputedEvent, 'provider' | 'agentSessionId' | 'turnId' | keyof IAgentHostInitiatorTelemetry>, clientContext?: IAgentHostClientTelemetryContext): void {
+	consoleObservableLogger.debug(`>>> Entering reportChangesetComputed(telemetryService=${telemetryService},session=${session},turnId=${turnId},fields=${fields},clientContext=${clientContext})`);
 	telemetryService.publicLog2<ChangesetComputedEvent, ChangesetComputedClassification>('agentHost.changesetComputed', {
 		...toInitiatorTelemetry(clientContext),
 		provider: URI.parse(session).scheme,
@@ -162,4 +168,5 @@ function reportChangesetComputed(telemetryService: ITelemetryService, session: s
 		...(turnId !== undefined ? { turnId } : {}),
 		...fields,
 	});
+	consoleObservableLogger.debug(`<<< Exiting reportChangesetComputed(telemetryService=${telemetryService},session=${session},turnId=${turnId},fields=${fields},clientContext=${clientContext})`);
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+const logger = new Logger();
 
 interface PreviousSignatureHelpState {
 	readonly activeSignatureIndex: number;
@@ -18,8 +19,11 @@ export class SignatureHelpState {
 	private readonly previousSignatureHelpState = new WeakMap<vscode.TextDocument, PreviousSignatureHelpState>();
 
 	public startRequest(document: vscode.TextDocument): number {
+		logger.debug(`>>> Entering startRequest(document=${document})`);
 		const requestId = (this.requestIds.get(document) ?? 0) + 1;
+		logger.debug(`startRequest(document=${document}): requestId → ${requestId}`);
 		this.requestIds.set(document, requestId);
+		logger.debug(`<<< Exiting startRequest(document=${document})`);
 		return requestId;
 	}
 

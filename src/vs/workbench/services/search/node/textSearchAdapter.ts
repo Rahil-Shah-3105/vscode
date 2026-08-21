@@ -5,6 +5,7 @@
 
 import { CancellationToken } from '../../../../base/common/cancellation.js';
 import * as pfs from '../../../../base/node/pfs.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IFileMatch, IProgressMessage, ITextQuery, ITextSearchMatch, ISerializedFileMatch, ISerializedSearchSuccess, resultIsMatch } from '../common/search.js';
 import { RipgrepTextSearchEngine } from './ripgrepTextSearchEngine.js';
 import { NativeTextSearchManager } from './textSearchManager.js';
@@ -27,7 +28,9 @@ export class TextSearchEngineAdapter {
 
 		const pretendOutputChannel = {
 			appendLine(msg: string) {
+				consoleObservableLogger.debug(`>>> Entering appendLine(msg=${msg})`);
 				onMessage({ message: msg });
+				consoleObservableLogger.debug(`<<< Exiting appendLine(msg=${msg})`);
 			}
 		};
 		const textSearchManager = new NativeTextSearchManager(this.query, new RipgrepTextSearchEngine(pretendOutputChannel, this.numThreads), pfs);
@@ -46,6 +49,8 @@ export class TextSearchEngineAdapter {
 }
 
 function fileMatchToSerialized(match: IFileMatch): ISerializedFileMatch {
+	consoleObservableLogger.debug(`>>> Entering fileMatchToSerialized(match=${match})`);
+	consoleObservableLogger.debug(`<<< Exiting fileMatchToSerialized(match=${match})`);
 	return {
 		path: match.resource && match.resource.fsPath,
 		results: match.results,

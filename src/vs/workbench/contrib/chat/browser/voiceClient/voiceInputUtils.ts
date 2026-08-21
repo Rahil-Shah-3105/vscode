@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,8 @@
  */
 export function combineVoiceInput(existing: string, transcript: string): string {
 	if (!existing) {
+		consoleObservableLogger.debug(`>>> Entering combineVoiceInput(existing=${existing},transcript=${transcript})`);
+		consoleObservableLogger.debug(`<<< Exiting combineVoiceInput(existing=${existing},transcript=${transcript})`);
 		return transcript;
 	}
 	if (!transcript) {

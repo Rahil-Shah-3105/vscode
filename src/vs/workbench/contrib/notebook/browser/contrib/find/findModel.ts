@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,8 @@ export class CellFindMatchModel implements CellFindMatchWithIndex {
 	private _contentMatches: FindMatch[];
 	private _webviewMatches: CellWebviewFindMatch[];
 	get length() {
+		consoleObservableLogger.debug('>>> Entering length()');
+		consoleObservableLogger.debug('<<< Exiting length()');
 		return this._contentMatches.length + this._webviewMatches.length;
 	}
 
@@ -38,18 +41,24 @@ export class CellFindMatchModel implements CellFindMatchWithIndex {
 	}
 
 	constructor(cell: ICellViewModel, index: number, contentMatches: FindMatch[], webviewMatches: CellWebviewFindMatch[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(cell=${cell},index=${index},contentMatches=${contentMatches},webviewMatches=${webviewMatches})`);
 		this.cell = cell;
 		this.index = index;
 		this._contentMatches = contentMatches;
+		consoleObservableLogger.debug(`constructor(cell=${cell},index=${index},contentMatches=${contentMatches},webviewMatches=${webviewMatches}): this.cell → ${this.cell}`);
+		consoleObservableLogger.debug(`constructor(cell=${cell},index=${index},contentMatches=${contentMatches},webviewMatches=${webviewMatches}): this.index → ${this.index}`);
 		this._webviewMatches = webviewMatches;
+		consoleObservableLogger.debug(`<<< Exiting constructor(_notebookEditor=${_notebookEditor},_state=${_state},_configurationService=${_configurationService})`);
 	}
 
 	getMatch(index: number) {
+		consoleObservableLogger.debug(`>>> Entering getMatch(index=${index})`);
 		if (index >= this.length) {
 			throw new Error('NotebookCellFindMatch: index out of range');
 		}
 
 		if (index < this._contentMatches.length) {
+		consoleObservableLogger.debug(`<<< Exiting getMatch(index=${index})`);
 			return this._contentMatches[index];
 		}
 
@@ -68,10 +77,14 @@ export class FindModel extends Disposable {
 	private _findMatchDecorationModel: FindMatchDecorationModel;
 
 	get findMatches() {
+		consoleObservableLogger.debug('>>> Entering findMatches()');
+		consoleObservableLogger.debug('<<< Exiting findMatches()');
 		return this._findMatches;
 	}
 
 	get currentMatch() {
+		consoleObservableLogger.debug('>>> Entering currentMatch()');
+		consoleObservableLogger.debug('<<< Exiting currentMatch()');
 		return this._currentMatch;
 	}
 
@@ -81,11 +94,13 @@ export class FindModel extends Disposable {
 		@IConfigurationService private readonly _configurationService: IConfigurationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_state=${_state},_configurationService=${_configurationService})`);
 
 		this._throttledDelayer = this._register(new Delayer(20));
 		this._computePromise = null;
 
 		this._register(_state.onFindReplaceStateChange(e => {
+			consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_state=${_state},_configurationService=${_configurationService}): this._computePromise → ${this._computePromise}`);
 			this._updateCellStates(e);
 
 			if (e.searchString || e.isRegex || e.matchCase || e.searchScope || e.wholeWord || (e.isRevealed && this._state.isRevealed) || e.filters || e.isReplaceRevealed) {
@@ -116,18 +131,22 @@ export class FindModel extends Disposable {
 	}
 
 	private _updateCellStates(e: FindReplaceStateChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering _updateCellStates(e=${e})`);
 		if (!this._state.filters?.markupInput || !this._state.filters?.markupPreview || !this._state.filters?.findScope) {
 			return;
 		}
 
 		// we only update cell state if users are using the hybrid mode (both input and preview are enabled)
 		const updateEditingState = () => {
+			consoleObservableLogger.debug('>>> Entering updateEditingState()');
 			const viewModel = this._notebookEditor.getViewModel() as NotebookViewModel | undefined;
 			if (!viewModel) {
+				consoleObservableLogger.debug(`updateEditingState(): viewModel → ${viewModel}`);
 				return;
 			}
 			// search markup sources first to decide if a markup cell should be in editing mode
 			const wordSeparators = this._configurationService.inspect<string>('editor.wordSeparators').value;
+			consoleObservableLogger.debug(`updateEditingState(): wordSeparators → ${wordSeparators}`);
 			const options: INotebookFindOptions = {
 				regex: this._state.isRegex,
 				wholeWord: this._state.wholeWord,
@@ -141,12 +160,16 @@ export class FindModel extends Disposable {
 			};
 
 			const contentMatches = viewModel.find(this._state.searchString, options);
+			consoleObservableLogger.debug(`updateEditingState(): contentMatches → ${contentMatches}`);
 			for (let i = 0; i < viewModel.length; i++) {
 				const cell = viewModel.cellAt(i);
+				consoleObservableLogger.debug(`updateEditingState(): cell → ${cell}`);
 				if (cell && cell.cellKind === CellKind.Markup) {
 					const foundContentMatch = contentMatches.find(m => m.cell.handle === cell.handle && m.contentMatches.length > 0);
+					consoleObservableLogger.debug(`updateEditingState(): foundContentMatch → ${foundContentMatch}`);
 					const targetState = foundContentMatch ? CellEditState.Editing : CellEditState.Preview;
 					const currentEditingState = cell.getEditState();
+					consoleObservableLogger.debug(`updateEditingState(): currentEditingState → ${currentEditingState}`);
 
 					if (currentEditingState === CellEditState.Editing && cell.editStateSource !== 'find') {
 						// it's already in editing mode, we should not update
@@ -157,18 +180,21 @@ export class FindModel extends Disposable {
 					}
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting updateEditingState()');
 		};
 
 
 		if (e.isReplaceRevealed && !this._state.isReplaceRevealed) {
 			// replace is hidden, we need to switch all markdown cells to preview mode
 			const viewModel = this._notebookEditor.getViewModel() as NotebookViewModel | undefined;
+			consoleObservableLogger.debug(`_updateCellStates(e=${e}): viewModel → ${viewModel}`);
 			if (!viewModel) {
 				return;
 			}
 
 			for (let i = 0; i < viewModel.length; i++) {
 				const cell = viewModel.cellAt(i);
+				consoleObservableLogger.debug(`_updateCellStates(e=${e}): cell → ${cell}`);
 				if (cell && cell.cellKind === CellKind.Markup) {
 					if (cell.getEditState() === CellEditState.Editing && cell.editStateSource === 'find') {
 						cell.updateEditState(CellEditState.Preview, 'find');
@@ -184,19 +210,25 @@ export class FindModel extends Disposable {
 		} else if ((e.filters || e.isRevealed || e.searchString || e.replaceString) && this._state.isRevealed && this._state.isReplaceRevealed) {
 			updateEditingState();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _updateCellStates(e=${e})`);
 	}
 
 	ensureFindMatches() {
+		consoleObservableLogger.debug('>>> Entering ensureFindMatches()');
 		if (!this._findMatchesStarts) {
 			this.set(this._findMatches, true);
+			consoleObservableLogger.debug('<<< Exiting ensureFindMatches()');
 		}
 	}
 
 	getCurrentMatch() {
+		consoleObservableLogger.debug('>>> Entering getCurrentMatch()');
 		const nextIndex = this._findMatchesStarts!.getIndexOf(this._currentMatch);
 		const cell = this._findMatches[nextIndex.index].cell;
+		consoleObservableLogger.debug(`getCurrentMatch(): nextIndex → ${nextIndex}`);
 		const match = this._findMatches[nextIndex.index].getMatch(nextIndex.remainder);
 
+		consoleObservableLogger.debug('<<< Exiting getCurrentMatch()');
 		return {
 			cell,
 			match,
@@ -205,8 +237,10 @@ export class FindModel extends Disposable {
 	}
 
 	refreshCurrentMatch(focus: { cell: ICellViewModel; range: Range }) {
+		consoleObservableLogger.debug(`>>> Entering refreshCurrentMatch(focus=${focus})`);
 		const findMatchIndex = this.findMatches.findIndex(match => match.cell === focus.cell);
 
+		consoleObservableLogger.debug(`refreshCurrentMatch(focus=${focus}): findMatchIndex → ${findMatchIndex}`);
 		if (findMatchIndex === -1) {
 			return;
 		}
@@ -219,6 +253,7 @@ export class FindModel extends Disposable {
 		}
 
 		const matchesBefore = findMatchIndex === 0 ? 0 : (this._findMatchesStarts?.getPrefixSum(findMatchIndex - 1) ?? 0);
+		consoleObservableLogger.debug(`refreshCurrentMatch(focus=${focus}): matchesBefore → ${matchesBefore}`);
 		this._currentMatch = matchesBefore + index;
 
 		this.highlightCurrentFindMatchDecoration(findMatchIndex, index).then(async offset => {
@@ -230,9 +265,12 @@ export class FindModel extends Disposable {
 				undefined
 			);
 		});
+		consoleObservableLogger.debug(`refreshCurrentMatch(focus=${focus}): this._currentMatch → ${this._currentMatch}`);
+		consoleObservableLogger.debug(`<<< Exiting refreshCurrentMatch(focus=${focus})`);
 	}
 
 	find(option: { previous: boolean } | { index: number }) {
+		consoleObservableLogger.debug(`>>> Entering find(option=${option})`);
 		if (!this.findMatches.length) {
 			return;
 		}
@@ -244,9 +282,11 @@ export class FindModel extends Disposable {
 				this._currentMatch = option.index;
 			}
 		} else {
+			consoleObservableLogger.debug(`find(option=${option}): this._currentMatch → ${this._currentMatch}`);
 			// const currIndex = this._findMatchesStarts!.getIndexOf(this._currentMatch);
 			// currCell = this._findMatches[currIndex.index].cell;
 			const totalVal = this._findMatchesStarts.getTotalSum();
+			consoleObservableLogger.debug(`find(option=${option}): totalVal → ${totalVal}`);
 			if (hasKey(option, { index: true })) {
 				this._currentMatch = option.index;
 			}
@@ -272,6 +312,7 @@ export class FindModel extends Disposable {
 	}
 
 	private async revealCellRange(cellIndex: number, matchIndex: number, outputOffset: number | null) {
+		consoleObservableLogger.debug(`>>> Entering revealCellRange(cellIndex=${cellIndex},matchIndex=${matchIndex},outputOffset=${outputOffset})`);
 		const findMatch = this._findMatches[cellIndex];
 		if (matchIndex >= findMatch.contentMatches.length) {
 			// reveal output range
@@ -283,6 +324,7 @@ export class FindModel extends Disposable {
 			}
 		} else {
 			const match = findMatch.getMatch(matchIndex) as FindMatch;
+			consoleObservableLogger.debug(`revealCellRange(cellIndex=${cellIndex},matchIndex=${matchIndex},outputOffset=${outputOffset}): match → ${match}`);
 			if (findMatch.cell.getEditState() !== CellEditState.Editing) {
 				findMatch.cell.updateEditState(CellEditState.Editing, 'find');
 			}
@@ -293,10 +335,12 @@ export class FindModel extends Disposable {
 			await this._notebookEditor.revealInView(findMatch.cell);
 			// Then reveal the specific range within the cell editor
 			this._notebookEditor.revealRangeInCenterIfOutsideViewportAsync(findMatch.cell, match.range);
+			consoleObservableLogger.debug(`<<< Exiting revealCellRange(cellIndex=${cellIndex},matchIndex=${matchIndex},outputOffset=${outputOffset})`);
 		}
 	}
 
 	private _registerModelListener(notebookTextModel?: NotebookTextModel) {
+		consoleObservableLogger.debug(`>>> Entering _registerModelListener(notebookTextModel=${notebookTextModel})`);
 		this._modelDisposable.clear();
 
 		if (notebookTextModel) {
@@ -310,9 +354,12 @@ export class FindModel extends Disposable {
 		}
 
 		this.research();
+		consoleObservableLogger.debug(`<<< Exiting _registerModelListener(notebookTextModel=${notebookTextModel})`);
 	}
 
 	async research() {
+		consoleObservableLogger.debug('>>> Entering research()');
+		consoleObservableLogger.debug('<<< Exiting research()');
 		return this._throttledDelayer.trigger(async () => {
 			this._state.change({ isSearching: true }, false);
 			await this._research();
@@ -321,6 +368,7 @@ export class FindModel extends Disposable {
 	}
 
 	async _research() {
+		consoleObservableLogger.debug('>>> Entering _research()');
 		this._computePromise?.cancel();
 
 		if (!this._state.isRevealed || !this._notebookEditor.hasModel()) {
@@ -342,8 +390,10 @@ export class FindModel extends Disposable {
 		}
 
 		const findFirstMatchAfterCellIndex = (cellIndex: number) => {
+			consoleObservableLogger.debug(`>>> Entering findFirstMatchAfterCellIndex(cellIndex=${cellIndex})`);
 			const matchAfterSelection = findFirstIdxMonotonousOrArrLen(findMatches.map(match => match.index), index => index >= cellIndex);
 			this._updateCurrentMatch(findMatches, this._matchesCountBeforeIndex(findMatches, matchAfterSelection));
+			consoleObservableLogger.debug(`findFirstMatchAfterCellIndex(cellIndex=${cellIndex}): matchAfterSelection → ${matchAfterSelection}`);
 		};
 
 		if (this._currentMatch === -1) {
@@ -353,6 +403,7 @@ export class FindModel extends Disposable {
 				return;
 			} else {
 				const focus = this._notebookEditor.getFocus().start;
+				consoleObservableLogger.debug(`_research(): focus → ${focus}`);
 				findFirstMatchAfterCellIndex(focus);
 				this.set(findMatches, false);
 				return;
@@ -360,8 +411,10 @@ export class FindModel extends Disposable {
 		}
 
 		const oldCurrIndex = this._findMatchesStarts!.getIndexOf(this._currentMatch);
+		consoleObservableLogger.debug(`_research(): oldCurrIndex → ${oldCurrIndex}`);
 		const oldCurrCell = this._findMatches[oldCurrIndex.index].cell;
 		const oldCurrMatchCellIndex = this._notebookEditor.getCellIndex(oldCurrCell);
+		consoleObservableLogger.debug(`_research(): oldCurrMatchCellIndex → ${oldCurrMatchCellIndex}`);
 
 
 		if (oldCurrMatchCellIndex < 0) {
@@ -377,6 +430,7 @@ export class FindModel extends Disposable {
 
 		// the cell still exist
 		const cell = this._notebookEditor.cellAt(oldCurrMatchCellIndex);
+		consoleObservableLogger.debug(`_research(): cell → ${cell}`);
 		// we will try restore the active find match in this cell, if it contains any find match
 
 		if (cell.cellKind === CellKind.Markup && cell.getEditState() === CellEditState.Preview) {
@@ -397,6 +451,7 @@ export class FindModel extends Disposable {
 		// this._findMatches[cellIndex].matches[matchIndex].range
 		if (this._findMatchDecorationModel.currentMatchDecorations.kind === 'input') {
 			const currentMatchDecorationId = this._findMatchDecorationModel.currentMatchDecorations.decorations.find(decoration => decoration.ownerId === cell.handle);
+			consoleObservableLogger.debug(`_research(): currentMatchDecorationId → ${currentMatchDecorationId}`);
 
 			if (!currentMatchDecorationId) {
 				// current match decoration is no longer valid
@@ -412,6 +467,7 @@ export class FindModel extends Disposable {
 			} else {
 				// there are still some search results in current cell
 				let currMatchRangeInEditor = cell.editorAttached && currentMatchDecorationId.decorations[0] ? cell.getCellDecorationRange(currentMatchDecorationId.decorations[0]) : null;
+				consoleObservableLogger.debug(`_research(): currMatchRangeInEditor → ${currMatchRangeInEditor}`);
 
 				if (currMatchRangeInEditor === null && oldCurrIndex.remainder < this._findMatches[oldCurrIndex.index].contentMatches.length) {
 					currMatchRangeInEditor = (this._findMatches[oldCurrIndex.index].getMatch(oldCurrIndex.remainder) as FindMatch).range;
@@ -421,6 +477,7 @@ export class FindModel extends Disposable {
 					// we find a range for the previous current match, let's find the nearest one after it (can overlap)
 					const cellMatch = findMatches[matchAfterSelection];
 					const matchAfterOldSelection = findFirstIdxMonotonousOrArrLen(cellMatch.contentMatches, match => Range.compareRangesUsingStarts((match as FindMatch).range, currMatchRangeInEditor) >= 0);
+					consoleObservableLogger.debug(`_research(): matchAfterOldSelection → ${matchAfterOldSelection}`);
 					this._updateCurrentMatch(findMatches, this._matchesCountBeforeIndex(findMatches, matchAfterSelection) + matchAfterOldSelection);
 				} else {
 					// no range found, let's fall back to finding the nearest match
@@ -432,13 +489,16 @@ export class FindModel extends Disposable {
 			// output now has the highlight
 			const matchAfterSelection = findFirstIdxMonotonousOrArrLen(findMatches.map(match => match.index), index => index >= oldCurrMatchCellIndex) % findMatches.length;
 			this._updateCurrentMatch(findMatches, this._matchesCountBeforeIndex(findMatches, matchAfterSelection));
+			consoleObservableLogger.debug(`_research(): matchAfterSelection → ${matchAfterSelection}`);
 		}
 	}
 
 	private set(cellFindMatches: CellFindMatchWithIndex[] | null, autoStart: boolean): void {
 		if (!cellFindMatches || !cellFindMatches.length) {
+			consoleObservableLogger.debug(`>>> Entering set(cellFindMatches=${cellFindMatches},autoStart=${autoStart})`);
 			this._findMatches = [];
 			this._findMatchDecorationModel.setAllFindMatchesDecorations([]);
+			consoleObservableLogger.debug(`set(cellFindMatches=${cellFindMatches},autoStart=${autoStart}): this._findMatches → ${this._findMatches}`);
 
 			this.constructFindMatchesStarts();
 			this._currentMatch = -1;
@@ -449,6 +509,7 @@ export class FindModel extends Disposable {
 				this._findMatches.reduce((p, c) => p + c.length, 0),
 				undefined
 			);
+		consoleObservableLogger.debug(`set(cellFindMatches=${cellFindMatches},autoStart=${autoStart}): this._currentMatch → ${this._currentMatch}`);
 			return;
 		}
 
@@ -501,10 +562,13 @@ export class FindModel extends Disposable {
 	}
 
 	private _updateCurrentMatch(findMatches: CellFindMatchWithIndex[], currentMatchesPosition: number) {
+		consoleObservableLogger.debug(`>>> Entering _updateCurrentMatch(findMatches=${findMatches},currentMatchesPosition=${currentMatchesPosition})`);
 		this._currentMatch = currentMatchesPosition % findMatches.length;
 		this.set(findMatches, false);
 		const nextIndex = this._findMatchesStarts!.getIndexOf(this._currentMatch);
+		consoleObservableLogger.debug(`_updateCurrentMatch(findMatches=${findMatches},currentMatchesPosition=${currentMatchesPosition}): this._currentMatch → ${this._currentMatch}`);
 		this.highlightCurrentFindMatchDecoration(nextIndex.index, nextIndex.remainder);
+		consoleObservableLogger.debug(`<<< Exiting _updateCurrentMatch(findMatches=${findMatches},currentMatchesPosition=${currentMatchesPosition})`);
 
 		this._state.changeMatchInfo(
 			this._currentMatch,
@@ -514,17 +578,21 @@ export class FindModel extends Disposable {
 	}
 
 	private _matchesCountBeforeIndex(findMatches: CellFindMatchWithIndex[], index: number) {
+		consoleObservableLogger.debug(`>>> Entering _matchesCountBeforeIndex(findMatches=${findMatches},index=${index})`);
 		let prevMatchesCount = 0;
 		for (let i = 0; i < index; i++) {
 			prevMatchesCount += findMatches[i].length;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _matchesCountBeforeIndex(findMatches=${findMatches},index=${index})`);
 		return prevMatchesCount;
 	}
 
 	private constructFindMatchesStarts() {
+		consoleObservableLogger.debug('>>> Entering constructFindMatchesStarts()');
 		if (this._findMatches && this._findMatches.length) {
 			const values = new Uint32Array(this._findMatches.length);
+			consoleObservableLogger.debug(`constructFindMatchesStarts(): values → ${values}`);
 			for (let i = 0; i < this._findMatches.length; i++) {
 				values[i] = this._findMatches[i].length;
 			}
@@ -532,6 +600,7 @@ export class FindModel extends Disposable {
 			this._findMatchesStarts = new PrefixSumComputer(values);
 		} else {
 			this._findMatchesStarts = null;
+			consoleObservableLogger.debug(`constructFindMatchesStarts(): this._findMatchesStarts → ${this._findMatchesStarts}`);
 		}
 	}
 
@@ -539,8 +608,11 @@ export class FindModel extends Disposable {
 	private async highlightCurrentFindMatchDecoration(cellIndex: number, matchIndex: number): Promise<number | null> {
 		const cell = this._findMatches[cellIndex].cell;
 		const match = this._findMatches[cellIndex].getMatch(matchIndex);
+		consoleObservableLogger.debug(`highlightCurrentFindMatchDecoration(cellIndex=${cellIndex},matchIndex=${matchIndex}): match → ${match}`);
 
 		if (matchIndex < this._findMatches[cellIndex].contentMatches.length) {
+			consoleObservableLogger.debug(`>>> Entering highlightCurrentFindMatchDecoration(cellIndex=${cellIndex},matchIndex=${matchIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting highlightCurrentFindMatchDecoration(cellIndex=${cellIndex},matchIndex=${matchIndex})`);
 			return this._findMatchDecorationModel.highlightCurrentFindMatchDecorationInCell(cell, (match as FindMatch).range);
 		} else {
 			return this._findMatchDecorationModel.highlightCurrentFindMatchDecorationInWebview(cell, (match as CellWebviewFindMatch).index);
@@ -548,13 +620,17 @@ export class FindModel extends Disposable {
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._computePromise?.cancel();
 		this._throttledDelayer.cancel();
 		this.set([], false);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._findMatchDecorationModel.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

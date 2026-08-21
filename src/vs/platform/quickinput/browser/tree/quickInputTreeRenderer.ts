@@ -5,6 +5,7 @@
 
 import * as cssJs from '../../../../base/browser/cssValue.js';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ToolBar } from '../../../../base/browser/ui/toolbar/toolbar.js';
 import { IManagedHoverTooltipMarkdownString } from '../../../../base/browser/ui/hover/hover.js';
 import { IHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegate.js';
@@ -41,7 +42,9 @@ export class QuickInputCheckboxStateHandler<T> extends Disposable {
 	public readonly onDidChangeCheckboxState = this._onDidChangeCheckboxState.event;
 
 	public setCheckboxState(node: T, checked: boolean | 'mixed') {
+		consoleObservableLogger.debug(`>>> Entering setCheckboxState(node=${node},checked=${checked})`);
 		this._onDidChangeCheckboxState.fire({ item: node, checked });
+		consoleObservableLogger.debug(`<<< Exiting setCheckboxState(node=${node},checked=${checked})`);
 	}
 }
 
@@ -72,17 +75,24 @@ export class QuickInputTreeRenderer<T extends IQuickTreeItem> extends Disposable
 	}
 
 	renderTemplate(container: HTMLElement): IQuickTreeTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): store → ${store}`);
 
 		// Main entry container
 		const entry = dom.append(container, $('.quick-input-tree-entry'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): entry → ${entry}`);
 
 		const checkbox = store.add(new TriStateCheckbox('', false, { ...defaultCheckboxStyles, size: 15 }));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): checkbox → ${checkbox}`);
 		entry.appendChild(checkbox.domNode);
 
 		const checkboxLabel = dom.append(entry, $('label.quick-input-tree-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): checkboxLabel → ${checkboxLabel}`);
 		const rows = dom.append(checkboxLabel, $('.quick-input-tree-rows'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): rows → ${rows}`);
 		const row1 = dom.append(rows, $('.quick-input-tree-row'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): row1 → ${row1}`);
 		const icon = dom.prepend(row1, $('.quick-input-tree-icon'));
 		const label = store.add(new IconLabel(row1, {
 			supportHighlights: true,
@@ -97,6 +107,7 @@ export class QuickInputTreeRenderer<T extends IQuickTreeItem> extends Disposable
 			label: false
 		}));
 		actionBar.getElement().classList.add('quick-input-tree-entry-action-bar');
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return {
 			toDisposeTemplate: store,
 			entry,
@@ -114,12 +125,15 @@ export class QuickInputTreeRenderer<T extends IQuickTreeItem> extends Disposable
 
 		// Checkbox
 		if (quickTreeItem.pickable === false) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},templateData=${templateData},_details=${_details})`);
 			// Hide checkbox for non-pickable items
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},templateData=${templateData},_details=${_details})`);
 			templateData.checkbox.domNode.style.display = 'none';
 		} else {
 			const checkbox = templateData.checkbox;
 			checkbox.domNode.style.display = '';
 			checkbox.checked = quickTreeItem.checked ?? false;
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},templateData=${templateData},_details=${_details}): checkbox.checked → ${checkbox.checked}`);
 			store.add(Event.filter(this.onCheckedEvent, e => e.item === quickTreeItem)(e => checkbox.checked = e.checked));
 			if (quickTreeItem.disabled) {
 				checkbox.disable();
@@ -130,7 +144,9 @@ export class QuickInputTreeRenderer<T extends IQuickTreeItem> extends Disposable
 		// Icon
 		if (quickTreeItem.iconPath) {
 			const icon = isDark(this._themeService.getColorTheme().type) ? quickTreeItem.iconPath.dark : (quickTreeItem.iconPath.light ?? quickTreeItem.iconPath.dark);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},templateData=${templateData},_details=${_details}): icon → ${icon}`);
 			const iconUrl = URI.revive(icon);
+			consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},templateData=${templateData},_details=${_details}): iconUrl → ${iconUrl}`);
 			templateData.icon.className = 'quick-input-tree-icon';
 			templateData.icon.style.backgroundImage = cssJs.asCSSUrl(iconUrl);
 		} else {
@@ -185,6 +201,8 @@ export class QuickInputTreeRenderer<T extends IQuickTreeItem> extends Disposable
 
 	disposeElement(_element: ITreeNode<T, IQuickTreeFilterData>, _index: number, templateData: IQuickTreeTemplateData, _details?: ITreeElementRenderDetails): void {
 		if (dom.isAncestorOfActiveElement(templateData.entry)) {
+			consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_index=${_index},templateData=${templateData},_details=${_details})`);
+			consoleObservableLogger.debug(`<<< Exiting disposeElement(_element=${_element},_index=${_index},templateData=${templateData},_details=${_details})`);
 			this._onDidDisposeFocusedElement.fire();
 		}
 		templateData.toDisposeElement.clear();
@@ -192,7 +210,9 @@ export class QuickInputTreeRenderer<T extends IQuickTreeItem> extends Disposable
 	}
 
 	disposeTemplate(templateData: IQuickTreeTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.toDisposeElement.dispose();
 		templateData.toDisposeTemplate.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }

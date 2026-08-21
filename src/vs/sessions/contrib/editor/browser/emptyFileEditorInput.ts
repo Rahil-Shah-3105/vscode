@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,8 +47,10 @@ export class EmptyFileEditorInput extends DockedEditorInput {
 
 	setWorkspace(workspace: ISessionWorkspace | undefined): void {
 		if (this._workspace !== workspace) {
+			consoleObservableLogger.debug(`>>> Entering setWorkspace(workspace=${workspace})`);
 			this._workspace = workspace;
 			this._onDidChangeLabel.fire();
+			consoleObservableLogger.debug(`setWorkspace(workspace=${workspace}): this._workspace → ${this._workspace}`);
 		}
 	}
 
@@ -65,22 +68,32 @@ export class EmptyFileEditorInput extends DockedEditorInput {
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('emptyFileEditor.name', "Files");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return EmptyFileEditorInput.ICON;
 	}
 
 	override getTitle(_verbosity?: Verbosity): string {
+		consoleObservableLogger.debug(`>>> Entering getTitle(_verbosity=${_verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getTitle(_verbosity=${_verbosity})`);
 		return this.getName();
 	}
 
 	override canReopen(): boolean {
+		consoleObservableLogger.debug('>>> Entering canReopen()');
+		consoleObservableLogger.debug('<<< Exiting canReopen()');
 		return true;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 		return super.matches(otherInput) || otherInput instanceof EmptyFileEditorInput;
 	}
 }
@@ -88,11 +101,15 @@ export class EmptyFileEditorInput extends DockedEditorInput {
 export class EmptyFileEditorSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): editorInput is EmptyFileEditorInput {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return editorInput instanceof EmptyFileEditorInput;
 	}
 
 	serialize(editorInput: EditorInput): string | undefined {
 		if (!this.canSerialize(editorInput)) {
+			consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+			consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 			return undefined;
 		}
 		const workspace = editorInput.workspace;
@@ -117,10 +134,13 @@ export class EmptyFileEditorSerializer implements IEditorSerializer {
 
 	deserialize(instantiationService: IInstantiationService, serializedEditor: string): EditorInput | undefined {
 		if (!serializedEditor) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 			return instantiationService.createInstance(EmptyFileEditorInput, undefined);
 		}
 		try {
 			const data = JSON.parse(serializedEditor) as ISerializedEmptyFileEditorWorkspace;
+			consoleObservableLogger.debug(`deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor}): data → ${data}`);
 			const workspace: ISessionWorkspace = {
 				...data,
 				uri: URI.parse(data.uri),

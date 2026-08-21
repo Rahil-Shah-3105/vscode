@@ -5,6 +5,7 @@
 
 import { familySync, MUSL } from 'detect-libc';
 import * as Platform from '../common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** The libc family the current process is linked against. */
 export type LibcFamily = 'glibc' | 'musl';
@@ -28,6 +29,7 @@ let _cacheValid = false;
  */
 export function detectLibcSync(): LibcFamily | undefined {
 	if (_cacheValid) {
+		consoleObservableLogger.debug('>>> Entering detectLibcSync()');
 		return _cached;
 	}
 	if (Platform.isLinux) {
@@ -36,5 +38,6 @@ export function detectLibcSync(): LibcFamily | undefined {
 		_cached = undefined;
 	}
 	_cacheValid = true;
+	consoleObservableLogger.debug(`detectLibcSync(): _cacheValid → ${_cacheValid}`);
 	return _cached;
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/agentsessionprojection.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../../../../base/common/event.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../../nls.js';
@@ -140,17 +141,22 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 	}
 
 	private _isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isEnabled()');
 		return this.configurationService.getValue<boolean>(ChatConfiguration.AgentSessionProjectionEnabled) === true;
 	}
 
 	private _checkForEmptyEditors(): void {
 		// Only check if we're in projection mode and not swapping sessions
 		if (!this._isActive || this._isExiting || this._isSwappingSessions) {
+			consoleObservableLogger.debug('>>> Entering _checkForEmptyEditors()');
+			consoleObservableLogger.debug('<<< Exiting _checkForEmptyEditors()');
 			return;
 		}
 
 		// Check if there are any visible editors
 		const hasVisibleEditors = this.editorService.visibleEditors.length > 0;
+		consoleObservableLogger.debug(`_checkForEmptyEditors(): hasVisibleEditors → ${hasVisibleEditors}`);
 
 		if (!hasVisibleEditors) {
 			this.logService.trace('[AgentSessionProjection] All editors closed, exiting projection mode');
@@ -161,11 +167,14 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 	private _checkForInProgressSession(): void {
 		// Only check if we're in projection mode
 		if (!this._isActive || !this._activeSession) {
+			consoleObservableLogger.debug('>>> Entering _checkForInProgressSession()');
+			consoleObservableLogger.debug('<<< Exiting _checkForInProgressSession()');
 			return;
 		}
 
 		// Get the updated session from the model
 		const updatedSession = this.agentSessionsService.getSession(this._activeSession.resource);
+		consoleObservableLogger.debug(`_checkForInProgressSession(): updatedSession → ${updatedSession}`);
 		if (!updatedSession) {
 			return;
 		}
@@ -181,12 +190,14 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 	 * Opens a session in the chat panel without entering projection mode.
 	 */
 	private async _openSessionInChatPanel(session: IAgentSession): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _openSessionInChatPanel(session=${session})`);
 		session.setRead(true);
 		await this.chatSessionsService.activateChatSessionItemProvider(session.providerType);
 		await this.chatWidgetService.openSession(session.resource, undefined, {
 			title: { preferred: session.label },
 			revealIfOpened: true
 		});
+		consoleObservableLogger.debug(`<<< Exiting _openSessionInChatPanel(session=${session})`);
 	}
 
 	/**
@@ -202,6 +213,7 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 
 		// Open changes from the session as a multi-diff editor (like edit session view)
 		if (session.changes && Array.isArray(session.changes) && session.changes.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _openSessionFiles(session=${session})`);
 			// Filter to changes that have both original and modified URIs for diff view
 			const diffResources = session.changes
 				.filter(change => change.originalUri)
@@ -232,7 +244,9 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 				return true;
 			} else {
 				this.logService.trace(`[AgentSessionProjection] No files with diffs to display (all changes missing originalUri)`);
+				consoleObservableLogger.debug(`_openSessionFiles(session=${session}): newWorkingSet → ${newWorkingSet}`);
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting _openSessionFiles(session=${session})`);
 			}
 		} else {
 			this.logService.trace(`[AgentSessionProjection] Session has no changes to display`);
@@ -243,7 +257,9 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 	async enterProjection(session: IAgentSession): Promise<void> {
 		// Check if the feature is enabled
 		if (!this._isEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering enterProjection(session=${session})`);
 			this.logService.trace('[AgentSessionProjection] Agent Session Projection is disabled');
+			consoleObservableLogger.debug(`<<< Exiting enterProjection(session=${session})`);
 			return;
 		}
 
@@ -259,6 +275,7 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 			isAuxiliaryBarMaximized: isAuxBarMaximized
 		});
 
+		consoleObservableLogger.debug(`enterProjection(session=${session}): isAuxBarMaximized → ${isAuxBarMaximized}`);
 		// Never enter projection mode for sessions that are in progress
 		// The user should only be in projection mode when reviewing completed code
 		if (isSessionInProgressStatus(session.status)) {
@@ -274,9 +291,12 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 		// For local sessions, check if there are pending edits to show
 		// If there's nothing to focus, just open the chat without entering projection mode
 		let hasUndecidedChanges = true;
+		consoleObservableLogger.debug(`enterProjection(session=${session}): hasUndecidedChanges → ${hasUndecidedChanges}`);
 		let editingSessionExists = true;
+		consoleObservableLogger.debug(`enterProjection(session=${session}): editingSessionExists → ${editingSessionExists}`);
 		if (session.providerType === AgentSessionProviders.Local) {
 			const editingSession = this.chatEditingService.getEditingSession(session.resource);
+			consoleObservableLogger.debug(`enterProjection(session=${session}): editingSession → ${editingSession}`);
 			editingSessionExists = !!editingSession;
 			if (editingSession) {
 				hasUndecidedChanges = editingSession.entries.get().some(e => e.state.get() === ModifiedFileEntryState.Modified);
@@ -313,6 +333,7 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 			// Capture the user's working set immediately (before any editors are cleared)
 			if (!this._isActive && !this._preProjectionWorkingSet) {
 				const visibleEditorsBefore = this.editorService.visibleEditors.length;
+				consoleObservableLogger.debug(`enterProjection(session=${session}): visibleEditorsBefore → ${visibleEditorsBefore}`);
 				this._preProjectionWorkingSet = this.editorGroupsService.saveWorkingSet('agent-session-projection-backup');
 				this.logService.trace('[AgentSessionProjection] saved pre-projection working set', {
 					id: this._preProjectionWorkingSet.id,
@@ -326,7 +347,9 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 				this._isSwappingSessions = true;
 				// Already in projection mode, switching sessions - save the current session's working set
 				const previousSessionKey = this._activeSession!.resource.toString();
+				consoleObservableLogger.debug(`enterProjection(session=${session}): this._isSwappingSessions → ${this._isSwappingSessions}`);
 				const previousWorkingSet = this.editorGroupsService.saveWorkingSet(`agent-session-projection-${previousSessionKey}`);
+				consoleObservableLogger.debug(`enterProjection(session=${session}): previousWorkingSet → ${previousWorkingSet}`);
 				this._sessionWorkingSets.set(previousSessionKey, previousWorkingSet);
 			}
 
@@ -334,6 +357,7 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 				// For local sessions, changes are shown via chatEditing.viewChanges, not _openSessionFiles
 				// For other providers, try to open session files from session.changes
 				let filesOpened = false;
+				consoleObservableLogger.debug(`enterProjection(session=${session}): filesOpened → ${filesOpened}`);
 				if (session.providerType === AgentSessionProviders.Local) {
 					// Local sessions use editing session for changes - we already verified hasUndecidedChanges above
 					filesOpened = true;
@@ -352,12 +376,15 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 					}
 					// Fall through to just open the chat panel
 				} else {
+					consoleObservableLogger.debug(`enterProjection(session=${session}): this._preProjectionWorkingSet → ${this._preProjectionWorkingSet}`);
 					// Set active state
 					const wasActive = this._isActive;
 					this._isActive = true;
 					this._activeSession = session;
+					consoleObservableLogger.debug(`enterProjection(session=${session}): this._isActive → ${this._isActive}`);
 					this._inProjectionModeContextKey.set(true);
 					this.layoutService.mainContainer.classList.add('agent-session-projection-active');
+					consoleObservableLogger.debug(`enterProjection(session=${session}): this._activeSession → ${this._activeSession}`);
 
 					// Capture auxiliary bar maximized state when first entering projection
 					if (!wasActive) {
@@ -367,6 +394,7 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 						});
 					}
 
+					consoleObservableLogger.debug(`enterProjection(session=${session}): this._wasAuxiliaryBarMaximized → ${this._wasAuxiliaryBarMaximized}`);
 					// Update the agent status to show session mode
 					this.agentTitleBarStatusService.enterSessionMode(session.resource, session.label);
 
@@ -401,6 +429,8 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 
 	async exitProjection(options?: { startNewChat?: boolean }): Promise<void> {
 		if (!this._isActive || this._isExiting) {
+			consoleObservableLogger.debug(`>>> Entering exitProjection(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting exitProjection(options=${options})`);
 			return;
 		}
 
@@ -413,10 +443,12 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 			wasAuxiliaryBarMaximized: this._wasAuxiliaryBarMaximized
 		});
 
+		consoleObservableLogger.debug(`exitProjection(options=${options}): this._isExiting → ${this._isExiting}`);
 		// Save the current session's working set before exiting
 		if (this._activeSession) {
 			const sessionKey = this._activeSession.resource.toString();
 			const workingSet = this.editorGroupsService.saveWorkingSet(`agent-session-projection-${sessionKey}`);
+			consoleObservableLogger.debug(`exitProjection(options=${options}): workingSet → ${workingSet}`);
 			this._sessionWorkingSets.set(sessionKey, workingSet);
 		}
 
@@ -436,16 +468,20 @@ export class AgentSessionProjectionService extends Disposable implements IAgentS
 			this.editorGroupsService.deleteWorkingSet(this._preProjectionWorkingSet);
 			this._preProjectionWorkingSet = undefined;
 		} else {
+			consoleObservableLogger.debug(`exitProjection(options=${options}): this._preProjectionWorkingSet → ${this._preProjectionWorkingSet}`);
 			await this.editorGroupsService.applyWorkingSet('empty', { preserveFocus: true });
 			this.logService.trace('[AgentSessionProjection] exitProjection no pre-working set, applied empty');
 		}
 
 		this._isActive = false;
 		this._activeSession = undefined;
+		consoleObservableLogger.debug(`exitProjection(options=${options}): this._isActive → ${this._isActive}`);
 		this._inProjectionModeContextKey.set(false);
 		const shouldRestoreMaximized = this._wasAuxiliaryBarMaximized;
+		consoleObservableLogger.debug(`exitProjection(options=${options}): this._activeSession → ${this._activeSession}`);
 		this._wasAuxiliaryBarMaximized = false;
 		this.layoutService.mainContainer.classList.remove('agent-session-projection-active');
+		consoleObservableLogger.debug(`exitProjection(options=${options}): this._wasAuxiliaryBarMaximized → ${this._wasAuxiliaryBarMaximized}`);
 
 		// Update the agent status to exit session mode
 		this.agentTitleBarStatusService.exitSessionMode();

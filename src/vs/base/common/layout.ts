@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,6 +69,7 @@ export function layout(viewportSize: number, viewSize: number, anchor: ILayoutAn
 	const layoutBeforeAnchorBoundary = anchor.mode === LayoutAnchorMode.ALIGN ? anchor.offset + anchor.size : anchor.offset;
 
 	if (anchor.position === LayoutAnchorPosition.Before) {
+		consoleObservableLogger.debug(`>>> Entering layout(viewportSize=${viewportSize},viewSize=${viewSize},anchor=${anchor})`);
 		if (viewSize <= viewportSize - layoutAfterAnchorBoundary) {
 			return { position: layoutAfterAnchorBoundary, result: 'ok' }; // happy case, lay it out after the anchor
 		}
@@ -76,6 +78,7 @@ export function layout(viewportSize: number, viewSize: number, anchor: ILayoutAn
 			return { position: layoutBeforeAnchorBoundary - viewSize, result: 'flipped' }; // ok case, lay it out before the anchor
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting layout(viewportSize=${viewportSize},viewSize=${viewSize},anchor=${anchor})`);
 		return { position: Math.max(viewportSize - viewSize, 0), result: 'overlap' }; // sad case, lay it over the anchor
 	} else {
 		if (viewSize <= layoutBeforeAnchorBoundary) {
@@ -107,13 +110,16 @@ export interface ILayout2DResult {
 
 export function layout2d(viewport: IRect, view: ISize, anchor: IRect, options?: ILayout2DOptions): ILayout2DResult {
 	let anchorAlignment = options?.anchorAlignment ?? AnchorAlignment.LEFT;
+	consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): anchorAlignment → ${anchorAlignment}`);
 	let anchorPosition = options?.anchorPosition ?? AnchorPosition.BELOW;
+	consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): anchorPosition → ${anchorPosition}`);
 	const anchorAxisAlignment = options?.anchorAxisAlignment ?? AnchorAxisAlignment.VERTICAL;
 
 	let top: number;
 	let left: number;
 
 	if (anchorAxisAlignment === AnchorAxisAlignment.VERTICAL) {
+		consoleObservableLogger.debug(`>>> Entering layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options})`);
 		const verticalAnchor: ILayoutAnchor = { offset: anchor.top - viewport.top, size: anchor.height, position: anchorPosition === AnchorPosition.BELOW ? LayoutAnchorPosition.Before : LayoutAnchorPosition.After };
 		const horizontalAnchor: ILayoutAnchor = { offset: anchor.left, size: anchor.width, position: anchorAlignment === AnchorAlignment.LEFT ? LayoutAnchorPosition.Before : LayoutAnchorPosition.After, mode: LayoutAnchorMode.ALIGN };
 
@@ -127,6 +133,7 @@ export function layout2d(viewport: IRect, view: ISize, anchor: IRect, options?: 
 		// if view intersects vertically with anchor, we must avoid the anchor
 		if (Range.intersects({ start: top, end: top + view.height }, { start: verticalAnchor.offset, end: verticalAnchor.offset + verticalAnchor.size })) {
 			horizontalAnchor.mode = LayoutAnchorMode.AVOID;
+			consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): horizontalAnchor.mode → ${horizontalAnchor.mode}`);
 		}
 
 		const horizontalLayoutResult = layout(viewport.width, view.width, horizontalAnchor);
@@ -134,12 +141,14 @@ export function layout2d(viewport: IRect, view: ISize, anchor: IRect, options?: 
 
 		if (horizontalLayoutResult.result === 'flipped') {
 			anchorAlignment = anchorAlignment === AnchorAlignment.LEFT ? AnchorAlignment.RIGHT : AnchorAlignment.LEFT;
+		consoleObservableLogger.debug(`<<< Exiting layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options})`);
 		}
 	} else {
 		const horizontalAnchor: ILayoutAnchor = { offset: anchor.left, size: anchor.width, position: anchorAlignment === AnchorAlignment.LEFT ? LayoutAnchorPosition.Before : LayoutAnchorPosition.After };
 		const verticalAnchor: ILayoutAnchor = { offset: anchor.top, size: anchor.height, position: anchorPosition === AnchorPosition.BELOW ? LayoutAnchorPosition.Before : LayoutAnchorPosition.After, mode: LayoutAnchorMode.ALIGN };
 
 		const horizontalLayoutResult = layout(viewport.width, view.width, horizontalAnchor);
+		consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): horizontalLayoutResult → ${horizontalLayoutResult}`);
 		left = horizontalLayoutResult.position;
 
 		if (horizontalLayoutResult.result === 'flipped') {
@@ -149,9 +158,11 @@ export function layout2d(viewport: IRect, view: ISize, anchor: IRect, options?: 
 		// if view intersects horizontally with anchor, we must avoid the anchor
 		if (Range.intersects({ start: left, end: left + view.width }, { start: horizontalAnchor.offset, end: horizontalAnchor.offset + horizontalAnchor.size })) {
 			verticalAnchor.mode = LayoutAnchorMode.AVOID;
+			consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): verticalAnchor.mode → ${verticalAnchor.mode}`);
 		}
 
 		const verticalLayoutResult = layout(viewport.height, view.height, verticalAnchor);
+		consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): verticalLayoutResult → ${verticalLayoutResult}`);
 		top = verticalLayoutResult.position + viewport.top;
 
 		if (verticalLayoutResult.result === 'flipped') {
@@ -160,7 +171,9 @@ export function layout2d(viewport: IRect, view: ISize, anchor: IRect, options?: 
 	}
 
 	const right = viewport.width - (left + view.width);
+	consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): right → ${right}`);
 	const bottom = viewport.height - (top + view.height);
+	consoleObservableLogger.debug(`layout2d(viewport=${viewport},view=${view},anchor=${anchor},options=${options}): bottom → ${bottom}`);
 
 	return { top, left, bottom, right, anchorAlignment, anchorPosition };
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IWorkbenchContribution } from '../../../common/contributions.js';
 import { VIEWLET_ID } from './files.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -33,14 +34,19 @@ export class DirtyFilesIndicator extends Disposable implements IWorkbenchContrib
 	}
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Working copy dirty indicator
 		this._register(this.workingCopyService.onDidChangeDirty(workingCopy => this.onWorkingCopyDidChangeDirty(workingCopy)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onWorkingCopyDidChangeDirty(workingCopy: IWorkingCopy): void {
 		const gotDirty = workingCopy.isDirty();
+		consoleObservableLogger.debug(`onWorkingCopyDidChangeDirty(workingCopy=${workingCopy}): gotDirty → ${gotDirty}`);
 		if (gotDirty && !(workingCopy.capabilities & WorkingCopyCapabilities.Untitled) && this.filesConfigurationService.hasShortAutoSaveDelay(workingCopy.resource)) {
+			consoleObservableLogger.debug(`>>> Entering onWorkingCopyDidChangeDirty(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting onWorkingCopyDidChangeDirty(workingCopy=${workingCopy})`);
 			return; // do not indicate dirty of working copies that are auto saved after short delay
 		}
 
@@ -51,9 +57,11 @@ export class DirtyFilesIndicator extends Disposable implements IWorkbenchContrib
 
 	private updateActivityBadge(): void {
 		const dirtyCount = this.lastKnownDirtyCount = this.workingCopyService.dirtyCount;
+		consoleObservableLogger.debug(`updateActivityBadge(): dirtyCount → ${dirtyCount}`);
 
 		// Indicate dirty count in badge if any
 		if (dirtyCount > 0) {
+			consoleObservableLogger.debug('>>> Entering updateActivityBadge()');
 			this.badgeHandle.value = this.activityService.showViewContainerActivity(
 				VIEWLET_ID,
 				{

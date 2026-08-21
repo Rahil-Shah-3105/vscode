@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,10 +52,13 @@ registerAction2(class extends Action2 {
 			}],
 			f1: false
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run() {
+		consoleObservableLogger.debug('>>> Entering run()');
 		// noop, these are handled by the output webview
+		consoleObservableLogger.debug('<<< Exiting run()');
 		return;
 	}
 
@@ -121,7 +125,10 @@ registerAction2(class FocusNextCellAction extends NotebookCellAction {
 		const activeCell = context.cell;
 
 		const idx = editor.getCellIndex(activeCell);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): idx → ${idx}`);
 		if (typeof idx !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting runWithContext(accessor=${accessor},context=${context})`);
 			return;
 		}
 
@@ -131,14 +138,18 @@ registerAction2(class FocusNextCellAction extends NotebookCellAction {
 		}
 
 		const focusEditorLine = activeCell.textBuffer.getLineCount();
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): focusEditorLine → ${focusEditorLine}`);
 		const targetCell = (context.cell ?? context.selectedCells?.[0]);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): targetCell → ${targetCell}`);
 		const foundEditor: ICodeEditor | undefined = targetCell ? findTargetCellEditor(context, targetCell) : undefined;
 
 		if (foundEditor && foundEditor.hasTextFocus() && InlineChatController.get(foundEditor)?.getWidgetPosition()?.lineNumber === focusEditorLine) {
 			InlineChatController.get(foundEditor)?.focus();
 		} else {
 			const newCell = editor.cellAt(idx + 1);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): newCell → ${newCell}`);
 			const newFocusMode = newCell.cellKind === CellKind.Markup && newCell.getEditState() === CellEditState.Preview ? 'container' : 'editor';
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): newFocusMode → ${newFocusMode}`);
 			await editor.focusNotebookCell(newCell, newFocusMode, { focusEditorLine: 1 });
 		}
 	}
@@ -251,6 +262,7 @@ registerAction2(class extends NotebookAction {
 		}
 
 		const firstCell = editor.cellAt(0);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): firstCell → ${firstCell}`);
 		await editor.focusNotebookCell(firstCell, 'container');
 	}
 });
@@ -283,9 +295,12 @@ registerAction2(class extends NotebookAction {
 		}
 
 		const lastIdx = editor.getLength() - 1;
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): lastIdx → ${lastIdx}`);
 		const lastVisibleIdx = editor.getPreviousVisibleCellIndex(lastIdx);
+		consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): lastVisibleIdx → ${lastVisibleIdx}`);
 		if (lastVisibleIdx) {
 			const cell = editor.cellAt(lastVisibleIdx);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): cell → ${cell}`);
 			await editor.focusNotebookCell(cell, 'container');
 		}
 	}
@@ -460,9 +475,12 @@ registerAction2(class extends NotebookCellAction {
 
 
 function getPageSize(context: INotebookCellActionContext) {
+	consoleObservableLogger.debug(`>>> Entering getPageSize(context=${context})`);
 	const editor = context.notebookEditor;
 	const layoutInfo = editor.getViewModel().layoutInfo;
+	consoleObservableLogger.debug(`getPageSize(context=${context}): layoutInfo → ${layoutInfo}`);
 	const lineHeight = layoutInfo?.fontInfo.lineHeight || 17;
+	consoleObservableLogger.debug(`<<< Exiting getPageSize(context=${context})`);
 	return Math.max(1, Math.floor((layoutInfo?.height || 0) / lineHeight) - 2);
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ export class PromptHoverProvider implements HoverProvider {
 	}
 
 	private createHover(contents: string, range: Range): Hover {
+		consoleObservableLogger.debug(`>>> Entering createHover(contents=${contents},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting createHover(contents=${contents},range=${range})`);
 		return {
 			contents: [new MarkdownString(contents)],
 			range
@@ -63,10 +66,12 @@ export class PromptHoverProvider implements HoverProvider {
 
 	private async provideBodyHover(position: Position, body: PromptBody, target: Target): Promise<Hover | undefined> {
 		for (const ref of body.variableReferences) {
+			consoleObservableLogger.debug(`>>> Entering provideBodyHover(position=${position},body=${body},target=${target})`);
 			if (ref.range.containsPosition(position)) {
 				const toolName = ref.name;
 
 				return this.getToolHoverByName(toolName, ref.range, target);
+			consoleObservableLogger.debug(`<<< Exiting provideBodyHover(position=${position},body=${body},target=${target})`);
 			}
 		}
 		return undefined;
@@ -74,8 +79,10 @@ export class PromptHoverProvider implements HoverProvider {
 
 	private async provideHeaderHover(position: Position, promptType: PromptsType, header: PromptHeader, target: Target): Promise<Hover | undefined> {
 		for (const attribute of header.attributes) {
+			consoleObservableLogger.debug(`>>> Entering provideHeaderHover(position=${position},promptType=${promptType},header=${header},target=${target})`);
 			if (attribute.range.containsPosition(position)) {
 				const description = getAttributeDefinition(attribute.key, promptType, target)?.description;
+				consoleObservableLogger.debug(`provideHeaderHover(position=${position},promptType=${promptType},header=${header},target=${target}): description → ${description}`);
 				if (description) {
 					switch (attribute.key) {
 						case PromptHeaderAttributes.model:
@@ -96,6 +103,7 @@ export class PromptHoverProvider implements HoverProvider {
 							return this.createHover(description, attribute.range);
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting provideHeaderHover(position=${position},promptType=${promptType},header=${header},target=${target})`);
 			}
 		}
 		return undefined;
@@ -103,13 +111,17 @@ export class PromptHoverProvider implements HoverProvider {
 
 	private getToolHover(node: IHeaderAttribute, position: Position, baseMessage: string, target: Target): Hover | undefined {
 		let value = node.value;
+		consoleObservableLogger.debug(`getToolHover(node=${node},position=${position},baseMessage=${baseMessage},target=${target}): value → ${value}`);
 		if (value.type === 'scalar') {
+			consoleObservableLogger.debug(`>>> Entering getToolHover(node=${node},position=${position},baseMessage=${baseMessage},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting getToolHover(node=${node},position=${position},baseMessage=${baseMessage},target=${target})`);
 			value = parseCommaSeparatedList(value);
 		}
 		if (value.type === 'sequence') {
 			for (const toolName of value.items) {
 				if (toolName.type === 'scalar' && toolName.range.containsPosition(position)) {
 					const description = this.getToolHoverByName(toolName.value, toolName.range, target);
+					consoleObservableLogger.debug(`getToolHover(node=${node},position=${position},baseMessage=${baseMessage},target=${target}): description → ${description}`);
 					if (description) {
 						return description;
 					}
@@ -121,13 +133,17 @@ export class PromptHoverProvider implements HoverProvider {
 
 	private getToolHoverByName(toolName: string, range: Range, target: Target): Hover | undefined {
 		if (target === Target.Claude) {
+			consoleObservableLogger.debug(`>>> Entering getToolHoverByName(toolName=${toolName},range=${range},target=${target})`);
 			const description = knownClaudeTools.find(tool => tool.name === toolName)?.description;
 			if (description) {
+				consoleObservableLogger.debug(`getToolHoverByName(toolName=${toolName},range=${range},target=${target}): description → ${description}`);
 				return this.createHover(description, range);
 			}
+			consoleObservableLogger.debug(`<<< Exiting getToolHoverByName(toolName=${toolName},range=${range},target=${target})`);
 			return undefined;
 		}
 		const tool = this.languageModelToolsService.getToolByFullReferenceName(toolName);
+		consoleObservableLogger.debug(`getToolHoverByName(toolName=${toolName},range=${range},target=${target}): tool → ${tool}`);
 		if (tool !== undefined) {
 			if (isToolSet(tool)) {
 				return this.getToolsetHover(tool, range);
@@ -142,6 +158,8 @@ export class PromptHoverProvider implements HoverProvider {
 		const lines: string[] = [];
 		lines.push(localize('toolSetName', 'ToolSet: {0}\n\n', toolSet.referenceName));
 		if (toolSet.description) {
+			consoleObservableLogger.debug(`>>> Entering getToolsetHover(toolSet=${toolSet},range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting getToolsetHover(toolSet=${toolSet},range=${range})`);
 			lines.push(toolSet.description);
 		}
 		for (const tool of toolSet.getTools()) {
@@ -152,14 +170,17 @@ export class PromptHoverProvider implements HoverProvider {
 
 	private getModelHover(node: IHeaderAttribute, position: Position, baseMessage: string, target: Target): Hover | undefined {
 		if (target === Target.GitHubCopilot) {
+			consoleObservableLogger.debug(`>>> Entering getModelHover(node=${node},position=${position},baseMessage=${baseMessage},target=${target})`);
 			return this.createHover(baseMessage + '\n\n' + localize('promptHeader.agent.model.githubCopilot', 'Note: This attribute is not used when target is github-copilot.'), node.range);
 		}
 		const modelHoverContent = (modelName: string): Hover | undefined => {
+			consoleObservableLogger.debug(`>>> Entering modelHoverContent(modelName=${modelName})`);
 			const lines: string[] = [];
 			lines.push(baseMessage + '\n');
 
 			if (target === Target.Claude) {
 				const claudeModel = knownClaudeModels.find(model => model.name === modelName);
+				consoleObservableLogger.debug(`modelHoverContent(modelName=${modelName}): claudeModel → ${claudeModel}`);
 				if (!claudeModel) {
 					return this.createHover(lines.join('\n'), node.range);
 				}
@@ -181,6 +202,7 @@ export class PromptHoverProvider implements HoverProvider {
 				if (meta.tooltip) {
 					lines.push('', '', meta.tooltip);
 				}
+			consoleObservableLogger.debug(`modelHoverContent(modelName=${modelName}): result → ${result}`);
 				return this.createHover(lines.join('\n'), node.range);
 			}
 			return undefined;
@@ -207,13 +229,17 @@ export class PromptHoverProvider implements HoverProvider {
 		const lines: string[] = [];
 		const value = agentAttribute.value;
 		if (value.type === 'scalar' && value.range.containsPosition(position)) {
+			consoleObservableLogger.debug(`>>> Entering getAgentHover(agentAttribute=${agentAttribute},position=${position},baseMessage=${baseMessage})`);
 			const agent = (await this.chatModeService.getLocalModes()).findModeByName(value.value);
 			if (agent) {
+				consoleObservableLogger.debug(`getAgentHover(agentAttribute=${agentAttribute},position=${position},baseMessage=${baseMessage}): agent → ${agent}`);
 				const description = agent.description.get() || (isBuiltinChatMode(agent) ? localize('promptHeader.prompt.agent.builtInDesc', 'Built-in agent') : localize('promptHeader.prompt.agent.customDesc', 'Custom agent'));
 				lines.push(`\`${agent.name.get()}\`: ${description}`);
+			consoleObservableLogger.debug(`<<< Exiting getAgentHover(agentAttribute=${agentAttribute},position=${position},baseMessage=${baseMessage})`);
 			}
 		} else {
 			const agents = await this.chatModeService.getLocalModes();
+			consoleObservableLogger.debug(`getAgentHover(agentAttribute=${agentAttribute},position=${position},baseMessage=${baseMessage}): agents → ${agents}`);
 			lines.push(baseMessage);
 			lines.push('');
 
@@ -229,6 +255,7 @@ export class PromptHoverProvider implements HoverProvider {
 				lines.push(localize('promptHeader.prompt.agent.custom', '**Custom agents:**'));
 				for (const agent of agents.custom) {
 					const description = agent.description.get();
+					consoleObservableLogger.debug(`getAgentHover(agentAttribute=${agentAttribute},position=${position},baseMessage=${baseMessage}): description → ${description}`);
 					lines.push(`- \`${agent.name.get()}\`: ${description || localize('promptHeader.prompt.agent.customDesc', 'Custom agent')}`);
 				}
 			}
@@ -239,6 +266,7 @@ export class PromptHoverProvider implements HoverProvider {
 	private getHooksHover(attribute: IHeaderAttribute, position: Position, baseMessage: string, target: Target): Hover | undefined {
 		const value = attribute.value;
 		if (value.type === 'map') {
+			consoleObservableLogger.debug(`>>> Entering getHooksHover(attribute=${attribute},position=${position},baseMessage=${baseMessage},target=${target})`);
 			const hooksByTarget = HOOKS_BY_TARGET[target] ?? HOOKS_BY_TARGET[Target.Undefined];
 			for (const prop of value.properties) {
 				// Hover on a hook event name key (e.g., SessionStart, PreToolUse)
@@ -252,10 +280,12 @@ export class PromptHoverProvider implements HoverProvider {
 				// Hover inside hook command entries
 				if (prop.value.type === 'sequence') {
 					const hover = this.getHookCommandItemHover(prop.value, position);
+					consoleObservableLogger.debug(`getHooksHover(attribute=${attribute},position=${position},baseMessage=${baseMessage},target=${target}): hover → ${hover}`);
 					if (hover) {
 						return hover;
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting getHooksHover(attribute=${attribute},position=${position},baseMessage=${baseMessage},target=${target})`);
 			}
 		}
 		return this.createHover(baseMessage, attribute.range);
@@ -268,13 +298,16 @@ export class PromptHoverProvider implements HoverProvider {
 	 */
 	private getHookCommandItemHover(sequence: ISequenceValue, position: Position): Hover | undefined {
 		for (const item of sequence.items) {
+			consoleObservableLogger.debug(`>>> Entering getHookCommandItemHover(sequence=${sequence},position=${position})`);
 			if (item.type !== 'map' || !item.range.containsPosition(position)) {
 				continue;
 			}
 			// Check for nested matcher format: { hooks: [...] }
 			const nestedHooks = item.properties.find(p => p.key.value === 'hooks');
+			consoleObservableLogger.debug(`getHookCommandItemHover(sequence=${sequence},position=${position}): nestedHooks → ${nestedHooks}`);
 			if (nestedHooks && nestedHooks.value.type === 'sequence') {
 				const hover = this.getHookCommandItemHover(nestedHooks.value, position);
+				consoleObservableLogger.debug(`getHookCommandItemHover(sequence=${sequence},position=${position}): hover → ${hover}`);
 				if (hover) {
 					return hover;
 				}
@@ -287,6 +320,7 @@ export class PromptHoverProvider implements HoverProvider {
 						return this.createHover(desc, field.key.range);
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting getHookCommandItemHover(sequence=${sequence},position=${position})`);
 			}
 		}
 		return undefined;
@@ -294,7 +328,10 @@ export class PromptHoverProvider implements HoverProvider {
 
 	private getHandsOffHover(attribute: IHeaderAttribute, position: Position, target: Target): Hover | undefined {
 		const handoffsBaseMessage = getAttributeDefinition(PromptHeaderAttributes.handOffs, PromptsType.agent, target)?.description!;
+		consoleObservableLogger.debug(`getHandsOffHover(attribute=${attribute},position=${position},target=${target}): handoffsBaseMessage → ${handoffsBaseMessage}`);
 		if (!isVSCodeOrDefaultTarget(target)) {
+			consoleObservableLogger.debug(`>>> Entering getHandsOffHover(attribute=${attribute},position=${position},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting getHandsOffHover(attribute=${attribute},position=${position},target=${target})`);
 			return this.createHover(handoffsBaseMessage + '\n\n' + localize('promptHeader.agent.handoffs.githubCopilot', 'Note: This attribute is not used in GitHub Copilot or Claude targets.'), attribute.range);
 		}
 		return this.createHover(handoffsBaseMessage, attribute.range);

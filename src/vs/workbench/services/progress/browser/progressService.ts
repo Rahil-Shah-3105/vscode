@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/progressService.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IDisposable, dispose, DisposableStore, Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { IProgressService, IProgressOptions, IProgressStep, ProgressLocation, IProgress, Progress, IProgressCompositeOptions, IProgressNotificationOptions, IProgressRunner, IProgressIndicator, IProgressWindowOptions, IProgressDialogOptions } from '../../../../platform/progress/common/progress.js';
@@ -58,15 +59,19 @@ export class ProgressService extends Disposable implements IProgressService {
 		};
 
 		const handleStringLocation = (location: string) => {
+			consoleObservableLogger.debug(`>>> Entering handleStringLocation(location=${location})`);
 			const viewContainer = this.viewDescriptorService.getViewContainerById(location);
 			if (viewContainer) {
+				consoleObservableLogger.debug(`handleStringLocation(location=${location}): viewContainer → ${viewContainer}`);
 				const viewContainerLocation = this.viewDescriptorService.getViewContainerLocation(viewContainer);
+				consoleObservableLogger.debug(`handleStringLocation(location=${location}): viewContainerLocation → ${viewContainerLocation}`);
 				if (viewContainerLocation !== null) {
 					return this.withPaneCompositeProgress(location, viewContainerLocation, task, { ...options, location });
 				}
 			}
 
 			if (this.viewDescriptorService.getViewDescriptorById(location) !== null) {
+				consoleObservableLogger.debug(`<<< Exiting handleStringLocation(location=${location})`);
 				return this.withViewProgress(location, task, { ...options, location });
 			}
 
@@ -82,6 +87,7 @@ export class ProgressService extends Disposable implements IProgressService {
 				let priority = (options as IProgressNotificationOptions).priority;
 				if (priority !== NotificationPriority.URGENT) {
 					if (this.notificationService.getFilter() === NotificationsFilter.ERROR) {
+						consoleObservableLogger.debug(`withProgress(options=${options},originalTask=${originalTask},onDidCancel=${onDidCancel}): priority → ${priority}`);
 						priority = NotificationPriority.SILENT;
 					} else if (isNotificationSource(options.source) && this.notificationService.getFilter(options.source) === NotificationsFilter.ERROR) {
 						priority = NotificationPriority.SILENT;
@@ -94,6 +100,7 @@ export class ProgressService extends Disposable implements IProgressService {
 				const type = (options as IProgressWindowOptions).type;
 				if ((options as IProgressWindowOptions).command) {
 					// Window progress with command get's shown in the status bar
+					consoleObservableLogger.debug(`withProgress(options=${options},originalTask=${originalTask},onDidCancel=${onDidCancel}): type → ${type}`);
 					return this.withWindowProgress({ ...options, location, type }, task);
 				}
 				// Window progress without command can be shown as silent notification
@@ -121,6 +128,7 @@ export class ProgressService extends Disposable implements IProgressService {
 		const task: [IProgressWindowOptions, Progress<IProgressStep>] = [options, new Progress<IProgressStep>(() => this.updateWindowProgress())];
 
 		const promise = callback(task[1]);
+		consoleObservableLogger.debug(`withWindowProgress(options=${options},callback=${callback}): promise → ${promise}`);
 
 		let delayHandle: Timeout | undefined = setTimeout(() => {
 			delayHandle = undefined;
@@ -145,6 +153,7 @@ export class ProgressService extends Disposable implements IProgressService {
 	}
 
 	private updateWindowProgress(idx = 0) {
+	consoleObservableLogger.debug(`>>> Entering updateWindowProgress(idx=${idx})`);
 
 		// We still have progress to show
 		if (idx < this.windowProgressStack.length) {
@@ -156,6 +165,7 @@ export class ProgressService extends Disposable implements IProgressService {
 			let text: string;
 			let title: string;
 			const source = options.source && typeof options.source !== 'string' ? options.source.label : options.source;
+			consoleObservableLogger.debug(`updateWindowProgress(idx=${idx}): source → ${source}`);
 
 			if (progressTitle && progressMessage) {
 				// <title>: <message>
@@ -198,6 +208,7 @@ export class ProgressService extends Disposable implements IProgressService {
 		else {
 			this.windowProgressStatusEntry?.dispose();
 			this.windowProgressStatusEntry = undefined;
+			consoleObservableLogger.debug(`updateWindowProgress(idx=${idx}): this.windowProgressStatusEntry → ${this.windowProgressStatusEntry}`);
 		}
 	}
 
@@ -221,35 +232,47 @@ export class ProgressService extends Disposable implements IProgressService {
 
 			constructor() {
 				super();
+				consoleObservableLogger.debug('>>> Entering constructor()');
 
 				this.promise = callback(this);
 
 				this.promise.finally(() => {
 					this.dispose();
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 
 			report(step: IProgressStep): void {
+				consoleObservableLogger.debug(`>>> Entering report(step=${step})`);
 				this._step = step;
 
+				consoleObservableLogger.debug(`withNotificationProgress(options=${options},callback=${callback},onDidCancel=${onDidCancel}): this._step → ${this._step}`);
 				this._onDidReport.fire(step);
+				consoleObservableLogger.debug(`report(step=${step}): this._step → ${this._step}`);
 			}
 
 			cancel(choice?: number): void {
+				consoleObservableLogger.debug(`>>> Entering cancel(choice=${choice})`);
 				onDidCancel?.(choice);
 
 				this.dispose();
+				consoleObservableLogger.debug(`<<< Exiting cancel(choice=${choice})`);
 			}
 
 			override dispose(): void {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				this._done = true;
 				this._onWillDispose.fire();
+				consoleObservableLogger.debug(`withNotificationProgress(options=${options},callback=${callback},onDidCancel=${onDidCancel}): this._done → ${this._done}`);
 
+				consoleObservableLogger.debug(`dispose(): this._done → ${this._done}`);
 				super.dispose();
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 
 		const createWindowProgress = () => {
+		consoleObservableLogger.debug('>>> Entering createWindowProgress()');
 
 			// Create a promise that we can resolve as needed
 			// when the outside calls dispose on us
@@ -263,11 +286,13 @@ export class ProgressService extends Disposable implements IProgressService {
 			}, progress => {
 
 				function reportProgress(step: IProgressStep) {
+					consoleObservableLogger.debug(`>>> Entering reportProgress(step=${step})`);
 					if (step.message) {
 						progress.report({
 							message: parseLinkedText(step.message).toString()  // convert markdown links => string
 						});
 					}
+					consoleObservableLogger.debug(`<<< Exiting reportProgress(step=${step})`);
 				}
 
 				// Apply any progress that was made already
@@ -290,10 +315,14 @@ export class ProgressService extends Disposable implements IProgressService {
 		};
 
 		const createNotification = (message: string, priority?: NotificationPriority, increment?: number): INotificationHandle => {
+			consoleObservableLogger.debug(`>>> Entering createNotification(message=${message},priority=${priority},increment=${increment})`);
 			const notificationDisposables = new DisposableStore();
 
+			consoleObservableLogger.debug(`createNotification(message=${message},priority=${priority},increment=${increment}): notificationDisposables → ${notificationDisposables}`);
 			const primaryActions = options.primaryActions ? Array.from(options.primaryActions) : [];
+			consoleObservableLogger.debug(`createNotification(message=${message},priority=${priority},increment=${increment}): primaryActions → ${primaryActions}`);
 			const secondaryActions = options.secondaryActions ? Array.from(options.secondaryActions) : [];
+			consoleObservableLogger.debug(`createNotification(message=${message},priority=${priority},increment=${increment}): secondaryActions → ${secondaryActions}`);
 
 			if (options.buttons) {
 				options.buttons.forEach((button, index) => {
@@ -303,7 +332,9 @@ export class ProgressService extends Disposable implements IProgressService {
 						}
 
 						override async run(): Promise<void> {
+							consoleObservableLogger.debug('>>> Entering run()');
 							progressStateModel.cancel(index);
+							consoleObservableLogger.debug('<<< Exiting run()');
 						}
 					};
 					notificationDisposables.add(buttonAction);
@@ -336,12 +367,14 @@ export class ProgressService extends Disposable implements IProgressService {
 				priority
 			});
 
+			consoleObservableLogger.debug(`withNotificationProgress(options=${options},callback=${callback},onDidCancel=${onDidCancel}): notification → ${notification}`);
 			// Switch to window based progress once the notification
 			// changes visibility to hidden and is still ongoing.
 			// Remove that window based progress once the notification
 			// shows again.
 			let windowProgressDisposable: IDisposable | undefined = undefined;
 			const onVisibilityChange = (visible: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering onVisibilityChange(visible=${visible})`);
 
 				// Clear any previous running window progress
 				dispose(windowProgressDisposable);
@@ -349,6 +382,7 @@ export class ProgressService extends Disposable implements IProgressService {
 				// Create new window progress if notification got hidden
 				if (!visible && !progressStateModel.done) {
 					windowProgressDisposable = createWindowProgress();
+					consoleObservableLogger.debug(`<<< Exiting onVisibilityChange(visible=${visible})`);
 				}
 			};
 			notificationDisposables.add(notification.onDidChangeVisibility(onVisibilityChange));
@@ -362,6 +396,7 @@ export class ProgressService extends Disposable implements IProgressService {
 				dispose(windowProgressDisposable);
 			});
 
+			consoleObservableLogger.debug(`<<< Exiting createNotification(message=${message},priority=${priority},increment=${increment})`);
 			return notification;
 		};
 
@@ -372,6 +407,9 @@ export class ProgressService extends Disposable implements IProgressService {
 			} else {
 				notification.progress.infinite();
 			}
+			consoleObservableLogger.debug(`>>> Entering updateProgress(stepOrTotal=${stepOrTotal})`);
+			consoleObservableLogger.error(`Exception in updateProgress(stepOrTotal=${stepOrTotal}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting updateProgress(stepOrTotal=${stepOrTotal})`);
 		};
 
 		let notificationHandle: INotificationHandle | undefined;
@@ -379,6 +417,7 @@ export class ProgressService extends Disposable implements IProgressService {
 		let titleAndMessage: string | undefined; // hoisted to make sure a delayed notification shows the most recent message
 
 		const updateNotification = (step?: IProgressStep): void => {
+		consoleObservableLogger.debug(`>>> Entering updateNotification(step=${step})`);
 
 			// full message (inital or update)
 			if (step?.message && options.title) {
@@ -406,6 +445,7 @@ export class ProgressService extends Disposable implements IProgressService {
 
 				if (typeof step?.increment === 'number') {
 					updateProgress(notificationHandle, step.increment);
+					consoleObservableLogger.debug(`<<< Exiting updateNotification(step=${step})`);
 				}
 			}
 		};
@@ -413,6 +453,7 @@ export class ProgressService extends Disposable implements IProgressService {
 		// Show initially
 		updateNotification(progressStateModel.step);
 		const listener = progressStateModel.onDidReport(step => updateNotification(step));
+		consoleObservableLogger.debug(`withNotificationProgress(options=${options},callback=${callback},onDidCancel=${onDidCancel}): listener → ${listener}`);
 		Event.once(progressStateModel.onWillDispose)(() => listener.dispose());
 
 		// Clean up eventually
@@ -449,6 +490,7 @@ export class ProgressService extends Disposable implements IProgressService {
 			this.showOnActivityBar<P, R>(paneCompositeId, options, promise);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting task(progress=${progress})`);
 		return promise;
 	}
 
@@ -472,14 +514,18 @@ export class ProgressService extends Disposable implements IProgressService {
 	private showOnActivityBar<P extends Promise<R>, R = unknown>(viewletId: string, options: IProgressCompositeOptions, promise: P): void {
 		let activityProgress: IDisposable;
 		let delayHandle: Timeout | undefined = setTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering showOnActivityBar(viewletId=${viewletId},options=${options},promise=${promise})`);
 			delayHandle = undefined;
 			const handle = this.activityService.showViewContainerActivity(viewletId, { badge: new ProgressBadge(() => '') });
 			const startTimeVisible = Date.now();
+			consoleObservableLogger.debug(`showOnActivityBar(viewletId=${viewletId},options=${options},promise=${promise}): handle → ${handle}`);
+			consoleObservableLogger.debug(`showOnActivityBar(viewletId=${viewletId},options=${options},promise=${promise}): startTimeVisible → ${startTimeVisible}`);
 			const minTimeVisible = 300;
 			activityProgress = {
 				dispose() {
 					const d = Date.now() - startTimeVisible;
 					if (d < minTimeVisible) {
+						consoleObservableLogger.debug(`dispose(): d → ${d}`);
 						// should at least show for Nms
 						setTimeout(() => handle.dispose(), minTimeVisible - d);
 					} else {
@@ -506,6 +552,7 @@ export class ProgressService extends Disposable implements IProgressService {
 			let total: number | undefined = undefined;
 			let increment: number | undefined = undefined;
 			if (typeof stepOrTotal !== 'undefined') {
+				consoleObservableLogger.debug(`>>> Entering updateProgress(stepOrTotal=${stepOrTotal})`);
 				if (typeof stepOrTotal === 'number') {
 					total = stepOrTotal;
 				} else if (typeof stepOrTotal.increment === 'number') {
@@ -519,8 +566,10 @@ export class ProgressService extends Disposable implements IProgressService {
 				if (!discreteProgressRunner) {
 					discreteProgressRunner = progressIndicator.show(total, options.delay);
 					promise.catch(() => undefined /* ignore */).finally(() => discreteProgressRunner?.done());
+					consoleObservableLogger.error(`Exception in withCompositeProgress(progressIndicator=${progressIndicator},task=${task},options=${options}): (no error binding)`);
 				}
 
+				consoleObservableLogger.error(`Exception in updateProgress(stepOrTotal=${stepOrTotal}): (no error binding)`);
 				if (typeof increment === 'number') {
 					discreteProgressRunner.worked(increment);
 				}
@@ -553,6 +602,7 @@ export class ProgressService extends Disposable implements IProgressService {
 		let taskCompleted = false;
 
 		const createDialog = (message: string) => {
+			consoleObservableLogger.debug(`>>> Entering createDialog(message=${message})`);
 			const buttons = options.buttons || [];
 			if (!options.sticky) {
 				buttons.push(options.cancellable
@@ -589,6 +639,7 @@ export class ProgressService extends Disposable implements IProgressService {
 				dispose(dialog);
 			});
 
+			consoleObservableLogger.debug(`<<< Exiting createDialog(message=${message})`);
 			return dialog;
 		};
 
@@ -613,7 +664,9 @@ export class ProgressService extends Disposable implements IProgressService {
 
 			// Make sure to only run one dialog update and not multiple
 			if (!scheduler.isScheduled()) {
+				consoleObservableLogger.debug(`>>> Entering updateDialog(message=${message})`);
 				scheduler.schedule(delay);
+				consoleObservableLogger.debug(`<<< Exiting updateDialog(message=${message})`);
 			}
 		};
 

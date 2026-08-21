@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,8 +39,12 @@ export function getAvailableEditorTypes(activeEditor: EditorInput | null | undef
 		modified: activeEditor.modified.resource,
 	} : undefined;
 	const diffResources = standardDiffResources ?? (isEditorInputWithDiffResources(activeEditor) ? activeEditor.diffResources : undefined);
+	consoleObservableLogger.debug(`getAvailableEditorTypes(activeEditor=${activeEditor},editorResolverService=${editorResolverService},hiddenEditorIds=${hiddenEditorIds}): standardDiffResources → ${standardDiffResources}`);
+	consoleObservableLogger.debug(`getAvailableEditorTypes(activeEditor=${activeEditor},editorResolverService=${editorResolverService},hiddenEditorIds=${hiddenEditorIds}): diffResources → ${diffResources}`);
 	const resource = diffResources?.modified ?? EditorResourceAccessor.getOriginalUri(activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
 	if (!resource) {
+		consoleObservableLogger.debug(`>>> Entering getAvailableEditorTypes(activeEditor=${activeEditor},editorResolverService=${editorResolverService},hiddenEditorIds=${hiddenEditorIds})`);
+		consoleObservableLogger.debug(`<<< Exiting getAvailableEditorTypes(activeEditor=${activeEditor},editorResolverService=${editorResolverService},hiddenEditorIds=${hiddenEditorIds})`);
 		return undefined;
 	}
 	const currentId = activeEditor?.editorId ?? DEFAULT_EDITOR_ASSOCIATION.id;
@@ -50,6 +55,7 @@ export function getAvailableEditorTypes(activeEditor: EditorInput | null | undef
 		isDiffEditor: !!diffResources,
 	}).filter(editor => editor.id === currentId || !hiddenEditorIdSet.has(editor.id));
 	if (editors.length <= 1) {
+		consoleObservableLogger.debug(`getAvailableEditorTypes(activeEditor=${activeEditor},editorResolverService=${editorResolverService},hiddenEditorIds=${hiddenEditorIds}): hiddenEditorIdSet → ${hiddenEditorIdSet}`);
 		return undefined;
 	}
 	return {
@@ -68,6 +74,8 @@ export function getAvailableEditorTypes(activeEditor: EditorInput | null | undef
  */
 export function editorTypeDisplayLabel(editor: RegisteredEditorInfo, isDiffEditor: boolean): string {
 	if (isDiffEditor && editor.id === DEFAULT_EDITOR_ASSOCIATION.id) {
+		consoleObservableLogger.debug(`>>> Entering editorTypeDisplayLabel(editor=${editor},isDiffEditor=${isDiffEditor})`);
+	consoleObservableLogger.debug(`<<< Exiting editorTypeDisplayLabel(editor=${editor},isDiffEditor=${isDiffEditor})`);
 		return localize('textDiffEditor', "Text Diff Editor");
 	}
 	return editor.label;
@@ -90,7 +98,9 @@ export function createEditorTypeActions(
 	// Built-in providers share this localized label, so their (redundant) source is omitted.
 	const builtinProviderLabel = localize('builtinProviderDisplayName', "Built-in");
 	const labelWithSource = (editor: RegisteredEditorInfo) => {
+		consoleObservableLogger.debug(`>>> Entering labelWithSource(editor=${editor})`);
 		const label = editorTypeDisplayLabel(editor, available.isDiffEditor);
+		consoleObservableLogger.debug(`labelWithSource(editor=${editor}): label → ${label}`);
 		return editor.detail && editor.detail !== builtinProviderLabel
 			? localize('editorType.labelWithSource', "{0} - {1}", label, editor.detail)
 			: label;

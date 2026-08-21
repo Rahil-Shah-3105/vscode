@@ -5,6 +5,7 @@
 
 import './media/chatWidget.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardMouseEvent } from '../../../../base/browser/mouseEvent.js';
 import { Action } from '../../../../base/common/actions.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
@@ -138,6 +139,7 @@ export class NewChatWidget extends Disposable {
 		// TODO: @sandy081 The session/chat should be passed down. There should not be sessionsService.activeSession read in the widget.
 		this._session = derivedObservableWithCache<IActiveSession | undefined>(this, (reader, prev) => {
 			const activeSession = this.sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): activeSession → ${activeSession}`);
 			if (activeSession && activeSession.isCreated.read(reader)) {
 				return prev;
 			}
@@ -175,6 +177,7 @@ export class NewChatWidget extends Disposable {
 		}));
 
 		const feedbackChanged = observableSignalFromEvent(this, this.agentFeedbackService.onDidChangeFeedback);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): feedbackChanged → ${feedbackChanged}`);
 		this._feedbackItems = derived(this, reader => {
 			feedbackChanged.read(reader);
 			return this.agentFeedbackService.getFeedback(AGENT_FEEDBACK_NEW_SESSION_RESOURCE)
@@ -197,6 +200,7 @@ export class NewChatWidget extends Disposable {
 			return session?.loading.read(reader) ?? false;
 		});
 		const hasFeedback = derived(this, reader => this._feedbackItems.read(reader).length > 0);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): hasFeedback → ${hasFeedback}`);
 		const canSubmitWithoutSession = derived(this, reader => !this._session.read(reader) && hasFeedback.read(reader));
 		const deferredNotificationsEnabled = observableFromEvent(
 			this,
@@ -221,13 +225,16 @@ export class NewChatWidget extends Disposable {
 			deferredNotificationsEnabled,
 		});
 		this._register(toDisposable(() => newChatInput.saveState()));
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): canSubmitWithoutSession → ${canSubmitWithoutSession}`);
 		this._newChatInput = this._register(newChatInput);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): newChatInput → ${newChatInput}`);
 		this._register(newSessionComposerService.registerComposer(this._newChatInput));
 
 		// Comment 3: Bind Agent mode in the scoped context so that Agent-only tips
 		// (messageQueueing, subagents, etc.) are eligible and chatModeKind-based
 		// when-clauses evaluate correctly against this composer's actual mode.
 		const chatModeKindKey = ChatContextKeys.chatModeKind.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): chatModeKindKey → ${chatModeKindKey}`);
 		chatModeKindKey.set(ChatModeKind.Agent);
 		this._register(toDisposable(() => chatModeKindKey.reset()));
 
@@ -240,6 +247,7 @@ export class NewChatWidget extends Disposable {
 					return false;
 				}
 				const link = typeof resource === 'string' ? resource : resource.toString();
+				consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): link → ${link}`);
 				if (link === 'command:workbench.action.chat.openModelPicker') {
 					this._newChatInput.openModelPicker();
 					return true;
@@ -281,6 +289,7 @@ export class NewChatWidget extends Disposable {
 		}));
 		this._register(this.storageService.onDidChangeValue(StorageScope.APPLICATION, TOTAL_SESSIONS_KEY, this._store)(() => this._renderChatTip()));
 		const foregroundSessionCountContextKeys = new Set([ChatContextKeys.foregroundSessionCount.key]);
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): foregroundSessionCountContextKeys → ${foregroundSessionCountContextKeys}`);
 		this._register(this.contextKeyService.onDidChangeContext(e => {
 			if (e.affectsSome(foregroundSessionCountContextKeys)) {
 				this._renderChatTip();
@@ -292,6 +301,7 @@ export class NewChatWidget extends Disposable {
 		let previousModelId: string | undefined;
 		this._register(autorun(reader => {
 			const modelId = this._newChatInput.selectedModelState.read(reader).currentModel?.identifier;
+			consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): modelId → ${modelId}`);
 			if (previousModelId !== undefined && previousModelId !== modelId) {
 				this._renderChatTip();
 			}
@@ -301,9 +311,12 @@ export class NewChatWidget extends Disposable {
 		// Re-sync the picker's displayed selection when the session's workspace
 		// changes externally (e.g. sessionsService.openNewSession({ folderUri })).
 		let previousFolderUri = this._session.get()?.workspace.get()?.folders[0]?.root;
+		consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): previousFolderUri → ${previousFolderUri}`);
 		this._register(autorun(reader => {
 			const session = this._session.read(reader);
+			consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): session → ${session}`);
 			const folderUri = session?.workspace.read(reader)?.folders[0]?.root;
+			consoleObservableLogger.debug(`constructor(options=${options},instantiationService=${instantiationService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},configurationService=${configurationService},logService=${logService},sessionsManagementService=${sessionsManagementService},sessionsService=${sessionsService},aquariumService=${aquariumService},agentHostFilterService=${agentHostFilterService},uriIdentityService=${uriIdentityService},agentFeedbackService=${agentFeedbackService},chatPetService=${chatPetService},chatTipService=${chatTipService},openerService=${openerService},defaultAccountService=${defaultAccountService},storageService=${storageService},newSessionComposerService=${newSessionComposerService}): folderUri → ${folderUri}`);
 			this._handlePromptOptionsWorkspaceChange(previousFolderUri, folderUri);
 			previousFolderUri = folderUri;
 			if (folderUri && !this.uriIdentityService.extUri.isEqual(folderUri, this._workspacePicker.selectedFolderUri)) {
@@ -317,6 +330,8 @@ export class NewChatWidget extends Disposable {
 			? !folderUri || !this.uriIdentityService.extUri.isEqual(previousFolderUri, folderUri)
 			: !!folderUri;
 		if (!workspaceChanged) {
+			consoleObservableLogger.debug(`>>> Entering _handlePromptOptionsWorkspaceChange(previousFolderUri=${previousFolderUri},folderUri=${folderUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _handlePromptOptionsWorkspaceChange(previousFolderUri=${previousFolderUri},folderUri=${folderUri})`);
 			return;
 		}
 		if (folderUri) {
@@ -330,8 +345,11 @@ export class NewChatWidget extends Disposable {
 
 	render(parent: HTMLElement): void {
 		const element = dom.append(parent, dom.$('.sessions-chat-widget'));
+		consoleObservableLogger.debug(`render(parent=${parent}): element → ${element}`);
 		const chatWidgetContainer = dom.append(element, dom.$('.new-chat-widget-container'));
+		consoleObservableLogger.debug(`render(parent=${parent}): chatWidgetContainer → ${chatWidgetContainer}`);
 		const chatWidgetContent = dom.append(chatWidgetContainer, dom.$(`.new-chat-widget-content.${chatInputStackClass}`));
+		consoleObservableLogger.debug(`render(parent=${parent}): chatWidgetContent → ${chatWidgetContent}`);
 
 		this._aquariumToggle = this._register(this.aquariumService.mountToggle(element));
 		const aquariumAction = this._register(new Action(
@@ -349,6 +367,7 @@ export class NewChatWidget extends Disposable {
 			() => this.chatPetService.toggle()
 		));
 		this._register(dom.addDisposableListener(element, dom.EventType.CONTEXT_MENU, (e: MouseEvent) => {
+			consoleObservableLogger.debug(`>>> Entering render(parent=${parent})`);
 			const target = e.target as Node | null;
 			if (target && chatWidgetContent.contains(target)) {
 				return;
@@ -377,15 +396,19 @@ export class NewChatWidget extends Disposable {
 			? this._renderEmptyStateGate(workspacePickerContainer, chatWidgetContent)
 			: this._renderWorkspacePicker(workspacePickerContainer));
 
+		consoleObservableLogger.debug(`render(parent=${parent}): workspacePickerContainer → ${workspacePickerContainer}`);
 		// Quick-chat composer header (workspace-less): a top-of-input "New Chat"
 		// label plus the inline session-type picker. Shown only in quick-chat
 		// mode via the `.quick-chat` class on the content (see CSS). On web the
 		// composer is never a quick chat, so it stays empty/hidden there.
 		if (!isWeb && !this._renderHarnessPickerInControls) {
 			const quickChatHeaderRow = dom.append(chatWidgetContent, dom.$('.new-session-quick-chat-header.session-workspace-picker'));
+			consoleObservableLogger.debug(`render(parent=${parent}): quickChatHeaderRow → ${quickChatHeaderRow}`);
 			const quickChatHeaderLabel = dom.append(quickChatHeaderRow, dom.$('.session-workspace-picker-label'));
+			consoleObservableLogger.debug(`render(parent=${parent}): quickChatHeaderLabel → ${quickChatHeaderLabel}`);
 			quickChatHeaderLabel.textContent = localize('newChatHeader', "New Chat");
 			const quickChatWithLabel = dom.append(quickChatHeaderRow, dom.$('.session-workspace-picker-label.session-workspace-picker-with-label'));
+			consoleObservableLogger.debug(`render(parent=${parent}): quickChatWithLabel → ${quickChatWithLabel}`);
 			quickChatWithLabel.textContent = localize('newSessionWith', "with");
 			this._quickChatHeaderPickerHost = dom.append(quickChatHeaderRow, dom.$('.new-chat-quick-chat-header-picker-host'));
 		}
@@ -406,6 +429,7 @@ export class NewChatWidget extends Disposable {
 					if (this.contextKeyService.getContextKeyValue<number>(ChatContextKeys.foregroundSessionCount.key) !== 0) {
 						this._isChatTipSessionInitialized = false;
 					} else if (!this._isChatTipSessionInitialized) {
+						consoleObservableLogger.debug(`render(parent=${parent}): this._isChatTipSessionInitialized → ${this._isChatTipSessionInitialized}`);
 						this._isChatTipSessionInitialized = true;
 						this.chatTipService.resetSession();
 					}
@@ -460,8 +484,10 @@ export class NewChatWidget extends Disposable {
 		// freshly-opened new-session composer.
 		if (!isWeb) {
 			let wasQuickChat = this._isQuickChatComposer.get();
+			consoleObservableLogger.debug(`render(parent=${parent}): wasQuickChat → ${wasQuickChat}`);
 			this._register(autorun(reader => {
 				const isQuickChat = this._isQuickChatComposer.read(reader);
+				consoleObservableLogger.debug(`render(parent=${parent}): isQuickChat → ${isQuickChat}`);
 				if (wasQuickChat && !isQuickChat && !this._session.read(reader)) {
 					if (!this._workspacePicker.refreshAutomaticSelection()) {
 						this._seedWorkspaceDraft();
@@ -475,14 +501,20 @@ export class NewChatWidget extends Disposable {
 	}
 
 	private _renderChatTip(): void {
+		consoleObservableLogger.debug('>>> Entering _renderChatTip()');
 		this._chatTipPresenter.value?.update();
+		consoleObservableLogger.debug('<<< Exiting _renderChatTip()');
 	}
 
 	private _clearChatTip(): void {
+		consoleObservableLogger.debug('>>> Entering _clearChatTip()');
 		this._chatTipPresenter.value?.clear();
+		consoleObservableLogger.debug('<<< Exiting _clearChatTip()');
 	}
 
 	private _hasEnoughSessionsForFirstRunNotices(): boolean {
+		consoleObservableLogger.debug('>>> Entering _hasEnoughSessionsForFirstRunNotices()');
+		consoleObservableLogger.debug('<<< Exiting _hasEnoughSessionsForFirstRunNotices()');
 		return this.storageService.getNumber(TOTAL_SESSIONS_KEY, StorageScope.APPLICATION, 0) >= MIN_SESSIONS_FOR_FIRST_RUN_NOTICES;
 	}
 
@@ -493,7 +525,9 @@ export class NewChatWidget extends Disposable {
 	private _seedWorkspaceDraft(): void {
 		const restoredFolderUri = this._workspacePicker.selectedFolderUri;
 		if (!this._syncWorkspacePickerFromActiveSession() && restoredFolderUri) {
+			consoleObservableLogger.debug('>>> Entering _seedWorkspaceDraft()');
 			void this._createNewSession(restoredFolderUri);
+			consoleObservableLogger.debug('<<< Exiting _seedWorkspaceDraft()');
 		}
 	}
 
@@ -509,17 +543,21 @@ export class NewChatWidget extends Disposable {
 	 */
 	private _syncWorkspacePickerFromActiveSession(): boolean {
 		const activeSession = this._session.get();
+		consoleObservableLogger.debug(`_syncWorkspacePickerFromActiveSession(): activeSession → ${activeSession}`);
+		consoleObservableLogger.debug('>>> Entering _syncWorkspacePickerFromActiveSession()');
 		if (!activeSession) {
 			return false;
 		}
 
 		const sessionWorkspace = activeSession.workspace.get();
+		consoleObservableLogger.debug(`_syncWorkspacePickerFromActiveSession(): sessionWorkspace → ${sessionWorkspace}`);
 		const folderUri = sessionWorkspace?.folders[0]?.root;
 		if (folderUri) {
 			this._workspacePicker.setSelectedWorkspace(folderUri, { fireEvent: false });
 			this._replaceDraftOnUnservableHarness(folderUri, activeSession);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _syncWorkspacePickerFromActiveSession()');
 		return true;
 	}
 
@@ -533,6 +571,8 @@ export class NewChatWidget extends Disposable {
 	 */
 	private _replaceDraftOnUnservableHarness(folderUri: URI, draft: IActiveSession): void {
 		if (draft.isCreated.get()) {
+			consoleObservableLogger.debug(`>>> Entering _replaceDraftOnUnservableHarness(folderUri=${folderUri},draft=${draft})`);
+			consoleObservableLogger.debug(`<<< Exiting _replaceDraftOnUnservableHarness(folderUri=${folderUri},draft=${draft})`);
 			return;
 		}
 		const pick = { providerId: draft.providerId, sessionTypeId: draft.sessionType };
@@ -543,6 +583,8 @@ export class NewChatWidget extends Disposable {
 	}
 
 	private _isPreferredServable(folderUri: URI, pick: IPreferredSessionType): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isPreferredServable(folderUri=${folderUri},pick=${pick})`);
+		consoleObservableLogger.debug(`<<< Exiting _isPreferredServable(folderUri=${folderUri},pick=${pick})`);
 		return this.sessionsManagementService.getSessionTypesForFolder(folderUri).some(t =>
 			(pick.providerId === undefined || t.providerId === pick.providerId)
 			&& t.sessionType.id === pick.sessionTypeId);
@@ -551,9 +593,12 @@ export class NewChatWidget extends Disposable {
 	private async _createNewSession(folderUri: URI): Promise<IOpenNewSessionResult> {
 		this._pendingPreferredUpgrade.clear();
 		const creationCts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_createNewSession(folderUri=${folderUri}): creationCts → ${creationCts}`);
 		const creationLifecycle = toDisposable(() => creationCts.dispose(true));
+		consoleObservableLogger.debug(`_createNewSession(folderUri=${folderUri}): creationLifecycle → ${creationLifecycle}`);
 		this._newSessionCreation.value = creationLifecycle;
 		const userPick = this._newChatInput.sessionTypePicker.getUserPickedSessionType();
+		consoleObservableLogger.debug(`_createNewSession(folderUri=${folderUri}): userPick → ${userPick}`);
 		// Session creation is async, so a provider can start serving the folder
 		// (e.g. the local agent host finishing its handshake) between the call
 		// below and the listener installed after it. That change would land in
@@ -561,6 +606,7 @@ export class NewChatWidget extends Disposable {
 		// the harness picker hidden — until the user re-picks the workspace.
 		// Record it here so the listener can replay it.
 		const pendingChange = new DisposableStore();
+		consoleObservableLogger.debug(`_createNewSession(folderUri=${folderUri}): pendingChange → ${pendingChange}`);
 		let changedWhilePending = false;
 		pendingChange.add(this.sessionsManagementService.onDidChangeSessionTypes(() => changedWhilePending = true));
 		let result: IOpenNewSessionResult;
@@ -571,6 +617,8 @@ export class NewChatWidget extends Disposable {
 		}
 		const isCurrentCreation = this._newSessionCreation.value === creationLifecycle;
 		if (isCurrentCreation) {
+			consoleObservableLogger.debug(`>>> Entering _createNewSession(folderUri=${folderUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _createNewSession(folderUri=${folderUri})`);
 			this._newSessionCreation.clear();
 		} else {
 			return result;
@@ -635,6 +683,8 @@ export class NewChatWidget extends Disposable {
 	 */
 	private _preferUsableSessionTypeWhenSignedOut(folderUri: URI, pick: IPreferredSessionType | undefined): IPreferredSessionType | undefined {
 		if (this.defaultAccountService.currentDefaultAccount !== null || !isAllowSignedOutWhenUsableEnabled(this.configurationService)) {
+			consoleObservableLogger.debug(`>>> Entering _preferUsableSessionTypeWhenSignedOut(folderUri=${folderUri},pick=${pick})`);
+			consoleObservableLogger.debug(`<<< Exiting _preferUsableSessionTypeWhenSignedOut(folderUri=${folderUri},pick=${pick})`);
 			return pick;
 		}
 		const usable = this.sessionsManagementService.getSessionTypesForFolder(folderUri)
@@ -644,6 +694,7 @@ export class NewChatWidget extends Disposable {
 		const pickIsUsable = usable.some(type => type.sessionType.id === pick?.sessionTypeId
 			&& (pick?.providerId === undefined || type.providerId === pick.providerId));
 		if (usable.length === 0 || pickIsUsable) {
+			consoleObservableLogger.debug(`_preferUsableSessionTypeWhenSignedOut(folderUri=${folderUri},pick=${pick}): usable → ${usable}`);
 			return pick;
 		}
 		return { providerId: usable[0].providerId, sessionTypeId: usable[0].sessionType.id };
@@ -651,15 +702,19 @@ export class NewChatWidget extends Disposable {
 
 	private _scheduleRecreateOnProviderChange(folderUri: URI, userPick: IPreferredSessionType | undefined, created: ISession | undefined, replayMissedChange: boolean): void {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_scheduleRecreateOnProviderChange(folderUri=${folderUri},userPick=${userPick},created=${created},replayMissedChange=${replayMissedChange}): store → ${store}`);
 		store.add(this.sessionsManagementService.onDidChangeSessionTypes(() => this._recreateOnProviderChange(folderUri, userPick, created)));
 		this._pendingPreferredUpgrade.value = store;
 		if (replayMissedChange) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleRecreateOnProviderChange(folderUri=${folderUri},userPick=${userPick},created=${created},replayMissedChange=${replayMissedChange})`);
 			this._recreateOnProviderChange(folderUri, userPick, created);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleRecreateOnProviderChange(folderUri=${folderUri},userPick=${userPick},created=${created},replayMissedChange=${replayMissedChange})`);
 		}
 	}
 
 	private _recreateOnProviderChange(folderUri: URI, userPick: IPreferredSessionType | undefined, created: ISession | undefined): void {
 		if (created) {
+			consoleObservableLogger.debug(`>>> Entering _recreateOnProviderChange(folderUri=${folderUri},userPick=${userPick},created=${created})`);
 			const active = this._session.get();
 			if (active?.sessionId !== created.sessionId || active.isCreated.get()) {
 				return; // the draft was sent or is no longer the active session
@@ -684,28 +739,37 @@ export class NewChatWidget extends Disposable {
 	 * Returns the workspace URI for the context picker based on the current workspace selection.
 	 */
 	private _getContextFolderUri(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering _getContextFolderUri()');
+		consoleObservableLogger.debug('<<< Exiting _getContextFolderUri()');
 		return this._workspacePicker.selectedFolderUri;
 	}
 
 	private _renderWorkspacePicker(container: HTMLElement): IDisposable {
 		this._workspacePickerVisibleKey.set(true);
 		const pickersRow = dom.append(container, dom.$('.session-workspace-picker'));
+		consoleObservableLogger.debug(`_renderWorkspacePicker(container=${container}): pickersRow → ${pickersRow}`);
 		const pickersLabel = dom.append(pickersRow, dom.$('.session-workspace-picker-label'));
+		consoleObservableLogger.debug(`_renderWorkspacePicker(container=${container}): pickersLabel → ${pickersLabel}`);
 		pickersLabel.textContent = this._workspacePicker.selectedFolderUri
 			? localize('newSessionIn', "New session in")
 			: localize('newSessionChooseWorkspace', "Start by picking a");
 
+		consoleObservableLogger.debug(`_renderWorkspacePicker(container=${container}): pickersLabel.textContent → ${pickersLabel.textContent}`);
 		this._workspacePicker.render(pickersRow);
 
 		if (!this._renderHarnessPickerInControls) {
+			consoleObservableLogger.debug(`>>> Entering _renderWorkspacePicker(container=${container})`);
 			const withLabel = dom.append(pickersRow, dom.$('.session-workspace-picker-label.session-workspace-picker-with-label'));
 			withLabel.textContent = localize('newSessionWith', "with");
+			consoleObservableLogger.debug(`_renderWorkspacePicker(container=${container}): withLabel → ${withLabel}`);
 			this._workspacePickerRow = pickersRow;
 			// On web the composer is never a quick chat, so keep the harness
 			// picker inline in the workspace row. On desktop the placement is
 			// reactive (controls row for quick chats) — see the render() autorun.
 			if (isWeb) {
+				consoleObservableLogger.debug(`_renderWorkspacePicker(container=${container}): this._workspacePickerRow → ${this._workspacePickerRow}`);
 				this._newChatInput.sessionTypePicker.render(pickersRow, { className: 'sessions-chat-session-type-picker' });
+			consoleObservableLogger.debug(`<<< Exiting _renderWorkspacePicker(container=${container})`);
 			}
 		}
 		return this._workspacePicker.onDidSelectWorkspace(() => {
@@ -719,12 +783,15 @@ export class NewChatWidget extends Disposable {
 	private _renderEmptyState(container: HTMLElement): IDisposable {
 		this._workspacePickerVisibleKey.set(false);
 		const emptyState = this.instantiationService.createInstance(NoAgentHostEmptyState);
+		consoleObservableLogger.debug(`_renderEmptyState(container=${container}): emptyState → ${emptyState}`);
 		emptyState.render(container);
 		this._activeEmptyState = emptyState;
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering _renderEmptyState(container=${container})`);
 				if (this._activeEmptyState === emptyState) {
 					this._activeEmptyState = undefined;
+					consoleObservableLogger.debug(`_renderEmptyState(container=${container}): this._activeEmptyState → ${this._activeEmptyState}`);
 				}
 				emptyState.dispose();
 			},
@@ -742,25 +809,36 @@ export class NewChatWidget extends Disposable {
 	 */
 	private _renderEmptyStateGate(container: HTMLElement, chatWidgetContent: HTMLElement): IDisposable {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent}): store → ${store}`);
 		const pickerSlot = dom.append(container, dom.$('.session-workspace-picker-slot'));
+		consoleObservableLogger.debug(`_renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent}): pickerSlot → ${pickerSlot}`);
 		const stateDisposables = store.add(new MutableDisposable());
+		consoleObservableLogger.debug(`_renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent}): stateDisposables → ${stateDisposables}`);
 
 		const showPicker = () => {
+			consoleObservableLogger.debug(`>>> Entering _renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent})`);
 			chatWidgetContent.classList.remove('no-agent-host');
+			consoleObservableLogger.debug('>>> Entering showPicker()');
 			dom.clearNode(pickerSlot);
 			stateDisposables.value = this._renderWorkspacePicker(pickerSlot);
 			this._renderChatTip();
+			consoleObservableLogger.debug(`<<< Exiting _renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent})`);
+			consoleObservableLogger.debug('<<< Exiting showPicker()');
 		};
 
 		const showEmptyState = () => {
+			consoleObservableLogger.debug('>>> Entering showEmptyState()');
 			chatWidgetContent.classList.add('no-agent-host');
 			dom.clearNode(pickerSlot);
 			stateDisposables.value = this._renderEmptyState(pickerSlot);
 			this._clearChatTip();
+			consoleObservableLogger.debug('<<< Exiting showEmptyState()');
 		};
 
 		const filter = this.agentHostFilterService;
+		consoleObservableLogger.debug(`_renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent}): filter → ${filter}`);
 		let hasCompletedDiscovery = filter.hosts.length > 0;
+		consoleObservableLogger.debug(`_renderEmptyStateGate(container=${container},chatWidgetContent=${chatWidgetContent}): hasCompletedDiscovery → ${hasCompletedDiscovery}`);
 
 		// If no discovery cycle is in flight or has completed yet, kick one
 		// off so the empty state can resolve in a bounded time. The
@@ -773,10 +851,12 @@ export class NewChatWidget extends Disposable {
 		}
 
 		const update = () => {
+			consoleObservableLogger.debug('>>> Entering update()');
 			if (hasCompletedDiscovery && !filter.isDiscovering && filter.hosts.length === 0) {
 				showEmptyState();
 			} else {
 				showPicker();
+				consoleObservableLogger.debug('<<< Exiting update()');
 			}
 		};
 
@@ -808,14 +888,21 @@ export class NewChatWidget extends Disposable {
 
 	private async _send(query: string, attachedContext?: IChatRequestVariableEntry[], background?: boolean): Promise<boolean> {
 		const session = this._session.get();
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering _send(query=${query},attachedContext=${attachedContext},background=${background})`);
 			this._workspacePicker.showPicker();
+			consoleObservableLogger.error(`Exception in _send(query=${query},attachedContext=${attachedContext},background=${background}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _send(query=${query},attachedContext=${attachedContext},background=${background})`);
 			return false;
 		}
 		const feedbackItems = [...this._feedbackItems.get()];
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): feedbackItems → ${feedbackItems}`);
 		const workspaceRoots = session.workspace.get()?.folders.map(folder => folder.root)
 			?? (this._workspacePicker.selectedFolderUri ? [this._workspacePicker.selectedFolderUri] : []);
 		const request = buildNewSessionPrompt(query, feedbackItems, workspaceRoots);
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): workspaceRoots → ${workspaceRoots}`);
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): request → ${request}`);
 
 		// Capture the composer's workspace selection before the send: a
 		// background send consumes the in-flight new session and resets the
@@ -823,11 +910,14 @@ export class NewChatWidget extends Disposable {
 		// (see below) to keep the composer's pickers functional. Quick chats
 		// have no workspace, so they re-seed via openQuickChat instead.
 		const wasQuickChat = this._isQuickChatComposer.get();
+		consoleObservableLogger.debug(`_send(query=${query},attachedContext=${attachedContext},background=${background}): wasQuickChat → ${wasQuickChat}`);
 		const reseedFolderUri = background && !wasQuickChat ? this._workspacePicker.selectedFolderUri : undefined;
 		const sendOptions = { query: request, attachedContext, background };
 		const clearFeedback = () => {
+			consoleObservableLogger.debug('>>> Entering clearFeedback()');
 			for (const item of feedbackItems) {
 				this.agentFeedbackService.removeFeedback(AGENT_FEEDBACK_NEW_SESSION_RESOURCE, item.id);
+				consoleObservableLogger.debug('<<< Exiting clearFeedback()');
 			}
 		};
 		// A background send is fire-and-forget and the composer immediately reseeds
@@ -873,10 +963,14 @@ export class NewChatWidget extends Disposable {
 
 	private _renderFeedbackBanner(container: HTMLElement): void {
 		const host = dom.append(container, dom.$('.session-input-banners.new-session-feedback-banners'));
+		consoleObservableLogger.debug(`_renderFeedbackBanner(container=${container}): host → ${host}`);
 		const content = this._register(new MutableDisposable<DisposableStore>());
+		consoleObservableLogger.debug(`_renderFeedbackBanner(container=${container}): content → ${content}`);
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _renderFeedbackBanner(container=${container})`);
 			const feedbackItems = this._feedbackItems.read(reader);
 			content.clear();
+			consoleObservableLogger.debug(`_renderFeedbackBanner(container=${container}): feedbackItems → ${feedbackItems}`);
 			dom.clearNode(host);
 			if (!feedbackItems.length) {
 				setChatInputStackSlot(host, ChatInputStackSlot.Empty);
@@ -884,10 +978,12 @@ export class NewChatWidget extends Disposable {
 			}
 
 			const count = feedbackItems.length;
+			consoleObservableLogger.debug(`_renderFeedbackBanner(container=${container}): count → ${count}`);
 			const text = count === 1
 				? localize('newSessionFeedback.one', "1 comment")
 				: localize('newSessionFeedback.many', "{0} comments", count);
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`_renderFeedbackBanner(container=${container}): store → ${store}`);
 			content.value = store;
 			const banner = store.add(this.instantiationService.createInstance(SessionInputBannerWidget, {
 				icon: Codicon.commentDiscussion,
@@ -900,17 +996,23 @@ export class NewChatWidget extends Disposable {
 				}],
 			}));
 			host.appendChild(banner.domNode);
+			consoleObservableLogger.debug(`_renderFeedbackBanner(container=${container}): banner → ${banner}`);
 			// Docks to the composer below it.
 			setChatInputStackSlot(host, ChatInputStackSlot.Docked);
+			consoleObservableLogger.debug(`<<< Exiting _renderFeedbackBanner(container=${container})`);
 		}));
 	}
 
 	saveState(): void {
+		consoleObservableLogger.debug('>>> Entering saveState()');
 		this._newChatInput.saveState();
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 	}
 
 	layout(_height: number, _width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(_height=${_height},_width=${_width})`);
 		this._newChatInput.layout(_height, _width);
+		consoleObservableLogger.debug(`<<< Exiting layout(_height=${_height},_width=${_width})`);
 	}
 
 	focusInput(): void {
@@ -919,7 +1021,9 @@ export class NewChatWidget extends Disposable {
 		// it would just send focus to <body>. Land on the empty state's
 		// heading instead so the user has a visible focus target.
 		if (this._activeEmptyState) {
+			consoleObservableLogger.debug('>>> Entering focusInput()');
 			this._activeEmptyState.focus();
+			consoleObservableLogger.debug('<<< Exiting focusInput()');
 			return;
 		}
 		this._newChatInput.focus();
@@ -935,12 +1039,15 @@ export class NewChatWidget extends Disposable {
 		// Cancel any in-flight upgrade for a previous selection.
 		this._pendingPreferredUpgrade.clear();
 		const currentFolderUri = this._session.get()?.workspace.get()?.folders[0]?.root;
+		consoleObservableLogger.debug(`_onWorkspaceSelected(folderUri=${folderUri}): currentFolderUri → ${currentFolderUri}`);
 		const refreshingPromptOptions = !!currentFolderUri
 			&& (!folderUri || !this.uriIdentityService.extUri.isEqual(currentFolderUri, folderUri))
 			&& this._newChatInput.preparePromptOptionsRefresh();
 
 		if (!folderUri) {
+			consoleObservableLogger.debug(`>>> Entering _onWorkspaceSelected(folderUri=${folderUri})`);
 			this.sessionsService.unsetNewSession();
+			consoleObservableLogger.debug(`<<< Exiting _onWorkspaceSelected(folderUri=${folderUri})`);
 			return;
 		}
 
@@ -949,6 +1056,7 @@ export class NewChatWidget extends Disposable {
 		}
 
 		const result = await this._createNewSession(folderUri);
+		consoleObservableLogger.debug(`_onWorkspaceSelected(folderUri=${folderUri}): result → ${result}`);
 		if (refreshingPromptOptions && !result.session) {
 			this._newChatInput.showPromptOptions(undefined);
 		}
@@ -962,25 +1070,36 @@ export class NewChatWidget extends Disposable {
 		try {
 			await this._newChatInput.refreshPromptOptions();
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _refreshPromptOptions()');
 			this.logService.error('Failed to refresh new-session prompt options:', error);
+			consoleObservableLogger.error('Exception in _refreshPromptOptions():', (error as Error).message, error);
 			this._newChatInput.showPromptOptions(undefined);
+			consoleObservableLogger.debug('<<< Exiting _refreshPromptOptions()');
 		}
 	}
 
 	prefillInput(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering prefillInput(text=${text})`);
 		this._newChatInput.prefillInput(text);
+		consoleObservableLogger.debug(`<<< Exiting prefillInput(text=${text})`);
 	}
 
 	setHostVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setHostVisible(visible=${visible})`);
 		this._aquariumToggle?.setHostVisible(visible);
+		consoleObservableLogger.debug(`<<< Exiting setHostVisible(visible=${visible})`);
 	}
 
 	sendQuery(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering sendQuery(text=${text})`);
 		this._newChatInput.sendQuery(text);
+		consoleObservableLogger.debug(`<<< Exiting sendQuery(text=${text})`);
 	}
 
 	submitInput(): Promise<boolean> {
 		if (!this._session.get()) {
+			consoleObservableLogger.debug('>>> Entering submitInput()');
+			consoleObservableLogger.debug('<<< Exiting submitInput()');
 			this._workspacePicker.showPicker();
 			return Promise.resolve(false);
 		}
@@ -988,11 +1107,15 @@ export class NewChatWidget extends Disposable {
 	}
 
 	attach(uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(uris=${uris})`);
 		this._newChatInput.attach(uris);
+		consoleObservableLogger.debug(`<<< Exiting attach(uris=${uris})`);
 	}
 
 	selectWorkspace(folderUri: URI, providerId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 		this._workspacePicker.setSelectedWorkspace(folderUri, { providerId });
+		consoleObservableLogger.debug(`<<< Exiting selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 	}
 }
 

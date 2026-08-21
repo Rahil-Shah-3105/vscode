@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from './dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore, IDisposable, toDisposable } from '../common/lifecycle.js';
 
 export interface IPointerMoveCallback {
@@ -21,13 +22,17 @@ export class GlobalPointerMoveMonitor implements IDisposable {
 	private _onStopCallback: IOnStopCallback | null = null;
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.stopMonitoring(false);
 		this._hooks.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public stopMonitoring(invokeStopCallback: boolean, browserEvent?: PointerEvent | KeyboardEvent): void {
 		if (!this.isMonitoring()) {
+			consoleObservableLogger.debug(`>>> Entering stopMonitoring(invokeStopCallback=${invokeStopCallback},browserEvent=${browserEvent})`);
 			// Not monitoring
+			consoleObservableLogger.debug(`<<< Exiting stopMonitoring(invokeStopCallback=${invokeStopCallback},browserEvent=${browserEvent})`);
 			return;
 		}
 
@@ -35,14 +40,18 @@ export class GlobalPointerMoveMonitor implements IDisposable {
 		this._hooks.clear();
 		this._pointerMoveCallback = null;
 		const onStopCallback = this._onStopCallback;
+		consoleObservableLogger.debug(`stopMonitoring(invokeStopCallback=${invokeStopCallback},browserEvent=${browserEvent}): this._pointerMoveCallback → ${this._pointerMoveCallback}`);
 		this._onStopCallback = null;
 
+		consoleObservableLogger.debug(`stopMonitoring(invokeStopCallback=${invokeStopCallback},browserEvent=${browserEvent}): this._onStopCallback → ${this._onStopCallback}`);
 		if (invokeStopCallback && onStopCallback) {
 			onStopCallback(browserEvent);
 		}
 	}
 
 	public isMonitoring(): boolean {
+		consoleObservableLogger.debug('>>> Entering isMonitoring()');
+		consoleObservableLogger.debug('<<< Exiting isMonitoring()');
 		return !!this._pointerMoveCallback;
 	}
 
@@ -58,8 +67,10 @@ export class GlobalPointerMoveMonitor implements IDisposable {
 		}
 		this._pointerMoveCallback = pointerMoveCallback;
 		this._onStopCallback = onStopCallback;
+		consoleObservableLogger.debug(`startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback}): this._pointerMoveCallback → ${this._pointerMoveCallback}`);
 
 		let eventSource: Element | Window = initialElement;
+		consoleObservableLogger.debug(`startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback}): this._onStopCallback → ${this._onStopCallback}`);
 
 		try {
 			initialElement.setPointerCapture(pointerId);
@@ -67,6 +78,7 @@ export class GlobalPointerMoveMonitor implements IDisposable {
 				try {
 					initialElement.releasePointerCapture(pointerId);
 				} catch (err) {
+					consoleObservableLogger.error(`Exception in startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback}): ${(err as Error).message}`, err);
 					// See https://github.com/microsoft/vscode/issues/161731
 					//
 					// `releasePointerCapture` sometimes fails when being invoked with the exception:
@@ -100,6 +112,7 @@ export class GlobalPointerMoveMonitor implements IDisposable {
 
 				e.preventDefault();
 				this._pointerMoveCallback!(e);
+				consoleObservableLogger.debug(`<<< Exiting startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback})`);
 			}
 		));
 

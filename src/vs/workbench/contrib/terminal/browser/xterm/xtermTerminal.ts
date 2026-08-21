@@ -45,6 +45,7 @@ import { XtermAddonImporter } from './xtermAddonImporter.js';
 import { equals } from '../../../../../base/common/objects.js';
 import type { IProgressState } from '@xterm/addon-progress';
 import type { CommandDetectionCapability } from '../../../../../platform/terminal/common/capabilities/commandDetectionCapability.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../../base/common/uri.js';
 import { isNumber } from '../../../../../base/common/types.js';
 import { clamp } from '../../../../../base/common/numbers.js';
@@ -68,7 +69,9 @@ const enum TextBlinkConstants {
 
 function getFullBufferLineAsString(lineIndex: number, buffer: IBuffer): { lineData: string | undefined; lineIndex: number } {
 	let line = buffer.getLine(lineIndex);
+	consoleObservableLogger.debug(`getFullBufferLineAsString(lineIndex=${lineIndex},buffer=${buffer}): line → ${line}`);
 	if (!line) {
+		consoleObservableLogger.debug(`>>> Entering getFullBufferLineAsString(lineIndex=${lineIndex},buffer=${buffer})`);
 		return { lineData: undefined, lineIndex };
 	}
 	let lineData = line.translateToString(true);
@@ -79,6 +82,7 @@ function getFullBufferLineAsString(lineIndex: number, buffer: IBuffer): { lineDa
 		}
 		lineData = line.translateToString(false) + lineData;
 	}
+	consoleObservableLogger.debug(`getFullBufferLineAsString(lineIndex=${lineIndex},buffer=${buffer}): lineData → ${lineData}`);
 	return { lineData, lineIndex };
 }
 
@@ -199,7 +203,9 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	}
 
 	public get isFocused() {
+		consoleObservableLogger.debug('>>> Entering isFocused()');
 		if (!this.raw.element) {
+		consoleObservableLogger.debug('<<< Exiting isFocused()');
 			return false;
 		}
 		return dom.isAncestorOfActiveElement(this.raw.element);
@@ -336,9 +342,13 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 			}
 			this._clipboardAddon = this._instantiationService.createInstance(ClipboardAddon, undefined, {
 				async readText(type: string): Promise<string> {
+					consoleObservableLogger.debug(`>>> Entering readText(type=${type})`);
+					consoleObservableLogger.debug(`<<< Exiting readText(type=${type})`);
 					return _clipboardService.readText(type === 'p' ? 'selection' : 'clipboard');
 				},
 				async writeText(type: string, text: string): Promise<void> {
+					consoleObservableLogger.debug(`>>> Entering writeText(type=${type},text=${text})`);
+					consoleObservableLogger.debug(`<<< Exiting writeText(type=${type},text=${text})`);
 					return _clipboardService.writeText(text, type === 'p' ? 'selection' : 'clipboard');
 				}
 			});
@@ -351,6 +361,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 			const progressAddon = this._instantiationService.createInstance(ProgressAddon);
 			this.raw.loadAddon(progressAddon);
 			const updateProgress = () => {
+				consoleObservableLogger.debug('>>> Entering updateProgress()');
 				if (!equals(this._progressState, progressAddon.progress)) {
 					this._progressState = progressAddon.progress;
 					this._onDidChangeProgress.fire(this._progressState);
@@ -378,10 +389,12 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	*getBufferReverseIterator(): IterableIterator<string> {
 		for (let i = this.raw.buffer.active.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug('>>> Entering getBufferReverseIterator()');
 			const { lineData, lineIndex } = getFullBufferLineAsString(i, this.raw.buffer.active);
 			if (lineData) {
 				i = lineIndex;
 				yield lineData;
+				consoleObservableLogger.debug('<<< Exiting getBufferReverseIterator()');
 			}
 		}
 	}
@@ -390,12 +403,15 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		const lines: string[] = [];
 		const buffer = this.raw.buffer.active;
 		if (endMarker?.line === -1) {
+			consoleObservableLogger.debug(`>>> Entering getContentsAsText(startMarker=${startMarker},endMarker=${endMarker})`);
+			consoleObservableLogger.debug(`<<< Exiting getContentsAsText(startMarker=${startMarker},endMarker=${endMarker})`);
 			throw new Error('Cannot get contents of a disposed endMarker');
 		}
 		// When the start marker is disposed (scrolled out of the buffer due to
 		// scrollback limits), fall back to line 0 to return whatever remains in
 		// the buffer rather than losing all output.
 		const startLine = (startMarker === undefined || startMarker.line === -1) ? 0 : startMarker.line;
+		consoleObservableLogger.debug(`getContentsAsText(startMarker=${startMarker},endMarker=${endMarker}): startLine → ${startLine}`);
 		const endLine = endMarker?.line ?? buffer.length - 1;
 		for (let y = startLine; y <= endLine; y++) {
 			lines.push(buffer.getLine(y)?.translateToString(true) ?? '');
@@ -405,8 +421,11 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	async getContentsAsHtml(): Promise<string> {
 		if (!this._serializeAddon) {
+			consoleObservableLogger.debug('>>> Entering getContentsAsHtml()');
 			const Addon = await this._xtermAddonLoader.importAddon('serialize');
 			this._serializeAddon = new Addon();
+			consoleObservableLogger.debug(`getContentsAsHtml(): Addon → ${Addon}`);
+			consoleObservableLogger.debug('<<< Exiting getContentsAsHtml()');
 			this.raw.loadAddon(this._serializeAddon);
 		}
 
@@ -415,8 +434,11 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	async getCommandOutputAsHtml(command: ITerminalCommand, maxLines: number): Promise<{ text: string; truncated?: boolean }> {
 		if (!this._serializeAddon) {
+			consoleObservableLogger.debug(`>>> Entering getCommandOutputAsHtml(command=${command},maxLines=${maxLines})`);
 			const Addon = await this._xtermAddonLoader.importAddon('serialize');
 			this._serializeAddon = new Addon();
+			consoleObservableLogger.debug(`getCommandOutputAsHtml(command=${command},maxLines=${maxLines}): Addon → ${Addon}`);
+			consoleObservableLogger.debug(`<<< Exiting getCommandOutputAsHtml(command=${command},maxLines=${maxLines})`);
 			this.raw.loadAddon(this._serializeAddon);
 		}
 		let startLine: number;
@@ -430,6 +452,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		}
 
 		let endLine = command.endMarker?.line !== undefined ? command.endMarker.line - 1 : this.raw.buffer.active.length - 1;
+		consoleObservableLogger.debug(`getCommandOutputAsHtml(command=${command},maxLines=${maxLines}): endLine → ${endLine}`);
 		if (endLine < startLine) {
 			return { text: '', truncated: false };
 		}
@@ -449,6 +472,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		let emptyLinesFromStart = 0;
 		for (let i = startLine; i <= endLine; i++) {
 			const line = this.raw.buffer.active.getLine(i);
+			consoleObservableLogger.debug(`getCommandOutputAsHtml(command=${command},maxLines=${maxLines}): line → ${line}`);
 			if (line && line.translateToString(true, i === startLine ? startCol : undefined).trim() === '') {
 				if (i === startLine) {
 					startCol = 0;
@@ -466,23 +490,29 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		}
 
 		const bufferLine = this.raw.buffer.active.getLine(startLine);
+		consoleObservableLogger.debug(`getCommandOutputAsHtml(command=${command},maxLines=${maxLines}): bufferLine → ${bufferLine}`);
 		if (bufferLine) {
 			startCol = Math.min(startCol, bufferLine.length);
 		}
 
 		const range = { startLine, endLine, startCol };
 		const result = this._serializeAddon.serializeAsHTML({ range });
+		consoleObservableLogger.debug(`getCommandOutputAsHtml(command=${command},maxLines=${maxLines}): result → ${result}`);
 		return { text: result, truncated: (endLine - startLine) >= maxLines };
 	}
 
 	async getSelectionAsHtml(command?: ITerminalCommand): Promise<string> {
 		if (!this._serializeAddon) {
+			consoleObservableLogger.debug(`>>> Entering getSelectionAsHtml(command=${command})`);
 			const Addon = await this._xtermAddonLoader.importAddon('serialize');
 			this._serializeAddon = new Addon();
+			consoleObservableLogger.debug(`getSelectionAsHtml(command=${command}): Addon → ${Addon}`);
+			consoleObservableLogger.debug(`<<< Exiting getSelectionAsHtml(command=${command})`);
 			this.raw.loadAddon(this._serializeAddon);
 		}
 		if (command) {
 			const length = command.getOutput()?.length;
+			consoleObservableLogger.debug(`getSelectionAsHtml(command=${command}): length → ${length}`);
 			const row = command.marker?.line;
 			if (!length || !row) {
 				throw new Error(`No row ${row} or output length ${length} for command ${command}`);
@@ -490,6 +520,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 			this.raw.select(0, row + 1, length - Math.floor(length / this.raw.cols));
 		}
 		const result = this._serializeAddon.serializeAsHTML({ onlySelection: true });
+		consoleObservableLogger.debug(`getSelectionAsHtml(command=${command}): result → ${result}`);
 		if (command) {
 			this.raw.clearSelection();
 		}
@@ -499,6 +530,8 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	attachToElement(container: HTMLElement, partialOptions?: Partial<IXtermAttachToElementOptions>): HTMLElement {
 		const options: IXtermAttachToElementOptions = { enableGpu: true, ...partialOptions };
 		if (!this._attached) {
+			consoleObservableLogger.debug(`>>> Entering attachToElement(container=${container},partialOptions=${partialOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting attachToElement(container=${container},partialOptions=${partialOptions})`);
 			this.raw.open(container);
 		}
 
@@ -525,9 +558,11 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 			const classifier = MouseWheelClassifier.INSTANCE;
 			classifier.acceptStandardWheelEvent(new StandardWheelEvent(e));
 			const value = classifier.isPhysicalMouseWheel();
+			consoleObservableLogger.debug(`attachToElement(container=${container},partialOptions=${partialOptions}): value → ${value}`);
 			if (value !== this._isPhysicalMouseWheel) {
 				this._isPhysicalMouseWheel = value;
 				this._updateSmoothScrolling();
+				consoleObservableLogger.debug(`attachToElement(container=${container},partialOptions=${partialOptions}): this._isPhysicalMouseWheel → ${this._isPhysicalMouseWheel}`);
 			}
 		}, { passive: true }));
 
@@ -536,13 +571,16 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		this._attached = { container, options };
 		// Screen must be created at this point as xterm.open is called
 		// eslint-disable-next-line no-restricted-syntax
+		consoleObservableLogger.debug(`attachToElement(container=${container},partialOptions=${partialOptions}): this._attached → ${this._attached}`);
 		return this._attached?.container.querySelector('.xterm-screen')!;
 	}
 
 	private _setFocused(isFocused: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _setFocused(isFocused=${isFocused})`);
 		this._onDidChangeFocus.fire(isFocused);
 		this._anyTerminalFocusContextKey.set(isFocused);
 		this._anyFocusedTerminalHasSelection.set(isFocused && this.raw.hasSelection());
+		consoleObservableLogger.debug(`<<< Exiting _setFocused(isFocused=${isFocused})`);
 	}
 
 	write(data: string | Uint8Array, callback?: () => void): void {
@@ -550,12 +588,16 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	}
 
 	resize(columns: number, rows: number): void {
+		consoleObservableLogger.debug(`>>> Entering resize(columns=${columns},rows=${rows})`);
 		this._logService.debug('resizing', columns, rows);
 		this.raw.resize(columns, rows);
+		consoleObservableLogger.debug(`<<< Exiting resize(columns=${columns},rows=${rows})`);
 	}
 
 	updateLogLevel(): void {
+		consoleObservableLogger.debug('>>> Entering updateLogLevel()');
 		this.raw.options.logLevel = vscodeToXtermLogLevel(this._logService.getLevel());
+		consoleObservableLogger.debug('<<< Exiting updateLogLevel()');
 	}
 
 	/**
@@ -574,6 +616,8 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	 */
 	private _getScrollbarOptions(): { width: number; overviewRuler: { showTopBorder: boolean } } | undefined {
 		if (this._disableOverviewRuler) {
+			consoleObservableLogger.debug('>>> Entering _getScrollbarOptions()');
+		consoleObservableLogger.debug('<<< Exiting _getScrollbarOptions()');
 			return undefined;
 		}
 		return {
@@ -586,6 +630,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	updateConfig(): void {
 		const config = this._terminalConfigurationService.config;
+		consoleObservableLogger.debug(`updateConfig(): config → ${config}`);
 		this.raw.options.altClickMovesCursor = config.altClickMovesCursor;
 		this._setCursorBlink(config.cursorBlinking);
 		this._setTextBlinking(config.textBlinking);
@@ -600,6 +645,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		this.raw.options.scrollSensitivity = config.mouseWheelScrollSensitivity;
 		this.raw.options.macOptionIsMeta = config.macOptionIsMeta;
 		const editorOptions = this._configurationService.getValue<IEditorOptions>('editor');
+		consoleObservableLogger.debug(`updateConfig(): editorOptions → ${editorOptions}`);
 		this.raw.options.altClickMovesCursor = config.altClickMovesCursor && editorOptions.multiCursorModifier === 'alt';
 		this.raw.options.macOptionClickForcesSelection = config.macOptionClickForcesSelection;
 		this.raw.options.rightClickSelectsWord = config.rightClickBehavior === 'selectWord';
@@ -615,6 +661,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 		this._updateSmoothScrolling();
 		if (this._attached) {
+			consoleObservableLogger.debug('>>> Entering updateConfig()');
 			if (this._attached.options.enableGpu) {
 				if (this._shouldLoadWebgl()) {
 					this._enableWebglRenderer();
@@ -623,52 +670,76 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 				}
 			}
 			this._refreshLigaturesAddon();
+			consoleObservableLogger.debug('<<< Exiting updateConfig()');
 		}
 	}
 
 	private _updateSmoothScrolling() {
+		consoleObservableLogger.debug('>>> Entering _updateSmoothScrolling()');
 		this.raw.options.smoothScrollDuration = this._terminalConfigurationService.config.smoothScrolling && this._isPhysicalMouseWheel ? RenderConstants.SmoothScrollDuration : 0;
+		consoleObservableLogger.debug('<<< Exiting _updateSmoothScrolling()');
 	}
 
 	private _shouldLoadWebgl(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldLoadWebgl()');
+		consoleObservableLogger.debug('<<< Exiting _shouldLoadWebgl()');
 		return (this._terminalConfigurationService.config.gpuAcceleration === 'auto' && XtermTerminal._suggestedRendererType === undefined) || this._terminalConfigurationService.config.gpuAcceleration === 'on';
 	}
 
 	forceRedraw() {
+		consoleObservableLogger.debug('>>> Entering forceRedraw()');
 		this.raw.clearTextureAtlas();
+		consoleObservableLogger.debug('<<< Exiting forceRedraw()');
 	}
 
 	clearDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering clearDecorations()');
 		this._decorationAddon?.clearDecorations();
+		consoleObservableLogger.debug('<<< Exiting clearDecorations()');
 	}
 
 	forceRefresh() {
+		consoleObservableLogger.debug('>>> Entering forceRefresh()');
 		this._core.viewport?._innerRefresh();
+		consoleObservableLogger.debug('<<< Exiting forceRefresh()');
 	}
 
 	async findNext(term: string, searchOptions: ISearchOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering findNext(term=${term},searchOptions=${searchOptions})`);
 		this._updateFindColors(searchOptions);
+		consoleObservableLogger.debug(`<<< Exiting findNext(term=${term},searchOptions=${searchOptions})`);
 		return (await this._getSearchAddon()).findNext(term, searchOptions);
 	}
 
 	async findPrevious(term: string, searchOptions: ISearchOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering findPrevious(term=${term},searchOptions=${searchOptions})`);
 		this._updateFindColors(searchOptions);
+		consoleObservableLogger.debug(`<<< Exiting findPrevious(term=${term},searchOptions=${searchOptions})`);
 		return (await this._getSearchAddon()).findPrevious(term, searchOptions);
 	}
 
 	private _updateFindColors(searchOptions: ISearchOptions): void {
+		consoleObservableLogger.debug(`>>> Entering _updateFindColors(searchOptions=${searchOptions})`);
 		const theme = this._themeService.getColorTheme();
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): theme → ${theme}`);
 		// Theme color names align with monaco/vscode whereas xterm.js has some different naming.
 		// The mapping is as follows:
 		// - findMatch -> activeMatch
 		// - findMatchHighlight -> match
 		const terminalBackground = theme.getColor(TERMINAL_BACKGROUND_COLOR) || theme.getColor(PANEL_BACKGROUND);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): terminalBackground → ${terminalBackground}`);
 		const findMatchBackground = theme.getColor(TERMINAL_FIND_MATCH_BACKGROUND_COLOR);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): findMatchBackground → ${findMatchBackground}`);
 		const findMatchBorder = theme.getColor(TERMINAL_FIND_MATCH_BORDER_COLOR);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): findMatchBorder → ${findMatchBorder}`);
 		const findMatchOverviewRuler = theme.getColor(TERMINAL_OVERVIEW_RULER_CURSOR_FOREGROUND_COLOR);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): findMatchOverviewRuler → ${findMatchOverviewRuler}`);
 		const findMatchHighlightBackground = theme.getColor(TERMINAL_FIND_MATCH_HIGHLIGHT_BACKGROUND_COLOR);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): findMatchHighlightBackground → ${findMatchHighlightBackground}`);
 		const findMatchHighlightBorder = theme.getColor(TERMINAL_FIND_MATCH_HIGHLIGHT_BORDER_COLOR);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): findMatchHighlightBorder → ${findMatchHighlightBorder}`);
 		const findMatchHighlightOverviewRuler = theme.getColor(TERMINAL_OVERVIEW_RULER_FIND_MATCH_FOREGROUND_COLOR);
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): findMatchHighlightOverviewRuler → ${findMatchHighlightOverviewRuler}`);
 		searchOptions.decorations = {
 			activeMatchBackground: findMatchBackground?.toString(),
 			activeMatchBorder: findMatchBorder?.toString() || 'transparent',
@@ -678,11 +749,13 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 			matchBorder: findMatchHighlightBorder?.toString() || 'transparent',
 			matchOverviewRuler: findMatchHighlightOverviewRuler?.toString() || 'transparent'
 		};
+		consoleObservableLogger.debug(`_updateFindColors(searchOptions=${searchOptions}): searchOptions.decorations → ${searchOptions.decorations}`);
 	}
 
 	private _searchAddonPromise: Promise<SearchAddonType> | undefined;
 	private _getSearchAddon(): Promise<SearchAddonType> {
 		if (!this._searchAddonPromise) {
+			consoleObservableLogger.debug('>>> Entering _getSearchAddon()');
 			this._searchAddonPromise = this._xtermAddonLoader.importAddon('search').then((AddonCtor) => {
 				if (this._store.isDisposed) {
 					return Promise.reject('Could not create search addon, terminal is disposed');
@@ -692,12 +765,14 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 				this._store.add(this._searchAddon.onDidChangeResults((results: { resultIndex: number; resultCount: number }) => {
 					this._lastFindResult = results;
 					this._onDidChangeFindResults.fire(results);
+					consoleObservableLogger.debug(`_getSearchAddon(): this._lastFindResult → ${this._lastFindResult}`);
 				}));
 				this._store.add(this._searchAddon.onBeforeSearch(() => {
 					this._onBeforeSearch.fire();
 				}));
 				this._store.add(this._searchAddon.onAfterSearch(() => {
 					this._onAfterSearch.fire();
+			consoleObservableLogger.debug('<<< Exiting _getSearchAddon()');
 				}));
 				return this._searchAddon;
 			});
@@ -706,22 +781,31 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	}
 
 	clearSearchDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering clearSearchDecorations()');
 		this._searchAddon?.clearDecorations();
+		consoleObservableLogger.debug('<<< Exiting clearSearchDecorations()');
 	}
 
 	clearActiveSearchDecoration(): void {
+		consoleObservableLogger.debug('>>> Entering clearActiveSearchDecoration()');
 		this._searchAddon?.clearActiveDecoration();
+		consoleObservableLogger.debug('<<< Exiting clearActiveSearchDecoration()');
 	}
 
 	getFont(): ITerminalFont {
+		consoleObservableLogger.debug('>>> Entering getFont()');
+		consoleObservableLogger.debug('<<< Exiting getFont()');
 		return this._terminalConfigurationService.getFont(dom.getWindow(this.raw.element), this._core);
 	}
 
 	getLongestViewportWrappedLineLength(): number {
 		let maxLineLength = 0;
 		for (let i = this.raw.buffer.active.length - 1; i >= this.raw.buffer.active.viewportY; i--) {
+			consoleObservableLogger.debug('>>> Entering getLongestViewportWrappedLineLength()');
 			const lineInfo = this._getWrappedLineCount(i, this.raw.buffer.active);
 			maxLineLength = Math.max(maxLineLength, ((lineInfo.lineCount * this.raw.cols) - lineInfo.endSpaces) || 0);
+			consoleObservableLogger.debug(`getLongestViewportWrappedLineLength(): lineInfo → ${lineInfo}`);
+			consoleObservableLogger.debug(`getLongestViewportWrappedLineLength(): maxLineLength → ${maxLineLength}`);
 			i = lineInfo.currentIndex;
 		}
 		return maxLineLength;
@@ -729,7 +813,10 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	private _getWrappedLineCount(index: number, buffer: IBuffer): { lineCount: number; currentIndex: number; endSpaces: number } {
 		let line = buffer.getLine(index);
+		consoleObservableLogger.debug(`_getWrappedLineCount(index=${index},buffer=${buffer}): line → ${line}`);
 		if (!line) {
+			consoleObservableLogger.debug(`>>> Entering _getWrappedLineCount(index=${index},buffer=${buffer})`);
+			consoleObservableLogger.debug(`<<< Exiting _getWrappedLineCount(index=${index},buffer=${buffer})`);
 			throw new Error('Could not get line');
 		}
 		let currentIndex = index;
@@ -750,62 +837,87 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	}
 
 	scrollDownLine(): void {
+		consoleObservableLogger.debug('>>> Entering scrollDownLine()');
 		this.raw.scrollLines(1);
+		consoleObservableLogger.debug('<<< Exiting scrollDownLine()');
 	}
 
 	scrollDownPage(): void {
+		consoleObservableLogger.debug('>>> Entering scrollDownPage()');
 		this.raw.scrollPages(1);
+		consoleObservableLogger.debug('<<< Exiting scrollDownPage()');
 	}
 
 	scrollToBottom(): void {
+		consoleObservableLogger.debug('>>> Entering scrollToBottom()');
 		this.raw.scrollToBottom();
+		consoleObservableLogger.debug('<<< Exiting scrollToBottom()');
 	}
 
 	scrollUpLine(): void {
+		consoleObservableLogger.debug('>>> Entering scrollUpLine()');
 		this.raw.scrollLines(-1);
+		consoleObservableLogger.debug('<<< Exiting scrollUpLine()');
 	}
 
 	scrollUpPage(): void {
+		consoleObservableLogger.debug('>>> Entering scrollUpPage()');
 		this.raw.scrollPages(-1);
+		consoleObservableLogger.debug('<<< Exiting scrollUpPage()');
 	}
 
 	scrollToTop(): void {
+		consoleObservableLogger.debug('>>> Entering scrollToTop()');
 		this.raw.scrollToTop();
+		consoleObservableLogger.debug('<<< Exiting scrollToTop()');
 	}
 
 	scrollToLine(line: number, position: ScrollPosition = ScrollPosition.Top): void {
+		consoleObservableLogger.debug(`>>> Entering scrollToLine(line=${line},position=${position})`);
 		this.markTracker.scrollToLine(line, position);
+		consoleObservableLogger.debug(`<<< Exiting scrollToLine(line=${line},position=${position})`);
 	}
 
 	clearBuffer(): void {
+		consoleObservableLogger.debug('>>> Entering clearBuffer()');
 		this.raw.clear();
 		// xterm.js does not clear the first prompt, so trigger these to simulate
 		// the prompt being written
 		this._capabilities.get(TerminalCapability.CommandDetection)?.handlePromptStart();
 		this._capabilities.get(TerminalCapability.CommandDetection)?.handleCommandStart();
 		this._accessibilitySignalService.playSignal(AccessibilitySignal.clear);
+		consoleObservableLogger.debug('<<< Exiting clearBuffer()');
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.raw.reset();
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	hasSelection(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasSelection()');
+		consoleObservableLogger.debug('<<< Exiting hasSelection()');
 		return this.raw.hasSelection();
 	}
 
 	clearSelection(): void {
+		consoleObservableLogger.debug('>>> Entering clearSelection()');
 		this.raw.clearSelection();
+		consoleObservableLogger.debug('<<< Exiting clearSelection()');
 	}
 
 	selectMarkedRange(fromMarkerId: string, toMarkerId: string, scrollIntoView = false) {
+		consoleObservableLogger.debug(`>>> Entering selectMarkedRange(fromMarkerId=${fromMarkerId},toMarkerId=${toMarkerId},scrollIntoView=${scrollIntoView})`);
 		const detectionCapability = this.shellIntegration.capabilities.get(TerminalCapability.BufferMarkDetection);
 		if (!detectionCapability) {
+			consoleObservableLogger.debug(`selectMarkedRange(fromMarkerId=${fromMarkerId},toMarkerId=${toMarkerId},scrollIntoView=${scrollIntoView}): detectionCapability → ${detectionCapability}`);
 			return;
 		}
 
 		const start = detectionCapability.getMark(fromMarkerId);
 		const end = detectionCapability.getMark(toMarkerId);
+		consoleObservableLogger.debug(`selectMarkedRange(fromMarkerId=${fromMarkerId},toMarkerId=${toMarkerId},scrollIntoView=${scrollIntoView}): end → ${end}`);
 		if (start === undefined || end === undefined) {
 			return;
 		}
@@ -814,22 +926,30 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		if (scrollIntoView) {
 			this.raw.scrollToLine(start.line);
 		}
+		consoleObservableLogger.debug(`<<< Exiting selectMarkedRange(fromMarkerId=${fromMarkerId},toMarkerId=${toMarkerId},scrollIntoView=${scrollIntoView})`);
 	}
 
 	selectAll(): void {
+		consoleObservableLogger.debug('>>> Entering selectAll()');
 		this.raw.focus();
 		this.raw.selectAll();
+		consoleObservableLogger.debug('<<< Exiting selectAll()');
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.raw.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	async copySelection(asHtml?: boolean, command?: ITerminalCommand): Promise<void> {
 		if (this.hasSelection() || (asHtml && command)) {
+			consoleObservableLogger.debug(`>>> Entering copySelection(asHtml=${asHtml},command=${command})`);
 			if (asHtml) {
 				const textAsHtml = await this.getSelectionAsHtml(command);
+				consoleObservableLogger.debug(`copySelection(asHtml=${asHtml},command=${command}): textAsHtml → ${textAsHtml}`);
 				function listener(e: ClipboardEvent) {
+					consoleObservableLogger.debug(`>>> Entering listener(e=${e})`);
 					if (e.clipboardData) {
 						if (!e.clipboardData.types.includes('text/plain')) {
 							e.clipboardData.setData('text/plain', command?.getOutput() ?? '');
@@ -837,13 +957,16 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 						e.clipboardData.setData('text/html', textAsHtml);
 					}
 					e.preventDefault();
+					consoleObservableLogger.debug(`<<< Exiting listener(e=${e})`);
 				}
 				const doc = dom.getDocument(this.raw.element);
+				consoleObservableLogger.debug(`copySelection(asHtml=${asHtml},command=${command}): doc → ${doc}`);
 				doc.addEventListener('copy', listener);
 				doc.execCommand('copy');
 				doc.removeEventListener('copy', listener);
 			} else {
 				await this._clipboardService.writeText(this.raw.getSelection());
+			consoleObservableLogger.debug(`<<< Exiting copySelection(asHtml=${asHtml},command=${command})`);
 			}
 		} else {
 			this._notificationService.warn(localize('terminal.integrated.copySelection.noSelection', 'The terminal has no selection to copy'));
@@ -852,8 +975,10 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	private _setCursorBlink(blink: boolean): void {
 		if (this.raw.options.cursorBlink !== blink) {
+			consoleObservableLogger.debug(`>>> Entering _setCursorBlink(blink=${blink})`);
 			this.raw.options.cursorBlink = blink;
 			this.raw.refresh(0, this.raw.rows - 1);
+			consoleObservableLogger.debug(`<<< Exiting _setCursorBlink(blink=${blink})`);
 		}
 	}
 
@@ -861,36 +986,50 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		const blinkIntervalDuration = enabled ? TextBlinkConstants.IntervalDuration : 0;
 		const options = this.raw.options;
 		if (options.blinkIntervalDuration !== blinkIntervalDuration) {
+			consoleObservableLogger.debug(`>>> Entering _setTextBlinking(enabled=${enabled})`);
 			options.blinkIntervalDuration = blinkIntervalDuration;
+			consoleObservableLogger.debug(`<<< Exiting _setTextBlinking(enabled=${enabled})`);
 		}
 	}
 
 	private _setCursorStyle(style: ITerminalConfiguration['cursorStyle']): void {
 		const mapped = vscodeToXtermCursorStyle<'cursorStyle'>(style);
+		consoleObservableLogger.debug(`_setCursorStyle(style=${style}): mapped → ${mapped}`);
 		if (this.raw.options.cursorStyle !== mapped) {
+			consoleObservableLogger.debug(`>>> Entering _setCursorStyle(style=${style})`);
 			this.raw.options.cursorStyle = mapped;
+			consoleObservableLogger.debug(`<<< Exiting _setCursorStyle(style=${style})`);
 		}
 	}
 
 	private _setCursorStyleInactive(style: ITerminalConfiguration['cursorStyleInactive']): void {
 		const mapped = vscodeToXtermCursorStyle(style);
+		consoleObservableLogger.debug(`_setCursorStyleInactive(style=${style}): mapped → ${mapped}`);
 		if (this.raw.options.cursorInactiveStyle !== mapped) {
+			consoleObservableLogger.debug(`>>> Entering _setCursorStyleInactive(style=${style})`);
 			this.raw.options.cursorInactiveStyle = mapped;
+			consoleObservableLogger.debug(`<<< Exiting _setCursorStyleInactive(style=${style})`);
 		}
 	}
 
 	private _setCursorWidth(width: number): void {
 		if (this.raw.options.cursorWidth !== width) {
+			consoleObservableLogger.debug(`>>> Entering _setCursorWidth(width=${width})`);
 			this.raw.options.cursorWidth = width;
+			consoleObservableLogger.debug(`<<< Exiting _setCursorWidth(width=${width})`);
 		}
 	}
 
 	private async _enableWebglRenderer(): Promise<void> {
 		// Currently webgl options can only be specified on addon creation
 		if (!this.raw.element) {
+			consoleObservableLogger.debug('>>> Entering _enableWebglRenderer()');
+			consoleObservableLogger.error('Exception in _enableWebglRenderer():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _enableWebglRenderer()');
 			return;
 		}
 		const customGlyphs = this._getWebglCustomGlyphs();
+		consoleObservableLogger.debug(`_enableWebglRenderer(): customGlyphs → ${customGlyphs}`);
 		if ((this._webglAddon || this._webglAddonLoading) && this._webglAddonCustomGlyphs === customGlyphs) {
 			return;
 		}
@@ -901,8 +1040,10 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		const loadId = this._webglAddonLoadId;
 		this._webglAddonLoading = true;
 		this._webglAddonCustomGlyphs = customGlyphs;
+		consoleObservableLogger.debug(`_enableWebglRenderer(): this._webglAddonLoading → ${this._webglAddonLoading}`);
 
 		let Addon: typeof WebglAddonType;
+		consoleObservableLogger.debug(`_enableWebglRenderer(): this._webglAddonCustomGlyphs → ${this._webglAddonCustomGlyphs}`);
 		try {
 			Addon = await this._xtermAddonLoader.importAddon('webgl');
 		} catch (error) {
@@ -923,6 +1064,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		}
 
 		const currentCustomGlyphs = this._getWebglCustomGlyphs();
+		consoleObservableLogger.debug(`_enableWebglRenderer(): currentCustomGlyphs → ${currentCustomGlyphs}`);
 		if (customGlyphs !== currentCustomGlyphs) {
 			this._webglAddonCustomGlyphs = undefined;
 			await this._enableWebglRenderer();
@@ -952,22 +1094,29 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		} catch (e) {
 			this._logService.warn(`Webgl could not be loaded. Falling back to the DOM renderer`, e);
 			XtermTerminal._suggestedRendererType = 'dom';
+			consoleObservableLogger.debug(`_enableWebglRenderer(): XtermTerminal._suggestedRendererType → ${XtermTerminal._suggestedRendererType}`);
 			this._disposeOfWebglRenderer();
 		}
 	}
 
 	private _getWebglCustomGlyphs(): boolean {
+		consoleObservableLogger.debug('>>> Entering _getWebglCustomGlyphs()');
 		// The custom glyph rasterizer creates a canvas through the rendering document, which is blocked in auxiliary windows.
+		consoleObservableLogger.debug('<<< Exiting _getWebglCustomGlyphs()');
 		return this._terminalConfigurationService.config.customGlyphs && this.raw.element?.ownerDocument === this._mainDocument;
 	}
 
 	@debounce(100)
 	private async _refreshLigaturesAddon(): Promise<void> {
 		if (!this.raw.element) {
+			consoleObservableLogger.debug('>>> Entering _refreshLigaturesAddon()');
+			consoleObservableLogger.debug('<<< Exiting _refreshLigaturesAddon()');
 			return;
 		}
 		const ligaturesConfig = this._terminalConfigurationService.config.fontLigatures;
+		consoleObservableLogger.debug(`_refreshLigaturesAddon(): ligaturesConfig → ${ligaturesConfig}`);
 		let shouldRecreateWebglRenderer = false;
+		consoleObservableLogger.debug(`_refreshLigaturesAddon(): shouldRecreateWebglRenderer → ${shouldRecreateWebglRenderer}`);
 		if (ligaturesConfig?.enabled) {
 			const ligatureOptions: ILigatureOptions = {
 				fontFeatureSettings: ligaturesConfig.featureSettings,
@@ -978,7 +1127,9 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 				this._ligaturesAddonConfig = undefined;
 			}
 			if (!this._ligaturesAddon.value) {
+				consoleObservableLogger.debug(`_refreshLigaturesAddon(): this._ligaturesAddonConfig → ${this._ligaturesAddonConfig}`);
 				const LigaturesAddon = await this._xtermAddonLoader.importAddon('ligatures');
+				consoleObservableLogger.debug(`_refreshLigaturesAddon(): LigaturesAddon → ${LigaturesAddon}`);
 				if (this._store.isDisposed) {
 					return;
 				}
@@ -1008,8 +1159,10 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	private async _refreshImageAddon(): Promise<void> {
 		// Only allow the image addon when webgl is being used to avoid possible GPU issues
 		if (this._terminalConfigurationService.config.enableImages && this._webglAddon) {
+			consoleObservableLogger.debug('>>> Entering _refreshImageAddon()');
 			if (!this._imageAddon) {
 				const AddonCtor = await this._xtermAddonLoader.importAddon('image');
+				consoleObservableLogger.debug(`_refreshImageAddon(): AddonCtor → ${AddonCtor}`);
 				this._imageAddon = new AddonCtor();
 				this.raw.loadAddon(this._imageAddon);
 				type TerminalImageAddonActivatedClassification = {
@@ -1024,6 +1177,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 					};
 					this._telemetryService.publicLog2<{}, TerminalImageAddedClassification>('terminal/imageAdded');
 				}));
+			consoleObservableLogger.error('Exception in _refreshImageAddon()');
 			}
 		} else {
 			try {
@@ -1032,6 +1186,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 				// ignore
 			}
 			this._imageAddon = undefined;
+			consoleObservableLogger.debug(`_refreshImageAddon(): this._imageAddon → ${this._imageAddon}`);
 		}
 	}
 
@@ -1039,8 +1194,13 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		this._webglAddonLoadId++;
 		this._webglAddonLoading = false;
 		this._webglAddonCustomGlyphs = undefined;
+		consoleObservableLogger.debug(`_disposeOfWebglRenderer(): this._webglAddonLoading → ${this._webglAddonLoading}`);
 		this._webglContextLossListener.clear();
 		if (!this._webglAddon) {
+			consoleObservableLogger.debug('>>> Entering _disposeOfWebglRenderer()');
+			consoleObservableLogger.debug(`_disposeOfWebglRenderer(): this._webglAddonCustomGlyphs → ${this._webglAddonCustomGlyphs}`);
+			consoleObservableLogger.error('Exception in _disposeOfWebglRenderer()');
+			consoleObservableLogger.debug('<<< Exiting _disposeOfWebglRenderer()');
 			return;
 		}
 		try {
@@ -1050,6 +1210,7 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		}
 		this._webglAddon = undefined;
 		this._refreshImageAddon();
+		consoleObservableLogger.debug(`_disposeOfWebglRenderer(): this._webglAddon → ${this._webglAddon}`);
 		// WebGL renderer cell dimensions differ from the DOM renderer, make sure the terminal
 		// gets resized after the webgl addon is disposed
 		this._onDidRequestRefreshDimensions.fire();
@@ -1057,8 +1218,11 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	async getRangeAsVT(startMarker?: IXtermMarker, endMarker?: IXtermMarker, skipLastLine?: boolean): Promise<string> {
 		if (!this._serializeAddon) {
+			consoleObservableLogger.debug(`>>> Entering getRangeAsVT(startMarker=${startMarker},endMarker=${endMarker},skipLastLine=${skipLastLine})`);
 			const Addon = await this._xtermAddonLoader.importAddon('serialize');
 			this._serializeAddon = new Addon();
+			consoleObservableLogger.debug(`getRangeAsVT(startMarker=${startMarker},endMarker=${endMarker},skipLastLine=${skipLastLine}): Addon → ${Addon}`);
+			consoleObservableLogger.debug(`<<< Exiting getRangeAsVT(startMarker=${startMarker},endMarker=${endMarker},skipLastLine=${skipLastLine})`);
 			this.raw.loadAddon(this._serializeAddon);
 		}
 
@@ -1068,8 +1232,10 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 		}
 
 		const hasValidEndMarker = isNumber(endMarker?.line);
+		consoleObservableLogger.debug(`getRangeAsVT(startMarker=${startMarker},endMarker=${endMarker},skipLastLine=${skipLastLine}): hasValidEndMarker → ${hasValidEndMarker}`);
 		const start = clamp(isNumber(startMarker?.line) && startMarker.line > -1 ? startMarker.line : 0, 0, lastLine);
 		let end = hasValidEndMarker ? endMarker.line : this.raw.buffer.active.length - 1;
+		consoleObservableLogger.debug(`getRangeAsVT(startMarker=${startMarker},endMarker=${endMarker},skipLastLine=${skipLastLine}): end → ${end}`);
 		if (skipLastLine && hasValidEndMarker) {
 			end = end - 1;
 		}
@@ -1085,18 +1251,28 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	getXtermTheme(theme?: IColorTheme): ITheme {
 		if (!theme) {
+			consoleObservableLogger.debug(`>>> Entering getXtermTheme(theme=${theme})`);
+			consoleObservableLogger.debug(`<<< Exiting getXtermTheme(theme=${theme})`);
 			theme = this._themeService.getColorTheme();
 		}
 
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): theme → ${theme}`);
 		const config = this._terminalConfigurationService.config;
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): config → ${config}`);
 		const hideOverviewRuler = ['never', 'gutter'].includes(config.shellIntegration?.decorationsEnabled ?? '');
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): hideOverviewRuler → ${hideOverviewRuler}`);
 
 		const foregroundColor = theme.getColor(TERMINAL_FOREGROUND_COLOR);
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): foregroundColor → ${foregroundColor}`);
 		const backgroundColor = this._xtermColorProvider.getBackgroundColor(theme);
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): backgroundColor → ${backgroundColor}`);
 		const cursorColor = theme.getColor(TERMINAL_CURSOR_FOREGROUND_COLOR) || foregroundColor;
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): cursorColor → ${cursorColor}`);
 		const cursorAccentColor = theme.getColor(TERMINAL_CURSOR_BACKGROUND_COLOR) || backgroundColor;
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): cursorAccentColor → ${cursorAccentColor}`);
 		const selectionBackgroundColor = theme.getColor(TERMINAL_SELECTION_BACKGROUND_COLOR);
 		const selectionInactiveBackgroundColor = theme.getColor(TERMINAL_INACTIVE_SELECTION_BACKGROUND_COLOR);
+		consoleObservableLogger.debug(`getXtermTheme(theme=${theme}): selectionBackgroundColor → ${selectionBackgroundColor}`);
 		const selectionForegroundColor = theme.getColor(TERMINAL_SELECTION_FOREGROUND_COLOR) || undefined;
 
 		return {
@@ -1131,7 +1307,9 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	}
 
 	private _updateTheme(theme?: IColorTheme): void {
+		consoleObservableLogger.debug(`>>> Entering _updateTheme(theme=${theme})`);
 		this.raw.options.theme = this.getXtermTheme(theme);
+		consoleObservableLogger.debug(`<<< Exiting _updateTheme(theme=${theme})`);
 	}
 
 	/**
@@ -1139,21 +1317,28 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 	 * refresh for detached terminals that skip global service listeners.
 	 */
 	updateTheme(): void {
+		consoleObservableLogger.debug('>>> Entering updateTheme()');
 		this._updateTheme();
+		consoleObservableLogger.debug('<<< Exiting updateTheme()');
 	}
 
 	refresh() {
+		consoleObservableLogger.debug('>>> Entering refresh()');
 		this._updateTheme();
 		this._decorationAddon.refreshLayouts();
 		if (this._webglAddon || this._webglAddonLoading) {
 			this._enableWebglRenderer();
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		}
 	}
 
 	private async _updateUnicodeVersion(): Promise<void> {
 		if (!this._unicode11Addon && this._terminalConfigurationService.config.unicodeVersion === '11') {
+			consoleObservableLogger.debug('>>> Entering _updateUnicodeVersion()');
 			const Addon = await this._xtermAddonLoader.importAddon('unicode11');
 			this._unicode11Addon = new Addon();
+			consoleObservableLogger.debug(`_updateUnicodeVersion(): Addon → ${Addon}`);
+			consoleObservableLogger.debug('<<< Exiting _updateUnicodeVersion()');
 			this.raw.loadAddon(this._unicode11Addon);
 		}
 		if (this.raw.unicode.activeVersion !== this._terminalConfigurationService.config.unicodeVersion) {
@@ -1163,20 +1348,26 @@ export class XtermTerminal extends Disposable implements IXtermTerminal, IDetach
 
 	// eslint-disable-next-line @typescript-eslint/naming-convention
 	_writeText(data: string): void {
+		consoleObservableLogger.debug(`>>> Entering _writeText(data=${data})`);
 		this.raw.write(data);
+		consoleObservableLogger.debug(`<<< Exiting _writeText(data=${data})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._anyTerminalFocusContextKey.reset();
 		this._anyFocusedTerminalHasSelection.reset();
 		this._disposeOfWebglRenderer();
 		this._onDidDispose.fire();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export function getXtermScaledDimensions(w: Window, font: ITerminalFont, width: number, height: number): { rows: number; cols: number } | null {
 	if (!font.charWidth || !font.charHeight) {
+		consoleObservableLogger.debug(`>>> Entering getXtermScaledDimensions(w=${w},font=${font},width=${width},height=${height})`);
+		consoleObservableLogger.debug(`<<< Exiting getXtermScaledDimensions(w=${w},font=${font},width=${width},height=${height})`);
 		return null;
 	}
 
@@ -1188,11 +1379,15 @@ export function getXtermScaledDimensions(w: Window, font: ITerminalFont, width: 
 
 	const scaledCharWidth = font.charWidth * w.devicePixelRatio + font.letterSpacing;
 	const cols = Math.max(Math.floor(scaledWidthAvailable / scaledCharWidth), 1);
+	consoleObservableLogger.debug(`getXtermScaledDimensions(w=${w},font=${font},width=${width},height=${height}): cols → ${cols}`);
 
 	const scaledHeightAvailable = height * w.devicePixelRatio;
 	const scaledCharHeight = Math.ceil(font.charHeight * w.devicePixelRatio);
+	consoleObservableLogger.debug(`getXtermScaledDimensions(w=${w},font=${font},width=${width},height=${height}): scaledCharHeight → ${scaledCharHeight}`);
 	const scaledLineHeight = Math.floor(scaledCharHeight * font.lineHeight);
+	consoleObservableLogger.debug(`getXtermScaledDimensions(w=${w},font=${font},width=${width},height=${height}): scaledLineHeight → ${scaledLineHeight}`);
 	const rows = Math.max(Math.floor(scaledHeightAvailable / scaledLineHeight), 1);
+	consoleObservableLogger.debug(`getXtermScaledDimensions(w=${w},font=${font},width=${width},height=${height}): rows → ${rows}`);
 
 	return { rows, cols };
 }
@@ -1205,6 +1400,7 @@ function vscodeToXtermLogLevel(logLevel: LogLevel): XtermLogLevel {
 		case LogLevel.Warning: return 'warn';
 		case LogLevel.Error: return 'error';
 		default: return 'off';
+		consoleObservableLogger.debug(`<<< Exiting vscodeToXtermLogLevel(logLevel=${logLevel})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,18 +32,24 @@ export class GotoLineQuickAccessProvider extends AbstractGotoLineQuickAccessProv
 		@IStorageService protected override readonly storageService: IStorageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},configurationService=${configurationService},storageService=${storageService})`);
 		this.onDidActiveTextEditorControlChange = this.editorService.onDidActiveEditorChange;
+		consoleObservableLogger.debug(`constructor(editorService=${editorService},configurationService=${configurationService},storageService=${storageService}): this.onDidActiveTextEditorControlChange → ${this.onDidActiveTextEditorControlChange}`);
 	}
 
 	private get configuration() {
+		consoleObservableLogger.debug('>>> Entering configuration()');
 		const editorConfig = this.configurationService.getValue<IWorkbenchEditorConfiguration>().workbench?.editor;
 
+		consoleObservableLogger.debug('<<< Exiting configuration()');
 		return {
 			openEditorPinned: !editorConfig?.enablePreviewFromQuickOpen || !editorConfig?.enablePreview
 		};
 	}
 
 	protected get activeTextEditorControl() {
+		consoleObservableLogger.debug('>>> Entering activeTextEditorControl()');
+		consoleObservableLogger.debug('<<< Exiting activeTextEditorControl()');
 		return this.editorService.activeTextEditorControl;
 	}
 
@@ -50,6 +57,7 @@ export class GotoLineQuickAccessProvider extends AbstractGotoLineQuickAccessProv
 
 		// Check for sideBySide use
 		if ((options.keyMods.alt || (this.configuration.openEditorPinned && options.keyMods.ctrlCmd) || options.forceSideBySide) && this.editorService.activeEditor) {
+			consoleObservableLogger.debug(`>>> Entering gotoLocation(context=${context},options=${options})`);
 			context.restoreViewState?.(); // since we open to the side, restore view state in this editor
 
 			const editorOptions: ITextEditorOptions = {
@@ -58,6 +66,7 @@ export class GotoLineQuickAccessProvider extends AbstractGotoLineQuickAccessProv
 				preserveFocus: options.preserveFocus
 			};
 
+			consoleObservableLogger.debug(`<<< Exiting gotoLocation(context=${context},options=${options})`);
 			this.editorService.openEditor(this.editorService.activeEditor, editorOptions, SIDE_GROUP);
 		}
 
@@ -87,7 +96,9 @@ class GotoLineAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IQuickInputService).quickAccess.show(GotoLineQuickAccessProvider.GO_TO_LINE_PREFIX);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

@@ -14,6 +14,7 @@ import { AhpJsonlLogger, getAhpLogByteLength, IAhpJsonlLoggerOptions } from '../
 import { AgentHostClientConnectionKind } from '../common/agentHostTelemetry.js';
 import type { AhpServerNotification, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse, ProtocolMessage } from '../common/state/sessionProtocol.js';
 import type { IClientTransport } from '../common/state/sessionTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MALFORMED_FRAMES_FORCE_CLOSE_THRESHOLD, MALFORMED_FRAMES_LOG_CAP } from '../common/transportConstants.js';
 
 // ---- Client transport -------------------------------------------------------
@@ -66,6 +67,7 @@ export class WebSocketClientTransport extends Disposable implements IClientTrans
 	 */
 	connect(): Promise<void> {
 		return new Promise<void>((resolve, reject) => {
+		consoleObservableLogger.debug('>>> Entering connect()');
 			if (this._store.isDisposed) {
 				reject(new Error('Transport is disposed'));
 				return;
@@ -75,34 +77,46 @@ export class WebSocketClientTransport extends Disposable implements IClientTrans
 				? this._address
 				: `ws://${this._address}`;
 
+			consoleObservableLogger.debug(`connect(): url → ${url}`);
 			if (this._connectionToken) {
 				const separator = url.includes('?') ? '&' : '?';
+				consoleObservableLogger.debug(`connect(): separator → ${separator}`);
 				url += `${separator}${connectionTokenQueryName}=${encodeURIComponent(this._connectionToken)}`;
 			}
 
 			const ws = new WebSocket(url);
+			consoleObservableLogger.debug(`connect(): ws → ${ws}`);
 			this._ws = ws;
 
 			const onOpen = () => {
+				consoleObservableLogger.debug('>>> Entering onOpen()');
 				cleanup();
+				consoleObservableLogger.debug(`connect(): this._ws → ${this._ws}`);
 				this._onOpen.fire();
 				resolve();
+				consoleObservableLogger.debug('<<< Exiting onOpen()');
 			};
 
 			const onError = () => {
+				consoleObservableLogger.debug('>>> Entering onError()');
 				cleanup();
 				reject(new Error(`WebSocket connection failed: ${this._address}`));
+				consoleObservableLogger.debug('<<< Exiting onError()');
 			};
 
 			const onClose = () => {
+				consoleObservableLogger.debug('>>> Entering onClose()');
 				cleanup();
 				reject(new Error(`WebSocket closed before connection was established: ${this._address}`));
+				consoleObservableLogger.debug('<<< Exiting onClose()');
 			};
 
 			const cleanup = () => {
+				consoleObservableLogger.debug('>>> Entering cleanup()');
 				ws.removeEventListener('open', onOpen);
 				ws.removeEventListener('error', onError);
 				ws.removeEventListener('close', onClose);
+				consoleObservableLogger.debug('<<< Exiting cleanup()');
 			};
 
 			ws.addEventListener('open', onOpen);
@@ -157,6 +171,7 @@ export class WebSocketClientTransport extends Disposable implements IClientTrans
 				if (!this._closeFired) {
 					this._closeFired = true;
 					this._onClose.fire();
+					consoleObservableLogger.debug(`connect(): this._closeFired → ${this._closeFired}`);
 				}
 			});
 
@@ -179,8 +194,10 @@ export class WebSocketClientTransport extends Disposable implements IClientTrans
 	 */
 	send(message: ProtocolMessage | AhpServerNotification | JsonRpcNotification | JsonRpcResponse | JsonRpcRequest): boolean {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 			const text = JSON.stringify(message);
 			this._ahpLogger?.log(message, 'c2s', getAhpLogByteLength(text));
+			consoleObservableLogger.debug(`send(message=${message}): text → ${text}`);
 			this._ws.send(text);
 			return true;
 		}
@@ -192,12 +209,15 @@ export class WebSocketClientTransport extends Disposable implements IClientTrans
 		if (!this._closeFired) {
 			this._closeFired = true;
 			this._onClose.fire();
+			consoleObservableLogger.debug(`send(message=${message}): this._closeFired → ${this._closeFired}`);
 		}
 		return false;
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._ws?.close();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

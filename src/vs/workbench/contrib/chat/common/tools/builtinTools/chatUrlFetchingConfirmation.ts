@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,25 +39,35 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 	) { }
 
 	getPreConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPreConfirmAction(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting getPreConfirmAction(ref=${ref})`);
 		return this._checkApproval(ref, true);
 	}
 
 	getPostConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPostConfirmAction(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting getPostConfirmAction(ref=${ref})`);
 		return this._checkApproval(ref, false);
 	}
 
 	private _checkApproval(ref: ILanguageModelToolConfirmationRef, checkRequest: boolean): ConfirmedReason | undefined {
 		const urls = this._getURLS(ref.parameters);
+		consoleObservableLogger.debug(`_checkApproval(ref=${ref},checkRequest=${checkRequest}): urls → ${urls}`);
 		if (!urls || urls.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _checkApproval(ref=${ref},checkRequest=${checkRequest})`);
+			consoleObservableLogger.error(`Exception in _checkApproval(ref=${ref},checkRequest=${checkRequest}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _checkApproval(ref=${ref},checkRequest=${checkRequest})`);
 			return undefined;
 		}
 
 		const approvedUrls = this._getApprovedUrls();
+		consoleObservableLogger.debug(`_checkApproval(ref=${ref},checkRequest=${checkRequest}): approvedUrls → ${approvedUrls}`);
 
 		// Check if all URLs are approved
 		const allApproved = urls.every(url => {
 			try {
 				const uri = URI.parse(url);
+				consoleObservableLogger.debug(`_checkApproval(ref=${ref},checkRequest=${checkRequest}): uri → ${uri}`);
 				return isUrlApproved(uri, approvedUrls, checkRequest);
 			} catch {
 				return false;
@@ -74,37 +85,49 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 	}
 
 	getPreConfirmActions(ref: ILanguageModelToolConfirmationRef): ILanguageModelToolConfirmationActions[] {
+		consoleObservableLogger.debug(`>>> Entering getPreConfirmActions(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting getPreConfirmActions(ref=${ref})`);
 		return this._getConfirmActions(ref, true);
 	}
 
 	getPostConfirmActions(ref: ILanguageModelToolConfirmationRef): ILanguageModelToolConfirmationActions[] {
+		consoleObservableLogger.debug(`>>> Entering getPostConfirmActions(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting getPostConfirmActions(ref=${ref})`);
 		return this._getConfirmActions(ref, false);
 	}
 
 	private _getConfirmActions(ref: ILanguageModelToolConfirmationRef, forRequest: boolean): ILanguageModelToolConfirmationActions[] {
 		const urls = this._getURLS(ref.parameters);
+		consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): urls → ${urls}`);
 		if (!urls || urls.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _getConfirmActions(ref=${ref},forRequest=${forRequest})`);
+			consoleObservableLogger.debug(`<<< Exiting _getConfirmActions(ref=${ref},forRequest=${forRequest})`);
 			return [];
 		}
 
 		//remove query strings
 		const urlsWithoutQuery = urls.map(u => u.split('?')[0]);
+		consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): urlsWithoutQuery → ${urlsWithoutQuery}`);
 
 		const actions: ILanguageModelToolConfirmationActions[] = [];
 
 		// Get unique URLs (may have duplicates)
 		const uniqueUrls = Array.from(new Set(urlsWithoutQuery)).map(u => URI.parse(u));
+		consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): uniqueUrls → ${uniqueUrls}`);
 
 		// For each URL, get its patterns
 		const urlPatterns = new ResourceMap<string[]>(uniqueUrls.map(u => [u, extractUrlPatterns(u)] as const));
+		consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): urlPatterns → ${urlPatterns}`);
 
 		// If only one URL, show quick actions for specific patterns
 		if (urlPatterns.size === 1) {
 			const uri = uniqueUrls[0];
 			const patterns = urlPatterns.get(uri)!;
+			consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): patterns → ${patterns}`);
 
 			// Show top 2 most relevant patterns as quick actions
 			const topPatterns = patterns.slice(0, 2);
+			consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): topPatterns → ${topPatterns}`);
 			for (const pattern of topPatterns) {
 				const patternLabel = getPatternLabel(uri, pattern);
 				actions.push({
@@ -113,6 +136,7 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 						: localize('approveResponseFrom', "Allow responses from {0}", patternLabel),
 					select: async () => {
 						await this._approvePattern(pattern, forRequest, !forRequest);
+						consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): patternLabel → ${patternLabel}`);
 						return true;
 					}
 				});
@@ -123,6 +147,7 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 				label: localize('moreOptions', "Allow requests to..."),
 				select: async () => {
 					const result = await this._showMoreOptions(ref, [{ uri, patterns }], forRequest);
+					consoleObservableLogger.debug(`_getConfirmActions(ref=${ref},forRequest=${forRequest}): result → ${result}`);
 					return result;
 				}
 			});
@@ -148,15 +173,22 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 		}
 
 		return new Promise<boolean>((resolve) => {
+		consoleObservableLogger.debug(`>>> Entering _showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest})`);
 			const disposables = new DisposableStore();
 			const quickTree = disposables.add(this._quickInputService.createQuickTree<IPatternTreeItem>());
+			consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): disposables → ${disposables}`);
+			consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): quickTree → ${quickTree}`);
+			consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): quickTree.ignoreFocusOut → ${quickTree.ignoreFocusOut}`);
+			consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): quickTree.sortByLabel → ${quickTree.sortByLabel}`);
 			quickTree.ignoreFocusOut = true;
 			quickTree.sortByLabel = false;
 			quickTree.placeholder = localize('selectApproval', "Select URL pattern to approve");
 
 			const treeItems: IPatternTreeItem[] = [];
 			const approvedUrls = this._getApprovedUrls();
+			consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): approvedUrls → ${approvedUrls}`);
 			const dedupedPatterns = new Set<string>();
+			consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): dedupedPatterns → ${dedupedPatterns}`);
 
 			for (const { uri, patterns } of urls) {
 				for (const pattern of patterns.slice().sort((a, b) => b.length - a.length)) {
@@ -166,6 +198,7 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 					dedupedPatterns.add(pattern);
 					const settings = approvedUrls[pattern];
 					const requestChecked = typeof settings === 'boolean' ? settings : (settings?.approveRequest ?? false);
+					consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): requestChecked → ${requestChecked}`);
 					const responseChecked = typeof settings === 'boolean' ? settings : (settings?.approveResponse ?? false);
 
 					treeItems.push({
@@ -194,12 +227,16 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 			quickTree.setItemTree(treeItems);
 
 			const updateApprovals = () => {
+				consoleObservableLogger.debug('>>> Entering updateApprovals()');
 				const current = { ...this._getApprovedUrls() };
 				for (const item of quickTree.itemTree) {
+					consoleObservableLogger.debug(`updateApprovals(): current → ${current}`);
 					// root-level items
 
 					const allowPre = item.children?.find(c => c.approvalType === 'request')?.checked;
+					consoleObservableLogger.debug(`updateApprovals(): allowPre → ${allowPre}`);
 					const allowPost = item.children?.find(c => c.approvalType === 'response')?.checked;
+					consoleObservableLogger.debug(`updateApprovals(): allowPost → ${allowPost}`);
 
 					if (allowPost && allowPre) {
 						current[item.pattern] = true;
@@ -213,11 +250,13 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 					}
 				}
 
+				consoleObservableLogger.debug('<<< Exiting updateApprovals()');
 				return this._configurationService.updateValue(ChatConfiguration.AutoApprovedUrls, current);
 			};
 
 			disposables.add(quickTree.onDidAccept(async () => {
 				quickTree.busy = true;
+				consoleObservableLogger.debug(`_showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest}): quickTree.busy → ${quickTree.busy}`);
 				await updateApprovals();
 				resolve(!!this._checkApproval(ref, forRequest));
 				quickTree.hide();
@@ -231,17 +270,23 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 
 			quickTree.show();
 		});
+		consoleObservableLogger.debug(`<<< Exiting _showMoreOptions(ref=${ref},urls=${urls},forRequest=${forRequest})`);
 	}
 
 	private async _approvePattern(pattern: string, approveRequest: boolean, approveResponse: boolean): Promise<void> {
 		const approvedUrls = { ...this._getApprovedUrls() };
+		consoleObservableLogger.debug(`_approvePattern(pattern=${pattern},approveRequest=${approveRequest},approveResponse=${approveResponse}): approvedUrls → ${approvedUrls}`);
 
 		// Merge with existing settings for this pattern
 		const existingSettings = approvedUrls[pattern];
 		let existingRequest = false;
+		consoleObservableLogger.debug(`_approvePattern(pattern=${pattern},approveRequest=${approveRequest},approveResponse=${approveResponse}): existingRequest → ${existingRequest}`);
 		let existingResponse = false;
+		consoleObservableLogger.debug(`_approvePattern(pattern=${pattern},approveRequest=${approveRequest},approveResponse=${approveResponse}): existingResponse → ${existingResponse}`);
 		if (typeof existingSettings === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering _approvePattern(pattern=${pattern},approveRequest=${approveRequest},approveResponse=${approveResponse})`);
 			existingRequest = existingSettings;
+			consoleObservableLogger.debug(`<<< Exiting _approvePattern(pattern=${pattern},approveRequest=${approveRequest},approveResponse=${approveResponse})`);
 			existingResponse = existingSettings;
 		} else if (existingSettings) {
 			existingRequest = existingSettings.approveRequest ?? false;
@@ -259,6 +304,7 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 			value = { approveRequest: mergedRequest, approveResponse: mergedResponse };
 		}
 
+		consoleObservableLogger.debug(`_approvePattern(pattern=${pattern},approveRequest=${approveRequest},approveResponse=${approveResponse}): value → ${value}`);
 		approvedUrls[pattern] = value;
 
 		await this._configurationService.updateValue(
@@ -269,9 +315,11 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 
 	getManageActions(): ILanguageModelToolConfirmationContributionQuickTreeItem[] {
 		const approvedUrls = { ...this._getApprovedUrls() };
+		consoleObservableLogger.debug(`getManageActions(): approvedUrls → ${approvedUrls}`);
 		const items: ILanguageModelToolConfirmationContributionQuickTreeItem[] = [];
 
 		for (const [pattern, settings] of Object.entries(approvedUrls)) {
+			consoleObservableLogger.debug('>>> Entering getManageActions()');
 			const label = pattern;
 			let description: string;
 
@@ -308,6 +356,7 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 				}
 			};
 
+			consoleObservableLogger.debug('<<< Exiting getManageActions()');
 			items.push(item);
 		}
 
@@ -324,13 +373,17 @@ export class ChatUrlFetchingConfirmationContribution implements ILanguageModelTo
 	}
 
 	async reset(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		await this._configurationService.updateValue(
 			ChatConfiguration.AutoApprovedUrls,
 			{}
 		);
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	private _getApprovedUrls(): Readonly<Record<string, boolean | IUrlApprovalSettings>> {
+		consoleObservableLogger.debug('>>> Entering _getApprovedUrls()');
+		consoleObservableLogger.debug('<<< Exiting _getApprovedUrls()');
 		return this._configurationService.getValue<Record<string, boolean | IUrlApprovalSettings>>(
 			ChatConfiguration.AutoApprovedUrls
 		) || {};

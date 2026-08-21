@@ -10,6 +10,7 @@ import { TextSearchProvider2, TextSearchComplete2, TextSearchResult2, TextSearch
 import { Progress } from '../../../../platform/progress/common/progress.js';
 import { Schemas } from '../../../../base/common/network.js';
 import type { RipgrepTextSearchOptions } from '../common/searchExtTypesInternal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class RipgrepSearchProvider implements TextSearchProvider2 {
 	private inProgress: Set<CancellationTokenSource> = new Set();
@@ -61,7 +62,9 @@ export class RipgrepSearchProvider implements TextSearchProvider2 {
 	}
 
 	private dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.inProgress.forEach(engine => engine.cancel());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

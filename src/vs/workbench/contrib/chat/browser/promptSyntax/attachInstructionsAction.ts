@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,13 +52,16 @@ class ManageInstructionsFilesAction extends Action2 {
 				group: '1_level'
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override async run(
 		accessor: ServicesAccessor,
 	): Promise<void> {
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instaService → ${instaService}`);
 
 		const pickers = instaService.createInstance(PromptFilePickers);
 
@@ -66,8 +70,10 @@ class ManageInstructionsFilesAction extends Action2 {
 			'Select the instructions file to open'
 		);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pickers → ${pickers}`);
 		const result = await pickers.selectPromptFile({ placeholder, type: PromptsType.instructions, optionEdit: false });
 		if (result !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await openerService.open(result.promptFile);
 		}
 
@@ -78,7 +84,9 @@ class ManageInstructionsFilesAction extends Action2 {
  * Helper to register the `Attach Prompt` action.
  */
 export function registerAttachPromptActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerAttachPromptActions()');
 	registerAction2(ManageInstructionsFilesAction);
+	consoleObservableLogger.debug('<<< Exiting registerAttachPromptActions()');
 }
 
 
@@ -94,12 +102,15 @@ export class ChatInstructionsPickerPick implements IChatContextPickerItem {
 	) { }
 
 	isEnabled(widget: IChatWidget): Promise<boolean> | boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(widget=${widget})`);
 		return !!widget.attachmentCapabilities.supportsInstructionAttachments;
 	}
 
 	asPicker(): IChatContextPicker {
 
 		const picks = this.promptsService.listPromptFiles(PromptsType.instructions, CancellationToken.None).then(value => {
+		consoleObservableLogger.debug('>>> Entering asPicker()');
 
 			const result: (IChatContextPickerPickItem | IQuickPickSeparator)[] = [];
 
@@ -124,6 +135,7 @@ export class ChatInstructionsPickerPick implements IChatContextPickerItem {
 					}
 				});
 			}
+		consoleObservableLogger.debug('<<< Exiting asPicker()');
 			return result;
 		});
 

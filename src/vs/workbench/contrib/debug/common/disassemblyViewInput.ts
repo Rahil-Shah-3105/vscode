@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,24 +22,32 @@ export class DisassemblyViewInput extends EditorInput {
 
 	static _instance: DisassemblyViewInput;
 	static get instance() {
+		consoleObservableLogger.debug('>>> Entering instance()');
 		if (!DisassemblyViewInput._instance || DisassemblyViewInput._instance.isDisposed()) {
 			DisassemblyViewInput._instance = new DisassemblyViewInput();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting instance()');
 		return DisassemblyViewInput._instance;
 	}
 
 	readonly resource = undefined;
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('disassemblyInputName', "Disassembly");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return DisassemblyEditorIcon;
 	}
 
 	override matches(other: unknown): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 		return other instanceof DisassemblyViewInput;
 	}
 

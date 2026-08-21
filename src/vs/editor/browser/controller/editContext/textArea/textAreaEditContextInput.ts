@@ -14,6 +14,7 @@ import { KeyCode } from '../../../../../base/common/keyCodes.js';
 import { Disposable, IDisposable, MutableDisposable } from '../../../../../base/common/lifecycle.js';
 import { OperatingSystem } from '../../../../../base/common/platform.js';
 import * as strings from '../../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Position } from '../../../../common/core/position.js';
 import { Selection } from '../../../../common/core/selection.js';
 import { IAccessibilityService } from '../../../../../platform/accessibility/common/accessibility.js';
@@ -83,6 +84,8 @@ class CompositionContext {
 	private _lastTypeTextLength: number;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this._lastTypeTextLength → ${this._lastTypeTextLength}`);
 		this._lastTypeTextLength = 0;
 	}
 

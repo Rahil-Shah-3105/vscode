@@ -13,6 +13,7 @@ import { IMcpCollectionContribution } from '../../../../../platform/extensions/c
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 import { IExtensionService } from '../../../../services/extensions/common/extensions.js';
 import * as extensionsRegistry from '../../../../services/extensions/common/extensionsRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mcpActivationEvent, mcpContributionPoint } from '../mcpConfiguration.js';
 import { IMcpRegistry } from '../mcpRegistryTypes.js';
 import { extensionPrefixedIdentifier, McpCollectionSortOrder, McpServerDefinition, McpServerTrust } from '../mcpTypes.js';
@@ -50,9 +51,12 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 
 		this._register(storageService.onWillSaveState(() => {
 			let updated = false;
+			consoleObservableLogger.debug(`constructor(_mcpRegistry=${_mcpRegistry},storageService=${storageService},_extensionService=${_extensionService},_contextKeyService=${_contextKeyService}): updated → ${updated}`);
 			for (const [collectionId, behavior] of this._extensionCollectionIdsToPersist.entries()) {
 				const collection = this._mcpRegistry.collections.get().find(c => c.id === collectionId);
+				consoleObservableLogger.debug(`constructor(_mcpRegistry=${_mcpRegistry},storageService=${storageService},_extensionService=${_extensionService},_contextKeyService=${_contextKeyService}): collection → ${collection}`);
 				let defs = collection?.serverDefinitions.get();
+				consoleObservableLogger.debug(`constructor(_mcpRegistry=${_mcpRegistry},storageService=${storageService},_extensionService=${_extensionService},_contextKeyService=${_contextKeyService}): defs → ${defs}`);
 				if (!collection || collection.lazy) {
 					if (behavior === PersistWhen.Always) {
 						defs = [];
@@ -75,6 +79,8 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 
 	public start(): void {
 		const extensionCollections = this._register(new DisposableMap<string>());
+		consoleObservableLogger.debug(`start(): extensionCollections → ${extensionCollections}`);
+		consoleObservableLogger.debug('>>> Entering start()');
 		this._register(_mcpExtensionPoint.setHandler((_extensions, delta) => {
 			const { added, removed } = delta;
 
@@ -94,6 +100,7 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 
 				for (const coll of collections.value) {
 					const id = extensionPrefixedIdentifier(collections.description.identifier, coll.id);
+					consoleObservableLogger.debug(`start(): id → ${id}`);
 					this._extensionCollectionIdsToPersist.set(id, PersistWhen.CollectionExists);
 
 					// Handle conditional collections with 'when' clause
@@ -102,6 +109,7 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 					} else {
 						// Register collection immediately if no 'when' clause
 						this._registerCollection(id, coll, collections, extensionCollections);
+						consoleObservableLogger.debug('<<< Exiting start()');
 					}
 				}
 			}
@@ -114,6 +122,7 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 		collections: extensionsRegistry.IExtensionPointUser<IMcpCollectionContribution[]>,
 		extensionCollections: DisposableMap<string>
 	) {
+		consoleObservableLogger.debug(`>>> Entering _registerCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections})`);
 		const serverDefs = this.cachedServers.hasOwnProperty(id) ? this.cachedServers[id].servers : undefined;
 		const dispo = this._mcpRegistry.registerCollection({
 			id,
@@ -129,6 +138,7 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 				load: () => this._activateExtensionServers(coll.id).then(() => {
 					// persist (an empty collection) in case the extension doesn't end up publishing one
 					this._extensionCollectionIdsToPersist.set(id, PersistWhen.Always);
+					consoleObservableLogger.debug(`_registerCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections}): serverDefs → ${serverDefs}`);
 				}),
 				removed: () => {
 					extensionCollections.deleteAndDispose(id);
@@ -139,6 +149,7 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 		});
 
 		extensionCollections.set(id, dispo);
+		consoleObservableLogger.debug(`<<< Exiting _registerCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections})`);
 	}
 
 	private _registerConditionalCollection(
@@ -147,39 +158,51 @@ export class ExtensionMcpDiscovery extends Disposable implements IMcpDiscovery {
 		collections: extensionsRegistry.IExtensionPointUser<IMcpCollectionContribution[]>,
 		extensionCollections: DisposableMap<string>
 	) {
+		consoleObservableLogger.debug(`>>> Entering _registerConditionalCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections})`);
 		const whenClause = ContextKeyExpr.deserialize(coll.when!);
 		if (!whenClause) {
+			consoleObservableLogger.debug(`_registerConditionalCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections}): whenClause → ${whenClause}`);
 			// Invalid when clause, treat as always false
 			return;
 		}
 
 		const evaluate = () => {
+			consoleObservableLogger.debug('>>> Entering evaluate()');
 			const nowSatisfied = this._contextKeyService.contextMatchesRules(whenClause);
 			const isRegistered = extensionCollections.has(id);
+			consoleObservableLogger.debug(`evaluate(): nowSatisfied → ${nowSatisfied}`);
+			consoleObservableLogger.debug(`evaluate(): isRegistered → ${isRegistered}`);
 			if (nowSatisfied && !isRegistered) {
 				this._registerCollection(id, coll, collections, extensionCollections);
 			} else if (!nowSatisfied && isRegistered) {
 				extensionCollections.deleteAndDispose(id);
+				consoleObservableLogger.debug('<<< Exiting evaluate()');
 			}
 		};
 
 		const contextKeyListener = this._contextKeyService.onDidChangeContext(evaluate);
+		consoleObservableLogger.debug(`_registerConditionalCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections}): contextKeyListener → ${contextKeyListener}`);
 		evaluate();
 
 		// Store disposable for this conditional collection
 		this._conditionalCollections.set(id, contextKeyListener);
+		consoleObservableLogger.debug(`<<< Exiting _registerConditionalCollection(id=${id},coll=${coll},collections=${collections},extensionCollections=${extensionCollections})`);
 	}
 
 	private async _activateExtensionServers(collectionId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _activateExtensionServers(collectionId=${collectionId})`);
 		await this._extensionService.activateByEvent(mcpActivationEvent(collectionId));
 		await Promise.all(this._mcpRegistry.delegates.get()
 			.map(r => r.waitForInitialProviderPromises()));
+			consoleObservableLogger.debug(`<<< Exiting _activateExtensionServers(collectionId=${collectionId})`);
 	}
 
 	private static _validate(user: extensionsRegistry.IExtensionPointUser<IMcpCollectionContribution[]>): boolean {
 
 		if (!Array.isArray(user.value)) {
+			consoleObservableLogger.debug(`>>> Entering _validate(user=${user})`);
 			user.collector.error(localize('invalidData', "Expected an array of MCP collections"));
+			consoleObservableLogger.debug(`<<< Exiting _validate(user=${user})`);
 			return false;
 		}
 

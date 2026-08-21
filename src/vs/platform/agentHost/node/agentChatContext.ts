@@ -7,12 +7,17 @@ import { URI } from '../../../base/common/uri.js';
 import type { IAgentChatContext } from '../common/agent.js';
 import { buildDefaultChatUri, isDefaultChatUri, type URI as ProtocolURI } from '../common/state/sessionState.js';
 import type { AgentHostStateManager } from './agentHostStateManager.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function toKey(resource: URI | ProtocolURI): ProtocolURI {
+	consoleObservableLogger.debug(`>>> Entering toKey(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting toKey(resource=${resource})`);
 	return typeof resource === 'string' ? resource : resource.toString();
 }
 
 function toUri(resource: URI | ProtocolURI): URI {
+	consoleObservableLogger.debug(`>>> Entering toUri(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting toUri(resource=${resource})`);
 	return typeof resource === 'string' ? URI.parse(resource) : resource;
 }
 
@@ -33,11 +38,16 @@ function toUri(resource: URI | ProtocolURI): URI {
  * (the action pipeline) need not round-trip through {@link URI}.
  */
 export function createAgentChatContext(stateManager: AgentHostStateManager, session: URI | ProtocolURI, chat: URI | ProtocolURI): IAgentChatContext {
+	consoleObservableLogger.debug(`>>> Entering createAgentChatContext(stateManager=${stateManager},session=${session},chat=${chat})`);
 	const sessionKey = toKey(session);
 	const chatKey = toKey(chat);
+	consoleObservableLogger.debug(`createAgentChatContext(stateManager=${stateManager},session=${session},chat=${chat}): chatKey → ${chatKey}`);
 	const origin = stateManager.getChatOrigin(chatKey);
+	consoleObservableLogger.debug(`createAgentChatContext(stateManager=${stateManager},session=${session},chat=${chat}): origin → ${origin}`);
 	const customizations = stateManager.getSessionState(sessionKey)?.customizations;
+	consoleObservableLogger.debug(`createAgentChatContext(stateManager=${stateManager},session=${session},chat=${chat}): customizations → ${customizations}`);
 	const sessionUri = toUri(session);
+	consoleObservableLogger.debug(`<<< Exiting createAgentChatContext(stateManager=${stateManager},session=${session},chat=${chat})`);
 	return {
 		resource: isDefaultChatUri(chatKey) ? sessionUri : toUri(chat),
 		configurationResource: sessionUri,
@@ -59,10 +69,14 @@ export function getSessionChatsForFanOut(stateManager: AgentHostStateManager, se
 	const sessionKey = toKey(session);
 	const state = stateManager.getSessionState(sessionKey);
 	if (!state) {
+		consoleObservableLogger.debug(`>>> Entering getSessionChatsForFanOut(stateManager=${stateManager},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionChatsForFanOut(stateManager=${stateManager},session=${session})`);
 		return undefined;
 	}
 	const defaultChat = state.defaultChat ?? buildDefaultChatUri(sessionKey);
+	consoleObservableLogger.debug(`getSessionChatsForFanOut(stateManager=${stateManager},session=${session}): defaultChat → ${defaultChat}`);
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`getSessionChatsForFanOut(stateManager=${stateManager},session=${session}): seen → ${seen}`);
 	const chats: URI[] = [];
 	for (const summary of state.chats) {
 		if (!seen.has(summary.resource)) {

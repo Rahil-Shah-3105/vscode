@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,31 +49,43 @@ export class InterceptingTelemetryService implements ITelemetryService {
 	}
 
 	publicLog(eventName: string, data?: ITelemetryData): void {
+		consoleObservableLogger.debug(`>>> Entering publicLog(eventName=${eventName},data=${data})`);
 		this._intercept(eventName, data);
 		this._baseService.publicLog(eventName, data);
+		consoleObservableLogger.debug(`<<< Exiting publicLog(eventName=${eventName},data=${data})`);
 	}
 
 	publicLog2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>): void {
+		consoleObservableLogger.debug(`>>> Entering publicLog2(eventName=${eventName},data=${data})`);
 		this._intercept(eventName, data);
 		this._baseService.publicLog2(eventName, data);
+		consoleObservableLogger.debug(`<<< Exiting publicLog2(eventName=${eventName},data=${data})`);
 	}
 
 	publicLogError(errorEventName: string, data?: ITelemetryData): void {
+		consoleObservableLogger.debug(`>>> Entering publicLogError(errorEventName=${errorEventName},data=${data})`);
 		this._intercept(errorEventName, data);
 		this._baseService.publicLogError(errorEventName, data);
+		consoleObservableLogger.debug(`<<< Exiting publicLogError(errorEventName=${errorEventName},data=${data})`);
 	}
 
 	publicLogError2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>): void {
+		consoleObservableLogger.debug(`>>> Entering publicLogError2(eventName=${eventName},data=${data})`);
 		this._intercept(eventName, data);
 		this._baseService.publicLogError2(eventName, data);
+		consoleObservableLogger.debug(`<<< Exiting publicLogError2(eventName=${eventName},data=${data})`);
 	}
 
 	setExperimentProperty(name: string, value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setExperimentProperty(name=${name},value=${value})`);
 		this._baseService.setExperimentProperty(name, value);
+		consoleObservableLogger.debug(`<<< Exiting setExperimentProperty(name=${name},value=${value})`);
 	}
 
 	setCommonProperty(name: string, value: string | boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setCommonProperty(name=${name},value=${value})`);
 		this._baseService.setCommonProperty(name, value);
+		consoleObservableLogger.debug(`<<< Exiting setCommonProperty(name=${name},value=${value})`);
 	}
 }
 
@@ -87,14 +100,17 @@ export class DataChannelForwardingTelemetryService extends InterceptingTelemetry
 		@IDataChannelService dataChannelService: IDataChannelService,
 	) {
 		super(telemetryService, (eventName, data) => {
+		consoleObservableLogger.debug(`>>> Entering constructor(telemetryService=${telemetryService},dataChannelService=${dataChannelService})`);
 			// filter for extension
 			let forward = true;
+			consoleObservableLogger.debug(`constructor(telemetryService=${telemetryService},dataChannelService=${dataChannelService}): forward → ${forward}`);
 			if (data && shouldForwardToChannel in data) {
 				forward = Boolean(data[shouldForwardToChannel]);
 			}
 
 			if (forward) {
 				dataChannelService.getDataChannel<IEditTelemetryData>('editTelemetry').sendData({ eventName, data: data ?? {} });
+				consoleObservableLogger.debug(`<<< Exiting constructor(telemetryService=${telemetryService},dataChannelService=${dataChannelService})`);
 			}
 		});
 	}
@@ -102,6 +118,8 @@ export class DataChannelForwardingTelemetryService extends InterceptingTelemetry
 
 const shouldForwardToChannel = Symbol('shouldForwardToChannel');
 export function forwardToChannelIf(value: boolean): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering forwardToChannelIf(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting forwardToChannelIf(value=${value})`);
 	return {
 		// This will not be sent via telemetry, it is just a marker
 		[shouldForwardToChannel]: value
@@ -110,8 +128,10 @@ export function forwardToChannelIf(value: boolean): Record<string, unknown> {
 
 export function isCopilotLikeExtension(extensionId: string | undefined): boolean {
 	if (!extensionId) {
+		consoleObservableLogger.debug(`>>> Entering isCopilotLikeExtension(extensionId=${extensionId})`);
 		return false;
 	}
 	const extIdLowerCase = extensionId.toLowerCase();
+	consoleObservableLogger.debug(`isCopilotLikeExtension(extensionId=${extensionId}): extIdLowerCase → ${extIdLowerCase}`);
 	return extIdLowerCase === 'github.copilot' || extIdLowerCase === 'github.copilot-chat';
 }

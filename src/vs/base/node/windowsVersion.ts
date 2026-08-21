@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isWindows } from '../common/platform.js';
 
 let versionInfo: { release: string; buildNumber: number } | undefined;
@@ -19,6 +20,7 @@ let versionInfo: { release: string; buildNumber: number } | undefined;
  * See: https://github.com/microsoft/vscode/issues/197444
  */
 export async function initWindowsVersionInfo() {
+	consoleObservableLogger.debug('>>> Entering initWindowsVersionInfo()');
 	if (versionInfo) {
 		return;
 	}
@@ -32,9 +34,12 @@ export async function initWindowsVersionInfo() {
 	let release: string | undefined;
 	try {
 		const Registry = await import('@vscode/windows-registry');
+		consoleObservableLogger.debug(`initWindowsVersionInfo(): Registry → ${Registry}`);
 		const versionKey = 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion';
+		consoleObservableLogger.debug(`initWindowsVersionInfo(): versionKey → ${versionKey}`);
 
 		const build = Registry.GetStringRegKey('HKEY_LOCAL_MACHINE', versionKey, 'CurrentBuild');
+		consoleObservableLogger.debug(`initWindowsVersionInfo(): build → ${build}`);
 		if (build !== undefined) {
 			buildNumber = parseInt(build, 10);
 			if (isNaN(buildNumber)) {
@@ -43,11 +48,14 @@ export async function initWindowsVersionInfo() {
 		}
 
 		const major = Registry.GetDWORDRegKey('HKEY_LOCAL_MACHINE', versionKey, 'CurrentMajorVersionNumber');
+		consoleObservableLogger.debug(`initWindowsVersionInfo(): major → ${major}`);
 		const minor = Registry.GetDWORDRegKey('HKEY_LOCAL_MACHINE', versionKey, 'CurrentMinorVersionNumber');
+		consoleObservableLogger.debug(`initWindowsVersionInfo(): minor → ${minor}`);
 		if (major !== undefined && minor !== undefined && build !== undefined) {
 			release = `${major}.${minor}.${build}`;
 		}
 	} catch {
+		consoleObservableLogger.error('Exception in initWindowsVersionInfo()');
 		// ignore
 	} finally {
 		versionInfo = {
@@ -55,6 +63,7 @@ export async function initWindowsVersionInfo() {
 			buildNumber: buildNumber || getWindowsBuildNumberFromOsRelease()
 		};
 	}
+	consoleObservableLogger.debug('<<< Exiting initWindowsVersionInfo()');
 }
 
 /**
@@ -63,6 +72,8 @@ export async function initWindowsVersionInfo() {
  */
 export async function getWindowsRelease(): Promise<string> {
 	if (!versionInfo) {
+		consoleObservableLogger.debug('>>> Entering getWindowsRelease()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsRelease()');
 		await initWindowsVersionInfo();
 	}
 	return versionInfo!.release;
@@ -74,6 +85,8 @@ export async function getWindowsRelease(): Promise<string> {
  */
 export async function getWindowsBuildNumberAsync(): Promise<number> {
 	if (!versionInfo) {
+		consoleObservableLogger.debug('>>> Entering getWindowsBuildNumberAsync()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsBuildNumberAsync()');
 		await initWindowsVersionInfo();
 	}
 	return versionInfo!.buildNumber;
@@ -85,6 +98,8 @@ export async function getWindowsBuildNumberAsync(): Promise<number> {
  */
 export function getWindowsBuildNumberSync(): number {
 	if (versionInfo) {
+		consoleObservableLogger.debug('>>> Entering getWindowsBuildNumberSync()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsBuildNumberSync()');
 		return versionInfo.buildNumber;
 	} else {
 		return isWindows ? getWindowsBuildNumberFromOsRelease() : 0;
@@ -97,6 +112,9 @@ export function getWindowsBuildNumberSync(): number {
  * @returns The Windows version in Major.Minor.Build format (e.g., "10.0.19041")
  */
 export function getWindowsReleaseSync(): string {
+	consoleObservableLogger.debug('>>> Entering getWindowsReleaseSync()');
+	consoleObservableLogger.debug('<<< Exiting getWindowsReleaseSync()');
+	consoleObservableLogger.debug('>>> Entering getWindowsBuildNumberFromOsRelease()');
 	return versionInfo?.release ?? os.release();
 }
 
@@ -107,6 +125,7 @@ export function getWindowsReleaseSync(): string {
 function getWindowsBuildNumberFromOsRelease(): number {
 	const osVersion = (/(\d+)\.(\d+)\.(\d+)/g).exec(os.release());
 	if (osVersion && osVersion.length === 4) {
+		consoleObservableLogger.debug('>>> Entering getWindowsBuildNumberFromOsRelease()');
 		return parseInt(osVersion[3], 10);
 	}
 	return 0;

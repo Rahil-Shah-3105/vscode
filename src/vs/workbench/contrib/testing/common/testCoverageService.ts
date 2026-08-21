@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,9 +100,11 @@ export class TestCoverageService extends Disposable implements ITestCoverageServ
 			reader => !!this.filterToTest.read(reader),
 		));
 
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},resultService=${resultService},configService=${configService},viewsService=${viewsService}): toolbarConfig → ${toolbarConfig}`);
 		this._register(resultService.onResultsChanged(evt => {
 			if ('completed' in evt) {
 				const coverage = evt.completed.tasks.find(t => t.coverage.get());
+				consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},resultService=${resultService},configService=${configService},viewsService=${viewsService}): coverage → ${coverage}`);
 				if (coverage) {
 					this.openCoverage(coverage, false);
 				} else {
@@ -109,6 +112,7 @@ export class TestCoverageService extends Disposable implements ITestCoverageServ
 				}
 			} else if ('removed' in evt && this.selected.get()) {
 				const taskId = this.selected.get()?.fromTaskId;
+				consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},resultService=${resultService},configService=${configService},viewsService=${viewsService}): taskId → ${taskId}`);
 				if (evt.removed.some(e => e.tasks.some(t => t.id === taskId))) {
 					this.closeCoverage();
 				}
@@ -118,9 +122,12 @@ export class TestCoverageService extends Disposable implements ITestCoverageServ
 
 	/** @inheritdoc */
 	public async openCoverage(task: ITestRunTaskResults, focus = true) {
+		consoleObservableLogger.debug(`>>> Entering openCoverage(task=${task},focus=${focus})`);
 		this.lastOpenCts.value?.cancel();
 		const cts = this.lastOpenCts.value = new CancellationTokenSource();
+		consoleObservableLogger.debug(`openCoverage(task=${task},focus=${focus}): cts → ${cts}`);
 		const coverage = task.coverage.get();
+		consoleObservableLogger.debug(`openCoverage(task=${task},focus=${focus}): coverage → ${coverage}`);
 		if (!coverage) {
 			return;
 		}
@@ -134,10 +141,13 @@ export class TestCoverageService extends Disposable implements ITestCoverageServ
 		if (focus && !cts.token.isCancellationRequested) {
 			this.viewsService.openView(Testing.CoverageViewId, true);
 		}
+		consoleObservableLogger.debug(`<<< Exiting openCoverage(task=${task},focus=${focus})`);
 	}
 
 	/** @inheritdoc */
 	public closeCoverage() {
+		consoleObservableLogger.debug('>>> Entering closeCoverage()');
 		this.selected.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting closeCoverage()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,10 +24,14 @@ export class AgentHostClientConnectionTelemetryTracker extends Disposable {
 
 	constructor(private readonly _historyRetentionMs = AGENT_HOST_CLIENT_CONNECTION_HISTORY_RETENTION) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_historyRetentionMs=${_historyRetentionMs})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_historyRetentionMs=${_historyRetentionMs})`);
 	}
 
 	hasSeenClient(clientId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSeenClient(clientId=${clientId})`);
 		this._pruneDisconnectedClientHistory();
+		consoleObservableLogger.debug(`<<< Exiting hasSeenClient(clientId=${clientId})`);
 		return this._activeTransports.has(clientId) || this._recentlyDisconnectedClients.has(clientId);
 	}
 
@@ -54,16 +59,21 @@ export class AgentHostClientConnectionTelemetryTracker extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._recentlyDisconnectedClients.clear();
 		this._activeTransports.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _pruneDisconnectedClientHistory(): void {
 		const cutoff = Date.now() - this._historyRetentionMs;
+		consoleObservableLogger.debug(`_pruneDisconnectedClientHistory(): cutoff → ${cutoff}`);
+		consoleObservableLogger.debug('>>> Entering _pruneDisconnectedClientHistory()');
 		for (const [clientId, disconnectedAt] of this._recentlyDisconnectedClients) {
 			if (disconnectedAt <= cutoff) {
 				this._recentlyDisconnectedClients.delete(clientId);
+				consoleObservableLogger.debug('<<< Exiting _pruneDisconnectedClientHistory()');
 			}
 		}
 	}
@@ -71,6 +81,8 @@ export class AgentHostClientConnectionTelemetryTracker extends Disposable {
 	private _counts(clientId: string): IAgentHostClientConnectionCounts {
 		let connectedTransportCount = 0;
 		for (const transports of this._activeTransports.values()) {
+			consoleObservableLogger.debug(`>>> Entering _counts(clientId=${clientId})`);
+			consoleObservableLogger.debug(`<<< Exiting _counts(clientId=${clientId})`);
 			connectedTransportCount += transports.size;
 		}
 		return {

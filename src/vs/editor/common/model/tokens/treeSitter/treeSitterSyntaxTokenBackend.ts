@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 
 		const parserClassPromise = new ObservablePromise(this._treeSitterLibraryService.getParserClass());
+		consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): parserClassPromise → ${parserClassPromise}`);
 
 
 		const parserClassObs = derived(this, reader => {
@@ -50,17 +52,21 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 		this._tree = derived(this, reader => {
 			const parserClass = parserClassObs.read(reader);
 			if (!parserClass) {
+				consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): parserClass → ${parserClass}`);
 				return undefined;
 			}
 
 			const currentLanguage = this._languageIdObs.read(reader);
 			const treeSitterLang = this._treeSitterLibraryService.getLanguage(currentLanguage, false, reader);
 			if (!treeSitterLang) {
+				consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): treeSitterLang → ${treeSitterLang}`);
+				consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): currentLanguage → ${currentLanguage}`);
 				return undefined;
 			}
 
 			const parser = new parserClass();
 			reader.store.add(toDisposable(() => {
+				consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): parser → ${parser}`);
 				parser.delete();
 			}));
 			parser.setLanguage(treeSitterLang);
@@ -77,11 +83,13 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 		this._tokenizationImpl = derived(this, reader => {
 			const treeModel = this._tree.read(reader);
 			if (!treeModel) {
+				consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): treeModel → ${treeModel}`);
 				return undefined;
 			}
 
 			const queries = this._treeSitterLibraryService.getHighlightingQueries(treeModel.languageId, reader);
 			if (!queries) {
+				consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): queries → ${queries}`);
 				return undefined;
 			}
 
@@ -90,6 +98,7 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 		this._register(autorun(reader => {
 			const tokModel = this._tokenizationImpl.read(reader);
+			consoleObservableLogger.debug(`constructor(_languageIdObs=${_languageIdObs},languageIdCodec=${languageIdCodec},textModel=${textModel},visibleLineRanges=${visibleLineRanges},_treeSitterLibraryService=${_treeSitterLibraryService},_instantiationService=${_instantiationService}): tokModel → ${tokModel}`);
 			if (!tokModel) {
 				return;
 			}
@@ -113,8 +122,12 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 	public getLineTokens(lineNumber: number): LineTokens {
 		const model = this._tokenizationImpl.get();
+		consoleObservableLogger.debug(`getLineTokens(lineNumber=${lineNumber}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering getLineTokens(lineNumber=${lineNumber})`);
 			const content = this._textModel.getLineContent(lineNumber);
+			consoleObservableLogger.debug(`<<< Exiting getLineTokens(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`getLineTokens(lineNumber=${lineNumber}): content → ${content}`);
 			return LineTokens.createEmpty(content, this._languageIdCodec);
 		}
 		return model.getLineTokens(lineNumber);
@@ -135,25 +148,33 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 	}
 
 	public override handleDidChangeAttached(): void {
+		consoleObservableLogger.debug('>>> Entering handleDidChangeAttached()');
 		// TODO @alexr00 implement for background tokenization
+		consoleObservableLogger.debug('<<< Exiting handleDidChangeAttached()');
 	}
 
 	public override handleDidChangeContent(e: IModelContentChangedEvent): void {
 		if (e.isFlush) {
+			consoleObservableLogger.debug(`>>> Entering handleDidChangeContent(e=${e})`);
 			// Don't fire the event, as the view might not have got the text change event yet
 			this.todo_resetTokenization(false);
 		} else {
 			const model = this._tokenizationImpl.get();
+			consoleObservableLogger.debug(`handleDidChangeContent(e=${e}): model → ${model}`);
 			model?.handleContentChanged(e);
 		}
 
 		const treeModel = this._tree.get();
 		treeModel?.handleContentChange(e);
+		consoleObservableLogger.debug(`handleDidChangeContent(e=${e}): treeModel → ${treeModel}`);
 	}
 
 	public override forceTokenization(lineNumber: number): void {
 		const model = this._tokenizationImpl.get();
+		consoleObservableLogger.debug(`forceTokenization(lineNumber=${lineNumber}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering forceTokenization(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting forceTokenization(lineNumber=${lineNumber})`);
 			return;
 		}
 		if (!model.hasAccurateTokensForLine(lineNumber)) {
@@ -163,25 +184,33 @@ export class TreeSitterSyntaxTokenBackend extends AbstractSyntaxTokenBackend {
 
 	public override hasAccurateTokensForLine(lineNumber: number): boolean {
 		const model = this._tokenizationImpl.get();
+		consoleObservableLogger.debug(`hasAccurateTokensForLine(lineNumber=${lineNumber}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering hasAccurateTokensForLine(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting hasAccurateTokensForLine(lineNumber=${lineNumber})`);
 			return false;
 		}
 		return model.hasAccurateTokensForLine(lineNumber);
 	}
 
 	public override isCheapToTokenize(lineNumber: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCheapToTokenize(lineNumber=${lineNumber})`);
 		// TODO @alexr00 determine what makes it cheap to tokenize?
+		consoleObservableLogger.debug(`<<< Exiting isCheapToTokenize(lineNumber=${lineNumber})`);
 		return true;
 	}
 
 	public override getTokenTypeIfInsertingCharacter(lineNumber: number, column: number, character: string): StandardTokenType {
+		consoleObservableLogger.debug(`>>> Entering getTokenTypeIfInsertingCharacter(lineNumber=${lineNumber},column=${column},character=${character})`);
 		// TODO @alexr00 implement once we have custom parsing and don't just feed in the whole text model value
+		consoleObservableLogger.debug(`<<< Exiting getTokenTypeIfInsertingCharacter(lineNumber=${lineNumber},column=${column},character=${character})`);
 		return StandardTokenType.Other;
 	}
 
 	public override tokenizeLinesAt(lineNumber: number, lines: string[]): LineTokens[] | null {
 		const model = this._tokenizationImpl.get();
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines})`);
 			return null;
 		}
 		return model.tokenizeLinesAt(lineNumber, lines);

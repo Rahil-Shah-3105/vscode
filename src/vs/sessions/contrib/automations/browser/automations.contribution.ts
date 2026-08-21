@@ -10,6 +10,7 @@ import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurati
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../../workbench/common/contributions.js';
 import { IAutomationDialogService } from '../../../../workbench/contrib/chat/common/automations/automationDialogService.js';
@@ -66,6 +67,7 @@ class ChatAutomationsEnabledContextContribution extends Disposable implements IW
 	) {
 		super();
 		const key = ChatAutomationsEnabledContext.bindTo(contextKeyService);
+		consoleObservableLogger.warn(`constructor(configurationService=${configurationService},contextKeyService=${contextKeyService}): key → ${key}`);
 		const update = () => key.set(configurationService.getValue<boolean>(CHAT_AUTOMATIONS_ENABLED_SETTING) === true);
 		update();
 		this._register(configurationService.onDidChangeConfiguration(e => {

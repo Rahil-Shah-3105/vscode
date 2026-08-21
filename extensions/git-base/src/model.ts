@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,12 +24,16 @@ export class Model implements IRemoteSourceProviderRegistry {
 		this._onDidAddRemoteSourceProvider.fire(provider);
 
 		return toDisposable(() => {
+		logger.debug(`>>> Entering registerRemoteSourceProvider(provider=${provider})`);
 			this.remoteSourceProviders.delete(provider);
 			this._onDidRemoveRemoteSourceProvider.fire(provider);
 		});
+		logger.debug(`<<< Exiting registerRemoteSourceProvider(provider=${provider})`);
 	}
 
 	getRemoteProviders(): RemoteSourceProvider[] {
+		logger.debug('>>> Entering getRemoteProviders()');
+		logger.debug('<<< Exiting getRemoteProviders()');
 		return [...this.remoteSourceProviders.values()];
 	}
 }

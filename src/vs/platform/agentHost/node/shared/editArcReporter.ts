@@ -17,6 +17,7 @@ import { IEditArcTelemetryClassification, IEditArcTelemetryEvent } from '../../.
 import { ITelemetryService, TelemetryLevel } from '../../../telemetry/common/telemetry.js';
 import { AgentSession } from '../../common/agent.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAgentHostGitService } from '../../common/agentHostGitService.js';
 import { AgentHostEditTelemetryEnabledConfigKey, platformRootSchema } from '../../common/agentHostSchema.js';
 import { IDiffComputeService } from '../../common/diffComputeService.js';
@@ -87,14 +88,18 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 		this._register(this._configurationService.onDidRootConfigChange(() => {
 			if (!this._isEnabled()) {
 				this._disposeAllReporters('configuration disabled');
+				consoleObservableLogger.debug(`<<< Exiting constructor(_sampleScheduleMs=${_sampleScheduleMs},_fileService=${_fileService},_diffComputeService=${_diffComputeService},_gitService=${_gitService},_configurationService=${_configurationService},_logService=${_logService},_telemetryService=${_telemetryService})`);
 			}
 		}));
 	}
 
 	async reportEdit(params: IEditArcReporterLaunchParams): Promise<void> {
 		const resource = URI.file(params.filePath);
+		consoleObservableLogger.debug(`reportEdit(params=${params}): resource → ${resource}`);
 		const key = extUriBiasedIgnorePathCase.getComparisonKey(resource);
+		consoleObservableLogger.warn(`reportEdit(params=${params}): key → ${key}`);
 		await this._resourceSequencer.queue(key, async () => {
+			consoleObservableLogger.debug(`>>> Entering reportEdit(params=${params})`);
 			if (!this._isEnabled()) {
 				this._logService.trace(`[EditArcReporter] Skipping ${params.filePath}: telemetry is disabled`);
 				return;
@@ -142,10 +147,12 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 			this._reporterCount++;
 			this._retainedCharacters += retainedCharacters;
 		});
+		consoleObservableLogger.debug(`<<< Exiting reportEdit(params=${params})`);
 	}
 
 	private _createResourceState(key: string, resource: URI, logicalText: string): IResourceState {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_createResourceState(key=${key},resource=${resource},logicalText=${logicalText}): store → ${store}`);
 		const fileDirectory = URI.file(dirname(resource.fsPath));
 		const state: IResourceState = {
 			resource,
@@ -154,7 +161,10 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 			reporters: new Set(),
 			isDisposing: false,
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering _createResourceState(key=${key},resource=${resource},logicalText=${logicalText})`);
 				state.isDisposing = true;
+				consoleObservableLogger.error(`Exception in _createResourceState(key=${key},resource=${resource},logicalText=${logicalText}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting _createResourceState(key=${key},resource=${resource},logicalText=${logicalText})`);
 				store.dispose();
 			},
 		};
@@ -165,6 +175,7 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 		}));
 		try {
 			const watcher = store.add(this._fileService.createWatcher(URI.file(dirname(resource.fsPath)), { recursive: false, excludes: [] }));
+			consoleObservableLogger.debug(`_createResourceState(key=${key},resource=${resource},logicalText=${logicalText}): watcher → ${watcher}`);
 			store.add(watcher.onDidChange(event => {
 				if (event.contains(resource, FileChangeType.ADDED, FileChangeType.UPDATED, FileChangeType.DELETED)) {
 					this._resourceSequencer.queue(key, async () => {
@@ -185,6 +196,8 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 
 	private async _applyCompletedEdit(state: IResourceState, params: IEditArcReporterLaunchParams): Promise<boolean> {
 		if (state.logicalText === params.afterText) {
+			consoleObservableLogger.debug(`>>> Entering _applyCompletedEdit(state=${state},params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyCompletedEdit(state=${state},params=${params})`);
 			return true;
 		}
 		if (state.logicalText === params.beforeText) {
@@ -193,6 +206,7 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 		}
 
 		const detailed = await this._diffComputeService.computeDetailedDiff(state.logicalText, params.afterText);
+		consoleObservableLogger.debug(`_applyCompletedEdit(state=${state},params=${params}): detailed → ${detailed}`);
 		if (detailed.hitTimeout) {
 			this._logService.warn(`[EditArcReporter] Could not update older reporters before ${params.toolCallId}: detailed diff timed out`);
 			return false;
@@ -206,11 +220,14 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 		try {
 			currentText = (await this._fileService.readFile(state.resource)).value.toString();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _reconcileFromDisk(state=${state},sample=${sample})`);
 			if (toFileOperationResult(error) === FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in _reconcileFromDisk(state=${state},sample=${sample}): ${(error as Error).message}`, error);
 				currentText = '';
 			} else {
 				this._logService.warn(`[EditArcReporter] Failed to read ${state.resource.fsPath}${sample ? ' before sample' : ''}`, error);
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting _reconcileFromDisk(state=${state},sample=${sample})`);
 			}
 		}
 		if (currentText === state.logicalText) {
@@ -218,6 +235,7 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 		}
 
 		const detailed = await this._diffComputeService.computeDetailedDiff(state.logicalText, currentText);
+		consoleObservableLogger.debug(`_reconcileFromDisk(state=${state},sample=${sample}): detailed → ${detailed}`);
 		if (detailed.hitTimeout) {
 			this._logService.warn(`[EditArcReporter] Detailed diff timed out for ${state.resource.fsPath}`);
 			return false;
@@ -228,18 +246,23 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 
 	private async _applyEdit(state: IResourceState, edit: IArcTextEdit, afterText: string): Promise<void> {
 		for (const reporter of state.reporters) {
+			consoleObservableLogger.debug(`>>> Entering _applyEdit(state=${state},edit=${edit},afterText=${afterText})`);
 			reporter.handleEdit(edit);
 		}
 		state.logicalText = afterText;
+		consoleObservableLogger.debug(`_applyEdit(state=${state},edit=${edit},afterText=${afterText}): state.logicalText → ${state.logicalText}`);
 	}
 
 	private _isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isEnabled()');
 		return this._telemetryService.telemetryLevel >= TelemetryLevel.USAGE
 			&& this._configurationService.getRootValue(platformRootSchema, AgentHostEditTelemetryEnabledConfigKey) !== false;
 	}
 
 	private _disposeAllReporters(reason: string): void {
 		if (this._reporterCount > 0) {
+			consoleObservableLogger.debug(`>>> Entering _disposeAllReporters(reason=${reason})`);
 			this._logService.info(`[EditArcReporter] Disposing ${this._reporterCount} active reporters: ${reason}`);
 		}
 		this._resources.clearAndDisposeAll();
@@ -249,7 +272,9 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 
 	async reconcileAndSample(state: IResourceState, reporter: EditArcReporter, timeDelayMs: number): Promise<void> {
 		const key = extUriBiasedIgnorePathCase.getComparisonKey(state.resource);
+		consoleObservableLogger.warn(`reconcileAndSample(state=${state},reporter=${reporter},timeDelayMs=${timeDelayMs}): key → ${key}`);
 		await this._resourceSequencer.queue(key, async () => {
+			consoleObservableLogger.debug(`>>> Entering reconcileAndSample(state=${state},reporter=${reporter},timeDelayMs=${timeDelayMs})`);
 			if (!this._isEnabled()) {
 				reporter.dispose();
 				return;
@@ -257,6 +282,7 @@ export class EditArcReporterService extends Disposable implements IEditArcReport
 			if (timeDelayMs !== 0 && !await this._reconcileFromDisk(state, true)) {
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting reconcileAndSample(state=${state},reporter=${reporter},timeDelayMs=${timeDelayMs})`);
 			await reporter.emit(timeDelayMs);
 		});
 	}
@@ -286,11 +312,16 @@ class EditArcReporter extends Disposable {
 	}
 
 	handleEdit(edit: IArcTextEdit): void {
+		consoleObservableLogger.debug(`>>> Entering handleEdit(edit=${edit})`);
 		this._tracker.handleEdits(edit);
+		consoleObservableLogger.debug(`<<< Exiting handleEdit(edit=${edit})`);
 	}
 
 	private _scheduleNext(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _scheduleNext()');
+			consoleObservableLogger.error('Exception in _scheduleNext():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _scheduleNext()');
 			return;
 		}
 		if (this._sampleIndex >= this._sampleScheduleMs.length) {
@@ -298,7 +329,9 @@ class EditArcReporter extends Disposable {
 			return;
 		}
 		const delay = Math.max(0, this._params.completionTime + this._sampleScheduleMs[this._sampleIndex] - Date.now());
+		consoleObservableLogger.debug(`_scheduleNext(): delay → ${delay}`);
 		const timer = this._register(new TimeoutTimer());
+		consoleObservableLogger.debug(`_scheduleNext(): timer → ${timer}`);
 		timer.setIfNotSet(async () => {
 			const timeDelayMs = this._sampleScheduleMs[this._sampleIndex++];
 			try {
@@ -313,9 +346,13 @@ class EditArcReporter extends Disposable {
 
 	async emit(timeDelayMs: number): Promise<void> {
 		const sessionUri = isAhpChatChannel(this._params.sessionUri) ? parseRequiredSessionUriFromChatUri(this._params.sessionUri) : this._params.sessionUri;
+		consoleObservableLogger.debug(`emit(timeDelayMs=${timeDelayMs}): sessionUri → ${sessionUri}`);
 		const provider = AgentSession.provider(sessionUri) ?? 'unknown';
+		consoleObservableLogger.debug(`emit(timeDelayMs=${timeDelayMs}): provider → ${provider}`);
 		const originalLineCounts = new EditArcTracker(this._params.beforeText, this._params.initialEdit).getLineCountInfo();
+		consoleObservableLogger.debug(`emit(timeDelayMs=${timeDelayMs}): originalLineCounts → ${originalLineCounts}`);
 		const currentLineCounts = this._tracker.getLineCountInfo();
+		consoleObservableLogger.debug(`emit(timeDelayMs=${timeDelayMs}): currentLineCounts → ${currentLineCounts}`);
 		const event: IEditArcTelemetryEvent & IAgentHostInitiatorTelemetry = {
 			...toInitiatorTelemetry(this._params.clientContext),
 			sourceKeyCleaned: 'source:Chat.applyEdits',
@@ -342,6 +379,7 @@ class EditArcReporter extends Disposable {
 		};
 		this._telemetryService.publicLog2<IEditArcTelemetryEvent & IAgentHostInitiatorTelemetry, IEditArcTelemetryClassification & IAgentHostInitiatorClassification>('editTelemetry.reportEditArc', event);
 		if (provider === 'copilotcli' && isAgentHostTelemetryService(this._telemetryService)) {
+			consoleObservableLogger.debug(`>>> Entering emit(timeDelayMs=${timeDelayMs})`);
 			const {
 				didBranchChange,
 				timeDelayMs: delay,
@@ -377,7 +415,9 @@ class EditArcReporter extends Disposable {
 	}
 
 	private async _getCurrentBranchName(): Promise<string | undefined> {
+		consoleObservableLogger.debug('>>> Entering _getCurrentBranchName()');
 		const workingDirectory = await this._gitWorkingDirectory;
+		consoleObservableLogger.debug('<<< Exiting _getCurrentBranchName()');
 		return this._gitService.getCurrentBranchName?.(workingDirectory) ?? this._gitService.getCurrentBranch(workingDirectory);
 	}
 }
@@ -385,8 +425,10 @@ class EditArcReporter extends Disposable {
 function withoutUndefined(values: Record<string, string | undefined>): Record<string, string> {
 	const result: Record<string, string> = {};
 	for (const [key, value] of Object.entries(values)) {
+		consoleObservableLogger.debug(`>>> Entering withoutUndefined(values=${values})`);
 		if (value !== undefined) {
 			result[key] = value;
+		consoleObservableLogger.debug(`<<< Exiting withoutUndefined(values=${values})`);
 		}
 	}
 	return result;

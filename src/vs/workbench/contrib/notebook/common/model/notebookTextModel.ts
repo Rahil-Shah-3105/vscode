@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ class StackOperation implements IWorkspaceUndoRedoElement {
 	tag = 'notebookUndoRedoElement';
 
 	public get code() {
+		consoleObservableLogger.debug('>>> Entering code()');
+		consoleObservableLogger.debug('<<< Exiting code()');
 		return this._operations.length === 1 ? this._operations[0].code : 'undoredo.notebooks.stackOperation';
 	}
 
@@ -44,6 +47,8 @@ class StackOperation implements IWorkspaceUndoRedoElement {
 	private _beginAlternativeVersionId: string;
 	private _resultAlternativeVersionId: string;
 	public get label() {
+		consoleObservableLogger.debug('>>> Entering label()');
+		consoleObservableLogger.debug('<<< Exiting label()');
 		return this._operations.length === 1 ? this._operations[0].label : 'edit';
 	}
 
@@ -65,28 +70,35 @@ class StackOperation implements IWorkspaceUndoRedoElement {
 	}
 
 	get isEmpty(): boolean {
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this._operations.length === 0;
 	}
 
 	pushEndState(alternativeVersionId: string, selectionState: ISelectionState | undefined) {
+		consoleObservableLogger.debug(`>>> Entering pushEndState(alternativeVersionId=${alternativeVersionId},selectionState=${selectionState})`);
 		// https://github.com/microsoft/vscode/issues/207523
 		this._resultAlternativeVersionId = alternativeVersionId;
 		this._resultSelectionState = selectionState || this._resultSelectionState;
 	}
 
 	pushEditOperation(element: IUndoRedoElement, beginSelectionState: ISelectionState | undefined, resultSelectionState: ISelectionState | undefined, alternativeVersionId: string) {
+		consoleObservableLogger.debug(`>>> Entering pushEditOperation(element=${element},beginSelectionState=${beginSelectionState},resultSelectionState=${resultSelectionState},alternativeVersionId=${alternativeVersionId})`);
 		if (this._operations.length === 0) {
 			this._beginSelectionState = this._beginSelectionState ?? beginSelectionState;
 		}
 		this._operations.push(element);
+		consoleObservableLogger.debug(`pushEditOperation(element=${element},beginSelectionState=${beginSelectionState},resultSelectionState=${resultSelectionState},alternativeVersionId=${alternativeVersionId}): this._beginSelectionState → ${this._beginSelectionState}`);
 		this._resultSelectionState = resultSelectionState;
 		this._resultAlternativeVersionId = alternativeVersionId;
+		consoleObservableLogger.debug(`pushEditOperation(element=${element},beginSelectionState=${beginSelectionState},resultSelectionState=${resultSelectionState},alternativeVersionId=${alternativeVersionId}): this._resultSelectionState → ${this._resultSelectionState}`);
 	}
 
 	async undo(): Promise<void> {
 		this._pauseableEmitter.pause();
 		try {
 			for (let i = this._operations.length - 1; i >= 0; i--) {
+				consoleObservableLogger.debug('>>> Entering undo()');
+				consoleObservableLogger.debug('<<< Exiting undo()');
 				await this._operations[i].undo();
 			}
 			this._postUndoRedo(this._beginAlternativeVersionId);
@@ -105,6 +117,8 @@ class StackOperation implements IWorkspaceUndoRedoElement {
 		this._pauseableEmitter.pause();
 		try {
 			for (let i = 0; i < this._operations.length; i++) {
+				consoleObservableLogger.debug('>>> Entering redo()');
+				consoleObservableLogger.debug('<<< Exiting redo()');
 				await this._operations[i].redo();
 			}
 			this._postUndoRedo(this._resultAlternativeVersionId);
@@ -130,13 +144,17 @@ class NotebookOperationManager {
 		private _pauseableEmitter: PauseableEmitter<NotebookTextModelChangedEvent>,
 		private _postUndoRedo: (alternativeVersionId: string) => void
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_textModel=${_textModel},_undoService=${_undoService},_pauseableEmitter=${_pauseableEmitter},_postUndoRedo=${_postUndoRedo})`);
 	}
 
 	isUndoStackEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isUndoStackEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isUndoStackEmpty()');
 		return this._pendingStackOperation === null || this._pendingStackOperation.isEmpty;
 	}
 
 	pushStackElement(alternativeVersionId: string, selectionState: ISelectionState | undefined) {
+		consoleObservableLogger.debug(`>>> Entering pushStackElement(alternativeVersionId=${alternativeVersionId},selectionState=${selectionState})`);
 		if (this._pendingStackOperation && !this._pendingStackOperation.isEmpty) {
 			this._pendingStackOperation.pushEndState(alternativeVersionId, selectionState);
 			if (!this._isAppending) {
@@ -145,23 +163,33 @@ class NotebookOperationManager {
 		}
 		this._isAppending = false;
 		this._pendingStackOperation = null;
+		consoleObservableLogger.debug(`pushStackElement(alternativeVersionId=${alternativeVersionId},selectionState=${selectionState}): this._pendingStackOperation → ${this._pendingStackOperation}`);
+		consoleObservableLogger.debug('>>> Entering pushStackElement()');
+		consoleObservableLogger.debug('<<< Exiting pushStackElement()');
 	}
 
 	private _getOrCreateEditStackElement(beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined, alternativeVersionId: string) {
+		consoleObservableLogger.debug(`>>> Entering _getOrCreateEditStackElement(beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup},alternativeVersionId=${alternativeVersionId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getOrCreateEditStackElement(beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup},alternativeVersionId=${alternativeVersionId})`);
 		return this._pendingStackOperation ??= new StackOperation(this._textModel, undoRedoGroup, this._pauseableEmitter, this._postUndoRedo, beginSelectionState, alternativeVersionId || '');
 	}
 
 	appendPreviousOperation(): boolean {
 		const previous = this._undoService.getLastElement(this._textModel.uri) as StackOperation;
+		consoleObservableLogger.debug(`appendPreviousOperation(): previous → ${previous}`);
+		consoleObservableLogger.debug('>>> Entering appendPreviousOperation()');
 		if (previous && previous.tag === 'notebookUndoRedoElement') {
 			this._pendingStackOperation = previous;
 			this._isAppending = true;
+			consoleObservableLogger.debug(`appendPreviousOperation(): this._pendingStackOperation → ${this._pendingStackOperation}`);
+		consoleObservableLogger.debug(`appendPreviousOperation(): this._isAppending → ${this._isAppending}`);
 			return true;
 		}
 		return false;
 	}
 
 	pushEditOperation(element: IUndoRedoElement, beginSelectionState: ISelectionState | undefined, resultSelectionState: ISelectionState | undefined, alternativeVersionId: string, undoRedoGroup: UndoRedoGroup | undefined) {
+		consoleObservableLogger.debug(`>>> Entering pushEditOperation(element=${element},beginSelectionState=${beginSelectionState},resultSelectionState=${resultSelectionState},alternativeVersionId=${alternativeVersionId},undoRedoGroup=${undoRedoGroup})`);
 		const pendingStackOperation = this._getOrCreateEditStackElement(beginSelectionState, undoRedoGroup, alternativeVersionId);
 		pendingStackOperation.pushEditOperation(element, beginSelectionState, resultSelectionState, alternativeVersionId);
 	}
@@ -180,6 +208,7 @@ class NotebookEventEmitter extends PauseableEmitter<NotebookTextModelChangedEven
 	}
 
 	isDirtyEvent() {
+		consoleObservableLogger.debug('>>> Entering isDirtyEvent()');
 		for (const e of this._eventQueue) {
 			for (let i = 0; i < e.rawEvents.length; i++) {
 				if (!e.rawEvents[i].transient) {
@@ -188,6 +217,7 @@ class NotebookEventEmitter extends PauseableEmitter<NotebookTextModelChangedEven
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting isDirtyEvent()');
 		return false;
 	}
 }
@@ -223,6 +253,8 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	private _pauseableEmitter: NotebookEventEmitter;
 
 	get length() {
+		consoleObservableLogger.debug('>>> Entering length()');
+		consoleObservableLogger.debug('<<< Exiting length()');
 		return this._cells.length;
 	}
 
@@ -231,6 +263,8 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	get versionId() {
+		consoleObservableLogger.debug('>>> Entering versionId()');
+		consoleObservableLogger.debug('<<< Exiting versionId()');
 		return this._versionId;
 	}
 
@@ -239,6 +273,8 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	get notebookType() {
+		consoleObservableLogger.debug('>>> Entering notebookType()');
+		consoleObservableLogger.debug('<<< Exiting notebookType()');
 		return this.viewType;
 	}
 
@@ -269,6 +305,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 						const cell = this.cells[cellIdx];
 						if (cell) {
 							cell.textModel = textModel;
+							consoleObservableLogger.debug(`<<< Exiting maybeUpdateCellTextModel(textModel=${textModel})`);
 						}
 					}
 				}
@@ -316,13 +353,17 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	setCellCollapseDefault(collapseConfig: NotebookCellDefaultCollapseConfig | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setCellCollapseDefault(collapseConfig=${collapseConfig})`);
+		consoleObservableLogger.debug(`setCellCollapseDefault(collapseConfig=${collapseConfig}): this._defaultCollapseConfig → ${this._defaultCollapseConfig}`);
 		this._defaultCollapseConfig = collapseConfig;
 	}
 
 	_initialize(cells: ICellDto2[], triggerDirty?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _initialize(cells=${cells},triggerDirty=${triggerDirty})`);
 		this._cells = [];
 		this._versionId = 0;
 		this._notebookSpecificAlternativeId = 0;
+		consoleObservableLogger.debug(`_initialize(cells=${cells},triggerDirty=${triggerDirty}): this._cells → ${this._cells}`);
 
 		const mainCells = cells.map(cell => {
 			const cellHandle = this._cellhandlePool++;
@@ -339,12 +380,15 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				this._notebookLoggingService
 			);
 		});
+		consoleObservableLogger.debug(`_initialize(cells=${cells},triggerDirty=${triggerDirty}): this._versionId → ${this._versionId}`);
+		consoleObservableLogger.debug(`_initialize(cells=${cells},triggerDirty=${triggerDirty}): this._notebookSpecificAlternativeId → ${this._notebookSpecificAlternativeId}`);
 
 		for (let i = 0; i < mainCells.length; i++) {
 			const dirtyStateListener = mainCells[i].onDidChangeContent((e) => {
 				this._bindCellContentHandler(mainCells[i], e);
 			});
 
+			consoleObservableLogger.debug(`_initialize(cells=${cells},triggerDirty=${triggerDirty}): dirtyStateListener → ${dirtyStateListener}`);
 			this._cellListeners.set(mainCells[i].handle, dirtyStateListener);
 			this._register(mainCells[i]);
 		}
@@ -353,6 +397,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		this._alternativeVersionId = this._generateAlternativeId();
 
 		if (triggerDirty) {
+			consoleObservableLogger.debug(`<<< Exiting _initialize(cells=${cells},triggerDirty=${triggerDirty})`);
 			this._pauseableEmitter.fire({
 				rawEvents: [{ kind: NotebookCellsChangeType.Unknown, transient: false }],
 				versionId: this.versionId,
@@ -363,6 +408,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	private _bindCellContentHandler(cell: NotebookCellTextModel, e: 'content' | 'language' | 'mime' | { type: 'model'; event: IModelContentChangedEvent }) {
+		consoleObservableLogger.debug(`>>> Entering _bindCellContentHandler(cell=${cell},e=${e})`);
 		this._increaseVersionId(e === 'content' || (typeof e === 'object' && e.type === 'model'));
 		switch (e) {
 			case 'content':
@@ -401,15 +447,19 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 						endSelectionState: undefined
 					});
 				}
+				consoleObservableLogger.debug(`<<< Exiting _bindCellContentHandler(cell=${cell},e=${e})`);
 				break;
 		}
 	}
 
 	private _generateAlternativeId() {
+		consoleObservableLogger.debug('>>> Entering _generateAlternativeId()');
+		consoleObservableLogger.debug('<<< Exiting _generateAlternativeId()');
 		return `${this._notebookSpecificAlternativeId}_` + this.cells.map(cell => cell.handle + ',' + cell.alternativeId).join(';');
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this._isDisposed) {
 			// NotebookEditorModel can be disposed twice, don't fire onWillDispose again
 			return;
@@ -417,6 +467,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 		this._isDisposed = true;
 		this._onWillDispose.fire();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._undoService.removeElements(this.uri);
 
 		dispose(this._cellListeners.values());
@@ -432,31 +483,42 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	private _getCellIndexByHandle(handle: number) {
+		consoleObservableLogger.debug(`>>> Entering _getCellIndexByHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting _getCellIndexByHandle(handle=${handle})`);
 		return this.cells.findIndex(c => c.handle === handle);
 	}
 
 	private _getCellIndexWithOutputIdHandleFromEdits(outputId: string, rawEdits: ICellEditOperation[]) {
+		consoleObservableLogger.debug(`>>> Entering _getCellIndexWithOutputIdHandleFromEdits(outputId=${outputId},rawEdits=${rawEdits})`);
 		const edit = rawEdits.find(e => hasKey(e, { outputs: true }) && e.outputs.some(o => o.outputId === outputId));
 		if (edit) {
+			consoleObservableLogger.debug(`_getCellIndexWithOutputIdHandleFromEdits(outputId=${outputId},rawEdits=${rawEdits}): edit → ${edit}`);
 			if (hasKey(edit, { index: true })) {
 				return edit.index;
 			} else if (hasKey(edit, { handle: true })) {
 				const cellIndex = this._getCellIndexByHandle(edit.handle);
+				consoleObservableLogger.debug(`_getCellIndexWithOutputIdHandleFromEdits(outputId=${outputId},rawEdits=${rawEdits}): cellIndex → ${cellIndex}`);
 				this._assertIndex(cellIndex);
 				return cellIndex;
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _getCellIndexWithOutputIdHandleFromEdits(outputId=${outputId},rawEdits=${rawEdits})`);
 		return -1;
 	}
 
 	private _getCellIndexWithOutputIdHandle(outputId: string) {
+		consoleObservableLogger.debug(`>>> Entering _getCellIndexWithOutputIdHandle(outputId=${outputId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getCellIndexWithOutputIdHandle(outputId=${outputId})`);
 		return this.cells.findIndex(c => !!c.outputs.find(o => o.outputId === outputId));
 	}
 
 	reset(cells: ICellDto2[], metadata: NotebookDocumentMetadata, transientOptions: TransientOptions): void {
+		consoleObservableLogger.debug(`>>> Entering reset(cells=${cells},metadata=${metadata},transientOptions=${transientOptions})`);
 		this.transientOptions = transientOptions;
 		const executions = this._notebookExecutionStateService.getCellExecutionsForNotebook(this.uri);
+		consoleObservableLogger.debug(`reset(cells=${cells},metadata=${metadata},transientOptions=${transientOptions}): transientOptions → ${transientOptions}`);
+		consoleObservableLogger.debug(`reset(cells=${cells},metadata=${metadata},transientOptions=${transientOptions}): executions → ${executions}`);
 		const executingCellHandles = executions.filter(exe => exe.state === NotebookCellExecutionState.Executing).map(exe => exe.cellHandle);
 		const edits = NotebookTextModel.computeEdits(this, cells, executingCellHandles);
 
@@ -470,6 +532,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			undefined,
 			false
 		);
+		consoleObservableLogger.debug(`reset(cells=${cells},metadata=${metadata},transientOptions=${transientOptions}): executingCellHandles → ${executingCellHandles}`);
 	}
 
 	createSnapshot(options: INotebookSnapshotOptions): NotebookData {
@@ -481,6 +544,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 		let outputSize = 0;
 		for (const cell of this.cells) {
+			consoleObservableLogger.debug(`>>> Entering createSnapshot(options=${options})`);
 			const cellData: ICellDto2 = {
 				cellKind: cell.cellKind,
 				language: cell.language,
@@ -502,8 +566,10 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			}
 
 			cellData.outputs = !transientOptions.transientOutputs ? cell.outputs : [];
+			consoleObservableLogger.debug(`createSnapshot(options=${options}): cellData.outputs → ${cellData.outputs}`);
 			cellData.metadata = filter(cell.metadata, key => !transientOptions.transientCellMetadata[key]);
 
+			consoleObservableLogger.debug(`<<< Exiting createSnapshot(options=${options})`);
 			data.cells.push(cellData);
 		}
 
@@ -511,7 +577,9 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	restoreSnapshot(snapshot: NotebookData, transientOptions?: TransientOptions): void {
+		consoleObservableLogger.debug(`>>> Entering restoreSnapshot(snapshot=${snapshot},transientOptions=${transientOptions})`);
 		this.reset(snapshot.cells, snapshot.metadata, transientOptions ?? this.transientOptions);
+		consoleObservableLogger.debug(`<<< Exiting restoreSnapshot(snapshot=${snapshot},transientOptions=${transientOptions})`);
 	}
 
 	static computeEdits(model: NotebookTextModel, cells: ICellDto2[], executingHandles: number[] = []): ICellEditOperation[] {
@@ -519,8 +587,10 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		const isExecuting = (cell: NotebookCellTextModel) => executingHandles.includes(cell.handle);
 
 		const commonPrefix = this._commonPrefix(model.cells, model.cells.length, 0, cells, cells.length, 0, isExecuting);
+		consoleObservableLogger.debug(`computeEdits(model=${model},cells=${cells},executingHandles=${executingHandles}): commonPrefix → ${commonPrefix}`);
 
 		if (commonPrefix > 0) {
+			consoleObservableLogger.debug(`>>> Entering computeEdits(model=${model},cells=${cells},executingHandles=${executingHandles})`);
 			for (let i = 0; i < commonPrefix; i++) {
 				edits.push(
 					{
@@ -538,6 +608,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		}
 
 		const commonSuffix = this._commonSuffix(model.cells, model.cells.length - commonPrefix, commonPrefix, cells, cells.length - commonPrefix, commonPrefix, isExecuting);
+		consoleObservableLogger.debug(`computeEdits(model=${model},cells=${cells},executingHandles=${executingHandles}): commonSuffix → ${commonSuffix}`);
 
 		if (commonSuffix > 0) {
 			edits.push({ editType: CellEditType.Replace, index: commonPrefix, count: model.cells.length - commonPrefix - commonSuffix, cells: cells.slice(commonPrefix, cells.length - commonSuffix) });
@@ -566,6 +637,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 	private static _computeOutputEdit(index: number, a: ICellOutput[], b: IOutputDto[]): ICellEditOperation[] {
 		if (a.length !== b.length) {
+			consoleObservableLogger.debug(`>>> Entering _computeOutputEdit(index=${index},a=${a},b=${b})`);
 			return [
 				{
 					editType: CellEditType.Output,
@@ -594,7 +666,9 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 	private static _commonPrefix(a: readonly NotebookCellTextModel[], aLen: number, aDelta: number, b: ICellDto2[], bLen: number, bDelta: number, isExecuting: (cell: NotebookCellTextModel) => boolean): number {
 		const maxResult = Math.min(aLen, bLen);
+		consoleObservableLogger.debug(`_commonPrefix(a=${a},aLen=${aLen},aDelta=${aDelta},b=${b},bLen=${bLen},bDelta=${bDelta},isExecuting=${isExecuting}): maxResult → ${maxResult}`);
 		let result = 0;
+		consoleObservableLogger.debug(`_commonPrefix(a=${a},aLen=${aLen},aDelta=${aDelta},b=${b},bLen=${bLen},bDelta=${bDelta},isExecuting=${isExecuting}): result → ${result}`);
 		for (let i = 0; i < maxResult && a[aDelta + i].fastEqual(b[bDelta + i], isExecuting(a[aDelta + i])); i++) {
 			result++;
 		}
@@ -604,7 +678,9 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 	private static _commonSuffix(a: readonly NotebookCellTextModel[], aLen: number, aDelta: number, b: ICellDto2[], bLen: number, bDelta: number, isExecuting: (cell: NotebookCellTextModel) => boolean): number {
 		const maxResult = Math.min(aLen, bLen);
+		consoleObservableLogger.debug(`_commonSuffix(a=${a},aLen=${aLen},aDelta=${aDelta},b=${b},bLen=${bLen},bDelta=${bDelta},isExecuting=${isExecuting}): maxResult → ${maxResult}`);
 		let result = 0;
+		consoleObservableLogger.debug(`_commonSuffix(a=${a},aLen=${aLen},aDelta=${aDelta},b=${b},bLen=${bLen},bDelta=${bDelta},isExecuting=${isExecuting}): result → ${result}`);
 		for (let i = 0; i < maxResult && a[aDelta + aLen - i - 1].fastEqual(b[bDelta + bLen - i - 1], isExecuting(a[aDelta + aLen - i - 1])); i++) {
 			result++;
 		}
@@ -614,6 +690,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	private newCellsFromLastEdit = new Set<number>();
 	private isOnlyEditingMetadataOnNewCells(rawEdits: ICellEditOperation[]): boolean {
 		for (const edit of rawEdits) {
+			consoleObservableLogger.debug(`>>> Entering isOnlyEditingMetadataOnNewCells(rawEdits=${rawEdits})`);
 			if (edit.editType === CellEditType.PartialInternalMetadata) {
 				continue;
 			}
@@ -626,6 +703,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			}
 			if (hasKey(edit, { handle: true }) && !this.newCellsFromLastEdit.has(edit.handle)) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting isOnlyEditingMetadataOnNewCells(rawEdits=${rawEdits})`);
 			}
 		}
 
@@ -674,6 +752,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 	private _doApplyEdits(rawEdits: ICellEditOperation[], synchronous: boolean, computeUndoRedo: boolean, beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined): void {
 		const editsWithDetails = rawEdits.map((edit, index) => {
+			consoleObservableLogger.debug(`>>> Entering _doApplyEdits(rawEdits=${rawEdits},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 			let cellIndex: number = -1;
 			if (hasKey(edit, { index: true })) {
 				cellIndex = edit.index;
@@ -704,12 +783,14 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 						: (edit.editType === CellEditType.Replace ? edit.index + edit.count : cellIndex),
 				originalIndex: index
 			};
+			consoleObservableLogger.debug(`<<< Exiting _doApplyEdits(rawEdits=${rawEdits},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		}).filter(isDefined);
 
 		// compress all edits which have no side effects on cell index
 		const edits = this._mergeCellEdits(editsWithDetails)
 			.sort((a, b) => {
 				if (a.end === undefined) {
+					consoleObservableLogger.debug(`_doApplyEdits(rawEdits=${rawEdits},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): edits → ${edits}`);
 					return -1;
 				}
 
@@ -750,6 +831,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			});
 
 		const flattenEdits = edits.flat();
+		consoleObservableLogger.debug(`_doApplyEdits(rawEdits=${rawEdits},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): flattenEdits → ${flattenEdits}`);
 
 		for (const { edit, cellIndex } of flattenEdits) {
 			switch (edit.editType) {
@@ -808,6 +890,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		const mergedEdits: TransformedEdit[] = [];
 
 		rawEdits.forEach(edit => {
+			consoleObservableLogger.debug(`>>> Entering _mergeCellEdits(rawEdits=${rawEdits})`);
 			if (mergedEdits.length) {
 				const last = mergedEdits[mergedEdits.length - 1];
 
@@ -832,6 +915,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				}
 			} else {
 				mergedEdits.push(edit);
+			consoleObservableLogger.debug(`<<< Exiting _mergeCellEdits(rawEdits=${rawEdits})`);
 			}
 		});
 
@@ -841,11 +925,15 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	private _replaceCells(index: number, count: number, cellDtos: ICellDto2[], synchronous: boolean, computeUndoRedo: boolean, beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined): void {
 
 		if (count === 0 && cellDtos.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
+			consoleObservableLogger.debug(`<<< Exiting _replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 			return;
 		}
 
 		const oldViewCells = this._cells.slice(0);
+		consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): oldViewCells → ${oldViewCells}`);
 		const oldSet = new Set();
+		consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): oldSet → ${oldSet}`);
 		oldViewCells.forEach(cell => {
 			oldSet.add(cell.handle);
 		});
@@ -862,6 +950,8 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			const cellHandle = this._cellhandlePool++;
 			const cellUri = CellUri.generate(this.uri, cellHandle);
 			if (!cellDto.outputs) {
+				consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cellUri → ${cellUri}`);
+				consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cellDto.outputs → ${cellDto.outputs}`);
 				cellDto.outputs = [];
 			}
 			const cell = new NotebookCellTextModel(
@@ -877,6 +967,10 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			);
 			const textModel = this._modelService.getModel(cellUri);
 			if (textModel && textModel instanceof TextModel) {
+				consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): textModel → ${textModel}`);
+				consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cell → ${cell}`);
+				consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cell.textModel → ${cell.textModel}`);
+				consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cell.language → ${cell.language}`);
 				cell.textModel = textModel;
 				cell.language = cellDto.language;
 				cell.textModel.setValue(cellDto.source);
@@ -894,6 +988,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 		// compute change
 		const cellsCopy = this._cells.slice(0);
+		consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cellsCopy → ${cellsCopy}`);
 		cellsCopy.splice(index, count, ...cells);
 		const diffs = diff(this._cells, cellsCopy, cell => {
 			return oldSet.has(cell.handle);
@@ -905,6 +1000,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		// make change
 		this._cells = cellsCopy;
 
+		consoleObservableLogger.debug(`_replaceCells(index=${index},count=${count},cellDtos=${cellDtos},synchronous=${synchronous},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): this._cells → ${this._cells}`);
 		const undoDiff = diffs.map(diff => {
 			const deletedCells = oldViewCells.slice(diff[0], diff[0] + diff[1]);
 
@@ -931,19 +1027,25 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	private _increaseVersionId(transient: boolean): void {
 		this._versionId = this._versionId + 1;
 		if (!transient) {
+			consoleObservableLogger.debug(`>>> Entering _increaseVersionId(transient=${transient})`);
 			this._notebookSpecificAlternativeId = this._versionId;
 		}
 		this._alternativeVersionId = this._generateAlternativeId();
 	}
 
 	private _overwriteAlternativeVersionId(newAlternativeVersionId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _overwriteAlternativeVersionId(newAlternativeVersionId=${newAlternativeVersionId})`);
 		this._alternativeVersionId = newAlternativeVersionId;
 		this._notebookSpecificAlternativeId = Number(newAlternativeVersionId.substring(0, newAlternativeVersionId.indexOf('_')));
+		consoleObservableLogger.debug(`<<< Exiting _overwriteAlternativeVersionId(newAlternativeVersionId=${newAlternativeVersionId})`);
 	}
 
 	private _updateNotebookCellMetadata(metadata: NotebookDocumentMetadata, computeUndoRedo: boolean, beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _updateNotebookCellMetadata(metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		const oldMetadata = this.metadata;
 		const triggerDirtyChange = this._isDocumentMetadataChanged(this.metadata, metadata);
+		consoleObservableLogger.debug(`_updateNotebookCellMetadata(metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): oldMetadata → ${oldMetadata}`);
+		consoleObservableLogger.debug(`_updateNotebookCellMetadata(metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): triggerDirtyChange → ${triggerDirtyChange}`);
 
 		if (triggerDirtyChange) {
 			if (computeUndoRedo) {
@@ -951,6 +1053,8 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				this._operationManager.pushEditOperation(new class implements IResourceUndoRedoElement {
 					readonly type: UndoRedoElementType.Resource = UndoRedoElementType.Resource;
 					get resource() {
+						consoleObservableLogger.debug('>>> Entering resource()');
+						consoleObservableLogger.debug('<<< Exiting resource()');
 						return that.uri;
 					}
 					readonly label = 'Update Cell Metadata';
@@ -972,14 +1076,18 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			synchronous: true,
 			endSelectionState: undefined
 		});
+		consoleObservableLogger.debug(`<<< Exiting _updateNotebookCellMetadata(metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 	}
 
 	private _insertNewCell(index: number, cells: NotebookCellTextModel[], synchronous: boolean, endSelections: ISelectionState | undefined): void {
 		for (let i = 0; i < cells.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _insertNewCell(index=${index},cells=${cells},synchronous=${synchronous},endSelections=${endSelections})`);
 			const dirtyStateListener = cells[i].onDidChangeContent((e) => {
 				this._bindCellContentHandler(cells[i], e);
 			});
 
+			consoleObservableLogger.debug(`_insertNewCell(index=${index},cells=${cells},synchronous=${synchronous},endSelections=${endSelections}): dirtyStateListener → ${dirtyStateListener}`);
+			consoleObservableLogger.debug(`<<< Exiting _insertNewCell(index=${index},cells=${cells},synchronous=${synchronous},endSelections=${endSelections})`);
 			this._cellListeners.set(cells[i].handle, dirtyStateListener);
 		}
 
@@ -997,6 +1105,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	private _removeCell(index: number, count: number, synchronous: boolean, endSelections: ISelectionState | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _removeCell(index=${index},count=${count},synchronous=${synchronous},endSelections=${endSelections})`);
 		for (let i = index; i < index + count; i++) {
 			const cell = this._cells[i];
 			this._cellListeners.get(cell.handle)?.dispose();
@@ -1004,6 +1113,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		}
 		const changes: NotebookCellTextModelSplice<ICell>[] = [[index, count, []]];
 		this._onWillAddRemoveCells.fire({ rawEvent: { kind: NotebookCellsChangeType.ModelChange, changes } });
+		consoleObservableLogger.debug(`<<< Exiting _removeCell(index=${index},count=${count},synchronous=${synchronous},endSelections=${endSelections})`);
 		this._cells.splice(index, count);
 		this._pauseableEmitter.fire({
 			rawEvents: [{ kind: NotebookCellsChangeType.ModelChange, changes, transient: false }],
@@ -1014,6 +1124,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	private _replaceNewCells(index: number, count: number, cells: NotebookCellTextModel[], synchronous: boolean, endSelections: ISelectionState | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _replaceNewCells(index=${index},count=${count},cells=${cells},synchronous=${synchronous},endSelections=${endSelections})`);
 		for (let i = index; i < index + count; i++) {
 			const cell = this._cells[i];
 			this._cellListeners.get(cell.handle)?.dispose();
@@ -1025,11 +1136,13 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				this._bindCellContentHandler(cells[i], e);
 			});
 
+			consoleObservableLogger.debug(`_replaceNewCells(index=${index},count=${count},cells=${cells},synchronous=${synchronous},endSelections=${endSelections}): dirtyStateListener → ${dirtyStateListener}`);
 			this._cellListeners.set(cells[i].handle, dirtyStateListener);
 		}
 
 		const changes: NotebookCellTextModelSplice<ICell>[] = [[index, count, cells]];
 		this._onWillAddRemoveCells.fire({ rawEvent: { kind: NotebookCellsChangeType.ModelChange, changes } });
+		consoleObservableLogger.debug(`<<< Exiting _replaceNewCells(index=${index},count=${count},cells=${cells},synchronous=${synchronous},endSelections=${endSelections})`);
 		this._cells.splice(index, count, ...cells);
 		this._pauseableEmitter.fire({
 			rawEvents: [{ kind: NotebookCellsChangeType.ModelChange, changes, transient: false }],
@@ -1040,8 +1153,10 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	private _isDocumentMetadataChanged(a: NotebookDocumentMetadata, b: NotebookDocumentMetadata) {
+		consoleObservableLogger.debug(`>>> Entering _isDocumentMetadataChanged(a=${a},b=${b})`);
 		const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
 		for (const key of keys) {
+			consoleObservableLogger.debug(`_isDocumentMetadataChanged(a=${a},b=${b}): keys → ${keys}`);
 			if (key === 'custom') {
 				if (!this._customMetadataEqual(a[key], b[key])
 					&&
@@ -1058,12 +1173,15 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _isDocumentMetadataChanged(a=${a},b=${b})`);
 		return false;
 	}
 
 	private _isCellMetadataChanged(a: NotebookCellMetadata, b: NotebookCellMetadata) {
+		consoleObservableLogger.debug(`>>> Entering _isCellMetadataChanged(a=${a},b=${b})`);
 		const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
 		for (const key of keys) {
+			consoleObservableLogger.debug(`_isCellMetadataChanged(a=${a},b=${b}): keys → ${keys}`);
 			if (
 				(a[key as keyof NotebookCellMetadata] !== b[key as keyof NotebookCellMetadata])
 				&&
@@ -1073,10 +1191,12 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _isCellMetadataChanged(a=${a},b=${b})`);
 		return false;
 	}
 
 	private _customMetadataEqual(a: any, b: any) {
+		consoleObservableLogger.debug(`>>> Entering _customMetadataEqual(a=${a},b=${b})`);
 		if (!a && !b) {
 			// both of them are nullish or undefined
 			return true;
@@ -1087,7 +1207,9 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		}
 
 		const aProps = Object.getOwnPropertyNames(a);
+		consoleObservableLogger.debug(`_customMetadataEqual(a=${a},b=${b}): aProps → ${aProps}`);
 		const bProps = Object.getOwnPropertyNames(b);
+		consoleObservableLogger.debug(`_customMetadataEqual(a=${a},b=${b}): bProps → ${bProps}`);
 
 		if (aProps.length !== bProps.length) {
 			return false;
@@ -1100,10 +1222,12 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _customMetadataEqual(a=${a},b=${b})`);
 		return true;
 	}
 
 	private _changeCellMetadataPartial(cell: NotebookCellTextModel, metadata: NullablePartialNotebookCellMetadata, computeUndoRedo: boolean, beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _changeCellMetadataPartial(cell=${cell},metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		const newMetadata: NotebookCellMetadata = {
 			...cell.metadata
 		};
@@ -1113,12 +1237,15 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			newMetadata[k] = value;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _changeCellMetadataPartial(cell=${cell},metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		return this._changeCellMetadata(cell, newMetadata, computeUndoRedo, beginSelectionState, undoRedoGroup);
 	}
 
 	private _changeCellMetadata(cell: NotebookCellTextModel, metadata: NotebookCellMetadata, computeUndoRedo: boolean, beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _changeCellMetadata(cell=${cell},metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		const triggerDirtyChange = this._isCellMetadataChanged(cell.metadata, metadata);
 
+		consoleObservableLogger.debug(`_changeCellMetadata(cell=${cell},metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): triggerDirtyChange → ${triggerDirtyChange}`);
 		if (triggerDirtyChange) {
 			if (computeUndoRedo) {
 				const index = this._cells.indexOf(cell);
@@ -1134,6 +1261,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _changeCellMetadata(cell=${cell},metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		// should be deferred
 		cell.metadata = metadata;
 		this._pauseableEmitter.fire({
@@ -1142,9 +1270,11 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			synchronous: true,
 			endSelectionState: undefined
 		});
+		consoleObservableLogger.debug(`_changeCellMetadata(cell=${cell},metadata=${metadata},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cell.metadata → ${cell.metadata}`);
 	}
 
 	private _changeCellInternalMetadataPartial(cell: NotebookCellTextModel, internalMetadata: NullablePartialNotebookCellInternalMetadata) {
+		consoleObservableLogger.debug(`>>> Entering _changeCellInternalMetadataPartial(cell=${cell},internalMetadata=${internalMetadata})`);
 		const newInternalMetadata: NotebookCellInternalMetadata = {
 			...cell.internalMetadata
 		};
@@ -1154,6 +1284,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			(newInternalMetadata[k] as unknown) = value;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _changeCellInternalMetadataPartial(cell=${cell},internalMetadata=${internalMetadata})`);
 		cell.internalMetadata = newInternalMetadata;
 		this._pauseableEmitter.fire({
 			rawEvents: [{ kind: NotebookCellsChangeType.ChangeCellInternalMetadata, index: this._cells.indexOf(cell), internalMetadata: cell.internalMetadata, transient: true }],
@@ -1161,15 +1292,18 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			synchronous: true,
 			endSelectionState: undefined
 		});
+		consoleObservableLogger.debug(`_changeCellInternalMetadataPartial(cell=${cell},internalMetadata=${internalMetadata}): cell.internalMetadata → ${cell.internalMetadata}`);
 	}
 
 	private _changeCellLanguage(cell: NotebookCellTextModel, languageId: string, computeUndoRedo: boolean, beginSelectionState: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _changeCellLanguage(cell=${cell},languageId=${languageId},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 		if (cell.language === languageId) {
 			return;
 		}
 
 		const oldLanguage = cell.language;
 		cell.language = languageId;
+		consoleObservableLogger.debug(`_changeCellLanguage(cell=${cell},languageId=${languageId},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup}): cell.language → ${cell.language}`);
 
 		if (computeUndoRedo) {
 			const that = this;
@@ -1195,10 +1329,13 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			synchronous: true,
 			endSelectionState: undefined
 		});
+		consoleObservableLogger.debug(`<<< Exiting _changeCellLanguage(cell=${cell},languageId=${languageId},computeUndoRedo=${computeUndoRedo},beginSelectionState=${beginSelectionState},undoRedoGroup=${undoRedoGroup})`);
 	}
 
 	private _spliceNotebookCellOutputs2(cell: NotebookCellTextModel, outputs: IOutputDto[], computeUndoRedo: boolean): void {
 		if (outputs.length === 0 && cell.outputs.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _spliceNotebookCellOutputs2(cell=${cell},outputs=${outputs},computeUndoRedo=${computeUndoRedo})`);
+			consoleObservableLogger.debug(`<<< Exiting _spliceNotebookCellOutputs2(cell=${cell},outputs=${outputs},computeUndoRedo=${computeUndoRedo})`);
 			return;
 		}
 
@@ -1208,6 +1345,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		}
 
 		const diff = new LcsDiff(new OutputSequence(cell.outputs), new OutputSequence(outputs));
+		consoleObservableLogger.debug(`_spliceNotebookCellOutputs2(cell=${cell},outputs=${outputs},computeUndoRedo=${computeUndoRedo}): diff → ${diff}`);
 		const diffResult = diff.ComputeDiff(false);
 		const splices: NotebookCellOutputsSplice[] = diffResult.changes.map(change => ({
 			start: change.originalStart,
@@ -1216,11 +1354,13 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			newOutputs: outputs.slice(change.modifiedStart, change.modifiedStart + change.modifiedLength).map(op => new NotebookCellOutputTextModel(op))
 		}));
 		splices.reverse().forEach(splice => {
+			consoleObservableLogger.debug(`_spliceNotebookCellOutputs2(cell=${cell},outputs=${outputs},computeUndoRedo=${computeUndoRedo}): diffResult → ${diffResult}`);
 			this._spliceNotebookCellOutputs(cell, splice, false, computeUndoRedo);
 		});
 	}
 
 	private _spliceNotebookCellOutputs(cell: NotebookCellTextModel, splice: NotebookCellOutputsSplice, append: boolean, computeUndoRedo: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _spliceNotebookCellOutputs(cell=${cell},splice=${splice},append=${append},computeUndoRedo=${computeUndoRedo})`);
 		cell.spliceNotebookCellOutputs(splice);
 		this._pauseableEmitter.fire({
 			rawEvents: [{
@@ -1234,9 +1374,11 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 			synchronous: true,
 			endSelectionState: undefined
 		});
+		consoleObservableLogger.debug(`<<< Exiting _spliceNotebookCellOutputs(cell=${cell},splice=${splice},append=${append},computeUndoRedo=${computeUndoRedo})`);
 	}
 
 	private _appendNotebookCellOutputItems(cell: NotebookCellTextModel, outputId: string, items: IOutputItemDto[]) {
+		consoleObservableLogger.debug(`>>> Entering _appendNotebookCellOutputItems(cell=${cell},outputId=${outputId},items=${items})`);
 		if (cell.changeOutputItems(outputId, true, items)) {
 			this._pauseableEmitter.fire({
 				rawEvents: [{
@@ -1252,10 +1394,12 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				synchronous: true,
 				endSelectionState: undefined
 			});
+			consoleObservableLogger.debug(`<<< Exiting _appendNotebookCellOutputItems(cell=${cell},outputId=${outputId},items=${items})`);
 		}
 	}
 
 	private _replaceNotebookCellOutputItems(cell: NotebookCellTextModel, outputId: string, items: IOutputItemDto[]) {
+		consoleObservableLogger.debug(`>>> Entering _replaceNotebookCellOutputItems(cell=${cell},outputId=${outputId},items=${items})`);
 		if (cell.changeOutputItems(outputId, false, items)) {
 			this._pauseableEmitter.fire({
 				rawEvents: [{
@@ -1271,11 +1415,13 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				synchronous: true,
 				endSelectionState: undefined
 			});
+			consoleObservableLogger.debug(`<<< Exiting _replaceNotebookCellOutputItems(cell=${cell},outputId=${outputId},items=${items})`);
 		}
 	}
 
 	private _moveCellToIdx(index: number, length: number, newIdx: number, synchronous: boolean, pushedToUndoStack: boolean, beforeSelections: ISelectionState | undefined, endSelections: ISelectionState | undefined, undoRedoGroup: UndoRedoGroup | undefined): boolean {
 		if (pushedToUndoStack) {
+			consoleObservableLogger.debug(`>>> Entering _moveCellToIdx(index=${index},length=${length},newIdx=${newIdx},synchronous=${synchronous},pushedToUndoStack=${pushedToUndoStack},beforeSelections=${beforeSelections},endSelections=${endSelections},undoRedoGroup=${undoRedoGroup})`);
 			this._operationManager.pushEditOperation(new MoveCellEdit(this.uri, index, length, newIdx, {
 				moveCell: (fromIndex: number, length: number, toIndex: number, beforeSelections: ISelectionState | undefined, endSelections: ISelectionState | undefined) => {
 					this._moveCellToIdx(fromIndex, length, toIndex, true, false, beforeSelections, endSelections, undoRedoGroup);
@@ -1287,6 +1433,7 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		this._assertIndex(newIdx);
 
 		const cells = this._cells.splice(index, length);
+		consoleObservableLogger.debug(`_moveCellToIdx(index=${index},length=${length},newIdx=${newIdx},synchronous=${synchronous},pushedToUndoStack=${pushedToUndoStack},beforeSelections=${beforeSelections},endSelections=${endSelections},undoRedoGroup=${undoRedoGroup}): cells → ${cells}`);
 		this._cells.splice(newIdx, 0, ...cells);
 		this._pauseableEmitter.fire({
 			rawEvents: [{ kind: NotebookCellsChangeType.Move, index, length, newIdx, cells, transient: false }],
@@ -1299,12 +1446,16 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 	}
 
 	private _assertIndex(index: number, context?: string) {
+		consoleObservableLogger.debug(`>>> Entering _assertIndex(index=${index},context=${context})`);
 		if (this._indexIsInvalid(index)) {
+			consoleObservableLogger.debug(`<<< Exiting _assertIndex(index=${index},context=${context})`);
 			throw new Error(`model index out of range ${index} (cellCount: ${this._cells.length}${context ? `, ${context}` : ''})`);
 		}
 	}
 
 	private _indexIsInvalid(index: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _indexIsInvalid(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting _indexIsInvalid(index=${index})`);
 		return index < 0 || index >= this._cells.length;
 	}
 
@@ -1313,16 +1464,23 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 		// check if search cell index is valid
 		this._assertIndex(searchStart.cellIndex);
 		const searchParams = new SearchParams(searchString, isRegex, matchCase, wordSeparators);
+		consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): searchParams → ${searchParams}`);
 		const searchData = searchParams.parseSearchRequest();
+		consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): searchData → ${searchData}`);
 
 		if (!searchData) {
+			consoleObservableLogger.debug(`>>> Entering findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd})`);
+			consoleObservableLogger.debug(`<<< Exiting findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd})`);
 			return null;
 		}
 
 		let cellIndex = searchStart.cellIndex;
+		consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): cellIndex → ${cellIndex}`);
 		let searchStartPosition = searchStart.position;
+		consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): searchStartPosition → ${searchStartPosition}`);
 
 		let searchEndCell = this._cells.length;
+		consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): searchEndCell → ${searchEndCell}`);
 
 		while (cellIndex < searchEndCell) {
 			const cell = this._cells[cellIndex];
@@ -1336,8 +1494,11 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 				(wrapFlag) ? searchEnd.position.column : cell.textBuffer.getLineMaxColumn(cell.textBuffer.getLineCount())
 			);
 
+			consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): wrapFlag → ${wrapFlag}`);
+			consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): searchRange → ${searchRange}`);
 			const result = cell.textBuffer.findMatchesLineByLine(searchRange, searchData, false, 1);
 			if (result.length > 0) {
+				consoleObservableLogger.debug(`findNextMatch(searchString=${searchString},searchStart=${searchStart},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators},searchEnd=${searchEnd}): result → ${result}`);
 				return { cell, match: result[0] };
 			} else if (wrapFlag) { // this means there are no more valid matches in the notebook
 				break;
@@ -1360,16 +1521,22 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 	findMatches(searchString: string, isRegex: boolean, matchCase: boolean, wordSeparators: string | null): { cell: NotebookCellTextModel; matches: FindMatch[] }[] {
 		const searchParams = new SearchParams(searchString, isRegex, matchCase, wordSeparators);
+		consoleObservableLogger.debug(`findMatches(searchString=${searchString},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators}): searchParams → ${searchParams}`);
 		const searchData = searchParams.parseSearchRequest();
+		consoleObservableLogger.debug(`findMatches(searchString=${searchString},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators}): searchData → ${searchData}`);
 
 		if (!searchData) {
+			consoleObservableLogger.debug(`>>> Entering findMatches(searchString=${searchString},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators})`);
+			consoleObservableLogger.debug(`<<< Exiting findMatches(searchString=${searchString},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators})`);
 			return [];
 		}
 
 		const results: { cell: NotebookCellTextModel; matches: FindMatch[] }[] = [];
 		for (const cell of this._cells) {
 			const searchRange = new Range(1, 1, cell.textBuffer.getLineCount(), cell.textBuffer.getLineMaxColumn(cell.textBuffer.getLineCount()));
+			consoleObservableLogger.debug(`findMatches(searchString=${searchString},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators}): searchRange → ${searchRange}`);
 			const matches = cell.textBuffer.findMatchesLineByLine(searchRange, searchData, false, 1000);
+			consoleObservableLogger.debug(`findMatches(searchString=${searchString},isRegex=${isRegex},matchCase=${matchCase},wordSeparators=${wordSeparators}): matches → ${matches}`);
 
 			if (matches.length > 0) {
 				results.push({ cell, matches: matches });
@@ -1383,15 +1550,18 @@ export class NotebookTextModel extends Disposable implements INotebookTextModel 
 
 class OutputSequence implements ISequence {
 	constructor(readonly outputs: IOutputDto[]) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IOutputDto=${IOutputDto})`);
 	}
 
 	getElements(): Int32Array | number[] | string[] {
+		consoleObservableLogger.debug('>>> Entering getElements()');
 		return this.outputs.map(output => {
 			return hash(output.outputs.map(output => ({
 				mime: output.mime,
 				data: output.data
 			})));
 		});
+		consoleObservableLogger.debug('<<< Exiting getElements()');
 	}
 
 }

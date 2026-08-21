@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,21 +46,30 @@ abstract class FilteredEditorGroupModel extends Disposable implements IReadonlyE
 	isSelected(editorOrIndex: EditorInput | number): boolean { return this.model.isSelected(editorOrIndex); }
 
 	isFirst(editor: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFirst(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isFirst(editor=${editor})`);
 		return this.model.isFirst(editor, this.getEditors(EditorsOrder.SEQUENTIAL));
 	}
 
 	isLast(editor: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLast(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isLast(editor=${editor})`);
 		return this.model.isLast(editor, this.getEditors(EditorsOrder.SEQUENTIAL));
 	}
 
 	getEditors(order: EditorsOrder, options?: { excludeSticky?: boolean }): EditorInput[] {
+		consoleObservableLogger.debug(`>>> Entering getEditors(order=${order},options=${options})`);
 		const editors = this.model.getEditors(order, options);
+		consoleObservableLogger.debug(`getEditors(order=${order},options=${options}): editors → ${editors}`);
 		return editors.filter(e => this.filter(e));
 	}
 
 	findEditor(candidate: EditorInput | null, options?: IMatchEditorOptions): [EditorInput, number] | undefined {
 		const result = this.model.findEditor(candidate, options);
+		consoleObservableLogger.debug(`findEditor(candidate=${candidate},options=${options}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering findEditor(candidate=${candidate},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting findEditor(candidate=${candidate},options=${options})`);
 			return undefined;
 		}
 		return this.filter(result[1]) ? result : undefined;
@@ -88,27 +98,38 @@ export class StickyEditorGroupModel extends FilteredEditorGroupModel {
 	}
 
 	override isSticky(editorOrIndex: number | EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSticky(editorOrIndex=${editorOrIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting isSticky(editorOrIndex=${editorOrIndex})`);
 		return true;
 	}
 
 	getEditorByIndex(index: number): EditorInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditorByIndex(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorByIndex(index=${index})`);
 		return index < this.count ? this.model.getEditorByIndex(index) : undefined;
 	}
 
 	indexOf(editor: EditorInput | IUntypedEditorInput | null, editors?: EditorInput[], options?: IMatchEditorOptions): number {
 		const editorIndex = this.model.indexOf(editor, editors, options);
 		if (editorIndex < 0 || editorIndex >= this.model.stickyCount) {
+			consoleObservableLogger.debug(`>>> Entering indexOf(editor=${editor},editors=${editors},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting indexOf(editor=${editor},editors=${editors},options=${options})`);
 			return -1;
 		}
 		return editorIndex;
 	}
 
 	contains(candidate: EditorInput | IUntypedEditorInput, options?: IMatchEditorOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(candidate=${candidate},options=${options})`);
 		const editorIndex = this.model.indexOf(candidate, undefined, options);
+		consoleObservableLogger.debug(`contains(candidate=${candidate},options=${options}): editorIndex → ${editorIndex}`);
+		consoleObservableLogger.debug(`<<< Exiting contains(candidate=${candidate},options=${options})`);
 		return editorIndex >= 0 && editorIndex < this.model.stickyCount;
 	}
 
 	protected filter(candidateOrIndex: EditorInput | number): boolean {
+		consoleObservableLogger.debug(`>>> Entering filter(candidateOrIndex=${candidateOrIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting filter(candidateOrIndex=${candidateOrIndex})`);
 		return this.model.isSticky(candidateOrIndex);
 	}
 }

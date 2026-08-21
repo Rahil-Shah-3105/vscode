@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { ITextDocument } from '../types/textDocument';
 import { Disposable } from '../util/dispose';
 import { isMarkdownFile, looksLikeMarkdownPath } from '../util/file';
@@ -25,6 +26,7 @@ export class VsCodeMdWorkspace extends Disposable {
 
 	constructor() {
 		super();
+		logger.debug('>>> Entering constructor()');
 
 		this.#watcher = this._register(vscode.workspace.createFileSystemWatcher('**/*.md'));
 
@@ -42,20 +44,27 @@ export class VsCodeMdWorkspace extends Disposable {
 
 		this._register(vscode.workspace.onDidCloseTextDocument(e => {
 			this.#documentCache.delete(e.uri);
+			logger.debug('<<< Exiting constructor()');
 		}));
 	}
 
 	#isRelevantMarkdownDocument(doc: vscode.TextDocument) {
+		logger.debug(`>>> Entering isRelevantMarkdownDocument(doc=${doc})`);
+		logger.debug(`<<< Exiting isRelevantMarkdownDocument(doc=${doc})`);
 		return isMarkdownFile(doc) && doc.uri.scheme !== 'vscode-bulkeditpreview';
 	}
 
 	public async getOrLoadMarkdownDocument(resource: vscode.Uri): Promise<ITextDocument | undefined> {
 		const existing = this.#documentCache.get(resource);
+		logger.debug(`getOrLoadMarkdownDocument(resource=${resource}): existing → ${existing}`);
 		if (existing) {
+			logger.debug(`>>> Entering getOrLoadMarkdownDocument(resource=${resource})`);
+			logger.debug(`<<< Exiting getOrLoadMarkdownDocument(resource=${resource})`);
 			return existing;
 		}
 
 		const matchingDocument = vscode.workspace.textDocuments.find((doc) => this.#isRelevantMarkdownDocument(doc) && doc.uri.toString() === resource.toString());
+		logger.debug(`getOrLoadMarkdownDocument(resource=${resource}): matchingDocument → ${matchingDocument}`);
 		if (matchingDocument) {
 			this.#documentCache.set(resource, matchingDocument);
 			return matchingDocument;
@@ -67,10 +76,13 @@ export class VsCodeMdWorkspace extends Disposable {
 
 		try {
 			const bytes = await vscode.workspace.fs.readFile(resource);
+			logger.debug(`getOrLoadMarkdownDocument(resource=${resource}): bytes → ${bytes}`);
 
 			// We assume that markdown is in UTF-8
 			const text = this.#utf8Decoder.decode(bytes);
+			logger.debug(`getOrLoadMarkdownDocument(resource=${resource}): text → ${text}`);
 			const doc = new InMemoryDocument(resource, text, 0);
+			logger.debug(`getOrLoadMarkdownDocument(resource=${resource}): doc → ${doc}`);
 			this.#documentCache.set(resource, doc);
 			return doc;
 		} catch {

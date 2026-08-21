@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export class ChatModelSelectionDiagnostics implements IChatModelSelectionDiagnos
 
 	report(event: string, details: Readonly<Record<string, ChatModelSelectionLogValue>>, level: ChatModelSelectionLogLevel = 'debug'): void {
 		const context = this._getContext();
+		consoleObservableLogger.debug(`report(event=${event},details=${details},level=${level}): context → ${context}`);
 		const fields = {
 			surface: context.surface,
 			sessionKey: context.sessionKey,
@@ -43,9 +45,11 @@ export class ChatModelSelectionDiagnostics implements IChatModelSelectionDiagnos
 			...context.metadata,
 			...details,
 		};
+		consoleObservableLogger.debug(`>>> Entering report(event=${event},details=${details},level=${level})`);
 		const message = `[ChatModelSelection] event=${event} ${Object.entries(fields)
 			.map(([key, value]) => `${key}=${value === undefined ? 'undefined' : JSON.stringify(value)}`)
 			.join(' ')}`;
+			consoleObservableLogger.debug(`<<< Exiting report(event=${event},details=${details},level=${level})`);
 		switch (level) {
 			case 'debug':
 				this._logService.debug(message);
@@ -61,12 +65,18 @@ export class ChatModelSelectionDiagnostics implements IChatModelSelectionDiagnos
 
 	logStorageChange(event: IStorageValueChangeEvent, currentModel: string | undefined): void {
 		if (!event.key.startsWith(SELECTED_MODEL_STORAGE_KEY_PREFIX) || event.key.endsWith('.isDefault')) {
+			consoleObservableLogger.debug(`>>> Entering logStorageChange(event=${event},currentModel=${currentModel})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting logStorageChange(event=${event},currentModel=${currentModel})`);
 			return;
 		}
 		const context = this._getContext();
+		consoleObservableLogger.debug(`logStorageChange(event=${event},currentModel=${currentModel}): context → ${context}`);
 		const activeStorageKey = getSelectedModelStorageKey(context.location, context.modelTarget);
+		consoleObservableLogger.debug(`logStorageChange(event=${event},currentModel=${currentModel}): activeStorageKey → ${activeStorageKey}`);
 		const storedModel = this._storageService.get(event.key, StorageScope.PROFILE);
 		const matchesActiveKey = event.key === activeStorageKey;
+		consoleObservableLogger.debug(`logStorageChange(event=${event},currentModel=${currentModel}): storedModel → ${storedModel}`);
+		consoleObservableLogger.info(`logStorageChange(event=${event}, currentModel=${currentModel}): API call took ${Date.now() - _start} ms`);
 		const conflictsWithCurrentModel = matchesActiveKey && !!storedModel && !!currentModel && storedModel !== currentModel;
 		this.report('storage-change', {
 			changedKey: event.key,

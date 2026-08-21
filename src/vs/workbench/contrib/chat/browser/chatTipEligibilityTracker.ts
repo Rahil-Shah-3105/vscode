@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,12 +80,15 @@ export class TipEligibilityTracker extends Disposable {
 		// --- Restore persisted state -------------------------------------------
 
 		const storedCmds = this._readApplicationWithProfileFallback(TipEligibilityStorageKeys.ExecutedCommands);
+		consoleObservableLogger.debug(`constructor(tips=${tips},commandService=${commandService},_storageService=${_storageService},_promptsService=${_promptsService},_languageModelToolsService=${_languageModelToolsService},_logService=${_logService}): storedCmds → ${storedCmds}`);
 		this._executedCommands = new Set<string>(storedCmds ? JSON.parse(storedCmds) : []);
 
 		const storedModes = this._readApplicationWithProfileFallback(TipEligibilityStorageKeys.UsedModes);
+		consoleObservableLogger.debug(`constructor(tips=${tips},commandService=${commandService},_storageService=${_storageService},_promptsService=${_promptsService},_languageModelToolsService=${_languageModelToolsService},_logService=${_logService}): storedModes → ${storedModes}`);
 		this._usedModes = new Set<string>(storedModes ? JSON.parse(storedModes) : []);
 
 		const storedTools = this._readApplicationWithProfileFallback(TipEligibilityStorageKeys.InvokedTools);
+		consoleObservableLogger.debug(`constructor(tips=${tips},commandService=${commandService},_storageService=${_storageService},_promptsService=${_promptsService},_languageModelToolsService=${_languageModelToolsService},_logService=${_logService}): storedTools → ${storedTools}`);
 		this._invokedTools = new Set<string>(storedTools ? JSON.parse(storedTools) : []);
 
 		// --- Derive what still needs tracking ----------------------------------
@@ -164,6 +168,8 @@ export class TipEligibilityTracker extends Disposable {
 
 	recordCommandExecuted(commandId: string): void {
 		if (!this._pendingCommands.has(commandId)) {
+			consoleObservableLogger.debug(`>>> Entering recordCommandExecuted(commandId=${commandId})`);
+			consoleObservableLogger.debug(`<<< Exiting recordCommandExecuted(commandId=${commandId})`);
 			return;
 		}
 
@@ -183,17 +189,22 @@ export class TipEligibilityTracker extends Disposable {
 	 */
 	recordCurrentMode(contextKeyService: IContextKeyService): void {
 		if (this._pendingModes.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering recordCurrentMode(contextKeyService=${contextKeyService})`);
+			consoleObservableLogger.debug(`<<< Exiting recordCurrentMode(contextKeyService=${contextKeyService})`);
 			return;
 		}
 
 		let changed = false;
+		consoleObservableLogger.debug(`recordCurrentMode(contextKeyService=${contextKeyService}): changed → ${changed}`);
 		const kind = contextKeyService.getContextKeyValue<string>(ChatContextKeys.chatModeKind.key);
+		consoleObservableLogger.debug(`recordCurrentMode(contextKeyService=${contextKeyService}): kind → ${kind}`);
 		if (kind && !this._usedModes.has(kind)) {
 			this._usedModes.add(kind);
 			this._pendingModes.delete(kind);
 			changed = true;
 		}
 		const name = contextKeyService.getContextKeyValue<string>(ChatContextKeys.chatModeName.key);
+		consoleObservableLogger.debug(`recordCurrentMode(contextKeyService=${contextKeyService}): name → ${name}`);
 		if (name && !this._usedModes.has(name)) {
 			this._usedModes.add(name);
 			this._pendingModes.delete(name);
@@ -209,11 +220,13 @@ export class TipEligibilityTracker extends Disposable {
 	 */
 	isExcluded(tip: ITipExclusionConfig): boolean {
 		if (tip.excludeWhenCommandsExecuted) {
+			consoleObservableLogger.debug(`>>> Entering isExcluded(tip=${tip})`);
 			for (const cmd of tip.excludeWhenCommandsExecuted) {
 				if (this._executedCommands.has(cmd)) {
 					this._logService.debug('#ChatTips: tip excluded because command was executed', tip.id, cmd);
 					return true;
 				}
+			consoleObservableLogger.debug(`<<< Exiting isExcluded(tip=${tip})`);
 			}
 		}
 		if (tip.excludeWhenModesUsed) {
@@ -245,21 +258,27 @@ export class TipEligibilityTracker extends Disposable {
 	 */
 	refreshPromptFileExclusions(): void {
 		for (const tip of this._tipsWithFileExclusions) {
+			consoleObservableLogger.debug('>>> Entering refreshPromptFileExclusions()');
 			if (tip.excludeWhenPromptFilesExist!.excludeUntilChecked) {
 				this._excludedByFiles.add(tip.id);
 			}
 			this._checkForPromptFiles(tip);
+			consoleObservableLogger.debug('<<< Exiting refreshPromptFileExclusions()');
 		}
 	}
 
 	private async _checkForPromptFiles(tip: ITipExclusionConfig): Promise<void> {
 		const inFlight = this._fileChecksInFlight.get(tip.id);
+		consoleObservableLogger.debug(`_checkForPromptFiles(tip=${tip}): inFlight → ${inFlight}`);
 		if (inFlight) {
+			consoleObservableLogger.debug(`>>> Entering _checkForPromptFiles(tip=${tip})`);
 			await inFlight;
+			consoleObservableLogger.debug(`<<< Exiting _checkForPromptFiles(tip=${tip})`);
 			return;
 		}
 
 		const checkPromise = this._doCheckForPromptFiles(tip);
+		consoleObservableLogger.debug(`_checkForPromptFiles(tip=${tip}): checkPromise → ${checkPromise}`);
 		this._fileChecksInFlight.set(tip.id, checkPromise);
 		try {
 			await checkPromise;
@@ -272,7 +291,9 @@ export class TipEligibilityTracker extends Disposable {
 
 	private async _doCheckForPromptFiles(tip: ITipExclusionConfig): Promise<void> {
 		const config = tip.excludeWhenPromptFilesExist!;
+		consoleObservableLogger.debug(`_doCheckForPromptFiles(tip=${tip}): config → ${config}`);
 		const generation = (this._fileCheckGeneration.get(tip.id) ?? 0) + 1;
+		consoleObservableLogger.debug(`_doCheckForPromptFiles(tip=${tip}): generation → ${generation}`);
 		this._fileCheckGeneration.set(tip.id, generation);
 
 		try {
@@ -283,6 +304,9 @@ export class TipEligibilityTracker extends Disposable {
 
 			// Discard stale result if a newer check was started while we were awaiting
 			if (this._fileCheckGeneration.get(tip.id) !== generation) {
+				consoleObservableLogger.debug(`>>> Entering _doCheckForPromptFiles(tip=${tip})`);
+				consoleObservableLogger.error(`Exception in _doCheckForPromptFiles(tip=${tip}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting _doCheckForPromptFiles(tip=${tip})`);
 				return;
 			}
 
@@ -308,12 +332,16 @@ export class TipEligibilityTracker extends Disposable {
 	}
 
 	private _persistSet(key: string, set: Set<string>): void {
+		consoleObservableLogger.debug(`>>> Entering _persistSet(key=${key},set=${set})`);
 		this._storageService.store(key, JSON.stringify([...set]), StorageScope.APPLICATION, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting _persistSet(key=${key},set=${set})`);
 	}
 
 	private _readApplicationWithProfileFallback(key: string): string | undefined {
 		const applicationValue = this._storageService.get(key, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_readApplicationWithProfileFallback(key=${key}): applicationValue → ${applicationValue}`);
 		if (applicationValue) {
+			consoleObservableLogger.debug(`>>> Entering _readApplicationWithProfileFallback(key=${key})`); const _start = Date.now();
 			return applicationValue;
 		}
 
@@ -322,6 +350,8 @@ export class TipEligibilityTracker extends Disposable {
 			this._storageService.store(key, profileValue, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
 
+		consoleObservableLogger.debug(`_readApplicationWithProfileFallback(key=${key}): profileValue → ${profileValue}`);
+		consoleObservableLogger.info(`_readApplicationWithProfileFallback(key=${key}): API call took ${Date.now() - _start} ms`);
 		return profileValue;
 	}
 }

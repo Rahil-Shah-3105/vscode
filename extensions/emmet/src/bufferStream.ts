@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,8 +20,10 @@ export class DocumentStreamReader {
 	public pos: number;
 
 	constructor(document: TextDocument, pos?: number, limit?: [number, number]) {
+		logger.debug(`>>> Entering constructor(document=${document},pos=${pos},limit=${limit})`);
 		this.document = document;
 		this.start = this.pos = pos ? pos : 0;
+		logger.debug(`constructor(document=${document},pos=${pos},limit=${limit}): this.document → ${this.document}`);
 		this._sof = limit ? limit[0] : 0;
 		this._eof = limit ? limit[1] : document.getText().length;
 	}
@@ -29,6 +32,8 @@ export class DocumentStreamReader {
 	 * Returns true only if the stream is at the start of the file.
 	 */
 	sof(): boolean {
+		logger.debug('>>> Entering sof()');
+		logger.debug('<<< Exiting sof()');
 		return this.pos <= this._sof;
 	}
 
@@ -36,6 +41,8 @@ export class DocumentStreamReader {
 	 * Returns true only if the stream is at the end of the file.
 	 */
 	eof(): boolean {
+		logger.debug('>>> Entering eof()');
+		logger.debug('<<< Exiting eof()');
 		return this.pos >= this._eof;
 	}
 
@@ -43,6 +50,8 @@ export class DocumentStreamReader {
 	 * Creates a new stream instance which is limited to given range for given document
 	 */
 	limit(start: number, end: number): DocumentStreamReader {
+		logger.debug(`>>> Entering limit(start=${start},end=${end})`);
+		logger.debug(`<<< Exiting limit(start=${start},end=${end})`);
 		return new DocumentStreamReader(this.document, start, [start, end]);
 	}
 
@@ -52,6 +61,8 @@ export class DocumentStreamReader {
 	 */
 	peek(): number {
 		if (this.eof()) {
+			logger.debug('>>> Entering peek()');
+		logger.debug('<<< Exiting peek()');
 			return NaN;
 		}
 		return this.document.getText().charCodeAt(this.pos);
@@ -63,10 +74,13 @@ export class DocumentStreamReader {
 	 */
 	next(): number {
 		if (this.eof()) {
+			logger.debug('>>> Entering next()');
+			logger.debug('<<< Exiting next()');
 			return NaN;
 		}
 
 		const code = this.document.getText().charCodeAt(this.pos);
+		logger.debug(`next(): code → ${code}`);
 		this.pos++;
 
 		if (this.eof()) {
@@ -84,8 +98,11 @@ export class DocumentStreamReader {
 	backUp(n: number): number {
 		this.pos -= n;
 		if (this.pos < 0) {
+			logger.debug(`>>> Entering backUp(n=${n})`);
+			logger.debug(`<<< Exiting backUp(n=${n})`);
 			this.pos = 0;
 		}
+		logger.debug(`backUp(n=${n}): this.pos → ${this.pos}`);
 		return this.peek();
 	}
 
@@ -94,6 +111,8 @@ export class DocumentStreamReader {
 	 * current stream position.
 	 */
 	current(): string {
+		logger.debug('>>> Entering current()');
+		logger.debug('<<< Exiting current()');
 		return this.substring(this.start, this.pos);
 	}
 
@@ -101,6 +120,8 @@ export class DocumentStreamReader {
 	 * Returns contents for given range
 	 */
 	substring(from: number, to: number): string {
+		logger.debug(`>>> Entering substring(from=${from},to=${to})`);
+		logger.debug(`<<< Exiting substring(from=${from},to=${to})`);
 		return this.document.getText().substring(from, to);
 	}
 
@@ -108,7 +129,10 @@ export class DocumentStreamReader {
 	 * Creates error object with current stream state
 	 */
 	error(message: string): Error {
+		logger.debug(`>>> Entering error(message=${message})`);
 		const err = new Error(`${message} at offset ${this.pos}`);
+		logger.debug(`error(message=${message}): err → ${err}`);
+		logger.debug(`<<< Exiting error(message=${message})`);
 		return err;
 	}
 
@@ -120,9 +144,13 @@ export class DocumentStreamReader {
 	 */
 	eat(match: number | Function): boolean {
 		const ch = this.peek();
+		logger.debug(`eat(match=${match}): ch → ${ch}`);
 		const ok = typeof match === 'function' ? match(ch) : ch === match;
+		logger.debug(`eat(match=${match}): ok → ${ok}`);
 
 		if (ok) {
+			logger.debug(`>>> Entering eat(match=${match})`);
+			logger.debug(`<<< Exiting eat(match=${match})`);
 			this.next();
 		}
 
@@ -134,8 +162,10 @@ export class DocumentStreamReader {
 	 * fails. Returns <code>true</code> if any characters were eaten.
 	 */
 	eatWhile(match: number | Function): boolean {
+		logger.debug(`>>> Entering eatWhile(match=${match})`);
 		const start = this.pos;
 		while (!this.eof() && this.eat(match)) { }
+		logger.debug(`<<< Exiting eatWhile(match=${match})`);
 		return this.pos !== start;
 	}
 }

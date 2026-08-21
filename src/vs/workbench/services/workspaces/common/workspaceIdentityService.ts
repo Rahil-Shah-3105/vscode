@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,14 +86,17 @@ export class WorkspaceIdentityService implements IWorkspaceIdentityService {
 		}
 
 		const convertUri = (uriToConvert: URI) => {
+			consoleObservableLogger.debug(`>>> Entering convertUri(uriToConvert=${uriToConvert})`);
 			// Figure out which current folder the incoming URI is a child of
 			for (const incomingFolderUriKey of Object.keys(incomingToCurrentWorkspaceFolderUris)) {
 				const incomingFolderUri = URI.parse(incomingFolderUriKey);
+				consoleObservableLogger.debug(`convertUri(uriToConvert=${uriToConvert}): incomingFolderUri → ${incomingFolderUri}`);
 				if (isEqualOrParent(incomingFolderUri, uriToConvert)) {
 					const currentWorkspaceFolderUri = incomingToCurrentWorkspaceFolderUris[incomingFolderUriKey];
 
 					// Compute the relative file path section of the uri to convert relative to the folder it came from
 					const relativeFilePath = relativePath(incomingFolderUri, uriToConvert);
+					consoleObservableLogger.debug(`convertUri(uriToConvert=${uriToConvert}): relativeFilePath → ${relativeFilePath}`);
 
 					// Reparent the relative file path under the current workspace folder it belongs to
 					if (relativeFilePath) {
@@ -102,12 +106,14 @@ export class WorkspaceIdentityService implements IWorkspaceIdentityService {
 			}
 
 			// No conversion was possible; return the original URI
+			consoleObservableLogger.debug(`<<< Exiting convertUri(uriToConvert=${uriToConvert})`);
 			return uriToConvert;
 		};
 
 		// Recursively look for any URIs in the provided object and
 		// replace them with the URIs of the current workspace folders
 		const uriReplacer = (obj: unknown, depth = 0) => {
+			consoleObservableLogger.debug(`>>> Entering uriReplacer(obj=${obj},depth=${depth})`);
 			if (!obj || depth > 200) {
 				return obj;
 			}
@@ -133,6 +139,7 @@ export class WorkspaceIdentityService implements IWorkspaceIdentityService {
 				}
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting uriReplacer(obj=${obj},depth=${depth})`);
 			return obj;
 		};
 

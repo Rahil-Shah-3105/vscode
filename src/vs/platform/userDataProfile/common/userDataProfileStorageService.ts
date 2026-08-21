@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -72,16 +73,22 @@ export abstract class AbstractUserDataProfileStorageService extends Disposable i
 		@IStorageService protected readonly storageService: IStorageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(persistStorages=${persistStorages},storageService=${storageService})`);
 		if (persistStorages) {
 			this.storageServicesMap = this._register(new DisposableMap<string, StorageService>());
+			consoleObservableLogger.debug(`<<< Exiting constructor(persistStorages=${persistStorages},storageService=${storageService})`);
 		}
 	}
 
 	async readStorageData(profile: IUserDataProfile): Promise<Map<string, IStorageValue>> {
+		consoleObservableLogger.debug(`>>> Entering readStorageData(profile=${profile})`);
+		consoleObservableLogger.debug(`<<< Exiting readStorageData(profile=${profile})`);
 		return this.withProfileScopedStorageService(profile, async storageService => this.getItems(storageService, profile));
 	}
 
 	async updateStorageData(profile: IUserDataProfile, data: Map<string, string | undefined | null>, target: StorageTarget, scope = StorageScope.PROFILE): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateStorageData(profile=${profile},data=${data},target=${target},scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting updateStorageData(profile=${profile},data=${data},target=${target},scope=${scope})`);
 		return this.withProfileScopedStorageService(profile, async storageService => this.writeItems(storageService, data, target, scope));
 	}
 
@@ -91,6 +98,7 @@ export abstract class AbstractUserDataProfileStorageService extends Disposable i
 		}
 
 		let storageService = this.storageServicesMap?.get(profile.id);
+		consoleObservableLogger.debug(`withProfileScopedStorageService(profile=${profile},fn=${fn}): storageService → ${storageService}`);
 		if (!storageService) {
 			storageService = new StorageService(this.createStorageDatabase(profile));
 			this.storageServicesMap?.set(profile.id, storageService);
@@ -98,6 +106,7 @@ export abstract class AbstractUserDataProfileStorageService extends Disposable i
 			try {
 				await storageService.initialize();
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in withProfileScopedStorageService(profile=${profile},fn=${fn}): ${(error as Error).message}`, error);
 				if (this.storageServicesMap?.has(profile.id)) {
 					this.storageServicesMap.deleteAndDispose(profile.id);
 				} else {
@@ -109,19 +118,26 @@ export abstract class AbstractUserDataProfileStorageService extends Disposable i
 		try {
 			const result = await fn(storageService);
 			await storageService.flush();
+			consoleObservableLogger.debug(`withProfileScopedStorageService(profile=${profile},fn=${fn}): result → ${result}`);
 			return result;
 		} finally {
 			if (!this.storageServicesMap?.has(profile.id)) {
 				storageService.dispose();
 			}
 		}
+	const startTime: number = Date.now();
 	}
 
 	private getItems(storageService: IStorageService, profile: IUserDataProfile): Map<string, IStorageValue> {
 		const result = new Map<string, IStorageValue>();
+		consoleObservableLogger.debug(`getItems(storageService=${storageService},profile=${profile}): result → ${result}`);
 		const populate = (scope: StorageScope, target: StorageTarget) => {
+			consoleObservableLogger.debug(`>>> Entering getItems(storageService=${storageService},profile=${profile})`);
 			for (const key of storageService.keys(scope, target)) {
+				consoleObservableLogger.debug(`>>> Entering populate(scope=${scope},target=${target})`);
 				result.set(key, { value: storageService.get(key, scope), target, scope });
+				consoleObservableLogger.debug(`<<< Exiting populate(scope=${scope},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting getItems(storageService=${storageService},profile=${profile})`);
 			}
 		};
 		populate(StorageScope.PROFILE, StorageTarget.USER);
@@ -134,7 +150,9 @@ export abstract class AbstractUserDataProfileStorageService extends Disposable i
 	}
 
 	private writeItems(storageService: IStorageService, items: Map<string, string | undefined | null>, target: StorageTarget, scope = StorageScope.PROFILE): void {
+		consoleObservableLogger.debug(`>>> Entering writeItems(storageService=${storageService},items=${items},target=${target},scope=${scope})`);
 		storageService.storeAll(Array.from(items.entries()).map(([key, value]) => ({ key, value, scope, target })), true);
+		consoleObservableLogger.debug(`<<< Exiting writeItems(storageService=${storageService},items=${items},target=${target},scope=${scope})`);
 	}
 
 	protected abstract createStorageDatabase(profile: IUserDataProfile): Promise<IStorageDatabase>;
@@ -174,7 +192,9 @@ export class RemoteUserDataProfileStorageService extends AbstractUserDataProfile
 	}
 
 	protected async createStorageDatabase(profile: IUserDataProfile): Promise<IStorageDatabase> {
+		consoleObservableLogger.debug(`>>> Entering createStorageDatabase(profile=${profile})`);
 		const storageChannel = this.remoteService.getChannel('storage');
+		consoleObservableLogger.debug(`createStorageDatabase(profile=${profile}): storageChannel → ${storageChannel}`);
 		return isProfileUsingDefaultStorage(profile) ? new ApplicationStorageDatabaseClient(storageChannel) : new ProfileStorageDatabaseClient(storageChannel, profile);
 	}
 }
@@ -191,6 +211,7 @@ class StorageService extends AbstractStorageService {
 		const profileStorageDatabase = await this.profileStorageDatabase;
 		const profileStorage = new Storage(profileStorageDatabase);
 		this._register(profileStorage.onDidChangeStorage(e => {
+			consoleObservableLogger.debug('>>> Entering doInitialize()');
 			this.emitDidChangeValue(StorageScope.PROFILE, e);
 		}));
 		this._register(toDisposable(() => {
@@ -201,10 +222,13 @@ class StorageService extends AbstractStorageService {
 			}
 		}));
 		this.profileStorage = profileStorage;
+		consoleObservableLogger.debug(`doInitialize(): this.profileStorage → ${this.profileStorage}`);
 		return this.profileStorage.init();
 	}
 
 	protected getStorage(scope: StorageScope): IStorage | undefined {
+		consoleObservableLogger.debug(`>>> Entering getStorage(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting getStorage(scope=${scope})`);
 		return scope === StorageScope.PROFILE ? this.profileStorage : undefined;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,10 +30,12 @@ export class NativeElevatedFileService implements IElevatedFileService {
 	) { }
 
 	isSupported(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSupported(resource=${resource})`);
 		// Saving elevated is currently only supported for local
 		// files for as long as we have no generic support from
 		// the file service
 		// (https://github.com/microsoft/vscode/issues/48659)
+		consoleObservableLogger.debug(`<<< Exiting isSupported(resource=${resource})`);
 		return resource.scheme === Schemas.file;
 	}
 
@@ -41,10 +44,13 @@ export class NativeElevatedFileService implements IElevatedFileService {
 			message: isWindows ? localize('fileNotTrustedMessageWindows', "You are about to save '{0}' as admin.", this.labelService.getUriLabel(resource)) : localize('fileNotTrustedMessagePosix', "You are about to save '{0}' as super user.", this.labelService.getUriLabel(resource)),
 		});
 		if (!trusted) {
+			consoleObservableLogger.debug(`>>> Entering writeFileElevated(resource=${resource},value=${value},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting writeFileElevated(resource=${resource},value=${value},options=${options})`);
 			throw new Error(localize('fileNotTrusted', "Workspace is not trusted."));
 		}
 
 		const source = URI.file(randomPath(this.environmentService.userDataPath, 'code-elevated'));
+		consoleObservableLogger.debug(`writeFileElevated(resource=${resource},value=${value},options=${options}): source → ${source}`);
 		try {
 			// write into a tmp file first
 			await this.fileService.writeFile(source, value, options);

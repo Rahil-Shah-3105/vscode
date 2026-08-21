@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 	}
 
 	private registerListeners() {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Working Copy events
 		this._register(this.workingCopyService.onDidRegister(workingCopy => this.onDidRegister(workingCopy)));
@@ -61,11 +63,13 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 		// Once a handler registers, restore backups
 		this._register(this.workingCopyEditorService.onDidRegisterHandler(handler => this.restoreBackups(handler)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	protected abstract onFinalBeforeShutdown(reason: ShutdownReason): boolean | Promise<boolean>;
 
 	private onWillShutdown(): void {
+	consoleObservableLogger.debug('>>> Entering onWillShutdown()');
 
 		// Here we know that we will shutdown. Any backup operation that is
 		// already scheduled or being scheduled from this moment on runs
@@ -76,6 +80,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 		this.cancelBackupOperations();
 		this.suspendBackupOperations();
+		consoleObservableLogger.debug('<<< Exiting onWillShutdown()');
 	}
 
 
@@ -108,7 +113,9 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 	private onDidRegister(workingCopy: IWorkingCopy): void {
 		if (this.suspended) {
+			consoleObservableLogger.debug(`>>> Entering onDidRegister(workingCopy=${workingCopy})`);
 			this.logService.warn(`[backup tracker] suspended, ignoring register event`, workingCopy.resource.toString(), workingCopy.typeId);
+			consoleObservableLogger.debug(`<<< Exiting onDidRegister(workingCopy=${workingCopy})`);
 			return;
 		}
 
@@ -124,7 +131,9 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 		// Check suspended
 		if (this.suspended) {
+			consoleObservableLogger.debug(`>>> Entering onDidUnregister(workingCopy=${workingCopy})`);
 			this.logService.warn(`[backup tracker] suspended, ignoring unregister event`, workingCopy.resource.toString(), workingCopy.typeId);
+			consoleObservableLogger.debug(`<<< Exiting onDidUnregister(workingCopy=${workingCopy})`);
 			return;
 		}
 
@@ -134,7 +143,9 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 	private onDidChangeDirty(workingCopy: IWorkingCopy): void {
 		if (this.suspended) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeDirty(workingCopy=${workingCopy})`);
 			this.logService.warn(`[backup tracker] suspended, ignoring dirty change event`, workingCopy.resource.toString(), workingCopy.typeId);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeDirty(workingCopy=${workingCopy})`);
 			return;
 		}
 
@@ -149,11 +160,14 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 		// Increment content version ID
 		const contentVersionId = this.getContentVersion(workingCopy);
+		consoleObservableLogger.debug(`onDidChangeContent(workingCopy=${workingCopy}): contentVersionId → ${contentVersionId}`);
 		this.mapWorkingCopyToContentVersion.set(workingCopy, contentVersionId + 1);
 
 		// Check suspended
 		if (this.suspended) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeContent(workingCopy=${workingCopy})`);
 			this.logService.warn(`[backup tracker] suspended, ignoring content change event`, workingCopy.resource.toString(), workingCopy.typeId);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeContent(workingCopy=${workingCopy})`);
 			return;
 		}
 
@@ -176,7 +190,9 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 		// Schedule new backup
 		const workingCopyIdentifier = { resource: workingCopy.resource, typeId: workingCopy.typeId };
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`scheduleBackup(workingCopy=${workingCopy}): cts → ${cts}`);
 		const handle = setTimeout(async () => {
+			consoleObservableLogger.debug(`>>> Entering scheduleBackup(workingCopy=${workingCopy})`);
 			if (cts.token.isCancellationRequested) {
 				return;
 			}
@@ -187,6 +203,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 				try {
 					const backup = await workingCopy.backup(cts.token);
+					consoleObservableLogger.debug(`scheduleBackup(workingCopy=${workingCopy}): backup → ${backup}`);
 					if (cts.token.isCancellationRequested) {
 						return;
 					}
@@ -197,6 +214,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 						await this.workingCopyBackupService.backup(workingCopy, backup.content, this.getContentVersion(workingCopy), backup.meta, cts.token);
 					}
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in scheduleBackup(workingCopy=${workingCopy}): ${(error as Error).message}`, error);
 					this.logService.error(error);
 				}
 			}
@@ -205,6 +223,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 			// indicate another operation has started meanwhile
 			if (!cts.token.isCancellationRequested) {
 				this.doClearPendingBackupOperation(workingCopyIdentifier);
+			consoleObservableLogger.debug(`<<< Exiting scheduleBackup(workingCopy=${workingCopy})`);
 			}
 		}, this.getBackupScheduleDelay(workingCopy));
 
@@ -224,6 +243,8 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 	protected getBackupScheduleDelay(workingCopy: IWorkingCopy): number {
 		if (typeof workingCopy.backupDelay === 'number') {
+			consoleObservableLogger.debug(`>>> Entering getBackupScheduleDelay(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting getBackupScheduleDelay(workingCopy=${workingCopy})`);
 			return workingCopy.backupDelay; // respect working copy override
 		}
 
@@ -234,10 +255,13 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 			backupScheduleDelay = this.filesConfigurationService.hasShortAutoSaveDelay(workingCopy.resource) ? 'delayed' : 'default';
 		}
 
+		consoleObservableLogger.debug(`getBackupScheduleDelay(workingCopy=${workingCopy}): backupScheduleDelay → ${backupScheduleDelay}`);
 		return WorkingCopyBackupTracker.DEFAULT_BACKUP_SCHEDULE_DELAYS[backupScheduleDelay];
 	}
 
 	protected getContentVersion(workingCopy: IWorkingCopy): number {
+		consoleObservableLogger.debug(`>>> Entering getContentVersion(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting getContentVersion(workingCopy=${workingCopy})`);
 		return this.mapWorkingCopyToContentVersion.get(workingCopy) || 0;
 	}
 
@@ -249,26 +273,31 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 		// Schedule backup discard asap
 		const workingCopyIdentifier = { resource: workingCopy.resource, typeId: workingCopy.typeId };
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`discardBackup(workingCopy=${workingCopy}): cts → ${cts}`);
 		this.doDiscardBackup(workingCopyIdentifier, cts);
 
 		// Keep in map for disposal as needed
 		this.pendingBackupOperations.set(workingCopyIdentifier, {
 			cancel: () => {
+				consoleObservableLogger.debug(`>>> Entering discardBackup(workingCopy=${workingCopy})`);
 				this.logService.trace(`[backup tracker] clearing pending backup discard`, workingCopy.resource.toString(), workingCopy.typeId);
 
 				cts.cancel();
+				consoleObservableLogger.debug(`<<< Exiting discardBackup(workingCopy=${workingCopy})`);
 			},
 			disposable: cts
 		});
 	}
 
 	private async doDiscardBackup(workingCopyIdentifier: IWorkingCopyIdentifier, cts: CancellationTokenSource) {
+		consoleObservableLogger.debug(`>>> Entering doDiscardBackup(workingCopyIdentifier=${workingCopyIdentifier},cts=${cts})`);
 		this.logService.trace(`[backup tracker] discarding backup`, workingCopyIdentifier.resource.toString(), workingCopyIdentifier.typeId);
 
 		// Discard backup
 		try {
 			await this.workingCopyBackupService.discardBackup(workingCopyIdentifier, cts.token);
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in doDiscardBackup(workingCopyIdentifier=${workingCopyIdentifier},cts=${cts}): ${(error as Error).message}`, error);
 			this.logService.error(error);
 		}
 
@@ -276,6 +305,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 		// indicate another operation has started meanwhile
 		if (!cts.token.isCancellationRequested) {
 			this.doClearPendingBackupOperation(workingCopyIdentifier);
+			consoleObservableLogger.debug(`<<< Exiting doDiscardBackup(workingCopyIdentifier=${workingCopyIdentifier},cts=${cts})`);
 		}
 	}
 
@@ -288,9 +318,11 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 		let workingCopyIdentifier: IWorkingCopyIdentifier | undefined = undefined;
 		for (const [identifier] of this.pendingBackupOperations) {
+			consoleObservableLogger.debug(`>>> Entering cancelBackupOperation(workingCopy=${workingCopy})`);
 			if (identifier.resource.toString() === workingCopy.resource.toString() && identifier.typeId === workingCopy.typeId) {
 				workingCopyIdentifier = identifier;
 				break;
+			consoleObservableLogger.debug(`<<< Exiting cancelBackupOperation(workingCopy=${workingCopy})`);
 			}
 		}
 
@@ -301,7 +333,10 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 	private doClearPendingBackupOperation(workingCopyIdentifier: IWorkingCopyIdentifier, options?: { cancel: boolean }): void {
 		const pendingBackupOperation = this.pendingBackupOperations.get(workingCopyIdentifier);
+		consoleObservableLogger.debug(`doClearPendingBackupOperation(workingCopyIdentifier=${workingCopyIdentifier},options=${options}): pendingBackupOperation → ${pendingBackupOperation}`);
 		if (!pendingBackupOperation) {
+			consoleObservableLogger.debug(`>>> Entering doClearPendingBackupOperation(workingCopyIdentifier=${workingCopyIdentifier},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doClearPendingBackupOperation(workingCopyIdentifier=${workingCopyIdentifier},options=${options})`);
 			return;
 		}
 
@@ -316,7 +351,9 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 	protected cancelBackupOperations(): void {
 		for (const [, operation] of this.pendingBackupOperations) {
+			consoleObservableLogger.debug('>>> Entering cancelBackupOperations()');
 			operation.cancel();
+			consoleObservableLogger.debug('<<< Exiting cancelBackupOperations()');
 			operation.disposable.dispose();
 		}
 
@@ -326,6 +363,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 	protected suspendBackupOperations(): { resume: () => void } {
 		this.suspended = true;
 
+		consoleObservableLogger.debug(`suspendBackupOperations(): this.suspended → ${this.suspended}`);
 		return { resume: () => this.suspended = false };
 	}
 
@@ -347,10 +385,12 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 
 		// Remember each backup that needs to restore
 		for (const backup of await this.workingCopyBackupService.getBackups()) {
+			consoleObservableLogger.debug('>>> Entering resolveBackupsToRestore()');
 			this.unrestoredBackups.add(backup);
 		}
 
 		this._isReady = true;
+		consoleObservableLogger.debug(`resolveBackupsToRestore(): this._isReady → ${this._isReady}`);
 	}
 
 	protected async restoreBackups(handler: IWorkingCopyEditorHandler): Promise<void> {
@@ -361,21 +401,28 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 		// Figure out already opened editors for backups vs
 		// non-opened.
 		const openedEditorsForBackups = new Set<EditorInput>();
+		consoleObservableLogger.debug(`restoreBackups(handler=${handler}): openedEditorsForBackups → ${openedEditorsForBackups}`);
 		const nonOpenedEditorsForBackups = new Set<EditorInput>();
+		consoleObservableLogger.debug(`restoreBackups(handler=${handler}): nonOpenedEditorsForBackups → ${nonOpenedEditorsForBackups}`);
 
 		// Ensure each backup that can be handled has an
 		// associated editor.
 		const restoredBackups = new Set<IWorkingCopyIdentifier>();
+		consoleObservableLogger.debug(`restoreBackups(handler=${handler}): restoredBackups → ${restoredBackups}`);
 		for (const unrestoredBackup of this.unrestoredBackups) {
+			consoleObservableLogger.debug(`>>> Entering restoreBackups(handler=${handler})`);
 			const canHandleUnrestoredBackup = await handler.handles(unrestoredBackup);
 			if (!canHandleUnrestoredBackup) {
+				consoleObservableLogger.debug(`restoreBackups(handler=${handler}): canHandleUnrestoredBackup → ${canHandleUnrestoredBackup}`);
 				continue;
 			}
 
 			// Collect already opened editors for backup
 			let hasOpenedEditorForBackup = false;
+			consoleObservableLogger.debug(`restoreBackups(handler=${handler}): hasOpenedEditorForBackup → ${hasOpenedEditorForBackup}`);
 			for (const { editor } of this.editorService.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE)) {
 				const isUnrestoredBackupOpened = handler.isOpen(unrestoredBackup, editor);
+				consoleObservableLogger.debug(`restoreBackups(handler=${handler}): isUnrestoredBackupOpened → ${isUnrestoredBackupOpened}`);
 				if (isUnrestoredBackupOpened) {
 					openedEditorsForBackups.add(editor);
 					hasOpenedEditorForBackup = true;
@@ -389,6 +436,7 @@ export abstract class WorkingCopyBackupTracker extends Disposable {
 			}
 
 			// Remember as (potentially) restored
+			consoleObservableLogger.debug(`<<< Exiting restoreBackups(handler=${handler})`);
 			restoredBackups.add(unrestoredBackup);
 		}
 

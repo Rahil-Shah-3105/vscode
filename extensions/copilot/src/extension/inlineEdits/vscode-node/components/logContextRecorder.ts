@@ -30,6 +30,7 @@ export class LogContextRecorder extends Disposable {
 		private readonly _inlineEditLogger: InlineEditLogger,
 	) {
 		super();
+		req.debug(`>>> Entering constructor(recordingDirPath=${recordingDirPath},_inlineEditLogger=${_inlineEditLogger})`);
 
 		this._queue = new TaskQueue();
 
@@ -44,12 +45,16 @@ export class LogContextRecorder extends Disposable {
 				impl.dispose();
 			} else {
 				this._register(impl);
+				req.debug(`<<< Exiting constructor(recordingDirPath=${recordingDirPath},_inlineEditLogger=${_inlineEditLogger})`);
 			}
 		});
 	}
 
 	public static async cleanupOldRecordings(recordingDirPath: string) {
+		req.debug(`>>> Entering cleanupOldRecordings(recordingDirPath=${recordingDirPath})`);
 		const dirContents = await fs.readdir(recordingDirPath).catch(() => []);
+		req.debug(`cleanupOldRecordings(recordingDirPath=${recordingDirPath}): dirContents → ${dirContents}`);
+		req.debug(`<<< Exiting cleanupOldRecordings(recordingDirPath=${recordingDirPath})`);
 		return Promise.all(
 			dirContents.filter(file => file.endsWith(LogContextRecorder.fileSuffix)).map(file => {
 				const filePath = path.join(recordingDirPath, file);
@@ -59,46 +64,57 @@ export class LogContextRecorder extends Disposable {
 	}
 
 	public handleShown(nextEditResult: INextEditResult) {
+		req.debug(`>>> Entering handleShown(nextEditResult=${nextEditResult})`);
 		const requestId = nextEditResult.requestId;
 		// If the user doesn't interact with the suggestion for 10s,
 		//  we'll consider it ignored
 		const timer = setTimeout(() => {
 			const req = this._inlineEditLogger.getRequestById(requestId);
+			req.debug(`handleShown(nextEditResult=${nextEditResult}): req → ${req}`);
 			if (req) {
 				this.writeLog(req);
 			}
 			this._shownSuggestions.deleteAndDispose(requestId);
 		}, 10000);
 		this._shownSuggestions.set(requestId, { timeout: timer, dispose: () => clearTimeout(timer) });
+		req.debug(`handleShown(nextEditResult=${nextEditResult}): timer → ${timer}`);
 	}
 
 	public handleAcceptance(nextEditResult: INextEditResult) {
+		req.debug(`>>> Entering handleAcceptance(nextEditResult=${nextEditResult})`);
 		const requestId = nextEditResult.requestId;
 		this._shownSuggestions.deleteAndDispose(requestId);
 		const req = this._inlineEditLogger.getRequestById(requestId);
+		req.debug(`handleAcceptance(nextEditResult=${nextEditResult}): req → ${req}`);
 		if (req) {
 			req.setAccepted(true);
 			this.writeLog(req);
+			req.debug(`<<< Exiting handleAcceptance(nextEditResult=${nextEditResult})`);
 		}
 	}
 
 	public handleRejection(nextEditResult: INextEditResult) {
+		req.debug(`>>> Entering handleRejection(nextEditResult=${nextEditResult})`);
 		const requestId = nextEditResult.requestId;
 		this._shownSuggestions.deleteAndDispose(requestId);
 
 		const req = this._inlineEditLogger.getRequestById(requestId);
+		req.debug(`handleRejection(nextEditResult=${nextEditResult}): req → ${req}`);
 		if (req) {
 			req.setAccepted(false);
 			this.writeLog(req);
+			req.debug(`<<< Exiting handleRejection(nextEditResult=${nextEditResult})`);
 		}
 	}
 
 	private writeLog(req: InlineEditRequestLogContext) {
+		req.debug(`>>> Entering writeLog(req=${req})`);
 		this._queue.schedule(async () => {
 			const impl = await this._impl;
 			await req.allPromisesResolved();
 			impl.appendEntry(req);
 		});
+		req.debug(`<<< Exiting writeLog(req=${req})`);
 	}
 }
 
@@ -114,7 +130,9 @@ class LogContextRecorderImpl extends Disposable {
 		});
 
 		let shouldStartNewLog = false;
+		req.debug(`create(recordingDirPath=${recordingDirPath},logFilePath=${logFilePath}): shouldStartNewLog → ${shouldStartNewLog}`);
 		if (!('version' in state.value) || state.value.version !== currentVersion) {
+			req.debug(`>>> Entering create(recordingDirPath=${recordingDirPath},logFilePath=${logFilePath})`);
 			shouldStartNewLog = true;
 			state.setValue({
 				version: currentVersion,
@@ -128,7 +146,9 @@ class LogContextRecorderImpl extends Disposable {
 		}
 
 		const logFileSize = await getFileSize(logFilePath);
+		req.debug(`create(recordingDirPath=${recordingDirPath},logFilePath=${logFilePath}): logFileSize → ${logFileSize}`);
 		let logFileExists = logFileSize !== undefined;
+		req.debug(`create(recordingDirPath=${recordingDirPath},logFilePath=${logFilePath}): logFileExists → ${logFileExists}`);
 
 		const MB = 1024 * 1024;
 		const maxLogFileSize = 20 * MB;
@@ -139,8 +159,11 @@ class LogContextRecorderImpl extends Disposable {
 		if (logFileExists && shouldStartNewLog) {
 			// log rotation
 			const date = new Date();
+			req.debug(`create(recordingDirPath=${recordingDirPath},logFilePath=${logFilePath}): date → ${date}`);
 
 			function formatDateFileNameSafe(date: Date): string {
+				req.debug(`>>> Entering formatDateFileNameSafe(date=${date})`);
+				req.debug(`<<< Exiting formatDateFileNameSafe(date=${date})`);
 				return date.toISOString().replace(/:/g, '-');
 			}
 
@@ -156,6 +179,7 @@ class LogContextRecorderImpl extends Disposable {
 		}
 
 		const log = new FlushableSafeJSONLFile<InlineEditRequestLogContext>(logFilePath);
+		req.debug(`create(recordingDirPath=${recordingDirPath},logFilePath=${logFilePath}): log → ${log}`);
 		return new LogContextRecorderImpl(state, log);
 	}
 
@@ -164,6 +188,7 @@ class LogContextRecorderImpl extends Disposable {
 		private readonly _log: FlushableSafeJSONLFile<unknown>,
 	) {
 		super();
+		req.debug(`>>> Entering constructor(_state=${_state},_log=${_log})`);
 		this._register(toDisposable(() => {
 			this._forceFlush();
 		}));
@@ -175,6 +200,7 @@ class LogContextRecorderImpl extends Disposable {
 	private readonly _logBufferSize = 20;
 
 	private _scheduleFlush() {
+		req.debug('>>> Entering _scheduleFlush()');
 		this._writeQueue.clearPending();
 		this._writeQueue.schedule(async () => {
 			await timeout(10 * 1000);
@@ -183,17 +209,22 @@ class LogContextRecorderImpl extends Disposable {
 			await state.flushAsync();
 			await this._log.flushAsync();
 		});
+		req.debug('<<< Exiting _scheduleFlush()');
 	}
 
 	private _forceFlush(): void {
+		req.debug('>>> Entering _forceFlush()');
 		this._writeQueue.clearPending();
 		this._state.flushSync();
 		this._log.flushSync();
+		req.debug('<<< Exiting _forceFlush()');
 	}
 
 	// Decide if a request should be logged
 	private shouldLog(entry: InlineEditRequestLogContext): boolean {
 		if (this._loggedRequests.has(entry.requestId)) {
+			req.debug(`>>> Entering shouldLog(entry=${entry})`);
+			req.debug(`<<< Exiting shouldLog(entry=${entry})`);
 			return false;
 		}
 
@@ -201,6 +232,7 @@ class LogContextRecorderImpl extends Disposable {
 		// doesn't keep increasing throughout a session.
 		if (this._loggedRequests.size >= this._logBufferSize) {
 			const oldest = this._loggedQueue.shift();
+			req.debug(`shouldLog(entry=${entry}): oldest → ${oldest}`);
 			if (oldest !== undefined) {
 				this._loggedRequests.delete(oldest);
 			}
@@ -211,6 +243,8 @@ class LogContextRecorderImpl extends Disposable {
 	// Updated appendEntry using the helper method
 	public appendEntry(entry: InlineEditRequestLogContext): void {
 		if (!this.shouldLog(entry)) {
+			req.debug(`>>> Entering appendEntry(entry=${entry})`);
+			req.debug(`<<< Exiting appendEntry(entry=${entry})`);
 			return;
 		}
 		this._loggedRequests.add(entry.requestId);

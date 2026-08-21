@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,21 +26,27 @@ const charTable: { [hex: string]: number } = {
 };
 
 const decodeData = (str: string) => {
+	consoleObservableLogger.debug(`>>> Entering decodeData(str=${str})`);
 	const output = new Uint8ClampedArray(str.length / 2);
 	for (let i = 0; i < str.length; i += 2) {
+		consoleObservableLogger.debug(`decodeData(str=${str}): output → ${output}`);
 		output[i >> 1] = (charTable[str[i]] << 4) | (charTable[str[i + 1]] & 0xF);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting decodeData(str=${str})`);
 	return output;
 };
 
 /*
 const encodeData = (data: Uint8ClampedArray, length: string) => {
+	consoleObservableLogger.debug(`>>> Entering encodeData(data=${data},length=${length})`);
 	const chars = '0123456789ABCDEF';
 	let output = '';
+	consoleObservableLogger.debug(`encodeData(data=${data},length=${length}): chars → ${chars}`);
 	for (let i = 0; i < data.length; i++) {
 		output += chars[data[i] >> 4] + chars[data[i] & 0xf];
 	}
+	consoleObservableLogger.debug(`encodeData(data=${data},length=${length}): output → ${output}`);
 	return output;
 };
 */

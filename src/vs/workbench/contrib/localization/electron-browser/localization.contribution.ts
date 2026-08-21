@@ -11,6 +11,7 @@ import * as platform from '../../../../base/common/platform.js';
 import { IExtensionManagementService, IExtensionGalleryService, InstallOperation, ILocalExtension, InstallExtensionResult, DidUninstallExtensionEvent } from '../../../../platform/extensionManagement/common/extensionManagement.js';
 import { INotificationService, NeverShowAgainScope, NotificationPriority } from '../../../../platform/notification/common/notification.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { minimumTranslatedStrings } from './minimalTranslations.js';
@@ -42,8 +43,10 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 
 	private async onDidInstallExtensions(results: readonly InstallExtensionResult[]): Promise<void> {
 		for (const result of results) {
+			consoleObservableLogger.debug(`>>> Entering onDidInstallExtensions(results=${results})`);
 			if (result.operation === InstallOperation.Install && result.local) {
 				await this.onDidInstallExtension(result.local, !!result.context?.extensionsSync);
+			consoleObservableLogger.debug(`<<< Exiting onDidInstallExtensions(results=${results})`);
 			}
 		}
 
@@ -52,6 +55,8 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 	private async onDidInstallExtension(localExtension: ILocalExtension, fromSettingsSync: boolean): Promise<void> {
 		const localization = localExtension.manifest.contributes?.localizations?.[0];
 		if (!localization || platform.language === localization.languageId) {
+			consoleObservableLogger.debug(`>>> Entering onDidInstallExtension(localExtension=${localExtension},fromSettingsSync=${fromSettingsSync})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidInstallExtension(localExtension=${localExtension},fromSettingsSync=${fromSettingsSync})`);
 			return;
 		}
 		const { languageId, languageName } = localization;
@@ -81,6 +86,7 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 
 	private async onDidUninstallExtension(_event: DidUninstallExtensionEvent): Promise<void> {
 		if (!await this.isLocaleInstalled(platform.language)) {
+			consoleObservableLogger.debug(`>>> Entering onDidUninstallExtension(_event=${_event})`);
 			this.localeService.setLocale({
 				id: 'en',
 				label: 'English'
@@ -99,6 +105,9 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 			)
 		);
 
+		const _startApi = Date.now();
+		consoleObservableLogger.debug('>>> Entering checkAndInstall()');
+		consoleObservableLogger.info(`checkAndInstall(): API call took ${Date.now() - _startApi} ms`);
 		if (!this.galleryService.isEnabled()) {
 			return;
 		}
@@ -110,12 +119,14 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 		}
 
 		const installed = await this.isLocaleInstalled(locale);
+		consoleObservableLogger.debug(`checkAndInstall(): installed → ${installed}`);
 		if (installed) {
 			return;
 		}
 
 		const fullLocale = locale;
 		let tagResult = await this.galleryService.query({ text: `tag:lp-${locale}` }, CancellationToken.None);
+		consoleObservableLogger.debug(`checkAndInstall(): tagResult → ${tagResult}`);
 		if (tagResult.total === 0) {
 			// Trim the locale and try again.
 			locale = locale.split('-')[0];
@@ -126,6 +137,7 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 		}
 
 		const extensionToInstall = tagResult.total === 1 ? tagResult.firstPage[0] : tagResult.firstPage.find(e => e.publisher === 'MS-CEINTL' && e.name.startsWith('vscode-language-pack'));
+		consoleObservableLogger.debug(`checkAndInstall(): extensionToInstall → ${extensionToInstall}`);
 		const extensionToFetchTranslationsFrom = extensionToInstall ?? tagResult.firstPage[0];
 
 		if (!extensionToFetchTranslationsFrom.assets.manifest) {
@@ -137,10 +149,14 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 			this.galleryService.getCoreTranslation(extensionToFetchTranslationsFrom, locale)
 		]);
 		const loc = manifest?.contributes?.localizations?.find(x => locale.startsWith(x.languageId.toLowerCase()));
+		consoleObservableLogger.debug(`checkAndInstall(): loc → ${loc}`);
 		const languageName = loc ? (loc.languageName || locale) : locale;
+		consoleObservableLogger.debug(`checkAndInstall(): languageName → ${languageName}`);
 		const languageDisplayName = loc ? (loc.localizedLanguageName || loc.languageName || locale) : locale;
+		consoleObservableLogger.debug(`checkAndInstall(): languageDisplayName → ${languageDisplayName}`);
 		const translationsFromPack: { [key: string]: string } = translation?.contents?.['vs/workbench/contrib/localization/electron-browser/minimalTranslations'] ?? {};
 		const promptMessageKey = extensionToInstall ? 'installAndRestartMessage' : 'showLanguagePackExtensions';
+		consoleObservableLogger.debug(`checkAndInstall(): promptMessageKey → ${promptMessageKey}`);
 		const useEnglish = !translationsFromPack[promptMessageKey];
 
 		const translations: { [key: string]: string } = {};
@@ -153,6 +169,7 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 		});
 
 		const logUserReaction = (userReaction: string) => {
+			consoleObservableLogger.debug(`>>> Entering logUserReaction(userReaction=${userReaction})`);
 			/* __GDPR__
 				"languagePackSuggestion:popup" : {
 					"owner": "TylerLeonhardt",
@@ -161,6 +178,7 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 				}
 			*/
 			this.telemetryService.publicLog('languagePackSuggestion:popup', { userReaction, language: locale });
+			consoleObservableLogger.debug(`<<< Exiting logUserReaction(userReaction=${userReaction})`);
 		};
 
 		const searchAction = {
@@ -212,10 +230,14 @@ class NativeLocalizationWorkbenchContribution extends BaseLocalizationWorkbenchC
 				}
 			}
 		);
+		consoleObservableLogger.debug('<<< Exiting checkAndInstall()');
 	}
 
 	private async isLocaleInstalled(locale: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isLocaleInstalled(locale=${locale})`);
 		const installed = await this.extensionManagementService.getInstalled();
+		consoleObservableLogger.debug(`isLocaleInstalled(locale=${locale}): installed → ${installed}`);
+		consoleObservableLogger.debug(`<<< Exiting isLocaleInstalled(locale=${locale})`);
 		return installed.some(i => !!i.manifest.contributes?.localizations?.length
 			&& i.manifest.contributes.localizations.some(l => locale.startsWith(l.languageId.toLowerCase())));
 	}

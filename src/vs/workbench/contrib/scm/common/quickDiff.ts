@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { URI } from '../../../../base/common/uri.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
@@ -120,6 +121,8 @@ export enum ChangeType {
 
 export function getChangeType(change: IChange): ChangeType {
 	if (change.originalEndLineNumber === 0) {
+		consoleObservableLogger.debug(`>>> Entering getChangeType(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting getChangeType(change=${change})`);
 		return ChangeType.Add;
 	} else if (change.modifiedEndLineNumber === 0) {
 		return ChangeType.Delete;
@@ -133,13 +136,17 @@ export function getChangeTypeColor(theme: IColorTheme, changeType: ChangeType): 
 		case ChangeType.Modify: return theme.getColor(editorGutterModifiedBackground);
 		case ChangeType.Add: return theme.getColor(editorGutterAddedBackground);
 		case ChangeType.Delete: return theme.getColor(editorGutterDeletedBackground);
+		consoleObservableLogger.debug(`<<< Exiting getChangeTypeColor(theme=${theme},changeType=${changeType})`);
 	}
 }
 
 export function compareChanges(a: IChange, b: IChange): number {
 	let result = a.modifiedStartLineNumber - b.modifiedStartLineNumber;
+	consoleObservableLogger.debug(`compareChanges(a=${a},b=${b}): result → ${result}`);
 
 	if (result !== 0) {
+		consoleObservableLogger.debug(`>>> Entering compareChanges(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareChanges(a=${a},b=${b})`);
 		return result;
 	}
 
@@ -163,6 +170,8 @@ export function getChangeHeight(change: IChange): number {
 	const original = change.originalEndLineNumber - change.originalStartLineNumber + 1;
 
 	if (change.originalEndLineNumber === 0) {
+		consoleObservableLogger.debug(`>>> Entering getChangeHeight(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting getChangeHeight(change=${change})`);
 		return modified;
 	} else if (change.modifiedEndLineNumber === 0) {
 		return original;
@@ -173,6 +182,8 @@ export function getChangeHeight(change: IChange): number {
 
 export function getModifiedEndLineNumber(change: IChange): number {
 	if (change.modifiedEndLineNumber === 0) {
+		consoleObservableLogger.debug(`>>> Entering getModifiedEndLineNumber(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting getModifiedEndLineNumber(change=${change})`);
 		return change.modifiedStartLineNumber === 0 ? 1 : change.modifiedStartLineNumber;
 	} else {
 		return change.modifiedEndLineNumber;
@@ -182,6 +193,8 @@ export function getModifiedEndLineNumber(change: IChange): number {
 export function lineIntersectsChange(lineNumber: number, change: IChange): boolean {
 	// deletion at the beginning of the file
 	if (lineNumber === 1 && change.modifiedStartLineNumber === 0 && change.modifiedEndLineNumber === 0) {
+		consoleObservableLogger.debug(`>>> Entering lineIntersectsChange(lineNumber=${lineNumber},change=${change})`);
+	consoleObservableLogger.debug(`<<< Exiting lineIntersectsChange(lineNumber=${lineNumber},change=${change})`);
 		return true;
 	}
 

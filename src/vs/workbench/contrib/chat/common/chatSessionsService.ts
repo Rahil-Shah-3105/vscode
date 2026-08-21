@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,13 +41,17 @@ class AsyncChatSessionActivationRegistry implements IAsyncChatSessionActivationR
 	private readonly _contributions = new Set<IAsyncChatSessionActivationContribution>();
 
 	register(contribution: IAsyncChatSessionActivationContribution): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering register(contribution=${contribution})`);
 		this._contributions.add(contribution);
+		consoleObservableLogger.debug(`<<< Exiting register(contribution=${contribution})`);
 		return {
 			dispose: () => this._contributions.delete(contribution)
 		};
 	}
 
 	getActivators(sessionType: string): readonly IAsyncChatSessionActivationContribution[] {
+		consoleObservableLogger.debug(`>>> Entering getActivators(sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting getActivators(sessionType=${sessionType})`);
 		return Array.from(this._contributions).filter(contribution => contribution.matchSessionType(sessionType));
 	}
 }
@@ -349,6 +354,8 @@ export interface IChatSessionServerRequest {
  * by whitespace) is forwarded to the agent rather than executed.
  */
 export function isTerminalCommandPrompt(text: string, prefix: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTerminalCommandPrompt(text=${text},prefix=${prefix})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalCommandPrompt(text=${text},prefix=${prefix})`);
 	return !!prefix && text.startsWith(prefix) && text.slice(prefix.length).trim().length > 0;
 }
 
@@ -370,6 +377,8 @@ export namespace SessionType {
  * Returns whether the given session type is a local agent host target.
  */
 export function isLocalAgentHostTarget(target: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLocalAgentHostTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isLocalAgentHostTarget(target=${target})`);
 	return target === SessionType.AgentHostCopilot ||
 		target.startsWith(LOCAL_AGENT_HOST_SCHEME_PREFIX);
 }
@@ -383,6 +392,8 @@ export function isLocalAgentHostTarget(target: string): boolean {
  * are NOT agent hosts need a different prefix, this function must be updated.
  */
 export function isRemoteAgentHostTarget(target: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isRemoteAgentHostTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isRemoteAgentHostTarget(target=${target})`);
 	return isRemoteAgentHostSessionType(target);
 }
 
@@ -391,6 +402,8 @@ export function isRemoteAgentHostTarget(target: string): boolean {
  * Matches the local agent host (`agent-host-*`) and remote agent hosts (`remote-*`).
  */
 export function isAgentHostTarget(target: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostTarget(target=${target})`);
 	return isLocalAgentHostTarget(target) || isRemoteAgentHostTarget(target);
 }
 
@@ -689,6 +702,8 @@ export type ChatSessionOptionsMap = Map<string, string | IChatSessionProviderOpt
 
 export namespace ChatSessionOptionsMap {
 	export function fromRecord(obj: { [key: string]: string | IChatSessionProviderOptionItem }): ChatSessionOptionsMap {
+		consoleObservableLogger.debug(`>>> Entering fromRecord(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting fromRecord(obj=${obj})`);
 		return new Map(Object.entries(obj));
 	}
 
@@ -696,6 +711,7 @@ export namespace ChatSessionOptionsMap {
 		const record: Record<string, string | IChatSessionProviderOptionItem> = Object.create(null);
 		const entries = ensureIterable(map);
 		for (const [key, value] of entries) {
+			consoleObservableLogger.debug(`>>> Entering toRecord(map=${map})`);
 			record[key] = value;
 		}
 		return record;
@@ -703,9 +719,11 @@ export namespace ChatSessionOptionsMap {
 
 	export function toStrValueArray(map: ReadonlyChatSessionOptionsMap | undefined): Array<{ optionId: string; value: string }> | undefined {
 		if (!map) {
+			consoleObservableLogger.debug(`>>> Entering toStrValueArray(map=${map})`);
 			return undefined;
 		}
 		const entries = ensureIterable(map);
+		consoleObservableLogger.debug(`toStrValueArray(map=${map}): entries → ${entries}`);
 		return Array.from(entries, ([optionId, value]) => ({ optionId, value: typeof value === 'string' ? value : value.id }));
 	}
 
@@ -716,6 +734,8 @@ export namespace ChatSessionOptionsMap {
 	 */
 	function ensureIterable(map: ReadonlyChatSessionOptionsMap): Iterable<[string, string | IChatSessionProviderOptionItem]> {
 		if (map instanceof Map) {
+			consoleObservableLogger.debug(`>>> Entering ensureIterable(map=${map})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureIterable(map=${map})`);
 			return map;
 		}
 		// Fallback: treat as a plain record (e.g. from JSON deserialization)
@@ -1022,10 +1042,14 @@ export interface IChatSessionsService {
 }
 
 export function isSessionInProgressStatus(state: ChatSessionStatus): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionInProgressStatus(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionInProgressStatus(state=${state})`);
 	return state === ChatSessionStatus.InProgress || state === ChatSessionStatus.NeedsInput;
 }
 
 export function isIChatSessionFileChange2(obj: unknown): obj is IChatSessionFileChange2 {
+	consoleObservableLogger.debug(`>>> Entering isIChatSessionFileChange2(obj=${obj})`);
 	const candidate = obj as IChatSessionFileChange2;
+	consoleObservableLogger.debug(`<<< Exiting isIChatSessionFileChange2(obj=${obj})`);
 	return candidate && candidate.uri instanceof URI && typeof candidate.insertions === 'number' && typeof candidate.deletions === 'number';
 }

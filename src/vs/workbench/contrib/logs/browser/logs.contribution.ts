@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,7 +20,9 @@ class WebLogOutputChannels extends Disposable implements IWorkbenchContribution 
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService})`);
 		this.registerWebContributions();
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService})`);
 	}
 
 	private registerWebContributions(): void {
@@ -35,6 +38,8 @@ class WebLogOutputChannels extends Disposable implements IWorkbenchContribution 
 				});
 			}
 			run(servicesAccessor: ServicesAccessor): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering run(servicesAccessor=${servicesAccessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(servicesAccessor=${servicesAccessor})`);
 				return servicesAccessor.get(IInstantiationService).createInstance(OpenWindowSessionLogFileAction, OpenWindowSessionLogFileAction.ID, OpenWindowSessionLogFileAction.TITLE.value).run();
 			}
 		}));

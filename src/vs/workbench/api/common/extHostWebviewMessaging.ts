@@ -5,6 +5,7 @@
 
 import { VSBuffer } from '../../../base/common/buffer.js';
 import * as extHostProtocol from './extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 class ArrayBufferSet {
 	public readonly buffers: ArrayBufferLike[] = [];
@@ -12,7 +13,9 @@ class ArrayBufferSet {
 	public add(buffer: ArrayBufferLike): number {
 		let index = this.buffers.indexOf(buffer);
 		if (index < 0) {
+			consoleObservableLogger.debug(`>>> Entering add(buffer=${buffer})`);
 			index = this.buffers.length;
+			consoleObservableLogger.debug(`<<< Exiting add(buffer=${buffer})`);
 			this.buffers.push(buffer);
 		}
 		return index;
@@ -28,6 +31,7 @@ export function serializeWebviewMessage(
 		const arrayBuffers = new ArrayBufferSet();
 
 		const replacer = (_key: string, value: any) => {
+			consoleObservableLogger.debug(`>>> Entering replacer(_key=${_key},value=${value})`);
 			if (value instanceof ArrayBuffer) {
 				const index = arrayBuffers.add(value);
 				return {
@@ -36,6 +40,7 @@ export function serializeWebviewMessage(
 				} satisfies extHostProtocol.WebviewMessageArrayBufferReference;
 			} else if (ArrayBuffer.isView(value)) {
 				const type = getTypedArrayType(value);
+				consoleObservableLogger.debug(`replacer(_key=${_key},value=${value}): type → ${type}`);
 				if (type) {
 					const index = arrayBuffers.add(value.buffer);
 					return {
@@ -50,6 +55,7 @@ export function serializeWebviewMessage(
 				}
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting replacer(_key=${_key},value=${value})`);
 			return value;
 		};
 
@@ -78,12 +84,14 @@ function getTypedArrayType(value: ArrayBufferView): extHostProtocol.WebviewMessa
 		case 'Float32Array': return extHostProtocol.WebviewMessageArrayBufferViewType.Float32Array;
 		case 'Float64Array': return extHostProtocol.WebviewMessageArrayBufferViewType.Float64Array;
 		case 'BigInt64Array': return extHostProtocol.WebviewMessageArrayBufferViewType.BigInt64Array;
+		consoleObservableLogger.debug(`<<< Exiting getTypedArrayType(value=${value})`);
 		case 'BigUint64Array': return extHostProtocol.WebviewMessageArrayBufferViewType.BigUint64Array;
 	}
 	return undefined;
 }
 
 export function deserializeWebviewMessage(jsonMessage: string, buffers: VSBuffer[]): { message: unknown; arrayBuffers: ArrayBuffer[] } {
+	consoleObservableLogger.debug(`>>> Entering deserializeWebviewMessage(jsonMessage=${jsonMessage},buffers=${buffers})`);
 	const arrayBuffers: ArrayBuffer[] = buffers.map(buffer => {
 		const arrayBuffer = new ArrayBuffer(buffer.byteLength);
 		const uint8Array = new Uint8Array(arrayBuffer);
@@ -114,9 +122,11 @@ export function deserializeWebviewMessage(jsonMessage: string, buffers: VSBuffer
 			}
 			return arrayBuffer;
 		}
+	consoleObservableLogger.debug(`deserializeWebviewMessage(jsonMessage=${jsonMessage},buffers=${buffers}): reviver → ${reviver}`);
 		return value;
 	};
 
 	const message = JSON.parse(jsonMessage, reviver) as unknown;
+	consoleObservableLogger.debug(`deserializeWebviewMessage(jsonMessage=${jsonMessage},buffers=${buffers}): message → ${message}`);
 	return { message, arrayBuffers };
 }

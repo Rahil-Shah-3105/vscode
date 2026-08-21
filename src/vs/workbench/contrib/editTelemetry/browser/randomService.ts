@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,11 +20,15 @@ export class RandomService implements IRandomService {
 	readonly _serviceBrand: undefined;
 
 	generateUuid(): string {
+		consoleObservableLogger.debug('>>> Entering generateUuid()');
+		consoleObservableLogger.debug('<<< Exiting generateUuid()');
 		return generateUuid();
 	}
 
 	/** Namespace should be 3 letter. */
 	generatePrefixedUuid(namespace: string): string {
+		consoleObservableLogger.debug(`>>> Entering generatePrefixedUuid(namespace=${namespace})`);
+		consoleObservableLogger.debug(`<<< Exiting generatePrefixedUuid(namespace=${namespace})`);
 		return `${namespace}-${this.generateUuid()}`;
 	}
 }

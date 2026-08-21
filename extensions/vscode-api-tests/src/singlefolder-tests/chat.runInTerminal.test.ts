@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { DeferredPromise, assertNoRpc, closeAllEditors, disposeAll } from '../utils';
 
 const isWindows = process.platform === 'win32';
@@ -14,6 +15,8 @@ const isWindows = process.platform === 'win32';
  * Extracts all text content from a LanguageModelToolResult.
  */
 function extractTextContent(result: vscode.LanguageModelToolResult): string {
+	logger.debug(`>>> Entering extractTextContent(result=${result})`);
+	logger.debug(`<<< Exiting extractTextContent(result=${result})`);
 	return result.content
 		.filter((c): c is vscode.LanguageModelTextPart => c instanceof vscode.LanguageModelTextPart)
 		.map(c => c.value)
@@ -114,6 +117,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 	let pendingOptions: RunInTerminalOptions | undefined;
 
 	function setupParticipant() {
+		logger.debug('>>> Entering setupParticipant()');
 		if (participantRegistered) {
 			return;
 		}
@@ -145,11 +149,13 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 				});
 				currentResult.complete(result);
 			} catch (e) {
+				logger.error('Exception in setupParticipant():', (e as Error).message, e);
 				currentResult.error(e);
 			}
 			return {};
 		});
 		disposables.push(participant);
+		logger.debug(`setupParticipant(): participant → ${participant}`);
 	}
 
 	async function invokeRunInTerminal(command: string, options?: RunInTerminalOptions): Promise<string>;
@@ -161,17 +167,23 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			? { timeout: optionsOrTimeout }
 			: optionsOrTimeout ?? {};
 		const resultPromise = new DeferredPromise<vscode.LanguageModelToolResult>();
+		logger.debug(`invokeRunInTerminal(command=${command},optionsOrTimeout=${optionsOrTimeout}): resultPromise → ${resultPromise}`);
 		pendingResult = resultPromise;
 		pendingCommand = command;
 		pendingOptions = opts;
 
 		let acceptConfirmationInterval: ReturnType<typeof setInterval> | undefined;
 		const acceptPendingConfirmation = async () => {
+			logger.debug(`>>> Entering invokeRunInTerminal(command=${command},optionsOrTimeout=${optionsOrTimeout})`);
 			try {
+				logger.debug('>>> Entering acceptPendingConfirmation()');
 				await vscode.commands.executeCommand('workbench.action.chat.acceptTool');
+				logger.debug('<<< Exiting acceptPendingConfirmation()');
 				await vscode.commands.executeCommand('workbench.action.chat.acceptElicitation');
 			} catch {
 				// The commands are no-ops when no confirmation is visible.
+			logger.error(`Exception in invokeRunInTerminal(command=${command},optionsOrTimeout=${optionsOrTimeout}): (no error binding)`);
+			logger.debug(`<<< Exiting invokeRunInTerminal(command=${command},optionsOrTimeout=${optionsOrTimeout})`);
 			}
 		};
 
@@ -183,6 +195,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			await vscode.commands.executeCommand('workbench.action.chat.open', { query: '@participant test' });
 
 			const result = await resultPromise.p;
+			logger.debug(`invokeRunInTerminal(command=${command},optionsOrTimeout=${optionsOrTimeout}): result → ${result}`);
 			return extractTextContent(result);
 		} finally {
 			if (acceptConfirmationInterval) {
@@ -192,6 +205,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 	}
 
 	test('tool should be registered with expected schema', async function () {
+		logger.debug(`>>> Entering test(i=${i})`);
 		this.timeout(15000);
 		// The run_in_terminal tool is registered asynchronously (it needs to
 		// resolve terminal profiles), so poll until it appears.
@@ -240,34 +254,45 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			this.timeout(60000);
 
 			const m1 = `M1_${Date.now()}`;
+			logger.debug(`skip(m1=${m1}): m1 → ${m1}`);
 			const m2 = `M2_${Date.now()}`;
+			logger.debug(`skip(m1=${m1}): m2 → ${m2}`);
 			const m3 = `M3_${Date.now()}`;
+			logger.debug(`skip(m1=${m1}): m3 → ${m3}`);
 			// Use `;` on Windows (PowerShell) since `&&` is rewritten to `;`
 			const sep = isWindows ? ';' : '&&';
+			logger.debug(`skip(m1=${m1}): sep → ${sep}`);
 			const output = await invokeRunInTerminal(`echo ${m1} ${sep} echo ${m2} ${sep} echo ${m3}`);
 
 			assert.strictEqual(output.trim(), `${m1}\n${m2}\n${m3}`);
 		});
 
 		(isWindows ? test : test.skip)('&& operators are converted to ; on PowerShell', async function () {
+			logger.debug('>>> Entering function()');
 			this.timeout(60000);
 
 			const m1 = `CHAIN_${Date.now()}_A`;
+			logger.debug(`function(): m1 → ${m1}`);
 			const m2 = `CHAIN_${Date.now()}_B`;
+			logger.debug(`function(): m2 → ${m2}`);
 			const output = await invokeRunInTerminal(`echo ${m1} && echo ${m2}`);
+			logger.debug(`function(): output → ${output}`);
 
 			// The rewriter prepends a note explaining the simplification
 			const trimmed = output.trim();
+			logger.debug(`function(): trimmed → ${trimmed}`);
 			assert.ok(trimmed.startsWith('Note: The tool simplified the command to'), `Expected rewrite note, got: ${trimmed}`);
 			assert.ok(trimmed.endsWith(`${m1}\n${m2}`), `Expected markers at end, got: ${trimmed}`);
 		});
 
 		// Flaky: #313601
 		test.skip('non-zero exit code is reported', async function () {
+			logger.debug(`>>> Entering skip(command=${command})`);
 			this.timeout(60000);
 
 			// Use a subshell so we don't kill the shared terminal
 			const command = isWindows ? 'cmd /c exit 42' : 'bash -c "exit 42"';
+			logger.debug(`skip(command=${command}): command → ${command}`);
 			const output = await invokeRunInTerminal(command);
 
 			// On Windows with shell integration, `cmd /c exit 42` may report
@@ -277,6 +302,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 				'Command produced no output\nCommand exited with code 42',
 				...(isWindows ? ['Command produced no output\nCommand exited with code 1'] : []),
 			];
+			logger.debug(`<<< Exiting skip(configuration=${configuration})`);
 			assert.ok(acceptable.includes(output.trim()), `Unexpected output: ${JSON.stringify(output.trim())}`);
 		});
 
@@ -284,7 +310,9 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			this.timeout(60000);
 
 			const marker = `SP_${Date.now()}`;
+			logger.debug(`test(marker=${marker}): marker → ${marker}`);
 			const output = await invokeRunInTerminal(`echo "${marker} hello & world"`);
+			logger.debug(`test(marker=${marker}): output → ${output}`);
 
 			assert.strictEqual(output.trim(), `${marker} hello & world`);
 		});
@@ -319,6 +347,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			this.timeout(60000);
 
 			const configuration = vscode.workspace.getConfiguration();
+			logger.debug(`skip(configuration=${configuration}): configuration → ${configuration}`);
 			await configuration.update('chat.agent.allowedNetworkDomains', ['example.com'], vscode.ConfigurationTarget.Global);
 			try {
 				const output = await invokeRunInTerminal('curl -s --max-time 5 https://example.com');
@@ -341,6 +370,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 
 			// Step 1: Write a sentinel file into the sandbox-provided $TMPDIR.
 			const writeOutput = await invokeRunInTerminal(`echo ${marker} > "$TMPDIR/${sentinelName}" && echo ${marker}`);
+			logger.debug(`skip(): writeOutput → ${writeOutput}`);
 			assert.ok(writeOutput.trim().endsWith(marker), `Unexpected output: ${JSON.stringify(writeOutput.trim())}`);
 
 			// Step 2: Retry with requestUnsandboxedExecution=true while sandbox
@@ -409,6 +439,7 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			// than requiring the entire trimmed output to equal the marker.
 			const trimmed = output.trim();
 			const lastLine = trimmed.split('\n').pop() ?? '';
+			logger.debug(`skip(marker=${marker}): lastLine → ${lastLine}`);
 			assert.strictEqual(lastLine, marker, `Unexpected output: ${JSON.stringify(trimmed)}`);
 		});
 
@@ -416,7 +447,10 @@ function extractTextContent(result: vscode.LanguageModelToolResult): string {
 			this.timeout(60000);
 
 			const marker = `SANDBOX_DOMAIN_${Date.now()}`;
+			logger.debug(`skip(marker=${marker}): marker → ${marker}`);
 			const output = await invokeRunInTerminal(`echo https://example.net >/dev/null && echo "${marker}" > /tmp/${marker}.txt && cat /tmp/${marker}.txt && rm /tmp/${marker}.txt`);
+			logger.debug(`skip(marker=${marker}): output → ${output}`);
+			logger.debug(`skip(command=${command}): output → ${output}`);
 
 			const trimmed = output.trim();
 			assert.ok(trimmed.startsWith('Note: The tool simplified the command to'), `Unexpected output: ${JSON.stringify(trimmed)}`);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ import { INotebookKernelHistoryService } from '../../common/notebookKernelServic
 export async function changeCellToKind(kind: CellKind, context: INotebookActionContext, language?: string, mime?: string): Promise<void> {
 	const { notebookEditor } = context;
 	if (!notebookEditor.hasModel()) {
+		consoleObservableLogger.debug(`>>> Entering changeCellToKind(kind=${kind},context=${context},language=${language},mime=${mime})`);
+		consoleObservableLogger.debug(`<<< Exiting changeCellToKind(kind=${kind},context=${context},language=${language},mime=${mime})`);
 		return;
 	}
 
@@ -72,6 +75,7 @@ export async function changeCellToKind(kind: CellKind, context: INotebookActionC
 			};
 		}, undefined, true);
 		const newCell = notebookEditor.cellAt(idx);
+		consoleObservableLogger.debug(`changeCellToKind(kind=${kind},context=${context},language=${language},mime=${mime}): newCell → ${newCell}`);
 		await notebookEditor.focusNotebookCell(newCell, cell.getEditState() === CellEditState.Editing ? 'editor' : 'container');
 	} else if (context.selectedCells) {
 		const selectedCells = context.selectedCells;
@@ -82,7 +86,9 @@ export async function changeCellToKind(kind: CellKind, context: INotebookActionC
 				return;
 			}
 			const text = cell.getText();
+			consoleObservableLogger.debug(`changeCellToKind(kind=${kind},context=${context},language=${language},mime=${mime}): text → ${text}`);
 			const idx = notebookEditor.getCellIndex(cell);
+			consoleObservableLogger.debug(`changeCellToKind(kind=${kind},context=${context},language=${language},mime=${mime}): idx → ${idx}`);
 
 			if (language === undefined) {
 				const availableLanguages = notebookEditor.activeKernel?.supportedLanguages ?? [];
@@ -121,18 +127,24 @@ export async function changeCellToKind(kind: CellKind, context: INotebookActionC
 }
 
 export function runDeleteAction(editor: IActiveNotebookEditor, cell: ICellViewModel) {
+	consoleObservableLogger.debug(`>>> Entering runDeleteAction(editor=${editor},cell=${cell})`);
 	const textModel = editor.textModel;
 	const selections = editor.getSelections();
+	consoleObservableLogger.debug(`runDeleteAction(editor=${editor},cell=${cell}): selections → ${selections}`);
 	const targetCellIndex = editor.getCellIndex(cell);
+	consoleObservableLogger.debug(`runDeleteAction(editor=${editor},cell=${cell}): targetCellIndex → ${targetCellIndex}`);
 	const containingSelection = selections.find(selection => selection.start <= targetCellIndex && targetCellIndex < selection.end);
+	consoleObservableLogger.debug(`runDeleteAction(editor=${editor},cell=${cell}): containingSelection → ${containingSelection}`);
 
 	const computeUndoRedo = !editor.isReadOnly || textModel.viewType === 'interactive';
+	consoleObservableLogger.debug(`runDeleteAction(editor=${editor},cell=${cell}): computeUndoRedo → ${computeUndoRedo}`);
 	if (containingSelection) {
 		const edits: ICellReplaceEdit[] = selections.reverse().map(selection => ({
 			editType: CellEditType.Replace, index: selection.start, count: selection.end - selection.start, cells: []
 		}));
 
 		const nextCellAfterContainingSelection = containingSelection.end >= editor.getLength() ? undefined : editor.cellAt(containingSelection.end);
+		consoleObservableLogger.debug(`runDeleteAction(editor=${editor},cell=${cell}): nextCellAfterContainingSelection → ${nextCellAfterContainingSelection}`);
 
 		textModel.applyEdits(edits, true, { kind: SelectionStateType.Index, focus: editor.getFocus(), selections: editor.getSelections() }, () => {
 			if (nextCellAfterContainingSelection) {
@@ -154,6 +166,7 @@ export function runDeleteAction(editor: IActiveNotebookEditor, cell: ICellViewMo
 			editType: CellEditType.Replace, index: targetCellIndex, count: 1, cells: []
 		}];
 
+		consoleObservableLogger.debug(`runDeleteAction(editor=${editor},cell=${cell}): focus → ${focus}`);
 		const finalSelections: ICellRange[] = [];
 		for (let i = 0; i < selections.length; i++) {
 			const selection = selections[i];
@@ -168,6 +181,7 @@ export function runDeleteAction(editor: IActiveNotebookEditor, cell: ICellViewMo
 		}
 
 		if (editor.cellAt(focus.start) === cell) {
+			consoleObservableLogger.debug(`<<< Exiting runDeleteAction(editor=${editor},cell=${cell})`);
 			// focus is the target, focus is also not part of any selection
 			const newFocus = focus.end === textModel.length ? { start: focus.start - 1, end: focus.end - 1 } : focus;
 
@@ -187,6 +201,7 @@ export function runDeleteAction(editor: IActiveNotebookEditor, cell: ICellViewMo
 
 export async function moveCellRange(context: INotebookActionContext, direction: 'up' | 'down'): Promise<void> {
 	if (!context.notebookEditor.hasModel()) {
+		consoleObservableLogger.debug(`>>> Entering moveCellRange(context=${context},direction=${direction})`);
 		return;
 	}
 	const editor = context.notebookEditor;
@@ -200,10 +215,13 @@ export async function moveCellRange(context: INotebookActionContext, direction: 
 
 	if (context.cell) {
 		const idx = editor.getCellIndex(context.cell);
+		consoleObservableLogger.debug(`moveCellRange(context=${context},direction=${direction}): idx → ${idx}`);
 		range = { start: idx, end: idx + 1 };
 	} else {
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`moveCellRange(context=${context},direction=${direction}): selections → ${selections}`);
 		const modelRanges = expandCellRangesWithHiddenCells(editor, selections);
+		consoleObservableLogger.debug(`moveCellRange(context=${context},direction=${direction}): modelRanges → ${modelRanges}`);
 		range = modelRanges[0];
 	}
 
@@ -247,7 +265,9 @@ export async function moveCellRange(context: INotebookActionContext, direction: 
 		const indexBelow = range.end;
 		const finalSelection = { start: range.start + 1, end: range.end + 1 };
 		const focus = editor.getFocus();
+		consoleObservableLogger.debug(`moveCellRange(context=${context},direction=${direction}): focus → ${focus}`);
 		const newFocus = cellRangeContains(range, focus) ? { start: focus.start + 1, end: focus.end + 1 } : { start: range.start + 1, end: range.start + 2 };
+		consoleObservableLogger.debug(`moveCellRange(context=${context},direction=${direction}): newFocus → ${newFocus}`);
 
 		textModel.applyEdits([
 			{
@@ -269,12 +289,14 @@ export async function moveCellRange(context: INotebookActionContext, direction: 
 
 		const focusRange = editor.getSelections()[0] ?? editor.getFocus();
 		editor.revealCellRangeInView(focusRange);
+		consoleObservableLogger.debug(`moveCellRange(context=${context},direction=${direction}): focusRange → ${focusRange}`);
 	}
 }
 
 export async function copyCellRange(context: INotebookCellActionContext, direction: 'up' | 'down'): Promise<void> {
 	const editor = context.notebookEditor;
 	if (!editor.hasModel()) {
+		consoleObservableLogger.debug(`>>> Entering copyCellRange(context=${context},direction=${direction})`);
 		return;
 	}
 
@@ -289,10 +311,12 @@ export async function copyCellRange(context: INotebookCellActionContext, directi
 	if (context.ui) {
 		const targetCell = context.cell;
 		const targetCellIndex = editor.getCellIndex(targetCell);
+		consoleObservableLogger.debug(`copyCellRange(context=${context},direction=${direction}): targetCellIndex → ${targetCellIndex}`);
 		range = { start: targetCellIndex, end: targetCellIndex + 1 };
 	} else {
 		const selections = editor.getSelections();
 		const modelRanges = expandCellRangesWithHiddenCells(editor, selections);
+		consoleObservableLogger.debug(`copyCellRange(context=${context},direction=${direction}): modelRanges → ${modelRanges}`);
 		range = modelRanges[0];
 	}
 
@@ -324,8 +348,11 @@ export async function copyCellRange(context: INotebookCellActionContext, directi
 	} else {
 		// insert down, move selections
 		const focus = editor.getFocus();
+		consoleObservableLogger.debug(`copyCellRange(context=${context},direction=${direction}): focus → ${focus}`);
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`copyCellRange(context=${context},direction=${direction}): selections → ${selections}`);
 		const newCells = cellRangesToIndexes([range]).map(index => cloneNotebookCellTextModel(editor.cellAt(index)!.model));
+		consoleObservableLogger.debug(`copyCellRange(context=${context},direction=${direction}): newCells → ${newCells}`);
 		const countDelta = newCells.length;
 		const newFocus = context.ui ? focus : { start: focus.start + countDelta, end: focus.end + countDelta };
 		const newSelections = context.ui ? selections : [{ start: range.start + countDelta, end: range.end + countDelta }];
@@ -349,12 +376,14 @@ export async function copyCellRange(context: INotebookCellActionContext, directi
 
 		const focusRange = editor.getSelections()[0] ?? editor.getFocus();
 		editor.revealCellRangeInView(focusRange);
+		consoleObservableLogger.debug(`copyCellRange(context=${context},direction=${direction}): focusRange → ${focusRange}`);
 	}
 }
 
 export async function joinSelectedCells(bulkEditService: IBulkEditService, notificationService: INotificationService, context: INotebookCellActionContext): Promise<void> {
 	const editor = context.notebookEditor;
 	if (editor.isReadOnly) {
+		consoleObservableLogger.debug(`>>> Entering joinSelectedCells(bulkEditService=${bulkEditService},notificationService=${notificationService},context=${context})`);
 		return;
 	}
 
@@ -371,16 +400,19 @@ export async function joinSelectedCells(bulkEditService: IBulkEditService, notif
 	// check if all cells are of the same kind
 	const cellKind = cells[0].cellKind;
 	const isSameKind = cells.every(cell => cell.cellKind === cellKind);
+	consoleObservableLogger.debug(`joinSelectedCells(bulkEditService=${bulkEditService},notificationService=${notificationService},context=${context}): isSameKind → ${isSameKind}`);
 	if (!isSameKind) {
 		// cannot join cells of different kinds
 		// show warning and quit
 		const message = localize('notebookActions.joinSelectedCells', "Cannot join cells of different kinds");
+		consoleObservableLogger.debug(`joinSelectedCells(bulkEditService=${bulkEditService},notificationService=${notificationService},context=${context}): message → ${message}`);
 		return notificationService.warn(message);
 	}
 
 	// merge all cells content into first cell
 	const firstCell = cells[0];
 	const insertContent = cells.map(cell => cell.getText()).join(firstCell.textBuffer.getEOL());
+	consoleObservableLogger.debug(`joinSelectedCells(bulkEditService=${bulkEditService},notificationService=${notificationService},context=${context}): insertContent → ${insertContent}`);
 	const firstSelection = editor.getSelections()[0];
 	edits.push(
 		new ResourceNotebookCellEdit(editor.textModel.uri,
@@ -399,6 +431,7 @@ export async function joinSelectedCells(bulkEditService: IBulkEditService, notif
 			}
 		)
 	);
+	consoleObservableLogger.debug(`joinSelectedCells(bulkEditService=${bulkEditService},notificationService=${notificationService},context=${context}): firstSelection → ${firstSelection}`);
 
 	for (const selection of editor.getSelections().slice(1)) {
 		edits.push(new ResourceNotebookCellEdit(editor.textModel.uri,
@@ -420,11 +453,13 @@ export async function joinSelectedCells(bulkEditService: IBulkEditService, notif
 
 export async function joinNotebookCells(editor: IActiveNotebookEditor, range: ICellRange, direction: 'above' | 'below', constraint?: CellKind): Promise<{ edits: ResourceEdit[]; cell: ICellViewModel; endFocus: ICellRange; endSelections: ICellRange[] } | null> {
 	if (editor.isReadOnly) {
+		consoleObservableLogger.debug(`>>> Entering joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint})`);
 		return null;
 	}
 
 	const textModel = editor.textModel;
 	const cells = editor.getCellsInRange(range);
+	consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): cells → ${cells}`);
 
 	if (!cells.length) {
 		return null;
@@ -448,12 +483,14 @@ export async function joinNotebookCells(editor: IActiveNotebookEditor, range: IC
 
 	if (direction === 'above') {
 		const above = editor.cellAt(range.start - 1) as CellViewModel;
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): above → ${above}`);
 		if (constraint && above.cellKind !== constraint) {
 			return null;
 		}
 
 		const insertContent = cells.map(cell => (cell.textBuffer.getEOL() ?? '') + cell.getText()).join('');
 		const aboveCellLineCount = above.textBuffer.getLineCount();
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): aboveCellLineCount → ${aboveCellLineCount}`);
 		const aboveCellLastLineEndColumn = above.textBuffer.getLineLength(aboveCellLineCount);
 
 		return {
@@ -474,17 +511,22 @@ export async function joinNotebookCells(editor: IActiveNotebookEditor, range: IC
 		};
 	} else {
 		const below = editor.cellAt(range.end) as CellViewModel;
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): below → ${below}`);
 		if (constraint && below.cellKind !== constraint) {
 			return null;
 		}
 
 		const cell = cells[0];
 		const restCells = [...cells.slice(1), below];
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): restCells → ${restCells}`);
 		const insertContent = restCells.map(cl => (cl.textBuffer.getEOL() ?? '') + cl.getText()).join('');
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): insertContent → ${insertContent}`);
 
 		const cellLineCount = cell.textBuffer.getLineCount();
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): cellLineCount → ${cellLineCount}`);
 		const cellLastLineEndColumn = cell.textBuffer.getLineLength(cellLineCount);
 
+		consoleObservableLogger.debug(`joinNotebookCells(editor=${editor},range=${range},direction=${direction},constraint=${constraint}): cellLastLineEndColumn → ${cellLastLineEndColumn}`);
 		return {
 			edits: [
 				new ResourceTextEdit(cell.uri, { range: new Range(cellLineCount, cellLastLineEndColumn + 1, cellLineCount, cellLastLineEndColumn + 1), text: insertContent }),
@@ -508,6 +550,7 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 	const editor = context.notebookEditor;
 	const textModel = editor.textModel;
 	const viewModel = editor.getViewModel() as NotebookViewModel;
+	consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): viewModel → ${viewModel}`);
 	let ret: {
 		edits: ResourceEdit[];
 		cell: ICellViewModel;
@@ -516,8 +559,10 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 	} | null = null;
 
 	if (context.ui) {
+		consoleObservableLogger.debug(`>>> Entering joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction})`);
 		const focusMode = context.cell.focusMode;
 		const cellIndex = editor.getCellIndex(context.cell);
+		consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): cellIndex → ${cellIndex}`);
 		ret = await joinNotebookCells(editor, { start: cellIndex, end: cellIndex + 1 }, direction);
 		if (!ret) {
 			return;
@@ -535,12 +580,15 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 		}
 	} else {
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): selections → ${selections}`);
 		if (!selections.length) {
 			return;
 		}
 
 		const focus = editor.getFocus();
+		consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): focus → ${focus}`);
 		const focusMode = editor.cellAt(focus.start)?.focusMode;
+		consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): focusMode → ${focusMode}`);
 
 		const edits: ResourceEdit[] = [];
 		let cell: ICellViewModel | null = null;
@@ -554,6 +602,7 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 				selection.end >= textModel.length && direction === 'below'
 				|| selection.start === 0 && direction === 'above'
 			) {
+				consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): containFocus → ${containFocus}`);
 				if (containFocus) {
 					cell = editor.cellAt(focus.start)!;
 				}
@@ -563,6 +612,7 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 			}
 
 			const singleRet = await joinNotebookCells(editor, selection, direction);
+			consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): singleRet → ${singleRet}`);
 
 			if (!singleRet) {
 				return;
@@ -596,8 +646,10 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 		viewModel.updateSelectionsState({ kind: SelectionStateType.Handle, primary: cell.handle, selections: cells.map(cell => cell.handle) });
 		editor.revealCellRangeInView(editor.getFocus());
 		const newFocusedCell = editor.cellAt(editor.getFocus().start);
+		consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): newFocusedCell → ${newFocusedCell}`);
 		if (focusMode === CellFocusMode.Editor && newFocusedCell) {
 			newFocusedCell.focusMode = CellFocusMode.Editor;
+			consoleObservableLogger.debug(`joinCellsWithSurrounds(bulkEditService=${bulkEditService},context=${context},direction=${direction}): newFocusedCell.focusMode → ${newFocusedCell.focusMode}`);
 		}
 	}
 }
@@ -605,7 +657,10 @@ export async function joinCellsWithSurrounds(bulkEditService: IBulkEditService, 
 function _splitPointsToBoundaries(splitPoints: IPosition[], textBuffer: IReadonlyTextBuffer): IPosition[] | null {
 	const boundaries: IPosition[] = [];
 	const lineCnt = textBuffer.getLineCount();
+	consoleObservableLogger.debug(`_splitPointsToBoundaries(splitPoints=${splitPoints},textBuffer=${textBuffer}): lineCnt → ${lineCnt}`);
 	const getLineLen = (lineNumber: number) => {
+		consoleObservableLogger.debug(`>>> Entering _splitPointsToBoundaries(splitPoints=${splitPoints},textBuffer=${textBuffer})`);
+		consoleObservableLogger.debug(`>>> Entering getLineLen(lineNumber=${lineNumber})`);
 		return textBuffer.getLineLength(lineNumber);
 	};
 
@@ -629,20 +684,27 @@ function _splitPointsToBoundaries(splitPoints: IPosition[], textBuffer: IReadonl
 
 	// boundaries already sorted and not empty
 	const modelStart = new Position(1, 1);
+	consoleObservableLogger.debug(`_splitPointsToBoundaries(splitPoints=${splitPoints},textBuffer=${textBuffer}): modelStart → ${modelStart}`);
 	const modelEnd = new Position(lineCnt, getLineLen(lineCnt) + 1);
+	consoleObservableLogger.debug(`_splitPointsToBoundaries(splitPoints=${splitPoints},textBuffer=${textBuffer}): modelEnd → ${modelEnd}`);
 	return [modelStart, ...boundaries, modelEnd];
 }
 
 function _pushIfAbsent(positions: IPosition[], p: IPosition) {
+	consoleObservableLogger.debug(`>>> Entering _pushIfAbsent(positions=${positions},p=${p})`);
 	const last = positions.length > 0 ? positions[positions.length - 1] : undefined;
 	if (!last || last.lineNumber !== p.lineNumber || last.column !== p.column) {
 		positions.push(p);
+		consoleObservableLogger.debug(`<<< Exiting _pushIfAbsent(positions=${positions},p=${p})`);
 	}
 }
 
 export function computeCellLinesContents(cell: ICellViewModel, splitPoints: IPosition[]): string[] | null {
 	const rangeBoundaries = _splitPointsToBoundaries(splitPoints, cell.textBuffer);
+	consoleObservableLogger.debug(`computeCellLinesContents(cell=${cell},splitPoints=${splitPoints}): rangeBoundaries → ${rangeBoundaries}`);
 	if (!rangeBoundaries) {
+		consoleObservableLogger.debug(`>>> Entering computeCellLinesContents(cell=${cell},splitPoints=${splitPoints})`);
+		consoleObservableLogger.debug(`<<< Exiting computeCellLinesContents(cell=${cell},splitPoints=${splitPoints})`);
 		return null;
 	}
 	const newLineModels: string[] = [];
@@ -721,6 +783,7 @@ export function insertCell(
 }
 
 export function insertCellAtIndex(viewModel: NotebookViewModel, index: number, source: string, language: string, type: CellKind, metadata: NotebookCellMetadata | undefined, outputs: IOutputDto[], synchronous: boolean, pushUndoStop: boolean): CellViewModel {
+	consoleObservableLogger.debug(`>>> Entering insertCellAtIndex(viewModel=${viewModel},index=${index},source=${source},language=${language},type=${type},metadata=${metadata},outputs=${outputs},synchronous=${synchronous},pushUndoStop=${pushUndoStop})`);
 	const endSelections: ISelectionState = { kind: SelectionStateType.Index, focus: { start: index, end: index + 1 }, selections: [{ start: index, end: index + 1 }] };
 	viewModel.notebookDocument.applyEdits([
 		{
@@ -739,5 +802,6 @@ export function insertCellAtIndex(viewModel: NotebookViewModel, index: number, s
 			]
 		}
 	], synchronous, { kind: SelectionStateType.Index, focus: viewModel.getFocus(), selections: viewModel.getSelections() }, () => endSelections, undefined, pushUndoStop && !viewModel.options.isReadOnly);
+	consoleObservableLogger.debug(`<<< Exiting insertCellAtIndex(viewModel=${viewModel},index=${index},source=${source},language=${language},type=${type},metadata=${metadata},outputs=${outputs},synchronous=${synchronous},pushUndoStop=${pushUndoStop})`);
 	return viewModel.cellAt(index)!;
 }

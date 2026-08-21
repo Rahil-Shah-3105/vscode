@@ -7,6 +7,7 @@ import { AbstractPolicyService, IPolicyService, PolicyDefinition, PolicyValue } 
 import { IStringDictionary } from '../../../base/common/collections.js';
 import { Throttler } from '../../../base/common/async.js';
 import type { PolicyUpdate, Watcher } from '@vscode/policy-watcher';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MutableDisposable } from '../../../base/common/lifecycle.js';
 import { ILogService } from '../../log/common/log.js';
 
@@ -28,6 +29,7 @@ export class NativePolicyService extends AbstractPolicyService implements IPolic
 		const { createWatcher } = await import('@vscode/policy-watcher');
 
 		await this.throttler.queue(() => new Promise<void>((c, e) => {
+			consoleObservableLogger.debug(`>>> Entering _updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 			try {
 				this.logService.trace(`Creating watcher for productName ${this.productName}`);
 				this.watcher.value = createWatcher(this.productName, policyDefinitions, update => {
@@ -35,8 +37,10 @@ export class NativePolicyService extends AbstractPolicyService implements IPolic
 					c();
 				});
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _updatePolicyDefinitions(policyDefinitions=${policyDefinitions}): ${(err as Error).message}`, err);
 				this.logService.error(`NativePolicyService#_updatePolicyDefinitions - Error creating watcher:`, err);
 				e(err);
+				consoleObservableLogger.debug(`<<< Exiting _updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 			}
 		}));
 	}
@@ -45,12 +49,14 @@ export class NativePolicyService extends AbstractPolicyService implements IPolic
 		this.logService.trace(`NativePolicyService#_onDidPolicyChange - Updated policy values: ${JSON.stringify(update)}`);
 
 		for (const key in update as Record<string, PolicyValue | undefined>) {
+			consoleObservableLogger.debug(`>>> Entering _onDidPolicyChange(update=${update})`);
 			const value = update[key];
 
 			if (value === undefined) {
 				this.policies.delete(key);
 			} else {
 				this.policies.set(key, value);
+			consoleObservableLogger.debug(`<<< Exiting _onDidPolicyChange(update=${update})`);
 			}
 		}
 

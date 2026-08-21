@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/sidebarpart.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize2 } from '../../../../nls.js';
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
@@ -25,10 +26,13 @@ registerAction2(class extends Action2 {
 			f1: true,
 			precondition: SideBarVisibleContext
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IWorkbenchLayoutService).setPartHidden(true, Parts.SIDEBAR_PART);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -50,7 +54,9 @@ export class FocusSideBarAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		const paneCompositeService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): paneCompositeService → ${paneCompositeService}`);
 
 		// Show side bar
 		if (!layoutService.isVisible(Parts.SIDEBAR_PART)) {
@@ -60,6 +66,7 @@ export class FocusSideBarAction extends Action2 {
 		// Focus into active viewlet
 		const viewlet = paneCompositeService.getActivePaneComposite(ViewContainerLocation.Sidebar);
 		viewlet?.focus();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewlet → ${viewlet}`);
 	}
 }
 

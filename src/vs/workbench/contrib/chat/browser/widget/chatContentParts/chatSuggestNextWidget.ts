@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action } from '../../../../../../base/common/actions.js';
 import { Emitter, Event } from '../../../../../../base/common/event.js';
 import { Disposable, DisposableStore } from '../../../../../../base/common/lifecycle.js';
@@ -54,12 +55,16 @@ export class ChatSuggestNextWidget extends Disposable {
 	}
 
 	public getCurrentMode(): IChatMode | undefined {
+		consoleObservableLogger.debug('>>> Entering getCurrentMode()');
+		consoleObservableLogger.debug('<<< Exiting getCurrentMode()');
 		return this._currentMode;
 	}
 
 	private createSuggestNextWidget(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering createSuggestNextWidget()');
 		// Reuse welcome view classes for consistent styling
 		const container = dom.$('.chat-suggest-next-widget.chat-welcome-view-suggested-prompts');
+		consoleObservableLogger.debug(`createSuggestNextWidget(): container → ${container}`);
 		container.style.display = 'none';
 
 		// Title element using welcome view class
@@ -68,21 +73,28 @@ export class ChatSuggestNextWidget extends Disposable {
 		// Container for prompt buttons
 		this.promptsContainer = container;
 
+		consoleObservableLogger.debug(`createSuggestNextWidget(): this.promptsContainer → ${this.promptsContainer}`);
+		consoleObservableLogger.debug('<<< Exiting createSuggestNextWidget()');
 		return container;
 	}
 
 	public render(mode: IChatMode): void {
 		const handoffs = mode.handOffs?.get();
+		consoleObservableLogger.debug(`render(mode=${mode}): handoffs → ${handoffs}`);
 
 		if (!handoffs || handoffs.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering render(mode=${mode})`);
 			this.hide();
+			consoleObservableLogger.debug(`<<< Exiting render(mode=${mode})`);
 			return;
 		}
 
 		this._currentMode = mode;
 
+		consoleObservableLogger.debug(`render(mode=${mode}): this._currentMode → ${this._currentMode}`);
 		// Update title with mode name: "Proceed from {Mode}"
 		const modeName = mode.name.get() || mode.label.get() || localize('chat.currentMode', 'current mode');
+		consoleObservableLogger.debug(`render(mode=${mode}): modeName → ${modeName}`);
 		this.titleElement.textContent = localize('chat.proceedFrom', 'Proceed from {0}', modeName);
 
 		// Clear existing prompt buttons (keep title which is first child)
@@ -92,6 +104,7 @@ export class ChatSuggestNextWidget extends Disposable {
 		}
 		for (const child of childrenToRemove) {
 			const disposables = this.buttonDisposables.get(child);
+			consoleObservableLogger.debug(`render(mode=${mode}): disposables → ${disposables}`);
 			if (disposables) {
 				disposables.dispose();
 				this.buttonDisposables.delete(child);
@@ -101,13 +114,16 @@ export class ChatSuggestNextWidget extends Disposable {
 
 		const isAutopilotPolicyRestricted = this.configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue === false;
 		const firstAutoSendHandoff = !isAutopilotPolicyRestricted ? handoffs.find(h => h.send) : undefined;
+		consoleObservableLogger.debug(`render(mode=${mode}): firstAutoSendHandoff → ${firstAutoSendHandoff}`);
 
 		for (const handoff of handoffs) {
 			const promptButton = this.createPromptButton(handoff);
+			consoleObservableLogger.debug(`render(mode=${mode}): promptButton → ${promptButton}`);
 			this.promptsContainer.appendChild(promptButton);
 
 			if (handoff === firstAutoSendHandoff) {
 				const autopilotButton = this.createAutopilotButton(handoff);
+				consoleObservableLogger.debug(`render(mode=${mode}): autopilotButton → ${autopilotButton}`);
 				this.promptsContainer.appendChild(autopilotButton);
 			}
 		}
@@ -118,23 +134,31 @@ export class ChatSuggestNextWidget extends Disposable {
 
 	private createPromptButton(handoff: IHandOff): HTMLElement {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): disposables → ${disposables}`);
 
 		// Capture the label to look up the current handoff at click time
 		// This ensures we get the latest handoff data (e.g., updated model from settings)
 		const handoffLabel = handoff.label;
 		const getCurrentHandoff = (): IHandOff | undefined => {
+			consoleObservableLogger.debug(`>>> Entering createPromptButton(handoff=${handoff})`);
 			const currentHandoffs = this._currentMode?.handOffs?.get();
+			consoleObservableLogger.debug('>>> Entering getCurrentHandoff()');
+			consoleObservableLogger.debug('<<< Exiting getCurrentHandoff()');
+			consoleObservableLogger.debug(`<<< Exiting createPromptButton(handoff=${handoff})`);
 			return currentHandoffs?.find(h => h.label === handoffLabel) ?? handoff;
 		};
 
 		const button = dom.$('.chat-welcome-view-suggested-prompt');
+		consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): button → ${button}`);
 		button.setAttribute('tabindex', '0');
 		button.setAttribute('role', 'button');
 		button.setAttribute('aria-label', localize('chat.suggestNext.item', '{0}', handoff.label));
 
 		const titleElement = dom.append(button, dom.$('.chat-welcome-view-suggested-prompt-title'));
+		consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): titleElement → ${titleElement}`);
 		titleElement.textContent = handoff.label;
 
+		consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): titleElement.textContent → ${titleElement.textContent}`);
 		// Optional showContinueOn behaves like send: only present if specified
 		const showContinueOn = handoff.showContinueOn ?? true;
 
@@ -142,7 +166,9 @@ export class ChatSuggestNextWidget extends Disposable {
 		// Filter to only first-party providers that support "continue in".
 		// TODO: Expand later to any agent with `canDelegate` === true.
 		const currentSessionType = this.contextKeyService.getContextKeyValue<string>(ChatContextKeys.chatSessionType.key);
+		consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): currentSessionType → ${currentSessionType}`);
 		const contributions = this.chatSessionsService.getAllChatSessionContributions();
+		consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): contributions → ${contributions}`);
 		const availableContributions = contributions.filter(c => {
 			if (!c.canDelegate) {
 				return false;
@@ -158,17 +184,21 @@ export class ChatSuggestNextWidget extends Disposable {
 			button.classList.add('chat-suggest-next-has-dropdown');
 			// Create a dropdown container that wraps separator and chevron for a larger hit area
 			const dropdownContainer = dom.append(button, dom.$('.chat-suggest-next-dropdown'));
+			consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): dropdownContainer → ${dropdownContainer}`);
 			dropdownContainer.setAttribute('tabindex', '0');
 			dropdownContainer.setAttribute('role', 'button');
 			dropdownContainer.setAttribute('aria-label', localize('chat.suggestNext.moreOptions', 'More options for {0}', handoff.label));
 			dropdownContainer.setAttribute('aria-haspopup', 'true');
 
 			const separator = dom.append(dropdownContainer, dom.$('.chat-suggest-next-separator'));
+			consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): separator → ${separator}`);
 			separator.setAttribute('aria-hidden', 'true');
 			const chevron = dom.append(dropdownContainer, dom.$('.codicon.codicon-chevron-down.dropdown-chevron'));
+			consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): chevron → ${chevron}`);
 			chevron.setAttribute('aria-hidden', 'true');
 
 			const showContextMenu = (e: MouseEvent | KeyboardEvent, anchor?: HTMLElement) => {
+				consoleObservableLogger.debug(`>>> Entering showContextMenu(e=${e},anchor=${anchor})`);
 				e.preventDefault();
 				e.stopPropagation();
 
@@ -185,6 +215,7 @@ export class ChatSuggestNextWidget extends Disposable {
 							const currentHandoff = getCurrentHandoff();
 							if (currentHandoff) {
 								this._onDidSelectPrompt.fire({ handoff: currentHandoff, agentId: contrib.name });
+								consoleObservableLogger.debug(`<<< Exiting showContextMenu(e=${e},anchor=${anchor})`);
 							}
 						}
 					);
@@ -228,6 +259,7 @@ export class ChatSuggestNextWidget extends Disposable {
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
 				const currentHandoff = getCurrentHandoff();
+				consoleObservableLogger.debug(`createPromptButton(handoff=${handoff}): currentHandoff → ${currentHandoff}`);
 				if (currentHandoff) {
 					this._onDidSelectPrompt.fire({ handoff: currentHandoff });
 				}
@@ -242,22 +274,30 @@ export class ChatSuggestNextWidget extends Disposable {
 
 	private createAutopilotButton(handoff: IHandOff): HTMLElement {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`createAutopilotButton(handoff=${handoff}): disposables → ${disposables}`);
 
 		const handoffLabel = handoff.label;
 		const getCurrentHandoff = (): IHandOff | undefined => {
+			consoleObservableLogger.debug(`>>> Entering createAutopilotButton(handoff=${handoff})`);
 			const currentHandoffs = this._currentMode?.handOffs?.get();
+			consoleObservableLogger.debug(`getCurrentHandoff(): currentHandoffs → ${currentHandoffs}`);
+			consoleObservableLogger.debug(`<<< Exiting createAutopilotButton(handoff=${handoff})`);
 			return currentHandoffs?.find(h => h.label === handoffLabel) ?? handoff;
 		};
 
 		const label = localize('chat.suggestNext.startWithAutopilot', "Start with Autopilot");
+		consoleObservableLogger.debug(`createAutopilotButton(handoff=${handoff}): label → ${label}`);
 		const button = dom.$('.chat-welcome-view-suggested-prompt');
+		consoleObservableLogger.debug(`createAutopilotButton(handoff=${handoff}): button → ${button}`);
 		button.setAttribute('tabindex', '0');
 		button.setAttribute('role', 'button');
 		button.setAttribute('aria-label', label);
 
 		const titleElement = dom.append(button, dom.$('.chat-welcome-view-suggested-prompt-title'));
+		consoleObservableLogger.debug(`createAutopilotButton(handoff=${handoff}): titleElement → ${titleElement}`);
 		titleElement.textContent = label;
 
+		consoleObservableLogger.debug(`createAutopilotButton(handoff=${handoff}): titleElement.textContent → ${titleElement.textContent}`);
 		disposables.add(dom.addDisposableListener(button, 'click', () => {
 			const currentHandoff = getCurrentHandoff();
 			if (currentHandoff) {
@@ -269,6 +309,7 @@ export class ChatSuggestNextWidget extends Disposable {
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
 				const currentHandoff = getCurrentHandoff();
+				consoleObservableLogger.debug(`createAutopilotButton(handoff=${handoff}): currentHandoff → ${currentHandoff}`);
 				if (currentHandoff) {
 					this._onDidSelectPrompt.fire({ handoff: currentHandoff, withAutopilot: true });
 				}
@@ -282,15 +323,20 @@ export class ChatSuggestNextWidget extends Disposable {
 
 	public hide(): void {
 		if (this.domNode.style.display !== 'none') {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			this._currentMode = undefined;
 			this.domNode.style.display = 'none';
+			consoleObservableLogger.debug(`hide(): this._currentMode → ${this._currentMode}`);
 			this._onDidChangeHeight.fire();
+			consoleObservableLogger.debug('<<< Exiting hide()');
 		}
 	}
 
 	public override dispose(): void {
 		// Dispose all button disposables
 		for (const disposables of this.buttonDisposables.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			disposables.dispose();
 		}
 		this.buttonDisposables.clear();

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,10 +34,12 @@ const BrowserAutoReloadOnFileChangeSettingId = 'workbench.browser.autoReloadOnFi
 
 function getFileUri(url: string): URI | undefined {
 	if (!url) {
+		consoleObservableLogger.debug(`>>> Entering getFileUri(url=${url})`);
 		return undefined;
 	}
 
 	const uri = URI.parse(url);
+	consoleObservableLogger.debug(`getFileUri(url=${url}): uri → ${uri}`);
 	return uri.scheme === Schemas.file ? uri.with({ query: null, fragment: null }) : undefined;
 }
 
@@ -73,20 +76,30 @@ export class BrowserAutoReloadWatcher extends Disposable {
 
 	setEnabled(enabled: boolean): void {
 		if (this._enabled === enabled) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
 			return;
 		}
 
 		this._enabled = enabled;
 		this._hasPendingChange = false;
+		consoleObservableLogger.debug(`setEnabled(enabled=${enabled}): this._enabled → ${this._enabled}`);
+		consoleObservableLogger.debug(`setEnabled(enabled=${enabled}): this._hasPendingChange → ${this._hasPendingChange}`);
 		this._updateWatcher();
+		consoleObservableLogger.debug(`>>> Entering setEnabled(browserId=${browserId},enabled=${enabled})`);
+		consoleObservableLogger.debug(`<<< Exiting setEnabled(browserId=${browserId},enabled=${enabled})`);
 	}
 
 	private _attachModel(model: IBrowserViewModel): void {
 		const listeners = new DisposableStore();
+		consoleObservableLogger.debug(`_attachModel(model=${model}): listeners → ${listeners}`);
 		this._modelListeners.value = listeners;
 		this._model = model;
 		listeners.add(model.onDidNavigate(() => {
+			consoleObservableLogger.debug(`>>> Entering _attachModel(model=${model})`);
+			consoleObservableLogger.debug(`_attachModel(model=${model}): this._model → ${this._model}`);
+			consoleObservableLogger.debug(`_attachModel(model=${model}): this._hasPendingChange → ${this._hasPendingChange}`);
 			this._hasPendingChange = false;
+			consoleObservableLogger.debug(`<<< Exiting _attachModel(model=${model})`);
 			this._updateWatcher();
 		}));
 		listeners.add(model.onDidChangeVisibility(() => this._reloadPendingChange()));
@@ -105,30 +118,37 @@ export class BrowserAutoReloadWatcher extends Disposable {
 
 		const model = this._model;
 		if (!this._enabled || !model) {
+			consoleObservableLogger.debug('>>> Entering _updateWatcher()');
 			return;
 		}
 
 		const uri = getFileUri(model.url);
+		consoleObservableLogger.debug(`_updateWatcher(): uri → ${uri}`);
 		if (!uri) {
 			return;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_updateWatcher(): store → ${store}`);
 		const scheduler = store.add(new RunOnceScheduler(() => {
 			this._hasPendingChange = true;
 			this._reloadPendingChange();
+			consoleObservableLogger.debug(`_updateWatcher(): this._hasPendingChange → ${this._hasPendingChange}`);
 		}, 300));
 		const watcher = store.add(this._fileService.createWatcher(uri, { recursive: false, excludes: [] }));
+		consoleObservableLogger.debug(`_updateWatcher(): scheduler → ${scheduler}`);
 		store.add(watcher.onDidChange(event => {
 			if (event.contains(uri, FileChangeType.UPDATED) || event.contains(uri, FileChangeType.ADDED)) {
 				scheduler.schedule();
 			}
 		}));
 		this._watcher.value = store;
+		consoleObservableLogger.debug(`_updateWatcher(): watcher → ${watcher}`);
 	}
 
 	private _reloadPendingChange(): void {
 		if (!this._enabled || !this._hasPendingChange || !this._model?.visible) {
+			consoleObservableLogger.debug('>>> Entering _reloadPendingChange()');
 			return;
 		}
 
@@ -152,6 +172,7 @@ export class BrowserAutoReloadService extends Disposable implements IBrowserAuto
 		@IFileService private readonly _fileService: IFileService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_browserViewWorkbenchService=${_browserViewWorkbenchService},_configurationService=${_configurationService},_fileService=${_fileService})`);
 		this._register(this._browserViewWorkbenchService.onDidChangeBrowserViews(() => this._updateBrowserViews()));
 		this._register(this._configurationService.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration(BrowserAutoReloadOnFileChangeSettingId)) {
@@ -162,6 +183,8 @@ export class BrowserAutoReloadService extends Disposable implements IBrowserAuto
 	}
 
 	isEnabled(browserId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(browserId=${browserId})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(browserId=${browserId})`);
 		return this._overrides.get(browserId) ?? this._configurationService.getValue<boolean>(BrowserAutoReloadOnFileChangeSettingId);
 	}
 
@@ -177,8 +200,10 @@ export class BrowserAutoReloadService extends Disposable implements IBrowserAuto
 
 	private _updateBrowserViews(): void {
 		const browserViews = this._browserViewWorkbenchService.getKnownBrowserViews();
+		consoleObservableLogger.debug(`_updateBrowserViews(): browserViews → ${browserViews}`);
 
 		for (const [browserId, entry] of this._watchers) {
+			consoleObservableLogger.debug('>>> Entering _updateBrowserViews()');
 			const input = browserViews.get(browserId);
 			if (input !== entry.input) {
 				entry.watcher.dispose();
@@ -193,22 +218,28 @@ export class BrowserAutoReloadService extends Disposable implements IBrowserAuto
 			if (!this._watchers.has(browserId)) {
 				const watcher = new BrowserAutoReloadWatcher(input, this.isEnabled(browserId), this._fileService);
 				this._watchers.set(browserId, { input, watcher });
+				consoleObservableLogger.debug(`_updateBrowserViews(): watcher → ${watcher}`);
 			}
 		}
 	}
 
 	private _updateDefault(): void {
 		for (const [browserId, entry] of this._watchers) {
+			consoleObservableLogger.debug('>>> Entering _updateDefault()');
 			if (!this._overrides.has(browserId)) {
 				const enabled = this.isEnabled(browserId);
+				consoleObservableLogger.debug(`_updateDefault(): enabled → ${enabled}`);
 				entry.watcher.setEnabled(enabled);
 				this._onDidChangeState.fire({ browserId, enabled });
+				consoleObservableLogger.debug('<<< Exiting _updateDefault()');
 			}
 		}
 	}
 
 	override dispose(): void {
 		for (const { watcher } of this._watchers.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			watcher.dispose();
 		}
 		this._watchers.clear();
@@ -235,10 +266,12 @@ class BrowserEditorAutoReloadContribution extends BrowserEditorContribution {
 		@IBrowserAutoReloadService private readonly _browserAutoReloadService: IBrowserAutoReloadService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_browserAutoReloadService=${_browserAutoReloadService})`);
 
 		this._register(this._browserAutoReloadService.onDidChangeState(event => {
 			if (event.browserId === this._model?.id) {
 				this._actionViewItemsUpdateScheduler.schedule();
+				consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_browserAutoReloadService=${_browserAutoReloadService})`);
 			}
 		}));
 	}
@@ -253,6 +286,8 @@ class BrowserEditorAutoReloadContribution extends BrowserEditorContribution {
 
 	override getActionViewItem(action: IAction, options: IActionViewItemOptions, instantiationService: IInstantiationService): IActionViewItem | undefined {
 		if (action.id !== BrowserViewCommandId.Reload || !(action instanceof MenuItemAction) || !this.isFile) {
+			consoleObservableLogger.debug(`>>> Entering getActionViewItem(action=${action},options=${options},instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug(`<<< Exiting getActionViewItem(action=${action},options=${options},instantiationService=${instantiationService})`);
 			return undefined;
 		}
 
@@ -289,13 +324,17 @@ class BrowserEditorAutoReloadContribution extends BrowserEditorContribution {
 		this._model = model;
 		this._onDidChangeActionViewItems.fire();
 		store.add(model.onDidNavigate(() => {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
+			consoleObservableLogger.debug(`onModelAttached(model=${model},store=${store}): this._model → ${this._model}`);
 			this._onDidChangeActionViewItems.fire();
 		}));
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._model = undefined;
 		this._onDidChangeActionViewItems.fire();
+		consoleObservableLogger.debug(`onModelDetached(): this._model → ${this._model}`);
 	}
 
 	private _getLiveReloadMenuActions(): IAction[] {
@@ -308,9 +347,11 @@ class BrowserEditorAutoReloadContribution extends BrowserEditorContribution {
 			get enabled() { return contribution.isFile; },
 			get checked() { return contribution.isLiveReloadEnabled; },
 			run: () => {
+				consoleObservableLogger.debug('>>> Entering _getLiveReloadMenuActions()');
 				const model = this._model;
 				if (model) {
 					this._browserAutoReloadService.setEnabled(model.id, !this.isLiveReloadEnabled);
+				consoleObservableLogger.debug('<<< Exiting _getLiveReloadMenuActions()');
 				}
 			},
 		};

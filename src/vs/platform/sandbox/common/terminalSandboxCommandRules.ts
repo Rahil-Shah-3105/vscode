@@ -5,6 +5,7 @@
 
 import type { OperatingSystem } from '../../../base/common/platform.js';
 import type { ITerminalSandboxCommand } from './terminalSandboxService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ITerminalSandboxCommandRuleContext {
 	readonly os: OperatingSystem;
@@ -47,6 +48,7 @@ export function matchesTerminalSandboxCommandRule<T>(command: ITerminalSandboxCo
  */
 export function getCommandSubcommand(args: readonly string[], optionsWithValue?: ReadonlySet<string>): string | undefined {
 	for (let i = 0; i < args.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering getCommandSubcommand(args=${args},optionsWithValue=${optionsWithValue})`);
 		const arg = args[i];
 		if (arg === '--') {
 			return undefined;
@@ -54,10 +56,12 @@ export function getCommandSubcommand(args: readonly string[], optionsWithValue?:
 
 		if (arg.startsWith('-')) {
 			const option = arg.includes('=') ? arg.substring(0, arg.indexOf('=')) : arg;
+			consoleObservableLogger.debug(`getCommandSubcommand(args=${args},optionsWithValue=${optionsWithValue}): option → ${option}`);
 			if (!arg.includes('=') && optionsWithValue?.has(option)) {
 				i++;
 			}
 			continue;
+		consoleObservableLogger.debug(`<<< Exiting getCommandSubcommand(args=${args},optionsWithValue=${optionsWithValue})`);
 		}
 
 		return arg.toLowerCase();

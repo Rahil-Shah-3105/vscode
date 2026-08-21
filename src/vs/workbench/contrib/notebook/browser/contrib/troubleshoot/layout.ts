@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,24 +28,32 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 
 	constructor(private readonly _notebookEditor: INotebookEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(INotebookEditor=${INotebookEditor})`);
 
 		this._register(this._notebookEditor.onDidChangeModel(() => {
 			this._update();
 		}));
 
 		this._update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(INotebookEditor=${INotebookEditor})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	toggle(): void {
+		consoleObservableLogger.debug('>>> Entering toggle()');
 		this._enabled = !this._enabled;
 		this._update();
+		consoleObservableLogger.debug(`toggle(): this._enabled → ${this._enabled}`);
 	}
 
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		this._localStore.clear();
 		this._cellDisposables.forEach(d => d.dispose());
 		this._cellDisposables = [];
 		this._removeNotebookOverlay();
+		consoleObservableLogger.debug(`_update(): this._cellDisposables → ${this._cellDisposables}`);
 
 		if (!this._notebookEditor.hasModel()) {
 			return;
@@ -55,38 +64,47 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 			this._createNotebookOverlay();
 			this._createCellOverlays();
 		}
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 
 	private _log(cell: ICellViewModel, e: any) {
+		consoleObservableLogger.debug(`>>> Entering _log(cell=${cell},e=${e})`);
 		if (this._enabled) {
 			const oldHeight = (this._notebookEditor as NotebookEditorWidget).getViewHeight(cell);
 			console.log(`cell#${cell.handle}`, e, `${oldHeight} -> ${cell.layoutInfo.totalHeight}`);
+			consoleObservableLogger.debug(`<<< Exiting _log(cell=${cell},e=${e})`);
 		}
 	}
 
 	private _createCellOverlays() {
+		consoleObservableLogger.debug('>>> Entering _createCellOverlays()');
 		if (!this._notebookEditor.hasModel()) {
 			return;
 		}
 
 		for (let i = 0; i < this._notebookEditor.getLength(); i++) {
 			const cell = this._notebookEditor.cellAt(i);
+			consoleObservableLogger.debug(`_createCellOverlays(): cell → ${cell}`);
 			this._createCellOverlay(cell, i);
 		}
 
 		// Add listener for new cells
 		this._localStore.add(this._notebookEditor.onDidChangeViewCells(e => {
 			const addedCells = e.splices.reduce((acc, [, , newCells]) => [...acc, ...newCells], [] as ICellViewModel[]);
+			consoleObservableLogger.debug(`_createCellOverlays(): addedCells → ${addedCells}`);
 			for (let i = 0; i < addedCells.length; i++) {
 				const cellIndex = this._notebookEditor.getCellIndex(addedCells[i]);
+				consoleObservableLogger.debug(`_createCellOverlays(): cellIndex → ${cellIndex}`);
 				if (cellIndex !== undefined) {
 					this._createCellOverlay(addedCells[i], cellIndex);
 				}
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting _createCellOverlays()');
 	}
 
 	private _createNotebookOverlay() {
+		consoleObservableLogger.debug('>>> Entering _createNotebookOverlay()');
 		if (!this._notebookEditor.hasModel()) {
 			return;
 		}
@@ -139,34 +157,42 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 
 		if (this._notebookOverlayDomNode) {
 			this._notebookEditor.getDomNode().appendChild(this._notebookOverlayDomNode);
+			consoleObservableLogger.debug(`_createNotebookOverlay(): this._notebookOverlayDomNode → ${this._notebookOverlayDomNode}`);
 		}
 
 		this._localStore.add(this._notebookEditor.onDidScroll(() => {
 			const scrollTop = this._notebookEditor.scrollTop;
 			const listViewTop = this._notebookEditor.getLayoutInfo().listViewOffsetTop;
+			consoleObservableLogger.debug(`_createNotebookOverlay(): listViewTop → ${listViewTop}`);
 
 			if (this._notebookOverlayDomNode) {
 				// Update label
 				// eslint-disable-next-line no-restricted-syntax
 				const labelElement = this._notebookOverlayDomNode.querySelector('div:nth-child(2)') as HTMLElement;
+				consoleObservableLogger.debug(`_createNotebookOverlay(): labelElement → ${labelElement}`);
 				if (labelElement) {
 					labelElement.textContent = `ScrollTop: ${scrollTop}px`;
+					consoleObservableLogger.debug(`_createNotebookOverlay(): labelElement.textContent → ${labelElement.textContent}`);
 					labelElement.style.top = `${listViewTop}px`;
 				}
 
 				// Update top line
 				// eslint-disable-next-line no-restricted-syntax
 				const topLineElement = this._notebookOverlayDomNode.querySelector('div:first-child') as HTMLElement;
+				consoleObservableLogger.debug(`_createNotebookOverlay(): topLineElement → ${topLineElement}`);
 				if (topLineElement) {
 					topLineElement.style.top = `${listViewTop}px`;
 				}
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting _createNotebookOverlay()');
 	}
 
 	private _createCellOverlay(cell: ICellViewModel, index: number) {
+		consoleObservableLogger.debug(`>>> Entering _createCellOverlay(cell=${cell},index=${index})`);
 		const overlayContainer = document.createElement('div');
 		overlayContainer.style.position = 'absolute';
+		consoleObservableLogger.debug(`_createCellOverlay(cell=${cell},index=${index}): overlayContainer → ${overlayContainer}`);
 		overlayContainer.style.top = '0';
 		overlayContainer.style.left = '0';
 		overlayContainer.style.width = '100%';
@@ -174,6 +200,7 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 		overlayContainer.style.pointerEvents = 'none';
 		overlayContainer.style.zIndex = '1000';
 		const topLine = document.createElement('div');
+		consoleObservableLogger.debug(`_createCellOverlay(cell=${cell},index=${index}): topLine → ${topLine}`);
 		topLine.style.position = 'absolute';
 		topLine.style.top = '0';
 		topLine.style.left = '0';
@@ -183,14 +210,18 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 		overlayContainer.appendChild(topLine);
 
 		const getLayoutInfo = () => {
+			consoleObservableLogger.debug('>>> Entering getLayoutInfo()');
 			const eol = cell.textBuffer.getEOL() === '\n' ? 'LF' : 'CRLF';
 			let scrollTop = '';
+			consoleObservableLogger.debug(`getLayoutInfo(): eol → ${eol}`);
 			if (cell.layoutInfo.layoutState > 0) {
 				scrollTop = `| AbsoluteTopOfElement: ${this._notebookEditor.getAbsoluteTopOfElement(cell)}px`;
 			}
+			consoleObservableLogger.debug(`getLayoutInfo(): scrollTop → ${scrollTop}`);
 			return `cell #${index} (handle: ${cell.handle}) ${scrollTop} | EOL: ${eol}`;
 		};
 		const label = document.createElement('div');
+		consoleObservableLogger.debug(`_createCellOverlay(cell=${cell},index=${index}): label → ${label}`);
 		label.textContent = getLayoutInfo();
 		label.style.position = 'absolute';
 		label.style.top = '0px';
@@ -218,6 +249,7 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 
 			// Update overlay when layout changes
 			const updateLayout = () => {
+				consoleObservableLogger.debug('>>> Entering updateLayout()');
 				// Update label text
 				label.textContent = getLayoutInfo();
 
@@ -226,6 +258,7 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 					this._notebookEditor.changeCellOverlays((accessor) => {
 						accessor.layoutOverlay(overlayId!);
 					});
+					consoleObservableLogger.debug('<<< Exiting updateLayout()');
 				}
 			};
 
@@ -251,24 +284,29 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 					}
 				});
 			}));
+		consoleObservableLogger.debug(`<<< Exiting _createCellOverlay(cell=${cell},index=${index})`);
 		}
 
 	}
 
 	private _removeNotebookOverlay() {
+		consoleObservableLogger.debug('>>> Entering _removeNotebookOverlay()');
 		if (this._notebookOverlayDomNode) {
 			this._notebookOverlayDomNode.remove();
 			this._notebookOverlayDomNode = undefined;
+			consoleObservableLogger.debug(`_removeNotebookOverlay(): this._notebookOverlayDomNode → ${this._notebookOverlayDomNode}`);
 		}
 	}
 
 	private _updateListener() {
+		consoleObservableLogger.debug('>>> Entering _updateListener()');
 		if (!this._notebookEditor.hasModel()) {
 			return;
 		}
 
 		for (let i = 0; i < this._notebookEditor.getLength(); i++) {
 			const cell = this._notebookEditor.cellAt(i);
+			consoleObservableLogger.debug(`_updateListener(): cell → ${cell}`);
 
 			const disposableStore = new DisposableStore();
 			this._cellDisposables.push(disposableStore);
@@ -293,8 +331,10 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 
 			// Add the overlays
 			const addedCells = e.splices.reduce((acc, [, , newCells]) => [...acc, ...newCells], [] as ICellViewModel[]);
+			consoleObservableLogger.debug(`_updateListener(): addedCells → ${addedCells}`);
 			for (let i = 0; i < addedCells.length; i++) {
 				const cellIndex = this._notebookEditor.getCellIndex(addedCells[i]);
+				consoleObservableLogger.debug(`_updateListener(): cellIndex → ${cellIndex}`);
 				if (cellIndex !== undefined) {
 					this._createCellOverlay(addedCells[i], cellIndex);
 				}
@@ -302,6 +342,7 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 		}));
 
 		const vm = this._notebookEditor.getViewModel();
+		consoleObservableLogger.debug(`_updateListener(): vm → ${vm}`);
 		let items: INotebookDeltaCellStatusBarItems[] = [];
 
 		if (this._enabled) {
@@ -315,6 +356,7 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 	private _getItemsForCells(): INotebookDeltaCellStatusBarItems[] {
 		const items: INotebookDeltaCellStatusBarItems[] = [];
 		for (let i = 0; i < this._notebookEditor.getLength(); i++) {
+			consoleObservableLogger.debug('>>> Entering _getItemsForCells()');
 			items.push({
 				handle: i,
 				items: [
@@ -331,10 +373,12 @@ export class TroubleshootController extends Disposable implements INotebookEdito
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this._cellDisposables);
 		this._removeNotebookOverlay();
 		this._localStore.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -352,13 +396,18 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const editor = getNotebookEditorFromEditorPane(editorService.activeEditorPane);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const controller = editor.getContribution<TroubleshootController>(TroubleshootController.id);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): controller → ${controller}`);
 		controller?.toggle();
 	}
 });
@@ -383,6 +432,7 @@ registerAction2(class extends Action2 {
 
 		for (let i = 0; i < editor.getLength(); i++) {
 			const cell = editor.cellAt(i);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): cell → ${cell}`);
 			console.log(`cell#${cell.handle}`, cell.layoutInfo);
 		}
 	}
@@ -400,6 +450,7 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const notebookService = accessor.get(INotebookService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notebookService → ${notebookService}`);
 		notebookService.clearEditorCache();
 	}
 });

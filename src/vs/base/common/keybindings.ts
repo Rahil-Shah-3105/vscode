@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,38 +31,53 @@ const enum BinaryKeybindingsMask {
 
 export function decodeKeybinding(keybinding: number | number[], OS: OperatingSystem): Keybinding | null {
 	if (typeof keybinding === 'number') {
+		consoleObservableLogger.debug(`>>> Entering decodeKeybinding(keybinding=${keybinding},OS=${OS})`);
 		if (keybinding === 0) {
 			return null;
 		}
 		const firstChord = (keybinding & 0x0000FFFF) >>> 0;
+		consoleObservableLogger.debug(`decodeKeybinding(keybinding=${keybinding},OS=${OS}): firstChord → ${firstChord}`);
 		const secondChord = (keybinding & 0xFFFF0000) >>> 16;
+		consoleObservableLogger.debug(`decodeKeybinding(keybinding=${keybinding},OS=${OS}): secondChord → ${secondChord}`);
 		if (secondChord !== 0) {
 			return new Keybinding([
 				createSimpleKeybinding(firstChord, OS),
 				createSimpleKeybinding(secondChord, OS)
 			]);
 		}
+		consoleObservableLogger.debug(`<<< Exiting decodeKeybinding(keybinding=${keybinding},OS=${OS})`);
 		return new Keybinding([createSimpleKeybinding(firstChord, OS)]);
 	} else {
 		const chords = [];
 		for (let i = 0; i < keybinding.length; i++) {
 			chords.push(createSimpleKeybinding(keybinding[i], OS));
 		}
+		consoleObservableLogger.debug(`>>> Entering createSimpleKeybinding(keybinding=${keybinding},OS=${OS})`);
+		consoleObservableLogger.debug(`<<< Exiting createSimpleKeybinding(keybinding=${keybinding},OS=${OS})`);
 		return new Keybinding(chords);
 	}
 }
 
 export function createSimpleKeybinding(keybinding: number, OS: OperatingSystem): KeyCodeChord {
+consoleObservableLogger.debug(`>>> Entering createSimpleKeybinding(keybinding=${keybinding},OS=${OS})`);
 
 	const ctrlCmd = (keybinding & BinaryKeybindingsMask.CtrlCmd ? true : false);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): ctrlCmd → ${ctrlCmd}`);
 	const winCtrl = (keybinding & BinaryKeybindingsMask.WinCtrl ? true : false);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): winCtrl → ${winCtrl}`);
 
 	const ctrlKey = (OS === OperatingSystem.Macintosh ? winCtrl : ctrlCmd);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): ctrlKey → ${ctrlKey}`);
 	const shiftKey = (keybinding & BinaryKeybindingsMask.Shift ? true : false);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): shiftKey → ${shiftKey}`);
 	const altKey = (keybinding & BinaryKeybindingsMask.Alt ? true : false);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): altKey → ${altKey}`);
 	const metaKey = (OS === OperatingSystem.Macintosh ? ctrlCmd : winCtrl);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): metaKey → ${metaKey}`);
 	const keyCode = (keybinding & BinaryKeybindingsMask.KeyCode);
+	consoleObservableLogger.debug(`createSimpleKeybinding(keybinding=${keybinding},OS=${OS}): keyCode → ${keyCode}`);
 
+	consoleObservableLogger.debug(`<<< Exiting createSimpleKeybinding(keybinding=${keybinding},OS=${OS})`);
 	return new KeyCodeChord(ctrlKey, shiftKey, altKey, metaKey, keyCode);
 }
 
@@ -87,6 +103,8 @@ export class KeyCodeChord implements Modifiers {
 	) { }
 
 	public equals(other: Chord): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (
 			other instanceof KeyCodeChord
 			&& this.ctrlKey === other.ctrlKey
@@ -98,14 +116,22 @@ export class KeyCodeChord implements Modifiers {
 	}
 
 	public getHashCode(): string {
+		consoleObservableLogger.debug('>>> Entering getHashCode()');
 		const ctrl = this.ctrlKey ? '1' : '0';
+		consoleObservableLogger.debug(`getHashCode(): ctrl → ${ctrl}`);
 		const shift = this.shiftKey ? '1' : '0';
+		consoleObservableLogger.debug(`getHashCode(): shift → ${shift}`);
 		const alt = this.altKey ? '1' : '0';
+		consoleObservableLogger.debug(`getHashCode(): alt → ${alt}`);
 		const meta = this.metaKey ? '1' : '0';
+		consoleObservableLogger.debug(`getHashCode(): meta → ${meta}`);
+		consoleObservableLogger.debug('<<< Exiting getHashCode()');
 		return `K${ctrl}${shift}${alt}${meta}${this.keyCode}`;
 	}
 
 	public isModifierKey(): boolean {
+		consoleObservableLogger.debug('>>> Entering isModifierKey()');
+		consoleObservableLogger.debug('<<< Exiting isModifierKey()');
 		return (
 			this.keyCode === KeyCode.Unknown
 			|| this.keyCode === KeyCode.Ctrl
@@ -116,6 +142,8 @@ export class KeyCodeChord implements Modifiers {
 	}
 
 	public toKeybinding(): Keybinding {
+		consoleObservableLogger.debug('>>> Entering toKeybinding()');
+		consoleObservableLogger.debug('<<< Exiting toKeybinding()');
 		return new Keybinding([this]);
 	}
 
@@ -123,6 +151,8 @@ export class KeyCodeChord implements Modifiers {
 	 * Does this keybinding refer to the key code of a modifier and it also has the modifier flag?
 	 */
 	public isDuplicateModifierCase(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDuplicateModifierCase()');
+		consoleObservableLogger.debug('<<< Exiting isDuplicateModifierCase()');
 		return (
 			(this.ctrlKey && this.keyCode === KeyCode.Ctrl)
 			|| (this.shiftKey && this.keyCode === KeyCode.Shift)
@@ -188,10 +218,12 @@ export class Keybinding {
 	public readonly chords: Chord[];
 
 	constructor(chords: Chord[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(chords=${chords})`);
 		if (chords.length === 0) {
 			throw illegalArgument(`chords`);
 		}
 		this.chords = chords;
+		consoleObservableLogger.debug(`constructor(chords=${chords}): this.chords → ${this.chords}`);
 	}
 
 	public getHashCode(): string {

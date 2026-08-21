@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export class EditorPaneService implements IEditorPaneService {
 	readonly onWillInstantiateEditorPane = EditorPaneDescriptor.onWillInstantiateEditorPane;
 
 	didInstantiateEditorPane(typeId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering didInstantiateEditorPane(typeId=${typeId})`);
+		consoleObservableLogger.debug(`<<< Exiting didInstantiateEditorPane(typeId=${typeId})`);
 		return EditorPaneDescriptor.didInstantiateEditorPane(typeId);
 	}
 }

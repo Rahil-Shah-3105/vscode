@@ -8,6 +8,7 @@ import { HierarchicalKind } from '../../../../base/common/hierarchicalKind.js';
 import { createCommandUri } from '../../../../base/common/htmlContent.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IActiveCodeEditor, isCodeEditor } from '../../../../editor/browser/editorBrowser.js';
 import { ICodeEditorService } from '../../../../editor/browser/services/codeEditorService.js';
 import { trimTrailingWhitespace } from '../../../../editor/common/commands/trimTrailingWhitespaceCommand.js';
@@ -42,16 +43,21 @@ export class TrimWhitespaceParticipant implements ITextFileSaveParticipant {
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@ICodeEditorService private readonly codeEditorService: ICodeEditorService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},codeEditorService=${codeEditorService})`);
 		// Nothing
 	}
 
 	async participate(model: ITextFileEditorModel, context: ITextFileSaveParticipantContext): Promise<void> {
 		if (!model.textEditorModel) {
+			consoleObservableLogger.debug(`>>> Entering participate(model=${model},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting participate(model=${model},context=${context})`);
 			return;
 		}
 
 		const trimTrailingWhitespaceOption = this.configurationService.getValue<boolean>('files.trimTrailingWhitespace', { overrideIdentifier: model.textEditorModel.getLanguageId(), resource: model.resource });
+		consoleObservableLogger.debug(`participate(model=${model},context=${context}): trimTrailingWhitespaceOption → ${trimTrailingWhitespaceOption}`);
 		const trimInRegexAndStrings = this.configurationService.getValue<boolean>('files.trimTrailingWhitespaceInRegexAndStrings', { overrideIdentifier: model.textEditorModel.getLanguageId(), resource: model.resource });
+		consoleObservableLogger.debug(`participate(model=${model},context=${context}): trimInRegexAndStrings → ${trimInRegexAndStrings}`);
 		if (trimTrailingWhitespaceOption) {
 			this.doTrimTrailingWhitespace(model.textEditorModel, context.reason === SaveReason.AUTO, trimInRegexAndStrings);
 		}
@@ -62,7 +68,9 @@ export class TrimWhitespaceParticipant implements ITextFileSaveParticipant {
 		let cursors: Position[] = [];
 
 		const editor = findEditor(model, this.codeEditorService);
+		consoleObservableLogger.debug(`doTrimTrailingWhitespace(model=${model},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings}): editor → ${editor}`);
 		if (editor) {
+			consoleObservableLogger.debug(`>>> Entering doTrimTrailingWhitespace(model=${model},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings})`);
 			// Find `prevSelection` in any case do ensure a good undo stack when pushing the edit
 			// Collect active cursors in `cursors` only if `isAutoSaved` to avoid having the cursors jump
 			prevSelection = editor.getSelections();
@@ -70,14 +78,17 @@ export class TrimWhitespaceParticipant implements ITextFileSaveParticipant {
 				cursors = prevSelection.map(s => s.getPosition());
 				const snippetsRange = SnippetController2.get(editor)?.getSessionEnclosingRange();
 				if (snippetsRange) {
+					consoleObservableLogger.debug(`doTrimTrailingWhitespace(model=${model},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings}): snippetsRange → ${snippetsRange}`);
 					for (let lineNumber = snippetsRange.startLineNumber; lineNumber <= snippetsRange.endLineNumber; lineNumber++) {
 						cursors.push(new Position(lineNumber, model.getLineMaxColumn(lineNumber)));
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting doTrimTrailingWhitespace(model=${model},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings})`);
 			}
 		}
 
 		const ops = trimTrailingWhitespace(model, cursors, trimInRegexesAndStrings);
+		consoleObservableLogger.debug(`doTrimTrailingWhitespace(model=${model},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings}): ops → ${ops}`);
 		if (!ops.length) {
 			return; // Nothing to do
 		}
@@ -90,6 +101,7 @@ function findEditor(model: ITextModel, codeEditorService: ICodeEditorService): I
 	let candidate: IActiveCodeEditor | null = null;
 
 	if (model.isAttachedToEditor()) {
+		consoleObservableLogger.debug(`>>> Entering findEditor(model=${model},codeEditorService=${codeEditorService})`);
 		for (const editor of codeEditorService.listCodeEditors()) {
 			if (editor.hasModel() && editor.getModel() === model) {
 				if (editor.hasTextFocus()) {
@@ -98,6 +110,7 @@ function findEditor(model: ITextModel, codeEditorService: ICodeEditorService): I
 
 				candidate = editor;
 			}
+		consoleObservableLogger.debug(`<<< Exiting findEditor(model=${model},codeEditorService=${codeEditorService})`);
 		}
 	}
 
@@ -125,15 +138,22 @@ export class FinalNewLineParticipant implements ITextFileSaveParticipant {
 
 	private doInsertFinalNewLine(model: ITextModel): void {
 		const lineCount = model.getLineCount();
+		consoleObservableLogger.debug(`doInsertFinalNewLine(model=${model}): lineCount → ${lineCount}`);
 		const lastLine = model.getLineContent(lineCount);
+		consoleObservableLogger.debug(`doInsertFinalNewLine(model=${model}): lastLine → ${lastLine}`);
 		const lastLineIsEmptyOrWhitespace = strings.lastNonWhitespaceIndex(lastLine) === -1;
+		consoleObservableLogger.debug(`doInsertFinalNewLine(model=${model}): lastLineIsEmptyOrWhitespace → ${lastLineIsEmptyOrWhitespace}`);
 
 		if (!lineCount || lastLineIsEmptyOrWhitespace) {
+			consoleObservableLogger.debug(`>>> Entering doInsertFinalNewLine(model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting doInsertFinalNewLine(model=${model})`);
 			return;
 		}
 
 		const edits = [EditOperation.insert(new Position(lineCount, model.getLineMaxColumn(lineCount)), model.getEOL())];
+		consoleObservableLogger.debug(`doInsertFinalNewLine(model=${model}): edits → ${edits}`);
 		const editor = findEditor(model, this.codeEditorService);
+		consoleObservableLogger.debug(`doInsertFinalNewLine(model=${model}): editor → ${editor}`);
 		if (editor) {
 			editor.executeEdits('insertFinalNewLine', edits, editor.getSelections());
 		} else {
@@ -166,27 +186,36 @@ export class TrimFinalNewLinesParticipant implements ITextFileSaveParticipant {
 	 */
 	private findLastNonEmptyLine(model: ITextModel): number {
 		for (let lineNumber = model.getLineCount(); lineNumber >= 1; lineNumber--) {
+			consoleObservableLogger.debug(`>>> Entering findLastNonEmptyLine(model=${model})`);
 			const lineLength = model.getLineLength(lineNumber);
 			if (lineLength > 0) {
 				// this line has content
+				consoleObservableLogger.debug(`findLastNonEmptyLine(model=${model}): lineLength → ${lineLength}`);
 				return lineNumber;
+			consoleObservableLogger.debug(`<<< Exiting findLastNonEmptyLine(model=${model})`);
 			}
 		}
 		// no line has content
+		consoleObservableLogger.debug(`findLastNonEmptyLine(model=${model}): lineNumber → ${lineNumber}`);
 		return 0;
 	}
 
 	private doTrimFinalNewLines(model: ITextModel, isAutoSaved: boolean): void {
 		const lineCount = model.getLineCount();
+		consoleObservableLogger.debug(`doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved}): lineCount → ${lineCount}`);
 
 		// Do not insert new line if file does not end with new line
 		if (lineCount === 1) {
+			consoleObservableLogger.debug(`>>> Entering doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved})`);
+			consoleObservableLogger.debug(`<<< Exiting doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved})`);
 			return;
 		}
 
 		let prevSelection: Selection[] = [];
 		let cannotTouchLineNumber = 0;
+		consoleObservableLogger.debug(`doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved}): cannotTouchLineNumber → ${cannotTouchLineNumber}`);
 		const editor = findEditor(model, this.codeEditorService);
+		consoleObservableLogger.debug(`doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved}): editor → ${editor}`);
 		if (editor) {
 			prevSelection = editor.getSelections();
 			if (isAutoSaved) {
@@ -200,8 +229,11 @@ export class TrimFinalNewLinesParticipant implements ITextFileSaveParticipant {
 		}
 
 		const lastNonEmptyLine = this.findLastNonEmptyLine(model);
+		consoleObservableLogger.debug(`doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved}): lastNonEmptyLine → ${lastNonEmptyLine}`);
 		const deleteFromLineNumber = Math.max(lastNonEmptyLine + 1, cannotTouchLineNumber + 1);
+		consoleObservableLogger.debug(`doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved}): deleteFromLineNumber → ${deleteFromLineNumber}`);
 		const deletionRange = model.validateRange(new Range(deleteFromLineNumber, 1, lineCount, model.getLineMaxColumn(lineCount)));
+		consoleObservableLogger.debug(`doTrimFinalNewLines(model=${model},isAutoSaved=${isAutoSaved}): deletionRange → ${deletionRange}`);
 
 		if (deletionRange.isEmpty()) {
 			return;
@@ -220,7 +252,9 @@ class FormatOnSaveParticipant implements ITextFileSaveParticipant {
 		@ICodeEditorService private readonly codeEditorService: ICodeEditorService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},codeEditorService=${codeEditorService},instantiationService=${instantiationService})`);
 		// Nothing
+		consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},codeEditorService=${codeEditorService},instantiationService=${instantiationService})`);
 	}
 
 	async participate(model: ITextFileEditorModel, context: ITextFileSaveParticipantContext, progress: IProgress<IProgressStep>, token: CancellationToken): Promise<void> {
@@ -281,26 +315,33 @@ class CodeActionOnSaveParticipant extends Disposable implements ITextFileSavePar
 		@ICodeEditorService private readonly codeEditorService: ICodeEditorService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService},hostService=${hostService},editorService=${editorService},codeEditorService=${codeEditorService})`);
 
 		this._register(this.hostService.onDidChangeFocus(() => { this.triggerCodeActionsCommand(); }));
 		this._register(this.editorService.onDidActiveEditorChange(() => { this.triggerCodeActionsCommand(); }));
+		consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService},hostService=${hostService},editorService=${editorService},codeEditorService=${codeEditorService})`);
 	}
 
 	private async triggerCodeActionsCommand() {
+		consoleObservableLogger.debug('>>> Entering triggerCodeActionsCommand()');
 		if (this.configurationService.getValue<boolean>('editor.codeActions.triggerOnFocusChange') && this.configurationService.getValue<string>('files.autoSave') === 'afterDelay') {
 			const model = this.codeEditorService.getActiveCodeEditor()?.getModel();
+			consoleObservableLogger.debug(`triggerCodeActionsCommand(): model → ${model}`);
 			if (!model) {
 				return undefined;
 			}
 
 			const settingsOverrides = { overrideIdentifier: model.getLanguageId(), resource: model.uri };
+			consoleObservableLogger.debug(`triggerCodeActionsCommand(): settingsOverrides → ${settingsOverrides}`);
 			const setting = this.configurationService.getValue<{ [kind: string]: string | boolean } | string[]>('editor.codeActionsOnSave', settingsOverrides);
+			consoleObservableLogger.debug(`triggerCodeActionsCommand(): setting → ${setting}`);
 
 			if (!setting) {
 				return undefined;
 			}
 
 			if (Array.isArray(setting)) {
+				consoleObservableLogger.debug('<<< Exiting triggerCodeActionsCommand()');
 				return undefined;
 			}
 
@@ -379,9 +420,12 @@ class CodeActionOnSaveParticipant extends Disposable implements ITextFileSavePar
 
 	private createCodeActionsOnSave(settingItems: readonly string[]): HierarchicalKind[] {
 		const kinds = settingItems.map(x => new HierarchicalKind(x));
+		consoleObservableLogger.debug(`createCodeActionsOnSave(settingItems=${settingItems}): kinds → ${kinds}`);
 
 		// Remove subsets
+		consoleObservableLogger.debug(`>>> Entering createCodeActionsOnSave(settingItems=${settingItems})`);
 		return kinds.filter(kind => {
+		consoleObservableLogger.debug(`<<< Exiting createCodeActionsOnSave(settingItems=${settingItems})`);
 			return kinds.every(otherKind => otherKind.equals(kind) || !otherKind.contains(kind));
 		});
 	}
@@ -391,6 +435,7 @@ class CodeActionOnSaveParticipant extends Disposable implements ITextFileSavePar
 		const getActionProgress = new class implements IProgress<CodeActionProvider> {
 			private _names = new Set<string>();
 			private _report(): void {
+				consoleObservableLogger.debug('>>> Entering _report()');
 				progress.report({
 					message: localize(
 						{ key: 'codeaction.get2', comment: ['[configure]({1}) is a link. Only translate `configure`. Do not change brackets and parentheses or {1}'] },
@@ -399,10 +444,13 @@ class CodeActionOnSaveParticipant extends Disposable implements ITextFileSavePar
 						createCommandUri('workbench.action.openSettings', 'editor.codeActionsOnSave').toString()
 					)
 				});
+				consoleObservableLogger.debug('<<< Exiting _report()');
 			}
 			report(provider: CodeActionProvider) {
 				if (provider.displayName && !this._names.has(provider.displayName)) {
+					consoleObservableLogger.debug(`>>> Entering report(provider=${provider})`);
 					this._names.add(provider.displayName);
+					consoleObservableLogger.debug(`<<< Exiting report(provider=${provider})`);
 					this._report();
 				}
 			}
@@ -448,16 +496,20 @@ export class SaveParticipantsContribution extends Disposable implements IWorkben
 		@ITextFileService private readonly textFileService: ITextFileService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},textFileService=${textFileService})`);
 
 		this.registerSaveParticipants();
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},textFileService=${textFileService})`);
 	}
 
 	private registerSaveParticipants(): void {
+		consoleObservableLogger.debug('>>> Entering registerSaveParticipants()');
 		this._register(this.textFileService.files.addSaveParticipant(this.instantiationService.createInstance(TrimWhitespaceParticipant)));
 		this._register(this.textFileService.files.addSaveParticipant(this.instantiationService.createInstance(CodeActionOnSaveParticipant)));
 		this._register(this.textFileService.files.addSaveParticipant(this.instantiationService.createInstance(FormatOnSaveParticipant)));
 		this._register(this.textFileService.files.addSaveParticipant(this.instantiationService.createInstance(FinalNewLineParticipant)));
 		this._register(this.textFileService.files.addSaveParticipant(this.instantiationService.createInstance(TrimFinalNewLinesParticipant)));
+		consoleObservableLogger.debug('<<< Exiting registerSaveParticipants()');
 	}
 }
 

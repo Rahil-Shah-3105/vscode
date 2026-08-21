@@ -16,6 +16,7 @@ import { Range } from '../../../common/core/range.js';
 import { IModelDecoration, ITextModel } from '../../../common/model.js';
 import { HoverAnchor, HoverAnchorType, HoverRangeAnchor, IEditorHoverParticipant, IEditorHoverRenderContext, IHoverPart, IRenderedHoverPart, IRenderedHoverParts, RenderedHoverParts } from './hoverTypes.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ILanguageFeaturesService } from '../../../common/services/languageFeatures.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
@@ -72,6 +73,7 @@ class HoverSource {
 			case HoverVerbosityAction.Increase:
 				return this.hover.canIncreaseVerbosity ?? false;
 			case HoverVerbosityAction.Decrease:
+				consoleObservableLogger.debug(`<<< Exiting supportsVerbosityAction(hoverVerbosityAction=${hoverVerbosityAction})`);
 				return this.hover.canDecreaseVerbosity ?? false;
 		}
 	}
@@ -94,31 +96,42 @@ export class MarkdownHoverParticipant implements IEditorHoverParticipant<Markdow
 	) { }
 
 	public createLoadingMessage(anchor: HoverAnchor): MarkdownHover | null {
+		consoleObservableLogger.debug(`>>> Entering createLoadingMessage(anchor=${anchor})`);
+		consoleObservableLogger.debug(`<<< Exiting createLoadingMessage(anchor=${anchor})`);
 		return new MarkdownHover(this, anchor.range, [new MarkdownString().appendText(nls.localize('modesContentHover.loading', "Loading..."))], false, 2000);
 	}
 
 	public computeSync(anchor: HoverAnchor, lineDecorations: IModelDecoration[]): MarkdownHover[] {
 		if (!this._editor.hasModel() || anchor.type !== HoverAnchorType.Range) {
+			consoleObservableLogger.debug(`>>> Entering computeSync(anchor=${anchor},lineDecorations=${lineDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting computeSync(anchor=${anchor},lineDecorations=${lineDecorations})`);
 			return [];
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): model → ${model}`);
 		const lineNumber = anchor.range.startLineNumber;
 		const maxColumn = model.getLineMaxColumn(lineNumber);
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): maxColumn → ${maxColumn}`);
 		const result: MarkdownHover[] = [];
 
 		let index = 1000;
 
 		const lineLength = model.getLineLength(lineNumber);
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): lineLength → ${lineLength}`);
 		const languageId = model.getLanguageIdAtPosition(anchor.range.startLineNumber, anchor.range.startColumn);
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): languageId → ${languageId}`);
 		const stopRenderingLineAfter = this._editor.getOption(EditorOption.stopRenderingLineAfter);
 		const maxTokenizationLineLength = this._configurationService.getValue<number>('editor.maxTokenizationLineLength', {
 			overrideIdentifier: languageId
 		});
 		const showLongLineWarning = this._editor.getOption(EditorOption.hover).showLongLineWarning;
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): stopRenderingLineAfter → ${stopRenderingLineAfter}`);
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): showLongLineWarning → ${showLongLineWarning}`);
 		let stopRenderingMessage = false;
 		if (stopRenderingLineAfter >= 0 && lineLength > stopRenderingLineAfter && anchor.range.startColumn >= stopRenderingLineAfter) {
 			stopRenderingMessage = true;
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): stopRenderingMessage → ${stopRenderingMessage}`);
 			if (showLongLineWarning) {
 				result.push(new MarkdownHover(this, anchor.range, [{
 					value: nls.localize(
@@ -144,10 +157,13 @@ export class MarkdownHoverParticipant implements IEditorHoverParticipant<Markdow
 		}
 
 		let isBeforeContent = false;
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): isBeforeContent → ${isBeforeContent}`);
 
 		for (const d of lineDecorations) {
 			const startColumn = (d.range.startLineNumber === lineNumber) ? d.range.startColumn : 1;
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): startColumn → ${startColumn}`);
 			const endColumn = (d.range.endLineNumber === lineNumber) ? d.range.endColumn : maxColumn;
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): endColumn → ${endColumn}`);
 
 			const hoverMessage = d.options.hoverMessage;
 			if (!hoverMessage || isEmptyMarkdownString(hoverMessage)) {
@@ -159,6 +175,7 @@ export class MarkdownHoverParticipant implements IEditorHoverParticipant<Markdow
 			}
 
 			const range = new Range(anchor.range.startLineNumber, startColumn, anchor.range.startLineNumber, endColumn);
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): range → ${range}`);
 			result.push(new MarkdownHover(this, range, asArray(hoverMessage), isBeforeContent, index++));
 		}
 
@@ -186,13 +203,16 @@ export class MarkdownHoverParticipant implements IEditorHoverParticipant<Markdow
 		for await (const item of hoverProviderResults) {
 			if (!isEmptyMarkdownString(item.hover.contents)) {
 				const range = item.hover.range ? Range.lift(item.hover.range) : anchor.range;
+				consoleObservableLogger.debug(`>>> Entering await(hoverProviderResults=${hoverProviderResults})`);
 				const hoverSource = new HoverSource(item.hover, item.provider, position);
+				consoleObservableLogger.debug(`await(hoverProviderResults=${hoverProviderResults}): hoverSource → ${hoverSource}`);
 				yield new MarkdownHover(this, range, item.hover.contents, false, item.ordinal, hoverSource);
 			}
 		}
 	}
 
 	public renderHoverParts(context: IEditorHoverRenderContext, hoverParts: MarkdownHover[]): IRenderedHoverParts<MarkdownHover> {
+		consoleObservableLogger.debug(`>>> Entering renderHoverParts(context=${context},hoverParts=${hoverParts})`);
 		this._renderedHoverParts = new MarkdownRenderedHoverParts(
 			hoverParts,
 			context.fragment,
@@ -205,22 +225,31 @@ export class MarkdownHoverParticipant implements IEditorHoverParticipant<Markdow
 			this._markdownRendererService,
 			context.onContentsChanged
 		);
+		consoleObservableLogger.debug(`<<< Exiting renderHoverParts(context=${context},hoverParts=${hoverParts})`);
 		return this._renderedHoverParts;
 	}
 
 	public handleScroll(e: ScrollEvent): void {
+		consoleObservableLogger.debug(`>>> Entering handleScroll(e=${e})`);
 		this._renderedHoverParts?.handleScroll(e);
+		consoleObservableLogger.debug(`<<< Exiting handleScroll(e=${e})`);
 	}
 
 	public getAccessibleContent(hoverPart: MarkdownHover): string {
+		consoleObservableLogger.debug(`>>> Entering getAccessibleContent(hoverPart=${hoverPart})`);
+		consoleObservableLogger.debug(`<<< Exiting getAccessibleContent(hoverPart=${hoverPart})`);
 		return this._renderedHoverParts?.getAccessibleContent(hoverPart) ?? '';
 	}
 
 	public doesMarkdownHoverAtIndexSupportVerbosityAction(index: number, action: HoverVerbosityAction): boolean {
+		consoleObservableLogger.debug(`>>> Entering doesMarkdownHoverAtIndexSupportVerbosityAction(index=${index},action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting doesMarkdownHoverAtIndexSupportVerbosityAction(index=${index},action=${action})`);
 		return this._renderedHoverParts?.doesMarkdownHoverAtIndexSupportVerbosityAction(index, action) ?? false;
 	}
 
 	public updateMarkdownHoverVerbosityLevel(action: HoverVerbosityAction, index: number): Promise<{ hoverPart: MarkdownHover; hoverElement: HTMLElement } | undefined> {
+		consoleObservableLogger.debug(`>>> Entering updateMarkdownHoverVerbosityLevel(action=${action},index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting updateMarkdownHoverVerbosityLevel(action=${action},index=${index})`);
 		return Promise.resolve(this._renderedHoverParts?.updateMarkdownHoverPartVerbosityLevel(action, index));
 	}
 }
@@ -239,7 +268,9 @@ class RenderedMarkdownHoverPart implements IRenderedHoverPart<MarkdownHover> {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -263,6 +294,7 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 		private readonly _markdownRendererService: IMarkdownRendererService,
 		private readonly _onFinishedRendering: () => void,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(hoverParts=${hoverParts},hoverPartsContainer=${hoverPartsContainer},_hoverParticipant=${_hoverParticipant},_editor=${_editor},_commandService=${_commandService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_configurationService=${_configurationService},_markdownRendererService=${_markdownRendererService},_onFinishedRendering=${_onFinishedRendering})`);
 		this.renderedHoverParts = this._renderHoverParts(hoverParts, hoverPartsContainer, this._onFinishedRendering);
 		this._disposables.add(toDisposable(() => {
 			this.renderedHoverParts.forEach(renderedHoverPart => {
@@ -271,6 +303,7 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 			this._ongoingHoverOperations.forEach(operation => {
 				operation.tokenSource.dispose(true);
 			});
+			consoleObservableLogger.debug(`<<< Exiting constructor(hoverParts=${hoverParts},hoverPartsContainer=${hoverPartsContainer},_hoverParticipant=${_hoverParticipant},_editor=${_editor},_commandService=${_commandService},_keybindingService=${_keybindingService},_hoverService=${_hoverService},_configurationService=${_configurationService},_markdownRendererService=${_markdownRendererService},_onFinishedRendering=${_onFinishedRendering})`);
 		}));
 	}
 
@@ -280,6 +313,7 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 		onFinishedRendering: () => void,
 	): RenderedMarkdownHoverPart[] {
 		hoverParts.sort(compareBy(hover => hover.ordinal, numberComparator));
+		consoleObservableLogger.debug(`>>> Entering _renderHoverParts(hoverParts=${hoverParts},hoverPartsContainer=${hoverPartsContainer},onFinishedRendering=${onFinishedRendering})`);
 		return hoverParts.map(hoverPart => {
 			const renderedHoverPart = this._renderHoverPart(hoverPart, onFinishedRendering);
 			hoverPartsContainer.appendChild(renderedHoverPart.hoverElement);
@@ -293,25 +327,33 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 	): RenderedMarkdownHoverPart {
 
 		const renderedMarkdownPart = this._renderMarkdownHover(hoverPart, onFinishedRendering);
+		consoleObservableLogger.debug(`_renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering}): renderedMarkdownPart → ${renderedMarkdownPart}`);
 		const renderedMarkdownElement = renderedMarkdownPart.hoverElement;
 		const hoverSource = hoverPart.source;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering}): disposables → ${disposables}`);
 		disposables.add(renderedMarkdownPart);
 
 		if (!hoverSource) {
+			consoleObservableLogger.debug(`>>> Entering _renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering})`);
 			return new RenderedMarkdownHoverPart(hoverPart, renderedMarkdownElement, disposables);
 		}
 
 		const canIncreaseVerbosity = hoverSource.supportsVerbosityAction(HoverVerbosityAction.Increase);
+		consoleObservableLogger.debug(`_renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering}): canIncreaseVerbosity → ${canIncreaseVerbosity}`);
 		const canDecreaseVerbosity = hoverSource.supportsVerbosityAction(HoverVerbosityAction.Decrease);
+		consoleObservableLogger.debug(`_renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering}): canDecreaseVerbosity → ${canDecreaseVerbosity}`);
 
 		if (!canIncreaseVerbosity && !canDecreaseVerbosity) {
 			return new RenderedMarkdownHoverPart(hoverPart, renderedMarkdownElement, disposables);
 		}
 
 		const actionsContainer = $('div.verbosity-actions');
+		consoleObservableLogger.debug(`_renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering}): actionsContainer → ${actionsContainer}`);
 		renderedMarkdownElement.prepend(actionsContainer);
 		const actionsContainerInner = $('div.verbosity-actions-inner');
+		consoleObservableLogger.debug(`_renderHoverPart(hoverPart=${hoverPart},onFinishedRendering=${onFinishedRendering}): actionsContainerInner → ${actionsContainerInner}`);
 		actionsContainer.append(actionsContainerInner);
 		disposables.add(this._renderHoverExpansionAction(actionsContainerInner, HoverVerbosityAction.Increase, canIncreaseVerbosity));
 		disposables.add(this._renderHoverExpansionAction(actionsContainerInner, HoverVerbosityAction.Decrease, canDecreaseVerbosity));
@@ -322,24 +364,32 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 		markdownHover: MarkdownHover,
 		onFinishedRendering: () => void
 	): IRenderedHoverPart<MarkdownHover> {
+		consoleObservableLogger.debug(`>>> Entering _renderMarkdownHover(markdownHover=${markdownHover},onFinishedRendering=${onFinishedRendering})`);
 		const renderedMarkdownHover = renderMarkdown(
 			this._editor,
 			markdownHover,
 			this._markdownRendererService,
 			onFinishedRendering,
 		);
+		consoleObservableLogger.debug(`<<< Exiting _renderMarkdownHover(markdownHover=${markdownHover},onFinishedRendering=${onFinishedRendering})`);
 		return renderedMarkdownHover;
 	}
 
 	private _renderHoverExpansionAction(container: HTMLElement, action: HoverVerbosityAction, actionEnabled: boolean): DisposableStore {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_renderHoverExpansionAction(container=${container},action=${action},actionEnabled=${actionEnabled}): store → ${store}`);
 		const isActionIncrease = action === HoverVerbosityAction.Increase;
 		const actionElement = dom.append(container, $(ThemeIcon.asCSSSelector(isActionIncrease ? increaseHoverVerbosityIcon : decreaseHoverVerbosityIcon)));
+		consoleObservableLogger.debug(`_renderHoverExpansionAction(container=${container},action=${action},actionEnabled=${actionEnabled}): actionElement → ${actionElement}`);
 		actionElement.tabIndex = 0;
 		const hoverDelegate = store.add(new WorkbenchHoverDelegate('mouse', undefined, { target: container, position: { hoverPosition: HoverPosition.LEFT } }, this._configurationService, this._hoverService));
+		consoleObservableLogger.debug(`_renderHoverExpansionAction(container=${container},action=${action},actionEnabled=${actionEnabled}): hoverDelegate → ${hoverDelegate}`);
+		consoleObservableLogger.debug(`_renderHoverExpansionAction(container=${container},action=${action},actionEnabled=${actionEnabled}): actionElement.tabIndex → ${actionElement.tabIndex}`);
 		store.add(this._hoverService.setupManagedHover(hoverDelegate, actionElement, labelForHoverVerbosityAction(this._keybindingService, action)));
 		if (!actionEnabled) {
+			consoleObservableLogger.debug(`>>> Entering _renderHoverExpansionAction(container=${container},action=${action},actionEnabled=${actionEnabled})`);
 			actionElement.classList.add('disabled');
+			consoleObservableLogger.debug(`<<< Exiting _renderHoverExpansionAction(container=${container},action=${action},actionEnabled=${actionEnabled})`);
 			return store;
 		}
 		actionElement.classList.add('enabled');
@@ -374,19 +424,25 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 
 	public async updateMarkdownHoverPartVerbosityLevel(action: HoverVerbosityAction, index: number): Promise<{ hoverPart: MarkdownHover; hoverElement: HTMLElement } | undefined> {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index})`);
 			return undefined;
 		}
 		const hoverRenderedPart = this._getRenderedHoverPartAtIndex(index);
+		consoleObservableLogger.debug(`updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index}): hoverRenderedPart → ${hoverRenderedPart}`);
 		const hoverSource = hoverRenderedPart?.hoverPart.source;
 		if (!hoverRenderedPart || !hoverSource?.supportsVerbosityAction(action)) {
 			return undefined;
 		}
 		const newHover = await this._fetchHover(hoverSource, model, action);
+		consoleObservableLogger.debug(`updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index}): newHover → ${newHover}`);
 		if (!newHover) {
 			return undefined;
 		}
 		const newHoverSource = new HoverSource(newHover, hoverSource.hoverProvider, hoverSource.hoverPosition);
+		consoleObservableLogger.debug(`updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index}): newHoverSource → ${newHoverSource}`);
 		const initialHoverPart = hoverRenderedPart.hoverPart;
 		const newHoverPart = new MarkdownHover(
 			this._hoverParticipant,
@@ -397,6 +453,8 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 			newHoverSource
 		);
 		const newHoverRenderedPart = this._updateRenderedHoverPart(index, newHoverPart);
+		consoleObservableLogger.debug(`updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index}): newHoverPart → ${newHoverPart}`);
+		consoleObservableLogger.debug(`updateMarkdownHoverPartVerbosityLevel(action=${action},index=${index}): newHoverRenderedPart → ${newHoverRenderedPart}`);
 		if (!newHoverRenderedPart) {
 			return undefined;
 		}
@@ -417,6 +475,7 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 		}
 		const hoverElementInnerText = renderedHoverPart.hoverElement.innerText;
 		const accessibleContent = hoverElementInnerText.replace(/[^\S\n\r]+/gu, ' ');
+		consoleObservableLogger.debug(`getAccessibleContent(hoverPart=${hoverPart}): accessibleContent → ${accessibleContent}`);
 		return accessibleContent;
 	}
 
@@ -433,8 +492,12 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 		let verbosityDelta = action === HoverVerbosityAction.Increase ? 1 : -1;
 		const provider = hoverSource.hoverProvider;
 		const ongoingHoverOperation = this._ongoingHoverOperations.get(provider);
+		consoleObservableLogger.debug(`_fetchHover(hoverSource=${hoverSource},model=${model},action=${action}): ongoingHoverOperation → ${ongoingHoverOperation}`);
 		if (ongoingHoverOperation) {
+			consoleObservableLogger.debug(`>>> Entering _fetchHover(hoverSource=${hoverSource},model=${model},action=${action})`);
 			ongoingHoverOperation.tokenSource.cancel();
+			consoleObservableLogger.error(`Exception in _fetchHover(hoverSource=${hoverSource},model=${model},action=${action}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _fetchHover(hoverSource=${hoverSource},model=${model},action=${action})`);
 			verbosityDelta += ongoingHoverOperation.verbosityDelta;
 		}
 		const tokenSource = new CancellationTokenSource();
@@ -453,13 +516,17 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 
 	private _updateRenderedHoverPart(index: number, hoverPart: MarkdownHover): RenderedMarkdownHoverPart | undefined {
 		if (index >= this.renderedHoverParts.length || index < 0) {
+			consoleObservableLogger.debug(`>>> Entering _updateRenderedHoverPart(index=${index},hoverPart=${hoverPart})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateRenderedHoverPart(index=${index},hoverPart=${hoverPart})`);
 			return undefined;
 		}
 		const renderedHoverPart = this._renderHoverPart(hoverPart, this._onFinishedRendering);
+		consoleObservableLogger.debug(`_updateRenderedHoverPart(index=${index},hoverPart=${hoverPart}): renderedHoverPart → ${renderedHoverPart}`);
 		const currentRenderedHoverPart = this.renderedHoverParts[index];
 		const currentRenderedMarkdown = currentRenderedHoverPart.hoverElement;
 		const renderedMarkdown = renderedHoverPart.hoverElement;
 		const renderedChildrenElements = Array.from(renderedMarkdown.children);
+		consoleObservableLogger.debug(`_updateRenderedHoverPart(index=${index},hoverPart=${hoverPart}): renderedChildrenElements → ${renderedChildrenElements}`);
 		currentRenderedMarkdown.replaceChildren(...renderedChildrenElements);
 		const newRenderedHoverPart = new RenderedMarkdownHoverPart(
 			hoverPart,
@@ -468,11 +535,14 @@ class MarkdownRenderedHoverParts implements IRenderedHoverParts<MarkdownHover> {
 			renderedHoverPart.actionsContainer
 		);
 		currentRenderedHoverPart.dispose();
+		consoleObservableLogger.debug(`_updateRenderedHoverPart(index=${index},hoverPart=${hoverPart}): newRenderedHoverPart → ${newRenderedHoverPart}`);
 		this.renderedHoverParts[index] = newRenderedHoverPart;
 		return newRenderedHoverPart;
 	}
 
 	private _getRenderedHoverPartAtIndex(index: number): RenderedMarkdownHoverPart | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getRenderedHoverPartAtIndex(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting _getRenderedHoverPartAtIndex(index=${index})`);
 		return this.renderedHoverParts[index];
 	}
 
@@ -545,6 +615,7 @@ export function labelForHoverVerbosityAction(keybindingService: IKeybindingServi
 		case HoverVerbosityAction.Increase:
 			return keybindingService.appendKeybinding(nls.localize('increaseVerbosity', "Increase Hover Verbosity"), INCREASE_HOVER_VERBOSITY_ACTION_ID);
 		case HoverVerbosityAction.Decrease:
+			consoleObservableLogger.debug(`<<< Exiting labelForHoverVerbosityAction(keybindingService=${keybindingService},action=${action})`);
 			return keybindingService.appendKeybinding(nls.localize('decreaseVerbosity', "Decrease Hover Verbosity"), DECREASE_HOVER_VERBOSITY_ACTION_ID);
 	}
 }

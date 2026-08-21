@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ import { Point } from '../common/core/2d/point.js';
  * Returns a facade for the code editor that provides observables for various states/events.
 */
 export function observableCodeEditor(editor: ICodeEditor): ObservableCodeEditor {
+	consoleObservableLogger.debug(`>>> Entering observableCodeEditor(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting observableCodeEditor(editor=${editor})`);
 	return ObservableCodeEditor.get(editor);
 }
 
@@ -32,16 +35,20 @@ export class ObservableCodeEditor extends Disposable {
 	*/
 	public static get(editor: ICodeEditor): ObservableCodeEditor {
 		let result = ObservableCodeEditor._map.get(editor);
+		consoleObservableLogger.debug(`get(editor=${editor}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
 			result = new ObservableCodeEditor(editor);
 			ObservableCodeEditor._map.set(editor, result);
 			const d = editor.onDidDispose(() => {
 				const item = ObservableCodeEditor._map.get(editor);
+				consoleObservableLogger.debug(`get(editor=${editor}): item → ${item}`);
 				if (item) {
 					ObservableCodeEditor._map.delete(editor);
 					item.dispose();
 					d.dispose();
 				}
+			consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 			});
 		}
 		return result;
@@ -53,7 +60,9 @@ export class ObservableCodeEditor extends Disposable {
 	private _beginUpdate(): void {
 		this._updateCounter++;
 		if (this._updateCounter === 1) {
+			consoleObservableLogger.debug('>>> Entering _beginUpdate()');
 			this._currentTransaction = new TransactionImpl(() => {
+				consoleObservableLogger.debug('<<< Exiting _beginUpdate()');
 				/** @description Update editor state */
 			});
 		}
@@ -62,19 +71,24 @@ export class ObservableCodeEditor extends Disposable {
 	private _endUpdate(): void {
 		this._updateCounter--;
 		if (this._updateCounter === 0) {
+			consoleObservableLogger.debug('>>> Entering _endUpdate()');
 			const t = this._currentTransaction!;
 			this._currentTransaction = undefined;
 			t.finish();
+			consoleObservableLogger.debug(`_endUpdate(): this._currentTransaction → ${this._currentTransaction}`);
 		}
 	}
 
 	private constructor(public readonly editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this._updateCounter = 0;
 		this._currentTransaction = undefined;
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._updateCounter → ${this._updateCounter}`);
 		this._model = observableValue(this, this.editor.getModel());
 		this.model = this._model;
 		this.isReadonly = observableFromEventOpts({ owner: this, getTransaction: () => this._currentTransaction }, this.editor.onDidChangeConfiguration, () => this.editor.getOption(EditorOption.readOnly));
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._currentTransaction → ${this._currentTransaction}`);
 		this._versionId = observableValueOpts<number | null, IModelContentChangedEvent | undefined>({ owner: this, lazy: true }, this.editor.getModel()?.getVersionId() ?? null);
 		this.versionId = this._versionId;
 		this._selections = observableValueOpts<Selection[] | null, ICursorSelectionChangedEvent | undefined>(
@@ -87,12 +101,16 @@ export class ObservableCodeEditor extends Disposable {
 			reader => this.selections.read(reader)?.map(s => s.getStartPosition()) ?? null
 		);
 		this.isFocused = observableFromEventOpts({ owner: this, getTransaction: () => this._currentTransaction }, e => {
+			consoleObservableLogger.debug(`constructor(editor=${editor}): this.model → ${this.model}`);
+			consoleObservableLogger.debug(`constructor(editor=${editor}): this.versionId → ${this.versionId}`);
 			const d1 = this.editor.onDidFocusEditorWidget(e);
 			const d2 = this.editor.onDidBlurEditorWidget(e);
 			return {
 				dispose() {
+					consoleObservableLogger.debug('>>> Entering dispose()');
 					d1.dispose();
 					d2.dispose();
+					consoleObservableLogger.debug('<<< Exiting dispose()');
 				}
 			};
 		}, () => this.editor.hasWidgetFocus());
@@ -244,6 +262,7 @@ export class ObservableCodeEditor extends Disposable {
 	}
 
 	private _forceUpdate(): void {
+		consoleObservableLogger.debug('>>> Entering _forceUpdate()');
 		this._beginUpdate();
 		try {
 			this._model.set(this.editor.getModel(), this._currentTransaction);
@@ -252,6 +271,7 @@ export class ObservableCodeEditor extends Disposable {
 		} finally {
 			this._endUpdate();
 		}
+		consoleObservableLogger.debug('<<< Exiting _forceUpdate()');
 	}
 
 	private readonly _model;
@@ -300,6 +320,8 @@ export class ObservableCodeEditor extends Disposable {
 	public readonly domNode;
 
 	public getOption<T extends EditorOption>(id: T, debugLocation = DebugLocation.ofCaller()): IObservable<FindComputedEditorOptionValueById<T>> {
+		consoleObservableLogger.debug(`>>> Entering getOption(id=${id},debugLocation=${debugLocation})`);
+		consoleObservableLogger.debug(`<<< Exiting getOption(id=${id},debugLocation=${debugLocation})`);
 		return observableFromEvent(this, cb => this.editor.onDidChangeConfiguration(e => {
 			if (e.hasChanged(id)) { cb(undefined); }
 		}), () => this.editor.getOption(id), debugLocation);
@@ -308,9 +330,13 @@ export class ObservableCodeEditor extends Disposable {
 	public setDecorations(decorations: IObservable<IModelDeltaDecoration[]>): IDisposable {
 		const d = new DisposableStore();
 		const decorationsCollection = this.editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`setDecorations(decorations=${decorations}): decorationsCollection → ${decorationsCollection}`);
 		d.add(autorunOpts({ owner: this, debugName: () => `Apply decorations from ${decorations.debugName}` }, reader => {
+			consoleObservableLogger.debug(`>>> Entering setDecorations(decorations=${decorations})`);
 			const d = decorations.read(reader);
 			decorationsCollection.set(d);
+			consoleObservableLogger.debug(`<<< Exiting setDecorations(decorations=${decorations})`);
+			consoleObservableLogger.debug(`setDecorations(decorations=${decorations}): d → ${d}`);
 		}));
 		d.add({
 			dispose: () => {
@@ -324,6 +350,7 @@ export class ObservableCodeEditor extends Disposable {
 
 	public createOverlayWidget(widget: IObservableOverlayWidget): IDisposable {
 		const overlayWidgetId = 'observableOverlayWidget' + (this._widgetCounter++);
+		consoleObservableLogger.debug(`createOverlayWidget(widget=${widget}): overlayWidgetId → ${overlayWidgetId}`);
 		const w: IOverlayWidget = {
 			getDomNode: () => widget.domNode,
 			getPosition: () => widget.position.get(),
@@ -332,6 +359,7 @@ export class ObservableCodeEditor extends Disposable {
 			getMinContentWidthInPx: () => widget.minContentWidthInPx.get(),
 		};
 		this.editor.addOverlayWidget(w);
+		consoleObservableLogger.debug(`>>> Entering createOverlayWidget(widget=${widget})`);
 		const d = autorun(reader => {
 			widget.position.read(reader);
 			widget.minContentWidthInPx.read(reader);
@@ -341,10 +369,12 @@ export class ObservableCodeEditor extends Disposable {
 			d.dispose();
 			this.editor.removeOverlayWidget(w);
 		});
+		consoleObservableLogger.debug(`<<< Exiting createOverlayWidget(widget=${widget})`);
 	}
 
 	public createContentWidget(widget: IObservableContentWidget): IDisposable {
 		const contentWidgetId = 'observableContentWidget' + (this._widgetCounter++);
+		consoleObservableLogger.debug(`createContentWidget(widget=${widget}): contentWidgetId → ${contentWidgetId}`);
 		const w: IContentWidget = {
 			getDomNode: () => widget.domNode,
 			getPosition: () => widget.position.get(),
@@ -352,6 +382,7 @@ export class ObservableCodeEditor extends Disposable {
 			allowEditorOverflow: widget.allowEditorOverflow,
 		};
 		this.editor.addContentWidget(w);
+		consoleObservableLogger.debug(`>>> Entering createContentWidget(widget=${widget})`);
 		const d = autorun(reader => {
 			widget.position.read(reader);
 			this.editor.layoutContentWidget(w);
@@ -360,12 +391,15 @@ export class ObservableCodeEditor extends Disposable {
 			d.dispose();
 			this.editor.removeContentWidget(w);
 		});
+		consoleObservableLogger.debug(`<<< Exiting createContentWidget(widget=${widget})`);
 	}
 
 	public observeLineOffsetRange(lineRange: IObservable<LineRange>, store: DisposableStore): IObservable<OffsetRange> {
 		const start = this.observePosition(lineRange.map(r => new Position(r.startLineNumber, 1)), store);
 		const end = this.observePosition(lineRange.map(r => new Position(r.endLineNumberExclusive + 1, 1)), store);
+		consoleObservableLogger.debug(`observeLineOffsetRange(lineRange=${lineRange},store=${store}): end → ${end}`);
 
+		consoleObservableLogger.debug(`>>> Entering observeLineOffsetRange(lineRange=${lineRange},store=${store})`);
 		return derived(reader => {
 			start.read(reader);
 			end.read(reader);
@@ -391,10 +425,14 @@ export class ObservableCodeEditor extends Disposable {
 		this.value.read(reader);
 
 		let offset = this.editor.getOffsetForColumn(position.lineNumber, position.column);
+		consoleObservableLogger.debug(`getLeftOfPosition(position=${position},reader=${reader}): offset → ${offset}`);
 		if (offset === -1) {
+			consoleObservableLogger.debug(`>>> Entering getLeftOfPosition(position=${position},reader=${reader})`);
 			// approximation
 			const typicalHalfwidthCharacterWidth = this.editor.getOption(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+			consoleObservableLogger.debug(`getLeftOfPosition(position=${position},reader=${reader}): typicalHalfwidthCharacterWidth → ${typicalHalfwidthCharacterWidth}`);
 			const approximation = position.column * typicalHalfwidthCharacterWidth;
+			consoleObservableLogger.debug(`<<< Exiting getLeftOfPosition(position=${position},reader=${reader})`);
 			offset = approximation;
 		}
 		return offset;
@@ -402,12 +440,18 @@ export class ObservableCodeEditor extends Disposable {
 
 	public observePosition(position: IObservable<Position | null>, store: DisposableStore): IObservable<Point | null> {
 		let pos = position.get();
+		consoleObservableLogger.debug(`observePosition(position=${position},store=${store}): pos → ${pos}`);
 		const result = observableValueOpts<Point | null>({ owner: this, debugName: () => `topLeftOfPosition${pos?.toString()}`, equalsFn: equalsIfDefinedC(Point.equals) }, new Point(0, 0));
+		consoleObservableLogger.debug(`observePosition(position=${position},store=${store}): result → ${result}`);
 		const contentWidgetId = `observablePositionWidget` + (this._widgetCounter++);
+		consoleObservableLogger.debug(`observePosition(position=${position},store=${store}): contentWidgetId → ${contentWidgetId}`);
 		const domNode = document.createElement('div');
+		consoleObservableLogger.debug(`observePosition(position=${position},store=${store}): domNode → ${domNode}`);
 		const w: IContentWidget = {
 			getDomNode: () => domNode,
 			getPosition: () => {
+				consoleObservableLogger.debug(`>>> Entering observePosition(position=${position},store=${store})`);
+				consoleObservableLogger.debug(`<<< Exiting observePosition(position=${position},store=${store})`);
 				return pos ? { preference: [ContentWidgetPositionPreference.EXACT], position: position.get() } : null;
 			},
 			getId: () => contentWidgetId,
@@ -415,6 +459,7 @@ export class ObservableCodeEditor extends Disposable {
 			useDisplayNone: true,
 			afterRender: (position, coordinate) => {
 				const model = this._model.get();
+				consoleObservableLogger.debug(`observePosition(position=${position},store=${store}): model → ${model}`);
 				if (model && pos && pos.lineNumber > model.getLineCount()) {
 					// the position is after the last line
 					result.set(new Point(0, this.editor.getBottomForLineNumber(model.getLineCount()) - this.scrollTop.get()), undefined);
@@ -438,8 +483,10 @@ export class ObservableCodeEditor extends Disposable {
 
 	isTargetHovered(predicate: (target: IEditorMouseEvent) => boolean, store: DisposableStore): IObservable<boolean> {
 		const isHovered = observableValue('isInjectedTextHovered', false);
+		consoleObservableLogger.debug(`isTargetHovered(predicate=${predicate},store=${store}): isHovered → ${isHovered}`);
 		store.add(this.editor.onMouseMove(e => {
 			const val = predicate(e);
+			consoleObservableLogger.debug(`isTargetHovered(predicate=${predicate},store=${store}): val → ${val}`);
 			isHovered.set(val, undefined);
 		}));
 
@@ -452,14 +499,17 @@ export class ObservableCodeEditor extends Disposable {
 	observeLineHeightForPosition(position: IObservable<Position> | Position): IObservable<number>;
 	observeLineHeightForPosition(position: IObservable<null>): IObservable<null>;
 	observeLineHeightForPosition(position: IObservable<Position | null> | Position): IObservable<number | null> {
+		consoleObservableLogger.debug(`>>> Entering observeLineHeightForPosition(position=${position})`);
 		return derived(reader => {
 			const pos = position instanceof Position ? position : position.read(reader);
 			if (pos === null) {
+				consoleObservableLogger.debug(`observeLineHeightForPosition(position=${position}): pos → ${pos}`);
 				return null;
 			}
 
 			this.getOption(EditorOption.lineHeight).read(reader);
 
+		consoleObservableLogger.debug(`<<< Exiting observeLineHeightForPosition(position=${position})`);
 			return this.editor.getLineHeightForPosition(pos);
 		});
 	}
@@ -468,6 +518,7 @@ export class ObservableCodeEditor extends Disposable {
 	observeLineHeightForLine(lineNumber: IObservable<null>): IObservable<null>;
 	observeLineHeightForLine(lineNumber: IObservable<number | null> | number): IObservable<number | null> {
 		if (typeof lineNumber === 'number') {
+			consoleObservableLogger.debug(`>>> Entering observeLineHeightForLine(lineNumber=${lineNumber})`);
 			return this.observeLineHeightForPosition(new Position(lineNumber, 1));
 		}
 
@@ -482,12 +533,15 @@ export class ObservableCodeEditor extends Disposable {
 	}
 
 	observeLineHeightsForLineRange(lineNumber: IObservable<LineRange> | LineRange): IObservable<number[]> {
+		consoleObservableLogger.debug(`>>> Entering observeLineHeightsForLineRange(lineNumber=${lineNumber})`);
 		return derived(reader => {
 			const range = lineNumber instanceof LineRange ? lineNumber : lineNumber.read(reader);
 
 			const heights: number[] = [];
 			for (let i = range.startLineNumber; i < range.endLineNumberExclusive; i++) {
+				consoleObservableLogger.debug(`observeLineHeightsForLineRange(lineNumber=${lineNumber}): range → ${range}`);
 				heights.push(this.observeLineHeightForLine(i).read(reader));
+				consoleObservableLogger.debug(`<<< Exiting observeLineHeightsForLineRange(lineNumber=${lineNumber})`);
 			}
 			return heights;
 		});
@@ -537,10 +591,14 @@ export class ObservableCodeEditor extends Disposable {
 		this.value.read(reader);
 		this.scrollTop.read(reader);
 		const width = this.editor.getWidthOfLine(lineNumber);
+		consoleObservableLogger.debug(`getWidthOfLine(lineNumber=${lineNumber},reader=${reader}): width → ${width}`);
 		this._onDidContainerResize.read(reader);
 		if (width === 0) {
+			consoleObservableLogger.debug(`>>> Entering getWidthOfLine(lineNumber=${lineNumber},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting getWidthOfLine(lineNumber=${lineNumber},reader=${reader})`);
 			this._sawZeroLineWidth = true;
 		}
+		consoleObservableLogger.debug(`getWidthOfLine(lineNumber=${lineNumber},reader=${reader}): this._sawZeroLineWidth → ${this._sawZeroLineWidth}`);
 		return width;
 	}
 
@@ -548,12 +606,14 @@ export class ObservableCodeEditor extends Disposable {
 	 * Get the vertical position (top offset) for the line's bottom w.r.t. to the first line.
 	 */
 	observeTopForLineNumber(lineNumber: number): IObservable<number> {
+		consoleObservableLogger.debug(`>>> Entering observeTopForLineNumber(lineNumber=${lineNumber})`);
 		return derived(reader => {
 			this.layoutInfo.read(reader);
 			this._onDidChangeViewZones.read(reader);
 			this._onDidHiddenAreasChanged.read(reader);
 			this._onDidLineHeightChanged.read(reader);
 			this._versionId.read(reader);
+		consoleObservableLogger.debug(`<<< Exiting observeTopForLineNumber(lineNumber=${lineNumber})`);
 			return this.editor.getTopForLineNumber(lineNumber);
 		});
 	}
@@ -562,12 +622,14 @@ export class ObservableCodeEditor extends Disposable {
 	 * Get the vertical position (top offset) for the line's bottom w.r.t. to the first line.
 	 */
 	observeBottomForLineNumber(lineNumber: number): IObservable<number> {
+		consoleObservableLogger.debug(`>>> Entering observeBottomForLineNumber(lineNumber=${lineNumber})`);
 		return derived(reader => {
 			this.layoutInfo.read(reader);
 			this._onDidChangeViewZones.read(reader);
 			this._onDidHiddenAreasChanged.read(reader);
 			this._onDidLineHeightChanged.read(reader);
 			this._versionId.read(reader);
+		consoleObservableLogger.debug(`<<< Exiting observeBottomForLineNumber(lineNumber=${lineNumber})`);
 			return this.editor.getBottomForLineNumber(lineNumber);
 		});
 	}

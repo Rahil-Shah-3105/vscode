@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,12 +58,15 @@ export class InlineCompletionsController extends Disposable {
 	public static getInFocusedEditorOrParent(accessor: ServicesAccessor): InlineCompletionsController | null {
 		const outerEditor = getOuterEditor(accessor);
 		if (!outerEditor) {
+			consoleObservableLogger.debug(`>>> Entering getInFocusedEditorOrParent(accessor=${accessor})`);
 			return null;
 		}
 		return InlineCompletionsController.get(outerEditor);
 	}
 
 	public static get(editor: ICodeEditor): InlineCompletionsController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return hotClassGetOriginalInstance(editor.getContribution<InlineCompletionsController>(InlineCompletionsController.ID));
 	}
 
@@ -167,6 +171,7 @@ export class InlineCompletionsController extends Disposable {
 			// This controller is in focus, hence reject others.
 			// However if we display a NES that relates to another edit then trigger NES on that related controller
 			const nextEditUri = state.kind === 'inlineEdit' ? state.nextEditUri : undefined;
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): nextEditUri → ${nextEditUri}`);
 			for (const ctrl of InlineCompletionsController._instances) {
 				if (ctrl === this) {
 					continue;
@@ -182,6 +187,7 @@ export class InlineCompletionsController extends Disposable {
 			// Cancel all other inline completions when a new one starts
 			const model = this.model.read(reader);
 			const uri = this.editor.getModel()?.uri;
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): uri → ${uri}`);
 			if (!model || !uri) { return; }
 
 			// This NES was accepted, its possible there is an NES that points to this editor.
@@ -231,8 +237,10 @@ export class InlineCompletionsController extends Disposable {
 			...TriggerInlineEditCommandsRegistry.getRegisteredCommands(),
 		]);
 		this._register(this._commandService.onDidExecuteCommand((e) => {
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): triggerCommands → ${triggerCommands}`);
 			if (triggerCommands.has(e.commandId) && editor.hasTextFocus() && this._enabledInConfig.get() && !this._isEditorDictationInProgress()) {
 				let noDelay = false;
+				consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): noDelay → ${noDelay}`);
 				if (e.commandId === inlineSuggestCommitId) {
 					noDelay = true;
 				}
@@ -249,6 +257,7 @@ export class InlineCompletionsController extends Disposable {
 					return;
 				}
 				const m = this.model.get();
+				consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): m → ${m}`);
 				if (!m) { return; }
 				if (m.state.get()?.kind === 'ghostText') {
 					this.model.get()?.stop();
@@ -258,6 +267,7 @@ export class InlineCompletionsController extends Disposable {
 
 		this._register(autorun(reader => {
 			const isFocused = this._focusIsInEditorOrMenu.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): isFocused → ${isFocused}`);
 			const model = this.model.read(undefined);
 			if (isFocused) {
 				// If this model already has an NES for another editor, then leave as is
@@ -319,6 +329,7 @@ export class InlineCompletionsController extends Disposable {
 			return state?.inlineSuggestion?.semanticId;
 		});
 		this._register(runOnChangeWithStore(derived(reader => {
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): currentInlineCompletionBySemanticId → ${currentInlineCompletionBySemanticId}`);
 			this._playAccessibilitySignal.read(reader);
 			currentInlineCompletionBySemanticId.read(reader);
 			return {};
@@ -335,6 +346,7 @@ export class InlineCompletionsController extends Disposable {
 			state = model?.state.get();
 			if (!state || !model) { return; }
 			const lineText = state.kind === 'ghostText' ? model.textModel.getLineContent(state.primaryGhostText.lineNumber) : '';
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): lineText → ${lineText}`);
 			this._accessibilitySignalService.playSignal(state.kind === 'ghostText' ? AccessibilitySignal.inlineSuggestion : AccessibilitySignal.nextEditSuggestion);
 
 			if (this.editor.getOption(EditorOption.screenReaderAnnounceInlineSuggestion)) {
@@ -343,7 +355,9 @@ export class InlineCompletionsController extends Disposable {
 				} else {
 					const lineNumber = state.inlineSuggestion.targetRange.startLineNumber;
 					const tabShouldAccept = model.tabShouldAcceptInlineEdit.get();
+					consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): tabShouldAccept → ${tabShouldAccept}`);
 					const tabShouldJump = model.tabShouldJumpToInlineEdit.get();
+					consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): tabShouldJump → ${tabShouldJump}`);
 					let content: string;
 					if (tabShouldAccept) {
 						const kb = this._keybindingService.lookupKeybinding(inlineSuggestCommitId)?.getAriaLabel();
@@ -352,6 +366,7 @@ export class InlineCompletionsController extends Disposable {
 							: localize('nextEditSuggestionAcceptNoKb', "Next edit suggestion available on line {0}, accept it to apply", lineNumber);
 					} else if (tabShouldJump) {
 						const kb = this._keybindingService.lookupKeybinding(jumpToNextInlineEditId)?.getAriaLabel();
+						consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): kb → ${kb}`);
 						content = kb
 							? localize('nextEditSuggestionJumpWithKb', "Next edit suggestion available on line {0}, press {1} to jump", lineNumber, kb)
 							: localize('nextEditSuggestionJumpNoKb', "Next edit suggestion available on line {0}", lineNumber);
@@ -372,6 +387,7 @@ export class InlineCompletionsController extends Disposable {
 		this.editor.updateOptions({ inlineCompletionsAccessibilityVerbose: this._configurationService.getValue('accessibility.verbosity.inlineCompletions') });
 
 		const contextKeySvcObs = new ObservableContextKeyService(this._contextKeyService);
+		consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): contextKeySvcObs → ${contextKeySvcObs}`);
 
 		this._register(contextKeySvcObs.bind(InlineCompletionContextKeys.cursorInIndentation, this._cursorIsInIndentation));
 		this._register(contextKeySvcObs.bind(InlineCompletionContextKeys.hasSelection, reader => !this._editorObs.cursorSelection.read(reader)?.isEmpty()));
@@ -406,6 +422,7 @@ export class InlineCompletionsController extends Disposable {
 			const state = model?.inlineCompletionState.read(reader);
 			const primaryGhostText = state?.primaryGhostText;
 			if (!primaryGhostText || primaryGhostText.isEmpty()) {
+				consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): model → ${model}`);
 				return undefined;
 			}
 			const firstPartPos = new Position(primaryGhostText.lineNumber, primaryGhostText.parts[0].column);
@@ -413,10 +430,12 @@ export class InlineCompletionsController extends Disposable {
 		});
 		this._register(contextKeySvcObs.bind(InlineCompletionContextKeys.cursorBeforeGhostText, reader => {
 			const firstPartPos = firstGhostTextPos.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): firstPartPos → ${firstPartPos}`);
 			if (!firstPartPos) {
 				return false;
 			}
 			const cursorPos = this._editorObs.cursorPosition.read(reader);
+			consoleObservableLogger.debug(`constructor(editor=${editor},_instantiationService=${_instantiationService},_contextKeyService=${_contextKeyService},_configurationService=${_configurationService},_commandService=${_commandService},_debounceService=${_debounceService},_languageFeaturesService=${_languageFeaturesService},_accessibilitySignalService=${_accessibilitySignalService},_keybindingService=${_keybindingService}): cursorPos → ${cursorPos}`);
 			if (!cursorPos) {
 				return false;
 			}
@@ -427,45 +446,60 @@ export class InlineCompletionsController extends Disposable {
 	}
 
 	private _isEditorDictationInProgress(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEditorDictationInProgress()');
+		consoleObservableLogger.debug('<<< Exiting _isEditorDictationInProgress()');
 		return this._contextKeyService.getContext(this.editor.getDomNode())?.getValue('editorDictation.inProgress') === true;
 	}
 
 	public playAccessibilitySignal(tx: ITransaction) {
+		consoleObservableLogger.debug(`>>> Entering playAccessibilitySignal(tx=${tx})`);
 		this._playAccessibilitySignal.trigger(tx);
+		consoleObservableLogger.debug(`<<< Exiting playAccessibilitySignal(tx=${tx})`);
 	}
 
 	private _provideScreenReaderUpdate(content: string): void {
 		const accessibleViewShowing = this._contextKeyService.getContextKeyValue<boolean>('accessibleViewIsShown');
+		consoleObservableLogger.debug(`_provideScreenReaderUpdate(content=${content}): accessibleViewShowing → ${accessibleViewShowing}`);
 		const accessibleViewKeybinding = this._keybindingService.lookupKeybinding('editor.action.accessibleView');
+		consoleObservableLogger.debug(`_provideScreenReaderUpdate(content=${content}): accessibleViewKeybinding → ${accessibleViewKeybinding}`);
 		let hint: string | undefined;
 		if (!accessibleViewShowing && accessibleViewKeybinding && this.editor.getOption(EditorOption.inlineCompletionsAccessibilityVerbose)) {
+			consoleObservableLogger.debug(`>>> Entering _provideScreenReaderUpdate(content=${content})`);
 			hint = localize('showAccessibleViewHint', "Inspect this in the accessible view ({0})", accessibleViewKeybinding.getAriaLabel());
 		}
 		alert(hint ? content + ', ' + hint : content);
+		consoleObservableLogger.debug(`_provideScreenReaderUpdate(content=${content}): hint → ${hint}`);
 	}
 
 	public shouldShowHoverAt(range: Range) {
+		consoleObservableLogger.debug(`>>> Entering shouldShowHoverAt(range=${range})`);
 		const ghostText = this.model.get()?.primaryGhostText.get();
 		if (!ghostText) {
+		consoleObservableLogger.debug(`shouldShowHoverAt(range=${range}): ghostText → ${ghostText}`);
 			return false;
 		}
 		return ghostText.parts.some(p => range.containsPosition(new Position(ghostText.lineNumber, p.column)));
 	}
 
 	public shouldShowHoverAtViewZone(viewZoneId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldShowHoverAtViewZone(viewZoneId=${viewZoneId})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldShowHoverAtViewZone(viewZoneId=${viewZoneId})`);
 		return this._view.get().shouldShowHoverAtViewZone(viewZoneId);
 	}
 
 	public reject(): void {
 		transaction(tx => {
+			consoleObservableLogger.debug('>>> Entering reject()');
 			const m = this.model.get();
 			if (m) {
+				consoleObservableLogger.debug(`reject(): m → ${m}`);
 				m.stop('explicitCancel', tx);
 				// Only if this controller is in focus can we cancel others.
 				if (this._focusIsInEditorOrMenu.get()) {
 					for (const ctrl of InlineCompletionsController._instances) {
 						if (ctrl !== this && !ctrl._focusIsInEditorOrMenu.get()) {
 							ctrl.model.get()?.stop('automatic', tx);
+							consoleObservableLogger.debug('<<< Exiting reject()');
 						}
 					}
 				}
@@ -475,8 +509,11 @@ export class InlineCompletionsController extends Disposable {
 
 	public jump(): void {
 		const m = this.model.get();
+		consoleObservableLogger.debug(`jump(): m → ${m}`);
+		consoleObservableLogger.debug('>>> Entering jump()');
 		if (m) {
 			m.jump();
+			consoleObservableLogger.debug('<<< Exiting jump()');
 		}
 	}
 }

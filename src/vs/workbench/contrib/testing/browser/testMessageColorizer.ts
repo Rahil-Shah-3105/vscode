@@ -8,6 +8,7 @@ import { IMarkdownString } from '../../../../base/common/htmlContent.js';
 import { IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { GraphemeIterator, forAnsiStringParts, removeAnsiEscapeCodes } from '../../../../base/common/strings.js';
 import './media/testMessageColorizer.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CodeEditorWidget } from '../../../../editor/browser/widget/codeEditor/codeEditorWidget.js';
 import { Position } from '../../../../editor/common/core/position.js';
 import { Range } from '../../../../editor/common/core/range.js';
@@ -40,6 +41,7 @@ export const renderTestMessageAsText = (tm: string | IMarkdownString) =>
  * Note: does not support TrueColor.
  */
 export const colorizeTestMessageInEditor = (message: string, editor: CodeEditorWidget): IDisposable => {
+	consoleObservableLogger.debug(`>>> Entering colorizeTestMessageInEditor(message=${message},editor=${editor})`);
 	const decos: string[] = [];
 
 	editor.changeDecorations(changeAccessor => {
@@ -56,6 +58,7 @@ export const colorizeTestMessageInEditor = (message: string, editor: CodeEditorW
 				if (n === 0) {
 					cls.length = 0;
 				} else if (n === 22) {
+					consoleObservableLogger.debug(`colorizeTestMessageInEditor(message=${message},editor=${editor}): cls.length → ${cls.length}`);
 					cls = cls.filter(c => c !== Classes.Bold && c !== Classes.Italic);
 				} else if (n === 23) {
 					cls = cls.filter(c => c !== Classes.Italic);
@@ -96,5 +99,6 @@ export const colorizeTestMessageInEditor = (message: string, editor: CodeEditorW
 		}
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting colorizeTestMessageInEditor(message=${message},editor=${editor})`);
 	return toDisposable(() => editor.removeDecorations(decos));
 };

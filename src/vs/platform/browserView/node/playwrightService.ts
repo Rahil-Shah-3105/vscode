@@ -17,6 +17,7 @@ import { generateUuid } from '../../../base/common/uuid.js';
 
 // eslint-disable-next-line local/code-import-patterns
 import type { Browser, BrowserContext, ConnectOverCDPTransport, Page } from 'playwright-core';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Tracks whether a caller-initiated Playwright action is currently in flight.
@@ -39,7 +40,9 @@ const OPEN_PAGE_NAVIGATION_TIMEOUT_MS = 30_000;
  * silently forwarding malformed messages.
  */
 function isCDPRequest(message: object): message is CDPRequest {
+	consoleObservableLogger.debug(`>>> Entering isCDPRequest(message=${message})`);
 	const candidate = message as Partial<CDPRequest>;
+	consoleObservableLogger.debug(`<<< Exiting isCDPRequest(message=${message})`);
 	return typeof candidate.id === 'number'
 		&& typeof candidate.method === 'string'
 		&& (candidate.sessionId === undefined || typeof candidate.sessionId === 'string');
@@ -76,6 +79,7 @@ export class PlaywrightService extends Disposable implements IPlaywrightService 
 		private readonly telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(windowId=${windowId},browserViewGroupRemoteService=${browserViewGroupRemoteService},logService=${logService},agentNetworkFilterService=${agentNetworkFilterService},telemetryService=${telemetryService})`);
 	}
 
 	/**
@@ -126,7 +130,9 @@ export class PlaywrightService extends Disposable implements IPlaywrightService 
 			const transport: ConnectOverCDPTransport = {
 				close() {
 					sub.dispose();
+					consoleObservableLogger.debug('>>> Entering close()');
 					this.onclose?.();
+					consoleObservableLogger.debug('<<< Exiting close()');
 				},
 				send: (rawMessage) => {
 					if (!isCDPRequest(rawMessage)) {
@@ -194,11 +200,13 @@ export class PlaywrightService extends Disposable implements IPlaywrightService 
 
 	async openPage(sessionId: string, url: string): Promise<{ pageId: string; summary: string }> {
 		const session = await this._getOrCreateSession(sessionId);
+		consoleObservableLogger.debug(`<<< Exiting openPage(url=${url})`);
 		return session.openPage(url);
 	}
 
 	async getSummary(sessionId: string, pageId: string): Promise<string> {
 		const session = await this._getOrCreateSession(sessionId);
+		consoleObservableLogger.debug(`<<< Exiting getSummary(pageId=${pageId})`);
 		return session.getSummary(pageId);
 	}
 
@@ -214,6 +222,7 @@ export class PlaywrightService extends Disposable implements IPlaywrightService 
 
 	async waitForDeferredResult(sessionId: string, deferredResultId: string, timeoutMs: number): Promise<IInvokeFunctionResult> {
 		const session = await this._getOrCreateSession(sessionId);
+		consoleObservableLogger.debug(`<<< Exiting waitForDeferredResult(deferredResultId=${deferredResultId},timeoutMs=${timeoutMs})`);
 		return session.waitForDeferredResult(deferredResultId, timeoutMs);
 	}
 
@@ -303,7 +312,9 @@ class PlaywrightSession extends Disposable {
 
 	/** Register a disposable to be cleaned up when this session is disposed. */
 	registerDisposable(d: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering registerDisposable(d=${d})`);
 		this._register(d);
+		consoleObservableLogger.debug(`<<< Exiting registerDisposable(d=${d})`);
 	}
 
 	// --- Page operations ---
@@ -330,6 +341,7 @@ class PlaywrightSession extends Disposable {
 		}
 
 		const summary = await this._getSummary(viewId);
+		consoleObservableLogger.debug(`openPage(url=${url}): summary → ${summary}`);
 		return { pageId: viewId, summary };
 	}
 
@@ -338,7 +350,11 @@ class PlaywrightSession extends Disposable {
 	}
 
 	async invokeFunctionRaw<T>(pageId: string, fnDef: string, ...args: unknown[]): Promise<T> {
+		consoleObservableLogger.debug(`>>> Entering invokeFunctionRaw(pageId=${pageId},fnDef=${fnDef},args=${args})`);
 		const fn = await this._compileFunction(fnDef);
+		consoleObservableLogger.debug(`invokeFunctionRaw(pageId=${pageId},fnDef=${fnDef},args=${args}): fn → ${fn}`);
+		consoleObservableLogger.debug(`<<< Exiting invokeFunctionRaw(pageId=${pageId},fnDef=${fnDef},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting invokeFunctionRaw(sessionId=<redacted>,pageId=${pageId},fnDef=${fnDef},args=${args})`);
 		return this._runAgainstPage(pageId, (page) => fn(page, args) as T);
 	}
 
@@ -404,6 +420,7 @@ class PlaywrightSession extends Disposable {
 		}
 		await tab.replyToFileChooser(files);
 		const summary = await tab.getSummary();
+		consoleObservableLogger.debug(`replyToFileChooser(pageId=${pageId},files=${files}): summary → ${summary}`);
 		return { summary };
 	}
 
@@ -415,6 +432,7 @@ class PlaywrightSession extends Disposable {
 		}
 		await tab.replyToDialog(accept, promptText);
 		const summary = await tab.getSummary();
+		consoleObservableLogger.debug(`replyToDialog(pageId=${pageId},accept=${accept},promptText=${promptText}): summary → ${summary}`);
 		return { summary };
 	}
 
@@ -422,8 +440,10 @@ class PlaywrightSession extends Disposable {
 
 	private async _getSummary(pageId: string, full = false): Promise<string> {
 		const page = await this._getPage(pageId);
+		consoleObservableLogger.debug(`_getSummary(pageId=${pageId},full=${full}): page → ${page}`);
 		const tab = this._tabs.get(page);
 		if (!tab) {
+			consoleObservableLogger.debug(`>>> Entering _getSummary(pageId=${pageId},full=${full})`);
 			throw new Error('Failed to get page summary');
 		}
 		return tab.getSummary(full);
@@ -431,7 +451,9 @@ class PlaywrightSession extends Disposable {
 
 	private async _runAgainstPage<T>(pageId: string, callback: (page: Page) => T | Promise<T>): Promise<T> {
 		const page = await this._getPage(pageId);
+		consoleObservableLogger.debug(`_runAgainstPage(pageId=${pageId},callback=${callback}): page → ${page}`);
 		const tab = this._tabs.get(page);
+		consoleObservableLogger.debug(`_runAgainstPage(pageId=${pageId},callback=${callback}): tab → ${tab}`);
 		if (!tab) {
 			throw new Error('Failed to execute function against page');
 		}
@@ -440,7 +462,9 @@ class PlaywrightSession extends Disposable {
 
 	private async _runWithDeferral(pageId: string, callback: (page: Page) => Promise<unknown>, timeoutMs: number, existingDeferredId?: string, logCtx?: IExecutionLogContext): Promise<IInvokeFunctionResult> {
 		const deferred = new DeferredPromise();
+		consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): deferred → ${deferred}`);
 		deferred.p.catch(() => { /* waitForDeferredResult observes the rejection when resumed */ });
+		consoleObservableLogger.error(`Exception in _runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): ${(err as Error).message}`, err);
 
 		// Attach settlement logging once, on the initiating call: `deferred.p` settles
 		// when the page work finishes no matter how many times the result is deferred,
@@ -453,13 +477,17 @@ class PlaywrightSession extends Disposable {
 
 		const wrappedPromise = this._runAgainstPage(pageId, async (page) => {
 			const promise = callback(page);
+			consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): promise → ${promise}`);
 			promise.catch(() => { /* prevent unhandled rejection if deferred */ });
 			deferred.settleWith(promise);
+		consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): wrappedPromise → ${wrappedPromise}`);
+		consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): result → ${result}`);
 			return promise;
 		});
 
 		let result, error;
 		let interrupted = false;
+		consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): interrupted → ${interrupted}`);
 
 		try {
 			result = await raceTimeout(wrappedPromise, timeoutMs, () => { interrupted = true; });
@@ -474,19 +502,24 @@ class PlaywrightSession extends Disposable {
 		if (interrupted) {
 			if (logCtx) {
 				logCtx.wasDeferred = true;
+				consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): logCtx.wasDeferred → ${logCtx.wasDeferred}`);
 			}
 			deferredResultId = existingDeferredId ?? generateUuid();
 			const cleanup = disposableTimeout(() => this._deferredResults.deleteAndDispose(deferredResultId!), DEFERRED_RESULT_CLEANUP_MS);
 			this._deferredResults.set(deferredResultId, { pageId, promise: deferred.p, logCtx, dispose: () => cleanup.dispose() });
+			consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): cleanup → ${cleanup}`);
 			this.logService.info(`[PlaywrightSession] Execution interrupted, deferred as ${deferredResultId}`);
 		} else if (logCtx) {
 			// Completed or failed within the timeout: log the outcome now rather than
 			// relying on the settlement promise, which never settles if the page work
 			// threw before `settleWith` ran (e.g. the page could not be resolved).
 			this._logExecution(logCtx, !error);
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 
 		const summary = await this._getSummary(pageId);
+		consoleObservableLogger.debug(`_runWithDeferral(pageId=${pageId},callback=${callback},timeoutMs=${timeoutMs},existingDeferredId=${existingDeferredId},logCtx=${logCtx}): summary → ${summary}`);
 		return { result, error, summary, deferredResultId };
 	}
 
@@ -497,9 +530,12 @@ class PlaywrightSession extends Disposable {
 	 */
 	private _logExecution(ctx: IExecutionLogContext, success: boolean): void {
 		if (ctx.logged) {
+			consoleObservableLogger.debug(`>>> Entering _logExecution(ctx=${ctx},success=${success})`);
+			consoleObservableLogger.debug(`<<< Exiting _logExecution(ctx=${ctx},success=${success})`);
 			return;
 		}
 		ctx.logged = true;
+		consoleObservableLogger.debug(`_logExecution(ctx=${ctx},success=${success}): ctx.logged → ${ctx.logged}`);
 		const entries = [...ctx.pageMethodsCalled.entries()];
 		const total = entries.reduce((sum, [, count]) => sum + count, 0);
 		this.telemetryService.publicLog2<RunPlaywrightCodeEvent, RunPlaywrightCodeClassification>(
@@ -520,6 +556,7 @@ class PlaywrightSession extends Disposable {
 
 	private async _compileFunction(fnDef: string): Promise<(page: Page, args: unknown[]) => unknown> {
 		const vm = await import('vm');
+		consoleObservableLogger.debug(`_compileFunction(fnDef=${fnDef}): vm → ${vm}`);
 		return vm.compileFunction(`return (${fnDef})(page, ...args)`, ['page', 'args'], { parsingContext: vm.createContext() }) as (page: Page, args: unknown[]) => unknown;
 	}
 
@@ -527,7 +564,9 @@ class PlaywrightSession extends Disposable {
 
 	private async _getPage(viewId: string): Promise<Page> {
 		const resolved = this._viewIdToPage.get(viewId);
+		consoleObservableLogger.debug(`_getPage(viewId=${viewId}): resolved → ${resolved}`);
 		if (resolved) {
+			consoleObservableLogger.debug(`>>> Entering _getPage(viewId=${viewId})`);
 			return resolved;
 		}
 
@@ -538,16 +577,21 @@ class PlaywrightSession extends Disposable {
 		if (discovered) {
 			return discovered;
 		}
+		consoleObservableLogger.debug(`_getPage(viewId=${viewId}): discovered → ${discovered}`);
 		throw new Error(`Page "${viewId}" not found`);
 	}
 
 	private _onPageAdded(page: Page): Promise<string> {
 		const resolved = this._pageToViewId.get(page);
+		consoleObservableLogger.debug(`_onPageAdded(page=${page}): resolved → ${resolved}`);
 		if (resolved) {
+			consoleObservableLogger.debug(`>>> Entering _onPageAdded(page=${page})`);
+			consoleObservableLogger.debug(`<<< Exiting _onPageAdded(page=${page})`);
 			return Promise.resolve(resolved);
 		}
 
 		const existing = this._pageDiscoveryPromises.get(page);
+		consoleObservableLogger.debug(`_onPageAdded(page=${page}): existing → ${existing}`);
 		if (existing) {
 			return existing;
 		}
@@ -558,6 +602,9 @@ class PlaywrightSession extends Disposable {
 			}
 		});
 		this._pageDiscoveryPromises.set(page, promise);
+		consoleObservableLogger.debug(`_onPageAdded(page=${page}): promise → ${promise}`);
+		consoleObservableLogger.debug(`>>> Entering _resolvePage(page=${page})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolvePage(page=${page})`);
 		return promise;
 	}
 
@@ -578,6 +625,7 @@ class PlaywrightSession extends Disposable {
 		this._pageDiscoveryPromises.delete(page);
 		const viewId = this._pageToViewId.get(page);
 		if (viewId) {
+			consoleObservableLogger.debug(`>>> Entering _onPageRemoved(page=${page})`);
 			this._viewIdToPage.delete(viewId);
 		}
 		this._pageToViewId.delete(page);
@@ -585,11 +633,16 @@ class PlaywrightSession extends Disposable {
 
 	private async _getPageViewId(page: Page): Promise<string> {
 		const session = await page.context().newCDPSession(page);
+		consoleObservableLogger.debug(`_getPageViewId(page=${page}): session → ${session}`);
 		try {
 			const response = await session.send('Target.getTargetInfo');
+			consoleObservableLogger.debug(`_getPageViewId(page=${page}): response → ${response}`);
 			const targetInfo: CDPTargetInfo = response.targetInfo;
 			const viewId = targetInfo.vscodeBrowserViewId ?? '';
+			consoleObservableLogger.debug(`_getPageViewId(page=${page}): viewId → ${viewId}`);
 			if (!viewId) {
+				consoleObservableLogger.debug(`>>> Entering _getPageViewId(page=${page})`);
+			consoleObservableLogger.debug(`<<< Exiting _getPageViewId(page=${page})`);
 				throw new Error(`CDP target ${targetInfo.targetId} is not an integrated browser view`);
 			}
 			return viewId;
@@ -603,19 +656,24 @@ class PlaywrightSession extends Disposable {
 	}
 
 	private _bindPage(viewId: string, page: Page): void {
+		consoleObservableLogger.debug(`>>> Entering _bindPage(viewId=${viewId},page=${page})`);
 		this._viewIdToPage.set(viewId, page);
 		this._pageToViewId.set(page, viewId);
 		this.logService.debug(`[PlaywrightSession] Resolved Playwright page to view ${viewId}`);
+		consoleObservableLogger.debug(`<<< Exiting _bindPage(viewId=${viewId},page=${page})`);
 	}
 
 	private _onContextAdded(context: BrowserContext): void {
 		if (!this._watchedContexts.has(context)) {
+			consoleObservableLogger.debug(`>>> Entering _onContextAdded(context=${context})`);
 			this._watchedContexts.add(context);
 			context.on('page', page => {
 				void this._onPageAdded(page).catch(error => {
+					consoleObservableLogger.error(`Exception in _onContextAdded(context=${context}): (no error binding)`);
 					this.logService.error('[PlaywrightSession] Failed to resolve page', error);
 				});
 			});
+			consoleObservableLogger.debug(`<<< Exiting _onContextAdded(context=${context})`);
 			context.on('close', () => this._watchedContexts.delete(context));
 		}
 		for (const page of context.pages()) {
@@ -629,18 +687,24 @@ class PlaywrightSession extends Disposable {
 
 	private _scanForNewContexts(): void {
 		for (const context of this._browser.contexts()) {
+			consoleObservableLogger.debug('>>> Entering _scanForNewContexts()');
 			this._onContextAdded(context);
+			consoleObservableLogger.debug('<<< Exiting _scanForNewContexts()');
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._browser?.close().catch(() => { /* ignore */ });
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function isNavigationTimeoutError(error: unknown): boolean {
 	if (!(error instanceof Error)) {
+		consoleObservableLogger.debug(`>>> Entering isNavigationTimeoutError(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting isNavigationTimeoutError(error=${error})`);
 		return false;
 	}
 
@@ -741,6 +805,7 @@ function createPageApiProxy<T extends object>(target: T, methodCalls: Map<string
 	const cache = new Map<string, unknown>();
 	return new Proxy(target, {
 		get(t, prop, receiver) {
+			consoleObservableLogger.debug(`>>> Entering get(t=${t},prop=${prop},receiver=${receiver})`);
 			const value = Reflect.get(t, prop, receiver);
 			if (typeof prop !== 'string' || prop.startsWith('_') || PAGE_PROXY_IGNORED_PROPS.has(prop)) {
 				return value;
@@ -751,8 +816,11 @@ function createPageApiProxy<T extends object>(target: T, methodCalls: Map<string
 			}
 			if (typeof value === 'function') {
 				const name = prefix + prop;
+				consoleObservableLogger.debug(`get(t=${t},prop=${prop},receiver=${receiver}): name → ${name}`);
 				const wrapper = function (this: unknown, ...args: unknown[]) {
+					consoleObservableLogger.debug(`>>> Entering wrapper(this=${this},args=${args})`);
 					methodCalls.set(name, (methodCalls.get(name) ?? 0) + 1);
+					consoleObservableLogger.debug(`<<< Exiting wrapper(this=${this},args=${args})`);
 					return Reflect.apply(value as Function, t, args);
 				};
 				cache.set(prop, wrapper);
@@ -760,7 +828,9 @@ function createPageApiProxy<T extends object>(target: T, methodCalls: Map<string
 			}
 			if (value !== null && typeof value === 'object') {
 				const nested = createPageApiProxy(value as object, methodCalls, `${prefix}${prop}.`, depth + 1);
+				consoleObservableLogger.debug(`get(t=${t},prop=${prop},receiver=${receiver}): nested → ${nested}`);
 				cache.set(prop, nested);
+			consoleObservableLogger.debug(`get(t=${t},prop=${prop},receiver=${receiver}): value → ${value}`);
 				return nested;
 			}
 			return value;

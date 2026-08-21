@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { JsonValue, SessionEvent } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isObject } from '../../../../base/common/types.js';
 import { generateUuid, isUUID } from '../../../../base/common/uuid.js';
 import { getInlineToolInput, ResponsePartKind, ToolCallStatus, ToolResultContentType, TurnState, type ToolCallCompletedState, type ToolResultContent, type ToolResultSubagentContent, type Turn } from '../../common/state/sessionState.js';
@@ -79,20 +80,29 @@ export function buildSessionEventsFromTurns(turns: readonly Turn[], options: IBu
 	// Synthesize strictly increasing ISO timestamps so the event order on disk
 	// is unambiguous even for turns that were originally seconds apart.
 	let clock = (options.startTime ?? new Date()).getTime();
+	consoleObservableLogger.debug(`buildSessionEventsFromTurns(turns=${turns},options=${options}): clock → ${clock}`);
 	const nextTimestamp = (): string => new Date(clock++).toISOString();
 
 	const push = (event: SessionEvent): void => {
+		consoleObservableLogger.debug(`>>> Entering buildSessionEventsFromTurns(turns=${turns},options=${options})`);
 		events.push(event);
+		consoleObservableLogger.debug(`>>> Entering push(event=${event})`);
 		parentId = event.id;
+		consoleObservableLogger.error(`Exception in buildSessionEventsFromTurns(turns=${turns},options=${options}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting buildSessionEventsFromTurns(turns=${turns},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting push(event=${event})`);
 	};
 
 	/** Emits the `tool.execution_start` + `tool.execution_complete` pair for a completed tool call. */
 	const pushCompletedToolCall = (tc: ToolCallCompletedState): void => {
+		consoleObservableLogger.debug(`>>> Entering pushCompletedToolCall(tc=${tc})`);
 		let parsedToolInput: Record<string, JsonValue> | undefined;
 		const toolInput = getInlineToolInput(tc.toolInput);
+		consoleObservableLogger.debug(`pushCompletedToolCall(tc=${tc}): toolInput → ${toolInput}`);
 		if (toolInput) {
 			try {
 				const parsed = JSON.parse(toolInput);
+				consoleObservableLogger.debug(`pushCompletedToolCall(tc=${tc}): parsed → ${parsed}`);
 				if (isObject(parsed)) {
 					parsedToolInput = parsed as Record<string, JsonValue>;
 				}
@@ -106,7 +116,9 @@ export function buildSessionEventsFromTurns(turns: readonly Turn[], options: IBu
 		// parent tool call (the SDK keys this by `toolCallId`). Required fields
 		// fall back to the title so the event stays well-formed.
 		const subagent = tc.content?.find((c): c is ToolResultSubagentContent => c.type === ToolResultContentType.Subagent);
+		consoleObservableLogger.error(`Exception in pushCompletedToolCall(tc=${tc}): (no error binding)`);
 		if (subagent) {
+			consoleObservableLogger.debug(`<<< Exiting pushCompletedToolCall(tc=${tc})`);
 			push({
 				id: generateUuid(),
 				parentId,
@@ -179,8 +191,11 @@ export function buildSessionEventsFromTurns(turns: readonly Turn[], options: IBu
 		});
 
 		let markdown = '';
+		consoleObservableLogger.debug(`buildSessionEventsFromTurns(turns=${turns},options=${options}): markdown → ${markdown}`);
 		let reasoning = '';
+		consoleObservableLogger.debug(`buildSessionEventsFromTurns(turns=${turns},options=${options}): reasoning → ${reasoning}`);
 		const flushAssistantMessage = (): void => {
+			consoleObservableLogger.debug('>>> Entering flushAssistantMessage()');
 			if (!markdown && !reasoning) {
 				return;
 			}
@@ -198,6 +213,7 @@ export function buildSessionEventsFromTurns(turns: readonly Turn[], options: IBu
 			});
 			markdown = '';
 			reasoning = '';
+			consoleObservableLogger.debug(`flushAssistantMessage(): markdown → ${markdown}`);
 		};
 
 		for (const part of turn.responseParts) {
@@ -247,6 +263,7 @@ export function buildSessionEventsFromTurns(turns: readonly Turn[], options: IBu
 /** Concatenates the text of a completed tool call's textual result content blocks. */
 function extractToolResultText(content: readonly ToolResultContent[] | undefined): string {
 	if (!content) {
+		consoleObservableLogger.debug(`>>> Entering extractToolResultText(content=${content})`);
 		return '';
 	}
 	let text = '';
@@ -255,6 +272,7 @@ function extractToolResultText(content: readonly ToolResultContent[] | undefined
 			text += item.text;
 		}
 	}
+	consoleObservableLogger.debug(`extractToolResultText(content=${content}): text → ${text}`);
 	return text;
 }
 
@@ -265,6 +283,8 @@ function extractToolResultText(content: readonly ToolResultContent[] | undefined
  */
 export function serializeSessionEventsToJsonl(events: readonly SessionEvent[]): string {
 	if (events.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering serializeSessionEventsToJsonl(events=${events})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeSessionEventsToJsonl(events=${events})`);
 		return '';
 	}
 	return events.map(event => JSON.stringify(event)).join('\n') + '\n';
@@ -276,5 +296,7 @@ export function serializeSessionEventsToJsonl(events: readonly SessionEvent[]): 
  * into the `events.jsonl` bytes to write for the target session.
  */
 export function buildSessionEventLogFromTurns(turns: readonly Turn[], options: IBuildSessionEventsOptions): string {
+	consoleObservableLogger.debug(`>>> Entering buildSessionEventLogFromTurns(turns=${turns},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting buildSessionEventLogFromTurns(turns=${turns},options=${options})`);
 	return serializeSessionEventsToJsonl(buildSessionEventsFromTurns(turns, options));
 }

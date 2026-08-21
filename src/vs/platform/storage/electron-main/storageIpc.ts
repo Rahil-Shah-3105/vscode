@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,12 +42,14 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 		// that are listening. Use a debouncer to reduce IPC traffic.
 
 		this._register(Event.debounce(storage.onDidChangeStorage, (prev: IStorageChangeEvent[] | undefined, cur: IStorageChangeEvent) => {
+			consoleObservableLogger.debug(`>>> Entering registerStorageChangeListeners(storage=${storage},emitter=${emitter})`);
 			if (!prev) {
 				prev = [cur];
 			} else {
 				prev.push(cur);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting registerStorageChangeListeners(storage=${storage},emitter=${emitter})`);
 			return prev;
 		}, StorageDatabaseChannel.STORAGE_CHANGE_DEBOUNCE_TIME)(events => {
 			if (events.length) {
@@ -57,13 +60,18 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 
 	private serializeStorageChangeEvents(events: IStorageChangeEvent[], storage: IStorageMain): ISerializableItemsChangeEvent {
 		const changed = new Map<Key, Value>();
+		consoleObservableLogger.debug(`serializeStorageChangeEvents(events=${events},storage=${storage}): changed → ${changed}`);
 		const deleted = new Set<Key>();
+		consoleObservableLogger.debug(`serializeStorageChangeEvents(events=${events},storage=${storage}): deleted → ${deleted}`);
 		events.forEach(event => {
+			consoleObservableLogger.debug(`>>> Entering serializeStorageChangeEvents(events=${events},storage=${storage})`);
 			const existing = storage.get(event.key);
 			if (typeof existing === 'string') {
+				consoleObservableLogger.debug(`serializeStorageChangeEvents(events=${events},storage=${storage}): existing → ${existing}`);
 				changed.set(event.key, existing);
 			} else {
 				deleted.add(event.key);
+			consoleObservableLogger.debug(`<<< Exiting serializeStorageChangeEvents(events=${events},storage=${storage})`);
 			}
 		});
 
@@ -82,6 +90,7 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 				// Without profile: application or application-shared scope
 				if (!profile) {
 					if (arg.applicationShared) {
+						consoleObservableLogger.debug(`listen(_=${_},event=${event},arg=${arg}): profile → ${profile}`);
 						return this.onDidChangeApplicationSharedStorageEmitter.event;
 					}
 
@@ -91,12 +100,14 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 				// With profile: profile scope for the profile
 				let profileStorageChangeEmitter = this.mapProfileToOnDidChangeProfileStorageEmitter.get(profile.id);
 				if (!profileStorageChangeEmitter) {
+					consoleObservableLogger.debug(`listen(_=${_},event=${event},arg=${arg}): profileStorageChangeEmitter → ${profileStorageChangeEmitter}`);
 					profileStorageChangeEmitter = this._register(new Emitter<ISerializableItemsChangeEvent>());
 					this.registerStorageChangeListeners(this.storageMainService.profileStorage(profile), profileStorageChangeEmitter);
 					this.mapProfileToOnDidChangeProfileStorageEmitter.set(profile.id, profileStorageChangeEmitter);
 				}
 
 				return profileStorageChangeEmitter.event;
+			consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event},arg=${arg})`);
 			}
 		}
 
@@ -108,11 +119,14 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	async call(_: unknown, command: string, arg: IBaseSerializableStorageRequest): Promise<any> {
 		const profile = arg.profile ? revive<IUserDataProfile>(arg.profile) : undefined;
+		consoleObservableLogger.debug(`call(_=${_},command=${command},arg=${arg}): profile → ${profile}`);
 		const workspace = reviveIdentifier(arg.workspace);
+		consoleObservableLogger.debug(`call(_=${_},command=${command},arg=${arg}): workspace → ${workspace}`);
 		const applicationShared = arg.applicationShared;
 
 		// Get storage to be ready
 		const storage = await this.withStorageInitialized(profile, workspace, applicationShared);
+		consoleObservableLogger.debug(`call(_=${_},command=${command},arg=${arg}): storage → ${storage}`);
 
 		// handle call
 		switch (command) {
@@ -152,6 +166,7 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 				const currentValue = storage.get(request.key);
 				if (currentValue !== request.expectedValue) {
 					const result: ISerializableCompareAndSwapResult = { swapped: false, currentValue };
+					consoleObservableLogger.debug(`call(_=${_},command=${command},arg=${arg}): currentValue → ${currentValue}`);
 					return result;
 				}
 
@@ -173,6 +188,7 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 			}
 
 			default:
+				consoleObservableLogger.debug(`<<< Exiting call(_=${_},command=${command},arg=${arg})`);
 				throw new Error(`Call not found: ${command}`);
 		}
 	}
@@ -180,6 +196,9 @@ export class StorageDatabaseChannel extends Disposable implements IServerChannel
 	private async withStorageInitialized(profile: IUserDataProfile | undefined, workspace: IAnyWorkspaceIdentifier | undefined, applicationShared?: boolean): Promise<IStorageMain> {
 		let storage: IStorageMain;
 		if (workspace) {
+			consoleObservableLogger.debug(`>>> Entering withStorageInitialized(profile=${profile},workspace=${workspace},applicationShared=${applicationShared})`);
+			consoleObservableLogger.error(`Exception in withStorageInitialized(profile=${profile},workspace=${workspace},applicationShared=${applicationShared}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting withStorageInitialized(profile=${profile},workspace=${workspace},applicationShared=${applicationShared})`);
 			storage = this.storageMainService.workspaceStorage(workspace);
 		} else if (profile) {
 			storage = this.storageMainService.profileStorage(profile);

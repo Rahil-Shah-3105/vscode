@@ -16,6 +16,7 @@ import { MenuId, registerAction2, Action2 } from '../../../../platform/actions/c
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { MarkersViewMode, Markers, MarkersContextKeys } from '../common/markers.js';
 import Messages from './messages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IWorkbenchContributionsRegistry, Extensions as WorkbenchExtensions, IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { IMarkersView } from './markers.js';
 import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
@@ -177,10 +178,15 @@ registerAction2(class extends ViewAction<IMarkersView> {
 			icon: Codicon.listTree,
 			viewId: Markers.MARKERS_VIEW_ID
 		});
+		consoleObservableLogger.debug(`constructor(markerService=${markerService},statusbarService=${statusbarService},configurationService=${configurationService}): this.markersStatusItemOff → ${this.markersStatusItemOff}`);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async runInView(serviceAccessor: ServicesAccessor, view: IMarkersView): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runInView(serviceAccessor=${serviceAccessor},view=${view})`);
 		view.setViewMode(MarkersViewMode.Tree);
+		consoleObservableLogger.debug(`>>> Entering runInView(serviceAccessor=${serviceAccessor},markersView=${markersView})`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(serviceAccessor=${serviceAccessor},markersView=${markersView})`);
 	}
 });
 
@@ -343,7 +349,9 @@ registerAction2(class extends Action2 {
 		});
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IViewsService).openView(Markers.MARKERS_VIEW_ID, true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -351,10 +359,15 @@ abstract class MarkersViewAction extends ViewAction<IMarkersView> {
 
 	protected getSelectedMarkers(markersView: IMarkersView): Marker[] {
 		const selection = markersView.getFocusedSelectedElements() || markersView.getAllResourceMarkers();
+		consoleObservableLogger.debug(`getSelectedMarkers(markersView=${markersView}): selection → ${selection}`);
 		const markers: Marker[] = [];
 		const addMarker = (marker: Marker) => {
+			consoleObservableLogger.debug(`>>> Entering getSelectedMarkers(markersView=${markersView})`);
 			if (!markers.includes(marker)) {
+				consoleObservableLogger.debug(`>>> Entering addMarker(marker=${marker})`);
 				markers.push(marker);
+				consoleObservableLogger.debug(`<<< Exiting addMarker(marker=${marker})`);
+			consoleObservableLogger.debug(`<<< Exiting getSelectedMarkers(markersView=${markersView})`);
 			}
 		};
 		for (const selected of selection) {
@@ -389,9 +402,12 @@ registerAction2(class extends MarkersViewAction {
 	}
 	async runInView(serviceAccessor: ServicesAccessor, markersView: IMarkersView): Promise<void> {
 		const clipboardService = serviceAccessor.get(IClipboardService);
+		consoleObservableLogger.debug(`runInView(serviceAccessor=${serviceAccessor},markersView=${markersView}): clipboardService → ${clipboardService}`);
 		const markers = this.getSelectedMarkers(markersView);
+		consoleObservableLogger.debug(`runInView(serviceAccessor=${serviceAccessor},markersView=${markersView}): markers → ${markers}`);
 		if (markers.length) {
 			await clipboardService.writeText(`[${markers}]`);
+			consoleObservableLogger.debug(`<<< Exiting runInView(serviceAccessor=${serviceAccessor},markersView=${markersView})`);
 		}
 	}
 });
@@ -435,6 +451,7 @@ registerAction2(class extends ViewAction<IMarkersView> {
 	async runInView(serviceAccessor: ServicesAccessor, markersView: IMarkersView): Promise<void> {
 		const clipboardService = serviceAccessor.get(IClipboardService);
 		const element = markersView.getFocusElement();
+		consoleObservableLogger.debug(`runInView(serviceAccessor=${serviceAccessor},markersView=${markersView}): element → ${element}`);
 		if (element instanceof RelatedInformation) {
 			await clipboardService.writeText(element.raw.message);
 		}
@@ -561,6 +578,7 @@ registerAction2(class extends Action2 {
 	}
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
 		if (viewsService.isViewVisible(Markers.MARKERS_VIEW_ID)) {
 			viewsService.closeView(Markers.MARKERS_VIEW_ID);
 		} else {
@@ -580,14 +598,18 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
 		@IConfigurationService private readonly configurationService: IConfigurationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(markerService=${markerService},statusbarService=${statusbarService},configurationService=${configurationService})`);
 		this.markersStatusItem = this._register(this.statusbarService.addEntry(this.getMarkersItem(), 'status.problems', StatusbarAlignment.LEFT, 50 /* Medium Priority */));
 
 		const addStatusBarEntry = () => {
+			consoleObservableLogger.debug('>>> Entering addStatusBarEntry()');
 			this.markersStatusItemOff = this.statusbarService.addEntry(this.getMarkersItemTurnedOff(), 'status.problemsVisibility', StatusbarAlignment.LEFT, 49);
+			consoleObservableLogger.debug('<<< Exiting addStatusBarEntry()');
 		};
 
 		// Add the status bar entry if the problems is not visible
 		let config = this.configurationService.getValue('problems.visibility');
+		consoleObservableLogger.debug(`constructor(markerService=${markerService},statusbarService=${statusbarService},configurationService=${configurationService}): config → ${config}`);
 		if (!config) {
 			addStatusBarEntry();
 		}
@@ -607,14 +629,18 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
 				} else if (config && this.markersStatusItemOff) {
 					this.markersStatusItemOff.dispose();
 					this.markersStatusItemOff = undefined;
+					consoleObservableLogger.debug(`<<< Exiting constructor(markerService=${markerService},statusbarService=${statusbarService},configurationService=${configurationService})`);
 				}
 			}
 		}));
 	}
 
 	private getMarkersItem(): IStatusbarEntry {
+		consoleObservableLogger.debug('>>> Entering getMarkersItem()');
 		const markersStatistics = this.markerService.getStatistics();
+		consoleObservableLogger.debug(`getMarkersItem(): markersStatistics → ${markersStatistics}`);
 		const tooltip = this.getMarkersTooltip(markersStatistics);
+		consoleObservableLogger.debug('<<< Exiting getMarkersItem()');
 		return {
 			name: localize('status.problems', "Problems"),
 			text: this.getMarkersText(markersStatistics),
@@ -625,11 +651,15 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
 	}
 
 	private getMarkersItemTurnedOff(): IStatusbarEntry {
+		consoleObservableLogger.debug('>>> Entering getMarkersItemTurnedOff()');
 		// Update to true, config checked before `getMarkersItemTurnedOff` is called.
 		this.statusbarService.updateEntryVisibility('status.problemsVisibility', true);
 		const openSettingsCommand = 'workbench.action.openSettings';
+		consoleObservableLogger.debug(`getMarkersItemTurnedOff(): openSettingsCommand → ${openSettingsCommand}`);
 		const configureSettingsLabel = '@id:problems.visibility';
+		consoleObservableLogger.debug(`getMarkersItemTurnedOff(): configureSettingsLabel → ${configureSettingsLabel}`);
 		const tooltip = localize('status.problemsVisibilityOff', "Problems are turned off. Click to open settings.");
+		consoleObservableLogger.debug('<<< Exiting getMarkersItemTurnedOff()');
 		return {
 			name: localize('status.problemsVisibility', "Problems Visibility"),
 			text: '$(whole-word)',
@@ -648,6 +678,8 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
 		const titles: string[] = [];
 
 		if (stats.errors > 0) {
+			consoleObservableLogger.debug(`>>> Entering getMarkersTooltip(stats=${stats})`);
+			consoleObservableLogger.debug(`<<< Exiting getMarkersTooltip(stats=${stats})`);
 			titles.push(errorTitle(stats.errors));
 		}
 
@@ -677,6 +709,8 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
 
 		// Info (only if any)
 		if (stats.infos > 0) {
+			consoleObservableLogger.debug(`>>> Entering getMarkersText(stats=${stats})`);
+			consoleObservableLogger.debug(`<<< Exiting getMarkersText(stats=${stats})`);
 			problemsText.push('$(info) ' + this.packNumber(stats.infos));
 		}
 
@@ -684,7 +718,10 @@ class MarkersStatusBarContributions extends Disposable implements IWorkbenchCont
 	}
 
 	private packNumber(n: number): string {
+		consoleObservableLogger.debug(`>>> Entering packNumber(n=${n})`);
 		const manyProblems = localize('manyProblems', "10K+");
+		consoleObservableLogger.debug(`packNumber(n=${n}): manyProblems → ${manyProblems}`);
+		consoleObservableLogger.debug(`<<< Exiting packNumber(n=${n})`);
 		return n > 9999 ? manyProblems : n > 999 ? n.toString().charAt(0) + 'K' : n.toString();
 	}
 }
@@ -702,18 +739,23 @@ class ActivityUpdater extends Disposable implements IWorkbenchContribution {
 		@IMarkerService private readonly markerService: IMarkerService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(activityService=${activityService},markerService=${markerService})`);
 		this._register(this.markerService.onMarkerChanged(() => this.updateBadge()));
 		this.updateBadge();
+		consoleObservableLogger.debug(`<<< Exiting constructor(activityService=${activityService},markerService=${markerService})`);
 	}
 
 	private updateBadge(): void {
 		const { errors, warnings, infos } = this.markerService.getStatistics();
 		const total = errors + warnings + infos;
+		consoleObservableLogger.debug(`updateBadge(): total → ${total}`);
+		consoleObservableLogger.debug('>>> Entering updateBadge()');
 		if (total > 0) {
 			const message = localize('totalProblems', 'Total {0} Problems', total);
 			this.activity.value = this.activityService.showViewActivity(Markers.MARKERS_VIEW_ID, { badge: new NumberBadge(total, () => message) });
 		} else {
 			this.activity.value = undefined;
+			consoleObservableLogger.debug('<<< Exiting updateBadge()');
 		}
 	}
 }

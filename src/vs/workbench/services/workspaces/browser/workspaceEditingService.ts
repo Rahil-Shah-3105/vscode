@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,8 +52,11 @@ export class BrowserWorkspaceEditingService extends AbstractWorkspaceEditingServ
 
 	async enterWorkspace(workspaceUri: URI): Promise<void> {
 		const oldWorkspace = toWorkspaceIdentifier(this.contextService.getWorkspace());
+		consoleObservableLogger.debug(`enterWorkspace(workspaceUri=${workspaceUri}): oldWorkspace → ${oldWorkspace}`);
 		const result = await this.doEnterWorkspace(workspaceUri);
+		consoleObservableLogger.debug(`enterWorkspace(workspaceUri=${workspaceUri}): result → ${result}`);
 		if (result) {
+		consoleObservableLogger.debug(`>>> Entering enterWorkspace(workspaceUri=${workspaceUri})`);
 
 			// Fire event to allow participants to join
 			// and possibly migrate data into this workspace
@@ -60,6 +64,7 @@ export class BrowserWorkspaceEditingService extends AbstractWorkspaceEditingServ
 
 			// Open workspace in same window
 			await this.hostService.openWindow([{ workspaceUri }], { forceReuseWindow: true });
+			consoleObservableLogger.debug(`<<< Exiting enterWorkspace(workspaceUri=${workspaceUri})`);
 		}
 	}
 }

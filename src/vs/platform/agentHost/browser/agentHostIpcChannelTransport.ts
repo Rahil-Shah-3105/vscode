@@ -19,6 +19,7 @@ import { AhpJsonlLogger, getAhpLogByteLength } from '../common/ahpJsonlLogger.js
 import { AgentHostClientConnectionKind } from '../common/agentHostTelemetry.js';
 import type { AhpServerNotification, JsonRpcResponse, ProtocolMessage } from '../common/state/sessionProtocol.js';
 import type { IClientTransport } from '../common/state/sessionTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MALFORMED_FRAMES_FORCE_CLOSE_THRESHOLD, MALFORMED_FRAMES_LOG_CAP } from '../common/transportConstants.js';
 
 const REDACTED_TOKEN = '<redacted>';
@@ -60,6 +61,7 @@ export class AgentHostIpcChannelTransport extends Disposable implements IClientT
 
 	async connect(): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering connect()');
 			throw new Error('Transport is disposed');
 		}
 		// Subscribe before connecting so we don't miss any frames the upstream
@@ -68,25 +70,32 @@ export class AgentHostIpcChannelTransport extends Disposable implements IClientT
 		this._register(this._channel.listen<void>('close')(() => this._fireClose()));
 		await this._channel.call('connect');
 		this._isOpen = true;
+		consoleObservableLogger.debug(`connect(): this._isOpen → ${this._isOpen}`);
 	}
 
 	send(message: ProtocolMessage | AhpServerNotification | JsonRpcResponse): void {
 		if (!this._isOpen || this._closeFired) {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 			// Surface the failure via the close event; callers observe that.
 			this._fireClose();
+			consoleObservableLogger.error(`Exception in send(message=${message}): (no error binding)`);
 			return;
 		}
 		// Fire-and-forget. The channel call resolves asynchronously; failures
 		// are surfaced via the close event from the server side.
 		const text = JSON.stringify(message);
+		consoleObservableLogger.debug(`send(message=${message}): text → ${text}`);
 		this._logFrame(message, 'c2s', text);
 		this._channel.call('send', text).catch(() => this._fireClose());
 	}
 
 	override dispose(): void {
 		if (this._isOpen && !this._closeFired) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			// Best-effort close — ignore any rejection since we're tearing down.
 			this._channel.call('close').catch(() => { });
+			consoleObservableLogger.debug('<<< Exiting dispose()');
+			consoleObservableLogger.error('Exception in dispose()');
 		}
 		this._fireClose();
 		super.dispose();
@@ -97,6 +106,7 @@ export class AgentHostIpcChannelTransport extends Disposable implements IClientT
 		try {
 			message = JSON.parse(text) as ProtocolMessage;
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _handleFrame(text=${text})`);
 			this._malformedFrames++;
 			if (this._malformedFrames <= MALFORMED_FRAMES_LOG_CAP) {
 				const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;
@@ -109,6 +119,7 @@ export class AgentHostIpcChannelTransport extends Disposable implements IClientT
 				console.warn('[AgentHostIpcChannelTransport] Malformed frame threshold exceeded; closing transport.');
 				this._fireClose();
 			}
+			consoleObservableLogger.debug(`<<< Exiting _handleFrame(text=${text})`);
 			return;
 		}
 		this._logFrame(message, 's2c', text);
@@ -116,15 +127,19 @@ export class AgentHostIpcChannelTransport extends Disposable implements IClientT
 	}
 
 	private _logFrame(message: object, direction: 'c2s' | 's2c', text: string): void {
+		consoleObservableLogger.debug(`>>> Entering _logFrame(message=${message},direction=${direction},text=${text})`);
 		this._ahpLogger?.log(redactAuthenticationToken(message), direction, getAhpLogByteLength(text));
+		consoleObservableLogger.debug(`<<< Exiting _logFrame(message=${message},direction=${direction},text=${text})`);
 	}
 
 	private _fireClose(): void {
 		if (this._closeFired) {
+			consoleObservableLogger.debug('>>> Entering _fireClose()');
 			return;
 		}
 		this._closeFired = true;
 		this._isOpen = false;
+		consoleObservableLogger.debug(`_fireClose(): this._closeFired → ${this._closeFired}`);
 		this._onClose.fire();
 	}
 }
@@ -132,6 +147,8 @@ export class AgentHostIpcChannelTransport extends Disposable implements IClientT
 function redactAuthenticationToken(message: object): object {
 	const candidate = message as { readonly method?: unknown; readonly params?: unknown };
 	if (candidate.method !== 'authenticate' || typeof candidate.params !== 'object' || candidate.params === null) {
+		consoleObservableLogger.debug(`>>> Entering redactAuthenticationToken(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting redactAuthenticationToken(message=${message})`);
 		return message;
 	}
 

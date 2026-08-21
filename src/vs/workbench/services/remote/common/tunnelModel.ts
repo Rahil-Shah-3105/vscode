@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { debounce } from '../../../../base/common/decorators.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { hash } from '../../../../base/common/hash.js';
@@ -68,6 +69,7 @@ export interface Tunnel {
 export function parseAddress(address: string): { host: string; port: number } | undefined {
 	const matches = address.match(/^([a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*:)?([0-9]+)$/);
 	if (!matches) {
+		consoleObservableLogger.debug(`>>> Entering parseAddress(address=${address})`);
 		return undefined;
 	}
 	return { host: matches[1]?.substring(0, matches[1].length - 1) || 'localhost', port: Number(matches[2]) };
@@ -135,6 +137,8 @@ export function mapHasAddressLocalhostOrAllInterfaces<T>(map: Map<string, T>, ho
 
 
 export function makeAddress(host: string, port: number): string {
+	consoleObservableLogger.debug(`>>> Entering makeAddress(host=${host},port=${port})`);
+	consoleObservableLogger.debug(`<<< Exiting makeAddress(host=${host},port=${port})`);
 	return host + ':' + port;
 }
 
@@ -183,6 +187,8 @@ interface PortRange { start: number; end: number }
 interface HostAndPort { host: string; port: number }
 
 export function isCandidatePort(candidate: any): candidate is CandidatePort {
+	consoleObservableLogger.debug(`>>> Entering isCandidatePort(candidate=${candidate})`);
+	consoleObservableLogger.debug(`<<< Exiting isCandidatePort(candidate=${candidate})`);
 	return candidate && 'host' in candidate && typeof candidate.host === 'string'
 		&& 'port' in candidate && typeof candidate.port === 'number'
 		&& (!('detail' in candidate) || typeof candidate.detail === 'string')
@@ -201,17 +207,21 @@ export class PortsAttributes extends Disposable {
 
 	constructor(private readonly configurationService: IConfigurationService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IConfigurationService=${IConfigurationService})`);
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(PortsAttributes.SETTING) || e.affectsConfiguration(PortsAttributes.DEFAULTS)) {
 				this.updateAttributes();
 			}
 		}));
 		this.updateAttributes();
+		consoleObservableLogger.debug(`<<< Exiting constructor(IConfigurationService=${IConfigurationService})`);
 	}
 
 	private updateAttributes() {
+		consoleObservableLogger.debug('>>> Entering updateAttributes()');
 		this.portsAttributes = this.readSetting();
 		this._onDidChangeAttributes.fire();
+		consoleObservableLogger.debug('<<< Exiting updateAttributes()');
 	}
 
 	getAttributes(port: number, host: string, commandLine?: string): Attributes | undefined {
@@ -344,6 +354,7 @@ export class PortsAttributes extends Disposable {
 
 	private sortAttributes(attributes: PortAttributes[]): PortAttributes[] {
 		function getVal(item: PortAttributes, thisRef: PortsAttributes) {
+			consoleObservableLogger.debug(`>>> Entering getVal(item=${item},thisRef=${thisRef})`);
 			if (isNumber(item.key)) {
 				return item.key;
 			} else if (thisRef.hasStartEnd(item.key)) {
@@ -351,6 +362,7 @@ export class PortsAttributes extends Disposable {
 			} else if (thisRef.hasHostAndPort(item.key)) {
 				return item.key.port;
 			} else {
+				consoleObservableLogger.debug(`<<< Exiting getVal(item=${item},thisRef=${thisRef})`);
 				return Number.MAX_VALUE;
 			}
 		}
@@ -361,10 +373,13 @@ export class PortsAttributes extends Disposable {
 	}
 
 	private getOtherAttributes() {
+		consoleObservableLogger.debug('>>> Entering getOtherAttributes()');
+		consoleObservableLogger.debug('<<< Exiting getOtherAttributes()');
 		return this.defaultPortAttributes;
 	}
 
 	static providedActionToAction(providedAction: ProvidedOnAutoForward | undefined) {
+		consoleObservableLogger.debug(`>>> Entering providedActionToAction(providedAction=${providedAction})`);
 		switch (providedAction) {
 			case ProvidedOnAutoForward.Notify: return OnPortForward.Notify;
 			case ProvidedOnAutoForward.OpenBrowser: return OnPortForward.OpenBrowser;
@@ -373,12 +388,15 @@ export class PortsAttributes extends Disposable {
 			case ProvidedOnAutoForward.Silent: return OnPortForward.Silent;
 			case ProvidedOnAutoForward.Ignore: return OnPortForward.Ignore;
 			default: return undefined;
+			consoleObservableLogger.debug(`<<< Exiting providedActionToAction(providedAction=${providedAction})`);
 		}
 	}
 
 	public async addAttributes(port: number, attributes: Partial<Attributes>, target: ConfigurationTarget) {
+		consoleObservableLogger.debug(`>>> Entering addAttributes(port=${port},attributes=${attributes},target=${target})`);
 		const settingValue = this.configurationService.inspect(PortsAttributes.SETTING);
 		const remoteValue: any = settingValue.userRemoteValue;
+		consoleObservableLogger.debug(`addAttributes(port=${port},attributes=${attributes},target=${target}): settingValue → ${settingValue}`);
 		let newRemoteValue: any;
 		if (!remoteValue || !isObject(remoteValue)) {
 			newRemoteValue = {};
@@ -393,6 +411,7 @@ export class PortsAttributes extends Disposable {
 			newRemoteValue[`${port}`][attribute] = (attributes as Record<string, unknown>)[attribute];
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting addAttributes(port=${port},attributes=${attributes},target=${target})`);
 		return this.configurationService.updateValue(PortsAttributes.SETTING, newRemoteValue, target);
 	}
 }
@@ -509,8 +528,10 @@ export class TunnelModel extends Disposable {
 	}
 
 	private extensionHasActivationEvent() {
+		consoleObservableLogger.debug('>>> Entering extensionHasActivationEvent()');
 		if (this.extensionService.extensions.find(extension => extension.activationEvents?.includes(ACTIVATION_EVENT))) {
 			this.contextKeyService.createKey(forwardedPortsViewEnabled.key, true);
+		consoleObservableLogger.debug('<<< Exiting extensionHasActivationEvent()');
 			return true;
 		}
 		return false;
@@ -518,6 +539,7 @@ export class TunnelModel extends Disposable {
 
 	private hasCheckedExtensionsOnTunnelOpened = false;
 	private checkExtensionActivationEvents(tunnelOpened: boolean) {
+		consoleObservableLogger.debug(`>>> Entering checkExtensionActivationEvents(tunnelOpened=${tunnelOpened})`);
 		if (this.hasCheckedExtensionsOnTunnelOpened) {
 			return;
 		}
@@ -525,6 +547,8 @@ export class TunnelModel extends Disposable {
 			this.hasCheckedExtensionsOnTunnelOpened = true;
 		}
 		const hasRemote = this.environmentService.remoteAuthority !== undefined;
+		consoleObservableLogger.debug(`checkExtensionActivationEvents(tunnelOpened=${tunnelOpened}): this.hasCheckedExtensionsOnTunnelOpened → ${this.hasCheckedExtensionsOnTunnelOpened}`);
+		consoleObservableLogger.debug(`checkExtensionActivationEvents(tunnelOpened=${tunnelOpened}): hasRemote → ${hasRemote}`);
 		if (hasRemote && !tunnelOpened) {
 			// We don't activate extensions on startup if there is a remote
 			return;
@@ -538,21 +562,28 @@ export class TunnelModel extends Disposable {
 				activationDisposable.dispose();
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting checkExtensionActivationEvents(tunnelOpened=${tunnelOpened})`);
 	}
 
 	private async onTunnelClosed(address: { host: string; port: number }, reason: TunnelCloseReason) {
+		consoleObservableLogger.debug(`>>> Entering onTunnelClosed(address=${address},reason=${reason})`);
 		const key = makeAddress(address.host, address.port);
 		if (this.forwarded.delete(key)) {
+			consoleObservableLogger.warn(`onTunnelClosed(address=${address},reason=${reason}): key → ${key}`);
 			await this.storeForwarded();
 			this._onClosePort.fire(address);
 		}
+		consoleObservableLogger.debug(`<<< Exiting onTunnelClosed(address=${address},reason=${reason})`);
 	}
 
 	private makeLocalUri(localAddress: string, attributes?: Attributes) {
+		consoleObservableLogger.debug(`>>> Entering makeLocalUri(localAddress=${localAddress},attributes=${attributes})`);
 		if (localAddress.startsWith('http')) {
 			return URI.parse(localAddress);
 		}
 		const protocol = attributes?.protocol ?? 'http';
+		consoleObservableLogger.debug(`makeLocalUri(localAddress=${localAddress},attributes=${attributes}): protocol → ${protocol}`);
+		consoleObservableLogger.debug(`<<< Exiting makeLocalUri(localAddress=${localAddress},attributes=${attributes})`);
 		return URI.parse(`${protocol}://${localAddress}`);
 	}
 
@@ -589,14 +620,17 @@ export class TunnelModel extends Disposable {
 	}
 
 	async restoreForwarded() {
+		consoleObservableLogger.debug('>>> Entering restoreForwarded()');
 		this.cleanupExpiredTunnelsForRestore();
 		if (this.configurationService.getValue('remote.restoreForwardedPorts')) {
 			const tunnelRestoreValue = await this.tunnelRestoreValue;
 			if (tunnelRestoreValue && (tunnelRestoreValue !== this.knownPortsRestoreValue)) {
 				const tunnels = <RestorableTunnel[] | undefined>JSON.parse(tunnelRestoreValue) ?? [];
+				consoleObservableLogger.debug(`restoreForwarded(): tunnels → ${tunnels}`);
 				this.logService.trace(`ForwardedPorts: (TunnelModel) restoring ports ${tunnels.map(tunnel => tunnel.remotePort).join(', ')}`);
 				for (const tunnel of tunnels) {
 					const alreadyForwarded = mapHasAddressLocalhostOrAllInterfaces(this.detected, tunnel.remoteHost, tunnel.remotePort);
+					consoleObservableLogger.debug(`restoreForwarded(): alreadyForwarded → ${alreadyForwarded}`);
 					// Extension forwarded ports should only be updated, not restored.
 					if ((tunnel.source.source !== TunnelSource.Extension && !alreadyForwarded) || (tunnel.source.source === TunnelSource.Extension && alreadyForwarded)) {
 						await this.doForward({
@@ -615,14 +649,18 @@ export class TunnelModel extends Disposable {
 
 		this.restoreComplete = true;
 		this.onRestoreComplete.fire();
+		consoleObservableLogger.debug(`restoreForwarded(): this.restoreComplete → ${this.restoreComplete}`);
 
 		if (!this.restoreListener) {
 			// It's possible that at restore time the value hasn't synced.
 			const key = await this.getTunnelRestoreStorageKey();
+			consoleObservableLogger.warn(`restoreForwarded(): key → ${key}`);
 			this.restoreListener = this._register(new DisposableStore());
 			this.restoreListener.add(this.storageService.onDidChangeValue(StorageScope.PROFILE, undefined, this.restoreListener)(async (e) => {
 				if (e.key === key) {
 					this.tunnelRestoreValue = Promise.resolve(this.storageService.get(key, StorageScope.PROFILE));
+					const _start = Date.now();
+					consoleObservableLogger.info(`restoreForwarded(): API call took ${Date.now() - _start} ms`);
 					await this.restoreForwarded();
 				}
 			}));
@@ -630,22 +668,29 @@ export class TunnelModel extends Disposable {
 	}
 
 	private cleanupExpiredTunnelsForRestore() {
+		consoleObservableLogger.debug('>>> Entering cleanupExpiredTunnelsForRestore()');
 		const keys = this.storageService.keys(StorageScope.PROFILE, StorageTarget.USER).filter(key => key.startsWith(TUNNELS_TO_RESTORE_EXPIRATION));
 		for (const key of keys) {
+			consoleObservableLogger.debug(`cleanupExpiredTunnelsForRestore(): keys → ${keys}`);
 			const expiration = this.storageService.getNumber(key, StorageScope.PROFILE);
+			consoleObservableLogger.debug(`cleanupExpiredTunnelsForRestore(): expiration → ${expiration}`);
 			if (expiration && expiration < Date.now()) {
 				this.tunnelRestoreValue = Promise.resolve(undefined);
 				const storageKey = key.replace(TUNNELS_TO_RESTORE_EXPIRATION, TUNNELS_TO_RESTORE);
 				this.storageService.remove(key, StorageScope.PROFILE);
+				consoleObservableLogger.debug(`cleanupExpiredTunnelsForRestore(): storageKey → ${storageKey}`);
 				this.storageService.remove(storageKey, StorageScope.PROFILE);
+				consoleObservableLogger.debug('<<< Exiting cleanupExpiredTunnelsForRestore()');
 			}
 		}
 	}
 
 	@debounce(1000)
 	private async storeForwarded() {
+		consoleObservableLogger.debug('>>> Entering storeForwarded()');
 		if (this.configurationService.getValue('remote.restoreForwardedPorts')) {
 			const forwarded = Array.from(this.forwarded.values());
+			consoleObservableLogger.debug(`storeForwarded(): forwarded → ${forwarded}`);
 			const restorableTunnels: RestorableTunnel[] = forwarded.map(tunnel => {
 				return {
 					remoteHost: tunnel.remoteHost,
@@ -664,6 +709,7 @@ export class TunnelModel extends Disposable {
 			}
 
 			const key = await this.getTunnelRestoreStorageKey();
+			consoleObservableLogger.warn(`storeForwarded(): key → ${key}`);
 			const expirationKey = await this.getRestoreExpirationStorageKey();
 			if (!valueToStore && key && expirationKey) {
 				this.storageService.remove(key, StorageScope.PROFILE);
@@ -673,11 +719,13 @@ export class TunnelModel extends Disposable {
 				this.storageService.store(expirationKey, Date.now() + RESTORE_EXPIRATION_TIME, StorageScope.PROFILE, StorageTarget.USER);
 			}
 			this.knownPortsRestoreValue = valueToStore;
+			consoleObservableLogger.debug(`storeForwarded(): expirationKey → ${expirationKey}`);
 		}
 	}
 
 	private mismatchCooldown = new Date();
 	private async showPortMismatchModalIfNeeded(tunnel: RemoteTunnel, expectedLocal: number, attributes: Attributes | undefined) {
+		consoleObservableLogger.debug(`>>> Entering showPortMismatchModalIfNeeded(tunnel=${tunnel},expectedLocal=${expectedLocal},attributes=${attributes})`);
 		if (!tunnel.tunnelLocalPort || !attributes?.requireLocalPort) {
 			return;
 		}
@@ -686,12 +734,14 @@ export class TunnelModel extends Disposable {
 		}
 
 		const newCooldown = new Date();
+		consoleObservableLogger.debug(`showPortMismatchModalIfNeeded(tunnel=${tunnel},expectedLocal=${expectedLocal},attributes=${attributes}): newCooldown → ${newCooldown}`);
 		if ((this.mismatchCooldown.getTime() + MISMATCH_LOCAL_PORT_COOLDOWN) > newCooldown.getTime()) {
 			return;
 		}
 		this.mismatchCooldown = newCooldown;
 		const mismatchString = nls.localize('remote.localPortMismatch.single', "Local port {0} could not be used for forwarding to remote port {1}.\n\nThis usually happens when there is already another process using local port {0}.\n\nPort number {2} has been used instead.",
 			expectedLocal, tunnel.tunnelRemotePort, tunnel.tunnelLocalPort);
+			consoleObservableLogger.debug(`showPortMismatchModalIfNeeded(tunnel=${tunnel},expectedLocal=${expectedLocal},attributes=${attributes}): this.mismatchCooldown → ${this.mismatchCooldown}`);
 		return this.dialogService.info(mismatchString);
 	}
 
@@ -777,6 +827,7 @@ export class TunnelModel extends Disposable {
 	}
 
 	private async mergeAttributesIntoExistingTunnel(existingTunnel: Tunnel, tunnelProperties: TunnelProperties, attributes: Attributes | undefined) {
+		consoleObservableLogger.debug(`>>> Entering mergeAttributesIntoExistingTunnel(existingTunnel=${existingTunnel},tunnelProperties=${tunnelProperties},attributes=${attributes})`);
 		const newName = attributes?.label ?? tunnelProperties.name;
 		enum MergedAttributeAction {
 			None = 0,
@@ -784,13 +835,16 @@ export class TunnelModel extends Disposable {
 			Reopen = 2
 		}
 		let mergedAction = MergedAttributeAction.None;
+		consoleObservableLogger.debug(`mergeAttributesIntoExistingTunnel(existingTunnel=${existingTunnel},tunnelProperties=${tunnelProperties},attributes=${attributes}): mergedAction → ${mergedAction}`);
 		if (newName !== existingTunnel.name) {
 			existingTunnel.name = newName;
+			consoleObservableLogger.debug(`mergeAttributesIntoExistingTunnel(existingTunnel=${existingTunnel},tunnelProperties=${tunnelProperties},attributes=${attributes}): existingTunnel.name → ${existingTunnel.name}`);
 			mergedAction = MergedAttributeAction.Fire;
 		}
 		// Source of existing tunnel wins so that original source is maintained
 		if ((attributes?.protocol || (existingTunnel.protocol !== TunnelProtocol.Http)) && (attributes?.protocol !== existingTunnel.protocol)) {
 			tunnelProperties.source = existingTunnel.source;
+			consoleObservableLogger.debug(`mergeAttributesIntoExistingTunnel(existingTunnel=${existingTunnel},tunnelProperties=${tunnelProperties},attributes=${attributes}): tunnelProperties.source → ${tunnelProperties.source}`);
 			mergedAction = MergedAttributeAction.Reopen;
 		}
 		// New privacy value wins
@@ -808,12 +862,17 @@ export class TunnelModel extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting mergeAttributesIntoExistingTunnel(existingTunnel=${existingTunnel},tunnelProperties=${tunnelProperties},attributes=${attributes})`);
 		return mapHasAddressLocalhostOrAllInterfaces(this.remoteTunnels, tunnelProperties.remote.host, tunnelProperties.remote.port);
 	}
 
 	async name(host: string, port: number, name: string) {
+		consoleObservableLogger.debug(`>>> Entering name(host=${host},port=${port},name=${name})`);
 		const existingForwarded = mapHasAddressLocalhostOrAllInterfaces(this.forwarded, host, port);
 		const key = makeAddress(host, port);
+		consoleObservableLogger.debug(`name(host=${host},port=${port},name=${name}): existingForwarded → ${existingForwarded}`);
+		consoleObservableLogger.warn(`name(host=${host},port=${port},name=${name}): key → ${key}`);
+		consoleObservableLogger.debug(`name(host=${host},port=${port},name=${name}): existingForwarded.name → ${existingForwarded.name}`);
 		if (existingForwarded) {
 			existingForwarded.name = name;
 			await this.storeForwarded();
@@ -882,15 +941,19 @@ export class TunnelModel extends Disposable {
 	}
 
 	async setCandidates(candidates: CandidatePort[]) {
+		consoleObservableLogger.debug(`>>> Entering setCandidates(candidates=${candidates})`);
 		let processedCandidates = candidates;
 		if (this._candidateFilter) {
+			consoleObservableLogger.debug(`setCandidates(candidates=${candidates}): processedCandidates → ${processedCandidates}`);
 			// When an extension provides a filter, we do the filtering on the extension host before the candidates are set here.
 			// However, when the filter doesn't come from an extension we filter here.
 			processedCandidates = await this._candidateFilter(candidates);
 		}
 		const removedCandidates = this.updateInResponseToCandidates(processedCandidates);
+		consoleObservableLogger.debug(`setCandidates(candidates=${candidates}): removedCandidates → ${removedCandidates}`);
 		this.logService.trace(`ForwardedPorts: (TunnelModel) removed candidates ${Array.from(removedCandidates.values()).map(candidate => candidate.port).join(', ')}`);
 		this._onCandidatesChanged.fire(removedCandidates);
+		consoleObservableLogger.debug(`<<< Exiting setCandidates(candidates=${candidates})`);
 	}
 
 	// Returns removed candidates
@@ -946,6 +1009,7 @@ export class TunnelModel extends Disposable {
 	private async updateAttributes() {
 		// If the label changes in the attributes, we should update it.
 		const tunnels = Array.from(this.forwarded.values());
+		consoleObservableLogger.debug(`updateAttributes(): tunnels → ${tunnels}`);
 		const allAttributes = await this.getAttributes(tunnels.map(tunnel => {
 			return { port: tunnel.remotePort, host: tunnel.remoteHost };
 		}), false);
@@ -954,6 +1018,7 @@ export class TunnelModel extends Disposable {
 		}
 		for (const forwarded of tunnels) {
 			const attributes = allAttributes.get(forwarded.remotePort);
+			consoleObservableLogger.debug(`updateAttributes(): attributes → ${attributes}`);
 			if ((attributes?.protocol || (forwarded.protocol !== TunnelProtocol.Http)) && (attributes?.protocol !== forwarded.protocol)) {
 				await this.doForward({
 					remote: { host: forwarded.remoteHost, port: forwarded.remotePort },
@@ -1037,6 +1102,8 @@ export class TunnelModel extends Disposable {
 	}
 
 	addAttributesProvider(provider: PortAttributesProvider) {
+		consoleObservableLogger.debug(`>>> Entering addAttributesProvider(provider=${provider})`);
 		this.portAttributesProviders.push(provider);
+		consoleObservableLogger.debug(`<<< Exiting addAttributesProvider(provider=${provider})`);
 	}
 }

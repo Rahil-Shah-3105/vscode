@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,9 +25,12 @@ export function newSemanticTokenProvider(languageModes: LanguageModes): Semantic
 	const legendMappings: { [modeId: string]: LegendMapping } = {};
 
 	for (const mode of languageModes.getAllModes()) {
+		logger.debug(`>>> Entering newSemanticTokenProvider(languageModes=${languageModes})`);
 		if (mode.getSemanticTokenLegend && mode.getSemanticTokens) {
 			const modeLegend = mode.getSemanticTokenLegend();
+			logger.debug(`newSemanticTokenProvider(languageModes=${languageModes}): modeLegend → ${modeLegend}`);
 			legendMappings[mode.getId()] = { types: createMapping(modeLegend.types, legend.types), modifiers: createMapping(modeLegend.modifiers, legend.modifiers) };
+		logger.debug(`<<< Exiting newSemanticTokenProvider(languageModes=${languageModes})`);
 		}
 	}
 
@@ -35,6 +39,7 @@ export function newSemanticTokenProvider(languageModes: LanguageModes): Semantic
 		async getSemanticTokens(document: TextDocument, ranges?: Range[]): Promise<number[]> {
 			const allTokens: SemanticTokenData[] = [];
 			for (const mode of languageModes.getAllModesInDocument(document)) {
+				logger.debug(`>>> Entering getSemanticTokens(document=${document},ranges=${ranges})`);
 				if (mode.getSemanticTokens) {
 					const mapping = legendMappings[mode.getId()];
 					const tokens = await mode.getSemanticTokens(document);
@@ -43,6 +48,7 @@ export function newSemanticTokenProvider(languageModes: LanguageModes): Semantic
 					for (const token of tokens) {
 						allTokens.push(token);
 					}
+				logger.debug(`<<< Exiting getSemanticTokens(document=${document},ranges=${ranges})`);
 				}
 			}
 			return encodeTokens(allTokens, ranges, document);
@@ -54,8 +60,10 @@ function createMapping(origLegend: string[], newLegend: string[]): number[] | un
 	const mapping: number[] = [];
 	let needsMapping = false;
 	for (let origIndex = 0; origIndex < origLegend.length; origIndex++) {
+		logger.debug(`>>> Entering createMapping(origLegend=${origLegend},newLegend=${newLegend})`);
 		const entry = origLegend[origIndex];
 		let newIndex = newLegend.indexOf(entry);
+		logger.debug(`createMapping(origLegend=${origLegend},newLegend=${newLegend}): newIndex → ${newIndex}`);
 		if (newIndex === -1) {
 			newIndex = newLegend.length;
 			newLegend.push(entry);

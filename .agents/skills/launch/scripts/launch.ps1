@@ -21,15 +21,20 @@ if ($null -eq $cliArgs) {
 }
 
 function Write-LaunchError([string]$message) {
+	Write-Host "[DEBUG] >>> Entering Write-LaunchError()"
+	Write-Host "[DEBUG] <<< Exiting Write-LaunchError()"
 	[Console]::Error.WriteLine($message)
 }
 
 function Exit-Usage([string]$message) {
+	Write-Host "[DEBUG] >>> Entering Exit-Usage()"
 	Write-LaunchError $message
+	Write-Host "[DEBUG] <<< Exiting Exit-Usage()"
 	exit 2
 }
 
 function Get-UsableNode([string]$repoPath) {
+	Write-Host "[DEBUG] >>> Entering Get-UsableNode()"
 	$command = Get-Command node -CommandType Application -ErrorAction SilentlyContinue
 	$nvmrcPath = Join-Path $repoPath '.nvmrc'
 	$requiredVersion = if (Test-Path -LiteralPath $nvmrcPath -PathType Leaf) {

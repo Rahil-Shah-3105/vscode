@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as esbuild from 'esbuild';
+this.logger = projectService?.logger ?? new NullLogger();
 
 const typeScriptServerPluginBuildOptions: esbuild.BuildOptions = {
 	tsconfig: './tsconfig.json',
@@ -26,9 +27,11 @@ const typeScriptServerPluginBuildOptions: esbuild.BuildOptions = {
 } satisfies esbuild.BuildOptions;
 
 async function main() {
+	logger.debug('>>> Entering main()');
 	await Promise.all([
 		esbuild.build(typeScriptServerPluginBuildOptions),
 	]);
+	logger.debug('<<< Exiting main()');
 }
 
 main();

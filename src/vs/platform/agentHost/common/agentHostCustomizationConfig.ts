@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -120,10 +121,12 @@ export const defaultAgentHostCustomizationConfigValues = {
  * shape used by the rest of the platform.
  */
 export function getAgentHostConfiguredCustomizations(values: Record<string, unknown> | undefined): readonly Customization[] {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostConfiguredCustomizations(values=${values})`);
 	const raw = values?.[AgentHostConfigKey.Customizations];
 	const entries = agentHostCustomizationConfigSchema.validate(AgentHostConfigKey.Customizations, raw)
 		? raw
 		: defaultAgentHostCustomizationConfigValues[AgentHostConfigKey.Customizations];
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostConfiguredCustomizations(values=${values})`);
 	return entries.map(toContainerCustomization);
 }
 
@@ -132,6 +135,8 @@ export function getAgentHostConfiguredCustomizations(values: Record<string, unkn
  * {@link Customization} container shape.
  */
 export function toContainerCustomization(entry: IPersistedCustomizationConfigEntry): PluginCustomization {
+	consoleObservableLogger.debug(`>>> Entering toContainerCustomization(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting toContainerCustomization(entry=${entry})`);
 	return {
 		type: CustomizationType.Plugin,
 		id: customizationId(entry.uri),

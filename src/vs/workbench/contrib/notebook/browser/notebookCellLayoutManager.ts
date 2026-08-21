@@ -9,6 +9,7 @@ import { ICellViewModel } from './notebookBrowser.js';
 import { NotebookEditorWidget } from './notebookEditorWidget.js';
 import { INotebookCellList } from './view/notebookRenderingCommon.js';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INotebookLoggingService } from '../common/notebookLoggingService.js';
 
 export class NotebookCellLayoutManager extends Disposable {
@@ -25,8 +26,10 @@ export class NotebookCellLayoutManager extends Disposable {
 	}
 
 	private checkStackDepth() {
+		consoleObservableLogger.debug('>>> Entering checkStackDepth()');
 		if (this._layoutStack.length > 30) {
 			const layoutTrace = this._layoutStack.join(' -> ');
+			consoleObservableLogger.debug(`checkStackDepth(): layoutTrace → ${layoutTrace}`);
 			throw new Error('NotebookCellLayoutManager: layout stack is too deep: ' + layoutTrace);
 		}
 	}
@@ -35,21 +38,28 @@ export class NotebookCellLayoutManager extends Disposable {
 		const layoutTag = `cell:${cell.handle}, height:${height}`;
 		this.loggingService.debug('cell layout', layoutTag);
 		const viewIndex = this._list.getViewIndex(cell);
+		consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): viewIndex → ${viewIndex}`);
 		if (viewIndex === undefined) {
+			consoleObservableLogger.debug(`>>> Entering layoutNotebookCell(cell=${cell},height=${height})`);
 			// the cell is hidden
+			consoleObservableLogger.debug(`<<< Exiting layoutNotebookCell(cell=${cell},height=${height})`);
 			return;
 		}
 
 		if (this._pendingLayouts?.has(cell)) {
 			const oldPendingLayout = this._pendingLayouts.get(cell)!;
+			consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): oldPendingLayout → ${oldPendingLayout}`);
 			oldPendingLayout.dispose();
 			this._layoutDisposables.delete(oldPendingLayout);
 		}
 
 		const deferred = new DeferredPromise<void>();
+		consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): deferred → ${deferred}`);
 		const doLayout = () => {
+			consoleObservableLogger.debug('>>> Entering doLayout()');
 			const pendingLayout = this._pendingLayouts?.get(cell);
 			this._pendingLayouts?.delete(cell);
+			consoleObservableLogger.debug(`doLayout(): pendingLayout → ${pendingLayout}`);
 
 			this._layoutStack.push(layoutTag);
 			try {
@@ -77,12 +87,14 @@ export class NotebookCellLayoutManager extends Disposable {
 					// Do not scroll inactive notebook
 					// https://github.com/microsoft/vscode/issues/145340
 					const cellIndex = this.notebookWidget.viewModel?.getCellIndex(cell);
+					consoleObservableLogger.debug(`doLayout(): cellIndex → ${cellIndex}`);
 					const visibleRanges = this.notebookWidget.visibleRanges;
 					if (cellIndex !== undefined
 						&& visibleRanges && visibleRanges.length && visibleRanges[0].start === cellIndex
 						// cell is partially visible
 						&& this._list.scrollTop > this.notebookWidget.getAbsoluteTopOfElement(cell)
 					) {
+						consoleObservableLogger.debug('<<< Exiting doLayout()');
 						return this._list.updateElementHeight2(cell, height, Math.min(cellIndex + 1, this.notebookWidget.getLength() - 1));
 					}
 				}
@@ -101,12 +113,14 @@ export class NotebookCellLayoutManager extends Disposable {
 
 		if (this._list.inRenderingTransaction) {
 			const layoutDisposable = DOM.scheduleAtNextAnimationFrame(DOM.getWindow(this.notebookWidget.getDomNode()), doLayout);
+			consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): layoutDisposable → ${layoutDisposable}`);
 
 			const disposable = toDisposable(() => {
 				layoutDisposable.dispose();
 				deferred.complete(undefined);
 			});
 			this._pendingLayouts?.set(cell, disposable);
+			consoleObservableLogger.debug(`layoutNotebookCell(cell=${cell},height=${height}): disposable → ${disposable}`);
 			this._layoutDisposables.add(disposable);
 		} else {
 			doLayout();
@@ -116,6 +130,7 @@ export class NotebookCellLayoutManager extends Disposable {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._isDisposed = true;
 		this._layoutDisposables.forEach(d => d.dispose());

@@ -5,6 +5,7 @@
 
 import { DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
 import * as platform from '../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { removeAnsiEscapeCodes } from '../../../../base/common/strings.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { ILogService } from '../../../log/common/log.js';
@@ -42,6 +43,7 @@ export type ShellType = 'bash' | 'powershell';
 export function shellTypeForExecutable(shellPath: string): ShellType {
 	// Strip path on either separator and the .exe suffix.
 	const lastSep = Math.max(shellPath.lastIndexOf('/'), shellPath.lastIndexOf('\\'));
+	consoleObservableLogger.debug(`shellTypeForExecutable(shellPath=${shellPath}): lastSep → ${lastSep}`);
 	const base = shellPath.slice(lastSep + 1).toLowerCase().replace(/\.exe$/, '');
 	switch (base) {
 		// PowerShell
@@ -70,6 +72,7 @@ export function shellTypeForExecutable(shellPath: string): ShellType {
 		case 'sles-12':
 			return 'bash';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting shellTypeForExecutable(shellPath=${shellPath})`);
 			return platform.isWindows ? 'powershell' : 'bash';
 	}
 }
@@ -83,24 +86,34 @@ export function shellTypeForExecutable(shellPath: string): ShellType {
  * suppresses history through PSReadLine instead, so no prefix is needed.
  */
 export function prefixForHistorySuppression(shellType: ShellType): string {
+	consoleObservableLogger.debug(`>>> Entering prefixForHistorySuppression(shellType=${shellType})`);
+	consoleObservableLogger.debug(`<<< Exiting prefixForHistorySuppression(shellType=${shellType})`);
 	return shellType === 'powershell' ? '' : ' ';
 }
 
 export function isMultilineCommand(command: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMultilineCommand(command=${command})`);
 	const normalized = command.replace(/\r\n|\r/g, '\n');
+	consoleObservableLogger.debug(`isMultilineCommand(command=${command}): normalized → ${normalized}`);
 	return /(?<!\\)\n/.test(normalized);
 }
 
 function shouldUseBracketedPasteMode(command: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldUseBracketedPasteMode(command=${command})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldUseBracketedPasteMode(command=${command})`);
 	return platform.isMacintosh || isMultilineCommand(command);
 }
 
 function makeSentinelId(): string {
+	consoleObservableLogger.debug('>>> Entering makeSentinelId()');
+	consoleObservableLogger.debug('<<< Exiting makeSentinelId()');
 	return generateUuid().replace(/-/g, '');
 }
 
 function buildSentinelCommand(sentinelId: string, shellType: ShellType): string {
 	if (shellType === 'powershell') {
+		consoleObservableLogger.debug(`>>> Entering buildSentinelCommand(sentinelId=${sentinelId},shellType=${shellType})`);
+	consoleObservableLogger.debug(`<<< Exiting buildSentinelCommand(sentinelId=${sentinelId},shellType=${shellType})`);
 		return `Write-Output "${SENTINEL_PREFIX}${sentinelId}_EXIT_$LASTEXITCODE>>>"`;
 	}
 	return `echo "${SENTINEL_PREFIX}${sentinelId}_EXIT_$?>>>"`;
@@ -109,12 +122,18 @@ function buildSentinelCommand(sentinelId: string, shellType: ShellType): string 
 function parseSentinel(content: string, sentinelId: string): { found: boolean; exitCode: number; outputBeforeSentinel: string } {
 	const marker = `${SENTINEL_PREFIX}${sentinelId}_EXIT_`;
 	let markerIndex = content.lastIndexOf(marker);
+	consoleObservableLogger.debug(`parseSentinel(content=${content},sentinelId=${sentinelId}): markerIndex → ${markerIndex}`);
 	while (markerIndex !== -1) {
+		consoleObservableLogger.debug(`>>> Entering parseSentinel(content=${content},sentinelId=${sentinelId})`);
 		const outputBeforeSentinel = content.substring(0, markerIndex);
 		const afterMarker = content.substring(markerIndex + marker.length);
+		consoleObservableLogger.debug(`parseSentinel(content=${content},sentinelId=${sentinelId}): outputBeforeSentinel → ${outputBeforeSentinel}`);
+		consoleObservableLogger.debug(`parseSentinel(content=${content},sentinelId=${sentinelId}): afterMarker → ${afterMarker}`);
 		const endIdx = afterMarker.indexOf('>>>');
 		if (endIdx !== -1) {
+			consoleObservableLogger.debug(`parseSentinel(content=${content},sentinelId=${sentinelId}): endIdx → ${endIdx}`);
 			const exitCodeStr = afterMarker.substring(0, endIdx).trim();
+			consoleObservableLogger.debug(`parseSentinel(content=${content},sentinelId=${sentinelId}): exitCodeStr → ${exitCodeStr}`);
 			if (/^-?\d+$/.test(exitCodeStr)) {
 				return {
 					found: true,
@@ -125,6 +144,7 @@ function parseSentinel(content: string, sentinelId: string): { found: boolean; e
 		}
 		// Ignore echoed sentinel command text (for example `$?`) and continue
 		// scanning for the latest complete numeric sentinel marker.
+		consoleObservableLogger.debug(`<<< Exiting parseSentinel(content=${content},sentinelId=${sentinelId})`);
 		markerIndex = content.lastIndexOf(marker, markerIndex - 1);
 	}
 
@@ -139,6 +159,7 @@ function parseSentinel(content: string, sentinelId: string): { found: boolean; e
 export function prepareOutputForModel(rawOutput: string): string {
 	let text = removeAnsiEscapeCodes(rawOutput).trim();
 	if (text.length > SHELL_COMMAND_MAX_OUTPUT_BYTES) {
+		consoleObservableLogger.debug(`>>> Entering prepareOutputForModel(rawOutput=${rawOutput})`);
 		text = text.substring(text.length - SHELL_COMMAND_MAX_OUTPUT_BYTES);
 	}
 	return text;
@@ -230,12 +251,14 @@ async function executeCommandWithShellIntegration(
 	const result = new Promise<IShellCommandResult>(resolve => {
 		let resolved = false;
 		const finish = (result: IShellCommandResult) => {
+			consoleObservableLogger.debug(`>>> Entering finish(result=${result})`);
 			if (resolved) {
 				return;
 			}
 			resolved = true;
 			disposables.dispose();
 			resolve(result);
+			consoleObservableLogger.debug(`<<< Exiting finish(result=${result})`);
 		};
 
 		disposables.add(terminalManager.onCommandFinished(target.terminalUri, event => {
@@ -312,17 +335,24 @@ async function executeCommandWithSentinel(
 		};
 
 		const checkForSentinel = () => {
+			consoleObservableLogger.debug('>>> Entering checkForSentinel()');
 			const fullContent = terminalManager.getContent(target.terminalUri) ?? '';
 			// Clamp offset: the terminal manager trims content when it exceeds
 			// 100k chars (slices to last 80k). If trimming happened after we
 			// captured offsetBefore, scan from the start of the current buffer.
 			const clampedOffset = Math.min(offsetBefore, fullContent.length);
+			consoleObservableLogger.debug(`checkForSentinel(): fullContent → ${fullContent}`);
+			consoleObservableLogger.debug(`checkForSentinel(): clampedOffset → ${clampedOffset}`);
 			const newContent = fullContent.substring(clampedOffset);
 			const parsed = parseSentinel(newContent, sentinelId);
+			consoleObservableLogger.debug(`checkForSentinel(): newContent → ${newContent}`);
+			consoleObservableLogger.debug(`checkForSentinel(): parsed → ${parsed}`);
 			if (parsed.found) {
 				const output = prepareOutputForModel(parsed.outputBeforeSentinel);
+				consoleObservableLogger.debug(`checkForSentinel(): output → ${output}`);
 				logService.info(`[ShellCommand] Command completed with exit code ${parsed.exitCode}`);
 				finish({ status: 'completed', exitCode: parsed.exitCode, output });
+				consoleObservableLogger.debug('<<< Exiting checkForSentinel()');
 			}
 		};
 

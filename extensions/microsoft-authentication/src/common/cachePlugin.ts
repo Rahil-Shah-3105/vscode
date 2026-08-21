@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,8 +26,10 @@ export class SecretStorageCachePlugin implements ICachePlugin, Disposable {
 	}
 
 	private _registerChangeHandler() {
+		Logger.debug('>>> Entering _registerChangeHandler()');
 		return this._secretStorage.onDidChange(e => {
 			if (e.key === this._key) {
+				Logger.debug('<<< Exiting _registerChangeHandler()');
 				this._onDidChange.fire();
 			}
 		});
@@ -50,6 +53,8 @@ export class SecretStorageCachePlugin implements ICachePlugin, Disposable {
 	}
 
 	dispose() {
+		Logger.debug('>>> Entering dispose()');
 		this._disposable.dispose();
+		Logger.debug('<<< Exiting dispose()');
 	}
 }

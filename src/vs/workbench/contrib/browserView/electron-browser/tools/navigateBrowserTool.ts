@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { MarkdownString } from '../../../../../base/common/htmlContent.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -84,6 +85,7 @@ export class NavigateBrowserTool implements IToolImpl {
 				};
 			default: {
 				if (!params.url) {
+					consoleObservableLogger.debug(`prepareToolInvocation(context=${context},_token=<redacted>): link → ${link}`);
 					throw new Error('The "url" parameter is required when type is "url".');
 				}
 				const parsed = URL.parse(params.url);
@@ -132,6 +134,7 @@ export class NavigateBrowserTool implements IToolImpl {
 			default: {
 				const resourceNavigationError = this.getResourceNavigationError(params.pageId, params.url!);
 				if (resourceNavigationError) {
+					consoleObservableLogger.debug(`invoke(invocation=${invocation},_countTokens=<redacted>,_progress=${_progress},_token=<redacted>): resourceNavigationError → ${resourceNavigationError}`);
 					return errorResult(resourceNavigationError);
 				}
 
@@ -150,7 +153,10 @@ export class NavigateBrowserTool implements IToolImpl {
 	}
 
 	private getResourceNavigationError(pageId: string, target: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getResourceNavigationError(pageId=${pageId},target=${target})`);
 		const editor = this.browserViewService.getKnownBrowserViews().get(pageId);
+		consoleObservableLogger.debug(`getResourceNavigationError(pageId=${pageId},target=${target}): editor → ${editor}`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceNavigationError(pageId=${pageId},target=${target})`);
 		return getBrowserPageResourceNavigationError(editor, target);
 	}
 }

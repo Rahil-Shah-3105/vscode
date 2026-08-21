@@ -10,6 +10,7 @@ import { IQuickInputService } from '../../../../../../platform/quickinput/common
 import { URI } from '../../../../../../base/common/uri.js';
 import { IFileService } from '../../../../../../platform/files/common/files.js';
 import Severity from '../../../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isValidBasename } from '../../../../../../base/common/extpath.js';
 import { ServicesAccessor } from '../../../../../../editor/browser/editorExtensions.js';
 
@@ -27,12 +28,15 @@ export async function askForPromptFileName(
 	const fileService = accessor.get(IFileService);
 
 	const sanitizeInput = (input: string) => {
+		consoleObservableLogger.debug(`>>> Entering sanitizeInput(input=${input})`);
 		const trimmedName = input.trim();
 		if (!trimmedName) {
+			consoleObservableLogger.debug(`sanitizeInput(input=${input}): trimmedName → ${trimmedName}`);
 			return undefined;
 		}
 
 		const fileExtension = fileExtensionOverride ?? getPromptFileExtension(type);
+		consoleObservableLogger.debug(`sanitizeInput(input=${input}): fileExtension → ${fileExtension}`);
 		return (trimmedName.endsWith(fileExtension))
 			? trimmedName
 			: `${trimmedName}${fileExtension}`;
@@ -81,6 +85,7 @@ function getPlaceholderStringForNew(type: PromptsType): string {
 			return localize('askForPromptFileName.placeholder', "Enter the name of the prompt file");
 		case PromptsType.agent:
 			return localize('askForAgentFileName.placeholder', "Enter the name of the agent file");
+		consoleObservableLogger.debug(`<<< Exiting getPlaceholderStringForNew(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}
@@ -94,6 +99,7 @@ function getPlaceholderStringForRename(type: PromptsType): string {
 			return localize('askForRenamedPromptFileName.placeholder', "Enter a new name of the prompt file");
 		case PromptsType.agent:
 			return localize('askForRenamedAgentFileName.placeholder', "Enter a new name of the agent file");
+		consoleObservableLogger.debug(`<<< Exiting getPlaceholderStringForRename(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}

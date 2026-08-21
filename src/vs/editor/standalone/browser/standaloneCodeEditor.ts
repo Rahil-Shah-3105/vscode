@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as aria from '../../../base/browser/ui/aria/aria.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable, toDisposable, DisposableStore } from '../../../base/common/lifecycle.js';
 import { ICodeEditor, IDiffEditor, IDiffEditorConstructionOptions } from '../../browser/editorBrowser.js';
 import { ICodeEditorService } from '../../browser/services/codeEditorService.js';
@@ -253,6 +254,7 @@ let ariaDomNodeCreated = false;
  * @param parent container element for ARIA dom node
  */
 function createAriaDomNode(parent: HTMLElement | undefined) {
+	consoleObservableLogger.debug(`>>> Entering createAriaDomNode(parent=${parent})`);
 	if (!parent) {
 		if (ariaDomNodeCreated) {
 			return;
@@ -343,6 +345,8 @@ export class StandaloneCodeEditor extends CodeEditorWidget implements IStandalon
 		const contextMenuGroupId = _descriptor.contextMenuGroupId || null;
 		const contextMenuOrder = _descriptor.contextMenuOrder || 0;
 		const run = (_accessor?: ServicesAccessor, ...args: unknown[]): Promise<void> => {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},args=${args})`);
 			return Promise.resolve(_descriptor.run(this, ...args));
 		};
 

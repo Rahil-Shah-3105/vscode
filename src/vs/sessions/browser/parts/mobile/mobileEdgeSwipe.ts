@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,11 +66,15 @@ export function installMobileEdgeSwipeToOpenSidebar(
 	let activePointerId: number | undefined;
 
 	const reset = () => {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		tracking = false;
 		activePointerId = undefined;
+		consoleObservableLogger.debug(`reset(): tracking → ${tracking}`);
 	};
 
 	const isPhoneLayout = (): boolean => {
+		consoleObservableLogger.debug('>>> Entering isPhoneLayout()');
+		consoleObservableLogger.debug('<<< Exiting isPhoneLayout()');
 		return mainContainer.classList.contains('phone-layout');
 	};
 
@@ -129,8 +134,10 @@ export function installMobileEdgeSwipeToOpenSidebar(
 	}, true));
 
 	const cancel = (e: PointerEvent) => {
+		consoleObservableLogger.debug(`>>> Entering cancel(e=${e})`);
 		if (e.pointerId === activePointerId) {
 			reset();
+			consoleObservableLogger.debug(`<<< Exiting cancel(e=${e})`);
 		}
 	};
 	store.add(addDisposableListener(mainContainer, EventType.POINTER_UP, cancel, true));

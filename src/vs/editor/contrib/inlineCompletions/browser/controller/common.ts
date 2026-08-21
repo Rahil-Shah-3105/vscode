@@ -5,10 +5,13 @@
 
 import { ICodeEditor } from '../../../../browser/editorBrowser.js';
 import type { InlineCompletionsController } from './inlineCompletionsController.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 let _getInlineCompletionsController: ((editor: ICodeEditor) => InlineCompletionsController | null) | undefined;
 
 export function getInlineCompletionsController(editor: ICodeEditor): InlineCompletionsController | null {
+	consoleObservableLogger.debug(`>>> Entering getInlineCompletionsController(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting getInlineCompletionsController(editor=${editor})`);
 	return _getInlineCompletionsController?.(editor) ?? null;
 }
 

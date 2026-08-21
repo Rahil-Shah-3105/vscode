@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,9 +24,12 @@ export class PendingNotificationToasts<T> implements IDisposable {
 
 	tryReplace(item: T): boolean {
 		for (const pendingToast of this.pendingToasts) {
+			consoleObservableLogger.debug(`>>> Entering tryReplace(item=${item})`);
 			if (this.equals(pendingToast.item, item)) {
 				pendingToast.item = item;
+				consoleObservableLogger.debug(`tryReplace(item=${item}): pendingToast.item → ${pendingToast.item}`);
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting tryReplace(item=${item})`);
 			}
 		}
 
@@ -34,6 +38,7 @@ export class PendingNotificationToasts<T> implements IDisposable {
 
 	add(item: T, render: (item: T, disposables: DisposableStore) => void): void {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`add(item=${item},render=${render}): disposables → ${disposables}`);
 		const pendingToast: IPendingNotificationToast<T> = { item, disposables, cleanupScheduled: false };
 		this.pendingToasts.add(pendingToast);
 		disposables.add(toDisposable(() => this.pendingToasts.delete(pendingToast)));
@@ -52,8 +57,10 @@ export class PendingNotificationToasts<T> implements IDisposable {
 
 	remove(item: T): void {
 		for (const pendingToast of this.pendingToasts) {
+			consoleObservableLogger.debug(`>>> Entering remove(item=${item})`);
 			if (pendingToast.item === item && !pendingToast.cleanupScheduled) {
 				pendingToast.cleanupScheduled = true;
+				consoleObservableLogger.debug(`remove(item=${item}): pendingToast.cleanupScheduled → ${pendingToast.cleanupScheduled}`);
 				// Allow a synchronous duplicate ADD to retarget the pending toast before cleanup.
 				queueMicrotask(() => {
 					pendingToast.cleanupScheduled = false;
@@ -61,6 +68,7 @@ export class PendingNotificationToasts<T> implements IDisposable {
 						pendingToast.disposables.dispose();
 					}
 				});
+				consoleObservableLogger.debug(`<<< Exiting remove(item=${item})`);
 				break;
 			}
 		}
@@ -68,12 +76,16 @@ export class PendingNotificationToasts<T> implements IDisposable {
 
 	clear(): void {
 		for (const pendingToast of this.pendingToasts) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			pendingToast.disposables.dispose();
 		}
 		this.pendingToasts.clear();
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

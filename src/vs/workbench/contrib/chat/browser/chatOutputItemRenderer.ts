@@ -15,6 +15,7 @@ import { autorun } from '../../../../base/common/observable.js';
 import { equalsIgnoreCase } from '../../../../base/common/strings.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { ExtensionIdentifier } from '../../../../platform/extensions/common/extensions.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
@@ -109,6 +110,8 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
 
 	registerRenderer(viewType: string, renderer: IChatOutputItemRenderer, options: RegisterOptions): IDisposable {
 		this._renderers.set(viewType, { viewType, renderer, options });
+		consoleObservableLogger.debug(`>>> Entering registerRenderer(viewType=${viewType},renderer=${renderer},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting registerRenderer(viewType=${viewType},renderer=${renderer},options=${options})`);
 		return {
 			dispose: () => {
 				this._renderers.delete(viewType);
@@ -117,6 +120,8 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
 	}
 
 	hasCodeBlockRenderer(languageIdentifier: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasCodeBlockRenderer(languageIdentifier=${languageIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting hasCodeBlockRenderer(languageIdentifier=${languageIdentifier})`);
 		return Array.from(this._contributions.values()).some(value => value.codeBlockLanguageIdentifiers.some(identifier => equalsIgnoreCase(identifier, languageIdentifier)));
 	}
 
@@ -196,6 +201,7 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
 	}
 
 	private delegateScrollToChatWidget(webview: IWebview, chatSessionResource: URI): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering delegateScrollToChatWidget(webview=${webview},chatSessionResource=${chatSessionResource})`);
 		return webview.onDidWheel(e => {
 			this._chatWidgetService.getWidgetBySessionResource(chatSessionResource)?.delegateScrollFromMouseWheelEvent({
 				...e,
@@ -203,9 +209,12 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
 				stopPropagation: () => { }
 			});
 		});
+		consoleObservableLogger.debug(`<<< Exiting delegateScrollToChatWidget(webview=${webview},chatSessionResource=${chatSessionResource})`);
 	}
 
 	private getOrigin(rendererData: RendererEntry): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getOrigin(rendererData=${rendererData})`);
+		consoleObservableLogger.debug(`<<< Exiting getOrigin(rendererData=${rendererData})`);
 		return rendererData.options.extension ? this._originStore.getOrigin(rendererData.viewType, rendererData.options.extension.id) : undefined;
 	}
 
@@ -233,6 +242,7 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
 	}
 
 	private updateContributions(extensions: readonly IExtensionPointUser<readonly IChatOutputRendererContribution[]>[]) {
+		consoleObservableLogger.debug(`>>> Entering updateContributions(extensions=${extensions})`);
 		this._contributions.clear();
 		for (const extension of extensions) {
 			if (!isProposedApiEnabled(extension.description, 'chatOutputRenderer')) {
@@ -249,6 +259,7 @@ export class ChatOutputRendererService extends Disposable implements IChatOutput
 				const codeBlockLanguageIdentifiers = contribution.codeBlockLanguageIdentifiers ?? [];
 				if (!mimeTypes.length && !codeBlockLanguageIdentifiers.length) {
 					extension.collector.error(`Chat output renderer with view type '${contribution.viewType}' must specify at least one mime type or code block language identifier`);
+					consoleObservableLogger.debug(`<<< Exiting updateContributions(extensions=${extensions})`);
 					continue;
 				}
 

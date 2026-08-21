@@ -17,6 +17,7 @@ $RequiredVersion = "0.0.394"
 $PackageName = "@github/copilot"
 
 function Invoke-NpmGlobalCommand {
+	Write-Host "[DEBUG] >>> Entering Invoke-NpmGlobalCommand()"
     param(
         [Parameter(Mandatory = $true)][ValidateSet('install', 'update')][string]$Command,
         [Parameter(Mandatory = $true)][string]$Package
@@ -29,19 +30,23 @@ function Invoke-NpmGlobalCommand {
         & npm.cmd @npmArgs
     } else {
         & npm @npmArgs
+	Write-Host "[DEBUG] <<< Exiting Invoke-NpmGlobalCommand()"
     }
 }
 
 function Invoke-WingetInstall {
+	Write-Host "[DEBUG] >>> Entering Invoke-WingetInstall()"
     $wingetCmd = Get-Command winget -ErrorAction SilentlyContinue
     if (-not $wingetCmd) {
         return $false
     }
     & winget install GitHub.Copilot
+	Write-Host "[DEBUG] <<< Exiting Invoke-WingetInstall()"
     return ($LASTEXITCODE -eq 0)
 }
 
 function Install-CopilotCLI {
+	Write-Host "[DEBUG] >>> Entering Install-CopilotCLI()"
     # Try npm first
     $npmCmd = Get-Command npm -ErrorAction SilentlyContinue
     if (-not $npmCmd) { $npmCmd = Get-Command npm.cmd -ErrorAction SilentlyContinue }
@@ -53,11 +58,13 @@ function Install-CopilotCLI {
     }
     # Fall back to winget
     Write-Host "npm is not available or installation failed. Trying winget..."
+	Write-Host "[DEBUG] <<< Exiting Install-CopilotCLI()"
     if (Invoke-WingetInstall) { return $true }
     return $false
 }
 
 function Update-CopilotCLI {
+	Write-Host "[DEBUG] >>> Entering Update-CopilotCLI()"
     # Try npm first
     $npmCmd = Get-Command npm -ErrorAction SilentlyContinue
     if (-not $npmCmd) { $npmCmd = Get-Command npm.cmd -ErrorAction SilentlyContinue }
@@ -69,11 +76,13 @@ function Update-CopilotCLI {
     }
     # Fall back to winget
     Write-Host "npm is not available or update failed. Trying winget..."
+	Write-Host "[DEBUG] <<< Exiting Update-CopilotCLI()"
     if (Invoke-WingetInstall) { return $true }
     return $false
 }
 
 function Find-RealCopilot {
+	Write-Host "[DEBUG] >>> Entering Find-RealCopilot()"
     # Find the real copilot binary, avoiding this script if it's in PATH
     $CurrentScript = $MyInvocation.PSCommandPath
     if (-not $CurrentScript) { $CurrentScript = $PSCommandPath }
@@ -105,10 +114,12 @@ function Find-RealCopilot {
         } else {
             return $null
         }
+	Write-Host "[DEBUG] <<< Exiting Find-RealCopilot()"
     }
 }
 
 function Test-VersionCompatibility {
+	Write-Host "[DEBUG] >>> Entering Test-VersionCompatibility()"
     param([string]$Version)
     $cleanInstalled = $Version -replace '^v',''
     $cleanRequired = $RequiredVersion -replace '^v',''
@@ -116,12 +127,15 @@ function Test-VersionCompatibility {
         $installedVer = [version]$cleanInstalled
         $requiredVer = [version]$cleanRequired
     } catch {
+		Write-Host "[ERROR] Exception in Test-VersionCompatibility(): $_.Exception.Message"
+	Write-Host "[DEBUG] <<< Exiting Test-VersionCompatibility()"
         return $false
     }
     return ($installedVer -ge $requiredVer)
 }
 
 function Test-AndLaunchCopilot {
+	Write-Host "[DEBUG] >>> Entering Test-AndLaunchCopilot()"
     param([string[]]$Arguments)
 
     # Check if real copilot command exists

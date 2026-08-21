@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { API } from '../../tsServer/api';
 import { ClientCapability, ITypeScriptServiceClient } from '../../typescriptService';
 import { hasModifiedUnifiedConfig, readUnifiedConfig, ReadUnifiedConfigOptions } from '../../utils/configuration';
@@ -17,14 +18,18 @@ export class Condition extends Disposable {
 		onUpdate: (handler: () => void) => void,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(getValue=${getValue},onUpdate=${onUpdate})`);
 		this._value = this.getValue();
 
 		onUpdate(() => {
 			const newValue = this.getValue();
+			logger.debug(`constructor(getValue=${getValue},onUpdate=${onUpdate}): newValue → ${newValue}`);
 			if (newValue !== this._value) {
 				this._value = newValue;
 				this._onDidChange.fire();
+				logger.debug(`constructor(getValue=${getValue},onUpdate=${onUpdate}): this._value → ${this._value}`);
 			}
+		logger.debug(`<<< Exiting constructor(conditions=${conditions},doRegister=${doRegister},elseDoRegister=${elseDoRegister})`);
 		});
 	}
 
@@ -52,13 +57,17 @@ class ConditionalRegistration {
 	}
 
 	public dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.state?.registration?.dispose();
 		this.state = undefined;
+		logger.debug(`dispose(): this.state → ${this.state}`);
 	}
 
 	private update() {
+		logger.debug('>>> Entering update()');
 		const enabled = this.conditions.every(condition => condition.value);
 		if (enabled) {
+			logger.debug(`update(): enabled → ${enabled}`);
 			if (!this.state?.enabled) {
 				this.state?.registration?.dispose();
 				this.state = { enabled: true, registration: this.doRegister() };
@@ -67,6 +76,7 @@ class ConditionalRegistration {
 			if (this.state?.enabled || !this.state) {
 				this.state?.registration?.dispose();
 				this.state = { enabled: false, registration: this.elseDoRegister?.() };
+				logger.debug('<<< Exiting update()');
 			}
 		}
 	}

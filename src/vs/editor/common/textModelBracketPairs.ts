@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,6 +93,7 @@ export class BracketPairInfo {
 		private readonly bracketPairNode: PairAstNode,
 
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(range=${range},openingBracketRange=${openingBracketRange},closingBracketRange=${closingBracketRange},nestingLevel=${nestingLevel},nestingLevelOfEqualBracketType=${nestingLevelOfEqualBracketType},bracketPairNode=${bracketPairNode})`);
 	}
 
 	public get openingBracketInfo(): OpeningBracketKind {
@@ -120,5 +122,6 @@ export class BracketPairWithMinIndentationInfo extends BracketPairInfo {
 		public readonly minVisibleColumnIndentation: number,
 	) {
 		super(range, openingBracketRange, closingBracketRange, nestingLevel, nestingLevelOfEqualBracketType, bracketPairNode);
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},openingBracketRange=${openingBracketRange},closingBracketRange=${closingBracketRange},nestingLevel=${nestingLevel},nestingLevelOfEqualBracketType=${nestingLevelOfEqualBracketType},bracketPairNode=${bracketPairNode},minVisibleColumnIndentation=${minVisibleColumnIndentation})`);
 	}
 }

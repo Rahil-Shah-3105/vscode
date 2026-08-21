@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/sessionsSetUp.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../base/browser/ui/button/button.js';
 import { Dialog, DialogContentsAlignment } from '../../base/browser/ui/dialog/dialog.js';
 import { Codicon } from '../../base/common/codicons.js';
@@ -84,12 +85,15 @@ export class SessionsSigningInDialog extends Disposable {
 	private async show(): Promise<void> {
 		await this.dialog.show();
 		if (!this.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this.cancel();
+			consoleObservableLogger.debug('<<< Exiting show()');
 		}
 	}
 
 	private cancel(): void {
 		if (this.didCancel) {
+			consoleObservableLogger.debug('>>> Entering cancel()');
 			return;
 		}
 		this.didCancel = true;
@@ -97,16 +101,21 @@ export class SessionsSigningInDialog extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.isDisposed = true;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function createDialogAction(container: HTMLElement, label: string, run: () => void): IDisposable {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`createDialogAction(container=${container},label=${label},run=${run}): disposables → ${disposables}`);
 	const action = disposables.add(new Button(container, {}));
+	consoleObservableLogger.debug(`createDialogAction(container=${container},label=${label},run=${run}): action → ${action}`);
 	action.element.classList.add('sessions-sign-in-dialog-action');
 	action.label = label;
+	consoleObservableLogger.debug(`createDialogAction(container=${container},label=${label},run=${run}): action.label → ${action.label}`);
 	disposables.add(action.onDidClick(run));
 	return disposables;
 }

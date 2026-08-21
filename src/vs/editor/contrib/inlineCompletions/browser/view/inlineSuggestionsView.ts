@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,6 +82,7 @@ export class InlineSuggestionsView extends Disposable {
 
 		this._register(createStyleSheetFromObservable(derived(reader => {
 			const fontFamily = this._fontFamily.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_model=${_model},_focusIsInMenu=${_focusIsInMenu},_instantiationService=${_instantiationService}): fontFamily → ${fontFamily}`);
 			return `
 .monaco-editor .ghost-text-decoration,
 .monaco-editor .ghost-text-decoration-preview,
@@ -96,6 +98,7 @@ export class InlineSuggestionsView extends Disposable {
 			this._editorObs,
 			derived(reader => {
 				const s = this._gutterIndicatorState.read(reader);
+				consoleObservableLogger.debug(`constructor(_editor=${_editor},_model=${_model},_focusIsInMenu=${_focusIsInMenu},_instantiationService=${_instantiationService}): s → ${s}`);
 				if (!s) { return undefined; }
 				return new InlineEditsGutterIndicatorData(
 					InlineSuggestionGutterMenuData.fromInlineSuggestion(s.inlineSuggestion),
@@ -113,6 +116,7 @@ export class InlineSuggestionsView extends Disposable {
 
 		derived(reader => {
 			const w = this._inlineEditWidget.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_model=${_model},_focusIsInMenu=${_focusIsInMenu},_instantiationService=${_instantiationService}): w → ${w}`);
 			if (!w) { return undefined; }
 			return reader.store.add(this._instantiationService.createInstance(
 				InlineEditsOnboardingExperience,
@@ -124,6 +128,8 @@ export class InlineSuggestionsView extends Disposable {
 	}
 
 	private _createGhostText(ghostText: IObservable<GhostTextOrReplacement>): GhostTextView {
+		consoleObservableLogger.debug(`>>> Entering _createGhostText(ghostText=${ghostText})`);
+		consoleObservableLogger.debug(`<<< Exiting _createGhostText(ghostText=${ghostText})`);
 		return this._instantiationService.createInstance(
 			GhostTextView,
 			this._editor,
@@ -152,6 +158,8 @@ export class InlineSuggestionsView extends Disposable {
 	}
 
 	public shouldShowHoverAtViewZone(viewZoneId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldShowHoverAtViewZone(viewZoneId=${viewZoneId})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldShowHoverAtViewZone(viewZoneId=${viewZoneId})`);
 		return this._ghostTextWidgets.get()[0]?.ownsViewZone(viewZoneId) ?? false;
 	}
 
@@ -202,14 +210,20 @@ export class InlineSuggestionsView extends Disposable {
 
 function getGhostTextTopOffset(inlineCompletion: InlineCompletionItem, editor: ICodeEditor): number {
 	const replacement = inlineCompletion.getSingleTextEdit();
+	consoleObservableLogger.debug(`getGhostTextTopOffset(inlineCompletion=${inlineCompletion},editor=${editor}): replacement → ${replacement}`);
 	const textModel = editor.getModel();
+	consoleObservableLogger.debug(`getGhostTextTopOffset(inlineCompletion=${inlineCompletion},editor=${editor}): textModel → ${textModel}`);
 	if (!textModel) {
+		consoleObservableLogger.debug(`>>> Entering getGhostTextTopOffset(inlineCompletion=${inlineCompletion},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting getGhostTextTopOffset(inlineCompletion=${inlineCompletion},editor=${editor})`);
 		return 0;
 	}
 
 	const EOL = textModel.getEOL();
+	consoleObservableLogger.debug(`getGhostTextTopOffset(inlineCompletion=${inlineCompletion},editor=${editor}): EOL → ${EOL}`);
 	if (replacement.range.isEmpty() && replacement.text.startsWith(EOL)) {
 		const lineHeight = editor.getLineHeightForPosition(replacement.range.getStartPosition());
+		consoleObservableLogger.debug(`getGhostTextTopOffset(inlineCompletion=${inlineCompletion},editor=${editor}): lineHeight → ${lineHeight}`);
 		return countPrefixRepeats(replacement.text, EOL) * lineHeight;
 	}
 
@@ -218,9 +232,12 @@ function getGhostTextTopOffset(inlineCompletion: InlineCompletionItem, editor: I
 
 function countPrefixRepeats(str: string, prefix: string): number {
 	if (!prefix.length) {
+		consoleObservableLogger.debug(`>>> Entering countPrefixRepeats(str=${str},prefix=${prefix})`);
+		consoleObservableLogger.debug(`<<< Exiting countPrefixRepeats(str=${str},prefix=${prefix})`);
 		return 0;
 	}
 	let count = 0;
+	consoleObservableLogger.debug(`countPrefixRepeats(str=${str},prefix=${prefix}): count → ${count}`);
 	let i = 0;
 	while (str.startsWith(prefix, i)) {
 		count++;

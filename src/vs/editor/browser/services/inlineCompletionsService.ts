@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,19 +81,25 @@ export class InlineCompletionsService extends Disposable implements IInlineCompl
 		@ITelemetryService private _telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_contextKeyService=${_contextKeyService},_telemetryService=${_telemetryService})`);
 
 		this._timer = this._register(new TimeoutTimer());
 
 		const inlineCompletionsSnoozing = InlineCompletionsSnoozing.bindTo(this._contextKeyService);
 		this._register(this.onDidChangeIsSnoozing(() => inlineCompletionsSnoozing.set(this.isSnoozing())));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_contextKeyService=${_contextKeyService},_telemetryService=${_telemetryService})`);
 	}
 
 	snooze(durationMs: number = InlineCompletionsService.SNOOZE_DURATION): void {
+		consoleObservableLogger.debug(`>>> Entering snooze(durationMs=${durationMs})`);
 		this.setSnoozeDuration(durationMs + this.snoozeTimeLeft);
+		consoleObservableLogger.debug(`<<< Exiting snooze(durationMs=${durationMs})`);
 	}
 
 	setSnoozeDuration(durationMs: number): void {
 		if (durationMs < 0) {
+			consoleObservableLogger.debug(`>>> Entering setSnoozeDuration(durationMs=${durationMs})`);
+			consoleObservableLogger.debug(`<<< Exiting setSnoozeDuration(durationMs=${durationMs})`);
 			throw new BugIndicatingError(`Invalid snooze duration: ${durationMs}. Duration must be non-negative.`);
 		}
 		if (durationMs === 0) {
@@ -124,15 +131,20 @@ export class InlineCompletionsService extends Disposable implements IInlineCompl
 	}
 
 	isSnoozing(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSnoozing()');
+		consoleObservableLogger.debug('<<< Exiting isSnoozing()');
 		return this.snoozeTimeLeft > 0;
 	}
 
 	cancelSnooze(): void {
 		if (this.isSnoozing()) {
+			consoleObservableLogger.debug('>>> Entering cancelSnooze()');
 			this._reportSnooze(-this.snoozeTimeLeft, 0);
 			this._snoozeTimeEnd = undefined;
 			this._timer.cancel();
+			consoleObservableLogger.debug(`cancelSnooze(): this._snoozeTimeEnd → ${this._snoozeTimeEnd}`);
 			this._onDidChangeIsSnoozing.fire(false);
+			consoleObservableLogger.debug('<<< Exiting cancelSnooze()');
 		}
 	}
 
@@ -142,14 +154,20 @@ export class InlineCompletionsService extends Disposable implements IInlineCompl
 		this._lastCompletionId = requestUuid;
 
 		this._recentCompletionIds.unshift(requestUuid);
+		consoleObservableLogger.debug(`reportNewCompletion(requestUuid=${requestUuid}): this._lastCompletionId → ${this._lastCompletionId}`);
 		if (this._recentCompletionIds.length > 5) {
+			consoleObservableLogger.debug(`>>> Entering reportNewCompletion(requestUuid=${requestUuid})`);
 			this._recentCompletionIds.pop();
+			consoleObservableLogger.debug(`<<< Exiting reportNewCompletion(requestUuid=${requestUuid})`);
 		}
 	}
 
 	private _reportSnooze(deltaMs: number, totalMs: number): void {
+		consoleObservableLogger.debug(`>>> Entering _reportSnooze(deltaMs=${deltaMs},totalMs=${totalMs})`);
 		const deltaSeconds = Math.round(deltaMs / 1000);
+		consoleObservableLogger.debug(`_reportSnooze(deltaMs=${deltaMs},totalMs=${totalMs}): deltaSeconds → ${deltaSeconds}`);
 		const totalSeconds = Math.round(totalMs / 1000);
+		consoleObservableLogger.debug(`_reportSnooze(deltaMs=${deltaMs},totalMs=${totalMs}): totalSeconds → ${totalSeconds}`);
 		type WorkspaceStatsClassification = {
 			owner: 'benibenj';
 			comment: 'Snooze duration for inline completions';
@@ -170,6 +188,7 @@ export class InlineCompletionsService extends Disposable implements IInlineCompl
 			lastCompletionId: this._lastCompletionId,
 			recentCompletionIds: this._recentCompletionIds,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _reportSnooze(deltaMs=${deltaMs},totalMs=${totalMs})`);
 	}
 }
 
@@ -192,25 +211,34 @@ export class SnoozeInlineCompletion extends Action2 {
 
 	public async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): quickInputService → ${quickInputService}`);
 		const inlineCompletionsService = accessor.get(IInlineCompletionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): inlineCompletionsService → ${inlineCompletionsService}`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): storageService → ${storageService}`);
 
 		let durationMs: number | undefined;
 		if (args.length > 0 && typeof args[0] === 'number') {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			durationMs = args[0] * 60_000;
 		}
 
 		if (!durationMs) {
 			durationMs = await this.getDurationFromUser(quickInputService, storageService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): durationMs → ${durationMs}`);
 		}
 
 		if (durationMs) {
 			inlineCompletionsService.setSnoozeDuration(durationMs);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 
 	private async getDurationFromUser(quickInputService: IQuickInputService, storageService: IStorageService): Promise<number | undefined> {
 		const lastSelectedDuration = storageService.getNumber(LAST_SNOOZE_DURATION_KEY, StorageScope.PROFILE, 300_000);
+		consoleObservableLogger.debug(`getDurationFromUser(quickInputService=${quickInputService},storageService=${storageService}): lastSelectedDuration → ${lastSelectedDuration}`);
 
 		const predefinedItems: (IQuickPickItem & { value: number })[] = [
 			{ label: localize('snooze.1minute', "1 minute"), id: '1', value: 60_000 },
@@ -222,7 +250,9 @@ export class SnoozeInlineCompletion extends Action2 {
 		];
 
 		let items = predefinedItems;
+		consoleObservableLogger.debug(`getDurationFromUser(quickInputService=${quickInputService},storageService=${storageService}): items → ${items}`);
 		if (lastSelectedDuration > 0 && !predefinedItems.some(item => item.value === lastSelectedDuration)) {
+			consoleObservableLogger.debug(`>>> Entering getDurationFromUser(quickInputService=${quickInputService},storageService=${storageService})`);
 			const minutes = lastSelectedDuration / 60_000;
 			const customItem: IQuickPickItem & { value: number } = {
 				label: localize('snooze.lastCustom', "{0} minutes (Last used)", minutes),
@@ -235,6 +265,7 @@ export class SnoozeInlineCompletion extends Action2 {
 				items = [...predefinedItems, customItem];
 			} else {
 				items = [...predefinedItems.slice(0, index), customItem, ...predefinedItems.slice(index)];
+			consoleObservableLogger.debug(`<<< Exiting getDurationFromUser(quickInputService=${quickInputService},storageService=${storageService})`);
 			}
 		}
 
@@ -245,6 +276,7 @@ export class SnoozeInlineCompletion extends Action2 {
 			activeItem: items.find(item => item.value === lastSelectedDuration),
 		});
 
+		consoleObservableLogger.debug(`getDurationFromUser(quickInputService=${quickInputService},storageService=${storageService}): picked → ${picked}`);
 		if (picked) {
 			if (picked.id === 'custom') {
 				return this.getCustomDurationFromUser(quickInputService, storageService);
@@ -261,16 +293,20 @@ export class SnoozeInlineCompletion extends Action2 {
 			placeHolder: localize('snooze.customPlaceholder', "Duration in minutes (e.g. 90)"),
 			prompt: localize('snooze.customPrompt', "Enter snooze duration in minutes"),
 			validateInput: async (value) => {
+				consoleObservableLogger.debug(`>>> Entering getCustomDurationFromUser(quickInputService=${quickInputService},storageService=${storageService})`);
 				const n = Number(value);
 				if (isNaN(n) || n <= 0 || !Number.isFinite(n)) {
+					consoleObservableLogger.debug(`getCustomDurationFromUser(quickInputService=${quickInputService},storageService=${storageService}): n → ${n}`);
 					return localize('snooze.invalidInput', "Please enter a positive number");
 				}
+				consoleObservableLogger.debug(`<<< Exiting getCustomDurationFromUser(quickInputService=${quickInputService},storageService=${storageService})`);
 				return undefined;
 			}
 		});
 
 		if (customMinutes) {
 			const ms = Number(customMinutes) * 60_000;
+			consoleObservableLogger.debug(`getCustomDurationFromUser(quickInputService=${quickInputService},storageService=${storageService}): ms → ${ms}`);
 			storageService.store(LAST_SNOOZE_DURATION_KEY, ms, StorageScope.PROFILE, StorageTarget.USER);
 			return ms;
 		}

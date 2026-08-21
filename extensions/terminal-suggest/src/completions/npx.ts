@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,7 @@ const completionSpec: Fig.Spec = {
 				'until [[ -d node_modules/ ]] || [[ $PWD = \'/\' ]]; do cd ..; done; ls -1 node_modules/.bin/',
 			],
 			postProcess: function (out) {
+				logger.debug(`>>> Entering postProcess(out=${out})`);
 				return out
 					.split('\n')
 					.map((name) => ({
@@ -23,6 +25,7 @@ const completionSpec: Fig.Spec = {
 						icon: 'fig://icon?type=command',
 						loadSpec: name,
 					}));
+					logger.debug(`<<< Exiting postProcess(out=${out})`);
 			},
 		},
 		isOptional: true,

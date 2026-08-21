@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 
 	computeDiff(originalLines: string[], modifiedLines: string[], options: ILinesDiffComputerOptions): LinesDiff {
 		if (originalLines.length <= 1 && equals(originalLines, modifiedLines, (a, b) => a === b)) {
+			consoleObservableLogger.debug(`>>> Entering computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options})`);
 			return new LinesDiff([], [], false);
 		}
 
@@ -45,13 +47,16 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		}
 
 		const timeout = options.maxComputationTimeMs === 0 ? InfiniteTimeout.instance : new DateTimeout(options.maxComputationTimeMs);
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): timeout → ${timeout}`);
 		const considerWhitespaceChanges = !options.ignoreTrimWhitespace;
 
 		const perfectHashes = new Map<string, number>();
 		function getOrCreateHash(text: string): number {
 			let hash = perfectHashes.get(text);
 			if (hash === undefined) {
+				consoleObservableLogger.debug(`>>> Entering getOrCreateHash(text=${text})`);
 				hash = perfectHashes.size;
+				consoleObservableLogger.debug(`<<< Exiting getOrCreateHash(text=${text})`);
 				perfectHashes.set(text, hash);
 			}
 			return hash;
@@ -61,7 +66,9 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		const modifiedLinesHashes = modifiedLines.map((l) => getOrCreateHash(l.trim()));
 
 		const sequence1 = new LineSequence(originalLinesHashes, originalLines);
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): sequence1 → ${sequence1}`);
 		const sequence2 = new LineSequence(modifiedLinesHashes, modifiedLines);
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): sequence2 → ${sequence2}`);
 
 		const lineAlignmentResult = (() => {
 			if (sequence1.length + sequence2.length < 1700) {
@@ -87,13 +94,16 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		})();
 
 		let lineAlignments = lineAlignmentResult.diffs;
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): lineAlignments → ${lineAlignments}`);
 		let hitTimeout = lineAlignmentResult.hitTimeout;
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): hitTimeout → ${hitTimeout}`);
 		lineAlignments = optimizeSequenceDiffs(sequence1, sequence2, lineAlignments);
 		lineAlignments = removeVeryShortMatchingLinesBetweenDiffs(sequence1, sequence2, lineAlignments);
 
 		const alignments: RangeMapping[] = [];
 
 		const scanForWhitespaceChanges = (equalLinesCount: number) => {
+			consoleObservableLogger.debug(`>>> Entering scanForWhitespaceChanges(equalLinesCount=${equalLinesCount})`);
 			if (!considerWhitespaceChanges) {
 				return;
 			}
@@ -108,6 +118,7 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 						new OffsetRange(seq2Offset, seq2Offset + 1),
 					), timeout, considerWhitespaceChanges, options);
 					for (const a of characterDiffs.mappings) {
+						consoleObservableLogger.debug(`scanForWhitespaceChanges(equalLinesCount=${equalLinesCount}): characterDiffs → ${characterDiffs}`);
 						alignments.push(a);
 					}
 					if (characterDiffs.hitTimeout) {
@@ -115,10 +126,13 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 					}
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting scanForWhitespaceChanges(equalLinesCount=${equalLinesCount})`);
 		};
 
 		let seq1LastStart = 0;
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): seq1LastStart → ${seq1LastStart}`);
 		let seq2LastStart = 0;
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): seq2LastStart → ${seq2LastStart}`);
 
 		for (const diff of lineAlignments) {
 			assertFn(() => diff.seq1Range.start - seq1LastStart === diff.seq2Range.start - seq2LastStart);
@@ -131,6 +145,7 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 			seq2LastStart = diff.seq2Range.endExclusive;
 
 			const characterDiffs = this.refineDiff(originalLines, modifiedLines, diff, timeout, considerWhitespaceChanges, options);
+			consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): characterDiffs → ${characterDiffs}`);
 			if (characterDiffs.hitTimeout) {
 				hitTimeout = true;
 			}
@@ -142,9 +157,12 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		scanForWhitespaceChanges(originalLines.length - seq1LastStart);
 
 		const original = new ArrayText(originalLines);
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): original → ${original}`);
 		const modified = new ArrayText(modifiedLines);
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): modified → ${modified}`);
 
 		const changes = lineRangeMappingFromRangeMappings(alignments, original, modified);
+		consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): changes → ${changes}`);
 
 		let moves: MovedText[] = [];
 		if (options.computeMoves) {
@@ -154,15 +172,19 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		// Make sure all ranges are valid
 		assertFn(() => {
 			function validatePosition(pos: Position, lines: string[]): boolean {
+				consoleObservableLogger.debug(`>>> Entering validatePosition(pos=${pos},lines=${lines})`);
 				if (pos.lineNumber < 1 || pos.lineNumber > lines.length) { return false; }
 				const line = lines[pos.lineNumber - 1];
 				if (pos.column < 1 || pos.column > line.length + 1) { return false; }
+				consoleObservableLogger.debug(`<<< Exiting validatePosition(pos=${pos},lines=${lines})`);
 				return true;
 			}
 
 			function validateRange(range: LineRange, lines: string[]): boolean {
+				consoleObservableLogger.debug(`>>> Entering validateRange(range=${range},lines=${lines})`);
 				if (range.startLineNumber < 1 || range.startLineNumber > lines.length + 1) { return false; }
 				if (range.endLineNumberExclusive < 1 || range.endLineNumberExclusive > lines.length + 1) { return false; }
+				consoleObservableLogger.debug(`<<< Exiting validateRange(range=${range},lines=${lines})`);
 				return true;
 			}
 
@@ -172,6 +194,7 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 					const valid = validatePosition(ic.modifiedRange.getStartPosition(), modifiedLines) && validatePosition(ic.modifiedRange.getEndPosition(), modifiedLines) &&
 						validatePosition(ic.originalRange.getStartPosition(), originalLines) && validatePosition(ic.originalRange.getEndPosition(), originalLines);
 					if (!valid) {
+						consoleObservableLogger.debug(`computeDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},options=${options}): valid → ${valid}`);
 						return false;
 					}
 				}
@@ -219,7 +242,9 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		const rangeMapping = lineRangeMapping.toRangeMapping2(originalLines, modifiedLines);
 
 		const slice1 = new LinesSliceCharSequence(originalLines, rangeMapping.originalRange, considerWhitespaceChanges);
+		consoleObservableLogger.debug(`refineDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},diff=${diff},timeout=${timeout},considerWhitespaceChanges=${considerWhitespaceChanges},options=${options}): slice1 → ${slice1}`);
 		const slice2 = new LinesSliceCharSequence(modifiedLines, rangeMapping.modifiedRange, considerWhitespaceChanges);
+		consoleObservableLogger.debug(`refineDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},diff=${diff},timeout=${timeout},considerWhitespaceChanges=${considerWhitespaceChanges},options=${options}): slice2 → ${slice2}`);
 
 		const diffResult = slice1.length + slice2.length < 500
 			? this.dynamicProgrammingDiffing.compute(slice1, slice2, timeout)
@@ -228,6 +253,7 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		const check = false;
 
 		let diffs = diffResult.diffs;
+		consoleObservableLogger.debug(`refineDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},diff=${diff},timeout=${timeout},considerWhitespaceChanges=${considerWhitespaceChanges},options=${options}): diffs → ${diffs}`);
 		if (check) { SequenceDiff.assertSorted(diffs); }
 		diffs = optimizeSequenceDiffs(slice1, slice2, diffs);
 		if (check) { SequenceDiff.assertSorted(diffs); }
@@ -235,7 +261,9 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 		if (check) { SequenceDiff.assertSorted(diffs); }
 
 		if (options.extendToSubwords) {
+			consoleObservableLogger.debug(`>>> Entering refineDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},diff=${diff},timeout=${timeout},considerWhitespaceChanges=${considerWhitespaceChanges},options=${options})`);
 			diffs = extendDiffsToEntireWordIfAppropriate(slice1, slice2, diffs, (seq, idx) => seq.findSubWordContaining(idx), true);
+			consoleObservableLogger.debug(`<<< Exiting refineDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},diff=${diff},timeout=${timeout},considerWhitespaceChanges=${considerWhitespaceChanges},options=${options})`);
 			if (check) { SequenceDiff.assertSorted(diffs); }
 		}
 
@@ -252,6 +280,7 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 				)
 		);
 
+		consoleObservableLogger.debug(`refineDiff(originalLines=${originalLines},modifiedLines=${modifiedLines},diff=${diff},timeout=${timeout},considerWhitespaceChanges=${considerWhitespaceChanges},options=${options}): result → ${result}`);
 		if (check) { RangeMapping.assertSorted(result); }
 
 		// Assert: result applied on original should be the same as diff applied to original
@@ -264,6 +293,8 @@ export class DefaultLinesDiffComputer implements ILinesDiffComputer {
 }
 
 function toLineRangeMapping(sequenceDiff: SequenceDiff) {
+	consoleObservableLogger.debug(`>>> Entering toLineRangeMapping(sequenceDiff=${sequenceDiff})`);
+	consoleObservableLogger.debug(`<<< Exiting toLineRangeMapping(sequenceDiff=${sequenceDiff})`);
 	return new LineRangeMapping(
 		new LineRange(sequenceDiff.seq1Range.start + 1, sequenceDiff.seq1Range.endExclusive + 1),
 		new LineRange(sequenceDiff.seq2Range.start + 1, sequenceDiff.seq2Range.endExclusive + 1),

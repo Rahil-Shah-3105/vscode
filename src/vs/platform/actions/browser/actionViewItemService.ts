@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,10 +40,16 @@ export class NullActionViewItemService implements IActionViewItemService {
 	readonly onDidChange: Event<MenuId> = Event.None;
 
 	register(menu: MenuId, commandId: string | MenuId, provider: IActionViewItemFactory, event?: Event<unknown>): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering register(menu=${menu},commandId=${commandId},provider=${provider},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting register(menu=${menu},commandId=${commandId},provider=${provider},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting register(menu=${menu},commandOrSubmenuId=${commandOrSubmenuId},provider=${provider},event=${event})`);
 		return Disposable.None;
 	}
 
 	lookUp(menu: MenuId, commandId: string | MenuId): IActionViewItemFactory | undefined {
+		consoleObservableLogger.debug(`>>> Entering lookUp(menu=${menu},commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting lookUp(menu=${menu},commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting lookUp(menu=${menu},commandOrMenuId=${commandOrMenuId})`);
 		return undefined;
 	}
 }
@@ -57,7 +64,9 @@ class ActionViewItemService implements IActionViewItemService {
 	readonly onDidChange: Event<MenuId> = this._onDidChange.event;
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	register(menu: MenuId, commandOrSubmenuId: string | MenuId, provider: IActionViewItemFactory, event?: Event<unknown>): IDisposable {
@@ -82,6 +91,8 @@ class ActionViewItemService implements IActionViewItemService {
 	}
 
 	private _makeKey(menu: MenuId, commandOrMenuId: string | MenuId) {
+		consoleObservableLogger.debug(`>>> Entering _makeKey(menu=${menu},commandOrMenuId=${commandOrMenuId})`);
+		consoleObservableLogger.debug(`<<< Exiting _makeKey(menu=${menu},commandOrMenuId=${commandOrMenuId})`);
 		return `${menu.id}/${(commandOrMenuId instanceof MenuId ? commandOrMenuId.id : commandOrMenuId)}`;
 	}
 }

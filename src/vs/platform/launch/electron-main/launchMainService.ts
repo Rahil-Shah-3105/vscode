@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,17 +61,21 @@ export class LaunchMainService implements ILaunchMainService {
 		// to open a new window from another instance, we ensure
 		// that the app has focus.
 		if (isMacintosh) {
+			consoleObservableLogger.debug(`>>> Entering start(args=${args},userEnv=${userEnv})`);
+			consoleObservableLogger.debug(`<<< Exiting start(args=${args},userEnv=${userEnv})`);
 			app.focus({ steal: true });
 		}
 
 		// Check early for open-url which is handled in URL service
 		const urlsToOpen = this.parseOpenUrl(args);
+		consoleObservableLogger.debug(`start(args=${args},userEnv=${userEnv}): urlsToOpen → ${urlsToOpen}`);
 		if (urlsToOpen.length) {
 			let whenWindowReady: Promise<unknown> = Promise.resolve();
 
 			// Create a window if there is none
 			if (this.windowsMainService.getWindowCount() === 0) {
 				const window = (await this.windowsMainService.openEmptyWindow({ context: OpenContext.DESKTOP })).at(0);
+				consoleObservableLogger.debug(`start(args=${args},userEnv=${userEnv}): window → ${window}`);
 				if (window) {
 					whenWindowReady = window.ready();
 				}
@@ -92,6 +97,7 @@ export class LaunchMainService implements ILaunchMainService {
 
 	private parseOpenUrl(args: NativeParsedArgs): IProtocolUrl[] {
 		if (args['open-url'] && args._urls && args._urls.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering parseOpenUrl(args=${args})`);
 
 			// --open-url must contain -- followed by the url(s)
 			// process.argv is used over args._ as args._ are resolved to file paths at this point
@@ -101,20 +107,24 @@ export class LaunchMainService implements ILaunchMainService {
 					try {
 						return { uri: URI.parse(url), originalUrl: url };
 					} catch (err) {
+						consoleObservableLogger.error(`Exception in parseOpenUrl(args=${args}): ${(err as Error).message}`, err);
 						return null;
 					}
 				}));
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting parseOpenUrl(args=${args})`);
 		return [];
 	}
 
 	private async startOpenWindow(args: NativeParsedArgs, userEnv: IProcessEnvironment): Promise<void> {
 		const context = isLaunchedFromCli(userEnv) ? OpenContext.CLI : OpenContext.DESKTOP;
+		consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): context → ${context}`);
 
 		let usedWindows: ICodeWindow[] = [];
 
 		const waitMarkerFileURI = args.wait && args.waitMarkerFilePath ? URI.file(args.waitMarkerFilePath) : undefined;
+		consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): waitMarkerFileURI → ${waitMarkerFileURI}`);
 		const remoteAuthority = args.remote || undefined;
 
 		const baseConfig: IOpenConfiguration = {
@@ -140,6 +150,8 @@ export class LaunchMainService implements ILaunchMainService {
 
 		// Special case extension development
 		if (args.extensionDevelopmentPath) {
+			consoleObservableLogger.debug(`>>> Entering startOpenWindow(args=${args},userEnv=${userEnv})`);
+			consoleObservableLogger.debug(`<<< Exiting startOpenWindow(args=${args},userEnv=${userEnv})`);
 			await this.windowsMainService.openExtensionDevelopmentHostWindow(args.extensionDevelopmentPath, baseConfig);
 		}
 
@@ -151,6 +163,7 @@ export class LaunchMainService implements ILaunchMainService {
 		// Start without file/folder arguments
 		else if (!args._.length && !args['folder-uri'] && !args['file-uri']) {
 			let openNewWindow = false;
+			consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): openNewWindow → ${openNewWindow}`);
 
 			// Force new window
 			if (args['new-window'] || baseConfig.forceProfile || baseConfig.forceTempProfile) {
@@ -165,10 +178,12 @@ export class LaunchMainService implements ILaunchMainService {
 			// Otherwise check for settings
 			else {
 				const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
+				consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): windowConfig → ${windowConfig}`);
 				const openWithoutArgumentsInNewWindowConfig = windowConfig?.openWithoutArgumentsInNewWindow || 'default' /* default */;
 				switch (openWithoutArgumentsInNewWindowConfig) {
 					case 'on':
 						openNewWindow = true;
+						consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): openWithoutArgumentsInNewWindowConfig → ${openWithoutArgumentsInNewWindowConfig}`);
 						break;
 					case 'off':
 						openNewWindow = false;
@@ -190,6 +205,7 @@ export class LaunchMainService implements ILaunchMainService {
 			// Focus existing window or open if none opened
 			else {
 				const lastActive = this.windowsMainService.getLastActiveWindow();
+				consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): lastActive → ${lastActive}`);
 				if (lastActive) {
 					this.windowsMainService.openExistingWindow(lastActive, baseConfig);
 
@@ -219,6 +235,7 @@ export class LaunchMainService implements ILaunchMainService {
 			});
 		}
 
+		consoleObservableLogger.debug(`startOpenWindow(args=${args},userEnv=${userEnv}): usedWindows → ${usedWindows}`);
 		// If the other instance is waiting to be killed, we hook up a window listener if one window
 		// is being used and only then resolve the startup promise which will kill this second instance.
 		// In addition, we poll for the wait marker file to be deleted to return.
@@ -231,8 +248,10 @@ export class LaunchMainService implements ILaunchMainService {
 	}
 
 	async getMainProcessId(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering getMainProcessId()');
 		this.logService.trace('Received request for process ID from other instance.');
 
+		consoleObservableLogger.debug('<<< Exiting getMainProcessId()');
 		return process.pid;
 	}
 }

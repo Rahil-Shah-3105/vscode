@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,12 +19,14 @@ import { UriParts, IRawURITransformer, URITransformer, IURITransformer } from '.
 function createRawURITransformer(remoteAuthority: string): IRawURITransformer {
 	return {
 		transformIncoming: (uri: UriParts): UriParts => {
+			consoleObservableLogger.debug(`>>> Entering createRawURITransformer(remoteAuthority=${remoteAuthority})`);
 			if (uri.scheme === 'vscode-remote') {
 				return { scheme: 'file', path: uri.path, query: uri.query, fragment: uri.fragment };
 			}
 			if (uri.scheme === 'file') {
 				return { scheme: 'vscode-local', path: uri.path, query: uri.query, fragment: uri.fragment };
 			}
+			consoleObservableLogger.debug(`<<< Exiting createRawURITransformer(remoteAuthority=${remoteAuthority})`);
 			return uri;
 		},
 		transformOutgoing: (uri: UriParts): UriParts => {
@@ -47,5 +50,7 @@ function createRawURITransformer(remoteAuthority: string): IRawURITransformer {
 }
 
 export function createURITransformer(remoteAuthority: string): IURITransformer {
+	consoleObservableLogger.debug(`>>> Entering createURITransformer(remoteAuthority=${remoteAuthority})`);
+	consoleObservableLogger.debug(`<<< Exiting createURITransformer(remoteAuthority=${remoteAuthority})`);
 	return new URITransformer(createRawURITransformer(remoteAuthority));
 }

@@ -14,6 +14,7 @@ import { containsCmdDelayedExpansion } from '../../../../../../../platform/termi
 import { TerminalChatAgentToolsSettingId } from '../../../common/terminalChatAgentToolsConfiguration.js';
 import { TreeSitterCommandParserLanguage, type TreeSitterCommandParser } from '../../treeSitterCommandParser.js';
 import type { ICommandLineAnalyzer, ICommandLineAnalyzerOptions, ICommandLineAnalyzerResult } from './commandLineAnalyzer.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { OperatingSystem } from '../../../../../../../base/common/platform.js';
 import { isString } from '../../../../../../../base/common/types.js';
 import { ILabelService } from '../../../../../../../platform/label/common/label.js';
@@ -38,6 +39,8 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 		try {
 			fileWrites = await this._getFileWrites(options);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering analyze(options=${options})`);
+			consoleObservableLogger.debug(`analyze(options=${options}): fileWrites → ${fileWrites}`);
 			console.error(e);
 			this._log('Failed to get file writes via grammar', options.treeSitterLanguage);
 			return {
@@ -54,13 +57,16 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 		const capturedFileWrites = (await this._treeSitterCommandParser.getFileWrites(options.treeSitterLanguage, options.commandLine))
 			.map(this._mapNullDevice.bind(this, options));
 
+		consoleObservableLogger.debug(`_getFileWrites(options=${options}): capturedFileWrites → ${capturedFileWrites}`);
 		// Get file writes from command-specific parsers (e.g., sed -i in-place editing)
 		const commandFileWrites = (await this._treeSitterCommandParser.getCommandFileWrites(options.treeSitterLanguage, options.commandLine))
 			.map(this._mapNullDevice.bind(this, options));
 
+		consoleObservableLogger.debug(`_getFileWrites(options=${options}): commandFileWrites → ${commandFileWrites}`);
 		const allCapturedFileWrites = [...capturedFileWrites, ...commandFileWrites];
 
 		if (allCapturedFileWrites.length) {
+			consoleObservableLogger.debug(`>>> Entering _getFileWrites(options=${options})`);
 			const cwd = options.cwd;
 			if (cwd) {
 				this._log('Detected cwd', cwd.toString());
@@ -81,6 +87,7 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 					// Absolute
 					const isAbsolute = options.os === OperatingSystem.Windows ? win32.isAbsolute(e) : posix.isAbsolute(e);
 					if (isAbsolute) {
+						consoleObservableLogger.debug(`_getFileWrites(options=${options}): isAbsolute → ${isAbsolute}`);
 						// Ensure cwd's scheme and authority is retained
 						return cwd.with({ path: e });
 					}
@@ -94,6 +101,7 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 			}
 		}
 		this._log('File writes detected', fileWrites.map(e => e.toString()));
+		consoleObservableLogger.debug(`_getFileWrites(options=${options}): e → ${e}`);
 		return fileWrites;
 	}
 
@@ -103,6 +111,8 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 			(result.startsWith('"') && result.endsWith('"')) ||
 			(result.startsWith('\'') && result.endsWith('\''))
 		) {
+			consoleObservableLogger.debug(`>>> Entering _stripSurroundingQuotes(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting _stripSurroundingQuotes(text=${text})`);
 			result = result.slice(1, -1);
 		}
 		return result;
@@ -110,6 +120,7 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 
 	private _mapNullDevice(options: ICommandLineAnalyzerOptions, rawFileWrite: string): string | typeof nullDevice {
 		if (options.treeSitterLanguage === TreeSitterCommandParserLanguage.PowerShell) {
+			consoleObservableLogger.debug(`>>> Entering _mapNullDevice(options=${options},rawFileWrite=${rawFileWrite})`);
 			return rawFileWrite === '$null'
 				? nullDevice
 				: rawFileWrite;
@@ -121,7 +132,9 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 
 	private _getResult(options: ICommandLineAnalyzerOptions, fileWrites: FileWrite[]): ICommandLineAnalyzerResult {
 		let isAutoApproveAllowed = true;
+		consoleObservableLogger.debug(`_getResult(options=${options},fileWrites=${fileWrites}): isAutoApproveAllowed → ${isAutoApproveAllowed}`);
 		if (fileWrites.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _getResult(options=${options},fileWrites=${fileWrites})`);
 			const blockDetectedFileWrites = this._configurationService.getValue<string>(TerminalChatAgentToolsSettingId.BlockDetectedFileWrites);
 			switch (blockDetectedFileWrites) {
 				case 'all': {
@@ -133,6 +146,8 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 					const workspaceFolders = this._workspaceContextService.getWorkspace().folders;
 					if (workspaceFolders.length > 0) {
 						for (const fileWrite of fileWrites) {
+							consoleObservableLogger.debug(`_getResult(options=${options},fileWrites=${fileWrites}): blockDetectedFileWrites → ${blockDetectedFileWrites}`);
+							consoleObservableLogger.debug(`_getResult(options=${options},fileWrites=${fileWrites}): workspaceFolders → ${workspaceFolders}`);
 							if (fileWrite === nullDevice) {
 								this._log('File write to null device allowed', URI.isUri(fileWrite) ? fileWrite.toString() : fileWrite);
 								continue;
@@ -140,6 +155,7 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 
 							if (isString(fileWrite)) {
 								const isAbsolute = options.os === OperatingSystem.Windows ? win32.isAbsolute(fileWrite) : posix.isAbsolute(fileWrite);
+								consoleObservableLogger.debug(`_getResult(options=${options},fileWrites=${fileWrites}): isAbsolute → ${isAbsolute}`);
 								if (!isAbsolute) {
 									isAutoApproveAllowed = false;
 									this._log('File write blocked due to unknown terminal cwd', fileWrite);
@@ -147,6 +163,7 @@ export class CommandLineFileWriteAnalyzer extends Disposable implements ICommand
 								}
 							}
 							const fileUri = normalizePath(URI.isUri(fileWrite) ? fileWrite : URI.file(fileWrite));
+							consoleObservableLogger.debug(`_getResult(options=${options},fileWrites=${fileWrites}): fileUri → ${fileUri}`);
 							// TODO: Handle command substitutions/complex destinations properly https://github.com/microsoft/vscode/issues/274167
 							// TODO: Handle environment variables properly https://github.com/microsoft/vscode/issues/274166
 							// `~` catches POSIX tilde expansion (e.g. `~/foo`), `%` catches Windows

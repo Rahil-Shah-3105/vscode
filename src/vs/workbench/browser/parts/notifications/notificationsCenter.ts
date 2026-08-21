@@ -5,6 +5,7 @@
 
 import './media/notificationsCenter.css';
 import './media/notificationsActions.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { NOTIFICATIONS_CENTER_HEADER_FOREGROUND, NOTIFICATIONS_CENTER_HEADER_BACKGROUND, NOTIFICATIONS_CENTER_BORDER } from '../../../common/theme.js';
 import { IThemeService, Themable } from '../../../../platform/theme/common/themeService.js';
 import { INotificationsModel, INotificationChangeEvent, NotificationChangeType, NotificationViewItemContentChangeKind, NotificationsSettings, NotificationsPosition, getNotificationsPosition } from '../../../common/notifications.js';
@@ -82,18 +83,23 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		this._register(this.layoutService.onDidLayoutMainContainer(dimension => this.layout(Dimension.lift(dimension))));
 		this._register(this.notificationService.onDidChangeFilter(() => this.onDidChangeFilter()));
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration(NotificationsSettings.NOTIFICATIONS_POSITION)) {
 				this.updatePositionClass();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
 
 	private updatePositionClass(): void {
 		if (!this.notificationsCenterContainer) {
+			consoleObservableLogger.debug('>>> Entering updatePositionClass()');
+			consoleObservableLogger.debug('<<< Exiting updatePositionClass()');
 			return;
 		}
 
 		const position = getNotificationsPosition(this.configurationService);
+		consoleObservableLogger.debug(`updatePositionClass(): position → ${position}`);
 		this.notificationsCenterContainer.classList.remove('bottom-right', 'bottom-left', 'top-right');
 		this.notificationsCenterContainer.classList.add(position);
 
@@ -103,19 +109,25 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 	private updateHideActionIcon(): void {
 		if (!this.hideAction) {
+			consoleObservableLogger.debug('>>> Entering updateHideActionIcon()');
+			consoleObservableLogger.debug('<<< Exiting updateHideActionIcon()');
 			return;
 		}
 
 		const position = getNotificationsPosition(this.configurationService);
+		consoleObservableLogger.debug(`updateHideActionIcon(): position → ${position}`);
 		this.hideAction.class = ThemeIcon.asClassName(position === NotificationsPosition.TOP_RIGHT ? hideUpIcon : hideIcon);
 	}
 
 	private updateTopOffset(): void {
 		if (!this.notificationsCenterContainer) {
+			consoleObservableLogger.debug('>>> Entering updateTopOffset()');
+			consoleObservableLogger.debug('<<< Exiting updateTopOffset()');
 			return;
 		}
 
 		const position = getNotificationsPosition(this.configurationService);
+		consoleObservableLogger.debug(`updateTopOffset(): position → ${position}`);
 		if (position === NotificationsPosition.TOP_RIGHT) {
 			let topOffset = 7;
 			if (this.layoutService.isVisible(Parts.TITLEBAR_PART, mainWindow)) {
@@ -129,7 +141,9 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 	private onDidChangeFilter(): void {
 		if (this.notificationService.getFilter() === NotificationsFilter.ERROR) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeFilter()');
 			this.hide(); // hide the notification center when we have a error filter enabled
+			consoleObservableLogger.debug('<<< Exiting onDidChangeFilter()');
 		}
 	}
 
@@ -139,6 +153,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 	show(): void {
 		if (this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			const notificationsList = assertReturnsDefined(this.notificationsList);
 
 			// Make visible
@@ -147,6 +162,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 			// Focus first
 			notificationsList.focusFirst();
 
+			consoleObservableLogger.debug('<<< Exiting show()');
 			return; // already visible
 		}
 
@@ -162,6 +178,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		const [notificationsList, notificationsCenterContainer] = assertReturnsAllDefined(this.notificationsList, this.notificationsCenterContainer);
 		this._isVisible = true;
 		notificationsCenterContainer.classList.add('visible');
+		consoleObservableLogger.debug(`show(): this._isVisible → ${this._isVisible}`);
 		notificationsList.show();
 
 		// Layout
@@ -190,6 +207,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		const [notificationsCenterTitle, clearAllAction] = assertReturnsAllDefined(this.notificationsCenterTitle, this.clearAllAction);
 
 		if (this.model.notifications.length === 0) {
+			consoleObservableLogger.debug('>>> Entering updateTitle()');
 			notificationsCenterTitle.textContent = localize('notificationsEmpty', "No new notifications");
 			clearAllAction.enabled = false;
 		} else {
@@ -216,15 +234,18 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 		// Header Toolbar
 		const toolbarContainer = $('.notifications-center-header-toolbar');
+		consoleObservableLogger.debug(`create(): toolbarContainer → ${toolbarContainer}`);
 		this.notificationsCenterHeader.appendChild(toolbarContainer);
 
 		const actionRunner = this._register(this.instantiationService.createInstance(NotificationActionRunner));
+		consoleObservableLogger.debug(`create(): actionRunner → ${actionRunner}`);
 
 		const that = this;
 		const notificationsToolBar = this._register(new ActionBar(toolbarContainer, {
 			ariaLabel: localize('notificationsToolbar', "Notification Center Actions"),
 			actionRunner,
 			actionViewItemProvider: (action, options) => {
+				consoleObservableLogger.debug('>>> Entering create()');
 				if (action.id === ConfigureNotificationsPositionAction.ID) {
 					return this._register(this.instantiationService.createInstance(DropdownMenuActionViewItem, action, {
 						getActions: () => Separator.join(...this.menuService.getMenuActions(MenuId.NotificationsCenterPositionMenu, this.contextKeyService).map(([, actions]) => actions)),
@@ -239,6 +260,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 				if (action.id === ConfigureDoNotDisturbAction.ID) {
 					return this._register(this.instantiationService.createInstance(DropdownMenuActionViewItem, action, {
 						getActions() {
+							consoleObservableLogger.debug('>>> Entering getActions()');
 							const actions = [toAction({
 								id: ToggleDoNotDisturbAction.ID,
 								label: that.notificationService.getFilter() === NotificationsFilter.OFF ? localize('turnOnNotifications', "Enable Do Not Disturb Mode") : localize('turnOffNotifications', "Disable Do Not Disturb Mode"),
@@ -246,6 +268,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 							})];
 
 							const sortedFilters = that.notificationService.getFilters().sort((a, b) => a.label.localeCompare(b.label));
+							consoleObservableLogger.debug(`getActions(): sortedFilters → ${sortedFilters}`);
 							for (const source of sortedFilters.slice(0, NotificationsCenter.MAX_NOTIFICATION_SOURCES)) {
 								if (actions.length === 1) {
 									actions.push(new Separator());
@@ -267,6 +290,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 								actions.push(that._register(that.instantiationService.createInstance(ToggleDoNotDisturbBySourceAction, ToggleDoNotDisturbBySourceAction.ID, localize('moreSources', "More…"))));
 							}
 
+							consoleObservableLogger.debug('<<< Exiting getActions()');
 							return actions;
 						},
 					}, this.contextMenuService, {
@@ -277,6 +301,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 					}));
 				}
 
+				consoleObservableLogger.debug('<<< Exiting create()');
 				return createActionViewItem(this.instantiationService, action, options);
 			}
 		}));
@@ -288,6 +313,7 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		notificationsToolBar.push(this.configureDoNotDisturbAction, { icon: true, label: false });
 
 		const configureNotificationsPositionAction = this._register(this.instantiationService.createInstance(ConfigureNotificationsPositionAction, ConfigureNotificationsPositionAction.ID, ConfigureNotificationsPositionAction.LABEL));
+		consoleObservableLogger.debug(`create(): configureNotificationsPositionAction → ${configureNotificationsPositionAction}`);
 		notificationsToolBar.push(configureNotificationsPositionAction, { icon: true, label: false });
 
 		this.hideAction = this._register(this.instantiationService.createInstance(HideNotificationsCenterAction, HideNotificationsCenterAction.ID, HideNotificationsCenterAction.LABEL));
@@ -303,17 +329,23 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 	}
 
 	private getKeybindingLabel(action: IAction): string | null {
+		consoleObservableLogger.debug(`>>> Entering getKeybindingLabel(action=${action})`);
 		const keybinding = this.keybindingService.lookupKeybinding(action.id);
+		consoleObservableLogger.debug(`getKeybindingLabel(action=${action}): keybinding → ${keybinding}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getKeybindingLabel(action=${action})`);
 		return keybinding ? keybinding.getLabel() : null;
 	}
 
 	private onDidChangeNotification(e: INotificationChangeEvent): void {
 		if (!this._isVisible) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeNotification(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeNotification(e=${e})`);
 			return; // only if visible
 		}
 
 		let focusEditor = false;
+		consoleObservableLogger.debug(`onDidChangeNotification(e=${e}): focusEditor → ${focusEditor}`);
 
 		// Update notifications list based on event kind
 		const [notificationsList, notificationsCenterContainer] = assertReturnsAllDefined(this.notificationsList, this.notificationsCenterContainer);
@@ -364,14 +396,18 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 	hide(): void {
 		if (!this._isVisible || !this.notificationsCenterContainer || !this.notificationsList) {
+			consoleObservableLogger.debug('>>> Entering hide()');
+			consoleObservableLogger.debug('<<< Exiting hide()');
 			return; // already hidden
 		}
 
 		const focusEditor = isAncestorOfActiveElement(this.notificationsCenterContainer);
+		consoleObservableLogger.debug(`hide(): focusEditor → ${focusEditor}`);
 
 		// Hide
 		this._isVisible = false;
 		this.notificationsCenterContainer.classList.remove('visible');
+		consoleObservableLogger.debug(`hide(): this._isVisible → ${this._isVisible}`);
 		this.notificationsList.hide();
 
 		// Mark as hidden
@@ -391,16 +427,21 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 	override updateStyles(): void {
 		if (this.notificationsCenterContainer && this.notificationsCenterHeader) {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 
 			const borderColor = this.getColor(NOTIFICATIONS_CENTER_BORDER);
+			consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
 			this.notificationsCenterContainer.style.border = borderColor ? `1px solid ${borderColor}` : '';
 
 			const headerForeground = this.getColor(NOTIFICATIONS_CENTER_HEADER_FOREGROUND);
+			consoleObservableLogger.debug(`updateStyles(): headerForeground → ${headerForeground}`);
 			this.notificationsCenterHeader.style.color = headerForeground ?? '';
 
 			const headerBackground = this.getColor(NOTIFICATIONS_CENTER_HEADER_BACKGROUND);
+			consoleObservableLogger.debug(`updateStyles(): headerBackground → ${headerBackground}`);
 			this.notificationsCenterHeader.style.background = headerBackground ?? '';
 
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 		}
 	}
 
@@ -408,11 +449,15 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 		this.workbenchDimensions = dimension;
 
 		if (this._isVisible && this.notificationsCenterContainer) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
+			consoleObservableLogger.debug(`layout(dimension=${dimension}): this.workbenchDimensions → ${this.workbenchDimensions}`);
 			const maxWidth = NotificationsCenter.MAX_DIMENSIONS.width;
 			const maxHeight = NotificationsCenter.MAX_DIMENSIONS.height;
 
 			let availableWidth = maxWidth;
+			consoleObservableLogger.debug(`layout(dimension=${dimension}): availableWidth → ${availableWidth}`);
 			let availableHeight = maxHeight;
+			consoleObservableLogger.debug(`layout(dimension=${dimension}): availableHeight → ${availableHeight}`);
 
 			if (this.workbenchDimensions) {
 
@@ -449,10 +494,12 @@ export class NotificationsCenter extends Themable implements INotificationsCente
 
 		// Close all
 		for (const notification of [...this.model.notifications] /* copy array since we modify it from closing */) {
+			consoleObservableLogger.debug('>>> Entering clearAll()');
 			if (!notification.hasProgress) {
 				notification.close();
 			}
 			this.accessibilitySignalService.playSignal(AccessibilitySignal.clear);
+			consoleObservableLogger.debug('<<< Exiting clearAll()');
 		}
 	}
 }

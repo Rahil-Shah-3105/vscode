@@ -29,6 +29,7 @@ import { registerTerminalContribution, type IDetachedCompatibleTerminalContribut
 import { TerminalInstance } from '../../../terminal/browser/terminalInstance.js';
 import { TerminalInitialHintSettingId } from '../common/terminalInitialHintConfiguration.js';
 import './media/terminalInitialHint.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalSuggestCommandId } from '../../suggest/common/terminal.suggest.js';
 import { TerminalSuggestSettingId } from '../../suggest/common/terminalSuggestConfiguration.js';
 import { IChatEntitlementService } from '../../../../services/chat/common/chatEntitlementService.js';
@@ -43,12 +44,16 @@ export class InitialHintAddon extends Disposable implements ITerminalAddon {
 	constructor(private readonly _capabilities: ITerminalCapabilityStore,
 		private readonly _onDidChangeAgents: Event<IChatAgent | undefined>) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_capabilities=${_capabilities},_onDidChangeAgents=${_onDidChangeAgents})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_capabilities=${_capabilities},_onDidChangeAgents=${_onDidChangeAgents})`);
 	}
 	activate(terminal: RawXtermTerminal): void {
 		const store = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): store → ${store}`);
 		this._disposables.value = store;
 		const capability = this._capabilities.get(TerminalCapability.CommandDetection);
 		if (capability) {
+			consoleObservableLogger.debug(`>>> Entering activate(terminal=${terminal})`);
 			store.add(Event.once(capability.promptInputModel.onDidStartInput)(() => this._onDidRequestCreateHint.fire()));
 		} else {
 			this._register(this._capabilities.onDidAddCapability(e => {
@@ -68,6 +73,7 @@ export class InitialHintAddon extends Disposable implements ITerminalAddon {
 			}
 		});
 		this._disposables.value?.add(agentListener);
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): agentListener → ${agentListener}`);
 	}
 }
 
@@ -79,6 +85,8 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 	private _hintWidget: HTMLElement | undefined;
 
 	static get(instance: ITerminalInstance | IDetachedTerminalInstance): TerminalInitialHintContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalInitialHintContribution>(TerminalInitialHintContribution.ID);
 	}
 	private readonly _decoration = this._register(new MutableDisposable<IDecoration>());
@@ -93,11 +101,14 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 		@ITerminalConfigurationService private readonly _terminalConfigurationService: ITerminalConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_ctx=${_ctx},_chatAgentService=${_chatAgentService},_configurationService=${_configurationService},_instantiationService=${_instantiationService},_terminalConfigurationService=${_terminalConfigurationService})`);
 	}
 
 	xtermOpen(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		// Don't show if the terminal was launched by an extension or a feature like debug
 		if (hasKey(this._ctx.instance, { shellLaunchConfig: true }) && (this._ctx.instance.shellLaunchConfig.isExtensionOwnedTerminal || this._ctx.instance.shellLaunchConfig.isFeatureTerminal || this._ctx.instance.shellLaunchConfig.hideFromUser)) {
+			consoleObservableLogger.debug(`>>> Entering xtermOpen(xterm=${xterm})`);
+			consoleObservableLogger.debug(`<<< Exiting xtermOpen(xterm=${xterm})`);
 			return;
 		}
 		// Don't show if disabled
@@ -110,19 +121,24 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 		}
 		this._xterm = xterm;
 		this._addon = this._register(this._instantiationService.createInstance(InitialHintAddon, this._ctx.instance.capabilities, this._chatAgentService.onDidChangeAgents));
+		consoleObservableLogger.debug(`xtermOpen(xterm=${xterm}): this._xterm → ${this._xterm}`);
 		this._xterm.raw.loadAddon(this._addon);
 		this._register(this._addon.onDidRequestCreateHint(() => this._createHint()));
 	}
 
 	private _disposeHint(): void {
+		consoleObservableLogger.debug('>>> Entering _disposeHint()');
 		this._hintWidget?.remove();
 		this._hintWidget = undefined;
 		this._decoration.clear();
+		consoleObservableLogger.debug(`_disposeHint(): this._hintWidget → ${this._hintWidget}`);
 	}
 
 	private _createHint(): void {
 		const instance = this._ctx.instance instanceof TerminalInstance ? this._ctx.instance : undefined;
 		const commandDetectionCapability = instance?.capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_createHint(): commandDetectionCapability → ${commandDetectionCapability}`);
+		consoleObservableLogger.debug('>>> Entering _createHint()');
 		if (!instance || !this._xterm || this._hintWidget || !commandDetectionCapability || commandDetectionCapability.promptInputModel.value || !!instance.shellLaunchConfig.attachPersistentProcess || commandDetectionCapability.commands.length > 0) {
 			return;
 		}
@@ -133,6 +149,7 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 
 		if (!this._decoration.value) {
 			const marker = this._xterm.raw.registerMarker();
+			consoleObservableLogger.debug(`_createHint(): marker → ${marker}`);
 			if (!marker) {
 				return;
 			}
@@ -179,6 +196,7 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 		this._register(this._decoration.value.onRender((e) => {
 			if (!this._hintWidget && this._xterm?.isFocused) {
 				const widget = this._register(this._instantiationService.createInstance(TerminalInitialHintWidget, instance));
+				consoleObservableLogger.debug(`_createHint(): widget → ${widget}`);
 				this._addon?.dispose();
 				this._hintWidget = widget.getDomNode();
 				if (!this._hintWidget) {
@@ -187,6 +205,7 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 				e.appendChild(this._hintWidget);
 				e.classList.add('terminal-initial-hint');
 				const font = this._xterm.getFont();
+				consoleObservableLogger.debug(`_createHint(): font → ${font}`);
 				if (font) {
 					e.style.fontFamily = font.fontFamily;
 					e.style.fontSize = font.fontSize + 'px';
@@ -199,6 +218,7 @@ export class TerminalInitialHintContribution extends Disposable implements ITerm
 				}
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting _createHint()');
 	}
 }
 registerTerminalContribution(TerminalInitialHintContribution.ID, TerminalInitialHintContribution, false);
@@ -220,6 +240,7 @@ class TerminalInitialHintWidget extends Disposable {
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instance=${_instance},_chatEntitlementService=${_chatEntitlementService},_commandService=${_commandService},_configurationService=${_configurationService},_contextMenuService=${_contextMenuService},_keybindingService=${_keybindingService},_telemetryService=${_telemetryService})`);
 		this._toDispose.add(_instance.onDidFocus(() => {
 			if (this._instance.hasFocus && this._isVisible && this._ariaLabel && this._configurationService.getValue(AccessibilityVerbositySettingId.TerminalInlineChat)) {
 				status(this._ariaLabel);
@@ -228,6 +249,7 @@ class TerminalInitialHintWidget extends Disposable {
 		this._toDispose.add(this._configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(TerminalInitialHintSettingId.Enabled) && !this._configurationService.getValue(TerminalInitialHintSettingId.Enabled)) {
 				this.dispose();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_instance=${_instance},_chatEntitlementService=${_chatEntitlementService},_commandService=${_commandService},_configurationService=${_configurationService},_contextMenuService=${_contextMenuService},_keybindingService=${_keybindingService},_telemetryService=${_telemetryService})`);
 			}
 		}));
 	}
@@ -239,19 +261,25 @@ class TerminalInitialHintWidget extends Disposable {
 	private _createWrappedHintElements(text: string, keybindingLabel: string, clickHandler: () => void): { before: HTMLAnchorElement; after: HTMLSpanElement } {
 		const [beforeText, afterText] = text.split(keybindingLabel);
 		const before = $('a', undefined, beforeText) as HTMLAnchorElement;
+		consoleObservableLogger.debug(`_createWrappedHintElements(text=${text},keybindingLabel=${keybindingLabel},clickHandler=${clickHandler}): before → ${before}`);
 		this._toDispose.add(dom.addDisposableListener(before, dom.EventType.CLICK, clickHandler));
 		const after = $('span.terminal-initial-hint-prose', undefined) as HTMLSpanElement;
+		consoleObservableLogger.debug(`_createWrappedHintElements(text=${text},keybindingLabel=${keybindingLabel},clickHandler=${clickHandler}): after → ${after}`);
 		const afterLink = $('a', undefined, afterText);
+		consoleObservableLogger.debug(`_createWrappedHintElements(text=${text},keybindingLabel=${keybindingLabel},clickHandler=${clickHandler}): afterLink → ${afterLink}`);
 		this._toDispose.add(dom.addDisposableListener(afterLink, dom.EventType.CLICK, clickHandler));
 		after.appendChild(afterLink);
 		return { before, after };
 	}
 
 	private _getHintContent() {
+		consoleObservableLogger.debug('>>> Entering _getHintContent()');
 		const ariaLabelParts: string[] = [];
 
 		const handleDontShowClick = () => {
+			consoleObservableLogger.debug('>>> Entering handleDontShowClick()');
 			this._configurationService.updateValue(TerminalInitialHintSettingId.Enabled, false);
+			consoleObservableLogger.debug('<<< Exiting handleDontShowClick()');
 		};
 
 		const dontShowHintHandler: IContentActionHandler = {
@@ -266,18 +294,22 @@ class TerminalInitialHintWidget extends Disposable {
 		};
 
 		const hintElement = $('div.terminal-initial-hint');
+		consoleObservableLogger.debug(`_getHintContent(): hintElement → ${hintElement}`);
 		hintElement.style.display = 'block';
 
 		const aiFeaturesHidden = this._chatEntitlementService.sentiment.hidden;
+		consoleObservableLogger.debug(`_getHintContent(): aiFeaturesHidden → ${aiFeaturesHidden}`);
 
 		// Copilot CLI hint (only shown when AI features are enabled)
 		if (!aiFeaturesHidden) {
 			const handleCopilotCliClick = () => {
+				consoleObservableLogger.debug('>>> Entering handleCopilotCliClick()');
 				this._telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', {
 					id: 'terminalCopilotCli.hintAction',
 					from: 'hint'
 				});
 				this._instance.sendText('copilot', false);
+				consoleObservableLogger.debug('<<< Exiting handleCopilotCliClick()');
 			};
 			const copilotCliHint = localize({
 				key: 'copilotCliHint',
@@ -295,13 +327,19 @@ class TerminalInitialHintWidget extends Disposable {
 
 		// Suggest hint - only shown when AI features are hidden (otherwise the Copilot CLI hint takes precedence)
 		const suggestEnabled = aiFeaturesHidden && this._configurationService.getValue<boolean>(TerminalSuggestSettingId.Enabled);
+		consoleObservableLogger.debug(`_getHintContent(): suggestEnabled → ${suggestEnabled}`);
 		const suggestKeybinding = suggestEnabled ? this._keybindingService.lookupKeybinding(TerminalSuggestCommandId.TriggerSuggest) : undefined;
+		consoleObservableLogger.debug(`_getHintContent(): suggestKeybinding → ${suggestKeybinding}`);
 		const suggestKeybindingLabel = suggestKeybinding?.getLabel();
+		consoleObservableLogger.debug(`_getHintContent(): suggestKeybindingLabel → ${suggestKeybindingLabel}`);
 		if (suggestKeybinding && suggestKeybindingLabel) {
 			const suggestActionPart = localize('showSuggestHint', 'Show suggestions {0}. ', suggestKeybindingLabel);
+			consoleObservableLogger.debug(`_getHintContent(): suggestActionPart → ${suggestActionPart}`);
 
 			const handleSuggestClick = () => {
+				consoleObservableLogger.debug('>>> Entering handleSuggestClick()');
 				this._commandService.executeCommand(TerminalSuggestCommandId.TriggerSuggest);
+				consoleObservableLogger.debug('<<< Exiting handleSuggestClick()');
 			};
 
 			const { before: suggestBefore, after: suggestAfter } = this._createWrappedHintElements(suggestActionPart, suggestKeybindingLabel, handleSuggestClick);
@@ -309,6 +347,7 @@ class TerminalInitialHintWidget extends Disposable {
 			hintElement.appendChild(suggestBefore);
 
 			const suggestLabel = this._toDispose.add(new KeybindingLabel(hintElement, OS));
+			consoleObservableLogger.debug(`_getHintContent(): suggestLabel → ${suggestLabel}`);
 			suggestLabel.set(suggestKeybinding);
 			suggestLabel.element.style.width = 'min-content';
 			suggestLabel.element.style.display = 'inline';
@@ -335,9 +374,11 @@ class TerminalInitialHintWidget extends Disposable {
 			]
 		}, '[[don\'t show]] this again.');
 		const typeToDismissRendered = renderFormattedText(typeToDismiss, { actionHandler: dontShowHintHandler });
+		consoleObservableLogger.debug(`_getHintContent(): typeToDismissRendered → ${typeToDismissRendered}`);
 		typeToDismissRendered.classList.add('detail', 'terminal-initial-hint-prose');
 
 		const proseBefore = $('span.terminal-initial-hint-prose', undefined, localize('hintTextDismissProse', " Start typing to dismiss or "));
+		consoleObservableLogger.debug(`_getHintContent(): proseBefore → ${proseBefore}`);
 		hintElement.appendChild(proseBefore);
 		hintElement.appendChild(typeToDismissRendered);
 
@@ -349,17 +390,21 @@ class TerminalInitialHintWidget extends Disposable {
 			]
 		}, '[[Don\'t show this again]]');
 		const typeToDismissCompactRendered = renderFormattedText(typeToDismissCompact, { actionHandler: dontShowHintHandler });
+		consoleObservableLogger.debug(`_getHintContent(): typeToDismissCompactRendered → ${typeToDismissCompactRendered}`);
 		typeToDismissCompactRendered.classList.add('detail', 'terminal-initial-hint-compact');
 		hintElement.appendChild(typeToDismissCompactRendered);
 		ariaLabelParts.push(localize('hintTextDismissAriaLabel', 'Start typing to dismiss or don\'t show this again.'));
 
+		consoleObservableLogger.debug('<<< Exiting _getHintContent()');
 		return { ariaLabel: ariaLabelParts.join(' '), hintElement };
 	}
 
 	getDomNode(): HTMLElement | undefined {
 		if (!this._domNode) {
+			consoleObservableLogger.debug('>>> Entering getDomNode()');
 			const result = this._getHintContent();
 			if (!result) {
+				consoleObservableLogger.debug(`getDomNode(): result → ${result}`);
 				return undefined;
 			}
 			const { hintElement, ariaLabel } = result;
@@ -375,6 +420,7 @@ class TerminalInitialHintWidget extends Disposable {
 				this._domNode = undefined;
 			}));
 
+			consoleObservableLogger.debug(`getDomNode(): this._domNode → ${this._domNode}`);
 			this._toDispose.add(dom.addDisposableListener(this._domNode, dom.EventType.CONTEXT_MENU, (e) => {
 				this._contextMenuService.showContextMenu({
 					getAnchor: () => { return new StandardMouseEvent(dom.getActiveWindow(), e); },
@@ -390,13 +436,16 @@ class TerminalInitialHintWidget extends Disposable {
 						];
 					}
 				});
+			consoleObservableLogger.debug('<<< Exiting getDomNode()');
 			}));
 		}
 		return this._domNode;
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._domNode?.remove();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

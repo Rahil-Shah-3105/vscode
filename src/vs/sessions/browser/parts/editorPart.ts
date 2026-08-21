@@ -8,6 +8,7 @@ import { mainWindow } from '../../../base/browser/window.js';
 import { MainEditorPart as MainEditorPartBase } from '../../../workbench/browser/parts/editor/editorPart.js';
 import { Parts } from '../../../workbench/services/layout/browser/layoutService.js';
 import type { IAgentWorkbenchLayoutService } from '../workbench.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EDITOR_PART_MINIMUM_WIDTH } from './editorPartSizing.js';
 
 export class MainEditorPart extends MainEditorPartBase {
@@ -17,6 +18,8 @@ export class MainEditorPart extends MainEditorPartBase {
 	static readonly MARGIN_RIGHT = 0;
 
 	override get minimumWidth() {
+		consoleObservableLogger.debug('>>> Entering minimumWidth()');
+		consoleObservableLogger.debug('<<< Exiting minimumWidth()');
 		return Math.max(EDITOR_PART_MINIMUM_WIDTH, super.minimumWidth);
 	}
 
@@ -28,9 +31,12 @@ export class MainEditorPart extends MainEditorPartBase {
 
 	override layout(width: number, height: number, top: number, left: number): void {
 		const agentLayoutService = this.layoutService as IAgentWorkbenchLayoutService;
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): agentLayoutService → ${agentLayoutService}`);
 		const keepForDockedTabBar = agentLayoutService.isSinglePaneLayoutEnabled
 			&& this.layoutService.isVisible(Parts.AUXILIARYBAR_PART);
 		if (!this.layoutService.isVisible(Parts.EDITOR_PART, mainWindow) && !keepForDockedTabBar) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 			return;
 		}
 

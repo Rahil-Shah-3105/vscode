@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,9 +19,12 @@ import { createChatReferenceVariableEntry, IChatRequestChatReferenceVariableEntr
  * break drop feedback for *every* drag type, so parse defensively.
  */
 function tryParseUri(value: string): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering tryParseUri(value=${value})`);
 	try {
 		return URI.parse(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in tryParseUri(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryParseUri(value=${value})`);
 		return undefined;
 	}
 }
@@ -42,8 +46,10 @@ function tryParseUri(value: string): URI | undefined {
  */
 export function isSelfChatReferenceDrop(droppedClientResource: string, ownClientResource: string): boolean {
 	const dropped = tryParseUri(droppedClientResource);
+	consoleObservableLogger.debug(`isSelfChatReferenceDrop(droppedClientResource=${droppedClientResource},ownClientResource=${ownClientResource}): dropped → ${dropped}`);
 	const own = tryParseUri(ownClientResource);
 	if (!dropped || !own) {
+		consoleObservableLogger.debug(`>>> Entering isSelfChatReferenceDrop(droppedClientResource=${droppedClientResource},ownClientResource=${ownClientResource})`);
 		return true;
 	}
 	return isEqual(dropped, own);
@@ -70,8 +76,10 @@ export function isSelfChatReferenceDrop(droppedClientResource: string, ownClient
  */
 export function isCrossAgentHostChatReferenceDrop(droppedClientResource: string, ownClientResource: string): boolean {
 	const dropped = tryParseUri(droppedClientResource);
+	consoleObservableLogger.debug(`isCrossAgentHostChatReferenceDrop(droppedClientResource=${droppedClientResource},ownClientResource=${ownClientResource}): dropped → ${dropped}`);
 	const own = tryParseUri(ownClientResource);
 	if (!dropped || !own) {
+		consoleObservableLogger.debug(`>>> Entering isCrossAgentHostChatReferenceDrop(droppedClientResource=${droppedClientResource},ownClientResource=${ownClientResource})`);
 		return true;
 	}
 	return dropped.scheme !== own.scheme || dropped.authority !== own.authority;
@@ -96,6 +104,7 @@ export function isCrossAgentHostChatReferenceDrop(droppedClientResource: string,
  */
 export function resolveChatReferenceDropEntry(data: ChatReferenceTransferData, ownClientResource: string | undefined): IChatRequestChatReferenceVariableEntry | undefined {
 	if (ownClientResource === undefined) {
+		consoleObservableLogger.debug(`>>> Entering resolveChatReferenceDropEntry(data=${data},ownClientResource=${ownClientResource})`);
 		return undefined;
 	}
 	if (isSelfChatReferenceDrop(data.clientResource, ownClientResource)
@@ -104,6 +113,7 @@ export function resolveChatReferenceDropEntry(data: ChatReferenceTransferData, o
 	}
 	const chatResource = tryParseUri(data.chatResource);
 	if (!chatResource) {
+	consoleObservableLogger.debug(`resolveChatReferenceDropEntry(data=${data},ownClientResource=${ownClientResource}): chatResource → ${chatResource}`);
 		return undefined;
 	}
 	return createChatReferenceVariableEntry(chatResource, undefined, data.title);

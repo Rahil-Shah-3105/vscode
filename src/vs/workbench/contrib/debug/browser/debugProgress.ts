@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ export class DebugProgressContribution implements IWorkbenchContribution {
 	) {
 		let progressListener: IDisposable | undefined;
 		const listenOnProgress = (session: IDebugSession | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering listenOnProgress(session=${session})`);
 			if (progressListener) {
 				progressListener.dispose();
 				progressListener = undefined;
@@ -49,10 +51,13 @@ export class DebugProgressContribution implements IWorkbenchContribution {
 					}, progressStep => {
 						let total = 0;
 						const reportProgress = (progress: { message?: string; percentage?: number }) => {
+							consoleObservableLogger.debug(`>>> Entering reportProgress(progress=${progress})`);
 							let increment = undefined;
 							if (typeof progress.percentage === 'number') {
+								consoleObservableLogger.debug(`reportProgress(progress=${progress}): increment → ${increment}`);
 								increment = progress.percentage - total;
 								total += increment;
+								consoleObservableLogger.debug(`<<< Exiting reportProgress(progress=${progress})`);
 							}
 							progressStep.report({
 								message: progress.message,
@@ -73,6 +78,7 @@ export class DebugProgressContribution implements IWorkbenchContribution {
 						return promise.then(() => progressUpdateListener.dispose());
 					}, () => session.cancel(progressStartEvent.body.progressId));
 				});
+				consoleObservableLogger.debug(`<<< Exiting listenOnProgress(session=${session})`);
 			}
 		};
 		this.toDispose.push(debugService.getViewModel().onDidFocusSession(listenOnProgress));
@@ -85,6 +91,8 @@ export class DebugProgressContribution implements IWorkbenchContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this.toDispose);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

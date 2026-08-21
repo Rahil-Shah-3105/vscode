@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,7 @@ export class UtilityProcessWorkerMainService extends Disposable implements IUtil
 		@ILifecycleMainService private readonly lifecycleMainService: ILifecycleMainService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService},windowsMainService=${windowsMainService},telemetryService=${telemetryService},lifecycleMainService=${lifecycleMainService})`);
 	}
 
 	async createWorker(configuration: IUtilityProcessWorkerCreateConfiguration): Promise<IOnDidTerminateUtilityrocessWorkerProcess> {
@@ -43,14 +45,18 @@ export class UtilityProcessWorkerMainService extends Disposable implements IUtil
 
 		// Ensure to dispose any existing process for config
 		const workerId = this.hash(configuration);
+		consoleObservableLogger.debug(`createWorker(configuration=${configuration}): workerId → ${workerId}`);
 		if (this.workers.has(workerId)) {
+			consoleObservableLogger.debug(`>>> Entering createWorker(configuration=${configuration})`);
 			this.logService.warn(`[UtilityProcessWorker]: createWorker() found an existing worker that will be terminated (${workerLogId})`);
 
+			consoleObservableLogger.debug(`<<< Exiting createWorker(configuration=${configuration})`);
 			this.disposeWorker(configuration);
 		}
 
 		// Create new worker
 		const worker = new UtilityProcessWorker(this.logService, this.windowsMainService, this.telemetryService, this.lifecycleMainService, configuration);
+		consoleObservableLogger.debug(`createWorker(configuration=${configuration}): worker → ${worker}`);
 		if (!worker.spawn()) {
 			return { reason: { code: 1, signal: 'EINVALID' } };
 		}
@@ -58,6 +64,7 @@ export class UtilityProcessWorkerMainService extends Disposable implements IUtil
 		this.workers.set(workerId, worker);
 
 		const onDidTerminate = new DeferredPromise<IOnDidTerminateUtilityrocessWorkerProcess>();
+		consoleObservableLogger.debug(`createWorker(configuration=${configuration}): onDidTerminate → ${onDidTerminate}`);
 		Event.once(worker.onDidTerminate)(reason => {
 			if (reason.code === 0) {
 				this.logService.trace(`[UtilityProcessWorker]: terminated normally with code ${reason.code}, signal: ${reason.signal}`);
@@ -78,6 +85,8 @@ export class UtilityProcessWorkerMainService extends Disposable implements IUtil
 	}
 
 	private hash(configuration: IUtilityProcessWorkerConfiguration): number {
+		consoleObservableLogger.debug(`>>> Entering hash(configuration=${configuration})`);
+		consoleObservableLogger.debug(`<<< Exiting hash(configuration=${configuration})`);
 		return hash({
 			moduleId: configuration.process.moduleId,
 			windowId: configuration.reply.windowId
@@ -86,8 +95,12 @@ export class UtilityProcessWorkerMainService extends Disposable implements IUtil
 
 	async disposeWorker(configuration: IUtilityProcessWorkerConfiguration): Promise<void> {
 		const workerId = this.hash(configuration);
+		consoleObservableLogger.debug(`disposeWorker(configuration=${configuration}): workerId → ${workerId}`);
 		const worker = this.workers.get(workerId);
+		consoleObservableLogger.debug(`disposeWorker(configuration=${configuration}): worker → ${worker}`);
 		if (!worker) {
+			consoleObservableLogger.debug(`>>> Entering disposeWorker(configuration=${configuration})`);
+			consoleObservableLogger.debug(`<<< Exiting disposeWorker(configuration=${configuration})`);
 			return;
 		}
 
@@ -111,21 +124,28 @@ class UtilityProcessWorker extends Disposable {
 		private readonly configuration: IUtilityProcessWorkerCreateConfiguration
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService},windowsMainService=${windowsMainService},telemetryService=${telemetryService},lifecycleMainService=${lifecycleMainService},configuration=${configuration})`);
 
 		this.utilityProcess = this._register(new WindowUtilityProcess(logService, windowsMainService, telemetryService, lifecycleMainService));
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(logService=${logService},windowsMainService=${windowsMainService},telemetryService=${telemetryService},lifecycleMainService=${lifecycleMainService},configuration=${configuration})`);
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.utilityProcess.onExit(e => this._onDidTerminate.fire({ code: e.code, signal: e.signal })));
 		this._register(this.utilityProcess.onCrash(e => this._onDidTerminate.fire({ code: e.code, signal: 'ECRASH' })));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	spawn(): boolean {
+		consoleObservableLogger.debug('>>> Entering spawn()');
 		const window = this.windowsMainService.getWindowById(this.configuration.reply.windowId);
+		consoleObservableLogger.debug(`spawn(): window → ${window}`);
 		const windowPid = window?.win?.webContents.getOSProcessId();
 
+		consoleObservableLogger.debug('<<< Exiting spawn()');
 		return this.utilityProcess.start({
 			type: this.configuration.process.type,
 			name: this.configuration.process.name,
@@ -141,6 +161,8 @@ class UtilityProcessWorker extends Disposable {
 	}
 
 	kill() {
+		consoleObservableLogger.debug('>>> Entering kill()');
 		this.utilityProcess.kill();
+		consoleObservableLogger.debug('<<< Exiting kill()');
 	}
 }

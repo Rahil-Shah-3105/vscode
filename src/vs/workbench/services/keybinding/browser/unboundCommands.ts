@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,7 @@ export function getAllUnboundCommands(boundCommands: Map<string, boolean>): stri
 	const unboundCommands: string[] = [];
 	const seenMap: Map<string, boolean> = new Map<string, boolean>();
 	const addCommand = (id: string, includeCommandWithArgs: boolean) => {
+		consoleObservableLogger.debug(`>>> Entering addCommand(id=${id},includeCommandWithArgs=${includeCommandWithArgs})`);
 		if (seenMap.has(id)) {
 			return;
 		}
@@ -30,6 +32,7 @@ export function getAllUnboundCommands(boundCommands: Map<string, boolean>): stri
 			}
 		}
 		unboundCommands.push(id);
+		consoleObservableLogger.debug(`<<< Exiting addCommand(id=${id},includeCommandWithArgs=${includeCommandWithArgs})`);
 	};
 
 	// Add all commands from Command Palette

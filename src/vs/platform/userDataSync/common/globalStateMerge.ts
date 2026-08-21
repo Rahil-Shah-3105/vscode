@@ -5,6 +5,7 @@
 
 import { IStringDictionary } from '../../../base/common/collections.js';
 import * as objects from '../../../base/common/objects.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../log/common/log.js';
 import { IStorageValue, SYNC_SERVICE_URL_TYPE } from './userDataSync.js';
 
@@ -15,17 +16,21 @@ export interface IMergeResult {
 
 export function merge(localStorage: IStringDictionary<IStorageValue>, remoteStorage: IStringDictionary<IStorageValue> | null, baseStorage: IStringDictionary<IStorageValue> | null, storageKeys: { machine: ReadonlyArray<string>; unregistered: ReadonlyArray<string> }, logService: ILogService): IMergeResult {
 	if (!remoteStorage) {
+		consoleObservableLogger.debug(`>>> Entering merge(localStorage=${localStorage},remoteStorage=${remoteStorage},baseStorage=${baseStorage},storageKeys=${storageKeys},logService=${logService})`);
 		return { remote: { added: Object.keys(localStorage), removed: [], updated: [], all: Object.keys(localStorage).length > 0 ? localStorage : null }, local: { added: {}, removed: [], updated: {} } };
 	}
 
 	const localToRemote = compare(localStorage, remoteStorage);
+	consoleObservableLogger.debug(`merge(localStorage=${localStorage},remoteStorage=${remoteStorage},baseStorage=${baseStorage},storageKeys=${storageKeys},logService=${logService}): localToRemote → ${localToRemote}`);
 	if (localToRemote.added.size === 0 && localToRemote.removed.size === 0 && localToRemote.updated.size === 0) {
 		// No changes found between local and remote.
 		return { remote: { added: [], removed: [], updated: [], all: null }, local: { added: {}, removed: [], updated: {} } };
 	}
 
 	const baseToRemote = baseStorage ? compare(baseStorage, remoteStorage) : { added: Object.keys(remoteStorage).reduce((r, k) => { r.add(k); return r; }, new Set<string>()), removed: new Set<string>(), updated: new Set<string>() };
+	consoleObservableLogger.debug(`merge(localStorage=${localStorage},remoteStorage=${remoteStorage},baseStorage=${baseStorage},storageKeys=${storageKeys},logService=${logService}): baseToRemote → ${baseToRemote}`);
 	const baseToLocal = baseStorage ? compare(baseStorage, localStorage) : { added: Object.keys(localStorage).reduce((r, k) => { r.add(k); return r; }, new Set<string>()), removed: new Set<string>(), updated: new Set<string>() };
+	consoleObservableLogger.debug(`merge(localStorage=${localStorage},remoteStorage=${remoteStorage},baseStorage=${baseStorage},storageKeys=${storageKeys},logService=${logService}): baseToLocal → ${baseToLocal}`);
 
 	const local: { added: IStringDictionary<IStorageValue>; removed: string[]; updated: IStringDictionary<IStorageValue> } = { added: {}, removed: [], updated: {} };
 	const remote: IStringDictionary<IStorageValue> = objects.deepClone(remoteStorage);
@@ -117,17 +122,25 @@ export function merge(localStorage: IStringDictionary<IStorageValue>, remoteStor
 	}
 
 	const result = compare(remoteStorage, remote);
+	consoleObservableLogger.debug(`merge(localStorage=${localStorage},remoteStorage=${remoteStorage},baseStorage=${baseStorage},storageKeys=${storageKeys},logService=${logService}): result → ${result}`);
+	consoleObservableLogger.debug(`>>> Entering compare(from=${from},to=${to})`);
+	consoleObservableLogger.debug(`<<< Exiting compare(from=${from},to=${to})`);
 	return { local, remote: { added: [...result.added], updated: [...result.updated], removed: [...result.removed], all: result.added.size === 0 && result.removed.size === 0 && result.updated.size === 0 ? null : remote } };
 }
 
 function compare(from: IStringDictionary<any>, to: IStringDictionary<any>): { added: Set<string>; removed: Set<string>; updated: Set<string> } {
 	const fromKeys = Object.keys(from);
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): fromKeys → ${fromKeys}`);
 	const toKeys = Object.keys(to);
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): toKeys → ${toKeys}`);
 	const added = toKeys.filter(key => !fromKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): added → ${added}`);
 	const removed = fromKeys.filter(key => !toKeys.includes(key)).reduce((r, key) => { r.add(key); return r; }, new Set<string>());
+	consoleObservableLogger.debug(`compare(from=${from},to=${to}): removed → ${removed}`);
 	const updated: Set<string> = new Set<string>();
 
 	for (const key of fromKeys) {
+		consoleObservableLogger.debug(`>>> Entering compare(from=${from},to=${to})`);
 		if (removed.has(key)) {
 			continue;
 		}

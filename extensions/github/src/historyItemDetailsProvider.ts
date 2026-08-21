@@ -6,6 +6,7 @@
 import { Command, l10n, LogOutputChannel, workspace } from 'vscode';
 import { Commit, Repository as GitHubRepository, Maybe } from '@octokit/graphql-schema';
 import type { API, AvatarQuery, AvatarQueryCommit, Repository, SourceControlHistoryItemDetailsProvider } from './typings/git.d.ts';
+import logger from "./utils/logger.js";
 import { DisposableStore, getRepositoryDefaultRemote, getRepositoryDefaultRemoteUrl, getRepositoryFromUrl, groupBy, sequentialize } from './util.js';
 import { AuthenticationError, OctokitService } from './auth.js';
 import { getAvatarLink } from './links.js';
@@ -62,14 +63,19 @@ interface GitHubUser {
 }
 
 function getUserIdFromNoReplyEmail(email: string | undefined): string | undefined {
+	logger.debug(`>>> Entering getUserIdFromNoReplyEmail(email=${email})`);
 	const match = email?.match(/^([0-9]+)\+[^@]+@users\.noreply\.github\.com$/);
+	logger.debug(`getUserIdFromNoReplyEmail(email=${email}): match → ${match}`);
 	return match?.[1];
 }
 
 function compareAvatarQuery(a: AvatarQueryCommit, b: AvatarQueryCommit): number {
 	// Email
 	const emailComparison = (a.authorEmail ?? '').localeCompare(b.authorEmail ?? '');
+	logger.debug(`compareAvatarQuery(a=${a},b=${b}): emailComparison → ${emailComparison}`);
 	if (emailComparison !== 0) {
+		logger.debug(`>>> Entering compareAvatarQuery(a=${a},b=${b})`);
+	logger.debug(`<<< Exiting compareAvatarQuery(a=${a},b=${b})`);
 		return emailComparison;
 	}
 
@@ -110,7 +116,10 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 		const showAvatar = config.get<boolean>('showAvatar', true) === true;
 
 		if (!this._isUserAuthenticated || !showAvatar) {
+			logger.debug(`>>> Entering provideAvatar(repository=${repository},query=${query})`);
 			this._logger.trace(`[GitHubSourceControlHistoryItemDetailsProvider][provideAvatar] Avatar resolution is disabled. (${showAvatar === false ? 'setting' : 'auth'})`);
+			logger.error(`Exception in provideAvatar(repository=${repository},query=${query}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting provideAvatar(repository=${repository},query=${query})`);
 			return undefined;
 		}
 
@@ -209,7 +218,10 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 	async provideHoverCommands(repository: Repository): Promise<Command[] | undefined> {
 		// origin -> upstream -> first
 		const url = getRepositoryDefaultRemoteUrl(repository, ['origin', 'upstream']);
+		logger.debug(`provideHoverCommands(repository=${repository}): url → ${url}`);
 		if (!url) {
+			logger.debug(`>>> Entering provideHoverCommands(repository=${repository})`);
+		logger.debug(`<<< Exiting provideHoverCommands(repository=${repository})`);
 			return undefined;
 		}
 
@@ -224,7 +236,9 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 	async provideMessageLinks(repository: Repository, message: string): Promise<string | undefined> {
 		// upstream -> origin -> first
 		const descriptor = getRepositoryDefaultRemote(repository, ['upstream', 'origin']);
+		logger.debug(`provideMessageLinks(repository=${repository},message=${message}): descriptor → ${descriptor}`);
 		if (!descriptor) {
+			logger.debug(`>>> Entering provideMessageLinks(repository=${repository},message=${message})`);
 			return undefined;
 		}
 
@@ -247,6 +261,7 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 	}
 
 	private _onDidCloseRepository(repository: Repository) {
+		logger.debug(`>>> Entering _onDidCloseRepository(repository=${repository})`);
 		for (const remote of repository.state.remotes) {
 			if (!remote.fetchUrl) {
 				continue;
@@ -258,12 +273,15 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 			}
 
 			this._store.delete(this._getRepositoryKey(repository));
+			logger.debug(`<<< Exiting _onDidCloseRepository(repository=${repository})`);
 		}
 	}
 
 	@sequentialize
 	private async _loadAssignableUsers(descriptor: { owner: string; repo: string }): Promise<void> {
 		if (this._store.has(this._getRepositoryKey(descriptor))) {
+			logger.debug(`>>> Entering _loadAssignableUsers(descriptor=${descriptor})`);
+			logger.debug(`<<< Exiting _loadAssignableUsers(descriptor=${descriptor})`);
 			return;
 		}
 
@@ -306,8 +324,10 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 			const commitAuthor = (repository.object as Commit).author;
 			if (!commitAuthor?.user?.id || !commitAuthor.user?.login ||
 				!commitAuthor?.name || !commitAuthor?.email || !commitAuthor?.avatarUrl) {
+				logger.debug(`>>> Entering _getCommitAuthor(descriptor=${descriptor},commit=${commit})`);
 				this._logger.info(`[GitHubSourceControlHistoryItemDetailsProvider][_getCommitAuthor] Incomplete commit author for ${descriptor.owner}/${descriptor.repo}/${commit}: ${JSON.stringify(repository.object)}`);
 
+				logger.debug(`<<< Exiting _getCommitAuthor(descriptor=${descriptor},commit=${commit})`);
 				return undefined;
 			}
 
@@ -328,10 +348,14 @@ export class GitHubSourceControlHistoryItemDetailsProvider implements SourceCont
 	}
 
 	private _getRepositoryKey(descriptor: { owner: string; repo: string }): string {
+		logger.debug(`>>> Entering _getRepositoryKey(descriptor=${descriptor})`);
+		logger.debug(`<<< Exiting _getRepositoryKey(descriptor=${descriptor})`);
 		return `${descriptor.owner}/${descriptor.repo}`;
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 }

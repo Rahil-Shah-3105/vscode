@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -138,13 +139,16 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 
 		const focusTracker = this._register(trackFocus(this.element));
 		this._register(focusTracker.onDidFocus(() => this._onDidFocus.fire()));
+		consoleObservableLogger.debug(`constructor(_chatViewFactory=${_chatViewFactory},instantiationService=${instantiationService},_commandService=${_commandService},configurationService=${configurationService}): focusTracker → ${focusTracker}`);
 	}
 
 	setGroupPosition(index: number, count: number): void {
 		if (count <= 1) {
+			consoleObservableLogger.debug(`>>> Entering setGroupPosition(index=${index},count=${count})`);
 			this.element.removeAttribute('role');
 			this.element.removeAttribute('aria-label');
 			this._compositeBar.setAriaLabel(localize('chatTabsAriaLabel', "Chats"));
+			consoleObservableLogger.debug(`<<< Exiting setGroupPosition(index=${index},count=${count})`);
 			return;
 		}
 
@@ -158,9 +162,11 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 		this._contextDisposables.clear();
 
 		if (!context) {
+			consoleObservableLogger.debug(`>>> Entering setContext(context=${context})`);
 			this._compositeBar.setGroup(undefined);
 			this._currentView.clear();
 			this._contentContainer.replaceChildren();
+			consoleObservableLogger.debug(`<<< Exiting setContext(context=${context})`);
 			return;
 		}
 
@@ -185,6 +191,7 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 		this._contextDisposables.add(autorun(reader => {
 			const session = context.session;
 			const chat = activeChat.read(reader);
+			consoleObservableLogger.debug(`setContext(context=${context}): chat → ${chat}`);
 
 			let desiredKind: ChatViewKind;
 			if (session.isCreated.read(reader) === false) {
@@ -196,6 +203,7 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 			}
 
 			let view = this._currentView.value;
+			consoleObservableLogger.debug(`setContext(context=${context}): view → ${view}`);
 			if (!view || view.kind !== desiredKind) {
 				view = desiredKind === 'chat'
 					? this._chatViewFactory.createChatView()
@@ -215,8 +223,10 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 			// active chat is non-interactive (e.g. a subagent transcript or an
 			// archived session).
 			const readOnly = !!chat && chat.interactivity.read(reader) !== ChatInteractivity.Full;
+			consoleObservableLogger.debug(`setContext(context=${context}): readOnly → ${readOnly}`);
 			if (readOnly) {
 				const archived = session.isArchived.read(reader);
+				consoleObservableLogger.debug(`setContext(context=${context}): archived → ${archived}`);
 				if (archived) {
 					const action = getChatSessionArchiveActionPresentation(this._archiveActionWording.read(reader)).unarchive;
 					this._readOnlyBanner.setContent({
@@ -227,6 +237,7 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 						},
 					});
 				} else {
+					consoleObservableLogger.debug(`setContext(context=${context}): action → ${action}`);
 					this._readOnlyBanner.setContent({ message: localize('sessionReadOnlyBanner.message', "This chat is read-only") });
 				}
 			}
@@ -241,8 +252,10 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 
 	/** Whether this group is the active (focused) group within the session. */
 	setGroupActive(active: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setGroupActive(active=${active})`);
 		this._groupActive = active;
 		this.element.classList.toggle('active-group', active);
+		consoleObservableLogger.debug(`setGroupActive(active=${active}): this._groupActive → ${this._groupActive}`);
 	}
 
 	get groupActive(): boolean {
@@ -252,15 +265,18 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 	/** Whether this group's session is the active session in the sessions part. */
 	setSessionActive(active: boolean): void {
 		if (this._sessionActive === active) {
+			consoleObservableLogger.debug(`>>> Entering setSessionActive(active=${active})`);
 			return;
 		}
 		this._sessionActive = active;
 		this._currentView.value?.setActive(active);
+		consoleObservableLogger.debug(`setSessionActive(active=${active}): this._sessionActive → ${this._sessionActive}`);
 	}
 
 	/** Whether this group's session is currently visible in the sessions part. */
 	setSessionVisible(visible: boolean): void {
 		if (this._sessionVisible === visible) {
+			consoleObservableLogger.debug(`>>> Entering setSessionVisible(visible=${visible})`);
 			return;
 		}
 		this._sessionVisible = visible;
@@ -268,33 +284,47 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 	}
 
 	submitInput(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering submitInput()');
+		consoleObservableLogger.debug('<<< Exiting submitInput()');
 		return this._currentView.value?.submitInput() ?? Promise.resolve(false);
 	}
 
 	selectWorkspace(folderUri: URI, providerId?: string): void {
+		consoleObservableLogger.debug(`>>> Entering selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 		this._currentView.value?.selectWorkspace(folderUri, providerId);
+		consoleObservableLogger.debug(`<<< Exiting selectWorkspace(folderUri=${folderUri},providerId=${providerId})`);
 	}
 
 	prefillInput(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering prefillInput(text=${text})`);
 		this._currentView.value?.prefillInput(text);
+		consoleObservableLogger.debug(`<<< Exiting prefillInput(text=${text})`);
 	}
 
 	sendQuery(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering sendQuery(text=${text})`);
 		this._currentView.value?.sendQuery(text);
+		consoleObservableLogger.debug(`<<< Exiting sendQuery(text=${text})`);
 	}
 
 	attach(uris: URI[]): void {
+		consoleObservableLogger.debug(`>>> Entering attach(uris=${uris})`);
 		this._currentView.value?.attach(uris);
+		consoleObservableLogger.debug(`<<< Exiting attach(uris=${uris})`);
 	}
 
 	layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		size(this.element, width, height);
 		this._lastLayout = { width, height, top, left };
 		this._layoutChildren();
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this._lastLayout → ${this._lastLayout}`);
 	}
 
 	private _layoutChildren(): void {
 		if (!this._lastLayout) {
+			consoleObservableLogger.debug('>>> Entering _layoutChildren()');
+			consoleObservableLogger.debug('<<< Exiting _layoutChildren()');
 			return;
 		}
 		const { width, height, top, left } = this._lastLayout;
@@ -307,14 +337,20 @@ export class ChatGroupView extends Disposable implements ISerializableView {
 
 	/** Sets the index this group serializes as, so the grid deserializer can map nodes back to groups. */
 	setSerializationIndex(index: number): void {
+		consoleObservableLogger.debug(`>>> Entering setSerializationIndex(index=${index})`);
+		consoleObservableLogger.debug(`setSerializationIndex(index=${index}): this._serializationIndex → ${this._serializationIndex}`);
 		this._serializationIndex = index;
 	}
 
 	toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return { type: ChatGroupView.TYPE, index: this._serializationIndex };
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._currentView.value?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 }

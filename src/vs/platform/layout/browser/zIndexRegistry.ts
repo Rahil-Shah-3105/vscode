@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,12 +22,14 @@ export enum ZIndex {
 
 const ZIndexValues = Object.keys(ZIndex).filter(key => !isNaN(Number(key))).map(key => Number(key)).sort((a, b) => b - a);
 function findBase(z: number) {
+	consoleObservableLogger.debug(`>>> Entering findBase(z=${z})`);
 	for (const zi of ZIndexValues) {
 		if (z >= zi) {
 			return zi;
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting findBase(z=${z})`);
 	return -1;
 }
 
@@ -35,6 +38,7 @@ class ZIndexRegistry {
 	private zIndexMap: Map<string, number>;
 	private scheduler: RunOnceScheduler;
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.styleSheet = createStyleSheet();
 		this.zIndexMap = new Map<string, number>();
 		this.scheduler = new RunOnceScheduler(() => this.updateStyleElement(), 200);
@@ -42,6 +46,8 @@ class ZIndexRegistry {
 
 	registerZIndex(relativeLayer: ZIndex, z: number, name: string): string {
 		if (this.zIndexMap.get(name)) {
+			consoleObservableLogger.debug(`>>> Entering registerZIndex(relativeLayer=${relativeLayer},z=${z},name=${name})`);
+			consoleObservableLogger.debug(`<<< Exiting registerZIndex(relativeLayer=${relativeLayer},z=${z},name=${name})`);
 			throw new Error(`z-index with name ${name} has already been registered.`);
 		}
 
@@ -56,6 +62,8 @@ class ZIndexRegistry {
 	}
 
 	private getVarName(name: string): string {
+		consoleObservableLogger.debug(`>>> Entering getVarName(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting getVarName(name=${name})`);
 		return `--z-index-${name}`;
 	}
 
@@ -63,6 +71,7 @@ class ZIndexRegistry {
 		clearNode(this.styleSheet);
 		let ruleBuilder = '';
 		this.zIndexMap.forEach((zIndex, name) => {
+			consoleObservableLogger.debug('>>> Entering updateStyleElement()');
 			ruleBuilder += `${this.getVarName(name)}: ${zIndex};\n`;
 		});
 		createCSSRule(':root', ruleBuilder, this.styleSheet);

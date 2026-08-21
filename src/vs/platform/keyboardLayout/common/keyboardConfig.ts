@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../configuration/common/configuration.js';
 import { OS, OperatingSystem } from '../../../base/common/platform.js';
 import { ConfigurationScope, Extensions as ConfigExtensions, IConfigurationNode, IConfigurationRegistry } from '../../configuration/common/configurationRegistry.js';
@@ -20,9 +21,12 @@ export interface IKeyboardConfig {
 }
 
 export function readKeyboardConfig(configurationService: IConfigurationService): IKeyboardConfig {
+	consoleObservableLogger.debug(`>>> Entering readKeyboardConfig(configurationService=${configurationService})`);
 	const keyboard = configurationService.getValue<{ dispatch: string; mapAltGrToCtrlAlt: boolean } | undefined>('keyboard');
+	consoleObservableLogger.debug(`readKeyboardConfig(configurationService=${configurationService}): keyboard → ${keyboard}`);
 	const dispatch = (keyboard?.dispatch === 'keyCode' ? DispatchConfig.KeyCode : DispatchConfig.Code);
 	const mapAltGrToCtrlAlt = Boolean(keyboard?.mapAltGrToCtrlAlt);
+	consoleObservableLogger.debug(`readKeyboardConfig(configurationService=${configurationService}): mapAltGrToCtrlAlt → ${mapAltGrToCtrlAlt}`);
 	return { dispatch, mapAltGrToCtrlAlt };
 }
 

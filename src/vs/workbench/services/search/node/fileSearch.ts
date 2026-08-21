@@ -17,6 +17,7 @@ import * as platform from '../../../../base/common/platform.js';
 import { StopWatch } from '../../../../base/common/stopwatch.js';
 import * as strings from '../../../../base/common/strings.js';
 import * as types from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { Promises } from '../../../../base/node/pfs.js';
 import { IFileQuery, IFolderQuery, IProgressMessage, ISearchEngineStats, IRawFileMatch, ISearchEngine, ISearchEngineSuccess, isFilePatternMatch, hasSiblingFn } from '../common/search.js';
@@ -62,35 +63,44 @@ export class FileWalker {
 	private walkedPaths: { [path: string]: boolean };
 
 	constructor(config: IFileQuery) {
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config})`);
 		this.config = config;
 		this.filePattern = config.filePattern || '';
 		const globOptions = config.ignoreGlobCase ? { ignoreCase: true } : undefined;
 		this.includePattern = config.includePattern && glob.parse(config.includePattern, globOptions);
 		this.maxResults = config.maxResults || null;
 		this.exists = !!config.exists;
+		consoleObservableLogger.debug(`constructor(config=${config}): this.config → ${this.config}`);
 		this.walkedPaths = Object.create(null);
 		this.resultCount = 0;
 		this.isLimitHit = false;
 		this.directoriesWalked = 0;
+		consoleObservableLogger.debug(`constructor(config=${config}): this.filePattern → ${this.filePattern}`);
 		this.filesWalked = 0;
 		this.errors = [];
 
+		consoleObservableLogger.debug(`constructor(config=${config}): this.maxResults → ${this.maxResults}`);
 		if (this.filePattern) {
 			this.normalizedFilePatternLowercase = config.shouldGlobMatchFilePattern ? null : prepareQuery(this.filePattern).normalizedLowercase;
+			consoleObservableLogger.debug(`constructor(config=${config}): this.exists → ${this.exists}`);
 		}
 
 		this.globalExcludePattern = config.excludePattern && glob.parse(config.excludePattern, globOptions);
 		this.folderExcludePatterns = new Map<string, AbsoluteAndRelativeParsedExpression>();
 
 		config.folderQueries.forEach(folderQuery => {
+			consoleObservableLogger.debug(`constructor(config=${config}): this.resultCount → ${this.resultCount}`);
 			const folderExcludeExpression: glob.IExpression = {}; // todo: consider exclude baseURI
 
+			consoleObservableLogger.debug(`constructor(config=${config}): this.isLimitHit → ${this.isLimitHit}`);
 			folderQuery.excludePattern?.forEach(excludePattern => {
 				Object.assign(folderExcludeExpression, excludePattern.pattern || {}, this.config.excludePattern || {});
 			});
 
+			consoleObservableLogger.debug(`constructor(config=${config}): this.filesWalked → ${this.filesWalked}`);
 			if (!folderQuery.excludePattern?.length) {
 				Object.assign(folderExcludeExpression, this.config.excludePattern || {});
+				consoleObservableLogger.debug(`constructor(config=${config}): this.errors → ${this.errors}`);
 			}
 
 			// Add excludes for other root folders
@@ -107,11 +117,15 @@ export class FileWalker {
 
 			this.folderExcludePatterns.set(fqPath, new AbsoluteAndRelativeParsedExpression(folderExcludeExpression, fqPath, config.ignoreGlobCase));
 		});
+		consoleObservableLogger.debug(`constructor(config=${config},numThreads=${numThreads}): this.extraFiles → ${this.extraFiles}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(config=${config},numThreads=${numThreads})`);
 	}
 
 	cancel(): void {
+		consoleObservableLogger.debug('>>> Entering cancel()');
 		this.isCanceled = true;
 		killCmds.forEach(cmd => cmd());
+		consoleObservableLogger.debug(`cancel(): this.isCanceled → ${this.isCanceled}`);
 	}
 
 	walk(folderQueries: IFolderQuery[], extraFiles: URI[], numThreads: number | undefined, onResult: (result: IRawFileMatch) => void, onMessage: (message: IProgressMessage) => void, done: (error: Error | null, isLimitHit: boolean) => void): void {
@@ -156,8 +170,11 @@ export class FileWalker {
 
 	private parallel<T, E>(list: T[], fn: (item: T, callback: (err: Error | null, result: E | null) => void) => void, callback: (err: Array<Error | null> | null, result: E[]) => void): void {
 		const results = new Array(list.length);
+		consoleObservableLogger.debug(`parallel(list=${list},fn=${fn},callback=${callback}): results → ${results}`);
 		const errors = new Array<Error | null>(list.length);
+		consoleObservableLogger.debug(`parallel(list=${list},fn=${fn},callback=${callback}): errors → ${errors}`);
 		let didErrorOccur = false;
+		consoleObservableLogger.debug(`parallel(list=${list},fn=${fn},callback=${callback}): didErrorOccur → ${didErrorOccur}`);
 		let doneCount = 0;
 
 		if (list.length === 0) {
@@ -203,17 +220,21 @@ export class FileWalker {
 			cb(err);
 		};
 		let leftover = '';
+		consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): leftover → ${leftover}`);
 		const tree = this.initDirectoryTree();
+		consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): tree → ${tree}`);
 
 		let ripgrep;
 		try {
 			ripgrep = await spawnRipgrepCmd(this.config, folderQuery, this.config.includePattern, this.folderExcludePatterns.get(folderQuery.folder.fsPath)!.expression, numThreads);
 		} catch (err) {
+			consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): ripgrep → ${ripgrep}`);
 			done(err instanceof Error ? err : new Error(String(err)));
 			return;
 		}
 		const cmd = ripgrep.cmd;
 		const noSiblingsClauses = !Object.keys(ripgrep.siblingClauses).length;
+		consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): noSiblingsClauses → ${noSiblingsClauses}`);
 
 		const escapedArgs = ripgrep.rgArgs.args
 			.map(arg => arg.match(/^-/) ? arg : `'${arg}'`)
@@ -227,6 +248,7 @@ export class FileWalker {
 
 		this.cmdResultCount = 0;
 		this.collectStdout(cmd, 'utf8', onMessage, (err: Error | null, stdout?: string, last?: boolean) => {
+			consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): this.cmdResultCount → ${this.cmdResultCount}`);
 			if (err) {
 				done(err);
 				return;
@@ -238,7 +260,9 @@ export class FileWalker {
 
 			// Mac: uses NFD unicode form on disk, but we want NFC
 			const normalized = leftover + (isMac ? normalization.normalizeNFC(stdout || '') : stdout);
+			consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): normalized → ${normalized}`);
 			const relativeFiles = normalized.split('\n');
+			consoleObservableLogger.debug(`cmdTraversal(folderQuery=${folderQuery},numThreads=${numThreads},onResult=${onResult},onMessage=${onMessage},cb=${cb}): relativeFiles → ${relativeFiles}`);
 
 			if (last) {
 				const n = relativeFiles.length;
@@ -286,10 +310,15 @@ export class FileWalker {
 	 * Public for testing.
 	 */
 	spawnFindCmd(folderQuery: IFolderQuery) {
+		consoleObservableLogger.debug(`>>> Entering spawnFindCmd(folderQuery=${folderQuery})`);
 		const excludePattern = this.folderExcludePatterns.get(folderQuery.folder.fsPath)!;
 		const basenames = excludePattern.getBasenameTerms();
+		consoleObservableLogger.debug(`spawnFindCmd(folderQuery=${folderQuery}): excludePattern → ${excludePattern}`);
+		consoleObservableLogger.debug(`spawnFindCmd(folderQuery=${folderQuery}): basenames → ${basenames}`);
 		const pathTerms = excludePattern.getPathTerms();
 		const args = ['-L', '.'];
+		consoleObservableLogger.debug(`spawnFindCmd(folderQuery=${folderQuery}): pathTerms → ${pathTerms}`);
+		consoleObservableLogger.debug(`spawnFindCmd(folderQuery=${folderQuery}): args → ${args}`);
 		if (basenames.length || pathTerms.length) {
 			args.push('-not', '(', '(');
 			for (const basename of basenames) {
@@ -304,6 +333,7 @@ export class FileWalker {
 			args.push(')', '-prune', ')');
 		}
 		args.push('-type', 'f');
+		consoleObservableLogger.debug(`<<< Exiting spawnFindCmd(folderQuery=${folderQuery})`);
 		return childProcess.spawn('find', args, { cwd: folderQuery.folder.fsPath });
 	}
 
@@ -312,6 +342,7 @@ export class FileWalker {
 	 */
 	readStdout(cmd: childProcess.ChildProcess, encoding: BufferEncoding, cb: (err: Error | null, stdout?: string) => void): void {
 		let all = '';
+		consoleObservableLogger.debug(`readStdout(cmd=${cmd},encoding=${encoding},cb=${cb}): all → ${all}`);
 		this.collectStdout(cmd, encoding, () => { }, (err: Error | null, stdout?: string, last?: boolean) => {
 			if (err) {
 				cb(err);
@@ -366,12 +397,16 @@ export class FileWalker {
 					this.isLimitHit = true;
 				}
 				onData(null, '', true);
+				consoleObservableLogger.debug(`collectStdout(cmd=${cmd},encoding=${encoding},onMessage=${onMessage},cb=${cb}): this.isLimitHit → ${this.isLimitHit}`);
+				consoleObservableLogger.debug(`>>> Entering rgErrorMsgForDisplay(msg=${msg})`);
+				consoleObservableLogger.debug(`<<< Exiting rgErrorMsgForDisplay(msg=${msg})`);
 			}
 		});
 	}
 
 	private forwardData(stream: Readable, encoding: BufferEncoding, cb: (err: Error | null, stdout?: string) => void): StringDecoder {
 		const decoder = new StringDecoder(encoding);
+		consoleObservableLogger.debug(`forwardData(stream=${stream},encoding=${encoding},cb=${cb}): decoder → ${decoder}`);
 		stream.on('data', (data: Buffer) => {
 			cb(null, decoder.write(data));
 		});
@@ -381,28 +416,36 @@ export class FileWalker {
 	private collectData(stream: Readable): Buffer[] {
 		const buffers: Buffer[] = [];
 		stream.on('data', (data: Buffer) => {
+			consoleObservableLogger.debug(`>>> Entering collectData(stream=${stream})`);
+			consoleObservableLogger.debug(`<<< Exiting collectData(stream=${stream})`);
 			buffers.push(data);
 		});
 		return buffers;
 	}
 
 	private decodeData(buffers: Buffer[], encoding: BufferEncoding): string {
+		consoleObservableLogger.debug(`>>> Entering decodeData(buffers=${buffers},encoding=${encoding})`);
 		const decoder = new StringDecoder(encoding);
+		consoleObservableLogger.debug(`decodeData(buffers=${buffers},encoding=${encoding}): decoder → ${decoder}`);
+		consoleObservableLogger.debug(`<<< Exiting decodeData(buffers=${buffers},encoding=${encoding})`);
 		return buffers.map(buffer => decoder.write(buffer)).join('');
 	}
 
 	private initDirectoryTree(): IDirectoryTree {
+		consoleObservableLogger.debug('>>> Entering initDirectoryTree()');
 		const tree: IDirectoryTree = {
 			rootEntries: [],
 			pathToEntries: Object.create(null)
 		};
 		tree.pathToEntries['.'] = tree.rootEntries;
+		consoleObservableLogger.debug('<<< Exiting initDirectoryTree()');
 		return tree;
 	}
 
 	private addDirectoryEntries(folderQuery: IFolderQuery, { pathToEntries }: IDirectoryTree, base: string, relativeFiles: string[], onResult: (result: IRawFileMatch) => void) {
 		// Support relative paths to files from a root resource (ignores excludes)
 		const filePatternMatch = this.filePattern && relativeFiles.find(f => strings.equals(f, this.filePattern, this.config.ignoreGlobCase));
+		consoleObservableLogger.debug(`addDirectoryEntries(folderQuery=${folderQuery},base=${base},relativeFiles=${relativeFiles},onResult=${onResult}): filePatternMatch → ${filePatternMatch}`);
 		if (filePatternMatch) {
 			this.matchFile(onResult, {
 				base,
@@ -412,8 +455,11 @@ export class FileWalker {
 		}
 
 		const add = (relativePath: string) => {
+			consoleObservableLogger.debug(`>>> Entering add(relativePath=${relativePath})`);
 			const basename = path.basename(relativePath);
 			const dirname = path.dirname(relativePath);
+			consoleObservableLogger.debug(`add(relativePath=${relativePath}): basename → ${basename}`);
+			consoleObservableLogger.debug(`add(relativePath=${relativePath}): dirname → ${dirname}`);
 			let entries = pathToEntries[dirname];
 			if (!entries) {
 				entries = pathToEntries[dirname] = [];
@@ -432,11 +478,14 @@ export class FileWalker {
 	private matchDirectoryTree({ rootEntries, pathToEntries }: IDirectoryTree, rootFolder: string, onResult: (result: IRawFileMatch) => void) {
 		const self = this;
 		const excludePattern = this.folderExcludePatterns.get(rootFolder)!;
+		consoleObservableLogger.debug(`matchDirectoryTree(rootFolder=${rootFolder},onResult=${onResult}): excludePattern → ${excludePattern}`);
 		const filePattern = this.filePattern;
 		const ignoreGlobCase = this.config.ignoreGlobCase;
 		function matchDirectory(entries: IDirectoryEntry[]) {
+			consoleObservableLogger.debug(`>>> Entering matchDirectory(entries=${entries})`);
 			self.directoriesWalked++;
 			const hasSibling = hasSiblingFn(() => entries.map(entry => entry.basename));
+			consoleObservableLogger.debug(`matchDirectory(entries=${entries}): hasSibling → ${hasSibling}`);
 			for (let i = 0, n = entries.length; i < n; i++) {
 				const entry = entries[i];
 				const { relativePath, basename } = entry;
@@ -462,6 +511,7 @@ export class FileWalker {
 				}
 
 				if (self.isLimitHit) {
+					consoleObservableLogger.debug(`<<< Exiting matchDirectory(entries=${entries})`);
 					break;
 				}
 			}
@@ -470,6 +520,8 @@ export class FileWalker {
 	}
 
 	getStats(): ISearchEngineStats {
+		consoleObservableLogger.debug('>>> Entering getStats()');
+		consoleObservableLogger.debug('<<< Exiting getStats()');
 		return {
 			cmdTime: this.cmdSW!.elapsed(),
 			fileWalkTime: this.fileWalkSW!.elapsed(),
@@ -581,6 +633,7 @@ export class FileWalker {
 				this.isLimitHit = true;
 			}
 
+			consoleObservableLogger.debug(`matchFile(onResult=${onResult},candidate=${candidate}): this.isLimitHit → ${this.isLimitHit}`);
 			if (!this.isLimitHit) {
 				onResult(candidate);
 			}
@@ -590,6 +643,7 @@ export class FileWalker {
 	private isFileMatch(candidate: IRawFileMatch): boolean {
 		// Check for search pattern
 		if (this.filePattern) {
+			consoleObservableLogger.debug(`>>> Entering isFileMatch(candidate=${candidate})`);
 			if (this.filePattern === '*') {
 				return true; // support the all-matching wildcard
 			}
@@ -598,6 +652,7 @@ export class FileWalker {
 				return isFilePatternMatch(candidate, this.normalizedFilePatternLowercase);
 			} else if (this.filePattern) {
 				return isFilePatternMatch(candidate, this.filePattern, false, this.config.ignoreGlobCase);
+			consoleObservableLogger.debug(`<<< Exiting isFileMatch(candidate=${candidate})`);
 			}
 		}
 
@@ -635,6 +690,8 @@ export class FileWalker {
 	 */
 	private getSearchPath(folderQuery: IFolderQuery, relativePath: string): string {
 		if (folderQuery.folderName) {
+			consoleObservableLogger.debug(`>>> Entering getSearchPath(folderQuery=${folderQuery},relativePath=${relativePath})`);
+		consoleObservableLogger.debug(`<<< Exiting getSearchPath(folderQuery=${folderQuery},relativePath=${relativePath})`);
 			return path.join(folderQuery.folderName, relativePath);
 		}
 		return relativePath;
@@ -648,9 +705,11 @@ export class Engine implements ISearchEngine<IRawFileMatch> {
 	private numThreads?: number;
 
 	constructor(config: IFileQuery, numThreads?: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config},numThreads=${numThreads})`);
 		this.folderQueries = config.folderQueries;
 		this.extraFiles = config.extraFileResources || [];
 		this.numThreads = numThreads;
+		consoleObservableLogger.debug(`constructor(config=${config},numThreads=${numThreads}): this.folderQueries → ${this.folderQueries}`);
 
 		this.walker = new FileWalker(config);
 	}
@@ -680,7 +739,9 @@ class AbsoluteAndRelativeParsedExpression {
 	private relativeParsedExpr: glob.ParsedExpression | undefined;
 
 	constructor(public expression: glob.IExpression, private root: string, private ignoreCase?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string},boolean=${boolean})`);
 		this.init(expression);
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string},boolean=${boolean})`);
 	}
 
 	/**
@@ -692,6 +753,7 @@ class AbsoluteAndRelativeParsedExpression {
 		Object.keys(expr)
 			.filter(key => expr[key])
 			.forEach(key => {
+				consoleObservableLogger.debug(`>>> Entering init(expr=${expr})`);
 				if (path.isAbsolute(key)) {
 					absoluteGlobExpr = absoluteGlobExpr || glob.getEmptyExpression();
 					absoluteGlobExpr[key] = expr[key];
@@ -714,6 +776,8 @@ class AbsoluteAndRelativeParsedExpression {
 	getBasenameTerms(): string[] {
 		const basenameTerms: string[] = [];
 		if (this.absoluteParsedExpr) {
+			consoleObservableLogger.debug('>>> Entering getBasenameTerms()');
+			consoleObservableLogger.debug('<<< Exiting getBasenameTerms()');
 			basenameTerms.push(...glob.getBasenameTerms(this.absoluteParsedExpr));
 		}
 
@@ -727,6 +791,8 @@ class AbsoluteAndRelativeParsedExpression {
 	getPathTerms(): string[] {
 		const pathTerms: string[] = [];
 		if (this.absoluteParsedExpr) {
+			consoleObservableLogger.debug('>>> Entering getPathTerms()');
+			consoleObservableLogger.debug('<<< Exiting getPathTerms()');
 			pathTerms.push(...glob.getPathTerms(this.absoluteParsedExpr));
 		}
 
@@ -740,9 +806,12 @@ class AbsoluteAndRelativeParsedExpression {
 
 function rgErrorMsgForDisplay(msg: string): string | undefined {
 	const lines = msg.trim().split('\n');
+	consoleObservableLogger.debug(`rgErrorMsgForDisplay(msg=${msg}): lines → ${lines}`);
 	const firstLine = lines[0].trim();
+	consoleObservableLogger.debug(`rgErrorMsgForDisplay(msg=${msg}): firstLine → ${firstLine}`);
 
 	if (firstLine.startsWith('Error parsing regex')) {
+		consoleObservableLogger.debug(`>>> Entering rgErrorMsgForDisplay(msg=${msg})`);
 		return firstLine;
 	}
 
@@ -763,6 +832,7 @@ function rgErrorMsgForDisplay(msg: string): string | undefined {
 
 	if (firstLine.startsWith('Literal ')) {
 		// Other unsupported chars
+	consoleObservableLogger.debug(`<<< Exiting rgErrorMsgForDisplay(msg=${msg})`);
 		return firstLine;
 	}
 

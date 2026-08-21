@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export const PENDING_EDIT_CONTENT_SCHEME = 'pending-edit-content';
  * session URI so multiple concurrent sessions don't collide.
  */
 export function buildPendingEditContentUri(sessionUri: string, toolCallId: string, filePath: string): URI {
+	consoleObservableLogger.debug(`>>> Entering buildPendingEditContentUri(sessionUri=${sessionUri},toolCallId=${toolCallId},filePath=${filePath})`);
+	consoleObservableLogger.debug(`<<< Exiting buildPendingEditContentUri(sessionUri=${sessionUri},toolCallId=${toolCallId},filePath=${filePath})`);
 	return URI.from({
 		scheme: PENDING_EDIT_CONTENT_SCHEME,
 		authority: encodeHex(VSBuffer.fromString(sessionUri)).toString(),
@@ -36,12 +39,16 @@ export function buildPendingEditContentUri(sessionUri: string, toolCallId: strin
  * returned disposable to unregister the provider.
  */
 export function registerPendingEditContentProvider(fileService: IFileService): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering registerPendingEditContentProvider(fileService=${fileService})`);
 	const provider = new InMemoryFileSystemProvider();
+	consoleObservableLogger.debug(`registerPendingEditContentProvider(fileService=${fileService}): provider → ${provider}`);
 	const registration = fileService.registerProvider(PENDING_EDIT_CONTENT_SCHEME, provider);
 	return {
 		dispose() {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			registration.dispose();
 			provider.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		},
 	};
 }

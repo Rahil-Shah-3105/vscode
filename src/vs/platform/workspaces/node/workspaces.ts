@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,13 +23,18 @@ export const NON_EMPTY_WORKSPACE_ID_LENGTH = 128 / 4;
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 export function getWorkspaceIdentifier(configPath: URI): IWorkspaceIdentifier {
+consoleObservableLogger.debug(`>>> Entering getWorkspaceIdentifier(configPath=${configPath})`);
 
 	function getWorkspaceId(): string {
 		let configPathStr = configPath.scheme === Schemas.file ? originalFSPath(configPath) : configPath.toString();
+		consoleObservableLogger.debug(`getWorkspaceId(): configPathStr → ${configPathStr}`);
+		consoleObservableLogger.debug('>>> Entering getWorkspaceId()');
 		if (!isLinux) {
 			configPathStr = configPathStr.toLowerCase(); // sanitize for platform file system
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getWorkspaceId()');
+	consoleObservableLogger.debug(`<<< Exiting getWorkspaceIdentifier(configPath=${configPath})`);
 		return createHash('md5').update(configPathStr).digest('hex'); // CodeQL [SM04514] Using MD5 to convert a file path to a fixed length
 	}
 
@@ -45,11 +51,14 @@ export function getWorkspaceIdentifier(configPath: URI): IWorkspaceIdentifier {
 export function getSingleFolderWorkspaceIdentifier(folderUri: URI): ISingleFolderWorkspaceIdentifier | undefined;
 export function getSingleFolderWorkspaceIdentifier(folderUri: URI, folderStat: Stats): ISingleFolderWorkspaceIdentifier;
 export function getSingleFolderWorkspaceIdentifier(folderUri: URI, folderStat?: Stats): ISingleFolderWorkspaceIdentifier | undefined {
+consoleObservableLogger.debug(`>>> Entering getSingleFolderWorkspaceIdentifier(folderUri=${folderUri},folderStat=${folderStat})`);
 
 	function getFolderId(): string | undefined {
 
 		// Remote: produce a hash from the entire URI
 		if (folderUri.scheme !== Schemas.file) {
+			consoleObservableLogger.debug('>>> Entering getFolderId()');
+			consoleObservableLogger.debug('<<< Exiting getFolderId()');
 			return createHash('md5').update(folderUri.toString()).digest('hex'); // CodeQL [SM04514] Using MD5 to convert a file path to a fixed length
 		}
 
@@ -88,6 +97,7 @@ export function getSingleFolderWorkspaceIdentifier(folderUri: URI, folderStat?: 
 		};
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getSingleFolderWorkspaceIdentifier(folderUri=${folderUri},folderStat=${folderStat})`);
 	return undefined; // invalid folder
 }
 
@@ -96,6 +106,8 @@ export function getSingleFolderWorkspaceIdentifier(folderUri: URI, folderStat?: 
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 export function createEmptyWorkspaceIdentifier(): IEmptyWorkspaceIdentifier {
+	consoleObservableLogger.debug('>>> Entering createEmptyWorkspaceIdentifier()');
+	consoleObservableLogger.debug('<<< Exiting createEmptyWorkspaceIdentifier()');
 	return {
 		id: (Date.now() + Math.round(Math.random() * 1000)).toString()
 	};

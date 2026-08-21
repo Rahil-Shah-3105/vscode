@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export function createProfileSchemaEnums(detectedProfiles: ITerminalProfile[], e
 		description: localize('terminalAutomaticProfile', 'Automatically detect the default')
 	}];
 	result.push(...detectedProfiles.map(e => {
+		consoleObservableLogger.debug(`>>> Entering createProfileSchemaEnums(detectedProfiles=${detectedProfiles},extensionProfiles=${extensionProfiles})`);
 		return {
 			name: e.profileName,
 			description: createProfileDescription(e)
@@ -41,6 +43,7 @@ export function createProfileSchemaEnums(detectedProfiles: ITerminalProfile[], e
 function createProfileDescription(profile: ITerminalProfile): string {
 	let description = `$(${ThemeIcon.isThemeIcon(profile.icon) ? profile.icon.id : profile.icon ? profile.icon : Codicon.terminal.id}) ${profile.profileName}\n- path: ${profile.path}`;
 	if (profile.args) {
+		consoleObservableLogger.debug(`>>> Entering createProfileDescription(profile=${profile})`);
 		if (isString(profile.args)) {
 			description += `\n- args: "${profile.args}"`;
 		} else {
@@ -60,13 +63,17 @@ function createProfileDescription(profile: ITerminalProfile): string {
 }
 
 function createExtensionProfileDescription(profile: IExtensionTerminalProfile): string {
+	consoleObservableLogger.debug(`>>> Entering createExtensionProfileDescription(profile=${profile})`);
 	const description = `$(${ThemeIcon.isThemeIcon(profile.icon) ? profile.icon.id : profile.icon ? profile.icon : Codicon.terminal.id}) ${profile.title}\n- extensionIdentifier: ${profile.extensionIdentifier}`;
+	consoleObservableLogger.debug(`createExtensionProfileDescription(profile=${profile}): description → ${description}`);
 	return description;
 }
 
 
 export function terminalProfileArgsMatch(args1: SingleOrMany<string> | undefined, args2: SingleOrMany<string> | undefined): boolean {
 	if (!args1 && !args2) {
+		consoleObservableLogger.debug(`>>> Entering terminalProfileArgsMatch(args1=${args1},args2=${args2})`);
+		consoleObservableLogger.debug(`<<< Exiting terminalProfileArgsMatch(args1=${args1},args2=${args2})`);
 		return true;
 	} else if (isString(args1) && isString(args2)) {
 		return args1 === args2;
@@ -86,6 +93,8 @@ export function terminalProfileArgsMatch(args1: SingleOrMany<string> | undefined
 
 export function terminalIconsEqual(a?: TerminalIcon, b?: TerminalIcon): boolean {
 	if (!a && !b) {
+		consoleObservableLogger.debug(`>>> Entering terminalIconsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting terminalIconsEqual(a=${a},b=${b})`);
 		return true;
 	} else if (!a || !b) {
 		return false;
@@ -107,7 +116,9 @@ export function terminalIconsEqual(a?: TerminalIcon, b?: TerminalIcon): boolean 
 	}
 	if ((URI.isUri(a) && URI.isUri(b)) || (isUriComponents(a) || isUriComponents(b))) {
 		const castedA = (a as { scheme: unknown; path: unknown });
+		consoleObservableLogger.debug(`terminalIconsEqual(a=${a},b=${b}): castedA → ${castedA}`);
 		const castedB = (b as { scheme: unknown; path: unknown });
+		consoleObservableLogger.debug(`terminalIconsEqual(a=${a},b=${b}): castedB → ${castedB}`);
 		return castedA.path === castedB.path && castedA.scheme === castedB.scheme;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -173,22 +174,29 @@ const tabWillAcceptOriginalBorder = registerColor(
 );
 
 export function getModifiedBorderColor(tabAction: IObservable<InlineEditTabAction>): IObservable<string> {
+	consoleObservableLogger.debug(`>>> Entering getModifiedBorderColor(tabAction=${tabAction})`);
+	consoleObservableLogger.debug(`<<< Exiting getModifiedBorderColor(tabAction=${tabAction})`);
 	return tabAction.map(a => a === InlineEditTabAction.Accept ? tabWillAcceptModifiedBorder : modifiedBorder);
 }
 
 export function getOriginalBorderColor(tabAction: IObservable<InlineEditTabAction>): IObservable<string> {
+	consoleObservableLogger.debug(`>>> Entering getOriginalBorderColor(tabAction=${tabAction})`);
+	consoleObservableLogger.debug(`<<< Exiting getOriginalBorderColor(tabAction=${tabAction})`);
 	return tabAction.map(a => a === InlineEditTabAction.Accept ? tabWillAcceptOriginalBorder : originalBorder);
 }
 
 export function getEditorBlendedColor(colorIdentifier: ColorIdentifier | IObservable<ColorIdentifier>, themeService: IThemeService): IObservable<Color> {
 	let color: IObservable<Color>;
 	if (typeof colorIdentifier === 'string') {
+		consoleObservableLogger.debug(`>>> Entering getEditorBlendedColor(colorIdentifier=${colorIdentifier},themeService=${themeService})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorBlendedColor(colorIdentifier=${colorIdentifier},themeService=${themeService})`);
 		color = observeColor(colorIdentifier, themeService);
 	} else {
 		color = colorIdentifier.map((identifier, reader) => observeColor(identifier, themeService).read(reader));
 	}
 
 	const backgroundColor = observeColor(editorBackground, themeService);
+	consoleObservableLogger.debug(`getEditorBlendedColor(colorIdentifier=${colorIdentifier},themeService=${themeService}): backgroundColor → ${backgroundColor}`);
 
 	return color.map((c, reader) => /** @description makeOpaque */ c.makeOpaque(backgroundColor.read(reader)));
 }
@@ -204,12 +212,16 @@ export function getEditorBackgroundColor(editorType: InlineCompletionEditorType)
 			color = 'notebook.cellEditorBackground'; break;
 		default:
 			assertNever(editorType, 'Not supported editor type yet');
+		consoleObservableLogger.debug(`<<< Exiting getEditorBackgroundColor(editorType=${editorType})`);
+			consoleObservableLogger.debug(`getEditorBackgroundColor(editorType=${editorType}): color → ${color}`);
 	}
 	return asCssVariable(color);
 }
 
 
 export function observeColor(colorIdentifier: ColorIdentifier, themeService: IThemeService): IObservable<Color> {
+	consoleObservableLogger.debug(`>>> Entering observeColor(colorIdentifier=${colorIdentifier},themeService=${themeService})`);
+	consoleObservableLogger.debug(`<<< Exiting observeColor(colorIdentifier=${colorIdentifier},themeService=${themeService})`);
 	return observableFromEventOpts(
 		{
 			owner: { observeColor: colorIdentifier },

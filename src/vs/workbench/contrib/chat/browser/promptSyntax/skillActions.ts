@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,13 +40,16 @@ class ManageSkillsAction extends Action2 {
 				group: '1_level'
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override async run(
 		accessor: ServicesAccessor,
 	): Promise<void> {
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instaService → ${instaService}`);
 
 		const pickers = instaService.createInstance(PromptFilePickers);
 
@@ -54,9 +58,13 @@ class ManageSkillsAction extends Action2 {
 			'Select the skill to open'
 		);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pickers → ${pickers}`);
 		const result = await pickers.selectPromptFile({ placeholder, type: PromptsType.skill, optionEdit: false });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 		if (result !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await openerService.open(result.promptFile);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }
@@ -65,5 +73,7 @@ class ManageSkillsAction extends Action2 {
  * Helper to register the `Manage Skills` action.
  */
 export function registerSkillActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerSkillActions()');
 	registerAction2(ManageSkillsAction);
+	consoleObservableLogger.debug('<<< Exiting registerSkillActions()');
 }

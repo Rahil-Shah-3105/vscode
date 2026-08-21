@@ -8,6 +8,7 @@ import { Command, CommandManager } from '../commands/commandManager';
 import { isSupportedLanguageMode } from '../configuration/languageIds';
 import { API } from '../tsServer/api';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 
 
@@ -23,6 +24,7 @@ class FileReferencesCommand implements Command {
 	) { }
 
 	public async execute(resource?: vscode.Uri) {
+		logger.debug(`>>> Entering execute(resource=${resource})`);
 		if (this.client.apiVersion.lt(FileReferencesCommand.minVersion)) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Find file references failed. Requires TypeScript 4.2+."));
 			return;
@@ -35,12 +37,14 @@ class FileReferencesCommand implements Command {
 		}
 
 		const document = await vscode.workspace.openTextDocument(resource);
+		logger.debug(`execute(resource=${resource}): document → ${document}`);
 		if (!isSupportedLanguageMode(document)) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Find file references failed. Unsupported file type."));
 			return;
 		}
 
 		const openedFiledPath = this.client.toOpenTsFilePath(document);
+		logger.debug(`execute(resource=${resource}): openedFiledPath → ${openedFiledPath}`);
 		if (!openedFiledPath) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Find file references failed. Unknown file type."));
 			return;
@@ -60,9 +64,12 @@ class FileReferencesCommand implements Command {
 
 			const locations: vscode.Location[] = response.body.refs.map(reference =>
 				typeConverters.Location.fromTextSpan(this.client.toResource(reference.file), reference));
+				logger.debug(`execute(resource=${resource}): response → ${response}`);
 
 			const config = vscode.workspace.getConfiguration('references');
+			logger.debug(`execute(resource=${resource}): config → ${config}`);
 			const existingSetting = config.inspect<string>('preferredLocation');
+			logger.debug(`execute(resource=${resource}): existingSetting → ${existingSetting}`);
 
 			await config.update('preferredLocation', 'view');
 			try {
@@ -71,6 +78,7 @@ class FileReferencesCommand implements Command {
 				await config.update('preferredLocation', existingSetting?.workspaceFolderValue ?? existingSetting?.workspaceValue);
 			}
 		});
+		logger.debug(`<<< Exiting execute(resource=${resource})`);
 	}
 }
 
@@ -80,7 +88,9 @@ export function register(
 	commandManager: CommandManager
 ) {
 	function updateContext(overrideValue?: boolean) {
+		logger.debug(`>>> Entering updateContext(overrideValue=${overrideValue})`);
 		vscode.commands.executeCommand('setContext', FileReferencesCommand.context, overrideValue ?? client.apiVersion.gte(FileReferencesCommand.minVersion));
+		logger.debug(`<<< Exiting updateContext(overrideValue=${overrideValue})`);
 	}
 	updateContext();
 

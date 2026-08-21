@@ -14,6 +14,7 @@ import { IActionWidgetService } from '../../../../platform/actionWidget/browser/
 import { ActionListItemKind, IActionListDelegate, IActionListItem } from '../../../../platform/actionWidget/browser/actionList.js';
 import { defaultCheckboxStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import './media/branchPicker.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const FILTER_THRESHOLD = 10;
 let descriptionIdPool = 0;
@@ -111,27 +112,37 @@ export class BranchPicker extends Disposable {
 	private _renderIsolation(container: HTMLElement): void {
 		const isolation = this._options.isolation;
 		if (!isolation) {
+			consoleObservableLogger.debug(`>>> Entering _renderIsolation(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderIsolation(container=${container})`);
 			return;
 		}
 
 		const slot = dom.append(container, dom.$('.sessions-chat-picker-slot.sessions-chat-isolation-checkbox'));
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): slot → ${slot}`);
 		if (isolation.slotClassName) {
 			slot.classList.add(isolation.slotClassName);
 		}
 		this._isolationSlot = slot;
 		this._renderDisposables.add(toDisposable(() => slot.remove()));
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): this._isolationSlot → ${this._isolationSlot}`);
 		if (isolation.markTarget) {
 			this._renderDisposables.add(isolation.markTarget(slot));
 		}
 
 		const row = dom.append(slot, dom.$('.action-label'));
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): row → ${row}`);
 		row.setAttribute('aria-label', isolation.ariaLabel);
 		this._isolationRow = row;
 
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): this._isolationRow → ${this._isolationRow}`);
 		const checkbox = this._renderDisposables.add(new Checkbox(isolation.label, this._isolationState?.checked ?? false, { ...defaultCheckboxStyles, size: 14 }));
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): checkbox → ${checkbox}`);
 		this._isolationCheckbox = checkbox;
 		dom.append(row, checkbox.domNode);
 		const labelSpan = dom.append(row, dom.$('span.sessions-chat-dropdown-label'));
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): labelSpan → ${labelSpan}`);
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): this._isolationCheckbox → ${this._isolationCheckbox}`);
+		consoleObservableLogger.debug(`_renderIsolation(container=${container}): labelSpan.textContent → ${labelSpan.textContent}`);
 		labelSpan.textContent = isolation.label;
 
 		this._renderDisposables.add(checkbox.onChange(() => isolation.onToggle(checkbox.checked)));
@@ -143,6 +154,7 @@ export class BranchPicker extends Disposable {
 				}
 				dom.EventHelper.stop(e, true);
 				checkbox.checked = !checkbox.checked;
+				consoleObservableLogger.debug(`_renderIsolation(container=${container}): checkbox.checked → ${checkbox.checked}`);
 				isolation.onToggle(checkbox.checked);
 			}));
 		}
@@ -152,11 +164,14 @@ export class BranchPicker extends Disposable {
 
 	private _updateIsolation(): void {
 		if (!this._options.isolation || !this._isolationCheckbox || !this._isolationSlot) {
+			consoleObservableLogger.debug('>>> Entering _updateIsolation()');
+			consoleObservableLogger.debug('<<< Exiting _updateIsolation()');
 			return;
 		}
 
 		const state = this._isolationState;
 		const mode = state?.state ?? 'disabled';
+		consoleObservableLogger.debug(`_updateIsolation(): mode → ${mode}`);
 		this._isolationCheckbox.checked = state?.checked ?? false;
 		if (mode === 'enabled') {
 			this._isolationCheckbox.enable();
@@ -180,6 +195,8 @@ export class BranchPicker extends Disposable {
 
 	render(container: HTMLElement): void {
 		if (this._isOpen) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			this._actionWidgetService.hide(true);
 		}
 		this._renderDisposables.clear();
@@ -194,17 +211,21 @@ export class BranchPicker extends Disposable {
 		this._renderIsolation(renderTarget);
 
 		const slot = dom.append(renderTarget, dom.$('.sessions-chat-picker-slot'));
+		consoleObservableLogger.debug(`render(container=${container}): slot → ${slot}`);
 		if (this._options.slotClassName) {
 			slot.classList.add(this._options.slotClassName);
 		}
 		this._slotElement = slot;
 		this._renderDisposables.add({ dispose: () => slot.remove() });
+		consoleObservableLogger.debug(`render(container=${container}): this._slotElement → ${this._slotElement}`);
 
 		const trigger = dom.append(slot, dom.$('a.action-label'));
+		consoleObservableLogger.debug(`render(container=${container}): trigger → ${trigger}`);
 		if (this._options.triggerClassName) {
 			trigger.classList.add(this._options.triggerClassName);
 		}
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container}): trigger.role → ${trigger.role}`);
 		trigger.setAttribute('aria-haspopup', 'listbox');
 		trigger.setAttribute('aria-expanded', 'false');
 		if (this._options.ariaLive) {
@@ -212,14 +233,18 @@ export class BranchPicker extends Disposable {
 		}
 		this._triggerElement = trigger;
 
+		consoleObservableLogger.debug(`render(container=${container}): this._triggerElement → ${this._triggerElement}`);
 		const description = dom.append(slot, dom.$('span.branch-picker-description'));
+		consoleObservableLogger.debug(`render(container=${container}): description → ${description}`);
 		if (this._options.descriptionClassName) {
 			description.classList.add(this._options.descriptionClassName);
 		}
 		description.id = `branch-picker-description-${++descriptionIdPool}`;
+		consoleObservableLogger.debug(`render(container=${container}): description.id → ${description.id}`);
 		trigger.setAttribute('aria-describedby', description.id);
 		this._descriptionElement = description;
 
+		consoleObservableLogger.debug(`render(container=${container}): this._descriptionElement → ${this._descriptionElement}`);
 		this._updateTrigger();
 
 		this._renderDisposables.add(Gesture.addTarget(trigger));
@@ -241,22 +266,28 @@ export class BranchPicker extends Disposable {
 		this._state = state;
 		this._isolationState = state.isolation;
 		this._updateTrigger();
+		consoleObservableLogger.debug(`update(state=${state}): this._state → ${this._state}`);
 		this._updateIsolation();
 		if (this._isOpen) {
+			consoleObservableLogger.debug(`>>> Entering update(state=${state})`);
+			consoleObservableLogger.debug(`update(state=${state}): this._isolationState → ${this._isolationState}`);
 			if (!state.canOpen) {
 				this._actionWidgetService.hide(true);
 			} else {
 				this._actionWidgetService.updateItems(this._getItems());
+				consoleObservableLogger.debug(`<<< Exiting update(state=${state})`);
 			}
 		}
 	}
 
 	showPicker(): void {
 		if (!this._triggerElement || this._actionWidgetService.isVisible || !this._state.canOpen) {
+			consoleObservableLogger.debug('>>> Entering showPicker()');
 			return;
 		}
 
 		const trigger = this._triggerElement;
+		consoleObservableLogger.debug(`showPicker(): trigger → ${trigger}`);
 		const delegate: IActionListDelegate<IBranchPickerItem> = {
 			onSelect: item => {
 				this._actionWidgetService.hide();
@@ -269,6 +300,7 @@ export class BranchPicker extends Disposable {
 			onHide: () => {
 				this._isOpen = false;
 				trigger.setAttribute('aria-expanded', 'false');
+				consoleObservableLogger.debug(`showPicker(): this._isOpen → ${this._isOpen}`);
 				if (trigger.isConnected) {
 					trigger.focus();
 				}
@@ -278,6 +310,7 @@ export class BranchPicker extends Disposable {
 		this._isOpen = true;
 		trigger.setAttribute('aria-expanded', 'true');
 		const items = this._getItems();
+		consoleObservableLogger.debug(`showPicker(): items → ${items}`);
 		const branchCount = items.filter(item => item.item?.kind === 'branch' && !item.item.unavailable).length;
 		this._actionWidgetService.show(
 			this._options.user,
@@ -300,6 +333,7 @@ export class BranchPicker extends Disposable {
 				? { showFilter: true, filterPlaceholder: localize('branchPicker.filter', "Filter branches…") }
 				: undefined,
 		);
+		consoleObservableLogger.debug(`showPicker(): branchCount → ${branchCount}`);
 	}
 
 	private _getItems(): readonly IActionListItem<IBranchPickerItem>[] {
@@ -344,19 +378,25 @@ export class BranchPicker extends Disposable {
 
 	private _updateTrigger(): void {
 		if (!this._triggerElement || !this._slotElement || !this._descriptionElement) {
+			consoleObservableLogger.debug('>>> Entering _updateTrigger()');
+			consoleObservableLogger.debug('<<< Exiting _updateTrigger()');
 			return;
 		}
 		dom.clearNode(this._triggerElement);
 
 		const icon = dom.append(this._triggerElement, renderIcon(Codicon.gitBranch));
+		consoleObservableLogger.debug(`_updateTrigger(): icon → ${icon}`);
 		icon.setAttribute('aria-hidden', 'true');
 		const label = dom.append(this._triggerElement, dom.$('span.sessions-chat-dropdown-label'));
+		consoleObservableLogger.debug(`_updateTrigger(): label → ${label}`);
 		if (this._options.labelClassName) {
 			label.classList.add(this._options.labelClassName);
 		}
 		label.textContent = this._state.label;
+		consoleObservableLogger.debug(`_updateTrigger(): label.textContent → ${label.textContent}`);
 		if (this._state.showChevron !== false) {
 			const chevron = dom.append(this._triggerElement, renderIcon(Codicon.chevronDown));
+			consoleObservableLogger.debug(`_updateTrigger(): chevron → ${chevron}`);
 			chevron.setAttribute('aria-hidden', 'true');
 		}
 

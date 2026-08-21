@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMarkdownString, MarkdownString } from '../../../../../../../base/common/htmlContent.js';
 import { autorun } from '../../../../../../../base/common/observable.js';
 import { IMarkdownRenderer } from '../../../../../../../platform/markdown/browser/markdownRenderer.js';
@@ -30,14 +31,19 @@ export class ChatToolStreamingSubPart extends BaseChatToolInvocationSubPart {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super(toolInvocation);
+		consoleObservableLogger.debug(`>>> Entering constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},instantiationService=${instantiationService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(toolInvocation=${toolInvocation},context=${context},renderer=${renderer},instantiationService=${instantiationService})`);
 		this.domNode = this.createStreamingPart();
 	}
 
 	private createStreamingPart(): HTMLElement {
 		const container = document.createElement('div');
+		consoleObservableLogger.debug(`createStreamingPart(): container → ${container}`);
 
 		if (this.toolInvocation.kind !== 'toolInvocation') {
+			consoleObservableLogger.debug('>>> Entering createStreamingPart()');
+			consoleObservableLogger.debug('<<< Exiting createStreamingPart()');
 			return container;
 		}
 
@@ -50,6 +56,7 @@ export class ChatToolStreamingSubPart extends BaseChatToolInvocationSubPart {
 		// Observe streaming message changes
 		this._register(autorun(reader => {
 			const currentState = toolInvocation.state.read(reader);
+			consoleObservableLogger.debug(`createStreamingPart(): currentState → ${currentState}`);
 			if (currentState.type !== IChatToolInvocation.StateKind.Streaming) {
 				// State changed - clear the container DOM before triggering re-render
 				// This prevents the old streaming message from lingering
@@ -60,10 +67,12 @@ export class ChatToolStreamingSubPart extends BaseChatToolInvocationSubPart {
 
 			// Read the streaming message
 			const streamingMessage = currentState.streamingMessage.read(reader);
+			consoleObservableLogger.debug(`createStreamingPart(): streamingMessage → ${streamingMessage}`);
 			const displayMessage = streamingMessage ?? toolInvocation.invocationMessage;
 
 			// Don't render anything if there's no meaningful content
 			const messageText = typeof displayMessage === 'string' ? displayMessage : displayMessage.value;
+			consoleObservableLogger.debug(`createStreamingPart(): messageText → ${messageText}`);
 			if (!messageText || messageText.trim().length === 0) {
 				dom.clearNode(container);
 				return;
@@ -93,6 +102,7 @@ export class ChatToolStreamingSubPart extends BaseChatToolInvocationSubPart {
 				shimmer
 			));
 
+			consoleObservableLogger.debug(`createStreamingPart(): part → ${part}`);
 			dom.reset(container, part.domNode);
 		}));
 

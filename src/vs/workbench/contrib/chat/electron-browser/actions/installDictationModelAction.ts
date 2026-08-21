@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ import { INSTALL_DICTATION_MODEL_COMMAND_ID } from '../../browser/speechToText/c
 import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 
 export function registerInstallDictationModelAction(): void {
+	consoleObservableLogger.debug('>>> Entering registerInstallDictationModelAction()');
 	const enabled = ContextKeyExpr.and(
 		ChatContextKeys.enabled,
 		ContextKeyExpr.equals('config.dictation.enabled', true),
@@ -36,16 +38,24 @@ export function registerInstallDictationModelAction(): void {
 					when: enabled,
 				},
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		async run(accessor: ServicesAccessor): Promise<void> {
 			const localTranscriptionService = accessor.get(ILocalTranscriptionService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): localTranscriptionService → ${localTranscriptionService}`);
 			const notificationService = accessor.get(INotificationService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 			const fileDialogService = accessor.get(IFileDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): fileDialogService → ${fileDialogService}`);
 			const progressService = accessor.get(IProgressService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): progressService → ${progressService}`);
 			const environmentService = accessor.get(IEnvironmentService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): environmentService → ${environmentService}`);
 			if (!localTranscriptionService.isSupported) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 				notificationService.warn(localize('chat.installDictationModel.unsupported', "On-device dictation is not supported on this platform."));
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 				return;
 			}
 
@@ -58,6 +68,7 @@ export function registerInstallDictationModelAction(): void {
 				filters: [{ name: localize('chat.installDictationModel.filter', "Foundry Local Model Package"), extensions: ['zip'] }],
 			});
 			const source = sources?.[0];
+			consoleObservableLogger.debug(`run(accessor=${accessor}): sources → ${sources}`);
 			if (!source) {
 				return;
 			}
@@ -67,6 +78,7 @@ export function registerInstallDictationModelAction(): void {
 			}
 
 			const cacheDir = joinPath(environmentService.cacheHome, 'chatDictationModels').fsPath;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): cacheDir → ${cacheDir}`);
 			try {
 				const result = await progressService.withProgress({
 					location: ProgressLocation.Notification,
@@ -87,4 +99,5 @@ export function registerInstallDictationModelAction(): void {
 			}
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerInstallDictationModelAction()');
 }

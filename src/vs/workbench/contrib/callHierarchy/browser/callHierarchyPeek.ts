@@ -11,6 +11,7 @@ import { CallHierarchyDirection, CallHierarchyModel } from '../common/callHierar
 import { WorkbenchAsyncDataTree, IWorkbenchAsyncDataTreeOptions } from '../../../../platform/list/browser/listService.js';
 import { FuzzyScore } from '../../../../base/common/filters.js';
 import * as callHTree from './callHierarchyTree.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAsyncDataTreeViewState } from '../../../../base/browser/ui/tree/asyncDataTree.js';
 import { localize } from '../../../../nls.js';
 import { ScrollType } from '../../../../editor/common/editorCommon.js';
@@ -113,6 +114,7 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 	}
 
 	private _applyTheme(theme: IColorTheme) {
+		consoleObservableLogger.debug(`>>> Entering _applyTheme(theme=${theme})`);
 		const borderColor = theme.getColor(peekView.peekViewBorder) || Color.transparent;
 		this.style({
 			arrowColor: borderColor,
@@ -121,6 +123,7 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 			primaryHeadingColor: theme.getColor(peekView.peekViewTitleForeground),
 			secondaryHeadingColor: theme.getColor(peekView.peekViewTitleInfoForeground)
 		});
+		consoleObservableLogger.debug(`<<< Exiting _applyTheme(theme=${theme})`);
 	}
 
 	protected override _fillHead(container: HTMLElement): void {
@@ -128,9 +131,12 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 
 		const menu = this._menuService.createMenu(CallHierarchyTreePeekWidget.TitleMenu, this._contextKeyService);
 		const updateToolbar = () => {
+			consoleObservableLogger.debug('>>> Entering updateToolbar()');
 			const actions = getFlatActionBarActions(menu.getActions());
 			this._actionbarWidget!.clear();
+			consoleObservableLogger.debug(`updateToolbar(): actions → ${actions}`);
 			this._actionbarWidget!.push(actions, { label: false, icon: true });
+			consoleObservableLogger.debug('<<< Exiting updateToolbar()');
 		};
 		this._disposables.add(menu);
 		this._disposables.add(menu.onDidChange(updateToolbar));
@@ -287,6 +293,7 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 	}
 
 	private async _updatePreview() {
+		consoleObservableLogger.debug('>>> Entering _updatePreview()');
 		const [element] = this._tree.getFocus();
 		if (!element) {
 			return;
@@ -316,12 +323,14 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 		}
 
 		const value = await this._textModelService.createModelReference(previewUri);
+		consoleObservableLogger.debug(`_updatePreview(): value → ${value}`);
 		this._editor.setModel(value.object.textEditorModel);
 
 		// set decorations for caller ranges (if in the same file)
 		const decorations: IModelDeltaDecoration[] = [];
 		let fullRange: IRange | undefined;
 		let locations = element.locations;
+		consoleObservableLogger.debug(`_updatePreview(): locations → ${locations}`);
 		if (!locations) {
 			locations = [{ uri: element.item.uri, range: element.item.selectionRange }];
 		}
@@ -334,6 +343,7 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 		if (fullRange) {
 			this._editor.revealRangeInCenter(fullRange, ScrollType.Immediate);
 			const decorationsCollection = this._editor.createDecorationsCollection(decorations);
+			consoleObservableLogger.debug(`_updatePreview(): decorationsCollection → ${decorationsCollection}`);
 			this._previewDisposable.add(toDisposable(() => decorationsCollection.clear()));
 		}
 		this._previewDisposable.add(value);
@@ -343,6 +353,7 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 			? localize('callFrom', "Calls from '{0}'", element.model.root.name)
 			: localize('callsTo', "Callers of '{0}'", element.model.root.name);
 		this.setTitle(title);
+		consoleObservableLogger.debug('<<< Exiting _updatePreview()');
 	}
 
 	showLoading(): void {
@@ -404,15 +415,19 @@ export class CallHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 	}
 
 	private _show() {
+		consoleObservableLogger.debug('>>> Entering _show()');
 		if (!this._isShowing) {
 			this.editor.revealLineInCenterIfOutsideViewport(this._where.lineNumber, ScrollType.Smooth);
 			super.show(Range.fromPositions(this._where), this._layoutInfo.height);
+			consoleObservableLogger.debug('<<< Exiting _show()');
 		}
 	}
 
 	protected override _onWidth(width: number) {
+		consoleObservableLogger.debug(`>>> Entering _onWidth(width=${width})`);
 		if (this._dim) {
 			this._doLayoutBody(this._dim.height, width);
+			consoleObservableLogger.debug(`<<< Exiting _onWidth(width=${width})`);
 		}
 	}
 

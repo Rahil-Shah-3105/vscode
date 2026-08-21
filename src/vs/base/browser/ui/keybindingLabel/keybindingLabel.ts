@@ -13,6 +13,7 @@ import { Disposable } from '../../../common/lifecycle.js';
 import { equals } from '../../../common/objects.js';
 import { OperatingSystem } from '../../../common/platform.js';
 import './keybindingLabel.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 
 const $ = dom.$;
@@ -68,6 +69,7 @@ export class KeybindingLabel extends Disposable {
 
 	constructor(container: HTMLElement, private os: OperatingSystem, options?: KeybindingLabelOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},OperatingSystem=${OperatingSystem},options=${options})`);
 
 		this.options = options || Object.create(null);
 
@@ -82,6 +84,7 @@ export class KeybindingLabel extends Disposable {
 
 		this.didEverRender = false;
 		container.appendChild(this.domNode);
+		consoleObservableLogger.debug(`constructor(container=${container},OperatingSystem=${OperatingSystem},options=${options}): this.didEverRender → ${this.didEverRender}`);
 	}
 
 	get element(): HTMLElement {
@@ -89,6 +92,7 @@ export class KeybindingLabel extends Disposable {
 	}
 
 	set(keybinding: ResolvedKeybinding | undefined, matches?: Matches) {
+		consoleObservableLogger.debug(`>>> Entering set(keybinding=${keybinding},matches=${matches})`);
 		if (this.didEverRender && this.keybinding === keybinding && KeybindingLabel.areSame(this.matches, matches)) {
 			return;
 		}
@@ -99,10 +103,12 @@ export class KeybindingLabel extends Disposable {
 	}
 
 	private render() {
+		consoleObservableLogger.debug('>>> Entering render()');
 		this.clear();
 
 		if (this.keybinding) {
 			const chords = this.keybinding.getChords();
+			consoleObservableLogger.debug(`render(): chords → ${chords}`);
 			if (chords[0]) {
 				this.renderChord(this.domNode, chords[0], this.matches ? this.matches.firstPart : null);
 			}
@@ -111,6 +117,7 @@ export class KeybindingLabel extends Disposable {
 				this.renderChord(this.domNode, chords[i], this.matches ? this.matches.chordPart : null);
 			}
 			const title = (this.options.disableTitle ?? false) ? undefined : this.keybinding.getAriaLabel() || undefined;
+			consoleObservableLogger.debug(`render(): title → ${title}`);
 			this.hover.update(title);
 			this.domNode.setAttribute('aria-label', title || '');
 		} else if (this.options && this.options.renderUnboundKeybindings) {
@@ -118,14 +125,18 @@ export class KeybindingLabel extends Disposable {
 		}
 
 		this.didEverRender = true;
+		consoleObservableLogger.debug(`render(): this.didEverRender → ${this.didEverRender}`);
 	}
 
 	private clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		dom.clearNode(this.domNode);
 		this.keyElements.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private renderChord(parent: HTMLElement, chord: ResolvedChord, match: ChordMatches | null) {
+		consoleObservableLogger.debug(`>>> Entering renderChord(parent=${parent},chord=${chord},match=${match})`);
 		const modifierLabels = UILabelProvider.modifierLabels[this.os];
 		if (chord.ctrlKey) {
 			this.renderKey(parent, modifierLabels.ctrlKey, Boolean(match?.ctrlKey), modifierLabels.separator);
@@ -142,25 +153,33 @@ export class KeybindingLabel extends Disposable {
 		const keyLabel = chord.keyLabel;
 		if (keyLabel) {
 			this.renderKey(parent, keyLabel, Boolean(match?.keyCode), '');
+			consoleObservableLogger.debug(`<<< Exiting renderChord(parent=${parent},chord=${chord},match=${match})`);
 		}
 	}
 
 	private renderKey(parent: HTMLElement, label: string, highlight: boolean, separator: string): void {
 		dom.append(parent, this.createKeyElement(label, highlight ? '.highlight' : ''));
 		if (separator) {
+			consoleObservableLogger.debug(`>>> Entering renderKey(parent=${parent},label=${label},highlight=${highlight},separator=${separator})`);
 			dom.append(parent, $('span.monaco-keybinding-key-separator', undefined, separator));
+			consoleObservableLogger.debug(`<<< Exiting renderKey(parent=${parent},label=${label},highlight=${highlight},separator=${separator})`);
 		}
 	}
 
 	private renderUnbound(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderUnbound(parent=${parent})`);
 		dom.append(parent, this.createKeyElement(localize('unbound', "Unbound")));
+		consoleObservableLogger.debug(`<<< Exiting renderUnbound(parent=${parent})`);
 	}
 
 	private createKeyElement(label: string, extraClass = ''): HTMLElement {
 		const keyElement = $('span.monaco-keybinding-key' + extraClass, undefined, label);
+		consoleObservableLogger.debug(`createKeyElement(label=${label},extraClass=${extraClass}): keyElement → ${keyElement}`);
 		this.keyElements.add(keyElement);
 
 		if (this.options.keybindingLabelBackground) {
+			consoleObservableLogger.debug(`>>> Entering createKeyElement(label=${label},extraClass=${extraClass})`);
+			consoleObservableLogger.debug(`<<< Exiting createKeyElement(label=${label},extraClass=${extraClass})`);
 			keyElement.style.backgroundColor = this.options.keybindingLabelBackground;
 		}
 		if (this.options.keybindingLabelBorder) {
@@ -178,6 +197,8 @@ export class KeybindingLabel extends Disposable {
 
 	private static areSame(a: Matches | undefined, b: Matches | undefined): boolean {
 		if (a === b || (!a && !b)) {
+			consoleObservableLogger.debug(`>>> Entering areSame(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting areSame(a=${a},b=${b})`);
 			return true;
 		}
 		return !!a && !!b && equals(a.firstPart, b.firstPart) && equals(a.chordPart, b.chordPart);

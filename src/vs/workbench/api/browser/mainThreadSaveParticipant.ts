@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,7 +20,9 @@ class ExtHostSaveParticipant implements ITextFileSaveParticipant {
 	private readonly _proxy: ExtHostDocumentSaveParticipantShape;
 
 	constructor(extHostContext: IExtHostContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostDocumentSaveParticipant);
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext})`);
 	}
 
 	async participate(editorModel: ITextFileEditorModel, context: ITextFileSaveParticipantContext, _progress: IProgress<IProgressStep>, token: CancellationToken): Promise<void> {
@@ -59,10 +62,14 @@ export class SaveParticipant {
 		@IInstantiationService instantiationService: IInstantiationService,
 		@ITextFileService private readonly _textFileService: ITextFileService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},instantiationService=${instantiationService},_textFileService=${_textFileService})`);
 		this._saveParticipantDisposable = this._textFileService.files.addSaveParticipant(instantiationService.createInstance(ExtHostSaveParticipant, extHostContext));
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},instantiationService=${instantiationService},_textFileService=${_textFileService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._saveParticipantDisposable.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

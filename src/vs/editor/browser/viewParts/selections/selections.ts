@@ -9,6 +9,7 @@ import { Range } from '../../../common/core/range.js';
 import { HorizontalRange, LineVisibleRanges, RenderingContext } from '../../view/renderingContext.js';
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { editorSelectionForeground } from '../../../../platform/theme/common/colorRegistry.js';
 import { registerThemingParticipant } from '../../../../platform/theme/common/themeService.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
@@ -31,9 +32,13 @@ class HorizontalRangeWithStyle {
 	public endStyle: IVisibleRangeEndPointStyle | null;
 
 	constructor(other: HorizontalRange) {
+		consoleObservableLogger.debug(`>>> Entering constructor(other=${other})`);
 		this.left = other.left;
+		consoleObservableLogger.debug(`>>> Entering constructor(lineNumber=${lineNumber},ranges=${ranges})`);
 		this.width = other.width;
 		this.startStyle = null;
+		consoleObservableLogger.debug(`constructor(other=${other}): this.left → ${this.left}`);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._selections → ${this._selections}`);
 		this.endStyle = null;
 	}
 }
@@ -45,14 +50,19 @@ class LineVisibleRangesWithStyle {
 	constructor(lineNumber: number, ranges: HorizontalRangeWithStyle[]) {
 		this.lineNumber = lineNumber;
 		this.ranges = ranges;
+		consoleObservableLogger.debug(`constructor(lineNumber=${lineNumber},ranges=${ranges}): this.ranges → ${this.ranges}`);
 	}
 }
 
 function toStyledRange(item: HorizontalRange): HorizontalRangeWithStyle {
+	consoleObservableLogger.debug(`>>> Entering toStyledRange(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting toStyledRange(item=${item})`);
 	return new HorizontalRangeWithStyle(item);
 }
 
 function toStyled(item: LineVisibleRanges): LineVisibleRangesWithStyle {
+	consoleObservableLogger.debug(`>>> Entering toStyled(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting toStyled(item=${item})`);
 	return new LineVisibleRangesWithStyle(item.lineNumber, item.ranges.map(toStyledRange));
 }
 
@@ -78,8 +88,10 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 
 	constructor(context: ViewContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 		this._context = context;
 		const options = this._context.configuration.options;
+		consoleObservableLogger.debug(`constructor(context=${context}): this._context → ${this._context}`);
 		this._roundedSelection = options.get(EditorOption.roundedSelection);
 		this._typicalHalfwidthCharacterWidth = options.get(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
 		this._selections = [];
@@ -88,43 +100,63 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._context.removeEventHandler(this);
 		this._renderResult = null;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._renderResult → ${this._renderResult}`);
 	}
 
 	// --- begin event handlers
 
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 		const options = this._context.configuration.options;
 		this._roundedSelection = options.get(EditorOption.roundedSelection);
 		this._typicalHalfwidthCharacterWidth = options.get(EditorOption.fontInfo).typicalHalfwidthCharacterWidth;
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return true;
 	}
 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
 		this._selections = e.selections.slice(0);
+		consoleObservableLogger.debug(`<<< Exiting onCursorStateChanged(e=${e})`);
 		return true;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
 		// true for inline decorations that can end up relayouting text
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;//e.inlineDecorationsChanged;
 	}
 	public override onFlushed(e: viewEvents.ViewFlushedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(e=${e})`);
 		return true;
 	}
 	public override onLinesChanged(e: viewEvents.ViewLinesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesChanged(e=${e})`);
 		return true;
 	}
 	public override onLinesDeleted(e: viewEvents.ViewLinesDeletedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesDeleted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(e=${e})`);
 		return true;
 	}
 	public override onLinesInserted(e: viewEvents.ViewLinesInsertedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesInserted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesInserted(e=${e})`);
 		return true;
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return e.scrollTopChanged;
 	}
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 
@@ -133,11 +165,13 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 	private _visibleRangesHaveGaps(linesVisibleRanges: LineVisibleRangesWithStyle[]): boolean {
 
 		for (let i = 0, len = linesVisibleRanges.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _visibleRangesHaveGaps(linesVisibleRanges=${linesVisibleRanges})`);
 			const lineVisibleRanges = linesVisibleRanges[i];
 
 			if (lineVisibleRanges.ranges.length > 1) {
 				// There are two ranges on the same line
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _visibleRangesHaveGaps(linesVisibleRanges=${linesVisibleRanges})`);
 			}
 		}
 
@@ -150,6 +184,7 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 		let previousFrameBottom: HorizontalRangeWithStyle | null = null;
 
 		if (previousFrame && previousFrame.length > 0 && linesVisibleRanges.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering _enrichVisibleRangesWithStyle(viewport=${viewport},linesVisibleRanges=${linesVisibleRanges},previousFrame=${previousFrame})`);
 
 			const topLineNumber = linesVisibleRanges[0].lineNumber;
 			if (topLineNumber === viewport.startLineNumber) {
@@ -238,16 +273,23 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 			}
 
 			curLineRange.startStyle = startStyle;
+			consoleObservableLogger.debug(`_enrichVisibleRangesWithStyle(viewport=${viewport},linesVisibleRanges=${linesVisibleRanges},previousFrame=${previousFrame}): curLineRange.startStyle → ${curLineRange.startStyle}`);
+			consoleObservableLogger.debug(`_enrichVisibleRangesWithStyle(viewport=${viewport},linesVisibleRanges=${linesVisibleRanges},previousFrame=${previousFrame}): curLineRange.endStyle → ${curLineRange.endStyle}`);
 			curLineRange.endStyle = endStyle;
 		}
 	}
 
 	private _getVisibleRangesWithStyle(selection: Range, ctx: RenderingContext, previousFrame: LineVisibleRangesWithStyle[] | null): LineVisibleRangesWithStyle[] {
 		const _linesVisibleRanges = ctx.linesVisibleRangesForRange(selection, true) || [];
+		consoleObservableLogger.debug(`_getVisibleRangesWithStyle(selection=${selection},ctx=${ctx},previousFrame=${previousFrame}): _linesVisibleRanges → ${_linesVisibleRanges}`);
 		const linesVisibleRanges = _linesVisibleRanges.map(toStyled);
+		consoleObservableLogger.debug(`_getVisibleRangesWithStyle(selection=${selection},ctx=${ctx},previousFrame=${previousFrame}): linesVisibleRanges → ${linesVisibleRanges}`);
 		const visibleRangesHaveGaps = this._visibleRangesHaveGaps(linesVisibleRanges);
+		consoleObservableLogger.debug(`_getVisibleRangesWithStyle(selection=${selection},ctx=${ctx},previousFrame=${previousFrame}): visibleRangesHaveGaps → ${visibleRangesHaveGaps}`);
 
 		if (!visibleRangesHaveGaps && this._roundedSelection) {
+			consoleObservableLogger.debug(`>>> Entering _getVisibleRangesWithStyle(selection=${selection},ctx=${ctx},previousFrame=${previousFrame})`);
+			consoleObservableLogger.debug(`<<< Exiting _getVisibleRangesWithStyle(selection=${selection},ctx=${ctx},previousFrame=${previousFrame})`);
 			this._enrichVisibleRangesWithStyle(ctx.visibleRange, linesVisibleRanges, previousFrame);
 		}
 
@@ -270,6 +312,8 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 
 	private _actualRenderOneSelection(output2: [string, string][], visibleStartLineNumber: number, hasMultipleSelections: boolean, visibleRanges: LineVisibleRangesWithStyle[]): void {
 		if (visibleRanges.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _actualRenderOneSelection(output2=${output2},visibleStartLineNumber=${visibleStartLineNumber},hasMultipleSelections=${hasMultipleSelections},visibleRanges=${visibleRanges})`);
+			consoleObservableLogger.debug(`<<< Exiting _actualRenderOneSelection(output2=${output2},visibleStartLineNumber=${visibleStartLineNumber},hasMultipleSelections=${hasMultipleSelections},visibleRanges=${visibleRanges})`);
 			return;
 		}
 
@@ -284,10 +328,14 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 			const lineIndex = lineNumber - visibleStartLineNumber;
 
 			const top = hasMultipleSelections ? (lineNumber === firstLineNumber ? 1 : 0) : 0;
+			consoleObservableLogger.debug(`_actualRenderOneSelection(output2=${output2},visibleStartLineNumber=${visibleStartLineNumber},hasMultipleSelections=${hasMultipleSelections},visibleRanges=${visibleRanges}): top → ${top}`);
 			const bottom = hasMultipleSelections ? (lineNumber !== firstLineNumber && lineNumber === lastLineNumber ? 1 : 0) : 0;
+			consoleObservableLogger.debug(`_actualRenderOneSelection(output2=${output2},visibleStartLineNumber=${visibleStartLineNumber},hasMultipleSelections=${hasMultipleSelections},visibleRanges=${visibleRanges}): bottom → ${bottom}`);
 
 			let innerCornerOutput = '';
+			consoleObservableLogger.debug(`_actualRenderOneSelection(output2=${output2},visibleStartLineNumber=${visibleStartLineNumber},hasMultipleSelections=${hasMultipleSelections},visibleRanges=${visibleRanges}): innerCornerOutput → ${innerCornerOutput}`);
 			let restOfSelectionOutput = '';
+			consoleObservableLogger.debug(`_actualRenderOneSelection(output2=${output2},visibleStartLineNumber=${visibleStartLineNumber},hasMultipleSelections=${hasMultipleSelections},visibleRanges=${visibleRanges}): restOfSelectionOutput → ${restOfSelectionOutput}`);
 
 			for (let j = 0, lenJ = lineVisibleRanges.ranges.length; j < lenJ; j++) {
 				const visibleRange = lineVisibleRanges.ranges[j];
@@ -364,6 +412,7 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 		const visibleStartLineNumber = ctx.visibleRange.startLineNumber;
 		const visibleEndLineNumber = ctx.visibleRange.endLineNumber;
 		for (let lineNumber = visibleStartLineNumber; lineNumber <= visibleEndLineNumber; lineNumber++) {
+			consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
 			const lineIndex = lineNumber - visibleStartLineNumber;
 			output[lineIndex] = ['', ''];
 		}
@@ -377,16 +426,20 @@ export class SelectionsOverlay extends DynamicViewOverlay {
 			}
 
 			const visibleRangesWithStyle = this._getVisibleRangesWithStyle(selection, ctx, this._previousFrameVisibleRangesWithStyle[i]);
+			consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): visibleRangesWithStyle → ${visibleRangesWithStyle}`);
 			thisFrameVisibleRangesWithStyle[i] = visibleRangesWithStyle;
 			this._actualRenderOneSelection(output, visibleStartLineNumber, this._selections.length > 1, visibleRangesWithStyle);
 		}
 
 		this._previousFrameVisibleRangesWithStyle = thisFrameVisibleRangesWithStyle;
 		this._renderResult = output.map(([internalCorners, restOfSelection]) => internalCorners + restOfSelection);
+		consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): this._previousFrameVisibleRangesWithStyle → ${this._previousFrameVisibleRangesWithStyle}`);
 	}
 
 	public render(startLineNumber: number, lineNumber: number): string {
 		if (!this._renderResult) {
+			consoleObservableLogger.debug(`>>> Entering render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
 			return '';
 		}
 		const lineIndex = lineNumber - startLineNumber;
@@ -405,5 +458,7 @@ registerThemingParticipant((theme, collector) => {
 });
 
 function abs(n: number): number {
+	consoleObservableLogger.debug(`>>> Entering abs(n=${n})`);
+	consoleObservableLogger.debug(`<<< Exiting abs(n=${n})`);
 	return n < 0 ? -n : n;
 }

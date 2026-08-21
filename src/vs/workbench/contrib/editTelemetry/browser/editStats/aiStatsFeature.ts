@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export class AiStatsFeature extends Disposable {
 		super();
 
 		const storedValue = getStoredValue<IData>(this._storageService, 'aiStats', StorageScope.WORKSPACE, StorageTarget.USER);
+		consoleObservableLogger.debug(`constructor(annotatedDocuments=${annotatedDocuments},_storageService=${_storageService},_instantiationService=${_instantiationService}): storedValue → ${storedValue}`);
 		this._data = rateLimitWrite<IData>(storedValue, 1 / 60, this._store);
 
 		this.aiRate.recomputeInitiallyAndOnChange(this._store);
@@ -58,6 +60,7 @@ export class AiStatsFeature extends Disposable {
 					if (s.metadata.source === 'inlineCompletionAccept') {
 						if (sessionToUpdate.acceptedInlineSuggestions === undefined) {
 							sessionToUpdate.acceptedInlineSuggestions = 0;
+							consoleObservableLogger.debug(`constructor(annotatedDocuments=${annotatedDocuments},_storageService=${_storageService},_instantiationService=${_instantiationService}): sessionToUpdate.acceptedInlineSuggestions → ${sessionToUpdate.acceptedInlineSuggestions}`);
 						}
 						sessionToUpdate.acceptedInlineSuggestions += 1;
 					}
@@ -71,6 +74,7 @@ export class AiStatsFeature extends Disposable {
 							}
 							if (sessionToUpdate.chatEditCount === undefined) {
 								sessionToUpdate.chatEditCount = 0;
+								consoleObservableLogger.debug(`constructor(annotatedDocuments=${annotatedDocuments},_storageService=${_storageService},_instantiationService=${_instantiationService}): sessionToUpdate.chatEditCount → ${sessionToUpdate.chatEditCount}`);
 							}
 							sessionToUpdate.chatEditCount += 1;
 						}
@@ -84,6 +88,7 @@ export class AiStatsFeature extends Disposable {
 			}));
 		});
 
+		consoleObservableLogger.debug(`constructor(annotatedDocuments=${annotatedDocuments},_storageService=${_storageService},_instantiationService=${_instantiationService}): obs → ${obs}`);
 		obs.recomputeInitiallyAndOnChange(this._store);
 	}
 
@@ -141,7 +146,10 @@ export class AiStatsFeature extends Disposable {
 		const sessionLengthMs = 5 * 60 * 1000; // 5 minutes
 
 		let lastSession = state.sessions.at(-1);
+		consoleObservableLogger.debug(`_getDataAndSession(): lastSession → ${lastSession}`);
+		consoleObservableLogger.debug('>>> Entering _getDataAndSession()');
 		const nowTime = Date.now();
+		consoleObservableLogger.debug(`_getDataAndSession(): nowTime → ${nowTime}`);
 		if (!lastSession || nowTime - lastSession.startTime > sessionLengthMs) {
 			state.sessions.push({
 				startTime: nowTime,
@@ -158,6 +166,7 @@ export class AiStatsFeature extends Disposable {
 				state.sessions.shift();
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _getDataAndSession()');
 		return { data: state, currentSession: lastSession };
 	}
 }
@@ -210,13 +219,17 @@ function rateLimitWrite<T>(targetValue: IValue<T>, maxWritesPerSecond: number, s
 
 			queue.clearPending();
 			queue.schedule(async () => {
+				consoleObservableLogger.debug(`>>> Entering writeValue(value=${value})`);
 				targetValue.writeValue(value);
 				savedVersion = v;
+				consoleObservableLogger.debug(`<<< Exiting writeValue(value=${value})`);
 				await timeout(5000);
 			});
 		},
 		getValue(): T | undefined {
 			if (valueVersion > 0) {
+				consoleObservableLogger.debug('>>> Entering getValue()');
+			consoleObservableLogger.debug('<<< Exiting getValue()');
 				return _value;
 			}
 			return targetValue.getValue();
@@ -243,6 +256,7 @@ function getStoredValue<T>(service: IStorageService, key: string, scope: Storage
 			const strVal = service.get(key, scope);
 			lastValue = strVal === undefined ? undefined : JSON.parse(strVal) as T | undefined;
 			hasLastValue = true;
+			consoleObservableLogger.debug(`getValue(): lastValue → ${lastValue}`);
 			return lastValue;
 		}
 	};

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,15 +23,20 @@ class WatchInterestReferenceCollection extends ReferenceCollection<string> {
 		private readonly _destroy: (sessionStr: string) => void,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_create=${_create},_destroy=${_destroy})`);
 	}
 
 	protected createReferencedObject(sessionStr: string): string {
+		consoleObservableLogger.debug(`>>> Entering createReferencedObject(sessionStr=${sessionStr})`);
 		this._create(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting createReferencedObject(sessionStr=${sessionStr})`);
 		return sessionStr;
 	}
 
 	protected destroyReferencedObject(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(sessionStr=${sessionStr})`);
 		this._destroy(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(sessionStr=${sessionStr})`);
 	}
 }
 
@@ -87,24 +93,33 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_stateManager=${_stateManager},_fileMonitorService=${_fileMonitorService},_gitService=${_gitService},_gitStateService=${_gitStateService},_logService=${_logService})`);
 	}
 
 	trackSessionChanges(subscriptionKey: string, sessionStr: string): void {
 		if (!this._watchInterestReferences.has(subscriptionKey)) {
+			consoleObservableLogger.debug(`>>> Entering trackSessionChanges(subscriptionKey=${subscriptionKey},sessionStr=${sessionStr})`);
 			this._watchInterestReferences.set(subscriptionKey, this._watchInterestCollection.acquire(sessionStr));
+			consoleObservableLogger.debug(`<<< Exiting trackSessionChanges(subscriptionKey=${subscriptionKey},sessionStr=${sessionStr})`);
 		}
 	}
 
 	untrackSessionChanges(subscriptionKey: string): void {
+		consoleObservableLogger.debug(`>>> Entering untrackSessionChanges(subscriptionKey=${subscriptionKey})`);
 		this._watchInterestReferences.deleteAndDispose(subscriptionKey);
+		consoleObservableLogger.debug(`<<< Exiting untrackSessionChanges(subscriptionKey=${subscriptionKey})`);
 	}
 
 	onSessionRestored(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionRestored(sessionStr=${sessionStr})`);
 		this._retryWatchAttachment(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionRestored(sessionStr=${sessionStr})`);
 	}
 
 	onSessionMaterialized(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionMaterialized(sessionStr=${sessionStr})`);
 		this._retryWatchAttachment(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionMaterialized(sessionStr=${sessionStr})`);
 	}
 
 	/**
@@ -115,40 +130,52 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	 * by the turn lifecycle on turn end.
 	 */
 	onSessionWorkingDirectoriesChanged(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionWorkingDirectoriesChanged(sessionStr=${sessionStr})`);
 		this._retryWatchAttachment(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionWorkingDirectoriesChanged(sessionStr=${sessionStr})`);
 	}
 
 	onSessionDisposed(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionDisposed(sessionStr=${sessionStr})`);
 		this.untrackSessionChanges(buildUncommittedChangesetUri(sessionStr));
 		this.untrackSessionChanges(buildSessionChangesetUri(sessionStr));
 		this.untrackSessionChanges(buildBranchChangesetUri(sessionStr));
 		this.untrackSessionChanges(sessionStr);
 		this._removeActiveSession(sessionStr);
 		this._destroyWatchInterest(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting onSessionDisposed(sessionStr=${sessionStr})`);
 	}
 
 	onSessionTurnActiveChanged(sessionStr: string, active: boolean): void {
 		this._activeTurnSequencer.queue(sessionStr, async () => {
+			consoleObservableLogger.debug(`>>> Entering onSessionTurnActiveChanged(sessionStr=${sessionStr},active=${active})`);
 			if (active) {
 				await this._markSessionActive(sessionStr);
 			} else {
 				this._markSessionInactive(sessionStr);
+				consoleObservableLogger.debug(`<<< Exiting onSessionTurnActiveChanged(sessionStr=${sessionStr},active=${active})`);
 			}
 		});
 	}
 
 	private _destroyWatchInterest(sessionStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering _destroyWatchInterest(sessionStr=${sessionStr})`);
 		this._pendingWatchInterest.delete(sessionStr);
 		this._releaseSessionRoots(sessionStr);
+		consoleObservableLogger.debug(`<<< Exiting _destroyWatchInterest(sessionStr=${sessionStr})`);
 	}
 
 	private _retryWatchAttachment(sessionStr: string): void {
 		if (this._shouldAttachSession(sessionStr) || this._pendingWatchInterest.has(sessionStr)) {
+			consoleObservableLogger.debug(`>>> Entering _retryWatchAttachment(sessionStr=${sessionStr})`);
 			this._attachWatcherIfPossible(sessionStr);
+			consoleObservableLogger.debug(`<<< Exiting _retryWatchAttachment(sessionStr=${sessionStr})`);
 		}
 	}
 
 	private _hasWatchInterest(sessionStr: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasWatchInterest(sessionStr=${sessionStr})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasWatchInterest(sessionStr=${sessionStr})`);
 		return this._watchInterestReferences.has(sessionStr)
 			|| this._watchInterestReferences.has(buildBranchChangesetUri(sessionStr))
 			|| this._watchInterestReferences.has(buildUncommittedChangesetUri(sessionStr))
@@ -157,10 +184,12 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 
 	private _attachWatcherIfPossible(sessionStr: string): void {
 		this._watchAttachmentSequencer.queue(sessionStr, async () => {
+			consoleObservableLogger.debug(`>>> Entering _attachWatcherIfPossible(sessionStr=${sessionStr})`);
 			if (!this._shouldAttachSession(sessionStr)) {
 				return;
 			}
 			const workingDirectories = getEffectiveWorkingDirectories(this._stateManager, sessionStr);
+			consoleObservableLogger.debug(`_attachWatcherIfPossible(sessionStr=${sessionStr}): workingDirectories → ${workingDirectories}`);
 			if (!workingDirectories || workingDirectories.length === 0) {
 				this._pendingWatchInterest.add(sessionStr);
 				this._releaseSessionRoots(sessionStr);
@@ -171,6 +200,7 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 				try {
 					workingDirectoryUris.push(URI.parse(workingDirectory));
 				} catch (err) {
+					consoleObservableLogger.error(`Exception in _attachWatcherIfPossible(sessionStr=${sessionStr}): ${(err as Error).message}`, err);
 					this._logService.warn(`[ChangesetFileMonitorCoordinator] Failed to parse working directory URI for ${sessionStr}: ${workingDirectory}`, err);
 				}
 			}
@@ -194,6 +224,7 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 				return;
 			}
 			this._pendingWatchInterest.delete(sessionStr);
+			consoleObservableLogger.debug(`<<< Exiting _attachWatcherIfPossible(sessionStr=${sessionStr})`);
 			this._attachSessionToRoots(sessionStr, gitRepositories, signature);
 		});
 	}
@@ -248,7 +279,10 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	private _releaseSessionRoots(sessionStr: string): void {
 		this._sessionWorkingDirectories.delete(sessionStr);
 		const rootStrs = this._sessionRoots.get(sessionStr);
+		consoleObservableLogger.debug(`_releaseSessionRoots(sessionStr=${sessionStr}): rootStrs → ${rootStrs}`);
 		if (!rootStrs) {
+			consoleObservableLogger.debug(`>>> Entering _releaseSessionRoots(sessionStr=${sessionStr})`);
+			consoleObservableLogger.debug(`<<< Exiting _releaseSessionRoots(sessionStr=${sessionStr})`);
 			return;
 		}
 		this._sessionRoots.delete(sessionStr);
@@ -263,7 +297,10 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	 */
 	private _detachRootSession(sessionStr: string, rootStr: string): void {
 		const sessions = this._rootSessions.get(rootStr);
+		consoleObservableLogger.debug(`_detachRootSession(sessionStr=${sessionStr},rootStr=${rootStr}): sessions → ${sessions}`);
 		if (!sessions) {
+			consoleObservableLogger.debug(`>>> Entering _detachRootSession(sessionStr=${sessionStr},rootStr=${rootStr})`);
+			consoleObservableLogger.debug(`<<< Exiting _detachRootSession(sessionStr=${sessionStr},rootStr=${rootStr})`);
 			return;
 		}
 		sessions.delete(sessionStr);
@@ -275,14 +312,20 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	}
 
 	private _workingDirectoriesSignature(workingDirectories: readonly string[]): string {
+		consoleObservableLogger.debug(`>>> Entering _workingDirectoriesSignature(workingDirectories=${workingDirectories})`);
+		consoleObservableLogger.debug(`<<< Exiting _workingDirectoriesSignature(workingDirectories=${workingDirectories})`);
 		return workingDirectories.join('\u0000');
 	}
 
 	private _onRootChanged(rootStr: string): void {
 		if (this._isRootActive(rootStr)) {
+			consoleObservableLogger.debug(`>>> Entering _onRootChanged(rootStr=${rootStr})`);
+			consoleObservableLogger.error(`Exception in _onRootChanged(rootStr=${rootStr}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _onRootChanged(rootStr=${rootStr})`);
 			return;
 		}
 		const sessions = this._rootSessions.get(rootStr);
+		consoleObservableLogger.debug(`_onRootChanged(rootStr=${rootStr}): sessions → ${sessions}`);
 		if (!sessions || sessions.size === 0) {
 			return;
 		}
@@ -302,6 +345,7 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 			// primary-repo concept, while the downstream summary recompute re-diffs EVERY repo — so a
 			// secondary change still reflects without mis-attributing its branch/PR. Throttled downstream.
 			const primaryWorkingDirectory = getEffectiveWorkingDirectory(this._stateManager, session);
+			consoleObservableLogger.debug(`_onRootChanged(rootStr=${rootStr}): primaryWorkingDirectory → ${primaryWorkingDirectory}`);
 			if (!primaryWorkingDirectory) {
 				continue;
 			}
@@ -317,12 +361,16 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	}
 
 	private _shouldAttachSession(sessionStr: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldAttachSession(sessionStr=${sessionStr})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldAttachSession(sessionStr=${sessionStr})`);
 		return this._hasWatchInterest(sessionStr)
 			&& !this._activeSessionRoots.has(sessionStr)
 			&& !this._unresolvedActiveSessions.has(sessionStr);
 	}
 
 	private _isRootActive(rootStr: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isRootActive(rootStr=${rootStr})`);
+		consoleObservableLogger.debug(`<<< Exiting _isRootActive(rootStr=${rootStr})`);
 		return (this._rootActiveSessions.get(rootStr)?.size ?? 0) > 0;
 	}
 
@@ -333,6 +381,7 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	 */
 	private _ensureRootWatcher(rootStr: string, repositoryRoot: URI): boolean {
 		if (this._isRootActive(rootStr) || this._rootWatchAcquisitions.has(rootStr)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureRootWatcher(rootStr=${rootStr},repositoryRoot=${repositoryRoot})`);
 			return true;
 		}
 		const sessions = this._rootSessions.get(rootStr);
@@ -350,24 +399,33 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 			return false;
 		}
 		this._rootWatchAcquisitions.set(rootStr, rootWatchAcquisition);
+		consoleObservableLogger.debug(`_ensureRootWatcher(rootStr=${rootStr},repositoryRoot=${repositoryRoot}): sessions → ${sessions}`);
+		consoleObservableLogger.debug(`_ensureRootWatcher(rootStr=${rootStr},repositoryRoot=${repositoryRoot}): rootWatchAcquisition → ${rootWatchAcquisition}`);
 		return true;
 	}
 
 	private _suspendRootWatcher(rootStr: string): void {
+		consoleObservableLogger.debug(`>>> Entering _suspendRootWatcher(rootStr=${rootStr})`);
 		this._rootWatchAcquisitions.deleteAndDispose(rootStr);
+		consoleObservableLogger.debug(`<<< Exiting _suspendRootWatcher(rootStr=${rootStr})`);
 	}
 
 	private async _markSessionActive(sessionStr: string): Promise<void> {
 		this._removeActiveSession(sessionStr);
 		this._pendingWatchInterest.delete(sessionStr);
 		const repositoryRoot = await this._resolveActivityRepositoryRoot(sessionStr);
+		consoleObservableLogger.debug(`_markSessionActive(sessionStr=${sessionStr}): repositoryRoot → ${repositoryRoot}`);
 		if (!repositoryRoot) {
+			consoleObservableLogger.debug(`>>> Entering _markSessionActive(sessionStr=${sessionStr})`);
 			this._unresolvedActiveSessions.add(sessionStr);
 			this._releaseSessionRoots(sessionStr);
+			consoleObservableLogger.debug(`<<< Exiting _markSessionActive(sessionStr=${sessionStr})`);
 			return;
 		}
 		const rootStr = repositoryRoot.toString();
+		consoleObservableLogger.debug(`_markSessionActive(sessionStr=${sessionStr}): rootStr → ${rootStr}`);
 		let activeSessions = this._rootActiveSessions.get(rootStr);
+		consoleObservableLogger.debug(`_markSessionActive(sessionStr=${sessionStr}): activeSessions → ${activeSessions}`);
 		if (!activeSessions) {
 			activeSessions = new Set<string>();
 			this._rootActiveSessions.set(rootStr, activeSessions);
@@ -383,10 +441,14 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 
 	private _markSessionInactive(sessionStr: string): void {
 		const rootStr = this._removeActiveSession(sessionStr);
+		consoleObservableLogger.debug(`_markSessionInactive(sessionStr=${sessionStr}): rootStr → ${rootStr}`);
 		if (rootStr) {
+			consoleObservableLogger.debug(`>>> Entering _markSessionInactive(sessionStr=${sessionStr})`);
 			const repositoryRoot = this._rootUris.get(rootStr);
 			if (repositoryRoot) {
+				consoleObservableLogger.debug(`_markSessionInactive(sessionStr=${sessionStr}): repositoryRoot → ${repositoryRoot}`);
 				this._ensureRootWatcher(rootStr, repositoryRoot);
+			consoleObservableLogger.debug(`<<< Exiting _markSessionInactive(sessionStr=${sessionStr})`);
 			}
 		}
 		if (this._hasWatchInterest(sessionStr) || this._pendingWatchInterest.has(sessionStr)) {
@@ -397,11 +459,15 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 	private _removeActiveSession(sessionStr: string): string | undefined {
 		this._unresolvedActiveSessions.delete(sessionStr);
 		const rootStr = this._activeSessionRoots.get(sessionStr);
+		consoleObservableLogger.debug(`_removeActiveSession(sessionStr=${sessionStr}): rootStr → ${rootStr}`);
 		if (!rootStr) {
+			consoleObservableLogger.debug(`>>> Entering _removeActiveSession(sessionStr=${sessionStr})`);
+			consoleObservableLogger.debug(`<<< Exiting _removeActiveSession(sessionStr=${sessionStr})`);
 			return undefined;
 		}
 		this._activeSessionRoots.delete(sessionStr);
 		const activeSessions = this._rootActiveSessions.get(rootStr);
+		consoleObservableLogger.debug(`_removeActiveSession(sessionStr=${sessionStr}): activeSessions → ${activeSessions}`);
 		if (activeSessions) {
 			activeSessions.delete(sessionStr);
 			if (activeSessions.size === 0) {
@@ -413,7 +479,11 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 
 	private async _resolveActivityRepositoryRoot(sessionStr: string): Promise<URI | undefined> {
 		const workingDirectory = this._getActivityWorkingDirectory(sessionStr);
+		consoleObservableLogger.debug(`_resolveActivityRepositoryRoot(sessionStr=${sessionStr}): workingDirectory → ${workingDirectory}`);
 		if (!workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _resolveActivityRepositoryRoot(sessionStr=${sessionStr})`);
+			consoleObservableLogger.error(`Exception in _resolveActivityRepositoryRoot(sessionStr=${sessionStr}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _resolveActivityRepositoryRoot(sessionStr=${sessionStr})`);
 			return undefined;
 		}
 		let workingDirectoryUri: URI;
@@ -428,10 +498,14 @@ export class ChangesetFileMonitorCoordinator extends Disposable {
 
 	private _getActivityWorkingDirectory(sessionStr: string): string | undefined {
 		const workingDirectory = getEffectiveWorkingDirectory(this._stateManager, sessionStr);
+		consoleObservableLogger.debug(`_getActivityWorkingDirectory(sessionStr=${sessionStr}): workingDirectory → ${workingDirectory}`);
 		if (workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _getActivityWorkingDirectory(sessionStr=${sessionStr})`);
+			consoleObservableLogger.debug(`<<< Exiting _getActivityWorkingDirectory(sessionStr=${sessionStr})`);
 			return workingDirectory;
 		}
 		const parsedSubagent = parseSubagentSessionUri(sessionStr);
+		consoleObservableLogger.debug(`_getActivityWorkingDirectory(sessionStr=${sessionStr}): parsedSubagent → ${parsedSubagent}`);
 		if (!parsedSubagent) {
 			return undefined;
 		}

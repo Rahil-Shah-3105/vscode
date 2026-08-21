@@ -5,6 +5,7 @@
 
 import './media/sessionReadOnlyBanner.css';
 import * as dom from '../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderIcon } from '../../../base/browser/ui/iconLabel/iconLabels.js';
 import { StandardKeyboardEvent } from '../../../base/browser/keyboardEvent.js';
 import { Codicon } from '../../../base/common/codicons.js';
@@ -45,6 +46,7 @@ export class SessionReadOnlyBanner extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this.domNode = dom.$('.session-readonly-banner');
 		// A `role="status"` live region is announced from its text content, so no
@@ -53,6 +55,7 @@ export class SessionReadOnlyBanner extends Disposable {
 		this.domNode.setAttribute('role', 'status');
 
 		const icon = dom.append(this.domNode, dom.$('.session-readonly-banner-icon'));
+		consoleObservableLogger.debug(`constructor(): icon → ${icon}`);
 		icon.appendChild(renderIcon(Codicon.lock));
 
 		this._text = dom.append(this.domNode, dom.$('span.session-readonly-banner-text'));
@@ -60,6 +63,7 @@ export class SessionReadOnlyBanner extends Disposable {
 
 		this.setContent({ message: localize('sessionReadOnlyBanner.message', "This chat is read-only") });
 		this.setVisible(false);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	get visible(): boolean {
@@ -67,8 +71,10 @@ export class SessionReadOnlyBanner extends Disposable {
 	}
 
 	setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this._visible = visible;
 		this.domNode.classList.toggle('hidden', !visible);
+		consoleObservableLogger.debug(`setVisible(visible=${visible}): this._visible → ${this._visible}`);
 	}
 
 	setContent(content: ISessionReadOnlyBannerContent): void {
@@ -77,8 +83,12 @@ export class SessionReadOnlyBanner extends Disposable {
 		this._actionDisposables.clear();
 		dom.clearNode(this._actionContainer);
 		if (content.action) {
+			consoleObservableLogger.debug(`>>> Entering setContent(content=${content})`);
 			const link = dom.append(this._actionContainer, dom.$('a.session-readonly-banner-action-link'));
 			link.textContent = content.action.label;
+			consoleObservableLogger.debug(`setContent(content=${content}): link → ${link}`);
+			consoleObservableLogger.debug(`setContent(content=${content}): link.textContent → ${link.textContent}`);
+			consoleObservableLogger.debug(`setContent(content=${content}): link.tabIndex → ${link.tabIndex}`);
 			link.setAttribute('role', 'button');
 			link.tabIndex = 0;
 			const run = content.action.run;
@@ -88,9 +98,11 @@ export class SessionReadOnlyBanner extends Disposable {
 			}));
 			this._actionDisposables.add(dom.addDisposableListener(link, dom.EventType.KEY_DOWN, e => {
 				const event = new StandardKeyboardEvent(e);
+				consoleObservableLogger.debug(`setContent(content=${content}): event → ${event}`);
 				if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
 					dom.EventHelper.stop(e, true);
 					run();
+					consoleObservableLogger.debug(`<<< Exiting setContent(content=${content})`);
 				}
 			}));
 		}

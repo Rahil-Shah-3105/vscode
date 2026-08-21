@@ -31,6 +31,7 @@ import { IWorkbenchAsyncDataTreeOptions, WorkbenchAsyncDataTree } from '../../..
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { IColorTheme, IThemeService, themeColorFromId } from '../../../../platform/theme/common/themeService.js';
 import * as typeHTree from './typeHierarchyTree.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TypeHierarchyDirection, TypeHierarchyModel } from '../common/typeHierarchy.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 
@@ -114,6 +115,7 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 	}
 
 	private _applyTheme(theme: IColorTheme) {
+		consoleObservableLogger.debug(`>>> Entering _applyTheme(theme=${theme})`);
 		const borderColor = theme.getColor(peekView.peekViewBorder) || Color.transparent;
 		this.style({
 			arrowColor: borderColor,
@@ -122,6 +124,7 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 			primaryHeadingColor: theme.getColor(peekView.peekViewTitleForeground),
 			secondaryHeadingColor: theme.getColor(peekView.peekViewTitleInfoForeground)
 		});
+		consoleObservableLogger.debug(`<<< Exiting _applyTheme(theme=${theme})`);
 	}
 
 	protected override _fillHead(container: HTMLElement): void {
@@ -129,9 +132,12 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 
 		const menu = this._menuService.createMenu(TypeHierarchyTreePeekWidget.TitleMenu, this._contextKeyService);
 		const updateToolbar = () => {
+			consoleObservableLogger.debug('>>> Entering updateToolbar()');
 			const actions = getFlatActionBarActions(menu.getActions());
 			this._actionbarWidget!.clear();
+			consoleObservableLogger.debug(`updateToolbar(): actions → ${actions}`);
 			this._actionbarWidget!.push(actions, { label: false, icon: true });
+			consoleObservableLogger.debug('<<< Exiting updateToolbar()');
 		};
 		this._disposables.add(menu);
 		this._disposables.add(menu.onDidChange(updateToolbar));
@@ -288,6 +294,7 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 	}
 
 	private async _updatePreview() {
+		consoleObservableLogger.debug('>>> Entering _updatePreview()');
 		const [element] = this._tree.getFocus();
 		if (!element) {
 			return;
@@ -316,6 +323,7 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 		}
 
 		const value = await this._textModelService.createModelReference(previewUri);
+		consoleObservableLogger.debug(`_updatePreview(): value → ${value}`);
 		this._editor.setModel(value.object.textEditorModel);
 
 		// set decorations for type ranges
@@ -329,6 +337,7 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 		if (fullRange) {
 			this._editor.revealRangeInCenter(fullRange, ScrollType.Immediate);
 			const decorationsCollection = this._editor.createDecorationsCollection(decorations);
+			consoleObservableLogger.debug(`_updatePreview(): decorationsCollection → ${decorationsCollection}`);
 			this._previewDisposable.add(toDisposable(() => decorationsCollection.clear()));
 		}
 		this._previewDisposable.add(value);
@@ -338,6 +347,7 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 			? localize('supertypes', "Supertypes of '{0}'", element.model.root.name)
 			: localize('subtypes', "Subtypes of '{0}'", element.model.root.name);
 		this.setTitle(title);
+		consoleObservableLogger.debug('<<< Exiting _updatePreview()');
 	}
 
 	showLoading(): void {
@@ -398,15 +408,19 @@ export class TypeHierarchyTreePeekWidget extends peekView.PeekViewWidget {
 	}
 
 	private _show() {
+		consoleObservableLogger.debug('>>> Entering _show()');
 		if (!this._isShowing) {
 			this.editor.revealLineInCenterIfOutsideViewport(this._where.lineNumber, ScrollType.Smooth);
 			super.show(Range.fromPositions(this._where), this._layoutInfo.height);
+			consoleObservableLogger.debug('<<< Exiting _show()');
 		}
 	}
 
 	protected override _onWidth(width: number) {
+		consoleObservableLogger.debug(`>>> Entering _onWidth(width=${width})`);
 		if (this._dim) {
 			this._doLayoutBody(this._dim.height, width);
+			consoleObservableLogger.debug(`<<< Exiting _onWidth(width=${width})`);
 		}
 	}
 

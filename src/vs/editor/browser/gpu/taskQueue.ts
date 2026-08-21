@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,7 @@ abstract class TaskQueue extends Disposable implements ITaskQueue {
 		@ILogService private readonly _logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_logService=${_logService})`);
 		this._register(toDisposable(() => this.clear()));
 	}
 
@@ -60,8 +62,10 @@ abstract class TaskQueue extends Disposable implements ITaskQueue {
 
 	public flush(): void {
 		while (this._i < this._tasks.length) {
+			consoleObservableLogger.debug('>>> Entering flush()');
 			if (!this._tasks[this._i]()) {
 				this._i++;
+			consoleObservableLogger.debug('<<< Exiting flush()');
 			}
 		}
 		this.clear();
@@ -69,16 +73,21 @@ abstract class TaskQueue extends Disposable implements ITaskQueue {
 
 	public clear(): void {
 		if (this._idleCallback) {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			this._cancelCallback(this._idleCallback);
 			this._idleCallback = undefined;
 		}
 		this._i = 0;
+		consoleObservableLogger.debug(`clear(): this._idleCallback → ${this._idleCallback}`);
+		consoleObservableLogger.debug(`clear(): this._i → ${this._i}`);
 		this._tasks.length = 0;
 	}
 
 	private _start(): void {
 		if (!this._idleCallback) {
+			consoleObservableLogger.debug('>>> Entering _start()');
 			this._idleCallback = this._requestCallback(this._process.bind(this));
+			consoleObservableLogger.debug('<<< Exiting _start()');
 		}
 	}
 
@@ -86,11 +95,16 @@ abstract class TaskQueue extends Disposable implements ITaskQueue {
 		this._idleCallback = undefined;
 		let taskDuration = 0;
 		let longestTask = 0;
+		consoleObservableLogger.debug(`_process(deadline=${deadline}): taskDuration → ${taskDuration}`);
+		consoleObservableLogger.debug(`_process(deadline=${deadline}): longestTask → ${longestTask}`);
 		let lastDeadlineRemaining = deadline.timeRemaining();
 		let deadlineRemaining = 0;
+		consoleObservableLogger.debug(`_process(deadline=${deadline}): deadlineRemaining → ${deadlineRemaining}`);
 		while (this._i < this._tasks.length) {
+			consoleObservableLogger.debug(`>>> Entering _process(deadline=${deadline})`);
 			taskDuration = Date.now();
 			if (!this._tasks[this._i]()) {
+				consoleObservableLogger.debug(`_process(deadline=${deadline}): this._idleCallback → ${this._idleCallback}`);
 				this._i++;
 			}
 			// other than performance.now, Date.now might not be stable (changes on wall clock changes),
@@ -123,15 +137,21 @@ abstract class TaskQueue extends Disposable implements ITaskQueue {
  */
 export class PriorityTaskQueue extends TaskQueue {
 	protected _requestCallback(callback: CallbackWithDeadline): number {
+		consoleObservableLogger.debug(`>>> Entering _requestCallback(callback=${callback})`);
+		consoleObservableLogger.debug(`<<< Exiting _requestCallback(callback=${callback})`);
 		return getActiveWindow().setTimeout(() => callback(this._createDeadline(16)));
 	}
 
 	protected _cancelCallback(identifier: number): void {
+		consoleObservableLogger.debug(`>>> Entering _cancelCallback(identifier=${identifier})`);
 		getActiveWindow().clearTimeout(identifier);
+		consoleObservableLogger.debug(`<<< Exiting _cancelCallback(identifier=${identifier})`);
 	}
 
 	private _createDeadline(duration: number): ITaskDeadline {
+		consoleObservableLogger.debug(`>>> Entering _createDeadline(duration=${duration})`);
 		const end = Date.now() + duration;
+		consoleObservableLogger.debug(`<<< Exiting _createDeadline(duration=${duration})`);
 		return {
 			timeRemaining: () => Math.max(0, end - Date.now())
 		};
@@ -168,7 +188,9 @@ export class DebouncedIdleTask {
 	constructor(
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService})`);
 		this._queue = instantiationService.createInstance(IdleTaskQueue);
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService})`);
 	}
 
 	public set(task: () => boolean | void): void {

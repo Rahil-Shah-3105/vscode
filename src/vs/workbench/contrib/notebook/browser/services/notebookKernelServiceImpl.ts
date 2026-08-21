@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,18 +30,24 @@ class KernelInfo {
 	readonly notebookPriorities = new ResourceMap<number>();
 
 	constructor(kernel: INotebookKernel) {
+		consoleObservableLogger.debug(`>>> Entering constructor(kernel=${kernel})`);
 		this.kernel = kernel;
 		this.score = -1;
 		this.time = KernelInfo._logicClock++;
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},model=${model},isPrimary=${isPrimary})`);
 	}
 }
 
 class NotebookTextModelLikeId {
 	static str(k: INotebookTextModelLike): string {
+		consoleObservableLogger.debug(`>>> Entering str(k=${k})`);
+		consoleObservableLogger.debug(`<<< Exiting str(k=${k})`);
 		return `${k.notebookType}/${k.uri.toString()}`;
 	}
 	static obj(s: string): INotebookTextModelLike {
+		consoleObservableLogger.debug(`>>> Entering obj(s=${s})`);
 		const idx = s.indexOf('/');
+		consoleObservableLogger.debug(`<<< Exiting obj(s=${s})`);
 		return {
 			notebookType: s.substring(0, idx),
 			uri: URI.parse(s.substring(idx + 1))
@@ -62,7 +69,9 @@ class SourceAction extends Disposable implements ISourceAction {
 	}
 
 	async runAction() {
+		consoleObservableLogger.debug('>>> Entering runAction()');
 		if (this.execution) {
+			consoleObservableLogger.debug('<<< Exiting runAction()');
 			return this.execution;
 		}
 
@@ -71,6 +80,7 @@ class SourceAction extends Disposable implements ISourceAction {
 		await this.execution;
 		this.execution = undefined;
 		this._onDidChangeState.fire();
+		consoleObservableLogger.debug(`runAction(): this.execution → ${this.execution}`);
 	}
 
 	private async _runAction(): Promise<void> {
@@ -81,7 +91,9 @@ class SourceAction extends Disposable implements ISourceAction {
 			});
 
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _runAction()');
 			console.warn(`Kernel source command failed: ${error}`);
+			consoleObservableLogger.debug('<<< Exiting _runAction()');
 		}
 	}
 }
@@ -130,13 +142,16 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		@IContextKeyService private readonly _contextKeyService: IContextKeyService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookService=${_notebookService},_storageService=${_storageService},_menuService=${_menuService},_contextKeyService=${_contextKeyService})`);
 
 		// auto associate kernels to new notebook documents, also emit event when
 		// a notebook has been closed (but don't update the memento)
 		this._register(_notebookService.onDidAddNotebookDocument(this._tryAutoBindNotebook, this));
 		this._register(_notebookService.onWillRemoveNotebookDocument(notebook => {
 			const id = NotebookTextModelLikeId.str(notebook);
+			consoleObservableLogger.debug(`constructor(_notebookService=${_notebookService},_storageService=${_storageService},_menuService=${_menuService},_contextKeyService=${_contextKeyService}): id → ${id}`);
 			const kernelId = this._notebookBindings.get(id);
+			consoleObservableLogger.debug(`constructor(_notebookService=${_notebookService},_storageService=${_storageService},_menuService=${_menuService},_contextKeyService=${_contextKeyService}): kernelId → ${kernelId}`);
 			if (kernelId && notebook.uri.scheme === Schemas.untitled) {
 				this.selectKernelForNotebook(undefined, notebook);
 			}
@@ -147,13 +162,17 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		// restore from storage
 		try {
 			const data = JSON.parse(this._storageService.get(NotebookKernelService._storageNotebookBinding, StorageScope.WORKSPACE, '[]'));
+			consoleObservableLogger.debug(`constructor(_notebookService=${_notebookService},_storageService=${_storageService},_menuService=${_menuService},_contextKeyService=${_contextKeyService}): data → ${data}`);
+			consoleObservableLogger.info(`constructor(_notebookService=${_notebookService}, _storageService=${_storageService}, _menuService=${_menuService}, _contextKeyService=${_contextKeyService}): API call took ${Date.now() - _start} ms`);
 			this._notebookBindings.fromJSON(data);
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting constructor(_notebookService=${_notebookService},_storageService=${_storageService},_menuService=${_menuService},_contextKeyService=${_contextKeyService})`);
 			// ignore
 		}
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._kernels.clear();
 		this._kernelSources.forEach(v => {
 			v.menu.dispose();
@@ -164,6 +183,7 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		});
 		this._kernelSourceActionsUpdates.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _persistSoonHandle?: IDisposable;
@@ -171,12 +191,16 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	private _persistMementos(): void {
 		this._persistSoonHandle?.dispose();
 		this._persistSoonHandle = runWhenWindowIdle(getActiveWindow(), () => {
+			consoleObservableLogger.debug('>>> Entering _persistMementos()');
+			consoleObservableLogger.debug('<<< Exiting _persistMementos()');
 			this._storageService.store(NotebookKernelService._storageNotebookBinding, JSON.stringify(this._notebookBindings), StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		}, 100);
 	}
 
 	private static _score(kernel: INotebookKernel, notebook: INotebookTextModelLike): number {
 		if (kernel.viewType === '*') {
+			consoleObservableLogger.debug(`>>> Entering _score(kernel=${kernel},notebook=${notebook})`);
+			consoleObservableLogger.debug(`<<< Exiting _score(kernel=${kernel},notebook=${notebook})`);
 			return 5;
 		} else if (kernel.viewType === notebook.notebookType) {
 			return 10;
@@ -188,11 +212,15 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	private _tryAutoBindNotebook(notebook: INotebookTextModel, onlyThisKernel?: INotebookKernel): void {
 
 		const id = this._notebookBindings.get(NotebookTextModelLikeId.str(notebook));
+		consoleObservableLogger.debug(`_tryAutoBindNotebook(notebook=${notebook},onlyThisKernel=${onlyThisKernel}): id → ${id}`);
 		if (!id) {
+			consoleObservableLogger.debug(`>>> Entering _tryAutoBindNotebook(notebook=${notebook},onlyThisKernel=${onlyThisKernel})`);
 			// no kernel associated
+			consoleObservableLogger.debug(`<<< Exiting _tryAutoBindNotebook(notebook=${notebook},onlyThisKernel=${onlyThisKernel})`);
 			return;
 		}
 		const existingKernel = this._kernels.get(id);
+		consoleObservableLogger.debug(`_tryAutoBindNotebook(notebook=${notebook},onlyThisKernel=${onlyThisKernel}): existingKernel → ${existingKernel}`);
 		if (!existingKernel || !NotebookKernelService._score(existingKernel.kernel, notebook)) {
 			// associated kernel not known, not matching
 			return;
@@ -203,11 +231,15 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	}
 
 	notifyVariablesChange(notebookUri: URI): void {
+		consoleObservableLogger.debug(`>>> Entering notifyVariablesChange(notebookUri=${notebookUri})`);
 		this._onDidNotebookVariablesChange.fire(notebookUri);
+		consoleObservableLogger.debug(`<<< Exiting notifyVariablesChange(notebookUri=${notebookUri})`);
 	}
 
 	registerKernel(kernel: INotebookKernel): IDisposable {
 		if (this._kernels.has(kernel.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerKernel(kernel=${kernel})`);
+			consoleObservableLogger.debug(`<<< Exiting registerKernel(kernel=${kernel})`);
 			throw new Error(`NOTEBOOK CONTROLLER with id '${kernel.id}' already exists`);
 		}
 
@@ -237,8 +269,10 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		// all applicable kernels
 		const kernels: { kernel: INotebookKernel; instanceAffinity: number; score: number }[] = [];
 		for (const info of this._kernels.values()) {
+			consoleObservableLogger.debug(`>>> Entering getMatchingKernel(notebook=${notebook})`);
 			const score = NotebookKernelService._score(info.kernel, notebook);
 			if (score) {
+				consoleObservableLogger.debug(`getMatchingKernel(notebook=${notebook}): score → ${score}`);
 				kernels.push({
 					score,
 					kernel: info.kernel,
@@ -250,23 +284,32 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		kernels
 			.sort((a, b) => b.instanceAffinity - a.instanceAffinity || a.score - b.score || a.kernel.label.localeCompare(b.kernel.label));
 		const all = kernels.map(obj => obj.kernel);
+		consoleObservableLogger.debug(`getMatchingKernel(notebook=${notebook}): all → ${all}`);
 
 		// bound kernel
 		const selectedId = this._notebookBindings.get(NotebookTextModelLikeId.str(notebook));
+		consoleObservableLogger.debug(`getMatchingKernel(notebook=${notebook}): selectedId → ${selectedId}`);
 		const selected = selectedId ? this._kernels.get(selectedId)?.kernel : undefined;
+		consoleObservableLogger.debug(`getMatchingKernel(notebook=${notebook}): selected → ${selected}`);
 		const suggestions = kernels.filter(item => item.instanceAffinity > 1).map(item => item.kernel);
+		consoleObservableLogger.debug(`getMatchingKernel(notebook=${notebook}): suggestions → ${suggestions}`);
 		const hidden = kernels.filter(item => item.instanceAffinity < 0).map(item => item.kernel);
+		consoleObservableLogger.debug(`getMatchingKernel(notebook=${notebook}): hidden → ${hidden}`);
 		return { all, selected, suggestions, hidden };
 	}
 
 	getSelectedOrSuggestedKernel(notebook: INotebookTextModel): INotebookKernel | undefined {
 		const info = this.getMatchingKernel(notebook);
+		consoleObservableLogger.debug(`getSelectedOrSuggestedKernel(notebook=${notebook}): info → ${info}`);
 		if (info.selected) {
+			consoleObservableLogger.debug(`>>> Entering getSelectedOrSuggestedKernel(notebook=${notebook})`);
+			consoleObservableLogger.debug(`<<< Exiting getSelectedOrSuggestedKernel(notebook=${notebook})`);
 			return info.selected;
 		}
 
 		const preferred = info.all.filter(kernel => this._kernels.get(kernel.id)?.notebookPriorities.get(notebook.uri) === 2 /* vscode.NotebookControllerPriority.Preferred */);
 		if (preferred.length === 1) {
+		consoleObservableLogger.debug(`getSelectedOrSuggestedKernel(notebook=${notebook}): preferred → ${preferred}`);
 			return preferred[0];
 		}
 
@@ -277,8 +320,11 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	// notebook <-1----N-> kernel
 	selectKernelForNotebook(kernel: INotebookKernel | undefined, notebook: INotebookTextModelLike): void {
 		const key = NotebookTextModelLikeId.str(notebook);
+		consoleObservableLogger.warn(`selectKernelForNotebook(kernel=${kernel},notebook=${notebook}): key → ${key}`);
 		const oldKernel = this._notebookBindings.get(key);
+		consoleObservableLogger.debug(`selectKernelForNotebook(kernel=${kernel},notebook=${notebook}): oldKernel → ${oldKernel}`);
 		if (oldKernel !== kernel?.id) {
+			consoleObservableLogger.debug(`>>> Entering selectKernelForNotebook(kernel=${kernel},notebook=${notebook})`);
 			if (kernel) {
 				this._notebookBindings.set(key, kernel.id);
 			} else {
@@ -286,21 +332,27 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 			}
 			this._onDidChangeNotebookKernelBinding.fire({ notebook: notebook.uri, oldKernel, newKernel: kernel?.id });
 			this._persistMementos();
+			consoleObservableLogger.debug(`<<< Exiting selectKernelForNotebook(kernel=${kernel},notebook=${notebook})`);
 		}
 	}
 
 	preselectKernelForNotebook(kernel: INotebookKernel, notebook: INotebookTextModelLike): void {
 		const key = NotebookTextModelLikeId.str(notebook);
+		consoleObservableLogger.warn(`preselectKernelForNotebook(kernel=${kernel},notebook=${notebook}): key → ${key}`);
 		const oldKernel = this._notebookBindings.get(key);
+		consoleObservableLogger.debug(`preselectKernelForNotebook(kernel=${kernel},notebook=${notebook}): oldKernel → ${oldKernel}`);
 		if (oldKernel !== kernel?.id) {
+			consoleObservableLogger.debug(`>>> Entering preselectKernelForNotebook(kernel=${kernel},notebook=${notebook})`);
 			this._notebookBindings.set(key, kernel.id);
 			this._persistMementos();
+			consoleObservableLogger.debug(`<<< Exiting preselectKernelForNotebook(kernel=${kernel},notebook=${notebook})`);
 		}
 	}
 
 	updateKernelNotebookAffinity(kernel: INotebookKernel, notebook: URI, preference: number | undefined): void {
 		const info = this._kernels.get(kernel.id);
 		if (!info) {
+			consoleObservableLogger.debug(`>>> Entering updateKernelNotebookAffinity(kernel=${kernel},notebook=${notebook},preference=${preference})`);
 			throw new Error(`UNKNOWN kernel '${kernel.id}'`);
 		}
 		if (preference === undefined) {
@@ -312,9 +364,13 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	}
 
 	getRunningSourceActions(notebook: INotebookTextModelLike) {
+		consoleObservableLogger.debug(`>>> Entering getRunningSourceActions(notebook=${notebook})`);
 		const id = NotebookTextModelLikeId.str(notebook);
 		const existingInfo = this._kernelSources.get(id);
+		consoleObservableLogger.debug(`getRunningSourceActions(notebook=${notebook}): id → ${id}`);
+		consoleObservableLogger.debug(`getRunningSourceActions(notebook=${notebook}): existingInfo → ${existingInfo}`);
 		if (existingInfo) {
+		consoleObservableLogger.debug(`<<< Exiting getRunningSourceActions(notebook=${notebook})`);
 			return existingInfo.actions.filter(action => action[0].execution).map(action => action[0]);
 		}
 
@@ -324,18 +380,26 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	getSourceActions(notebook: INotebookTextModelLike, contextKeyService: IContextKeyService | undefined): ISourceAction[] {
 		contextKeyService = contextKeyService ?? this._contextKeyService;
 		const id = NotebookTextModelLikeId.str(notebook);
+		consoleObservableLogger.debug(`getSourceActions(notebook=${notebook},contextKeyService=${contextKeyService}): contextKeyService → ${contextKeyService}`);
+		consoleObservableLogger.debug(`getSourceActions(notebook=${notebook},contextKeyService=${contextKeyService}): id → ${id}`);
 		const existingInfo = this._kernelSources.get(id);
 
+		consoleObservableLogger.debug(`getSourceActions(notebook=${notebook},contextKeyService=${contextKeyService}): existingInfo → ${existingInfo}`);
 		if (existingInfo) {
+			consoleObservableLogger.debug(`>>> Entering getSourceActions(notebook=${notebook},contextKeyService=${contextKeyService})`);
+			consoleObservableLogger.debug(`<<< Exiting getSourceActions(notebook=${notebook},contextKeyService=${contextKeyService})`);
 			return existingInfo.actions.map(a => a[0]);
 		}
 
 		const sourceMenu = this._register(this._menuService.createMenu(MenuId.NotebookKernelSource, contextKeyService));
+		consoleObservableLogger.debug(`getSourceActions(notebook=${notebook},contextKeyService=${contextKeyService}): sourceMenu → ${sourceMenu}`);
 		const info: IKernelInfoCache = { menu: sourceMenu, actions: [] };
 
 		const loadActionsFromMenu = (menu: IMenu, document: INotebookTextModelLike) => {
+			consoleObservableLogger.debug(`>>> Entering loadActionsFromMenu(menu=${menu},document=${document})`);
 			const groups = menu.getActions({ shouldForwardArgs: true });
 			const sourceActions: [ISourceAction, IDisposable][] = [];
+			consoleObservableLogger.debug(`loadActionsFromMenu(menu=${menu},document=${document}): groups → ${groups}`);
 			groups.forEach(group => {
 				const isPrimary = /^primary/.test(group[0]);
 				group[1].forEach(action => {
@@ -352,6 +416,7 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 			info.actions = sourceActions;
 			this._kernelSources.set(id, info);
 			this._onDidChangeSourceActions.fire({ notebook: document.uri, viewType: document.notebookType });
+			consoleObservableLogger.debug(`<<< Exiting loadActionsFromMenu(menu=${menu},document=${document})`);
 		};
 
 		this._kernelSourceActionsUpdates.get(id)?.dispose();
@@ -371,17 +436,23 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		this._kernelDetectionTasks.set(notebookType, all);
 		this._onDidChangeKernelDetectionTasks.fire(notebookType);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerNotebookKernelDetectionTask(task=${task})`);
 			const all = this._kernelDetectionTasks.get(notebookType) ?? [];
 			const idx = all.indexOf(task);
+			consoleObservableLogger.debug(`registerNotebookKernelDetectionTask(task=${task}): all → ${all}`);
+			consoleObservableLogger.debug(`registerNotebookKernelDetectionTask(task=${task}): idx → ${idx}`);
 			if (idx >= 0) {
 				all.splice(idx, 1);
 				this._kernelDetectionTasks.set(notebookType, all);
 				this._onDidChangeKernelDetectionTasks.fire(notebookType);
+				consoleObservableLogger.debug(`<<< Exiting registerNotebookKernelDetectionTask(task=${task})`);
 			}
 		});
 	}
 
 	getKernelDetectionTasks(notebook: INotebookTextModelLike): INotebookKernelDetectionTask[] {
+		consoleObservableLogger.debug(`>>> Entering getKernelDetectionTasks(notebook=${notebook})`);
+		consoleObservableLogger.debug(`<<< Exiting getKernelDetectionTasks(notebook=${notebook})`);
 		return this._kernelDetectionTasks.get(notebook.notebookType) ?? [];
 	}
 
@@ -392,12 +463,16 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 		this._onDidChangeSourceActions.fire({ viewType: viewType });
 
 		const eventEmitterDisposable = provider.onDidChangeSourceActions?.(() => {
+			consoleObservableLogger.debug(`>>> Entering registerKernelSourceActionProvider(viewType=${viewType},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerKernelSourceActionProvider(viewType=${viewType},provider=${provider})`);
 			this._onDidChangeSourceActions.fire({ viewType: viewType });
 		});
 
 		return toDisposable(() => {
 			const providers = this._kernelSourceActionProviders.get(viewType) ?? [];
+			consoleObservableLogger.debug(`registerKernelSourceActionProvider(viewType=${viewType},provider=${provider}): providers → ${providers}`);
 			const idx = providers.indexOf(provider);
+			consoleObservableLogger.debug(`registerKernelSourceActionProvider(viewType=${viewType},provider=${provider}): idx → ${idx}`);
 			if (idx >= 0) {
 				providers.splice(idx, 1);
 				this._kernelSourceActionProviders.set(viewType, providers);
@@ -413,8 +488,11 @@ export class NotebookKernelService extends Disposable implements INotebookKernel
 	getKernelSourceActions2(notebook: INotebookTextModelLike): Promise<INotebookKernelSourceAction[]> {
 		const viewType = notebook.notebookType;
 		const providers = this._kernelSourceActionProviders.get(viewType) ?? [];
+		consoleObservableLogger.debug(`getKernelSourceActions2(notebook=${notebook}): providers → ${providers}`);
 		const promises = providers.map(provider => provider.provideKernelSourceActions());
+		consoleObservableLogger.debug(`getKernelSourceActions2(notebook=${notebook}): promises → ${promises}`);
 		return Promise.all(promises).then(actions => {
+		consoleObservableLogger.debug(`>>> Entering getKernelSourceActions2(notebook=${notebook})`);
 			return actions.reduce((a, b) => a.concat(b), []);
 		});
 	}

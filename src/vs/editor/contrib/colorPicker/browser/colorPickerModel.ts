@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,7 @@ export class ColorPickerModel extends Disposable {
 	private _color: Color;
 
 	get color(): Color {
+		consoleObservableLogger.debug(`>>> Entering color(color=${color})`);
 		return this._color;
 	}
 
@@ -31,6 +33,7 @@ export class ColorPickerModel extends Disposable {
 	private _colorPresentations: IColorPresentation[];
 
 	get colorPresentations(): IColorPresentation[] {
+		consoleObservableLogger.debug(`>>> Entering colorPresentations(colorPresentations=${colorPresentations})`);
 		return this._colorPresentations;
 	}
 
@@ -53,20 +56,26 @@ export class ColorPickerModel extends Disposable {
 
 	constructor(color: Color, availableColorPresentations: IColorPresentation[], private presentationIndex: number) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(color=${color},availableColorPresentations=${availableColorPresentations},number=${number})`);
 		this.originalColor = color;
 		this._color = color;
+		consoleObservableLogger.debug(`constructor(color=${color},availableColorPresentations=${availableColorPresentations},number=${number}): this.originalColor → ${this.originalColor}`);
+		consoleObservableLogger.debug(`constructor(color=${color},availableColorPresentations=${availableColorPresentations},number=${number}): this._color → ${this._color}`);
 		this._colorPresentations = availableColorPresentations;
 	}
 
 	selectNextColorPresentation(): void {
+		consoleObservableLogger.debug('>>> Entering selectNextColorPresentation()');
 		this.presentationIndex = (this.presentationIndex + 1) % this.colorPresentations.length;
 		this.flushColor();
 		this._onDidChangePresentation.fire(this.presentation);
+		consoleObservableLogger.debug('<<< Exiting selectNextColorPresentation()');
 	}
 
 	guessColorPresentation(color: Color, originalText: string): void {
 		let presentationIndex = -1;
 		for (let i = 0; i < this.colorPresentations.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering guessColorPresentation(color=${color},originalText=${originalText})`);
 			if (originalText.toLowerCase() === this.colorPresentations[i].label) {
 				presentationIndex = i;
 				break;
@@ -87,10 +96,14 @@ export class ColorPickerModel extends Disposable {
 		if (presentationIndex !== -1 && presentationIndex !== this.presentationIndex) {
 			this.presentationIndex = presentationIndex;
 			this._onDidChangePresentation.fire(this.presentation);
+			consoleObservableLogger.debug(`guessColorPresentation(color=${color},originalText=${originalText}): presentationIndex → ${presentationIndex}`);
+			consoleObservableLogger.debug(`guessColorPresentation(color=${color},originalText=${originalText}): this.presentationIndex → ${this.presentationIndex}`);
 		}
 	}
 
 	flushColor(): void {
+		consoleObservableLogger.debug('>>> Entering flushColor()');
 		this._onColorFlushed.fire(this._color);
+		consoleObservableLogger.debug('<<< Exiting flushColor()');
 	}
 }

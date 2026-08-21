@@ -12,6 +12,7 @@ import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { searchRemoveIcon, searchReplaceIcon } from './searchIcons.js';
 import { SearchView } from './searchView.js';
 import * as Constants from '../common/constants.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IReplaceService } from './replace.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
 import { ISearchConfiguration, ISearchConfigurationProperties } from '../../../services/search/common/search.js';
@@ -82,19 +83,28 @@ registerAction2(class RemoveAction extends Action2 {
 				},
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, context: ISearchActionContext | undefined): Promise<void> {
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): viewsService → ${viewsService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): configurationService → ${configurationService}`);
 		const searchView = getSearchView(viewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): searchView → ${searchView}`);
 
 		if (!searchView) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor},context=${context}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 			return;
 		}
 
 		let element = context?.element;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): element → ${element}`);
 		let viewer = context?.viewer;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): viewer → ${viewer}`);
 		if (!viewer) {
 			viewer = searchView.getControl();
 		}
@@ -103,7 +113,9 @@ registerAction2(class RemoveAction extends Action2 {
 		}
 
 		const elementsToRemove = getElementsToOperateOn(viewer, element, configurationService.getValue<ISearchConfigurationProperties>('search'));
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): elementsToRemove → ${elementsToRemove}`);
 		let focusElement = viewer.getFocus()[0] ?? undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): focusElement → ${focusElement}`);
 
 		if (elementsToRemove.length === 0) {
 			return;
@@ -115,6 +127,7 @@ registerAction2(class RemoveAction extends Action2 {
 
 		let nextFocusElement;
 		const shouldRefocusMatch = shouldRefocus(elementsToRemove, focusElement);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): shouldRefocusMatch → ${shouldRefocusMatch}`);
 		if (focusElement && shouldRefocusMatch) {
 			nextFocusElement = await getElementToFocusAfterRemoved(viewer, focusElement, elementsToRemove);
 		}
@@ -133,10 +146,12 @@ registerAction2(class RemoveAction extends Action2 {
 				nextFocusElement = await getLastNodeFromSameType(viewer, focusElement).catch(() => { });
 			}
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): nextFocusElement → ${nextFocusElement}`);
 			if (nextFocusElement && !arrayContainsElementOrParent(nextFocusElement, elementsToRemove)) {
 				viewer.reveal(nextFocusElement);
 				viewer.setFocus([nextFocusElement], getSelectionKeyboardEvent());
 				viewer.setSelection([nextFocusElement], getSelectionKeyboardEvent());
+				consoleObservableLogger.debug(`<<< Exiting getLastNodeFromSameType(viewer=${viewer},element=${element})`);
 			}
 		} else if (!equals(viewer.getFocus(), viewer.getSelection())) {
 			viewer.setSelection(viewer.getFocus());
@@ -293,6 +308,8 @@ async function performReplace(accessor: ServicesAccessor,
 
 	if (searchResult) {
 		await searchResult.batchReplace(elementsToReplace);
+		consoleObservableLogger.debug(`>>> Entering getElementToFocusAfterRemoved(viewer=${viewer},element=${element},elementsToRemove=${elementsToRemove})`);
+		consoleObservableLogger.debug(`<<< Exiting getElementToFocusAfterRemoved(viewer=${viewer},element=${element},elementsToRemove=${elementsToRemove})`);
 	}
 
 	await viewlet?.queueRefreshTree(); // wait for refreshTree to finish
@@ -313,10 +330,14 @@ async function performReplace(accessor: ServicesAccessor,
 					viewlet?.open(nextFocusElement, true);
 				} else {
 					instantiationService.invokeFunction(accessor => accessor.get(IReplaceService)).openReplacePreview(nextFocusElement, true);
+					consoleObservableLogger.debug(`>>> Entering hasToOpenFile(accessor=${accessor},currBottomElem=${currBottomElem})`);
+					consoleObservableLogger.debug(`<<< Exiting hasToOpenFile(accessor=${accessor},currBottomElem=${currBottomElem})`);
 				}
 			} else if (isSearchTreeFileMatch(nextFocusElement)) {
 				viewlet?.open(nextFocusElement, true);
 			}
+			consoleObservableLogger.debug(`>>> Entering getLastNodeFromSameType(viewer=${viewer},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getLastNodeFromSameType(viewer=${viewer},element=${element})`);
 		}
 
 	}
@@ -326,17 +347,21 @@ async function performReplace(accessor: ServicesAccessor,
 
 function hasToOpenFile(accessor: ServicesAccessor, currBottomElem: RenderableMatch): boolean {
 	if (!(isSearchTreeMatch(currBottomElem))) {
+		consoleObservableLogger.debug(`>>> Entering hasToOpenFile(accessor=${accessor},currBottomElem=${currBottomElem})`);
 		return false;
 	}
 	const activeEditor = accessor.get(IEditorService).activeEditor;
+	consoleObservableLogger.debug(`hasToOpenFile(accessor=${accessor},currBottomElem=${currBottomElem}): activeEditor → ${activeEditor}`);
 	const file = activeEditor?.resource;
 	if (file) {
+	consoleObservableLogger.debug(`<<< Exiting hasToOpenFile(accessor=${accessor},currBottomElem=${currBottomElem})`);
 		return accessor.get(IUriIdentityService).extUri.isEqual(file, currBottomElem.parent().resource);
 	}
 	return false;
 }
 
 function compareLevels(elem1: RenderableMatch, elem2: RenderableMatch) {
+	consoleObservableLogger.debug(`>>> Entering compareLevels(elem1=${elem1},elem2=${elem2})`);
 	if (isSearchTreeMatch(elem1)) {
 		if (isSearchTreeMatch(elem2)) {
 			return 0;
@@ -364,6 +389,7 @@ function compareLevels(elem1: RenderableMatch, elem2: RenderableMatch) {
 		if (isTextSearchHeading(elem2)) {
 			return 0;
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting compareLevels(elem1=${elem1},elem2=${elem2})`);
 			return 1;
 		}
 	}
@@ -403,15 +429,19 @@ export async function getLastNodeFromSameType(viewer: WorkbenchCompressibleAsync
 	let lastElem: RenderableMatch | null = viewer.lastVisibleElement ?? null;
 
 	while (lastElem) {
+		consoleObservableLogger.debug(`>>> Entering getLastNodeFromSameType(viewer=${viewer},element=${element})`);
 		const compareVal = compareLevels(element, lastElem);
 		if (compareVal === -1) {
+			consoleObservableLogger.debug(`getLastNodeFromSameType(viewer=${viewer},element=${element}): compareVal → ${compareVal}`);
 			const expanded = await viewer.expand(lastElem);
+			consoleObservableLogger.debug(`getLastNodeFromSameType(viewer=${viewer},element=${element}): expanded → ${expanded}`);
 			if (!expanded) {
 				return lastElem;
 			}
 			lastElem = viewer.lastVisibleElement;
 		} else if (compareVal === 1) {
 			const potentialLastElem = viewer.getParentElement(lastElem);
+			consoleObservableLogger.debug(`getLastNodeFromSameType(viewer=${viewer},element=${element}): potentialLastElem → ${potentialLastElem}`);
 			if (isSearchResult(potentialLastElem)) {
 				break;
 			} else {
@@ -422,6 +452,7 @@ export async function getLastNodeFromSameType(viewer: WorkbenchCompressibleAsync
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getLastNodeFromSameType(viewer=${viewer},element=${element})`);
 	return undefined;
 }
 

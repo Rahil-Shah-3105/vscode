@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../../../base/browser/ui/button/button.js';
 import { getDefaultHoverDelegate } from '../../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { toErrorMessage } from '../../../../../../base/common/errorMessage.js';
@@ -44,12 +45,19 @@ const agentSlashRefUrl = `http://_chatslash_`;
 
 export function agentToMarkdown(agent: IChatAgentData, sessionResource: URI, isClickable: boolean, accessor: ServicesAccessor): string {
 	const chatAgentNameService = accessor.get(IChatAgentNameService);
+	consoleObservableLogger.debug(`agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor}): chatAgentNameService → ${chatAgentNameService}`);
 	const chatAgentService = accessor.get(IChatAgentService);
+	consoleObservableLogger.debug(`agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor}): chatAgentService → ${chatAgentService}`);
 
 	const isAllowed = chatAgentNameService.getAgentNameRestriction(agent);
+	consoleObservableLogger.debug(`agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor}): isAllowed → ${isAllowed}`);
 	let name = `${isAllowed ? agent.name : getFullyQualifiedId(agent)}`;
+	consoleObservableLogger.debug(`agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor}): name → ${name}`);
 	const isDupe = isAllowed && chatAgentService.agentHasDupeName(agent.id);
+	consoleObservableLogger.debug(`agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor}): isDupe → ${isDupe}`);
 	if (isDupe) {
+		consoleObservableLogger.debug(`>>> Entering agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting agentToMarkdown(agent=${agent},sessionResource=${sessionResource},isClickable=${isClickable},accessor=${accessor})`);
 		name += ` (${agent.publisherDisplayName})`;
 	}
 
@@ -65,8 +73,10 @@ interface IAgentWidgetArgs {
 }
 
 export function agentSlashCommandToMarkdown(agent: IChatAgentData, command: IChatAgentCommand, sessionResource: URI): string {
+	consoleObservableLogger.debug(`>>> Entering agentSlashCommandToMarkdown(agent=${agent},command=${command},sessionResource=${sessionResource})`);
 	const text = `${chatSubcommandLeader}${command.name}`;
 	const args: ISlashCommandWidgetArgs = { agentId: agent.id, command: command.name, sessionResource };
+	consoleObservableLogger.debug(`<<< Exiting agentSlashCommandToMarkdown(agent=${agent},command=${command},sessionResource=${sessionResource})`);
 	return `[${text}](${agentSlashRefUrl}?${encodeURIComponent(JSON.stringify(args))})`;
 }
 
@@ -99,18 +109,22 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(keybindingService=${keybindingService},logService=${logService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},hoverService=${hoverService},chatService=${chatService},chatWidgetService=${chatWidgetService},commandService=${commandService},labelService=${labelService},toolsService=${toolsService},chatMarkdownAnchorService=${chatMarkdownAnchorService},linkPresentationService=${linkPresentationService},configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(keybindingService=${keybindingService},logService=${logService},chatAgentService=${chatAgentService},instantiationService=${instantiationService},hoverService=${hoverService},chatService=${chatService},chatWidgetService=${chatWidgetService},commandService=${commandService},labelService=${labelService},toolsService=${toolsService},chatMarkdownAnchorService=${chatMarkdownAnchorService},linkPresentationService=${linkPresentationService},configurationService=${configurationService})`);
 		this.richLinkDecorator = new Lazy(() => this._register(new ChatRichLinkDecorator(linkPresentationService, hoverService)));
 	}
 
 	convertParsedRequestToMarkdown(sessionResource: URI, parsedRequest: IParsedChatRequest): string {
 		let result = '';
 		for (const part of parsedRequest.parts) {
+			consoleObservableLogger.debug(`>>> Entering convertParsedRequestToMarkdown(sessionResource=${sessionResource},parsedRequest=${parsedRequest})`);
 			if (part instanceof ChatRequestTextPart) {
 				result += part.text;
 			} else if (part instanceof ChatRequestAgentPart) {
 				result += this.instantiationService.invokeFunction(accessor => agentToMarkdown(part.agent, sessionResource, false, accessor));
 			} else {
 				result += this.genericDecorationToMarkdown(part);
+			consoleObservableLogger.debug(`<<< Exiting convertParsedRequestToMarkdown(sessionResource=${sessionResource},parsedRequest=${parsedRequest})`);
 			}
 		}
 
@@ -118,10 +132,12 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 	}
 
 	private genericDecorationToMarkdown(part: IParsedChatRequestPart): string {
+		consoleObservableLogger.debug(`>>> Entering genericDecorationToMarkdown(part=${part})`);
 		const uri = part instanceof ChatRequestDynamicVariablePart && part.data instanceof URI ?
 			part.data :
 			undefined;
 		const title = uri ? this.labelService.getUriLabel(uri, { relative: true }) :
+			consoleObservableLogger.debug(`genericDecorationToMarkdown(part=${part}): title → ${title}`);
 			part instanceof ChatRequestSlashCommandPart ? part.slashCommand.detail :
 				part instanceof ChatRequestAgentSubcommandPart ? part.command.description :
 					part instanceof ChatRequestSlashPromptPart ? part.name :
@@ -130,14 +146,18 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 
 		const args: IDecorationWidgetArgs = { title };
 		const text = part.text;
+		consoleObservableLogger.debug(`<<< Exiting genericDecorationToMarkdown(part=${part})`);
 		return `[${text}](${decorationRefUrl}?${encodeURIComponent(JSON.stringify(args))})`;
 	}
 
 	walkTreeAndAnnotateReferenceLinks(content: IChatMarkdownContent, element: HTMLElement): IDisposable {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`walkTreeAndAnnotateReferenceLinks(content=${content},element=${element}): store → ${store}`);
 		const richLinksEnabled = this.configurationService.getValue<boolean>(ChatConfiguration.RichLinks);
+		consoleObservableLogger.debug(`walkTreeAndAnnotateReferenceLinks(content=${content},element=${element}): richLinksEnabled → ${richLinksEnabled}`);
 		// eslint-disable-next-line no-restricted-syntax
 		element.querySelectorAll('a').forEach(a => {
+			consoleObservableLogger.debug(`>>> Entering walkTreeAndAnnotateReferenceLinks(content=${content},element=${element})`);
 			const href = a.getAttribute('data-href');
 			if (href) {
 				if (href.startsWith(agentRefUrl)) {
@@ -145,6 +165,7 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 					try {
 						args = JSON.parse(decodeURIComponent(href.slice(agentRefUrl.length + 1)));
 					} catch (e) {
+						consoleObservableLogger.error(`Exception in walkTreeAndAnnotateReferenceLinks(content=${content},element=${element}): ${(e as Error).message}`, e);
 						this.logService.error('Invalid chat widget render data JSON', toErrorMessage(e));
 					}
 
@@ -176,6 +197,7 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 				} else if (richLinksEnabled || href.toLowerCase().startsWith(`${AGENT_HOST_SESSION_LINK_SCHEME}:`)) {
 					this.richLinkDecorator.value.decorate(a, href, store);
 				}
+			consoleObservableLogger.debug(`<<< Exiting walkTreeAndAnnotateReferenceLinks(content=${content},element=${element})`);
 			}
 		});
 
@@ -186,6 +208,7 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 		const nameWithLeader = `${chatAgentLeader}${args.name}`;
 		let container: HTMLElement;
 		if (args.isClickable) {
+			consoleObservableLogger.debug(`>>> Entering renderAgentWidget(args=${args},store=${store})`);
 			container = dom.$('span.chat-agent-widget');
 			const button = store.add(new Button(container, {
 				buttonBackground: asCssVariable(chatSlashCommandBackground),
@@ -193,9 +216,12 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 				buttonHoverBackground: undefined
 			}));
 			button.label = nameWithLeader;
+			consoleObservableLogger.debug(`renderAgentWidget(args=${args},store=${store}): button → ${button}`);
+			consoleObservableLogger.debug(`renderAgentWidget(args=${args},store=${store}): button.label → ${button.label}`);
 			store.add(button.onDidClick(() => {
 				const agent = this.chatAgentService.getAgent(args.agentId);
 				const widget = this.chatWidgetService.getWidgetBySessionResource(args.sessionResource) || this.chatWidgetService.lastFocusedWidget;
+				consoleObservableLogger.debug(`renderAgentWidget(args=${args},store=${store}): widget → ${widget}`);
 				if (!widget || !agent) {
 					return;
 				}
@@ -207,12 +233,14 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 						...widget.getSelectedModelRequestOptions(),
 						modeInfo: widget.input.currentModeInfo
 					});
+			consoleObservableLogger.debug(`<<< Exiting renderAgentWidget(args=${args},store=${store})`);
 			}));
 		} else {
 			container = this.renderResourceWidget(nameWithLeader, undefined, store);
 		}
 
 		const agent = this.chatAgentService.getAgent(args.agentId);
+		consoleObservableLogger.debug(`renderAgentWidget(args=${args},store=${store}): agent → ${agent}`);
 		const hover: Lazy<ChatAgentHover> = new Lazy(() => store.add(this.instantiationService.createInstance(ChatAgentHover)));
 		store.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), container, () => {
 			hover.value.setAgent(args.agentId);
@@ -223,6 +251,7 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 
 	private renderSlashCommandWidget(name: string, args: ISlashCommandWidgetArgs, store: DisposableStore): HTMLElement {
 		const container = dom.$('span.chat-agent-widget.chat-command-widget');
+		consoleObservableLogger.debug(`renderSlashCommandWidget(name=${name},args=${args},store=${store}): container → ${container}`);
 		const agent = this.chatAgentService.getAgent(args.agentId);
 		const button = store.add(new Button(container, {
 			buttonBackground: asCssVariable(chatSlashCommandBackground),
@@ -230,9 +259,13 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 			buttonHoverBackground: undefined
 		}));
 		button.label = name;
+		consoleObservableLogger.debug(`renderSlashCommandWidget(name=${name},args=${args},store=${store}): agent → ${agent}`);
+		consoleObservableLogger.debug(`renderSlashCommandWidget(name=${name},args=${args},store=${store}): button → ${button}`);
 		store.add(button.onDidClick(() => {
+			consoleObservableLogger.debug(`>>> Entering renderSlashCommandWidget(name=${name},args=${args},store=${store})`);
 			const widget = this.chatWidgetService.getWidgetBySessionResource(args.sessionResource) || this.chatWidgetService.lastFocusedWidget;
 			if (!widget || !agent) {
+				consoleObservableLogger.debug(`renderSlashCommandWidget(name=${name},args=${args},store=${store}): widget → ${widget}`);
 				return;
 			}
 
@@ -252,21 +285,29 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 	private renderFileWidget(content: IChatMarkdownContent, href: string, a: HTMLAnchorElement, store: DisposableStore): void {
 		// TODO this can be a nicer FileLabel widget with an icon. Do a simple link for now.
 		const fullUri = URI.parse(href);
+		consoleObservableLogger.debug(`renderFileWidget(content=${content},href=${href},a=${a},store=${store}): fullUri → ${fullUri}`);
 
 		const data = content.inlineReferences?.[fullUri.path.slice(1)];
+		consoleObservableLogger.debug(`renderFileWidget(content=${content},href=${href},a=${a},store=${store}): data → ${data}`);
 		if (!data) {
+			consoleObservableLogger.debug(`>>> Entering renderFileWidget(content=${content},href=${href},a=${a},store=${store})`);
 			this.logService.error('Invalid chat widget render data JSON');
 			return;
 		}
 
 		const inlineAnchor = store.add(this.instantiationService.createInstance(InlineAnchorWidget, a, data, undefined, undefined));
 		store.add(this.chatMarkdownAnchorService.register(inlineAnchor));
+		consoleObservableLogger.debug(`renderFileWidget(content=${content},href=${href},a=${a},store=${store}): inlineAnchor → ${inlineAnchor}`);
 	}
 
 	private renderResourceWidget(name: string, args: IDecorationWidgetArgs | undefined, store: DisposableStore): HTMLElement {
 		const container = dom.$('span.chat-resource-widget');
+		consoleObservableLogger.debug(`renderResourceWidget(name=${name},args=${args},store=${store}): container → ${container}`);
 		const alias = dom.$('span', undefined, name);
+		consoleObservableLogger.debug(`renderResourceWidget(name=${name},args=${args},store=${store}): alias → ${alias}`);
 		if (args?.title) {
+			consoleObservableLogger.debug(`>>> Entering renderResourceWidget(name=${name},args=${args},store=${store})`);
+			consoleObservableLogger.debug(`<<< Exiting renderResourceWidget(name=${name},args=${args},store=${store})`);
 			store.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), container, args.title));
 		}
 
@@ -275,8 +316,11 @@ export class ChatMarkdownDecorationsRenderer extends Disposable {
 	}
 
 	private injectKeybindingHint(a: HTMLAnchorElement, href: string, keybindingService: IKeybindingService): void {
+		consoleObservableLogger.debug(`>>> Entering injectKeybindingHint(a=${a},href=${href},keybindingService=${keybindingService})`);
 		const command = href.match(/command:([^\)]+)/)?.[1];
+		consoleObservableLogger.debug(`injectKeybindingHint(a=${a},href=${href},keybindingService=${keybindingService}): command → ${command}`);
 		if (command) {
+			consoleObservableLogger.debug(`<<< Exiting injectKeybindingHint(a=${a},href=${href},keybindingService=${keybindingService})`);
 			a.textContent = keybindingService.appendKeybinding(a.textContent || '', command);
 		}
 	}

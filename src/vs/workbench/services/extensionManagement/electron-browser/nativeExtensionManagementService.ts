@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,12 +38,16 @@ export class NativeExtensionManagementService extends ProfileAwareExtensionManag
 	}
 
 	protected filterEvent(profileLocation: URI, isApplicationScoped: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering filterEvent(profileLocation=${profileLocation},isApplicationScoped=${isApplicationScoped})`);
+		consoleObservableLogger.debug(`<<< Exiting filterEvent(profileLocation=${profileLocation},isApplicationScoped=${isApplicationScoped})`);
 		return isApplicationScoped || this.uriIdentityService.extUri.isEqual(this.userDataProfileService.currentProfile.extensionsResource, profileLocation);
 	}
 
 	override async install(vsix: URI, options?: InstallOptions): Promise<ILocalExtension> {
+		consoleObservableLogger.debug(`>>> Entering install(vsix=${vsix},options=${options})`);
 		const { location, cleanup } = await this.downloadVsix(vsix);
 		try {
+			consoleObservableLogger.debug(`<<< Exiting install(vsix=${vsix},options=${options})`);
 			return await super.install(location, options);
 		} finally {
 			await cleanup();
@@ -61,6 +66,7 @@ export class NativeExtensionManagementService extends ProfileAwareExtensionManag
 			try {
 				await this.fileService.del(location);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in downloadVsix(vsix=${vsix}): ${(error as Error).message}`, error);
 				this.logService.error(error);
 			}
 		};
@@ -69,13 +75,17 @@ export class NativeExtensionManagementService extends ProfileAwareExtensionManag
 
 	protected override async switchExtensionsProfile(previousProfileLocation: URI, currentProfileLocation: URI, preserveExtensions?: ExtensionIdentifier[]): Promise<DidChangeProfileEvent> {
 		if (this.nativeEnvironmentService.remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions})`);
 			const previousInstalledExtensions = await this.getInstalled(ExtensionType.User, previousProfileLocation);
 			const resolverExtension = previousInstalledExtensions.find(e => isResolverExtension(e.manifest, this.nativeEnvironmentService.remoteAuthority));
+			consoleObservableLogger.debug(`switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions}): previousInstalledExtensions → ${previousInstalledExtensions}`);
+			consoleObservableLogger.debug(`switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions}): resolverExtension → ${resolverExtension}`);
 			if (resolverExtension) {
 				if (!preserveExtensions) {
 					preserveExtensions = [];
 				}
 				preserveExtensions.push(new ExtensionIdentifier(resolverExtension.identifier.id));
+			consoleObservableLogger.debug(`<<< Exiting switchExtensionsProfile(previousProfileLocation=${previousProfileLocation},currentProfileLocation=${currentProfileLocation},preserveExtensions=${preserveExtensions})`);
 			}
 		}
 		return super.switchExtensionsProfile(previousProfileLocation, currentProfileLocation, preserveExtensions);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -110,24 +111,31 @@ export class SessionGitHubInfoResolver {
 	 */
 	private _pullRequestNumberFor(coords: IGitHubCoords, gitHubService: IGitHubService): PullRequestNumberObservable {
 		const key = `${coords.owner}/${coords.repo}@${coords.branch}`;
+		consoleObservableLogger.warn(`_pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService}): key → ${key}`);
 		const cached = this._pullRequestNumberCache.get(key);
+		consoleObservableLogger.debug(`_pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService}): cached → ${cached}`);
 		if (cached) {
+			consoleObservableLogger.debug(`>>> Entering _pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService})`);
 			// Sticky hit: reusing the same observable is what keeps the PR number (and
 			// therefore the icon) from flapping on recompute. Repeated *misses* logged
 			// below for the same key would indicate the stickiness has regressed.
 			this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} reusing sticky PR-number observable for ${key} (current value ${cached.get().value ?? 'unresolved'})`);
+			consoleObservableLogger.debug(`<<< Exiting _pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService})`);
 			return cached;
 		}
 
 		this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} no cached PR-number observable for ${key}; starting lookup`);
 		const lookup = gitHubService.findPullRequestNumberByHeadBranch(coords.owner, coords.repo, coords.branch);
+		consoleObservableLogger.debug(`_pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService}): lookup → ${lookup}`);
 		const prNumberObs = observableFromPromise(lookup);
+		consoleObservableLogger.debug(`_pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService}): prNumberObs → ${prNumberObs}`);
 		this._pullRequestNumberCache.set(key, prNumberObs);
 		// Don't pin a "no PR yet" result: drop it so a later recompute re-queries
 		// (the GitHub service likewise only caches resolved PR numbers indefinitely).
 		lookup.then(prNumber => {
 			if (prNumber === undefined) {
 				const evicted = this._pullRequestNumberCache.get(key) === prNumberObs;
+				consoleObservableLogger.debug(`_pullRequestNumberFor(coords=${coords},gitHubService=${gitHubService}): evicted → ${evicted}`);
 				if (evicted) {
 					this._pullRequestNumberCache.delete(key);
 				}
@@ -141,13 +149,17 @@ export class SessionGitHubInfoResolver {
 
 	private _computeGitHubInfo(reader: IDerivedReader): IGitHubInfo | undefined {
 		const coords = this._coords.read(reader);
+		consoleObservableLogger.debug(`_computeGitHubInfo(reader=${reader}): coords → ${coords}`);
 		if (!coords) {
+			consoleObservableLogger.debug(`>>> Entering _computeGitHubInfo(reader=${reader})`);
 			this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} has no GitHub coords (missing owner/repo/branch in git state); no PR icon`);
+			consoleObservableLogger.debug(`<<< Exiting _computeGitHubInfo(reader=${reader})`);
 			return undefined;
 		}
 
 		const coordsLabel = `${coords.owner}/${coords.repo}@${coords.branch}`;
 		const pullRequestNumberObs = this._pullRequestNumber.read(reader);
+		consoleObservableLogger.debug(`_computeGitHubInfo(reader=${reader}): pullRequestNumberObs → ${pullRequestNumberObs}`);
 		if (!pullRequestNumberObs) {
 			// With coords present, `_pullRequestNumber` is only `undefined` when no
 			// GitHub service is wired up, so the PR number can never resolve.
@@ -159,9 +171,11 @@ export class SessionGitHubInfoResolver {
 		// settles, so a present `value` key (even when its value is `undefined`) means the
 		// lookup resolved with no PR — distinct from a still-pending lookup.
 		const resolved = pullRequestNumberObs.read(reader);
+		consoleObservableLogger.debug(`_computeGitHubInfo(reader=${reader}): resolved → ${resolved}`);
 		const prNumber = resolved.value;
 		if (prNumber === undefined) {
 			const reason = Object.hasOwn(resolved, 'value') ? 'no pull request targets this branch' : 'PR number lookup still pending';
+			consoleObservableLogger.debug(`_computeGitHubInfo(reader=${reader}): reason → ${reason}`);
 			this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} coords ${coordsLabel}: ${reason}; emitting gitHubInfo without pullRequest`);
 			return { owner: coords.owner, repo: coords.repo };
 		}
@@ -184,21 +198,28 @@ export class SessionGitHubInfoResolver {
 	 */
 	private _computePullRequestIcon(reader: IDerivedReader, coords: IGitHubCoords, prNumber: number): ThemeIcon | undefined {
 		const gitHubService = this._gitHubService;
+		consoleObservableLogger.debug(`_computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber}): gitHubService → ${gitHubService}`);
 		if (!gitHubService) {
+			consoleObservableLogger.debug(`>>> Entering _computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber})`);
 			this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} PR ${coords.owner}/${coords.repo}#${prNumber}: no GitHub service available; icon undefined`);
+			consoleObservableLogger.debug(`<<< Exiting _computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber})`);
 			return undefined;
 		}
 
 		const prRef = reader.store.add(gitHubService.createPullRequestModelReference(coords.owner, coords.repo, prNumber));
+		consoleObservableLogger.debug(`_computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber}): prRef → ${prRef}`);
 		const livePR = prRef.object.pullRequest.read(reader);
+		consoleObservableLogger.debug(`_computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber}): livePR → ${livePR}`);
 		if (!livePR) {
 			this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} PR ${coords.owner}/${coords.repo}#${prNumber}: livePR not loaded yet; icon undefined (waiting for PR model refresh)`);
 			return undefined;
 		}
 
 		const status = computePullRequestIconStatus(reader, gitHubService, coords.owner, coords.repo, livePR);
+		consoleObservableLogger.debug(`_computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber}): status → ${status}`);
 		const icon = computePullRequestIcon(livePR.isDraft ? 'draft' : livePR.state, status);
 		this._logService.trace(`${TRACE_PREFIX} [IconAdapter] Session ${this._sessionId} PR ${coords.owner}/${coords.repo}#${prNumber}: livePR present (state ${livePR.state}, isDraft ${livePR.isDraft}, headSha ${livePR.headSha}), hasFailingChecks ${!!status.hasFailingChecks}, hasUnresolvedComments ${!!status.hasUnresolvedComments} -> icon ${icon?.id ?? 'none'}`);
+		consoleObservableLogger.debug(`_computePullRequestIcon(reader=${reader},coords=${coords},prNumber=${prNumber}): icon → ${icon}`);
 		return icon;
 	}
 }

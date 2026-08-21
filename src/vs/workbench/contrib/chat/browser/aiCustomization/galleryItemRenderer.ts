@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../../base/browser/ui/button/button.js';
 import { IListRenderer } from '../../../../../base/browser/ui/list/list.js';
 import { DisposableStore, IDisposable } from '../../../../../base/common/lifecycle.js';
@@ -56,17 +57,26 @@ export class GalleryItemRenderer<TElement> implements IListRenderer<TElement, IG
 	) { }
 
 	renderTemplate(container: HTMLElement): IGalleryItemTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		container.classList.add('gallery-item');
 		const details = DOM.append(container, $('.gallery-item-details'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): details → ${details}`);
 		const name = DOM.append(details, $('span.gallery-item-name'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): name → ${name}`);
 		const description = DOM.append(details, $('span.gallery-item-description'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): description → ${description}`);
 		const publisher = DOM.append(details, $('span.gallery-item-publisher'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): publisher → ${publisher}`);
 		const actionContainer = DOM.append(container, $('.gallery-item-action'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actionContainer → ${actionContainer}`);
 		const installButton = new Button(actionContainer, { ...defaultButtonStyles, supportIcons: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): installButton → ${installButton}`);
 
 		const templateDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateDisposables → ${templateDisposables}`);
 		templateDisposables.add(installButton);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { name, publisher, description, installButton, elementDisposables: new DisposableStore(), templateDisposables };
 	}
 
@@ -75,12 +85,14 @@ export class GalleryItemRenderer<TElement> implements IListRenderer<TElement, IG
 
 		templateData.name.textContent = this._provider.getLabel(element);
 		const publisher = this._provider.getPublisherDisplayName(element);
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},templateData=${templateData}): publisher → ${publisher}`);
 		templateData.publisher.textContent = publisher ? localize('galleryItemBy', "by {0}", publisher) : '';
 		templateData.description.textContent = this._provider.getDescription(element) || '';
 
 		this._updateInstallButton(templateData.installButton, element);
 
 		templateData.elementDisposables.add(templateData.installButton.onDidClick(async () => {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 			if (this._provider.getInstallState(element) !== GalleryItemInstallState.Uninstalled) {
 				return;
 			}
@@ -93,10 +105,12 @@ export class GalleryItemRenderer<TElement> implements IListRenderer<TElement, IG
 				await this._provider.install(element);
 			} finally {
 				this._updateInstallButton(templateData.installButton, element);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 			}
 		}));
 
 		const changeListener = this._provider.onDidChangeInstallState?.(element, () => this._updateInstallButton(templateData.installButton, element));
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},templateData=${templateData}): changeListener → ${changeListener}`);
 		if (changeListener) {
 			templateData.elementDisposables.add(changeListener);
 		}
@@ -107,6 +121,7 @@ export class GalleryItemRenderer<TElement> implements IListRenderer<TElement, IG
 			case GalleryItemInstallState.Installed:
 				button.label = localize('galleryItemInstalled', "Installed");
 				button.enabled = false;
+				consoleObservableLogger.debug(`_updateInstallButton(button=${button},element=${element}): button.enabled → ${button.enabled}`);
 				break;
 			case GalleryItemInstallState.Installing:
 				button.label = localize('galleryItemInstalling', "Installing...");
@@ -115,12 +130,15 @@ export class GalleryItemRenderer<TElement> implements IListRenderer<TElement, IG
 			default:
 				button.label = localize('galleryItemInstall', "Install");
 				button.enabled = true;
+				consoleObservableLogger.debug(`<<< Exiting _updateInstallButton(button=${button},element=${element})`);
 				break;
 		}
 	}
 
 	disposeTemplate(templateData: IGalleryItemTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.elementDisposables.dispose();
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }

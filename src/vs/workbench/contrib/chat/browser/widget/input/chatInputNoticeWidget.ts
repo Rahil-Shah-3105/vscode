@@ -15,6 +15,7 @@ import { ThemeIcon } from '../../../../../../base/common/themables.js';
 import { localize } from '../../../../../../nls.js';
 import { IChatInputNoticeFocusTarget } from './chatInputNoticeHost.js';
 import './media/chatInputNotice.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * The visual roles a notice above a chat input can take. The border, radius,
@@ -97,11 +98,14 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 
 	constructor(options: IChatInputNoticeWidgetOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 
 		this._variant = options.variant;
 		this._ariaRoleDescription = options.ariaRoleDescription;
+		consoleObservableLogger.debug(`constructor(options=${options}): this._variant → ${this._variant}`);
 
 		this.domNode = $('div');
+		consoleObservableLogger.debug(`constructor(options=${options}): this._ariaRoleDescription → ${this._ariaRoleDescription}`);
 		this.domNode.classList.add('chat-input-notice', `chat-input-notice-${options.variant}`);
 		if (options.className) {
 			this.domNode.classList.add(options.className);
@@ -118,10 +122,12 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 		if (onEscape) {
 			this._register(addDisposableListener(this.domNode, EventType.KEY_DOWN, event => {
 				const keyboardEvent = new StandardKeyboardEvent(event);
+				consoleObservableLogger.debug(`constructor(options=${options}): keyboardEvent → ${keyboardEvent}`);
 				if (keyboardEvent.equals(KeyCode.Escape)) {
 					keyboardEvent.preventDefault();
 					keyboardEvent.stopPropagation();
 					onEscape();
+					consoleObservableLogger.debug(`<<< Exiting constructor(options=${options})`);
 				}
 			}));
 		}
@@ -132,8 +138,10 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	 * notification, a tip being navigated - set this as they build their content.
 	 */
 	setAriaLabel(ariaLabel: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabel(ariaLabel=${ariaLabel})`);
 		this._ariaLabel = ariaLabel;
 		this._applyRegionAttributes();
+		consoleObservableLogger.debug(`setAriaLabel(ariaLabel=${ariaLabel}): this._ariaLabel → ${this._ariaLabel}`);
 	}
 
 	/**
@@ -143,6 +151,7 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	 */
 	private _applyRegionAttributes(): void {
 		if (this._visible) {
+			consoleObservableLogger.debug('>>> Entering _applyRegionAttributes()');
 			this.domNode.setAttribute('role', 'region');
 			// Reachable by the notice focus command, like every other notice above an input.
 			this.domNode.tabIndex = 0;
@@ -153,6 +162,7 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 				this.domNode.setAttribute('aria-label', this._ariaLabel);
 			} else {
 				this.domNode.removeAttribute('aria-label');
+			consoleObservableLogger.debug('<<< Exiting _applyRegionAttributes()');
 			}
 		} else {
 			this.domNode.removeAttribute('role');
@@ -170,10 +180,13 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	 */
 	announce(): void {
 		if (!this._ariaLabel) {
+			consoleObservableLogger.debug('>>> Entering announce()');
+			consoleObservableLogger.debug('<<< Exiting announce()');
 			return;
 		}
 
 		const message = localize('chatInputNotice.focusHint', "{0}. Use Shift+Tab to reach the notice.", this._ariaLabel);
+		consoleObservableLogger.debug(`announce(): message → ${message}`);
 		if (this._variant === ChatInputNoticeVariant.Tip) {
 			status(message);
 		} else {
@@ -182,11 +195,15 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return isAncestorOfActiveElement(this.domNode);
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.domNode.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	/**
@@ -197,11 +214,14 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	 */
 	setVisible(visible: boolean): void {
 		if (this._visible === visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 			return;
 		}
 
 		this._visible = visible;
 		setVisibility(visible, this.domNode);
+		consoleObservableLogger.debug(`setVisible(visible=${visible}): this._visible → ${this._visible}`);
 		this._applyRegionAttributes();
 	}
 
@@ -211,9 +231,12 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	 * shared action infrastructure rather than being re-implemented per notice.
 	 */
 	addAction(options: IChatInputNoticeActionOptions): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering addAction(options=${options})`);
 		const register = <T extends IDisposable>(disposable: T): T => options.store ? options.store.add(disposable) : this._register(disposable);
+		consoleObservableLogger.debug(`addAction(options=${options}): register → ${register}`);
 
 		const container = $('div');
+		consoleObservableLogger.debug(`addAction(options=${options}): container → ${container}`);
 		container.classList.add('chat-input-notice-action');
 		(options.parent ?? this.domNode).appendChild(container);
 		register(toDisposable(() => container.remove()));
@@ -221,9 +244,12 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 		// The producer's class goes on the action itself rather than the housing, so
 		// it names the thing that is actually clicked, focused and styled.
 		const cssClass = [ThemeIcon.asClassName(options.icon), options.className].filter(Boolean).join(' ');
+		consoleObservableLogger.debug(`addAction(options=${options}): cssClass → ${cssClass}`);
 		const actionBar = register(new ActionBar(container));
+		consoleObservableLogger.debug(`addAction(options=${options}): actionBar → ${actionBar}`);
 		actionBar.push(register(new Action('chatInputNotice.action', options.ariaLabel, cssClass, true, async () => options.onActivate())), { icon: true, label: false });
 
+		consoleObservableLogger.debug(`<<< Exiting addAction(options=${options})`);
 		return container;
 	}
 
@@ -232,6 +258,8 @@ export class ChatInputNoticeWidget extends Disposable implements IChatInputNotic
 	 * every notice's dismiss reads and behaves the same, wherever it appears.
 	 */
 	addDismissAction(options: IChatInputNoticeDismissOptions): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering addDismissAction(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting addDismissAction(options=${options})`);
 		return this.addAction({
 			...options,
 			ariaLabel: options.ariaLabel ?? localize('chatInputNotice.dismiss', "Dismiss"),

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,10 +32,14 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	private _insertSpaces?: boolean;
 
 	set tabSize(value: number | undefined) {
+		consoleObservableLogger.debug(`>>> Entering tabSize(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering tabSize()');
 		if (this._tabSize !== value) {
 			this._tabSize = value;
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting tabSize(value=${value})`);
 		}
+		consoleObservableLogger.debug('<<< Exiting tabSize()');
 	}
 
 	get tabSize() {
@@ -42,10 +47,14 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	}
 
 	set indentSize(value: number | 'tabSize' | undefined) {
+		consoleObservableLogger.debug(`>>> Entering indentSize(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering indentSize()');
 		if (this._indentSize !== value) {
 			this._indentSize = value;
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting indentSize(value=${value})`);
 		}
+		consoleObservableLogger.debug('<<< Exiting indentSize()');
 	}
 
 	get indentSize() {
@@ -53,10 +62,14 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	}
 
 	set insertSpaces(value: boolean | undefined) {
+		consoleObservableLogger.debug(`>>> Entering insertSpaces(value=${value})`);
+		consoleObservableLogger.debug('>>> Entering insertSpaces()');
 		if (this._insertSpaces !== value) {
 			this._insertSpaces = value;
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting insertSpaces(value=${value})`);
 		}
+		consoleObservableLogger.debug('<<< Exiting insertSpaces()');
 	}
 
 	get insertSpaces() {
@@ -78,6 +91,8 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 		}));
 
 		this._value = this._computeEditorOptions();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override updateState(element: ICellViewModel, e: CellViewModelStateChangeEvent) {
@@ -87,34 +102,42 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	}
 
 	private _recomputeOptions(): void {
+		consoleObservableLogger.debug('>>> Entering _recomputeOptions()');
 		this._value = this._computeEditorOptions();
 		this._onDidChange.fire();
+		consoleObservableLogger.debug('<<< Exiting _recomputeOptions()');
 	}
 
 	private _computeEditorOptions() {
+		consoleObservableLogger.debug('>>> Entering _computeEditorOptions()');
 		const value = this.base.value; // base IEditorOptions
 
 		// TODO @Yoyokrazy find a different way to get the editor overrides, this is not the right way
 		const cellEditorOverridesRaw = this.notebookOptions.getDisplayOptions().editorOptionsCustomizations;
+		consoleObservableLogger.debug(`_computeEditorOptions(): cellEditorOverridesRaw → ${cellEditorOverridesRaw}`);
 		const indentSize = cellEditorOverridesRaw?.['editor.indentSize'];
 		if (indentSize !== undefined) {
 			this.indentSize = indentSize;
 		}
 		const insertSpaces = cellEditorOverridesRaw?.['editor.insertSpaces'];
+		consoleObservableLogger.debug(`_computeEditorOptions(): this.indentSize → ${this.indentSize}`);
 		if (insertSpaces !== undefined) {
 			this.insertSpaces = insertSpaces;
 		}
 		const tabSize = cellEditorOverridesRaw?.['editor.tabSize'];
+		consoleObservableLogger.debug(`_computeEditorOptions(): this.insertSpaces → ${this.insertSpaces}`);
 		if (tabSize !== undefined) {
 			this.tabSize = tabSize;
 		}
 
+		consoleObservableLogger.debug(`_computeEditorOptions(): this.tabSize → ${this.tabSize}`);
 		let cellRenderLineNumber = value.lineNumbers;
 
 		switch (this._lineNumbers) {
 			case 'inherit':
 				// inherit from the notebook setting
 				if (this.configurationService.getValue<'on' | 'off'>('notebook.lineNumbers') === 'on') {
+					consoleObservableLogger.debug(`_computeEditorOptions(): cellRenderLineNumber → ${cellRenderLineNumber}`);
 					if (value.lineNumbers === 'off') {
 						cellRenderLineNumber = 'on';
 					} // otherwise just use the editor setting
@@ -136,12 +159,15 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 		const overrides: Partial<IEditorOptions> = {};
 		if (value.lineNumbers !== cellRenderLineNumber) {
 			overrides.lineNumbers = cellRenderLineNumber;
+			consoleObservableLogger.debug(`_computeEditorOptions(): overrides.lineNumbers → ${overrides.lineNumbers}`);
 		}
 
 		if (this.notebookOptions.getLayoutConfiguration().disableRulers) {
 			overrides.rulers = [];
+			consoleObservableLogger.debug(`_computeEditorOptions(): overrides.rulers → ${overrides.rulers}`);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _computeEditorOptions()');
 		return {
 			...value,
 			...overrides,
@@ -149,13 +175,18 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	}
 
 	getUpdatedValue(internalMetadata: NotebookCellInternalMetadata, cellUri: URI): IEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering getUpdatedValue(internalMetadata=${internalMetadata},cellUri=${cellUri})`);
 		const options = this.getValue(internalMetadata, cellUri);
+		consoleObservableLogger.debug(`getUpdatedValue(internalMetadata=${internalMetadata},cellUri=${cellUri}): options → ${options}`);
 		delete options.hover; // This is toggled by a debug editor contribution
 
+		consoleObservableLogger.debug(`<<< Exiting getUpdatedValue(internalMetadata=${internalMetadata},cellUri=${cellUri})`);
 		return options;
 	}
 
 	getValue(internalMetadata: NotebookCellInternalMetadata, cellUri: URI): IEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering getValue(internalMetadata=${internalMetadata},cellUri=${cellUri})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(internalMetadata=${internalMetadata},cellUri=${cellUri})`);
 		return {
 			...this._value,
 			...{
@@ -165,6 +196,8 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	}
 
 	getDefaultValue(): IEditorOptions {
+		consoleObservableLogger.debug('>>> Entering getDefaultValue()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultValue()');
 		return {
 			...this._value,
 			...{
@@ -174,8 +207,10 @@ export class CellEditorOptions extends CellContentPart implements ITextModelUpda
 	}
 
 	setLineNumbers(lineNumbers: 'on' | 'off' | 'inherit'): void {
+		consoleObservableLogger.debug(`>>> Entering setLineNumbers(lineNumbers=${lineNumbers})`);
 		this._lineNumbers = lineNumbers;
 		this._recomputeOptions();
+		consoleObservableLogger.debug(`<<< Exiting setLineNumbers(lineNumbers=${lineNumbers})`);
 	}
 }
 
@@ -218,9 +253,13 @@ registerAction2(class ToggleLineNumberAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const renderLiNumbers = configurationService.getValue<'on' | 'off'>('notebook.lineNumbers') === 'on';
+		consoleObservableLogger.debug(`run(accessor=${accessor}): renderLiNumbers → ${renderLiNumbers}`);
 
 		if (renderLiNumbers) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			configurationService.updateValue('notebook.lineNumbers', 'off');
 		} else {
 			configurationService.updateValue('notebook.lineNumbers', 'on');
@@ -248,9 +287,12 @@ registerAction2(class ToggleActiveLineNumberAction extends NotebookMultiCellActi
 
 	async runWithContext(accessor: ServicesAccessor, context: INotebookCommandContext | INotebookCellToolbarActionContext): Promise<void> {
 		if (context.ui) {
+			consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting runWithContext(accessor=${accessor},context=${context})`);
 			this.updateCell(accessor.get(IConfigurationService), context.cell);
 		} else {
 			const configurationService = accessor.get(IConfigurationService);
+			consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): configurationService → ${configurationService}`);
 			context.selectedCells.forEach(cell => {
 				this.updateCell(configurationService, cell);
 			});
@@ -258,8 +300,10 @@ registerAction2(class ToggleActiveLineNumberAction extends NotebookMultiCellActi
 	}
 
 	private updateCell(configurationService: IConfigurationService, cell: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering updateCell(configurationService=${configurationService},cell=${cell})`);
 		const renderLineNumbers = configurationService.getValue<'on' | 'off'>('notebook.lineNumbers') === 'on';
 		const cellLineNumbers = cell.lineNumbers;
+		consoleObservableLogger.debug(`updateCell(configurationService=${configurationService},cell=${cell}): renderLineNumbers → ${renderLineNumbers}`);
 		// 'on', 'inherit' 	-> 'on'
 		// 'on', 'off'		-> 'off'
 		// 'on', 'on'		-> 'on'
@@ -267,11 +311,13 @@ registerAction2(class ToggleActiveLineNumberAction extends NotebookMultiCellActi
 		// 'off', 'off'		-> 'off'
 		// 'off', 'on'		-> 'on'
 		const currentLineNumberIsOn = cellLineNumbers === 'on' || (cellLineNumbers === 'inherit' && renderLineNumbers);
+		consoleObservableLogger.debug(`updateCell(configurationService=${configurationService},cell=${cell}): currentLineNumberIsOn → ${currentLineNumberIsOn}`);
 
 		if (currentLineNumberIsOn) {
 			cell.lineNumbers = 'off';
 		} else {
 			cell.lineNumbers = 'on';
+		consoleObservableLogger.debug(`<<< Exiting updateCell(configurationService=${configurationService},cell=${cell})`);
 		}
 
 	}

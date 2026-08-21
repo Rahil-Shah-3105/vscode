@@ -8,6 +8,7 @@ import { basename, dirname, normalize, sep, relative } from 'path';
 import { Readable } from 'stream';
 import { promises as fs, createReadStream } from 'fs';
 import byline from 'byline';
+import logger from "./utils/logger.js";
 import { Stash } from './git';
 
 export const isMacintosh = process.platform === 'darwin';
@@ -21,7 +22,9 @@ export type Mutable<T> = {
 };
 
 export function log(...args: any[]): void {
+	logger.debug(`>>> Entering log(args=${args})`);
 	console.log.apply(console, ['git:', ...args]);
+	logger.debug(`<<< Exiting log(args=${args})`);
 }
 
 export interface IDisposable {
@@ -38,6 +41,8 @@ export function toDisposable(dispose: () => void): IDisposable {
 }
 
 export function combinedDisposable(disposables: IDisposable[]): IDisposable {
+	logger.debug(`>>> Entering combinedDisposable(disposables=${disposables})`);
+	logger.debug(`<<< Exiting combinedDisposable(disposables=${disposables})`);
 	return toDisposable(() => dispose(disposables));
 }
 
@@ -147,11 +152,17 @@ export function coalesce<T>(array: ReadonlyArray<T | undefined>): T[] {
 
 export async function mkdirp(path: string, mode?: number): Promise<boolean> {
 	const mkdir = async () => {
+		logger.debug(`>>> Entering mkdirp(path=${path},mode=${mode})`);
 		try {
+			logger.debug('>>> Entering mkdir()');
+			logger.error('Exception in mkdir():', (err as Error).message, err);
+			logger.debug('<<< Exiting mkdir()');
 			await fs.mkdir(path, mode);
 		} catch (err) {
+			logger.error(`Exception in mkdirp(path=${path},mode=${mode}): ${(err as Error).message}`, err);
 			if (err.code === 'EEXIST') {
 				const stat = await fs.stat(path);
+				logger.debug(`mkdir(): stat → ${stat}`);
 
 				if (stat.isDirectory()) {
 					return;
@@ -160,6 +171,7 @@ export async function mkdirp(path: string, mode?: number): Promise<boolean> {
 				throw new Error(`'${path}' exists and is not a directory.`);
 			}
 
+		logger.debug(`<<< Exiting mkdirp(path=${path},mode=${mode})`);
 			throw err;
 		}
 	};
@@ -215,9 +227,13 @@ export function find<T>(array: T[], fn: (t: T) => boolean): T | undefined {
 
 export async function grep(filename: string, pattern: RegExp): Promise<boolean> {
 	return new Promise<boolean>((c, e) => {
+	logger.debug(`>>> Entering grep(filename=${filename},pattern=${pattern})`);
 		const fileStream = createReadStream(filename, { encoding: 'utf8' });
+		logger.debug(`<<< Exiting grep(filename=${filename},pattern=${pattern})`);
+		logger.debug(`grep(filename=${filename},pattern=${pattern}): fileStream → ${fileStream}`);
 		const stream = byline(fileStream);
 		stream.on('data', (line: string) => {
+			logger.debug(`grep(filename=${filename},pattern=${pattern}): stream → ${stream}`);
 			if (pattern.test(line)) {
 				fileStream.close();
 				c(true);
@@ -231,9 +247,13 @@ export async function grep(filename: string, pattern: RegExp): Promise<boolean> 
 
 export function readBytes(stream: Readable, bytes: number): Promise<Buffer> {
 	return new Promise<Buffer>((complete, error) => {
+	logger.debug(`>>> Entering readBytes(stream=${stream},bytes=${bytes})`);
 		let done = false;
+		logger.debug(`<<< Exiting readBytes(stream=${stream},bytes=${bytes})`);
+		logger.debug(`readBytes(stream=${stream},bytes=${bytes}): done → ${done}`);
 		const buffer = Buffer.allocUnsafe(bytes);
 		let bytesRead = 0;
+		logger.debug(`readBytes(stream=${stream},bytes=${bytes}): buffer → ${buffer}`);
 
 		stream.on('data', (data: Buffer) => {
 			const bytesToRead = Math.min(bytes - bytesRead, data.length);
@@ -269,11 +289,15 @@ export const enum Encoding {
 
 export function detectUnicodeEncoding(buffer: Buffer): Encoding | null {
 	if (buffer.length < 2) {
+		logger.debug(`>>> Entering detectUnicodeEncoding(buffer=${buffer})`);
+		logger.debug(`<<< Exiting detectUnicodeEncoding(buffer=${buffer})`);
 		return null;
 	}
 
 	const b0 = buffer.readUInt8(0);
+	logger.debug(`detectUnicodeEncoding(buffer=${buffer}): b0 → ${b0}`);
 	const b1 = buffer.readUInt8(1);
+	logger.debug(`detectUnicodeEncoding(buffer=${buffer}): b1 → ${b1}`);
 
 	if (b0 === 0xFE && b1 === 0xFF) {
 		return Encoding.UTF16be;
@@ -288,6 +312,7 @@ export function detectUnicodeEncoding(buffer: Buffer): Encoding | null {
 	}
 
 	const b2 = buffer.readUInt8(2);
+	logger.debug(`detectUnicodeEncoding(buffer=${buffer}): b2 → ${b2}`);
 
 	if (b0 === 0xEF && b1 === 0xBB && b2 === 0xBF) {
 		return Encoding.UTF8;
@@ -297,11 +322,15 @@ export function detectUnicodeEncoding(buffer: Buffer): Encoding | null {
 }
 
 export function truncate(value: string, maxLength = 20, ellipsis = true): string {
+	logger.debug(`>>> Entering truncate(value=${value},maxLength=${maxLength},ellipsis=${ellipsis})`);
+	logger.debug(`<<< Exiting truncate(value=${value},maxLength=${maxLength},ellipsis=${ellipsis})`);
 	return value.length <= maxLength ? value : `${value.substring(0, maxLength)}${ellipsis ? '\u2026' : ''}`;
 }
 
 export function subject(value: string): string {
+	logger.debug(`>>> Entering subject(value=${value})`);
 	const index = value.indexOf('\n');
+	logger.debug(`<<< Exiting subject(value=${value})`);
 	return index === -1 ? value : truncate(value, index, false);
 }
 
@@ -309,6 +338,8 @@ function normalizePath(path: string): string {
 	// Windows & Mac are currently being handled
 	// as case insensitive file systems in VS Code.
 	if (isWindows || isMacintosh) {
+		logger.debug(`>>> Entering normalizePath(path=${path})`);
+		logger.debug(`<<< Exiting normalizePath(path=${path})`);
 		path = path.toLowerCase();
 	}
 
@@ -318,18 +349,23 @@ function normalizePath(path: string): string {
 		path = path.substring(0, path.length - 1);
 	}
 
+	logger.debug(`normalizePath(path=${path}): path → ${path}`);
 	// Normalize the path
 	return normalize(path);
 }
 
 export function isDescendant(parent: string, descendant: string): boolean {
 	if (parent === descendant) {
+		logger.debug(`>>> Entering isDescendant(parent=${parent},descendant=${descendant})`);
+		logger.debug(`<<< Exiting isDescendant(parent=${parent},descendant=${descendant})`);
 		return true;
 	}
 
 	// Normalize the paths
 	parent = normalizePath(parent);
 	descendant = normalizePath(descendant);
+	logger.debug(`isDescendant(parent=${parent},descendant=${descendant}): parent → ${parent}`);
+	logger.debug(`isDescendant(parent=${parent},descendant=${descendant}): descendant → ${descendant}`);
 
 	// Ensure parent ends with separator
 	if (parent.charAt(parent.length - 1) !== sep) {
@@ -340,6 +376,8 @@ export function isDescendant(parent: string, descendant: string): boolean {
 }
 
 export function pathEquals(a: string, b: string): boolean {
+	logger.debug(`>>> Entering pathEquals(a=${a},b=${b})`);
+	logger.debug(`<<< Exiting pathEquals(a=${a},b=${b})`);
 	return normalizePath(a) === normalizePath(b);
 }
 
@@ -350,6 +388,8 @@ export function pathEquals(a: string, b: string): boolean {
  * casing which is why we attempt to use substring() before relative().
  */
 export function relativePath(from: string, to: string): string {
+	logger.debug(`>>> Entering relativePath(from=${from},to=${to})`);
+	logger.debug(`<<< Exiting relativePath(from=${from},to=${to})`);
 	return relativePathWithNoFallback(from, to) ?? relative(from, to);
 }
 
@@ -359,6 +399,8 @@ export function relativePathWithNoFallback(from: string, to: string): string | u
 	// is by design as documented in https://github.com/nodejs/node/issues/1765. If
 	// the trailing separator is missing, we add it.
 	if (from.charAt(from.length - 1) !== sep) {
+		logger.debug(`>>> Entering relativePathWithNoFallback(from=${from},to=${to})`);
+		logger.debug(`<<< Exiting relativePathWithNoFallback(from=${from},to=${to})`);
 		from += sep;
 	}
 
@@ -402,6 +444,8 @@ export function isDefined<T>(arg: T | null | undefined): arg is T {
  * @returns whether the provided parameter is undefined or null.
  */
 export function isUndefinedOrNull(obj: unknown): obj is undefined | null {
+	logger.debug(`>>> Entering isUndefinedOrNull(obj=${obj})`);
+	logger.debug(`<<< Exiting isUndefinedOrNull(obj=${obj})`);
 	return (isUndefined(obj) || obj === null);
 }
 
@@ -409,6 +453,8 @@ export function isUndefinedOrNull(obj: unknown): obj is undefined | null {
  * @returns whether the provided parameter is undefined.
  */
 export function isUndefined(obj: unknown): obj is undefined {
+	logger.debug(`>>> Entering isUndefined(obj=${obj})`);
+	logger.debug(`<<< Exiting isUndefined(obj=${obj})`);
 	return (typeof obj === 'undefined');
 }
 
@@ -425,9 +471,11 @@ export class Limiter<T> {
 	private outstandingPromises: ILimitedTaskFactory<T>[];
 
 	constructor(maxDegreeOfParalellism: number) {
+		logger.debug(`>>> Entering constructor(maxDegreeOfParalellism=${maxDegreeOfParalellism})`);
 		this.maxDegreeOfParalellism = maxDegreeOfParalellism;
 		this.outstandingPromises = [];
 		this.runningPromises = 0;
+		logger.debug(`constructor(maxDegreeOfParalellism=${maxDegreeOfParalellism}): this.runningPromises → ${this.runningPromises}`);
 	}
 
 	queue(factory: () => Promise<T>): Promise<T> {
@@ -439,12 +487,16 @@ export class Limiter<T> {
 
 	private consume(): void {
 		while (this.outstandingPromises.length && this.runningPromises < this.maxDegreeOfParalellism) {
+			logger.debug('>>> Entering consume()');
 			const iLimitedTask = this.outstandingPromises.shift()!;
 			this.runningPromises++;
+			logger.debug(`consume(): iLimitedTask → ${iLimitedTask}`);
 
 			const promise = iLimitedTask.factory();
+			logger.debug(`consume(): promise → ${promise}`);
 			promise.then(iLimitedTask.c, iLimitedTask.e);
 			promise.then(() => this.consumed(), () => this.consumed());
+			logger.debug('<<< Exiting consume()');
 		}
 	}
 
@@ -452,7 +504,9 @@ export class Limiter<T> {
 		this.runningPromises--;
 
 		if (this.outstandingPromises.length > 0) {
+			logger.debug('>>> Entering consumed()');
 			this.consume();
+			logger.debug('<<< Exiting consumed()');
 		}
 	}
 }
@@ -480,6 +534,7 @@ export class PromiseSource<T> {
 
 	resolve(value: T): void {
 		if (!this._promise) {
+			logger.debug(`>>> Entering resolve(value=${value})`);
 			this._promise = Promise.resolve(value);
 			this._onDidComplete.fire({ success: true, value });
 		}
@@ -487,6 +542,7 @@ export class PromiseSource<T> {
 
 	reject(err: any): void {
 		if (!this._promise) {
+			logger.debug(`>>> Entering reject(err=${err})`);
 			this._promise = Promise.reject(err);
 			this._onDidComplete.fire({ success: false, err });
 		}
@@ -505,12 +561,16 @@ export namespace Versions {
 
 	export function compare(v1: string | Version, v2: string | Version): VersionComparisonResult {
 		if (typeof v1 === 'string') {
+			logger.debug(`>>> Entering compare(v1=${v1},v2=${v2})`);
+			logger.debug(`<<< Exiting compare(v1=${v1},v2=${v2})`);
 			v1 = fromString(v1);
 		}
 		if (typeof v2 === 'string') {
 			v2 = fromString(v2);
 		}
 
+		logger.debug(`compare(v1=${v1},v2=${v2}): v1 → ${v1}`);
+		logger.debug(`compare(v1=${v1},v2=${v2}): v2 → ${v2}`);
 		if (v1.major > v2.major) { return 1; }
 		if (v1.major < v2.major) { return -1; }
 
@@ -531,6 +591,8 @@ export namespace Versions {
 	}
 
 	export function from(major: string | number, minor: string | number, patch?: string | number, pre?: string): Version {
+		logger.debug(`>>> Entering from(major=${major},minor=${minor},patch=${patch},pre=${pre})`);
+		logger.debug(`<<< Exiting from(major=${major},minor=${minor},patch=${patch},pre=${pre})`);
 		return {
 			major: typeof major === 'string' ? parseInt(major, 10) : major,
 			minor: typeof minor === 'string' ? parseInt(minor, 10) : minor,
@@ -540,8 +602,10 @@ export namespace Versions {
 	}
 
 	export function fromString(version: string): Version {
+		logger.debug(`>>> Entering fromString(version=${version})`);
 		const [ver, pre] = version.split('-');
 		const [major, minor, patch] = ver.split('.');
+		logger.debug(`<<< Exiting fromString(version=${version})`);
 		return from(major, minor, patch, pre);
 	}
 }
@@ -552,6 +616,8 @@ export function deltaHistoryItemRefs(before: SourceControlHistoryItemRef[], afte
 	removed: SourceControlHistoryItemRef[];
 } {
 	if (before.length === 0) {
+		logger.debug(`>>> Entering deltaHistoryItemRefs(before=${before},after=${after})`);
+		logger.debug(`<<< Exiting deltaHistoryItemRefs(before=${before},after=${after})`);
 		return { added: after, modified: [], removed: [] };
 	}
 
@@ -576,6 +642,7 @@ export function deltaHistoryItemRefs(before: SourceControlHistoryItemRef[], afte
 		const afterElement = after[afterIdx];
 
 		const result = beforeElement.id.localeCompare(afterElement.id);
+		logger.debug(`deltaHistoryItemRefs(before=${before},after=${after}): result → ${result}`);
 
 		if (result === 0) {
 			if (beforeElement.revision !== afterElement.revision) {
@@ -619,10 +686,14 @@ const year = day * 365;
  */
 export function fromNow(date: number | Date, appendAgoLabel?: boolean, useFullTimeWords?: boolean, disallowNow?: boolean): string {
 	if (typeof date !== 'number') {
+		logger.debug(`>>> Entering fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
+		logger.debug(`<<< Exiting fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow})`);
 		date = date.getTime();
 	}
 
+	logger.debug(`fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow}): date → ${date}`);
 	const seconds = Math.round((new Date().getTime() - date) / 1000);
+	logger.debug(`fromNow(date=${date},appendAgoLabel=${appendAgoLabel},useFullTimeWords=${useFullTimeWords},disallowNow=${disallowNow}): seconds → ${seconds}`);
 	if (seconds < -30) {
 		return l10n.t('in {0}', fromNow(new Date().getTime() + seconds * 1000, false));
 	}
@@ -802,6 +873,8 @@ export function getCommitShortHash(scope: Uri, hash: string): string {
 }
 
 export function getHistoryItemDisplayName(historyItem: SourceControlHistoryItem): string {
+	logger.debug(`>>> Entering getHistoryItemDisplayName(historyItem=${historyItem})`);
+	logger.debug(`<<< Exiting getHistoryItemDisplayName(historyItem=${historyItem})`);
 	return historyItem.references?.length
 		? historyItem.references[0].name
 		: historyItem.displayId ?? historyItem.id;
@@ -810,6 +883,8 @@ export function getHistoryItemDisplayName(historyItem: SourceControlHistoryItem)
 export type DiagnosticSeverityConfig = 'error' | 'warning' | 'information' | 'hint' | 'none';
 
 export function toDiagnosticSeverity(value: DiagnosticSeverityConfig): DiagnosticSeverity {
+	logger.debug(`>>> Entering toDiagnosticSeverity(value=${value})`);
+	logger.debug(`<<< Exiting toDiagnosticSeverity(value=${value})`);
 	return value === 'error'
 		? DiagnosticSeverity.Error
 		: value === 'warning'
@@ -822,6 +897,7 @@ export function toDiagnosticSeverity(value: DiagnosticSeverityConfig): Diagnosti
 export function extractFilePathFromArgs(argv: string[], startIndex: number): string {
 	// Argument doesn't start with a quote
 	const firstArg = argv[startIndex];
+	logger.debug(`>>> Entering extractFilePathFromArgs(argv=${argv},startIndex=${startIndex})`);
 	if (!firstArg.match(/^["']/)) {
 		return firstArg.replace(/^["']+|["':]+$/g, '');
 	}
@@ -840,6 +916,7 @@ export function extractFilePathFromArgs(argv: string[], startIndex: number): str
 	let path = firstArg;
 	for (let i = startIndex + 1; i < argv.length; i++) {
 		path = `${path} ${argv[i]}`;
+		logger.debug(`extractFilePathFromArgs(argv=${argv},startIndex=${startIndex}): path → ${path}`);
 		if (argv[i].endsWith(quote)) {
 			// Found the matching quote
 			return path.slice(1, -1);
@@ -853,6 +930,8 @@ export function extractFilePathFromArgs(argv: string[], startIndex: number): str
 
 export function getStashDescription(stash: Stash): string | undefined {
 	if (!stash.commitDate && !stash.branchName) {
+		logger.debug(`>>> Entering getStashDescription(stash=${stash})`);
+		logger.debug(`<<< Exiting getStashDescription(stash=${stash})`);
 		return undefined;
 	}
 
@@ -868,5 +947,7 @@ export function getStashDescription(stash: Stash): string | undefined {
 }
 
 export function isCopilotWorktreeFolder(path: string): boolean {
+	logger.debug(`>>> Entering isCopilotWorktreeFolder(path=${path})`);
+	logger.debug(`<<< Exiting isCopilotWorktreeFolder(path=${path})`);
 	return basename(path).startsWith('copilot-') || basename(path).startsWith('agents-');
 }

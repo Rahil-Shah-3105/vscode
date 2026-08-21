@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,6 +66,7 @@ export function getSyncAreaLabel(source: SyncResource): string {
 		case SyncResource.GlobalState: return localize('ui state label', "UI State");
 		case SyncResource.Profiles: return localize('profiles', "Profiles");
 		case SyncResource.WorkspaceState: return localize('workspace state label', "Workspace State");
+		consoleObservableLogger.debug(`<<< Exiting getSyncAreaLabel(source=${source})`);
 	}
 }
 

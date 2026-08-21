@@ -6,6 +6,7 @@
 import type { LinkPresentationStatus } from '@vscode/markdown-editor';
 import type { IObservable } from '@vscode/observables';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { createAsyncLinkPresentation, decodeUrlPathSegments, LinkPresentationCache, type LinkPresentation, type LinkPresentationResolver, type LinkPresentationResolverContext } from './linkPresentationResolver';
 
 const githubRepositoryScope = 'repo';
@@ -18,19 +19,25 @@ export class GitHubLinkPresentationResolver implements LinkPresentationResolver 
 	#accessToken: Promise<string> | undefined;
 
 	constructor(cache: LinkPresentationCache) {
+		logger.debug(`>>> Entering constructor(cache=${cache})`);
 		this.#cache = cache;
 		this.#authenticationSubscription = vscode.authentication.onDidChangeSessions(event => {
 			if (event.provider.id === 'github') {
 				this.#accessToken = undefined;
 				this.#cache.clear();
 				this.#onDidChangeAuthentication.fire();
+				logger.debug(`<<< Exiting constructor(cache=${cache})`);
 			}
 		});
+		logger.debug(`constructor(kind=${kind},message=${message}): this.name → ${this.name}`);
 	}
 
 	resolve(href: string, context: LinkPresentationResolverContext): IObservable<LinkPresentation> | undefined {
 		const target = parseGitHubTarget(href);
+		logger.debug(`resolve(href=${href},context=${context}): target → ${target}`);
 		if (!target) {
+			logger.debug(`>>> Entering resolve(href=${href},context=${context})`);
+			logger.debug(`<<< Exiting resolve(href=${href},context=${context})`);
 			return undefined;
 		}
 		const persisted = this.#cache.getPersisted(href);
@@ -50,8 +57,10 @@ export class GitHubLinkPresentationResolver implements LinkPresentationResolver 
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.#authenticationSubscription.dispose();
 		this.#onDidChangeAuthentication.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	async #resolve(target: GitHubTarget): Promise<LinkPresentation> {
@@ -87,6 +96,8 @@ export class GitHubLinkPresentationResolver implements LinkPresentationResolver 
 					tooltip: [target.owner + '/' + target.repository + '#' + target.number, state.label, checksStatus?.label].filter(Boolean).join(' · '),
 					ariaLabel: `Pull request ${target.owner} slash ${target.repository} number ${target.number}, ${state.label}${checksStatus ? `, ${checksStatus.label}` : ''}: ${pullRequest.title}`,
 				};
+				logger.debug(`>>> Entering checkRunStatus(checks=${checks})`);
+				logger.debug(`<<< Exiting checkRunStatus(checks=${checks})`);
 			}
 			case 'repository': {
 				const repository = await request.get(`/repos/${target.owner}/${target.repository}`, readRepository);
@@ -141,6 +152,8 @@ export class GitHubLinkPresentationResolver implements LinkPresentationResolver 
 
 	#getAccessToken(): Promise<string> {
 		if (this.#accessToken) {
+			logger.debug('>>> Entering getAccessToken()');
+			logger.error('Exception in getAccessToken()');
 			return this.#accessToken;
 		}
 		const value = this.#readAccessToken().catch(error => {
@@ -153,6 +166,9 @@ export class GitHubLinkPresentationResolver implements LinkPresentationResolver 
 			throw error;
 		});
 		this.#accessToken = value;
+		logger.debug(`getAccessToken(): value → ${value}`);
+		logger.debug('>>> Entering readAccessToken()');
+		logger.debug('<<< Exiting readAccessToken()');
 		return value;
 	}
 
@@ -171,6 +187,8 @@ export class GitHubLinkPresentationResolver implements LinkPresentationResolver 
 				},
 				...(accounts.length === 1 ? { account: accounts[0] } : {}),
 			});
+			logger.debug(`readAccessToken(): session → ${session}`);
+			logger.debug(`readAccessToken(): accounts → ${accounts}`);
 			return session.accessToken;
 		} catch (error) {
 			throw new GitHubLookupError(
@@ -195,27 +213,34 @@ class GitHubRequest {
 				Authorization: `Bearer ${this.#accessToken}`,
 			},
 		});
+		const _start = Date.now();
 		if (!response.ok) {
 			throw GitHubLookupError.fromResponse(apiPath, response);
 		}
 		const value = read(await response.json());
+		logger.debug(`get(apiPath=${apiPath},read=${read}): value → ${value}`);
 		if (!value) {
 			throw new GitHubLookupError(
 				'invalidResponse',
 				`GitHub request ${apiPath} returned an unexpected response.`,
 			);
 		}
+		logger.info(`get(apiPath=${apiPath}, read=${read}): API call took ${Date.now() - _start} ms`);
 		return value;
 	}
 
 	async getAll<T>(apiPath: string, read: (value: unknown) => readonly T[] | undefined): Promise<readonly T[]> {
 		const values: T[] = [];
+		const _start = Date.now();
 		const pageSize = 100;
 		for (let page = 1; ; page++) {
 			const separator = apiPath.includes('?') ? '&' : '?';
+			logger.debug(`getAll(apiPath=${apiPath},read=${read}): separator → ${separator}`);
 			const pageValues = await this.get(`${apiPath}${separator}per_page=${pageSize}&page=${page}`, read);
+			logger.debug(`getAll(apiPath=${apiPath},read=${read}): pageValues → ${pageValues}`);
 			values.push(...pageValues);
 			if (pageValues.length < pageSize) {
+				logger.info(`getAll(apiPath=${apiPath}, read=${read}): API call took ${Date.now() - _start} ms`);
 				return values;
 			}
 		}
@@ -236,13 +261,17 @@ export class GitHubLookupError extends Error {
 
 	constructor(kind: GitHubLookupFailureKind, message: string) {
 		super(message);
+		logger.debug(`>>> Entering constructor(kind=${kind},message=${message})`);
 		this.name = 'GitHubLookupError';
 		this.kind = kind;
+		logger.debug(`constructor(kind=${kind},message=${message}): this.kind → ${this.kind}`);
 	}
 
 	static fromResponse(apiPath: string, response: Response): GitHubLookupError {
 		const message = `GitHub request ${apiPath} failed: ${response.status} ${response.statusText}`;
 		if (response.status === 401) {
+			logger.debug(`>>> Entering fromResponse(apiPath=${apiPath},response=${response})`);
+			logger.debug(`<<< Exiting fromResponse(apiPath=${apiPath},response=${response})`);
 			return new GitHubLookupError('authenticationFailed', message);
 		}
 		if (response.status === 403) {
@@ -273,9 +302,13 @@ function parseGitHubTarget(href: string): GitHubTarget | undefined {
 		return undefined;
 	}
 	if (uri.protocol !== 'https:' || uri.hostname.toLowerCase() !== 'github.com') {
+		logger.debug(`>>> Entering parseGitHubTarget(href=${href})`);
+		logger.error(`Exception in parseGitHubTarget(href=${href}): (no error binding)`);
+		logger.debug(`<<< Exiting parseGitHubTarget(href=${href})`);
 		return undefined;
 	}
 	const segments = decodeUrlPathSegments(uri);
+	logger.debug(`parseGitHubTarget(href=${href}): segments → ${segments}`);
 	if (!segments) {
 		return undefined;
 	}
@@ -288,6 +321,7 @@ function parseGitHubTarget(href: string): GitHubTarget | undefined {
 	}
 	if (category === 'issues' || category === 'pull') {
 		const number = Number(identifier);
+		logger.debug(`parseGitHubTarget(href=${href}): number → ${number}`);
 		return Number.isInteger(number) && number > 0
 			? { kind: category === 'issues' ? 'issue' : 'pullRequest', href, owner, repository, number }
 			: undefined;
@@ -364,6 +398,7 @@ function githubLookupFailureDescription(kind: GitHubLookupFailureKind): {
 				detail: 'GitHub returned data the Markdown editor could not read.',
 			};
 		case 'requestFailed':
+			logger.debug(`<<< Exiting githubLookupFailureDescription(kind=${kind})`);
 			return {
 				label: 'Lookup failed',
 				detail: 'GitHub returned an unsuccessful response.',
@@ -377,6 +412,8 @@ interface GitRefData {
 
 function readGitRefs(value: unknown): readonly GitRefData[] | undefined {
 	if (!Array.isArray(value)) {
+		logger.debug(`>>> Entering readGitRefs(value=${value})`);
+		logger.debug(`<<< Exiting readGitRefs(value=${value})`);
 		return undefined;
 	}
 	const refs: GitRefData[] = [];
@@ -413,6 +450,8 @@ interface IssueData {
 
 function readIssue(value: unknown): IssueData | undefined {
 	if (!isRecord(value) || typeof value.title !== 'string' || (value.state !== 'open' && value.state !== 'closed')) {
+		logger.debug(`>>> Entering readIssue(value=${value})`);
+		logger.debug(`<<< Exiting readIssue(value=${value})`);
 		return undefined;
 	}
 	const stateReason = value.state_reason === 'completed' || value.state_reason === 'not_planned' || value.state_reason === 'reopened'
@@ -429,9 +468,11 @@ interface PullRequestData extends IssueData {
 
 function readPullRequest(value: unknown): PullRequestData | undefined {
 	if (!isRecord(value) || !isRecord(value.head)) {
+		logger.debug(`>>> Entering readPullRequest(value=${value})`);
 		return undefined;
 	}
 	const issue = readIssue(value);
+	logger.debug(`readPullRequest(value=${value}): issue → ${issue}`);
 	return issue
 		&& typeof value.draft === 'boolean'
 		&& typeof value.merged === 'boolean'
@@ -447,6 +488,8 @@ interface CheckRunData {
 
 function readCheckRuns(value: unknown): readonly CheckRunData[] | undefined {
 	if (!isRecord(value) || !Array.isArray(value.check_runs)) {
+		logger.debug(`>>> Entering readCheckRuns(value=${value})`);
+		logger.debug(`<<< Exiting readCheckRuns(value=${value})`);
 		return undefined;
 	}
 	const runs: CheckRunData[] = [];
@@ -488,11 +531,14 @@ export function getGitHubPullRequestStatus(
 }
 
 export function shouldShowGitHubPullRequestChecks(status: LinkPresentationStatus): boolean {
+	logger.debug(`>>> Entering shouldShowGitHubPullRequestChecks(status=${status})`);
+	logger.debug(`<<< Exiting shouldShowGitHubPullRequestChecks(status=${status})`);
 	return status.kind === 'open' || status.kind === 'draft';
 }
 
 function checkRunStatus(checks: readonly CheckRunData[] | undefined): LinkPresentationStatus | undefined {
 	if (!checks?.length) {
+		logger.debug(`>>> Entering checkRunStatus(checks=${checks})`);
 		return undefined;
 	}
 	if (checks.some(check => check.status !== 'completed')) {
@@ -502,6 +548,7 @@ function checkRunStatus(checks: readonly CheckRunData[] | undefined): LinkPresen
 		|| check.conclusion === 'timed_out'
 		|| check.conclusion === 'cancelled'
 		|| check.conclusion === 'action_required')) {
+	logger.debug(`<<< Exiting checkRunStatus(checks=${checks})`);
 		return { kind: 'error', label: 'Checks failed' };
 	}
 	return { kind: 'success', label: 'Checks passed' };
@@ -514,6 +561,8 @@ interface RepositoryData {
 
 function readRepository(value: unknown): RepositoryData | undefined {
 	if (!isRecord(value)) {
+		logger.debug(`>>> Entering readRepository(value=${value})`);
+	logger.debug(`<<< Exiting readRepository(value=${value})`);
 		return undefined;
 	}
 	return {
@@ -527,17 +576,25 @@ interface BranchData {
 }
 
 function readBranch(value: unknown): BranchData | undefined {
+	logger.debug(`>>> Entering readBranch(value=${value})`);
+	logger.debug(`<<< Exiting readBranch(value=${value})`);
 	return isRecord(value)
 		&& isRecord(value.commit)
 		&& typeof value.commit.sha === 'string'
 		? { sha: value.commit.sha }
 		: undefined;
+		logger.debug(`>>> Entering isRecord(value=${value})`);
+		logger.debug(`<<< Exiting isRecord(value=${value})`);
 }
 
 function formatCount(value: number): string {
+	logger.debug(`>>> Entering formatCount(value=${value})`);
+	logger.debug(`<<< Exiting formatCount(value=${value})`);
 	return value >= 1000 ? `${(value / 1000).toFixed(value >= 10_000 ? 0 : 1)}k` : String(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	logger.debug(`>>> Entering isRecord(value=${value})`);
+	logger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null;
 }

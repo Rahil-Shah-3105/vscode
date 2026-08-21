@@ -8,6 +8,7 @@ import Severity from '../../../base/common/severity.js';
 import { URI } from '../../../base/common/uri.js';
 import * as nls from '../../../nls.js';
 import * as semver from '../../../base/common/semver/semver.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtensionManifest } from './extensions.js';
 
 export interface IParsedVersion {
@@ -43,6 +44,8 @@ export function isValidVersionStr(version: string): boolean {
 
 export function parseVersion(version: string): IParsedVersion | null {
 	if (!isValidVersionStr(version)) {
+		consoleObservableLogger.debug('>>> Entering parseVersion()');
+		consoleObservableLogger.debug('<<< Exiting parseVersion()');
 		return null;
 	}
 
@@ -63,6 +66,7 @@ export function parseVersion(version: string): IParsedVersion | null {
 	}
 
 	const m = version.match(VERSION_REGEXP);
+	consoleObservableLogger.debug(`parseVersion(): m → ${m}`);
 	if (!m) {
 		return null;
 	}
@@ -81,6 +85,8 @@ export function parseVersion(version: string): IParsedVersion | null {
 
 export function normalizeVersion(version: IParsedVersion | null): INormalizedVersion | null {
 	if (!version) {
+		consoleObservableLogger.debug('>>> Entering normalizeVersion()');
+		consoleObservableLogger.debug('<<< Exiting normalizeVersion()');
 		return null;
 	}
 
@@ -88,8 +94,10 @@ export function normalizeVersion(version: IParsedVersion | null): INormalizedVer
 	const majorMustEqual = version.majorMustEqual;
 	const minorBase = version.minorBase;
 	let minorMustEqual = version.minorMustEqual;
+	consoleObservableLogger.debug(`normalizeVersion(): minorMustEqual → ${minorMustEqual}`);
 	const patchBase = version.patchBase;
 	let patchMustEqual = version.patchMustEqual;
+	consoleObservableLogger.debug(`normalizeVersion(): patchMustEqual → ${patchMustEqual}`);
 
 	if (version.hasCaret) {
 		if (majorBase === 0) {
@@ -101,8 +109,10 @@ export function normalizeVersion(version: IParsedVersion | null): INormalizedVer
 	}
 
 	let notBefore = 0;
+	consoleObservableLogger.debug(`normalizeVersion(): notBefore → ${notBefore}`);
 	if (version.preRelease) {
 		const match = NOT_BEFORE_REGEXP.exec(version.preRelease);
+		consoleObservableLogger.debug(`normalizeVersion(): match → ${match}`);
 		if (match) {
 			const [, year, month, day, hours, minutes] = match;
 			notBefore = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hours) || 0, Number(minutes) || 0);
@@ -242,7 +252,9 @@ type ProductDate = string | Date | undefined;
 export function validateExtensionManifest(productVersion: string, productDate: ProductDate, extensionLocation: URI, extensionManifest: IExtensionManifest, extensionIsBuiltin: boolean): readonly [Severity, string][] {
 	const validations: [Severity, string][] = [];
 	if (typeof extensionManifest.publisher !== 'undefined' && typeof extensionManifest.publisher !== 'string') {
+		consoleObservableLogger.debug('>>> Entering validateExtensionManifest()');
 		validations.push([Severity.Error, nls.localize('extensionDescription.publisher', "property publisher must be of type `string`.")]);
+		consoleObservableLogger.debug('<<< Exiting validateExtensionManifest()');
 		return validations;
 	}
 	if (typeof extensionManifest.name !== 'string') {
@@ -295,6 +307,7 @@ export function validateExtensionManifest(productVersion: string, productDate: P
 			return validations;
 		} else {
 			const mainLocation = joinPath(extensionLocation, extensionManifest.main);
+			consoleObservableLogger.debug(`validateExtensionManifest(): mainLocation → ${mainLocation}`);
 			if (!isEqualOrParent(mainLocation, extensionLocation)) {
 				validations.push([Severity.Warning, nls.localize('extensionDescription.main2', "Expected `main` ({0}) to be included inside extension's folder ({1}). This might make the extension non-portable.", mainLocation.path, extensionLocation.path)]);
 				// not a failure case
@@ -307,6 +320,7 @@ export function validateExtensionManifest(productVersion: string, productDate: P
 			return validations;
 		} else {
 			const browserLocation = joinPath(extensionLocation, extensionManifest.browser);
+			consoleObservableLogger.debug(`validateExtensionManifest(): browserLocation → ${browserLocation}`);
 			if (!isEqualOrParent(browserLocation, extensionLocation)) {
 				validations.push([Severity.Warning, nls.localize('extensionDescription.browser2', "Expected `browser` ({0}) to be included inside extension's folder ({1}). This might make the extension non-portable.", browserLocation.path, extensionLocation.path)]);
 				// not a failure case
@@ -321,6 +335,7 @@ export function validateExtensionManifest(productVersion: string, productDate: P
 
 	const notices: string[] = [];
 	const validExtensionVersion = isValidExtensionVersion(productVersion, productDate, extensionManifest, extensionIsBuiltin, notices);
+	consoleObservableLogger.debug(`validateExtensionManifest(): validExtensionVersion → ${validExtensionVersion}`);
 	if (!validExtensionVersion) {
 		for (const notice of notices) {
 			validations.push([Severity.Error, notice]);
@@ -341,13 +356,17 @@ export function isValidExtensionVersion(productVersion: string, productDate: Pro
 }
 
 export function isEngineValid(engine: string, version: string, date: ProductDate): boolean {
+	consoleObservableLogger.debug('>>> Entering isEngineValid()');
 	// TODO@joao: discuss with alex '*' doesn't seem to be a valid engine version
+	consoleObservableLogger.debug('<<< Exiting isEngineValid()');
 	return engine === '*' || isVersionValid(version, date, engine);
 }
 
 function isVersionValid(currentVersion: string, date: ProductDate, requestedVersion: string, notices: string[] = []): boolean {
 
 	const desiredVersion = normalizeVersion(parseVersion(requestedVersion));
+	consoleObservableLogger.debug(`isVersionValid(): desiredVersion → ${desiredVersion}`);
+	consoleObservableLogger.debug('>>> Entering isVersionValid()');
 	if (!desiredVersion) {
 		notices.push(nls.localize('versionSyntax', "Could not parse `engines.vscode` value {0}. Please use, for example: ^1.22.0, ^1.22.x, etc.", requestedVersion));
 		return false;
@@ -372,6 +391,7 @@ function isVersionValid(currentVersion: string, date: ProductDate, requestedVers
 
 	if (!isValidVersion(currentVersion, date, desiredVersion)) {
 		notices.push(nls.localize('versionMismatch', "Extension is not compatible with Code {0}. Extension requires: {1}.", currentVersion, requestedVersion));
+	consoleObservableLogger.debug('<<< Exiting isVersionValid()');
 		return false;
 	}
 
@@ -380,6 +400,8 @@ function isVersionValid(currentVersion: string, date: ProductDate, requestedVers
 
 function isStringArray(arr: readonly string[]): boolean {
 	if (!Array.isArray(arr)) {
+		consoleObservableLogger.debug('>>> Entering isStringArray()');
+		consoleObservableLogger.debug('<<< Exiting isStringArray()');
 		return false;
 	}
 	for (let i = 0, len = arr.length; i < len; i++) {

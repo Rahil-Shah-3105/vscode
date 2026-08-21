@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,6 +53,8 @@ export class ExtensionEnablementContextKeysContribution extends Disposable imple
 
 	private _reconcile(): void {
 		const enabledKeys = new Set<string>();
+		consoleObservableLogger.debug(`_reconcile(): enabledKeys → ${enabledKeys}`);
+		consoleObservableLogger.debug('>>> Entering _reconcile()');
 		for (const extension of this.extensionService.extensions) {
 			enabledKeys.add(EXTENSION_ENABLED_CONTEXT_KEY_PREFIX + ExtensionIdentifier.toKey(extension.identifier));
 		}
@@ -65,6 +68,7 @@ export class ExtensionEnablementContextKeysContribution extends Disposable imple
 		for (const key of enabledKeys) {
 			if (!this._contextKeys.has(key)) {
 				this._contextKeys.set(key, this.contextKeyService.createKey<boolean>(key, true));
+				consoleObservableLogger.debug('<<< Exiting _reconcile()');
 			}
 		}
 	}

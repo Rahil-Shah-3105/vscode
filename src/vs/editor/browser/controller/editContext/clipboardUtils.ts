@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,24 +15,32 @@ import { VSDataTransfer } from '../../../../base/common/dataTransfer.js';
 import { toExternalVSDataTransfer } from '../../dataTransfer.js';
 
 export function generateDataToCopyAndStoreInMemory(viewModel: IViewModel, id: string | undefined, isFirefox: boolean): { dataToCopy: ClipboardDataToCopy; metadata: ClipboardStoredMetadata } {
+	consoleObservableLogger.debug(`>>> Entering generateDataToCopyAndStoreInMemory(viewModel=${viewModel},id=${id},isFirefox=${isFirefox})`);
 	const { dataToCopy, metadata } = generateDataToCopy(viewModel);
 	storeMetadataInMemory(dataToCopy.text, metadata, isFirefox);
+	consoleObservableLogger.debug(`<<< Exiting generateDataToCopyAndStoreInMemory(viewModel=${viewModel},id=${id},isFirefox=${isFirefox})`);
 	return { dataToCopy, metadata };
 }
 
 function storeMetadataInMemory(textToCopy: string, metadata: ClipboardStoredMetadata, isFirefox: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering storeMetadataInMemory(textToCopy=${textToCopy},metadata=${metadata},isFirefox=${isFirefox})`);
 	InMemoryClipboardMetadataManager.INSTANCE.set(
 		// When writing "LINE\r\n" to the clipboard and then pasting,
 		// Firefox pastes "LINE\n", so let's work around this quirk
 		(isFirefox ? textToCopy.replace(/\r\n/g, '\n') : textToCopy),
 		metadata
 	);
+	consoleObservableLogger.debug(`<<< Exiting storeMetadataInMemory(textToCopy=${textToCopy},metadata=${metadata},isFirefox=${isFirefox})`);
 }
 
 function generateDataToCopy(viewModel: IViewModel): { dataToCopy: ClipboardDataToCopy; metadata: ClipboardStoredMetadata } {
+	consoleObservableLogger.debug(`>>> Entering generateDataToCopy(viewModel=${viewModel})`);
 	const emptySelectionClipboard = viewModel.getEditorOption(EditorOption.emptySelectionClipboard);
+	consoleObservableLogger.debug(`generateDataToCopy(viewModel=${viewModel}): emptySelectionClipboard → ${emptySelectionClipboard}`);
 	const copyWithSyntaxHighlighting = viewModel.getEditorOption(EditorOption.copyWithSyntaxHighlighting);
+	consoleObservableLogger.debug(`generateDataToCopy(viewModel=${viewModel}): copyWithSyntaxHighlighting → ${copyWithSyntaxHighlighting}`);
 	const selections = viewModel.getCursorStates().map(cursorState => cursorState.modelState.selection);
+	consoleObservableLogger.debug(`generateDataToCopy(viewModel=${viewModel}): selections → ${selections}`);
 	const dataToCopy = getDataToCopy(viewModel, selections, emptySelectionClipboard, copyWithSyntaxHighlighting);
 	const metadata: ClipboardStoredMetadata = {
 		version: 1,
@@ -40,20 +49,26 @@ function generateDataToCopy(viewModel: IViewModel): { dataToCopy: ClipboardDataT
 		multicursorText: dataToCopy.multicursorText,
 		mode: dataToCopy.mode
 	};
+	consoleObservableLogger.debug(`generateDataToCopy(viewModel=${viewModel}): dataToCopy → ${dataToCopy}`);
 	return { dataToCopy, metadata };
 }
 
 function getDataToCopy(viewModel: IViewModel, modelSelections: Range[], emptySelectionClipboard: boolean, copyWithSyntaxHighlighting: boolean): ClipboardDataToCopy {
 	const { sourceRanges, sourceText } = viewModel.getPlainTextToCopy(modelSelections, emptySelectionClipboard, isWindows);
 	const newLineCharacter = viewModel.model.getEOL();
+	consoleObservableLogger.debug(`getDataToCopy(viewModel=${viewModel},modelSelections=${modelSelections},emptySelectionClipboard=${emptySelectionClipboard},copyWithSyntaxHighlighting=${copyWithSyntaxHighlighting}): newLineCharacter → ${newLineCharacter}`);
 
 	const isFromEmptySelection = (emptySelectionClipboard && modelSelections.length === 1 && modelSelections[0].isEmpty());
+	consoleObservableLogger.debug(`getDataToCopy(viewModel=${viewModel},modelSelections=${modelSelections},emptySelectionClipboard=${emptySelectionClipboard},copyWithSyntaxHighlighting=${copyWithSyntaxHighlighting}): isFromEmptySelection → ${isFromEmptySelection}`);
 	const multicursorText = (Array.isArray(sourceText) ? sourceText : null);
+	consoleObservableLogger.debug(`getDataToCopy(viewModel=${viewModel},modelSelections=${modelSelections},emptySelectionClipboard=${emptySelectionClipboard},copyWithSyntaxHighlighting=${copyWithSyntaxHighlighting}): multicursorText → ${multicursorText}`);
 	const text = (Array.isArray(sourceText) ? sourceText.join(newLineCharacter) : sourceText);
+	consoleObservableLogger.debug(`getDataToCopy(viewModel=${viewModel},modelSelections=${modelSelections},emptySelectionClipboard=${emptySelectionClipboard},copyWithSyntaxHighlighting=${copyWithSyntaxHighlighting}): text → ${text}`);
 
 	let html: string | null | undefined = undefined;
 	let mode: string | null = null;
 	if (CopyOptions.forceCopyWithSyntaxHighlighting || (copyWithSyntaxHighlighting && sourceText.length < 65536)) {
+		consoleObservableLogger.debug(`>>> Entering getDataToCopy(viewModel=${viewModel},modelSelections=${modelSelections},emptySelectionClipboard=${emptySelectionClipboard},copyWithSyntaxHighlighting=${copyWithSyntaxHighlighting})`);
 		const richText = viewModel.getRichTextToCopy(modelSelections, emptySelectionClipboard);
 		if (richText) {
 			html = richText.html;
@@ -82,6 +97,8 @@ export class InMemoryClipboardMetadataManager {
 	private _lastState: InMemoryClipboardMetadata | null;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this._lastState → ${this._lastState}`);
 		this._lastState = null;
 	}
 
@@ -272,6 +289,8 @@ export function createClipboardCopyEvent(e: ClipboardEvent, isCut: boolean, cont
 		isCut,
 		clipboardData: {
 			setData: (type: string, value: string) => {
+				consoleObservableLogger.debug(`>>> Entering createClipboardCopyEvent(e=${e},isCut=${isCut},context=${context},logService=${logService},isFirefox=${isFirefox})`);
+				consoleObservableLogger.debug(`<<< Exiting createClipboardCopyEvent(e=${e},isCut=${isCut},context=${context},logService=${logService},isFirefox=${isFirefox})`);
 				e.clipboardData?.setData(type, value);
 			},
 		},
@@ -298,6 +317,7 @@ export function createClipboardCopyEvent(e: ClipboardEvent, isCut: boolean, cont
  */
 export function createClipboardPasteEvent(e: ClipboardEvent): IClipboardPasteEvent {
 	let handled = false;
+	consoleObservableLogger.debug(`createClipboardPasteEvent(e=${e}): handled → ${handled}`);
 	let [text, metadata] = e.clipboardData ? ClipboardEventUtils.getTextData(e.clipboardData) : ['', null];
 	metadata = metadata || InMemoryClipboardMetadataManager.INSTANCE.get(text);
 	return {
@@ -307,15 +327,20 @@ export function createClipboardPasteEvent(e: ClipboardEvent): IClipboardPasteEve
 		toExternalVSDataTransfer: () => e.clipboardData ? toExternalVSDataTransfer(e.clipboardData) : undefined,
 		browserEvent: e,
 		setHandled: () => {
+			consoleObservableLogger.debug(`>>> Entering createClipboardPasteEvent(e=${e})`);
 			handled = true;
 			e.preventDefault();
 			e.stopImmediatePropagation();
+			consoleObservableLogger.debug(`<<< Exiting createClipboardPasteEvent(e=${e})`);
+			consoleObservableLogger.debug(`createClipboardPasteEvent(e=${e}): metadata → ${metadata}`);
 		},
 		get isHandled() { return handled; },
 	};
 }
 
 export function createReadableClipboardData(dataTransfer: DataTransfer | undefined | null): IReadableClipboardData {
+	consoleObservableLogger.debug(`>>> Entering createReadableClipboardData(dataTransfer=${dataTransfer})`);
+	consoleObservableLogger.debug(`<<< Exiting createReadableClipboardData(dataTransfer=${dataTransfer})`);
 	return {
 		types: Array.from(dataTransfer?.types ?? []),
 		files: Array.prototype.slice.call(dataTransfer?.files ?? [], 0),
@@ -324,6 +349,8 @@ export function createReadableClipboardData(dataTransfer: DataTransfer | undefin
 }
 
 export function createWritableClipboardData(dataTransfer: DataTransfer | undefined | null): IWritableClipboardData {
+	consoleObservableLogger.debug(`>>> Entering createWritableClipboardData(dataTransfer=${dataTransfer})`);
+	consoleObservableLogger.debug(`<<< Exiting createWritableClipboardData(dataTransfer=${dataTransfer})`);
 	return {
 		setData: (type: string, value: string) => dataTransfer?.setData(type, value),
 	};

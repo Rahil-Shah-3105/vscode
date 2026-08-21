@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,8 +38,10 @@ interface CSSFormatSettings {
 const cssFormatSettingKeys: (keyof CSSFormatSettings)[] = ['newlineBetweenSelectors', 'newlineBetweenRules', 'spaceAroundSelectorSeparator', 'braceStyle', 'preserveNewLines', 'maxPreserveNewLines'];
 
 export async function startClient(context: ExtensionContext, newLanguageClient: LanguageClientConstructor, runtime: Runtime): Promise<BaseLanguageClient> {
+logger.debug(`>>> Entering startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 
 	const customDataSource = getCustomDataSource(context.subscriptions);
+	logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): customDataSource → ${customDataSource}`);
 
 	const documentSelector = ['css', 'scss', 'less'];
 
@@ -46,6 +49,7 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 		languageId, settingId: `${languageId}.format.enable`, provider: undefined
 	}));
 
+	logger.debug(`startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime}): documentSelector → ${documentSelector}`);
 	// Options to control the language client
 	const clientOptions: LanguageClientOptions = {
 		documentSelector,
@@ -62,23 +66,29 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 				// testing the replace / insert mode
 				function updateRanges(item: CompletionItem) {
 					const range = item.range;
+					logger.debug(`>>> Entering updateRanges(item=${item})`);
 					if (range instanceof Range && range.end.isAfter(position) && range.start.isBeforeOrEqual(position)) {
 						item.range = { inserting: new Range(range.start, position), replacing: range };
 
+					logger.debug(`<<< Exiting updateRanges(item=${item})`);
 					}
 				}
 				function updateLabel(item: CompletionItem) {
+					logger.debug(`>>> Entering updateLabel(item=${item})`);
 					if (item.kind === CompletionItemKind.Color) {
 						item.label = {
 							label: item.label as string,
 							description: (item.documentation as string)
 						};
 					}
+					logger.debug(`<<< Exiting updateLabel(item=${item})`);
 				}
 				// testing the new completion
 				function updateProposals(r: CompletionItem[] | CompletionList | null | undefined): CompletionItem[] | CompletionList | null | undefined {
 					if (r) {
+						logger.debug(`>>> Entering updateProposals(r=${r})`);
 						(Array.isArray(r) ? r : r.items).forEach(updateRanges);
+						logger.debug(`<<< Exiting updateProposals(r=${r})`);
 						(Array.isArray(r) ? r : r.items).forEach(updateLabel);
 					}
 					return r;
@@ -120,26 +130,39 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 	context.subscriptions.push(initCompletionProvider());
 
 	function initCompletionProvider(): Disposable {
+		logger.debug('>>> Entering initCompletionProvider()');
 		const regionCompletionRegExpr = /^(\s*)(\/(\*\s*(#\w*)?)?)?$/;
 
 		return languages.registerCompletionItemProvider(documentSelector, {
 			provideCompletionItems(doc: TextDocument, pos: Position) {
+				logger.debug(`>>> Entering provideCompletionItems(doc=${doc},pos=${pos})`);
 				const lineUntilPos = doc.getText(new Range(new Position(pos.line, 0), pos));
 				const match = lineUntilPos.match(regionCompletionRegExpr);
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): lineUntilPos → ${lineUntilPos}`);
 				if (match) {
 					const range = new Range(new Position(pos.line, match[1].length), pos);
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): range → ${range}`);
 					const beginProposal = new CompletionItem('#region', CompletionItemKind.Snippet);
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal → ${beginProposal}`);
 					beginProposal.range = range; TextEdit.replace(range, '/* #region */');
 					beginProposal.insertText = new SnippetString('/* #region $1*/');
 					beginProposal.documentation = l10n.t('Folding Region Start');
 					beginProposal.filterText = match[2];
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal.filterText → ${beginProposal.filterText}`);
 					beginProposal.sortText = 'za';
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): beginProposal.sortText → ${beginProposal.sortText}`);
 					const endProposal = new CompletionItem('#endregion', CompletionItemKind.Snippet);
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal → ${endProposal}`);
 					endProposal.range = range;
 					endProposal.insertText = '/* #endregion */';
 					endProposal.documentation = l10n.t('Folding Region End');
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.range → ${endProposal.range}`);
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.insertText → ${endProposal.insertText}`);
 					endProposal.sortText = 'zb';
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.sortText → ${endProposal.sortText}`);
 					endProposal.filterText = match[2];
+					logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): endProposal.filterText → ${endProposal.filterText}`);
+				logger.debug(`provideCompletionItems(doc=${doc},pos=${pos}): match → ${match}`);
 					return [beginProposal, endProposal];
 				}
 				return null;
@@ -148,8 +171,10 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 	}
 
 	function updateFormatterRegistration(registration: FormatterRegistration) {
+		logger.debug(`>>> Entering updateFormatterRegistration(registration=${registration})`);
 		const formatEnabled = workspace.getConfiguration().get(registration.settingId);
 		if (!formatEnabled && registration.provider) {
+			logger.debug(`updateFormatterRegistration(registration=${registration}): formatEnabled → ${formatEnabled}`);
 			registration.provider.dispose();
 			registration.provider = undefined;
 		} else if (formatEnabled && !registration.provider) {
@@ -187,7 +212,9 @@ export async function startClient(context: ExtensionContext, newLanguageClient: 
 				}
 			});
 		}
+		logger.debug(`<<< Exiting updateFormatterRegistration(registration=${registration})`);
 	}
 
+	logger.debug(`<<< Exiting startClient(context=${context},newLanguageClient=${newLanguageClient},runtime=${runtime})`);
 	return client;
 }

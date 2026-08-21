@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export class NativeProcessExplorerEditor extends ProcessExplorerEditor {
 	}
 
 	protected override createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this.processExplorerControl = this._register(this.instantiationService.createInstance(NativeProcessExplorerControl, parent));
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 }

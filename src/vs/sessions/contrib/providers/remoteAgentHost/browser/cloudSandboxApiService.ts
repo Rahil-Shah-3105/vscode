@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -184,6 +185,7 @@ export class CloudSandboxApiService extends Disposable implements ICloudSandboxA
 		const sessions = discovered.filter((session): session is ICloudSandboxDiscoveredSession => session !== undefined);
 		const unnamed = sessions.filter(session => !session.repoName).length;
 		this._logService.info(`${LOG_PREFIX} Discovery found ${sessions.length} sandbox session(s) from ${sandboxTasks.length} sandbox task(s) out of ${tasks.length} scanned${unresolved > 0 ? `; ${unresolved} unresolved` : ''}${unnamed > 0 ? `; ${unnamed} without a repository name (they group under "Unknown")` : ''}.`);
+		consoleObservableLogger.debug(`>>> Entering isCloudSandboxTask(task=${task})`);
 		return { kind: unresolved > 0 ? 'partial' : 'complete', sessions };
 	}
 
@@ -231,6 +233,7 @@ export class CloudSandboxApiService extends Disposable implements ICloudSandboxA
 					'Accept': 'application/vnd.github.v3+json',
 				}, token, DISCOVERY_TIMEOUT_MS);
 				if (!isSuccess(context)) {
+					consoleObservableLogger.debug(`_resolveRepositoryName(repositoryId=${repositoryId},token=<redacted>): context → ${context}`);
 					throw new CloudSandboxRequestError(context.res.statusCode, `HTTP ${context.res.statusCode ?? 'none'}`);
 				}
 				const body = await this._readJson<{ full_name?: string }>(context);
@@ -340,6 +343,8 @@ export class CloudSandboxApiService extends Disposable implements ICloudSandboxA
 	 * CORS headers on authenticated responses, so a renderer `fetch` receives the reply and discards it.
 	 */
 	private _tasksBaseUrl(): string {
+		consoleObservableLogger.debug('>>> Entering _tasksBaseUrl()');
+		consoleObservableLogger.debug('<<< Exiting _tasksBaseUrl()');
 		return `${GITHUB_DOT_COM_COPILOT_API_BASE_URI}/agents`;
 	}
 
@@ -357,24 +362,31 @@ export class CloudSandboxApiService extends Disposable implements ICloudSandboxA
 
 	/** Throw a diagnosable error for a non-success response, including the body when readable. */
 	private async _throwForStatus(action: string, context: IRequestContext): Promise<never> {
+		consoleObservableLogger.debug(`>>> Entering _throwForStatus(action=${action},context=${context})`);
 		const body = await asText(context).catch(() => '');
+		consoleObservableLogger.debug(`_throwForStatus(action=${action},context=${context}): body → ${body}`);
 		const status = context.res.statusCode;
 		throw new CloudSandboxRequestError(
 			status,
 			`Mission Control ${action} failed: HTTP ${status ?? 'unknown'} - ${(body ?? '').slice(0, 200)}`,
 		);
+		consoleObservableLogger.error(`Exception in _throwForStatus(action=${action},context=${context}): (no error binding)`);
 	}
 
 	/** A GitHub session carrying at least the configured chat provider scopes. */
 	private async _resolveGitHubToken(): Promise<string | undefined> {
 		const providerId = this._productService.defaultChatAgent?.provider?.default?.id ?? 'github';
+		consoleObservableLogger.debug(`_resolveGitHubToken(): providerId → ${providerId}`);
 		const scopes = this._productService.defaultChatAgent?.providerScopes?.[0] ?? FALLBACK_SCOPES;
+		consoleObservableLogger.debug(`_resolveGitHubToken(): scopes → ${scopes}`);
 
 		let exact: readonly AuthenticationSession[];
 		try {
 			exact = await this._authenticationService.getSessions(providerId, [...scopes], undefined, true);
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering _resolveGitHubToken()');
 			// Throws when the auth provider extension has not registered yet.
+			consoleObservableLogger.error('Exception in _resolveGitHubToken():', (error as Error).message, error);
 			this._logService.warn(`${LOG_PREFIX} getSessions('${providerId}') failed: ${toErrorMessage(error)}`);
 			return undefined;
 		}
@@ -384,7 +396,9 @@ export class CloudSandboxApiService extends Disposable implements ICloudSandboxA
 
 		// Fall back to the narrowest session whose scopes are a superset of what we need.
 		const all = await this._authenticationService.getSessions(providerId, undefined, undefined, true);
+		consoleObservableLogger.debug(`_resolveGitHubToken(): all → ${all}`);
 		const required = new Set(scopes);
+		consoleObservableLogger.debug(`_resolveGitHubToken(): required → ${required}`);
 		let best: { token: string; extra: number } | undefined;
 		for (const session of all) {
 			const granted = new Set(session.scopes);
@@ -403,15 +417,19 @@ export class CloudSandboxApiService extends Disposable implements ICloudSandboxA
 }
 
 function isSuccess(context: IRequestContext): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSuccess(context=${context})`);
 	const status = context.res.statusCode ?? 0;
+	consoleObservableLogger.debug(`isSuccess(context=${context}): status → ${status}`);
 	return status >= 200 && status < 300;
 }
 
 function toQuery(searchParams: Record<string, string> | undefined): string {
 	if (!searchParams) {
+		consoleObservableLogger.debug(`>>> Entering toQuery(searchParams=${searchParams})`);
 		return '';
 	}
 	const search = new URLSearchParams(searchParams).toString();
+	consoleObservableLogger.debug(`toQuery(searchParams=${searchParams}): search → ${search}`);
 	return search ? `?${search}` : '';
 }
 
@@ -419,6 +437,7 @@ function toQuery(searchParams: Record<string, string> | undefined): string {
 function parseRetryAfter(value: string | string[] | undefined): number {
 	const raw = Array.isArray(value) ? value[0] : value;
 	if (raw) {
+		consoleObservableLogger.debug(`>>> Entering parseRetryAfter(value=${value})`);
 		const seconds = Number.parseInt(raw, 10);
 		if (Number.isFinite(seconds) && seconds > 0) {
 			return seconds;
@@ -432,7 +451,9 @@ function parseRetryAfter(value: string | string[] | undefined): number {
  * the `sandboxes` compute provider. Reads list-level fields only.
  */
 function isCloudSandboxTask(task: ITaskSummary): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCloudSandboxTask(task=${task})`);
 	const isCloudCodingAgent = task.agent_collaborators?.some(c => c.slug === CLOUD_SANDBOX_AGENT_SLUG) ?? false;
+	consoleObservableLogger.debug(`isCloudSandboxTask(task=${task}): isCloudCodingAgent → ${isCloudCodingAgent}`);
 	return isCloudCodingAgent && task.compute?.provider === 'sandboxes';
 }
 
@@ -442,8 +463,10 @@ function isCloudSandboxTask(task: ITaskSummary): boolean {
  */
 function getTaskEnvironmentBinding(task: ITaskDetail): { environmentId: string; sessionId: string } | undefined {
 	for (const session of task.sessions ?? []) {
+		consoleObservableLogger.debug(`>>> Entering getTaskEnvironmentBinding(task=${task})`);
 		if (session.environment_id && session.environment_id.length > 0 && session.id.length > 0) {
 			return { environmentId: session.environment_id, sessionId: session.id };
+		consoleObservableLogger.debug(`<<< Exiting getTaskEnvironmentBinding(task=${task})`);
 		}
 	}
 	return undefined;

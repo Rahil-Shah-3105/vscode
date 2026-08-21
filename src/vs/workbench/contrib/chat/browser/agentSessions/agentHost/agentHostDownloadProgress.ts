@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,6 +68,7 @@ export class AgentHostDownloadProgress extends Disposable {
 	handleProgress(progress: ProgressParams): void {
 		// New AI UI must stay hidden when the user has turned AI features off.
 		if (this._configurationService.getValue<boolean>(ChatAIDisabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering handleProgress(progress=${progress})`);
 			return;
 		}
 
@@ -82,6 +84,7 @@ export class AgentHostDownloadProgress extends Disposable {
 		}
 
 		let entry = this._activeDownloads.get(progress.progressToken);
+		consoleObservableLogger.debug(`handleProgress(progress=${progress}): entry → ${entry}`);
 		if (!entry) {
 			// First frame for this download: open one long-running notification
 			// progress and drive it via `report` until a terminal frame resolves
@@ -89,6 +92,7 @@ export class AgentHostDownloadProgress extends Disposable {
 			// (e.g. "Downloading Claude agent"); render it verbatim so this stays
 			// a generic indicator that makes no assumption about what's downloading.
 			const deferred = new DeferredPromise<void>();
+			consoleObservableLogger.debug(`handleProgress(progress=${progress}): deferred → ${deferred}`);
 			let report: ((step: IProgressStep) => void) | undefined;
 			const title = progress.message ?? localize('agentHost.download.titleFallback', "Downloading");
 			this._progressService.withProgress(
@@ -98,6 +102,7 @@ export class AgentHostDownloadProgress extends Disposable {
 				},
 				p => {
 					report = step => p.report(step);
+			consoleObservableLogger.debug(`handleProgress(progress=${progress}): title → ${title}`);
 					return deferred.p;
 				},
 			);
@@ -111,6 +116,7 @@ export class AgentHostDownloadProgress extends Disposable {
 
 		if (progress.total && progress.total > 0) {
 			const percent = Math.max(0, Math.min(100, Math.round((progress.progress / progress.total) * 100)));
+			consoleObservableLogger.debug(`handleProgress(progress=${progress}): percent → ${percent}`);
 			const increment = percent - entry.lastPercent;
 			entry.lastPercent = percent;
 			entry.report({
@@ -119,10 +125,12 @@ export class AgentHostDownloadProgress extends Disposable {
 				total: 100,
 			});
 		} else {
+			consoleObservableLogger.debug(`handleProgress(progress=${progress}): entry.lastPercent → ${entry.lastPercent}`);
 			// No total: indeterminate. Show megabytes received so the user
 			// still sees the download making progress.
 			const megabytes = (progress.progress / (1024 * 1024)).toFixed(1);
 			entry.report({ message: localize('agentHost.download.megabytes', "{0} MB", megabytes) });
+			consoleObservableLogger.debug(`handleProgress(progress=${progress}): megabytes → ${megabytes}`);
 		}
 	}
 }

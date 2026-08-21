@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ export class VoiceModeActionViewItem extends MenuEntryActionViewItem {
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 
 		this._register(addMicButtonContextMenuListener(
@@ -58,9 +60,12 @@ export class VoiceModeActionViewItem extends MenuEntryActionViewItem {
 			() => getVoiceModeContextMenuActions(this._commandService, this._configurationService, this._keybindingService, VOICE_START_COMMAND),
 			this._contextMenuService,
 		));
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override getHoverContents(): IManagedHoverContent {
+		consoleObservableLogger.debug('>>> Entering getHoverContents()');
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 		return getVoiceModeHoverContent(this.getTooltip() ?? '');
 	}
 }

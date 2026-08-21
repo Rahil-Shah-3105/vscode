@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -73,6 +74,8 @@ export interface IPreparedAgentHostEditAttributionFlush {
 export class AgentHostEditAttributionUnknownOutcomeError extends Error {
 	constructor(cause: unknown) {
 		super('The Agent Host edit attribution outcome is unknown', { cause });
+		consoleObservableLogger.debug(`>>> Entering constructor(cause=${cause})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(cause=${cause})`);
 	}
 }
 
@@ -122,12 +125,15 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 		@IUriIdentityService private readonly _uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_connectionsService=${_connectionsService},_uriIdentityService=${_uriIdentityService})`);
 		this._updateConnectionListeners();
 		this._register(this._connectionsService.onDidChangeConnections(() => this._updateConnectionListeners()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_connectionsService=${_connectionsService},_uriIdentityService=${_uriIdentityService})`);
 	}
 
 	createCorrelation(resource: URI): IExternalEditCorrelation {
 		const resourceKey = this._key(resource);
+		consoleObservableLogger.debug(`createCorrelation(resource=${resource}): resourceKey → ${resourceKey}`);
 		let currentRegistration: { readonly before: string; readonly after: string; readonly id: string } | undefined;
 		let clearRegistrationScheduled = false;
 		return {
@@ -135,11 +141,13 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			onDidResolve: this._onDidResolve.event,
 			onDidInvalidate: this._onDidInvalidate.event,
 			register: (before, after) => {
+				consoleObservableLogger.debug(`>>> Entering createCorrelation(resource=${resource})`);
 				if (currentRegistration?.before === before && currentRegistration.after === after) {
 					this._retainObservation(resourceKey, currentRegistration.id);
 					return currentRegistration.id;
 				}
 				const id = this._registerObservation(resourceKey, before, after);
+				consoleObservableLogger.debug(`createCorrelation(resource=${resource}): id → ${id}`);
 				currentRegistration = { before, after, id };
 				if (!clearRegistrationScheduled) {
 					clearRegistrationScheduled = true;
@@ -148,6 +156,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 						clearRegistrationScheduled = false;
 					});
 				}
+				consoleObservableLogger.debug(`<<< Exiting createCorrelation(resource=${resource})`);
 				return id;
 			},
 			isSuppressed: id => this._getObservation(resourceKey, id)?.resolution !== undefined,
@@ -159,15 +168,22 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	takeCoverageGap(resource: URI, throughSequence = Number.MAX_SAFE_INTEGER): IAgentHostEditAttributionCoverageGap | undefined {
 		const resourceKey = this._key(resource);
+		consoleObservableLogger.debug(`takeCoverageGap(resource=${resource},throughSequence=${throughSequence}): resourceKey → ${resourceKey}`);
 		this._prune(resourceKey);
 		const state = this._coverageGaps.get(resourceKey);
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering takeCoverageGap(resource=${resource},throughSequence=${throughSequence})`);
+			consoleObservableLogger.debug(`<<< Exiting takeCoverageGap(resource=${resource},throughSequence=${throughSequence})`);
 			return undefined;
 		}
 		const included = state.entries.filter(entry => entry.sequence <= throughSequence);
+		consoleObservableLogger.debug(`takeCoverageGap(resource=${resource},throughSequence=${throughSequence}): included → ${included}`);
 		const remaining = state.entries.filter(entry => entry.sequence > throughSequence);
+		consoleObservableLogger.debug(`takeCoverageGap(resource=${resource},throughSequence=${throughSequence}): remaining → ${remaining}`);
 		const editCount = included.reduce((sum, entry) => sum + entry.editCount, 0);
+		consoleObservableLogger.debug(`takeCoverageGap(resource=${resource},throughSequence=${throughSequence}): editCount → ${editCount}`);
 		const insertedCount = included.reduce((sum, entry) => sum + entry.insertedCount, 0);
+		consoleObservableLogger.debug(`takeCoverageGap(resource=${resource},throughSequence=${throughSequence}): insertedCount → ${insertedCount}`);
 		if (remaining.length > 0) {
 			this._coverageGaps.set(resourceKey, {
 				entries: remaining,
@@ -181,9 +197,14 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	async prepareFlush(resource: URI, trigger: EditTelemetryTrigger, statsUuid: string, isDirty: boolean, languageId = 'plaintext'): Promise<IPreparedAgentHostEditAttributionFlush | undefined> {
 		const resourceKey = this._key(resource);
+		consoleObservableLogger.debug(`prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId}): resourceKey → ${resourceKey}`);
 		this._prune(resourceKey);
 		const route = this._routes.get(resourceKey);
+		consoleObservableLogger.debug(`prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId}): route → ${route}`);
 		if (!route) {
+			consoleObservableLogger.debug(`>>> Entering prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId})`);
+			consoleObservableLogger.error(`Exception in prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId})`);
 			return undefined;
 		}
 		const flushToken = generateUuid();
@@ -209,6 +230,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 					!isValidCoverageGapAcknowledgements(prepared.standaloneCoverageGapAcknowledgements, prepared.lastSequence)
 				)
 			) {
+				consoleObservableLogger.debug(`prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId}): prepared → ${prepared}`);
 				throw new Error('Agent Host edit attribution returned an invalid prepared flush');
 			}
 			if (prepared?.lastSequence !== undefined) {
@@ -227,6 +249,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 							totalModifiedCount,
 						}));
 						if (result.outcome === 'committed') {
+							consoleObservableLogger.debug(`prepareFlush(resource=${resource},trigger=${trigger},statsUuid=${statsUuid},isDirty=${isDirty},languageId=${languageId}): result → ${result}`);
 							return;
 						}
 						commitError = new Error(`Agent Host edit attribution commit was not found: ${prepared.flushToken}`);
@@ -251,6 +274,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 				},
 			} : undefined;
 		} catch (prepareError) {
+			consoleObservableLogger.debug(`>>> Entering _resourceRead(connection=${connection},resource=${resource})`);
 			return this._recoverFailedPrepare(route.connection, resourceKey, flushToken, prepareError);
 		}
 	}
@@ -300,7 +324,10 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	private async _waitForMarker(resourceKey: string, connection: IAgentConnection, sequence: number): Promise<void> {
 		const isCaughtUp = () => {
+			consoleObservableLogger.debug(`>>> Entering _waitForMarker(resourceKey=${resourceKey},connection=${connection},sequence=${sequence})`);
 			const route = this._routes.get(resourceKey);
+			consoleObservableLogger.debug('>>> Entering isCaughtUp()');
+			consoleObservableLogger.debug(`<<< Exiting _waitForMarker(resourceKey=${resourceKey},connection=${connection},sequence=${sequence})`);
 			return route?.connection === connection && route.lastSequence >= sequence;
 		};
 		if (isCaughtUp()) {
@@ -325,6 +352,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	private async _readOutcome(connection: IAgentConnection, resource: URI): Promise<IEditAttributionFlushResult> {
 		const result = await this._resourceRead(connection, resource);
+		consoleObservableLogger.debug(`_readOutcome(connection=${connection},resource=${resource}): result → ${result}`);
 		const parsed = JSON.parse(result.data) as Partial<IEditAttributionFlushResult>;
 		if (
 			(parsed.outcome !== 'committed' && parsed.outcome !== 'cancelled' && parsed.outcome !== 'missing') ||
@@ -334,6 +362,8 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			(parsed.standaloneCoverageGapAcknowledgements !== undefined && parsed.lastSequence === undefined) ||
 			!isValidCoverageGapAcknowledgements(parsed.standaloneCoverageGapAcknowledgements)
 		) {
+			consoleObservableLogger.debug(`>>> Entering _readOutcome(connection=${connection},resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting _readOutcome(connection=${connection},resource=${resource})`);
 			throw new Error(`Invalid Agent Host edit attribution outcome: ${resource.path}`);
 		}
 		return {
@@ -348,6 +378,8 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 	private _updateConnectionListeners(): void {
 		this._connectionListeners.clear();
 		const activeConnections = new Set(this._connectionsService.connections.flatMap(info => info.connection ? [info.connection] : []));
+		consoleObservableLogger.debug(`_updateConnectionListeners(): activeConnections → ${activeConnections}`);
+		consoleObservableLogger.debug('>>> Entering _updateConnectionListeners()');
 		for (const [resourceKey, route] of this._routes) {
 			if (!activeConnections.has(route.connection)) {
 				this._invalidateObservations(resourceKey);
@@ -369,13 +401,17 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 						continue;
 					}
 					const marker = getFileEditAttributionMarker(content);
+					consoleObservableLogger.debug(`_updateConnectionListeners(): marker → ${marker}`);
 					const resourceUri = content.after?.uri ?? content.before?.uri;
 					if (!marker || !resourceUri) {
 						continue;
 					}
 					const resource = toAgentHostUri(URI.parse(resourceUri), connectionInfo.authority);
+					consoleObservableLogger.debug(`_updateConnectionListeners(): resource → ${resource}`);
 					const resourceKey = this._key(resource);
+					consoleObservableLogger.debug(`_updateConnectionListeners(): resourceKey → ${resourceKey}`);
 					const previousRoute = this._routes.get(resourceKey);
+					consoleObservableLogger.debug(`_updateConnectionListeners(): previousRoute → ${previousRoute}`);
 					if (previousRoute && (previousRoute.connection !== connection || marker.sequence <= previousRoute.lastSequence)) {
 						this._invalidateObservations(resourceKey);
 					}
@@ -389,6 +425,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 					this._onDidReceiveMarker.fire({ resourceKey, connection, sequence: marker.sequence });
 					while (this._routes.size > MAX_ROUTES) {
 						const oldestKey = this._routes.keys().next().value;
+						consoleObservableLogger.debug(`_updateConnectionListeners(): oldestKey → ${oldestKey}`);
 						if (oldestKey === undefined) {
 							break;
 						}
@@ -401,6 +438,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 						this._recordMarker(resourceKey, marker);
 					}
 					this._applyPendingCoverageGapAcknowledgements(resourceKey);
+					consoleObservableLogger.debug('<<< Exiting _updateConnectionListeners()');
 				}
 			}));
 		}
@@ -408,7 +446,9 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	private _recordCoverageGap(resourceKey: string, sequence: number, editCount: number, insertedCount: number): void {
 		const existing = this._coverageGaps.get(resourceKey) ?? { entries: [], timestamp: Date.now() };
+		consoleObservableLogger.debug(`_recordCoverageGap(resourceKey=${resourceKey},sequence=${sequence},editCount=${editCount},insertedCount=${insertedCount}): existing → ${existing}`);
 		if (existing.entries.some(entry => entry.sequence === sequence)) {
+			consoleObservableLogger.debug(`>>> Entering _recordCoverageGap(resourceKey=${resourceKey},sequence=${sequence},editCount=${editCount},insertedCount=${insertedCount})`);
 			return;
 		}
 		existing.entries.push({ sequence, editCount, insertedCount });
@@ -421,14 +461,17 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 				break;
 			}
 			this._coverageGaps.delete(oldestKey);
+			consoleObservableLogger.debug(`_recordCoverageGap(resourceKey=${resourceKey},sequence=${sequence},editCount=${editCount},insertedCount=${insertedCount}): oldestKey → ${oldestKey}`);
 		}
 	}
 
 	private _acknowledgeCoverageGaps(resourceKey: string, acknowledgements: readonly IEditAttributionCoverageGapAcknowledgement[]): readonly IEditAttributionCoverageGapAcknowledgement[] {
 		const remaining: IEditAttributionCoverageGapAcknowledgement[] = [];
 		for (const acknowledgement of acknowledgements) {
+			consoleObservableLogger.debug(`>>> Entering _acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements})`);
 			const acknowledgementKey = coverageGapAcknowledgementKey(resourceKey, acknowledgement.id);
 			if (this._acknowledgedCoverageGapIds.has(acknowledgementKey)) {
+				consoleObservableLogger.debug(`_acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements}): acknowledgementKey → ${acknowledgementKey}`);
 				continue;
 			}
 			const state = this._coverageGaps.get(resourceKey);
@@ -437,14 +480,18 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 				continue;
 			}
 			const acknowledgedSequences = new Set(acknowledgement.sequences);
+			consoleObservableLogger.debug(`_acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements}): acknowledgedSequences → ${acknowledgedSequences}`);
 			const matched = state.entries.filter(entry => acknowledgedSequences.has(entry.sequence));
+			consoleObservableLogger.debug(`_acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements}): matched → ${matched}`);
 			const matchedEditCount = matched.reduce((sum, entry) => sum + entry.editCount, 0);
+			consoleObservableLogger.debug(`_acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements}): matchedEditCount → ${matchedEditCount}`);
 			const matchedInsertedCount = matched.reduce((sum, entry) => sum + entry.insertedCount, 0);
 			if (
 				matched.length !== acknowledgement.sequences.length ||
 				matchedEditCount !== acknowledgement.editCount ||
 				matchedInsertedCount !== acknowledgement.insertedCount
 			) {
+				consoleObservableLogger.debug(`_acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements}): matchedInsertedCount → ${matchedInsertedCount}`);
 				remaining.push(acknowledgement);
 				continue;
 			}
@@ -454,6 +501,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			} else {
 				this._coverageGaps.delete(resourceKey);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _acknowledgeCoverageGaps(resourceKey=${resourceKey},acknowledgements=${acknowledgements})`);
 			this._recordCoverageGapAcknowledgement(acknowledgementKey);
 		}
 		return remaining;
@@ -463,11 +511,13 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 		this._acknowledgedCoverageGapIds.delete(acknowledgementKey);
 		this._acknowledgedCoverageGapIds.set(acknowledgementKey, Date.now());
 		while (this._acknowledgedCoverageGapIds.size > MAX_COVERAGE_GAP_ACKNOWLEDGEMENTS) {
+			consoleObservableLogger.debug(`>>> Entering _recordCoverageGapAcknowledgement(acknowledgementKey=${acknowledgementKey})`);
 			const oldestKey = this._acknowledgedCoverageGapIds.keys().next().value;
 			if (oldestKey === undefined) {
 				break;
 			}
 			this._acknowledgedCoverageGapIds.delete(oldestKey);
+			consoleObservableLogger.debug(`_recordCoverageGapAcknowledgement(acknowledgementKey=${acknowledgementKey}): oldestKey → ${oldestKey}`);
 		}
 	}
 
@@ -476,6 +526,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			(this._pendingCoverageGapAcknowledgements.get(resourceKey)?.acknowledgements ?? []).map(acknowledgement => [acknowledgement.id, acknowledgement])
 		);
 		for (const acknowledgement of acknowledgements) {
+			consoleObservableLogger.debug(`>>> Entering _queuePendingCoverageGapAcknowledgements(resourceKey=${resourceKey},acknowledgements=${acknowledgements})`);
 			pending.set(acknowledgement.id, acknowledgement);
 		}
 		this._pendingCoverageGapAcknowledgements.delete(resourceKey);
@@ -489,17 +540,25 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 				break;
 			}
 			this._pendingCoverageGapAcknowledgements.delete(oldestKey);
+			consoleObservableLogger.debug(`_queuePendingCoverageGapAcknowledgements(resourceKey=${resourceKey},acknowledgements=${acknowledgements}): oldestKey → ${oldestKey}`);
 		}
 	}
 
 	private _applyPendingCoverageGapAcknowledgements(resourceKey: string): void {
 		const pending = this._pendingCoverageGapAcknowledgements.get(resourceKey);
+		consoleObservableLogger.debug(`_applyPendingCoverageGapAcknowledgements(resourceKey=${resourceKey}): pending → ${pending}`);
 		const route = this._routes.get(resourceKey);
+		consoleObservableLogger.debug(`_applyPendingCoverageGapAcknowledgements(resourceKey=${resourceKey}): route → ${route}`);
 		if (!pending || !route || route.lastSequence < getLastAcknowledgedSequence(pending.acknowledgements)) {
+			consoleObservableLogger.debug(`>>> Entering _applyPendingCoverageGapAcknowledgements(resourceKey=${resourceKey})`);
+			consoleObservableLogger.debug(`>>> Entering getLastAcknowledgedSequence(acknowledgements=${acknowledgements})`);
+			consoleObservableLogger.debug(`<<< Exiting getLastAcknowledgedSequence(acknowledgements=${acknowledgements})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyPendingCoverageGapAcknowledgements(resourceKey=${resourceKey})`);
 			return;
 		}
 		this._pendingCoverageGapAcknowledgements.delete(resourceKey);
 		const remaining = this._acknowledgeCoverageGaps(resourceKey, pending.acknowledgements);
+		consoleObservableLogger.debug(`_applyPendingCoverageGapAcknowledgements(resourceKey=${resourceKey}): remaining → ${remaining}`);
 		if (remaining.length > 0) {
 			this._queuePendingCoverageGapAcknowledgements(resourceKey, remaining);
 		}
@@ -515,7 +574,10 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			referenceCount: 1,
 		};
 		const observations = this._observations.get(resourceKey) ?? [];
+		consoleObservableLogger.debug(`_registerObservation(resourceKey=${resourceKey},before=${before},after=${after}): observations → ${observations}`);
 		if (observations.length >= MAX_OBSERVATIONS_PER_RESOURCE) {
+			consoleObservableLogger.debug(`>>> Entering _registerObservation(resourceKey=${resourceKey},before=${before},after=${after})`);
+			consoleObservableLogger.debug(`<<< Exiting _registerObservation(resourceKey=${resourceKey},before=${before},after=${after})`);
 			return observation.id;
 		}
 		observations.push(observation);
@@ -527,13 +589,16 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 	private _recordMarker(resourceKey: string, marker: ITrackedFileEditAttributionMarker): void {
 		this._prune(resourceKey);
 		const markers = this._markers.get(resourceKey) ?? [];
+		consoleObservableLogger.debug(`_recordMarker(resourceKey=${resourceKey},marker=${marker}): markers → ${markers}`);
 		if (!markers.some(candidate => candidate.editId === marker.editId)) {
+			consoleObservableLogger.debug(`>>> Entering _recordMarker(resourceKey=${resourceKey},marker=${marker})`);
 			markers.push({ ...marker, timestamp: Date.now() });
 			markers.sort((a, b) => a.sequence - b.sequence);
 			removeCompletedCycle(markers, marker.editId);
 			while (markers.length > MAX_MARKERS_PER_RESOURCE) {
 				markers.shift();
 			}
+			consoleObservableLogger.debug(`<<< Exiting _recordMarker(resourceKey=${resourceKey},marker=${marker})`);
 			this._markers.set(resourceKey, markers);
 		}
 		for (const observation of this._observations.get(resourceKey) ?? []) {
@@ -543,9 +608,12 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	private _tryResolve(resourceKey: string, observation: IExternalObservation): void {
 		if (observation.resolution) {
+			consoleObservableLogger.debug(`>>> Entering _tryResolve(resourceKey=${resourceKey},observation=${observation})`);
+			consoleObservableLogger.debug(`<<< Exiting _tryResolve(resourceKey=${resourceKey},observation=${observation})`);
 			return;
 		}
 		const markers = this._markers.get(resourceKey);
+		consoleObservableLogger.debug(`_tryResolve(resourceKey=${resourceKey},observation=${observation}): markers → ${markers}`);
 		if (!markers) {
 			return;
 		}
@@ -556,7 +624,9 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			}
 			const consumed = [startIndex];
 			let afterDigest = first.afterDigest;
+			consoleObservableLogger.debug(`_tryResolve(resourceKey=${resourceKey},observation=${observation}): afterDigest → ${afterDigest}`);
 			let sequence = first.sequence;
+			consoleObservableLogger.debug(`_tryResolve(resourceKey=${resourceKey},observation=${observation}): sequence → ${sequence}`);
 			while (afterDigest !== observation.afterDigest) {
 				const nextIndex = markers.findIndex((marker, index) =>
 					index !== startIndex &&
@@ -565,6 +635,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 					marker.beforeDigest === afterDigest
 				);
 				if (nextIndex < 0) {
+					consoleObservableLogger.debug(`_tryResolve(resourceKey=${resourceKey},observation=${observation}): nextIndex → ${nextIndex}`);
 					break;
 				}
 				consumed.push(nextIndex);
@@ -575,6 +646,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 				continue;
 			}
 			const sources = consumed.map(index => markers[index].source);
+			consoleObservableLogger.debug(`_tryResolve(resourceKey=${resourceKey},observation=${observation}): sources → ${sources}`);
 			const firstSource = sources[0];
 			const source = firstSource && sources.every(candidate =>
 				candidate !== undefined &&
@@ -589,6 +661,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			observation.resolution = { id: observation.id, source };
 			for (const index of consumed.toSorted((a, b) => b - a)) {
 				markers.splice(index, 1);
+				consoleObservableLogger.debug(`_tryResolve(resourceKey=${resourceKey},observation=${observation}): observation.resolution → ${observation.resolution}`);
 			}
 			if (markers.length === 0) {
 				this._markers.delete(resourceKey);
@@ -601,14 +674,20 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 
 	private _retainObservation(resourceKey: string, id: string): void {
 		const observation = this._getObservation(resourceKey, id);
+		consoleObservableLogger.debug(`_retainObservation(resourceKey=${resourceKey},id=${id}): observation → ${observation}`);
 		if (observation) {
+			consoleObservableLogger.debug(`>>> Entering _retainObservation(resourceKey=${resourceKey},id=${id})`);
 			observation.referenceCount++;
+			consoleObservableLogger.debug(`<<< Exiting _retainObservation(resourceKey=${resourceKey},id=${id})`);
 		}
 	}
 
 	private _releaseObservation(resourceKey: string, id: string): void {
 		const observations = this._observations.get(resourceKey);
+		consoleObservableLogger.debug(`_releaseObservation(resourceKey=${resourceKey},id=${id}): observations → ${observations}`);
 		if (!observations) {
+			consoleObservableLogger.debug(`>>> Entering _releaseObservation(resourceKey=${resourceKey},id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting _releaseObservation(resourceKey=${resourceKey},id=${id})`);
 			return;
 		}
 		const index = observations.findIndex(observation => observation.id === id);
@@ -629,7 +708,9 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 		this._coverageGaps.delete(resourceKey);
 		this._pendingCoverageGapAcknowledgements.delete(resourceKey);
 		const acknowledgementPrefix = coverageGapAcknowledgementKey(resourceKey, '');
+		consoleObservableLogger.debug(`_invalidateObservations(resourceKey=${resourceKey}): acknowledgementPrefix → ${acknowledgementPrefix}`);
 		for (const acknowledgementKey of this._acknowledgedCoverageGapIds.keys()) {
+			consoleObservableLogger.debug(`>>> Entering _invalidateObservations(resourceKey=${resourceKey})`);
 			if (acknowledgementKey.startsWith(acknowledgementPrefix)) {
 				this._acknowledgedCoverageGapIds.delete(acknowledgementKey);
 			}
@@ -644,18 +725,24 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 			}
 		}
 		this._observations.delete(resourceKey);
+		consoleObservableLogger.debug(`_invalidateObservations(resourceKey=${resourceKey}): observations → ${observations}`);
 	}
 
 	private _prune(resourceKey: string): void {
 		const now = Date.now();
+		consoleObservableLogger.debug(`_prune(resourceKey=${resourceKey}): now → ${now}`);
 		const minimumTimestamp = now - MARKER_TTL;
 		const markers = this._markers.get(resourceKey)?.filter(marker => marker.timestamp >= minimumTimestamp);
+		consoleObservableLogger.debug(`_prune(resourceKey=${resourceKey}): markers → ${markers}`);
 		if (markers?.length) {
+			consoleObservableLogger.debug(`>>> Entering _prune(resourceKey=${resourceKey})`);
+			consoleObservableLogger.debug(`<<< Exiting _prune(resourceKey=${resourceKey})`);
 			this._markers.set(resourceKey, markers);
 		} else {
 			this._markers.delete(resourceKey);
 		}
 		const observations = this._observations.get(resourceKey)?.filter(observation => observation.resolution !== undefined || observation.timestamp >= minimumTimestamp);
+		consoleObservableLogger.debug(`_prune(resourceKey=${resourceKey}): observations → ${observations}`);
 		if (observations?.length) {
 			this._observations.set(resourceKey, observations);
 		} else {
@@ -679,31 +766,40 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 	}
 
 	private _key(resource: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _key(resource=${resource})`);
 		const normalizedResource = resource.scheme === Schemas.vscodeRemote
 			? URI.from({ scheme: Schemas.file, path: resource.path })
 			: resource;
+		consoleObservableLogger.debug(`<<< Exiting _key(resource=${resource})`);
 		return this._uriIdentityService.extUri.getComparisonKey(this._uriIdentityService.asCanonicalUri(normalizedResource));
 	}
 
 	private _getObservation(resourceKey: string, id: string): IExternalObservation | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getObservation(resourceKey=${resourceKey},id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting _getObservation(resourceKey=${resourceKey},id=${id})`);
 		return this._observations.get(resourceKey)?.find(observation => observation.id === id);
 	}
 
 	private async _waitForResolution(resourceKey: string, ids: readonly string[], timeoutMs: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _waitForResolution(resourceKey=${resourceKey},ids=${ids},timeoutMs=${timeoutMs})`);
 		const unresolved = new Set(ids.filter(id => {
 			const observation = this._getObservation(resourceKey, id);
+		consoleObservableLogger.debug(`_waitForResolution(resourceKey=${resourceKey},ids=${ids},timeoutMs=${timeoutMs}): unresolved → ${unresolved}`);
 			return observation !== undefined && observation.resolution === undefined;
 		}));
 		if (unresolved.size === 0) {
 			return;
 		}
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_waitForResolution(resourceKey=${resourceKey},ids=${ids},timeoutMs=${timeoutMs}): store → ${store}`);
 		try {
 			await raceTimeout(new Promise<void>(resolve => {
 				const complete = (id: string) => {
+					consoleObservableLogger.debug(`>>> Entering complete(id=${id})`);
 					unresolved.delete(id);
 					if (unresolved.size === 0) {
 						resolve();
+						consoleObservableLogger.debug(`<<< Exiting complete(id=${id})`);
 					}
 				};
 				store.add(this._onDidResolve.event(resolution => complete(resolution.id)));
@@ -712,6 +808,7 @@ export class AgentHostEditMarkerService extends Disposable implements IAgentHost
 		} finally {
 			store.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _waitForResolution(resourceKey=${resourceKey},ids=${ids},timeoutMs=${timeoutMs})`);
 	}
 }
 
@@ -737,22 +834,29 @@ function isValidCoverageGapAcknowledgements(acknowledgements: readonly IEditAttr
 }
 
 function getLastAcknowledgedSequence(acknowledgements: readonly IEditAttributionCoverageGapAcknowledgement[]): number {
+	consoleObservableLogger.debug(`>>> Entering getLastAcknowledgedSequence(acknowledgements=${acknowledgements})`);
+	consoleObservableLogger.debug(`<<< Exiting getLastAcknowledgedSequence(acknowledgements=${acknowledgements})`);
 	return Math.max(...acknowledgements.flatMap(acknowledgement => acknowledgement.sequences));
 }
 
 function coverageGapAcknowledgementKey(resourceKey: string, acknowledgementId: string): string {
+	consoleObservableLogger.debug(`>>> Entering coverageGapAcknowledgementKey(resourceKey=${resourceKey},acknowledgementId=${acknowledgementId})`);
+	consoleObservableLogger.debug(`<<< Exiting coverageGapAcknowledgementKey(resourceKey=${resourceKey},acknowledgementId=${acknowledgementId})`);
 	return `${resourceKey}\0${acknowledgementId}`;
 }
 
 function removeCompletedCycle(markers: IRecentMarker[], latestEditId: string): void {
 	const latestIndex = markers.findIndex(marker => marker.editId === latestEditId);
+	consoleObservableLogger.debug(`removeCompletedCycle(markers=${markers},latestEditId=${latestEditId}): latestIndex → ${latestIndex}`);
 	if (latestIndex < 0) {
+		consoleObservableLogger.debug(`>>> Entering removeCompletedCycle(markers=${markers},latestEditId=${latestEditId})`);
 		return;
 	}
 	const completedDigest = markers[latestIndex].afterDigest;
 	const consumed = [latestIndex];
 	let beforeDigest = markers[latestIndex].beforeDigest;
 	let sequence = markers[latestIndex].sequence;
+	consoleObservableLogger.debug(`removeCompletedCycle(markers=${markers},latestEditId=${latestEditId}): sequence → ${sequence}`);
 	while (true) {
 		if (beforeDigest === completedDigest && consumed.length > 1) {
 			for (const index of consumed.toSorted((a, b) => b - a)) {
@@ -761,6 +865,7 @@ function removeCompletedCycle(markers: IRecentMarker[], latestEditId: string): v
 			return;
 		}
 		let previousIndex = -1;
+		consoleObservableLogger.debug(`removeCompletedCycle(markers=${markers},latestEditId=${latestEditId}): previousIndex → ${previousIndex}`);
 		for (let index = markers.length - 1; index >= 0; index--) {
 			const marker = markers[index];
 			if (marker.sequence < sequence && marker.afterDigest === beforeDigest) {
@@ -774,5 +879,6 @@ function removeCompletedCycle(markers: IRecentMarker[], latestEditId: string): v
 		consumed.push(previousIndex);
 		beforeDigest = markers[previousIndex].beforeDigest;
 		sequence = markers[previousIndex].sequence;
+		consoleObservableLogger.debug(`removeCompletedCycle(markers=${markers},latestEditId=${latestEditId}): beforeDigest → ${beforeDigest}`);
 	}
 }

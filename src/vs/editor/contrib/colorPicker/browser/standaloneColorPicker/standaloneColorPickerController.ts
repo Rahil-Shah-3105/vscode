@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class StandaloneColorPickerController extends Disposable implements IEdit
 	}
 
 	public showOrFocus() {
+		consoleObservableLogger.debug('>>> Entering showOrFocus()');
 		if (!this._editor.hasModel()) {
 			return;
 		}
@@ -42,21 +44,28 @@ export class StandaloneColorPickerController extends Disposable implements IEdit
 		} else if (!this._standaloneColorPickerFocused.get()) {
 			this._standaloneColorPickerWidget?.focus();
 		}
+		consoleObservableLogger.debug('<<< Exiting showOrFocus()');
 	}
 
 	public hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._standaloneColorPickerFocused.set(false);
 		this._standaloneColorPickerVisible.set(false);
 		this._standaloneColorPickerWidget?.hide();
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	public insertColor() {
+		consoleObservableLogger.debug('>>> Entering insertColor()');
 		this._standaloneColorPickerWidget?.updateEditor();
 		this.hide();
+		consoleObservableLogger.debug('<<< Exiting insertColor()');
 	}
 
 	public static get(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<StandaloneColorPickerController>(StandaloneColorPickerController.ID);
 	}
 }

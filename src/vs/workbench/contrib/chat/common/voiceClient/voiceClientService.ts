@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export function normalizeAgentsVoiceId(value: unknown): string {
 		case 'kevin_neutral':
 			return 'oak_neutral';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting normalizeAgentsVoiceId(value=${value})`);
 			return 'birch_neutral';
 	}
 }
@@ -109,6 +111,8 @@ const pendingToolResolutionVersion = observableValue('pendingToolResolutionVersi
 const MAX_RESOLVED_PENDING_TOOL_OCCURRENCES = 200;
 
 function isPendingToolState(state: IChatToolInvocation.State): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPendingToolState(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting isPendingToolState(state=${state})`);
 	return state.type === IChatToolInvocation.StateKind.WaitingForConfirmation
 		|| state.type === IChatToolInvocation.StateKind.WaitingForPostApproval
 		|| state.type === IChatToolInvocation.StateKind.WaitingForAuthentication;
@@ -119,6 +123,7 @@ export function getVoiceToolApprovalCommand(invocation: IChatToolInvocation, inc
 	const terminalData = invocation.toolSpecificData;
 	let command: string | undefined;
 	if (terminalData?.kind === 'terminal') {
+		consoleObservableLogger.debug(`>>> Entering getVoiceToolApprovalCommand(invocation=${invocation},includeParameters=${includeParameters})`);
 		command = hasKey(terminalData, { commandLine: true })
 			? terminalData.commandLine.userEdited
 			?? terminalData.presentationOverrides?.commandLine
@@ -139,6 +144,7 @@ export function getVoiceToolApprovalCommand(invocation: IChatToolInvocation, inc
 function pendingToolSemanticKey(requestId: string, invocation: IChatToolInvocation): string | undefined {
 	const state = invocation.state.get();
 	if (!isPendingToolState(state) || !invocation.toolCallId) {
+		consoleObservableLogger.debug(`>>> Entering pendingToolSemanticKey(requestId=${requestId},invocation=${invocation})`);
 		return undefined;
 	}
 	const phase = state.type === IChatToolInvocation.StateKind.WaitingForPostApproval
@@ -147,37 +153,49 @@ function pendingToolSemanticKey(requestId: string, invocation: IChatToolInvocati
 			? 'authentication'
 			: 'pre';
 	const command = getVoiceToolApprovalCommand(invocation) ?? '';
+	consoleObservableLogger.debug(`pendingToolSemanticKey(requestId=${requestId},invocation=${invocation}): command → ${command}`);
 	const authenticationResource = state.type === IChatToolInvocation.StateKind.WaitingForAuthentication ? state.server.resource : '';
+	consoleObservableLogger.debug(`pendingToolSemanticKey(requestId=${requestId},invocation=${invocation}): authenticationResource → ${authenticationResource}`);
 	return JSON.stringify([requestId, invocation.toolCallId, phase, command, authenticationResource]);
 }
 
 function releasePendingToolParticipant(invocation: IChatToolInvocation, occurrence: IActivePendingToolOccurrence): void {
+	consoleObservableLogger.debug(`>>> Entering releasePendingToolParticipant(invocation=${invocation},occurrence=${occurrence})`);
 	occurrence.participants.get(invocation)?.dispose();
+	consoleObservableLogger.debug(`<<< Exiting releasePendingToolParticipant(invocation=${invocation},occurrence=${occurrence})`);
 }
 
 function pendingToolOccurrenceId(occurrence: IActivePendingToolOccurrence): string {
+	consoleObservableLogger.debug(`>>> Entering pendingToolOccurrenceId(occurrence=${occurrence})`);
+	consoleObservableLogger.debug(`<<< Exiting pendingToolOccurrenceId(occurrence=${occurrence})`);
 	return `${occurrence.requestId}#${occurrence.token}`;
 }
 
 function pruneResolvedPendingToolOccurrences(): void {
 	while (resolvedPendingToolOccurrences.size > MAX_RESOLVED_PENDING_TOOL_OCCURRENCES) {
+		consoleObservableLogger.debug('>>> Entering pruneResolvedPendingToolOccurrences()');
 		const oldest = resolvedPendingToolOccurrences.entries().next().value;
 		if (!oldest) {
+			consoleObservableLogger.debug(`pruneResolvedPendingToolOccurrences(): oldest → ${oldest}`);
 			return;
 		}
 		const [semanticKey, occurrence] = oldest;
 		resolvedPendingToolOccurrences.delete(semanticKey);
 		if (occurrence.participants.size === 0 && pendingToolOccurrenceById.get(pendingToolOccurrenceId(occurrence)) === occurrence) {
 			pendingToolOccurrenceById.delete(pendingToolOccurrenceId(occurrence));
+		consoleObservableLogger.debug('<<< Exiting pruneResolvedPendingToolOccurrences()');
 		}
 	}
 }
 
 function resolvePendingToolOccurrence(occurrence: IActivePendingToolOccurrence): void {
 	if (occurrence.resolved) {
+		consoleObservableLogger.debug(`>>> Entering resolvePendingToolOccurrence(occurrence=${occurrence})`);
+		consoleObservableLogger.debug(`<<< Exiting resolvePendingToolOccurrence(occurrence=${occurrence})`);
 		return;
 	}
 	occurrence.resolved = true;
+	consoleObservableLogger.debug(`resolvePendingToolOccurrence(occurrence=${occurrence}): occurrence.resolved → ${occurrence.resolved}`);
 	if (activePendingToolOccurrences.get(occurrence.semanticKey) === occurrence) {
 		activePendingToolOccurrences.delete(occurrence.semanticKey);
 	}
@@ -189,11 +207,15 @@ function resolvePendingToolOccurrence(occurrence: IActivePendingToolOccurrence):
 
 function pendingToolOccurrence(requestId: string, invocation: IChatToolInvocation, mint: boolean, store?: DisposableStore, restoreResolved = false): IActivePendingToolOccurrence | undefined {
 	const semanticKey = pendingToolSemanticKey(requestId, invocation);
+	consoleObservableLogger.debug(`pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved}): semanticKey → ${semanticKey}`);
 	const current = pendingToolOccurrenceByPart.get(invocation);
+	consoleObservableLogger.debug(`pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved}): current → ${current}`);
 	if (!semanticKey) {
+		consoleObservableLogger.debug(`>>> Entering pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved})`);
 		if (current) {
 			releasePendingToolParticipant(invocation, current);
 		}
+		consoleObservableLogger.debug(`<<< Exiting pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved})`);
 		return undefined;
 	}
 	if (current?.semanticKey === semanticKey) {
@@ -207,6 +229,7 @@ function pendingToolOccurrence(requestId: string, invocation: IChatToolInvocatio
 	}
 
 	let occurrence = activePendingToolOccurrences.get(semanticKey);
+	consoleObservableLogger.debug(`pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved}): occurrence → ${occurrence}`);
 	if (!occurrence && restoreResolved) {
 		occurrence = resolvedPendingToolOccurrences.get(semanticKey);
 	}
@@ -228,6 +251,7 @@ function pendingToolOccurrence(requestId: string, invocation: IChatToolInvocatio
 	pendingToolOccurrenceByPart.set(invocation, occurrence);
 	const trackedOccurrence = occurrence;
 	const observer = new MutableDisposable();
+	consoleObservableLogger.debug(`pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved}): observer → ${observer}`);
 	const tracking = toDisposable(() => {
 		if (pendingToolOccurrenceByPart.get(invocation) === trackedOccurrence) {
 			pendingToolOccurrenceByPart.delete(invocation);
@@ -250,6 +274,7 @@ function pendingToolOccurrence(requestId: string, invocation: IChatToolInvocatio
 	});
 	observer.value = autorun(reader => {
 		if (!isPendingToolState(invocation.state.read(reader))) {
+			consoleObservableLogger.debug(`pendingToolOccurrence(requestId=${requestId},invocation=${invocation},mint=${mint},store=${store},restoreResolved=${restoreResolved}): tracking → ${tracking}`);
 			// One authoritative copy leaving pending means the user or host handled
 			// this occurrence. Retire every rehydrated copy immediately instead of
 			// waiting for stale models to catch up.
@@ -266,6 +291,8 @@ function pendingToolOccurrence(requestId: string, invocation: IChatToolInvocatio
 function fallbackPendingOccurrenceIdentity(part: object): object {
 	const invocation = part as Partial<IChatToolInvocation>;
 	if (invocation.kind !== 'toolInvocation' || !invocation.state) {
+		consoleObservableLogger.debug(`>>> Entering fallbackPendingOccurrenceIdentity(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting fallbackPendingOccurrenceIdentity(part=${part})`);
 		return part;
 	}
 	const state = invocation.state.get();
@@ -291,13 +318,17 @@ function fallbackPendingOccurrenceIdentity(part: object): object {
 export function derivePendingId(requestId: string, part: object, store?: DisposableStore): string {
 	const invocation = part as Partial<IChatToolInvocation>;
 	if (invocation.kind === 'toolInvocation' && invocation.state) {
+		consoleObservableLogger.debug(`>>> Entering derivePendingId(requestId=${requestId},part=${part},store=${store})`);
 		const occurrence = pendingToolOccurrence(requestId, invocation as IChatToolInvocation, true, store);
 		if (occurrence) {
+			consoleObservableLogger.debug(`derivePendingId(requestId=${requestId},part=${part},store=${store}): occurrence → ${occurrence}`);
 			return `${requestId}#${occurrence.token}`;
+		consoleObservableLogger.debug(`<<< Exiting derivePendingId(requestId=${requestId},part=${part},store=${store})`);
 		}
 	}
 
 	const fallbackIdentity = fallbackPendingOccurrenceIdentity(part);
+	consoleObservableLogger.debug(`derivePendingId(requestId=${requestId},part=${part},store=${store}): fallbackIdentity → ${fallbackIdentity}`);
 	let token = pendingOccurrenceTokens.get(fallbackIdentity);
 	if (token === undefined) {
 		token = `p${++pendingOccurrenceCounter}`;
@@ -315,7 +346,10 @@ export function derivePendingId(requestId: string, part: object, store?: Disposa
  */
 export function markPendingIdResolved(pendingId: string): boolean {
 	const occurrence = pendingToolOccurrenceById.get(pendingId);
+	consoleObservableLogger.debug(`markPendingIdResolved(pendingId=${pendingId}): occurrence → ${occurrence}`);
 	if (!occurrence) {
+		consoleObservableLogger.debug(`>>> Entering markPendingIdResolved(pendingId=${pendingId})`);
+		consoleObservableLogger.debug(`<<< Exiting markPendingIdResolved(pendingId=${pendingId})`);
 		return false;
 	}
 	resolvePendingToolOccurrence(occurrence);
@@ -324,7 +358,9 @@ export function markPendingIdResolved(pendingId: string): boolean {
 
 /** Whether a published tool approval has already been acted on. */
 export function isPendingIdResolved(pendingId: string, reader?: IReader): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPendingIdResolved(pendingId=${pendingId},reader=${reader})`);
 	pendingToolResolutionVersion.read(reader);
+	consoleObservableLogger.debug(`<<< Exiting isPendingIdResolved(pendingId=${pendingId},reader=${reader})`);
 	return pendingToolOccurrenceById.get(pendingId)?.resolved === true;
 }
 
@@ -332,9 +368,11 @@ export function isPendingIdResolved(pendingId: string, reader?: IReader): boolea
 export function restoreResolvedPendingId(requestId: string, part: object, store?: DisposableStore): string | undefined {
 	const invocation = part as Partial<IChatToolInvocation>;
 	if (invocation.kind !== 'toolInvocation' || !invocation.state) {
+		consoleObservableLogger.debug(`>>> Entering restoreResolvedPendingId(requestId=${requestId},part=${part},store=${store})`);
 		return undefined;
 	}
 	const occurrence = pendingToolOccurrence(requestId, invocation as IChatToolInvocation, false, store, true);
+	consoleObservableLogger.debug(`restoreResolvedPendingId(requestId=${requestId},part=${part},store=${store}): occurrence → ${occurrence}`);
 	return occurrence?.resolved ? pendingToolOccurrenceId(occurrence) : undefined;
 }
 
@@ -347,8 +385,10 @@ export function restoreResolvedPendingId(requestId: string, part: object, store?
 export function peekPendingId(requestId: string, part: object): string | undefined {
 	const invocation = part as Partial<IChatToolInvocation>;
 	if (invocation.kind === 'toolInvocation' && invocation.state) {
+		consoleObservableLogger.debug(`>>> Entering peekPendingId(requestId=${requestId},part=${part})`);
 		const occurrence = pendingToolOccurrence(requestId, invocation as IChatToolInvocation, false);
 		if (occurrence && !occurrence.resolved) {
+			consoleObservableLogger.debug(`peekPendingId(requestId=${requestId},part=${part}): occurrence → ${occurrence}`);
 			return `${requestId}#${occurrence.token}`;
 		}
 	}
@@ -391,6 +431,8 @@ export type VoiceConfirmationType = 'questionnaire' | 'elicitation' | 'plan' | '
 export type VoiceCheckpointId = ChatVoiceProgressStage;
 
 export function isVoiceCheckpointId(value: unknown): value is VoiceCheckpointId {
+	consoleObservableLogger.debug(`>>> Entering isVoiceCheckpointId(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isVoiceCheckpointId(value=${value})`);
 	return value === 'investigating' || value === 'planning' || value === 'editing' || value === 'validating' || value === 'recovering';
 }
 

@@ -25,6 +25,7 @@ import { Range } from '../../../../editor/common/core/range.js';
 import { IEditorDecorationsCollection, ScrollType } from '../../../../editor/common/editorCommon.js';
 import { OverviewRulerLane } from '../../../../editor/common/model.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMarkdownRendererService } from '../../../../platform/markdown/browser/markdownRenderer.js';
 import { themeColorFromId } from '../../../../platform/theme/common/themeService.js';
 import { ICodeReviewService } from '../../codeReview/browser/codeReviewService.js';
@@ -52,6 +53,8 @@ interface IActiveInput {
  * mouse interactions must be left to the browser so the caret can be placed.
  */
 function isTextInputTarget(target: EventTarget | null): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTextInputTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isTextInputTarget(target=${target})`);
 	return isHTMLElement(target) && target.closest('textarea, input') !== null;
 }
 
@@ -146,6 +149,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 		// Comment icon (decorative, hidden from screen readers)
 		const commentIcon = renderIcon(Codicon.comment);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_commentItems=${_commentItems},_sessionResource=${_sessionResource},_composerDraftState=${_composerDraftState},_agentFeedbackService=${_agentFeedbackService},_codeReviewService=${_codeReviewService},_markdownRendererService=${_markdownRendererService},_codeEditorService=${_codeEditorService}): commentIcon → ${commentIcon}`);
 		commentIcon.setAttribute('aria-hidden', 'true');
 		this._headerNode.appendChild(commentIcon);
 
@@ -172,6 +176,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 		// Arrow pointer
 		const arrow = $('div.agent-feedback-widget-arrow');
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_commentItems=${_commentItems},_sessionResource=${_sessionResource},_composerDraftState=${_composerDraftState},_agentFeedbackService=${_agentFeedbackService},_codeReviewService=${_codeReviewService},_markdownRendererService=${_markdownRendererService},_codeEditorService=${_codeEditorService}): arrow → ${arrow}`);
 		this._domNode.appendChild(arrow);
 
 		// Event handlers
@@ -187,7 +192,9 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	private _setupEventHandlers(): void {
 		// Toggle button click - expand/collapse
 		this._eventStore.add(addDisposableListener(this._toggleButton, 'click', (e) => {
+			consoleObservableLogger.debug('>>> Entering _setupEventHandlers()');
 			e.stopPropagation();
+			consoleObservableLogger.debug('<<< Exiting _setupEventHandlers()');
 			this._toggleExpanded();
 		}));
 
@@ -211,18 +218,25 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	private _cancelActiveInputs(): boolean {
 		const cancels = [...this._activeEditInputs.values(), ...this._activeReplyInputs.values()].map(input => input.cancel);
+		consoleObservableLogger.debug(`_cancelActiveInputs(): cancels → ${cancels}`);
+		consoleObservableLogger.debug('>>> Entering _cancelActiveInputs()');
 		for (const cancel of cancels) {
 			cancel();
 		}
+		consoleObservableLogger.debug('<<< Exiting _cancelActiveInputs()');
 		return cancels.length > 0;
 	}
 
 	private _setDraft(commentId: string, kind: ComposerKind, text: string): void {
+		consoleObservableLogger.debug(`>>> Entering _setDraft(commentId=${commentId},kind=${kind},text=${text})`);
 		this._composerDraftState?.drafts.set(commentId, { kind, text });
+		consoleObservableLogger.debug(`<<< Exiting _setDraft(commentId=${commentId},kind=${kind},text=${text})`);
 	}
 
 	private _clearDraft(commentId: string): void {
 		if (!this._composerDraftState) {
+			consoleObservableLogger.debug(`>>> Entering _clearDraft(commentId=${commentId})`);
+			consoleObservableLogger.debug(`<<< Exiting _clearDraft(commentId=${commentId})`);
 			return;
 		}
 		this._composerDraftState.drafts.delete(commentId);
@@ -236,18 +250,25 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 * and for a restored draft only if it had focus when the widget was rebuilt.
 	 */
 	private _shouldFocusComposer(commentId: string, restoredText: string | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldFocusComposer(commentId=${commentId},restoredText=${restoredText})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldFocusComposer(commentId=${commentId},restoredText=${restoredText})`);
 		return restoredText === undefined || this._composerDraftState?.focusedCommentId === commentId;
 	}
 
 	private _focusComposer(textarea: HTMLTextAreaElement): void {
 		this._composerToFocus = textarea;
 		if (textarea.isConnected) {
+			consoleObservableLogger.debug(`>>> Entering _focusComposer(textarea=${textarea})`);
+			consoleObservableLogger.debug(`_focusComposer(textarea=${textarea}): this._composerToFocus → ${this._composerToFocus}`);
 			this.restoreComposerFocus();
+			consoleObservableLogger.debug(`<<< Exiting _focusComposer(textarea=${textarea})`);
 		}
 	}
 
 	private _toggleExpanded(): void {
 		if (this._isExpanded) {
+			consoleObservableLogger.debug('>>> Entering _toggleExpanded()');
+			consoleObservableLogger.debug('<<< Exiting _toggleExpanded()');
 			this.collapse();
 		} else {
 			this.expand();
@@ -256,17 +277,22 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 	private _updateTitle(): void {
 		const count = this._commentItems.length;
+		consoleObservableLogger.debug(`_updateTitle(): count → ${count}`);
+		consoleObservableLogger.debug('>>> Entering _updateTitle()');
 		if (count === 1) {
 			this._titleNode.textContent = this._commentItems[0].text;
 		} else {
 			this._titleNode.textContent = nls.localize('nComments', "{0} comments", count);
+			consoleObservableLogger.debug('<<< Exiting _updateTitle()');
 		}
 	}
 
 	private _updateToggleButton(): void {
 		clearNode(this._toggleButton);
 		if (this._isExpanded) {
+			consoleObservableLogger.debug('>>> Entering _updateToggleButton()');
 			this._toggleButton.appendChild(renderIcon(Codicon.chevronUp));
+			consoleObservableLogger.debug('<<< Exiting _updateToggleButton()');
 			this._toggleButton.title = nls.localize('collapse', "Collapse");
 		} else {
 			this._toggleButton.appendChild(renderIcon(Codicon.chevronDown));
@@ -282,17 +308,22 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		this._actionBarElements.clear();
 
 		for (const comment of this._commentItems) {
+			consoleObservableLogger.debug('>>> Entering _buildFeedbackItems()');
 			const item = $('div.agent-feedback-widget-item');
 			item.classList.add(`agent-feedback-widget-item-${comment.source}`);
+			consoleObservableLogger.debug(`_buildFeedbackItems(): item → ${item}`);
 			if (comment.suggestion) {
 				item.classList.add('agent-feedback-widget-item-suggestion');
 			}
 			this._itemElements.set(comment.id, item);
 
 			const itemHeader = $('div.agent-feedback-widget-item-header');
+			consoleObservableLogger.debug(`_buildFeedbackItems(): itemHeader → ${itemHeader}`);
 			const itemMeta = $('div.agent-feedback-widget-item-meta');
+			consoleObservableLogger.debug(`_buildFeedbackItems(): itemMeta → ${itemMeta}`);
 
 			const lineInfo = $('span.agent-feedback-widget-line-info');
+			consoleObservableLogger.debug(`_buildFeedbackItems(): lineInfo → ${lineInfo}`);
 			if (comment.range.startLineNumber === comment.range.endLineNumber) {
 				lineInfo.textContent = nls.localize('lineNumber', "Line {0}", comment.range.startLineNumber);
 			} else {
@@ -301,16 +332,21 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			itemMeta.appendChild(lineInfo);
 
 			const typeLabel = this._getTypeLabel(comment);
+			consoleObservableLogger.debug(`_buildFeedbackItems(): typeLabel → ${typeLabel}`);
 			if (typeLabel) {
 				const typeBadge = $('span.agent-feedback-widget-item-type');
+				consoleObservableLogger.debug(`_buildFeedbackItems(): typeBadge → ${typeBadge}`);
 				typeBadge.textContent = typeLabel;
 				itemMeta.appendChild(typeBadge);
+				consoleObservableLogger.debug(`_buildFeedbackItems(): typeBadge.textContent → ${typeBadge.textContent}`);
 			}
 
 			itemHeader.appendChild(itemMeta);
 
 			const actionBarContainer = $('div.agent-feedback-widget-item-actions');
+			consoleObservableLogger.debug(`_buildFeedbackItems(): actionBarContainer → ${actionBarContainer}`);
 			const actionBar = this._eventStore.add(new ActionBar(actionBarContainer));
+			consoleObservableLogger.debug(`_buildFeedbackItems(): actionBar → ${actionBar}`);
 
 			const itemActions: ICommentItemActions = {};
 			const showActionButtonsBar = comment.canConvertToAgentFeedback
@@ -359,7 +395,9 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			item.appendChild(itemHeader);
 
 			const text = $('div.agent-feedback-widget-text');
+			consoleObservableLogger.debug(`_buildFeedbackItems(): text → ${text}`);
 			const rendered = this._markdownRendererService.render(new MarkdownString(comment.text));
+			consoleObservableLogger.debug(`_buildFeedbackItems(): rendered → ${rendered}`);
 			this._eventStore.add(rendered);
 			text.appendChild(rendered.element);
 			item.appendChild(text);
@@ -400,6 +438,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 				// Don't navigate if the user just selected text inside the comment.
 				if (target?.closest('.agent-feedback-widget-text, .agent-feedback-widget-suggestion-text, .agent-feedback-widget-reply-text')) {
 					const selection = this._domNode.ownerDocument.defaultView?.getSelection();
+					consoleObservableLogger.debug(`_buildFeedbackItems(): selection → ${selection}`);
 					if (selection && !selection.isCollapsed && this._domNode.contains(selection.anchorNode)) {
 						return;
 					}
@@ -413,6 +452,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			// regions so that Ctrl/Cmd+C copies the DOM selection instead of
 			// triggering the editor's copy action.
 			const onSelectableMousedown = (e: MouseEvent) => {
+				consoleObservableLogger.debug(`>>> Entering onSelectableMousedown(e=${e})`);
 				const target = e.target as HTMLElement | null;
 				// Stealing focus here would blur the composer the user is clicking into.
 				if (isTextInputTarget(target)) {
@@ -421,6 +461,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 				if (target?.closest('.agent-feedback-widget-text, .agent-feedback-widget-suggestion-text, .agent-feedback-widget-reply-text')) {
 					this._domNode.focus({ preventScroll: true });
 				}
+				consoleObservableLogger.debug(`<<< Exiting onSelectableMousedown(e=${e})`);
 			};
 			this._eventStore.add(addDisposableListener(item, 'mousedown', onSelectableMousedown));
 
@@ -428,10 +469,12 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 			// Restore an in-progress composer so drafts survive widget rebuilds.
 			const draft = this._composerDraftState?.drafts.get(comment.id);
+			consoleObservableLogger.debug(`_buildFeedbackItems(): draft → ${draft}`);
 			if (draft?.kind === ComposerKind.Reply) {
 				this._startAddingReply(comment, item, itemActions, draft.text);
 			} else if (draft?.kind === ComposerKind.Edit) {
 				this._startEditing(comment, text, itemActions, draft.text);
+				consoleObservableLogger.debug('<<< Exiting _buildFeedbackItems()');
 			}
 		}
 	}
@@ -443,17 +486,22 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			case AgentFeedbackKind.AgentReview:
 				return nls.localize('agentReviewComment', "Agent Review");
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _getTypeLabel(comment=${comment})`);
 				return undefined;
 		}
 	}
 
 	private _renderSuggestion(comment: ISessionEditorComment): HTMLElement {
 		const suggestionNode = $('div.agent-feedback-widget-suggestion');
+		consoleObservableLogger.debug(`_renderSuggestion(comment=${comment}): suggestionNode → ${suggestionNode}`);
 
 		for (const edit of comment.suggestion?.edits ?? []) {
+			consoleObservableLogger.debug(`>>> Entering _renderSuggestion(comment=${comment})`);
 			const editNode = $('div.agent-feedback-widget-suggestion-edit');
 
+			consoleObservableLogger.debug(`_renderSuggestion(comment=${comment}): editNode → ${editNode}`);
 			const header = $('div.agent-feedback-widget-suggestion-header');
+			consoleObservableLogger.debug(`_renderSuggestion(comment=${comment}): header → ${header}`);
 			if (edit.range.startLineNumber === edit.range.endLineNumber) {
 				header.textContent = nls.localize('suggestedChangeLine', "Suggested Change \u2022 Line {0}", edit.range.startLineNumber);
 			} else {
@@ -462,8 +510,11 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			editNode.appendChild(header);
 
 			const newText = $('pre.agent-feedback-widget-suggestion-text');
+			consoleObservableLogger.debug(`_renderSuggestion(comment=${comment}): newText → ${newText}`);
 			newText.textContent = edit.newText;
 			editNode.appendChild(newText);
+			consoleObservableLogger.debug(`_renderSuggestion(comment=${comment}): newText.textContent → ${newText.textContent}`);
+			consoleObservableLogger.debug(`<<< Exiting _renderSuggestion(comment=${comment})`);
 			suggestionNode.appendChild(editNode);
 		}
 
@@ -472,19 +523,26 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 	private _renderReplies(replies: readonly IAgentFeedbackReply[]): HTMLElement {
 		const repliesNode = $('div.agent-feedback-widget-replies');
+		consoleObservableLogger.debug(`_renderReplies(replies=${replies}): repliesNode → ${repliesNode}`);
 
 		for (const reply of replies) {
+			consoleObservableLogger.debug(`>>> Entering _renderReplies(replies=${replies})`);
 			const replyNode = $('div.agent-feedback-widget-reply');
 			if (reply.author === 'agent') {
+				consoleObservableLogger.debug(`_renderReplies(replies=${replies}): replyNode → ${replyNode}`);
 				const author = $('div.agent-feedback-widget-reply-author');
+				consoleObservableLogger.debug(`_renderReplies(replies=${replies}): author → ${author}`);
 				author.textContent = nls.localize('agentFeedback.replyFromAgent', "Agent");
 				replyNode.appendChild(author);
 			}
 			const replyText = $('div.agent-feedback-widget-reply-text');
+			consoleObservableLogger.debug(`_renderReplies(replies=${replies}): replyText → ${replyText}`);
 			const rendered = this._markdownRendererService.render(new MarkdownString(reply.text));
+			consoleObservableLogger.debug(`_renderReplies(replies=${replies}): rendered → ${rendered}`);
 			this._eventStore.add(rendered);
 			replyText.appendChild(rendered.element);
 			replyNode.appendChild(replyText);
+			consoleObservableLogger.debug(`<<< Exiting _renderReplies(replies=${replies})`);
 			repliesNode.appendChild(replyNode);
 		}
 
@@ -500,8 +558,10 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	private _renderActionButtons(comment: ISessionEditorComment, item: HTMLElement): void {
 		const buttonBar = $('div.agent-feedback-widget-actions-bar');
+		consoleObservableLogger.debug(`_renderActionButtons(comment=${comment},item=${item}): buttonBar → ${buttonBar}`);
 
 		const buttonStore = new DisposableStore();
+		consoleObservableLogger.debug(`_renderActionButtons(comment=${comment},item=${item}): buttonStore → ${buttonStore}`);
 		this._eventStore.add(buttonStore);
 
 		// Prevent clicks on the button bar from bubbling up to the item click
@@ -509,13 +569,17 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		buttonStore.add(addDisposableListener(buttonBar, 'click', e => e.stopPropagation()));
 
 		const dismiss = () => {
+			consoleObservableLogger.debug(`>>> Entering _renderActionButtons(comment=${comment},item=${item})`);
 			buttonStore.dispose();
+			consoleObservableLogger.debug('>>> Entering dismiss()');
 			buttonBar.remove();
 			this._actionBarElements.delete(comment.id);
 			// Move focus back to the widget so keyboard/screen reader users
 			// don't lose their place when the (now removed) button is gone.
 			this._domNode.focus({ preventScroll: true });
 			this._editor.layoutOverlayWidget(this);
+			consoleObservableLogger.debug(`<<< Exiting _renderActionButtons(comment=${comment},item=${item})`);
+			consoleObservableLogger.debug('<<< Exiting dismiss()');
 		};
 
 		const isPRComment = comment.source === SessionEditorCommentSource.PRReview;
@@ -534,6 +598,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			buttonBorder: 'var(--vscode-charts-purple)',
 		}));
 		acceptButton.label = nls.localize('acceptFeedbackButton', "Accept");
+		consoleObservableLogger.debug(`_renderActionButtons(comment=${comment},item=${item}): acceptButton → ${acceptButton}`);
 		buttonStore.add(acceptButton.onDidClick(() => {
 			if (comment.canConvertToAgentFeedback) {
 				this._convertToAgentFeedback(comment);
@@ -552,6 +617,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			buttonSecondaryBorder: 'var(--vscode-button-secondaryBorder)',
 		}));
 		deleteButton.label = nls.localize('deleteFeedbackButton', "Delete");
+		consoleObservableLogger.debug(`_renderActionButtons(comment=${comment},item=${item}): deleteButton → ${deleteButton}`);
 		buttonStore.add(deleteButton.onDidClick(() => {
 			this._removeComment(comment);
 			dismiss();
@@ -563,7 +629,9 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 	private _removeComment(comment: ISessionEditorComment): void {
 		if (comment.source === SessionEditorCommentSource.PRReview) {
+			consoleObservableLogger.debug(`>>> Entering _removeComment(comment=${comment})`);
 			this._codeReviewService.resolvePRReviewThread(this._sessionResource!, comment.sourceId);
+			consoleObservableLogger.debug(`<<< Exiting _removeComment(comment=${comment})`);
 			return;
 		}
 
@@ -571,13 +639,18 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	}
 
 	private _hideComment(comment: ISessionEditorComment): void {
+		consoleObservableLogger.debug(`>>> Entering _hideComment(comment=${comment})`);
 		this._agentFeedbackService.hideFeedbackInEditor(this._sessionResource, comment.sourceId);
+		consoleObservableLogger.debug(`<<< Exiting _hideComment(comment=${comment})`);
 	}
 
 	private _startEditing(comment: ISessionEditorComment, textContainer: HTMLElement, actions: ICommentItemActions, restoredText?: string): void {
 		const existing = this._activeEditInputs.get(comment.id);
+		consoleObservableLogger.debug(`_startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText})`);
 			existing.textarea.focus();
+			consoleObservableLogger.debug(`<<< Exiting _startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText})`);
 			return;
 		}
 
@@ -585,14 +658,17 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		this._setItemActionsEnabled(actions, false);
 
 		const editStore = new DisposableStore();
+		consoleObservableLogger.debug(`_startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText}): editStore → ${editStore}`);
 		this._eventStore.add(editStore);
 
 		clearNode(textContainer);
 		textContainer.classList.add('editing');
 
 		const textarea = $('textarea.agent-feedback-widget-edit-textarea') as HTMLTextAreaElement;
+		consoleObservableLogger.debug(`_startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText}): textarea → ${textarea}`);
 		textarea.value = restoredText ?? comment.text;
 		textarea.rows = 1;
+		consoleObservableLogger.debug(`_startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText}): textarea.value → ${textarea.value}`);
 		textContainer.appendChild(textarea);
 
 		this._activeEditInputs.set(comment.id, {
@@ -600,12 +676,15 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			cancel: () => this._stopEditing(comment, textContainer, editStore, actions),
 		});
 		this._setDraft(comment.id, ComposerKind.Edit, textarea.value);
+		consoleObservableLogger.debug(`_startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText}): textarea.rows → ${textarea.rows}`);
 
 		// Auto-size the textarea
 		const autoSize = () => {
+			consoleObservableLogger.debug('>>> Entering autoSize()');
 			textarea.style.height = 'auto';
 			textarea.style.height = `${textarea.scrollHeight}px`;
 			this._editor.layoutOverlayWidget(this);
+			consoleObservableLogger.debug('<<< Exiting autoSize()');
 		};
 		autoSize();
 
@@ -620,6 +699,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 				e.preventDefault();
 				e.stopPropagation();
 				const newText = textarea.value.trim();
+				consoleObservableLogger.debug(`_startEditing(comment=${comment},textContainer=${textContainer},actions=${actions},restoredText=${restoredText}): newText → ${newText}`);
 				if (newText) {
 					// Clear the draft first so the rebuilt widget doesn't re-open the composer.
 					this._clearDraft(comment.id);
@@ -642,7 +722,9 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	private _startAddingReply(comment: ISessionEditorComment, itemNode: HTMLElement, actions: ICommentItemActions, restoredText?: string): void {
 		// If a reply input is already open for this item, just focus it.
 		const existing = this._activeReplyInputs.get(comment.id);
+		consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText})`);
 			existing.textarea.focus();
 			return;
 		}
@@ -651,19 +733,25 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		this._setItemActionsEnabled(actions, false);
 
 		const replyStore = new DisposableStore();
+		consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): replyStore → ${replyStore}`);
 		this._eventStore.add(replyStore);
 
 		const replyContainer = $('div.agent-feedback-widget-add-reply');
+		consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): replyContainer → ${replyContainer}`);
 		const textarea = $('textarea.agent-feedback-widget-edit-textarea') as HTMLTextAreaElement;
+		consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): textarea → ${textarea}`);
 		textarea.placeholder = nls.localize('addReplyPlaceholder', "Add a comment\u2026");
 		textarea.rows = 1;
+		consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): textarea.rows → ${textarea.rows}`);
 		if (restoredText !== undefined) {
 			textarea.value = restoredText;
+			consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): textarea.value → ${textarea.value}`);
 		}
 		replyContainer.appendChild(textarea);
 		// Keep the action button bar (Accept/Remove) as the very last element so
 		// the reply composer appears above it.
 		const actionsBar = this._actionBarElements.get(comment.id);
+		consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): actionsBar → ${actionsBar}`);
 		if (actionsBar) {
 			itemNode.insertBefore(replyContainer, actionsBar);
 		} else {
@@ -685,12 +773,14 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		}));
 
 		const cleanup = () => {
+			consoleObservableLogger.debug('>>> Entering cleanup()');
 			replyStore.dispose();
 			this._setItemActionsEnabled(actions, true);
 			this._activeReplyInputs.delete(comment.id);
 			replyContainer.remove();
 			this._clearDraft(comment.id);
 			this._editor.layoutOverlayWidget(this);
+			consoleObservableLogger.debug('<<< Exiting cleanup()');
 		};
 
 		// Replying ends only on Enter or Escape so an incidental click never discards the draft.
@@ -699,6 +789,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 				e.preventDefault();
 				e.stopPropagation();
 				const newReply = textarea.value.trim();
+				consoleObservableLogger.debug(`_startAddingReply(comment=${comment},itemNode=${itemNode},actions=${actions},restoredText=${restoredText}): newReply → ${newReply}`);
 				if (newReply) {
 					// Clear the draft first so the rebuilt widget doesn't re-open the composer.
 					this._clearDraft(comment.id);
@@ -724,18 +815,24 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	restoreComposerFocus(): void {
 		const textarea = this._composerToFocus;
+		consoleObservableLogger.debug(`restoreComposerFocus(): textarea → ${textarea}`);
 		this._composerToFocus = undefined;
 		if (!textarea) {
+			consoleObservableLogger.debug('>>> Entering restoreComposerFocus()');
+			consoleObservableLogger.debug('<<< Exiting restoreComposerFocus()');
 			return;
 		}
 		textarea.focus();
+		consoleObservableLogger.debug(`restoreComposerFocus(): this._composerToFocus → ${this._composerToFocus}`);
 		// Place caret at the end so typing continues where the user left off.
 		textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 	}
 
 	private _saveReply(comment: ISessionEditorComment, replyText: string): void {
 		if (comment.source === SessionEditorCommentSource.AgentFeedback) {
+			consoleObservableLogger.debug(`>>> Entering _saveReply(comment=${comment},replyText=${replyText})`);
 			this._agentFeedbackService.addReply(this._sessionResource, comment.sourceId, replyText);
+			consoleObservableLogger.debug(`<<< Exiting _saveReply(comment=${comment},replyText=${replyText})`);
 			return;
 		}
 
@@ -757,12 +854,15 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			AgentFeedbackKind.PRReview,
 		);
 		this._agentFeedbackService.addReply(this._sessionResource, feedback.id, replyText);
+		consoleObservableLogger.debug(`_saveReply(comment=${comment},replyText=${replyText}): feedback → ${feedback}`);
 		this._agentFeedbackService.setNavigationAnchor(this._sessionResource, toSessionEditorCommentId(SessionEditorCommentSource.AgentFeedback, feedback.id));
 		this._codeReviewService.markPRReviewCommentConverted(this._sessionResource, comment.sourceId);
 	}
 
 	private _saveEdit(comment: ISessionEditorComment, newText: string): void {
 		if (comment.source === SessionEditorCommentSource.AgentFeedback) {
+			consoleObservableLogger.debug(`>>> Entering _saveEdit(comment=${comment},newText=${newText})`);
+			consoleObservableLogger.debug(`<<< Exiting _saveEdit(comment=${comment},newText=${newText})`);
 			this._agentFeedbackService.updateFeedback(this._sessionResource, comment.sourceId, newText);
 		} else {
 			// PR review and code review comments are converted to agent feedback on edit
@@ -771,6 +871,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	}
 
 	private _stopEditing(comment: ISessionEditorComment, textContainer: HTMLElement, editStore: DisposableStore, actions: ICommentItemActions): void {
+		consoleObservableLogger.debug(`>>> Entering _stopEditing(comment=${comment},textContainer=${textContainer},editStore=${editStore},actions=${actions})`);
 		editStore.dispose();
 		this._activeEditInputs.delete(comment.id);
 		this._clearDraft(comment.id);
@@ -781,21 +882,27 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		textContainer.classList.remove('editing');
 		clearNode(textContainer);
 		const rendered = this._markdownRendererService.render(new MarkdownString(comment.text));
+		consoleObservableLogger.debug(`_stopEditing(comment=${comment},textContainer=${textContainer},editStore=${editStore},actions=${actions}): rendered → ${rendered}`);
 		this._eventStore.add(rendered);
 		textContainer.appendChild(rendered.element);
 		this._editor.layoutOverlayWidget(this);
+		consoleObservableLogger.debug(`<<< Exiting _stopEditing(comment=${comment},textContainer=${textContainer},editStore=${editStore},actions=${actions})`);
 	}
 
 	private _setItemActionsEnabled(actions: ICommentItemActions, enabled: boolean): void {
 		for (const action of [actions.editAction, actions.removeAction, actions.addReplyAction]) {
+			consoleObservableLogger.debug(`>>> Entering _setItemActionsEnabled(actions=${actions},enabled=${enabled})`);
 			if (action) {
 				action.enabled = enabled;
+				consoleObservableLogger.debug(`_setItemActionsEnabled(actions=${actions},enabled=${enabled}): action.enabled → ${action.enabled}`);
 			}
 		}
 	}
 
 	private _convertToAgentFeedback(comment: ISessionEditorComment): void {
+		consoleObservableLogger.debug(`>>> Entering _convertToAgentFeedback(comment=${comment})`);
 		this._convertToAgentFeedbackWithText(comment, comment.text);
+		consoleObservableLogger.debug(`<<< Exiting _convertToAgentFeedback(comment=${comment})`);
 	}
 
 	/**
@@ -803,6 +910,8 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	private _acceptFeedback(comment: ISessionEditorComment): void {
 		if (comment.source !== SessionEditorCommentSource.AgentFeedback) {
+			consoleObservableLogger.debug(`>>> Entering _acceptFeedback(comment=${comment})`);
+			consoleObservableLogger.debug(`<<< Exiting _acceptFeedback(comment=${comment})`);
 			return;
 		}
 		this._agentFeedbackService.acceptFeedback(this._sessionResource, comment.sourceId);
@@ -814,6 +923,8 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	private _convertToAgentFeedbackWithText(comment: ISessionEditorComment, text: string): void {
 		if (!comment.canConvertToAgentFeedback) {
+			consoleObservableLogger.debug(`>>> Entering _convertToAgentFeedbackWithText(comment=${comment},text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting _convertToAgentFeedbackWithText(comment=${comment},text=${text})`);
 			return;
 		}
 
@@ -828,6 +939,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			AgentFeedbackKind.PRReview,
 		);
 		this._agentFeedbackService.setNavigationAnchor(this._sessionResource, toSessionEditorCommentId(SessionEditorCommentSource.AgentFeedback, feedback.id));
+		consoleObservableLogger.debug(`_convertToAgentFeedbackWithText(comment=${comment},text=${text}): feedback → ${feedback}`);
 		this._codeReviewService.markPRReviewCommentConverted(this._sessionResource, comment.sourceId);
 	}
 
@@ -838,11 +950,14 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		const wasExpanded = this._isExpanded;
 		this._isExpanded = true;
 		this._domNode.classList.remove('collapsed');
+		consoleObservableLogger.debug(`expand(): this._isExpanded → ${this._isExpanded}`);
 		this._bodyNode.classList.remove('collapsed');
 		this._updateToggleButton();
 		this._editor.layoutOverlayWidget(this);
 		if (!wasExpanded) {
+			consoleObservableLogger.debug('>>> Entering expand()');
 			this._onDidExpand.fire();
+			consoleObservableLogger.debug('<<< Exiting expand()');
 		}
 	}
 
@@ -854,12 +969,15 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 * Collapse the widget body.
 	 */
 	collapse(): void {
+		consoleObservableLogger.debug('>>> Entering collapse()');
 		this._isExpanded = false;
 		this._domNode.classList.add('collapsed');
 		this._bodyNode.classList.add('collapsed');
+		consoleObservableLogger.debug(`collapse(): this._isExpanded → ${this._isExpanded}`);
 		this._updateToggleButton();
 		this.clearFocus();
 		this._editor.layoutOverlayWidget(this);
+		consoleObservableLogger.debug('<<< Exiting collapse()');
 	}
 
 	/**
@@ -869,16 +987,20 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	focusFeedback(feedbackId: string): void {
 		// Clear previous focus
 		for (const el of this._itemElements.values()) {
+			consoleObservableLogger.debug(`>>> Entering focusFeedback(feedbackId=${feedbackId})`);
+			consoleObservableLogger.debug(`<<< Exiting focusFeedback(feedbackId=${feedbackId})`);
 			el.classList.remove('focused');
 		}
 
 		const feedback = this._commentItems.find(f => f.id === feedbackId);
+		consoleObservableLogger.debug(`focusFeedback(feedbackId=${feedbackId}): feedback → ${feedback}`);
 		if (!feedback) {
 			return;
 		}
 
 		// Add focused class to the item
 		const itemEl = this._itemElements.get(feedbackId);
+		consoleObservableLogger.debug(`focusFeedback(feedbackId=${feedbackId}): itemEl → ${itemEl}`);
 		itemEl?.classList.add('focused');
 
 		// Show range highlighting
@@ -890,12 +1012,15 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	clearFocus(): void {
 		for (const el of this._itemElements.values()) {
+			consoleObservableLogger.debug('>>> Entering clearFocus()');
+			consoleObservableLogger.debug('<<< Exiting clearFocus()');
 			el.classList.remove('focused');
 		}
 		this._rangeHighlightDecoration.clear();
 	}
 
 	private _highlightRange(feedback: ISessionEditorComment): void {
+		consoleObservableLogger.debug(`>>> Entering _highlightRange(feedback=${feedback})`);
 		const endLineNumber = feedback.range.endLineNumber;
 		const range = new Range(
 			feedback.range.startLineNumber, 1,
@@ -922,12 +1047,15 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 				}
 			}
 		]);
+		consoleObservableLogger.debug(`<<< Exiting _highlightRange(feedback=${feedback})`);
 	}
 
 	/**
 	 * Returns true if this widget contains the given feedback item (by id).
 	 */
 	containsFeedback(feedbackId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsFeedback(feedbackId=${feedbackId})`);
+		consoleObservableLogger.debug(`<<< Exiting containsFeedback(feedbackId=${feedbackId})`);
 		return this._commentItems.some(f => f.id === feedbackId);
 	}
 
@@ -937,8 +1065,10 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	findComposerCommentIdForElement(element: HTMLElement): string | undefined {
 		for (const [commentId, { textarea }] of [...this._activeEditInputs, ...this._activeReplyInputs]) {
+			consoleObservableLogger.debug(`>>> Entering findComposerCommentIdForElement(element=${element})`);
 			if (textarea === element) {
 				return commentId;
+			consoleObservableLogger.debug(`<<< Exiting findComposerCommentIdForElement(element=${element})`);
 			}
 		}
 		return undefined;
@@ -949,6 +1079,8 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 * to prune draft state for comments that no longer exist.
 	 */
 	getCommentIds(): readonly string[] {
+		consoleObservableLogger.debug('>>> Entering getCommentIds()');
+		consoleObservableLogger.debug('<<< Exiting getCommentIds()');
 		return this._commentItems.map(comment => comment.id);
 	}
 
@@ -957,6 +1089,8 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	layout(startLineNumber: number): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug(`>>> Entering layout(startLineNumber=${startLineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting layout(startLineNumber=${startLineNumber})`);
 			return;
 		}
 
@@ -966,20 +1100,28 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			this._cachedMinContentWidth = undefined;
 		}
 
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): this._cachedMinContentWidth → ${this._cachedMinContentWidth}`);
 		this._startLineNumber = startLineNumber;
 
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): this._startLineNumber → ${this._startLineNumber}`);
 		const lineHeight = this._editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): lineHeight → ${lineHeight}`);
 		const { contentLeft, contentWidth, verticalScrollbarWidth } = this._editor.getLayoutInfo();
 		const scrollTop = this._editor.getScrollTop();
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): scrollTop → ${scrollTop}`);
 
 		const widgetWidth = getTotalWidth(this._domNode) || 280;
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): widgetWidth → ${widgetWidth}`);
 		const widgetHeight = this._domNode.offsetHeight || 0;
 		const headerHeight = this._headerNode.offsetHeight || lineHeight;
 
 		// Align the header center with the start line center before clamping within the editor content area.
 		const contentRelativeTop = this._editor.getTopForLineNumber(startLineNumber) + (lineHeight - headerHeight) / 2;
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): contentRelativeTop → ${contentRelativeTop}`);
 		const scrollHeight = this._editor.getScrollHeight();
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): scrollHeight → ${scrollHeight}`);
 		const clampedContentTop = Math.min(Math.max(0, contentRelativeTop), Math.max(0, scrollHeight - widgetHeight));
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): clampedContentTop → ${clampedContentTop}`);
 
 		this._position = {
 			stackOrdinal: 2,
@@ -989,6 +1131,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			}
 		};
 
+		consoleObservableLogger.debug(`layout(startLineNumber=${startLineNumber}): this._position → ${this._position}`);
 		this._editor.layoutOverlayWidget(this);
 	}
 
@@ -998,7 +1141,9 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	toggle(show: boolean): void {
 		this._domNode.classList.toggle('visible', show);
 		if (show && this._commentItems.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering toggle(show=${show})`);
 			this.layout(this._commentItems[0].range.startLineNumber);
+			consoleObservableLogger.debug(`<<< Exiting toggle(show=${show})`);
 		}
 	}
 
@@ -1007,21 +1152,29 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	relayout(): void {
 		if (this._startLineNumber) {
+			consoleObservableLogger.debug('>>> Entering relayout()');
 			this.layout(this._startLineNumber);
+			consoleObservableLogger.debug('<<< Exiting relayout()');
 		}
 	}
 
 	// IOverlayWidget implementation
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return this._id;
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	getPosition(): IOverlayWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return this._position;
 	}
 
@@ -1041,6 +1194,8 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 	 */
 	getMinContentWidthInPx(): number {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering getMinContentWidthInPx()');
+			consoleObservableLogger.debug('<<< Exiting getMinContentWidthInPx()');
 			return 0;
 		}
 
@@ -1049,6 +1204,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`getMinContentWidthInPx(): model → ${model}`);
 		if (!model) {
 			return 0;
 		}
@@ -1057,18 +1213,23 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 		// estimate. When estimating we avoid caching so the value is recomputed
 		// once the widget has actually been rendered.
 		const renderedWidth = getTotalWidth(this._domNode);
+		consoleObservableLogger.debug(`getMinContentWidthInPx(): renderedWidth → ${renderedWidth}`);
 		const hasRenderedWidth = renderedWidth > 0;
 		const widgetWidth = hasRenderedWidth ? renderedWidth : AgentFeedbackEditorWidget._estimatedWidgetWidth;
 
 		const lineCount = model.getLineCount();
+		consoleObservableLogger.debug(`getMinContentWidthInPx(): lineCount → ${lineCount}`);
 		let maxLineWidth = 0;
+		consoleObservableLogger.debug(`getMinContentWidthInPx(): maxLineWidth → ${maxLineWidth}`);
 		let measuredAnyLine = false;
+		consoleObservableLogger.debug(`getMinContentWidthInPx(): measuredAnyLine → ${measuredAnyLine}`);
 		for (let lineNumber = this._startLineNumber - 1; lineNumber <= this._startLineNumber + 1; lineNumber++) {
 			if (lineNumber < 1 || lineNumber > lineCount) {
 				continue;
 			}
 			// Returns -1 when the line is not currently rendered; ignore those.
 			const lineWidth = this._editor.getWidthOfLine(lineNumber);
+			consoleObservableLogger.debug(`getMinContentWidthInPx(): lineWidth → ${lineWidth}`);
 			if (lineWidth < 0) {
 				continue;
 			}
@@ -1080,6 +1241,7 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 		const { verticalScrollbarWidth } = this._editor.getLayoutInfo();
 		const result = maxLineWidth + widgetWidth + 2 * verticalScrollbarWidth;
+		consoleObservableLogger.debug(`getMinContentWidthInPx(): result → ${result}`);
 
 		// Only cache once the computation is based on the real widget width and
 		// at least one anchored line has actually been measured; otherwise keep
@@ -1093,15 +1255,19 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 
 	override dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._disposed = true;
 		this._rangeHighlightDecoration.clear();
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 		this._editor.removeOverlayWidget(this);
 		super.dispose();
 	}
 
 	private _revealComment(comment: ISessionEditorComment): void {
+		consoleObservableLogger.debug(`>>> Entering _revealComment(comment=${comment})`);
 		const range = new Range(
 			comment.range.startLineNumber,
 			1,
@@ -1109,5 +1275,6 @@ export class AgentFeedbackEditorWidget extends Disposable implements IOverlayWid
 			this._editor.getModel()?.getLineMaxColumn(comment.range.endLineNumber) ?? 1,
 		);
 		this._editor.revealRangeInCenterIfOutsideViewport(range, ScrollType.Smooth);
+		consoleObservableLogger.debug(`_revealComment(comment=${comment}): range → ${range}`);
 	}
 }

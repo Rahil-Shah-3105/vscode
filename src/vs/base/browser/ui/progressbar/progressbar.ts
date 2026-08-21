@@ -10,6 +10,7 @@ import { Disposable, IDisposable, MutableDisposable } from '../../../common/life
 import { isNumber } from '../../../common/types.js';
 import { localize } from '../../../../nls.js';
 import './progressbar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const CSS_DONE = 'done';
 const CSS_ACTIVE = 'active';
@@ -57,16 +58,20 @@ export class ProgressBar extends Disposable {
 
 	constructor(container: HTMLElement, options?: IProgressBarOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options})`);
 
 		this.workedVal = 0;
 
+		consoleObservableLogger.debug(`constructor(container=${container},options=${options}): this.workedVal → ${this.workedVal}`);
 		this.showDelayedScheduler = this._register(new RunOnceScheduler(() => show(this.element), 0));
 		this.longRunningScheduler = this._register(new RunOnceScheduler(() => this.infiniteLongRunning(), ProgressBar.LONG_RUNNING_INFINITE_THRESHOLD));
 
 		this.create(container, options);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},options=${options})`);
 	}
 
 	private create(container: HTMLElement, options?: IProgressBarOptions): void {
+		consoleObservableLogger.debug(`>>> Entering create(container=${container},options=${options})`);
 		this.element = document.createElement('div');
 		this.element.classList.add('monaco-progress-container');
 		this.element.setAttribute('role', 'progressbar');
@@ -78,24 +83,33 @@ export class ProgressBar extends Disposable {
 		this.bit.classList.add('progress-bit');
 		this.bit.style.backgroundColor = options?.progressBarBackground || '#0E70C0';
 		this.element.appendChild(this.bit);
+		consoleObservableLogger.debug(`<<< Exiting create(container=${container},options=${options})`);
+		consoleObservableLogger.debug(`>>> Entering show(delay=${delay})`);
+		consoleObservableLogger.debug(`<<< Exiting show(delay=${delay})`);
 	}
 
 	private off(): void {
+		consoleObservableLogger.debug('>>> Entering off()');
 		this.bit.style.width = 'inherit';
 		this.bit.style.opacity = '1';
 		this.element.classList.remove(CSS_ACTIVE, CSS_INFINITE, CSS_INFINITE_LONG_RUNNING, CSS_DISCRETE);
 
 		this.workedVal = 0;
 		this.totalWork = undefined;
+		consoleObservableLogger.debug(`off(): this.workedVal → ${this.workedVal}`);
 
 		this.longRunningScheduler.cancel();
+		consoleObservableLogger.debug(`off(): this.totalWork → ${this.totalWork}`);
 		this.progressSignal.clear();
+		consoleObservableLogger.debug('<<< Exiting off()');
 	}
 
 	/**
 	 * Indicates to the progress bar that all work is done.
 	 */
 	done(): ProgressBar {
+		consoleObservableLogger.debug('>>> Entering done()');
+		consoleObservableLogger.debug('<<< Exiting done()');
 		return this.doDone(true);
 	}
 
@@ -103,6 +117,8 @@ export class ProgressBar extends Disposable {
 	 * Stops the progressbar from showing any progress instantly without fading out.
 	 */
 	stop(): ProgressBar {
+		consoleObservableLogger.debug('>>> Entering stop()');
+		consoleObservableLogger.debug('<<< Exiting stop()');
 		return this.doDone(false);
 	}
 
@@ -111,12 +127,14 @@ export class ProgressBar extends Disposable {
 
 		// discrete: let it grow to 100% width and hide afterwards
 		if (!this.element.classList.contains(CSS_INFINITE)) {
+			consoleObservableLogger.debug(`>>> Entering doDone(delayed=${delayed})`);
 			this.bit.style.width = 'inherit';
 
 			if (delayed) {
 				setTimeout(() => this.off(), 200);
 			} else {
 				this.off();
+			consoleObservableLogger.debug(`<<< Exiting doDone(delayed=${delayed})`);
 			}
 		}
 
@@ -137,6 +155,7 @@ export class ProgressBar extends Disposable {
 	 * Use this mode to indicate progress that has no total number of work units.
 	 */
 	infinite(): ProgressBar {
+		consoleObservableLogger.debug('>>> Entering infinite()');
 		this.bit.style.width = '2%';
 		this.bit.style.opacity = '1';
 
@@ -145,11 +164,14 @@ export class ProgressBar extends Disposable {
 
 		this.longRunningScheduler.schedule();
 
+		consoleObservableLogger.debug('<<< Exiting infinite()');
 		return this;
 	}
 
 	private infiniteLongRunning(): void {
+		consoleObservableLogger.debug('>>> Entering infiniteLongRunning()');
 		this.element.classList.add(CSS_INFINITE_LONG_RUNNING);
+		consoleObservableLogger.debug('<<< Exiting infiniteLongRunning()');
 	}
 
 	/**
@@ -157,10 +179,13 @@ export class ProgressBar extends Disposable {
 	 * the progress bar show the actual progress based on the work that is done.
 	 */
 	total(value: number): ProgressBar {
+		consoleObservableLogger.debug(`>>> Entering total(value=${value})`);
 		this.workedVal = 0;
 		this.totalWork = value;
 		this.element.setAttribute('aria-valuemax', value.toString());
+		consoleObservableLogger.debug(`total(value=${value}): this.workedVal → ${this.workedVal}`);
 
+		consoleObservableLogger.debug(`total(value=${value}): this.totalWork → ${this.totalWork}`);
 		return this;
 	}
 
@@ -168,6 +193,8 @@ export class ProgressBar extends Disposable {
 	 * Finds out if this progress bar is configured with total work
 	 */
 	hasTotal(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasTotal()');
+		consoleObservableLogger.debug('<<< Exiting hasTotal()');
 		return isNumber(this.totalWork);
 	}
 
@@ -175,8 +202,11 @@ export class ProgressBar extends Disposable {
 	 * Tells the progress bar that an increment of work has been completed.
 	 */
 	worked(value: number): ProgressBar {
+		consoleObservableLogger.debug(`>>> Entering worked(value=${value})`);
 		value = Math.max(1, Number(value));
 
+		consoleObservableLogger.debug(`worked(value=${value}): value → ${value}`);
+		consoleObservableLogger.debug(`<<< Exiting worked(value=${value})`);
 		return this.doSetWorked(this.workedVal + value);
 	}
 
@@ -184,27 +214,35 @@ export class ProgressBar extends Disposable {
 	 * Tells the progress bar the total amount of work (0 to 100) that has been completed.
 	 */
 	setWorked(value: number): ProgressBar {
+		consoleObservableLogger.debug(`>>> Entering setWorked(value=${value})`);
 		value = Math.max(1, Number(value));
 
+		consoleObservableLogger.debug(`setWorked(value=${value}): value → ${value}`);
+		consoleObservableLogger.debug(`<<< Exiting setWorked(value=${value})`);
 		return this.doSetWorked(value);
 	}
 
 	private doSetWorked(value: number): ProgressBar {
+		consoleObservableLogger.debug(`>>> Entering doSetWorked(value=${value})`);
 		const totalWork = this.totalWork || 100;
 
 		this.workedVal = value;
 		this.workedVal = Math.min(totalWork, this.workedVal);
 
 		this.element.classList.remove(CSS_INFINITE, CSS_INFINITE_LONG_RUNNING, CSS_DONE);
+		consoleObservableLogger.debug(`doSetWorked(value=${value}): this.workedVal → ${this.workedVal}`);
 		this.element.classList.add(CSS_ACTIVE, CSS_DISCRETE);
 		this.element.setAttribute('aria-valuenow', value.toString());
 
 		this.bit.style.width = 100 * (this.workedVal / (totalWork)) + '%';
 
+		consoleObservableLogger.debug(`<<< Exiting doSetWorked(value=${value})`);
 		return this;
 	}
 
 	getContainer(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getContainer()');
+		consoleObservableLogger.debug('<<< Exiting getContainer()');
 		return this.element;
 	}
 
@@ -213,16 +251,20 @@ export class ProgressBar extends Disposable {
 		this.progressSignal.value = getProgressAccessibilitySignalScheduler(ProgressBar.PROGRESS_SIGNAL_DEFAULT_DELAY);
 
 		if (typeof delay === 'number') {
+			consoleObservableLogger.debug(`>>> Entering show(delay=${delay})`);
 			this.showDelayedScheduler.schedule(delay);
 		} else {
 			show(this.element);
+			consoleObservableLogger.debug(`<<< Exiting show(delay=${delay})`);
 		}
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		hide(this.element);
 
 		this.showDelayedScheduler.cancel();
 		this.progressSignal.clear();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }

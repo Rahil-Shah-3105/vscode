@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { BreadcrumbsItem, BreadcrumbsWidget } from '../../../../../base/browser/ui/breadcrumbs/breadcrumbsWidget.js';
 import { IDisposable } from '../../../../../base/common/lifecycle.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -58,16 +59,22 @@ export class TextBreadcrumbItem extends BreadcrumbsItem {
 	}
 
 	equals(other: BreadcrumbsItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return other instanceof TextBreadcrumbItem && other._text === this._text;
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// Nothing to dispose
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	render(container: HTMLElement): void {
 		container.classList.add('chat-debug-breadcrumb-item');
 		if (this._isLink) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			container.classList.add('chat-debug-breadcrumb-item-link');
 		}
 		DOM.append(container, $('span.chat-debug-breadcrumb-item-label', undefined, this._text));
@@ -80,8 +87,10 @@ export class TextBreadcrumbItem extends BreadcrumbsItem {
  */
 export function setupBreadcrumbKeyboardNavigation(container: HTMLElement, widget: BreadcrumbsWidget): IDisposable {
 	return DOM.addDisposableListener(container, DOM.EventType.KEY_DOWN, (e: KeyboardEvent) => {
+	consoleObservableLogger.debug(`>>> Entering setupBreadcrumbKeyboardNavigation(container=${container},widget=${widget})`);
 		switch (e.key) {
 			case 'ArrowLeft':
+				consoleObservableLogger.debug(`<<< Exiting setupBreadcrumbKeyboardNavigation(container=${container},widget=${widget})`);
 				e.preventDefault();
 				widget.focusPrev();
 				break;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,10 +30,14 @@ export class DiskFileSystemProviderChannel extends AbstractDiskFileSystemProvide
 	}
 
 	protected override getUriTransformer(ctx: unknown): IURITransformer {
+		consoleObservableLogger.debug(`>>> Entering getUriTransformer(ctx=${ctx})`);
+		consoleObservableLogger.debug(`<<< Exiting getUriTransformer(ctx=${ctx})`);
 		return DefaultURITransformer;
 	}
 
 	protected override transformIncoming(uriTransformer: IURITransformer, _resource: UriComponents): URI {
+		consoleObservableLogger.debug(`>>> Entering transformIncoming(uriTransformer=${uriTransformer},_resource=${_resource})`);
+		consoleObservableLogger.debug(`<<< Exiting transformIncoming(uriTransformer=${uriTransformer},_resource=${_resource})`);
 		return URI.revive(_resource);
 	}
 
@@ -40,11 +45,16 @@ export class DiskFileSystemProviderChannel extends AbstractDiskFileSystemProvide
 
 	protected override async delete(uriTransformer: IURITransformer, _resource: UriComponents, opts: IFileDeleteOptions): Promise<void> {
 		if (!opts.useTrash) {
+			consoleObservableLogger.debug(`>>> Entering delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
+			consoleObservableLogger.error(`Exception in delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts})`);
 			return super.delete(uriTransformer, _resource, opts);
 		}
 
 		const resource = this.transformIncoming(uriTransformer, _resource);
+		consoleObservableLogger.debug(`delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): resource → ${resource}`);
 		const filePath = normalize(resource.fsPath);
+		consoleObservableLogger.debug(`delete(uriTransformer=${uriTransformer},_resource=${_resource},opts=${opts}): filePath → ${filePath}`);
 		try {
 			await shell.trashItem(filePath);
 		} catch (error) {
@@ -57,6 +67,8 @@ export class DiskFileSystemProviderChannel extends AbstractDiskFileSystemProvide
 	//#region File Watching
 
 	protected createSessionFileWatcher(uriTransformer: IURITransformer, emitter: Emitter<IFileChange[] | string>): ISessionFileWatcher {
+		consoleObservableLogger.debug(`>>> Entering createSessionFileWatcher(uriTransformer=${uriTransformer},emitter=${emitter})`);
+		consoleObservableLogger.debug(`<<< Exiting createSessionFileWatcher(uriTransformer=${uriTransformer},emitter=${emitter})`);
 		return new SessionFileWatcher(uriTransformer, emitter, this.logService, this.environmentService);
 	}
 
@@ -68,6 +80,8 @@ class SessionFileWatcher extends AbstractSessionFileWatcher {
 
 	override watch(req: number, resource: URI, opts: IWatchOptions): IDisposable {
 		if (opts.recursive) {
+			consoleObservableLogger.debug(`>>> Entering watch(req=${req},resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting watch(req=${req},resource=${resource},opts=${opts})`);
 			throw createFileSystemProviderError('Recursive file watching is not supported from main process for performance reasons.', FileSystemProviderErrorCode.Unavailable);
 		}
 

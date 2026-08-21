@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createDecorator } from '../../../instantiation/common/instantiation.js';
 import { ILogService } from '../../../log/common/log.js';
 import { IByokLmBridgeRegistry } from '../byokLmBridgeRegistry.js';
@@ -104,7 +105,9 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 	}
 
 	protected createState(): ByokLmProxyState {
+		consoleObservableLogger.debug('>>> Entering createState()');
 		// No per-bind state — the bridge is resolved from the registry per request.
+		consoleObservableLogger.debug('<<< Exiting createState()');
 		return undefined;
 	}
 
@@ -117,40 +120,53 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 			nonce: runtime.nonce,
 			providerBaseUrl: (vendor: string) => `${runtime.baseUrl}${VENDOR_PATH_PREFIX}${encodeURIComponent(vendor)}`,
 			dispose: () => {
+				consoleObservableLogger.debug('>>> Entering start()');
 				if (disposed) {
 					return;
 				}
 				disposed = true;
+				consoleObservableLogger.debug(`start(): disposed → ${disposed}`);
 				release();
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting start()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			},
 		};
 	}
 
 	/** Emit the base's fallback failure using the OpenAI error envelope. */
 	protected override writeInternalError(res: http.ServerResponse): void {
+		consoleObservableLogger.debug(`>>> Entering writeInternalError(res=${res})`);
 		this._writeJsonError(res, 500, 'Internal proxy error');
+		consoleObservableLogger.debug(`<<< Exiting writeInternalError(res=${res})`);
 	}
 
 	protected override async handleRequest(req: http.IncomingMessage, res: http.ServerResponse, runtime: ILoopbackProxyRuntime<ByokLmProxyState>): Promise<void> {
 		const method = req.method ?? 'GET';
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): method → ${method}`);
 		const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): pathname → ${pathname}`);
 		this._logService.trace(`[${PROXY_USER_FACING_NAME}] ${method} ${pathname}`);
 
 		if (method === 'GET' && pathname === '/') {
+			consoleObservableLogger.debug(`>>> Entering handleRequest(req=${req},res=${res},runtime=${runtime})`);
 			res.writeHead(200, { 'Content-Type': 'text/plain' });
 			res.end('ok');
+			consoleObservableLogger.debug(`<<< Exiting handleRequest(req=${req},res=${res},runtime=${runtime})`);
 			return;
 		}
 
 		// Inbound requests carry `Bearer <nonce>.<sessionId>`; the runtime is
 		// handed `<nonce>.<sessionId>` at session launch.
 		const auth = parseProxyBearer(req.headers, runtime.nonce);
+		consoleObservableLogger.warn(`handleRequest(req=${req},res=${res},runtime=${runtime}): auth → ${auth}`);
 		if (!auth.valid || !auth.sessionId) {
 			this._writeJsonError(res, 401, 'Invalid authentication', 'authentication_error');
 			return;
 		}
 
 		const vendor = this._parseVendorFromResponsesPath(pathname);
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): vendor → ${vendor}`);
 		if (method === 'POST' && vendor !== undefined) {
 			await this._handleResponses(req, res, runtime, vendor);
 			return;
@@ -164,9 +180,13 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 	 */
 	private _parseVendorFromResponsesPath(pathname: string): string | undefined {
 		if (!pathname.startsWith(VENDOR_PATH_PREFIX) || !pathname.endsWith(RESPONSES_SUFFIX)) {
+			consoleObservableLogger.debug(`>>> Entering _parseVendorFromResponsesPath(pathname=${pathname})`);
+			consoleObservableLogger.error(`Exception in _parseVendorFromResponsesPath(pathname=${pathname}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _parseVendorFromResponsesPath(pathname=${pathname})`);
 			return undefined;
 		}
 		const vendorSegment = pathname.slice(VENDOR_PATH_PREFIX.length, pathname.length - RESPONSES_SUFFIX.length);
+		consoleObservableLogger.debug(`_parseVendorFromResponsesPath(pathname=${pathname}): vendorSegment → ${vendorSegment}`);
 		if (!vendorSegment) {
 			return undefined;
 		}
@@ -189,9 +209,13 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 		let body: IResponsesRequest;
 		try {
 			const raw = await readProxyRequestBody(req);
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): raw → ${raw}`);
 			body = JSON.parse(raw) as IResponsesRequest;
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor})`);
 			this._writeJsonError(res, 400, `Invalid request body: ${err instanceof Error ? err.message : String(err)}`, 'invalid_request_error');
+			consoleObservableLogger.error(`Exception in _handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor})`);
 			return;
 		}
 
@@ -200,11 +224,13 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 			bridgeRequest = responsesRequestToBridge(vendor, body);
 		} catch (err) {
 			const message = err instanceof ResponsesTranslationError ? err.message : String(err);
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): bridgeRequest → ${bridgeRequest}`);
 			this._writeJsonError(res, 400, message, 'invalid_request_error');
 			return;
 		}
 
 		const connection = this._bridgeRegistry.getServingConnection();
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): connection → ${connection}`);
 		if (!connection) {
 			this._writeJsonError(res, 503, 'No renderer connection available to service BYOK models', 'api_error');
 			return;
@@ -217,13 +243,17 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 		const entry: IProxyInFlight = { ac: new AbortController(), res, clientGone: false };
 		runtime.inFlight.add(entry);
 		const onClose = () => {
+			consoleObservableLogger.debug('>>> Entering onClose()');
 			entry.clientGone = true;
 			entry.ac.abort();
+			consoleObservableLogger.debug(`onClose(): entry.clientGone → ${entry.clientGone}`);
 		};
 		res.on('close', onClose);
 
+		consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): entry.clientGone → ${entry.clientGone}`);
 		try {
 			const result = await connection.chat(bridgeRequest);
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): result → ${result}`);
 			if (entry.ac.signal.aborted || res.writableEnded) {
 				return;
 			}
@@ -250,6 +280,7 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 				return;
 			}
 			const message = err instanceof Error ? err.message : String(err);
+			consoleObservableLogger.debug(`_handleResponses(req=${req},res=${res},runtime=${runtime},vendor=${vendor}): message → ${message}`);
 			if (!res.headersSent) {
 				this._writeJsonError(res, 502, message, 'api_error');
 			} else {
@@ -263,6 +294,8 @@ export class ByokLmProxyService extends LoopbackProxyServer<ByokLmProxyState> im
 
 	private _writeJsonError(res: http.ServerResponse, status: number, message: string, type = 'api_error'): void {
 		if (res.headersSent || res.writableEnded) {
+			consoleObservableLogger.debug(`>>> Entering _writeJsonError(res=${res},status=${status},message=${message},type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting _writeJsonError(res=${res},status=${status},message=${message},type=${type})`);
 			return;
 		}
 		res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -285,6 +318,8 @@ export class NullByokLmProxyService implements IByokLmProxyService {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// No-op: the null proxy never binds a socket, so there is nothing to close.
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

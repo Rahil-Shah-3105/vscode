@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,16 +66,22 @@ export class MirrorTextModel implements IMirrorTextModel {
 	private _cachedTextValue: string | null;
 
 	constructor(uri: URI, lines: string[], eol: string, versionId: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},lines=${lines},eol=${eol},versionId=${versionId})`);
 		this._uri = uri;
 		this._lines = lines;
 		this._eol = eol;
+		consoleObservableLogger.debug(`constructor(uri=${uri},lines=${lines},eol=${eol},versionId=${versionId}): this._uri → ${this._uri}`);
 		this._versionId = versionId;
 		this._lineStarts = null;
+		consoleObservableLogger.debug(`constructor(uri=${uri},lines=${lines},eol=${eol},versionId=${versionId}): this._lines → ${this._lines}`);
+		consoleObservableLogger.debug(`constructor(uri=${uri},lines=${lines},eol=${eol},versionId=${versionId}): this._eol → ${this._eol}`);
 		this._cachedTextValue = null;
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._lines.length = 0;
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	get version(): number {
@@ -83,6 +90,8 @@ export class MirrorTextModel implements IMirrorTextModel {
 
 	getText(): string {
 		if (this._cachedTextValue === null) {
+			consoleObservableLogger.debug('>>> Entering getText()');
+			consoleObservableLogger.debug('<<< Exiting getText()');
 			this._cachedTextValue = this._lines.join(this._eol);
 		}
 		return this._cachedTextValue;
@@ -90,10 +99,13 @@ export class MirrorTextModel implements IMirrorTextModel {
 
 	onEvents(e: IModelChangedEvent): void {
 		if (e.eol && e.eol !== this._eol) {
+			consoleObservableLogger.debug(`>>> Entering onEvents(e=${e})`);
 			this._eol = e.eol;
 			this._lineStarts = null;
+			consoleObservableLogger.debug(`onEvents(e=${e}): this._eol → ${this._eol}`);
 		}
 
+		consoleObservableLogger.debug(`onEvents(e=${e}): this._lineStarts → ${this._lineStarts}`);
 		// Update my lines
 		const changes = e.changes;
 		for (const change of changes) {
@@ -103,10 +115,12 @@ export class MirrorTextModel implements IMirrorTextModel {
 
 		this._versionId = e.versionId;
 		this._cachedTextValue = null;
+		consoleObservableLogger.debug(`onEvents(e=${e}): this._versionId → ${this._versionId}`);
 	}
 
 	protected _ensureLineStarts(): void {
 		if (!this._lineStarts) {
+			consoleObservableLogger.debug('>>> Entering _ensureLineStarts()');
 			const eolLength = this._eol.length;
 			const linesLength = this._lines.length;
 			const lineStartValues = new Uint32Array(linesLength);
@@ -114,6 +128,7 @@ export class MirrorTextModel implements IMirrorTextModel {
 				lineStartValues[i] = this._lines[i].length + eolLength;
 			}
 			this._lineStarts = new PrefixSumComputer(lineStartValues);
+			consoleObservableLogger.debug(`_ensureLineStarts(): lineStartValues → ${lineStartValues}`);
 		}
 	}
 
@@ -123,14 +138,17 @@ export class MirrorTextModel implements IMirrorTextModel {
 	private _setLineText(lineIndex: number, newValue: string): void {
 		this._lines[lineIndex] = newValue;
 		if (this._lineStarts) {
+			consoleObservableLogger.debug(`>>> Entering _setLineText(lineIndex=${lineIndex},newValue=${newValue})`);
 			// update prefix sum
 			this._lineStarts.setValue(lineIndex, this._lines[lineIndex].length + this._eol.length);
+			consoleObservableLogger.debug(`<<< Exiting _setLineText(lineIndex=${lineIndex},newValue=${newValue})`);
 		}
 	}
 
 	private _acceptDeleteRange(range: IRange): void {
 
 		if (range.startLineNumber === range.endLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering _acceptDeleteRange(range=${range})`);
 			if (range.startColumn === range.endColumn) {
 				// Nothing to delete
 				return;
@@ -140,6 +158,7 @@ export class MirrorTextModel implements IMirrorTextModel {
 				this._lines[range.startLineNumber - 1].substring(0, range.startColumn - 1)
 				+ this._lines[range.startLineNumber - 1].substring(range.endColumn - 1)
 			);
+			consoleObservableLogger.debug(`<<< Exiting _acceptDeleteRange(range=${range})`);
 			return;
 		}
 
@@ -159,10 +178,13 @@ export class MirrorTextModel implements IMirrorTextModel {
 
 	private _acceptInsertText(position: Position, insertText: string): void {
 		if (insertText.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _acceptInsertText(position=${position},insertText=${insertText})`);
 			// Nothing to insert
+			consoleObservableLogger.debug(`<<< Exiting _acceptInsertText(position=${position},insertText=${insertText})`);
 			return;
 		}
 		const insertLines = splitLines(insertText);
+		consoleObservableLogger.debug(`_acceptInsertText(position=${position},insertText=${insertText}): insertLines → ${insertLines}`);
 		if (insertLines.length === 1) {
 			// Inserting text on one line
 			this._setLineText(position.lineNumber - 1,
@@ -184,6 +206,7 @@ export class MirrorTextModel implements IMirrorTextModel {
 
 		// Insert new lines & store lengths
 		const newLengths = new Uint32Array(insertLines.length - 1);
+		consoleObservableLogger.debug(`_acceptInsertText(position=${position},insertText=${insertText}): newLengths → ${newLengths}`);
 		for (let i = 1; i < insertLines.length; i++) {
 			this._lines.splice(position.lineNumber + i - 1, 0, insertLines[i]);
 			newLengths[i - 1] = insertLines[i].length + this._eol.length;

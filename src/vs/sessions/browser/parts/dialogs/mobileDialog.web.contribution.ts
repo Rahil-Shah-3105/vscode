@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,8 +53,10 @@ export class MobileDialogHandlerContribution extends Disposable implements IWork
 
 	private async processDialogs(): Promise<void> {
 		while (this.model.dialogs.length) {
+			consoleObservableLogger.debug('>>> Entering processDialogs()');
 			this.currentDialog = this.model.dialogs[0];
 
+			consoleObservableLogger.debug(`processDialogs(): this.currentDialog → ${this.currentDialog}`);
 			let result: IDialogResult | Error | undefined = undefined;
 			try {
 				if (this.currentDialog.args.confirmArgs) {
@@ -67,6 +70,7 @@ export class MobileDialogHandlerContribution extends Disposable implements IWork
 					result = await this.impl.value.prompt(args.prompt);
 				} else {
 					const aboutDialogDetails = createBrowserAboutDialogDetails(this.productService);
+					consoleObservableLogger.debug(`processDialogs(): aboutDialogDetails → ${aboutDialogDetails}`);
 					await this.impl.value.about(aboutDialogDetails.title, aboutDialogDetails.details, aboutDialogDetails.detailsToCopy);
 				}
 			} catch (error) {
@@ -75,6 +79,7 @@ export class MobileDialogHandlerContribution extends Disposable implements IWork
 
 			this.currentDialog.close(result);
 			this.currentDialog = undefined;
+			consoleObservableLogger.debug('<<< Exiting processDialogs()');
 		}
 	}
 }

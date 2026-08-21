@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import TypeScriptServiceClientHost from '../typeScriptServiceClientHost';
+const logger = new Logger();
 import { Lazy } from '../utils/lazy';
 import { Command } from './commandManager';
 
@@ -15,6 +16,8 @@ export class OpenTsServerLogCommand implements Command {
 	) { }
 
 	public execute() {
+		logger.debug('>>> Entering execute()');
 		this.lazyClientHost.value.serviceClient.openTsServerLogFile();
+		logger.debug('<<< Exiting execute()');
 	}
 }

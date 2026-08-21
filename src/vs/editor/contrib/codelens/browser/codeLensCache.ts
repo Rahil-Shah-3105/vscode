@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,8 @@ export class CodeLensCache implements ICodeLensCache {
 
 	private readonly _fakeProvider = new class implements CodeLensProvider {
 		provideCodeLenses(): CodeLensList {
+			consoleObservableLogger.debug('>>> Entering provideCodeLenses()');
+			consoleObservableLogger.debug('<<< Exiting provideCodeLenses()');
 			throw new Error('not supported');
 		}
 	};
@@ -50,18 +53,23 @@ export class CodeLensCache implements ICodeLensCache {
 	private readonly _cache = new LRUCache<string, CacheItem>(20, 0.75);
 
 	constructor(@IStorageService storageService: IStorageService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 
 		// remove old data
 		const oldkey = 'codelens/cache';
+		consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): oldkey → ${oldkey}`);
 		runWhenWindowIdle(mainWindow, () => storageService.remove(oldkey, StorageScope.WORKSPACE));
 
 		// restore lens data on start
 		const key = 'codelens/cache2';
+		consoleObservableLogger.warn(`constructor(IStorageService=${IStorageService}): key → ${key}`);
 		const raw = storageService.get(key, StorageScope.WORKSPACE, '{}');
+		consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): raw → ${raw}`);
 		this._deserialize(raw);
 
 		// store lens data on shutdown
 		const onWillSaveStateBecauseOfShutdown = Event.filter(storageService.onWillSaveState, e => e.reason === WillSaveStateReason.SHUTDOWN);
+		consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): onWillSaveStateBecauseOfShutdown → ${onWillSaveStateBecauseOfShutdown}`);
 		Event.once(onWillSaveStateBecauseOfShutdown)(e => {
 			storageService.store(key, this._serialize(), StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		});
@@ -71,25 +79,32 @@ export class CodeLensCache implements ICodeLensCache {
 		// create a copy of the model that is without command-ids
 		// but with comand-labels
 		const copyItems = data.lenses.map((item): CodeLens => {
+			consoleObservableLogger.debug(`>>> Entering put(model=${model},data=${data})`);
 			return {
 				range: item.symbol.range,
 				command: item.symbol.command && { id: '', title: item.symbol.command?.title },
 			};
 		});
 		const copyModel = new CodeLensModel();
+		consoleObservableLogger.debug(`put(model=${model},data=${data}): copyModel → ${copyModel}`);
 		copyModel.add({ lenses: copyItems }, this._fakeProvider);
 
 		const item = new CacheItem(model.getLineCount(), copyModel);
 		this._cache.set(model.uri.toString(), item);
+		consoleObservableLogger.debug(`put(model=${model},data=${data}): item → ${item}`);
 	}
 
 	get(model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering get(model=${model})`);
 		const item = this._cache.get(model.uri.toString());
+		consoleObservableLogger.debug(`get(model=${model}): item → ${item}`);
 		return item && item.lineCount === model.getLineCount() ? item.data : undefined;
 	}
 
 	delete(model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering delete(model=${model})`);
 		this._cache.delete(model.uri.toString());
+		consoleObservableLogger.debug(`<<< Exiting delete(model=${model})`);
 	}
 
 	// --- persistence
@@ -97,8 +112,10 @@ export class CodeLensCache implements ICodeLensCache {
 	private _serialize(): string {
 		const data: Record<string, ISerializedCacheData> = Object.create(null);
 		for (const [key, value] of this._cache) {
+			consoleObservableLogger.debug('>>> Entering _serialize()');
 			const lines = new Set<number>();
 			for (const d of value.data.lenses) {
+				consoleObservableLogger.debug(`_serialize(): lines → ${lines}`);
 				lines.add(d.symbol.range.startLineNumber);
 			}
 			data[key] = {
@@ -113,6 +130,7 @@ export class CodeLensCache implements ICodeLensCache {
 		try {
 			const data: Record<string, ISerializedCacheData> = JSON.parse(raw);
 			for (const key in data) {
+				consoleObservableLogger.debug(`>>> Entering _deserialize(raw=${raw})`);
 				const element = data[key];
 				const lenses: CodeLens[] = [];
 				for (const line of element.lines) {
@@ -120,12 +138,15 @@ export class CodeLensCache implements ICodeLensCache {
 				}
 
 				const model = new CodeLensModel();
+				consoleObservableLogger.debug(`_deserialize(raw=${raw}): model → ${model}`);
 				model.add({ lenses }, this._fakeProvider);
+				consoleObservableLogger.debug(`<<< Exiting _deserialize(raw=${raw})`);
 				this._cache.set(key, new CacheItem(element.lineCount, model));
 			}
 		} catch {
 			// ignore...
 		}
+	consoleObservableLogger.debug(`<<< Exiting constructor(IStorageService=${IStorageService})`);
 	}
 }
 

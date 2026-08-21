@@ -9,6 +9,7 @@ import { LRUCache } from '../../../../base/common/map.js';
 import { Schemas } from '../../../../base/common/network.js';
 import { IProcessEnvironment } from '../../../../base/common/platform.js';
 import * as Types from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI as uri } from '../../../../base/common/uri.js';
 import { ICodeEditor, isCodeEditor, isDiffEditor } from '../../../../editor/browser/editorBrowser.js';
 import { localize } from '../../../../nls.js';
@@ -54,6 +55,7 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 		super({
 			getFolderUri: (folderName: string): uri | undefined => {
 				const folder = workspaceContextService.getWorkspace().folders.filter(f => f.name === folderName).pop();
+				consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): folder → ${folder}`);
 				return folder ? folder.uri : undefined;
 			},
 			getWorkspaceFolderCount: (): number => {
@@ -84,9 +86,11 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 					filterByScheme: [Schemas.file, Schemas.vscodeUserData, this.pathService.defaultUriScheme]
 				});
 				if (!fileResource) {
+					consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): fileResource → ${fileResource}`);
 					return undefined;
 				}
 				const wsFolder = workspaceContextService.getWorkspaceFolder(fileResource);
+				consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): wsFolder → ${wsFolder}`);
 				if (!wsFolder) {
 					return undefined;
 				}
@@ -101,12 +105,16 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 					activeControl = activeTextEditorControl;
 				} else if (isDiffEditor(activeTextEditorControl)) {
 					const original = activeTextEditorControl.getOriginalEditor();
+					consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): original → ${original}`);
 					const modified = activeTextEditorControl.getModifiedEditor();
+					consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): modified → ${modified}`);
 					activeControl = original.hasWidgetFocus() ? original : modified;
 				}
 
 				const activeModel = activeControl?.getModel();
+				consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): activeModel → ${activeModel}`);
 				const activeSelection = activeControl?.getSelection();
+				consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): activeSelection → ${activeSelection}`);
 				if (activeModel && activeSelection) {
 					return activeModel.getValueInRange(activeSelection);
 				}
@@ -125,8 +133,10 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 			},
 			getColumnNumber: (): string | undefined => {
 				const activeTextEditorControl = editorService.activeTextEditorControl;
+				consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): activeTextEditorControl → ${activeTextEditorControl}`);
 				if (isCodeEditor(activeTextEditorControl)) {
 					const selection = activeTextEditorControl.getSelection();
+					consoleObservableLogger.debug(`constructor(context=${context},envVariablesPromise=${envVariablesPromise},editorService=${editorService},configurationService=${configurationService},commandService=${commandService},workspaceContextService=${workspaceContextService},quickInputService=${quickInputService},labelService=${labelService},pathService=${pathService},extensionService=${extensionService},storageService=${storageService}): selection → ${selection}`);
 					if (selection) {
 						const columnNumber = selection.positionColumn;
 						return String(columnNumber);
@@ -145,10 +155,14 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 
 	override async resolveWithInteractionReplace(folder: IWorkspaceFolderData | undefined, config: unknown, section?: string, variables?: IStringDictionary<string>, target?: ConfigurationTarget): Promise<unknown> {
 		const parsed = ConfigurationResolverExpression.parse(config);
+		consoleObservableLogger.debug(`resolveWithInteractionReplace(folder=${folder},config=${config},section=${section},variables=${variables},target=${target}): parsed → ${parsed}`);
 		const resolved = await this.resolveWithInteraction(folder, parsed, section, variables, target);
+		consoleObservableLogger.debug(`resolveWithInteractionReplace(folder=${folder},config=${config},section=${section},variables=${variables},target=${target}): resolved → ${resolved}`);
 
 		// Skip if input variable was canceled
 		if (resolved === undefined) {
+			consoleObservableLogger.debug(`>>> Entering resolveWithInteractionReplace(folder=${folder},config=${config},section=${section},variables=${variables},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveWithInteractionReplace(folder=${folder},config=${config},section=${section},variables=${variables},target=${target})`);
 			return undefined;
 		}
 
@@ -157,15 +171,19 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 
 	override async resolveWithInteraction(folder: IWorkspaceFolderData | undefined, config: unknown, section?: string, variableToCommandMap?: IStringDictionary<string>, target?: ConfigurationTarget): Promise<Map<string, string> | undefined> {
 		const expr = ConfigurationResolverExpression.parse(config);
+		consoleObservableLogger.debug(`resolveWithInteraction(folder=${folder},config=${config},section=${section},variableToCommandMap=${variableToCommandMap},target=${target}): expr → ${expr}`);
 
 		// Get values for input variables from UI
 		for (const variable of expr.unresolved()) {
+			consoleObservableLogger.debug(`>>> Entering resolveWithInteraction(folder=${folder},config=${config},section=${section},variableToCommandMap=${variableToCommandMap},target=${target})`);
 			let result: IResolvedValue | undefined;
 
 			// Command
 			if (variable.name === 'command') {
 				const commandId = (variableToCommandMap ? variableToCommandMap[variable.arg!] : undefined) || variable.arg!;
+				consoleObservableLogger.debug(`resolveWithInteraction(folder=${folder},config=${config},section=${section},variableToCommandMap=${variableToCommandMap},target=${target}): commandId → ${commandId}`);
 				const value = await this.commandService.executeCommand(commandId, expr.toObject());
+				consoleObservableLogger.debug(`resolveWithInteraction(folder=${folder},config=${config},section=${section},variableToCommandMap=${variableToCommandMap},target=${target}): value → ${value}`);
 				if (!Types.isUndefinedOrNull(value)) {
 					if (typeof value !== 'string') {
 						throw new VariableError(VariableKind.Command, localize('commandVariable.noStringType', "Cannot substitute command variable '{0}' because command did not return a result of type string.", commandId));
@@ -184,6 +202,7 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 			else {
 				// Fallback to parent evaluation
 				const resolvedValue = await this.evaluateSingleVariable(variable, folder?.uri);
+				consoleObservableLogger.debug(`resolveWithInteraction(folder=${folder},config=${config},section=${section},variableToCommandMap=${variableToCommandMap},target=${target}): resolvedValue → ${resolvedValue}`);
 				if (resolvedValue === undefined) {
 					// Not something we can handle
 					continue;
@@ -196,6 +215,7 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 				return undefined;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting resolveWithInteraction(folder=${folder},config=${config},section=${section},variableToCommandMap=${variableToCommandMap},target=${target})`);
 			expr.resolve(variable, result);
 		}
 
@@ -204,6 +224,8 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 
 	private async resolveInputs(folder: IWorkspaceFolderData | undefined, section: string, target?: ConfigurationTarget): Promise<ConfiguredInput[] | undefined> {
 		if (!section) {
+			consoleObservableLogger.debug(`>>> Entering resolveInputs(folder=${folder},section=${section},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveInputs(folder=${folder},section=${section},target=${target})`);
 			return undefined;
 		}
 
@@ -211,6 +233,7 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 		let inputs: ConfiguredInput[] | undefined;
 		const overrides: IConfigurationOverrides = folder ? { resource: folder.uri } : {};
 		const result = this.configurationService.inspect<{ inputs?: ConfiguredInput[] }>(section, overrides);
+		consoleObservableLogger.debug(`resolveInputs(folder=${folder},section=${section},target=${target}): result → ${result}`);
 
 		if (result) {
 			switch (target) {
@@ -237,35 +260,49 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 
 	private readInputLru(): LRUCache<string, string> {
 		const contents = this.storageService.get(LAST_INPUT_STORAGE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`readInputLru(): contents → ${contents}`);
 		const lru = new LRUCache<string, string>(LAST_INPUT_CACHE_SIZE);
+		consoleObservableLogger.debug(`readInputLru(): lru → ${lru}`);
 		try {
 			if (contents) {
+				consoleObservableLogger.debug('>>> Entering readInputLru()'); const _start = Date.now();
+				consoleObservableLogger.error('Exception in readInputLru()');
+				consoleObservableLogger.debug('<<< Exiting readInputLru()');
 				lru.fromJSON(JSON.parse(contents));
 			}
 		} catch {
 			// ignored
 		}
 
+		consoleObservableLogger.info(`readInputLru(): API call took ${Date.now() - _start} ms`);
 		return lru;
 	}
 
 	private storeInputLru(lru: LRUCache<string, string>): void {
+		consoleObservableLogger.debug(`>>> Entering storeInputLru(lru=${lru})`);
 		this.storageService.store(LAST_INPUT_STORAGE_KEY, JSON.stringify(lru.toJSON()), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting storeInputLru(lru=${lru})`);
 	}
 
 	private async showUserInput(section: string, variable: string, inputInfos: ConfiguredInput[] | undefined, variableToCommandMap?: IStringDictionary<string>): Promise<IResolvedValue | undefined> {
 		if (!inputInfos) {
+			consoleObservableLogger.debug(`>>> Entering showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap})`);
+			consoleObservableLogger.debug(`<<< Exiting showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap})`);
 			throw new VariableError(VariableKind.Input, localize('inputVariable.noInputSection', "Variable '{0}' must be defined in an '{1}' section of the debug or task configuration.", variable, 'inputs'));
 		}
 
 		// Find info for the given input variable
 		const info = inputInfos.filter(item => item.id === variable).pop();
+		consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): info → ${info}`);
 		if (info) {
 			const missingAttribute = (attrName: string) => {
+				consoleObservableLogger.debug(`>>> Entering missingAttribute(attrName=${attrName})`);
+				consoleObservableLogger.debug(`<<< Exiting missingAttribute(attrName=${attrName})`);
 				throw new VariableError(VariableKind.Input, localize('inputVariable.missingAttribute', "Input variable '{0}' is of type '{1}' and must include '{2}'.", variable, info.type, attrName));
 			};
 
 			const defaultValueMap = this.readInputLru();
+			consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): defaultValueMap → ${defaultValueMap}`);
 			const defaultValueKey = `${section}.${variable}`;
 			const previousPickedValue = defaultValueMap.get(defaultValueKey);
 
@@ -273,10 +310,12 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 				case 'promptString': {
 					if (!Types.isString(info.description)) {
 						missingAttribute('description');
+						consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): previousPickedValue → ${previousPickedValue}`);
 					}
 					const inputOptions: IInputOptions = { prompt: info.description, ignoreFocusLost: true, value: variableToCommandMap?.[`input:${variable}`] ?? previousPickedValue ?? info.default };
 					if (info.password) {
 						inputOptions.password = info.password;
+						consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): inputOptions.password → ${inputOptions.password}`);
 					}
 					return this.userInputAccessQueue.queue(() => this.quickInputService.input(inputOptions)).then(resolvedInput => {
 						if (typeof resolvedInput === 'string' && !info.password) {
@@ -305,8 +344,10 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 					}
 					const picks = new Array<PickStringItem>();
 					for (const pickOption of info.options) {
+						consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): picks → ${picks}`);
 						const value = Types.isString(pickOption) ? pickOption : pickOption.value;
 						const label = Types.isString(pickOption) ? undefined : pickOption.label;
+						consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): label → ${label}`);
 
 						const item: PickStringItem = {
 							label: label ? `${label}: ${value}` : value,
@@ -328,6 +369,7 @@ export abstract class BaseConfigurationResolverService extends AbstractVariableR
 					return this.userInputAccessQueue.queue(() => this.quickInputService.pick(picks, pickOptions, undefined)).then(resolvedInput => {
 						if (resolvedInput) {
 							const value = (resolvedInput as PickStringItem).value;
+							consoleObservableLogger.debug(`showUserInput(section=${section},variable=${variable},inputInfos=${inputInfos},variableToCommandMap=${variableToCommandMap}): value → ${value}`);
 							this.storeInputLru(defaultValueMap.set(defaultValueKey, value));
 							return { value, input: info };
 						}

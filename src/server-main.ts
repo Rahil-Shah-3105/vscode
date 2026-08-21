@@ -17,6 +17,7 @@ import { bootstrapESM } from './bootstrap-esm.js';
 import { resolveNLSConfiguration } from './vs/base/node/nls.js';
 import { product } from './bootstrap-meta.js';
 import * as perf from './vs/base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INLSConfiguration } from './vs/nls.js';
 import { IServerAPI } from './vs/server/node/remoteExtensionHostAgentServer.js';
 
@@ -55,10 +56,12 @@ if (shouldSpawnCli) {
 	let _remoteExtensionHostAgentServer: IServerAPI | null = null;
 	let _remoteExtensionHostAgentServerPromise: Promise<IServerAPI> | null = null;
 	const getRemoteExtensionHostAgentServer = () => {
+		consoleObservableLogger.debug('>>> Entering getRemoteExtensionHostAgentServer()');
 		if (!_remoteExtensionHostAgentServerPromise) {
 			_remoteExtensionHostAgentServerPromise = loadCode(nlsConfiguration).then(async (mod) => {
 				const server = await mod.createServer(address);
 				_remoteExtensionHostAgentServer = server;
+		consoleObservableLogger.debug('<<< Exiting getRemoteExtensionHostAgentServer()');
 				return server;
 			});
 		}
@@ -76,6 +79,8 @@ if (shouldSpawnCli) {
 				const accept = await prompt(product.serverLicensePrompt);
 				if (!accept) {
 					process.exit(1);
+					consoleObservableLogger.debug(`>>> Entering prompt(question=${question})`);
+					consoleObservableLogger.debug(`<<< Exiting prompt(question=${question})`);
 				}
 			} catch (e) {
 				console.log(e);
@@ -122,9 +127,11 @@ if (shouldSpawnCli) {
 		if (typeof nodeListenOptions.port === 'number' && parsedArgs['print-ip-address']) {
 			const ifaces = os.networkInterfaces();
 			Object.keys(ifaces).forEach(function (ifname) {
+				consoleObservableLogger.debug('>>> Entering forEach()');
 				ifaces[ifname]?.forEach(function (iface) {
 					if (!iface.internal && iface.family === 'IPv4') {
 						output += `IP Address: ${iface.address}\n`;
+						consoleObservableLogger.debug('<<< Exiting forEach()');
 					}
 				});
 			});
@@ -152,12 +159,16 @@ if (shouldSpawnCli) {
 			_remoteExtensionHostAgentServer.dispose();
 		}
 	});
+	consoleObservableLogger.debug(`>>> Entering parsePort(host=${host},strPort=${strPort})`);
+	consoleObservableLogger.debug(`<<< Exiting parsePort(host=${host},strPort=${strPort})`);
 }
 
 function sanitizeStringArg(val: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering sanitizeStringArg(val=${val})`);
 	if (Array.isArray(val)) { // if an argument is passed multiple times, minimist creates an array
 		val = val.pop(); // take the last item
 	}
+	consoleObservableLogger.debug(`sanitizeStringArg(val=${val}): val → ${val}`);
 	return typeof val === 'string' ? val : undefined;
 }
 
@@ -175,6 +186,8 @@ function sanitizeStringArg(val: unknown): string | undefined {
  */
 function installServerProcessExitDiagnostics(): void {
 	if (!process.env['VSCODE_SERVER_EXIT_DIAGNOSTICS']) {
+		consoleObservableLogger.debug('>>> Entering installServerProcessExitDiagnostics()');
+		consoleObservableLogger.error('Exception in installServerProcessExitDiagnostics():', (err as Error).message, err);
 		return;
 	}
 
@@ -188,7 +201,9 @@ function installServerProcessExitDiagnostics(): void {
 	// `fs.appendFileSync` survives teardown. We target the server's `--logsPath`
 	// directory because it is captured as a smoke test artifact.
 	const logsPath = sanitizeStringArg(parsedArgs['logsPath']) || os.tmpdir();
+	consoleObservableLogger.debug(`installServerProcessExitDiagnostics(): logsPath → ${logsPath}`);
 	const diagnosticsFile = path.join(logsPath, 'server-exit-diagnostics.log');
+	consoleObservableLogger.debug(`installServerProcessExitDiagnostics(): diagnosticsFile → ${diagnosticsFile}`);
 	try {
 		fs.mkdirSync(logsPath, { recursive: true });
 	} catch {
@@ -207,6 +222,7 @@ function installServerProcessExitDiagnostics(): void {
 	// off after the first failure, and attach an `error` handler so async pipe
 	// errors are swallowed rather than crashing the process.
 	let mirrorToStderr = true;
+	consoleObservableLogger.debug(`installServerProcessExitDiagnostics(): mirrorToStderr → ${mirrorToStderr}`);
 	try {
 		process.stderr.on('error', () => { mirrorToStderr = false; });
 	} catch {
@@ -214,30 +230,40 @@ function installServerProcessExitDiagnostics(): void {
 	}
 
 	const log = (message: string) => {
+		consoleObservableLogger.debug(`>>> Entering log(message=${message})`);
 		const line = `[server-exit-diagnostics][${new Date().toISOString()}][pid:${process.pid}][+${Date.now() - startTime}ms] ${message}`;
 		try {
+			consoleObservableLogger.debug(`log(message=${message}): line → ${line}`);
 			fs.appendFileSync(diagnosticsFile, `${line}\n`);
 		} catch {
 			// ignore logging failures while the process is tearing down
 		}
 		if (mirrorToStderr) {
+			consoleObservableLogger.error(`Exception in log(message=${message}): (no error binding)`);
 			try {
 				process.stderr.write(`${line}\n`);
 			} catch {
 				// Broken pipe during teardown: stop mirroring so we can never
 				// throw (and thus loop) on subsequent diagnostics.
 				mirrorToStderr = false;
+				consoleObservableLogger.debug(`<<< Exiting log(message=${message})`);
 			}
 		}
 	};
 
 	const describeState = (): string => {
+		consoleObservableLogger.debug('>>> Entering describeState()');
 		try {
 			const processWithResources = process as NodeJS.Process & { getActiveResourcesInfo?(): string[] };
+			consoleObservableLogger.debug(`describeState(): processWithResources → ${processWithResources}`);
 			const activeResources = processWithResources.getActiveResourcesInfo?.() ?? [];
+			consoleObservableLogger.debug(`describeState(): activeResources → ${activeResources}`);
 			const memory = process.memoryUsage();
+			consoleObservableLogger.debug(`describeState(): memory → ${memory}`);
 			return `uptime=${process.uptime().toFixed(3)}s rss=${Math.round(memory.rss / 1024 / 1024)}MB activeResources=[${activeResources.join(', ')}]`;
 		} catch (err) {
+			consoleObservableLogger.error('Exception in describeState():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting describeState()');
 			return `(failed to collect process state: ${err})`;
 		}
 	};
@@ -254,6 +280,7 @@ function installServerProcessExitDiagnostics(): void {
 	// if logging an exception were to itself throw (and get promoted to another
 	// uncaught exception), we must not recurse into this handler forever.
 	let handlingUncaughtException = false;
+	consoleObservableLogger.debug(`installServerProcessExitDiagnostics(): handlingUncaughtException → ${handlingUncaughtException}`);
 	process.on('uncaughtExceptionMonitor', (err, origin) => {
 		if (handlingUncaughtException) {
 			return;
@@ -298,6 +325,9 @@ async function parsePort(host: string | undefined, strPort: string | undefined):
 		} else if (range = parseRange(strPort)) {
 			const port = await findFreePort(host, range.start, range.end);
 			if (port !== undefined) {
+				consoleObservableLogger.debug(`>>> Entering parseRange(strRange=${strRange})`);
+				consoleObservableLogger.debug(`>>> Entering findFreePort(host=${host},start=${start},end=${end})`);
+				consoleObservableLogger.debug(`<<< Exiting findFreePort(host=${host},start=${start},end=${end})`);
 				return port;
 			}
 			// Remote-SSH extension relies on this exact port error message, treat as an API
@@ -329,8 +359,11 @@ function parseRange(strRange: string): { start: number; end: number } | undefine
  */
 async function findFreePort(host: string | undefined, start: number, end: number): Promise<number | undefined> {
 	const testPort = (port: number) => {
+		consoleObservableLogger.debug(`>>> Entering findFreePort(host=${host},start=${start},end=${end})`);
 		return new Promise((resolve) => {
+		consoleObservableLogger.debug(`>>> Entering testPort(port=${port})`);
 			const server = http.createServer();
+			consoleObservableLogger.debug(`<<< Exiting testPort(port=${port})`);
 			server.listen(port, host, () => {
 				server.close();
 				resolve(true);
@@ -344,10 +377,12 @@ async function findFreePort(host: string | undefined, start: number, end: number
 			return port;
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting findFreePort(host=${host},start=${start},end=${end})`);
 	return undefined;
 }
 
 async function loadCode(nlsConfiguration: INLSConfiguration) {
+consoleObservableLogger.debug(`>>> Entering loadCode(nlsConfiguration=${nlsConfiguration})`);
 
 	// required for `bootstrap-esm` to pick up NLS messages
 	process.env['VSCODE_NLS_CONFIG'] = JSON.stringify(nlsConfiguration);
@@ -374,6 +409,7 @@ async function loadCode(nlsConfiguration: INLSConfiguration) {
 	await bootstrapESM();
 
 	// Load Server
+	consoleObservableLogger.debug(`<<< Exiting loadCode(nlsConfiguration=${nlsConfiguration})`);
 	return import('./vs/server/node/server.main.js');
 }
 
@@ -381,7 +417,10 @@ function hasStdinWithoutTty(): boolean {
 	try {
 		return !process.stdin.isTTY; // Via https://twitter.com/MylesBorins/status/782009479382626304
 	} catch (error) {
+		consoleObservableLogger.debug('>>> Entering hasStdinWithoutTty()');
 		// Windows workaround for https://github.com/nodejs/node/issues/11656
+		consoleObservableLogger.debug('<<< Exiting hasStdinWithoutTty()');
+		consoleObservableLogger.error('Exception in hasStdinWithoutTty():', (error as Error).message, error);
 	}
 	return false;
 }
@@ -392,9 +431,12 @@ function prompt(question: string): Promise<boolean> {
 		output: process.stdout
 	});
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering prompt(question=${question})`);
 		rl.question(question + ' ', async function (data) {
+			consoleObservableLogger.debug(`<<< Exiting prompt(question=${question})`);
 			rl.close();
 			const str = data.toString().trim().toLowerCase();
+			consoleObservableLogger.debug(`question(str=${str}): str → ${str}`);
 			if (str === '' || str === 'y' || str === 'yes') {
 				resolve(true);
 			} else if (str === 'n' || str === 'no') {
@@ -402,6 +444,7 @@ function prompt(question: string): Promise<boolean> {
 			} else {
 				process.stdout.write('\nInvalid Response. Answer either yes (y, yes) or no (n, no)\n');
 				resolve(await prompt(question));
+				consoleObservableLogger.debug(`<<< Exiting question(str=${str})`);
 			}
 		});
 	});

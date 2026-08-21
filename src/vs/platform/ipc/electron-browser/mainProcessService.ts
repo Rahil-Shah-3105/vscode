@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,14 @@ export class ElectronIPCMainProcessService extends Disposable implements IMainPr
 	}
 
 	getChannel(channelName: string): IChannel {
+		consoleObservableLogger.debug(`>>> Entering getChannel(channelName=${channelName})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(channelName=${channelName})`);
 		return this.mainProcessConnection.getChannel(channelName);
 	}
 
 	registerChannel(channelName: string, channel: IServerChannel<string>): void {
+		consoleObservableLogger.debug(`>>> Entering registerChannel(channelName=${channelName},channel=${channel})`);
 		this.mainProcessConnection.registerChannel(channelName, channel);
+		consoleObservableLogger.debug(`<<< Exiting registerChannel(channelName=${channelName},channel=${channel})`);
 	}
 }

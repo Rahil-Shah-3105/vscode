@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -103,21 +104,29 @@ class AsyncDataTreeRenderer<TInput, T, TFilterData, TTemplateData> implements IT
 		protected nodeMapper: AsyncDataTreeNodeMapper<TInput, T, TFilterData>,
 		readonly onDidChangeTwistieState: Event<IAsyncDataTreeNode<TInput, T>>
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(renderer=${renderer},nodeMapper=${nodeMapper},onDidChangeTwistieState=${onDidChangeTwistieState})`);
 		this.templateId = renderer.templateId;
+		consoleObservableLogger.debug(`<<< Exiting constructor(renderer=${renderer},nodeMapper=${nodeMapper},onDidChangeTwistieState=${onDidChangeTwistieState})`);
 	}
 
 	renderTemplate(container: HTMLElement): IDataTreeListTemplateData<TTemplateData> {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const templateData = this.renderer.renderTemplate(container);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { templateData };
 	}
 
 	renderElement(node: ITreeNode<IAsyncDataTreeNode<TInput, T>, TFilterData>, index: number, templateData: IDataTreeListTemplateData<TTemplateData>, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},templateData=${templateData},details=${details})`);
 		this.renderer.renderElement(this.nodeMapper.map(node) as ITreeNode<T, TFilterData>, index, templateData.templateData, details);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},templateData=${templateData},details=${details})`);
 	}
 
 	renderTwistie(element: IAsyncDataTreeNode<TInput, T>, twistieElement: HTMLElement): boolean {
 		if (element.slow) {
+			consoleObservableLogger.debug(`>>> Entering renderTwistie(element=${element},twistieElement=${twistieElement})`);
 			twistieElement.classList.add(...ThemeIcon.asClassNameArray(Codicon.treeItemLoading));
+			consoleObservableLogger.debug(`<<< Exiting renderTwistie(element=${element},twistieElement=${twistieElement})`);
 			return true;
 		} else {
 			twistieElement.classList.remove(...ThemeIcon.asClassNameArray(Codicon.treeItemLoading));
@@ -126,15 +135,21 @@ class AsyncDataTreeRenderer<TInput, T, TFilterData, TTemplateData> implements IT
 	}
 
 	disposeElement(node: ITreeNode<IAsyncDataTreeNode<TInput, T>, TFilterData>, index: number, templateData: IDataTreeListTemplateData<TTemplateData>, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(node=${node},index=${index},templateData=${templateData},details=${details})`);
 		this.renderer.disposeElement?.(this.nodeMapper.map(node) as ITreeNode<T, TFilterData>, index, templateData.templateData, details);
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(node=${node},index=${index},templateData=${templateData},details=${details})`);
 	}
 
 	disposeTemplate(templateData: IDataTreeListTemplateData<TTemplateData>): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		this.renderer.disposeTemplate(templateData.templateData);
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.renderedNodes.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -165,7 +180,9 @@ function asTreeContextMenuEvent<TInput, T>(e: ITreeContextMenuEvent<IAsyncDataTr
 class AsyncDataTreeElementsDragAndDropData<TInput, T, TContext> extends ElementsDragAndDropData<T, TContext> {
 
 	override set context(context: TContext | undefined) {
+		consoleObservableLogger.debug(`>>> Entering context(context=${context})`);
 		this.data.context = context;
+		consoleObservableLogger.debug(`<<< Exiting context(context=${context})`);
 	}
 
 	override get context(): TContext | undefined {
@@ -190,11 +207,15 @@ class AsyncDataTreeNodeListDragAndDrop<TInput, T> implements IListDragAndDrop<IA
 	constructor(private dnd: ITreeDragAndDrop<T>) { }
 
 	getDragURI(node: IAsyncDataTreeNode<TInput, T>): string | null {
+		consoleObservableLogger.debug(`>>> Entering getDragURI(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting getDragURI(node=${node})`);
 		return this.dnd.getDragURI(node.element as T);
 	}
 
 	getDragLabel(nodes: IAsyncDataTreeNode<TInput, T>[], originalEvent: DragEvent): string | undefined {
 		if (this.dnd.getDragLabel) {
+			consoleObservableLogger.debug(`>>> Entering getDragLabel(nodes=${nodes},originalEvent=${originalEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting getDragLabel(nodes=${nodes},originalEvent=${originalEvent})`);
 			return this.dnd.getDragLabel(nodes.map(node => node.element as T), originalEvent);
 		}
 
@@ -202,19 +223,27 @@ class AsyncDataTreeNodeListDragAndDrop<TInput, T> implements IListDragAndDrop<IA
 	}
 
 	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
 		this.dnd.onDragStart?.(asAsyncDataTreeDragAndDropData(data), originalEvent);
+		consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 	}
 
 	onDragOver(data: IDragAndDropData, targetNode: IAsyncDataTreeNode<TInput, T> | undefined, targetIndex: number | undefined, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent, raw = true): boolean | IListDragOverReaction {
+		consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},targetNode=${targetNode},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent},raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},targetNode=${targetNode},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent},raw=${raw})`);
 		return this.dnd.onDragOver(asAsyncDataTreeDragAndDropData(data), targetNode && targetNode.element as T, targetIndex, targetSector, originalEvent);
 	}
 
 	drop(data: IDragAndDropData, targetNode: IAsyncDataTreeNode<TInput, T> | undefined, targetIndex: number | undefined, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): void {
+		consoleObservableLogger.debug(`>>> Entering drop(data=${data},targetNode=${targetNode},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 		this.dnd.drop(asAsyncDataTreeDragAndDropData(data), targetNode && targetNode.element as T, targetIndex, targetSector, originalEvent);
+		consoleObservableLogger.debug(`<<< Exiting drop(data=${data},targetNode=${targetNode},targetIndex=${targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 	}
 
 	onDragEnd(originalEvent: DragEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDragEnd(originalEvent=${originalEvent})`);
 		this.dnd.onDragEnd?.(originalEvent);
+		consoleObservableLogger.debug(`<<< Exiting onDragEnd(originalEvent=${originalEvent})`);
 	}
 
 	dispose(): void {
@@ -268,16 +297,22 @@ class AsyncFindFilter<T> extends FindFilter<T> {
 		filter: ITreeFilter<T, FuzzyScore>
 	) {
 		super(keyboardNavigationLabelProvider, filter);
+		consoleObservableLogger.debug(`>>> Entering constructor(findProvider=${findProvider},keyboardNavigationLabelProvider=${keyboardNavigationLabelProvider},filter=${filter})`);
 	}
 
 	override filter(element: T, parentVisibility: TreeVisibility): TreeFilterResult<FuzzyScore | LabelFuzzyScore> {
 		const filterResult = super.filter(element, parentVisibility);
+		consoleObservableLogger.debug(`filter(element=${element},parentVisibility=${parentVisibility}): filterResult → ${filterResult}`);
 
 		if (!this.isFindSessionActive || this.findMode === TreeFindMode.Highlight || !this.findProvider.isVisible) {
+			consoleObservableLogger.debug(`>>> Entering filter(element=${element},parentVisibility=${parentVisibility})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(element=${element},parentVisibility=${parentVisibility})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(e=${e},parentVisibility=${parentVisibility})`);
 			return filterResult;
 		}
 
 		const visibility = isFilterResult(filterResult) ? filterResult.visibility : filterResult;
+		consoleObservableLogger.debug(`filter(element=${element},parentVisibility=${parentVisibility}): visibility → ${visibility}`);
 		if (getVisibleState(visibility) === TreeVisibility.Hidden) {
 			return TreeVisibility.Hidden;
 		}
@@ -303,25 +338,30 @@ class AsyncFindController<TInput, T, TFilterData> extends FindController<T, TFil
 		options: IAbstractTreeOptions<IAsyncDataTreeNode<TInput, T>, TFilterData>,
 	) {
 		super(tree as unknown as AbstractTree<T, TFilterData, unknown>, filter, contextViewProvider, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(tree=${tree},findProvider=${findProvider},filter=${filter},contextViewProvider=${contextViewProvider},options=${options})`);
 		// Always make sure to end the session before disposing
 		this.disposables.add(toDisposable(async () => {
 			if (this.activeSession) {
 				await this.findProvider.endSession?.();
+				consoleObservableLogger.debug(`<<< Exiting constructor(tree=${tree},findProvider=${findProvider},filter=${filter},contextViewProvider=${contextViewProvider},options=${options})`);
 			}
 		}));
 	}
 
 	protected override applyPattern(_pattern: string): void {
+		consoleObservableLogger.debug(`>>> Entering applyPattern(_pattern=${_pattern})`);
 		this.renderMessage(false);
 
 		this.activeTokenSource?.cancel();
 		this.activeTokenSource = new CancellationTokenSource();
 
 		this.taskQueue.trigger(() => this.applyPatternAsync());
+		consoleObservableLogger.debug(`<<< Exiting applyPattern(_pattern=${_pattern})`);
 	}
 
 	private async applyPatternAsync(): Promise<void> {
 		const token = this.activeTokenSource?.token;
+		consoleObservableLogger.debug('>>> Entering applyPatternAsync()');
 		if (!token || token.isCancellationRequested) {
 			return;
 		}
@@ -331,6 +371,7 @@ class AsyncFindController<TInput, T, TFilterData> extends FindController<T, TFil
 			if (this.activeSession) {
 				this.asyncWorkInProgress = true;
 				await this.deactivateFindSession();
+				consoleObservableLogger.debug(`applyPatternAsync(): this.asyncWorkInProgress → ${this.asyncWorkInProgress}`);
 				this.asyncWorkInProgress = false;
 
 				if (!token.isCancellationRequested) {
@@ -349,7 +390,9 @@ class AsyncFindController<TInput, T, TFilterData> extends FindController<T, TFil
 		this.activeFindMetadata = undefined;
 
 		const findMetadata = await this.findProvider.find(pattern, { matchType: this.matchType, findMode: this.mode }, token);
+		consoleObservableLogger.debug(`applyPatternAsync(): findMetadata → ${findMetadata}`);
 		if (token.isCancellationRequested || findMetadata === undefined) {
+		consoleObservableLogger.debug(`applyPatternAsync(): this.activeFindMetadata → ${this.activeFindMetadata}`);
 			return;
 		}
 
@@ -362,22 +405,28 @@ class AsyncFindController<TInput, T, TFilterData> extends FindController<T, TFil
 		if (findMetadata.warningMessage) {
 			this.renderMessage(true, findMetadata.warningMessage);
 		}
+		consoleObservableLogger.debug('<<< Exiting applyPatternAsync()');
 	}
 
 	private activateFindSession(): void {
+		consoleObservableLogger.debug('>>> Entering activateFindSession()');
 		this.activeSession = true;
 		this.filter.isFindSessionActive = true;
 		this.findProvider.startSession?.();
+		consoleObservableLogger.debug(`activateFindSession(): this.activeSession → ${this.activeSession}`);
 	}
 
 	private async deactivateFindSession(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering deactivateFindSession()');
 		this.activeSession = false;
 		this.filter.isFindSessionActive = false;
 		await this.findProvider.endSession?.();
+		consoleObservableLogger.debug(`deactivateFindSession(): this.activeSession → ${this.activeSession}`);
 	}
 
 	protected override render(): void {
 		if (this.asyncWorkInProgress || !this.activeFindMetadata) {
+			consoleObservableLogger.debug('>>> Entering render()');
 			return;
 		}
 
@@ -387,9 +436,11 @@ class AsyncFindController<TInput, T, TFilterData> extends FindController<T, TFil
 		if (this.pattern.length) {
 			this.alertResults(this.activeFindMetadata.matchCount);
 		}
+		consoleObservableLogger.debug(`>>> Entering render(node=${node},viewStateContext=${viewStateContext},options=${options})`);
 	}
 
 	protected override onDidToggleChange(e: ITreeFindToggleChangeEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDidToggleChange(e=${e})`);
 		// TODO@benibenj handle toggles nicely across all controllers and between controller and filter
 		this.toggles.set(e.id, e.isChecked);
 		this.filter.findMode = this.mode;
@@ -397,14 +448,19 @@ class AsyncFindController<TInput, T, TFilterData> extends FindController<T, TFil
 		this.placeholder = this.mode === TreeFindMode.Filter ? localize('type to filter', "Type to filter") : localize('type to search', "Type to search");
 
 		this.applyPattern(this.pattern);
+		consoleObservableLogger.debug(`<<< Exiting onDidToggleChange(e=${e})`);
 	}
 
 	override shouldAllowFocus(node: ITreeNode<T, TFilterData>): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldAllowFocus(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldAllowFocus(node=${node})`);
 		return this.shouldFocusWhenNavigating(node as ITreeNode<IAsyncDataTreeNode<TInput, T> | null, TFilterData>);
 	}
 
 	shouldFocusWhenNavigating(node: ITreeNode<IAsyncDataTreeNode<TInput, T> | null, TFilterData>): boolean {
 		if (!this.activeSession || !this.activeFindMetadata) {
+			consoleObservableLogger.debug(`>>> Entering shouldFocusWhenNavigating(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldFocusWhenNavigating(node=${node})`);
 			return true;
 		}
 
@@ -423,6 +479,8 @@ function asObjectTreeOptions<TInput, T, TFilterData>(options?: IAsyncDataTreeOpt
 		collapseByDefault: true,
 		identityProvider: options.identityProvider && {
 			getId(el) {
+				consoleObservableLogger.debug(`>>> Entering getId(el=${el})`);
+				consoleObservableLogger.debug(`<<< Exiting getId(el=${el})`);
 				return options.identityProvider!.getId(el.element as T);
 			},
 			getGroupId: options.identityProvider!.getGroupId ? (el) => {
@@ -432,11 +490,15 @@ function asObjectTreeOptions<TInput, T, TFilterData>(options?: IAsyncDataTreeOpt
 		dnd: options.dnd && new AsyncDataTreeNodeListDragAndDrop(options.dnd),
 		multipleSelectionController: options.multipleSelectionController && {
 			isSelectionSingleChangeEvent(e) {
+				consoleObservableLogger.debug(`>>> Entering isSelectionSingleChangeEvent(e=${e})`);
 				// eslint-disable-next-line local/code-no-dangerous-type-assertions
+				consoleObservableLogger.debug(`<<< Exiting isSelectionSingleChangeEvent(e=${e})`);
 				return options.multipleSelectionController!.isSelectionSingleChangeEvent({ ...e, element: e.element } as IListMouseEvent<T> | IListTouchEvent<T>);
 			},
 			isSelectionRangeChangeEvent(e) {
+				consoleObservableLogger.debug(`>>> Entering isSelectionRangeChangeEvent(e=${e})`);
 				// eslint-disable-next-line local/code-no-dangerous-type-assertions
+				consoleObservableLogger.debug(`<<< Exiting isSelectionRangeChangeEvent(e=${e})`);
 				return options.multipleSelectionController!.isSelectionRangeChangeEvent({ ...e, element: e.element } as IListMouseEvent<T> | IListTouchEvent<T>);
 			}
 		},
@@ -451,9 +513,13 @@ function asObjectTreeOptions<TInput, T, TFilterData>(options?: IAsyncDataTreeOpt
 				return !!(options.accessibilityProvider?.isChecked!(e.element as T));
 			} : undefined,
 			getAriaLabel(e) {
+				consoleObservableLogger.debug(`>>> Entering getAriaLabel(e=${e})`);
+				consoleObservableLogger.debug(`<<< Exiting getAriaLabel(e=${e})`);
 				return options.accessibilityProvider!.getAriaLabel(e.element as T);
 			},
 			getWidgetAriaLabel() {
+				consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+				consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 				return options.accessibilityProvider!.getWidgetAriaLabel();
 			},
 			getWidgetRole: options.accessibilityProvider.getWidgetRole ? () => options.accessibilityProvider!.getWidgetRole!() : () => 'tree',
@@ -472,6 +538,8 @@ function asObjectTreeOptions<TInput, T, TFilterData>(options?: IAsyncDataTreeOpt
 		keyboardNavigationLabelProvider: options.keyboardNavigationLabelProvider && {
 			...options.keyboardNavigationLabelProvider,
 			getKeyboardNavigationLabel(e) {
+				consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(e=${e})`);
+				consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(e=${e})`);
 				return options.keyboardNavigationLabelProvider!.getKeyboardNavigationLabel(e.element as T);
 			}
 		},
@@ -604,14 +672,18 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		private dataSource: IAsyncDataSource<TInput, T>,
 		options: IAsyncDataTreeOptions<T, TFilterData> = {}
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options})`);
 		this.identityProvider = options.identityProvider;
 		this.autoExpandSingleChildren = typeof options.autoExpandSingleChildren === 'undefined' ? false : options.autoExpandSingleChildren;
 		this.sorter = options.sorter;
 		this.getDefaultCollapseState = e => options.collapseByDefault ? (options.collapseByDefault(e) ? ObjectTreeElementCollapseState.PreserveOrCollapsed : ObjectTreeElementCollapseState.PreserveOrExpanded) : undefined;
+		consoleObservableLogger.debug(`constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options}): this.identityProvider → ${this.identityProvider}`);
 
 		let asyncFindEnabled = false;
+		consoleObservableLogger.debug(`constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options}): asyncFindEnabled → ${asyncFindEnabled}`);
 		let findFilter: AsyncFindFilter<T> | undefined;
 		if (options.findProvider && (options.findWidgetEnabled ?? true) && options.keyboardNavigationLabelProvider && options.contextViewProvider) {
+			consoleObservableLogger.debug(`constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options}): this.sorter → ${this.sorter}`);
 			asyncFindEnabled = true;
 			findFilter = new AsyncFindFilter<T>(options.findProvider, options.keyboardNavigationLabelProvider, options.filter as ITreeFilter<T, FuzzyScore>);
 		}
@@ -632,6 +704,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			};
 		}
 
+		consoleObservableLogger.debug(`constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options}): this.root → ${this.root}`);
 		this.nodes.set(null, this.root);
 
 		this.tree.onDidChangeCollapseState(this._onDidChangeCollapseState, this, this.disposables);
@@ -651,8 +724,10 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			this.onDidChangeFindMatchType = this.findController.onDidChangeMatchType;
 		} else {
 			this.onDidChangeFindOpenState = this.tree.onDidChangeFindOpenState;
+			consoleObservableLogger.debug(`constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options}): this.onDidChangeFindMode → ${this.onDidChangeFindMode}`);
 			this.onDidChangeFindMode = this.tree.onDidChangeFindMode;
 			this.onDidChangeFindMatchType = this.tree.onDidChangeFindMatchType;
+			consoleObservableLogger.debug(`<<< Exiting constructor(user=${user},container=${container},delegate=${delegate},renderers=${renderers},dataSource=${dataSource},options=${options})`);
 		}
 	}
 
@@ -663,21 +738,25 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		renderers: ITreeRenderer<T, TFilterData, unknown>[],
 		options: IAsyncDataTreeOptions<T, TFilterData>
 	): ObjectTree<IAsyncDataTreeNode<TInput, T>, TFilterData> {
+		consoleObservableLogger.debug(`>>> Entering createTree(user=${user},container=${container},delegate=${delegate},renderers=${renderers},options=${options})`);
 		const objectTreeDelegate = new ComposedTreeDelegate<TInput | T, IAsyncDataTreeNode<TInput, T>>(delegate);
 		const objectTreeRenderers = renderers.map(r => new AsyncDataTreeRenderer(r, this.nodeMapper, this._onDidChangeNodeSlowState.event));
 		const objectTreeOptions = asObjectTreeOptions<TInput, T, TFilterData>(options) || {};
 
+		consoleObservableLogger.debug(`<<< Exiting createTree(user=${user},container=${container},delegate=${delegate},renderers=${renderers},options=${options})`);
 		return new ObjectTree(user, container, objectTreeDelegate, objectTreeRenderers, objectTreeOptions);
 	}
 
 	updateOptions(optionsUpdate: IAsyncDataTreeOptionsUpdate<IAsyncDataTreeNode<TInput, T> | null> = {}): void {
 		if (this.findController) {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(optionsUpdate=${optionsUpdate})`);
 			if (optionsUpdate.defaultFindMode !== undefined) {
 				this.findController.mode = optionsUpdate.defaultFindMode;
 			}
 
 			if (optionsUpdate.defaultFindMatchType !== undefined) {
 				this.findController.matchType = optionsUpdate.defaultFindMatchType;
+			consoleObservableLogger.debug(`<<< Exiting updateOptions(optionsUpdate=${optionsUpdate})`);
 			}
 		}
 
@@ -691,6 +770,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	// Widget
 
 	getHTMLElement(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getHTMLElement()');
+		consoleObservableLogger.debug('<<< Exiting getHTMLElement()');
 		return this.tree.getHTMLElement();
 	}
 
@@ -711,6 +792,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	get scrollTop(): number {
+		consoleObservableLogger.debug(`>>> Entering scrollTop(scrollTop=${scrollTop})`);
+		consoleObservableLogger.debug(`<<< Exiting scrollTop(scrollTop=${scrollTop})`);
 		return this.tree.scrollTop;
 	}
 
@@ -719,6 +802,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	get scrollLeft(): number {
+		consoleObservableLogger.debug(`>>> Entering scrollLeft(scrollLeft=${scrollLeft})`);
+		consoleObservableLogger.debug(`<<< Exiting scrollLeft(scrollLeft=${scrollLeft})`);
 		return this.tree.scrollLeft;
 	}
 
@@ -739,6 +824,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	get ariaLabel(): string {
+		consoleObservableLogger.debug(`>>> Entering ariaLabel(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting ariaLabel(value=${value})`);
 		return this.tree.ariaLabel;
 	}
 
@@ -747,32 +834,45 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	domFocus(): void {
+		consoleObservableLogger.debug('>>> Entering domFocus()');
 		this.tree.domFocus();
+		consoleObservableLogger.debug('<<< Exiting domFocus()');
 	}
 
 	isDOMFocused(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDOMFocused()');
+		consoleObservableLogger.debug('<<< Exiting isDOMFocused()');
 		return this.tree.isDOMFocused();
 	}
 
 	navigate(start?: T) {
+		consoleObservableLogger.debug(`>>> Entering navigate(start=${start})`);
 		let startNode;
 		if (start) {
 			startNode = this.getDataNode(start);
 		}
+		consoleObservableLogger.debug(`navigate(start=${start}): startNode → ${startNode}`);
+		consoleObservableLogger.debug(`<<< Exiting navigate(start=${start})`);
 		return new AsyncDataTreeNavigator(this.tree.navigate(startNode));
 	}
 
 	layout(height?: number, width?: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	style(styles: IListStyles): void {
+		consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 		this.tree.style(styles);
+		consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 	}
 
 	// Model
 
 	getInput(): TInput | undefined {
+		consoleObservableLogger.debug('>>> Entering getInput()');
+		consoleObservableLogger.debug('<<< Exiting getInput()');
 		return this.root.element as TInput;
 	}
 
@@ -796,7 +896,9 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	async updateChildren(element: TInput | T = this.root.element, recursive = true, rerender = false, options?: IAsyncDataTreeUpdateChildrenOptions<T>): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateChildren(element=${element},recursive=${recursive},rerender=${rerender},options=${options})`);
 		await this._updateChildren(element, recursive, rerender, undefined, options);
+		consoleObservableLogger.debug(`<<< Exiting updateChildren(element=${element},recursive=${recursive},rerender=${rerender},options=${options})`);
 	}
 
 	cancelAllRefreshPromises(includeSubTrees: boolean = false): void {
@@ -804,13 +906,18 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		this.refreshPromises.clear();
 
 		if (includeSubTrees) {
+			consoleObservableLogger.debug(`>>> Entering cancelAllRefreshPromises(includeSubTrees=${includeSubTrees})`);
 			this.subTreeRefreshPromises.forEach(promise => promise.cancel());
 			this.subTreeRefreshPromises.clear();
+			consoleObservableLogger.debug(`<<< Exiting cancelAllRefreshPromises(includeSubTrees=${includeSubTrees})`);
 		}
 	}
 
 	private async _updateChildren(element: TInput | T = this.root.element, recursive = true, rerender = false, viewStateContext?: IAsyncDataTreeViewStateContext<TInput, T>, options?: IAsyncDataTreeUpdateChildrenOptions<T>): Promise<void> {
 		if (typeof this.root.element === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering _updateChildren(element=${element},recursive=${recursive},rerender=${rerender},viewStateContext=${viewStateContext},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateChildren(element=${element},recursive=${recursive},rerender=${rerender},viewStateContext=${viewStateContext},options=${options})`);
+			consoleObservableLogger.error(`Exception in _updateChildren(element=${element},recursive=${recursive},rerender=${rerender},viewStateContext=${viewStateContext},options=${options}): (no error binding)`);
 			throw new TreeError(this.user, 'Tree input not set');
 		}
 
@@ -820,6 +927,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		}
 
 		const node = this.getDataNode(element);
+		consoleObservableLogger.debug(`_updateChildren(element=${element},recursive=${recursive},rerender=${rerender},viewStateContext=${viewStateContext},options=${options}): node → ${node}`);
 		await this.refreshAndRenderNode(node, recursive, viewStateContext, options);
 
 		if (rerender) {
@@ -833,15 +941,20 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	resort(element: TInput | T = this.root.element, recursive = true): void {
+		consoleObservableLogger.debug(`>>> Entering resort(element=${element},recursive=${recursive})`);
 		this.tree.resort(this.getDataNode(element), recursive);
+		consoleObservableLogger.debug(`<<< Exiting resort(element=${element},recursive=${recursive})`);
 	}
 
 	hasNode(element: TInput | T): boolean {
 		if (element === this.root.element) {
+			consoleObservableLogger.debug(`>>> Entering hasNode(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting hasNode(element=${element})`);
 			return true;
 		}
 
 		const node = this.nodes.get(element as T);
+		consoleObservableLogger.debug(`hasNode(element=${element}): node → ${node}`);
 
 		if (!node) {
 			return false;
@@ -854,39 +967,54 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	rerender(element?: T): void {
 		if (element === undefined || element === this.root.element) {
+			consoleObservableLogger.debug(`>>> Entering rerender(element=${element})`);
 			this.tree.rerender();
 			return;
 		}
 
 		const node = this.getDataNode(element);
 		this.tree.rerender(node);
+		consoleObservableLogger.debug(`rerender(element=${element}): node → ${node}`);
 	}
 
 	updateElementHeight(element: T, height: number | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering updateElementHeight(element=${element},height=${height})`);
 		const node = this.getDataNode(element);
+		consoleObservableLogger.debug(`updateElementHeight(element=${element},height=${height}): node → ${node}`);
 		this.tree.updateElementHeight(node, height);
+		consoleObservableLogger.debug(`<<< Exiting updateElementHeight(element=${element},height=${height})`);
 	}
 
 	updateWidth(element: T): void {
+		consoleObservableLogger.debug(`>>> Entering updateWidth(element=${element})`);
 		const node = this.getDataNode(element);
+		consoleObservableLogger.debug(`updateWidth(element=${element}): node → ${node}`);
 		this.tree.updateWidth(node);
+		consoleObservableLogger.debug(`<<< Exiting updateWidth(element=${element})`);
 	}
 
 	// Tree
 
 	getNode(element: TInput | T = this.root.element): ITreeNode<TInput | T, TFilterData> {
+		consoleObservableLogger.debug(`>>> Entering getNode(element=${element})`);
 		const dataNode = this.getDataNode(element);
 		const node = this.tree.getNode(dataNode === this.root ? null : dataNode);
+		consoleObservableLogger.debug(`getNode(element=${element}): dataNode → ${dataNode}`);
 		return this.nodeMapper.map(node);
 	}
 
 	collapse(element: T, recursive: boolean = false): boolean {
+		consoleObservableLogger.debug(`>>> Entering collapse(element=${element},recursive=${recursive})`);
 		const node = this.getDataNode(element);
+		consoleObservableLogger.debug(`collapse(element=${element},recursive=${recursive}): node → ${node}`);
+		consoleObservableLogger.debug(`<<< Exiting collapse(element=${element},recursive=${recursive})`);
 		return this.tree.collapse(node === this.root ? null : node, recursive);
 	}
 
 	async expand(element: T, recursive: boolean = false): Promise<boolean> {
 		if (typeof this.root.element === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering expand(element=${element},recursive=${recursive})`);
+			consoleObservableLogger.debug(`<<< Exiting expand(element=${element},recursive=${recursive})`);
 			throw new TreeError(this.user, 'Tree input not set');
 		}
 
@@ -896,6 +1024,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		}
 
 		const node = this.getDataNode(element);
+		consoleObservableLogger.debug(`expand(element=${element},recursive=${recursive}): node → ${node}`);
 
 		if (this.tree.hasElement(node) && !this.tree.isCollapsible(node)) {
 			return false;
@@ -911,6 +1040,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		}
 
 		const result = this.tree.expand(node === this.root ? null : node, recursive);
+		consoleObservableLogger.debug(`expand(element=${element},recursive=${recursive}): result → ${result}`);
 
 		if (node.refreshPromise) {
 			await node.refreshPromise;
@@ -921,15 +1051,21 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	toggleCollapsed(element: T, recursive: boolean = false): boolean {
+		consoleObservableLogger.debug(`>>> Entering toggleCollapsed(element=${element},recursive=${recursive})`);
+		consoleObservableLogger.debug(`<<< Exiting toggleCollapsed(element=${element},recursive=${recursive})`);
 		return this.tree.toggleCollapsed(this.getDataNode(element), recursive);
 	}
 
 	expandAll(): void {
+		consoleObservableLogger.debug('>>> Entering expandAll()');
 		this.tree.expandAll();
+		consoleObservableLogger.debug('<<< Exiting expandAll()');
 	}
 
 	async expandTo(element: T): Promise<void> {
 		if (!this.dataSource.getParent) {
+			consoleObservableLogger.debug(`>>> Entering expandTo(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting expandTo(element=${element})`);
 			throw new Error('Can\'t expand to element without getParent method');
 		}
 
@@ -937,6 +1073,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		while (!this.hasNode(element)) {
 			element = this.dataSource.getParent(element) as T;
 
+			consoleObservableLogger.debug(`expandTo(element=${element}): element → ${element}`);
 			if (element !== this.root.element) {
 				elements.push(element);
 			}
@@ -950,23 +1087,33 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	collapseAll(): void {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		this.tree.collapseAll();
+		consoleObservableLogger.debug('<<< Exiting collapseAll()');
 	}
 
 	isCollapsible(element: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCollapsible(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isCollapsible(element=${element})`);
 		return this.tree.isCollapsible(this.getDataNode(element));
 	}
 
 	isCollapsed(element: TInput | T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCollapsed(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isCollapsed(element=${element})`);
 		return this.tree.isCollapsed(this.getDataNode(element));
 	}
 
 	triggerTypeNavigation(): void {
+		consoleObservableLogger.debug('>>> Entering triggerTypeNavigation()');
 		this.tree.triggerTypeNavigation();
+		consoleObservableLogger.debug('<<< Exiting triggerTypeNavigation()');
 	}
 
 	openFind(): void {
 		if (this.findController) {
+			consoleObservableLogger.debug('>>> Entering openFind()');
+			consoleObservableLogger.debug('<<< Exiting openFind()');
 			this.findController.open();
 		} else {
 			this.tree.openFind();
@@ -975,6 +1122,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	closeFind(): void {
 		if (this.findController) {
+			consoleObservableLogger.debug('>>> Entering closeFind()');
+			consoleObservableLogger.debug('<<< Exiting closeFind()');
 			this.findController.close();
 		} else {
 			this.tree.closeFind();
@@ -982,89 +1131,133 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 	}
 
 	refilter(): void {
+		consoleObservableLogger.debug('>>> Entering refilter()');
 		this.tree.refilter();
+		consoleObservableLogger.debug('<<< Exiting refilter()');
 	}
 
 	setAnchor(element: T | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setAnchor(element=${element})`);
 		this.tree.setAnchor(typeof element === 'undefined' ? undefined : this.getDataNode(element));
+		consoleObservableLogger.debug(`<<< Exiting setAnchor(element=${element})`);
 	}
 
 	getAnchor(): T | undefined {
+		consoleObservableLogger.debug('>>> Entering getAnchor()');
 		const node = this.tree.getAnchor();
+		consoleObservableLogger.debug(`getAnchor(): node → ${node}`);
+		consoleObservableLogger.debug('<<< Exiting getAnchor()');
 		return node?.element as T;
 	}
 
 	setSelection(elements: T[], browserEvent?: UIEvent): void {
+		consoleObservableLogger.debug(`>>> Entering setSelection(elements=${elements},browserEvent=${browserEvent})`);
 		const nodes = elements.map(e => this.getDataNode(e));
+		consoleObservableLogger.debug(`setSelection(elements=${elements},browserEvent=${browserEvent}): nodes → ${nodes}`);
 		this.tree.setSelection(nodes, browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting setSelection(elements=${elements},browserEvent=${browserEvent})`);
 	}
 
 	getSelection(): T[] {
+		consoleObservableLogger.debug('>>> Entering getSelection()');
 		const nodes = this.tree.getSelection();
+		consoleObservableLogger.debug(`getSelection(): nodes → ${nodes}`);
 		return nodes.map(n => n!.element as T);
 	}
 
 	setFocus(elements: T[], browserEvent?: UIEvent): void {
+		consoleObservableLogger.debug(`>>> Entering setFocus(elements=${elements},browserEvent=${browserEvent})`);
 		const nodes = elements.map(e => this.getDataNode(e));
+		consoleObservableLogger.debug(`setFocus(elements=${elements},browserEvent=${browserEvent}): nodes → ${nodes}`);
 		this.tree.setFocus(nodes, browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting setFocus(elements=${elements},browserEvent=${browserEvent})`);
 	}
 
 	focusNext(n = 1, loop = false, browserEvent?: UIEvent): void {
+		consoleObservableLogger.debug(`>>> Entering focusNext(n=${n},loop=${loop},browserEvent=${browserEvent})`);
 		this.tree.focusNext(n, loop, browserEvent, this.focusNavigationFilter);
+		consoleObservableLogger.debug(`<<< Exiting focusNext(n=${n},loop=${loop},browserEvent=${browserEvent})`);
 	}
 
 	focusPrevious(n = 1, loop = false, browserEvent?: UIEvent): void {
+		consoleObservableLogger.debug(`>>> Entering focusPrevious(n=${n},loop=${loop},browserEvent=${browserEvent})`);
 		this.tree.focusPrevious(n, loop, browserEvent, this.focusNavigationFilter);
+		consoleObservableLogger.debug(`<<< Exiting focusPrevious(n=${n},loop=${loop},browserEvent=${browserEvent})`);
 	}
 
 	focusNextPage(browserEvent?: UIEvent): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focusNextPage(browserEvent=${browserEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting focusNextPage(browserEvent=${browserEvent})`);
 		return this.tree.focusNextPage(browserEvent, this.focusNavigationFilter);
 	}
 
 	focusPreviousPage(browserEvent?: UIEvent): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering focusPreviousPage(browserEvent=${browserEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting focusPreviousPage(browserEvent=${browserEvent})`);
 		return this.tree.focusPreviousPage(browserEvent, this.focusNavigationFilter);
 	}
 
 	focusLast(browserEvent?: UIEvent): void {
+		consoleObservableLogger.debug(`>>> Entering focusLast(browserEvent=${browserEvent})`);
 		this.tree.focusLast(browserEvent, this.focusNavigationFilter);
+		consoleObservableLogger.debug(`<<< Exiting focusLast(browserEvent=${browserEvent})`);
 	}
 
 	focusFirst(browserEvent?: UIEvent): void {
+		consoleObservableLogger.debug(`>>> Entering focusFirst(browserEvent=${browserEvent})`);
 		this.tree.focusFirst(browserEvent, this.focusNavigationFilter);
+		consoleObservableLogger.debug(`<<< Exiting focusFirst(browserEvent=${browserEvent})`);
 	}
 
 	getFocus(): T[] {
+		consoleObservableLogger.debug('>>> Entering getFocus()');
 		const nodes = this.tree.getFocus();
+		consoleObservableLogger.debug(`getFocus(): nodes → ${nodes}`);
 		return nodes.map(n => n!.element as T);
 	}
 
 	getStickyScrollFocus(): T[] {
+		consoleObservableLogger.debug('>>> Entering getStickyScrollFocus()');
 		const nodes = this.tree.getStickyScrollFocus();
+		consoleObservableLogger.debug(`getStickyScrollFocus(): nodes → ${nodes}`);
 		return nodes.map(n => n!.element as T);
 	}
 
 	getFocusedPart(): AbstractTreePart {
+		consoleObservableLogger.debug('>>> Entering getFocusedPart()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedPart()');
 		return this.tree.getFocusedPart();
 	}
 
 	reveal(element: T, relativeTop?: number): void {
+		consoleObservableLogger.debug(`>>> Entering reveal(element=${element},relativeTop=${relativeTop})`);
 		this.tree.reveal(this.getDataNode(element), relativeTop);
+		consoleObservableLogger.debug(`<<< Exiting reveal(element=${element},relativeTop=${relativeTop})`);
 	}
 
 	getRelativeTop(element: T): number | null {
+		consoleObservableLogger.debug(`>>> Entering getRelativeTop(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getRelativeTop(element=${element})`);
 		return this.tree.getRelativeTop(this.getDataNode(element));
 	}
 
 	// Tree navigation
 
 	getParentElement(element: T): TInput | T {
+		consoleObservableLogger.debug(`>>> Entering getParentElement(element=${element})`);
 		const node = this.tree.getParentElement(this.getDataNode(element));
+		consoleObservableLogger.debug(`getParentElement(element=${element}): node → ${node}`);
+		consoleObservableLogger.debug(`<<< Exiting getParentElement(element=${element})`);
 		return (node && node.element)!;
 	}
 
 	getFirstElementChild(element: TInput | T = this.root.element): TInput | T | undefined {
+		consoleObservableLogger.debug(`>>> Entering getFirstElementChild(element=${element})`);
 		const dataNode = this.getDataNode(element);
+		consoleObservableLogger.debug(`getFirstElementChild(element=${element}): dataNode → ${dataNode}`);
 		const node = this.tree.getFirstElementChild(dataNode === this.root ? null : dataNode);
+		consoleObservableLogger.debug(`getFirstElementChild(element=${element}): node → ${node}`);
+		consoleObservableLogger.debug(`<<< Exiting getFirstElementChild(element=${element})`);
 		return (node && node.element)!;
 	}
 
@@ -1074,7 +1267,10 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		const node: IAsyncDataTreeNode<TInput, T> | undefined = this.nodes.get((element === this.root.element ? null : element) as T);
 
 		if (!node) {
+			consoleObservableLogger.debug(`>>> Entering getDataNode(element=${element})`);
 			const nodeIdentity = this.identityProvider?.getId(element as T).toString();
+			consoleObservableLogger.debug(`<<< Exiting getDataNode(element=${element})`);
+			consoleObservableLogger.debug(`getDataNode(element=${element}): nodeIdentity → ${nodeIdentity}`);
 			throw new TreeError(this.user, `Data tree node not found${nodeIdentity ? `: ${nodeIdentity}` : ''}`);
 		}
 
@@ -1083,6 +1279,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	private async refreshAndRenderNode(node: IAsyncDataTreeNode<TInput, T>, recursive: boolean, viewStateContext?: IAsyncDataTreeViewStateContext<TInput, T>, options?: IAsyncDataTreeUpdateChildrenOptions<T>): Promise<void> {
 		if (this.disposables.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering refreshAndRenderNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting refreshAndRenderNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext},options=${options})`);
 			return; // tree disposed during refresh, again (#228211)
 		}
 		await this.refreshNode(node, recursive, viewStateContext);
@@ -1096,8 +1294,10 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		let result: Promise<void> | undefined;
 
 		this.subTreeRefreshPromises.forEach((refreshPromise, refreshNode) => {
+			consoleObservableLogger.debug(`>>> Entering refreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext})`);
 			if (!result && intersects(refreshNode, node)) {
 				result = refreshPromise.then(() => this.refreshNode(node, recursive, viewStateContext));
+			consoleObservableLogger.debug(`<<< Exiting refreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext})`);
 			}
 		});
 
@@ -1107,10 +1307,12 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 		if (node !== this.root) {
 			const treeNode = this.tree.getNode(node);
+			consoleObservableLogger.debug(`refreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): treeNode → ${treeNode}`);
 
 			if (treeNode.collapsed) {
 				node.hasChildren = !!this.dataSource.hasChildren(node.element);
 				node.stale = true;
+				consoleObservableLogger.debug(`refreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): node.stale → ${node.stale}`);
 				this.setChildren(node, [], recursive, viewStateContext);
 				return;
 			}
@@ -1120,12 +1322,17 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	private async doRefreshSubTree(node: IAsyncDataTreeNode<TInput, T>, recursive: boolean, viewStateContext?: IAsyncDataTreeViewStateContext<TInput, T>): Promise<void> {
 		const cancelablePromise = createCancelablePromise(async () => {
+			consoleObservableLogger.debug(`>>> Entering doRefreshSubTree(node=${node},recursive=${recursive},viewStateContext=${viewStateContext})`);
 			const childrenToRefresh = await this.doRefreshNode(node, recursive, viewStateContext);
 			node.stale = false;
+			consoleObservableLogger.debug(`doRefreshSubTree(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): childrenToRefresh → ${childrenToRefresh}`);
+			consoleObservableLogger.debug(`doRefreshSubTree(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): node.stale → ${node.stale}`);
 
+			consoleObservableLogger.debug(`<<< Exiting doRefreshSubTree(node=${node},recursive=${recursive},viewStateContext=${viewStateContext})`);
 			await Promises.settled(childrenToRefresh.map(child => this.doRefreshSubTree(child, recursive, viewStateContext)));
 		});
 
+		consoleObservableLogger.debug(`doRefreshSubTree(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): node.refreshPromise → ${node.refreshPromise}`);
 		node.refreshPromise = cancelablePromise;
 		this.subTreeRefreshPromises.set(node, cancelablePromise);
 
@@ -1143,6 +1350,9 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		let childrenPromise: Promise<Iterable<T>>;
 
 		if (!node.hasChildren) {
+			consoleObservableLogger.debug(`>>> Entering doRefreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext})`);
+			consoleObservableLogger.error(`Exception in doRefreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting doRefreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext})`);
 			childrenPromise = Promise.resolve(Iterable.empty());
 		} else {
 			const children = this.doGetChildren(node);
@@ -1150,9 +1360,11 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 				childrenPromise = Promise.resolve(children);
 			} else {
 				const slowTimeout = timeout(800);
+				consoleObservableLogger.debug(`doRefreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): slowTimeout → ${slowTimeout}`);
 
 				slowTimeout.then(() => {
 					node.slow = true;
+					consoleObservableLogger.debug(`doRefreshNode(node=${node},recursive=${recursive},viewStateContext=${viewStateContext}): node.slow → ${node.slow}`);
 					this._onDidChangeNodeSlowState.fire(node);
 				}, _ => null);
 
@@ -1185,20 +1397,27 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 		let result = this.refreshPromises.get(node);
 
 		if (result) {
+			consoleObservableLogger.debug(`>>> Entering doGetChildren(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting doGetChildren(node=${node})`);
 			return result;
 		}
 		const children = this.dataSource.getChildren(node.element);
+		consoleObservableLogger.debug(`doGetChildren(node=${node}): children → ${children}`);
 		if (isIterable(children)) {
 			return this.processChildren(children);
 		} else {
 			result = createCancelablePromise(async () => this.processChildren(await children));
 			this.refreshPromises.set(node, result);
+			consoleObservableLogger.debug(`doGetChildren(node=${node}): result → ${result}`);
 			return result.finally(() => { this.refreshPromises.delete(node); });
 		}
 	}
 
 	private _onDidChangeCollapseState({ node, deep }: ICollapseStateChangeEvent<IAsyncDataTreeNode<TInput, T> | null, TFilterData>): void {
 		if (node.element === null) {
+			consoleObservableLogger.debug('>>> Entering _onDidChangeCollapseState()');
+			consoleObservableLogger.error('Exception in _onDidChangeCollapseState():', (onUnexpectedError as Error).message, onUnexpectedError);
+			consoleObservableLogger.debug('<<< Exiting _onDidChangeCollapseState()');
 			return;
 		}
 
@@ -1217,11 +1436,15 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 		// perf: if the node was and still is a leaf, avoid all this hassle
 		if (node.children.length === 0 && childrenElements.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext})`);
+			consoleObservableLogger.debug(`<<< Exiting setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext})`);
 			return [];
 		}
 
 		const nodesToForget = new Map<T, IAsyncDataTreeNode<TInput, T>>();
+		consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): nodesToForget → ${nodesToForget}`);
 		const childrenTreeNodesById = new Map<string, { node: IAsyncDataTreeNode<TInput, T>; collapsed: boolean }>();
+		consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): childrenTreeNodesById → ${childrenTreeNodesById}`);
 
 		for (const child of node.children) {
 			nodesToForget.set(child.element as T, child);
@@ -1237,6 +1460,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			const hasChildren = !!this.dataSource.hasChildren(element);
 
 			if (!this.identityProvider) {
+				consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): hasChildren → ${hasChildren}`);
 				const asyncDataTreeNode = createAsyncDataTreeNode({ element, parent: node, hasChildren, defaultCollapseState: this.getDefaultCollapseState(element) });
 
 				if (hasChildren && asyncDataTreeNode.defaultCollapseState === ObjectTreeElementCollapseState.PreserveOrExpanded) {
@@ -1250,6 +1474,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			const result = childrenTreeNodesById.get(id);
 
 			if (result) {
+				consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): id → ${id}`);
+				consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): result → ${result}`);
 				const asyncDataTreeNode = result.node;
 
 				nodesToForget.delete(asyncDataTreeNode.element as T);
@@ -1257,6 +1483,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 				this.nodes.set(element, asyncDataTreeNode);
 
 				asyncDataTreeNode.element = element;
+				consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): asyncDataTreeNode.element → ${asyncDataTreeNode.element}`);
+				consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): asyncDataTreeNode.hasChildren → ${asyncDataTreeNode.hasChildren}`);
 				asyncDataTreeNode.hasChildren = hasChildren;
 
 				if (recursive) {
@@ -1277,6 +1505,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			const childAsyncDataTreeNode = createAsyncDataTreeNode({ element, parent: node, id, hasChildren, defaultCollapseState: this.getDefaultCollapseState(element) });
 
 			if (viewStateContext && viewStateContext.viewState.focus && viewStateContext.viewState.focus.indexOf(id) > -1) {
+				consoleObservableLogger.debug(`setChildren(node=${node},childrenElementsIterable=${childrenElementsIterable},recursive=${recursive},viewStateContext=${viewStateContext}): childAsyncDataTreeNode → ${childAsyncDataTreeNode}`);
 				viewStateContext.focus.push(childAsyncDataTreeNode);
 			}
 
@@ -1318,9 +1547,11 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			...options,
 			diffIdentityProvider: options.diffIdentityProvider && {
 				getId(node: IAsyncDataTreeNode<TInput, T>): { toString(): string } {
+					consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): children → ${children}`);
 					return options.diffIdentityProvider!.getId(node.element as T);
 				},
 				getGroupId: options.diffIdentityProvider!.getGroupId ? (node: IAsyncDataTreeNode<TInput, T>): number | NotSelectableGroupIdType => {
+					consoleObservableLogger.debug(`>>> Entering render(node=${node},viewStateContext=${viewStateContext},options=${options})`);
 					return options.diffIdentityProvider!.getGroupId!(node.element as T);
 				} : undefined
 			}
@@ -1337,6 +1568,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	protected asTreeElement(node: IAsyncDataTreeNode<TInput, T>, viewStateContext?: IAsyncDataTreeViewStateContext<TInput, T>): IObjectTreeElement<IAsyncDataTreeNode<TInput, T>> {
 		if (node.stale) {
+			consoleObservableLogger.debug(`>>> Entering asTreeElement(node=${node},viewStateContext=${viewStateContext})`);
 			return {
 				element: node,
 				collapsible: node.hasChildren,
@@ -1352,6 +1584,7 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			collapsed = false;
 			node.forceExpanded = false;
 		} else {
+			consoleObservableLogger.debug(`asTreeElement(node=${node},viewStateContext=${viewStateContext}): node.forceExpanded → ${node.forceExpanded}`);
 			collapsed = node.defaultCollapseState;
 		}
 
@@ -1365,9 +1598,12 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	protected processChildren(children: Iterable<T>): Iterable<T> {
 		if (this.sorter) {
+			consoleObservableLogger.debug(`>>> Entering processChildren(children=${children})`);
+			consoleObservableLogger.debug(`<<< Exiting processChildren(children=${children})`);
 			children = [...children].sort(this.sorter.compare.bind(this.sorter));
 		}
 
+		consoleObservableLogger.debug(`processChildren(children=${children}): children → ${children}`);
 		return children;
 	}
 
@@ -1375,6 +1611,8 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 
 	getViewState(): IAsyncDataTreeViewState {
 		if (!this.identityProvider) {
+			consoleObservableLogger.debug('>>> Entering getViewState()');
+			consoleObservableLogger.debug('<<< Exiting getViewState()');
 			throw new TreeError(this.user, 'Can\'t get tree view state without an identity provider');
 		}
 
@@ -1396,6 +1634,9 @@ export class AsyncDataTree<TInput, T, TFilterData = void> implements IDisposable
 			insertInto(stack, stack.length, node.children);
 		}
 
+		consoleObservableLogger.debug(`getViewState(): focus → ${focus}`);
+		consoleObservableLogger.debug(`getViewState(): selection → ${selection}`);
+		consoleObservableLogger.warn(`getViewState(): root → ${root}`);
 		return { focus, selection, expanded, scrollTop: this.scrollTop };
 	}
 
@@ -1442,11 +1683,14 @@ class CompressibleAsyncDataTreeRenderer<TInput, T, TFilterData, TTemplateData> i
 		private compressibleNodeMapperProvider: () => CompressibleAsyncDataTreeNodeMapper<TInput, T, TFilterData>,
 		readonly onDidChangeTwistieState: Event<IAsyncDataTreeNode<TInput, T>>
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(renderer=${renderer},nodeMapper=${nodeMapper},compressibleNodeMapperProvider=${compressibleNodeMapperProvider},onDidChangeTwistieState=${onDidChangeTwistieState})`);
 		this.templateId = renderer.templateId;
+		consoleObservableLogger.debug(`<<< Exiting constructor(renderer=${renderer},nodeMapper=${nodeMapper},compressibleNodeMapperProvider=${compressibleNodeMapperProvider},onDidChangeTwistieState=${onDidChangeTwistieState})`);
 	}
 
 	renderTemplate(container: HTMLElement): IDataTreeListTemplateData<TTemplateData> {
 		const templateData = this.renderer.renderTemplate(container);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateData → ${templateData}`);
 		return { templateData };
 	}
 
@@ -1455,7 +1699,9 @@ class CompressibleAsyncDataTreeRenderer<TInput, T, TFilterData, TTemplateData> i
 	}
 
 	renderCompressedElements(node: ITreeNode<ICompressedTreeNode<IAsyncDataTreeNode<TInput, T>>, TFilterData>, index: number, templateData: IDataTreeListTemplateData<TTemplateData>, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
 		this.renderer.renderCompressedElements(this.compressibleNodeMapperProvider().map(node) as ITreeNode<ICompressedTreeNode<T>, TFilterData>, index, templateData.templateData, details);
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
 	}
 
 	renderTwistie(element: IAsyncDataTreeNode<TInput, T>, twistieElement: HTMLElement): boolean {
@@ -1473,7 +1719,9 @@ class CompressibleAsyncDataTreeRenderer<TInput, T, TFilterData, TTemplateData> i
 	}
 
 	disposeCompressedElements(node: ITreeNode<ICompressedTreeNode<IAsyncDataTreeNode<TInput, T>>, TFilterData>, index: number, templateData: IDataTreeListTemplateData<TTemplateData>, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering disposeCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
 		this.renderer.disposeCompressedElements?.(this.compressibleNodeMapperProvider().map(node) as ITreeNode<ICompressedTreeNode<T>, TFilterData>, index, templateData.templateData, details);
+		consoleObservableLogger.debug(`<<< Exiting disposeCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
 	}
 
 	disposeTemplate(templateData: IDataTreeListTemplateData<TTemplateData>): void {
@@ -1498,6 +1746,8 @@ function asCompressibleObjectTreeOptions<TInput, T, TFilterData>(options?: IComp
 		keyboardNavigationLabelProvider: objectTreeOptions.keyboardNavigationLabelProvider && {
 			...objectTreeOptions.keyboardNavigationLabelProvider,
 			getCompressedNodeKeyboardNavigationLabel(els) {
+				consoleObservableLogger.debug(`>>> Entering getCompressedNodeKeyboardNavigationLabel(els=${els})`);
+				consoleObservableLogger.debug(`<<< Exiting getCompressedNodeKeyboardNavigationLabel(els=${els})`);
 				return options.keyboardNavigationLabelProvider!.getCompressedNodeKeyboardNavigationLabel(els.map(e => e.element as T));
 			}
 		},
@@ -1530,11 +1780,15 @@ export class CompressibleAsyncDataTree<TInput, T, TFilterData = void> extends As
 		options: ICompressibleAsyncDataTreeOptions<T, TFilterData> = {}
 	) {
 		super(user, container, virtualDelegate, renderers, dataSource, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},container=${container},virtualDelegate=${virtualDelegate},compressionDelegate=${compressionDelegate},renderers=${renderers},dataSource=${dataSource},options=${options})`);
 		this.filter = options.filter;
+		consoleObservableLogger.debug(`constructor(user=${user},container=${container},virtualDelegate=${virtualDelegate},compressionDelegate=${compressionDelegate},renderers=${renderers},dataSource=${dataSource},options=${options}): this.filter → ${this.filter}`);
 	}
 
 	getCompressedTreeNode(e: T | TInput) {
+		consoleObservableLogger.debug(`>>> Entering getCompressedTreeNode(e=${e})`);
 		const node = this.getDataNode(e);
+		consoleObservableLogger.debug(`getCompressedTreeNode(e=${e}): node → ${node}`);
 		return this.tree.getCompressedTreeNode(node).element;
 	}
 
@@ -1546,8 +1800,11 @@ export class CompressibleAsyncDataTree<TInput, T, TFilterData = void> extends As
 		options: ICompressibleAsyncDataTreeOptions<T, TFilterData>
 	): ObjectTree<IAsyncDataTreeNode<TInput, T>, TFilterData> {
 		const objectTreeDelegate = new ComposedTreeDelegate<TInput | T, IAsyncDataTreeNode<TInput, T>>(delegate);
+		consoleObservableLogger.debug(`createTree(user=${user},container=${container},delegate=${delegate},renderers=${renderers},options=${options}): objectTreeDelegate → ${objectTreeDelegate}`);
 		const objectTreeRenderers = renderers.map(r => new CompressibleAsyncDataTreeRenderer(r, this.nodeMapper, () => this.compressibleNodeMapper, this._onDidChangeNodeSlowState.event));
+		consoleObservableLogger.debug(`createTree(user=${user},container=${container},delegate=${delegate},renderers=${renderers},options=${options}): objectTreeRenderers → ${objectTreeRenderers}`);
 		const objectTreeOptions = asCompressibleObjectTreeOptions<TInput, T, TFilterData>(options) || {};
+		consoleObservableLogger.debug(`createTree(user=${user},container=${container},delegate=${delegate},renderers=${renderers},options=${options}): objectTreeOptions → ${objectTreeOptions}`);
 
 		return new CompressibleObjectTree(user, container, objectTreeDelegate, objectTreeRenderers, objectTreeOptions);
 	}
@@ -1615,22 +1872,30 @@ export class CompressibleAsyncDataTree<TInput, T, TFilterData = void> extends As
 		};
 
 		const oldSelection = getUncompressedIds(this.tree.getSelection() as IAsyncDataTreeNode<TInput, T>[]);
+		consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): oldSelection → ${oldSelection}`);
 		const oldFocus = getUncompressedIds(this.tree.getFocus() as IAsyncDataTreeNode<TInput, T>[]);
+		consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): oldFocus → ${oldFocus}`);
 
 		super.render(node, viewStateContext, options);
 
 		const selection = this.getSelection();
+		consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): selection → ${selection}`);
 		let didChangeSelection = false;
+		consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): didChangeSelection → ${didChangeSelection}`);
 
 		const focus = this.getFocus();
+		consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): focus → ${focus}`);
 		let didChangeFocus = false;
+		consoleObservableLogger.debug(`render(node=${node},viewStateContext=${viewStateContext},options=${options}): didChangeFocus → ${didChangeFocus}`);
 
 		const visit = (node: ITreeNode<ICompressedTreeNode<IAsyncDataTreeNode<TInput, T>> | null, TFilterData>) => {
+			consoleObservableLogger.debug(`>>> Entering visit(node=${node})`);
 			const compressedNode = node.element;
 
 			if (compressedNode) {
 				for (let i = 0; i < compressedNode.elements.length; i++) {
 					const id = getId(compressedNode.elements[i].element as T);
+					consoleObservableLogger.debug(`visit(node=${node}): id → ${id}`);
 					const element = compressedNode.elements[compressedNode.elements.length - 1].element as T;
 
 					// github.com/microsoft/vscode/issues/85938
@@ -1647,6 +1912,7 @@ export class CompressibleAsyncDataTree<TInput, T, TFilterData = void> extends As
 			}
 
 			node.children.forEach(visit);
+			consoleObservableLogger.debug(`<<< Exiting visit(node=${node})`);
 		};
 
 		visit(this.tree.getCompressedTreeNode(node === this.root ? null : node));
@@ -1711,6 +1977,8 @@ class AsyncDataTreeNavigator<TInput, T> implements ITreeNavigator<T> {
 	current(): T | null {
 		const current = this.navigator.current();
 		if (current === null) {
+			consoleObservableLogger.debug('>>> Entering current()');
+			consoleObservableLogger.debug('<<< Exiting current()');
 			return null;
 		}
 
@@ -1718,22 +1986,30 @@ class AsyncDataTreeNavigator<TInput, T> implements ITreeNavigator<T> {
 	}
 
 	previous(): T | null {
+		consoleObservableLogger.debug('>>> Entering previous()');
 		this.navigator.previous();
+		consoleObservableLogger.debug('<<< Exiting previous()');
 		return this.current();
 	}
 
 	first(): T | null {
+		consoleObservableLogger.debug('>>> Entering first()');
 		this.navigator.first();
+		consoleObservableLogger.debug('<<< Exiting first()');
 		return this.current();
 	}
 
 	last(): T | null {
+		consoleObservableLogger.debug('>>> Entering last()');
 		this.navigator.last();
+		consoleObservableLogger.debug('<<< Exiting last()');
 		return this.current();
 	}
 
 	next(): T | null {
+		consoleObservableLogger.debug('>>> Entering next()');
 		this.navigator.next();
+		consoleObservableLogger.debug('<<< Exiting next()');
 		return this.current();
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,27 +39,36 @@ export class SearchHistoryService implements ISearchHistoryService {
 	) { }
 
 	clearHistory(): void {
+		consoleObservableLogger.debug('>>> Entering clearHistory()');
 		this.storageService.remove(SearchHistoryService.SEARCH_HISTORY_KEY, StorageScope.WORKSPACE);
 		this._onDidClearHistory.fire();
+		consoleObservableLogger.debug('<<< Exiting clearHistory()');
 	}
 
 	load(): ISearchHistoryValues {
 		let result: ISearchHistoryValues | undefined;
 		const raw = this.storageService.get(SearchHistoryService.SEARCH_HISTORY_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`load(): raw → ${raw}`);
 
 		if (raw) {
+			consoleObservableLogger.debug('>>> Entering load()'); const _start = Date.now();
 			try {
 				result = JSON.parse(raw);
 			} catch (e) {
+				consoleObservableLogger.error('Exception in load():', (e as Error).message, e);
 				// Invalid data
+			consoleObservableLogger.debug('<<< Exiting load()');
 			}
 		}
 
+		consoleObservableLogger.info(`load(): API call took ${Date.now() - _start} ms`);
 		return result || {};
 	}
 
 	save(history: ISearchHistoryValues): void {
 		if (isEmptyObject(history)) {
+			consoleObservableLogger.debug(`>>> Entering save(history=${history})`);
+			consoleObservableLogger.debug(`<<< Exiting save(history=${history})`);
 			this.storageService.remove(SearchHistoryService.SEARCH_HISTORY_KEY, StorageScope.WORKSPACE);
 		} else {
 			this.storageService.store(SearchHistoryService.SEARCH_HISTORY_KEY, JSON.stringify(history), StorageScope.WORKSPACE, StorageTarget.USER);

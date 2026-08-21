@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,26 +62,34 @@ export function applyObservableDecorations(editor: ICodeEditor, decorations: IOb
 	const d = new DisposableStore();
 	const decorationsCollection = editor.createDecorationsCollection();
 	d.add(autorunOpts({ debugName: () => `Apply decorations from ${decorations.debugName}` }, reader => {
+		consoleObservableLogger.debug(`>>> Entering applyObservableDecorations(editor=${editor},decorations=${decorations})`);
 		const d = decorations.read(reader);
 		decorationsCollection.set(d);
+		consoleObservableLogger.debug(`applyObservableDecorations(editor=${editor},decorations=${decorations}): d → ${d}`);
 	}));
 	d.add({
 		dispose: () => {
 			decorationsCollection.clear();
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		}
 	});
 	return d;
 }
 
 export function appendRemoveOnDispose(parent: HTMLElement, child: HTMLElement) {
+	consoleObservableLogger.debug(`>>> Entering appendRemoveOnDispose(parent=${parent},child=${child})`);
 	parent.appendChild(child);
+	consoleObservableLogger.debug(`<<< Exiting appendRemoveOnDispose(parent=${parent},child=${child})`);
 	return toDisposable(() => {
 		child.remove();
 	});
 }
 
 export function prependRemoveOnDispose(parent: HTMLElement, child: HTMLElement) {
+	consoleObservableLogger.debug(`>>> Entering prependRemoveOnDispose(parent=${parent},child=${child})`);
 	parent.prepend(child);
+	consoleObservableLogger.debug(`<<< Exiting prependRemoveOnDispose(parent=${parent},child=${child})`);
 	return toDisposable(() => {
 		child.remove();
 	});
@@ -100,6 +109,7 @@ export class ObservableElementSizeObserver extends Disposable {
 
 	constructor(element: HTMLElement | null, dimension: IDimension | undefined) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(element=${element},dimension=${dimension})`);
 
 		this.elementSizeObserver = this._register(new ElementSizeObserver(element, dimension));
 		this._width = observableValue(this, this.elementSizeObserver.getWidth());
@@ -109,18 +119,25 @@ export class ObservableElementSizeObserver extends Disposable {
 			/** @description Set width/height from elementSizeObserver */
 			this._width.set(this.elementSizeObserver.getWidth(), tx);
 			this._height.set(this.elementSizeObserver.getHeight(), tx);
+			consoleObservableLogger.debug(`<<< Exiting constructor(element=${element},dimension=${dimension})`);
+			consoleObservableLogger.debug(`constructor(_afterLineNumber=${_afterLineNumber},heightInPx=${heightInPx}): this.showInHiddenAreas → ${this.showInHiddenAreas}`);
 		})));
 	}
 
 	public observe(dimension?: IDimension): void {
+		consoleObservableLogger.debug(`>>> Entering observe(dimension=${dimension})`);
 		this.elementSizeObserver.observe(dimension);
+		consoleObservableLogger.debug(`<<< Exiting observe(dimension=${dimension})`);
 	}
 
 	public setAutomaticLayout(automaticLayout: boolean): void {
 		this._automaticLayout = automaticLayout;
 		if (automaticLayout) {
+			consoleObservableLogger.debug(`>>> Entering setAutomaticLayout(automaticLayout=${automaticLayout})`);
+			consoleObservableLogger.debug(`<<< Exiting setAutomaticLayout(automaticLayout=${automaticLayout})`);
 			this.elementSizeObserver.startObserving();
 		} else {
+			consoleObservableLogger.debug(`setAutomaticLayout(automaticLayout=${automaticLayout}): this._automaticLayout → ${this._automaticLayout}`);
 			this.elementSizeObserver.stopObserving();
 		}
 	}
@@ -128,9 +145,12 @@ export class ObservableElementSizeObserver extends Disposable {
 
 export function animatedObservable(targetWindow: Window, base: IObservableWithChange<number, boolean>, store: DisposableStore): IObservable<number> {
 	let targetVal = base.get();
+	consoleObservableLogger.debug(`animatedObservable(targetWindow=${targetWindow},base=${base},store=${store}): targetVal → ${targetVal}`);
 	let startVal = targetVal;
+	consoleObservableLogger.debug(`animatedObservable(targetWindow=${targetWindow},base=${base},store=${store}): startVal → ${startVal}`);
 	let curVal = targetVal;
 	const result = observableValue('animatedValue', targetVal);
+	consoleObservableLogger.debug(`animatedObservable(targetWindow=${targetWindow},base=${base},store=${store}): result → ${result}`);
 
 	let animationStartMs: number = -1;
 	const durationMs = 300;
@@ -140,9 +160,14 @@ export function animatedObservable(targetWindow: Window, base: IObservableWithCh
 		changeTracker: {
 			createChangeSummary: () => ({ animate: false }),
 			handleChange: (ctx, s) => {
+				consoleObservableLogger.debug(`>>> Entering animatedObservable(targetWindow=${targetWindow},base=${base},store=${store})`);
 				if (ctx.didChange(base)) {
 					s.animate = s.animate || ctx.change;
+					consoleObservableLogger.debug(`animatedObservable(targetWindow=${targetWindow},base=${base},store=${store}): s.animate → ${s.animate}`);
 				}
+				consoleObservableLogger.debug('>>> Entering createChangeSummary()');
+				consoleObservableLogger.debug('<<< Exiting createChangeSummary()');
+				consoleObservableLogger.debug(`<<< Exiting animatedObservable(targetWindow=${targetWindow},base=${base},store=${store})`);
 				return true;
 			}
 		}
@@ -166,8 +191,10 @@ export function animatedObservable(targetWindow: Window, base: IObservableWithCh
 	}));
 
 	function update() {
+		consoleObservableLogger.debug('>>> Entering update()');
 		const passedMs = Date.now() - animationStartMs;
 		curVal = Math.floor(easeOutExpo(passedMs, startVal, targetVal - startVal, durationMs));
+		consoleObservableLogger.debug(`update(): passedMs → ${passedMs}`);
 
 		if (passedMs < durationMs) {
 			animationFrame = targetWindow.requestAnimationFrame(update);
@@ -176,12 +203,15 @@ export function animatedObservable(targetWindow: Window, base: IObservableWithCh
 		}
 
 		result.set(curVal, undefined);
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 
 	return result;
 }
 
 function easeOutExpo(t: number, b: number, c: number, d: number): number {
+	consoleObservableLogger.debug(`>>> Entering easeOutExpo(t=${t},b=${b},c=${c},d=${d})`);
+	consoleObservableLogger.debug(`<<< Exiting easeOutExpo(t=${t},b=${b},c=${c},d=${d})`);
 	return t === d ? b + c : c * (-Math.pow(2, -10 * t / d) + 1) + b;
 }
 
@@ -211,7 +241,9 @@ export abstract class ViewZoneOverlayWidget extends Disposable {
 		htmlElement: HTMLElement,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},viewZone=${viewZone},htmlElement=${htmlElement})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},viewZone=${viewZone},htmlElement=${htmlElement})`);
 		this._register(new ManagedOverlayWidget(editor, htmlElement));
 		this._register(applyStyle(htmlElement, {
 			height: viewZone.actualHeight,
@@ -247,6 +279,7 @@ export class PlaceholderViewZone implements IObservableViewZone {
 		private readonly _afterLineNumber: IObservable<number>,
 		public readonly heightInPx: number,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_afterLineNumber=${_afterLineNumber},heightInPx=${heightInPx})`);
 		this.domNode = document.createElement('div');
 		this._actualTop = observableValue<number | undefined>(this, undefined);
 		this._actualHeight = observableValue<number | undefined>(this, undefined);
@@ -256,9 +289,12 @@ export class PlaceholderViewZone implements IObservableViewZone {
 		this.onChange = this._afterLineNumber;
 		this.onDomNodeTop = (top: number) => {
 			this._actualTop.set(top, undefined);
+			consoleObservableLogger.debug(`constructor(_afterLineNumber=${_afterLineNumber},heightInPx=${heightInPx}): this.actualTop → ${this.actualTop}`);
 		};
 		this.onComputedHeight = (height: number) => {
+			consoleObservableLogger.debug(`constructor(_afterLineNumber=${_afterLineNumber},heightInPx=${heightInPx}): this.actualHeight → ${this.actualHeight}`);
 			this._actualHeight.set(height, undefined);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_afterLineNumber=${_afterLineNumber},heightInPx=${heightInPx})`);
 		};
 	}
 
@@ -282,10 +318,13 @@ export class ManagedOverlayWidget implements IDisposable {
 		private readonly _editor: ICodeEditor,
 		private readonly _domElement: HTMLElement,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_domElement=${_domElement})`);
 		this._editor.addOverlayWidget(this._overlayWidget);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_domElement=${_domElement})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._editor.removeOverlayWidget(this._overlayWidget);
 	}
 }
@@ -301,9 +340,11 @@ export interface CSSStyle {
 }
 
 export function applyStyle(domNode: HTMLElement, style: Partial<{ [TKey in keyof CSSStyle]: CSSStyle[TKey] | IObservable<CSSStyle[TKey] | undefined> | undefined }>) {
+	consoleObservableLogger.debug(`>>> Entering applyStyle(domNode=${domNode},style=${style})`);
 	return autorun(reader => {
 		/** @description applyStyle */
 		for (let [key, val] of Object.entries(style)) {
+			consoleObservableLogger.debug(`<<< Exiting applyStyle(domNode=${domNode},style=${style})`);
 			if (val && typeof val === 'object' && 'read' in val) {
 				// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 				val = val.read(reader) as any;
@@ -320,20 +361,25 @@ export function applyStyle(domNode: HTMLElement, style: Partial<{ [TKey in keyof
 
 export function applyViewZones(editor: ICodeEditor, viewZones: IObservable<IObservableViewZone[]>, setIsUpdating?: (isUpdatingViewZones: boolean) => void, zoneIds?: Set<string>): IDisposable {
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`applyViewZones(editor=${editor},viewZones=${viewZones},setIsUpdating=${setIsUpdating},zoneIds=${zoneIds}): store → ${store}`);
 	const lastViewZoneIds: string[] = [];
 
 	store.add(autorunWithStore((reader, store) => {
 		/** @description applyViewZones */
 		const curViewZones = viewZones.read(reader);
+		consoleObservableLogger.debug(`applyViewZones(editor=${editor},viewZones=${viewZones},setIsUpdating=${setIsUpdating},zoneIds=${zoneIds}): curViewZones → ${curViewZones}`);
 
 		const viewZonIdsPerViewZone = new Map<IObservableViewZone, string>();
+		consoleObservableLogger.debug(`applyViewZones(editor=${editor},viewZones=${viewZones},setIsUpdating=${setIsUpdating},zoneIds=${zoneIds}): viewZonIdsPerViewZone → ${viewZonIdsPerViewZone}`);
 		const viewZoneIdPerOnChangeObservable = new Map<IObservable<unknown>, string>();
+		consoleObservableLogger.debug(`applyViewZones(editor=${editor},viewZones=${viewZones},setIsUpdating=${setIsUpdating},zoneIds=${zoneIds}): viewZoneIdPerOnChangeObservable → ${viewZoneIdPerOnChangeObservable}`);
 
 		// Add/remove view zones
 		if (setIsUpdating) { setIsUpdating(true); }
 		editor.changeViewZones(a => {
 			for (const id of lastViewZoneIds) { a.removeZone(id); zoneIds?.delete(id); }
 			lastViewZoneIds.length = 0;
+			consoleObservableLogger.debug(`applyViewZones(editor=${editor},viewZones=${viewZones},setIsUpdating=${setIsUpdating},zoneIds=${zoneIds}): lastViewZoneIds.length → ${lastViewZoneIds.length}`);
 
 			for (const z of curViewZones) {
 				const id = a.addZone(z);
@@ -351,6 +397,8 @@ export function applyViewZones(editor: ICodeEditor, viewZones: IObservable<IObse
 		store.add(autorunHandleChanges({
 			changeTracker: {
 				createChangeSummary() {
+					consoleObservableLogger.debug('>>> Entering createChangeSummary()');
+					consoleObservableLogger.debug('<<< Exiting createChangeSummary()');
 					return { zoneIds: [] as string[] };
 				},
 				handleChange(context, changeSummary) {
@@ -424,6 +472,8 @@ export function translatePosition(posInOriginal: Position, mappings: DetailedLin
 
 function lengthBetweenPositions(position1: Position, position2: Position): TextLength {
 	if (position1.lineNumber === position2.lineNumber) {
+		consoleObservableLogger.debug(`>>> Entering lengthBetweenPositions(position1=${position1},position2=${position2})`);
+		consoleObservableLogger.debug(`<<< Exiting lengthBetweenPositions(position1=${position1},position2=${position2})`);
 		return new TextLength(0, position2.column - position1.column);
 	} else {
 		return new TextLength(position2.lineNumber - position1.lineNumber, position2.column - 1);
@@ -445,17 +495,24 @@ export interface IRefCounted extends IDisposable {
 
 export abstract class RefCounted<T> implements IDisposable, IReference<T> {
 	public static create<T extends IDisposable>(value: T, debugOwner: object | undefined = undefined): RefCounted<T> {
+		consoleObservableLogger.debug(`>>> Entering create(value=${value},debugOwner=${debugOwner})`);
+		consoleObservableLogger.debug(`<<< Exiting create(value=${value},debugOwner=${debugOwner})`);
 		return new BaseRefCounted(value, value, debugOwner);
 	}
 
 	public static createWithDisposable<T extends IDisposable>(value: T, disposable: IDisposable, debugOwner: object | undefined = undefined): RefCounted<T> {
+		consoleObservableLogger.debug(`>>> Entering createWithDisposable(value=${value},disposable=${disposable},debugOwner=${debugOwner})`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`createWithDisposable(value=${value},disposable=${disposable},debugOwner=${debugOwner}): store → ${store}`);
 		store.add(disposable);
 		store.add(value);
+		consoleObservableLogger.debug(`<<< Exiting createWithDisposable(value=${value},disposable=${disposable},debugOwner=${debugOwner})`);
 		return new BaseRefCounted(value, store, debugOwner);
 	}
 
 	public static createOfNonDisposable<T>(value: T, disposable: IDisposable, debugOwner: object | undefined = undefined): RefCounted<T> {
+		consoleObservableLogger.debug(`>>> Entering createOfNonDisposable(value=${value},disposable=${disposable},debugOwner=${debugOwner})`);
+		consoleObservableLogger.debug(`<<< Exiting createOfNonDisposable(value=${value},disposable=${disposable},debugOwner=${debugOwner})`);
 		return new BaseRefCounted(value, disposable, debugOwner);
 	}
 
@@ -477,21 +534,27 @@ class BaseRefCounted<T> extends RefCounted<T> {
 		private readonly _debugOwner: object | undefined,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(object=${object},_disposable=${_disposable},_debugOwner=${_debugOwner})`);
 
 		if (_debugOwner) {
 			this._addOwner(_debugOwner);
+			consoleObservableLogger.debug(`<<< Exiting constructor(object=${object},_disposable=${_disposable},_debugOwner=${_debugOwner})`);
 		}
 	}
 
 	private _addOwner(debugOwner: object | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _addOwner(debugOwner=${debugOwner})`);
 		if (debugOwner) {
 			this._owners.push(debugOwner);
+			consoleObservableLogger.debug(`<<< Exiting _addOwner(debugOwner=${debugOwner})`);
 		}
 	}
 
 	public createNewRef(debugOwner?: object | undefined): RefCounted<T> {
 		this._refCount++;
 		if (debugOwner) {
+			consoleObservableLogger.debug(`>>> Entering createNewRef(debugOwner=${debugOwner})`);
+			consoleObservableLogger.debug(`<<< Exiting createNewRef(debugOwner=${debugOwner})`);
 			this._addOwner(debugOwner);
 		}
 		return new ClonedRefCounted(this, debugOwner);
@@ -506,11 +569,14 @@ class BaseRefCounted<T> extends RefCounted<T> {
 	public _decreaseRefCount(debugOwner?: object | undefined): void {
 		this._refCount--;
 		if (this._refCount === 0) {
+			consoleObservableLogger.debug(`>>> Entering _decreaseRefCount(debugOwner=${debugOwner})`);
+			consoleObservableLogger.debug(`<<< Exiting _decreaseRefCount(debugOwner=${debugOwner})`);
 			this._disposable.dispose();
 		}
 
 		if (debugOwner) {
 			const idx = this._owners.indexOf(debugOwner);
+			consoleObservableLogger.debug(`_decreaseRefCount(debugOwner=${debugOwner}): idx → ${idx}`);
 			if (idx !== -1) {
 				this._owners.splice(idx, 1);
 			}
@@ -525,6 +591,7 @@ class ClonedRefCounted<T> extends RefCounted<T> {
 		private readonly _debugOwner: object | undefined,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_base=${_base},_debugOwner=${_debugOwner})`);
 	}
 
 	public get object(): T { return this._base.object; }

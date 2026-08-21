@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { status } from '../../../../../base/browser/ui/aria/aria.js';
 import { Event } from '../../../../../base/common/event.js';
 import { KeyCode, KeyMod } from '../../../../../base/common/keyCodes.js';
@@ -40,6 +41,8 @@ import { TextAreaSyncAddon } from './textAreaSyncAddon.js';
 class TextAreaSyncContribution extends DisposableStore implements ITerminalContribution {
 	static readonly ID = 'terminal.textAreaSync';
 	static get(instance: ITerminalInstance): TextAreaSyncContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TextAreaSyncContribution>(TextAreaSyncContribution.ID);
 	}
 	private _addon: TextAreaSyncAddon | undefined;
@@ -48,9 +51,12 @@ class TextAreaSyncContribution extends DisposableStore implements ITerminalContr
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_ctx=${_ctx},_instantiationService=${_instantiationService})`);
 	}
 	layout(xterm: IXtermTerminal & { raw: Terminal }): void {
 		if (this._addon) {
+			consoleObservableLogger.debug(`>>> Entering layout(xterm=${xterm})`);
+			consoleObservableLogger.debug(`<<< Exiting layout(xterm=${xterm})`);
 			return;
 		}
 		this._addon = this.add(this._instantiationService.createInstance(TextAreaSyncAddon, this._ctx.instance.capabilities));
@@ -80,6 +86,7 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 		@ITerminalService private readonly _terminalService: ITerminalService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_ctx=${_ctx},_accessibilitySignalService=${_accessibilitySignalService},_accessibleViewService=${_accessibleViewService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService},_terminalService=${_terminalService})`);
 		this._register(AccessibleViewAction.addImplementation(90, 'terminal', () => {
 			if (this._terminalService.activeInstance !== this._ctx.instance) {
 				return false;
@@ -89,6 +96,7 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 		}, TerminalContextKeys.focus));
 		this._register(this._ctx.instance.onDidExecuteText(() => {
 			const focusAfterRun = _configurationService.getValue(TerminalSettingId.FocusAfterRun);
+			consoleObservableLogger.debug(`constructor(_ctx=${_ctx},_accessibilitySignalService=${_accessibilitySignalService},_accessibleViewService=${_accessibleViewService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService},_terminalService=${_terminalService}): focusAfterRun → ${focusAfterRun}`);
 			if (focusAfterRun === 'terminal') {
 				this._ctx.instance.focus(true);
 			} else if (focusAfterRun === 'accessible-buffer') {
@@ -103,25 +111,33 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 		this._register(this._ctx.instance.capabilities.onDidAddCapability(e => {
 			if (e.capability.type === TerminalCapability.CommandDetection) {
 				this._updateCommandExecutedListener();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_ctx=${_ctx},_accessibilitySignalService=${_accessibilitySignalService},_accessibleViewService=${_accessibleViewService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService},_terminalService=${_terminalService})`);
 			}
 		}));
 	}
 
 	xtermReady(xterm: IXtermTerminal & { raw: Terminal }): void {
 		const addon = this._instantiationService.createInstance(TextAreaSyncAddon, this._ctx.instance.capabilities);
+		consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): addon → ${addon}`);
 		xterm.raw.loadAddon(addon);
 		addon.activate(xterm.raw);
 		this._xterm = xterm;
 		this._register(this._xterm.raw.onWriteParsed(async () => {
+			consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
+			consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): this._xterm → ${this._xterm}`);
 			if (this._terminalService.activeInstance !== this._ctx.instance) {
 				return;
 			}
+			const startTime: number = Date.now();
 			if (this._isTerminalAccessibleViewOpen() && this._xterm!.raw.buffer.active.baseY === 0) {
 				this._bufferProvider?.refresh();
+			consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 			}
 		}));
+		consoleObservableLogger.info(`xtermReady(xterm)=${xterm}: database operation took ${Date.now() - startTime} ms`);
 
 		const onRequestUpdateEditor = Event.latch(this._xterm.raw.onScroll);
+		consoleObservableLogger.debug(`xtermReady(xterm=${xterm}): onRequestUpdateEditor → ${onRequestUpdateEditor}`);
 		this._register(onRequestUpdateEditor(() => {
 			if (this._terminalService.activeInstance !== this._ctx.instance) {
 				return;
@@ -134,6 +150,8 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 
 	private _updateCommandExecutedListener(): void {
 		if (!this._ctx.instance.capabilities.has(TerminalCapability.CommandDetection)) {
+			consoleObservableLogger.debug('>>> Entering _updateCommandExecutedListener()');
+			consoleObservableLogger.debug('<<< Exiting _updateCommandExecutedListener()');
 			return;
 		}
 		if (!this._configurationService.getValue(TerminalAccessibilitySettingId.AccessibleViewFocusOnCommandExecution)) {
@@ -144,6 +162,7 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 		}
 
 		const capability = this._ctx.instance.capabilities.get(TerminalCapability.CommandDetection)!;
+		consoleObservableLogger.debug(`_updateCommandExecutedListener(): capability → ${capability}`);
 		this._onDidRunCommand.value = capability.onCommandExecuted(() => {
 			if (this._ctx.instance.hasFocus) {
 				this.show();
@@ -152,11 +171,14 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 	}
 
 	private _isTerminalAccessibleViewOpen(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isTerminalAccessibleViewOpen()');
+		consoleObservableLogger.debug('<<< Exiting _isTerminalAccessibleViewOpen()');
 		return accessibleViewCurrentProviderId.getValue(this._contextKeyService) === AccessibleViewProviderId.Terminal;
 	}
 
 	show(): void {
 		if (!this._xterm) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			return;
 		}
 		if (!this._bufferTracker) {
@@ -171,12 +193,17 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 	}
 	navigateToCommand(type: NavigationType): void {
 		const currentLine = this._accessibleViewService.getPosition(AccessibleViewProviderId.Terminal)?.lineNumber;
+		consoleObservableLogger.debug(`navigateToCommand(type=${type}): currentLine → ${currentLine}`);
 		const commands = this._getCommandsWithEditorLine();
+		consoleObservableLogger.debug(`navigateToCommand(type=${type}): commands → ${commands}`);
 		if (!commands?.length || !currentLine) {
+			consoleObservableLogger.debug(`>>> Entering navigateToCommand(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting navigateToCommand(type=${type})`);
 			return;
 		}
 
 		const filteredCommands = type === NavigationType.Previous ? commands.filter(c => c.lineNumber < currentLine).sort((a, b) => b.lineNumber - a.lineNumber) : commands.filter(c => c.lineNumber > currentLine).sort((a, b) => a.lineNumber - b.lineNumber);
+		consoleObservableLogger.debug(`navigateToCommand(type=${type}): filteredCommands → ${filteredCommands}`);
 		if (!filteredCommands.length) {
 			return;
 		}
@@ -198,9 +225,12 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 
 	private _getCommandsWithEditorLine(): ICommandWithEditorLine[] | undefined {
 		const capability = this._ctx.instance.capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_getCommandsWithEditorLine(): capability → ${capability}`);
 		const commands = capability?.commands;
 		const currentCommand = capability?.currentCommand;
 		if (!commands?.length) {
+			consoleObservableLogger.debug('>>> Entering _getCommandsWithEditorLine()');
+			consoleObservableLogger.debug('<<< Exiting _getCommandsWithEditorLine()');
 			return;
 		}
 		const result: ICommandWithEditorLine[] = [];
@@ -213,6 +243,7 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 		}
 		if (currentCommand) {
 			const lineNumber = this._getEditorLineForCommand(currentCommand);
+			consoleObservableLogger.debug(`_getCommandsWithEditorLine(): lineNumber → ${lineNumber}`);
 			if (!!lineNumber) {
 				result.push({ command: currentCommand, lineNumber });
 			}
@@ -222,6 +253,8 @@ export class TerminalAccessibleViewContribution extends Disposable implements IT
 
 	private _getEditorLineForCommand(command: ITerminalCommand | ICurrentPartialCommand): number | undefined {
 		if (!this._bufferTracker) {
+			consoleObservableLogger.debug(`>>> Entering _getEditorLineForCommand(command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting _getEditorLineForCommand(command=${command})`);
 			return;
 		}
 		let line: number | undefined;
@@ -250,9 +283,13 @@ export class TerminalAccessibilityHelpContribution extends Disposable {
 
 		this._register(AccessibilityHelpAction.addImplementation(105, 'terminal', async accessor => {
 			const instantiationService = accessor.get(IInstantiationService);
+			consoleObservableLogger.debug(`constructor(): instantiationService → ${instantiationService}`);
 			const terminalService = accessor.get(ITerminalService);
+			consoleObservableLogger.debug(`constructor(): terminalService → ${terminalService}`);
 			const accessibleViewService = accessor.get(IAccessibleViewService);
+			consoleObservableLogger.debug(`constructor(): accessibleViewService → ${accessibleViewService}`);
 			const instance = await terminalService.getActiveOrCreateInstance();
+			consoleObservableLogger.debug(`constructor(): instance → ${instance}`);
 			await terminalService.revealActiveTerminal();
 			const terminal = instance?.xterm;
 			if (!terminal) {
@@ -290,8 +327,10 @@ class FocusAccessibleBufferAction extends Action2 {
 	}
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const terminalService = accessor.get(ITerminalService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): terminalService → ${terminalService}`);
 		const terminal = await terminalService.getActiveOrCreateInstance();
 		if (!terminal?.xterm) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 		TerminalAccessibleViewContribution.get(terminal)?.show();

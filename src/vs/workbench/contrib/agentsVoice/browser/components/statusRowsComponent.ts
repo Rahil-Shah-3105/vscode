@@ -6,6 +6,7 @@
 import * as dom from '../../../../../base/browser/dom.js';
 import { localize } from '../../../../../nls.js';
 import type { IPendingToolConfirmation } from '../../../chat/browser/voiceClient/voiceSessionController.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createToolConfirmations } from './confirmationComponent.js';
 import { URI } from '../../../../../base/common/uri.js';
 import { FONT_SIZE } from './tokens.js';
@@ -23,13 +24,17 @@ export interface StatusRowsProps {
 }
 
 function createStatusRow(): { element: HTMLElement; update(dotColor: string, count: number, label: string): void } {
+	consoleObservableLogger.debug('>>> Entering createStatusRow()');
 	const row = dom.$('div');
+	consoleObservableLogger.debug(`createStatusRow(): row → ${row}`);
 	row.style.cssText = 'display:flex;align-items:center;gap:6px;height:20px;flex-shrink:0;padding-left:2px;';
 
 	const dot = dom.$('span');
+	consoleObservableLogger.debug(`createStatusRow(): dot → ${dot}`);
 	dot.style.cssText = 'width:7px;height:7px;border-radius:50%;flex-shrink:0;';
 
 	const text = dom.$('span');
+	consoleObservableLogger.debug(`createStatusRow(): text → ${text}`);
 	text.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-descriptionForeground);`;
 
 	row.append(dot, text);
@@ -37,6 +42,7 @@ function createStatusRow(): { element: HTMLElement; update(dotColor: string, cou
 	return {
 		element: row,
 		update(dotColor: string, count: number, label: string) {
+			consoleObservableLogger.debug(`>>> Entering update(dotColor=${dotColor},count=${count},label=${label})`);
 			if (count <= 0) {
 				row.style.display = 'none';
 				return;
@@ -46,6 +52,7 @@ function createStatusRow(): { element: HTMLElement; update(dotColor: string, cou
 			text.textContent = `${count} session${count > 1 ? 's' : ''} ${label}`;
 		}
 	};
+	consoleObservableLogger.debug(`<<< Exiting update(props=${props})`);
 }
 
 export interface StatusRowsComponent {
@@ -54,29 +61,40 @@ export interface StatusRowsComponent {
 }
 
 export function createStatusRows(): StatusRowsComponent {
+	consoleObservableLogger.debug('>>> Entering createStatusRows()');
 	const container = dom.$('div');
+	consoleObservableLogger.debug(`createStatusRows(): container → ${container}`);
 	container.style.cssText = 'display:flex;flex-direction:column;';
 
 	const inner = dom.$('div');
+	consoleObservableLogger.debug(`createStatusRows(): inner → ${inner}`);
 	inner.style.cssText = 'display:flex;flex-direction:column;';
 
 	const speakingRow = dom.$('div');
+	consoleObservableLogger.debug(`createStatusRows(): speakingRow → ${speakingRow}`);
 	speakingRow.style.cssText = 'display:flex;align-items:center;gap:6px;height:20px;flex-shrink:0;padding-left:2px;';
 	const speakingDot = dom.$('span');
+	consoleObservableLogger.debug(`createStatusRows(): speakingDot → ${speakingDot}`);
 	speakingDot.style.cssText = 'width:7px;height:7px;border-radius:50%;background:var(--vscode-agentsVoice-speakingForeground);flex-shrink:0;animation:agents-voice-pulse 1.4s ease-in-out infinite;';
 	const speakingLabel = dom.$('span');
+	consoleObservableLogger.debug(`createStatusRows(): speakingLabel → ${speakingLabel}`);
 	speakingLabel.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-agentsVoice-speakingForeground);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
 	speakingRow.append(speakingDot, speakingLabel);
 	let speakingClickHandler: (() => void) | undefined;
 	let speakingKeyHandler: ((e: KeyboardEvent) => void) | undefined;
 
 	const workingRow = createStatusRow();
+	consoleObservableLogger.debug(`createStatusRows(): workingRow → ${workingRow}`);
 	const needsInputRow = createStatusRow();
+	consoleObservableLogger.debug(`createStatusRows(): needsInputRow → ${needsInputRow}`);
 	const doneRow = createStatusRow();
+	consoleObservableLogger.debug(`createStatusRows(): doneRow → ${doneRow}`);
 
 	const noSessionsRow = dom.$('div');
+	consoleObservableLogger.debug(`createStatusRows(): noSessionsRow → ${noSessionsRow}`);
 	noSessionsRow.style.cssText = 'display:flex;align-items:center;height:20px;flex-shrink:0;padding-left:2px;';
 	const noSessionsText = dom.$('span');
+	consoleObservableLogger.debug(`createStatusRows(): noSessionsText → ${noSessionsText}`);
 	noSessionsText.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-descriptionForeground);font-style:italic;`;
 	noSessionsText.textContent = localize('agentsVoice.noActiveSessions', "No active sessions");
 	noSessionsRow.append(noSessionsText);
@@ -84,15 +102,19 @@ export function createStatusRows(): StatusRowsComponent {
 	inner.append(speakingRow, workingRow.element, needsInputRow.element, doneRow.element, noSessionsRow);
 
 	const confirmations = createToolConfirmations();
+	consoleObservableLogger.debug(`createStatusRows(): confirmations → ${confirmations}`);
 
 	const pulseStyle = dom.$('style');
+	consoleObservableLogger.debug(`createStatusRows(): pulseStyle → ${pulseStyle}`);
 	pulseStyle.textContent = '@keyframes agents-voice-pulse{0%,100%{opacity:1}50%{opacity:0.4}}';
 
+	consoleObservableLogger.debug(`createStatusRows(): pulseStyle.textContent → ${pulseStyle.textContent}`);
 	container.append(inner, confirmations.element, pulseStyle);
 
 	return {
 		element: container,
 		update(props: StatusRowsProps) {
+			consoleObservableLogger.debug(`>>> Entering update(props=${props})`);
 			const showCounters = props.showCounters ?? true;
 			const hasAny = props.workingCount > 0 || props.needsInputCount > 0 || props.doneCount > 0 || !!props.speakingSessionLabel;
 

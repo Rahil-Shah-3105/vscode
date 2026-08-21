@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,8 @@ export const DEFAULT_EDIT_AUTO_APPROVE_PATTERNS: ChatEditAutoApprovePatterns = {
 export function mergeChatEditAutoApprovePatterns(value: unknown): ChatEditAutoApprovePatterns {
 	const patterns: Record<string, boolean> = { ...DEFAULT_EDIT_AUTO_APPROVE_PATTERNS };
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering mergeChatEditAutoApprovePatterns(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting mergeChatEditAutoApprovePatterns(value=${value})`);
 		return patterns;
 	}
 	for (const [pattern, isApproved] of Object.entries(value)) {

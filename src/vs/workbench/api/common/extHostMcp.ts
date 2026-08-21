@@ -26,6 +26,7 @@ import { ExtHostMcpShape, IMcpAuthenticationDetails, IAuthMetadataSource, IStart
 import { IExtHostInitDataService } from './extHostInitDataService.js';
 import { IExtHostRpcService } from './extHostRpcService.js';
 import * as Convert from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { McpHttpServerDefinition, McpStdioServerDefinition, McpToolAvailability } from './extHostTypes.js';
 import { IExtHostVariableResolverProvider } from './extHostVariableResolverService.js';
 import { IExtHostWorkspace } from './extHostWorkspace.js';
@@ -94,6 +95,7 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 		@IExtHostVariableResolverProvider private readonly _variableResolver: IExtHostVariableResolverProvider,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostRpc=${extHostRpc},_logService=${_logService},_extHostInitData=${_extHostInitData},_workspaceService=${_workspaceService},_variableResolver=${_variableResolver})`);
 		this._proxy = extHostRpc.getProxy(MainContext.MainThreadMcp);
 	}
 
@@ -104,17 +106,22 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 
 	/** Called by main thread to notify that MCP server definitions have changed. */
 	$onDidChangeMcpServerDefinitions(servers: McpServerDefinition.Serialized[]): void {
+		consoleObservableLogger.debug(`>>> Entering $onDidChangeMcpServerDefinitions(servers=${servers})`);
 		this._mcpServerDefinitions = servers.map(dto => Convert.McpServerDefinition.to(dto));
 		this._onDidChangeMcpServerDefinitions.fire();
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeMcpServerDefinitions(servers=${servers})`);
 	}
 
 	$startMcp(id: number, opts: IStartMcpOptions): void {
 		this._startMcp(id, McpServerLaunch.fromSerialized(opts.launch), opts.defaultCwd && URI.revive(opts.defaultCwd), opts.errorOnUserInteraction);
+		consoleObservableLogger.debug(`<<< Exiting $startMcp(id=${id},opts=${opts})`);
 	}
 
 	protected _startMcp(id: number, launch: McpServerLaunch, _defaultCwd?: URI, errorOnUserInteraction?: boolean): void {
 		if (launch.type === McpServerTransportType.HTTP) {
+			consoleObservableLogger.debug(`>>> Entering _startMcp(id=${id},launch=${launch},_defaultCwd=${_defaultCwd},errorOnUserInteraction=${errorOnUserInteraction})`);
 			this._sseEventSources.set(id, new McpHTTPHandle(id, launch, this._proxy, this._logService, errorOnUserInteraction));
+			consoleObservableLogger.debug(`<<< Exiting _startMcp(id=${id},launch=${launch},_defaultCwd=${_defaultCwd},errorOnUserInteraction=${errorOnUserInteraction})`);
 			return;
 		}
 
@@ -122,9 +129,13 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 	}
 
 	async $substituteVariables<T>(_workspaceFolder: UriComponents | undefined, value: T): Promise<T> {
+		consoleObservableLogger.debug(`>>> Entering $substituteVariables(_workspaceFolder=${_workspaceFolder},value=${value})`);
 		const folderURI = URI.revive(_workspaceFolder);
+		consoleObservableLogger.debug(`$substituteVariables(_workspaceFolder=${_workspaceFolder},value=${value}): folderURI → ${folderURI}`);
 		const folder = folderURI && await this._workspaceService.resolveWorkspaceFolder(folderURI);
+		consoleObservableLogger.debug(`$substituteVariables(_workspaceFolder=${_workspaceFolder},value=${value}): folder → ${folder}`);
 		const variableResolver = await this._variableResolver.getResolver();
+		consoleObservableLogger.debug(`$substituteVariables(_workspaceFolder=${_workspaceFolder},value=${value}): variableResolver → ${variableResolver}`);
 		return variableResolver.resolveAsync(folder && {
 			uri: folder.uri,
 			name: folder.name,
@@ -136,27 +147,36 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 		this._sseEventSources.get(id)
 			?.close()
 			.then(() => this._didClose(id));
+			consoleObservableLogger.debug(`<<< Exiting $stopMcp(id=${id})`);
 	}
 
 	private _didClose(id: number) {
+		consoleObservableLogger.debug(`>>> Entering _didClose(id=${id})`);
 		this._sseEventSources.deleteAndDispose(id);
+		consoleObservableLogger.debug(`<<< Exiting _didClose(id=${id})`);
 	}
 
 	$sendMessage(id: number, message: string): void {
 		this._sseEventSources.get(id)?.send(message);
+		consoleObservableLogger.debug(`<<< Exiting $sendMessage(id=${id},message=${message})`);
 	}
 
 	async $waitForInitialCollectionProviders(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering $waitForInitialCollectionProviders()');
 		await Promise.all(this._initialProviderPromises);
+		consoleObservableLogger.debug('<<< Exiting $waitForInitialCollectionProviders()');
 	}
 
 	async $resolveMcpLaunch(collectionId: string, label: string): Promise<McpServerLaunch.Serialized | undefined> {
 		const rec = this._unresolvedMcpServers.get(collectionId);
+		consoleObservableLogger.debug(`$resolveMcpLaunch(collectionId=${collectionId},label=${label}): rec → ${rec}`);
 		if (!rec) {
+			consoleObservableLogger.debug(`>>> Entering $resolveMcpLaunch(collectionId=${collectionId},label=${label})`);
 			return;
 		}
 
 		const server = rec.servers.find(s => s.label === label);
+		consoleObservableLogger.debug(`$resolveMcpLaunch(collectionId=${collectionId},label=${label}): server → ${server}`);
 		if (!server) {
 			return;
 		}
@@ -165,15 +185,20 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 		}
 
 		const resolved = await rec.provider.resolveMcpServerDefinition(server, CancellationToken.None);
+		consoleObservableLogger.debug(`$resolveMcpLaunch(collectionId=${collectionId},label=${label}): resolved → ${resolved}`);
 		return resolved ? Convert.McpServerDefinition.from(resolved) : undefined;
 	}
 
 	/** {@link vscode.lm.registerMcpServerDefinitionProvider} */
 	public registerMcpConfigurationProvider(extension: IExtensionDescription, id: string, provider: vscode.McpServerDefinitionProvider): IDisposable {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerMcpConfigurationProvider(extension=${extension},id=${id},provider=${provider}): store → ${store}`);
 
 		const metadata = extension.contributes?.mcpServerDefinitionProviders?.find(m => m.id === id);
+		consoleObservableLogger.debug(`registerMcpConfigurationProvider(extension=${extension},id=${id},provider=${provider}): metadata → ${metadata}`);
 		if (!metadata) {
+			consoleObservableLogger.debug(`>>> Entering registerMcpConfigurationProvider(extension=${extension},id=${id},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerMcpConfigurationProvider(extension=${extension},id=${id},provider=${provider})`);
 			throw new Error(`MCP configuration providers must be registered in the contributes.mcpServerDefinitionProviders array within your package.json, but "${id}" was not`);
 		}
 
@@ -188,12 +213,15 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 		};
 
 		const update = async () => {
+			consoleObservableLogger.debug('>>> Entering update()');
 			const list = await provider.provideMcpServerDefinitions(CancellationToken.None);
 			this._unresolvedMcpServers.set(mcp.id, { servers: list ?? [], provider });
+			consoleObservableLogger.debug(`update(): list → ${list}`);
 
 			const servers: McpServerDefinition.Serialized[] = [];
 			for (const item of list ?? []) {
 				let id = ExtensionIdentifier.toKey(extension.identifier) + '/' + item.label;
+				consoleObservableLogger.debug(`update(): id → ${id}`);
 				if (servers.some(s => s.id === id)) {
 					let i = 2;
 					while (servers.some(s => s.id === id + i)) { i++; }
@@ -229,6 +257,7 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 			}
 
 			this._proxy.$upsertMcpCollection(mcp, servers);
+			consoleObservableLogger.debug('<<< Exiting update()');
 		};
 
 		store.add(toDisposable(() => {
@@ -258,15 +287,22 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 			}), 0);
 		});
 
+		consoleObservableLogger.debug(`registerMcpConfigurationProvider(extension=${extension},id=${id},provider=${provider}): promise → ${promise}`);
 		this._initialProviderPromises.add(promise);
 
+		consoleObservableLogger.debug(`>>> Entering update(responseHeaders=${responseHeaders})`);
+		consoleObservableLogger.debug(`<<< Exiting update(responseHeaders=${responseHeaders})`);
+		consoleObservableLogger.debug(`update(responseHeaders=${responseHeaders}): this._scopes → ${this._scopes}`);
 		return store;
 	}
 
 	/** {@link vscode.lm.startMcpGateway} */
 	public async startMcpGateway(chatSessionResource?: URI): Promise<vscode.McpGateway | undefined> {
 		const result = await this._proxy.$startMcpGateway(chatSessionResource?.toJSON());
+		consoleObservableLogger.debug(`startMcpGateway(chatSessionResource=${chatSessionResource}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering startMcpGateway(chatSessionResource=${chatSessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting startMcpGateway(chatSessionResource=${chatSessionResource})`);
 			return undefined;
 		}
 
@@ -276,6 +312,7 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 			address: URI.revive(s.address),
 		}));
 		const onDidChangeServers = new Emitter<readonly vscode.McpGatewayServer[]>();
+		consoleObservableLogger.debug(`startMcpGateway(chatSessionResource=${chatSessionResource}): onDidChangeServers → ${onDidChangeServers}`);
 
 		this._activeGateways.set(gatewayId, { servers, onDidChangeServers });
 
@@ -304,19 +341,23 @@ export class ExtHostMcpService extends Disposable implements IExtHostMpcService 
 		gateway.servers.length = 0;
 		gateway.servers.push(...servers);
 		gateway.onDidChangeServers.fire(servers);
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeGatewayServers(gatewayId=${gatewayId},newServers=${newServers})`);
 	}
 }
 
 function stringifyError(err: unknown): string {
 	if (!(err instanceof Error)) {
+		consoleObservableLogger.debug(`>>> Entering stringifyError(err=${err})`);
 		return String(err);
 	}
 	let msg = String(err);
+	consoleObservableLogger.debug(`stringifyError(err=${err}): msg → ${msg}`);
 	let cause: unknown = err.cause;
 	for (let depth = 0; cause !== undefined && depth < 5; depth++) {
 		msg += `: ${cause instanceof Error ? (cause.message || String(cause)) : String(cause)}`;
 		cause = cause instanceof Error ? cause.cause : undefined;
 	}
+	consoleObservableLogger.debug(`stringifyError(err=${err}): cause → ${cause}`);
 	return msg;
 }
 
@@ -343,8 +384,10 @@ const CROSS_ORIGIN_STRIPPED_HEADERS = new Set(['authorization', 'cookie', 'proxy
 
 function setHostHeader(headers: Record<string, string>, name: string, value: string): void {
 	for (const configuredName of Object.keys(headers)) {
+		consoleObservableLogger.debug(`>>> Entering setHostHeader(headers=${headers},name=${name},value=${value})`);
 		if (configuredName.toLowerCase() === name.toLowerCase()) {
 			delete headers[configuredName];
+		consoleObservableLogger.debug(`<<< Exiting setHostHeader(headers=${headers},name=${name},value=${value})`);
 		}
 	}
 	headers[name] = value;
@@ -374,6 +417,7 @@ export class McpHTTPHandle extends Disposable {
 		private readonly _errorOnUserInteraction?: boolean,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_id=${_id},_launch=${_launch},_proxy=${_proxy},_logService=${_logService},_errorOnUserInteraction=${_errorOnUserInteraction})`);
 
 		this._register(toDisposable(() => {
 			this._abortCtrl.abort();
@@ -383,6 +427,7 @@ export class McpHTTPHandle extends Disposable {
 	}
 
 	async send(message: string) {
+		consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 		try {
 			if (this._mode.value === HttpMode.Unknown) {
 				await this._requestSequencer.queue(() => this._send(message));
@@ -390,22 +435,28 @@ export class McpHTTPHandle extends Disposable {
 				await this._send(message);
 			}
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in send(message=${message}): ${(err as Error).message}`, err);
 			const msg = `Error sending message to ${this._launch.uri}: ${stringifyError(err)}`;
 			this._proxy.$onDidChangeState(this._id, { state: McpConnectionState.Kind.Error, message: msg });
+			consoleObservableLogger.debug(`send(message=${message}): msg → ${msg}`);
 		}
 	}
 
 	async close() {
+		consoleObservableLogger.debug('>>> Entering close()');
 		if (this._mode.value === HttpMode.Http && this._mode.sessionId && !this._didSendClose) {
 			this._didSendClose = true;
 			try {
+				consoleObservableLogger.debug(`close(): this._didSendClose → ${this._didSendClose}`);
 				await this._closeSession(this._mode.sessionId);
 			} catch {
+				consoleObservableLogger.error('Exception in close()');
 				// ignored -- already logged
 			}
 		}
 
 		this._proxy.$onDidChangeState(this._id, { state: McpConnectionState.Kind.Stopped });
+		consoleObservableLogger.debug('<<< Exiting close()');
 	}
 
 	private async _closeSession(sessionId: string) {
@@ -433,9 +484,11 @@ export class McpHTTPHandle extends Disposable {
 	}
 
 	private _send(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _send(message=${message})`);
 		if (this._mode.value === HttpMode.SSE) {
 			return this._sendLegacySSE(this._mode.endpoint, message);
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting _send(message=${message})`);
 			return this._sendStreamableHttp(message, this._mode.value === HttpMode.Http ? this._mode.sessionId : undefined);
 		}
 	}
@@ -484,6 +537,7 @@ export class McpHTTPHandle extends Disposable {
 		) {
 			this._log(LogLevel.Info, `${res.status} status sending message to ${this._launch.uri}, will attempt to fall back to legacy SSE`);
 			this._sseFallbackWithMessage(message);
+			consoleObservableLogger.debug(`<<< Exiting isAuthStatusCode(status=${status})`);
 			return;
 		}
 
@@ -512,19 +566,24 @@ export class McpHTTPHandle extends Disposable {
 	}
 
 	private async _sseFallbackWithMessage(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _sseFallbackWithMessage(message=${message})`);
 		const endpoint = await this._attachSSE();
 		if (endpoint) {
+			consoleObservableLogger.debug(`_sseFallbackWithMessage(message=${message}): endpoint → ${endpoint}`);
 			this._mode = { value: HttpMode.SSE, endpoint };
 			await this._sendLegacySSE(endpoint, message);
+			consoleObservableLogger.debug(`_sseFallbackWithMessage(message=${message}): this._mode → ${this._mode}`);
 		}
 	}
 
 	private async _handleSuccessfulStreamableHttp(res: CommonResponse, message: string) {
+		consoleObservableLogger.debug(`>>> Entering _handleSuccessfulStreamableHttp(res=${res},message=${message})`);
 		if (res.status === 202) {
 			return; // no body
 		}
 
 		const contentType = res.headers.get('Content-Type')?.toLowerCase() || '';
+		consoleObservableLogger.debug(`_handleSuccessfulStreamableHttp(res=${res},message=${message}): contentType → ${contentType}`);
 		if (contentType.startsWith('text/event-stream')) {
 			const parser = new SSEParser(event => {
 				if (event.type === 'message') {
@@ -537,6 +596,7 @@ export class McpHTTPHandle extends Disposable {
 				}
 			});
 
+			consoleObservableLogger.debug(`_handleSuccessfulStreamableHttp(res=${res},message=${message}): parser → ${parser}`);
 			try {
 				await this._doSSE(parser, res);
 			} catch (err) {
@@ -546,12 +606,14 @@ export class McpHTTPHandle extends Disposable {
 			this._proxy.$onDidReceiveMessage(this._id, await res.text());
 		} else {
 			const responseBody = await res.text();
+			consoleObservableLogger.debug(`_handleSuccessfulStreamableHttp(res=${res},message=${message}): responseBody → ${responseBody}`);
 			if (isJSON(responseBody)) { // try to read as JSON even if the server didn't set the content type
 				this._proxy.$onDidReceiveMessage(this._id, responseBody);
 			} else {
 				this._log(LogLevel.Warning, `Unexpected ${res.status} response for request: ${responseBody}`);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _handleSuccessfulStreamableHttp(res=${res},message=${message})`);
 	}
 
 	/**
@@ -560,6 +622,7 @@ export class McpHTTPHandle extends Disposable {
 	 * us a 4xx code, we'll stop trying to connect..
 	 */
 	private async _attachStreamableBackchannel() {
+		consoleObservableLogger.debug('>>> Entering _attachStreamableBackchannel()');
 		let lastEventId: string | undefined;
 		let canReconnectAt: number | undefined;
 		for (let retry = 0; !this._store.isDisposed; retry++) {
@@ -622,11 +685,13 @@ export class McpHTTPHandle extends Disposable {
 			});
 
 			try {
+				consoleObservableLogger.debug(`_attachStreamableBackchannel(): parser → ${parser}`);
 				await this._doSSE(parser, res);
 			} catch (e) {
 				this._log(LogLevel.Info, `Error reading from async stream, we will reconnect: ${e}`);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting _attachStreamableBackchannel()');
 	}
 
 	/**
@@ -635,6 +700,7 @@ export class McpHTTPHandle extends Disposable {
 	 */
 	private async _attachSSE(): Promise<string | undefined> {
 		const postEndpoint = new DeferredPromise<string>();
+		consoleObservableLogger.debug(`_attachSSE(): postEndpoint → ${postEndpoint}`);
 		const headers: Record<string, string> = {
 			...Object.fromEntries(this._launch.headers),
 			'Accept': 'text/event-stream',
@@ -652,7 +718,10 @@ export class McpHTTPHandle extends Disposable {
 				headers
 			);
 			if (res.status >= 300) {
+				consoleObservableLogger.debug('>>> Entering _attachSSE()');
 				this._proxy.$onDidChangeState(this._id, { state: McpConnectionState.Kind.Error, message: `${res.status} status connecting to ${this._launch.uri} as SSE: ${await this._getErrText(res)}` });
+				consoleObservableLogger.error('Exception in _attachSSE():', (e as Error).message, e);
+				consoleObservableLogger.debug('<<< Exiting _attachSSE()');
 				return;
 			}
 		} catch (e) {
@@ -668,11 +737,14 @@ export class McpHTTPHandle extends Disposable {
 			}
 		});
 
+		consoleObservableLogger.debug(`_attachSSE(): parser → ${parser}`);
 		this._register(toDisposable(() => postEndpoint.cancel()));
 		this._doSSE(parser, res).catch(err => {
 			this._proxy.$onDidChangeState(this._id, { state: McpConnectionState.Kind.Error, message: `Error reading SSE stream: ${stringifyError(err)}` });
 		});
 
+		consoleObservableLogger.debug(`>>> Entering _doSSE(parser=${parser},res=${res})`);
+		consoleObservableLogger.debug(`<<< Exiting _doSSE(parser=${parser},res=${res})`);
 		return postEndpoint.p;
 	}
 
@@ -681,6 +753,7 @@ export class McpHTTPHandle extends Disposable {
 	 * is otherwise received in {@link _attachSSE}'s loop.
 	 */
 	private async _sendLegacySSE(url: string, message: string) {
+		consoleObservableLogger.debug(`>>> Entering _sendLegacySSE(url=${url},message=${message})`);
 		const asBytes = new TextEncoder().encode(message) as Uint8Array<ArrayBuffer>;
 		const headers: Record<string, string> = {
 			...Object.fromEntries(this._launch.headers),
@@ -693,8 +766,10 @@ export class McpHTTPHandle extends Disposable {
 			body: asBytes,
 		});
 
+		consoleObservableLogger.debug(`_sendLegacySSE(url=${url},message=${message}): asBytes → ${asBytes}`);
 		if (res.status >= 300) {
 			this._log(LogLevel.Warning, `${res.status} status sending message to ${this._postEndpoint}: ${await this._getErrText(res)}`);
+			consoleObservableLogger.debug(`<<< Exiting _sendLegacySSE(url=${url},message=${message})`);
 		}
 	}
 
@@ -725,6 +800,7 @@ export class McpHTTPHandle extends Disposable {
 	}
 
 	private async _addAuthHeader(headers: Record<string, string>, options?: { forceNewRegistration?: boolean; errorOnUserInteraction?: boolean }) {
+		consoleObservableLogger.debug(`>>> Entering _addAuthHeader(headers=${headers},options=${options})`);
 		const errorOnUserInteraction = options?.errorOnUserInteraction ?? this._errorOnUserInteraction;
 		if (this._authMetadata) {
 			try {
@@ -779,19 +855,25 @@ export class McpHTTPHandle extends Disposable {
 				this._log(LogLevel.Warning, `Error getting token from provided authentication config: ${String(e)}`);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _addAuthHeader(headers=${headers},options=${options})`);
 		return headers;
 	}
 
 	private _log(level: LogLevel, message: string) {
+		consoleObservableLogger.debug(`>>> Entering _log(level=${level},message=${message})`);
 		if (!this._store.isDisposed) {
 			this._proxy.$onDidPublishLog(this._id, level, message);
+			consoleObservableLogger.debug(`<<< Exiting _log(level=${level},message=${message})`);
 		}
 	}
 
 	private async _getErrText(res: CommonResponse) {
+		consoleObservableLogger.debug(`>>> Entering _getErrText(res=${res})`);
 		try {
 			return await res.text();
 		} catch {
+			consoleObservableLogger.error(`Exception in _getErrText(res=${res}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _getErrText(res=${res})`);
 			return res.statusText;
 		}
 	}
@@ -806,7 +888,9 @@ export class McpHTTPHandle extends Disposable {
 		const doFetch = () => this._fetch(mcpUrl, init);
 
 		let res = await doFetch();
+		consoleObservableLogger.debug(`_fetchWithAuthRetry(mcpUrl=${mcpUrl},init=${init},headers=${headers}): res → ${res}`);
 		if (isAuthStatusCode(res.status)) {
+			consoleObservableLogger.debug(`>>> Entering _fetchWithAuthRetry(mcpUrl=${mcpUrl},init=${init},headers=${headers})`);
 			if (!this._authMetadata) {
 				this._authMetadata = await createAuthMetadata(mcpUrl, res.headers, {
 					sameOriginHeaders: {
@@ -821,6 +905,7 @@ export class McpHTTPHandle extends Disposable {
 				if (headers['Authorization']) {
 					// Update the headers in the init object
 					init.headers = headers;
+					consoleObservableLogger.debug(`_fetchWithAuthRetry(mcpUrl=${mcpUrl},init=${init},headers=${headers}): init.headers → ${init.headers}`);
 					res = await doFetch();
 				}
 			} else {
@@ -833,11 +918,13 @@ export class McpHTTPHandle extends Disposable {
 						res = await doFetch();
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting _fetchWithAuthRetry(mcpUrl=${mcpUrl},init=${init},headers=${headers})`);
 			}
 		}
 		// If we have an Authorization header and still get an auth error, we should retry with a new auth registration
 		if (headers['Authorization'] && isAuthStatusCode(res.status)) {
 			const errorText = await this._getErrText(res);
+			consoleObservableLogger.debug(`_fetchWithAuthRetry(mcpUrl=${mcpUrl},init=${init},headers=${headers}): errorText → ${errorText}`);
 			this._log(LogLevel.Info, `Received ${res.status} status with Authorization header, retrying with new auth registration. Error details: ${errorText || 'no additional details'}`);
 			await this._addAuthHeader(headers, { forceNewRegistration: true });
 			res = await doFetch();
@@ -849,6 +936,7 @@ export class McpHTTPHandle extends Disposable {
 		setHostHeader(init.headers, 'user-agent', `${product.nameLong}/${product.version}`);
 
 		if (canLog(this._logService.getLevel(), LogLevel.Trace)) {
+			consoleObservableLogger.debug(`>>> Entering _fetch(url=${url},init=${init})`);
 			const traceObj: any = { ...init, headers: { ...init.headers } };
 			if (traceObj.body) {
 				traceObj.body = new TextDecoder().decode(traceObj.body);
@@ -856,10 +944,12 @@ export class McpHTTPHandle extends Disposable {
 			if (traceObj.headers?.Authorization) {
 				traceObj.headers.Authorization = '***'; // don't log the auth header
 			}
+			consoleObservableLogger.debug(`<<< Exiting _fetch(url=${url},init=${init})`);
 			this._log(LogLevel.Trace, `Fetching ${url} with options: ${JSON.stringify(traceObj)}`);
 		}
 
 		let currentUrl = url;
+		consoleObservableLogger.debug(`_fetch(url=${url},init=${init}): currentUrl → ${currentUrl}`);
 		let response!: CommonResponse;
 		for (let redirectCount = 0; redirectCount < MAX_FOLLOW_REDIRECTS; redirectCount++) {
 			response = await this._fetchInternal(currentUrl, {
@@ -879,7 +969,9 @@ export class McpHTTPHandle extends Disposable {
 			}
 
 			const currentUrlParsed = new URL(currentUrl);
+			consoleObservableLogger.debug(`_fetch(url=${url},init=${init}): currentUrlParsed → ${currentUrlParsed}`);
 			const nextUrlParsed = new URL(location, currentUrl);
+			consoleObservableLogger.debug(`_fetch(url=${url},init=${init}): nextUrlParsed → ${nextUrlParsed}`);
 
 			// Only follow redirects to http(s). Blocks a malicious Location header from
 			// reaching the unix:// / pipe:// socket dispatcher or other local schemes.
@@ -900,11 +992,13 @@ export class McpHTTPHandle extends Disposable {
 			}
 
 			const nextUrl = nextUrlParsed.toString();
+			consoleObservableLogger.debug(`_fetch(url=${url},init=${init}): nextUrl → ${nextUrl}`);
 			this._log(LogLevel.Trace, `Redirect (${response.status}) from ${currentUrl} to ${nextUrl}`);
 			currentUrl = nextUrl;
 			// Per fetch spec, for 303 always use GET, keep method unless original was POST and 301/302, then GET.
 			if (response.status === 303 || ((response.status === 301 || response.status === 302) && init.method === 'POST')) {
 				init.method = 'GET';
+				consoleObservableLogger.debug(`_fetch(url=${url},init=${init}): init.method → ${init.method}`);
 				delete init.body;
 			}
 		}
@@ -922,6 +1016,8 @@ export class McpHTTPHandle extends Disposable {
 	}
 
 	protected _fetchInternal(url: string, init?: CommonRequestInit): Promise<CommonResponse> {
+		consoleObservableLogger.debug(`>>> Entering _fetchInternal(url=${url},init=${init})`); const _start = Date.now();
+		consoleObservableLogger.debug(`<<< Exiting _fetchInternal(url=${url},init=${init})`);
 		return fetch(url, init);
 	}
 }
@@ -952,6 +1048,7 @@ function isJSON(str: string): boolean {
 		JSON.parse(str);
 		return true;
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering isJSON(str=${str})`);
 		return false;
 	}
 }
@@ -1011,9 +1108,12 @@ class AuthMetadata implements IAuthMetadata {
 
 	update(responseHeaders: Headers): boolean {
 		const scopesChallenge = this._parseScopesFromResponse(responseHeaders);
+		consoleObservableLogger.debug(`update(responseHeaders=${responseHeaders}): scopesChallenge → ${scopesChallenge}`);
 		if (!scopesMatch(scopesChallenge, this._scopes)) {
+			consoleObservableLogger.debug(`>>> Entering update(responseHeaders=${responseHeaders})`);
 			this._log(LogLevel.Info, `Scopes changed from ${JSON.stringify(this._scopes)} to ${JSON.stringify(scopesChallenge)}, updating`);
 			this._scopes = scopesChallenge;
+			consoleObservableLogger.debug(`<<< Exiting update(responseHeaders=${responseHeaders})`);
 			return true;
 		}
 		return false;
@@ -1022,12 +1122,16 @@ class AuthMetadata implements IAuthMetadata {
 	private _parseScopesFromResponse(responseHeaders: Headers): string[] | undefined {
 		const authHeader = responseHeaders.get('WWW-Authenticate');
 		if (!authHeader) {
+			consoleObservableLogger.debug(`>>> Entering _parseScopesFromResponse(responseHeaders=${responseHeaders})`);
+			consoleObservableLogger.debug(`<<< Exiting _parseScopesFromResponse(responseHeaders=${responseHeaders})`);
 			return undefined;
 		}
 		const challenges = parseWWWAuthenticateHeader(authHeader);
+		consoleObservableLogger.debug(`_parseScopesFromResponse(responseHeaders=${responseHeaders}): challenges → ${challenges}`);
 		for (const challenge of challenges) {
 			if (challenge.scheme === 'Bearer' && challenge.params['scope']) {
 				const scopes = challenge.params['scope'].split(AUTH_SCOPE_SEPARATOR).filter(s => s.trim().length);
+				consoleObservableLogger.debug(`_parseScopesFromResponse(responseHeaders=${responseHeaders}): scopes → ${scopes}`);
 				if (scopes.length) {
 					this._log(LogLevel.Info, `Found scope challenge in WWW-Authenticate header: ${challenge.params['scope']}`);
 					return scopes;

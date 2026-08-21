@@ -4,12 +4,16 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 
 function splitUriList(str: string): string[] {
+	logger.debug(`>>> Entering splitUriList(str=${str})`);
+	logger.debug(`<<< Exiting splitUriList(str=${str})`);
 	return str.split('\r\n');
 }
 
 function parseUriList(str: string): string[] {
+	logger.debug(`>>> Entering parseUriList(str=${str})`);
 	return splitUriList(str)
 		.filter(value => !value.startsWith('#')) // Remove comments
 		.map(value => value.trim());

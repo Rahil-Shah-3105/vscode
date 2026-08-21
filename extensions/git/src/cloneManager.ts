@@ -10,6 +10,7 @@ import { pickRemoteSource } from './remoteSource';
 import { l10n, workspace, window, Uri, ProgressLocation, commands } from 'vscode';
 import { RepositoryCache, RepositoryCacheInfo } from './repositoryCache';
 import TelemetryReporter from '@vscode/extension-telemetry';
+import logger from "./utils/logger.js";
 import { Model } from './model';
 
 type ApiPostCloneAction = 'none';
@@ -28,6 +29,7 @@ export class CloneManager {
 		private readonly repositoryCache: RepositoryCache) { }
 
 	async clone(url?: string, options: CloneOptions = {}) {
+		logger.debug(`>>> Entering clone(url=${url},options=${options})`);
 		if (!url || typeof url !== 'string') {
 			url = await pickRemoteSource({
 				providerLabel: provider => l10n.t('Clone from {0}', provider.name),
@@ -49,8 +51,11 @@ export class CloneManager {
 
 		url = url.trim().replace(/^git\s+clone\s+/, '');
 
+		logger.debug(`clone(url=${url},options=${options}): url → ${url}`);
 		const cachedRepository = this.repositoryCache.get(url);
+		logger.debug(`clone(url=${url},options=${options}): cachedRepository → ${cachedRepository}`);
 		if (cachedRepository && (cachedRepository.length > 0)) {
+		logger.debug(`<<< Exiting clone(url=${url},options=${options})`);
 			return this.tryOpenExistingRepository(cachedRepository, url, options.postCloneAction, options.parentPath, options.ref);
 		}
 		return this.cloneRepository(url, options.parentPath, options);
@@ -58,8 +63,10 @@ export class CloneManager {
 
 	private async cloneRepository(url: string, parentPath?: string, options: { recursive?: boolean; ref?: string; postCloneAction?: ApiPostCloneAction } = {}): Promise<string | undefined> {
 		if (!parentPath) {
+			logger.debug(`>>> Entering cloneRepository(url=${url},parentPath=${parentPath},options=${options})`);
 			const config = workspace.getConfiguration('git');
 			let defaultCloneDirectory = config.get<string>('defaultCloneDirectory') || os.homedir();
+			logger.debug(`cloneRepository(url=${url},parentPath=${parentPath},options=${options}): config → ${config}`);
 			defaultCloneDirectory = defaultCloneDirectory.replace(/^~/, os.homedir());
 
 			const uris = await window.showOpenDialog({
@@ -71,6 +78,7 @@ export class CloneManager {
 				openLabel: l10n.t('Select as Repository Destination')
 			});
 
+			logger.debug(`cloneRepository(url=${url},parentPath=${parentPath},options=${options}): defaultCloneDirectory → ${defaultCloneDirectory}`);
 			if (!uris || uris.length === 0) {
 				/* __GDPR__
 					"clone" : {
@@ -84,6 +92,8 @@ export class CloneManager {
 			}
 
 			const uri = uris[0];
+			logger.debug(`<<< Exiting cloneRepository(url=${url},parentPath=${parentPath},options=${options})`);
+			logger.error(`Exception in cloneRepository(url=${url},parentPath=${parentPath},options=${options}): ${(err as Error).message}`, err);
 			parentPath = uri.fsPath;
 		}
 
@@ -131,11 +141,15 @@ export class CloneManager {
 
 	private async doPostCloneAction(target: string, postCloneAction?: ApiPostCloneAction): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): config → ${config}`);
 		const openAfterClone = config.get<'always' | 'alwaysNewWindow' | 'whenNoFolderOpen' | 'prompt'>('openAfterClone');
+		logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): openAfterClone → ${openAfterClone}`);
 
 		let action: PostCloneAction | undefined = undefined;
 
 		if (postCloneAction && postCloneAction === 'none') {
+			logger.debug(`>>> Entering doPostCloneAction(target=${target},postCloneAction=${postCloneAction})`);
+			logger.debug(`<<< Exiting doPostCloneAction(target=${target},postCloneAction=${postCloneAction})`);
 			action = PostCloneAction.None;
 		} else {
 			if (openAfterClone === 'always') {
@@ -149,17 +163,22 @@ export class CloneManager {
 
 		if (action === undefined) {
 			let message = l10n.t('Would you like to open the repository?');
+			logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): message → ${message}`);
 			const open = l10n.t('Open');
+			logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): open → ${open}`);
 			const openNewWindow = l10n.t('Open in New Window');
+			logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): openNewWindow → ${openNewWindow}`);
 			const choices = [open, openNewWindow];
 
 			const addToWorkspace = l10n.t('Add to Workspace');
+			logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): addToWorkspace → ${addToWorkspace}`);
 			if (workspace.workspaceFolders) {
 				message = l10n.t('Would you like to open the repository, or add it to the current workspace?');
 				choices.push(addToWorkspace);
 			}
 
 			const result = await window.showInformationMessage(message, { modal: true }, ...choices);
+			logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): result → ${result}`);
 
 			action = result === open ? PostCloneAction.Open
 				: result === openNewWindow ? PostCloneAction.OpenNewWindow
@@ -176,6 +195,7 @@ export class CloneManager {
 		this.telemetryReporter.sendTelemetryEvent('clone', { outcome: 'success' }, { openFolder: action === PostCloneAction.Open || action === PostCloneAction.OpenNewWindow ? 1 : 0 });
 
 		const uri = Uri.file(target);
+		logger.debug(`doPostCloneAction(target=${target},postCloneAction=${postCloneAction}): uri → ${uri}`);
 
 		if (action === PostCloneAction.Open) {
 			commands.executeCommand('vscode.openFolder', uri, { forceReuseWindow: true });
@@ -188,21 +208,26 @@ export class CloneManager {
 
 	private async chooseExistingRepository(url: string, existingCachedRepositories: RepositoryCacheInfo[], ref: string | undefined, parentPath?: string, postCloneAction?: ApiPostCloneAction): Promise<string | undefined> {
 		try {
+			logger.debug(`>>> Entering chooseExistingRepository(url=${url},existingCachedRepositories=${existingCachedRepositories},ref=${ref},parentPath=${parentPath},postCloneAction=${postCloneAction})`);
 			const items: { label: string; description?: string; item?: RepositoryCacheInfo }[] = existingCachedRepositories.map(knownFolder => {
 				const isWorkspace = knownFolder.workspacePath.endsWith('.code-workspace');
 				const label = isWorkspace ? l10n.t('Workspace: {0}', path.basename(knownFolder.workspacePath, '.code-workspace')) : path.basename(knownFolder.workspacePath);
 				return { label, description: knownFolder.workspacePath, item: knownFolder };
 			});
 			const cloneAgain = { label: l10n.t('Clone again') };
+			logger.debug(`chooseExistingRepository(url=${url},existingCachedRepositories=${existingCachedRepositories},ref=${ref},parentPath=${parentPath},postCloneAction=${postCloneAction}): cloneAgain → ${cloneAgain}`);
 			items.push(cloneAgain);
 			const placeHolder = l10n.t('Open Existing Repository Clone');
+			logger.debug(`chooseExistingRepository(url=${url},existingCachedRepositories=${existingCachedRepositories},ref=${ref},parentPath=${parentPath},postCloneAction=${postCloneAction}): placeHolder → ${placeHolder}`);
 			const pick = await window.showQuickPick(items, { placeHolder, canPickMany: false });
+			logger.debug(`chooseExistingRepository(url=${url},existingCachedRepositories=${existingCachedRepositories},ref=${ref},parentPath=${parentPath},postCloneAction=${postCloneAction}): pick → ${pick}`);
 			if (pick === cloneAgain) {
 				return (await this.cloneRepository(url, parentPath, { ref, postCloneAction })) ?? undefined;
 			}
 			if (!pick?.item) {
 				return undefined;
 			}
+			logger.debug(`<<< Exiting chooseExistingRepository(url=${url},existingCachedRepositories=${existingCachedRepositories},ref=${ref},parentPath=${parentPath},postCloneAction=${postCloneAction})`);
 			return pick.item.workspacePath;
 		} catch {
 			return undefined;
@@ -211,9 +236,11 @@ export class CloneManager {
 
 	private async tryOpenExistingRepository(cachedRepository: RepositoryCacheInfo[], url: string, postCloneAction?: ApiPostCloneAction, parentPath?: string, ref?: string): Promise<string | undefined> {
 		// Gather existing folders/workspace files (ignore ones that no longer exist)
+		logger.debug(`>>> Entering tryOpenExistingRepository(cachedRepository=${cachedRepository},url=${url},postCloneAction=${postCloneAction},parentPath=${parentPath},ref=${ref})`);
 		const existingCachedRepositories: RepositoryCacheInfo[] = (await Promise.all<RepositoryCacheInfo | undefined>(cachedRepository.map(async folder => {
 			const stat = await fs.promises.stat(folder.workspacePath).catch(() => undefined);
 			if (stat) {
+				logger.error(`Exception in tryOpenExistingRepository(cachedRepository=${cachedRepository},url=${url},postCloneAction=${postCloneAction},parentPath=${parentPath},ref=${ref}): (no error binding)`);
 				return folder;
 			}
 			return undefined;
@@ -240,6 +267,7 @@ export class CloneManager {
 		}
 		if (repoForWorkspace) {
 			await this.doPostCloneAction(repoForWorkspace, postCloneAction);
+		logger.debug(`<<< Exiting tryOpenExistingRepository(cachedRepository=${cachedRepository},url=${url},postCloneAction=${postCloneAction},parentPath=${parentPath},ref=${ref})`);
 			return repoForWorkspace;
 		}
 		return;

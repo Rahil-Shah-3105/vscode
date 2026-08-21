@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,10 +20,12 @@ export class DebugTitleContribution implements IWorkbenchContribution {
 		@ITitleService titleService: ITitleService
 	) {
 		const updateTitle = () => {
+			consoleObservableLogger.debug('>>> Entering updateTitle()');
 			if (debugService.state === State.Stopped && !hostService.hasFocus) {
 				titleService.updateProperties({ prefix: '🔴' });
 			} else {
 				titleService.updateProperties({ prefix: '' });
+				consoleObservableLogger.debug('<<< Exiting updateTitle()');
 			}
 		};
 		this.toDispose.push(debugService.onDidChangeState(updateTitle));
@@ -30,6 +33,8 @@ export class DebugTitleContribution implements IWorkbenchContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this.toDispose);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

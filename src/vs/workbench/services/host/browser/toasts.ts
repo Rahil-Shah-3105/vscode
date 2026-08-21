@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ export async function showBrowserToast(controller: IShowToastController, options
 	});
 
 	if (!toast) {
+		consoleObservableLogger.debug(`>>> Entering triggerBrowserToast(message=${message},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting triggerBrowserToast(message=${message},options=${options})`);
 		return { supported: false, clicked: false };
 	}
 
@@ -37,8 +40,10 @@ export async function showBrowserToast(controller: IShowToastController, options
 
 	return new Promise<IToastResult>(r => {
 		const resolve = (result: IToastResult) => {
+			consoleObservableLogger.debug(`>>> Entering resolve(result=${result})`);
 			r(result);				// first return the result before...
 			disposables.dispose();	// ...disposing which would invalidate the result object
+			consoleObservableLogger.debug(`<<< Exiting resolve(result=${result})`);
 		};
 
 		disposables.add(cts.token.onCancellationRequested(() => resolve({ supported: true, clicked: false })));
@@ -57,6 +62,7 @@ interface INotification extends IDisposable {
 
 async function triggerBrowserToast(message: string, options?: { detail?: string; sticky?: boolean }): Promise<INotification | undefined> {
 	const permission = await Notification.requestPermission();
+	consoleObservableLogger.warn(`triggerBrowserToast(message=${message},options=${options}): permission → ${permission}`);
 	if (permission !== 'granted') {
 		return;
 	}
@@ -68,10 +74,15 @@ async function triggerBrowserToast(message: string, options?: { detail?: string;
 		requireInteraction: options?.sticky,
 	});
 
+	consoleObservableLogger.debug(`triggerBrowserToast(message=${message},options=${options}): disposables → ${disposables}`);
+	consoleObservableLogger.debug(`triggerBrowserToast(message=${message},options=${options}): notification → ${notification}`);
 	const onClick = disposables.add(new Emitter<void>());
 	const onClose = disposables.add(new Emitter<void>());
+	consoleObservableLogger.debug(`triggerBrowserToast(message=${message},options=${options}): onClick → ${onClick}`);
+	consoleObservableLogger.debug(`triggerBrowserToast(message=${message},options=${options}): onClose → ${onClose}`);
 	const onError = disposables.add(new Emitter<void>());
 
+	consoleObservableLogger.debug(`triggerBrowserToast(message=${message},options=${options}): onError → ${onError}`);
 	disposables.add(addDisposableListener(notification, 'click', () => onClick.fire()));
 	disposables.add(addDisposableListener(notification, 'close', () => onClose.fire()));
 	disposables.add(addDisposableListener(notification, 'error', () => onError.fire()));

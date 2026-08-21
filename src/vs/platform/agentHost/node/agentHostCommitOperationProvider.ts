@@ -7,6 +7,7 @@ import { Disposable, DisposableStore, IDisposable } from '../../../base/common/l
 import { localize } from '../../../nls.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
 import type { IChangesetOperationContribution, IChangesetOperationContext, IChangesetOperationRegistry } from '../common/agentHostChangesetOperationService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChangesetOperationScope, ChangesetOperationStatus, hasSessionPullRequestForBranch, type ChangesetOperation } from '../common/state/sessionState.js';
 import { AgentHostCommitOperationHandler } from './agentHostCommitOperationHandler.js';
 import { AgentHostStateManager, IAgentHostStateManager } from './agentHostStateManager.js';
@@ -23,17 +24,24 @@ export class AgentHostCommitOperationContribution extends Disposable implements 
 	}
 
 	registerHandlers(registry: IChangesetOperationRegistry): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandlers(registry=${registry})`);
 		this._registry = registry;
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): store → ${store}`);
 		const getSessionState = (sessionKey: string) => this._stateManager.getSessionState(sessionKey);
 		const handler = this._instantiationService.createInstance(AgentHostCommitOperationHandler, getSessionState, (sessionKey: string) => this._onCommitted(sessionKey));
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): handler → ${handler}`);
 		store.add(registry.registerChangesetOperationHandler(AgentHostCommitOperationHandler.OPERATION_COMMIT, handler));
 		store.add({ dispose: () => { this._registry = undefined; } });
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): this._registry → ${this._registry}`);
+		consoleObservableLogger.debug(`<<< Exiting registerHandlers(registry=${registry})`);
 		return store;
 	}
 
 	getOperations({ changesetKind, gitHubState, gitState }: IChangesetOperationContext): ChangesetOperation[] {
 		if ((gitState?.uncommittedChanges ?? 0) <= 0) {
+			consoleObservableLogger.debug('>>> Entering getOperations()');
+			consoleObservableLogger.debug('<<< Exiting getOperations()');
 			return [];
 		}
 

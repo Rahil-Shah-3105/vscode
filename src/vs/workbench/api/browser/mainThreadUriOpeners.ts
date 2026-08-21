@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ export class MainThreadUriOpeners extends Disposable implements MainThreadUriOpe
 
 		// Currently we only allow openers for http and https urls
 		if (targetUri.scheme !== Schemas.http && targetUri.scheme !== Schemas.https) {
+			consoleObservableLogger.debug(`>>> Entering getOpeners(targetUri=${targetUri})`);
+			consoleObservableLogger.debug(`<<< Exiting getOpeners(targetUri=${targetUri})`);
 			return;
 		}
 
@@ -70,6 +73,9 @@ export class MainThreadUriOpeners extends Disposable implements MainThreadUriOpe
 			id: id,
 			label: metadata.label,
 			canOpen: (uri, token) => {
+				consoleObservableLogger.debug(`>>> Entering createOpener(id=${id},metadata=${metadata})`);
+				consoleObservableLogger.error(`Exception in createOpener(id=${id},metadata=${metadata}): ${(e as Error).message}`, e);
+				consoleObservableLogger.debug(`<<< Exiting createOpener(id=${id},metadata=${metadata})`);
 				return this.proxy.$canOpenUri(id, uri, token);
 			},
 			openExternalUri: async (uri, ctx, token) => {
@@ -111,6 +117,8 @@ export class MainThreadUriOpeners extends Disposable implements MainThreadUriOpe
 		label: string,
 	): Promise<void> {
 		if (this._registeredOpeners.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering $registerUriOpener(id=${id},schemes=${schemes},extensionId=${extensionId},label=${label})`);
+			consoleObservableLogger.debug(`<<< Exiting $registerUriOpener(id=${id},schemes=${schemes},extensionId=${extensionId},label=${label})`);
 			throw new Error(`Opener with id '${id}' already registered`);
 		}
 
@@ -124,12 +132,16 @@ export class MainThreadUriOpeners extends Disposable implements MainThreadUriOpe
 	}
 
 	async $unregisterUriOpener(id: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $unregisterUriOpener(id=${id})`);
 		this._registeredOpeners.delete(id);
 		this._contributedExternalUriOpenersStore.delete(id);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterUriOpener(id=${id})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._registeredOpeners.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

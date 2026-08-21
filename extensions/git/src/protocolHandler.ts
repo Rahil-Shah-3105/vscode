@@ -6,6 +6,7 @@
 import { UriHandler, Uri, window, Disposable, commands, LogOutputChannel, l10n } from 'vscode';
 import { dispose, isWindows } from './util';
 import * as querystring from 'querystring';
+import logger from "./utils/logger.js";
 
 const schemes = isWindows ?
 	new Set(['git', 'http', 'https', 'ssh']) :
@@ -18,7 +19,9 @@ export class GitProtocolHandler implements UriHandler {
 	private disposables: Disposable[] = [];
 
 	constructor(private readonly logger: LogOutputChannel) {
+		logger.debug(`>>> Entering constructor(LogOutputChannel=${LogOutputChannel})`);
 		this.disposables.push(window.registerUriHandler(this));
+		logger.debug(`<<< Exiting constructor(LogOutputChannel=${LogOutputChannel})`);
 	}
 
 	// example code-oss://vscode.git/clone?url=https://github.com/microsoft/vscode
@@ -27,6 +30,7 @@ export class GitProtocolHandler implements UriHandler {
 
 		switch (uri.path) {
 			case '/clone': this.clone(uri);
+			logger.debug(`<<< Exiting handleUri(uri=${uri})`);
 		}
 	}
 
@@ -35,7 +39,9 @@ export class GitProtocolHandler implements UriHandler {
 		const ref = data.ref;
 
 		if (!data.url) {
+			logger.debug(`>>> Entering clone(uri=${uri})`);
 			this.logger.warn('[GitProtocolHandler][clone] Failed to open URI:' + uri.toString());
+			logger.debug(`<<< Exiting clone(uri=${uri})`);
 			return;
 		}
 
@@ -93,6 +99,8 @@ export class GitProtocolHandler implements UriHandler {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables = dispose(this.disposables);
+		logger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,15 +51,20 @@ export class CommentsFilters extends Disposable {
 
 	constructor(options: CommentsFiltersOptions, private readonly contextKeyService: IContextKeyService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},IContextKeyService=${IContextKeyService})`);
 		this._showUnresolved = CONTEXT_KEY_SHOW_UNRESOLVED.bindTo(this.contextKeyService);
 		this._showResolved = CONTEXT_KEY_SHOW_RESOLVED.bindTo(this.contextKeyService);
 		this._sortBy = CONTEXT_KEY_SORT_BY.bindTo(this.contextKeyService);
 		this._showResolved.set(options.showResolved);
 		this._showUnresolved.set(options.showUnresolved);
 		this._sortBy.set(options.sortBy);
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},IContextKeyService=${IContextKeyService})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	get showUnresolved(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showUnresolved(showUnresolved=${showUnresolved})`);
+		consoleObservableLogger.debug(`<<< Exiting showUnresolved(showUnresolved=${showUnresolved})`);
 		return !!this._showUnresolved.get();
 	}
 	set showUnresolved(showUnresolved: boolean) {
@@ -69,6 +75,8 @@ export class CommentsFilters extends Disposable {
 	}
 
 	get showResolved(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showResolved(showResolved=${showResolved})`);
+		consoleObservableLogger.debug(`<<< Exiting showResolved(showResolved=${showResolved})`);
 		return !!this._showResolved.get();
 	}
 	set showResolved(showResolved: boolean) {
@@ -79,6 +87,8 @@ export class CommentsFilters extends Disposable {
 	}
 
 	get sortBy(): CommentsSortOrder {
+		consoleObservableLogger.debug(`>>> Entering sortBy(sortBy=${sortBy})`);
+		consoleObservableLogger.debug(`<<< Exiting sortBy(sortBy=${sortBy})`);
 		return this._sortBy.get() ?? CommentsSortOrder.ResourceAscending;
 	}
 	set sortBy(sortBy: CommentsSortOrder) {
@@ -101,9 +111,12 @@ registerAction2(class extends ViewAction<ICommentsView> {
 			},
 			viewId: COMMENTS_VIEW_ID
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async runInView(serviceAccessor: ServicesAccessor, commentsView: ICommentsView): Promise<void> {
 		commentsView.focus();
+		consoleObservableLogger.debug(`>>> Entering runInView(serviceAccessor=${serviceAccessor},commentsView=${commentsView})`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(serviceAccessor=${serviceAccessor},view=${view})`);
 	}
 });
 
@@ -140,6 +153,7 @@ registerAction2(class extends ViewAction<ICommentsView> {
 	}
 	async runInView(serviceAccessor: ServicesAccessor, commentsView: ICommentsView): Promise<void> {
 		commentsView.focusFilter();
+		consoleObservableLogger.debug(`>>> Entering runInView(serviceAccessor=${serviceAccessor},view=${view})`);
 	}
 });
 

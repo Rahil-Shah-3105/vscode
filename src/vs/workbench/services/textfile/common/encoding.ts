@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ export const UTF16le = 'utf16le';
 export type UTF_ENCODING = typeof UTF8 | typeof UTF8_with_bom | typeof UTF16be | typeof UTF16le;
 
 export function isUTFEncoding(encoding: string): encoding is UTF_ENCODING {
+	consoleObservableLogger.debug(`>>> Entering isUTFEncoding(encoding=${encoding})`);
+	consoleObservableLogger.debug(`<<< Exiting isUTFEncoding(encoding=${encoding})`);
 	return [UTF8, UTF8_with_bom, UTF16be, UTF16le].some(utfEncoding => utfEncoding === encoding);
 }
 
@@ -59,6 +62,7 @@ export class DecodeStreamError extends Error {
 		readonly decodeStreamErrorKind: DecodeStreamErrorKind
 	) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},decodeStreamErrorKind=${decodeStreamErrorKind})`);
 	}
 }
 
@@ -82,12 +86,16 @@ class DecoderStream implements IDecoderStream {
 	static async create(encoding: string): Promise<DecoderStream> {
 		let decoder: IDecoderStream | undefined = undefined;
 		if (encoding !== UTF8) {
+			consoleObservableLogger.debug(`>>> Entering create(encoding=${encoding})`);
 			const iconv = await importAMDNodeModule<typeof import('@vscode/iconv-lite-umd')>('@vscode/iconv-lite-umd', 'lib/iconv-lite-umd.js');
 			decoder = iconv.getDecoder(toNodeEncoding(encoding));
 		} else {
 			const utf8TextDecoder = new TextDecoder();
+			consoleObservableLogger.debug(`create(encoding=${encoding}): utf8TextDecoder → ${utf8TextDecoder}`);
 			decoder = {
 				write(buffer: Uint8Array): string {
+					consoleObservableLogger.debug(`>>> Entering write(buffer=${buffer})`);
+					consoleObservableLogger.debug(`<<< Exiting write(buffer=${buffer})`);
 					return utf8TextDecoder.decode(buffer, {
 						// Signal to TextDecoder that potentially more data is coming
 						// and that we are calling `decode` in the end to consume any
@@ -97,11 +105,13 @@ class DecoderStream implements IDecoderStream {
 				},
 
 				end(): string | undefined {
+					consoleObservableLogger.debug('>>> Entering end()');
 					return utf8TextDecoder.decode();
 				}
 			};
 		}
 
+		consoleObservableLogger.debug(`create(encoding=${encoding}): decoder → ${decoder}`);
 		return new DecoderStream(decoder);
 	}
 
@@ -118,18 +128,25 @@ class DecoderStream implements IDecoderStream {
 
 export function toDecodeStream(source: VSBufferReadableStream, options: IDecodeStreamOptions): Promise<IDecodeStreamResult> {
 	const minBytesRequiredForDetection = options.minBytesRequiredForDetection ?? (options.guessEncoding ? AUTO_ENCODING_GUESS_MIN_BYTES : NO_ENCODING_GUESS_MIN_BYTES);
+	consoleObservableLogger.debug(`toDecodeStream(source=${source},options=${options}): minBytesRequiredForDetection → ${minBytesRequiredForDetection}`);
 
 	return new Promise<IDecodeStreamResult>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering toDecodeStream(source=${source},options=${options})`);
 		const target = newWriteableStream<string>(strings => strings.join(''));
+		consoleObservableLogger.debug(`<<< Exiting toDecodeStream(source=${source},options=${options})`);
+		consoleObservableLogger.debug(`toDecodeStream(source=${source},options=${options}): target → ${target}`);
 
 		const bufferedChunks: VSBuffer[] = [];
 		let bytesBuffered = 0;
+		consoleObservableLogger.debug(`toDecodeStream(source=${source},options=${options}): bytesBuffered → ${bytesBuffered}`);
 
 		let decoder: IDecoderStream | undefined = undefined;
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`toDecodeStream(source=${source},options=${options}): cts → ${cts}`);
 
 		const createDecoder = async () => {
+			consoleObservableLogger.debug('>>> Entering createDecoder()');
 			try {
 
 				// detect encoding from buffer
@@ -151,8 +168,10 @@ export function toDecodeStream(source: VSBufferReadableStream, options: IDecodeS
 				decoder = await DecoderStream.create(detected.encoding);
 				const decoded = decoder.write(VSBuffer.concat(bufferedChunks).buffer);
 				target.write(decoded);
+				consoleObservableLogger.debug(`createDecoder(): decoded → ${decoded}`);
 
 				bufferedChunks.length = 0;
+				consoleObservableLogger.debug(`toDecodeStream(source=${source},options=${options}): bufferedChunks.length → ${bufferedChunks.length}`);
 				bytesBuffered = 0;
 
 				// signal to the outside our detected encoding and final decoder stream
@@ -164,9 +183,11 @@ export function toDecodeStream(source: VSBufferReadableStream, options: IDecodeS
 
 				// Stop handling anything from the source and target
 				cts.cancel();
+				consoleObservableLogger.debug(`createDecoder(): bufferedChunks.length → ${bufferedChunks.length}`);
 				target.destroy();
 
 				reject(error);
+				consoleObservableLogger.debug('<<< Exiting createDecoder()');
 			}
 		};
 
@@ -215,19 +236,24 @@ export function toDecodeStream(source: VSBufferReadableStream, options: IDecodeS
 }
 
 export async function toEncodeReadable(readable: Readable<string>, encoding: string, options?: { addBOM?: boolean }): Promise<VSBufferReadable> {
+	consoleObservableLogger.debug(`>>> Entering toEncodeReadable(readable=${readable},encoding=${encoding},options=${options})`);
 	const iconv = await importAMDNodeModule<typeof import('@vscode/iconv-lite-umd')>('@vscode/iconv-lite-umd', 'lib/iconv-lite-umd.js');
+	consoleObservableLogger.debug(`toEncodeReadable(readable=${readable},encoding=${encoding},options=${options}): iconv → ${iconv}`);
 	const encoder = iconv.getEncoder(toNodeEncoding(encoding), options);
+	consoleObservableLogger.debug(`toEncodeReadable(readable=${readable},encoding=${encoding},options=${options}): encoder → ${encoder}`);
 
 	let bytesWritten = false;
 	let done = false;
 
 	return {
 		read() {
+			consoleObservableLogger.debug('>>> Entering read()');
 			if (done) {
 				return null;
 			}
 
 			const chunk = readable.read();
+			consoleObservableLogger.debug(`read(): chunk → ${chunk}`);
 			if (typeof chunk !== 'string') {
 				done = true;
 
@@ -247,6 +273,7 @@ export async function toEncodeReadable(readable: Readable<string>, encoding: str
 				}
 
 				const leftovers = encoder.end();
+				consoleObservableLogger.debug(`read(): leftovers → ${leftovers}`);
 				if (leftovers && leftovers.length > 0) {
 					bytesWritten = true;
 
@@ -258,19 +285,25 @@ export async function toEncodeReadable(readable: Readable<string>, encoding: str
 
 			bytesWritten = true;
 
+			consoleObservableLogger.debug('<<< Exiting read()');
 			return VSBuffer.wrap(encoder.write(chunk));
 		}
 	};
 }
 
 export async function encodingExists(encoding: string): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering encodingExists(encoding=${encoding})`);
 	const iconv = await importAMDNodeModule<typeof import('@vscode/iconv-lite-umd')>('@vscode/iconv-lite-umd', 'lib/iconv-lite-umd.js');
+	consoleObservableLogger.debug(`encodingExists(encoding=${encoding}): iconv → ${iconv}`);
 
+	consoleObservableLogger.debug(`<<< Exiting encodingExists(encoding=${encoding})`);
 	return iconv.encodingExists(toNodeEncoding(encoding));
 }
 
 export function toNodeEncoding(enc: string | null): string {
 	if (enc === UTF8_with_bom || enc === null) {
+		consoleObservableLogger.debug(`>>> Entering toNodeEncoding(enc=${enc})`);
+	consoleObservableLogger.debug(`<<< Exiting toNodeEncoding(enc=${enc})`);
 		return UTF8; // iconv does not distinguish UTF 8 with or without BOM, so we need to help it
 	}
 
@@ -279,11 +312,15 @@ export function toNodeEncoding(enc: string | null): string {
 
 export function detectEncodingByBOMFromBuffer(buffer: VSBuffer | null, bytesRead: number): typeof UTF8_with_bom | typeof UTF16le | typeof UTF16be | null {
 	if (!buffer || bytesRead < UTF16be_BOM.length) {
+		consoleObservableLogger.debug(`>>> Entering detectEncodingByBOMFromBuffer(buffer=${buffer},bytesRead=${bytesRead})`);
+		consoleObservableLogger.debug(`<<< Exiting detectEncodingByBOMFromBuffer(buffer=${buffer},bytesRead=${bytesRead})`);
 		return null;
 	}
 
 	const b0 = buffer.readUInt8(0);
+	consoleObservableLogger.debug(`detectEncodingByBOMFromBuffer(buffer=${buffer},bytesRead=${bytesRead}): b0 → ${b0}`);
 	const b1 = buffer.readUInt8(1);
+	consoleObservableLogger.debug(`detectEncodingByBOMFromBuffer(buffer=${buffer},bytesRead=${bytesRead}): b1 → ${b1}`);
 
 	// UTF-16 BE
 	if (b0 === UTF16be_BOM[0] && b1 === UTF16be_BOM[1]) {
@@ -300,6 +337,7 @@ export function detectEncodingByBOMFromBuffer(buffer: VSBuffer | null, bytesRead
 	}
 
 	const b2 = buffer.readUInt8(2);
+	consoleObservableLogger.debug(`detectEncodingByBOMFromBuffer(buffer=${buffer},bytesRead=${bytesRead}): b2 → ${b2}`);
 
 	// UTF-8
 	if (b0 === UTF8_BOM[0] && b1 === UTF8_BOM[1] && b2 === UTF8_BOM[2]) {
@@ -321,23 +359,28 @@ const IGNORE_ENCODINGS = ['ascii', 'utf-16', 'utf-32'];
  */
 async function guessEncodingByBuffer(buffer: VSBuffer, candidateGuessEncodings?: string[]): Promise<string | null> {
 	const jschardet = await importAMDNodeModule<typeof import('jschardet')>('jschardet', 'dist/jschardet.min.js');
+	consoleObservableLogger.debug(`guessEncodingByBuffer(buffer=${buffer},candidateGuessEncodings=${candidateGuessEncodings}): jschardet → ${jschardet}`);
 
 	// ensure to limit buffer for guessing due to https://github.com/aadsm/jschardet/issues/53
 	const limitedBuffer = buffer.slice(0, AUTO_ENCODING_GUESS_MAX_BYTES);
+	consoleObservableLogger.debug(`guessEncodingByBuffer(buffer=${buffer},candidateGuessEncodings=${candidateGuessEncodings}): limitedBuffer → ${limitedBuffer}`);
 
 	// before guessing jschardet calls toString('binary') on input if it is a Buffer,
 	// since we are using it inside browser environment as well we do conversion ourselves
 	// https://github.com/aadsm/jschardet/blob/v2.1.1/src/index.js#L36-L40
 	const binaryString = encodeLatin1(limitedBuffer.buffer);
+	consoleObservableLogger.debug(`guessEncodingByBuffer(buffer=${buffer},candidateGuessEncodings=${candidateGuessEncodings}): binaryString → ${binaryString}`);
 
 	// ensure to convert candidate encodings to jschardet encoding names if provided
 	if (candidateGuessEncodings) {
+		consoleObservableLogger.debug(`>>> Entering guessEncodingByBuffer(buffer=${buffer},candidateGuessEncodings=${candidateGuessEncodings})`);
 		candidateGuessEncodings = coalesce(candidateGuessEncodings.map(e => toJschardetEncoding(e)));
 		if (candidateGuessEncodings.length === 0) {
 			candidateGuessEncodings = undefined;
 		}
 	}
 
+	consoleObservableLogger.debug(`guessEncodingByBuffer(buffer=${buffer},candidateGuessEncodings=${candidateGuessEncodings}): candidateGuessEncodings → ${candidateGuessEncodings}`);
 	let guessed: { encoding: string | undefined } | undefined;
 	try {
 		guessed = jschardet.detect(binaryString, candidateGuessEncodings ? { detectEncodings: candidateGuessEncodings } : undefined);
@@ -350,6 +393,7 @@ async function guessEncodingByBuffer(buffer: VSBuffer, candidateGuessEncodings?:
 	}
 
 	const enc = guessed.encoding.toLowerCase();
+	consoleObservableLogger.debug(`guessEncodingByBuffer(buffer=${buffer},candidateGuessEncodings=${candidateGuessEncodings}): enc → ${enc}`);
 	if (0 <= IGNORE_ENCODINGS.indexOf(enc)) {
 		return null; // see comment above why we ignore some encodings
 	}
@@ -363,26 +407,37 @@ const JSCHARDET_TO_ICONV_ENCODINGS: { [name: string]: string } = {
 };
 
 function normalizeEncoding(encodingName: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeEncoding(encodingName=${encodingName})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeEncoding(encodingName=${encodingName})`);
 	return encodingName.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 }
 
 function toIconvLiteEncoding(encodingName: string): string {
+	consoleObservableLogger.debug(`>>> Entering toIconvLiteEncoding(encodingName=${encodingName})`);
 	const normalizedEncodingName = normalizeEncoding(encodingName);
+	consoleObservableLogger.debug(`toIconvLiteEncoding(encodingName=${encodingName}): normalizedEncodingName → ${normalizedEncodingName}`);
 	const mapped = JSCHARDET_TO_ICONV_ENCODINGS[normalizedEncodingName];
 
+	consoleObservableLogger.debug(`<<< Exiting toIconvLiteEncoding(encodingName=${encodingName})`);
 	return mapped || normalizedEncodingName;
 }
 
 function toJschardetEncoding(encodingName: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering toJschardetEncoding(encodingName=${encodingName})`);
 	const normalizedEncodingName = normalizeEncoding(encodingName);
+	consoleObservableLogger.debug(`toJschardetEncoding(encodingName=${encodingName}): normalizedEncodingName → ${normalizedEncodingName}`);
 	const mapped = GUESSABLE_ENCODINGS[normalizedEncodingName];
 
+	consoleObservableLogger.debug(`<<< Exiting toJschardetEncoding(encodingName=${encodingName})`);
 	return mapped ? mapped.guessableName : undefined;
 }
 
 function encodeLatin1(buffer: Uint8Array): string {
 	let result = '';
+	consoleObservableLogger.debug(`encodeLatin1(buffer=${buffer}): result → ${result}`);
 	for (let i = 0; i < buffer.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering encodeLatin1(buffer=${buffer})`);
+		consoleObservableLogger.debug(`<<< Exiting encodeLatin1(buffer=${buffer})`);
 		result += String.fromCharCode(buffer[i]);
 	}
 
@@ -419,6 +474,8 @@ export function toCanonicalName(enc: string): string {
 		default: {
 			const m = enc.match(/windows(\d+)/);
 			if (m) {
+				consoleObservableLogger.debug(`toCanonicalName(enc=${enc}): m → ${m}`);
+			consoleObservableLogger.debug(`<<< Exiting toCanonicalName(enc=${enc})`);
 				return 'windows-' + m[1];
 			}
 
@@ -443,15 +500,21 @@ export function detectEncodingFromBuffer({ buffer, bytesRead }: IReadResult, aut
 
 	// Always first check for BOM to find out about encoding
 	let encoding = detectEncodingByBOMFromBuffer(buffer, bytesRead);
+	consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): encoding → ${encoding}`);
 
 	// Detect 0 bytes to see if file is binary or UTF-16 LE/BE
 	// unless we already know that this file has a UTF-16 encoding
 	let seemsBinary = false;
+	consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): seemsBinary → ${seemsBinary}`);
 	if (encoding !== UTF16be && encoding !== UTF16le && buffer) {
+		consoleObservableLogger.debug(`>>> Entering detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings})`);
 		let couldBeUTF16LE = true; // e.g. 0xAA 0x00
 		let couldBeUTF16BE = true; // e.g. 0x00 0xAA
+		consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): couldBeUTF16LE → ${couldBeUTF16LE}`);
+		consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): couldBeUTF16BE → ${couldBeUTF16BE}`);
 		let containsZeroByte = false;
 
+		consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): containsZeroByte → ${containsZeroByte}`);
 		// This is a simplified guess to detect UTF-16 BE or LE by just checking if
 		// the first 512 bytes have the 0-byte at a specific location. For UTF-16 LE
 		// this would be the odd byte index and for UTF-16 BE the even one.
@@ -460,7 +523,9 @@ export function detectEncodingFromBuffer({ buffer, bytesRead }: IReadResult, aut
 		// that is using 4 bytes to encode a character).
 		for (let i = 0; i < bytesRead && i < ZERO_BYTE_DETECTION_BUFFER_MAX_LEN; i++) {
 			const isEndian = (i % 2 === 1); // assume 2-byte sequences typical for UTF-16
+			consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): isEndian → ${isEndian}`);
 			const isZeroByte = (buffer.readUInt8(i) === 0);
+			consoleObservableLogger.debug(`detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings}): isZeroByte → ${isZeroByte}`);
 
 			if (isZeroByte) {
 				containsZeroByte = true;
@@ -491,6 +556,7 @@ export function detectEncodingFromBuffer({ buffer, bytesRead }: IReadResult, aut
 			} else {
 				seemsBinary = true;
 			}
+		consoleObservableLogger.debug(`<<< Exiting detectEncodingFromBuffer(buffer=${buffer},bytesRead=${bytesRead},autoGuessEncoding=${autoGuessEncoding},candidateGuessEncodings=${candidateGuessEncodings})`);
 		}
 	}
 

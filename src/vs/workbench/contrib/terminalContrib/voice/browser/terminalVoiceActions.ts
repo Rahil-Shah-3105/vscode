@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ import { TerminalVoiceSession } from './terminalVoice.js';
 const VOICE_CATEGORY = localize2('voiceCategory', "Voice");
 
 export function registerTerminalVoiceActions() {
+	consoleObservableLogger.debug('>>> Entering registerTerminalVoiceActions()');
 	registerActiveInstanceAction({
 		id: TerminalCommandId.StartVoice,
 		title: localize2('workbench.action.terminal.startDictation', "Start Dictation in Terminal"),
@@ -84,6 +86,7 @@ export function registerTerminalVoiceActions() {
 		run: (activeInstance, c, accessor) => {
 			const instantiationService = accessor.get(IInstantiationService);
 			TerminalVoiceSession.getInstance(instantiationService).stop(true);
+			consoleObservableLogger.debug('<<< Exiting registerTerminalVoiceActions()');
 		}
 	});
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,22 +82,30 @@ export class TextBufferTokenizer implements Tokenizer {
 	private _offset: Length;
 
 	get offset() {
+		consoleObservableLogger.debug('>>> Entering offset()');
+		consoleObservableLogger.debug('<<< Exiting offset()');
 		return this._offset;
 	}
 
 	get length() {
+		consoleObservableLogger.debug('>>> Entering length()');
+		consoleObservableLogger.debug('<<< Exiting length()');
 		return toLength(this.textBufferLineCount - 1, this.textBufferLastLineLength);
 	}
 
 	getText() {
+		consoleObservableLogger.debug('>>> Entering getText()');
+		consoleObservableLogger.debug('<<< Exiting getText()');
 		return this.textModel.getValue();
 	}
 
 	skip(length: Length): void {
+		consoleObservableLogger.debug(`>>> Entering skip(length=${length})`);
 		this.didPeek = false;
 		this._offset = lengthAdd(this._offset, length);
 		const obj = lengthToObj(this._offset);
 		this.reader.setPosition(obj.lineCount, obj.columnCount);
+		consoleObservableLogger.debug(`skip(length=${length}): obj → ${obj}`);
 	}
 
 	private didPeek;
@@ -105,6 +114,7 @@ export class TextBufferTokenizer implements Tokenizer {
 	read(): Token | null {
 		let token: Token | null;
 		if (this.peeked) {
+			consoleObservableLogger.debug('>>> Entering read()');
 			this.didPeek = false;
 			token = this.peeked;
 		} else {
@@ -113,12 +123,17 @@ export class TextBufferTokenizer implements Tokenizer {
 		if (token) {
 			this._offset = lengthAdd(this._offset, token.length);
 		}
+		consoleObservableLogger.debug(`read(): this.peekedToken → ${this.peekedToken}`);
+		consoleObservableLogger.debug(`read(): this.lineCharOffset → ${this.lineCharOffset}`);
+		consoleObservableLogger.debug(`read(): this.lineTokenOffset → ${this.lineTokenOffset}`);
 		return token;
 	}
 
 	peek(): Token | null {
 		if (!this.didPeek) {
+			consoleObservableLogger.debug('>>> Entering peek()');
 			this.peeked = this.reader.read();
+			consoleObservableLogger.debug('<<< Exiting peek()');
 			this.didPeek = true;
 		}
 		return this.peeked;
@@ -146,16 +161,21 @@ class NonPeekableTextBufferTokenizer {
 	public setPosition(lineIdx: number, column: number): void {
 		// We must not jump into a token!
 		if (lineIdx === this.lineIdx) {
+			consoleObservableLogger.debug(`>>> Entering setPosition(lineIdx=${lineIdx},column=${column})`);
 			this.lineCharOffset = column;
 			if (this.line !== null) {
+				consoleObservableLogger.debug(`setPosition(lineIdx=${lineIdx},column=${column}): this.lineCharOffset → ${this.lineCharOffset}`);
 				this.lineTokenOffset = this.lineCharOffset === 0 ? 0 : this.lineTokens!.findTokenIndexAtOffset(this.lineCharOffset);
 			}
 		} else {
 			this.lineIdx = lineIdx;
 			this.lineCharOffset = column;
+			consoleObservableLogger.debug(`setPosition(lineIdx=${lineIdx},column=${column}): lineIdx → ${lineIdx}`);
+			consoleObservableLogger.debug(`setPosition(lineIdx=${lineIdx},column=${column}): this.lineIdx → ${this.lineIdx}`);
 			this.line = null;
 		}
 		this.peekedToken = null;
+		consoleObservableLogger.debug(`setPosition(lineIdx=${lineIdx},column=${column}): this.peekedToken → ${this.peekedToken}`);
 	}
 
 	/** Must be a zero line token. The end of the document cannot be peeked. */
@@ -285,14 +305,18 @@ export class FastTokenizer implements Tokenizer {
 	private idx = 0;
 
 	constructor(private readonly text: string, brackets: BracketTokens) {
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string},brackets=${brackets})`);
 		const regExpStr = brackets.getRegExpStr();
 		const regexp = regExpStr ? new RegExp(regExpStr + '|\n', 'gi') : null;
+		consoleObservableLogger.debug(`constructor(string=${string},brackets=${brackets}): regExpStr → ${regExpStr}`);
+		consoleObservableLogger.debug(`constructor(string=${string},brackets=${brackets}): regexp → ${regexp}`);
 
 		const tokens: Token[] = [];
 
 		let match: RegExpExecArray | null;
 		let curLineCount = 0;
 		let lastLineBreakOffset = 0;
+		consoleObservableLogger.debug(`constructor(string=${string},brackets=${brackets}): lastLineBreakOffset → ${lastLineBreakOffset}`);
 
 		let lastTokenEndOffset = 0;
 		let lastTokenEndLine = 0;
@@ -319,6 +343,7 @@ export class FastTokenizer implements Tokenizer {
 
 		if (regexp) {
 			regexp.lastIndex = 0;
+			consoleObservableLogger.debug(`constructor(string=${string},brackets=${brackets}): regexp.lastIndex → ${regexp.lastIndex}`);
 			// If a token contains indentation, it also contains \n{INDENTATION+}(?!{INDENTATION})
 			while ((match = regexp.exec(text)) !== null) {
 				const curOffset = match.index;
@@ -370,6 +395,7 @@ export class FastTokenizer implements Tokenizer {
 
 		this.length = toLength(curLineCount, offset - lastLineBreakOffset);
 		this.tokens = tokens;
+		consoleObservableLogger.debug(`constructor(string=${string},brackets=${brackets}): this.tokens → ${this.tokens}`);
 	}
 
 	get offset(): Length {

@@ -13,6 +13,7 @@ import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { assertType } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ConfigurationScope, Extensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
@@ -50,10 +51,13 @@ class RenameSkeleton {
 		private readonly position: Position,
 		registry: LanguageFeatureRegistry<RenameProvider>
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},position=${position},registry=${registry})`);
 		this._providers = registry.ordered(model);
 	}
 
 	hasProvider() {
+		consoleObservableLogger.debug('>>> Entering hasProvider()');
+		consoleObservableLogger.debug('<<< Exiting hasProvider()');
 		return this._providers.length > 0;
 	}
 
@@ -136,8 +140,11 @@ export async function rawRename(registry: LanguageFeatureRegistry<RenameProvider
 
 export async function rename(registry: LanguageFeatureRegistry<RenameProvider>, model: ITextModel, position: Position, newName: string): Promise<WorkspaceEdit & Rejection> {
 	const skeleton = new RenameSkeleton(model, position, registry);
+	consoleObservableLogger.debug(`rename(registry=${registry},model=${model},position=${position},newName=${newName}): skeleton → ${skeleton}`);
 	const loc = await skeleton.resolveRenameLocation(CancellationToken.None);
 	if (loc?.rejectReason) {
+		consoleObservableLogger.debug(`>>> Entering rename(registry=${registry},model=${model},position=${position},newName=${newName})`);
+	consoleObservableLogger.debug(`rename(registry=${registry},model=${model},position=${position},newName=${newName}): loc → ${loc}`);
 		return { edits: [], rejectReason: loc.rejectReason };
 	}
 	return skeleton.provideRenameEdits(newName, CancellationToken.None);
@@ -150,6 +157,8 @@ class RenameController implements IEditorContribution {
 	public static readonly ID = 'editor.contrib.renameController';
 
 	static get(editor: ICodeEditor): RenameController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<RenameController>(RenameController.ID);
 	}
 
@@ -167,17 +176,22 @@ class RenameController implements IEditorContribution {
 		@ITextResourceConfigurationService private readonly _configService: ITextResourceConfigurationService,
 		@ILanguageFeaturesService private readonly _languageFeaturesService: ILanguageFeaturesService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_instaService=${_instaService},_notificationService=${_notificationService},_bulkEditService=${_bulkEditService},_progressService=${_progressService},_logService=${_logService},_configService=${_configService},_languageFeaturesService=${_languageFeaturesService})`);
 		this._renameWidget = this._disposableStore.add(this._instaService.createInstance(RenameWidget, this.editor, ['acceptRenameInput', 'acceptRenameInputWithPreview']));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_instaService=${_instaService},_notificationService=${_notificationService},_bulkEditService=${_bulkEditService},_progressService=${_progressService},_logService=${_logService},_configService=${_configService},_languageFeaturesService=${_languageFeaturesService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposableStore.dispose();
 		this._cts.dispose(true);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async run(): Promise<void> {
 
 		const trace = this._logService.trace.bind(this._logService, '[rename]');
+		consoleObservableLogger.debug(`run(): trace → ${trace}`);
 
 		// set up cancellation token to prevent reentrant rename, this
 		// is the parent to the resolve- and rename-tokens
@@ -185,12 +199,15 @@ class RenameController implements IEditorContribution {
 		this._cts = new CancellationTokenSource();
 
 		if (!this.editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering run()');
 			trace('editor has no model');
 			return undefined;
 		}
 
 		const position = this.editor.getPosition();
+		consoleObservableLogger.debug(`run(): position → ${position}`);
 		const skeleton = new RenameSkeleton(this.editor.getModel(), position, this._languageFeaturesService.renameProvider);
+		consoleObservableLogger.debug(`run(): skeleton → ${skeleton}`);
 
 		if (!skeleton.hasProvider()) {
 			trace('skeleton has no provider');
@@ -199,15 +216,18 @@ class RenameController implements IEditorContribution {
 
 		// part 1 - resolve rename location
 		const cts1 = new EditorStateCancellationTokenSource(this.editor, CodeEditorStateFlag.Position | CodeEditorStateFlag.Value, undefined, this._cts.token);
+		consoleObservableLogger.debug(`run(): cts1 → ${cts1}`);
 
 		let loc: RenameLocation & Rejection | undefined;
 		try {
 			trace('resolving rename location');
 			const resolveLocationOperation = skeleton.resolveRenameLocation(cts1.token);
+			consoleObservableLogger.debug(`run(): resolveLocationOperation → ${resolveLocationOperation}`);
 			this._progressService.showWhile(resolveLocationOperation, 250);
 			loc = await resolveLocationOperation;
 			trace('resolved rename location');
 		} catch (e: unknown) {
+			consoleObservableLogger.error('Exception in run():', (e as Error).message, e);
 			if (e instanceof CancellationError) {
 				trace('resolve rename location cancelled', JSON.stringify(e, null, '\t'));
 			} else {
@@ -240,16 +260,22 @@ class RenameController implements IEditorContribution {
 
 		// part 2 - do rename at location
 		const cts2 = new EditorStateCancellationTokenSource(this.editor, CodeEditorStateFlag.Position | CodeEditorStateFlag.Value, loc.range, this._cts.token);
+		consoleObservableLogger.debug(`run(): cts2 → ${cts2}`);
 
 		const model = this.editor.getModel(); // @ulugbekna: assumes editor still has a model, otherwise, cts1 should've been cancelled
+		consoleObservableLogger.debug(`run(): model → ${model}`);
 
 		const newSymbolNamesProviders = this._languageFeaturesService.newSymbolNamesProvider.all(model);
+		consoleObservableLogger.debug(`run(): newSymbolNamesProviders → ${newSymbolNamesProviders}`);
 
 		const resolvedNewSymbolnamesProviders = await Promise.all(newSymbolNamesProviders.map(async p => [p, await p.supportsAutomaticNewSymbolNamesTriggerKind ?? false] as const));
+		consoleObservableLogger.debug(`run(): resolvedNewSymbolnamesProviders → ${resolvedNewSymbolnamesProviders}`);
 
 		const requestRenameSuggestions = (triggerKind: NewSymbolNameTriggerKind, cts: CancellationToken) => {
+			consoleObservableLogger.debug(`>>> Entering requestRenameSuggestions(triggerKind=${triggerKind},cts=${cts})`);
 			let providers = resolvedNewSymbolnamesProviders.slice();
 
+			consoleObservableLogger.debug(`requestRenameSuggestions(triggerKind=${triggerKind},cts=${cts}): providers → ${providers}`);
 			if (triggerKind === NewSymbolNameTriggerKind.Automatic) {
 				providers = providers.filter(([_, supportsAutomatic]) => supportsAutomatic);
 			}
@@ -267,6 +293,7 @@ class RenameController implements IEditorContribution {
 			cts2
 		);
 		trace('received response from rename input field');
+		consoleObservableLogger.debug(`run(): supportPreview → ${supportPreview}`);
 
 		// no result, only hint to focus the editor or not
 		if (typeof inputFieldResult === 'boolean') {
@@ -332,27 +359,39 @@ class RenameController implements IEditorContribution {
 			cts2.dispose();
 		});
 
+		consoleObservableLogger.debug(`run(): renameOperation → ${renameOperation}`);
 		trace('returning rename operation');
 
 		this._progressService.showWhile(renameOperation, 250);
+		consoleObservableLogger.debug('<<< Exiting run()');
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return renameOperation;
 
 	}
 
 	acceptRenameInput(wantsPreview: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering acceptRenameInput(wantsPreview=${wantsPreview})`);
 		this._renameWidget.acceptInput(wantsPreview);
+		consoleObservableLogger.debug(`<<< Exiting acceptRenameInput(wantsPreview=${wantsPreview})`);
 	}
 
 	cancelRenameInput(): void {
+		consoleObservableLogger.debug('>>> Entering cancelRenameInput()');
 		this._renameWidget.cancelInput(true, 'cancelRenameInput command');
+		consoleObservableLogger.debug('<<< Exiting cancelRenameInput()');
 	}
 
 	focusNextRenameSuggestion(): void {
+		consoleObservableLogger.debug('>>> Entering focusNextRenameSuggestion()');
 		this._renameWidget.focusNextRenameSuggestion();
+		consoleObservableLogger.debug('<<< Exiting focusNextRenameSuggestion()');
 	}
 
 	focusPreviousRenameSuggestion(): void {
+		consoleObservableLogger.debug('>>> Entering focusPreviousRenameSuggestion()');
 		this._renameWidget.focusPreviousRenameSuggestion();
+		consoleObservableLogger.debug('<<< Exiting focusPreviousRenameSuggestion()');
 	}
 }
 
@@ -380,9 +419,11 @@ export class RenameAction extends EditorAction {
 
 	override runCommand(accessor: ServicesAccessor, args: [URI, IPosition]): void | Promise<void> {
 		const editorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`runCommand(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const [uri, pos] = Array.isArray(args) && args || [undefined, undefined];
 
 		if (URI.isUri(uri) && Position.isIPosition(pos)) {
+			consoleObservableLogger.debug(`>>> Entering runCommand(accessor=${accessor},args=${args})`);
 			return editorService.openCodeEditor({ resource: uri }, editorService.getActiveCodeEditor()).then(editor => {
 				if (!editor) {
 					return;
@@ -392,6 +433,7 @@ export class RenameAction extends EditorAction {
 					this.reportTelemetry(accessor, editor);
 					return this.run(accessor, editor);
 				});
+			consoleObservableLogger.debug(`<<< Exiting runCommand(accessor=${accessor},args=${args})`);
 			}, onUnexpectedError);
 		}
 
@@ -408,6 +450,7 @@ export class RenameAction extends EditorAction {
 			return controller.run();
 		}
 		logService.trace('[RenameAction] returning early - controller missing');
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		return Promise.resolve();
 	}
 }
@@ -510,16 +553,21 @@ registerAction2(class FocusPreviousRenameSuggestion extends Action2 {
 // ---- api bridge command
 
 registerModelAndPositionCommand('_executeDocumentRenameProvider', function (accessor, model, position, ...args) {
+	consoleObservableLogger.debug('>>> Entering registerModelAndPositionCommand()');
 	const [newName] = args;
+	consoleObservableLogger.debug(`>>> Entering registerModelAndPositionCommand(renameProvider=${renameProvider})`);
 	assertType(typeof newName === 'string');
 	const { renameProvider } = accessor.get(ILanguageFeaturesService);
+	consoleObservableLogger.debug('<<< Exiting registerModelAndPositionCommand()');
 	return rename(renameProvider, model, position, newName);
 });
 
 registerModelAndPositionCommand('_executePrepareRename', async function (accessor, model, position) {
 	const { renameProvider } = accessor.get(ILanguageFeaturesService);
 	const skeleton = new RenameSkeleton(model, position, renameProvider);
+	consoleObservableLogger.debug(`registerModelAndPositionCommand(renameProvider=${renameProvider}): skeleton → ${skeleton}`);
 	const loc = await skeleton.resolveRenameLocation(CancellationToken.None);
+	consoleObservableLogger.debug(`registerModelAndPositionCommand(renameProvider=${renameProvider}): loc → ${loc}`);
 	if (loc?.rejectReason) {
 		throw new Error(loc.rejectReason);
 	}

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RenderIndentGuides } from '../../../../base/browser/ui/tree/abstractTree.js';
 import { IHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegate.js';
 import { IObjectTreeElement, ObjectTreeElementCollapseState } from '../../../../base/browser/ui/tree/tree.js';
@@ -32,6 +33,8 @@ class QuickInputTreeIdentityProvider implements IIdentityProvider<IQuickTreeItem
 	getId(element: IQuickTreeItem): { toString(): string } {
 		let id = element.id;
 		if (id !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 			return id;
 		}
 
@@ -42,6 +45,7 @@ class QuickInputTreeIdentityProvider implements IIdentityProvider<IQuickTreeItem
 
 		id = `__generated_${this._counter++}`;
 		this._elementIds.set(element, id);
+		consoleObservableLogger.debug(`getId(element=${element}): id → ${id}`);
 		return id;
 	}
 }
@@ -133,6 +137,8 @@ export class QuickInputTreeController extends Disposable {
 	}
 
 	get displayed() {
+		consoleObservableLogger.debug('>>> Entering displayed()');
+		consoleObservableLogger.debug('<<< Exiting displayed()');
 		return this._container.style.display !== 'none';
 	}
 
@@ -141,6 +147,8 @@ export class QuickInputTreeController extends Disposable {
 	}
 
 	get sortByLabel() {
+		consoleObservableLogger.debug('>>> Entering sortByLabel()');
+		consoleObservableLogger.debug('<<< Exiting sortByLabel()');
 		return this._sorter.sortByLabel;
 	}
 
@@ -150,12 +158,16 @@ export class QuickInputTreeController extends Disposable {
 	}
 
 	getActiveDescendant() {
+		consoleObservableLogger.debug('>>> Entering getActiveDescendant()');
+		consoleObservableLogger.debug('<<< Exiting getActiveDescendant()');
 		return this._tree.getHTMLElement().getAttribute('aria-activedescendant');
 	}
 
 	filter(input: string): void {
+		consoleObservableLogger.debug(`>>> Entering filter(input=${input})`);
 		this._filter.filterValue = input;
 		this._tree.refilter();
+		consoleObservableLogger.debug(`<<< Exiting filter(input=${input})`);
 	}
 
 	updateFilterOptions(options: {
@@ -174,12 +186,15 @@ export class QuickInputTreeController extends Disposable {
 	setTreeData(treeData: readonly IQuickTreeItem[]): void {
 		let hasNestedItems = false;
 		const createTreeElement = (item: IQuickTreeItem): IObjectTreeElement<IQuickTreeItem> => {
+			consoleObservableLogger.debug(`>>> Entering setTreeData(treeData=${treeData})`);
 			let children: IObjectTreeElement<IQuickTreeItem>[] | undefined;
+			consoleObservableLogger.debug(`>>> Entering createTreeElement(item=${item})`);
 			if (item.children && item.children.length > 0) {
 				hasNestedItems = true;
 				children = item.children.map(child => createTreeElement(child));
 				item.checked = getParentNodeState(children);
 			}
+			consoleObservableLogger.debug(`<<< Exiting createTreeElement(item=${item})`);
 			return {
 				element: item,
 				children,
@@ -191,11 +206,13 @@ export class QuickInputTreeController extends Disposable {
 		};
 
 		const treeElements = treeData.map(item => createTreeElement(item));
+		consoleObservableLogger.debug(`setTreeData(treeData=${treeData}): treeElements → ${treeElements}`);
 		this._tree.setChildren(null, treeElements);
 		this._container.classList.toggle(flatHierarchyClass, !hasNestedItems);
 	}
 
 	layout(maxHeight?: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(maxHeight=${maxHeight})`);
 		this._tree.getHTMLElement().style.maxHeight = maxHeight ? `${
 			// Make sure height aligns with list item heights
 			Math.floor(maxHeight / 44) * 44
@@ -216,6 +233,7 @@ export class QuickInputTreeController extends Disposable {
 				let isSecondItem = false;
 				this._tree.focusFirst(undefined, (e) => {
 					if (isSecondItem) {
+						consoleObservableLogger.debug(`focus(what=${what}): isSecondItem → ${isSecondItem}`);
 						return true;
 					}
 					isSecondItem = !isSecondItem;
@@ -244,10 +262,12 @@ export class QuickInputTreeController extends Disposable {
 				this._tree.focusPrevious(undefined, false, undefined, (e) => {
 					// do we want to reveal the parent?
 					this._tree.reveal(e.element);
+					consoleObservableLogger.debug(`focus(what=${what}): prevFocus → ${prevFocus}`);
 					return true;
 				});
 				const currentFocus = this._tree.getFocus();
 				if (prevFocus.length && prevFocus[0] === currentFocus[0]) {
+					consoleObservableLogger.debug(`focus(what=${what}): currentFocus → ${currentFocus}`);
 					this._onLeave.fire();
 				}
 				break;
@@ -268,11 +288,13 @@ export class QuickInputTreeController extends Disposable {
 			case QuickPickFocus.NextSeparator:
 			case QuickPickFocus.PreviousSeparator:
 				// These don't make sense for the tree
+				consoleObservableLogger.debug(`<<< Exiting focus(what=${what})`);
 				return;
 		}
 	}
 
 	registerCheckboxStateListeners() {
+		consoleObservableLogger.debug('>>> Entering registerCheckboxStateListeners()');
 		this._register(this._tree.onDidOpen(e => {
 			const item = e.element;
 			if (!item) {
@@ -303,25 +325,32 @@ export class QuickInputTreeController extends Disposable {
 			this.updateCheckboxState(e.item, e.checked === true, true);
 			this._tree.setFocus([e.item]);
 			this._tree.setSelection([e.item]);
+			consoleObservableLogger.debug('<<< Exiting registerCheckboxStateListeners()');
 		}));
 	}
 
 	private updateCheckboxState(item: IQuickTreeItem, newState: boolean, skipItemRerender = false): void {
 		if ((item.checked ?? false) === newState) {
+			consoleObservableLogger.debug(`>>> Entering updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender})`);
+			consoleObservableLogger.debug(`<<< Exiting updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender})`);
 			return; // No change
 		}
 
 		// Handle checked item
 		item.checked = newState;
+		consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): item.checked → ${item.checked}`);
 		if (!skipItemRerender) {
 			this._tree.rerender(item);
 		}
 
 		// Handle children of the checked item
 		const updateSet = new Set<IQuickTreeItem>();
+		consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): updateSet → ${updateSet}`);
 		const toUpdate = [...this._tree.getNode(item).children];
+		consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): toUpdate → ${toUpdate}`);
 		while (toUpdate.length) {
 			const pop = toUpdate.shift();
+			consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): pop → ${pop}`);
 			if (pop?.element && !updateSet.has(pop.element)) {
 				updateSet.add(pop.element);
 				if ((pop.element.checked ?? false) !== item.checked) {
@@ -334,12 +363,16 @@ export class QuickInputTreeController extends Disposable {
 
 		// Handle parents of the checked item
 		let parent = this._tree.getParentElement(item);
+		consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): parent → ${parent}`);
 		while (parent) {
 			const parentChildren = [...this._tree.getNode(parent).children];
+			consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): parentChildren → ${parentChildren}`);
 			const newState = getParentNodeState(parentChildren);
+			consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): newState → ${newState}`);
 
 			if ((parent.checked ?? false) !== newState) {
 				parent.checked = newState;
+				consoleObservableLogger.debug(`updateCheckboxState(item=${item},newState=${newState},skipItemRerender=${skipItemRerender}): parent.checked → ${parent.checked}`);
 				this._tree.rerender(parent);
 			}
 			parent = this._tree.getParentElement(parent);
@@ -353,16 +386,21 @@ export class QuickInputTreeController extends Disposable {
 	}
 
 	registerOnDidChangeFocus() {
+		consoleObservableLogger.debug('>>> Entering registerOnDidChangeFocus()');
 		// Ensure that selection follows focus
 		this._register(this._tree.onDidChangeFocus(e => {
 			const item = this._tree.getFocus().findLast(item => item !== null);
 			this._tree.setSelection(item ? [item] : [], e.browserEvent);
+			consoleObservableLogger.debug(`registerOnDidChangeFocus(): item → ${item}`);
 		}));
 	}
 
 	getCheckedLeafItems() {
+		consoleObservableLogger.debug('>>> Entering getCheckedLeafItems()');
 		const lookedAt = new Set<IQuickTreeItem>();
 		const toLookAt = [...this._tree.getNode().children];
+		consoleObservableLogger.debug(`getCheckedLeafItems(): lookedAt → ${lookedAt}`);
+		consoleObservableLogger.debug(`getCheckedLeafItems(): toLookAt → ${toLookAt}`);
 		const checkedItems = new Array<IQuickTreeItem>();
 		while (toLookAt.length) {
 			const lookAt = toLookAt.shift();
@@ -377,27 +415,37 @@ export class QuickInputTreeController extends Disposable {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`getCheckedLeafItems(): checkedItems → ${checkedItems}`);
 		return checkedItems;
 	}
 
 	getActiveItems(): readonly IQuickTreeItem[] {
+		consoleObservableLogger.debug('>>> Entering getActiveItems()');
+		consoleObservableLogger.debug('<<< Exiting getActiveItems()');
 		return this._tree.getFocus().filter((item): item is IQuickTreeItem => item !== null);
 	}
 
 	toggleCheckbox() {
+		consoleObservableLogger.debug('>>> Entering toggleCheckbox()');
 		for (const element of this.getActiveItems()) {
 			if (element.pickable !== false && !element.disabled) {
 				this.updateCheckboxState(element, !(element.checked === true));
+				consoleObservableLogger.debug('<<< Exiting toggleCheckbox()');
 			}
 		}
 	}
 
 	checkAll(checked: boolean | 'mixed') {
+		consoleObservableLogger.debug(`>>> Entering checkAll(checked=${checked})`);
 		const updated = new Set<IQuickTreeItem>();
 		const toUpdate = [...this._tree.getNode().children];
+		consoleObservableLogger.debug(`checkAll(checked=${checked}): updated → ${updated}`);
+		consoleObservableLogger.debug(`checkAll(checked=${checked}): toUpdate → ${toUpdate}`);
 		let fireCheckedChangeEvent = false;
 		while (toUpdate.length) {
+			consoleObservableLogger.debug(`checkAll(checked=${checked}): fireCheckedChangeEvent → ${fireCheckedChangeEvent}`);
 			const update = toUpdate.shift();
+			consoleObservableLogger.debug(`checkAll(checked=${checked}): update → ${update}`);
 			if (!update?.element || updated.has(update.element)) {
 				continue;
 			}
@@ -415,6 +463,7 @@ export class QuickInputTreeController extends Disposable {
 		}
 		if (fireCheckedChangeEvent) {
 			this._onDidCheckedLeafItemsChange.fire(this.getCheckedLeafItems());
+			consoleObservableLogger.debug(`<<< Exiting checkAll(checked=${checked})`);
 		}
 	}
 }

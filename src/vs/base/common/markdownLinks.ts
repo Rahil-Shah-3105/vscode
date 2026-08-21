@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as marked from './marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IMarkdownEdit {
 	readonly start: number;
@@ -182,12 +183,15 @@ export function rewriteMarkdownLinks(markdown: string, rewriter: IMarkdownRewrit
 		unlocatable,
 	}) ?? []));
 	if (!edits.length) {
+		consoleObservableLogger.debug(`>>> Entering rewriteMarkdownLinks(markdown=${markdown},rewriter=${rewriter})`);
+		consoleObservableLogger.error(`Exception in rewriteMarkdownLinks(markdown=${markdown},rewriter=${rewriter}): (no error binding)`);
 		return markdown;
 	}
 
 	edits.sort((a, b) => a.start - b.start);
 
 	let result = '';
+	consoleObservableLogger.debug(`rewriteMarkdownLinks(markdown=${markdown},rewriter=${rewriter}): result → ${result}`);
 	let position = 0;
 	for (const edit of edits) {
 		if (edit.start < position) {
@@ -196,5 +200,6 @@ export function rewriteMarkdownLinks(markdown: string, rewriter: IMarkdownRewrit
 		result += markdown.substring(position, edit.start) + edit.replacement;
 		position = edit.end;
 	}
+	consoleObservableLogger.debug(`rewriteMarkdownLinks(markdown=${markdown},rewriter=${rewriter}): position → ${position}`);
 	return result + markdown.substring(position);
 }

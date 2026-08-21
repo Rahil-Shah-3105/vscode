@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -445,6 +446,7 @@ function appendEditorToolItem(primary: ICommandAction, when: ContextKeyExpressio
 	};
 
 	if (alternative) {
+		consoleObservableLogger.debug(`>>> Entering appendEditorToolItem(primary=${primary},when=${when},order=${order},alternative=${alternative},precondition=${precondition},enableInCompactMode=${enableInCompactMode},enableInModalMode=${enableInModalMode})`);
 		item.alt = {
 			id: alternative.id,
 			title: alternative.title,
@@ -452,6 +454,7 @@ function appendEditorToolItem(primary: ICommandAction, when: ContextKeyExpressio
 		};
 	}
 
+	consoleObservableLogger.debug(`appendEditorToolItem(primary=${primary},when=${when},order=${order},alternative=${alternative},precondition=${precondition},enableInCompactMode=${enableInCompactMode},enableInModalMode=${enableInModalMode}): item.alt → ${item.alt}`);
 	MenuRegistry.appendMenuItem(MenuId.EditorTitle, item);
 	if (enableInCompactMode) {
 		MenuRegistry.appendMenuItem(MenuId.CompactWindowEditorTitle, item);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,8 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 	private readonly _groupRelayoutListeners = this._register(new DisposableMap<EditorGroupView>());
 
 	protected override getGroupViewOptions(): IEditorGroupViewOptions {
+		consoleObservableLogger.debug('>>> Entering getGroupViewOptions()');
+		consoleObservableLogger.debug('<<< Exiting getGroupViewOptions()');
 		return {
 			menuIds: {
 				headerPrimary: Menus.SessionsEditorHeaderPrimary,
@@ -83,8 +86,10 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 		super(editorPartsView, _instantiationService, themeService, configurationService, storageService, agentWorkbenchLayoutService, hostService, contextKeyService);
 
 		const tabsOverride = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`constructor(editorPartsView=${editorPartsView},_instantiationService=${_instantiationService},themeService=${themeService},configurationService=${configurationService},storageService=${storageService},agentWorkbenchLayoutService=${agentWorkbenchLayoutService},hostService=${hostService},contextKeyService=${contextKeyService}): tabsOverride → ${tabsOverride}`);
 		let enforcedShowTabs: 'multiple' | 'single' | undefined;
 		const updateTabsOverride = () => {
+			consoleObservableLogger.debug('>>> Entering updateTabsOverride()');
 			const nextShowTabs = this._getShowTabsOverride(
 				configurationService.getValue('workbench.editor.showTabs'),
 				agentWorkbenchLayoutService.isVisible(Parts.EDITOR_PART, mainWindow),
@@ -95,6 +100,7 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 			}
 			enforcedShowTabs = nextShowTabs;
 			tabsOverride.value = nextShowTabs ? this.enforcePartOptions({ showTabs: nextShowTabs }) : undefined;
+			consoleObservableLogger.debug(`updateTabsOverride(): enforcedShowTabs → ${enforcedShowTabs}`);
 		};
 		this._register(configurationService.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration('workbench.editor.showTabs')) {
@@ -111,6 +117,8 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 
 	private _getShowTabsOverride(configuredShowTabs: 'multiple' | 'single' | 'none', editorVisible: boolean, auxiliaryBarVisible: boolean): 'multiple' | 'single' | undefined {
 		if (auxiliaryBarVisible && !editorVisible) {
+			consoleObservableLogger.debug(`>>> Entering _getShowTabsOverride(configuredShowTabs=${configuredShowTabs},editorVisible=${editorVisible},auxiliaryBarVisible=${auxiliaryBarVisible})`);
+		consoleObservableLogger.debug(`<<< Exiting _getShowTabsOverride(configuredShowTabs=${configuredShowTabs},editorVisible=${editorVisible},auxiliaryBarVisible=${auxiliaryBarVisible})`);
 			return 'multiple';
 		}
 		return configuredShowTabs === 'none' ? 'single' : undefined;
@@ -133,7 +141,9 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 	 * creates its content — and enables the header separator border on every group.
 	 */
 	protected override createContentArea(parent: HTMLElement, options?: IEditorPartCreationOptions): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent},options=${options})`);
 		const container = super.createContentArea(parent, options);
+		consoleObservableLogger.debug(`createContentArea(parent=${parent},options=${options}): container → ${container}`);
 
 		this._registerGroupRelayoutListeners();
 
@@ -153,6 +163,8 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 			},
 		));
 
+		consoleObservableLogger.debug(`createContentArea(parent=${parent},options=${options}): layoutService → ${layoutService}`);
+		consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent},options=${options})`);
 		return container;
 	}
 
@@ -161,6 +173,8 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 	 */
 	private _registerGroupRelayoutListeners(): void {
 		for (const group of this.groups) {
+			consoleObservableLogger.debug('>>> Entering _registerGroupRelayoutListeners()');
+			consoleObservableLogger.debug('<<< Exiting _registerGroupRelayoutListeners()');
 			this._registerGroupRelayoutListener(group as EditorGroupView);
 		}
 		this._register(this.onDidAddGroup(group => this._registerGroupRelayoutListener(group as EditorGroupView)));
@@ -168,10 +182,13 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 	}
 
 	private _registerGroupRelayoutListener(group: EditorGroupView): void {
+		consoleObservableLogger.debug(`>>> Entering _registerGroupRelayoutListener(group=${group})`);
 		this._groupRelayoutListeners.set(group, group.onDidRelayout(() => this._dockedAuxBar?.layout()));
+		consoleObservableLogger.debug(`<<< Exiting _registerGroupRelayoutListener(group=${group})`);
 	}
 
 	override layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		super.layout(width, height, top, left);
 		this.agentWorkbenchLayoutService.handleDockedEditorPartLayout(width);
 
@@ -181,10 +198,13 @@ export class SinglePaneMainEditorPart extends MainEditorPart {
 		// while the sash's absolute position goes stale and drifts off the border.
 		// The header lays out with its group (flow), so it needs no repositioning here.
 		this._dockedAuxBar?.layout();
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	/** Re-layouts the docked auxiliary bar. Called by the workbench on layout changes. */
 	layoutDockedAuxiliaryBar(): void {
+		consoleObservableLogger.debug('>>> Entering layoutDockedAuxiliaryBar()');
 		this._dockedAuxBar?.layout();
+		consoleObservableLogger.debug('<<< Exiting layoutDockedAuxiliaryBar()');
 	}
 }

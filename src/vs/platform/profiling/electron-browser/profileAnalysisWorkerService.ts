@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,8 +58,10 @@ class ProfileAnalysisWorkerService implements IProfileAnalysisWorkerService {
 			})
 		);
 
+		consoleObservableLogger.debug(`_withWorker(callback=${callback}): worker → ${worker}`);
 		try {
 			const r = await callback(worker.proxy);
+			consoleObservableLogger.debug(`_withWorker(callback=${callback}): r → ${r}`);
 			return r;
 		} finally {
 			worker.dispose();
@@ -66,10 +69,13 @@ class ProfileAnalysisWorkerService implements IProfileAnalysisWorkerService {
 	}
 
 	async analyseBottomUp(profile: IV8Profile, callFrameClassifier: IScriptUrlClassifier, perfBaseline: number, sendAsErrorTelemtry: boolean): Promise<ProfilingOutput> {
+		consoleObservableLogger.debug(`>>> Entering analyseBottomUp(profile=${profile},callFrameClassifier=${callFrameClassifier},perfBaseline=${perfBaseline},sendAsErrorTelemtry=${sendAsErrorTelemtry})`);
 		return this._withWorker(async worker => {
 			const result = await worker.$analyseBottomUp(profile);
 			if (result.kind === ProfilingOutput.Interesting) {
+				consoleObservableLogger.debug(`analyseBottomUp(profile=${profile},callFrameClassifier=${callFrameClassifier},perfBaseline=${perfBaseline},sendAsErrorTelemtry=${sendAsErrorTelemtry}): result → ${result}`);
 				for (const sample of result.samples) {
+					consoleObservableLogger.debug(`<<< Exiting analyseBottomUp(profile=${profile},callFrameClassifier=${callFrameClassifier},perfBaseline=${perfBaseline},sendAsErrorTelemtry=${sendAsErrorTelemtry})`);
 					reportSample({
 						sample,
 						perfBaseline,
@@ -82,6 +88,7 @@ class ProfileAnalysisWorkerService implements IProfileAnalysisWorkerService {
 	}
 
 	async analyseByLocation(profile: IV8Profile, locations: [location: URI, id: string][]): Promise<[category: string, aggregated: number][]> {
+		consoleObservableLogger.debug(`>>> Entering analyseByLocation(profile=${profile},locations=${locations})`);
 		return this._withWorker(async worker => {
 			const result = await worker.$analyseByUrlCategory(profile, locations);
 			return result;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,6 +56,8 @@ export interface IStrictMarketplaceSource {
  */
 export function extraKnownMarketplacesToConfigDict(entries: readonly (string | IExtraKnownMarketplaceEntry)[] | undefined): ExtraKnownMarketplacesConfigDict | undefined {
 	if (!entries?.length) {
+		consoleObservableLogger.debug(`>>> Entering extraKnownMarketplacesToConfigDict(entries=${entries})`);
+		consoleObservableLogger.debug(`<<< Exiting extraKnownMarketplacesToConfigDict(entries=${entries})`);
 		return undefined;
 	}
 	const obj: ExtraKnownMarketplacesConfigDict = {};
@@ -70,6 +73,7 @@ export function extraKnownMarketplacesToConfigDict(entries: readonly (string | I
 			}
 			const s = entry.source;
 			const base = s.source === 'github' ? s.repo : s.url;
+			consoleObservableLogger.debug(`extraKnownMarketplacesToConfigDict(entries=${entries}): base → ${base}`);
 			const source = s.ref ? `${base}#${s.ref}` : base;
 			obj[entry.name] = entry.autoUpdate === undefined ? source : JSON.stringify({ source, autoUpdate: entry.autoUpdate } satisfies IExtraKnownMarketplaceConfigValue);
 		}
@@ -79,5 +83,7 @@ export function extraKnownMarketplacesToConfigDict(entries: readonly (string | I
 
 /** Whether a marketplace name would pollute the prototype chain if used as an object key. */
 function isUnsafeMarketplaceKey(key: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUnsafeMarketplaceKey(key=${key})`);
+	consoleObservableLogger.debug(`<<< Exiting isUnsafeMarketplaceKey(key=${key})`);
 	return key === '__proto__' || key === 'constructor' || key === 'prototype';
 }

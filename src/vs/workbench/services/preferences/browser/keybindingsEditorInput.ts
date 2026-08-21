@@ -7,6 +7,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { OS } from '../../../../base/common/platform.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { IUntypedEditorInput } from '../../../common/editor.js';
@@ -32,8 +33,10 @@ export class KeybindingsEditorInput extends EditorInput {
 
 	constructor(@IInstantiationService instantiationService: IInstantiationService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IInstantiationService=${IInstantiationService})`);
 
 		this.keybindingsModel = instantiationService.createInstance(KeybindingsEditorModel, OS);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IInstantiationService=${IInstantiationService})`);
 	}
 
 	override get typeId(): string {
@@ -41,24 +44,34 @@ export class KeybindingsEditorInput extends EditorInput {
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return nls.localize('keybindingsInputName', "Keyboard Shortcuts");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return KeybindingsEditorIcon;
 	}
 
 	override async resolve(): Promise<KeybindingsEditorModel> {
+		consoleObservableLogger.debug('>>> Entering resolve()');
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return this.keybindingsModel;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 		return otherInput instanceof KeybindingsEditorInput;
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.keybindingsModel.dispose();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

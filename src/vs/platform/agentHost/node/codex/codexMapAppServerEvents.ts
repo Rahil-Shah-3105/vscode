@@ -38,6 +38,7 @@ import type { DynamicToolCallOutputContentItem } from './protocol/generated/v2/D
 import type { JsonValue } from './protocol/generated/serde_json/JsonValue.js';
 import type { CollabAgentTool } from './protocol/generated/v2/CollabAgentTool.js';
 import type { CollabAgentState } from './protocol/generated/v2/CollabAgentState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Per-session mutable state held by the mapper. Carries the bookkeeping
@@ -140,6 +141,8 @@ export interface ICodexToolCallEntry {
 }
 
 export function createCodexSessionMapState(serverToolNames: ReadonlySet<string> = new Set(), clientToolSet: ActiveClientToolSet = new ActiveClientToolSet()): ICodexSessionMapState {
+	consoleObservableLogger.debug(`>>> Entering createCodexSessionMapState(serverToolNames=${serverToolNames},clientToolSet=${clientToolSet})`);
+	consoleObservableLogger.debug(`<<< Exiting createCodexSessionMapState(serverToolNames=${serverToolNames},clientToolSet=${clientToolSet})`);
 	return {
 		itemToPartId: new Map(),
 		itemToToolCall: new Map(),
@@ -163,20 +166,28 @@ export function createCodexSessionMapState(serverToolNames: ReadonlySet<string> 
  * turn/started + turn/completed handlers.
  */
 export function resetCodexTurnMapState(state: ICodexSessionMapState): void {
+	consoleObservableLogger.debug(`>>> Entering resetCodexTurnMapState(state=${state})`);
 	state.itemToPartId.clear();
 	state.itemToToolCall.clear();
 	state.itemToReasoningPartId.clear();
 	state.declinedToolCalls.clear();
 	state.deferredResponseActions.length = 0;
 	state.pendingPreflight = undefined;
+	consoleObservableLogger.debug(`resetCodexTurnMapState(state=${state}): state.pendingPreflight → ${state.pendingPreflight}`);
+	consoleObservableLogger.debug(`resetCodexTurnMapState(state=${state}): state.agentMessagePartCount → ${state.agentMessagePartCount}`);
 	state.agentMessagePartCount = 0;
 }
 
 export function finalizeCodexTurnMapState(state: ICodexSessionMapState, unresolvedToolMessage: string): (SessionAction | ChatAction)[] {
+	consoleObservableLogger.debug(`>>> Entering finalizeCodexTurnMapState(state=${state},unresolvedToolMessage=${unresolvedToolMessage})`);
 	const preflightFlush = flushPendingPreflight(state);
+	consoleObservableLogger.debug(`finalizeCodexTurnMapState(state=${state},unresolvedToolMessage=${unresolvedToolMessage}): preflightFlush → ${preflightFlush}`);
 	const orphanedToolCallActions = completeOrphanedToolCalls(state, unresolvedToolMessage);
+	consoleObservableLogger.debug(`finalizeCodexTurnMapState(state=${state},unresolvedToolMessage=${unresolvedToolMessage}): orphanedToolCallActions → ${orphanedToolCallActions}`);
 	const deferredResponseActions = flushDeferredResponseActions(state);
+	consoleObservableLogger.debug(`finalizeCodexTurnMapState(state=${state},unresolvedToolMessage=${unresolvedToolMessage}): deferredResponseActions → ${deferredResponseActions}`);
 	resetCodexTurnMapState(state);
+	consoleObservableLogger.debug(`<<< Exiting finalizeCodexTurnMapState(state=${state},unresolvedToolMessage=${unresolvedToolMessage})`);
 	return [...preflightFlush, ...orphanedToolCallActions, ...deferredResponseActions];
 }
 
@@ -188,14 +199,19 @@ export function finalizeCodexTurnMapState(state: ICodexSessionMapState, unresolv
 function flushPendingPreflight(state: ICodexSessionMapState): (SessionAction | ChatAction)[] {
 	const pending = state.pendingPreflight;
 	if (!pending) {
+		consoleObservableLogger.debug(`>>> Entering flushPendingPreflight(state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting flushPendingPreflight(state=${state})`);
 		return [];
 	}
 	state.pendingPreflight = undefined;
+	consoleObservableLogger.debug(`flushPendingPreflight(state=${state}): state.pendingPreflight → ${state.pendingPreflight}`);
 	return pending.completion;
 }
 
 function deferResponseWhileToolCallIsOpen(state: ICodexSessionMapState, actions: (SessionAction | ChatAction)[]): (SessionAction | ChatAction)[] {
 	if (!hasOpenCommandExecution(state) && !state.pendingPreflight) {
+		consoleObservableLogger.debug(`>>> Entering deferResponseWhileToolCallIsOpen(state=${state},actions=${actions})`);
+		consoleObservableLogger.debug(`<<< Exiting deferResponseWhileToolCallIsOpen(state=${state},actions=${actions})`);
 		return actions;
 	}
 	state.deferredResponseActions.push(...actions);
@@ -204,17 +220,23 @@ function deferResponseWhileToolCallIsOpen(state: ICodexSessionMapState, actions:
 
 function flushDeferredResponseActions(state: ICodexSessionMapState): (SessionAction | ChatAction)[] {
 	if (hasOpenCommandExecution(state) || state.pendingPreflight || state.deferredResponseActions.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering flushDeferredResponseActions(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting flushDeferredResponseActions(state=${state})`);
 		return [];
 	}
 	return state.deferredResponseActions.splice(0);
 }
 
 function hasOpenCommandExecution(state: ICodexSessionMapState): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasOpenCommandExecution(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting hasOpenCommandExecution(state=${state})`);
 	return [...state.itemToToolCall.values()].some(entry => entry.toolName === 'shell');
 }
 
 function completeOrphanedToolCalls(state: ICodexSessionMapState, errorMessage: string): (SessionAction | ChatAction)[] {
+	consoleObservableLogger.debug(`>>> Entering completeOrphanedToolCalls(state=${state},errorMessage=${errorMessage})`);
 	const orphanedToolCalls = [...state.itemToToolCall.values()];
+	consoleObservableLogger.debug(`completeOrphanedToolCalls(state=${state},errorMessage=${errorMessage}): orphanedToolCalls → ${orphanedToolCalls}`);
 	state.itemToToolCall.clear();
 	return orphanedToolCalls.map(entry => ({
 		type: ActionType.ChatToolCallComplete,
@@ -227,6 +249,7 @@ function completeOrphanedToolCalls(state: ICodexSessionMapState, errorMessage: s
 			error: { message: errorMessage },
 		},
 	}));
+	consoleObservableLogger.debug(`<<< Exiting completeOrphanedToolCalls(state=${state},errorMessage=${errorMessage})`);
 }
 
 /**
@@ -238,23 +261,31 @@ function completeOrphanedToolCalls(state: ICodexSessionMapState, errorMessage: s
 export function extractUserInputText(content: readonly UserInput[]): string {
 	const collected: string[] = [];
 	for (const c of content) {
+		consoleObservableLogger.debug(`>>> Entering extractUserInputText(content=${content})`);
 		if (c.type === 'text') {
 			collected.push(c.text);
+		consoleObservableLogger.debug(`<<< Exiting extractUserInputText(content=${content})`);
 		}
 	}
 	return collected.join('\n\n');
 }
 
 function reasoningKey(itemId: string, kind: 'summary' | 'text', index: number): string {
+	consoleObservableLogger.debug(`>>> Entering reasoningKey(itemId=${itemId},kind=${kind},index=${index})`);
+	consoleObservableLogger.debug(`<<< Exiting reasoningKey(itemId=${itemId},kind=${kind},index=${index})`);
 	return `${itemId}:${kind}:${index}`;
 }
 
 function ensureReasoningPart(state: ICodexSessionMapState, turnId: string, key: string): { readonly partId: string; readonly actions: (SessionAction | ChatAction)[] } {
 	const existing = state.itemToReasoningPartId.get(key);
+	consoleObservableLogger.debug(`ensureReasoningPart(state=${state},turnId=${turnId},key=${key}): existing → ${existing}`);
 	if (existing) {
+		consoleObservableLogger.debug(`>>> Entering ensureReasoningPart(state=${state},turnId=${turnId},key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureReasoningPart(state=${state},turnId=${turnId},key=${key})`);
 		return { partId: existing, actions: [] };
 	}
 	const partId = generateUuid();
+	consoleObservableLogger.debug(`ensureReasoningPart(state=${state},turnId=${turnId},key=${key}): partId → ${partId}`);
 	state.itemToReasoningPartId.set(key, partId);
 	return {
 		partId,
@@ -268,6 +299,8 @@ function ensureReasoningPart(state: ICodexSessionMapState, turnId: string, key: 
 
 export function describeWebSearch(query: string, action: WebSearchAction | null): string {
 	if (action?.type === 'search') {
+		consoleObservableLogger.debug(`>>> Entering describeWebSearch(query=${query},action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting describeWebSearch(query=${query},action=${action})`);
 		return action.queries?.join(', ') ?? action.query ?? query;
 	}
 	if (action?.type === 'openPage') {
@@ -280,14 +313,19 @@ export function describeWebSearch(query: string, action: WebSearchAction | null)
 }
 
 export function webSearchInvocationMessage(query: string): string {
+	consoleObservableLogger.debug(`>>> Entering webSearchInvocationMessage(query=${query})`);
+	consoleObservableLogger.debug(`<<< Exiting webSearchInvocationMessage(query=${query})`);
 	return localize('codex.webSearch.inProgress', "Searching the web for {0}", query);
 }
 
 export function webSearchPastTenseMessage(query: string): string {
+	consoleObservableLogger.debug(`>>> Entering webSearchPastTenseMessage(query=${query})`);
+	consoleObservableLogger.debug(`<<< Exiting webSearchPastTenseMessage(query=${query})`);
 	return localize('codex.webSearch.completed', "Searched the web for {0}", query);
 }
 
 export function describeFileChange(changes: readonly FileUpdateChange[]): string {
+	consoleObservableLogger.debug(`>>> Entering describeFileChange(changes=${changes})`);
 	return changes.map(change => {
 		const kind = change.kind.type === 'update' && change.kind.move_path
 			? `rename from ${change.kind.move_path}`
@@ -297,10 +335,14 @@ export function describeFileChange(changes: readonly FileUpdateChange[]): string
 }
 
 export function fileChangeOutput(changes: readonly FileUpdateChange[]): string {
+	consoleObservableLogger.debug(`>>> Entering fileChangeOutput(changes=${changes})`);
+	consoleObservableLogger.debug(`<<< Exiting fileChangeOutput(changes=${changes})`);
 	return changes.map(change => `${describeFileChange([change])}\n${change.diff}`.trim()).join('\n\n');
 }
 
 export function codexCompactionLabels(): { readonly displayName: string; readonly invocationMessage: string; readonly pastTenseMessage: string } {
+	consoleObservableLogger.debug('>>> Entering codexCompactionLabels()');
+	consoleObservableLogger.debug('<<< Exiting codexCompactionLabels()');
 	return {
 		displayName: localize('codex.compaction.displayName', "Compact conversation"),
 		invocationMessage: localize('codex.compaction.inProgress', "Compacting conversation"),
@@ -309,6 +351,8 @@ export function codexCompactionLabels(): { readonly displayName: string; readonl
 }
 
 export function codexImageGenerationLabels(status?: string): { readonly displayName: string; readonly invocationMessage: string; readonly pastTenseMessage: string; readonly failedMessage: string; readonly errorMessage: string } {
+	consoleObservableLogger.debug(`>>> Entering codexImageGenerationLabels(status=${status})`);
+	consoleObservableLogger.debug(`<<< Exiting codexImageGenerationLabels(status=${status})`);
 	return {
 		displayName: localize('codex.imageGeneration.displayName', "Generate image"),
 		invocationMessage: localize('codex.imageGeneration.inProgress', "Generating image"),
@@ -319,26 +363,35 @@ export function codexImageGenerationLabels(status?: string): { readonly displayN
 }
 
 function jsonValueToText(value: JsonValue): string {
+	consoleObservableLogger.debug(`>>> Entering jsonValueToText(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting jsonValueToText(value=${value})`);
 	return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
 }
 
 function toolInputText(value: JsonValue): string {
+	consoleObservableLogger.debug(`>>> Entering toolInputText(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting toolInputText(value=${value})`);
 	return JSON.stringify(value, null, 2);
 }
 
 function dynamicToolOutput(contentItems: readonly DynamicToolCallOutputContentItem[] | null): string {
+	consoleObservableLogger.debug(`>>> Entering dynamicToolOutput(contentItems=${contentItems})`);
+	consoleObservableLogger.debug(`<<< Exiting dynamicToolOutput(contentItems=${contentItems})`);
 	return contentItems?.map(item => item.type === 'inputText' ? item.text : item.type === 'inputImage' ? item.imageUrl : item.audioUrl).join('\n') ?? '';
 }
 
 function mcpToolOutput(result: McpToolCallResult | null, errorMessage?: string): string {
 	if (errorMessage) {
+		consoleObservableLogger.debug(`>>> Entering mcpToolOutput(result=${result},errorMessage=${errorMessage})`);
 		return errorMessage;
 	}
 	if (!result) {
 		return '';
 	}
 	const content = result.content.map(jsonValueToText).join('\n');
+	consoleObservableLogger.debug(`mcpToolOutput(result=${result},errorMessage=${errorMessage}): content → ${content}`);
 	const structuredContent = result.structuredContent !== null ? jsonValueToText(result.structuredContent) : '';
+	consoleObservableLogger.debug(`mcpToolOutput(result=${result},errorMessage=${errorMessage}): structuredContent → ${structuredContent}`);
 	return [content, structuredContent].filter(Boolean).join('\n');
 }
 
@@ -360,6 +413,7 @@ function collabAgentToolLabels(tool: CollabAgentTool): { readonly displayName: s
 		case 'wait': return { displayName: 'Wait for agents', present: 'Waiting for agents', past: 'Finished waiting' };
 		case 'closeAgent': return { displayName: 'Close agent', present: 'Closing agent', past: 'Closed agent' };
 		default: return { displayName: tool, present: tool, past: tool };
+		consoleObservableLogger.debug(`<<< Exiting collabAgentToolLabels(tool=${tool})`);
 	}
 }
 
@@ -374,6 +428,7 @@ function collabAgentStateSummary(state: CollabAgentState): string {
 		case 'shutdown': return 'Shutdown';
 		case 'notFound': return 'Not found';
 		default: return state.status;
+		consoleObservableLogger.debug(`<<< Exiting collabAgentStateSummary(state=${state})`);
 	}
 }
 
@@ -384,12 +439,15 @@ function collabAgentStateSummary(state: CollabAgentState): string {
  */
 function collabAgentResultOutput(receiverThreadIds: readonly string[], agentsStates: { readonly [key: string]: CollabAgentState | undefined }): string {
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`collabAgentResultOutput(receiverThreadIds=${receiverThreadIds},agentsStates=${agentsStates}): seen → ${seen}`);
 	const states: CollabAgentState[] = [];
 	for (const id of receiverThreadIds) {
+		consoleObservableLogger.debug(`>>> Entering collabAgentResultOutput(receiverThreadIds=${receiverThreadIds},agentsStates=${agentsStates})`);
 		const state = agentsStates[id];
 		if (state) {
 			states.push(state);
 			seen.add(id);
+		consoleObservableLogger.debug(`<<< Exiting collabAgentResultOutput(receiverThreadIds=${receiverThreadIds},agentsStates=${agentsStates})`);
 		}
 	}
 	for (const id of Object.keys(agentsStates).sort()) {
@@ -481,14 +539,18 @@ export function mapReasoningTextDelta(
 
 export function clearReasoningForItem(state: ICodexSessionMapState, itemId: string): void {
 	for (const key of [...state.itemToReasoningPartId.keys()]) {
+		consoleObservableLogger.debug(`>>> Entering clearReasoningForItem(state=${state},itemId=${itemId})`);
 		if (key.startsWith(`${itemId}:`)) {
 			state.itemToReasoningPartId.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting clearReasoningForItem(state=${state},itemId=${itemId})`);
 		}
 	}
 }
 
 export function mapTokenUsageUpdated(params: ThreadTokenUsageUpdatedNotification, modelId?: string): (SessionAction | ChatAction)[] {
+	consoleObservableLogger.debug(`>>> Entering mapTokenUsageUpdated(params=${params},modelId=${modelId})`);
 	const last = params.tokenUsage.last;
+	consoleObservableLogger.debug(`<<< Exiting mapTokenUsageUpdated(params=${params},modelId=${modelId})`);
 	return [{
 		type: ActionType.ChatUsage,
 		turnId: params.turnId,
@@ -510,7 +572,9 @@ export function mapTokenUsageUpdated(params: ThreadTokenUsageUpdatedNotification
  * usage changes are the closest lifecycle signal available across the full session population.
  */
 export function mapTokenUsageModelCallCompleted(params: ThreadTokenUsageUpdatedNotification, resource: URI): IAgentModelCallCompletedSignal {
+	consoleObservableLogger.debug(`>>> Entering mapTokenUsageModelCallCompleted(params=${params},resource=${resource})`);
 	const total = params.tokenUsage.total;
+	consoleObservableLogger.debug(`<<< Exiting mapTokenUsageModelCallCompleted(params=${params},resource=${resource})`);
 	return {
 		kind: 'model_call_completed',
 		resource,
@@ -1256,11 +1320,13 @@ export function mapTurnCompleted(
 
 /** Maps Codex's persisted turn error into the same protocol shape used live. */
 export function mapCodexTurnError(error: TurnError): ErrorInfo {
+	consoleObservableLogger.debug(`>>> Entering mapCodexTurnError(error=${error})`);
 	return {
 		errorType: 'CodexError',
 		...extractForwardedErrorInfo(error.message || 'Codex turn failed'),
 		...(error.additionalDetails ? { stack: error.additionalDetails } : {}),
 	};
+	consoleObservableLogger.debug(`<<< Exiting mapCodexTurnError(error=${error})`);
 }
 
 /**
@@ -1276,6 +1342,7 @@ export function turnStateFromStatus(status: string): TurnState {
 		case 'failed':
 			return TurnState.Error;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting turnStateFromStatus(status=${status})`);
 			return TurnState.Complete;
 	}
 }

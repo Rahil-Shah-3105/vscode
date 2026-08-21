@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,6 +87,8 @@ export abstract class InlineChatRunOptions {
 
 // TODO@jrieken THIS should be shared with the code in MainThreadEditors
 function getEditorId(editor: ICodeEditor, model: ITextModel): string {
+	consoleObservableLogger.debug(`>>> Entering getEditorId(editor=${editor},model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting getEditorId(editor=${editor},model=${model})`);
 	return `${editor.getId()},${model.id}`;
 }
 
@@ -127,6 +130,8 @@ export class InlineChatController implements IEditorContribution {
 	}
 
 	get isActive() {
+		consoleObservableLogger.debug('>>> Entering isActive()');
+		consoleObservableLogger.debug('<<< Exiting isActive()');
 		return Boolean(this.#currentSession.get());
 	}
 
@@ -499,7 +504,9 @@ export class InlineChatController implements IEditorContribution {
 	}
 
 	focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.#zone.rawValue?.widget.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	async run(arg?: InlineChatRunOptions): Promise<boolean> {
@@ -609,22 +616,28 @@ export class InlineChatController implements IEditorContribution {
 	}
 
 	async acceptSession() {
+		consoleObservableLogger.debug('>>> Entering acceptSession()');
 		const session = this.#currentSession.get();
 		if (!session) {
+			consoleObservableLogger.debug(`acceptSession(): session → ${session}`);
 			return;
 		}
 		await session.editingSession.accept();
 		session.dispose();
+		consoleObservableLogger.debug('<<< Exiting acceptSession()');
 	}
 
 	async rejectSession() {
+		consoleObservableLogger.debug('>>> Entering rejectSession()');
 		const session = this.#currentSession.get();
 		if (!session) {
+			consoleObservableLogger.debug(`rejectSession(): session → ${session}`);
 			return;
 		}
 		await this.#chatService.cancelCurrentRequestForSession(session.chatModel.sessionResource, 'inlineChatReject');
 		await session.editingSession.reject();
 		session.dispose();
+		consoleObservableLogger.debug('<<< Exiting rejectSession()');
 	}
 
 	async continueSessionInChat(): Promise<void> {

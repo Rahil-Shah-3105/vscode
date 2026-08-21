@@ -10,6 +10,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
+import logger from "./utils/logger.js";
 
 const reAbsolutePosix = /^\/+/;
 const reAbsoluteWin32 = /^\\+/;
@@ -23,12 +24,15 @@ const reAbsolute = path.sep === '/' ? reAbsolutePosix : reAbsoluteWin32;
  */
 export function locateFile(base: string, filePath: string): Promise<string> {
 	if (/^\w+:/.test(filePath)) {
+		logger.debug(`>>> Entering locateFile(base=${base},filePath=${filePath})`);
 		// path with protocol, already absolute
+		logger.debug(`<<< Exiting locateFile(base=${base},filePath=${filePath})`);
 		return Promise.resolve(filePath);
 	}
 
 	filePath = path.normalize(filePath);
 
+	logger.debug(`locateFile(base=${base},filePath=${filePath}): filePath → ${filePath}`);
 	return reAbsolute.test(filePath)
 		? resolveAbsolute(base, filePath)
 		: resolveRelative(base, filePath);
@@ -38,6 +42,11 @@ export function locateFile(base: string, filePath: string): Promise<string> {
  * Resolves relative file path
  */
 function resolveRelative(basePath: string, filePath: string): Promise<string> {
+	logger.debug(`>>> Entering resolveRelative(basePath=${basePath},filePath=${filePath})`);
+	logger.debug(`<<< Exiting resolveRelative(basePath=${basePath},filePath=${filePath})`);
+	logger.debug(`>>> Entering resolveAbsolute(basePath=${basePath},filePath=${filePath})`);
+	logger.debug(`<<< Exiting resolveAbsolute(basePath=${basePath},filePath=${filePath})`);
+	logger.debug(`resolveAbsolute(basePath=${basePath},filePath=${filePath}): filePath → ${filePath}`);
 	return tryFile(path.resolve(basePath, filePath));
 }
 
@@ -50,6 +59,7 @@ function resolveAbsolute(basePath: string, filePath: string): Promise<string> {
 		filePath = filePath.replace(reAbsolute, '');
 
 		const next = (ctx: string) => {
+			logger.debug(`>>> Entering next(ctx=${ctx})`);
 			tryFile(path.resolve(ctx, filePath))
 				.then(resolve, () => {
 					const dir = path.dirname(ctx);
@@ -59,6 +69,7 @@ function resolveAbsolute(basePath: string, filePath: string): Promise<string> {
 
 					next(dir);
 				});
+				logger.debug(`<<< Exiting next(ctx=${ctx})`);
 		};
 
 		next(basePath);
@@ -70,6 +81,7 @@ function resolveAbsolute(basePath: string, filePath: string): Promise<string> {
  */
 function tryFile(file: string): Promise<string> {
 	return new Promise((resolve, reject) => {
+	logger.debug(`>>> Entering tryFile(file=${file})`);
 		fs.stat(file, (err, stat) => {
 			if (err) {
 				return reject(err);
@@ -82,4 +94,5 @@ function tryFile(file: string): Promise<string> {
 			resolve(file);
 		});
 	});
+	logger.debug(`<<< Exiting tryFile(file=${file})`);
 }

@@ -6,6 +6,7 @@
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { ExtHostAiEmbeddingVectorShape, IMainContext, MainContext, MainThreadAiEmbeddingVectorShape } from './extHost.protocol.js';
 import type { CancellationToken, EmbeddingVectorProvider } from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from './extHostTypes.js';
 
 export class ExtHostAiEmbeddingVector implements ExtHostAiEmbeddingVectorShape {
@@ -43,8 +44,10 @@ export class ExtHostAiEmbeddingVector implements ExtHostAiEmbeddingVectorShape {
 		this._AiEmbeddingVectorProviders.set(handle, provider);
 		this._proxy.$registerAiEmbeddingVectorProvider(model, handle);
 		return new Disposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerEmbeddingVectorProvider(extension=${extension},model=${model},provider=${provider})`);
 			this._proxy.$unregisterAiEmbeddingVectorProvider(handle);
 			this._AiEmbeddingVectorProviders.delete(handle);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerEmbeddingVectorProvider(extension=${extension},model=${model},provider=${provider})`);
 	}
 }

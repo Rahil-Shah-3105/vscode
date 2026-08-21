@@ -16,6 +16,7 @@ import { tokenizeToString } from '../../../../common/languages/textToHtmlTokeniz
 import { applyFontInfo } from '../../../config/domFontInfo.js';
 import { ICodeEditor, isCodeEditor } from '../../../editorBrowser.js';
 import './renderedMarkdown.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Renders markdown code blocks using the editor's tokenization and font settings.
@@ -24,6 +25,8 @@ export class EditorMarkdownCodeBlockRenderer implements IMarkdownCodeBlockRender
 
 	private static _ttpTokenizer = createTrustedTypesPolicy('tokenizeToString', {
 		createHTML(html: string) {
+			consoleObservableLogger.debug(`>>> Entering createHTML(html=${html})`);
+			consoleObservableLogger.debug(`<<< Exiting createHTML(html=${html})`);
 			return html;
 		}
 	});
@@ -35,11 +38,14 @@ export class EditorMarkdownCodeBlockRenderer implements IMarkdownCodeBlockRender
 
 	public async renderCodeBlock(languageAlias: string | undefined, value: string, options: IMarkdownRendererExtraOptions): Promise<HTMLElement> {
 		const editor = isCodeEditor(options.context) ? options.context : undefined;
+		consoleObservableLogger.debug(`renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options}): editor → ${editor}`);
 
 		// In markdown, it is possible that we stumble upon language aliases (e.g.js instead of javascript).
 		// it is possible no alias is given in which case we fall back to the current editor lang
 		let languageId: string | undefined | null;
 		if (languageAlias) {
+			consoleObservableLogger.debug(`>>> Entering renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options})`);
 			languageId = this._languageService.getLanguageIdByLanguageName(languageAlias);
 		} else if (editor) {
 			languageId = editor.getModel()?.getLanguageId();
@@ -49,12 +55,17 @@ export class EditorMarkdownCodeBlockRenderer implements IMarkdownCodeBlockRender
 		}
 		const html = await tokenizeToString(this._languageService, value, languageId);
 
+		consoleObservableLogger.debug(`renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options}): html → ${html}`);
 		const content = EditorMarkdownCodeBlockRenderer._ttpTokenizer ? EditorMarkdownCodeBlockRenderer._ttpTokenizer.createHTML(html) ?? html : html;
+		consoleObservableLogger.debug(`renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options}): content → ${content}`);
 
 		const root = document.createElement('span');
+		consoleObservableLogger.warn(`renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options}): root → ${root}`);
 		root.innerHTML = content as string;
 		// eslint-disable-next-line no-restricted-syntax
 		const codeElement = root.querySelector('.monaco-tokenized-source');
+		consoleObservableLogger.debug(`renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options}): codeElement → ${codeElement}`);
+		consoleObservableLogger.debug(`renderCodeBlock(languageAlias=${languageAlias},value=${value},options=${options}): root.innerHTML → ${root.innerHTML}`);
 		if (!isHTMLElement(codeElement)) {
 			return document.createElement('span');
 		}
@@ -67,6 +78,8 @@ export class EditorMarkdownCodeBlockRenderer implements IMarkdownCodeBlockRender
 	private getFontInfo(editor: ICodeEditor | undefined): BareFontInfo {
 		// Use editor's font if we have one
 		if (editor) {
+			consoleObservableLogger.debug(`>>> Entering getFontInfo(editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting getFontInfo(editor=${editor})`);
 			return editor.getOption(EditorOption.fontInfo);
 		} else {
 			// Otherwise use the global font settings.

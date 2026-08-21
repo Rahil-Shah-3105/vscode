@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export interface IReviewPlanParams {
 }
 
 export function createReviewPlanToolData(): IToolData {
+	consoleObservableLogger.debug('>>> Entering createReviewPlanToolData()');
 	const approvalActionSchema: IJSONSchema & { properties: IJSONSchemaMap } = {
 		type: 'object',
 		properties: {
@@ -84,6 +86,7 @@ export function createReviewPlanToolData(): IToolData {
 		required: ['content', 'actions', 'canProvideFeedback']
 	};
 
+	consoleObservableLogger.debug('<<< Exiting createReviewPlanToolData()');
 	return {
 		id: ReviewPlanToolId,
 		toolReferenceName: 'reviewPlan',
@@ -167,6 +170,8 @@ export class ReviewPlanTool extends Disposable implements IToolImpl {
 	}
 
 	private toResult(result: IChatPlanReviewResult): IToolResult {
+		consoleObservableLogger.debug(`>>> Entering toResult(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting toResult(result=${result})`);
 		return {
 			content: [{ kind: 'text', value: JSON.stringify(result) }]
 		};
@@ -174,9 +179,12 @@ export class ReviewPlanTool extends Disposable implements IToolImpl {
 
 	private getRequest(chatSessionResource: URI | undefined, chatRequestId: string | undefined): { request: IChatRequestModel | undefined } {
 		if (!chatSessionResource) {
+			consoleObservableLogger.debug(`>>> Entering getRequest(chatSessionResource=${chatSessionResource},chatRequestId=${chatRequestId})`);
+			consoleObservableLogger.debug(`<<< Exiting getRequest(chatSessionResource=${chatSessionResource},chatRequestId=${chatRequestId})`);
 			return { request: undefined };
 		}
 		const model = this.chatService.getSession(chatSessionResource);
+		consoleObservableLogger.debug(`getRequest(chatSessionResource=${chatSessionResource},chatRequestId=${chatRequestId}): model → ${model}`);
 		if (!model) {
 			return { request: undefined };
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,9 +18,11 @@ export class NaiveCwdDetectionCapability implements INaiveCwdDetectionCapability
 
 	async getCwd(): Promise<string> {
 		if (!this._process) {
+			consoleObservableLogger.debug('>>> Entering getCwd()');
 			return Promise.resolve('');
 		}
 		const newCwd = await this._process.getCwd();
+		consoleObservableLogger.debug(`getCwd(): newCwd → ${newCwd}`);
 		if (newCwd !== this._cwd) {
 			this._onDidChangeCwd.fire(newCwd);
 		}

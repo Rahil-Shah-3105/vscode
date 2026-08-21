@@ -23,6 +23,7 @@ import { IConfigurationResolverService } from '../../../services/configurationRe
 import { IShellEnvironmentService } from '../../../services/environment/electron-browser/shellEnvironmentService.js';
 import { IHistoryService } from '../../../services/history/common/history.js';
 import * as terminalEnvironment from '../common/terminalEnvironment.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IProductService } from '../../../../platform/product/common/productService.js';
 import { IEnvironmentVariableService } from '../common/environmentVariable.js';
 import { BaseTerminalBackend } from '../browser/baseTerminalBackend.js';
@@ -286,6 +287,8 @@ class LocalTerminalBackend extends BaseTerminalBackend implements ITerminalBacke
 	}
 
 	async getProfiles(profiles: unknown, defaultProfile: unknown, includeDetectedProfiles?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering getProfiles(profiles=${profiles},defaultProfile=${defaultProfile},includeDetectedProfiles=${includeDetectedProfiles})`);
+		consoleObservableLogger.debug(`<<< Exiting getProfiles(profiles=${profiles},defaultProfile=${defaultProfile},includeDetectedProfiles=${includeDetectedProfiles})`);
 		return this._localPtyService.getProfiles(this._workspaceContextService.getWorkspace().id, profiles, defaultProfile, includeDetectedProfiles) || [];
 	}
 

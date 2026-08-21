@@ -15,6 +15,7 @@ import { MANAGE_CHAT_COMMAND_ID } from '../../../../common/constants.js';
 import { IModelControlEntry, ILanguageModelChatMetadataAndIdentifier, IModelsControlManifest } from '../../../../common/languageModels.js';
 import { buildFlatModelItems, buildGroupedModelItems, buildUnavailableStateItems, RESTRICTED_MODE_TRUST_ACTION_ID, SETUP_REQUIRED_SIGN_IN_ACTION_ID } from './modelPickerItemSections.js';
 import type { IBuildModelPickerItemsOptions } from './modelPickerItemTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type { IBuildModelPickerItemsOptions } from './modelPickerItemTypes.js';
 export { ModelPickerSection } from './modelPickerItemSections.js';
@@ -22,6 +23,8 @@ export { ModelPickerSection } from './modelPickerItemSections.js';
 const PICKER_COMMAND_ACTION_IDS: ReadonlySet<string> = new Set([RESTRICTED_MODE_TRUST_ACTION_ID, SETUP_REQUIRED_SIGN_IN_ACTION_ID]);
 
 export function getControlModelsForEntitlement(manifest: IModelsControlManifest, entitlement: ChatEntitlement): IStringDictionary<IModelControlEntry> {
+	consoleObservableLogger.debug(`>>> Entering getControlModelsForEntitlement(manifest=${manifest},entitlement=${entitlement})`);
+	consoleObservableLogger.debug(`<<< Exiting getControlModelsForEntitlement(manifest=${manifest},entitlement=${entitlement})`);
 	return isProUser(entitlement) && entitlement !== ChatEntitlement.EDU ? manifest.paid : manifest.free;
 }
 
@@ -49,6 +52,8 @@ export function getModelPickerControlModels(
 }
 
 export function shouldShowManageModelsAction(chatEntitlementService: IChatEntitlementService): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowManageModelsAction(chatEntitlementService=${chatEntitlementService})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowManageModelsAction(chatEntitlementService=${chatEntitlementService})`);
 	return chatEntitlementService.clientByokEnabled ||
 		chatEntitlementService.hasByokModels ||
 		chatEntitlementService.entitlement === ChatEntitlement.Free ||
@@ -62,6 +67,8 @@ export function shouldShowManageModelsAction(chatEntitlementService: IChatEntitl
 }
 
 export function createManageModelsAction(commandService: ICommandService): IActionWidgetDropdownAction {
+	consoleObservableLogger.debug(`>>> Entering createManageModelsAction(commandService=${commandService})`);
+	consoleObservableLogger.debug(`<<< Exiting createManageModelsAction(commandService=${commandService})`);
 	return {
 		id: 'manageModels',
 		enabled: true,
@@ -77,6 +84,7 @@ export function createManageModelsAction(commandService: ICommandService): IActi
 export function buildModelPickerItems(options: IBuildModelPickerItemsOptions): IActionListItem<IActionWidgetDropdownAction>[] {
 	const unavailableItems = buildUnavailableStateItems(options);
 	if (unavailableItems) {
+		consoleObservableLogger.debug(`>>> Entering buildModelPickerItems(options=${options})`);
 		return unavailableItems;
 	}
 	return options.presentation.useGroupedModelPicker
@@ -85,19 +93,24 @@ export function buildModelPickerItems(options: IBuildModelPickerItemsOptions): I
 }
 
 export function getModelPickerAccessibilityProvider() {
+	consoleObservableLogger.debug('>>> Entering getModelPickerAccessibilityProvider()');
 	return {
 		getAriaLabel(element: IActionListItem<IActionWidgetDropdownAction>) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
 			if (element.kind !== ActionListItemKind.Action) {
 				return null;
 			}
 			const description = element.ariaDescription ?? (typeof element.description === 'string' ? element.description : element.description?.value);
+			consoleObservableLogger.debug(`getAriaLabel(element=${element}): description → ${description}`);
 			return [element.label, element.badge, description].filter((part): part is string => !!part).join(', ');
 		},
 		isChecked(element: IActionListItem<IActionWidgetDropdownAction>) {
+			consoleObservableLogger.debug(`>>> Entering isChecked(element=${element})`);
 			if (element.isSectionToggle) {
 				return undefined;
 			}
 			if (element.kind === ActionListItemKind.Action && !(element.item?.id && PICKER_COMMAND_ACTION_IDS.has(element.item.id))) {
+			consoleObservableLogger.debug(`<<< Exiting isChecked(element=${element})`);
 				return !!element.item?.checked;
 			}
 			return undefined;
@@ -116,4 +129,5 @@ export function getModelPickerAccessibilityProvider() {
 		},
 		getWidgetRole: () => 'menu',
 	} as const;
+	consoleObservableLogger.debug('<<< Exiting getModelPickerAccessibilityProvider()');
 }

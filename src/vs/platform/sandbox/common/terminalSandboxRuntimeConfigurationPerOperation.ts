@@ -5,6 +5,7 @@
 
 import { OperatingSystem } from '../../../base/common/platform.js';
 import type { ITerminalSandboxCommand } from './terminalSandboxService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { type ITerminalSandboxCommandRule, matchesTerminalSandboxCommandRule } from './terminalSandboxCommandRules.js';
 
 export const enum TerminalSandboxRuntimeConfigurationOperation {
@@ -55,6 +56,7 @@ function getTerminalSandboxRuntimeConfigurationForOperation(operation: TerminalS
 				case OperatingSystem.Macintosh:
 				case OperatingSystem.Linux:
 				default:
+					consoleObservableLogger.debug(`<<< Exiting getTerminalSandboxRuntimeConfigurationForOperation(operation=${operation},os=${os})`);
 					return {
 						filesystem: {
 							allowWrite: [
@@ -68,11 +70,16 @@ function getTerminalSandboxRuntimeConfigurationForOperation(operation: TerminalS
 
 export function getTerminalSandboxRuntimeConfigurationForCommands(os: OperatingSystem, commandDetails: readonly ITerminalSandboxCommand[]): Record<string, unknown> {
 	const operations = new Set<TerminalSandboxRuntimeConfigurationOperation>();
+	consoleObservableLogger.debug(`getTerminalSandboxRuntimeConfigurationForCommands(os=${os},commandDetails=${commandDetails}): operations → ${operations}`);
 	for (const command of commandDetails) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalSandboxRuntimeConfigurationForCommands(os=${os},commandDetails=${commandDetails})`);
 		for (const rule of terminalSandboxRuntimeConfigurationCommandRules) {
 			if (matchesTerminalSandboxCommandRule(command, rule, { os }) && shouldApplyRuntimeConfigurationOperation(rule.value, commandDetails)) {
 				operations.add(rule.value);
+				consoleObservableLogger.debug(`>>> Entering shouldApplyRuntimeConfigurationOperation(operation=${operation},commandDetails=${commandDetails})`);
+				consoleObservableLogger.debug(`<<< Exiting shouldApplyRuntimeConfigurationOperation(operation=${operation},commandDetails=${commandDetails})`);
 			}
+		consoleObservableLogger.debug(`<<< Exiting getTerminalSandboxRuntimeConfigurationForCommands(os=${os},commandDetails=${commandDetails})`);
 		}
 	}
 
@@ -90,12 +97,14 @@ function shouldApplyRuntimeConfigurationOperation(operation: TerminalSandboxRunt
 			// sockets when a Docker-related command is part of the sandbox invocation.
 			return commandDetails.every(command => !command.keyword.toLowerCase().startsWith('docker'));
 		case TerminalSandboxRuntimeConfigurationOperation.Node:
+			consoleObservableLogger.debug(`<<< Exiting shouldApplyRuntimeConfigurationOperation(operation=${operation},commandDetails=${commandDetails})`);
 			return true;
 	}
 }
 
 function mergeAdditionalSandboxConfigProperties(target: Record<string, unknown>, additional: Record<string, unknown>): void {
 	for (const [key, value] of Object.entries(additional)) {
+		consoleObservableLogger.debug(`>>> Entering mergeAdditionalSandboxConfigProperties(target=${target},additional=${additional})`);
 		if (!Object.prototype.hasOwnProperty.call(target, key)) {
 			target[key] = value;
 			continue;
@@ -108,10 +117,15 @@ function mergeAdditionalSandboxConfigProperties(target: Record<string, unknown>,
 		}
 		if (isObjectForSandboxConfigMerge(existingValue) && isObjectForSandboxConfigMerge(value)) {
 			mergeAdditionalSandboxConfigProperties(existingValue, value);
+			consoleObservableLogger.debug(`<<< Exiting mergeAdditionalSandboxConfigProperties(target=${target},additional=${additional})`);
+			consoleObservableLogger.debug(`>>> Entering isObjectForSandboxConfigMerge(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting isObjectForSandboxConfigMerge(value=${value})`);
 		}
 	}
 }
 
 function isObjectForSandboxConfigMerge(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isObjectForSandboxConfigMerge(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isObjectForSandboxConfigMerge(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

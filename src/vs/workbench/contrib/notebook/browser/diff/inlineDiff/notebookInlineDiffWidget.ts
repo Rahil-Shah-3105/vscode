@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CodeWindow } from '../../../../../../base/browser/window.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import { EditorExtensionsRegistry } from '../../../../../../editor/browser/editorExtensions.js';
@@ -24,6 +25,8 @@ export class NotebookInlineDiffWidget extends Disposable {
 	private position: DOM.IDomPosition | undefined;
 
 	get editorWidget() {
+		consoleObservableLogger.debug('>>> Entering editorWidget()');
+		consoleObservableLogger.debug('<<< Exiting editorWidget()');
 		return this.widget.value;
 	}
 
@@ -39,6 +42,7 @@ export class NotebookInlineDiffWidget extends Disposable {
 	}
 
 	async show(input: NotebookDiffEditorInput, model: NotebookTextModel | undefined, previousModel: NotebookTextModel | undefined, options: INotebookEditorOptions | undefined) {
+		consoleObservableLogger.debug(`>>> Entering show(input=${input},model=${model},previousModel=${previousModel},options=${options})`);
 		if (!this.widget.value) {
 			this.createNotebookWidget(input, this.groupId, this.rootElement);
 		}
@@ -52,22 +56,27 @@ export class NotebookInlineDiffWidget extends Disposable {
 			this.widget.value?.notebookOptions.previousModelToCompare.set(previousModel, undefined);
 
 			await this.widget.value!.setModel(model, options?.viewState);
+			consoleObservableLogger.debug(`<<< Exiting show(input=${input},model=${model},previousModel=${previousModel},options=${options})`);
 		}
 	}
 
 	hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		if (this.widget.value) {
 			this.widget.value.notebookOptions.previousModelToCompare.set(undefined, undefined);
 			this.widget.value.onWillHide();
+			consoleObservableLogger.debug('<<< Exiting hide()');
 		}
 	}
 
 	setLayout(dimension: DOM.Dimension, position: DOM.IDomPosition) {
+		consoleObservableLogger.debug(`>>> Entering setLayout(dimension=${dimension},position=${position})`);
 		this.dimension = dimension;
 		this.position = position;
 	}
 
 	private createNotebookWidget(input: NotebookDiffEditorInput, groupId: number, rootElement: HTMLElement | undefined) {
+		consoleObservableLogger.debug(`>>> Entering createNotebookWidget(input=${input},groupId=${groupId},rootElement=${rootElement})`);
 		const contributions = NotebookEditorExtensionsRegistry.getSomeEditorContributions([NotebookInlineDiffDecorationContribution.ID]);
 		const menuIds = {
 			notebookToolbar: MenuId.NotebookToolbar,
@@ -89,12 +98,15 @@ export class NotebookInlineDiffWidget extends Disposable {
 			'editor.contrib.emptyTextEditorHint',
 		];
 		const cellEditorContributions = EditorExtensionsRegistry.getEditorContributions().filter(c => skipContributions.indexOf(c.id) === -1);
+		consoleObservableLogger.debug(`createNotebookWidget(input=${input},groupId=${groupId},rootElement=${rootElement}): contributions → ${contributions}`);
+		consoleObservableLogger.debug(`createNotebookWidget(input=${input},groupId=${groupId},rootElement=${rootElement}): cellEditorContributions → ${cellEditorContributions}`);
 
 		this.widget = <IBorrowValue<NotebookEditorWidget>>this.instantiationService.invokeFunction(this.widgetService.retrieveWidget,
 			groupId, input, { contributions, menuIds, cellEditorContributions, options: this.options }, this.dimension, this.window);
 		if (this.rootElement && this.widget.value!.getDomNode()) {
 			this.rootElement.setAttribute('aria-flowto', this.widget.value!.getDomNode().id || '');
 			DOM.setParentFlowTo(this.widget.value!.getDomNode(), this.rootElement);
+			consoleObservableLogger.debug(`<<< Exiting createNotebookWidget(input=${input},groupId=${groupId},rootElement=${rootElement})`);
 		}
 	}
 

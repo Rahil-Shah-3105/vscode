@@ -6,11 +6,14 @@ import * as vscode from 'vscode';
 
 import { ExecConfig, TypeScriptRequests } from '../typescriptService';
 import TypeScriptServiceClientHost from '../typeScriptServiceClientHost';
+const logger = new Logger();
 import { nulToken } from '../utils/cancellation';
 import { Lazy } from '../utils/lazy';
 import { Command } from './commandManager';
 
 function isCancellationToken(value: any): value is vscode.CancellationToken {
+	logger.debug(`>>> Entering isCancellationToken(value=${value})`);
+	logger.debug(`<<< Exiting isCancellationToken(value=${value})`);
 	return value && typeof value.isCancellationRequested === 'boolean' && typeof value.onCancellationRequested === 'function';
 }
 

@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import { ExtensionsRegistry, IExtensionPointUser } from '../../extensions/common/extensionsRegistry.js';
 import { isProposedApiEnabled } from '../../extensions/common/extensions.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IFileService, FileChangeType } from '../../../../platform/files/common/files.js';
 import { IBrowserWorkbenchEnvironmentService } from '../../environment/browser/environmentService.js';
 import { DisposableStore, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -59,7 +60,10 @@ class CSSFileWatcher implements IDisposable {
 
 	watch(uri: URI): void {
 		const key = uri.toString();
+		consoleObservableLogger.warn(`watch(uri=${uri}): key → ${key}`);
 		if (this.watchedLocations.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering watch(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting watch(uri=${uri})`);
 			return;
 		}
 
@@ -68,6 +72,7 @@ class CSSFileWatcher implements IDisposable {
 		}
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`watch(uri=${uri}): disposables → ${disposables}`);
 		disposables.add(this.fileService.watch(uri));
 		disposables.add(this.fileService.onDidFilesChange(e => {
 			if (e.contains(uri, FileChangeType.UPDATED)) {
@@ -79,15 +84,21 @@ class CSSFileWatcher implements IDisposable {
 
 	unwatch(uri: URI): void {
 		const key = uri.toString();
+		consoleObservableLogger.warn(`unwatch(uri=${uri}): key → ${key}`);
 		const entry = this.watchedLocations.get(key);
+		consoleObservableLogger.debug(`unwatch(uri=${uri}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering unwatch(uri=${uri})`);
 			entry.disposables.dispose();
 			this.watchedLocations.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting unwatch(uri=${uri})`);
 		}
 	}
 
 	dispose(): void {
 		for (const entry of this.watchedLocations.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			entry.disposables.dispose();
 		}
 		this.watchedLocations.clear();
@@ -107,6 +118,7 @@ export class CSSExtensionPoint {
 		@IWorkbenchThemeService private readonly themeService: IWorkbenchThemeService,
 		@IStorageService private readonly storageService: IStorageService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},environmentService=${environmentService},themeService=${themeService},storageService=${storageService})`);
 		this.watcher = this.disposables.add(new CSSFileWatcher(fileService, environmentService, uri => this.reloadStylesheet(uri)));
 		this.disposables.add(toDisposable(() => {
 			for (const entries of this.stylesheetsByExtension.values()) {
@@ -161,16 +173,22 @@ export class CSSExtensionPoint {
 					// Theme is no longer active but cached CSS is still loaded — remove it
 					this.removeStylesheets(extensionId);
 					this.clearCacheForExtension(extensionId);
+					consoleObservableLogger.debug(`<<< Exiting constructor(fileService=${fileService},environmentService=${environmentService},themeService=${themeService},storageService=${storageService})`);
 				}
 			}
 		});
 	}
 
 	private isExtensionThemeActive(extensionId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isExtensionThemeActive(extensionId=${extensionId})`);
 		const colorTheme = this.themeService.getColorTheme();
+		consoleObservableLogger.debug(`isExtensionThemeActive(extensionId=${extensionId}): colorTheme → ${colorTheme}`);
 		const fileIconTheme = this.themeService.getFileIconTheme();
+		consoleObservableLogger.debug(`isExtensionThemeActive(extensionId=${extensionId}): fileIconTheme → ${fileIconTheme}`);
 		const productIconTheme = this.themeService.getProductIconTheme();
+		consoleObservableLogger.debug(`isExtensionThemeActive(extensionId=${extensionId}): productIconTheme → ${productIconTheme}`);
 
+		consoleObservableLogger.debug(`<<< Exiting isExtensionThemeActive(extensionId=${extensionId})`);
 		return !!(colorTheme.extensionData && ExtensionIdentifier.equals(colorTheme.extensionData.extensionId, extensionId)) ||
 			!!(fileIconTheme.extensionData && ExtensionIdentifier.equals(fileIconTheme.extensionData.extensionId, extensionId)) ||
 			!!(productIconTheme.extensionData && ExtensionIdentifier.equals(productIconTheme.extensionData.extensionId, extensionId));
@@ -179,8 +197,10 @@ export class CSSExtensionPoint {
 	private onThemeChange(): void {
 		// Activate pending extensions whose theme just became active
 		for (const [extensionId, extension] of this.pendingExtensions) {
+			consoleObservableLogger.debug('>>> Entering onThemeChange()');
 			if (!this.stylesheetsByExtension.has(extensionId) && this.isExtensionThemeActive(extensionId)) {
 				this.activateExtensionCSS(extension);
+			consoleObservableLogger.debug('<<< Exiting onThemeChange()');
 			}
 		}
 
@@ -199,6 +219,8 @@ export class CSSExtensionPoint {
 
 		// Already activated (e.g., from cache on startup)
 		if (this.stylesheetsByExtension.has(extensionId)) {
+			consoleObservableLogger.debug(`>>> Entering activateExtensionCSS(extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting activateExtensionCSS(extension=${extension})`);
 			return;
 		}
 
@@ -216,6 +238,7 @@ export class CSSExtensionPoint {
 			}
 
 			const cssLocation = resources.joinPath(extensionLocation, cssContribution.path);
+			consoleObservableLogger.debug(`activateExtensionCSS(extension=${extension}): cssLocation → ${cssLocation}`);
 
 			// Validate that the CSS file is within the extension folder
 			if (!resources.isEqualOrParent(cssLocation, extensionLocation)) {
@@ -224,7 +247,9 @@ export class CSSExtensionPoint {
 			}
 
 			const entryDisposables = new DisposableStore();
+			consoleObservableLogger.debug(`activateExtensionCSS(extension=${extension}): entryDisposables → ${entryDisposables}`);
 			const element = this.createCSSLinkElement(cssLocation, extensionId, entryDisposables);
+			consoleObservableLogger.debug(`activateExtensionCSS(extension=${extension}): element → ${element}`);
 			entries.push({ uri: cssLocation, element, disposables: entryDisposables });
 			cssLocations.push(cssLocation.toString());
 
@@ -242,17 +267,22 @@ export class CSSExtensionPoint {
 
 	private removeStylesheets(extensionId: string): void {
 		const entries = this.stylesheetsByExtension.get(extensionId);
+		consoleObservableLogger.debug(`removeStylesheets(extensionId=${extensionId}): entries → ${entries}`);
 		if (entries) {
+			consoleObservableLogger.debug(`>>> Entering removeStylesheets(extensionId=${extensionId})`);
 			for (const entry of entries) {
 				this.watcher.unwatch(entry.uri);
 				entry.disposables.dispose();
 			}
 			this.stylesheetsByExtension.delete(extensionId);
+			consoleObservableLogger.debug(`<<< Exiting removeStylesheets(extensionId=${extensionId})`);
 		}
 	}
 
 	private applyCachedCSS(): void {
 		const cached = this.getCachedCSS();
+		consoleObservableLogger.debug(`applyCachedCSS(): cached → ${cached}`);
+		consoleObservableLogger.debug('>>> Entering applyCachedCSS()');
 		if (!cached) {
 			return;
 		}
@@ -269,8 +299,11 @@ export class CSSExtensionPoint {
 
 		for (const cssLocationString of cached.cssLocations) {
 			const cssLocation = URI.parse(cssLocationString);
+			consoleObservableLogger.debug(`applyCachedCSS(): cssLocation → ${cssLocation}`);
 			const entryDisposables = new DisposableStore();
+			consoleObservableLogger.debug(`applyCachedCSS(): entryDisposables → ${entryDisposables}`);
 			const element = this.createCSSLinkElement(cssLocation, cached.extensionId, entryDisposables);
+			consoleObservableLogger.debug(`applyCachedCSS(): element → ${element}`);
 			entries.push({ uri: cssLocation, element, disposables: entryDisposables });
 
 			// Watch for changes
@@ -280,50 +313,69 @@ export class CSSExtensionPoint {
 		if (entries.length > 0) {
 			this.stylesheetsByExtension.set(cached.extensionId, entries);
 		}
+		consoleObservableLogger.debug('<<< Exiting applyCachedCSS()');
 	}
 
 	private getCachedCSS(): ICSSCacheEntry | undefined {
 		const raw = this.storageService.get(CSS_CACHE_STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`getCachedCSS(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering getCachedCSS()'); const _start = Date.now();
 		if (!raw) {
 			return undefined;
 		}
 		try {
 			return JSON.parse(raw);
 		} catch {
+			consoleObservableLogger.info(`getCachedCSS(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting getCachedCSS()');
 			return undefined;
 		}
 	}
 
 	private cacheExtensionCSS(extensionId: string, cssLocations: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering cacheExtensionCSS(extensionId=${extensionId},cssLocations=${cssLocations})`);
 		const entry: ICSSCacheEntry = { extensionId, cssLocations };
 		this.storageService.store(CSS_CACHE_STORAGE_KEY, JSON.stringify(entry), StorageScope.PROFILE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`<<< Exiting cacheExtensionCSS(extensionId=${extensionId},cssLocations=${cssLocations})`);
 	}
 
 	private clearCacheForExtension(extensionId: string): void {
 		const cached = this.getCachedCSS();
+		consoleObservableLogger.debug(`clearCacheForExtension(extensionId=${extensionId}): cached → ${cached}`);
 		if (cached && ExtensionIdentifier.equals(cached.extensionId, extensionId)) {
+			consoleObservableLogger.debug(`>>> Entering clearCacheForExtension(extensionId=${extensionId})`);
 			this.storageService.remove(CSS_CACHE_STORAGE_KEY, StorageScope.PROFILE);
+			consoleObservableLogger.debug(`<<< Exiting clearCacheForExtension(extensionId=${extensionId})`);
 		}
 	}
 
 	private createCSSLinkElement(uri: URI, extensionId: string, disposables: DisposableStore): HTMLLinkElement {
+		consoleObservableLogger.debug(`>>> Entering createCSSLinkElement(uri=${uri},extensionId=${extensionId},disposables=${disposables})`);
 		const element = createLinkElement();
+		consoleObservableLogger.debug(`createCSSLinkElement(uri=${uri},extensionId=${extensionId},disposables=${disposables}): element → ${element}`);
 		element.rel = 'stylesheet';
 		element.type = 'text/css';
+		consoleObservableLogger.debug(`createCSSLinkElement(uri=${uri},extensionId=${extensionId},disposables=${disposables}): element.rel → ${element.rel}`);
+		consoleObservableLogger.debug(`createCSSLinkElement(uri=${uri},extensionId=${extensionId},disposables=${disposables}): element.type → ${element.type}`);
+		consoleObservableLogger.debug(`createCSSLinkElement(uri=${uri},extensionId=${extensionId},disposables=${disposables}): element.className → ${element.className}`);
 		element.className = `extension-contributed-css ${extensionId}`;
 		element.href = FileAccess.uriToBrowserUri(uri).toString(true);
 		disposables.add(toDisposable(() => element.remove()));
+		consoleObservableLogger.debug(`<<< Exiting createCSSLinkElement(uri=${uri},extensionId=${extensionId},disposables=${disposables})`);
 		return element;
 	}
 
 	private reloadStylesheet(uri: URI): void {
 		const uriString = uri.toString();
+		consoleObservableLogger.debug(`reloadStylesheet(uri=${uri}): uriString → ${uriString}`);
 		for (const entries of this.stylesheetsByExtension.values()) {
+			consoleObservableLogger.debug(`>>> Entering reloadStylesheet(uri=${uri})`);
 			for (const entry of entries) {
 				if (entry.uri.toString() === uriString) {
 					// Cache-bust by adding a timestamp query parameter
 					const browserUri = FileAccess.uriToBrowserUri(uri);
 					entry.element.href = browserUri.with({ query: `v=${Date.now()}` }).toString(true);
+					consoleObservableLogger.debug(`reloadStylesheet(uri=${uri}): browserUri → ${browserUri}`);
 				}
 			}
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,10 +32,13 @@ export class TerminalLocalFileLinkOpener implements ITerminalLinkOpener {
 	constructor(
 		@IEditorService private readonly _editorService: IEditorService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService})`);
 	}
 
 	async open(link: ITerminalSimpleLink): Promise<void> {
 		if (!link.uri) {
+			consoleObservableLogger.debug(`>>> Entering open(link=${link})`);
+			consoleObservableLogger.debug(`<<< Exiting open(link=${link})`);
 			throw new Error('Tried to open file link without a resolved URI');
 		}
 		const linkSuffix = link.parsedLink ? link.parsedLink.suffix : getLinkSuffix(link.text);
@@ -56,6 +60,7 @@ export class TerminalLocalFileLinkOpener implements ITerminalLinkOpener {
 
 export class TerminalLocalFolderInWorkspaceLinkOpener implements ITerminalLinkOpener {
 	constructor(@ICommandService private readonly _commandService: ICommandService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(ICommandService=${ICommandService})`);
 	}
 
 	async open(link: ITerminalSimpleLink): Promise<void> {
@@ -68,6 +73,7 @@ export class TerminalLocalFolderInWorkspaceLinkOpener implements ITerminalLinkOp
 
 export class TerminalLocalFolderOutsideWorkspaceLinkOpener implements ITerminalLinkOpener {
 	constructor(@IHostService private readonly _hostService: IHostService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IHostService=${IHostService})`);
 	}
 
 	async open(link: ITerminalSimpleLink): Promise<void> {
@@ -100,10 +106,12 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 
 	async open(link: ITerminalSimpleLink): Promise<void> {
 		const osPath = osPathModule(this._getOS());
+		consoleObservableLogger.debug(`open(link=${link}): osPath → ${osPath}`);
 		const pathSeparator = osPath.sep;
 
 		// Remove file:/// and any leading ./ or ../ since quick access doesn't understand that format
 		let text = link.text.replace(/^file:\/\/\/?/, '');
+		consoleObservableLogger.debug(`open(link=${link}): text → ${text}`);
 		text = osPath.normalize(text).replace(/^(\.+[\\/])+/, '');
 
 		// Try extract any trailing line and column numbers by matching the text against parsed
@@ -116,9 +124,11 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 			const iso8601Pattern = /:\d{2}:\d{2}[+-]\d{2}:\d{2}\.[a-z]+/;
 			if (!iso8601Pattern.test(link.text)) {
 				const parsedLinks = detectLinks(link.contextLine, this._getOS());
+				consoleObservableLogger.debug(`open(link=${link}): parsedLinks → ${parsedLinks}`);
 				// Optimistically check that the link _starts with_ the parsed link text. If so,
 				// continue to use the parsed link
 				const matchingParsedLink = parsedLinks.find(parsedLink => parsedLink.suffix && link.text.startsWith(parsedLink.path.text));
+				consoleObservableLogger.debug(`open(link=${link}): matchingParsedLink → ${matchingParsedLink}`);
 				if (matchingParsedLink) {
 					if (matchingParsedLink.suffix?.row !== undefined) {
 						// Normalize the path based on the parsed link
@@ -156,6 +166,7 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 			}
 		});
 		let cwdResolvedText = text;
+		consoleObservableLogger.debug(`open(link=${link}): cwdResolvedText → ${cwdResolvedText}`);
 		if (this._capabilities.has(TerminalCapability.CommandDetection)) {
 			cwdResolvedText = updateLinkWithRelativeCwd(this._capabilities, link.bufferRange.start.y, text, osPath, this._logService)?.[0] || text;
 		}
@@ -180,10 +191,15 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 	private async _getExactMatch(sanitizedLink: string): Promise<IResourceMatch | undefined> {
 		// Make the link relative to the cwd if it isn't absolute
 		const os = this._getOS();
+		consoleObservableLogger.debug(`_getExactMatch(sanitizedLink=${sanitizedLink}): os → ${os}`);
 		const pathModule = osPathModule(os);
+		consoleObservableLogger.debug(`_getExactMatch(sanitizedLink=${sanitizedLink}): pathModule → ${pathModule}`);
 		const isAbsolute = pathModule.isAbsolute(sanitizedLink);
+		consoleObservableLogger.debug(`_getExactMatch(sanitizedLink=${sanitizedLink}): isAbsolute → ${isAbsolute}`);
 		let absolutePath: string | undefined = isAbsolute ? sanitizedLink : undefined;
 		if (!isAbsolute && this._initialCwd.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _getExactMatch(sanitizedLink=${sanitizedLink})`);
+			consoleObservableLogger.error(`Exception in _getExactMatch(sanitizedLink=${sanitizedLink}): (no error binding)`);
 			absolutePath = pathModule.join(this._initialCwd, sanitizedLink);
 		}
 
@@ -209,6 +225,7 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 			}
 			try {
 				const fileStat = await this._fileService.stat(uri);
+				consoleObservableLogger.debug(`_getExactMatch(sanitizedLink=${sanitizedLink}): fileStat → ${fileStat}`);
 				resourceMatch = { uri, isDirectory: fileStat.isDirectory };
 			} catch {
 				// File or dir doesn't exist, continue on
@@ -241,6 +258,7 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 					);
 					// Find an exact match if it exists
 					const exactMatches = results.results.filter(e => e.resource.toString().endsWith(sanitizedLink));
+					consoleObservableLogger.debug(`_getExactMatch(sanitizedLink=${sanitizedLink}): results → ${results}`);
 					if (exactMatches.length === 1) {
 						resourceMatch = { uri: exactMatches[0].resource };
 					}
@@ -254,7 +272,9 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 		const sanitizedLink = text.replace(/:\d+(:\d+)?$/, '');
 		try {
 			const result = await this._getExactMatch(sanitizedLink);
+			consoleObservableLogger.debug(`_tryOpenExactLink(text=${text},link=${link}): result → ${result}`);
 			if (result) {
+				consoleObservableLogger.debug(`>>> Entering _tryOpenExactLink(text=${text},link=${link})`);
 				const { uri, isDirectory } = result;
 				const linkToOpen = {
 					// Use the absolute URI's path here so the optional line/col get detected
@@ -266,6 +286,7 @@ export class TerminalSearchLinkOpener implements ITerminalLinkOpener {
 				if (uri) {
 					await (isDirectory ? this._localFolderInWorkspaceOpener.open(linkToOpen) : this._localFileOpener.open(linkToOpen));
 					return true;
+				consoleObservableLogger.error(`Exception in _tryOpenExactLink(text=${text},link=${link}): (no error binding)`);
 				}
 			}
 		} catch {
@@ -314,11 +335,15 @@ export class TerminalUrlLinkOpener implements ITerminalLinkOpener {
 
 	private async _openFileSchemeLink(link: ITerminalSimpleLink): Promise<void> {
 		if (!link.uri) {
+			consoleObservableLogger.debug(`>>> Entering _openFileSchemeLink(link=${link})`);
+			consoleObservableLogger.error(`Exception in _openFileSchemeLink(link=${link}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _openFileSchemeLink(link=${link})`);
 			return;
 		}
 
 		try {
 			const stat = await this._fileService.stat(link.uri);
+			consoleObservableLogger.debug(`_openFileSchemeLink(link=${link}): stat → ${stat}`);
 			const isDirectory = stat.isDirectory;
 			const linkType = getTerminalLinkType(
 				link.uri,

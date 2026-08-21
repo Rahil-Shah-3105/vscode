@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import TypeScriptServiceClientHost from '../typeScriptServiceClientHost';
+const logger = new Logger();
 import { Lazy } from '../utils/lazy';
 import { Command } from './commandManager';
 
@@ -16,6 +17,8 @@ export class SelectTypeScriptVersionCommand implements Command {
 	) { }
 
 	public execute() {
+		logger.debug('>>> Entering execute()');
 		this.lazyClientHost.value.serviceClient.showVersionPicker();
+		logger.debug('<<< Exiting execute()');
 	}
 }

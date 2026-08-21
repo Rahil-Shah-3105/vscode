@@ -8,6 +8,7 @@ import * as nls from '../../../../../nls.js';
 import { RunOnceScheduler } from '../../../../../base/common/async.js';
 import { IAction, ActionRunner, WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification } from '../../../../../base/common/actions.js';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextMenuService } from '../../../../../platform/contextview/browser/contextView.js';
 import { IInstantiationService, ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IEditorGroupsService, IEditorGroup, GroupsOrder, GroupOrientation } from '../../../../services/editor/common/editorGroupsService.js';
@@ -68,10 +69,12 @@ const $ = dom.$;
  */
 export function findFirstDirtyEditor(groups: readonly IEditorGroup[]): OpenEditor | undefined {
 	for (const group of groups) {
+		consoleObservableLogger.debug(`>>> Entering findFirstDirtyEditor(groups=${groups})`);
 		for (const editor of group.editors) {
 			if (editor.isDirty()) {
 				return new OpenEditor(editor, group);
 			}
+		consoleObservableLogger.debug(`<<< Exiting findFirstDirtyEditor(groups=${groups})`);
 		}
 	}
 
@@ -132,16 +135,22 @@ export class OpenEditorsView extends ViewPane {
 
 	private registerUpdateEvents(): void {
 		const updateWholeList = () => {
+			consoleObservableLogger.debug('>>> Entering registerUpdateEvents()');
 			if (!this.isBodyVisible() || !this.list) {
+				consoleObservableLogger.debug('>>> Entering updateWholeList()');
 				this.needsRefresh = true;
+			consoleObservableLogger.debug(`registerUpdateEvents(): this.needsRefresh → ${this.needsRefresh}`);
 				return;
 			}
 
 			this.scheduleListRefresh(false, this.structuralRefreshDelay);
+			consoleObservableLogger.debug('<<< Exiting registerUpdateEvents()');
+			consoleObservableLogger.debug(`updateWholeList(): this.needsRefresh → ${this.needsRefresh}`);
 		};
 
 		const groupDisposables = this._register(new DisposableMap<number>());
 		const addGroupListener = (group: IEditorGroup) => {
+			consoleObservableLogger.debug(`>>> Entering addGroupListener(group=${group})`);
 			const groupModelChangeListener = group.onDidModelChange(e => {
 				if (this.listRefreshScheduler?.isScheduled()) {
 					switch (e.kind) {
@@ -154,13 +163,16 @@ export class OpenEditorsView extends ViewPane {
 					return;
 				}
 				if (!this.isBodyVisible() || !this.list) {
+					consoleObservableLogger.debug(`registerUpdateEvents(): this.preserveSelectionOnRefresh → ${this.preserveSelectionOnRefresh}`);
 					this.needsRefresh = true;
+					consoleObservableLogger.debug(`addGroupListener(group=${group}): this.preserveSelectionOnRefresh → ${this.preserveSelectionOnRefresh}`);
 					return;
 				}
 
 				const index = this.getIndex(group, e.editor);
 				switch (e.kind) {
 					case GroupModelChangeKind.EDITOR_ACTIVE:
+						consoleObservableLogger.debug(`addGroupListener(group=${group}): this.needsRefresh → ${this.needsRefresh}`);
 						this.focusActiveEditor();
 						break;
 					case GroupModelChangeKind.GROUP_INDEX:
@@ -185,6 +197,7 @@ export class OpenEditorsView extends ViewPane {
 				}
 			});
 			groupDisposables.set(group.id, groupModelChangeListener);
+			consoleObservableLogger.debug(`<<< Exiting addGroupListener(group=${group})`);
 		};
 
 		this.editorGroupService.groups.forEach(g => addGroupListener(g));
@@ -204,6 +217,7 @@ export class OpenEditorsView extends ViewPane {
 		super.renderHeaderTitle(container, this.title);
 
 		const count = dom.append(container, $('.open-editors-dirty-count-container'));
+		consoleObservableLogger.debug(`renderHeaderTitle(container=${container}): count → ${count}`);
 		this.dirtyCountElement = dom.append(count, $('.dirty-count.monaco-count-badge.long'));
 
 		this.dirtyCountElement.style.backgroundColor = asCssVariable(badgeBackground);
@@ -216,13 +230,16 @@ export class OpenEditorsView extends ViewPane {
 		this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), this.dirtyCountElement, nls.localize('openUnsavedEditor', "Open Unsaved Editor")));
 		this._register(Gesture.addTarget(this.dirtyCountElement));
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
+			consoleObservableLogger.debug(`>>> Entering renderHeaderTitle(container=${container})`);
 			this._register(dom.addDisposableListener(this.dirtyCountElement, eventType, e => {
 				dom.EventHelper.stop(e, true); // prevent the pane from toggling its expanded state
 				this.openFirstDirtyEditor();
+			consoleObservableLogger.debug(`<<< Exiting renderHeaderTitle(container=${container})`);
 			}));
 		}
 		this._register(dom.addDisposableListener(this.dirtyCountElement, dom.EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`renderHeaderTitle(container=${container}): event → ${event}`);
 			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
 				dom.EventHelper.stop(e, true); // prevent the pane from toggling its expanded state
 				this.openFirstDirtyEditor();
@@ -235,7 +252,9 @@ export class OpenEditorsView extends ViewPane {
 	private openFirstDirtyEditor(): void {
 		const openEditor = findFirstDirtyEditor(this.editorGroupService.getGroups(GroupsOrder.GRID_APPEARANCE));
 		if (openEditor) {
+			consoleObservableLogger.debug('>>> Entering openFirstDirtyEditor()');
 			this.openEditor(openEditor, { pinned: true });
+			consoleObservableLogger.debug('<<< Exiting openFirstDirtyEditor()');
 		}
 	}
 
@@ -246,8 +265,11 @@ export class OpenEditorsView extends ViewPane {
 		container.classList.add('show-file-icons');
 
 		const delegate = new OpenEditorsDelegate();
+		consoleObservableLogger.debug(`renderBody(container=${container}): delegate → ${delegate}`);
 
 		if (this.list) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			this.list.dispose();
 		}
 		if (this.listLabels) {
@@ -276,6 +298,7 @@ export class OpenEditorsView extends ViewPane {
 			const preserveSelection = this.preserveSelectionOnRefresh;
 			this.preserveSelectionOnRefresh = false;
 
+			consoleObservableLogger.debug(`renderBody(container=${container}): this.preserveSelectionOnRefresh → ${this.preserveSelectionOnRefresh}`);
 			// No need to refresh the list if it's not rendered
 			if (!this.list) {
 				return;
@@ -283,6 +306,7 @@ export class OpenEditorsView extends ViewPane {
 			labelChangeListeners = dispose(labelChangeListeners);
 			const previousLength = this.list.length;
 			const elements = this.getElements();
+			consoleObservableLogger.debug(`renderBody(container=${container}): elements → ${elements}`);
 			this.list.splice(0, this.list.length, elements);
 			this.focusActiveEditor(preserveSelection);
 			if (previousLength !== this.list.length) {
@@ -290,6 +314,7 @@ export class OpenEditorsView extends ViewPane {
 			}
 			this.needsRefresh = false;
 
+			consoleObservableLogger.debug(`renderBody(container=${container}): this.needsRefresh → ${this.needsRefresh}`);
 			if (this.sortOrder === 'alphabetical' || this.sortOrder === 'fullPath') {
 				// We need to resort the list if the editor label changed
 				elements.forEach(e => {
@@ -346,12 +371,14 @@ export class OpenEditorsView extends ViewPane {
 		}));
 
 		const containerModel = this.viewDescriptorService.getViewContainerModel(this.viewDescriptorService.getViewContainerByViewId(this.id)!);
+		consoleObservableLogger.debug(`renderBody(container=${container}): containerModel → ${containerModel}`);
 		this._register(containerModel.onDidChangeAllViewDescriptors(() => {
 			this.updateSize();
 		}));
 	}
 
 	private handleContextKeys() {
+		consoleObservableLogger.debug('>>> Entering handleContextKeys()');
 		if (!this.list) {
 			return;
 		}
@@ -361,11 +388,16 @@ export class OpenEditorsView extends ViewPane {
 		ExplorerFocusedContext.bindTo(this.list.contextKeyService);
 
 		const groupFocusedContext = OpenEditorsGroupContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): groupFocusedContext → ${groupFocusedContext}`);
 		const dirtyEditorFocusedContext = OpenEditorsDirtyEditorContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): dirtyEditorFocusedContext → ${dirtyEditorFocusedContext}`);
 		const readonlyEditorFocusedContext = OpenEditorsReadonlyEditorContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): readonlyEditorFocusedContext → ${readonlyEditorFocusedContext}`);
 		const openEditorsSelectedFileOrUntitledContext = OpenEditorsSelectedFileOrUntitledContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`handleContextKeys(): openEditorsSelectedFileOrUntitledContext → ${openEditorsSelectedFileOrUntitledContext}`);
 
 		const resourceContext = this.instantiationService.createInstance(ResourceContextKey);
+		consoleObservableLogger.debug(`handleContextKeys(): resourceContext → ${resourceContext}`);
 		this._register(resourceContext);
 
 		this._register(this.list.onDidChangeFocus(e => {
@@ -395,17 +427,22 @@ export class OpenEditorsView extends ViewPane {
 			});
 			openEditorsSelectedFileOrUntitledContext.set(selectedAreFileOrUntitled);
 		}));
+		consoleObservableLogger.debug('<<< Exiting handleContextKeys()');
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		this.list?.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.list?.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	private get showGroups(): boolean {
@@ -415,10 +452,13 @@ export class OpenEditorsView extends ViewPane {
 	private getElements(): Array<IEditorGroup | OpenEditor> {
 		this.elements = [];
 		this.editorGroupService.getGroups(GroupsOrder.GRID_APPEARANCE).forEach(g => {
+			consoleObservableLogger.debug('>>> Entering getElements()');
 			if (this.showGroups) {
 				this.elements.push(g);
+				consoleObservableLogger.debug(`getElements(): this.elements → ${this.elements}`);
 			}
 			let editors = g.editors.map(ei => new OpenEditor(ei, g));
+			consoleObservableLogger.debug(`getElements(): editors → ${editors}`);
 			if (this.sortOrder === 'alphabetical') {
 				editors = editors.sort((first, second) => compareFileNamesDefault(first.editor.getName(), second.editor.getName()));
 			} else if (this.sortOrder === 'fullPath') {
@@ -448,6 +488,7 @@ export class OpenEditorsView extends ViewPane {
 					}
 				});
 			}
+			consoleObservableLogger.debug('<<< Exiting getElements()');
 			this.elements.push(...editors);
 		});
 
@@ -456,6 +497,8 @@ export class OpenEditorsView extends ViewPane {
 
 	private getIndex(group: IEditorGroup, editor: EditorInput | undefined | null): number {
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering getIndex(group=${group},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting getIndex(group=${group},editor=${editor})`);
 			return this.elements.findIndex(e => !(e instanceof OpenEditor) && e.id === group.id);
 		}
 
@@ -464,6 +507,7 @@ export class OpenEditorsView extends ViewPane {
 
 	private openEditor(element: OpenEditor, options: { preserveFocus?: boolean; pinned?: boolean; sideBySide?: boolean }): void {
 		if (element) {
+			consoleObservableLogger.debug(`>>> Entering openEditor(element=${element},options=${options})`);
 			this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: 'workbench.files.openFile', from: 'openEditors' });
 
 			const preserveActivateGroup = options.sideBySide && options.preserveFocus; // needed for https://github.com/microsoft/vscode/issues/42399
@@ -477,6 +521,8 @@ export class OpenEditorsView extends ViewPane {
 
 	private onListContextMenu(e: IListContextMenuEvent<OpenEditor | IEditorGroup>): void {
 		if (!e.element) {
+			consoleObservableLogger.debug(`>>> Entering onListContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onListContextMenu(e=${e})`);
 			return;
 		}
 
@@ -494,6 +540,7 @@ export class OpenEditorsView extends ViewPane {
 	private withActiveEditorFocusTrackingDisabled(fn: () => void): void {
 		this.blockFocusActiveEditorTracking = true;
 		try {
+			consoleObservableLogger.debug(`withActiveEditorFocusTrackingDisabled(fn=${fn}): this.blockFocusActiveEditorTracking → ${this.blockFocusActiveEditorTracking}`);
 			fn();
 		} finally {
 			this.blockFocusActiveEditorTracking = false;
@@ -502,6 +549,7 @@ export class OpenEditorsView extends ViewPane {
 
 	private scheduleListRefresh(preserveSelection: boolean, delay?: number): void {
 		if (!this.listRefreshScheduler) {
+			consoleObservableLogger.debug(`>>> Entering scheduleListRefresh(preserveSelection=${preserveSelection},delay=${delay})`);
 			return;
 		}
 
@@ -509,14 +557,18 @@ export class OpenEditorsView extends ViewPane {
 			this.preserveSelectionOnRefresh = preserveSelection;
 		}
 		this.listRefreshScheduler.schedule(delay);
+		consoleObservableLogger.debug(`scheduleListRefresh(preserveSelection=${preserveSelection},delay=${delay}): this.preserveSelectionOnRefresh → ${this.preserveSelectionOnRefresh}`);
 	}
 
 	private getElementId(element: OpenEditor | IEditorGroup): string {
 		if (!(element instanceof OpenEditor)) {
+			consoleObservableLogger.debug(`>>> Entering getElementId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getElementId(element=${element})`);
 			return element.id.toString();
 		}
 
 		let editorId = this.editorIds.get(element.editor);
+		consoleObservableLogger.debug(`getElementId(element=${element}): editorId → ${editorId}`);
 		if (editorId === undefined) {
 			editorId = this.editorIdPool++;
 			this.editorIds.set(element.editor, editorId);
@@ -527,6 +579,9 @@ export class OpenEditorsView extends ViewPane {
 
 	private focusActiveEditor(preserveSelection = false): void {
 		if (!this.list || this.blockFocusActiveEditorTracking) {
+			consoleObservableLogger.debug(`>>> Entering focusActiveEditor(preserveSelection=${preserveSelection})`);
+			consoleObservableLogger.error(`Exception in focusActiveEditor(preserveSelection=${preserveSelection}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting focusActiveEditor(preserveSelection=${preserveSelection})`);
 			return;
 		}
 
@@ -554,6 +609,8 @@ export class OpenEditorsView extends ViewPane {
 
 	private onConfigurationChange(event: IConfigurationChangeEvent): void {
 		if (event.affectsConfiguration('explorer.openEditors')) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationChange(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationChange(event=${event})`);
 			this.updateSize();
 		}
 		// Trigger a 'repaint' when decoration settings change or the sort order changed
@@ -567,20 +624,26 @@ export class OpenEditorsView extends ViewPane {
 	}
 
 	private updateSize(): void {
+		consoleObservableLogger.debug('>>> Entering updateSize()');
 		// Adjust expanded body size
 		this.minimumBodySize = this.orientation === Orientation.VERTICAL ? this.getMinExpandedBodySize() : 170;
 		this.maximumBodySize = this.orientation === Orientation.VERTICAL ? this.getMaxExpandedBodySize() : Number.POSITIVE_INFINITY;
+		consoleObservableLogger.debug('<<< Exiting updateSize()');
 	}
 
 	private updateDirtyIndicator(workingCopy?: IWorkingCopy): void {
 		if (workingCopy) {
+			consoleObservableLogger.debug(`>>> Entering updateDirtyIndicator(workingCopy=${workingCopy})`);
 			const gotDirty = workingCopy.isDirty();
 			if (gotDirty && !(workingCopy.capabilities & WorkingCopyCapabilities.Untitled) && this.filesConfigurationService.hasShortAutoSaveDelay(workingCopy.resource)) {
+				consoleObservableLogger.debug(`updateDirtyIndicator(workingCopy=${workingCopy}): gotDirty → ${gotDirty}`);
 				return; // do not indicate dirty of working copies that are auto saved after short delay
+			consoleObservableLogger.debug(`<<< Exiting updateDirtyIndicator(workingCopy=${workingCopy})`);
 			}
 		}
 
 		const dirty = this.workingCopyService.dirtyCount;
+		consoleObservableLogger.debug(`updateDirtyIndicator(workingCopy=${workingCopy}): dirty → ${dirty}`);
 		if (dirty === 0) {
 			this.dirtyCountElement.classList.add('hidden');
 		} else {
@@ -597,12 +660,16 @@ export class OpenEditorsView extends ViewPane {
 
 	private getMaxExpandedBodySize(): number {
 		let minVisibleOpenEditors = this.configurationService.getValue<number>('explorer.openEditors.minVisible');
+		consoleObservableLogger.debug(`getMaxExpandedBodySize(): minVisibleOpenEditors → ${minVisibleOpenEditors}`);
 		// If it's not a number setting it to 0 will result in dynamic resizing.
 		if (typeof minVisibleOpenEditors !== 'number') {
+			consoleObservableLogger.debug('>>> Entering getMaxExpandedBodySize()');
+			consoleObservableLogger.debug('<<< Exiting getMaxExpandedBodySize()');
 			minVisibleOpenEditors = OpenEditorsView.DEFAULT_MIN_VISIBLE_OPEN_EDITORS;
 		}
 		const containerModel = this.viewDescriptorService.getViewContainerModel(this.viewDescriptorService.getViewContainerByViewId(this.id)!);
 		if (containerModel.visibleViewDescriptors.length <= 1) {
+		consoleObservableLogger.debug(`getMaxExpandedBodySize(): containerModel → ${containerModel}`);
 			return Number.POSITIVE_INFINITY;
 		}
 
@@ -612,6 +679,8 @@ export class OpenEditorsView extends ViewPane {
 	private getMinExpandedBodySize(): number {
 		let visibleOpenEditors = this.configurationService.getValue<number>('explorer.openEditors.visible');
 		if (typeof visibleOpenEditors !== 'number') {
+			consoleObservableLogger.debug('>>> Entering getMinExpandedBodySize()');
+			consoleObservableLogger.debug('<<< Exiting getMinExpandedBodySize()');
 			visibleOpenEditors = OpenEditorsView.DEFAULT_VISIBLE_OPEN_EDITORS;
 		}
 
@@ -619,20 +688,28 @@ export class OpenEditorsView extends ViewPane {
 	}
 
 	private computeMinExpandedBodySize(visibleOpenEditors = OpenEditorsView.DEFAULT_VISIBLE_OPEN_EDITORS): number {
+		consoleObservableLogger.debug(`>>> Entering computeMinExpandedBodySize(visibleOpenEditors=${visibleOpenEditors})`);
 		const itemsToShow = Math.min(Math.max(visibleOpenEditors, 1), this.elementCount);
+		consoleObservableLogger.debug(`computeMinExpandedBodySize(visibleOpenEditors=${visibleOpenEditors}): itemsToShow → ${itemsToShow}`);
+		consoleObservableLogger.debug(`<<< Exiting computeMinExpandedBodySize(visibleOpenEditors=${visibleOpenEditors})`);
 		return itemsToShow * OpenEditorsDelegate.ITEM_HEIGHT;
 	}
 
 	setStructuralRefreshDelay(delay: number): void {
+		consoleObservableLogger.debug(`>>> Entering setStructuralRefreshDelay(delay=${delay})`);
+		consoleObservableLogger.debug(`setStructuralRefreshDelay(delay=${delay}): this.structuralRefreshDelay → ${this.structuralRefreshDelay}`);
 		this.structuralRefreshDelay = delay;
 	}
 
 	override getOptimalWidth(): number {
 		if (!this.list) {
+			consoleObservableLogger.debug('>>> Entering getOptimalWidth()');
+			consoleObservableLogger.debug('<<< Exiting getOptimalWidth()');
 			return super.getOptimalWidth();
 		}
 
 		const parentNode = this.list.getHTMLElement();
+		consoleObservableLogger.debug(`getOptimalWidth(): parentNode → ${parentNode}`);
 		// eslint-disable-next-line no-restricted-syntax
 		const childNodes: HTMLElement[] = [].slice.call(parentNode.querySelectorAll('.open-editor > a'));
 
@@ -659,6 +736,9 @@ class OpenEditorActionRunner extends ActionRunner {
 
 	override async run(action: IAction): Promise<void> {
 		if (!this.editor) {
+			consoleObservableLogger.debug(`>>> Entering run(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting run(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
@@ -671,11 +751,15 @@ class OpenEditorsDelegate implements IListVirtualDelegate<OpenEditor | IEditorGr
 	public static readonly ITEM_HEIGHT = 22;
 
 	getHeight(_element: OpenEditor | IEditorGroup): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return OpenEditorsDelegate.ITEM_HEIGHT;
 	}
 
 	getTemplateId(element: OpenEditor | IEditorGroup): string {
 		if (element instanceof OpenEditor) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return OpenEditorRenderer.ID;
 		}
 
@@ -694,34 +778,49 @@ class EditorGroupRenderer implements IListRenderer<IEditorGroup, IEditorGroupTem
 	}
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return EditorGroupRenderer.ID;
 	}
 
 	renderTemplate(container: HTMLElement): IEditorGroupTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const editorGroupTemplate: IEditorGroupTemplateData = Object.create(null);
 		editorGroupTemplate.root = dom.append(container, $('.editor-group'));
 		editorGroupTemplate.name = dom.append(editorGroupTemplate.root, $('span.name'));
 		editorGroupTemplate.actionBar = new ActionBar(container);
 
 		const saveAllInGroupAction = this.instantiationService.createInstance(SaveAllInGroupAction, SaveAllInGroupAction.ID, SaveAllInGroupAction.LABEL);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): saveAllInGroupAction → ${saveAllInGroupAction}`);
 		const saveAllInGroupKey = this.keybindingService.lookupKeybinding(saveAllInGroupAction.id);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): saveAllInGroupKey → ${saveAllInGroupKey}`);
 		editorGroupTemplate.actionBar.push(saveAllInGroupAction, { icon: true, label: false, keybinding: saveAllInGroupKey ? saveAllInGroupKey.getLabel() : undefined });
 
 		const closeGroupAction = this.instantiationService.createInstance(CloseGroupAction, CloseGroupAction.ID, CloseGroupAction.LABEL);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): closeGroupAction → ${closeGroupAction}`);
 		const closeGroupActionKey = this.keybindingService.lookupKeybinding(closeGroupAction.id);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): closeGroupActionKey → ${closeGroupActionKey}`);
 		editorGroupTemplate.actionBar.push(closeGroupAction, { icon: true, label: false, keybinding: closeGroupActionKey ? closeGroupActionKey.getLabel() : undefined });
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return editorGroupTemplate;
 	}
 
 	renderElement(editorGroup: IEditorGroup, _index: number, templateData: IEditorGroupTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(editorGroup=${editorGroup},_index=${_index},templateData=${templateData})`);
 		templateData.editorGroup = editorGroup;
 		templateData.name.textContent = editorGroup.label;
+		consoleObservableLogger.debug(`renderElement(editorGroup=${editorGroup},_index=${_index},templateData=${templateData}): templateData.editorGroup → ${templateData.editorGroup}`);
 		templateData.actionBar.context = { groupId: editorGroup.id };
+		consoleObservableLogger.debug(`<<< Exiting renderElement(editorGroup=${editorGroup},_index=${_index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`>>> Entering renderElement(openedEditor=${openedEditor},_index=${_index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(openedEditor=${openedEditor},_index=${_index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: IEditorGroupTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.actionBar.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -776,6 +875,7 @@ class OpenEditorRenderer implements IListRenderer<OpenEditor, IOpenEditorTemplat
 		if (!templateData.actionBar.hasAction(editorAction)) {
 			if (!templateData.actionBar.isEmpty()) {
 				templateData.actionBar.clear();
+				consoleObservableLogger.debug(`renderElement(openedEditor=${openedEditor},_index=${_index},templateData=${templateData}): editorAction → ${editorAction}`);
 			}
 			templateData.actionBar.push(editorAction, { icon: true, label: false, keybinding: this.keybindingService.lookupKeybinding(editorAction.id)?.getLabel() });
 		}
@@ -792,7 +892,9 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 
 	private _sortOrder: 'editorOrder' | 'alphabetical' | 'fullPath';
 	public set sortOrder(value: 'editorOrder' | 'alphabetical' | 'fullPath') {
+		consoleObservableLogger.debug(`>>> Entering sortOrder(value=${value})`);
 		this._sortOrder = value;
+		consoleObservableLogger.debug(`<<< Exiting sortOrder(value=${value})`);
 	}
 
 	constructor(
@@ -809,9 +911,12 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 
 	getDragURI(element: OpenEditor | IEditorGroup): string | null {
 		if (element instanceof OpenEditor) {
+			consoleObservableLogger.debug(`>>> Entering getDragURI(element=${element})`);
 			const resource = element.getResource();
 			if (resource) {
+				consoleObservableLogger.debug(`getDragURI(element=${element}): resource → ${resource}`);
 				return resource.toString();
+			consoleObservableLogger.debug(`<<< Exiting getDragURI(element=${element})`);
 			}
 		}
 		return null;
@@ -828,12 +933,15 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 
 	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
 		const items = (data as ElementsDragAndDropData<OpenEditor | IEditorGroup>).elements;
+		consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): items → ${items}`);
 		const editors: IEditorIdentifier[] = [];
 		if (items) {
+			consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
 			for (const item of items) {
 				if (item instanceof OpenEditor) {
 					editors.push(item);
 				}
+			consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 			}
 		}
 
@@ -845,8 +953,10 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 
 	onDragOver(data: IDragAndDropData, _targetElement: OpenEditor | IEditorGroup, _targetIndex: number, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): boolean | IListDragOverReaction {
 		if (data instanceof NativeDragAndDropData) {
+			consoleObservableLogger.debug(`>>> Entering onDragOver(data=${data},_targetElement=${_targetElement},_targetIndex=${_targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 			if (!containsDragType(originalEvent, DataTransfers.FILES, CodeDataTransfers.FILES)) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting onDragOver(data=${data},_targetElement=${_targetElement},_targetIndex=${_targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 			}
 		}
 
@@ -870,11 +980,13 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 				dropEffectPosition = ListDragOverEffectPosition.After; break;
 		}
 
+		consoleObservableLogger.debug(`onDragOver(data=${data},_targetElement=${_targetElement},_targetIndex=${_targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): dropEffectPosition → ${dropEffectPosition}`);
 		return { accept: true, effect: { type: ListDragOverEffectType.Move, position: dropEffectPosition }, feedback: [_targetIndex] };
 	}
 
 	drop(data: IDragAndDropData, targetElement: OpenEditor | IEditorGroup | undefined, _targetIndex: number, targetSector: ListViewTargetSector | undefined, originalEvent: DragEvent): void {
 		let group = targetElement instanceof OpenEditor ? targetElement.group : targetElement || this.editorGroupService.groups[this.editorGroupService.count - 1];
+		consoleObservableLogger.debug(`drop(data=${data},targetElement=${targetElement},_targetIndex=${_targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): group → ${group}`);
 		let targetEditorIndex = targetElement instanceof OpenEditor ? targetElement.group.getIndexOfEditor(targetElement.editor) : 0;
 
 		switch (targetSector) {
@@ -890,12 +1002,14 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 				if (targetElement instanceof OpenEditor) {
 					targetEditorIndex++;
 				}
+			consoleObservableLogger.debug(`<<< Exiting drop(data=${data},targetElement=${targetElement},_targetIndex=${_targetIndex},targetSector=${targetSector},originalEvent=${originalEvent})`);
 				break;
 		}
 
 		if (data instanceof ElementsDragAndDropData) {
 			for (const oe of data.elements) {
 				const sourceEditorIndex = oe.group.getIndexOfEditor(oe.editor);
+				consoleObservableLogger.debug(`drop(data=${data},targetElement=${targetElement},_targetIndex=${_targetIndex},targetSector=${targetSector},originalEvent=${originalEvent}): sourceEditorIndex → ${sourceEditorIndex}`);
 				if (oe.group === group && sourceEditorIndex < targetEditorIndex) {
 					targetEditorIndex--;
 				}
@@ -914,6 +1028,10 @@ class OpenEditorsDragAndDrop implements IListDragAndDrop<OpenEditor | IEditorGro
 class OpenEditorsAccessibilityProvider implements IListAccessibilityProvider<OpenEditor | IEditorGroup> {
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return nls.localize('openEditors', "Open Editors");
 	}
 

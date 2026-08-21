@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,9 @@ import { IStorageService, StorageScope, StorageTarget } from '../../../../platfo
  */
 export function urlsEqual(a: string | undefined, b: string | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering urlsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.error(`Exception in urlsEqual(a=${a},b=${b}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting urlsEqual(a=${a},b=${b})`);
 		return true;
 	}
 	if (a === undefined || b === undefined) {
@@ -109,25 +113,34 @@ export class AuthenticationMcpAccessService extends Disposable implements IAuthe
 	}
 
 	isAccessAllowed(providerId: string, accountName: string, mcpServerId: string): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId})`);
+		consoleObservableLogger.debug(`<<< Exiting isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId})`);
 		return this._isAccessAllowed(providerId, accountName, mcpServerId, undefined);
 	}
 
 	isAccessAllowedForUrl(providerId: string, accountName: string, mcpServerId: string, mcpServerUrl: string): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering isAccessAllowedForUrl(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl})`);
+		consoleObservableLogger.debug(`<<< Exiting isAccessAllowedForUrl(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl})`);
 		return this._isAccessAllowed(providerId, accountName, mcpServerId, mcpServerUrl);
 	}
 
 	private _isAccessAllowed(providerId: string, accountName: string, mcpServerId: string, mcpServerUrl: string | undefined): boolean | undefined {
 		const trustedMCPServerAuthAccess = this._productService.trustedMcpAuthAccess;
+		consoleObservableLogger.debug(`_isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl}): trustedMCPServerAuthAccess → ${trustedMCPServerAuthAccess}`);
 		if (Array.isArray(trustedMCPServerAuthAccess)) {
+			consoleObservableLogger.debug(`>>> Entering _isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl})`);
 			if (trustedMCPServerAuthAccess.includes(mcpServerId)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl})`);
 			}
 		} else if (trustedMCPServerAuthAccess?.[providerId]?.includes(mcpServerId)) {
 			return true;
 		}
 
 		const allowList = this.readAllowedMcpServers(providerId, accountName);
+		consoleObservableLogger.debug(`_isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl}): allowList → ${allowList}`);
 		const mcpServerData = allowList.find(mcpServer => mcpServer.id === mcpServerId);
+		consoleObservableLogger.debug(`_isAccessAllowed(providerId=${providerId},accountName=${accountName},mcpServerId=${mcpServerId},mcpServerUrl=${mcpServerUrl}): mcpServerData → ${mcpServerData}`);
 		if (!mcpServerData) {
 			return undefined;
 		}
@@ -146,13 +159,19 @@ export class AuthenticationMcpAccessService extends Disposable implements IAuthe
 		let trustedMCPServers: AllowedMcpServer[] = [];
 		try {
 			const trustedMCPServerSrc = this._storageService.get(`mcpserver-${providerId}-${accountName}`, StorageScope.APPLICATION);
+			const _startApi = Date.now();
+			consoleObservableLogger.info(`readAllowedMcpServers(providerId=${providerId}, accountName=${accountName}): API call took ${Date.now() - _startApi} ms`);
 			if (trustedMCPServerSrc) {
+				consoleObservableLogger.debug(`>>> Entering readAllowedMcpServers(providerId=${providerId},accountName=${accountName})`);
+				consoleObservableLogger.error(`Exception in readAllowedMcpServers(providerId=${providerId},accountName=${accountName}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting readAllowedMcpServers(providerId=${providerId},accountName=${accountName})`);
 				trustedMCPServers = JSON.parse(trustedMCPServerSrc);
 			}
 		} catch (err) { }
 
 		// Add trusted MCP servers from product.json if they're not already in the list
 		const trustedMcpServerAuthAccess = this._productService.trustedMcpAuthAccess;
+		consoleObservableLogger.debug(`readAllowedMcpServers(providerId=${providerId},accountName=${accountName}): trustedMcpServerAuthAccess → ${trustedMcpServerAuthAccess}`);
 		const trustedMcpServerIds =
 			// Case 1: trustedMcpServerAuthAccess is an array
 			Array.isArray(trustedMcpServerAuthAccess)
@@ -164,6 +183,7 @@ export class AuthenticationMcpAccessService extends Disposable implements IAuthe
 
 		for (const mcpServerId of trustedMcpServerIds) {
 			const existingServer = trustedMCPServers.find(server => server.id === mcpServerId);
+			consoleObservableLogger.debug(`readAllowedMcpServers(providerId=${providerId},accountName=${accountName}): existingServer → ${existingServer}`);
 			if (!existingServer) {
 				// Add new trusted server (name will be set by caller if they have server info)
 				trustedMCPServers.push({
@@ -175,6 +195,8 @@ export class AuthenticationMcpAccessService extends Disposable implements IAuthe
 			} else {
 				// Update existing server to be trusted
 				existingServer.allowed = true;
+				consoleObservableLogger.debug(`readAllowedMcpServers(providerId=${providerId},accountName=${accountName}): existingServer.allowed → ${existingServer.allowed}`);
+				consoleObservableLogger.debug(`readAllowedMcpServers(providerId=${providerId},accountName=${accountName}): existingServer.trusted → ${existingServer.trusted}`);
 				existingServer.trusted = true;
 			}
 		}
@@ -184,7 +206,9 @@ export class AuthenticationMcpAccessService extends Disposable implements IAuthe
 
 	updateAllowedMcpServers(providerId: string, accountName: string, mcpServers: AllowedMcpServer[]): void {
 		const allowList = this.readAllowedMcpServers(providerId, accountName);
+		consoleObservableLogger.debug(`updateAllowedMcpServers(providerId=${providerId},accountName=${accountName},mcpServers=${mcpServers}): allowList → ${allowList}`);
 		for (const mcpServer of mcpServers) {
+			consoleObservableLogger.debug(`>>> Entering updateAllowedMcpServers(providerId=${providerId},accountName=${accountName},mcpServers=${mcpServers})`);
 			const index = allowList.findIndex(e => e.id === mcpServer.id);
 			if (index === -1) {
 				allowList.push(mcpServer);
@@ -203,18 +227,22 @@ export class AuthenticationMcpAccessService extends Disposable implements IAuthe
 				if (mcpServer.agentHost !== undefined) {
 					allowList[index].agentHost = mcpServer.agentHost;
 				}
+			consoleObservableLogger.debug(`<<< Exiting updateAllowedMcpServers(providerId=${providerId},accountName=${accountName},mcpServers=${mcpServers})`);
 			}
 		}
 
 		// Filter out trusted servers before storing - they should only come from product.json, not user storage
 		const userManagedServers = allowList.filter(server => !server.trusted);
+		consoleObservableLogger.debug(`updateAllowedMcpServers(providerId=${providerId},accountName=${accountName},mcpServers=${mcpServers}): userManagedServers → ${userManagedServers}`);
 		this._storageService.store(`mcpserver-${providerId}-${accountName}`, JSON.stringify(userManagedServers), StorageScope.APPLICATION, StorageTarget.USER);
 		this._onDidChangeMcpSessionAccess.fire({ providerId, accountName });
 	}
 
 	removeAllowedMcpServers(providerId: string, accountName: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeAllowedMcpServers(providerId=${providerId},accountName=${accountName})`);
 		this._storageService.remove(`mcpserver-${providerId}-${accountName}`, StorageScope.APPLICATION);
 		this._onDidChangeMcpSessionAccess.fire({ providerId, accountName });
+		consoleObservableLogger.debug(`<<< Exiting removeAllowedMcpServers(providerId=${providerId},accountName=${accountName})`);
 	}
 }
 

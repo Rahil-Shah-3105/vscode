@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,23 +27,30 @@ export class UserDataProfileStorageService extends AbstractUserDataProfileStorag
 	) {
 		super(true, storageService);
 		const disposables = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},userDataProfileService=${userDataProfileService},logService=${logService}): disposables → ${disposables}`);
 		this._register(Event.filter(storageService.onDidChangeTarget, e => e.scope === StorageScope.PROFILE, disposables)(() => this.onDidChangeStorageTargetInCurrentProfile()));
 		this._register(storageService.onDidChangeValue(StorageScope.PROFILE, undefined, disposables)(e => this.onDidChangeStorageValueInCurrentProfile(e)));
 	}
 
 	private onDidChangeStorageTargetInCurrentProfile(): void {
+		consoleObservableLogger.debug('>>> Entering onDidChangeStorageTargetInCurrentProfile()');
 		// Not broadcasting changes to other windows/tabs as it is not required in web.
 		// Revisit if needed in future.
 		this._onDidChange.fire({ targetChanges: [this.userDataProfileService.currentProfile], valueChanges: [] });
+		consoleObservableLogger.debug('<<< Exiting onDidChangeStorageTargetInCurrentProfile()');
 	}
 
 	private onDidChangeStorageValueInCurrentProfile(e: IProfileStorageValueChangeEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeStorageValueInCurrentProfile(e=${e})`);
 		// Not broadcasting changes to other windows/tabs as it is not required in web
 		// Revisit if needed in future.
 		this._onDidChange.fire({ targetChanges: [], valueChanges: [{ profile: this.userDataProfileService.currentProfile, changes: [e] }] });
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeStorageValueInCurrentProfile(e=${e})`);
 	}
 
 	protected createStorageDatabase(profile: IUserDataProfile): Promise<IStorageDatabase> {
+		consoleObservableLogger.debug(`>>> Entering createStorageDatabase(profile=${profile})`);
+		consoleObservableLogger.debug(`<<< Exiting createStorageDatabase(profile=${profile})`);
 		return isProfileUsingDefaultStorage(profile) ? IndexedDBStorageDatabase.createApplicationStorage(this.logService) : IndexedDBStorageDatabase.createProfileStorage(profile, this.logService);
 	}
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Color } from '../../../../base/common/color.js';
 import { ContentWidgetPositionPreference, ICodeEditor, IContentWidgetPosition } from '../../../../editor/browser/editorBrowser.js';
 import { IModelDecorationOptions, OverviewRulerLane } from '../../../../editor/common/model.js';
@@ -38,24 +39,31 @@ export class CommentGlyphWidget extends Disposable {
 
 	constructor(editor: ICodeEditor, lineNumber: number) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},lineNumber=${lineNumber})`);
 		this._commentsOptions = this.createDecorationOptions();
 		this._editor = editor;
 		this._commentsDecorations = this._editor.createDecorationsCollection();
 		this._register(this._commentsDecorations.onDidChange(e => {
 			const range = (this._commentsDecorations.length > 0 ? this._commentsDecorations.getRange(0) : null);
+			consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber}): range → ${range}`);
+			consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber}): this._editor → ${this._editor}`);
 			if (range && range.endLineNumber !== this._lineNumber) {
 				this._lineNumber = range.endLineNumber;
 				this._onDidChangeLineNumber.fire(this._lineNumber);
 			}
 		}));
 		this._register(toDisposable(() => this._commentsDecorations.clear()));
+		consoleObservableLogger.debug(`constructor(editor=${editor},lineNumber=${lineNumber}): this._lineNumber → ${this._lineNumber}`);
 		this.setLineNumber(lineNumber);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},lineNumber=${lineNumber})`);
 	}
 
 	private createDecorationOptions(): ModelDecorationOptions {
 		// Priority: draft > unresolved > resolved
 		let className: string;
 		if (this._threadHasDraft) {
+			consoleObservableLogger.debug('>>> Entering createDecorationOptions()');
+			consoleObservableLogger.debug('<<< Exiting createDecorationOptions()');
 			className = 'comment-range-glyph comment-thread-draft';
 		} else {
 			const unresolved = this._threadState === CommentThreadState.Unresolved;
@@ -79,14 +87,18 @@ export class CommentGlyphWidget extends Disposable {
 
 	setThreadState(state: CommentThreadState | undefined, hasDraft: boolean = false): void {
 		if (this._threadState !== state || this._threadHasDraft !== hasDraft) {
+			consoleObservableLogger.debug(`>>> Entering setThreadState(state=${state},hasDraft=${hasDraft})`);
 			this._threadState = state;
 			this._threadHasDraft = hasDraft;
+			consoleObservableLogger.debug(`setThreadState(state=${state},hasDraft=${hasDraft}): this._threadState → ${this._threadState}`);
 			this._commentsOptions = this.createDecorationOptions();
 			this._updateDecorations();
+			consoleObservableLogger.debug(`setThreadState(state=${state},hasDraft=${hasDraft}): this._threadHasDraft → ${this._threadHasDraft}`);
 		}
 	}
 
 	private _updateDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering _updateDecorations()');
 		const commentsDecorations = [{
 			range: {
 				startLineNumber: this._lineNumber, startColumn: 1,
@@ -96,16 +108,21 @@ export class CommentGlyphWidget extends Disposable {
 		}];
 
 		this._commentsDecorations.set(commentsDecorations);
+		consoleObservableLogger.debug('<<< Exiting _updateDecorations()');
 	}
 
 	setLineNumber(lineNumber: number): void {
+		consoleObservableLogger.debug(`>>> Entering setLineNumber(lineNumber=${lineNumber})`);
 		this._lineNumber = lineNumber;
 		this._updateDecorations();
+		consoleObservableLogger.debug(`setLineNumber(lineNumber=${lineNumber}): this._lineNumber → ${this._lineNumber}`);
 	}
 
 	getPosition(): IContentWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
 		const range = (this._commentsDecorations.length > 0 ? this._commentsDecorations.getRange(0) : null);
 
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: {
 				lineNumber: range ? range.endLineNumber : this._lineNumber,

@@ -13,6 +13,7 @@ import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { IWorkbenchContribution } from '../../../../common/contributions.js';
 import { checkProposedApiEnabled } from '../../../../services/extensions/common/extensions.js';
 import * as extensionsRegistry from '../../../../services/extensions/common/extensionsRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatViewsWelcomeExtensions, IChatViewsWelcomeContributionRegistry, IChatViewsWelcomeDescriptor } from './chatViewsWelcome.js';
 
 
@@ -64,6 +65,7 @@ export class ChatViewsWelcomeHandler implements IWorkbenchContribution {
 					checkProposedApiEnabled(extension.description, 'chatParticipantPrivate');
 
 					const when = ContextKeyExpr.deserialize(providerDescriptor.when);
+					consoleObservableLogger.debug(`constructor(logService=${logService}): when → ${when}`);
 					if (!when) {
 						this.logService.error(`Could not deserialize 'when' clause for chatViewsWelcome contribution: ${providerDescriptor.when}`);
 						continue;

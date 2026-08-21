@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,6 +58,8 @@ export interface IWatchRequestWithCorrelation extends IWatchRequest {
 }
 
 export function isWatchRequestWithCorrelation(request: IWatchRequest): request is IWatchRequestWithCorrelation {
+	consoleObservableLogger.debug(`>>> Entering isWatchRequestWithCorrelation(request=${request})`);
+	consoleObservableLogger.debug(`<<< Exiting isWatchRequestWithCorrelation(request=${request})`);
 	return typeof request.correlationId === 'number';
 }
 
@@ -83,6 +86,8 @@ export interface IRecursiveWatchRequest extends IWatchRequest {
 }
 
 export function isRecursiveWatchRequest(request: IWatchRequest): request is IRecursiveWatchRequest {
+	consoleObservableLogger.debug(`>>> Entering isRecursiveWatchRequest(request=${request})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecursiveWatchRequest(request=${request})`);
 	return request.recursive === true;
 }
 
@@ -200,14 +205,17 @@ export abstract class AbstractWatcherClient extends Disposable {
 		}
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(onFileChanges=${onFileChanges},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging},options=${options})`);
 	}
 
 	protected abstract createWatcher(disposables: DisposableStore): IWatcher;
 
 	protected init(): void {
+	consoleObservableLogger.debug('>>> Entering init()');
 
 		// Associate disposables to the watcher
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`init(): disposables → ${disposables}`);
 		this.watcherDisposables.value = disposables;
 
 		// Ask implementors to create the watcher
@@ -218,17 +226,20 @@ export abstract class AbstractWatcherClient extends Disposable {
 		disposables.add(this.watcher.onDidChangeFile(changes => this.onFileChanges(changes)));
 		disposables.add(this.watcher.onDidLogMessage(msg => this.onLogMessage(msg)));
 		disposables.add(this.watcher.onDidError(e => this.onError(e.error, e.request)));
+		consoleObservableLogger.debug('<<< Exiting init()');
 	}
 
 	protected onError(error: string, failedRequest?: IUniversalWatchRequest): void {
 
 		// Restart on error (up to N times, if possible)
 		if (this.canRestart(error, failedRequest)) {
+			consoleObservableLogger.debug(`>>> Entering onError(error=${error},failedRequest=${failedRequest})`);
 			if (this.restartCounter < AbstractWatcherClient.MAX_RESTARTS && this.requests) {
 				this.error(`restarting watcher after unexpected error: ${error}`);
 				this.restart(this.requests);
 			} else {
 				this.error(`gave up attempting to restart watcher after unexpected error: ${error}`);
+			consoleObservableLogger.debug(`<<< Exiting onError(error=${error},failedRequest=${failedRequest})`);
 			}
 		}
 
@@ -240,6 +251,8 @@ export abstract class AbstractWatcherClient extends Disposable {
 
 	private canRestart(error: string, failedRequest?: IUniversalWatchRequest): boolean {
 		if (!this.options.restartOnError) {
+			consoleObservableLogger.debug(`>>> Entering canRestart(error=${error},failedRequest=${failedRequest})`);
+			consoleObservableLogger.debug(`<<< Exiting canRestart(error=${error},failedRequest=${failedRequest})`);
 			return false; // disabled by options
 		}
 
@@ -265,37 +278,50 @@ export abstract class AbstractWatcherClient extends Disposable {
 	}
 
 	private restart(requests: IUniversalWatchRequest[]): void {
+		consoleObservableLogger.debug(`>>> Entering restart(requests=${requests})`);
 		this.restartCounter++;
 
 		this.init();
 		this.watch(requests);
+		consoleObservableLogger.debug(`<<< Exiting restart(requests=${requests})`);
 	}
 
 	async watch(requests: IUniversalWatchRequest[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering watch(requests=${requests})`);
 		this.requests = requests;
 
+		consoleObservableLogger.debug(`watch(requests=${requests}): this.requests → ${this.requests}`);
 		await this.watcher?.watch(requests);
 	}
 
 	async setVerboseLogging(verboseLogging: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setVerboseLogging(verboseLogging=${verboseLogging})`);
 		this.verboseLogging = verboseLogging;
 
+		consoleObservableLogger.debug(`setVerboseLogging(verboseLogging=${verboseLogging}): this.verboseLogging → ${this.verboseLogging}`);
 		await this.watcher?.setVerboseLogging(verboseLogging);
 	}
 
 	private error(message: string) {
+		consoleObservableLogger.debug(`>>> Entering error(message=${message})`);
 		this.onLogMessage({ type: 'error', message: `[File Watcher (${this.options.type})] ${message}` });
+		consoleObservableLogger.debug(`<<< Exiting error(message=${message})`);
 	}
 
 	protected trace(message: string) {
+		consoleObservableLogger.debug(`>>> Entering trace(message=${message})`);
 		this.onLogMessage({ type: 'trace', message: `[File Watcher (${this.options.type})] ${message}` });
+		consoleObservableLogger.debug(`<<< Exiting trace(message=${message})`);
 	}
 
 	override dispose(): void {
+	consoleObservableLogger.debug('>>> Entering dispose()');
 
 		// Render the watcher invalid from here
 		this.watcher = undefined;
 
+		consoleObservableLogger.debug(`dispose(): this.watcher → ${this.watcher}`);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return super.dispose();
 	}
 }
@@ -332,6 +358,8 @@ export interface ILogMessage {
 }
 
 export function reviveFileChanges(changes: IFileChange[]): IFileChange[] {
+	consoleObservableLogger.debug(`>>> Entering reviveFileChanges(changes=${changes})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveFileChanges(changes=${changes})`);
 	return changes.map(change => ({
 		type: change.type,
 		resource: URI.revive(change.resource),
@@ -343,7 +371,10 @@ export function coalesceEvents(changes: IFileChange[]): IFileChange[] {
 
 	// Build deltas
 	const coalescer = new EventCoalescer();
+	consoleObservableLogger.debug(`coalesceEvents(changes=${changes}): coalescer → ${coalescer}`);
 	for (const event of changes) {
+		consoleObservableLogger.debug(`>>> Entering coalesceEvents(changes=${changes})`);
+		consoleObservableLogger.debug(`<<< Exiting coalesceEvents(changes=${changes})`);
 		coalescer.processEvent(event);
 	}
 
@@ -359,6 +390,8 @@ export function normalizeWatcherPattern(path: string, pattern: string | IRelativ
 	// the given `base`
 
 	if (typeof pattern === 'string' && !pattern.startsWith(GLOBSTAR) && !isAbsolute(pattern)) {
+		consoleObservableLogger.debug(`>>> Entering normalizeWatcherPattern(path=${path},pattern=${pattern})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeWatcherPattern(path=${path},pattern=${pattern})`);
 		return { base: path, pattern };
 	}
 
@@ -369,6 +402,8 @@ export function parseWatcherPatterns(path: string, patterns: Array<string | IRel
 	const parsedPatterns: ParsedPattern[] = [];
 
 	for (const pattern of patterns) {
+		consoleObservableLogger.debug(`>>> Entering parseWatcherPatterns(path=${path},patterns=${patterns},ignoreCase=${ignoreCase})`);
+		consoleObservableLogger.debug(`<<< Exiting parseWatcherPatterns(path=${path},patterns=${patterns},ignoreCase=${ignoreCase})`);
 		parsedPatterns.push(parse(normalizeWatcherPattern(path, pattern), { ignoreCase }));
 	}
 
@@ -382,6 +417,8 @@ class EventCoalescer {
 
 	private toKey(event: IFileChange): string {
 		if (isLinux) {
+			consoleObservableLogger.debug(`>>> Entering toKey(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting toKey(event=${event})`);
 			return event.resource.fsPath;
 		}
 
@@ -390,11 +427,14 @@ class EventCoalescer {
 
 	processEvent(event: IFileChange): void {
 		const existingEvent = this.mapPathToChange.get(this.toKey(event));
+		consoleObservableLogger.debug(`processEvent(event=${event}): existingEvent → ${existingEvent}`);
 
 		let keepEvent = false;
+		consoleObservableLogger.debug(`processEvent(event=${event}): keepEvent → ${keepEvent}`);
 
 		// Event path already exists
 		if (existingEvent) {
+			consoleObservableLogger.debug(`>>> Entering processEvent(event=${event})`);
 			const currentChangeType = existingEvent.type;
 			const newChangeType = event.type;
 
@@ -421,6 +461,7 @@ class EventCoalescer {
 			// Otherwise apply change type
 			else {
 				existingEvent.type = newChangeType;
+			consoleObservableLogger.debug(`<<< Exiting processEvent(event=${event})`);
 			}
 		}
 
@@ -447,7 +488,9 @@ class EventCoalescer {
 		// 2.) sort short deleted paths to the top
 		// 3.) for each DELETE, check if there is a deleted parent and ignore the event in that case
 		return Array.from(this.coalesced).filter(e => {
+		consoleObservableLogger.debug('>>> Entering coalesce()');
 			if (e.type !== FileChangeType.DELETED) {
+				consoleObservableLogger.debug('<<< Exiting coalesce()');
 				addOrChangeEvents.push(e);
 
 				return false; // remove ADD / CHANGE
@@ -471,6 +514,7 @@ class EventCoalescer {
 
 export function isFiltered(event: IFileChange, filter: FileChangeFilter | undefined): boolean {
 	if (typeof filter === 'number') {
+		consoleObservableLogger.debug(`>>> Entering isFiltered(event=${event},filter=${filter})`);
 		switch (event.type) {
 			case FileChangeType.ADDED:
 				return (filter & FileChangeFilter.ADDED) === 0;
@@ -478,6 +522,7 @@ export function isFiltered(event: IFileChange, filter: FileChangeFilter | undefi
 				return (filter & FileChangeFilter.DELETED) === 0;
 			case FileChangeType.UPDATED:
 				return (filter & FileChangeFilter.UPDATED) === 0;
+		consoleObservableLogger.debug(`<<< Exiting isFiltered(event=${event},filter=${filter})`);
 		}
 	}
 
@@ -486,6 +531,7 @@ export function isFiltered(event: IFileChange, filter: FileChangeFilter | undefi
 
 export function requestFilterToString(filter: FileChangeFilter | undefined): string {
 	if (typeof filter === 'number') {
+		consoleObservableLogger.debug(`>>> Entering requestFilterToString(filter=${filter})`);
 		const filters = [];
 		if (filter & FileChangeFilter.ADDED) {
 			filters.push('Added');
@@ -499,6 +545,7 @@ export function requestFilterToString(filter: FileChangeFilter | undefined): str
 
 		if (filters.length === 0) {
 			return '<all>';
+		consoleObservableLogger.debug(`<<< Exiting requestFilterToString(filter=${filter})`);
 		}
 
 		return `[${filters.join(', ')}]`;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,10 +9,14 @@ import { localize } from '../../../../../../../nls.js';
 import { ConfirmedReason, IChatToolInvocation, IChatToolInvocationSerialized, ToolConfirmKind } from '../../../../common/chatService/chatService.js';
 
 export function isMcpToolInvocation(toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMcpToolInvocation(toolInvocation=${toolInvocation})`);
+	consoleObservableLogger.debug(`<<< Exiting isMcpToolInvocation(toolInvocation=${toolInvocation})`);
 	return toolInvocation.source?.type === 'mcp' || toolInvocation.toolId.toLowerCase().includes('mcp');
 }
 
 export function isAskQuestionsToolInvocation(toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAskQuestionsToolInvocation(toolInvocation=${toolInvocation})`);
+	consoleObservableLogger.debug(`<<< Exiting isAskQuestionsToolInvocation(toolInvocation=${toolInvocation})`);
 	return toolInvocation.toolId === 'copilot_askQuestions'
 		|| toolInvocation.toolId === 'vscode_askQuestions'
 		|| toolInvocation.toolId === 'ask_user'
@@ -24,6 +29,8 @@ export function isAskQuestionsToolInvocation(toolInvocation: IChatToolInvocation
  */
 export function shouldShimmerForTool(toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized, content: string | IMarkdownString | undefined): boolean {
 	if (!isAskQuestionsToolInvocation(toolInvocation) || IChatToolInvocation.isComplete(toolInvocation)) {
+		consoleObservableLogger.debug(`>>> Entering shouldShimmerForTool(toolInvocation=${toolInvocation},content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShimmerForTool(toolInvocation=${toolInvocation},content=${content})`);
 		return false;
 	}
 
@@ -31,6 +38,8 @@ export function shouldShimmerForTool(toolInvocation: IChatToolInvocation | IChat
 }
 
 function getMarkdownValue(content: string | IMarkdownString | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getMarkdownValue(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting getMarkdownValue(content=${content})`);
 	return (typeof content === 'string' ? content : content?.value)
 		?.replaceAll('&nbsp;', ' ')
 		.replace(/\\[\\`*_{}\[\]()#+\-!~]/g, escaped => escaped.slice(1));

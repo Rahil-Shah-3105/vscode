@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,7 @@
 // a possible error to the callback or null if none.
 
 const testRunner = require('../../../test/integration/electron/testrunner');
+logger.debug(`run(testRoot=${testRoot},clb=${clb}): testRunner → ${testRunner}`);
 
 // You can directly control Mocha options by uncommenting the following lines
 // See https://github.com/mochajs/mocha/wiki/Using-mocha-programmatically#set-options for more info

@@ -9,6 +9,7 @@
 import { ActionType } from '../common/actions.js';
 import { SessionLifecycle, SessionStatus, SessionInputRequestKind, CustomizationType, McpServerStatus, type ChildCustomization, type Customization, type CustomizationEnablement, type SessionState, type SessionInputRequest, type McpServerCustomization } from './state.js';
 import type { SessionAction } from '../action-origin.generated.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { softAssertNever } from '../common/reducer-helpers.js';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -18,6 +19,8 @@ const STATUS_ACTIVITY_MASK = (1 << 5) - 1;
 
 /** Sets or clears a metadata flag on a status value. */
 function withStatusFlag(status: SessionStatus, flag: SessionStatus, set: boolean): SessionStatus {
+	consoleObservableLogger.debug(`>>> Entering withStatusFlag(status=${status},flag=${flag},set=${set})`);
+	consoleObservableLogger.debug(`<<< Exiting withStatusFlag(status=${status},flag=${flag},set=${set})`);
 	return set ? status | flag : status & ~flag;
 }
 
@@ -30,6 +33,8 @@ function withStatusFlag(status: SessionStatus, flag: SessionStatus, set: boolean
  * awaiting the user for the entire duration of every client tool call.
  */
 function awaitsUser(request: SessionInputRequest): boolean {
+	consoleObservableLogger.debug(`>>> Entering awaitsUser(request=${request})`);
+	consoleObservableLogger.debug(`<<< Exiting awaitsUser(request=${request})`);
 	return request.kind !== SessionInputRequestKind.ToolClientExecution;
 }
 
@@ -44,6 +49,8 @@ function awaitsUser(request: SessionInputRequest): boolean {
  */
 function withInputNeededStatus(status: SessionStatus, inputNeeded: readonly SessionInputRequest[]): SessionStatus {
 	if (inputNeeded.some(awaitsUser)) {
+		consoleObservableLogger.debug(`>>> Entering withInputNeededStatus(status=${status},inputNeeded=${inputNeeded})`);
+	consoleObservableLogger.debug(`<<< Exiting withInputNeededStatus(status=${status},inputNeeded=${inputNeeded})`);
 		return (status & ~STATUS_ACTIVITY_MASK) | SessionStatus.InputNeeded;
 	}
 	return status & ~(SessionStatus.InputNeeded & ~SessionStatus.InProgress);
@@ -281,6 +288,7 @@ export function sessionReducer(state: SessionState, action: SessionAction, log?:
 			const inputNeeded = idx < 0 ? [...list, action.request] : list.slice();
 			if (idx >= 0) {
 				inputNeeded[idx] = action.request;
+				consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): inputNeeded → ${inputNeeded}`);
 			}
 			return { ...state, inputNeeded, status: withInputNeededStatus(state.status, inputNeeded) };
 		}
@@ -298,6 +306,8 @@ export function sessionReducer(state: SessionState, action: SessionAction, log?:
 			remaining.splice(idx, 1);
 			const next: SessionState = { ...state, status: withInputNeededStatus(state.status, remaining) };
 			if (remaining.length > 0) {
+				consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): remaining → ${remaining}`);
+				consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): next.inputNeeded → ${next.inputNeeded}`);
 				next.inputNeeded = remaining;
 			} else {
 				delete next.inputNeeded;
@@ -347,6 +357,7 @@ export function sessionReducer(state: SessionState, action: SessionAction, log?:
 			const list = state.customizations ?? [];
 			const idx = list.findIndex(c => c.id === action.customization.id);
 			if (idx < 0) {
+				consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): idx → ${idx}`);
 				return { ...state, customizations: [...list, action.customization] };
 			}
 			const updated = [...list];
@@ -361,6 +372,7 @@ export function sessionReducer(state: SessionState, action: SessionAction, log?:
 			}
 			const topIdx = list.findIndex(c => c.id === action.id);
 			if (topIdx >= 0) {
+				consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): topIdx → ${topIdx}`);
 				const updated = list.slice();
 				updated.splice(topIdx, 1);
 				return { ...state, customizations: updated };
@@ -368,6 +380,7 @@ export function sessionReducer(state: SessionState, action: SessionAction, log?:
 			let changed = false;
 			const updated = list.map(container => {
 				if (container.type === CustomizationType.McpServer) {
+					consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): changed → ${changed}`);
 					return container;
 				}
 				const children = container.children;
@@ -376,6 +389,7 @@ export function sessionReducer(state: SessionState, action: SessionAction, log?:
 				}
 				const childIdx = children.findIndex(c => c.id === action.id);
 				if (childIdx < 0) {
+					consoleObservableLogger.debug(`sessionReducer(state=${state},action=${action},log=${log}): childIdx → ${childIdx}`);
 					return container;
 				}
 				changed = true;

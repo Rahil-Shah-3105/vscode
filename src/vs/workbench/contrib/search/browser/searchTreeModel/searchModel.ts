@@ -6,6 +6,7 @@
 
 import { CancellationToken, CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import * as errors from '../../../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event, PauseableEmitter } from '../../../../../base/common/event.js';
 import { Lazy } from '../../../../../base/common/lazy.js';
 import { Disposable, IDisposable } from '../../../../../base/common/lifecycle.js';
@@ -84,7 +85,9 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 	}
 
 	set replaceActive(replaceActive: boolean) {
+		consoleObservableLogger.debug(`>>> Entering replaceActive(replaceActive=${replaceActive})`);
 		this._replaceActive = replaceActive;
+		consoleObservableLogger.debug(`<<< Exiting replaceActive(replaceActive=${replaceActive})`);
 	}
 
 	get replacePattern(): ReplacePattern | null {
@@ -96,7 +99,9 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 	}
 
 	set preserveCase(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering preserveCase(value=${value})`);
 		this._preserveCase = value;
+		consoleObservableLogger.debug(`<<< Exiting preserveCase(value=${value})`);
 	}
 
 	get preserveCase(): boolean {
@@ -157,15 +162,19 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 		syncResults: IFileMatch<URI>[];
 	} {
 		const asyncGenerateOnProgress = async (p: ISearchProgressItem) => {
+			consoleObservableLogger.debug(`>>> Entering asyncGenerateOnProgress(p=${p})`);
 			progressEmitter.fire();
 			this.onSearchProgress(p, searchInstanceID, false, false);
 			onProgress?.(p);
+			consoleObservableLogger.debug(`<<< Exiting asyncGenerateOnProgress(p=${p})`);
 		};
 
 		const syncGenerateOnProgress = (p: ISearchProgressItem) => {
+			consoleObservableLogger.debug(`>>> Entering syncGenerateOnProgress(p=${p})`);
 			progressEmitter.fire();
 			this.onSearchProgress(p, searchInstanceID, true);
 			onProgress?.(p);
+			consoleObservableLogger.debug(`<<< Exiting syncGenerateOnProgress(p=${p})`);
 		};
 		const tokenSource = this.currentCancelTokenSource = new CancellationTokenSource(callerToken);
 
@@ -181,12 +190,15 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 		syncResults.forEach(p => { if (p) { syncGenerateOnProgress(p); } });
 
 		const getAsyncResults = async (): Promise<ISearchComplete> => {
+			consoleObservableLogger.debug('>>> Entering getAsyncResults()');
 			const searchStart = Date.now();
 
+			consoleObservableLogger.debug(`getAsyncResults(): searchStart → ${searchStart}`);
 			// resolve async parts of search
 			const allClosedEditorResults = await textResult.asyncResults;
 			const resolvedNotebookResults = await notebookResult.completeData;
 			const searchLength = Date.now() - searchStart;
+			consoleObservableLogger.debug(`getAsyncResults(): searchLength → ${searchLength}`);
 			const resolvedResult: ISearchComplete = {
 				results: [...allClosedEditorResults.results, ...resolvedNotebookResults.results],
 				messages: [...allClosedEditorResults.messages, ...resolvedNotebookResults.messages],
@@ -195,6 +207,7 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 				stats: allClosedEditorResults.stats,
 			};
 			this.logService.trace(`whole search time | ${searchLength}ms`);
+			consoleObservableLogger.debug('<<< Exiting getAsyncResults()');
 			return resolvedResult;
 		};
 		return {
@@ -354,6 +367,7 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 	}
 
 	private onSearchProgress(p: ISearchProgressItem, searchInstanceID: string, sync = true, ai: boolean = false) {
+		consoleObservableLogger.debug(`>>> Entering onSearchProgress(p=${p},searchInstanceID=${searchInstanceID},sync=${sync},ai=${ai})`);
 		const targetQueue = ai ? this._aiResultQueue : this._resultQueue;
 		if ((<IFileMatch>p).resource) {
 			targetQueue.push(<IFileMatch>p);
@@ -371,6 +385,7 @@ export class SearchModelImpl extends Disposable implements ISearchModel {
 				});
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting onSearchProgress(p=${p},searchInstanceID=${searchInstanceID},sync=${sync},ai=${ai})`);
 		}
 	}
 

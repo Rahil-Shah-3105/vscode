@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,8 +56,10 @@ export class SessionWorkspaceFallback extends Disposable {
 	refreshProviders(): void {
 		this._providerListeners.clear();
 		for (const provider of this.sessionsProvidersService.getProviders()) {
+			consoleObservableLogger.debug('>>> Entering refreshProviders()');
 			if (this.options.canUseProvider(provider.id)) {
 				this._providerListeners.add(provider.onDidChangeSessions(() => this._onDidChange.fire()));
+				consoleObservableLogger.debug('<<< Exiting refreshProviders()');
 			}
 		}
 	}
@@ -69,6 +72,9 @@ export class SessionWorkspaceFallback extends Disposable {
 			.sort((a, b) => b.updatedAt.get().getTime() - a.updatedAt.get().getTime())
 			.slice(0, MAX_RECENT_SESSIONS);
 		const candidates = this._rankCandidates(sessions);
+		consoleObservableLogger.debug(`findWorkspace(): sessions → ${sessions}`);
+		consoleObservableLogger.debug(`findWorkspace(): candidates → ${candidates}`);
+		consoleObservableLogger.debug('>>> Entering findWorkspace()');
 
 		for (const candidate of candidates) {
 			const resolved = this.options.resolveWorkspace(candidate.folderUri, candidate.providerId);
@@ -76,24 +82,29 @@ export class SessionWorkspaceFallback extends Disposable {
 				|| !this.options.canUseProvider(resolved.providerId)
 				|| this.options.isProviderUnavailable(resolved.providerId)
 				|| !this.fileService.hasProvider(candidate.folderUri)) {
+				consoleObservableLogger.debug(`findWorkspace(): resolved → ${resolved}`);
 				continue;
 			}
 			if (await this.fileService.exists(candidate.folderUri)) {
 				return resolved;
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting findWorkspace()');
 		return undefined;
 	}
 
 	private _rankCandidates(sessions: readonly ISession[]): ISessionWorkspaceCandidate[] {
 		const candidates = new Map<string, ISessionWorkspaceCandidate>();
 		for (let index = 0; index < sessions.length; index++) {
+			consoleObservableLogger.debug(`>>> Entering _rankCandidates(sessions=${sessions})`);
 			const session = sessions[index];
 			const folderUri = this._getWorkspaceFolder(session);
+			consoleObservableLogger.debug(`_rankCandidates(sessions=${sessions}): folderUri → ${folderUri}`);
 			if (!folderUri) {
 				continue;
 			}
 			const key = this.uriIdentityService.extUri.getComparisonKey(folderUri);
+			consoleObservableLogger.warn(`_rankCandidates(sessions=${sessions}): key → ${key}`);
 			const candidate = candidates.get(key);
 			candidates.set(key, candidate
 				? { ...candidate, count: candidate.count + 1 }
@@ -104,6 +115,8 @@ export class SessionWorkspaceFallback extends Disposable {
 
 	private _getWorkspaceFolder(session: ISession): URI | undefined {
 		if (session.isQuickChat?.get() || session.worktreePending?.get()) {
+			consoleObservableLogger.debug(`>>> Entering _getWorkspaceFolder(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _getWorkspaceFolder(session=${session})`);
 			return undefined;
 		}
 		const folder = session.workspace.get()?.folders[0];
@@ -111,6 +124,7 @@ export class SessionWorkspaceFallback extends Disposable {
 			return undefined;
 		}
 		const folderUri = folder?.root;
+		consoleObservableLogger.debug(`_getWorkspaceFolder(session=${session}): folder → ${folder}`);
 		return folderUri && !isWorktreeWorkspaceUri(folderUri) ? folderUri : undefined;
 	}
 }

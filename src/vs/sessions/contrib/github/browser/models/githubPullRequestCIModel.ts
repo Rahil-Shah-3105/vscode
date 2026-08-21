@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,13 +37,17 @@ export class GitHubPullRequestCIModelReferenceCollection extends ReferenceCollec
 	}
 
 	protected override createReferencedObject(key: string, owner: string, repo: string, prNumber: number, headSha: string): GitHubPullRequestCIModel {
+		consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key},owner=${owner},repo=${repo},prNumber=${prNumber},headSha=${headSha})`);
 		this._logService.trace(`${TRACE_PREFIX} [GitHubPullRequestCIModelReferenceCollection][createReferencedObject] Creating CI model for ${key}`);
+		consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key},owner=${owner},repo=${repo},prNumber=${prNumber},headSha=${headSha})`);
 		return new GitHubPullRequestCIModel(owner, repo, prNumber, headSha, this._fetcher, this._logService, this._storageService);
 	}
 
 	protected override destroyReferencedObject(key: string, object: GitHubPullRequestCIModel): void {
+		consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(key=${key},object=${object})`);
 		this._logService.trace(`${TRACE_PREFIX} [GitHubPullRequestCIModelReferenceCollection][destroyReferencedObject] Disposing CI model for ${key}`);
 		object.dispose();
+		consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(key=${key},object=${object})`);
 	}
 }
 
@@ -102,18 +107,25 @@ export class GitHubPullRequestCIModel extends Disposable {
 	 * "Fix Checks" action is suppressed until a new commit lands on the PR.
 	 */
 	markFixRequested(): void {
+		consoleObservableLogger.debug('>>> Entering markFixRequested()');
 		const map = this._readFixRequestedMap();
+		consoleObservableLogger.debug(`markFixRequested(): map → ${map}`);
 		map.set(this._prKey, this.headSha);
 		this._storageService.store(STORAGE_KEY_FIX_REQUESTED, JSON.stringify(Object.fromEntries(map)), StorageScope.PROFILE, StorageTarget.USER);
 		this._fixRequested.set(true, undefined);
+		consoleObservableLogger.debug('<<< Exiting markFixRequested()');
 	}
 
 	private _readFixRequested(): boolean {
+		consoleObservableLogger.debug('>>> Entering _readFixRequested()');
+		consoleObservableLogger.debug('<<< Exiting _readFixRequested()');
 		return this._readFixRequestedMap().get(this._prKey) === this.headSha;
 	}
 
 	private _readFixRequestedMap(): Map<string, string> {
 		const raw = this._storageService.get(STORAGE_KEY_FIX_REQUESTED, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`_readFixRequestedMap(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _readFixRequestedMap()'); const _start = Date.now();
 		if (!raw) {
 			return new Map();
 		}
@@ -123,8 +135,11 @@ export class GitHubPullRequestCIModel extends Disposable {
 				return new Map(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
 			}
 		} catch {
+			consoleObservableLogger.debug(`_readFixRequestedMap(): parsed → ${parsed}`);
 			// Ignore malformed storage
 		}
+		consoleObservableLogger.info(`_readFixRequestedMap(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting _readFixRequestedMap()');
 		return new Map();
 	}
 
@@ -133,8 +148,10 @@ export class GitHubPullRequestCIModel extends Disposable {
 	 */
 	refresh(force = false): Promise<void> {
 		if (force && this._refreshPromise) {
+			consoleObservableLogger.debug(`>>> Entering refresh(force=${force})`);
 			return this._refreshPromise.then(() => this.refresh(true));
 		}
+		const startTime: number = Date.now();
 
 		if (force) {
 			return this._refresh();
@@ -147,6 +164,7 @@ export class GitHubPullRequestCIModel extends Disposable {
 				});
 		}
 
+		consoleObservableLogger.debug(`refresh(force=${force}): this._refreshPromise → ${this._refreshPromise}`);
 		return this._refreshPromise;
 	}
 
@@ -154,11 +172,14 @@ export class GitHubPullRequestCIModel extends Disposable {
 		this._logService.trace(`${TRACE_PREFIX} [CIModel] Refreshing CI for ${this.owner}/${this.repo}#${this.prNumber}@${this.headSha} (checksEtag ${this._checksEtag ?? 'none'})`);
 		try {
 			const response = await this._fetcher.getCheckRuns(this.owner, this.repo, this.headSha, this._checksEtag);
+			consoleObservableLogger.debug(`_refresh(): response → ${response}`);
+			consoleObservableLogger.debug('>>> Entering _refresh()');
 			if (response.statusCode === 200 && response.data) {
 				this._checksEtag = response.etag;
 				this._checks.set(response.data, undefined);
 				this._overallStatus.set(computeOverallCIStatus(response.data), undefined);
 			}
+			consoleObservableLogger.debug('<<< Exiting _refresh()');
 			this._logService.trace(`${TRACE_PREFIX} [CIModel] Refreshed CI for ${this.owner}/${this.repo}#${this.prNumber}@${this.headSha}: status ${response.statusCode}, ${this._checks.get().length} check(s), overallStatus ${this._overallStatus.get()}`);
 		} catch (err) {
 			this._logService.error(`${TRACE_PREFIX} ${LOG_PREFIX} Failed to refresh CI checks for ${this.owner}/${this.repo}#${this.prNumber}@${this.headSha}:`, err);
@@ -169,6 +190,8 @@ export class GitHubPullRequestCIModel extends Disposable {
 	 * Get annotations (structured logs) for a specific check run.
 	 */
 	async getCheckRunAnnotations(checkRunId: number): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getCheckRunAnnotations(checkRunId=${checkRunId})`);
+		consoleObservableLogger.debug(`<<< Exiting getCheckRunAnnotations(checkRunId=${checkRunId})`);
 		return this._fetcher.getCheckRunAnnotations(this.owner, this.repo, checkRunId);
 	}
 
@@ -178,8 +201,11 @@ export class GitHubPullRequestCIModel extends Disposable {
 	 */
 	async rerunFailedCheck(check: IGitHubCICheck): Promise<void> {
 		const runId = parseWorkflowRunId(check.detailsUrl);
+		consoleObservableLogger.debug(`rerunFailedCheck(check=${check}): runId → ${runId}`);
 		if (!runId) {
+			consoleObservableLogger.debug(`>>> Entering rerunFailedCheck(check=${check})`);
 			this._logService.warn(`${LOG_PREFIX} Cannot rerun check "${check.name}": no workflow run ID found in detailsUrl`);
+			consoleObservableLogger.debug(`<<< Exiting rerunFailedCheck(check=${check})`);
 			return;
 		}
 		await this._fetcher.rerunFailedJobs(this.owner, this.repo, runId);
@@ -191,7 +217,9 @@ export class GitHubPullRequestCIModel extends Disposable {
 	 */
 	startPolling(intervalMs: number = DEFAULT_POLL_INTERVAL_MS): IDisposable {
 		if (this._pollingClientCount++ === 0) {
+			consoleObservableLogger.debug(`>>> Entering startPolling(intervalMs=${intervalMs})`);
 			this._logService.trace(`${TRACE_PREFIX} [CIModel] Start polling ${this.owner}/${this.repo}#${this.prNumber}@${this.headSha} every ${intervalMs}ms`);
+			consoleObservableLogger.debug(`<<< Exiting startPolling(intervalMs=${intervalMs})`);
 			this._pollScheduler.schedule(intervalMs);
 		}
 
@@ -211,12 +239,16 @@ export class GitHubPullRequestCIModel extends Disposable {
 		await this.refresh();
 		// Re-schedule if not disposed (RunOnceScheduler is one-shot)
 		if (!this._store.isDisposed && this._pollingClientCount > 0) {
+			consoleObservableLogger.debug('>>> Entering _poll()');
 			this._pollScheduler.schedule();
+			consoleObservableLogger.debug('<<< Exiting _poll()');
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

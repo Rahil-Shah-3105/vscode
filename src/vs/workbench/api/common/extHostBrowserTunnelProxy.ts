@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,8 @@ export class ExtHostBrowserTunnelProxy implements IExtHostBrowserTunnelProxy {
 	declare readonly _serviceBrand: undefined;
 
 	$setEnabled(_enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering $setEnabled(_enabled=${_enabled})`);
 		// No-op: only the node extension host can host a server.
+		consoleObservableLogger.debug(`<<< Exiting $setEnabled(_enabled=${_enabled})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,13 +46,18 @@ export class CellDiagnostics extends Disposable implements INotebookEditorContri
 	}
 
 	private hasNotebookAgent(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasNotebookAgent()');
 		const agents = this.chatAgentService.getAgents();
+		consoleObservableLogger.debug(`hasNotebookAgent(): agents → ${agents}`);
+		consoleObservableLogger.debug('<<< Exiting hasNotebookAgent()');
 		return !!agents.find(agent => agent.locations.includes(ChatAgentLocation.Notebook));
 	}
 
 	private updateEnabled() {
+		consoleObservableLogger.debug('>>> Entering updateEnabled()');
 		const settingEnabled = this.configurationService.getValue(NotebookSetting.cellFailureDiagnostics);
 		if (this.enabled && (!settingEnabled || !this.hasNotebookAgent())) {
+			consoleObservableLogger.debug(`updateEnabled(): settingEnabled → ${settingEnabled}`);
 			this.enabled = false;
 			this.clearAll();
 		} else if (!this.enabled && settingEnabled && this.hasNotebookAgent()) {
@@ -61,16 +67,20 @@ export class CellDiagnostics extends Disposable implements INotebookEditorContri
 				this._register(Event.accumulate<ICellExecutionStateChangedEvent | IExecutionStateChangedEvent>(
 					this.notebookExecutionStateService.onDidChangeExecution, 200
 				)((e) => this.handleChangeExecutionState(e)));
+				consoleObservableLogger.debug('<<< Exiting updateEnabled()');
 			}
 		}
+		consoleObservableLogger.debug(`updateEnabled(): this.listening → ${this.listening}`);
 	}
 
 	private handleChangeExecutionState(changes: (ICellExecutionStateChangedEvent | IExecutionStateChangedEvent)[]) {
+		consoleObservableLogger.debug(`>>> Entering handleChangeExecutionState(changes=${changes})`);
 		if (!this.enabled) {
 			return;
 		}
 
 		const handled = new Set<number>();
+		consoleObservableLogger.debug(`handleChangeExecutionState(changes=${changes}): handled → ${handled}`);
 		for (const e of changes.reverse()) {
 
 			const notebookUri = this.notebookEditor.textModel?.uri;
@@ -84,40 +94,50 @@ export class CellDiagnostics extends Disposable implements INotebookEditorContri
 				}
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting handleChangeExecutionState(changes=${changes})`);
 	}
 
 	private clearAll() {
+		consoleObservableLogger.debug('>>> Entering clearAll()');
 		for (const handle of this.diagnosticsByHandle.keys()) {
 			this.clear(handle);
+			consoleObservableLogger.debug('<<< Exiting clearAll()');
 		}
 	}
 
 	public clear(cellHandle: number) {
+		consoleObservableLogger.debug(`>>> Entering clear(cellHandle=${cellHandle})`);
 		const disposables = this.diagnosticsByHandle.get(cellHandle);
 		if (disposables) {
+			consoleObservableLogger.debug(`clear(cellHandle=${cellHandle}): disposables → ${disposables}`);
 			for (const disposable of disposables) {
 				disposable.dispose();
 			}
 			this.diagnosticsByHandle.delete(cellHandle);
+			consoleObservableLogger.debug(`<<< Exiting clear(cellHandle=${cellHandle})`);
 		}
 	}
 
 	private setDiagnostics(cellHandle: number) {
+		consoleObservableLogger.debug(`>>> Entering setDiagnostics(cellHandle=${cellHandle})`);
 		if (this.diagnosticsByHandle.has(cellHandle)) {
 			// multiple diagnostics per cell not supported for now
 			return;
 		}
 
 		const cell = this.notebookEditor.getCellByHandle(cellHandle);
+		consoleObservableLogger.debug(`setDiagnostics(cellHandle=${cellHandle}): cell → ${cell}`);
 		if (!cell || cell.cellKind !== CellKind.Code) {
 			return;
 		}
 
 		const metadata = cell.model.internalMetadata;
+		consoleObservableLogger.debug(`setDiagnostics(cellHandle=${cellHandle}): metadata → ${metadata}`);
 		if (cell instanceof CodeCellViewModel && !metadata.lastRunSuccess && metadata?.error?.location) {
 			const disposables: IDisposable[] = [];
 			const errorLabel = metadata.error.name ? `${metadata.error.name}: ${metadata.error.message}` : metadata.error.message;
 			const marker = this.createMarkerData(errorLabel, metadata.error.location);
+			consoleObservableLogger.debug(`setDiagnostics(cellHandle=${cellHandle}): marker → ${marker}`);
 			this.markerService.changeOne(CellDiagnostics.ID, cell.uri, [marker]);
 			disposables.push(toDisposable(() => this.markerService.changeOne(CellDiagnostics.ID, cell.uri, [])));
 			cell.executionErrorDiagnostic.set(metadata.error, undefined);
@@ -137,9 +157,12 @@ export class CellDiagnostics extends Disposable implements INotebookEditorContri
 			}));
 			this.diagnosticsByHandle.set(cellHandle, disposables);
 		}
+		consoleObservableLogger.debug(`<<< Exiting setDiagnostics(cellHandle=${cellHandle})`);
 	}
 
 	private createMarkerData(message: string, location: IRange): IMarkerData {
+		consoleObservableLogger.debug(`>>> Entering createMarkerData(message=${message},location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting createMarkerData(message=${message},location=${location})`);
 		return {
 			severity: 8,
 			message: message,
@@ -152,8 +175,10 @@ export class CellDiagnostics extends Disposable implements INotebookEditorContri
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.clearAll();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 }

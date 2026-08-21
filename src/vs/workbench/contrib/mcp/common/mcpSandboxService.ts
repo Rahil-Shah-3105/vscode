@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ type SandboxLaunchDetails = {
 export function mcpDefaultCwdToFsPath(resource: URI, os: OperatingSystem): string {
 	let value = resource.scheme === Schemas.file && resource.authority ? `//${resource.authority}${resource.path}` : resource.path;
 	if (os === OperatingSystem.Windows) {
+		consoleObservableLogger.debug(`>>> Entering mcpDefaultCwdToFsPath(resource=${resource},os=${os})`);
 		if (/^\/[a-zA-Z]:/.test(value)) {
 			value = value.slice(1);
 		}
@@ -66,11 +68,16 @@ export function mcpDefaultCwdToFsPath(resource: URI, os: OperatingSystem): strin
 
 export function resolveMcpServerSandboxWorkingDirectory(cwd: string | undefined, defaultCwd: URI | undefined, userHome: URI | undefined, os: OperatingSystem): string | undefined {
 	const targetDefaultCwd = defaultCwd ? mcpDefaultCwdToFsPath(defaultCwd, os) : undefined;
+	consoleObservableLogger.debug(`resolveMcpServerSandboxWorkingDirectory(cwd=${cwd},defaultCwd=${defaultCwd},userHome=${userHome},os=${os}): targetDefaultCwd → ${targetDefaultCwd}`);
 	if (!cwd) {
+		consoleObservableLogger.debug(`>>> Entering resolveMcpServerSandboxWorkingDirectory(cwd=${cwd},defaultCwd=${defaultCwd},userHome=${userHome},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveMcpServerSandboxWorkingDirectory(cwd=${cwd},defaultCwd=${defaultCwd},userHome=${userHome},os=${os})`);
 		return targetDefaultCwd;
 	}
 	const targetUserHome = userHome ? mcpDefaultCwdToFsPath(userHome, os) : undefined;
+	consoleObservableLogger.debug(`resolveMcpServerSandboxWorkingDirectory(cwd=${cwd},defaultCwd=${defaultCwd},userHome=${userHome},os=${os}): targetUserHome → ${targetUserHome}`);
 	const expandedCwd = targetUserHome ? untildify(cwd, targetUserHome) : cwd;
+	consoleObservableLogger.debug(`resolveMcpServerSandboxWorkingDirectory(cwd=${cwd},defaultCwd=${defaultCwd},userHome=${userHome},os=${os}): expandedCwd → ${expandedCwd}`);
 	const path = os === OperatingSystem.Windows ? win32 : posix;
 	const base = targetDefaultCwd ?? targetUserHome;
 	return base && !path.isAbsolute(expandedCwd) ? path.join(base, expandedCwd) : expandedCwd;
@@ -101,6 +108,7 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 	public async isEnabled(serverDef: McpServerDefinition, remoteAuthority?: string): Promise<boolean> {
 		const os = await this._getOperatingSystem(remoteAuthority);
 		if (os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering isEnabled(serverDef=${serverDef},remoteAuthority=${remoteAuthority})`);
 			return false;
 		}
 		return !!serverDef.sandboxEnabled;
@@ -108,6 +116,7 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 	public async launchInSandboxIfEnabled(serverDef: McpServerDefinition, launch: McpServerLaunch, remoteAuthority: string | undefined, configTarget: ConfigurationTarget): Promise<McpServerLaunch> {
 		if (launch.type !== McpServerTransportType.Stdio) {
+			consoleObservableLogger.debug(`>>> Entering launchInSandboxIfEnabled(serverDef=${serverDef},launch=${launch},remoteAuthority=${remoteAuthority},configTarget=${configTarget})`);
 			return launch;
 		}
 		if (await this.isEnabled(serverDef, remoteAuthority)) {
@@ -119,9 +128,13 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 				await this._getOperatingSystem(remoteAuthority),
 			);
 			const launchDetails = await this._resolveSandboxLaunchDetails(configTarget, remoteAuthority, launch.sandbox, launchCwd);
+			consoleObservableLogger.debug(`launchInSandboxIfEnabled(serverDef=${serverDef},launch=${launch},remoteAuthority=${remoteAuthority},configTarget=${configTarget}): launchDetails → ${launchDetails}`);
 			const quotedCommand = this._quoteShellArgument(launch.command);
+			consoleObservableLogger.debug(`launchInSandboxIfEnabled(serverDef=${serverDef},launch=${launch},remoteAuthority=${remoteAuthority},configTarget=${configTarget}): quotedCommand → ${quotedCommand}`);
 			const quotedArgs = launch.args.map(arg => this._quoteShellArgument(arg));
+			consoleObservableLogger.debug(`launchInSandboxIfEnabled(serverDef=${serverDef},launch=${launch},remoteAuthority=${remoteAuthority},configTarget=${configTarget}): quotedArgs → ${quotedArgs}`);
 			const sandboxArgs = this._getSandboxCommandArgs(quotedCommand, quotedArgs, launchDetails.sandboxConfigPath);
+			consoleObservableLogger.debug(`launchInSandboxIfEnabled(serverDef=${serverDef},launch=${launch},remoteAuthority=${remoteAuthority},configTarget=${configTarget}): sandboxArgs → ${sandboxArgs}`);
 			const sandboxEnv = await this._getSandboxEnvVariables(launch.env, launchDetails.tempDir, launchDetails.rgPath, remoteAuthority);
 			if (launchDetails.srtPath) {
 				if (launchDetails.execPath) {
@@ -146,13 +159,16 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 				this._logService.warn('McpSandboxService: execPath is unavailable, launching without sandbox runtime wrapper');
 			}
 			this._logService.debug(`McpSandboxService: launch details for server ${serverDef.label} - command: ${launch.command}, args: ${launch.args.join(' ')}`);
+			consoleObservableLogger.debug(`launchInSandboxIfEnabled(serverDef=${serverDef},launch=${launch},remoteAuthority=${remoteAuthority},configTarget=${configTarget}): sandboxEnv → ${sandboxEnv}`);
 		}
 		return launch;
 	}
 
 	public getSandboxConfigSuggestionMessage(serverLabel: string, potentialBlocks: readonly IMcpPotentialSandboxBlock[], existingSandboxConfig?: IMcpSandboxConfiguration): SandboxConfigSuggestionResult | undefined {
 		const suggestions = this._getSandboxConfigSuggestions(potentialBlocks, existingSandboxConfig);
+		consoleObservableLogger.debug(`getSandboxConfigSuggestionMessage(serverLabel=${serverLabel},potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): suggestions → ${suggestions}`);
 		if (!suggestions) {
+			consoleObservableLogger.debug(`>>> Entering getSandboxConfigSuggestionMessage(serverLabel=${serverLabel},potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig})`);
 			return undefined;
 		}
 
@@ -167,15 +183,18 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 		if (allowWriteList.length) {
 			const shown = allowWriteList.map(path => `"${path}"`).join(', ');
+			consoleObservableLogger.debug(`getSandboxConfigSuggestionMessage(serverLabel=${serverLabel},potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): shown → ${shown}`);
 			suggestionLines.push(localize('mcpSandboxSuggestion.allowWrite', "Add to `sandbox.filesystem.allowWrite`: {0}", shown));
 		}
 
 		const sandboxConfig: IMcpSandboxConfiguration = {};
 		if (allowedDomainsList.length) {
 			sandboxConfig.network = { allowedDomains: [...allowedDomainsList] };
+			consoleObservableLogger.debug(`getSandboxConfigSuggestionMessage(serverLabel=${serverLabel},potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): sandboxConfig.network → ${sandboxConfig.network}`);
 		}
 		if (allowWriteList.length) {
 			sandboxConfig.filesystem = { allowWrite: [...allowWriteList] };
+			consoleObservableLogger.debug(`getSandboxConfigSuggestionMessage(serverLabel=${serverLabel},potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): sandboxConfig.filesystem → ${sandboxConfig.filesystem}`);
 		}
 
 		return {
@@ -191,14 +210,18 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 	public async applySandboxConfigSuggestion(serverDef: McpServerDefinition, mcpResource: URI, configTarget: ConfigurationTarget, potentialBlocks: readonly IMcpPotentialSandboxBlock[], suggestedSandboxConfig?: IMcpSandboxConfiguration): Promise<boolean> {
 		const scanTarget = this._toMcpResourceTarget(configTarget);
+		consoleObservableLogger.debug(`applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig}): scanTarget → ${scanTarget}`);
 		let didChange = false;
+		consoleObservableLogger.debug(`applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig}): didChange → ${didChange}`);
 
 		await this._mcpResourceScannerService.updateSandboxConfig(data => {
+			consoleObservableLogger.debug(`>>> Entering applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig})`);
 			const existingSandbox = data.sandbox;
 			const suggestedAllowedDomains = suggestedSandboxConfig?.network?.allowedDomains ?? [];
 			const suggestedAllowWrite = suggestedSandboxConfig?.filesystem?.allowWrite ?? [];
 
 			const currentAllowedDomains = new Set(existingSandbox?.network?.allowedDomains ?? []);
+			consoleObservableLogger.debug(`applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig}): currentAllowedDomains → ${currentAllowedDomains}`);
 			for (const domain of suggestedAllowedDomains) {
 				if (domain && !currentAllowedDomains.has(domain)) {
 					currentAllowedDomains.add(domain);
@@ -206,6 +229,7 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 			}
 
 			const currentAllowWrite = new Set(existingSandbox?.filesystem?.allowWrite ?? []);
+			consoleObservableLogger.debug(`applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig}): currentAllowWrite → ${currentAllowWrite}`);
 			for (const path of suggestedAllowWrite) {
 				if (path && !currentAllowWrite.has(path)) {
 					currentAllowWrite.add(path);
@@ -225,6 +249,7 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 				};
 			}
 			if (currentAllowWrite.size > 0) {
+				consoleObservableLogger.debug(`applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig}): nextSandboxConfig.network → ${nextSandboxConfig.network}`);
 				nextSandboxConfig.filesystem = {
 					...existingSandbox?.filesystem,
 					allowWrite: [...currentAllowWrite],
@@ -235,19 +260,26 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 				sandbox: nextSandboxConfig,
 			};
 		}, mcpResource, scanTarget);
+		consoleObservableLogger.debug(`applySandboxConfigSuggestion(serverDef=${serverDef},mcpResource=${mcpResource},configTarget=${configTarget},potentialBlocks=${potentialBlocks},suggestedSandboxConfig=${suggestedSandboxConfig}): nextSandboxConfig.filesystem → ${nextSandboxConfig.filesystem}`);
 
 		return didChange;
 	}
 
 	private _getSandboxConfigSuggestions(potentialBlocks: readonly IMcpPotentialSandboxBlock[], existingSandboxConfig?: IMcpSandboxConfiguration): SandboxConfigSuggestions | undefined {
 		if (!potentialBlocks.length) {
+			consoleObservableLogger.debug(`>>> Entering _getSandboxConfigSuggestions(potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSandboxConfigSuggestions(potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig})`);
 			return undefined;
 		}
 
 		const allowWrite = new Set<string>();
+		consoleObservableLogger.debug(`_getSandboxConfigSuggestions(potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): allowWrite → ${allowWrite}`);
 		const allowedDomains = new Set<string>();
+		consoleObservableLogger.debug(`_getSandboxConfigSuggestions(potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): allowedDomains → ${allowedDomains}`);
 		const existingAllowWrite = new Set(existingSandboxConfig?.filesystem?.allowWrite ?? []);
+		consoleObservableLogger.debug(`_getSandboxConfigSuggestions(potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): existingAllowWrite → ${existingAllowWrite}`);
 		const existingAllowedDomains = new Set(existingSandboxConfig?.network?.allowedDomains ?? []);
+		consoleObservableLogger.debug(`_getSandboxConfigSuggestions(potentialBlocks=${potentialBlocks},existingSandboxConfig=${existingSandboxConfig}): existingAllowedDomains → ${existingAllowedDomains}`);
 
 		for (const block of potentialBlocks) {
 			if (block.kind === 'network' && block.host && !existingAllowedDomains.has(block.host)) {
@@ -280,31 +312,44 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 			case ConfigurationTarget.WORKSPACE_FOLDER:
 				return ConfigurationTarget.WORKSPACE_FOLDER;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _toMcpResourceTarget(configTarget=${configTarget})`);
 				return ConfigurationTarget.USER;
 		}
 	}
 
 	private async _resolveSandboxLaunchDetails(configTarget: ConfigurationTarget, remoteAuthority?: string, sandboxConfig?: IMcpSandboxConfiguration, launchCwd?: string): Promise<SandboxLaunchDetails> {
 		const os = await this._getOperatingSystem(remoteAuthority);
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): os → ${os}`);
 		if (os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering _resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd})`);
 			return { execPath: undefined, srtPath: undefined, rgPath: undefined, sandboxConfigPath: undefined, tempDir: undefined };
 		}
 
 		const appRoot = await this._getAppRoot(remoteAuthority);
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): appRoot → ${appRoot}`);
 		const execPath = await this._getExecPath(os, appRoot, remoteAuthority);
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): execPath → ${execPath}`);
 		const tempDir = await this._getTempDir(remoteAuthority);
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): tempDir → ${tempDir}`);
 		const srtPath = this._pathJoin(os, appRoot, 'node_modules', '@vscode', 'sandbox-runtime', 'dist', 'cli.js');
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): srtPath → ${srtPath}`);
 		// @vscode/ripgrep-universal ships per-platform-arch binaries under bin/{platform}-{arch}/{rg|rg.exe}
 		// Windows is handled by the early return above, so os is narrowed to Mac/Linux here.
 		const rgPlatform = os === OperatingSystem.Macintosh ? 'darwin' : 'linux';
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): rgPlatform → ${rgPlatform}`);
 		const rgPath = this._pathJoin(os, appRoot, 'node_modules', '@vscode', 'ripgrep-universal', 'bin', `${rgPlatform}-${arch}`, 'rg');
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): rgPath → ${rgPath}`);
 		const sandboxConfigPath = tempDir ? await this._updateSandboxConfig(tempDir, configTarget, sandboxConfig, launchCwd) : undefined;
+		consoleObservableLogger.debug(`_resolveSandboxLaunchDetails(configTarget=${configTarget},remoteAuthority=${remoteAuthority},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): sandboxConfigPath → ${sandboxConfigPath}`);
 		this._logService.debug(`McpSandboxService: Updated sandbox config path: ${sandboxConfigPath}`);
 		return { execPath, srtPath, rgPath, sandboxConfigPath, tempDir };
 	}
 
 	private async _getExecPath(os: OperatingSystem, appRoot: string, remoteAuthority?: string): Promise<string | undefined> {
 		if (remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering _getExecPath(os=${os},appRoot=${appRoot},remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting _getExecPath(os=${os},appRoot=${appRoot},remoteAuthority=${remoteAuthority})`);
 			return this._pathJoin(os, appRoot, 'node');
 		}
 		return undefined; // Use Electron executable as the default exec path for local development, which will run the sandbox runtime wrapper with Electron in node mode. For remote, we need to specify the node executable to ensure it runs with Node.js.
@@ -313,6 +358,8 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 	private async _getSandboxEnvVariables(baseEnv: McpServerTransportStdio['env'], tempDir: URI | undefined, rgPath: string | undefined, remoteAuthority?: string): Promise<McpServerTransportStdio['env']> {
 		let env: McpServerTransportStdio['env'] = { ...baseEnv };
 		if (tempDir) {
+			consoleObservableLogger.debug(`>>> Entering _getSandboxEnvVariables(baseEnv=${baseEnv},tempDir=${tempDir},rgPath=${rgPath},remoteAuthority=${remoteAuthority})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSandboxEnvVariables(baseEnv=${baseEnv},tempDir=${tempDir},rgPath=${rgPath},remoteAuthority=${remoteAuthority})`);
 			env = { ...env, TMPDIR: tempDir.path, SRT_DEBUG: 'true', NODE_USE_ENV_PROXY: '1' };
 		}
 		if (rgPath) {
@@ -330,7 +377,9 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 	private _getSandboxCommandArgs(command: string, args: readonly string[], sandboxConfigPath: string | undefined): string[] {
 		const result: string[] = [];
 		if (sandboxConfigPath) {
+			consoleObservableLogger.debug(`>>> Entering _getSandboxCommandArgs(command=${command},args=${args},sandboxConfigPath=${sandboxConfigPath})`);
 			result.push('--settings', sandboxConfigPath);
+			consoleObservableLogger.debug(`<<< Exiting _getSandboxCommandArgs(command=${command},args=${args},sandboxConfigPath=${sandboxConfigPath})`);
 			result.push('--');
 		}
 		result.push(command, ...args);
@@ -339,6 +388,8 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 	private async _getRemoteEnv(remoteAuthority?: string): Promise<IRemoteAgentEnvironment | null> {
 		if (!remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering _getRemoteEnv(remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting _getRemoteEnv(remoteAuthority=${remoteAuthority})`);
 			return null;
 		}
 		return this._remoteEnvDetailsPromise;
@@ -346,16 +397,20 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 	private async _getUserHome(remoteAuthority?: string): Promise<URI | undefined> {
 		const remoteEnv = await this._getRemoteEnv(remoteAuthority);
+		consoleObservableLogger.debug(`_getUserHome(remoteAuthority=${remoteAuthority}): remoteEnv → ${remoteEnv}`);
 		if (remoteEnv) {
+			consoleObservableLogger.debug(`>>> Entering _getUserHome(remoteAuthority=${remoteAuthority})`);
 			return remoteEnv.userHome;
 		}
 		const nativeEnv = this._environmentService as IEnvironmentService & { userHome?: URI };
+		consoleObservableLogger.debug(`_getUserHome(remoteAuthority=${remoteAuthority}): nativeEnv → ${nativeEnv}`);
 		return nativeEnv.userHome;
 	}
 
 	private async _getOperatingSystem(remoteAuthority?: string): Promise<OperatingSystem> {
 		const remoteEnv = await this._getRemoteEnv(remoteAuthority);
 		if (remoteEnv) {
+			consoleObservableLogger.debug(`>>> Entering _getOperatingSystem(remoteAuthority=${remoteAuthority})`);
 			return remoteEnv.os;
 		}
 		return OS;
@@ -364,6 +419,7 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 	private async _getAppRoot(remoteAuthority?: string): Promise<string> {
 		const remoteEnv = await this._getRemoteEnv(remoteAuthority);
 		if (remoteEnv) {
+			consoleObservableLogger.debug(`>>> Entering _getAppRoot(remoteAuthority=${remoteAuthority})`);
 			return remoteEnv.appRoot.path;
 		}
 		return dirname(FileAccess.asFileUri('').path);
@@ -371,22 +427,30 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 	private async _getTempDir(remoteAuthority?: string): Promise<URI | undefined> {
 		const remoteEnv = await this._getRemoteEnv(remoteAuthority);
+		consoleObservableLogger.debug(`_getTempDir(remoteAuthority=${remoteAuthority}): remoteEnv → ${remoteEnv}`);
 		if (remoteEnv) {
+			consoleObservableLogger.debug(`>>> Entering _getTempDir(remoteAuthority=${remoteAuthority})`);
 			return remoteEnv.tmpDir;
 		}
 		const environmentService = this._environmentService as IEnvironmentService & { tmpDir?: URI };
+		consoleObservableLogger.debug(`_getTempDir(remoteAuthority=${remoteAuthority}): environmentService → ${environmentService}`);
 		const tempDir = environmentService.tmpDir;
 		if (!tempDir) {
 			this._logService.warn('McpSandboxService: Cannot create sandbox settings file because no tmpDir is available in this environment');
 		}
+		consoleObservableLogger.debug(`_getTempDir(remoteAuthority=${remoteAuthority}): tempDir → ${tempDir}`);
 		return tempDir;
 	}
 
 	private async _updateSandboxConfig(tempDir: URI, configTarget: ConfigurationTarget, sandboxConfig?: IMcpSandboxConfiguration, launchCwd?: string): Promise<string> {
 		const normalizedSandboxConfig = this._withDefaultSandboxConfig(sandboxConfig, launchCwd);
+		consoleObservableLogger.debug(`_updateSandboxConfig(tempDir=${tempDir},configTarget=${configTarget},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): normalizedSandboxConfig → ${normalizedSandboxConfig}`);
 		let configFileUri: URI;
 		const configTargetKey = ConfigurationTargetToString(configTarget);
+		consoleObservableLogger.debug(`_updateSandboxConfig(tempDir=${tempDir},configTarget=${configTarget},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): configTargetKey → ${configTargetKey}`);
 		if (this._sandboxConfigPerConfigurationTarget.has(configTargetKey)) {
+			consoleObservableLogger.debug(`>>> Entering _updateSandboxConfig(tempDir=${tempDir},configTarget=${configTarget},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateSandboxConfig(tempDir=${tempDir},configTarget=${configTarget},sandboxConfig=${sandboxConfig},launchCwd=${launchCwd})`);
 			configFileUri = URI.parse(this._sandboxConfigPerConfigurationTarget.get(configTargetKey)!);
 		} else {
 			configFileUri = URI.joinPath(tempDir, `vscode-${configTargetKey}-mcp-sandbox-settings-${this._sandboxSettingsId}.json`);
@@ -400,13 +464,17 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 	//  even if they are not explicitly specified in the config provided by the user or the MCP server config.
 	private _withDefaultSandboxConfig(sandboxConfig?: IMcpSandboxConfiguration, launchCwd?: string): IMcpSandboxConfiguration {
 		const mergedAllowWrite = new Set(sandboxConfig?.filesystem?.allowWrite ?? []);
+		consoleObservableLogger.debug(`_withDefaultSandboxConfig(sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): mergedAllowWrite → ${mergedAllowWrite}`);
 		for (const defaultAllowWrite of this._getDefaultAllowWrite(launchCwd ? [launchCwd] : undefined)) {
+			consoleObservableLogger.debug(`>>> Entering _withDefaultSandboxConfig(sandboxConfig=${sandboxConfig},launchCwd=${launchCwd})`);
 			if (defaultAllowWrite) {
 				mergedAllowWrite.add(defaultAllowWrite);
+			consoleObservableLogger.debug(`<<< Exiting _withDefaultSandboxConfig(sandboxConfig=${sandboxConfig},launchCwd=${launchCwd})`);
 			}
 		}
 
 		const mergedAllowedDomains = new Set(sandboxConfig?.network?.allowedDomains ?? []);
+		consoleObservableLogger.debug(`_withDefaultSandboxConfig(sandboxConfig=${sandboxConfig},launchCwd=${launchCwd}): mergedAllowedDomains → ${mergedAllowedDomains}`);
 		for (const defaultAllowedDomain of this._defaultAllowedDomains) {
 			if (defaultAllowedDomain) {
 				mergedAllowedDomains.add(defaultAllowedDomain);
@@ -429,6 +497,7 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 
 	private _getDefaultAllowWrite(directories?: string[]): readonly string[] {
 		for (const launchCwd of directories ?? []) {
+			consoleObservableLogger.debug(`>>> Entering _getDefaultAllowWrite(directories=${directories})`);
 			const trimmed = launchCwd.trim();
 			if (trimmed) {
 				this._defaultAllowWritePaths.push(trimmed);
@@ -448,6 +517,8 @@ export class McpSandboxService extends Disposable implements IMcpSandboxService 
 	};
 
 	private _quoteShellArgument(value: string): string {
+		consoleObservableLogger.debug(`>>> Entering _quoteShellArgument(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _quoteShellArgument(value=${value})`);
 		return `'${value.replace(/'/g, `'\\''`)}'`;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ import { toErrorMessage } from '../../../../../base/common/errorMessage.js';
 
 export function provideDecorations(fileStat: ExplorerItem): IDecorationData | undefined {
 	if (fileStat.isRoot && fileStat.error) {
+		consoleObservableLogger.debug(`>>> Entering provideDecorations(fileStat=${fileStat})`);
 		return {
 			tooltip: localize('canNotResolve', "Unable to resolve workspace folder ({0})", toErrorMessage(fileStat.error)),
 			letter: '!',
@@ -84,6 +86,8 @@ export class ExplorerDecorationsProvider implements IDecorationsProvider {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.toDispose.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

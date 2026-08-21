@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,10 +28,13 @@ export class MobileSessionsPart extends SessionsPart {
 		super.updateStyles();
 
 		if (!isPhoneLayout(this.layoutService)) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
+			consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			return;
 		}
 
 		const container = this.getContainer();
+		consoleObservableLogger.debug(`updateStyles(): container → ${container}`);
 		if (container) {
 			clearAgentsPartCardStyles(container);
 		}
@@ -38,7 +42,9 @@ export class MobileSessionsPart extends SessionsPart {
 
 	override layout(width: number, height: number, top: number, left: number): void {
 		if (!isPhoneLayout(this.layoutService)) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 			super.layout(width, height, top, left);
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 			return;
 		}
 
@@ -48,6 +54,7 @@ export class MobileSessionsPart extends SessionsPart {
 
 		this._lastLayout = { width, height, top, left };
 
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this._lastLayout → ${this._lastLayout}`);
 		// Full dimensions - no card margins or session-bar subtraction.
 		const { contentSize } = this.layoutContents(width, height);
 		this._gridWidget?.layout(contentSize.width, contentSize.height, top, left);

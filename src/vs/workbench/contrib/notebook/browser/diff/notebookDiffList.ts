@@ -7,6 +7,7 @@ import './notebookDiff.css';
 import { IListMouseEvent, IListRenderer, IListVirtualDelegate } from '../../../../../base/browser/ui/list/list.js';
 import * as DOM from '../../../../../base/browser/dom.js';
 import * as domStylesheets from '../../../../../base/browser/domStylesheets.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IListOptions, IListStyles, isMonacoEditor, IStyleController, MouseController } from '../../../../../base/browser/ui/list/listWidget.js';
 import { DisposableStore, IDisposable } from '../../../../../base/common/lifecycle.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
@@ -43,15 +44,20 @@ export class NotebookCellTextDiffListDelegate implements IListVirtualDelegate<ID
 		targetWindow: Window,
 		@IConfigurationService private readonly configurationService: IConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(targetWindow=${targetWindow},configurationService=${configurationService})`);
 		const editorOptions = this.configurationService.getValue<IEditorOptions>('editor');
 		this.lineHeight = createBareFontInfoFromRawSettings(editorOptions, PixelRatio.getInstance(targetWindow).value).lineHeight;
 	}
 
 	getHeight(element: IDiffElementViewModelBase): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return element.getHeight(this.lineHeight);
 	}
 
 	hasDynamicHeight(element: IDiffElementViewModelBase): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasDynamicHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasDynamicHeight(element=${element})`);
 		return false;
 	}
 
@@ -67,6 +73,7 @@ export class NotebookCellTextDiffListDelegate implements IListVirtualDelegate<ID
 				return CellDiffPlaceholderRenderer.TEMPLATE_ID;
 			case 'modifiedMetadata':
 			case 'unchangedMetadata':
+				consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 				return NotebookDocumentMetadataDiffRenderer.TEMPLATE_ID;
 		}
 	}
@@ -81,18 +88,23 @@ export class CellDiffPlaceholderRenderer implements IListRenderer<DiffElementPla
 	) { }
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return CellDiffPlaceholderRenderer.TEMPLATE_ID;
 	}
 
 	renderTemplate(container: HTMLElement): CellDiffPlaceholderRenderTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const body = DOM.$('.cell-placeholder-body');
 		DOM.append(container, body);
 
 		const elementDisposables = new DisposableStore();
 		const marginOverlay = new CollapsedCellOverlayWidget(body);
 		const contents = DOM.append(body, DOM.$('.contents'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): contents → ${contents}`);
 		const placeholder = DOM.append(contents, DOM.$('span.text', { title: localize('notebook.diff.hiddenCells.expandAll', 'Double click to show') }));
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return {
 			body,
 			container,
@@ -103,16 +115,22 @@ export class CellDiffPlaceholderRenderer implements IListRenderer<DiffElementPla
 	}
 
 	renderElement(element: DiffElementPlaceholderViewModel, index: number, templateData: CellDiffPlaceholderRenderTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.body.classList.remove('left', 'right', 'full');
 		templateData.elementDisposables.add(this.instantiationService.createInstance(CellDiffPlaceholderElement, element, templateData));
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: CellDiffPlaceholderRenderTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.container.innerText = '';
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 
 	disposeElement(element: DiffElementPlaceholderViewModel, index: number, templateData: CellDiffPlaceholderRenderTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 }
 
@@ -186,6 +204,10 @@ export class NotebookDocumentMetadataDiffRenderer implements IListRenderer<Noteb
 	}
 
 	private _buildSourceEditor(sourceContainer: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _buildSourceEditor(sourceContainer=${sourceContainer})`);
+		consoleObservableLogger.debug(`>>> Entering buildSourceEditor(instantiationService=${instantiationService},notebookEditor=${notebookEditor},sourceContainer=${sourceContainer},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting buildSourceEditor(instantiationService=${instantiationService},notebookEditor=${notebookEditor},sourceContainer=${sourceContainer},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting _buildSourceEditor(sourceContainer=${sourceContainer})`);
 		return buildDiffEditorWidget(this.instantiationService, this.notebookEditor, sourceContainer, { readOnly: true });
 	}
 
@@ -413,6 +435,7 @@ export class CellDiffSideBySideRenderer implements IListRenderer<SideBySideDiffE
 export class NotebookMouseController<T> extends MouseController<T> {
 	protected override onViewPointer(e: IListMouseEvent<T>): void {
 		if (isMonacoEditor(e.browserEvent.target as HTMLElement)) {
+			consoleObservableLogger.debug(`>>> Entering onViewPointer(e=${e})`);
 			const focus = typeof e.index === 'undefined' ? [] : [e.index];
 			this.list.setFocus(focus, e.browserEvent);
 		} else {
@@ -439,47 +462,65 @@ export class NotebookTextDiffList extends WorkbenchList<IDiffElementViewModelBas
 		@IConfigurationService configurationService: IConfigurationService,
 		@IInstantiationService instantiationService: IInstantiationService) {
 		super(listUser, container, delegate, renderers, options, contextKeyService, listService, configurationService, instantiationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(listUser=${listUser},container=${container},delegate=${delegate},renderers=${renderers},contextKeyService=${contextKeyService},options=${options},listService=${listService},configurationService=${configurationService},instantiationService=${instantiationService})`);
 	}
 
 	protected override createMouseController(options: IListOptions<IDiffElementViewModelBase>): MouseController<IDiffElementViewModelBase> {
+		consoleObservableLogger.debug(`>>> Entering createMouseController(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createMouseController(options=${options})`);
 		return new NotebookMouseController(this);
 	}
 
 	getCellViewScrollTop(element: IDiffElementViewModelBase): number {
 		const index = this.indexOf(element);
 		// if (index === undefined || index < 0 || index >= this.length) {
+		consoleObservableLogger.debug(`>>> Entering getCellViewScrollTop(element=${element})`);
 		// 	this._getViewIndexUpperBound(element);
 		// 	throw new ListError(this.listUser, `Invalid index ${index}`);
 		// }
 
+		consoleObservableLogger.debug(`<<< Exiting getCellViewScrollTop(element=${element})`);
 		return this.view.elementTop(index);
 	}
 
 	getScrollHeight() {
+		consoleObservableLogger.debug('>>> Entering getScrollHeight()');
+		consoleObservableLogger.debug('<<< Exiting getScrollHeight()');
 		return this.view.scrollHeight;
 	}
 
 	triggerScrollFromMouseWheelEvent(browserEvent: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering triggerScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 		this.view.delegateScrollFromMouseWheelEvent(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting triggerScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 	}
 
 	delegateVerticalScrollbarPointerDown(browserEvent: PointerEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 		this.view.delegateVerticalScrollbarPointerDown(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		super.splice(0, this.length);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 
 	updateElementHeight2(element: IDiffElementViewModelBase, size: number) {
+		consoleObservableLogger.debug(`>>> Entering updateElementHeight2(element=${element},size=${size})`);
 		const viewIndex = this.indexOf(element);
 		const focused = this.getFocus();
+		consoleObservableLogger.debug(`updateElementHeight2(element=${element},size=${size}): viewIndex → ${viewIndex}`);
+		consoleObservableLogger.debug(`updateElementHeight2(element=${element},size=${size}): focused → ${focused}`);
 
 		this.view.updateElementHeight(viewIndex, size, focused.length ? focused[0] : null);
+		consoleObservableLogger.debug(`<<< Exiting updateElementHeight2(element=${element},size=${size})`);
 	}
 
 	override style(styles: IListStyles) {
+		consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 		const selectorSuffix = this.view.domId;
 		if (!this.styleElement) {
 			this.styleElement = domStylesheets.createStyleSheet(this.view.domNode);
@@ -542,7 +583,9 @@ export class NotebookTextDiffList extends WorkbenchList<IDiffElementViewModelBas
 		}
 
 		if (styles.listHoverForeground) {
+			consoleObservableLogger.debug('>>> Entering not()');
 			content.push(`.monaco-list${suffix} > div.monaco-scrollable-element > .monaco-list-rows > .monaco-list-row:hover:not(.selected):not(.focused) { color:  ${styles.listHoverForeground}; }`);
+			consoleObservableLogger.debug('<<< Exiting not()');
 		}
 
 		if (styles.listSelectionOutline) {
@@ -573,14 +616,17 @@ export class NotebookTextDiffList extends WorkbenchList<IDiffElementViewModelBas
 		}
 
 		const newStyles = content.join('\n');
+		consoleObservableLogger.debug(`style(styles=${styles}): newStyles → ${newStyles}`);
 		if (newStyles !== this.styleElement.textContent) {
 			this.styleElement.textContent = newStyles;
+			consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 		}
 	}
 }
 
 
 function buildDiffEditorWidget(instantiationService: IInstantiationService, notebookEditor: INotebookTextDiffEditor, sourceContainer: HTMLElement, options: IDiffEditorConstructionOptions = {}) {
+	consoleObservableLogger.debug(`>>> Entering buildDiffEditorWidget(instantiationService=${instantiationService},notebookEditor=${notebookEditor},sourceContainer=${sourceContainer},options=${options})`);
 	const editorContainer = DOM.append(sourceContainer, DOM.$('.editor-container'));
 
 	const editor = instantiationService.createInstance(DiffEditorWidget, editorContainer, {
@@ -601,6 +647,7 @@ function buildDiffEditorWidget(instantiationService: IInstantiationService, note
 		modifiedEditor: getOptimizedNestedCodeEditorWidgetOptions()
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting buildDiffEditorWidget(instantiationService=${instantiationService},notebookEditor=${notebookEditor},sourceContainer=${sourceContainer},options=${options})`);
 	return {
 		editor,
 		editorContainer

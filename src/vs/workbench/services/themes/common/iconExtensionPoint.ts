@@ -9,6 +9,7 @@ import { IIconRegistry, Extensions as IconRegistryExtensions } from '../../../..
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
 import { extname, posix } from '../../../../base/common/path.js';
 
@@ -73,6 +74,7 @@ const iconConfigurationExtPoint = ExtensionsRegistry.registerExtensionPoint<IIco
 export class IconExtensionPoint {
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		iconConfigurationExtPoint.setHandler((extensions, delta) => {
 			for (const extension of delta.added) {
 				const extensionValue = <IIconExtensionPoint>extension.value;
@@ -98,6 +100,7 @@ export class IconExtensionPoint {
 						iconRegistry.registerIcon(id, { id: defaultIcon }, iconContribution.description);
 					} else if (typeof defaultIcon === 'object' && typeof defaultIcon.fontPath === 'string' && typeof defaultIcon.fontCharacter === 'string') {
 						const fileExt = extname(defaultIcon.fontPath).substring(1);
+						consoleObservableLogger.debug(`constructor(): fileExt → ${fileExt}`);
 						const format = formatMap[fileExt];
 						if (!format) {
 							collector.warn(nls.localize('invalid.icons.default.fontPath.extension', "Expected `contributes.icons.default.fontPath` to have file extension 'woff', woff2' or 'ttf', is '{0}'.", fileExt));
@@ -105,8 +108,11 @@ export class IconExtensionPoint {
 						}
 						const extensionLocation = extension.description.extensionLocation;
 						const iconFontLocation = resources.joinPath(extensionLocation, defaultIcon.fontPath);
+						consoleObservableLogger.debug(`constructor(): iconFontLocation → ${iconFontLocation}`);
 						const fontId = getFontId(extension.description, defaultIcon.fontPath);
+						consoleObservableLogger.debug(`constructor(): fontId → ${fontId}`);
 						const definition = iconRegistry.registerIconFont(fontId, { src: [{ location: iconFontLocation, format }] });
+						consoleObservableLogger.debug(`constructor(): definition → ${definition}`);
 						if (!resources.isEqualOrParent(iconFontLocation, extensionLocation)) {
 							collector.warn(nls.localize('invalid.icons.default.fontPath.path', "Expected `contributes.icons.default.fontPath` ({0}) to be included inside extension's folder ({0}).", iconFontLocation.path, extensionLocation.path));
 							return;
@@ -127,6 +133,7 @@ export class IconExtensionPoint {
 				const extensionValue = <IIconExtensionPoint>extension.value;
 				for (const id in extensionValue) {
 					iconRegistry.deregisterIcon(id);
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 			}
 		});
@@ -140,5 +147,7 @@ const formatMap: Record<string, string> = {
 };
 
 function getFontId(description: IExtensionDescription, fontPath: string) {
+	consoleObservableLogger.debug(`>>> Entering getFontId(description=${description},fontPath=${fontPath})`);
+	consoleObservableLogger.debug(`<<< Exiting getFontId(description=${description},fontPath=${fontPath})`);
 	return posix.join(description.identifier.value, fontPath);
 }

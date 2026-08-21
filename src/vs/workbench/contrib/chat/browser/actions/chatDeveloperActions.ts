@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ import { StateComponents } from '../../../../../platform/agentHost/common/state/
 
 function uriReplacer(_key: string, value: unknown): unknown {
 	if (URI.isUri(value)) {
+		consoleObservableLogger.debug(`>>> Entering uriReplacer(_key=${_key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting uriReplacer(_key=${_key},value=${value})`);
 		return value.toString();
 	}
 
@@ -39,6 +42,7 @@ function uriReplacer(_key: string, value: unknown): unknown {
 }
 
 export function registerChatDeveloperActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatDeveloperActions()');
 	registerAction2(LogChatInputHistoryAction);
 	registerAction2(LogChatIndexAction);
 	registerAction2(InspectChatModelAction);
@@ -47,17 +51,25 @@ export function registerChatDeveloperActions() {
 	registerAction2(ClearRecentlyUsedLanguageModelsAction);
 	registerAction2(ResetChatPermissionWarningDialogsAction);
 	registerAction2(OpenCopilotCliStateFileAction);
+	consoleObservableLogger.debug('<<< Exiting registerChatDeveloperActions()');
 }
 
 function formatChatModelReferenceInspection(accessor: ServicesAccessor): string {
 	const chatService = accessor.get(IChatService);
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): chatService → ${chatService}`);
 	const agentSessionsService = accessor.get(IAgentSessionsService);
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): agentSessionsService → ${agentSessionsService}`);
 	const debugInfo = chatService.getChatModelReferenceDebugInfo();
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): debugInfo → ${debugInfo}`);
 	const referencedModels = debugInfo.models.filter(model => model.referenceCount > 0);
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): referencedModels → ${referencedModels}`);
 	const pendingEditModels = debugInfo.models.filter(model => model.hasPendingEdits);
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): pendingEditModels → ${pendingEditModels}`);
 	const pendingDisposalModels = debugInfo.models.filter(model => model.pendingDisposal);
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): pendingDisposalModels → ${pendingDisposalModels}`);
 
 	let output = '# Chat Model References\n\n';
+	consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): output → ${output}`);
 	output += `- Live models: ${debugInfo.totalModels}\n`;
 	output += `- Live references: ${debugInfo.totalReferences}\n`;
 	output += `- Models with active references: ${referencedModels.length}\n`;
@@ -66,15 +78,21 @@ function formatChatModelReferenceInspection(accessor: ServicesAccessor): string 
 	output += 'Created by shows who loaded or created the model. Holders shows who currently keeps the model alive.\n\n';
 
 	if (!debugInfo.models.length) {
+		consoleObservableLogger.debug(`>>> Entering formatChatModelReferenceInspection(accessor=${accessor})`);
 		output += 'No live chat models.\n';
+		consoleObservableLogger.debug(`<<< Exiting formatChatModelReferenceInspection(accessor=${accessor})`);
 		return output;
 	}
 
 	for (const model of debugInfo.models) {
 		const liveModel = chatService.getSession(model.sessionResource);
+		consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): liveModel → ${liveModel}`);
 		const agentSession = agentSessionsService.getSession(model.sessionResource);
+		consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): agentSession → ${agentSession}`);
 		const archived = agentSession ? agentSession.isArchived() : 'unknown';
+		consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): archived → ${archived}`);
 		const age = liveModel ? fromNow(liveModel.timing.created, true, true, true) : 'unknown';
+		consoleObservableLogger.debug(`formatChatModelReferenceInspection(accessor=${accessor}): age → ${age}`);
 
 		output += `## ${model.title || '(untitled)'}\n\n`;
 		output += `- Session: ${model.sessionResource.toString()}\n`;
@@ -115,11 +133,15 @@ class LogChatInputHistoryAction extends Action2 {
 			f1: true,
 			precondition: ChatContextKeys.enabled
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatWidgetService → ${chatWidgetService}`);
 		chatWidgetService.lastFocusedWidget?.logInputHistory();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -139,6 +161,7 @@ class LogChatIndexAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const chatService = accessor.get(IChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatService → ${chatService}`);
 		chatService.logChatIndex();
 	}
 }
@@ -160,7 +183,9 @@ class InspectChatModelAction extends Action2 {
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const widget = chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widget → ${widget}`);
 
 		if (!widget?.viewModel) {
 			return;
@@ -168,9 +193,11 @@ class InspectChatModelAction extends Action2 {
 
 		const model = widget.viewModel.model;
 		const modelData = model.toJSON();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modelData → ${modelData}`);
 
 		// Build markdown output with latest response at the top
 		let output = '# Chat Model Inspection\n\n';
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): output → ${output}`);
 
 		// Show latest response first if it exists
 		const requests = modelData.requests;
@@ -194,6 +221,8 @@ class InspectChatModelAction extends Action2 {
 				pinned: true
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -213,6 +242,7 @@ class InspectChatModelReferencesAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const editorService = accessor.get(IEditorService);
 
 		await editorService.openEditor({
@@ -233,11 +263,14 @@ function subscriptionKindLabel(kind: StateComponents): string {
 		case StateComponents.Terminal: return 'terminal';
 		case StateComponents.Changeset: return 'changeset';
 		default: return `unknown(${kind})`;
+		consoleObservableLogger.debug(`<<< Exiting subscriptionKindLabel(kind=${kind})`);
 	}
 }
 
 /** Escape a value so it is safe to embed in a markdown table cell. */
 function escapeMarkdownTableCell(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering escapeMarkdownTableCell(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting escapeMarkdownTableCell(value=${value})`);
 	return value.replace(/\r?\n/g, '<br>').replace(/\|/g, '\\|');
 }
 
@@ -246,7 +279,9 @@ function formatConnectionSubscriptions(label: string, details: string, connectio
 	output += `- ${details}\n`;
 
 	if (!connection) {
+		consoleObservableLogger.debug(`>>> Entering formatConnectionSubscriptions(label=${label},details=${details},connection=${connection})`);
 		output += '- Not connected.\n\n';
+		consoleObservableLogger.debug(`<<< Exiting formatConnectionSubscriptions(label=${label},details=${details},connection=${connection})`);
 		return output;
 	}
 
@@ -257,14 +292,17 @@ function formatConnectionSubscriptions(label: string, details: string, connectio
 		output += `- Root state: error (${root.message})\n`;
 	} else {
 		const agents = root.agents?.map(a => a.displayName).join(', ') || 'none';
+		consoleObservableLogger.debug(`formatConnectionSubscriptions(label=${label},details=${details},connection=${connection}): agents → ${agents}`);
 		output += `- Root state: agents=[${agents}], activeSessions=${root.activeSessions ?? 0}, terminals=${root.terminals?.length ?? 0}\n`;
 	}
 
 	const subscriptions = connection.getActiveSubscriptions();
+	consoleObservableLogger.debug(`formatConnectionSubscriptions(label=${label},details=${details},connection=${connection}): subscriptions → ${subscriptions}`);
 	output += `- Active subscriptions: ${subscriptions.length}\n\n`;
 
 	if (subscriptions.length) {
 		const sorted = [...subscriptions].sort((a, b) => a.resource.toString().localeCompare(b.resource.toString()));
+		consoleObservableLogger.debug(`formatConnectionSubscriptions(label=${label},details=${details},connection=${connection}): sorted → ${sorted}`);
 		output += '| Resource | Kind | Refs | Holders | Status |\n';
 		output += '| --- | --- | --- | --- | --- |\n';
 		for (const subscription of sorted) {
@@ -288,20 +326,27 @@ function formatConnectionSubscriptions(label: string, details: string, connectio
 
 function formatAgentHostSubscriptionsInspection(accessor: ServicesAccessor): string {
 	const connectionsService = accessor.get(IAgentHostConnectionsService);
+	consoleObservableLogger.debug(`formatAgentHostSubscriptionsInspection(accessor=${accessor}): connectionsService → ${connectionsService}`);
 
 	const connections = connectionsService.connections;
+	consoleObservableLogger.debug(`formatAgentHostSubscriptionsInspection(accessor=${accessor}): connections → ${connections}`);
 	const remoteCount = connections.filter(c => !c.isAmbient).length;
+	consoleObservableLogger.debug(`formatAgentHostSubscriptionsInspection(accessor=${accessor}): remoteCount → ${remoteCount}`);
 
 	let output = '# Agent Host Subscriptions\n\n';
+	consoleObservableLogger.debug(`formatAgentHostSubscriptionsInspection(accessor=${accessor}): output → ${output}`);
 	output += `- Connections: ${connections.length} (1 ambient, ${remoteCount} remote)\n`;
 	output += 'Lists every resource each connected agent host is currently subscribed to. The always-live root state is summarized separately from the per-resource subscription table.\n\n';
 
 	for (const info of connections) {
+		consoleObservableLogger.debug(`>>> Entering formatAgentHostSubscriptionsInspection(accessor=${accessor})`);
 		const heading = info.isAmbient ? 'Ambient agent host' : `Remote: ${info.name}`;
 		const details = [
 			...(info.address ? [`address: ${info.address}`] : []),
 			`clientId: ${info.connection?.clientId || '(none)'}`,
 		].join(' · ');
+		consoleObservableLogger.debug(`formatAgentHostSubscriptionsInspection(accessor=${accessor}): heading → ${heading}`);
+		consoleObservableLogger.debug(`<<< Exiting formatAgentHostSubscriptionsInspection(accessor=${accessor})`);
 		output += formatConnectionSubscriptions(heading, details, info.connection);
 	}
 
@@ -370,6 +415,7 @@ class ResetChatPermissionWarningDialogsAction extends Action2 {
 
 	override run(accessor: ServicesAccessor): void {
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		storageService.remove(AUTOPILOT_DONT_SHOW_AGAIN_KEY, StorageScope.PROFILE);
 		storageService.remove(AUTO_APPROVE_DONT_SHOW_AGAIN_KEY, StorageScope.PROFILE);
 		resetShownWarnings();

@@ -16,6 +16,7 @@ import { Range } from '../../../common/core/range.js';
 import { IEditorContribution } from '../../../common/editorCommon.js';
 import { ITextModel } from '../../../common/model.js';
 import * as languages from '../../../common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextModelService } from '../../../common/services/resolverService.js';
 import { SnippetParser } from '../../snippet/browser/snippetParser.js';
 import { localize } from '../../../../nls.js';
@@ -83,6 +84,7 @@ export class CompletionItem {
 		readonly container: languages.CompletionList,
 		readonly provider: languages.CompletionItemProvider,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(position=${position},completion=${completion},container=${container},provider=${provider})`);
 		this.textLabel = typeof completion.label === 'string'
 			? completion.label
 			: completion.label?.label;
@@ -93,6 +95,7 @@ export class CompletionItem {
 		// validate label
 		this.isInvalid = !this.textLabel;
 
+		consoleObservableLogger.debug(`constructor(position=${position},completion=${completion},container=${container},provider=${provider}): this.isInvalid → ${this.isInvalid}`);
 		this.sortTextLow = completion.sortText && completion.sortText.toLowerCase();
 		this.filterTextLow = completion.filterText && completion.filterText.toLowerCase();
 
@@ -100,6 +103,7 @@ export class CompletionItem {
 
 		// normalize ranges
 		if (Range.isIRange(completion.range)) {
+			consoleObservableLogger.debug(`constructor(position=${position},completion=${completion},container=${container},provider=${provider}): this.extensionId → ${this.extensionId}`);
 			this.editStart = new Position(completion.range.startLineNumber, completion.range.startColumn);
 			this.editInsertEnd = new Position(completion.range.endLineNumber, completion.range.endColumn);
 			this.editReplaceEnd = new Position(completion.range.endLineNumber, completion.range.endColumn);
@@ -124,6 +128,7 @@ export class CompletionItem {
 		if (typeof provider.resolveCompletionItem !== 'function') {
 			this._resolveCache = Promise.resolve();
 			this._resolveDuration = 0;
+			consoleObservableLogger.debug(`constructor(position=${position},completion=${completion},container=${container},provider=${provider}): this._resolveDuration → ${this._resolveDuration}`);
 		}
 	}
 
@@ -182,12 +187,16 @@ export class CompletionOptions {
 let _snippetSuggestSupport: languages.CompletionItemProvider | undefined;
 
 export function getSnippetSuggestSupport(): languages.CompletionItemProvider | undefined {
+	consoleObservableLogger.debug('>>> Entering getSnippetSuggestSupport()');
+	consoleObservableLogger.debug('<<< Exiting getSnippetSuggestSupport()');
 	return _snippetSuggestSupport;
 }
 
 export function setSnippetSuggestSupport(support: languages.CompletionItemProvider | undefined): languages.CompletionItemProvider | undefined {
+	consoleObservableLogger.debug(`>>> Entering setSnippetSuggestSupport(support=${support})`);
 	const old = _snippetSuggestSupport;
 	_snippetSuggestSupport = support;
+	consoleObservableLogger.debug(`setSnippetSuggestSupport(support=${support}): _snippetSuggestSupport → ${_snippetSuggestSupport}`);
 	return old;
 }
 
@@ -233,6 +242,7 @@ export async function provideSuggestionItems(
 	let needsClipboard = false;
 
 	const onCompletionList = (provider: languages.CompletionItemProvider, container: languages.CompletionList | null | undefined, sw: StopWatch): boolean => {
+		consoleObservableLogger.debug(`>>> Entering onCompletionList(provider=${provider},container=${container},sw=${sw})`);
 		let didAddResult = false;
 		if (!container) {
 			return didAddResult;
@@ -246,6 +256,7 @@ export async function provideSuggestionItems(
 				// fill in default range when missing
 				if (!suggestion.range) {
 					suggestion.range = defaultRange;
+					consoleObservableLogger.debug(`onCompletionList(provider=${provider},container=${container},sw=${sw}): suggestion.range → ${suggestion.range}`);
 				}
 				// fill in default sortText when missing
 				if (!suggestion.sortText) {
@@ -264,6 +275,7 @@ export async function provideSuggestionItems(
 		durations.push({
 			providerName: provider._debugDisplayName ?? 'unknown_provider', elapsedProvider: container.duration ?? -1, elapsedOverall: sw.elapsed()
 		});
+		consoleObservableLogger.debug(`onCompletionList(provider=${provider},container=${container},sw=${sw}): didAddResult → ${didAddResult}`);
 		return didAddResult;
 	};
 
@@ -339,10 +351,12 @@ export async function provideSuggestionItems(
 function defaultComparator(a: CompletionItem, b: CompletionItem): number {
 	// check with 'sortText'
 	if (a.sortTextLow && b.sortTextLow) {
+		consoleObservableLogger.debug(`>>> Entering defaultComparator(a=${a},b=${b})`);
 		if (a.sortTextLow < b.sortTextLow) {
 			return -1;
 		} else if (a.sortTextLow > b.sortTextLow) {
 			return 1;
+		consoleObservableLogger.debug(`<<< Exiting defaultComparator(a=${a},b=${b})`);
 		}
 	}
 	// check with 'label'
@@ -357,10 +371,12 @@ function defaultComparator(a: CompletionItem, b: CompletionItem): number {
 
 function snippetUpComparator(a: CompletionItem, b: CompletionItem): number {
 	if (a.completion.kind !== b.completion.kind) {
+		consoleObservableLogger.debug(`>>> Entering snippetUpComparator(a=${a},b=${b})`);
 		if (a.completion.kind === languages.CompletionItemKind.Snippet) {
 			return -1;
 		} else if (b.completion.kind === languages.CompletionItemKind.Snippet) {
 			return 1;
+		consoleObservableLogger.debug(`<<< Exiting snippetUpComparator(a=${a},b=${b})`);
 		}
 	}
 	return defaultComparator(a, b);
@@ -368,10 +384,12 @@ function snippetUpComparator(a: CompletionItem, b: CompletionItem): number {
 
 function snippetDownComparator(a: CompletionItem, b: CompletionItem): number {
 	if (a.completion.kind !== b.completion.kind) {
+		consoleObservableLogger.debug(`>>> Entering snippetDownComparator(a=${a},b=${b})`);
 		if (a.completion.kind === languages.CompletionItemKind.Snippet) {
 			return 1;
 		} else if (b.completion.kind === languages.CompletionItemKind.Snippet) {
 			return -1;
+		consoleObservableLogger.debug(`<<< Exiting snippetDownComparator(a=${a},b=${b})`);
 		}
 	}
 	return defaultComparator(a, b);
@@ -432,9 +450,11 @@ interface SuggestController extends IEditorContribution {
 }
 
 export function showSimpleSuggestions(editor: ICodeEditor, provider: languages.CompletionItemProvider) {
+	consoleObservableLogger.debug(`>>> Entering showSimpleSuggestions(editor=${editor},provider=${provider})`);
 	editor.getContribution<SuggestController>('editor.contrib.suggestController')?.triggerSuggest(
 		new Set<languages.CompletionItemProvider>().add(provider), undefined, true
 	);
+	consoleObservableLogger.debug(`<<< Exiting showSimpleSuggestions(editor=${editor},provider=${provider})`);
 }
 
 export interface ISuggestItemPreselector {
@@ -454,10 +474,14 @@ export interface ISuggestItemPreselector {
 export abstract class QuickSuggestionsOptions {
 
 	static isAllOff(config: InternalQuickSuggestionsOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAllOff(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting isAllOff(config=${config})`);
 		return config.other === 'off' && config.comments === 'off' && config.strings === 'off';
 	}
 
 	static isAllOn(config: InternalQuickSuggestionsOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAllOn(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting isAllOn(config=${config})`);
 		return config.other === 'on' && config.comments === 'on' && config.strings === 'on';
 	}
 

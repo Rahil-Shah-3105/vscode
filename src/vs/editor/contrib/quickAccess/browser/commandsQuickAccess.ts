@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ export abstract class AbstractEditorCommandsQuickAccessProvider extends Abstract
 	protected getCodeEditorCommandPicks(): ICommandQuickPick[] {
 		const activeTextEditorControl = this.activeTextEditorControl;
 		if (!activeTextEditorControl) {
+			consoleObservableLogger.debug('>>> Entering getCodeEditorCommandPicks()');
+			consoleObservableLogger.debug('<<< Exiting getCodeEditorCommandPicks()');
 			return [];
 		}
 

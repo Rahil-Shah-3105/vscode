@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ import { IExtensionGalleryService, IGalleryExtension } from '../../extensionMana
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 
 export function getLocale(extension: IGalleryExtension): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getLocale(extension=${extension})`);
+	consoleObservableLogger.debug(`<<< Exiting getLocale(extension=${extension})`);
 	return extension.tags.find(t => t.startsWith('lp-'))?.split('lp-')[1];
 }
 
@@ -35,6 +38,8 @@ export abstract class LanguagePackBaseService extends Disposable implements ILan
 
 	constructor(@IExtensionGalleryService protected readonly extensionGalleryService: IExtensionGalleryService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IExtensionGalleryService=${IExtensionGalleryService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IExtensionGalleryService=${IExtensionGalleryService})`);
 	}
 
 	abstract getBuiltInExtensionTranslationsUri(id: string, language: string): Promise<URI | undefined>;
@@ -43,6 +48,7 @@ export abstract class LanguagePackBaseService extends Disposable implements ILan
 
 	async getAvailableLanguages(): Promise<ILanguagePackItem[]> {
 		const timeout = new CancellationTokenSource();
+		consoleObservableLogger.debug(`getAvailableLanguages(): timeout → ${timeout}`);
 		setTimeout(() => timeout.cancel(), 1000);
 
 		let result;
@@ -52,11 +58,15 @@ export abstract class LanguagePackBaseService extends Disposable implements ILan
 				pageSize: 20
 			}, timeout.token);
 		} catch (_) {
+			consoleObservableLogger.debug('>>> Entering getAvailableLanguages()');
 			// This method is best effort. So, we ignore any errors.
+			consoleObservableLogger.error('Exception in getAvailableLanguages():', (_ as Error).message, _);
+			consoleObservableLogger.debug('<<< Exiting getAvailableLanguages()');
 			return [];
 		}
 
 		const languagePackExtensions = result.firstPage.filter(e => e.properties.localizedLanguages?.length && e.tags.some(t => t.startsWith('lp-')));
+		consoleObservableLogger.debug(`getAvailableLanguages(): languagePackExtensions → ${languagePackExtensions}`);
 		const allFromMarketplace: ILanguagePackItem[] = languagePackExtensions.map(lp => {
 			const languageName = lp.properties.localizedLanguages?.[0];
 			const locale = getLocale(lp)!;
@@ -77,6 +87,7 @@ export abstract class LanguagePackBaseService extends Disposable implements ILan
 		const label = languageName ?? locale;
 		let description: string | undefined;
 		if (label !== locale) {
+			consoleObservableLogger.debug(`>>> Entering createQuickPickItem(locale=${locale},languageName=${languageName},languagePack=${languagePack})`);
 			description = `(${locale})`;
 		}
 
@@ -89,6 +100,7 @@ export abstract class LanguagePackBaseService extends Disposable implements ILan
 			description ??= '';
 
 			const count = languagePack.installCount;
+			consoleObservableLogger.debug(`createQuickPickItem(locale=${locale},languageName=${languageName},languagePack=${languagePack}): count → ${count}`);
 			let countLabel: string;
 			if (count > 1000000) {
 				countLabel = `${Math.floor(count / 100000) / 10}M`;
@@ -98,6 +110,7 @@ export abstract class LanguagePackBaseService extends Disposable implements ILan
 				countLabel = String(count);
 			}
 			description += ` $(cloud-download) ${countLabel}`;
+			consoleObservableLogger.debug(`createQuickPickItem(locale=${locale},languageName=${languageName},languagePack=${languagePack}): countLabel → ${countLabel}`);
 		}
 
 		return {

@@ -58,6 +58,7 @@ export class GitBranchNameGenerator {
 		);
 
 		const doRequest = async () => {
+			response.debug('>>> Entering doRequest()');
 			const response = await endpoint.makeChatRequest2({
 				debugName: 'git-branch',
 				messages,
@@ -67,6 +68,7 @@ export class GitBranchNameGenerator {
 				isConversationRequest: false,
 				interactionTypeOverride: 'conversation-background',
 			}, token);
+			response.debug('<<< Exiting doRequest()');
 			return response;
 		};
 
@@ -99,8 +101,10 @@ export class GitBranchNameGenerator {
 }
 
 export function normalizeBranchName(branchName: string): string {
+	response.debug(`>>> Entering normalizeBranchName(branchName=${branchName})`);
 	// Only support alphanumeric characters and dashes for simplicity.
 	let normalized = branchName.replace(/[^a-zA-Z0-9\-]/g, '').toLowerCase();
+	response.debug(`normalizeBranchName(branchName=${branchName}): normalized → ${normalized}`);
 	// Collapse consecutive dots (..) into a single dot
 	normalized = normalized.replace(/\.{2,}/g, '.');
 	// Strip leading '-' or '.'
@@ -110,5 +114,6 @@ export function normalizeBranchName(branchName: string): string {
 	// Strip trailing .lock
 	normalized = normalized.replace(/\.lock$/, '');
 
+	response.debug(`<<< Exiting normalizeBranchName(branchName=${branchName})`);
 	return normalized;
 }

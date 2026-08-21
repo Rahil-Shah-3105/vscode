@@ -7,6 +7,7 @@ import { Schemas } from '../common/network.js';
 import { reset } from './dom.js';
 // eslint-disable-next-line no-restricted-imports
 import dompurify, * as DomPurifyTypes from './dompurify/dompurify.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * List of safe, non-input html tags.
@@ -112,11 +113,15 @@ interface AllowedLinksConfig {
 
 function validateLink(value: string, allowedProtocols: AllowedLinksConfig): boolean {
 	if (allowedProtocols.override === '*') {
+		consoleObservableLogger.debug(`>>> Entering validateLink(value=${value},allowedProtocols=${allowedProtocols})`);
+		consoleObservableLogger.error(`Exception in validateLink(value=${value},allowedProtocols=${allowedProtocols}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting validateLink(value=${value},allowedProtocols=${allowedProtocols})`);
 		return true; // allow all protocols
 	}
 
 	try {
 		const url = new URL(value, fakeRelativeUrlProtocol + '://');
+		consoleObservableLogger.debug(`validateLink(value=${value},allowedProtocols=${allowedProtocols}): url → ${url}`);
 		if (allowedProtocols.override.includes(url.protocol.replace(/:$/, ''))) {
 			return true;
 		}
@@ -139,6 +144,7 @@ function validateLink(value: string, allowedProtocols: AllowedLinksConfig): bool
  * attributes are valid.
  */
 function hookDomPurifyHrefAndSrcSanitizer(allowedLinkProtocols: AllowedLinksConfig, allowedMediaProtocols: AllowedLinksConfig) {
+	consoleObservableLogger.debug(`>>> Entering hookDomPurifyHrefAndSrcSanitizer(allowedLinkProtocols=${allowedLinkProtocols},allowedMediaProtocols=${allowedMediaProtocols})`);
 	dompurify.addHook('afterSanitizeAttributes', (node) => {
 		// check all href/src attributes for validity
 		for (const attr of ['href', 'src']) {
@@ -151,6 +157,7 @@ function hookDomPurifyHrefAndSrcSanitizer(allowedLinkProtocols: AllowedLinksConf
 				} else { // 'src'
 					if (!validateLink(attrValue, allowedMediaProtocols)) {
 						node.removeAttribute(attr);
+						consoleObservableLogger.debug(`<<< Exiting hookDomPurifyHrefAndSrcSanitizer(allowedLinkProtocols=${allowedLinkProtocols},allowedMediaProtocols=${allowedMediaProtocols})`);
 					}
 				}
 			}
@@ -236,6 +243,8 @@ const defaultDomPurifyConfig = Object.freeze({
  * @returns A sanitized string of html.
  */
 export function sanitizeHtml(untrusted: string, config?: DomSanitizerConfig): TrustedHTML {
+	consoleObservableLogger.debug(`>>> Entering sanitizeHtml(untrusted=${untrusted},config=${config})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizeHtml(untrusted=${untrusted},config=${config})`);
 	return doSanitizeHtml(untrusted, config, 'trusted');
 }
 
@@ -246,12 +255,15 @@ function doSanitizeHtml(untrusted: string, config: DomSanitizerConfig | undefine
 		const resolvedConfig: DomPurifyTypes.Config = { ...defaultDomPurifyConfig };
 
 		if (config?.allowedTags) {
+			consoleObservableLogger.debug(`>>> Entering doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType})`);
 			if (config.allowedTags.override) {
 				resolvedConfig.ALLOWED_TAGS = [...config.allowedTags.override];
+				consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): resolvedConfig.ALLOWED_TAGS → ${resolvedConfig.ALLOWED_TAGS}`);
 			}
 
 			if (config.allowedTags.augment) {
 				resolvedConfig.ALLOWED_TAGS = [...(resolvedConfig.ALLOWED_TAGS ?? []), ...config.allowedTags.augment];
+			consoleObservableLogger.debug(`<<< Exiting doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType})`);
 			}
 		}
 
@@ -268,6 +280,7 @@ function doSanitizeHtml(untrusted: string, config: DomSanitizerConfig | undefine
 
 		// All attr names are lower-case in the sanitizer hooks
 		resolvedAttributes = resolvedAttributes.map((attr): string | SanitizeAttributeRule => {
+			consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): resolvedAttributes → ${resolvedAttributes}`);
 			if (typeof attr === 'string') {
 				return attr.toLowerCase();
 			}
@@ -278,7 +291,9 @@ function doSanitizeHtml(untrusted: string, config: DomSanitizerConfig | undefine
 		});
 
 		const allowedAttrNames = new Set(resolvedAttributes.map(attr => typeof attr === 'string' ? attr : attr.attributeName));
+		consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): allowedAttrNames → ${allowedAttrNames}`);
 		const allowedAttrPredicates = new Map<string, SanitizeAttributeRule>();
+		consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): allowedAttrPredicates → ${allowedAttrPredicates}`);
 		for (const attr of resolvedAttributes) {
 			if (typeof attr === 'string') {
 				// New string attribute value clears previously set predicates
@@ -307,10 +322,14 @@ function doSanitizeHtml(untrusted: string, config: DomSanitizerConfig | undefine
 		if (allowedAttrPredicates.size) {
 			dompurify.addHook('uponSanitizeAttribute', (node, e) => {
 				const predicate = allowedAttrPredicates.get(e.attrName);
+				consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): predicate → ${predicate}`);
 				if (predicate) {
 					const result = predicate.shouldKeep(node, e);
+					consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): result → ${result}`);
 					if (typeof result === 'string') {
 						e.keepAttr = true;
+						consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): e.keepAttr → ${e.keepAttr}`);
+						consoleObservableLogger.debug(`doSanitizeHtml(untrusted=${untrusted},config=${config},outputType=${outputType}): e.attrValue → ${e.attrValue}`);
 						e.attrValue = result;
 					} else {
 						e.keepAttr = result;
@@ -340,8 +359,10 @@ function doSanitizeHtml(untrusted: string, config: DomSanitizerConfig | undefine
 const selfClosingTags = ['area', 'base', 'br', 'col', 'command', 'embed', 'hr', 'img', 'input', 'keygen', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
 
 const replaceWithPlainTextHook: DomPurifyTypes.UponSanitizeElementHook = (node, data, _config) => {
+	consoleObservableLogger.debug(`>>> Entering replaceWithPlainTextHook(node=${node},data=${data},_config=${_config})`);
 	if (!data.allowedTags[data.tagName] && data.tagName !== 'body') {
 		const replacement = convertTagToPlaintext(node);
+		consoleObservableLogger.debug(`replaceWithPlainTextHook(node=${node},data=${data},_config=${_config}): replacement → ${replacement}`);
 		if (replacement) {
 			if (node.nodeType === Node.COMMENT_NODE) {
 				// Workaround for https://github.com/cure53/DOMPurify/issues/1005
@@ -350,6 +371,7 @@ const replaceWithPlainTextHook: DomPurifyTypes.UponSanitizeElementHook = (node, 
 				node.parentElement?.insertBefore(replacement, node);
 			} else {
 				node.parentElement?.replaceChild(replacement, node);
+				consoleObservableLogger.debug(`<<< Exiting replaceWithPlainTextHook(node=${node},data=${data},_config=${_config})`);
 			}
 		}
 	}
@@ -357,6 +379,8 @@ const replaceWithPlainTextHook: DomPurifyTypes.UponSanitizeElementHook = (node, 
 
 export function convertTagToPlaintext(node: Node): DocumentFragment | undefined {
 	if (!node.ownerDocument) {
+		consoleObservableLogger.debug(`>>> Entering convertTagToPlaintext(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting convertTagToPlaintext(node=${node})`);
 		return;
 	}
 
@@ -366,7 +390,9 @@ export function convertTagToPlaintext(node: Node): DocumentFragment | undefined 
 		startTagText = `<!--${node.textContent}-->`;
 	} else if (node instanceof Element) {
 		const tagName = node.tagName.toLowerCase();
+		consoleObservableLogger.debug(`convertTagToPlaintext(node=${node}): tagName → ${tagName}`);
 		const isSelfClosing = selfClosingTags.includes(tagName);
+		consoleObservableLogger.debug(`convertTagToPlaintext(node=${node}): isSelfClosing → ${isSelfClosing}`);
 		const attrString = node.attributes.length ?
 			' ' + Array.from(node.attributes)
 				.map(attr => `${attr.name}="${attr.value}"`)
@@ -381,13 +407,16 @@ export function convertTagToPlaintext(node: Node): DocumentFragment | undefined 
 	}
 
 	const fragment = document.createDocumentFragment();
+	consoleObservableLogger.debug(`convertTagToPlaintext(node=${node}): fragment → ${fragment}`);
 	const textNode = node.ownerDocument.createTextNode(startTagText);
+	consoleObservableLogger.debug(`convertTagToPlaintext(node=${node}): textNode → ${textNode}`);
 	fragment.appendChild(textNode);
 	while (node.firstChild) {
 		fragment.appendChild(node.firstChild);
 	}
 
 	const endTagTextNode = endTagText ? node.ownerDocument.createTextNode(endTagText) : undefined;
+	consoleObservableLogger.debug(`convertTagToPlaintext(node=${node}): endTagTextNode → ${endTagTextNode}`);
 	if (endTagTextNode) {
 		fragment.appendChild(endTagTextNode);
 	}
@@ -399,6 +428,9 @@ export function convertTagToPlaintext(node: Node): DocumentFragment | undefined 
  * Sanitizes the given `value` and reset the given `node` with it.
  */
 export function safeSetInnerHtml(node: HTMLElement, untrusted: string, config?: DomSanitizerConfig): void {
+	consoleObservableLogger.debug(`>>> Entering safeSetInnerHtml(node=${node},untrusted=${untrusted},config=${config})`);
 	const fragment = doSanitizeHtml(untrusted, config, 'dom');
+	consoleObservableLogger.debug(`safeSetInnerHtml(node=${node},untrusted=${untrusted},config=${config}): fragment → ${fragment}`);
 	reset(node, fragment);
+	consoleObservableLogger.debug(`<<< Exiting safeSetInnerHtml(node=${node},untrusted=${untrusted},config=${config})`);
 }

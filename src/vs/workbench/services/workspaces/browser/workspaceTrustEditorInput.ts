@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,14 +32,20 @@ export class WorkspaceTrustEditorInput extends EditorInput {
 	});
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 		return super.matches(otherInput) || otherInput instanceof WorkspaceTrustEditorInput;
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('workspaceTrustEditorInputName', "Workspace Trust");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return WorkspaceTrustEditorIcon;
 	}
 }

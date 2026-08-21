@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import '../media/openInVSCode.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, append, EventHelper, EventLike } from '../../../base/browser/dom.js';
 import { getDefaultHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { BaseActionViewItem, IBaseActionViewItemOptions } from '../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -39,24 +40,31 @@ export class OpenInVSCodeTitleBarWidget extends BaseActionViewItem {
 		// Set quality attribute for distro icon selection. Only set when quality is
 		// known so that the CSS fallback icon is used in dev builds.
 		const quality = this.productService.quality;
+		consoleObservableLogger.debug(`render(container=${container}): quality → ${quality}`);
 		if (quality) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			container.setAttribute('data-product-quality', quality);
 		}
 
 		const label = this.action.label;
 		const hoverText = this.keybindingService.appendKeybinding(localize('openInVSCodeHover', "Open in VS Code Editor Window"), this.keybindingCommandId);
+		consoleObservableLogger.debug(`render(container=${container}): hoverText → ${hoverText}`);
 		container.setAttribute('aria-label', hoverText);
 		this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), container, hoverText));
 
 		const icon = append(container, $('span.open-in-vscode-titlebar-widget-icon'));
+		consoleObservableLogger.debug(`render(container=${container}): icon → ${icon}`);
 		icon.setAttribute('aria-hidden', 'true');
 
 		const labelEl = append(container, $('span.open-in-vscode-titlebar-widget-label'));
 		labelEl.textContent = label;
+		consoleObservableLogger.debug(`render(container=${container}): labelEl → ${labelEl}`);
 	}
 
 	override onClick(event: EventLike): void {
+		consoleObservableLogger.debug(`>>> Entering onClick(event=${event})`);
 		EventHelper.stop(event, true);
 		this.action.run();
+		consoleObservableLogger.debug(`<<< Exiting onClick(event=${event})`);
 	}
 }

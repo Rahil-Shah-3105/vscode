@@ -19,6 +19,7 @@ import type * as undiciType from 'undici-types';
 import type * as tlsType from 'tls';
 import { lookupKerberosAuthorization } from '../../../platform/request/node/requestService.js';
 import * as proxyAgent from '@vscode/proxy-agent';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const require = createRequire(import.meta.url);
 const http = require('http');
@@ -91,7 +92,9 @@ export function connectProxyResolver(
 				default: return never(level);
 			}
 			function never(level: never) {
+				consoleObservableLogger.debug(`>>> Entering never(level=${level})`);
 				extHostLogService.error('Unknown log level', level);
+				consoleObservableLogger.debug(`<<< Exiting never(level=${level})`);
 				return LogLevel.Debug;
 			}
 		},
@@ -162,16 +165,19 @@ const unsafeHeaders = [
 function patchGlobalFetch(params: ProxyAgentParams, configProvider: ExtHostConfigProvider, mainThreadTelemetry: MainThreadTelemetryShape, initData: IExtensionHostInitData, resolveProxyURL: (url: string) => Promise<string | undefined>, disposables: DisposableStore) {
 	// eslint-disable-next-line local/code-no-any-casts
 	if (!(globalThis as any).__vscodeOriginalFetch) {
+		const _start = Date.now();
 		const originalFetch = globalThis.fetch;
 		// eslint-disable-next-line local/code-no-any-casts
 		(globalThis as any).__vscodeOriginalFetch = originalFetch;
 		const createPatchedFetch = (options?: proxyAgent.CreateFetchPatchOptions) => proxyAgent.createFetchPatch(params, originalFetch, resolveProxyURL, options);
 		const patchedFetch = createPatchedFetch();
+		consoleObservableLogger.debug(`patchGlobalFetch(params=${params},configProvider=${configProvider},mainThreadTelemetry=${mainThreadTelemetry},initData=${initData},resolveProxyURL=${resolveProxyURL},disposables=${disposables}): patchedFetch → ${patchedFetch}`);
 		// eslint-disable-next-line local/code-no-any-casts
 		(globalThis as any).__vscodePatchedFetch = patchedFetch;
 		// eslint-disable-next-line local/code-no-any-casts
 		(globalThis as any).__vscodeCreateFetchPatch = createPatchedFetch;
 		let useElectronFetch = false;
+		consoleObservableLogger.debug(`patchGlobalFetch(params=${params},configProvider=${configProvider},mainThreadTelemetry=${mainThreadTelemetry},initData=${initData},resolveProxyURL=${resolveProxyURL},disposables=${disposables}): useElectronFetch → ${useElectronFetch}`);
 		if (!initData.remote.isRemote) {
 			useElectronFetch = configProvider.getConfiguration('http').get<boolean>('electronFetch', useElectronFetchDefault);
 			disposables.add(configProvider.onDidChangeConfiguration(e => {
@@ -182,7 +188,10 @@ function patchGlobalFetch(params: ProxyAgentParams, configProvider: ExtHostConfi
 		}
 		// https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
 		globalThis.fetch = async function fetch(input: string | URL | Request, init?: RequestInit) {
+			consoleObservableLogger.info(`patchGlobalFetch(params=${params}, configProvider=${configProvider}, mainThreadTelemetry=${mainThreadTelemetry}, initData=${initData}, resolveProxyURL=${resolveProxyURL}, disposables=${disposables}): API call took ${Date.now() - _start} ms`);
 			function getRequestProperty(name: keyof Request & keyof RequestInit) {
+				consoleObservableLogger.debug(`>>> Entering getRequestProperty(name=${name})`);
+				consoleObservableLogger.debug(`<<< Exiting getRequestProperty(name=${name})`);
 				return init && name in init ? init[name] : typeof input === 'object' && 'cache' in input ? input[name] : undefined;
 			}
 			// Limitations: https://github.com/electron/electron/pull/36733#issuecomment-1405615494
@@ -238,10 +247,13 @@ function patchGlobalWebSocket(params: ProxyAgentParams, resolveProxyURL: (url: s
 }
 
 function monitorResponseProperties(mainThreadTelemetry: MainThreadTelemetryShape, response: Response, urlString: string) {
+	consoleObservableLogger.debug(`>>> Entering monitorResponseProperties(mainThreadTelemetry=${mainThreadTelemetry},response=${response},urlString=${urlString})`);
 	const originalUrl = response.url;
 	Object.defineProperty(response, 'url', {
 		get() {
+			consoleObservableLogger.debug('>>> Entering get()');
 			recordFetchFeatureUse(mainThreadTelemetry, 'url');
+			consoleObservableLogger.debug('<<< Exiting get()');
 			return originalUrl || urlString;
 		}
 	});
@@ -252,6 +264,7 @@ function monitorResponseProperties(mainThreadTelemetry: MainThreadTelemetryShape
 			return originalType !== 'default' ? originalType : 'basic';
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting monitorResponseProperties(mainThreadTelemetry=${mainThreadTelemetry},response=${response},urlString=${urlString})`);
 }
 
 type FetchFeatureUseClassification = {
@@ -286,6 +299,7 @@ const fetchFeatureUse: FetchFeatureUseEvent = {
 let timer: Timeout | undefined;
 const enableFeatureUseTelemetry = false;
 function recordFetchFeatureUse(mainThreadTelemetry: MainThreadTelemetryShape, feature: keyof typeof fetchFeatureUse) {
+	consoleObservableLogger.debug(`>>> Entering recordFetchFeatureUse(mainThreadTelemetry=${mainThreadTelemetry},feature=${feature})`);
 	if (enableFeatureUseTelemetry && !fetchFeatureUse[feature]++) {
 		if (timer) {
 			clearTimeout(timer);
@@ -294,6 +308,7 @@ function recordFetchFeatureUse(mainThreadTelemetry: MainThreadTelemetryShape, fe
 			mainThreadTelemetry.$publicLog2<FetchFeatureUseEvent, FetchFeatureUseClassification>('fetchFeatureUse', fetchFeatureUse);
 		}, 10000); // collect additional features for 10 seconds
 		(timer as unknown as NodeJS.Timeout).unref?.();
+		consoleObservableLogger.debug(`<<< Exiting recordFetchFeatureUse(mainThreadTelemetry=${mainThreadTelemetry},feature=${feature})`);
 	}
 }
 
@@ -347,12 +362,14 @@ const telemetryInterval = 60 * 60 * 1000; // 1 hour
 function proxyResolveType(proxy: string | undefined): string {
 	const type = proxy ? String(proxy).trim().split(/\s+/, 1)[0] : 'EMPTY';
 	if (['DIRECT', 'PROXY', 'HTTPS', 'SOCKS', 'EMPTY'].indexOf(type) === -1) {
+		consoleObservableLogger.debug(`>>> Entering proxyResolveType(proxy=${proxy})`);
 		return 'UNKNOWN';
 	}
 	return type;
 }
 
 function sendProxyResolveStats(mainThreadTelemetry: MainThreadTelemetryShape) {
+	consoleObservableLogger.debug(`>>> Entering sendProxyResolveStats(mainThreadTelemetry=${mainThreadTelemetry})`);
 	if (proxyResolveStats.count > 0) {
 		const avgDuration = proxyResolveStats.totalDuration / proxyResolveStats.count;
 		mainThreadTelemetry.$publicLog2<ProxyResolveStatsEvent, ProxyResolveStatsClassification>('proxyResolveStats', {
@@ -371,9 +388,12 @@ function sendProxyResolveStats(mainThreadTelemetry: MainThreadTelemetryShape) {
 		proxyResolveStats.types.clear();
 	}
 	proxyResolveStats.lastSentTime = Date.now();
+	consoleObservableLogger.debug(`<<< Exiting sendProxyResolveStats(mainThreadTelemetry=${mainThreadTelemetry})`);
 }
 
 function createTimedResolveProxy(extHostWorkspace: IExtHostWorkspaceProvider, mainThreadTelemetry: MainThreadTelemetryShape) {
+	consoleObservableLogger.debug(`>>> Entering createTimedResolveProxy(extHostWorkspace=${extHostWorkspace},mainThreadTelemetry=${mainThreadTelemetry})`);
+	consoleObservableLogger.debug(`<<< Exiting createTimedResolveProxy(extHostWorkspace=${extHostWorkspace},mainThreadTelemetry=${mainThreadTelemetry})`);
 	return async (url: string): Promise<string | undefined> => {
 		const startTime = performance.now();
 		let proxy: string | undefined;
@@ -398,10 +418,14 @@ function createTimedResolveProxy(extHostWorkspace: IExtHostWorkspaceProvider, ma
 }
 
 function createPatchedModules(params: ProxyAgentParams, resolveProxy: ResolveProxyWithRequest) {
+consoleObservableLogger.debug(`>>> Entering createPatchedModules(params=${params},resolveProxy=${resolveProxy})`);
 
 	function mergeModules(module: any, patch: any) {
+		consoleObservableLogger.debug(`>>> Entering mergeModules(module=${module},patch=${patch})`);
 		const target = module.default || module;
 		target.__vscodeOriginal = Object.assign({}, target);
+		consoleObservableLogger.debug(`<<< Exiting mergeModules(module=${module},patch=${patch})`);
+	consoleObservableLogger.debug(`<<< Exiting createPatchedModules(params=${params},resolveProxy=${resolveProxy})`);
 		return Object.assign(target, patch);
 	}
 
@@ -414,20 +438,27 @@ function createPatchedModules(params: ProxyAgentParams, resolveProxy: ResolvePro
 }
 
 function certSettingV1(configProvider: ExtHostConfigProvider, isRemote: boolean) {
+	consoleObservableLogger.debug(`>>> Entering certSettingV1(configProvider=${configProvider},isRemote=${isRemote})`);
+	consoleObservableLogger.debug(`<<< Exiting certSettingV1(configProvider=${configProvider},isRemote=${isRemote})`);
 	return !getExtHostConfigValue<boolean>(configProvider, isRemote, 'http.experimental.systemCertificatesV2', systemCertificatesV2Default) && !!getExtHostConfigValue<boolean>(configProvider, isRemote, 'http.systemCertificates');
 }
 
 function certSettingV2(configProvider: ExtHostConfigProvider, isRemote: boolean) {
+	consoleObservableLogger.debug(`>>> Entering certSettingV2(configProvider=${configProvider},isRemote=${isRemote})`);
+	consoleObservableLogger.debug(`<<< Exiting certSettingV2(configProvider=${configProvider},isRemote=${isRemote})`);
 	return !!getExtHostConfigValue<boolean>(configProvider, isRemote, 'http.experimental.systemCertificatesV2', systemCertificatesV2Default) && !!getExtHostConfigValue<boolean>(configProvider, isRemote, 'http.systemCertificates');
 }
 
 const modulesCache = new Map<IExtensionDescription | undefined, { http?: typeof http; https?: typeof https; undici?: typeof undiciType }>();
 function configureModuleLoading(extensionService: ExtHostExtensionService, lookup: ReturnType<typeof createPatchedModules>): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering configureModuleLoading(extensionService=${extensionService},lookup=${lookup})`);
+	consoleObservableLogger.debug(`<<< Exiting configureModuleLoading(extensionService=${extensionService},lookup=${lookup})`);
 	return extensionService.getExtensionPathIndex()
 		.then(extensionPaths => {
 			const node_module = require('module');
 			const original = node_module._load;
 			node_module._load = function load(request: string, parent: { filename: string }, isMain: boolean) {
+				consoleObservableLogger.debug(`>>> Entering load(request=${request},parent=${parent},isMain=${isMain})`);
 				if (request === 'net') {
 					return lookup.net;
 				}
@@ -441,6 +472,7 @@ function configureModuleLoading(extensionService: ExtHostExtensionService, looku
 				}
 
 				const ext = extensionPaths.findSubstr(URI.file(parent.filename));
+				consoleObservableLogger.debug(`load(request=${request},parent=${parent},isMain=${isMain}): ext → ${ext}`);
 				let cache = modulesCache.get(ext);
 				if (!cache) {
 					modulesCache.set(ext, cache = {});
@@ -448,6 +480,7 @@ function configureModuleLoading(extensionService: ExtHostExtensionService, looku
 				if (!cache[request]) {
 					if (request === 'undici') {
 						const undici = original.apply(this, arguments);
+						consoleObservableLogger.debug(`load(request=${request},parent=${parent},isMain=${isMain}): undici → ${undici}`);
 						proxyAgent.patchUndici(undici);
 						cache[request] = undici;
 					} else {
@@ -455,6 +488,7 @@ function configureModuleLoading(extensionService: ExtHostExtensionService, looku
 						cache[request] = { ...mod }; // Copy to work around #93167.
 					}
 				}
+				consoleObservableLogger.debug(`load(request=${request},parent=${parent},isMain=${isMain}): cache → ${cache}`);
 				return cache[request];
 			};
 		});
@@ -475,6 +509,7 @@ type ProxyAuthenticationEvent = {
 let telemetrySent = false;
 const enableProxyAuthenticationTelemetry = false;
 function sendTelemetry(mainThreadTelemetry: MainThreadTelemetryShape, authenticate: string[], isRemote: boolean) {
+	consoleObservableLogger.debug(`>>> Entering sendTelemetry(mainThreadTelemetry=${mainThreadTelemetry},authenticate=${authenticate},isRemote=${isRemote})`);
 	if (!enableProxyAuthenticationTelemetry || telemetrySent || !authenticate.length) {
 		return;
 	}
@@ -484,6 +519,7 @@ function sendTelemetry(mainThreadTelemetry: MainThreadTelemetryShape, authentica
 		authenticationType: authenticate.map(a => a.split(' ')[0]).join(','),
 		extensionHostType: isRemote ? 'remote' : 'local',
 	});
+	consoleObservableLogger.debug(`<<< Exiting sendTelemetry(mainThreadTelemetry=${mainThreadTelemetry},authenticate=${authenticate},isRemote=${isRemote})`);
 }
 
 function getExtHostConfigValue<T>(configProvider: ExtHostConfigProvider, isRemote: boolean, key: string, fallback: T): T;

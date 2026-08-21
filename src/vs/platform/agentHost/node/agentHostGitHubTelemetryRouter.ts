@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { GitHubTelemetryNotification } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { multiplexProperties, type IAgentHostRestrictedTelemetry, type IAgentHostRestrictedTelemetryContext, type TelemetryProps } from './agentHostRestrictedTelemetry.js';
 
 const enum TelemetryDestination {
@@ -27,6 +28,8 @@ export class AgentHostGitHubTelemetryRouter {
 	constructor(private readonly _telemetryService: IAgentHostRestrictedTelemetry) { }
 
 	isTarget(notification: GitHubTelemetryNotification): boolean {
+		consoleObservableLogger.debug(`>>> Entering isTarget(notification=${notification})`);
+		consoleObservableLogger.debug(`<<< Exiting isTarget(notification=${notification})`);
 		return targetDestinations.has(notification.event.kind);
 	}
 
@@ -34,7 +37,9 @@ export class AgentHostGitHubTelemetryRouter {
 		const { event } = notification;
 		const eventName = event.kind;
 		const destinations = targetDestinations.get(eventName);
+		consoleObservableLogger.debug(`route(notification=${notification},context=${context},additionalProperties=${additionalProperties}): destinations → ${destinations}`);
 		if (destinations === undefined) {
+			consoleObservableLogger.debug(`>>> Entering route(notification=${notification},context=${context},additionalProperties=${additionalProperties})`);
 			return false;
 		}
 		if (!notification.restricted) {
@@ -56,6 +61,7 @@ export class AgentHostGitHubTelemetryRouter {
 		if ((destinations & TelemetryDestination.InternalMSFT) && context.isInternal) {
 			this._telemetryService.sendInternalMSFTTelemetryEventForContext(context, eventName, multiplexedProperties, event.metrics);
 		}
+		consoleObservableLogger.debug(`route(notification=${notification},context=${context},additionalProperties=${additionalProperties}): multiplexedProperties → ${multiplexedProperties}`);
 		return true;
 	}
 }

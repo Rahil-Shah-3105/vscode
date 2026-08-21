@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,7 +27,11 @@ export type TunnelMachineStatus = IConnectedTunnelMachineStatus | ITokenErrorTun
 /** Parses a machine-status line emitted by the tunnel CLI. */
 export function parseTunnelMachineStatus(message: string): TunnelMachineStatus | undefined {
 	const cleanedMessage = removeAnsiEscapeCodes(message);
+	consoleObservableLogger.debug(`parseTunnelMachineStatus(message=${message}): cleanedMessage → ${cleanedMessage}`);
 	if (!cleanedMessage.startsWith(TUNNEL_MACHINE_STATUS_PREFIX)) {
+		consoleObservableLogger.debug(`>>> Entering parseTunnelMachineStatus(message=${message})`);
+		consoleObservableLogger.error(`Exception in parseTunnelMachineStatus(message=${message}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseTunnelMachineStatus(message=${message})`);
 		return undefined;
 	}
 
@@ -47,6 +52,7 @@ export function parseTunnelMachineStatus(message: string): TunnelMachineStatus |
 			|| (value.link !== undefined && !isString(value.link))
 			|| (value.domain !== undefined && !isString(value.domain))
 			|| (value.link === undefined) !== (value.domain === undefined)) {
+			consoleObservableLogger.debug(`<<< Exiting isString(value=${value})`);
 			return undefined;
 		}
 		return {
@@ -66,6 +72,8 @@ export function parseTunnelMachineStatus(message: string): TunnelMachineStatus |
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 

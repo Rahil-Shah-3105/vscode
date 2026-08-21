@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,14 +23,18 @@ export interface INotebookCellMatchNoModel<U extends UriComponents = URI> {
 }
 
 export function isINotebookFileMatchNoModel(object: IFileMatch): object is INotebookFileMatchNoModel {
+	consoleObservableLogger.debug(`>>> Entering isINotebookFileMatchNoModel(object=${object})`);
+	consoleObservableLogger.debug(`<<< Exiting isINotebookFileMatchNoModel(object=${object})`);
 	return 'cellResults' in object;
 }
 
 export const rawCellPrefix = 'rawCell#';
 
 export function genericCellMatchesToTextSearchMatches(contentMatches: FindMatch[], buffer: IReadonlyTextBuffer) {
+	consoleObservableLogger.debug(`>>> Entering genericCellMatchesToTextSearchMatches(contentMatches=${contentMatches},buffer=${buffer})`);
 	let previousEndLine = -1;
 	const contextGroupings: FindMatch[][] = [];
+	consoleObservableLogger.debug(`genericCellMatchesToTextSearchMatches(contentMatches=${contentMatches},buffer=${buffer}): previousEndLine → ${previousEndLine}`);
 	let currentContextGrouping: FindMatch[] = [];
 
 	contentMatches.forEach((match) => {
@@ -61,6 +66,8 @@ export function genericCellMatchesToTextSearchMatches(contentMatches: FindMatch[
 		);
 	});
 
+	consoleObservableLogger.debug(`genericCellMatchesToTextSearchMatches(contentMatches=${contentMatches},buffer=${buffer}): textSearchResults → ${textSearchResults}`);
+	consoleObservableLogger.debug(`<<< Exiting genericCellMatchesToTextSearchMatches(contentMatches=${contentMatches},buffer=${buffer})`);
 	return textSearchResults;
 }
 

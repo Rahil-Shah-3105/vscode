@@ -13,6 +13,7 @@ import { ILogService } from '../../log/common/log.js';
 import { collectManagedSettingsDefinitions, INativeManagedSettingsService, MANAGED_SETTINGS_CONTROL_DEFINITIONS } from '../common/copilotManagedSettings.js';
 import { PolicyDefinition, PolicyValue } from '../common/policy.js';
 import type { Watcher } from '@vscode/policy-watcher';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface INativePolicyWatcherOptions {
 	readonly registryPath?: string;
@@ -53,7 +54,9 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 	}
 
 	async initialize(): Promise<ManagedSettingsData> {
+		consoleObservableLogger.debug('>>> Entering initialize()');
 		await this.ensureWatcher();
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 		return this.managedSettings;
 	}
 
@@ -64,11 +67,15 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 		};
 
 		if (equals(this.watchedSettings, managedSettings)) {
+			consoleObservableLogger.debug(`>>> Entering updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
+			consoleObservableLogger.debug(`<<< Exiting updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 			return this.initialize();
 		}
 
 		this.watchedSettings = managedSettings;
 		const changed = this.pruneManagedSettingsValues();
+		consoleObservableLogger.debug(`updatePolicyDefinitions(policyDefinitions=${policyDefinitions}): this.watchedSettings → ${this.watchedSettings}`);
+		consoleObservableLogger.debug(`updatePolicyDefinitions(policyDefinitions=${policyDefinitions}): changed → ${changed}`);
 		await this.ensureWatcher(true);
 		if (changed) {
 			this._onDidChangeManagedSettings.fire(this.managedSettings);
@@ -78,9 +85,11 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 
 	private ensureWatcher(force = false): Promise<void> {
 		if (!force && this.initializationPromise) {
+			consoleObservableLogger.debug(`>>> Entering ensureWatcher(force=${force})`);
 			return this.initializationPromise;
 		}
 		const update = this.updateWatcherAndTrack(++this.initializationVersion);
+		consoleObservableLogger.debug(`ensureWatcher(force=${force}): update → ${update}`);
 		this.initializationPromise = update;
 		return update;
 	}
@@ -89,34 +98,44 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 		try {
 			await this.updateWatcher();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering updateWatcherAndTrack(version=${version})`);
 			if (this.initializationVersion === version) {
+				consoleObservableLogger.error(`Exception in updateWatcherAndTrack(version=${version}): ${(error as Error).message}`, error);
 				this.initializationPromise = undefined;
 			}
+			consoleObservableLogger.debug(`updateWatcherAndTrack(version=${version}): this.initializationPromise → ${this.initializationPromise}`);
 			throw error;
 		}
 	}
 
 	private pruneManagedSettingsValues(): boolean {
 		let changed = false;
+		consoleObservableLogger.debug(`pruneManagedSettingsValues(): changed → ${changed}`);
+		consoleObservableLogger.debug('>>> Entering pruneManagedSettingsValues()');
 		for (const key of this.managedSettingsValues.keys()) {
 			if (!this.watchedSettings[key]) {
 				this.managedSettingsValues.delete(key);
 				changed = true;
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting pruneManagedSettingsValues()');
 		return changed;
 	}
 
 	private async updateWatcher(): Promise<void> {
 		const managedSettingDefinitions = this.getManagedSettingDefinitions();
+		consoleObservableLogger.debug(`updateWatcher(): managedSettingDefinitions → ${managedSettingDefinitions}`);
 		this.logService.trace(`NativeManagedSettingsService#updateWatcher - Found ${Object.keys(managedSettingDefinitions).length} managed-settings definitions`);
 		if (Object.keys(managedSettingDefinitions).length === 0) {
+			consoleObservableLogger.debug('>>> Entering updateWatcher()');
 			this.watcher.clear();
 			const hadManagedSettings = this.managedSettingsValues.size > 0;
 			this.managedSettingsValues.clear();
 			if (hadManagedSettings) {
 				this._onDidChangeManagedSettings.fire(this.managedSettings);
 			}
+			consoleObservableLogger.error('Exception in updateWatcher():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting updateWatcher()');
 			return;
 		}
 
@@ -145,6 +164,8 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 	private getManagedSettingDefinitions(): Record<string, { type: 'string' | 'number' | 'boolean' }> {
 		const definitions: Record<string, { type: 'string' | 'number' | 'boolean' }> = {};
 		for (const key in this.watchedSettings) {
+			consoleObservableLogger.debug('>>> Entering getManagedSettingDefinitions()');
+			consoleObservableLogger.debug('<<< Exiting getManagedSettingDefinitions()');
 			definitions[key] = { type: this.watchedSettings[key].type };
 		}
 		return definitions;
@@ -154,7 +175,9 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 		this.logService.trace(`NativeManagedSettingsService#_onDidManagedSettingsChange - Updated managed-settings values: ${JSON.stringify(update)}`);
 
 		let changed = false;
+		consoleObservableLogger.debug(`_onDidManagedSettingsChange(update=${update}): changed → ${changed}`);
 		for (const [key, value] of Object.entries(update)) {
+			consoleObservableLogger.debug(`>>> Entering _onDidManagedSettingsChange(update=${update})`);
 			if (value === undefined) {
 				changed = this.managedSettingsValues.delete(key) || changed;
 			} else {
@@ -162,6 +185,7 @@ export class NativeManagedSettingsService extends Disposable implements INativeM
 					this.managedSettingsValues.set(key, value);
 					changed = true;
 				}
+			consoleObservableLogger.debug(`<<< Exiting _onDidManagedSettingsChange(update=${update})`);
 			}
 		}
 		if (changed) {

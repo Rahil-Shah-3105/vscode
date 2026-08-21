@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ export class AccessibilitySignalLineDebuggerContribution
 			}
 
 			const sessionDisposables = new Map<IDebugSession, IDisposable>();
+			consoleObservableLogger.debug(`constructor(debugService=${debugService},accessibilitySignalService=${accessibilitySignalService}): sessionDisposables → ${sessionDisposables}`);
 			store.add(toDisposable(() => {
 				sessionDisposables.forEach(d => d.dispose());
 				sessionDisposables.clear();
@@ -56,10 +58,13 @@ export class AccessibilitySignalLineDebuggerContribution
 	}
 
 	private handleSession(session: IDebugSession): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering handleSession(session=${session})`);
 		return session.onDidChangeState(e => {
 			const stoppedDetails = session.getStoppedDetails();
 			const BREAKPOINT_STOP_REASON = 'breakpoint';
 			if (stoppedDetails && stoppedDetails.reason === BREAKPOINT_STOP_REASON) {
+				consoleObservableLogger.debug(`handleSession(session=${session}): stoppedDetails → ${stoppedDetails}`);
+				consoleObservableLogger.debug(`handleSession(session=${session}): BREAKPOINT_STOP_REASON → ${BREAKPOINT_STOP_REASON}`);
 				this.accessibilitySignalService.playSignal(AccessibilitySignal.onDebugBreak);
 			}
 		});

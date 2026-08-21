@@ -26,6 +26,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
 import * as ts from 'typescript';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const ROOT = path.resolve(__dirname, '..');
 const PROTOCOL_REPO = path.resolve(ROOT, '../agent-host-protocol');
@@ -52,13 +53,18 @@ function formatTypeScript(content: string, fileName: string): string {
 		readFile: () => undefined,
 	};
 	const ls = ts.createLanguageService(host);
+	consoleObservableLogger.debug(`formatTypeScript(content=${content},fileName=${fileName}): ls → ${ls}`);
 	const edits = ls.getFormattingEditsForDocument(fileName, FORMAT_OPTIONS);
+	consoleObservableLogger.debug(`formatTypeScript(content=${content},fileName=${fileName}): edits → ${edits}`);
 	// Apply edits in reverse order to preserve offsets
 	for (let i = edits.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering formatTypeScript(content=${content},fileName=${fileName})`);
 		const edit = edits[i];
+		consoleObservableLogger.debug(`<<< Exiting formatTypeScript(content=${content},fileName=${fileName})`);
 		content = content.substring(0, edit.span.start) + edit.newText + content.substring(edit.span.start + edit.span.length);
 	}
 	ls.dispose();
+	consoleObservableLogger.debug(`formatTypeScript(content=${content},fileName=${fileName}): content → ${content}`);
 	return content;
 }
 
@@ -93,10 +99,12 @@ const EXCLUDE_FILE_NAMES = new Set([
  * skipped. Yields a stable order so the output is reproducible.
  */
 function discoverSourceFiles(): { src: string; dest: string }[] {
+	consoleObservableLogger.debug('>>> Entering discoverSourceFiles()');
 	const results: { src: string; dest: string }[] = [];
 
 	function walk(dir: string, relBase: string): void {
 		for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+			consoleObservableLogger.debug(`>>> Entering walk(dir=${dir},relBase=${relBase})`);
 			if (entry.isDirectory()) {
 				if (EXCLUDE_DIR_NAMES.has(entry.name)) {
 					continue;
@@ -115,32 +123,42 @@ function discoverSourceFiles(): { src: string; dest: string }[] {
 				}
 				const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
 				results.push({ src: rel, dest: rel });
+				consoleObservableLogger.debug(`<<< Exiting walk(dir=${dir},relBase=${relBase})`);
 			}
 		}
 	}
 
 	walk(TYPES_DIR, '');
 	results.sort((a, b) => a.dest.localeCompare(b.dest));
+	consoleObservableLogger.debug('<<< Exiting discoverSourceFiles()');
 	return results;
 }
 
 function getSourceCommitHash(): string {
+	consoleObservableLogger.debug('>>> Entering getSourceCommitHash()');
 	try {
 		return execSync('git rev-parse --short HEAD', { cwd: PROTOCOL_REPO, encoding: 'utf-8' }).trim();
 	} catch {
+		consoleObservableLogger.error('Exception in getSourceCommitHash()');
+		consoleObservableLogger.debug('<<< Exiting getSourceCommitHash()');
 		return 'unknown';
 	}
 }
 
 function stripExistingHeader(content: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripExistingHeader(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting stripExistingHeader(content=${content})`);
 	return content.replace(/^\/\*\*?[\s\S]*?\*\/\s*/, '');
 }
 
 function convertIndentation(content: string): string {
 	const lines = content.split('\n');
+	consoleObservableLogger.debug(`>>> Entering convertIndentation(content=${content})`);
 	return lines.map(line => {
 		const match = line.match(/^( +)/);
 		if (!match) {
+			consoleObservableLogger.debug(`convertIndentation(content=${content}): match → ${match}`);
+			consoleObservableLogger.debug(`<<< Exiting convertIndentation(content=${content})`);
 			return line;
 		}
 		const spaces = match[1].length;
@@ -161,6 +179,7 @@ function mergeDuplicateImports(content: string): string {
 	content = content.replace(/\r\n/g, '\n');
 
 	// Collapse multi-line imports into single lines first
+	consoleObservableLogger.debug(`>>> Entering mergeDuplicateImports(content=${content})`);
 	content = content.replace(/import\s+(type\s+)?\{([^}]+)\}\s+from\s+'([^']+)';/g, (_match, typeKeyword, names, mod) => {
 		const collapsed = names.replace(/\s+/g, ' ').trim();
 		return typeKeyword ? `import type { ${collapsed} } from '${mod}';` : `import { ${collapsed} } from '${mod}';`;
@@ -237,6 +256,8 @@ function processFile(src: string, dest: string): void {
 	content = header + '\n' + content;
 
 	if (!content.endsWith('\n')) {
+		consoleObservableLogger.debug(`>>> Entering processFile(src=${src},dest=${dest})`);
+		consoleObservableLogger.debug(`<<< Exiting processFile(src=${src},dest=${dest})`);
 		content += '\n';
 	}
 
@@ -250,6 +271,7 @@ function processFile(src: string, dest: string): void {
 // ---- Main -------------------------------------------------------------------
 
 function main() {
+	consoleObservableLogger.debug('>>> Entering main()');
 	if (!fs.existsSync(TYPES_DIR)) {
 		console.error(`ERROR: Cannot find ${TYPES_DIR}`);
 		console.error('Clone agent-host-protocol as a sibling of the VS Code repo:');
@@ -265,18 +287,22 @@ function main() {
 
 	// Discover and copy protocol files
 	const files = discoverSourceFiles();
+	consoleObservableLogger.debug(`main(): files → ${files}`);
 	for (const file of files) {
 		const srcPath = path.join(TYPES_DIR, file.src);
+		consoleObservableLogger.debug(`main(): srcPath → ${srcPath}`);
 		processFile(srcPath, file.dest);
 	}
 
 	// Write the source commit hash to a single version file
 	const versionFile = path.join(DEST_DIR, '.ahp-version');
+	consoleObservableLogger.debug(`main(): versionFile → ${versionFile}`);
 	fs.writeFileSync(versionFile, commitHash + '\n', 'utf-8');
 	console.log(`  .ahp-version -> ${commitHash}`);
 
 	console.log();
 	console.log('Done.');
+	consoleObservableLogger.debug('<<< Exiting main()');
 }
 
 main();

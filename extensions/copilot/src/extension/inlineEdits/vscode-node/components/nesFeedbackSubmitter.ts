@@ -59,13 +59,17 @@ export class NesFeedbackSubmitter {
 		try {
 			// Check if feedback folder exists and has files
 			const files = await this._collectFeedbackFiles(feedbackFolderUri);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): files → ${files}`);
 			if (files.length === 0) {
+				_logger.debug(`>>> Entering submitFromFolder(feedbackFolderUri=${feedbackFolderUri})`);
 				window.showInformationMessage('No NES feedback captures found to submit. Use "Copilot: Record Expected Edit (NES)" to capture feedback first.');
+				_logger.debug(`<<< Exiting submitFromFolder(feedbackFolderUri=${feedbackFolderUri})`);
 				return;
 			}
 
 			// Read file contents
 			const fileContents = await this._readFeedbackFiles(files, feedbackFolderUri);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): fileContents → ${fileContents}`);
 			if (fileContents.length === 0) {
 				window.showErrorMessage('Failed to read feedback files.');
 				return;
@@ -73,19 +77,23 @@ export class NesFeedbackSubmitter {
 
 			// Extract unique document paths from the recordings to show the user
 			const documentPaths = this._extractDocumentPathsFromRecordings(fileContents);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): documentPaths → ${documentPaths}`);
 
 			// Extract nextUserEdit paths to calculate accurate recording counts
 			const nextUserEditPaths = this._extractNextUserEditPaths(fileContents);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): nextUserEditPaths → ${nextUserEditPaths}`);
 
 			// Show confirmation with file preview and allow filtering
 			// Returns excluded paths for efficiency (empty in the default case when all files are selected)
 			const excludedPaths = await this._showFilePreviewAndConfirm(documentPaths, nextUserEditPaths);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): excludedPaths → ${excludedPaths}`);
 			if (!excludedPaths) {
 				return;
 			}
 
 			// Filter recordings to remove excluded documents
 			const filteredContents = this._filterRecordingsByExcludedPaths(fileContents, excludedPaths, nextUserEditPaths);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): filteredContents → ${filteredContents}`);
 			if (filteredContents.length === 0) {
 				window.showInformationMessage('No files to submit after filtering.');
 				return;
@@ -93,6 +101,7 @@ export class NesFeedbackSubmitter {
 
 			// Get GitHub auth token - need permissive session for repo access
 			const session = await this._authenticationService.getGitHubSession('permissive', { createIfNone: { detail: l10n.t('Sign in to GitHub to submit feedback.') } });
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): session → ${session}`);
 			if (!session) {
 				window.showErrorMessage('GitHub authentication required with repo access. Please sign in to GitHub.');
 				return;
@@ -100,6 +109,7 @@ export class NesFeedbackSubmitter {
 
 			// Upload files to the private repo
 			const folderUrl = await this._uploadToPrivateRepo(filteredContents, session.accessToken);
+			_logger.debug(`submitFromFolder(feedbackFolderUri=${feedbackFolderUri}): folderUrl → ${folderUrl}`);
 
 			if (folderUrl) {
 				await this._showSuccessDialog(folderUrl);
@@ -121,7 +131,10 @@ export class NesFeedbackSubmitter {
 			'Copy Link'
 		);
 
+		_logger.debug(`_showSuccessDialog(prUrl=${prUrl}): result → ${result}`);
 		if (result === 'Open Pull Request') {
+			_logger.debug(`>>> Entering _showSuccessDialog(prUrl=${prUrl})`);
+			_logger.debug(`<<< Exiting _showSuccessDialog(prUrl=${prUrl})`);
 			await env.openExternal(Uri.parse(prUrl));
 		} else if (result === 'Copy Link') {
 			await env.clipboard.writeText(prUrl);
@@ -133,12 +146,16 @@ export class NesFeedbackSubmitter {
 	 * Collect all feedback files from the capture folder.
 	 */
 	private async _collectFeedbackFiles(folderUri: Uri): Promise<Uri[]> {
+		_logger.debug(`>>> Entering _collectFeedbackFiles(folderUri=${folderUri})`);
 		try {
 			const entries = await workspace.fs.readDirectory(folderUri);
 			return entries
 				.filter(([name, type]) => type === 1 && name.endsWith('.json')) // FileType.File = 1
 				.map(([name]) => Uri.joinPath(folderUri, name));
 		} catch {
+			_logger.error(`Exception in _collectFeedbackFiles(folderUri=${folderUri}): (no error binding)`);
+			_logger.debug(`_collectFeedbackFiles(folderUri=${folderUri}): entries → ${entries}`);
+			_logger.debug(`<<< Exiting _collectFeedbackFiles(folderUri=${folderUri})`);
 			return [];
 		}
 	}
@@ -150,16 +167,21 @@ export class NesFeedbackSubmitter {
 		const results: FeedbackFile[] = [];
 
 		for (const fileUri of fileUris) {
+			_logger.debug(`>>> Entering _readFeedbackFiles(fileUris=${fileUris},folderUri=${folderUri})`);
 			try {
 				const content = await workspace.fs.readFile(fileUri);
+				_logger.debug(`_readFeedbackFiles(fileUris=${fileUris},folderUri=${folderUri}): content → ${content}`);
 				const textContent = new TextDecoder().decode(content);
+				_logger.debug(`_readFeedbackFiles(fileUris=${fileUris},folderUri=${folderUri}): textContent → ${textContent}`);
 				const relativeName = fileUri.path.replace(folderUri.path + '/', '');
 				results.push({
 					name: relativeName,
 					content: textContent
 				});
 			} catch (e) {
+				_logger.debug(`_readFeedbackFiles(fileUris=${fileUris},folderUri=${folderUri}): relativeName → ${relativeName}`);
 				this._logger.warn(`Failed to read file: ${fileUri.fsPath}: ${e}`);
+			_logger.debug(`<<< Exiting _readFeedbackFiles(fileUris=${fileUris},folderUri=${folderUri})`);
 			}
 		}
 
@@ -172,8 +194,10 @@ export class NesFeedbackSubmitter {
 	 */
 	private _extractDocumentPathsFromRecordings(files: FeedbackFile[]): string[] {
 		const paths = new Set<string>();
+		_logger.debug(`_extractDocumentPathsFromRecordings(files=${files}): paths → ${paths}`);
 
 		for (const file of files) {
+			_logger.debug(`>>> Entering _extractDocumentPathsFromRecordings(files=${files})`);
 			// Only process recording files, not metadata
 			if (!file.name.endsWith('.recording.w.json')) {
 				continue;
@@ -181,6 +205,7 @@ export class NesFeedbackSubmitter {
 
 			try {
 				const recording = JSON.parse(file.content) as { log?: LogEntry[] };
+				_logger.debug(`_extractDocumentPathsFromRecordings(files=${files}): recording → ${recording}`);
 				if (recording.log) {
 					for (const entry of recording.log) {
 						if (entry.kind === 'documentEncountered') {
@@ -189,7 +214,9 @@ export class NesFeedbackSubmitter {
 					}
 				}
 			} catch {
+				_logger.error(`Exception in _extractDocumentPathsFromRecordings(files=${files}): (no error binding)`);
 				// Ignore parse errors
+			_logger.debug(`<<< Exiting _extractDocumentPathsFromRecordings(files=${files})`);
 			}
 		}
 
@@ -202,8 +229,10 @@ export class NesFeedbackSubmitter {
 	 */
 	private _extractNextUserEditPaths(files: FeedbackFile[]): Map<string, string | undefined> {
 		const result = new Map<string, string | undefined>();
+		_logger.debug(`_extractNextUserEditPaths(files=${files}): result → ${result}`);
 
 		for (const file of files) {
+			_logger.debug(`>>> Entering _extractNextUserEditPaths(files=${files})`);
 			if (!file.name.endsWith('.recording.w.json')) {
 				continue;
 			}
@@ -213,9 +242,12 @@ export class NesFeedbackSubmitter {
 					nextUserEdit?: { relativePath: string };
 				};
 				result.set(file.name, recording.nextUserEdit?.relativePath);
+				_logger.debug(`_extractNextUserEditPaths(files=${files}): recording → ${recording}`);
 			} catch {
+				_logger.error(`Exception in _extractNextUserEditPaths(files=${files}): (no error binding)`);
 				// If parsing fails, assume it has no nextUserEdit
 				result.set(file.name, undefined);
+			_logger.debug(`<<< Exiting _extractNextUserEditPaths(files=${files})`);
 			}
 		}
 
@@ -228,9 +260,12 @@ export class NesFeedbackSubmitter {
 	 */
 	private _countIncludedRecordings(nextUserEditPaths: Map<string, string | undefined>, excludedPaths: Set<string>): number {
 		let count = 0;
+		_logger.debug(`_countIncludedRecordings(nextUserEditPaths=${nextUserEditPaths},excludedPaths=${excludedPaths}): count → ${count}`);
 		for (const [, nextUserEditPath] of nextUserEditPaths) {
+			_logger.debug(`>>> Entering _countIncludedRecordings(nextUserEditPaths=${nextUserEditPaths},excludedPaths=${excludedPaths})`);
 			if (nextUserEditPath !== undefined && !excludedPaths.has(nextUserEditPath)) {
 				count++;
+			_logger.debug(`<<< Exiting _countIncludedRecordings(nextUserEditPaths=${nextUserEditPaths},excludedPaths=${excludedPaths})`);
 			}
 		}
 		return count;
@@ -243,6 +278,8 @@ export class NesFeedbackSubmitter {
 	private _createFilesSummary(paths: string[], maxFiles: number = 5): string {
 		const sortedPaths = [...paths].sort();
 		if (sortedPaths.length <= maxFiles) {
+			_logger.debug(`>>> Entering _createFilesSummary(paths=${paths},maxFiles=${maxFiles})`);
+			_logger.debug(`<<< Exiting _createFilesSummary(paths=${paths},maxFiles=${maxFiles})`);
 			return sortedPaths.join(', ');
 		}
 		const shownFiles = sortedPaths.slice(0, maxFiles).join(', ');
@@ -259,8 +296,10 @@ export class NesFeedbackSubmitter {
 		nextUserEditPaths: Map<string, string | undefined>
 	): Promise<string[] | undefined> {
 		const totalRecordingCount = this._countIncludedRecordings(nextUserEditPaths, new Set());
+		_logger.debug(`_showFilePreviewAndConfirm(documentPaths=${documentPaths},nextUserEditPaths=${nextUserEditPaths}): totalRecordingCount → ${totalRecordingCount}`);
 
 		if (documentPaths.length === 0) {
+			_logger.debug(`>>> Entering _showFilePreviewAndConfirm(documentPaths=${documentPaths},nextUserEditPaths=${nextUserEditPaths})`);
 			// No document paths found, just show basic confirmation
 			const result = await window.showInformationMessage(
 				`Found ${totalRecordingCount} feedback recording(s). This will upload your NES feedback to the internal feedback repository.\n\n` +
@@ -268,6 +307,7 @@ export class NesFeedbackSubmitter {
 				{ modal: true },
 				'Submit Feedback'
 			);
+			_logger.debug(`<<< Exiting _showFilePreviewAndConfirm(documentPaths=${documentPaths},nextUserEditPaths=${nextUserEditPaths})`);
 			return result === 'Submit Feedback' ? [] : undefined; // Empty array = no exclusions
 		}
 
@@ -282,6 +322,8 @@ export class NesFeedbackSubmitter {
 			'Select Files to Include'
 		);
 
+		_logger.debug(`_showFilePreviewAndConfirm(documentPaths=${documentPaths},nextUserEditPaths=${nextUserEditPaths}): result → ${result}`);
+		_logger.debug(`_showFilePreviewAndConfirm(documentPaths=${documentPaths},nextUserEditPaths=${nextUserEditPaths}): filesSummary → ${filesSummary}`);
 		if (result === 'Submit Feedback') {
 			return []; // No exclusions - all files selected
 		}
@@ -450,12 +492,16 @@ export class NesFeedbackSubmitter {
 			nextUserEdit?: { relativePath: string; edit: unknown };
 		};
 
+		_logger.debug(`_filterSingleRecording(file=${file},excludedPathSet=${excludedPathSet}): recording → ${recording}`);
 		if (!recording.log) {
+			_logger.debug(`>>> Entering _filterSingleRecording(file=${file},excludedPathSet=${excludedPathSet})`);
+			_logger.debug(`<<< Exiting _filterSingleRecording(file=${file},excludedPathSet=${excludedPathSet})`);
 			return file;
 		}
 
 		// Find document IDs that should be excluded
 		const excludedDocIds = new Set<number>();
+		_logger.debug(`_filterSingleRecording(file=${file},excludedPathSet=${excludedPathSet}): excludedDocIds → ${excludedDocIds}`);
 		for (const entry of recording.log) {
 			if (entry.kind === 'documentEncountered' && excludedPathSet.has(entry.relativePath)) {
 				excludedDocIds.add(entry.id);
@@ -577,6 +623,7 @@ export class NesFeedbackSubmitter {
 		if (!response.ok) {
 			const errorText = await response.text();
 			this._logger.error(`Failed to create branch ${branchName}: ${response.status} ${response.statusText} - ${errorText}`);
+			_logger.debug(`<<< Exiting _createBranch(token=<redacted>,branchName=${branchName},sha=${sha})`);
 			throw new Error(`Failed to create branch: ${response.statusText}`);
 		}
 	}
@@ -592,6 +639,7 @@ export class NesFeedbackSubmitter {
 		timestamp: string,
 		fileCount: number
 	): Promise<string | undefined> {
+		const _start = Date.now();
 		const url = `${this._repoConfig.apiUrl}/repos/${this._repoConfig.owner}/${this._repoConfig.name}/pulls`;
 
 		const payload = {
@@ -624,6 +672,7 @@ export class NesFeedbackSubmitter {
 		}
 
 		const prData = await response.json() as { html_url: string };
+		_logger.debug(`_createPullRequest(token=<redacted>,branchName=${branchName},username=${username},timestamp=${timestamp},fileCount=${fileCount}): prData → ${prData}`);
 		return prData.html_url;
 	}
 
@@ -664,6 +713,7 @@ export class NesFeedbackSubmitter {
 		if (!response.ok) {
 			const errorText = await response.text();
 			this._logger.error(`Failed to create file ${path}: ${response.status} ${response.statusText} - ${errorText}`);
+			_logger.debug(`<<< Exiting _createFileInRepo(path=${path},content=${content},token=<redacted>,username=${username},timestamp=${timestamp},branch=${branch})`);
 			throw new Error(`Failed to upload file: ${response.statusText}`);
 		}
 	}

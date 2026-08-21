@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,22 +65,28 @@ export class ReplEditorInput extends NotebookEditorInput implements ICompositeNo
 	}
 
 	override getIcon(): ThemeIcon | undefined {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return replTabIcon;
 	}
 
 	private createEditorLabel(resource: URI | undefined): string {
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering createEditorLabel(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting createEditorLabel(resource=${resource})`);
 			return 'REPL';
 		}
 
 		if (resource.scheme === 'untitled') {
 			const match = new RegExp('Untitled-(\\d+)\.').exec(resource.path);
+			consoleObservableLogger.debug(`createEditorLabel(resource=${resource}): match → ${match}`);
 			if (match?.length === 2) {
 				return `REPL - ${match[1]}`;
 			}
 		}
 
 		const filename = resource.path.split('/').pop();
+		consoleObservableLogger.debug(`createEditorLabel(resource=${resource}): filename → ${filename}`);
 		return filename ? `REPL - ${filename}` : 'REPL';
 	}
 
@@ -92,32 +99,42 @@ export class ReplEditorInput extends NotebookEditorInput implements ICompositeNo
 	}
 
 	override getName() {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.label;
 	}
 
 	get editorInputs() {
+		consoleObservableLogger.debug('>>> Entering editorInputs()');
+		consoleObservableLogger.debug('<<< Exiting editorInputs()');
 		return [this];
 	}
 
 	override get capabilities() {
+		consoleObservableLogger.debug('>>> Entering capabilities()');
 		const capabilities = super.capabilities;
 		const scratchPad = this.isScratchpad ? EditorInputCapabilities.Scratchpad : 0;
 
+		consoleObservableLogger.debug('<<< Exiting capabilities()');
 		return capabilities
 			| EditorInputCapabilities.Readonly
 			| scratchPad;
 	}
 
 	override async resolve() {
+		consoleObservableLogger.debug('>>> Entering resolve()');
 		const model = await super.resolve();
 		if (model) {
+			consoleObservableLogger.debug(`resolve(): model → ${model}`);
 			this.ensureInputBoxCell(model.notebook);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 		return model;
 	}
 
 	private ensureInputBoxCell(notebook: NotebookTextModel) {
+		consoleObservableLogger.debug(`>>> Entering ensureInputBoxCell(notebook=${notebook})`);
 		const lastCell = notebook.cells[notebook.cells.length - 1];
 
 		if (!lastCell || lastCell.cellKind === CellKind.Markup || lastCell.outputs.length > 0 || lastCell.internalMetadata.executionOrder !== undefined) {
@@ -137,10 +154,12 @@ export class ReplEditorInput extends NotebookEditorInput implements ICompositeNo
 					]
 				}
 			], true, undefined, () => undefined, undefined, false);
+			consoleObservableLogger.debug(`<<< Exiting ensureInputBoxCell(notebook=${notebook})`);
 		}
 	}
 
 	async resolveInput(notebook: NotebookTextModel) {
+		consoleObservableLogger.debug(`>>> Entering resolveInput(notebook=${notebook})`);
 		if (this.inputModelRef) {
 			return this.inputModelRef.object.textEditorModel;
 		}
@@ -154,11 +173,14 @@ export class ReplEditorInput extends NotebookEditorInput implements ICompositeNo
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (!this.isDisposing) {
 			this.isDisposing = true;
 			this.editorModelReference?.object.revert({ soft: true });
+			consoleObservableLogger.debug(`dispose(): this.isDisposing → ${this.isDisposing}`);
 			this.inputModelRef?.dispose();
 			super.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 }

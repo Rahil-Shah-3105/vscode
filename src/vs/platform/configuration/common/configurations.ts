@@ -15,6 +15,7 @@ import { IPolicyService, PolicyDefinition, PolicyValue } from '../../policy/comm
 import { Registry } from '../../registry/common/platform.js';
 import { getErrorMessage } from '../../../base/common/errors.js';
 import * as json from '../../../base/common/json.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { PolicyName } from '../../../base/common/policy.js';
 
 export class DefaultConfiguration extends Disposable {
@@ -29,38 +30,52 @@ export class DefaultConfiguration extends Disposable {
 
 	constructor(private readonly logService: ILogService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ILogService=${ILogService})`);
 		this._configurationModel = ConfigurationModel.createEmptyModel(logService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ILogService=${ILogService})`);
 	}
 
 	async initialize(): Promise<ConfigurationModel> {
+		consoleObservableLogger.debug('>>> Entering initialize()');
 		this.resetConfigurationModel();
 		this._register(Registry.as<IConfigurationRegistry>(Extensions.Configuration).onDidUpdateConfiguration(({ properties, defaultsOverrides }) => this.onDidUpdateConfiguration(Array.from(properties), defaultsOverrides)));
+		consoleObservableLogger.debug('<<< Exiting initialize()');
 		return this.configurationModel;
 	}
 
 	reload(): ConfigurationModel {
+		consoleObservableLogger.debug('>>> Entering reload()');
 		this.resetConfigurationModel();
+		consoleObservableLogger.debug('<<< Exiting reload()');
 		return this.configurationModel;
 	}
 
 	protected onDidUpdateConfiguration(properties: string[], defaultsOverrides?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering onDidUpdateConfiguration(properties=${properties},defaultsOverrides=${defaultsOverrides})`);
 		this.updateConfigurationModel(properties, Registry.as<IConfigurationRegistry>(Extensions.Configuration).getConfigurationProperties());
 		this._onDidChangeConfiguration.fire({ defaults: this.configurationModel, properties });
+		consoleObservableLogger.debug(`<<< Exiting onDidUpdateConfiguration(properties=${properties},defaultsOverrides=${defaultsOverrides})`);
 	}
 
 	protected getConfigurationDefaultOverrides(): IStringDictionary<unknown> {
+		consoleObservableLogger.debug('>>> Entering getConfigurationDefaultOverrides()');
+		consoleObservableLogger.debug('<<< Exiting getConfigurationDefaultOverrides()');
 		return {};
 	}
 
 	private resetConfigurationModel(): void {
+		consoleObservableLogger.debug('>>> Entering resetConfigurationModel()');
 		this._configurationModel = ConfigurationModel.createEmptyModel(this.logService);
 		const properties = Registry.as<IConfigurationRegistry>(Extensions.Configuration).getConfigurationProperties();
 		this.updateConfigurationModel(Object.keys(properties), properties);
+		consoleObservableLogger.debug(`resetConfigurationModel(): properties → ${properties}`);
 	}
 
 	private updateConfigurationModel(properties: string[], configurationProperties: IStringDictionary<IRegisteredConfigurationPropertySchema>): void {
 		const configurationDefaultsOverrides = this.getConfigurationDefaultOverrides();
+		consoleObservableLogger.debug(`updateConfigurationModel(properties=${properties},configurationProperties=${configurationProperties}): configurationDefaultsOverrides → ${configurationDefaultsOverrides}`);
 		for (const key of properties) {
+			consoleObservableLogger.debug(`>>> Entering updateConfigurationModel(properties=${properties},configurationProperties=${configurationProperties})`);
 			const defaultOverrideValue = configurationDefaultsOverrides[key];
 			const propertySchema = configurationProperties[key];
 			if (defaultOverrideValue !== undefined) {
@@ -69,11 +84,14 @@ export class DefaultConfiguration extends Disposable {
 				this._configurationModel.setValue(key, this.getDefaultValue(key, propertySchema));
 			} else {
 				this._configurationModel.removeValue(key);
+				consoleObservableLogger.debug(`<<< Exiting updateConfigurationModel(properties=${properties},configurationProperties=${configurationProperties})`);
 			}
 		}
 	}
 
 	protected getDefaultValue(_key: string, propertySchema: IRegisteredConfigurationPropertySchema): unknown {
+		consoleObservableLogger.debug(`>>> Entering getDefaultValue(_key=${_key},propertySchema=${propertySchema})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefaultValue(_key=${_key},propertySchema=${propertySchema})`);
 		return deepClone(propertySchema.default);
 	}
 
@@ -115,6 +133,7 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 		@ILogService private readonly logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(defaultConfiguration=${defaultConfiguration},policyService=${policyService},logService=${logService})`);
 		this._configurationModel = ConfigurationModel.createEmptyModel(this.logService);
 		this.configurationRegistry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
 	}
@@ -133,8 +152,12 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 		// `configType` may be a single type or a union (e.g. `['array', 'null']`).
 		// Normalize to an array and keep only the types we can represent as policies.
 		const configTypes = Array.isArray(configType) ? configType : [configType];
+		consoleObservableLogger.debug(`toPolicyDefinitionType(configType=${configType},policyName=${policyName}): configTypes → ${configTypes}`);
 		const supportedTypes = configTypes.filter(type => type === 'string' || type === 'number' || type === 'array' || type === 'object' || type === 'boolean');
+		consoleObservableLogger.debug(`toPolicyDefinitionType(configType=${configType},policyName=${policyName}): supportedTypes → ${supportedTypes}`);
 		if (supportedTypes.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering toPolicyDefinitionType(configType=${configType},policyName=${policyName})`);
+			consoleObservableLogger.debug(`<<< Exiting toPolicyDefinitionType(configType=${configType},policyName=${policyName})`);
 			this.logService.warn(`PolicyConfiguration#updatePolicyDefinitions - policy '${policyName}' has unsupported type '${configType}'`);
 			return undefined;
 		}
@@ -145,14 +168,20 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 		this.logService.trace('PolicyConfiguration#updatePolicyDefinitions', properties);
 		const keys: string[] = [];
 		const policyNames = new Set<PolicyName>();
+		consoleObservableLogger.debug(`updatePolicyDefinitions(properties=${properties}): policyNames → ${policyNames}`);
 		const configurationProperties = this.configurationRegistry.getConfigurationProperties();
+		consoleObservableLogger.debug(`updatePolicyDefinitions(properties=${properties}): configurationProperties → ${configurationProperties}`);
 		const excludedConfigurationProperties = this.configurationRegistry.getExcludedConfigurationProperties();
+		consoleObservableLogger.debug(`updatePolicyDefinitions(properties=${properties}): excludedConfigurationProperties → ${excludedConfigurationProperties}`);
 
 		for (const key of properties) {
+			consoleObservableLogger.debug(`>>> Entering updatePolicyDefinitions(properties=${properties})`);
 			const config = configurationProperties[key] ?? excludedConfigurationProperties[key];
 			if (!config) {
+				consoleObservableLogger.debug(`updatePolicyDefinitions(properties=${properties}): config → ${config}`);
 				keys.push(key); // deregistered — update() will clear this key's applied policy value
 				const removedPolicyName = this._policyNameByKey.get(key);
+				consoleObservableLogger.debug(`updatePolicyDefinitions(properties=${properties}): removedPolicyName → ${removedPolicyName}`);
 				if (removedPolicyName !== undefined) {
 					this._policyNameByKey.delete(key);
 					policyNames.add(removedPolicyName);
@@ -164,12 +193,14 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 				keys.push(key);
 				policyNames.add(policyName);
 				this._policyNameByKey.set(key, policyName);
+			consoleObservableLogger.debug(`<<< Exiting updatePolicyDefinitions(properties=${properties})`);
 			}
 		}
 
 		const changedDefinitions: IStringDictionary<PolicyDefinition> = {};
 		for (const policyName of policyNames) {
 			const definition = this.resolvePolicyDefinition(policyName);
+			consoleObservableLogger.debug(`updatePolicyDefinitions(properties=${properties}): definition → ${definition}`);
 			if (definition && !this.isSamePolicyDefinition(this._submittedPolicyDefinitions.get(policyName), definition)) {
 				this._submittedPolicyDefinitions.set(policyName, definition);
 				changedDefinitions[policyName] = definition;
@@ -184,16 +215,22 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 	}
 
 	private isSamePolicyDefinition(a: PolicyDefinition | undefined, b: PolicyDefinition): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSamePolicyDefinition(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting isSamePolicyDefinition(a=${a},b=${b})`);
 		return !!a && a.type === b.type && a.value === b.value && a.managedSettings === b.managedSettings && a.restrictedValue === b.restrictedValue;
 	}
 
 	/** Resolve the authoritative definition: owner wins; references provide a bare type fallback. */
 	private resolvePolicyDefinition(policyName: PolicyName): PolicyDefinition | undefined {
 		const configurationProperties = this.configurationRegistry.getConfigurationProperties();
+		consoleObservableLogger.debug(`resolvePolicyDefinition(policyName=${policyName}): configurationProperties → ${configurationProperties}`);
 		const excludedConfigurationProperties = this.configurationRegistry.getExcludedConfigurationProperties();
+		consoleObservableLogger.debug(`resolvePolicyDefinition(policyName=${policyName}): excludedConfigurationProperties → ${excludedConfigurationProperties}`);
 
 		const ownerKey = this.configurationRegistry.getPolicyConfigurations().get(policyName);
+		consoleObservableLogger.debug(`resolvePolicyDefinition(policyName=${policyName}): ownerKey → ${ownerKey}`);
 		if (ownerKey !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering resolvePolicyDefinition(policyName=${policyName})`);
 			const config = configurationProperties[ownerKey] ?? excludedConfigurationProperties[ownerKey];
 			if (config?.policy) {
 				const type = this.toPolicyDefinitionType(config.type, policyName);
@@ -207,21 +244,27 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 			const config = configurationProperties[referenceKey] ?? excludedConfigurationProperties[referenceKey];
 			if (config?.policyReference) {
 				const type = this.toPolicyDefinitionType(config.type, policyName);
+				consoleObservableLogger.debug(`resolvePolicyDefinition(policyName=${policyName}): type → ${type}`);
 				return type ? { type } : undefined;
 			}
 		}
 
+		consoleObservableLogger.debug(`resolvePolicyDefinition(policyName=${policyName}): referenceKeys → ${referenceKeys}`);
 		return undefined;
 	}
 
 	private onDidChangePolicies(policyNames: readonly PolicyName[]): void {
 		this.logService.trace('PolicyConfiguration#onDidChangePolicies', policyNames);
 		const policyConfigurations = this.configurationRegistry.getPolicyConfigurations();
+		consoleObservableLogger.debug(`onDidChangePolicies(policyNames=${policyNames}): policyConfigurations → ${policyConfigurations}`);
 		const policyReferenceConfigurations = this.configurationRegistry.getPolicyReferenceConfigurations();
+		consoleObservableLogger.debug(`onDidChangePolicies(policyNames=${policyNames}): policyReferenceConfigurations → ${policyReferenceConfigurations}`);
 		const keys: string[] = [];
 		for (const policyName of policyNames) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangePolicies(policyNames=${policyNames})`);
 			const owner = policyConfigurations.get(policyName);
 			if (owner) {
+				consoleObservableLogger.debug(`onDidChangePolicies(policyNames=${policyNames}): owner → ${owner}`);
 				keys.push(owner);
 			}
 			const references = policyReferenceConfigurations.get(policyName);
@@ -235,23 +278,30 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 	private update(keys: string[], trigger: boolean): void {
 		this.logService.trace('PolicyConfiguration#update', keys);
 		const configurationProperties = this.configurationRegistry.getConfigurationProperties();
+		consoleObservableLogger.debug(`update(keys=${keys},trigger=${trigger}): configurationProperties → ${configurationProperties}`);
 		const excludedConfigurationProperties = this.configurationRegistry.getExcludedConfigurationProperties();
+		consoleObservableLogger.debug(`update(keys=${keys},trigger=${trigger}): excludedConfigurationProperties → ${excludedConfigurationProperties}`);
 		const changed: [string, unknown][] = [];
 		const wasEmpty = this._configurationModel.isEmpty();
+		consoleObservableLogger.debug(`update(keys=${keys},trigger=${trigger}): wasEmpty → ${wasEmpty}`);
 
 		for (const key of keys) {
+			consoleObservableLogger.debug(`>>> Entering update(keys=${keys},trigger=${trigger})`);
 			const property = configurationProperties[key] ?? excludedConfigurationProperties[key];
 			const policyName = property?.policy?.name ?? property?.policyReference?.name;
+			consoleObservableLogger.debug(`update(keys=${keys},trigger=${trigger}): property → ${property}`);
 			if (policyName) {
 				let policyValue: PolicyValue | ParsedType | undefined = this.policyService.getPolicyValue(policyName);
 				// `property.type` may be a single type or a union (e.g. `['array', 'null']`).
 				// A string policy value carries a JSON payload that must be parsed unless the
 				// setting itself is (or can be) a plain string.
 				const acceptsStringType = Array.isArray(property.type) ? property.type.includes('string') : property.type === 'string';
+				consoleObservableLogger.debug(`update(keys=${keys},trigger=${trigger}): acceptsStringType → ${acceptsStringType}`);
 				if (isString(policyValue) && !acceptsStringType) {
 					try {
 						policyValue = this.parse(policyValue);
 					} catch (e) {
+						consoleObservableLogger.error(`Exception in update(keys=${keys},trigger=${trigger}): ${(e as Error).message}`, e);
 						this.logService.error(`Error parsing policy value ${policyName}:`, getErrorMessage(e));
 						continue;
 					}
@@ -263,6 +313,7 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 				if (this._configurationModel.getValue(key) !== undefined) {
 					changed.push([key, undefined]);
 				}
+			consoleObservableLogger.debug(`<<< Exiting update(keys=${keys},trigger=${trigger})`);
 			}
 		}
 
@@ -274,6 +325,7 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 				this._configurationModel.setValue(key, old.getValue(key));
 			}
 			for (const [key, policyValue] of changed) {
+				consoleObservableLogger.debug(`update(keys=${keys},trigger=${trigger}): policyValue → ${policyValue}`);
 				if (policyValue === undefined) {
 					this._configurationModel.removeValue(key);
 				} else {
@@ -294,13 +346,17 @@ export class PolicyConfiguration extends Disposable implements IPolicyConfigurat
 		const parseErrors: json.ParseError[] = [];
 
 		function onValue(value: unknown) {
+			consoleObservableLogger.debug(`>>> Entering parse(content=${content})`);
 			if (Array.isArray(currentParent)) {
+				consoleObservableLogger.debug(`>>> Entering onValue(value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting onValue(value=${value})`);
 				currentParent.push(value);
 			} else if (currentProperty !== null) {
 				if (currentParent[currentProperty] !== undefined) {
 					throw new Error(`Duplicate property found: ${currentProperty}`);
 				}
 				currentParent[currentProperty] = value;
+			consoleObservableLogger.debug(`<<< Exiting parse(content=${content})`);
 			}
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,6 +82,7 @@ export class AgentHostDiscardChangesOperationHandler implements IChangesetOperat
 
 	private _throwIfCancelled(token: CancellationToken): void {
 		if (token.isCancellationRequested) {
+			consoleObservableLogger.debug(`<<< Exiting _throwIfCancelled(token=<redacted>)`);
 			throw new ProtocolError(JsonRpcErrorCodes.InternalError, localize('agentHost.changeset.discardChanges.cancelled', "Discard changes operation was cancelled."));
 		}
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,16 +45,21 @@ export class ChatOtherClientToolProgressPart extends BaseChatToolInvocationSubPa
 		const rendered = this._register(renderer.render(new MarkdownString(content, { isTrusted: true }), {
 			actionHandler: href => {
 				if (href === skipHref && !cancelled) {
+					consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderer=${renderer},announcedToolProgressKeys=${announcedToolProgressKeys},instantiationService=${instantiationService},configurationService=${configurationService}): invocationMessage → ${invocationMessage}`);
 					cancelled = true;
+					consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderer=${renderer},announcedToolProgressKeys=${announcedToolProgressKeys},instantiationService=${instantiationService},configurationService=${configurationService}): cancelled → ${cancelled}`);
 					toolInvocation.otherClientToolCall?.cancel();
 				}
 			},
 		}));
 		// eslint-disable-next-line no-restricted-syntax
 		const skipLink = rendered.element.querySelector<HTMLAnchorElement>(`a[data-href="${skipHref}"]`);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderer=${renderer},announcedToolProgressKeys=${announcedToolProgressKeys},instantiationService=${instantiationService},configurationService=${configurationService}): rendered → ${rendered}`);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderer=${renderer},announcedToolProgressKeys=${announcedToolProgressKeys},instantiationService=${instantiationService},configurationService=${configurationService}): skipLink → ${skipLink}`);
 		if (skipLink) {
 			skipLink.setAttribute('role', 'button');
 			skipLink.href = '';
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},renderer=${renderer},announcedToolProgressKeys=${announcedToolProgressKeys},instantiationService=${instantiationService},configurationService=${configurationService}): skipLink.href → ${skipLink.href}`);
 		}
 
 		const announcementKey = `progress:${toolInvocation.toolCallId}`;

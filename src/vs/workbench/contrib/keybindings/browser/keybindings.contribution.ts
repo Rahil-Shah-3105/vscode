@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -26,30 +27,40 @@ class ToggleKeybindingsLogAction extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
 		const logging = accessor.get(IKeybindingService).toggleLogging();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): logging → ${logging}`);
 		if (logging) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const commandService = accessor.get(ICommandService);
 			commandService.executeCommand(showWindowLogActionId);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		}
 
 		if (ToggleKeybindingsLogAction.disposable) {
 			ToggleKeybindingsLogAction.disposable.dispose();
 			ToggleKeybindingsLogAction.disposable = undefined;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): ToggleKeybindingsLogAction.disposable → ${ToggleKeybindingsLogAction.disposable}`);
 			return;
 		}
 
 		const layoutService = accessor.get(ILayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 
 		const container = layoutService.activeContainer;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): container → ${container}`);
 		const focusMarker = append(container, $('.focus-troubleshooting-marker'));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): focusMarker → ${focusMarker}`);
 		disposables.add(toDisposable(() => focusMarker.remove()));
 
 		// Add CSS rule for focus marker
 		const stylesheet = createStyleSheet(undefined, undefined, disposables);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): stylesheet → ${stylesheet}`);
 		createCSSRule('.focus-troubleshooting-marker', `
 			position: fixed;
 			pointer-events: none;
@@ -63,7 +74,9 @@ class ToggleKeybindingsLogAction extends Action2 {
 		const onKeyDown = disposables.add(new Emitter<KeyboardEvent>());
 
 		function registerWindowListeners(window: Window, disposables: DisposableStore): void {
+			consoleObservableLogger.debug(`>>> Entering registerWindowListeners(window=${window},disposables=${disposables})`);
 			disposables.add(addDisposableListener(window, 'keydown', e => onKeyDown.fire(e), true));
+			consoleObservableLogger.debug(`run(accessor=${accessor}): onKeyDown → ${onKeyDown}`);
 		}
 
 		for (const { window, disposables } of getWindows()) {
@@ -80,6 +93,7 @@ class ToggleKeybindingsLogAction extends Action2 {
 			const target = e.target as HTMLElement;
 			if (target) {
 				const position = getDomNodePagePosition(target);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): position → ${position}`);
 				focusMarker.style.top = `${position.top}px`;
 				focusMarker.style.left = `${position.left}px`;
 				focusMarker.style.width = `${position.width}px`;

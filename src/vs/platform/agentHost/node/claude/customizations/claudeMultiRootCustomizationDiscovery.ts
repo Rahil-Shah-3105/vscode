@@ -9,6 +9,7 @@ import { IFileService } from '../../../../files/common/files.js';
 import { ILogService } from '../../../../log/common/log.js';
 import { CustomizationType } from '../../../common/state/protocol/channels-session/state.js';
 import type { IParsedAgent, IParsedSkill } from '../../../../agentPlugins/common/pluginParsers.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { scanClaudeCustomizationScope, scanClaudeDiskCustomizations } from './scan/claudeAgentSkillScan.js';
 import { scanClaudeNativePlugins, scanClaudeNativePluginsForRoots, type IResolvedNativePlugin } from './scan/claudeNativePluginScan.js';
 import { selectFirstClaudeCustomizationByKey } from './claudeCustomizationPolicy.js';
@@ -21,21 +22,28 @@ export interface IClaudeMultiRootCustomizations {
 
 export function distinctClaudeWorkingDirectories(workingDirectories: readonly URI[] | undefined): readonly URI[] {
 	const seen = new ResourceSet();
+	consoleObservableLogger.debug(`distinctClaudeWorkingDirectories(workingDirectories=${workingDirectories}): seen → ${seen}`);
 	const result: URI[] = [];
 	for (const directory of workingDirectories ?? []) {
+		consoleObservableLogger.debug(`>>> Entering distinctClaudeWorkingDirectories(workingDirectories=${workingDirectories})`);
 		if (!seen.has(directory)) {
 			seen.add(directory);
 			result.push(directory);
+		consoleObservableLogger.debug(`<<< Exiting distinctClaudeWorkingDirectories(workingDirectories=${workingDirectories})`);
 		}
 	}
 	return result;
 }
 
 function isParsedAgent(item: IParsedAgent | IParsedSkill): item is IParsedAgent {
+	consoleObservableLogger.debug(`>>> Entering isParsedAgent(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isParsedAgent(item=${item})`);
 	return item.customization.type === CustomizationType.Agent;
 }
 
 function isParsedSkill(item: IParsedAgent | IParsedSkill): item is IParsedSkill {
+	consoleObservableLogger.debug(`>>> Entering isParsedSkill(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isParsedSkill(item=${item})`);
 	return item.customization.type === CustomizationType.Skill;
 }
 

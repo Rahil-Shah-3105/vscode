@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/codexApprovalsPicker.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IActionListOptions } from '../../actionWidget/browser/actionList.js';
 
 const CODEX_APPROVALS_PICKER_CLASS = 'codex-approvals-picker';
@@ -12,6 +13,8 @@ const CODEX_APPROVALS_PICKER_DETAIL_ITEM_HEIGHT = 76;
 
 /** Returns the shared compact action-list layout for Codex permission presets. */
 export function getCodexApprovalsPickerListOptions(): IActionListOptions {
+	consoleObservableLogger.debug('>>> Entering getCodexApprovalsPickerListOptions()');
+	consoleObservableLogger.debug('<<< Exiting getCodexApprovalsPickerListOptions()');
 	return {
 		className: CODEX_APPROVALS_PICKER_CLASS,
 		minWidth: CODEX_APPROVALS_PICKER_WIDTH,

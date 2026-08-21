@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,14 +60,18 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 		}
 
 		const policyDataPath = this.nativeEnvironmentService.exportPolicyData;
+		consoleObservableLogger.debug(`constructor(nativeEnvironmentService=${nativeEnvironmentService},extensionService=${extensionService},fileService=${fileService},configurationService=${configurationService},nativeHostService=${nativeHostService},progressService=${progressService},logService=${logService}): policyDataPath → ${policyDataPath}`);
 		if (policyDataPath !== undefined) {
 			const defaultPath = join(this.nativeEnvironmentService.appRoot, PolicyExportContribution.DEFAULT_POLICY_EXPORT_PATH);
 			void this.exportPolicyDataAndQuit(policyDataPath ? policyDataPath : defaultPath);
+			consoleObservableLogger.debug(`constructor(nativeEnvironmentService=${nativeEnvironmentService},extensionService=${extensionService},fileService=${fileService},configurationService=${configurationService},nativeHostService=${nativeHostService},progressService=${progressService},logService=${logService}): defaultPath → ${defaultPath}`);
 		}
 	}
 
 	private log(msg: string | undefined, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering log(msg=${msg},args=${args})`);
 		this.logService.info(`[${PolicyExportContribution.ID}]`, msg, ...args);
+		consoleObservableLogger.debug(`<<< Exiting log(msg=${msg},args=${args})`);
 	}
 
 	private async exportPolicyDataAndQuit(policyDataPath: string): Promise<void> {
@@ -75,12 +80,14 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 				location: ProgressLocation.Notification,
 				title: `Exporting policy data to ${policyDataPath}`
 			}, async (_progress) => {
+				consoleObservableLogger.debug(`>>> Entering exportPolicyDataAndQuit(policyDataPath=${policyDataPath})`);
 				this.log('Export started. Waiting for configurations to load.');
 				await this.extensionService.whenInstalledExtensionsRegistered();
 				await this.configurationService.whenRemoteConfigurationLoaded();
 
 				this.log('Extensions and configuration loaded.');
 				const configurationRegistry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): configurationRegistry → ${configurationRegistry}`);
 				const configurationProperties = {
 					...configurationRegistry.getExcludedConfigurationProperties(),
 					...configurationRegistry.getConfigurationProperties(),
@@ -119,12 +126,16 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 				// Checks DISTRO_PRODUCT_JSON env var (for testing),
 				// then falls back to fetching from GitHub API with GITHUB_TOKEN.
 				const distroProduct = await this.getDistroProductJson();
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): distroProduct → ${distroProduct}`);
 				const extensionPolicies = distroProduct['extensionConfigurationPolicy'] as Record<string, ExtensionConfigurationPolicyEntry | ExtensionConfigurationPolicyReferenceEntry> | undefined;
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): extensionPolicies → ${extensionPolicies}`);
 				// Reference-shaped product entries (extension settings attaching to an in-code-owned
 				// policy), collected by owning policy name so they can be linked below.
 				const productReferencesByPolicyName = new Map<string, string[]>();
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): productReferencesByPolicyName → ${productReferencesByPolicyName}`);
 				if (extensionPolicies) {
 					const existingKeys = new Set(policyData.policies.map(p => p.key));
+					consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): existingKeys → ${existingKeys}`);
 					let added = 0;
 					let referenced = 0;
 					for (const [key, entry] of Object.entries(extensionPolicies)) {
@@ -140,6 +151,7 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 								throw new Error(`Extension policy reference '${key}' is missing required 'policyReference.name' field.`);
 							}
 							const list = productReferencesByPolicyName.get(ownerName) ?? [];
+							consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): list → ${list}`);
 							list.push(key);
 							productReferencesByPolicyName.set(ownerName, list);
 							referenced++;
@@ -170,11 +182,15 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 				// References come from both in-code settings (`getPolicyReferenceConfigurations`) and
 				// reference-shaped distro product entries collected above.
 				const policyReferenceConfigurations = configurationRegistry.getPolicyReferenceConfigurations();
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): policyReferenceConfigurations → ${policyReferenceConfigurations}`);
 				const linkedProductReferenceNames = new Set<string>();
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): linkedProductReferenceNames → ${linkedProductReferenceNames}`);
 				let linkedReferences = 0;
 				for (const policy of policyData.policies) {
 					const references = new Set<string>(policyReferenceConfigurations.get(policy.name) ?? []);
+					consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): references → ${references}`);
 					const productReferences = productReferencesByPolicyName.get(policy.name);
+					consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): productReferences → ${productReferences}`);
 					if (productReferences) {
 						for (const productRefKey of productReferences) {
 							references.add(productRefKey);
@@ -206,7 +222,9 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 
 				const disclaimerComment = `/** THIS FILE IS AUTOMATICALLY GENERATED USING \`npm run export-policy-data\`. DO NOT MODIFY IT MANUALLY. **/`;
 				const policyDataFileContent = `${disclaimerComment}\n${JSON.stringify(policyData, null, 4)}\n`;
+				consoleObservableLogger.debug(`exportPolicyDataAndQuit(policyDataPath=${policyDataPath}): policyDataFileContent → ${policyDataFileContent}`);
 				await this.fileService.writeFile(URI.file(policyDataPath), VSBuffer.fromString(policyDataFileContent));
+				consoleObservableLogger.debug(`<<< Exiting exportPolicyDataAndQuit(policyDataPath=${policyDataPath})`);
 				this.log(`Successfully exported ${policyData.policies.length} policies to ${policyDataPath}.`);
 			});
 
@@ -224,9 +242,12 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 	 */
 	private async getDistroProductJson(): Promise<Record<string, unknown>> {
 		const root = this.nativeEnvironmentService.appRoot;
+		consoleObservableLogger.warn(`getDistroProductJson(): root → ${root}`);
 
 		// 1. DISTRO_PRODUCT_JSON env var (for testing)
 		const envPath = process.env['DISTRO_PRODUCT_JSON'];
+		consoleObservableLogger.debug(`getDistroProductJson(): envPath → ${envPath}`);
+		consoleObservableLogger.debug('>>> Entering getDistroProductJson()'); const _start = Date.now();
 		if (envPath) {
 			this.log(`Reading distro product.json from DISTRO_PRODUCT_JSON=${envPath}`);
 			const content = (await this.fileService.readFile(URI.file(envPath))).value.toString();
@@ -235,8 +256,11 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 
 		// 2. GitHub API with GITHUB_TOKEN
 		const packageJsonPath = join(root, 'package.json');
+		consoleObservableLogger.debug(`getDistroProductJson(): packageJsonPath → ${packageJsonPath}`);
 		const packageJsonContent = (await this.fileService.readFile(URI.file(packageJsonPath))).value.toString();
+		consoleObservableLogger.debug(`getDistroProductJson(): packageJsonContent → ${packageJsonContent}`);
 		const packageJson = JSON.parse(packageJsonContent);
+		consoleObservableLogger.debug(`getDistroProductJson(): packageJson → ${packageJson}`);
 		const distroCommit: string | undefined = packageJson.distro;
 
 		if (!distroCommit) {
@@ -265,6 +289,8 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 			}
 		});
 
+		consoleObservableLogger.debug(`getDistroProductJson(): url → ${url}`);
+		consoleObservableLogger.debug(`getDistroProductJson(): response → ${response}`);
 		if (!response.ok) {
 			throw new Error(`Failed to fetch distro product.json: ${response.status} ${response.statusText}`);
 		}
@@ -274,6 +300,8 @@ export class PolicyExportContribution extends Disposable implements IWorkbenchCo
 			throw new Error(`Unexpected encoding from GitHub API: ${data.encoding}`);
 		}
 		const content = VSBuffer.wrap(Uint8Array.from(atob(data.content), c => c.charCodeAt(0))).toString();
+		consoleObservableLogger.debug(`getDistroProductJson(): data → ${data}`);
+		consoleObservableLogger.info(`getDistroProductJson(): API call took ${Date.now() - _start} ms`);
 		return JSON.parse(content);
 	}
 }

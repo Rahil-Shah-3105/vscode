@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,6 +62,8 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 
 	protected override _run(sessionTypeItem: ISessionTypeItem): void {
 		if (this.delegate.setPendingDelegationTarget) {
+			consoleObservableLogger.debug(`>>> Entering _run(sessionTypeItem=${sessionTypeItem})`);
+			consoleObservableLogger.debug(`<<< Exiting _run(sessionTypeItem=${sessionTypeItem})`);
 			this.delegate.setPendingDelegationTarget(sessionTypeItem.type);
 		}
 		if (this.element) {
@@ -71,6 +74,7 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 	protected override _getSelectedSessionType(): AgentSessionTarget | undefined {
 		const delegationTarget = this.delegate.getPendingDelegationTarget ? this.delegate.getPendingDelegationTarget() : undefined;
 		if (delegationTarget) {
+			consoleObservableLogger.debug('>>> Entering _getSelectedSessionType()');
 			return delegationTarget;
 		}
 		return this.delegate.getActiveSessionProvider();
@@ -78,15 +82,21 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 
 	protected override _isSessionTypeEnabled(type: AgentSessionTarget): boolean {
 		const allContributions = this.chatSessionsService.getAllChatSessionContributions();
+		consoleObservableLogger.debug(`_isSessionTypeEnabled(type=${type}): allContributions → ${allContributions}`);
 		const contribution = allContributions.find(contribution => getAgentSessionProvider(contribution.type) === type || contribution.type === type);
+		consoleObservableLogger.debug(`_isSessionTypeEnabled(type=${type}): contribution → ${contribution}`);
 
 		// Delegation is allowed:
 		// - in core VS Code: from local sessions, plus from any agent host session;
 		// - in the sessions window: from background sessions, plus from any agent
 		//   host session (local `agent-host-*` or remote `remote-*`).
 		const activeProvider = this.delegate.getActiveSessionProvider();
+		consoleObservableLogger.debug(`_isSessionTypeEnabled(type=${type}): activeProvider → ${activeProvider}`);
 		const isAgentHostSource = activeProvider !== undefined && isAgentHostTarget(activeProvider);
+		consoleObservableLogger.debug(`_isSessionTypeEnabled(type=${type}): isAgentHostSource → ${isAgentHostSource}`);
 		if (!this._isSessionsWindow && activeProvider !== AgentSessionProviders.Local && !isAgentHostSource) {
+			consoleObservableLogger.debug(`>>> Entering _isSessionTypeEnabled(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting _isSessionTypeEnabled(type=${type})`);
 			return false;
 		}
 		if (this._isSessionsWindow && activeProvider !== AgentSessionProviders.Background && !isAgentHostSource) {
@@ -107,6 +117,8 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 
 	private _hasGitRepository(): boolean {
 		if (this.delegate.hasGitRepository) {
+			consoleObservableLogger.debug('>>> Entering _hasGitRepository()');
+		consoleObservableLogger.debug('<<< Exiting _hasGitRepository()');
 			return this.delegate.hasGitRepository();
 		}
 		return !Iterable.isEmpty(this.gitService.repositories);
@@ -116,6 +128,8 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 		// In the sessions window, never offer the plain Local (in-place) target;
 		// agent host and remote targets remain available via getAgentCanContinueIn.
 		if (this._isSessionsWindow && type === AgentSessionProviders.Local) {
+			consoleObservableLogger.debug(`>>> Entering _isVisible(type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting _isVisible(type=${type})`);
 			return false;
 		}
 
@@ -135,18 +149,24 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 	}
 
 	protected override _getSessionCategory(sessionTypeItem: ISessionTypeItem) {
+		consoleObservableLogger.debug(`>>> Entering _getSessionCategory(sessionTypeItem=${sessionTypeItem})`);
 		if (isFirstPartyAgentSessionProvider(sessionTypeItem.type)) {
+		consoleObservableLogger.debug(`<<< Exiting _getSessionCategory(sessionTypeItem=${sessionTypeItem})`);
 			return { label: localize('continueIn', "Continue In"), order: 1, showHeader: true };
 		}
 		return { label: localize('continueInThirdParty', "Continue In (Third Party)"), order: 2, showHeader: false };
 	}
 
 	protected override _getSessionDescription(sessionTypeItem: ISessionTypeItem): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getSessionDescription(sessionTypeItem=${sessionTypeItem})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionDescription(sessionTypeItem=${sessionTypeItem})`);
 		return undefined;
 	}
 
 	protected override _getLearnMore(): IAction {
 		const learnMoreUrl = 'https://aka.ms/vscode-agent-handoff';
+		consoleObservableLogger.debug('>>> Entering _getLearnMore()');
+		consoleObservableLogger.debug('<<< Exiting _getLearnMore()');
 		return {
 			id: 'workbench.action.chat.agentOverview.learnMoreHandOff',
 			label: localize('chat.learnMoreAgentHandOff', "Learn about agent handoff..."),
@@ -161,6 +181,8 @@ export class DelegationSessionPickerActionItem extends SessionTypePickerActionIt
 
 	protected override _getAdditionalActions(): IActionWidgetDropdownAction[] {
 		if (this._isSessionsWindow) {
+			consoleObservableLogger.debug('>>> Entering _getAdditionalActions()');
+			consoleObservableLogger.debug('<<< Exiting _getAdditionalActions()');
 			return [];
 		}
 		return [{

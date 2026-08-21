@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as event from '../../../../../base/common/event.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDisposable } from '../../../../../base/common/lifecycle.js';
 import { createDecorator } from '../../../../../platform/instantiation/common/instantiation.js';
 import { IChatRequestVariableEntry } from '../../common/attachments/chatVariableEntries.js';
@@ -57,6 +58,8 @@ export class ChatAttachmentWidgetRegistry implements IChatAttachmentWidgetRegist
 
 	registerFactory(kind: string, factory: ChatAttachmentWidgetFactory): IDisposable {
 		this._factories.set(kind, factory);
+		consoleObservableLogger.debug(`>>> Entering registerFactory(kind=${kind},factory=${factory})`);
+		consoleObservableLogger.debug(`<<< Exiting registerFactory(kind=${kind},factory=${factory})`);
 		return {
 			dispose: () => {
 				if (this._factories.get(kind) === factory) {
@@ -73,6 +76,7 @@ export class ChatAttachmentWidgetRegistry implements IChatAttachmentWidgetRegist
 	): IChatAttachmentWidgetInstance | undefined {
 		const factory = this._factories.get(attachment.kind);
 		if (!factory) {
+			consoleObservableLogger.debug(`>>> Entering createWidget(attachment=${attachment},options=${options},container=${container})`);
 			return undefined;
 		}
 		return factory(attachment, options, container);

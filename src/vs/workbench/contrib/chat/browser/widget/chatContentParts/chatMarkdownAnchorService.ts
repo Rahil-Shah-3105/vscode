@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,11 +36,15 @@ export class ChatMarkdownAnchorService extends Disposable implements IChatMarkdo
 	}
 
 	private setLastFocusedList(widget: InlineAnchorWidget | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setLastFocusedList(widget=${widget})`);
+		consoleObservableLogger.debug(`setLastFocusedList(widget=${widget}): this._lastFocusedWidget → ${this._lastFocusedWidget}`);
 		this._lastFocusedWidget = widget;
 	}
 
 	register(widget: InlineAnchorWidget): IDisposable {
 		if (this._widgets.some(other => other === widget)) {
+			consoleObservableLogger.debug(`>>> Entering register(widget=${widget})`);
+			consoleObservableLogger.debug(`<<< Exiting register(widget=${widget})`);
 			throw new Error('Cannot register the same widget multiple times');
 		}
 
@@ -47,6 +52,7 @@ export class ChatMarkdownAnchorService extends Disposable implements IChatMarkdo
 		this._widgets.push(widget);
 
 		const element = widget.getHTMLElement();
+		consoleObservableLogger.debug(`register(widget=${widget}): element → ${element}`);
 
 		// Check for currently being focused
 		if (isActiveElement(element)) {

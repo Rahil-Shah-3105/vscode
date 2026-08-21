@@ -7,6 +7,7 @@ import type { Tunnel } from '@microsoft/dev-tunnels-contracts';
 import type { TunnelManagementHttpClient } from '@microsoft/dev-tunnels-management';
 import { createHash } from 'crypto';
 import type WebSocket from 'ws';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, DisposableMap, IDisposable } from '../../../base/common/lifecycle.js';
 import { raceTimeout } from '../../../base/common/async.js';
@@ -71,6 +72,7 @@ function deriveConnectionToken(tunnelId: string): string {
 	hash.update(tunnelId);
 	let result = hash.digest('base64url');
 	if (result.startsWith('-')) {
+		consoleObservableLogger.debug(`>>> Entering deriveConnectionToken(tunnelId=${tunnelId})`);
 		result = `a${result}`;
 	}
 	return result;
@@ -78,6 +80,8 @@ function deriveConnectionToken(tunnelId: string): string {
 
 function rawGatewayDataToString(data: WebSocket.RawData): string {
 	if (Array.isArray(data)) {
+		consoleObservableLogger.debug(`>>> Entering rawGatewayDataToString(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting rawGatewayDataToString(data=${data})`);
 		return Buffer.concat(data).toString();
 	} else if (data instanceof ArrayBuffer) {
 		return Buffer.from(new Uint8Array(data)).toString();
@@ -105,16 +109,23 @@ class TunnelConnection extends Disposable {
 
 	override dispose(): void {
 		if (!this._closed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._closed = true;
 			this._relay.close();
+			consoleObservableLogger.debug(`dispose(): this._closed → ${this._closed}`);
 			this._relayClient.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
+			consoleObservableLogger.error('Exception in dispose()');
 			this._onDidClose.fire();
 		}
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 	}
 
 	relaySend(data: string): void {
+		consoleObservableLogger.debug(`>>> Entering relaySend(data=${data})`);
 		this._relay.send(data);
+		consoleObservableLogger.debug(`<<< Exiting relaySend(data=${data})`);
 	}
 }
 
@@ -147,7 +158,9 @@ export class PendingGatewaySelection implements IDisposable {
 
 	/** Detach the auto-cleanup listener so ownership of the socket can transfer to a live {@link TunnelConnection}. */
 	detach(): void {
+		consoleObservableLogger.debug('>>> Entering detach()');
 		this.ws.off('close', this._onSocketClosed);
+		consoleObservableLogger.debug('<<< Exiting detach()');
 	}
 
 	dispose(): void {
@@ -184,6 +197,7 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_logService=${_logService})`);
 	}
 
 	async listTunnels(token: string, authProvider: 'github' | 'microsoft', additionalTunnelNames?: string[]): Promise<ITunnelInfo[]> {
@@ -438,7 +452,11 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 
 	async completeSelection(selectionId: string, selection: ITunnelGatewaySelection): Promise<ITunnelConnectResult> {
 		const pending = this._pendingSelections.deleteAndLeak(selectionId);
+		consoleObservableLogger.debug(`completeSelection(selectionId=${selectionId},selection=${selection}): pending → ${pending}`);
 		if (!pending) {
+			consoleObservableLogger.debug(`>>> Entering completeSelection(selectionId=${selectionId},selection=${selection})`);
+			consoleObservableLogger.error(`Exception in completeSelection(selectionId=${selectionId},selection=${selection}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting completeSelection(selectionId=${selectionId},selection=${selection})`);
 			throw new Error(`${LOG_PREFIX} No pending gateway selection with id ${selectionId}`);
 		}
 		// Ownership of the WebSocket/relay client has transferred to us: stop
@@ -466,6 +484,7 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 		}
 
 		const response = parseTunnelGatewaySelectionResponse(responseText);
+		consoleObservableLogger.debug(`completeSelection(selectionId=${selectionId},selection=${selection}): response → ${response}`);
 		if (!response.ok) {
 			// The selected entry disappeared, or the CLI otherwise rejected
 			// the selection (e.g. its socket was already gone). Close
@@ -486,8 +505,11 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 		}
 
 		const connectionId = generateUuid();
+		consoleObservableLogger.debug(`completeSelection(selectionId=${selectionId},selection=${selection}): connectionId → ${connectionId}`);
 		const relay = this._attachRelaySteadyStateHandlers(ws, connectionId);
+		consoleObservableLogger.debug(`completeSelection(selectionId=${selectionId},selection=${selection}): relay → ${relay}`);
 		const conn = new TunnelConnection(connectionId, address, name, connectionToken, relay, relayClient);
+		consoleObservableLogger.debug(`completeSelection(selectionId=${selectionId},selection=${selection}): conn → ${conn}`);
 
 		// Self-disposing: see the matching comment in connect().
 		const onConnClose = conn.onDidClose(() => {
@@ -496,6 +518,7 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 			this._onDidRelayClose.fire(connectionId);
 		});
 
+		consoleObservableLogger.debug(`completeSelection(selectionId=${selectionId},selection=${selection}): onConnClose → ${onConnClose}`);
 		this._connections.set(connectionId, conn);
 		this._logService.info(`${LOG_PREFIX} Gateway selection ${selectionId} completed: selected ${response.selected.serverType} ${response.selected.instanceId}`);
 
@@ -503,11 +526,14 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 	}
 
 	async cancelSelection(selectionId: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering cancelSelection(selectionId=${selectionId})`);
 		this._pendingSelections.deleteAndDispose(selectionId);
+		consoleObservableLogger.debug(`<<< Exiting cancelSelection(selectionId=${selectionId})`);
 	}
 
 	async relaySend(connectionId: string, message: string): Promise<void> {
 		const conn = this._connections.get(connectionId);
+		consoleObservableLogger.debug(`relaySend(connectionId=${connectionId},message=${message}): conn → ${conn}`);
 		if (conn) {
 			conn.relaySend(message);
 		}
@@ -515,8 +541,11 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 
 	async disconnect(connectionId: string): Promise<void> {
 		const conn = this._connections.get(connectionId);
+		consoleObservableLogger.debug(`disconnect(connectionId=${connectionId}): conn → ${conn}`);
 		if (conn) {
+			consoleObservableLogger.debug(`>>> Entering disconnect(connectionId=${connectionId})`);
 			conn.dispose();
+			consoleObservableLogger.debug(`<<< Exiting disconnect(connectionId=${connectionId})`);
 		}
 	}
 
@@ -534,10 +563,12 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 	private _closeTunnelConnections(tunnelId: string, operation: 'deleting' | 'reconnecting'): void {
 		const address = `${TUNNEL_ADDRESS_PREFIX}${tunnelId}`;
 		for (const [connectionId, connection] of this._connections) {
+			consoleObservableLogger.debug(`>>> Entering _closeTunnelConnections(tunnelId=${tunnelId},operation=${operation})`);
 			if (connection.address === address) {
 				this._logService.info(`${LOG_PREFIX} Closing existing relay for tunnel ${tunnelId} before ${operation}`);
 				this._connections.delete(connectionId);
 				connection.dispose();
+				consoleObservableLogger.debug(`<<< Exiting _closeTunnelConnections(tunnelId=${tunnelId},operation=${operation})`);
 			}
 		}
 	}
@@ -545,8 +576,11 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 	private _parseTunnelInfo(tunnel: Tunnel): ITunnelInfo | undefined {
 		const labels = tunnel.labels ?? [];
 		const tags = new TunnelTags(labels);
+		consoleObservableLogger.debug(`_parseTunnelInfo(tunnel=${tunnel}): tags → ${tags}`);
 
 		if (tags.protocolVersion < TUNNEL_MIN_PROTOCOL_VERSION) {
+			consoleObservableLogger.debug(`>>> Entering _parseTunnelInfo(tunnel=${tunnel})`);
+			consoleObservableLogger.debug(`<<< Exiting _parseTunnelInfo(tunnel=${tunnel})`);
 			return undefined;
 		}
 
@@ -558,6 +592,7 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 
 		const name = tags.name || tunnel.name || tunnelId;
 		const rawCount = tunnel.status?.hostConnectionCount;
+		consoleObservableLogger.debug(`_parseTunnelInfo(tunnel=${tunnel}): name → ${name}`);
 		const hostConnectionCount = typeof rawCount === 'number' ? rawCount : (rawCount?.current ?? 0);
 		return {
 			tunnelId,
@@ -614,6 +649,7 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 		ws.on('close', (code: number, reason: Buffer) => {
 			this._logService.info(`${LOG_PREFIX} WebSocket relay closed for connection ${connectionId}; code=${code}, reason=${reason?.toString() || '(empty)'}`);
 			const conn = this._connections.get(connectionId);
+			consoleObservableLogger.debug(`_attachRelaySteadyStateHandlers(ws=${ws},connectionId=${connectionId}): conn → ${conn}`);
 			if (conn) {
 				conn.dispose();
 			}
@@ -638,13 +674,17 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 	 */
 	private async _openGatewaySelectSocket(portStream: NodeJS.ReadWriteStream): Promise<WebSocket> {
 		const WS = await import('ws');
+		consoleObservableLogger.debug(`_openGatewaySelectSocket(portStream=${portStream}): WS → ${WS}`);
 
 		return new Promise((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering _openGatewaySelectSocket(portStream=${portStream})`);
 			const url = `ws://localhost:${TUNNEL_AGENT_HOST_PORT}${TUNNEL_GATEWAY_SELECT_PATH}`;
+			consoleObservableLogger.debug(`<<< Exiting _openGatewaySelectSocket(portStream=${portStream})`);
 			const ws = new WS.WebSocket(url, {
 				createConnection: (() => portStream) as unknown as WebSocket.ClientOptions['createConnection'],
 			});
 
+			consoleObservableLogger.debug(`_openGatewaySelectSocket(portStream=${portStream}): ws → ${ws}`);
 			const onError = (wsErr: unknown) => reject(wsErr);
 			ws.once('open', () => {
 				ws.off('error', onError);
@@ -652,6 +692,8 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 			});
 			ws.once('error', onError);
 		});
+		consoleObservableLogger.debug(`>>> Entering onError(wsErr=${wsErr})`);
+		consoleObservableLogger.debug(`<<< Exiting onError(wsErr=${wsErr})`);
 	}
 
 	/**
@@ -662,27 +704,37 @@ export class TunnelAgentHostMainService extends Disposable implements ITunnelAge
 	 */
 	private _readNextGatewayMessage(ws: WebSocket): Promise<string> {
 		return new Promise((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering _readNextGatewayMessage(ws=${ws})`);
 			const cleanup = () => {
+				consoleObservableLogger.debug('>>> Entering cleanup()');
 				ws.off('message', onMessage);
 				ws.off('close', onClose);
 				ws.off('error', onError);
+				consoleObservableLogger.debug('<<< Exiting cleanup()');
 			};
 			const onMessage = (data: WebSocket.RawData) => {
+				consoleObservableLogger.debug(`>>> Entering onMessage(data=${data})`);
 				cleanup();
 				resolve(rawGatewayDataToString(data));
+				consoleObservableLogger.debug(`<<< Exiting onMessage(data=${data})`);
 			};
 			const onClose = (code: number, reason: Buffer) => {
+				consoleObservableLogger.debug(`>>> Entering onClose(code=${code},reason=${reason})`);
 				cleanup();
 				reject(new Error(`${LOG_PREFIX} Gateway WebSocket closed before expected message; code=${code}, reason=${reason?.toString() || '(empty)'}`));
+				consoleObservableLogger.debug(`<<< Exiting onClose(code=${code},reason=${reason})`);
 			};
 			const onError = (wsErr: unknown) => {
+				consoleObservableLogger.debug(`>>> Entering onError(wsErr=${wsErr})`);
 				cleanup();
 				reject(wsErr);
+				consoleObservableLogger.debug(`<<< Exiting onError(wsErr=${wsErr})`);
 			};
 			ws.once('message', onMessage);
 			ws.once('close', onClose);
 			ws.once('error', onError);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _readNextGatewayMessage(ws=${ws})`);
 	}
 }
 

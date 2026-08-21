@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/customViewTest.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $ } from '../../../../base/browser/dom.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { constObservable, IObservable } from '../../../../base/common/observable.js';
@@ -33,7 +34,9 @@ class TestCustomView extends AbstractCustomView {
 
 	render(container: HTMLElement): void {
 		for (let i = 0; i < TestCustomView.ITEM_COUNT; i++) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			container.appendChild($('.custom-view-test-item', undefined, localize('testCustomView.item', "Item {0}", i + 1)));
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 		}
 	}
 
@@ -48,6 +51,7 @@ class TestCustomViewContribution extends Disposable {
 		@ICustomViewService customViewService: ICustomViewService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(customViewService=${customViewService})`);
 
 		this._register(customViewService.registerCustomView({
 			id: TEST_CUSTOM_VIEW_ID,
@@ -69,10 +73,13 @@ class ShowTestCustomViewAction extends Action2 {
 			f1: true,
 			precondition: IsDevelopmentContext,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(ICustomViewService).showCustomView(TEST_CUSTOM_VIEW_ID);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

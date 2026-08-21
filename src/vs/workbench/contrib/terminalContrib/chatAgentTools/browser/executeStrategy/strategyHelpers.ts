@@ -6,6 +6,7 @@
 import { DeferredPromise } from '../../../../../../base/common/async.js';
 import { DisposableStore, MutableDisposable, toDisposable, type IDisposable } from '../../../../../../base/common/lifecycle.js';
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Sets up a recreating start marker which is resilient to prompts that clear/re-render (eg. transient
@@ -21,12 +22,15 @@ export function setupRecreatingStartMarker(
 ): IDisposable {
 	const markerListener = new MutableDisposable<IDisposable>();
 	const recreateStartMarker = () => {
+		consoleObservableLogger.debug('>>> Entering recreateStartMarker()');
 		if (store.isDisposed) {
 			return;
 		}
 		const marker = xterm.raw.registerMarker();
+		consoleObservableLogger.debug(`recreateStartMarker(): marker → ${marker}`);
 		startMarker.value = marker ?? undefined;
 		fire(marker);
+		consoleObservableLogger.debug(`recreateStartMarker(): startMarker.value → ${startMarker.value}`);
 		if (!marker) {
 			markerListener.clear();
 			return;
@@ -35,6 +39,7 @@ export function setupRecreatingStartMarker(
 			log?.('Start marker was disposed, recreating');
 			recreateStartMarker();
 		});
+		consoleObservableLogger.debug('<<< Exiting recreateStartMarker()');
 	};
 	recreateStartMarker();
 	store.add(toDisposable(() => {
@@ -58,9 +63,11 @@ export function createAltBufferPromise(
 ): Promise<void> {
 	const deferred = new DeferredPromise<void>();
 	const complete = () => {
+		consoleObservableLogger.debug('>>> Entering complete()');
 		if (!deferred.isSettled) {
 			log?.('Detected alternate buffer entry');
 			deferred.complete();
+			consoleObservableLogger.debug('<<< Exiting complete()');
 		}
 	};
 

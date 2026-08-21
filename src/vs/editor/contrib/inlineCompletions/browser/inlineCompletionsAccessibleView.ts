@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,14 +25,19 @@ export class InlineCompletionsAccessibleView implements IAccessibleViewImplement
 	readonly name = 'inline-completions';
 	readonly when = ContextKeyExpr.or(InlineCompletionContextKeys.inlineSuggestionVisible, InlineCompletionContextKeys.inlineEditVisible);
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const codeEditorService = accessor.get(ICodeEditorService);
 		const editor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): editor → ${editor}`);
 		if (!editor) {
 			return;
 		}
 
 		const model = InlineCompletionsController.get(editor)?.model.get();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): model → ${model}`);
 		if (!model?.state.get()) {
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return;
 		}
 
@@ -57,12 +63,16 @@ class InlineCompletionsAccessibleViewContentProvider extends Disposable implemen
 	public provideContent(): string {
 		const state = this._model.state.get();
 		if (!state) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
 			throw new Error('Inline completion is visible but state is not available');
 		}
 		if (state.kind === 'ghostText') {
 
 			const lineText = this._model.textModel.getLineContent(state.primaryGhostText.lineNumber);
+			consoleObservableLogger.debug(`provideContent(): lineText → ${lineText}`);
 			const ghostText = state.primaryGhostText.renderForScreenReader(lineText);
+			consoleObservableLogger.debug(`provideContent(): ghostText → ${ghostText}`);
 			if (!ghostText) {
 				throw new Error('Inline completion is visible but ghost text is not available');
 			}
@@ -70,21 +80,28 @@ class InlineCompletionsAccessibleViewContentProvider extends Disposable implemen
 		} else {
 			const text = new TextModelText(this._model.textModel);
 			const lineEdit = LineEdit.fromTextEdit(new TextEdit(state.edits), text);
+			consoleObservableLogger.debug(`provideContent(): text → ${text}`);
 			return lineEdit.humanReadablePatch(text.getLines());
 		}
 	}
 	public provideNextContent(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering provideNextContent()');
 		// asynchronously update the model and fire the event
 		this._model.next().then((() => this._onDidChangeContent.fire()));
+		consoleObservableLogger.debug('<<< Exiting provideNextContent()');
 		return;
 	}
 	public providePreviousContent(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering providePreviousContent()');
 		// asynchronously update the model and fire the event
 		this._model.previous().then((() => this._onDidChangeContent.fire()));
+		consoleObservableLogger.debug('<<< Exiting providePreviousContent()');
 		return;
 	}
 	public onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._model.stop();
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
 	}
 }

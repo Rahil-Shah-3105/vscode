@@ -29,6 +29,8 @@ export class BrowserRequestService extends AbstractRequestService implements IRe
 		const logger = loggerService.createLogger(`network`, { name: localize('network', "Network"), group: windowLogGroup });
 		const logService = new LogService(logger);
 		super(logService);
+		logger.debug(`constructor(remoteAgentService=${remoteAgentService},configurationService=${configurationService},loggerService=${loggerService}): logger → ${logger}`);
+		logger.debug(`constructor(remoteAgentService=${remoteAgentService},configurationService=${configurationService},loggerService=${loggerService}): logService → ${logService}`);
 		this._register(logger);
 		this._register(logService);
 	}
@@ -50,23 +52,32 @@ export class BrowserRequestService extends AbstractRequestService implements IRe
 			if (connection) {
 				return this._makeRemoteRequest(connection, options, token);
 			}
+			logger.debug(`request(options=${options},token=<redacted>): connection → ${connection}`);
 			throw error;
 		}
 	}
 
 	async resolveProxy(url: string): Promise<string | undefined> {
+		logger.debug(`>>> Entering resolveProxy(url=${url})`);
+		logger.debug(`<<< Exiting resolveProxy(url=${url})`);
 		return undefined; // not implemented in the web
 	}
 
 	async lookupAuthorization(authInfo: AuthInfo): Promise<Credentials | undefined> {
+		logger.debug(`>>> Entering lookupAuthorization(authInfo=${authInfo})`);
+		logger.debug(`<<< Exiting lookupAuthorization(authInfo=${authInfo})`);
 		return undefined; // not implemented in the web
 	}
 
 	async lookupKerberosAuthorization(url: string): Promise<string | undefined> {
+		logger.debug(`>>> Entering lookupKerberosAuthorization(url=${url})`);
+		logger.debug(`<<< Exiting lookupKerberosAuthorization(url=${url})`);
 		return undefined; // not implemented in the web
 	}
 
 	async loadCertificates(): Promise<string[]> {
+		logger.debug('>>> Entering loadCertificates()');
+		logger.debug('<<< Exiting loadCertificates()');
 		return []; // not implemented in the web
 	}
 
@@ -80,9 +91,12 @@ export class BrowserRequestService extends AbstractRequestService implements IRe
 CommandsRegistry.registerCommand('_workbench.fetchJSON', async function (accessor: ServicesAccessor, url: string, method: string) {
 	const result = await fetch(url, { method, headers: { Accept: 'application/json' } });
 
+	logger.debug(`registerCommand(result=${result}): result → ${result}`);
+	logger.info(`registerCommand(result=${result}): API call took ${Date.now() - _start} ms`);
 	if (result.ok) {
 		return result.json();
 	} else {
+		logger.debug(`<<< Exiting registerCommand(result=${result})`);
 		throw new Error(result.statusText);
 	}
 });

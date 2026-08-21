@@ -5,6 +5,7 @@
 
 import type * as vscode from 'vscode';
 import * as errors from '../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable } from '../../../base/common/lifecycle.js';
 import { ExtensionDescriptionRegistry } from '../../services/extensions/common/extensionDescriptionRegistry.js';
 import { ExtensionIdentifier, ExtensionIdentifierMap } from '../../../platform/extensions/common/extensions.js';
@@ -44,10 +45,14 @@ export class ExtensionActivationTimes {
 	public readonly activateResolvedTime: number;
 
 	constructor(startup: boolean, codeLoadingTime: number, activateCallTime: number, activateResolvedTime: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startup=${startup},codeLoadingTime=${codeLoadingTime},activateCallTime=${activateCallTime},activateResolvedTime=${activateResolvedTime})`);
 		this.startup = startup;
 		this.codeLoadingTime = codeLoadingTime;
 		this.activateCallTime = activateCallTime;
+		consoleObservableLogger.debug(`constructor(startup=${startup},codeLoadingTime=${codeLoadingTime},activateCallTime=${activateCallTime},activateResolvedTime=${activateResolvedTime}): this.startup → ${this.startup}`);
+		consoleObservableLogger.debug(`constructor(startup=${startup},codeLoadingTime=${codeLoadingTime},activateCallTime=${activateCallTime},activateResolvedTime=${activateResolvedTime}): this.activateResolvedTime → ${this.activateResolvedTime}`);
 		this.activateResolvedTime = activateResolvedTime;
+		consoleObservableLogger.debug(`<<< Exiting constructor(activationTimes=${activationTimes})`);
 	}
 }
 
@@ -62,13 +67,17 @@ export class ExtensionActivationTimesBuilder {
 	private _activateResolveStop: number;
 
 	constructor(startup: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startup=${startup})`);
 		this._startup = startup;
 		this._codeLoadingStart = -1;
 		this._codeLoadingStop = -1;
+		consoleObservableLogger.debug(`constructor(startup=${startup}): this._startup → ${this._startup}`);
 		this._activateCallStart = -1;
 		this._activateCallStop = -1;
+		consoleObservableLogger.debug(`constructor(startup=${startup}): this._codeLoadingStart → ${this._codeLoadingStart}`);
 		this._activateResolveStart = -1;
 		this._activateResolveStop = -1;
+		consoleObservableLogger.debug(`constructor(startup=${startup}): this._activateResolveStop → ${this._activateResolveStop}`);
 	}
 
 	private _delta(start: number, stop: number): number {
@@ -141,12 +150,15 @@ export class ActivatedExtension {
 export class EmptyExtension extends ActivatedExtension {
 	constructor(activationTimes: ExtensionActivationTimes) {
 		super(false, null, activationTimes, { activate: undefined, deactivate: undefined }, undefined, Disposable.None);
+		consoleObservableLogger.debug(`>>> Entering constructor(activationTimes=${activationTimes})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 }
 
 export class HostExtension extends ActivatedExtension {
 	constructor() {
 		super(false, null, ExtensionActivationTimes.NONE, { activate: undefined, deactivate: undefined }, undefined, Disposable.None);
+		consoleObservableLogger.debug(`>>> Entering constructor(activationError=${activationError})`);
 	}
 }
 
@@ -373,6 +385,8 @@ class ActivationOperation {
 	}
 
 	public wait() {
+		consoleObservableLogger.debug('>>> Entering wait()');
+		consoleObservableLogger.debug('<<< Exiting wait()');
 		return this._barrier.wait();
 	}
 

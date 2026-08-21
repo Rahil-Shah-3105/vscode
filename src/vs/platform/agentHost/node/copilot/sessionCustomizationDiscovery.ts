@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CopilotClient } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { appendFile, mkdir } from 'fs/promises';
 import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { CancellationError } from '../../../../base/common/errors.js';
@@ -53,6 +54,8 @@ export interface IDiscoveredFile {
 
 export function areDiscoveredDirectoriesEqual(a: readonly IDiscoveredDirectory[], b: readonly IDiscoveredDirectory[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering areDiscoveredDirectoriesEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting areDiscoveredDirectoriesEqual(a=${a},b=${b})`);
 		return false;
 	}
 
@@ -70,6 +73,7 @@ export function areDiscoveredDirectoriesEqual(a: readonly IDiscoveredDirectory[]
 function compareDiscoveredDirectory(a: IDiscoveredDirectory, b: IDiscoveredDirectory): number {
 	const byType = compareStrings(a.type, b.type);
 	if (byType !== 0) {
+		consoleObservableLogger.debug(`>>> Entering compareDiscoveredDirectory(a=${a},b=${b})`);
 		return byType;
 	}
 	return compareStrings(a.uri.toString(), b.uri.toString());
@@ -77,6 +81,8 @@ function compareDiscoveredDirectory(a: IDiscoveredDirectory, b: IDiscoveredDirec
 
 function areDiscoveredFilesEqual(a: readonly IDiscoveredFile[], b: readonly IDiscoveredFile[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering areDiscoveredFilesEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting areDiscoveredFilesEqual(a=${a},b=${b})`);
 		return false;
 	}
 
@@ -92,12 +98,15 @@ function areDiscoveredFilesEqual(a: readonly IDiscoveredFile[], b: readonly IDis
 }
 
 function compareDiscoveredFile(a: IDiscoveredFile, b: IDiscoveredFile): number {
+	consoleObservableLogger.debug(`>>> Entering compareDiscoveredFile(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareDiscoveredFile(a=${a},b=${b})`);
 	return compareStrings(a.uri.toString(), b.uri.toString());
 }
 
 function compareDirectoryCustomization(a: DirectoryCustomization, b: DirectoryCustomization): number {
 	const byUri = compareStrings(a.uri, b.uri);
 	if (byUri !== 0) {
+		consoleObservableLogger.debug(`>>> Entering compareDirectoryCustomization(a=${a},b=${b})`);
 		return byUri;
 	}
 	return compareStrings(a.contents, b.contents);
@@ -183,6 +192,7 @@ const agentInstructions = fixedDiscoveryFiles;
 
 function throwIfCancelled(token: CancellationToken): void {
 	if (token.isCancellationRequested) {
+		consoleObservableLogger.debug(`<<< Exiting throwIfCancelled(token=<redacted>)`);
 		throw new CancellationError();
 	}
 }
@@ -199,8 +209,11 @@ interface IWatchSpec {
  */
 function addWatch(map: ResourceMap<IWatchSpec>, watchUri: URI, recursive: boolean, resourceToWatch: URI): void {
 	let entry = map.get(watchUri);
+	consoleObservableLogger.debug(`addWatch(map=${map},watchUri=${watchUri},recursive=${recursive},resourceToWatch=${resourceToWatch}): entry → ${entry}`);
 	if (!entry) {
+		consoleObservableLogger.debug(`>>> Entering addWatch(map=${map},watchUri=${watchUri},recursive=${recursive},resourceToWatch=${resourceToWatch})`);
 		entry = { recursive, resourcesToWatch: new ResourceSet() };
+		consoleObservableLogger.debug(`<<< Exiting addWatch(map=${map},watchUri=${watchUri},recursive=${recursive},resourceToWatch=${resourceToWatch})`);
 		map.set(watchUri, entry);
 	} else if (recursive && !entry.recursive) {
 		entry = { recursive: true, resourcesToWatch: entry.resourcesToWatch };
@@ -264,7 +277,9 @@ export class SessionCustomizationDiscovery extends Disposable {
 	}
 
 	private _scheduleRefresh(): void {
+		consoleObservableLogger.debug('>>> Entering _scheduleRefresh()');
 		this._onDidChange.fire();
+		consoleObservableLogger.debug('<<< Exiting _scheduleRefresh()');
 	}
 
 	/**
@@ -274,6 +289,8 @@ export class SessionCustomizationDiscovery extends Disposable {
 	 */
 	private _isDiscoveryBoundary(uri: URI): boolean {
 		if (extUriBiasedIgnorePathCase.isEqual(uri, this._userHome)) {
+			consoleObservableLogger.debug(`>>> Entering _isDiscoveryBoundary(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _isDiscoveryBoundary(uri=${uri})`);
 			return true;
 		}
 		return this._workingDirectories.some(root => extUriBiasedIgnorePathCase.isEqual(uri, root));
@@ -286,8 +303,10 @@ export class SessionCustomizationDiscovery extends Disposable {
 	private _containingWorkspaceRoot(uri: URI): URI | undefined {
 		let best: URI | undefined;
 		for (const root of this._workingDirectories) {
+			consoleObservableLogger.debug(`>>> Entering _containingWorkspaceRoot(uri=${uri})`);
 			if (extUriBiasedIgnorePathCase.isEqualOrParent(uri, root) && (!best || root.path.length > best.path.length)) {
 				best = root;
+			consoleObservableLogger.debug(`<<< Exiting _containingWorkspaceRoot(uri=${uri})`);
 			}
 		}
 		return best;
@@ -300,9 +319,12 @@ export class SessionCustomizationDiscovery extends Disposable {
 	 */
 	private _rootForProjectPath(projectPath: string | undefined): URI | undefined {
 		if (!projectPath) {
+			consoleObservableLogger.debug(`>>> Entering _rootForProjectPath(projectPath=${projectPath})`);
+			consoleObservableLogger.debug(`<<< Exiting _rootForProjectPath(projectPath=${projectPath})`);
 			return undefined;
 		}
 		const target = this._pathToUri(projectPath);
+		consoleObservableLogger.debug(`_rootForProjectPath(projectPath=${projectPath}): target → ${target}`);
 		return this._workingDirectories.find(root => extUriBiasedIgnorePathCase.isEqual(root, target));
 	}
 
@@ -327,6 +349,9 @@ export class SessionCustomizationDiscovery extends Disposable {
 
 	private async writeCustomizationDiscoveryDebugLog(payload: Record<string, unknown>): Promise<void> {
 		if (!CUSTOMIZATION_DISCOVERY_DEBUG_LOG_PATH) {
+			consoleObservableLogger.debug(`>>> Entering writeCustomizationDiscoveryDebugLog(payload=${payload})`);
+			consoleObservableLogger.error(`Exception in writeCustomizationDiscoveryDebugLog(payload=${payload}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting writeCustomizationDiscoveryDebugLog(payload=${payload})`);
 			return;
 		}
 
@@ -438,6 +463,8 @@ export class SessionCustomizationDiscovery extends Disposable {
 
 	private getHooksDiscoveryPaths(): IDiscoveredDirectory[] {
 		const byUri = new ResourceMap<IDiscoveredDirectory>();
+		consoleObservableLogger.debug(`getHooksDiscoveryPaths(): byUri → ${byUri}`);
+		consoleObservableLogger.debug('>>> Entering getHooksDiscoveryPaths()');
 		const add = (uri: URI, name: string): void => {
 			if (!byUri.has(uri)) {
 				byUri.set(uri, { uri, type: DiscoveredType.Hook, files: [], name, writable: true });
@@ -470,6 +497,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 				add(joinPath(this._userHome, ...root.path), basename(joinPath(this._userHome, ...root.path).path));
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting getHooksDiscoveryPaths()');
 		return [...byUri.values()];
 	}
 
@@ -604,6 +632,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 					children: (customization.children ?? []).map(child => ({ type: child.type, uri: child.uri, name: child.name })),
 				})),
 			});
+			consoleObservableLogger.debug(`discover(client=${client},token=<redacted>): sortedResult → ${sortedResult}`);
 			return sortedResult;
 		} catch (err) {
 			this._logService.error(`[SessionCustomizationDiscovery] Error during discovery: ${err instanceof Error ? err.message : String(err)}`);
@@ -691,10 +720,13 @@ export class SessionCustomizationDiscovery extends Disposable {
 
 	private _isAgentInstructionSource(instruction: InstructionSource): boolean {
 		if (instruction.type === 'home' || instruction.type === 'repo' || instruction.type === 'model') {
+			consoleObservableLogger.debug(`>>> Entering _isAgentInstructionSource(instruction=${instruction})`);
+			consoleObservableLogger.debug(`<<< Exiting _isAgentInstructionSource(instruction=${instruction})`);
 			return true;
 		}
 
 		const filename = basename(instruction.sourcePath).toLowerCase();
+		consoleObservableLogger.debug(`_isAgentInstructionSource(instruction=${instruction}): filename → ${filename}`);
 		return AGENT_INSTRUCTION_FILENAMES.has(filename);
 	}
 
@@ -787,6 +819,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 	}
 
 	private async toDirectoryCustomizations(type: ChildCustomizationType, customizations: readonly ChildCustomization[], allDiscoveredDirectories: readonly IDiscoveredDirectory[], result: DirectoryCustomization[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result})`);
 		const discoveredDirectories = allDiscoveredDirectories.filter(d => {
 			if (type === CustomizationType.Agent) {
 				return d.type === DiscoveredType.Agent;
@@ -809,6 +842,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 			))
 			: candidateOutputDirectories;
 		const byParent = new ResourceMap<{ readonly uri: URI; readonly name: string; readonly writable: boolean; readonly children: ChildCustomization[] }>();
+		consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): byParent → ${byParent}`);
 		for (const discoveredDirectory of outputDirectories) {
 			byParent.set(discoveredDirectory.uri, {
 				uri: discoveredDirectory.uri,
@@ -836,6 +870,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 				.map(directory => directory.uri)
 		);
 
+		consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): agentInstructionDirectoryUris → ${agentInstructionDirectoryUris}`);
 		for (const customization of customizations) {
 			if (customization.type !== type) {
 				continue;
@@ -843,6 +878,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 
 			const childUri = URI.parse(customization.uri);
 			let bestParent = outputDirectories.find(d => extUriBiasedIgnorePathCase.isEqualOrParent(childUri, d.uri));
+			consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): bestParent → ${bestParent}`);
 			if (!bestParent && customization.type === CustomizationType.Rule && customization.alwaysApply && customization.name.match(/\.md$/i)) {
 				bestParent = outputDirectories.find(d =>
 					d.type === DiscoveredType.AgentInstruction && extUriBiasedIgnorePathCase.isEqualOrParent(childUri, d.uri)
@@ -857,7 +893,9 @@ export class SessionCustomizationDiscovery extends Disposable {
 			}
 
 			const parentUri = bestParent?.uri ?? uriDirname(childUri);
+			consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): parentUri → ${parentUri}`);
 			let entry = byParent.get(parentUri);
+			consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): entry → ${entry}`);
 			if (!entry) {
 				this._logService.error(`[SessionCustomizationDiscovery] BUG: customization '${customization.uri}' of type '${customization.type}' is outside discovered directories; creating fallback directory '${parentUri.toString()}'.`);
 				entry = {
@@ -880,12 +918,15 @@ export class SessionCustomizationDiscovery extends Disposable {
 				const existingChildren: ChildCustomization[] = [];
 				for (const child of children) {
 					const childUri = URI.parse(child.uri);
+					consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): childUri → ${childUri}`);
 					try {
 						const stat = await this._fileService.resolve(childUri, { resolveMetadata: true });
+						consoleObservableLogger.debug(`toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): stat → ${stat}`);
 						if (stat.isFile) {
 							existingChildren.push(child);
 						}
 					} catch {
+						consoleObservableLogger.error(`Exception in toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result}): (no error binding)`);
 						// Ignore missing agent-instruction files; they should not surface.
 					}
 				}
@@ -896,6 +937,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 				children.push(...existingChildren);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting toDirectoryCustomizations(type=${type},customizations=${customizations},allDiscoveredDirectories=${allDiscoveredDirectories},result=${result})`);
 			children.sort((a, b) => compareStrings(a.uri, b.uri));
 			result.push({
 				type: CustomizationType.Directory,
@@ -997,15 +1039,19 @@ export class SessionCustomizationDiscovery extends Disposable {
 	private _reconcileWatchers(nextWatchRootUris: ResourceMap<IWatchSpec>): void {
 		// Dispose watchers that are gone or whose recursive flag changed.
 		for (const [rootUri, watcher] of this._watchers.entries()) {
+			consoleObservableLogger.debug(`>>> Entering _reconcileWatchers(nextWatchRootUris=${nextWatchRootUris})`);
 			const next = nextWatchRootUris.get(rootUri);
 			if (!next || next.recursive !== watcher.recursive) {
 				watcher.disposable.dispose();
 				this._watchers.delete(rootUri);
+			consoleObservableLogger.error(`Exception in _reconcileWatchers(nextWatchRootUris=${nextWatchRootUris}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _reconcileWatchers(nextWatchRootUris=${nextWatchRootUris})`);
 			}
 		}
 
 		for (const [rootUri, next] of nextWatchRootUris.entries()) {
 			const existing = this._watchers.get(rootUri);
+			consoleObservableLogger.debug(`_reconcileWatchers(nextWatchRootUris=${nextWatchRootUris}): existing → ${existing}`);
 			if (existing) {
 				// Refresh trigger URIs in place; the underlying watcher is unchanged.
 				existing.resourcesToWatch.clear();
@@ -1016,6 +1062,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 			}
 			try {
 				const disposable = this._fileService.watch(rootUri, { recursive: next.recursive, excludes: [] });
+				consoleObservableLogger.debug(`_reconcileWatchers(nextWatchRootUris=${nextWatchRootUris}): disposable → ${disposable}`);
 				this._watchers.set(rootUri, { recursive: next.recursive, resourcesToWatch: next.resourcesToWatch, disposable });
 			} catch (err) {
 				this._logService.warn(`[SessionCustomizationDiscovery] Failed to watch '${rootUri.toString()}': ${err instanceof Error ? err.message : String(err)}`);
@@ -1025,6 +1072,8 @@ export class SessionCustomizationDiscovery extends Disposable {
 
 	private _disposeAllWatchers(): void {
 		for (const watcher of this._watchers.values()) {
+			consoleObservableLogger.debug('>>> Entering _disposeAllWatchers()');
+			consoleObservableLogger.debug('<<< Exiting _disposeAllWatchers()');
 			watcher.disposable.dispose();
 		}
 		this._watchers.clear();
@@ -1140,6 +1189,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 			const files: IDiscoveredFile[] = [];
 			// instructions are all .instructions.md files directly under the root or in a subdirectory
 			const findInstructions = async (stat: IFileStatWithMetadata, recursionLevel: number): Promise<void> => {
+				consoleObservableLogger.debug(`>>> Entering findInstructions(stat=${stat},recursionLevel=${recursionLevel})`);
 				throwIfCancelled(token);
 
 				for (const child of stat.children ?? []) {
@@ -1147,6 +1197,7 @@ export class SessionCustomizationDiscovery extends Disposable {
 
 					if (child.isFile) {
 						const name = child.name.toLowerCase();
+						consoleObservableLogger.debug(`findInstructions(stat=${stat},recursionLevel=${recursionLevel}): name → ${name}`);
 						if (name.endsWith(INSTRUCTION_FILE_SUFFIX) && !seen.has(child.resource)) {
 							seen.add(child.resource);
 							files.push({ uri: child.resource, etag: child.etag });
@@ -1159,7 +1210,9 @@ export class SessionCustomizationDiscovery extends Disposable {
 							// Ignore unreadable subdirectories.
 						}
 						if (childStat) {
+							consoleObservableLogger.error(`Exception in findInstructions(stat=${stat},recursionLevel=${recursionLevel}): (no error binding)`);
 							await findInstructions(childStat, recursionLevel + 1);
+							consoleObservableLogger.debug(`<<< Exiting findInstructions(stat=${stat},recursionLevel=${recursionLevel})`);
 						}
 					}
 				}
@@ -1180,12 +1233,14 @@ export class SessionCustomizationDiscovery extends Disposable {
 		// hooks are recursively discovered as `*.json` under the root.
 		const findHooks = async (directoryStat: IFileStatWithMetadata, recursionLevel: number): Promise<void> => {
 			throwIfCancelled(token);
+			consoleObservableLogger.debug(`>>> Entering findHooks(directoryStat=${directoryStat},recursionLevel=${recursionLevel})`);
 
 			for (const child of directoryStat.children ?? []) {
 				throwIfCancelled(token);
 
 				if (child.isFile) {
 					const name = child.name.toLowerCase();
+					consoleObservableLogger.debug(`findHooks(directoryStat=${directoryStat},recursionLevel=${recursionLevel}): name → ${name}`);
 					if (name.endsWith(HOOK_FILE_SUFFIX) && !seen.has(child.resource)) {
 						seen.add(child.resource);
 						files.push({ uri: child.resource, etag: child.etag });
@@ -1198,7 +1253,9 @@ export class SessionCustomizationDiscovery extends Disposable {
 						// Ignore unreadable subdirectories.
 					}
 					if (childStat) {
+						consoleObservableLogger.error(`Exception in findHooks(directoryStat=${directoryStat},recursionLevel=${recursionLevel}): (no error binding)`);
 						await findHooks(childStat, recursionLevel + 1);
+						consoleObservableLogger.debug(`<<< Exiting findHooks(directoryStat=${directoryStat},recursionLevel=${recursionLevel})`);
 					}
 				}
 			}
@@ -1227,6 +1284,7 @@ export async function workspaceDirectoryHasHooks(fileService: IFileService, work
 		if (scanCts.token.isCancellationRequested) {
 			return;
 		}
+		consoleObservableLogger.debug(`>>> Entering containsHook(directory=${directory},depth=${depth})`);
 		let stat: IFileStat;
 		try {
 			stat = await fileService.resolve(directory, { resolveMetadata: false });
@@ -1235,6 +1293,7 @@ export async function workspaceDirectoryHasHooks(fileService: IFileService, work
 			// hook, or the caller cancelled). Otherwise treat a missing directory
 			// as "no hooks" and surface every other error so the caller fails open.
 			if (!scanCts.token.isCancellationRequested && toFileOperationResult(err as Error) !== FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in containsHook(directory=${directory},depth=${depth}): ${(err as Error).message}`, err);
 				throw err;
 			}
 			return;
@@ -1251,6 +1310,7 @@ export async function workspaceDirectoryHasHooks(fileService: IFileService, work
 		await Promise.all(children
 			.filter(child => child.isDirectory)
 			.map(child => containsHook(child.resource, depth + 1)));
+			consoleObservableLogger.debug(`<<< Exiting containsHook(directory=${directory},depth=${depth})`);
 	};
 	try {
 		await containsHook(joinPath(workingDirectory, '.github', 'hooks'), 0);

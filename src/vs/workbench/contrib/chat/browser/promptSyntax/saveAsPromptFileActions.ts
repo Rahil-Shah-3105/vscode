@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,26 +26,38 @@ import { askForPromptSourceFolder } from './pickers/askForPromptSourceFolder.js'
 class BaseSaveAsPromptFileAction extends Action2 {
 	constructor(opts: Readonly<IAction2Options>, private readonly promptType: PromptsType) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts},PromptsType=${PromptsType})`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, configUri?: string): Promise<void> {
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): instantiationService → ${instantiationService}`);
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): codeEditorService → ${codeEditorService}`);
 		const textFileService = accessor.get(ITextFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): textFileService → ${textFileService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): fileService → ${fileService}`);
 		const activeCodeEditor = codeEditorService.getActiveCodeEditor();
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): activeCodeEditor → ${activeCodeEditor}`);
 		if (!activeCodeEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},configUri=${configUri})`);
 			return;
 		}
 		const model = activeCodeEditor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): model → ${model}`);
 		if (!model) {
 			return;
 		}
 		const newFolder = await instantiationService.invokeFunction(askForPromptSourceFolder, this.promptType, undefined, true);
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): newFolder → ${newFolder}`);
 		if (!newFolder) {
 			return;
 		}
 		const newName = await instantiationService.invokeFunction(askForPromptFileName, this.promptType, newFolder.uri, getCleanPromptName(model.uri));
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): newName → ${newName}`);
 		if (!newName) {
 			return;
 		}
@@ -55,10 +68,13 @@ class BaseSaveAsPromptFileAction extends Action2 {
 			await fileService.copy(model.uri, newFile);
 		}
 		await codeEditorService.openCodeEditor({ resource: newFile }, activeCodeEditor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},configUri=${configUri}): newFile → ${newFile}`);
 	}
 }
 
 function createOptions(id: string, title: ICommandActionTitle, description: ILocalizedString, languageId: string): Readonly<IAction2Options> {
+	consoleObservableLogger.debug(`>>> Entering createOptions(id=${id},title=${title},description=${description},languageId=${languageId})`);
+	consoleObservableLogger.debug(`<<< Exiting createOptions(id=${id},title=${title},description=${description},languageId=${languageId})`);
 	return {
 		id: id,
 		title: title,

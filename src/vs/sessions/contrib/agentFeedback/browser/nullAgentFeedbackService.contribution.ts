@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ class NullAgentFeedbackService extends Disposable implements IAgentFeedbackServi
 	readonly onDidSubmitFeedback = this._register(new Emitter<IAgentFeedbackSubmittedEvent>()).event;
 
 	addFeedback(sessionResource: URI, resourceUri: URI, range: IRange, text: string, _suggestion?: ICodeReviewSuggestion, _context?: IAgentFeedbackContext, _sourcePRReviewCommentId?: string, _kind?: AgentFeedbackKind, state: AgentFeedbackState = AgentFeedbackState.Accepted): IAgentFeedback {
+		consoleObservableLogger.debug(`>>> Entering addFeedback(sessionResource=${sessionResource},resourceUri=${resourceUri},range=${range},text=${text},_suggestion=${_suggestion},_context=${_context},_sourcePRReviewCommentId=${_sourcePRReviewCommentId},_kind=${_kind},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting addFeedback(sessionResource=${sessionResource},resourceUri=${resourceUri},range=${range},text=${text},_suggestion=${_suggestion},_context=${_context},_sourcePRReviewCommentId=${_sourcePRReviewCommentId},_kind=${_kind},state=${state})`);
 		return {
 			id: '',
 			text,

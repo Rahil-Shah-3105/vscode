@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,8 @@ import { Constants } from './uint.js';
 
 export function isFalsyOrWhitespace(str: string | undefined): boolean {
 	if (!str || typeof str !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering isFalsyOrWhitespace(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting isFalsyOrWhitespace(str=${str})`);
 		return true;
 	}
 	return str.trim().length === 0;
@@ -26,6 +29,8 @@ const _formatRegexp = /{(\d+)}/g;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function format(value: string, ...args: any[]): string {
 	if (args.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering format(value=${value},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting format(value=${value},args=${args})`);
 		return value;
 	}
 	return value.replace(_formatRegexp, function (match, group) {
@@ -33,6 +38,7 @@ export function format(value: string, ...args: any[]): string {
 		return isNaN(idx) || idx < 0 || idx >= args.length ?
 			match :
 			args[idx];
+			consoleObservableLogger.debug('>>> Entering replace()');
 	});
 }
 
@@ -44,6 +50,8 @@ const _format2Regexp = /{([^}]+)}/g;
  */
 export function format2(template: string, values: Record<string, unknown>): string {
 	if (Object.keys(values).length === 0) {
+		consoleObservableLogger.debug(`>>> Entering format2(template=${template},values=${values})`);
+	consoleObservableLogger.debug(`<<< Exiting format2(template=${template},values=${values})`);
 		return template;
 	}
 	return template.replace(_format2Regexp, (match, group) => (values[group] ?? match) as string);
@@ -56,6 +64,7 @@ export function format2(template: string, values: Record<string, unknown>): stri
  * This prevents XSS injection.
  */
 export function htmlAttributeEncodeValue(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering htmlAttributeEncodeValue(value=${value})`);
 	return value.replace(/[<>"'&]/g, ch => {
 		switch (ch) {
 			case '<': return '&lt;';
@@ -63,6 +72,7 @@ export function htmlAttributeEncodeValue(value: string): string {
 			case '"': return '&quot;';
 			case '\'': return '&apos;';
 			case '&': return '&amp;';
+			consoleObservableLogger.debug(`<<< Exiting htmlAttributeEncodeValue(value=${value})`);
 		}
 		return ch;
 	});
@@ -73,6 +83,8 @@ export function htmlAttributeEncodeValue(value: string): string {
  * being used e.g. in HTMLElement.innerHTML.
  */
 export function escape(html: string): string {
+	consoleObservableLogger.debug(`>>> Entering escape(html=${html})`);
+	consoleObservableLogger.debug(`<<< Exiting escape(html=${html})`);
 	return html.replace(/[<>&]/g, function (match) {
 		switch (match) {
 			case '<': return '&lt;';
@@ -87,6 +99,8 @@ export function escape(html: string): string {
  * Escapes regular expression characters in a given string
  */
 export function escapeRegExpCharacters(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering escapeRegExpCharacters(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting escapeRegExpCharacters(value=${value})`);
 	return value.replace(/[\\\{\}\*\+\?\|\^\$\.\[\]\(\)]/g, '\\$&');
 }
 
@@ -95,9 +109,12 @@ export function escapeRegExpCharacters(value: string): string {
  */
 export function count(value: string, substr: string): number {
 	let result = 0;
+	consoleObservableLogger.debug(`count(value=${value},substr=${substr}): result → ${result}`);
 	let index = value.indexOf(substr);
 	while (index !== -1) {
+		consoleObservableLogger.debug(`>>> Entering count(value=${value},substr=${substr})`);
 		result++;
+		consoleObservableLogger.debug(`<<< Exiting count(value=${value},substr=${substr})`);
 		index = value.indexOf(substr, index + substr.length);
 	}
 	return result;
@@ -105,6 +122,8 @@ export function count(value: string, substr: string): number {
 
 export function truncate(value: string, maxLength: number, suffix = Ellipsis): string {
 	if (value.length <= maxLength) {
+		consoleObservableLogger.debug(`>>> Entering truncate(value=${value},maxLength=${maxLength},suffix=${suffix})`);
+	consoleObservableLogger.debug(`<<< Exiting truncate(value=${value},maxLength=${maxLength},suffix=${suffix})`);
 		return value;
 	}
 
@@ -113,18 +132,24 @@ export function truncate(value: string, maxLength: number, suffix = Ellipsis): s
 
 export function truncateMiddle(value: string, maxLength: number, suffix = Ellipsis): string {
 	if (value.length <= maxLength) {
+		consoleObservableLogger.debug(`>>> Entering truncateMiddle(value=${value},maxLength=${maxLength},suffix=${suffix})`);
+		consoleObservableLogger.debug(`<<< Exiting truncateMiddle(value=${value},maxLength=${maxLength},suffix=${suffix})`);
 		return value;
 	}
 
 	let prefixLength = Math.floor(Math.ceil(maxLength / 2) - suffix.length / 2);
+	consoleObservableLogger.debug(`truncateMiddle(value=${value},maxLength=${maxLength},suffix=${suffix}): prefixLength → ${prefixLength}`);
 	const suffixLength = Math.ceil(Math.floor(maxLength / 2) - suffix.length / 2);
+	consoleObservableLogger.debug(`truncateMiddle(value=${value},maxLength=${maxLength},suffix=${suffix}): suffixLength → ${suffixLength}`);
 	let suffixStart = value.length - suffixLength;
 
 	if (isHighSurrogate(value.charCodeAt(prefixLength - 1)) && isLowSurrogate(value.charCodeAt(prefixLength))) {
 		prefixLength--;
+		consoleObservableLogger.debug(`<<< Exiting isLowSurrogate(charCode=${charCode})`);
 	}
 	if (isHighSurrogate(value.charCodeAt(suffixStart - 1)) && isLowSurrogate(value.charCodeAt(suffixStart))) {
 		suffixStart++;
+		consoleObservableLogger.debug(`>>> Entering isLowSurrogate(charCode=${charCode})`);
 	}
 
 	return `${value.substring(0, prefixLength)}${suffix}${value.substring(suffixStart)}`;
@@ -136,7 +161,9 @@ export function truncateMiddle(value: string, maxLength: number, suffix = Ellips
  * @param needle the thing to trim (default is a blank)
  */
 export function trim(haystack: string, needle: string = ' '): string {
+	consoleObservableLogger.debug(`>>> Entering trim(haystack=${haystack},needle=${needle})`);
 	const trimmed = ltrim(haystack, needle);
+	consoleObservableLogger.debug(`trim(haystack=${haystack},needle=${needle}): trimmed → ${trimmed}`);
 	return rtrim(trimmed, needle);
 }
 
@@ -147,6 +174,8 @@ export function trim(haystack: string, needle: string = ' '): string {
  */
 export function ltrim(haystack: string, needle: string): string {
 	if (!haystack || !needle) {
+		consoleObservableLogger.debug(`>>> Entering ltrim(haystack=${haystack},needle=${needle})`);
+		consoleObservableLogger.debug(`<<< Exiting ltrim(haystack=${haystack},needle=${needle})`);
 		return haystack;
 	}
 
@@ -154,6 +183,7 @@ export function ltrim(haystack: string, needle: string): string {
 	let offset = 0;
 	if (needleLen === 1) {
 		const ch = needle.charCodeAt(0);
+		consoleObservableLogger.debug(`ltrim(haystack=${haystack},needle=${needle}): ch → ${ch}`);
 		while (offset < haystack.length && haystack.charCodeAt(offset) === ch) {
 			offset++;
 		}
@@ -172,6 +202,8 @@ export function ltrim(haystack: string, needle: string): string {
  */
 export function rtrim(haystack: string, needle: string): string {
 	if (!haystack || !needle) {
+		consoleObservableLogger.debug(`>>> Entering rtrim(haystack=${haystack},needle=${needle})`);
+		consoleObservableLogger.debug(`<<< Exiting rtrim(haystack=${haystack},needle=${needle})`);
 		return haystack;
 	}
 
@@ -181,6 +213,7 @@ export function rtrim(haystack: string, needle: string): string {
 	if (needleLen === 1) {
 		let end = haystackLen;
 		const ch = needle.charCodeAt(0);
+		consoleObservableLogger.debug(`rtrim(haystack=${haystack},needle=${needle}): ch → ${ch}`);
 		while (end > 0 && haystack.charCodeAt(end - 1) === ch) {
 			end--;
 		}
@@ -196,6 +229,7 @@ export function rtrim(haystack: string, needle: string): string {
 }
 
 export function convertSimple2RegExpPattern(pattern: string): string {
+	consoleObservableLogger.debug(`>>> Entering convertSimple2RegExpPattern(pattern=${pattern})`);
 	return pattern.replace(/[\-\\\{\}\+\?\|\^\$\.\,\[\]\(\)\#\s]/g, '\\$&').replace(/[\*]/g, '.*');
 }
 
@@ -209,8 +243,11 @@ export interface RegExpOptions {
 
 export function createRegExp(searchString: string, isRegex: boolean, options: RegExpOptions = {}): RegExp {
 	if (!searchString) {
+		consoleObservableLogger.debug(`>>> Entering createRegExp(searchString=${searchString},isRegex=${isRegex},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createRegExp(searchString=${searchString},isRegex=${isRegex},options=${options})`);
 		throw new Error('Cannot create regex from empty string');
 	}
+	const startTime: number = Date.now();
 	if (!isRegex) {
 		searchString = escapeRegExpCharacters(searchString);
 	}
@@ -223,6 +260,8 @@ export function createRegExp(searchString: string, isRegex: boolean, options: Re
 		}
 	}
 	let modifiers = '';
+	consoleObservableLogger.debug(`createRegExp(searchString=${searchString},isRegex=${isRegex},options=${options}): searchString → ${searchString}`);
+	consoleObservableLogger.debug(`createRegExp(searchString=${searchString},isRegex=${isRegex},options=${options}): modifiers → ${modifiers}`);
 	if (options.global) {
 		modifiers += 'g';
 	}
@@ -243,20 +282,26 @@ export function regExpLeadsToEndlessLoop(regexp: RegExp): boolean {
 	// Exit early if it's one of these special cases which are meant to match
 	// against an empty string
 	if (regexp.source === '^' || regexp.source === '^$' || regexp.source === '$' || regexp.source === '^\\s*$') {
+		consoleObservableLogger.debug(`>>> Entering regExpLeadsToEndlessLoop(regexp=${regexp})`);
 		return false;
 	}
 
 	// We check against an empty string. If the regular expression doesn't advance
 	// (e.g. ends in an endless loop) it will match an empty string.
 	const match = regexp.exec('');
+	consoleObservableLogger.debug(`regExpLeadsToEndlessLoop(regexp=${regexp}): match → ${match}`);
 	return !!(match && regexp.lastIndex === 0);
 }
 
 export function joinStrings(items: (string | undefined | null | false)[], separator: string): string {
+	consoleObservableLogger.debug(`>>> Entering joinStrings(items=${items},separator=${separator})`);
+	consoleObservableLogger.debug(`<<< Exiting joinStrings(items=${items},separator=${separator})`);
 	return items.filter(item => item !== undefined && item !== null && item !== false).join(separator);
 }
 
 export function splitLines(str: string): string[] {
+	consoleObservableLogger.debug(`>>> Entering splitLines(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting splitLines(str=${str})`);
 	return str.split(/\r\n|\r|\n/);
 }
 
@@ -264,14 +309,17 @@ export function splitLinesIncludeSeparators(str: string): string[] {
 	const linesWithSeparators: string[] = [];
 	const splitLinesAndSeparators = str.split(/(\r\n|\r|\n)/);
 	for (let i = 0; i < Math.ceil(splitLinesAndSeparators.length / 2); i++) {
+		consoleObservableLogger.debug(`>>> Entering splitLinesIncludeSeparators(str=${str})`);
 		linesWithSeparators.push(splitLinesAndSeparators[2 * i] + (splitLinesAndSeparators[2 * i + 1] ?? ''));
 	}
 	return linesWithSeparators;
 }
 
 export function indexOfPattern(str: string, re: RegExp) {
+	consoleObservableLogger.debug(`>>> Entering indexOfPattern(str=${str},re=${re})`);
 	const match = re.exec(str);
 	if (match) {
+	consoleObservableLogger.debug(`indexOfPattern(str=${str},re=${re}): match → ${match}`);
 		return match.index;
 	}
 	return -1;
@@ -283,6 +331,7 @@ export function indexOfPattern(str: string, re: RegExp) {
  */
 export function firstNonWhitespaceIndex(str: string): number {
 	for (let i = 0, len = str.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering firstNonWhitespaceIndex(str=${str})`);
 		const chCode = str.charCodeAt(i);
 		if (chCode !== CharCode.Space && chCode !== CharCode.Tab) {
 			return i;
@@ -297,6 +346,7 @@ export function firstNonWhitespaceIndex(str: string): number {
  */
 export function getLeadingWhitespace(str: string, start: number = 0, end: number = str.length): string {
 	for (let i = start; i < end; i++) {
+		consoleObservableLogger.debug(`>>> Entering getLeadingWhitespace(str=${str},start=${start},end=${end})`);
 		const chCode = str.charCodeAt(i);
 		if (chCode !== CharCode.Space && chCode !== CharCode.Tab) {
 			return str.substring(start, i);
@@ -311,6 +361,7 @@ export function getLeadingWhitespace(str: string, start: number = 0, end: number
  */
 export function lastNonWhitespaceIndex(str: string, startIndex: number = str.length - 1): number {
 	for (let i = startIndex; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering lastNonWhitespaceIndex(str=${str},startIndex=${startIndex})`);
 		const chCode = str.charCodeAt(i);
 		if (chCode !== CharCode.Space && chCode !== CharCode.Tab) {
 			return i;
@@ -320,8 +371,10 @@ export function lastNonWhitespaceIndex(str: string, startIndex: number = str.len
 }
 
 export function getIndentationLength(str: string): number {
+	consoleObservableLogger.debug(`>>> Entering getIndentationLength(str=${str})`);
 	const idx = firstNonWhitespaceIndex(str);
 	if (idx === -1) { return str.length; }
+	consoleObservableLogger.debug(`getIndentationLength(str=${str}): idx → ${idx}`);
 	return idx;
 }
 
@@ -333,6 +386,7 @@ export function replaceAsync(str: string, search: RegExp, replacer: (match: stri
 	const parts: (string | Promise<string>)[] = [];
 
 	let last = 0;
+	consoleObservableLogger.debug(`replaceAsync(str=${str},search=${search},replacer=${replacer}): last → ${last}`);
 	for (const match of str.matchAll(search)) {
 		parts.push(str.slice(last, match.index));
 		if (match.index === undefined) {
@@ -350,6 +404,8 @@ export function replaceAsync(str: string, search: RegExp, replacer: (match: stri
 
 export function compare(a: string, b: string): number {
 	if (a < b) {
+		consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 		return -1;
 	} else if (a > b) {
 		return 1;
@@ -360,12 +416,16 @@ export function compare(a: string, b: string): number {
 
 export function compareSubstring(a: string, b: string, aStart: number = 0, aEnd: number = a.length, bStart: number = 0, bEnd: number = b.length): number {
 	for (; aStart < aEnd && bStart < bEnd; aStart++, bStart++) {
+		consoleObservableLogger.debug(`>>> Entering compareSubstring(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd})`);
 		const codeA = a.charCodeAt(aStart);
 		const codeB = b.charCodeAt(bStart);
+		consoleObservableLogger.debug(`compareSubstring(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd}): codeA → ${codeA}`);
+		consoleObservableLogger.debug(`compareSubstring(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd}): codeB → ${codeB}`);
 		if (codeA < codeB) {
 			return -1;
 		} else if (codeA > codeB) {
 			return 1;
+		consoleObservableLogger.debug(`<<< Exiting compareSubstring(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd})`);
 		}
 	}
 	const aLen = aEnd - aStart;
@@ -379,15 +439,20 @@ export function compareSubstring(a: string, b: string, aStart: number = 0, aEnd:
 }
 
 export function compareIgnoreCase(a: string, b: string): number {
+	consoleObservableLogger.debug(`>>> Entering compareIgnoreCase(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareIgnoreCase(a=${a},b=${b})`);
 	return compareSubstringIgnoreCase(a, b, 0, a.length, 0, b.length);
 }
 
 export function compareSubstringIgnoreCase(a: string, b: string, aStart: number = 0, aEnd: number = a.length, bStart: number = 0, bEnd: number = b.length): number {
 
 	for (; aStart < aEnd && bStart < bEnd; aStart++, bStart++) {
+	consoleObservableLogger.debug(`>>> Entering compareSubstringIgnoreCase(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd})`);
 
 		let codeA = a.charCodeAt(aStart);
+		consoleObservableLogger.debug(`compareSubstringIgnoreCase(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd}): codeA → ${codeA}`);
 		let codeB = b.charCodeAt(bStart);
+		consoleObservableLogger.debug(`compareSubstringIgnoreCase(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd}): codeB → ${codeB}`);
 
 		if (codeA === codeB) {
 			// equal
@@ -423,6 +488,7 @@ export function compareSubstringIgnoreCase(a: string, b: string, aStart: number 
 	if (aLen < bLen) {
 		return -1;
 	} else if (aLen > bLen) {
+	consoleObservableLogger.debug(`<<< Exiting compareSubstringIgnoreCase(a=${a},b=${b},aStart=${aStart},aEnd=${aEnd},bStart=${bStart},bEnd=${bEnd})`);
 		return 1;
 	}
 
@@ -430,33 +496,47 @@ export function compareSubstringIgnoreCase(a: string, b: string, aStart: number 
 }
 
 export function isAsciiDigit(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAsciiDigit(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isAsciiDigit(code=${code})`);
 	return code >= CharCode.Digit0 && code <= CharCode.Digit9;
 }
 
 export function isLowerAsciiLetter(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLowerAsciiLetter(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isLowerAsciiLetter(code=${code})`);
 	return code >= CharCode.a && code <= CharCode.z;
 }
 
 export function isUpperAsciiLetter(code: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isUpperAsciiLetter(code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting isUpperAsciiLetter(code=${code})`);
 	return code >= CharCode.A && code <= CharCode.Z;
 }
 
 export function equalsIgnoreCase(a: string, b: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering equalsIgnoreCase(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting equalsIgnoreCase(a=${a},b=${b})`);
 	return a.length === b.length && compareSubstringIgnoreCase(a, b) === 0;
 }
 
 export function equals(a: string | undefined, b: string | undefined, ignoreCase?: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b},ignoreCase=${ignoreCase})`);
+	consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b},ignoreCase=${ignoreCase})`);
 	return a === b || (!!ignoreCase && a !== undefined && b !== undefined && equalsIgnoreCase(a, b));
 }
 
 export function startsWithIgnoreCase(str: string, candidate: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering startsWithIgnoreCase(str=${str},candidate=${candidate})`);
 	const len = candidate.length;
+	consoleObservableLogger.debug(`<<< Exiting startsWithIgnoreCase(str=${str},candidate=${candidate})`);
 	return len <= str.length && compareSubstringIgnoreCase(str, candidate, 0, len) === 0;
 }
 
 export function endsWithIgnoreCase(str: string, candidate: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering endsWithIgnoreCase(str=${str},candidate=${candidate})`);
 	const len = str.length;
 	const start = len - candidate.length;
+	consoleObservableLogger.debug(`<<< Exiting endsWithIgnoreCase(str=${str},candidate=${candidate})`);
 	return start >= 0 && compareSubstringIgnoreCase(str, candidate, start, len) === 0;
 }
 
@@ -466,11 +546,14 @@ export function endsWithIgnoreCase(str: string, candidate: string): boolean {
 export function commonPrefixLength(a: string, b: string): number {
 
 	const len = Math.min(a.length, b.length);
+	consoleObservableLogger.debug(`commonPrefixLength(a=${a},b=${b}): len → ${len}`);
 	let i: number;
 
 	for (i = 0; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering commonPrefixLength(a=${a},b=${b})`);
 		if (a.charCodeAt(i) !== b.charCodeAt(i)) {
 			return i;
+		consoleObservableLogger.debug(`<<< Exiting commonPrefixLength(a=${a},b=${b})`);
 		}
 	}
 
@@ -483,14 +566,17 @@ export function commonPrefixLength(a: string, b: string): number {
 export function commonSuffixLength(a: string, b: string): number {
 
 	const len = Math.min(a.length, b.length);
+	consoleObservableLogger.debug(`commonSuffixLength(a=${a},b=${b}): len → ${len}`);
 	let i: number;
 
 	const aLastIndex = a.length - 1;
 	const bLastIndex = b.length - 1;
 
 	for (i = 0; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering commonSuffixLength(a=${a},b=${b})`);
 		if (a.charCodeAt(aLastIndex - i) !== b.charCodeAt(bLastIndex - i)) {
 			return i;
+		consoleObservableLogger.debug(`<<< Exiting commonSuffixLength(a=${a},b=${b})`);
 		}
 	}
 
@@ -501,6 +587,8 @@ export function commonSuffixLength(a: string, b: string): number {
  * See http://en.wikipedia.org/wiki/Surrogate_pair
  */
 export function isHighSurrogate(charCode: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isHighSurrogate(charCode=${charCode})`);
+	consoleObservableLogger.debug(`<<< Exiting isHighSurrogate(charCode=${charCode})`);
 	return (0xD800 <= charCode && charCode <= 0xDBFF);
 }
 
@@ -508,6 +596,8 @@ export function isHighSurrogate(charCode: number): boolean {
  * See http://en.wikipedia.org/wiki/Surrogate_pair
  */
 export function isLowSurrogate(charCode: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLowSurrogate(charCode=${charCode})`);
+	consoleObservableLogger.debug(`<<< Exiting isLowSurrogate(charCode=${charCode})`);
 	return (0xDC00 <= charCode && charCode <= 0xDFFF);
 }
 
@@ -515,6 +605,8 @@ export function isLowSurrogate(charCode: number): boolean {
  * See http://en.wikipedia.org/wiki/Surrogate_pair
  */
 export function computeCodePoint(highSurrogate: number, lowSurrogate: number): number {
+	consoleObservableLogger.debug(`>>> Entering computeCodePoint(highSurrogate=${highSurrogate},lowSurrogate=${lowSurrogate})`);
+	consoleObservableLogger.debug(`<<< Exiting computeCodePoint(highSurrogate=${highSurrogate},lowSurrogate=${lowSurrogate})`);
 	return ((highSurrogate - 0xD800) << 10) + (lowSurrogate - 0xDC00) + 0x10000;
 }
 
@@ -524,6 +616,7 @@ export function computeCodePoint(highSurrogate: number, lowSurrogate: number): n
 export function getNextCodePoint(str: string, len: number, offset: number): number {
 	const charCode = str.charCodeAt(offset);
 	if (isHighSurrogate(charCode) && offset + 1 < len) {
+		consoleObservableLogger.debug(`>>> Entering getNextCodePoint(str=${str},len=${len},offset=${offset})`);
 		const nextCharCode = str.charCodeAt(offset + 1);
 		if (isLowSurrogate(nextCharCode)) {
 			return computeCodePoint(charCode, nextCharCode);
@@ -538,6 +631,7 @@ export function getNextCodePoint(str: string, len: number, offset: number): numb
 function getPrevCodePoint(str: string, offset: number): number {
 	const charCode = str.charCodeAt(offset - 1);
 	if (isLowSurrogate(charCode) && offset > 1) {
+		consoleObservableLogger.debug(`>>> Entering getPrevCodePoint(str=${str},offset=${offset})`);
 		const prevCharCode = str.charCodeAt(offset - 2);
 		if (isHighSurrogate(prevCharCode)) {
 			return computeCodePoint(prevCharCode, charCode);
@@ -557,28 +651,40 @@ export class CodePointIterator {
 	}
 
 	constructor(str: string, offset: number = 0) {
+		consoleObservableLogger.debug(`>>> Entering constructor(str=${str},offset=${offset})`);
 		this._str = str;
 		this._len = str.length;
 		this._offset = offset;
+		consoleObservableLogger.debug(`constructor(str=${str},offset=${offset}): this._str → ${this._str}`);
 	}
 
 	public setOffset(offset: number): void {
+		consoleObservableLogger.debug(`>>> Entering setOffset(offset=${offset})`);
+		consoleObservableLogger.debug(`setOffset(offset=${offset}): this._offset → ${this._offset}`);
 		this._offset = offset;
 	}
 
 	public prevCodePoint(): number {
+		consoleObservableLogger.debug('>>> Entering prevCodePoint()');
 		const codePoint = getPrevCodePoint(this._str, this._offset);
+		consoleObservableLogger.debug(`prevCodePoint(): codePoint → ${codePoint}`);
 		this._offset -= (codePoint >= Constants.UNICODE_SUPPLEMENTARY_PLANE_BEGIN ? 2 : 1);
+		consoleObservableLogger.debug('<<< Exiting prevCodePoint()');
 		return codePoint;
 	}
 
 	public nextCodePoint(): number {
+		consoleObservableLogger.debug('>>> Entering nextCodePoint()');
 		const codePoint = getNextCodePoint(this._str, this._len, this._offset);
+		consoleObservableLogger.debug(`nextCodePoint(): codePoint → ${codePoint}`);
 		this._offset += (codePoint >= Constants.UNICODE_SUPPLEMENTARY_PLANE_BEGIN ? 2 : 1);
+		consoleObservableLogger.debug('<<< Exiting nextCodePoint()');
 		return codePoint;
 	}
 
 	public eol(): boolean {
+		consoleObservableLogger.debug('>>> Entering eol()');
+		consoleObservableLogger.debug('<<< Exiting eol()');
 		return (this._offset >= this._len);
 	}
 }
@@ -597,10 +703,14 @@ export class GraphemeIterator {
 
 	public nextGraphemeLength(): number {
 		const graphemeBreakTree = GraphemeBreakTree.getInstance();
+		consoleObservableLogger.debug(`nextGraphemeLength(): graphemeBreakTree → ${graphemeBreakTree}`);
 		const iterator = this._iterator;
+		consoleObservableLogger.debug(`nextGraphemeLength(): iterator → ${iterator}`);
 		const initialOffset = iterator.offset;
 
 		let graphemeBreakType = graphemeBreakTree.getGraphemeBreakType(iterator.nextCodePoint());
+		consoleObservableLogger.debug(`nextGraphemeLength(): graphemeBreakType → ${graphemeBreakType}`);
+		consoleObservableLogger.debug('>>> Entering nextGraphemeLength()');
 		while (!iterator.eol()) {
 			const offset = iterator.offset;
 			const nextGraphemeBreakType = graphemeBreakTree.getGraphemeBreakType(iterator.nextCodePoint());
@@ -610,16 +720,21 @@ export class GraphemeIterator {
 				break;
 			}
 			graphemeBreakType = nextGraphemeBreakType;
+			consoleObservableLogger.debug(`nextGraphemeLength(): nextGraphemeBreakType → ${nextGraphemeBreakType}`);
 		}
 		return (iterator.offset - initialOffset);
 	}
 
 	public prevGraphemeLength(): number {
 		const graphemeBreakTree = GraphemeBreakTree.getInstance();
+		consoleObservableLogger.debug(`prevGraphemeLength(): graphemeBreakTree → ${graphemeBreakTree}`);
 		const iterator = this._iterator;
+		consoleObservableLogger.debug(`prevGraphemeLength(): iterator → ${iterator}`);
 		const initialOffset = iterator.offset;
 
 		let graphemeBreakType = graphemeBreakTree.getGraphemeBreakType(iterator.prevCodePoint());
+		consoleObservableLogger.debug(`prevGraphemeLength(): graphemeBreakType → ${graphemeBreakType}`);
+		consoleObservableLogger.debug('>>> Entering prevGraphemeLength()');
 		while (iterator.offset > 0) {
 			const offset = iterator.offset;
 			const prevGraphemeBreakType = graphemeBreakTree.getGraphemeBreakType(iterator.prevCodePoint());
@@ -629,6 +744,7 @@ export class GraphemeIterator {
 				break;
 			}
 			graphemeBreakType = prevGraphemeBreakType;
+			consoleObservableLogger.debug(`prevGraphemeLength(): prevGraphemeBreakType → ${prevGraphemeBreakType}`);
 		}
 		return (initialOffset - iterator.offset);
 	}
@@ -639,29 +755,39 @@ export class GraphemeIterator {
 }
 
 export function nextCharLength(str: string, initialOffset: number): number {
+	consoleObservableLogger.debug(`>>> Entering nextCharLength(str=${str},initialOffset=${initialOffset})`);
 	const iterator = new GraphemeIterator(str, initialOffset);
+	consoleObservableLogger.debug(`nextCharLength(str=${str},initialOffset=${initialOffset}): iterator → ${iterator}`);
 	return iterator.nextGraphemeLength();
 }
 
 export function prevCharLength(str: string, initialOffset: number): number {
+	consoleObservableLogger.debug(`>>> Entering prevCharLength(str=${str},initialOffset=${initialOffset})`);
 	const iterator = new GraphemeIterator(str, initialOffset);
+	consoleObservableLogger.debug(`prevCharLength(str=${str},initialOffset=${initialOffset}): iterator → ${iterator}`);
 	return iterator.prevGraphemeLength();
 }
 
 export function getCharContainingOffset(str: string, offset: number): [number, number] {
 	if (offset > 0 && isLowSurrogate(str.charCodeAt(offset))) {
+		consoleObservableLogger.debug(`>>> Entering getCharContainingOffset(str=${str},offset=${offset})`);
 		offset--;
 	}
 	const endOffset = offset + nextCharLength(str, offset);
+	consoleObservableLogger.debug(`getCharContainingOffset(str=${str},offset=${offset}): endOffset → ${endOffset}`);
 	const startOffset = endOffset - prevCharLength(str, endOffset);
+	consoleObservableLogger.debug(`getCharContainingOffset(str=${str},offset=${offset}): startOffset → ${startOffset}`);
 	return [startOffset, endOffset];
 }
 
 export function charCount(str: string): number {
 	const iterator = new GraphemeIterator(str);
+	consoleObservableLogger.debug(`charCount(str=${str}): iterator → ${iterator}`);
 	let length = 0;
 	while (!iterator.eol()) {
+		consoleObservableLogger.debug(`>>> Entering charCount(str=${str})`);
 		length++;
+		consoleObservableLogger.debug(`<<< Exiting charCount(str=${str})`);
 		iterator.nextGraphemeLength();
 	}
 	return length;
@@ -670,7 +796,9 @@ export function charCount(str: string): number {
 let CONTAINS_RTL: RegExp | undefined = undefined;
 
 function makeContainsRtl() {
+	consoleObservableLogger.debug('>>> Entering makeContainsRtl()');
 	// Generated using https://github.com/alexdima/unicode-utils/blob/main/rtl-test.js
+	consoleObservableLogger.debug('<<< Exiting makeContainsRtl()');
 	return /(?:[\u05BE\u05C0\u05C3\u05C6\u05D0-\u05F4\u0608\u060B\u060D\u061B-\u064A\u066D-\u066F\u0671-\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u0710\u0712-\u072F\u074D-\u07A5\u07B1-\u07EA\u07F4\u07F5\u07FA\u07FE-\u0815\u081A\u0824\u0828\u0830-\u0858\u085E-\u088E\u08A0-\u08C9\u200F\uFB1D\uFB1F-\uFB28\uFB2A-\uFD3D\uFD50-\uFDC7\uFDF0-\uFDFC\uFE70-\uFEFC]|\uD802[\uDC00-\uDD1B\uDD20-\uDE00\uDE10-\uDE35\uDE40-\uDEE4\uDEEB-\uDF35\uDF40-\uDFFF]|\uD803[\uDC00-\uDD23\uDE80-\uDEA9\uDEAD-\uDF45\uDF51-\uDF81\uDF86-\uDFF6]|\uD83A[\uDC00-\uDCCF\uDD00-\uDD43\uDD4B-\uDFFF]|\uD83B[\uDC00-\uDEBB])/;
 }
 
@@ -679,6 +807,8 @@ function makeContainsRtl() {
  */
 export function containsRTL(str: string): boolean {
 	if (!CONTAINS_RTL) {
+		consoleObservableLogger.debug(`>>> Entering containsRTL(str=${str})`);
+		consoleObservableLogger.debug(`<<< Exiting containsRTL(str=${str})`);
 		CONTAINS_RTL = makeContainsRtl();
 	}
 
@@ -690,6 +820,8 @@ const IS_BASIC_ASCII = /^[\t\n\r\x20-\x7E]*$/;
  * Returns true if `str` contains only basic ASCII characters in the range 32 - 126 (including 32 and 126) or \n, \r, \t
  */
 export function isBasicASCII(str: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isBasicASCII(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting isBasicASCII(str=${str})`);
 	return IS_BASIC_ASCII.test(str);
 }
 
@@ -698,10 +830,13 @@ export const UNUSUAL_LINE_TERMINATORS = /[\u2028\u2029]/; // LINE SEPARATOR (LS)
  * Returns true if `str` contains unusual line terminators, like LS or PS
  */
 export function containsUnusualLineTerminators(str: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering containsUnusualLineTerminators(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting containsUnusualLineTerminators(str=${str})`);
 	return UNUSUAL_LINE_TERMINATORS.test(str);
 }
 
 export function isFullWidthCharacter(charCode: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFullWidthCharacter(charCode=${charCode})`);
 	// Do a cheap trick to better support wrapping of wide characters, treat them as 2 columns
 	// http://jrgraphix.net/research/unicode_blocks.php
 	//          2E80 - 2EFF   CJK Radicals Supplement
@@ -741,6 +876,7 @@ export function isFullWidthCharacter(charCode: number): boolean {
 	//               and FFE0 - FFE6 fullwidth symbol variants
 	// [IGNORE]    and FF65 - FFDC halfwidth of Katakana and Hangul
 	// [IGNORE] FFF0 - FFFF   Specials
+	consoleObservableLogger.debug(`<<< Exiting isFullWidthCharacter(charCode=${charCode})`);
 	return (
 		(charCode >= 0x2E80 && charCode <= 0xD7AF)
 		|| (charCode >= 0xF900 && charCode <= 0xFAFF)
@@ -754,6 +890,8 @@ export function isFullWidthCharacter(charCode: number): boolean {
  * Generated using https://github.com/alexdima/unicode-utils/blob/main/emoji-test.js
  */
 export function isEmojiImprecise(x: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isEmojiImprecise(x=${x})`);
+	consoleObservableLogger.debug(`<<< Exiting isEmojiImprecise(x=${x})`);
 	return (
 		(x >= 0x1F1E6 && x <= 0x1F1FF) || (x === 8986) || (x === 8987) || (x === 9200)
 		|| (x === 9203) || (x >= 9728 && x <= 10175) || (x === 11088) || (x === 11093)
@@ -770,8 +908,11 @@ export function isEmojiImprecise(x: number): boolean {
  */
 export function lcut(text: string, n: number, prefix = ''): string {
 	const trimmed = text.trimStart();
+	consoleObservableLogger.debug(`lcut(text=${text},n=${n},prefix=${prefix}): trimmed → ${trimmed}`);
 
 	if (trimmed.length < n) {
+		consoleObservableLogger.debug(`>>> Entering lcut(text=${text},n=${n},prefix=${prefix})`);
+		consoleObservableLogger.debug(`<<< Exiting lcut(text=${text},n=${n},prefix=${prefix})`);
 		return trimmed;
 	}
 
@@ -800,14 +941,19 @@ export function lcut(text: string, n: number, prefix = ''): string {
  */
 export function rcut(text: string, n: number, suffix = ''): string {
 	const trimmed = text.trimEnd();
+	consoleObservableLogger.debug(`rcut(text=${text},n=${n},suffix=${suffix}): trimmed → ${trimmed}`);
 
 	if (trimmed.length <= n) {
+		consoleObservableLogger.debug(`>>> Entering rcut(text=${text},n=${n},suffix=${suffix})`);
+		consoleObservableLogger.debug(`<<< Exiting rcut(text=${text},n=${n},suffix=${suffix})`);
 		return trimmed;
 	}
 
 	const re = /\b/g;
 	let lastGoodBreak = 0;
+	consoleObservableLogger.debug(`rcut(text=${text},n=${n},suffix=${suffix}): lastGoodBreak → ${lastGoodBreak}`);
 	let foundBoundaryAfterN = false;
+	consoleObservableLogger.debug(`rcut(text=${text},n=${n},suffix=${suffix}): foundBoundaryAfterN → ${foundBoundaryAfterN}`);
 	while (re.test(trimmed)) {
 		if (re.lastIndex > n) {
 			foundBoundaryAfterN = true;
@@ -830,6 +976,7 @@ export function rcut(text: string, n: number, suffix = ''): string {
 	}
 
 	const result = trimmed.substring(0, lastGoodBreak).trimEnd();
+	consoleObservableLogger.debug(`rcut(text=${text},n=${n},suffix=${suffix}): result → ${result}`);
 
 	// If trimEnd removed more than half of what we cut (meaning we cut
 	// mostly through whitespace), return the full string instead

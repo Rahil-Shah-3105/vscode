@@ -7,6 +7,7 @@ import * as dom from '../../../../base/browser/dom.js';
 import * as nls from '../../../../nls.js';
 import { Disposable, DisposableMap, DisposableStore } from '../../../../base/common/lifecycle.js';
 import * as languages from '../../../../editor/common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../../base/common/event.js';
 import { ICommentService } from './commentService.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
@@ -31,10 +32,14 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 	private _commentDisposable = new DisposableMap<CommentNode<T>, DisposableStore>();
 
 	get length() {
+		consoleObservableLogger.debug('>>> Entering length()');
+		consoleObservableLogger.debug('<<< Exiting length()');
 		return this._commentThread.comments ? this._commentThread.comments.length : 0;
 	}
 
 	get activeComment() {
+		consoleObservableLogger.debug('>>> Entering activeComment()');
+		consoleObservableLogger.debug('<<< Exiting activeComment()');
 		return this._commentElements.filter(node => node.isEditing)[0];
 	}
 
@@ -59,6 +64,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 	}
 
 	focus(commentUniqueId?: number) {
+		consoleObservableLogger.debug(`>>> Entering focus(commentUniqueId=${commentUniqueId})`);
 		if (commentUniqueId !== undefined) {
 			const comment = this._commentElements.find(commentNode => commentNode.comment.uniqueIdInThread === commentUniqueId);
 			if (comment) {
@@ -70,16 +76,21 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 	}
 
 	hasCommentsInEditMode() {
+		consoleObservableLogger.debug('>>> Entering hasCommentsInEditMode()');
+		consoleObservableLogger.debug('<<< Exiting hasCommentsInEditMode()');
 		return this._commentElements.some(commentNode => commentNode.isEditing);
 	}
 
 	ensureFocusIntoNewEditingComment() {
+		consoleObservableLogger.debug('>>> Entering ensureFocusIntoNewEditingComment()');
 		if (this._commentElements.length === 1 && this._commentElements[0].isEditing) {
 			this._commentElements[0].setFocus(true);
+			consoleObservableLogger.debug('<<< Exiting ensureFocusIntoNewEditingComment()');
 		}
 	}
 
 	async display() {
+		consoleObservableLogger.debug('>>> Entering display()');
 		this._commentsElement = dom.append(this.container, dom.$('div.comments-container'));
 		this._commentsElement.setAttribute('role', 'presentation');
 		this._commentsElement.tabIndex = 0;
@@ -87,11 +98,14 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 
 		this._register(dom.addDisposableListener(this._commentsElement, dom.EventType.KEY_DOWN, (e) => {
 			const event = new StandardKeyboardEvent(e as KeyboardEvent);
+			consoleObservableLogger.debug(`display(): event → ${event}`);
 			if ((event.equals(KeyCode.UpArrow) || event.equals(KeyCode.DownArrow)) && (!this._focusedComment || !this._commentElements[this._focusedComment].isEditing)) {
 				const moveFocusWithinBounds = (change: number): number => {
+					consoleObservableLogger.debug(`>>> Entering moveFocusWithinBounds(change=${change})`);
 					if (this._focusedComment === undefined && change >= 0) { return 0; }
 					if (this._focusedComment === undefined && change < 0) { return this._commentElements.length - 1; }
 					const newIndex = this._focusedComment! + change;
+					consoleObservableLogger.debug(`<<< Exiting moveFocusWithinBounds(change=${change})`);
 					return Math.min(Math.max(0, newIndex), this._commentElements.length - 1);
 				};
 
@@ -102,8 +116,10 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		this._commentDisposable.clearAndDisposeAll();
 		this._commentElements = [];
 		if (this._commentThread.comments) {
+			consoleObservableLogger.debug(`display(): this._commentElements → ${this._commentElements}`);
 			for (const comment of this._commentThread.comments) {
 				const newCommentNode = this.createNewCommentNode(comment);
+				consoleObservableLogger.debug(`display(): newCommentNode → ${newCommentNode}`);
 
 				this._commentElements.push(newCommentNode);
 				this._commentsElement.appendChild(newCommentNode.domNode);
@@ -114,6 +130,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		}
 
 		this._resizeObserver = new MutationObserver(this._refresh.bind(this));
+		consoleObservableLogger.debug('<<< Exiting display()');
 
 		this._resizeObserver.observe(this.container, {
 			attributes: true,
@@ -125,32 +142,41 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 
 	private _containerClientArea: dom.Dimension | undefined = undefined;
 	private _refresh() {
+		consoleObservableLogger.debug('>>> Entering _refresh()');
 		const dimensions = dom.getClientArea(this.container);
 		if ((dimensions.height === 0 && dimensions.width === 0) || (dom.Dimension.equals(this._containerClientArea, dimensions))) {
+			consoleObservableLogger.debug(`_refresh(): dimensions → ${dimensions}`);
 			return;
 		}
 		this._containerClientArea = dimensions;
 		this._onDidResize.fire(dimensions);
+		consoleObservableLogger.debug(`_refresh(): this._containerClientArea → ${this._containerClientArea}`);
 	}
 
 	getDimensions() {
+		consoleObservableLogger.debug('>>> Entering getDimensions()');
+		consoleObservableLogger.debug('<<< Exiting getDimensions()');
 		return dom.getClientArea(this.container);
 	}
 
 	layout(widthInPixel?: number) {
+		consoleObservableLogger.debug(`>>> Entering layout(widthInPixel=${widthInPixel})`);
 		this._commentElements.forEach(element => {
 			element.layout(widthInPixel);
 		});
+		consoleObservableLogger.debug(`<<< Exiting layout(widthInPixel=${widthInPixel})`);
 	}
 
 	getPendingEdits(): { [key: number]: languages.PendingComment } {
 		const pendingEdits: { [key: number]: languages.PendingComment } = {};
 		this._commentElements.forEach(element => {
+			consoleObservableLogger.debug('>>> Entering getPendingEdits()');
 			if (element.isEditing) {
 				const pendingEdit = element.getPendingEdit();
 				if (pendingEdit) {
 					pendingEdits[element.comment.uniqueIdInThread] = pendingEdit;
 				}
+			consoleObservableLogger.debug('<<< Exiting getPendingEdits()');
 			}
 		});
 
@@ -160,6 +186,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 	getCommentCoords(commentUniqueId: number): { thread: dom.IDomNodePagePosition; comment: dom.IDomNodePagePosition } | undefined {
 		const matchedNode = this._commentElements.filter(commentNode => commentNode.comment.uniqueIdInThread === commentUniqueId);
 		if (matchedNode && matchedNode.length) {
+			consoleObservableLogger.debug(`>>> Entering getCommentCoords(commentUniqueId=${commentUniqueId})`);
 			const commentThreadCoords = dom.getDomNodePagePosition(this._commentElements[0].domNode);
 			const commentCoords = dom.getDomNodePagePosition(matchedNode[0].domNode);
 			return {
@@ -172,6 +199,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 	}
 
 	async updateCommentThread(commentThread: languages.CommentThread<T>, preserveFocus: boolean) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus})`);
 		const oldCommentsLen = this._commentElements.length;
 		const newCommentsLen = commentThread.comments ? commentThread.comments.length : 0;
 
@@ -180,6 +208,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		for (let i = 0; i < oldCommentsLen; i++) {
 			const comment = this._commentElements[i].comment;
 			const newComment = commentThread.comments ? commentThread.comments.filter(c => c.uniqueIdInThread === comment.uniqueIdInThread) : [];
+			consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): newComment → ${newComment}`);
 
 			if (newComment.length) {
 				this._commentElements[i].update(newComment[0]);
@@ -207,11 +236,13 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		for (let i = newCommentsLen - 1; i >= 0; i--) {
 			const currentComment = commentThread.comments![i];
 			const oldCommentNode = this._commentElements.filter(commentNode => commentNode.comment.uniqueIdInThread === currentComment.uniqueIdInThread);
+			consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): oldCommentNode → ${oldCommentNode}`);
 			if (oldCommentNode.length) {
 				lastCommentElement = oldCommentNode[0].domNode;
 				newCommentNodeList.unshift(oldCommentNode[0]);
 			} else {
 				const newElement = this.createNewCommentNode(currentComment);
+				consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): newElement → ${newElement}`);
 
 				newCommentNodeList.unshift(newElement);
 				if (lastCommentElement) {
@@ -231,21 +262,27 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 
 		this._commentThread = commentThread;
 		this._commentElements = newCommentNodeList;
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): this._commentThread → ${this._commentThread}`);
 		// Start editing *after* updating the thread and elements to avoid a sequencing issue https://github.com/microsoft/vscode/issues/239191
 		await Promise.all(startEditing);
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): this._commentElements → ${this._commentElements}`);
 
 		if (newCommentsInEditMode.length) {
 			const lastIndex = this._commentElements.indexOf(newCommentsInEditMode[newCommentsInEditMode.length - 1]);
+			consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): lastIndex → ${lastIndex}`);
 			this._focusedComment = lastIndex;
 		}
 
+		consoleObservableLogger.debug(`updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus}): this._focusedComment → ${this._focusedComment}`);
 		this._updateAriaLabel();
 		if (!preserveFocus) {
 			this._setFocusedComment(this._focusedComment);
+			consoleObservableLogger.debug(`<<< Exiting updateCommentThread(commentThread=${commentThread},preserveFocus=${preserveFocus})`);
 		}
 	}
 
 	private _updateAriaLabel() {
+		consoleObservableLogger.debug('>>> Entering _updateAriaLabel()');
 		if (this._commentThread.isDocumentCommentThread()) {
 			if (this._commentThread.range) {
 				this._commentsElement.ariaLabel = nls.localize('commentThreadAria.withRange', "Comment thread with {0} comments on lines {1} through {2}. {3}.",
@@ -258,10 +295,12 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		} else {
 			this._commentsElement.ariaLabel = nls.localize('commentThreadAria', "Comment thread with {0} comments. {1}.",
 				this._commentThread.comments?.length, this._commentThread.label);
+				consoleObservableLogger.debug('<<< Exiting _updateAriaLabel()');
 		}
 	}
 
 	private _setFocusedComment(value: number | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _setFocusedComment(value=${value})`);
 		if (this._focusedComment !== undefined) {
 			this._commentElements[this._focusedComment]?.setFocus(false);
 		}
@@ -270,11 +309,13 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 			this._focusedComment = undefined;
 		} else {
 			this._focusedComment = Math.min(value, this._commentElements.length - 1);
+			consoleObservableLogger.debug(`_setFocusedComment(value=${value}): this._focusedComment → ${this._focusedComment}`);
 			this._commentElements[this._focusedComment].setFocus(true);
 		}
 	}
 
 	private createNewCommentNode(comment: languages.Comment): CommentNode<T> {
+		consoleObservableLogger.debug(`>>> Entering createNewCommentNode(comment=${comment})`);
 		const newCommentNode = this._scopedInstatiationService.createInstance(CommentNode,
 			this._parentEditor,
 			this._commentThread,
@@ -285,6 +326,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 			this._parentCommentThreadWidget,
 			this._markdownRendererOptions) as unknown as CommentNode<T>;
 
+		consoleObservableLogger.debug(`createNewCommentNode(comment=${comment}): newCommentNode → ${newCommentNode}`);
 		const disposables: DisposableStore = new DisposableStore();
 		disposables.add(newCommentNode.onDidClick(clickedNode =>
 			this._setFocusedComment(this._commentElements.findIndex(commentNode => commentNode.comment.uniqueIdInThread === clickedNode.comment.uniqueIdInThread))
@@ -292,6 +334,7 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		disposables.add(newCommentNode);
 		this._commentDisposable.set(newCommentNode, disposables);
 
+		consoleObservableLogger.debug(`<<< Exiting createNewCommentNode(comment=${comment})`);
 		return newCommentNode;
 	}
 
@@ -299,10 +342,13 @@ export class CommentThreadBody<T extends IRange | ICellRange = IRange> extends D
 		super.dispose();
 
 		if (this._resizeObserver) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._resizeObserver.disconnect();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._resizeObserver = null;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this._resizeObserver → ${this._resizeObserver}`);
 		this._commentDisposable.dispose();
 	}
 }

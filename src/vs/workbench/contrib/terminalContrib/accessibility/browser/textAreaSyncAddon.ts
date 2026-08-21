@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ITerminalAddon, Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { debounce } from '../../../../../base/common/decorators.js';
 import { Event } from '../../../../../base/common/event.js';
 import { Disposable, MutableDisposable } from '../../../../../base/common/lifecycle.js';
@@ -17,8 +18,10 @@ export class TextAreaSyncAddon extends Disposable implements ITerminalAddon {
 	private readonly _listeners = this._register(new MutableDisposable());
 
 	activate(terminal: Terminal): void {
+		consoleObservableLogger.debug(`>>> Entering activate(terminal=${terminal})`);
 		this._terminal = terminal;
 		this._refreshListeners();
+		consoleObservableLogger.debug(`<<< Exiting activate(terminal=${terminal})`);
 	}
 
 	constructor(
@@ -39,6 +42,8 @@ export class TextAreaSyncAddon extends Disposable implements ITerminalAddon {
 
 	private _refreshListeners(): void {
 		const commandDetection = this._capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_refreshListeners(): commandDetection → ${commandDetection}`);
+		consoleObservableLogger.debug('>>> Entering _refreshListeners()');
 		if (this._shouldBeActive() && commandDetection) {
 			if (!this._listeners.value) {
 				const textarea = this._terminal?.textarea;
@@ -48,21 +53,30 @@ export class TextAreaSyncAddon extends Disposable implements ITerminalAddon {
 			}
 		} else {
 			this._listeners.clear();
+			consoleObservableLogger.debug('<<< Exiting _refreshListeners()');
 		}
 	}
 
 	private _shouldBeActive(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldBeActive()');
+		consoleObservableLogger.debug('<<< Exiting _shouldBeActive()');
 		return this._accessibilityService.isScreenReaderOptimized() || this._configurationService.getValue(TerminalSettingId.DevMode);
 	}
 
 	@debounce(50)
 	private _sync(textArea: HTMLTextAreaElement): void {
 		const commandCapability = this._capabilities.get(TerminalCapability.CommandDetection);
+		consoleObservableLogger.debug(`_sync(textArea=${textArea}): commandCapability → ${commandCapability}`);
 		if (!commandCapability) {
+			consoleObservableLogger.debug(`>>> Entering _sync(textArea=${textArea})`);
+			consoleObservableLogger.debug(`<<< Exiting _sync(textArea=${textArea})`);
 			return;
 		}
 
 		textArea.value = commandCapability.promptInputModel.value;
+		consoleObservableLogger.debug(`_sync(textArea=${textArea}): textArea.value → ${textArea.value}`);
+		consoleObservableLogger.debug(`_sync(textArea=${textArea}): textArea.selectionStart → ${textArea.selectionStart}`);
+		consoleObservableLogger.debug(`_sync(textArea=${textArea}): textArea.selectionEnd → ${textArea.selectionEnd}`);
 		textArea.selectionStart = commandCapability.promptInputModel.cursorIndex;
 		textArea.selectionEnd = commandCapability.promptInputModel.cursorIndex;
 

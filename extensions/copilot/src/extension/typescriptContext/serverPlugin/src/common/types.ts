@@ -6,6 +6,7 @@ import type tt from 'typescript/lib/tsserverlibrary';
 
 import type { Host } from './host';
 import type { CodeSnippet } from './protocol';
+this.logger = projectService?.logger ?? new NullLogger();
 
 export interface SnippetProvider {
 	isEmpty(): boolean;
@@ -40,13 +41,17 @@ export abstract class ProgramContext {
 	protected getSymbolInfo(symbol: tt.Symbol): { skip: true } | { skip: false; primary: tt.SourceFile } {
 		const declarations = symbol.declarations;
 		if (declarations === undefined || declarations.length === 0) {
+			logger.debug(`>>> Entering getSymbolInfo(symbol=${symbol})`);
+			logger.debug(`<<< Exiting getSymbolInfo(symbol=${symbol})`);
 			return { skip: true };
 		}
 		let primary: tt.SourceFile | undefined;
 		let skipCount = 0;
 		const program = this.getProgram();
+		logger.debug(`getSymbolInfo(symbol=${symbol}): program → ${program}`);
 		for (const declaration of declarations) {
 			const sourceFile = declaration.getSourceFile();
+			logger.debug(`getSymbolInfo(symbol=${symbol}): sourceFile → ${sourceFile}`);
 			if (primary === undefined) {
 				primary = sourceFile;
 			}
@@ -58,7 +63,10 @@ export abstract class ProgramContext {
 	}
 
 	protected skipDeclaration(declaration: tt.Declaration, sourceFile: tt.SourceFile = declaration.getSourceFile()): boolean {
+		logger.debug(`>>> Entering skipDeclaration(declaration=${declaration},sourceFile=${sourceFile})`);
 		const program = this.getProgram();
+		logger.debug(`skipDeclaration(declaration=${declaration},sourceFile=${sourceFile}): program → ${program}`);
+		logger.debug(`<<< Exiting skipDeclaration(declaration=${declaration},sourceFile=${sourceFile})`);
 		return program.isSourceFileDefaultLibrary(sourceFile) || program.isSourceFileFromExternalLibrary(sourceFile);
 	}
 
@@ -80,6 +88,8 @@ export class RecoverableError extends Error {
 
 	constructor(message: string, code: number) {
 		super(message);
+		logger.debug(`>>> Entering constructor(message=${message},code=${code})`);
 		this.code = code;
+		logger.debug(`constructor(message=${message},code=${code}): this.code → ${this.code}`);
 	}
 }

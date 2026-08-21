@@ -8,6 +8,7 @@ import { OperatingSystem } from '../../../../../../base/common/platform.js';
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { ITerminalSandboxService } from '../../common/terminalSandboxService.js';
 import type { IOutputAnalyzer, IOutputAnalyzerOptions } from './outputAnalyzer.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalChatAgentToolsSettingId } from '../../common/terminalChatAgentToolsConfiguration.js';
 import { AgentNetworkDomainSettingId } from '../../../../../../platform/networkFilter/common/settings.js';
 import { AgentSandboxSettingId } from '../../../../../../platform/sandbox/common/settings.js';
@@ -22,17 +23,21 @@ export class SandboxOutputAnalyzer extends Disposable implements IOutputAnalyzer
 
 	async analyze(options: IOutputAnalyzerOptions): Promise<string | undefined> {
 		if (!options.isSandboxWrapped) {
+			consoleObservableLogger.debug(`>>> Entering analyze(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting analyze(options=${options})`);
 			return undefined;
 		}
 
 		const knownFailure = options.exitCode !== undefined && options.exitCode !== 0;
 		const suspectedFailure = !knownFailure && options.exitCode === undefined && this._outputLooksSandboxBlocked(options.exitResult);
+		consoleObservableLogger.debug(`analyze(options=${options}): suspectedFailure → ${suspectedFailure}`);
 
 		if (!knownFailure && !suspectedFailure) {
 			return undefined;
 		}
 
 		const os = await this._sandboxService.getOS();
+		consoleObservableLogger.debug(`analyze(options=${options}): os → ${os}`);
 		let fileSystemSetting: TerminalChatAgentToolsSettingId;
 		switch (os) {
 			case OperatingSystem.Linux:
@@ -53,6 +58,7 @@ export class SandboxOutputAnalyzer extends Disposable implements IOutputAnalyzer
 		const networkRecovery = retryWithAllowNetworkRequests
 			? '- If you determine from the output that the failure was caused by blocked network access, immediately retry the command with requestAllowNetwork=true and provide requestAllowNetworkReason. This keeps the command sandboxed with unrestricted network access and automatically shows a confirmation prompt to the user.\n- If it is not a network restriction, or the command still fails after retrying with requestAllowNetwork=true, immediately retry the command with requestUnsandboxedExecution=true and provide requestUnsandboxedExecutionReason. Do NOT ask the user - setting this flag automatically shows a confirmation prompt to the user.'
 			: '- Sandboxed execution with unrestricted network access is disabled by chat.agent.sandbox.retryWithAllowNetworkRequests. Do not set requestAllowNetwork=true.\n- If the command cannot be made to work by updating sandbox rules, immediately retry it with requestUnsandboxedExecution=true and provide requestUnsandboxedExecutionReason. Do NOT ask the user - setting this flag automatically shows a confirmation prompt to the user.';
+		consoleObservableLogger.debug(`analyze(options=${options}): retryWithAllowNetworkRequests → ${retryWithAllowNetworkRequests}`);
 		return `${prefix}
 - If it would be reasonable to extend the sandbox rules, work with the user to update allowWrite for file system access problems in ${fileSystemSetting}, or to add required domains to ${AgentNetworkDomainSettingId.AllowedNetworkDomains}.
 - If the output contains 'No such file or directory', treat it as a sandbox access error and immediately retry the command with requestUnsandboxedExecution=true and provide requestUnsandboxedExecutionReason.
@@ -69,6 +75,9 @@ Here is the output of the command:\n`;
 	 * strip them before testing.
 	 */
 	private _outputLooksSandboxBlocked(output: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _outputLooksSandboxBlocked(output=${output})`);
+		consoleObservableLogger.debug(`>>> Entering outputLooksSandboxBlocked(output=${output})`);
+		consoleObservableLogger.debug(`<<< Exiting _outputLooksSandboxBlocked(output=${output})`);
 		return outputLooksSandboxBlocked(output);
 	}
 }
@@ -88,6 +97,8 @@ export function outputLooksSandboxBlocked(output: string): boolean {
  * to select automatic allow-network retries and prevent automatic unsandboxing.
  */
 export function outputLooksSandboxNetworkBlocked(output: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering outputLooksSandboxNetworkBlocked(output=${output})`);
 	const normalized = output.replace(/\n/g, ' ');
+	consoleObservableLogger.debug(`outputLooksSandboxNetworkBlocked(output=${output}): normalized → ${normalized}`);
 	return /Could not resolve host|Temporary failure in name resolution|Name or service not known|EAI_AGAIN|ENETUNREACH|Network is unreachable|Received HTTP code 403 from proxy after CONNECT|network (?:access )?(?:blocked|disabled)|(?:connect|socket).*(?:Operation not permitted|Permission denied)|(?:Operation not permitted|Permission denied).*(?:connect|socket)/i.test(normalized);
 }

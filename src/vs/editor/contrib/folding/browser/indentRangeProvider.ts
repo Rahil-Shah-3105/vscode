@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,14 +44,17 @@ export class RangesCollector {
 	private readonly _foldingRangesLimit: FoldingLimitReporter;
 
 	constructor(foldingRangesLimit: FoldingLimitReporter) {
+		consoleObservableLogger.debug(`>>> Entering constructor(foldingRangesLimit=${foldingRangesLimit})`);
 		this._startIndexes = [];
 		this._endIndexes = [];
 		this._indentOccurrences = [];
+		consoleObservableLogger.debug(`constructor(foldingRangesLimit=${foldingRangesLimit}): this._startIndexes → ${this._startIndexes}`);
 		this._length = 0;
 		this._foldingRangesLimit = foldingRangesLimit;
 	}
 
 	public insertFirst(startLineNumber: number, endLineNumber: number, indent: number) {
+		consoleObservableLogger.debug(`>>> Entering insertFirst(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},indent=${indent})`);
 		if (startLineNumber > MAX_LINE_NUMBER || endLineNumber > MAX_LINE_NUMBER) {
 			return;
 		}
@@ -61,9 +65,11 @@ export class RangesCollector {
 		if (indent < 1000) {
 			this._indentOccurrences[indent] = (this._indentOccurrences[indent] || 0) + 1;
 		}
+		consoleObservableLogger.debug(`<<< Exiting insertFirst(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},indent=${indent})`);
 	}
 
 	public toIndentRanges(model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering toIndentRanges(model=${model})`);
 		const limit = this._foldingRangesLimit.limit;
 		if (this._length <= limit) {
 			this._foldingRangesLimit.update(this._length, false);
@@ -81,6 +87,7 @@ export class RangesCollector {
 
 			let entries = 0;
 			let maxIndent = this._indentOccurrences.length;
+			consoleObservableLogger.debug(`toIndentRanges(model=${model}): maxIndent → ${maxIndent}`);
 			for (let i = 0; i < this._indentOccurrences.length; i++) {
 				const n = this._indentOccurrences[i];
 				if (n) {
@@ -92,12 +99,15 @@ export class RangesCollector {
 				}
 			}
 			const tabSize = model.getOptions().tabSize;
+			consoleObservableLogger.debug(`toIndentRanges(model=${model}): tabSize → ${tabSize}`);
 			// reverse and create arrays of the exact length
 			const startIndexes = new Uint32Array(limit);
+			consoleObservableLogger.debug(`toIndentRanges(model=${model}): startIndexes → ${startIndexes}`);
 			const endIndexes = new Uint32Array(limit);
 			for (let i = this._length - 1, k = 0; i >= 0; i--) {
 				const startIndex = this._startIndexes[i];
 				const lineContent = model.getLineContent(startIndex);
+				consoleObservableLogger.debug(`toIndentRanges(model=${model}): lineContent → ${lineContent}`);
 				const indent = computeIndentLevel(lineContent, tabSize);
 				if (indent < maxIndent || (indent === maxIndent && entries++ < limit)) {
 					startIndexes[k] = startIndex;
@@ -105,6 +115,7 @@ export class RangesCollector {
 					k++;
 				}
 			}
+			consoleObservableLogger.debug(`toIndentRanges(model=${model}): endIndexes → ${endIndexes}`);
 			return new FoldingRegions(startIndexes, endIndexes);
 		}
 
@@ -125,12 +136,15 @@ const foldingRangesLimitDefault: FoldingLimitReporter = {
 
 export function computeRanges(model: ITextModel, offSide: boolean, markers?: FoldingMarkers, foldingRangesLimit: FoldingLimitReporter = foldingRangesLimitDefault): FoldingRegions {
 	const tabSize = model.getOptions().tabSize;
+	consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): tabSize → ${tabSize}`);
 	const result = new RangesCollector(foldingRangesLimit);
+	consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): result → ${result}`);
 
 	let pattern: RegExp | undefined = undefined;
 	let startPattern: RegExp | undefined = undefined;
 	let endPattern: RegExp | undefined = undefined;
 	if (markers) {
+		consoleObservableLogger.debug(`>>> Entering computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit})`);
 		if (markers.start.flags === markers.end.flags) {
 			pattern = new RegExp(`(${markers.start.source})|(?:${markers.end.source})`, markers.start.flags);
 		} else {
@@ -145,14 +159,18 @@ export function computeRanges(model: ITextModel, offSide: boolean, markers?: Fol
 
 	for (let line = model.getLineCount(); line > 0; line--) {
 		const lineContent = model.getLineContent(line);
+		consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): lineContent → ${lineContent}`);
 		const indent = computeIndentLevel(lineContent, tabSize);
+		consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): indent → ${indent}`);
 		let previous = previousRegions[previousRegions.length - 1];
+		consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): previous → ${previous}`);
 		if (indent === -1) {
 			if (offSide) {
 				// for offSide languages, empty lines are associated to the previous block
 				// note: the next block is already written to the results, so this only
 				// impacts the end position of the block before
 				previous.endAbove = line;
+				consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): previous.endAbove → ${previous.endAbove}`);
 			}
 			continue; // only whitespace
 		}
@@ -161,6 +179,7 @@ export function computeRanges(model: ITextModel, offSide: boolean, markers?: Fol
 		let m;
 		if (pattern) {
 			pattern.lastIndex = 0;
+			consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): pattern.lastIndex → ${pattern.lastIndex}`);
 			if ((m = pattern.exec(lineContent))) {
 				isStartMatch = !!m[1];
 				isEndMatch = !isStartMatch;
@@ -168,10 +187,12 @@ export function computeRanges(model: ITextModel, offSide: boolean, markers?: Fol
 		} else {
 			if (startPattern) {
 				startPattern.lastIndex = 0;
+				consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): startPattern.lastIndex → ${startPattern.lastIndex}`);
 				isStartMatch = startPattern.test(lineContent);
 			}
 			if (!isStartMatch && endPattern) {
 				endPattern.lastIndex = 0;
+				consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): endPattern.lastIndex → ${endPattern.lastIndex}`);
 				isEndMatch = endPattern.test(lineContent);
 			}
 		}
@@ -185,13 +206,16 @@ export function computeRanges(model: ITextModel, offSide: boolean, markers?: Fol
 				}
 				if (i > 0) {
 					previousRegions.length = i + 1;
+					consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): previousRegions.length → ${previousRegions.length}`);
 					previous = previousRegions[i];
 
 					// new folding range from pattern, includes the end line
 					result.insertFirst(line, previous.line, indent);
 					previous.line = line;
+					consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): previous.line → ${previous.line}`);
 					previous.indent = indent;
 					previous.endAbove = line;
+					consoleObservableLogger.debug(`computeRanges(model=${model},offSide=${offSide},markers=${markers},foldingRangesLimit=${foldingRangesLimit}): previous.indent → ${previous.indent}`);
 					continue;
 				} else {
 					// no end marker found, treat line as a regular line

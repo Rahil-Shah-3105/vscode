@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,15 +21,19 @@ export abstract class DomWidget extends Disposable {
 	*/
 	public static createAppend<TArgs extends unknown[], T extends DomWidget>(this: DomWidgetCtor<TArgs, T>, dom: HTMLElement, store: DisposableStore, ...params: TArgs): void {
 		if (!isHotReloadEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering createAppend(this=${this},dom=${dom},store=${store},params=${params})`);
 			const widget = new this(...params);
 			dom.appendChild(widget.element);
 			store.add(widget);
+			consoleObservableLogger.debug(`<<< Exiting createAppend(this=${this},dom=${dom},store=${store},params=${params})`);
 			return;
 		}
 
 		const observable = this.createObservable(store, ...params);
+		consoleObservableLogger.debug(`createAppend(this=${this},dom=${dom},store=${store},params=${params}): observable → ${observable}`);
 		store.add(autorun((reader) => {
 			const widget = observable.read(reader);
+			consoleObservableLogger.debug(`createAppend(this=${this},dom=${dom},store=${store},params=${params}): widget → ${widget}`);
 			dom.appendChild(widget.element);
 			reader.store.add(toDisposable(() => widget.element.remove()));
 			reader.store.add(widget);
@@ -39,9 +44,12 @@ export abstract class DomWidget extends Disposable {
 	 * Creates the widget in a new div element with "display: contents".
 	*/
 	public static createInContents<TArgs extends unknown[], T extends DomWidget>(this: DomWidgetCtor<TArgs, T>, store: DisposableStore, ...params: TArgs): HTMLDivElement {
+		consoleObservableLogger.debug(`>>> Entering createInContents(this=${this},store=${store},params=${params})`);
 		const div = document.createElement('div');
+		consoleObservableLogger.debug(`createInContents(this=${this},store=${store},params=${params}): div → ${div}`);
 		div.style.display = 'contents';
 		this.createAppend(div, store, ...params);
+		consoleObservableLogger.debug(`<<< Exiting createInContents(this=${this},store=${store},params=${params})`);
 		return div;
 	}
 
@@ -51,11 +59,14 @@ export abstract class DomWidget extends Disposable {
 	*/
 	public static createObservable<TArgs extends unknown[], T extends DomWidget>(this: DomWidgetCtor<TArgs, T>, store: DisposableStore, ...params: TArgs): IObservable<T> {
 		if (!isHotReloadEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering createObservable(this=${this},store=${store},params=${params})`);
 			return constObservable(new this(...params));
 		}
 
 		const id = (this as unknown as HotReloadable)[_hotReloadId];
+		consoleObservableLogger.debug(`createObservable(this=${this},store=${store},params=${params}): id → ${id}`);
 		const observable = id ? hotReloadedWidgets.get(id) : undefined;
+		consoleObservableLogger.debug(`createObservable(this=${this},store=${store},params=${params}): observable → ${observable}`);
 
 		if (!observable) {
 			return constObservable(new this(...params));
@@ -72,16 +83,20 @@ export abstract class DomWidget extends Disposable {
 	*/
 	public static instantiateAppend<TArgs extends unknown[], T extends DomWidget>(this: DomWidgetCtor<TArgs, T>, instantiationService: IInstantiationService, dom: HTMLElement, store: DisposableStore, ...params: GetLeadingNonServiceArgs<TArgs>): void {
 		if (!isHotReloadEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering instantiateAppend(this=${this},instantiationService=${instantiationService},dom=${dom},store=${store},params=${params})`);
 			const widget = instantiationService.createInstance(this as unknown as new (...args: unknown[]) => T, ...params);
 			dom.appendChild(widget.element);
 			store.add(widget);
+			consoleObservableLogger.debug(`<<< Exiting instantiateAppend(this=${this},instantiationService=${instantiationService},dom=${dom},store=${store},params=${params})`);
 			return;
 		}
 
 		const observable = this.instantiateObservable(instantiationService, store, ...params);
+		consoleObservableLogger.debug(`instantiateAppend(this=${this},instantiationService=${instantiationService},dom=${dom},store=${store},params=${params}): observable → ${observable}`);
 		let lastWidget: DomWidget | undefined = undefined;
 		store.add(autorun((reader) => {
 			const widget = observable.read(reader);
+			consoleObservableLogger.debug(`instantiateAppend(this=${this},instantiationService=${instantiationService},dom=${dom},store=${store},params=${params}): widget → ${widget}`);
 			if (lastWidget) {
 				lastWidget.element.replaceWith(widget.element);
 			} else {
@@ -98,9 +113,12 @@ export abstract class DomWidget extends Disposable {
 	 * If possible, prefer `instantiateAppend`, as it avoids an extra div in the DOM.
 	*/
 	public static instantiateInContents<TArgs extends unknown[], T extends DomWidget>(this: DomWidgetCtor<TArgs, T>, instantiationService: IInstantiationService, store: DisposableStore, ...params: GetLeadingNonServiceArgs<TArgs>): HTMLDivElement {
+		consoleObservableLogger.debug(`>>> Entering instantiateInContents(this=${this},instantiationService=${instantiationService},store=${store},params=${params})`);
 		const div = document.createElement('div');
+		consoleObservableLogger.debug(`instantiateInContents(this=${this},instantiationService=${instantiationService},store=${store},params=${params}): div → ${div}`);
 		div.style.display = 'contents';
 		this.instantiateAppend(instantiationService, div, store, ...params);
+		consoleObservableLogger.debug(`<<< Exiting instantiateInContents(this=${this},instantiationService=${instantiationService},store=${store},params=${params})`);
 		return div;
 	}
 
@@ -110,11 +128,14 @@ export abstract class DomWidget extends Disposable {
 	*/
 	public static instantiateObservable<TArgs extends unknown[], T extends DomWidget>(this: DomWidgetCtor<TArgs, T>, instantiationService: IInstantiationService, store: DisposableStore, ...params: GetLeadingNonServiceArgs<TArgs>): IObservable<T> {
 		if (!isHotReloadEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering instantiateObservable(this=${this},instantiationService=${instantiationService},store=${store},params=${params})`);
 			return constObservable(instantiationService.createInstance(this as unknown as new (...args: unknown[]) => T, ...params));
 		}
 
 		const id = (this as unknown as HotReloadable)[_hotReloadId];
+		consoleObservableLogger.debug(`instantiateObservable(this=${this},instantiationService=${instantiationService},store=${store},params=${params}): id → ${id}`);
 		const observable = id ? hotReloadedWidgets.get(id) : undefined;
+		consoleObservableLogger.debug(`instantiateObservable(this=${this},instantiationService=${instantiationService},store=${store},params=${params}): observable → ${observable}`);
 
 		if (!observable) {
 			return constObservable(instantiationService.createInstance(this as unknown as new (...args: unknown[]) => T, ...params));

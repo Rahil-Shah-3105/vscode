@@ -32,6 +32,7 @@ import { IIssueFormService } from '../common/issue.js';
 import { IProcessService } from '../../../../platform/process/common/process.js';
 import { IWorkbenchAssignmentService } from '../../../services/assignment/common/assignmentService.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextMenuService, IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
 import { IMarkdownRendererService } from '../../../../platform/markdown/browser/markdownRenderer.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
@@ -61,8 +62,10 @@ export class IssueReporterEditorPane extends EditorPane {
 	private static readonly liveInstances = new Set<IssueReporterEditorPane>();
 	static getAnyLiveInstance(): IssueReporterEditorPane | undefined {
 		for (const inst of IssueReporterEditorPane.liveInstances) {
+			consoleObservableLogger.debug('>>> Entering getAnyLiveInstance()');
 			if (inst.wizard) {
 				return inst;
+			consoleObservableLogger.debug('<<< Exiting getAnyLiveInstance()');
 			}
 		}
 		return undefined;
@@ -106,6 +109,8 @@ export class IssueReporterEditorPane extends EditorPane {
 	}
 
 	getWizard(): IssueReporterOverlay | undefined {
+		consoleObservableLogger.debug('>>> Entering getWizard()');
+		consoleObservableLogger.debug('<<< Exiting getWizard()');
 		return this.wizard;
 	}
 
@@ -116,6 +121,8 @@ export class IssueReporterEditorPane extends EditorPane {
 	async revealAndActivate(): Promise<void> {
 		const input = this.wizardInput;
 		if (!input) {
+			consoleObservableLogger.debug('>>> Entering revealAndActivate()');
+			consoleObservableLogger.debug('<<< Exiting revealAndActivate()');
 			return;
 		}
 		this.editorGroupsService.activateGroup(this.group);
@@ -123,12 +130,16 @@ export class IssueReporterEditorPane extends EditorPane {
 	}
 
 	protected override createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		this.container = append(parent, $('div.issue-reporter-editor-tab'));
 		this.container.style.height = '100%';
 		this.container.style.overflow = 'auto';
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	private shouldShowUpdateBanner(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowUpdateBanner()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowUpdateBanner()');
 		return this.updateService.state.type === StateType.AvailableForDownload
 			|| this.updateService.state.type === StateType.Ready
 			|| this.updateService.state.type === StateType.Downloaded;
@@ -416,6 +427,9 @@ export class IssueReporterEditorPane extends EditorPane {
 
 	private async fetchPerformanceInfo(options?: { skipCache?: boolean; unbounded?: boolean }): Promise<void> {
 		if (!this.wizard) {
+			consoleObservableLogger.debug(`>>> Entering fetchPerformanceInfo(options=${options})`);
+			consoleObservableLogger.error(`Exception in fetchPerformanceInfo(options=${options}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting fetchPerformanceInfo(options=${options})`);
 			return;
 		}
 		try {
@@ -425,6 +439,7 @@ export class IssueReporterEditorPane extends EditorPane {
 				workspaceInfo: performanceInfo.workspaceInfo,
 			});
 		} catch (err) {
+			consoleObservableLogger.debug(`fetchPerformanceInfo(options=${options}): performanceInfo → ${performanceInfo}`);
 			this.logService.error('[IssueReporterEditorPane] Failed to fetch performance info:', err);
 		} finally {
 			this.wizard?.markPerformanceInfoLoaded();
@@ -432,23 +447,30 @@ export class IssueReporterEditorPane extends EditorPane {
 	}
 
 	private async refreshPerformanceInfo(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering refreshPerformanceInfo()');
 		// User-initiated refresh: bypass the workspace-stats cache and walk the
 		// full filesystem (no cap) so the reported file counts and file-type
 		// breakdown reflect the actual workspace.
 		await this.fetchPerformanceInfo({ skipCache: true, unbounded: true });
+		consoleObservableLogger.debug('<<< Exiting refreshPerformanceInfo()');
 	}
 
 	private async populateSystemInfo(): Promise<void> {
 		if (!this.wizard) {
+			consoleObservableLogger.debug('>>> Entering populateSystemInfo()');
+			consoleObservableLogger.error('Exception in populateSystemInfo():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting populateSystemInfo()');
 			return;
 		}
 
 		const input = this.input as IssueReporterEditorInput | undefined;
 		const data = input?.data;
+		consoleObservableLogger.debug(`populateSystemInfo(): data → ${data}`);
 
 		try {
 			// Version info
 			const vscodeVersion = `${product.nameShort} ${!!product.darwinUniversalAssetId ? `${product.version} (Universal)` : product.version} (${product.commit || 'Commit unknown'}, ${product.date || 'Date unknown'})`;
+			consoleObservableLogger.debug(`populateSystemInfo(): vscodeVersion → ${vscodeVersion}`);
 			const systemInfo = await this.processService.getSystemInfo();
 			this.wizard.updateModel({
 				versionInfo: { vscodeVersion, os: systemInfo.os },
@@ -456,11 +478,13 @@ export class IssueReporterEditorPane extends EditorPane {
 				systemInfoWeb: navigator.userAgent,
 			});
 
+			consoleObservableLogger.debug(`populateSystemInfo(): systemInfo → ${systemInfo}`);
 			// Honour `issueReporter.wizard.fullWorkspaceScan` only on the automatic
 			// (initial) collection. The user-initiated refresh below is always
 			// unbounded — the user has explicitly asked for fresh data and the
 			// button shows a spinner while it runs.
 			const fullScan = this.configurationService.getValue<boolean>('issueReporter.wizard.fullWorkspaceScan') !== false;
+			consoleObservableLogger.debug(`populateSystemInfo(): fullScan → ${fullScan}`);
 			await this.fetchPerformanceInfo({ unbounded: fullScan });
 		} catch (err) {
 			this.logService.error('[IssueReporterEditorPane] Failed to collect system info:', err);
@@ -470,6 +494,7 @@ export class IssueReporterEditorPane extends EditorPane {
 		// Experiments (independent from system info)
 		try {
 			const experiments = await this.experimentService.getCurrentExperiments();
+			consoleObservableLogger.debug(`populateSystemInfo(): experiments → ${experiments}`);
 			this.wizard?.updateModel({ experimentInfo: experiments?.join('\n') ?? localize('noExperiments', "No current experiments.") });
 		} catch {
 			// Ignore
@@ -480,6 +505,7 @@ export class IssueReporterEditorPane extends EditorPane {
 		await data?.whenExtensionsLoaded;
 		if (data && data.enabledExtensions.length > 0) {
 			const nonTheme = data.enabledExtensions.filter(e => !e.isTheme && !e.isBuiltin);
+			consoleObservableLogger.debug(`populateSystemInfo(): nonTheme → ${nonTheme}`);
 			const themeCount = data.enabledExtensions.filter(e => e.isTheme).length;
 			this.wizard?.updateModel({
 				allExtensions: data.enabledExtensions,
@@ -502,6 +528,8 @@ export class IssueReporterEditorPane extends EditorPane {
 
 	private restoreAttachmentsFromInput(input: IssueReporterEditorInput): void {
 		if (!this.wizard) {
+			consoleObservableLogger.debug(`>>> Entering restoreAttachmentsFromInput(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting restoreAttachmentsFromInput(input=${input})`);
 			return;
 		}
 		if (input.savedScreenshots?.length || input.savedRecordings?.length) {
@@ -512,13 +540,17 @@ export class IssueReporterEditorPane extends EditorPane {
 	private destroyWizard(): void {
 		// Stop any active recording to avoid memory leaks
 		if (this.recordingService.state === RecordingState.Recording) {
+			consoleObservableLogger.debug('>>> Entering destroyWizard()');
+			consoleObservableLogger.debug('<<< Exiting destroyWizard()');
 			this.recordingService.discardRecording();
 		}
 		this.inputDisposables.clear();
 		this.wizard = undefined;
 		this.wizardInput = undefined;
+		consoleObservableLogger.debug(`destroyWizard(): this.wizard → ${this.wizard}`);
 		if (this.container) {
 			clearNode(this.container);
+			consoleObservableLogger.debug(`destroyWizard(): this.wizardInput → ${this.wizardInput}`);
 		}
 	}
 
@@ -528,6 +560,7 @@ export class IssueReporterEditorPane extends EditorPane {
 	 */
 	private showScreenRecordingPermissionNotification(): void {
 		if (isMacintosh) {
+			consoleObservableLogger.debug('>>> Entering showScreenRecordingPermissionNotification()');
 			this.notificationService.prompt(
 				Severity.Warning,
 				localize('screenRecordingPermissionDenied', "{0} needs Screen Recording permission to record videos. Grant access in System Settings, then click Record again.", product.nameShort),
@@ -548,19 +581,26 @@ export class IssueReporterEditorPane extends EditorPane {
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.wizard?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private async saveRecordingAndAdd(data: IRecordingData): Promise<void> {
 		try {
 			const extension = data.mimeType.startsWith('video/mp4') ? 'mp4' : 'webm';
+			consoleObservableLogger.debug(`saveRecordingAndAdd(data=${data}): extension → ${extension}`);
 			const fileName = `vscode-recording-${new Date().toISOString().replace(/[:.]/g, '-')}.${extension}`;
+			consoleObservableLogger.debug(`saveRecordingAndAdd(data=${data}): fileName → ${fileName}`);
 			// Write to the OS temp folder so artifacts are cleaned up automatically.
 			const folder = URI.joinPath(this.environmentService.tmpDir, 'issue-recordings');
+			consoleObservableLogger.debug(`saveRecordingAndAdd(data=${data}): folder → ${folder}`);
 			const target = URI.joinPath(folder, fileName);
+			consoleObservableLogger.debug(`saveRecordingAndAdd(data=${data}): target → ${target}`);
 
 			const arrayBuffer = await data.blob.arrayBuffer();
+			consoleObservableLogger.debug(`saveRecordingAndAdd(data=${data}): arrayBuffer → ${arrayBuffer}`);
 			await this.fileService.createFolder(folder);
 			await this.fileService.writeFile(target, VSBuffer.wrap(new Uint8Array(arrayBuffer)));
 			this.logService.info(`[IssueReporterEditorPane] Recording saved to ${target.toString()}`);
@@ -569,9 +609,13 @@ export class IssueReporterEditorPane extends EditorPane {
 			// Electron's CSP for media elements, so we use the saved file via
 			// the vscode-file:// protocol which the renderer can load.
 			const thumbnailDataUrl = await this.generateVideoThumbnail(target);
+			consoleObservableLogger.debug(`saveRecordingAndAdd(data=${data}): thumbnailDataUrl → ${thumbnailDataUrl}`);
 			this.wizard?.addRecording(target.fsPath, data.durationMs, thumbnailDataUrl);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering saveRecordingAndAdd(data=${data})`);
 			this.logService.error('[IssueReporterEditorPane] Failed to save recording:', err);
+			consoleObservableLogger.error(`Exception in saveRecordingAndAdd(data=${data}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting saveRecordingAndAdd(data=${data})`);
 		}
 	}
 
@@ -580,13 +624,19 @@ export class IssueReporterEditorPane extends EditorPane {
 		// file:// URI via fsPath, then to vscode-file://vscode-app/ so the
 		// renderer's CSP allows loading it as a media source.
 		const browserUri = FileAccess.uriToBrowserUri(URI.file(fileUri.fsPath));
+		consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): browserUri → ${browserUri}`);
 
+		consoleObservableLogger.debug(`>>> Entering generateVideoThumbnail(fileUri=${fileUri})`);
 		return new Promise(resolve => {
 			const video = mainWindow.document.createElement('video');
 			const timeout = setTimeout(() => finish(undefined), 5000);
 			let resolved = false;
 			const finish = (result: string | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering finish(result=${result})`);
 				if (resolved) { return; }
+				consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): resolved → ${resolved}`);
+				consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): timeout → ${timeout}`);
+				consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): video → ${video}`);
 				resolved = true;
 				clearTimeout(timeout);
 				video.pause();
@@ -594,26 +644,37 @@ export class IssueReporterEditorPane extends EditorPane {
 				video.load();
 				video.remove();
 				resolve(result);
+				consoleObservableLogger.debug(`<<< Exiting finish(result=${result})`);
 			};
 			const captureFrame = () => {
+				consoleObservableLogger.debug('>>> Entering captureFrame()');
 				try {
 					if (!video.videoWidth || !video.videoHeight) {
 						finish(undefined);
 						return;
 					}
 					const canvas = mainWindow.document.createElement('canvas');
+					consoleObservableLogger.debug(`captureFrame(): canvas → ${canvas}`);
 					canvas.width = video.videoWidth;
 					canvas.height = video.videoHeight;
+					consoleObservableLogger.debug(`captureFrame(): canvas.width → ${canvas.width}`);
+					consoleObservableLogger.debug(`captureFrame(): canvas.height → ${canvas.height}`);
 					const ctx = canvas.getContext('2d');
+					consoleObservableLogger.debug(`captureFrame(): ctx → ${ctx}`);
 					if (!ctx) {
 						finish(undefined);
+						consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): canvas.width → ${canvas.width}`);
 						return;
 					}
 					ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+					consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): canvas.height → ${canvas.height}`);
 					finish(canvas.toDataURL('image/jpeg', 0.7));
 				} catch {
+					consoleObservableLogger.error(`Exception in generateVideoThumbnail(fileUri=${fileUri}): (no error binding)`);
 					finish(undefined);
 				}
+				consoleObservableLogger.error('Exception in captureFrame()');
+				consoleObservableLogger.debug('<<< Exiting captureFrame()');
 			};
 
 			video.muted = true;
@@ -624,6 +685,9 @@ export class IssueReporterEditorPane extends EditorPane {
 			video.src = browserUri.toString(true);
 
 			video.addEventListener('loadeddata', () => {
+				consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): video.preload → ${video.preload}`);
+				consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): video.playsInline → ${video.playsInline}`);
+				consoleObservableLogger.debug(`generateVideoThumbnail(fileUri=${fileUri}): video.muted → ${video.muted}`);
 				video.pause();
 				const duration = Number.isFinite(video.duration) ? video.duration : 0;
 				if (duration > 0.5) {
@@ -640,12 +704,15 @@ export class IssueReporterEditorPane extends EditorPane {
 			video.addEventListener('error', () => finish(undefined), { once: true });
 			video.load();
 		});
+		consoleObservableLogger.debug(`<<< Exiting generateVideoThumbnail(fileUri=${fileUri})`);
 	}
 
 	override layout(dimension: Dimension): void {
 		if (this.container) {
+			consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 			this.container.style.width = `${dimension.width}px`;
 			this.container.style.height = `${dimension.height}px`;
+			consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 		}
 	}
 }

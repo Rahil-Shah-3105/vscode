@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,9 @@ class Entry {
 	time: number = Entry._clock++;
 	constructor(readonly uri: URI) { }
 	touch() {
+		consoleObservableLogger.debug('>>> Entering touch()');
 		this.time = Entry._clock++;
+		consoleObservableLogger.debug(`>>> Entering constructor(IFileService=${IFileService})`);
 		return this;
 	}
 }
@@ -42,12 +45,14 @@ export class UriIdentityService implements IUriIdentityService {
 		// * in-memory uris
 		// * all kind of "private" schemes
 		const ignorePathCasing = (uri: URI): boolean => {
+			consoleObservableLogger.debug(`>>> Entering ignorePathCasing(uri=${uri})`);
 			let ignorePathCasing = schemeIgnoresPathCasingCache.get(uri.scheme);
 			if (ignorePathCasing === undefined) {
 				// retrieve once and then case per scheme until a change happens
 				ignorePathCasing = _fileService.hasProvider(uri) && !this._fileService.hasCapability(uri, FileSystemProviderCapabilities.PathCaseSensitive);
 				schemeIgnoresPathCasingCache.set(uri.scheme, ignorePathCasing);
 			}
+			consoleObservableLogger.debug(`<<< Exiting ignorePathCasing(uri=${uri})`);
 			return ignorePathCasing;
 		};
 		this._dispooables.add(Event.any<IFileSystemProviderCapabilitiesChangeEvent | IFileSystemProviderRegistrationEvent>(
@@ -76,20 +81,27 @@ export class UriIdentityService implements IUriIdentityService {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._dispooables.dispose();
 		this._canonicalUris.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	asCanonicalUri(uri: URI): URI {
 
 		// (1) normalize URI
 		if (this._fileService.hasProvider(uri)) {
+			consoleObservableLogger.debug(`>>> Entering asCanonicalUri(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting asCanonicalUri(uri=${uri})`);
 			uri = normalizePath(uri);
 		}
 
+		consoleObservableLogger.debug(`asCanonicalUri(uri=${uri}): uri → ${uri}`);
 		// (2) find the uri in its canonical form or use this uri to define it
 		const uriKey = this.extUri.getComparisonKey(uri, true);
+		consoleObservableLogger.debug(`asCanonicalUri(uri=${uri}): uriKey → ${uriKey}`);
 		const item = this._canonicalUris.get(uriKey);
+		consoleObservableLogger.debug(`asCanonicalUri(uri=${uri}): item → ${item}`);
 		if (item) {
 			return item.touch().uri.with({ fragment: uri.fragment });
 		}
@@ -103,16 +115,19 @@ export class UriIdentityService implements IUriIdentityService {
 
 	private _checkTrim(): void {
 		if (this._canonicalUris.size < this._limit) {
+			consoleObservableLogger.debug('>>> Entering _checkTrim()');
 			return;
 		}
 
 		Entry._clock = 1;
+		consoleObservableLogger.debug(`_checkTrim(): Entry._clock → ${Entry._clock}`);
 		const times = [...this._canonicalUris.values()].map(e => e.time);
 		const median = quickSelect(
 			Math.floor(times.length / 2),
 			times,
 			(a, b) => a - b);
 		for (const [key, entry] of this._canonicalUris.entries()) {
+			consoleObservableLogger.debug(`_checkTrim(): times → ${times}`);
 			// Its important to remove the median value here (<= not <).
 			// If we have not touched any items since the last trim, the
 			// median will be 0 and no items will be removed otherwise.
@@ -120,6 +135,7 @@ export class UriIdentityService implements IUriIdentityService {
 				this._canonicalUris.delete(key);
 			} else {
 				entry.time = 0;
+				consoleObservableLogger.debug(`_checkTrim(): entry.time → ${entry.time}`);
 			}
 		}
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,8 +47,10 @@ export class ResourceGlobMatcher extends Disposable {
 
 	private registerListeners(): void {
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (this.shouldUpdate(e)) {
 				this.updateExpressions(true);
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 
@@ -56,13 +59,18 @@ export class ResourceGlobMatcher extends Disposable {
 
 	private updateExpressions(fromEvent: boolean): void {
 		let changed = false;
+		consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): changed → ${changed}`);
 
 		// Add expressions per workspaces that got added
 		for (const folder of this.contextService.getWorkspace().folders) {
+			consoleObservableLogger.debug(`>>> Entering updateExpressions(fromEvent=${fromEvent})`);
 			const folderUriStr = folder.uri.toString();
 
+			consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): folderUriStr → ${folderUriStr}`);
 			const newExpression = this.doGetExpression(folder.uri);
+			consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): newExpression → ${newExpression}`);
 			const currentExpression = this.mapFolderToConfiguredExpression.get(folderUriStr);
+			consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): currentExpression → ${currentExpression}`);
 
 			if (newExpression) {
 				if (!currentExpression || !equals(currentExpression.expression, newExpression.expression)) {
@@ -78,11 +86,13 @@ export class ResourceGlobMatcher extends Disposable {
 					this.mapFolderToParsedExpression.delete(folderUriStr);
 					this.mapFolderToConfiguredExpression.delete(folderUriStr);
 				}
+			consoleObservableLogger.debug(`<<< Exiting updateExpressions(fromEvent=${fromEvent})`);
 			}
 		}
 
 		// Remove expressions per workspace no longer present
 		const foldersMap = new ResourceSet(this.contextService.getWorkspace().folders.map(folder => folder.uri));
+		consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): foldersMap → ${foldersMap}`);
 		for (const [folder] of this.mapFolderToConfiguredExpression) {
 			if (folder === ResourceGlobMatcher.NO_FOLDER) {
 				continue; // always keep this one
@@ -98,7 +108,9 @@ export class ResourceGlobMatcher extends Disposable {
 
 		// Always set for resources outside workspace as well
 		const globalNewExpression = this.doGetExpression(undefined);
+		consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): globalNewExpression → ${globalNewExpression}`);
 		const globalCurrentExpression = this.mapFolderToConfiguredExpression.get(ResourceGlobMatcher.NO_FOLDER);
+		consoleObservableLogger.debug(`updateExpressions(fromEvent=${fromEvent}): globalCurrentExpression → ${globalCurrentExpression}`);
 		if (globalNewExpression) {
 			if (!globalCurrentExpression || !equals(globalCurrentExpression.expression, globalNewExpression.expression)) {
 				changed = true;
@@ -122,16 +134,21 @@ export class ResourceGlobMatcher extends Disposable {
 
 	private doGetExpression(resource: URI | undefined): IConfiguredExpression | undefined {
 		const expression = this.getExpression(resource);
+		consoleObservableLogger.debug(`doGetExpression(resource=${resource}): expression → ${expression}`);
 		if (!expression) {
+			consoleObservableLogger.debug(`>>> Entering doGetExpression(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting doGetExpression(resource=${resource})`);
 			return undefined;
 		}
 
 		const keys = Object.keys(expression);
+		consoleObservableLogger.debug(`doGetExpression(resource=${resource}): keys → ${keys}`);
 		if (keys.length === 0) {
 			return undefined;
 		}
 
 		let hasAbsolutePath = false;
+		consoleObservableLogger.debug(`doGetExpression(resource=${resource}): hasAbsolutePath → ${hasAbsolutePath}`);
 
 		// Check the expression for absolute paths/globs
 		// and specifically for Windows, make sure the
@@ -146,10 +163,13 @@ export class ResourceGlobMatcher extends Disposable {
 			}
 
 			let massagedKey = key;
+			consoleObservableLogger.debug(`doGetExpression(resource=${resource}): massagedKey → ${massagedKey}`);
 
 			const driveLetter = getDriveLetter(massagedKey, true /* probe for windows */);
+			consoleObservableLogger.debug(`doGetExpression(resource=${resource}): driveLetter → ${driveLetter}`);
 			if (driveLetter) {
 				const driveLetterLower = driveLetter.toLowerCase();
+				consoleObservableLogger.debug(`doGetExpression(resource=${resource}): driveLetterLower → ${driveLetterLower}`);
 				if (driveLetter !== driveLetter.toLowerCase()) {
 					massagedKey = `${driveLetterLower}${massagedKey.substring(1)}`;
 				}
@@ -173,6 +193,7 @@ export class ResourceGlobMatcher extends Disposable {
 		}
 
 		const folder = this.contextService.getWorkspaceFolder(resource);
+		consoleObservableLogger.debug(`matches(resource=${resource},hasSibling=${hasSibling}): folder → ${folder}`);
 		let expressionForFolder: ParsedExpression | undefined;
 		let expressionConfigForFolder: IConfiguredExpression | undefined;
 		if (folder && this.mapFolderToParsedExpression.has(folder.uri.toString())) {
@@ -216,6 +237,8 @@ export class ResourceGlobMatcher extends Disposable {
 
 	private uriToPath(uri: URI): string {
 		if (uri.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering uriToPath(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting uriToPath(uri=${uri})`);
 			return uri.fsPath;
 		}
 

@@ -6,6 +6,7 @@
 import * as dom from '../../../../../base/browser/dom.js';
 import { localize } from '../../../../../nls.js';
 import type { VoiceState } from '../../../chat/browser/voiceClient/voiceSessionController.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FONT_SIZE, addKeyboardActivation, isSecondaryPointerGesture } from './tokens.js';
 
 export interface HeaderProps {
@@ -54,34 +55,45 @@ export interface HeaderComponent {
 }
 
 export function createHeader(): HeaderComponent {
+	consoleObservableLogger.debug('>>> Entering createHeader()');
 	const container = dom.$('div');
+	consoleObservableLogger.debug(`createHeader(): container → ${container}`);
 	container.style.cssText = 'display:flex;align-items:center;gap:8px;height:30px;flex-shrink:0;';
 
 	// Copilot icon
 	const copilotIcon = document.createElement('img');
+	consoleObservableLogger.debug(`createHeader(): copilotIcon → ${copilotIcon}`);
 	copilotIcon.style.cssText = 'width:18px;height:18px;margin-right:4px;';
 
 	// Voice mode button
 	const micBtn = dom.$('span.codicon.codicon-voice-mode');
+	consoleObservableLogger.debug(`createHeader(): micBtn → ${micBtn}`);
 	micBtn.role = 'button';
 	micBtn.tabIndex = 0;
+	consoleObservableLogger.debug(`createHeader(): micBtn.role → ${micBtn.role}`);
+	consoleObservableLogger.debug(`createHeader(): micBtn.tabIndex → ${micBtn.tabIndex}`);
 	micBtn.ariaLabel = localize('agentsVoice.pushToTalkSpace', "Push to talk (Space)");
 	micBtn.title = localize('agentsVoice.pushToTalkSpace', "Push to talk (Space)");
 	micBtn.style.cssText = `font-size:${FONT_SIZE.iconMd};cursor:pointer;-webkit-app-region:no-drag;border-radius:4px;padding:2px;`;
 
 	// Connection indicator
 	const connIndicator = dom.$('span.voice-conn-indicator');
+	consoleObservableLogger.debug(`createHeader(): connIndicator → ${connIndicator}`);
 	connIndicator.role = 'button';
 	connIndicator.tabIndex = 0;
+	consoleObservableLogger.debug(`createHeader(): connIndicator.role → ${connIndicator.role}`);
+	consoleObservableLogger.debug(`createHeader(): connIndicator.tabIndex → ${connIndicator.tabIndex}`);
 	connIndicator.ariaLabel = localize('agentsVoice.disconnect', "Disconnect");
 	connIndicator.title = localize('agentsVoice.disconnect', "Disconnect");
 	connIndicator.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-app-region:no-drag;flex-shrink:0;padding:2px;';
 
 	const connDot = dom.$('span.voice-conn-dot.codicon.codicon-debug-connected');
+	consoleObservableLogger.debug(`createHeader(): connDot → ${connDot}`);
 	connDot.title = localize('agentsVoice.disconnect', "Disconnect");
 	connDot.style.cssText = `font-size:${FONT_SIZE.iconSm};color:var(--vscode-charts-green);`;
 
 	const connDisc = dom.$('span.voice-conn-disconnect.codicon.codicon-debug-disconnect');
+	consoleObservableLogger.debug(`createHeader(): connDisc → ${connDisc}`);
 	connDisc.title = localize('agentsVoice.disconnect', "Disconnect");
 	connDisc.style.cssText = `font-size:${FONT_SIZE.iconSm};color:var(--vscode-descriptionForeground);display:none;`;
 
@@ -91,15 +103,21 @@ export function createHeader(): HeaderComponent {
 	// Mute microphone button — toggles whether captured audio is sent to the
 	// backend. Shown only while connected. Visual state clearly reflects mute.
 	const muteBtn = dom.$('span.codicon.codicon-mic');
+	consoleObservableLogger.debug(`createHeader(): muteBtn → ${muteBtn}`);
 	muteBtn.role = 'button';
 	muteBtn.tabIndex = 0;
+	consoleObservableLogger.debug(`createHeader(): muteBtn.role → ${muteBtn.role}`);
+	consoleObservableLogger.debug(`createHeader(): muteBtn.tabIndex → ${muteBtn.tabIndex}`);
 	muteBtn.style.cssText = `font-size:${FONT_SIZE.iconSm};cursor:pointer;-webkit-app-region:no-drag;flex-shrink:0;border-radius:4px;padding:2px;`;
 	addKeyboardActivation(muteBtn);
 
 	// Placeholder text — clickable, shows PTT keybinding
 	const placeholderText = dom.$('span.voice-placeholder-text');
+	consoleObservableLogger.debug(`createHeader(): placeholderText → ${placeholderText}`);
 	placeholderText.role = 'button';
 	placeholderText.tabIndex = 0;
+	consoleObservableLogger.debug(`createHeader(): placeholderText.role → ${placeholderText.role}`);
+	consoleObservableLogger.debug(`createHeader(): placeholderText.tabIndex → ${placeholderText.tabIndex}`);
 	placeholderText.style.cssText = `font-size:${FONT_SIZE.body};color:var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground));cursor:pointer;-webkit-app-region:no-drag;user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`;
 	placeholderText.addEventListener('mouseenter', () => { placeholderText.style.color = 'var(--vscode-foreground)'; });
 	placeholderText.addEventListener('mouseleave', () => { placeholderText.style.color = 'var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground))'; });
@@ -107,6 +125,7 @@ export function createHeader(): HeaderComponent {
 
 	// Spacer
 	const spacer = dom.$('span');
+	consoleObservableLogger.debug(`createHeader(): spacer → ${spacer}`);
 	spacer.style.flex = '1';
 
 	// Feedback button
@@ -126,6 +145,7 @@ export function createHeader(): HeaderComponent {
 
 	// Hover style for connection indicator
 	const connStyle = dom.$('style');
+	consoleObservableLogger.debug(`createHeader(): connStyle → ${connStyle}`);
 	connStyle.textContent = `
 		.voice-conn-indicator:hover .voice-conn-dot { display: none !important; }
 		.voice-conn-indicator:hover .voice-conn-disconnect { display: inline-block !important; color: var(--vscode-errorForeground, #f44) !important; }
@@ -143,6 +163,7 @@ export function createHeader(): HeaderComponent {
 	return {
 		element: container,
 		update(props: HeaderProps) {
+			consoleObservableLogger.debug(`>>> Entering update(props=${props})`);
 			container.style.cssText = `display:flex;align-items:center;gap:8px;height:30px;flex-shrink:0;${props.draggable ? '-webkit-app-region:drag;' : ''}`;
 
 			// Copilot icon
@@ -158,7 +179,9 @@ export function createHeader(): HeaderComponent {
 					: props.voiceState === 'speaking' ? 'var(--vscode-agentsVoice-speakingForeground)'
 						: 'var(--vscode-descriptionForeground)';
 			micBtn.style.color = micColor;
+			consoleObservableLogger.debug(`update(props=${props}): micColor → ${micColor}`);
 			const micIsActive = props.voiceState === 'listening' || props.voiceState === 'speaking';
+			consoleObservableLogger.debug(`update(props=${props}): micIsActive → ${micIsActive}`);
 			micBtn.classList.toggle('agents-voice-mode-active', micIsActive);
 			micBtn.style.setProperty('--agents-voice-icon-rgb', props.voiceState === 'speaking' ? '163,113,247' : '88,166,255');
 			micBtn.style.borderRadius = '50%';
@@ -190,6 +213,7 @@ export function createHeader(): HeaderComponent {
 			muteBtn.classList.toggle('codicon-mic', !props.isMuted);
 			muteBtn.classList.toggle('codicon-mute', props.isMuted);
 			const muteColor = props.isMuted ? 'var(--vscode-editorError-foreground)' : 'var(--vscode-descriptionForeground)';
+			consoleObservableLogger.debug(`update(props=${props}): muteColor → ${muteColor}`);
 			muteBtn.style.color = muteColor;
 			const muteLabel = props.isMuted
 				? localize('agentsVoice.unmuteMic', "Unmute Microphone")

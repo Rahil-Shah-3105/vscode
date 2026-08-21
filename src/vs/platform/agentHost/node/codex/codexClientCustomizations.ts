@@ -11,6 +11,7 @@ import { SYNCED_CUSTOMIZATION_SCHEME } from '../../common/agentHostFileSystemSer
 import { IFileService } from '../../../files/common/files.js';
 import { parseRuleFile, resolveAgentDisableModelInvocation, type IMcpServerDefinition, type IParsedAgent, type IParsedPlugin } from '../../../agentPlugins/common/pluginParsers.js';
 import type { ISyncedCustomization } from '../../common/agentPluginManager.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CustomizationEnablementKind, type AgentSelection } from '../../common/state/protocol/state.js';
 import { CustomizationType, type ChildCustomization, type ClientPluginCustomization, type McpServerCustomization, type PluginCustomization } from '../../common/state/sessionState.js';
 import { readClientPluginMcpDefaultCwd } from '../../common/meta/clientPluginCustomizationMeta.js';
@@ -70,17 +71,23 @@ export class CodexClientCustomizationStore {
 
 	/** Replace one client's synced+parsed plugin set. */
 	setClient(clientId: string, plugins: readonly ICodexClientPlugin[]): void {
+		consoleObservableLogger.debug(`>>> Entering setClient(clientId=${clientId},plugins=${plugins})`);
 		this._byClient.set(clientId, plugins);
+		consoleObservableLogger.debug(`<<< Exiting setClient(clientId=${clientId},plugins=${plugins})`);
 	}
 
 	/** Drop a client's contribution. Returns whether anything was removed. */
 	removeClient(clientId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering removeClient(clientId=${clientId})`); const _start = Date.now();
+		consoleObservableLogger.info(`removeClient(clientId=${clientId}): API call took ${Date.now() - _start} ms`);
 		return this._byClient.delete(clientId);
 	}
 
 	setEnabled(id: string, enabled: boolean): boolean {
 		const current = this._enablement.get(id) !== false;
 		if (current === enabled) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(id=${id},enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setEnabled(id=${id},enabled=${enabled})`);
 			return false;
 		}
 		this._enablement.set(id, enabled);
@@ -89,21 +96,28 @@ export class CodexClientCustomizationStore {
 
 	/** Whether a client-pushed customization with this id exists in the store. */
 	has(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting has(id=${id})`);
 		return this._merged().some(p => p.synced.customization.id === id);
 	}
 
 	/** Whether the store holds any client-pushed customizations. */
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this._merged().length === 0;
 	}
 
 	/** Merge of every client's plugins, deduplicated by customization id (first client wins). */
 	private _merged(): readonly ICodexClientPlugin[] {
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_merged(): seen → ${seen}`);
 		const out: ICodexClientPlugin[] = [];
 		for (const plugins of this._byClient.values()) {
+			consoleObservableLogger.debug('>>> Entering _merged()');
 			for (const plugin of plugins) {
 				const id = plugin.synced.customization.id;
+				consoleObservableLogger.debug(`_merged(): id → ${id}`);
 				if (seen.has(id)) {
 					continue;
 				}
@@ -115,11 +129,17 @@ export class CodexClientCustomizationStore {
 	}
 
 	private _isEnabled(plugin: ICodexClientPlugin): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isEnabled(plugin=${plugin})`);
+		consoleObservableLogger.debug(`>>> Entering isEnabled(plugin=${plugin})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(plugin=${plugin})`);
+		consoleObservableLogger.debug(`<<< Exiting _isEnabled(plugin=${plugin})`);
 		return this._enablement.get(plugin.synced.customization.id) ?? isCustomizationEnabled(plugin.customization ?? plugin.synced.customization);
 	}
 
 	/** Every client plugin, deduplicated by customization id. */
 	plugins(): readonly ICodexClientPlugin[] {
+		consoleObservableLogger.debug('>>> Entering plugins()');
+		consoleObservableLogger.debug('<<< Exiting plugins()');
 		return this._merged();
 	}
 
@@ -129,6 +149,8 @@ export class CodexClientCustomizationStore {
 
 	/** The merged plugins that are currently enabled and successfully parsed. */
 	enabledPlugins(): readonly ICodexClientPlugin[] {
+		consoleObservableLogger.debug('>>> Entering enabledPlugins()');
+		consoleObservableLogger.debug('<<< Exiting enabledPlugins()');
 		return this._merged().filter(p => p.parsed !== undefined && this._isEnabled(p));
 	}
 
@@ -139,6 +161,7 @@ export class CodexClientCustomizationStore {
 	 */
 	toCustomizations(): PluginCustomization[] {
 		return this._merged().map(plugin => {
+		consoleObservableLogger.debug('>>> Entering toCustomizations()');
 			const base = plugin.customization ?? plugin.synced.customization;
 			const children = base.children ?? (plugin.parsed ? parsedPluginChildren(plugin.parsed) : undefined);
 			return {
@@ -152,13 +175,16 @@ export class CodexClientCustomizationStore {
 
 /** Collects every child customization a parsed plugin exposes, deduped by id. */
 export function parsedPluginChildren(parsed: IParsedPlugin): ChildCustomization[] {
+	consoleObservableLogger.debug(`>>> Entering parsedPluginChildren(parsed=${parsed})`);
 	const byId = new Map<string, ChildCustomization>();
+	consoleObservableLogger.debug(`parsedPluginChildren(parsed=${parsed}): byId → ${byId}`);
 	const add = (c: ChildCustomization) => { if (!byId.has(c.id)) { byId.set(c.id, c); } };
 	for (const a of parsed.agents) { add(a.customization); }
 	for (const s of parsed.skills) { add(s.customization); }
 	for (const r of parsed.instructions) { add(r.customization); }
 	for (const h of parsed.hooks) { add(h.customization); }
 	for (const m of parsed.mcpServers) { add(m.customization); }
+	consoleObservableLogger.debug(`<<< Exiting parsedPluginChildren(parsed=${parsed})`);
 	return [...byId.values()];
 }
 
@@ -171,6 +197,7 @@ export function parsedPluginChildren(parsed: IParsedPlugin): ChildCustomization[
 export function codexMcpServersFromPlugins(plugins: readonly ICodexClientPlugin[], primaryCwd?: URI): Record<string, ICodexMcpServerConfigJson> {
 	const out: Record<string, ICodexMcpServerConfigJson> = {};
 	for (const plugin of plugins) {
+		consoleObservableLogger.debug(`>>> Entering codexMcpServersFromPlugins(plugins=${plugins},primaryCwd=${primaryCwd})`);
 		for (const def of plugin.parsed?.mcpServers ?? emptyMcpDefs) {
 			const child = plugin.customization?.children?.find((candidate): candidate is McpServerCustomization => candidate.type === CustomizationType.McpServer && candidate.name === def.name);
 			if (child && !isCustomizationEnabled(child)) {
@@ -189,6 +216,7 @@ export function codexMcpServersFromPlugins(plugins: readonly ICodexClientPlugin[
 export function codexPluginMcpServerSources(plugins: readonly ICodexClientPlugin[]): ReadonlyMap<string, string> {
 	const sources = new Map<string, string>();
 	for (const plugin of plugins) {
+		consoleObservableLogger.debug(`>>> Entering codexPluginMcpServerSources(plugins=${plugins})`);
 		for (const server of plugin.parsed?.mcpServers ?? emptyMcpDefs) {
 			if (!sources.has(server.name)) {
 				sources.set(server.name, plugin.synced.customization.uri);
@@ -203,8 +231,10 @@ const emptyMcpDefs: readonly IMcpServerDefinition[] = [];
 export function codexMcpServersFromDefinitions(definitions: readonly IMcpServerDefinition[]): Record<string, ICodexMcpServerConfigJson> {
 	const out: Record<string, ICodexMcpServerConfigJson> = {};
 	for (const definition of definitions) {
+		consoleObservableLogger.debug(`>>> Entering codexMcpServersFromDefinitions(definitions=${definitions})`);
 		if (!Object.hasOwn(out, definition.name)) {
 			out[definition.name] = toCodexMcpServerJson(definition.configuration, definition.defaultCwd);
+		consoleObservableLogger.debug(`<<< Exiting codexMcpServersFromDefinitions(definitions=${definitions})`);
 		}
 	}
 	return out;
@@ -219,6 +249,7 @@ export function codexMcpServersFromDefinitions(definitions: readonly IMcpServerD
 export function codexSkillRootsFromPlugins(plugins: readonly ICodexClientPlugin[]): string[] {
 	const roots = new Set<string>();
 	for (const plugin of plugins) {
+		consoleObservableLogger.debug(`>>> Entering codexSkillRootsFromPlugins(plugins=${plugins})`);
 		for (const skill of plugin.parsed?.skills ?? []) {
 			// skill.uri === <pluginDir>/<skillsDir>/<name>/SKILL.md
 			// dirname twice === <pluginDir>/<skillsDir> (the root codex scans).
@@ -246,14 +277,21 @@ export async function codexCustomizationConfig(
 	const selectedAgentUri = selectedAgent?.uri;
 
 	const addAgent = async (agent: IParsedAgent, match: SelectedAgentMatch): Promise<void> => {
+		consoleObservableLogger.debug(`>>> Entering addAgent(agent=${agent},match=${match})`);
 		try {
 			const content = (await fileService.readFile(agent.uri)).value.toString();
+			consoleObservableLogger.debug(`addAgent(agent=${agent},match=${match}): content → ${content}`);
 			const frontmatter = parseFrontMatter(content);
+			consoleObservableLogger.debug(`addAgent(agent=${agent},match=${match}): frontmatter → ${frontmatter}`);
 			const name = frontmatter?.getStringValue('name')?.trim() || agent.name;
+			consoleObservableLogger.debug(`addAgent(agent=${agent},match=${match}): name → ${name}`);
 			const description = frontmatter?.getStringValue('description')?.trim() || agent.description || name;
+			consoleObservableLogger.debug(`addAgent(agent=${agent},match=${match}): description → ${description}`);
 			const instructions = frontmatter?.body ?? content;
 			const model = frontmatter?.getStringArrayValue('model')?.map(value => value.trim()).find(Boolean) || agent.model;
+			consoleObservableLogger.debug(`addAgent(agent=${agent},match=${match}): model → ${model}`);
 			const infer = frontmatter?.getBooleanValue('infer');
+			consoleObservableLogger.debug(`addAgent(agent=${agent},match=${match}): infer → ${infer}`);
 			const disableModelInvocation = resolveAgentDisableModelInvocation(infer, frontmatter?.getBooleanValue('disable-model-invocation'), agent.disableModelInvocation);
 			if (!disableModelInvocation && !agentRoles.has(name)) {
 				agentRoles.set(name, {
@@ -296,6 +334,8 @@ export async function codexCustomizationConfig(
 					pluginInstructions.push(body.trim());
 				}
 			} catch { }
+			consoleObservableLogger.debug(`>>> Entering matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri})`);
+			consoleObservableLogger.debug(`<<< Exiting matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri})`);
 		}
 	}
 
@@ -312,6 +352,8 @@ export async function codexCustomizationConfig(
 
 function isAlwaysOnRule(globs: readonly string[] | undefined, alwaysApply: boolean | undefined): boolean {
 	if (!globs?.length) {
+		consoleObservableLogger.debug(`>>> Entering isAlwaysOnRule(globs=${globs},alwaysApply=${alwaysApply})`);
+	consoleObservableLogger.debug(`<<< Exiting isAlwaysOnRule(globs=${globs},alwaysApply=${alwaysApply})`);
 		return alwaysApply !== false;
 	}
 	return globs.some(glob => glob.trim() === '**' || glob.trim() === '**/*');
@@ -325,7 +367,9 @@ const enum SelectedAgentMatch {
 
 function matchSelectedAgent(plugin: ICodexClientPlugin, agentUri: URI, selectedAgentUri: string): SelectedAgentMatch {
 	const selectedUri = URI.parse(selectedAgentUri);
+	consoleObservableLogger.debug(`matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri}): selectedUri → ${selectedUri}`);
 	if (extUri.isEqual(agentUri, selectedUri)) {
+		consoleObservableLogger.debug(`>>> Entering matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri})`);
 		return SelectedAgentMatch.Exact;
 	}
 	const pluginDir = plugin.synced.pluginDir;
@@ -333,11 +377,14 @@ function matchSelectedAgent(plugin: ICodexClientPlugin, agentUri: URI, selectedA
 		return SelectedAgentMatch.None;
 	}
 	const relativeAgentPath = relativePath(pluginDir, agentUri);
+	consoleObservableLogger.debug(`matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri}): relativeAgentPath → ${relativeAgentPath}`);
 	if (relativeAgentPath === undefined) {
 		return SelectedAgentMatch.None;
 	}
 	const sourcePluginUri = URI.parse(plugin.synced.customization.uri);
+	consoleObservableLogger.debug(`matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri}): sourcePluginUri → ${sourcePluginUri}`);
 	const sourceAgentUri = relativeAgentPath ? joinPath(sourcePluginUri, relativeAgentPath) : sourcePluginUri;
+	consoleObservableLogger.debug(`matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri}): sourceAgentUri → ${sourceAgentUri}`);
 	if (extUri.isEqual(sourceAgentUri, selectedUri)) {
 		return SelectedAgentMatch.Exact;
 	}
@@ -351,6 +398,7 @@ function matchSelectedAgent(plugin: ICodexClientPlugin, agentUri: URI, selectedA
 	if (sourcePluginUri.scheme === SYNCED_CUSTOMIZATION_SCHEME
 		&& relativeAgentPath.startsWith('agents/')
 		&& basename(agentUri) === basename(selectedUri)) {
+	consoleObservableLogger.debug(`<<< Exiting matchSelectedAgent(plugin=${plugin},agentUri=${agentUri},selectedAgentUri=${selectedAgentUri})`);
 		return SelectedAgentMatch.SyntheticBundleSource;
 	}
 
@@ -358,6 +406,8 @@ function matchSelectedAgent(plugin: ICodexClientPlugin, agentUri: URI, selectedA
 }
 
 export function codexAgentRoleToml(role: ICodexAgentRoleSource): string {
+	consoleObservableLogger.debug(`>>> Entering codexAgentRoleToml(role=${role})`);
+	consoleObservableLogger.debug(`<<< Exiting codexAgentRoleToml(role=${role})`);
 	return [
 		`name = ${JSON.stringify(role.name)}`,
 		`description = ${JSON.stringify(role.description)}`,
@@ -368,5 +418,7 @@ export function codexAgentRoleToml(role: ICodexAgentRoleSource): string {
 }
 
 export function codexSkillCapabilityRoots(plugins: readonly ICodexClientPlugin[]): URI[] {
+	consoleObservableLogger.debug(`>>> Entering codexSkillCapabilityRoots(plugins=${plugins})`);
+	consoleObservableLogger.debug(`<<< Exiting codexSkillCapabilityRoots(plugins=${plugins})`);
 	return codexSkillRootsFromPlugins(plugins).map(path => URI.file(path));
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,6 +76,7 @@ export class AgentMergeController extends Disposable {
 		@ILogService private readonly _logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_options=${_options},_stateManager=${_stateManager},_configurationService=${_configurationService},_gitStateService=${_gitStateService},_gitHubService=${_gitHubService},_gitHubEndpointService=${_gitHubEndpointService},_logService=${_logService})`);
 		this._logService.debug('[AgentMergeController] Initialized');
 		this._register(this._stateManager.onDidChangeSessionConfig(event => {
 			const previous = readAgentMergeSessionState(event.previous?.values);
@@ -100,6 +102,7 @@ export class AgentMergeController extends Disposable {
 		this._register(this._stateManager.onDidEmitEnvelope(envelope => {
 			if (envelope.action.type === ActionType.SessionReady || envelope.action.type === ActionType.SessionIsArchivedChanged) {
 				this._syncSession(envelope.channel);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_options=${_options},_stateManager=${_stateManager},_configurationService=${_configurationService},_gitStateService=${_gitStateService},_gitHubService=${_gitHubService},_gitHubEndpointService=${_gitHubEndpointService},_logService=${_logService})`);
 			}
 		}));
 	}
@@ -107,23 +110,32 @@ export class AgentMergeController extends Disposable {
 	refresh(): void {
 		this._logService.debug(`[AgentMergeController] Refreshing ${this._runtimes.size} active session(s) after authentication changed`);
 		for (const session of this._runtimes.keys()) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			this._schedule(session, 0);
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		}
 	}
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._isFeatureEnabled();
 	}
 
 	onSessionAvailable(session: string): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionAvailable(session=${session})`);
 		this._logService.trace(`[AgentMergeController] Session available: session=${session}`);
 		this._syncSession(session);
+		consoleObservableLogger.debug(`<<< Exiting onSessionAvailable(session=${session})`);
 	}
 
 	getTurnContext(session: string): IAgentMergeTurnContext | undefined {
 		const sessionKey = isAhpChatChannel(session) ? parseRequiredSessionUriFromChatUri(session) : session;
 		const context = this._activeTurns.get(sessionKey);
+		consoleObservableLogger.debug(`getTurnContext(session=${session}): context → ${context}`);
 		if (!context || this._stateManager.getSessionState(sessionKey)?.activeTurn?.id !== context.turnId) {
+			consoleObservableLogger.debug(`>>> Entering getTurnContext(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getTurnContext(session=${session})`);
 			return undefined;
 		}
 		return context;
@@ -132,7 +144,9 @@ export class AgentMergeController extends Disposable {
 	private _syncSession(session: string): void {
 		const state = this._stateManager.getSessionState(session);
 		const agentMerge = readAgentMergeSessionState(state?.config?.values);
+		consoleObservableLogger.debug(`_syncSession(session=${session}): agentMerge → ${agentMerge}`);
 		if (!state || !agentMerge?.enabled) {
+			consoleObservableLogger.debug(`>>> Entering _syncSession(session=${session})`);
 			if (this._runtimes.has(session) || agentMerge?.injectedConfiguration) {
 				this._logService.info(`[AgentMergeController] Stopping disabled session: session=${session}`);
 			}
@@ -140,6 +154,7 @@ export class AgentMergeController extends Disposable {
 				this._restoreInjectedConfiguration(session, agentMerge);
 			}
 			this._stopRuntime(session);
+			consoleObservableLogger.debug(`<<< Exiting _syncSession(session=${session})`);
 			return;
 		}
 		if (isSessionStatusArchived(state.status)) {
@@ -169,6 +184,7 @@ export class AgentMergeController extends Disposable {
 			this._reconcileInjectedConfiguration(session, agentMerge);
 		}
 		let runtime = this._runtimes.get(session);
+		consoleObservableLogger.debug(`_syncSession(session=${session}): runtime → ${runtime}`);
 		if (!runtime) {
 			runtime = new AgentMergeRuntime(session, () => this._queueEvaluation(session));
 			this._runtimes.set(session, runtime);
@@ -178,6 +194,8 @@ export class AgentMergeController extends Disposable {
 	}
 
 	private _isFeatureEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isFeatureEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isFeatureEnabled()');
 		return this._configurationService.getRootValue(agentMergeRootConfigSchema, AgentMergeConfigKey.Enabled) ?? false;
 	}
 
@@ -188,10 +206,13 @@ export class AgentMergeController extends Disposable {
 	 */
 	private _reconcileInjectedConfiguration(session: string, agentMerge: AgentMergeSessionState): void {
 		const values = this._configurationService.getSessionConfigValues(session) ?? {};
+		consoleObservableLogger.debug(`_reconcileInjectedConfiguration(session=${session},agentMerge=${agentMerge}): values → ${values}`);
 		const injected = agentMerge.injectedConfiguration;
 		const applied = this._options.getAutonomousSessionConfig(session, values) ?? {};
 		if (!injected && Object.keys(applied).length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _reconcileInjectedConfiguration(session=${session},agentMerge=${agentMerge})`);
 			this._logService.debug(`[AgentMergeController] Provider did not select autonomous session configuration: session=${session}`);
+			consoleObservableLogger.debug(`<<< Exiting _reconcileInjectedConfiguration(session=${session},agentMerge=${agentMerge})`);
 			return;
 		}
 
@@ -212,6 +233,7 @@ export class AgentMergeController extends Disposable {
 		}
 
 		const nextInjected = Object.keys(applied).length > 0 ? { previous, applied } : undefined;
+		consoleObservableLogger.debug(`_reconcileInjectedConfiguration(session=${session},agentMerge=${agentMerge}): nextInjected → ${nextInjected}`);
 		if (Object.keys(patch).length === 0 && structuralEquals(injected, nextInjected)) {
 			return;
 		}
@@ -225,6 +247,8 @@ export class AgentMergeController extends Disposable {
 	private _restoreInjectedConfiguration(session: string, agentMerge: AgentMergeSessionState, preserveControllerState = false): void {
 		const injected = agentMerge.injectedConfiguration;
 		if (!injected) {
+			consoleObservableLogger.debug(`>>> Entering _restoreInjectedConfiguration(session=${session},agentMerge=${agentMerge},preserveControllerState=${preserveControllerState})`);
+			consoleObservableLogger.debug(`<<< Exiting _restoreInjectedConfiguration(session=${session},agentMerge=${agentMerge},preserveControllerState=${preserveControllerState})`);
 			return;
 		}
 		const patch: Record<string, unknown> = {
@@ -240,6 +264,7 @@ export class AgentMergeController extends Disposable {
 	private _schedule(session: string, delay: number): void {
 		const runtime = this._runtimes.get(session);
 		if (!runtime) {
+			consoleObservableLogger.debug(`>>> Entering _schedule(session=${session},delay=${delay})`);
 			return;
 		}
 		runtime.evaluationScheduler.schedule(delay);
@@ -247,6 +272,7 @@ export class AgentMergeController extends Disposable {
 
 	private _queueEvaluation(session: string): void {
 		void this._evaluations.queue(session, async () => {
+			consoleObservableLogger.debug(`>>> Entering _queueEvaluation(session=${session})`);
 			try {
 				this._logService.trace(`[AgentMergeController] Evaluation started: session=${session}`);
 				await this._evaluate(session);
@@ -263,18 +289,24 @@ export class AgentMergeController extends Disposable {
 				}
 				this._logService.error(error, `[AgentMergeController] Evaluation failed: session=${session}, kind=${githubErrorKind(error)}`);
 				this._runtimes.get(session)?.backstopScheduler.schedule();
+				consoleObservableLogger.debug(`<<< Exiting _queueEvaluation(session=${session})`);
 			}
 		});
 	}
 
 	private async _evaluate(session: string): Promise<void> {
 		const runtime = this._runtimes.get(session);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): runtime → ${runtime}`);
 		const state = this._stateManager.getSessionState(session);
 		const agentMerge = readAgentMergeSessionState(state?.config?.values);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): agentMerge → ${agentMerge}`);
 		if (!runtime || !state || !agentMerge?.enabled || this._stateManager.hasActiveTurn(session)) {
+			consoleObservableLogger.debug(`>>> Entering _evaluate(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _evaluate(session=${session})`);
 			return;
 		}
 		const gitState = readSessionGitState(state._meta);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): gitState → ${gitState}`);
 		const branchName = gitState?.branchName;
 		if (!branchName) {
 			this._logService.trace(`[AgentMergeController] Waiting for a current branch: session=${session}`);
@@ -282,8 +314,10 @@ export class AgentMergeController extends Disposable {
 			return;
 		}
 		let target = agentMerge.target;
+		consoleObservableLogger.debug(`_evaluate(session=${session}): target → ${target}`);
 		if (!target) {
 			const now = new Date().toISOString();
+			consoleObservableLogger.debug(`_evaluate(session=${session}): now → ${now}`);
 			target = { branchName, enabledAt: now, commentWatermark: now };
 			this._logService.info(`[AgentMergeController] Captured session branch and feedback watermark: session=${session}`);
 			this._updateAgentMergeState(session, agentMerge, { target });
@@ -299,12 +333,15 @@ export class AgentMergeController extends Disposable {
 			return;
 		}
 		const refreshedState = this._stateManager.getSessionState(session);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): refreshedState → ${refreshedState}`);
 		if (!this._hasTargetBranch(refreshedState, target.branchName)) {
 			this._disable(session, agentMerge, 'the checked-out branch changed while pull request state was refreshing');
 			return;
 		}
 		const gitHubState = readSessionGitHubState(refreshedState?._meta);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): gitHubState → ${gitHubState}`);
 		const pullRequestUrl = getSessionRelatedPullRequestUrls(gitHubState)[0];
+		consoleObservableLogger.debug(`_evaluate(session=${session}): pullRequestUrl → ${pullRequestUrl}`);
 		if (!target.pullRequestUrl) {
 			if (!pullRequestUrl) {
 				this._logService.trace(`[AgentMergeController] Waiting for a pull request on the captured branch: session=${session}`);
@@ -322,6 +359,7 @@ export class AgentMergeController extends Disposable {
 		}
 
 		const parsed = parsePullRequestUrl(target.pullRequestUrl);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): parsed → ${parsed}`);
 		if (!parsed) {
 			this._disable(session, agentMerge, 'the associated pull request URL is invalid');
 			return;
@@ -335,12 +373,16 @@ export class AgentMergeController extends Disposable {
 			return;
 		}
 		const subscription = await this._ensureSubscription(session, runtime, ref);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): subscription → ${subscription}`);
 		if (!subscription || !this._isCurrentRuntime(session, runtime)) {
 			return;
 		}
 		const snapshot = subscription.resource.snapshot.get();
+		consoleObservableLogger.debug(`_evaluate(session=${session}): snapshot → ${snapshot}`);
 		const configuration = this._getConfiguration(agentMerge);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): configuration → ${configuration}`);
 		const gate = evaluateAgentMerge(snapshot, configuration, target.commentWatermark);
+		consoleObservableLogger.debug(`_evaluate(session=${session}): gate → ${gate}`);
 		this._logGateResult(session, gate);
 		switch (gate.kind) {
 			case 'indeterminate':
@@ -366,6 +408,8 @@ export class AgentMergeController extends Disposable {
 				const repeatedPromptCount = agentMerge.lastPromptFingerprint === gate.fingerprint ? (agentMerge.repeatedPromptCount ?? 0) + 1 : 0;
 				const totalPromptCount = (agentMerge.totalPromptCount ?? 0) + 1;
 				if (repeatedPromptCount >= maximumRepeatedPromptCount || totalPromptCount > maximumTotalPromptCount) {
+					consoleObservableLogger.debug(`_evaluate(session=${session}): totalPromptCount → ${totalPromptCount}`);
+					consoleObservableLogger.debug(`_evaluate(session=${session}): repeatedPromptCount → ${repeatedPromptCount}`);
 					this._logService.warn(`[AgentMergeController] Repair attempt budget exhausted: session=${session}, repeatedAttempts=${repeatedPromptCount}, totalAttempts=${totalPromptCount}`);
 					this._disable(session, agentMerge, 'the same pull request blockers remained after repeated repair attempts');
 					return;
@@ -386,8 +430,11 @@ export class AgentMergeController extends Disposable {
 					|| !this._isTargetStillCurrent(session, target)
 					|| this._stateManager.hasActiveTurn(session)
 					|| !this._options.startTurn(session, turnId, buildAgentMergePrompt(gate.actions, gate.context))) {
+					consoleObservableLogger.debug(`_evaluate(session=${session}): turnId → ${turnId}`);
 					this._logService.debug(`[AgentMergeController] Repair turn was not claimed because the session became busy, retargeted, or stopped: session=${session}`);
 					runtime.backstopScheduler.schedule();
+					consoleObservableLogger.debug(`>>> Entering _isTargetStillCurrent(session=${session},target=${target})`);
+					consoleObservableLogger.debug(`<<< Exiting _isTargetStillCurrent(session=${session},target=${target})`);
 					return;
 				}
 				this._activeTurns.set(session, context);
@@ -398,6 +445,8 @@ export class AgentMergeController extends Disposable {
 					repeatedPromptCount,
 					totalPromptCount,
 				});
+				consoleObservableLogger.debug(`>>> Entering _updateAgentMergeState(session=${session},current=${current},patch=${patch})`);
+				consoleObservableLogger.debug(`<<< Exiting _updateAgentMergeState(session=${session},current=${current},patch=${patch})`);
 				return;
 			}
 			case 'merge':
@@ -422,6 +471,8 @@ export class AgentMergeController extends Disposable {
 		// endpoint switch the same owner/repo/number can name a different GitHub
 		// instance, which must never be acted on with this account's credential.
 		if (credential.account.host.toLowerCase() !== parsed.apiHost.toLowerCase()) {
+			consoleObservableLogger.debug(`>>> Entering _resolveRef(parsed=${parsed},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveRef(parsed=${parsed},signal=${signal})`);
 			return undefined;
 		}
 		return { ...credential.account, owner: parsed.owner, repo: parsed.repo, number: parsed.number };
@@ -429,7 +480,10 @@ export class AgentMergeController extends Disposable {
 
 	private async _ensureSubscription(session: string, runtime: AgentMergeRuntime, ref: PullRequestRef): Promise<PullRequestSubscription | undefined> {
 		if (runtime.ref && sameRef(runtime.ref, ref) && runtime.subscription.value) {
+			consoleObservableLogger.debug(`>>> Entering _ensureSubscription(session=${session},runtime=${runtime},ref=${ref})`);
 			this._logService.trace(`[AgentMergeController] Reusing pull request subscription: session=${session}`);
+			consoleObservableLogger.error(`Exception in _ensureSubscription(session=${session},runtime=${runtime},ref=${ref}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _ensureSubscription(session=${session},runtime=${runtime},ref=${ref})`);
 			return runtime.subscription.value;
 		}
 		runtime.ref = ref;
@@ -445,12 +499,15 @@ export class AgentMergeController extends Disposable {
 			mergeability: true,
 		});
 		this._logService.debug(`[AgentMergeController] Created pull request subscription: session=${session}, priority=background`);
+		consoleObservableLogger.debug(`_ensureSubscription(session=${session},runtime=${runtime},ref=${ref}): subscription → ${subscription}`);
+		consoleObservableLogger.debug(`_ensureSubscription(session=${session},runtime=${runtime},ref=${ref}): runtime.ref → ${runtime.ref}`);
 		if (!this._isCurrentRuntime(session, runtime)) {
 			subscription.dispose();
 			return undefined;
 		}
 		runtime.subscription.value = subscription;
 		const snapshotStore = new DisposableStore();
+		consoleObservableLogger.debug(`_ensureSubscription(session=${session},runtime=${runtime},ref=${ref}): snapshotStore → ${snapshotStore}`);
 		snapshotStore.add(autorun(reader => {
 			subscription.resource.snapshot.read(reader);
 			runtime.evaluationScheduler.schedule();
@@ -470,10 +527,13 @@ export class AgentMergeController extends Disposable {
 	}
 
 	private _isCurrentRuntime(session: string, runtime: AgentMergeRuntime): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isCurrentRuntime(session=${session},runtime=${runtime})`);
+		consoleObservableLogger.debug(`<<< Exiting _isCurrentRuntime(session=${session},runtime=${runtime})`);
 		return this._runtimes.get(session) === runtime && !runtime.abortController.signal.aborted;
 	}
 
 	private _getConfiguration(agentMerge: AgentMergeSessionState): AgentMergeConfiguration {
+		consoleObservableLogger.debug(`>>> Entering _getConfiguration(agentMerge=${agentMerge})`);
 		const defaults: AgentMergeConfiguration = {
 			addressReviews: this._configurationService.getRootValue(agentMergeRootConfigSchema, AgentMergeConfigKey.AddressReviews) ?? defaultAgentMergeConfiguration.addressReviews,
 			fixCI: this._configurationService.getRootValue(agentMergeRootConfigSchema, AgentMergeConfigKey.FixCI) ?? defaultAgentMergeConfiguration.fixCI,
@@ -482,12 +542,15 @@ export class AgentMergeController extends Disposable {
 			mergeMethod: this._configurationService.getRootValue(agentMergeRootConfigSchema, AgentMergeConfigKey.MergeMethod) ?? defaultAgentMergeConfiguration.mergeMethod,
 			replyAttribution: this._configurationService.getRootValue(agentMergeRootConfigSchema, AgentMergeConfigKey.ReplyAttribution) ?? defaultAgentMergeConfiguration.replyAttribution,
 		};
+		consoleObservableLogger.debug(`<<< Exiting _getConfiguration(agentMerge=${agentMerge})`);
 		return resolveAgentMergeConfiguration(defaults, agentMerge.overrides);
 	}
 
 	private _canRepairFork(snapshot: PullRequestSnapshot): boolean {
 		const core = snapshot.core.value;
 		if (!core) {
+			consoleObservableLogger.debug(`>>> Entering _canRepairFork(snapshot=${snapshot})`);
+			consoleObservableLogger.debug(`<<< Exiting _canRepairFork(snapshot=${snapshot})`);
 			return false;
 		}
 		if (!core.headRepositoryNameWithOwner) {
@@ -517,11 +580,13 @@ export class AgentMergeController extends Disposable {
 	private async _merge(session: string, runtime: AgentMergeRuntime, ref: PullRequestRef, snapshot: PullRequestSnapshot, configuration: AgentMergeConfiguration, agentMerge: AgentMergeSessionState): Promise<void> {
 		const headSha = snapshot.core.value?.headSha;
 		if (!headSha) {
+			consoleObservableLogger.debug(`>>> Entering _merge(session=${session},runtime=${runtime},ref=${ref},snapshot=${snapshot},configuration=${configuration},agentMerge=${agentMerge})`);
 			this._logService.debug(`[AgentMergeController] Merge preparation deferred because the head SHA is unavailable: session=${session}`);
 			runtime.backstopScheduler.schedule();
 			return;
 		}
 		const preparation = await this._gitHubService.mutations.prepareMerge(ref, headSha, runtime.abortController.signal);
+		consoleObservableLogger.debug(`_merge(session=${session},runtime=${runtime},ref=${ref},snapshot=${snapshot},configuration=${configuration},agentMerge=${agentMerge}): preparation → ${preparation}`);
 		this._logService.debug(`[AgentMergeController] Native merge preparation completed: session=${session}`);
 		if (!this._isCurrentRuntime(session, runtime) || this._stateManager.hasActiveTurn(session)) {
 			runtime.backstopScheduler.schedule();
@@ -530,6 +595,7 @@ export class AgentMergeController extends Disposable {
 		// Authorization can be withdrawn while preparation is in flight, so the
 		// merge is re-authorized against live state rather than the captured copy.
 		const currentState = readAgentMergeSessionState(this._stateManager.getSessionState(session)?.config?.values);
+		consoleObservableLogger.debug(`_merge(session=${session},runtime=${runtime},ref=${ref},snapshot=${snapshot},configuration=${configuration},agentMerge=${agentMerge}): currentState → ${currentState}`);
 		const currentTarget = currentState?.target;
 		if (!currentState?.enabled
 			|| !currentTarget
@@ -540,6 +606,7 @@ export class AgentMergeController extends Disposable {
 			return;
 		}
 		const currentConfiguration = this._getConfiguration(currentState);
+		consoleObservableLogger.debug(`_merge(session=${session},runtime=${runtime},ref=${ref},snapshot=${snapshot},configuration=${configuration},agentMerge=${agentMerge}): currentConfiguration → ${currentConfiguration}`);
 		if (!currentConfiguration.mergePullRequest) {
 			this._logService.info(`[AgentMergeController] Native merge abandoned because automatic merge was switched off: session=${session}`);
 			runtime.backstopScheduler.schedule();
@@ -548,6 +615,7 @@ export class AgentMergeController extends Disposable {
 		// `prepareMerge` captures an authoritative snapshot of every fragment the gate
 		// reads, with top-level comments refreshed last, so it is re-evaluated as-is.
 		const freshGate = evaluateAgentMerge(preparation.snapshot, currentConfiguration, currentTarget.commentWatermark);
+		consoleObservableLogger.debug(`_merge(session=${session},runtime=${runtime},ref=${ref},snapshot=${snapshot},configuration=${configuration},agentMerge=${agentMerge}): freshGate → ${freshGate}`);
 		if (freshGate.kind !== 'merge') {
 			this._logService.info(`[AgentMergeController] Native merge aborted after fresh readiness check: session=${session}, outcome=${freshGate.kind}`);
 			this._schedule(session, 0);
@@ -572,24 +640,32 @@ export class AgentMergeController extends Disposable {
 		const result = await this._gitHubService.mutations.merge(preparation, { method, authorization }, runtime.abortController.signal);
 		this._logService.info(`[AgentMergeController] Pull request merged natively: session=${session}, method=${method}, outcome=${result.outcome}`);
 		this._disable(session, currentState, 'the pull request was merged');
+		consoleObservableLogger.debug(`_merge(session=${session},runtime=${runtime},ref=${ref},snapshot=${snapshot},configuration=${configuration},agentMerge=${agentMerge}): method → ${method}`);
 	}
 
 	private async _completeTurn(session: string): Promise<void> {
 		const context = this._activeTurns.get(session);
+		consoleObservableLogger.debug(`_completeTurn(session=${session}): context → ${context}`);
 		if (!context) {
+			consoleObservableLogger.debug(`>>> Entering _completeTurn(session=${session})`);
 			this._schedule(session, 0);
+			consoleObservableLogger.debug(`<<< Exiting _completeTurn(session=${session})`);
 			return;
 		}
 		this._activeTurns.delete(session);
 		const state = this._stateManager.getSessionState(session);
 		const completedTurn = state?.turns.find(turn => turn.id === context.turnId);
+		consoleObservableLogger.debug(`_completeTurn(session=${session}): completedTurn → ${completedTurn}`);
 		const agentMerge = readAgentMergeSessionState(state?.config?.values);
+		consoleObservableLogger.debug(`_completeTurn(session=${session}): agentMerge → ${agentMerge}`);
 		const runtime = this._runtimes.get(session);
+		consoleObservableLogger.debug(`_completeTurn(session=${session}): runtime → ${runtime}`);
 		if (!agentMerge?.enabled || !runtime?.subscription.value) {
 			this._logService.debug(`[AgentMergeController] Repair turn ended after Agent Merge stopped: session=${session}, turn=${context.turnId}, outcome=${completedTurn?.state ?? 'unknown'}`);
 			return;
 		}
 		const shouldAdvanceWatermark = context.actions.includes('addressReviews') && completedTurn?.state === TurnState.Complete;
+		consoleObservableLogger.debug(`_completeTurn(session=${session}): shouldAdvanceWatermark → ${shouldAdvanceWatermark}`);
 		this._logService.info(`[AgentMergeController] Repair turn ended: session=${session}, turn=${context.turnId}, outcome=${completedTurn?.state ?? 'unknown'}, advanceFeedbackWatermark=${shouldAdvanceWatermark}`);
 		if (shouldAdvanceWatermark && agentMerge.target && context.commentWatermark !== agentMerge.target.commentWatermark) {
 			this._updateAgentMergeState(session, agentMerge, {
@@ -611,6 +687,7 @@ export class AgentMergeController extends Disposable {
 	}
 
 	private _disable(session: string, current: AgentMergeSessionState, reason: string): void {
+		consoleObservableLogger.debug(`>>> Entering _disable(session=${session},current=${current},reason=${reason})`);
 		this._logService.info(`[AgentMergeController] Disabling Agent Merge for ${session}: ${reason}`);
 		this._activeTurns.delete(session);
 		const patch: Record<string, unknown> = {
@@ -623,11 +700,14 @@ export class AgentMergeController extends Disposable {
 		this._addInjectedConfigurationRestore(patch, session, current);
 		this._configurationService.updateSessionConfig(session, patch);
 		this._stopRuntime(session);
+		consoleObservableLogger.debug(`<<< Exiting _disable(session=${session},current=${current},reason=${reason})`);
 	}
 
 	private _addInjectedConfigurationRestore(patch: Record<string, unknown>, session: string, agentMerge: AgentMergeSessionState): void {
 		const injected = agentMerge.injectedConfiguration;
 		if (!injected) {
+			consoleObservableLogger.debug(`>>> Entering _addInjectedConfigurationRestore(patch=${patch},session=${session},agentMerge=${agentMerge})`);
+			consoleObservableLogger.debug(`<<< Exiting _addInjectedConfigurationRestore(patch=${patch},session=${session},agentMerge=${agentMerge})`);
 			return;
 		}
 		const values = this._configurationService.getSessionConfigValues(session) ?? {};
@@ -643,10 +723,12 @@ export class AgentMergeController extends Disposable {
 		// elevated capabilities that Agent Merge granted it.
 		const context = this._activeTurns.get(session);
 		if (context) {
+			consoleObservableLogger.debug(`>>> Entering _stopRuntime(session=${session})`);
 			this._activeTurns.delete(session);
 			if (this._stateManager.getSessionState(session)?.activeTurn?.id === context.turnId) {
 				this._logService.info(`[AgentMergeController] Cancelling repair turn because Agent Merge stopped: session=${session}, turn=${context.turnId}`);
 				this._options.cancelTurn(session, context.turnId);
+			consoleObservableLogger.debug(`<<< Exiting _stopRuntime(session=${session})`);
 			}
 		}
 		if (this._runtimes.has(session)) {
@@ -656,6 +738,8 @@ export class AgentMergeController extends Disposable {
 	}
 
 	private _hasTargetBranch(state: ReturnType<AgentHostStateManager['getSessionState']>, branchName: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasTargetBranch(state=${state},branchName=${branchName})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasTargetBranch(state=${state},branchName=${branchName})`);
 		return readSessionGitState(state?._meta)?.branchName === branchName;
 	}
 
@@ -675,6 +759,7 @@ export class AgentMergeController extends Disposable {
 				break;
 			case 'terminal':
 				this._logService.debug(`[AgentMergeController] Gate found terminal pull request state: session=${session}`);
+				consoleObservableLogger.debug(`<<< Exiting _logGateResult(session=${session},gate=${gate})`);
 				break;
 		}
 	}

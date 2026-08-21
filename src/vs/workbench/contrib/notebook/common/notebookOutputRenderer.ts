@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Iterable } from '../../../../base/common/iterator.js';
 import { joinPath } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -15,12 +16,14 @@ class DependencyList {
 	public readonly defined: boolean;
 
 	constructor(value: Iterable<string>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value})`);
 		this.value = new Set(value);
 		this.defined = this.value.size > 0;
 	}
 
 	/** Gets whether any of the 'available' dependencies match the ones in this list */
 	public matches(available: ReadonlyArray<string>) {
+		consoleObservableLogger.debug(`>>> Entering matches(available=${available})`);
 		// For now this is simple, but this may expand to support globs later
 		// @see https://github.com/microsoft/vscode/issues/119899
 		return available.some(v => this.value.has(v));
@@ -53,32 +56,41 @@ export class NotebookOutputRendererInfo implements INotebookRendererInfo {
 		readonly optionalDependencies: readonly string[] | undefined;
 		readonly requiresMessaging: RendererMessagingSpec | undefined;
 	}) {
+		consoleObservableLogger.debug(`>>> Entering constructor(descriptor=${descriptor})`);
 		this.id = descriptor.id;
 		this.extensionId = descriptor.extension.identifier;
 		this.extensionLocation = descriptor.extension.extensionLocation;
 		this.isBuiltin = descriptor.extension.isBuiltin;
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.id → ${this.id}`);
 
 		if (typeof descriptor.entrypoint === 'string') {
+			consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.extensionId → ${this.extensionId}`);
 			this.entrypoint = {
 				extends: undefined,
 				path: joinPath(this.extensionLocation, descriptor.entrypoint)
 			};
 		} else {
+			consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.extensionLocation → ${this.extensionLocation}`);
 			this.entrypoint = {
 				extends: descriptor.entrypoint.extends,
 				path: joinPath(this.extensionLocation, descriptor.entrypoint.path)
 			};
 		}
 
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.isBuiltin → ${this.isBuiltin}`);
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.entrypoint → ${this.entrypoint}`);
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.displayName → ${this.displayName}`);
 		this.displayName = descriptor.displayName;
 		this.mimeTypes = descriptor.mimeTypes;
 		this.mimeTypeGlobs = this.mimeTypes.map(pattern => glob.parse(pattern, { ignoreCase: true }));
 		this.hardDependencies = new DependencyList(descriptor.dependencies ?? Iterable.empty());
 		this.optionalDependencies = new DependencyList(descriptor.optionalDependencies ?? Iterable.empty());
 		this.messaging = descriptor.requiresMessaging ?? RendererMessagingSpec.Never;
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.messaging → ${this.messaging}`);
 	}
 
 	public matchesWithoutKernel(mimeType: string) {
+		consoleObservableLogger.debug(`>>> Entering matchesWithoutKernel(mimeType=${mimeType})`);
 		if (!this.matchesMimeTypeOnly(mimeType)) {
 			return NotebookRendererMatch.Never;
 		}
@@ -88,6 +100,7 @@ export class NotebookOutputRendererInfo implements INotebookRendererInfo {
 		}
 
 		if (this.optionalDependencies.defined) {
+		consoleObservableLogger.debug(`<<< Exiting matchesWithoutKernel(mimeType=${mimeType})`);
 			return NotebookRendererMatch.WithOptionalKernelDependency;
 		}
 
@@ -111,7 +124,9 @@ export class NotebookOutputRendererInfo implements INotebookRendererInfo {
 	}
 
 	private matchesMimeTypeOnly(mimeType: string) {
+		consoleObservableLogger.debug(`>>> Entering matchesMimeTypeOnly(mimeType=${mimeType})`);
 		if (this.entrypoint.extends) { // We're extending another renderer
+		consoleObservableLogger.debug(`<<< Exiting matchesMimeTypeOnly(mimeType=${mimeType})`);
 			return false;
 		}
 
@@ -135,6 +150,7 @@ export class NotebookStaticPreloadInfo implements INotebookStaticPreloadInfo {
 		this.type = descriptor.type;
 
 		this.entrypoint = joinPath(descriptor.extension.extensionLocation, descriptor.entrypoint);
+		consoleObservableLogger.debug(`constructor(descriptor=${descriptor}): this.type → ${this.type}`);
 		this.extensionLocation = descriptor.extension.extensionLocation;
 		this.localResourceRoots = descriptor.localResourceRoots.map(root => joinPath(descriptor.extension.extensionLocation, root));
 	}

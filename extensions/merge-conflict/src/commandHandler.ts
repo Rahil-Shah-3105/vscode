@@ -5,6 +5,7 @@
 import * as vscode from 'vscode';
 import * as interfaces from './interfaces';
 import ContentProvider from './contentProvider';
+import logger from "./utils/logger.js";
 
 interface IDocumentMergeConflictNavigationResults {
 	canNavigate: boolean;
@@ -22,10 +23,13 @@ export default class CommandHandler implements vscode.Disposable {
 	private tracker: interfaces.IDocumentMergeConflictTracker;
 
 	constructor(trackerService: interfaces.IDocumentMergeConflictTrackerService) {
+		logger.debug(`>>> Entering constructor(trackerService=${trackerService})`);
 		this.tracker = trackerService.createTracker('commands');
+		logger.debug(`<<< Exiting constructor(trackerService=${trackerService})`);
 	}
 
 	begin() {
+		logger.debug('>>> Entering begin()');
 		this.disposables.push(
 			this.registerTextEditorCommand('merge-conflict.accept.current', this.acceptCurrent),
 			this.registerTextEditorCommand('merge-conflict.accept.incoming', this.acceptIncoming),
@@ -38,6 +42,7 @@ export default class CommandHandler implements vscode.Disposable {
 			this.registerTextEditorCommand('merge-conflict.previous', this.navigatePrevious),
 			this.registerTextEditorCommand('merge-conflict.compare', this.compare)
 		);
+		logger.debug('<<< Exiting begin()');
 	}
 
 	private registerTextEditorCommand(command: string, cb: (editor: vscode.TextEditor, ...args: any[]) => Promise<void>, resourceCB?: (uris: vscode.Uri[]) => Promise<void>) {
@@ -51,38 +56,55 @@ export default class CommandHandler implements vscode.Disposable {
 	}
 
 	acceptCurrent(editor: vscode.TextEditor, ...args: any[]): Promise<void> {
+		logger.debug(`>>> Entering acceptCurrent(editor=${editor},args=${args})`);
+		logger.debug(`<<< Exiting acceptCurrent(editor=${editor},args=${args})`);
 		return this.accept(interfaces.CommitType.Current, editor, ...args);
 	}
 
 	acceptIncoming(editor: vscode.TextEditor, ...args: any[]): Promise<void> {
+		logger.debug(`>>> Entering acceptIncoming(editor=${editor},args=${args})`);
+		logger.debug(`<<< Exiting acceptIncoming(editor=${editor},args=${args})`);
 		return this.accept(interfaces.CommitType.Incoming, editor, ...args);
 	}
 
 	acceptBoth(editor: vscode.TextEditor, ...args: any[]): Promise<void> {
+		logger.debug(`>>> Entering acceptBoth(editor=${editor},args=${args})`);
+		logger.debug(`<<< Exiting acceptBoth(editor=${editor},args=${args})`);
 		return this.accept(interfaces.CommitType.Both, editor, ...args);
 	}
 
 	acceptAllCurrent(editor: vscode.TextEditor): Promise<void> {
+		logger.debug(`>>> Entering acceptAllCurrent(editor=${editor})`);
+		logger.debug(`<<< Exiting acceptAllCurrent(editor=${editor})`);
 		return this.acceptAll(interfaces.CommitType.Current, editor);
 	}
 
 	acceptAllIncoming(editor: vscode.TextEditor): Promise<void> {
+		logger.debug(`>>> Entering acceptAllIncoming(editor=${editor})`);
+		logger.debug(`<<< Exiting acceptAllIncoming(editor=${editor})`);
 		return this.acceptAll(interfaces.CommitType.Incoming, editor);
 	}
 
 	acceptAllCurrentResources(resources: vscode.Uri[]): Promise<void> {
+		logger.debug(`>>> Entering acceptAllCurrentResources(resources=${resources})`);
+		logger.debug(`<<< Exiting acceptAllCurrentResources(resources=${resources})`);
 		return this.acceptAllResources(interfaces.CommitType.Current, resources);
 	}
 
 	acceptAllIncomingResources(resources: vscode.Uri[]): Promise<void> {
+		logger.debug(`>>> Entering acceptAllIncomingResources(resources=${resources})`);
+		logger.debug(`<<< Exiting acceptAllIncomingResources(resources=${resources})`);
 		return this.acceptAllResources(interfaces.CommitType.Incoming, resources);
 	}
 
 	acceptAllBoth(editor: vscode.TextEditor): Promise<void> {
+		logger.debug(`>>> Entering acceptAllBoth(editor=${editor})`);
+		logger.debug(`<<< Exiting acceptAllBoth(editor=${editor})`);
 		return this.acceptAll(interfaces.CommitType.Both, editor);
 	}
 
 	async compare(editor: vscode.TextEditor, conflict: interfaces.IDocumentMergeConflict | null) {
+	logger.debug(`>>> Entering compare(editor=${editor},conflict=${conflict})`);
 
 		// No conflict, command executed from command palette
 		if (!conflict) {
@@ -96,6 +118,7 @@ export default class CommandHandler implements vscode.Disposable {
 		}
 
 		const conflicts = await this.tracker.getConflicts(editor.document);
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): conflicts → ${conflicts}`);
 
 		// Still failed to find conflict, warn the user and exit
 		if (!conflicts) {
@@ -105,7 +128,9 @@ export default class CommandHandler implements vscode.Disposable {
 
 		const scheme = editor.document.uri.scheme;
 		let range = conflict.current.content;
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): range → ${range}`);
 		const leftRanges = conflicts.map(conflict => [conflict.current.content, conflict.range]);
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): leftRanges → ${leftRanges}`);
 		const rightRanges = conflicts.map(conflict => [conflict.incoming.content, conflict.range]);
 
 		const leftUri = editor.document.uri.with({
@@ -113,9 +138,12 @@ export default class CommandHandler implements vscode.Disposable {
 			query: JSON.stringify({ scheme, range: range, ranges: leftRanges })
 		});
 
+logger.debug(`compare(editor=${editor},conflict=${conflict}): conflict → ${conflict}`);
+logger.debug(`compare(editor=${editor},conflict=${conflict}): rightRanges → ${rightRanges}`);
 
 		range = conflict.incoming.content;
 		const rightUri = leftUri.with({ query: JSON.stringify({ scheme, ranges: rightRanges }) });
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): rightUri → ${rightUri}`);
 
 		let mergeConflictLineOffsets = 0;
 		for (const nextconflict of conflicts) {
@@ -130,11 +158,16 @@ export default class CommandHandler implements vscode.Disposable {
 			conflict.range.start.line - mergeConflictLineOffsets, conflict.range.start.character
 		);
 
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): selection → ${selection}`);
 		const docPath = editor.document.uri.path;
 		const fileName = docPath.substring(docPath.lastIndexOf('/') + 1); // avoid NodeJS path to keep browser webpack small
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): fileName → ${fileName}`);
 		const title = vscode.l10n.t("{0}: Current Changes ↔ Incoming Changes", fileName);
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): title → ${title}`);
 		const mergeConflictConfig = vscode.workspace.getConfiguration('merge-conflict');
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): mergeConflictConfig → ${mergeConflictConfig}`);
 		const openToTheSide = mergeConflictConfig.get<string>('diffViewPosition');
+		logger.debug(`compare(editor=${editor},conflict=${conflict}): openToTheSide → ${openToTheSide}`);
 		const opts: vscode.TextDocumentShowOptions = {
 			viewColumn: openToTheSide === 'Beside' ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active,
 			selection
@@ -148,18 +181,25 @@ export default class CommandHandler implements vscode.Disposable {
 	}
 
 	navigateNext(editor: vscode.TextEditor): Promise<void> {
+		logger.debug(`>>> Entering navigateNext(editor=${editor})`);
+		logger.debug(`<<< Exiting navigateNext(editor=${editor})`);
 		return this.navigate(editor, NavigationDirection.Forwards);
 	}
 
 	navigatePrevious(editor: vscode.TextEditor): Promise<void> {
+		logger.debug(`>>> Entering navigatePrevious(editor=${editor})`);
+		logger.debug(`<<< Exiting navigatePrevious(editor=${editor})`);
 		return this.navigate(editor, NavigationDirection.Backwards);
 	}
 
 	async acceptSelection(editor: vscode.TextEditor): Promise<void> {
 		const conflict = await this.findConflictContainingSelection(editor);
+		logger.debug(`acceptSelection(editor=${editor}): conflict → ${conflict}`);
 
 		if (!conflict) {
+			logger.debug(`>>> Entering acceptSelection(editor=${editor})`);
 			vscode.window.showWarningMessage(vscode.l10n.t("Editor cursor is not within a merge conflict"));
+			logger.debug(`<<< Exiting acceptSelection(editor=${editor})`);
 			return;
 		}
 
@@ -195,16 +235,21 @@ export default class CommandHandler implements vscode.Disposable {
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.disposables.forEach(disposable => disposable.dispose());
 		this.disposables = [];
+		logger.debug(`dispose(): this.disposables → ${this.disposables}`);
 	}
 
 	private async navigate(editor: vscode.TextEditor, direction: NavigationDirection): Promise<void> {
 		const navigationResult = await this.findConflictForNavigation(editor, direction);
+		logger.debug(`navigate(editor=${editor},direction=${direction}): navigationResult → ${navigationResult}`);
 
 		if (!navigationResult) {
+			logger.debug(`>>> Entering navigate(editor=${editor},direction=${direction})`);
 			// Check for autoNavigateNextConflict, if it's enabled(which indicating no conflict remain), then do not show warning
 			const mergeConflictConfig = vscode.workspace.getConfiguration('merge-conflict');
+			logger.debug(`navigate(editor=${editor},direction=${direction}): mergeConflictConfig → ${mergeConflictConfig}`);
 			if (mergeConflictConfig.get<boolean>('autoNavigateNextConflict.enabled')) {
 				return;
 			}
@@ -231,6 +276,7 @@ export default class CommandHandler implements vscode.Disposable {
 
 		// If launched with known context, take the conflict from that
 		if (args[0] === 'known-conflict') {
+			logger.debug(`>>> Entering accept(type=${type},editor=${editor},args=${args})`);
 			conflict = args[1];
 		}
 		else {
@@ -253,12 +299,15 @@ export default class CommandHandler implements vscode.Disposable {
 			this.navigateNext(editor);
 		}
 
+	logger.debug(`accept(type=${type},editor=${editor},args=${args}): mergeConflictConfig → ${mergeConflictConfig}`);
 	}
 
 	private async acceptAll(type: interfaces.CommitType, editor: vscode.TextEditor): Promise<void> {
 		const conflicts = await this.tracker.getConflicts(editor.document);
+		logger.debug(`acceptAll(type=${type},editor=${editor}): conflicts → ${conflicts}`);
 
 		if (!conflicts || conflicts.length === 0) {
+			logger.debug(`>>> Entering acceptAll(type=${type},editor=${editor})`);
 			vscode.window.showWarningMessage(vscode.l10n.t("No merge conflicts found in this file"));
 			return;
 		}
@@ -274,10 +323,13 @@ export default class CommandHandler implements vscode.Disposable {
 
 	private async acceptAllResources(type: interfaces.CommitType, resources: vscode.Uri[]): Promise<void> {
 		const documents = await Promise.all(resources.map(resource => vscode.workspace.openTextDocument(resource)));
+		logger.debug(`acceptAllResources(type=${type},resources=${resources}): documents → ${documents}`);
 		const edit = new vscode.WorkspaceEdit();
 		for (const document of documents) {
+			logger.debug(`>>> Entering acceptAllResources(type=${type},resources=${resources})`);
 			const conflicts = await this.tracker.getConflicts(document);
 
+			logger.debug(`acceptAllResources(type=${type},resources=${resources}): conflicts → ${conflicts}`);
 			if (!conflicts || conflicts.length === 0) {
 				continue;
 			}
@@ -296,9 +348,12 @@ export default class CommandHandler implements vscode.Disposable {
 	private async findConflictContainingSelection(editor: vscode.TextEditor, conflicts?: interfaces.IDocumentMergeConflict[]): Promise<interfaces.IDocumentMergeConflict | null> {
 
 		if (!conflicts) {
+			logger.debug(`>>> Entering findConflictContainingSelection(editor=${editor},conflicts=${conflicts})`);
+			logger.debug(`<<< Exiting findConflictContainingSelection(editor=${editor},conflicts=${conflicts})`);
 			conflicts = await this.tracker.getConflicts(editor.document);
 		}
 
+		logger.debug(`findConflictContainingSelection(editor=${editor},conflicts=${conflicts}): conflicts → ${conflicts}`);
 		if (!conflicts || conflicts.length === 0) {
 			return null;
 		}
@@ -314,9 +369,12 @@ export default class CommandHandler implements vscode.Disposable {
 
 	private async findConflictForNavigation(editor: vscode.TextEditor, direction: NavigationDirection, conflicts?: interfaces.IDocumentMergeConflict[]): Promise<IDocumentMergeConflictNavigationResults | null> {
 		if (!conflicts) {
+			logger.debug(`>>> Entering findConflictForNavigation(editor=${editor},direction=${direction},conflicts=${conflicts})`);
+			logger.debug(`<<< Exiting findConflictForNavigation(editor=${editor},direction=${direction},conflicts=${conflicts})`);
 			conflicts = await this.tracker.getConflicts(editor.document);
 		}
 
+		logger.debug(`findConflictForNavigation(editor=${editor},direction=${direction},conflicts=${conflicts}): conflicts → ${conflicts}`);
 		if (!conflicts || conflicts.length === 0) {
 			return null;
 		}

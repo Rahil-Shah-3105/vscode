@@ -47,6 +47,7 @@ import { MovedBlocksLinesFeature } from './features/movedBlocksLinesFeature.js';
 import { OverviewRulerFeature } from './features/overviewRulerFeature.js';
 import { RevertButtonsFeature } from './features/revertButtonsFeature.js';
 import './style.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CSSStyle, ObservableElementSizeObserver, RefCounted, applyStyle, applyViewZones, translatePosition } from './utils.js';
 
 export interface IDiffCodeEditorWidgetOptions {
@@ -134,6 +135,8 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 			const fullHeight = this._rootSizeObserver.height.read(reader);
 
 			if (this._rootSizeObserver.automaticLayout) {
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): fullHeight → ${fullHeight}`);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): fullWidth → ${fullWidth}`);
 				this.elements.root.style.height = '100%';
 			} else {
 				this.elements.root.style.height = fullHeight + 'px';
@@ -150,10 +153,16 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 
 			const sideBySide = !!sash;
 			if (sideBySide) {
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): gutter → ${gutter}`);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): overviewRulerPartWidth → ${overviewRulerPartWidth}`);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): sash → ${sash}`);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): gutterWidth → ${gutterWidth}`);
 				const sashLeft = sash.sashLeft.read(reader);
 				const movedBlocksLinesWidth = this._movedBlocksLinesPart.read(reader)?.width.read(reader) ?? 0;
 
 				originalLeft = 0;
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): sashLeft → ${sashLeft}`);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): movedBlocksLinesWidth → ${movedBlocksLinesWidth}`);
 				originalWidth = sashLeft - gutterWidth - movedBlocksLinesWidth;
 
 				gutterLeft = sashLeft - gutterWidth;
@@ -164,6 +173,7 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 				gutterLeft = 0;
 
 				const shouldHideOriginalLineNumbers = this._options.inlineViewHideOriginalLineNumbers.read(reader);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): shouldHideOriginalLineNumbers → ${shouldHideOriginalLineNumbers}`);
 				originalLeft = gutterWidth;
 				if (shouldHideOriginalLineNumbers) {
 					originalWidth = 0;
@@ -296,8 +306,11 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 		).recomputeInitiallyAndOnChange(this._store);
 
 		const origViewZoneIdsToIgnore = new Set<string>();
+		consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): origViewZoneIdsToIgnore → ${origViewZoneIdsToIgnore}`);
 		const modViewZoneIdsToIgnore = new Set<string>();
+		consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): modViewZoneIdsToIgnore → ${modViewZoneIdsToIgnore}`);
 		let isUpdatingViewZones = false;
+		consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): isUpdatingViewZones → ${isUpdatingViewZones}`);
 		const viewZoneManager = derivedDisposable(this, reader => /** @description ViewZoneManager */
 			this._instantiationService.createInstance(
 				readHotReloadableExport(DiffEditorViewZones, reader),
@@ -314,15 +327,20 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 
 		const originalViewZones = derived(this, (reader) => { /** @description originalViewZones */
 			const orig = viewZoneManager.read(reader).viewZones.read(reader).orig;
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): orig → ${orig}`);
 			const orig2 = unchangedRangesFeature.read(reader).viewZones.read(reader).origViewZones;
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): orig2 → ${orig2}`);
 			return orig.concat(orig2);
 		});
 		const modifiedViewZones = derived(this, (reader) => { /** @description modifiedViewZones */
 			const mod = viewZoneManager.read(reader).viewZones.read(reader).mod;
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): mod → ${mod}`);
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): originalViewZones → ${originalViewZones}`);
 			const mod2 = unchangedRangesFeature.read(reader).viewZones.read(reader).modViewZones;
 			return mod.concat(mod2);
 		});
 		this._register(applyViewZones(this._editors.original, originalViewZones, isUpdatingOrigViewZones => {
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): modifiedViewZones → ${modifiedViewZones}`);
 			isUpdatingViewZones = isUpdatingOrigViewZones;
 		}, origViewZoneIdsToIgnore));
 		let scrollState: StableEditorScrollState | undefined;
@@ -351,6 +369,7 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 		).recomputeInitiallyAndOnChange(this._store);
 
 		const visibility = this._accessibleDiffViewerVisible.map<CSSStyle['visibility']>(v => v ? 'hidden' : 'visible');
+		consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): visibility → ${visibility}`);
 		this._register(applyStyle(this.elements.modified, { visibility }));
 		this._register(applyStyle(this.elements.original, { visibility }));
 
@@ -399,9 +418,11 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 			return m.diff.read(reader) === undefined && !m.isDiffUpToDate.read(reader);
 		});
 		this._register(autorunWithStore((reader, store) => {
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): isInitializingDiff → ${isInitializingDiff}`);
 			/** @description DiffEditorWidgetHelper.ShowProgress */
 			if (isInitializingDiff.read(reader) === true) {
 				const r = this._editorProgressService.show(true, 1000);
+				consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): r → ${r}`);
 				store.add(toDisposable(() => r.done()));
 			}
 		}));
@@ -412,6 +433,7 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 
 		this._register(autorunWithStore((reader, store) => {
 			const model = this._diffModel.read(reader);
+			consoleObservableLogger.debug(`constructor(_domElement=${_domElement},options=${options},codeEditorWidgetOptions=${codeEditorWidgetOptions},_parentContextKeyService=${_parentContextKeyService},_parentInstantiationService=${_parentInstantiationService},_codeEditorService=${_codeEditorService},_accessibilitySignalService=${_accessibilitySignalService},_editorProgressService=${_editorProgressService}): model → ${model}`);
 			if (!model) { return; }
 			for (const m of [model.model.original, model.model.modified]) {
 				store.add(m.onWillDispose(e => {
@@ -427,27 +449,37 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	}
 
 	public getViewWidth(): number {
+		consoleObservableLogger.debug('>>> Entering getViewWidth()');
+		consoleObservableLogger.debug('<<< Exiting getViewWidth()');
 		return this._rootSizeObserver.width.get();
 	}
 
 	public getContentHeight() {
+		consoleObservableLogger.debug('>>> Entering getContentHeight()');
+		consoleObservableLogger.debug('<<< Exiting getContentHeight()');
 		return this._editors.modified.getContentHeight();
 	}
 
 	protected _createInnerEditor(instantiationService: IInstantiationService, container: HTMLElement, options: Readonly<IEditorConstructionOptions>, editorWidgetOptions: ICodeEditorWidgetOptions): CodeEditorWidget {
+		consoleObservableLogger.debug(`>>> Entering _createInnerEditor(instantiationService=${instantiationService},container=${container},options=${options},editorWidgetOptions=${editorWidgetOptions})`);
 		const editor = instantiationService.createInstance(CodeEditorWidget, container, options, editorWidgetOptions);
+		consoleObservableLogger.debug(`_createInnerEditor(instantiationService=${instantiationService},container=${container},options=${options},editorWidgetOptions=${editorWidgetOptions}): editor → ${editor}`);
+		consoleObservableLogger.debug(`<<< Exiting _createInnerEditor(instantiationService=${instantiationService},container=${container},options=${options},editorWidgetOptions=${editorWidgetOptions})`);
 		return editor;
 	}
 
 	private readonly _layoutInfo;
 
 	private _createDiffEditorContributions() {
+		consoleObservableLogger.debug('>>> Entering _createDiffEditorContributions()');
 		const contributions: IDiffEditorContributionDescription[] = EditorExtensionsRegistry.getDiffEditorContributions();
 		for (const desc of contributions) {
 			try {
 				this._register(this._instantiationService.createInstance(desc.ctor, this));
 			} catch (err) {
+				consoleObservableLogger.error('Exception in _createDiffEditorContributions():', (err as Error).message, err);
 				onUnexpectedError(err);
+				consoleObservableLogger.debug('<<< Exiting _createDiffEditorContributions()');
 			}
 		}
 	}
@@ -457,25 +489,34 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	override getEditorType(): string { return EditorType.IDiffEditor; }
 
 	override onVisible(): void {
+		consoleObservableLogger.debug('>>> Entering onVisible()');
 		// TODO: Only compute diffs when diff editor is visible
 		this._editors.original.onVisible();
 		this._editors.modified.onVisible();
+		consoleObservableLogger.debug('<<< Exiting onVisible()');
 	}
 
 	override onHide(): void {
+		consoleObservableLogger.debug('>>> Entering onHide()');
 		this._editors.original.onHide();
 		this._editors.modified.onHide();
+		consoleObservableLogger.debug('<<< Exiting onHide()');
 	}
 
 	override layout(dimension?: IDimension | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this._rootSizeObserver.observe(dimension);
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 
 	override hasTextFocus(): boolean { return this._editors.original.hasTextFocus() || this._editors.modified.hasTextFocus(); }
 
 	public override saveViewState(): IDiffEditorViewState {
+		consoleObservableLogger.debug('>>> Entering saveViewState()');
 		const originalViewState = this._editors.original.saveViewState();
+		consoleObservableLogger.debug(`saveViewState(): originalViewState → ${originalViewState}`);
 		const modifiedViewState = this._editors.modified.saveViewState();
+		consoleObservableLogger.debug('<<< Exiting saveViewState()');
 		return {
 			original: originalViewState,
 			modified: modifiedViewState,
@@ -485,39 +526,50 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 
 	public override restoreViewState(s: IDiffEditorViewState): void {
 		if (s && s.original && s.modified) {
+			consoleObservableLogger.debug(`>>> Entering restoreViewState(s=${s})`);
 			const diffEditorState = s;
 			this._editors.original.restoreViewState(diffEditorState.original);
 			this._editors.modified.restoreViewState(diffEditorState.modified);
 			if (diffEditorState.modelState) {
 				// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 				this._diffModel.get()?.restoreSerializedState(diffEditorState.modelState as any);
+				consoleObservableLogger.debug(`<<< Exiting restoreViewState(s=${s})`);
 			}
 		}
 	}
 
 	public handleInitialized(): void {
+		consoleObservableLogger.debug('>>> Entering handleInitialized()');
 		this._editors.original.handleInitialized();
 		this._editors.modified.handleInitialized();
+		consoleObservableLogger.debug('<<< Exiting handleInitialized()');
 	}
 
 	public createViewModel(model: IDiffEditorModel): IDiffEditorViewModel {
+		consoleObservableLogger.debug(`>>> Entering createViewModel(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting createViewModel(model=${model})`);
 		return this._instantiationService.createInstance(DiffEditorViewModel, model, this._options);
 	}
 
 	override getModel(): IDiffEditorModel | null { return this._diffModel.get()?.model ?? null; }
 
 	override setModel(model: IDiffEditorModel | null | IDiffEditorViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering setModel(model=${model})`);
 		const vm = !model ? null
 			: ('model' in model) ? RefCounted.create(model).createNewRef(this)
 				: RefCounted.create(this.createViewModel(model), this);
 		this.setDiffModel(vm);
+		consoleObservableLogger.debug(`<<< Exiting setModel(model=${model})`);
 	}
 
 	setDiffModel(viewModel: RefCounted<IDiffEditorViewModel> | null, tx?: ITransaction): void {
 		const currentModel = this._diffModel.get();
+		consoleObservableLogger.debug(`setDiffModel(viewModel=${viewModel},tx=${tx}): currentModel → ${currentModel}`);
 
 		if (!viewModel && currentModel) {
+			consoleObservableLogger.debug(`>>> Entering setDiffModel(viewModel=${viewModel},tx=${tx})`);
 			// Transitioning from a model to no-model
+			consoleObservableLogger.debug(`<<< Exiting setDiffModel(viewModel=${viewModel},tx=${tx})`);
 			this._accessibleDiffViewer.get().close();
 		}
 
@@ -530,6 +582,7 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 					this._editors.modified.setModel(vm ? vm.model.modified : null);
 				});
 				const prevValueRef = this._diffModelSrc.get()?.createNewRef(this);
+				consoleObservableLogger.debug(`setDiffModel(viewModel=${viewModel},tx=${tx}): prevValueRef → ${prevValueRef}`);
 				this._diffModelSrc.set(viewModel?.createNewRef(this) as RefCounted<DiffEditorViewModel> | undefined, tx);
 				setTimeout(() => {
 					// async, so that this runs after the transaction finished.
@@ -544,7 +597,9 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	 * @param changedOptions Only has values for top-level options that have actually changed.
 	 */
 	override updateOptions(changedOptions: IDiffEditorOptions): void {
+		consoleObservableLogger.debug(`>>> Entering updateOptions(changedOptions=${changedOptions})`);
 		this._options.updateOptions(changedOptions);
+		consoleObservableLogger.debug(`<<< Exiting updateOptions(changedOptions=${changedOptions})`);
 	}
 
 	getDomNode(): HTMLElement { return this.elements.root; }
@@ -553,7 +608,9 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	getModifiedEditor(): ICodeEditor { return this._editors.modified; }
 
 	setBoundarySashes(sashes: IBoundarySashes): void {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(sashes=${sashes})`);
 		this._boundarySashes.set(sashes, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setBoundarySashes(sashes=${sashes})`);
 	}
 
 	private readonly _diffValue;
@@ -569,8 +626,13 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	 * @deprecated Use `this.getDiffComputationResult().changes2` instead.
 	 */
 	getLineChanges(): ILineChange[] | null {
+		consoleObservableLogger.debug('>>> Entering getLineChanges()');
 		const diffState = this._diffModel.get()?.diff.get();
+		consoleObservableLogger.debug(`getLineChanges(): diffState → ${diffState}`);
 		if (!diffState) { return null; }
+		consoleObservableLogger.debug('>>> Entering getDiffComputationResult()');
+		consoleObservableLogger.debug('<<< Exiting getDiffComputationResult()');
+		consoleObservableLogger.debug('<<< Exiting getLineChanges()');
 		return toLineChanges(diffState);
 	}
 
@@ -587,7 +649,9 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	}
 
 	revert(diff: LineRangeMapping): void {
+		consoleObservableLogger.debug(`>>> Entering revert(diff=${diff})`);
 		const model = this._diffModel.get();
+		consoleObservableLogger.debug(`revert(diff=${diff}): model → ${model}`);
 		if (!model || !model.isDiffUpToDate.get()) { return; }
 
 		this._editors.modified.pushUndoStop();
@@ -598,10 +662,13 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 			}
 		]);
 		this._editors.modified.pushUndoStop();
+		consoleObservableLogger.debug(`<<< Exiting revert(diff=${diff})`);
 	}
 
 	revertRangeMappings(diffs: RangeMapping[]): void {
+		consoleObservableLogger.debug(`>>> Entering revertRangeMappings(diffs=${diffs})`);
 		const model = this._diffModel.get();
+		consoleObservableLogger.debug(`revertRangeMappings(diffs=${diffs}): model → ${model}`);
 		if (!model || !model.isDiffUpToDate.get()) { return; }
 
 		const changes: IIdentifiedSingleEditOperation[] = diffs.map<IIdentifiedSingleEditOperation>(c => ({
@@ -612,21 +679,28 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 		this._editors.modified.pushUndoStop();
 		this._editors.modified.executeEdits('diffEditor', changes);
 		this._editors.modified.pushUndoStop();
+		consoleObservableLogger.debug(`<<< Exiting revertRangeMappings(diffs=${diffs})`);
 	}
 
 	revertFocusedRangeMappings() {
+		consoleObservableLogger.debug('>>> Entering revertFocusedRangeMappings()');
 		const model = this._diffModel.get();
 		if (!model || !model.isDiffUpToDate.get()) { return; }
+		consoleObservableLogger.debug(`revertFocusedRangeMappings(): model → ${model}`);
 
 		const diffs = this._diffModel.get()?.diff.get()?.mappings;
+		consoleObservableLogger.debug(`revertFocusedRangeMappings(): diffs → ${diffs}`);
 		if (!diffs || diffs.length === 0) { return; }
 
 		const modifiedEditor = this._editors.modified;
 		if (!modifiedEditor.hasTextFocus()) { return; }
 
 		const curLineNumber = modifiedEditor.getPosition()!.lineNumber;
+		consoleObservableLogger.debug(`revertFocusedRangeMappings(): curLineNumber → ${curLineNumber}`);
 		const selection = modifiedEditor.getSelection();
+		consoleObservableLogger.debug(`revertFocusedRangeMappings(): selection → ${selection}`);
 		const selectedRange = LineRange.fromRange(selection || new Range(curLineNumber, 0, curLineNumber, 0));
+		consoleObservableLogger.debug(`revertFocusedRangeMappings(): selectedRange → ${selectedRange}`);
 		const diffsToRevert = diffs.filter(d => {
 			return d.lineRangeMapping.modified.intersect(selectedRange);
 		});
@@ -639,24 +713,32 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 			}
 		)));
 		modifiedEditor.pushUndoStop();
+		consoleObservableLogger.debug('<<< Exiting revertFocusedRangeMappings()');
 	}
 
 
 	private _goTo(diff: DiffMapping): void {
+		consoleObservableLogger.debug(`>>> Entering _goTo(diff=${diff})`);
 		this._editors.modified.setPosition(new Position(diff.lineRangeMapping.modified.startLineNumber, 1));
 		this._editors.modified.revealRangeInCenter(diff.lineRangeMapping.modified.toExclusiveRange());
+		consoleObservableLogger.debug(`<<< Exiting _goTo(diff=${diff})`);
 	}
 
 	goToDiff(target: 'previous' | 'next'): void {
 		const diffs = this._diffModel.get()?.diff.get()?.mappings;
+		consoleObservableLogger.debug(`goToDiff(target=${target}): diffs → ${diffs}`);
 		if (!diffs || diffs.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering goToDiff(target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting goToDiff(target=${target})`);
 			return;
 		}
 
 		const curLineNumber = this._editors.modified.getPosition()!.lineNumber;
+		consoleObservableLogger.debug(`goToDiff(target=${target}): curLineNumber → ${curLineNumber}`);
 		let diff: DiffMapping | undefined;
 		if (target === 'next') {
 			const modifiedLineCount = this._editors.modified.getModel()!.getLineCount();
+			consoleObservableLogger.debug(`goToDiff(target=${target}): modifiedLineCount → ${modifiedLineCount}`);
 			if (modifiedLineCount === curLineNumber) {
 				diff = diffs[0];
 			} else {
@@ -678,17 +760,21 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 
 	revealFirstDiff(): void {
 		const diffModel = this._diffModel.get();
+		consoleObservableLogger.debug(`revealFirstDiff(): diffModel → ${diffModel}`);
+		consoleObservableLogger.debug('>>> Entering revealFirstDiff()');
 		if (!diffModel) {
 			return;
 		}
 		// wait for the diff computation to finish
 		this.waitForDiff().then(() => {
 			const diffs = diffModel.diff.get()?.mappings;
+			consoleObservableLogger.debug(`revealFirstDiff(): diffs → ${diffs}`);
 			if (!diffs || diffs.length === 0) {
 				return;
 			}
 			this._goTo(diffs[0]);
 		});
+		consoleObservableLogger.debug('<<< Exiting revealFirstDiff()');
 	}
 
 	accessibleDiffViewerNext(): void { this._accessibleDiffViewer.get().next(); }
@@ -696,25 +782,33 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 	accessibleDiffViewerPrev(): void { this._accessibleDiffViewer.get().prev(); }
 
 	async waitForDiff(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering waitForDiff()');
 		const diffModel = this._diffModel.get();
+		consoleObservableLogger.debug(`waitForDiff(): diffModel → ${diffModel}`);
 		if (!diffModel) { return; }
 		await diffModel.waitForDiff();
+		consoleObservableLogger.debug('<<< Exiting waitForDiff()');
 	}
 
 	mapToOtherSide(): { destination: CodeEditorWidget; destinationSelection: Range | undefined } {
 		const isModifiedFocus = this._editors.modified.hasWidgetFocus();
+		consoleObservableLogger.debug(`mapToOtherSide(): isModifiedFocus → ${isModifiedFocus}`);
 		const source = isModifiedFocus ? this._editors.modified : this._editors.original;
 		const destination = isModifiedFocus ? this._editors.original : this._editors.modified;
 
 		let destinationSelection: Range | undefined;
 
 		const sourceSelection = source.getSelection();
+		consoleObservableLogger.debug(`mapToOtherSide(): sourceSelection → ${sourceSelection}`);
+		consoleObservableLogger.debug('>>> Entering mapToOtherSide()');
 		if (sourceSelection) {
 			const mappings = this._diffModel.get()?.diff.get()?.mappings.map(m => isModifiedFocus ? m.lineRangeMapping.flip() : m.lineRangeMapping);
 			if (mappings) {
 				const newRange1 = translatePosition(sourceSelection.getStartPosition(), mappings);
+				consoleObservableLogger.debug(`mapToOtherSide(): newRange1 → ${newRange1}`);
 				const newRange2 = translatePosition(sourceSelection.getEndPosition(), mappings);
 				destinationSelection = Range.plusRange(newRange1, newRange2);
+				consoleObservableLogger.debug(`mapToOtherSide(): newRange2 → ${newRange2}`);
 			}
 		}
 		return { destination, destinationSelection };
@@ -724,51 +818,66 @@ export class DiffEditorWidget extends DelegatingEditor implements IDiffEditor {
 		const { destination, destinationSelection } = this.mapToOtherSide();
 		destination.focus();
 		if (destinationSelection) {
+			consoleObservableLogger.debug('>>> Entering switchSide()');
 			destination.setSelection(destinationSelection);
+			consoleObservableLogger.debug('<<< Exiting switchSide()');
 		}
 	}
 
 	exitCompareMove(): void {
+		consoleObservableLogger.debug('>>> Entering exitCompareMove()');
 		const model = this._diffModel.get();
+		consoleObservableLogger.debug(`exitCompareMove(): model → ${model}`);
 		if (!model) { return; }
 		model.movedTextToCompare.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting exitCompareMove()');
 	}
 
 	collapseAllUnchangedRegions(): void {
 		const unchangedRegions = this._diffModel.get()?.unchangedRegions.get();
+		consoleObservableLogger.debug(`collapseAllUnchangedRegions(): unchangedRegions → ${unchangedRegions}`);
 		if (!unchangedRegions) { return; }
 		transaction(tx => {
+			consoleObservableLogger.debug('>>> Entering collapseAllUnchangedRegions()');
 			for (const region of unchangedRegions) {
 				region.collapseAll(tx);
+				consoleObservableLogger.debug('<<< Exiting collapseAllUnchangedRegions()');
 			}
 		});
 	}
 
 	showAllUnchangedRegions(): void {
 		const unchangedRegions = this._diffModel.get()?.unchangedRegions.get();
+		consoleObservableLogger.debug(`showAllUnchangedRegions(): unchangedRegions → ${unchangedRegions}`);
 		if (!unchangedRegions) { return; }
 		transaction(tx => {
+			consoleObservableLogger.debug('>>> Entering showAllUnchangedRegions()');
 			for (const region of unchangedRegions) {
 				region.showAll(tx);
+				consoleObservableLogger.debug('<<< Exiting showAllUnchangedRegions()');
 			}
 		});
 	}
 
 	private _handleCursorPositionChange(e: ICursorPositionChangedEvent | undefined, isModifiedEditor: boolean): void {
 		if (e?.reason === CursorChangeReason.Explicit) {
+			consoleObservableLogger.debug(`>>> Entering _handleCursorPositionChange(e=${e},isModifiedEditor=${isModifiedEditor})`);
 			const diff = this._diffModel.get()?.diff.get()?.mappings.find(m => isModifiedEditor ? m.lineRangeMapping.modified.contains(e.position.lineNumber) : m.lineRangeMapping.original.contains(e.position.lineNumber));
 			if (diff?.lineRangeMapping.modified.isEmpty) {
+				consoleObservableLogger.debug(`_handleCursorPositionChange(e=${e},isModifiedEditor=${isModifiedEditor}): diff → ${diff}`);
 				this._accessibilitySignalService.playSignal(AccessibilitySignal.diffLineDeleted, { source: 'diffEditor.cursorPositionChanged' });
 			} else if (diff?.lineRangeMapping.original.isEmpty) {
 				this._accessibilitySignalService.playSignal(AccessibilitySignal.diffLineInserted, { source: 'diffEditor.cursorPositionChanged' });
 			} else if (diff) {
 				this._accessibilitySignalService.playSignal(AccessibilitySignal.diffLineModified, { source: 'diffEditor.cursorPositionChanged' });
+				consoleObservableLogger.debug(`<<< Exiting _handleCursorPositionChange(e=${e},isModifiedEditor=${isModifiedEditor})`);
 			}
 		}
 	}
 }
 
 export function toLineChanges(state: DiffState): ILineChange[] {
+	consoleObservableLogger.debug(`>>> Entering toLineChanges(state=${state})`);
 	return state.mappings.map(x => {
 		const m = x.lineRangeMapping;
 		let originalStartLineNumber: number;
@@ -778,7 +887,9 @@ export function toLineChanges(state: DiffState): ILineChange[] {
 		let innerChanges = m.innerChanges;
 
 		if (m.original.isEmpty) {
+			consoleObservableLogger.debug(`toLineChanges(state=${state}): innerChanges → ${innerChanges}`);
 			// Insertion
+			consoleObservableLogger.debug(`<<< Exiting toLineChanges(state=${state})`);
 			originalStartLineNumber = m.original.startLineNumber - 1;
 			originalEndLineNumber = 0;
 			innerChanges = undefined;

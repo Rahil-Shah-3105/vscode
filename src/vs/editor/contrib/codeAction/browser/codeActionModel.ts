@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,49 +46,65 @@ class CodeActionOracle extends Disposable {
 		private readonly _delay: number = 250,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_markerService=${_markerService},_signalChange=${_signalChange},_delay=${_delay})`);
 		this._register(this._markerService.onMarkerChanged(e => this._onMarkerChanges(e)));
 		this._register(this._editor.onDidChangeCursorPosition(() => this._tryAutoTrigger()));
 	}
 
 	public trigger(trigger: CodeActionTrigger): void {
+		consoleObservableLogger.debug(`>>> Entering trigger(trigger=${trigger})`);
 		const selection = this._getRangeOfSelectionUnlessWhitespaceEnclosed(trigger);
+		consoleObservableLogger.debug(`trigger(trigger=${trigger}): selection → ${selection}`);
 		this._signalChange(selection ? { trigger, selection } : undefined);
+		consoleObservableLogger.debug(`<<< Exiting trigger(trigger=${trigger})`);
 	}
 
 	private _onMarkerChanges(resources: readonly URI[]): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_onMarkerChanges(resources=${resources}): model → ${model}`);
 		if (model && resources.some(resource => isEqual(resource, model.uri))) {
+			consoleObservableLogger.debug(`>>> Entering _onMarkerChanges(resources=${resources})`);
 			this._tryAutoTrigger();
+			consoleObservableLogger.debug(`<<< Exiting _onMarkerChanges(resources=${resources})`);
 		}
 	}
 
 	private _tryAutoTrigger() {
+		consoleObservableLogger.debug('>>> Entering _tryAutoTrigger()');
 		this._autoTriggerTimer.cancelAndSet(() => {
 			this.trigger({ type: CodeActionTriggerType.Auto, triggerAction: CodeActionTriggerSource.Default });
 		}, this._delay);
+		consoleObservableLogger.debug('<<< Exiting _tryAutoTrigger()');
 	}
 
 	private _getRangeOfSelectionUnlessWhitespaceEnclosed(trigger: CodeActionTrigger): Selection | undefined {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger})`);
+			consoleObservableLogger.debug(`<<< Exiting _getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger})`);
 			return undefined;
 		}
 		const selection = this._editor.getSelection();
+		consoleObservableLogger.debug(`_getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger}): selection → ${selection}`);
 		if (trigger.type === CodeActionTriggerType.Invoke) {
 			return selection;
 		}
 		const enabled = this._editor.getOption(EditorOption.lightbulb).enabled;
+		consoleObservableLogger.debug(`_getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger}): enabled → ${enabled}`);
 		if (enabled === ShowLightbulbIconMode.Off && !this.ignoreLightbulbOff) {
 			return undefined;
 		} else if (enabled === ShowLightbulbIconMode.Off || enabled === ShowLightbulbIconMode.On) {
 			return selection;
 		} else if (enabled === ShowLightbulbIconMode.OnCode) {
 			const isSelectionEmpty = selection.isEmpty();
+			consoleObservableLogger.debug(`_getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger}): isSelectionEmpty → ${isSelectionEmpty}`);
 			if (!isSelectionEmpty) {
 				return selection;
 			}
 			const model = this._editor.getModel();
+			consoleObservableLogger.debug(`_getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger}): model → ${model}`);
 			const { lineNumber, column } = selection.getPosition();
 			const line = model.getLineContent(lineNumber);
+			consoleObservableLogger.debug(`_getRangeOfSelectionUnlessWhitespaceEnclosed(trigger=${trigger}): line → ${line}`);
 			if (line.length === 0) {
 				// empty line
 				return undefined;
@@ -128,16 +145,21 @@ export namespace CodeActionsState {
 			public readonly position: Position,
 			private readonly _cancellablePromise: CancelablePromise<CodeActionSet>,
 		) {
+			consoleObservableLogger.debug(`>>> Entering constructor(trigger=${trigger},position=${position},_cancellablePromise=${_cancellablePromise})`);
 			this.actions = _cancellablePromise.catch((e): CodeActionSet => {
 				if (isCancellationError(e)) {
+					consoleObservableLogger.error(`Exception in constructor(trigger=${trigger},position=${position},_cancellablePromise=${_cancellablePromise}): (no error binding)`);
 					return emptyCodeActionSet;
 				}
+			consoleObservableLogger.debug(`<<< Exiting constructor(trigger=${trigger},position=${position},_cancellablePromise=${_cancellablePromise})`);
 				throw e;
 			});
 		}
 
 		public cancel() {
+			consoleObservableLogger.debug('>>> Entering cancel()');
 			this._cancellablePromise.cancel();
+			consoleObservableLogger.debug('<<< Exiting cancel()');
 		}
 	}
 
@@ -172,17 +194,21 @@ export class CodeActionModel extends Disposable {
 	private _ignoreLightbulbOff = false;
 
 	set ignoreLightbulbOff(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering ignoreLightbulbOff(value=${value})`);
 		if (this._ignoreLightbulbOff === value) {
 			return;
 		}
 		this._ignoreLightbulbOff = value;
 		const oracle = this._codeActionOracle.value;
+		consoleObservableLogger.debug(`ignoreLightbulbOff(value=${value}): this._ignoreLightbulbOff → ${this._ignoreLightbulbOff}`);
 		if (oracle) {
 			oracle.ignoreLightbulbOff = value;
+			consoleObservableLogger.debug(`ignoreLightbulbOff(value=${value}): oracle.ignoreLightbulbOff → ${oracle.ignoreLightbulbOff}`);
 			if (value) {
 				oracle.trigger({ type: CodeActionTriggerType.Auto, triggerAction: CodeActionTriggerSource.Default });
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting ignoreLightbulbOff(value=${value})`);
 	}
 
 	constructor(
@@ -194,6 +220,7 @@ export class CodeActionModel extends Disposable {
 		private readonly _configurationService?: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_registry=${_registry},_markerService=${_markerService},contextKeyService=${contextKeyService},_progressService=${_progressService},_configurationService=${_configurationService})`);
 		this._supportedCodeActions = SUPPORTED_CODE_ACTIONS.bindTo(contextKeyService);
 
 		this._register(this._editor.onDidChangeModel(() => this._update()));
@@ -205,25 +232,33 @@ export class CodeActionModel extends Disposable {
 			}
 		}));
 		this._update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_registry=${_registry},_markerService=${_markerService},contextKeyService=${contextKeyService},_progressService=${_progressService},_configurationService=${_configurationService})`);
 	}
 
 	override dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			return;
 		}
 		this._disposed = true;
 
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 		super.dispose();
 		this.setState(CodeActionsState.Empty, true);
 	}
 
 	private _settingEnabledNearbyQuickfixes(): boolean {
+		consoleObservableLogger.debug('>>> Entering _settingEnabledNearbyQuickfixes()');
 		const model = this._editor?.getModel();
+		consoleObservableLogger.debug(`_settingEnabledNearbyQuickfixes(): model → ${model}`);
+		consoleObservableLogger.debug('<<< Exiting _settingEnabledNearbyQuickfixes()');
 		return this._configurationService ? this._configurationService.getValue('editor.codeActionWidget.includeNearbyQuickFixes', { resource: model?.uri }) : false;
 	}
 
 	private _update(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering _update()');
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			return;
 		}
 
@@ -233,6 +268,7 @@ export class CodeActionModel extends Disposable {
 		this.codeActionsDisposable.clear();
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_update(): model → ${model}`);
 		if (model
 			&& this._registry.has(model)
 			&& !this._editor.getOption(EditorOption.readOnly)
@@ -250,6 +286,7 @@ export class CodeActionModel extends Disposable {
 
 				const actions = createCancelablePromise(async token => {
 					if (this._settingEnabledNearbyQuickfixes() && trigger.trigger.type === CodeActionTriggerType.Invoke && (trigger.trigger.triggerAction === CodeActionTriggerSource.QuickFix || trigger.trigger.filter?.include?.contains(CodeActionKind.QuickFix))) {
+						consoleObservableLogger.debug(`_update(): startPosition → ${startPosition}`);
 						const codeActionSet = await getCodeActions(this._registry, model, trigger.selection, trigger.trigger, Progress.None, token);
 						this.codeActionsDisposable.value = codeActionSet;
 						const allCodeActions = [...codeActionSet.allActions];
@@ -365,6 +402,7 @@ export class CodeActionModel extends Disposable {
 				const newState = new CodeActionsState.Triggered(trigger.trigger, startPosition, actions);
 				let isManualToAutoTransition = false;
 				if (this._state.type === CodeActionsState.Type.Triggered) {
+					consoleObservableLogger.debug(`_update(): newState → ${newState}`);
 					// Check if the current state is manual and the new state is automatic
 					isManualToAutoTransition = this._state.trigger.type === CodeActionTriggerType.Invoke &&
 						newState.type === CodeActionsState.Type.Triggered &&
@@ -383,6 +421,8 @@ export class CodeActionModel extends Disposable {
 				}
 			}, undefined);
 			oracle.ignoreLightbulbOff = this._ignoreLightbulbOff;
+			consoleObservableLogger.debug(`_update(): oracle → ${oracle}`);
+			consoleObservableLogger.debug(`_update(): oracle.ignoreLightbulbOff → ${oracle.ignoreLightbulbOff}`);
 			this._codeActionOracle.value = oracle;
 			this._codeActionOracle.value.trigger({ type: CodeActionTriggerType.Auto, triggerAction: CodeActionTriggerSource.Default });
 		} else {
@@ -396,6 +436,7 @@ export class CodeActionModel extends Disposable {
 	}
 
 	private setState(newState: CodeActionsState.State, skipNotify?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setState(newState=${newState},skipNotify=${skipNotify})`);
 		if (newState === this._state) {
 			return;
 		}
@@ -407,8 +448,10 @@ export class CodeActionModel extends Disposable {
 
 		this._state = newState;
 
+		consoleObservableLogger.debug(`setState(newState=${newState},skipNotify=${skipNotify}): this._state → ${this._state}`);
 		if (!skipNotify && !this._disposed) {
 			this._onDidChangeState.fire(newState);
 		}
+		consoleObservableLogger.debug(`<<< Exiting setState(newState=${newState},skipNotify=${skipNotify})`);
 	}
 }

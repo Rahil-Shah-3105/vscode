@@ -154,6 +154,8 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 
 
 	setCurrentModelId(newPreferredModelId: string): Promise<void> {
+		_logger.debug(`>>> Entering setCurrentModelId(newPreferredModelId=${newPreferredModelId})`);
+		_logger.debug(`<<< Exiting setCurrentModelId(newPreferredModelId=${newPreferredModelId})`);
 		return this._setModelQueue.schedule(() => this._setCurrentModelIdCore(newPreferredModelId));
 	}
 
@@ -162,6 +164,8 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 
 		const isSameModel = currentPreferredModelId === newPreferredModelId;
 		if (isSameModel) {
+			_logger.debug(`>>> Entering _setCurrentModelIdCore(newPreferredModelId=${newPreferredModelId})`);
+			_logger.debug(`<<< Exiting _setCurrentModelIdCore(newPreferredModelId=${newPreferredModelId})`);
 			return;
 		}
 
@@ -217,6 +221,7 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 		},
 	): ModelConfigurationWithSource[] {
 		const logger = this._logger.createSubLogger('aggregateModels');
+		_logger.debug(`aggregateModels(): logger → ${logger}`);
 
 		const models: ModelConfigurationWithSource[] = [];
 
@@ -226,17 +231,20 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 		// 2. fetched models from /models endpoint (if useSlashModels is true)
 
 		if (localModelConfig) {
+			_logger.debug('>>> Entering aggregateModels()');
 			if (models.some(m => m.modelName === localModelConfig.modelName)) {
 				logger.trace('Local model configuration already exists in the model list, skipping.');
 			} else {
 				logger.trace(`Adding local model configuration: ${localModelConfig.modelName}`);
 				models.push({ ...localModelConfig, source: ModelSource.LocalConfig });
+			_logger.debug('<<< Exiting aggregateModels()');
 			}
 		}
 
 		if (modelConfigString) {
 			logger.trace('Parsing modelConfigurationString...');
 			const parsedConfig = this.parseModelConfigString(modelConfigString, ConfigKey.TeamInternal.InlineEditsXtabProviderModelConfigurationString);
+			_logger.debug(`aggregateModels(): parsedConfig → ${parsedConfig}`);
 			if (parsedConfig && !models.some(m => m.modelName === parsedConfig.modelName)) {
 				logger.trace(`Adding model from modelConfigurationString: ${parsedConfig.modelName}`);
 				models.push({ ...parsedConfig, source: ModelSource.ExpConfig });
@@ -264,12 +272,14 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 				} satisfies ModelConfigurationWithSource;
 			});
 			logger.trace(`Adding ${filteredFetchedModels.length} fetched models after filtering.`);
+			_logger.debug(`aggregateModels(): filteredFetchedModels → ${filteredFetchedModels}`);
 			pushMany(models, filteredFetchedModels);
 		} else {
 			// push default model if /models doesn't give us any models
 			logger.trace(`adding built-in default model: useSlashModels ${useSlashModels}, fetchedNesModels ${fetchedNesModels?.length ?? 'undefined'}`);
 
 			const defaultModel = this.determineDefaultModel(copilotToken, defaultModelConfigString);
+			_logger.debug(`aggregateModels(): defaultModel → ${defaultModel}`);
 			if (defaultModel) {
 				if (models.some(m => m.modelName === defaultModel.modelName)) {
 					logger.trace('Default model configuration already exists in the model list, skipping.');
@@ -284,17 +294,23 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 	}
 
 	public selectedModelConfiguration(): ModelConfiguration {
+		_logger.debug('>>> Entering selectedModelConfiguration()');
+		_logger.debug('<<< Exiting selectedModelConfiguration()');
 		return toModelConfiguration(this._currentModelObs.get());
 	}
 
 	public defaultModelConfiguration(): ModelConfiguration {
 		const models = this._modelsObs.get();
+		_logger.debug(`defaultModelConfiguration(): models → ${models}`);
+		_logger.debug('>>> Entering defaultModelConfiguration()');
 		if (models && models.length > 0) {
 			const defaultModels = models.filter(m => !this.isConfiguredModel(m));
 			if (defaultModels.length > 0) {
+				_logger.debug(`defaultModelConfiguration(): defaultModels → ${defaultModels}`);
 				return toModelConfiguration(defaultModels[0]);
 			}
 		}
+		_logger.debug('<<< Exiting defaultModelConfiguration()');
 		return toModelConfiguration(this.determineDefaultModel(this._copilotTokenObs.get(), this._defaultModelConfigObs.get()));
 	}
 
@@ -308,6 +324,7 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 			case ModelSource.HardCodedDefault:
 				return false;
 			default:
+			_logger.debug(`<<< Exiting isConfiguredModel(model=${model})`);
 				assertNever(model.source);
 		}
 	}
@@ -346,19 +363,24 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 		// 2. first model in the list
 
 		const expConfiguredModel = models.find(m => m.source === ModelSource.ExpConfig);
+		_logger.debug(`_pickModel(): expConfiguredModel → ${expConfiguredModel}`);
+		_logger.debug('>>> Entering _pickModel()');
 		if (expConfiguredModel) {
 			const isUndesiredModelId = undesiredModelsManager.isUndesiredModelId(expConfiguredModel.modelName);
 			if (isUndesiredModelId) {
 				this._logger.trace(`Exp-configured model ${expConfiguredModel.modelName} is marked as undesired by the user. Skipping.`);
 			} else {
+				_logger.debug(`>>> Entering isUndesiredModelId(modelId=${modelId})`);
 				return expConfiguredModel;
 			}
 		}
 
 		const userHasPreferredModel = preferredModelName !== 'none';
+		_logger.debug(`_pickModel(): userHasPreferredModel → ${userHasPreferredModel}`);
 
 		if (userHasPreferredModel) {
 			const preferredModel = models.find(m => m.modelName === preferredModelName);
+			_logger.debug(`_pickModel(): preferredModel → ${preferredModel}`);
 			if (preferredModel) {
 				return preferredModel;
 			}
@@ -368,9 +390,11 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 
 		const model = models.at(0);
 		if (model) {
+		_logger.debug(`_pickModel(): model → ${model}`);
 			return model;
 		}
 
+		_logger.debug('<<< Exiting _pickModel()');
 		return this.determineDefaultModel(this._copilotTokenObs.get(), this._defaultModelConfigObs.get());
 	}
 
@@ -379,7 +403,11 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 		try {
 			const parsed: unknown = JSON.parse(configString);
 			const result = MODEL_CONFIGURATION_VALIDATOR.validate(parsed);
+			_logger.debug(`parseModelConfigString(configString=${configString},configKey=${configKey}): result → ${result}`);
 			if (!result.error) {
+				_logger.debug(`>>> Entering parseModelConfigString(configString=${configString},configKey=${configKey})`);
+				_logger.error(`Exception in parseModelConfigString(configString=${configString},configKey=${configKey}): ${(e as Error).message}`, e);
+				_logger.debug(`<<< Exiting parseModelConfigString(configString=${configString},configKey=${configKey})`);
 				return result.content;
 			}
 			errorMessage = result.error.message;
@@ -402,7 +430,9 @@ export class InlineEditsModelService extends Disposable implements IInlineEditsM
 }
 
 function toModelConfiguration(model: ModelConfigurationWithSource): ModelConfiguration {
+	_logger.debug(`>>> Entering toModelConfiguration(model=${model})`);
 	const { source: _, ...config } = model;
+	_logger.debug(`<<< Exiting toModelConfiguration(model=${model})`);
 	return config;
 }
 
@@ -423,42 +453,53 @@ export namespace UndesiredModels {
 			@IVSCodeExtensionContext private readonly _vscodeExtensionContext: IVSCodeExtensionContext,
 		) {
 			super();
+			_logger.debug(`>>> Entering constructor(_vscodeExtensionContext=${_vscodeExtensionContext})`);
 		}
 
 		isUndesiredModelId(modelId: string) {
+			_logger.debug(`>>> Entering isUndesiredModelId(modelId=${modelId})`);
 			const models = this._getModels();
 			return models.includes(modelId);
 		}
 
 		addUndesiredModelId(modelId: string): Promise<void> {
 			return this._queue.schedule(async () => {
+			_logger.debug(`>>> Entering addUndesiredModelId(modelId=${modelId})`);
 				const models = this._getModels();
 				if (!models.includes(modelId)) {
+					_logger.debug(`addUndesiredModelId(modelId=${modelId}): models → ${models}`);
 					models.push(modelId);
 					await this._setModels(models);
 					this._onDidChange.fire();
+					_logger.debug(`<<< Exiting addUndesiredModelId(modelId=${modelId})`);
 				}
 			});
 		}
 
 		removeUndesiredModelId(modelId: string): Promise<void> {
 			return this._queue.schedule(async () => {
+			_logger.debug(`>>> Entering removeUndesiredModelId(modelId=${modelId})`);
 				const models = this._getModels();
 				const index = models.indexOf(modelId);
+				_logger.debug(`removeUndesiredModelId(modelId=${modelId}): models → ${models}`);
 				if (index !== -1) {
 					models.splice(index, 1);
 					await this._setModels(models);
 					this._onDidChange.fire();
+					_logger.debug(`<<< Exiting removeUndesiredModelId(modelId=${modelId})`);
 				}
 			});
 		}
 
 		private _getModels(): string[] {
+			_logger.debug('>>> Entering _getModels()');
+			_logger.debug('<<< Exiting _getModels()');
 			return this._vscodeExtensionContext.globalState.get<UndesiredModelsValue>(UNDESIRED_MODELS_KEY) ?? [];
 		}
 
 		private _setModels(models: string[]): Promise<void> {
 			return new Promise((resolve, reject) => {
+			_logger.debug(`>>> Entering _setModels(models=${models})`);
 				this._vscodeExtensionContext.globalState.update(UNDESIRED_MODELS_KEY, models).then(resolve, reject);
 			});
 		}

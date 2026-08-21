@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,8 @@ export interface ITerminalUriMetadata {
 export function parseTerminalUri(resource: URI): ITerminalIdentifier {
 	const [, workspaceId, instanceId] = resource.path.split('/');
 	if (!workspaceId || !Number.parseInt(instanceId)) {
+		consoleObservableLogger.debug(`>>> Entering parseTerminalUri(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting parseTerminalUri(resource=${resource})`);
 		throw new Error(`Could not parse terminal uri for resource ${resource}`);
 	}
 	return { workspaceId, instanceId: Number.parseInt(instanceId) };
@@ -24,6 +27,8 @@ export function parseTerminalUri(resource: URI): ITerminalIdentifier {
 export function getTerminalUri(workspaceId: string, instanceId: number, title?: string, commandId?: string): URI {
 	const params = new URLSearchParams();
 	if (commandId) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalUri(workspaceId=${workspaceId},instanceId=${instanceId},title=${title},commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting getTerminalUri(workspaceId=${workspaceId},instanceId=${instanceId},title=${title},commandId=${commandId})`);
 		params.set('command', commandId);
 	}
 	return URI.from({
@@ -47,8 +52,11 @@ export interface IPartialDragEvent {
 export function getTerminalResourcesFromDragEvent(event: IPartialDragEvent): URI[] | undefined {
 	const resources = event.dataTransfer?.getData(TerminalDataTransfers.Terminals);
 	if (resources) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalResourcesFromDragEvent(event=${event})`);
 		const json = JSON.parse(resources);
 		const result = [];
+		consoleObservableLogger.debug(`getTerminalResourcesFromDragEvent(event=${event}): json → ${json}`);
+		consoleObservableLogger.debug(`getTerminalResourcesFromDragEvent(event=${event}): result → ${result}`);
 		for (const entry of json) {
 			result.push(URI.parse(entry));
 		}

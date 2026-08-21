@@ -15,6 +15,7 @@ import { ITextModel } from '../../../../editor/common/model.js';
 import { ISingleEditOperation } from '../../../../editor/common/core/editOperation.js';
 import { ITextEditorModel } from '../../../../editor/common/services/resolverService.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ConfigurationDefaultValueSource, ConfigurationScope, Extensions, IConfigurationNode, IConfigurationRegistry, IRegisteredConfigurationPropertySchema, OVERRIDE_PROPERTY_REGEX } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -33,6 +34,8 @@ function isNullRange(range: IRange): boolean { return range.startLineNumber === 
  * remains as inline code (e.g. `` `settingId` ``). Useful for contexts that don't render markdown links.
  */
 export function fixSettingLinks(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering fixSettingLinks(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting fixSettingLinks(text=${text})`);
 	return text.replace(/`#([^#`]*)#`/g, (_, settingName) => `\`${settingName}\``);
 }
 

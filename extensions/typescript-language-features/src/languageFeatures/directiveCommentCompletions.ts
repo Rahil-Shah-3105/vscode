@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { DocumentSelector } from '../configuration/documentSelector';
 import { API } from '../tsServer/api';
 import { ITypeScriptServiceClient } from '../typescriptService';
@@ -66,6 +67,7 @@ class DirectiveCommentCompletionProvider implements vscode.CompletionItemProvide
 				return item;
 			});
 		}
+		logger.debug(`provideCompletionItems(document=${document},position=${position},_token=<redacted>): match → ${match}`);
 		return [];
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ interface INotebookAndEditorDelta {
 class NotebookAndEditorState {
 	static delta(before: NotebookAndEditorState | undefined, after: NotebookAndEditorState): INotebookAndEditorDelta {
 		if (!before) {
+			consoleObservableLogger.debug(`>>> Entering delta(before=${before},after=${after})`);
 			return {
 				addedDocuments: [...after.documents],
 				removedDocuments: [],
@@ -43,7 +45,9 @@ class NotebookAndEditorState {
 			};
 		}
 		const documentDelta = diffSets(before.documents, after.documents);
+		consoleObservableLogger.debug(`delta(before=${before},after=${after}): documentDelta → ${documentDelta}`);
 		const editorDelta = diffMaps(before.textEditors, after.textEditors);
+		consoleObservableLogger.debug(`delta(before=${before},after=${after}): editorDelta → ${editorDelta}`);
 
 		const newActiveEditor = before.activeEditor !== after.activeEditor ? after.activeEditor : undefined;
 		const visibleEditorDelta = diffMaps(before.visibleEditors, after.visibleEditors);
@@ -66,6 +70,7 @@ class NotebookAndEditorState {
 		readonly activeEditor: string | null | undefined,
 		readonly visibleEditors: Map<string, IActiveNotebookEditor>
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(documents=${documents},textEditors=${textEditors},activeEditor=${activeEditor},visibleEditors=${visibleEditors})`);
 		//
 	}
 }
@@ -102,6 +107,7 @@ export class MainThreadNotebooksAndEditors {
 		@IEditorGroupsService private readonly _editorGroupService: IEditorGroupsService,
 		@ILogService private readonly _logService: ILogService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},instantiationService=${instantiationService},_notebookService=${_notebookService},_notebookEditorService=${_notebookEditorService},_editorService=${_editorService},_editorGroupService=${_editorGroupService},_logService=${_logService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostNotebook);
 
 		this._mainThreadNotebooks = instantiationService.createInstance(MainThreadNotebookDocuments, extHostContext);
@@ -117,40 +123,51 @@ export class MainThreadNotebooksAndEditors {
 		this._notebookEditorService.onDidAddNotebookEditor(this._handleEditorAdd, this, this._disposables);
 		this._notebookEditorService.onDidRemoveNotebookEditor(this._handleEditorRemove, this, this._disposables);
 		this._updateState();
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},instantiationService=${instantiationService},_notebookService=${_notebookService},_notebookEditorService=${_notebookEditorService},_editorService=${_editorService},_editorGroupService=${_editorGroupService},_logService=${_logService})`);
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._mainThreadNotebooks.dispose();
 		this._mainThreadEditors.dispose();
 		this._disposables.dispose();
 		this._editorListeners.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _handleEditorAdd(editor: INotebookEditor): void {
+		consoleObservableLogger.debug(`>>> Entering _handleEditorAdd(editor=${editor})`);
 		this._editorListeners.set(editor.getId(), combinedDisposable(
 			editor.onDidChangeModel(() => this._updateState()),
 			editor.onDidFocusWidget(() => this._updateState(editor)),
 		));
 		this._updateState();
+		consoleObservableLogger.debug(`<<< Exiting _handleEditorAdd(editor=${editor})`);
 	}
 
 	private _handleEditorRemove(editor: INotebookEditor): void {
+		consoleObservableLogger.debug(`>>> Entering _handleEditorRemove(editor=${editor})`);
 		this._editorListeners.deleteAndDispose(editor.getId());
 		this._updateState();
+		consoleObservableLogger.debug(`<<< Exiting _handleEditorRemove(editor=${editor})`);
 	}
 
 	private _updateState(focusedEditor?: INotebookEditor): void {
 
 		const editors = new Map<string, IActiveNotebookEditor>();
+		consoleObservableLogger.debug(`_updateState(focusedEditor=${focusedEditor}): editors → ${editors}`);
 		const visibleEditorsMap = new Map<string, IActiveNotebookEditor>();
+		consoleObservableLogger.debug(`_updateState(focusedEditor=${focusedEditor}): visibleEditorsMap → ${visibleEditorsMap}`);
 
 		for (const editor of this._notebookEditorService.listNotebookEditors()) {
+			consoleObservableLogger.debug(`>>> Entering _updateState(focusedEditor=${focusedEditor})`);
 			if (editor.hasModel()) {
 				editors.set(editor.getId(), editor);
 			}
 		}
 
 		const activeNotebookEditor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
+		consoleObservableLogger.debug(`_updateState(focusedEditor=${focusedEditor}): activeNotebookEditor → ${activeNotebookEditor}`);
 		let activeEditor: string | null = null;
 		if (activeNotebookEditor) {
 			activeEditor = activeNotebookEditor.getId();
@@ -164,18 +181,23 @@ export class MainThreadNotebooksAndEditors {
 
 		for (const editorPane of this._editorService.visibleEditorPanes) {
 			const notebookEditor = getNotebookEditorFromEditorPane(editorPane);
+			consoleObservableLogger.debug(`_updateState(focusedEditor=${focusedEditor}): notebookEditor → ${notebookEditor}`);
 			if (notebookEditor?.hasModel() && editors.has(notebookEditor.getId())) {
 				visibleEditorsMap.set(notebookEditor.getId(), notebookEditor);
 			}
 		}
 
 		const newState = new NotebookAndEditorState(new Set(this._notebookService.listNotebookDocuments()), editors, activeEditor, visibleEditorsMap);
+		consoleObservableLogger.debug(`_updateState(focusedEditor=${focusedEditor}): newState → ${newState}`);
 		this._onDelta(NotebookAndEditorState.delta(this._currentState, newState));
 		this._currentState = newState;
+		consoleObservableLogger.debug(`_updateState(focusedEditor=${focusedEditor}): this._currentState → ${this._currentState}`);
 	}
 
 	private _onDelta(delta: INotebookAndEditorDelta): void {
 		if (MainThreadNotebooksAndEditors._isDeltaEmpty(delta)) {
+			consoleObservableLogger.debug(`>>> Entering _onDelta(delta=${delta})`);
+			consoleObservableLogger.debug(`<<< Exiting _onDelta(delta=${delta})`);
 			return;
 		}
 
@@ -200,6 +222,8 @@ export class MainThreadNotebooksAndEditors {
 
 	private static _isDeltaEmpty(delta: INotebookAndEditorDelta): boolean {
 		if (delta.addedDocuments !== undefined && delta.addedDocuments.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _isDeltaEmpty(delta=${delta})`);
+			consoleObservableLogger.debug(`<<< Exiting _isDeltaEmpty(delta=${delta})`);
 			return false;
 		}
 		if (delta.removedDocuments !== undefined && delta.removedDocuments.length > 0) {
@@ -221,6 +245,8 @@ export class MainThreadNotebooksAndEditors {
 	}
 
 	private static _asModelAddData(e: NotebookTextModel): INotebookModelAddedData {
+		consoleObservableLogger.debug(`>>> Entering _asModelAddData(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting _asModelAddData(e=${e})`);
 		return {
 			viewType: e.viewType,
 			uri: e.uri,
@@ -231,9 +257,11 @@ export class MainThreadNotebooksAndEditors {
 	}
 
 	private _asEditorAddData(add: IActiveNotebookEditor): INotebookEditorAddData {
+	consoleObservableLogger.debug(`>>> Entering _asEditorAddData(add=${add})`);
 
 		const pane = this._editorService.visibleEditorPanes.find(pane => getNotebookEditorFromEditorPane(pane) === add);
 
+		consoleObservableLogger.debug(`<<< Exiting _asEditorAddData(add=${add})`);
 		return {
 			id: add.getId(),
 			documentUri: add.textModel.uri,

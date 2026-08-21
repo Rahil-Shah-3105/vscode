@@ -14,6 +14,7 @@ import { ITelemetryService } from '../../../../../platform/telemetry/common/tele
 import { XtermAttributes, IXtermCore } from '../../../terminal/browser/xterm-private.js';
 import { IBeforeProcessDataEvent, ITerminalProcessManager, TERMINAL_CONFIG_SECTION } from '../../../terminal/common/terminal.js';
 import type { IBuffer, IBufferCell, IDisposable, ITerminalAddon, Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DEFAULT_LOCAL_ECHO_EXCLUDE, type ITerminalTypeAheadConfiguration } from '../common/terminalTypeAheadConfiguration.js';
 import { isNumber, type SingleOrMany } from '../../../../../base/common/types.js';
 
@@ -52,13 +53,17 @@ const enum StatsConstants {
 const PREDICTION_OMIT_RE = /^(\x1b\[(\??25[hl]|\??[0-9;]+n))+/;
 
 const core = (terminal: Terminal): IXtermCore => {
+	consoleObservableLogger.debug(`>>> Entering core(terminal=${terminal})`);
 	interface XtermWithCore extends Terminal {
 		_core: IXtermCore;
 	}
+	consoleObservableLogger.debug(`<<< Exiting core(terminal=${terminal})`);
 	return (terminal as XtermWithCore)._core;
 };
 const flushOutput = (terminal: Terminal) => {
+	consoleObservableLogger.debug(`>>> Entering flushOutput(terminal=${terminal})`);
 	// TODO: Flushing output is not possible anymore without async
+	consoleObservableLogger.debug(`<<< Exiting flushOutput(terminal=${terminal})`);
 };
 
 const enum CursorMoveDirection {
@@ -78,14 +83,19 @@ class Cursor implements ICoordinate {
 	private _baseY = 1;
 
 	get x() {
+		consoleObservableLogger.debug('>>> Entering x()');
+		consoleObservableLogger.debug('<<< Exiting x()');
 		return this._x;
 	}
 
 	get y() {
+		consoleObservableLogger.debug('>>> Entering y()');
 		return this._y;
 	}
 
 	get baseY() {
+		consoleObservableLogger.debug('>>> Entering baseY()');
+		consoleObservableLogger.debug('<<< Exiting baseY()');
 		return this._baseY;
 	}
 
@@ -98,52 +108,69 @@ class Cursor implements ICoordinate {
 		readonly cols: number,
 		private readonly _buffer: IBuffer
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(rows=${rows},cols=${cols},_buffer=${_buffer})`);
 		this._x = _buffer.cursorX;
 		this._y = _buffer.cursorY;
 		this._baseY = _buffer.baseY;
+		consoleObservableLogger.debug(`<<< Exiting constructor(inner=${inner})`);
+		consoleObservableLogger.debug(`constructor(rows=${rows},cols=${cols},_buffer=${_buffer}): this._baseY → ${this._baseY}`);
 	}
 
 	getLine() {
+		consoleObservableLogger.debug('>>> Entering getLine()');
+		consoleObservableLogger.debug('<<< Exiting getLine()');
 		return this._buffer.getLine(this._y + this._baseY);
 	}
 
 	getCell(loadInto?: IBufferCell) {
+		consoleObservableLogger.debug(`>>> Entering getCell(loadInto=${loadInto})`);
+		consoleObservableLogger.debug(`<<< Exiting getCell(loadInto=${loadInto})`);
 		return this.getLine()?.getCell(this._x, loadInto);
 	}
 
 	moveTo(coordinate: ICoordinate) {
+		consoleObservableLogger.debug(`>>> Entering moveTo(coordinate=${coordinate})`);
 		this._x = coordinate.x;
 		this._y = (coordinate.y + coordinate.baseY) - this._baseY;
 		return this.moveInstruction();
 	}
 
 	clone() {
+		consoleObservableLogger.debug('>>> Entering clone()');
 		const c = new Cursor(this.rows, this.cols, this._buffer);
 		c.moveTo(this);
+		consoleObservableLogger.debug(`clone(): c → ${c}`);
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return c;
 	}
 
 	move(x: number, y: number) {
+		consoleObservableLogger.debug(`>>> Entering move(x=${x},y=${y})`);
 		this._x = x;
 		this._y = y;
 		return this.moveInstruction();
 	}
 
 	shift(x: number = 0, y: number = 0) {
+		consoleObservableLogger.debug(`>>> Entering shift(x=${x},y=${y})`);
 		this._x += x;
 		this._y += y;
+		consoleObservableLogger.debug(`<<< Exiting shift(x=${x},y=${y})`);
 		return this.moveInstruction();
 	}
 
 	moveInstruction() {
+		consoleObservableLogger.debug('>>> Entering moveInstruction()');
 		if (this._y >= this.rows) {
 			this._baseY += this._y - (this.rows - 1);
 			this._y = this.rows - 1;
 		} else if (this._y < 0) {
+			consoleObservableLogger.debug(`moveInstruction(): this._y → ${this._y}`);
 			this._baseY -= this._y;
 			this._y = 0;
 		}
 
+		consoleObservableLogger.debug('<<< Exiting moveInstruction()');
 		return `${VT.Csi}${this._y + 1};${this._x + 1}H`;
 	}
 }
@@ -176,6 +203,7 @@ const moveToWordBoundary = (b: IBuffer, cursor: Cursor, direction: -1 | 1) => {
 	if (direction < 0) {
 		cursor.shift(1); // we want to place the cursor after the whitespace starting the word
 	}
+	consoleObservableLogger.debug(`<<< Exiting moveToWordBoundary(b=${b},cursor=${cursor},direction=${direction})`);
 };
 
 const enum MatchResult {
@@ -234,14 +262,20 @@ class StringReader {
 	index = 0;
 
 	get remaining() {
+		consoleObservableLogger.debug('>>> Entering remaining()');
+		consoleObservableLogger.debug('<<< Exiting remaining()');
 		return this._input.length - this.index;
 	}
 
 	get eof() {
+		consoleObservableLogger.debug('>>> Entering eof()');
+		consoleObservableLogger.debug('<<< Exiting eof()');
 		return this.index === this._input.length;
 	}
 
 	get rest() {
+		consoleObservableLogger.debug('>>> Entering rest()');
+		consoleObservableLogger.debug('<<< Exiting rest()');
 		return this._input.slice(this.index);
 	}
 
@@ -253,11 +287,13 @@ class StringReader {
 	 * Advances the reader and returns the character if it matches.
 	 */
 	eatChar(char: string) {
+		consoleObservableLogger.debug(`>>> Entering eatChar(char=${char})`);
 		if (this._input[this.index] !== char) {
 			return;
 		}
 
 		this.index++;
+		consoleObservableLogger.debug(`<<< Exiting eatChar(char=${char})`);
 		return char;
 	}
 
@@ -265,11 +301,13 @@ class StringReader {
 	 * Advances the reader and returns the string if it matches.
 	 */
 	eatStr(substr: string) {
+		consoleObservableLogger.debug(`>>> Entering eatStr(substr=${substr})`);
 		if (this._input.slice(this.index, substr.length) !== substr) {
 			return;
 		}
 
 		this.index += substr.length;
+		consoleObservableLogger.debug(`<<< Exiting eatStr(substr=${substr})`);
 		return substr;
 	}
 
@@ -281,13 +319,16 @@ class StringReader {
 	eatGradually(substr: string): MatchResult {
 		const prevIndex = this.index;
 		for (let i = 0; i < substr.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering eatGradually(substr=${substr})`);
 			if (i > 0 && this.eof) {
 				return MatchResult.Buffer;
 			}
 
 			if (!this.eatChar(substr[i])) {
 				this.index = prevIndex;
+				consoleObservableLogger.debug(`eatGradually(substr=${substr}): this.index → ${this.index}`);
 				return MatchResult.Failure;
+			consoleObservableLogger.debug(`<<< Exiting eatGradually(substr=${substr})`);
 			}
 		}
 
@@ -298,12 +339,15 @@ class StringReader {
 	 * Advances the reader and returns the regex if it matches.
 	 */
 	eatRe(re: RegExp) {
+		consoleObservableLogger.debug(`>>> Entering eatRe(re=${re})`);
 		const match = re.exec(this._input.slice(this.index));
 		if (!match) {
+			consoleObservableLogger.debug(`eatRe(re=${re}): match → ${match}`);
 			return;
 		}
 
 		this.index += match[0].length;
+		consoleObservableLogger.debug(`<<< Exiting eatRe(re=${re})`);
 		return match;
 	}
 
@@ -311,12 +355,15 @@ class StringReader {
 	 * Advances the reader and returns the character if the code matches.
 	 */
 	eatCharCode(min = 0, max = min + 1) {
+		consoleObservableLogger.debug(`>>> Entering eatCharCode(min=${min},max=${max})`);
 		const code = this._input.charCodeAt(this.index);
 		if (code < min || code >= max) {
+			consoleObservableLogger.debug(`eatCharCode(min=${min},max=${max}): code → ${code}`);
 			return undefined;
 		}
 
 		this.index++;
+		consoleObservableLogger.debug(`<<< Exiting eatCharCode(min=${min},max=${max})`);
 		return code;
 	}
 }
@@ -329,18 +376,26 @@ class HardBoundary implements IPrediction {
 	readonly clearAfterTimeout = false;
 
 	apply() {
+		consoleObservableLogger.debug('>>> Entering apply()');
+		consoleObservableLogger.debug(`apply(_=${_},cursor=${cursor}): this._prevPosition → ${this._prevPosition}`);
 		return '';
 	}
 
 	rollback() {
+		consoleObservableLogger.debug('>>> Entering rollback()');
+		consoleObservableLogger.debug('<<< Exiting rollback()');
 		return '';
 	}
 
 	rollForwards() {
+		consoleObservableLogger.debug('>>> Entering rollForwards()');
+		consoleObservableLogger.debug('<<< Exiting rollForwards()');
 		return '';
 	}
 
 	matches() {
+		consoleObservableLogger.debug('>>> Entering matches()');
+		consoleObservableLogger.debug('<<< Exiting matches()');
 		return MatchResult.Failure;
 	}
 }
@@ -655,6 +710,7 @@ export class PredictionStats extends Disposable {
 	 * Gets the percent (0-1) of predictions that were accurate.
 	 */
 	get accuracy() {
+		consoleObservableLogger.debug('>>> Entering accuracy()');
 		let correctCount = 0;
 		for (const [, correct] of this._stats) {
 			if (correct) {
@@ -662,6 +718,7 @@ export class PredictionStats extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting accuracy()');
 		return correctCount / (this._stats.length || 1);
 	}
 
@@ -669,6 +726,8 @@ export class PredictionStats extends Disposable {
 	 * Gets the number of recorded stats.
 	 */
 	get sampleSize() {
+		consoleObservableLogger.debug('>>> Entering sampleSize()');
+		consoleObservableLogger.debug('<<< Exiting sampleSize()');
 		return this._stats.length;
 	}
 
@@ -676,8 +735,10 @@ export class PredictionStats extends Disposable {
 	 * Gets latency stats of successful predictions.
 	 */
 	get latency() {
+		consoleObservableLogger.debug('>>> Entering latency()');
 		const latencies = this._stats.filter(([, correct]) => correct).map(([s]) => s).sort();
 
+		consoleObservableLogger.debug('<<< Exiting latency()');
 		return {
 			count: latencies.length,
 			min: latencies[0],
@@ -690,13 +751,16 @@ export class PredictionStats extends Disposable {
 	 * Gets the maximum observed latency.
 	 */
 	get maxLatency() {
+		consoleObservableLogger.debug('>>> Entering maxLatency()');
 		let max = -Infinity;
 		for (const [latency, correct] of this._stats) {
+			consoleObservableLogger.debug(`maxLatency(): max → ${max}`);
 			if (correct) {
 				max = Math.max(latency, max);
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting maxLatency()');
 		return max;
 	}
 
@@ -708,8 +772,10 @@ export class PredictionStats extends Disposable {
 	}
 
 	private _pushStat(correct: boolean, prediction: IPrediction) {
+		consoleObservableLogger.debug(`>>> Entering _pushStat(correct=${correct},prediction=${prediction})`);
 		const started = this._addedAtTime.get(prediction)!;
 		this._stats[this._index] = [Date.now() - started, correct];
+		consoleObservableLogger.debug(`_pushStat(correct=${correct},prediction=${prediction}): started → ${started}`);
 		this._index = (this._index + 1) % StatsConstants.StatsBufferSize;
 		this._changeEmitter.fire();
 	}
@@ -768,20 +834,27 @@ export class PredictionTimeline extends Disposable {
 	readonly onPredictionSucceeded = this._succeededEmitter.event;
 
 	private get _currentGenerationPredictions() {
+		consoleObservableLogger.debug('>>> Entering _currentGenerationPredictions()');
+		consoleObservableLogger.debug('<<< Exiting _currentGenerationPredictions()');
 		return this._expected.filter(({ gen }) => gen === this._expected[0].gen).map(({ p }) => p);
 	}
 
 	get isShowingPredictions() {
+		consoleObservableLogger.debug('>>> Entering isShowingPredictions()');
+		consoleObservableLogger.debug('<<< Exiting isShowingPredictions()');
 		return this._showPredictions;
 	}
 
 	get length() {
+		consoleObservableLogger.debug('>>> Entering length()');
+		consoleObservableLogger.debug('<<< Exiting length()');
 		return this._expected.length;
 	}
 
 	constructor(readonly terminal: Terminal, private readonly _style: TypeAheadStyle) { super(); }
 
 	setShowPredictions(show: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setShowPredictions(show=${show})`);
 		if (show === this._showPredictions) {
 			return;
 		}
@@ -789,6 +862,7 @@ export class PredictionTimeline extends Disposable {
 		// console.log('set predictions:', show);
 		this._showPredictions = show;
 
+		consoleObservableLogger.debug(`setShowPredictions(show=${show}): this._showPredictions → ${this._showPredictions}`);
 		const buffer = this._getActiveBuffer();
 		if (!buffer) {
 			return;
@@ -802,19 +876,23 @@ export class PredictionTimeline extends Disposable {
 		} else {
 			this.terminal.write(toApply.reverse().map(p => p.rollback(this.physicalCursor(buffer))).join(''));
 		}
+		consoleObservableLogger.debug(`<<< Exiting setShowPredictions(show=${show})`);
 	}
 
 	/**
 	 * Undoes any predictions written and resets expectations.
 	 */
 	undoAllPredictions() {
+		consoleObservableLogger.debug('>>> Entering undoAllPredictions()');
 		const buffer = this._getActiveBuffer();
 		if (this._showPredictions && buffer) {
+			consoleObservableLogger.debug(`undoAllPredictions(): buffer → ${buffer}`);
 			this.terminal.write(this._currentGenerationPredictions.reverse()
 				.map(p => p.rollback(this.physicalCursor(buffer))).join(''));
 		}
 
 		this._expected = [];
+		consoleObservableLogger.debug(`undoAllPredictions(): this._expected → ${this._expected}`);
 	}
 
 	/**
@@ -823,16 +901,20 @@ export class PredictionTimeline extends Disposable {
 	beforeServerInput(input: string): string {
 		const originalInput = input;
 		if (this._inputBuffer) {
+			consoleObservableLogger.debug(`>>> Entering beforeServerInput(input=${input})`);
 			input = this._inputBuffer + input;
+			consoleObservableLogger.debug(`<<< Exiting beforeServerInput(input=${input})`);
 			this._inputBuffer = undefined;
 		}
 
+		consoleObservableLogger.debug(`beforeServerInput(input=${input}): this._inputBuffer → ${this._inputBuffer}`);
 		if (!this._expected.length) {
 			this._clearPredictionState();
 			return input;
 		}
 
 		const buffer = this._getActiveBuffer();
+		consoleObservableLogger.debug(`beforeServerInput(input=${input}): buffer → ${buffer}`);
 		if (!buffer) {
 			this._clearPredictionState();
 			return input;
@@ -841,11 +923,15 @@ export class PredictionTimeline extends Disposable {
 		let output = '';
 
 		const reader = new StringReader(input);
+		consoleObservableLogger.debug(`beforeServerInput(input=${input}): reader → ${reader}`);
 		const startingGen = this._expected[0].gen;
 		const emitPredictionOmitted = () => {
+			consoleObservableLogger.debug('>>> Entering emitPredictionOmitted()');
 			const omit = reader.eatRe(PREDICTION_OMIT_RE);
 			if (omit) {
+				consoleObservableLogger.debug(`emitPredictionOmitted(): omit → ${omit}`);
 				output += omit[0];
+				consoleObservableLogger.debug('<<< Exiting emitPredictionOmitted()');
 			}
 		};
 
@@ -854,6 +940,7 @@ export class PredictionTimeline extends Disposable {
 
 			const { p: prediction, gen } = this._expected[0];
 			const cursor = this.physicalCursor(buffer);
+			consoleObservableLogger.debug(`beforeServerInput(input=${input}): cursor → ${cursor}`);
 			const beforeTestReaderIndex = reader.index;
 			switch (prediction.matches(reader, this._lookBehind)) {
 				case MatchResult.Success: {
@@ -873,12 +960,14 @@ export class PredictionTimeline extends Disposable {
 					break;
 				}
 				case MatchResult.Buffer:
+					consoleObservableLogger.debug(`beforeServerInput(input=${input}): this._lookBehind → ${this._lookBehind}`);
 					// on a buffer, store the remaining data and completely read data
 					// to be output as normal.
 					this._inputBuffer = input.slice(beforeTestReaderIndex);
 					reader.index = input.length;
 					break ReadLoop;
 				case MatchResult.Failure: {
+					consoleObservableLogger.debug(`beforeServerInput(input=${input}): reader.index → ${reader.index}`);
 					// on a failure, roll back all remaining items in this generation
 					// and clear predictions, since they are no longer valid
 					const rollback = this._expected.filter(p => p.gen === startingGen).reverse();
@@ -933,6 +1022,7 @@ export class PredictionTimeline extends Disposable {
 		// prevent cursor flickering while typing
 		output = VT.HideCursor + output + VT.ShowCursor;
 
+		consoleObservableLogger.debug(`beforeServerInput(input=${input}): output → ${output}`);
 		return output;
 	}
 
@@ -941,15 +1031,18 @@ export class PredictionTimeline extends Disposable {
 	 * the pty gives us something we don't recognize.
 	 */
 	private _clearPredictionState() {
+		consoleObservableLogger.debug('>>> Entering _clearPredictionState()');
 		this._expected = [];
 		this.clearCursor();
 		this._lookBehind = undefined;
+		consoleObservableLogger.debug(`_clearPredictionState(): this._expected → ${this._expected}`);
 	}
 
 	/**
 	 * Appends a typeahead prediction.
 	 */
 	addPrediction(buffer: IBuffer, prediction: IPrediction) {
+		consoleObservableLogger.debug(`>>> Entering addPrediction(buffer=${buffer},prediction=${prediction})`);
 		this._expected.push({ gen: this._currentGen, p: prediction });
 		this._addedEmitter.fire(prediction);
 
@@ -959,9 +1052,11 @@ export class PredictionTimeline extends Disposable {
 		}
 
 		const text = prediction.apply(buffer, this.physicalCursor(buffer));
+		consoleObservableLogger.debug(`addPrediction(buffer=${buffer},prediction=${prediction}): text → ${text}`);
 		this._tenativeCursor = undefined; // next read will get or clone the physical cursor
 
 		if (this._showPredictions && text) {
+			consoleObservableLogger.debug(`addPrediction(buffer=${buffer},prediction=${prediction}): this._tenativeCursor → ${this._tenativeCursor}`);
 			if (prediction.affectsStyle) {
 				this._style.expectIncomingStyle();
 			}
@@ -969,6 +1064,7 @@ export class PredictionTimeline extends Disposable {
 			this.terminal.write(text);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting addPrediction(buffer=${buffer},prediction=${prediction})`);
 		return true;
 	}
 
@@ -980,8 +1076,10 @@ export class PredictionTimeline extends Disposable {
 	addBoundary(): void;
 	addBoundary(buffer: IBuffer, prediction: IPrediction): boolean;
 	addBoundary(buffer?: IBuffer, prediction?: IPrediction) {
+		consoleObservableLogger.debug(`>>> Entering addBoundary(buffer=${buffer},prediction=${prediction})`);
 		let applied = false;
 		if (buffer && prediction) {
+			consoleObservableLogger.debug(`addBoundary(buffer=${buffer},prediction=${prediction}): applied → ${applied}`);
 			// We apply the prediction so that it's matched against, but wrapped
 			// in a tentativeboundary so that it doesn't affect the physical cursor.
 			// Then we apply it specifically to the tentative cursor.
@@ -989,6 +1087,7 @@ export class PredictionTimeline extends Disposable {
 			prediction.apply(buffer, this.tentativeCursor(buffer));
 		}
 		this._currentGen++;
+		consoleObservableLogger.debug(`<<< Exiting addBoundary(buffer=${buffer},prediction=${prediction})`);
 		return applied;
 	}
 
@@ -996,6 +1095,8 @@ export class PredictionTimeline extends Disposable {
 	 * Peeks the last prediction written.
 	 */
 	peekEnd(): IPrediction | undefined {
+		consoleObservableLogger.debug('>>> Entering peekEnd()');
+		consoleObservableLogger.debug('<<< Exiting peekEnd()');
 		return this._expected[this._expected.length - 1]?.p;
 	}
 
@@ -1003,6 +1104,8 @@ export class PredictionTimeline extends Disposable {
 	 * Peeks the first pending prediction.
 	 */
 	peekStart(): IPrediction | undefined {
+		consoleObservableLogger.debug('>>> Entering peekStart()');
+		consoleObservableLogger.debug('<<< Exiting peekStart()');
 		return this._expected[0]?.p;
 	}
 
@@ -1010,6 +1113,7 @@ export class PredictionTimeline extends Disposable {
 	 * Current position of the cursor in the terminal.
 	 */
 	physicalCursor(buffer: IBuffer) {
+		consoleObservableLogger.debug(`>>> Entering physicalCursor(buffer=${buffer})`);
 		if (!this._physicalCursor) {
 			if (this._showPredictions) {
 				flushOutput(this.terminal);
@@ -1017,6 +1121,7 @@ export class PredictionTimeline extends Disposable {
 			this._physicalCursor = new Cursor(this.terminal.rows, this.terminal.cols, buffer);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting physicalCursor(buffer=${buffer})`);
 		return this._physicalCursor;
 	}
 
@@ -1025,20 +1130,26 @@ export class PredictionTimeline extends Disposable {
 	 * so far turn out to be successfully predicted.
 	 */
 	tentativeCursor(buffer: IBuffer) {
+		consoleObservableLogger.debug(`>>> Entering tentativeCursor(buffer=${buffer})`);
 		if (!this._tenativeCursor) {
 			this._tenativeCursor = this.physicalCursor(buffer).clone();
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting tentativeCursor(buffer=${buffer})`);
 		return this._tenativeCursor;
 	}
 
 	clearCursor() {
+		consoleObservableLogger.debug('>>> Entering clearCursor()');
 		this._physicalCursor = undefined;
 		this._tenativeCursor = undefined;
+		consoleObservableLogger.debug(`clearCursor(): this._tenativeCursor → ${this._tenativeCursor}`);
 	}
 
 	private _getActiveBuffer() {
+		consoleObservableLogger.debug('>>> Entering _getActiveBuffer()');
 		const buffer = this.terminal.buffer.active;
+		consoleObservableLogger.debug('<<< Exiting _getActiveBuffer()');
 		return buffer.type === 'normal' ? buffer : undefined;
 	}
 }
@@ -1047,6 +1158,7 @@ export class PredictionTimeline extends Disposable {
  * Gets the escape sequence args to restore state/appearance in the cell.
  */
 const attributesToArgs = (cell: XtermAttributes) => {
+	consoleObservableLogger.debug(`>>> Entering attributesToArgs(cell=${cell})`);
 	if (cell.isAttributeDefault()) { return [0]; }
 
 	const args = [];
@@ -1066,6 +1178,7 @@ const attributesToArgs = (cell: XtermAttributes) => {
 	if (cell.isBgPalette()) { args.push(48, 5, cell.getBgColor()); }
 	if (cell.isBgDefault()) { args.push(49); }
 
+	consoleObservableLogger.debug(`<<< Exiting attributesToArgs(cell=${cell})`);
 	return args;
 };
 
@@ -1125,6 +1238,8 @@ const getColorWidth = (params: SingleOrMany<number>[], pos: number) => {
 
 class TypeAheadStyle implements IDisposable {
 	private static _compileArgs(args: ReadonlyArray<number>) {
+		consoleObservableLogger.debug(`>>> Entering _compileArgs(args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting _compileArgs(args=${args})`);
 		return `${VT.Csi}${args.join(';')}m`;
 	}
 
@@ -1150,17 +1265,21 @@ class TypeAheadStyle implements IDisposable {
 	 * for it coming in.
 	 */
 	expectIncomingStyle(n = 1) {
+		consoleObservableLogger.debug(`>>> Entering expectIncomingStyle(n=${n})`);
 		this._expectedIncomingStyles += n * 2;
+		consoleObservableLogger.debug(`<<< Exiting expectIncomingStyle(n=${n})`);
 	}
 
 	/**
 	 * Starts tracking for CSI changes in the terminal.
 	 */
 	startTracking() {
+		consoleObservableLogger.debug('>>> Entering startTracking()');
 		this._expectedIncomingStyles = 0;
 		this._onDidWriteSGR(attributesToArgs(core(this._terminal)._inputHandler._curAttrData));
 		this._csiHandler = this._terminal.parser.registerCsiHandler({ final: 'm' }, args => {
 			this._onDidWriteSGR(args);
+		consoleObservableLogger.debug(`startTracking(): this._expectedIncomingStyles → ${this._expectedIncomingStyles}`);
 			return false;
 		});
 	}
@@ -1170,26 +1289,34 @@ class TypeAheadStyle implements IDisposable {
 	 */
 	@debounce(2000)
 	debounceStopTracking() {
+		consoleObservableLogger.debug('>>> Entering debounceStopTracking()');
 		this._stopTracking();
+		consoleObservableLogger.debug('<<< Exiting debounceStopTracking()');
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._stopTracking();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _stopTracking() {
+		consoleObservableLogger.debug('>>> Entering _stopTracking()');
 		this._csiHandler?.dispose();
 		this._csiHandler = undefined;
+		consoleObservableLogger.debug(`_stopTracking(): this._csiHandler → ${this._csiHandler}`);
 	}
 
 	private _onDidWriteSGR(args: SingleOrMany<number>[]) {
+		consoleObservableLogger.debug(`>>> Entering _onDidWriteSGR(args=${args})`);
 		const originalUndo = this._undoArgs;
 		for (let i = 0; i < args.length;) {
 			const px = args[i];
 			const p = isNumber(px) ? px : px[0];
+			consoleObservableLogger.debug(`_onDidWriteSGR(args=${args}): p → ${p}`);
 
 			if (this._expectedIncomingStyles) {
 				if (arrayHasPrefixAt(args, i, this._undoArgs)) {
@@ -1208,8 +1335,10 @@ class TypeAheadStyle implements IDisposable {
 			switch (this._applyArgs[0]) {
 				case 1:
 					if (p === 2) {
+						consoleObservableLogger.debug(`_onDidWriteSGR(args=${args}): width → ${width}`);
 						this._undoArgs = [22, 2];
 					} else if (p === 22 || p === 0) {
+						consoleObservableLogger.debug(`_onDidWriteSGR(args=${args}): this._undoArgs → ${this._undoArgs}`);
 						this._undoArgs = [22];
 					}
 					break;
@@ -1234,6 +1363,7 @@ class TypeAheadStyle implements IDisposable {
 						this._undoArgs = this._originalUndoArgs;
 					}
 				// no-op
+				consoleObservableLogger.debug(`<<< Exiting getColorWidth(params=${params},pos=${pos})`);
 			}
 
 			i += width;
@@ -1241,6 +1371,7 @@ class TypeAheadStyle implements IDisposable {
 
 		if (originalUndo !== this._undoArgs) {
 			this.undo = TypeAheadStyle._compileArgs(this._undoArgs);
+			consoleObservableLogger.debug(`<<< Exiting _onDidWriteSGR(args=${args})`);
 		}
 	}
 
@@ -1248,14 +1379,18 @@ class TypeAheadStyle implements IDisposable {
 	 * Updates the current typeahead style.
 	 */
 	onUpdate(style: ITerminalTypeAheadConfiguration['localEchoStyle']) {
+		consoleObservableLogger.debug(`>>> Entering onUpdate(style=${style})`);
 		const { applyArgs, undoArgs } = this._getArgs(style);
 		this._applyArgs = applyArgs;
 		this._undoArgs = this._originalUndoArgs = undoArgs;
+		consoleObservableLogger.debug(`onUpdate(style=${style}): this._applyArgs → ${this._applyArgs}`);
 		this.apply = TypeAheadStyle._compileArgs(this._applyArgs);
 		this.undo = TypeAheadStyle._compileArgs(this._undoArgs);
+		consoleObservableLogger.debug(`onUpdate(style=${style}): this._undoArgs → ${this._undoArgs}`);
 	}
 
 	private _getArgs(style: ITerminalTypeAheadConfiguration['localEchoStyle']) {
+		consoleObservableLogger.debug(`>>> Entering _getArgs(style=${style})`);
 		switch (style) {
 			case 'bold':
 				return { applyArgs: [1], undoArgs: [22] };
@@ -1272,10 +1407,12 @@ class TypeAheadStyle implements IDisposable {
 				try {
 					color = Color.fromHex(style);
 				} catch {
+					consoleObservableLogger.error(`Exception in _getArgs(style=${style}): (no error binding)`);
 					color = new Color(new RGBA(255, 0, 0, 1));
 				}
 
 				const { r, g, b } = color.rgba;
+				consoleObservableLogger.debug(`<<< Exiting _getArgs(style=${style})`);
 				return { applyArgs: [38, 2, r, g, b], undoArgs: [39] };
 			}
 		}
@@ -1321,17 +1458,23 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 
 	activate(terminal: Terminal): void {
 		const style = this._typeaheadStyle = this._register(new TypeAheadStyle(this._configurationService.getValue<ITerminalTypeAheadConfiguration>(TERMINAL_CONFIG_SECTION).localEchoStyle, terminal));
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): style → ${style}`);
 		const timeline = this._timeline = this._register(new PredictionTimeline(terminal, this._typeaheadStyle));
 		const stats = this.stats = this._register(new PredictionStats(this._timeline));
 
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): stats → ${stats}`);
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): timeline → ${timeline}`);
 		timeline.setShowPredictions(this._typeaheadThreshold === 0);
 		this._register(terminal.onData(e => this._onUserData(e)));
 		this._register(terminal.onTitleChange(title => {
+			consoleObservableLogger.debug(`>>> Entering activate(terminal=${terminal})`);
 			this._terminalTitle = title;
+			consoleObservableLogger.debug(`<<< Exiting activate(terminal=${terminal})`);
 			this._reevaluatePredictorState(stats, timeline);
 		}));
 		this._register(terminal.onResize(() => {
 			timeline.setShowPredictions(false);
+			consoleObservableLogger.debug(`activate(terminal=${terminal}): this._terminalTitle → ${this._terminalTitle}`);
 			timeline.clearCursor();
 			this._reevaluatePredictorState(stats, timeline);
 		}));
@@ -1370,10 +1513,13 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 	}
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
+		consoleObservableLogger.debug(`reset(): this._lastRow → ${this._lastRow}`);
 		this._lastRow = undefined;
 	}
 
 	private _deferClearingPredictions() {
+		consoleObservableLogger.debug('>>> Entering _deferClearingPredictions()');
 		if (!this.stats || !this._timeline) {
 			return;
 		}
@@ -1387,6 +1533,7 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 		this._clearPredictionDebounce = disposableTimeout(
 			() => {
 				this._timeline?.undoAllPredictions();
+				consoleObservableLogger.debug(`_deferClearingPredictions(): this._clearPredictionDebounce → ${this._clearPredictionDebounce}`);
 				if (this._lastRow?.charState === CharPredictState.HasPendingChar) {
 					this._lastRow.charState = CharPredictState.Unknown;
 				}
@@ -1394,6 +1541,7 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 			Math.max(500, this.stats.maxLatency * 3 / 2),
 			this._store
 		);
+		consoleObservableLogger.debug('<<< Exiting _deferClearingPredictions()');
 	}
 
 	/**
@@ -1405,10 +1553,13 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 	 */
 	@debounce(100)
 	protected _reevaluatePredictorState(stats: PredictionStats, timeline: PredictionTimeline) {
+		consoleObservableLogger.debug(`>>> Entering _reevaluatePredictorState(stats=${stats},timeline=${timeline})`);
 		this._reevaluatePredictorStateNow(stats, timeline);
+		consoleObservableLogger.debug(`<<< Exiting _reevaluatePredictorState(stats=${stats},timeline=${timeline})`);
 	}
 
 	protected _reevaluatePredictorStateNow(stats: PredictionStats, timeline: PredictionTimeline) {
+		consoleObservableLogger.debug(`>>> Entering _reevaluatePredictorStateNow(stats=${stats},timeline=${timeline})`);
 		if (this._excludeProgramRe.test(this._terminalTitle)) {
 			timeline.setShowPredictions(false);
 		} else if (this._typeaheadThreshold < 0) {
@@ -1421,11 +1572,13 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 				timeline.setShowPredictions(true);
 			} else if (latency < this._typeaheadThreshold / StatsConstants.StatsToggleOffThreshold) {
 				timeline.setShowPredictions(false);
+				consoleObservableLogger.debug(`<<< Exiting _reevaluatePredictorStateNow(stats=${stats},timeline=${timeline})`);
 			}
 		}
 	}
 
 	private _sendLatencyStats(stats: PredictionStats) {
+		consoleObservableLogger.debug(`>>> Entering _sendLatencyStats(stats=${stats})`);
 		/* __GDPR__
 			"terminalLatencyStats" : {
 				"owner": "anthonykim1",
@@ -1440,10 +1593,12 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 			...stats.latency,
 			predictionAccuracy: stats.accuracy,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _sendLatencyStats(stats=${stats})`);
 	}
 
 	private _onUserData(data: string): void {
 		if (this._timeline?.terminal.buffer.active.type !== 'normal') {
+			consoleObservableLogger.debug(`>>> Entering _onUserData(data=${data})`);
 			return;
 		}
 
@@ -1467,6 +1622,7 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 		if (actualY !== this._lastRow?.y) {
 			this._lastRow = { y: actualY, startingX: buffer.cursorX, endingX: buffer.cursorX, charState: CharPredictState.Unknown };
 		} else {
+			consoleObservableLogger.debug(`_onUserData(data=${data}): this._lastRow → ${this._lastRow}`);
 			this._lastRow.startingX = Math.min(this._lastRow.startingX, buffer.cursorX);
 			this._lastRow.endingX = Math.max(this._lastRow.endingX, this._timeline.physicalCursor(buffer).x);
 		}
@@ -1484,8 +1640,10 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 		/** @see https://github.com/xtermjs/xterm.js/blob/1913e9512c048e3cf56bb5f5df51bfff6899c184/src/common/input/Keyboard.ts */
 		const reader = new StringReader(data);
 		while (reader.remaining > 0) {
+			consoleObservableLogger.debug(`addRightNavigating(p=${p}): reader → ${reader}`);
 			if (reader.eatCharCode(127)) { // backspace
 				const previous = this._timeline.peekEnd();
+				consoleObservableLogger.debug(`addRightNavigating(p=${p}): previous → ${previous}`);
 				if (previous && previous instanceof CharacterPrediction) {
 					this._timeline.addBoundary();
 				}
@@ -1510,6 +1668,7 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 			if (reader.eatCharCode(32, 126)) { // alphanum
 				const char = data[reader.index - 1];
 				const prediction = new CharacterPrediction(this._typeaheadStyle!, char);
+				consoleObservableLogger.debug(`addRightNavigating(p=${p}): prediction → ${prediction}`);
 				if (this._lastRow.charState === CharPredictState.Unknown) {
 					this._timeline.addBoundary(buffer, prediction);
 					this._lastRow.charState = CharPredictState.HasPendingChar;
@@ -1524,9 +1683,11 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 			}
 
 			const cursorMv = reader.eatRe(CSI_MOVE_RE);
+			consoleObservableLogger.debug(`addRightNavigating(p=${p}): cursorMv → ${cursorMv}`);
 			if (cursorMv) {
 				const direction = cursorMv[3] as CursorMoveDirection;
 				const p = new CursorMovePrediction(direction, !!cursorMv[2], Number(cursorMv[1]) || 1);
+				consoleObservableLogger.debug(`addRightNavigating(p=${p}): p → ${p}`);
 				if (direction === CursorMoveDirection.Back) {
 					addLeftNavigating(p);
 				} else {
@@ -1563,6 +1724,8 @@ export class TypeAheadAddon extends Disposable implements ITerminalAddon {
 
 	private _onBeforeProcessData(event: IBeforeProcessDataEvent): void {
 		if (!this._timeline) {
+			consoleObservableLogger.debug(`>>> Entering _onBeforeProcessData(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting _onBeforeProcessData(event=${event})`);
 			return;
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ export class MarkerDecorationsService extends Disposable implements IMarkerDecor
 		@IMarkerService private readonly _markerService: IMarkerService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(modelService=${modelService},_markerService=${_markerService})`);
 		modelService.getModels().forEach(model => this._onModelAdded(model));
 		this._register(modelService.onModelAdded(this._onModelAdded, this));
 		this._register(modelService.onModelRemoved(this._onModelRemoved, this));
@@ -44,18 +46,26 @@ export class MarkerDecorationsService extends Disposable implements IMarkerDecor
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._markerDecorations.forEach(value => value.dispose());
 		this._markerDecorations.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	getMarker(uri: URI, decoration: IModelDecoration): IMarker | null {
+		consoleObservableLogger.debug(`>>> Entering getMarker(uri=${uri},decoration=${decoration})`);
 		const markerDecorations = this._markerDecorations.get(uri);
+		consoleObservableLogger.debug(`getMarker(uri=${uri},decoration=${decoration}): markerDecorations → ${markerDecorations}`);
+		consoleObservableLogger.debug(`<<< Exiting getMarker(uri=${uri},decoration=${decoration})`);
+		consoleObservableLogger.debug(`<<< Exiting getMarker(decoration=${decoration})`);
 		return markerDecorations ? (markerDecorations.getMarker(decoration) || null) : null;
 	}
 
 	getLiveMarkers(uri: URI): [Range, IMarker][] {
+		consoleObservableLogger.debug(`>>> Entering getLiveMarkers(uri=${uri})`);
 		const markerDecorations = this._markerDecorations.get(uri);
+		consoleObservableLogger.debug(`getLiveMarkers(uri=${uri}): markerDecorations → ${markerDecorations}`);
 		return markerDecorations ? markerDecorations.getMarkers() : [];
 	}
 
@@ -63,7 +73,9 @@ export class MarkerDecorationsService extends Disposable implements IMarkerDecor
 
 		let suppressedRanges = this._suppressedRanges.get(uri);
 		if (!suppressedRanges) {
+			consoleObservableLogger.debug(`>>> Entering addMarkerSuppression(uri=${uri},range=${range})`);
 			suppressedRanges = new Set<Range>();
+			consoleObservableLogger.debug(`<<< Exiting addMarkerSuppression(uri=${uri},range=${range})`);
 			this._suppressedRanges.set(uri, suppressedRanges);
 		}
 		suppressedRanges.add(range);
@@ -71,6 +83,7 @@ export class MarkerDecorationsService extends Disposable implements IMarkerDecor
 
 		return toDisposable(() => {
 			const suppressedRanges = this._suppressedRanges.get(uri);
+			consoleObservableLogger.debug(`addMarkerSuppression(uri=${uri},range=${range}): suppressedRanges → ${suppressedRanges}`);
 			if (suppressedRanges) {
 				suppressedRanges.delete(range);
 				if (suppressedRanges.size === 0) {
@@ -83,23 +96,32 @@ export class MarkerDecorationsService extends Disposable implements IMarkerDecor
 
 	private _handleMarkerChange(changedResources: readonly URI[]): void {
 		changedResources.forEach((resource) => {
+			consoleObservableLogger.debug(`>>> Entering _handleMarkerChange(changedResources=${changedResources})`);
 			const markerDecorations = this._markerDecorations.get(resource);
 			if (markerDecorations) {
+				consoleObservableLogger.debug(`_handleMarkerChange(changedResources=${changedResources}): markerDecorations → ${markerDecorations}`);
 				this._updateDecorations(markerDecorations);
+				consoleObservableLogger.debug(`<<< Exiting _handleMarkerChange(changedResources=${changedResources})`);
 			}
 		});
 	}
 
 	private _onModelAdded(model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering _onModelAdded(model=${model})`);
 		const markerDecorations = new MarkerDecorations(model);
+		consoleObservableLogger.debug(`_onModelAdded(model=${model}): markerDecorations → ${markerDecorations}`);
 		this._markerDecorations.set(model.uri, markerDecorations);
 		this._updateDecorations(markerDecorations);
+		consoleObservableLogger.debug(`<<< Exiting _onModelAdded(model=${model})`);
 	}
 
 	private _onModelRemoved(model: ITextModel): void {
 		const markerDecorations = this._markerDecorations.get(model.uri);
+		consoleObservableLogger.debug(`_onModelRemoved(model=${model}): markerDecorations → ${markerDecorations}`);
 		if (markerDecorations) {
+			consoleObservableLogger.debug(`>>> Entering _onModelRemoved(model=${model})`);
 			markerDecorations.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _onModelRemoved(model=${model})`);
 			this._markerDecorations.delete(model.uri);
 		}
 
@@ -114,12 +136,16 @@ export class MarkerDecorationsService extends Disposable implements IMarkerDecor
 	private _updateDecorations(markerDecorations: MarkerDecorations): void {
 		// Limit to the first 500 errors/warnings
 		let markers = this._markerService.read({ resource: markerDecorations.model.uri, take: 500 });
+		consoleObservableLogger.debug(`_updateDecorations(markerDecorations=${markerDecorations}): markers → ${markers}`);
 
 		// filter markers from suppressed ranges
 		const suppressedRanges = this._suppressedRanges.get(markerDecorations.model.uri);
+		consoleObservableLogger.debug(`_updateDecorations(markerDecorations=${markerDecorations}): suppressedRanges → ${suppressedRanges}`);
 		if (suppressedRanges) {
+			consoleObservableLogger.debug(`>>> Entering _updateDecorations(markerDecorations=${markerDecorations})`);
 			markers = markers.filter(marker => {
 				return !Iterable.some(suppressedRanges, candidate => Range.areIntersectingOrTouching(candidate, marker));
+			consoleObservableLogger.debug(`<<< Exiting _updateDecorations(markerDecorations=${markerDecorations})`);
 			});
 		}
 
@@ -137,9 +163,11 @@ class MarkerDecorations extends Disposable {
 		readonly model: ITextModel
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model})`);
 		this._register(toDisposable(() => {
 			this.model.deltaDecorations([...this._map.values()], []);
 			this._map.clear();
+			consoleObservableLogger.debug(`<<< Exiting constructor(model=${model})`);
 		}));
 	}
 
@@ -151,6 +179,8 @@ class MarkerDecorations extends Disposable {
 		const { added, removed } = diffSets(new Set(this._map.keys()), new Set(markers));
 
 		if (added.length === 0 && removed.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering update(markers=${markers})`);
+			consoleObservableLogger.debug(`<<< Exiting update(markers=${markers})`);
 			return false;
 		}
 
@@ -163,6 +193,7 @@ class MarkerDecorations extends Disposable {
 		});
 
 		const ids = this.model.deltaDecorations(oldIds, newDecorations);
+		consoleObservableLogger.debug(`update(markers=${markers}): ids → ${ids}`);
 		for (const removedMarker of removed) {
 			this._map.delete(removedMarker);
 		}
@@ -179,9 +210,12 @@ class MarkerDecorations extends Disposable {
 	getMarkers(): [Range, IMarker][] {
 		const res: [Range, IMarker][] = [];
 		this._map.forEach((id, marker) => {
+			consoleObservableLogger.debug('>>> Entering getMarkers()');
 			const range = this.model.getDecorationRange(id);
 			if (range) {
+				consoleObservableLogger.debug(`getMarkers(): range → ${range}`);
 				res.push([range, marker]);
+			consoleObservableLogger.debug('<<< Exiting getMarkers()');
 			}
 		});
 		return res;
@@ -192,6 +226,7 @@ class MarkerDecorations extends Disposable {
 		let ret = Range.lift(rawMarker);
 
 		if (rawMarker.severity === MarkerSeverity.Hint && !this._hasMarkerTag(rawMarker, MarkerTag.Unnecessary) && !this._hasMarkerTag(rawMarker, MarkerTag.Deprecated)) {
+			consoleObservableLogger.debug(`>>> Entering _createDecorationRange(model=${model},rawMarker=${rawMarker})`);
 			// * never render hints on multiple lines
 			// * make enough space for three dots
 			ret = ret.setEndPosition(ret.startLineNumber, ret.startColumn + 2);
@@ -203,6 +238,7 @@ class MarkerDecorations extends Disposable {
 			const maxColumn = model.getLineLastNonWhitespaceColumn(ret.startLineNumber) ||
 				model.getLineMaxColumn(ret.startLineNumber);
 
+			consoleObservableLogger.debug(`_createDecorationRange(model=${model},rawMarker=${rawMarker}): maxColumn → ${maxColumn}`);
 			if (maxColumn === 1 || ret.endColumn >= maxColumn) {
 				// empty line or behind eol
 				// keep the range as is, it will be rendered 1ch wide
@@ -210,16 +246,20 @@ class MarkerDecorations extends Disposable {
 			}
 
 			const word = model.getWordAtPosition(ret.getStartPosition());
+			consoleObservableLogger.debug(`_createDecorationRange(model=${model},rawMarker=${rawMarker}): word → ${word}`);
 			if (word) {
 				ret = new Range(ret.startLineNumber, word.startColumn, ret.endLineNumber, word.endColumn);
 			}
 		} else if (rawMarker.endColumn === Number.MAX_VALUE && rawMarker.startColumn === 1 && ret.startLineNumber === ret.endLineNumber) {
 			const minColumn = model.getLineFirstNonWhitespaceColumn(rawMarker.startLineNumber);
+			consoleObservableLogger.debug(`_createDecorationRange(model=${model},rawMarker=${rawMarker}): minColumn → ${minColumn}`);
 			if (minColumn < ret.endColumn) {
 				ret = new Range(ret.startLineNumber, minColumn, ret.endLineNumber, ret.endColumn);
 				rawMarker.startColumn = minColumn;
+				consoleObservableLogger.debug(`_createDecorationRange(model=${model},rawMarker=${rawMarker}): ret → ${ret}`);
 			}
 		}
+		consoleObservableLogger.debug(`_createDecorationRange(model=${model},rawMarker=${rawMarker}): rawMarker.startColumn → ${rawMarker.startColumn}`);
 		return ret;
 	}
 
@@ -269,6 +309,7 @@ class MarkerDecorations extends Disposable {
 					color: themeColorFromId(minimapError),
 					position: MinimapPosition.Inline
 				};
+			consoleObservableLogger.debug(`<<< Exiting _createDecorationOption(marker=${marker})`);
 				break;
 		}
 
@@ -298,6 +339,8 @@ class MarkerDecorations extends Disposable {
 
 	private _hasMarkerTag(marker: IMarker, tag: MarkerTag): boolean {
 		if (marker.tags) {
+			consoleObservableLogger.debug(`>>> Entering _hasMarkerTag(marker=${marker},tag=${tag})`);
+			consoleObservableLogger.debug(`<<< Exiting _hasMarkerTag(marker=${marker},tag=${tag})`);
 			return marker.tags.indexOf(tag) >= 0;
 		}
 		return false;

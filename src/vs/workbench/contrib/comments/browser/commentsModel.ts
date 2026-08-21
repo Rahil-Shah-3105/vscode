@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { isMarkdownString } from '../../../../base/common/htmlContent.js';
 
 export function threadHasMeaningfulComments(thread: CommentThread): boolean {
+	consoleObservableLogger.debug(`>>> Entering threadHasMeaningfulComments(thread=${thread})`);
+	consoleObservableLogger.debug(`<<< Exiting threadHasMeaningfulComments(thread=${thread})`);
 	return !!thread.comments && !!thread.comments.length && thread.comments.some(comment => isMarkdownString(comment.body) ? comment.body.value.length > 0 : comment.body.length > 0);
 
 }
@@ -32,27 +35,34 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 	constructor(
 	) {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._resourceCommentThreads = [];
 		this.commentThreadsMap = new Map<string, { resourceWithCommentThreads: ResourceWithCommentThreads[]; ownerLabel: string }>();
 	}
 
 	private updateResourceCommentThreads() {
+		consoleObservableLogger.debug('>>> Entering updateResourceCommentThreads()');
 		const includeLabel = this.commentThreadsMap.size > 1;
 		this._resourceCommentThreads = [...this.commentThreadsMap.values()].map(value => {
 			return value.resourceWithCommentThreads.map(resource => {
 				resource.ownerLabel = includeLabel ? value.ownerLabel : undefined;
+			consoleObservableLogger.debug(`updateResourceCommentThreads(): resource.ownerLabel → ${resource.ownerLabel}`);
 				return resource;
 			}).flat();
 		}).flat();
+		consoleObservableLogger.debug('<<< Exiting updateResourceCommentThreads()');
 	}
 
 	public setCommentThreads(uniqueOwner: string, owner: string, ownerLabel: string, commentThreads: CommentThread[]): void {
+		consoleObservableLogger.debug(`>>> Entering setCommentThreads(uniqueOwner=${uniqueOwner},owner=${owner},ownerLabel=${ownerLabel},commentThreads=${commentThreads})`);
 		this.commentThreadsMap.set(uniqueOwner, { ownerLabel, resourceWithCommentThreads: this.groupByResource(uniqueOwner, owner, commentThreads) });
 		this.updateResourceCommentThreads();
+		consoleObservableLogger.debug(`<<< Exiting setCommentThreads(uniqueOwner=${uniqueOwner},owner=${owner},ownerLabel=${ownerLabel},commentThreads=${commentThreads})`);
 	}
 
 	public deleteCommentsByOwner(uniqueOwner?: string): void {
 		if (uniqueOwner) {
+			consoleObservableLogger.debug(`>>> Entering deleteCommentsByOwner(uniqueOwner=${uniqueOwner})`);
 			const existingOwner = this.commentThreadsMap.get(uniqueOwner);
 			this.commentThreadsMap.set(uniqueOwner, { ownerLabel: existingOwner?.ownerLabel, resourceWithCommentThreads: [] });
 		} else {
@@ -65,8 +75,10 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 		const { uniqueOwner, owner, ownerLabel, removed, changed, added } = event;
 
 		const threadsForOwner = this.commentThreadsMap.get(uniqueOwner)?.resourceWithCommentThreads || [];
+		consoleObservableLogger.debug(`updateCommentThreads(event=${event}): threadsForOwner → ${threadsForOwner}`);
 
 		removed.forEach(thread => {
+			consoleObservableLogger.debug(`>>> Entering updateCommentThreads(event=${event})`);
 			// Find resource that has the comment thread
 			const matchingResourceIndex = threadsForOwner.findIndex((resourceData) => resourceData.id === thread.resource);
 			const matchingResourceData = matchingResourceIndex >= 0 ? threadsForOwner[matchingResourceIndex] : undefined;
@@ -80,12 +92,14 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 			// If the comment thread was the last thread for a resource, remove that resource from the list
 			if (matchingResourceData?.commentThreads.length === 0) {
 				threadsForOwner.splice(matchingResourceIndex, 1);
+			consoleObservableLogger.debug(`<<< Exiting updateCommentThreads(event=${event})`);
 			}
 		});
 
 		changed.forEach(thread => {
 			// Find resource that has the comment thread
 			const matchingResourceIndex = threadsForOwner.findIndex((resourceData) => resourceData.id === thread.resource);
+			consoleObservableLogger.debug(`updateCommentThreads(event=${event}): matchingResourceIndex → ${matchingResourceIndex}`);
 			const matchingResourceData = matchingResourceIndex >= 0 ? threadsForOwner[matchingResourceIndex] : undefined;
 			if (!matchingResourceData) {
 				return;
@@ -102,6 +116,7 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 
 		added.forEach(thread => {
 			const existingResource = threadsForOwner.filter(resourceWithThreads => resourceWithThreads.resource.toString() === thread.resource);
+			consoleObservableLogger.debug(`updateCommentThreads(event=${event}): existingResource → ${existingResource}`);
 			if (existingResource.length) {
 				const resource = existingResource[0];
 				if (thread.comments && thread.comments.length) {
@@ -120,6 +135,7 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 
 	public hasCommentThreads(): boolean {
 		// There's a resource with at least one thread
+		consoleObservableLogger.debug('>>> Entering hasCommentThreads()');
 		return !!this._resourceCommentThreads.length && this._resourceCommentThreads.some(resource => {
 			// At least one of the threads in the resource has comments
 			return (resource.commentThreads.length > 0) && resource.commentThreads.some(thread => {
@@ -127,10 +143,13 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 				return threadHasMeaningfulComments(thread.thread);
 			});
 		});
+		consoleObservableLogger.debug('<<< Exiting hasCommentThreads()');
 	}
 
 	public getMessage(): string {
 		if (!this._resourceCommentThreads.length) {
+			consoleObservableLogger.debug('>>> Entering getMessage()');
+			consoleObservableLogger.debug('<<< Exiting getMessage()');
 			return localize('noComments', "There are no comments in this workspace yet.");
 		} else {
 			return '';
@@ -140,7 +159,10 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 	private groupByResource(uniqueOwner: string, owner: string, commentThreads: CommentThread[]): ResourceWithCommentThreads[] {
 		const resourceCommentThreads: ResourceWithCommentThreads[] = [];
 		const commentThreadsByResource = new Map<string, ResourceWithCommentThreads>();
+		consoleObservableLogger.debug(`groupByResource(uniqueOwner=${uniqueOwner},owner=${owner},commentThreads=${commentThreads}): commentThreadsByResource → ${commentThreadsByResource}`);
 		for (const group of groupBy(commentThreads, CommentsModel._compareURIs)) {
+			consoleObservableLogger.debug(`>>> Entering groupByResource(uniqueOwner=${uniqueOwner},owner=${owner},commentThreads=${commentThreads})`);
+			consoleObservableLogger.debug(`<<< Exiting groupByResource(uniqueOwner=${uniqueOwner},owner=${owner},commentThreads=${commentThreads})`);
 			commentThreadsByResource.set(group[0].resource!, new ResourceWithCommentThreads(uniqueOwner, owner, URI.parse(group[0].resource!), group));
 		}
 
@@ -152,13 +174,17 @@ export class CommentsModel extends Disposable implements ICommentsModel {
 	}
 
 	private static _compareURIs(a: CommentThread, b: CommentThread) {
+		consoleObservableLogger.debug(`>>> Entering _compareURIs(a=${a},b=${b})`);
 		const resourceA = a.resource!.toString();
 		const resourceB = b.resource!.toString();
+		consoleObservableLogger.debug(`_compareURIs(a=${a},b=${b}): resourceA → ${resourceA}`);
+		consoleObservableLogger.debug(`_compareURIs(a=${a},b=${b}): resourceB → ${resourceB}`);
 		if (resourceA < resourceB) {
 			return -1;
 		} else if (resourceA > resourceB) {
 			return 1;
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting _compareURIs(a=${a},b=${b})`);
 			return 0;
 		}
 	}

@@ -10,6 +10,7 @@ import { isEqual } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { observableConfigValue } from '../../../../platform/observable/common/platformObservableUtils.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
 import { ViewContainerLocation } from '../../../../workbench/common/views.js';
 import { Parts } from '../../../../workbench/services/layout/browser/layoutService.js';
@@ -72,6 +73,7 @@ export class LayoutController extends BaseLayoutController {
 	protected override _registerViewStateManagement(): void {
 		this._loadNewSessionViewState();
 
+		consoleObservableLogger.debug('>>> Entering _registerViewStateManagement()');
 		const activeSessionIsCreatedObs = derived<boolean>(reader => {
 			const activeSession = this._sessionsService.activeSession.read(reader);
 			return activeSession?.isCreated.read(reader) ?? false;
@@ -89,10 +91,14 @@ export class LayoutController extends BaseLayoutController {
 		// Switch between sessions — sync auxiliary bar
 		let previousSessionResource: URI | undefined;
 		let previousIsCreated = false;
+		consoleObservableLogger.debug(`_registerViewStateManagement(): previousIsCreated → ${previousIsCreated}`);
 		this._register(autorun(reader => {
 			const editorMaximized = editorMaximizedObs.read(reader);
+			consoleObservableLogger.debug(`_registerViewStateManagement(): editorMaximized → ${editorMaximized}`);
 			const activeSessionResource = this.activeSessionResourceObs.read(reader);
+			consoleObservableLogger.debug(`_registerViewStateManagement(): activeSessionResource → ${activeSessionResource}`);
 			const isCreated = activeSessionIsCreatedObs.read(reader);
+			consoleObservableLogger.debug(`_registerViewStateManagement(): isCreated → ${isCreated}`);
 
 			// [D5] While the editor area is maximized, always show the Changes view
 			// regardless of the session's saved/previous state. The forced visibility
@@ -106,7 +112,9 @@ export class LayoutController extends BaseLayoutController {
 			}
 
 			const activeSessionHasWorkspace = activeSessionHasWorkspaceObs.read(reader);
+			consoleObservableLogger.debug(`_registerViewStateManagement(): activeSessionHasWorkspace → ${activeSessionHasWorkspace}`);
 			const multipleVisible = this.multipleSessionsVisibleObs.read(reader);
+			consoleObservableLogger.debug(`_registerViewStateManagement(): multipleVisible → ${multipleVisible}`);
 
 			if (multipleVisible) {
 				previousSessionResource = activeSessionResource;
@@ -116,6 +124,7 @@ export class LayoutController extends BaseLayoutController {
 
 			// [D1] Save auxiliary bar state for the session we're switching away from
 			const isSessionSwitch = previousSessionResource !== undefined && !isEqual(previousSessionResource, activeSessionResource);
+			consoleObservableLogger.debug(`_registerViewStateManagement(): isSessionSwitch → ${isSessionSwitch}`);
 			if (isSessionSwitch) {
 				this._captureViewState(previousSessionResource!);
 			}
@@ -175,6 +184,7 @@ export class LayoutController extends BaseLayoutController {
 				return;
 			}
 			const activeSession = this._sessionsService.activeSession.get();
+			consoleObservableLogger.debug(`_registerViewStateManagement(): activeSession → ${activeSession}`);
 			if (!activeSession) {
 				return;
 			}
@@ -193,6 +203,7 @@ export class LayoutController extends BaseLayoutController {
 		this._registerResponsiveSidebar();
 		this._registerAuxiliaryBarPartVisibility();
 		this._registerNewSessionRules();
+		consoleObservableLogger.debug('<<< Exiting _registerViewStateManagement()');
 	}
 
 	protected _registerChangesAutoReveal(): void {
@@ -206,8 +217,10 @@ export class LayoutController extends BaseLayoutController {
 		// part) re-reveals the editor part without firing an active-editor change,
 		// so also react to the editor part becoming visible.
 		this._register(this._layoutService.onDidChangePartVisibility(e => {
+			consoleObservableLogger.debug('>>> Entering _registerChangesAutoReveal()');
 			if (e.partId === Parts.EDITOR_PART && e.visible) {
 				this._revealChangesViewOnFirstOpen();
+				consoleObservableLogger.debug('<<< Exiting _registerChangesAutoReveal()');
 			}
 		}));
 	}
@@ -218,11 +231,15 @@ export class LayoutController extends BaseLayoutController {
 		super._onSessionReplaced(from, to);
 
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_onSessionReplaced(from=${from},to=${to}): activeSession → ${activeSession}`);
 		const replacedSessionIsActive = isEqual(activeSession?.resource, from.resource) || isEqual(activeSession?.resource, to.resource);
+		consoleObservableLogger.debug(`_onSessionReplaced(from=${from},to=${to}): replacedSessionIsActive → ${replacedSessionIsActive}`);
 		const auxiliaryBarVisible = replacedSessionIsActive
 			? this._layoutService.isVisible(Parts.AUXILIARYBAR_PART)
 			: this._newSessionViewState?.auxiliaryBarVisible;
 		if (auxiliaryBarVisible === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _onSessionReplaced(from=${from},to=${to})`);
+			consoleObservableLogger.debug(`<<< Exiting _onSessionReplaced(from=${from},to=${to})`);
 			return;
 		}
 
@@ -244,13 +261,17 @@ export class LayoutController extends BaseLayoutController {
 	 */
 	private _registerAuxiliaryBarPartVisibility(): void {
 		const modelListeners = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`_registerAuxiliaryBarPartVisibility(): modelListeners → ${modelListeners}`);
+		consoleObservableLogger.debug('>>> Entering _registerAuxiliaryBarPartVisibility()');
 		const rewire = (): void => {
 			modelListeners.clear();
+			consoleObservableLogger.debug('>>> Entering rewire()');
 			for (const container of this._viewDescriptorService.getViewContainersByLocation(ViewContainerLocation.AuxiliaryBar)) {
 				modelListeners.add(this._viewDescriptorService.getViewContainerModel(container)
 					.onDidChangeActiveViewDescriptors(() => this._syncAuxiliaryBarPartVisibility()));
 			}
 			this._syncAuxiliaryBarPartVisibility();
+			consoleObservableLogger.debug('<<< Exiting rewire()');
 		};
 		this._register(this._viewDescriptorService.onDidChangeViewContainers(rewire));
 		this._register(this._viewDescriptorService.onDidChangeContainerLocation(rewire));
@@ -270,11 +291,14 @@ export class LayoutController extends BaseLayoutController {
 			}
 		}));
 		rewire();
+		consoleObservableLogger.debug('<<< Exiting _registerAuxiliaryBarPartVisibility()');
 	}
 
 	/** [D10] Hide the aux-bar part when it has no active view containers; never reveals it. */
 	private _syncAuxiliaryBarPartVisibility(): void {
 		if (this._layoutService.isSinglePaneLayoutEnabled) {
+			consoleObservableLogger.debug('>>> Entering _syncAuxiliaryBarPartVisibility()');
+			consoleObservableLogger.debug('<<< Exiting _syncAuxiliaryBarPartVisibility()');
 			return;
 		}
 		if (this._hasActiveAuxViewContainers()) {
@@ -291,6 +315,7 @@ export class LayoutController extends BaseLayoutController {
 		// an actual quick chat; a real quick-chat switch still fires
 		// `onDidChangeActiveViewDescriptors`, which re-runs this and hides then.
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_syncAuxiliaryBarPartVisibility(): activeSession → ${activeSession}`);
 		if (activeSession?.isQuickChat?.get() !== true) {
 			return;
 		}
@@ -299,6 +324,7 @@ export class LayoutController extends BaseLayoutController {
 			// open: the editor's visibility is governed by its own rules ([D3]/[D8]),
 			// not by this cleanup. Suppress the docked swap-reveal for the hide.
 			const suppression = this._layoutService.suppressEditorPartAutoVisibility();
+			consoleObservableLogger.debug(`_syncAuxiliaryBarPartVisibility(): suppression → ${suppression}`);
 			try {
 				this._hideAuxiliaryBarForRestore();
 			} finally {
@@ -323,13 +349,16 @@ export class LayoutController extends BaseLayoutController {
 		// A side-pane toggle restores exactly the remembered parts; don't let the
 		// editor part it reveals force the Changes view open (D9).
 		if (this._togglingSidePane) {
+			consoleObservableLogger.debug('>>> Entering _revealChangesViewOnFirstOpen()');
 			return;
 		}
 		const activeEditorResource = this._editorService.activeEditor?.resource;
+		consoleObservableLogger.debug(`_revealChangesViewOnFirstOpen(): activeEditorResource → ${activeEditorResource}`);
 		if (!activeEditorResource) {
 			return;
 		}
 		const changesSessionResource = this._sessionChangesService.getSessionResource(activeEditorResource);
+		consoleObservableLogger.debug(`_revealChangesViewOnFirstOpen(): changesSessionResource → ${changesSessionResource}`);
 		if (!changesSessionResource) {
 			return;
 		}
@@ -337,6 +366,7 @@ export class LayoutController extends BaseLayoutController {
 			return;
 		}
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_revealChangesViewOnFirstOpen(): activeSession → ${activeSession}`);
 		if (!activeSession || !isEqual(activeSession.resource, changesSessionResource)) {
 			return;
 		}
@@ -361,6 +391,7 @@ export class LayoutController extends BaseLayoutController {
 			}
 		}
 		void this._viewsService.openView(CHANGES_VIEW_ID, false);
+		consoleObservableLogger.debug(`_revealChangesViewOnFirstOpen(): savedState → ${savedState}`);
 	}
 
 	/**
@@ -372,6 +403,7 @@ export class LayoutController extends BaseLayoutController {
 	 */
 	protected _registerResponsiveSidebar(): void {
 		const enabledObs = observableConfigValue<boolean>(RESPONSIVE_SIDEBAR_SETTING, product.quality !== 'stable', this._configurationService);
+		consoleObservableLogger.debug(`_registerResponsiveSidebar(): enabledObs → ${enabledObs}`);
 
 		const smallWindowObs = observableFromEvent(this,
 			this._layoutService.onDidLayoutMainContainer,
@@ -400,6 +432,7 @@ export class LayoutController extends BaseLayoutController {
 		this._previousSpaceConstrained = spaceConstrainedObs.get();
 
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering _registerResponsiveSidebar()');
 			// While the editor is maximized the side layout is forced (D5); leave the
 			// sidebar to the maximize/restore logic and re-evaluate on un-maximize.
 			if (editorMaximizedObs.read(reader)) {
@@ -407,12 +440,14 @@ export class LayoutController extends BaseLayoutController {
 			}
 
 			const constrained = spaceConstrainedObs.read(reader);
+			consoleObservableLogger.debug(`_registerResponsiveSidebar(): constrained → ${constrained}`);
 
 			// [D7] While the controller restores a session's layout (e.g. switching
 			// sessions reveals the saved side panel), re-baseline instead of reacting
 			// so navigation never auto-hides the sidebar — only in-session changes do.
 			if (this._isRestoringSessionLayout) {
 				this._previousSpaceConstrained = constrained;
+			consoleObservableLogger.debug(`_registerResponsiveSidebar(): this._previousSpaceConstrained → ${this._previousSpaceConstrained}`);
 				return;
 			}
 
@@ -429,8 +464,10 @@ export class LayoutController extends BaseLayoutController {
 					this._sidebarAutoHidden = true;
 				}
 			} else if (this._sidebarAutoHidden) {
+				consoleObservableLogger.debug(`_registerResponsiveSidebar(): this._sidebarAutoHidden → ${this._sidebarAutoHidden}`);
 				this._setSidebarAutoHidden(false);
 				this._sidebarAutoHidden = false;
+			consoleObservableLogger.debug('<<< Exiting _registerResponsiveSidebar()');
 			}
 		}));
 
@@ -449,10 +486,13 @@ export class LayoutController extends BaseLayoutController {
 	/** Returns `true` when the sidebar visibility was actually changed. */
 	protected _setSidebarAutoHidden(hidden: boolean): boolean {
 		if (this._layoutService.isVisible(Parts.SIDEBAR_PART) === !hidden) {
+			consoleObservableLogger.debug(`>>> Entering _setSidebarAutoHidden(hidden=${hidden})`);
+			consoleObservableLogger.debug(`<<< Exiting _setSidebarAutoHidden(hidden=${hidden})`);
 			return false;
 		}
 		this._applyingAutoSidebar = true;
 		try {
+			consoleObservableLogger.debug(`_setSidebarAutoHidden(hidden=${hidden}): this._applyingAutoSidebar → ${this._applyingAutoSidebar}`);
 			this._layoutService.setPartHidden(hidden, Parts.SIDEBAR_PART);
 		} finally {
 			this._applyingAutoSidebar = false;
@@ -462,7 +502,9 @@ export class LayoutController extends BaseLayoutController {
 
 	// [B4] Snapshot the active session's aux-bar state when persisting.
 	protected override _captureActiveSessionViewState(sessionResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _captureActiveSessionViewState(sessionResource=${sessionResource})`);
 		this._captureViewState(sessionResource);
+		consoleObservableLogger.debug(`<<< Exiting _captureActiveSessionViewState(sessionResource=${sessionResource})`);
 	}
 
 	/**
@@ -475,9 +517,12 @@ export class LayoutController extends BaseLayoutController {
 	 */
 	protected override _onSidePaneToggled(collapsed: boolean, previousAuxiliaryBarVisible: boolean, auxiliaryBarVisible: boolean): void {
 		if (this.multipleSessionsVisibleObs.get()) {
+			consoleObservableLogger.debug(`>>> Entering _onSidePaneToggled(collapsed=${collapsed},previousAuxiliaryBarVisible=${previousAuxiliaryBarVisible},auxiliaryBarVisible=${auxiliaryBarVisible})`);
+			consoleObservableLogger.debug(`<<< Exiting _onSidePaneToggled(collapsed=${collapsed},previousAuxiliaryBarVisible=${previousAuxiliaryBarVisible},auxiliaryBarVisible=${auxiliaryBarVisible})`);
 			return;
 		}
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_onSidePaneToggled(collapsed=${collapsed},previousAuxiliaryBarVisible=${previousAuxiliaryBarVisible},auxiliaryBarVisible=${auxiliaryBarVisible}): activeSession → ${activeSession}`);
 		if (!activeSession) {
 			return;
 		}
@@ -502,23 +547,30 @@ export class LayoutController extends BaseLayoutController {
 	// --- Auxiliary bar [D1] ---
 
 	private _captureViewState(sessionResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _captureViewState(sessionResource=${sessionResource})`);
 		const auxiliaryBarVisible = this._layoutService.isVisible(Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug(`_captureViewState(sessionResource=${sessionResource}): auxiliaryBarVisible → ${auxiliaryBarVisible}`);
 		const activeViewContainerId = this._paneCompositePartService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar)?.getId();
+		consoleObservableLogger.debug(`_captureViewState(sessionResource=${sessionResource}): activeViewContainerId → ${activeViewContainerId}`);
 		// [D9] Preserve a collapse marker while the aux bar stays hidden; the
 		// marker is only ever set by `_onSidePaneToggled` for the session that was
 		// collapsed, so an explicit aux-bar hide is never mistaken for a collapse.
 		const previous = this._viewStateBySession.get(sessionResource);
+		consoleObservableLogger.debug(`_captureViewState(sessionResource=${sessionResource}): previous → ${previous}`);
 		const auxiliaryBarHiddenByCollapse = !auxiliaryBarVisible && previous?.auxiliaryBarHiddenByCollapse === true;
 		this._viewStateBySession.set(sessionResource, {
 			auxiliaryBarVisible,
 			auxiliaryBarActiveViewContainerId: activeViewContainerId,
 			...(auxiliaryBarHiddenByCollapse ? { auxiliaryBarHiddenByCollapse: true } : {}),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _captureViewState(sessionResource=${sessionResource})`);
 	}
 
 	private _setNewSessionViewState(state: INewSessionViewState): void {
+		consoleObservableLogger.debug(`>>> Entering _setNewSessionViewState(state=${state})`);
 		this._newSessionViewState = state;
 		this._storageService.store(NEW_SESSION_VIEW_STATE_KEY, JSON.stringify(state), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`_setNewSessionViewState(state=${state}): this._newSessionViewState → ${this._newSessionViewState}`);
 	}
 
 	/**
@@ -530,6 +582,7 @@ export class LayoutController extends BaseLayoutController {
 	 * state is persisted so later syncs don't fall back to hidden.
 	 */
 	private _onNewSessionSubmitted(sessionResource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering _onNewSessionSubmitted(sessionResource=${sessionResource})`);
 		const auxiliaryBarVisible = this._layoutService.isVisible(Parts.AUXILIARYBAR_PART);
 		this._viewStateBySession.set(sessionResource, {
 			auxiliaryBarVisible,
@@ -537,6 +590,7 @@ export class LayoutController extends BaseLayoutController {
 				? this._paneCompositePartService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar)?.getId()
 				: undefined,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _onNewSessionSubmitted(sessionResource=${sessionResource})`);
 	}
 
 	// [D3] Restore the auxiliary bar in strict priority order.
@@ -547,6 +601,8 @@ export class LayoutController extends BaseLayoutController {
 	private _syncAuxiliaryBarVisibility(sessionResource: URI | undefined, hasWorkspace: boolean, isCreated: boolean): void {
 		// [D3a] No resource / no workspace → do nothing.
 		if (!sessionResource || !hasWorkspace) {
+			consoleObservableLogger.debug(`>>> Entering _syncAuxiliaryBarVisibility(sessionResource=${sessionResource},hasWorkspace=${hasWorkspace},isCreated=${isCreated})`);
+			consoleObservableLogger.debug(`<<< Exiting _syncAuxiliaryBarVisibility(sessionResource=${sessionResource},hasWorkspace=${hasWorkspace},isCreated=${isCreated})`);
 			return;
 		}
 
@@ -561,6 +617,7 @@ export class LayoutController extends BaseLayoutController {
 		}
 
 		const savedState = this._viewStateBySession.get(sessionResource);
+		consoleObservableLogger.debug(`_syncAuxiliaryBarVisibility(sessionResource=${sessionResource},hasWorkspace=${hasWorkspace},isCreated=${isCreated}): savedState → ${savedState}`);
 
 		// [D3c] Existing sessions are never auto-opened: hide unless explicitly left visible.
 		if (!savedState || !savedState.auxiliaryBarVisible) {
@@ -590,6 +647,8 @@ export class LayoutController extends BaseLayoutController {
 	 */
 	private _defaultAuxiliaryBarContainerId(): string {
 		if (!this._isAuxiliaryBarContainerPinned(SESSIONS_FILES_CONTAINER_ID)) {
+			consoleObservableLogger.debug('>>> Entering _defaultAuxiliaryBarContainerId()');
+			consoleObservableLogger.debug('<<< Exiting _defaultAuxiliaryBarContainerId()');
 			return CHANGES_VIEW_CONTAINER_ID;
 		}
 		const activeSession = this._sessionsService.activeSession.get();
@@ -603,6 +662,8 @@ export class LayoutController extends BaseLayoutController {
 		// Changes is opened through its view so the view is revealed inside the
 		// container rather than leaving the container on a stale sub-view.
 		if (containerId === CHANGES_VIEW_CONTAINER_ID) {
+			consoleObservableLogger.debug(`>>> Entering _openDefaultAuxiliaryBarContainer(containerId=${containerId})`);
+		consoleObservableLogger.debug(`<<< Exiting _openDefaultAuxiliaryBarContainer(containerId=${containerId})`);
 			return this._viewsService.openView(CHANGES_VIEW_ID, false);
 		}
 		return this._viewsService.openViewContainer(containerId, false);
@@ -610,7 +671,9 @@ export class LayoutController extends BaseLayoutController {
 
 	private _restoreSavedAuxiliaryBarContainerOnReveal(sessionResource: URI): boolean {
 		const savedState = this._viewStateBySession.get(sessionResource);
+		consoleObservableLogger.debug(`_restoreSavedAuxiliaryBarContainerOnReveal(sessionResource=${sessionResource}): savedState → ${savedState}`);
 		if (!savedState || savedState.auxiliaryBarVisible) {
+			consoleObservableLogger.debug(`>>> Entering _restoreSavedAuxiliaryBarContainerOnReveal(sessionResource=${sessionResource})`);
 			return false;
 		}
 
@@ -625,6 +688,7 @@ export class LayoutController extends BaseLayoutController {
 				auxiliaryBarActiveViewContainerId: defaultContainerId,
 			});
 			void this._openDefaultAuxiliaryBarContainer(defaultContainerId);
+			consoleObservableLogger.debug(`_restoreSavedAuxiliaryBarContainerOnReveal(sessionResource=${sessionResource}): defaultContainerId → ${defaultContainerId}`);
 		}
 		return true;
 	}
@@ -636,15 +700,20 @@ export class LayoutController extends BaseLayoutController {
 	 * per-session choice.
 	 */
 	private _hideAuxiliaryBarForRestore(): void {
+		consoleObservableLogger.debug('>>> Entering _hideAuxiliaryBarForRestore()');
 		this._hidingAuxiliaryBarForRestore = true;
 		try {
 			this._layoutService.setPartHidden(true, Parts.AUXILIARYBAR_PART);
+			consoleObservableLogger.debug(`_hideAuxiliaryBarForRestore(): this._hidingAuxiliaryBarForRestore → ${this._hidingAuxiliaryBarForRestore}`);
 		} finally {
 			this._hidingAuxiliaryBarForRestore = false;
 		}
+		consoleObservableLogger.debug('<<< Exiting _hideAuxiliaryBarForRestore()');
 	}
 
 	private _isAuxiliaryBarContainerPinned(containerId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isAuxiliaryBarContainerPinned(containerId=${containerId})`);
+		consoleObservableLogger.debug(`<<< Exiting _isAuxiliaryBarContainerPinned(containerId=${containerId})`);
 		return this._paneCompositePartService
 			.getPinnedPaneCompositeIds(ViewContainerLocation.AuxiliaryBar)
 			.includes(containerId);
@@ -652,18 +721,25 @@ export class LayoutController extends BaseLayoutController {
 
 	private _loadNewSessionViewState(): void {
 		const newSessionRaw = this._storageService.get(NEW_SESSION_VIEW_STATE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`_loadNewSessionViewState(): newSessionRaw → ${newSessionRaw}`);
+		consoleObservableLogger.debug('>>> Entering _loadNewSessionViewState()'); const _start = Date.now();
 		if (!newSessionRaw) {
+			consoleObservableLogger.info(`_loadNewSessionViewState(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 		try {
 			const parsed = JSON.parse(newSessionRaw);
+			consoleObservableLogger.debug(`_loadNewSessionViewState(): parsed → ${parsed}`);
 			if (parsed && typeof parsed.auxiliaryBarVisible === 'boolean') {
 				this._newSessionViewState = { auxiliaryBarVisible: parsed.auxiliaryBarVisible };
 			} else {
+				consoleObservableLogger.debug(`_loadNewSessionViewState(): this._newSessionViewState → ${this._newSessionViewState}`);
 				this._storageService.remove(NEW_SESSION_VIEW_STATE_KEY, StorageScope.WORKSPACE);
 			}
 		} catch {
+			consoleObservableLogger.error('Exception in _loadNewSessionViewState()');
 			this._storageService.remove(NEW_SESSION_VIEW_STATE_KEY, StorageScope.WORKSPACE);
 		}
+		consoleObservableLogger.debug('<<< Exiting _loadNewSessionViewState()');
 	}
 }

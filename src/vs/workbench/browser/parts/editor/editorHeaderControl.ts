@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,6 +83,8 @@ export class EditorHeaderControl extends Disposable {
 
 	handleEditorsChange(changed: boolean): void {
 		if (changed) {
+			consoleObservableLogger.debug(`>>> Entering handleEditorsChange(changed=${changed})`);
+			consoleObservableLogger.debug(`<<< Exiting handleEditorsChange(changed=${changed})`);
 			this.breadcrumbsControl?.update();
 		} else {
 			this.breadcrumbsControl?.revealLast();
@@ -90,33 +93,43 @@ export class EditorHeaderControl extends Disposable {
 
 	layout(width: number): void {
 		if (this.breadcrumbsControl?.isHidden() === false && this.breadcrumbsContainer) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width})`);
 			let breadcrumbsWidth = 0;
 			if (this.headerContainer) {
+				consoleObservableLogger.debug(`layout(width=${width}): breadcrumbsWidth → ${breadcrumbsWidth}`);
 				breadcrumbsWidth = Math.max(0, this.breadcrumbsControl.domNode.clientWidth);
 			} else {
 				breadcrumbsWidth = Math.max(0, width);
 				this.breadcrumbsContainer.style.width = `${breadcrumbsWidth}px`;
 			}
 			this.breadcrumbsControl.layout(new Dimension(breadcrumbsWidth, BreadcrumbsControl.HEIGHT));
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width})`);
 		}
 	}
 
 	private updateBreadcrumbsVisibility(relayout: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering updateBreadcrumbsVisibility(relayout=${relayout})`);
 		this.breadcrumbsVisible = this.breadcrumbsControl?.isHidden() === false;
 		this.breadcrumbsContainer?.classList.toggle('hidden', !this.breadcrumbsVisible);
 		this.updateVisibility(relayout);
+		consoleObservableLogger.debug(`<<< Exiting updateBreadcrumbsVisibility(relayout=${relayout})`);
 	}
 
 	private updateVisibility(relayout: boolean): void {
 		if (!this.headerContainer || !this.actionsContainer || !this.primaryActionsContainer || !this.secondaryActionsContainer || !this.layoutActionsContainer) {
+			consoleObservableLogger.debug(`>>> Entering updateVisibility(relayout=${relayout})`);
 			if (relayout) {
 				this.groupView.relayout();
 			}
+			consoleObservableLogger.debug(`<<< Exiting updateVisibility(relayout=${relayout})`);
 			return;
 		}
 		const hasPrimaryActions = (this.primaryActionsToolbar?.getItemsLength() ?? 0) > 0;
+		consoleObservableLogger.debug(`updateVisibility(relayout=${relayout}): hasPrimaryActions → ${hasPrimaryActions}`);
 		const hasSecondaryActions = (this.secondaryActionsToolbar?.getItemsLength() ?? 0) > 0;
+		consoleObservableLogger.debug(`updateVisibility(relayout=${relayout}): hasSecondaryActions → ${hasSecondaryActions}`);
 		const hasLayoutActions = (this.layoutActionsToolbar?.getItemsLength() ?? 0) > 0;
+		consoleObservableLogger.debug(`updateVisibility(relayout=${relayout}): hasLayoutActions → ${hasLayoutActions}`);
 		const hasMenuActions = hasPrimaryActions || hasSecondaryActions || hasLayoutActions;
 		this.primaryActionsContainer.style.display = hasPrimaryActions ? '' : 'none';
 		this.secondaryActionsContainer.style.display = hasSecondaryActions ? '' : 'none';
@@ -128,6 +141,7 @@ export class EditorHeaderControl extends Disposable {
 		this.actionsContainer.style.gridTemplateColumns = this.breadcrumbsVisible ? 'auto auto auto' : 'minmax(0, 1fr) auto auto';
 		this.visible = this.breadcrumbsVisible || hasMenuActions;
 		this.headerContainer.style.display = this.visible ? '' : 'none';
+		consoleObservableLogger.debug(`updateVisibility(relayout=${relayout}): this.visible → ${this.visible}`);
 		if (relayout) {
 			this.groupView.relayout();
 		}
@@ -135,6 +149,7 @@ export class EditorHeaderControl extends Disposable {
 
 	private renderActions(relayout: boolean): void {
 		if (!this.primaryActionsContainer || !this.secondaryActionsContainer || !this.layoutActionsContainer) {
+			consoleObservableLogger.debug(`>>> Entering renderActions(relayout=${relayout})`);
 			return;
 		}
 		this.headerActions.clear();
@@ -143,10 +158,13 @@ export class EditorHeaderControl extends Disposable {
 		this.layoutActionsToolbar = undefined;
 		reset(this.primaryActionsContainer);
 		reset(this.secondaryActionsContainer);
+		consoleObservableLogger.debug(`renderActions(relayout=${relayout}): this.primaryActionsToolbar → ${this.primaryActionsToolbar}`);
 		reset(this.layoutActionsContainer);
 
+		consoleObservableLogger.debug(`renderActions(relayout=${relayout}): this.secondaryActionsToolbar → ${this.secondaryActionsToolbar}`);
 		const headerPrimaryMenuId = this.menuIds?.headerPrimary;
 		const headerSecondaryMenuId = this.menuIds?.headerSecondary;
+		consoleObservableLogger.debug(`renderActions(relayout=${relayout}): this.layoutActionsToolbar → ${this.layoutActionsToolbar}`);
 		const headerLayoutMenuId = this.menuIds?.headerLayout;
 		if (!headerPrimaryMenuId && !headerSecondaryMenuId && !headerLayoutMenuId) {
 			this.updateVisibility(relayout);
@@ -154,6 +172,7 @@ export class EditorHeaderControl extends Disposable {
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`renderActions(relayout=${relayout}): store → ${store}`);
 		const scopedInstantiationService = this.groupView.activeEditorPane?.scopedInstantiationService ?? this.instantiationService;
 		const createToolbarOptions = (ariaLabel: string, trailingSeparator = false) => ({
 			ariaLabel,
@@ -166,6 +185,7 @@ export class EditorHeaderControl extends Disposable {
 			toolbarOptions: { primaryGroup: (group: string) => !group.startsWith('secondary/'), useSeparatorsInPrimaryActions: true }
 		});
 		if (headerPrimaryMenuId) {
+			consoleObservableLogger.debug(`renderActions(relayout=${relayout}): scopedInstantiationService → ${scopedInstantiationService}`);
 			this.primaryActionsToolbar = store.add(scopedInstantiationService.createInstance(MenuWorkbenchToolBar, this.primaryActionsContainer, headerPrimaryMenuId, createToolbarOptions(localize('ariaLabelEditorHeaderPrimaryActions', "Editor primary actions"))));
 			store.add(this.primaryActionsToolbar.onDidChangeMenuItems(() => this.updateVisibility(true)));
 		}
@@ -175,6 +195,7 @@ export class EditorHeaderControl extends Disposable {
 		}
 		if (headerSecondaryMenuId) {
 			const hasLayoutActions = (this.layoutActionsToolbar?.getItemsLength() ?? 0) > 0;
+			consoleObservableLogger.debug(`renderActions(relayout=${relayout}): hasLayoutActions → ${hasLayoutActions}`);
 			this.secondaryActionsToolbar = store.add(scopedInstantiationService.createInstance(MenuWorkbenchToolBar, this.secondaryActionsContainer, headerSecondaryMenuId, createToolbarOptions(localize('ariaLabelEditorHeaderActions', "Editor actions"), hasLayoutActions)));
 			store.add(this.secondaryActionsToolbar.onDidChangeMenuItems(() => this.updateVisibility(true)));
 		}

@@ -27,6 +27,7 @@ import { CONFIGURE_DICTATION_INSTRUCTIONS_ACTION_ID } from '../actions/configure
 import { ChatInputOnboarding, IChatInputOnboardingBanner, IChatInputOnboardingHostOptions } from '../widget/input/chatInputOnboarding.js';
 import { ChatInputNoticeVariant, ChatInputNoticeWidget } from '../widget/input/chatInputNoticeWidget.js';
 import './media/dictationOnboarding.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Marks the introduction as seen. Dictation-scoped and deliberately separate
@@ -119,12 +120,15 @@ interface IWave {
 
 function readMicrophoneLevel(analyser: AnalyserNode | undefined, waveform: Uint8Array<ArrayBuffer> | undefined): number {
 	if (!analyser || !waveform) {
+		consoleObservableLogger.debug(`>>> Entering readMicrophoneLevel(analyser=${analyser},waveform=${waveform})`);
+		consoleObservableLogger.debug(`<<< Exiting readMicrophoneLevel(analyser=${analyser},waveform=${waveform})`);
 		return 0;
 	}
 	analyser.getByteTimeDomainData(waveform);
 	let sum = 0;
 	for (const sample of waveform) {
 		const centered = (sample - 128) / 128;
+		consoleObservableLogger.debug(`readMicrophoneLevel(analyser=${analyser},waveform=${waveform}): centered → ${centered}`);
 		sum += centered * centered;
 	}
 	return Math.min(1, Math.sqrt(sum / waveform.length) * 4);
@@ -154,7 +158,9 @@ const WAVES: readonly IWave[] = [
 function bandFraction(position: number, time: number): number {
 	let amplitude = 0;
 	let total = 0;
+	consoleObservableLogger.debug(`bandFraction(position=${position},time=${time}): total → ${total}`);
 	for (const wave of WAVES) {
+		consoleObservableLogger.debug(`>>> Entering bandFraction(position=${position},time=${time})`);
 		const phase = position * wave.frequency * Math.PI * 2 + time * wave.speed + wave.phase;
 		amplitude += (0.5 + 0.5 * Math.sin(phase)) * wave.amplitude;
 		total += wave.amplitude;
@@ -166,6 +172,7 @@ function bandFraction(position: number, time: number): number {
 	// middle, tapering to the ends, so the row reads as one instrument rather
 	// than a strip cut off at both edges.
 	const taper = Math.sin(Math.PI * Math.min(1, Math.max(0, position)));
+	consoleObservableLogger.debug(`bandFraction(position=${position},time=${time}): taper → ${taper}`);
 	return (amplitude / total) * (0.35 + 0.65 * taper);
 }
 
@@ -206,6 +213,7 @@ class MicrophonePreview extends Disposable {
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(element=${element},mediaDevices=${mediaDevices},logService=${logService})`);
 	}
 
 	/**
@@ -213,8 +221,10 @@ class MicrophonePreview extends Disposable {
 	 * frame, so it stays allocation-free.
 	 */
 	getLevel(): number {
+		consoleObservableLogger.debug('>>> Entering getLevel()');
 		// RMS, scaled so ordinary speech fills most of the row rather than a
 		// sliver of it.
+		consoleObservableLogger.debug('<<< Exiting getLevel()');
 		return readMicrophoneLevel(this.analyser, this.waveform);
 	}
 
@@ -224,12 +234,14 @@ class MicrophonePreview extends Disposable {
 	 */
 	async listen(deviceId: string): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering listen(deviceId=${deviceId})`);
 			return;
 		}
 
 		this.releaseMicrophone();
 
 		const targetWindow = dom.getWindow(this.element);
+		consoleObservableLogger.debug(`listen(deviceId=${deviceId}): targetWindow → ${targetWindow}`);
 		if (!this.mediaDevices?.getUserMedia) {
 			this.setError(MicrophonePreviewError.Unavailable);
 			return;
@@ -238,6 +250,7 @@ class MicrophonePreview extends Disposable {
 		const constraints: MediaTrackConstraints = { channelCount: 1, echoCancellation: true, noiseSuppression: true };
 		if (deviceId) {
 			constraints.deviceId = { exact: deviceId };
+			consoleObservableLogger.debug(`listen(deviceId=${deviceId}): constraints.deviceId → ${constraints.deviceId}`);
 		}
 
 		let stream: MediaStream;
@@ -250,11 +263,13 @@ class MicrophonePreview extends Disposable {
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`listen(deviceId=${deviceId}): store → ${store}`);
 		store.add(toDisposable(() => stream.getTracks().forEach(track => track.stop())));
 
 		let analyser: AnalyserNode;
 		try {
 			const context = new targetWindow.AudioContext();
+			consoleObservableLogger.debug(`listen(deviceId=${deviceId}): context → ${context}`);
 			store.add(toDisposable(() => void context.close().catch(() => { /* already closing */ })));
 			// Chromium starts an `AudioContext` suspended when the page has no
 			// sticky user activation, and a suspended graph reports silence - a
@@ -266,6 +281,7 @@ class MicrophonePreview extends Disposable {
 			// Time-domain only: the row's shape comes from the travelling wave,
 			// and all the analyser has to supply is how loud the room is.
 			analyser.fftSize = 256;
+			consoleObservableLogger.debug(`listen(deviceId=${deviceId}): analyser.fftSize → ${analyser.fftSize}`);
 			context.createMediaStreamSource(stream).connect(analyser);
 		} catch (error) {
 			store.dispose();
@@ -285,6 +301,7 @@ class MicrophonePreview extends Disposable {
 		this.session.value = store;
 		this.analyser = analyser;
 		this.waveform = new Uint8Array(analyser.fftSize);
+		consoleObservableLogger.debug(`listen(deviceId=${deviceId}): this.analyser → ${this.analyser}`);
 		this.setError(undefined);
 	}
 
@@ -294,13 +311,16 @@ class MicrophonePreview extends Disposable {
 	 * capture, so the preview always lets go first.
 	 */
 	releaseMicrophone(): void {
+		consoleObservableLogger.debug('>>> Entering releaseMicrophone()');
 		this.analyser = undefined;
 		this.waveform = undefined;
 		this.session.clear();
+		consoleObservableLogger.debug(`releaseMicrophone(): this.analyser → ${this.analyser}`);
 	}
 
 	private setError(error: MicrophonePreviewError | undefined): void {
 		if (this._error === error) {
+			consoleObservableLogger.debug(`>>> Entering setError(error=${error})`);
 			return;
 		}
 		this._error = error;
@@ -311,11 +331,13 @@ class MicrophonePreview extends Disposable {
 /** Map a `getUserMedia` rejection onto the reason shown in the card. */
 function toPreviewError(error: unknown): MicrophonePreviewError {
 	if (error instanceof DOMException) {
+		consoleObservableLogger.debug(`>>> Entering toPreviewError(error=${error})`);
 		if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
 			return MicrophonePreviewError.Denied;
 		}
 		if (error.name === 'NotFoundError' || error.name === 'OverconstrainedError') {
 			return MicrophonePreviewError.NoDevice;
+		consoleObservableLogger.debug(`<<< Exiting toPreviewError(error=${error})`);
 		}
 	}
 	return MicrophonePreviewError.Unavailable;
@@ -356,6 +378,7 @@ class MicrophoneWaveform extends Disposable {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},source=${source},observerCtor=${observerCtor},accessibilityService=${accessibilityService})`);
 
 		container.setAttribute('aria-hidden', 'true');
 
@@ -363,58 +386,74 @@ class MicrophoneWaveform extends Disposable {
 		// fixed count the gaps stretch or crowd as the panel resizes, and the
 		// 1px/2px rhythm the instrument is built on is the first thing lost.
 		const observer = new (observerCtor ?? dom.getWindow(container).ResizeObserver)(() => this.layout());
+		consoleObservableLogger.debug(`constructor(container=${container},source=${source},observerCtor=${observerCtor},accessibilityService=${accessibilityService}): observer → ${observer}`);
 		observer.observe(container);
 		this._register(toDisposable(() => observer.disconnect()));
 
 		this.layout();
 		this._register(toDisposable(() => this.stop()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},source=${source},observerCtor=${observerCtor},accessibilityService=${accessibilityService})`);
 	}
 
 	/** Rebuild the row for the current width, if the count actually changed. */
 	private layout(): void {
 		const width = this.container.clientWidth;
 		if (!width) {
+			consoleObservableLogger.debug('>>> Entering layout()');
+			consoleObservableLogger.debug('<<< Exiting layout()');
 			return;
 		}
 		const count = Math.max(1, Math.floor((width + BAR_GAP) / (BAR_WIDTH + BAR_GAP)));
+		consoleObservableLogger.debug(`layout(): count → ${count}`);
 		if (count === this.bars.length) {
 			return;
 		}
 		dom.clearNode(this.container);
 		this.bars = [];
 		for (let i = 0; i < count; i++) {
+			consoleObservableLogger.debug(`layout(): this.bars → ${this.bars}`);
 			this.bars.push(dom.append(this.container, dom.$('span.dictation-onboarding-bar')));
 		}
 	}
 
 	start(): void {
 		if (this.running) {
+			consoleObservableLogger.debug('>>> Entering start()');
 			return;
 		}
 		this.running = true;
 		const targetWindow = dom.getWindow(this.container);
+		consoleObservableLogger.debug(`start(): this.running → ${this.running}`);
 		const tick = () => {
+			consoleObservableLogger.debug('>>> Entering tick()');
 			if (!this.running) {
 				return;
 			}
 			this.update(targetWindow.performance.now());
 			this.animationFrame.value = dom.scheduleAtNextAnimationFrame(targetWindow, tick);
+			consoleObservableLogger.debug('<<< Exiting tick()');
 		};
 		this.animationFrame.value = dom.scheduleAtNextAnimationFrame(targetWindow, tick);
+		consoleObservableLogger.debug(`start(): targetWindow → ${targetWindow}`);
 	}
 
 	stop(): void {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		this.running = false;
 		this.animationFrame.clear();
+		consoleObservableLogger.debug(`stop(): this.running → ${this.running}`);
 	}
 
 	private update(timestamp: number): void {
 		const interval = this.accessibilityService.isMotionReduced() ? REDUCED_MOTION_PAINT_INTERVAL_MS : 0;
+		consoleObservableLogger.debug(`update(timestamp=${timestamp}): interval → ${interval}`);
 		if (timestamp - this.lastPaint < interval) {
+			consoleObservableLogger.debug(`>>> Entering update(timestamp=${timestamp})`);
 			return;
 		}
 		this.lastPaint = timestamp;
 
+		consoleObservableLogger.debug(`update(timestamp=${timestamp}): this.lastPaint → ${this.lastPaint}`);
 		// Ease towards the microphone rather than tracking it exactly: the level
 		// is what the row *means*, and a value that jumps every frame reads as
 		// flicker instead of as loudness.
@@ -431,14 +470,17 @@ class MicrophoneWaveform extends Disposable {
 			: UNAVAILABLE_OPACITY).toFixed(3);
 
 		const count = this.bars.length;
+		consoleObservableLogger.debug(`update(timestamp=${timestamp}): count → ${count}`);
 		for (let i = 0; i < count; i++) {
 			const position = count > 1 ? i / (count - 1) : 0;
+			consoleObservableLogger.debug(`update(timestamp=${timestamp}): position → ${position}`);
 			// Scaled rather than resized: transform stays off the layout path, so
 			// a row of hairlines at 60fps never reflows the chat input. The floor
 			// leaves a thin line rather than nothing, so a silent microphone
 			// still reads as present.
 			const amount = Math.max(0.08, Math.min(1, bandFraction(position, time) * gain));
 			this.bars[i].style.transform = `scaleY(${amount.toFixed(3)})`;
+			consoleObservableLogger.warn(`update(timestamp=${timestamp}): amount → ${amount}`);
 		}
 	}
 }
@@ -462,8 +504,10 @@ export interface IMicrophoneOption {
  */
 export function buildMicrophoneOptions(devices: readonly MediaDeviceInfo[]): IMicrophoneOption[] {
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`buildMicrophoneOptions(devices=${devices}): seen → ${seen}`);
 	const microphones: MediaDeviceInfo[] = [];
 	for (const device of devices) {
+		consoleObservableLogger.debug(`>>> Entering buildMicrophoneOptions(devices=${devices})`);
 		if (device.kind !== 'audioinput' || device.deviceId === 'default' || device.deviceId === 'communications') {
 			continue;
 		}
@@ -471,6 +515,7 @@ export function buildMicrophoneOptions(devices: readonly MediaDeviceInfo[]): IMi
 			continue;
 		}
 		seen.add(device.deviceId);
+		consoleObservableLogger.debug(`<<< Exiting buildMicrophoneOptions(devices=${devices})`);
 		microphones.push(device);
 	}
 
@@ -482,7 +527,9 @@ export function buildMicrophoneOptions(devices: readonly MediaDeviceInfo[]): IMi
 	}
 
 	const defaultDevice = devices.find(device => device.kind === 'audioinput' && device.deviceId === 'default');
+	consoleObservableLogger.debug(`buildMicrophoneOptions(devices=${devices}): defaultDevice → ${defaultDevice}`);
 	const defaultLabel = defaultDevice?.label.replace(/^(?:default|system default)\s*-\s*/i, '').trim();
+	consoleObservableLogger.debug(`buildMicrophoneOptions(devices=${devices}): defaultLabel → ${defaultLabel}`);
 	const defaultMicrophone = defaultDevice
 		? microphones.find(device =>
 			(defaultDevice.groupId && device.groupId === defaultDevice.groupId)
@@ -521,7 +568,9 @@ export function buildMicrophoneOptions(devices: readonly MediaDeviceInfo[]): IMi
  * itself does when it acquires the stream.
  */
 export function indexOfMicrophone(options: readonly IMicrophoneOption[], deviceId: string): number {
+	consoleObservableLogger.debug(`>>> Entering indexOfMicrophone(options=${options},deviceId=${deviceId})`);
 	const index = options.findIndex(option => option.deviceId === deviceId);
+	consoleObservableLogger.debug(`<<< Exiting indexOfMicrophone(options=${options},deviceId=${deviceId})`);
 	return index === -1 ? 0 : index;
 }
 
@@ -579,25 +628,30 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 		});
 
 		const header = dom.append(this.domNode, dom.$('.dictation-onboarding-header'));
+		consoleObservableLogger.debug(`constructor(bannerOptions=${bannerOptions},mediaDevices=${mediaDevices},commandService=${commandService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): header → ${header}`);
 		const title = dom.append(header, dom.$('.chat-input-notice-title.dictation-onboarding-title'));
+		consoleObservableLogger.debug(`constructor(bannerOptions=${bannerOptions},mediaDevices=${mediaDevices},commandService=${commandService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): title → ${title}`);
 		title.textContent = localize('dictation.onboarding.title', "Dictation");
 		this.renderDescription(header);
 
 		this.renderClose();
 
 		const device = dom.append(this.domNode, dom.$('.dictation-onboarding-device'));
+		consoleObservableLogger.debug(`constructor(bannerOptions=${bannerOptions},mediaDevices=${mediaDevices},commandService=${commandService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): device → ${device}`);
 		this.pickerContainer = dom.append(device, dom.$('.chat-input-notice-picker.dictation-onboarding-picker'));
 		this.options = [{
 			deviceId: SYSTEM_DEFAULT_DEVICE_ID,
 			label: localize('dictation.onboarding.systemDefault', "System default"),
 		}];
 		this.renderPicker();
+		consoleObservableLogger.debug(`constructor(bannerOptions=${bannerOptions},mediaDevices=${mediaDevices},commandService=${commandService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): this.options → ${this.options}`);
 
 		if (this.mediaDevices) {
 			this._register(dom.addDisposableListener(this.mediaDevices, 'devicechange', () => void this.refreshMicrophones()));
 		}
 
 		const waveformContainer = dom.append(device, dom.$('.dictation-onboarding-waveform'));
+		consoleObservableLogger.debug(`constructor(bannerOptions=${bannerOptions},mediaDevices=${mediaDevices},commandService=${commandService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService}): waveformContainer → ${waveformContainer}`);
 		if (this.bannerOptions.previewMicrophone) {
 			// Automatic onboarding runs beside an already active dictation
 			// stream, so only the manually opened introduction owns this
@@ -623,6 +677,7 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 		}
 		this.waveform.start();
 		this.logAction('shown');
+		consoleObservableLogger.debug(`<<< Exiting constructor(bannerOptions=${bannerOptions},mediaDevices=${mediaDevices},commandService=${commandService},contextViewService=${contextViewService},instantiationService=${instantiationService},logService=${logService},storageService=${storageService},telemetryService=${telemetryService})`);
 	}
 
 	/**
@@ -633,9 +688,11 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 	override setVisible(visible: boolean): void {
 		super.setVisible(visible);
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			this.waveform.start();
 			if (this.preview) {
 				void this.startPreview();
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 			}
 		} else {
 			this.waveform.stop();
@@ -659,6 +716,7 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 			comment: ['Preserve the double square brackets: they mark the text that becomes a link. Keep both links, in this order - the first opens settings, the second opens the customization file.'],
 		}, "Speak and it becomes text. Adjust [[settings]] or [[how it's written]] any time.");
 
+		consoleObservableLogger.debug(`>>> Entering renderDescription(container=${container})`);
 		dom.append(description, renderFormattedText(text, {
 			actionHandler: {
 				// The handler is given the link's index, so the two are told apart
@@ -675,6 +733,7 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 			},
 		}, dom.$('span')));
 
+		consoleObservableLogger.error(`Exception in renderDescription(container=${container}): (no error binding)`);
 		// `renderFormattedText` gives each anchor a click listener and nothing
 		// else, so make them real controls: reachable by Tab and operable by
 		// Enter or Space like any other button. The renderer owns this DOM, so a
@@ -682,12 +741,15 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 		// eslint-disable-next-line no-restricted-syntax
 		for (const link of description.querySelectorAll('a')) {
 			link.tabIndex = 0;
+			consoleObservableLogger.debug(`renderDescription(container=${container}): link.tabIndex → ${link.tabIndex}`);
 			link.setAttribute('role', 'button');
 			this._register(dom.addDisposableListener(link, dom.EventType.KEY_DOWN, event => {
 				const keyboardEvent = new StandardKeyboardEvent(event);
+				consoleObservableLogger.debug(`renderDescription(container=${container}): keyboardEvent → ${keyboardEvent}`);
 				if (keyboardEvent.equals(KeyCode.Enter) || keyboardEvent.equals(KeyCode.Space)) {
 					keyboardEvent.preventDefault();
 					link.click();
+					consoleObservableLogger.debug(`<<< Exiting renderDescription(container=${container})`);
 				}
 			}));
 		}
@@ -702,25 +764,33 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private async startPreview(): Promise<void> {
 		if (!this.preview) {
+			consoleObservableLogger.debug('>>> Entering startPreview()');
+			consoleObservableLogger.debug('<<< Exiting startPreview()');
 			return;
 		}
 		const listening = this.preview.listen(this.currentDeviceId());
+		consoleObservableLogger.debug(`startPreview(): listening → ${listening}`);
 		await Promise.all([listening, this.refreshMicrophones()]);
 		await this.refreshMicrophones();
 	}
 
 	private currentDeviceId(): string {
+		consoleObservableLogger.debug('>>> Entering currentDeviceId()'); const _start = Date.now();
+		consoleObservableLogger.info(`currentDeviceId(): API call took ${Date.now() - _start} ms`);
 		return this.storageService.get(AgentsVoiceStorageKeys.MicrophoneDevice, StorageScope.APPLICATION, SYSTEM_DEFAULT_DEVICE_ID);
 	}
 
 	async refreshMicrophones(analyserNode?: AnalyserNode, switchMicrophone?: SwitchMicrophone): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering refreshMicrophones(analyserNode=${analyserNode},switchMicrophone=${switchMicrophone})`);
 			return;
 		}
 		this.switchMicrophone = switchMicrophone ?? this.switchMicrophone;
 		if (!this.preview && analyserNode) {
+			consoleObservableLogger.debug(`refreshMicrophones(analyserNode=${analyserNode},switchMicrophone=${switchMicrophone}): this.switchMicrophone → ${this.switchMicrophone}`);
 			this.dictationAnalyser = analyserNode;
 			this.dictationWaveform = new Uint8Array(analyserNode.fftSize);
+			consoleObservableLogger.debug(`refreshMicrophones(analyserNode=${analyserNode},switchMicrophone=${switchMicrophone}): this.dictationAnalyser → ${this.dictationAnalyser}`);
 		}
 		if (!this.preview && !this.dictationAnalyser) {
 			return;
@@ -749,11 +819,14 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 
 		this.options = options;
 		this.renderPicker();
+		consoleObservableLogger.debug(`refreshMicrophones(analyserNode=${analyserNode},switchMicrophone=${switchMicrophone}): this.options → ${this.options}`);
 	}
 
 	/** A picker with one entry is not a choice, so only show this row for multiple microphones. */
 	private renderPicker(): void {
 		if (!this.pickerContainer) {
+			consoleObservableLogger.debug('>>> Entering renderPicker()');
+			consoleObservableLogger.debug('<<< Exiting renderPicker()');
 			return;
 		}
 		this.picker.clear();
@@ -768,8 +841,10 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 			.setAttribute('aria-hidden', 'true');
 
 		const selected = indexOfMicrophone(this.options, this.currentDeviceId());
+		consoleObservableLogger.debug(`renderPicker(): selected → ${selected}`);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`renderPicker(): store → ${store}`);
 		// Custom-drawn rather than the platform control, and with the face colors
 		// blanked so the row inherits the card instead of carrying the platform's
 		// select chrome - that fill is exactly what this row should not have at
@@ -782,6 +857,7 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 			{ ariaLabel: localize('dictation.onboarding.microphone', "Microphone"), useCustomDrawn: true },
 		));
 		selectBox.render(this.pickerContainer);
+		consoleObservableLogger.debug(`renderPicker(): selectBox → ${selectBox}`);
 		store.add(selectBox.onDidSelect(event => this.selectMicrophone(event.index)));
 		this.picker.value = store;
 	}
@@ -789,6 +865,9 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 	private selectMicrophone(index: number): void {
 		const option = this.options[index];
 		if (!option) {
+			consoleObservableLogger.debug(`>>> Entering selectMicrophone(index=${index})`);
+			consoleObservableLogger.error(`Exception in selectMicrophone(index=${index}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting selectMicrophone(index=${index})`);
 			return;
 		}
 		this.logAction('selectMicrophone');
@@ -818,6 +897,8 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 	 */
 	private updateHint(): void {
 		if (!this.preview || !this.hint) {
+			consoleObservableLogger.debug('>>> Entering updateHint()');
+			consoleObservableLogger.debug('<<< Exiting updateHint()');
 			return;
 		}
 		const error = this.preview.error;
@@ -826,25 +907,31 @@ export class DictationOnboardingBanner extends ChatInputNoticeWidget implements 
 	}
 
 	private renderClose(): void {
+		consoleObservableLogger.debug('>>> Entering renderClose()');
 		this.addDismissAction({
 			className: 'dictation-onboarding-close',
 			ariaLabel: localize('dictation.onboarding.close', "Close the introduction"),
 			onActivate: () => this.dismiss('close'),
 		});
+		consoleObservableLogger.debug('<<< Exiting renderClose()');
 	}
 
 	private dismiss(action: 'close' | 'escape'): void {
+		consoleObservableLogger.debug(`>>> Entering dismiss(action=${action})`);
 		this.logAction(action);
 		this.waveform.stop();
 		this.preview?.releaseMicrophone();
 		this.bannerOptions.onDismiss();
+		consoleObservableLogger.debug(`<<< Exiting dismiss(action=${action})`);
 	}
 
 	private logAction(action: DictationOnboardingAction): void {
+		consoleObservableLogger.debug(`>>> Entering logAction(action=${action})`);
 		this.telemetryService.publicLog2<DictationOnboardingActionEvent, DictationOnboardingActionClassification>(
 			'dictationOnboarding.action',
 			{ action, source: this.bannerOptions.source }
 		);
+		consoleObservableLogger.debug(`<<< Exiting logAction(action=${action})`);
 	}
 }
 
@@ -855,6 +942,7 @@ function hintForError(error: MicrophonePreviewError): string {
 		case MicrophonePreviewError.NoDevice:
 			return localize('dictation.onboarding.noDevice', "No microphone found.");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting hintForError(error=${error})`);
 			return localize('dictation.onboarding.unavailable', "Can't read the microphone level.");
 	}
 }
@@ -909,6 +997,7 @@ export class DictationOnboardingService extends Disposable implements IDictation
 		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},storageService=${storageService})`);
 
 		this.onboarding = this._register(this.instantiationService.createInstance(ChatInputOnboarding, {
 			storageKey: DICTATION_INTRO_SHOWN_KEY,
@@ -916,14 +1005,20 @@ export class DictationOnboardingService extends Disposable implements IDictation
 	}
 
 	registerHost(options: IChatInputOnboardingHostOptions): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHost(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting registerHost(options=${options})`);
 		return this.onboarding.registerHost(options);
 	}
 
 	showIfNeeded(): boolean {
+		consoleObservableLogger.debug('>>> Entering showIfNeeded()');
+		consoleObservableLogger.debug('<<< Exiting showIfNeeded()');
 		return this.onboarding.showIfNeeded(context => this.createBanner(context.container, context.dismiss, 'automatic', false));
 	}
 
 	show(): boolean {
+		consoleObservableLogger.debug('>>> Entering show()');
+		consoleObservableLogger.debug('<<< Exiting show()');
 		return this.onboarding.show(context => this.createBanner(context.container, context.dismiss, 'manual', true));
 	}
 
@@ -934,7 +1029,9 @@ export class DictationOnboardingService extends Disposable implements IDictation
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.storageService.remove(DICTATION_INTRO_SHOWN_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	private createBanner(container: HTMLElement, dismiss: () => void, source: 'automatic' | 'manual', previewMicrophone: boolean): DictationOnboardingBanner {

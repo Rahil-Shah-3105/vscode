@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,9 +18,12 @@ export class EditorChatResponseFileChangesService extends AbstractChatResponseFi
 
 	override openChangesForRequest(sessionResource: URI, requestId: string | undefined, _context: IChatResponseFileChangesOpenContext): void {
 		if (requestId === undefined) {
+			consoleObservableLogger.debug(`>>> Entering openChangesForRequest(sessionResource=${sessionResource},requestId=${requestId},_context=${_context})`);
+			consoleObservableLogger.debug(`<<< Exiting openChangesForRequest(sessionResource=${sessionResource},requestId=${requestId},_context=${_context})`);
 			return;
 		}
 		const diffs = this.getChangesForRequest(sessionResource, requestId)?.get();
+		consoleObservableLogger.debug(`openChangesForRequest(sessionResource=${sessionResource},requestId=${requestId},_context=${_context}): diffs → ${diffs}`);
 		if (!diffs?.length) {
 			return;
 		}

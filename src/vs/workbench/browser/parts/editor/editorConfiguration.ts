@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -101,19 +102,24 @@ export class DynamicEditorConfigurations extends Disposable implements IWorkbenc
 
 		// Re-register when the Agents window Markdown default editor setting changes
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (e.affectsConfiguration(markdownDefaultEditorAgentsWindowSettingId)) {
 				this.updateDynamicEditorConfigurations();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
 
 	private updateDynamicEditorConfigurations(): void {
 		const lockableEditors = [...this.editorResolverService.getEditors(), ...DynamicEditorConfigurations.AUTO_LOCK_EXTRA_EDITORS].filter(e => !DynamicEditorConfigurations.AUTO_LOCK_REMOVE_EDITORS.has(e.id));
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): lockableEditors → ${lockableEditors}`);
 		const binaryEditorCandidates = this.editorResolverService.getEditors({ excludeExclusiveEditors: true }).map(e => e.id);
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): binaryEditorCandidates → ${binaryEditorCandidates}`);
 
 		// Build config from registered editors
 		const autoLockGroupConfiguration: IJSONSchemaMap = Object.create(null);
 		for (const editor of lockableEditors) {
+			consoleObservableLogger.debug('>>> Entering updateDynamicEditorConfigurations()');
 			autoLockGroupConfiguration[editor.id] = {
 				type: 'boolean',
 				default: DynamicEditorConfigurations.AUTO_LOCK_DEFAULT_ENABLED.has(editor.id),
@@ -123,6 +129,7 @@ export class DynamicEditorConfigurations extends Disposable implements IWorkbenc
 
 		// Build default config too
 		const defaultAutoLockGroupConfiguration = Object.create(null);
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): defaultAutoLockGroupConfiguration → ${defaultAutoLockGroupConfiguration}`);
 		for (const editor of lockableEditors) {
 			defaultAutoLockGroupConfiguration[editor.id] = DynamicEditorConfigurations.AUTO_LOCK_DEFAULT_ENABLED.has(editor.id);
 		}
@@ -142,6 +149,7 @@ export class DynamicEditorConfigurations extends Disposable implements IWorkbenc
 			}
 		};
 
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): this.autoLockConfigurationNode → ${this.autoLockConfigurationNode}`);
 		// Registers setting for default binary editors
 		const oldDefaultBinaryEditorConfigurationNode = this.defaultBinaryEditorConfigurationNode;
 		this.defaultBinaryEditorConfigurationNode = {
@@ -157,9 +165,11 @@ export class DynamicEditorConfigurations extends Disposable implements IWorkbenc
 			}
 		};
 
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): this.defaultBinaryEditorConfigurationNode → ${this.defaultBinaryEditorConfigurationNode}`);
 		// Registers setting for editorAssociations
 		const oldEditorAssociationsConfigurationNode = this.editorAssociationsConfigurationNode;
 		const markdownDefaultEditorEnabled = this.configurationService.getValue<boolean>(markdownDefaultEditorAgentsWindowSettingId) === true;
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): markdownDefaultEditorEnabled → ${markdownDefaultEditorEnabled}`);
 		this.editorAssociationsConfigurationNode = {
 			...workbenchConfigurationNodeBase,
 			properties: {
@@ -179,6 +189,7 @@ export class DynamicEditorConfigurations extends Disposable implements IWorkbenc
 			}
 		};
 
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): this.editorAssociationsConfigurationNode → ${this.editorAssociationsConfigurationNode}`);
 		// Registers setting for diffEditorAssociations
 		const oldDiffEditorAssociationsConfigurationNode = this.diffEditorAssociationsConfigurationNode;
 		this.diffEditorAssociationsConfigurationNode = {
@@ -200,6 +211,7 @@ export class DynamicEditorConfigurations extends Disposable implements IWorkbenc
 			}
 		};
 
+		consoleObservableLogger.debug(`updateDynamicEditorConfigurations(): this.diffEditorAssociationsConfigurationNode → ${this.diffEditorAssociationsConfigurationNode}`);
 		// Registers setting for large file confirmation based on environment
 		const oldEditorLargeFileConfirmationConfigurationNode = this.editorLargeFileConfirmationConfigurationNode;
 		this.editorLargeFileConfirmationConfigurationNode = {

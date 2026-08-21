@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ import { getAgentHostEndpointIdentityKey, IAgentHostEndpointMetadata, parseAgent
  */
 export function validateShellToken(value: string, label: string): string {
 	if (!/^[a-zA-Z0-9._-]+$/.test(value)) {
+		consoleObservableLogger.debug(`>>> Entering validateShellToken(value=${value},label=${label})`);
+	consoleObservableLogger.debug(`<<< Exiting validateShellToken(value=${value},label=${label})`);
 		throw new Error(`Unsafe ${label} value for shell interpolation: ${JSON.stringify(value)}`);
 	}
 	return value;
@@ -29,6 +32,7 @@ export function validateAgentHostTelemetryLevel(value: unknown): TelemetryConfig
 		case TelemetryConfiguration.ERROR:
 		case TelemetryConfiguration.ON:
 			return value;
+		consoleObservableLogger.debug(`<<< Exiting validateAgentHostTelemetryLevel(value=${value})`);
 		default:
 			throw new Error(`Unsafe telemetry level for shell interpolation: ${JSON.stringify(value)}`);
 	}
@@ -49,6 +53,7 @@ export function validateAgentHostTelemetryLevel(value: unknown): TelemetryConfig
 export function validateCommit(commit: string): string {
 	const normalized = commit.toLowerCase();
 	if (!/^[0-9a-f]{40}$/.test(normalized)) {
+		consoleObservableLogger.debug(`>>> Entering validateCommit(commit=${commit})`);
 		throw new Error(`Unsafe commit value (expected 40-char hex SHA): ${JSON.stringify(commit)}`);
 	}
 	return normalized;
@@ -66,6 +71,7 @@ export function getRemoteCLIArchiveName(quality: string): string {
 		case 'stable': return 'code';
 		case 'exploration': return 'code-exploration';
 		default: return 'code-insiders';
+		consoleObservableLogger.debug(`<<< Exiting getRemoteCLIArchiveName(quality=${quality})`);
 	}
 }
 
@@ -75,7 +81,9 @@ export function getRemoteCLIArchiveName(quality: string): string {
  * other's installations. Also the parent of the agent host lockfile dir.
  */
 export function getRemoteCLIInstallRoot(serverDataFolderName: string): string {
+	consoleObservableLogger.debug(`>>> Entering getRemoteCLIInstallRoot(serverDataFolderName=${serverDataFolderName})`);
 	const d = validateShellToken(serverDataFolderName, 'server data folder name');
+	consoleObservableLogger.debug(`getRemoteCLIInstallRoot(serverDataFolderName=${serverDataFolderName}): d → ${d}`);
 	return `~/${d}`;
 }
 
@@ -93,6 +101,8 @@ export function getRemoteCLIInstallRoot(serverDataFolderName: string): string {
  * `cli/src/state.rs::agent_host_root`).
  */
 export function getRemoteCLIDataDir(serverDataFolderName: string): string {
+	consoleObservableLogger.debug(`>>> Entering getRemoteCLIDataDir(serverDataFolderName=${serverDataFolderName})`);
+	consoleObservableLogger.debug(`<<< Exiting getRemoteCLIDataDir(serverDataFolderName=${serverDataFolderName})`);
 	return `${getRemoteCLIInstallRoot(serverDataFolderName)}/cli`;
 }
 
@@ -111,9 +121,12 @@ export function getRemoteCLIDataDir(serverDataFolderName: string): string {
  */
 export function getRemoteCLIBin(serverDataFolderName: string, quality: string, commit?: string): string {
 	const archive = getRemoteCLIArchiveName(quality);
+	consoleObservableLogger.debug(`getRemoteCLIBin(serverDataFolderName=${serverDataFolderName},quality=${quality},commit=${commit}): archive → ${archive}`);
 	const root = getRemoteCLIInstallRoot(serverDataFolderName);
 	if (commit) {
+		consoleObservableLogger.debug(`>>> Entering getRemoteCLIBin(serverDataFolderName=${serverDataFolderName},quality=${quality},commit=${commit})`);
 		const c = validateCommit(commit);
+		consoleObservableLogger.debug(`getRemoteCLIBin(serverDataFolderName=${serverDataFolderName},quality=${quality},commit=${commit}): c → ${c}`);
 		return `${root}/${archive}-${c}`;
 	}
 	return `${root}/${archive}`;
@@ -121,8 +134,10 @@ export function getRemoteCLIBin(serverDataFolderName: string, quality: string, c
 
 /** Escape a string for use as a single shell argument (single-quote wrapping). */
 export function shellEscape(s: string): string {
+	consoleObservableLogger.debug(`>>> Entering shellEscape(s=${s})`);
 	// Wrap in single quotes; escape embedded single quotes as: '\''
 	const escaped = s.replace(/'/g, '\'\\\'\'');
+	consoleObservableLogger.debug(`shellEscape(s=${s}): escaped → ${escaped}`);
 	return `'${escaped}'`;
 }
 
@@ -141,15 +156,21 @@ export function shellEscape(s: string): string {
  * which validate their components.
  */
 export function buildAgentHostBaseCommand(cliBin: string, cliDataDir: string, telemetryLevel: TelemetryConfiguration): string {
+	consoleObservableLogger.debug(`>>> Entering buildAgentHostBaseCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},telemetryLevel=${telemetryLevel})`);
+	consoleObservableLogger.debug(`<<< Exiting buildAgentHostBaseCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},telemetryLevel=${telemetryLevel})`);
 	return `${cliBin} --cli-data-dir ${cliDataDir} --telemetry-level ${validateAgentHostTelemetryLevel(telemetryLevel)} agent host --port 0`;
 }
 
 export function resolveRemotePlatform(unameS: string, unameM: string): { os: string; arch: string } | undefined {
 	const os = unameS.trim().toLowerCase();
+	consoleObservableLogger.debug(`resolveRemotePlatform(unameS=${unameS},unameM=${unameM}): os → ${os}`);
 	const machine = unameM.trim().toLowerCase();
+	consoleObservableLogger.debug(`resolveRemotePlatform(unameS=${unameS},unameM=${unameM}): machine → ${machine}`);
 
 	let platformOs: string;
 	if (os === 'linux') {
+		consoleObservableLogger.debug(`>>> Entering resolveRemotePlatform(unameS=${unameS},unameM=${unameM})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveRemotePlatform(unameS=${unameS},unameM=${unameM})`);
 		platformOs = 'linux';
 	} else if (os === 'darwin') {
 		platformOs = 'darwin';
@@ -180,12 +201,16 @@ export function resolveRemotePlatform(unameS: string, unameM: string): { os: str
  */
 export function buildCLIDownloadUrl(os: string, arch: string, quality: string, commit?: string): string {
 	const base = 'https://update.code.visualstudio.com';
+	consoleObservableLogger.debug(`buildCLIDownloadUrl(os=${os},arch=${arch},quality=${quality},commit=${commit}): base → ${base}`);
 	const artifact = `cli-${os}-${arch}`;
 	if (commit) {
+		consoleObservableLogger.debug(`>>> Entering buildCLIDownloadUrl(os=${os},arch=${arch},quality=${quality},commit=${commit})`);
 		// Defense-in-depth: same validation as getRemoteCLIBin so the URL
 		// can never be formed with a non-SHA commit (would 404) and stays
 		// consistent with the commit-keyed install path.
 		const c = validateCommit(commit);
+		consoleObservableLogger.debug(`<<< Exiting buildCLIDownloadUrl(os=${os},arch=${arch},quality=${quality},commit=${commit})`);
+		consoleObservableLogger.debug(`buildCLIDownloadUrl(os=${os},arch=${arch},quality=${quality},commit=${commit}): c → ${c}`);
 		return `${base}/commit:${c}/${artifact}/${quality}`;
 	}
 	return `${base}/latest/${artifact}/${quality}`;
@@ -205,14 +230,19 @@ export function buildCLIDownloadUrl(os: string, arch: string, quality: string, c
  * skips the command entirely on empty input on both GNU and BSD `xargs`).
  */
 export function buildCleanupOldCLIsCommand(serverDataFolderName: string, quality: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildCleanupOldCLIsCommand(serverDataFolderName=${serverDataFolderName},quality=${quality})`);
 	const root = getRemoteCLIInstallRoot(serverDataFolderName);
+	consoleObservableLogger.warn(`buildCleanupOldCLIsCommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): root → ${root}`);
 	const archive = getRemoteCLIArchiveName(quality);
+	consoleObservableLogger.debug(`buildCleanupOldCLIsCommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): archive → ${archive}`);
 	const commitGlob = '[0-9a-f]'.repeat(40);
+	consoleObservableLogger.debug(`buildCleanupOldCLIsCommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): commitGlob → ${commitGlob}`);
 	// `ls -1t` sorts by mtime newest-first on both Linux (coreutils) and
 	// macOS (BSD). `awk 'NR>5'` drops the 5 most recent entries we want to
 	// keep. `xargs -I{} rm -f -- {}` is one-rm-per-line — slow but safe
 	// against whitespace splitting and option injection, and a no-op when
 	// input is empty on both BSDs and GNU.
+	consoleObservableLogger.debug(`<<< Exiting buildCleanupOldCLIsCommand(serverDataFolderName=${serverDataFolderName},quality=${quality})`);
 	return `ls -1t -- ${root}/${archive}-${commitGlob} 2>/dev/null | awk 'NR>5' | xargs -I{} rm -f -- {} 2>/dev/null; true`;
 }
 
@@ -231,12 +261,19 @@ export function buildCleanupOldCLIsCommand(serverDataFolderName: string, quality
  * metacharacters either.
  */
 export function buildFindFallbackCLICommand(serverDataFolderName: string, quality: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality})`);
 	const root = getRemoteCLIInstallRoot(serverDataFolderName);
+	consoleObservableLogger.warn(`buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): root → ${root}`);
 	const archive = getRemoteCLIArchiveName(quality);
+	consoleObservableLogger.debug(`buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): archive → ${archive}`);
 	const commitGlob = '[0-9a-f]'.repeat(40);
+	consoleObservableLogger.debug(`buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): commitGlob → ${commitGlob}`);
 	const q = validateShellToken(quality, 'quality');
+	consoleObservableLogger.debug(`buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): q → ${q}`);
 	const legacyDir = q === 'stable' ? '~/.vscode-cli' : `~/.vscode-cli-${q}`;
+	consoleObservableLogger.debug(`buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality}): legacyDir → ${legacyDir}`);
 	const legacyBin = `${legacyDir}/${archive}`;
+	consoleObservableLogger.debug(`<<< Exiting buildFindFallbackCLICommand(serverDataFolderName=${serverDataFolderName},quality=${quality})`);
 	return [
 		`ls -1t -- ${root}/${archive}-${commitGlob} 2>/dev/null`,
 		`ls -1 -- ${legacyBin} 2>/dev/null`,
@@ -276,6 +313,8 @@ export function isValidFallbackCLIPath(candidate: string, serverDataFolderName: 
 
 /** Redact connection tokens from log output. */
 export function redactToken(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering redactToken(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting redactToken(text=${text})`);
 	return text.replace(/\?tkn=[^\s&]+/g, '?tkn=***');
 }
 
@@ -294,7 +333,10 @@ const AGENT_HOST_WS_URL_RE = /ws:\/\/(?:127\.0\.0\.1|localhost):(\d+)(?:\?tkn=([
  */
 export function extractAgentHostWebSocketURL(text: string): { url: string; host: string; port: number; token: string | undefined } | undefined {
 	const match = text.match(AGENT_HOST_WS_URL_RE);
+	consoleObservableLogger.debug(`extractAgentHostWebSocketURL(text=${text}): match → ${match}`);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering extractAgentHostWebSocketURL(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting extractAgentHostWebSocketURL(text=${text})`);
 		return undefined;
 	}
 	return {
@@ -324,6 +366,8 @@ export interface ISshExec {
  */
 export function dialAgentHostHost(bound: string | undefined): string {
 	if (!bound || bound === '0.0.0.0' || bound === '::' || bound === '[::]') {
+		consoleObservableLogger.debug(`>>> Entering dialAgentHostHost(bound=${bound})`);
+	consoleObservableLogger.debug(`<<< Exiting dialAgentHostHost(bound=${bound})`);
 		return '127.0.0.1';
 	}
 	return bound;
@@ -338,7 +382,9 @@ export function dialAgentHostHost(bound: string | undefined): string {
  * subsequent lookup/spawn/relay command targets the exact same registry.
  */
 export function buildAgentEndpointsCommand(cliBin: string, cliDataDir: string, userDataPath?: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildAgentEndpointsCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath})`);
 	const userDataArg = userDataPath ? ` --user-data-dir ${shellEscape(userDataPath)}` : '';
+	consoleObservableLogger.debug(`buildAgentEndpointsCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath}): userDataArg → ${userDataArg}`);
 	return `${cliBin} --cli-data-dir ${cliDataDir} agent endpoints${userDataArg}`;
 }
 
@@ -360,6 +406,8 @@ export function buildAgentEndpointsCommand(cliBin: string, cliDataDir: string, u
  */
 export function buildAgentHostSpawnCommand(cliBin: string, cliDataDir: string, userDataPath: string, telemetryLevel: TelemetryConfiguration, idleTimeoutSec = 300): string {
 	if (!Number.isSafeInteger(idleTimeoutSec) || idleTimeoutSec <= 0) {
+		consoleObservableLogger.debug(`>>> Entering buildAgentHostSpawnCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath},telemetryLevel=${telemetryLevel},idleTimeoutSec=${idleTimeoutSec})`);
+	consoleObservableLogger.debug(`<<< Exiting buildAgentHostSpawnCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath},telemetryLevel=${telemetryLevel},idleTimeoutSec=${idleTimeoutSec})`);
 		throw new Error(`Unsafe idle timeout value for shell interpolation: ${JSON.stringify(idleTimeoutSec)}`);
 	}
 	return `${buildAgentHostBaseCommand(cliBin, cliDataDir, telemetryLevel)} --new-instance --user-data-dir ${shellEscape(userDataPath)} --idle-timeout ${idleTimeoutSec}`;
@@ -372,6 +420,8 @@ export function buildAgentHostSpawnCommand(cliBin: string, cliDataDir: string, u
  * `forwardOut` cannot reach directly.
  */
 export function buildAgentRelayCommand(cliBin: string, cliDataDir: string, instanceId: string, userDataPath: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildAgentRelayCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},instanceId=${instanceId},userDataPath=${userDataPath})`);
+	consoleObservableLogger.debug(`<<< Exiting buildAgentRelayCommand(cliBin=${cliBin},cliDataDir=${cliDataDir},instanceId=${instanceId},userDataPath=${userDataPath})`);
 	return `${cliBin} --cli-data-dir ${cliDataDir} agent relay ${shellEscape(instanceId)} --user-data-dir ${shellEscape(userDataPath)}`;
 }
 
@@ -398,7 +448,9 @@ const agentEndpointsEnvelopeValidator = vObj({
  */
 export function parseAgentEndpointsOutput(stdout: string): IAgentEndpointsResult | undefined {
 	const trimmed = stdout.trim();
+	consoleObservableLogger.debug(`parseAgentEndpointsOutput(stdout=${stdout}): trimmed → ${trimmed}`);
 	if (!trimmed) {
+		consoleObservableLogger.debug(`>>> Entering parseAgentEndpointsOutput(stdout=${stdout})`);
 		return undefined;
 	}
 	const candidates = [trimmed];
@@ -420,10 +472,13 @@ function parseAgentEndpointsDocument(value: string): IAgentEndpointsResult | und
 	try {
 		raw = JSON.parse(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in parseAgentEndpointsDocument(value=${value}): (no error binding)`);
 		return undefined;
 	}
 	const { content, error } = agentEndpointsEnvelopeValidator.validate(raw);
 	if (error) {
+		consoleObservableLogger.debug(`>>> Entering parseAgentEndpointsDocument(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting parseAgentEndpointsDocument(value=${value})`);
 		return undefined;
 	}
 	return {
@@ -440,12 +495,15 @@ function parseAgentEndpointsDocument(value: string): IAgentEndpointsResult | und
  */
 export async function runAgentEndpoints(exec: ISshExec, cliBin: string, cliDataDir: string, userDataPath?: string): Promise<IAgentEndpointsResult> {
 	const command = buildAgentEndpointsCommand(cliBin, cliDataDir, userDataPath);
+	consoleObservableLogger.debug(`runAgentEndpoints(exec=${exec},cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath}): command → ${command}`);
 	const { stdout, stderr, code } = await exec(command, { ignoreExitCode: true });
 	if (code !== 0) {
+		consoleObservableLogger.debug(`>>> Entering runAgentEndpoints(exec=${exec},cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath})`);
 		throw new Error(`'agent endpoints' failed (exit code ${code})${stderr.trim() ? `: ${stderr.trim()}` : ''}`);
 	}
 	const result = parseAgentEndpointsOutput(stdout);
 	if (!result) {
+	consoleObservableLogger.debug(`runAgentEndpoints(exec=${exec},cliBin=${cliBin},cliDataDir=${cliDataDir},userDataPath=${userDataPath}): result → ${result}`);
 		throw new Error(`'agent endpoints' produced unparsable output (${stdout.length} characters)`);
 	}
 	return result;
@@ -460,8 +518,10 @@ export async function runAgentEndpoints(exec: ISshExec, cliBin: string, cliDataD
  */
 export async function filterLiveAgentHostEndpoints(exec: ISshExec, entries: readonly IAgentHostEndpointMetadata[]): Promise<IAgentHostEndpointMetadata[]> {
 	const pids = [...new Set(entries.map(e => e.pid))];
+	consoleObservableLogger.debug(`filterLiveAgentHostEndpoints(exec=${exec},entries=${entries}): pids → ${pids}`);
 	const alive = new Set<number>();
 	await Promise.all(pids.map(async pid => {
+		consoleObservableLogger.debug(`>>> Entering filterLiveAgentHostEndpoints(exec=${exec},entries=${entries})`);
 		const { code } = await exec(`kill -0 ${pid} 2>/dev/null`, { ignoreExitCode: true });
 		if (code === 0) {
 			alive.add(pid);
@@ -477,7 +537,9 @@ export async function filterLiveAgentHostEndpoints(exec: ISshExec, entries: read
  * relying on any output scraped from the spawn command itself.
  */
 export function findNewAgentHostEndpoint(before: readonly IAgentHostEndpointMetadata[], after: readonly IAgentHostEndpointMetadata[]): IAgentHostEndpointMetadata | undefined {
+	consoleObservableLogger.debug(`>>> Entering findNewAgentHostEndpoint(before=${before},after=${after})`);
 	const beforeKeys = new Set(before.map(getAgentHostEndpointIdentityKey));
+	consoleObservableLogger.debug(`findNewAgentHostEndpoint(before=${before},after=${after}): beforeKeys → ${beforeKeys}`);
 	return after.find(entry => entry.type === 'standalone' && !beforeKeys.has(getAgentHostEndpointIdentityKey(entry)));
 }
 

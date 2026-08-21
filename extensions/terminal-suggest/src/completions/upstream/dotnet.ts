@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { filepaths } from '../../helpers/filepaths';
 
 const DOTNET_ICON =
@@ -208,6 +209,7 @@ const completionSpec: Fig.Spec = {
 	],
 	subcommands: commands,
 	async generateSpec(_, executeShellCommand) {
+		logger.debug(`>>> Entering generateSpec(_=${_},executeShellCommand=${executeShellCommand})`);
 		const argRegex = /(([a-zA-Z \.\[\]#,/][^ ]{1,})+)/g;
 
 		const subcommands: Fig.Subcommand[] = [];
@@ -219,6 +221,8 @@ const completionSpec: Fig.Spec = {
 		const lines = stdout.split("\n").slice(2);
 
 		for (const line of lines) {
+			logger.debug(`generateSpec(_=${_},executeShellCommand=${executeShellCommand}): argRegex → ${argRegex}`);
+			logger.debug(`generateSpec(_=${_},executeShellCommand=${executeShellCommand}): lines → ${lines}`);
 			const [_, __, command] = line
 				.match(argRegex)!
 				.map((match) => match.trim());
@@ -236,6 +240,7 @@ const completionSpec: Fig.Spec = {
 				};
 			});
 
+			logger.debug(`generateSpec(_=${_},executeShellCommand=${executeShellCommand}): commands → ${commands}`);
 			subcommands.push(...commands);
 		}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IPatternInfo } from './search.js';
 import { CharCode } from '../../../../base/common/charCode.js';
 import { buildReplaceStringWithCasePreserved } from '../../../../base/common/search.js';
@@ -18,15 +19,18 @@ export class ReplacePattern {
 	constructor(replaceString: string, searchPatternInfo: IPatternInfo);
 	constructor(replaceString: string, parseParameters: boolean, regEx: RegExp);
 	constructor(replaceString: string, arg2: any, arg3?: any) {
+		consoleObservableLogger.debug(`>>> Entering constructor(replaceString=${replaceString},arg2=${arg2},arg3=${arg3})`);
 		this._replacePattern = replaceString;
 		let searchPatternInfo: IPatternInfo;
 		let parseParameters: boolean;
+		consoleObservableLogger.debug(`constructor(replaceString=${replaceString},arg2=${arg2},arg3=${arg3}): this._replacePattern → ${this._replacePattern}`);
 		if (typeof arg2 === 'boolean') {
 			parseParameters = arg2;
 			this._regExp = arg3;
 
 		} else {
 			searchPatternInfo = arg2;
+			consoleObservableLogger.debug(`constructor(replaceString=${replaceString},arg2=${arg2},arg3=${arg3}): this._regExp → ${this._regExp}`);
 			parseParameters = !!searchPatternInfo.isRegExp;
 			this._regExp = strings.createRegExp(searchPatternInfo.pattern, !!searchPatternInfo.isRegExp, { matchCase: searchPatternInfo.isCaseSensitive, wholeWord: searchPatternInfo.isWordMatch, multiline: searchPatternInfo.isMultiline, global: false, unicode: true });
 		}
@@ -40,6 +44,7 @@ export class ReplacePattern {
 		}
 
 		this._caseOpsRegExp = new RegExp(/([\s\S]*?)((?:\\[uUlL])+?|)(\$[0-9]+)([\s\S]*?)/g);
+		consoleObservableLogger.debug(`<<< Exiting constructor(replaceString=${replaceString},arg2=${arg2},arg3=${arg3})`);
 	}
 
 	get hasParameters(): boolean {
@@ -62,12 +67,15 @@ export class ReplacePattern {
 		this._regExp.lastIndex = 0;
 		const match = this._regExp.exec(text);
 		if (match) {
+			consoleObservableLogger.debug(`>>> Entering getReplaceString(text=${text},preserveCase=${preserveCase})`);
 			if (this.hasParameters) {
 				const replaceString = this.replaceWithCaseOperations(text, this._regExp, this.buildReplaceString(match, preserveCase));
+				consoleObservableLogger.debug(`getReplaceString(text=${text},preserveCase=${preserveCase}): replaceString → ${replaceString}`);
 				if (match[0] === text) {
 					return replaceString;
 				}
 				return replaceString.substr(match.index, match[0].length - (text.length - replaceString.length));
+			consoleObservableLogger.debug(`<<< Exiting getReplaceString(text=${text},preserveCase=${preserveCase})`);
 			}
 			return this.buildReplaceString(match, preserveCase);
 		}
@@ -87,24 +95,31 @@ export class ReplacePattern {
 	private replaceWithCaseOperations(text: string, regex: RegExp, replaceString: string): string {
 		// Short-circuit the common path.
 		if (!/\\[uUlL]/.test(replaceString)) {
+			consoleObservableLogger.debug(`>>> Entering replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString})`);
+			consoleObservableLogger.debug(`<<< Exiting replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString})`);
 			return text.replace(regex, replaceString);
 		}
 		// Store the values of the search parameters.
 		const firstMatch = regex.exec(text);
+		consoleObservableLogger.debug(`replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString}): firstMatch → ${firstMatch}`);
 		if (firstMatch === null) {
 			return text.replace(regex, replaceString);
 		}
 
 		let patMatch: RegExpExecArray | null;
 		let newReplaceString = '';
+		consoleObservableLogger.debug(`replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString}): newReplaceString → ${newReplaceString}`);
 		let lastIndex = 0;
+		consoleObservableLogger.debug(`replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString}): lastIndex → ${lastIndex}`);
 		let lastMatch = '';
+		consoleObservableLogger.debug(`replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString}): lastMatch → ${lastMatch}`);
 		// For each annotated $N, perform text processing on the parameters and perform the substitution.
 		while ((patMatch = this._caseOpsRegExp.exec(replaceString)) !== null) {
 			lastIndex = patMatch.index;
 			const fullMatch = patMatch[0];
 			lastMatch = fullMatch;
 			let caseOps = patMatch[2]; // \u, \l\u, etc.
+			consoleObservableLogger.debug(`replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString}): caseOps → ${caseOps}`);
 			const money = patMatch[3]; // $1, $2, etc.
 
 			if (!caseOps) {
@@ -112,6 +127,7 @@ export class ReplacePattern {
 				continue;
 			}
 			const replacement = firstMatch[parseInt(money.slice(1))];
+			consoleObservableLogger.debug(`replaceWithCaseOperations(text=${text},regex=${regex},replaceString=${replaceString}): replacement → ${replacement}`);
 			if (!replacement) {
 				newReplaceString += fullMatch;
 				continue;
@@ -155,6 +171,8 @@ export class ReplacePattern {
 
 	public buildReplaceString(matches: string[] | null, preserveCase?: boolean): string {
 		if (preserveCase) {
+			consoleObservableLogger.debug(`>>> Entering buildReplaceString(matches=${matches},preserveCase=${preserveCase})`);
+			consoleObservableLogger.debug(`<<< Exiting buildReplaceString(matches=${matches},preserveCase=${preserveCase})`);
 			return buildReplaceStringWithCasePreserved(matches, this._replacePattern);
 		} else {
 			return this._replacePattern;
@@ -170,12 +188,15 @@ export class ReplacePattern {
 	 */
 	private parseReplaceString(replaceString: string): void {
 		if (!replaceString || replaceString.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering parseReplaceString(replaceString=${replaceString})`);
 			return;
 		}
 
 		let substrFrom = 0, result = '';
+		consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): substrFrom → ${substrFrom}`);
 		for (let i = 0, len = replaceString.length; i < len; i++) {
 			const chCode = replaceString.charCodeAt(i);
+			consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): chCode → ${chCode}`);
 
 			if (chCode === CharCode.Backslash) {
 
@@ -222,6 +243,7 @@ export class ReplacePattern {
 				}
 
 				const nextChCode = replaceString.charCodeAt(i);
+				consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): nextChCode → ${nextChCode}`);
 				let replaceWithCharacter: string | null = null;
 
 				switch (nextChCode) {
@@ -233,6 +255,7 @@ export class ReplacePattern {
 					case CharCode.BackTick:
 					case CharCode.SingleQuote:
 						this._hasParameters = true;
+						consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): this._hasParameters → ${this._hasParameters}`);
 						break;
 					default: {
 						// check if it is a valid string parameter $n (0 <= n <= 99). $0 is already handled by now.
@@ -245,6 +268,7 @@ export class ReplacePattern {
 						}
 						let charCode = replaceString.charCodeAt(++i);
 						if (!this.between(charCode, CharCode.Digit0, CharCode.Digit9)) {
+							consoleObservableLogger.debug(`parseReplaceString(replaceString=${replaceString}): charCode → ${charCode}`);
 							this._hasParameters = true;
 							--i;
 							break;
@@ -279,6 +303,8 @@ export class ReplacePattern {
 	}
 
 	private between(value: number, from: number, to: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering between(value=${value},from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting between(value=${value},from=${from},to=${to})`);
 		return from <= value && value <= to;
 	}
 }

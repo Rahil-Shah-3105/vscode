@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,7 +32,10 @@ export class WorkspacesMainService implements AddFirstParameterToFunctions<IWork
 
 	async enterWorkspace(windowId: number, path: URI): Promise<IEnterWorkspaceResult | undefined> {
 		const window = this.windowsMainService.getWindowById(windowId);
+		consoleObservableLogger.debug(`enterWorkspace(windowId=${windowId},path=${path}): window → ${window}`);
 		if (window) {
+			consoleObservableLogger.debug(`>>> Entering enterWorkspace(windowId=${windowId},path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting enterWorkspace(windowId=${windowId},path=${path})`);
 			return this.workspacesManagementMainService.enterWorkspace(window, this.windowsMainService.getWindows(), path);
 		}
 
@@ -39,14 +43,20 @@ export class WorkspacesMainService implements AddFirstParameterToFunctions<IWork
 	}
 
 	createUntitledWorkspace(windowId: number, folders?: IWorkspaceFolderCreationData[], remoteAuthority?: string): Promise<IWorkspaceIdentifier> {
+		consoleObservableLogger.debug(`>>> Entering createUntitledWorkspace(windowId=${windowId},folders=${folders},remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting createUntitledWorkspace(windowId=${windowId},folders=${folders},remoteAuthority=${remoteAuthority})`);
 		return this.workspacesManagementMainService.createUntitledWorkspace(folders, remoteAuthority);
 	}
 
 	deleteUntitledWorkspace(windowId: number, workspace: IWorkspaceIdentifier): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteUntitledWorkspace(windowId=${windowId},workspace=${workspace})`);
+		consoleObservableLogger.debug(`<<< Exiting deleteUntitledWorkspace(windowId=${windowId},workspace=${workspace})`);
 		return this.workspacesManagementMainService.deleteUntitledWorkspace(workspace);
 	}
 
 	getWorkspaceIdentifier(windowId: number, workspacePath: URI): Promise<IWorkspaceIdentifier> {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceIdentifier(windowId=${windowId},workspacePath=${workspacePath})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceIdentifier(windowId=${windowId},workspacePath=${workspacePath})`);
 		return this.workspacesManagementMainService.getWorkspaceIdentifier(workspacePath);
 	}
 
@@ -57,18 +67,26 @@ export class WorkspacesMainService implements AddFirstParameterToFunctions<IWork
 	readonly onDidChangeRecentlyOpened: Event<void>;
 
 	getRecentlyOpened(windowId: number): Promise<IRecentlyOpened> {
+		consoleObservableLogger.debug(`>>> Entering getRecentlyOpened(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getRecentlyOpened(windowId=${windowId})`);
 		return this.workspacesHistoryMainService.getRecentlyOpened();
 	}
 
 	addRecentlyOpened(windowId: number, recents: IRecent[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering addRecentlyOpened(windowId=${windowId},recents=${recents})`);
+		consoleObservableLogger.debug(`<<< Exiting addRecentlyOpened(windowId=${windowId},recents=${recents})`);
 		return this.workspacesHistoryMainService.addRecentlyOpened(recents);
 	}
 
 	removeRecentlyOpened(windowId: number, paths: URI[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering removeRecentlyOpened(windowId=${windowId},paths=${paths})`);
+		consoleObservableLogger.debug(`<<< Exiting removeRecentlyOpened(windowId=${windowId},paths=${paths})`);
 		return this.workspacesHistoryMainService.removeRecentlyOpened(paths);
 	}
 
 	clearRecentlyOpened(windowId: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering clearRecentlyOpened(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting clearRecentlyOpened(windowId=${windowId})`);
 		return this.workspacesHistoryMainService.clearRecentlyOpened();
 	}
 
@@ -78,6 +96,8 @@ export class WorkspacesMainService implements AddFirstParameterToFunctions<IWork
 	//#region Dirty Workspaces
 
 	async getDirtyWorkspaces(): Promise<Array<IWorkspaceBackupInfo | IFolderBackupInfo>> {
+		consoleObservableLogger.debug('>>> Entering getDirtyWorkspaces()');
+		consoleObservableLogger.debug('<<< Exiting getDirtyWorkspaces()');
 		return this.backupMainService.getDirtyWorkspaces();
 	}
 

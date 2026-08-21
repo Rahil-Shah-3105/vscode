@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ export class AgentSessionsService extends Disposable implements IAgentSessionsSe
 	}
 
 	getSession(resource: URI): IAgentSession | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSession(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getSession(resource=${resource})`);
 		return this.model.getSession(resource);
 	}
 }

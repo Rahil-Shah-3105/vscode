@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,13 +36,16 @@ export class MainThreadDocumentContentProviders implements MainThreadDocumentCon
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._resourceContentProvider.dispose();
 		dispose(this._pendingUpdate.values());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$registerTextContentProvider(handle: number, scheme: string): void {
 		const registration = this._textModelResolverService.registerTextModelContentProvider(scheme, {
 			provideTextContent: (uri: URI): Promise<ITextModel | null> => {
+				consoleObservableLogger.debug(`>>> Entering $registerTextContentProvider(handle=${handle},scheme=${scheme})`);
 				return this._proxy.$provideTextDocumentContent(handle, uri).then(value => {
 					if (typeof value === 'string') {
 						const firstLineText = value.substr(0, 1 + value.search(/\r?\n/));
@@ -56,17 +60,23 @@ export class MainThreadDocumentContentProviders implements MainThreadDocumentCon
 	}
 
 	$unregisterTextContentProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterTextContentProvider(handle=${handle})`);
 		this._resourceContentProvider.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterTextContentProvider(handle=${handle})`);
 	}
 
 	async $onVirtualDocumentChange(uri: UriComponents, value: string): Promise<void> {
 		const model = this._modelService.getModel(URI.revive(uri));
+		consoleObservableLogger.debug(`$onVirtualDocumentChange(uri=${uri},value=${value}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering $onVirtualDocumentChange(uri=${uri},value=${value})`);
+			consoleObservableLogger.error(`Exception in $onVirtualDocumentChange(uri=${uri},value=${value}): ${(error as Error).message}`, error);
 			return;
 		}
 
 		// cancel and dispose an existing update
 		const pending = this._pendingUpdate.get(model.id);
+		consoleObservableLogger.debug(`$onVirtualDocumentChange(uri=${uri},value=${value}): pending → ${pending}`);
 		pending?.cancel();
 
 		// create and keep update token
@@ -75,6 +85,7 @@ export class MainThreadDocumentContentProviders implements MainThreadDocumentCon
 
 		try {
 			const edits = await this._editorWorkerService.computeMoreMinimalEdits(model.uri, [{ text: value, range: model.getFullModelRange() }]);
+			consoleObservableLogger.debug(`$onVirtualDocumentChange(uri=${uri},value=${value}): edits → ${edits}`);
 
 			// remove token
 			this._pendingUpdate.delete(model.id);

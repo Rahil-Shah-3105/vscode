@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ function mapStatus(s: RemoteAgentHostConnectionStatus): AgentHostFilterConnectio
 		case 'disconnected':
 		case 'incompatible':
 		default: return AgentHostFilterConnectionStatus.Disconnected;
+		consoleObservableLogger.debug(`<<< Exiting mapStatus(s=${s})`);
 	}
 }
 
@@ -33,6 +35,8 @@ function mapStatus(s: RemoteAgentHostConnectionStatus): AgentHostFilterConnectio
  */
 function isRemoteAgentHostProvider(provider: unknown): provider is IAgentHostSessionsProvider & { readonly remoteAddress: string } {
 	if (!provider || typeof provider !== 'object' || !('id' in provider)) {
+		consoleObservableLogger.debug(`>>> Entering isRemoteAgentHostProvider(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting isRemoteAgentHostProvider(provider=${provider})`);
 		return false;
 	}
 	const p = provider as IAgentHostSessionsProvider;
@@ -99,6 +103,9 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 
 	async rediscover(): Promise<void> {
 		if (this._discoveryHandlers.size === 0) {
+			consoleObservableLogger.debug('>>> Entering rediscover()');
+			consoleObservableLogger.error('Exception in rediscover()');
+			consoleObservableLogger.debug('<<< Exiting rediscover()');
 			return;
 		}
 		this._discoveringCount++;
@@ -124,6 +131,8 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 
 	setSelectedProviderId(providerId: string): void {
 		if (!this._hosts.some(h => h.providerId === providerId)) {
+			consoleObservableLogger.debug(`>>> Entering setSelectedProviderId(providerId=${providerId})`);
+			consoleObservableLogger.debug(`<<< Exiting setSelectedProviderId(providerId=${providerId})`);
 			return;
 		}
 		if (providerId === this._selectedProviderId) {
@@ -131,13 +140,17 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 		}
 		this._selectedProviderId = providerId;
 		this._persist();
+		consoleObservableLogger.debug(`setSelectedProviderId(providerId=${providerId}): this._selectedProviderId → ${this._selectedProviderId}`);
 		this._onDidChange.fire();
 	}
 
 	reconnect(providerId: string): void {
 		const provider = this._sessionsProvidersService.getProvider(providerId);
+		consoleObservableLogger.debug(`reconnect(providerId=${providerId}): provider → ${provider}`);
 		if (provider && isAgentHostProvider(provider) && provider.connect) {
+			consoleObservableLogger.debug(`>>> Entering reconnect(providerId=${providerId})`);
 			provider.connect().catch(() => { /* errors are surfaced by the provider */ });
+			consoleObservableLogger.error(`Exception in reconnect(providerId=${providerId}): (no error binding)`);
 			return;
 		}
 		const host = this._hosts.find(h => h.providerId === providerId);
@@ -145,17 +158,24 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 			return;
 		}
 		this._remoteAgentHostService.reconnect(host.address);
+		consoleObservableLogger.debug(`reconnect(providerId=${providerId}): host → ${host}`);
 	}
 
 	disconnect(providerId: string): void {
 		const provider = this._sessionsProvidersService.getProvider(providerId);
+		consoleObservableLogger.debug(`disconnect(providerId=${providerId}): provider → ${provider}`);
 		if (provider && isAgentHostProvider(provider) && provider.disconnect) {
+			consoleObservableLogger.debug(`>>> Entering disconnect(providerId=${providerId})`);
 			provider.disconnect().catch(() => { /* errors are surfaced by the provider */ });
+			consoleObservableLogger.error(`Exception in disconnect(providerId=${providerId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting disconnect(providerId=${providerId})`);
 		}
 	}
 
 	private _validate(providerId: string | undefined): string | undefined {
 		if (providerId !== undefined && this._hosts.some(h => h.providerId === providerId)) {
+			consoleObservableLogger.debug(`>>> Entering _validate(providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting _validate(providerId=${providerId})`);
 			return providerId;
 		}
 		return this._hosts.length > 0 ? this._hosts[0].providerId : undefined;
@@ -171,14 +191,17 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 		this._providerWatchers.clear();
 
 		const providers = this._sessionsProvidersService.getProviders().filter(isRemoteAgentHostProvider);
+		consoleObservableLogger.debug(`_rewatchProviders(): providers → ${providers}`);
 
 		this._providerWatchers.add(autorun(reader => {
+			consoleObservableLogger.debug('>>> Entering _rewatchProviders()');
 			const hosts: IAgentHostFilterEntry[] = providers.map(provider => ({
 				providerId: provider.id,
 				label: provider.label,
 				address: provider.remoteAddress,
 				status: mapStatus(provider.connectionStatus!.read(reader)),
 			})).sort((a, b) => a.label.localeCompare(b.label));
+				consoleObservableLogger.debug('<<< Exiting _rewatchProviders()');
 
 			this._applyHosts(hosts);
 		}));
@@ -193,11 +216,16 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 
 		this._hosts = hosts;
 
+		consoleObservableLogger.debug(`_applyHosts(hosts=${hosts}): this._hosts → ${this._hosts}`);
 		const validated = isWeb ? this._validate(this._selectedProviderId) : undefined;
+		consoleObservableLogger.debug(`_applyHosts(hosts=${hosts}): validated → ${validated}`);
 		const selectionChanged = validated !== this._selectedProviderId;
 		if (selectionChanged) {
+			consoleObservableLogger.debug(`>>> Entering _applyHosts(hosts=${hosts})`);
 			this._selectedProviderId = validated;
 			this._persist();
+			consoleObservableLogger.debug(`<<< Exiting _applyHosts(hosts=${hosts})`);
+			consoleObservableLogger.debug(`_applyHosts(hosts=${hosts}): this._selectedProviderId → ${this._selectedProviderId}`);
 		}
 
 		if (changed || selectionChanged) {
@@ -207,6 +235,8 @@ export class AgentHostFilterService extends Disposable implements IAgentHostFilt
 
 	private _persist(): void {
 		if (this._selectedProviderId === undefined) {
+			consoleObservableLogger.debug('>>> Entering _persist()');
+			consoleObservableLogger.debug('<<< Exiting _persist()');
 			this._storageService.remove(STORAGE_KEY, StorageScope.PROFILE);
 		} else {
 			this._storageService.store(STORAGE_KEY, this._selectedProviderId, StorageScope.PROFILE, StorageTarget.USER);

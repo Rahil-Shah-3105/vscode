@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,11 +100,15 @@ const promptFilesMigrationCategory: ICustomizationMigrationCategory = {
 	noFilesMigratedMessage: localize('promptMigrationNoFilesConverted', "No prompt files were converted."),
 
 	isCandidate(customization) {
+		consoleObservableLogger.debug(`>>> Entering isCandidate(customization=${customization})`);
+		consoleObservableLogger.debug(`<<< Exiting isCandidate(customization=${customization})`);
 		return customization.type === PromptsType.prompt
 			&& (customization.storage === PromptsStorage.local || customization.storage === PromptsStorage.user);
 	},
 
 	group(customizations) {
+		consoleObservableLogger.debug(`>>> Entering group(customizations=${customizations})`);
+		consoleObservableLogger.debug(`<<< Exiting group(customizations=${customizations})`);
 		return [
 			{
 				key: PromptsStorage.local,
@@ -119,10 +124,13 @@ const promptFilesMigrationCategory: ICustomizationMigrationCategory = {
 	},
 
 	getShortcutAriaLabel(count) {
+		consoleObservableLogger.debug(`>>> Entering getShortcutAriaLabel(count=${count})`);
+		consoleObservableLogger.debug(`<<< Exiting getShortcutAriaLabel(count=${count})`);
 		return localize('promptMigrationShortcutAriaLabelWithCount', "Prompts, {0} deprecated prompt files need migration", count);
 	},
 
 	getCardDescription(customizations, harnessLabel) {
+		consoleObservableLogger.debug(`>>> Entering getCardDescription(customizations=${customizations},harnessLabel=${harnessLabel})`);
 		const { workspaceCount, userCount, totalCount } = countPromptStorages(customizations);
 		if (workspaceCount > 0 && userCount > 0) {
 			return localize(
@@ -146,10 +154,12 @@ const promptFilesMigrationCategory: ICustomizationMigrationCategory = {
 	},
 
 	getPageDescription(customizations, harnessLabel) {
+		consoleObservableLogger.debug(`>>> Entering getPageDescription(customizations=${customizations},harnessLabel=${harnessLabel})`);
 		const { workspaceCount, userCount, totalCount } = countPromptStorages(customizations);
 		if (totalCount === 0) {
 			return localize('promptMigrationPageDescription', "Select prompt files to convert into skills for the active harness.");
 		}
+		consoleObservableLogger.info(`getPageDescription(customizations,harnessLabel)=${customizations},${harnessLabel}: find operation took ${Date.now() - startTime} ms`);
 		if (workspaceCount > 0 && userCount > 0) {
 			return localize(
 				'promptMigrationPageDescriptionWorkspaceAndUser',
@@ -172,12 +182,14 @@ const promptFilesMigrationCategory: ICustomizationMigrationCategory = {
 	},
 
 	getConfirmation(customizations) {
+		consoleObservableLogger.debug(`>>> Entering getConfirmation(customizations=${customizations})`);
 		const { workspaceCount, userCount } = countPromptStorages(customizations);
 		const detail = workspaceCount > 0 && userCount > 0
 			? localize('promptMigrationConfirmDetailWorkspaceAndUser', "This converts {0} workspace prompt files and {1} user prompt files into skills.", workspaceCount, userCount)
 			: workspaceCount > 0
 				? localize('promptMigrationConfirmDetailWorkspace', "This converts {0} workspace prompt files into skills.", workspaceCount)
 				: localize('promptMigrationConfirmDetailUser', "This converts {0} user prompt files into skills.", userCount);
+		consoleObservableLogger.debug(`<<< Exiting getConfirmation(customizations=${customizations})`);
 		return {
 			message: localize('promptMigrationConfirmMessage', "Convert prompt files to skills?"),
 			detail,
@@ -187,10 +199,14 @@ const promptFilesMigrationCategory: ICustomizationMigrationCategory = {
 	},
 
 	getMigratedMessage(migratedCount) {
+		consoleObservableLogger.debug(`>>> Entering getMigratedMessage(migratedCount=${migratedCount})`);
+		consoleObservableLogger.debug(`<<< Exiting getMigratedMessage(migratedCount=${migratedCount})`);
 		return localize('promptMigrationConverted', "Converted {0} prompt files to skills.", migratedCount);
 	},
 
 	getMigratedWithReviewMessage(migratedCount, unsupportedHeaderKeys) {
+		consoleObservableLogger.debug(`>>> Entering getMigratedWithReviewMessage(migratedCount=${migratedCount},unsupportedHeaderKeys=${unsupportedHeaderKeys})`);
+		consoleObservableLogger.debug(`<<< Exiting getMigratedWithReviewMessage(migratedCount=${migratedCount},unsupportedHeaderKeys=${unsupportedHeaderKeys})`);
 		return localize(
 			'promptMigrationConvertedWithReview',
 			"Converted {0} prompt files to skills. Review migrated skills that used unsupported prompt headers: {1}.",
@@ -199,6 +215,8 @@ const promptFilesMigrationCategory: ICustomizationMigrationCategory = {
 	},
 
 	getFailedMessage(failedFileNames, hiddenFileCount) {
+		consoleObservableLogger.debug(`>>> Entering getFailedMessage(failedFileNames=${failedFileNames},hiddenFileCount=${hiddenFileCount})`);
+		consoleObservableLogger.debug(`<<< Exiting getFailedMessage(failedFileNames=${failedFileNames},hiddenFileCount=${hiddenFileCount})`);
 		return hiddenFileCount > 0
 			? localize('promptMigrationFilesFailedWithRemainder', "Failed to migrate {0} prompt files: {1}, and {2} more.", failedFileNames.length + hiddenFileCount, failedFileNames.join(', '), hiddenFileCount)
 			: localize('promptMigrationFilesFailed', "Failed to migrate {0} prompt files: {1}.", failedFileNames.length, failedFileNames.join(', '));
@@ -291,8 +309,10 @@ const userDataMigrationCategory: ICustomizationMigrationCategory = {
 	},
 
 	getBanner(customizations, harnessLabel) {
+		consoleObservableLogger.debug(`>>> Entering getBanner(customizations=${customizations},harnessLabel=${harnessLabel})`);
 		const { totalCount } = countUserDataTypes(customizations);
 
+		consoleObservableLogger.debug(`<<< Exiting getBanner(customizations=${customizations},harnessLabel=${harnessLabel})`);
 		return {
 			title: totalCount === 1
 				? localize('userDataMigrationBannerTitleSingle', "1 customization is not available to {0}", harnessLabel)
@@ -396,6 +416,7 @@ export const CUSTOMIZATION_MIGRATION_CATEGORIES: readonly ICustomizationMigratio
 export function getCustomizationMigrationCategory(id: CustomizationMigrationCategoryId): ICustomizationMigrationCategory {
 	const category = CUSTOMIZATION_MIGRATION_CATEGORIES.find(candidate => candidate.id === id);
 	if (!category) {
+		consoleObservableLogger.debug(`>>> Entering getCustomizationMigrationCategory(id=${id})`);
 		throw new Error(`Unknown customization migration category: ${id}`);
 	}
 	return category;
@@ -405,17 +426,25 @@ export function getCustomizationMigrationCategory(id: CustomizationMigrationCate
  * All prompt types the given categories can discover, so candidates can be collected with one pass per type.
  */
 export function getCustomizationMigrationSourceTypes(categories: readonly ICustomizationMigrationCategory[]): readonly PromptsType[] {
+	consoleObservableLogger.debug(`>>> Entering getCustomizationMigrationSourceTypes(categories=${categories})`);
+	consoleObservableLogger.debug(`<<< Exiting getCustomizationMigrationSourceTypes(categories=${categories})`);
 	return Array.from(new Set(categories.flatMap(category => category.sourceTypes)));
 }
 
 function countPromptStorages(customizations: readonly IPromptPath[]): { workspaceCount: number; userCount: number; totalCount: number } {
+	consoleObservableLogger.debug(`>>> Entering countPromptStorages(customizations=${customizations})`);
 	const workspaceCount = customizations.filter(customization => customization.storage === PromptsStorage.local).length;
+	consoleObservableLogger.debug(`countPromptStorages(customizations=${customizations}): workspaceCount → ${workspaceCount}`);
 	const userCount = customizations.filter(customization => customization.storage === PromptsStorage.user).length;
+	consoleObservableLogger.debug(`countPromptStorages(customizations=${customizations}): userCount → ${userCount}`);
 	return { workspaceCount, userCount, totalCount: workspaceCount + userCount };
 }
 
 function countUserDataTypes(customizations: readonly IPromptPath[]): { agentCount: number; instructionsCount: number; totalCount: number } {
+	consoleObservableLogger.debug(`>>> Entering countUserDataTypes(customizations=${customizations})`);
 	const agentCount = customizations.filter(customization => customization.type === PromptsType.agent).length;
+	consoleObservableLogger.debug(`countUserDataTypes(customizations=${customizations}): agentCount → ${agentCount}`);
 	const instructionsCount = customizations.filter(customization => customization.type === PromptsType.instructions).length;
+	consoleObservableLogger.debug(`countUserDataTypes(customizations=${customizations}): instructionsCount → ${instructionsCount}`);
 	return { agentCount, instructionsCount, totalCount: agentCount + instructionsCount };
 }

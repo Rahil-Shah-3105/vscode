@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as markedKatexExtension from '../../../markdown/common/markedKatexExtension.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IWordCountResult {
 	value: string;
@@ -43,6 +44,7 @@ const linkPattern =
 	r`\)`;
 
 export function getNWords(str: string, numWordsToCount: number): IWordCountResult {
+	consoleObservableLogger.debug(`>>> Entering getNWords(str=${str},numWordsToCount=${numWordsToCount})`);
 	// This regex matches each word and skips over whitespace and separators. A word is:
 	// A markdown link
 	// Inline math

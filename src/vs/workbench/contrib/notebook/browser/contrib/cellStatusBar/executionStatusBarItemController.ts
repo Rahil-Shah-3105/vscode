@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,12 +24,17 @@ import { IMarkdownString } from '../../../../../../base/common/htmlContent.js';
 
 export function formatCellDuration(duration: number, showMilliseconds: boolean = true): string {
 	if (showMilliseconds && duration < 1000) {
+		consoleObservableLogger.debug(`>>> Entering formatCellDuration(duration=${duration},showMilliseconds=${showMilliseconds})`);
+		consoleObservableLogger.debug(`<<< Exiting formatCellDuration(duration=${duration},showMilliseconds=${showMilliseconds})`);
 		return `${duration}ms`;
 	}
 
 	const minutes = Math.floor(duration / 1000 / 60);
+	consoleObservableLogger.debug(`formatCellDuration(duration=${duration},showMilliseconds=${showMilliseconds}): minutes → ${minutes}`);
 	const seconds = Math.floor(duration / 1000) % 60;
+	consoleObservableLogger.debug(`formatCellDuration(duration=${duration},showMilliseconds=${showMilliseconds}): seconds → ${seconds}`);
 	const tenths = Math.floor((duration % 1000) / 100);
+	consoleObservableLogger.debug(`formatCellDuration(duration=${duration},showMilliseconds=${showMilliseconds}): tenths → ${tenths}`);
 
 	if (minutes > 0) {
 		return `${minutes}m ${seconds}.${tenths}s`;
@@ -46,6 +52,7 @@ export class NotebookStatusBarController extends Disposable {
 		private readonly _itemFactory: (vm: INotebookViewModel, cell: ICellViewModel) => IDisposable,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_itemFactory=${_itemFactory})`);
 		this._observer = this._register(new NotebookVisibleCellObserver(this._notebookEditor));
 		this._register(this._observer.onDidChangeVisibleCells(this._updateVisibleCells, this));
 
@@ -53,14 +60,19 @@ export class NotebookStatusBarController extends Disposable {
 	}
 
 	private _updateEverything(): void {
+		consoleObservableLogger.debug('>>> Entering _updateEverything()');
 		this._visibleCells.forEach(dispose);
 		this._visibleCells.clear();
 		this._updateVisibleCells({ added: this._observer.visibleCells, removed: [] });
+		consoleObservableLogger.debug('<<< Exiting _updateEverything()');
 	}
 
 	private _updateVisibleCells(e: ICellVisibilityChangeEvent): void {
 		const vm = this._notebookEditor.getViewModel();
+		consoleObservableLogger.debug(`_updateVisibleCells(e=${e}): vm → ${vm}`);
 		if (!vm) {
+			consoleObservableLogger.debug(`>>> Entering _updateVisibleCells(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateVisibleCells(e=${e})`);
 			return;
 		}
 
@@ -75,10 +87,12 @@ export class NotebookStatusBarController extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this._visibleCells.forEach(dispose);
 		this._visibleCells.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -89,7 +103,9 @@ export class ExecutionStateCellStatusBarContrib extends Disposable implements IN
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},instantiationService=${instantiationService})`);
 		this._register(new NotebookStatusBarController(notebookEditor, (vm, cell) => instantiationService.createInstance(ExecutionStateCellStatusBarItem, vm, cell)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(notebookEditor=${notebookEditor},instantiationService=${instantiationService})`);
 	}
 }
 registerNotebookContribution(ExecutionStateCellStatusBarContrib.id, ExecutionStateCellStatusBarContrib);
@@ -111,6 +127,7 @@ class ExecutionStateCellStatusBarItem extends Disposable {
 		@INotebookExecutionStateService private readonly _executionStateService: INotebookExecutionStateService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookViewModel=${_notebookViewModel},_cell=${_cell},_executionStateService=${_executionStateService})`);
 
 		this._update();
 		this._register(this._executionStateService.onDidChangeExecution(e => {
@@ -119,13 +136,17 @@ class ExecutionStateCellStatusBarItem extends Disposable {
 			}
 		}));
 		this._register(this._cell.model.onDidChangeInternalMetadata(() => this._update()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_notebookViewModel=${_notebookViewModel},_cell=${_cell},_executionStateService=${_executionStateService})`);
 	}
 
 	private async _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const items = this._getItemsForCell();
 		if (Array.isArray(items)) {
 			this._currentItemIds = this._notebookViewModel.deltaCellStatusBarItems(this._currentItemIds, [{ handle: this._cell.handle, items }]);
+			consoleObservableLogger.debug('<<< Exiting _update()');
 		}
+		consoleObservableLogger.debug(`_update(): this._deferredUpdate → ${this._deferredUpdate}`);
 	}
 
 	/**
@@ -133,17 +154,21 @@ class ExecutionStateCellStatusBarItem extends Disposable {
 	 */
 	private _getItemsForCell(): INotebookCellStatusBarItem[] | undefined {
 		const runState = this._executionStateService.getCellExecution(this._cell.uri);
+		consoleObservableLogger.debug(`_getItemsForCell(): runState → ${runState}`);
 
 		// Show the execution spinner for a minimum time
 		if (runState?.state === NotebookCellExecutionState.Executing && typeof this._showedExecutingStateTime !== 'number') {
+			consoleObservableLogger.debug('>>> Entering _getItemsForCell()');
 			this._showedExecutingStateTime = Date.now();
 		} else if (runState?.state !== NotebookCellExecutionState.Executing && typeof this._showedExecutingStateTime === 'number') {
 			const timeUntilMin = ExecutionStateCellStatusBarItem.MIN_SPINNER_TIME - (Date.now() - this._showedExecutingStateTime);
+			consoleObservableLogger.debug(`_getItemsForCell(): timeUntilMin → ${timeUntilMin}`);
 			if (timeUntilMin > 0) {
 				if (!this._clearExecutingStateTimer.value) {
 					this._clearExecutingStateTimer.value = disposableTimeout(() => {
 						this._showedExecutingStateTime = undefined;
 						this._clearExecutingStateTimer.clear();
+						consoleObservableLogger.debug(`_getItemsForCell(): this._showedExecutingStateTime → ${this._showedExecutingStateTime}`);
 						this._update();
 					}, timeUntilMin);
 				}
@@ -155,6 +180,7 @@ class ExecutionStateCellStatusBarItem extends Disposable {
 		}
 
 		const items = this._getItemForState(runState, this._cell.internalMetadata);
+		consoleObservableLogger.debug(`_getItemsForCell(): items → ${items}`);
 		return items;
 	}
 
@@ -162,6 +188,7 @@ class ExecutionStateCellStatusBarItem extends Disposable {
 		const state = runState?.state;
 		const { lastRunSuccess } = internalMetadata;
 		if (!state && lastRunSuccess) {
+			consoleObservableLogger.debug(`>>> Entering _getItemForState(runState=${runState},internalMetadata=${internalMetadata})`);
 			return [{
 				text: `$(${successStateIcon.id})`,
 				color: themeColorFromId(cellStatusIconSuccess),
@@ -238,6 +265,7 @@ class TimerCellStatusBarItem extends Disposable {
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookViewModel=${_notebookViewModel},_cell=${_cell},_executionStateService=${_executionStateService},_notebookService=${_notebookService},_configurationService=${_configurationService})`);
 		this._isVerbose = this._configurationService.getValue(NotebookSetting.cellExecutionTimeVerbosity) === 'verbose';
 
 		this._scheduler = this._register(new RunOnceScheduler(() => this._update(), TimerCellStatusBarItem.UPDATE_INTERVAL));
@@ -255,6 +283,7 @@ class TimerCellStatusBarItem extends Disposable {
 	private async _update() {
 		let timerItem: INotebookCellStatusBarItem | undefined;
 		const runState = this._executionStateService.getCellExecution(this._cell.uri);
+		consoleObservableLogger.debug(`_update(): runState → ${runState}`);
 		const state = runState?.state;
 		const startTime = this._cell.internalMetadata.runStartTime;
 		const adjustment = this._cell.internalMetadata.runStartTimeAdjustment ?? 0;
@@ -270,6 +299,7 @@ class TimerCellStatusBarItem extends Disposable {
 		} else if (!state) {
 			if (typeof startTime === 'number' && typeof endTime === 'number') {
 				const timerDuration = Date.now() - startTime + adjustment;
+				consoleObservableLogger.debug(`_update(): timerDuration → ${timerDuration}`);
 				const executionDuration = endTime - startTime;
 				const renderDuration = this._cell.internalMetadata.renderDuration ?? {};
 
@@ -281,7 +311,9 @@ class TimerCellStatusBarItem extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug(`_update(): timerItem → ${timerItem}`);
 		const items = timerItem ? [timerItem] : [];
+		consoleObservableLogger.debug(`_update(): items → ${items}`);
 
 		if (!items.length && !!runState) {
 			if (!this._deferredUpdate) {
@@ -303,11 +335,14 @@ class TimerCellStatusBarItem extends Disposable {
 		let tooltip: IMarkdownString | undefined;
 
 		const lastExecution = new Date(endTime).toLocaleTimeString(language);
+		consoleObservableLogger.debug(`_getTimeItem(startTime=${startTime},endTime=${endTime},adjustment=${adjustment},runtimeInformation=${runtimeInformation}): lastExecution → ${lastExecution}`);
 
 		if (runtimeInformation) {
+			consoleObservableLogger.debug(`>>> Entering _getTimeItem(startTime=${startTime},endTime=${endTime},adjustment=${adjustment},runtimeInformation=${runtimeInformation})`);
 			const { renderDuration, executionDuration, timerDuration } = runtimeInformation;
 
 			let renderTimes = '';
+			consoleObservableLogger.debug(`_getTimeItem(startTime=${startTime},endTime=${endTime},adjustment=${adjustment},runtimeInformation=${runtimeInformation}): renderTimes → ${renderTimes}`);
 			for (const key in renderDuration) {
 				const rendererInfo = this._notebookService.getRendererInfo(key);
 
@@ -320,10 +355,13 @@ class TimerCellStatusBarItem extends Disposable {
 						`Renderer Duration: ${formatCellDuration(renderDuration[key])}\n`
 				}));
 
+				consoleObservableLogger.debug(`_getTimeItem(startTime=${startTime},endTime=${endTime},adjustment=${adjustment},runtimeInformation=${runtimeInformation}): rendererInfo → ${rendererInfo}`);
 				// Show a link to create an issue if the renderer was slow compared to the execution duration, or just exceptionally slow on its own
 				const renderIssueLink = (renderDuration[key] > 200 && executionDuration < 2000) || renderDuration[key] > 1000;
+				consoleObservableLogger.debug(`_getTimeItem(startTime=${startTime},endTime=${endTime},adjustment=${adjustment},runtimeInformation=${runtimeInformation}): renderIssueLink → ${renderIssueLink}`);
 				const linkText = rendererInfo?.displayName ?? key;
 				const rendererTitle = renderIssueLink ? `[${linkText}](command:workbench.action.openIssueReporter?${args})` : `**${linkText}**`;
+				consoleObservableLogger.debug(`_getTimeItem(startTime=${startTime},endTime=${endTime},adjustment=${adjustment},runtimeInformation=${runtimeInformation}): rendererTitle → ${rendererTitle}`);
 				renderTimes += `- ${rendererTitle} ${formatCellDuration(renderDuration[key])}\n`;
 			}
 

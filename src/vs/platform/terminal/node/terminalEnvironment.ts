@@ -8,6 +8,7 @@ import { FileAccess } from '../../../base/common/network.js';
 import * as path from '../../../base/common/path.js';
 import { IProcessEnvironment, isMacintosh, isWindows } from '../../../base/common/platform.js';
 import * as process from '../../../base/common/process.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { format } from '../../../base/common/strings.js';
 import { ILogService } from '../../log/common/log.js';
 import { IProductService } from '../../product/common/productService.js';
@@ -293,12 +294,16 @@ export async function getShellIntegrationInjection(
  */
 function addEnvMixinPathPrefix(options: ITerminalProcessOptions, envMixin: IProcessEnvironment, shell: string): void {
 	if ((isMacintosh || shell === 'fish') && options.environmentVariableCollections) {
+		consoleObservableLogger.debug(`>>> Entering addEnvMixinPathPrefix(options=${options},envMixin=${envMixin},shell=${shell})`);
 		// Deserialize and merge
 		const deserialized = deserializeEnvironmentVariableCollections(options.environmentVariableCollections);
+		consoleObservableLogger.debug(`addEnvMixinPathPrefix(options=${options},envMixin=${envMixin},shell=${shell}): deserialized → ${deserialized}`);
 		const merged = new MergedEnvironmentVariableCollection(deserialized);
+		consoleObservableLogger.debug(`addEnvMixinPathPrefix(options=${options},envMixin=${envMixin},shell=${shell}): merged → ${merged}`);
 
 		// Get all prepend PATH entries
 		const pathEntry = merged.getVariableMap({ workspaceFolder: options.workspaceFolder }).get('PATH');
+		consoleObservableLogger.debug(`addEnvMixinPathPrefix(options=${options},envMixin=${envMixin},shell=${shell}): pathEntry → ${pathEntry}`);
 		const prependToPath: string[] = [];
 		if (pathEntry) {
 			for (const mutator of pathEntry) {
@@ -311,6 +316,7 @@ function addEnvMixinPathPrefix(options: ITerminalProcessOptions, envMixin: IProc
 		// Add to the environment mixin to be applied in the shell integration script
 		if (prependToPath.length > 0) {
 			envMixin['VSCODE_PATH_PREFIX'] = prependToPath.join('');
+			consoleObservableLogger.debug(`<<< Exiting addEnvMixinPathPrefix(options=${options},envMixin=${envMixin},shell=${shell})`);
 		}
 	}
 }
@@ -345,6 +351,8 @@ const pwshImpliedArgs = ['-nol', '-nologo'];
 
 function arePwshLoginArgs(originalArgs: SingleOrMany<string>): boolean {
 	if (isString(originalArgs)) {
+		consoleObservableLogger.debug(`>>> Entering arePwshLoginArgs(originalArgs=${originalArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting arePwshLoginArgs(originalArgs=${originalArgs})`);
 		return pwshLoginArgs.includes(originalArgs.toLowerCase());
 	} else {
 		return originalArgs.length === 1 && pwshLoginArgs.includes(originalArgs[0].toLowerCase()) ||
@@ -356,6 +364,8 @@ function arePwshLoginArgs(originalArgs: SingleOrMany<string>): boolean {
 
 function arePwshImpliedArgs(originalArgs: SingleOrMany<string>): boolean {
 	if (isString(originalArgs)) {
+		consoleObservableLogger.debug(`>>> Entering arePwshImpliedArgs(originalArgs=${originalArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting arePwshImpliedArgs(originalArgs=${originalArgs})`);
 		return pwshImpliedArgs.includes(originalArgs.toLowerCase());
 	} else {
 		return originalArgs.length === 0 || originalArgs?.length === 1 && pwshImpliedArgs.includes(originalArgs[0].toLowerCase());
@@ -364,10 +374,12 @@ function arePwshImpliedArgs(originalArgs: SingleOrMany<string>): boolean {
 
 function areZshBashFishLoginArgs(originalArgs: SingleOrMany<string>): boolean {
 	if (!isString(originalArgs)) {
+		consoleObservableLogger.debug(`>>> Entering areZshBashFishLoginArgs(originalArgs=${originalArgs})`);
 		originalArgs = originalArgs.filter(arg => !shInteractiveArgs.includes(arg.toLowerCase()));
 	}
 	return isString(originalArgs) && shLoginArgs.includes(originalArgs.toLowerCase())
 		|| !isString(originalArgs) && originalArgs.length === 1 && shLoginArgs.includes(originalArgs[0].toLowerCase());
+		consoleObservableLogger.debug(`areZshBashFishLoginArgs(originalArgs=${originalArgs}): originalArgs → ${originalArgs}`);
 }
 
 /**
@@ -397,6 +409,8 @@ const secretValuePatterns = [
  */
 export function sanitizeEnvForLogging(env: IProcessEnvironment | undefined): IProcessEnvironment | undefined {
 	if (!env) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeEnvForLogging(env=${env})`);
+		consoleObservableLogger.debug(`<<< Exiting sanitizeEnvForLogging(env=${env})`);
 		return env;
 	}
 	const sanitized: IProcessEnvironment = {};

@@ -14,6 +14,7 @@ export class LoggerChannelClient extends AbstractLoggerService implements ILogge
 
 	constructor(private readonly windowId: number | undefined, logLevel: LogLevel, logsHome: URI, loggers: ILoggerResource[], private readonly channel: IChannel) {
 		super(logLevel, logsHome, loggers);
+		logger.debug(`>>> Entering constructor(undefined=${undefined},logLevel=${logLevel},logsHome=${logsHome},loggers=${loggers},IChannel=${IChannel})`);
 		this._register(channel.listen<LogLevel | [URI, LogLevel]>('onDidChangeLogLevel', windowId)(arg => {
 			if (isLogLevel(arg)) {
 				super.setLogLevel(arg);
@@ -28,42 +29,60 @@ export class LoggerChannelClient extends AbstractLoggerService implements ILogge
 			}
 			for (const loggerResource of removed) {
 				super.deregisterLogger(loggerResource.resource);
+				logger.debug(`<<< Exiting constructor(undefined=${undefined},logLevel=${logLevel},logsHome=${logsHome},loggers=${loggers},IChannel=${IChannel})`);
 			}
 		}));
 	}
 
 	createConsoleMainLogger(): ILogger {
+		logger.debug('>>> Entering createConsoleMainLogger()');
+		logger.debug('<<< Exiting createConsoleMainLogger()');
 		return new AdapterLogger({
 			log: (level: LogLevel, args: any[]) => {
 				this.channel.call('consoleLog', [level, args]);
+				logger.debug(`>>> Entering log(level=${level},message=${message})`);
+				logger.debug(`<<< Exiting log(level=${level},message=${message})`);
 			}
 		});
 	}
 
 	override registerLogger(logger: ILoggerResource): void {
+		logger.debug(`>>> Entering registerLogger(logger=${logger})`);
 		super.registerLogger(logger);
 		this.channel.call('registerLogger', [logger, this.windowId]);
+		logger.debug(`<<< Exiting registerLogger(logger=${logger})`);
 	}
 
 	override deregisterLogger(idOrResource: URI | string): void {
+		logger.debug(`>>> Entering deregisterLogger(idOrResource=${idOrResource})`);
 		const resource = this.toResource(idOrResource);
+		logger.debug(`deregisterLogger(idOrResource=${idOrResource}): resource → ${resource}`);
 		super.deregisterLogger(resource);
 		this.channel.call('deregisterLogger', [resource, this.windowId]);
+		logger.debug(`<<< Exiting deregisterLogger(idOrResource=${idOrResource})`);
 	}
 
 	override setLogLevel(logLevel: LogLevel): void;
 	override setLogLevel(resource: URI, logLevel: LogLevel): void;
 	override setLogLevel(arg1: any, arg2?: any): void {
+		logger.debug(`>>> Entering setLogLevel(arg1=${arg1},arg2=${arg2})`);
 		super.setLogLevel(arg1, arg2);
 		this.channel.call('setLogLevel', [arg1, arg2]);
+		logger.debug(`<<< Exiting setLogLevel(arg1=${arg1},arg2=${arg2})`);
+		logger.debug(`>>> Entering setLogLevel(channel=${channel},arg1=${arg1},arg2=${arg2})`);
+		logger.debug(`<<< Exiting setLogLevel(channel=${channel},arg1=${arg1},arg2=${arg2})`);
 	}
 
 	override setVisibility(resourceOrId: URI | string, visibility: boolean): void {
+		logger.debug(`>>> Entering setVisibility(resourceOrId=${resourceOrId},visibility=${visibility})`);
 		super.setVisibility(resourceOrId, visibility);
 		this.channel.call('setVisibility', [this.toResource(resourceOrId), visibility]);
+		logger.debug(`<<< Exiting setVisibility(resourceOrId=${resourceOrId},visibility=${visibility})`);
 	}
 
 	protected doCreateLogger(file: URI, logLevel: LogLevel, options?: ILoggerOptions): ILogger {
+		logger.debug(`>>> Entering doCreateLogger(file=${file},logLevel=${logLevel},options=${options})`);
+		logger.debug(`<<< Exiting doCreateLogger(file=${file},logLevel=${logLevel},options=${options})`);
 		return new Logger(this.channel, file, logLevel, options, this.windowId);
 	}
 
@@ -88,25 +107,31 @@ class Logger extends AbstractMessageLogger {
 		windowId?: number | undefined
 	) {
 		super(loggerOptions?.logLevel === 'always');
+		logger.debug(`>>> Entering constructor(channel=${channel},file=${file},logLevel=${logLevel},loggerOptions=${loggerOptions},windowId=${windowId})`);
 		this.setLevel(logLevel);
 		this.channel.call('createLogger', [file, loggerOptions, windowId])
 			.then(() => {
 				this.doLog(this.buffer);
 				this.isLoggerCreated = true;
 			});
+			logger.debug(`<<< Exiting constructor(channel=${channel},file=${file},logLevel=${logLevel},loggerOptions=${loggerOptions},windowId=${windowId})`);
 	}
 
 	protected log(level: LogLevel, message: string) {
+		logger.debug(`>>> Entering log(level=${level},message=${message})`);
 		const messages: [LogLevel, string][] = [[level, message]];
 		if (this.isLoggerCreated) {
 			this.doLog(messages);
 		} else {
 			this.buffer.push(...messages);
+			logger.debug(`<<< Exiting log(level=${level},message=${message})`);
 		}
 	}
 
 	private doLog(messages: [LogLevel, string][]) {
+		logger.debug(`>>> Entering doLog(messages=${messages})`);
 		this.channel.call('log', [this.file, messages]);
+		logger.debug(`<<< Exiting doLog(messages=${messages})`);
 	}
 }
 
@@ -132,6 +157,7 @@ export class LoggerChannel implements IServerChannel {
 		const uriTransformer: IURITransformer | null = this.getUriTransformer(context);
 		switch (command) {
 			case 'setLogLevel': return isLogLevel(arg[0]) ? this.loggerService.setLogLevel(arg[0]) : this.loggerService.setLogLevel(URI.revive(uriTransformer.transformIncoming(arg[0][0])), arg[0][1]);
+			logger.debug(`<<< Exiting call(context=${context},command=${command},arg=${arg})`);
 			case 'getRegisteredLoggers': return Promise.resolve([...this.loggerService.getRegisteredLoggers()].map(logger => this.transformLogger(logger, uriTransformer)));
 		}
 
@@ -139,6 +165,8 @@ export class LoggerChannel implements IServerChannel {
 	}
 
 	private transformLogger(logger: ILoggerResource, transformer: IURITransformer): ILoggerResource {
+		logger.debug(`>>> Entering transformLogger(logger=${logger},transformer=${transformer})`);
+		logger.debug(`<<< Exiting transformLogger(logger=${logger},transformer=${transformer})`);
 		return {
 			...logger,
 			resource: transformer.transformOutgoingURI(logger.resource)
@@ -151,6 +179,7 @@ export class RemoteLoggerChannelClient extends Disposable {
 
 	constructor(loggerService: ILoggerService, channel: IChannel) {
 		super();
+		logger.debug(`>>> Entering constructor(loggerService=${loggerService},channel=${channel})`);
 
 		channel.call('setLogLevel', [loggerService.getLogLevel()]);
 		this._register(loggerService.onDidChangeLogLevel(arg => channel.call('setLogLevel', [arg])));
@@ -172,5 +201,6 @@ export class RemoteLoggerChannelClient extends Disposable {
 			}
 		}));
 
+	logger.debug(`<<< Exiting constructor(loggerService=${loggerService},channel=${channel})`);
 	}
 }

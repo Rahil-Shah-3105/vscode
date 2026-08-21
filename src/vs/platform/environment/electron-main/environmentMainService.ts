@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -73,12 +74,14 @@ export class EnvironmentMainService extends NativeEnvironmentService implements 
 	get useCodeCache(): boolean { return !!this.codeCachePath; }
 
 	unsetSnapExportedVariables() {
+		consoleObservableLogger.debug('>>> Entering unsetSnapExportedVariables()');
 		if (!isLinux) {
 			return;
 		}
 		for (const key in process.env) {
 			if (key.endsWith('_VSCODE_SNAP_ORIG')) {
 				const originalKey = key.slice(0, -17); // Remove the _VSCODE_SNAP_ORIG suffix
+				consoleObservableLogger.debug(`unsetSnapExportedVariables(): originalKey → ${originalKey}`);
 				if (this._snapEnv[originalKey]) {
 					continue;
 				}
@@ -95,9 +98,11 @@ export class EnvironmentMainService extends NativeEnvironmentService implements 
 				}
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting unsetSnapExportedVariables()');
 	}
 
 	restoreSnapExportedVariables() {
+		consoleObservableLogger.debug('>>> Entering restoreSnapExportedVariables()');
 		if (!isLinux) {
 			return;
 		}
@@ -105,5 +110,6 @@ export class EnvironmentMainService extends NativeEnvironmentService implements 
 			process.env[key] = this._snapEnv[key];
 			delete this._snapEnv[key];
 		}
+		consoleObservableLogger.debug('<<< Exiting restoreSnapExportedVariables()');
 	}
 }

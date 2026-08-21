@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,13 +20,17 @@ export class ChatLayoutService extends Disposable implements IChatLayoutService 
 
 	constructor(@IConfigurationService configurationService: IConfigurationService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IConfigurationService=${IConfigurationService})`);
 
 		const chatFontFamily = observableConfigValue<string>('chat.fontFamily', 'default', configurationService);
+		consoleObservableLogger.debug(`constructor(IConfigurationService=${IConfigurationService}): chatFontFamily → ${chatFontFamily}`);
 		this.fontFamily = derived(reader => {
 			const fontFamily = chatFontFamily.read(reader);
+		consoleObservableLogger.debug(`constructor(IConfigurationService=${IConfigurationService}): fontFamily → ${fontFamily}`);
 			return fontFamily === 'default' ? null : fontFamily;
 		});
 
 		this.fontSize = observableConfigValue<number>('chat.fontSize', FONT_SIZE, configurationService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IConfigurationService=${IConfigurationService})`);
 	}
 }

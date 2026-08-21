@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,14 +22,19 @@ export class ReplAccessibleView implements IAccessibleViewImplementation {
 	when = ContextKeyExpr.equals('focusedView', 'workbench.panel.repl.view');
 	type: AccessibleViewType = AccessibleViewType.View;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const viewsService = accessor.get(IViewsService);
 		const accessibleViewService = accessor.get(IAccessibleViewService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): accessibleViewService → ${accessibleViewService}`);
 		const replView = getReplView(viewsService);
 		if (!replView) {
+			consoleObservableLogger.debug(`getProvider(accessor=${accessor}): replView → ${replView}`);
 			return undefined;
 		}
 
 		const focusedElement = replView.getFocusedElement();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): focusedElement → ${focusedElement}`);
 		return new ReplOutputAccessibleViewProvider(replView, focusedElement, accessibleViewService);
 	}
 }
@@ -54,14 +60,19 @@ class ReplOutputAccessibleViewProvider extends Disposable implements IAccessible
 		private readonly _focusedElement: IReplElement | undefined,
 		@IAccessibleViewService private readonly _accessibleViewService: IAccessibleViewService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_replView=${_replView},_focusedElement=${_focusedElement},_accessibleViewService=${_accessibleViewService})`);
 		this._treeHadFocus = !!_focusedElement;
+		consoleObservableLogger.debug(`constructor(_replView=${_replView},_focusedElement=${_focusedElement},_accessibleViewService=${_accessibleViewService}): this._treeHadFocus → ${this._treeHadFocus}`);
 	}
 	public provideContent(): string {
 		const debugSession = this._replView.getDebugSession();
+		consoleObservableLogger.debug(`provideContent(): debugSession → ${debugSession}`);
+		consoleObservableLogger.debug('>>> Entering provideContent()');
 		if (!debugSession) {
 			return 'No debug session available.';
 		}
 		const elements = debugSession.getReplElements();
+		consoleObservableLogger.debug(`provideContent(): elements → ${elements}`);
 		if (!elements.length) {
 			return 'No output in the debug console.';
 		}
@@ -69,6 +80,7 @@ class ReplOutputAccessibleViewProvider extends Disposable implements IAccessible
 			this._updateContent(elements);
 		}
 		// Content is loaded asynchronously, so we need to check if it's available or fallback to the elements that are already available.
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return this._content ?? elements.map(e => e.toString(true)).join('\n');
 	}
 
@@ -76,6 +88,9 @@ class ReplOutputAccessibleViewProvider extends Disposable implements IAccessible
 		this._content = undefined;
 		this._elementPositionMap.clear();
 		if (this._treeHadFocus) {
+			consoleObservableLogger.debug('>>> Entering onClose()');
+			consoleObservableLogger.debug(`onClose(): this._content → ${this._content}`);
+			consoleObservableLogger.debug('<<< Exiting onClose()');
 			return this._replView.focusTree();
 		}
 		this._replView.getReplInput().focus();
@@ -84,12 +99,14 @@ class ReplOutputAccessibleViewProvider extends Disposable implements IAccessible
 	public onOpen(): void {
 		// Children are resolved async, so we need to update the content when they are resolved.
 		this._register(this.onDidResolveChildren(() => {
+			consoleObservableLogger.debug('>>> Entering onOpen()');
 			this._onDidChangeContent.fire();
 			queueMicrotask(() => {
 				if (this._focusedElement) {
 					const position = this._elementPositionMap.get(this._focusedElement.getId());
 					if (position) {
 						this._accessibleViewService.setPosition(position, true);
+						consoleObservableLogger.debug('<<< Exiting onOpen()');
 					}
 				}
 			});
@@ -97,8 +114,10 @@ class ReplOutputAccessibleViewProvider extends Disposable implements IAccessible
 	}
 
 	private async _updateContent(elements: IReplElement[]) {
+		consoleObservableLogger.debug(`>>> Entering _updateContent(elements=${elements})`);
 		const dataSource = this._replView.getReplDataSource();
 		if (!dataSource) {
+			consoleObservableLogger.debug(`_updateContent(elements=${elements}): dataSource → ${dataSource}`);
 			return;
 		}
 		let line = 1;
@@ -110,8 +129,10 @@ class ReplOutputAccessibleViewProvider extends Disposable implements IAccessible
 			if (dataSource.hasChildren(e)) {
 				const childContent: string[] = [];
 				const children = await dataSource.getChildren(e);
+				consoleObservableLogger.debug(`_updateContent(elements=${elements}): children → ${children}`);
 				for (const child of children) {
 					const id = child.getId();
+					consoleObservableLogger.debug(`_updateContent(elements=${elements}): id → ${id}`);
 					if (!this._elementPositionMap.has(id)) {
 						// don't overwrite parent position
 						this._elementPositionMap.set(id, new Position(line, 1));

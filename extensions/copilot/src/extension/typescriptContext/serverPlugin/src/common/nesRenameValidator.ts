@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import { PrepareNesRenameResponse, RenameKind } from './protocol';
@@ -18,14 +19,19 @@ export class PrepareNesRenameResult {
 	private onOldState: boolean;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this.canRename = undefined;
 		this.oldName = undefined;
 		this.reason = undefined;
+		logger.debug(`constructor(): this.canRename → ${this.canRename}`);
 		this.timedOut = false;
 		this.onOldState = false;
+		logger.debug(`constructor(result=${result},symbol=${symbol}): this.result → ${this.result}`);
 	}
 
 	public getCanRename(): RenameKind | undefined {
+		logger.debug('>>> Entering getCanRename()');
+		logger.debug('<<< Exiting getCanRename()');
 		return this.canRename;
 	}
 
@@ -34,31 +40,42 @@ export class PrepareNesRenameResult {
 	public setCanRename(value: RenameKind, str?: string, onOldState?: boolean): PrepareNesRenameResult {
 		this.canRename = value;
 		if (value !== RenameKind.no) {
+			logger.debug(`>>> Entering setCanRename(value=${value},str=${str},onOldState=${onOldState})`);
 			this.oldName = str;
 			if (onOldState !== undefined) {
+				logger.debug(`setCanRename(value=${value},str=${str},onOldState=${onOldState}): this.canRename → ${this.canRename}`);
+				logger.debug(`setCanRename(value=${value},str=${str},onOldState=${onOldState}): this.oldName → ${this.oldName}`);
 				this.onOldState = onOldState;
+			logger.debug(`<<< Exiting setCanRename(value=${value},str=${str},onOldState=${onOldState})`);
 			}
 		} else {
 			this.reason = str;
 		}
+		logger.debug(`setCanRename(value=${value},str=${str},onOldState=${onOldState}): this.onOldState → ${this.onOldState}`);
 		return this;
 	}
 
 	public setOnOldState(value: boolean): PrepareNesRenameResult {
 		if (this.canRename === RenameKind.no) {
+			logger.debug(`>>> Entering setOnOldState(value=${value})`);
+			logger.debug(`<<< Exiting setOnOldState(value=${value})`);
 			throw new Error('Cannot set onOldState when canRename is no');
 		}
 		this.onOldState = value;
+		logger.debug(`setOnOldState(value=${value}): this.onOldState → ${this.onOldState}`);
 		return this;
 	}
 
 	public setTimedOut(value: boolean): PrepareNesRenameResult {
+		logger.debug(`>>> Entering setTimedOut(value=${value})`);
 		this.timedOut = value;
+		logger.debug(`setTimedOut(value=${value}): this.timedOut → ${this.timedOut}`);
 		return this;
 	}
 
 	public toJsonResponse(): PrepareNesRenameResponse.OK {
 		if (this.timedOut) {
+			logger.debug('>>> Entering toJsonResponse()');
 			return {
 				canRename: RenameKind.no,
 				reason: this.reason,
@@ -88,13 +105,17 @@ class DeclarationChecker {
 	private readonly symbol: tt.Symbol;
 
 	constructor(result: PrepareNesRenameResult, symbol: tt.Symbol) {
+		logger.debug(`>>> Entering constructor(result=${result},symbol=${symbol})`);
 		this.result = result;
 		this.symbol = symbol;
+		logger.debug(`constructor(result=${result},symbol=${symbol}): this.symbol → ${this.symbol}`);
 	}
 
 	public checkDeclarations(): void {
 		const declarations: tt.Declaration[] | undefined = this.symbol.getDeclarations();
 		if (declarations === undefined || declarations.length <= 1) {
+			logger.debug('>>> Entering checkDeclarations()');
+			logger.debug('<<< Exiting checkDeclarations()');
 			return;
 		}
 		let withBody = 0;
@@ -111,6 +132,7 @@ class DeclarationChecker {
 				}
 			}
 			const text = declaration.getText();
+			logger.debug(`checkDeclarations(): text → ${text}`);
 			if (signatures.has(text)) {
 				this.result.setCanRename(RenameKind.no, 'The symbol has multiple identical declarations');
 				return;
@@ -218,8 +240,10 @@ export function validateNesRename(result: PrepareNesRenameResult, program: tt.Pr
 
 function hasSameSymbolOnDeclarationSide(symbols: Symbols, _symbol: tt.Symbol, declarations: tt.Declaration[], newName: string): boolean {
 	const typeChecker = symbols.getTypeChecker();
+	logger.debug(`hasSameSymbolOnDeclarationSide(symbols=${symbols},_symbol=${_symbol},declarations=${declarations},newName=${newName}): typeChecker → ${typeChecker}`);
 	let inModule: boolean | undefined = undefined;
 	for (const declaration of declarations) {
+		logger.debug(`>>> Entering hasSameSymbolOnDeclarationSide(symbols=${symbols},_symbol=${_symbol},declarations=${declarations},newName=${newName})`);
 		const inScope = typeChecker.resolveName(newName, declaration, ts.SymbolFlags.All, /*excludeGlobals*/ false);
 		if (inScope !== undefined) {
 			inModule = inModule ?? isInModule(symbols, declarations);
@@ -234,6 +258,7 @@ function hasSameSymbolOnDeclarationSide(symbols: Symbols, _symbol: tt.Symbol, de
 						return true;
 					}
 				}
+				logger.debug(`>>> Entering isInModule(symbols=${symbols},declarations=${declarations})`);
 			}
 		}
 	}
@@ -242,8 +267,10 @@ function hasSameSymbolOnDeclarationSide(symbols: Symbols, _symbol: tt.Symbol, de
 
 function isInModule(symbols: Symbols, declarations: tt.Declaration[]): boolean {
 	for (const declaration of declarations) {
+		logger.debug(`>>> Entering isInModule(symbols=${symbols},declarations=${declarations})`);
 		const sourceFile = declaration.getSourceFile();
 		const moduleSymbol = symbols.getSymbolAtLocation(sourceFile);
+		logger.debug(`isInModule(symbols=${symbols},declarations=${declarations}): sourceFile → ${sourceFile}`);
 		if (moduleSymbol === undefined) {
 			return false;
 		}
@@ -254,6 +281,7 @@ function isInModule(symbols: Symbols, declarations: tt.Declaration[]): boolean {
 function isInSameBlockScopeDeclared(symbol: tt.Symbol, block: tt.Block | tt.ModuleBlock | tt.SourceFile): boolean {
 	const declarations: tt.Declaration[] | undefined = symbol.getDeclarations();
 	if (declarations === undefined) {
+		logger.debug(`>>> Entering isInSameBlockScopeDeclared(symbol=${symbol},block=${block})`);
 		return false;
 	}
 	for (const declaration of declarations) {
@@ -268,6 +296,7 @@ function isInSameBlockScopeDeclared(symbol: tt.Symbol, block: tt.Block | tt.Modu
 function getParentBlock(node: tt.Node): tt.Block | tt.ModuleBlock | tt.SourceFile | undefined {
 	let current: tt.Node | undefined = node;
 	while (current !== undefined) {
+		logger.debug(`>>> Entering getParentBlock(node=${node})`);
 		if (current.kind === ts.SyntaxKind.Block ||
 			current.kind === ts.SyntaxKind.ModuleBlock ||
 			current.kind === ts.SyntaxKind.SourceFile) {
@@ -275,5 +304,6 @@ function getParentBlock(node: tt.Node): tt.Block | tt.ModuleBlock | tt.SourceFil
 		}
 		current = current.parent;
 	}
+	logger.debug(`getParentBlock(node=${node}): current → ${current}`);
 	return undefined;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -132,8 +133,11 @@ abstract class RunPromptBaseAction extends Action2 {
 		accessor: ServicesAccessor,
 	): Promise<IChatWidget | undefined> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`execute(resource=${resource},inNewChat=${inNewChat},accessor=${accessor}): commandService → ${commandService}`);
 		const promptsService = accessor.get(IPromptsService);
+		consoleObservableLogger.debug(`execute(resource=${resource},inNewChat=${inNewChat},accessor=${accessor}): promptsService → ${promptsService}`);
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`execute(resource=${resource},inNewChat=${inNewChat},accessor=${accessor}): widgetService → ${widgetService}`);
 
 		resource ||= getActivePromptFileUri(accessor);
 		assertDefined(
@@ -142,6 +146,7 @@ abstract class RunPromptBaseAction extends Action2 {
 		);
 
 		if (inNewChat === true) {
+			consoleObservableLogger.debug(`>>> Entering execute(resource=${resource},inNewChat=${inNewChat},accessor=${accessor})`);
 			await commandService.executeCommand(ACTION_ID_NEW_CHAT);
 		}
 
@@ -151,6 +156,7 @@ abstract class RunPromptBaseAction extends Action2 {
 			// submit the prompt immediately
 			await widget.acceptInput();
 		}
+		consoleObservableLogger.debug(`execute(resource=${resource},inNewChat=${inNewChat},accessor=${accessor}): widget → ${widget}`);
 		return widget;
 	}
 }
@@ -178,11 +184,14 @@ class RunCurrentPromptAction extends RunPromptBaseAction {
 		accessor: ServicesAccessor,
 		resource: URI | undefined,
 	): Promise<IChatWidget | undefined> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
 		return await super.execute(
 			resource,
 			false,
 			accessor,
 		);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},resource=${resource})`);
 	}
 }
 
@@ -207,9 +216,13 @@ class RunSelectedPromptAction extends Action2 {
 		accessor: ServicesAccessor,
 	): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instaService → ${instaService}`);
 		const promptsService = accessor.get(IPromptsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): promptsService → ${promptsService}`);
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): widgetService → ${widgetService}`);
 
 		const pickers = instaService.createInstance(PromptFilePickers);
 
@@ -219,9 +232,12 @@ class RunSelectedPromptAction extends Action2 {
 			UILabelProvider.modifierLabels[OS].ctrlKey
 		);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pickers → ${pickers}`);
 		const result = await pickers.selectPromptFile({ placeholder, type: PromptsType.prompt });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 
 		if (result === undefined) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return;
 		}
 
@@ -232,6 +248,7 @@ class RunSelectedPromptAction extends Action2 {
 		}
 
 		const widget = await widgetService.revealWidget();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): widget → ${widget}`);
 		if (widget) {
 			widget.setInput(`/${await promptsService.getPromptSlashCommandName(promptFile, CancellationToken.None)}`);
 			// submit the prompt immediately
@@ -264,6 +281,7 @@ class ManagePromptFilesAction extends Action2 {
 		accessor: ServicesAccessor,
 	): Promise<void> {
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 		const instaService = accessor.get(IInstantiationService);
 
 		const pickers = instaService.createInstance(PromptFilePickers);
@@ -286,8 +304,10 @@ class ManagePromptFilesAction extends Action2 {
  */
 function getActivePromptFileUri(accessor: ServicesAccessor): URI | undefined {
 	const codeEditorService = accessor.get(ICodeEditorService);
+	consoleObservableLogger.debug(`getActivePromptFileUri(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 	const model = codeEditorService.getActiveCodeEditor()?.getModel();
 	if (model?.getLanguageId() === PROMPT_LANGUAGE_ID) {
+		consoleObservableLogger.debug(`>>> Entering getActivePromptFileUri(accessor=${accessor})`);
 		return model.uri;
 	}
 	return undefined;
@@ -343,8 +363,10 @@ class RunCurrentPromptInNewChatAction extends RunPromptBaseAction {
  * Helper to register all the `Run Current Prompt` actions.
  */
 export function registerRunPromptActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerRunPromptActions()');
 	registerAction2(RunCurrentPromptInNewChatAction);
 	registerAction2(RunCurrentPromptAction);
 	registerAction2(RunSelectedPromptAction);
 	registerAction2(ManagePromptFilesAction);
+	consoleObservableLogger.debug('<<< Exiting registerRunPromptActions()');
 }

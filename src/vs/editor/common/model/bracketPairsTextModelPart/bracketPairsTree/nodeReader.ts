@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,9 +18,11 @@ export class NodeReader {
 	private lastOffset: Length = lengthZero;
 
 	constructor(node: AstNode) {
+		consoleObservableLogger.debug(`>>> Entering constructor(node=${node})`);
 		this.nextNodes = [node];
 		this.offsets = [lengthZero];
 		this.idxs = [];
+		consoleObservableLogger.debug(`constructor(node=${node}): this.nextNodes → ${this.nextNodes}`);
 	}
 
 	/**
@@ -32,14 +35,17 @@ export class NodeReader {
 		}
 		this.lastOffset = offset;
 
+		consoleObservableLogger.debug(`readLongestNodeAt(offset=${offset},predicate=${predicate}): this.lastOffset → ${this.lastOffset}`);
 		// Find the longest node of all those that are closest to the current offset.
 		while (true) {
 			const curNode = lastOrUndefined(this.nextNodes);
+			consoleObservableLogger.debug(`readLongestNodeAt(offset=${offset},predicate=${predicate}): curNode → ${curNode}`);
 
 			if (!curNode) {
 				return undefined;
 			}
 			const curNodeOffset = lastOrUndefined(this.offsets)!;
+			consoleObservableLogger.debug(`readLongestNodeAt(offset=${offset},predicate=${predicate}): curNodeOffset → ${curNodeOffset}`);
 
 			if (lengthLessThan(offset, curNodeOffset)) {
 				// The next best node is not here yet.
@@ -72,6 +78,7 @@ export class NodeReader {
 					return curNode;
 				} else {
 					const nextChildIdx = getNextChildIdx(curNode);
+					consoleObservableLogger.debug(`readLongestNodeAt(offset=${offset},predicate=${predicate}): nextChildIdx → ${nextChildIdx}`);
 					// look for shorter node
 					if (nextChildIdx === -1) {
 						// There is no shorter node.
@@ -91,8 +98,11 @@ export class NodeReader {
 	// Navigates to the longest node that continues after the current node.
 	private nextNodeAfterCurrent(): void {
 		while (true) {
+			consoleObservableLogger.debug('>>> Entering nextNodeAfterCurrent()');
 			const currentOffset = lastOrUndefined(this.offsets);
 			const currentNode = lastOrUndefined(this.nextNodes);
+			consoleObservableLogger.debug(`nextNodeAfterCurrent(): currentOffset → ${currentOffset}`);
+			consoleObservableLogger.debug(`nextNodeAfterCurrent(): currentNode → ${currentNode}`);
 			this.nextNodes.pop();
 			this.offsets.pop();
 
@@ -103,7 +113,9 @@ export class NodeReader {
 
 			// Parent is not undefined, because idxs is not empty
 			const parent = lastOrUndefined(this.nextNodes)!;
+			consoleObservableLogger.debug(`nextNodeAfterCurrent(): parent → ${parent}`);
 			const nextChildIdx = getNextChildIdx(parent, this.idxs[this.idxs.length - 1]);
+			consoleObservableLogger.debug(`nextNodeAfterCurrent(): nextChildIdx → ${nextChildIdx}`);
 
 			if (nextChildIdx !== -1) {
 				this.nextNodes.push(parent.getChild(nextChildIdx)!);
@@ -112,6 +124,7 @@ export class NodeReader {
 				break;
 			} else {
 				this.idxs.pop();
+				consoleObservableLogger.debug('<<< Exiting nextNodeAfterCurrent()');
 			}
 			// We fully consumed the parent.
 			// Current node is now parent, so call nextNodeAfterCurrent again
@@ -121,11 +134,13 @@ export class NodeReader {
 
 function getNextChildIdx(node: AstNode, curIdx: number = -1): number | -1 {
 	while (true) {
+		consoleObservableLogger.debug(`>>> Entering getNextChildIdx(node=${node},curIdx=${curIdx})`);
 		curIdx++;
 		if (curIdx >= node.childrenLength) {
 			return -1;
 		}
 		if (node.getChild(curIdx)) {
+			consoleObservableLogger.debug(`<<< Exiting getNextChildIdx(node=${node},curIdx=${curIdx})`);
 			return curIdx;
 		}
 	}

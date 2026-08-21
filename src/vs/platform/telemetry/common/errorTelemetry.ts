@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,9 +51,11 @@ export interface ErrorEvent {
 
 export namespace ErrorEvent {
 	export function compare(a: ErrorEvent, b: ErrorEvent) {
+		consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
 		if (a.callstack < b.callstack) {
 			return -1;
 		} else if (a.callstack > b.callstack) {
+		consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			return 1;
 		}
 		return 0;
@@ -66,10 +69,12 @@ export namespace ErrorEvent {
  */
 export function packErrorForTelemetry(err: any): { callstack: string | undefined; msg: string } {
 	if (!err || typeof err !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering packErrorForTelemetry(err=${err})`);
 		return { callstack: undefined, msg: safeStringify(err) };
 	}
 	const callstack: string | undefined = Array.isArray(err.stack) ? err.stack.join('\n') : err.stack;
 	const msg = err.message ? err.message : safeStringify(err);
+	consoleObservableLogger.debug(`packErrorForTelemetry(err=${err}): msg → ${msg}`);
 	return { callstack, msg };
 }
 
@@ -84,30 +89,41 @@ export default abstract class BaseErrorTelemetry {
 	protected readonly _disposables = new DisposableStore();
 
 	constructor(telemetryService: ITelemetryService, flushDelay = BaseErrorTelemetry.ERROR_FLUSH_TIMEOUT) {
+		consoleObservableLogger.debug(`>>> Entering constructor(telemetryService=${telemetryService},flushDelay=${flushDelay})`);
 		this._telemetryService = telemetryService;
 		this._flushDelay = flushDelay;
 
+		consoleObservableLogger.debug(`constructor(telemetryService=${telemetryService},flushDelay=${flushDelay}): this._telemetryService → ${this._telemetryService}`);
 		// (1) check for unexpected but handled errors
 		const unbind = errorHandler.addListener((err) => this._onErrorEvent(err));
+		consoleObservableLogger.debug(`constructor(telemetryService=${telemetryService},flushDelay=${flushDelay}): unbind → ${unbind}`);
+		consoleObservableLogger.debug(`constructor(telemetryService=${telemetryService},flushDelay=${flushDelay}): this._flushDelay → ${this._flushDelay}`);
 		this._disposables.add(toDisposable(unbind));
 
 		// (2) install implementation-specific error listeners
 		this.installErrorListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(telemetryService=${telemetryService},flushDelay=${flushDelay})`);
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		clearTimeout(this._flushHandle);
 		this._flushBuffer();
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	protected installErrorListeners(): void {
+		consoleObservableLogger.debug('>>> Entering installErrorListeners()');
 		// to override
+		consoleObservableLogger.debug('<<< Exiting installErrorListeners()');
 	}
 
 	private _onErrorEvent(err: any): void {
 
 		if (!err || err.code) {
+			consoleObservableLogger.debug(`>>> Entering _onErrorEvent(err=${err})`);
+			consoleObservableLogger.debug(`<<< Exiting _onErrorEvent(err=${err})`);
 			return;
 		}
 
@@ -148,7 +164,9 @@ export default abstract class BaseErrorTelemetry {
 	protected _enqueue(e: ErrorEvent): void {
 
 		const idx = binarySearch(this._buffer, e, ErrorEvent.compare);
+		consoleObservableLogger.debug(`_enqueue(e=${e}): idx → ${idx}`);
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering _enqueue(e=${e})`);
 			e.count = 1;
 			this._buffer.splice(~idx, 0, e);
 		} else {
@@ -163,11 +181,14 @@ export default abstract class BaseErrorTelemetry {
 				this._flushBuffer();
 				this._flushHandle = undefined;
 			}, this._flushDelay);
+			consoleObservableLogger.debug(`_enqueue(e=${e}): this._flushHandle → ${this._flushHandle}`);
 		}
 	}
 
 	private _flushBuffer(): void {
 		for (const error of this._buffer) {
+			consoleObservableLogger.debug('>>> Entering _flushBuffer()');
+			consoleObservableLogger.debug('<<< Exiting _flushBuffer()');
 			this._telemetryService.publicLogError2<UnhandledErrorEvent, UnhandledErrorClassification>('UnhandledError', error as UnhandledErrorEvent);
 		}
 		this._buffer.length = 0;

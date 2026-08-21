@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ export class ElectronPtyHostStarter extends Disposable implements IPtyHostStarte
 		this.utilityProcess = new UtilityProcess(this._logService, NullTelemetryService, this._lifecycleMainService);
 
 		const inspectParams = parsePtyHostDebugPort(this._environmentMainService.args, this._environmentMainService.isBuilt);
+		consoleObservableLogger.debug(`start(): inspectParams → ${inspectParams}`);
 		const execArgv = inspectParams.port ? [
 			'--nolazy',
 			`--inspect${inspectParams.break ? '-brk' : ''}=${inspectParams.port}`
@@ -66,16 +68,22 @@ export class ElectronPtyHostStarter extends Disposable implements IPtyHostStarte
 		});
 
 		const port = this.utilityProcess.connect();
+		consoleObservableLogger.debug(`start(): port → ${port}`);
 		const client = new MessagePortClient(port, 'ptyHost');
+		consoleObservableLogger.debug(`start(): client → ${client}`);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`start(): store → ${store}`);
 		store.add(client);
 		store.add(toDisposable(() => {
+			consoleObservableLogger.debug('>>> Entering start()');
 			this.utilityProcess?.kill();
 			this.utilityProcess?.dispose();
+			consoleObservableLogger.debug('<<< Exiting start()');
 			this.utilityProcess = undefined;
 		}));
 
+		consoleObservableLogger.debug(`start(): this.utilityProcess → ${this.utilityProcess}`);
 		return {
 			client,
 			store,
@@ -84,6 +92,7 @@ export class ElectronPtyHostStarter extends Disposable implements IPtyHostStarte
 	}
 
 	private _createPtyHostConfiguration() {
+		consoleObservableLogger.debug('>>> Entering _createPtyHostConfiguration()');
 		this._environmentMainService.unsetSnapExportedVariables();
 		const config: { [key: string]: string } = {
 			...deepClone(process.env),
@@ -95,14 +104,17 @@ export class ElectronPtyHostStarter extends Disposable implements IPtyHostStarte
 			VSCODE_RECONNECT_SCROLLBACK: String(this._reconnectConstants.scrollback),
 		};
 		const simulatedLatency = this._configurationService.getValue(TerminalSettingId.DeveloperPtyHostLatency);
+		consoleObservableLogger.debug(`_createPtyHostConfiguration(): simulatedLatency → ${simulatedLatency}`);
 		if (simulatedLatency && isNumber(simulatedLatency)) {
 			config.VSCODE_LATENCY = String(simulatedLatency);
 		}
 		const startupDelay = this._configurationService.getValue(TerminalSettingId.DeveloperPtyHostStartupDelay);
+		consoleObservableLogger.debug(`_createPtyHostConfiguration(): startupDelay → ${startupDelay}`);
 		if (startupDelay && isNumber(startupDelay)) {
 			config.VSCODE_STARTUP_DELAY = String(startupDelay);
 		}
 		this._environmentMainService.restoreSnapExportedVariables();
+		consoleObservableLogger.debug('<<< Exiting _createPtyHostConfiguration()');
 		return config;
 	}
 

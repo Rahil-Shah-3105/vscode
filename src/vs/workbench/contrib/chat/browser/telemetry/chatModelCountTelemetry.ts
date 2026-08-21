@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,14 +67,19 @@ export class ChatModelCountTelemetry extends Disposable implements IWorkbenchCon
 	}
 
 	private logStartupTelemetry(): void {
+		consoleObservableLogger.debug('>>> Entering logStartupTelemetry()');
 		this.telemetryService.publicLog2<ChatModelCountEvent, ChatModelsAtStartupClassification>('chat.modelsAtStartup', this.getSnapshot());
+		consoleObservableLogger.debug('<<< Exiting logStartupTelemetry()');
 	}
 
 	private onDidCreateModel(newModelLocation: ChatAgentLocation): void {
 		const snapshot = this.getSnapshot();
+		consoleObservableLogger.debug(`onDidCreateModel(newModelLocation=${newModelLocation}): snapshot → ${snapshot}`);
 
 		// Skip the trivial case of the very first chat model in the window
 		if (snapshot.totalModels <= 1) {
+			consoleObservableLogger.debug(`>>> Entering onDidCreateModel(newModelLocation=${newModelLocation})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidCreateModel(newModelLocation=${newModelLocation})`);
 			return;
 		}
 
@@ -85,6 +91,7 @@ export class ChatModelCountTelemetry extends Disposable implements IWorkbenchCon
 
 	private getSnapshot(): ChatModelCountEvent {
 		const snapshot = this.chatService.getChatModelReferenceDebugInfo();
+		consoleObservableLogger.debug(`getSnapshot(): snapshot → ${snapshot}`);
 
 		let modelsOpenInWidgets = 0;
 		let backgroundModels = 0;
@@ -93,11 +100,13 @@ export class ChatModelCountTelemetry extends Disposable implements IWorkbenchCon
 		let backgroundModels_otherHolders = 0;
 
 		for (const model of snapshot.models) {
+			consoleObservableLogger.debug('>>> Entering getSnapshot()');
 			if (this.chatWidgetService.getWidgetBySessionResource(model.sessionResource)) {
 				modelsOpenInWidgets++;
 			} else {
 				backgroundModels++;
 				let hasOther = false;
+				consoleObservableLogger.debug(`getSnapshot(): hasOther → ${hasOther}`);
 				for (const { holder } of model.holders) {
 					if (holder === 'ChatModel#modifiedEditsKeepAlive') {
 						backgroundModels_modifiedEditsKeepAlive++;
@@ -110,6 +119,7 @@ export class ChatModelCountTelemetry extends Disposable implements IWorkbenchCon
 				if (hasOther) {
 					backgroundModels_otherHolders++;
 				}
+			consoleObservableLogger.debug('<<< Exiting getSnapshot()');
 			}
 		}
 

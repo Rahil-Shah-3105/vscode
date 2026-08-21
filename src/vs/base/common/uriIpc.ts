@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,11 +39,14 @@ export class URITransformer implements IURITransformer {
 	private readonly _uriTransformer: IRawURITransformer;
 
 	constructor(uriTransformer: IRawURITransformer) {
+		consoleObservableLogger.debug(`>>> Entering constructor(uriTransformer=${uriTransformer})`);
 		this._uriTransformer = uriTransformer;
+		consoleObservableLogger.debug(`<<< Exiting constructor(uriTransformer=${uriTransformer})`);
 	}
 
 	public transformIncoming(uri: UriComponents): UriComponents {
 		const result = this._uriTransformer.transformIncoming(uri);
+		consoleObservableLogger.debug(`<<< Exiting transformIncoming(uri=${uri})`);
 		return (result === uri ? uri : toJSON(URI.from(result)));
 	}
 

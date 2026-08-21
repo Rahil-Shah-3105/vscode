@@ -7,13 +7,18 @@ import { ElicitationState, IChatToolInvocation } from '../chatService/chatServic
 import type { IChatProgressResponseContent } from '../model/chatModel.js';
 import { AskQuestionsToolId } from '../tools/builtinTools/askQuestionsTool.js';
 import type { VoiceConfirmationType } from './voiceClientService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export function isVoiceQuestionnaireInvocation(part: IChatProgressResponseContent): part is IChatToolInvocation {
+	consoleObservableLogger.debug(`>>> Entering isVoiceQuestionnaireInvocation(part=${part})`);
+	consoleObservableLogger.debug(`<<< Exiting isVoiceQuestionnaireInvocation(part=${part})`);
 	return part.kind === 'toolInvocation' && part.toolId === AskQuestionsToolId;
 }
 
 export function isPendingVoiceQuestionnaireInvocation(part: IChatProgressResponseContent): part is IChatToolInvocation {
 	if (!isVoiceQuestionnaireInvocation(part)) {
+		consoleObservableLogger.debug(`>>> Entering isPendingVoiceQuestionnaireInvocation(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting isPendingVoiceQuestionnaireInvocation(part=${part})`);
 		return false;
 	}
 	const state = part.state.get();
@@ -23,6 +28,7 @@ export function isPendingVoiceQuestionnaireInvocation(part: IChatProgressRespons
 
 export function getVoiceConfirmationType(parts: readonly IChatProgressResponseContent[]): VoiceConfirmationType | undefined {
 	for (let index = parts.length - 1; index >= 0; index--) {
+		consoleObservableLogger.debug(`>>> Entering getVoiceConfirmationType(parts=${parts})`);
 		const part = parts[index];
 		if (part.kind === 'questionCarousel' && !part.isUsed) {
 			return 'questionnaire';
@@ -32,6 +38,7 @@ export function getVoiceConfirmationType(parts: readonly IChatProgressResponseCo
 		}
 		if (isPendingVoiceQuestionnaireInvocation(part)) {
 			return 'questionnaire';
+		consoleObservableLogger.debug(`<<< Exiting getVoiceConfirmationType(parts=${parts})`);
 		}
 	}
 

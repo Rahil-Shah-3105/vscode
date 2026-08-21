@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -188,6 +189,8 @@ export class AccessibleContentProvider extends Disposable implements IAccessible
 
 export function isIAccessibleViewContentProvider(obj: unknown): obj is IAccessibleViewContentProvider {
 	if (!obj || typeof obj !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isIAccessibleViewContentProvider(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isIAccessibleViewContentProvider(obj=${obj})`);
 		return false;
 	}
 

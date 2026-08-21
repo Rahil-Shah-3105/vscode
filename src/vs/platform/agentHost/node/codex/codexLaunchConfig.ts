@@ -7,6 +7,7 @@ import { AiAgentEnvValue, AiAgentEnvVar } from '../../../chat/common/aiAgentEnv.
 import type { IAgentHostNativeOTelConfig } from '../../common/otel/agentHostOTelService.js';
 import type { ThreadResumeParams } from './protocol/generated/v2/ThreadResumeParams.js';
 import type { JsonValue } from './protocol/generated/serde_json/JsonValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ICodexLaunchProxy {
 	readonly baseUrl: string;
@@ -80,6 +81,8 @@ export function buildCodexLaunchConfig(
 }
 
 export function codexTelemetryOverrides(config: IAgentHostNativeOTelConfig | undefined): string[] {
+	consoleObservableLogger.debug(`>>> Entering codexTelemetryOverrides(config=${config})`);
+	consoleObservableLogger.debug(`<<< Exiting codexTelemetryOverrides(config=${config})`);
 	return [
 		// Codex analytics are independent from its OTel exporters and post to an
 		// OpenAI-owned endpoint. Keep them disabled even when the user configures
@@ -102,22 +105,31 @@ function codexExporter(config: { endpoint: string; protocol: 'http/json' | 'http
 		? `, headers = { ${Object.entries(config.headers).map(([key, value]) => `${JSON.stringify(key)} = ${JSON.stringify(value)}`).join(', ')} }`
 		: '';
 	if (config.protocol === 'grpc') {
+		consoleObservableLogger.debug(`>>> Entering codexExporter(config=${config})`);
+		consoleObservableLogger.debug(`codexExporter(config=${config}): headers → ${headers}`);
 		return `{ otlp-grpc = { endpoint = ${JSON.stringify(config.endpoint)}${headers} } }`;
 	}
 	const protocol = config.protocol === 'http/json' ? 'json' : 'binary';
+	consoleObservableLogger.debug(`codexExporter(config=${config}): protocol → ${protocol}`);
 	return `{ otlp-http = { endpoint = ${JSON.stringify(config.endpoint)}, protocol = ${JSON.stringify(protocol)}${headers} } }`;
 }
 
 function serializeResourceAttributes(attributes: Readonly<Record<string, string>>): string {
+	consoleObservableLogger.debug(`>>> Entering serializeResourceAttributes(attributes=${attributes})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeResourceAttributes(attributes=${attributes})`);
 	return Object.entries(attributes).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join(',');
 }
 
 function resolveSignalEndpoint(endpoint: string, signal: 'logs' | 'metrics', protocol: 'http/json' | 'http/protobuf' | 'grpc'): string {
 	if (protocol === 'grpc') {
+		consoleObservableLogger.debug(`>>> Entering resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol})`);
+		consoleObservableLogger.error(`Exception in resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol})`);
 		return endpoint;
 	}
 	try {
 		const url = new URL(endpoint);
+		consoleObservableLogger.debug(`resolveSignalEndpoint(endpoint=${endpoint},signal=${signal},protocol=${protocol}): url → ${url}`);
 		if (url.pathname === '' || url.pathname === '/') {
 			url.pathname = `/v1/${signal}`;
 		} else if (url.pathname.endsWith('/v1/traces')) {

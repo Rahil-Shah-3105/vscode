@@ -12,6 +12,7 @@ import * as Objects from '../../../../base/common/objects.js';
 import { ExtensionsRegistry, ExtensionMessageCollector } from '../../../services/extensions/common/extensionsRegistry.js';
 
 import * as Tasks from './tasks.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionIdentifier } from '../../../../platform/extensions/common/extensions.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
@@ -57,9 +58,12 @@ namespace Configuration {
 
 	export function from(value: ITaskDefinition, extensionId: ExtensionIdentifier, messageCollector: ExtensionMessageCollector): Tasks.ITaskDefinition | undefined {
 		if (!value) {
+			consoleObservableLogger.debug(`>>> Entering from(value=${value},extensionId=${extensionId},messageCollector=${messageCollector})`);
+			consoleObservableLogger.debug(`<<< Exiting from(value=${value},extensionId=${extensionId},messageCollector=${messageCollector})`);
 			return undefined;
 		}
 		const taskType = Types.isString(value.type) ? value.type : undefined;
+		consoleObservableLogger.debug(`from(value=${value},extensionId=${extensionId},messageCollector=${messageCollector}): taskType → ${taskType}`);
 		if (!taskType || taskType.length === 0) {
 			messageCollector.error(nls.localize('TaskTypeConfiguration.noType', 'The task type configuration is missing the required \'taskType\' property'));
 			return undefined;
@@ -116,11 +120,13 @@ class TaskDefinitionRegistryImpl implements ITaskDefinitionRegistry {
 	public onDefinitionsChanged: Event<void> = this._onDefinitionsChanged.event;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.taskTypes = Object.create(null);
 		this.readyPromise = new Promise<void>((resolve, reject) => {
 			taskDefinitionsExtPoint.setHandler((extensions, delta) => {
 				this._schema = undefined;
 				try {
+					consoleObservableLogger.debug(`constructor(): this._schema → ${this._schema}`);
 					for (const extension of delta.removed) {
 						const taskTypes = extension.value;
 						for (const taskType of taskTypes) {
@@ -131,6 +137,7 @@ class TaskDefinitionRegistryImpl implements ITaskDefinitionRegistry {
 					}
 					for (const extension of delta.added) {
 						const taskTypes = extension.value;
+						consoleObservableLogger.debug(`constructor(): taskTypes → ${taskTypes}`);
 						for (const taskType of taskTypes) {
 							const type = Configuration.from(taskType, extension.description.identifier, extension.collector);
 							if (type) {
@@ -142,6 +149,7 @@ class TaskDefinitionRegistryImpl implements ITaskDefinitionRegistry {
 						this._onDefinitionsChanged.fire();
 					}
 				} catch (error) {
+				consoleObservableLogger.error('Exception in constructor():', (error as Error).message, error);
 				}
 				resolve(undefined);
 			});
@@ -149,19 +157,26 @@ class TaskDefinitionRegistryImpl implements ITaskDefinitionRegistry {
 	}
 
 	public onReady(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering onReady()');
+		consoleObservableLogger.debug('<<< Exiting onReady()');
 		return this.readyPromise;
 	}
 
 	public get(key: string): Tasks.ITaskDefinition {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key})`);
 		return this.taskTypes[key];
 	}
 
 	public all(): Tasks.ITaskDefinition[] {
+		consoleObservableLogger.debug('>>> Entering all()');
+		consoleObservableLogger.debug('<<< Exiting all()');
 		return Object.keys(this.taskTypes).map(key => this.taskTypes[key]);
 	}
 
 	public getJsonSchema(): IJSONSchema {
 		if (this._schema === undefined) {
+			consoleObservableLogger.debug('>>> Entering getJsonSchema()');
 			const schemas: IJSONSchema[] = [];
 			for (const definition of this.all()) {
 				const schema: IJSONSchema = {
@@ -182,6 +197,7 @@ class TaskDefinitionRegistryImpl implements ITaskDefinitionRegistry {
 				};
 				schemas.push(schema);
 			}
+			consoleObservableLogger.debug('<<< Exiting getJsonSchema()');
 			this._schema = { oneOf: schemas };
 		}
 		return this._schema;

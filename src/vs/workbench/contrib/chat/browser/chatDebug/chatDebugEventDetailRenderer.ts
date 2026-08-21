@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,6 +56,7 @@ export function formatEventDetail(event: IChatDebugEvent): string {
 			for (const section of event.sections) {
 				parts.push(`\n--- ${section.name} ---\n${section.content}`);
 			}
+			consoleObservableLogger.debug(`formatEventDetail(event=${event}): parts → ${parts}`);
 			return parts.join('\n');
 		}
 	}

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditOperation, ISingleEditOperation } from '../core/editOperation.js';
 import { Position } from '../core/position.js';
 import { Range } from '../core/range.js';
@@ -20,17 +21,23 @@ export class TrimTrailingWhitespaceCommand implements ICommand {
 	private readonly _trimInRegexesAndStrings: boolean;
 
 	constructor(selection: Selection, cursors: Position[], trimInRegexesAndStrings: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(selection=${selection},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings})`);
 		this._selection = selection;
 		this._cursors = cursors;
 		this._selectionId = null;
+		consoleObservableLogger.debug(`constructor(selection=${selection},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): this._selection → ${this._selection}`);
+		consoleObservableLogger.debug(`constructor(selection=${selection},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): this._cursors → ${this._cursors}`);
 		this._trimInRegexesAndStrings = trimInRegexesAndStrings;
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
 		const ops = trimTrailingWhitespace(model, this._cursors, this._trimInRegexesAndStrings);
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): ops → ${ops}`);
 		for (let i = 0, len = ops.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
 			const op = ops[i];
 
+			consoleObservableLogger.debug(`<<< Exiting getEditOperations(model=${model},builder=${builder})`);
 			builder.addEditOperation(op.range, op.text);
 		}
 
@@ -38,6 +45,8 @@ export class TrimTrailingWhitespaceCommand implements ICommand {
 	}
 
 	public computeCursorState(model: ITextModel, helper: ICursorStateComputerData): Selection {
+		consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
+		consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 		return helper.getTrackedSelection(this._selectionId!);
 	}
 }
@@ -48,9 +57,11 @@ export class TrimTrailingWhitespaceCommand implements ICommand {
 export function trimTrailingWhitespace(model: ITextModel, cursors: Position[], trimInRegexesAndStrings: boolean): ISingleEditOperation[] {
 	// Sort cursors ascending
 	cursors.sort((a, b) => {
+		consoleObservableLogger.debug(`>>> Entering trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings})`);
 		if (a.lineNumber === b.lineNumber) {
 			return a.column - b.column;
 		}
+		consoleObservableLogger.debug(`<<< Exiting trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings})`);
 		return a.lineNumber - b.lineNumber;
 	});
 
@@ -69,8 +80,10 @@ export function trimTrailingWhitespace(model: ITextModel, cursors: Position[], t
 
 	for (let lineNumber = 1, lineCount = model.getLineCount(); lineNumber <= lineCount; lineNumber++) {
 		const lineContent = model.getLineContent(lineNumber);
+		consoleObservableLogger.debug(`trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): lineContent → ${lineContent}`);
 		const maxLineColumn = lineContent.length + 1;
 		let minEditColumn = 0;
+		consoleObservableLogger.debug(`trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): minEditColumn → ${minEditColumn}`);
 
 		if (cursorIndex < cursorLen && cursors[cursorIndex].lineNumber === lineNumber) {
 			minEditColumn = cursors[cursorIndex].column;
@@ -86,8 +99,10 @@ export function trimTrailingWhitespace(model: ITextModel, cursors: Position[], t
 		}
 
 		const lastNonWhitespaceIndex = strings.lastNonWhitespaceIndex(lineContent);
+		consoleObservableLogger.debug(`trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): lastNonWhitespaceIndex → ${lastNonWhitespaceIndex}`);
 
 		let fromColumn = 0;
+		consoleObservableLogger.debug(`trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): fromColumn → ${fromColumn}`);
 		if (lastNonWhitespaceIndex === -1) {
 			// Entire line is whitespace
 			fromColumn = 1;
@@ -109,6 +124,7 @@ export function trimTrailingWhitespace(model: ITextModel, cursors: Position[], t
 
 			const lineTokens = model.tokenization.getLineTokens(lineNumber);
 			const fromColumnType = lineTokens.getStandardTokenType(lineTokens.findTokenIndexAtOffset(fromColumn));
+			consoleObservableLogger.debug(`trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): fromColumnType → ${fromColumnType}`);
 
 			if (fromColumnType === StandardTokenType.String || fromColumnType === StandardTokenType.RegEx) {
 				continue;
@@ -122,5 +138,6 @@ export function trimTrailingWhitespace(model: ITextModel, cursors: Position[], t
 		));
 	}
 
+	consoleObservableLogger.debug(`trimTrailingWhitespace(model=${model},cursors=${cursors},trimInRegexesAndStrings=${trimInRegexesAndStrings}): lineNumber → ${lineNumber}`);
 	return r;
 }

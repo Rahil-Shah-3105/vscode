@@ -5,6 +5,7 @@
 
 import { existsSync } from 'fs';
 import * as path from '../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UpdateType } from '../common/update.js';
 
 export function isInnoSetupInstall(executablePath = process.execPath, fileExists: (path: string) => boolean = existsSync): boolean {
@@ -12,5 +13,7 @@ export function isInnoSetupInstall(executablePath = process.execPath, fileExists
 }
 
 export function getWin32UpdateType(): UpdateType {
+	consoleObservableLogger.debug('>>> Entering getWin32UpdateType()');
+	consoleObservableLogger.debug('<<< Exiting getWin32UpdateType()');
 	return isInnoSetupInstall() ? UpdateType.Setup : UpdateType.Archive;
 }

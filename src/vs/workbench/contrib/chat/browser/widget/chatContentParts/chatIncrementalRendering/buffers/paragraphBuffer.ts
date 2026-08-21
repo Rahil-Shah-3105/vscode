@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,9 +26,12 @@ const MAX_BUFFERED_CHARS = 4000;
  */
 export function lastBlockBoundary(text: string): number {
 	let lastValid = -1;
+	consoleObservableLogger.debug(`lastBlockBoundary(text=${text}): lastValid → ${lastValid}`);
 	let inFence = false;
+	consoleObservableLogger.debug(`lastBlockBoundary(text=${text}): inFence → ${inFence}`);
 
 	for (let i = 0; i < text.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering lastBlockBoundary(text=${text})`);
 		// Detect fenced code blocks: ``` or ~~~ at the start of a line.
 		if ((i === 0 || text[i - 1] === '\n') &&
 			((text[i] === '`' && text[i + 1] === '`' && text[i + 2] === '`') ||
@@ -39,6 +43,7 @@ export function lastBlockBoundary(text: string): number {
 		// Detect block boundary outside code fences.
 		if (!inFence && text[i] === '\n' && text[i + 1] === '\n') {
 			lastValid = i;
+		consoleObservableLogger.debug(`<<< Exiting lastBlockBoundary(text=${text})`);
 		}
 	}
 
@@ -55,6 +60,7 @@ export class ParagraphBuffer implements IIncrementalRenderingBuffer {
 
 	getRenderable(fullMarkdown: string, _lastRendered: string): string {
 		const lastBlock = lastBlockBoundary(fullMarkdown);
+		consoleObservableLogger.debug(`getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered}): lastBlock → ${lastBlock}`);
 		let renderable = lastBlock === -1
 			? fullMarkdown   // no paragraph breaks — single block, render as-is
 			: fullMarkdown.slice(0, lastBlock + 2);
@@ -62,6 +68,8 @@ export class ParagraphBuffer implements IIncrementalRenderingBuffer {
 		// Escape hatch: if too much content has accumulated beyond the
 		// last block boundary, render what we have.
 		if (fullMarkdown.length - renderable.length > MAX_BUFFERED_CHARS) {
+			consoleObservableLogger.debug(`>>> Entering getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered})`);
+			consoleObservableLogger.debug(`<<< Exiting getRenderable(fullMarkdown=${fullMarkdown},_lastRendered=${_lastRendered})`);
 			renderable = fullMarkdown;
 		}
 

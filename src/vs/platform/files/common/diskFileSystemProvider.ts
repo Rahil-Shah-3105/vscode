@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,6 +58,8 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 
 	watch(resource: URI, opts: IWatchOptions): IDisposable {
 		if (opts.recursive || this.options?.watcher?.forceUniversal) {
+			consoleObservableLogger.debug(`>>> Entering watch(resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting watch(resource=${resource},opts=${opts})`);
 			return this.watchUniversal(resource, opts);
 		}
 
@@ -65,8 +68,10 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 
 	private getRefreshWatchersDelay(count: number): number {
 		if (count > 200) {
+			consoleObservableLogger.debug(`>>> Entering getRefreshWatchersDelay(count=${count})`);
 			// If there are many requests to refresh, start to throttle
 			// the refresh to reduce pressure. We see potentially thousands
+			consoleObservableLogger.debug(`<<< Exiting getRefreshWatchersDelay(count=${count})`);
 			// of requests coming in on startup repeatedly so we take it easy.
 			return 500;
 		}
@@ -86,12 +91,15 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 
 	private watchUniversal(resource: URI, opts: IWatchOptions): IDisposable {
 		const request = this.toWatchRequest(resource, opts);
+		consoleObservableLogger.debug(`watchUniversal(resource=${resource},opts=${opts}): request → ${request}`);
 		const remove = insert(this.universalWatchRequests, request);
+		consoleObservableLogger.debug(`watchUniversal(resource=${resource},opts=${opts}): remove → ${remove}`);
 
 		// Trigger update
 		this.refreshUniversalWatchers();
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering watchUniversal(resource=${resource},opts=${opts})`);
 
 			// Remove from list of paths to watch universally
 			remove();
@@ -99,6 +107,7 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 			// Trigger update
 			this.refreshUniversalWatchers();
 		});
+		consoleObservableLogger.debug(`<<< Exiting watchUniversal(resource=${resource},opts=${opts})`);
 	}
 
 	private toWatchRequest(resource: URI, opts: IWatchOptions): IUniversalWatchRequest {
@@ -112,6 +121,7 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 		};
 
 		if (isRecursiveWatchRequest(request)) {
+		consoleObservableLogger.debug(`>>> Entering toWatchRequest(resource=${resource},opts=${opts})`);
 
 			// Adjust for polling
 			const usePolling = this.options?.watcher?.recursive?.usePolling;
@@ -124,11 +134,14 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting toWatchRequest(resource=${resource},opts=${opts})`);
 		return request;
 	}
 
 	private refreshUniversalWatchers(): void {
 		this.universalWatchRequestDelayer.trigger(() => {
+			consoleObservableLogger.debug('>>> Entering refreshUniversalWatchers()');
+			consoleObservableLogger.error('Exception in refreshUniversalWatchers()');
 			return this.doRefreshUniversalWatchers();
 		}, this.getRefreshWatchersDelay(this.universalWatchRequests.length)).catch(error => onUnexpectedError(error));
 	}
@@ -137,6 +150,7 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 
 		// Create watcher if this is the first time
 		if (!this.universalWatcher) {
+			consoleObservableLogger.debug('>>> Entering doRefreshUniversalWatchers()');
 			this.universalWatcher = this._register(this.createUniversalWatcher(
 				changes => this._onDidChangeFile.fire(reviveFileChanges(changes)),
 				msg => this.onWatcherLogMessage(msg),
@@ -146,6 +160,7 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 			// Apply log levels dynamically
 			this._register(this.logService.onDidChangeLogLevel(() => {
 				this.universalWatcher?.setVerboseLogging(this.logService.getLevel() === LogLevel.Trace);
+			consoleObservableLogger.debug('<<< Exiting doRefreshUniversalWatchers()');
 			}));
 		}
 
@@ -180,11 +195,13 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 			correlationId: opts.correlationId
 		};
 		const remove = insert(this.nonRecursiveWatchRequests, request);
+		consoleObservableLogger.debug(`watchNonRecursive(resource=${resource},opts=${opts}): remove → ${remove}`);
 
 		// Trigger update
 		this.refreshNonRecursiveWatchers();
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering watchNonRecursive(resource=${resource},opts=${opts})`);
 
 			// Remove from list of paths to watch non-recursively
 			remove();
@@ -192,10 +209,13 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 			// Trigger update
 			this.refreshNonRecursiveWatchers();
 		});
+		consoleObservableLogger.debug(`<<< Exiting watchNonRecursive(resource=${resource},opts=${opts})`);
 	}
 
 	private refreshNonRecursiveWatchers(): void {
 		this.nonRecursiveWatchRequestDelayer.trigger(() => {
+			consoleObservableLogger.debug('>>> Entering refreshNonRecursiveWatchers()');
+			consoleObservableLogger.error('Exception in refreshNonRecursiveWatchers()');
 			return this.doRefreshNonRecursiveWatchers();
 		}, this.getRefreshWatchersDelay(this.nonRecursiveWatchRequests.length)).catch(error => onUnexpectedError(error));
 	}
@@ -204,6 +224,7 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 
 		// Create watcher if this is the first time
 		if (!this.nonRecursiveWatcher) {
+			consoleObservableLogger.debug('>>> Entering doRefreshNonRecursiveWatchers()');
 			this.nonRecursiveWatcher = this._register(this.createNonRecursiveWatcher(
 				changes => this._onDidChangeFile.fire(reviveFileChanges(changes)),
 				msg => this.onWatcherLogMessage(msg),
@@ -213,6 +234,7 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 			// Apply log levels dynamically
 			this._register(this.logService.onDidChangeLogLevel(() => {
 				this.nonRecursiveWatcher?.setVerboseLogging(this.logService.getLevel() === LogLevel.Trace);
+			consoleObservableLogger.debug('<<< Exiting doRefreshNonRecursiveWatchers()');
 			}));
 		}
 
@@ -230,6 +252,8 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 
 	private onWatcherLogMessage(msg: ILogMessage): void {
 		if (msg.type === 'error') {
+			consoleObservableLogger.debug(`>>> Entering onWatcherLogMessage(msg=${msg})`);
+			consoleObservableLogger.debug(`<<< Exiting onWatcherLogMessage(msg=${msg})`);
 			this._onDidWatchError.fire(msg.message);
 		}
 
@@ -237,20 +261,27 @@ export abstract class AbstractDiskFileSystemProvider extends Disposable implemen
 	}
 
 	protected logWatcherMessage(msg: ILogMessage): void {
+		consoleObservableLogger.debug(`>>> Entering logWatcherMessage(msg=${msg})`);
 		this.logService[msg.type](msg.message);
+		consoleObservableLogger.debug(`<<< Exiting logWatcherMessage(msg=${msg})`);
 	}
 
 	protected toFilePath(resource: URI): string {
+		consoleObservableLogger.debug(`>>> Entering toFilePath(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting toFilePath(resource=${resource})`);
 		return normalize(resource.fsPath);
 	}
 
 	private toWatchPath(resource: URI): string {
+		consoleObservableLogger.debug(`>>> Entering toWatchPath(resource=${resource})`);
 		const filePath = this.toFilePath(resource);
+		consoleObservableLogger.debug(`toWatchPath(resource=${resource}): filePath → ${filePath}`);
 
 		// Ensure to have any trailing path separators removed, otherwise
 		// we may believe the path is not "real" and will convert every
 		// event back to this form, which is not warranted.
 		// See also https://github.com/microsoft/vscode/issues/210517
+		consoleObservableLogger.debug(`<<< Exiting toWatchPath(resource=${resource})`);
 		return removeTrailingPathSeparator(filePath);
 	}
 }

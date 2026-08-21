@@ -14,6 +14,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { INativeHostService } from '../../../../platform/native/common/native.js';
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { IAuxiliaryWindowService } from '../../../services/auxiliaryWindow/browser/auxiliaryWindowService.js';
 import { IHostService } from '../../../services/host/browser/host.js';
@@ -58,22 +59,28 @@ export class NativeIssueFormService extends IssueFormService implements IIssueFo
 
 	override async openReporter(data: IssueReporterData): Promise<void> {
 		if (this.hasToReload(data)) {
+			consoleObservableLogger.debug(`>>> Entering openReporter(data=${data})`);
 			return;
 		}
 
 		const useWizard = this.configurationService.getValue<boolean>('issueReporter.wizard.enabled');
+		consoleObservableLogger.debug(`openReporter(data=${data}): useWizard → ${useWizard}`);
 		if (!useWizard) {
 			// Legacy reporter needs OS properties synchronously for the issue body.
 			const { arch, release, type } = await this.nativeHostService.getOSProperties();
+			consoleObservableLogger.debug(`openReporter(data=${data}): this.arch → ${this.arch}`);
+			consoleObservableLogger.debug(`openReporter(data=${data}): this.release → ${this.release}`);
 			this.arch = arch;
 			this.release = release;
 			this.type = type;
+		consoleObservableLogger.debug(`openReporter(data=${data}): this.type → ${this.type}`);
 			return this.openAuxIssueReporterLegacy(data);
 		}
 
 		// Wizard path pulls system info from IProcessService.getSystemInfo() inside
 		// the editor pane, so it does not depend on arch/release/type here.
 		const input = this.instantiationService.createInstance(IssueReporterEditorInput, data);
+		consoleObservableLogger.debug(`openReporter(data=${data}): input → ${input}`);
 
 		// When editors are forced modal (`workbench.editor.useModal: 'all'`), the
 		// issue reporter still needs to sit alongside the rest of the app so the
@@ -82,6 +89,7 @@ export class NativeIssueFormService extends IssueFormService implements IIssueFo
 		// editor area instead of as a modal overlay.
 		const preferredGroup = data.isSessionsWindow ? this.editorGroupService.mainPart.activeGroup : undefined;
 		await this.editorService.openEditor(input, { pinned: true }, preferredGroup);
+		consoleObservableLogger.debug(`openReporter(data=${data}): preferredGroup → ${preferredGroup}`);
 	}
 
 	/**
@@ -91,9 +99,11 @@ export class NativeIssueFormService extends IssueFormService implements IIssueFo
 	 */
 	override async openAuxIssueReporterLegacy(data: IssueReporterData): Promise<void> {
 		const bounds = await this.nativeHostService.getActiveWindowPosition();
+		consoleObservableLogger.debug(`openAuxIssueReporterLegacy(data=${data}): bounds → ${bounds}`);
 		await this.openAuxIssueReporter(data, bounds);
 
 		if (this.issueReporterWindow) {
+			consoleObservableLogger.debug(`>>> Entering openAuxIssueReporterLegacy(data=${data})`);
 			const issueReporter = this.instantiationService.createInstance(
 				IssueReporter,
 				!!this.environmentService.disableExtensions,
@@ -103,8 +113,10 @@ export class NativeIssueFormService extends IssueFormService implements IIssueFo
 				this.issueReporterWindow,
 			);
 			this.legacyReporter.value = issueReporter;
+			consoleObservableLogger.debug(`openAuxIssueReporterLegacy(data=${data}): issueReporter → ${issueReporter}`);
 			this.issueReporterWindow.addEventListener('beforeunload', () => this.legacyReporter.clear(), { once: true });
 			issueReporter.render();
+			consoleObservableLogger.debug(`<<< Exiting openAuxIssueReporterLegacy(data=${data})`);
 		}
 	}
 }

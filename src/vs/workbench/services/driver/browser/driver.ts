@@ -18,6 +18,7 @@ import { IWorkbenchContributionsRegistry, Extensions as WorkbenchExtensions } fr
 import { IWindowDriver, IElement, ILocaleInfo, ILocalizedStrings } from '../common/driver.js';
 import { ILifecycleService, LifecyclePhase } from '../../lifecycle/common/lifecycle.js';
 import type { Terminal as XtermTerminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class BrowserWindowDriver implements IWindowDriver {
 
@@ -30,15 +31,19 @@ export class BrowserWindowDriver implements IWindowDriver {
 	}
 
 	async getLogs(): Promise<ILogFile[]> {
+		consoleObservableLogger.debug('>>> Entering getLogs()');
+		consoleObservableLogger.debug('<<< Exiting getLogs()');
 		return getLogs(this.fileService, this.environmentService);
 	}
 
 	async whenWorkbenchRestored(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering whenWorkbenchRestored()');
 		this.logService.info('[driver] Waiting for restored lifecycle phase...');
 		await this.lifecycleService.when(LifecyclePhase.Restored);
 		this.logService.info('[driver] Restored lifecycle phase reached. Waiting for contributions...');
 		await Registry.as<IWorkbenchContributionsRegistry>(WorkbenchExtensions.Workbench).whenRestored;
 		this.logService.info('[driver] Workbench contributions created.');
+		consoleObservableLogger.debug('<<< Exiting whenWorkbenchRestored()');
 	}
 
 	async setValue(selector: string, text: string): Promise<void> {
@@ -59,18 +64,24 @@ export class BrowserWindowDriver implements IWindowDriver {
 	async isActiveElement(selector: string): Promise<boolean> {
 		// eslint-disable-next-line no-restricted-syntax
 		const element = mainWindow.document.querySelector(selector);
+		consoleObservableLogger.debug(`isActiveElement(selector=${selector}): element → ${element}`);
 
 		if (element !== mainWindow.document.activeElement) {
+			consoleObservableLogger.debug(`>>> Entering isActiveElement(selector=${selector})`);
 			const chain: string[] = [];
 			let el = mainWindow.document.activeElement;
+			consoleObservableLogger.debug(`isActiveElement(selector=${selector}): el → ${el}`);
 
 			while (el) {
 				const tagName = el.tagName;
 				const id = el.id ? `#${el.id}` : '';
+				consoleObservableLogger.debug(`isActiveElement(selector=${selector}): id → ${id}`);
 				const classes = coalesce(el.className.split(/\s+/g).map(c => c.trim())).map(c => `.${c}`).join('');
+				consoleObservableLogger.debug(`isActiveElement(selector=${selector}): classes → ${classes}`);
 				chain.unshift(`${tagName}${id}${classes}`);
 
 				el = el.parentElement;
+			consoleObservableLogger.debug(`<<< Exiting isActiveElement(selector=${selector})`);
 			}
 
 			throw new Error(`Active element not found. Current active element is '${chain.join(' > ')}'. Looking for ${selector}`);
@@ -82,10 +93,14 @@ export class BrowserWindowDriver implements IWindowDriver {
 	async getElements(selector: string, recursive: boolean): Promise<IElement[]> {
 		// eslint-disable-next-line no-restricted-syntax
 		const query = mainWindow.document.querySelectorAll(selector);
+		consoleObservableLogger.debug(`getElements(selector=${selector},recursive=${recursive}): query → ${query}`);
 		const result: IElement[] = [];
 		for (let i = 0; i < query.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering getElements(selector=${selector},recursive=${recursive})`);
 			const element = query.item(i);
 			result.push(this.serializeElement(element, recursive));
+			consoleObservableLogger.debug(`<<< Exiting getElements(selector=${selector},recursive=${recursive})`);
+			consoleObservableLogger.debug(`getElements(selector=${selector},recursive=${recursive}): element → ${element}`);
 		}
 
 		return result;
@@ -93,11 +108,15 @@ export class BrowserWindowDriver implements IWindowDriver {
 
 	private serializeElement(element: Element, recursive: boolean): IElement {
 		const attributes = Object.create(null);
+		consoleObservableLogger.debug(`serializeElement(element=${element},recursive=${recursive}): attributes → ${attributes}`);
 
 		for (let j = 0; j < element.attributes.length; j++) {
+			consoleObservableLogger.debug(`>>> Entering serializeElement(element=${element},recursive=${recursive})`);
 			const attr = element.attributes.item(j);
 			if (attr) {
+				consoleObservableLogger.debug(`serializeElement(element=${element},recursive=${recursive}): attr → ${attr}`);
 				attributes[attr.name] = attr.value;
+			consoleObservableLogger.debug(`<<< Exiting serializeElement(element=${element},recursive=${recursive})`);
 			}
 		}
 
@@ -112,6 +131,7 @@ export class BrowserWindowDriver implements IWindowDriver {
 			}
 		}
 
+		consoleObservableLogger.debug(`serializeElement(element=${element},recursive=${recursive}): child → ${child}`);
 		const { left, top } = getTopLeftOffset(element as HTMLElement);
 
 		return {
@@ -126,15 +146,19 @@ export class BrowserWindowDriver implements IWindowDriver {
 	}
 
 	async getElementXY(selector: string, xoffset?: number, yoffset?: number): Promise<{ x: number; y: number }> {
+		consoleObservableLogger.debug(`>>> Entering getElementXY(selector=${selector},xoffset=${xoffset},yoffset=${yoffset})`);
 		const offset = typeof xoffset === 'number' && typeof yoffset === 'number' ? { x: xoffset, y: yoffset } : undefined;
+		consoleObservableLogger.debug(`getElementXY(selector=${selector},xoffset=${xoffset},yoffset=${yoffset}): offset → ${offset}`);
 		return this._getElementXY(selector, offset);
 	}
 
 	async typeInEditor(selector: string, text: string): Promise<void> {
 		// eslint-disable-next-line no-restricted-syntax
 		const element = mainWindow.document.querySelector(selector);
+		consoleObservableLogger.debug(`typeInEditor(selector=${selector},text=${text}): element → ${element}`);
 
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering typeInEditor(selector=${selector},text=${text})`);
 			throw new Error(`Editor not found: ${selector}`);
 		}
 		if (isHTMLDivElement(element)) {
@@ -160,19 +184,24 @@ export class BrowserWindowDriver implements IWindowDriver {
 			const newStart = start + text.length;
 			const value = element.value;
 			const newValue = value.substr(0, start) + text + value.substr(start);
+			consoleObservableLogger.debug(`typeInEditor(selector=${selector},text=${text}): newValue → ${newValue}`);
 
 			element.value = newValue;
 			element.setSelectionRange(newStart, newStart);
 
 			const event = new Event('input', { 'bubbles': true, 'cancelable': true });
 			element.dispatchEvent(event);
+			consoleObservableLogger.debug(`typeInEditor(selector=${selector},text=${text}): event → ${event}`);
 		}
 	}
 
 	async getEditorSelection(selector: string): Promise<{ selectionStart: number; selectionEnd: number }> {
 		// eslint-disable-next-line no-restricted-syntax
 		const element = mainWindow.document.querySelector(selector);
+		consoleObservableLogger.debug(`getEditorSelection(selector=${selector}): element → ${element}`);
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering getEditorSelection(selector=${selector})`);
+			consoleObservableLogger.debug(`<<< Exiting getEditorSelection(selector=${selector})`);
 			throw new Error(`Editor not found: ${selector}`);
 		}
 		if (isHTMLDivElement(element)) {
@@ -191,13 +220,17 @@ export class BrowserWindowDriver implements IWindowDriver {
 	async getTerminalBuffer(selector: string): Promise<string[]> {
 		// eslint-disable-next-line no-restricted-syntax
 		const element = mainWindow.document.querySelector(selector);
+		consoleObservableLogger.debug(`getTerminalBuffer(selector=${selector}): element → ${element}`);
 
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering getTerminalBuffer(selector=${selector})`);
+			consoleObservableLogger.debug(`<<< Exiting getTerminalBuffer(selector=${selector})`);
 			throw new Error(`Terminal not found: ${selector}`);
 		}
 
 		// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 		const xterm = (element as any).xterm;
+		consoleObservableLogger.debug(`getTerminalBuffer(selector=${selector}): xterm → ${xterm}`);
 
 		if (!xterm) {
 			throw new Error(`Xterm not found: ${selector}`);
@@ -214,13 +247,17 @@ export class BrowserWindowDriver implements IWindowDriver {
 	async writeInTerminal(selector: string, text: string): Promise<void> {
 		// eslint-disable-next-line no-restricted-syntax
 		const element = mainWindow.document.querySelector(selector);
+		consoleObservableLogger.debug(`writeInTerminal(selector=${selector},text=${text}): element → ${element}`);
 
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering writeInTerminal(selector=${selector},text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting writeInTerminal(selector=${selector},text=${text})`);
 			throw new Error(`Element not found: ${selector}`);
 		}
 
 		// eslint-disable-next-line local/code-no-any-casts, @typescript-eslint/no-explicit-any
 		const xterm = (element as any).xterm as (XtermTerminal | undefined);
+		consoleObservableLogger.debug(`writeInTerminal(selector=${selector},text=${text}): xterm → ${xterm}`);
 
 		if (!xterm) {
 			throw new Error(`Xterm not found: ${selector}`);
@@ -230,6 +267,8 @@ export class BrowserWindowDriver implements IWindowDriver {
 	}
 
 	getLocaleInfo(): Promise<ILocaleInfo> {
+		consoleObservableLogger.debug('>>> Entering getLocaleInfo()');
+		consoleObservableLogger.debug('<<< Exiting getLocaleInfo()');
 		return Promise.resolve({
 			language: language,
 			locale: locale
@@ -237,6 +276,8 @@ export class BrowserWindowDriver implements IWindowDriver {
 	}
 
 	getLocalizedStrings(): Promise<ILocalizedStrings> {
+		consoleObservableLogger.debug('>>> Entering getLocalizedStrings()');
+		consoleObservableLogger.debug('<<< Exiting getLocalizedStrings()');
 		return Promise.resolve({
 			open: localizedStrings.open,
 			close: localizedStrings.close,
@@ -247,8 +288,11 @@ export class BrowserWindowDriver implements IWindowDriver {
 	protected async _getElementXY(selector: string, offset?: { x: number; y: number }): Promise<{ x: number; y: number }> {
 		// eslint-disable-next-line no-restricted-syntax
 		const element = mainWindow.document.querySelector(selector);
+		consoleObservableLogger.debug(`_getElementXY(selector=${selector},offset=${offset}): element → ${element}`);
 
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering _getElementXY(selector=${selector},offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting _getElementXY(selector=${selector},offset=${offset})`);
 			return Promise.reject(new Error(`Element not found: ${selector}`));
 		}
 
@@ -272,5 +316,7 @@ export class BrowserWindowDriver implements IWindowDriver {
 }
 
 export function registerWindowDriver(instantiationService: IInstantiationService): void {
+	consoleObservableLogger.debug(`>>> Entering registerWindowDriver(instantiationService=${instantiationService})`);
 	Object.assign(mainWindow, { driver: instantiationService.createInstance(BrowserWindowDriver) });
+	consoleObservableLogger.debug(`<<< Exiting registerWindowDriver(instantiationService=${instantiationService})`);
 }

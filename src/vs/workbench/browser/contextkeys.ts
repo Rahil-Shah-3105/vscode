@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -102,6 +103,7 @@ export class WorkbenchContextKeysHandler extends Disposable {
 
 		// Development
 		const isDevelopment = !this.environmentService.isBuilt || this.environmentService.isExtensionDevelopment;
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},contextService=${contextService},configurationService=${configurationService},environmentService=${environmentService},productService=${productService},editorGroupService=${editorGroupService},editorService=${editorService},layoutService=${layoutService},workingCopyService=${workingCopyService}): isDevelopment → ${isDevelopment}`);
 		IsDevelopmentContext.bindTo(this.contextKeyService).set(isDevelopment);
 		setConstantContextKey(IsDevelopmentContext.key, isDevelopment);
 
@@ -210,8 +212,10 @@ export class WorkbenchContextKeysHandler extends Disposable {
 
 	private registerListeners(): void {
 		this.editorGroupService.whenReady.then(() => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			this.updateEditorAreaContextKeys();
 			this.updateActiveEditorGroupContextKeys();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this.updateVisiblePanesContextKeys();
 		});
 
@@ -268,22 +272,28 @@ export class WorkbenchContextKeysHandler extends Disposable {
 
 	private updateVisiblePanesContextKeys(): void {
 		const visibleEditorPanes = this.editorService.visibleEditorPanes;
+		consoleObservableLogger.debug(`updateVisiblePanesContextKeys(): visibleEditorPanes → ${visibleEditorPanes}`);
+		consoleObservableLogger.debug('>>> Entering updateVisiblePanesContextKeys()');
 		if (visibleEditorPanes.length > 0) {
 			this.editorsVisibleContext.set(true);
 		} else {
 			this.editorsVisibleContext.reset();
+			consoleObservableLogger.debug('<<< Exiting updateVisiblePanesContextKeys()');
 		}
 	}
 
 	// Context keys depending on the state of the editor group itself
 	private updateActiveEditorGroupContextKeys(): void {
 		if (!this.editorService.activeEditor) {
+			consoleObservableLogger.debug('>>> Entering updateActiveEditorGroupContextKeys()');
+			consoleObservableLogger.debug('<<< Exiting updateActiveEditorGroupContextKeys()');
 			this.activeEditorGroupEmpty.set(true);
 		} else {
 			this.activeEditorGroupEmpty.reset();
 		}
 
 		const activeGroup = this.editorGroupService.activeGroup;
+		consoleObservableLogger.debug(`updateActiveEditorGroupContextKeys(): activeGroup → ${activeGroup}`);
 		this.activeEditorGroupIndex.set(activeGroup.index + 1); // not zero-indexed
 		this.activeEditorGroupLocked.set(activeGroup.isLocked);
 
@@ -293,6 +303,8 @@ export class WorkbenchContextKeysHandler extends Disposable {
 	// Context keys depending on the state of other editor groups
 	private updateEditorGroupsContextKeys(): void {
 		const groupCount = this.editorGroupService.count;
+		consoleObservableLogger.debug(`updateEditorGroupsContextKeys(): groupCount → ${groupCount}`);
+		consoleObservableLogger.debug('>>> Entering updateEditorGroupsContextKeys()');
 		if (groupCount > 1) {
 			this.multipleEditorGroupsContext.set(true);
 		} else {
@@ -301,23 +313,33 @@ export class WorkbenchContextKeysHandler extends Disposable {
 
 		const activeGroup = this.editorGroupService.activeGroup;
 		this.activeEditorGroupLast.set(activeGroup.index === groupCount - 1);
+		consoleObservableLogger.debug(`updateEditorGroupsContextKeys(): activeGroup → ${activeGroup}`);
 	}
 
 	private updateEditorAreaContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering updateEditorAreaContextKeys()');
 		this.editorTabsVisibleContext.set(this.editorGroupService.partOptions.showTabs === 'multiple');
+		consoleObservableLogger.debug('<<< Exiting updateEditorAreaContextKeys()');
 	}
 
 	private updateWorkbenchStateContextKey(): void {
+		consoleObservableLogger.debug('>>> Entering updateWorkbenchStateContextKey()');
 		this.workbenchStateContext.set(this.getWorkbenchStateString());
+		consoleObservableLogger.debug('<<< Exiting updateWorkbenchStateContextKey()');
 	}
 
 	private updateWorkspaceFolderCountContextKey(): void {
+		consoleObservableLogger.debug('>>> Entering updateWorkspaceFolderCountContextKey()');
 		this.workspaceFolderCountContext.set(this.contextService.getWorkspace().folders.length);
+		consoleObservableLogger.debug('<<< Exiting updateWorkspaceFolderCountContextKey()');
 	}
 
 	private updateSplitEditorsVerticallyContext(): void {
+		consoleObservableLogger.debug('>>> Entering updateSplitEditorsVerticallyContext()');
 		const direction = preferredSideBySideGroupDirection(this.configurationService);
+		consoleObservableLogger.debug(`updateSplitEditorsVerticallyContext(): direction → ${direction}`);
 		this.splitEditorsVerticallyContext.set(direction === GroupDirection.DOWN);
+		consoleObservableLogger.debug('<<< Exiting updateSplitEditorsVerticallyContext()');
 	}
 
 	private getWorkbenchStateString(): string {
@@ -325,16 +347,21 @@ export class WorkbenchContextKeysHandler extends Disposable {
 			case WorkbenchState.EMPTY: return 'empty';
 			case WorkbenchState.FOLDER: return 'folder';
 			case WorkbenchState.WORKSPACE: return 'workspace';
+			consoleObservableLogger.debug('<<< Exiting getWorkbenchStateString()');
 		}
 	}
 
 	private updateTitleBarContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering updateTitleBarContextKeys()');
 		this.titleAreaVisibleContext.set(this.layoutService.isVisible(Parts.TITLEBAR_PART, mainWindow));
 		this.titleBarStyleContext.set(getTitleBarStyle(this.configurationService));
+		consoleObservableLogger.debug('<<< Exiting updateTitleBarContextKeys()');
 	}
 
 	private updateWorkspaceContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering updateWorkspaceContextKeys()');
 		this.virtualWorkspaceContext.set(getVirtualWorkspaceScheme(this.contextService.getWorkspace()) || '');
 		this.temporaryWorkspaceContext.set(isTemporaryWorkspace(this.contextService.getWorkspace()));
+		consoleObservableLogger.debug('<<< Exiting updateWorkspaceContextKeys()');
 	}
 }

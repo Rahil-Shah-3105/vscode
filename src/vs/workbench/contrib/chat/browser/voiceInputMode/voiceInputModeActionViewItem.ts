@@ -6,6 +6,7 @@
 import * as dom from '../../../../../base/browser/dom.js';
 import '../../../../../base/browser/ui/segmentedIconToggle/segmentedIconToggle.css';
 import './media/voiceInputMode.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getActiveWindow, getWindow } from '../../../../../base/browser/dom.js';
 import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { BaseActionViewItem } from '../../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -56,7 +57,10 @@ const VOICE_START_COMMAND_ID = 'agentsVoice.startVoiceInChat';
 
 async function retargetVoiceToCurrentSession(commandService: ICommandService, controller: IVoiceSessionController): Promise<boolean> {
 	const currentSession = await commandService.executeCommand<string | undefined>('_chat.voice.getCurrentSession');
+	consoleObservableLogger.debug(`retargetVoiceToCurrentSession(commandService=${commandService},controller=${controller}): currentSession → ${currentSession}`);
 	if (!currentSession) {
+		consoleObservableLogger.debug(`>>> Entering retargetVoiceToCurrentSession(commandService=${commandService},controller=${controller})`);
+		consoleObservableLogger.debug(`<<< Exiting retargetVoiceToCurrentSession(commandService=${commandService},controller=${controller})`);
 		return false;
 	}
 	try {
@@ -67,6 +71,7 @@ async function retargetVoiceToCurrentSession(commandService: ICommandService, co
 			controller.setTargetSession(resource);
 			controller.activateSession(resource);
 		}
+		consoleObservableLogger.debug(`retargetVoiceToCurrentSession(commandService=${commandService},controller=${controller}): resource → ${resource}`);
 		return true;
 	} catch {
 		return false;
@@ -110,10 +115,13 @@ export class ChatVoiceInputModeAction extends Action2 {
 				order: -11,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(_accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor})`);
 		// No-op — interaction handled by VoiceInputModeActionViewItem.
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 }
 
@@ -155,26 +163,34 @@ export class ChatVoiceInputModeToggleListenAction extends Action2 {
 			return;
 		}
 		const controller = accessor.get(IVoiceSessionController);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): controller → ${controller}`);
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 
 		// Enforce mutual exclusion: if built-in dictation is recording, cancel it
 		// before starting voice capture so the two never record simultaneously.
 		const speechToText = accessor.get(IChatSpeechToTextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): speechToText → ${speechToText}`);
 		if (speechToText.state !== ChatSpeechToTextState.Idle) {
 			speechToText.cancel();
 		}
 
 		// Capture the key-hold FIRST (synchronously) — it must be requested before any await.
 		const holdMode = keybindingService.enableKeybindingHoldMode(ChatVoiceInputModeToggleListenAction.ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): holdMode → ${holdMode}`);
 
 		const win = getActiveWindow();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): win → ${win}`);
 		let keyReleased = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keyReleased → ${keyReleased}`);
 		const releaseListener = dom.addDisposableListener(win, dom.EventType.KEY_UP, () => {
 			keyReleased = true;
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): releaseListener → ${releaseListener}`);
 		this._holdActive = true;
 		try {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): this._holdActive → ${this._holdActive}`);
 			await retargetVoiceToCurrentSession(accessor.get(ICommandService), controller);
 			// Auto-connect on the first hold so users can start talking with one shortcut.
 			if (!controller.isConnected.get() && !controller.isConnecting.get()) {
@@ -203,6 +219,7 @@ export class ChatVoiceInputModeToggleListenAction extends Action2 {
 		} finally {
 			releaseListener.dispose();
 			this._holdActive = false;
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }
@@ -231,6 +248,7 @@ export function registerVoiceInputModeSimulateActions(): void {
 		{ version: 'clickToggle', label: 'v3 \u2014 Button Click-to-Toggle Listening' },
 	];
 	for (const { version, label } of VERSIONS) {
+		consoleObservableLogger.debug('>>> Entering registerVoiceInputModeSimulateActions()');
 		registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -347,10 +365,13 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 	private readonly _dictationRing = this._register(new MutableDisposable<DictationDownloadRing>());
 
 	private _getLabelWithKeybinding(label: string, commandId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _getLabelWithKeybinding(label=${label},commandId=${commandId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getLabelWithKeybinding(label=${label},commandId=${commandId})`);
 		return this.keybindingService.appendKeybinding(label, commandId);
 	}
 
 	private _updateAriaLabels(): void {
+		consoleObservableLogger.debug('>>> Entering _updateAriaLabels()');
 		this._dictationCell?.setAttribute('aria-label', this._dictationCell.classList.contains('preparing')
 			? localize('voiceInputMode.dictationPreparing', "Preparing Speech to Text Model…")
 			: this._getLabelWithKeybinding(localize('voiceInputMode.dictation', "Dictation"), DICTATION_TOGGLE_COMMAND_ID));
@@ -365,6 +386,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		this._muteCell?.setAttribute('aria-label', this._muteCell.classList.contains('active')
 			? localize('voiceInputMode.unmuteMicrophone', "Unmute Microphone")
 			: localize('voiceInputMode.muteMicrophone', "Mute Microphone"));
+			consoleObservableLogger.debug('<<< Exiting _updateAriaLabels()');
 	}
 
 	constructor(
@@ -388,9 +410,12 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 	/** Set the per-state pill/waveform colors from the theme-derived voice accent. */
 	private _updateVoiceStateColors(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering _updateVoiceStateColors(container=${container})`);
 		const colors = resolveVoiceGlowColors(this.themeService.getColorTheme());
+		consoleObservableLogger.debug(`_updateVoiceStateColors(container=${container}): colors → ${colors}`);
 		container.style.setProperty('--voice-color-listening', colors.listening.toString());
 		container.style.setProperty('--voice-color-speaking', colors.speaking.toString());
+		consoleObservableLogger.debug(`<<< Exiting _updateVoiceStateColors(container=${container})`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -408,6 +433,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		// Connected    → the voice cell takes the dictation cell's place (now animated
 		//                + disconnect) and either listen or mute occupies the second slot.
 		const pill = dom.append(container, dom.$('.monaco-segmented-icon-toggle.chat-voice-input-mode'));
+		consoleObservableLogger.debug(`render(container=${container}): pill → ${pill}`);
 		this._reel = dom.append(pill, dom.$('.monaco-segmented-icon-toggle-reel.chat-voice-input-mode-reel'));
 
 		// --- Dictation cell ---
@@ -420,7 +446,9 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 				? getDictationDownloadHoverContent(this.chatSpeechToTextService)
 				: getDictationHoverContent(this._getLabelWithKeybinding(localize('voiceInputMode.dictation', "Dictation"), DICTATION_TOGGLE_COMMAND_ID), this.configurationService)));
 		this._register(dom.addDisposableListener(this._dictationCell, dom.EventType.CLICK, e => {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			dom.EventHelper.stop(e, true);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			this._onClickDictation();
 		}));
 		this._registerActivationKeys(this._dictationCell, () => this._onClickDictation());
@@ -446,7 +474,9 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), this._voiceCell,
 			() => {
 				const ownsVoice = this._options?.isVoiceActive?.get() ?? this._options?.isActive?.get() ?? true;
+				consoleObservableLogger.debug(`render(container=${container}): ownsVoice → ${ownsVoice}`);
 				const connectedish = (ownsVoice && (this.voiceSessionController.isConnected.get() || this.voiceSessionController.isConnecting.get())) || this.voiceInputModeService.simulatedVoiceState.get() === 'idle' || this.voiceInputModeService.simulatedVoiceState.get() === 'listening' || this.voiceInputModeService.simulatedVoiceState.get() === 'speaking';
+				consoleObservableLogger.debug(`render(container=${container}): connectedish → ${connectedish}`);
 				return getVoiceModeHoverContent(connectedish
 					? localize('voiceInputMode.disconnect', "Turn Off Voice Mode")
 					: this._getLabelWithKeybinding(localize('voiceInputMode.voice', "Voice Mode"), VOICE_START_COMMAND_ID));
@@ -468,6 +498,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		this._register(dom.addDisposableListener(this._voiceCell, dom.EventType.MOUSE_ENTER, () => {
 			this._voiceHovering = true;
 			this._stopBarAnimation();
+			consoleObservableLogger.debug(`render(container=${container}): this._voiceHovering → ${this._voiceHovering}`);
 		}));
 		this._register(dom.addDisposableListener(this._voiceCell, dom.EventType.MOUSE_LEAVE, () => {
 			this._voiceHovering = false;
@@ -503,6 +534,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 			dom.EventHelper.stop(e, true);
 			if (this._listenSuppressClick) {
 				this._listenSuppressClick = false;
+				consoleObservableLogger.debug(`render(container=${container}): this._listenSuppressClick → ${this._listenSuppressClick}`);
 				return; // trailing click after a hold — the release already handled it
 			}
 			this._onClickListen();
@@ -549,13 +581,21 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 		this._register(autorun(reader => {
 			const dictationAvailable = this.voiceInputModeService.dictationAvailable.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): dictationAvailable → ${dictationAvailable}`);
 			const voiceAvailable = this.voiceInputModeService.voiceAvailable.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): voiceAvailable → ${voiceAvailable}`);
 			const simHandsFree = this.voiceInputModeService.simulatedHandsFree.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): simHandsFree → ${simHandsFree}`);
 			const handsFree = simHandsFree ?? this.voiceInputModeService.handsFree.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): handsFree → ${handsFree}`);
 			const sim = this.voiceInputModeService.simulatedVoiceState.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): sim → ${sim}`);
 			const isActive = sim !== undefined || (this._options?.isActive?.read(reader) ?? true);
+			consoleObservableLogger.debug(`render(container=${container}): isActive → ${isActive}`);
 			const isDictationActive = sim !== undefined || (this._options?.isDictationActive?.read(reader) ?? isActive);
+			consoleObservableLogger.debug(`render(container=${container}): isDictationActive → ${isDictationActive}`);
 			const isVoiceActive = sim !== undefined || (this._options?.isVoiceActive?.read(reader) ?? isActive);
+			consoleObservableLogger.debug(`render(container=${container}): isVoiceActive → ${isVoiceActive}`);
 
 			// Resolve the effective state — a simulation override wins over live state.
 			let isDictating: boolean;
@@ -578,6 +618,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 					|| this.voiceSessionController.isReconnecting.read(reader));
 				const voiceState = this.voiceSessionController.voiceState.read(reader);
 				listening = connected && voiceState === 'listening';
+				consoleObservableLogger.debug(`render(container=${container}): connecting → ${connecting}`);
 				speaking = connected && voiceState === 'speaking';
 			}
 			// While muted the mic isn't heard, so the audio-reactive listening state
@@ -588,10 +629,13 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 			const muted = sim === undefined && connected && this.voiceSessionController.isMuted.read(reader);
 			const micListening = listening && !muted;
 			const voiceLive = micListening || speaking;
+			consoleObservableLogger.debug(`render(container=${container}): muted → ${muted}`);
 			const voiceOn = connected || connecting;
 			this._voiceLive = voiceLive;
 			// First-use model download/load (real state only; simulations never prepare).
 			const dictationBusy = sim === undefined && isDictationActive && dictationPreparing.read(reader);
+			consoleObservableLogger.debug(`render(container=${container}): this._voiceLive → ${this._voiceLive}`);
+			consoleObservableLogger.debug(`render(container=${container}): dictationBusy → ${dictationBusy}`);
 
 			// Connected Voice Mode always has one session control: manual mode shows
 			// start/stop listening, while hands-free mode shows mute/unmute.
@@ -611,6 +655,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 			// Exactly one icon → single-icon view (the lone button fills the whole pill).
 			const presentCount = (dictationPresent ? 1 : 0) + (voicePresent ? 1 : 0) + (listenPresent ? 1 : 0) + (mutePresent ? 1 : 0);
+			consoleObservableLogger.debug(`render(container=${container}): presentCount → ${presentCount}`);
 			container.classList.toggle('connected', voiceOn);
 			container.classList.toggle('single', presentCount === 1);
 
@@ -685,11 +730,15 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 			this._stopBarAnimation();
 			this._syncBarAnimation();
 		}));
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	/** Start or stop the audio-reactive bar loop based on live + hover state. */
 	private _syncBarAnimation(): void {
 		if (this._voiceLive && !this._voiceHovering) {
+			consoleObservableLogger.debug('>>> Entering _syncBarAnimation()');
+			consoleObservableLogger.debug('<<< Exiting _syncBarAnimation()');
 			this._startBarAnimation();
 		} else {
 			this._stopBarAnimation();
@@ -703,6 +752,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 	 */
 	private _startBarAnimation(): void {
 		if (this._barAnimationFrame !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _startBarAnimation()');
 			return;
 		}
 		// Respect reduced-motion: skip both the rAF audio-reactive loop and the CSS
@@ -716,6 +766,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		}
 		const win = getWindow(this._voiceCell);
 		const tick = () => {
+			consoleObservableLogger.debug('>>> Entering tick()');
 			this._barAnimationFrame = win.requestAnimationFrame(tick);
 			// Read the live state each frame so listening<->speaking picks the right analyser.
 			const analyser = this.voiceSessionController.voiceState.get() === 'speaking'
@@ -725,6 +776,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 				// Let the CSS keyframe animation take over.
 				for (const bar of this._voiceBarEls) {
 					bar.style.removeProperty('height');
+					consoleObservableLogger.debug(`tick(): analyser → ${analyser}`);
 					bar.style.removeProperty('animation');
 				}
 				return;
@@ -735,27 +787,34 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 			analyser.getByteFrequencyData(this._barData as Uint8Array<ArrayBuffer>);
 			const bins = this._barData.length;
 			const step = Math.max(1, Math.floor(bins / this._voiceBarEls.length));
+			consoleObservableLogger.debug(`tick(): step → ${step}`);
 			for (let i = 0; i < this._voiceBarEls.length; i++) {
 				let sum = 0;
 				for (let j = 0; j < step; j++) {
 					sum += this._barData[Math.min(bins - 1, i * step + j)];
 				}
 				const intensity = Math.min(1, (sum / step) / 180);
+				consoleObservableLogger.debug(`tick(): intensity → ${intensity}`);
 				const heightPx = WAVEFORM_BAR_MIN_HEIGHT + intensity * (WAVEFORM_BAR_MAX_HEIGHT - WAVEFORM_BAR_MIN_HEIGHT);
+				consoleObservableLogger.debug(`tick(): heightPx → ${heightPx}`);
 				// Disable the CSS keyframe fallback while we drive heights from live audio.
 				this._voiceBarEls[i].style.animation = 'none';
 				this._voiceBarEls[i].style.height = `${heightPx}px`;
 			}
+			consoleObservableLogger.debug('<<< Exiting tick()');
 		};
 		this._barAnimationFrame = win.requestAnimationFrame(tick);
 	}
 
 	private _stopBarAnimation(): void {
 		if (this._barAnimationFrame !== undefined && this._voiceCell) {
+			consoleObservableLogger.debug('>>> Entering _stopBarAnimation()');
+			consoleObservableLogger.debug('<<< Exiting _stopBarAnimation()');
 			getWindow(this._voiceCell).cancelAnimationFrame(this._barAnimationFrame);
 		}
 		this._barAnimationFrame = undefined;
 		for (const bar of this._voiceBarEls) {
+			consoleObservableLogger.debug(`_stopBarAnimation(): this._barAnimationFrame → ${this._barAnimationFrame}`);
 			bar.style.removeProperty('height');
 			bar.style.removeProperty('animation');
 		}
@@ -769,6 +828,8 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 	 */
 	private _toggleDictation(): void {
 		if (this._options?.toggleDictation) {
+			consoleObservableLogger.debug('>>> Entering _toggleDictation()');
+			consoleObservableLogger.debug('<<< Exiting _toggleDictation()');
 			this._options.toggleDictation();
 		} else {
 			this.commandService.executeCommand(DICTATION_TOGGLE_COMMAND_ID);
@@ -803,6 +864,8 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 		// Mutual exclusion: stop live Voice Mode before starting dictation.
 		if (this.voiceSessionController.isConnected.get() || this.voiceSessionController.isConnecting.get()) {
+			consoleObservableLogger.debug('>>> Entering _onClickDictation()');
+			consoleObservableLogger.debug('<<< Exiting _onClickDictation()');
 			this.voiceSessionController.disconnect();
 		}
 
@@ -815,11 +878,14 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 		// Mutual exclusion: stop dictation before entering Voice Mode.
 		if (this.chatSpeechToTextService.state !== ChatSpeechToTextState.Idle) {
+			consoleObservableLogger.debug('>>> Entering _onClickVoicePowerToggle()');
+			consoleObservableLogger.debug('<<< Exiting _onClickVoicePowerToggle()');
 			this._toggleDictation();
 		}
 
 		const controller = this.voiceSessionController;
 		const targetWindow = getWindow(this._voiceCell);
+		consoleObservableLogger.debug(`_onClickVoicePowerToggle(): targetWindow → ${targetWindow}`);
 		if (controller.isConnected.get() || controller.isConnecting.get()) {
 			if (this._options?.isVoiceActive?.get() === false) {
 				await retargetVoiceToCurrentSession(this.commandService, controller);
@@ -836,6 +902,8 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 	private _onClickListen(): void {
 		const controller = this.voiceSessionController;
 		if (!controller.isConnected.get()) {
+			consoleObservableLogger.debug('>>> Entering _onClickListen()');
+			consoleObservableLogger.debug('<<< Exiting _onClickListen()');
 			return;
 		}
 		if (controller.voiceState.get() === 'listening') {
@@ -848,8 +916,11 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 	private _onClickMute(): void {
 		const controller = this.voiceSessionController;
+		consoleObservableLogger.debug(`_onClickMute(): controller → ${controller}`);
+		consoleObservableLogger.debug('>>> Entering _onClickMute()');
 		if (controller.isConnected.get()) {
 			controller.setMuted(!controller.isMuted.get());
+			consoleObservableLogger.debug('<<< Exiting _onClickMute()');
 		}
 	}
 
@@ -861,19 +932,26 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		// Hold-to-talk only applies to a connected, non-listening session; otherwise let
 		// the trailing click drive the plain toggle.
 		if (!controller.isConnected.get() || controller.voiceState.get() === 'listening') {
+			consoleObservableLogger.debug('>>> Entering _onListenPointerDown()');
+			consoleObservableLogger.debug('<<< Exiting _onListenPointerDown()');
 			return;
 		}
 		this._listenHoldGesture = true;
 		this._listenHoldListening = false;
+		consoleObservableLogger.debug(`_onListenPointerDown(): this._listenHoldGesture → ${this._listenHoldGesture}`);
 		// Fresh gesture: clear any suppression left over from a prior hold whose release
 		// landed off-button (and therefore produced no trailing click to consume it).
 		this._listenSuppressClick = false;
+		consoleObservableLogger.debug(`_onListenPointerDown(): this._listenHoldListening → ${this._listenHoldListening}`);
+		consoleObservableLogger.debug(`_onListenPointerDown(): this._listenSuppressClick → ${this._listenSuppressClick}`);
 		const win = getWindow(this._listenCell);
 		// Start listening only after the hold threshold, so a quick tap (toggle) does not
 		// briefly flash the listening state.
 		this._listenHoldTimer = win.setTimeout(() => {
+			consoleObservableLogger.debug(`_onListenPointerDown(): win → ${win}`);
 			this._listenHoldTimer = undefined;
 			if (controller.isConnected.get()) {
+				consoleObservableLogger.debug(`_onListenPointerDown(): this._listenHoldTimer → ${this._listenHoldTimer}`);
 				this._listenHoldListening = true;
 				controller.pttDown('explicit', true);
 			}
@@ -885,10 +963,12 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 	private _endListenPointerHold(e?: MouseEvent): void {
 		if (!this._listenHoldGesture) {
+			consoleObservableLogger.debug(`>>> Entering _endListenPointerHold(e=${e})`);
 			return;
 		}
 		this._listenHoldGesture = false;
 		this._listenPointerUp.clear();
+		consoleObservableLogger.debug(`_endListenPointerHold(e=${e}): this._listenHoldGesture → ${this._listenHoldGesture}`);
 		if (this._listenHoldTimer !== undefined) {
 			// Released before the threshold → a tap; let the trailing click toggle listening.
 			getWindow(this._listenCell).clearTimeout(this._listenHoldTimer);
@@ -899,8 +979,11 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 			// when the release lands on the button, so only arm suppression in that case —
 			// otherwise a stale flag would swallow the next (e.g. keyboard) activation.
 			this._listenHoldListening = false;
+			consoleObservableLogger.debug(`_endListenPointerHold(e=${e}): this._listenSuppressClick → ${this._listenSuppressClick}`);
+			consoleObservableLogger.debug(`_endListenPointerHold(e=${e}): this._listenHoldListening → ${this._listenHoldListening}`);
 			const releasedOnCell = !!e?.target && this._listenCell!.contains(e.target as Node);
 			this._listenSuppressClick = releasedOnCell;
+			consoleObservableLogger.debug(`_endListenPointerHold(e=${e}): releasedOnCell → ${releasedOnCell}`);
 			this.voiceSessionController.pttUp('explicit', true);
 		}
 	}
@@ -909,6 +992,7 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 		// If disposed mid-hold (widget closed/rerendered), finalize the gesture so the
 		// controller does not keep recording until its max-duration timeout.
 		if (this._listenHoldGesture || this._listenHoldTimer !== undefined) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._endListenPointerHold();
 		}
 		super.dispose();
@@ -917,8 +1001,10 @@ export class VoiceInputModeActionViewItem extends BaseActionViewItem {
 
 export function isVoiceInputModeAvailable(voiceInputModeService: IVoiceInputModeService): VoiceInputMode | 'both' | undefined {
 	const dictation = voiceInputModeService.dictationAvailable.get();
+	consoleObservableLogger.debug(`isVoiceInputModeAvailable(voiceInputModeService=${voiceInputModeService}): dictation → ${dictation}`);
 	const voice = voiceInputModeService.voiceAvailable.get();
 	if (dictation && voice) {
+		consoleObservableLogger.debug(`>>> Entering isVoiceInputModeAvailable(voiceInputModeService=${voiceInputModeService})`);
 		return 'both';
 	}
 	if (dictation) {

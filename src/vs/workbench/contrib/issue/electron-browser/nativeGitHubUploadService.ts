@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ export class NativeGitHubUploadService extends Disposable implements IGitHubUplo
 		const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, { headers });
 		if (!r.ok) {
 			const body = await r.text().catch(() => '');
+			consoleObservableLogger.debug(`resolveRepositoryId(owner=${owner},repo=${repo},token=<redacted>): body → ${body}`);
 			throw new Error(`Repo ID lookup failed for ${owner}/${repo}: ${r.status} ${r.statusText}${body ? ` — ${body.substring(0, 300)}` : ''}`);
 		}
 		const json = await r.json();

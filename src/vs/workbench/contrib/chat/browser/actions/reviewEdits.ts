@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,8 @@ export async function reviewEdits(accessor: ServicesAccessor, editor: ICodeEdito
 		}
 
 		chatRequest.response.updateContent({ kind: 'textEdit', uri, edits: chunk, done: false });
+		consoleObservableLogger.debug(`>>> Entering await(stream=${stream})`);
+		consoleObservableLogger.debug(`<<< Exiting await(stream=${stream})`);
 	}
 	chatRequest.response.updateContent({ kind: 'textEdit', uri, edits: [], done: true });
 
@@ -97,6 +100,7 @@ export async function reviewNotebookEdits(accessor: ServicesAccessor, uri: URI, 
 		chatRequest.response.updateContent({ kind: 'textEdit', uri, edits: [], done: false });
 	}
 	for await (const chunk of stream) {
+	consoleObservableLogger.debug(`>>> Entering await(stream=${stream})`);
 
 		if (token.isCancellationRequested) {
 			chatRequest.response.cancel();
@@ -106,6 +110,7 @@ export async function reviewNotebookEdits(accessor: ServicesAccessor, uri: URI, 
 			chatRequest.response.updateContent({ kind: 'notebookEdit', uri, edits: chunk, done: false });
 		} else {
 			chatRequest.response.updateContent({ kind: 'textEdit', uri: chunk[0], edits: chunk[1], done: false });
+			consoleObservableLogger.debug(`<<< Exiting await(stream=${stream})`);
 		}
 	}
 	if (isNotebook) {
@@ -137,6 +142,8 @@ export async function reviewNotebookEdits(accessor: ServicesAccessor, uri: URI, 
 }
 function isCellEditOperation(edit: URI | TextEdit[] | ICellEditOperation): edit is ICellEditOperation {
 	if (URI.isUri(edit)) {
+		consoleObservableLogger.debug(`>>> Entering isCellEditOperation(edit=${edit})`);
+		consoleObservableLogger.debug(`<<< Exiting isCellEditOperation(edit=${edit})`);
 		return false;
 	}
 	if (Array.isArray(edit)) {

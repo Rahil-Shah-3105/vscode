@@ -13,6 +13,7 @@ import { ViewLineRenderingData } from '../../../common/viewModel.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import { IEditorConfiguration } from '../../../common/config/editorConfiguration.js';
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CharCode } from '../../../../base/common/charCode.js';
 import { Position } from '../../../common/core/position.js';
 import { editorWhitespaces } from '../../../common/core/editorColorRegistry.js';
@@ -31,17 +32,22 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 
 	constructor(context: ViewContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 		this._context = context;
 		this._options = new WhitespaceOptions(this._context.configuration);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._context → ${this._context}`);
 		this._selection = [];
 		this._renderResult = null;
 		this._context.addEventHandler(this);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._selection → ${this._selection}`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._context.removeEventHandler(this);
 		this._renderResult = null;
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._renderResult → ${this._renderResult}`);
 	}
 
 	// --- begin event handlers
@@ -49,6 +55,8 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
 		const newOptions = new WhitespaceOptions(this._context.configuration);
 		if (this._options.equals(newOptions)) {
+			consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 			return e.hasChanged(EditorOption.layoutInfo);
 		}
 		this._options = newOptions;
@@ -57,36 +65,56 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
 		this._selection = e.selections;
 		if (this._options.renderWhitespace === 'selection') {
+			consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
+		consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): this._selection → ${this._selection}`);
+		consoleObservableLogger.debug(`<<< Exiting onCursorStateChanged(e=${e})`);
 			return true;
 		}
 		return false;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 		return true;
 	}
 	public override onFlushed(e: viewEvents.ViewFlushedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFlushed(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onFlushed(e=${e})`);
 		return true;
 	}
 	public override onLinesChanged(e: viewEvents.ViewLinesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesChanged(e=${e})`);
 		return true;
 	}
 	public override onLinesDeleted(e: viewEvents.ViewLinesDeletedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesDeleted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesDeleted(e=${e})`);
 		return true;
 	}
 	public override onLinesInserted(e: viewEvents.ViewLinesInsertedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onLinesInserted(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onLinesInserted(e=${e})`);
 		return true;
 	}
 	public override onScrollChanged(e: viewEvents.ViewScrollChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onScrollChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onScrollChanged(e=${e})`);
 		return e.scrollTopChanged;
 	}
 	public override onZonesChanged(e: viewEvents.ViewZonesChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onZonesChanged(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting onZonesChanged(e=${e})`);
 		return true;
 	}
 	// --- end event handlers
 
 	public prepareRender(ctx: RenderingContext): void {
 		if (this._options.renderWhitespace === 'none') {
+			consoleObservableLogger.debug(`>>> Entering prepareRender(ctx=${ctx})`);
+			consoleObservableLogger.debug(`<<< Exiting prepareRender(ctx=${ctx})`);
 			this._renderResult = null;
+		consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): this._renderResult → ${this._renderResult}`);
 			return;
 		}
 
@@ -94,6 +122,7 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 		for (let lineNumber = ctx.viewportData.startLineNumber; lineNumber <= ctx.viewportData.endLineNumber; lineNumber++) {
 			const lineIndex = lineNumber - ctx.viewportData.startLineNumber;
 			const lineData = this._context.viewModel.getViewLineRenderingData(lineNumber);
+			consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): lineData → ${lineData}`);
 
 			let selectionsOnLine: OffsetRange[] | null = null;
 			if (this._options.renderWhitespace === 'selection') {
@@ -106,7 +135,9 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 					}
 
 					const startColumn = (selection.startLineNumber === lineNumber ? selection.startColumn : lineData.minColumn);
+					consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): startColumn → ${startColumn}`);
 					const endColumn = (selection.endLineNumber === lineNumber ? selection.endColumn : lineData.maxColumn);
+					consoleObservableLogger.debug(`prepareRender(ctx=${ctx}): endColumn → ${endColumn}`);
 
 					if (startColumn < endColumn) {
 						if (!selectionsOnLine) {
@@ -123,37 +154,49 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 
 	private _applyRenderWhitespace(ctx: RenderingContext, lineNumber: number, selections: OffsetRange[] | null, lineData: ViewLineRenderingData): string {
 		if (this._options.renderWhitespace === 'selection' && !selections) {
+			consoleObservableLogger.debug(`>>> Entering _applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData})`);
 			return '';
 		}
 		if (this._options.renderWhitespace === 'trailing' && lineData.continuesWithWrappedLine) {
 			return '';
 		}
 		const color = this._context.theme.getColor(editorWhitespaces);
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): color → ${color}`);
 		const USE_SVG = this._options.renderWithSVG;
 
 		const lineContent = lineData.content;
 		const len = (this._options.stopRenderingLineAfter === -1 ? lineContent.length : Math.min(this._options.stopRenderingLineAfter, lineContent.length));
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): len → ${len}`);
 		const continuesWithWrappedLine = lineData.continuesWithWrappedLine;
 		const fauxIndentLength = lineData.minColumn - 1;
 		const onlyBoundary = (this._options.renderWhitespace === 'boundary');
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): onlyBoundary → ${onlyBoundary}`);
 		const onlyTrailing = (this._options.renderWhitespace === 'trailing');
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): onlyTrailing → ${onlyTrailing}`);
 		const lineHeight = ctx.getLineHeightForLineNumber(lineNumber);
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): lineHeight → ${lineHeight}`);
 		const middotWidth = this._options.middotWidth;
 		const wsmiddotWidth = this._options.wsmiddotWidth;
 		const spaceWidth = this._options.spaceWidth;
 		const wsmiddotDiff = Math.abs(wsmiddotWidth - spaceWidth);
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): wsmiddotDiff → ${wsmiddotDiff}`);
 		const middotDiff = Math.abs(middotWidth - spaceWidth);
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): middotDiff → ${middotDiff}`);
 
 		// U+2E31 - WORD SEPARATOR MIDDLE DOT
 		// U+00B7 - MIDDLE DOT
 		const renderSpaceCharCode = (wsmiddotDiff < middotDiff ? 0x2E31 : 0xB7);
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): renderSpaceCharCode → ${renderSpaceCharCode}`);
 
 		const canUseHalfwidthRightwardsArrow = this._options.canUseHalfwidthRightwardsArrow;
 
 		let result: string = '';
 
 		let lineIsEmptyOrWhitespace = false;
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): lineIsEmptyOrWhitespace → ${lineIsEmptyOrWhitespace}`);
 		let firstNonWhitespaceIndex = strings.firstNonWhitespaceIndex(lineContent);
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): firstNonWhitespaceIndex → ${firstNonWhitespaceIndex}`);
 		let lastNonWhitespaceIndex: number;
 		if (firstNonWhitespaceIndex === -1) {
 			lineIsEmptyOrWhitespace = true;
@@ -165,10 +208,13 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 
 		let currentSelectionIndex = 0;
 		let currentSelection = selections && selections[currentSelectionIndex];
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): currentSelection → ${currentSelection}`);
 		let maxLeft = 0;
+		consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): maxLeft → ${maxLeft}`);
 
 		for (let charIndex = fauxIndentLength; charIndex < len; charIndex++) {
 			const chCode = lineContent.charCodeAt(charIndex);
+			consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): chCode → ${chCode}`);
 
 			if (currentSelection && currentSelection.endExclusive <= charIndex) {
 				currentSelectionIndex++;
@@ -187,7 +233,9 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 			if (onlyBoundary && charIndex >= firstNonWhitespaceIndex && charIndex <= lastNonWhitespaceIndex && chCode === CharCode.Space) {
 				// rendering only boundary whitespace
 				const prevChCode = (charIndex - 1 >= 0 ? lineContent.charCodeAt(charIndex - 1) : CharCode.Null);
+				consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): prevChCode → ${prevChCode}`);
 				const nextChCode = (charIndex + 1 < len ? lineContent.charCodeAt(charIndex + 1) : CharCode.Null);
+				consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): nextChCode → ${nextChCode}`);
 				if (prevChCode !== CharCode.Space && nextChCode !== CharCode.Space) {
 					continue;
 				}
@@ -195,7 +243,9 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 
 			if (onlyBoundary && continuesWithWrappedLine && charIndex === len - 1) {
 				const prevCharCode = (charIndex - 1 >= 0 ? lineContent.charCodeAt(charIndex - 1) : CharCode.Null);
+				consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): prevCharCode → ${prevCharCode}`);
 				const isSingleTrailingSpace = (chCode === CharCode.Space && (prevCharCode !== CharCode.Space && prevCharCode !== CharCode.Tab));
+				consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): isSingleTrailingSpace → ${isSingleTrailingSpace}`);
 				if (isSingleTrailingSpace) {
 					continue;
 				}
@@ -207,6 +257,7 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 			}
 
 			const visibleRange = ctx.visibleRangeForPosition(new Position(lineNumber, charIndex + 1));
+			consoleObservableLogger.debug(`_applyRenderWhitespace(ctx=${ctx},lineNumber=${lineNumber},selections=${selections},lineData=${lineData}): visibleRange → ${visibleRange}`);
 			if (!visibleRange) {
 				continue;
 			}
@@ -240,6 +291,7 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 	}
 
 	private _renderArrow(lineHeight: number, spaceWidth: number, left: number): string {
+		consoleObservableLogger.debug(`>>> Entering _renderArrow(lineHeight=${lineHeight},spaceWidth=${spaceWidth},left=${left})`);
 		const strokeWidth = spaceWidth / 7;
 		const width = spaceWidth;
 		const dy = lineHeight / 2;
@@ -258,11 +310,15 @@ export class WhitespaceOverlay extends DynamicViewOverlay {
 
 		const p = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10];
 		const parts = p.map((p) => `${(dx + p.x).toFixed(2)} ${(dy + p.y).toFixed(2)}`).join(' L ');
+		consoleObservableLogger.debug(`_renderArrow(lineHeight=${lineHeight},spaceWidth=${spaceWidth},left=${left}): parts → ${parts}`);
+		consoleObservableLogger.debug(`<<< Exiting _renderArrow(lineHeight=${lineHeight},spaceWidth=${spaceWidth},left=${left})`);
 		return `<path d="M ${parts}" />`;
 	}
 
 	public render(startLineNumber: number, lineNumber: number): string {
 		if (!this._renderResult) {
+			consoleObservableLogger.debug(`>>> Entering render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting render(startLineNumber=${startLineNumber},lineNumber=${lineNumber})`);
 			return '';
 		}
 		const lineIndex = lineNumber - startLineNumber;
@@ -285,17 +341,22 @@ class WhitespaceOptions {
 	public readonly stopRenderingLineAfter: number;
 
 	constructor(config: IEditorConfiguration) {
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config})`);
 		const options = config.options;
 		const fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`constructor(config=${config}): fontInfo → ${fontInfo}`);
 		const experimentalWhitespaceRendering = options.get(EditorOption.experimentalWhitespaceRendering);
+		consoleObservableLogger.debug(`constructor(config=${config}): experimentalWhitespaceRendering → ${experimentalWhitespaceRendering}`);
 		if (experimentalWhitespaceRendering === 'off') {
 			// whitespace is rendered in the view line
 			this.renderWhitespace = 'none';
 			this.renderWithSVG = false;
 		} else if (experimentalWhitespaceRendering === 'svg') {
+			consoleObservableLogger.debug(`constructor(config=${config}): this.renderWhitespace → ${this.renderWhitespace}`);
 			this.renderWhitespace = options.get(EditorOption.renderWhitespace);
 			this.renderWithSVG = true;
 		} else {
+			consoleObservableLogger.debug(`constructor(config=${config}): this.renderWithSVG → ${this.renderWithSVG}`);
 			this.renderWhitespace = options.get(EditorOption.renderWhitespace);
 			this.renderWithSVG = false;
 		}
@@ -305,9 +366,12 @@ class WhitespaceOptions {
 		this.canUseHalfwidthRightwardsArrow = fontInfo.canUseHalfwidthRightwardsArrow;
 		this.lineHeight = options.get(EditorOption.lineHeight);
 		this.stopRenderingLineAfter = options.get(EditorOption.stopRenderingLineAfter);
+		consoleObservableLogger.debug(`constructor(config=${config}): lineHeight → ${lineHeight}`);
 	}
 
 	public equals(other: WhitespaceOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (
 			this.renderWhitespace === other.renderWhitespace
 			&& this.renderWithSVG === other.renderWithSVG

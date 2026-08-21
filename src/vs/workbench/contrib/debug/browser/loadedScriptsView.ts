@@ -19,6 +19,7 @@ import { isWindows } from '../../../../base/common/platform.js';
 import { ltrim } from '../../../../base/common/strings.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ContextKeyExpr, IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -57,11 +58,15 @@ class BaseTreeItem {
 	private _source: Source | undefined;
 
 	constructor(private _parent: BaseTreeItem | undefined, private _label: string, public readonly isIncompressible = false) {
+		consoleObservableLogger.debug(`>>> Entering constructor(undefined=${undefined},string=${string},isIncompressible=${isIncompressible})`);
 		this._showedMoreThanOne = false;
+		consoleObservableLogger.debug(`<<< Exiting constructor(undefined=${undefined},string=${string},isIncompressible=${isIncompressible})`);
 	}
 
 	updateLabel(label: string) {
+		consoleObservableLogger.debug(`>>> Entering updateLabel(label=${label})`);
 		this._label = label;
+		consoleObservableLogger.debug(`<<< Exiting updateLabel(label=${label})`);
 	}
 
 	isLeaf(): boolean {

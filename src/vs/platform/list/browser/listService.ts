@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -148,6 +149,7 @@ type IScrollObservarable = Exclude<WorkbenchListWidget, WorkbenchPagedList<any>>
 function createScrollObserver(contextKeyService: IContextKeyService, widget: IScrollObservarable): IDisposable {
 	const listScrollAt = RawWorkbenchListScrollAtBoundaryContextKey.bindTo(contextKeyService);
 	const update = () => {
+		consoleObservableLogger.debug('>>> Entering update()');
 		const atTop = widget.scrollTop === 0;
 
 		// We need a threshold `1` since scrollHeight is rounded.
@@ -161,6 +163,7 @@ function createScrollObserver(contextKeyService: IContextKeyService, widget: ISc
 			listScrollAt.set('bottom');
 		} else {
 			listScrollAt.set('none');
+			consoleObservableLogger.debug('<<< Exiting update()');
 		}
 	};
 	update();
@@ -194,10 +197,12 @@ class MultipleSelectionController<T> extends Disposable implements IMultipleSele
 
 	constructor(private configurationService: IConfigurationService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService})`);
 
 		this.useAltAsMultipleSelectionModifier = useAltAsMultipleSelectionModifier(configurationService);
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService})`);
 	}
 
 	private registerListeners(): void {

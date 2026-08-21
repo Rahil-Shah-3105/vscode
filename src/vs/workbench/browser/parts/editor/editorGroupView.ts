@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/editorgroupview.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorGroupModel, IEditorOpenOptions, IGroupModelChangeEvent, ISerializedEditorGroupModel, isGroupEditorCloseEvent, isGroupEditorOpenEvent, isSerializedEditorGroupModel } from '../../../common/editor/editorGroupModel.js';
 import { GroupIdentifier, CloseDirection, IEditorCloseEvent, IEditorPane, SaveReason, IEditorPartOptionsChangeEvent, EditorsOrder, IVisibleEditorPane, EditorResourceAccessor, EditorInputCapabilities, IUntypedEditorInput, DEFAULT_EDITOR_ASSOCIATION, SideBySideEditor, EditorCloseContext, IEditorWillMoveEvent, IEditorWillOpenEvent, IMatchEditorOptions, GroupModelChangeKind, IActiveEditorChangeEvent, IFindEditorOptions, TEXT_DIFF_EDITOR_ID } from '../../../common/editor.js';
 import { ActiveEditorGroupLockedContext, ActiveEditorDirtyContext, EditorGroupEditorsCountContext, ActiveEditorStickyContext, ActiveEditorPinnedContext, ActiveEditorLastInGroupContext, ActiveEditorFirstInGroupContext, ResourceContextKey, applyAvailableEditorIds, ActiveEditorAvailableEditorIdsContext, ActiveEditorCanSplitInGroupContext, SideBySideEditorActiveContext, TextCompareEditorVisibleContext, TextCompareEditorActiveContext, ActiveEditorContext, ActiveEditorReadonlyContext, ActiveEditorCanRevertContext, ActiveEditorCanToggleReadonlyContext, ActiveCompareEditorCanSwapContext, MultipleEditorsSelectedInGroupContext, TwoEditorsSelectedInGroupContext, SelectedEditorsInGroupFileOrUntitledResourceContextKey, ActiveEditorCannotCloseContext } from '../../../common/contextkeys.js';
@@ -262,34 +263,57 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	private handleGroupContextKeys(): void {
 		const groupActiveEditorDirtyContext = this.editorPartsView.bind(ActiveEditorDirtyContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorDirtyContext → ${groupActiveEditorDirtyContext}`);
 		const groupActiveEditorPinnedContext = this.editorPartsView.bind(ActiveEditorPinnedContext, this);
 		const groupActiveEditorFirstContext = this.editorPartsView.bind(ActiveEditorFirstInGroupContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorFirstContext → ${groupActiveEditorFirstContext}`);
 		const groupActiveEditorLastContext = this.editorPartsView.bind(ActiveEditorLastInGroupContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorLastContext → ${groupActiveEditorLastContext}`);
 		const groupActiveEditorStickyContext = this.editorPartsView.bind(ActiveEditorStickyContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorStickyContext → ${groupActiveEditorStickyContext}`);
 		const groupEditorsCountContext = this.editorPartsView.bind(EditorGroupEditorsCountContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupEditorsCountContext → ${groupEditorsCountContext}`);
 		const groupLockedContext = this.editorPartsView.bind(ActiveEditorGroupLockedContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupLockedContext → ${groupLockedContext}`);
 
 		const multipleEditorsSelectedContext = MultipleEditorsSelectedInGroupContext.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): multipleEditorsSelectedContext → ${multipleEditorsSelectedContext}`);
 		const twoEditorsSelectedContext = TwoEditorsSelectedInGroupContext.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): twoEditorsSelectedContext → ${twoEditorsSelectedContext}`);
 		const selectedEditorsHaveFileOrUntitledResourceContext = SelectedEditorsInGroupFileOrUntitledResourceContextKey.bindTo(this.scopedContextKeyService);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): selectedEditorsHaveFileOrUntitledResourceContext → ${selectedEditorsHaveFileOrUntitledResourceContext}`);
 
 		const groupActiveEditorContext = this.editorPartsView.bind(ActiveEditorContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorContext → ${groupActiveEditorContext}`);
 		const groupActiveEditorIsReadonly = this.editorPartsView.bind(ActiveEditorReadonlyContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorIsReadonly → ${groupActiveEditorIsReadonly}`);
 		const groupActiveEditorCanRevert = this.editorPartsView.bind(ActiveEditorCanRevertContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorCanRevert → ${groupActiveEditorCanRevert}`);
 		const groupActiveEditorCanToggleReadonly = this.editorPartsView.bind(ActiveEditorCanToggleReadonlyContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorCanToggleReadonly → ${groupActiveEditorCanToggleReadonly}`);
 		const groupActiveCompareEditorCanSwap = this.editorPartsView.bind(ActiveCompareEditorCanSwapContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveCompareEditorCanSwap → ${groupActiveCompareEditorCanSwap}`);
 		const groupTextCompareEditorVisibleContext = this.editorPartsView.bind(TextCompareEditorVisibleContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupTextCompareEditorVisibleContext → ${groupTextCompareEditorVisibleContext}`);
 		const groupTextCompareEditorActiveContext = this.editorPartsView.bind(TextCompareEditorActiveContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupTextCompareEditorActiveContext → ${groupTextCompareEditorActiveContext}`);
 
 		const groupActiveEditorAvailableEditorIds = this.editorPartsView.bind(ActiveEditorAvailableEditorIdsContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorAvailableEditorIds → ${groupActiveEditorAvailableEditorIds}`);
 		const groupActiveEditorCanSplitInGroupContext = this.editorPartsView.bind(ActiveEditorCanSplitInGroupContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorCanSplitInGroupContext → ${groupActiveEditorCanSplitInGroupContext}`);
 		const groupActiveEditorCannotCloseContext = this.editorPartsView.bind(ActiveEditorCannotCloseContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorCannotCloseContext → ${groupActiveEditorCannotCloseContext}`);
 		const groupActiveEditorIsSideBySideEditorContext = this.editorPartsView.bind(SideBySideEditorActiveContext, this);
+		consoleObservableLogger.debug(`handleGroupContextKeys(): groupActiveEditorIsSideBySideEditorContext → ${groupActiveEditorIsSideBySideEditorContext}`);
 
 		const activeEditorListener = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`handleGroupContextKeys(): activeEditorListener → ${activeEditorListener}`);
 
 		const observeActiveEditor = () => {
+			consoleObservableLogger.debug('>>> Entering handleGroupContextKeys()');
 			activeEditorListener.clear();
+			consoleObservableLogger.debug('>>> Entering observeActiveEditor()');
 
 			this.scopedContextKeyService.bufferChangeEvents(() => {
 				const activeEditor = this.activeEditor;
@@ -334,12 +358,15 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 					groupActiveEditorIsReadonly.reset();
 					groupActiveCompareEditorCanSwap.reset();
 					groupActiveEditorCanToggleReadonly.reset();
+					consoleObservableLogger.debug('<<< Exiting observeActiveEditor()');
 				}
+			consoleObservableLogger.debug('<<< Exiting handleGroupContextKeys()');
 			});
 		};
 
 		// Update group contexts based on group changes
 		const updateGroupContextKeys = (e: IGroupModelChangeEvent) => {
+			consoleObservableLogger.debug(`>>> Entering updateGroupContextKeys(e=${e})`);
 			switch (e.kind) {
 				case GroupModelChangeKind.GROUP_LOCKED:
 					groupLockedContext.set(this.isLocked);
@@ -383,6 +410,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 			// Group editors count context
 			groupEditorsCountContext.set(this.count);
+			consoleObservableLogger.debug(`<<< Exiting updateGroupContextKeys(e=${e})`);
 		};
 
 		this._register(this.onDidModelChange(e => updateGroupContextKeys(e)));
@@ -401,6 +429,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Open new file via doubleclick on empty container
 		this._register(addDisposableListener(this.element, EventType.DBLCLICK, e => {
+			consoleObservableLogger.debug('>>> Entering registerContainerListeners()');
 			if (this.isEmpty) {
 				EventHelper.stop(e);
 
@@ -411,6 +440,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 						override: DEFAULT_EDITOR_ASSOCIATION.id
 					}
 				}, this.id);
+			consoleObservableLogger.debug('<<< Exiting registerContainerListeners()');
 			}
 		}));
 
@@ -428,6 +458,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Toolbar Container
 		const toolbarContainer = $('.editor-group-container-toolbar');
+		consoleObservableLogger.debug(`createContainerToolbar(): toolbarContainer → ${toolbarContainer}`);
 		this.element.appendChild(toolbarContainer);
 
 		// Toolbar
@@ -436,11 +467,15 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			highlightToggledItems: true
 		}));
 
+		consoleObservableLogger.debug(`createContainerToolbar(): containerToolbar → ${containerToolbar}`);
 		// Toolbar actions
 		const containerToolbarMenu = this._register(this.menuService.createMenu(MenuId.EmptyEditorGroup, this.scopedContextKeyService));
+		consoleObservableLogger.debug(`createContainerToolbar(): containerToolbarMenu → ${containerToolbarMenu}`);
+		consoleObservableLogger.debug('>>> Entering createContainerToolbar()');
 		const updateContainerToolbar = () => {
 
 			// Clear old actions
+			consoleObservableLogger.debug('>>> Entering updateContainerToolbar()');
 			this.containerToolBarMenuDisposable.value = toDisposable(() => containerToolbar.clear());
 
 			// Create new actions
@@ -452,19 +487,25 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			for (const action of [...actions.primary, ...actions.secondary]) {
 				const keybinding = this.keybindingService.lookupKeybinding(action.id);
 				containerToolbar.push(action, { icon: true, label: false, keybinding: keybinding?.getLabel() });
+				consoleObservableLogger.debug(`updateContainerToolbar(): keybinding → ${keybinding}`);
 			}
 		};
 		updateContainerToolbar();
 		this._register(containerToolbarMenu.onDidChange(updateContainerToolbar));
+		consoleObservableLogger.debug('<<< Exiting createContainerToolbar()');
 	}
 
 	private createContainerContextMenu(): void {
+		consoleObservableLogger.debug('>>> Entering createContainerContextMenu()');
 		this._register(addDisposableListener(this.element, EventType.CONTEXT_MENU, e => this.onShowContainerContextMenu(e)));
 		this._register(addDisposableListener(this.element, TouchEventType.Contextmenu, () => this.onShowContainerContextMenu()));
+		consoleObservableLogger.debug('<<< Exiting createContainerContextMenu()');
 	}
 
 	private onShowContainerContextMenu(e?: MouseEvent): void {
 		if (!this.isEmpty) {
+			consoleObservableLogger.debug(`>>> Entering onShowContainerContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onShowContainerContextMenu(e=${e})`);
 			return; // only for empty editor groups
 		}
 
@@ -474,6 +515,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			anchor = new StandardMouseEvent(getWindow(this.element), e);
 		}
 
+		consoleObservableLogger.debug(`onShowContainerContextMenu(e=${e}): anchor → ${anchor}`);
 		// Show it
 		this.contextMenuService.showContextMenu({
 			menuId: MenuId.EmptyEditorGroupContext,
@@ -487,6 +529,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Container
 		const containerFocusTracker = this._register(trackFocus(this.element));
+		consoleObservableLogger.debug(`doTrackFocus(): containerFocusTracker → ${containerFocusTracker}`);
+		consoleObservableLogger.debug('>>> Entering doTrackFocus()');
 		this._register(containerFocusTracker.onDidFocus(() => {
 			if (this.isEmpty) {
 				this._onDidFocus.fire(); // only when empty to prevent duplicate events from `editorPane.onDidFocus`
@@ -495,9 +539,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Title Container
 		const handleTitleClickOrTouch = (e: MouseEvent | GestureEvent): void => {
+			consoleObservableLogger.debug(`>>> Entering handleTitleClickOrTouch(e=${e})`);
 			let target: HTMLElement;
 			if (isMouseEvent(e)) {
 				if (e.button !== 0 /* middle/right mouse button */ || (isMacintosh && e.ctrlKey /* macOS context menu */)) {
+					consoleObservableLogger.debug(`<<< Exiting handleTitleClickOrTouch(e=${e})`);
 					return undefined;
 				}
 
@@ -524,6 +570,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// Editor pane
 		this._register(this.editorPane.onDidFocus(() => {
 			this._onDidFocus.fire();
+			consoleObservableLogger.debug('<<< Exiting doTrackFocus()');
 		}));
 	}
 
@@ -531,8 +578,10 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Empty Container: add some empty container attributes
 		if (this.isEmpty) {
+			consoleObservableLogger.debug('>>> Entering updateContainer()');
 			this.element.classList.add('empty');
 			this.element.tabIndex = 0;
+			consoleObservableLogger.debug('<<< Exiting updateContainer()');
 			this.element.setAttribute('aria-label', localize('emptyEditorGroup', "{0} (empty)", this.ariaLabel));
 		}
 
@@ -548,12 +597,16 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	private updateTitleContainer(): void {
+		consoleObservableLogger.debug('>>> Entering updateTitleContainer()');
 		this.titleContainer.classList.toggle('tabs', this.groupsView.partOptions.showTabs === 'multiple');
 		this.titleContainer.classList.toggle('show-file-icons', this.groupsView.partOptions.showIcons);
+		consoleObservableLogger.debug('<<< Exiting updateTitleContainer()');
 	}
 
 	private restoreEditors(from: IEditorGroupView | ISerializedEditorGroupModel | null, groupViewOptions?: IEditorGroupViewOptions): Promise<void> | undefined {
 		if (this.count === 0) {
+			consoleObservableLogger.debug(`>>> Entering restoreEditors(from=${from},groupViewOptions=${groupViewOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting restoreEditors(from=${from},groupViewOptions=${groupViewOptions})`);
 			return; // nothing to show
 		}
 
@@ -573,6 +626,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		options.pinned = this.model.isPinned(activeEditor);	// preserve pinned state
 		options.sticky = this.model.isSticky(activeEditor);	// preserve sticky state
 		options.preserveFocus = true;						// handle focus after editor is restored
+		consoleObservableLogger.debug(`restoreEditors(from=${from},groupViewOptions=${groupViewOptions}): options.preserveFocus → ${options.preserveFocus}`);
 
 		const internalOptions: IInternalEditorOpenOptions = {
 			preserveWindowOrder: true,						// handle window order after editor is restored
@@ -580,6 +634,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		};
 
 		const activeElement = getActiveElement();
+		consoleObservableLogger.debug(`restoreEditors(from=${from},groupViewOptions=${groupViewOptions}): activeElement → ${activeElement}`);
 
 		// Show active editor (intentionally not using async to keep
 		// `restoreEditors` from executing in same stack)
@@ -595,15 +650,19 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			}
 		});
 
+		consoleObservableLogger.debug(`restoreEditors(from=${from},groupViewOptions=${groupViewOptions}): result → ${result}`);
 		// Restore editors in title control
 		this.titleControl.openEditors(this.editors);
 
+		consoleObservableLogger.debug(`>>> Entering doShowEditor(editor=${editor},context=${context},options=${options},internalOptions=${internalOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting doShowEditor(editor=${editor},context=${context},options=${options},internalOptions=${internalOptions})`);
 		return result;
 	}
 
 	//#region event handling
 
 	private registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Model Events
 		this._register(this.model.onDidModelChange(e => this.onDidGroupModelChange(e)));
@@ -616,6 +675,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Focus
 		this._register(this.onDidFocus(() => this.onDidGainFocus()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onDidGroupModelChange(e: IGroupModelChangeEvent): void {
@@ -631,6 +691,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 				break;
 			case GroupModelChangeKind.EDITORS_SELECTION:
 				this.onDidChangeEditorSelection();
+			consoleObservableLogger.debug(`<<< Exiting onDidGroupModelChange(e=${e})`);
 				break;
 		}
 
@@ -668,6 +729,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	private onDidOpenEditor(editor: EditorInput, editorIndex: number): void {
+	consoleObservableLogger.debug(`>>> Entering onDidOpenEditor(editor=${editor},editorIndex=${editorIndex})`);
 
 		/* __GDPR__
 			"editorOpened" : {
@@ -681,6 +743,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Update container
 		this.updateContainer();
+		consoleObservableLogger.debug(`<<< Exiting onDidOpenEditor(editor=${editor},editorIndex=${editorIndex})`);
 	}
 
 	private handleOnDidCloseEditor(editor: EditorInput, editorIndex: number, context: EditorCloseContext, sticky: boolean): void {
@@ -693,6 +756,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Include both sides of side by side editors when being closed
 		if (editor instanceof SideBySideEditorInput) {
+			consoleObservableLogger.debug(`>>> Entering handleOnDidCloseEditor(editor=${editor},editorIndex=${editorIndex},context=${context},sticky=${sticky})`);
+			consoleObservableLogger.debug(`<<< Exiting handleOnDidCloseEditor(editor=${editor},editorIndex=${editorIndex},context=${context},sticky=${sticky})`);
 			editorsToClose.push(editor.primary, editor.secondary);
 		}
 
@@ -715,11 +780,13 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	private canDispose(editor: EditorInput): boolean {
 		for (const groupView of this.editorPartsView.groups) {
+			consoleObservableLogger.debug(`>>> Entering canDispose(editor=${editor})`);
 			if (groupView instanceof EditorGroupView && groupView.model.contains(editor, {
 				strictEquals: true,						// only if this input is not shared across editor groups
 				supportSideBySide: SideBySideEditor.ANY // include any side of an opened side by side editor
 			})) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting canDispose(editor=${editor})`);
 			}
 		}
 
@@ -728,6 +795,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	private toResourceTelemetryDescriptor(resource: URI): object | undefined {
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering toResourceTelemetryDescriptor(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting toResourceTelemetryDescriptor(resource=${resource})`);
 			return undefined;
 		}
 
@@ -738,6 +807,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Remove query parameters from the resource extension
 		let resourceExt = extname(resource);
+		consoleObservableLogger.debug(`toResourceTelemetryDescriptor(resource=${resource}): resourceExt → ${resourceExt}`);
 		const queryStringLocation = resourceExt.indexOf('?');
 		resourceExt = queryStringLocation !== -1 ? resourceExt.substr(0, queryStringLocation) : resourceExt;
 
@@ -751,9 +821,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	private toEditorTelemetryDescriptor(editor: EditorInput): ITelemetryData {
 		const descriptor = editor.getTelemetryDescriptor();
+		consoleObservableLogger.debug(`toEditorTelemetryDescriptor(editor=${editor}): descriptor → ${descriptor}`);
 
 		const resource = EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.BOTH });
 		if (URI.isUri(resource)) {
+			consoleObservableLogger.debug(`>>> Entering toEditorTelemetryDescriptor(editor=${editor})`);
 			descriptor['resource'] = this.toResourceTelemetryDescriptor(resource);
 
 			/* __GDPR__FRAGMENT__
@@ -761,6 +833,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 					"resource": { "${inline}": [ "${URIDescriptor}" ] }
 				}
 			*/
+			consoleObservableLogger.debug(`<<< Exiting toEditorTelemetryDescriptor(editor=${editor})`);
 			return descriptor;
 		} else if (resource) {
 			if (resource.primary) {
@@ -782,11 +855,13 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	private onWillDisposeEditor(editor: EditorInput): void {
+	consoleObservableLogger.debug(`>>> Entering onWillDisposeEditor(editor=${editor})`);
 
 		// To prevent race conditions, we handle disposed editors in our worker with a timeout
 		// because it can happen that an input is being disposed with the intent to replace
 		// it with some other input right after.
 		this.disposedEditorsWorker.work(editor);
+		consoleObservableLogger.debug(`<<< Exiting onWillDisposeEditor(editor=${editor})`);
 	}
 
 	private handleDisposedEditors(disposedEditors: EditorInput[]): void {
@@ -795,8 +870,10 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		let activeEditor: EditorInput | undefined;
 		const inactiveEditors: EditorInput[] = [];
 		for (const disposedEditor of disposedEditors) {
+			consoleObservableLogger.debug(`>>> Entering handleDisposedEditors(disposedEditors=${disposedEditors})`);
 			const editorFindResult = this.model.findEditor(disposedEditor);
 			if (!editorFindResult) {
+				consoleObservableLogger.debug(`handleDisposedEditors(disposedEditors=${disposedEditors}): editorFindResult → ${editorFindResult}`);
 				continue; // not part of the model anymore
 			}
 
@@ -809,6 +886,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 				activeEditor = editor;
 			} else {
 				inactiveEditors.push(editor);
+			consoleObservableLogger.debug(`<<< Exiting handleDisposedEditors(disposedEditors=${disposedEditors})`);
 			}
 		}
 
@@ -837,6 +915,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			event.oldPartOptions.tabHeight !== event.newPartOptions.tabHeight ||
 			(event.oldPartOptions.showTabs === 'multiple' && event.oldPartOptions.pinnedTabsOnSeparateRow !== event.newPartOptions.pinnedTabsOnSeparateRow)
 		) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeEditorPartOptions(event=${event})`);
 
 			// Re-layout
 			this.relayout();
@@ -854,54 +933,69 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		if (event.oldPartOptions.enablePreview && !event.newPartOptions.enablePreview) {
 			if (this.model.previewEditor) {
 				this.pinEditor(this.model.previewEditor);
+				consoleObservableLogger.debug(`<<< Exiting onDidChangeEditorPartOptions(event=${event})`);
 			}
 		}
 	}
 
 	private onDidChangeEditorDirty(editor: EditorInput): void {
+	consoleObservableLogger.debug(`>>> Entering onDidChangeEditorDirty(editor=${editor})`);
 
 		// Always show dirty editors pinned
 		this.pinEditor(editor);
 
 		// Forward to title control
 		this.titleControl.updateEditorDirty(editor);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeEditorDirty(editor=${editor})`);
 	}
 
 	private onDidChangeEditorTransient(editor: EditorInput): void {
 		const transient = this.model.isTransient(editor);
+		consoleObservableLogger.debug(`onDidChangeEditorTransient(editor=${editor}): transient → ${transient}`);
 
 		// Transient state overrides the `enablePreview` setting,
 		// so when an editor leaves the transient state, we have
 		// to ensure its preview state is also cleared.
 		if (!transient && !this.groupsView.partOptions.enablePreview) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeEditorTransient(editor=${editor})`);
 			this.pinEditor(editor);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeEditorTransient(editor=${editor})`);
 		}
 	}
 
 	private onDidChangeEditorLabel(editor: EditorInput): void {
+	consoleObservableLogger.debug(`>>> Entering onDidChangeEditorLabel(editor=${editor})`);
 
 		// Forward to title control
 		this.titleControl.updateEditorLabel(editor);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeEditorLabel(editor=${editor})`);
 	}
 
 	private onDidChangeEditorCapabilities(editor: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeEditorCapabilities(editor=${editor})`);
 		this.titleControl.updateEditorCapabilities(editor);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeEditorCapabilities(editor=${editor})`);
 	}
 
 	private onDidChangeEditorSelection(): void {
+	consoleObservableLogger.debug('>>> Entering onDidChangeEditorSelection()');
 
 		// Forward to title control
 		this.titleControl.updateEditorSelections();
+		consoleObservableLogger.debug('<<< Exiting onDidChangeEditorSelection()');
 	}
 
 	private onDidVisibilityChange(visible: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering onDidVisibilityChange(visible=${visible})`);
 
 		// Forward to active editor pane
 		this.editorPane.setVisible(visible);
+		consoleObservableLogger.debug(`<<< Exiting onDidVisibilityChange(visible=${visible})`);
 	}
 
 	private onDidGainFocus(): void {
 		if (this.activeEditor) {
+		consoleObservableLogger.debug('>>> Entering onDidGainFocus()');
 
 			// We aggressively clear the transient state of editors
 			// as soon as the group gains focus. This is to ensure
@@ -909,6 +1003,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			// the user interacts with the editor.
 
 			this.model.setTransient(this.activeEditor, false);
+			consoleObservableLogger.debug('<<< Exiting onDidGainFocus()');
 		}
 	}
 
@@ -951,6 +1046,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	notifyIndexChanged(newIndex: number): void {
 		if (this._index !== newIndex) {
+			consoleObservableLogger.debug(`>>> Entering notifyIndexChanged(newIndex=${newIndex})`);
 			this._index = newIndex;
 			this.model.setIndex(newIndex);
 		}
@@ -958,6 +1054,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	notifyLabelChanged(newLabel: string): void {
 		if (this.groupsLabel !== newLabel) {
+			consoleObservableLogger.debug(`>>> Entering notifyLabelChanged(newLabel=${newLabel})`);
 			this.groupsLabel = newLabel;
 			this.model.setLabel(newLabel);
 		}
@@ -968,6 +1065,9 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Clear selection when group no longer active
 		if (!isActive && this.activeEditor && this.selectedEditors.length > 1) {
+			consoleObservableLogger.debug(`>>> Entering setActive(isActive=${isActive})`);
+			consoleObservableLogger.debug(`setActive(isActive=${isActive}): this.active → ${this.active}`);
+			consoleObservableLogger.debug(`<<< Exiting setActive(isActive=${isActive})`);
 			this.setSelection(this.activeEditor, []);
 		}
 
@@ -1031,30 +1131,42 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	isPinned(editorOrIndex: EditorInput | number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPinned(editorOrIndex=${editorOrIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting isPinned(editorOrIndex=${editorOrIndex})`);
 		return this.model.isPinned(editorOrIndex);
 	}
 
 	isSticky(editorOrIndex: EditorInput | number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSticky(editorOrIndex=${editorOrIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting isSticky(editorOrIndex=${editorOrIndex})`);
 		return this.model.isSticky(editorOrIndex);
 	}
 
 	isSelected(editor: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSelected(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isSelected(editor=${editor})`);
 		return this.model.isSelected(editor);
 	}
 
 	isTransient(editorOrIndex: EditorInput | number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isTransient(editorOrIndex=${editorOrIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting isTransient(editorOrIndex=${editorOrIndex})`);
 		return this.model.isTransient(editorOrIndex);
 	}
 
 	isActive(editor: EditorInput | IUntypedEditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isActive(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isActive(editor=${editor})`);
 		return this.model.isActive(editor);
 	}
 
 	async setSelection(activeSelectedEditor: EditorInput, inactiveSelectedEditors: EditorInput[]): Promise<void> {
 		if (!this.isActive(activeSelectedEditor)) {
+			consoleObservableLogger.debug(`>>> Entering setSelection(activeSelectedEditor=${activeSelectedEditor},inactiveSelectedEditors=${inactiveSelectedEditors})`);
 			// The active selected editor is not yet opened, so we go
 			// through `openEditor` to show it. We pass the inactive
 			// selection as internal options
+			consoleObservableLogger.debug(`<<< Exiting setSelection(activeSelectedEditor=${activeSelectedEditor},inactiveSelectedEditors=${inactiveSelectedEditors})`);
 			await this.openEditor(activeSelectedEditor, { activation: EditorActivation.ACTIVATE }, { inactiveSelection: inactiveSelectedEditors });
 		} else {
 			this.model.setSelection(activeSelectedEditor, inactiveSelectedEditors);
@@ -1062,23 +1174,29 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	contains(candidate: EditorInput | IUntypedEditorInput, options?: IMatchEditorOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(candidate=${candidate},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(candidate=${candidate},options=${options})`);
 		return this.model.contains(candidate, options);
 	}
 
 	getEditors(order: EditorsOrder, options?: { excludeSticky?: boolean }): EditorInput[] {
+		consoleObservableLogger.debug(`>>> Entering getEditors(order=${order},options=${options})`);
 		return this.model.getEditors(order, options);
 	}
 
 	findEditors(resource: URI, options?: IFindEditorOptions): EditorInput[] {
 		const canonicalResource = this.uriIdentityService.asCanonicalUri(resource);
 		return this.getEditors(options?.order ?? EditorsOrder.SEQUENTIAL).filter(editor => {
+		consoleObservableLogger.debug(`>>> Entering findEditors(resource=${resource},options=${options})`);
 			if (editor.resource && isEqual(editor.resource, canonicalResource)) {
+				consoleObservableLogger.debug(`<<< Exiting findEditors(resource=${resource},options=${options})`);
 				return true;
 			}
 
 			// Support side by side editor primary side if specified
 			if (options?.supportSideBySide === SideBySideEditor.PRIMARY || options?.supportSideBySide === SideBySideEditor.ANY) {
 				const primaryResource = EditorResourceAccessor.getCanonicalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY });
+				consoleObservableLogger.debug(`findEditors(resource=${resource},options=${options}): primaryResource → ${primaryResource}`);
 				if (primaryResource && isEqual(primaryResource, canonicalResource)) {
 					return true;
 				}
@@ -1087,6 +1205,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			// Support side by side editor secondary side if specified
 			if (options?.supportSideBySide === SideBySideEditor.SECONDARY || options?.supportSideBySide === SideBySideEditor.ANY) {
 				const secondaryResource = EditorResourceAccessor.getCanonicalUri(editor, { supportSideBySide: SideBySideEditor.SECONDARY });
+				consoleObservableLogger.debug(`findEditors(resource=${resource},options=${options}): secondaryResource → ${secondaryResource}`);
 				if (secondaryResource && isEqual(secondaryResource, canonicalResource)) {
 					return true;
 				}
@@ -1097,18 +1216,26 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	getEditorByIndex(index: number): EditorInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering getEditorByIndex(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorByIndex(index=${index})`);
 		return this.model.getEditorByIndex(index);
 	}
 
 	getIndexOfEditor(editor: EditorInput): number {
+		consoleObservableLogger.debug(`>>> Entering getIndexOfEditor(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting getIndexOfEditor(editor=${editor})`);
 		return this.model.indexOf(editor);
 	}
 
 	isFirst(editor: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFirst(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isFirst(editor=${editor})`);
 		return this.model.isFirst(editor);
 	}
 
 	isLast(editor: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLast(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting isLast(editor=${editor})`);
 		return this.model.isLast(editor);
 	}
 
@@ -1116,6 +1243,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Pass focus to editor panes
 		if (this.activeEditorPane) {
+			consoleObservableLogger.debug('>>> Entering focus()');
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			this.activeEditorPane.focus();
 		} else {
 			this.element.focus();
@@ -1127,31 +1256,41 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	pinEditor(candidate: EditorInput | undefined = this.activeEditor || undefined): void {
 		if (candidate && !this.model.isPinned(candidate)) {
+		consoleObservableLogger.debug(`>>> Entering pinEditor(candidate=${candidate})`);
 
 			// Update model
 			const editor = this.model.pin(candidate);
+			consoleObservableLogger.debug(`pinEditor(candidate=${candidate}): editor → ${editor}`);
 
 			// Forward to title control
 			if (editor) {
 				this.titleControl.pinEditor(editor);
+				consoleObservableLogger.debug(`<<< Exiting pinEditor(candidate=${candidate})`);
 			}
 		}
 	}
 
 	stickEditor(candidate: EditorInput | undefined = this.activeEditor || undefined): void {
+		consoleObservableLogger.debug(`>>> Entering stickEditor(candidate=${candidate})`);
 		this.doStickEditor(candidate, true);
+		consoleObservableLogger.debug(`<<< Exiting stickEditor(candidate=${candidate})`);
 	}
 
 	unstickEditor(candidate: EditorInput | undefined = this.activeEditor || undefined): void {
+		consoleObservableLogger.debug(`>>> Entering unstickEditor(candidate=${candidate})`);
 		this.doStickEditor(candidate, false);
+		consoleObservableLogger.debug(`<<< Exiting unstickEditor(candidate=${candidate})`);
 	}
 
 	private doStickEditor(candidate: EditorInput | undefined, sticky: boolean): void {
 		if (candidate && this.model.isSticky(candidate) !== sticky) {
+			consoleObservableLogger.debug(`>>> Entering doStickEditor(candidate=${candidate},sticky=${sticky})`);
 			const oldIndexOfEditor = this.getIndexOfEditor(candidate);
 
+			consoleObservableLogger.debug(`doStickEditor(candidate=${candidate},sticky=${sticky}): oldIndexOfEditor → ${oldIndexOfEditor}`);
 			// Update model
 			const editor = sticky ? this.model.stick(candidate) : this.model.unstick(candidate);
+			consoleObservableLogger.debug(`doStickEditor(candidate=${candidate},sticky=${sticky}): editor → ${editor}`);
 			if (!editor) {
 				return;
 			}
@@ -1159,6 +1298,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			// If the index of the editor changed, we need to forward this to
 			// title control and also make sure to emit this as an event
 			const newIndexOfEditor = this.getIndexOfEditor(editor);
+			consoleObservableLogger.debug(`doStickEditor(candidate=${candidate},sticky=${sticky}): newIndexOfEditor → ${newIndexOfEditor}`);
 			if (newIndexOfEditor !== oldIndexOfEditor) {
 				this.titleControl.moveEditor(editor, oldIndexOfEditor, newIndexOfEditor, true);
 			}
@@ -1168,6 +1308,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 				this.titleControl.stickEditor(editor);
 			} else {
 				this.titleControl.unstickEditor(editor);
+			consoleObservableLogger.debug(`<<< Exiting doStickEditor(candidate=${candidate},sticky=${sticky})`);
 			}
 		}
 	}
@@ -1177,6 +1318,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	//#region openEditor()
 
 	async openEditor(editor: EditorInput, options?: IEditorOptions, internalOptions?: IInternalEditorOpenOptions): Promise<IEditorPane | undefined> {
+		consoleObservableLogger.debug(`>>> Entering openEditor(editor=${editor},options=${options},internalOptions=${internalOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting openEditor(editor=${editor},options=${options},internalOptions=${internalOptions})`);
 		return this.doOpenEditor(editor, options, {
 			// Appply given internal open options
 			...internalOptions,
@@ -1193,6 +1336,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// should never open because they emit no events
 		// e.g. to indicate dirty changes.
 		if (!editor || editor.isDisposed()) {
+			consoleObservableLogger.debug(`>>> Entering doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions})`);
 			return;
 		}
 
@@ -1223,8 +1368,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			openEditorOptions.active = true;
 		}
 
+		consoleObservableLogger.debug(`doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions}): openEditorOptions.active → ${openEditorOptions.active}`);
 		let activateGroup = false;
+		consoleObservableLogger.debug(`doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions}): activateGroup → ${activateGroup}`);
 		let restoreGroup = false;
+		consoleObservableLogger.debug(`doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions}): restoreGroup → ${restoreGroup}`);
 
 		if (options?.activation === EditorActivation.ACTIVATE) {
 			// Respect option to force activate an editor group.
@@ -1250,6 +1398,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// ensures the right set of events are fired to the outside.
 		if (typeof openEditorOptions.index === 'number') {
 			const indexOfEditor = this.model.indexOf(editor);
+			consoleObservableLogger.debug(`doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions}): indexOfEditor → ${indexOfEditor}`);
 			if (indexOfEditor !== -1 && indexOfEditor !== openEditorOptions.index) {
 				this.doMoveEditorInsideGroup(editor, openEditorOptions);
 			}
@@ -1274,6 +1423,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Show editor
 		const showEditorResult = this.doShowEditor(openedEditor, { active: !!openEditorOptions.active, isNew }, options, internalOptions);
+		consoleObservableLogger.debug(`doOpenEditor(editor=${editor},options=${options},internalOptions=${internalOptions}): showEditorResult → ${showEditorResult}`);
 
 		// Finally make sure the group is active or restored as instructed
 		if (activateGroup) {
@@ -1339,10 +1489,14 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// should never open because they emit no events
 		// e.g. to indicate dirty changes.
 		const editorsToOpen = coalesce(editors).filter(({ editor }) => !editor.isDisposed());
+		consoleObservableLogger.debug(`openEditors(editors=${editors}): editorsToOpen → ${editorsToOpen}`);
 
 		// Use the first editor as active editor
 		const firstEditor = editorsToOpen.at(0);
+		consoleObservableLogger.debug(`openEditors(editors=${editors}): firstEditor → ${firstEditor}`);
 		if (!firstEditor) {
+			consoleObservableLogger.debug(`>>> Entering openEditors(editors=${editors})`);
+			consoleObservableLogger.debug(`<<< Exiting openEditors(editors=${editors})`);
 			return;
 		}
 
@@ -1357,7 +1511,9 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Open the other ones inactive
 		const inactiveEditors = editorsToOpen.slice(1);
+		consoleObservableLogger.debug(`openEditors(editors=${editors}): inactiveEditors → ${inactiveEditors}`);
 		const startingIndex = this.getIndexOfEditor(firstEditor.editor) + 1;
+		consoleObservableLogger.debug(`openEditors(editors=${editors}): startingIndex → ${startingIndex}`);
 		await Promises.settled(inactiveEditors.map(({ editor, options }, index) => {
 			return this.doOpenEditor(editor, {
 				...options,
@@ -1397,13 +1553,17 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		};
 
 		let moveFailed = false;
+		consoleObservableLogger.debug(`moveEditors(editors=${editors},target=${target}): moveFailed → ${moveFailed}`);
 
 		const movedEditors = new Set<EditorInput>();
+		consoleObservableLogger.debug(`moveEditors(editors=${editors},target=${target}): movedEditors → ${movedEditors}`);
 		for (const { editor, options } of editors) {
+			consoleObservableLogger.debug(`>>> Entering moveEditors(editors=${editors},target=${target})`);
 			if (this.moveEditor(editor, target, options, internalOptions)) {
 				movedEditors.add(editor);
 			} else {
 				moveFailed = true;
+			consoleObservableLogger.debug(`<<< Exiting moveEditors(editors=${editors},target=${target})`);
 			}
 		}
 
@@ -1421,7 +1581,9 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Move within same group
 		if (this === target) {
+			consoleObservableLogger.debug(`>>> Entering moveEditor(editor=${editor},target=${target},options=${options},internalOptions=${internalOptions})`);
 			this.doMoveEditorInsideGroup(editor, options);
+			consoleObservableLogger.debug(`<<< Exiting moveEditor(editor=${editor},target=${target},options=${options},internalOptions=${internalOptions})`);
 			return true;
 		}
 
@@ -1434,6 +1596,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	private doMoveEditorInsideGroup(candidate: EditorInput, options?: IEditorOpenOptions): void {
 		const moveToIndex = options ? options.index : undefined;
 		if (typeof moveToIndex !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering doMoveEditorInsideGroup(candidate=${candidate},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doMoveEditorInsideGroup(candidate=${candidate},options=${options})`);
 			return; // do nothing if we move into same group without index
 		}
 
@@ -1441,7 +1605,9 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// the model. It is possible that the editor was already opened and we
 		// want to ensure that we use the existing instance in that case.
 		const currentIndex = this.model.indexOf(candidate);
+		consoleObservableLogger.debug(`doMoveEditorInsideGroup(candidate=${candidate},options=${options}): currentIndex → ${currentIndex}`);
 		const editor = this.model.getEditorByIndex(currentIndex);
+		consoleObservableLogger.debug(`doMoveEditorInsideGroup(candidate=${candidate},options=${options}): editor → ${editor}`);
 		if (!editor) {
 			return;
 		}
@@ -1473,11 +1639,14 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Validate that we can move
 		if (!keepCopy || editor.hasCapability(EditorInputCapabilities.Singleton) /* singleton editors will always move */) {
+			consoleObservableLogger.debug(`>>> Entering doMoveOrCopyEditorAcrossGroups(editor=${editor},target=${target},openOptions=${openOptions},internalOptions=${internalOptions})`);
 			const canMoveVeto = editor.canMove(this.id, target.id);
 			if (typeof canMoveVeto === 'string') {
+				consoleObservableLogger.debug(`doMoveOrCopyEditorAcrossGroups(editor=${editor},target=${target},openOptions=${openOptions},internalOptions=${internalOptions}): canMoveVeto → ${canMoveVeto}`);
 				this.dialogService.error(canMoveVeto, localize('moveErrorDetails', "Try saving or reverting the editor first and then try again."));
 
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting doMoveOrCopyEditorAcrossGroups(editor=${editor},target=${target},openOptions=${openOptions},internalOptions=${internalOptions})`);
 			}
 		}
 
@@ -1526,6 +1695,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		};
 
 		for (const { editor, options } of editors) {
+			consoleObservableLogger.debug(`>>> Entering copyEditors(editors=${editors},target=${target})`);
 			this.copyEditor(editor, target, options, internalOptions);
 		}
 
@@ -1534,6 +1704,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		if (internalOptions.skipTitleUpdate) {
 			const copiedEditors = editors.map(({ editor }) => editor);
 			target.titleControl.openEditors(copiedEditors);
+			consoleObservableLogger.debug(`copyEditors(editors=${editors},target=${target}): copiedEditors → ${copiedEditors}`);
 		}
 	}
 
@@ -1542,6 +1713,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// Move within same group because we do not support to show the same editor
 		// multiple times in the same group
 		if (this === target) {
+			consoleObservableLogger.debug(`>>> Entering copyEditor(editor=${editor},target=${target},options=${options},internalOptions=${internalOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting copyEditor(editor=${editor},target=${target},options=${options},internalOptions=${internalOptions})`);
 			this.doMoveEditorInsideGroup(editor, options);
 		}
 
@@ -1556,11 +1729,15 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	//#region closeEditor()
 
 	async closeEditor(editor: EditorInput | undefined = this.activeEditor || undefined, options?: ICloseEditorOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering closeEditor(editor=${editor},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting closeEditor(editor=${editor},options=${options})`);
 		return this.doCloseEditorWithConfirmationHandling(editor, options);
 	}
 
 	private async doCloseEditorWithConfirmationHandling(editor: EditorInput | undefined = this.activeEditor || undefined, options?: ICloseEditorOptions, internalOptions?: IInternalEditorCloseOptions): Promise<boolean> {
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering doCloseEditorWithConfirmationHandling(editor=${editor},options=${options},internalOptions=${internalOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting doCloseEditorWithConfirmationHandling(editor=${editor},options=${options},internalOptions=${internalOptions})`);
 			return false;
 		}
 
@@ -1570,6 +1747,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Check for confirmation and veto
 		const veto = await this.handleCloseConfirmation([editor]);
+		consoleObservableLogger.debug(`doCloseEditorWithConfirmationHandling(editor=${editor},options=${options},internalOptions=${internalOptions}): veto → ${veto}`);
 		if (veto) {
 			return false;
 		}
@@ -1584,6 +1762,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Forward to title control unless skipped via internal options
 		if (!internalOptions?.skipTitleUpdate) {
+			consoleObservableLogger.debug(`>>> Entering doCloseEditor(editor=${editor},preserveFocus=${preserveFocus},internalOptions=${internalOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting doCloseEditor(editor=${editor},preserveFocus=${preserveFocus},internalOptions=${internalOptions})`);
 			this.titleControl.beforeCloseEditor(editor);
 		}
 
@@ -1606,6 +1786,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	private doCloseActiveEditor(preserveFocus = (this.groupsView.activeGroup !== this), internalOptions?: IInternalEditorCloseOptions): void {
 		const editorToClose = this.activeEditor;
 		const restoreFocus = !preserveFocus && this.shouldRestoreFocus(this.element);
+		consoleObservableLogger.debug(`doCloseActiveEditor(preserveFocus=${preserveFocus},internalOptions=${internalOptions}): restoreFocus → ${restoreFocus}`);
 
 		// Optimization: if we are about to close the last editor in this group and settings
 		// are configured to close the group since it will be empty, we first set the last
@@ -1616,14 +1797,17 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// group gets active.
 		const closeEmptyGroup = this.groupsView.partOptions.closeEmptyGroups;
 		if (closeEmptyGroup && this.active && this.count === 1) {
+			consoleObservableLogger.debug(`>>> Entering doCloseActiveEditor(preserveFocus=${preserveFocus},internalOptions=${internalOptions})`);
 			const mostRecentlyActiveGroups = this.groupsView.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE);
 			const nextActiveGroup = mostRecentlyActiveGroups[1]; // [0] will be the current one, so take [1]
+			consoleObservableLogger.debug(`doCloseActiveEditor(preserveFocus=${preserveFocus},internalOptions=${internalOptions}): mostRecentlyActiveGroups → ${mostRecentlyActiveGroups}`);
 			if (nextActiveGroup) {
 				if (restoreFocus) {
 					nextActiveGroup.focus();
 				} else {
 					this.groupsView.activateGroup(nextActiveGroup, true);
 				}
+			consoleObservableLogger.debug(`<<< Exiting doCloseActiveEditor(preserveFocus=${preserveFocus},internalOptions=${internalOptions})`);
 			}
 		}
 
@@ -1691,6 +1875,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	private shouldRestoreFocus(target: Element): boolean {
 		const activeElement = getActiveElement();
 		if (activeElement === target.ownerDocument.body) {
+			consoleObservableLogger.debug(`>>> Entering shouldRestoreFocus(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRestoreFocus(target=${target})`);
 			return true; // always restore focus if nothing is focused currently
 		}
 
@@ -1699,9 +1885,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	private doCloseInactiveEditor(editor: EditorInput, internalOptions?: IInternalEditorCloseOptions): void {
+	consoleObservableLogger.debug(`>>> Entering doCloseInactiveEditor(editor=${editor},internalOptions=${internalOptions})`);
 
 		// Update model
 		this.model.closeEditor(editor, internalOptions?.context);
+		consoleObservableLogger.debug(`<<< Exiting doCloseInactiveEditor(editor=${editor},internalOptions=${internalOptions})`);
 	}
 
 	private async handleCloseConfirmation(editors: EditorInput[]): Promise<boolean /* veto */> {
@@ -1884,10 +2072,12 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	private shouldConfirmClose(editor: EditorInput): boolean {
 		if (editor.closeHandler) {
+			consoleObservableLogger.debug(`>>> Entering shouldConfirmClose(editor=${editor})`);
 			try {
 				return editor.closeHandler.showConfirm(); // custom handling of confirmation on close
 			} catch (error) {
 				this.logService.error(error);
+			consoleObservableLogger.debug(`<<< Exiting shouldConfirmClose(editor=${editor})`);
 			}
 		}
 
@@ -1900,16 +2090,20 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	async closeEditors(args: EditorInput[] | ICloseEditorsFilter, options?: ICloseEditorOptions): Promise<boolean> {
 		if (this.isEmpty) {
+			consoleObservableLogger.debug(`>>> Entering closeEditors(args=${args},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting closeEditors(args=${args},options=${options})`);
 			return true;
 		}
 
 		const editors = this.doGetEditorsToClose(args).filter(editor => options?.force || !editor.hasCapability(EditorInputCapabilities.CannotClose));
+		consoleObservableLogger.debug(`closeEditors(args=${args},options=${options}): editors → ${editors}`);
 		if (!editors.length) {
 			return true;
 		}
 
 		// Check for confirmation and veto
 		const veto = await this.handleCloseConfirmation(editors.slice(0));
+		consoleObservableLogger.debug(`closeEditors(args=${args},options=${options}): veto → ${veto}`);
 		if (veto) {
 			return false;
 		}
@@ -1922,13 +2116,17 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	private doGetEditorsToClose(args: EditorInput[] | ICloseEditorsFilter): EditorInput[] {
 		if (Array.isArray(args)) {
+			consoleObservableLogger.debug(`>>> Entering doGetEditorsToClose(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting doGetEditorsToClose(args=${args})`);
 			return args;
 		}
 
 		const filter = args;
 		const hasDirection = typeof filter.direction === 'number';
+		consoleObservableLogger.debug(`doGetEditorsToClose(args=${args}): hasDirection → ${hasDirection}`);
 
 		let editorsToClose = this.model.getEditors(hasDirection ? EditorsOrder.SEQUENTIAL : EditorsOrder.MOST_RECENTLY_ACTIVE, filter); // in MRU order only if direction is not specified
+		consoleObservableLogger.debug(`doGetEditorsToClose(args=${args}): editorsToClose → ${editorsToClose}`);
 
 		// Filter: saved or saving only
 		if (filter.savedOnly) {
@@ -1954,11 +2152,14 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Close all inactive editors first
 		let closeActiveEditor = false;
+		consoleObservableLogger.debug(`doCloseEditors(editors=${editors},options=${options}): closeActiveEditor → ${closeActiveEditor}`);
 		for (const editor of editors) {
+			consoleObservableLogger.debug(`>>> Entering doCloseEditors(editors=${editors},options=${options})`);
 			if (!this.isActive(editor)) {
 				this.doCloseInactiveEditor(editor);
 			} else {
 				closeActiveEditor = true;
+			consoleObservableLogger.debug(`<<< Exiting doCloseEditors(editors=${editors},options=${options})`);
 			}
 		}
 
@@ -1981,6 +2182,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	closeAllEditors(options?: ICloseAllEditorsOptions): Promise<boolean>;
 	closeAllEditors(options?: ICloseAllEditorsOptions): boolean | Promise<boolean> {
 		if (this.isEmpty) {
+		consoleObservableLogger.debug(`>>> Entering closeAllEditors(options=${options})`);
 
 			// If the group is empty and the request is to close all editors, we still close
 			// the editor group is the related setting to close empty groups is enabled for
@@ -2000,6 +2202,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Otherwise go through potential confirmation "async"
 		const editors = this.model.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE, options).filter(editor => options?.force || !editor.hasCapability(EditorInputCapabilities.CannotClose));
+		consoleObservableLogger.debug(`closeAllEditors(options=${options}): editors → ${editors}`);
 		if (!editors.length) {
 			return true;
 		}
@@ -2010,13 +2213,17 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			}
 
 			this.doCloseAllEditors(options);
+		consoleObservableLogger.debug(`<<< Exiting closeAllEditors(options=${options})`);
 			return true;
 		});
 	}
 
 	private doCloseAllEditors(options?: ICloseAllEditorsOptions): void {
 		let editors = this.model.getEditors(EditorsOrder.SEQUENTIAL, options).filter(editor => options?.force || !editor.hasCapability(EditorInputCapabilities.CannotClose));
+		consoleObservableLogger.debug(`doCloseAllEditors(options=${options}): editors → ${editors}`);
 		if (options?.excludeConfirming) {
+			consoleObservableLogger.debug(`>>> Entering doCloseAllEditors(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doCloseAllEditors(options=${options})`);
 			editors = editors.filter(editor => !this.shouldConfirmClose(editor));
 		}
 
@@ -2051,9 +2258,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		let activeReplacement: EditorReplacement | undefined;
 		const inactiveReplacements: EditorReplacement[] = [];
 		for (let { editor, replacement, forceReplaceDirty, options } of editors) {
+			consoleObservableLogger.debug(`>>> Entering replaceEditors(editors=${editors})`);
 			const index = this.getIndexOfEditor(editor);
 			if (index >= 0) {
 				const isActiveEditor = this.isActive(editor);
+				consoleObservableLogger.debug(`replaceEditors(editors=${editors}): isActiveEditor → ${isActiveEditor}`);
 
 				// make sure we respect the index of the editor to replace
 				if (options) {
@@ -2071,6 +2280,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 				} else {
 					inactiveReplacements.push(editorToReplace);
 				}
+			consoleObservableLogger.debug(`<<< Exiting replaceEditors(editors=${editors})`);
 			}
 		}
 
@@ -2083,6 +2293,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			// Close replaced inactive editor unless they match
 			if (!editor.matches(replacement)) {
 				let closed = false;
+				consoleObservableLogger.debug(`replaceEditors(editors=${editors}): closed → ${closed}`);
 				if (forceReplaceDirty) {
 					this.doCloseEditor(editor, true, { context: EditorCloseContext.REPLACE });
 					closed = true;
@@ -2101,6 +2312,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 			// Open replacement as active editor
 			const openEditorResult = this.doOpenEditor(activeReplacement.replacement, activeReplacement.options);
+			consoleObservableLogger.debug(`replaceEditors(editors=${editors}): openEditorResult → ${openEditorResult}`);
 
 			// Close replaced active editor unless they match
 			if (!activeReplacement.editor.matches(activeReplacement.replacement)) {
@@ -2124,7 +2336,9 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	}
 
 	lock(locked: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering lock(locked=${locked})`);
 		this.model.lock(locked);
+		consoleObservableLogger.debug(`<<< Exiting lock(locked=${locked})`);
 	}
 
 	//#endregion
@@ -2138,8 +2352,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// Editor actions require the editor control to be there, so we retrieve it via service
 		const activeEditorPane = this.activeEditorPane;
 		if (activeEditorPane instanceof EditorPane) {
+			consoleObservableLogger.debug(`>>> Entering createEditorActions(disposables=${disposables},menuId=${menuId})`);
 			const editorScopedContextKeyService = activeEditorPane.scopedContextKeyService ?? this.scopedContextKeyService;
 			const editorTitleMenu = disposables.add(this.menuService.createMenu(menuId, editorScopedContextKeyService, { emitEventsForSubmenuChanges: true, eventDebounceDelay: 0 }));
+			consoleObservableLogger.debug(`createEditorActions(disposables=${disposables},menuId=${menuId}): editorScopedContextKeyService → ${editorScopedContextKeyService}`);
+			consoleObservableLogger.debug(`createEditorActions(disposables=${disposables},menuId=${menuId}): editorTitleMenu → ${editorTitleMenu}`);
 			onDidChange = editorTitleMenu.onDidChange;
 
 			const shouldInlineGroup = (action: SubmenuAction, group: string) => group === 'navigation' && action.actions.length <= 1;
@@ -2156,19 +2373,24 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 			// built per group so it reflects that group's active editor.
 			if (menuId === MenuId.EditorTitle) {
 				const available = getAvailableEditorTypes(this.activeEditor, this.editorResolverService);
+				consoleObservableLogger.debug(`createEditorActions(disposables=${disposables},menuId=${menuId}): available → ${available}`);
 				if (available) {
 					const editorTypeActions = createEditorTypeActions(available, this.editorResolverService, this.commandService, this.editorService);
+					consoleObservableLogger.debug(`createEditorActions(disposables=${disposables},menuId=${menuId}): editorTypeActions → ${editorTypeActions}`);
 					const reopenWithSubmenu = new SubmenuAction('editor.reopenWith', localize('reopenWith', "Reopen Editor With"), editorTypeActions);
+					consoleObservableLogger.debug(`createEditorActions(disposables=${disposables},menuId=${menuId}): reopenWithSubmenu → ${reopenWithSubmenu}`);
 					if (actions.secondary.length) {
 						actions.secondary.push(new Separator());
 					}
 					actions.secondary.push(reopenWithSubmenu);
 				}
+			consoleObservableLogger.debug(`<<< Exiting createEditorActions(disposables=${disposables},menuId=${menuId})`);
 			}
 		} else {
 			// If there is no active pane in the group (it's the last group and it's empty)
 			// Trigger the change event when the active editor changes
 			const onDidChangeEmitter = disposables.add(new Emitter<void>());
+			consoleObservableLogger.debug(`createEditorActions(disposables=${disposables},menuId=${menuId}): onDidChangeEmitter → ${onDidChangeEmitter}`);
 			onDidChange = onDidChangeEmitter.event;
 			disposables.add(this.onDidActiveEditorChange(() => onDidChangeEmitter.fire()));
 		}
@@ -2185,6 +2407,8 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Container
 		if (isEmpty) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
+			consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			this.element.style.backgroundColor = this.getColor(EDITOR_GROUP_EMPTY_BACKGROUND) || '';
 		} else {
 			this.element.style.backgroundColor = '';
@@ -2192,6 +2416,7 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 		// Title control
 		const borderColor = this.getColor(EDITOR_GROUP_HEADER_BORDER) || this.getColor(contrastBorder);
+		consoleObservableLogger.debug(`updateStyles(): borderColor → ${borderColor}`);
 		if (!isEmpty && borderColor) {
 			this.titleContainer.classList.add('title-border-bottom');
 			this.titleContainer.style.setProperty('--title-border-bottom-color', borderColor);
@@ -2230,9 +2455,11 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	readonly onDidChange = this._onDidChange.event;
 
 	layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		this.lastLayout = { width, height, top, left };
 		this.element.classList.toggle('max-height-478px', height <= 478);
 
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): this.lastLayout → ${this.lastLayout}`);
 		// Keep title content full-width while the editor pane follows the content inset.
 		const titleControlSize = this.titleControl.layout({
 			container: new Dimension(width, height),
@@ -2245,10 +2472,13 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 		// The editor pane is inset on the right by `_contentRightInset` so a docked
 		// panel can sit beside it under the full-width title (0 = fill the group).
 		const contentWidth = Math.max(0, width - this._contentRightInset);
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): contentWidth → ${contentWidth}`);
 		const editorHeight = Math.max(0, height - titleControlSize.height);
+		consoleObservableLogger.debug(`layout(width=${width},height=${height},top=${top},left=${left}): editorHeight → ${editorHeight}`);
 		this.editorContainer.style.width = `${contentWidth}px`;
 		this.editorContainer.style.height = `${editorHeight}px`;
 		this.editorPane.layout({ width: contentWidth, height: editorHeight, top: top + titleControlSize.height, left });
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	/**
@@ -2257,7 +2487,9 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 	 */
 	setContentRightInset(inset: number): void {
 		const next = Math.max(0, Math.round(inset));
+		consoleObservableLogger.debug(`setContentRightInset(inset=${inset}): next → ${next}`);
 		if (next === this._contentRightInset) {
+			consoleObservableLogger.debug(`>>> Entering setContentRightInset(inset=${inset})`);
 			return;
 		}
 		this._contentRightInset = next;
@@ -2266,28 +2498,37 @@ export class EditorGroupView extends Themable implements IEditorGroupView {
 
 	relayout(): void {
 		if (this.lastLayout) {
+			consoleObservableLogger.debug('>>> Entering relayout()');
 			const { width, height, top, left } = this.lastLayout;
 			this.layout(width, height, top, left);
 			this._onDidRelayout.fire();
+			consoleObservableLogger.debug('<<< Exiting relayout()');
 		}
 	}
 
 	setBoundarySashes(sashes: IBoundarySashes): void {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(sashes=${sashes})`);
 		this.editorPane.setBoundarySashes(sashes);
+		consoleObservableLogger.debug(`<<< Exiting setBoundarySashes(sashes=${sashes})`);
 	}
 
 	toJSON(): ISerializedEditorGroupModel {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return this.model.serialize();
 	}
 
 	//#endregion
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposed = true;
 
 		this._onWillDispose.fire();
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

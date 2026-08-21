@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,12 +28,15 @@ class RemoteAgentHostTerminalContribution extends Disposable {
 
 	private _reconcileRemote(): void {
 		const connectedAddresses = new Set<string>();
+		consoleObservableLogger.debug(`_reconcileRemote(): connectedAddresses → ${connectedAddresses}`);
 
 		for (const info of this._remoteAgentHostService.connections) {
+			consoleObservableLogger.debug('>>> Entering _reconcileRemote()');
 			if (!RemoteAgentHostConnectionStatus.isConnected(info.status)) {
 				continue;
 			}
 			const connection = this._remoteAgentHostService.getConnection(info.address);
+			consoleObservableLogger.debug(`_reconcileRemote(): connection → ${connection}`);
 			if (!connection) {
 				continue;
 			}
@@ -43,6 +47,7 @@ class RemoteAgentHostTerminalContribution extends Disposable {
 					address: info.address,
 					getConnection: () => connection,
 				}));
+			consoleObservableLogger.debug('<<< Exiting _reconcileRemote()');
 			}
 		}
 

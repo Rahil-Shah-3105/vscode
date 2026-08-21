@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,8 @@ const VOICE_SHOW_TRANSCRIPT_SETTING = 'agents.voice.showTranscript';
  * context menu. Opens the picker shared by both features.
  */
 function createSelectMicrophoneAction(commandService: ICommandService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createSelectMicrophoneAction(commandService=${commandService})`);
+	consoleObservableLogger.debug(`<<< Exiting createSelectMicrophoneAction(commandService=${commandService})`);
 	return toAction({
 		id: SELECT_MICROPHONE_COMMAND,
 		label: localize('mic.selectMicrophone', "Select Microphone"),
@@ -57,6 +60,8 @@ function createSelectMicrophoneAction(commandService: ICommandService): IAction 
  * affordance disappears, then turns off the feature setting.
  */
 function createDisableDictationAction(commandService: ICommandService, configurationService: IConfigurationService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createDisableDictationAction(commandService=${commandService},configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting createDisableDictationAction(commandService=${commandService},configurationService=${configurationService})`);
 	return toAction({
 		id: 'chat.dictation.disable',
 		label: localize('dictation.disable', "Disable"),
@@ -68,6 +73,8 @@ function createDisableDictationAction(commandService: ICommandService, configura
 }
 
 function createShowDictationOnboardingAction(commandService: ICommandService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createShowDictationOnboardingAction(commandService=${commandService})`);
+	consoleObservableLogger.debug(`<<< Exiting createShowDictationOnboardingAction(commandService=${commandService})`);
 	return toAction({
 		id: SHOW_DICTATION_ONBOARDING_COMMAND,
 		label: localize('dictation.showIntroduction', "Show Introduction"),
@@ -82,7 +89,9 @@ function createShowDictationOnboardingAction(commandService: ICommandService): I
  * Cmd/Ctrl+I shortcut, and the button can be restored from Settings.
  */
 function createToggleButtonAction(configurationService: IConfigurationService, settingId: DictationSettingId.ShowButton | AgentsVoiceSettingId.ShowButton, id: string, label: string): IAction {
+	consoleObservableLogger.debug(`>>> Entering createToggleButtonAction(configurationService=${configurationService},settingId=${settingId},id=${id},label=${label})`);
 	const shown = configurationService.getValue<boolean>(settingId) !== false;
+	consoleObservableLogger.debug(`<<< Exiting createToggleButtonAction(configurationService=${configurationService},settingId=${settingId},id=${id},label=${label})`);
 	return toAction({
 		id,
 		label,
@@ -97,6 +106,8 @@ function createToggleButtonAction(configurationService: IConfigurationService, s
  * affordance disappears, then turns off the feature setting.
  */
 function createDisableVoiceModeAction(commandService: ICommandService, configurationService: IConfigurationService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createDisableVoiceModeAction(commandService=${commandService},configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting createDisableVoiceModeAction(commandService=${commandService},configurationService=${configurationService})`);
 	return toAction({
 		id: 'chat.voiceMode.disable',
 		label: localize('voiceMode.disable', "Disable"),
@@ -112,6 +123,8 @@ function createDisableVoiceModeAction(commandService: ICommandService, configura
  * disabling are grouped separately from configuration and onboarding.
  */
 export function getDictationContextMenuActions(commandService: ICommandService, configurationService: IConfigurationService, keybindingService: IKeybindingService, keybindingCommandId: string): IAction[] {
+	consoleObservableLogger.debug(`>>> Entering getDictationContextMenuActions(commandService=${commandService},configurationService=${configurationService},keybindingService=${keybindingService},keybindingCommandId=${keybindingCommandId})`);
+	consoleObservableLogger.debug(`<<< Exiting getDictationContextMenuActions(commandService=${commandService},configurationService=${configurationService},keybindingService=${keybindingService},keybindingCommandId=${keybindingCommandId})`);
 	return Separator.join(
 		[
 			createConfigureKeybindingAction(commandService, keybindingService, keybindingCommandId),
@@ -132,6 +145,8 @@ export function getDictationContextMenuActions(commandService: ICommandService, 
  * that used to live behind the toolbar gear button.
  */
 function createVoiceModeSettingsAction(commandService: ICommandService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createVoiceModeSettingsAction(commandService=${commandService})`);
+	consoleObservableLogger.debug(`<<< Exiting createVoiceModeSettingsAction(commandService=${commandService})`);
 	return toAction({
 		id: VOICE_OPEN_SETTINGS_COMMAND,
 		label: localize('voiceMode.openSettings', "Open Settings"),
@@ -140,6 +155,8 @@ function createVoiceModeSettingsAction(commandService: ICommandService): IAction
 }
 
 function createDictationSettingsAction(commandService: ICommandService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createDictationSettingsAction(commandService=${commandService})`);
+	consoleObservableLogger.debug(`<<< Exiting createDictationSettingsAction(commandService=${commandService})`);
 	return toAction({
 		id: 'chat.dictation.openSettings',
 		label: localize('dictation.openSettings', "Open Settings"),
@@ -148,6 +165,8 @@ function createDictationSettingsAction(commandService: ICommandService): IAction
 }
 
 function createShowVoiceModeOnboardingAction(commandService: ICommandService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createShowVoiceModeOnboardingAction(commandService=${commandService})`);
+	consoleObservableLogger.debug(`<<< Exiting createShowVoiceModeOnboardingAction(commandService=${commandService})`);
 	return toAction({
 		id: SHOW_VOICE_MODE_ONBOARDING_COMMAND,
 		label: localize('voiceMode.showIntroduction', "Show Introduction"),
@@ -156,6 +175,8 @@ function createShowVoiceModeOnboardingAction(commandService: ICommandService): I
 }
 
 function createConfigureInstructionsAction(commandService: ICommandService, commandId: string, label: string): IAction {
+	consoleObservableLogger.debug(`>>> Entering createConfigureInstructionsAction(commandService=${commandService},commandId=${commandId},label=${label})`);
+	consoleObservableLogger.debug(`<<< Exiting createConfigureInstructionsAction(commandService=${commandService},commandId=${commandId},label=${label})`);
 	return toAction({
 		id: commandId,
 		label,
@@ -169,7 +190,9 @@ function createConfigureInstructionsAction(commandService: ICommandService, comm
  * which also serves as the user's default preference.
  */
 function createToggleTranscriptAction(configurationService: IConfigurationService): IAction {
+	consoleObservableLogger.debug(`>>> Entering createToggleTranscriptAction(configurationService=${configurationService})`);
 	const shown = configurationService.getValue<boolean>(VOICE_SHOW_TRANSCRIPT_SETTING) === true;
+	consoleObservableLogger.debug(`<<< Exiting createToggleTranscriptAction(configurationService=${configurationService})`);
 	return toAction({
 		id: 'chat.voiceMode.toggleTranscript',
 		label: localize('voiceMode.showTranscript', "Show Transcript"),
@@ -183,6 +206,8 @@ function createToggleTranscriptAction(configurationService: IConfigurationServic
  * disabling are grouped separately from configuration and onboarding.
  */
 export function getVoiceModeContextMenuActions(commandService: ICommandService, configurationService: IConfigurationService, keybindingService: IKeybindingService, keybindingCommandId: string): IAction[] {
+	consoleObservableLogger.debug(`>>> Entering getVoiceModeContextMenuActions(commandService=${commandService},configurationService=${configurationService},keybindingService=${keybindingService},keybindingCommandId=${keybindingCommandId})`);
+	consoleObservableLogger.debug(`<<< Exiting getVoiceModeContextMenuActions(commandService=${commandService},configurationService=${configurationService},keybindingService=${keybindingService},keybindingCommandId=${keybindingCommandId})`);
 	return Separator.join(
 		[
 			createConfigureKeybindingAction(commandService, keybindingService, keybindingCommandId),

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,13 +61,17 @@ export class WorktreeCreatedTaskDispatcher extends Disposable implements IWorkbe
 
 	private _onDidRemoveSessions(removed: readonly ISession[]): void {
 		for (const session of removed) {
+			consoleObservableLogger.debug(`>>> Entering _onDidRemoveSessions(removed=${removed})`);
 			this._sessionDisposables.deleteAndDispose(session.sessionId);
+			consoleObservableLogger.debug(`<<< Exiting _onDidRemoveSessions(removed=${removed})`);
 		}
 	}
 
 	private _trackSession(session: ISession): void {
 		if (session.capabilities.get().runsWorktreeCreatedTasks) {
+			consoleObservableLogger.debug(`>>> Entering _trackSession(session=${session})`);
 			// The session's runtime already runs these tasks itself.
+			consoleObservableLogger.debug(`<<< Exiting _trackSession(session=${session})`);
 			return;
 		}
 		if (this._sessionDisposables.get(session.sessionId)) {
@@ -74,9 +79,11 @@ export class WorktreeCreatedTaskDispatcher extends Disposable implements IWorkbe
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_trackSession(session=${session}): store → ${store}`);
 		this._sessionDisposables.set(session.sessionId, store);
 
 		const taskHandles = store.add(new DisposableStore());
+		consoleObservableLogger.debug(`_trackSession(session=${session}): taskHandles → ${taskHandles}`);
 
 		registerAutorunSelfDisposable(store, reader => {
 			if (session.loading.read(reader)) {
@@ -101,7 +108,10 @@ export class WorktreeCreatedTaskDispatcher extends Disposable implements IWorkbe
 
 	private async _dispatchWorktreeCreatedTasks(session: ISession, taskHandles: DisposableStore): Promise<void> {
 		if (isAgentHostProviderId(session.providerId) && !this._configurationService.getValue<boolean>(AGENT_HOST_RUN_WORKTREE_CREATED_TASKS_SETTING)) {
+			consoleObservableLogger.debug(`>>> Entering _dispatchWorktreeCreatedTasks(session=${session},taskHandles=${taskHandles})`);
 			this._logService.trace(`${LOG_PREFIX} Skipping worktreeCreated tasks for agent host session '${session.sessionId}' — '${AGENT_HOST_RUN_WORKTREE_CREATED_TASKS_SETTING}' is disabled.`);
+			consoleObservableLogger.error(`Exception in _dispatchWorktreeCreatedTasks(session=${session},taskHandles=${taskHandles}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _dispatchWorktreeCreatedTasks(session=${session},taskHandles=${taskHandles})`);
 			return;
 		}
 
@@ -109,6 +119,7 @@ export class WorktreeCreatedTaskDispatcher extends Disposable implements IWorkbe
 		try {
 			tasks = await this._sessionsTasksService.getSessionTasksOnce(session);
 		} catch (err) {
+			consoleObservableLogger.debug(`_dispatchWorktreeCreatedTasks(session=${session},taskHandles=${taskHandles}): tasks → ${tasks}`);
 			this._logService.warn(`${LOG_PREFIX} Failed to read tasks for session '${session.sessionId}': ${err}`);
 			return;
 		}
@@ -120,6 +131,7 @@ export class WorktreeCreatedTaskDispatcher extends Disposable implements IWorkbe
 			this._logService.trace(`${LOG_PREFIX} Running worktreeCreated task '${task.label}' for session '${session.sessionId}'`);
 			try {
 				const handle = await this._sessionsTasksService.runTask(task, session);
+				consoleObservableLogger.debug(`_dispatchWorktreeCreatedTasks(session=${session},taskHandles=${taskHandles}): handle → ${handle}`);
 				if (handle) {
 					if (session.isArchived.get()) {
 						handle.dispose();

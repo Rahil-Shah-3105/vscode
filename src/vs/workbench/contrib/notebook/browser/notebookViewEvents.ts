@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,7 +51,9 @@ export class NotebookLayoutChangedEvent {
 	public readonly type = NotebookViewEventType.LayoutChanged;
 
 	constructor(readonly source: NotebookLayoutChangeEvent, readonly value: NotebookLayoutInfo) {
+	consoleObservableLogger.debug(`>>> Entering constructor(NotebookLayoutChangeEvent=${NotebookLayoutChangeEvent},NotebookLayoutInfo=${NotebookLayoutInfo})`);
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(NotebookDocumentMetadata=${NotebookDocumentMetadata})`);
 	}
 }
 

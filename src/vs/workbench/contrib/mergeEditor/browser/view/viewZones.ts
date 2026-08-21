@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class ViewZoneComputer {
 		private readonly input2Editor: ICodeEditor,
 		private readonly resultEditor: ICodeEditor,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(input1Editor=${input1Editor},input2Editor=${input2Editor},resultEditor=${resultEditor})`);
 		this.conflictActionsFactoryInput1 = new ConflictActionsFactory(this.input1Editor);
 		this.conflictActionsFactoryInput2 = new ConflictActionsFactory(this.input2Editor);
 		this.conflictActionsFactoryResult = new ConflictActionsFactory(this.resultEditor);
@@ -45,6 +47,7 @@ export class ViewZoneComputer {
 		let input2LinesAdded = 0;
 		let baseLinesAdded = 0;
 		let resultLinesAdded = 0;
+		consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): resultLinesAdded → ${resultLinesAdded}`);
 
 		const input1ViewZones: MergeEditorViewZone[] = [];
 		const input2ViewZones: MergeEditorViewZone[] = [];
@@ -66,14 +69,17 @@ export class ViewZoneComputer {
 					)
 		);
 
+		consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): resultDiffs → ${resultDiffs}`);
 		const shouldShowCodeLenses = options.codeLensesVisible;
 		const showNonConflictingChanges = options.showNonConflictingChanges;
 
 		let lastModifiedBaseRange: ModifiedBaseRange | undefined = undefined;
 		let lastBaseResultDiff: DetailedLineRangeMapping | undefined = undefined;
 		for (const m of baseRangeWithStoreAndTouchingDiffs) {
+			consoleObservableLogger.debug(`>>> Entering computeViewZones(reader=${reader},viewModel=${viewModel},options=${options})`);
 			if (shouldShowCodeLenses && m.left && (m.left.isConflicting || showNonConflictingChanges || !model.isHandled(m.left).read(reader))) {
 				const actions = new ActionsSource(viewModel, m.left);
+				consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): actions → ${actions}`);
 				if (options.shouldAlignResult || !actions.inputIsEmpty.read(reader)) {
 					input1ViewZones.push(new CommandViewZone(this.conflictActionsFactoryInput1, m.left.input1Range.startLineNumber - 1, actions.itemsInput1));
 					input2ViewZones.push(new CommandViewZone(this.conflictActionsFactoryInput2, m.left.input2Range.startLineNumber - 1, actions.itemsInput2));
@@ -82,11 +88,13 @@ export class ViewZoneComputer {
 					}
 				}
 				const afterLineNumber = m.left.baseRange.startLineNumber + (lastBaseResultDiff?.resultingDeltaFromOriginalToModified ?? 0) - 1;
+				consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): afterLineNumber → ${afterLineNumber}`);
 				resultViewZones.push(new CommandViewZone(this.conflictActionsFactoryResult, afterLineNumber, actions.resultItems));
 
 			}
 
 			const lastResultDiff = m.rights.at(-1)!;
+			consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): lastResultDiff → ${lastResultDiff}`);
 			if (lastResultDiff) {
 				lastBaseResultDiff = lastResultDiff;
 			}
@@ -125,8 +133,10 @@ export class ViewZoneComputer {
 					input2Line !== undefined ? input2Line + input2LinesAdded : -1;
 				const baseLine_ = baseLine + baseLinesAdded;
 				const resultLine_ = resultLine !== undefined ? resultLine + resultLinesAdded : -1;
+				consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): resultLine_ → ${resultLine_}`);
 
 				const max = Math.max(options.shouldAlignBase ? baseLine_ : 0, input1Line_, input2Line_, options.shouldAlignResult ? resultLine_ : 0);
+				consoleObservableLogger.debug(`computeViewZones(reader=${reader},viewModel=${viewModel},options=${options}): max → ${max}`);
 
 				if (input1Line !== undefined) {
 					const diffInput1 = max - input1Line_;
@@ -159,6 +169,7 @@ export class ViewZoneComputer {
 						resultLinesAdded += diffResult;
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting computeViewZones(reader=${reader},viewModel=${viewModel},options=${options})`);
 			}
 		}
 
@@ -202,6 +213,7 @@ class Spacer extends MergeEditorViewZone {
 		viewZoneIdsToCleanUp: string[],
 		disposableStore: DisposableStore
 	): void {
+		consoleObservableLogger.debug(`>>> Entering create(viewZoneChangeAccessor=${viewZoneChangeAccessor},viewZoneIdsToCleanUp=${viewZoneIdsToCleanUp},disposableStore=${disposableStore})`);
 		viewZoneIdsToCleanUp.push(
 			viewZoneChangeAccessor.addZone({
 				afterLineNumber: this.afterLineNumber,
@@ -209,6 +221,7 @@ class Spacer extends MergeEditorViewZone {
 				domNode: $('div.diagonal-fill'),
 			})
 		);
+		consoleObservableLogger.debug(`<<< Exiting create(viewZoneChangeAccessor=${viewZoneChangeAccessor},viewZoneIdsToCleanUp=${viewZoneIdsToCleanUp},disposableStore=${disposableStore})`);
 	}
 }
 
@@ -242,6 +255,7 @@ class CommandViewZone extends MergeEditorViewZone {
 		private readonly items: IObservable<IContentWidgetAction[]>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(conflictActionsFactory=${conflictActionsFactory},lineNumber=${lineNumber},items=${items})`);
 	}
 
 	override create(viewZoneChangeAccessor: IViewZoneChangeAccessor, viewZoneIdsToCleanUp: string[], disposableStore: DisposableStore): void {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,9 +52,12 @@ export class ViewConfigurationChangedEvent {
 
 	constructor(source: ConfigurationChangedEvent) {
 		this._source = source;
+		consoleObservableLogger.debug(`<<< Exiting constructor(source=${source})`);
 	}
 
 	public hasChanged(id: EditorOption): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasChanged(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting hasChanged(id=${id})`);
 		return this._source.hasChanged(id);
 	}
 }
@@ -79,16 +83,24 @@ export class ViewDecorationsChangedEvent {
 	readonly affectsLineNumber: boolean;
 
 	constructor(source: IModelDecorationsChangedEvent | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source})`);
 		if (source) {
+			consoleObservableLogger.debug('>>> Entering constructor()');
 			this.affectsMinimap = source.affectsMinimap;
+			consoleObservableLogger.debug(`>>> Entering constructor(isFocused=${isFocused})`);
 			this.affectsOverviewRuler = source.affectsOverviewRuler;
 			this.affectsGlyphMargin = source.affectsGlyphMargin;
+			consoleObservableLogger.debug(`constructor(source=${source}): this.affectsMinimap → ${this.affectsMinimap}`);
+			consoleObservableLogger.debug(`constructor(source=${source}): this.affectsOverviewRuler → ${this.affectsOverviewRuler}`);
 			this.affectsLineNumber = source.affectsLineNumber;
 		} else {
 			this.affectsMinimap = true;
+			consoleObservableLogger.debug(`constructor(source=${source}): this.affectsGlyphMargin → ${this.affectsGlyphMargin}`);
 			this.affectsOverviewRuler = true;
 			this.affectsGlyphMargin = true;
+			consoleObservableLogger.debug(`constructor(source=${source}): this.affectsLineNumber → ${this.affectsLineNumber}`);
 			this.affectsLineNumber = true;
+			consoleObservableLogger.debug(`<<< Exiting constructor(source=${source})`);
 		}
 	}
 }
@@ -110,6 +122,7 @@ export class ViewFocusChangedEvent {
 
 	constructor(isFocused: boolean) {
 		this.isFocused = isFocused;
+		consoleObservableLogger.debug(`<<< Exiting constructor(isFocused=${isFocused})`);
 	}
 }
 
@@ -157,8 +170,10 @@ export class ViewLinesDeletedEvent {
 	public readonly toLineNumber: number;
 
 	constructor(fromLineNumber: number, toLineNumber: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber})`);
 		this.fromLineNumber = fromLineNumber;
 		this.toLineNumber = toLineNumber;
+		consoleObservableLogger.debug(`constructor(fromLineNumber=${fromLineNumber},toLineNumber=${toLineNumber}): this.toLineNumber → ${this.toLineNumber}`);
 	}
 }
 
@@ -245,14 +260,19 @@ export class ViewScrollChangedEvent {
 
 	constructor(source: ScrollEvent) {
 		this.scrollWidth = source.scrollWidth;
+		consoleObservableLogger.debug(`>>> Entering constructor(theme=${theme})`);
 		this.scrollLeft = source.scrollLeft;
 		this.scrollHeight = source.scrollHeight;
+		consoleObservableLogger.debug(`constructor(source=${source}): this.scrollWidth → ${this.scrollWidth}`);
 		this.scrollTop = source.scrollTop;
 
+		consoleObservableLogger.debug(`constructor(source=${source}): this.scrollLeft → ${this.scrollLeft}`);
 		this.scrollWidthChanged = source.scrollWidthChanged;
 		this.scrollLeftChanged = source.scrollLeftChanged;
+		consoleObservableLogger.debug(`constructor(source=${source}): this.scrollHeight → ${this.scrollHeight}`);
 		this.scrollHeightChanged = source.scrollHeightChanged;
 		this.scrollTopChanged = source.scrollTopChanged;
+		consoleObservableLogger.debug(`constructor(source=${source}): this.scrollTopChanged → ${this.scrollTopChanged}`);
 	}
 }
 
@@ -281,7 +301,10 @@ export class ViewTokensChangedEvent {
 	}[];
 
 	constructor(ranges: { fromLineNumber: number; toLineNumber: number }[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ranges=${ranges})`);
 		this.ranges = ranges;
+		consoleObservableLogger.debug(`<<< Exiting constructor(ranges=${ranges})`);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 

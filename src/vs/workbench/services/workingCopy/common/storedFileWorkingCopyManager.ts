@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -211,6 +212,8 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 		// Lifecycle
 		if (isWeb) {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this._register(this.lifecycleService.onBeforeShutdown(event => event.veto(this.onBeforeShutdownWeb(), 'veto.fileWorkingCopyManager')));
 		} else {
 			this._register(this.lifecycleService.onWillShutdown(event => event.join(this.onWillShutdownDesktop(), { id: 'join.fileWorkingCopyManager', label: localize('join.fileWorkingCopyManager', "Saving working copies") })));
@@ -219,7 +222,9 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 	private onBeforeShutdownWeb(): boolean {
 		if (this.workingCopies.some(workingCopy => workingCopy.hasState(StoredFileWorkingCopyState.PENDING_SAVE))) {
+			consoleObservableLogger.debug('>>> Entering onBeforeShutdownWeb()');
 			// stored file working copies are pending to be saved:
+			consoleObservableLogger.debug('<<< Exiting onBeforeShutdownWeb()');
 			// veto because web does not support long running shutdown
 			return true;
 		}
@@ -234,22 +239,28 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		// until that has happened to ensure we are not shutting down in the middle of
 		// writing to the working copy (https://github.com/microsoft/vscode/issues/116600).
 		while ((pendingSavedWorkingCopies = this.workingCopies.filter(workingCopy => workingCopy.hasState(StoredFileWorkingCopyState.PENDING_SAVE))).length > 0) {
+			consoleObservableLogger.debug('>>> Entering onWillShutdownDesktop()');
 			await Promises.settled(pendingSavedWorkingCopies.map(workingCopy => workingCopy.joinState(StoredFileWorkingCopyState.PENDING_SAVE)));
+			consoleObservableLogger.debug('<<< Exiting onWillShutdownDesktop()');
 		}
 	}
 
 	//#region Resolve from file or file provider changes
 
 	private onDidChangeFileSystemProviderCapabilities(e: IFileSystemProviderCapabilitiesChangeEvent): void {
+	consoleObservableLogger.debug(`>>> Entering onDidChangeFileSystemProviderCapabilities(e=${e})`);
 
 		// Resolve working copies again for file systems that changed
 		// capabilities to fetch latest metadata (e.g. readonly)
 		// into all working copies.
 		this.queueWorkingCopyReloads(e.scheme);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeFileSystemProviderCapabilities(e=${e})`);
 	}
 
 	private onDidChangeFileSystemProviderRegistrations(e: IFileSystemProviderRegistrationEvent): void {
 		if (!e.added) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeFileSystemProviderRegistrations(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeFileSystemProviderRegistrations(e=${e})`);
 			return; // only if added
 		}
 
@@ -262,23 +273,27 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 	}
 
 	private onDidFilesChange(e: FileChangesEvent): void {
+	consoleObservableLogger.debug(`>>> Entering onDidFilesChange(e=${e})`);
 
 		// Trigger a resolve for any update or add event that impacts
 		// the working copy. We also consider the added event
 		// because it could be that a file was added and updated
 		// right after.
 		this.queueWorkingCopyReloads(e);
+		consoleObservableLogger.debug(`<<< Exiting onDidFilesChange(e=${e})`);
 	}
 
 	private queueWorkingCopyReloads(scheme: string): void;
 	private queueWorkingCopyReloads(e: FileChangesEvent): void;
 	private queueWorkingCopyReloads(schemeOrEvent: string | FileChangesEvent): void {
 		for (const workingCopy of this.workingCopies) {
+			consoleObservableLogger.debug(`>>> Entering queueWorkingCopyReloads(schemeOrEvent=${schemeOrEvent})`);
 			if (workingCopy.isDirty()) {
 				continue; // never reload dirty working copies
 			}
 
 			let resolveWorkingCopy = false;
+			consoleObservableLogger.debug(`queueWorkingCopyReloads(schemeOrEvent=${schemeOrEvent}): resolveWorkingCopy → ${resolveWorkingCopy}`);
 			if (typeof schemeOrEvent === 'string') {
 				resolveWorkingCopy = schemeOrEvent === workingCopy.resource.scheme;
 			} else {
@@ -287,6 +302,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 			if (resolveWorkingCopy) {
 				this.queueWorkingCopyReload(workingCopy);
+				consoleObservableLogger.debug(`<<< Exiting queueWorkingCopyReloads(schemeOrEvent=${schemeOrEvent})`);
 			}
 		}
 	}
@@ -297,12 +313,16 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		// resolve when the resolving actually takes long. At most we only want the
 		// queue to have a size of 2 (1 running resolve and 1 queued resolve).
 		const queueSize = this.workingCopyResolveQueue.queueSize(workingCopy.resource);
+		consoleObservableLogger.debug(`queueWorkingCopyReload(workingCopy=${workingCopy}): queueSize → ${queueSize}`);
 		if (queueSize <= 1) {
+			consoleObservableLogger.debug(`>>> Entering queueWorkingCopyReload(workingCopy=${workingCopy})`);
 			this.workingCopyResolveQueue.queueFor(workingCopy.resource, async () => {
 				try {
 					await this.reload(workingCopy);
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in queueWorkingCopyReload(workingCopy=${workingCopy}): ${(error as Error).message}`, error);
 					this.logService.error(error);
+					consoleObservableLogger.debug(`<<< Exiting queueWorkingCopyReload(workingCopy=${workingCopy})`);
 				}
 			});
 		}
@@ -318,6 +338,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 		// Move / Copy: remember working copies to restore after the operation
 		if (e.operation === FileOperation.MOVE || e.operation === FileOperation.COPY) {
+			consoleObservableLogger.debug(`>>> Entering onWillRunWorkingCopyFileOperation(e=${e})`);
 			e.waitUntil((async () => {
 				const workingCopiesToRestore: { source: URI; target: URI; snapshot?: VSBufferReadableStream }[] = [];
 
@@ -363,6 +384,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 				this.mapCorrelationIdToWorkingCopiesToRestore.set(e.correlationId, workingCopiesToRestore);
 			})());
+			consoleObservableLogger.debug(`<<< Exiting onWillRunWorkingCopyFileOperation(e=${e})`);
 		}
 	}
 
@@ -370,8 +392,10 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 		// Move / Copy: restore dirty flag on working copies to restore that were dirty
 		if ((e.operation === FileOperation.MOVE || e.operation === FileOperation.COPY)) {
+			consoleObservableLogger.debug(`>>> Entering onDidFailWorkingCopyFileOperation(e=${e})`);
 			const workingCopiesToRestore = this.mapCorrelationIdToWorkingCopiesToRestore.get(e.correlationId);
 			if (workingCopiesToRestore) {
+				consoleObservableLogger.debug(`onDidFailWorkingCopyFileOperation(e=${e}): workingCopiesToRestore → ${workingCopiesToRestore}`);
 				this.mapCorrelationIdToWorkingCopiesToRestore.delete(e.correlationId);
 
 				for (const workingCopy of workingCopiesToRestore) {
@@ -382,6 +406,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 					if (workingCopy.snapshot) {
 						this.get(workingCopy.source)?.markModified();
+						consoleObservableLogger.debug(`<<< Exiting onDidFailWorkingCopyFileOperation(e=${e})`);
 					}
 				}
 			}
@@ -396,6 +421,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 				e.waitUntil((async () => {
 					for (const { target } of e.files) {
 						const workingCopy = this.get(target);
+						consoleObservableLogger.debug(`onDidRunWorkingCopyFileOperation(e=${e}): workingCopy → ${workingCopy}`);
 						if (workingCopy && !workingCopy.isDisposed()) {
 							await workingCopy.revert();
 						}
@@ -408,6 +434,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 			case FileOperation.COPY:
 				e.waitUntil((async () => {
 					const workingCopiesToRestore = this.mapCorrelationIdToWorkingCopiesToRestore.get(e.correlationId);
+					consoleObservableLogger.debug(`onDidRunWorkingCopyFileOperation(e=${e}): workingCopiesToRestore → ${workingCopiesToRestore}`);
 					if (workingCopiesToRestore) {
 						this.mapCorrelationIdToWorkingCopiesToRestore.delete(e.correlationId);
 
@@ -430,6 +457,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 						}));
 					}
 				})());
+				consoleObservableLogger.debug(`<<< Exiting onDidRunWorkingCopyFileOperation(e=${e})`);
 				break;
 		}
 	}
@@ -446,6 +474,8 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		await this.joinPendingResolves(workingCopy.resource);
 
 		if (workingCopy.isDirty() || workingCopy.isDisposed() || !this.has(workingCopy.resource)) {
+			consoleObservableLogger.debug(`>>> Entering reload(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting reload(workingCopy=${workingCopy})`);
 			return; // the working copy possibly got dirty or disposed, so return early then
 		}
 
@@ -460,6 +490,8 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		// in parallel.
 		const pendingResolve = this.joinPendingResolves(resource);
 		if (pendingResolve) {
+			consoleObservableLogger.debug(`>>> Entering resolve(resource=${resource},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting resolve(resource=${resource},options=${options})`);
 			await pendingResolve;
 		}
 
@@ -471,7 +503,10 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		let workingCopy: IStoredFileWorkingCopy<M> | undefined;
 		let resource: URI;
 		if (URI.isUri(resourceOrWorkingCopy)) {
+			consoleObservableLogger.debug(`>>> Entering doResolve(resourceOrWorkingCopy=${resourceOrWorkingCopy},options=${options})`);
 			resource = resourceOrWorkingCopy;
+			consoleObservableLogger.error(`Exception in doResolve(resourceOrWorkingCopy=${resourceOrWorkingCopy},options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doResolve(resourceOrWorkingCopy=${resourceOrWorkingCopy},options=${options})`);
 			workingCopy = this.get(resource);
 		} else {
 			resource = resourceOrWorkingCopy.resource;
@@ -480,6 +515,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 		let workingCopyResolve: Promise<void>;
 		let didCreateWorkingCopy = false;
+		consoleObservableLogger.debug(`doResolve(resourceOrWorkingCopy=${resourceOrWorkingCopy},options=${options}): didCreateWorkingCopy → ${didCreateWorkingCopy}`);
 
 		const resolveOptions: IStoredFileWorkingCopyResolveOptions = {
 			contents: options?.contents,
@@ -539,6 +575,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 				this.editorService, this.elevatedFileService, this.progressService
 			);
 
+			consoleObservableLogger.debug(`doResolve(resourceOrWorkingCopy=${resourceOrWorkingCopy},options=${options}): workingCopy → ${workingCopy}`);
 			workingCopyResolve = workingCopy.resolve(resolveOptions);
 
 			this.registerWorkingCopy(workingCopy);
@@ -590,6 +627,8 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 	private joinPendingResolves(resource: URI): Promise<void> | undefined {
 		const pendingWorkingCopyResolve = this.mapResourceToPendingWorkingCopyResolve.get(resource);
 		if (!pendingWorkingCopyResolve) {
+			consoleObservableLogger.debug(`>>> Entering joinPendingResolves(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting joinPendingResolves(resource=${resource})`);
 			return;
 		}
 
@@ -605,8 +644,10 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		// at the same time.
 		let currentWorkingCopyResolve: Promise<void> | undefined;
 		while (this.mapResourceToPendingWorkingCopyResolve.has(resource)) {
+			consoleObservableLogger.debug(`>>> Entering doJoinPendingResolves(resource=${resource})`);
 			const nextPendingWorkingCopyResolve = this.mapResourceToPendingWorkingCopyResolve.get(resource);
 			if (nextPendingWorkingCopyResolve === currentWorkingCopyResolve) {
+				consoleObservableLogger.debug(`doJoinPendingResolves(resource=${resource}): nextPendingWorkingCopyResolve → ${nextPendingWorkingCopyResolve}`);
 				return; // already awaited on - return
 			}
 
@@ -615,14 +656,18 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 				await nextPendingWorkingCopyResolve;
 			} catch (error) {
 				// ignore any error here, it will bubble to the original requestor
+			consoleObservableLogger.error(`Exception in doJoinPendingResolves(resource=${resource}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doJoinPendingResolves(resource=${resource})`);
 			}
 		}
 	}
 
 	private registerWorkingCopy(workingCopy: IStoredFileWorkingCopy<M>): void {
+	consoleObservableLogger.debug(`>>> Entering registerWorkingCopy(workingCopy=${workingCopy})`);
 
 		// Install working copy listeners
 		const workingCopyListeners = new DisposableStore();
+		consoleObservableLogger.debug(`registerWorkingCopy(workingCopy=${workingCopy}): workingCopyListeners → ${workingCopyListeners}`);
 		workingCopyListeners.add(workingCopy.onDidResolve(() => this._onDidResolve.fire(workingCopy)));
 		workingCopyListeners.add(workingCopy.onDidChangeDirty(() => this._onDidChangeDirty.fire(workingCopy)));
 		workingCopyListeners.add(workingCopy.onDidChangeReadonly(() => this._onDidChangeReadonly.fire(workingCopy)));
@@ -633,15 +678,20 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 		// Keep for disposal
 		this.mapResourceToWorkingCopyListeners.set(workingCopy.resource, workingCopyListeners);
+		consoleObservableLogger.debug(`<<< Exiting registerWorkingCopy(workingCopy=${workingCopy})`);
 	}
 
 	protected override remove(resource: URI): boolean {
 		const removed = super.remove(resource);
+		consoleObservableLogger.debug(`remove(resource=${resource}): removed → ${removed}`);
 
 		// Dispose any existing working copy listeners
 		const workingCopyListener = this.mapResourceToWorkingCopyListeners.get(resource);
+		consoleObservableLogger.debug(`remove(resource=${resource}): workingCopyListener → ${workingCopyListener}`);
 		if (workingCopyListener) {
+			consoleObservableLogger.debug(`>>> Entering remove(resource=${resource})`);
 			dispose(workingCopyListener);
+			consoleObservableLogger.debug(`<<< Exiting remove(resource=${resource})`);
 			this.mapResourceToWorkingCopyListeners.delete(resource);
 		}
 
@@ -663,6 +713,8 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 			workingCopy.isDisposed() ||
 			(!this.mapResourceToPendingWorkingCopyResolve.has(workingCopy.resource) && !workingCopy.isDirty())
 		) {
+			consoleObservableLogger.debug(`>>> Entering canDispose(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting canDispose(workingCopy=${workingCopy})`);
 			return true;
 		}
 
@@ -674,9 +726,12 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 
 		// Await any pending resolves first before proceeding
 		const pendingResolve = this.joinPendingResolves(workingCopy.resource);
+		consoleObservableLogger.debug(`doCanDispose(workingCopy=${workingCopy}): pendingResolve → ${pendingResolve}`);
 		if (pendingResolve) {
+			consoleObservableLogger.debug(`>>> Entering doCanDispose(workingCopy=${workingCopy})`);
 			await pendingResolve;
 
+			consoleObservableLogger.debug(`<<< Exiting doCanDispose(workingCopy=${workingCopy})`);
 			return this.canDispose(workingCopy);
 		}
 
@@ -693,6 +748,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		// Clear pending working copy resolves
@@ -701,6 +757,7 @@ export class StoredFileWorkingCopyManager<M extends IStoredFileWorkingCopyModel>
 		// Dispose the working copy change listeners
 		dispose(this.mapResourceToWorkingCopyListeners.values());
 		this.mapResourceToWorkingCopyListeners.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	//#endregion

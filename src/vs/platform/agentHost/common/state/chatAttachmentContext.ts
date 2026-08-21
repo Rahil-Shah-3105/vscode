@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export const MAX_CHAT_ATTACHMENT_EXCERPT_CHARS = 1000;
  */
 export function boundChatTranscriptTurns(turns: readonly Turn[], endTurn?: string): readonly Turn[] {
 	if (endTurn === undefined) {
+		consoleObservableLogger.debug(`>>> Entering boundChatTranscriptTurns(turns=${turns},endTurn=${endTurn})`);
+		consoleObservableLogger.debug(`<<< Exiting boundChatTranscriptTurns(turns=${turns},endTurn=${endTurn})`);
 		return turns;
 	}
 	const index = turns.findIndex(t => t.id === endTurn);
@@ -44,8 +47,10 @@ export function boundChatTranscriptTurns(turns: readonly Turn[], endTurn?: strin
 export function formatChatTranscript(turns: readonly Turn[]): string {
 	const blocks: string[] = [];
 	for (const turn of turns) {
+		consoleObservableLogger.debug(`>>> Entering formatChatTranscript(turns=${turns})`);
 		const userText = turn.message?.text?.trim();
 		if (userText) {
+			consoleObservableLogger.debug(`formatChatTranscript(turns=${turns}): userText → ${userText}`);
 			blocks.push(`User: ${userText}`);
 		}
 		const assistantText = turn.responseParts
@@ -54,6 +59,7 @@ export function formatChatTranscript(turns: readonly Turn[]): string {
 			.trim();
 		if (assistantText) {
 			blocks.push(`Assistant: ${assistantText}`);
+		consoleObservableLogger.debug(`<<< Exiting formatChatTranscript(turns=${turns})`);
 		}
 	}
 	return blocks.join('\n\n');
@@ -66,6 +72,8 @@ export function formatChatTranscript(turns: readonly Turn[]): string {
  * content survives.
  */
 function truncateFront(text: string, maxChars: number): string {
+	consoleObservableLogger.debug(`>>> Entering truncateFront(text=${text},maxChars=${maxChars})`);
+	consoleObservableLogger.debug(`<<< Exiting truncateFront(text=${text},maxChars=${maxChars})`);
 	return text.length <= maxChars ? text : text.slice(text.length - maxChars);
 }
 
@@ -92,11 +100,14 @@ function buildChatAttachmentPointer(label: string, resource: string, openLink: s
 		: `The user referenced another chat, "${label}", identified by ${resource}.`;
 
 	if (!transcript) {
+		consoleObservableLogger.debug(`>>> Entering buildChatAttachmentPointer(label=${label},resource=${resource},openLink=${openLink},transcript=${transcript})`);
+		consoleObservableLogger.debug(`<<< Exiting buildChatAttachmentPointer(label=${label},resource=${resource},openLink=${openLink},transcript=${transcript})`);
 		return `${intro}\n\nThe referenced chat has no transcript content up to the selected turn.`;
 	}
 
 	if (transcript.length > MAX_CHAT_ATTACHMENT_EXCERPT_CHARS) {
 		const excerpt = truncateFront(transcript, MAX_CHAT_ATTACHMENT_EXCERPT_CHARS);
+		consoleObservableLogger.debug(`buildChatAttachmentPointer(label=${label},resource=${resource},openLink=${openLink},transcript=${transcript}): excerpt → ${excerpt}`);
 		return `${intro}\n\nThe excerpt below is only the tail end of that transcript up to the selected turn (about the last ${MAX_CHAT_ATTACHMENT_EXCERPT_CHARS} characters; the earlier part was omitted to keep the most recent content):\n\n${excerpt}`;
 	}
 
@@ -121,9 +132,13 @@ function buildChatAttachmentPointer(label: string, resource: string, openLink: s
  * never re-resolves chat attachments found within them.
  */
 export function resolveChatAttachment(attachment: MessageChatAttachment, sourceTurns: readonly Turn[], openLink: string | undefined): SimpleMessageAttachment {
+	consoleObservableLogger.debug(`>>> Entering resolveChatAttachment(attachment=${attachment},sourceTurns=${sourceTurns},openLink=${openLink})`);
 	const bounded = boundChatTranscriptTurns(sourceTurns, attachment.endTurn);
+	consoleObservableLogger.debug(`resolveChatAttachment(attachment=${attachment},sourceTurns=${sourceTurns},openLink=${openLink}): bounded → ${bounded}`);
 	const transcript = formatChatTranscript(bounded);
+	consoleObservableLogger.debug(`resolveChatAttachment(attachment=${attachment},sourceTurns=${sourceTurns},openLink=${openLink}): transcript → ${transcript}`);
 	const modelRepresentation = buildChatAttachmentPointer(attachment.label, attachment.resource.toString(), openLink, transcript);
+	consoleObservableLogger.debug(`<<< Exiting resolveChatAttachment(attachment=${attachment},sourceTurns=${sourceTurns},openLink=${openLink})`);
 	return {
 		type: MessageAttachmentKind.Simple,
 		label: attachment.label,

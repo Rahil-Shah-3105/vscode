@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -42,6 +43,7 @@ class DefineKeybindingEditorContribution extends Disposable implements IDefineKe
 		@IUserDataProfileService private readonly _userDataProfileService: IUserDataProfileService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_instantiationService=${_instantiationService},_userDataProfileService=${_userDataProfileService})`);
 
 		this._defineWidget = this._register(this._instantiationService.createInstance(DefineKeybindingOverlayWidget, this._editor));
 		this._register(this._editor.onDidChangeModel(e => this._update()));
@@ -49,23 +51,30 @@ class DefineKeybindingEditorContribution extends Disposable implements IDefineKe
 	}
 
 	private _update(): void {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		this._keybindingDecorationRenderer.value = isInterestingEditorModel(this._editor, this._userDataProfileService)
 			// Decorations are shown for the default keybindings.json **and** for the user keybindings.json
 			? this._instantiationService.createInstance(KeybindingEditorDecorationsRenderer, this._editor)
 			: undefined;
+			consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 
 	showDefineKeybindingWidget(): void {
 		if (isInterestingEditorModel(this._editor, this._userDataProfileService)) {
+			consoleObservableLogger.debug('>>> Entering showDefineKeybindingWidget()');
 			this._defineWidget.start().then(keybinding => this._onAccepted(keybinding));
+			consoleObservableLogger.debug('<<< Exiting showDefineKeybindingWidget()');
 		}
 	}
 
 	private _onAccepted(keybinding: string | null): void {
 		this._editor.focus();
 		if (keybinding && this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _onAccepted(keybinding=${keybinding})`);
 			const regexp = new RegExp(/\\/g);
 			const backslash = regexp.test(keybinding);
+			consoleObservableLogger.debug(`_onAccepted(keybinding=${keybinding}): regexp → ${regexp}`);
+			consoleObservableLogger.debug(`_onAccepted(keybinding=${keybinding}): backslash → ${backslash}`);
 			if (backslash) {
 				keybinding = keybinding.slice(0, -1) + '\\\\';
 			}
@@ -76,12 +85,16 @@ class DefineKeybindingEditorContribution extends Disposable implements IDefineKe
 				'\t"when": "${2:editorTextFocus}"',
 				'}$0'
 			].join('\n');
+			consoleObservableLogger.debug(`_onAccepted(keybinding=${keybinding}): keybinding → ${keybinding}`);
+			consoleObservableLogger.debug(`_onAccepted(keybinding=${keybinding}): snippetText → ${snippetText}`);
 
 			const smartInsertInfo = SmartSnippetInserter.insertSnippet(this._editor.getModel(), this._editor.getPosition());
+			consoleObservableLogger.debug(`_onAccepted(keybinding=${keybinding}): smartInsertInfo → ${smartInsertInfo}`);
 			snippetText = smartInsertInfo.prepend + snippetText + smartInsertInfo.append;
 			this._editor.setPosition(smartInsertInfo.position);
 
 			SnippetController2.get(this._editor)?.insert(snippetText, { overwriteBefore: 0, overwriteAfter: 0 });
+			consoleObservableLogger.debug(`<<< Exiting _onAccepted(keybinding=${keybinding})`);
 		}
 	}
 }
@@ -96,11 +109,13 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 		@IKeybindingService private readonly _keybindingService: IKeybindingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_keybindingService=${_keybindingService})`);
 		this._dec = this._editor.createDecorationsCollection();
 
 		this._updateDecorations = this._register(new RunOnceScheduler(() => this._updateDecorationsNow(), 500));
 
 		const model = assertReturnsDefined(this._editor.getModel());
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService}): model → ${model}`);
 		this._register(model.onDidChangeContent(() => this._updateDecorations.schedule()));
 		this._register(this._keybindingService.onDidUpdateKeybindings(() => this._updateDecorations.schedule()));
 		this._register({
@@ -110,18 +125,23 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 			}
 		});
 		this._updateDecorations.schedule();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_keybindingService=${_keybindingService})`);
 	}
 
 	private _updateDecorationsNow(): void {
 		const model = assertReturnsDefined(this._editor.getModel());
+		consoleObservableLogger.debug(`_updateDecorationsNow(): model → ${model}`);
 
 		const newDecorations: IModelDeltaDecoration[] = [];
 
 		const root = parseTree(model.getValue());
+		consoleObservableLogger.warn(`_updateDecorationsNow(): root → ${root}`);
+		consoleObservableLogger.debug('>>> Entering _updateDecorationsNow()');
 		if (root && Array.isArray(root.children)) {
 			for (let i = 0, len = root.children.length; i < len; i++) {
 				const entry = root.children[i];
 				const dec = this._getDecorationForEntry(model, entry);
+				consoleObservableLogger.debug(`_updateDecorationsNow(): dec → ${dec}`);
 				if (dec !== null) {
 					newDecorations.push(dec);
 				}
@@ -129,10 +149,13 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 		}
 
 		this._dec.set(newDecorations);
+		consoleObservableLogger.debug('<<< Exiting _updateDecorationsNow()');
 	}
 
 	private _getDecorationForEntry(model: ITextModel, entry: Node): IModelDeltaDecoration | null {
 		if (!Array.isArray(entry.children)) {
+			consoleObservableLogger.debug(`>>> Entering _getDecorationForEntry(model=${model},entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _getDecorationForEntry(model=${model},entry=${entry})`);
 			return null;
 		}
 		for (let i = 0, len = entry.children.length; i < len; i++) {
@@ -144,6 +167,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 				continue;
 			}
 			const key = prop.children[0];
+			consoleObservableLogger.warn(`_getDecorationForEntry(model=${model},entry=${entry}): key → ${key}`);
 			if (key.value !== 'key') {
 				continue;
 			}
@@ -153,6 +177,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 			}
 
 			const resolvedKeybindings = this._keybindingService.resolveUserBinding(value.value);
+			consoleObservableLogger.debug(`_getDecorationForEntry(model=${model},entry=${entry}): resolvedKeybindings → ${resolvedKeybindings}`);
 			if (resolvedKeybindings.length === 0) {
 				return this._createDecoration(true, null, null, model, value);
 			}
@@ -163,6 +188,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 			}
 			if (!resolvedKeybinding.isWYSIWYG()) {
 				const uiLabel = resolvedKeybinding.getLabel();
+				consoleObservableLogger.debug(`_getDecorationForEntry(model=${model},entry=${entry}): uiLabel → ${uiLabel}`);
 				if (typeof uiLabel === 'string' && value.value.toLowerCase() === uiLabel.toLowerCase()) {
 					// coincidentally, this is actually WYSIWYG
 					return null;
@@ -174,6 +200,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 			}
 			const expectedUserSettingsLabel = resolvedKeybinding.getUserSettingsLabel();
 			if (typeof expectedUserSettingsLabel === 'string' && !KeybindingEditorDecorationsRenderer._userSettingsFuzzyEquals(value.value, expectedUserSettingsLabel)) {
+				consoleObservableLogger.debug(`_getDecorationForEntry(model=${model},entry=${entry}): expectedUserSettingsLabel → ${expectedUserSettingsLabel}`);
 				return this._createDecoration(false, resolvedKeybinding.getLabel(), usLabel, model, value);
 			}
 			return null;
@@ -184,13 +211,19 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 	static _userSettingsFuzzyEquals(a: string, b: string): boolean {
 		a = a.trim().toLowerCase();
 		b = b.trim().toLowerCase();
+		consoleObservableLogger.debug(`_userSettingsFuzzyEquals(a=${a},b=${b}): a → ${a}`);
+		consoleObservableLogger.debug(`_userSettingsFuzzyEquals(a=${a},b=${b}): b → ${b}`);
 
 		if (a === b) {
+			consoleObservableLogger.debug(`>>> Entering _userSettingsFuzzyEquals(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting _userSettingsFuzzyEquals(a=${a},b=${b})`);
 			return true;
 		}
 
 		const aKeybinding = KeybindingParser.parseKeybinding(a);
+		consoleObservableLogger.debug(`_userSettingsFuzzyEquals(a=${a},b=${b}): aKeybinding → ${aKeybinding}`);
 		const bKeybinding = KeybindingParser.parseKeybinding(b);
+		consoleObservableLogger.debug(`_userSettingsFuzzyEquals(a=${a},b=${b}): bKeybinding → ${bKeybinding}`);
 		if (aKeybinding === null && bKeybinding === null) {
 			return true;
 		}
@@ -206,9 +239,11 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 		let overviewRulerColor: ThemeColor;
 
 		if (isError) {
+			consoleObservableLogger.debug(`>>> Entering _createDecoration(isError=${isError},uiLabel=${uiLabel},usLabel=${usLabel},model=${model},keyNode=${keyNode})`);
 			// this is the error case
 			msg = new MarkdownString().appendText(NLS_KB_LAYOUT_ERROR_MESSAGE);
 			className = 'keybindingError';
+			consoleObservableLogger.debug(`<<< Exiting _createDecoration(isError=${isError},uiLabel=${uiLabel},usLabel=${usLabel},model=${model},keyNode=${keyNode})`);
 			overviewRulerColor = themeColorFromId(overviewRulerError);
 		} else {
 			// this is the info case
@@ -234,6 +269,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 				);
 			}
 			className = 'keybindingInfo';
+			consoleObservableLogger.debug(`_createDecoration(isError=${isError},uiLabel=${uiLabel},usLabel=${usLabel},model=${model},keyNode=${keyNode}): msg → ${msg}`);
 			overviewRulerColor = themeColorFromId(overviewRulerInfo);
 		}
 
@@ -244,6 +280,8 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 			endPosition.lineNumber, endPosition.column
 		);
 
+		consoleObservableLogger.debug(`_createDecoration(isError=${isError},uiLabel=${uiLabel},usLabel=${usLabel},model=${model},keyNode=${keyNode}): endPosition → ${endPosition}`);
+		consoleObservableLogger.debug(`_createDecoration(isError=${isError},uiLabel=${uiLabel},usLabel=${usLabel},model=${model},keyNode=${keyNode}): range → ${range}`);
 		// icon + highlight + message decoration
 		return {
 			range: range,
@@ -265,6 +303,7 @@ export class KeybindingEditorDecorationsRenderer extends Disposable {
 function isInterestingEditorModel(editor: ICodeEditor, userDataProfileService: IUserDataProfileService): boolean {
 	const model = editor.getModel();
 	if (!model) {
+		consoleObservableLogger.debug(`>>> Entering isInterestingEditorModel(editor=${editor},userDataProfileService=${userDataProfileService})`);
 		return false;
 	}
 	return isEqual(model.uri, userDataProfileService.currentProfile.keybindingsResource);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,20 +60,28 @@ Registry.as<IAsyncChatSessionActivationRegistry>(ChatSessionsExtensions.AsyncAct
 
 async function waitForLocalAgentHostActivation(accessor: ServicesAccessor, sessionType: string): Promise<boolean> {
 	const agentHostEnablementService = accessor.get(IAgentHostEnablementService);
+	consoleObservableLogger.debug(`waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): agentHostEnablementService → ${agentHostEnablementService}`);
 	const agentHostService = accessor.get(IAgentHostService);
+	consoleObservableLogger.debug(`waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): agentHostService → ${agentHostService}`);
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): configurationService → ${configurationService}`);
 	const environmentService = accessor.get(IWorkbenchEnvironmentService);
+	consoleObservableLogger.debug(`waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): environmentService → ${environmentService}`);
 	if (!agentHostEnablementService.enabled.get()) {
+		consoleObservableLogger.debug(`>>> Entering waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType})`);
+		consoleObservableLogger.debug(`<<< Exiting waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType})`);
 		return false;
 	}
 
 	const provider = getLocalAgentHostProviderForSessionType(sessionType);
+	consoleObservableLogger.debug(`waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): provider → ${provider}`);
 	if (!provider) {
 		return false;
 	}
 
 	while (true) {
 		const rootState = agentHostService.rootState.value;
+		consoleObservableLogger.debug(`waitForLocalAgentHostActivation(accessor=${accessor},sessionType=${sessionType}): rootState → ${rootState}`);
 		if (rootState instanceof Error) {
 			return false;
 		}
@@ -92,6 +101,8 @@ async function waitForLocalAgentHostActivation(accessor: ServicesAccessor, sessi
 
 function getLocalAgentHostProviderForSessionType(sessionType: string): AgentProvider | undefined {
 	if (!isLocalAgentHostTarget(sessionType) || !sessionType.startsWith(LOCAL_AGENT_HOST_SESSION_TYPE_PREFIX)) {
+		consoleObservableLogger.debug(`>>> Entering getLocalAgentHostProviderForSessionType(sessionType=${sessionType})`);
+	consoleObservableLogger.debug(`<<< Exiting getLocalAgentHostProviderForSessionType(sessionType=${sessionType})`);
 		return undefined;
 	}
 	return sessionType.slice(LOCAL_AGENT_HOST_SESSION_TYPE_PREFIX.length) || undefined;
@@ -143,16 +154,21 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 		@IAgentHostEnablementService private readonly _agentHostEnablementService: IAgentHostEnablementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_agentHostService=${_agentHostService},_chatSessionsService=${_chatSessionsService},_defaultAccountService=${_defaultAccountService},_authenticationService=${_authenticationService},_logService=${_logService},_languageModelsService=${_languageModelsService},_instantiationService=${_instantiationService},_agentHostFileSystemService=${_agentHostFileSystemService},_configurationService=${_configurationService},_customizationHarnessService=${_customizationHarnessService},environmentService=${environmentService},_activeClientService=${_activeClientService},_protectedResourcesService=${_protectedResourcesService},_agentHostEnablementService=${_agentHostEnablementService})`);
 		this._isSessionsWindow = environmentService.isSessionsWindow;
 		this._enableSmokeTestDriver = !!environmentService.enableSmokeTestDriver;
 
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService},_chatSessionsService=${_chatSessionsService},_defaultAccountService=${_defaultAccountService},_authenticationService=${_authenticationService},_logService=${_logService},_languageModelsService=${_languageModelsService},_instantiationService=${_instantiationService},_agentHostFileSystemService=${_agentHostFileSystemService},_configurationService=${_configurationService},_customizationHarnessService=${_customizationHarnessService},environmentService=${environmentService},_activeClientService=${_activeClientService},_protectedResourcesService=${_protectedResourcesService},_agentHostEnablementService=${_agentHostEnablementService}): this._isSessionsWindow → ${this._isSessionsWindow}`);
 			const enabled = this._agentHostEnablementService.enabled.read(reader);
+			consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService},_chatSessionsService=${_chatSessionsService},_defaultAccountService=${_defaultAccountService},_authenticationService=${_authenticationService},_logService=${_logService},_languageModelsService=${_languageModelsService},_instantiationService=${_instantiationService},_agentHostFileSystemService=${_agentHostFileSystemService},_configurationService=${_configurationService},_customizationHarnessService=${_customizationHarnessService},environmentService=${environmentService},_activeClientService=${_activeClientService},_protectedResourcesService=${_protectedResourcesService},_agentHostEnablementService=${_agentHostEnablementService}): enabled → ${enabled}`);
 			if (enabled) {
 				const wasInitialized = this._initialized;
+				consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService},_chatSessionsService=${_chatSessionsService},_defaultAccountService=${_defaultAccountService},_authenticationService=${_authenticationService},_logService=${_logService},_languageModelsService=${_languageModelsService},_instantiationService=${_instantiationService},_agentHostFileSystemService=${_agentHostFileSystemService},_configurationService=${_configurationService},_customizationHarnessService=${_customizationHarnessService},environmentService=${environmentService},_activeClientService=${_activeClientService},_protectedResourcesService=${_protectedResourcesService},_agentHostEnablementService=${_agentHostEnablementService}): this._enableSmokeTestDriver → ${this._enableSmokeTestDriver}`);
 				this._initialize();
 				this._enable();
 				const current = this._agentHostService.rootState.value;
+				consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService},_chatSessionsService=${_chatSessionsService},_defaultAccountService=${_defaultAccountService},_authenticationService=${_authenticationService},_logService=${_logService},_languageModelsService=${_languageModelsService},_instantiationService=${_instantiationService},_agentHostFileSystemService=${_agentHostFileSystemService},_configurationService=${_configurationService},_customizationHarnessService=${_customizationHarnessService},environmentService=${environmentService},_activeClientService=${_activeClientService},_protectedResourcesService=${_protectedResourcesService},_agentHostEnablementService=${_agentHostEnablementService}): current → ${current}`);
 				if (wasInitialized && current && !(current instanceof Error)) {
 					this._handleRootStateChange(current);
 				}
@@ -165,15 +181,19 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 				this._agentRegistrations.clearAndDisposeAll();
 				this._modelProviders.clear();
 			}
+		consoleObservableLogger.debug(`<<< Exiting constructor(_agentHostService=${_agentHostService},_chatSessionsService=${_chatSessionsService},_defaultAccountService=${_defaultAccountService},_authenticationService=${_authenticationService},_logService=${_logService},_languageModelsService=${_languageModelsService},_instantiationService=${_instantiationService},_agentHostFileSystemService=${_agentHostFileSystemService},_configurationService=${_configurationService},_customizationHarnessService=${_customizationHarnessService},environmentService=${environmentService},_activeClientService=${_activeClientService},_protectedResourcesService=${_protectedResourcesService},_agentHostEnablementService=${_agentHostEnablementService})`);
 		}));
 	}
 
 	private _initialize(): void {
 		if (this._initialized) {
+			consoleObservableLogger.debug('>>> Entering _initialize()');
+			consoleObservableLogger.debug('<<< Exiting _initialize()');
 			return;
 		}
 		this._initialized = true;
 		this._promptCacheNotification = this._register(this._instantiationService.createInstance(AgentHostPromptCacheNotification));
+		consoleObservableLogger.debug(`_initialize(): this._initialized → ${this._initialized}`);
 		this._register(this._agentHostFileSystemService.registerAuthority(LOCAL_AGENT_HOST_AUTHORITY, this._agentHostService));
 
 		// React to root state changes (agent discovery / removal)
@@ -183,6 +203,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 
 		// Process initial root state if already available
 		const initialRootState = this._agentHostService.rootState.value;
+		consoleObservableLogger.debug(`_initialize(): initialRootState → ${initialRootState}`);
 		if (initialRootState && !(initialRootState instanceof Error)) {
 			this._handleRootStateChange(initialRootState);
 		}
@@ -192,6 +213,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 				return;
 			}
 			const current = this._agentHostService.rootState.value;
+			consoleObservableLogger.debug(`_initialize(): current → ${current}`);
 			if (current && !(current instanceof Error)) {
 				this._handleRootStateChange(current);
 			}
@@ -200,9 +222,11 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 
 	private _enable(): void {
 		if (this._enablementStore.value) {
+			consoleObservableLogger.debug('>>> Entering _enable()');
 			return;
 		}
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_enable(): store → ${store}`);
 		store.add(this._agentHostService.onDidNotification(notification => {
 			if (notification.type !== NotificationType.AuthRequired) {
 				return;
@@ -228,15 +252,21 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	}
 
 	private _shouldRegisterAgent(provider: AgentProvider): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldRegisterAgent(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldRegisterAgent(provider=${provider})`);
 		return shouldSurfaceLocalAgentHostProvider(provider, this._configurationService, this._isSessionsWindow);
 	}
 
 	private _handleRootStateChange(rootState: RootState): void {
 		if (!this._agentHostEnablementService.enabled.get()) {
+			consoleObservableLogger.debug(`>>> Entering _handleRootStateChange(rootState=${rootState})`);
+			consoleObservableLogger.error(`Exception in _handleRootStateChange(rootState=${rootState}): (no error binding)`);
 			return;
 		}
 		const allowed = rootState.agents.filter(a => this._shouldRegisterAgent(a.provider));
+		consoleObservableLogger.debug(`_handleRootStateChange(rootState=${rootState}): allowed → ${allowed}`);
 		const incoming = new Set(allowed.map(a => a.provider));
+		consoleObservableLogger.debug(`_handleRootStateChange(rootState=${rootState}): incoming → ${incoming}`);
 
 		// Remove agents that are no longer present OR no longer allowed
 		for (const [provider] of this._agentRegistrations) {
@@ -261,17 +291,20 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 				// Push updated models to existing model provider
 				const modelProvider = this._modelProviders.get(agent.provider);
 				modelProvider?.updateModels(agent.models);
+				consoleObservableLogger.debug(`_handleRootStateChange(rootState=${rootState}): modelProvider → ${modelProvider}`);
 			}
 		}
 	}
 
 	private _registerAgent(agent: AgentInfo): void {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): store → ${store}`);
 		this._agentRegistrations.set(agent.provider, store);
 		const sessionType = `agent-host-${agent.provider}`;
 		const agentId = sessionType;
 		const vendor = sessionType;
 		const ahService = this._agentHostService;
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): ahService → ${ahService}`);
 
 		// Chat session contribution.
 		// Keep the delegation picker available for local agent host sessions in
@@ -293,7 +326,10 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 			// agent host resolves. The paired `onDidChangeRequiresCopilotSignIn` lets
 			// the sessions service re-evaluate this when the set changes.
 			requiresCopilotSignIn: () => {
+				consoleObservableLogger.debug(`>>> Entering _registerAgent(agent=${agent})`);
 				const resources = this._protectedResourcesService.getProtectedResources(agent.provider);
+				consoleObservableLogger.debug(`_registerAgent(agent=${agent}): resources → ${resources}`);
+				consoleObservableLogger.error(`Exception in _registerAgent(agent=${agent}): (no error binding)`);
 				return resources !== undefined ? protectedResourcesRequireGitHubCopilotSignIn(resources) : true;
 			},
 			onDidChangeRequiresCopilotSignIn: Event.signal(Event.filter(this._protectedResourcesService.onDidChange, provider => provider === agent.provider, store)),
@@ -304,19 +340,24 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 				supportsPromptAttachments: true,
 				supportsImageAttachments: true,
 				get terminalCommandPrefix() {
+					consoleObservableLogger.debug('>>> Entering terminalCommandPrefix()');
+					consoleObservableLogger.debug('<<< Exiting terminalCommandPrefix()');
 					return ahService.initializeResult.get()?.terminalCommandPrefix;
 				}
 			},
 		}));
 
 		const agentRegistration = store.add(this._activeClientService.registerForAgent(sessionType));
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): agentRegistration → ${agentRegistration}`);
 		const syncProvider = agentRegistration.syncProvider;
 		// The management UI remains ambient while individual sessions use their working-directory scopes.
 		const ambientScope = store.add(agentRegistration.acquireScope([]));
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): ambientScope → ${ambientScope}`);
 
 		const itemProvider = store.add(this._instantiationService.createInstance(AgentCustomizationItemProvider, 'local', undefined,
 			syncedUri => agentRegistration.getOrigin(syncedUri)));
 		itemProvider.setDraftCustomAgents(ambientScope.customAgents);
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): itemProvider → ${itemProvider}`);
 		itemProvider.setDraftCustomizations(ambientScope.customizations);
 		// `[Agent Host]` suffix disambiguates from the extension-host Copilot CLI harness, which uses the same displayName.
 		store.add(this._customizationHarnessService.registerExternalHarness({
@@ -343,6 +384,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 			promptCacheNotification: this._promptCacheNotification,
 		}));
 		store.add(this._chatSessionsService.registerChatSessionContentProvider(sessionType, sessionHandler));
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): sessionHandler → ${sessionHandler}`);
 
 		// Language model provider.
 		// Order matters: `updateModels` must be called after
@@ -355,6 +397,7 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 		this._languageModelsService.deltaLanguageModelChatProviderDescriptors([vendorDescriptor], []);
 		store.add(toDisposable(() => this._languageModelsService.deltaLanguageModelChatProviderDescriptors([], [vendorDescriptor])));
 		const modelProvider = store.add(new AgentHostLanguageModelProvider(sessionType, vendor));
+		consoleObservableLogger.debug(`_registerAgent(agent=${agent}): modelProvider → ${modelProvider}`);
 		this._modelProviders.set(agent.provider, modelProvider);
 		store.add(toDisposable(() => this._modelProviders.delete(agent.provider)));
 		store.add(this._languageModelsService.registerLanguageModelProvider(vendor, modelProvider));
@@ -368,12 +411,16 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 		store.add(this._authenticationService.onDidChangeSessions(() => {
 			const agents = this._getRootAgents();
 			this._authenticateWithServer(agents).catch(() => { /* best-effort */ });
+			consoleObservableLogger.debug(`_registerAgent(agent=${agent}): agents → ${agents}`);
 		}));
 	}
 
 	private _getRootAgents(): readonly AgentInfo[] {
+		consoleObservableLogger.debug('>>> Entering _getRootAgents()');
 		const rootState = this._agentHostService.rootState.value;
+		consoleObservableLogger.debug(`_getRootAgents(): rootState → ${rootState}`);
 		const agents = (rootState && !(rootState instanceof Error)) ? rootState.agents : [];
+		consoleObservableLogger.debug(`_getRootAgents(): agents → ${agents}`);
 		return agents.filter(a => this._shouldRegisterAgent(a.provider));
 	}
 
@@ -384,12 +431,16 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	private async _authenticateWithServer(agents: readonly AgentInfo[]): Promise<void> {
 		const generation = this._authenticationGeneration;
 		if (!this._isAuthenticationCurrent(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _authenticateWithServer(agents=${agents})`);
+			consoleObservableLogger.error(`Exception in _authenticateWithServer(agents=${agents}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _authenticateWithServer(agents=${agents})`);
 			return;
 		}
 		const isInitialAuthentication = agents.length > 0 && !this._didStartInitialAuthentication;
 		if (isInitialAuthentication) {
 			this._didStartInitialAuthentication = true;
 			mark('code/agentHost/willAuthenticate');
+			consoleObservableLogger.debug(`_authenticateWithServer(agents=${agents}): this._didStartInitialAuthentication → ${this._didStartInitialAuthentication}`);
 		}
 		this._agentHostService.setAuthenticationPending(true);
 		try {
@@ -421,6 +472,9 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	private _authenticateNotificationResource(protectedResource: ProtectedResourceMetadata): void {
 		const generation = this._authenticationGeneration;
 		if (!this._isAuthenticationCurrent(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _authenticateNotificationResource(protectedResource=${protectedResource})`);
+			consoleObservableLogger.error(`Exception in _authenticateNotificationResource(protectedResource=${protectedResource}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _authenticateNotificationResource(protectedResource=${protectedResource})`);
 			return;
 		}
 		this._agentHostService.setAuthenticationPending(true);
@@ -451,6 +505,8 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	private async _resolveAuthenticationInteractively(protectedResources: ProtectedResourceMetadata[]): Promise<boolean> {
 		const generation = this._authenticationGeneration;
 		if (!this._isAuthenticationCurrent(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _resolveAuthenticationInteractively(protectedResources=${protectedResources})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveAuthenticationInteractively(protectedResources=${protectedResources})`);
 			return false;
 		}
 		const testToken = this._getScenarioAutomationToken();
@@ -489,6 +545,8 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	private _getScenarioAutomationToken(): string | undefined {
 		// Smoke-test escape hatch.
 		if (!this._enableSmokeTestDriver) {
+			consoleObservableLogger.debug('>>> Entering _getScenarioAutomationToken()');
+			consoleObservableLogger.debug('<<< Exiting _getScenarioAutomationToken()');
 			return undefined;
 		}
 		const token = this._configurationService.getValue('chat.agentHost.unsafeTestToken');
@@ -496,11 +554,15 @@ export class AgentHostContribution extends Disposable implements IWorkbenchContr
 	}
 
 	private _isAuthenticationCurrent(generation: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isAuthenticationCurrent(generation=${generation})`);
+		consoleObservableLogger.debug(`<<< Exiting _isAuthenticationCurrent(generation=${generation})`);
 		return generation === this._authenticationGeneration && this._agentHostEnablementService.enabled.get();
 	}
 
 	private _authenticateIfCurrent(request: { resource: string; scopes?: readonly string[]; token: string }, generation: number): Promise<unknown> {
 		if (!this._isAuthenticationCurrent(generation)) {
+			consoleObservableLogger.debug(`>>> Entering _authenticateIfCurrent(request=${request},generation=${generation})`);
+			consoleObservableLogger.debug(`<<< Exiting _authenticateIfCurrent(request=${request},generation=${generation})`);
 			return Promise.reject(new CancellationError());
 		}
 		return this._agentHostService.authenticate(request);

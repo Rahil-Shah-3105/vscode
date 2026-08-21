@@ -9,6 +9,7 @@ import { XHRRequest } from 'request-light';
 import { Location } from 'jsonc-parser';
 
 import type * as cp from 'child_process';
+import logger from "../utils/logger.js";
 import { dirname } from 'path';
 import { fromNow } from './date';
 
@@ -32,6 +33,7 @@ export class PackageJSONContribution implements IJSONContribution {
 	}
 
 	public constructor(private xhr: XHRRequest, private npmCommandPath: string | undefined) {
+	logger.debug(`>>> Entering constructor(xhr=${xhr},npmCommandPath=${npmCommandPath})`);
 	}
 
 	public collectDefaultSuggestions(_resource: Uri, result: ISuggestionsCollector): Thenable<any> {
@@ -51,10 +53,14 @@ export class PackageJSONContribution implements IJSONContribution {
 	}
 
 	private isEnabled() {
+		logger.debug('>>> Entering isEnabled()');
+		logger.debug('<<< Exiting isEnabled()');
 		return this.npmCommandPath || this.onlineEnabled();
 	}
 
 	private onlineEnabled() {
+		logger.debug('>>> Entering onlineEnabled()');
+		logger.debug('<<< Exiting onlineEnabled()');
 		return !!workspace.getConfiguration('npm').get('fetchOnlinePackageInfo');
 	}
 
@@ -398,9 +404,12 @@ export class PackageJSONContribution implements IJSONContribution {
 	}
 
 	private processPackage(pack: SearchPackageInfo, addValue: boolean, isLast: boolean, collector: ISuggestionsCollector) {
+		logger.debug(`>>> Entering processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector})`);
 		if (pack && pack.name) {
 			const name = pack.name;
+			logger.debug(`processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector}): name → ${name}`);
 			const insertText = new SnippetString().appendText(JSON.stringify(name));
+			logger.debug(`processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector}): insertText → ${insertText}`);
 			if (addValue) {
 				insertText.appendText(': "');
 				if (pack.version) {
@@ -414,11 +423,15 @@ export class PackageJSONContribution implements IJSONContribution {
 				}
 			}
 			const proposal = new CompletionItem(name);
+			logger.debug(`processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector}): proposal → ${proposal}`);
 			proposal.kind = CompletionItemKind.Property;
 			proposal.insertText = insertText;
+			logger.debug(`processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector}): proposal.kind → ${proposal.kind}`);
 			proposal.filterText = JSON.stringify(name);
 			proposal.documentation = this.getDocumentation(pack.description, pack.version, undefined, pack?.links?.homepage, undefined);
+			logger.debug(`processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector}): proposal.insertText → ${proposal.insertText}`);
 			collector.add(proposal);
+			logger.debug(`<<< Exiting processPackage(pack=${pack},addValue=${addValue},isLast=${isLast},collector=${collector})`);
 		}
 	}
 }

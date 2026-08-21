@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ class NewSessionViewV2TourContribution extends Disposable implements IWorkbenchC
 			chatEntitlementService,
 		));
 		this._register(onboardingScenarioRegistry.register(createNewSessionViewV2Tour(trigger.signal)));
+		consoleObservableLogger.debug(`constructor(onboardingScenarioService=${onboardingScenarioService},sessionsService=${sessionsService},storageService=${storageService},configurationService=${configurationService},contextKeyService=${contextKeyService},chatEntitlementService=${chatEntitlementService}): trigger → ${trigger}`);
 	}
 }
 

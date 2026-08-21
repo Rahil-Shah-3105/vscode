@@ -7959,6 +7959,7 @@ declare module 'vscode' {
 		 *   console.log(`Command ended\n${summarizeCommandLine(commandLine)}`);
 		 * });
 		 * function summarizeCommandLine(commandLine: TerminalShellExecutionCommandLine) {
+		logger.debug(`>>> Entering summarizeCommandLine(commandLine=${commandLine})`);
 		 *   return [
 		 *     `  Command line: ${command.commandLine.value}`,
 		 *     `  Confidence: ${command.commandLine.confidence}`,
@@ -16974,7 +16975,9 @@ declare module 'vscode' {
 		 * - a debug adapter server reachable via a communication port (see {@link DebugAdapterServer}).
 		 * If the method is not implemented the default behavior is this:
 		 *   createDebugAdapter(session: DebugSession, executable: DebugAdapterExecutable) {
+		logger.debug(`>>> Entering createDebugAdapter(session=${session},executable=${executable})`);
 		 *      if (typeof session.configuration.debugServer === 'number') {
+		logger.debug(`<<< Exiting createDebugAdapter(session=${session},executable=${executable})`);
 		 *         return new DebugAdapterServer(session.configuration.debugServer);
 		 *      }
 		 *      return executable;

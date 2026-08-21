@@ -7,6 +7,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { TerminalSettingId } from '../../../../platform/terminal/common/terminal.js';
 import { listErrorForeground, listWarningForeground } from '../../../../platform/theme/common/colorRegistry.js';
@@ -84,17 +85,22 @@ export class TerminalStatusList extends Disposable implements ITerminalStatusLis
 	get statuses(): ITerminalStatus[] { return Array.from(this._statuses.values()); }
 
 	add(status: ITerminalStatus, duration?: number) {
+		consoleObservableLogger.debug(`>>> Entering add(status=${status},duration=${duration})`);
 		status = this._applyAnimationSetting(status);
 		const outTimeout = this._statusTimeouts.get(status.id);
+		consoleObservableLogger.debug(`add(status=${status},duration=${duration}): status → ${status}`);
+		consoleObservableLogger.debug(`add(status=${status},duration=${duration}): outTimeout → ${outTimeout}`);
 		if (outTimeout) {
 			mainWindow.clearTimeout(outTimeout);
 			this._statusTimeouts.delete(status.id);
 		}
 		if (duration && duration > 0) {
 			const timeout = mainWindow.setTimeout(() => this.remove(status), duration);
+			consoleObservableLogger.debug(`add(status=${status},duration=${duration}): timeout → ${timeout}`);
 			this._statusTimeouts.set(status.id, timeout);
 		}
 		const existingStatus = this._statuses.get(status.id);
+		consoleObservableLogger.debug(`add(status=${status},duration=${duration}): existingStatus → ${existingStatus}`);
 		if (existingStatus && existingStatus !== status) {
 			this._onDidRemoveStatus.fire(existingStatus);
 			this._statuses.delete(existingStatus.id);
@@ -106,6 +112,7 @@ export class TerminalStatusList extends Disposable implements ITerminalStatusLis
 			const newPrimary = this.primary;
 			if (oldPrimary !== newPrimary) {
 				this._onDidChangePrimaryStatus.fire(newPrimary);
+				consoleObservableLogger.debug(`<<< Exiting add(status=${status},duration=${duration})`);
 			}
 		}
 	}
@@ -114,27 +121,34 @@ export class TerminalStatusList extends Disposable implements ITerminalStatusLis
 	remove(statusId: string): void;
 	remove(statusOrId: ITerminalStatus | string): void {
 		const status = isString(statusOrId) ? this._statuses.get(statusOrId) : statusOrId;
+		consoleObservableLogger.debug(`remove(statusOrId=${statusOrId}): status → ${status}`);
 		// Verify the status is the same as the one passed in
 		if (status && this._statuses.get(status.id)) {
+			consoleObservableLogger.debug(`>>> Entering remove(statusOrId=${statusOrId})`);
 			const wasPrimary = this.primary?.id === status.id;
 			this._statuses.delete(status.id);
 			this._onDidRemoveStatus.fire(status);
 			if (wasPrimary) {
 				this._onDidChangePrimaryStatus.fire(this.primary);
+				consoleObservableLogger.debug(`<<< Exiting remove(statusOrId=${statusOrId})`);
 			}
 		}
 	}
 
 	toggle(status: ITerminalStatus, value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering toggle(status=${status},value=${value})`);
 		if (value) {
 			this.add(status);
 		} else {
 			this.remove(status);
+			consoleObservableLogger.debug(`<<< Exiting toggle(status=${status},value=${value})`);
 		}
 	}
 
 	private _applyAnimationSetting(status: ITerminalStatus): ITerminalStatus {
 		if (!status.icon || ThemeIcon.getModifier(status.icon) !== 'spin' || this._configurationService.getValue(TerminalSettingId.TabsEnableAnimation)) {
+			consoleObservableLogger.debug(`>>> Entering _applyAnimationSetting(status=${status})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyAnimationSetting(status=${status})`);
 			return status;
 		}
 		let icon;
@@ -160,6 +174,7 @@ export function getColorForSeverity(severity: Severity): string {
 		case Severity.Warning:
 			return listWarningForeground;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getColorForSeverity(severity=${severity})`);
 			return '';
 	}
 }

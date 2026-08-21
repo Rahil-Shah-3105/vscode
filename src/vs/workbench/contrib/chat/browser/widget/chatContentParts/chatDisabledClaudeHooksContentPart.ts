@@ -15,6 +15,7 @@ import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
 import { IChatContentPart, IChatContentPartRenderContext } from './chatContentParts.js';
 import { PromptsConfig } from '../../../common/promptSyntax/config/config.js';
 import './media/chatDisabledClaudeHooksContent.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ChatDisabledClaudeHooksContentPart extends Disposable implements IChatContentPart {
 	public readonly domNode: HTMLElement;
@@ -29,7 +30,9 @@ export class ChatDisabledClaudeHooksContentPart extends Disposable implements IC
 		this.domNode = dom.$('.chat-disabled-claude-hooks');
 		const messageContainer = dom.$('.chat-disabled-claude-hooks-message');
 
+		consoleObservableLogger.debug(`constructor(_context=${_context},_openerService=${_openerService},_markdownRendererService=${_markdownRendererService}): messageContainer → ${messageContainer}`);
 		const icon = dom.$('.chat-disabled-claude-hooks-icon');
+		consoleObservableLogger.debug(`constructor(_context=${_context},_openerService=${_openerService},_markdownRendererService=${_markdownRendererService}): icon → ${icon}`);
 		icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.info));
 
 		const enableLink = createMarkdownCommandLink({
@@ -39,22 +42,29 @@ export class ChatDisabledClaudeHooksContentPart extends Disposable implements IC
 			tooltip: localize('chat.disabledClaudeHooks.enableLink.tooltip', "Open settings to enable Claude Code hooks"),
 		});
 		const message = localize('chat.disabledClaudeHooks.message', "Claude Code hooks are available for this workspace. {0}", enableLink);
+		consoleObservableLogger.debug(`constructor(_context=${_context},_openerService=${_openerService},_markdownRendererService=${_markdownRendererService}): message → ${message}`);
 		const content = new MarkdownString(message, { isTrusted: true });
 
 		const rendered = this._register(this._markdownRendererService.render(content, {
 			actionHandler: (href) => openLinkFromMarkdown(this._openerService, href, true),
 		}));
 
+		consoleObservableLogger.debug(`constructor(_context=${_context},_openerService=${_openerService},_markdownRendererService=${_markdownRendererService}): content → ${content}`);
+		consoleObservableLogger.debug(`constructor(_context=${_context},_openerService=${_openerService},_markdownRendererService=${_markdownRendererService}): rendered → ${rendered}`);
 		messageContainer.appendChild(icon);
 		messageContainer.appendChild(rendered.element);
 		this.domNode.appendChild(messageContainer);
 	}
 
 	hasSameContent(other: IChatRendererContent): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other})`);
 		return other.kind === 'disabledClaudeHooks';
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

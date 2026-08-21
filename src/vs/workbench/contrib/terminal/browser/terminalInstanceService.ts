@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,16 +47,22 @@ export class TerminalInstanceService extends Disposable implements ITerminalInst
 	createInstance(profile: ITerminalProfile, target: TerminalLocation): ITerminalInstance;
 	createInstance(shellLaunchConfig: IShellLaunchConfig, target: TerminalLocation): ITerminalInstance;
 	createInstance(config: IShellLaunchConfig | ITerminalProfile, target: TerminalLocation): ITerminalInstance {
+		consoleObservableLogger.debug(`>>> Entering createInstance(config=${config},target=${target})`);
 		const shellLaunchConfig = this.convertProfileToShellLaunchConfig(config);
+		consoleObservableLogger.debug(`createInstance(config=${config},target=${target}): shellLaunchConfig → ${shellLaunchConfig}`);
 		const instance = this._instantiationService.createInstance(TerminalInstance, this._terminalShellTypeContextKey, shellLaunchConfig);
+		consoleObservableLogger.debug(`createInstance(config=${config},target=${target}): instance → ${instance}`);
 		instance.target = target;
 		this._onDidCreateInstance.fire(instance);
+		consoleObservableLogger.debug(`createInstance(config=${config},target=${target}): instance.target → ${instance.target}`);
+		consoleObservableLogger.debug(`<<< Exiting createInstance(config=${config},target=${target})`);
 		return instance;
 	}
 
 	convertProfileToShellLaunchConfig(shellLaunchConfigOrProfile?: IShellLaunchConfig | ITerminalProfile, cwd?: string | URI): IShellLaunchConfig {
 		// Profile was provided
 		if (shellLaunchConfigOrProfile && hasKey(shellLaunchConfigOrProfile, { profileName: true })) {
+			consoleObservableLogger.debug(`>>> Entering convertProfileToShellLaunchConfig(shellLaunchConfigOrProfile=${shellLaunchConfigOrProfile},cwd=${cwd})`);
 			const profile = shellLaunchConfigOrProfile;
 			if (!profile.path) {
 				return shellLaunchConfigOrProfile;
@@ -75,6 +82,7 @@ export class TerminalInstanceService extends Disposable implements ITerminalInst
 		if (shellLaunchConfigOrProfile) {
 			if (cwd) {
 				shellLaunchConfigOrProfile.cwd = cwd;
+				consoleObservableLogger.debug(`convertProfileToShellLaunchConfig(shellLaunchConfigOrProfile=${shellLaunchConfigOrProfile},cwd=${cwd}): shellLaunchConfigOrProfile.cwd → ${shellLaunchConfigOrProfile.cwd}`);
 			}
 			return shellLaunchConfigOrProfile;
 		}
@@ -85,21 +93,28 @@ export class TerminalInstanceService extends Disposable implements ITerminalInst
 
 	async getBackend(remoteAuthority?: string): Promise<ITerminalBackend | undefined> {
 		let backend = Registry.as<ITerminalBackendRegistry>(TerminalExtensions.Backend).getTerminalBackend(remoteAuthority);
+		consoleObservableLogger.debug(`getBackend(remoteAuthority=${remoteAuthority}): backend → ${backend}`);
 		if (!backend) {
+			consoleObservableLogger.debug(`>>> Entering getBackend(remoteAuthority=${remoteAuthority})`);
 			// Ensure backend is initialized and try again
 			await this._backendRegistration.get(remoteAuthority)?.promise;
+			consoleObservableLogger.debug(`<<< Exiting getBackend(remoteAuthority=${remoteAuthority})`);
 			backend = Registry.as<ITerminalBackendRegistry>(TerminalExtensions.Backend).getTerminalBackend(remoteAuthority);
 		}
 		return backend;
 	}
 
 	getRegisteredBackends(): IterableIterator<ITerminalBackend> {
+		consoleObservableLogger.debug('>>> Entering getRegisteredBackends()');
+		consoleObservableLogger.debug('<<< Exiting getRegisteredBackends()');
 		return Registry.as<ITerminalBackendRegistry>(TerminalExtensions.Backend).backends.values();
 	}
 
 	didRegisterBackend(backend: ITerminalBackend) {
+		consoleObservableLogger.debug(`>>> Entering didRegisterBackend(backend=${backend})`);
 		this._backendRegistration.get(backend.remoteAuthority)?.resolve();
 		this._onDidRegisterBackend.fire(backend);
+		consoleObservableLogger.debug(`<<< Exiting didRegisterBackend(backend=${backend})`);
 	}
 }
 

@@ -89,9 +89,11 @@ class CliMain extends Disposable {
 	}
 
 	private registerListeners(): void {
+	loggerService.debug('>>> Entering registerListeners()');
 
 		// Dispose on exit
 		process.once('exit', () => this.dispose());
+		loggerService.debug('<<< Exiting registerListeners()');
 	}
 
 	async run(): Promise<void> {
@@ -99,6 +101,7 @@ class CliMain extends Disposable {
 		// Services
 		const [instantiationService, appenders] = await this.initServices();
 
+		loggerService.debug('>>> Entering run()');
 		return instantiationService.invokeFunction(async accessor => {
 			const logService = accessor.get(ILogService);
 			const fileService = accessor.get(IFileService);
@@ -120,14 +123,18 @@ class CliMain extends Disposable {
 
 			// Flush the remaining data in AI adapter (with 1s timeout)
 			await Promise.all(appenders.map(a => {
+				loggerService.debug(`run(): logService → ${logService}`);
+				loggerService.debug(`run(): fileService → ${fileService}`);
 				raceTimeout(a.flush(), 1000);
 			}));
 			return;
 		});
+		loggerService.info(`run()=: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	private async initServices(): Promise<[IInstantiationService, ITelemetryAppender[]]> {
 		const services = new ServiceCollection();
+		loggerService.debug(`initServices(): services → ${services}`);
 
 		// Product
 		const productService = { _serviceBrand: undefined, ...product };
@@ -135,6 +142,7 @@ class CliMain extends Disposable {
 
 		// Environment
 		const environmentService = new NativeEnvironmentService(this.argv, productService);
+		loggerService.debug(`initServices(): environmentService → ${environmentService}`);
 		services.set(INativeEnvironmentService, environmentService);
 
 		// Init folders
@@ -145,32 +153,43 @@ class CliMain extends Disposable {
 
 		// Logger
 		const loggerService = new LoggerService(getLogLevel(environmentService), environmentService.logsHome);
+		loggerService.debug(`initServices(): loggerService → ${loggerService}`);
 		services.set(ILoggerService, loggerService);
 
 		// Log
 		const logger = this._register(loggerService.createLogger('cli', { name: localize('cli', "CLI") }));
+		loggerService.debug(`initServices(): logger → ${logger}`);
 		const otherLoggers: ILogger[] = [];
 		if (loggerService.getLogLevel() === LogLevel.Trace) {
+			loggerService.debug('>>> Entering initServices()');
+			loggerService.error('Exception in initServices():', (error as Error).message, error);
+			loggerService.debug('<<< Exiting initServices()');
 			otherLoggers.push(new ConsoleLogger(loggerService.getLogLevel()));
 		}
 
 		const logService = this._register(new LogService(logger, otherLoggers));
+		loggerService.debug(`initServices(): logService → ${logService}`);
 		services.set(ILogService, logService);
 
 		// Files
 		const fileService = this._register(new FileService(logService));
+		loggerService.debug(`initServices(): fileService → ${fileService}`);
 		services.set(IFileService, fileService);
 
 		const diskFileSystemProvider = this._register(new DiskFileSystemProvider(logService));
+		loggerService.debug(`initServices(): diskFileSystemProvider → ${diskFileSystemProvider}`);
 		fileService.registerProvider(Schemas.file, diskFileSystemProvider);
 
 		// Uri Identity
 		const uriIdentityService = new UriIdentityService(fileService);
+		loggerService.debug(`initServices(): uriIdentityService → ${uriIdentityService}`);
 		services.set(IUriIdentityService, uriIdentityService);
 
 		// User Data Profiles
 		const stateService = new StateReadonlyService(SaveStrategy.DELAYED, environmentService, logService, fileService);
+		loggerService.debug(`initServices(): stateService → ${stateService}`);
 		const userDataProfilesService = new UserDataProfilesReadonlyService(stateService, uriIdentityService, environmentService, fileService, logService);
+		loggerService.debug(`initServices(): userDataProfilesService → ${userDataProfilesService}`);
 		services.set(IUserDataProfilesService, userDataProfilesService);
 
 		// Use FileUserDataProvider for user data to
@@ -194,6 +213,7 @@ class CliMain extends Disposable {
 
 		// Configuration
 		const configurationService = this._register(new ConfigurationService(userDataProfilesService.defaultProfile.settingsResource, fileService, policyService, logService));
+		loggerService.debug(`initServices(): configurationService → ${configurationService}`);
 		services.set(IConfigurationService, configurationService);
 
 		// Initialize
@@ -212,7 +232,9 @@ class CliMain extends Disposable {
 			}
 		}
 		const sqmId = await resolveSqmId(stateService, logService);
+		loggerService.debug(`initServices(): sqmId → ${sqmId}`);
 		const devDeviceId = await resolveDevDeviceId(stateService, logService);
+		loggerService.debug(`initServices(): devDeviceId → ${devDeviceId}`);
 
 		// Initialize user data profiles after initializing the state
 		userDataProfilesService.init();
@@ -222,6 +244,7 @@ class CliMain extends Disposable {
 
 		// Request
 		const requestService = new RequestService('local', configurationService, environmentService, logService);
+		loggerService.debug(`initServices(): requestService → ${requestService}`);
 		services.set(IRequestService, requestService);
 
 		// Download Service
@@ -249,6 +272,7 @@ class CliMain extends Disposable {
 		// Telemetry
 		const appenders: ITelemetryAppender[] = [];
 		const isInternal = isInternalTelemetry(productService, configurationService);
+		loggerService.debug(`initServices(): isInternal → ${isInternal}`);
 		if (supportsTelemetry(productService, environmentService)) {
 			if (productService.aiConfig?.ariaKey) {
 				appenders.push(new OneDataSystemAppender(requestService, isInternal, 'monacoworkbench', null, productService.aiConfig.ariaKey));
@@ -272,9 +296,11 @@ class CliMain extends Disposable {
 
 	private allowWindowsUNCPath(path: string): string {
 		if (isWindows) {
+			loggerService.debug(`>>> Entering allowWindowsUNCPath(path=${path})`);
 			const host = getUNCHost(path);
 			if (host) {
 				addUNCHostToAllowlist(host);
+			loggerService.debug(`<<< Exiting allowWindowsUNCPath(path=${path})`);
 			}
 		}
 
@@ -285,11 +311,14 @@ class CliMain extends Disposable {
 
 		// Install handler for unexpected errors
 		setUnexpectedErrorHandler(error => {
+			loggerService.debug(`>>> Entering registerErrorHandler(logService=${logService})`);
 			const message = toErrorMessage(error, true);
 			if (!message) {
+				loggerService.debug(`registerErrorHandler(logService=${logService}): message → ${message}`);
 				return;
 			}
 
+			loggerService.debug(`<<< Exiting registerErrorHandler(logService=${logService})`);
 			logService.error(`[uncaught exception in CLI]: ${message}`);
 		});
 
@@ -305,9 +334,11 @@ class CliMain extends Disposable {
 	private async doRun(environmentService: INativeEnvironmentService, fileService: IFileService, userDataProfilesService: IUserDataProfilesService, instantiationService: IInstantiationService): Promise<void> {
 		let profile: IUserDataProfile | undefined = undefined;
 		if (environmentService.args.profile) {
+			loggerService.debug(`>>> Entering doRun(environmentService=${environmentService},fileService=${fileService},userDataProfilesService=${userDataProfilesService},instantiationService=${instantiationService})`);
 			profile = userDataProfilesService.profiles.find(p => p.name === environmentService.args.profile);
 			if (!profile) {
 				throw new Error(`Profile '${environmentService.args.profile}' not found.`);
+			loggerService.debug(`<<< Exiting doRun(environmentService=${environmentService},fileService=${fileService},userDataProfilesService=${userDataProfilesService},instantiationService=${instantiationService})`);
 			}
 		}
 		const profileLocation = (profile ?? userDataProfilesService.defaultProfile).extensionsResource;
@@ -349,16 +380,21 @@ class CliMain extends Disposable {
 	}
 
 	private asExtensionIdOrVSIX(inputs: string[]): (string | URI)[] {
+		loggerService.debug(`>>> Entering asExtensionIdOrVSIX(inputs=${inputs})`);
+		loggerService.debug(`<<< Exiting asExtensionIdOrVSIX(inputs=${inputs})`);
 		return inputs.map(input => /\.vsix$/i.test(input) ? URI.file(isAbsolute(input) ? input : join(cwd(), input)) : input);
 	}
 }
 
 export async function main(argv: NativeParsedArgs): Promise<void> {
+	loggerService.debug(`>>> Entering main(argv=${argv})`);
 	const cliMain = new CliMain(argv);
+	loggerService.debug(`main(argv=${argv}): cliMain → ${cliMain}`);
 
 	try {
 		await cliMain.run();
 	} finally {
 		cliMain.dispose();
 	}
+	loggerService.debug(`<<< Exiting main(argv=${argv})`);
 }

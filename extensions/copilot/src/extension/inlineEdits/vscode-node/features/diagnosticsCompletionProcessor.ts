@@ -47,6 +47,8 @@ interface IDiagnosticsCompletionState<T extends DiagnosticCompletionItem = Diagn
 
 function diagnosticCompletionRunResultEquals(a: IDiagnosticsCompletionState, b: IDiagnosticsCompletionState): boolean {
 	if (!!a.completionItem && !!b.completionItem) {
+		_logger.debug(`>>> Entering diagnosticCompletionRunResultEquals(a=${a},b=${b})`);
+	_logger.debug(`<<< Exiting diagnosticCompletionRunResultEquals(a=${a},b=${b})`);
 		return DiagnosticCompletionItem.equals(a.completionItem, b.completionItem);
 	}
 	return a.completionItem === b.completionItem;
@@ -60,9 +62,12 @@ export class DiagnosticsCollection {
 	applyEdit(previous: StringText, edit: StringEdit, after: StringText): boolean {
 
 		let hasInvalidated = false;
+		_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): hasInvalidated → ${hasInvalidated}`);
 		for (const diagnostic of this._diagnostics) {
+			_logger.debug(`>>> Entering applyEdit(previous=${previous},edit=${edit},after=${after})`);
 			const oldRange = diagnostic.range;
 			const newRange = applyEditsToRanges([oldRange], edit)[0];
+			_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): newRange → ${newRange}`);
 
 			// If the range shrank then the diagnostic will have changed
 			if (!newRange || newRange.length < oldRange.length) {
@@ -72,10 +77,12 @@ export class DiagnosticsCollection {
 			}
 
 			const contentAtOldRange = oldRange.substring(previous.value);
+			_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): contentAtOldRange → ${contentAtOldRange}`);
 
 			// If the range stays the same then the diagnostic is still valid if the content is the same
 			if (newRange.length === oldRange.length) {
 				const contentAtNewRange = newRange.substring(after.value);
+				_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): contentAtNewRange → ${contentAtNewRange}`);
 				if (contentAtOldRange === contentAtNewRange) {
 					diagnostic.updateRange(newRange);
 				} else {
@@ -87,7 +94,9 @@ export class DiagnosticsCollection {
 
 			// If the range grew then we need to check what got added
 			const isSamePrefix = contentAtOldRange === new OffsetRange(newRange.start, newRange.start + oldRange.length).substring(after.value);
+			_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): isSamePrefix → ${isSamePrefix}`);
 			const isSameSuffix = contentAtOldRange === new OffsetRange(newRange.endExclusive - oldRange.length, newRange.endExclusive).substring(after.value);
+			_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): isSameSuffix → ${isSameSuffix}`);
 			if (!isSamePrefix && !isSameSuffix) {
 				// The content at the diagnostic range has changed
 				diagnostic.invalidate();
@@ -104,6 +113,7 @@ export class DiagnosticsCollection {
 				edgeCharacter = new OffsetRange(offsetBeforeOldRange, offsetBeforeOldRange + 1).substring(after.value);
 			}
 
+			_logger.debug(`applyEdit(previous=${previous},edit=${edit},after=${after}): edgeCharacter → ${edgeCharacter}`);
 			if (edgeCharacter.length !== 1 || /^[a-zA-Z0-9_]$/.test(edgeCharacter)) {
 				// The content at the diagnostic range has changed
 				diagnostic.invalidate();
@@ -119,6 +129,7 @@ export class DiagnosticsCollection {
 				updatedRange = new OffsetRange(newRange.endExclusive - oldRange.length, newRange.endExclusive);
 			}
 
+			_logger.debug(`<<< Exiting applyEdit(previous=${previous},edit=${edit},after=${after})`);
 			diagnostic.updateRange(updatedRange);
 		}
 
@@ -127,13 +138,18 @@ export class DiagnosticsCollection {
 
 	isEqualAndUpdate(relevantDiagnostics: Diagnostic[]): boolean {
 		if (equals(this._diagnostics, relevantDiagnostics, Diagnostic.equals)) {
+			_logger.debug(`>>> Entering isEqualAndUpdate(relevantDiagnostics=${relevantDiagnostics})`);
+			_logger.debug(`<<< Exiting isEqualAndUpdate(relevantDiagnostics=${relevantDiagnostics})`);
 			return true;
 		}
 		this._diagnostics = relevantDiagnostics;
+		_logger.debug(`isEqualAndUpdate(relevantDiagnostics=${relevantDiagnostics}): this._diagnostics → ${this._diagnostics}`);
 		return false;
 	}
 
 	toString(): string {
+		_logger.debug('>>> Entering toString()');
+		_logger.debug('<<< Exiting toString()');
 		return this._diagnostics.map(d => d.toString()).join('\n');
 	}
 }
@@ -182,9 +198,12 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 		this._logger = logService.createSubLogger(['NES', 'DiagnosticsInlineCompletionProvider']);
 
 		const diagnosticsExplorationEnabled = configurationService.getConfigObservable(ConfigKey.TeamInternal.InlineEditsDiagnosticsExplorationEnabled);
+		_logger.debug(`constructor(_workspace=${_workspace},git=${git},logService=${logService},configurationService=${configurationService},workspaceService=${workspaceService},fileSystemService=${fileSystemService},_tabsAndEditorsService=${_tabsAndEditorsService}): diagnosticsExplorationEnabled → ${diagnosticsExplorationEnabled}`);
 
 		const importProvider = new ImportDiagnosticCompletionProvider(this._logger.createSubLogger('Import'), workspaceService, fileSystemService);
+		_logger.debug(`constructor(_workspace=${_workspace},git=${git},logService=${logService},configurationService=${configurationService},workspaceService=${workspaceService},fileSystemService=${fileSystemService},_tabsAndEditorsService=${_tabsAndEditorsService}): importProvider → ${importProvider}`);
 		const asyncProvider = new AsyncDiagnosticCompletionProvider(this._logger.createSubLogger('Async'));
+		_logger.debug(`constructor(_workspace=${_workspace},git=${git},logService=${logService},configurationService=${configurationService},workspaceService=${workspaceService},fileSystemService=${fileSystemService},_tabsAndEditorsService=${_tabsAndEditorsService}): asyncProvider → ${asyncProvider}`);
 
 		this._diagnosticsCompletionProviders = derived(reader => {
 			const providers: IDiagnosticCompletionProvider[] = [
@@ -207,9 +226,11 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 		this._register(autorun(reader => {
 			const activeDocument = this._workspace.lastActiveDocument.read(reader);
+			_logger.debug(`constructor(_workspace=${_workspace},git=${git},logService=${logService},configurationService=${configurationService},workspaceService=${workspaceService},fileSystemService=${fileSystemService},_tabsAndEditorsService=${_tabsAndEditorsService}): activeDocument → ${activeDocument}`);
 			if (!activeDocument) { return; }
 
 			const activeEditor = this._tabsAndEditorsService.activeTextEditor;
+			_logger.debug(`constructor(_workspace=${_workspace},git=${git},logService=${logService},configurationService=${configurationService},workspaceService=${workspaceService},fileSystemService=${fileSystemService},_tabsAndEditorsService=${_tabsAndEditorsService}): activeEditor → ${activeEditor}`);
 			if (!activeEditor || !isEditorFromEditorGrid(activeEditor) || !isEqual(activeDocument.id.toUri(), activeEditor.document.uri)) {
 				return;
 			}
@@ -243,6 +264,7 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 		this._register(autorun(reader => {
 			const document = this._workspace.lastActiveDocument.read(reader);
+			_logger.debug(`constructor(_workspace=${_workspace},git=${git},logService=${logService},configurationService=${configurationService},workspaceService=${workspaceService},fileSystemService=${fileSystemService},_tabsAndEditorsService=${_tabsAndEditorsService}): document → ${document}`);
 			if (!document) { return; }
 
 			reader.store.add(autorunWithChanges(this, {
@@ -261,22 +283,31 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 	private async _updateState(): Promise<void> {
 		const activeTextEditor = this._tabsAndEditorsService.activeTextEditor;
+		_logger.debug(`_updateState(): activeTextEditor → ${activeTextEditor}`);
 		if (!activeTextEditor) { return; }
 
 		const workspaceDocument = this._workspace.getDocumentByTextDocument(activeTextEditor.document);
+		_logger.debug(`_updateState(): workspaceDocument → ${workspaceDocument}`);
 		if (!workspaceDocument) { return; }
 
 		const range = new vscode.Range(activeTextEditor.selection.active, activeTextEditor.selection.active);
+		_logger.debug(`_updateState(): range → ${range}`);
+		_logger.debug('>>> Entering _updateState()');
 		const selection = workspaceDocument.toRange(activeTextEditor.document, range);
+		_logger.debug(`_updateState(): selection → ${selection}`);
 		if (!selection) {
 			return;
 		}
 
 		const cursor = toInternalPosition(selection.start);
+		_logger.debug(`_updateState(): cursor → ${cursor}`);
 		const log = new DiagnosticInlineEditRequestLogContext();
+		_logger.debug(`_updateState(): log → ${log}`);
 
 		const relevantDiagnostics = this._getDiagnostics(workspaceDocument, cursor, log);
+		_logger.debug(`_updateState(): relevantDiagnostics → ${relevantDiagnostics}`);
 		const diagnosticsSorted = sortDiagnosticsByDistance(workspaceDocument, relevantDiagnostics, cursor);
+		_logger.debug(`_updateState(): diagnosticsSorted → ${diagnosticsSorted}`);
 
 		if (this._currentDiagnostics.isEqualAndUpdate(diagnosticsSorted)) {
 			return;
@@ -285,27 +316,36 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 		this._logger.trace('Scheduled update for diagnostics inline completion');
 
 		await this._worker.schedule(async (token: CancellationToken) => this._runCompletionHandler(workspaceDocument, diagnosticsSorted, cursor, log, token));
+		_logger.debug('<<< Exiting _updateState()');
 	}
 
 	private _getDiagnostics(workspaceDocument: IVSCodeObservableDocument, cursor: Position, logContext: DiagnosticInlineEditRequestLogContext): Diagnostic[] {
 		const availableDiagnostics = workspaceDocument.diagnostics.get().map(d => new Diagnostic(d));
+		_logger.debug(`_getDiagnostics(workspaceDocument=${workspaceDocument},cursor=${cursor},logContext=${logContext}): availableDiagnostics → ${availableDiagnostics}`);
 		if (availableDiagnostics.length === 0) {
+			_logger.debug(`>>> Entering _getDiagnostics(workspaceDocument=${workspaceDocument},cursor=${cursor},logContext=${logContext})`);
 			return [];
 		}
 
 		const filterDiagnosticsAndLog = (diagnostics: Diagnostic[], message: string, filterFn: (diagnostics: Diagnostic[]) => Diagnostic[]): Diagnostic[] => {
+			_logger.debug(`>>> Entering filterDiagnosticsAndLog(diagnostics=${diagnostics},message=${message},filterFn=${filterFn})`);
 			const diagnosticsAfter = filterFn(diagnostics);
 			const diagnosticsDiff = diagnostics.filter(diagnostic => !diagnosticsAfter.includes(diagnostic));
+			_logger.debug(`filterDiagnosticsAndLog(diagnostics=${diagnostics},message=${message},filterFn=${filterFn}): diagnosticsAfter → ${diagnosticsAfter}`);
 			if (diagnosticsDiff.length > 0) {
 				logList(message, diagnosticsDiff, logContext, this._logger);
 			}
+			_logger.debug(`_getDiagnostics(workspaceDocument=${workspaceDocument},cursor=${cursor},logContext=${logContext}): diagnosticsDiff → ${diagnosticsDiff}`);
 			return diagnosticsAfter;
 		};
 
 		const language = workspaceDocument.languageId.get();
 		const providers = this._diagnosticsCompletionProviders.get();
+		_logger.debug(`_getDiagnostics(workspaceDocument=${workspaceDocument},cursor=${cursor},logContext=${logContext}): language → ${language}`);
+		_logger.debug(`_getDiagnostics(workspaceDocument=${workspaceDocument},cursor=${cursor},logContext=${logContext}): providers → ${providers}`);
 
 		let relevantDiagnostics = [...availableDiagnostics];
+		_logger.debug(`_getDiagnostics(workspaceDocument=${workspaceDocument},cursor=${cursor},logContext=${logContext}): relevantDiagnostics → ${relevantDiagnostics}`);
 		relevantDiagnostics = filterDiagnosticsAndLog(relevantDiagnostics, 'Filtered by provider', ds => ds.filter(diagnostic => providers.some(provider => provider.providesCompletionsForDiagnostic(workspaceDocument, diagnostic, language, cursor))));
 		relevantDiagnostics = filterDiagnosticsAndLog(relevantDiagnostics, 'Filtered by recent acceptance', ds => ds.filter(diagnostic => !this._hasDiagnosticRecentlyBeenAccepted(diagnostic)));
 		relevantDiagnostics = filterDiagnosticsAndLog(relevantDiagnostics, 'Filtered by no recent edit', ds => this._filterDiagnosticsByRecentEditNearby(ds, workspaceDocument));
@@ -335,17 +375,23 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 	getCurrentState(docId: DocumentId): DiagnosticCompletionState {
 		const currentState = this._worker.getCurrentResult();
+		_logger.debug(`getCurrentState(docId=${docId}): currentState → ${currentState}`);
 
 		const workspaceDocument = this._workspace.getDocument(docId);
+		_logger.debug(`getCurrentState(docId=${docId}): workspaceDocument → ${workspaceDocument}`);
 		if (!workspaceDocument) { return { item: undefined, telemetry: new DiagnosticsCompletionHandlerTelemetry().addDroppedReason('WorkspaceDocumentNotFound').build(), logContext: undefined }; }
 
 		if (currentState === undefined) {
+			_logger.debug(`>>> Entering getCurrentState(docId=${docId})`);
+			_logger.debug(`<<< Exiting getCurrentState(docId=${docId})`);
 			return { item: undefined, telemetry: new DiagnosticsCompletionHandlerTelemetry().build(), logContext: undefined };
 		}
 
 		const { telemetryBuilder, completionItem, logContext } = currentState;
 		const workInProgress = this._worker.workInProgress();
 		if (!completionItem) {
+			_logger.debug('>>> Entering workInProgress()');
+			_logger.debug('<<< Exiting workInProgress()');
 			return { item: undefined, telemetry: telemetryBuilder.build(), logContext, workInProgress };
 		}
 
@@ -395,7 +441,10 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 	public handleEndOfLifetime(completionItem: DiagnosticCompletionItem, reason: vscode.InlineCompletionEndOfLifeReason): void {
 		const provider = this._diagnosticsCompletionProviders.get().find(p => p.providerName === completionItem.providerName);
+		_logger.debug(`handleEndOfLifetime(completionItem=${completionItem},reason=${reason}): provider → ${provider}`);
 		if (!provider) {
+			_logger.debug(`>>> Entering handleEndOfLifetime(completionItem=${completionItem},reason=${reason})`);
+			_logger.debug(`<<< Exiting handleEndOfLifetime(completionItem=${completionItem},reason=${reason})`);
 			throw new BugIndicatingError('No provider found for completion item');
 		}
 
@@ -408,22 +457,28 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 	private _lastAcceptedDiagnostic: { diagnostic: Diagnostic; time: number } | undefined = undefined;
 	private _acceptDiagnosticCompletion(provider: IDiagnosticCompletionProvider, item: DiagnosticCompletionItem): void {
+		_logger.debug(`>>> Entering _acceptDiagnosticCompletion(provider=${provider},item=${item})`);
 		this._lastAcceptedDiagnostic = { diagnostic: item.diagnostic, time: Date.now() };
+		_logger.debug(`<<< Exiting _acceptDiagnosticCompletion(provider=${provider},item=${item})`);
 	}
 
 	private _rejectDiagnosticCompletion(provider: IDiagnosticCompletionProvider, item: DiagnosticCompletionItem): void {
+		_logger.debug(`>>> Entering _rejectDiagnosticCompletion(provider=${provider},item=${item})`);
 		this._rejectionCollector.reject(item.documentId, item.toOffsetEdit());
 
 		provider.completionItemRejected?.(item);
+		_logger.debug(`<<< Exiting _rejectDiagnosticCompletion(provider=${provider},item=${item})`);
 	}
 
 	// Filters
 
 	private _isCompletionItemValid(item: DiagnosticCompletionItem, workspaceDocument: IObservableDocument, logContext: DiagnosticInlineEditRequestLogContext, tb: DiagnosticsCompletionHandlerTelemetry): boolean {
 		if (!item.diagnostic.isValid()) {
+			_logger.debug(`>>> Entering _isCompletionItemValid(item=${item},workspaceDocument=${workspaceDocument},logContext=${logContext},tb=${tb})`);
 			log('Diagnostic completion item is no longer valid', logContext, this._logger);
 			tb.addDroppedReason('no-longer-valid', item);
 			logContext.markToBeLogged();
+			_logger.debug(`<<< Exiting _isCompletionItemValid(item=${item},workspaceDocument=${workspaceDocument},logContext=${logContext},tb=${tb})`);
 			return false;
 		}
 
@@ -456,6 +511,7 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 		}
 
 		const provider = this._diagnosticsCompletionProviders.get().find(p => p.providerName === item.providerName);
+		_logger.debug(`_isCompletionItemValid(item=${item},workspaceDocument=${workspaceDocument},logContext=${logContext},tb=${tb}): provider → ${provider}`);
 		if (provider && provider.isCompletionItemStillValid && !provider.isCompletionItemStillValid(item, workspaceDocument)) {
 			log(`${provider.providerName}: Completion item is no longer valid`, logContext, this._logger);
 			tb.addDroppedReason(`${provider.providerName}-no-longer-valid`, item);
@@ -467,21 +523,29 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 	}
 
 	private _isDiagnosticCompletionRejected(diagnostic: DiagnosticCompletionItem): boolean {
+		_logger.debug(`>>> Entering _isDiagnosticCompletionRejected(diagnostic=${diagnostic})`);
+		_logger.debug(`<<< Exiting _isDiagnosticCompletionRejected(diagnostic=${diagnostic})`);
 		return this._rejectionCollector.isRejected(diagnostic.documentId, diagnostic.toOffsetEdit());
 	}
 
 	private _hasRecentlyBeenAddedWithoutNES(item: DiagnosticCompletionItem): boolean {
 		const recentEdits = this._workspaceDocumentEditHistory.getNRecentEdits(item.documentId, 5)?.edits;
+		_logger.debug(`_hasRecentlyBeenAddedWithoutNES(item=${item}): recentEdits → ${recentEdits}`);
 		if (!recentEdits) {
+			_logger.debug(`>>> Entering _hasRecentlyBeenAddedWithoutNES(item=${item})`);
+			_logger.debug(`<<< Exiting _hasRecentlyBeenAddedWithoutNES(item=${item})`);
 			return false;
 		}
 
 		const offsetEdit = item.toOffsetEdit();
+		_logger.debug(`_hasRecentlyBeenAddedWithoutNES(item=${item}): offsetEdit → ${offsetEdit}`);
 		return recentEdits.replacements.some(edit => edit.replaceRange.intersectsOrTouches(offsetEdit.replaceRange));
 	}
 
 	private _hasDiagnosticRecentlyBeenAccepted(diagnostic: Diagnostic): boolean {
 		if (!this._lastAcceptedDiagnostic || this._lastAcceptedDiagnostic.time + 1000 < Date.now()) {
+			_logger.debug(`>>> Entering _hasDiagnosticRecentlyBeenAccepted(diagnostic=${diagnostic})`);
+		_logger.debug(`<<< Exiting _hasDiagnosticRecentlyBeenAccepted(diagnostic=${diagnostic})`);
 			return false;
 		}
 		return this._lastAcceptedDiagnostic.diagnostic.equals(diagnostic);
@@ -490,6 +554,8 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 	private _isUndoRecentEdit(diagnostic: DiagnosticCompletionItem): boolean {
 		const documentHistory = this._workspaceDocumentEditHistory.getRecentEdits(diagnostic.documentId);
 		if (!documentHistory) {
+			_logger.debug(`>>> Entering _isUndoRecentEdit(diagnostic=${diagnostic})`);
+		_logger.debug(`<<< Exiting _isUndoRecentEdit(diagnostic=${diagnostic})`);
 			return false;
 		}
 
@@ -498,7 +564,9 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 
 	private _filterDiagnosticsByRecentEditNearby(diagnostics: Diagnostic[], document: IVSCodeObservableDocument): Diagnostic[] {
 		const recentEdits = this._workspaceDocumentEditHistory.getRecentEdits(document.id)?.edits;
+		_logger.debug(`_filterDiagnosticsByRecentEditNearby(diagnostics=${diagnostics},document=${document}): recentEdits → ${recentEdits}`);
 		if (!recentEdits) {
+			_logger.debug(`>>> Entering _filterDiagnosticsByRecentEditNearby(diagnostics=${diagnostics},document=${document})`);
 			return [];
 		}
 
@@ -513,12 +581,18 @@ export class DiagnosticsCompletionProcessor extends Disposable {
 function diagnosticWouldUndoUserEdit(diagnostic: DiagnosticCompletionItem, documentBefore: StringText, documentAfter: StringText, edits: Edits): boolean {
 
 	const currentEdit = diagnostic.toOffsetEdit().toEdit();
+	_logger.debug(`diagnosticWouldUndoUserEdit(diagnostic=${diagnostic},documentBefore=${documentBefore},documentAfter=${documentAfter},edits=${edits}): currentEdit → ${currentEdit}`);
 	const ourInformationDelta = getInformationDelta(documentAfter.value, currentEdit);
+	_logger.debug(`diagnosticWouldUndoUserEdit(diagnostic=${diagnostic},documentBefore=${documentBefore},documentAfter=${documentAfter},edits=${edits}): ourInformationDelta → ${ourInformationDelta}`);
 
 	let recentInformationDelta = new InformationDelta();
+	_logger.debug(`diagnosticWouldUndoUserEdit(diagnostic=${diagnostic},documentBefore=${documentBefore},documentAfter=${documentAfter},edits=${edits}): recentInformationDelta → ${recentInformationDelta}`);
 	let doc = documentBefore.value;
+	_logger.debug(`diagnosticWouldUndoUserEdit(diagnostic=${diagnostic},documentBefore=${documentBefore},documentAfter=${documentAfter},edits=${edits}): doc → ${doc}`);
 	for (const edit of edits.edits) {
+		_logger.debug(`>>> Entering diagnosticWouldUndoUserEdit(diagnostic=${diagnostic},documentBefore=${documentBefore},documentAfter=${documentAfter},edits=${edits})`);
 		recentInformationDelta = recentInformationDelta.combine(getInformationDelta(doc, edit));
+		_logger.debug(`<<< Exiting diagnosticWouldUndoUserEdit(diagnostic=${diagnostic},documentBefore=${documentBefore},documentAfter=${documentAfter},edits=${edits})`);
 		doc = edit.apply(doc);
 	}
 
@@ -530,6 +604,8 @@ function diagnosticWouldUndoUserEdit(diagnostic: DiagnosticCompletionItem, docum
 }
 
 function isEditorFromEditorGrid(editor: vscode.TextEditor): boolean {
+	_logger.debug(`>>> Entering isEditorFromEditorGrid(editor=${editor})`);
+	_logger.debug(`<<< Exiting isEditorFromEditorGrid(editor=${editor})`);
 	return editor.viewColumn !== undefined;
 }
 
@@ -544,6 +620,8 @@ class AsyncWorker<T extends {}> extends Disposable {
 
 	private __currentResult: T | undefined = undefined;
 	private get _currentResult(): T | undefined {
+		_logger.debug(`>>> Entering _currentResult(value=${value})`);
+		_logger.debug(`<<< Exiting _currentResult(value=${value})`);
 		return this.__currentResult;
 	}
 	private set _currentResult(value: T) {
@@ -562,9 +640,12 @@ class AsyncWorker<T extends {}> extends Disposable {
 
 	async schedule(fn: (token: CancellationToken) => Promise<T>): Promise<void> {
 		const activePromise = this._doSchedule(fn);
+		_logger.debug(`schedule(fn=${fn}): activePromise → ${activePromise}`);
 		this._activeWorkPromise = activePromise;
 
 		const result = await activePromise;
+		_logger.debug(`schedule(fn=${fn}): result → ${result}`);
+		_logger.debug(`schedule(fn=${fn}): this._activeWorkPromise → ${this._activeWorkPromise}`);
 
 		if (this._activeWorkPromise === activePromise) {
 			this._activeWorkPromise = undefined;
@@ -573,6 +654,7 @@ class AsyncWorker<T extends {}> extends Disposable {
 		if (result !== undefined) {
 			this._currentResult = result;
 		}
+		_logger.debug(`schedule(fn=${fn}): this._currentResult → ${this._currentResult}`);
 	}
 
 	private async _doSchedule(fn: (token: CancellationToken) => Promise<T>): Promise<T | undefined> {
@@ -596,6 +678,8 @@ class AsyncWorker<T extends {}> extends Disposable {
 	// Return undefined if there is currently work being done
 	getCurrentResult(): T | undefined {
 		if (this._currentResult === undefined) {
+			_logger.debug('>>> Entering getCurrentResult()');
+		_logger.debug('<<< Exiting getCurrentResult()');
 			return undefined;
 		}
 
@@ -603,11 +687,15 @@ class AsyncWorker<T extends {}> extends Disposable {
 	}
 
 	workInProgress(): boolean {
+		_logger.debug('>>> Entering workInProgress()');
+		_logger.debug('<<< Exiting workInProgress()');
 		return this._activeWorkPromise !== undefined;
 	}
 
 	override dispose(): void {
 		if (this._currentTokenSource) {
+			_logger.debug('>>> Entering dispose()');
+			_logger.debug('<<< Exiting dispose()');
 			this._currentTokenSource.dispose();
 		}
 		super.dispose();
@@ -629,6 +717,8 @@ class DiagnosticsCompletionHandlerTelemetry {
 
 	addDroppedReason(reason: string, item?: DiagnosticCompletionItem): this {
 		if (item instanceof AnyDiagnosticCompletionItem) {
+			_logger.debug(`>>> Entering addDroppedReason(reason=${reason},item=${item})`);
+			_logger.debug(`<<< Exiting addDroppedReason(reason=${reason},item=${item})`);
 			return this; // Do not track dropped reasons for "any" items
 		}
 
@@ -638,19 +728,25 @@ class DiagnosticsCompletionHandlerTelemetry {
 
 	private _distanceToAlternativeDiagnostic: number | undefined;
 	setDistanceToAlternativeDiagnostic(distance: number | undefined): this {
+		_logger.debug(`>>> Entering setDistanceToAlternativeDiagnostic(distance=${distance})`);
 		this._distanceToAlternativeDiagnostic = distance;
+		_logger.debug(`setDistanceToAlternativeDiagnostic(distance=${distance}): this._distanceToAlternativeDiagnostic → ${this._distanceToAlternativeDiagnostic}`);
 		return this;
 	}
 
 	private _distanceToUnknownDiagnostic: number | undefined;
 	setDistanceToUnknownDiagnostic(distance: number | undefined): this {
+		_logger.debug(`>>> Entering setDistanceToUnknownDiagnostic(distance=${distance})`);
 		this._distanceToUnknownDiagnostic = distance;
+		_logger.debug(`setDistanceToUnknownDiagnostic(distance=${distance}): this._distanceToUnknownDiagnostic → ${this._distanceToUnknownDiagnostic}`);
 		return this;
 	}
 
 	private _hasAlternativeDiagnosticForSameRange: boolean | undefined;
 	setHasAlternativeDiagnosticForSameRange(has: boolean | undefined): this {
+		_logger.debug(`>>> Entering setHasAlternativeDiagnosticForSameRange(has=${has})`);
 		this._hasAlternativeDiagnosticForSameRange = has;
+		_logger.debug(`setHasAlternativeDiagnosticForSameRange(has=${has}): this._hasAlternativeDiagnosticForSameRange → ${this._hasAlternativeDiagnosticForSameRange}`);
 		return this;
 	}
 
@@ -659,13 +755,18 @@ class DiagnosticsCompletionHandlerTelemetry {
 	private _isLocalImport: boolean | undefined;
 
 	setImportTelemetry(item: ImportDiagnosticCompletionItem): this {
+		_logger.debug(`>>> Entering setImportTelemetry(item=${item})`);
 		this._alternativeImportsCount = item.alternativeImportsCount;
 		this._hasExistingSameFileImport = item.hasExistingSameFileImport;
 		this._isLocalImport = item.isLocalImport;
+		_logger.debug(`setImportTelemetry(item=${item}): this._alternativeImportsCount → ${this._alternativeImportsCount}`);
+		_logger.debug(`setImportTelemetry(item=${item}): this._hasExistingSameFileImport → ${this._hasExistingSameFileImport}`);
 		return this;
 	}
 
 	build(): IDiagnosticsCompletionTelemetry {
+		_logger.debug('>>> Entering build()');
+		_logger.debug('<<< Exiting build()');
 		return {
 			droppedReasons: this._droppedReasons,
 			alternativeImportsCount: this._alternativeImportsCount,

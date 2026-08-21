@@ -6,6 +6,7 @@
 import { createRandomIPCHandle } from '../../../base/parts/ipc/node/ipc.net.js';
 import type * as http from 'http';
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtHostCommands } from '../common/extHostCommands.js';
 import { IWindowOpenable, IOpenWindowOptions } from '../../../platform/window/common/window.js';
 import { URI } from '../../../base/common/uri.js';
@@ -59,16 +60,21 @@ export class CLIServerBase {
 		private readonly logService: ILogService,
 		private readonly _ipcHandlePath: string,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_commands=${_commands},logService=${logService},_ipcHandlePath=${_ipcHandlePath})`);
 		this.setup();
 	}
 
 	public get ipcHandlePath() {
+		consoleObservableLogger.debug('>>> Entering ipcHandlePath()');
+		consoleObservableLogger.debug('<<< Exiting ipcHandlePath()');
 		return this._ipcHandlePath;
 	}
 
 	private async setup(): Promise<void> {
 		try {
 			const http = await import('http');
+			consoleObservableLogger.debug(`setup(): http → ${http}`);
+			consoleObservableLogger.debug('>>> Entering setup()');
 			if (this._disposed) {
 				return;
 			}
@@ -77,7 +83,9 @@ export class CLIServerBase {
 				this._server.listen(this.ipcHandlePath);
 				this._server.on('error', err => this.logService.error(err));
 			} catch (err) {
+				consoleObservableLogger.error('Exception in setup():', (err as Error).message, err);
 				this.logService.error('Could not start open from terminal server.');
+			consoleObservableLogger.debug('<<< Exiting setup()');
 			}
 		} catch (error) {
 			this.logService.error('Error setting up CLI server', error);
@@ -86,8 +94,13 @@ export class CLIServerBase {
 
 	private onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
 		const sendResponse = (statusCode: number, returnObj: string | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering onRequest(req=${req},res=${res})`);
 			res.writeHead(statusCode, { 'content-type': 'application/json' });
+			consoleObservableLogger.debug(`>>> Entering sendResponse(statusCode=${statusCode},returnObj=${returnObj})`);
 			res.end(JSON.stringify(returnObj || null), (err?: any) => err && this.logService.error(err)); // CodeQL [SM01524] Only the message portion of errors are passed in.
+			consoleObservableLogger.error(`Exception in onRequest(req=${req},res=${res}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting onRequest(req=${req},res=${res})`);
+			consoleObservableLogger.debug(`<<< Exiting sendResponse(statusCode=${statusCode},returnObj=${returnObj})`);
 		};
 
 		const chunks: string[] = [];
@@ -109,6 +122,7 @@ export class CLIServerBase {
 						break;
 					case 'extensionManagement':
 						returnObj = await this.manageExtensions(data);
+						consoleObservableLogger.debug(`onRequest(req=${req},res=${res}): returnObj → ${returnObj}`);
 						break;
 					default:
 						sendResponse(404, `Unknown message type: ${data.type}`);
@@ -117,6 +131,7 @@ export class CLIServerBase {
 				sendResponse(200, returnObj);
 			} catch (e) {
 				const message = e instanceof Error ? e.message : JSON.stringify(e);
+				consoleObservableLogger.debug(`onRequest(req=${req},res=${res}): message → ${message}`);
 				sendResponse(500, message);
 				this.logService.error('Error while processing pipe request', e);
 			}
@@ -127,12 +142,15 @@ export class CLIServerBase {
 		const { fileURIs, folderURIs, forceNewWindow, diffMode, mergeMode, addMode, removeMode, forceReuseWindow, gotoLineMode, waitMarkerFilePath, remoteAuthority } = data;
 		const urisToOpen: IWindowOpenable[] = [];
 		if (Array.isArray(folderURIs)) {
+			consoleObservableLogger.debug(`>>> Entering open(data=${data})`);
 			for (const s of folderURIs) {
 				try {
 					urisToOpen.push({ folderUri: URI.parse(s) });
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in open(data=${data}): ${(e as Error).message}`, e);
 					// ignore
 				}
+			consoleObservableLogger.debug(`<<< Exiting open(data=${data})`);
 			}
 		}
 		if (Array.isArray(fileURIs)) {
@@ -149,6 +167,7 @@ export class CLIServerBase {
 			}
 		}
 		const waitMarkerFileURI = waitMarkerFilePath ? URI.file(waitMarkerFilePath) : undefined;
+		consoleObservableLogger.debug(`open(data=${data}): waitMarkerFileURI → ${waitMarkerFileURI}`);
 		const preferNewWindow = !forceReuseWindow && !waitMarkerFileURI && !addMode && !removeMode;
 		const windowOpenArgs: IOpenWindowOptions = { forceNewWindow, diffMode, mergeMode, addMode, removeMode, gotoLineMode, forceReuseWindow, preferNewWindow, waitMarkerFileURI, remoteAuthority };
 		this._commands.executeCommand('_remoteCLI.windowOpen', urisToOpen, windowOpenArgs);
@@ -156,16 +175,19 @@ export class CLIServerBase {
 
 	private async openExternal(data: OpenExternalCommandPipeArgs): Promise<undefined> {
 		for (const uriString of data.uris) {
+			consoleObservableLogger.debug(`>>> Entering openExternal(data=${data})`);
 			const uri = URI.parse(uriString);
 			if (uri.scheme === 'file') {
 				// skip file:// uris, they refer to the file system of the remote that have no meaning on the local machine
 				continue;
 			}
 			await this._commands.executeCommand('_remoteCLI.openExternal', uriString); // always send the string, workaround for #112577
+			consoleObservableLogger.debug(`openExternal(data=${data}): uri → ${uri}`);
 		}
 	}
 
 	private async manageExtensions(data: ExtensionManagementPipeArgs): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering manageExtensions(data=${data})`);
 		const toExtOrVSIX = (inputs: string[] | undefined) => inputs?.map(input => /\.vsix$/i.test(input) ? URI.parse(input) : input);
 		const commandArgs = {
 			list: data.list,
@@ -173,10 +195,13 @@ export class CLIServerBase {
 			uninstall: toExtOrVSIX(data.uninstall),
 			force: data.force
 		};
+		consoleObservableLogger.debug(`<<< Exiting manageExtensions(data=${data})`);
 		return await this._commands.executeCommand<string | undefined>('_remoteCLI.manageExtensions', commandArgs);
 	}
 
 	private async getStatus(data: StatusPipeArgs): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getStatus(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting getStatus(data=${data})`);
 		return await this._commands.executeCommand<string | undefined>('_remoteCLI.getSystemStatus');
 	}
 
@@ -184,8 +209,11 @@ export class CLIServerBase {
 		this._disposed = true;
 		this._server?.close();
 
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this._ipcHandlePath && process.platform !== 'win32' && fs.existsSync(this._ipcHandlePath)) {
 			fs.unlinkSync(this._ipcHandlePath);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 }
@@ -196,5 +224,6 @@ export class CLIServer extends CLIServerBase {
 		@ILogService logService: ILogService
 	) {
 		super(commands, logService, createRandomIPCHandle());
+		consoleObservableLogger.debug(`>>> Entering constructor(commands=${commands},logService=${logService})`);
 	}
 }

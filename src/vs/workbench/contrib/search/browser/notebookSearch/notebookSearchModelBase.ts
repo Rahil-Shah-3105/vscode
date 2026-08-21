@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export interface INotebookFileInstanceMatch extends ISearchTreeFileMatch {
 }
 
 export function isNotebookFileMatch(obj: any): obj is INotebookFileInstanceMatch {
+	consoleObservableLogger.debug(`>>> Entering isNotebookFileMatch(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isNotebookFileMatch(obj=${obj})`);
 	return obj &&
 		typeof obj.bindNotebookEditorWidget === 'function' &&
 		typeof obj.updateMatchesForEditorWidget === 'function' &&
@@ -39,6 +42,8 @@ export interface IMatchInNotebook extends ISearchTreeMatch {
 	cell: ICellViewModel | undefined;
 }
 export function isIMatchInNotebook(obj: any): obj is IMatchInNotebook {
+	consoleObservableLogger.debug(`>>> Entering isIMatchInNotebook(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isIMatchInNotebook(obj=${obj})`);
 	return typeof obj === 'object' &&
 		obj !== null &&
 		typeof obj.parent === 'function' &&

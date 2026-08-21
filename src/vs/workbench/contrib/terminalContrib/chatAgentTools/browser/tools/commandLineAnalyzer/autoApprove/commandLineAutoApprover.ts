@@ -15,6 +15,7 @@ import { ITerminalChatService } from '../../../../../../terminal/browser/termina
 import { TerminalChatAgentToolsSettingId } from '../../../../common/terminalChatAgentToolsConfiguration.js';
 import { isPowerShell } from '../../../runInTerminalHelpers.js';
 import type { IAutoApproveRule, INpmScriptAutoApproveRule } from '../commandLineAnalyzer.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { NpmScriptAutoApprover } from './npmScriptAutoApprover.js';
 
 export interface ICommandApprovalResultWithReason {
@@ -55,10 +56,14 @@ export class CommandLineAutoApprover extends Disposable {
 	}
 
 	updateConfiguration() {
+		consoleObservableLogger.debug('>>> Entering updateConfiguration()');
 		let configValue = this._configurationService.getValue(TerminalChatAgentToolsSettingId.AutoApprove);
 		const configInspectValue = this._configurationService.inspect(TerminalChatAgentToolsSettingId.AutoApprove);
+		consoleObservableLogger.debug(`updateConfiguration(): configValue → ${configValue}`);
+		consoleObservableLogger.debug(`updateConfiguration(): configInspectValue → ${configInspectValue}`);
 		const deprecatedValue = this._configurationService.getValue(TerminalChatAgentToolsSettingId.DeprecatedAutoApproveCompatible);
 		if (deprecatedValue && typeof deprecatedValue === 'object' && configValue && typeof configValue === 'object') {
+			consoleObservableLogger.debug(`updateConfiguration(): deprecatedValue → ${deprecatedValue}`);
 			configValue = {
 				...configValue,
 				...deprecatedValue
@@ -73,6 +78,7 @@ export class CommandLineAutoApprover extends Disposable {
 		} = this._mapAutoApproveConfigToRules(configValue, configInspectValue);
 		this._allowListRules = allowListRules;
 		this._denyListRules = denyListRules;
+		consoleObservableLogger.debug(`updateConfiguration(): this._allowListRules → ${this._allowListRules}`);
 		this._allowListCommandLineRules = allowListCommandLineRules;
 		this._denyListCommandLineRules = denyListCommandLineRules;
 	}
@@ -81,6 +87,7 @@ export class CommandLineAutoApprover extends Disposable {
 		// Check if the command has a transient environment variable assignment prefix which we
 		// always deny for now as it can easily lead to execute other commands
 		if (transientEnvVarRegex.test(command)) {
+			consoleObservableLogger.debug(`>>> Entering isCommandAutoApproved(command=${command},shell=${shell},os=${os},cwd=${cwd},chatSessionResource=${chatSessionResource})`);
 			return {
 				result: 'denied',
 				reason: `Command '${command}' is denied because it contains transient environment variables`
@@ -122,6 +129,7 @@ export class CommandLineAutoApprover extends Disposable {
 
 		// Check if this is an npm/yarn/pnpm script defined in package.json
 		const npmScriptResult = await this._npmScriptAutoApprover.isCommandAutoApproved(command, cwd);
+		consoleObservableLogger.debug(`isCommandAutoApproved(command=${command},shell=${shell},os=${os},cwd=${cwd},chatSessionResource=${chatSessionResource}): npmScriptResult → ${npmScriptResult}`);
 		if (npmScriptResult.isAutoApproved) {
 			return {
 				result: 'approved',
@@ -142,12 +150,14 @@ export class CommandLineAutoApprover extends Disposable {
 	isCommandLineAutoApproved(commandLine: string, chatSessionResource?: URI): ICommandApprovalResultWithReason {
 		// Check the config deny list first to see if this command line requires explicit approval
 		for (const rule of this._denyListCommandLineRules) {
+			consoleObservableLogger.debug(`>>> Entering isCommandLineAutoApproved(commandLine=${commandLine},chatSessionResource=${chatSessionResource})`);
 			if (rule.regex.test(commandLine)) {
 				return {
 					result: 'denied',
 					rule,
 					reason: `Command line '${commandLine}' is denied by deny list rule: ${rule.sourceText}`
 				};
+			consoleObservableLogger.debug(`<<< Exiting isCommandLineAutoApproved(commandLine=${commandLine},chatSessionResource=${chatSessionResource})`);
 			}
 		}
 
@@ -190,10 +200,13 @@ export class CommandLineAutoApprover extends Disposable {
 		const denyListCommandLineRules: IAutoApproveRule[] = [];
 
 		if (!chatSessionResource) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionRules(chatSessionResource=${chatSessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSessionRules(chatSessionResource=${chatSessionResource})`);
 			return { denyListRules, allowListRules, allowListCommandLineRules, denyListCommandLineRules };
 		}
 
 		const sessionRulesConfig = this._terminalChatService.getSessionAutoApproveRules(chatSessionResource);
+		consoleObservableLogger.debug(`_getSessionRules(chatSessionResource=${chatSessionResource}): sessionRulesConfig → ${sessionRulesConfig}`);
 		for (const [key, value] of Object.entries(sessionRulesConfig)) {
 			if (typeof value === 'boolean') {
 				const { regex, regexCaseInsensitive } = this._convertAutoApproveEntryToRegex(key);
@@ -228,9 +241,12 @@ export class CommandLineAutoApprover extends Disposable {
 
 	private _commandMatchesRule(rule: IAutoApproveRule, command: string, shell: string, os: OperatingSystem): boolean {
 		const isPwsh = isPowerShell(shell, os);
+		consoleObservableLogger.debug(`_commandMatchesRule(rule=${rule},command=${command},shell=${shell},os=${os}): isPwsh → ${isPwsh}`);
 
 		// PowerShell is case insensitive regardless of platform
 		if ((isPwsh ? rule.regexCaseInsensitive : rule.regex).test(command)) {
+			consoleObservableLogger.debug(`>>> Entering _commandMatchesRule(rule=${rule},command=${command},shell=${shell},os=${os})`);
+			consoleObservableLogger.debug(`<<< Exiting _commandMatchesRule(rule=${rule},command=${command},shell=${shell},os=${os})`);
 			return true;
 		} else if (isPwsh && command.startsWith('(')) {
 			// Allow ignoring of the leading ( for PowerShell commands as it's a command pattern to
@@ -248,6 +264,7 @@ export class CommandLineAutoApprover extends Disposable {
 		allowListCommandLineRules: IAutoApproveRule[];
 		denyListCommandLineRules: IAutoApproveRule[];
 	} {
+		consoleObservableLogger.debug(`>>> Entering _mapAutoApproveConfigToRules(config=${config},configInspectValue=${configInspectValue})`);
 		if (!config || typeof config !== 'object') {
 			return {
 				denyListRules: [],
@@ -272,6 +289,8 @@ export class CommandLineAutoApprover extends Disposable {
 				structuralEquals((defaultValue as Record<string, unknown>)[key], value)
 			);
 			function checkTarget(inspectValue: Readonly<unknown> | undefined): boolean {
+				consoleObservableLogger.debug(`>>> Entering checkTarget(inspectValue=${inspectValue})`);
+				consoleObservableLogger.debug(`<<< Exiting checkTarget(inspectValue=${inspectValue})`);
 				return (
 					isObject(inspectValue) &&
 					Object.prototype.hasOwnProperty.call(inspectValue, key) &&
@@ -323,6 +342,7 @@ export class CommandLineAutoApprover extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _mapAutoApproveConfigToRules(config=${config},configInspectValue=${configInspectValue})`);
 		return {
 			denyListRules,
 			allowListRules,

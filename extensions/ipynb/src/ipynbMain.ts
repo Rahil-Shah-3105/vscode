@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { activate as keepNotebookModelStoreInSync } from './notebookModelStoreSync';
 import { notebookImagePasteSetup } from './notebookImagePaste';
 import { AttachmentCleaner } from './notebookAttachmentCleaner';
@@ -33,6 +34,7 @@ type OptionsWithCellContentMetadata = vscode.NotebookDocumentContentOptions & { 
 
 
 export function activate(context: vscode.ExtensionContext, serializer: vscode.NotebookSerializer) {
+	logger.debug(`>>> Entering activate(context=${context},serializer=${serializer})`);
 	keepNotebookModelStoreInSync(context);
 	const notebookSerializerOptions: OptionsWithCellContentMetadata = {
 		transientOutputs: false,
@@ -91,6 +93,7 @@ export function activate(context: vscode.ExtensionContext, serializer: vscode.No
 			nbformat_minor: defaultNotebookFormat.minor,
 		};
 		const doc = await vscode.workspace.openNotebookDocument('jupyter-notebook', data);
+		logger.debug(`activate(context=${context},serializer=${serializer}): data.metadata → ${data.metadata}`);
 		await vscode.window.showNotebookDocument(doc);
 	}));
 
@@ -105,13 +108,17 @@ export function activate(context: vscode.ExtensionContext, serializer: vscode.No
 	context.subscriptions.push(notebookImagePasteSetup());
 
 	const enabled = vscode.workspace.getConfiguration('ipynb').get('pasteImagesAsAttachments.enabled', false);
+	logger.debug(`activate(context=${context},serializer=${serializer}): enabled → ${enabled}`);
 	if (enabled) {
 		const cleaner = new AttachmentCleaner();
+		logger.debug(`activate(context=${context},serializer=${serializer}): cleaner → ${cleaner}`);
 		context.subscriptions.push(cleaner);
 	}
 
 	return {
 		get dropCustomMetadata() {
+			logger.debug('>>> Entering dropCustomMetadata()');
+			logger.debug('<<< Exiting dropCustomMetadata()');
 			return true;
 		},
 		exportNotebook: (notebook: vscode.NotebookData): Promise<string> => {

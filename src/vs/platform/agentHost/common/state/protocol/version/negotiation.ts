@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,7 @@ import { compareProtocolVersions } from './registry.js';
 function tryParseSemver(version: string): readonly [number, number, number] | undefined {
 	const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering tryParseSemver(version=${version})`);
 		return undefined;
 	}
 	return [Number(match[1]), Number(match[2]), Number(match[3])] as const;
@@ -31,8 +33,10 @@ function tryParseSemver(version: string): readonly [number, number, number] | un
  */
 export function isCompatibleProtocolVersion(offered: string, current: string): boolean {
 	const a = tryParseSemver(offered);
+	consoleObservableLogger.debug(`isCompatibleProtocolVersion(offered=${offered},current=${current}): a → ${a}`);
 	const b = tryParseSemver(current);
 	if (!a || !b) {
+		consoleObservableLogger.debug(`>>> Entering isCompatibleProtocolVersion(offered=${offered},current=${current})`);
 		return false;
 	}
 	if (a[0] !== b[0]) {
@@ -58,6 +62,7 @@ export function isCompatibleProtocolVersion(offered: string, current: string): b
 export function negotiateProtocolVersion(offered: readonly string[], current: string): string | undefined {
 	let best: string | undefined;
 	for (const v of offered) {
+		consoleObservableLogger.debug(`>>> Entering negotiateProtocolVersion(offered=${offered},current=${current})`);
 		if (!isCompatibleProtocolVersion(v, current)) {
 			continue;
 		}
@@ -65,5 +70,6 @@ export function negotiateProtocolVersion(offered: readonly string[], current: st
 			best = v;
 		}
 	}
+	consoleObservableLogger.debug(`negotiateProtocolVersion(offered=${offered},current=${current}): best → ${best}`);
 	return best;
 }

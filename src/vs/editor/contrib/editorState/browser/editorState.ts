@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as strings from '../../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICodeEditor, IActiveCodeEditor } from '../../../browser/editorBrowser.js';
 import { Position } from '../../../common/core/position.js';
 import { Range, IRange } from '../../../common/core/range.js';
@@ -30,36 +31,47 @@ export class EditorState {
 	private readonly scrollTop: number;
 
 	constructor(editor: ICodeEditor, flags: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},flags=${flags})`);
 		this.flags = flags;
 
 		if ((this.flags & CodeEditorStateFlag.Value) !== 0) {
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): this.flags → ${this.flags}`);
 			const model = editor.getModel();
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): model → ${model}`);
 			this.modelVersionId = model ? strings.format('{0}#{1}', model.uri.toString(), model.getVersionId()) : null;
 		} else {
 			this.modelVersionId = null;
 		}
 		if ((this.flags & CodeEditorStateFlag.Position) !== 0) {
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): this.modelVersionId → ${this.modelVersionId}`);
 			this.position = editor.getPosition();
 		} else {
 			this.position = null;
 		}
 		if ((this.flags & CodeEditorStateFlag.Selection) !== 0) {
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): this.position → ${this.position}`);
 			this.selection = editor.getSelection();
 		} else {
 			this.selection = null;
 		}
 		if ((this.flags & CodeEditorStateFlag.Scroll) !== 0) {
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): this.selection → ${this.selection}`);
 			this.scrollLeft = editor.getScrollLeft();
 			this.scrollTop = editor.getScrollTop();
 		} else {
 			this.scrollLeft = -1;
 			this.scrollTop = -1;
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): this.scrollTop → ${this.scrollTop}`);
+			consoleObservableLogger.debug(`constructor(editor=${editor},flags=${flags}): this.scrollLeft → ${this.scrollLeft}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},flags=${flags},range=${range},parent=${parent})`);
 	}
 
 	private _equals(other: unknown): boolean {
 
 		if (!(other instanceof EditorState)) {
+			consoleObservableLogger.debug(`>>> Entering _equals(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting _equals(other=${other})`);
 			return false;
 		}
 		const state = other;
@@ -95,6 +107,7 @@ export class EditorStateCancellationTokenSource extends EditorKeybindingCancella
 
 	constructor(editor: IActiveCodeEditor, flags: CodeEditorStateFlag, range?: IRange, parent?: CancellationToken) {
 		super(editor, parent);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},flags=${flags},range=${range},parent=${parent})`);
 
 		if (flags & CodeEditorStateFlag.Position) {
 			this._listener.add(editor.onDidChangeCursorPosition(e => {
@@ -116,12 +129,15 @@ export class EditorStateCancellationTokenSource extends EditorKeybindingCancella
 		if (flags & CodeEditorStateFlag.Value) {
 			this._listener.add(editor.onDidChangeModel(_ => this.cancel()));
 			this._listener.add(editor.onDidChangeModelContent(_ => this.cancel()));
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},flags=${flags},range=${range},parent=${parent})`);
 		}
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._listener.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -134,7 +150,9 @@ export class TextModelCancellationTokenSource extends CancellationTokenSource im
 
 	constructor(model: ITextModel, parent?: CancellationToken) {
 		super(parent);
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},parent=${parent})`);
 		this._listener = model.onDidChangeContent(() => this.cancel());
+		consoleObservableLogger.debug(`<<< Exiting constructor(model=${model},parent=${parent})`);
 	}
 
 	override dispose() {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -146,6 +147,8 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	private _registerEnvContributedAuthenticationProviders(): void {
 		if (!this._environmentService.options?.authenticationProviders?.length) {
+			consoleObservableLogger.debug('>>> Entering _registerEnvContributedAuthenticationProviders()');
+			consoleObservableLogger.debug('<<< Exiting _registerEnvContributedAuthenticationProviders()');
 			return;
 		}
 		for (const provider of this._environmentService.options.authenticationProviders) {
@@ -156,6 +159,7 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	private _registerAuthenticationExtensionPointHandler(): void {
 		this._register(authenticationExtPoint.setHandler((_extensions, { added, removed }) => {
+			consoleObservableLogger.debug('>>> Entering _registerAuthenticationExtensionPointHandler()');
 			this._logService.debug(`Found authentication providers. added: ${added.length}, removed: ${removed.length}`);
 			added.forEach(point => {
 				for (const provider of point.value) {
@@ -179,11 +183,13 @@ export class AuthenticationService extends Disposable implements IAuthentication
 			});
 
 			const removedExtPoints = removed.flatMap(r => r.value);
+			consoleObservableLogger.debug(`_registerAuthenticationExtensionPointHandler(): removedExtPoints → ${removedExtPoints}`);
 			removedExtPoints.forEach(point => {
 				const provider = this.declaredProviders.find(provider => provider.id === point.id);
 				if (provider) {
 					this.unregisterDeclaredAuthenticationProvider(provider.id);
 					this._logService.debug(`Undeclared authentication provider: ${provider.id}`);
+					consoleObservableLogger.debug('<<< Exiting _registerAuthenticationExtensionPointHandler()');
 				}
 			});
 		}));
@@ -191,6 +197,8 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	registerDeclaredAuthenticationProvider(provider: AuthenticationProviderInformation): void {
 		if (isFalsyOrWhitespace(provider.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerDeclaredAuthenticationProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerDeclaredAuthenticationProvider(provider=${provider})`);
 			throw new Error(localize('authentication.missingId', 'An authentication contribution must specify an id.'));
 		}
 		if (isFalsyOrWhitespace(provider.label)) {
@@ -206,16 +214,22 @@ export class AuthenticationService extends Disposable implements IAuthentication
 	unregisterDeclaredAuthenticationProvider(id: string): void {
 		const index = this.declaredProviders.findIndex(provider => provider.id === id);
 		if (index > -1) {
+			consoleObservableLogger.debug(`>>> Entering unregisterDeclaredAuthenticationProvider(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting unregisterDeclaredAuthenticationProvider(id=${id})`);
 			this.declaredProviders.splice(index, 1);
 		}
 		this._onDidChangeDeclaredProviders.fire();
 	}
 
 	isAuthenticationProviderRegistered(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAuthenticationProviderRegistered(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isAuthenticationProviderRegistered(id=${id})`);
 		return this._authenticationProviders.has(id);
 	}
 
 	isDynamicAuthenticationProvider(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isDynamicAuthenticationProvider(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isDynamicAuthenticationProvider(id=${id})`);
 		return this._dynamicAuthenticationProviderIds.has(id);
 	}
 
@@ -228,6 +242,8 @@ export class AuthenticationService extends Disposable implements IAuthentication
 			event: e
 		})));
 		if (isDisposable(authenticationProvider)) {
+			consoleObservableLogger.debug(`>>> Entering registerAuthenticationProvider(id=${id},authenticationProvider=${authenticationProvider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerAuthenticationProvider(id=${id},authenticationProvider=${authenticationProvider})`);
 			disposableStore.add(authenticationProvider);
 		}
 		this._authenticationProviderDisposables.set(id, disposableStore);
@@ -237,6 +253,7 @@ export class AuthenticationService extends Disposable implements IAuthentication
 	unregisterAuthenticationProvider(id: string): void {
 		const provider = this._authenticationProviders.get(id);
 		if (provider) {
+			consoleObservableLogger.debug(`>>> Entering unregisterAuthenticationProvider(id=${id})`);
 			this._authenticationProviders.delete(id);
 			// If this is a dynamic provider, remove it from the set of dynamic providers
 			this._dynamicAuthenticationProviderIds.delete(id);
@@ -248,6 +265,8 @@ export class AuthenticationService extends Disposable implements IAuthentication
 	getProviderIds(): string[] {
 		const providerIds: string[] = [];
 		this._authenticationProviders.forEach(provider => {
+			consoleObservableLogger.debug('>>> Entering getProviderIds()');
+			consoleObservableLogger.debug('<<< Exiting getProviderIds()');
 			providerIds.push(provider.id);
 		});
 		return providerIds;
@@ -255,6 +274,8 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	getProvider(id: string): IAuthenticationProvider {
 		if (this._authenticationProviders.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering getProvider(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting getProvider(id=${id})`);
 			return this._authenticationProviders.get(id)!;
 		}
 		throw new Error(`No authentication provider '${id}' is currently registered.`);
@@ -263,12 +284,17 @@ export class AuthenticationService extends Disposable implements IAuthentication
 	async getAccounts(id: string): Promise<ReadonlyArray<AuthenticationSessionAccount>> {
 		// TODO: Cache this
 		const sessions = await this.getSessions(id);
+		consoleObservableLogger.debug(`getAccounts(id=${id}): sessions → ${sessions}`);
 		const accounts = new Array<AuthenticationSessionAccount>();
+		consoleObservableLogger.debug(`getAccounts(id=${id}): accounts → ${accounts}`);
 		const seenAccounts = new Set<string>();
+		consoleObservableLogger.debug(`getAccounts(id=${id}): seenAccounts → ${seenAccounts}`);
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering getAccounts(id=${id})`);
 			if (!seenAccounts.has(session.account.label)) {
 				seenAccounts.add(session.account.label);
 				accounts.push(session.account);
+			consoleObservableLogger.debug(`<<< Exiting getAccounts(id=${id})`);
 			}
 		}
 		return accounts;
@@ -276,10 +302,13 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	async getSessions(id: string, scopeListOrRequest?: ReadonlyArray<string> | IAuthenticationWwwAuthenticateRequest, options?: IAuthenticationGetSessionsOptions, activateImmediate: boolean = false): Promise<ReadonlyArray<AuthenticationSession>> {
 		if (this._disposedSource.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering getSessions(id=${id},scopeListOrRequest=${scopeListOrRequest},options=${options},activateImmediate=${activateImmediate})`);
+			consoleObservableLogger.debug(`<<< Exiting getSessions(id=${id},scopeListOrRequest=${scopeListOrRequest},options=${options},activateImmediate=${activateImmediate})`);
 			return [];
 		}
 
 		const authProvider = this._authenticationProviders.get(id) || await this.tryActivateProvider(id, activateImmediate);
+		consoleObservableLogger.debug(`getSessions(id=${id},scopeListOrRequest=${scopeListOrRequest},options=${options},activateImmediate=${activateImmediate}): authProvider → ${authProvider}`);
 		if (authProvider) {
 			// Check if the authorization server is in the list of supported authorization servers
 			const server = options?.authorizationServer;
@@ -307,10 +336,13 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	async createSession(id: string, scopeListOrRequest: ReadonlyArray<string> | IAuthenticationWwwAuthenticateRequest, options?: IAuthenticationCreateSessionOptions): Promise<AuthenticationSession> {
 		if (this._disposedSource.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering createSession(id=${id},scopeListOrRequest=${scopeListOrRequest},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createSession(id=${id},scopeListOrRequest=${scopeListOrRequest},options=${options})`);
 			throw new Error('Authentication service is disposed.');
 		}
 
 		const authProvider = this._authenticationProviders.get(id) || await this.tryActivateProvider(id, !!options?.activateImmediate);
+		consoleObservableLogger.debug(`createSession(id=${id},scopeListOrRequest=${scopeListOrRequest},options=${options}): authProvider → ${authProvider}`);
 		if (authProvider) {
 			if (isAuthenticationWwwAuthenticateRequest(scopeListOrRequest)) {
 				if (!authProvider.createSessionFromChallenges) {
@@ -336,6 +368,7 @@ export class AuthenticationService extends Disposable implements IAuthentication
 		if (authProvider) {
 			return authProvider.removeSession(sessionId);
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting removeSession(id=${id},sessionId=<redacted>)`);
 			throw new Error(`No authentication provider '${id}' is currently registered.`);
 		}
 	}
@@ -383,15 +416,20 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	async createOrGetXaaProvider(issuer: URI): Promise<string | undefined> {
 		const providerId = `xaa:${issuer.toString(true)}`;
+		consoleObservableLogger.debug(`createOrGetXaaProvider(issuer=${issuer}): providerId → ${providerId}`);
 		if (this._authenticationProviders.has(providerId)) {
+			consoleObservableLogger.debug(`>>> Entering createOrGetXaaProvider(issuer=${issuer})`);
+			consoleObservableLogger.debug(`<<< Exiting createOrGetXaaProvider(issuer=${issuer})`);
 			return providerId;
 		}
 		const delegate = this._delegates.find(d => !!d.createXaa);
+		consoleObservableLogger.debug(`createOrGetXaaProvider(issuer=${issuer}): delegate → ${delegate}`);
 		if (!delegate) {
 			this._logService.error('No authentication provider host delegate supports XAA');
 			return undefined;
 		}
 		const created = await delegate.createXaa!(issuer);
+		consoleObservableLogger.debug(`createOrGetXaaProvider(issuer=${issuer}): created → ${created}`);
 		if (this._authenticationProviders.has(created)) {
 			this._logService.debug(`Created XAA authentication provider: ${created}`);
 			return created;
@@ -406,9 +444,11 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerAuthenticationProviderHostDelegate(delegate=${delegate})`);
 				const index = this._delegates.indexOf(delegate);
 				if (index !== -1) {
 					this._delegates.splice(index, 1);
+				consoleObservableLogger.debug(`<<< Exiting registerAuthenticationProviderHostDelegate(delegate=${delegate})`);
 				}
 			}
 		};
@@ -438,6 +478,7 @@ export class AuthenticationService extends Disposable implements IAuthentication
 
 	private async tryActivateProvider(providerId: string, activateImmediate: boolean): Promise<IAuthenticationProvider> {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`tryActivateProvider(providerId=${providerId},activateImmediate=${activateImmediate}): store → ${store}`);
 		try {
 			// Don't await activateByEvent exclusively — one or more extension
 			// hosts may be blocked (e.g. webworker waiting on remote authority),
@@ -448,8 +489,12 @@ export class AuthenticationService extends Disposable implements IAuthentication
 				activateImmediate ? ActivationKind.Immediate : ActivationKind.Normal
 			);
 
+			consoleObservableLogger.debug(`tryActivateProvider(providerId=${providerId},activateImmediate=${activateImmediate}): activationPromise → ${activationPromise}`);
 			let provider = this._authenticationProviders.get(providerId);
+			consoleObservableLogger.debug(`tryActivateProvider(providerId=${providerId},activateImmediate=${activateImmediate}): provider → ${provider}`);
 			if (provider) {
+				consoleObservableLogger.debug(`>>> Entering tryActivateProvider(providerId=${providerId},activateImmediate=${activateImmediate})`);
+				consoleObservableLogger.debug(`<<< Exiting tryActivateProvider(providerId=${providerId},activateImmediate=${activateImmediate})`);
 				return provider;
 			}
 			if (this._disposedSource.token.isCancellationRequested) {
@@ -479,6 +524,7 @@ export class AuthenticationService extends Disposable implements IAuthentication
 			// TODO: Remove this timeout and figure out a better way to ensure auth providers
 			// are registered _during_ extension activation.
 			const result = await raceTimeout(providerRegistered, 5000);
+			consoleObservableLogger.debug(`tryActivateProvider(providerId=${providerId},activateImmediate=${activateImmediate}): result → ${result}`);
 			provider = this._authenticationProviders.get(providerId);
 			if (provider) {
 				return provider;

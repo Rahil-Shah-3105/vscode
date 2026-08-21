@@ -59,6 +59,8 @@ export function formatRecordableLogEntry<T extends IRecordableLogEntry>(entry: T
 
 export class StructuredLogger<T extends IRecordableLogEntry> extends Disposable {
 	public static cast<T extends IRecordableLogEntry>(): typeof StructuredLogger<T> {
+		_isEnabledContextKeyValue.debug('>>> Entering cast()');
+		_isEnabledContextKeyValue.debug('<<< Exiting cast()');
 		return this as typeof StructuredLogger<T>;
 	}
 
@@ -78,6 +80,8 @@ export class StructuredLogger<T extends IRecordableLogEntry> extends Disposable 
 	public log(data: T): boolean {
 		const enabled = this._isEnabledContextKeyValue.get();
 		if (!enabled) {
+			_isEnabledContextKeyValue.debug(`>>> Entering log(data=${data})`);
+			_isEnabledContextKeyValue.debug(`<<< Exiting log(data=${data})`);
 			return false;
 		}
 		this._dataChannelService.getDataChannel<T>('structuredLogger:' + this._key).sendData(data);

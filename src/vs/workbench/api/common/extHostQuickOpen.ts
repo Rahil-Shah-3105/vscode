@@ -15,6 +15,7 @@ import { isCancellationError } from '../../../base/common/errors.js';
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { coalesce } from '../../../base/common/arrays.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { checkProposedApiEnabled } from '../../services/extensions/common/extensions.js';
 import { IconPath, MarkdownString } from './extHostTypeConverters.js';
 
@@ -36,7 +37,9 @@ export interface ExtHostQuickOpen {
 }
 
 export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IExtHostWorkspaceProvider, commands: ExtHostCommands): ExtHostQuickOpenShape & ExtHostQuickOpen {
+	consoleObservableLogger.debug(`>>> Entering createExtHostQuickOpen(mainContext=${mainContext},workspace=${workspace},commands=${commands})`);
 	const proxy = mainContext.getProxy(MainContext.MainThreadQuickOpen);
+	consoleObservableLogger.debug(`createExtHostQuickOpen(mainContext=${mainContext},workspace=${workspace},commands=${commands}): proxy → ${proxy}`);
 
 	class ExtHostQuickOpenImpl implements ExtHostQuickOpenShape {
 
@@ -51,8 +54,10 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		private _instances = 0;
 
 		constructor(workspace: IExtHostWorkspaceProvider, commands: ExtHostCommands) {
+			consoleObservableLogger.debug(`>>> Entering constructor(workspace=${workspace},commands=${commands})`);
 			this._workspace = workspace;
 			this._commands = commands;
+			consoleObservableLogger.debug(`constructor(workspace=${workspace},commands=${commands}): this._workspace → ${this._workspace}`);
 		}
 
 		showQuickPick(extension: IExtensionDescription, itemsOrItemsPromise: QuickPickItem[] | Promise<QuickPickItem[]>, options: QuickPickOptions & { canPickMany: true }, token?: CancellationToken): Promise<QuickPickItem[] | undefined>;
@@ -81,6 +86,7 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 
 			return Promise.race([widgetClosedPromise, itemsPromise]).then(result => {
 				if (result === widgetClosedMarker) {
+					consoleObservableLogger.debug(`showQuickPick(extension=${extension},itemsOrItemsPromise=${itemsOrItemsPromise},options=${options},token=<redacted>): widgetClosedPromise → ${widgetClosedPromise}`);
 					return undefined;
 				}
 
@@ -144,6 +150,7 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 
 		$onItemSelected(handle: number): void {
 			this._onDidSelectItem?.(handle);
+			consoleObservableLogger.debug(`<<< Exiting $onItemSelected(handle=${handle})`);
 		}
 
 		// ---- input
@@ -165,10 +172,13 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 
 		async $validateInput(input: string): Promise<string | { content: string; severity: Severity } | null | undefined> {
 			if (!this._validateInput) {
+				consoleObservableLogger.debug(`>>> Entering $validateInput(input=${input})`);
+				consoleObservableLogger.debug(`<<< Exiting $validateInput(input=${input})`);
 				return;
 			}
 
 			const result = await this._validateInput(input);
+			consoleObservableLogger.debug(`$validateInput(input=${input}): result → ${result}`);
 			if (!result || typeof result === 'string') {
 				return result;
 			}
@@ -212,14 +222,18 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		// ---- QuickInput
 
 		createQuickPick<T extends QuickPickItem>(extension: IExtensionDescription): QuickPick<T> {
+			consoleObservableLogger.debug(`>>> Entering createQuickPick(extension=${extension})`);
 			const session: ExtHostQuickPick<T> = new ExtHostQuickPick(extension, () => this._sessions.delete(session._id));
 			this._sessions.set(session._id, session);
+			consoleObservableLogger.debug(`<<< Exiting createQuickPick(extension=${extension})`);
 			return session;
 		}
 
 		createInputBox(extension: IExtensionDescription): InputBox {
+			consoleObservableLogger.debug(`>>> Entering createInputBox(extension=${extension})`);
 			const session: ExtHostInputBox = new ExtHostInputBox(extension, () => this._sessions.delete(session._id));
 			this._sessions.set(session._id, session);
+			consoleObservableLogger.debug(`<<< Exiting createInputBox(extension=${extension})`);
 			return session;
 		}
 
@@ -302,6 +316,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get title() {
+			consoleObservableLogger.debug('>>> Entering title()');
+			consoleObservableLogger.debug(`title(title=${title}): this._title → ${this._title}`);
 			return this._title;
 		}
 
@@ -311,6 +327,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get step() {
+			consoleObservableLogger.debug('>>> Entering step()');
+			consoleObservableLogger.debug(`step(step=${step}): this._steps → ${this._steps}`);
 			return this._steps;
 		}
 
@@ -320,6 +338,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get totalSteps() {
+			consoleObservableLogger.debug('>>> Entering totalSteps()');
+			consoleObservableLogger.debug(`totalSteps(totalSteps=${totalSteps}): this._totalSteps → ${this._totalSteps}`);
 			return this._totalSteps;
 		}
 
@@ -329,6 +349,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get enabled() {
+			consoleObservableLogger.debug('>>> Entering enabled()');
+			consoleObservableLogger.debug(`enabled(enabled=${enabled}): this._enabled → ${this._enabled}`);
 			return this._enabled;
 		}
 
@@ -338,6 +360,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get busy() {
+			consoleObservableLogger.debug('>>> Entering busy()');
+			consoleObservableLogger.debug(`busy(busy=${busy}): this._busy → ${this._busy}`);
 			return this._busy;
 		}
 
@@ -347,6 +371,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get ignoreFocusOut() {
+			consoleObservableLogger.debug('>>> Entering ignoreFocusOut()');
+			consoleObservableLogger.debug(`ignoreFocusOut(ignoreFocusOut=${ignoreFocusOut}): this._ignoreFocusOut → ${this._ignoreFocusOut}`);
 			return this._ignoreFocusOut;
 		}
 
@@ -356,6 +382,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get value() {
+			consoleObservableLogger.debug('>>> Entering value()');
+			consoleObservableLogger.debug(`value(value=${value}): this._value → ${this._value}`);
 			return this._value;
 		}
 
@@ -365,6 +393,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get valueSelection() {
+			consoleObservableLogger.debug('>>> Entering valueSelection()');
+			consoleObservableLogger.debug(`valueSelection(valueSelection=${valueSelection}): this._valueSelection → ${this._valueSelection}`);
 			return this._valueSelection;
 		}
 
@@ -374,6 +404,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get placeholder() {
+			consoleObservableLogger.debug('>>> Entering placeholder()');
+			consoleObservableLogger.debug(`placeholder(placeholder=${placeholder}): this._placeholder → ${this._placeholder}`);
 			return this._placeholder;
 		}
 
@@ -387,6 +419,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		onDidAccept = this._onDidAcceptEmitter.event;
 
 		get buttons() {
+			consoleObservableLogger.debug('>>> Entering buttons()');
+			consoleObservableLogger.debug('<<< Exiting buttons()');
 			return this._buttons;
 		}
 
@@ -413,38 +447,50 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		onDidTriggerButton = this._onDidTriggerButtonEmitter.event;
 
 		show(): void {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this._visible = true;
 			this._expectingHide = true;
 			this.update({ visible: true });
+			consoleObservableLogger.debug(`show(): this._visible → ${this._visible}`);
 		}
 
 		hide(): void {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			this._visible = false;
 			this.update({ visible: false });
+			consoleObservableLogger.debug(`hide(): this._visible → ${this._visible}`);
 		}
 
 		onDidHide = this._onDidHideEmitter.event;
 
 		_fireDidAccept() {
+			consoleObservableLogger.debug('>>> Entering _fireDidAccept()');
 			this._onDidAcceptEmitter.fire();
+			consoleObservableLogger.debug('<<< Exiting _fireDidAccept()');
 		}
 
 		_fireDidChangeValue(value: string) {
+			consoleObservableLogger.debug(`>>> Entering _fireDidChangeValue(value=${value})`);
 			this._value = value;
 			this._onDidChangeValueEmitter.fire(value);
+			consoleObservableLogger.debug(`_fireDidChangeValue(value=${value}): this._value → ${this._value}`);
 		}
 
 		_fireDidTriggerButton(handle: number, checked?: boolean) {
+			consoleObservableLogger.debug(`>>> Entering _fireDidTriggerButton(handle=${handle},checked=${checked})`);
 			const button = this._handlesToButtons.get(handle);
 			if (button) {
+				consoleObservableLogger.debug(`_fireDidTriggerButton(handle=${handle},checked=${checked}): button → ${button}`);
 				if (checked !== undefined && button.toggle) {
 					button.toggle.checked = checked;
 				}
 				this._onDidTriggerButtonEmitter.fire(button);
+				consoleObservableLogger.debug(`<<< Exiting _fireDidTriggerButton(handle=${handle},checked=${checked})`);
 			}
 		}
 
 		_fireDidHide() {
+			consoleObservableLogger.debug('>>> Entering _fireDidHide()');
 			if (this._expectingHide) {
 				// if this._visible is true, it means that .show() was called between
 				// .hide() and .onDidHide. To ensure the correct number of onDidHide events
@@ -456,26 +502,33 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 				// Fixes #135747
 				this._expectingHide = this._visible;
 				this._onDidHideEmitter.fire();
+				consoleObservableLogger.debug(`_fireDidHide(): this._expectingHide → ${this._expectingHide}`);
 			}
 		}
 
 		dispose(): void {
 			if (this._disposed) {
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 				return;
 			}
 			this._disposed = true;
 			this._fireDidHide();
+			consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 			this._disposables = dispose(this._disposables);
 			if (this._updateTimeout) {
 				clearTimeout(this._updateTimeout);
 				this._updateTimeout = undefined;
 			}
 			this._onDidDispose();
+			consoleObservableLogger.debug(`dispose(): this._updateTimeout → ${this._updateTimeout}`);
 			proxy.$dispose(this._id);
 		}
 
 		protected update(properties: Record<string, unknown>): void {
 			if (this._disposed) {
+				consoleObservableLogger.debug(`>>> Entering update(properties=${properties})`);
+				consoleObservableLogger.debug(`<<< Exiting update(properties=${properties})`);
 				return;
 			}
 			for (const key of Object.keys(properties)) {
@@ -499,8 +552,10 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		private dispatchUpdate() {
+			consoleObservableLogger.debug('>>> Entering dispatchUpdate()');
 			proxy.$createOrUpdate(this._pendingUpdate);
 			this._pendingUpdate = { id: this._id };
+			consoleObservableLogger.debug(`dispatchUpdate(): this._pendingUpdate → ${this._pendingUpdate}`);
 		}
 	}
 
@@ -532,10 +587,13 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get items() {
+			consoleObservableLogger.debug('>>> Entering items()');
+			consoleObservableLogger.debug('<<< Exiting items()');
 			return this._items;
 		}
 
 		set items(items: T[]) {
+			consoleObservableLogger.debug(`>>> Entering items(items=${items})`);
 			this._items = items.slice();
 			this._handlesToItems.clear();
 			this._itemsToHandles.clear();
@@ -585,6 +643,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get canSelectMany() {
+			consoleObservableLogger.debug('>>> Entering canSelectMany()');
+			consoleObservableLogger.debug(`canSelectMany(canSelectMany=${canSelectMany}): this._canSelectMany → ${this._canSelectMany}`);
 			return this._canSelectMany;
 		}
 
@@ -594,6 +654,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get matchOnDescription() {
+			consoleObservableLogger.debug('>>> Entering matchOnDescription()');
+			consoleObservableLogger.debug(`matchOnDescription(matchOnDescription=${matchOnDescription}): this._matchOnDescription → ${this._matchOnDescription}`);
 			return this._matchOnDescription;
 		}
 
@@ -603,6 +665,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get matchOnDetail() {
+			consoleObservableLogger.debug('>>> Entering matchOnDetail()');
+			consoleObservableLogger.debug(`matchOnDetail(matchOnDetail=${matchOnDetail}): this._matchOnDetail → ${this._matchOnDetail}`);
 			return this._matchOnDetail;
 		}
 
@@ -612,6 +676,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get sortByLabel() {
+			consoleObservableLogger.debug('>>> Entering sortByLabel()');
+			consoleObservableLogger.debug(`sortByLabel(sortByLabel=${sortByLabel}): this._sortByLabel → ${this._sortByLabel}`);
 			return this._sortByLabel;
 		}
 
@@ -621,6 +687,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get keepScrollPosition() {
+			consoleObservableLogger.debug('>>> Entering keepScrollPosition()');
+			consoleObservableLogger.debug(`keepScrollPosition(keepScrollPosition=${keepScrollPosition}): this._keepScrollPosition → ${this._keepScrollPosition}`);
 			return this._keepScrollPosition;
 		}
 
@@ -630,6 +698,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get prompt() {
+			consoleObservableLogger.debug('>>> Entering prompt()');
+			consoleObservableLogger.debug(`prompt(prompt=${prompt}): this._prompt → ${this._prompt}`);
 			return this._prompt;
 		}
 
@@ -639,6 +709,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get activeItems() {
+			consoleObservableLogger.debug('>>> Entering activeItems()');
+			consoleObservableLogger.debug('<<< Exiting activeItems()');
 			return this._activeItems;
 		}
 
@@ -650,6 +722,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		onDidChangeActive = this._onDidChangeActiveEmitter.event;
 
 		get selectedItems() {
+			consoleObservableLogger.debug('>>> Entering selectedItems()');
+			consoleObservableLogger.debug('<<< Exiting selectedItems()');
 			return this._selectedItems;
 		}
 
@@ -661,22 +735,27 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		onDidChangeSelection = this._onDidChangeSelectionEmitter.event;
 
 		_fireDidChangeActive(handles: number[]) {
+			consoleObservableLogger.debug(`>>> Entering _fireDidChangeActive(handles=${handles})`);
 			const items = coalesce(handles.map(handle => this._handlesToItems.get(handle)));
 			this._activeItems = items;
 			this._onDidChangeActiveEmitter.fire(items);
 		}
 
 		_fireDidChangeSelection(handles: number[]) {
+			consoleObservableLogger.debug(`>>> Entering _fireDidChangeSelection(handles=${handles})`);
 			const items = coalesce(handles.map(handle => this._handlesToItems.get(handle)));
 			this._selectedItems = items;
 			this._onDidChangeSelectionEmitter.fire(items);
+			consoleObservableLogger.debug(`_fireDidChangeSelection(handles=${handles}): this._selectedItems → ${this._selectedItems}`);
 		}
 
 		onDidTriggerItemButton = this._onDidTriggerItemButtonEmitter.event;
 
 		_fireDidTriggerItemButton(itemHandle: number, buttonHandle: number, checked?: boolean) {
+			consoleObservableLogger.debug(`>>> Entering _fireDidTriggerItemButton(itemHandle=${itemHandle},buttonHandle=${buttonHandle},checked=${checked})`);
 			const item = this._handlesToItems.get(itemHandle)!;
 			if (!item || !item.buttons || !item.buttons.length) {
+				consoleObservableLogger.debug(`_fireDidTriggerItemButton(itemHandle=${itemHandle},buttonHandle=${buttonHandle},checked=${checked}): item → ${item}`);
 				return;
 			}
 			const button = item.buttons[buttonHandle];
@@ -689,6 +768,7 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 					item
 				});
 			}
+			consoleObservableLogger.debug(`<<< Exiting _fireDidTriggerItemButton(itemHandle=${itemHandle},buttonHandle=${buttonHandle},checked=${checked})`);
 		}
 	}
 
@@ -704,6 +784,7 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get password() {
+			consoleObservableLogger.debug('>>> Entering password()');
 			return this._password;
 		}
 
@@ -722,6 +803,8 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 
 		get validationMessage() {
+			consoleObservableLogger.debug('>>> Entering validationMessage()');
+			consoleObservableLogger.debug('<<< Exiting validationMessage()');
 			return this._validationMessage;
 		}
 
@@ -737,5 +820,6 @@ export function createExtHostQuickOpen(mainContext: IMainContext, workspace: IEx
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting createExtHostQuickOpen(mainContext=${mainContext},workspace=${workspace},commands=${commands})`);
 	return new ExtHostQuickOpenImpl(workspace, commands);
 }

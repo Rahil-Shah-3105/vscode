@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,6 +86,8 @@ export class CursorConfiguration {
 	private _electricChars: { [key: string]: boolean } | null;
 
 	public static shouldRecreate(e: ConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRecreate(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRecreate(e=${e})`);
 		return (
 			e.hasChanged(EditorOption.layoutInfo)
 			|| e.hasChanged(EditorOption.wordSeparators)
@@ -113,19 +116,25 @@ export class CursorConfiguration {
 		configuration: IEditorConfiguration,
 		public readonly languageConfigurationService: ILanguageConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService})`);
 		this._languageId = languageId;
 
 		const options = configuration.options;
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this._languageId → ${this._languageId}`);
 		const layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): layoutInfo → ${layoutInfo}`);
 		const fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): fontInfo → ${fontInfo}`);
 
 		this.readOnly = options.get(EditorOption.readOnly);
 		this.tabSize = modelOptions.tabSize;
 		this.indentSize = modelOptions.indentSize;
 		this.insertSpaces = modelOptions.insertSpaces;
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this.tabSize → ${this.tabSize}`);
 		this.stickyTabStops = options.get(EditorOption.stickyTabStops);
 		this.lineHeight = fontInfo.lineHeight;
 		this.typicalHalfwidthCharacterWidth = fontInfo.typicalHalfwidthCharacterWidth;
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this.indentSize → ${this.indentSize}`);
 		this.pageSize = Math.max(1, Math.floor(layoutInfo.height / this.lineHeight) - 2);
 		this.useTabStops = options.get(EditorOption.useTabStops);
 		this.trimWhitespaceOnDelete = options.get(EditorOption.trimWhitespaceOnDelete);
@@ -146,6 +155,7 @@ export class CursorConfiguration {
 		this.overtypeOnPaste = options.get(EditorOption.overtypeOnPaste);
 
 		this.surroundingPairs = {};
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this.insertSpaces → ${this.insertSpaces}`);
 		this._electricChars = null;
 
 		this.shouldAutoCloseBefore = {
@@ -154,9 +164,12 @@ export class CursorConfiguration {
 			bracket: this._getShouldAutoClose(languageId, this.autoClosingBrackets, false),
 		};
 
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this.lineHeight → ${this.lineHeight}`);
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this.typicalHalfwidthCharacterWidth → ${this.typicalHalfwidthCharacterWidth}`);
 		this.autoClosingPairs = this.languageConfigurationService.getLanguageConfiguration(languageId).getAutoClosingPairs();
 
 		const surroundingPairs = this.languageConfigurationService.getLanguageConfiguration(languageId).getSurroundingPairs();
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): surroundingPairs → ${surroundingPairs}`);
 		if (surroundingPairs) {
 			for (const pair of surroundingPairs) {
 				this.surroundingPairs[pair.open] = pair.close;
@@ -164,10 +177,13 @@ export class CursorConfiguration {
 		}
 
 		const commentsConfiguration = this.languageConfigurationService.getLanguageConfiguration(languageId).comments;
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): commentsConfiguration → ${commentsConfiguration}`);
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},modelOptions=${modelOptions},configuration=${configuration},languageConfigurationService=${languageConfigurationService}): this.blockCommentStartToken → ${this.blockCommentStartToken}`);
 		this.blockCommentStartToken = commentsConfiguration?.blockCommentStartToken ?? null;
 	}
 
 	public get electricChars() {
+		consoleObservableLogger.debug('>>> Entering electricChars()');
 		if (!this._electricChars) {
 			this._electricChars = {};
 			const electricChars = this.languageConfigurationService.getLanguageConfiguration(this._languageId).electricCharacter?.getElectricCharacters();
@@ -177,6 +193,7 @@ export class CursorConfiguration {
 				}
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting electricChars()');
 		return this._electricChars;
 	}
 
@@ -190,13 +207,18 @@ export class CursorConfiguration {
 	public onElectricCharacter(character: string, context: LineTokens, column: number): IElectricAction | null {
 		const scopedLineTokens = createScopedLineTokens(context, column - 1);
 		const electricCharacterSupport = this.languageConfigurationService.getLanguageConfiguration(scopedLineTokens.languageId).electricCharacter;
+		consoleObservableLogger.debug(`onElectricCharacter(character=${character},context=${context},column=${column}): electricCharacterSupport → ${electricCharacterSupport}`);
 		if (!electricCharacterSupport) {
+			consoleObservableLogger.debug(`>>> Entering onElectricCharacter(character=${character},context=${context},column=${column})`);
+		consoleObservableLogger.debug(`<<< Exiting onElectricCharacter(character=${character},context=${context},column=${column})`);
 			return null;
 		}
 		return electricCharacterSupport.onElectricCharacter(character, scopedLineTokens, column - scopedLineTokens.firstCharOffset);
 	}
 
 	public normalizeIndentation(str: string): string {
+		consoleObservableLogger.debug(`>>> Entering normalizeIndentation(str=${str})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeIndentation(str=${str})`);
 		return normalizeIndentation(str, this.indentSize, this.insertSpaces);
 	}
 
@@ -215,6 +237,7 @@ export class CursorConfiguration {
 
 	private _getLanguageDefinedShouldAutoClose(languageId: string, forQuotes: boolean): (ch: string) => boolean {
 		const autoCloseBeforeSet = this.languageConfigurationService.getLanguageConfiguration(languageId).getAutoCloseBeforeSet(forQuotes);
+		consoleObservableLogger.debug(`_getLanguageDefinedShouldAutoClose(languageId=${languageId},forQuotes=${forQuotes}): autoCloseBeforeSet → ${autoCloseBeforeSet}`);
 		return c => autoCloseBeforeSet.indexOf(c) !== -1;
 	}
 
@@ -223,6 +246,8 @@ export class CursorConfiguration {
 	 * @see {@link CursorColumns}
 	 */
 	public visibleColumnFromColumn(model: ICursorSimpleModel, position: Position): number {
+		consoleObservableLogger.debug(`>>> Entering visibleColumnFromColumn(model=${model},position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting visibleColumnFromColumn(model=${model},position=${position})`);
 		return CursorColumns.visibleColumnFromColumn(model.getLineContent(position.lineNumber), position.column, this.tabSize);
 	}
 
@@ -232,14 +257,19 @@ export class CursorConfiguration {
 	 */
 	public columnFromVisibleColumn(model: ICursorSimpleModel, lineNumber: number, visibleColumn: number): number {
 		const result = CursorColumns.columnFromVisibleColumn(model.getLineContent(lineNumber), visibleColumn, this.tabSize);
+		consoleObservableLogger.debug(`columnFromVisibleColumn(model=${model},lineNumber=${lineNumber},visibleColumn=${visibleColumn}): result → ${result}`);
 
 		const minColumn = model.getLineMinColumn(lineNumber);
+		consoleObservableLogger.debug(`columnFromVisibleColumn(model=${model},lineNumber=${lineNumber},visibleColumn=${visibleColumn}): minColumn → ${minColumn}`);
 		if (result < minColumn) {
+			consoleObservableLogger.debug(`>>> Entering columnFromVisibleColumn(model=${model},lineNumber=${lineNumber},visibleColumn=${visibleColumn})`);
+			consoleObservableLogger.debug(`<<< Exiting columnFromVisibleColumn(model=${model},lineNumber=${lineNumber},visibleColumn=${visibleColumn})`);
 			return minColumn;
 		}
 
 		const maxColumn = model.getLineMaxColumn(lineNumber);
 		if (result > maxColumn) {
+		consoleObservableLogger.debug(`columnFromVisibleColumn(model=${model},lineNumber=${lineNumber},visibleColumn=${visibleColumn}): maxColumn → ${maxColumn}`);
 			return maxColumn;
 		}
 
@@ -272,26 +302,34 @@ export class CursorState {
 	_cursorStateBrand: void = undefined;
 
 	public static fromModelState(modelState: SingleCursorState): PartialModelCursorState {
+		consoleObservableLogger.debug(`>>> Entering fromModelState(modelState=${modelState})`);
+		consoleObservableLogger.debug(`<<< Exiting fromModelState(modelState=${modelState})`);
 		return new PartialModelCursorState(modelState);
 	}
 
 	public static fromViewState(viewState: SingleCursorState): PartialViewCursorState {
+		consoleObservableLogger.debug(`>>> Entering fromViewState(viewState=${viewState})`);
+		consoleObservableLogger.debug(`<<< Exiting fromViewState(viewState=${viewState})`);
 		return new PartialViewCursorState(viewState);
 	}
 
 	public static fromModelSelection(modelSelection: ISelection): PartialModelCursorState {
+		consoleObservableLogger.debug(`>>> Entering fromModelSelection(modelSelection=${modelSelection})`);
 		const selection = Selection.liftSelection(modelSelection);
 		const modelState = new SingleCursorState(
 			Range.fromPositions(selection.getSelectionStart()),
 			SelectionStartKind.Simple, 0,
 			selection.getPosition(), 0
 		);
+		consoleObservableLogger.debug(`fromModelSelection(modelSelection=${modelSelection}): selection → ${selection}`);
 		return CursorState.fromModelState(modelState);
 	}
 
 	public static fromModelSelections(modelSelections: readonly ISelection[]): PartialModelCursorState[] {
 		const states: PartialModelCursorState[] = [];
 		for (let i = 0, len = modelSelections.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering fromModelSelections(modelSelections=${modelSelections})`);
+			consoleObservableLogger.debug(`<<< Exiting fromModelSelections(modelSelections=${modelSelections})`);
 			states[i] = this.fromModelSelection(modelSelections[i]);
 		}
 		return states;
@@ -301,11 +339,15 @@ export class CursorState {
 	readonly viewState: SingleCursorState;
 
 	constructor(modelState: SingleCursorState, viewState: SingleCursorState) {
+		consoleObservableLogger.debug(`>>> Entering constructor(modelState=${modelState},viewState=${viewState})`);
 		this.modelState = modelState;
 		this.viewState = viewState;
+		consoleObservableLogger.debug(`constructor(modelState=${modelState},viewState=${viewState}): this.viewState → ${this.viewState}`);
 	}
 
 	public equals(other: CursorState): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (this.viewState.equals(other.viewState) && this.modelState.equals(other.modelState));
 	}
 }
@@ -315,7 +357,10 @@ export class PartialModelCursorState {
 	readonly viewState: null;
 
 	constructor(modelState: SingleCursorState) {
+		consoleObservableLogger.debug(`>>> Entering constructor(modelState=${modelState})`);
+		consoleObservableLogger.debug(`constructor(modelState=${modelState}): this.viewState → ${this.viewState}`);
 		this.modelState = modelState;
+		consoleObservableLogger.debug(`>>> Entering constructor(viewState=${viewState})`);
 		this.viewState = null;
 	}
 }
@@ -327,6 +372,7 @@ export class PartialViewCursorState {
 	constructor(viewState: SingleCursorState) {
 		this.modelState = null;
 		this.viewState = viewState;
+		consoleObservableLogger.debug(`constructor(viewState=${viewState}): this.viewState → ${this.viewState}`);
 	}
 }
 
@@ -351,6 +397,7 @@ export class SingleCursorState {
 		public readonly position: Position,
 		public readonly leftoverVisibleColumns: number,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(selectionStart=${selectionStart},selectionStartKind=${selectionStartKind},selectionStartLeftoverVisibleColumns=${selectionStartLeftoverVisibleColumns},position=${position},leftoverVisibleColumns=${leftoverVisibleColumns})`);
 		this.selection = SingleCursorState._computeSelection(this.selectionStart, this.position);
 	}
 
@@ -365,11 +412,14 @@ export class SingleCursorState {
 	}
 
 	public hasSelection(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasSelection()');
+		consoleObservableLogger.debug('<<< Exiting hasSelection()');
 		return (!this.selection.isEmpty() || !this.selectionStart.isEmpty());
 	}
 
 	public move(inSelectionMode: boolean, lineNumber: number, column: number, leftoverVisibleColumns: number): SingleCursorState {
 		if (inSelectionMode) {
+			consoleObservableLogger.debug(`>>> Entering move(inSelectionMode=${inSelectionMode},lineNumber=${lineNumber},column=${column},leftoverVisibleColumns=${leftoverVisibleColumns})`);
 			// move just position
 			return new SingleCursorState(
 				this.selectionStart,
@@ -392,6 +442,8 @@ export class SingleCursorState {
 
 	private static _computeSelection(selectionStart: Range, position: Position): Selection {
 		if (selectionStart.isEmpty() || !position.isBeforeOrEqual(selectionStart.getStartPosition())) {
+			consoleObservableLogger.debug(`>>> Entering _computeSelection(selectionStart=${selectionStart},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeSelection(selectionStart=${selectionStart},position=${position})`);
 			return Selection.fromPositions(selectionStart.getStartPosition(), position);
 		} else {
 			return Selection.fromPositions(selectionStart.getEndPosition(), position);
@@ -415,6 +467,10 @@ export class EditOperationResult {
 			shouldPushStackElementAfter: boolean;
 		}
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(type=${type},commands=${commands},opts=${opts})`);
+		consoleObservableLogger.debug(`constructor(type=${type},commands=${commands},opts=${opts}): this.commands → ${this.commands}`);
+		consoleObservableLogger.debug(`constructor(type=${type},commands=${commands},opts=${opts}): this.type → ${this.type}`);
+		consoleObservableLogger.debug(`constructor(type=${type},commands=${commands},opts=${opts}): this.shouldPushStackElementAfter → ${this.shouldPushStackElementAfter}`);
 		this.type = type;
 		this.commands = commands;
 		this.shouldPushStackElementBefore = opts.shouldPushStackElementBefore;
@@ -423,5 +479,6 @@ export class EditOperationResult {
 }
 
 export function isQuote(ch: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isQuote(ch=${ch})`);
 	return (ch === '\'' || ch === '"' || ch === '`');
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,10 +36,12 @@ registerAction2(class extends NotebookCellAction {
 				weight: KeybindingWeight.WorkbenchContrib
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async runWithContext(accessor: ServicesAccessor, context: INotebookCellActionContext): Promise<void> {
 		if (context.cell instanceof CodeCellViewModel) {
+			consoleObservableLogger.debug(`>>> Entering runWithContext(accessor=${accessor},context=${context})`);
 			const error = context.cell.executionErrorDiagnostic.get();
 			if (error?.location) {
 				const location = Range.lift({
@@ -49,7 +52,9 @@ registerAction2(class extends NotebookCellAction {
 				});
 				context.notebookEditor.setCellEditorSelection(context.cell, Range.lift(location));
 				const editor = findTargetCellEditor(context, context.cell);
+				consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): editor → ${editor}`);
 				if (editor) {
+					consoleObservableLogger.debug(`<<< Exiting runWithContext(accessor=${accessor},context=${context})`);
 					const controller = CodeActionController.get(editor);
 					controller?.manualTriggerAtCurrentPosition(
 						localize('cellCommands.quickFix.noneMessage', "No code actions available"),
@@ -109,8 +114,11 @@ registerAction2(class extends NotebookCellAction {
 		if (context.cell instanceof CodeCellViewModel) {
 			const error = context.cell.executionErrorDiagnostic.get();
 			if (error?.message) {
+				consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): error → ${error}`);
 				const widgetService = accessor.get(IChatWidgetService);
+				consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): widgetService → ${widgetService}`);
 				const chatWidget = await widgetService.revealWidget();
+				consoleObservableLogger.debug(`runWithContext(accessor=${accessor},context=${context}): chatWidget → ${chatWidget}`);
 				const message = error.name ? `${error.name}: ${error.message}` : error.message;
 				// TODO: can we add special prompt instructions? e.g. use "%pip install"
 				chatWidget?.acceptInput('@workspace /explain ' + message,);

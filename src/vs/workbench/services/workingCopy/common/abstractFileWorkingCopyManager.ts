@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,12 +62,17 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 	}
 
 	protected has(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting has(resource=${resource})`);
 		return this.mapResourceToWorkingCopy.has(resource);
 	}
 
 	protected add(resource: URI, workingCopy: W): void {
 		const knownWorkingCopy = this.get(resource);
+		consoleObservableLogger.debug(`add(resource=${resource},workingCopy=${workingCopy}): knownWorkingCopy → ${knownWorkingCopy}`);
 		if (knownWorkingCopy === workingCopy) {
+			consoleObservableLogger.debug(`>>> Entering add(resource=${resource},workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting add(resource=${resource},workingCopy=${workingCopy})`);
 			return; // already cached
 		}
 
@@ -86,7 +92,9 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 		// Dispose any existing listener
 		const disposeListener = this.mapResourceToDisposeListener.get(resource);
 		if (disposeListener) {
+			consoleObservableLogger.debug(`>>> Entering remove(resource=${resource})`);
 			dispose(disposeListener);
+			consoleObservableLogger.debug(`<<< Exiting remove(resource=${resource})`);
 			this.mapResourceToDisposeListener.delete(resource);
 		}
 
@@ -101,6 +109,8 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 	}
 
 	get(resource: URI): W | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(resource=${resource})`);
 		return this.mapResourceToWorkingCopy.get(resource);
 	}
 
@@ -109,6 +119,7 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 	//#region Lifecycle
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		// Clear working copy caches
@@ -124,6 +135,7 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 		// Dispose the dispose listeners
 		dispose(this.mapResourceToDisposeListener.values());
 		this.mapResourceToDisposeListener.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async destroy(): Promise<void> {
@@ -131,8 +143,11 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 		// Make sure all dirty working copies are saved to disk
 		try {
 			await Promises.settled(this.workingCopies.map(async workingCopy => {
+				consoleObservableLogger.debug('>>> Entering destroy()');
 				if (workingCopy.isDirty()) {
 					await this.saveWithFallback(workingCopy);
+				consoleObservableLogger.error('Exception in destroy():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting destroy()');
 				}
 			}));
 		} catch (error) {
@@ -150,15 +165,20 @@ export abstract class BaseFileWorkingCopyManager<M extends IFileWorkingCopyModel
 
 		// First try regular save
 		let saveSuccess = false;
+		consoleObservableLogger.debug(`saveWithFallback(workingCopy=${workingCopy}): saveSuccess → ${saveSuccess}`);
 		try {
 			saveSuccess = await workingCopy.save();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering saveWithFallback(workingCopy=${workingCopy})`);
 			// Ignore
+			consoleObservableLogger.debug(`<<< Exiting saveWithFallback(workingCopy=${workingCopy})`);
+			consoleObservableLogger.error(`Exception in saveWithFallback(workingCopy=${workingCopy}): ${(error as Error).message}`, error);
 		}
 
 		// Then fallback to backup if that exists
 		if (!saveSuccess || workingCopy.isDirty()) {
 			const backup = await this.workingCopyBackupService.resolve(workingCopy);
+			consoleObservableLogger.debug(`saveWithFallback(workingCopy=${workingCopy}): backup → ${backup}`);
 			if (backup) {
 				await this.fileService.writeFile(workingCopy.resource, backup.value, { unlock: true });
 			}

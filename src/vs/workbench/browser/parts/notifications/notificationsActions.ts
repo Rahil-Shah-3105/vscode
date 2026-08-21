@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/notificationsActions.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INotificationViewItem, NotificationsPosition } from '../../../common/notifications.js';
 import { localize } from '../../../../nls.js';
 import { Action } from '../../../../base/common/actions.js';
@@ -27,10 +28,14 @@ const doNotDisturbIcon = registerIcon('notifications-do-not-disturb', Codicon.be
 export const positionIcon = registerIcon('notifications-position', Codicon.arrowSwap, localize('positionIcon', 'Icon for the position action in notifications.'));
 
 export function getNotificationExpandIcon(position: NotificationsPosition): ThemeIcon {
+	consoleObservableLogger.debug(`>>> Entering getNotificationExpandIcon(position=${position})`);
+	consoleObservableLogger.debug(`<<< Exiting getNotificationExpandIcon(position=${position})`);
 	return position === NotificationsPosition.TOP_RIGHT ? expandDownIcon : expandIcon;
 }
 
 export function getNotificationCollapseIcon(position: NotificationsPosition): ThemeIcon {
+	consoleObservableLogger.debug(`>>> Entering getNotificationCollapseIcon(position=${position})`);
+	consoleObservableLogger.debug(`<<< Exiting getNotificationCollapseIcon(position=${position})`);
 	return position === NotificationsPosition.TOP_RIGHT ? collapseUpIcon : collapseIcon;
 }
 
@@ -45,10 +50,15 @@ export class ClearNotificationAction extends Action {
 		@ICommandService private readonly commandService: ICommandService
 	) {
 		super(id, label, ThemeIcon.asClassName(clearIcon));
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},commandService=${commandService})`);
 	}
 
 	override async run(notification: INotificationViewItem): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(notification=${notification})`);
 		this.commandService.executeCommand(CLEAR_NOTIFICATION, notification);
+		consoleObservableLogger.debug(`<<< Exiting run(notification=${notification})`);
+		consoleObservableLogger.debug('>>> Entering run()');
+		consoleObservableLogger.debug('<<< Exiting run()');
 	}
 }
 
@@ -116,6 +126,7 @@ export class ConfigureDoNotDisturbAction extends Action {
 		label: string
 	) {
 		super(id, label, ThemeIcon.asClassName(doNotDisturbIcon));
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label})`);
 	}
 }
 
@@ -197,6 +208,7 @@ export class ConfigureNotificationAction extends Action {
 		readonly notification: INotificationViewItem
 	) {
 		super(id, label, ThemeIcon.asClassName(configureIcon));
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},notification=${notification})`);
 	}
 }
 
@@ -211,6 +223,7 @@ export class CopyNotificationMessageAction extends Action {
 		@IClipboardService private readonly clipboardService: IClipboardService
 	) {
 		super(id, label);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},clipboardService=${clipboardService})`);
 	}
 
 	override run(notification: INotificationViewItem): Promise<void> {

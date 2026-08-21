@@ -5,6 +5,7 @@
 
 import { promises as fs } from 'fs';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const snapshotComment = '\n\n// Snapshot file: ';
 
@@ -18,6 +19,7 @@ export const registerSnapshotUpdate = (ctrl: vscode.TestController) =>
 		}
 
 		const file = message.expectedOutput.slice(index + snapshotComment.length);
+		consoleObservableLogger.debug(`registerSnapshotUpdate(ctrl=${ctrl}): file → ${file}`);
 		await fs.writeFile(file, message.actualOutput);
 		ctrl.invalidateTestResults(args.test);
 	});

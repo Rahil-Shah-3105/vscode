@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ export class ChatReferenceAttachmentWidgetContribution extends Disposable implem
 			'chatReference',
 			(attachment, options, container) => {
 				if (!isChatReferenceVariableEntry(attachment)) {
+					consoleObservableLogger.debug(`constructor(registry=${registry},instantiationService=${instantiationService}): labels → ${labels}`);
 					throw new Error('Expected a chatReference attachment');
 				}
 				return instantiationService.createInstance(ChatReferenceAttachmentWidget, attachment, undefined, options, container, labels);

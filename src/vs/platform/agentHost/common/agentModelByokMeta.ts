@@ -5,6 +5,7 @@
 
 import type { SessionModelInfo } from './state/protocol/state.js';
 import type { IAgentModelInfo } from './agent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Well-known key for the renderer LM-service identifier of the BYOK model an
@@ -24,6 +25,8 @@ export const BYOK_MODEL_IDENTIFIER_META_KEY = 'byokModelIdentifier';
  * is none so callers can avoid attaching an empty `_meta` object.
  */
 export function createAgentModelByokMeta(modelIdentifier: string | undefined): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering createAgentModelByokMeta(modelIdentifier=${modelIdentifier})`);
+	consoleObservableLogger.debug(`<<< Exiting createAgentModelByokMeta(modelIdentifier=${modelIdentifier})`);
 	return modelIdentifier !== undefined ? { [BYOK_MODEL_IDENTIFIER_META_KEY]: modelIdentifier } : undefined;
 }
 
@@ -34,6 +37,8 @@ export function createAgentModelByokMeta(modelIdentifier: string | undefined): R
 export function readAgentModelByokIdentifier(model: IAgentModelInfo | SessionModelInfo): string | undefined {
 	const meta = model._meta;
 	if (!meta) {
+		consoleObservableLogger.debug(`>>> Entering readAgentModelByokIdentifier(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting readAgentModelByokIdentifier(model=${model})`);
 		return undefined;
 	}
 	const value = meta[BYOK_MODEL_IDENTIFIER_META_KEY];

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,11 +45,15 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 	}
 
 	pick(value = '', options?: IQuickAccessOptions): Promise<IQuickPickItem[] | undefined> {
+		consoleObservableLogger.debug(`>>> Entering pick(value=${value},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting pick(value=${value},options=${options})`);
 		return this.doShowOrPick(value, true, options);
 	}
 
 	show(value = '', options?: IQuickAccessOptions): void {
+		consoleObservableLogger.debug(`>>> Entering show(value=${value},options=${options})`);
 		this.doShowOrPick(value, false, options);
+		consoleObservableLogger.debug(`<<< Exiting show(value=${value},options=${options})`);
 	}
 
 	private doShowOrPick(value: string, pick: true, options?: IQuickAccessOptions): Promise<IQuickPickItem[] | undefined>;
@@ -62,6 +67,7 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		const visibleQuickAccess = this.visibleQuickAccess;
 		const visibleDescriptor = visibleQuickAccess?.descriptor;
 		if (visibleQuickAccess && descriptor && visibleDescriptor === descriptor) {
+		consoleObservableLogger.debug(`>>> Entering doShowOrPick(value=${value},pick=${pick},options=${options})`);
 
 			// Apply value only if it is more specific than the prefix
 			// from the provider and we are not instructed to preserve
@@ -83,6 +89,7 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 			// rewrite to new provider prefix in case they differ
 			if (visibleQuickAccess && visibleDescriptor && visibleDescriptor !== descriptor) {
 				const newValueCandidateWithoutPrefix = visibleQuickAccess.value.substr(visibleDescriptor.prefix.length);
+				consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): newValueCandidateWithoutPrefix → ${newValueCandidateWithoutPrefix}`);
 				if (newValueCandidateWithoutPrefix) {
 					newValue = `${descriptor.prefix}${newValueCandidateWithoutPrefix}`;
 				}
@@ -110,16 +117,24 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		// Create a picker for the provider to use with the initial value
 		// and adjust the filtering to exclude the prefix from filtering
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): disposables → ${disposables}`);
 		const picker = disposables.add(this.quickInputService.createQuickPick({ useSeparators: true }));
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker → ${picker}`);
 		picker.value = value;
 		this.adjustValueSelection(picker, descriptor, options);
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.value → ${picker.value}`);
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.placeholder → ${picker.placeholder}`);
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.quickNavigate → ${picker.quickNavigate}`);
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.hideInput → ${picker.hideInput}`);
 		picker.placeholder = options?.placeholder ?? descriptor?.placeholder;
 		picker.quickNavigate = options?.quickNavigateConfiguration;
 		picker.hideInput = !!picker.quickNavigate && !visibleQuickAccess; // only hide input if there was no picker opened already
 		if (typeof options?.itemActivation === 'number' || options?.quickNavigateConfiguration) {
 			picker.itemActivation = options?.itemActivation ?? ItemActivation.SECOND /* quick nav is always second */;
+			consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.itemActivation → ${picker.itemActivation}`);
 		}
 		picker.contextKey = descriptor?.contextKey;
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.contextKey → ${picker.contextKey}`);
 		picker.filterValue = (value: string) => value.substring(descriptor ? descriptor.prefix.length : 0);
 
 		// Pick mode: setup a promise that can be resolved
@@ -140,6 +155,7 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		// and pass over a cancellation token that will indicate when
 		// the picker is hiding without a pick being made.
 		const cts = disposables.add(new CancellationTokenSource());
+		consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): cts → ${cts}`);
 		if (provider) {
 			disposables.add(provider.provide(picker, cts.token, options?.providerOptions));
 		}
@@ -166,10 +182,12 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		// If the previous picker had a selection and the value is unchanged, we should set that in the new picker.
 		if (visibleSelection && visibleValue === value) {
 			picker.valueSelection = visibleSelection;
+			consoleObservableLogger.debug(`doShowOrPick(value=${value},pick=${pick},options=${options}): picker.valueSelection → ${picker.valueSelection}`);
 		}
 
 		// Pick mode: return with promise
 		if (pick) {
+			consoleObservableLogger.debug(`<<< Exiting doShowOrPick(value=${value},pick=${pick},options=${options})`);
 			return pickPromise?.p;
 		}
 	}
@@ -179,6 +197,7 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 
 		// Preserve: just always put the cursor at the end
 		if (options?.preserveValue) {
+			consoleObservableLogger.debug(`>>> Entering adjustValueSelection(picker=${picker},descriptor=${descriptor},options=${options})`);
 			valueSelection = [picker.value.length, picker.value.length];
 		}
 
@@ -188,6 +207,7 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		}
 
 		picker.valueSelection = valueSelection;
+		consoleObservableLogger.debug(`adjustValueSelection(picker=${picker},descriptor=${descriptor},options=${options}): picker.valueSelection → ${picker.valueSelection}`);
 	}
 
 	private registerPickerListeners(
@@ -198,15 +218,20 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 		options?: IQuickAccessOptions
 	): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerPickerListeners(picker=${picker},provider=${provider},descriptor=${descriptor},value=${value},options=${options}): disposables → ${disposables}`);
 
 		// Remember as last visible picker and clean up once picker get's disposed
 		const visibleQuickAccess = this.visibleQuickAccess = { picker, descriptor, value };
+		consoleObservableLogger.debug(`registerPickerListeners(picker=${picker},provider=${provider},descriptor=${descriptor},value=${value},options=${options}): visibleQuickAccess → ${visibleQuickAccess}`);
 		disposables.add(toDisposable(() => {
+			consoleObservableLogger.debug(`>>> Entering registerPickerListeners(picker=${picker},provider=${provider},descriptor=${descriptor},value=${value},options=${options})`);
 			if (visibleQuickAccess === this.visibleQuickAccess) {
 				this.visibleQuickAccess = undefined;
+			consoleObservableLogger.debug(`<<< Exiting registerPickerListeners(picker=${picker},provider=${provider},descriptor=${descriptor},value=${value},options=${options})`);
 			}
 		}));
 
+		consoleObservableLogger.debug(`registerPickerListeners(picker=${picker},provider=${provider},descriptor=${descriptor},value=${value},options=${options}): this.visibleQuickAccess → ${this.visibleQuickAccess}`);
 		// Whenever the value changes, check if the provider has
 		// changed and if so - re-create the picker from the beginning
 		disposables.add(picker.onDidChangeValue(value => {
@@ -236,11 +261,15 @@ export class QuickAccessController extends Disposable implements IQuickAccessCon
 
 	private getOrInstantiateProvider(value: string, enabledProviderPrefixes?: string[]): [IQuickAccessProvider | undefined, IQuickAccessProviderDescriptor | undefined] {
 		const providerDescriptor = this.registry.getQuickAccessProvider(value, this.contextKeyService);
+		consoleObservableLogger.debug(`getOrInstantiateProvider(value=${value},enabledProviderPrefixes=${enabledProviderPrefixes}): providerDescriptor → ${providerDescriptor}`);
 		if (!providerDescriptor || enabledProviderPrefixes && !enabledProviderPrefixes?.includes(providerDescriptor.prefix)) {
+			consoleObservableLogger.debug(`>>> Entering getOrInstantiateProvider(value=${value},enabledProviderPrefixes=${enabledProviderPrefixes})`);
+			consoleObservableLogger.debug(`<<< Exiting getOrInstantiateProvider(value=${value},enabledProviderPrefixes=${enabledProviderPrefixes})`);
 			return [undefined, undefined];
 		}
 
 		let provider = this.mapProviderToDescriptor.get(providerDescriptor);
+		consoleObservableLogger.debug(`getOrInstantiateProvider(value=${value},enabledProviderPrefixes=${enabledProviderPrefixes}): provider → ${provider}`);
 		if (!provider) {
 			provider = this.instantiationService.createInstance(providerDescriptor.ctor);
 			this.mapProviderToDescriptor.set(providerDescriptor, provider);

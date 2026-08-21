@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,5 +21,7 @@ _setPositionOffsetTransformerDependencies({
 
 // TODO@hediet this is dept and needs to go. See https://github.com/microsoft/vscode/issues/251126.
 export function ensureDependenciesAreSet(): void {
+	consoleObservableLogger.debug('>>> Entering ensureDependenciesAreSet()');
 	// Noop
+	consoleObservableLogger.debug('<<< Exiting ensureDependenciesAreSet()');
 }

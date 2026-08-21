@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,11 +32,14 @@ export class TerminalAutoRepliesContribution extends Disposable implements IWork
 	private _installListenersOnBackend(backend: ITerminalBackend): void {
 		// Listen for config changes
 		const initialConfig = this._configurationService.getValue<ITerminalAutoRepliesConfiguration>(TERMINAL_CONFIG_SECTION);
+		consoleObservableLogger.debug(`_installListenersOnBackend(backend=${backend}): initialConfig → ${initialConfig}`);
 		for (const match of Object.keys(initialConfig.autoReplies)) {
+			consoleObservableLogger.debug(`>>> Entering _installListenersOnBackend(backend=${backend})`);
 			// Ensure the reply is valid
 			const reply = initialConfig.autoReplies[match] as string | null;
 			if (reply) {
 				backend.installAutoReply(match, reply);
+			consoleObservableLogger.debug(`<<< Exiting _installListenersOnBackend(backend=${backend})`);
 			}
 		}
 
@@ -43,6 +47,7 @@ export class TerminalAutoRepliesContribution extends Disposable implements IWork
 			if (e.affectsConfiguration(TerminalAutoRepliesSettingId.AutoReplies)) {
 				backend.uninstallAllAutoReplies();
 				const config = this._configurationService.getValue<ITerminalAutoRepliesConfiguration>(TERMINAL_CONFIG_SECTION);
+				consoleObservableLogger.debug(`_installListenersOnBackend(backend=${backend}): config → ${config}`);
 				for (const match of Object.keys(config.autoReplies)) {
 					// Ensure the reply is valid
 					const reply = config.autoReplies[match] as string | null;

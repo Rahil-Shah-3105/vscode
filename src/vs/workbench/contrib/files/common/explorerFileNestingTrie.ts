@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,20 +34,26 @@ export class ExplorerFileNestingTrie {
 	private root = new PreTrie();
 
 	constructor(config: [string, string[]][]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config})`);
 		for (const [parentPattern, childPatterns] of config) {
 			for (const childPattern of childPatterns) {
 				this.root.add(parentPattern, childPattern);
+				consoleObservableLogger.debug(`<<< Exiting constructor(config=${config})`);
 			}
 		}
 	}
 
 	toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return this.root.toString();
 	}
 
 	private getAttributes(filename: string, dirname: string): FilenameAttributes {
 		const lastDot = filename.lastIndexOf('.');
+		consoleObservableLogger.debug(`getAttributes(filename=${filename},dirname=${dirname}): lastDot → ${lastDot}`);
 		if (lastDot < 1) {
+			consoleObservableLogger.debug(`>>> Entering getAttributes(filename=${filename},dirname=${dirname})`);
 			return {
 				dirname,
 				basename: filename,
@@ -63,12 +70,16 @@ export class ExplorerFileNestingTrie {
 
 	nest(files: string[], dirname: string): Map<string, Set<string>> {
 		const parentFinder = new PreTrie();
+		consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): parentFinder → ${parentFinder}`);
 
 		for (const potentialParent of files) {
+			consoleObservableLogger.debug(`>>> Entering nest(files=${files},dirname=${dirname})`);
 			const attributes = this.getAttributes(potentialParent, dirname);
 			const children = this.root.get(potentialParent, attributes);
+			consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): children → ${children}`);
 			for (const child of children) {
 				parentFinder.add(child, potentialParent);
+			consoleObservableLogger.debug(`<<< Exiting nest(files=${files},dirname=${dirname})`);
 			}
 		}
 
@@ -76,6 +87,7 @@ export class ExplorerFileNestingTrie {
 			if (seen.has(file)) { return []; }
 			seen.add(file);
 			const attributes = this.getAttributes(file, dirname);
+			consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): attributes → ${attributes}`);
 			const ancestors = parentFinder.get(file, attributes);
 			if (ancestors.length === 0) {
 				return [file];
@@ -85,15 +97,19 @@ export class ExplorerFileNestingTrie {
 				return [file];
 			}
 
+		consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): findAllRootAncestors → ${findAllRootAncestors}`);
 			return ancestors.flatMap(a => findAllRootAncestors(a, seen));
 		};
 
 		const result = new Map<string, Set<string>>();
+		consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): result → ${result}`);
 		for (const file of files) {
 			let ancestors = findAllRootAncestors(file);
+			consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): ancestors → ${ancestors}`);
 			if (ancestors.length === 0) { ancestors = [file]; }
 			for (const ancestor of ancestors) {
 				let existing = result.get(ancestor);
+				consoleObservableLogger.debug(`nest(files=${files},dirname=${dirname}): existing → ${existing}`);
 				if (!existing) { result.set(ancestor, existing = new Set()); }
 				if (file !== ancestor) {
 					existing.add(file);
@@ -111,6 +127,7 @@ export class PreTrie {
 	private map: Map<string, PreTrie> = new Map();
 
 	add(key: string, value: string) {
+		consoleObservableLogger.debug(`>>> Entering add(key=${key},value=${value})`);
 		if (key === '') {
 			this.value.add(key, value);
 		} else if (key[0] === '*') {
@@ -123,6 +140,7 @@ export class PreTrie {
 				this.map.set(head, existing = new PreTrie());
 			}
 			existing.add(rest, value);
+			consoleObservableLogger.debug(`<<< Exiting add(key=${key},value=${value})`);
 		}
 	}
 
@@ -134,6 +152,8 @@ export class PreTrie {
 		const rest = key.slice(1);
 		const existing = this.map.get(head);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering get(key=${key},attributes=${attributes})`);
+			consoleObservableLogger.debug(`<<< Exiting get(key=${key},attributes=${attributes})`);
 			results.push(...existing.get(rest, attributes));
 		}
 
@@ -168,6 +188,7 @@ export class SufTrie {
 		} else {
 			const tail = key[key.length - 1];
 			const rest = key.slice(0, key.length - 1);
+			consoleObservableLogger.debug(`add(key=${key},value=${value}): rest → ${rest}`);
 			if (tail === '*') {
 				throw Error('Unexpected star in SufTrie key: ' + key);
 			} else {
@@ -231,11 +252,14 @@ class SubstitutionString {
 	private tokens: (string | { capture: SubstitutionType })[] = [];
 
 	constructor(pattern: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(pattern=${pattern})`);
 		substitutionStringTokenizer.lastIndex = 0;
 		let token;
 		let lastIndex = 0;
+		consoleObservableLogger.debug(`constructor(pattern=${pattern}): lastIndex → ${lastIndex}`);
 		while (token = substitutionStringTokenizer.exec(pattern)) {
 			const prefix = pattern.slice(lastIndex, token.index);
+			consoleObservableLogger.debug(`constructor(pattern=${pattern}): prefix → ${prefix}`);
 			this.tokens.push(prefix);
 
 			const type = token[1];
@@ -254,10 +278,12 @@ class SubstitutionString {
 		if (lastIndex !== pattern.length) {
 			const suffix = pattern.slice(lastIndex, pattern.length);
 			this.tokens.push(suffix);
+			consoleObservableLogger.debug(`constructor(pattern=${pattern}): suffix → ${suffix}`);
 		}
 	}
 
 	substitute(attributes: FilenameAttributes, capture?: string): string {
+		consoleObservableLogger.debug(`>>> Entering substitute(attributes=${attributes},capture=${capture})`);
 		return this.tokens.map(t => {
 			if (typeof t === 'string') { return t; }
 			switch (t.capture) {
@@ -267,5 +293,6 @@ class SubstitutionString {
 				case SubstitutionType.capture: return capture || '';
 			}
 		}).join('');
+		consoleObservableLogger.debug(`<<< Exiting substitute(attributes=${attributes},capture=${capture})`);
 	}
 }

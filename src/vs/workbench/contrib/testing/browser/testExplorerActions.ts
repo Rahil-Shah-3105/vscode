@@ -41,6 +41,7 @@ import { FocusedViewContext } from '../../../common/contextkeys.js';
 import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { TestExplorerTreeElement, TestItemTreeElement } from './explorerProjections/index.js';
 import * as icons from './icons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TestingExplorerView } from './testingExplorerView.js';
 import { TestResultsView } from './testingOutputPeek.js';
 import { TestCommandId, TestExplorerViewMode, TestExplorerViewSorting, Testing, testConfigurationGroupNames } from '../common/constants.js';
@@ -97,11 +98,14 @@ export class HideTestAction extends Action2 {
 				when: TestingContextKeys.testItemIsHidden.isEqualTo(false)
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override run(accessor: ServicesAccessor, ...elements: TestItemTreeElement[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},elements=${elements})`);
 		const service = accessor.get(ITestService);
 		for (const element of elements) {
+			consoleObservableLogger.debug(`run(accessor=${accessor},elements=${elements}): service → ${service}`);
 			service.excluded.toggle(element.test, true);
 		}
 		return Promise.resolve();
@@ -167,13 +171,18 @@ abstract class RunVisibleAction extends ViewAction<TestingExplorerView> {
 			...desc,
 			viewId: Testing.ExplorerViewId,
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(TestRunProfileBitset=${TestRunProfileBitset},desc=${desc})`);
 	}
 
 	/**
 	 * @override
 	 */
 	public runInView(accessor: ServicesAccessor, view: TestingExplorerView, ...elements: TestItemTreeElement[]): Promise<unknown> {
+		consoleObservableLogger.debug(`>>> Entering runInView(accessor=${accessor},view=${view},elements=${elements})`);
 		const { include, exclude } = view.getTreeIncludeExclude(this.bitset, elements.map(e => e.test));
+		consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view},elements=${elements})`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(accessor=${accessor},view=${view})`);
+		consoleObservableLogger.debug(`<<< Exiting runInView(_accessor=${_accessor},view=${view})`);
 		return accessor.get(ITestService).runTests({
 			tests: include,
 			exclude,
@@ -531,6 +540,7 @@ abstract class ExecuteSelectedAction extends ViewAction<TestingExplorerView> {
 			category,
 			viewId: Testing.ExplorerViewId,
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},TestRunProfileBitset=${TestRunProfileBitset})`);
 	}
 
 	/**
@@ -633,6 +643,7 @@ abstract class RunOrDebugAllTestsAction extends Action2 {
 				when: TestingContextKeys.capabilityToContextKey[group].isEqualTo(true),
 			}]
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},TestRunProfileBitset=${TestRunProfileBitset},string=${string})`);
 	}
 
 	public async run(accessor: ServicesAccessor) {
@@ -1012,6 +1023,7 @@ async function getTestsAtCursor(testService: ITestService, uriIdentityService: I
 			}
 
 			const irange = Range.lift(test.item.range);
+			consoleObservableLogger.debug(`getTestsAtCursor(testService=${testService},uriIdentityService=${uriIdentityService},uri=${uri},position=${position},filter=${filter}): irange → ${irange}`);
 			if (irange.containsPosition(position)) {
 				if (bestRange && Range.equalsRange(test.item.range, bestRange)) {
 					// check that a parent isn't already included (#180760)
@@ -1254,18 +1266,23 @@ abstract class ExecuteTestsInCurrentFile extends Action2 {
 
 	private async _runByUris(accessor: ServicesAccessor, files: URI[]): Promise<{ completedAt: number | undefined }> {
 		const uriIdentity = accessor.get(IUriIdentityService);
+		consoleObservableLogger.debug(`_runByUris(accessor=${accessor},files=${files}): uriIdentity → ${uriIdentity}`);
 		const testService = accessor.get(ITestService);
+		consoleObservableLogger.debug(`_runByUris(accessor=${accessor},files=${files}): testService → ${testService}`);
 		const discovered: InternalTestItem[] = [];
 		for (const uri of files) {
+			consoleObservableLogger.debug(`>>> Entering _runByUris(accessor=${accessor},files=${files})`);
 			for await (const files of testsInFile(testService, uriIdentity, uri, undefined, true)) {
 				for (const file of files) {
 					discovered.push(file);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _runByUris(accessor=${accessor},files=${files})`);
 			}
 		}
 
 		if (discovered.length) {
 			const r = await testService.runTests({ tests: discovered, group: this.group });
+			consoleObservableLogger.debug(`_runByUris(accessor=${accessor},files=${files}): r → ${r}`);
 			return { completedAt: r.completedAt };
 		}
 
@@ -1411,15 +1428,19 @@ abstract class RunOrDebugFailedTests extends RunOrDebugExtsByPath {
 				when: hasAnyTestProvider,
 			},
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options})`);
 	}
 	/**
 	 * @inheritdoc
 	 */
 	protected getTestExtIdsToRun(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getTestExtIdsToRun(accessor=${accessor})`);
 		const { results } = accessor.get(ITestResultService);
 		const ids = new Set<string>();
+		consoleObservableLogger.debug(`getTestExtIdsToRun(accessor=${accessor}): ids → ${ids}`);
 		for (let i = results.length - 1; i >= 0; i--) {
 			const resultSet = results[i];
+			consoleObservableLogger.debug(`getTestExtIdsToRun(accessor=${accessor}): resultSet → ${resultSet}`);
 			for (const test of resultSet.tests) {
 				if (isFailedState(test.ownComputedState)) {
 					ids.add(test.item.extId);
@@ -1429,6 +1450,7 @@ abstract class RunOrDebugFailedTests extends RunOrDebugExtsByPath {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getTestExtIdsToRun(accessor=${accessor})`);
 		return ids;
 	}
 }
@@ -1451,8 +1473,13 @@ abstract class RunOrDebugLastRun extends Action2 {
 	protected abstract getGroup(): TestRunProfileBitset;
 
 	protected getLastTestRunRequest(accessor: ServicesAccessor, runId?: string) {
+		consoleObservableLogger.debug(`>>> Entering getLastTestRunRequest(accessor=${accessor},runId=${runId})`);
 		const resultService = accessor.get(ITestResultService);
 		const lastResult = runId ? resultService.results.find(r => r.id === runId) : resultService.results[0];
+		consoleObservableLogger.debug(`getLastTestRunRequest(accessor=${accessor},runId=${runId}): resultService → ${resultService}`);
+		consoleObservableLogger.debug(`<<< Exiting getLastTestRunRequest(accessor=${accessor},runId=${runId})`);
+		consoleObservableLogger.debug('>>> Entering getGroup()');
+		consoleObservableLogger.debug('<<< Exiting getGroup()');
 		return lastResult?.request;
 	}
 
@@ -1505,6 +1532,8 @@ export class ReRunFailedTests extends RunOrDebugFailedTests {
 	}
 
 	protected runTest(service: ITestService, internalTests: InternalTestItem[]): Promise<ITestResult> {
+		consoleObservableLogger.debug(`>>> Entering runTest(service=${service},internalTests=${internalTests})`);
+		consoleObservableLogger.debug(`<<< Exiting runTest(service=${service},internalTests=${internalTests})`);
 		return service.runTests({
 			group: TestRunProfileBitset.Run,
 			tests: internalTests,
@@ -1848,15 +1877,21 @@ abstract class TestNavigationAction extends SymbolNavigationAction {
 	protected uriIdentityService!: IUriIdentityService;
 
 	override runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
 		this.testService = accessor.get(ITestService);
 		this.uriIdentityService = accessor.get(IUriIdentityService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): uriIdentityService → ${uriIdentityService}`);
 		return super.runEditorCommand(accessor, editor, ...args);
 	}
 
 	protected override _getAlternativeCommand(editor: IActiveCodeEditor): string {
+		consoleObservableLogger.debug(`>>> Entering _getAlternativeCommand(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting _getAlternativeCommand(editor=${editor})`);
 		return editor.getOption(EditorOption.gotoLocation).alternativeTestsCommand;
 	}
 	protected override _getGoToPreference(editor: IActiveCodeEditor): GoToLocationValues {
+		consoleObservableLogger.debug(`>>> Entering _getGoToPreference(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting _getGoToPreference(editor=${editor})`);
 		return editor.getOption(EditorOption.gotoLocation).multipleTests || 'peek';
 	}
 }
@@ -1871,6 +1906,8 @@ abstract class GoToRelatedTestAction extends TestNavigationAction {
 	}
 
 	protected override _getNoResultFoundMessage(): string {
+		consoleObservableLogger.debug('>>> Entering _getNoResultFoundMessage()');
+		consoleObservableLogger.debug('<<< Exiting _getNoResultFoundMessage()');
 		return localize('noTestFound', 'No related tests found.');
 	}
 }

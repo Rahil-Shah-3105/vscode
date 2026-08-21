@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,14 +24,21 @@ export class LogsDataCleaner extends Disposable {
 
 	private cleanUpOldLogsSoon(): void {
 		let handle: Timeout | undefined = setTimeout(async () => {
+			consoleObservableLogger.debug('>>> Entering cleanUpOldLogsSoon()');
 			handle = undefined;
 			const stat = await this.fileService.resolve(dirname(this.environmentService.logsHome));
+			consoleObservableLogger.debug(`cleanUpOldLogsSoon(): stat → ${stat}`);
 			if (stat.children) {
 				const currentLog = basename(this.environmentService.logsHome);
+				consoleObservableLogger.debug(`cleanUpOldLogsSoon(): currentLog → ${currentLog}`);
 				const allSessions = stat.children.filter(stat => stat.isDirectory && /^\d{8}T\d{6}$/.test(stat.name));
+				consoleObservableLogger.debug(`cleanUpOldLogsSoon(): allSessions → ${allSessions}`);
 				const oldSessions = allSessions.sort().filter((d, i) => d.name !== currentLog);
+				consoleObservableLogger.debug(`cleanUpOldLogsSoon(): oldSessions → ${oldSessions}`);
 				const toDelete = oldSessions.slice(0, Math.max(0, oldSessions.length - 49));
+				consoleObservableLogger.debug(`cleanUpOldLogsSoon(): toDelete → ${toDelete}`);
 				Promises.settled(toDelete.map(stat => this.fileService.del(stat.resource, { recursive: true })));
+			consoleObservableLogger.debug('<<< Exiting cleanUpOldLogsSoon()');
 			}
 		}, 10 * 1000);
 		this._register(this.lifecycleService.onWillShutdown(() => {

@@ -9,6 +9,7 @@ import { splitLines } from '../../../base/common/strings.js';
 import { URI } from '../../../base/common/uri.js';
 import { localize } from '../../../nls.js';
 import type { StringOrMarkdown } from './state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type ToolPathResolver = (path: string) => string;
 
@@ -21,11 +22,16 @@ export const STREAMING_TOOL_DISPLAY_INTERVAL_MS = 100;
 
 /** Flattens a display message so equal updates can be suppressed. */
 export function streamingToolDisplayText(message: StringOrMarkdown): string {
+	consoleObservableLogger.debug(`>>> Entering streamingToolDisplayText(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting streamingToolDisplayText(message=${message})`);
 	return typeof message === 'string' ? message : message.markdown;
 }
 
 export function formatGenericToolInput(input: Record<string, unknown> | undefined, rawFallback?: string): string | undefined {
 	if (!input) {
+		consoleObservableLogger.debug(`>>> Entering formatGenericToolInput(input=${input},rawFallback=${rawFallback})`);
+		consoleObservableLogger.error(`Exception in formatGenericToolInput(input=${input},rawFallback=${rawFallback}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting formatGenericToolInput(input=${input},rawFallback=${rawFallback})`);
 		return rawFallback;
 	}
 	try {
@@ -36,18 +42,24 @@ export function formatGenericToolInput(input: Record<string, unknown> | undefine
 }
 
 function markdown(value: string): StringOrMarkdown {
+	consoleObservableLogger.debug(`>>> Entering markdown(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting markdown(value=${value})`);
 	return { markdown: value };
 }
 
 function formatPath(path: unknown, resolvePath: ToolPathResolver): string | undefined {
 	if (typeof path !== 'string' || !path) {
+		consoleObservableLogger.debug(`>>> Entering formatPath(path=${path},resolvePath=${resolvePath})`);
 		return undefined;
 	}
 	const uri = URI.file(resolvePath(path));
+	consoleObservableLogger.debug(`formatPath(path=${path},resolvePath=${resolvePath}): uri → ${uri}`);
 	return `[${escapeMarkdownLinkLabel(basename(uri))}](${uri})`;
 }
 
 export function streamingToolTextLineCount(value: unknown): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering streamingToolTextLineCount(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting streamingToolTextLineCount(value=${value})`);
 	return typeof value === 'string' ? splitLines(value).length : undefined;
 }
 

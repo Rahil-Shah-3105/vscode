@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,12 +29,14 @@ export class BlockAnimation implements IIncrementalRenderingAnimation {
 		const className = `chat-smooth-animate-${this._style}`;
 
 		for (let i = fromIndex; i < currentCount; i++) {
+			consoleObservableLogger.debug(`>>> Entering animate(children=${children},fromIndex=${fromIndex},currentCount=${currentCount},elapsed=${elapsed})`);
 			const child = children[i] as HTMLElement;
 			if (!child.classList) {
 				continue;
 			}
 
 			const staggerOffset = (i - fromIndex) * STAGGER_DELAY_MS;
+			consoleObservableLogger.debug(`animate(children=${children},fromIndex=${fromIndex},currentCount=${currentCount},elapsed=${elapsed}): staggerOffset → ${staggerOffset}`);
 			const childDelay = -elapsed + staggerOffset;
 
 			child.classList.add(className);
@@ -48,6 +51,7 @@ export class BlockAnimation implements IIncrementalRenderingAnimation {
 				child.style.removeProperty('--chat-smooth-duration');
 				child.style.removeProperty('--chat-smooth-delay');
 			}, { once: true });
+			consoleObservableLogger.debug(`<<< Exiting animate(children=${children},fromIndex=${fromIndex},currentCount=${currentCount},elapsed=${elapsed})`);
 		}
 	}
 }

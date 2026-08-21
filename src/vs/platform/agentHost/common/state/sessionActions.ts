@@ -135,6 +135,7 @@ import type {
 
 import type { SessionAddedParams, SessionRemovedParams, SessionSummaryChangedParams, ProgressParams, AuthRequiredParams } from './protocol/notifications.js';
 import type { RootAction as IRootAction_, SessionAction as ISessionAction_, ChatAction as IChatAction_, ClientSessionAction as IClientSessionAction_, ServerSessionAction as IServerSessionAction_, ClientChatAction as IClientChatAction_, ServerChatAction as IServerChatAction_, TerminalAction as ITerminalAction_, ClientTerminalAction as IClientTerminalAction_, ChangesetAction as IChangesetAction_, ClientChangesetAction as IClientChangesetAction_, AnnotationsAction as IAnnotationsAction_, ClientAnnotationsAction as IClientAnnotationsAction_ } from './protocol/action-origin.generated.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Discriminated union of all server→client protocol notifications other than
@@ -207,25 +208,37 @@ export type INotification = ProtocolNotification;
 // ---- Type guards ------------------------------------------------------------
 
 export function isRootAction(action: StateAction): action is RootAction {
+	consoleObservableLogger.debug(`>>> Entering isRootAction(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isRootAction(action=${action})`);
 	return action.type.startsWith('root/');
 }
 
 export function isSessionAction(action: StateAction): action is SessionAction {
+	consoleObservableLogger.debug(`>>> Entering isSessionAction(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionAction(action=${action})`);
 	return action.type.startsWith('session/');
 }
 
 export function isChatAction(action: StateAction): action is ChatAction {
+	consoleObservableLogger.debug(`>>> Entering isChatAction(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatAction(action=${action})`);
 	return action.type.startsWith('chat/');
 }
 
 export function isTerminalAction(action: StateAction): action is TerminalAction {
+	consoleObservableLogger.debug(`>>> Entering isTerminalAction(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalAction(action=${action})`);
 	return action.type.startsWith('terminal/');
 }
 
 export function isChangesetAction(action: StateAction): action is ChangesetAction {
+	consoleObservableLogger.debug(`>>> Entering isChangesetAction(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isChangesetAction(action=${action})`);
 	return action.type.startsWith('changeset/');
 }
 
 export function isAnnotationsAction(action: StateAction): action is AnnotationsAction {
+	consoleObservableLogger.debug(`>>> Entering isAnnotationsAction(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting isAnnotationsAction(action=${action})`);
 	return action.type.startsWith('annotations/');
 }

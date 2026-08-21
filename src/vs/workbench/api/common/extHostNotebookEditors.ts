@@ -9,6 +9,7 @@ import { ExtHostNotebookEditorsShape, INotebookEditorPropertiesChangeData, INote
 import { ExtHostNotebookController } from './extHostNotebook.js';
 import * as typeConverters from './extHostTypeConverters.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 export class ExtHostNotebookEditors implements ExtHostNotebookEditorsShape {
@@ -27,8 +28,11 @@ export class ExtHostNotebookEditors implements ExtHostNotebookEditorsShape {
 	$acceptEditorPropertiesChanged(id: string, data: INotebookEditorPropertiesChangeData): void {
 		this._logService.debug('ExtHostNotebook#$acceptEditorPropertiesChanged', id, data);
 		const editor = this._notebooksAndEditors.getEditorById(id);
+		consoleObservableLogger.debug(`$acceptEditorPropertiesChanged(id=${id},data=${data}): editor → ${editor}`);
 		// ONE: make all state updates
 		if (data.visibleRanges) {
+			consoleObservableLogger.debug(`>>> Entering $acceptEditorPropertiesChanged(id=${id},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting $acceptEditorPropertiesChanged(id=${id},data=${data})`);
 			editor._acceptVisibleRanges(data.visibleRanges.ranges.map(typeConverters.NotebookRange.to));
 		}
 		if (data.selections) {
@@ -52,8 +56,10 @@ export class ExtHostNotebookEditors implements ExtHostNotebookEditorsShape {
 
 	$acceptEditorViewColumns(data: INotebookEditorViewColumnInfo): void {
 		for (const id in data) {
+			consoleObservableLogger.debug(`>>> Entering $acceptEditorViewColumns(data=${data})`);
 			const editor = this._notebooksAndEditors.getEditorById(id);
 			editor._acceptViewColumn(typeConverters.ViewColumn.to(data[id]));
+			consoleObservableLogger.debug(`$acceptEditorViewColumns(data=${data}): editor → ${editor}`);
 		}
 	}
 }

@@ -31,6 +31,7 @@ import { KeyCode } from '../../../../base/common/keyCodes.js';
 import { StandardKeyboardEvent } from '../../../../base/browser/keyboardEvent.js';
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import type { IManagedHover } from '../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 
@@ -48,8 +49,10 @@ export const onDidChangeNotificationRowHeight = onDidChangeNotificationRowHeight
  */
 export function setNotificationRowHeight(height: number): void {
 	if (height !== notificationRowHeight) {
+		consoleObservableLogger.debug(`>>> Entering setNotificationRowHeight(height=${height})`);
 		notificationRowHeight = height;
 		onDidChangeNotificationRowHeightEmitter.fire(height);
+		consoleObservableLogger.debug(`setNotificationRowHeight(height=${height}): notificationRowHeight → ${notificationRowHeight}`);
 	}
 }
 
@@ -61,15 +64,21 @@ export class NotificationsListDelegate implements IListVirtualDelegate<INotifica
 	private offsetHelper: HTMLElement;
 
 	constructor(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container})`);
 		this.offsetHelper = this.createOffsetHelper(container);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container})`);
 	}
 
 	private createOffsetHelper(container: HTMLElement): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering createOffsetHelper(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting createOffsetHelper(container=${container})`);
 		return container.appendChild($('.notification-offset-helper'));
 	}
 
 	getHeight(notification: INotificationViewItem): number {
 		if (!notification.expanded) {
+			consoleObservableLogger.debug(`>>> Entering getHeight(notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting getHeight(notification=${notification})`);
 			return NotificationsListDelegate.ROW_HEIGHT; // return early if there are no more rows to show
 		}
 
@@ -78,6 +87,7 @@ export class NotificationsListDelegate implements IListVirtualDelegate<INotifica
 
 		// Dynamic height: if message overflows
 		const preferredMessageHeight = this.computePreferredHeight(notification);
+		consoleObservableLogger.debug(`getHeight(notification=${notification}): preferredMessageHeight → ${preferredMessageHeight}`);
 		const messageOverflows = NotificationsListDelegate.LINE_HEIGHT < preferredMessageHeight;
 		if (messageOverflows) {
 			const overflow = preferredMessageHeight - NotificationsListDelegate.LINE_HEIGHT;
@@ -103,6 +113,8 @@ export class NotificationsListDelegate implements IListVirtualDelegate<INotifica
 		// Prepare offset helper depending on toolbar actions count
 		let actions = 0;
 		if (!notification.hasProgress) {
+			consoleObservableLogger.debug(`>>> Entering computePreferredHeight(notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting computePreferredHeight(notification=${notification})`);
 			actions++; // close
 		}
 		if (notification.canCollapse) {
@@ -115,10 +127,12 @@ export class NotificationsListDelegate implements IListVirtualDelegate<INotifica
 
 		// Render message into offset helper
 		const renderedMessage = NotificationMessageRenderer.render(notification.message);
+		consoleObservableLogger.debug(`computePreferredHeight(notification=${notification}): renderedMessage → ${renderedMessage}`);
 		this.offsetHelper.appendChild(renderedMessage);
 
 		// Compute height
 		const preferredHeight = Math.max(this.offsetHelper.offsetHeight, this.offsetHelper.scrollHeight);
+		consoleObservableLogger.debug(`computePreferredHeight(notification=${notification}): preferredHeight → ${preferredHeight}`);
 
 		// Always clear offset helper after use
 		clearNode(this.offsetHelper);
@@ -128,6 +142,8 @@ export class NotificationsListDelegate implements IListVirtualDelegate<INotifica
 
 	getTemplateId(element: INotificationViewItem): string {
 		if (element instanceof NotificationViewItem) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return NotificationRenderer.TEMPLATE_ID;
 		}
 
@@ -162,12 +178,15 @@ class NotificationMessageRenderer {
 
 	static render(message: INotificationMessage, actionHandler?: IMessageActionHandler): HTMLElement {
 		const messageContainer = $('span');
+		consoleObservableLogger.debug(`render(message=${message},actionHandler=${actionHandler}): messageContainer → ${messageContainer}`);
 
 		for (const node of message.linkedText.nodes) {
+			consoleObservableLogger.debug(`>>> Entering render(message=${message},actionHandler=${actionHandler})`);
 			if (typeof node === 'string') {
 				messageContainer.appendChild(document.createTextNode(node));
 			} else {
 				let title = node.title;
+				consoleObservableLogger.debug(`render(message=${message},actionHandler=${actionHandler}): title → ${title}`);
 
 				if (!title && node.href.startsWith('command:')) {
 					title = localize('executeCommand', "Click to execute command '{0}'", node.href.substr('command:'.length));
@@ -176,19 +195,24 @@ class NotificationMessageRenderer {
 				}
 
 				const anchor = $('a', { href: node.href, title, tabIndex: 0 }, node.label);
+				consoleObservableLogger.debug(`render(message=${message},actionHandler=${actionHandler}): anchor → ${anchor}`);
 
 				if (actionHandler) {
 					const handleOpen = (e: unknown) => {
+						consoleObservableLogger.debug(`>>> Entering handleOpen(e=${e})`);
 						if (isEventLike(e)) {
 							EventHelper.stop(e, true);
 						}
 
 						actionHandler.callback(node.href);
+						consoleObservableLogger.debug(`<<< Exiting handleOpen(e=${e})`);
 					};
 
 					const onClick = actionHandler.toDispose.add(new DomEmitter(anchor, EventType.CLICK)).event;
+					consoleObservableLogger.debug(`render(message=${message},actionHandler=${actionHandler}): onClick → ${onClick}`);
 
 					const onKeydown = actionHandler.toDispose.add(new DomEmitter(anchor, EventType.KEY_DOWN)).event;
+					consoleObservableLogger.debug(`render(message=${message},actionHandler=${actionHandler}): onKeydown → ${onKeydown}`);
 					const onSpaceOrEnter = Event.chain(onKeydown, $ => $.filter(e => {
 						const event = new StandardKeyboardEvent(e);
 
@@ -197,11 +221,14 @@ class NotificationMessageRenderer {
 
 					actionHandler.toDispose.add(Gesture.addTarget(anchor));
 					const onTap = actionHandler.toDispose.add(new DomEmitter(anchor, GestureEventType.Tap)).event;
+					consoleObservableLogger.debug(`render(message=${message},actionHandler=${actionHandler}): onTap → ${onTap}`);
 
 					Event.any(onClick, onTap, onSpaceOrEnter)(handleOpen, null, actionHandler.toDispose);
 				}
 
 				messageContainer.appendChild(anchor);
+			consoleObservableLogger.debug(`<<< Exiting render(message=${message},actionHandler=${actionHandler})`);
+			consoleObservableLogger.debug(`<<< Exiting render(notification=${notification})`);
 			}
 		}
 
@@ -219,9 +246,12 @@ export class NotificationRenderer implements IListRenderer<INotificationViewItem
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@INotificationService private readonly notificationService: INotificationService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(actionRunner=${actionRunner},contextMenuService=${contextMenuService},instantiationService=${instantiationService},notificationService=${notificationService})`);
 	}
 
 	get templateId() {
+		consoleObservableLogger.debug('>>> Entering templateId()');
+		consoleObservableLogger.debug('<<< Exiting templateId()');
 		return NotificationRenderer.TEMPLATE_ID;
 	}
 
@@ -249,9 +279,11 @@ export class NotificationRenderer implements IListRenderer<INotificationViewItem
 			{
 				ariaLabel: localize('notificationActions', "Notification Actions"),
 				actionViewItemProvider: (action, options) => {
+					consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 					if (action instanceof ConfigureNotificationAction) {
 						return data.toDispose.add(new DropdownMenuActionViewItem(action, {
 							getActions() {
+								consoleObservableLogger.debug('>>> Entering getActions()');
 								const actions: IAction[] = [];
 
 								const source = { id: action.notification.sourceId, label: action.notification.source };
@@ -263,6 +295,7 @@ export class NotificationRenderer implements IListRenderer<INotificationViewItem
 										run: () => that.notificationService.setFilter({ ...source, filter: isSourceFiltered ? NotificationsFilter.OFF : NotificationsFilter.ERROR })
 									}));
 
+									consoleObservableLogger.debug(`getActions(): isSourceFiltered → ${isSourceFiltered}`);
 									if (action.notification.actions?.secondary?.length) {
 										actions.push(new Separator());
 									}
@@ -272,6 +305,7 @@ export class NotificationRenderer implements IListRenderer<INotificationViewItem
 									actions.push(...action.notification.actions.secondary);
 								}
 
+								consoleObservableLogger.debug('<<< Exiting getActions()');
 								return actions;
 							},
 						}, this.contextMenuService, {
@@ -281,6 +315,7 @@ export class NotificationRenderer implements IListRenderer<INotificationViewItem
 						}));
 					}
 
+					consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 					return undefined;
 				},
 				actionRunner: this.actionRunner
@@ -322,11 +357,15 @@ export class NotificationRenderer implements IListRenderer<INotificationViewItem
 	}
 
 	renderElement(notification: INotificationViewItem, index: number, data: INotificationTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(notification=${notification},index=${index},data=${data})`);
 		data.renderer.setInput(notification);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(notification=${notification},index=${index},data=${data})`);
 	}
 
 	disposeTemplate(templateData: INotificationTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		dispose(templateData.toDispose);
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -338,10 +377,13 @@ export class NotificationTemplateRenderer extends Disposable {
 
 	private static updateExpandCollapseIcons(configurationService: IConfigurationService): void {
 		if (!NotificationTemplateRenderer.expandNotificationAction) {
+			consoleObservableLogger.debug(`>>> Entering updateExpandCollapseIcons(configurationService=${configurationService})`);
+			consoleObservableLogger.debug(`<<< Exiting updateExpandCollapseIcons(configurationService=${configurationService})`);
 			return;
 		}
 
 		const position = getNotificationsPosition(configurationService);
+		consoleObservableLogger.debug(`updateExpandCollapseIcons(configurationService=${configurationService}): position → ${position}`);
 		NotificationTemplateRenderer.expandNotificationAction.class = ThemeIcon.asClassName(getNotificationExpandIcon(position));
 		NotificationTemplateRenderer.collapseNotificationAction.class = ThemeIcon.asClassName(getNotificationCollapseIcon(position));
 	}
@@ -361,6 +403,7 @@ export class NotificationTemplateRenderer extends Disposable {
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(template=${template},actionRunner=${actionRunner},openerService=${openerService},instantiationService=${instantiationService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},hoverService=${hoverService},configurationService=${configurationService})`);
 
 		if (!NotificationTemplateRenderer.closeNotificationAction) {
 			NotificationTemplateRenderer.closeNotificationAction = instantiationService.createInstance(ClearNotificationAction, ClearNotificationAction.ID, ClearNotificationAction.LABEL);
@@ -372,6 +415,7 @@ export class NotificationTemplateRenderer extends Disposable {
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration(NotificationsSettings.NOTIFICATIONS_POSITION)) {
 				NotificationTemplateRenderer.updateExpandCollapseIcons(configurationService);
+				consoleObservableLogger.debug(`<<< Exiting constructor(template=${template},actionRunner=${actionRunner},openerService=${openerService},instantiationService=${instantiationService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},hoverService=${hoverService},configurationService=${configurationService})`);
 			}
 		}));
 	}
@@ -442,14 +486,17 @@ export class NotificationTemplateRenderer extends Disposable {
 	private renderSeverity(notification: INotificationViewItem): void {
 		// first remove, then set as the codicon class names overlap
 		NotificationTemplateRenderer.SEVERITIES.forEach(severity => {
+			consoleObservableLogger.debug(`>>> Entering renderSeverity(notification=${notification})`);
 			if (notification.severity !== severity) {
 				this.template.icon.classList.remove(...ThemeIcon.asClassNameArray(this.toSeverityIcon(severity)));
+			consoleObservableLogger.debug(`<<< Exiting renderSeverity(notification=${notification})`);
 			}
 		});
 		this.template.icon.classList.add(...ThemeIcon.asClassNameArray(this.toSeverityIcon(notification.severity)));
 	}
 
 	private renderMessage(notification: INotificationViewItem, customHover: IManagedHover): boolean {
+		consoleObservableLogger.debug(`>>> Entering renderMessage(notification=${notification},customHover=${customHover})`);
 		clearNode(this.template.message);
 		this.template.message.appendChild(NotificationMessageRenderer.render(notification.message, {
 			callback: link => this.openerService.open(URI.parse(link), { allowCommands: true }),
@@ -460,6 +507,7 @@ export class NotificationTemplateRenderer extends Disposable {
 
 		customHover.update(messageOverflows ? this.template.message.textContent + '' : '');
 
+		consoleObservableLogger.debug(`<<< Exiting renderMessage(notification=${notification},customHover=${customHover})`);
 		return messageOverflows;
 	}
 
@@ -468,13 +516,17 @@ export class NotificationTemplateRenderer extends Disposable {
 
 		// Secondary Actions
 		if (isNonEmptyArray(notification.actions?.secondary)) {
+			consoleObservableLogger.debug(`>>> Entering renderSecondaryActions(notification=${notification},messageOverflows=${messageOverflows})`);
 			const configureNotificationAction = this.instantiationService.createInstance(ConfigureNotificationAction, ConfigureNotificationAction.ID, ConfigureNotificationAction.LABEL, notification);
 			actions.push(configureNotificationAction);
+			consoleObservableLogger.debug(`renderSecondaryActions(notification=${notification},messageOverflows=${messageOverflows}): configureNotificationAction → ${configureNotificationAction}`);
+			consoleObservableLogger.debug(`<<< Exiting renderSecondaryActions(notification=${notification},messageOverflows=${messageOverflows})`);
 			this.inputDisposables.add(configureNotificationAction);
 		}
 
 		// Expand / Collapse
 		let showExpandCollapseAction = false;
+		consoleObservableLogger.debug(`renderSecondaryActions(notification=${notification},messageOverflows=${messageOverflows}): showExpandCollapseAction → ${showExpandCollapseAction}`);
 		if (notification.canCollapse) {
 			if (notification.expanded) {
 				showExpandCollapseAction = true; // allow to collapse an expanded message
@@ -501,7 +553,9 @@ export class NotificationTemplateRenderer extends Disposable {
 
 	private renderSource(notification: INotificationViewItem, sourceCustomHover: IManagedHover): void {
 		if (notification.expanded && notification.source) {
+			consoleObservableLogger.debug(`>>> Entering renderSource(notification=${notification},sourceCustomHover=${sourceCustomHover})`);
 			this.template.source.textContent = localize('notificationSource', "Source: {0}", notification.source);
+			consoleObservableLogger.debug(`<<< Exiting renderSource(notification=${notification},sourceCustomHover=${sourceCustomHover})`);
 			sourceCustomHover.update(notification.source);
 		} else {
 			this.template.source.textContent = '';
@@ -514,6 +568,7 @@ export class NotificationTemplateRenderer extends Disposable {
 
 		const primaryActions = notification.actions ? notification.actions.primary : undefined;
 		if (notification.expanded && isNonEmptyArray(primaryActions)) {
+			consoleObservableLogger.debug(`>>> Entering renderButtons(notification=${notification})`);
 			const that = this;
 
 			const actionRunner: IActionRunner = this.inputDisposables.add(new class extends ActionRunner {
@@ -524,12 +579,15 @@ export class NotificationTemplateRenderer extends Disposable {
 
 					// Hide notification (unless explicitly prevented)
 					if (!(action instanceof ChoiceAction) || !action.keepOpen) {
+						consoleObservableLogger.debug(`>>> Entering runAction(action=${action})`);
 						notification.close();
+						consoleObservableLogger.debug(`<<< Exiting runAction(action=${action})`);
 					}
 				}
 			}());
 
 			const buttonToolbar = this.inputDisposables.add(new ButtonBar(this.template.buttonsContainer));
+			consoleObservableLogger.debug(`renderButtons(notification=${notification}): buttonToolbar → ${buttonToolbar}`);
 			for (let i = 0; i < primaryActions.length; i++) {
 				const action = primaryActions[i];
 
@@ -554,10 +612,12 @@ export class NotificationTemplateRenderer extends Disposable {
 
 				this.inputDisposables.add(button.onDidClick(e => {
 					if (e) {
+						consoleObservableLogger.debug(`renderButtons(notification=${notification}): button.label → ${button.label}`);
 						EventHelper.stop(e, true);
 					}
 
 					actionRunner.run(action);
+					consoleObservableLogger.debug(`<<< Exiting renderButtons(notification=${notification})`);
 				}));
 			}
 		}
@@ -567,8 +627,10 @@ export class NotificationTemplateRenderer extends Disposable {
 
 		// Return early if the item has no progress
 		if (!notification.hasProgress) {
+			consoleObservableLogger.debug(`>>> Entering renderProgress(notification=${notification})`);
 			this.template.progress.stop().hide();
 
+			consoleObservableLogger.debug(`<<< Exiting renderProgress(notification=${notification})`);
 			return;
 		}
 
@@ -599,6 +661,7 @@ export class NotificationTemplateRenderer extends Disposable {
 		switch (severity) {
 			case Severity.Warning:
 				return Codicon.warning;
+			consoleObservableLogger.debug(`<<< Exiting toSeverityIcon(severity=${severity})`);
 			case Severity.Error:
 				return Codicon.error;
 		}
@@ -606,8 +669,11 @@ export class NotificationTemplateRenderer extends Disposable {
 	}
 
 	private getKeybindingLabel(action: IAction): string | null {
+		consoleObservableLogger.debug(`>>> Entering getKeybindingLabel(action=${action})`);
 		const keybinding = this.keybindingService.lookupKeybinding(action.id);
+		consoleObservableLogger.debug(`getKeybindingLabel(action=${action}): keybinding → ${keybinding}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getKeybindingLabel(action=${action})`);
 		return keybinding ? keybinding.getLabel() : null;
 	}
 }

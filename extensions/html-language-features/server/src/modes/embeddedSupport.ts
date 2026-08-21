@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,14 +28,17 @@ interface EmbeddedRegion { languageId: string | undefined; start: number; end: n
 export function getDocumentRegions(languageService: LanguageService, document: TextDocument): HTMLDocumentRegions {
 	const regions: EmbeddedRegion[] = [];
 	const scanner = languageService.createScanner(document.getText());
+	logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): scanner → ${scanner}`);
 	let lastTagName: string = '';
 	let lastAttributeName: string | null = null;
 	let languageIdFromType: string | undefined = undefined;
 	let isModuleScript = false;
+	logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): isModuleScript → ${isModuleScript}`);
 	const importedScripts: string[] = [];
 
 	let token = scanner.scan();
 	while (token !== TokenType.EOS) {
+		logger.debug(`>>> Entering getDocumentRegions(languageService=${languageService},document=${document})`);
 		switch (token) {
 			case TokenType.StartTag:
 				lastTagName = scanner.getTokenText();
@@ -54,6 +58,7 @@ export function getDocumentRegions(languageService: LanguageService, document: T
 			case TokenType.AttributeValue:
 				if (lastAttributeName === 'src' && lastTagName.toLowerCase() === 'script') {
 					let value = scanner.getTokenText();
+					logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): value → ${value}`);
 					if (value[0] === '\'' || value[0] === '"') {
 						value = value.substr(1, value.length - 1);
 					}
@@ -61,6 +66,7 @@ export function getDocumentRegions(languageService: LanguageService, document: T
 				} else if (lastAttributeName === 'type' && lastTagName.toLowerCase() === 'script') {
 					const token = scanner.getTokenText();
 					const scriptType = token.toLowerCase();
+					logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): scriptType → ${scriptType}`);
 					if (/["']module["']/.test(scriptType) || scriptType === 'module') {
 						languageIdFromType = 'javascript';
 						isModuleScript = true;
@@ -73,10 +79,13 @@ export function getDocumentRegions(languageService: LanguageService, document: T
 					}
 				} else {
 					const attributeLanguageId = getAttributeLanguage(lastAttributeName!);
+					logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): attributeLanguageId → ${attributeLanguageId}`);
 					if (attributeLanguageId) {
 						let start = scanner.getTokenOffset();
 						let end = scanner.getTokenEnd();
+						logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): end → ${end}`);
 						const firstChar = document.getText()[start];
+						logger.debug(`getDocumentRegions(languageService=${languageService},document=${document}): firstChar → ${firstChar}`);
 						if (firstChar === '\'' || firstChar === '"') {
 							start++;
 							end--;
@@ -88,6 +97,7 @@ export function getDocumentRegions(languageService: LanguageService, document: T
 				break;
 		}
 		token = scanner.scan();
+		logger.debug(`<<< Exiting getDocumentRegions(languageService=${languageService},document=${document})`);
 	}
 	return {
 		getLanguageRanges: (range: Range) => getLanguageRanges(document, regions, range),
@@ -102,7 +112,9 @@ export function getDocumentRegions(languageService: LanguageService, document: T
 
 function getEmbeddedDocuments(document: TextDocument, contents: EmbeddedRegion[], languageId: string, ignoreAttributeValues: boolean): TextDocument[] {
 	const moduleRegions = contents.filter(region => region.languageId === languageId && region.isModule);
+	logger.debug(`getEmbeddedDocuments(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues}): moduleRegions → ${moduleRegions}`);
 	if (moduleRegions.length === 0) {
+		logger.debug(`>>> Entering getEmbeddedDocuments(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues})`);
 		return [getEmbeddedDocument(document, contents, languageId, ignoreAttributeValues)];
 	}
 
@@ -110,6 +122,7 @@ function getEmbeddedDocuments(document: TextDocument, contents: EmbeddedRegion[]
 	moduleRegions.forEach((region, index) => {
 		result.push(getEmbeddedDocument(document, [region], languageId, ignoreAttributeValues, `${document.uri}.module-${index}`, true));
 	});
+	logger.debug(`getEmbeddedDocuments(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues}): result → ${result}`);
 	return result;
 }
 
@@ -117,11 +130,14 @@ function getLanguageRanges(document: TextDocument, regions: EmbeddedRegion[], ra
 	const result: LanguageRange[] = [];
 	let currentPos = range ? range.start : Position.create(0, 0);
 	let currentOffset = range ? document.offsetAt(range.start) : 0;
+	logger.debug(`getLanguageRanges(document=${document},regions=${regions},range=${range}): currentOffset → ${currentOffset}`);
 	const endOffset = range ? document.offsetAt(range.end) : document.getText().length;
 	for (const region of regions) {
+		logger.debug(`>>> Entering getLanguageRanges(document=${document},regions=${regions},range=${range})`);
 		if (region.end > currentOffset && region.start < endOffset) {
 			const start = Math.max(region.start, currentOffset);
 			const startPos = document.positionAt(start);
+			logger.debug(`getLanguageRanges(document=${document},regions=${regions},range=${range}): startPos → ${startPos}`);
 			if (currentOffset < region.start) {
 				result.push({
 					start: currentPos,
@@ -130,6 +146,7 @@ function getLanguageRanges(document: TextDocument, regions: EmbeddedRegion[], ra
 				});
 			}
 			const end = Math.min(region.end, endOffset);
+			logger.debug(`getLanguageRanges(document=${document},regions=${regions},range=${range}): end → ${end}`);
 			const endPos = document.positionAt(end);
 			if (end > region.start) {
 				result.push({
@@ -156,12 +173,15 @@ function getLanguageRanges(document: TextDocument, regions: EmbeddedRegion[], ra
 
 function getLanguagesInDocument(_document: TextDocument, regions: EmbeddedRegion[]): string[] {
 	const result = [];
+	logger.debug(`getLanguagesInDocument(_document=${_document},regions=${regions}): result → ${result}`);
 	for (const region of regions) {
+		logger.debug(`>>> Entering getLanguagesInDocument(_document=${_document},regions=${regions})`);
 		if (region.languageId && result.indexOf(region.languageId) === -1) {
 			result.push(region.languageId);
 			if (result.length === 3) {
 				return result;
 			}
+		logger.debug(`<<< Exiting getLanguagesInDocument(_document=${_document},regions=${regions})`);
 		}
 	}
 	result.push('html');
@@ -171,6 +191,7 @@ function getLanguagesInDocument(_document: TextDocument, regions: EmbeddedRegion
 function getLanguageAtPosition(document: TextDocument, regions: EmbeddedRegion[], position: Position): string | undefined {
 	const offset = document.offsetAt(position);
 	for (const region of regions) {
+		logger.debug(`>>> Entering getLanguageAtPosition(document=${document},regions=${regions},position=${position})`);
 		if (region.start <= offset) {
 			if (offset <= region.end) {
 				return region.languageId;
@@ -184,10 +205,14 @@ function getLanguageAtPosition(document: TextDocument, regions: EmbeddedRegion[]
 
 function getEmbeddedDocument(document: TextDocument, contents: EmbeddedRegion[], languageId: string, ignoreAttributeValues: boolean, uri = document.uri, isModule = false): TextDocument {
 	let currentPos = 0;
+	logger.debug(`getEmbeddedDocument(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues},uri=${uri},isModule=${isModule}): currentPos → ${currentPos}`);
 	const oldContent = document.getText();
+	logger.debug(`getEmbeddedDocument(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues},uri=${uri},isModule=${isModule}): oldContent → ${oldContent}`);
 	let result = '';
 	let lastSuffix = '';
+	logger.debug(`getEmbeddedDocument(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues},uri=${uri},isModule=${isModule}): lastSuffix → ${lastSuffix}`);
 	for (const c of contents) {
+		logger.debug(`>>> Entering getEmbeddedDocument(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues},uri=${uri},isModule=${isModule})`);
 		if (c.languageId === languageId && (!ignoreAttributeValues || !c.attributeValue)) {
 			result = substituteWithWhitespace(result, currentPos, c.start, oldContent, lastSuffix, getPrefix(c));
 			result += updateContent(c, oldContent.substring(c.start, c.end));
@@ -199,28 +224,34 @@ function getEmbeddedDocument(document: TextDocument, contents: EmbeddedRegion[],
 	if (isModule) {
 		result += '\nexport {};';
 	}
+	logger.debug(`getEmbeddedDocument(document=${document},contents=${contents},languageId=${languageId},ignoreAttributeValues=${ignoreAttributeValues},uri=${uri},isModule=${isModule}): result → ${result}`);
 	return TextDocument.create(uri, languageId, document.version, result);
 }
 
 function getPrefix(c: EmbeddedRegion) {
+	logger.debug(`>>> Entering getPrefix(c=${c})`);
 	if (c.attributeValue) {
 		switch (c.languageId) {
 			case 'css': return CSS_STYLE_RULE + '{';
 		}
 	}
+	logger.debug(`<<< Exiting getPrefix(c=${c})`);
 	return '';
 }
 function getSuffix(c: EmbeddedRegion) {
+	logger.debug(`>>> Entering getSuffix(c=${c})`);
 	if (c.attributeValue) {
 		switch (c.languageId) {
 			case 'css': return '}';
 			case 'javascript': return ';';
 		}
 	}
+	logger.debug(`<<< Exiting getSuffix(c=${c})`);
 	return '';
 }
 function updateContent(c: EmbeddedRegion, content: string): string {
 	if (!c.attributeValue && c.languageId === 'javascript') {
+		logger.debug(`>>> Entering updateContent(c=${c},content=${content})`);
 		const SingleLineHTMLComment = /<!--([^\r\n\u2028\u2029]*?)-->/g;
 		return content.replace(SingleLineHTMLComment, (_, p1: string) => {
 			return `/* ${p1} */`;
@@ -230,6 +261,7 @@ function updateContent(c: EmbeddedRegion, content: string): string {
 		const quoteEscape = /(&quot;|&#34;)/g;
 		return content.replace(quoteEscape, (match, _, offset) => {
 			const spaces = ' '.repeat(match.length - 1);
+			logger.debug(`updateContent(c=${c},content=${content}): spaces → ${spaces}`);
 			const afterChar = content[offset + match.length];
 			if (!afterChar || afterChar.includes(' ')) {
 				return `${spaces}"`;
@@ -241,8 +273,10 @@ function updateContent(c: EmbeddedRegion, content: string): string {
 }
 
 function substituteWithWhitespace(result: string, start: number, end: number, oldContent: string, before: string, after: string) {
+	logger.debug(`>>> Entering substituteWithWhitespace(result=${result},start=${start},end=${end},oldContent=${oldContent},before=${before},after=${after})`);
 	result += before;
 	let accumulatedWS = -before.length; // start with a negative value to account for the before string
+	logger.debug(`substituteWithWhitespace(result=${result},start=${start},end=${end},oldContent=${oldContent},before=${before},after=${after}): accumulatedWS → ${accumulatedWS}`);
 	for (let i = start; i < end; i++) {
 		const ch = oldContent[i];
 		if (ch === '\n' || ch === '\r') {
@@ -255,15 +289,19 @@ function substituteWithWhitespace(result: string, start: number, end: number, ol
 	}
 	result = append(result, ' ', accumulatedWS - after.length);
 	result += after;
+	logger.debug(`substituteWithWhitespace(result=${result},start=${start},end=${end},oldContent=${oldContent},before=${before},after=${after}): result → ${result}`);
+	logger.debug(`<<< Exiting substituteWithWhitespace(result=${result},start=${start},end=${end},oldContent=${oldContent},before=${before},after=${after})`);
 	return result;
 }
 
 function append(result: string, str: string, n: number): string {
 	while (n > 0) {
+		logger.debug(`>>> Entering append(result=${result},str=${str},n=${n})`);
 		if (n & 1) {
 			result += str;
 		}
 		n >>= 1;
+		logger.debug(`<<< Exiting append(result=${result},str=${str},n=${n})`);
 		str += str;
 	}
 	return result;
@@ -272,6 +310,7 @@ function append(result: string, str: string, n: number): string {
 function getAttributeLanguage(attributeName: string): string | null {
 	const match = attributeName.match(/^(style)$|^(on\w+)$/i);
 	if (!match) {
+		logger.debug(`>>> Entering getAttributeLanguage(attributeName=${attributeName})`);
 		return null;
 	}
 	return match[1] ? 'css' : 'javascript';

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,15 +27,19 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 		@ILogService logService: ILogService
 	) {
 		super(logService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(nativeHostService=${nativeHostService},storageService=${storageService},logService=${logService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(nativeHostService=${nativeHostService},storageService=${storageService},logService=${logService})`);
 		this.registerListeners();
 	}
 
 	private registerListeners(): void {
 		const windowId = this.nativeHostService.windowId;
+		consoleObservableLogger.debug(`registerListeners(): windowId → ${windowId}`);
 
 		// Main side indicates that window is about to unload, check for vetos
 		ipcRenderer.on('vscode:onBeforeUnload', async (event: unknown, ...args: unknown[]) => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			const reply = args[0] as { okChannel: string; cancelChannel: string; reason: ShutdownReason };
 			this.logService.trace(`[lifecycle] onBeforeUnload (reason: ${reply.reason})`);
 
@@ -49,6 +54,8 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 				this._onShutdownVeto.fire();
 
 				ipcRenderer.send(reply.cancelChannel, windowId);
+				consoleObservableLogger.debug(`>>> Entering veto(value=${value},id=${id})`);
+				consoleObservableLogger.debug(`<<< Exiting veto(value=${value},id=${id})`);
 			}
 
 			// no veto: allow unload
@@ -57,6 +64,8 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 
 				this.shutdownReason = reply.reason;
 				ipcRenderer.send(reply.okChannel, windowId);
+				consoleObservableLogger.debug(`registerListeners(): this.shutdownReason → ${this.shutdownReason}`);
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		});
 
@@ -78,9 +87,11 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 
 	protected async handleBeforeShutdown(reason: ShutdownReason): Promise<boolean> {
 		const logService = this.logService;
+		consoleObservableLogger.debug(`handleBeforeShutdown(reason=${reason}): logService → ${logService}`);
 
 		const vetos: (boolean | Promise<boolean>)[] = [];
 		const pendingVetos = new Set<string>();
+		consoleObservableLogger.debug(`handleBeforeShutdown(reason=${reason}): pendingVetos → ${pendingVetos}`);
 
 		let finalVeto: (() => boolean | Promise<boolean>) | undefined = undefined;
 		let finalVetoId: string | undefined = undefined;
@@ -89,6 +100,7 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 		this._onBeforeShutdown.fire({
 			reason,
 			veto(value, id) {
+				consoleObservableLogger.debug(`>>> Entering handleBeforeShutdown(reason=${reason})`);
 				vetos.push(value);
 
 				// Log any veto instantly
@@ -104,13 +116,17 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 							logService.info(`[lifecycle]: Shutdown was prevented (id: ${id})`);
 						}
 					}).finally(() => pendingVetos.delete(id));
+				consoleObservableLogger.error(`Exception in handleBeforeShutdown(reason=${reason}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting handleBeforeShutdown(reason=${reason})`);
 				}
 			},
 			finalVeto(value, id) {
+				consoleObservableLogger.debug(`>>> Entering finalVeto(value=${value},id=${id})`);
 				if (!finalVeto) {
 					finalVeto = value;
 					finalVetoId = id;
 				} else {
+					consoleObservableLogger.debug(`<<< Exiting finalVeto(value=${value},id=${id})`);
 					throw new Error(`[lifecycle]: Final veto is already defined (id: ${id})`);
 				}
 			}
@@ -120,6 +136,7 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 			logService.warn(`[lifecycle] onBeforeShutdown is taking a long time, pending operations: ${Array.from(pendingVetos).join(', ')}`);
 		}, NativeLifecycleService.BEFORE_SHUTDOWN_WARNING_DELAY);
 
+		consoleObservableLogger.debug(`handleBeforeShutdown(reason=${reason}): longRunningBeforeShutdownWarning → ${longRunningBeforeShutdownWarning}`);
 		try {
 
 			// First: run list of vetos in parallel
@@ -150,24 +167,30 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 	}
 
 	private handleBeforeShutdownError(error: Error, reason: ShutdownReason): void {
+		consoleObservableLogger.debug(`>>> Entering handleBeforeShutdownError(error=${error},reason=${reason})`);
 		this.logService.error(`[lifecycle]: Error during before-shutdown phase (error: ${toErrorMessage(error)})`);
 
 		this._onBeforeShutdownError.fire({ reason, error });
+		consoleObservableLogger.debug(`<<< Exiting handleBeforeShutdownError(error=${error},reason=${reason})`);
 	}
 
 	protected async handleWillShutdown(reason: ShutdownReason): Promise<void> {
 		this._willShutdown = true;
 
 		const joiners: Promise<void>[] = [];
+		consoleObservableLogger.debug(`handleWillShutdown(reason=${reason}): this._willShutdown → ${this._willShutdown}`);
 		const lastJoiners: (() => Promise<void>)[] = [];
 		const pendingJoiners = new Set<IWillShutdownEventJoiner>();
+		consoleObservableLogger.debug(`handleWillShutdown(reason=${reason}): pendingJoiners → ${pendingJoiners}`);
 		const cts = new CancellationTokenSource();
 		this._onWillShutdown.fire({
 			reason,
 			token: cts.token,
 			joiners: () => Array.from(pendingJoiners.values()),
 			join(promiseOrPromiseFn, joiner) {
+				consoleObservableLogger.debug(`>>> Entering handleWillShutdown(reason=${reason})`);
 				pendingJoiners.add(joiner);
+				consoleObservableLogger.debug(`>>> Entering join(promiseOrPromiseFn=${promiseOrPromiseFn},joiner=${joiner})`);
 
 				if (joiner.order === WillShutdownJoinerOrder.Last) {
 					const promiseFn = typeof promiseOrPromiseFn === 'function' ? promiseOrPromiseFn : () => promiseOrPromiseFn;
@@ -176,6 +199,9 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 					const promise = typeof promiseOrPromiseFn === 'function' ? promiseOrPromiseFn() : promiseOrPromiseFn;
 					promise.finally(() => pendingJoiners.delete(joiner));
 					joiners.push(promise);
+					consoleObservableLogger.debug(`<<< Exiting join(promiseOrPromiseFn=${promiseOrPromiseFn},joiner=${joiner})`);
+				consoleObservableLogger.error(`Exception in handleWillShutdown(reason=${reason}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting handleWillShutdown(reason=${reason})`);
 				}
 			},
 			force: () => {
@@ -187,6 +213,7 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 			this.logService.warn(`[lifecycle] onWillShutdown is taking a long time, pending operations: ${Array.from(pendingJoiners).map(joiner => joiner.id).join(', ')}`);
 		}, NativeLifecycleService.WILL_SHUTDOWN_WARNING_DELAY);
 
+		consoleObservableLogger.debug(`handleWillShutdown(reason=${reason}): longRunningWillShutdownWarning → ${longRunningWillShutdownWarning}`);
 		try {
 			await raceCancellation(Promises.settled(joiners), cts.token);
 		} catch (error) {
@@ -203,6 +230,8 @@ export class NativeLifecycleService extends AbstractLifecycleService {
 	}
 
 	shutdown(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering shutdown()');
+		consoleObservableLogger.debug('<<< Exiting shutdown()');
 		return this.nativeHostService.closeWindow();
 	}
 }

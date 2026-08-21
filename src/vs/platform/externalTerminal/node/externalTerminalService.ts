@@ -12,6 +12,7 @@ import { sanitizeProcessEnvironment } from '../../../base/common/processes.js';
 import * as pfs from '../../../base/node/pfs.js';
 import * as processes from '../../../base/node/processes.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DEFAULT_TERMINAL_OSX, IExternalTerminalService, IExternalTerminalSettings, ITerminalForPlatform } from '../common/externalTerminal.js';
 import { ITerminalEnvironment } from '../../terminal/common/terminal.js';
 
@@ -21,6 +22,8 @@ abstract class ExternalTerminalService {
 	public _serviceBrand: undefined;
 
 	async getDefaultTerminalForPlatforms(): Promise<ITerminalForPlatform> {
+		consoleObservableLogger.debug('>>> Entering getDefaultTerminalForPlatforms()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultTerminalForPlatforms()');
 		return {
 			windows: WindowsExternalTerminalService.getDefaultTerminalWindows(),
 			linux: await LinuxExternalTerminalService.getDefaultTerminalLinuxReady(),
@@ -34,17 +37,22 @@ export class WindowsExternalTerminalService extends ExternalTerminalService impl
 	private static _DEFAULT_TERMINAL_WINDOWS: string;
 
 	public openTerminal(configuration: IExternalTerminalSettings, cwd?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering openTerminal(configuration=${configuration},cwd=${cwd})`);
+		consoleObservableLogger.debug(`<<< Exiting openTerminal(configuration=${configuration},cwd=${cwd})`);
 		return this.spawnTerminal(cp, configuration, processes.getWindowsShell(), cwd);
 	}
 
 	public spawnTerminal(spawner: typeof cp, configuration: IExternalTerminalSettings, command: string, cwd?: string): Promise<void> {
 		const exec = configuration.windowsExec || WindowsExternalTerminalService.getDefaultTerminalWindows();
+		consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd}): exec → ${exec}`);
 
 		// Make the drive letter uppercase on Windows (see #9448)
 		if (cwd && cwd[1] === ':') {
+			consoleObservableLogger.debug(`>>> Entering spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd})`);
 			cwd = cwd[0].toUpperCase() + cwd.substr(1);
 		}
 
+		consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd}): cwd → ${cwd}`);
 		// cmder ignores the environment cwd and instead opts to always open in %USERPROFILE%
 		// unless otherwise specified
 		const basename = path.basename(exec, '.exe').toLowerCase();
@@ -54,6 +62,7 @@ export class WindowsExternalTerminalService extends ExternalTerminalService impl
 		}
 
 		const cmdArgs = ['/c', 'start', '/wait'];
+		consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd}): cmdArgs → ${cmdArgs}`);
 		if (exec.indexOf(' ') >= 0) {
 			// The "" argument is the window title. Without this, exec doesn't work when the path
 			// contains spaces. #6590
@@ -72,19 +81,27 @@ export class WindowsExternalTerminalService extends ExternalTerminalService impl
 			child.on('error', e);
 			child.on('exit', () => c());
 		});
+		consoleObservableLogger.debug(`>>> Entering spawnTerminal(spawner=${spawner},configuration=${configuration},cwd=${cwd})`);
+		consoleObservableLogger.debug(`<<< Exiting spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd})`);
 	}
 
 	public async runInTerminal(title: string, dir: string, args: string[], envVars: ITerminalEnvironment, settings: IExternalTerminalSettings): Promise<number | undefined> {
 		const exec = settings.windowsExec || WindowsExternalTerminalService.getDefaultTerminalWindows();
+		consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): exec → ${exec}`);
 		const wt = await WindowsExternalTerminalService.getWtExePath();
+		consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): wt → ${wt}`);
 
 		return new Promise<number | undefined>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings})`);
+		consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): title → ${title}`);
 
+			consoleObservableLogger.debug(`<<< Exiting runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings})`);
 			const title = `"${dir} - ${TERMINAL_TITLE}"`;
 			const command = `"${args.join('" "')}" & pause`; // use '|' to only pause on non-zero exit code
 
 			// merge environment variables into a copy of the process.env
 			const env = Object.assign({}, getSanitizedEnvironment(process), envVars);
+			consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): env → ${env}`);
 
 			// delete environment variables that have a null value
 			Object.keys(env).filter(v => env[v] === null).forEach(key => delete env[key]);
@@ -110,10 +127,13 @@ export class WindowsExternalTerminalService extends ExternalTerminalService impl
 				cmdArgs = ['-d', '.', exec, '/c', command];
 			} else {
 				spawnExec = WindowsExternalTerminalService.CMD;
+				consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): spawnExec → ${spawnExec}`);
 				cmdArgs = ['/c', 'start', title, '/wait', exec, '/c', `"${command}"`];
+				consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): cmdArgs → ${cmdArgs}`);
 			}
 
 			const cmd = cp.spawn(spawnExec, cmdArgs, options);
+			consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): cmd → ${cmd}`);
 
 			cmd.on('error', err => {
 				reject(improveError(err));
@@ -125,17 +145,23 @@ export class WindowsExternalTerminalService extends ExternalTerminalService impl
 
 	public static getDefaultTerminalWindows(): string {
 		if (!WindowsExternalTerminalService._DEFAULT_TERMINAL_WINDOWS) {
+			consoleObservableLogger.debug('>>> Entering getDefaultTerminalWindows()');
 			const isWoW64 = !!process.env.hasOwnProperty('PROCESSOR_ARCHITEW6432');
 			WindowsExternalTerminalService._DEFAULT_TERMINAL_WINDOWS = `${process.env.windir ? process.env.windir : 'C:\\Windows'}\\${isWoW64 ? 'Sysnative' : 'System32'}\\cmd.exe`;
+			consoleObservableLogger.debug(`getDefaultTerminalWindows(): isWoW64 → ${isWoW64}`);
 		}
+		consoleObservableLogger.debug(`getDefaultTerminalWindows(): WindowsExternalTerminalService._DEFAULT_TERMINAL_WINDOWS → ${WindowsExternalTerminalService._DEFAULT_TERMINAL_WINDOWS}`);
 		return WindowsExternalTerminalService._DEFAULT_TERMINAL_WINDOWS;
 	}
 
 	@memoize
 	private static async getWtExePath() {
+		consoleObservableLogger.debug('>>> Entering getWtExePath()');
 		try {
 			return await processes.findExecutable('wt');
 		} catch {
+			consoleObservableLogger.error('Exception in getWtExePath()');
+			consoleObservableLogger.debug('<<< Exiting getWtExePath()');
 			return undefined;
 		}
 	}
@@ -160,7 +186,9 @@ export class MacExternalTerminalService extends ExternalTerminalService implemen
 				// and then launches the program inside that window.
 
 				const script = terminalApp === DEFAULT_TERMINAL_OSX ? 'TerminalHelper' : 'iTermHelper';
+				consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): script → ${script}`);
 				const scriptpath = FileAccess.asFileUri(`vs/workbench/contrib/externalTerminal/node/${script}.scpt`).fsPath;
+				consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): scriptpath → ${scriptpath}`);
 
 				const osaArgs = [
 					scriptpath,
@@ -190,6 +218,7 @@ export class MacExternalTerminalService extends ExternalTerminalService implemen
 				}
 
 				const osa = cp.spawn(MacExternalTerminalService.OSASCRIPT, osaArgs);
+				consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): osa → ${osa}`);
 				setupSpawnErrorHandling(osa, resolve, reject, terminalApp);
 			} else if (terminalApp === 'Ghostty.app') {
 				// Ghostty uses CLI flags directly instead of AppleScript like Mac Terminal and iTerm
@@ -198,6 +227,7 @@ export class MacExternalTerminalService extends ExternalTerminalService implemen
 				// activate the existing instance and ignore --args entirely.
 				const env = Object.assign({}, getSanitizedEnvironment(process), envVars);
 				const openArgs = ['-na', 'Ghostty.app', '--args'];
+				consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): openArgs → ${openArgs}`);
 				openArgs.push('--working-directory=' + dir);
 				openArgs.push('--wait-after-command=true');
 				openArgs.push('-e', ...args);
@@ -237,6 +267,7 @@ export class LinuxExternalTerminalService extends ExternalTerminalService implem
 	public runInTerminal(title: string, dir: string, args: string[], envVars: ITerminalEnvironment, settings: IExternalTerminalSettings): Promise<number | undefined> {
 
 		const execPromise = settings.linuxExec ? Promise.resolve(settings.linuxExec) : LinuxExternalTerminalService.getDefaultTerminalLinuxReady();
+		consoleObservableLogger.debug(`runInTerminal(title=${title},dir=${dir},args=${args},envVars=${envVars},settings=${settings}): execPromise → ${execPromise}`);
 
 		return new Promise<number | undefined>((resolve, reject) => {
 			execPromise.then(exec => {
@@ -295,10 +326,12 @@ export class LinuxExternalTerminalService extends ExternalTerminalService implem
 
 	public static async getDefaultTerminalLinuxReady(): Promise<string> {
 		if (!LinuxExternalTerminalService._DEFAULT_TERMINAL_LINUX_READY) {
+			consoleObservableLogger.debug('>>> Entering getDefaultTerminalLinuxReady()');
 			if (!env.isLinux) {
 				LinuxExternalTerminalService._DEFAULT_TERMINAL_LINUX_READY = Promise.resolve('xterm');
 			} else {
 				const isDebian = await pfs.Promises.exists('/etc/debian_version');
+				consoleObservableLogger.debug(`getDefaultTerminalLinuxReady(): isDebian → ${isDebian}`);
 				LinuxExternalTerminalService._DEFAULT_TERMINAL_LINUX_READY = new Promise<string>(r => {
 					if (isDebian) {
 						r('x-terminal-emulator');
@@ -314,6 +347,7 @@ export class LinuxExternalTerminalService extends ExternalTerminalService implem
 						r('xterm');
 					}
 				});
+			consoleObservableLogger.debug('<<< Exiting getDefaultTerminalLinuxReady()');
 			}
 		}
 		return LinuxExternalTerminalService._DEFAULT_TERMINAL_LINUX_READY;
@@ -321,13 +355,19 @@ export class LinuxExternalTerminalService extends ExternalTerminalService implem
 
 	spawnTerminal(spawner: typeof cp, configuration: IExternalTerminalSettings, cwd?: string): Promise<void> {
 		const execPromise = configuration.linuxExec ? Promise.resolve(configuration.linuxExec) : LinuxExternalTerminalService.getDefaultTerminalLinuxReady();
+		consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},cwd=${cwd}): execPromise → ${execPromise}`);
 
 		return new Promise<void>((c, e) => {
 			execPromise.then(exec => {
 				const env = getSanitizedEnvironment(process);
+				consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd}): env → ${env}`);
 				const basename = path.basename(exec).toLowerCase();
+				consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd}): basename → ${basename}`);
 				const args = basename === 'ghostty' && cwd ? [`--working-directory=${cwd}`] : [];
+				consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},cwd=${cwd}): args → ${args}`);
 				const child = spawner.spawn(exec, args, { cwd, env });
+				consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},command=${command},cwd=${cwd}): child → ${child}`);
+				consoleObservableLogger.debug(`spawnTerminal(spawner=${spawner},configuration=${configuration},cwd=${cwd}): env → ${env}`);
 				child.on('error', e);
 				child.on('exit', () => c());
 			});
@@ -336,8 +376,10 @@ export class LinuxExternalTerminalService extends ExternalTerminalService implem
 }
 
 function getSanitizedEnvironment(process: NodeJS.Process) {
+	consoleObservableLogger.debug(`>>> Entering getSanitizedEnvironment(process=${process})`);
 	const env = { ...process.env };
 	sanitizeProcessEnvironment(env);
+	consoleObservableLogger.debug(`<<< Exiting getSanitizedEnvironment(process=${process})`);
 	return env;
 }
 
@@ -346,6 +388,8 @@ function getSanitizedEnvironment(process: NodeJS.Process) {
  */
 function improveError(err: Error & { errno?: string; path?: string }): Error {
 	if (err.errno === 'ENOENT' && err.path) {
+		consoleObservableLogger.debug(`>>> Entering improveError(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting improveError(err=${err})`);
 		return new Error(nls.localize('ext.term.app.not.found', "can't find terminal application '{0}'", err.path));
 	}
 	return err;
@@ -388,6 +432,7 @@ function setupSpawnErrorHandling(
 function quote(args: string[]): string {
 	let r = '';
 	for (const a of args) {
+		consoleObservableLogger.debug(`>>> Entering quote(args=${args})`);
 		if (a.indexOf(' ') >= 0) {
 			r += '"' + a + '"';
 		} else {

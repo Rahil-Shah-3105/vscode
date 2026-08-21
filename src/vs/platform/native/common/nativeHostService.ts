@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,7 @@ export class NativeHostService implements INativeHostService {
 			context: windowId,
 			properties: (() => {
 				const properties = new Map<string, unknown>();
+				consoleObservableLogger.debug(`constructor(windowId=${windowId},mainProcessService=${mainProcessService}): properties → ${properties}`);
 				properties.set('windowId', windowId);
 
 				return properties;

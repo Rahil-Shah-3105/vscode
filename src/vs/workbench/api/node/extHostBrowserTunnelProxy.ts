@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,8 +76,10 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._stop();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$setEnabled(enabled: boolean): void {
@@ -84,6 +87,7 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 		// remote ext host there is no managed socket factory and the server would
 		// bind on the wrong machine, so ignore enablement entirely.
 		if (this._initData.remote.isRemote) {
+			consoleObservableLogger.debug(`>>> Entering $setEnabled(enabled=${enabled})`);
 			return;
 		}
 		if (this._enabled === enabled) {
@@ -95,20 +99,26 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 
 	private _setConnection(connection: IRemoteConnectionData | null): void {
 		if (!connection) {
+			consoleObservableLogger.debug(`>>> Entering _setConnection(connection=${connection})`);
+			consoleObservableLogger.debug(`<<< Exiting _setConnection(connection=${connection})`);
 			return; // never clear a known endpoint; mirror connection-data semantics
 		}
 		const changed = !!this._connection && !sameConnection(this._connection, connection);
+		consoleObservableLogger.debug(`_setConnection(connection=${connection}): changed → ${changed}`);
 		this._connection = connection;
 		this._addressProvider.setAddress({ connectTo: connection.connectTo, connectionToken: connection.connectionToken });
 		// The endpoint moved: drain in-flight connections so they reconnect against
 		// the new address. The server itself stays up.
 		if (changed) {
+			consoleObservableLogger.debug(`_setConnection(connection=${connection}): this._connection → ${this._connection}`);
 			this._tunnelProxy?.drainConnectionPool();
 		}
 	}
 
 	private _update(): void {
 		if (this._enabled && !this._tunnelProxy && !this._startPromise) {
+			consoleObservableLogger.debug('>>> Entering _update()');
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			this._start();
 		} else if (!this._enabled) {
 			this._stop();
@@ -122,6 +132,7 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 			this._logService,
 		);
 		const startPromise: Promise<void> = tunnelProxy.start().then(info => {
+			consoleObservableLogger.debug('>>> Entering _start()');
 			// A newer start/stop superseded us while we were starting.
 			if (this._startPromise !== startPromise) {
 				tunnelProxy.dispose();
@@ -129,10 +140,12 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 			}
 			this._tunnelProxy = tunnelProxy;
 			this._startPromise = undefined;
+			consoleObservableLogger.debug(`_start(): this._tunnelProxy → ${this._tunnelProxy}`);
 			this._proxy.$updateProxyInfo(info);
 		}, err => {
 			this._logService.error('[ExtHostBrowserTunnelProxy] Failed to start tunnel proxy:', err);
 			if (this._startPromise === startPromise) {
+				consoleObservableLogger.debug(`_start(): this._startPromise → ${this._startPromise}`);
 				this._startPromise = undefined;
 			}
 			tunnelProxy.dispose();
@@ -145,8 +158,12 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 		this._tunnelProxy?.dispose();
 		this._tunnelProxy = undefined;
 		this._startPromise = undefined;
+		consoleObservableLogger.debug(`_stop(): this._tunnelProxy → ${this._tunnelProxy}`);
+		consoleObservableLogger.debug('>>> Entering _stop()');
+		consoleObservableLogger.debug(`_stop(): this._startPromise → ${this._startPromise}`);
 		if (wasActive) {
 			this._proxy.$updateProxyInfo(undefined);
+			consoleObservableLogger.debug('<<< Exiting _stop()');
 		}
 	}
 
@@ -159,14 +176,20 @@ export class NodeExtHostBrowserTunnelProxy extends Disposable implements IExtHos
 			_serviceBrand: undefined,
 			async connect(connectTo, path: string, query: string, debugLabel: string): Promise<ISocket> {
 				if (connectTo.type === RemoteConnectionType.Managed) {
+					consoleObservableLogger.debug('>>> Entering _createConnectionOptions()');
 					const result = await managedSockets.makeConnection();
+					consoleObservableLogger.debug('<<< Exiting _createConnectionOptions()');
+					consoleObservableLogger.debug(`>>> Entering connect(connectTo=${connectTo},path=${path},query=${query},debugLabel=${debugLabel})`);
+				consoleObservableLogger.debug(`<<< Exiting connect(connectTo=${connectTo},path=${path},query=${query},debugLabel=${debugLabel})`);
 					return ExtHostManagedSocket.connect(result, path, query, debugLabel);
 				}
 				return nodeSocketFactory.connect(connectTo, path, query, debugLabel);
 			},
 			register() {
+				consoleObservableLogger.debug('>>> Entering register()');
 				// This adapter only dials the already-established remote connection (see
 				// connect); it is never used to register socket factories.
+				consoleObservableLogger.debug('<<< Exiting register()');
 				throw new Error('BrowserTunnelProxy socket factory does not support register()');
 			},
 		};
@@ -195,6 +218,8 @@ class MutableAddressProvider implements IAddressProvider {
 
 	getAddress(): Promise<IAddress> {
 		if (this._address) {
+			consoleObservableLogger.debug('>>> Entering getAddress()');
+			consoleObservableLogger.debug('<<< Exiting getAddress()');
 			return Promise.resolve(this._address);
 		}
 		this._pending ??= new DeferredPromise<IAddress>();
@@ -202,9 +227,11 @@ class MutableAddressProvider implements IAddressProvider {
 	}
 
 	setAddress(address: IAddress): void {
+		consoleObservableLogger.debug(`>>> Entering setAddress(address=${address})`);
 		this._address = address;
 		this._pending?.complete(address);
 		this._pending = null;
+		consoleObservableLogger.debug(`setAddress(address=${address}): this._pending → ${this._pending}`);
 	}
 }
 
@@ -215,6 +242,8 @@ class MutableAddressProvider implements IAddressProvider {
  */
 function sameConnection(a: IRemoteConnectionData | null, b: IRemoteConnectionData | null): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering sameConnection(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sameConnection(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b || a.connectionToken !== b.connectionToken) {

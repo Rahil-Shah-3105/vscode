@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,9 +44,13 @@ registerAction2(class extends Action2 {
 				when: IsSessionsWindowContext.negate()
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug('<<< Exiting run()');
 		return assertReturnsDefined(NewFileTemplatesManager.Instance).run();
 	}
 });
@@ -64,21 +69,26 @@ class NewFileTemplatesManager extends Disposable {
 		@IMenuService menuService: IMenuService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(quickInputService=${quickInputService},contextKeyService=${contextKeyService},commandService=${commandService},keybindingService=${keybindingService},menuService=${menuService})`);
 
 		NewFileTemplatesManager.Instance = this;
+		consoleObservableLogger.debug(`constructor(quickInputService=${quickInputService},contextKeyService=${contextKeyService},commandService=${commandService},keybindingService=${keybindingService},menuService=${menuService}): NewFileTemplatesManager.Instance → ${NewFileTemplatesManager.Instance}`);
 
 		this._register({ dispose() { if (NewFileTemplatesManager.Instance === this) { NewFileTemplatesManager.Instance = undefined; } } });
 
 		this.menu = menuService.createMenu(MenuId.NewFile, contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(quickInputService=${quickInputService},contextKeyService=${contextKeyService},commandService=${commandService},keybindingService=${keybindingService},menuService=${menuService})`);
 	}
 
 	private allEntries(): NewFileItem[] {
 		const items: NewFileItem[] = [];
 		for (const [groupName, group] of this.menu.getActions({ renderShortTitle: true })) {
+			consoleObservableLogger.debug('>>> Entering allEntries()');
 			for (const action of group) {
 				if (action instanceof MenuItemAction) {
 					items.push({ commandID: action.item.id, from: action.item.source?.title ?? builtInSource, title: action.label, group: groupName });
 				}
+			consoleObservableLogger.debug('<<< Exiting allEntries()');
 			}
 		}
 		return items;
@@ -102,15 +112,22 @@ class NewFileTemplatesManager extends Disposable {
 		const { promise: resultPromise, resolve: resolveResult } = promiseWithResolvers<boolean>();
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`selectNewEntry(entries=${entries}): disposables → ${disposables}`);
 		const qp = this.quickInputService.createQuickPick({ useSeparators: true });
+		consoleObservableLogger.debug(`selectNewEntry(entries=${entries}): qp → ${qp}`);
 		qp.title = localize('newFileTitle', "New File...");
 		qp.placeholder = localize('newFilePlaceholder', "Select File Type or Enter File Name...");
 		qp.sortByLabel = false;
+		consoleObservableLogger.debug(`selectNewEntry(entries=${entries}): qp.sortByLabel → ${qp.sortByLabel}`);
+		consoleObservableLogger.debug(`selectNewEntry(entries=${entries}): qp.matchOnDetail → ${qp.matchOnDetail}`);
+		consoleObservableLogger.debug(`selectNewEntry(entries=${entries}): qp.matchOnDescription → ${qp.matchOnDescription}`);
 		qp.matchOnDetail = true;
 		qp.matchOnDescription = true;
 
 		const sortCategories = (a: NewFileItem, b: NewFileItem): number => {
+			consoleObservableLogger.debug(`>>> Entering selectNewEntry(entries=${entries})`);
 			const categoryPriority: Record<string, number> = { 'file': 1, 'notebook': 2 };
+			consoleObservableLogger.debug(`>>> Entering sortCategories(a=${a},b=${b})`);
 			if (categoryPriority[a.group] && categoryPriority[b.group]) {
 				if (categoryPriority[a.group] !== categoryPriority[b.group]) {
 					return categoryPriority[b.group] - categoryPriority[a.group];
@@ -122,6 +139,8 @@ class NewFileTemplatesManager extends Disposable {
 			if (a.from === builtInSource) { return 1; }
 			if (b.from === builtInSource) { return -1; }
 
+			consoleObservableLogger.debug(`<<< Exiting sortCategories(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting selectNewEntry(entries=${entries})`);
 			return a.from.localeCompare(b.from);
 		};
 
@@ -131,6 +150,7 @@ class NewFileTemplatesManager extends Disposable {
 		};
 
 		const refreshQp = (entries: NewFileItem[]) => {
+			consoleObservableLogger.debug(`>>> Entering refreshQp(entries=${entries})`);
 			const items: (((IQuickPickItem & NewFileItem) | IQuickPickSeparator))[] = [];
 			let lastSeparator: string | undefined;
 			entries
@@ -161,6 +181,7 @@ class NewFileTemplatesManager extends Disposable {
 					});
 				});
 			qp.items = items;
+			consoleObservableLogger.debug(`refreshQp(entries=${entries}): lastSeparator → ${lastSeparator}`);
 		};
 		refreshQp(entries);
 
@@ -183,6 +204,7 @@ class NewFileTemplatesManager extends Disposable {
 
 		disposables.add(qp.onDidAccept(async e => {
 			const selected = qp.selectedItems[0] as (IQuickPickItem & NewFileItem);
+			consoleObservableLogger.debug(`selectNewEntry(entries=${entries}): selected → ${selected}`);
 			resolveResult(!!selected);
 
 			qp.hide();

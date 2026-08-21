@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,9 +23,13 @@ export enum ThemeTypeSelector {
 
 
 export function isHighContrast(scheme: ColorScheme): boolean {
+	consoleObservableLogger.debug(`>>> Entering isHighContrast(scheme=${scheme})`);
+	consoleObservableLogger.debug(`<<< Exiting isHighContrast(scheme=${scheme})`);
 	return scheme === ColorScheme.HIGH_CONTRAST_DARK || scheme === ColorScheme.HIGH_CONTRAST_LIGHT;
 }
 
 export function isDark(scheme: ColorScheme): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDark(scheme=${scheme})`);
+	consoleObservableLogger.debug(`<<< Exiting isDark(scheme=${scheme})`);
 	return scheme === ColorScheme.DARK || scheme === ColorScheme.HIGH_CONTRAST_DARK;
 }

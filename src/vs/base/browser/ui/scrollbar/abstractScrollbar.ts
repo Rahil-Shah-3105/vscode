@@ -12,6 +12,7 @@ import { ScrollbarState } from './scrollbarState.js';
 import { ScrollbarVisibilityController } from './scrollbarVisibilityController.js';
 import { Widget } from '../widget.js';
 import * as platform from '../../../common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INewScrollPosition, Scrollable, ScrollbarVisibility } from '../../../common/scrollable.js';
 
 /**
@@ -58,23 +59,30 @@ export abstract class AbstractScrollbar extends Widget {
 
 	constructor(opts: AbstractScrollbarOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 		this._lazyRender = opts.lazyRender;
 		this._host = opts.host;
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._lazyRender → ${this._lazyRender}`);
 		this._scrollable = opts.scrollable;
 		this._scrollByPage = opts.scrollByPage;
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._host → ${this._host}`);
 		this._scrollbarState = opts.scrollbarState;
 		this._visibilityController = this._register(new ScrollbarVisibilityController(opts.visibility, 'visible scrollbar ' + opts.extraScrollbarClassName, 'invisible scrollbar ' + opts.extraScrollbarClassName));
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._scrollable → ${this._scrollable}`);
 		this._visibilityController.setIsNeeded(this._scrollbarState.isNeeded());
 		this._pointerMoveMonitor = this._register(new GlobalPointerMoveMonitor());
 		this._shouldRender = true;
 		this.domNode = createFastDomNode(document.createElement('div'));
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._scrollByPage → ${this._scrollByPage}`);
 		this.domNode.setAttribute('role', 'presentation');
 		this.domNode.setAttribute('aria-hidden', 'true');
 
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._scrollbarState → ${this._scrollbarState}`);
 		this._visibilityController.setDomNode(this.domNode);
 		this.domNode.setPosition('absolute');
 
 		this._register(dom.addDisposableListener(this.domNode.domNode, dom.EventType.POINTER_DOWN, (e: PointerEvent) => this._domNodePointerDown(e)));
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._shouldRender → ${this._shouldRender}`);
 	}
 
 	// ----------------- creation
@@ -83,9 +91,12 @@ export abstract class AbstractScrollbar extends Widget {
 	 * Creates the dom node for an arrow & adds it to the container
 	 */
 	protected _createArrow(opts: ScrollbarArrowOptions): void {
+		consoleObservableLogger.debug(`>>> Entering _createArrow(opts=${opts})`);
 		const arrow = this._register(new ScrollbarArrow(opts));
+		consoleObservableLogger.debug(`_createArrow(opts=${opts}): arrow → ${arrow}`);
 		this.domNode.domNode.appendChild(arrow.bgDomNode);
 		this.domNode.domNode.appendChild(arrow.domNode);
+		consoleObservableLogger.debug(`<<< Exiting _createArrow(opts=${opts})`);
 	}
 
 	/**
@@ -98,6 +109,8 @@ export abstract class AbstractScrollbar extends Widget {
 		this.slider.setTop(top);
 		this.slider.setLeft(left);
 		if (typeof width === 'number') {
+			consoleObservableLogger.debug(`>>> Entering _createSlider(top=${top},left=${left},width=${width},height=${height})`);
+			consoleObservableLogger.debug(`<<< Exiting _createSlider(top=${top},left=${left},width=${width},height=${height})`);
 			this.slider.setWidth(width);
 		}
 		if (typeof height === 'number') {
@@ -130,10 +143,13 @@ export abstract class AbstractScrollbar extends Widget {
 
 	protected _onElementSize(visibleSize: number): boolean {
 		if (this._scrollbarState.setVisibleSize(visibleSize)) {
+			consoleObservableLogger.debug(`>>> Entering _onElementSize(visibleSize=${visibleSize})`);
 			this._visibilityController.setIsNeeded(this._scrollbarState.isNeeded());
 			this._shouldRender = true;
 			if (!this._lazyRender) {
+				consoleObservableLogger.debug(`_onElementSize(visibleSize=${visibleSize}): this._shouldRender → ${this._shouldRender}`);
 				this.render();
+			consoleObservableLogger.debug(`<<< Exiting _onElementSize(visibleSize=${visibleSize})`);
 			}
 		}
 		return this._shouldRender;
@@ -141,10 +157,13 @@ export abstract class AbstractScrollbar extends Widget {
 
 	protected _onElementScrollSize(elementScrollSize: number): boolean {
 		if (this._scrollbarState.setScrollSize(elementScrollSize)) {
+			consoleObservableLogger.debug(`>>> Entering _onElementScrollSize(elementScrollSize=${elementScrollSize})`);
 			this._visibilityController.setIsNeeded(this._scrollbarState.isNeeded());
 			this._shouldRender = true;
 			if (!this._lazyRender) {
+				consoleObservableLogger.debug(`_onElementScrollSize(elementScrollSize=${elementScrollSize}): this._shouldRender → ${this._shouldRender}`);
 				this.render();
+			consoleObservableLogger.debug(`<<< Exiting _onElementScrollSize(elementScrollSize=${elementScrollSize})`);
 			}
 		}
 		return this._shouldRender;
@@ -152,10 +171,13 @@ export abstract class AbstractScrollbar extends Widget {
 
 	protected _onElementScrollPosition(elementScrollPosition: number): boolean {
 		if (this._scrollbarState.setScrollPosition(elementScrollPosition)) {
+			consoleObservableLogger.debug(`>>> Entering _onElementScrollPosition(elementScrollPosition=${elementScrollPosition})`);
 			this._visibilityController.setIsNeeded(this._scrollbarState.isNeeded());
 			this._shouldRender = true;
 			if (!this._lazyRender) {
+				consoleObservableLogger.debug(`_onElementScrollPosition(elementScrollPosition=${elementScrollPosition}): this._shouldRender → ${this._shouldRender}`);
 				this.render();
+			consoleObservableLogger.debug(`<<< Exiting _onElementScrollPosition(elementScrollPosition=${elementScrollPosition})`);
 			}
 		}
 		return this._shouldRender;
@@ -164,19 +186,26 @@ export abstract class AbstractScrollbar extends Widget {
 	// ----------------- rendering
 
 	public beginReveal(): void {
+		consoleObservableLogger.debug('>>> Entering beginReveal()');
 		this._visibilityController.setShouldBeVisible(true);
+		consoleObservableLogger.debug('<<< Exiting beginReveal()');
 	}
 
 	public beginHide(): void {
+		consoleObservableLogger.debug('>>> Entering beginHide()');
 		this._visibilityController.setShouldBeVisible(false);
+		consoleObservableLogger.debug('<<< Exiting beginHide()');
 	}
 
 	public render(): void {
 		if (!this._shouldRender) {
+			consoleObservableLogger.debug('>>> Entering render()');
+			consoleObservableLogger.debug('<<< Exiting render()');
 			return;
 		}
 		this._shouldRender = false;
 
+		consoleObservableLogger.debug(`render(): this._shouldRender → ${this._shouldRender}`);
 		this._renderDomNode(this._scrollbarState.getRectangleLargeSize(), this._scrollbarState.getRectangleSmallSize());
 		this._updateSlider(this._scrollbarState.getSliderSize(), this._scrollbarState.getArrowSize() + this._scrollbarState.getSliderPosition());
 	}
@@ -184,6 +213,8 @@ export abstract class AbstractScrollbar extends Widget {
 
 	private _domNodePointerDown(e: PointerEvent): void {
 		if (e.target !== this.domNode.domNode) {
+			consoleObservableLogger.debug(`>>> Entering _domNodePointerDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _domNodePointerDown(e=${e})`);
 			return;
 		}
 		this._onPointerDown(e);
@@ -191,14 +222,20 @@ export abstract class AbstractScrollbar extends Widget {
 
 	public delegatePointerDown(e: PointerEvent): void {
 		const domTop = this.domNode.domNode.getClientRects()[0].top;
+		consoleObservableLogger.debug(`delegatePointerDown(e=${e}): domTop → ${domTop}`);
 		const sliderStart = domTop + this._scrollbarState.getSliderPosition();
+		consoleObservableLogger.debug(`delegatePointerDown(e=${e}): sliderStart → ${sliderStart}`);
 		const sliderStop = domTop + this._scrollbarState.getSliderPosition() + this._scrollbarState.getSliderSize();
+		consoleObservableLogger.debug(`delegatePointerDown(e=${e}): sliderStop → ${sliderStop}`);
 		const pointerPos = this._sliderPointerPosition(e);
+		consoleObservableLogger.debug(`delegatePointerDown(e=${e}): pointerPos → ${pointerPos}`);
 		if (sliderStart <= pointerPos && pointerPos <= sliderStop) {
+			consoleObservableLogger.debug(`>>> Entering delegatePointerDown(e=${e})`);
 			// Act as if it was a pointer down on the slider
 			if (e.button === 0) {
 				e.preventDefault();
 				this._sliderPointerDown(e);
+			consoleObservableLogger.debug(`<<< Exiting delegatePointerDown(e=${e})`);
 			}
 		} else {
 			// Act as if it was a pointer down on the scrollbar
@@ -210,16 +247,21 @@ export abstract class AbstractScrollbar extends Widget {
 		let offsetX: number;
 		let offsetY: number;
 		if (e.target === this.domNode.domNode && typeof e.offsetX === 'number' && typeof e.offsetY === 'number') {
+			consoleObservableLogger.debug(`>>> Entering _onPointerDown(e=${e})`);
 			offsetX = e.offsetX;
+			consoleObservableLogger.debug(`<<< Exiting _onPointerDown(e=${e})`);
 			offsetY = e.offsetY;
 		} else {
 			const domNodePosition = dom.getDomNodePagePosition(this.domNode.domNode);
+			consoleObservableLogger.debug(`_onPointerDown(e=${e}): domNodePosition → ${domNodePosition}`);
 			offsetX = e.pageX - domNodePosition.left;
 			offsetY = e.pageY - domNodePosition.top;
 		}
 
 		const isMouse = (e.pointerType === 'mouse');
+		consoleObservableLogger.debug(`_onPointerDown(e=${e}): isMouse → ${isMouse}`);
 		const isLeftClick = (e.button === 0);
+		consoleObservableLogger.debug(`_onPointerDown(e=${e}): isLeftClick → ${isLeftClick}`);
 
 		if (isLeftClick || !isMouse) {
 			const offset = this._pointerDownRelativePosition(offsetX, offsetY);
@@ -239,11 +281,16 @@ export abstract class AbstractScrollbar extends Widget {
 
 	private _sliderPointerDown(e: PointerEvent): void {
 		if (!e.target || !(e.target instanceof Element)) {
+			consoleObservableLogger.debug(`>>> Entering _sliderPointerDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _sliderPointerDown(e=${e})`);
 			return;
 		}
 		const initialPointerPosition = this._sliderPointerPosition(e);
+		consoleObservableLogger.debug(`_sliderPointerDown(e=${e}): initialPointerPosition → ${initialPointerPosition}`);
 		const initialPointerOrthogonalPosition = this._sliderOrthogonalPointerPosition(e);
+		consoleObservableLogger.debug(`_sliderPointerDown(e=${e}): initialPointerOrthogonalPosition → ${initialPointerOrthogonalPosition}`);
 		const initialScrollbarState = this._scrollbarState.clone();
+		consoleObservableLogger.debug(`_sliderPointerDown(e=${e}): initialScrollbarState → ${initialScrollbarState}`);
 		this.slider.toggleClassName('active', true);
 
 		this._pointerMoveMonitor.startMonitoring(
@@ -252,7 +299,9 @@ export abstract class AbstractScrollbar extends Widget {
 			e.buttons,
 			(pointerMoveData: PointerEvent) => {
 				const pointerOrthogonalPosition = this._sliderOrthogonalPointerPosition(pointerMoveData);
+				consoleObservableLogger.debug(`_sliderPointerDown(e=${e}): pointerOrthogonalPosition → ${pointerOrthogonalPosition}`);
 				const pointerOrthogonalDelta = Math.abs(pointerOrthogonalPosition - initialPointerOrthogonalPosition);
+				consoleObservableLogger.debug(`_sliderPointerDown(e=${e}): pointerOrthogonalDelta → ${pointerOrthogonalDelta}`);
 
 				if (platform.isWindows && pointerOrthogonalDelta > POINTER_DRAG_RESET_DISTANCE) {
 					// The pointer has wondered away from the scrollbar => reset dragging
@@ -261,6 +310,7 @@ export abstract class AbstractScrollbar extends Widget {
 				}
 
 				const pointerPosition = this._sliderPointerPosition(pointerMoveData);
+				consoleObservableLogger.debug(`_sliderPointerDown(e=${e}): pointerPosition → ${pointerPosition}`);
 				const pointerDelta = pointerPosition - initialPointerPosition;
 				this._setDesiredScrollPositionNow(initialScrollbarState.getDesiredScrollPositionFromDelta(pointerDelta));
 			},
@@ -274,11 +324,13 @@ export abstract class AbstractScrollbar extends Widget {
 	}
 
 	private _setDesiredScrollPositionNow(_desiredScrollPosition: number): void {
+	consoleObservableLogger.debug(`>>> Entering _setDesiredScrollPositionNow(_desiredScrollPosition=${_desiredScrollPosition})`);
 
 		const desiredScrollPosition: INewScrollPosition = {};
 		this.writeScrollPosition(desiredScrollPosition, _desiredScrollPosition);
 
 		this._scrollable.setScrollPositionNow(desiredScrollPosition);
+		consoleObservableLogger.debug(`<<< Exiting _setDesiredScrollPositionNow(_desiredScrollPosition=${_desiredScrollPosition})`);
 	}
 
 	public updateScrollbarSize(scrollbarSize: number): void {
@@ -286,11 +338,15 @@ export abstract class AbstractScrollbar extends Widget {
 		this._scrollbarState.setScrollbarSize(scrollbarSize);
 		this._shouldRender = true;
 		if (!this._lazyRender) {
+			consoleObservableLogger.debug(`>>> Entering updateScrollbarSize(scrollbarSize=${scrollbarSize})`);
+			consoleObservableLogger.debug(`updateScrollbarSize(scrollbarSize=${scrollbarSize}): this._shouldRender → ${this._shouldRender}`);
 			this.render();
 		}
 	}
 
 	public isNeeded(): boolean {
+		consoleObservableLogger.debug('>>> Entering isNeeded()');
+		consoleObservableLogger.debug('<<< Exiting isNeeded()');
 		return this._scrollbarState.isNeeded();
 	}
 

@@ -5,6 +5,7 @@
 
 import type { ColorScheme } from '../../../../platform/theme/common/theme.js';
 import type { IEditorConfiguration } from '../../../common/config/editorConfiguration.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorOption } from '../../../common/config/editorOptions.js';
 
 export class ViewLineOptions {
@@ -24,9 +25,12 @@ export class ViewLineOptions {
 	public readonly useGpu: boolean;
 
 	constructor(config: IEditorConfiguration, themeType: ColorScheme) {
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config},themeType=${themeType})`);
 		this.themeType = themeType;
 		const options = config.options;
+		consoleObservableLogger.debug(`constructor(config=${config},themeType=${themeType}): this.themeType → ${this.themeType}`);
 		const fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`constructor(config=${config},themeType=${themeType}): fontInfo → ${fontInfo}`);
 		this.renderWhitespace = options.get(EditorOption.renderWhitespace);
 		this.experimentalWhitespaceRendering = options.get(EditorOption.experimentalWhitespaceRendering);
 		this.renderControlCharacters = options.get(EditorOption.renderControlCharacters);
@@ -38,14 +42,19 @@ export class ViewLineOptions {
 			&& !options.get(EditorOption.disableMonospaceOptimizations)
 		);
 		this.canUseHalfwidthRightwardsArrow = fontInfo.canUseHalfwidthRightwardsArrow;
+		consoleObservableLogger.debug(`constructor(config=${config},themeType=${themeType}): this.spaceWidth → ${this.spaceWidth}`);
+		consoleObservableLogger.debug(`constructor(config=${config},themeType=${themeType}): this.middotWidth → ${this.middotWidth}`);
 		this.lineHeight = options.get(EditorOption.lineHeight);
 		this.stopRenderingLineAfter = options.get(EditorOption.stopRenderingLineAfter);
 		this.fontLigatures = options.get(EditorOption.fontLigatures);
 		this.verticalScrollbarSize = options.get(EditorOption.scrollbar).verticalScrollbarSize;
 		this.useGpu = options.get(EditorOption.experimentalGpuAcceleration) === 'on';
+		consoleObservableLogger.debug(`constructor(config=${config},themeType=${themeType}): this.wsmiddotWidth → ${this.wsmiddotWidth}`);
 	}
 
 	public equals(other: ViewLineOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return (
 			this.themeType === other.themeType
 			&& this.renderWhitespace === other.renderWhitespace

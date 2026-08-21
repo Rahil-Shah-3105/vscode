@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as net from 'net';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Given a start point and a max number of retries, will find a port that
@@ -11,9 +12,12 @@ import * as net from 'net';
  */
 export function findFreePort(startPort: number, giveUpAfter: number, timeout: number, stride = 1): Promise<number> {
 	let done = false;
+	consoleObservableLogger.debug(`findFreePort(startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},stride=${stride}): done → ${done}`);
 
+	consoleObservableLogger.debug(`>>> Entering findFreePort(startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},stride=${stride})`);
 	return new Promise(resolve => {
 		const timeoutHandle = setTimeout(() => {
+			consoleObservableLogger.debug(`<<< Exiting findFreePort(startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},stride=${stride})`);
 			if (!done) {
 				done = true;
 				return resolve(0);
@@ -21,6 +25,7 @@ export function findFreePort(startPort: number, giveUpAfter: number, timeout: nu
 		}, timeout);
 
 		doFindFreePort(startPort, giveUpAfter, stride, (port) => {
+			consoleObservableLogger.debug(`findFreePort(startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},stride=${stride}): timeoutHandle → ${timeoutHandle}`);
 			if (!done) {
 				done = true;
 				clearTimeout(timeoutHandle);
@@ -36,6 +41,7 @@ function doFindFreePort(startPort: number, giveUpAfter: number, stride: number, 
 	}
 
 	const client = new net.Socket();
+	consoleObservableLogger.debug(`doFindFreePort(startPort=${startPort},giveUpAfter=${giveUpAfter},stride=${stride},clb=${clb}): client → ${client}`);
 
 	// If we can connect to the port it means the port is already taken so we continue searching
 	client.once('connect', () => {
@@ -148,6 +154,8 @@ export const BROWSER_RESTRICTED_PORTS: Record<number, boolean> = {
 };
 
 export function isPortFree(port: number, timeout: number): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering isPortFree(port=${port},timeout=${timeout})`);
+	consoleObservableLogger.debug(`<<< Exiting isPortFree(port=${port},timeout=${timeout})`);
 	return findFreePortFaster(port, 0, timeout).then(port => port !== 0);
 }
 
@@ -159,9 +167,11 @@ interface ServerError {
  * Uses listen instead of connect. Is faster, but if there is another listener on 0.0.0.0 then this will take 127.0.0.1 from that listener.
  */
 export function findFreePortFaster(startPort: number, giveUpAfter: number, timeout: number, hostname: string = '127.0.0.1'): Promise<number> {
+	consoleObservableLogger.debug(`>>> Entering findFreePortFaster(startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},hostname=${hostname})`);
 	let resolved: boolean = false;
 	let timeoutHandle: Timeout | undefined = undefined;
 	let countTried: number = 1;
+	consoleObservableLogger.debug(`<<< Exiting findFreePortFaster(startPort=${startPort},giveUpAfter=${giveUpAfter},timeout=${timeout},hostname=${hostname})`);
 	const server = net.createServer({ pauseOnConnect: true });
 	function doResolve(port: number, resolve: (port: number) => void) {
 		if (!resolved) {
@@ -206,6 +216,8 @@ function dispose(socket: net.Socket): void {
 		socket.destroy();
 		socket.unref();
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering dispose(socket=${socket})`);
 		console.error(error); // otherwise this error would get lost in the callback chain
+		consoleObservableLogger.debug(`<<< Exiting dispose(socket=${socket})`);
 	}
 }

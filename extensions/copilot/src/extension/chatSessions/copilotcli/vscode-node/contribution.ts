@@ -18,6 +18,8 @@ import { registerTools, SelectionState } from './tools';
 import { registerDiagnosticsChangedNotification, registerSelectionChangedNotification } from './tools/push';
 
 export function getServices(): ConstructorParameters<typeof ServiceCollection> {
+	logger.debug('>>> Entering getServices()');
+	logger.debug('<<< Exiting getServices()');
 	return [
 		[ICopilotCLISessionTracker, new CopilotCLISessionTracker()]
 	];
@@ -31,12 +33,17 @@ export class CopilotCLIContrib extends Disposable {
 		super();
 
 		const logger = this.logService.createSubLogger('CopilotCLI');
+		logger.debug(`constructor(sessionTracker=${sessionTracker},logService=${logService}): logger → ${logger}`);
 
 		// Create shared instances
 		const diffState = new DiffStateManager(logger);
+		logger.debug(`constructor(sessionTracker=${sessionTracker},logService=${logService}): diffState → ${diffState}`);
 		const httpServer = this._register(new InProcHttpServer(logger, this.sessionTracker));
+		logger.debug(`constructor(sessionTracker=${sessionTracker},logService=${logService}): httpServer → ${httpServer}`);
 		const selectionState = new SelectionState();
+		logger.debug(`constructor(sessionTracker=${sessionTracker},logService=${logService}): selectionState → ${selectionState}`);
 		const contentProvider = new ReadonlyContentProvider();
+		logger.debug(`constructor(sessionTracker=${sessionTracker},logService=${logService}): contentProvider → ${contentProvider}`);
 
 		this._register(registerCommandContext(httpServer));
 
@@ -67,6 +74,7 @@ export class CopilotCLIContrib extends Disposable {
 		this._startMcpServer(logger, httpServer, diffState, selectionState, contentProvider);
 	}
 	private async _startMcpServer(logger: ILogger, httpServer: InProcHttpServer, diffState: DiffStateManager, selectionState: SelectionState, contentProvider: ReadonlyContentProvider): Promise<void> {
+		logger.debug(`>>> Entering _startMcpServer(logger=${logger},httpServer=${httpServer},diffState=${diffState},selectionState=${selectionState},contentProvider=${contentProvider})`);
 		try {
 			const { serverUri, headers } = await httpServer.start({
 				id: 'vscode-copilot-cli',
@@ -104,6 +112,7 @@ export class CopilotCLIContrib extends Disposable {
 		} catch (err) {
 			const errMsg = err instanceof Error ? err.message : String(err);
 			logger.error(`Failed to start MCP server: ${errMsg}`);
+			logger.debug(`<<< Exiting _startMcpServer(logger=${logger},httpServer=${httpServer},diffState=${diffState},selectionState=${selectionState},contentProvider=${contentProvider})`);
 		}
 	}
 }

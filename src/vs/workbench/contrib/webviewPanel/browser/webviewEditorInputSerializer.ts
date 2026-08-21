@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,15 +55,20 @@ export class WebviewEditorInputSerializer implements IEditorSerializer {
 	) { }
 
 	public canSerialize(input: WebviewInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(input=${input})`);
 		return this._webviewWorkbenchService.shouldPersist(input);
 	}
 
 	public serialize(input: WebviewInput): string | undefined {
 		if (!this.canSerialize(input)) {
+			consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 			return undefined;
 		}
 
 		const data = this.toJson(input);
+		consoleObservableLogger.debug(`serialize(input=${input}): data → ${data}`);
 		try {
 			return JSON.stringify(data);
 		} catch {
@@ -74,6 +80,7 @@ export class WebviewEditorInputSerializer implements IEditorSerializer {
 		_instantiationService: IInstantiationService,
 		serializedEditorInput: string
 	): WebviewInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(_instantiationService=${_instantiationService},serializedEditorInput=${serializedEditorInput})`);
 		const data = this.fromJson(JSON.parse(serializedEditorInput));
 		return this._webviewWorkbenchService.openRevivedWebview({
 			webviewInitInfo: {
@@ -90,9 +97,12 @@ export class WebviewEditorInputSerializer implements IEditorSerializer {
 			state: data.state,
 			group: data.group
 		});
+		consoleObservableLogger.debug(`<<< Exiting deserialize(_instantiationService=${_instantiationService},serializedEditorInput=${serializedEditorInput})`);
 	}
 
 	protected fromJson(data: SerializedWebview): DeserializedWebview {
+		consoleObservableLogger.debug(`>>> Entering fromJson(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting fromJson(data=${data})`);
 		return {
 			...data,
 			extension: reviveWebviewExtensionDescription(data.extensionId, data.extensionLocation),
@@ -104,6 +114,8 @@ export class WebviewEditorInputSerializer implements IEditorSerializer {
 	}
 
 	protected toJson(input: WebviewInput): SerializedWebview {
+		consoleObservableLogger.debug(`>>> Entering toJson(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting toJson(input=${input})`);
 		return {
 			origin: input.webview.origin,
 			viewType: input.viewType,
@@ -144,6 +156,7 @@ export function reviveWebviewExtensionDescription(
 
 export function reviveWebviewIconPath(data: SerializedIconPath | undefined): WebviewIconPath | undefined {
 	if (!data) {
+		consoleObservableLogger.debug(`>>> Entering reviveWebviewIconPath(data=${data})`);
 		return undefined;
 	}
 
@@ -152,7 +165,9 @@ export function reviveWebviewIconPath(data: SerializedIconPath | undefined): Web
 	}
 
 	const light = reviveUri(data.light);
+	consoleObservableLogger.debug(`reviveWebviewIconPath(data=${data}): light → ${light}`);
 	const dark = reviveUri(data.dark);
+	consoleObservableLogger.debug(`reviveWebviewIconPath(data=${data}): dark → ${dark}`);
 	return light && dark ? { light, dark } : undefined;
 }
 
@@ -160,6 +175,9 @@ function reviveUri(data: string | UriComponents): URI;
 function reviveUri(data: string | UriComponents | undefined): URI | undefined;
 function reviveUri(data: string | UriComponents | undefined): URI | undefined {
 	if (!data) {
+		consoleObservableLogger.debug(`>>> Entering reviveUri(data=${data})`);
+		consoleObservableLogger.error(`Exception in reviveUri(data=${data}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting reviveUri(data=${data})`);
 		return undefined;
 	}
 
@@ -174,14 +192,20 @@ function reviveUri(data: string | UriComponents | undefined): URI | undefined {
 }
 
 function reviveState(state: unknown | undefined): undefined | string {
+	consoleObservableLogger.debug(`>>> Entering reviveState(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveState(state=${state})`);
 	return typeof state === 'string' ? state : undefined;
 }
 
 export function restoreWebviewOptions(options: SerializedWebviewOptions): WebviewOptions {
+	consoleObservableLogger.debug(`>>> Entering restoreWebviewOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting restoreWebviewOptions(options=${options})`);
 	return options;
 }
 
 export function restoreWebviewContentOptions(options: SerializedWebviewOptions): WebviewContentOptions {
+	consoleObservableLogger.debug(`>>> Entering restoreWebviewContentOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting restoreWebviewContentOptions(options=${options})`);
 	return {
 		...options,
 		forwardUntrustedKeypressEvents: options.forwardUntrustedKeypressEvents ?? true, // default to true for backwards compatibility

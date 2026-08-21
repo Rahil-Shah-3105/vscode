@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 /**
@@ -34,14 +35,19 @@ export default new class NoLocalizationTemplateLiterals implements eslint.Rule.R
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 
 		function checkCallExpression(node: TSESTree.CallExpression) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			const callee = node.callee;
+			consoleObservableLogger.debug(`>>> Entering checkCallExpression(node=${node})`);
 			let isLocalizationCall = false;
 			let isNlsLocalize = false;
+			consoleObservableLogger.debug(`checkCallExpression(node=${node}): isLocalizationCall → ${isLocalizationCall}`);
+			consoleObservableLogger.debug(`checkCallExpression(node=${node}): isNlsLocalize → ${isNlsLocalize}`);
 
 			// Check for vscode.l10n.t()
 			if (callee.type === 'MemberExpression') {
 				const object = callee.object;
 				const property = callee.property;
+				consoleObservableLogger.debug(`checkCallExpression(node=${node}): property → ${property}`);
 
 				// vscode.l10n.t
 				if (object.type === 'MemberExpression') {
@@ -81,6 +87,8 @@ export default new class NoLocalizationTemplateLiterals implements eslint.Rule.R
 					});
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting checkCallExpression(node=${node})`);
 		}
 
 		return {

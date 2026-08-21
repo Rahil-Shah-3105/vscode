@@ -11,6 +11,7 @@ import { Emitter } from '../../../base/common/event.js';
 import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { RemoteAuthorities } from '../../../base/common/network.js';
 import * as performance from '../../../base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StopWatch } from '../../../base/common/stopwatch.js';
 import { generateUuid } from '../../../base/common/uuid.js';
 import { IIPCLogger } from '../../../base/parts/ipc/common/ipc.js';
@@ -540,11 +541,15 @@ export abstract class PersistentConnection extends Disposable {
 	}
 
 	public static debugTriggerReconnection() {
+		consoleObservableLogger.debug('>>> Entering debugTriggerReconnection()');
 		this._instances.forEach(instance => instance._beginReconnecting());
+		consoleObservableLogger.debug('<<< Exiting debugTriggerReconnection()');
 	}
 
 	public static debugPauseSocketWriting() {
+		consoleObservableLogger.debug('>>> Entering debugPauseSocketWriting()');
 		this._instances.forEach(instance => instance._pauseSocketWriting());
+		consoleObservableLogger.debug('<<< Exiting debugPauseSocketWriting()');
 	}
 
 	private static _permanentFailure: boolean = false;

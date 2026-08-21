@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -109,10 +110,14 @@ class LocalChatCommandRegistryImpl {
 	private readonly _ctors: ILocalChatCommandCtor[] = [];
 
 	register(ctor: ILocalChatCommandCtor): void {
+		consoleObservableLogger.debug(`>>> Entering register(ctor=${ctor})`);
 		this._ctors.push(ctor);
+		consoleObservableLogger.debug(`<<< Exiting register(ctor=${ctor})`);
 	}
 
 	createAll(context: ILocalChatCommandContext): ILocalChatCommand[] {
+		consoleObservableLogger.debug(`>>> Entering createAll(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting createAll(context=${context})`);
 		return this._ctors.map(ctor => new ctor(context));
 	}
 }
@@ -168,10 +173,13 @@ export class AgentHostLocalCommands extends Disposable {
 	 */
 	tryHandle(request: ILocalChatCommandRequest): ILocalChatCommandHandling | undefined {
 		for (const command of this._commands) {
+			consoleObservableLogger.debug(`>>> Entering tryHandle(request=${request})`);
 			const handling = command.tryHandle(request);
 			if (handling) {
+				consoleObservableLogger.debug(`tryHandle(request=${request}): handling → ${handling}`);
 				void this._run(command, handling, request);
 				return handling;
+			consoleObservableLogger.debug(`<<< Exiting tryHandle(request=${request})`);
 			}
 		}
 		return undefined;
@@ -179,10 +187,14 @@ export class AgentHostLocalCommands extends Disposable {
 
 	private async _run(command: ILocalChatCommand, handling: ILocalChatCommandHandling, request: ILocalChatCommandRequest): Promise<void> {
 		const stopWatch = StopWatch.create(false);
+		consoleObservableLogger.debug(`_run(command=${command},handling=${handling},request=${request}): stopWatch → ${stopWatch}`);
 		try {
 			await handling.run();
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _run(command=${command},handling=${handling},request=${request})`);
 			this._logService.error(`[AgentHostLocalCommands] Command '${command.name}' failed: ${err instanceof Error ? err.message : String(err)}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _run(command=${command},handling=${handling},request=${request})`);
+			consoleObservableLogger.error(`Exception in _run(command=${command},handling=${handling},request=${request}): ${(err as Error).message}`, err);
 		} finally {
 			// Common tail for every host-handled command: close out the turn the
 			// reducer opened, optionally persist it as a local turn (so it
@@ -206,8 +218,12 @@ export class AgentHostLocalCommands extends Disposable {
 	private _recordLocalTurn(turnChannel: ProtocolURI, turnId: string): void {
 		const chat = turnChannel;
 		const session = isAhpChatChannel(turnChannel) ? parseRequiredSessionUriFromChatUri(turnChannel) : turnChannel;
+		consoleObservableLogger.debug(`_recordLocalTurn(turnChannel=${turnChannel},turnId=${turnId}): session → ${session}`);
 		const turns = this._stateManager.getSessionState(turnChannel)?.turns;
+		consoleObservableLogger.debug(`_recordLocalTurn(turnChannel=${turnChannel},turnId=${turnId}): turns → ${turns}`);
 		if (!turns) {
+			consoleObservableLogger.debug(`>>> Entering _recordLocalTurn(turnChannel=${turnChannel},turnId=${turnId})`);
+			consoleObservableLogger.debug(`<<< Exiting _recordLocalTurn(turnChannel=${turnChannel},turnId=${turnId})`);
 			return;
 		}
 		const index = turns.findIndex(t => t.id === turnId);
@@ -233,6 +249,7 @@ export class AgentHostLocalCommands extends Disposable {
  * PTY does not survive a reload, so only the captured output (text) is kept.
  */
 function sanitizeLocalTurnForPersistence(turn: Turn): Turn {
+	consoleObservableLogger.debug(`>>> Entering sanitizeLocalTurnForPersistence(turn=${turn})`);
 	const responseParts = turn.responseParts.map(part => {
 		if (part.kind !== ResponsePartKind.ToolCall) {
 			return part;
@@ -247,8 +264,10 @@ function sanitizeLocalTurnForPersistence(turn: Turn): Turn {
 		}
 		const content = tc.content.filter(c => c.type !== ToolResultContentType.Terminal);
 		if (content.length === tc.content.length) {
+			consoleObservableLogger.debug(`sanitizeLocalTurnForPersistence(turn=${turn}): content → ${content}`);
 			return part;
 		}
+	consoleObservableLogger.debug(`sanitizeLocalTurnForPersistence(turn=${turn}): responseParts → ${responseParts}`);
 		return { ...part, toolCall: { ...tc, content } };
 	});
 	return { ...turn, responseParts };

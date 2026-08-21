@@ -18,6 +18,7 @@ import { IProductService } from '../../../../platform/product/common/productServ
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILinkDescriptor } from '../../../../platform/opener/browser/link.js';
 
 
@@ -71,6 +72,7 @@ export class InitialRemoteConnectionHealthContribution implements IWorkbenchCont
 			}
 		});
 
+		consoleObservableLogger.debug('>>> Entering _confirmConnection()');
 		if (result === ConnectionChoice.LearnMore) {
 			return await this._confirmConnection();
 		}
@@ -80,17 +82,22 @@ export class InitialRemoteConnectionHealthContribution implements IWorkbenchCont
 			this.storageService.store(`${REMOTE_UNSUPPORTED_CONNECTION_CHOICE_KEY}.${this._environmentService.remoteAuthority}`, allowed, StorageScope.PROFILE, StorageTarget.MACHINE);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting _confirmConnection()');
 		return allowed;
 	}
 
 	private async _checkInitialRemoteConnectionHealth(): Promise<void> {
 		try {
 			const environment = await this._remoteAgentService.getRawEnvironment();
+			consoleObservableLogger.debug(`_checkInitialRemoteConnectionHealth(): environment → ${environment}`);
 			const isArm32Server = environment?.os === OperatingSystem.Linux && environment.arch === 'arm';
+			consoleObservableLogger.debug(`_checkInitialRemoteConnectionHealth(): isArm32Server → ${isArm32Server}`);
 
 			if (environment && environment.isUnsupportedGlibc) {
+				consoleObservableLogger.debug('>>> Entering _checkInitialRemoteConnectionHealth()');
 				let allowed = this.storageService.getBoolean(`${REMOTE_UNSUPPORTED_CONNECTION_CHOICE_KEY}.${this._environmentService.remoteAuthority}`, StorageScope.PROFILE);
 				if (allowed === undefined) {
+					consoleObservableLogger.debug(`_checkInitialRemoteConnectionHealth(): allowed → ${allowed}`);
 					allowed = await this._confirmConnection();
 				}
 				if (allowed) {
@@ -108,6 +115,8 @@ export class InitialRemoteConnectionHealthContribution implements IWorkbenchCont
 				} else {
 					this.hostService.openWindow({ forceReuseWindow: true, remoteAuthority: null });
 					return;
+				consoleObservableLogger.error('Exception in _checkInitialRemoteConnectionHealth():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting _checkInitialRemoteConnectionHealth()');
 				}
 			}
 
@@ -176,9 +185,14 @@ export class InitialRemoteConnectionHealthContribution implements IWorkbenchCont
 
 	private _showVersionedBanner(id: string, storageKey: string, message: string, actions?: ReadonlyArray<ILinkDescriptor>): void {
 		const bannerDismissedVersion = this.storageService.get(storageKey, StorageScope.PROFILE) ?? '';
+		consoleObservableLogger.debug(`_showVersionedBanner(id=${id},storageKey=${storageKey},message=${message},actions=${actions}): bannerDismissedVersion → ${bannerDismissedVersion}`);
 		// Ignore patch versions and dismiss the banner if the major and minor versions match.
 		const shouldShowBanner = bannerDismissedVersion.slice(0, bannerDismissedVersion.lastIndexOf('.')) !== this.productService.version.slice(0, this.productService.version.lastIndexOf('.'));
+		consoleObservableLogger.info(`_showVersionedBanner(id=${id}, storageKey=${storageKey}, message=${message}, actions=${actions}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`_showVersionedBanner(id=${id},storageKey=${storageKey},message=${message},actions=${actions}): shouldShowBanner → ${shouldShowBanner}`);
 		if (!shouldShowBanner) {
+			consoleObservableLogger.debug(`>>> Entering _showVersionedBanner(id=${id},storageKey=${storageKey},message=${message},actions=${actions})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting _showVersionedBanner(id=${id},storageKey=${storageKey},message=${message},actions=${actions})`);
 			return;
 		}
 
@@ -195,8 +209,10 @@ export class InitialRemoteConnectionHealthContribution implements IWorkbenchCont
 	}
 
 	private async _measureExtHostLatency() {
+		consoleObservableLogger.debug('>>> Entering _measureExtHostLatency()');
 		const measurement = await remoteConnectionLatencyMeasurer.measure(this._remoteAgentService);
 		if (measurement === undefined) {
+		consoleObservableLogger.debug(`_measureExtHostLatency(): measurement → ${measurement}`);
 			return;
 		}
 
@@ -218,5 +234,6 @@ export class InitialRemoteConnectionHealthContribution implements IWorkbenchCont
 			remoteName: getRemoteName(this._environmentService.remoteAuthority),
 			latencyMs: measurement.current
 		});
+		consoleObservableLogger.debug('<<< Exiting _measureExtHostLatency()');
 	}
 }

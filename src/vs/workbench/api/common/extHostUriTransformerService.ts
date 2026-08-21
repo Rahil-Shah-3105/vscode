@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,7 @@ export class URITransformerService implements IURITransformerService {
 	transformOutgoingScheme: (scheme: string) => string;
 
 	constructor(delegate: IURITransformer | null) {
+		consoleObservableLogger.debug(`>>> Entering constructor(delegate=${delegate})`);
 		if (!delegate) {
 			this.transformIncoming = arg => arg;
 			this.transformOutgoing = arg => arg;
@@ -29,6 +31,7 @@ export class URITransformerService implements IURITransformerService {
 			this.transformOutgoingScheme = arg => arg;
 		} else {
 			this.transformIncoming = delegate.transformIncoming.bind(delegate);
+			consoleObservableLogger.debug(`constructor(delegate=${delegate}): this.transformIncoming → ${this.transformIncoming}`);
 			this.transformOutgoing = delegate.transformOutgoing.bind(delegate);
 			this.transformOutgoingURI = delegate.transformOutgoingURI.bind(delegate);
 			this.transformOutgoingScheme = delegate.transformOutgoingScheme.bind(delegate);

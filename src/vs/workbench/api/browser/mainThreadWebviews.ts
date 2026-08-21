@@ -17,6 +17,7 @@ import { IWebview, WebviewContentOptions, WebviewExtensionDescription } from '..
 import { IExtHostContext } from '../../services/extensions/common/extHostCustomers.js';
 import { SerializableObjectWithBuffers } from '../../services/extensions/common/proxyIdentifier.js';
 import * as extHostProtocol from '../common/extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { deserializeWebviewMessage, serializeWebviewMessage } from '../common/extHostWebviewMessaging.js';
 
 export class MainThreadWebviews extends Disposable implements extHostProtocol.MainThreadWebviewsShape {
@@ -45,6 +46,8 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
 
 	public addWebview(handle: extHostProtocol.WebviewHandle, webview: IWebview, options: { serializeBuffersForPostMessage: boolean }): void {
 		if (this._webviews.has(handle)) {
+			consoleObservableLogger.debug(`>>> Entering addWebview(handle=${handle},webview=${webview},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting addWebview(handle=${handle},webview=${webview},options=${options})`);
 			throw new Error('Webview already registered');
 		}
 
@@ -53,19 +56,27 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
 	}
 
 	public $setHtml(handle: extHostProtocol.WebviewHandle, value: string): void {
+		consoleObservableLogger.debug(`>>> Entering $setHtml(handle=${handle},value=${value})`);
 		this.tryGetWebview(handle)?.setHtml(value);
+		consoleObservableLogger.debug(`<<< Exiting $setHtml(handle=${handle},value=${value})`);
 	}
 
 	public $setOptions(handle: extHostProtocol.WebviewHandle, options: extHostProtocol.IWebviewContentOptions): void {
 		const webview = this.tryGetWebview(handle);
+		consoleObservableLogger.debug(`$setOptions(handle=${handle},options=${options}): webview → ${webview}`);
 		if (webview) {
+			consoleObservableLogger.debug(`>>> Entering $setOptions(handle=${handle},options=${options})`);
 			webview.contentOptions = reviveWebviewContentOptions(options);
+			consoleObservableLogger.debug(`<<< Exiting $setOptions(handle=${handle},options=${options})`);
 		}
 	}
 
 	public async $postMessage(handle: extHostProtocol.WebviewHandle, jsonMessage: string, ...buffers: VSBuffer[]): Promise<boolean> {
 		const webview = this.tryGetWebview(handle);
+		consoleObservableLogger.debug(`$postMessage(handle=${handle},jsonMessage=${jsonMessage},buffers=${buffers}): webview → ${webview}`);
 		if (!webview) {
+			consoleObservableLogger.debug(`>>> Entering $postMessage(handle=${handle},jsonMessage=${jsonMessage},buffers=${buffers})`);
+			consoleObservableLogger.debug(`<<< Exiting $postMessage(handle=${handle},jsonMessage=${jsonMessage},buffers=${buffers})`);
 			return false;
 		}
 		const { message, arrayBuffers } = deserializeWebviewMessage(jsonMessage, buffers);
@@ -73,12 +84,15 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
 	}
 
 	private hookupWebviewEventDelegate(handle: extHostProtocol.WebviewHandle, webview: IWebview, options: { serializeBuffersForPostMessage: boolean }) {
+		consoleObservableLogger.debug(`>>> Entering hookupWebviewEventDelegate(handle=${handle},webview=${webview},options=${options})`);
 		const disposables = new DisposableStore();
 
+		consoleObservableLogger.debug(`hookupWebviewEventDelegate(handle=${handle},webview=${webview},options=${options}): disposables → ${disposables}`);
 		disposables.add(webview.onDidClickLink((uri) => this.onDidClickLink(handle, uri)));
 
 		disposables.add(webview.onMessage((message) => {
 			const serialized = serializeWebviewMessage(message.message, options);
+			consoleObservableLogger.debug(`hookupWebviewEventDelegate(handle=${handle},webview=${webview},options=${options}): serialized → ${serialized}`);
 			this._proxy.$onMessage(handle, serialized.message, new SerializableObjectWithBuffers(serialized.buffers));
 		}));
 
@@ -87,18 +101,24 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
 		disposables.add(webview.onDidDispose(() => {
 			disposables.dispose();
 			this._webviews.delete(handle);
+			consoleObservableLogger.debug(`<<< Exiting hookupWebviewEventDelegate(handle=${handle},webview=${webview},options=${options})`);
 		}));
 	}
 
 	private onDidClickLink(handle: extHostProtocol.WebviewHandle, link: string): void {
 		const webview = this.getWebview(handle);
+		consoleObservableLogger.debug(`onDidClickLink(handle=${handle},link=${link}): webview → ${webview}`);
 		if (this.isSupportedLink(webview, URI.parse(link))) {
+			consoleObservableLogger.debug(`>>> Entering onDidClickLink(handle=${handle},link=${link})`);
 			this._openerService.open(link, { fromUserGesture: true, allowContributedOpeners: true, allowCommands: Array.isArray(webview.contentOptions.enableCommandUris) || webview.contentOptions.enableCommandUris === true, fromWorkspace: true });
+			consoleObservableLogger.debug(`<<< Exiting onDidClickLink(handle=${handle},link=${link})`);
 		}
 	}
 
 	private isSupportedLink(webview: IWebview, link: URI): boolean {
 		if (MainThreadWebviews.standardSupportedLinkSchemes.has(link.scheme)) {
+			consoleObservableLogger.debug(`>>> Entering isSupportedLink(webview=${webview},link=${link})`);
+			consoleObservableLogger.debug(`<<< Exiting isSupportedLink(webview=${webview},link=${link})`);
 			return true;
 		}
 
@@ -118,18 +138,25 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
 	}
 
 	private tryGetWebview(handle: extHostProtocol.WebviewHandle): IWebview | undefined {
+		consoleObservableLogger.debug(`>>> Entering tryGetWebview(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting tryGetWebview(handle=${handle})`);
 		return this._webviews.get(handle);
 	}
 
 	private getWebview(handle: extHostProtocol.WebviewHandle): IWebview {
 		const webview = this.tryGetWebview(handle);
+		consoleObservableLogger.debug(`getWebview(handle=${handle}): webview → ${webview}`);
 		if (!webview) {
+			consoleObservableLogger.debug(`>>> Entering getWebview(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getWebview(handle=${handle})`);
 			throw new Error(`Unknown webview handle:${handle}`);
 		}
 		return webview;
 	}
 
 	public getWebviewResolvedFailedContent(viewType: string) {
+		consoleObservableLogger.debug(`>>> Entering getWebviewResolvedFailedContent(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting getWebviewResolvedFailedContent(viewType=${viewType})`);
 		return `<!DOCTYPE html>
 		<html>
 			<head>
@@ -142,6 +169,8 @@ export class MainThreadWebviews extends Disposable implements extHostProtocol.Ma
 }
 
 export function reviveWebviewExtension(extensionData: extHostProtocol.WebviewExtensionDescription): WebviewExtensionDescription {
+	consoleObservableLogger.debug(`>>> Entering reviveWebviewExtension(extensionData=${extensionData})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveWebviewExtension(extensionData=${extensionData})`);
 	return {
 		id: extensionData.id,
 		location: URI.revive(extensionData.location),
@@ -149,6 +178,8 @@ export function reviveWebviewExtension(extensionData: extHostProtocol.WebviewExt
 }
 
 export function reviveWebviewContentOptions(webviewOptions: extHostProtocol.IWebviewContentOptions): WebviewContentOptions {
+	consoleObservableLogger.debug(`>>> Entering reviveWebviewContentOptions(webviewOptions=${webviewOptions})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveWebviewContentOptions(webviewOptions=${webviewOptions})`);
 	return {
 		allowScripts: webviewOptions.enableScripts,
 		allowForms: webviewOptions.enableForms,

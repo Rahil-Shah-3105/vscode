@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,8 +32,10 @@ export class MainThreadChatCodemapper extends Disposable implements MainThreadCo
 		const impl: ICodeMapperProvider = {
 			displayName,
 			mapCode: async (uiRequest: ICodeMapperRequest, response: ICodeMapperResponse, token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering $registerCodeMapperProvider(handle=${handle},displayName=${displayName})`);
 				const requestId = String(MainThreadChatCodemapper._requestHandlePool++);
 				this._responseMap.set(requestId, response);
+				consoleObservableLogger.debug(`$registerCodeMapperProvider(handle=${handle},displayName=${displayName}): requestId → ${requestId}`);
 				const extHostRequest: ICodeMapperRequestDto = {
 					requestId,
 					codeBlocks: uiRequest.codeBlocks,
@@ -51,10 +54,13 @@ export class MainThreadChatCodemapper extends Disposable implements MainThreadCo
 
 		const disposable = this.codeMapperService.registerCodeMapperProvider(handle, impl);
 		this.providers.set(handle, disposable);
+		consoleObservableLogger.debug(`$registerCodeMapperProvider(handle=${handle},displayName=${displayName}): disposable → ${disposable}`);
 	}
 
 	$unregisterCodeMapperProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterCodeMapperProvider(handle=${handle})`);
 		this.providers.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterCodeMapperProvider(handle=${handle})`);
 	}
 
 	$handleProgress(requestId: string, data: ICodeMapperProgressDto): Promise<void> {

@@ -5,6 +5,7 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 export default new class NoDangerousTypeAssertions implements eslint.Rule.RuleModule {
@@ -13,6 +14,7 @@ export default new class NoDangerousTypeAssertions implements eslint.Rule.RuleMo
 		return {
 			// Disallow type assertions on object literals: <T>{ ... } or {} as T
 			['TSTypeAssertion > ObjectExpression, TSAsExpression > ObjectExpression']: (node: ESTree.ObjectExpression) => {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 				const objectNode = node as TSESTree.ObjectExpression;
 
 				const parent = objectNode.parent as TSESTree.TSTypeAssertion | TSESTree.TSAsExpression;

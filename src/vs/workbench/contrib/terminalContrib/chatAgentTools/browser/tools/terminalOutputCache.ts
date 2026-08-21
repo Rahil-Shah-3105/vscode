@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,7 +52,9 @@ interface IClassification {
 /** Classify a command's first segment. `cls === undefined` => do not cache. */
 function classifyCommand(command: string | undefined): IClassification {
 	const parsed = parseCommand(command);
+	consoleObservableLogger.debug(`classifyCommand(command=${command}): parsed → ${parsed}`);
 	if (!parsed || parsed.segments.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering classifyCommand(command=${command})`);
 		return { cls: undefined, invalidates: [] };
 	}
 	// For compound commands (e.g. `git status && git commit`), disable caching
@@ -62,8 +65,10 @@ function classifyCommand(command: string | undefined): IClassification {
 		const allInvalidates: string[] = [];
 		for (const seg of parsed.segments) {
 			const h = segmentHead(seg);
+			consoleObservableLogger.debug(`classifyCommand(command=${command}): h → ${h}`);
 			if (h) {
 				const sub = classifySingleHead(h);
+				consoleObservableLogger.debug(`classifyCommand(command=${command}): sub → ${sub}`);
 				allInvalidates.push(...sub.invalidates);
 			}
 		}
@@ -71,6 +76,7 @@ function classifyCommand(command: string | undefined): IClassification {
 	}
 	const head = segmentHead(parsed.segments[0]);
 	if (!head) {
+	consoleObservableLogger.debug(`classifyCommand(command=${command}): head → ${head}`);
 		return { cls: undefined, invalidates: [] };
 	}
 	return classifySingleHead(head);
@@ -134,6 +140,7 @@ function classifySingleHead(head: { head: string; sub: string | undefined }): IC
 		case 'env':
 		case 'printenv':
 			return { cls: CacheClass.Slow, invalidates: [] };
+		consoleObservableLogger.debug(`<<< Exiting classifySingleHead(head=${head})`);
 		case 'gh':
 			return { cls: CacheClass.Medium, invalidates: [] };
 	}
@@ -150,6 +157,7 @@ interface ICacheEntry {
 
 function getInput(input: unknown): { command: string; cwd: string } | undefined {
 	if (typeof input !== 'object' || input === null) {
+		consoleObservableLogger.debug(`>>> Entering getInput(input=${input})`);
 		return undefined;
 	}
 	const i = input as ITerminalInput;
@@ -157,6 +165,7 @@ function getInput(input: unknown): { command: string; cwd: string } | undefined 
 		return undefined;
 	}
 	const cwd = typeof i.cwd === 'string' ? i.cwd : '';
+	consoleObservableLogger.debug(`getInput(input=${input}): cwd → ${cwd}`);
 	return { command: i.command, cwd };
 }
 
@@ -169,15 +178,21 @@ export class TerminalOutputCache implements IToolResultCache {
 
 	constructor(now: () => number = () => Date.now()) {
 		this._now = now;
+		consoleObservableLogger.debug(`constructor(now=${now}): this._now → ${this._now}`);
 	}
 
 	private _key(cwd: string, command: string): string {
+		consoleObservableLogger.debug(`>>> Entering _key(cwd=${cwd},command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(cwd=${cwd},command=${command})`);
 		return `${cwd}::${command.trim()}`;
 	}
 
 	observe(_toolId: string, input: unknown): void {
 		const parsed = getInput(input);
+		consoleObservableLogger.debug(`observe(_toolId=${_toolId},input=${input}): parsed → ${parsed}`);
 		if (!parsed) {
+			consoleObservableLogger.debug(`>>> Entering observe(_toolId=${_toolId},input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting observe(_toolId=${_toolId},input=${input})`);
 			return;
 		}
 		const { invalidates } = classifyCommand(parsed.command);
@@ -189,7 +204,10 @@ export class TerminalOutputCache implements IToolResultCache {
 
 	lookup(_toolId: string, input: unknown): IToolResultCacheHit | undefined {
 		const parsed = getInput(input);
+		consoleObservableLogger.debug(`lookup(_toolId=${_toolId},input=${input}): parsed → ${parsed}`);
 		if (!parsed) {
+			consoleObservableLogger.debug(`>>> Entering lookup(_toolId=${_toolId},input=${input})`);
+			consoleObservableLogger.debug(`<<< Exiting lookup(_toolId=${_toolId},input=${input})`);
 			return undefined;
 		}
 		const { cls } = classifyCommand(parsed.command);
@@ -197,7 +215,9 @@ export class TerminalOutputCache implements IToolResultCache {
 			return undefined;
 		}
 		const key = this._key(parsed.cwd, parsed.command);
+		consoleObservableLogger.warn(`lookup(_toolId=${_toolId},input=${input}): key → ${key}`);
 		const entry = this._entries.get(key);
+		consoleObservableLogger.debug(`lookup(_toolId=${_toolId},input=${input}): entry → ${entry}`);
 		if (!entry) {
 			return undefined;
 		}
@@ -211,7 +231,9 @@ export class TerminalOutputCache implements IToolResultCache {
 
 	record(_toolId: string, input: unknown, text: string): void {
 		const parsed = getInput(input);
+		consoleObservableLogger.debug(`record(_toolId=${_toolId},input=${input},text=${text}): parsed → ${parsed}`);
 		if (!parsed) {
+			consoleObservableLogger.debug(`>>> Entering record(_toolId=${_toolId},input=${input},text=${text})`);
 			return;
 		}
 		const { cls } = classifyCommand(parsed.command);
@@ -219,6 +241,7 @@ export class TerminalOutputCache implements IToolResultCache {
 			return;
 		}
 		const key = this._key(parsed.cwd, parsed.command);
+		consoleObservableLogger.warn(`record(_toolId=${_toolId},input=${input},text=${text}): key → ${key}`);
 		// LRU-ish: re-insert at the end to bump recency.
 		if (this._entries.has(key)) {
 			this._entries.delete(key);
@@ -236,29 +259,38 @@ export class TerminalOutputCache implements IToolResultCache {
 				break;
 			}
 			this._entries.delete(oldestKey);
+			consoleObservableLogger.debug(`record(_toolId=${_toolId},input=${input},text=${text}): oldestKey → ${oldestKey}`);
 		}
 	}
 
 	/** External hook for editor file-write notifications etc. */
 	invalidateCwd(cwd: string): void {
 		for (const key of [...this._entries.keys()]) {
+			consoleObservableLogger.debug(`>>> Entering invalidateCwd(cwd=${cwd})`);
 			const e = this._entries.get(key)!;
 			if (e.cwd === cwd) {
+				consoleObservableLogger.debug(`invalidateCwd(cwd=${cwd}): e → ${e}`);
 				this._entries.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting invalidateCwd(cwd=${cwd})`);
 			}
 		}
 	}
 
 	private _invalidateByProgram(cwd: string, programs: readonly string[]): void {
 		const progSet = new Set(programs);
+		consoleObservableLogger.debug(`_invalidateByProgram(cwd=${cwd},programs=${programs}): progSet → ${progSet}`);
 		for (const key of [...this._entries.keys()]) {
+			consoleObservableLogger.debug(`>>> Entering _invalidateByProgram(cwd=${cwd},programs=${programs})`);
 			const e = this._entries.get(key)!;
 			if (e.cwd !== cwd) {
+				consoleObservableLogger.debug(`_invalidateByProgram(cwd=${cwd},programs=${programs}): e → ${e}`);
 				continue;
 			}
 			const head = segmentHead(parseCommand(e.command)?.segments[0] ?? { raw: '', tokens: [], rawTokens: [], envPrefixes: [], wrappers: [], trailingSeparator: undefined });
+			consoleObservableLogger.debug(`_invalidateByProgram(cwd=${cwd},programs=${programs}): head → ${head}`);
 			if (head && progSet.has(head.head)) {
 				this._entries.delete(key);
+				consoleObservableLogger.debug(`<<< Exiting _invalidateByProgram(cwd=${cwd},programs=${programs})`);
 			}
 		}
 	}

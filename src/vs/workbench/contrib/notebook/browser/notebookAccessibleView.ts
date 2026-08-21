@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,16 +20,23 @@ export class NotebookAccessibleView implements IAccessibleViewImplementation {
 	readonly type = AccessibleViewType.View;
 	readonly when = ContextKeyExpr.and(NOTEBOOK_CELL_LIST_FOCUSED, InputFocusedContext.toNegated());
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): editorService → ${editorService}`);
 		return getAccessibleOutputProvider(editorService);
 	}
 }
 
 export function getAccessibleOutputProvider(editorService: IEditorService) {
+	consoleObservableLogger.debug(`>>> Entering getAccessibleOutputProvider(editorService=${editorService})`);
 	const activePane = editorService.activeEditorPane;
 	const notebookEditor = getNotebookEditorFromEditorPane(activePane);
+	consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): activePane → ${activePane}`);
+	consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): notebookEditor → ${notebookEditor}`);
 	const notebookViewModel = notebookEditor?.getViewModel();
 	const selections = notebookViewModel?.getSelections();
+	consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): notebookViewModel → ${notebookViewModel}`);
+	consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): selections → ${selections}`);
 	const notebookDocument = notebookViewModel?.notebookDocument;
 
 	if (!selections || !notebookDocument || !notebookEditor?.textModel) {
@@ -37,8 +45,10 @@ export function getAccessibleOutputProvider(editorService: IEditorService) {
 
 	const viewCell = notebookViewModel.viewCells[selections[0].start];
 	const outputContent = getAllOutputsText(notebookDocument, viewCell);
+	consoleObservableLogger.debug(`getAccessibleOutputProvider(editorService=${editorService}): outputContent → ${outputContent}`);
 
 	if (!outputContent) {
+	consoleObservableLogger.debug(`<<< Exiting getAccessibleOutputProvider(editorService=${editorService})`);
 		return;
 	}
 

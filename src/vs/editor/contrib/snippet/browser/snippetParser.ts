@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,8 +61,10 @@ export class Scanner {
 	pos: number = 0;
 
 	text(value: string) {
+		consoleObservableLogger.debug(`>>> Entering text(value=${value})`);
 		this.value = value;
 		this.pos = 0;
+		consoleObservableLogger.debug(`text(value=${value}): this.pos → ${this.pos}`);
 	}
 
 	tokenText(token: Token): string {

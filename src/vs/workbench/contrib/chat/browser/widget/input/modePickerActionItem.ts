@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderLabelWithIcons } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { IAction } from '../../../../../../base/common/actions.js';
 import { coalesce } from '../../../../../../base/common/arrays.js';
@@ -51,10 +52,12 @@ export interface IModePickerDelegate {
 
 // TODO: there should be an icon contributed for built-in modes
 const builtinDefaultIcon = (mode: IChatMode) => {
+	consoleObservableLogger.debug(`>>> Entering builtinDefaultIcon(mode=${mode})`);
 	switch (mode.name.get().toLowerCase()) {
 		case 'ask': return Codicon.ask;
 		case 'plan': return Codicon.tasklist;
 		default: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting builtinDefaultIcon(mode=${mode})`);
 	}
 };
 
@@ -75,24 +78,32 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 		@IOpenerService openerService: IOpenerService,
 		@IWorkbenchAssignmentService assignmentService: IWorkbenchAssignmentService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService})`);
 		const assignments = observableValue<{ showOldAskMode: boolean }>('modePickerAssignments', { showOldAskMode: false });
 
+		consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): assignments → ${assignments}`);
 		// Get custom agent target dynamically (may change when switching session types)
 		const getCustomAgentTarget = () => delegate.customAgentTarget?.() ?? Target.Undefined;
 
 		// Category definitions
 		const builtInCategory = { label: localize('built-in', "Built-In"), order: 0 };
+		consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): builtInCategory → ${builtInCategory}`);
 		const customCategory = { label: localize('custom', "Custom"), order: 1 };
+		consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): customCategory → ${customCategory}`);
 		const policyDisabledCategory = { label: localize('managedByOrganization', "Managed by your organization"), order: 999, showHeader: true };
+		consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): policyDisabledCategory → ${policyDisabledCategory}`);
 
 		const agentModeDisabledViaPolicy = configurationService.inspect<boolean>(ChatConfiguration.AgentEnabled).policyValue === false;
+		consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): agentModeDisabledViaPolicy → ${agentModeDisabledViaPolicy}`);
 
 		const makeAction = (mode: IChatMode, currentMode: IChatMode): IActionWidgetDropdownAction => {
+			consoleObservableLogger.debug(`>>> Entering makeAction(mode=${mode},currentMode=${currentMode})`);
 			const isDisabledViaPolicy =
 				mode.kind === ChatModeKind.Agent &&
 				agentModeDisabledViaPolicy;
 
 			const tooltip = chatAgentService.getDefaultAgent(ChatAgentLocation.Chat, mode.kind)?.description ?? action.tooltip;
+			consoleObservableLogger.debug(`makeAction(mode=${mode},currentMode=${currentMode}): tooltip → ${tooltip}`);
 
 			// Add toolbar actions for Agent modes
 			const toolbarActions: IAction[] = [];
@@ -163,9 +174,12 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 				},
 				category: isDisabledViaPolicy ? policyDisabledCategory : builtInCategory
 			};
+			consoleObservableLogger.debug(`<<< Exiting makeAction(mode=${mode},currentMode=${currentMode})`);
 		};
 
 		const makeActionFromCustomMode = (mode: IChatMode, currentMode: IChatMode): IActionWidgetDropdownAction => {
+			consoleObservableLogger.debug(`>>> Entering makeActionFromCustomMode(mode=${mode},currentMode=${currentMode})`);
+			consoleObservableLogger.debug(`<<< Exiting makeActionFromCustomMode(mode=${mode},currentMode=${currentMode})`);
 			return {
 				...makeAction(mode, currentMode),
 				tooltip: '',
@@ -195,6 +209,7 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 			const builtInActions = customModes.builtin?.map(mode => {
 				const action = makeActionFromCustomMode(mode, currentMode);
 				action.category = builtInCategory;
+			consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): action.category → ${action.category}`);
 				return action;
 			}) ?? [];
 			// Add filtered custom modes
@@ -205,8 +220,11 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 		const actionProvider: IActionWidgetDropdownActionProvider = {
 			getActions: () => {
 				const modes = delegate.currentChatModes.get();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): modes → ${modes}`);
 				const currentMode = delegate.currentMode.get();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): currentMode → ${currentMode}`);
 				const agentMode = modes.builtin.find(mode => mode.id === ChatMode.Agent.id);
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): agentMode → ${agentMode}`);
 
 				const otherBuiltinModes = modes.builtin.filter(mode => {
 					return mode.id !== ChatMode.Agent.id && shouldShowBuiltInMode(mode, assignments.get(), agentModeDisabledViaPolicy);
@@ -230,6 +248,7 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 				customBuiltinModeActions.sort((a, b) => a.label.localeCompare(b.label));
 
 				const customModeActions = customModes.custom?.map(mode => makeActionFromCustomMode(mode, currentMode)) ?? [];
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): customModeActions → ${customModeActions}`);
 				customModeActions.sort((a, b) => a.label.localeCompare(b.label));
 
 				const orderedModes = coalesce([
@@ -238,6 +257,8 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 					...customBuiltinModeActions,
 					...customModeActions
 				]);
+				consoleObservableLogger.debug(`>>> Entering shouldShowBuiltInMode(mode=${mode},assignments=${assignments},agentModeDisabledViaPolicy=${agentModeDisabledViaPolicy})`);
+				consoleObservableLogger.debug(`<<< Exiting shouldShowBuiltInMode(mode=${mode},assignments=${assignments},agentModeDisabledViaPolicy=${agentModeDisabledViaPolicy})`);
 				return orderedModes;
 			}
 		};
@@ -245,6 +266,7 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 		const dynamicActionProvider: IActionWidgetDropdownActionProvider = {
 			getActions: () => {
 				const currentTarget = getCustomAgentTarget();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService}): currentTarget → ${currentTarget}`);
 				if (currentTarget !== Target.Undefined) {
 					return getActionsForCustomAgentTarget(currentTarget);
 				}
@@ -276,36 +298,49 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 		});
 		this._register(assignmentService.onDidRefetchAssignments(async () => {
 			assignments.set({ showOldAskMode: await assignmentService.getTreatment('chat.showOldAskMode') === 'enabled' }, undefined);
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},chatAgentService=${chatAgentService},keybindingService=${keybindingService},configurationService=${configurationService},contextKeyService=${contextKeyService},menuService=${menuService},commandService=${commandService},_productService=${_productService},telemetryService=${telemetryService},openerService=${openerService},assignmentService=${assignmentService})`);
 		}));
 	}
 
 	private getModePickerActionBarActions(): IAction[] {
+		consoleObservableLogger.debug('>>> Entering getModePickerActionBarActions()');
 		const menuActions = this.menuService.createMenu(MenuId.ChatModePicker, this.contextKeyService);
+		consoleObservableLogger.debug(`getModePickerActionBarActions(): menuActions → ${menuActions}`);
 		const menuContributions = getFlatActionBarActions(menuActions.getActions({ renderShortTitle: true }));
+		consoleObservableLogger.debug(`getModePickerActionBarActions(): menuContributions → ${menuContributions}`);
 		menuActions.dispose();
 
+		consoleObservableLogger.debug('<<< Exiting getModePickerActionBarActions()');
 		return menuContributions;
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		container.classList.add('chat-mode-picker-item');
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	protected override renderLabel(element: HTMLElement): IDisposable | null {
 		this.setAriaLabelAttributes(element);
 
 		const currentMode = this.delegate.currentMode.get();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): currentMode → ${currentMode}`);
 		const state = currentMode.label.get();
 		let icon = currentMode.icon.get();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): icon → ${icon}`);
 
 		// Every built-in mode should have an icon. // TODO: this should be provided by the mode itself
 		if (!icon && isModeConsideredBuiltIn(currentMode, this._productService)) {
+			consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 			icon = builtinDefaultIcon(currentMode);
+			consoleObservableLogger.debug(`<<< Exiting renderLabel(element=${element})`);
+			consoleObservableLogger.debug(`>>> Entering isModeConsideredBuiltIn(mode=${mode},productService=${productService})`);
 		}
 
 		const labelElements = [];
 		const collapsed = this.pickerOptions.compact.get();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): collapsed → ${collapsed}`);
 		if (icon) {
 			labelElements.push(...renderLabelWithIcons(`$(${icon.id})`));
 		}
@@ -320,6 +355,7 @@ export class ModePickerActionItem extends ChatInputPickerActionViewItem {
 
 export function isModeConsideredBuiltIn(mode: IChatMode, productService: IProductService): boolean {
 	if (mode.isBuiltin) {
+		consoleObservableLogger.debug(`>>> Entering isModeConsideredBuiltIn(mode=${mode},productService=${productService})`);
 		return true;
 	}
 	// Not built-in if not from the built-in chat extension
@@ -327,6 +363,7 @@ export function isModeConsideredBuiltIn(mode: IChatMode, productService: IProduc
 		return false;
 	}
 	const chatExtensionId = productService.defaultChatAgent?.chatExtensionId;
+	consoleObservableLogger.debug(`isModeConsideredBuiltIn(mode=${mode},productService=${productService}): chatExtensionId → ${chatExtensionId}`);
 	if (!chatExtensionId || mode.source.extensionId.value !== chatExtensionId) {
 		return false;
 	}
@@ -334,6 +371,7 @@ export function isModeConsideredBuiltIn(mode: IChatMode, productService: IProduc
 	const modeUri = mode.uri?.get();
 	if (!modeUri) {
 		// If somehow there is no URI, but it's from the built-in chat extension, consider it built-in
+	consoleObservableLogger.debug(`isModeConsideredBuiltIn(mode=${mode},productService=${productService}): modeUri → ${modeUri}`);
 		return true;
 	}
 	return !isOrganizationPromptFile(modeUri, mode.source.extensionId, productService);
@@ -342,6 +380,7 @@ export function isModeConsideredBuiltIn(mode: IChatMode, productService: IProduc
 function shouldShowBuiltInMode(mode: IChatMode, assignments: { showOldAskMode: boolean }, agentModeDisabledViaPolicy: boolean): boolean {
 	// The built-in "Edit" mode is deprecated, but still shown when agent mode is disabled via policy.
 	if (mode.id === ChatMode.Edit.id) {
+		consoleObservableLogger.debug(`>>> Entering shouldShowBuiltInMode(mode=${mode},assignments=${assignments},agentModeDisabledViaPolicy=${agentModeDisabledViaPolicy})`);
 		return agentModeDisabledViaPolicy;
 	}
 
@@ -355,5 +394,6 @@ function shouldShowBuiltInMode(mode: IChatMode, assignments: { showOldAskMode: b
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting shouldShowBuiltInMode(mode=${mode},assignments=${assignments},agentModeDisabledViaPolicy=${agentModeDisabledViaPolicy})`);
 	return true;
 }

@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,13 +17,16 @@ export interface LineChange {
 export function applyLineChanges(original: TextDocument, modified: TextDocument, diffs: LineChange[]): string {
 	const result: string[] = [];
 	let currentLine = 0;
+	logger.debug(`applyLineChanges(original=${original},modified=${modified},diffs=${diffs}): currentLine → ${currentLine}`);
 
 	for (const diff of diffs) {
+		logger.debug(`>>> Entering applyLineChanges(original=${original},modified=${modified},diffs=${diffs})`);
 		const isInsertion = diff.originalEndLineNumber === 0;
 		const isDeletion = diff.modifiedEndLineNumber === 0;
 
 		let endLine = isInsertion ? diff.originalStartLineNumber : diff.originalStartLineNumber - 1;
 		let endCharacter = 0;
+		logger.debug(`applyLineChanges(original=${original},modified=${modified},diffs=${diffs}): endCharacter → ${endCharacter}`);
 
 		// if this is a deletion at the very end of the document,then we need to account
 		// for a newline at the end of the last line which may have been deleted
@@ -37,6 +41,7 @@ export function applyLineChanges(original: TextDocument, modified: TextDocument,
 		if (!isDeletion) {
 			let fromLine = diff.modifiedStartLineNumber - 1;
 			let fromCharacter = 0;
+			logger.debug(`applyLineChanges(original=${original},modified=${modified},diffs=${diffs}): fromCharacter → ${fromCharacter}`);
 
 			// if this is an insertion at the very end of the document,
 			// then we must start the next range after the last character of the
@@ -49,6 +54,7 @@ export function applyLineChanges(original: TextDocument, modified: TextDocument,
 			result.push(modified.getText(new Range(fromLine, fromCharacter, diff.modifiedEndLineNumber, 0)));
 		}
 
+		logger.debug(`<<< Exiting applyLineChanges(original=${original},modified=${modified},diffs=${diffs})`);
 		currentLine = isInsertion ? diff.originalStartLineNumber : diff.originalEndLineNumber;
 	}
 
@@ -58,6 +64,7 @@ export function applyLineChanges(original: TextDocument, modified: TextDocument,
 }
 
 export function toLineRanges(selections: readonly Selection[], textDocument: TextDocument): Range[] {
+	logger.debug(`>>> Entering toLineRanges(selections=${selections},textDocument=${textDocument})`);
 	const lineRanges = selections.map(s => {
 		const startLine = textDocument.lineAt(s.start.line);
 		const endLine = textDocument.lineAt(s.end.line);
@@ -74,6 +81,7 @@ export function toLineRanges(selections: readonly Selection[], textDocument: Tex
 
 		const [last, ...rest] = result;
 		const intersection = l.intersection(last);
+		logger.debug(`toLineRanges(selections=${selections},textDocument=${textDocument}): intersection → ${intersection}`);
 
 		if (intersection) {
 			return [intersection, ...rest];
@@ -81,24 +89,29 @@ export function toLineRanges(selections: readonly Selection[], textDocument: Tex
 
 		if (l.start.line === last.end.line + 1) {
 			const merge = new Range(last.start, l.end);
+			logger.debug(`toLineRanges(selections=${selections},textDocument=${textDocument}): merge → ${merge}`);
 			return [merge, ...rest];
 		}
 
+	logger.debug(`toLineRanges(selections=${selections},textDocument=${textDocument}): result → ${result}`);
 		return [l, ...result];
 	}, [] as Range[]);
 
 	result.reverse();
 
+	logger.debug(`<<< Exiting toLineRanges(selections=${selections},textDocument=${textDocument})`);
 	return result;
 }
 
 export function getModifiedRange(textDocument: TextDocument, diff: LineChange): Range {
 	if (diff.modifiedEndLineNumber === 0) {
+		logger.debug(`>>> Entering getModifiedRange(textDocument=${textDocument},diff=${diff})`);
 		if (diff.modifiedStartLineNumber === 0) {
 			return new Range(textDocument.lineAt(diff.modifiedStartLineNumber).range.end, textDocument.lineAt(diff.modifiedStartLineNumber).range.start);
 		} else if (textDocument.lineCount === diff.modifiedStartLineNumber) {
 			return new Range(textDocument.lineAt(diff.modifiedStartLineNumber - 1).range.end, textDocument.lineAt(diff.modifiedStartLineNumber - 1).range.end);
 		} else {
+		logger.debug(`<<< Exiting getModifiedRange(textDocument=${textDocument},diff=${diff})`);
 			return new Range(textDocument.lineAt(diff.modifiedStartLineNumber - 1).range.end, textDocument.lineAt(diff.modifiedStartLineNumber).range.start);
 		}
 	} else {
@@ -108,9 +121,13 @@ export function getModifiedRange(textDocument: TextDocument, diff: LineChange): 
 
 export function intersectDiffWithRange(textDocument: TextDocument, diff: LineChange, range: Range): LineChange | null {
 	const modifiedRange = getModifiedRange(textDocument, diff);
+	logger.debug(`intersectDiffWithRange(textDocument=${textDocument},diff=${diff},range=${range}): modifiedRange → ${modifiedRange}`);
 	const intersection = range.intersection(modifiedRange);
+	logger.debug(`intersectDiffWithRange(textDocument=${textDocument},diff=${diff},range=${range}): intersection → ${intersection}`);
 
 	if (!intersection) {
+		logger.debug(`>>> Entering intersectDiffWithRange(textDocument=${textDocument},diff=${diff},range=${range})`);
+		logger.debug(`<<< Exiting intersectDiffWithRange(textDocument=${textDocument},diff=${diff},range=${range})`);
 		return null;
 	}
 
@@ -143,6 +160,8 @@ export function intersectDiffWithRange(textDocument: TextDocument, diff: LineCha
 }
 
 export function invertLineChange(diff: LineChange): LineChange {
+	logger.debug(`>>> Entering invertLineChange(diff=${diff})`);
+	logger.debug(`<<< Exiting invertLineChange(diff=${diff})`);
 	return {
 		modifiedStartLineNumber: diff.originalStartLineNumber,
 		modifiedEndLineNumber: diff.originalEndLineNumber,
@@ -152,6 +171,7 @@ export function invertLineChange(diff: LineChange): LineChange {
 }
 
 export function toLineChanges(diffInformation: TextEditorDiffInformation): LineChange[] {
+	logger.debug(`>>> Entering toLineChanges(diffInformation=${diffInformation})`);
 	return diffInformation.changes.map(x => {
 		let originalStartLineNumber: number;
 		let originalEndLineNumber: number;
@@ -159,6 +179,7 @@ export function toLineChanges(diffInformation: TextEditorDiffInformation): LineC
 		let modifiedEndLineNumber: number;
 
 		if (x.original.startLineNumber === x.original.endLineNumberExclusive) {
+			logger.debug(`<<< Exiting toLineChanges(diffInformation=${diffInformation})`);
 			// Insertion
 			originalStartLineNumber = x.original.startLineNumber - 1;
 			originalEndLineNumber = 0;
@@ -187,8 +208,11 @@ export function toLineChanges(diffInformation: TextEditorDiffInformation): LineC
 
 export function compareLineChanges(a: LineChange, b: LineChange): number {
 	let result = a.modifiedStartLineNumber - b.modifiedStartLineNumber;
+	logger.debug(`compareLineChanges(a=${a},b=${b}): result → ${result}`);
 
 	if (result !== 0) {
+		logger.debug(`>>> Entering compareLineChanges(a=${a},b=${b})`);
+		logger.debug(`<<< Exiting compareLineChanges(a=${a},b=${b})`);
 		return result;
 	}
 
@@ -208,22 +232,30 @@ export function compareLineChanges(a: LineChange, b: LineChange): number {
 }
 
 export function getIndexDiffInformation(textEditor: TextEditor): TextEditorDiffInformation | undefined {
+	logger.debug(`>>> Entering getIndexDiffInformation(textEditor=${textEditor})`);
 	// Diff Editor (Index)
+	logger.debug(`<<< Exiting getIndexDiffInformation(textEditor=${textEditor})`);
 	return textEditor.diffInformation?.find(diff =>
 		diff.original && isGitUri(diff.original) && fromGitUri(diff.original).ref === 'HEAD' &&
 		diff.modified && isGitUri(diff.modified) && fromGitUri(diff.modified).ref === '');
 }
 
 export function getWorkingTreeDiffInformation(textEditor: TextEditor): TextEditorDiffInformation | undefined {
+	logger.debug(`>>> Entering getWorkingTreeDiffInformation(textEditor=${textEditor})`);
 	// Working tree diff information. Diff Editor (Working Tree) -> Text Editor
+	logger.debug(`<<< Exiting getWorkingTreeDiffInformation(textEditor=${textEditor})`);
 	return getDiffInformation(textEditor, '~') ?? getDiffInformation(textEditor, '');
 }
 
 export function getWorkingTreeAndIndexDiffInformation(textEditor: TextEditor): TextEditorDiffInformation | undefined {
+	logger.debug(`>>> Entering getWorkingTreeAndIndexDiffInformation(textEditor=${textEditor})`);
+	logger.debug(`<<< Exiting getWorkingTreeAndIndexDiffInformation(textEditor=${textEditor})`);
 	return getDiffInformation(textEditor, 'HEAD');
 }
 
 function getDiffInformation(textEditor: TextEditor, ref: string): TextEditorDiffInformation | undefined {
+	logger.debug(`>>> Entering getDiffInformation(textEditor=${textEditor},ref=${ref})`);
+	logger.debug(`<<< Exiting getDiffInformation(textEditor=${textEditor},ref=${ref})`);
 	return textEditor.diffInformation?.find(diff => diff.original && isGitUri(diff.original) && fromGitUri(diff.original).ref === ref);
 }
 

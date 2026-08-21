@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,19 +81,30 @@ class ApplyChangesToParentRepoAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): logService → ${logService}`);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		const folder = activeSession?.workspace.get()?.folders[0];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folder → ${folder}`);
 		if (!activeSession || !folder?.gitRepository?.workTreeUri) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const worktreeRoot = folder.gitRepository.workTreeUri;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): worktreeRoot → ${worktreeRoot}`);
 		const repoRoot = folder.root;
 
 		const openFolderAction = toAction({
@@ -105,6 +117,7 @@ class ApplyChangesToParentRepoAction extends Action2 {
 						? 'vscode-exploration'
 						: 'vscode-insiders';
 
+				consoleObservableLogger.debug(`run(accessor=${accessor}): scheme → ${scheme}`);
 				const params = new URLSearchParams();
 				params.set('windowId', '_blank');
 				params.set('session', activeSession.resource.toString());
@@ -127,6 +140,7 @@ class ApplyChangesToParentRepoAction extends Action2 {
 				worktreeRoot.fsPath
 			);
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): worktreeBranch → ${worktreeBranch}`);
 			if (!worktreeBranch) {
 				notificationService.notify({
 					severity: Severity.Warning,
@@ -139,6 +153,7 @@ class ApplyChangesToParentRepoAction extends Action2 {
 			// This is idempotent: if already merged, git says "Already up to date."
 			// If new commits exist, they're brought in. Handles partial applies naturally.
 			const result = await commandService.executeCommand('_git.mergeBranch', repoRoot.fsPath, worktreeBranch);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 			if (!result) {
 				logService.warn('[ApplyChangesToParentRepo] No result from merge command');
 			} else {

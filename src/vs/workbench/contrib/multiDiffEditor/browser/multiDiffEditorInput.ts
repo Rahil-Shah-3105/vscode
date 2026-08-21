@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -145,9 +146,13 @@ export class MultiDiffEditorInput extends EditorInput implements ILanguageSuppor
 			// around are opened or not
 
 			async confirm() {
+				consoleObservableLogger.debug('>>> Entering confirm()');
+				consoleObservableLogger.debug('<<< Exiting confirm()');
 				return ConfirmResult.DONT_SAVE;
 			},
 			showConfirm() {
+				consoleObservableLogger.debug('>>> Entering showConfirm()');
+				consoleObservableLogger.debug('<<< Exiting showConfirm()');
 				return false;
 			}
 		};
@@ -247,6 +252,8 @@ export class MultiDiffEditorInput extends EditorInput implements ILanguageSuppor
 				modified: modified?.object.textEditorModel,
 				contextKeys: r.contextKeys,
 				get options() {
+					consoleObservableLogger.debug('>>> Entering options()');
+					consoleObservableLogger.debug('<<< Exiting options()');
 					return {
 						...getReadonlyConfiguration(modified?.object.isReadonly() ?? true),
 						...computeOptions(textResourceConfigurationService.getValue(uri)),
@@ -400,10 +407,14 @@ class FastEventDispatcher<T, TKey> {
 }
 
 function isUriDirty(onDidChangeDirty: FastEventDispatcher<ITextFileEditorModel, URI>, textFileService: ITextFileService, uri: URI) {
+	consoleObservableLogger.debug(`>>> Entering isUriDirty(onDidChangeDirty=${onDidChangeDirty},textFileService=${textFileService},uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isUriDirty(onDidChangeDirty=${onDidChangeDirty},textFileService=${textFileService},uri=${uri})`);
 	return observableFromEvent(onDidChangeDirty.filteredEvent(uri), () => textFileService.isDirty(uri));
 }
 
 function getReadonlyConfiguration(isReadonly: boolean | IMarkdownString | undefined): { readOnly: boolean; readOnlyMessage: IMarkdownString | undefined } {
+	consoleObservableLogger.debug(`>>> Entering getReadonlyConfiguration(isReadonly=${isReadonly})`);
+	consoleObservableLogger.debug(`<<< Exiting getReadonlyConfiguration(isReadonly=${isReadonly})`);
 	return {
 		readOnly: !!isReadonly,
 		readOnlyMessage: typeof isReadonly !== 'boolean' ? isReadonly : undefined
@@ -412,19 +423,24 @@ function getReadonlyConfiguration(isReadonly: boolean | IMarkdownString | undefi
 
 function computeOptions(configuration: IEditorConfiguration): IDiffEditorOptions {
 	const editorConfiguration = deepClone(configuration.editor);
+	consoleObservableLogger.debug(`computeOptions(configuration=${configuration}): editorConfiguration → ${editorConfiguration}`);
 
 	// Handle diff editor specially by merging in diffEditor configuration
 	if (isObject(configuration.diffEditor)) {
+		consoleObservableLogger.debug(`>>> Entering computeOptions(configuration=${configuration})`);
 		const diffEditorConfiguration: IDiffEditorOptions = deepClone(configuration.diffEditor);
 
 		// User settings defines `diffEditor.codeLens`, but here we rename that to `diffEditor.diffCodeLens` to avoid collisions with `editor.codeLens`.
 		diffEditorConfiguration.diffCodeLens = diffEditorConfiguration.codeLens;
+		consoleObservableLogger.debug(`computeOptions(configuration=${configuration}): diffEditorConfiguration.diffCodeLens → ${diffEditorConfiguration.diffCodeLens}`);
 		delete diffEditorConfiguration.codeLens;
 
 		// User settings defines `diffEditor.wordWrap`, but here we rename that to `diffEditor.diffWordWrap` to avoid collisions with `editor.wordWrap`.
 		diffEditorConfiguration.diffWordWrap = <'off' | 'on' | 'inherit' | undefined>diffEditorConfiguration.wordWrap;
+		consoleObservableLogger.debug(`computeOptions(configuration=${configuration}): diffEditorConfiguration.diffWordWrap → ${diffEditorConfiguration.diffWordWrap}`);
 		delete diffEditorConfiguration.wordWrap;
 
+		consoleObservableLogger.debug(`<<< Exiting computeOptions(configuration=${configuration})`);
 		Object.assign(editorConfiguration, diffEditorConfiguration);
 	}
 	return editorConfiguration;

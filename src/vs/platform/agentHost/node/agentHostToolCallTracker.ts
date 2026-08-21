@@ -10,6 +10,7 @@ import type { IAgentHostClientTelemetryContext } from '../common/agentHostTeleme
 import type { SessionToolAuthenticationRequest, SessionToolClientExecutionRequest, SessionToolConfirmationRequest } from '../common/state/protocol/state.js';
 import { ToolCallContributorKind, type ToolCallContributor, type ToolCallResult } from '../common/state/sessionState.js';
 import type { AgentHostModelTelemetryKind, AgentHostTelemetryReporter, IAgentHostToolInvokedReport } from './agentHostTelemetryReporter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type ToolInvokedResult = 'success' | 'error' | 'userCancelled';
 
@@ -25,6 +26,8 @@ type ToolCallBlockerRequest = SessionToolConfirmationRequest | SessionToolClient
  */
 export function deriveToolInvokedResult(result: ToolCallResult): ToolInvokedResult {
 	if (result.success) {
+		consoleObservableLogger.debug(`>>> Entering deriveToolInvokedResult(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting deriveToolInvokedResult(result=${result})`);
 		return 'success';
 	}
 	const code = result.error?.code;
@@ -41,6 +44,8 @@ export function deriveToolInvokedResult(result: ToolCallResult): ToolInvokedResu
  */
 export function toolSourceKindFromContributor(contributor: ToolCallContributor | undefined): string {
 	if (!contributor) {
+		consoleObservableLogger.debug(`>>> Entering toolSourceKindFromContributor(contributor=${contributor})`);
+		consoleObservableLogger.debug(`<<< Exiting toolSourceKindFromContributor(contributor=${contributor})`);
 		return 'agentHost';
 	}
 	// Widen to `string` so an unrecognized kind from a newer protocol version
@@ -64,6 +69,8 @@ export function toolSourceKindFromContributor(contributor: ToolCallContributor |
  */
 export function canRefineContributor(current: ToolCallContributor | undefined, next: ToolCallContributor): boolean {
 	if (current?.kind === ToolCallContributorKind.Client) {
+		consoleObservableLogger.debug(`>>> Entering canRefineContributor(current=${current},next=${next})`);
+	consoleObservableLogger.debug(`<<< Exiting canRefineContributor(current=${current},next=${next})`);
 		return next.kind === ToolCallContributorKind.Client && next.clientId === current.clientId;
 	}
 	return next.kind !== ToolCallContributorKind.Client;
@@ -120,6 +127,7 @@ export class AgentHostToolCallTracker extends Disposable {
 	}
 
 	toolCallStarted(provider: string, session: string, turnId: string, toolCallId: string, toolName: string, contributor: ToolCallContributor | undefined, model: string | undefined, modelTelemetryKind: AgentHostModelTelemetryKind | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering toolCallStarted(provider=${provider},session=${session},turnId=${turnId},toolCallId=${toolCallId},toolName=${toolName},contributor=${contributor},model=${model},modelTelemetryKind=${modelTelemetryKind})`);
 		const resolvedModel = this._turnModels.get(this._turnKey(session, turnId));
 		this._toolCalls.set(this._key(session, toolCallId), {
 			lifecycleStopWatch: StopWatch.create(true),
@@ -134,19 +142,24 @@ export class AgentHostToolCallTracker extends Disposable {
 			modelResolvedFromUsage: resolvedModel !== undefined,
 			clientContext: this._getClientContext(session, turnId),
 		});
+		consoleObservableLogger.debug(`<<< Exiting toolCallStarted(provider=${provider},session=${session},turnId=${turnId},toolCallId=${toolCallId},toolName=${toolName},contributor=${contributor},model=${model},modelTelemetryKind=${modelTelemetryKind})`);
 	}
 
 	updateTurnModel(session: string, turnId: string, model: string, modelTelemetryKind: AgentHostModelTelemetryKind): void {
 		const turnKey = this._turnKey(session, turnId);
+		consoleObservableLogger.debug(`updateTurnModel(session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind}): turnKey → ${turnKey}`);
 		this._turnModels.set(turnKey, { model, modelTelemetryKind });
 		for (const timing of this._toolCalls.values()) {
+			consoleObservableLogger.debug(`>>> Entering updateTurnModel(session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind})`);
 			if (timing.session === session && timing.turnId === turnId) {
 				timing.model = model;
 				timing.modelTelemetryKind = modelTelemetryKind;
 				timing.modelResolvedFromUsage = true;
+			consoleObservableLogger.debug(`<<< Exiting updateTurnModel(session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind})`);
 			}
 		}
 		const pending = this._pendingToolReports.get(turnKey);
+		consoleObservableLogger.debug(`updateTurnModel(session=${session},turnId=${turnId},model=${model},modelTelemetryKind=${modelTelemetryKind}): pending → ${pending}`);
 		if (pending) {
 			this._pendingToolReports.delete(turnKey);
 			for (const report of pending) {
@@ -157,7 +170,10 @@ export class AgentHostToolCallTracker extends Disposable {
 
 	toolCallMetadataUpdated(session: string, toolCallId: string, contributor: ToolCallContributor | undefined): void {
 		const timing = this._toolCalls.get(this._key(session, toolCallId));
+		consoleObservableLogger.debug(`toolCallMetadataUpdated(session=${session},toolCallId=${toolCallId},contributor=${contributor}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering toolCallMetadataUpdated(session=${session},toolCallId=${toolCallId},contributor=${contributor})`);
+			consoleObservableLogger.debug(`<<< Exiting toolCallMetadataUpdated(session=${session},toolCallId=${toolCallId},contributor=${contributor})`);
 			return;
 		}
 		if (contributor && canRefineContributor(timing.contributor, contributor)) {
@@ -168,24 +184,34 @@ export class AgentHostToolCallTracker extends Disposable {
 
 	toolCallExecutionStarted(session: string, toolCallId: string): void {
 		const timing = this._toolCalls.get(this._key(session, toolCallId));
+		consoleObservableLogger.debug(`toolCallExecutionStarted(session=${session},toolCallId=${toolCallId}): timing → ${timing}`);
 		if (timing && !timing.invocationStopWatch) {
+			consoleObservableLogger.debug(`>>> Entering toolCallExecutionStarted(session=${session},toolCallId=${toolCallId})`);
 			timing.invocationStopWatch = StopWatch.create(true);
+			consoleObservableLogger.debug(`<<< Exiting toolCallExecutionStarted(session=${session},toolCallId=${toolCallId})`);
 		}
 	}
 
 	toolCallCompleted(session: string, toolCallId: string, result: ToolCallResult): void {
 		const key = this._key(session, toolCallId);
+		consoleObservableLogger.warn(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): key → ${key}`);
 		const timing = this._toolCalls.get(key);
+		consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): timing → ${timing}`);
 		if (!timing) {
+			consoleObservableLogger.debug(`>>> Entering toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result})`);
 			// No matching start: either the start was never observed, or this is
 			// a duplicate completion (the entry was already consumed). Either
 			// way, do not emit so volume stays accurate.
+			consoleObservableLogger.debug(`<<< Exiting toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result})`);
 			return;
 		}
 		this._toolCalls.delete(key);
 		const resultBucket = deriveToolInvokedResult(result);
+		consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): resultBucket → ${resultBucket}`);
 		const totalTimeMs = timing.lifecycleStopWatch.elapsed();
+		consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): totalTimeMs → ${totalTimeMs}`);
 		const resultSizeInCharacters = JSON.stringify(result).length;
+		consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): resultSizeInCharacters → ${resultSizeInCharacters}`);
 
 		const report: IAgentHostToolInvokedReport = {
 			clientContext: timing.clientContext,
@@ -205,11 +231,14 @@ export class AgentHostToolCallTracker extends Disposable {
 			this._reporter.toolInvoked(report);
 		} else {
 			const turnKey = this._turnKey(timing.session, timing.turnId);
+			consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): turnKey → ${turnKey}`);
 			const pending = this._pendingToolReports.get(turnKey) ?? [];
+			consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): pending → ${pending}`);
 			pending.push(report);
 			this._pendingToolReports.set(turnKey, pending);
 		}
 		const stalled = this._stalledToolCalls.get(key);
+		consoleObservableLogger.debug(`toolCallCompleted(session=${session},toolCallId=${toolCallId},result=${result}): stalled → ${stalled}`);
 		if (stalled) {
 			this._stalledToolCalls.delete(key);
 			this._reporter.stalledToolCallCompleted({
@@ -228,15 +257,22 @@ export class AgentHostToolCallTracker extends Disposable {
 
 	toolCallBlocked(provider: string, session: string, request: ToolCallBlockerRequest): void {
 		const key = this._key(session, request.id);
+		consoleObservableLogger.warn(`toolCallBlocked(provider=${provider},session=${session},request=${request}): key → ${key}`);
 		const toolCallKey = this._key(session, request.toolCall.toolCallId);
+		consoleObservableLogger.debug(`toolCallBlocked(provider=${provider},session=${session},request=${request}): toolCallKey → ${toolCallKey}`);
 		if (this._toolCallStallTimers.has(key) || this._stalledToolCalls.has(toolCallKey)) {
+			consoleObservableLogger.debug(`>>> Entering toolCallBlocked(provider=${provider},session=${session},request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting toolCallBlocked(provider=${provider},session=${session},request=${request})`);
 			return;
 		}
 
 		const stopWatch = StopWatch.create(true);
+		consoleObservableLogger.debug(`toolCallBlocked(provider=${provider},session=${session},request=${request}): stopWatch → ${stopWatch}`);
 		this._toolCallStallTimers.set(key, disposableTimeout(() => {
 			const stalledTimeMs = stopWatch.elapsed();
+			consoleObservableLogger.debug(`toolCallBlocked(provider=${provider},session=${session},request=${request}): stalledTimeMs → ${stalledTimeMs}`);
 			const clientContext = this._toolCalls.get(toolCallKey)?.clientContext;
+			consoleObservableLogger.debug(`toolCallBlocked(provider=${provider},session=${session},request=${request}): clientContext → ${clientContext}`);
 			this._stalledToolCalls.set(toolCallKey, { blockerKind: request.kind, completionStopWatch: StopWatch.create(true) });
 			this._reporter.toolCallStalled({
 				clientContext,
@@ -251,7 +287,9 @@ export class AgentHostToolCallTracker extends Disposable {
 	}
 
 	toolCallUnblocked(session: string, requestId: string): void {
+		consoleObservableLogger.debug(`>>> Entering toolCallUnblocked(session=${session},requestId=${requestId})`);
 		this._toolCallStallTimers.deleteAndDispose(this._key(session, requestId));
+		consoleObservableLogger.debug(`<<< Exiting toolCallUnblocked(session=${session},requestId=${requestId})`);
 	}
 
 	/**
@@ -262,11 +300,13 @@ export class AgentHostToolCallTracker extends Disposable {
 	clearSession(session: string): void {
 		const prefix = `${session}\0`;
 		for (const [key, reports] of this._pendingToolReports) {
+			consoleObservableLogger.debug(`>>> Entering clearSession(session=${session})`);
 			if (key.startsWith(prefix)) {
 				this._pendingToolReports.delete(key);
 				for (const report of reports) {
 					this._reporter.toolInvoked(report);
 				}
+			consoleObservableLogger.debug(`<<< Exiting clearSession(session=${session})`);
 			}
 		}
 		for (const key of this._toolCalls.keys()) {
@@ -292,18 +332,24 @@ export class AgentHostToolCallTracker extends Disposable {
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._toolCalls.clear();
 		this._turnModels.clear();
 		this._pendingToolReports.clear();
 		this._toolCallStallTimers.clearAndDisposeAll();
 		this._stalledToolCalls.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private _key(session: string, toolCallId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _key(session=${session},toolCallId=${toolCallId})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(session=${session},toolCallId=${toolCallId})`);
 		return `${session}\0${toolCallId}`;
 	}
 
 	private _turnKey(session: string, turnId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _turnKey(session=${session},turnId=${turnId})`);
+		consoleObservableLogger.debug(`<<< Exiting _turnKey(session=${session},turnId=${turnId})`);
 		return `${session}\0${turnId}`;
 	}
 }

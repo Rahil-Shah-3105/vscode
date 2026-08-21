@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,8 @@ const HIT_TEST_EXCLUDED_CLASSES = [
 ];
 
 function isExcludedFromOverlayHitTest(element: Element): boolean {
+	consoleObservableLogger.debug(`>>> Entering isExcludedFromOverlayHitTest(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isExcludedFromOverlayHitTest(element=${element})`);
 	return HIT_TEST_EXCLUDED_CLASSES.some(className => element.classList.contains(className));
 }
 
@@ -129,6 +132,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 		// Setup structural observer to watch for element additions/removals
 		this._structuralObserver = new targetWindow.MutationObserver((mutations) => {
 			let didRemove = false;
+			consoleObservableLogger.debug(`constructor(targetWindow=${targetWindow}): didRemove → ${didRemove}`);
 			for (const mutation of mutations) {
 				for (const node of mutation.removedNodes) {
 					// Clean up element observers
@@ -148,6 +152,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 					if (hostElement.shadowRoot) {
 						const shadowRoot = hostElement.shadowRoot;
 						const observer = this._shadowRootObservers.get(shadowRoot);
+						consoleObservableLogger.debug(`constructor(targetWindow=${targetWindow}): observer → ${observer}`);
 						if (observer) {
 							observer.disconnect();
 							this._shadowRootObservers.delete(shadowRoot);
@@ -164,8 +169,10 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 	private *overlays(): Iterable<{ element: HTMLElement; type: BrowserOverlayType }> {
 		// Yield overlays from main document live collections
 		for (const entry of this._overlayCollections.values()) {
+			consoleObservableLogger.debug('>>> Entering overlays()');
 			for (const element of entry.collection) {
 				yield { element: element as HTMLElement, type: entry.type };
+			consoleObservableLogger.debug('<<< Exiting overlays()');
 			}
 		}
 
@@ -174,6 +181,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 			const shadowRoot = hostElement.shadowRoot;
 			if (shadowRoot) {
 				let cache = this._shadowRootOverlayCache.get(shadowRoot);
+				consoleObservableLogger.debug(`overlays(): cache → ${cache}`);
 				if (!cache) {
 					// Rebuild cache
 					cache = [];
@@ -181,6 +189,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 						// We need to query shadow roots for overlay detection, using querySelectorAll is intentional here
 						// eslint-disable-next-line no-restricted-syntax
 						const elements = shadowRoot.querySelectorAll(`.${overlayDefinition.className}`);
+						consoleObservableLogger.debug(`overlays(): elements → ${elements}`);
 						for (const element of elements) {
 							cache.push({ element: element as HTMLElement, type: overlayDefinition.type });
 						}
@@ -196,6 +205,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 	private updateTrackedElements(shouldEmit = false): void {
 		// Track shadow roots using live collection
 		for (const host of this._shadowRootHostCollection) {
+			consoleObservableLogger.debug(`>>> Entering updateTrackedElements(shouldEmit=${shouldEmit})`);
 			const hostElement = host as HTMLElement;
 			const shadowRoot = hostElement.shadowRoot;
 			if (shadowRoot && !this._shadowRootObservers.has(shadowRoot)) {
@@ -213,6 +223,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 
 				this._shadowRootObservers.set(shadowRoot, observer);
 				shouldEmit = true;
+			consoleObservableLogger.debug(`<<< Exiting updateTrackedElements(shouldEmit=${shouldEmit})`);
 			}
 		}
 
@@ -230,6 +241,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 					this._onDidChangeOverlayState.fire();
 				});
 
+				consoleObservableLogger.debug(`updateTrackedElements(shouldEmit=${shouldEmit}): observer → ${observer}`);
 				// Store the observer in the WeakMap
 				this._elementObservers.set(overlay.element, observer);
 
@@ -245,6 +257,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 			}
 		}
 
+		consoleObservableLogger.debug(`updateTrackedElements(shouldEmit=${shouldEmit}): shouldEmit → ${shouldEmit}`);
 		if (shouldEmit) {
 			this._onDidChangeOverlayState.fire();
 		}
@@ -252,11 +265,14 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 
 	private getRect(element: HTMLElement): IDomNodePagePosition {
 		if (!this._overlayRectangles.has(element)) {
+			consoleObservableLogger.debug(`>>> Entering getRect(element=${element})`);
 			const rect = getDomNodePagePosition(element);
 			// If the observer is not connected (no listeners), do not cache rectangles as we won't know when they change.
 			if (!this._observerIsConnected) {
+				consoleObservableLogger.debug(`getRect(element=${element}): rect → ${rect}`);
 				return rect;
 			}
+			consoleObservableLogger.debug(`<<< Exiting getRect(element=${element})`);
 			this._overlayRectangles.set(element, rect);
 		}
 		return this._overlayRectangles.get(element)!;
@@ -264,31 +280,37 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 
 	getOverlappingOverlays(element: HTMLElement): IBrowserOverlayInfo[] {
 		const elementRect = getDomNodePagePosition(element);
+		consoleObservableLogger.debug(`getOverlappingOverlays(element=${element}): elementRect → ${elementRect}`);
 		const overlappingOverlays: IBrowserOverlayInfo[] = [];
 
 		const overlays = Array.from(this.overlays());
 
 		// Check against all precomputed overlay rectangles
 		for (const overlay of overlays) {
+			consoleObservableLogger.debug(`>>> Entering getOverlappingOverlays(element=${element})`);
 			// Skip overlays that are ancestors of the target element,
 			// e.g., the modal editor backdrop when the browser is inside the modal
 			if (overlay.element.contains(element)) {
 				continue;
 			}
 			const overlayRect = this.getRect(overlay.element);
+			consoleObservableLogger.debug(`getOverlappingOverlays(element=${element}): overlayRect → ${overlayRect}`);
 			const overlapCenter = getOverlappingRectangleCenterPoint(elementRect, overlayRect);
+			consoleObservableLogger.debug(`getOverlappingOverlays(element=${element}): overlapCenter → ${overlapCenter}`);
 			if (overlapCenter) {
 				const clientX = overlapCenter.x - this.targetWindow.scrollX;
 				const clientY = overlapCenter.y - this.targetWindow.scrollY;
 				// Only report this overlay if it's the one actually painted at
 				// the sample point (a z-index check via hit-testing).
 				const elementAtPoint = this.getTopmostElementAt(clientX, clientY);
+				consoleObservableLogger.debug(`getOverlappingOverlays(element=${element}): elementAtPoint → ${elementAtPoint}`);
 				if (elementAtPoint && overlay.element.contains(elementAtPoint)) {
 					overlappingOverlays.push({
 						type: overlay.type,
 						rect: overlayRect
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting getOverlappingOverlays(element=${element})`);
 			}
 		}
 
@@ -297,12 +319,16 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 
 	private getTopmostElementAt(clientX: number, clientY: number): Element | null {
 		const topmostAt = (root: DocumentOrShadowRoot): Element | null => {
+			consoleObservableLogger.debug(`>>> Entering getTopmostElementAt(clientX=${clientX},clientY=${clientY})`);
 			// Fast path: `elementFromPoint` returns only the single topmost hit and
 			// avoids the array allocation of `elementsFromPoint`. This runs on every
 			// overlay state change, which can fire frequently, so favor it whenever the
 			// topmost hit is a real element we care about.
+			consoleObservableLogger.debug(`>>> Entering topmostAt(root=${root})`);
 			const elementAtPoint = root.elementFromPoint(clientX, clientY);
 			if (elementAtPoint && !isExcludedFromOverlayHitTest(elementAtPoint)) {
+				consoleObservableLogger.debug(`topmostAt(root=${root}): elementAtPoint → ${elementAtPoint}`);
+			consoleObservableLogger.debug(`<<< Exiting topmostAt(root=${root})`);
 				return elementAtPoint;
 			}
 			// Slow path: the topmost hit is an excluded overlay (or there was no hit).
@@ -313,6 +339,7 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 		};
 
 		const elementAtPoint = topmostAt(this.targetWindow.document);
+		consoleObservableLogger.debug(`getTopmostElementAt(clientX=${clientX},clientY=${clientY}): elementAtPoint → ${elementAtPoint}`);
 		// Neither `elementFromPoint` nor `elementsFromPoint` pierces shadow DOM, so when
 		// the topmost element hosts a shadow root, re-run the hit-test inside it to find
 		// the overlay rendered within (e.g. context views that use shadow DOM).
@@ -325,14 +352,18 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 	private stopTrackingElements(): void {
 		// Disconnect all element observers
 		for (const overlay of this.overlays()) {
+			consoleObservableLogger.debug('>>> Entering stopTrackingElements()');
 			const observer = this._elementObservers.get(overlay.element);
 			observer?.disconnect();
+			consoleObservableLogger.debug(`stopTrackingElements(): observer → ${observer}`);
 		}
 
 		// Disconnect all shadow root observers
 		for (const hostElement of this._shadowRootHostCollection) {
 			const shadowRoot = (hostElement as HTMLElement).shadowRoot;
+			consoleObservableLogger.debug(`stopTrackingElements(): shadowRoot → ${shadowRoot}`);
 			const shadowObserver = this._shadowRootObservers.get(shadowRoot!);
+			consoleObservableLogger.debug(`stopTrackingElements(): shadowObserver → ${shadowObserver}`);
 			shadowObserver?.disconnect();
 		}
 
@@ -343,21 +374,29 @@ export class BrowserOverlayManager extends Disposable implements IBrowserOverlay
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._observerIsConnected = false;
 		this._structuralObserver.disconnect();
 		this.stopTrackingElements();
+		consoleObservableLogger.debug(`dispose(): this._observerIsConnected → ${this._observerIsConnected}`);
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function getOverlappingRectangleCenterPoint(rect1: IDomNodePagePosition, rect2: IDomNodePagePosition): { x: number; y: number } | null {
 	const overlapLeft = Math.max(rect1.left, rect2.left);
+	consoleObservableLogger.debug(`getOverlappingRectangleCenterPoint(rect1=${rect1},rect2=${rect2}): overlapLeft → ${overlapLeft}`);
 	const overlapRight = Math.min(rect1.left + rect1.width, rect2.left + rect2.width);
+	consoleObservableLogger.debug(`getOverlappingRectangleCenterPoint(rect1=${rect1},rect2=${rect2}): overlapRight → ${overlapRight}`);
 	const overlapTop = Math.max(rect1.top, rect2.top);
+	consoleObservableLogger.debug(`getOverlappingRectangleCenterPoint(rect1=${rect1},rect2=${rect2}): overlapTop → ${overlapTop}`);
 	const overlapBottom = Math.min(rect1.top + rect1.height, rect2.top + rect2.height);
+	consoleObservableLogger.debug(`getOverlappingRectangleCenterPoint(rect1=${rect1},rect2=${rect2}): overlapBottom → ${overlapBottom}`);
 
 	if (overlapRight > overlapLeft && overlapBottom > overlapTop) {
+		consoleObservableLogger.debug(`>>> Entering getOverlappingRectangleCenterPoint(rect1=${rect1},rect2=${rect2})`);
 		return {
 			x: (overlapLeft + overlapRight) / 2,
 			y: (overlapTop + overlapBottom) / 2

@@ -18,6 +18,7 @@ import { IAgentHostStorageService } from './agentHostStorageService.js';
 import { getEffectiveWorkingDirectories } from './agentConfigurationService.js';
 import { AgentHostStateManager, IAgentHostStateManager } from './agentHostStateManager.js';
 import type { IAgentHostWorktreeIsolation } from './shared/worktreeIsolation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const STORAGE_KEY = 'customizationEnablement';
 const LRU_STORAGE_KEY = 'customizationEnablementLru';
@@ -111,6 +112,8 @@ export interface IAgentHostCustomizationEnablementService {
  */
 export function getCustomizationEnablementKey(target: ICustomizationEnablementTarget, kind: CustomizationEnablementKind): string {
 	if (kind === CustomizationEnablementKind.Session) {
+		consoleObservableLogger.debug(`>>> Entering getCustomizationEnablementKey(target=${target},kind=${kind})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomizationEnablementKey(target=${target},kind=${kind})`);
 		return target.id;
 	}
 
@@ -127,6 +130,8 @@ export function getCustomizationEnablementKey(target: ICustomizationEnablementTa
 }
 
 export function targetForUnownedMcpServer(name: string): ICustomizationEnablementTarget {
+	consoleObservableLogger.debug(`>>> Entering targetForUnownedMcpServer(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting targetForUnownedMcpServer(name=${name})`);
 	return {
 		id: `mcpServers#${name}`,
 		type: CustomizationType.McpServer,
@@ -180,10 +185,12 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 				? parseRequiredSessionUriFromChatUri(envelope.channel)
 				: this._sessionState.getSessionSummary(envelope.channel) ? envelope.channel : undefined;
 			if (session !== undefined) {
+				consoleObservableLogger.debug(`constructor(_storageService=${_storageService},_sessionDataService=${_sessionDataService},_sessionState=${_sessionState},_logService=${_logService}): session → ${session}`);
 				this._sessionsById.set(AgentSession.id(session), session);
 				void this.initializeSession(session);
 				if (envelope.action.type === ActionType.SessionWorkingDirectorySet || envelope.action.type === ActionType.SessionWorkingDirectoryRemoved) {
 					const affectedSessions = this._applyPendingReplacements(session);
+					consoleObservableLogger.debug(`constructor(_storageService=${_storageService},_sessionDataService=${_sessionDataService},_sessionState=${_sessionState},_logService=${_logService}): affectedSessions → ${affectedSessions}`);
 					affectedSessions.add(session);
 					this._notifyDecisionChanged(affectedSessions);
 				}
@@ -195,9 +202,12 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	setWorktreeIsolation(worktree: IAgentHostWorktreeIsolation): void {
 		this._worktree = worktree;
 		const onDidChangeWorkingDirectoryPending = worktree.onDidChangeWorkingDirectoryPending;
+		consoleObservableLogger.debug(`>>> Entering setWorktreeIsolation(worktree=${worktree})`);
 		this._worktreePendingListener.value = onDidChangeWorkingDirectoryPending?.(sessionId => {
 			const session = this._sessionsById.get(sessionId);
 			if (session === undefined) {
+				consoleObservableLogger.debug(`setWorktreeIsolation(worktree=${worktree}): session → ${session}`);
+				consoleObservableLogger.debug(`setWorktreeIsolation(worktree=${worktree}): this._worktree → ${this._worktree}`);
 				// A worktree can become pending before this service initializes its
 				// session. It cannot have produced a resolution yet; initialization
 				// reads the current pending state, and any later clear is observed.
@@ -205,29 +215,38 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 			}
 			this._notifyDecisionChanged([session]);
 		});
+		consoleObservableLogger.debug(`<<< Exiting setWorktreeIsolation(worktree=${worktree})`);
 	}
 
 	async initializeSession(session: string): Promise<void> {
 		const existing = this._sessionLoads.get(session);
+		consoleObservableLogger.debug(`initializeSession(session=${session}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering initializeSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting initializeSession(session=${session})`);
 			return existing;
 		}
 
 		this._sessionsById.set(AgentSession.id(session), session);
 		const load = this._loadSessionEnablement(session);
+		consoleObservableLogger.debug(`initializeSession(session=${session}): load → ${load}`);
 		this._sessionLoads.set(session, load);
 		return load;
 	}
 
 	getWorkingDirectoryState(session: string): WorkingDirectoryState {
 		const summary = this._sessionState.getSessionSummary(session);
+		consoleObservableLogger.debug(`getWorkingDirectoryState(session=${session}): summary → ${summary}`);
 		if (readSessionWorkspaceless(summary?._meta)) {
+			consoleObservableLogger.debug(`>>> Entering getWorkingDirectoryState(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting getWorkingDirectoryState(session=${session})`);
 			return { kind: 'workspaceless' };
 		}
 		if (this._worktree?.isWorkingDirectoryPending(AgentSession.id(session))) {
 			return { kind: 'pending' };
 		}
 		const directory = getEffectiveWorkingDirectories(this._sessionState, session)?.[0];
+		consoleObservableLogger.debug(`getWorkingDirectoryState(session=${session}): directory → ${directory}`);
 		if (directory === undefined) {
 			return { kind: 'pending' };
 		}
@@ -236,23 +255,30 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	resolve(session: string, target: ICustomizationEnablementTarget): CustomizationEnablementResolution {
 		const sessionEnablement = this._sessionEnablement.get(session);
+		consoleObservableLogger.debug(`resolve(session=${session},target=${target}): sessionEnablement → ${sessionEnablement}`);
 		if (sessionEnablement === undefined) {
+			consoleObservableLogger.debug(`>>> Entering resolve(session=${session},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting resolve(session=${session},target=${target})`);
 			return { kind: 'pending', reason: 'session' };
 		}
 
 		const workingDirectory = this.getWorkingDirectoryState(session);
+		consoleObservableLogger.debug(`resolve(session=${session},target=${target}): workingDirectory → ${workingDirectory}`);
 		if (workingDirectory.kind === 'pending') {
 			return { kind: 'pending', reason: 'workingDirectory' };
 		}
 
 		const persistentKey = this._persistentKey(target);
+		consoleObservableLogger.debug(`resolve(session=${session},target=${target}): persistentKey → ${persistentKey}`);
 		const decisions: CustomizationEnablement[] = [];
 		const sessionDecision = sessionEnablement.get(this._sessionKey(target));
+		consoleObservableLogger.debug(`resolve(session=${session},target=${target}): sessionDecision → ${sessionDecision}`);
 		if (sessionDecision !== undefined) {
 			decisions.push({ kind: CustomizationEnablementKind.Session, enabled: sessionDecision });
 		}
 		if (workingDirectory.kind === 'directory') {
 			const workspaceDecision = this._persistent.workingDirectories?.[workingDirectory.uri.toString()]?.[persistentKey];
+			consoleObservableLogger.debug(`resolve(session=${session},target=${target}): workspaceDecision → ${workspaceDecision}`);
 			if (workspaceDecision !== undefined) {
 				decisions.push({ kind: CustomizationEnablementKind.Workspace, uri: workingDirectory.uri.toString(), enabled: workspaceDecision });
 			}
@@ -278,7 +304,10 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	applyClientGlobalEnablement(session: string, target: ICustomizationEnablementTarget, enablement: readonly CustomizationEnablement[]): CustomizationEnablementResolution {
 		const global = enablement.find(entry => entry.kind === CustomizationEnablementKind.Global);
+		consoleObservableLogger.debug(`applyClientGlobalEnablement(session=${session},target=${target},enablement=${enablement}): global → ${global}`);
 		if (global === undefined) {
+			consoleObservableLogger.debug(`>>> Entering applyClientGlobalEnablement(session=${session},target=${target},enablement=${enablement})`);
+			consoleObservableLogger.debug(`<<< Exiting applyClientGlobalEnablement(session=${session},target=${target},enablement=${enablement})`);
 			throw new Error(`Client customization ${target.source.toString()} is missing its required global enablement entry`);
 		}
 
@@ -290,22 +319,32 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	}
 
 	setEnablement(session: string, target: ICustomizationEnablementTarget, kind: CustomizationEnablementKind, enabled: boolean): CustomizationEnablementResolution {
+		consoleObservableLogger.debug(`>>> Entering setEnablement(session=${session},target=${target},kind=${kind},enabled=${enabled})`);
 		const before = this._captureDecisionSnapshot(session, target);
+		consoleObservableLogger.debug(`setEnablement(session=${session},target=${target},kind=${kind},enabled=${enabled}): before → ${before}`);
 		const resolution = this._replaceEnablement(session, target, { replacementKind: 'scoped', scope: kind, enabled });
+		consoleObservableLogger.debug(`setEnablement(session=${session},target=${target},kind=${kind},enabled=${enabled}): resolution → ${resolution}`);
 		this._notifyDecisionChanged(this._getAffectedSessions(session, target, before));
+		consoleObservableLogger.debug(`<<< Exiting setEnablement(session=${session},target=${target},kind=${kind},enabled=${enabled})`);
 		return resolution;
 	}
 
 	replaceEnablement(session: string, target: ICustomizationEnablementTarget, enablement: readonly CustomizationEnablement[]): CustomizationEnablementResolution {
+		consoleObservableLogger.debug(`>>> Entering replaceEnablement(session=${session},target=${target},enablement=${enablement})`);
 		const before = this._captureDecisionSnapshot(session, target);
+		consoleObservableLogger.debug(`replaceEnablement(session=${session},target=${target},enablement=${enablement}): before → ${before}`);
 		const resolution = this._replaceEnablement(session, target, { replacementKind: 'full', enablement });
+		consoleObservableLogger.debug(`replaceEnablement(session=${session},target=${target},enablement=${enablement}): resolution → ${resolution}`);
 		this._notifyDecisionChanged(this._getAffectedSessions(session, target, before));
+		consoleObservableLogger.debug(`<<< Exiting replaceEnablement(session=${session},target=${target},enablement=${enablement})`);
 		return resolution;
 	}
 
 	private _replaceEnablement(session: string, target: ICustomizationEnablementTarget, replacement: EnablementReplacement): CustomizationEnablementResolution {
 		const resolution = this.resolve(session, target);
+		consoleObservableLogger.debug(`_replaceEnablement(session=${session},target=${target},replacement=${replacement}): resolution → ${resolution}`);
 		if (resolution.kind === 'pending') {
+			consoleObservableLogger.debug(`>>> Entering _replaceEnablement(session=${session},target=${target},replacement=${replacement})`);
 			if (replacement.replacementKind === 'full') {
 				this._setGlobal(session, target, this._getGlobalReplacement(replacement.enablement));
 				this._queueReplacement(session, target, replacement);
@@ -317,33 +356,41 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 			} else {
 				this._queueReplacement(session, target, replacement);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _replaceEnablement(session=${session},target=${target},replacement=${replacement})`);
 			return resolution;
 		}
 
 		const enablement = this._replacementEnablement(resolution.enablement, resolution.workingDirectory, replacement);
 		this._applyReplacement(session, target, enablement, resolution.workingDirectory);
+		consoleObservableLogger.debug(`_replaceEnablement(session=${session},target=${target},replacement=${replacement}): enablement → ${enablement}`);
 		return this.resolve(session, target);
 	}
 
 	private _applyPendingReplacements(session: string): Set<string> {
 		const affectedSessions = new Set<string>();
+		consoleObservableLogger.debug(`_applyPendingReplacements(session=${session}): affectedSessions → ${affectedSessions}`);
 		for (const [key, replacement] of this._pendingReplacements) {
+			consoleObservableLogger.debug(`>>> Entering _applyPendingReplacements(session=${session})`);
 			if (!key.startsWith(`${session}\u0000`)) {
 				continue;
 			}
 			const resolution = this.resolve(session, replacement.target);
+			consoleObservableLogger.debug(`_applyPendingReplacements(session=${session}): resolution → ${resolution}`);
 			if (resolution.kind === 'pending') {
 				continue;
 			}
 			let enablement = replacement.enablement ?? resolution.enablement;
+			consoleObservableLogger.debug(`_applyPendingReplacements(session=${session}): enablement → ${enablement}`);
 			for (const scopedReplacement of replacement.scopedReplacements) {
 				enablement = this._replacementEnablement(enablement, resolution.workingDirectory, scopedReplacement);
 			}
 			const before = this._captureDecisionSnapshot(session, replacement.target);
+			consoleObservableLogger.debug(`_applyPendingReplacements(session=${session}): before → ${before}`);
 			this._applyReplacement(session, replacement.target, enablement, resolution.workingDirectory);
 			for (const affectedSession of this._getAffectedSessions(session, replacement.target, before)) {
 				affectedSessions.add(affectedSession);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _applyPendingReplacements(session=${session})`);
 			this._pendingReplacements.delete(key);
 		}
 		return affectedSessions;
@@ -351,9 +398,13 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _queueReplacement(session: string, target: ICustomizationEnablementTarget, replacement: EnablementReplacement): void {
 		const key = `${session}\u0000${this._persistentKey(target)}`;
+		consoleObservableLogger.warn(`_queueReplacement(session=${session},target=${target},replacement=${replacement}): key → ${key}`);
 		const existing = this._pendingReplacements.get(key);
+		consoleObservableLogger.debug(`_queueReplacement(session=${session},target=${target},replacement=${replacement}): existing → ${existing}`);
 		if (replacement.replacementKind === 'full') {
+			consoleObservableLogger.debug(`>>> Entering _queueReplacement(session=${session},target=${target},replacement=${replacement})`);
 			this._pendingReplacements.set(key, { target, enablement: replacement.enablement, scopedReplacements: [] });
+			consoleObservableLogger.debug(`<<< Exiting _queueReplacement(session=${session},target=${target},replacement=${replacement})`);
 			return;
 		}
 		const scopedReplacements = [
@@ -369,6 +420,8 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _replacementEnablement(current: readonly CustomizationEnablement[], workingDirectory: Exclude<WorkingDirectoryState, { kind: 'pending' }>, replacement: EnablementReplacement): CustomizationEnablement[] {
 		if (replacement.replacementKind === 'full') {
+			consoleObservableLogger.debug(`>>> Entering _replacementEnablement(current=${current},workingDirectory=${workingDirectory},replacement=${replacement})`);
+		consoleObservableLogger.debug(`<<< Exiting _replacementEnablement(current=${current},workingDirectory=${workingDirectory},replacement=${replacement})`);
 			return [...replacement.enablement];
 		}
 		return withCustomizationEnablement(current, replacement.scope, this._enablementEntry(replacement, workingDirectory));
@@ -380,6 +433,7 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 				return { kind: CustomizationEnablementKind.Global, enabled: replacement.enabled };
 			case CustomizationEnablementKind.Workspace:
 				if (workingDirectory.kind !== 'directory') {
+					consoleObservableLogger.debug(`<<< Exiting _enablementEntry(replacement=${replacement},workingDirectory=${workingDirectory})`);
 					throw new Error('Cannot record workspace enablement for a workspace-less session');
 				}
 				return { kind: CustomizationEnablementKind.Workspace, uri: workingDirectory.uri.toString(), enabled: replacement.enabled };
@@ -393,19 +447,26 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	}
 
 	private _applyReplacement(session: string, target: ICustomizationEnablementTarget, enablement: readonly CustomizationEnablement[], workingDirectory: Exclude<WorkingDirectoryState, { kind: 'pending' }>): void {
+		consoleObservableLogger.debug(`>>> Entering _applyReplacement(session=${session},target=${target},enablement=${enablement},workingDirectory=${workingDirectory})`);
 		// Update global first so workspace and session inheritance see the new value.
 		this._setGlobal(session, target, this._getGlobalReplacement(enablement));
 		this._replaceNonGlobalEnablement(session, target, enablement, workingDirectory);
+		consoleObservableLogger.debug(`<<< Exiting _applyReplacement(session=${session},target=${target},enablement=${enablement},workingDirectory=${workingDirectory})`);
 	}
 
 	private _getGlobalReplacement(enablement: readonly CustomizationEnablement[]): boolean | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getGlobalReplacement(enablement=${enablement})`);
+		consoleObservableLogger.debug(`<<< Exiting _getGlobalReplacement(enablement=${enablement})`);
 		return enablement.find(entry => entry.kind === CustomizationEnablementKind.Global)?.enabled;
 	}
 
 	private _replaceNonGlobalEnablement(session: string, target: ICustomizationEnablementTarget, enablement: readonly CustomizationEnablement[], workingDirectory: Exclude<WorkingDirectoryState, { kind: 'pending' }>): void {
 		const byKind = new Map(enablement.map(entry => [entry.kind, entry]));
+		consoleObservableLogger.debug(`_replaceNonGlobalEnablement(session=${session},target=${target},enablement=${enablement},workingDirectory=${workingDirectory}): byKind → ${byKind}`);
 		// A scope absent from the incoming list is CLEARED; replacement is never a patch.
 		if (workingDirectory.kind === 'directory') {
+			consoleObservableLogger.debug(`>>> Entering _replaceNonGlobalEnablement(session=${session},target=${target},enablement=${enablement},workingDirectory=${workingDirectory})`);
+			consoleObservableLogger.debug(`<<< Exiting _replaceNonGlobalEnablement(session=${session},target=${target},enablement=${enablement},workingDirectory=${workingDirectory})`);
 			this._setWorkspace(session, target, workingDirectory.uri, byKind.get(CustomizationEnablementKind.Workspace)?.enabled);
 		}
 		this._setSession(session, target, workingDirectory, byKind.get(CustomizationEnablementKind.Session)?.enabled);
@@ -417,39 +478,53 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 		// A settled write removes itself and does not queue another write, so each
 		// loop pass strictly reduces this set to any writes queued concurrently.
 		while (this._pendingSessionWrites.size > 0) {
+			consoleObservableLogger.debug('>>> Entering whenIdle()');
 			await Promise.allSettled([...this._pendingSessionWrites]);
+			consoleObservableLogger.debug('<<< Exiting whenIdle()');
 		}
 	}
 
 	private async _loadSessionEnablement(session: string): Promise<void> {
 		const transitioned = !this._sessionEnablement.has(session);
+		consoleObservableLogger.debug(`_loadSessionEnablement(session=${session}): transitioned → ${transitioned}`);
 		let reference: IReference<ISessionDatabase> | undefined;
 		try {
 			reference = this._sessionDataService.openDatabase(URI.parse(session));
 			const raw = await reference.object.getMetadata(SESSION_METADATA_KEY);
 			this._sessionEnablement.set(session, this._parseSessionEnablement(raw));
+			consoleObservableLogger.debug(`_loadSessionEnablement(session=${session}): raw → ${raw}`);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _loadSessionEnablement(session=${session})`);
 			this._logService.warn(`[AgentHostCustomizationEnablementService] Failed to read session enablement for ${session}`, err);
+			consoleObservableLogger.error(`Exception in _loadSessionEnablement(session=${session}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _loadSessionEnablement(session=${session})`);
 			this._sessionEnablement.set(session, new Map());
 		} finally {
 			reference?.dispose();
 		}
 		if (transitioned) {
 			const affectedSessions = this._applyPendingReplacements(session);
+			consoleObservableLogger.debug(`_loadSessionEnablement(session=${session}): affectedSessions → ${affectedSessions}`);
 			affectedSessions.add(session);
 			this._notifyDecisionChanged(affectedSessions);
 		}
 	}
 
 	private _setGlobal(session: string, target: ICustomizationEnablementTarget, enabled: boolean | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering _setGlobal(session=${session},target=${target},enabled=${enabled})`);
 		this._setGlobalEnablement(session, target, enabled, true);
+		consoleObservableLogger.debug(`<<< Exiting _setGlobal(session=${session},target=${target},enabled=${enabled})`);
 	}
 
 	private _setClientGlobal(session: string, target: ICustomizationEnablementTarget, enabled: boolean): void {
 		const key = this._persistentKey(target);
+		consoleObservableLogger.warn(`_setClientGlobal(session=${session},target=${target},enabled=${enabled}): key → ${key}`);
 		let decisions = this._clientGlobalEnablement.get(session);
+		consoleObservableLogger.debug(`_setClientGlobal(session=${session},target=${target},enabled=${enabled}): decisions → ${decisions}`);
 		if (decisions === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _setClientGlobal(session=${session},target=${target},enabled=${enabled})`);
 			decisions = new Map();
+			consoleObservableLogger.debug(`<<< Exiting _setClientGlobal(session=${session},target=${target},enabled=${enabled})`);
 			this._clientGlobalEnablement.set(session, decisions);
 		}
 		decisions.set(key, enabled);
@@ -457,10 +532,13 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _setGlobalEnablement(session: string, target: ICustomizationEnablementTarget, enabled: boolean | undefined, removeRedundantWorkspaceDecisions: boolean): void {
 		const key = this._persistentKey(target);
+		consoleObservableLogger.warn(`_setGlobalEnablement(session=${session},target=${target},enabled=${enabled},removeRedundantWorkspaceDecisions=${removeRedundantWorkspaceDecisions}): key → ${key}`);
 		const global = this._persistent.global ?? {};
 		this._setPersistentDecision('global', global, key, enabled, this._clientGlobalEnablement.get(session)?.get(key) ?? DEFAULT_CUSTOMIZATION_ENABLED);
 		this._persistent = { ...this._persistent, global };
 		if (removeRedundantWorkspaceDecisions && global[key] !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _setGlobalEnablement(session=${session},target=${target},enabled=${enabled},removeRedundantWorkspaceDecisions=${removeRedundantWorkspaceDecisions})`);
+			consoleObservableLogger.debug(`_setGlobalEnablement(session=${session},target=${target},enabled=${enabled},removeRedundantWorkspaceDecisions=${removeRedundantWorkspaceDecisions}): this._persistent → ${this._persistent}`);
 			this._removeRedundantWorkspaceDecisions(key);
 		}
 		this._persist();
@@ -472,7 +550,9 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	 */
 	private _setPersistentDecision(scope: ILruEntry['scope'], decisions: Record<string, boolean>, key: string, enabled: boolean | undefined, inherited: boolean, workingDirectory?: string): void {
 		if (enabled === undefined || enabled === inherited) {
+			consoleObservableLogger.debug(`>>> Entering _setPersistentDecision(scope=${scope},decisions=${decisions},key=${key},enabled=${enabled},inherited=${inherited},workingDirectory=${workingDirectory})`);
 			delete decisions[key];
+			consoleObservableLogger.debug(`<<< Exiting _setPersistentDecision(scope=${scope},decisions=${decisions},key=${key},enabled=${enabled},inherited=${inherited},workingDirectory=${workingDirectory})`);
 			this._removeLru(scope, key, workingDirectory);
 		} else {
 			decisions[key] = enabled;
@@ -481,37 +561,52 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	}
 
 	private _persistentKey(target: ICustomizationEnablementTarget): string {
+		consoleObservableLogger.debug(`>>> Entering _persistentKey(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _persistentKey(target=${target})`);
 		return getCustomizationEnablementKey(target, CustomizationEnablementKind.Global);
 	}
 
 	private _sessionKey(target: ICustomizationEnablementTarget): string {
+		consoleObservableLogger.debug(`>>> Entering _sessionKey(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _sessionKey(target=${target})`);
 		return getCustomizationEnablementKey(target, CustomizationEnablementKind.Session);
 	}
 
 	private _workspaceInheritedEnablement(session: string, target: ICustomizationEnablementTarget, workingDirectory: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering _workspaceInheritedEnablement(session=${session},target=${target},workingDirectory=${workingDirectory})`);
+		consoleObservableLogger.debug(`<<< Exiting _workspaceInheritedEnablement(session=${session},target=${target},workingDirectory=${workingDirectory})`);
 		return this._persistent.workingDirectories?.[workingDirectory.toString()]?.[this._persistentKey(target)] ?? this._globalEnablement(session, target);
 	}
 
 	private _globalEnablement(session: string, target: ICustomizationEnablementTarget): boolean {
+		consoleObservableLogger.debug(`>>> Entering _globalEnablement(session=${session},target=${target})`);
 		const key = this._persistentKey(target);
+		consoleObservableLogger.warn(`_globalEnablement(session=${session},target=${target}): key → ${key}`);
+		consoleObservableLogger.debug(`<<< Exiting _globalEnablement(session=${session},target=${target})`);
 		return this._persistent.global?.[key] ?? this._clientGlobalEnablement.get(session)?.get(key) ?? DEFAULT_CUSTOMIZATION_ENABLED;
 	}
 
 	private _setWorkspace(session: string, target: ICustomizationEnablementTarget, workingDirectory: URI, enabled: boolean | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering _setWorkspace(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled})`);
 		const key = this._persistentKey(target);
+		consoleObservableLogger.warn(`_setWorkspace(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled}): key → ${key}`);
 		const directoryKey = workingDirectory.toString();
+		consoleObservableLogger.debug(`_setWorkspace(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled}): directoryKey → ${directoryKey}`);
 		const workingDirectories = this._persistent.workingDirectories ?? {};
 		const workspace = workingDirectories[directoryKey] ?? {};
 		this._setPersistentDecision('workspace', workspace, key, enabled, this._globalEnablement(session, target), directoryKey);
 		workingDirectories[directoryKey] = workspace;
 		this._persistent = { ...this._persistent, workingDirectories };
 		this._persist();
+		consoleObservableLogger.debug(`_setWorkspace(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled}): this._persistent → ${this._persistent}`);
 	}
 
 	/** Needs the working-directory state to calculate the lower-scope inherited value before clearing. */
 	private _setSession(session: string, target: ICustomizationEnablementTarget, workingDirectory: Exclude<WorkingDirectoryState, { kind: 'pending' }>, enabled: boolean | undefined): void {
 		const enablement = this._sessionEnablement.get(session);
+		consoleObservableLogger.debug(`_setSession(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled}): enablement → ${enablement}`);
 		if (enablement === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _setSession(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled})`);
 			throw new Error(`Session enablement has not been initialized: ${session}`);
 		}
 
@@ -519,6 +614,7 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 			? this._workspaceInheritedEnablement(session, target, workingDirectory.uri)
 			: this._globalEnablement(session, target);
 		const sessionKey = this._sessionKey(target);
+		consoleObservableLogger.debug(`_setSession(session=${session},target=${target},workingDirectory=${workingDirectory},enabled=${enabled}): inherited → ${inherited}`);
 		if (enabled === undefined || enabled === inherited) {
 			enablement.delete(sessionKey);
 		} else {
@@ -529,8 +625,12 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _persistSession(session: string, enablement: ReadonlyMap<string, boolean>): void {
 		const reference = this._sessionDataService.openDatabase(URI.parse(session));
+		consoleObservableLogger.debug(`_persistSession(session=${session},enablement=${enablement}): reference → ${reference}`);
 		const write = reference.object.setMetadata(SESSION_METADATA_KEY, JSON.stringify(Object.fromEntries(enablement))).catch(err => {
+			consoleObservableLogger.debug(`>>> Entering _persistSession(session=${session},enablement=${enablement})`);
 			this._logService.error(`[AgentHostCustomizationEnablementService] Failed to write session enablement for ${session}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistSession(session=${session},enablement=${enablement})`);
+			consoleObservableLogger.error(`Exception in _persistSession(session=${session},enablement=${enablement}): (no error binding)`);
 		}).finally(() => reference.dispose());
 		this._pendingSessionWrites.add(write);
 		const untrack = () => this._pendingSessionWrites.delete(write);
@@ -541,6 +641,8 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	private _removeRedundantWorkspaceDecisions(key: string): void {
 		const inherited = this._persistent.global?.[key];
 		if (inherited === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _removeRedundantWorkspaceDecisions(key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting _removeRedundantWorkspaceDecisions(key=${key})`);
 			return;
 		}
 		for (const [directory, values] of Object.entries(this._persistent.workingDirectories ?? {})) {
@@ -554,12 +656,18 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	private _persist(): void {
 		this._evictLru();
 		const global = this._persistent.global && Object.keys(this._persistent.global).length > 0 ? this._persistent.global : undefined;
+		consoleObservableLogger.debug(`_persist(): global → ${global}`);
 		const workingDirectories = Object.fromEntries(Object.entries(this._persistent.workingDirectories ?? {}).filter(([, values]) => Object.keys(values).length > 0));
+		consoleObservableLogger.debug(`_persist(): workingDirectories → ${workingDirectories}`);
 		this._persistent = {
 			...(global ? { global } : {}),
 			...(Object.keys(workingDirectories).length > 0 ? { workingDirectories } : {}),
 		};
 		if (Object.keys(this._persistent).length === 0) {
+			consoleObservableLogger.debug('>>> Entering _persist()'); const _start = Date.now();
+			consoleObservableLogger.debug(`_persist(): this._persistent → ${this._persistent}`);
+			consoleObservableLogger.info(`_persist(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _persist()');
 			this._storageService.delete(STORAGE_KEY);
 		} else {
 			this._storageService.set(STORAGE_KEY, this._persistent);
@@ -572,23 +680,30 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	}
 
 	private _touchLru(entry: ILruEntry): void {
+		consoleObservableLogger.debug(`>>> Entering _touchLru(entry=${entry})`);
 		this._removeLru(entry.scope, entry.key, entry.workingDirectory);
 		// Recency is deliberately updated only on writes, not reads, to keep
 		// persistence cheap and deterministic across restarts.
 		this._lru.push(entry);
+		consoleObservableLogger.debug(`<<< Exiting _touchLru(entry=${entry})`);
 	}
 
 	private _removeLru(scope: ILruEntry['scope'], key: string, workingDirectory?: string): void {
+		consoleObservableLogger.debug(`>>> Entering _removeLru(scope=${scope},key=${key},workingDirectory=${workingDirectory})`);
 		this._lru = this._lru.filter(entry => entry.scope !== scope || entry.key !== key || entry.workingDirectory !== workingDirectory);
+		consoleObservableLogger.debug(`<<< Exiting _removeLru(scope=${scope},key=${key},workingDirectory=${workingDirectory})`);
 	}
 
 	private _evictLru(): void {
 		while (this._lru.length > MAX_PERSISTED_DECISIONS) {
+			consoleObservableLogger.debug('>>> Entering _evictLru()');
 			const entry = this._lru.shift()!;
 			if (entry.scope === 'global') {
+				consoleObservableLogger.debug(`_evictLru(): entry → ${entry}`);
 				delete this._persistent.global?.[entry.key];
 			} else if (entry.workingDirectory !== undefined) {
 				delete this._persistent.workingDirectories?.[entry.workingDirectory]?.[entry.key];
+				consoleObservableLogger.debug('<<< Exiting _evictLru()');
 			}
 		}
 	}
@@ -596,6 +711,8 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 	private _readPersistentEnablement(): IPersistedEnablement {
 		const value = this._storageService.get<unknown>(STORAGE_KEY);
 		if (!isRecord(value)) {
+			consoleObservableLogger.debug('>>> Entering _readPersistentEnablement()');
+			consoleObservableLogger.debug('<<< Exiting _readPersistentEnablement()');
 			return {};
 		}
 		const global = readBooleanRecord(value['global']);
@@ -610,7 +727,10 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _readLru(): ILruEntry[] {
 		const value = this._storageService.get<unknown>(LRU_STORAGE_KEY);
+		consoleObservableLogger.debug(`_readLru(): value → ${value}`);
+		consoleObservableLogger.debug('>>> Entering _readLru()');
 		if (!Array.isArray(value)) {
+		consoleObservableLogger.debug('<<< Exiting _readLru()');
 			return [];
 		}
 		return value.filter((entry): entry is ILruEntry =>
@@ -627,10 +747,14 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 			...Object.entries(this._persistent.workingDirectories ?? {}).flatMap(([workingDirectory, values]) => Object.keys(values).sort().map(key => ({ scope: 'workspace' as const, key, workingDirectory }))),
 		];
 		const valid = this._lru.filter(entry => persistedEntries.some(candidate => entriesEqual(candidate, entry)));
+		consoleObservableLogger.debug(`_reconcileLru(): valid → ${valid}`);
+		consoleObservableLogger.debug('>>> Entering _reconcileLru()');
 		for (const entry of persistedEntries) {
 			if (!valid.some(candidate => entriesEqual(candidate, entry))) {
 				valid.push(entry);
 			}
+			consoleObservableLogger.debug(`>>> Entering entriesEqual(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting entriesEqual(a=${a},b=${b})`);
 		}
 		this._lru = valid;
 		this._evictLru();
@@ -638,6 +762,8 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _parseSessionEnablement(raw: string | undefined): Map<string, boolean> {
 		if (raw === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _parseSessionEnablement(raw=${raw})`);
+			consoleObservableLogger.debug(`<<< Exiting _parseSessionEnablement(raw=${raw})`);
 			return new Map();
 		}
 		try {
@@ -649,11 +775,15 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _captureDecisionSnapshot(session: string, target: ICustomizationEnablementTarget): IEnablementDecisionSnapshot {
 		const persistentKey = this._persistentKey(target);
+		consoleObservableLogger.debug(`_captureDecisionSnapshot(session=${session},target=${target}): persistentKey → ${persistentKey}`);
 		const workspace = new Map<string, boolean>();
+		consoleObservableLogger.debug(`_captureDecisionSnapshot(session=${session},target=${target}): workspace → ${workspace}`);
 		for (const [directory, decisions] of Object.entries(this._persistent.workingDirectories ?? {})) {
+			consoleObservableLogger.debug(`>>> Entering _captureDecisionSnapshot(session=${session},target=${target})`);
 			const decision = decisions[persistentKey];
 			if (decision !== undefined) {
 				workspace.set(directory, decision);
+			consoleObservableLogger.debug(`<<< Exiting _captureDecisionSnapshot(session=${session},target=${target})`);
 			}
 		}
 		return {
@@ -665,10 +795,14 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _getAffectedSessions(session: string, target: ICustomizationEnablementTarget, before: IEnablementDecisionSnapshot): Set<string> {
 		const after = this._captureDecisionSnapshot(session, target);
+		consoleObservableLogger.debug(`_getAffectedSessions(session=${session},target=${target},before=${before}): after → ${after}`);
 		const affectedSessions = new Set<string>();
+		consoleObservableLogger.debug(`_getAffectedSessions(session=${session},target=${target},before=${before}): affectedSessions → ${affectedSessions}`);
 		if (before.global !== after.global) {
+			consoleObservableLogger.debug(`>>> Entering _getAffectedSessions(session=${session},target=${target},before=${before})`);
 			for (const candidate of this._sessionState.getSessionUris()) {
 				affectedSessions.add(candidate);
+			consoleObservableLogger.debug(`<<< Exiting _getAffectedSessions(session=${session},target=${target},before=${before})`);
 			}
 		}
 		for (const directory of new Set([...before.workspace.keys(), ...after.workspace.keys()])) {
@@ -689,8 +823,11 @@ export class AgentHostCustomizationEnablementService extends Disposable implemen
 
 	private _notifyDecisionChanged(sessions: Iterable<string>): void {
 		const affectedSessions = [...new Set(sessions)];
+		consoleObservableLogger.debug(`_notifyDecisionChanged(sessions=${sessions}): affectedSessions → ${affectedSessions}`);
 		if (affectedSessions.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _notifyDecisionChanged(sessions=${sessions})`);
 			this._onDidChange.fire({ sessions: affectedSessions });
+			consoleObservableLogger.debug(`<<< Exiting _notifyDecisionChanged(sessions=${sessions})`);
 		}
 	}
 }
@@ -702,11 +839,15 @@ interface IEnablementDecisionSnapshot {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function readBooleanRecord(value: unknown): Record<string, boolean> {
 	if (!isRecord(value)) {
+		consoleObservableLogger.debug(`>>> Entering readBooleanRecord(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting readBooleanRecord(value=${value})`);
 		return {};
 	}
 	const result: Record<string, boolean> = {};
@@ -719,5 +860,7 @@ function readBooleanRecord(value: unknown): Record<string, boolean> {
 }
 
 function entriesEqual(a: ILruEntry, b: ILruEntry): boolean {
+	consoleObservableLogger.debug(`>>> Entering entriesEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting entriesEqual(a=${a},b=${b})`);
 	return a.scope === b.scope && a.key === b.key && a.workingDirectory === b.workingDirectory;
 }

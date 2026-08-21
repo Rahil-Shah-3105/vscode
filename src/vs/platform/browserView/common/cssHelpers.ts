@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -91,7 +92,9 @@ const alwaysResolvedProperties = new Set(['display', 'height', 'width']);
  */
 function collectVarReferences(value: string, into: Set<string>): void {
 	for (const m of value.matchAll(varReferenceRegex)) {
+		consoleObservableLogger.debug(`>>> Entering collectVarReferences(value=${value},into=${into})`);
 		into.add(m[1]);
+		consoleObservableLogger.debug(`<<< Exiting collectVarReferences(value=${value},into=${into})`);
 	}
 }
 
@@ -101,6 +104,7 @@ function collectVarReferences(value: string, into: Set<string>): void {
  */
 function collectPropertyNames(cssProperties: Array<{ name: string; value: string; disabled?: boolean }>, into: Set<string>, inheritableOnly?: boolean): void {
 	for (const prop of cssProperties) {
+		consoleObservableLogger.debug(`>>> Entering collectPropertyNames(cssProperties=${cssProperties},into=${into},inheritableOnly=${inheritableOnly})`);
 		if (!prop.name || !prop.value || prop.disabled || prop.name.startsWith('--')) {
 			continue;
 		}
@@ -108,6 +112,7 @@ function collectPropertyNames(cssProperties: Array<{ name: string; value: string
 			continue;
 		}
 		into.add(prop.name);
+		consoleObservableLogger.debug(`<<< Exiting collectPropertyNames(cssProperties=${cssProperties},into=${into},inheritableOnly=${inheritableOnly})`);
 	}
 }
 
@@ -116,9 +121,11 @@ function collectPropertyNames(cssProperties: Array<{ name: string; value: string
  */
 export function filterInheritableDeclarations(cssText: string): string | undefined {
 	const declarations = cssText.split(';').map(d => d.trim()).filter(Boolean);
+	consoleObservableLogger.debug(`>>> Entering filterInheritableDeclarations(cssText=${cssText})`);
 	const filtered = declarations.filter(decl => {
 		const colonIdx = decl.indexOf(':');
 		if (colonIdx === -1) {
+			consoleObservableLogger.debug(`filterInheritableDeclarations(cssText=${cssText}): colonIdx → ${colonIdx}`);
 			return false;
 		}
 		const propName = decl.substring(0, colonIdx).trim();
@@ -142,16 +149,22 @@ export function filterInheritableDeclarations(cssText: string): string | undefin
  */
 export function formatMatchedStyles(matched: IMatchedStyles): IFormattedStyles {
 	const referencedVars = new Set<string>();
+	consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): referencedVars → ${referencedVars}`);
 	const authorPropertyNames = new Set<string>();
+	consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): authorPropertyNames → ${authorPropertyNames}`);
 	const userAgentPropertyNames = new Set<string>();
+	consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): userAgentPropertyNames → ${userAgentPropertyNames}`);
 	const seenCssTexts = new Set<string>();
+	consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): seenCssTexts → ${seenCssTexts}`);
 	const lines: string[] = [];
 
 	// Inline styles on the element itself
 	if (matched.inlineStyle?.cssText?.trim()) {
+		consoleObservableLogger.debug(`>>> Entering formatMatchedStyles(matched=${matched})`);
 		const cssText = matched.inlineStyle.cssText.trim();
 		collectVarReferences(cssText, referencedVars);
 		collectPropertyNames(matched.inlineStyle.cssProperties, authorPropertyNames);
+		consoleObservableLogger.debug(`<<< Exiting formatMatchedStyles(matched=${matched})`);
 		lines.push(`element { ${cssText} }`);
 	}
 
@@ -208,11 +221,13 @@ export function formatMatchedStyles(matched: IMatchedStyles): IFormattedStyles {
 				continue;
 			}
 			const cssText = ruleEntry.rule.style.cssText?.trim();
+			consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): cssText → ${cssText}`);
 			if (!cssText) {
 				continue;
 			}
 			// Display: keep only inheritable properties from cssText
 			const filtered = filterInheritableDeclarations(cssText);
+			consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): filtered → ${filtered}`);
 			if (!filtered || seenCssTexts.has(filtered)) {
 				continue;
 			}
@@ -221,6 +236,7 @@ export function formatMatchedStyles(matched: IMatchedStyles): IFormattedStyles {
 			collectVarReferences(filtered, referencedVars);
 			collectPropertyNames(ruleEntry.rule.style.cssProperties, authorPropertyNames, true);
 			const selectors = ruleEntry.rule.selectorList.selectors.map(s => s.text).join(', ');
+			consoleObservableLogger.debug(`formatMatchedStyles(matched=${matched}): selectors → ${selectors}`);
 			inheritedLines.push(`${selectors} { ${filtered} }`);
 		}
 	}
@@ -415,11 +431,17 @@ const listShorthands: IListShorthand[] = [
 function collapseBoxValues(entries: Map<string, string>, sides: [string, string, string, string]): string | undefined {
 	const [topKey, rightKey, bottomKey, leftKey] = sides;
 	const top = entries.get(topKey);
+	consoleObservableLogger.debug(`collapseBoxValues(entries=${entries},sides=${sides}): top → ${top}`);
 	const right = entries.get(rightKey);
+	consoleObservableLogger.debug(`collapseBoxValues(entries=${entries},sides=${sides}): right → ${right}`);
 	const bottom = entries.get(bottomKey);
+	consoleObservableLogger.debug(`collapseBoxValues(entries=${entries},sides=${sides}): bottom → ${bottom}`);
 	const left = entries.get(leftKey);
+	consoleObservableLogger.debug(`collapseBoxValues(entries=${entries},sides=${sides}): left → ${left}`);
 
 	if (top === undefined || right === undefined || bottom === undefined || left === undefined) {
+		consoleObservableLogger.debug(`>>> Entering collapseBoxValues(entries=${entries},sides=${sides})`);
+		consoleObservableLogger.debug(`<<< Exiting collapseBoxValues(entries=${entries},sides=${sides})`);
 		return undefined;
 	}
 
@@ -449,6 +471,7 @@ function splitCSSList(value: string): string[] {
 	let depth = 0;
 	let start = 0;
 	for (let i = 0; i < value.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering splitCSSList(value=${value})`);
 		const ch = value[i];
 		if (ch === '(') {
 			depth++;
@@ -457,6 +480,7 @@ function splitCSSList(value: string): string[] {
 		} else if (ch === ',' && depth === 0) {
 			items.push(value.substring(start, i).trim());
 			start = i + 1;
+		consoleObservableLogger.debug(`<<< Exiting splitCSSList(value=${value})`);
 		}
 	}
 	items.push(value.substring(start).trim());
@@ -514,18 +538,23 @@ export function collapseToShorthands(entries: Map<string, string>): string[] {
 
 	// 1. Box shorthands (margin, padding, border-radius)
 	for (const { shorthand, sides } of boxShorthands) {
+		consoleObservableLogger.debug(`>>> Entering collapseToShorthands(entries=${entries})`);
 		const collapsed = collapseBoxValues(entries, sides);
 		if (collapsed !== undefined) {
 			shorthandLines.push(`${shorthand}: ${collapsed};`);
+		consoleObservableLogger.debug(`<<< Exiting collapseToShorthands(entries=${entries})`);
 		}
 	}
 
 	// 2. Border: try full `border: W S C` when all four sides are uniform,
 	//    otherwise collapse each group (border-width, border-style, border-color).
 	const borderVals = borderSideGroups.map(g => g.sides.map(s => entries.get(s)));
+	consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): borderVals → ${borderVals}`);
 	const hasAllBorderProps = borderVals.every(group => group.every(v => v !== undefined));
+	consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): hasAllBorderProps → ${hasAllBorderProps}`);
 	if (hasAllBorderProps) {
 		const allUniform = borderVals.every(group => group.every(v => v === group[0]));
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): allUniform → ${allUniform}`);
 		if (allUniform) {
 			for (const group of borderSideGroups) {
 				for (const side of group.sides) {
@@ -536,6 +565,7 @@ export function collapseToShorthands(entries: Map<string, string>): string[] {
 		} else {
 			for (const group of borderSideGroups) {
 				const collapsed = collapseBoxValues(entries, group.sides);
+				consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): collapsed → ${collapsed}`);
 				if (collapsed !== undefined) {
 					shorthandLines.push(`${group.shorthand}: ${collapsed};`);
 				}
@@ -546,6 +576,7 @@ export function collapseToShorthands(entries: Map<string, string>): string[] {
 	// 3. Drop-when-all-default groups (border-image, etc.)
 	for (const { longhands } of dropWhenAllDefault) {
 		const allDefault = Object.entries(longhands).every(([k, v]) => entries.get(k) === v);
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): allDefault → ${allDefault}`);
 		if (allDefault && Object.keys(longhands).some(k => entries.has(k))) {
 			for (const key of Object.keys(longhands)) {
 				entries.delete(key);
@@ -557,7 +588,9 @@ export function collapseToShorthands(entries: Map<string, string>): string[] {
 	{
 		const { colorLonghand, otherLonghands } = backgroundCollapse;
 		const bgColor = entries.get(colorLonghand);
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): bgColor → ${bgColor}`);
 		const allOthersDefault = Object.entries(otherLonghands).every(([k, v]) => entries.get(k) === v);
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): allOthersDefault → ${allOthersDefault}`);
 		if (allOthersDefault && bgColor !== undefined) {
 			entries.delete(colorLonghand);
 			for (const key of Object.keys(otherLonghands)) {
@@ -570,11 +603,13 @@ export function collapseToShorthands(entries: Map<string, string>): string[] {
 	// 5. Simple shorthands (text-decoration, etc.) — combine longhands, omit defaults
 	for (const { shorthand, longhands } of simpleShorthands) {
 		const first = entries.get(longhands[0].name);
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): first → ${first}`);
 		if (first === undefined) {
 			continue;
 		}
 		// Snapshot values before deleting
 		const values = longhands.map(({ name }) => entries.get(name));
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): values → ${values}`);
 		for (const { name } of longhands) {
 			entries.delete(name);
 		}
@@ -592,11 +627,14 @@ export function collapseToShorthands(entries: Map<string, string>): string[] {
 	// 6. white-space (CSS Text 4) — map longhand pair to named keyword
 	{
 		const wsCollapse = entries.get('white-space-collapse');
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): wsCollapse → ${wsCollapse}`);
 		const textWrap = entries.get('text-wrap-mode');
+		consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): textWrap → ${textWrap}`);
 		if (wsCollapse !== undefined && textWrap !== undefined) {
 			entries.delete('white-space-collapse');
 			entries.delete('text-wrap-mode');
 			const match = whiteSpaceKeywords.find(k => k.collapse === wsCollapse && k.wrap === textWrap);
+			consoleObservableLogger.debug(`collapseToShorthands(entries=${entries}): match → ${match}`);
 			shorthandLines.push(`white-space: ${match ? match.keyword : `${wsCollapse} ${textWrap}`};`);
 		}
 	}

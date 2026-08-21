@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,15 +47,20 @@ export interface IOutputMonitorTelemetryCounters {
  */
 export function getLastLine(output: string | undefined): string {
 	if (!output) {
+		consoleObservableLogger.debug(`>>> Entering getLastLine(output=${output})`);
 		return '';
 	}
 	const trimmedOutput = output.replace(/[\r\n]+$/, '');
+	consoleObservableLogger.debug(`getLastLine(output=${output}): trimmedOutput → ${trimmedOutput}`);
 	if (!trimmedOutput) {
 		return '';
 	}
 	const lastLineFeed = trimmedOutput.lastIndexOf('\n');
+	consoleObservableLogger.debug(`getLastLine(output=${output}): lastLineFeed → ${lastLineFeed}`);
 	const lastLine = lastLineFeed === -1 ? trimmedOutput : trimmedOutput.slice(lastLineFeed + 1);
+	consoleObservableLogger.debug(`getLastLine(output=${output}): lastLine → ${lastLine}`);
 	const lastCarriageReturn = lastLine.lastIndexOf('\r');
+	consoleObservableLogger.debug(`getLastLine(output=${output}): lastCarriageReturn → ${lastCarriageReturn}`);
 	return lastCarriageReturn === -1 ? lastLine : lastLine.slice(lastCarriageReturn + 1);
 }
 
@@ -64,9 +70,12 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 
 	private _formatLastLineForLog(output: string | undefined): string {
 		if (!output) {
+			consoleObservableLogger.debug(`>>> Entering _formatLastLineForLog(output=${output})`);
+			consoleObservableLogger.debug(`<<< Exiting _formatLastLineForLog(output=${output})`);
 			return '<empty>';
 		}
 		const lastLine = getLastLine(output).trimEnd();
+		consoleObservableLogger.debug(`_formatLastLineForLog(output=${output}): lastLine → ${lastLine}`);
 		if (!lastLine) {
 			return '<empty>';
 		}
@@ -123,6 +132,7 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 
 	private _fireFinishedOnce(): void {
 		if (this._didFinish) {
+			consoleObservableLogger.debug('>>> Entering _fireFinishedOnce()');
 			return;
 		}
 		this._didFinish = true;
@@ -139,6 +149,7 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 		// teardown and hang when dispose lands while _startMonitoring is still
 		// in flight.
 		if (!this._didFinish) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			// Synthesize a Cancelled pollingResult so consumers that read
 			// `monitor.pollingResult` after awaiting onDidFinishCommand always
 			// see a defined value with the output collected so far.
@@ -320,9 +331,11 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 				return;
 			}
 			const cleanup = () => {
+				consoleObservableLogger.debug('>>> Entering cleanup()');
 				dataListener.dispose();
 				tokenListener.dispose();
 				disposedListener.dispose();
+				consoleObservableLogger.debug('<<< Exiting cleanup()');
 			};
 			const dataListener = this._execution.instance.onData(() => {
 				cleanup();
@@ -362,6 +375,7 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 		if (isTask && detectsVSCodeTaskFinishMessage(outputTail)) {
 			this._logService.trace('OutputMonitor: Idle -> VS Code task finish message detected, stopping');
 			// Task is finished, ignore the "press any key to close" message
+			consoleObservableLogger.debug(`>>> Entering detectsVSCodeTaskFinishMessage(cursorLine=${cursorLine})`);
 			return { shouldContinuePolling: false, output };
 		}
 
@@ -463,6 +477,7 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 			this._logService.info('OutputMonitor: Extended polling timeout reached after 2 minutes, signaling potential input needed');
 			this._onDidDetectInputNeeded.fire();
 			this._state = OutputMonitorState.Cancelled;
+			consoleObservableLogger.debug(`_handleTimeoutState(_command=${_command},_invocationContext=${_invocationContext},_extended=${_extended},_token=<redacted>): this._state → ${this._state}`);
 			return false;
 		}
 		// Continue polling with exponential backoff
@@ -566,6 +581,7 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 			return OutputMonitorState.Cancelled;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _waitForIdle(execution=${execution},extendedPolling=${extendedPolling},token=<redacted>)`);
 		return OutputMonitorState.Timeout;
 	}
 
@@ -575,10 +591,13 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 	 */
 	private _setupIdleInputListener(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _setupIdleInputListener()');
+			consoleObservableLogger.debug('<<< Exiting _setupIdleInputListener()');
 			return;
 		}
 		this._userInputtedSinceIdleDetected = false;
 		this._logService.trace('OutputMonitor: Setting up idle input listener');
+		consoleObservableLogger.debug(`_setupIdleInputListener(): this._userInputtedSinceIdleDetected → ${this._userInputtedSinceIdleDetected}`);
 
 		// Set up new listener (MutableDisposable auto-disposes previous)
 		this._userInputListener.value = this._execution.instance.onDidInputData(() => {
@@ -591,12 +610,16 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 	 * Cleans up the idle input listener and resets the flag.
 	 */
 	private _cleanupIdleInputListener(): void {
+		consoleObservableLogger.debug('>>> Entering _cleanupIdleInputListener()');
 		this._userInputtedSinceIdleDetected = false;
 		this._userInputListener.clear();
+		consoleObservableLogger.debug(`_cleanupIdleInputListener(): this._userInputtedSinceIdleDetected → ${this._userInputtedSinceIdleDetected}`);
 	}
 
 	private _isSensitivePrompt(prompt: string): boolean {
 		if (isCanonicalSudoSPrompt(this._command, prompt)) {
+			consoleObservableLogger.debug(`>>> Entering _isSensitivePrompt(prompt=${prompt})`);
+		consoleObservableLogger.debug(`<<< Exiting _isSensitivePrompt(prompt=${prompt})`);
 			return false;
 		}
 
@@ -605,6 +628,8 @@ export class OutputMonitor extends Disposable implements IOutputMonitor {
 }
 
 function isCanonicalSudoSPrompt(command: string, prompt: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCanonicalSudoSPrompt(command=${command},prompt=${prompt})`);
+	consoleObservableLogger.debug(`<<< Exiting isCanonicalSudoSPrompt(command=${command},prompt=${prompt})`);
 	return /(?:^|\s)sudo\s+-S(?:\s|$)/.test(command) && /^\[sudo\]\s+password for .+:\s*$/i.test(prompt);
 }
 
@@ -616,10 +641,13 @@ function isCanonicalSudoSPrompt(command: string, prompt: string): boolean {
  * via UI to focus the terminal and type the secret directly.
  */
 export function detectsSensitiveInputPrompt(cursorLine: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering detectsSensitiveInputPrompt(cursorLine=${cursorLine})`);
+	consoleObservableLogger.debug(`<<< Exiting detectsSensitiveInputPrompt(cursorLine=${cursorLine})`);
 	return /(password|passphrase|token|api\s*key|secret|verification code|otp\b|one[\s-]?time (?:code|password)|2fa|mfa|pin\s*(?:code|number)?[: ]?\s*$|authentication code)/i.test(cursorLine);
 }
 
 export function matchTerminalPromptOption(options: readonly string[], suggestedOption: string): { option: string | undefined; index: number } {
+	consoleObservableLogger.debug(`>>> Entering matchTerminalPromptOption(options=${options},suggestedOption=${suggestedOption})`);
 	const normalize = (value: string) => value.replace(/['"`]/g, '').trim().replace(/[.,:;]+$/, '');
 
 	const normalizedSuggestion = normalize(suggestedOption);
@@ -803,6 +831,7 @@ const normalizedTaskFinishMessages = taskFinishMessages.map(msg =>
  * that can split words across lines (e.g., "t\no" instead of "to").
  */
 export function detectsVSCodeTaskFinishMessage(cursorLine: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering detectsVSCodeTaskFinishMessage(cursorLine=${cursorLine})`);
 	// Be tolerant to whitespace, punctuation, and line wrapping that can split words mid-word.
 	const compact = cursorLine.replace(/[\s.,:;!?"'`()[\]{}<>\-_/\\]+/g, '').toLowerCase();
 	return normalizedTaskFinishMessages.some(msg => compact.includes(msg));

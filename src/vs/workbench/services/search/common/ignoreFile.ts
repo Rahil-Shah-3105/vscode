@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { startsWithIgnoreCase } from '../../../../base/common/strings.js';
 
 export class IgnoreFile {
@@ -15,11 +16,13 @@ export class IgnoreFile {
 		private readonly location: string,
 		private readonly parent?: IgnoreFile,
 		private readonly ignoreCase = false) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contents=${contents},location=${location},parent=${parent},ignoreCase=${ignoreCase})`);
 		if (location[location.length - 1] === '\\') {
 			throw Error('Unexpected path format, do not use trailing backslashes');
 		}
 		if (location[location.length - 1] !== '/') {
 			location += '/';
+			consoleObservableLogger.debug(`<<< Exiting constructor(contents=${contents},location=${location},parent=${parent},ignoreCase=${ignoreCase})`);
 		}
 		this.isPathIgnored = this.parseIgnoreFile(contents, this.location, this.parent);
 	}
@@ -29,7 +32,9 @@ export class IgnoreFile {
 	 * @param contents The new contents of the gitignore file
 	 */
 	updateContents(contents: string) {
+		consoleObservableLogger.debug(`>>> Entering updateContents(contents=${contents})`);
 		this.isPathIgnored = this.parseIgnoreFile(contents, this.location, this.parent);
+		consoleObservableLogger.debug(`<<< Exiting updateContents(contents=${contents})`);
 	}
 
 	/**
@@ -42,11 +47,14 @@ export class IgnoreFile {
 	 */
 	isPathIncludedInTraversal(path: string, isDir: boolean): boolean {
 		if (path[0] !== '/' || path[path.length - 1] === '/') {
+			consoleObservableLogger.debug(`>>> Entering isPathIncludedInTraversal(path=${path},isDir=${isDir})`);
+			consoleObservableLogger.debug(`<<< Exiting isPathIncludedInTraversal(path=${path},isDir=${isDir})`);
 			throw Error('Unexpected path format, expected to begin with slash and end without. got:' + path);
 		}
 
 		const ignored = this.isPathIgnored(path, isDir);
 
+		consoleObservableLogger.debug(`isPathIncludedInTraversal(path=${path},isDir=${isDir}): ignored → ${ignored}`);
 		return !ignored;
 	}
 
@@ -56,13 +64,18 @@ export class IgnoreFile {
 	 */
 	isArbitraryPathIgnored(path: string, isDir: boolean): boolean {
 		if (path[0] !== '/' || path[path.length - 1] === '/') {
+			consoleObservableLogger.debug(`>>> Entering isArbitraryPathIgnored(path=${path},isDir=${isDir})`);
+			consoleObservableLogger.debug(`<<< Exiting isArbitraryPathIgnored(path=${path},isDir=${isDir})`);
 			throw Error('Unexpected path format, expected to begin with slash and end without. got:' + path);
 		}
 
 		const segments = path.split('/').filter(x => x);
+		consoleObservableLogger.debug(`isArbitraryPathIgnored(path=${path},isDir=${isDir}): segments → ${segments}`);
 		let ignored = false;
+		consoleObservableLogger.debug(`isArbitraryPathIgnored(path=${path},isDir=${isDir}): ignored → ${ignored}`);
 
 		let walkingPath = '';
+		consoleObservableLogger.debug(`isArbitraryPathIgnored(path=${path},isDir=${isDir}): walkingPath → ${walkingPath}`);
 
 		for (let i = 0; i < segments.length; i++) {
 			const isLast = i === segments.length - 1;
@@ -81,9 +94,12 @@ export class IgnoreFile {
 
 	private gitignoreLinesToExpression(lines: string[], dirPath: string, trimForExclusions: boolean): glob.ParsedExpression {
 		const includeLines = lines.map(line => this.gitignoreLineToGlob(line, dirPath));
+		consoleObservableLogger.debug(`gitignoreLinesToExpression(lines=${lines},dirPath=${dirPath},trimForExclusions=${trimForExclusions}): includeLines → ${includeLines}`);
 
 		const includeExpression: glob.IExpression = Object.create(null);
 		for (const line of includeLines) {
+			consoleObservableLogger.debug(`>>> Entering gitignoreLinesToExpression(lines=${lines},dirPath=${dirPath},trimForExclusions=${trimForExclusions})`);
+			consoleObservableLogger.debug(`<<< Exiting gitignoreLinesToExpression(lines=${lines},dirPath=${dirPath},trimForExclusions=${trimForExclusions})`);
 			includeExpression[line] = true;
 		}
 
@@ -98,29 +114,41 @@ export class IgnoreFile {
 
 		// Pull out all the lines that end with `/`, those only apply to directories
 		const fileLines = contentLines.filter(line => !line.endsWith('/'));
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): fileLines → ${fileLines}`);
 
 		const fileIgnoreLines = fileLines.filter(line => !line.includes('!'));
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): fileIgnoreLines → ${fileIgnoreLines}`);
 		const isFileIgnored = this.gitignoreLinesToExpression(fileIgnoreLines, dirPath, true);
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): isFileIgnored → ${isFileIgnored}`);
 
 		// TODO: Slight hack... this naive approach may reintroduce too many files in cases of weirdly complex .gitignores
 		const fileIncludeLines = fileLines.filter(line => line.includes('!')).map(line => line.replace(/!/g, ''));
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): fileIncludeLines → ${fileIncludeLines}`);
 		const isFileIncluded = this.gitignoreLinesToExpression(fileIncludeLines, dirPath, false);
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): isFileIncluded → ${isFileIncluded}`);
 
 		// When checking if a dir is ignored we can use all lines
 		const dirIgnoreLines = contentLines.filter(line => !line.includes('!'));
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): dirIgnoreLines → ${dirIgnoreLines}`);
 		const isDirIgnored = this.gitignoreLinesToExpression(dirIgnoreLines, dirPath, true);
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): isDirIgnored → ${isDirIgnored}`);
 
 		// Same hack.
 		const dirIncludeLines = contentLines.filter(line => line.includes('!')).map(line => line.replace(/!/g, ''));
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): dirIncludeLines → ${dirIncludeLines}`);
 		const isDirIncluded = this.gitignoreLinesToExpression(dirIncludeLines, dirPath, false);
+		consoleObservableLogger.debug(`parseIgnoreFile(ignoreContents=${ignoreContents},dirPath=${dirPath},parent=${parent}): isDirIncluded → ${isDirIncluded}`);
 
 		const isPathIgnored = (path: string, isDir: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering isPathIgnored(path=${path},isDir=${isDir})`);
 			if (!(this.ignoreCase ? startsWithIgnoreCase(path, dirPath) : path.startsWith(dirPath))) { return false; }
 
 			const dirIncluded = isDir && isDirIncluded(path);
+			consoleObservableLogger.debug(`isPathIgnored(path=${path},isDir=${isDir}): dirIncluded → ${dirIncluded}`);
 			if (isDir && isDirIgnored(path) && !dirIncluded) { return true; }
 
 			const fileIncluded = isFileIncluded(path);
+			consoleObservableLogger.debug(`isPathIgnored(path=${path},isDir=${isDir}): fileIncluded → ${fileIncluded}`);
 			if (isFileIgnored(path) && !fileIncluded) { return true; }
 
 			// If this file explicitly un-ignores a path via a negation pattern
@@ -131,6 +159,7 @@ export class IgnoreFile {
 
 			if (parent) { return parent.isPathIgnored(path, isDir); }
 
+			consoleObservableLogger.debug(`<<< Exiting isPathIgnored(path=${path},isDir=${isDir})`);
 			return false;
 		};
 
@@ -140,6 +169,7 @@ export class IgnoreFile {
 	private gitignoreLineToGlob(line: string, dirPath: string): string {
 		const firstSep = line.indexOf('/');
 		if (firstSep === -1 || firstSep === line.length - 1) {
+			consoleObservableLogger.debug(`>>> Entering gitignoreLineToGlob(line=${line},dirPath=${dirPath})`);
 			line = '**/' + line;
 		} else {
 			if (firstSep === 0) {
@@ -154,6 +184,7 @@ export class IgnoreFile {
 			line = dirPath + line;
 		}
 
+		consoleObservableLogger.debug(`gitignoreLineToGlob(line=${line},dirPath=${dirPath}): line → ${line}`);
 		return line;
 	}
 }

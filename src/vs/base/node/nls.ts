@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,16 +50,21 @@ export async function resolveNLSConfiguration({ userLocale, osLocale, userDataPa
 		!commit ||
 		!userDataPath
 	) {
+		consoleObservableLogger.debug(`>>> Entering resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath})`);
+		consoleObservableLogger.error(`Exception in resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath})`);
 		return defaultNLSConfiguration(userLocale, osLocale, nlsMetadataPath);
 	}
 
 	try {
 		const languagePacks = await getLanguagePackConfigurations(userDataPath);
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): languagePacks → ${languagePacks}`);
 		if (!languagePacks) {
 			return defaultNLSConfiguration(userLocale, osLocale, nlsMetadataPath);
 		}
 
 		const resolvedLanguage = resolveLanguagePackLanguage(languagePacks, userLocale);
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): resolvedLanguage → ${resolvedLanguage}`);
 		if (!resolvedLanguage) {
 			return defaultNLSConfiguration(userLocale, osLocale, nlsMetadataPath);
 		}
@@ -72,15 +78,21 @@ export async function resolveNLSConfiguration({ userLocale, osLocale, userDataPa
 			typeof mainLanguagePackPath !== 'string' ||
 			!(await Promises.exists(mainLanguagePackPath))
 		) {
+			consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): mainLanguagePackPath → ${mainLanguagePackPath}`);
 			return defaultNLSConfiguration(userLocale, osLocale, nlsMetadataPath);
 		}
 
 		const languagePackId = `${languagePack.hash}.${resolvedLanguage}`;
 		const globalLanguagePackCachePath = join(userDataPath, 'clp', languagePackId);
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): globalLanguagePackCachePath → ${globalLanguagePackCachePath}`);
 		const commitLanguagePackCachePath = join(globalLanguagePackCachePath, commit);
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): commitLanguagePackCachePath → ${commitLanguagePackCachePath}`);
 		const languagePackMessagesFile = join(commitLanguagePackCachePath, 'nls.messages.json');
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): languagePackMessagesFile → ${languagePackMessagesFile}`);
 		const translationsConfigFile = join(globalLanguagePackCachePath, 'tcf.json');
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): translationsConfigFile → ${translationsConfigFile}`);
 		const languagePackCorruptMarkerFile = join(globalLanguagePackCachePath, 'corrupted.info');
+		consoleObservableLogger.debug(`resolveNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},userDataPath=${userDataPath},commit=${commit},nlsMetadataPath=${nlsMetadataPath}): languagePackCorruptMarkerFile → ${languagePackCorruptMarkerFile}`);
 
 		if (await Promises.exists(languagePackCorruptMarkerFile)) {
 			await promises.rm(globalLanguagePackCachePath, { recursive: true, force: true, maxRetries: 3 }); // delete corrupted cache folder
@@ -170,9 +182,11 @@ export async function resolveNLSConfiguration({ userLocale, osLocale, userDataPa
  */
 async function getLanguagePackConfigurations(userDataPath: string): Promise<ILanguagePacks | undefined> {
 	const configFile = join(userDataPath, 'languagepacks.json');
+	consoleObservableLogger.debug(`getLanguagePackConfigurations(userDataPath=${userDataPath}): configFile → ${configFile}`);
 	try {
 		return JSON.parse(await promises.readFile(configFile, 'utf-8'));
 	} catch (err) {
+		consoleObservableLogger.debug(`>>> Entering getLanguagePackConfigurations(userDataPath=${userDataPath})`);
 		return undefined; // Do nothing. If we can't read the file we have no language pack config.
 	}
 }
@@ -180,6 +194,7 @@ async function getLanguagePackConfigurations(userDataPath: string): Promise<ILan
 function resolveLanguagePackLanguage(languagePacks: ILanguagePacks, locale: string | undefined): string | undefined {
 	try {
 		while (locale) {
+			consoleObservableLogger.debug(`>>> Entering resolveLanguagePackLanguage(languagePacks=${languagePacks},locale=${locale})`);
 			if (languagePacks[locale]) {
 				return locale;
 			}
@@ -188,7 +203,9 @@ function resolveLanguagePackLanguage(languagePacks: ILanguagePacks, locale: stri
 			if (index > 0) {
 				locale = locale.substring(0, index);
 			} else {
+				consoleObservableLogger.debug(`resolveLanguagePackLanguage(languagePacks=${languagePacks},locale=${locale}): locale → ${locale}`);
 				return undefined;
+			consoleObservableLogger.debug(`<<< Exiting resolveLanguagePackLanguage(languagePacks=${languagePacks},locale=${locale})`);
 			}
 		}
 	} catch (error) {
@@ -199,8 +216,10 @@ function resolveLanguagePackLanguage(languagePacks: ILanguagePacks, locale: stri
 }
 
 function defaultNLSConfiguration(userLocale: string, osLocale: string, nlsMetadataPath: string): INLSConfiguration {
+	consoleObservableLogger.debug(`>>> Entering defaultNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},nlsMetadataPath=${nlsMetadataPath})`);
 	mark('code/didGenerateNls');
 
+	consoleObservableLogger.debug(`<<< Exiting defaultNLSConfiguration(userLocale=${userLocale},osLocale=${osLocale},nlsMetadataPath=${nlsMetadataPath})`);
 	return {
 		userLocale,
 		osLocale,
@@ -216,8 +235,11 @@ function defaultNLSConfiguration(userLocale: string, osLocale: string, nlsMetada
 //#region fs helpers
 
 function touch(path: string): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering touch(path=${path})`);
 	const date = new Date();
+	consoleObservableLogger.debug(`touch(path=${path}): date → ${date}`);
 
+	consoleObservableLogger.debug(`<<< Exiting touch(path=${path})`);
 	return promises.utimes(path, date, date);
 }
 

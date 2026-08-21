@@ -83,7 +83,10 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 	 * @returns An event with a built-in filter for the extensionId
 	 */
 	getExtensionScopedSessionsEvent(extensionId: string): Event<vscode.AuthenticationSessionsChangeEvent> {
+		_logger.debug(`>>> Entering getExtensionScopedSessionsEvent(extensionId=${extensionId})`);
 		const normalizedExtensionId = extensionId.toLowerCase();
+		_logger.debug(`getExtensionScopedSessionsEvent(extensionId=${extensionId}): normalizedExtensionId → ${normalizedExtensionId}`);
+		_logger.debug(`<<< Exiting getExtensionScopedSessionsEvent(extensionId=${extensionId})`);
 		return Event.chain(this._onDidChangeSessions.event, ($) => $
 			.filter(e => !e.extensionIdFilter || e.extensionIdFilter.includes(normalizedExtensionId))
 			.map(e => ({ provider: e.provider }))
@@ -96,10 +99,12 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 	async getSession(requestingExtension: IExtensionDescription, providerId: string, scopesOrRequest: readonly string[] | vscode.AuthenticationWwwAuthenticateRequest, options: vscode.AuthenticationGetSessionOptions): Promise<vscode.AuthenticationSession | undefined>;
 	async getSession(requestingExtension: IExtensionDescription, providerId: string, scopesOrRequest: readonly string[] | vscode.AuthenticationWwwAuthenticateRequest, options: vscode.AuthenticationGetSessionOptions = {}): Promise<vscode.AuthenticationSession | undefined> {
 		const extensionId = ExtensionIdentifier.toKey(requestingExtension.identifier);
+		_logger.debug(`getSession(requestingExtension=${requestingExtension},providerId=${providerId},scopesOrRequest=${scopesOrRequest},options=${options}): extensionId → ${extensionId}`);
 		const keys: (keyof vscode.AuthenticationGetSessionOptions)[] = Object.keys(options) as (keyof vscode.AuthenticationGetSessionOptions)[];
 		// TODO: pull this out into a utility function somewhere
 		const optionsStr = keys
 			.map(key => {
+				_logger.debug(`>>> Entering getSession(requestingExtension=${requestingExtension},providerId=${providerId},scopesOrRequest=${scopesOrRequest},options=${options})`);
 				switch (key) {
 					case 'account':
 						return `${key}:${options.account?.id}`;
@@ -113,6 +118,7 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 					case 'authorizationServer':
 						return `${key}:${options.authorizationServer?.toString(true)}`;
 					default:
+						_logger.debug(`<<< Exiting getSession(requestingExtension=${requestingExtension},providerId=${providerId},scopesOrRequest=${scopesOrRequest},options=${options})`);
 						return `${key}:${!!options[key]}`;
 				}
 			})
@@ -124,9 +130,11 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 			const challenge = scopesOrRequest as vscode.AuthenticationWwwAuthenticateRequest;
 			const challengeStr = challenge.wwwAuthenticate;
 			const scopesStr = challenge.fallbackScopes ? [...challenge.fallbackScopes].sort().join(' ') : '';
+			_logger.debug(`getSession(requestingExtension=${requestingExtension},providerId=${providerId},scopesOrRequest=${scopesOrRequest},options=${options}): scopesStr → ${scopesStr}`);
 			singlerKey = `${extensionId} ${providerId} challenge:${challengeStr} ${scopesStr} ${optionsStr}`;
 		} else {
 			const sortedScopes = [...scopesOrRequest].sort().join(' ');
+			_logger.debug(`getSession(requestingExtension=${requestingExtension},providerId=${providerId},scopesOrRequest=${scopesOrRequest},options=${options}): sortedScopes → ${sortedScopes}`);
 			singlerKey = `${extensionId} ${providerId} ${sortedScopes} ${optionsStr}`;
 		}
 
@@ -134,19 +142,23 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 			await this._proxy.$ensureProvider(providerId);
 			const extensionName = requestingExtension.displayName || requestingExtension.name;
 			const session = await this._proxy.$getSession(providerId, scopesOrRequest, extensionId, extensionName, options);
+			_logger.debug(`getSession(requestingExtension=${requestingExtension},providerId=${providerId},scopesOrRequest=${scopesOrRequest},options=${options}): session → ${session}`);
 			return session && { ...session, account: reviveAccountIcon(session.account) };
 		});
 	}
 
 	async getAccounts(providerId: string) {
+		_logger.debug(`>>> Entering getAccounts(providerId=${providerId})`);
 		await this._proxy.$ensureProvider(providerId);
 		const accounts = await this._proxy.$getAccounts(providerId);
+		_logger.debug(`getAccounts(providerId=${providerId}): accounts → ${accounts}`);
 		return accounts.map(account => reviveAccountIcon(account));
 	}
 
 	registerAuthenticationProvider(id: string, label: string, provider: vscode.AuthenticationProvider, options?: vscode.AuthenticationProviderOptions): vscode.Disposable {
 		// register
 		void this._providerOperations.queue(id, async () => {
+			_logger.debug(`>>> Entering registerAuthenticationProvider(id=${id},label=${label},provider=${provider},options=${options})`);
 			// This use to be synchronous, but that wasn't an accurate representation because the main thread
 			// may have unregistered the provider in the meantime. I don't see how this could really be done
 			// synchronously, so we just say first one wins.
@@ -155,6 +167,7 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 				return;
 			}
 			const listener = provider.onDidChangeSessions(e => this._proxy.$sendDidChangeSessions(id, e));
+			_logger.debug(`registerAuthenticationProvider(id=${id},label=${label},provider=${provider},options=${options}): listener → ${listener}`);
 			this._authenticationProviders.set(id, { label, provider, disposable: listener, options: options ?? { supportsMultipleAccounts: false } });
 			await this._proxy.$registerAuthenticationProvider({
 				id,
@@ -189,6 +202,7 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 				return await providerData.provider.createSession(scopes, options);
 			}
 
+		_logger.debug(`<<< Exiting $createSession(providerId=${providerId},scopes=${scopes},options=${options})`);
 			throw new Error(`Unable to find authentication provider with handle: ${providerId}`);
 		});
 	}
@@ -215,14 +229,17 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 				return await providerData.provider.getSessions(scopes, options);
 			}
 
+		_logger.debug(`<<< Exiting $getSessions(providerId=${providerId},scopes=${scopes},options=${options})`);
 			throw new Error(`Unable to find authentication provider with handle: ${providerId}`);
 		});
 	}
 
 	$getSessionsFromChallenges(providerId: string, constraint: vscode.AuthenticationConstraint, options: vscode.AuthenticationProviderSessionOptions): Promise<ReadonlyArray<vscode.AuthenticationSession>> {
 		return this._providerOperations.queue(providerId, async () => {
+		_logger.debug(`>>> Entering $getSessionsFromChallenges(providerId=${providerId},constraint=${constraint},options=${options})`);
 			const providerData = this._authenticationProviders.get(providerId);
 			if (providerData) {
+				_logger.debug(`$getSessionsFromChallenges(providerId=${providerId},constraint=${constraint},options=${options}): providerData → ${providerData}`);
 				const provider = providerData.provider;
 				// Check if provider supports challenges
 				if (typeof provider.getSessionsFromChallenges === 'function') {
@@ -235,14 +252,17 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 				throw new Error(`Authentication provider with handle: ${providerId} does not support getSessionsFromChallenges`);
 			}
 
+		_logger.debug(`<<< Exiting $getSessionsFromChallenges(providerId=${providerId},constraint=${constraint},options=${options})`);
 			throw new Error(`Unable to find authentication provider with handle: ${providerId}`);
 		});
 	}
 
 	$createSessionFromChallenges(providerId: string, constraint: vscode.AuthenticationConstraint, options: vscode.AuthenticationProviderSessionOptions): Promise<vscode.AuthenticationSession> {
 		return this._providerOperations.queue(providerId, async () => {
+		_logger.debug(`>>> Entering $createSessionFromChallenges(providerId=${providerId},constraint=${constraint},options=${options})`);
 			const providerData = this._authenticationProviders.get(providerId);
 			if (providerData) {
+				_logger.debug(`$createSessionFromChallenges(providerId=${providerId},constraint=${constraint},options=${options}): providerData → ${providerData}`);
 				const provider = providerData.provider;
 				// Check if provider supports challenges
 				if (typeof provider.createSessionFromChallenges === 'function') {
@@ -255,24 +275,30 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 				throw new Error(`Authentication provider with handle: ${providerId} does not support createSessionFromChallenges`);
 			}
 
+		_logger.debug(`<<< Exiting $createSessionFromChallenges(providerId=${providerId},constraint=${constraint},options=${options})`);
 			throw new Error(`Unable to find authentication provider with handle: ${providerId}`);
 		});
 	}
 
 	$onDidChangeAuthenticationSessions(id: string, label: string, extensionIdFilter?: string[]) {
+		_logger.debug(`>>> Entering onDidChangeAuthenticationSessions(id=${id},label=${label},extensionIdFilter=${extensionIdFilter})`);
 		// Don't fire events for the internal auth providers
 		if (!id.startsWith(INTERNAL_AUTH_PROVIDER_PREFIX)) {
 			this._onDidChangeSessions.fire({ provider: { id, label }, extensionIdFilter });
 		}
+		_logger.debug(`<<< Exiting onDidChangeAuthenticationSessions(id=${id},label=${label},extensionIdFilter=${extensionIdFilter})`);
 		return Promise.resolve();
 	}
 
 	$onDidUnregisterAuthenticationProvider(id: string): Promise<void> {
 		return this._providerOperations.queue(id, async () => {
+		_logger.debug(`>>> Entering $onDidUnregisterAuthenticationProvider(id=${id})`);
 			const providerData = this._authenticationProviders.get(id);
 			if (providerData) {
+				_logger.debug(`$onDidUnregisterAuthenticationProvider(id=${id}): providerData → ${providerData}`);
 				providerData.disposable?.dispose();
 				this._authenticationProviders.delete(id);
+				_logger.debug(`<<< Exiting $onDidUnregisterAuthenticationProvider(id=${id})`);
 			}
 		});
 	}
@@ -363,6 +389,7 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 
 
 
+		_logger.debug(`<<< Exiting $registerDynamicAuthProvider(authorizationServerComponents=<redacted>,serverMetadata=${serverMetadata},resourceMetadata=${resourceMetadata},clientId=${clientId},clientSecret=<redacted>,initialTokens=<redacted>)`);
 		return provider.id;
 	}
 
@@ -432,6 +459,7 @@ export class ExtHostAuthentication implements ExtHostAuthenticationShape {
 			});
 		});
 
+		_logger.debug(`<<< Exiting $registerXaaAuthProvider(issuerComponents=${issuerComponents},serverMetadata=${serverMetadata},clientId=${clientId},clientSecret=<redacted>,initialTokens=<redacted>)`);
 		return provider.id;
 	}
 
@@ -444,11 +472,13 @@ class TaskSingler<T> {
 	private _inFlightPromises = new Map<string, Promise<T>>();
 	getOrCreate(key: string, promiseFactory: () => Promise<T>) {
 		const inFlight = this._inFlightPromises.get(key);
+		_logger.debug(`getOrCreate(key=${key},promiseFactory=${promiseFactory}): inFlight → ${inFlight}`);
 		if (inFlight) {
 			return inFlight;
 		}
 
 		const promise = promiseFactory().finally(() => this._inFlightPromises.delete(key));
+		_logger.debug(`getOrCreate(key=${key},promiseFactory=${promiseFactory}): promise → ${promise}`);
 		this._inFlightPromises.set(key, promise);
 
 		return promise;
@@ -537,6 +567,8 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 	async getSessions(scopes: readonly string[] | undefined, options: IAuthenticationProviderSessionOptions): Promise<vscode.AuthenticationSession[]> {
 		this._logger.info(`Getting sessions for scopes: ${scopes?.join(' ') ?? 'all'}`);
 		if (!scopes) {
+			_logger.debug(`>>> Entering getSessions(scopes=${scopes},options=${options})`);
+			_logger.debug(`<<< Exiting getSessions(scopes=${scopes},options=${options})`);
 			return this._tokenStore.sessions;
 		}
 		// The oauth spec says tthat order doesn't matter so we sort the scopes for easy comparison
@@ -571,6 +603,7 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 							if (newToken.scope !== scopeStr) {
 								this._logger.warn(`Token scopes '${newToken.scope}' do not match requested scopes '${scopeStr}'. Overwriting token with what was requested...`);
 								newToken.scope = scopeStr;
+								_logger.debug(`getSessions(scopes=${scopes},options=${options}): newToken.scope → ${newToken.scope}`);
 							}
 							this._logger.info(`Successfully created a new token for scopes ${session.scopes.join(' ')}.`);
 							newTokens.push(newToken);
@@ -597,6 +630,7 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 		this._logger.info(`Creating session for scopes: ${scopes.join(' ')}`);
 		let token: IAuthorizationTokenResponse | undefined;
 		for (let i = 0; i < this._createFlows.length; i++) {
+			_logger.debug(`>>> Entering createSession(scopes=${scopes},_options=${_options})`);
 			const { handler } = this._createFlows[i];
 			try {
 				token = await this._extHostProgress.withProgressFromSource(
@@ -611,6 +645,7 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 					break;
 				}
 			} catch (err) {
+				_logger.error(`Exception in createSession(scopes=${scopes},_options=${_options}): ${(err as Error).message}`, err);
 				const nextMode = this._createFlows[i + 1]?.label;
 				if (!nextMode) {
 					break; // No more flows to try
@@ -624,6 +659,7 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 					throw new CancellationError();
 				}
 				this._logger.error(`Failed to create token via flow '${nextMode}': ${err}`);
+			_logger.debug(`<<< Exiting createSession(scopes=${scopes},_options=${_options})`);
 			}
 		}
 		if (!token) {
@@ -658,7 +694,9 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 	}
 
 	dispose(): void {
+		_logger.debug('>>> Entering dispose()');
 		this._disposable.dispose();
+		_logger.debug('<<< Exiting dispose()');
 	}
 
 	private async _createWithUrlHandler(scopes: string[], progress: vscode.Progress<IProgressStep>, token: vscode.CancellationToken): Promise<IAuthorizationTokenResponse> {
@@ -738,8 +776,11 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 	}
 
 	protected generateRandomString(length: number): string {
+		_logger.debug(`>>> Entering generateRandomString(length=${length})`);
 		const array = new Uint8Array(length);
+		_logger.debug(`generateRandomString(length=${length}): array → ${array}`);
 		crypto.getRandomValues(array);
+		_logger.debug(`<<< Exiting generateRandomString(length=${length})`);
 		return Array.from(array)
 			.map(b => b.toString(16).padStart(2, '0'))
 			.join('')
@@ -747,11 +788,16 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 	}
 
 	protected async generateCodeChallenge(codeVerifier: string): Promise<string> {
+		_logger.debug(`>>> Entering generateCodeChallenge(codeVerifier=${codeVerifier})`);
 		const encoder = new TextEncoder();
+		_logger.debug(`generateCodeChallenge(codeVerifier=${codeVerifier}): encoder → ${encoder}`);
 		const data = encoder.encode(codeVerifier);
+		_logger.debug(`generateCodeChallenge(codeVerifier=${codeVerifier}): data → ${data}`);
 		const digest = await crypto.subtle.digest('SHA-256', data);
+		_logger.debug(`generateCodeChallenge(codeVerifier=${codeVerifier}): digest → ${digest}`);
 
 		// Base64url encode the digest
+		_logger.debug(`<<< Exiting generateCodeChallenge(codeVerifier=${codeVerifier})`);
 		return encodeBase64(VSBuffer.wrap(new Uint8Array(digest)), false, false)
 			.replace(/\+/g, '-')
 			.replace(/\//g, '_')
@@ -760,10 +806,12 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 
 	private async waitForAuthorizationCode(expectedState: URI): Promise<{ code: string }> {
 		const result = await this._proxy.$waitForUriHandler(expectedState);
+		_logger.debug(`waitForAuthorizationCode(expectedState=${expectedState}): result → ${result}`);
 		// Extract the code parameter directly from the query string. NOTE, URLSearchParams does not work here because
 		// it will decode the query string and we need to keep it encoded.
 		const codeMatch = /[?&]code=([^&]+)/.exec(result.query || '');
 		if (!codeMatch || codeMatch.length < 2) {
+			_logger.debug(`>>> Entering waitForAuthorizationCode(expectedState=${expectedState})`);
 			// No code parameter found in the query string
 			throw new Error('Authentication failed: No authorization code received');
 		}
@@ -772,6 +820,8 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 
 	protected async exchangeCodeForToken(code: string, codeVerifier: string, redirectUri: string): Promise<IAuthorizationTokenResponse> {
 		if (!this._serverMetadata.token_endpoint) {
+			_logger.debug(`>>> Entering exchangeCodeForToken(code=${code},codeVerifier=${codeVerifier},redirectUri=${redirectUri})`);
+			_logger.debug(`<<< Exiting exchangeCodeForToken(code=${code},codeVerifier=${codeVerifier},redirectUri=${redirectUri})`);
 			throw new Error('Token endpoint not available in server metadata');
 		}
 
@@ -871,21 +921,27 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 			await this._generateNewClientId();
 			throw new Error(`Client ID was invalid, generated a new one. Please try again.`);
 		}
+		_logger.debug(`exchangeRefreshTokenForToken(refreshToken=<redacted>,allowClientRegistration=${allowClientRegistration}): result → ${result}`);
 		throw new Error(`Invalid authorization token response: ${JSON.stringify(result)}`);
 	}
 
 	protected async _generateNewClientId(): Promise<void> {
 		try {
 			const registration = await fetchDynamicRegistration(this._serverMetadata, this._initData.environment.appName, this._resourceMetadata?.scopes_supported);
+			_logger.debug(`_generateNewClientId(): registration → ${registration}`);
 			this._clientId = registration.client_id;
 			this._clientSecret = registration.client_secret;
 			this._onDidChangeClientId.fire();
+			_logger.debug(`_generateNewClientId(): this._clientId → ${this._clientId}`);
+			_logger.debug('>>> Entering _generateNewClientId()');
 		} catch (err) {
 			// When DCR fails, try to prompt the user for a client ID and client secret
 			this._logger.info(`Dynamic registration failed for ${this.authorizationServer.toString()}: ${err}. Prompting user for client ID and client secret.`);
+			_logger.debug(`_generateNewClientId(): this._clientSecret → ${this._clientSecret}`);
 
 			try {
 				const clientDetails = await this._proxy.$promptForClientRegistration(this.authorizationServer.toString());
+				_logger.debug(`_generateNewClientId(): clientDetails → ${clientDetails}`);
 				if (!clientDetails) {
 					throw new Error('User did not provide client details');
 				}
@@ -901,6 +957,7 @@ export class DynamicAuthProvider implements vscode.AuthenticationProvider {
 				this._onDidChangeClientId.fire();
 			} catch (promptErr) {
 				this._logger.error(`Failed to fetch new client ID and user did not provide one: ${err}`);
+				_logger.debug('<<< Exiting _generateNewClientId()');
 				throw new Error(`Failed to fetch new client ID and user did not provide one: ${err}`);
 			}
 		}
@@ -954,6 +1011,7 @@ export class TokenStore implements Disposable {
 		this._logger.trace(`Updating tokens: added ${added.length}, removed ${removed.length}`);
 		const currentTokens = [...this._tokensObservable.get()];
 		for (const token of removed) {
+			_logger.debug('>>> Entering update()');
 			const index = currentTokens.findIndex(t => t.access_token === token.access_token);
 			if (index !== -1) {
 				currentTokens.splice(index, 1);
@@ -977,8 +1035,10 @@ export class TokenStore implements Disposable {
 	private _registerChangeEventAutorun(): IDisposable {
 		let previousSessions: vscode.AuthenticationSession[] = [];
 		return autorun((reader) => {
+		_logger.debug('>>> Entering _registerChangeEventAutorun()');
 			this._logger.trace('Checking for session changes...');
 			const currentSessions = this._sessionsObservable.read(reader);
+			_logger.debug(`_registerChangeEventAutorun(): currentSessions → ${currentSessions}`);
 			if (previousSessions === currentSessions) {
 				this._logger.trace('No session changes detected.');
 				return;
@@ -1012,6 +1072,7 @@ export class TokenStore implements Disposable {
 			// Find removed sessions
 			for (const prev of previousSessions) {
 				const exists = currentSessions.some(current => current.accessToken === prev.accessToken);
+				_logger.debug(`_registerChangeEventAutorun(): exists → ${exists}`);
 				if (!exists) {
 					removed.push(prev);
 				}
@@ -1026,6 +1087,7 @@ export class TokenStore implements Disposable {
 			// Update previous sessions reference
 			previousSessions = currentSessions;
 		});
+		_logger.debug('<<< Exiting _registerChangeEventAutorun()');
 	}
 
 	private _getSessionFromToken(token: IAuthorizationTokenResponse): vscode.AuthenticationSession {

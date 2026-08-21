@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ class RenameOperation implements IFileOperation {
 	) { }
 
 	get uris() {
+		consoleObservableLogger.debug('>>> Entering uris()');
+		consoleObservableLogger.debug('<<< Exiting uris()');
 		return this._edits.flatMap(edit => [edit.newUri, edit.oldUri]);
 	}
 
@@ -312,10 +315,12 @@ class FileUndoRedoElement implements IWorkspaceUndoRedoElement {
 	}
 
 	private async _reverse() {
+		consoleObservableLogger.debug('>>> Entering _reverse()');
 		for (let i = 0; i < this.operations.length; i++) {
 			const op = this.operations[i];
 			const undo = await op.perform(CancellationToken.None);
 			this.operations[i] = undo;
+			consoleObservableLogger.debug(`_reverse(): undo → ${undo}`);
 		}
 	}
 

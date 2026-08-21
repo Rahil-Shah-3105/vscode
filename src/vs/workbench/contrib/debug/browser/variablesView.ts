@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionBar } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { HighlightedLabel, IHighlight } from '../../../../base/browser/ui/highlightedlabel/highlightedLabel.js';
 import { IListVirtualDelegate } from '../../../../base/browser/ui/list/list.js';
@@ -70,6 +71,8 @@ export class VariablesView extends ViewPane implements IDebugViewWithVariables {
 	private autoExpandedScopes = new Set<string>();
 
 	public get treeSelection() {
+		consoleObservableLogger.debug('>>> Entering treeSelection()');
+		consoleObservableLogger.debug('<<< Exiting treeSelection()');
 		return this.tree.getSelection();
 	}
 
@@ -266,20 +269,24 @@ export class VariablesView extends ViewPane implements IDebugViewWithVariables {
 }
 
 export async function openContextMenuForVariableTreeElement(parentContextKeyService: IContextKeyService, menuService: IMenuService, contextMenuService: IContextMenuService, menuId: MenuId, e: ITreeContextMenuEvent<IExpression | IScope>) {
+	consoleObservableLogger.debug(`>>> Entering openContextMenuForVariableTreeElement(parentContextKeyService=${parentContextKeyService},menuService=${menuService},contextMenuService=${contextMenuService},menuId=${menuId},e=${e})`);
 	const variable = e.element;
 	if (!(variable instanceof Variable) || !variable.value) {
 		return;
 	}
 
 	const contextKeyService = await getContextForVariableMenuWithDataAccess(parentContextKeyService, variable);
+	consoleObservableLogger.debug(`openContextMenuForVariableTreeElement(parentContextKeyService=${parentContextKeyService},menuService=${menuService},contextMenuService=${contextMenuService},menuId=${menuId},e=${e}): contextKeyService → ${contextKeyService}`);
 	const context: IVariablesContext = getVariablesContext(variable);
 	const menu = menuService.getMenuActions(menuId, contextKeyService, { arg: context, shouldForwardArgs: false });
 
+	consoleObservableLogger.debug(`openContextMenuForVariableTreeElement(parentContextKeyService=${parentContextKeyService},menuService=${menuService},contextMenuService=${contextMenuService},menuId=${menuId},e=${e}): menu → ${menu}`);
 	const { secondary } = getContextMenuActions(menu, 'inline');
 	contextMenuService.showContextMenu({
 		getAnchor: () => e.anchor,
 		getActions: () => secondary
 	});
+	consoleObservableLogger.debug(`<<< Exiting openContextMenuForVariableTreeElement(parentContextKeyService=${parentContextKeyService},menuService=${menuService},contextMenuService=${contextMenuService},menuId=${menuId},e=${e})`);
 }
 
 const getVariablesContext = (variable: Variable): IVariablesContext => ({
@@ -294,15 +301,20 @@ const getVariablesContext = (variable: Variable): IVariablesContext => ({
  * Gets a context key overlay that has context for the given variable, including data access info.
  */
 async function getContextForVariableMenuWithDataAccess(parentContext: IContextKeyService, variable: Variable) {
+	consoleObservableLogger.debug(`>>> Entering getContextForVariableMenuWithDataAccess(parentContext=${parentContext},variable=${variable})`);
 	const session = variable.getSession();
 	if (!session || !session.capabilities.supportsDataBreakpoints) {
+		consoleObservableLogger.debug(`getContextForVariableMenuWithDataAccess(parentContext=${parentContext},variable=${variable}): session → ${session}`);
 		return getContextForVariableMenuBase(parentContext, variable);
 	}
 
 	const contextKeys: [string, unknown][] = [];
 	const dataBreakpointInfoResponse = await session.dataBreakpointInfo(variable.name, variable.parent.reference);
+	consoleObservableLogger.debug(`getContextForVariableMenuWithDataAccess(parentContext=${parentContext},variable=${variable}): dataBreakpointInfoResponse → ${dataBreakpointInfoResponse}`);
 	const dataBreakpointId = dataBreakpointInfoResponse?.dataId;
+	consoleObservableLogger.debug(`getContextForVariableMenuWithDataAccess(parentContext=${parentContext},variable=${variable}): dataBreakpointId → ${dataBreakpointId}`);
 	const dataBreakpointAccessTypes = dataBreakpointInfoResponse?.accessTypes;
+	consoleObservableLogger.debug(`getContextForVariableMenuWithDataAccess(parentContext=${parentContext},variable=${variable}): dataBreakpointAccessTypes → ${dataBreakpointAccessTypes}`);
 	setDataBreakpointInfoResponse(dataBreakpointInfoResponse);
 
 	if (!dataBreakpointAccessTypes) {
@@ -323,6 +335,7 @@ async function getContextForVariableMenuWithDataAccess(parentContext: IContextKe
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getContextForVariableMenuWithDataAccess(parentContext=${parentContext},variable=${variable})`);
 	return getContextForVariableMenuBase(parentContext, variable, contextKeys);
 }
 
@@ -330,11 +343,15 @@ async function getContextForVariableMenuWithDataAccess(parentContext: IContextKe
  * Gets a context key overlay that has context for the given variable.
  */
 function getContextForVariableMenuBase(parentContext: IContextKeyService, variable: Variable, additionalContext: [string, unknown][] = []) {
+	consoleObservableLogger.debug(`>>> Entering getContextForVariableMenuBase(parentContext=${parentContext},variable=${variable},additionalContext=${additionalContext})`);
 	variableInternalContext = variable;
+	consoleObservableLogger.debug(`getContextForVariableMenuBase(parentContext=${parentContext},variable=${variable},additionalContext=${additionalContext}): variableInternalContext → ${variableInternalContext}`);
 	return getContextForVariable(parentContext, variable, additionalContext);
 }
 
 function isStackFrame(obj: any): obj is IStackFrame {
+	consoleObservableLogger.debug(`>>> Entering isStackFrame(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isStackFrame(obj=${obj})`);
 	return obj instanceof StackFrame;
 }
 
@@ -516,6 +533,7 @@ export class VisualizedVariableRenderer extends AbstractExpressionsRenderer {
 	}
 
 	protected override renderActionBar(actionBar: ActionBar, expression: IExpression, _data: IExpressionTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data})`);
 		const viz = expression as VisualizedExpression;
 		const contextKeyService = viz.original ? getContextForVariableMenuBase(this.contextKeyService, viz.original) : this.contextKeyService;
 		const context = viz.original ? getVariablesContext(viz.original) : undefined;
@@ -528,12 +546,15 @@ export class VisualizedVariableRenderer extends AbstractExpressionsRenderer {
 				id: 'debugViz', label: localize('removeVisualizer', 'Remove Visualizer'), class: ThemeIcon.asClassName(Codicon.eye), run: () => this.debugService.getViewModel().setVisualizedExpression(viz.original!, undefined)
 			});
 			action.checked = true;
+			consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data}): action.checked → ${action.checked}`);
 			primary.push(action);
 			actionBar.domNode.style.display = 'initial';
 		}
 		actionBar.clear();
 		actionBar.context = context;
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data}): actionBar.context → ${actionBar.context}`);
 		actionBar.push(primary, { icon: true, label: false });
+		consoleObservableLogger.debug(`<<< Exiting renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data})`);
 	}
 }
 
@@ -595,23 +616,33 @@ export class VariablesRenderer extends AbstractExpressionsRenderer {
 	}
 
 	protected override renderActionBar(actionBar: ActionBar, expression: IExpression, data: IExpressionTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering renderActionBar(actionBar=${actionBar},expression=${expression},data=${data})`);
 		const variable = expression as Variable;
 		const contextKeyService = getContextForVariableMenuBase(this.contextKeyService, variable);
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data}): contextKeyService → ${contextKeyService}`);
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},data=${data}): contextKeyService → ${contextKeyService}`);
 
 		const context = getVariablesContext(variable);
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data}): context → ${context}`);
 		const menu = this.menuService.getMenuActions(MenuId.DebugVariablesContext, contextKeyService, { arg: context, shouldForwardArgs: false });
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},_data=${_data}): menu → ${menu}`);
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},data=${data}): context → ${context}`);
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},data=${data}): menu → ${menu}`);
 		const { primary } = getContextMenuActions(menu, 'inline');
 
 		actionBar.clear();
 		actionBar.context = context;
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},data=${data}): actionBar.context → ${actionBar.context}`);
 		actionBar.push(primary, { icon: true, label: false });
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},data=${data}): cts → ${cts}`);
 		data.elementDisposable.add(toDisposable(() => cts.dispose(true)));
 		this.visualization.getApplicableFor(expression, cts.token).then(result => {
 			data.elementDisposable.add(result);
 
 			const originalExpression = (expression instanceof VisualizedExpression && expression.original) || expression;
+			consoleObservableLogger.debug(`renderActionBar(actionBar=${actionBar},expression=${expression},data=${data}): originalExpression → ${originalExpression}`);
 			const actions = result.object.map(v => toAction({ id: 'debugViz', label: v.name, class: v.iconClass || 'debug-viz-icon', run: this.useVisualizer(v, originalExpression, cts.token) }));
 			if (actions.length === 0) {
 				// no-op
@@ -619,15 +650,18 @@ export class VariablesRenderer extends AbstractExpressionsRenderer {
 				actionBar.push(actions[0], { icon: true, label: false });
 			} else {
 				actionBar.push(toAction({ id: 'debugViz', label: localize('useVisualizer', 'Visualize Variable...'), class: ThemeIcon.asClassName(Codicon.eye), run: () => this.pickVisualizer(actions, originalExpression, data) }), { icon: true, label: false });
+				consoleObservableLogger.debug(`<<< Exiting renderActionBar(actionBar=${actionBar},expression=${expression},data=${data})`);
 			}
 		});
 	}
 
 	private pickVisualizer(actions: IAction[], expression: IExpression, data: IExpressionTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering pickVisualizer(actions=${actions},expression=${expression},data=${data})`);
 		this.contextMenuService.showContextMenu({
 			getAnchor: () => data.actionBar!.getContainer(),
 			getActions: () => actions,
 		});
+		consoleObservableLogger.debug(`<<< Exiting pickVisualizer(actions=${actions},expression=${expression},data=${data})`);
 	}
 
 	private useVisualizer(viz: DebugVisualizer, expression: IExpression, token: CancellationToken) {
@@ -786,6 +820,8 @@ CommandsRegistry.registerCommand({
 					override: HEX_EDITOR_EDITOR_ID,
 				},
 			}, SIDE_GROUP);
+			consoleObservableLogger.debug(`>>> Entering tryInstallHexEditor(extensionsWorkbenchService=${extensionsWorkbenchService},notificationService=${notificationService})`);
+			consoleObservableLogger.debug(`<<< Exiting tryInstallHexEditor(extensionsWorkbenchService=${extensionsWorkbenchService},notificationService=${notificationService})`);
 		}
 	}
 });
@@ -798,7 +834,9 @@ async function tryInstallHexEditor(extensionsWorkbenchService: IExtensionsWorkbe
 		}, ProgressLocation.Notification);
 		return true;
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering tryInstallHexEditor(extensionsWorkbenchService=${extensionsWorkbenchService},notificationService=${notificationService})`);
 		notificationService.error(error);
+		consoleObservableLogger.debug(`<<< Exiting tryInstallHexEditor(extensionsWorkbenchService=${extensionsWorkbenchService},notificationService=${notificationService})`);
 		return false;
 	}
 }
@@ -846,6 +884,8 @@ registerAction2(class extends ViewAction<VariablesView> {
 	}
 
 	runInView(_accessor: ServicesAccessor, view: VariablesView) {
+		consoleObservableLogger.debug(`>>> Entering runInView(_accessor=${_accessor},view=${view})`);
 		view.collapseAll();
+		consoleObservableLogger.debug(`<<< Exiting runInView(_accessor=${_accessor},view=${view})`);
 	}
 });

@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import 'mocha';
+import logger from "./utils/logger.js";
 import { basename, join, normalize } from 'path';
 import { commands, ConfigurationTarget, Uri, workspace } from 'vscode';
 
@@ -30,8 +31,10 @@ function findBestsAndWorsts(results: { parseTime?: number; captureTime?: number;
 	let worstCombined: number | undefined;
 
 	for (let i = 0; i < results.length; i++) {
+		logger.debug(`>>> Entering findBestsAndWorsts(results=${results})`);
 		const result = results[i];
 		if (result.parseTime && result.captureTime && result.metadataTime) {
+			logger.debug(`findBestsAndWorsts(results=${results}): result → ${result}`);
 			// Tree Sitter
 			const combined = result.parseTime + result.captureTime + result.metadataTime;
 			if (bestParse === undefined || result.parseTime < bestParse) {
@@ -68,6 +71,7 @@ function findBestsAndWorsts(results: { parseTime?: number; captureTime?: number;
 			if (i !== 0 && (worstCombined === undefined || result.tokenizeTime > worstCombined)) {
 				worstCombined = result.tokenizeTime;
 			}
+		logger.debug(`<<< Exiting findBestsAndWorsts(results=${results})`);
 		}
 	}
 	return {
@@ -101,6 +105,7 @@ async function runCommand<TimesType = TreeSitterTimes | TextMateTimes>(command: 
 }
 
 async function doTest(file: Uri, times: number) {
+	logger.debug(`>>> Entering doTest(file=${file},times=${times})`);
 	const treeSitterResults = await runCommand<TreeSitterTimes>('_workbench.colorizeTreeSitterTokens', file, times);
 
 	const { bestParse, bestCapture, bestMetadata, bestCombined, worstParse, worstCapture, worstMetadata, worstCombined } = findBestsAndWorsts(treeSitterResults);
@@ -108,10 +113,13 @@ async function doTest(file: Uri, times: number) {
 	const textMateBestWorst = findBestsAndWorsts(textMateResults);
 
 	const toString = (time: number, charLength: number) => {
+		logger.debug(`>>> Entering toString(time=${time},charLength=${charLength})`);
 		// truncate time to charLength characters
+		logger.debug(`<<< Exiting toString(time=${time},charLength=${charLength})`);
 		return time.toString().slice(0, charLength).padEnd(charLength, ' ');
 	};
 	const numLength = 7;
+	logger.debug(`<<< Exiting doTest(file=${file},times=${times})`);
 	const resultString = `                        | First   | Best    | Worst   |
 | --------------------- | ------- | ------- | ------- |
 | TreeSitter (parse)    | ${toString(treeSitterResults[0].parseTime, numLength)} | ${toString(bestParse!, numLength)} | ${toString(worstParse!, numLength)} |
@@ -130,15 +138,18 @@ suite('Tokenization Performance', () => {
 	let originalSettingValue: any;
 
 	suiteSetup(async function () {
+		logger.debug(`>>> Entering suiteSetup(originalSettingValue=${originalSettingValue})`);
 		originalSettingValue = workspace.getConfiguration('editor').get('experimental.preferTreeSitter');
 		await workspace.getConfiguration('editor').update('experimental.preferTreeSitter', ['typescript'], ConfigurationTarget.Global);
 	});
 	suiteTeardown(async function () {
+		logger.debug('>>> Entering suiteTeardown()');
 		await workspace.getConfiguration('editor').update('experimental.preferTreeSitter', originalSettingValue, ConfigurationTarget.Global);
 	});
 
 	for (const fixture of fs.readdirSync(fixturesPath)) {
 		test(`Full file colorize: ${fixture}`, async function () {
+			logger.debug('>>> Entering test()');
 			await commands.executeCommand('workbench.action.closeAllEditors');
 			await doTest(Uri.file(join(fixturesPath, fixture)), 6);
 		});

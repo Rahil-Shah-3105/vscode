@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,7 +48,10 @@ export class CommentsInputContentProvider extends Disposable implements ITextMod
 	}
 
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
+		consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
 		const existing = this._modelService.getModel(resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): existing → ${existing}`);
+		consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 		return existing ?? this._modelService.createModel('', this._languageService.createById('markdown'), resource);
 	}
 }

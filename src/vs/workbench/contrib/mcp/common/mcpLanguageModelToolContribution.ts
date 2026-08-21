@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,15 +51,19 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 		@ILifecycleService private readonly lifecycleService: ILifecycleService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService})`);
 
 		type Rec = { source?: ToolDataSource } & IDisposable;
 
 		// Keep tools in sync with the tools service.
 		const previous = this._register(new DisposableMap<IMcpServer, Rec>());
+		consoleObservableLogger.debug(`constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService}): previous → ${previous}`);
 		this._register(autorun(reader => {
 			const servers = mcpService.servers.read(reader);
+			consoleObservableLogger.debug(`constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService}): servers → ${servers}`);
 
 			const toDelete = new Set(previous.keys());
+			consoleObservableLogger.debug(`constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService}): toDelete → ${toDelete}`);
 			for (const server of servers) {
 				// Skip disabled servers — don't register their tools.
 				if (!isContributionEnabled(server.enablement.read(reader))) {
@@ -66,6 +71,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 				}
 
 				const previousRec = previous.get(server);
+				consoleObservableLogger.debug(`constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService}): previousRec → ${previousRec}`);
 				if (previousRec) {
 					toDelete.delete(server);
 					if (!previousRec.source || equals(previousRec.source, mcpServerToSourceData(server, reader))) {
@@ -76,6 +82,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 				}
 
 				const store = new DisposableStore();
+				consoleObservableLogger.debug(`constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService}): store → ${store}`);
 				const rec: Rec = { dispose: () => store.dispose() };
 				const toolSet = new Lazy(() => {
 					const source = rec.source = mcpServerToSourceData(server);
@@ -100,25 +107,31 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 
 			for (const key of toDelete) {
 				previous.deleteAndDispose(key);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_toolsService=${_toolsService},mcpService=${mcpService},_instantiationService=${_instantiationService},_mcpRegistry=${_mcpRegistry},lifecycleService=${lifecycleService})`);
 			}
 		}));
 	}
 
 	private _syncTools(server: IMcpServer, collectionData: Lazy<{ toolSet: ToolSet; source: ToolDataSource }>, store: DisposableStore) {
+		consoleObservableLogger.debug(`>>> Entering _syncTools(server=${server},collectionData=${collectionData},store=${store})`);
 		const tools = new Map</* tool ID */string, ISyncedToolData>();
 
 		const collectionObservable = this._mcpRegistry.collections.map(collections =>
 			collections.find(c => c.id === server.collection.id));
+			consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): tools → ${tools}`);
 
 		store.add(autorun(reader => {
 			const toDelete = new Set(tools.keys());
+			consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): toDelete → ${toDelete}`);
 
 			// toRegister is deferred until deleting tools that moving a tool between
 			// servers (or deleting one instance of a multi-instance server) doesn't cause an error.
 			const toRegister: (() => void)[] = [];
 			const registerTool = (tool: IMcpTool, toolData: IToolData, store: DisposableStore) => {
+				consoleObservableLogger.debug(`>>> Entering registerTool(tool=${tool},toolData=${toolData},store=${store})`);
 				store.add(this._toolsService.registerTool(toolData, this._instantiationService.createInstance(McpToolImplementation, tool, server)));
 				store.add(collectionData.value.toolSet.addTool(toolData));
+				consoleObservableLogger.debug(`<<< Exiting registerTool(tool=${tool},toolData=${toolData},store=${store})`);
 			};
 
 			// Don't bother cleaning up tools internally during shutdown. This just costs time for no benefit.
@@ -127,6 +140,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 			}
 
 			const collection = collectionObservable.read(reader);
+			consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): collection → ${collection}`);
 			if (!collection) {
 				tools.forEach(t => t.store.dispose());
 				tools.clear();
@@ -140,7 +154,9 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 				}
 
 				const existing = tools.get(tool.id);
+				consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): existing → ${existing}`);
 				const icons = tool.icons.getUrl(22);
+				consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): icons → ${icons}`);
 				const toolData: IToolData = {
 					id: tool.id,
 					source: collectionData.value.source,
@@ -162,6 +178,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 				if (existing) {
 					if (!equals(existing.toolData, toolData)) {
 						existing.toolData = toolData;
+						consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): existing.toolData → ${existing.toolData}`);
 						existing.store.clear();
 						// We need to re-register both the data and implementation, as the
 						// implementation is discarded when the data is removed (#245921)
@@ -170,6 +187,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 					toDelete.delete(tool.id);
 				} else {
 					const store = new DisposableStore();
+					consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): store → ${store}`);
 					toRegister.push(() => registerTool(tool, toolData, store));
 					tools.set(tool.id, { toolData, store });
 				}
@@ -177,6 +195,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 
 			for (const id of toDelete) {
 				const tool = tools.get(id);
+				consoleObservableLogger.debug(`_syncTools(server=${server},collectionData=${collectionData},store=${store}): tool → ${tool}`);
 				if (tool) {
 					tool.store.dispose();
 					tools.delete(id);
@@ -195,6 +214,7 @@ export class McpLanguageModelToolContribution extends Disposable implements IWor
 		store.add(toDisposable(() => {
 			for (const tool of tools.values()) {
 				tool.store.dispose();
+				consoleObservableLogger.debug(`<<< Exiting _syncTools(server=${server},collectionData=${collectionData},store=${store})`);
 			}
 		}));
 	}
@@ -215,6 +235,8 @@ class McpToolImplementation implements IToolImpl {
 		const server = this._server;
 		// ToDO: need to be revisited as the first tool invocation doesnt have sandbox info and we are optimistically assuming it is not sandboxed. We should ideally have the sandbox info.
 		const sandboxEnabled = await McpServer.callOn(server, async (_handler, connection) => {
+			consoleObservableLogger.debug(`>>> Entering prepareToolInvocation(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting prepareToolInvocation(context=${context})`);
 			return connection.definition.sandboxEnabled;
 		});
 		const isSandboxedServer = sandboxEnabled === true;
@@ -225,8 +247,10 @@ class McpToolImplementation implements IToolImpl {
 			this._productService.nameShort
 		);
 
+		consoleObservableLogger.debug(`prepareToolInvocation(context=${context}): sandboxEnabled → ${sandboxEnabled}`);
 		// duplicative: https://github.com/modelcontextprotocol/modelcontextprotocol/pull/813
 		const title = tool.definition.annotations?.title || tool.definition.title || ('`' + tool.definition.name + '`');
+		consoleObservableLogger.debug(`prepareToolInvocation(context=${context}): title → ${title}`);
 
 		let confirm: IToolConfirmationMessages | undefined;
 		if (!isSandboxedServer) {
@@ -235,15 +259,19 @@ class McpToolImplementation implements IToolImpl {
 				confirm.title = new MarkdownString(localize('msg.title', "Run {0}", title));
 				confirm.message = new MarkdownString(tool.definition.description, { supportThemeIcons: true });
 				confirm.disclaimer = mcpToolWarning;
+				consoleObservableLogger.debug(`prepareToolInvocation(context=${context}): confirm.disclaimer → ${confirm.disclaimer}`);
+				consoleObservableLogger.debug(`prepareToolInvocation(context=${context}): confirm.allowAutoConfirm → ${confirm.allowAutoConfirm}`);
 				confirm.allowAutoConfirm = true;
 			}
 			if (tool.definition.annotations?.openWorldHint) {
 				confirm.confirmResults = true;
+				consoleObservableLogger.debug(`prepareToolInvocation(context=${context}): confirm.confirmResults → ${confirm.confirmResults}`);
 			}
 		}
 
 		const mcpUiEnabled = this._configurationService.getValue<boolean>(mcpAppsEnabledConfig);
 
+		consoleObservableLogger.debug(`prepareToolInvocation(context=${context}): mcpUiEnabled → ${mcpUiEnabled}`);
 		return {
 			confirmationMessages: confirm,
 			invocationMessage: new MarkdownString(localize('msg.run', "Running {0}", title)),
@@ -300,20 +328,24 @@ class McpToolImplementation implements IToolImpl {
 
 			// Rewrite image resources to images so they are inlined nicely
 			const addAsInlineData = async (mimeType: string, value: string, uri?: URI): Promise<VSBuffer | void> => {
+				consoleObservableLogger.debug(`>>> Entering addAsInlineData(mimeType=${mimeType},value=${value},uri=${uri})`);
 				details.output.push({ type: 'embed', mimeType, value, uri, audience });
 				if (isForModel) {
 					let finalData: VSBuffer;
 					try {
 						const resized = await this._imageResizeService.resizeImage(decodeBase64(value).buffer, mimeType);
+						consoleObservableLogger.debug(`addAsInlineData(mimeType=${mimeType},value=${value},uri=${uri}): resized → ${resized}`);
 						finalData = VSBuffer.wrap(resized);
 					} catch {
 						finalData = decodeBase64(value);
 					}
 					result.content.push({ kind: 'data', value: { mimeType, data: finalData }, audience });
+					consoleObservableLogger.debug(`addAsInlineData(mimeType=${mimeType},value=${value},uri=${uri}): finalData → ${finalData}`);
 				}
 			};
 
 			const addAsLinkedResource = (uri: URI, mimeType?: string) => {
+				consoleObservableLogger.debug(`>>> Entering addAsLinkedResource(uri=${uri},mimeType=${mimeType})`);
 				const json: IMcpToolResourceLinkContents = { uri, underlyingMimeType: mimeType };
 				result.content.push({
 					kind: 'data',
@@ -323,6 +355,7 @@ class McpToolImplementation implements IToolImpl {
 						data: VSBuffer.fromString(JSON.stringify(json)),
 					},
 				});
+				consoleObservableLogger.debug(`<<< Exiting addAsLinkedResource(uri=${uri},mimeType=${mimeType})`);
 			};
 
 			const isForModel = !audience || audience.includes(LanguageModelPartAudience.Assistant);

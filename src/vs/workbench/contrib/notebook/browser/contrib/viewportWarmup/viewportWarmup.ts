@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,21 +46,25 @@ class NotebookViewportContribution extends Disposable implements INotebookEditor
 	}
 
 	private _warmupDocumentNow() {
+		consoleObservableLogger.debug('>>> Entering _warmupDocumentNow()');
 		if (this._notebookEditor.hasModel()) {
 			for (let i = 0; i < this._notebookEditor.getLength(); i++) {
 				const cell = this._notebookEditor.cellAt(i);
+				consoleObservableLogger.debug(`_warmupDocumentNow(): cell → ${cell}`);
 
 				if (cell?.cellKind === CellKind.Markup && cell?.getEditState() === CellEditState.Preview && !cell.isInputCollapsed) {
 					// TODO@rebornix currently we disable markdown cell rendering in webview for accessibility
 					// this._notebookEditor.createMarkupPreview(cell);
 				} else if (cell?.cellKind === CellKind.Code) {
 					this._warmupCodeCell((cell as CodeCellViewModel));
+					consoleObservableLogger.debug('<<< Exiting _warmupDocumentNow()');
 				}
 			}
 		}
 	}
 
 	private _warmupViewportNow() {
+		consoleObservableLogger.debug('>>> Entering _warmupViewportNow()');
 		if (this._notebookEditor.isDisposed) {
 			return;
 		}
@@ -69,8 +74,10 @@ class NotebookViewportContribution extends Disposable implements INotebookEditor
 		}
 
 		const visibleRanges = this._notebookEditor.getVisibleRangesPlusViewportAboveAndBelow();
+		consoleObservableLogger.debug(`_warmupViewportNow(): visibleRanges → ${visibleRanges}`);
 		cellRangesToIndexes(visibleRanges).forEach(index => {
 			const cell = this._notebookEditor.cellAt(index);
+			consoleObservableLogger.debug(`_warmupViewportNow(): cell → ${cell}`);
 
 			if (cell?.cellKind === CellKind.Markup && cell?.getEditState() === CellEditState.Preview && !cell.isInputCollapsed) {
 				(this._notebookEditor as INotebookEditorDelegate).createMarkupPreview(cell);
@@ -78,9 +85,11 @@ class NotebookViewportContribution extends Disposable implements INotebookEditor
 				this._warmupCodeCell((cell as CodeCellViewModel));
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting _warmupViewportNow()');
 	}
 
 	private _warmupCodeCell(viewCell: CodeCellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering _warmupCodeCell(viewCell=${viewCell})`);
 		if (viewCell.isOutputCollapsed) {
 			return;
 		}
@@ -103,6 +112,7 @@ class NotebookViewportContribution extends Disposable implements INotebookEditor
 			}
 
 			const renderer = this._notebookService.getRendererInfo(pickedMimeTypeRenderer.rendererId);
+			consoleObservableLogger.debug(`_warmupCodeCell(viewCell=${viewCell}): renderer → ${renderer}`);
 
 			if (!renderer) {
 				return;
@@ -110,6 +120,7 @@ class NotebookViewportContribution extends Disposable implements INotebookEditor
 
 			const result: IInsetRenderOutput = { type: RenderOutputType.Extension, renderer, source: output, mimeType: pickedMimeTypeRenderer.mimeType };
 			this._notebookEditor.createOutput(viewCell, result, 0, true);
+		consoleObservableLogger.debug(`<<< Exiting _warmupCodeCell(viewCell=${viewCell})`);
 		}
 
 	}

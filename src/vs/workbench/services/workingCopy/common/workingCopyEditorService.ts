@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,21 +65,27 @@ export class WorkingCopyEditorService extends Disposable implements IWorkingCopy
 
 	constructor(@IEditorService private readonly editorService: IEditorService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IEditorService=${IEditorService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IEditorService=${IEditorService})`);
 	}
 
 	registerHandler(handler: IWorkingCopyEditorHandler): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering registerHandler(handler=${handler})`);
 
 		// Add to registry and emit as event
 		this.handlers.add(handler);
 		this._onDidRegisterHandler.fire(handler);
 
+		consoleObservableLogger.debug(`<<< Exiting registerHandler(handler=${handler})`);
 		return toDisposable(() => this.handlers.delete(handler));
 	}
 
 	findEditor(workingCopy: IWorkingCopy): IEditorIdentifier | undefined {
 		for (const editorIdentifier of this.editorService.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE)) {
+			consoleObservableLogger.debug(`>>> Entering findEditor(workingCopy=${workingCopy})`);
 			if (this.isOpen(workingCopy, editorIdentifier.editor)) {
 				return editorIdentifier;
+			consoleObservableLogger.debug(`<<< Exiting findEditor(workingCopy=${workingCopy})`);
 			}
 		}
 
@@ -87,8 +94,10 @@ export class WorkingCopyEditorService extends Disposable implements IWorkingCopy
 
 	private isOpen(workingCopy: IWorkingCopy, editor: EditorInput): boolean {
 		for (const handler of this.handlers) {
+			consoleObservableLogger.debug(`>>> Entering isOpen(workingCopy=${workingCopy},editor=${editor})`);
 			if (handler.isOpen(workingCopy, editor)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting isOpen(workingCopy=${workingCopy},editor=${editor})`);
 			}
 		}
 

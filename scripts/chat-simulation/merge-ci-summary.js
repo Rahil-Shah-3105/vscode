@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ const { welchTTest, loadConfig } = require('./common/utils');
 // -- CLI args ----------------------------------------------------------------
 
 function parseArgs() {
+	consoleObservableLogger.debug('>>> Entering parseArgs()');
 	const args = process.argv.slice(2);
 	const opts = {
 		resultsDir: '',
@@ -59,6 +61,7 @@ function parseArgs() {
 	}
 	if (!opts.resultsDir || !opts.output) {
 		console.error('Required: --results-dir and --output');
+	consoleObservableLogger.debug(`parseArgs(): args → ${args}`);
 		process.exit(1);
 	}
 	return opts;
@@ -72,6 +75,7 @@ function parseArgs() {
  * @param {string} resultsDir
  */
 function mergeResults(resultsDir) {
+	consoleObservableLogger.debug(`>>> Entering mergeResults(resultsDir=${resultsDir})`);
 	let groupDirs = fs.readdirSync(resultsDir)
 		.filter(d => d.startsWith('perf-results-') || d.startsWith('perf-summary-'))
 		.map(d => path.join(resultsDir, d))
@@ -128,6 +132,7 @@ function mergeResults(resultsDir) {
 				platform = results.platform || platform;
 				buildMode = results.buildMode || buildMode;
 				for (const [scenario, data] of Object.entries(results.scenarios || {})) {
+					consoleObservableLogger.debug(`mergeResults(resultsDir=${resultsDir}): buildMode → ${buildMode}`);
 					mergedScenarios[scenario] = data;
 				}
 			}
@@ -151,6 +156,7 @@ function mergeResults(resultsDir) {
 			const baseline = JSON.parse(fs.readFileSync(path.join(simDataDir, bf), 'utf-8'));
 			baselineBuildVersion = baseline.baselineBuildVersion || baselineBuildVersion;
 			for (const [scenario, data] of Object.entries(baseline.scenarios || {})) {
+				consoleObservableLogger.debug(`mergeResults(resultsDir=${resultsDir}): baselineBuildVersion → ${baselineBuildVersion}`);
 				mergedBaselineScenarios[scenario] = data;
 			}
 		}
@@ -166,6 +172,7 @@ function mergeResults(resultsDir) {
 		}
 	}
 
+	consoleObservableLogger.info(`mergeResults(resultsDir=${resultsDir}): threshold → ${threshold}`);
 	const mergedReport = {
 		timestamp: new Date().toISOString(),
 		platform,
@@ -178,6 +185,7 @@ function mergeResults(resultsDir) {
 		? { baselineBuildVersion, scenarios: mergedBaselineScenarios }
 		: null;
 
+	consoleObservableLogger.debug(`<<< Exiting mergeResults(resultsDir=${resultsDir})`);
 	return { report: mergedReport, baseline: mergedBaseline, baselineBuildVersion, threshold: threshold ? parseInt(threshold, 10) / 100 : undefined, metricThresholds };
 }
 
@@ -187,10 +195,12 @@ const GITHUB_REPO = 'https://github.com/microsoft/vscode';
 
 /** @param {string} label */
 function formatBuildLink(label) {
+	consoleObservableLogger.debug(`>>> Entering formatBuildLink(label=${label})`);
 	if (/^[0-9a-f]{7,40}$/.test(label)) {
 		return `[\`${label.substring(0, 7)}\`](${GITHUB_REPO}/commit/${label})`;
 	}
 	if (/^\d+\.\d+\.\d+/.test(label)) {
+	consoleObservableLogger.debug(`<<< Exiting formatBuildLink(label=${label})`);
 		return `[\`${label}\`](${GITHUB_REPO}/releases/tag/${label})`;
 	}
 	return `\`${label}\``;
@@ -201,8 +211,10 @@ function formatBuildLink(label) {
  * @param {string} test
  */
 function formatCompareLink(base, test) {
+	consoleObservableLogger.debug(`>>> Entering formatCompareLink(base=${base},test=${test})`);
 	const isRef = (/** @type {string} */ v) => /^[0-9a-f]{7,40}$/.test(v) || /^\d+\.\d+\.\d+/.test(v);
 	if (!isRef(base) || !isRef(test)) { return ''; }
+	consoleObservableLogger.debug(`<<< Exiting formatCompareLink(base=${base},test=${test})`);
 	return `[compare](${GITHUB_REPO}/compare/${base}...${test})`;
 }
 
@@ -212,7 +224,9 @@ function formatCompareLink(base, test) {
  * @param {number} absoluteDelta
  */
 function exceedsThreshold(threshold, change, absoluteDelta) {
+	consoleObservableLogger.debug(`>>> Entering exceedsThreshold(threshold=${threshold},change=${change},absoluteDelta=${absoluteDelta})`);
 	if (threshold.type === 'absolute') { return absoluteDelta > threshold.value; }
+	consoleObservableLogger.debug(`<<< Exiting exceedsThreshold(threshold=${threshold},change=${change},absoluteDelta=${absoluteDelta})`);
 	return change > threshold.value;
 }
 
@@ -221,9 +235,12 @@ function exceedsThreshold(threshold, change, absoluteDelta) {
  * @param {string} metric
  */
 function getMetricThreshold(opts, metric) {
+	consoleObservableLogger.debug(`>>> Entering getMetricThreshold(opts=${opts},metric=${metric})`);
 	const raw = opts.metricThresholds?.[metric];
 	if (raw !== undefined) {
 		const num = typeof raw === 'number' ? raw : parseFloat(/** @type {string} */(raw));
+		consoleObservableLogger.debug(`getMetricThreshold(opts=${opts},metric=${metric}): num → ${num}`);
+	consoleObservableLogger.debug(`<<< Exiting getMetricThreshold(opts=${opts},metric=${metric})`);
 		return typeof raw === 'number' ? { type: 'fraction', value: num } : { type: 'absolute', value: num };
 	}
 	return { type: 'fraction', value: opts.threshold };
@@ -240,15 +257,21 @@ function round2(v) { return Math.round(v * 100) / 100; }
  * @param {{ threshold: number, metricThresholds?: Record<string, number | string>, runs: number, baselineBuild?: string, build?: string, hasLeakFailure?: boolean }} opts
  */
 function generateUnifiedSummary(jsonReport, baseline, opts) {
+	consoleObservableLogger.debug(`>>> Entering generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts})`);
 	const baseLabel = opts.baselineBuild || 'baseline';
 	const testBuildMode = jsonReport.buildMode || 'dev';
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): baseLabel → ${baseLabel}`);
 	const testLabel = testBuildMode === 'dev' ? 'dev (local)'
 		: testBuildMode === 'production' ? 'production (local)'
 			: opts.build || testBuildMode;
 	const baseLink = formatBuildLink(baseLabel);
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): testBuildMode → ${testBuildMode}`);
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): testLabel → ${testLabel}`);
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): baseLink → ${baseLink}`);
 	const testLink = formatBuildLink(testLabel);
 	const compareLink = formatCompareLink(baseLabel, testLabel);
 
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): testLink → ${testLink}`);
 	const allMetrics = [
 		['timeToFirstToken', 'timing', 'ms'],
 		['timeToComplete', 'timing', 'ms'],
@@ -277,12 +300,16 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		'forcedReflowCount', 'longTaskCount',
 	]);
 
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): compareLink → ${compareLink}`);
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): regressionMetricNames → ${regressionMetricNames}`);
 	const lines = [];
 	const scenarios = Object.keys(jsonReport.scenarios);
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): scenarios → ${scenarios}`);
 
 	// -- Collect verdicts ------------------------------------------------
 	/** @type {Map<string, { metric: string, verdict: string, change: number, pValue: string, basStr: string, curStr: string }[]>} */
 	const scenarioVerdicts = new Map();
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): scenarioVerdicts → ${scenarioVerdicts}`);
 	let totalRegressions = 0;
 	let totalImprovements = 0;
 
@@ -299,16 +326,24 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 				if (!cur || !bas || bas.median === null || bas.median === undefined) { continue; }
 
 				const change = bas.median !== 0 ? (cur.median - bas.median) / bas.median : 0;
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): change → ${change}`);
 				const isRegressionMetric = regressionMetricNames.has(metric);
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): isRegressionMetric → ${isRegressionMetric}`);
 
 				const curRaw = (current.rawRuns || []).map((/** @type {any} */ r) => r[metric]).filter((/** @type {any} */ v) => v >= 0);
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): curRaw → ${curRaw}`);
 				const basRaw = (base.rawRuns || []).map((/** @type {any} */ r) => r[metric]).filter((/** @type {any} */ v) => v >= 0);
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): basRaw → ${basRaw}`);
 				const ttest = welchTTest(basRaw, curRaw);
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): ttest → ${ttest}`);
 				const pStr = ttest ? `${ttest.pValue}` : 'n/a';
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): pStr → ${pStr}`);
 
 				const metricThreshold = getMetricThreshold(opts, metric);
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): metricThreshold → ${metricThreshold}`);
 				const absoluteDelta = cur.median - bas.median;
 				let verdict = '';
+				consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdict → ${verdict}`);
 				if (isRegressionMetric) {
 					if (exceedsThreshold(metricThreshold, change, absoluteDelta)) {
 						if (!ttest || ttest.significant) {
@@ -340,6 +375,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 	const hasLeakFailure = !!opts.hasLeakFailure;
 	const hasFailed = hasRegressions || hasLeakFailure;
 	const verdictIcon = hasFailed ? '\u274C' : '\u2705';
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdictIcon → ${verdictIcon}`);
 	const verdictParts = [];
 	if (hasRegressions && totalImprovements > 0) {
 		verdictParts.push(`${totalRegressions} regression(s), ${totalImprovements} improvement(s)`);
@@ -354,6 +390,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		verdictParts.push('memory leak detected');
 	}
 	const verdictText = verdictParts.join('; ');
+	consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdictText → ${verdictText}`);
 
 	lines.push(`# ${verdictIcon} Chat Performance: ${verdictText}`);
 	lines.push('');
@@ -370,6 +407,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		return parsed.type !== 'fraction' || parsed.value !== opts.threshold;
 	});
 	if (overrides.length > 0) {
+		consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): overrides → ${overrides}`);
 		const overrideStr = overrides.map(([k, v]) => {
 			if (typeof v === 'number') {
 				return `${k}: ${(v * 100).toFixed(0)}%`;
@@ -395,12 +433,18 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		const get = (/** @type {string} */ m) => verdicts.find(v => v.metric === m);
 
 		const ttft = get('timeToFirstToken');
+		consoleObservableLogger.debug(`get(m=${m}): ttft → ${ttft}`);
 		const complete = get('timeToComplete');
+		consoleObservableLogger.debug(`get(m=${m}): complete → ${complete}`);
 		const layouts = get('layoutCount');
+		consoleObservableLogger.debug(`get(m=${m}): layouts → ${layouts}`);
 		const styles = get('recalcStyleCount');
+		consoleObservableLogger.debug(`get(m=${m}): styles → ${styles}`);
 		const loaf = get('longAnimationFrameCount');
+		consoleObservableLogger.debug(`get(m=${m}): loaf → ${loaf}`);
 
 		const fmtCell = (/** @type {{ change: number } | undefined} */ v) => {
+			consoleObservableLogger.debug(`>>> Entering fmtCell(v=${v})`);
 			if (!v) { return '\u2014'; }
 			return `${v.change > 0 ? '+' : ''}${(v.change * 100).toFixed(0)}%`;
 		};
@@ -408,9 +452,13 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		const keyVerdicts = [ttft, complete, layouts, styles, loaf].filter(Boolean);
 		const hasRegression = keyVerdicts.some(v => v?.verdict === 'REGRESSION');
 		const hasImproved = keyVerdicts.some(v => v?.verdict === 'improved');
+		consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): keyVerdicts → ${keyVerdicts}`);
+		consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): hasRegression → ${hasRegression}`);
+		consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): hasImproved → ${hasImproved}`);
 		const rowVerdict = hasRegression ? '\u274C' : hasImproved ? '\u2B06\uFE0F' : '\u2705';
 
 		lines.push(`| ${scenario} | ${fmtCell(ttft)} | ${fmtCell(complete)} | ${fmtCell(layouts)} | ${fmtCell(styles)} | ${fmtCell(loaf)} | ${rowVerdict} |`);
+		consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): rowVerdict → ${rowVerdict}`);
 	}
 	lines.push('');
 
@@ -434,6 +482,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		for (const r of notableRows) {
 			const pct = `${r.change > 0 ? '+' : ''}${(r.change * 100).toFixed(1)}%`;
 			const icon = r.verdict === 'REGRESSION' ? '\u274C' : '\u2B06\uFE0F';
+			consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): icon → ${icon}`);
 			lines.push(`| ${r.scenario} | ${r.metric} | ${r.basStr} | ${r.curStr} | ${pct} | ${r.pValue} | ${icon} |`);
 		}
 		lines.push('');
@@ -445,6 +494,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 
 	for (const scenario of scenarios) {
 		const verdicts = scenarioVerdicts.get(scenario) || [];
+		consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): verdicts → ${verdicts}`);
 		const base = baseline?.scenarios?.[scenario];
 
 		lines.push(`### ${scenario}`);
@@ -469,6 +519,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 		lines.push('|--------|----------|------|--------|---------|---------|');
 		for (const v of verdicts) {
 			const pct = `${v.change > 0 ? '+' : ''}${(v.change * 100).toFixed(1)}%`;
+			consoleObservableLogger.debug(`generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts}): pct → ${pct}`);
 			let verdictDisplay = v.verdict;
 			if (v.verdict === 'REGRESSION') { verdictDisplay = '\u274C REGRESSION'; }
 			else if (v.verdict === 'improved') { verdictDisplay = '\u2B06\uFE0F improved'; }
@@ -517,6 +568,7 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 	lines.push('</details>');
 	lines.push('');
 
+	consoleObservableLogger.debug(`<<< Exiting generateUnifiedSummary(jsonReport=${jsonReport},baseline=${baseline},opts=${opts})`);
 	return lines.join('\n');
 }
 
@@ -524,10 +576,14 @@ function generateUnifiedSummary(jsonReport, baseline, opts) {
 
 function main() {
 	const opts = parseArgs();
+	consoleObservableLogger.debug(`main(): opts → ${opts}`);
+	consoleObservableLogger.debug('>>> Entering main()');
 	const merged = mergeResults(opts.resultsDir);
 
+	consoleObservableLogger.debug(`main(): merged → ${merged}`);
 	if (!merged) {
 		const fallback = '\u26A0\uFE0F No perf results found to merge. Check perf-output.log artifacts.\n';
+		consoleObservableLogger.debug(`main(): fallback → ${fallback}`);
 		fs.writeFileSync(opts.output, fallback);
 		console.log('[merge] No results found.');
 		process.exit(0);
@@ -535,6 +591,7 @@ function main() {
 
 	const { report, baseline, baselineBuildVersion } = merged;
 	const scenarioCount = Object.keys(report.scenarios).length;
+	consoleObservableLogger.debug(`main(): scenarioCount → ${scenarioCount}`);
 	console.log(`[merge] Merged ${scenarioCount} scenarios from ${fs.readdirSync(opts.resultsDir).filter(d => d.startsWith('perf-results-') || d.startsWith('perf-summary-')).length} groups`);
 	if (baseline) {
 		console.log(`[merge] Baseline: ${baselineBuildVersion || 'unknown'} (${Object.keys(baseline.scenarios).length} scenarios)`);
@@ -542,7 +599,9 @@ function main() {
 
 	// Read leak summary early so we can reflect it in the header verdict
 	let leakSummaryContent = '';
+	consoleObservableLogger.debug(`main(): leakSummaryContent → ${leakSummaryContent}`);
 	let hasLeakFailure = false;
+	consoleObservableLogger.debug(`main(): hasLeakFailure → ${hasLeakFailure}`);
 	if (opts.leakSummary && fs.existsSync(opts.leakSummary)) {
 		leakSummaryContent = fs.readFileSync(opts.leakSummary, 'utf-8');
 		hasLeakFailure = leakSummaryContent.includes('\u274C');
@@ -566,6 +625,7 @@ function main() {
 
 	fs.writeFileSync(opts.output, fullSummary);
 	console.log(`[merge] Summary written to ${opts.output}`);
+	consoleObservableLogger.debug('<<< Exiting main()');
 }
 
 main();

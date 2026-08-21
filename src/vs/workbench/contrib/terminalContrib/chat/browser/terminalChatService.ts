@@ -15,6 +15,7 @@ import { IContextKey, IContextKeyService } from '../../../../../platform/context
 import { IStorageService, StorageScope, StorageTarget } from '../../../../../platform/storage/common/storage.js';
 import { IChatService } from '../../../chat/common/chatService/chatService.js';
 import type { ToolConfirmationAction } from '../../../chat/common/tools/languageModelToolsService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { generateAutoApproveActions } from '../../chatAgentTools/browser/runInTerminalHelpers.js';
 import { TreeSitterCommandParser, TreeSitterCommandParserLanguage } from '../../chatAgentTools/browser/treeSitterCommandParser.js';
 import { CommandLineAutoApprover } from '../../chatAgentTools/browser/tools/commandLineAnalyzer/autoApprove/commandLineAutoApprover.js';
@@ -192,8 +193,11 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 
 	getToolSessionTerminalInstances(hiddenOnly?: boolean): readonly ITerminalInstance[] {
 		if (hiddenOnly) {
+			consoleObservableLogger.debug(`>>> Entering getToolSessionTerminalInstances(hiddenOnly=${hiddenOnly})`);
 			const foregroundInstances = new Set(this._terminalService.foregroundInstances.map(i => i.instanceId));
 			const uniqueInstances = new Set(this._terminalInstancesByToolSessionId.values());
+			consoleObservableLogger.debug(`<<< Exiting getToolSessionTerminalInstances(hiddenOnly=${hiddenOnly})`);
+			consoleObservableLogger.debug(`getToolSessionTerminalInstances(hiddenOnly=${hiddenOnly}): foregroundInstances → ${foregroundInstances}`);
 			return Array.from(uniqueInstances).filter(i => !foregroundInstances.has(i.instanceId));
 		}
 		// Ensure unique instances in case multiple tool sessions map to the same terminal
@@ -201,6 +205,8 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	}
 
 	getToolSessionIdForInstance(instance: ITerminalInstance): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getToolSessionIdForInstance(instance=${instance})`); const _start = Date.now();
+		consoleObservableLogger.info(`getToolSessionIdForInstance(instance=${instance}): API call took ${Date.now() - _start} ms`);
 		return this._toolSessionIdByTerminalInstance.get(instance);
 	}
 
@@ -211,14 +217,19 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 		this._terminalInstanceListenersByExecutionId.deleteAndDispose(terminalExecutionId);
 		this._terminalInstancesByExecutionId.set(terminalExecutionId, instance);
 		const instanceStore = new DisposableStore();
+		consoleObservableLogger.debug(`registerTerminalInstanceWithExecutionId(terminalExecutionId=${terminalExecutionId},instance=${instance}): instanceStore → ${instanceStore}`);
 		const unregister = () => {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalInstanceWithExecutionId(terminalExecutionId=${terminalExecutionId},instance=${instance})`);
 			// Only tear down the mapping/listener if it still points at this instance.
 			// If a newer registration has replaced us, leave its state alone.
+			consoleObservableLogger.debug('>>> Entering unregister()');
 			if (this._terminalInstancesByExecutionId.get(terminalExecutionId) !== instance) {
 				return;
 			}
 			this._terminalInstancesByExecutionId.delete(terminalExecutionId);
 			this._terminalInstanceListenersByExecutionId.deleteAndDispose(terminalExecutionId);
+			consoleObservableLogger.debug(`<<< Exiting registerTerminalInstanceWithExecutionId(terminalExecutionId=${terminalExecutionId},instance=${instance})`);
+			consoleObservableLogger.debug('<<< Exiting unregister()');
 		};
 		instanceStore.add(instance.onDisposed(unregister));
 		this._terminalInstanceListenersByExecutionId.set(terminalExecutionId, instanceStore);
@@ -226,13 +237,17 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	}
 
 	getTerminalInstanceByExecutionId(terminalExecutionId: string): ITerminalInstance | undefined {
+		consoleObservableLogger.debug(`>>> Entering getTerminalInstanceByExecutionId(terminalExecutionId=${terminalExecutionId})`);
+		consoleObservableLogger.debug(`<<< Exiting getTerminalInstanceByExecutionId(terminalExecutionId=${terminalExecutionId})`);
 		return this._terminalInstancesByExecutionId.get(terminalExecutionId);
 	}
 
 	registerTerminalInstanceWithChatSession(chatSessionResource: URI, instance: ITerminalInstance): void {
 		// If already registered with the same session, skip to avoid duplicate listeners
 		const existingResource = this._chatSessionResourceByTerminalInstance.get(instance);
+		consoleObservableLogger.debug(`registerTerminalInstanceWithChatSession(chatSessionResource=${chatSessionResource},instance=${instance}): existingResource → ${existingResource}`);
 		if (existingResource && existingResource.toString() === chatSessionResource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalInstanceWithChatSession(chatSessionResource=${chatSessionResource},instance=${instance})`); const _start = Date.now();
 			return;
 		}
 
@@ -246,9 +261,12 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 			this._chatSessionListenersByTerminalInstance.deleteAndDispose(instance);
 		});
 		this._chatSessionListenersByTerminalInstance.set(instance, disposable);
+		consoleObservableLogger.debug(`registerTerminalInstanceWithChatSession(chatSessionResource=${chatSessionResource},instance=${instance}): disposable → ${disposable}`);
 	}
 
 	getChatSessionResourceForInstance(instance: ITerminalInstance): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChatSessionResourceForInstance(instance=${instance})`); const _start = Date.now();
+		consoleObservableLogger.info(`getChatSessionResourceForInstance(instance=${instance}): API call took ${Date.now() - _start} ms`);
 		return this._chatSessionResourceByTerminalInstance.get(instance);
 	}
 
@@ -280,35 +298,47 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	registerProgressPart(part: IChatTerminalToolProgressPart): IDisposable {
 		this._activeProgressParts.add(part);
 		if (this._isAfter(part, this._mostRecentProgressPart)) {
+			consoleObservableLogger.debug(`>>> Entering registerProgressPart(part=${part})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProgressPart(part=${part})`);
 			this._mostRecentProgressPart = part;
 		}
+		consoleObservableLogger.debug(`registerProgressPart(part=${part}): this._mostRecentProgressPart → ${this._mostRecentProgressPart}`);
 		return toDisposable(() => {
 			this._activeProgressParts.delete(part);
 			if (this._focusedProgressPart === part) {
 				this._focusedProgressPart = undefined;
 			}
 			if (this._mostRecentProgressPart === part) {
+				consoleObservableLogger.debug(`registerProgressPart(part=${part}): this._focusedProgressPart → ${this._focusedProgressPart}`);
 				this._mostRecentProgressPart = this._getLastActiveProgressPart();
 			}
 		});
 	}
 
 	setFocusedProgressPart(part: IChatTerminalToolProgressPart): void {
+		consoleObservableLogger.debug(`>>> Entering setFocusedProgressPart(part=${part})`);
+		consoleObservableLogger.debug(`setFocusedProgressPart(part=${part}): this._focusedProgressPart → ${this._focusedProgressPart}`);
 		this._focusedProgressPart = part;
 	}
 
 	clearFocusedProgressPart(part: IChatTerminalToolProgressPart): void {
 		if (this._focusedProgressPart === part) {
+			consoleObservableLogger.debug(`>>> Entering clearFocusedProgressPart(part=${part})`);
+			consoleObservableLogger.debug(`clearFocusedProgressPart(part=${part}): this._focusedProgressPart → ${this._focusedProgressPart}`);
 			this._focusedProgressPart = undefined;
+			consoleObservableLogger.debug(`<<< Exiting clearFocusedProgressPart(part=${part})`);
 		}
 	}
 
 	getFocusedProgressPart(): IChatTerminalToolProgressPart | undefined {
+		consoleObservableLogger.debug('>>> Entering getFocusedProgressPart()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedProgressPart()');
 		return this._focusedProgressPart;
 	}
 
 	getMostRecentProgressPart(): IChatTerminalToolProgressPart | undefined {
 		if (!this._mostRecentProgressPart || !this._activeProgressParts.has(this._mostRecentProgressPart)) {
+			consoleObservableLogger.debug('>>> Entering getMostRecentProgressPart()');
 			this._mostRecentProgressPart = this._getLastActiveProgressPart();
 		}
 		return this._mostRecentProgressPart;
@@ -317,8 +347,10 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	private _getLastActiveProgressPart(): IChatTerminalToolProgressPart | undefined {
 		let latest: IChatTerminalToolProgressPart | undefined;
 		for (const part of this._activeProgressParts) {
+			consoleObservableLogger.debug('>>> Entering _getLastActiveProgressPart()');
 			if (this._isAfter(part, latest)) {
 				latest = part;
+			consoleObservableLogger.debug('<<< Exiting _getLastActiveProgressPart()');
 			}
 		}
 		return latest;
@@ -326,6 +358,8 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 
 	private _isAfter(candidate: IChatTerminalToolProgressPart, current: IChatTerminalToolProgressPart | undefined): boolean {
 		if (!current) {
+			consoleObservableLogger.debug(`>>> Entering _isAfter(candidate=${candidate},current=${current})`);
+			consoleObservableLogger.debug(`<<< Exiting _isAfter(candidate=${candidate},current=${current})`);
 			return true;
 		}
 		if (candidate.elementIndex === current.elementIndex) {
@@ -337,7 +371,10 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	private _restoreFromStorage(): void {
 		try {
 			const raw = this._storageService.get(StorageKeys.ToolSessionMappings, StorageScope.WORKSPACE);
+			consoleObservableLogger.debug(`_restoreFromStorage(): raw → ${raw}`);
+			consoleObservableLogger.debug('>>> Entering _restoreFromStorage()'); const _start = Date.now();
 			if (!raw) {
+				consoleObservableLogger.info(`_restoreFromStorage(): API call took ${Date.now() - _start} ms`);
 				return;
 			}
 			const parsed: [string, number][] = JSON.parse(raw);
@@ -345,6 +382,8 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 				if (isString(toolSessionId) && isNumber(persistentProcessId)) {
 					this._pendingRestoredMappings.set(toolSessionId, persistentProcessId);
 				}
+			consoleObservableLogger.error('Exception in _restoreFromStorage():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _restoreFromStorage()');
 			}
 		} catch (err) {
 			this._logService.warn('Failed to restore terminal chat tool session mappings', err);
@@ -353,6 +392,8 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 
 	private _tryAdoptRestoredMapping(instance: ITerminalInstance): void {
 		if (this._pendingRestoredMappings.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _tryAdoptRestoredMapping(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting _tryAdoptRestoredMapping(instance=${instance})`);
 			return;
 		}
 
@@ -379,14 +420,18 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 		try {
 			const entries: [string, number][] = [];
 			for (const [toolSessionId, instance] of this._terminalInstancesByToolSessionId.entries()) {
+				consoleObservableLogger.debug('>>> Entering _persistToStorage()');
 				// Use the live persistent process id when available, otherwise fall back to the id
 				// from the attached process so mappings survive early in the terminal lifecycle.
 				const persistentId = isNumber(instance.persistentProcessId)
 					? instance.persistentProcessId
 					: instance.shellLaunchConfig.attachPersistentProcess?.id;
 				const shouldPersist = instance.shouldPersist || instance.shellLaunchConfig.forcePersist;
+				consoleObservableLogger.debug(`_persistToStorage(): persistentId → ${persistentId}`);
 				if (isNumber(persistentId) && shouldPersist) {
 					entries.push([toolSessionId, persistentId]);
+				consoleObservableLogger.error('Exception in _persistToStorage():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting _persistToStorage()');
 				}
 			}
 			if (entries.length > 0) {
@@ -400,14 +445,19 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	}
 
 	private _updateHasToolTerminalContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering _updateHasToolTerminalContextKeys()');
 		const toolCount = this._terminalInstancesByToolSessionId.size;
 		this._hasToolTerminalContext.set(toolCount > 0);
 		const hiddenTerminalCount = this.getToolSessionTerminalInstances(true).length;
+		consoleObservableLogger.debug(`_updateHasToolTerminalContextKeys(): hiddenTerminalCount → ${hiddenTerminalCount}`);
 		this._hasHiddenToolTerminalContext.set(hiddenTerminalCount > 0);
+		consoleObservableLogger.debug('<<< Exiting _updateHasToolTerminalContextKeys()');
 	}
 
 	setChatSessionAutoApproval(chatSessionResource: URI, enabled: boolean): void {
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering setChatSessionAutoApproval(chatSessionResource=${chatSessionResource},enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setChatSessionAutoApproval(chatSessionResource=${chatSessionResource},enabled=${enabled})`);
 			this._sessionAutoApprovalEnabled.set(chatSessionResource, true);
 		} else {
 			this._sessionAutoApprovalEnabled.delete(chatSessionResource);
@@ -415,32 +465,44 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 	}
 
 	hasChatSessionAutoApproval(chatSessionResource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasChatSessionAutoApproval(chatSessionResource=${chatSessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting hasChatSessionAutoApproval(chatSessionResource=${chatSessionResource})`);
 		return this._sessionAutoApprovalEnabled.has(chatSessionResource);
 	}
 
 	addSessionAutoApproveRule(chatSessionResource: URI, key: string, value: boolean | { approve: boolean; matchCommandLine?: boolean }): void {
 		let sessionRules = this._sessionAutoApproveRules.get(chatSessionResource);
+		consoleObservableLogger.debug(`addSessionAutoApproveRule(chatSessionResource=${chatSessionResource},key=${key},value=${value}): sessionRules → ${sessionRules}`);
 		if (!sessionRules) {
+			consoleObservableLogger.debug(`>>> Entering addSessionAutoApproveRule(chatSessionResource=${chatSessionResource},key=${key},value=${value})`);
 			sessionRules = {};
+			consoleObservableLogger.debug(`<<< Exiting addSessionAutoApproveRule(chatSessionResource=${chatSessionResource},key=${key},value=${value})`);
 			this._sessionAutoApproveRules.set(chatSessionResource, sessionRules);
 		}
 		sessionRules[key] = value;
 	}
 
 	getSessionAutoApproveRules(chatSessionResource: URI): Readonly<Record<string, boolean | { approve: boolean; matchCommandLine?: boolean }>> {
+		consoleObservableLogger.debug(`>>> Entering getSessionAutoApproveRules(chatSessionResource=${chatSessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionAutoApproveRules(chatSessionResource=${chatSessionResource})`);
 		return this._sessionAutoApproveRules.get(chatSessionResource) ?? {};
 	}
 
 	async getAutoApproveActions(commandLine: string, language: 'shellscript' | 'powershell'): Promise<ToolConfirmationAction[] | undefined> {
 		const trimmedCommandLine = commandLine.trimStart();
+		consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): trimmedCommandLine → ${trimmedCommandLine}`);
 		if (trimmedCommandLine.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getAutoApproveActions(commandLine=${commandLine},language=${language})`);
+			consoleObservableLogger.error(`Exception in getAutoApproveActions(commandLine=${commandLine},language=${language}): ${(e as Error).message}`, e);
 			return undefined;
 		}
 		this._autoApproveCommandParser ??= this._register(this._instantiationService.createInstance(TreeSitterCommandParser));
 		const treeSitterLanguage = language === 'powershell' ? TreeSitterCommandParserLanguage.PowerShell : TreeSitterCommandParserLanguage.Bash;
+		consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): treeSitterLanguage → ${treeSitterLanguage}`);
 		let subCommands: string[];
 		try {
 			const parseResult = await this._autoApproveCommandParser.extractAutoApprovalSubCommands(treeSitterLanguage, trimmedCommandLine);
+			consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): parseResult → ${parseResult}`);
 			if (parseResult.hasUnanalyzableSyntax) {
 				return undefined;
 			}
@@ -453,7 +515,9 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 			return undefined;
 		}
 		const shell = language === 'powershell' ? 'pwsh' : 'bash';
+		consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): shell → ${shell}`);
 		const evaluator = this._autoApproveEvaluator ??= this._register(this._instantiationService.createInstance(CommandLineAutoApprover));
+		consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): evaluator → ${evaluator}`);
 		// Evaluate against persisted configuration rules only — deliberately no
 		// chat session resource, so workbench session rules (which the agent
 		// host does not consume) neither suppress suggestions nor get offered
@@ -461,7 +525,9 @@ export class TerminalChatService extends Disposable implements ITerminalChatServ
 		// host yet, so anything session-scoped would appear to work while
 		// later commands still prompt.
 		const subCommandResults = await Promise.all(subCommands.map(e => evaluator.isCommandAutoApproved(e, shell, OS, undefined)));
+		consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): subCommandResults → ${subCommandResults}`);
 		const commandLineResult = evaluator.isCommandLineAutoApproved(trimmedCommandLine);
+		consoleObservableLogger.debug(`getAutoApproveActions(commandLine=${commandLine},language=${language}): commandLineResult → ${commandLineResult}`);
 		return generateAutoApproveActions(trimmedCommandLine, subCommands, { subCommandResults, commandLineResult }, { skipSessionScoped: true });
 	}
 

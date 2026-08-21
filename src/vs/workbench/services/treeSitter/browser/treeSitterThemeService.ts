@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export class TreeSitterThemeService implements ITreeSitterThemeService {
 	}
 
 	findMetadata(captureNames: string[], languageId: number, bracket: boolean, reader: IReader | undefined): number {
+		consoleObservableLogger.debug(`>>> Entering findMetadata(captureNames=${captureNames},languageId=${languageId},bracket=${bracket},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting findMetadata(captureNames=${captureNames},languageId=${languageId},bracket=${bracket},reader=${reader})`);
 		return findMetadata(this._colorTheme.read(reader), captureNames, languageId, bracket);
 	}
 }

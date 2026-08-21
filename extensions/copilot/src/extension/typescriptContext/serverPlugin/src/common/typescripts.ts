@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import type { Hash } from './host';
@@ -41,6 +42,7 @@ namespace tss {
 		const token = tss.getTokenAtPosition(sourceFile, position);
 
 		if (token.kind === ts.SyntaxKind.EndOfFileToken) {
+			logger.debug(`>>> Entering getRelevantTokens(sourceFile=${sourceFile},position=${position})`);
 			let current = token;
 			let start = position;
 			while (current.kind === ts.SyntaxKind.EndOfFileToken && start > 0) {
@@ -49,18 +51,21 @@ namespace tss {
 			if (current.kind === ts.SyntaxKind.EndOfFileToken) {
 				return { token };
 			} else {
+			logger.debug(`<<< Exiting getRelevantTokens(sourceFile=${sourceFile},position=${position})`);
 				return { previous: current, token };
 			}
 		}
 
 		const result: TokenInfo = { token };
 		let needsPrevious = true;
+		logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): needsPrevious → ${needsPrevious}`);
 		// if the position is actual inside the token use it exclusively.
 		if (position > token.getStart(sourceFile)) {
 			result.touching = token;
 			needsPrevious = false;
 		} else if (position < token.getStart(sourceFile)) {
 			let candidate = token.parent;
+			logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): candidate → ${candidate}`);
 			while (candidate !== undefined) {
 				if (position >= candidate.getStart(sourceFile)) {
 					result.touching = candidate;
@@ -71,13 +76,18 @@ namespace tss {
 		}
 		if (needsPrevious) {
 			let current = token;
+			logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): current → ${current}`);
 			while (current.parent) {
 				const children = Nodes.getChildren(current.parent, sourceFile);
+				logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): children → ${children}`);
 				const currentIndex = findNodeIndex(children, current);
+				logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): currentIndex → ${currentIndex}`);
 				if (currentIndex > 0) {
 					// Found a previous sibling, now get its rightmost token
 					let previousNode = children[currentIndex - 1];
+					logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): previousNode → ${previousNode}`);
 					let previousChildren = Nodes.getChildren(previousNode, sourceFile);
+					logger.debug(`getRelevantTokens(sourceFile=${sourceFile},position=${position}): previousChildren → ${previousChildren}`);
 					while (previousChildren.length > 0) {
 						const lastChild = previousChildren[previousChildren.length - 1];
 						if (lastChild.kind === ts.SyntaxKind.EndOfFileToken) {
@@ -100,13 +110,18 @@ namespace tss {
 
 	function findNodeIndex(nodes: readonly tt.Node[], target: tt.Node): number {
 		let left = 0;
+		logger.debug(`findNodeIndex(nodes=${nodes},target=${target}): left → ${left}`);
 		let right = nodes.length - 1;
 
 		while (left <= right) {
+			logger.debug(`>>> Entering findNodeIndex(nodes=${nodes},target=${target})`);
 			const mid = Math.floor((left + right) / 2);
 			const midPos = nodes[mid].getStart();
+			logger.debug(`findNodeIndex(nodes=${nodes},target=${target}): mid → ${mid}`);
+			logger.debug(`findNodeIndex(nodes=${nodes},target=${target}): midPos → ${midPos}`);
 			const targetPos = target.getStart();
 
+			logger.debug(`findNodeIndex(nodes=${nodes},target=${target}): targetPos → ${targetPos}`);
 			if (midPos === targetPos) {
 				// Found matching position, but need to verify it's the same node
 				if (nodes[mid] === target) {
@@ -131,10 +146,13 @@ namespace tss {
 
 		export function getKey(program: tt.Program): string | undefined {
 			const compilerOptions = program.getCompilerOptions();
+			logger.debug(`getKey(program=${program}): compilerOptions → ${compilerOptions}`);
 			if (typeof compilerOptions.project === 'string') {
+				logger.debug(`>>> Entering getKey(program=${program})`);
 				return compilerOptions.project;
 			}
 			const configFilePath = (compilerOptions as InternalCompilerOptions).configFilePath;
+			logger.debug(`getKey(program=${program}): configFilePath → ${configFilePath}`);
 			return typeof configFilePath === 'string' ? configFilePath : undefined;
 		}
 	}
@@ -146,21 +164,28 @@ namespace tss {
 		constructor(cancellationToken: tt.HostCancellationToken | undefined, startTime: number, budget: number, isDebugging: boolean = false) {
 			this.cancellationToken = isDebugging ? undefined : cancellationToken;
 			this.end = isDebugging ? Number.MAX_VALUE : startTime + budget;
+			logger.debug(`<<< Exiting constructor(program=${program})`);
 		}
 
 		public isCancellationRequested(): boolean {
 			if (this.cancellationToken && this.cancellationToken.isCancellationRequested()) {
+				logger.debug('>>> Entering isCancellationRequested()');
+			logger.debug('<<< Exiting isCancellationRequested()');
 				return true;
 			}
 			return Date.now() > this.end;
 		}
 
 		public isTimedOut(): boolean {
+			logger.debug('>>> Entering isTimedOut()');
+			logger.debug('<<< Exiting isTimedOut()');
 			return Date.now() > this.end;
 		}
 
 		public throwIfCancellationRequested(): void {
 			if (this.isCancellationRequested()) {
+				logger.debug('>>> Entering throwIfCancellationRequested()');
+				logger.debug('<<< Exiting throwIfCancellationRequested()');
 				throw new ts.OperationCanceledException();
 			}
 		}
@@ -185,10 +210,13 @@ namespace tss {
 			// If you ask a source file for its children you get an array
 			// with [SyntaxList, EndOfFileToken]
 			if (ts.isSourceFile(node)) {
+				logger.debug(`>>> Entering getChildren(node=${node},sourceFile=${sourceFile})`);
 				const children = node.getChildren(sourceFile);
 				if (children.length > 0 && children[0].kind === ts.SyntaxKind.SyntaxList) {
+					logger.debug(`getChildren(node=${node},sourceFile=${sourceFile}): children → ${children}`);
 					return children[0].getChildren(sourceFile);
 				} else {
+				logger.debug(`<<< Exiting getChildren(node=${node},sourceFile=${sourceFile})`);
 					return node.statements;
 				}
 			} else {
@@ -198,11 +226,15 @@ namespace tss {
 
 
 		export function getSymbol(node: tt.Node): tt.Symbol | undefined {
+			logger.debug(`>>> Entering getSymbol(node=${node})`);
+			logger.debug(`<<< Exiting getSymbol(node=${node})`);
 			return (node as InternalNode).symbol;
 		}
 
 		export function getTypeName(node: tt.TypeNode): string | undefined {
 			if (ts.isTypeReferenceNode(node)) {
+				logger.debug(`>>> Entering getTypeName(node=${node})`);
+			logger.debug(`<<< Exiting getTypeName(node=${node})`);
 				return node.typeName.getText();
 			}
 			return undefined;
@@ -211,6 +243,7 @@ namespace tss {
 		export function getParentOfKind(node: tt.Node, kind: tt.SyntaxKind): tt.Node | undefined {
 			let current: tt.Node | undefined = node;
 			while (current !== undefined) {
+				logger.debug(`>>> Entering getParentOfKind(node=${node},kind=${kind})`);
 				if (current.kind === kind) {
 					return current;
 				}
@@ -222,7 +255,11 @@ namespace tss {
 
 	export namespace Declarations {
 		export function isPrivate(node: tt.Declaration): boolean {
+			logger.debug(`>>> Entering isPrivate(node=${node})`);
 			const modifierFlags = ts.getCombinedModifierFlags(node);
+			logger.debug(`isPrivate(node=${node}): modifierFlags → ${modifierFlags}`);
+			logger.debug(`<<< Exiting isPrivate(node=${node})`);
+			logger.debug(`<<< Exiting isPrivate(symbol=${symbol})`);
 			return (modifierFlags & ts.ModifierFlags.Private) !== 0;
 		}
 	}
@@ -236,11 +273,15 @@ namespace tss {
 		}
 
 		export function is(node: tt.Node): node is Type {
+			logger.debug(`>>> Entering is(node=${node})`);
 			const kind = node.kind;
+			logger.debug(`<<< Exiting is(node=${node})`);
 			return kind === ts.SyntaxKind.InterfaceDeclaration || kind === ts.SyntaxKind.ClassDeclaration;
 		}
 
 		export function entries(sourceFile: tt.SourceFile, _mode: Mode = Mode.topLevel): IterableIterator<Type> {
+			logger.debug(`>>> Entering entries(sourceFile=${sourceFile},_mode=${_mode})`);
+			logger.debug(`<<< Exiting entries(sourceFile=${sourceFile},_mode=${_mode})`);
 			return fromStatements(sourceFile.statements);
 		}
 
@@ -259,6 +300,8 @@ namespace tss {
 		export function getExtendsClause(classDeclaration: tt.ClassDeclaration): tt.HeritageClause | undefined {
 			const heritageClauses = classDeclaration.heritageClauses;
 			if (heritageClauses === undefined) {
+				logger.debug(`>>> Entering getExtendsClause(classDeclaration=${classDeclaration})`);
+			logger.debug(`<<< Exiting getExtendsClause(classDeclaration=${classDeclaration})`);
 				return undefined;
 			}
 			return heritageClauses.find(h => h.token === ts.SyntaxKind.ExtendsKeyword);
@@ -280,6 +323,7 @@ namespace tss {
 
 		export function fromSymbol(symbol: tt.Symbol): tt.ClassDeclaration | undefined {
 			if (!Symbols.isClass(symbol)) {
+				logger.debug(`>>> Entering fromSymbol(symbol=${symbol})`);
 				return undefined;
 			}
 			const declarations = symbol.getDeclarations();
@@ -291,6 +335,7 @@ namespace tss {
 					return declaration;
 				}
 			}
+			logger.debug(`fromSymbol(symbol=${symbol}): declarations → ${declarations}`);
 			return undefined;
 		}
 	}
@@ -303,6 +348,8 @@ namespace tss {
 		export function getAccessibleSymbolChain(typeChecker: tt.TypeChecker, symbol: tt.Symbol, enclosingDeclaration: tt.Node | undefined, meaning: tt.SymbolFlags, useOnlyExternalAliasing: boolean): tt.Symbol[] | undefined {
 			const internalTypeChecker = typeChecker as InternalTypeChecker;
 			if (typeof internalTypeChecker.getAccessibleSymbolChain !== 'function') {
+				logger.debug(`>>> Entering getAccessibleSymbolChain(typeChecker=${typeChecker},symbol=${symbol},enclosingDeclaration=${enclosingDeclaration},meaning=${meaning},useOnlyExternalAliasing=${useOnlyExternalAliasing})`);
+			logger.debug(`<<< Exiting getAccessibleSymbolChain(typeChecker=${typeChecker},symbol=${symbol},enclosingDeclaration=${enclosingDeclaration},meaning=${meaning},useOnlyExternalAliasing=${useOnlyExternalAliasing})`);
 				return undefined;
 			}
 			return internalTypeChecker.getAccessibleSymbolChain(symbol, enclosingDeclaration, meaning, useOnlyExternalAliasing);
@@ -312,23 +359,33 @@ namespace tss {
 	export namespace Types {
 
 		export function isIntersection(type: tt.Type): type is tt.IntersectionType {
+			logger.debug(`>>> Entering isIntersection(type=${type})`);
+			logger.debug(`<<< Exiting isIntersection(type=${type})`);
 			return (type.flags & ts.TypeFlags.Intersection) !== 0;
 		}
 
 		export function isUnion(type: tt.Type): type is tt.UnionType {
+			logger.debug(`>>> Entering isUnion(type=${type})`);
+			logger.debug(`<<< Exiting isUnion(type=${type})`);
 			return (type.flags & ts.TypeFlags.Union) !== 0;
 		}
 
 		export function getBaseTypes(type: tt.Type): tt.Type[] | undefined {
+			logger.debug(`>>> Entering getBaseTypes(type=${type})`);
+			logger.debug(`<<< Exiting getBaseTypes(type=${type})`);
 			return type.getBaseTypes();
 		}
 
 		export function getExtendsTypes(typeChecker: tt.TypeChecker, type: tt.Type): tt.Type[] | undefined {
 			const symbol = type.getSymbol();
+			logger.debug(`getExtendsTypes(typeChecker=${typeChecker},type=${type}): symbol → ${symbol}`);
 			if (symbol === undefined) {
+				logger.debug(`>>> Entering getExtendsTypes(typeChecker=${typeChecker},type=${type})`);
+				logger.debug(`<<< Exiting getExtendsTypes(typeChecker=${typeChecker},type=${type})`);
 				return undefined;
 			}
 			const declarations = symbol.getDeclarations();
+			logger.debug(`getExtendsTypes(typeChecker=${typeChecker},type=${type}): declarations → ${declarations}`);
 			if (declarations === undefined) {
 				return undefined;
 			}
@@ -393,9 +450,11 @@ namespace tss {
 		private readonly symbols: Symbols;
 
 		constructor(start: tt.Symbol, mode: Traversal | InternalTraversal, symbols: Symbols) {
+			logger.debug(`>>> Entering constructor(start=${start},mode=${mode},symbols=${symbols})`);
 			this.start = start;
 			this.mode = mode;
 			this.symbols = symbols;
+			logger.debug(`constructor(start=${start},mode=${mode},symbols=${symbols}): this.symbols → ${this.symbols}`);
 		}
 
 		public isValid(): boolean {
@@ -407,14 +466,19 @@ namespace tss {
 		}
 
 		public *getDeclarations(sourceFile: tt.SourceFile): IterableIterator<tt.ClassDeclaration> {
+			logger.debug(`>>> Entering getDeclarations(sourceFile=${sourceFile})`);
 			yield* ClassDeclarations.entries(sourceFile);
+			logger.debug(`<<< Exiting getDeclarations(sourceFile=${sourceFile})`);
 		}
 
 		public isSubType(declaration: tt.ClassDeclaration, symbol: tt.Symbol): boolean {
+			logger.debug(`>>> Entering isSubType(declaration=${declaration},symbol=${symbol})`);
+			logger.debug(`<<< Exiting isSubType(declaration=${declaration},symbol=${symbol})`);
 			return this.symbols.isSubClass(declaration, symbol);
 		}
 
 		with(start: tt.Symbol): ClassTraversal {
+			logger.debug(`>>> Entering with(start=${start})`);
 			return new ClassTraversal(start, this.mode, this.symbols);
 		}
 	}
@@ -459,6 +523,7 @@ namespace tss {
 		private readonly typeChecker: tt.TypeChecker;
 
 		constructor(program: tt.Program) {
+			logger.debug(`>>> Entering constructor(program=${program})`);
 			this.program = program;
 			this.typeChecker = program.getTypeChecker();
 		}
@@ -468,111 +533,162 @@ namespace tss {
 		public static None = 'none';
 
 		public static getParent(symbol: tt.Symbol): tt.Symbol | undefined {
+			logger.debug(`>>> Entering getParent(symbol=${symbol})`);
+			logger.debug(`<<< Exiting getParent(symbol=${symbol})`);
 			return (symbol as InternalSymbol).parent;
 		}
 
 		public static isFunctionScopedVariable(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isFunctionScopedVariable(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isFunctionScopedVariable(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.FunctionScopedVariable) !== 0;
 		}
 
 		public static isBlockScopedVariable(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isBlockScopedVariable(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isBlockScopedVariable(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.BlockScopedVariable) !== 0;
 		}
 
 		public static isConstructor(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isConstructor(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isConstructor(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Constructor) !== 0;
 		}
 
 		public static isGetAccessor(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isGetAccessor(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isGetAccessor(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.GetAccessor) !== 0;
 		}
 
 		public static isSetAccessor(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isSetAccessor(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isSetAccessor(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.SetAccessor) !== 0;
 		}
 
 		public static isMethod(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isMethod(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isMethod(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Method) !== 0;
 		}
 
 		public static isProperty(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isProperty(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isProperty(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Property) !== 0;
 		}
 
 		public static isClass(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isClass(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isClass(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Class) !== 0;
 		}
 
 		public static isObjectLiteral(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isObjectLiteral(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isObjectLiteral(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.ObjectLiteral) !== 0;
 		}
 
 		public static isInterface(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isInterface(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isInterface(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Interface) !== 0;
 		}
 
 		public static isTypeAlias(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isTypeAlias(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isTypeAlias(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.TypeAlias) !== 0;
 		}
 
 		public static isTypeParameter(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isTypeParameter(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isTypeParameter(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.TypeParameter) !== 0;
 		}
 
 		public static isTypeLiteral(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isTypeLiteral(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isTypeLiteral(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.TypeLiteral) !== 0;
 		}
 
 		public static isAlias(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isAlias(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isAlias(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Alias) !== 0;
 		}
 
 		public static isFunction(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isFunction(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isFunction(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Function) !== 0;
 		}
 
 		public static isValueModule(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isValueModule(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isValueModule(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.ValueModule) !== 0;
 		}
 
 		public static isNamespaceModule(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isNamespaceModule(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isNamespaceModule(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.NamespaceModule) !== 0;
 		}
 
 		public static isEnum(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isEnum(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isEnum(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Enum) !== 0;
 		}
 
 		public static isRegularEnum(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isRegularEnum(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isRegularEnum(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.RegularEnum) !== 0;
 		}
 
 		public static isConstEnum(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isConstEnum(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isConstEnum(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.ConstEnum) !== 0;
 		}
 
 		public static isSignature(symbol: tt.Symbol | undefined): boolean {
+			logger.debug(`>>> Entering isSignature(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isSignature(symbol=${symbol})`);
 			return symbol !== undefined && (symbol.getFlags() & ts.SymbolFlags.Signature) !== 0;
 		}
 
 		public static hasModifierFlags(symbol: tt.Symbol, flags: tt.ModifierFlags): boolean {
 			const declarations = symbol.declarations;
 			if (declarations !== undefined) {
+				logger.debug(`>>> Entering hasModifierFlags(symbol=${symbol},flags=${flags})`);
 				for (const declaration of declarations) {
 					const modifierFlags = ts.getCombinedModifierFlags(declaration);
+					logger.debug(`hasModifierFlags(symbol=${symbol},flags=${flags}): modifierFlags → ${modifierFlags}`);
 					if ((modifierFlags & flags) === 0) {
 						return false;
 					}
+				logger.debug(`<<< Exiting hasModifierFlags(symbol=${symbol},flags=${flags})`);
 				}
 			}
 			return true;
 		}
 
 		public static isAbstract(symbol: tt.Symbol): boolean {
+			logger.debug(`>>> Entering isAbstract(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isAbstract(symbol=${symbol})`);
 			return this.hasModifierFlags(symbol, ts.ModifierFlags.Abstract);
 		}
 
 		public static isStatic(symbol: tt.Symbol): boolean {
+			logger.debug(`>>> Entering isStatic(symbol=${symbol})`);
+			logger.debug(`<<< Exiting isStatic(symbol=${symbol})`);
 			return this.hasModifierFlags(symbol, ts.ModifierFlags.Static);
 		}
 
@@ -583,25 +699,33 @@ namespace tss {
 		private static internalSymbolNames: Set<string>;
 		public static isInternal(symbol: tt.Symbol): boolean {
 			if (this.internalSymbolNames === undefined) {
+				logger.debug(`>>> Entering isInternal(symbol=${symbol})`);
 				this.internalSymbolNames = new Set();
 				for (const item in ts.InternalSymbolName) {
 					this.internalSymbolNames.add((ts.InternalSymbolName as Record<string, string>)[item]);
+				logger.debug(`<<< Exiting isInternal(symbol=${symbol})`);
 				}
 			}
 			return this.internalSymbolNames.has(symbol.escapedName as string);
 		}
 
 		public static isSourceFile(symbol: tt.Symbol): boolean {
+			logger.debug(`>>> Entering isSourceFile(symbol=${symbol})`);
 			const declarations = symbol.getDeclarations();
+			logger.debug(`isSourceFile(symbol=${symbol}): declarations → ${declarations}`);
+			logger.debug(`<<< Exiting isSourceFile(symbol=${symbol})`);
 			return declarations !== undefined && declarations.length === 1 && ts.isSourceFile(declarations[0]);
 		}
 
 		public static fillSources(sources: Set<string>, symbol: tt.Symbol): void {
 			if (symbol.declarations === undefined) {
+				logger.debug(`>>> Entering fillSources(sources=${sources},symbol=${symbol})`);
+				logger.debug(`<<< Exiting fillSources(sources=${sources},symbol=${symbol})`);
 				return;
 			}
 			for (const declaration of symbol.declarations) {
 				const sourceFile = declaration.getSourceFile();
+				logger.debug(`fillSources(sources=${sources},symbol=${symbol}): sourceFile → ${sourceFile}`);
 				if (sourceFile !== undefined) {
 					sources.add(sourceFile.fileName);
 				}
@@ -611,6 +735,8 @@ namespace tss {
 		public static getPrimarySourceFile(symbol: tt.Symbol): tt.SourceFile | undefined {
 			const declarations = symbol.declarations;
 			if (declarations === undefined || declarations.length === 0) {
+				logger.debug(`>>> Entering getPrimarySourceFile(symbol=${symbol})`);
+			logger.debug(`<<< Exiting getPrimarySourceFile(symbol=${symbol})`);
 				return undefined;
 			}
 			return declarations[0].getSourceFile();
@@ -679,13 +805,18 @@ namespace tss {
 		 */
 		public static createVersionedKey(symbol: tt.Symbol, context: KeyComputationContext): string | undefined {
 			const declarations = symbol.getDeclarations();
+			logger.debug(`createVersionedKey(symbol=${symbol},context=${context}): declarations → ${declarations}`);
 			if (declarations === undefined) {
+				logger.debug(`>>> Entering createVersionedKey(symbol=${symbol},context=${context})`);
+				logger.debug(`<<< Exiting createVersionedKey(symbol=${symbol},context=${context})`);
 				return undefined;
 			}
 			const fragments: { f: string; v: string; s: number; e: number; k: number }[] = [];
 			for (const declaration of declarations) {
 				const sourceFile = declaration.getSourceFile();
+				logger.debug(`createVersionedKey(symbol=${symbol},context=${context}): sourceFile → ${sourceFile}`);
 				const scriptVersion = context.getScriptVersion(sourceFile);
+				logger.debug(`createVersionedKey(symbol=${symbol},context=${context}): scriptVersion → ${scriptVersion}`);
 				if (scriptVersion === undefined) {
 					return undefined;
 				}
@@ -700,6 +831,7 @@ namespace tss {
 			if (fragments.length > 1) {
 				fragments.sort((a, b) => {
 					let result = a.f < b.f ? -1 : (a.f > b.f ? 1 : 0);
+					logger.debug(`createVersionedKey(symbol=${symbol},context=${context}): result → ${result}`);
 					if (result !== 0) {
 						return result;
 					}
@@ -729,6 +861,8 @@ namespace tss {
 		public getFullyQualifiedSymbolName(symbol: tt.Symbol): string | undefined {
 			const declarations = symbol.getDeclarations();
 			if (declarations === undefined || declarations.length === 0) {
+				logger.debug(`>>> Entering getFullyQualifiedSymbolName(symbol=${symbol})`);
+				logger.debug(`<<< Exiting getFullyQualifiedSymbolName(symbol=${symbol})`);
 				return undefined;
 			}
 
@@ -736,8 +870,10 @@ namespace tss {
 			// this for the first declaration since all parent declarations are in the same source file
 			// when using a module system (see below).
 			const sourceFile = declarations[0].getSourceFile();
+			logger.debug(`getFullyQualifiedSymbolName(symbol=${symbol}): sourceFile → ${sourceFile}`);
 			for (let i = 1; i < declarations.length; i++) {
 				const otherSourceFile = declarations[i].getSourceFile();
+				logger.debug(`getFullyQualifiedSymbolName(symbol=${symbol}): otherSourceFile → ${otherSourceFile}`);
 				if (otherSourceFile !== sourceFile) {
 					return undefined;
 				}
@@ -770,7 +906,10 @@ namespace tss {
 		private static escapeRegExp: RegExp = new RegExp('\\.', 'g');
 		private getExportSymbolName(symbol: tt.Symbol): string {
 			let escapedName = symbol.getEscapedName() as string;
+			logger.debug(`getExportSymbolName(symbol=${symbol}): escapedName → ${escapedName}`);
 			if (escapedName.charAt(0) === '\"' || escapedName.charAt(0) === '\'') {
+				logger.debug(`>>> Entering getExportSymbolName(symbol=${symbol})`);
+				logger.debug(`<<< Exiting getExportSymbolName(symbol=${symbol})`);
 				escapedName = escapedName.substr(1, escapedName.length - 2);
 			}
 			// We use `.` as a path separator so escape `.` into `..`
@@ -780,16 +919,23 @@ namespace tss {
 
 
 		public getProgram(): tt.Program {
+			logger.debug('>>> Entering getProgram()');
+			logger.debug('<<< Exiting getProgram()');
 			return this.program;
 		}
 
 		public getTypeChecker(): tt.TypeChecker {
+			logger.debug('>>> Entering getTypeChecker()');
+			logger.debug('<<< Exiting getTypeChecker()');
 			return this.typeChecker;
 		}
 
 		public getSymbolAtLocation(node: tt.Node): tt.Symbol | undefined {
 			let result = this.typeChecker.getSymbolAtLocation(node);
+			logger.debug(`getSymbolAtLocation(node=${node}): result → ${result}`);
 			if (result === undefined) {
+				logger.debug(`>>> Entering getSymbolAtLocation(node=${node})`);
+				logger.debug(`<<< Exiting getSymbolAtLocation(node=${node})`);
 				result = Nodes.getSymbol(node);
 			}
 			return result;
@@ -798,6 +944,8 @@ namespace tss {
 		public getExtendsSymbol(symbol: tt.Symbol): [tt.Symbol | undefined, string | undefined] {
 			const declarations = symbol.declarations;
 			if (declarations === undefined) {
+				logger.debug(`>>> Entering getExtendsSymbol(symbol=${symbol})`);
+				logger.debug(`<<< Exiting getExtendsSymbol(symbol=${symbol})`);
 				return [undefined, undefined];
 			}
 			for (const declaration of declarations) {
@@ -808,6 +956,7 @@ namespace tss {
 							if (heritageClause.token === ts.SyntaxKind.ExtendsKeyword) {
 								const extendsNode = heritageClause.types[0]?.expression;
 								let candidate = this.typeChecker.getSymbolAtLocation(extendsNode);
+								logger.debug(`getExtendsSymbol(symbol=${symbol}): candidate → ${candidate}`);
 								if (Symbols.isAlias(candidate)) {
 									candidate = this.typeChecker.getAliasedSymbol(candidate!);
 								}
@@ -825,6 +974,8 @@ namespace tss {
 		public getDirectSuperSymbols(symbol: tt.Symbol): DirectSuperSymbolInfo | undefined {
 			const declarations = symbol.declarations;
 			if (declarations === undefined) {
+				logger.debug(`>>> Entering getDirectSuperSymbols(symbol=${symbol})`);
+				logger.debug(`<<< Exiting getDirectSuperSymbols(symbol=${symbol})`);
 				return undefined;
 			}
 			const result: DirectSuperSymbolInfo = {};
@@ -835,6 +986,7 @@ namespace tss {
 						for (const heritageClause of heritageClauses) {
 							const extendsNode = heritageClause.types[0]?.expression;
 							let candidate = this.typeChecker.getSymbolAtLocation(extendsNode);
+							logger.debug(`getDirectSuperSymbols(symbol=${symbol}): candidate → ${candidate}`);
 							if (Symbols.isAlias(candidate)) {
 								candidate = this.typeChecker.getAliasedSymbol(candidate!);
 							}
@@ -859,7 +1011,10 @@ namespace tss {
 
 		public getAliasedSymbolAtLocation(node: tt.Node): tt.Symbol | undefined {
 			const symbol = this.getSymbolAtLocation(node);
+			logger.debug(`getAliasedSymbolAtLocation(node=${node}): symbol → ${symbol}`);
 			if (symbol === undefined) {
+				logger.debug(`>>> Entering getAliasedSymbolAtLocation(node=${node})`);
+				logger.debug(`<<< Exiting getAliasedSymbolAtLocation(node=${node})`);
 				return undefined;
 			}
 			if (Symbols.isAlias(symbol)) {
@@ -870,7 +1025,10 @@ namespace tss {
 
 		public getLeafSymbolAtLocation(node: tt.Node): tt.Symbol | undefined {
 			const symbol = this.getSymbolAtLocation(node);
+			logger.debug(`getLeafSymbolAtLocation(node=${node}): symbol → ${symbol}`);
 			if (symbol === undefined) {
+				logger.debug(`>>> Entering getLeafSymbolAtLocation(node=${node})`);
+			logger.debug(`<<< Exiting getLeafSymbolAtLocation(node=${node})`);
 				return undefined;
 			}
 			return this.getLeafSymbol(symbol);
@@ -878,6 +1036,8 @@ namespace tss {
 
 		public getSymbolAtTypeNodeLocation(node: tt.TypeNode): tt.Symbol | undefined {
 			if (ts.isTypeReferenceNode(node)) {
+				logger.debug(`>>> Entering getSymbolAtTypeNodeLocation(node=${node})`);
+				logger.debug(`<<< Exiting getSymbolAtTypeNodeLocation(node=${node})`);
 				return this.getLeafSymbolAtLocation(node.typeName);
 			} else if (ts.isTypeLiteralNode(node)) {
 				return this.getLeafSymbolAtLocation(node);
@@ -887,12 +1047,16 @@ namespace tss {
 		}
 
 		public getAliasedSymbol(symbol: tt.Symbol): tt.Symbol | undefined {
+			logger.debug(`>>> Entering getAliasedSymbol(symbol=${symbol})`);
+			logger.debug(`<<< Exiting getAliasedSymbol(symbol=${symbol})`);
 			return Symbols.isAlias(symbol) ? this.typeChecker.getAliasedSymbol(symbol) : symbol;
 		}
 
 		public getLeafSymbol(symbol: tt.Symbol): tt.Symbol {
 			let count = 0;
+			logger.debug(`getLeafSymbol(symbol=${symbol}): count → ${count}`);
 			while (Symbols.isAlias(symbol) && count++ < 10) {
+				logger.debug(`>>> Entering getLeafSymbol(symbol=${symbol})`);
 				symbol = this.typeChecker.getAliasedSymbol(symbol);
 			}
 			while (Symbols.isTypeAlias(symbol) && count++ < 10) {
@@ -909,19 +1073,26 @@ namespace tss {
 					break;
 				}
 				symbol = typeSymbol;
+				logger.debug(`getLeafSymbol(symbol=${symbol}): typeSymbol → ${typeSymbol}`);
 			}
+			logger.debug(`getLeafSymbol(symbol=${symbol}): symbol → ${symbol}`);
 			return symbol;
 		}
 
 		public getAllSuperTypes(symbol: tt.Symbol, traversal: Traversal = Traversal.depthFirst): IterableIterator<tt.Symbol> {
+			logger.debug(`>>> Entering getAllSuperTypes(symbol=${symbol},traversal=${traversal})`);
 			return this._getAllSuperTypes(symbol, traversal, new Set(), false);
 		}
 
 		public getAllSuperTypesWithPath(symbol: tt.Symbol, traversal: Traversal = Traversal.depthFirst): IterableIterator<[tt.Symbol, tt.Symbol]> {
+			logger.debug(`>>> Entering getAllSuperTypesWithPath(symbol=${symbol},traversal=${traversal})`);
+			logger.debug(`<<< Exiting getAllSuperTypesWithPath(symbol=${symbol},traversal=${traversal})`);
 			return this._getAllSuperTypes(symbol, traversal, new Set(), true);
 		}
 
 		public getDirectSuperTypes(symbol: tt.Symbol): IterableIterator<tt.Symbol> {
+			logger.debug(`>>> Entering getDirectSuperTypes(symbol=${symbol})`);
+			logger.debug(`<<< Exiting getDirectSuperTypes(symbol=${symbol})`);
 			return this._getAllSuperTypes(symbol, InternalTraversal.breadthFirstOnly, new Set(), false);
 		}
 
@@ -931,8 +1102,10 @@ namespace tss {
 		private *_getAllSuperTypes(start: tt.Symbol, traversal: Traversal | InternalTraversal, seen: Set<tt.Symbol>, includePath: boolean): IterableIterator<tt.Symbol | [tt.Symbol, tt.Symbol]> {
 			const queue: tt.Symbol[] = [start];
 			while (queue.length > 0) {
+				logger.debug(`>>> Entering _getAllSuperTypes(start=${start},traversal=${traversal},seen=${seen},includePath=${includePath})`);
 				let symbol = queue.pop()!;
 				if (Symbols.isAlias(symbol)) {
+					logger.debug(`_getAllSuperTypes(start=${start},traversal=${traversal},seen=${seen},includePath=${includePath}): symbol → ${symbol}`);
 					seen.add(symbol);
 					symbol = this.typeChecker.getAliasedSymbol(symbol);
 				}
@@ -1000,6 +1173,7 @@ namespace tss {
 							} else if (ts.isIntersectionTypeNode(type)) {
 								for (const item of type.types) {
 									const superType = this.getSymbolAtTypeNodeLocation(item);
+									logger.debug(`_getAllSuperTypes(start=${start},traversal=${traversal},seen=${seen},includePath=${includePath}): superType → ${superType}`);
 									if (superType !== undefined && !seen.has(superType)) {
 										if (Symbols.isTypeLiteral(superType)) {
 											seen.add(superType);
@@ -1025,21 +1199,26 @@ namespace tss {
 							}
 						}
 					}
+				logger.debug(`<<< Exiting _getAllSuperTypes(start=${start},traversal=${traversal},seen=${seen},includePath=${includePath})`);
 				}
 			}
 		}
 
 		public getAllSuperClasses(symbol: tt.Symbol): IterableIterator<tt.Symbol> {
+			logger.debug(`>>> Entering getAllSuperClasses(symbol=${symbol})`);
 			return this._getAllSuperClasses(symbol, new Set());
 		}
 
 		private *_getAllSuperClasses(symbol: tt.Symbol, seen: Set<tt.Symbol>): IterableIterator<tt.Symbol> {
 			if (!Symbols.isClass(symbol)) {
+				logger.debug(`>>> Entering _getAllSuperClasses(symbol=${symbol},seen=${seen})`);
+				logger.debug(`<<< Exiting _getAllSuperClasses(symbol=${symbol},seen=${seen})`);
 				return;
 			}
 			const queue: tt.Symbol[] = [symbol];
 			while (queue.length > 0) {
 				const symbol = queue.pop()!;
+				logger.debug(`_getAllSuperClasses(symbol=${symbol},seen=${seen}): symbol → ${symbol}`);
 				const declarations = symbol.declarations;
 				if (declarations === undefined) {
 					continue;
@@ -1059,6 +1238,7 @@ namespace tss {
 						// TypeScript has exactly one extends clause.
 						const type = heritageClause.types[0];
 						const superClass = this.getAliasedSymbolAtLocation(type.expression);
+						logger.debug(`_getAllSuperClasses(symbol=${symbol},seen=${seen}): superClass → ${superClass}`);
 						if (superClass !== undefined && !seen.has(superClass)) {
 							seen.add(superClass);
 							yield superClass;
@@ -1086,6 +1266,8 @@ namespace tss {
 
 		public isSubClass(declaration: tt.ClassDeclaration, symbol: tt.Symbol): boolean {
 			if (declaration.heritageClauses === undefined) {
+				logger.debug(`>>> Entering isSubClass(declaration=${declaration},symbol=${symbol})`);
+				logger.debug(`<<< Exiting isSubClass(declaration=${declaration},symbol=${symbol})`);
 				return false;
 			}
 			for (const heritageClause of declaration.heritageClauses) {
@@ -1097,6 +1279,7 @@ namespace tss {
 					return false;
 				}
 				const superType = this.getAliasedSymbolAtLocation(heritageClause.types[0].expression);
+				logger.debug(`isSubClass(declaration=${declaration},symbol=${symbol}): superType → ${superType}`);
 				if (superType !== undefined && superType === symbol) {
 					return true;
 				}
@@ -1166,9 +1349,12 @@ namespace tss {
 
 		public getMemberStatistic(symbol: tt.Symbol): { abstract: Set<string>; concrete: Set<string> } {
 			const abstractMembers = new Set<string>();
+			logger.debug(`getMemberStatistic(symbol=${symbol}): abstractMembers → ${abstractMembers}`);
 			const concreteMembers = new Set<string>();
+			logger.debug(`getMemberStatistic(symbol=${symbol}): concreteMembers → ${concreteMembers}`);
 			Symbols._getMemberStatistic(abstractMembers, concreteMembers, symbol);
 			for (const superType of this.getAllSuperTypes(symbol)) {
+				logger.debug(`>>> Entering getMemberStatistic(symbol=${symbol})`);
 				Symbols._getMemberStatistic(abstractMembers, concreteMembers, superType);
 			}
 			return { abstract: abstractMembers, concrete: concreteMembers };
@@ -1176,6 +1362,7 @@ namespace tss {
 
 		private static _getMemberStatistic(abstractMembers: Set<string>, concreteMembers: Set<string>, symbol: tt.Symbol): void {
 			if (Symbols.isClass(symbol)) {
+				logger.debug(`>>> Entering _getMemberStatistic(abstractMembers=${abstractMembers},concreteMembers=${concreteMembers},symbol=${symbol})`);
 				const declarations = symbol.declarations;
 				if (declarations === undefined) {
 					return;
@@ -1185,6 +1372,7 @@ namespace tss {
 						for (const member of declaration.members) {
 							if ((ts.isMethodDeclaration(member) || ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member) || ts.isPropertyDeclaration(member))) {
 								const name = member.name.getText();
+								logger.debug(`_getMemberStatistic(abstractMembers=${abstractMembers},concreteMembers=${concreteMembers},symbol=${symbol}): name → ${name}`);
 								if (Symbols.includesAbstract(member.modifiers) && !concreteMembers.has(name)) {
 									abstractMembers.add(name);
 								} else {
@@ -1199,6 +1387,7 @@ namespace tss {
 							}
 						}
 					}
+				logger.debug(`<<< Exiting _getMemberStatistic(abstractMembers=${abstractMembers},concreteMembers=${concreteMembers},symbol=${symbol})`);
 				}
 			} else if (Symbols.isInterface(symbol) || Symbols.isTypeLiteral(symbol)) {
 				if (symbol.members !== undefined) {
@@ -1213,6 +1402,8 @@ namespace tss {
 
 		private static includesAbstract(modifiers: tt.NodeArray<tt.ModifierLike> | undefined): boolean {
 			if (modifiers === undefined) {
+				logger.debug(`>>> Entering includesAbstract(modifiers=${modifiers})`);
+			logger.debug(`<<< Exiting includesAbstract(modifiers=${modifiers})`);
 				return false;
 			}
 			return modifiers.some(m => m.kind === ts.SyntaxKind.AbstractKeyword);
@@ -1233,12 +1424,16 @@ namespace tss {
 		}
 
 		export function getProjectService(session: tt.server.Session): tt.server.ProjectService | undefined {
+			logger.debug(`>>> Entering getProjectService(session=${session})`);
+			logger.debug(`<<< Exiting getProjectService(session=${session})`);
 			return (session as unknown as InternalSession).projectService;
 		}
 
 		export function getFileAndProject(session: tt.server.Session, args: tt.server.protocol.FileRequestArgs): FileAndProject | undefined {
 			const internal: InternalSession = session as unknown as InternalSession;
 			if (typeof internal.getFileAndProject !== 'function') {
+				logger.debug(`>>> Entering getFileAndProject(session=${session},args=${args})`);
+			logger.debug(`<<< Exiting getFileAndProject(session=${session},args=${args})`);
 				return undefined;
 			}
 			return internal.getFileAndProject(args);
@@ -1247,6 +1442,8 @@ namespace tss {
 		export function getPositionInFile(session: tt.server.Session, args: tt.server.protocol.Location & { position?: number }, file: tt.server.NormalizedPath): number | undefined {
 			const internal: InternalSession = session as unknown as InternalSession;
 			if (typeof internal.getPositionInFile !== 'function') {
+				logger.debug(`>>> Entering getPositionInFile(session=${session},args=${args},file=${file})`);
+			logger.debug(`<<< Exiting getPositionInFile(session=${session},args=${args},file=${file})`);
 				return undefined;
 			}
 			return internal.getPositionInFile(args, file);
@@ -1259,6 +1456,8 @@ namespace tss {
 	}
 
 	function isExternalModuleImportEquals(eq: tt.ImportEqualsDeclaration): eq is tt.ImportEqualsDeclaration & { moduleReference: { expression: tt.StringLiteral } } {
+		logger.debug(`>>> Entering isExternalModuleImportEquals(eq=${eq})`);
+		logger.debug(`<<< Exiting isExternalModuleImportEquals(eq=${eq})`);
 		return eq.moduleReference.kind === ts.SyntaxKind.ExternalModuleReference && eq.moduleReference.expression.kind === ts.SyntaxKind.StringLiteral;
 	}
 
@@ -1276,40 +1475,57 @@ namespace tss {
 		private outdatedImportedBy: Map<string, Set<string>> | undefined;
 
 		constructor(key: string) {
+			logger.debug(`>>> Entering constructor(key=${key})`);
 			this.key = key;
 			this.complete = false;
 			this.outdated = false;
 			this.traversed = new Set();
+			logger.debug(`constructor(key=${key}): this.key → ${this.key}`);
 			this.importedBy = new Map();
 			this.outdatedImportedBy = undefined;
+			logger.debug(`constructor(key=${key}): this.outdatedImportedBy → ${this.outdatedImportedBy}`);
 		}
 
 		public isComplete(): boolean {
+			logger.debug('>>> Entering isComplete()');
+			logger.debug('<<< Exiting isComplete()');
 			return this.complete;
 		}
 
 		public markComplete(): void {
+			logger.debug('>>> Entering markComplete()');
 			this.complete = true;
 			this.outdated = false;
 			this.outdatedImportedBy = undefined;
+			logger.debug(`markComplete(): this.complete → ${this.complete}`);
 		}
 
 		public addTraversed(sourceFile: tt.SourceFile): void {
+			logger.debug(`>>> Entering addTraversed(sourceFile=${sourceFile})`);
 			this.traversed.add(sourceFile.fileName);
+			logger.debug(`<<< Exiting addTraversed(sourceFile=${sourceFile})`);
 		}
 
 		public isTraversed(sourceFile: tt.SourceFile): boolean {
+			logger.debug(`>>> Entering isTraversed(sourceFile=${sourceFile})`);
+			logger.debug(`<<< Exiting isTraversed(sourceFile=${sourceFile})`);
 			return this.traversed.has(sourceFile.fileName);
 		}
 
 		public hasTraversed(): boolean {
+			logger.debug('>>> Entering hasTraversed()');
+			logger.debug('<<< Exiting hasTraversed()');
 			return this.traversed.size > 0;
 		}
 
 		public imports(source: tt.SourceFile, imports: tt.SourceFile): void {
 			let values = this.importedBy.get(imports.fileName);
+			logger.debug(`imports(source=${source},imports=${imports}): values → ${values}`);
 			if (values === undefined) {
+				logger.debug(`>>> Entering imports(source=${source},imports=${imports})`);
 				values = new Set();
+				logger.debug(`<<< Exiting imports(source=${source},imports=${imports})`);
+				logger.debug(`<<< Exiting imports(statement=${statement})`);
 				this.importedBy.set(imports.fileName, values);
 			}
 			values.add(source.fileName);
@@ -1317,19 +1533,26 @@ namespace tss {
 
 		public getImportedBy(source: tt.SourceFile, considerOutdated: boolean): IterableIterator<string> {
 			let importedBy = this.importedBy.get(source.fileName);
+			logger.debug(`getImportedBy(source=${source},considerOutdated=${considerOutdated}): importedBy → ${importedBy}`);
 			if (importedBy === undefined && considerOutdated) {
+				logger.debug(`>>> Entering getImportedBy(source=${source},considerOutdated=${considerOutdated})`);
+				logger.debug(`<<< Exiting getImportedBy(source=${source},considerOutdated=${considerOutdated})`);
 				importedBy = this.outdatedImportedBy?.get(source.fileName);
 			}
 			return importedBy === undefined ? EmptyIterator : importedBy.values();
 		}
 
 		public markAsOutdated(): void {
+			logger.debug('>>> Entering markAsOutdated()');
 			this.outdated = true;
 			this.outdatedImportedBy = this.importedBy;
 			this.importedBy = new Map();
+			logger.debug(`markAsOutdated(): this.outdated → ${this.outdated}`);
 		}
 
 		public isOutdated(): boolean {
+			logger.debug('>>> Entering isOutdated()');
+			logger.debug('<<< Exiting isOutdated()');
 			return this.outdated;
 		}
 	}
@@ -1346,6 +1569,7 @@ namespace tss {
 		constructor(program: tt.Program, sourceFile: tt.SourceFile, preferredSourceFiles: tt.SourceFile[] | undefined, stateProvider: StateProvider, token: tt.CancellationToken) {
 			this.program = program;
 			this.sourceFile = sourceFile;
+			logger.debug(`constructor(program=${program}): program → ${program}`);
 			this.preferredSourceFiles = preferredSourceFiles;
 			this.token = token;
 			const programKey = tss.Programs.getKey(program);
@@ -1353,6 +1577,8 @@ namespace tss {
 		}
 
 		public getSourceFile(fileName: string): tt.SourceFile | undefined {
+			logger.debug(`>>> Entering getSourceFile(fileName=${fileName})`);
+			logger.debug(`<<< Exiting getSourceFile(fileName=${fileName})`);
 			return this.program.getSourceFile(fileName);
 		}
 
@@ -1385,12 +1611,16 @@ namespace tss {
 				body?: tt.ModuleBlock;
 			}
 			function isAmbientModuleDeclaration(node: tt.Node): node is AmbientModuleDeclaration {
+				logger.debug(`>>> Entering isAmbientModuleDeclaration(node=${node})`);
 				return node.kind === ts.SyntaxKind.ModuleDeclaration && (node as tt.ModuleDeclaration).name.kind === ts.SyntaxKind.StringLiteral;
 			}
 
 			function getUnderlyingSourceFileFromImport(checker: tt.TypeChecker, node: tt.StringLiteralLike): tt.SourceFile | undefined {
 				const importedSymbol = checker.getSymbolAtLocation(node);
+				logger.debug(`getUnderlyingSourceFileFromImport(checker=${checker},node=${node}): importedSymbol → ${importedSymbol}`);
 				if (importedSymbol === undefined || !Symbols.isSourceFile(importedSymbol)) {
+					logger.debug(`>>> Entering getUnderlyingSourceFileFromImport(checker=${checker},node=${node})`);
+				logger.debug(`<<< Exiting getUnderlyingSourceFileFromImport(checker=${checker},node=${node})`);
 					return undefined;
 				}
 				// We know the symbol is a source file which means the declaration at position 0
@@ -1462,6 +1692,7 @@ namespace tss {
 								const decl = statement as tt.ImportEqualsDeclaration;
 								if (isExternalModuleImportEquals(decl)) {
 									const importedSourceFileSymbol = checker.getSymbolAtLocation(decl.moduleReference.expression);
+									logger.debug(`imports(statement=${statement}): importedSourceFileSymbol → ${importedSourceFileSymbol}`);
 									if (importedSourceFileSymbol === sourceFileSymbolToCheck) {
 										return true;
 									}
@@ -1495,14 +1726,18 @@ namespace tss {
 		}
 
 		private skipSourceFile(program: tt.Program, sourceFile: tt.SourceFile): boolean {
+			logger.debug(`>>> Entering skipSourceFile(program=${program},sourceFile=${sourceFile})`);
+			logger.debug(`<<< Exiting skipSourceFile(program=${program},sourceFile=${sourceFile})`);
 			return program.isSourceFileDefaultLibrary(sourceFile) || program.isSourceFileFromExternalLibrary(sourceFile) || sourceFile.isDeclarationFile;
 		}
 
 		private *allSourceFiles(): IterableIterator<InternalSourceFile> {
 			if (this.importedByState === undefined) {
+				logger.debug('>>> Entering allSourceFiles()');
 				if (this.preferredSourceFiles !== undefined) {
 					yield* (this.preferredSourceFiles as InternalSourceFile[]);
 				}
+				logger.debug('<<< Exiting allSourceFiles()');
 				yield* (this.program.getSourceFiles() as InternalSourceFile[]);
 			} else {
 				if (this.preferredSourceFiles !== undefined) {
@@ -1887,7 +2122,9 @@ namespace tss {
 		export function getPath(node: tt.Node): number[] {
 			const path: number[] = [];
 			while (node !== undefined) {
+				logger.debug(`>>> Entering getPath(node=${node})`);
 				path.push(KindMap.get(node.kind) ?? UnknownStableSyntaxKind);
+				logger.debug(`<<< Exiting getPath(node=${node})`);
 				node = node.parent;
 			}
 			return path;

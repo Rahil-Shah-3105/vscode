@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,9 +38,13 @@ export class ExtHostWindow implements ExtHostWindowShape {
 
 		return {
 			get focused() {
+				consoleObservableLogger.debug('>>> Entering getState()');
+				consoleObservableLogger.debug('>>> Entering focused()');
+				consoleObservableLogger.debug('<<< Exiting getState()');
 				return state.focused;
 			},
 			get active() {
+				consoleObservableLogger.debug('>>> Entering active()');
 				return state.active;
 			},
 		};
@@ -64,39 +69,51 @@ export class ExtHostWindow implements ExtHostWindowShape {
 	}
 
 	$onDidChangeActiveNativeWindowHandle(handle: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering $onDidChangeActiveNativeWindowHandle(handle=${handle})`);
 		this._nativeHandle = handle ? decodeBase64(handle).buffer : undefined;
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeActiveNativeWindowHandle(handle=${handle})`);
 	}
 
 	$onDidChangeWindowFocus(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeWindowFocus(value=${value})`);
 		this.onDidChangeWindowProperty('focused', value);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeWindowFocus(value=${value})`);
 	}
 
 	$onDidChangeWindowActive(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeWindowActive(value=${value})`);
 		this.onDidChangeWindowProperty('active', value);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeWindowActive(value=${value})`);
 	}
 
 	onDidChangeWindowProperty(property: keyof WindowState, value: boolean): void {
 		if (value === this._state[property]) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeWindowProperty(property=${property},value=${value})`);
 			return;
 		}
 
 		this._state = { ...this._state, [property]: value };
 		this._onDidChangeWindowState.fire(this._state);
+		consoleObservableLogger.debug(`onDidChangeWindowProperty(property=${property},value=${value}): this._state → ${this._state}`);
 	}
 
 	openUri(stringOrUri: string | URI, options: IOpenUriOptions): Promise<boolean> {
 		let uriAsString: string | undefined;
 		if (typeof stringOrUri === 'string') {
+			consoleObservableLogger.debug(`>>> Entering openUri(stringOrUri=${stringOrUri},options=${options})`);
 			uriAsString = stringOrUri;
 			try {
 				stringOrUri = URI.parse(stringOrUri);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in openUri(stringOrUri=${stringOrUri},options=${options}): ${(e as Error).message}`, e);
+				consoleObservableLogger.debug(`openUri(stringOrUri=${stringOrUri},options=${options}): stringOrUri → ${stringOrUri}`);
 				return Promise.reject(`Invalid uri - '${stringOrUri}'`);
 			}
 		}
 		if (isFalsyOrWhitespace(stringOrUri.scheme)) {
 			return Promise.reject('Invalid scheme - cannot be empty');
 		} else if (stringOrUri.scheme === Schemas.command) {
+		consoleObservableLogger.debug(`openUri(stringOrUri=${stringOrUri},options=${options}): uriAsString → ${uriAsString}`);
 			return Promise.reject(`Invalid scheme '${stringOrUri.scheme}'`);
 		}
 		return this._proxy.$openUri(stringOrUri, uriAsString, options);
@@ -104,10 +121,13 @@ export class ExtHostWindow implements ExtHostWindowShape {
 
 	async asExternalUri(uri: URI, options: IOpenUriOptions): Promise<URI> {
 		if (isFalsyOrWhitespace(uri.scheme)) {
+			consoleObservableLogger.debug(`>>> Entering asExternalUri(uri=${uri},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting asExternalUri(uri=${uri},options=${options})`);
 			return Promise.reject('Invalid scheme - cannot be empty');
 		}
 
 		const result = await this._proxy.$asExternalUri(uri, options);
+		consoleObservableLogger.debug(`asExternalUri(uri=${uri},options=${options}): result → ${result}`);
 		return URI.from(result);
 	}
 }

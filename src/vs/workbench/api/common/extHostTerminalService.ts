@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event, Emitter } from '../../../base/common/event.js';
 import { ExtHostTerminalServiceShape, MainContext, MainThreadTerminalServiceShape, ITerminalDimensionsDto, ITerminalLinkDto, ExtHostTerminalIdentifier, ICommandDto, ITerminalQuickFixOpenerDto, ITerminalQuickFixTerminalCommandDto, TerminalCommandMatchResultDto, ITerminalCommandDto, ITerminalCompletionContextDto, TerminalCompletionListDto } from './extHost.protocol.js';
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
@@ -109,6 +110,7 @@ export class ExtHostTerminal extends Disposable {
 		private _name?: string,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_proxy=${_proxy},_id=${_id},_creationOptions=${_creationOptions},_name=${_name})`);
 
 		this._creationOptions = Object.freeze(this._creationOptions);
 		this._pidPromise = new Promise<number | undefined>(c => this._pidPromiseComplete = c);
@@ -137,31 +139,41 @@ export class ExtHostTerminal extends Disposable {
 				return that.shellIntegration;
 			},
 			sendText(text: string, shouldExecute: boolean = true): void {
+				consoleObservableLogger.debug(`>>> Entering sendText(text=${text},shouldExecute=${shouldExecute})`);
 				that._checkDisposed();
 				that._proxy.$sendText(that._id, text, shouldExecute);
+				consoleObservableLogger.debug(`<<< Exiting sendText(text=${text},shouldExecute=${shouldExecute})`);
 			},
 			show(preserveFocus: boolean): void {
+				consoleObservableLogger.debug(`>>> Entering show(preserveFocus=${preserveFocus})`);
 				that._checkDisposed();
 				that._proxy.$show(that._id, preserveFocus);
+				consoleObservableLogger.debug(`<<< Exiting show(preserveFocus=${preserveFocus})`);
 			},
 			hide(): void {
+				consoleObservableLogger.debug('>>> Entering hide()');
 				that._checkDisposed();
 				that._proxy.$hide(that._id);
+				consoleObservableLogger.debug('<<< Exiting hide()');
 			},
 			dispose(): void {
 				if (!that._disposed) {
+					consoleObservableLogger.debug('>>> Entering dispose()');
 					that._disposed = true;
 					that._proxy.$dispose(that._id);
+					consoleObservableLogger.debug('<<< Exiting dispose()');
 				}
 			},
 			get dimensions(): vscode.TerminalDimensions | undefined {
 				if (that._cols === undefined || that._rows === undefined) {
+					consoleObservableLogger.debug(`constructor(_proxy=${_proxy},_id=${_id},_creationOptions=${_creationOptions},_name=${_name}): that._disposed → ${that._disposed}`);
 					return undefined;
 				}
 				return {
 					columns: that._cols,
 					rows: that._rows
 				};
+				consoleObservableLogger.debug(`<<< Exiting constructor(_pty=${_pty})`);
 			}
 		};
 	}
@@ -176,6 +188,8 @@ export class ExtHostTerminal extends Disposable {
 		internalOptions?: ITerminalInternalOptions,
 	): Promise<void> {
 		if (typeof this._id !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering create(options=${options},internalOptions=${internalOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting create(options=${options},internalOptions=${internalOptions})`);
 			throw new Error('Terminal has already been created');
 		}
 		await this._proxy.$createTerminal(this._id, {
@@ -218,6 +232,7 @@ export class ExtHostTerminal extends Disposable {
 		});
 		// At this point, the id has been set via `$acceptTerminalOpened`
 		if (typeof this._id === 'string') {
+		consoleObservableLogger.debug(`<<< Exiting createExtensionTerminal(options=${options},internalOptions=${internalOptions})`);
 			throw new Error('Terminal creation failed');
 		}
 		return this._id;
@@ -225,12 +240,15 @@ export class ExtHostTerminal extends Disposable {
 
 	private _serializeParentTerminal(location?: TerminalLocation | vscode.TerminalEditorLocationOptions | vscode.TerminalSplitLocationOptions, parentTerminal?: ExtHostTerminalIdentifier): TerminalLocation | { viewColumn: EditorGroupColumn; preserveFocus?: boolean } | { parentTerminal: ExtHostTerminalIdentifier } | undefined {
 		if (typeof location === 'object') {
+			consoleObservableLogger.debug(`>>> Entering _serializeParentTerminal(location=${location},parentTerminal=${parentTerminal})`);
 			if (hasKey(location, { parentTerminal: true }) && location.parentTerminal && parentTerminal) {
 				return { parentTerminal };
 			}
 
 			if (hasKey(location, { viewColumn: true })) {
 				return { viewColumn: ViewColumn.from(location.viewColumn), preserveFocus: location.preserveFocus };
+			consoleObservableLogger.debug(`<<< Exiting _serializeParentTerminal(location=${location},parentTerminal=${parentTerminal})`);
+			consoleObservableLogger.debug(`<<< Exiting _serializeParentTerminal(options=${options},internalOptions=${internalOptions})`);
 			}
 
 			return undefined;
@@ -240,7 +258,9 @@ export class ExtHostTerminal extends Disposable {
 	}
 
 	private _checkDisposed() {
+		consoleObservableLogger.debug('>>> Entering _checkDisposed()');
 		if (this._disposed) {
+			consoleObservableLogger.debug('<<< Exiting _checkDisposed()');
 			throw new Error('Terminal has already been disposed');
 		}
 	}
@@ -250,11 +270,14 @@ export class ExtHostTerminal extends Disposable {
 	}
 
 	public setExitStatus(code: number | undefined, reason: TerminalExitReason) {
+		consoleObservableLogger.debug(`>>> Entering setExitStatus(code=${code},reason=${reason})`);
 		this._exitStatus = Object.freeze({ code, reason });
+		consoleObservableLogger.debug(`<<< Exiting setExitStatus(code=${code},reason=${reason})`);
 	}
 
 	public setDimensions(cols: number, rows: number): boolean {
 		if (cols === this._cols && rows === this._rows) {
+			consoleObservableLogger.debug(`>>> Entering setDimensions(cols=${cols},rows=${rows})`);
 			// Nothing changed
 			return false;
 		}
@@ -263,15 +286,19 @@ export class ExtHostTerminal extends Disposable {
 		}
 		this._cols = cols;
 		this._rows = rows;
+		consoleObservableLogger.debug(`setDimensions(cols=${cols},rows=${rows}): this._cols → ${this._cols}`);
 		return true;
 	}
 
 	public setInteractedWith(): boolean {
 		if (!this._state.isInteractedWith) {
+			consoleObservableLogger.debug('>>> Entering setInteractedWith()');
 			this._state = {
 				...this._state,
 				isInteractedWith: true
 			};
+			consoleObservableLogger.debug('<<< Exiting setInteractedWith()');
+			consoleObservableLogger.debug(`setInteractedWith(): this._state → ${this._state}`);
 			return true;
 		}
 		return false;
@@ -280,25 +307,33 @@ export class ExtHostTerminal extends Disposable {
 	public setShellType(shellType: TerminalShellType | undefined): boolean {
 
 		if (this._state.shell !== shellType) {
+			consoleObservableLogger.debug(`>>> Entering setShellType(shellType=${shellType})`);
 			this._state = {
 				...this._state,
 				shell: shellType
 			};
+			consoleObservableLogger.debug(`<<< Exiting setShellType(shellType=${shellType})`);
+			consoleObservableLogger.debug(`setShellType(shellType=${shellType}): this._state → ${this._state}`);
 			return true;
 		}
 		return false;
 	}
 
 	public setSelection(selection: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setSelection(selection=${selection})`);
+		consoleObservableLogger.debug(`setSelection(selection=${selection}): this._selection → ${this._selection}`);
 		this._selection = selection;
 	}
 
 	public _setProcessId(processId: number | undefined): void {
 		// The event may fire 2 times when the panel is restored
 		if (this._pidPromiseComplete) {
+			consoleObservableLogger.debug(`>>> Entering _setProcessId(processId=${processId})`);
 			this._pidPromiseComplete(processId);
+			consoleObservableLogger.debug(`<<< Exiting _setProcessId(processId=${processId})`);
 			this._pidPromiseComplete = undefined;
 		} else {
+			consoleObservableLogger.debug(`_setProcessId(processId=${processId}): this._pidPromiseComplete → ${this._pidPromiseComplete}`);
 			// Recreate the promise if this is the nth processId set (e.g. reused task terminals)
 			this._pidPromise.then(pid => {
 				if (pid !== processId) {
@@ -325,6 +360,8 @@ class ExtHostPseudoterminal implements ITerminalChildProcess {
 	constructor(private readonly _pty: vscode.Pseudoterminal) { }
 
 	refreshProperty<T extends ProcessPropertyType>(property: ProcessPropertyType): Promise<IProcessPropertyMap[T]> {
+		consoleObservableLogger.debug(`>>> Entering refreshProperty(property=${property})`);
+		consoleObservableLogger.debug(`<<< Exiting refreshProperty(property=${property})`);
 		throw new Error(`refreshProperty is not suppported in extension owned terminals. property: ${property}`);
 	}
 
@@ -333,48 +370,70 @@ class ExtHostPseudoterminal implements ITerminalChildProcess {
 	}
 
 	async start(): Promise<undefined> {
+		consoleObservableLogger.debug('>>> Entering start()');
+		consoleObservableLogger.debug('<<< Exiting start()');
 		return undefined;
 	}
 
 	shutdown(): void {
+		consoleObservableLogger.debug('>>> Entering shutdown()');
 		this._pty.close();
+		consoleObservableLogger.debug('<<< Exiting shutdown()');
 	}
 
 	input(data: string): void {
+		consoleObservableLogger.debug(`>>> Entering input(data=${data})`);
 		this._pty.handleInput?.(data);
+		consoleObservableLogger.debug(`<<< Exiting input(data=${data})`);
 	}
 
 	sendSignal(signal: string): void {
+		consoleObservableLogger.debug(`>>> Entering sendSignal(signal=${signal})`);
 		// Extension owned terminals don't support sending signals directly to processes
 		// This could be extended in the future if the pseudoterminal API is enhanced
+		consoleObservableLogger.debug(`<<< Exiting sendSignal(signal=${signal})`);
 	}
 
 	resize(cols: number, rows: number): void {
+		consoleObservableLogger.debug(`>>> Entering resize(cols=${cols},rows=${rows})`);
 		this._pty.setDimensions?.({ columns: cols, rows });
+		consoleObservableLogger.debug(`<<< Exiting resize(cols=${cols},rows=${rows})`);
 	}
 
 	clearBuffer(): void {
+		consoleObservableLogger.debug('>>> Entering clearBuffer()');
 		// no-op
+		consoleObservableLogger.debug('<<< Exiting clearBuffer()');
 	}
 
 	async processBinary(data: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering processBinary(data=${data})`);
 		// No-op, processBinary is not supported in extension owned terminals.
+		consoleObservableLogger.debug(`<<< Exiting processBinary(data=${data})`);
 	}
 
 	acknowledgeDataEvent(charCount: number): void {
+		consoleObservableLogger.debug(`>>> Entering acknowledgeDataEvent(charCount=${charCount})`);
 		// No-op, flow control is not supported in extension owned terminals. If this is ever
 		// implemented it will need new pause and resume VS Code APIs.
+		consoleObservableLogger.debug(`<<< Exiting acknowledgeDataEvent(charCount=${charCount})`);
 	}
 
 	async setUnicodeVersion(version: '6' | '11'): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setUnicodeVersion(version=${version})`);
 		// No-op, xterm-headless isn't used for extension owned terminals.
+		consoleObservableLogger.debug(`<<< Exiting setUnicodeVersion(version=${version})`);
 	}
 
 	getInitialCwd(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getInitialCwd()');
+		consoleObservableLogger.debug('<<< Exiting getInitialCwd()');
 		return Promise.resolve('');
 	}
 
 	getCwd(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getCwd()');
+		consoleObservableLogger.debug('<<< Exiting getCwd()');
 		return Promise.resolve('');
 	}
 
@@ -382,6 +441,8 @@ class ExtHostPseudoterminal implements ITerminalChildProcess {
 		// Attach the listeners
 		this._pty.onDidWrite(e => this._onProcessData.fire(e));
 		this._pty.onDidClose?.((e: number | void = undefined) => {
+			consoleObservableLogger.debug(`>>> Entering startSendingEvents(initialDimensions=${initialDimensions})`);
+			consoleObservableLogger.debug(`<<< Exiting startSendingEvents(initialDimensions=${initialDimensions})`);
 			this._onProcessExit.fire(e === void 0 ? undefined : e);
 		});
 		this._pty.onDidOverrideDimensions?.(e => {
@@ -467,12 +528,15 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 		@IExtHostRpcService extHostRpc: IExtHostRpcService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(supportsProcesses=${supportsProcesses},_extHostCommands=${_extHostCommands},extHostRpc=${extHostRpc})`);
 		this._proxy = extHostRpc.getProxy(MainContext.MainThreadTerminalService);
 		this._bufferer = new TerminalDataBufferer(this._proxy.$sendProcessData);
 		this._proxy.$registerProcessSupport(supportsProcesses);
 		this._extHostCommands.registerArgumentProcessor({
 			processArgument: arg => {
 				const deserialize = (arg: ISerializedTerminalInstanceContext) => {
+					consoleObservableLogger.debug(`>>> Entering deserialize(arg=${arg})`);
+					consoleObservableLogger.debug(`<<< Exiting deserialize(arg=${arg})`);
 					return this.getTerminalById(arg.instanceId)?.value;
 				};
 				switch (arg?.$mid) {
@@ -498,6 +562,7 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 			dispose: () => {
 				for (const [_, terminalProcess] of this._terminalProcesses) {
 					terminalProcess.shutdown(true);
+					consoleObservableLogger.debug(`<<< Exiting constructor(supportsProcesses=${supportsProcesses},_extHostCommands=${_extHostCommands},extHostRpc=${extHostRpc})`);
 				}
 			}
 		});
@@ -507,12 +572,16 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	public abstract createTerminalFromOptions(options: vscode.TerminalOptions, internalOptions?: ITerminalInternalOptions): vscode.Terminal;
 
 	public getDefaultShell(useAutomationShell: boolean): string {
+		consoleObservableLogger.debug(`>>> Entering getDefaultShell(useAutomationShell=${useAutomationShell})`);
 		const profile = useAutomationShell ? this._defaultAutomationProfile : this._defaultProfile;
+		consoleObservableLogger.debug(`<<< Exiting getDefaultShell(useAutomationShell=${useAutomationShell})`);
 		return profile?.path || '';
 	}
 
 	public getDefaultShellArgs(useAutomationShell: boolean): string[] | string {
+		consoleObservableLogger.debug(`>>> Entering getDefaultShellArgs(useAutomationShell=${useAutomationShell})`);
 		const profile = useAutomationShell ? this._defaultAutomationProfile : this._defaultProfile;
+		consoleObservableLogger.debug(`<<< Exiting getDefaultShellArgs(useAutomationShell=${useAutomationShell})`);
 		return profile?.args || [];
 	}
 
@@ -524,6 +593,8 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 			this._terminalProcessDisposables[id] = disposable;
 		});
 		this._terminals.push(terminal);
+		consoleObservableLogger.debug(`>>> Entering asTerminalColor(color=${color})`);
+		consoleObservableLogger.debug(`<<< Exiting asTerminalColor(color=${color})`);
 		return terminal.value;
 	}
 
@@ -547,19 +618,25 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 	public attachPtyToTerminal(id: number, pty: vscode.Pseudoterminal): void {
 		const terminal = this.getTerminalById(id);
+		consoleObservableLogger.debug(`attachPtyToTerminal(id=${id},pty=${pty}): terminal → ${terminal}`);
 		if (!terminal) {
+			consoleObservableLogger.debug(`>>> Entering attachPtyToTerminal(id=${id},pty=${pty})`);
 			throw new Error(`Cannot resolve terminal with id ${id} for virtual process`);
 		}
 		const p = new ExtHostPseudoterminal(pty);
+		consoleObservableLogger.debug(`attachPtyToTerminal(id=${id},pty=${pty}): p → ${p}`);
 		const disposable = this._setupExtHostProcessListeners(id, p);
 		this._terminalProcessDisposables[id] = disposable;
+		consoleObservableLogger.debug(`attachPtyToTerminal(id=${id},pty=${pty}): disposable → ${disposable}`);
 	}
 
 	public async $acceptActiveTerminalChanged(id: number | null): Promise<void> {
 		const original = this._activeTerminal;
 		if (id === null) {
+			consoleObservableLogger.debug(`>>> Entering $acceptActiveTerminalChanged(id=${id})`);
 			this._activeTerminal = undefined;
 			if (original !== this._activeTerminal) {
+				consoleObservableLogger.debug(`$acceptActiveTerminalChanged(id=${id}): this._activeTerminal → ${this._activeTerminal}`);
 				this._onDidChangeActiveTerminal.fire(this._activeTerminal);
 			}
 			return;
@@ -696,6 +773,7 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 	protected _setupExtHostProcessListeners(id: number, p: ITerminalChildProcess): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_setupExtHostProcessListeners(id=${id},p=${p}): disposables → ${disposables}`);
 		disposables.add(p.onProcessReady(e => this._proxy.$sendProcessReady(id, e.pid, e.cwd, e.windowsPty)));
 		disposables.add(p.onDidChangeProperty(property => this._proxy.$sendProcessProperty(id, property)));
 
@@ -706,7 +784,9 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 		const awaitingStart = this._extensionTerminalAwaitingStart[id];
 		if (awaitingStart && p instanceof ExtHostPseudoterminal) {
+			consoleObservableLogger.debug(`>>> Entering _setupExtHostProcessListeners(id=${id},p=${p})`);
 			p.startSendingEvents(awaitingStart.initialDimensions);
+			consoleObservableLogger.debug(`<<< Exiting _setupExtHostProcessListeners(id=${id},p=${p})`);
 			delete this._extensionTerminalAwaitingStart[id];
 		}
 
@@ -762,6 +842,8 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 	public registerProfileProvider(extension: IExtensionDescription, id: string, provider: vscode.TerminalProfileProvider): vscode.Disposable {
 		if (this._profileProviders.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering registerProfileProvider(extension=${extension},id=${id},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProfileProvider(extension=${extension},id=${id},provider=${provider})`);
 			throw new Error(`Terminal profile provider "${id}" already registered`);
 		}
 		this._profileProviders.set(id, { provider, extension });
@@ -774,6 +856,8 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 	public registerTerminalCompletionProvider(extension: IExtensionDescription, provider: vscode.TerminalCompletionProvider<TerminalCompletionItem>, ...triggerCharacters: string[]): vscode.Disposable {
 		if (this._completionProviders.has(extension.identifier.value)) {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalCompletionProvider(extension=${extension},provider=${provider},triggerCharacters=${triggerCharacters})`);
+			consoleObservableLogger.debug(`<<< Exiting registerTerminalCompletionProvider(extension=${extension},provider=${provider},triggerCharacters=${triggerCharacters})`);
 			throw new Error(`Terminal completion provider "${extension.identifier.value}" already registered`);
 		}
 		this._completionProviders.set(extension.identifier.value, provider);
@@ -812,6 +896,8 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 	public registerTerminalQuickFixProvider(id: string, extensionId: string, provider: vscode.TerminalQuickFixProvider): vscode.Disposable {
 		if (this._quickFixProviders.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalQuickFixProvider(id=${id},extensionId=${extensionId},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerTerminalQuickFixProvider(id=${id},extensionId=${extensionId},provider=${provider})`);
 			throw new Error(`Terminal quick fix provider "${id}" is already registered`);
 		}
 		this._quickFixProviders.set(id, provider);
@@ -898,6 +984,8 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	public registerLinkProvider(provider: vscode.TerminalLinkProvider): vscode.Disposable {
 		this._linkProviders.add(provider);
 		if (this._linkProviders.size === 1) {
+			consoleObservableLogger.debug(`>>> Entering registerLinkProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerLinkProvider(provider=${provider})`);
 			this._proxy.$startLinkProvider();
 		}
 		return new VSCodeDisposable(() => {
@@ -910,7 +998,10 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 
 	public async $provideLinks(terminalId: number, line: string): Promise<ITerminalLinkDto[]> {
 		const terminal = this.getTerminalById(terminalId);
+		consoleObservableLogger.debug(`$provideLinks(terminalId=${terminalId},line=${line}): terminal → ${terminal}`);
 		if (!terminal) {
+			consoleObservableLogger.debug(`>>> Entering $provideLinks(terminalId=${terminalId},line=${line})`);
+			consoleObservableLogger.debug(`<<< Exiting $provideLinks(terminalId=${terminalId},line=${line})`);
 			return [];
 		}
 
@@ -921,6 +1012,7 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 		const oldToken = this._terminalLinkCancellationSource.get(terminalId);
 		oldToken?.dispose(true);
 		const cancellationSource = new CancellationTokenSource();
+		consoleObservableLogger.debug(`$provideLinks(terminalId=${terminalId},line=${line}): cancellationSource → ${cancellationSource}`);
 		this._terminalLinkCancellationSource.set(terminalId, cancellationSource);
 
 		const result: ITerminalLinkDto[] = [];
@@ -930,8 +1022,10 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 		for (const provider of this._linkProviders) {
 			promises.push(Promises.withAsyncBody(async r => {
 				const cancelSubscription = cancellationSource.token.onCancellationRequested(() => r({ provider, links: [] }));
+				consoleObservableLogger.debug(`$provideLinks(terminalId=${terminalId},line=${line}): cancelSubscription → ${cancelSubscription}`);
 				try {
 					const links = (await provider.provideTerminalLinks(context, cancellationSource.token)) || [];
+					consoleObservableLogger.debug(`$provideLinks(terminalId=${terminalId},line=${line}): links → ${links}`);
 					if (!cancellationSource.token.isCancellationRequested) {
 						r({ provider, links });
 					}
@@ -942,12 +1036,14 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 		}
 
 		const provideResults = await Promise.all(promises);
+		consoleObservableLogger.debug(`$provideLinks(terminalId=${terminalId},line=${line}): provideResults → ${provideResults}`);
 
 		if (cancellationSource.token.isCancellationRequested) {
 			return [];
 		}
 
 		const cacheLinkMap = new Map<number, ICachedLinkEntry>();
+		consoleObservableLogger.debug(`$provideLinks(terminalId=${terminalId},line=${line}): cacheLinkMap → ${cacheLinkMap}`);
 		for (const provideResult of provideResults) {
 			if (provideResult && provideResult.links.length > 0) {
 				result.push(...provideResult.links.map(providerLink => {
@@ -974,6 +1070,7 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	$activateLink(terminalId: number, linkId: number): void {
 		const cachedLink = this._terminalLinkCache.get(terminalId)?.get(linkId);
 		if (!cachedLink) {
+			consoleObservableLogger.debug(`>>> Entering $activateLink(terminalId=${terminalId},linkId=${linkId})`);
 			return;
 		}
 		cachedLink.provider.handleTerminalLink(cachedLink.link);
@@ -989,7 +1086,9 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 		// Clean up process disposables
 		const processDiposable = this._terminalProcessDisposables[id];
 		if (processDiposable) {
+			consoleObservableLogger.debug(`>>> Entering _onProcessExit(id=${id},exitCode=${exitCode})`);
 			processDiposable.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _onProcessExit(id=${id},exitCode=${exitCode})`);
 			delete this._terminalProcessDisposables[id];
 		}
 		// Send exit event to main side
@@ -997,11 +1096,15 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	}
 
 	public getTerminalById(id: number): ExtHostTerminal | null {
+		consoleObservableLogger.debug(`>>> Entering getTerminalById(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getTerminalById(id=${id})`);
 		return this._getTerminalObjectById(this._terminals, id);
 	}
 
 	public getTerminalIdByApiObject(terminal: vscode.Terminal): number | null {
+		consoleObservableLogger.debug(`>>> Entering getTerminalIdByApiObject(terminal=${terminal})`);
 		const index = this._terminals.findIndex(item => {
+		consoleObservableLogger.debug(`<<< Exiting getTerminalIdByApiObject(terminal=${terminal})`);
 			return item.value === terminal;
 		});
 		return index >= 0 ? index : null;
@@ -1013,7 +1116,9 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	}
 
 	private _getTerminalObjectIndexById<T extends ExtHostTerminal>(array: T[], id: ExtHostTerminalIdentifier): number | null {
+		consoleObservableLogger.debug(`>>> Entering _getTerminalObjectIndexById(array=${array},id=${id})`);
 		const index = array.findIndex(item => {
+		consoleObservableLogger.debug(`<<< Exiting _getTerminalObjectIndexById(array=${array},id=${id})`);
 			return item._id === id;
 		});
 		return index >= 0 ? index : null;
@@ -1022,22 +1127,31 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	public getEnvironmentVariableCollection(extension: IExtensionDescription): IEnvironmentVariableCollection {
 		let collection = this._environmentVariableCollections.get(extension.identifier.value);
 		if (!collection) {
+			consoleObservableLogger.debug(`>>> Entering getEnvironmentVariableCollection(extension=${extension})`);
 			collection = this._register(new UnifiedEnvironmentVariableCollection());
 			this._setEnvironmentVariableCollection(extension.identifier.value, collection);
+			consoleObservableLogger.debug(`getEnvironmentVariableCollection(extension=${extension}): collection → ${collection}`);
 		}
 		return collection.getScopedEnvironmentVariableCollection(undefined);
 	}
 
 	private _syncEnvironmentVariableCollection(extensionIdentifier: string, collection: UnifiedEnvironmentVariableCollection): void {
+		consoleObservableLogger.debug(`>>> Entering _syncEnvironmentVariableCollection(extensionIdentifier=${extensionIdentifier},collection=${collection})`);
 		const serialized = serializeEnvironmentVariableCollection(collection.map);
+		consoleObservableLogger.debug(`_syncEnvironmentVariableCollection(extensionIdentifier=${extensionIdentifier},collection=${collection}): serialized → ${serialized}`);
 		const serializedDescription = serializeEnvironmentDescriptionMap(collection.descriptionMap);
+		consoleObservableLogger.debug(`_syncEnvironmentVariableCollection(extensionIdentifier=${extensionIdentifier},collection=${collection}): serializedDescription → ${serializedDescription}`);
 		this._proxy.$setEnvironmentVariableCollection(extensionIdentifier, collection.persistent, serialized.length === 0 ? undefined : serialized, serializedDescription);
+		consoleObservableLogger.debug(`<<< Exiting _syncEnvironmentVariableCollection(extensionIdentifier=${extensionIdentifier},collection=${collection})`);
 	}
 
 	public $initEnvironmentVariableCollections(collections: [string, ISerializableEnvironmentVariableCollection][]): void {
 		collections.forEach(entry => {
+			consoleObservableLogger.debug(`>>> Entering $initEnvironmentVariableCollections(collections=${collections})`);
 			const extensionIdentifier = entry[0];
 			const collection = this._register(new UnifiedEnvironmentVariableCollection(entry[1]));
+			consoleObservableLogger.debug(`$initEnvironmentVariableCollections(collections=${collections}): collection → ${collection}`);
+			consoleObservableLogger.debug(`<<< Exiting $initEnvironmentVariableCollections(collections=${collections})`);
 			this._setEnvironmentVariableCollection(extensionIdentifier, collection);
 		});
 	}
@@ -1054,11 +1168,13 @@ export abstract class BaseExtHostTerminalService extends Disposable implements I
 	private _setEnvironmentVariableCollection(extensionIdentifier: string, collection: UnifiedEnvironmentVariableCollection): void {
 		this._environmentVariableCollections.set(extensionIdentifier, collection);
 		this._register(collection.onDidChangeCollection(() => {
+			consoleObservableLogger.debug(`>>> Entering _setEnvironmentVariableCollection(extensionIdentifier=${extensionIdentifier},collection=${collection})`);
 			// When any collection value changes send this immediately, this is done to ensure
 			// following calls to createTerminal will be created with the new environment. It will
 			// result in more noise by sending multiple updates when called but collections are
 			// expected to be small.
 			this._syncEnvironmentVariableCollection(extensionIdentifier, collection);
+			consoleObservableLogger.debug(`<<< Exiting _setEnvironmentVariableCollection(extensionIdentifier=${extensionIdentifier},collection=${collection})`);
 		}));
 	}
 }
@@ -1074,8 +1190,10 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 
 	public get persistent(): boolean { return this._persistent; }
 	public set persistent(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering persistent(value=${value})`);
 		this._persistent = value;
 		this._onDidChangeCollection.fire();
+		consoleObservableLogger.debug(`persistent(value=${value}): this._persistent → ${this._persistent}`);
 	}
 
 	protected readonly _onDidChangeCollection: Emitter<void> = this._register(new Emitter<void>());
@@ -1090,33 +1208,52 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 
 	getScopedEnvironmentVariableCollection(scope: vscode.EnvironmentVariableScope | undefined): IEnvironmentVariableCollection {
 		const scopedCollectionKey = this.getScopeKey(scope);
+		consoleObservableLogger.debug(`getScopedEnvironmentVariableCollection(scope=${scope}): scopedCollectionKey → ${scopedCollectionKey}`);
 		let scopedCollection = this.scopedCollections.get(scopedCollectionKey);
+		consoleObservableLogger.debug(`getScopedEnvironmentVariableCollection(scope=${scope}): scopedCollection → ${scopedCollection}`);
 		if (!scopedCollection) {
+			consoleObservableLogger.debug(`>>> Entering getScopedEnvironmentVariableCollection(scope=${scope})`);
 			scopedCollection = new ScopedEnvironmentVariableCollection(this, scope);
 			this.scopedCollections.set(scopedCollectionKey, scopedCollection);
+			consoleObservableLogger.debug(`<<< Exiting getScopedEnvironmentVariableCollection(scope=${scope})`);
 			this._register(scopedCollection.onDidChangeCollection(() => this._onDidChangeCollection.fire()));
 		}
 		return scopedCollection;
 	}
 
 	replace(variable: string, value: string, options: vscode.EnvironmentVariableMutatorOptions | undefined, scope: vscode.EnvironmentVariableScope | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering replace(variable=${variable},value=${value},options=${options},scope=${scope})`);
 		this._setIfDiffers(variable, { value, type: EnvironmentVariableMutatorType.Replace, options: options ?? { applyAtProcessCreation: true }, scope });
+		consoleObservableLogger.debug(`<<< Exiting replace(variable=${variable},value=${value},options=${options},scope=${scope})`);
+		consoleObservableLogger.debug(`>>> Entering replace(variable=${variable},value=${value},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting replace(variable=${variable},value=${value},options=${options})`);
 	}
 
 	append(variable: string, value: string, options: vscode.EnvironmentVariableMutatorOptions | undefined, scope: vscode.EnvironmentVariableScope | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering append(variable=${variable},value=${value},options=${options},scope=${scope})`);
 		this._setIfDiffers(variable, { value, type: EnvironmentVariableMutatorType.Append, options: options ?? { applyAtProcessCreation: true }, scope });
+		consoleObservableLogger.debug(`<<< Exiting append(variable=${variable},value=${value},options=${options},scope=${scope})`);
+		consoleObservableLogger.debug(`>>> Entering append(variable=${variable},value=${value},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting append(variable=${variable},value=${value},options=${options})`);
 	}
 
 	prepend(variable: string, value: string, options: vscode.EnvironmentVariableMutatorOptions | undefined, scope: vscode.EnvironmentVariableScope | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering prepend(variable=${variable},value=${value},options=${options},scope=${scope})`);
 		this._setIfDiffers(variable, { value, type: EnvironmentVariableMutatorType.Prepend, options: options ?? { applyAtProcessCreation: true }, scope });
+		consoleObservableLogger.debug(`<<< Exiting prepend(variable=${variable},value=${value},options=${options},scope=${scope})`);
+		consoleObservableLogger.debug(`>>> Entering prepend(variable=${variable},value=${value},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting prepend(variable=${variable},value=${value},options=${options})`);
 	}
 
 	private _setIfDiffers(variable: string, mutator: vscode.EnvironmentVariableMutator & { scope: vscode.EnvironmentVariableScope | undefined }): void {
 		if (mutator.options && mutator.options.applyAtProcessCreation === false && !mutator.options.applyAtShellIntegration) {
+			consoleObservableLogger.debug(`>>> Entering _setIfDiffers(variable=${variable},mutator=${mutator})`);
+			consoleObservableLogger.debug(`<<< Exiting _setIfDiffers(variable=${variable},mutator=${mutator})`);
 			throw new Error('EnvironmentVariableMutatorOptions must apply at either process creation or shell integration');
 		}
 		const key = this.getKey(variable, mutator.scope);
 		const current = this.map.get(key);
+		consoleObservableLogger.debug(`_setIfDiffers(variable=${variable},mutator=${mutator}): current → ${current}`);
 		const newOptions = mutator.options ? {
 			applyAtProcessCreation: mutator.options.applyAtProcessCreation ?? false,
 			applyAtShellIntegration: mutator.options.applyAtShellIntegration ?? false,
@@ -1132,6 +1269,7 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 			current.scope?.workspaceFolder?.index !== mutator.scope?.workspaceFolder?.index
 		) {
 			const key = this.getKey(variable, mutator.scope);
+			consoleObservableLogger.warn(`_setIfDiffers(variable=${variable},mutator=${mutator}): key → ${key}`);
 			const value: IEnvironmentVariableMutator = {
 				variable,
 				...mutator,
@@ -1143,28 +1281,42 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 	}
 
 	get(variable: string, scope: vscode.EnvironmentVariableScope | undefined): vscode.EnvironmentVariableMutator | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(variable=${variable},scope=${scope})`);
 		const key = this.getKey(variable, scope);
+		consoleObservableLogger.warn(`get(variable=${variable},scope=${scope}): key → ${key}`);
 		const value = this.map.get(key);
+		consoleObservableLogger.debug(`get(variable=${variable},scope=${scope}): value → ${value}`);
 		// TODO: Set options to defaults if needed
+		consoleObservableLogger.debug(`<<< Exiting get(variable=${variable},scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting get(variable=${variable})`);
 		return value ? convertMutator(value) : undefined;
 	}
 
 	private getKey(variable: string, scope: vscode.EnvironmentVariableScope | undefined) {
+		consoleObservableLogger.debug(`>>> Entering getKey(variable=${variable},scope=${scope})`);
 		const scopeKey = this.getScopeKey(scope);
+		consoleObservableLogger.debug(`getKey(variable=${variable},scope=${scope}): scopeKey → ${scopeKey}`);
+		consoleObservableLogger.debug(`>>> Entering convertMutator(mutator=${mutator})`);
+		consoleObservableLogger.debug(`<<< Exiting convertMutator(mutator=${mutator})`);
 		return scopeKey.length ? `${variable}:::${scopeKey}` : variable;
 	}
 
 	private getScopeKey(scope: vscode.EnvironmentVariableScope | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering getScopeKey(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting getScopeKey(scope=${scope})`);
 		return this.getWorkspaceKey(scope?.workspaceFolder) ?? '';
 	}
 
 	private getWorkspaceKey(workspaceFolder: vscode.WorkspaceFolder | undefined): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceKey(workspaceFolder=${workspaceFolder})`);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceKey(workspaceFolder=${workspaceFolder})`);
 		return workspaceFolder ? workspaceFolder.uri.toString() : undefined;
 	}
 
 	public getVariableMap(scope: vscode.EnvironmentVariableScope | undefined): Map<string, vscode.EnvironmentVariableMutator> {
 		const map = new Map<string, vscode.EnvironmentVariableMutator>();
 		for (const [_, value] of this.map) {
+			consoleObservableLogger.debug(`>>> Entering getVariableMap(scope=${scope})`);
 			if (this.getScopeKey(value.scope) === this.getScopeKey(scope)) {
 				map.set(value.variable, convertMutator(value));
 			}
@@ -1173,13 +1325,19 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 	}
 
 	delete(variable: string, scope: vscode.EnvironmentVariableScope | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering delete(variable=${variable},scope=${scope})`);
 		const key = this.getKey(variable, scope);
+		consoleObservableLogger.warn(`delete(variable=${variable},scope=${scope}): key → ${key}`);
 		this.map.delete(key);
 		this._onDidChangeCollection.fire();
+		consoleObservableLogger.debug(`<<< Exiting delete(variable=${variable},scope=${scope})`);
+		consoleObservableLogger.debug(`>>> Entering delete(variable=${variable})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(variable=${variable})`);
 	}
 
 	clear(scope: vscode.EnvironmentVariableScope | undefined): void {
 		if (scope?.workspaceFolder) {
+			consoleObservableLogger.debug(`>>> Entering clear(scope=${scope})`);
 			for (const [key, mutator] of this.map) {
 				if (mutator.scope?.workspaceFolder?.index === scope.workspaceFolder.index) {
 					this.map.delete(key);
@@ -1191,12 +1349,18 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 			this.descriptionMap.clear();
 		}
 		this._onDidChangeCollection.fire();
+		consoleObservableLogger.debug(`<<< Exiting clear(scope=${scope})`);
+		consoleObservableLogger.debug('>>> Entering clear()');
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	setDescription(description: string | vscode.MarkdownString | undefined, scope: vscode.EnvironmentVariableScope | undefined): void {
 		const key = this.getScopeKey(scope);
+		consoleObservableLogger.warn(`setDescription(description=${description},scope=${scope}): key → ${key}`);
 		const current = this.descriptionMap.get(key);
+		consoleObservableLogger.debug(`setDescription(description=${description},scope=${scope}): current → ${current}`);
 		if (!current || current.description !== description) {
+			consoleObservableLogger.debug(`>>> Entering setDescription(description=${description},scope=${scope})`);
 			let descriptionStr: string | undefined;
 			if (typeof description === 'string') {
 				descriptionStr = description;
@@ -1207,17 +1371,24 @@ class UnifiedEnvironmentVariableCollection extends Disposable {
 			const value: IEnvironmentVariableCollectionDescription = { description: descriptionStr, scope };
 			this.descriptionMap.set(key, value);
 			this._onDidChangeCollection.fire();
+			consoleObservableLogger.debug(`<<< Exiting setDescription(description=${description},scope=${scope})`);
 		}
 	}
 
 	public getDescription(scope: vscode.EnvironmentVariableScope | undefined): string | vscode.MarkdownString | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDescription(scope=${scope})`);
 		const key = this.getScopeKey(scope);
+		consoleObservableLogger.warn(`getDescription(scope=${scope}): key → ${key}`);
+		consoleObservableLogger.debug(`<<< Exiting getDescription(scope=${scope})`);
 		return this.descriptionMap.get(key)?.description;
 	}
 
 	private clearDescription(scope: vscode.EnvironmentVariableScope | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering clearDescription(scope=${scope})`);
 		const key = this.getScopeKey(scope);
+		consoleObservableLogger.warn(`clearDescription(scope=${scope}): key → ${key}`);
 		this.descriptionMap.delete(key);
+		consoleObservableLogger.debug(`<<< Exiting clearDescription(scope=${scope})`);
 	}
 }
 
@@ -1237,6 +1408,8 @@ class ScopedEnvironmentVariableCollection implements IEnvironmentVariableCollect
 	}
 
 	getScoped(scope: vscode.EnvironmentVariableScope | undefined) {
+		consoleObservableLogger.debug(`>>> Entering getScoped(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting getScoped(scope=${scope})`);
 		return this.collection.getScopedEnvironmentVariableCollection(scope);
 	}
 
@@ -1274,7 +1447,9 @@ class ScopedEnvironmentVariableCollection implements IEnvironmentVariableCollect
 	}
 
 	set description(description: string | vscode.MarkdownString | undefined) {
+		consoleObservableLogger.debug(`>>> Entering description(description=${description})`);
 		this.collection.setDescription(description, this.scope);
+		consoleObservableLogger.debug(`<<< Exiting description(description=${description})`);
 	}
 
 	get description(): string | vscode.MarkdownString | undefined {
@@ -1292,11 +1467,15 @@ export class WorkerExtHostTerminalService extends BaseExtHostTerminalService {
 		@IExtHostInitDataService initData: IExtHostInitDataService
 	) {
 		super(false, extHostCommands, extHostRpc);
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostCommands=${extHostCommands},extHostRpc=${extHostRpc},initData=${initData})`);
 		this._hasRemoteAuthority = !!initData.remote.authority;
+		consoleObservableLogger.debug(`constructor(extHostCommands=${extHostCommands},extHostRpc=${extHostRpc},initData=${initData}): this._hasRemoteAuthority → ${this._hasRemoteAuthority}`);
 	}
 
 	public createTerminal(name?: string, shellPath?: string, shellArgs?: string[] | string): vscode.Terminal {
 		if (!this._hasRemoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering createTerminal(name=${name},shellPath=${shellPath},shellArgs=${shellArgs})`);
+			consoleObservableLogger.debug(`<<< Exiting createTerminal(name=${name},shellPath=${shellPath},shellArgs=${shellArgs})`);
 			throw new NotSupportedError();
 		}
 		return this.createTerminalFromOptions({ name, shellPath, shellArgs });
@@ -1304,9 +1483,12 @@ export class WorkerExtHostTerminalService extends BaseExtHostTerminalService {
 
 	public createTerminalFromOptions(options: vscode.TerminalOptions, internalOptions?: ITerminalInternalOptions): vscode.Terminal {
 		if (!this._hasRemoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering createTerminalFromOptions(options=${options},internalOptions=${internalOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting createTerminalFromOptions(options=${options},internalOptions=${internalOptions})`);
 			throw new NotSupportedError();
 		}
 		const terminal = new ExtHostTerminal(this._proxy, generateUuid(), options, options.name);
+		consoleObservableLogger.debug(`createTerminalFromOptions(options=${options},internalOptions=${internalOptions}): terminal → ${terminal}`);
 		this._terminals.push(terminal);
 		terminal.create(options, this._serializeParentTerminal(options, internalOptions));
 		return terminal.value;
@@ -1315,6 +1497,8 @@ export class WorkerExtHostTerminalService extends BaseExtHostTerminalService {
 
 function asTerminalIcon(iconPath?: vscode.Uri | { light: vscode.Uri; dark: vscode.Uri } | vscode.ThemeIcon): TerminalIcon | undefined {
 	if (!iconPath || typeof iconPath === 'string') {
+		consoleObservableLogger.debug(`>>> Entering asTerminalIcon(iconPath=${iconPath})`);
+		consoleObservableLogger.debug(`<<< Exiting asTerminalIcon(iconPath=${iconPath})`);
 		return undefined;
 	}
 
@@ -1333,8 +1517,11 @@ function asTerminalColor(color?: vscode.ThemeColor): ThemeColor | undefined {
 }
 
 function convertMutator(mutator: IEnvironmentVariableMutator): vscode.EnvironmentVariableMutator {
+	consoleObservableLogger.debug(`>>> Entering convertMutator(mutator=${mutator})`);
 	const newMutator = { ...mutator };
 	delete newMutator.scope;
 	newMutator.options = newMutator.options ?? undefined;
+	consoleObservableLogger.debug(`convertMutator(mutator=${mutator}): newMutator.options → ${newMutator.options}`);
+	consoleObservableLogger.debug(`<<< Exiting convertMutator(mutator=${mutator})`);
 	return newMutator as vscode.EnvironmentVariableMutator;
 }

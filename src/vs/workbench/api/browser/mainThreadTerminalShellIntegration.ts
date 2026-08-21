@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ export class MainThreadTerminalShellIntegration extends Disposable implements Ma
 		// onDidChangeTerminalShellIntegration initial state
 		for (const terminal of this._terminalService.instances) {
 			const cmdDetection = terminal.capabilities.get(TerminalCapability.CommandDetection);
+			consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): cmdDetection → ${cmdDetection}`);
 			if (cmdDetection) {
 				this._enableShellIntegration(terminal);
 			}
@@ -50,28 +52,34 @@ export class MainThreadTerminalShellIntegration extends Disposable implements Ma
 			);
 		})).event;
 		this._store.add(onDidAddCommandDetection(e => this._enableShellIntegration(e)));
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): onDidAddCommandDetection → ${onDidAddCommandDetection}`);
 
 		// onDidChangeTerminalShellIntegration via cwd
 		const cwdChangeEvent = this._store.add(this._terminalService.createOnInstanceCapabilityEvent(TerminalCapability.CwdDetection, e => e.onDidChangeCwd));
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): cwdChangeEvent → ${cwdChangeEvent}`);
 		this._store.add(cwdChangeEvent.event(e => {
 			this._proxy.$cwdChange(e.instance.instanceId, e.data);
 		}));
 
 		// onDidChangeTerminalShellIntegration via env
 		const envChangeEvent = this._store.add(this._terminalService.createOnInstanceCapabilityEvent(TerminalCapability.ShellEnvDetection, e => e.onDidChangeEnv));
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): envChangeEvent → ${envChangeEvent}`);
 		this._store.add(envChangeEvent.event(e => {
 			if (e.data.value && typeof e.data.value === 'object') {
 				const envValue = e.data.value as { [key: string]: string | undefined };
 
 				// Extract keys and values
 				const keysArr = Object.keys(envValue);
+				consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): keysArr → ${keysArr}`);
 				const valuesArr = Object.values(envValue);
+				consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): valuesArr → ${valuesArr}`);
 				this._proxy.$shellEnvChange(e.instance.instanceId, keysArr, valuesArr as string[], e.data.isTrusted);
 			}
 		}));
 
 		// onDidStartTerminalShellExecution
 		const commandDetectionStartEvent = this._store.add(this._terminalService.createOnInstanceCapabilityEvent(TerminalCapability.CommandDetection, e => e.onCommandExecuted));
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): commandDetectionStartEvent → ${commandDetectionStartEvent}`);
 		let currentCommand: ITerminalCommand | undefined;
 		this._store.add(commandDetectionStartEvent.event(e => {
 			// Prevent duplicate events from being sent in case command detection double fires the
@@ -94,6 +102,7 @@ export class MainThreadTerminalShellIntegration extends Disposable implements Ma
 
 		// onDidEndTerminalShellExecution
 		const commandDetectionEndEvent = this._store.add(this._terminalService.createOnInstanceCapabilityEvent(TerminalCapability.CommandDetection, e => e.onCommandFinished));
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_terminalService=${_terminalService},workbenchEnvironmentService=${workbenchEnvironmentService},_extensionService=${_extensionService}): commandDetectionEndEvent → ${commandDetectionEndEvent}`);
 		this._store.add(commandDetectionEndEvent.event(e => {
 			currentCommand = undefined;
 			const instanceId = e.instance.instanceId;
@@ -109,16 +118,21 @@ export class MainThreadTerminalShellIntegration extends Disposable implements Ma
 	}
 
 	$executeCommand(terminalId: number, commandLine: string): void {
+		consoleObservableLogger.debug(`>>> Entering $executeCommand(terminalId=${terminalId},commandLine=${commandLine})`);
 		this._terminalService.getInstanceFromId(terminalId)?.runCommand(commandLine, true);
+		consoleObservableLogger.debug(`<<< Exiting $executeCommand(terminalId=${terminalId},commandLine=${commandLine})`);
 	}
 
 	private _enableShellIntegration(instance: ITerminalInstance): void {
 		this._extensionService.activateByEvent('onTerminalShellIntegration:*');
 		if (instance.shellType) {
+			consoleObservableLogger.debug(`>>> Entering _enableShellIntegration(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting _enableShellIntegration(instance=${instance})`);
 			this._extensionService.activateByEvent(`onTerminalShellIntegration:${instance.shellType}`);
 		}
 		this._proxy.$shellIntegrationChange(instance.instanceId, instanceSupportsExecuteCommandApi(instance));
 		const cwdDetection = instance.capabilities.get(TerminalCapability.CwdDetection);
+		consoleObservableLogger.debug(`_enableShellIntegration(instance=${instance}): cwdDetection → ${cwdDetection}`);
 		if (cwdDetection) {
 			this._proxy.$cwdChange(instance.instanceId, cwdDetection.getCwd());
 		}
@@ -133,10 +147,13 @@ function convertToExtHostCommandLineConfidence(command: ITerminalCommand): Termi
 			return TerminalShellExecutionCommandLineConfidence.Medium;
 		case 'low':
 		default:
+			consoleObservableLogger.debug(`<<< Exiting convertToExtHostCommandLineConfidence(command=${command})`);
 			return TerminalShellExecutionCommandLineConfidence.Low;
 	}
 }
 
 function instanceSupportsExecuteCommandApi(instance: ITerminalInstance): boolean {
+	consoleObservableLogger.debug(`>>> Entering instanceSupportsExecuteCommandApi(instance=${instance})`);
+	consoleObservableLogger.debug(`<<< Exiting instanceSupportsExecuteCommandApi(instance=${instance})`);
 	return instance.shellLaunchConfig.type !== 'Task';
 }

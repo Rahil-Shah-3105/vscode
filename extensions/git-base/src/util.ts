@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,12 +28,16 @@ export namespace Versions {
 
 	export function compare(v1: string | Version, v2: string | Version): VersionComparisonResult {
 		if (typeof v1 === 'string') {
+			logger.debug(`>>> Entering compare(v1=${v1},v2=${v2})`);
+			logger.debug(`<<< Exiting compare(v1=${v1},v2=${v2})`);
 			v1 = fromString(v1);
 		}
 		if (typeof v2 === 'string') {
 			v2 = fromString(v2);
 		}
 
+		logger.debug(`compare(v1=${v1},v2=${v2}): v1 → ${v1}`);
+		logger.debug(`compare(v1=${v1},v2=${v2}): v2 → ${v2}`);
 		if (v1.major > v2.major) { return 1; }
 		if (v1.major < v2.major) { return -1; }
 
@@ -53,6 +58,8 @@ export namespace Versions {
 	}
 
 	export function from(major: string | number, minor: string | number, patch?: string | number, pre?: string): Version {
+		logger.debug(`>>> Entering from(major=${major},minor=${minor},patch=${patch},pre=${pre})`);
+		logger.debug(`<<< Exiting from(major=${major},minor=${minor},patch=${patch},pre=${pre})`);
 		return {
 			major: typeof major === 'string' ? parseInt(major, 10) : major,
 			minor: typeof minor === 'string' ? parseInt(minor, 10) : minor,
@@ -62,8 +69,10 @@ export namespace Versions {
 	}
 
 	export function fromString(version: string): Version {
+		logger.debug(`>>> Entering fromString(version=${version})`);
 		const [ver, pre] = version.split('-');
 		const [major, minor, patch] = ver.split('.');
+		logger.debug(`<<< Exiting fromString(version=${version})`);
 		return from(major, minor, patch, pre);
 	}
 }

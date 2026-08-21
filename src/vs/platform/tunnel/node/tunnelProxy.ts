@@ -7,6 +7,7 @@ import * as net from 'net';
 import { Duplex } from 'stream';
 import type * as http from 'http';
 import type * as https from 'https';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { findFreePortFaster } from '../../../base/node/ports.js';
 import { NodeSocket } from '../../../base/parts/ipc/node/ipc.net.js';
@@ -116,39 +117,52 @@ export class TunnelProxy extends Disposable {
 
 	async start(): Promise<ITunnelProxyInfo> {
 		const crypto = await import('crypto');
+		consoleObservableLogger.debug(`start(): crypto → ${crypto}`);
 		const http = await import('http');
+		consoleObservableLogger.debug(`start(): http → ${http}`);
 		const https = await import('https');
+		consoleObservableLogger.debug(`start(): https → ${https}`);
 
 		// Generate random credentials
 		const username = crypto.randomBytes(16).toString('hex');
+		consoleObservableLogger.debug(`start(): username → ${username}`);
 		const password = crypto.randomBytes(32).toString('hex');
 		this._credentials = { username, password };
 		this._expectedAuthHeader = 'Basic ' + Buffer.from(`${username}:${password}`).toString('base64');
 
 		// Generate a self-signed certificate in memory
 		const { key, cert, fingerprint } = await generateSelfSignedCert();
+		consoleObservableLogger.debug(`start(): this._credentials → ${this._credentials}`);
 		this._certFingerprint = fingerprint;
 
+		consoleObservableLogger.debug(`start(): this._certFingerprint → ${this._certFingerprint}`);
 		// Create an agent that pools tunnel sockets by host:port.
 		this._http = http;
 		this._tunnelAgent = this._createTunnelAgent();
+		consoleObservableLogger.debug(`start(): this._http → ${this._http}`);
 
 		// HTTPS server: handles plain HTTP requests (absolute-form URLs from
 		// Chromium when configured as a proxy) and CONNECT tunnels for HTTPS.
 		const server = https.createServer({ key, cert }, (req, res) => this._onRequest(req, res));
+		consoleObservableLogger.debug(`start(): server → ${server}`);
 		server.on('connect', (req, socket, head) => this._onConnect(req, socket as net.Socket, head));
 		server.on('error', err => {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.debug('<<< Exiting start()');
 			this._logService.error('[TunnelProxy] Server error:', err);
 		});
 		this._server = server;
 
+		consoleObservableLogger.debug(`start(): this._server → ${this._server}`);
 		const port = await findFreePortFaster(0, 2, 1000, '127.0.0.1');
+		consoleObservableLogger.debug(`start(): port → ${port}`);
 		server.listen(port, '127.0.0.1');
 		await new Promise<void>((resolve, reject) => {
 			server.once('listening', resolve);
 			server.once('error', reject);
 		});
 		const address = server.address() as net.AddressInfo;
+		consoleObservableLogger.debug(`start(): address → ${address}`);
 		this._localPort = address.port;
 		this._logService.info(`[TunnelProxy] Listening on https://127.0.0.1:${this._localPort}`);
 
@@ -169,6 +183,8 @@ export class TunnelProxy extends Disposable {
 		// local sockets those handlers would have served are torn down too, so
 		// nothing is left waiting on a tunnel that will never arrive.
 		for (const socket of this._connectSockets) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			socket.destroy();
 		}
 		this._connectSockets.clear();
@@ -197,12 +213,16 @@ export class TunnelProxy extends Disposable {
 	 */
 	private _createTunnelAgent(): http.Agent {
 		if (!this._http) {
+			consoleObservableLogger.debug('>>> Entering _createTunnelAgent()');
+			consoleObservableLogger.debug('<<< Exiting _createTunnelAgent()');
 			throw new Error('HTTP module not initialized');
 		}
 		const agent = new this._http.Agent({ keepAlive: true });
+		consoleObservableLogger.debug(`_createTunnelAgent(): agent → ${agent}`);
 		agent.createConnection = (options, oncreate) => {
 			const host = options.hostname || options.host || '';
 			const port = Number(options.port) || 80;
+			consoleObservableLogger.debug(`_createTunnelAgent(): host → ${host}`);
 			this._createTunnelSocket(host, port)
 				.then(socket => oncreate?.(null, socket))
 				.catch(err => oncreate?.(err, null!));
@@ -219,6 +239,8 @@ export class TunnelProxy extends Disposable {
 	 */
 	drainConnectionPool(): void {
 		if (!this._tunnelAgent) {
+			consoleObservableLogger.debug('>>> Entering drainConnectionPool()');
+			consoleObservableLogger.debug('<<< Exiting drainConnectionPool()');
 			return; // not started yet; nothing pooled
 		}
 		const oldAgent = this._tunnelAgent;
@@ -241,12 +263,14 @@ export class TunnelProxy extends Disposable {
 		socket.on('close', () => this._connectSockets.delete(socket));
 
 		if (!this._checkAuth(req.headers['proxy-authorization'])) {
+			consoleObservableLogger.debug(`>>> Entering _onConnect(req=${req},socket=${socket},head=${head})`);
 			socket.write(
 				'HTTP/1.1 407 Proxy Authentication Required\r\n' +
 				'Proxy-Authenticate: Basic realm="TunnelProxy"\r\n' +
 				'\r\n'
 			);
 			socket.end();
+			consoleObservableLogger.debug(`<<< Exiting _onConnect(req=${req},socket=${socket},head=${head})`);
 			return;
 		}
 
@@ -263,6 +287,7 @@ export class TunnelProxy extends Disposable {
 			socket.pause();
 
 			const protocol = await this._connectLimiter.queue(() => this._connectTunnel(host, port));
+			consoleObservableLogger.debug(`_onConnect(req=${req},socket=${socket},head=${head}): protocol → ${protocol}`);
 			const { stream: remoteSocket, leftover } = this._takeRemoteStream(protocol);
 
 			socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
@@ -297,8 +322,11 @@ export class TunnelProxy extends Disposable {
 	 */
 	private async _onRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
 		if (!this._checkAuth(req.headers['proxy-authorization'])) {
+			consoleObservableLogger.debug(`>>> Entering _onRequest(req=${req},res=${res})`);
 			res.writeHead(407, { 'Proxy-Authenticate': 'Basic realm="TunnelProxy"' });
 			res.end();
+			consoleObservableLogger.error(`Exception in _onRequest(req=${req},res=${res}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _onRequest(req=${req},res=${res})`);
 			return;
 		}
 
@@ -327,6 +355,7 @@ export class TunnelProxy extends Disposable {
 
 		const host = parsed.hostname;
 		const port = parseInt(parsed.port, 10) || 80;
+		consoleObservableLogger.debug(`_onRequest(req=${req},res=${res}): port → ${port}`);
 
 		if (!host) {
 			res.writeHead(400);
@@ -338,6 +367,7 @@ export class TunnelProxy extends Disposable {
 
 		try {
 			const http = await import('http');
+			consoleObservableLogger.debug(`_onRequest(req=${req},res=${res}): http → ${http}`);
 			const path = parsed.pathname + parsed.search;
 			const headers = { ...req.headers };
 
@@ -373,6 +403,8 @@ export class TunnelProxy extends Disposable {
 				proxyRes.pipe(res);
 			});
 
+			const _startApi = Date.now();
+			consoleObservableLogger.info(`_onRequest(req=${req}, res=${res}): API call took ${Date.now() - _startApi} ms`);
 			proxyReq.on('error', err => {
 				this._logService.error(`[TunnelProxy] Proxy request error for ${host}:${port}:`, err);
 				// Reset the client connection instead of returning a 502 body.
@@ -404,11 +436,14 @@ export class TunnelProxy extends Disposable {
 		// connection is reset) rather than hanging or silently returning
 		// nothing.
 		const protocol = await this._connectLimiter.queue(() => this._connectTunnel(host, port));
+		consoleObservableLogger.debug(`_createTunnelSocket(host=${host},port=${port}): protocol → ${protocol}`);
 		const { stream: tunnelStream, leftover } = this._takeRemoteStream(protocol);
 
 		this._trackRemoteSocket(tunnelStream);
 
 		if (leftover.byteLength > 0) {
+			consoleObservableLogger.debug(`>>> Entering _createTunnelSocket(host=${host},port=${port})`);
+			consoleObservableLogger.debug(`<<< Exiting _createTunnelSocket(host=${host},port=${port})`);
 			tunnelStream.unshift(leftover.buffer);
 		}
 

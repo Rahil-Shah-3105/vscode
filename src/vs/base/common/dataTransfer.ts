@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export interface IDataTransferItem {
 }
 
 export function createStringDataTransferItem(stringOrPromise: string | Promise<string>, id?: string): IDataTransferItem {
+	consoleObservableLogger.debug(`>>> Entering createStringDataTransferItem(stringOrPromise=${stringOrPromise},id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting createStringDataTransferItem(stringOrPromise=${stringOrPromise},id=${id})`);
 	return {
 		id,
 		asString: async () => stringOrPromise,
@@ -84,12 +87,16 @@ export class VSDataTransfer implements IReadonlyVSDataTransfer {
 	}
 
 	public has(mimeType: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting has(mimeType=${mimeType})`);
 		return this._entries.has(this.toKey(mimeType));
 	}
 
 	public matches(pattern: string): boolean {
 		const mimes = [...this._entries.keys()];
 		if (Iterable.some(this, ([_, item]) => item.asFile())) {
+			consoleObservableLogger.debug(`>>> Entering matches(pattern=${pattern})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(pattern=${pattern})`);
 			mimes.push('files');
 		}
 
@@ -97,6 +104,8 @@ export class VSDataTransfer implements IReadonlyVSDataTransfer {
 	}
 
 	public get(mimeType: string): IDataTransferItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting get(mimeType=${mimeType})`);
 		return this._entries.get(this.toKey(mimeType))?.[0];
 	}
 
@@ -107,7 +116,10 @@ export class VSDataTransfer implements IReadonlyVSDataTransfer {
 	 */
 	public append(mimeType: string, value: IDataTransferItem): void {
 		const existing = this._entries.get(mimeType);
+		consoleObservableLogger.debug(`append(mimeType=${mimeType},value=${value}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering append(mimeType=${mimeType},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting append(mimeType=${mimeType},value=${value})`);
 			existing.push(value);
 		} else {
 			this._entries.set(this.toKey(mimeType), [value]);
@@ -120,14 +132,18 @@ export class VSDataTransfer implements IReadonlyVSDataTransfer {
 	 * This replaces all existing entries for `mimeType`.
 	 */
 	public replace(mimeType: string, value: IDataTransferItem): void {
+		consoleObservableLogger.debug(`>>> Entering replace(mimeType=${mimeType},value=${value})`);
 		this._entries.set(this.toKey(mimeType), [value]);
+		consoleObservableLogger.debug(`<<< Exiting replace(mimeType=${mimeType},value=${value})`);
 	}
 
 	/**
 	 * Remove all entries for `mimeType`.
 	 */
 	public delete(mimeType: string) {
+		consoleObservableLogger.debug(`>>> Entering delete(mimeType=${mimeType})`);
 		this._entries.delete(this.toKey(mimeType));
+		consoleObservableLogger.debug(`<<< Exiting delete(mimeType=${mimeType})`);
 	}
 
 	/**
@@ -144,15 +160,21 @@ export class VSDataTransfer implements IReadonlyVSDataTransfer {
 	}
 
 	private toKey(mimeType: string): string {
+		consoleObservableLogger.debug(`>>> Entering toKey(mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting toKey(mimeType=${mimeType})`);
 		return normalizeMimeType(mimeType);
 	}
 }
 
 function normalizeMimeType(mimeType: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeMimeType(mimeType=${mimeType})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeMimeType(mimeType=${mimeType})`);
 	return mimeType.toLowerCase();
 }
 
 export function matchesMimeType(pattern: string, mimeTypes: readonly string[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesMimeType(pattern=${pattern},mimeTypes=${mimeTypes})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesMimeType(pattern=${pattern},mimeTypes=${mimeTypes})`);
 	return matchesMimeType_normalized(
 		normalizeMimeType(pattern),
 		mimeTypes.map(normalizeMimeType));
@@ -161,6 +183,8 @@ export function matchesMimeType(pattern: string, mimeTypes: readonly string[]): 
 function matchesMimeType_normalized(normalizedPattern: string, normalizedMimeTypes: readonly string[]): boolean {
 	// Anything wildcard
 	if (normalizedPattern === '*/*') {
+		consoleObservableLogger.debug(`>>> Entering matchesMimeType_normalized(normalizedPattern=${normalizedPattern},normalizedMimeTypes=${normalizedMimeTypes})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesMimeType_normalized(normalizedPattern=${normalizedPattern},normalizedMimeTypes=${normalizedMimeTypes})`);
 		return normalizedMimeTypes.length > 0;
 	}
 
@@ -171,6 +195,7 @@ function matchesMimeType_normalized(normalizedPattern: string, normalizedMimeTyp
 
 	// Wildcard, such as `image/*`
 	const wildcard = normalizedPattern.match(/^([a-z]+)\/([a-z]+|\*)$/i);
+	consoleObservableLogger.debug(`matchesMimeType_normalized(normalizedPattern=${normalizedPattern},normalizedMimeTypes=${normalizedMimeTypes}): wildcard → ${wildcard}`);
 	if (!wildcard) {
 		return false;
 	}

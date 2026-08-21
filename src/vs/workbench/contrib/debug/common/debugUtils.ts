@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,7 +24,9 @@ const _formatPIIRegexp = /{([^}]+)}/g;
 
 export function formatPII(value: string, excludePII: boolean, args: { [key: string]: string } | undefined): string {
 	return value.replace(_formatPIIRegexp, function (match, group) {
+	consoleObservableLogger.debug(`>>> Entering formatPII(value=${value},excludePII=${excludePII},args=${args})`);
 		if (excludePII && group.length > 0 && group[0] !== '_') {
+			consoleObservableLogger.debug(`<<< Exiting formatPII(value=${value},excludePII=${excludePII},args=${args})`);
 			return match;
 		}
 
@@ -50,6 +53,8 @@ export function filterExceptionsFromTelemetry<T extends { [key: string]: unknown
 
 
 export function isSessionAttach(session: IDebugSession): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionAttach(session=${session})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionAttach(session=${session})`);
 	return session.configuration.request === 'attach' && !getExtensionHostDebugSession(session) && (!session.parentSession || isSessionAttach(session.parentSession));
 }
 
@@ -59,7 +64,10 @@ export function isSessionAttach(session: IDebugSession): boolean {
  */
 export function getExtensionHostDebugSession(session: IDebugSession): IDebugSession | void {
 	let type = session.configuration.type;
+	consoleObservableLogger.debug(`getExtensionHostDebugSession(session=${session}): type → ${type}`);
 	if (!type) {
+		consoleObservableLogger.debug(`>>> Entering getExtensionHostDebugSession(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getExtensionHostDebugSession(session=${session})`);
 		return;
 	}
 
@@ -76,6 +84,8 @@ export function getExtensionHostDebugSession(session: IDebugSession): IDebugSess
 
 // only a debugger contributions with a label, program, or runtime attribute is considered a "defining" or "main" debugger contribution
 export function isDebuggerMainContribution(dbg: IDebuggerContribution) {
+	consoleObservableLogger.debug(`>>> Entering isDebuggerMainContribution(dbg=${dbg})`);
+	consoleObservableLogger.debug(`<<< Exiting isDebuggerMainContribution(dbg=${dbg})`);
 	return dbg.type && (dbg.label || dbg.program || dbg.runtime);
 }
 
@@ -85,9 +95,11 @@ export function isDebuggerMainContribution(dbg: IDebuggerContribution) {
 export function getExactExpressionStartAndEnd(lineContent: string, looseStart: number, looseEnd: number): { start: number; end: number } {
 	let matchingExpression: string | undefined = undefined;
 	let startOffset = 0;
+	consoleObservableLogger.debug(`getExactExpressionStartAndEnd(lineContent=${lineContent},looseStart=${looseStart},looseEnd=${looseEnd}): startOffset → ${startOffset}`);
 
 	// Some example supported expressions: myVar.prop, a.b.c.d, myVar?.prop, myVar->prop, MyClass::StaticProp, *myVar, ...foo
 	// Match any character except a set of characters which often break interesting sub-expressions
+	consoleObservableLogger.debug(`>>> Entering getExactExpressionStartAndEnd(lineContent=${lineContent},looseStart=${looseStart},looseEnd=${looseEnd})`);
 	const expression: RegExp = /([^()\[\]{}<>\s+\-/%~#^;=|,`!]|\->)+/g;
 	let result: RegExpExecArray | null = null;
 

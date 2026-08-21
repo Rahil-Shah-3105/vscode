@@ -21,6 +21,7 @@ import type { IClientTransport } from '../common/state/sessionTransport.js';
 import { Reassembler } from '../common/webPubSub/chunking.js';
 import { type InboundResult, RELIABLE_JSON_SUBPROTOCOL, buildPublish, parseInbound } from '../common/webPubSub/framing.js';
 import type { ParseGroupNameOptions } from '../common/webPubSub/groups.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** How often to sweep the reassembler for abandoned partial-chunk buffers. */
 const REASSEMBLY_SWEEP_INTERVAL_MS = 15_000;
@@ -58,6 +59,8 @@ const inboundDecoder = new TextDecoder('utf-8');
  */
 function frameDataToString(data: unknown): string {
 	if (typeof data === 'string') {
+		consoleObservableLogger.debug(`>>> Entering frameDataToString(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting frameDataToString(data=${data})`);
 		return data;
 	}
 	if (data instanceof ArrayBuffer) {
@@ -118,6 +121,8 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 
 	constructor(private readonly _options: IWebPubSubRelayTransportOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IWebPubSubRelayTransportOptions=${IWebPubSubRelayTransportOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IWebPubSubRelayTransportOptions=${IWebPubSubRelayTransportOptions})`);
 	}
 
 	get isOpen(): boolean {
@@ -131,6 +136,7 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 	 */
 	connect(): Promise<void> {
 		return new Promise<void>((resolve, reject) => {
+		consoleObservableLogger.debug('>>> Entering connect()');
 			if (this._store.isDisposed) {
 				reject(new Error('Transport is disposed'));
 				return;
@@ -138,22 +144,30 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 
 			const factory = this._options.webSocketFactory ?? defaultWebSocketFactory;
 			const ws = factory(this._options.url, RELIABLE_JSON_SUBPROTOCOL);
+			consoleObservableLogger.debug(`connect(): ws → ${ws}`);
 			this._ws = ws;
 
 			// Handshake-scoped disposables (timeout timer). Cleared once connected or failed.
 			const handshakeStore = new DisposableStore();
+			consoleObservableLogger.debug(`connect(): handshakeStore → ${handshakeStore}`);
+			consoleObservableLogger.debug(`connect(): this._ws → ${this._ws}`);
 
 			const settleReject = (err: Error) => {
+				consoleObservableLogger.debug(`>>> Entering settleReject(err=${err})`);
 				handshakeStore.dispose();
 				this._failConnect();
 				reject(err);
+				consoleObservableLogger.debug(`<<< Exiting settleReject(err=${err})`);
 			};
 
 			const settleResolve = () => {
+				consoleObservableLogger.debug('>>> Entering settleResolve()');
 				handshakeStore.dispose();
 				this._connectResolved = true;
 				this._startObserving();
+				consoleObservableLogger.debug(`connect(): this._connectResolved → ${this._connectResolved}`);
 				resolve();
+				consoleObservableLogger.debug('<<< Exiting settleResolve()');
 			};
 
 			handshakeStore.add(disposableTimeout(() => {
@@ -168,8 +182,10 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 			ws.onmessage = event => {
 				let frame: Record<string, unknown>;
 				try {
+					consoleObservableLogger.debug(`connect(): ws.onmessage → ${ws.onmessage}`);
 					frame = JSON.parse(frameDataToString(event.data)) as Record<string, unknown>;
 				} catch (err) {
+					consoleObservableLogger.error('Exception in connect():', (err as Error).message, err);
 					this._options.onProtocolError?.(err);
 					return;
 				}
@@ -205,10 +221,12 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 
 		if (frame['type'] === 'ack') {
 			const ackId = typeof frame['ackId'] === 'number' ? frame['ackId'] : undefined;
+			consoleObservableLogger.debug(`_handleHandshakeFrame(frame=${frame},onConnected=${onConnected},onFail=${onFail}): ackId → ${ackId}`);
 			if (ackId === undefined || !this._pendingJoinAcks.has(ackId)) {
 				return;
 			}
 			const group = this._pendingJoinAcks.get(ackId);
+			consoleObservableLogger.debug(`_handleHandshakeFrame(frame=${frame},onConnected=${onConnected},onFail=${onFail}): group → ${group}`);
 			this._pendingJoinAcks.delete(ackId);
 			if (frame['success'] === false) {
 				onFail(new Error(`WPS joinGroup failed for group '${group}'`));
@@ -229,6 +247,9 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 	private _startObserving(): void {
 		const ws = this._ws;
 		if (!ws) {
+			consoleObservableLogger.debug('>>> Entering _startObserving()');
+			consoleObservableLogger.error('Exception in _startObserving():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _startObserving()');
 			return;
 		}
 		this._sweepTimer.cancelAndSet(() => this._reassembler.sweepExpired(), REASSEMBLY_SWEEP_INTERVAL_MS);
@@ -253,7 +274,10 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 		try {
 			result = parseInbound(frame, { reassembler: this._reassembler, groupValidation: this._options.groupValidation });
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _ingestGroupFrame(frame=${frame})`);
 			this._options.onProtocolError?.(err);
+			consoleObservableLogger.error(`Exception in _ingestGroupFrame(frame=${frame}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _ingestGroupFrame(frame=${frame})`);
 			return;
 		}
 		if (result.kind === 'payload') {
@@ -271,6 +295,8 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 	 */
 	send(message: ProtocolMessage | AhpServerNotification | JsonRpcNotification | JsonRpcResponse | JsonRpcRequest): void {
 		if (this._closed || !this._ws) {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting send(message=${message})`);
 			throw new Error('WebPubSubRelayTransport is closed');
 		}
 		const frames = buildPublish({
@@ -284,38 +310,51 @@ export class WebPubSubRelayTransport extends Disposable implements IClientTransp
 	}
 
 	private _sendRaw(obj: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering _sendRaw(obj=${obj})`);
 		this._ws?.send(JSON.stringify(obj));
+		consoleObservableLogger.debug(`<<< Exiting _sendRaw(obj=${obj})`);
 	}
 
 	/** Fire onClose exactly once and stop background work. */
 	private _fireClose(): void {
 		if (this._closed) {
+			consoleObservableLogger.debug('>>> Entering _fireClose()');
+			consoleObservableLogger.debug('<<< Exiting _fireClose()');
 			return;
 		}
 		this._closed = true;
 		this._sweepTimer.cancel();
+		consoleObservableLogger.debug(`_fireClose(): this._closed → ${this._closed}`);
 		this._onClose.fire();
 	}
 
 	/** Tear down a failed/incomplete connect without firing onClose to observers. */
 	private _failConnect(): void {
+		consoleObservableLogger.debug('>>> Entering _failConnect()');
 		this._closed = true;
 		this._sweepTimer.cancel();
 		try {
+			consoleObservableLogger.debug(`_failConnect(): this._closed → ${this._closed}`);
 			this._ws?.close();
 		} catch {
+			consoleObservableLogger.error('Exception in _failConnect()');
 			// best-effort
 		}
+		consoleObservableLogger.debug('<<< Exiting _failConnect()');
 	}
 
 	override dispose(): void {
 		if (!this._closed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._closed = true;
 			this._sweepTimer.cancel();
+			consoleObservableLogger.debug(`dispose(): this._closed → ${this._closed}`);
 			try {
 				this._ws?.close();
 			} catch {
+				consoleObservableLogger.error('Exception in dispose()');
 				// best-effort
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		}
 		super.dispose();

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,6 +60,7 @@ export type IGuardedAutomationUpdateResult =
  * canonical serialized form so any mismatch fails closed as a conflict.
  */
 export function serializeAutomationEditableState(automation: IAutomationDescriptor): string {
+	consoleObservableLogger.debug(`>>> Entering serializeAutomationEditableState(automation=${automation})`);
 	const target = automation.target.kind === 'quickChat'
 		? {
 			kind: automation.target.kind,
@@ -74,6 +76,7 @@ export function serializeAutomationEditableState(automation: IAutomationDescript
 				? { kind: automation.target.isolation.kind, branch: automation.target.isolation.branch }
 				: { kind: automation.target.isolation.kind },
 		};
+	consoleObservableLogger.debug(`<<< Exiting serializeAutomationEditableState(automation=${automation})`);
 	return JSON.stringify({
 		name: automation.name,
 		prompt: automation.prompt,

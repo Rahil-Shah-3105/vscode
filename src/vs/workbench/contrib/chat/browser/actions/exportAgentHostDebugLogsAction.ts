@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -90,6 +91,8 @@ export class BrowserAgentHostDebugLogsExportService implements IAgentHostDebugLo
 	) { }
 
 	async save(exportName: string, files: readonly IAgentHostDebugLogFile[], hostArtifact: IAgentHostDebugLogsHostArtifact): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact})`);
+		consoleObservableLogger.debug(`<<< Exiting save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact})`);
 		return exportFilesToLocalFolder(this.fileDialogService, this.fileService, exportName, files, hostArtifact);
 	}
 }
@@ -235,6 +238,7 @@ export async function collectAgentHostDebugLogs(
 				files.push(await createDebugLogFile(`ahp/${child.name}`, child.resource, fileService, child.size));
 			} catch (error) {
 				logService.warn(`[ExportAgentHostDebugLogs] Failed to read AHP log '${child.name}': ${error instanceof Error ? error.message : String(error)}`);
+				consoleObservableLogger.debug(`>>> Entering createDebugLogFile(path=${path},resource=${resource},fileService=${fileService},size=${size},maxInlineSize=${maxInlineSize})`);
 			}
 		}
 	} catch {
@@ -342,11 +346,16 @@ export class ExportAgentHostDebugLogsAction extends Action2 {
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 		const widget = chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): widget → ${widget}`);
 		const model = widget?.viewModel?.model;
 		const activeSession = model ? toActiveAgentHostSession(model.sessionResource, model.title) : undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		await exportAgentHostDebugLogs(accessor, activeSession);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -358,6 +367,8 @@ export class ExportAgentHostDebugLogsAction extends Action2 {
  */
 export function toActiveAgentHostSession(resource: URI, title: string | undefined): IActiveAgentHostSessionForExport | undefined {
 	if (resource.scheme === COPILOT_CLI_LOCAL_AH_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering toActiveAgentHostSession(resource=${resource},title=${title})`);
+		consoleObservableLogger.debug(`<<< Exiting toActiveAgentHostSession(resource=${resource},title=${title})`);
 		return { resource, title, isLocal: true };
 	}
 	if (parseRemoteAuthorityFromScheme(resource.scheme)) {
@@ -455,22 +466,28 @@ async function copyHostArtifactDirectory(
 
 async function createDebugLogFile(path: string, resource: URI, fileService: IFileService, size?: number, maxInlineSize?: number): Promise<IAgentHostDebugLogFile> {
 	if (resource.scheme === Schemas.file) {
+		consoleObservableLogger.debug(`>>> Entering createDebugLogFile(path=${path},resource=${resource},fileService=${fileService},size=${size},maxInlineSize=${maxInlineSize})`);
 		const observedSize = size ?? (await fileService.resolve(resource, { resolveMetadata: true })).size;
+		consoleObservableLogger.debug(`createDebugLogFile(path=${path},resource=${resource},fileService=${fileService},size=${size},maxInlineSize=${maxInlineSize}): observedSize → ${observedSize}`);
 		return { path, resource, size: observedSize };
 	}
 	// Non-local resources (e.g. remote agent-host logs) can't be streamed from
 	// disk, so read them inline, bounded to the captured size when known.
 	if (size !== undefined) {
 		const readSize = maxInlineSize === undefined ? size : Math.min(size, maxInlineSize);
+		consoleObservableLogger.debug(`createDebugLogFile(path=${path},resource=${resource},fileService=${fileService},size=${size},maxInlineSize=${maxInlineSize}): readSize → ${readSize}`);
 		const stream = await fileService.readFileStream(resource, { position: size - readSize, length: readSize });
+		consoleObservableLogger.debug(`createDebugLogFile(path=${path},resource=${resource},fileService=${fileService},size=${size},maxInlineSize=${maxInlineSize}): stream → ${stream}`);
 		const content = await streamToBuffer(stream.value);
 		return { path, contents: content.toString() };
 	}
 	const content = await fileService.readFile(resource);
+	consoleObservableLogger.debug(`createDebugLogFile(path=${path},resource=${resource},fileService=${fileService},size=${size},maxInlineSize=${maxInlineSize}): content → ${content}`);
 	return { path, contents: content.value.toString() };
 }
 
 function toSafeRelativePathSegments(path: string): string[] {
+	consoleObservableLogger.debug(`>>> Entering toSafeRelativePathSegments(path=${path})`);
 	return path
 		.replace(/\\/g, '/')
 		.split('/')

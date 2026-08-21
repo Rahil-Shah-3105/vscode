@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -78,6 +79,7 @@ export class PromptBodyAutocompletion implements CompletionItemProvider {
 
 	private async collectToolCompletions(model: ITextModel, position: Position, toolRange: Range, suggestions: CompletionItem[]): Promise<void> {
 		for (const toolName of this.languageModelToolsService.getFullReferenceNames()) {
+			consoleObservableLogger.debug(`>>> Entering collectToolCompletions(model=${model},position=${position},toolRange=${toolRange},suggestions=${suggestions})`);
 			suggestions.push({
 				label: toolName,
 				kind: CompletionItemKind.Value,
@@ -85,19 +87,24 @@ export class PromptBodyAutocompletion implements CompletionItemProvider {
 				insertText: toolName,
 				range: toolRange,
 			});
+				consoleObservableLogger.debug(`<<< Exiting collectToolCompletions(model=${model},position=${position},toolRange=${toolRange},suggestions=${suggestions})`);
 		}
 	}
 
 
 	private async collectFilePathCompletions(model: ITextModel, position: Position, pathRange: Range, suggestions: CompletionItem[]): Promise<void> {
 		const pathUntilPosition = model.getValueInRange(pathRange.setEndPosition(position.lineNumber, position.column));
+		consoleObservableLogger.debug(`collectFilePathCompletions(model=${model},position=${position},pathRange=${pathRange},suggestions=${suggestions}): pathUntilPosition → ${pathUntilPosition}`);
 		const pathSeparator = pathUntilPosition.includes('/') || !pathUntilPosition.includes('\\') ? '/' : '\\';
+		consoleObservableLogger.debug(`collectFilePathCompletions(model=${model},position=${position},pathRange=${pathRange},suggestions=${suggestions}): pathSeparator → ${pathSeparator}`);
 		let parentFolderPath: string;
 		if (pathUntilPosition.match(/[^\/]\.\.$/i)) { // ends with `..`
 			parentFolderPath = pathUntilPosition + pathSeparator;
 		} else {
 			let i = pathUntilPosition.length - 1;
 			while (i >= 0 && ![CharCode.Slash, CharCode.Backslash].includes(pathUntilPosition.charCodeAt(i))) {
+				consoleObservableLogger.debug(`>>> Entering collectFilePathCompletions(model=${model},position=${position},pathRange=${pathRange},suggestions=${suggestions})`);
+				consoleObservableLogger.debug(`<<< Exiting collectFilePathCompletions(model=${model},position=${position},pathRange=${pathRange},suggestions=${suggestions})`);
 				i--;
 			}
 			parentFolderPath = pathUntilPosition.substring(0, i + 1); // the segment up to the `/` or `\` before the position
@@ -171,6 +178,7 @@ export class PromptBodyAutocompletion implements CompletionItemProvider {
 	private async collectDefaultCompletions(model: ITextModel, range: Range, promptFileType: PromptsType, suggestions: CompletionItem[]): Promise<void> {
 		const labels = promptFileType === PromptsType.instructions ? ['file'] : ['file', 'tool'];
 		labels.forEach(label => {
+			consoleObservableLogger.debug(`>>> Entering collectDefaultCompletions(model=${model},range=${range},promptFileType=${promptFileType},suggestions=${suggestions})`);
 			suggestions.push({
 				label: `${label}:`,
 				kind: CompletionItemKind.Keyword,

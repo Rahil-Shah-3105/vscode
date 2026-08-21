@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getActiveWindow } from '../../../../base/browser/dom.js';
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
 import { Action2 } from '../../../../platform/actions/common/actions.js';
@@ -22,16 +23,21 @@ export class OpenWebviewDeveloperToolsAction extends Action2 {
 			},
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
 
 		// eslint-disable-next-line no-restricted-syntax
 		const iframeWebviewElements = getActiveWindow().document.querySelectorAll('iframe.webview.ready');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): iframeWebviewElements → ${iframeWebviewElements}`);
 		if (iframeWebviewElements.length) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			console.info(nls.localize('iframeWebviewAlert', "Using standard dev tools to debug iframe based webview"));
 			nativeHostService.openDevTools();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }

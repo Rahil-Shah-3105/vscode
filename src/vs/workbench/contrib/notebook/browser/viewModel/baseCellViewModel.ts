@@ -14,6 +14,7 @@ import { IRange, Range } from '../../../../../editor/common/core/range.js';
 import { Selection } from '../../../../../editor/common/core/selection.js';
 import * as editorCommon from '../../../../../editor/common/editorCommon.js';
 import * as model from '../../../../../editor/common/model.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SearchParams } from '../../../../../editor/common/model/textModelSearch.js';
 import { IResolvedTextEditorModel, ITextModelService } from '../../../../../editor/common/services/resolverService.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
@@ -36,21 +37,33 @@ export abstract class BaseCellViewModel extends Disposable {
 	public readonly onDidChangeState: Event<CellViewModelStateChangeEvent> = this._onDidChangeState.event;
 
 	get handle() {
+		consoleObservableLogger.debug('>>> Entering handle()');
+		consoleObservableLogger.debug('<<< Exiting handle()');
 		return this.model.handle;
 	}
 	get uri() {
+		consoleObservableLogger.debug('>>> Entering uri()');
+		consoleObservableLogger.debug('<<< Exiting uri()');
 		return this.model.uri;
 	}
 	get lineCount() {
+		consoleObservableLogger.debug('>>> Entering lineCount()');
+		consoleObservableLogger.debug('<<< Exiting lineCount()');
 		return this.model.textBuffer.getLineCount();
 	}
 	get metadata() {
+		consoleObservableLogger.debug('>>> Entering metadata()');
+		consoleObservableLogger.debug('<<< Exiting metadata()');
 		return this.model.metadata;
 	}
 	get internalMetadata() {
+		consoleObservableLogger.debug('>>> Entering internalMetadata()');
+		consoleObservableLogger.debug('<<< Exiting internalMetadata()');
 		return this.model.internalMetadata;
 	}
 	get language() {
+		consoleObservableLogger.debug('>>> Entering language()');
+		consoleObservableLogger.debug('<<< Exiting language()');
 		return this.model.language;
 	}
 
@@ -74,6 +87,7 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	private _lineNumbers: 'on' | 'off' | 'inherit' = 'inherit';
 	get lineNumbers(): 'on' | 'off' | 'inherit' {
+		consoleObservableLogger.debug(`>>> Entering lineNumbers(lineNumbers=${lineNumbers})`);
 		return this._lineNumbers;
 	}
 
@@ -88,6 +102,7 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	private _commentOptions: IEditorCommentsOptions;
 	public get commentOptions(): IEditorCommentsOptions {
+		consoleObservableLogger.debug(`>>> Entering commentOptions(newOptions=${newOptions})`);
 		return this._commentOptions;
 	}
 
@@ -97,6 +112,8 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	private _focusMode: CellFocusMode = CellFocusMode.Container;
 	get focusMode() {
+		consoleObservableLogger.debug('>>> Entering focusMode()');
+		consoleObservableLogger.debug(`focusMode(newMode=${newMode}): this._focusMode → ${this._focusMode}`);
 		return this._focusMode;
 	}
 	set focusMode(newMode: CellFocusMode) {
@@ -135,11 +152,14 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	hasModel(): this is IEditableCellViewModel {
+		consoleObservableLogger.debug('>>> Entering hasModel()');
+		consoleObservableLogger.debug('<<< Exiting hasModel()');
 		return !!this.textModel;
 	}
 
 	private _dragging: boolean = false;
 	get dragging(): boolean {
+		consoleObservableLogger.debug(`>>> Entering dragging(v=${v})`);
 		return this._dragging;
 	}
 
@@ -152,6 +172,7 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	private _inputCollapsed: boolean = false;
 	get isInputCollapsed(): boolean {
+		consoleObservableLogger.debug(`>>> Entering isInputCollapsed(v=${v})`);
 		return this._inputCollapsed;
 	}
 	set isInputCollapsed(v: boolean) {
@@ -161,6 +182,7 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	private _outputCollapsed: boolean = false;
 	get isOutputCollapsed(): boolean {
+		consoleObservableLogger.debug(`>>> Entering isOutputCollapsed(v=${v})`);
 		return this._outputCollapsed;
 	}
 	set isOutputCollapsed(v: boolean) {
@@ -171,6 +193,7 @@ export abstract class BaseCellViewModel extends Disposable {
 	protected _commentHeight = 0;
 
 	set commentHeight(height: number) {
+		consoleObservableLogger.debug(`>>> Entering commentHeight(height=${height})`);
 		if (this._commentHeight === height) {
 			return;
 		}
@@ -194,6 +217,7 @@ export abstract class BaseCellViewModel extends Disposable {
 		// private readonly _keymapService: INotebookKeymapService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(viewType=${viewType},model=${model},id=${id},_viewContext=${_viewContext},_configurationService=${_configurationService},_modelService=${_modelService},_undoRedoService=${_undoRedoService},_codeEditorService=${_codeEditorService},_inlineChatSessionService=${_inlineChatSessionService})`);
 
 		this._register(model.onDidChangeMetadata(() => {
 			this._onDidChangeState.fire({ metadataChanged: true });
@@ -213,29 +237,35 @@ export abstract class BaseCellViewModel extends Disposable {
 			}
 		}));
 
+		consoleObservableLogger.debug(`constructor(viewType=${viewType},model=${model},id=${id},_viewContext=${_viewContext},_configurationService=${_configurationService},_modelService=${_modelService},_undoRedoService=${_undoRedoService},_codeEditorService=${_codeEditorService},_inlineChatSessionService=${_inlineChatSessionService}): this.lineNumbers → ${this.lineNumbers}`);
 		if (this.model.collapseState?.inputCollapsed) {
 			this._inputCollapsed = true;
 		}
 
+		consoleObservableLogger.debug(`constructor(viewType=${viewType},model=${model},id=${id},_viewContext=${_viewContext},_configurationService=${_configurationService},_modelService=${_modelService},_undoRedoService=${_undoRedoService},_codeEditorService=${_codeEditorService},_inlineChatSessionService=${_inlineChatSessionService}): this._inputCollapsed → ${this._inputCollapsed}`);
 		if (this.model.collapseState?.outputCollapsed) {
 			this._outputCollapsed = true;
 		}
 
+		consoleObservableLogger.debug(`constructor(viewType=${viewType},model=${model},id=${id},_viewContext=${_viewContext},_configurationService=${_configurationService},_modelService=${_modelService},_undoRedoService=${_undoRedoService},_codeEditorService=${_codeEditorService},_inlineChatSessionService=${_inlineChatSessionService}): this._outputCollapsed → ${this._outputCollapsed}`);
 		this._commentOptions = this._configurationService.getValue<IEditorCommentsOptions>('editor.comments', { overrideIdentifier: this.language });
 		this._register(this._configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('editor.comments')) {
 				this._commentOptions = this._configurationService.getValue<IEditorCommentsOptions>('editor.comments', { overrideIdentifier: this.language });
 			}
+		consoleObservableLogger.debug(`<<< Exiting constructor(viewType=${viewType},model=${model},id=${id},_viewContext=${_viewContext},_configurationService=${_configurationService},_modelService=${_modelService},_undoRedoService=${_undoRedoService},_codeEditorService=${_codeEditorService},_inlineChatSessionService=${_inlineChatSessionService})`);
 		}));
 	}
 
 
 	updateOptions(e: NotebookOptionsChangeEvent): void {
 		if (this._textEditor && typeof e.readonly === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering updateOptions(e=${e})`);
 			this._textEditor.updateOptions({ readOnly: e.readonly });
 		}
 		if (typeof e.readonly === 'boolean') {
 			this._isReadonly = e.readonly;
+			consoleObservableLogger.debug(`updateOptions(e=${e}): this._isReadonly → ${this._isReadonly}`);
 		}
 	}
 	abstract getHeight(lineHeight: number): number;
@@ -244,6 +274,8 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	assertTextModelAttached(): boolean {
 		if (this.textModel && this._textEditor && this._textEditor.getModel() === this.textModel) {
+			consoleObservableLogger.debug('>>> Entering assertTextModelAttached()');
+		consoleObservableLogger.debug('<<< Exiting assertTextModelAttached()');
 			return true;
 		}
 
@@ -327,6 +359,7 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	detachTextEditor() {
+		consoleObservableLogger.debug('>>> Entering detachTextEditor()');
 		this.saveViewState();
 		this.saveTransientState();
 		// decorations need to be cleared first as editors can be resued.
@@ -342,34 +375,47 @@ export abstract class BaseCellViewModel extends Disposable {
 
 		this._textEditor = undefined;
 		dispose(this._editorListeners);
+		consoleObservableLogger.debug(`detachTextEditor(): this._textEditor → ${this._textEditor}`);
 		this._editorListeners = [];
 		this._onDidChangeEditorAttachState.fire();
+		consoleObservableLogger.debug(`detachTextEditor(): this._editorListeners → ${this._editorListeners}`);
 
 		if (this._textModelRef) {
 			this._textModelRef.dispose();
 			this._textModelRef = undefined;
 		}
 		this._textModelRefChangeDisposable.clear();
+		consoleObservableLogger.debug(`detachTextEditor(): this._textModelRef → ${this._textModelRef}`);
 	}
 
 	getText(): string {
+		consoleObservableLogger.debug('>>> Entering getText()');
+		consoleObservableLogger.debug('<<< Exiting getText()');
 		return this.model.getValue();
 	}
 
 	getAlternativeId(): number {
+		consoleObservableLogger.debug('>>> Entering getAlternativeId()');
+		consoleObservableLogger.debug('<<< Exiting getAlternativeId()');
 		return this.model.alternativeId;
 	}
 
 	getTextLength(): number {
+		consoleObservableLogger.debug('>>> Entering getTextLength()');
+		consoleObservableLogger.debug('<<< Exiting getTextLength()');
 		return this.model.getTextLength();
 	}
 
 	enableAutoLanguageDetection() {
+		consoleObservableLogger.debug('>>> Entering enableAutoLanguageDetection()');
 		this.model.enableAutoLanguageDetection();
+		consoleObservableLogger.debug('<<< Exiting enableAutoLanguageDetection()');
 	}
 
 	private saveViewState(): void {
 		if (!this._textEditor) {
+			consoleObservableLogger.debug('>>> Entering saveViewState()');
+			consoleObservableLogger.debug('<<< Exiting saveViewState()');
 			return;
 		}
 
@@ -377,36 +423,47 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	private saveTransientState() {
+		consoleObservableLogger.debug('>>> Entering saveTransientState()');
 		if (!this._textEditor || !this._textEditor.hasModel()) {
 			return;
 		}
 
 		this._editorTransientState = readTransientState(this._textEditor.getModel(), this._codeEditorService);
+		consoleObservableLogger.debug('<<< Exiting saveTransientState()');
 	}
 
 	saveEditorViewState() {
+		consoleObservableLogger.debug('>>> Entering saveEditorViewState()');
 		if (this._textEditor) {
 			this._editorViewStates = this._textEditor.saveViewState();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting saveEditorViewState()');
 		return this._editorViewStates;
 	}
 
 	restoreEditorViewState(editorViewStates: editorCommon.ICodeEditorViewState | null, totalHeight?: number) {
+		consoleObservableLogger.debug(`>>> Entering restoreEditorViewState(editorViewStates=${editorViewStates},totalHeight=${totalHeight})`);
+		consoleObservableLogger.debug(`restoreEditorViewState(editorViewStates=${editorViewStates},totalHeight=${totalHeight}): this._editorViewStates → ${this._editorViewStates}`);
 		this._editorViewStates = editorViewStates;
 	}
 
 	private _restoreViewState(state: editorCommon.ICodeEditorViewState | null): void {
 		if (state) {
+			consoleObservableLogger.debug(`>>> Entering _restoreViewState(state=${state})`);
 			this._textEditor?.restoreViewState(state);
+			consoleObservableLogger.debug(`<<< Exiting _restoreViewState(state=${state})`);
 		}
 	}
 
 	addModelDecoration(decoration: model.IModelDeltaDecoration): string {
 		if (!this._textEditor) {
+			consoleObservableLogger.debug(`>>> Entering addModelDecoration(decoration=${decoration})`);
 			const id = ++this._lastDecorationId;
 			const decorationId = `_lazy_${this.id};${id}`;
+			consoleObservableLogger.debug(`addModelDecoration(decoration=${decoration}): id → ${id}`);
 			this._resolvedDecorations.set(decorationId, { options: decoration });
+			consoleObservableLogger.debug(`<<< Exiting addModelDecoration(decoration=${decoration})`);
 			return decorationId;
 		}
 
@@ -419,8 +476,10 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	removeModelDecoration(decorationId: string) {
+		consoleObservableLogger.debug(`>>> Entering removeModelDecoration(decorationId=${decorationId})`);
 		const realDecorationId = this._resolvedDecorations.get(decorationId);
 
+		consoleObservableLogger.debug(`removeModelDecoration(decorationId=${decorationId}): realDecorationId → ${realDecorationId}`);
 		if (this._textEditor && realDecorationId && realDecorationId.id !== undefined) {
 			this._textEditor.changeDecorations((accessor) => {
 				accessor.removeDecoration(realDecorationId.id!);
@@ -429,10 +488,13 @@ export abstract class BaseCellViewModel extends Disposable {
 
 		// lastly, remove all the cache
 		this._resolvedDecorations.delete(decorationId);
+		consoleObservableLogger.debug(`<<< Exiting removeModelDecoration(decorationId=${decorationId})`);
 	}
 
 	deltaModelDecorations(oldDecorations: readonly string[], newDecorations: readonly model.IModelDeltaDecoration[]): string[] {
 		oldDecorations.forEach(id => {
+			consoleObservableLogger.debug(`>>> Entering deltaModelDecorations(oldDecorations=${oldDecorations},newDecorations=${newDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting deltaModelDecorations(oldDecorations=${oldDecorations},newDecorations=${newDecorations})`);
 			this.removeModelDecoration(id);
 		});
 
@@ -444,44 +506,58 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	private _removeCellDecoration(decorationId: string) {
+		consoleObservableLogger.debug(`>>> Entering _removeCellDecoration(decorationId=${decorationId})`);
 		const options = this._resolvedCellDecorations.get(decorationId);
 		this._resolvedCellDecorations.delete(decorationId);
+		consoleObservableLogger.debug(`_removeCellDecoration(decorationId=${decorationId}): options → ${options}`);
 
 		if (options) {
 			for (const existingOptions of this._resolvedCellDecorations.values()) {
 				// don't remove decorations that are applied from other entries
 				if (options.className === existingOptions.className) {
 					options.className = undefined;
+					consoleObservableLogger.debug(`_removeCellDecoration(decorationId=${decorationId}): options.className → ${options.className}`);
 				}
 				if (options.outputClassName === existingOptions.outputClassName) {
 					options.outputClassName = undefined;
+					consoleObservableLogger.debug(`_removeCellDecoration(decorationId=${decorationId}): options.outputClassName → ${options.outputClassName}`);
 				}
 				if (options.gutterClassName === existingOptions.gutterClassName) {
 					options.gutterClassName = undefined;
+					consoleObservableLogger.debug(`_removeCellDecoration(decorationId=${decorationId}): options.gutterClassName → ${options.gutterClassName}`);
 				}
 				if (options.topClassName === existingOptions.topClassName) {
 					options.topClassName = undefined;
+					consoleObservableLogger.debug(`_removeCellDecoration(decorationId=${decorationId}): options.topClassName → ${options.topClassName}`);
 				}
 			}
 
 			this._cellDecorationsChanged.fire({ added: [], removed: [options] });
+			consoleObservableLogger.debug(`<<< Exiting _removeCellDecoration(decorationId=${decorationId})`);
 		}
 	}
 
 	private _addCellDecoration(options: INotebookCellDecorationOptions): string {
+		consoleObservableLogger.debug(`>>> Entering _addCellDecoration(options=${options})`);
 		const id = ++this._lastDecorationId;
+		consoleObservableLogger.debug(`_addCellDecoration(options=${options}): id → ${id}`);
 		const decorationId = `_cell_${this.id};${id}`;
 		this._resolvedCellDecorations.set(decorationId, options);
 		this._cellDecorationsChanged.fire({ added: [options], removed: [] });
+		consoleObservableLogger.debug(`<<< Exiting _addCellDecoration(options=${options})`);
 		return decorationId;
 	}
 
 	getCellDecorations() {
+		consoleObservableLogger.debug('>>> Entering getCellDecorations()');
+		consoleObservableLogger.debug('<<< Exiting getCellDecorations()');
 		return [...this._resolvedCellDecorations.values()];
 	}
 
 	getCellDecorationRange(decorationId: string): Range | null {
 		if (this._textEditor) {
+			consoleObservableLogger.debug(`>>> Entering getCellDecorationRange(decorationId=${decorationId})`);
+			consoleObservableLogger.debug(`<<< Exiting getCellDecorationRange(decorationId=${decorationId})`);
 			// (this._textEditor as CodeEditorWidget).decora
 			return this._textEditor.getModel()?.getDecorationRange(decorationId) ?? null;
 		}
@@ -491,6 +567,8 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	deltaCellDecorations(oldDecorations: string[], newDecorations: INotebookCellDecorationOptions[]): string[] {
 		oldDecorations.forEach(id => {
+			consoleObservableLogger.debug(`>>> Entering deltaCellDecorations(oldDecorations=${oldDecorations},newDecorations=${newDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting deltaCellDecorations(oldDecorations=${oldDecorations},newDecorations=${newDecorations})`);
 			this._removeCellDecoration(id);
 		});
 
@@ -503,9 +581,12 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	deltaCellStatusBarItems(oldItems: readonly string[], newItems: readonly INotebookCellStatusBarItem[]): string[] {
 		oldItems.forEach(id => {
+			consoleObservableLogger.debug(`>>> Entering deltaCellStatusBarItems(oldItems=${oldItems},newItems=${newItems})`);
 			const item = this._cellStatusBarItems.get(id);
 			if (item) {
+				consoleObservableLogger.debug(`deltaCellStatusBarItems(oldItems=${oldItems},newItems=${newItems}): item → ${item}`);
 				this._cellStatusBarItems.delete(id);
+			consoleObservableLogger.debug(`<<< Exiting deltaCellStatusBarItems(oldItems=${oldItems},newItems=${newItems})`);
 			}
 		});
 
@@ -522,18 +603,25 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	getCellStatusBarItems(): INotebookCellStatusBarItem[] {
+		consoleObservableLogger.debug('>>> Entering getCellStatusBarItems()');
+		consoleObservableLogger.debug('<<< Exiting getCellStatusBarItems()');
 		return Array.from(this._cellStatusBarItems.values());
 	}
 
 	revealRangeInCenter(range: Range) {
+		consoleObservableLogger.debug(`>>> Entering revealRangeInCenter(range=${range})`);
 		this._textEditor?.revealRangeInCenter(range, editorCommon.ScrollType.Immediate);
+		consoleObservableLogger.debug(`<<< Exiting revealRangeInCenter(range=${range})`);
 	}
 
 	setSelection(range: Range) {
+		consoleObservableLogger.debug(`>>> Entering setSelection(range=${range})`);
 		this._textEditor?.setSelection(range);
+		consoleObservableLogger.debug(`<<< Exiting setSelection(range=${range})`);
 	}
 
 	setSelections(selections: Selection[]) {
+		consoleObservableLogger.debug(`>>> Entering setSelections(selections=${selections})`);
 		if (selections.length) {
 			if (this._textEditor) {
 				this._textEditor?.setSelections(selections);
@@ -545,11 +633,14 @@ export abstract class BaseCellViewModel extends Disposable {
 						position: selection.getEndPosition(),
 					};
 				});
+				consoleObservableLogger.debug(`<<< Exiting setSelections(selections=${selections})`);
 			}
 		}
 	}
 
 	getSelections() {
+		consoleObservableLogger.debug('>>> Entering getSelections()');
+		consoleObservableLogger.debug('<<< Exiting getSelections()');
 		return this._textEditor?.getSelections()
 			?? this._editorViewStates?.cursorState.map(state => new Selection(state.selectionStart.lineNumber, state.selectionStart.column, state.position.lineNumber, state.position.column))
 			?? [];
@@ -557,7 +648,9 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	getSelectionsStartPosition(): IPosition[] | undefined {
 		if (this._textEditor) {
+			consoleObservableLogger.debug('>>> Entering getSelectionsStartPosition()');
 			const selections = this._textEditor.getSelections();
+			consoleObservableLogger.debug('<<< Exiting getSelectionsStartPosition()');
 			return selections?.map(s => s.getStartPosition());
 		} else {
 			const selections = this._editorViewStates?.cursorState;
@@ -567,37 +660,48 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	getLineScrollTopOffset(line: number): number {
 		if (!this._textEditor) {
+			consoleObservableLogger.debug(`>>> Entering getLineScrollTopOffset(line=${line})`);
+			consoleObservableLogger.debug(`<<< Exiting getLineScrollTopOffset(line=${line})`);
 			return 0;
 		}
 
 		const editorPadding = this._viewContext.notebookOptions.computeEditorPadding(this.internalMetadata, this.uri);
+		consoleObservableLogger.debug(`getLineScrollTopOffset(line=${line}): editorPadding → ${editorPadding}`);
 		return this._textEditor.getTopForLineNumber(line) + editorPadding.top;
 	}
 
 	getPositionScrollTopOffset(range: Selection | Range): number {
 		if (!this._textEditor) {
+			consoleObservableLogger.debug(`>>> Entering getPositionScrollTopOffset(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting getPositionScrollTopOffset(range=${range})`);
 			return 0;
 		}
 
 
 		const position = range instanceof Selection ? range.getPosition() : range.getStartPosition();
+		consoleObservableLogger.debug(`getPositionScrollTopOffset(range=${range}): position → ${position}`);
 
 		const editorPadding = this._viewContext.notebookOptions.computeEditorPadding(this.internalMetadata, this.uri);
+		consoleObservableLogger.debug(`getPositionScrollTopOffset(range=${range}): editorPadding → ${editorPadding}`);
 		return this._textEditor.getTopForPosition(position.lineNumber, position.column) + editorPadding.top;
 	}
 
 	cursorAtLineBoundary(): CursorAtLineBoundary {
 		if (!this._textEditor || !this.textModel || !this._textEditor.hasTextFocus()) {
+			consoleObservableLogger.debug('>>> Entering cursorAtLineBoundary()');
+			consoleObservableLogger.debug('<<< Exiting cursorAtLineBoundary()');
 			return CursorAtLineBoundary.None;
 		}
 
 		const selection = this._textEditor.getSelection();
+		consoleObservableLogger.debug(`cursorAtLineBoundary(): selection → ${selection}`);
 
 		if (!selection || !selection.isEmpty()) {
 			return CursorAtLineBoundary.None;
 		}
 
 		const currentLineLength = this.textModel.getLineLength(selection.startLineNumber);
+		consoleObservableLogger.debug(`cursorAtLineBoundary(): currentLineLength → ${currentLineLength}`);
 
 		if (currentLineLength === 0) {
 			return CursorAtLineBoundary.Both;
@@ -615,6 +719,8 @@ export abstract class BaseCellViewModel extends Disposable {
 
 	cursorAtBoundary(): CursorAtBoundary {
 		if (!this._textEditor) {
+			consoleObservableLogger.debug('>>> Entering cursorAtBoundary()');
+			consoleObservableLogger.debug('<<< Exiting cursorAtBoundary()');
 			return CursorAtBoundary.None;
 		}
 
@@ -624,6 +730,7 @@ export abstract class BaseCellViewModel extends Disposable {
 
 		// only validate primary cursor
 		const selection = this._textEditor.getSelection();
+		consoleObservableLogger.debug(`cursorAtBoundary(): selection → ${selection}`);
 
 		// only validate empty cursor
 		if (!selection || !selection.isEmpty()) {
@@ -631,8 +738,11 @@ export abstract class BaseCellViewModel extends Disposable {
 		}
 
 		const firstViewLineTop = this._textEditor.getTopForPosition(1, 1);
+		consoleObservableLogger.debug(`cursorAtBoundary(): firstViewLineTop → ${firstViewLineTop}`);
 		const lastViewLineTop = this._textEditor.getTopForPosition(this.textModel.getLineCount(), this.textModel.getLineLength(this.textModel.getLineCount()));
+		consoleObservableLogger.debug(`cursorAtBoundary(): lastViewLineTop → ${lastViewLineTop}`);
 		const selectionTop = this._textEditor.getTopForPosition(selection.startLineNumber, selection.startColumn);
+		consoleObservableLogger.debug(`cursorAtBoundary(): selectionTop → ${selectionTop}`);
 
 		if (selectionTop === lastViewLineTop) {
 			if (selectionTop === firstViewLineTop) {
@@ -656,23 +766,31 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	updateEditState(newState: CellEditState, source: string) {
+		consoleObservableLogger.debug(`>>> Entering updateEditState(newState=${newState},source=${source})`);
 		if (newState === this._editState) {
 			return;
 		}
 
 		this._editStateSource = source;
 		this._editState = newState;
+		consoleObservableLogger.debug(`updateEditState(newState=${newState},source=${source}): this._editStateSource → ${this._editStateSource}`);
 		this._onDidChangeState.fire({ editStateChanged: true });
 		if (this._editState === CellEditState.Preview) {
+			consoleObservableLogger.debug(`updateEditState(newState=${newState},source=${source}): this._editState → ${this._editState}`);
+			consoleObservableLogger.debug(`updateEditState(newState=${newState},source=${source}): this.focusMode → ${this.focusMode}`);
 			this.focusMode = CellFocusMode.Container;
 		}
 	}
 
 	getEditState() {
+		consoleObservableLogger.debug('>>> Entering getEditState()');
+		consoleObservableLogger.debug('<<< Exiting getEditState()');
 		return this._editState;
 	}
 
 	get textBuffer() {
+		consoleObservableLogger.debug('>>> Entering textBuffer()');
+		consoleObservableLogger.debug('<<< Exiting textBuffer()');
 		return this.model.textBuffer;
 	}
 
@@ -681,6 +799,7 @@ export abstract class BaseCellViewModel extends Disposable {
 	 */
 	async resolveTextModel(): Promise<model.ITextModel> {
 		if (!this._textModelRef || !this.textModel) {
+			consoleObservableLogger.debug('>>> Entering resolveTextModel()');
 			this._textModelRef = await this._modelService.createModelReference(this.uri);
 			if (this._isDisposed) {
 				return this.textModel!;
@@ -689,6 +808,7 @@ export abstract class BaseCellViewModel extends Disposable {
 			if (!this._textModelRef) {
 				throw new Error(`Cannot resolve text model for ${this.uri}`);
 			}
+			consoleObservableLogger.debug('<<< Exiting resolveTextModel()');
 			this._textModelRefChangeDisposable.value = this.textModel!.onDidChangeContent(() => this.onDidChangeTextModelContent());
 		}
 
@@ -704,6 +824,7 @@ export abstract class BaseCellViewModel extends Disposable {
 		const findRange: IRange[] = options.findScope?.selectedTextRanges ?? [new Range(1, 1, lineCount, this.textBuffer.getLineLength(lineCount) + 1)];
 
 		if (this.assertTextModelAttached()) {
+			consoleObservableLogger.debug(`>>> Entering cellStartFind(value=${value},options=${options})`);
 			cellMatches = this.textModel!.findMatches(
 				value,
 				findRange,
@@ -713,7 +834,9 @@ export abstract class BaseCellViewModel extends Disposable {
 				options.regex || false);
 		} else {
 			const searchParams = new SearchParams(value, options.regex || false, options.caseSensitive || false, options.wholeWord ? options.wordSeparators || null : null,);
+			consoleObservableLogger.debug(`cellStartFind(value=${value},options=${options}): searchParams → ${searchParams}`);
 			const searchData = searchParams.parseSearchRequest();
+			consoleObservableLogger.debug(`cellStartFind(value=${value},options=${options}): searchData → ${searchData}`);
 
 			if (!searchData) {
 				return null;
@@ -728,9 +851,11 @@ export abstract class BaseCellViewModel extends Disposable {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		super.dispose();
 
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		dispose(this._editorListeners);
 
 		// Only remove the undo redo stack if we map this cell uri to itself
@@ -741,9 +866,12 @@ export abstract class BaseCellViewModel extends Disposable {
 		}
 
 		this._textModelRef?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			handle: this.handle
 		};

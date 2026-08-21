@@ -13,6 +13,7 @@ import { Extensions as WorkbenchExtensions, IWorkbenchContributionsRegistry, IWo
 import { LifecyclePhase } from '../../../services/lifecycle/common/lifecycle.js';
 import { Event } from '../../../../base/common/event.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { FoldingController } from '../../../../editor/contrib/folding/browser/folding.js';
 import { ColorDetector } from '../../../../editor/contrib/colorPicker/browser/colorDetector.js';
@@ -33,20 +34,28 @@ export class LimitIndicatorContribution extends Disposable implements IWorkbench
 		super();
 
 		const accessors = [new ColorDecorationAccessor(), new FoldingRangeAccessor()];
+		consoleObservableLogger.debug(`constructor(editorService=${editorService},languageStatusService=${languageStatusService}): accessors → ${accessors}`);
 		const statusEntries = accessors.map(indicator => new LanguageStatusEntry(languageStatusService, indicator));
+		consoleObservableLogger.debug(`constructor(editorService=${editorService},languageStatusService=${languageStatusService}): statusEntries → ${statusEntries}`);
 		statusEntries.forEach(entry => this._register(entry));
 
 		let control: unknown;
 
 		const onActiveEditorChanged = () => {
+			consoleObservableLogger.debug('>>> Entering onActiveEditorChanged()');
 			const activeControl = editorService.activeTextEditorControl;
 			if (activeControl === control) {
+				consoleObservableLogger.debug(`onActiveEditorChanged(): activeControl → ${activeControl}`);
 				return;
 			}
 			control = activeControl;
 			const editor = getCodeEditor(activeControl);
+			consoleObservableLogger.debug(`onActiveEditorChanged(): editor → ${editor}`);
 
 			statusEntries.forEach(statusEntry => statusEntry.onActiveEditorChanged(editor));
+			consoleObservableLogger.debug(`>>> Entering onActiveEditorChanged(editor=${editor})`);
+			consoleObservableLogger.debug(`onActiveEditorChanged(editor=${editor}): this._indicatorChangeListener → ${this._indicatorChangeListener}`);
+			consoleObservableLogger.debug('<<< Exiting onActiveEditorChanged()');
 		};
 		this._register(editorService.onDidActiveEditorChange(onActiveEditorChanged));
 
@@ -80,6 +89,8 @@ class ColorDecorationAccessor implements LanguageFeatureAccessor {
 	readonly settingsId = 'editor.colorDecoratorsLimit';
 
 	getLimitReporter(editor: ICodeEditor): LimitInfo | undefined {
+		consoleObservableLogger.debug(`>>> Entering getLimitReporter(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting getLimitReporter(editor=${editor})`);
 		return ColorDetector.get(editor)?.limitReporter;
 	}
 }
@@ -126,11 +137,13 @@ class LanguageStatusEntry implements IDisposable {
 
 
 	private updateStatusItem(info: LimitInfo | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateStatusItem(info=${info})`);
 		if (this._limitStatusItem) {
 			this._limitStatusItem.dispose();
 			this._limitStatusItem = undefined;
 		}
 		if (info && info.limited !== false) {
+			consoleObservableLogger.debug(`updateStatusItem(info=${info}): this._limitStatusItem → ${this._limitStatusItem}`);
 			const status: ILanguageStatus = {
 				id: this.accessor.id,
 				selector: '*',
@@ -144,13 +157,17 @@ class LanguageStatusEntry implements IDisposable {
 				busy: false
 			};
 			this._limitStatusItem = this.languageStatusService.addStatus(status);
+			consoleObservableLogger.debug(`<<< Exiting updateStatusItem(info=${info})`);
 		}
 	}
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._limitStatusItem?.dispose();
 		this._limitStatusItem = undefined;
 		this._indicatorChangeListener?.dispose();
+		consoleObservableLogger.debug(`dispose(): this._limitStatusItem → ${this._limitStatusItem}`);
+		consoleObservableLogger.debug(`dispose(): this._indicatorChangeListener → ${this._indicatorChangeListener}`);
 		this._indicatorChangeListener = undefined;
 	}
 }

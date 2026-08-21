@@ -18,6 +18,7 @@ import { ILogService } from '../../log/common/log.js';
 import type { IAction } from '../../../base/common/actions.js';
 import type { IDisposable } from '../../../base/common/lifecycle.js';
 import type { SingleOrMany } from '../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const enum TerminalSettingPrefix {
 	AutomationProfile = 'terminal.integrated.automationProfile.',
@@ -1232,17 +1233,22 @@ class TerminalBackendRegistry implements ITerminalBackendRegistry {
 	registerTerminalBackend(backend: ITerminalBackend): void {
 		const key = this._sanitizeRemoteAuthority(backend.remoteAuthority);
 		if (this._backends.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalBackend(backend=${backend})`);
 			throw new Error(`A terminal backend with remote authority '${key}' was already registered.`);
 		}
 		this._backends.set(key, backend);
 	}
 
 	getTerminalBackend(remoteAuthority: string | undefined): ITerminalBackend | undefined {
+		consoleObservableLogger.debug(`>>> Entering getTerminalBackend(remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting getTerminalBackend(remoteAuthority=${remoteAuthority})`);
 		return this._backends.get(this._sanitizeRemoteAuthority(remoteAuthority));
 	}
 
 	private _sanitizeRemoteAuthority(remoteAuthority: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _sanitizeRemoteAuthority(remoteAuthority=${remoteAuthority})`);
 		// Normalize the key to lowercase as the authority is case-insensitive
+		consoleObservableLogger.debug(`<<< Exiting _sanitizeRemoteAuthority(remoteAuthority=${remoteAuthority})`);
 		return remoteAuthority?.toLowerCase() ?? '';
 	}
 }

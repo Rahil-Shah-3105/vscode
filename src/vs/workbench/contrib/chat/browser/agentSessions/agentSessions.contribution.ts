@@ -21,6 +21,7 @@ import { AgentHostPermissionUiContribution } from './agentHost/agentHostPermissi
 import { registerExternalSessionsFilterMenu } from './externalSessionsFilterMenu.js';
 import './agentHost/agentHostChatInputPicker.contribution.js';
 import './agentHost/agentHostModeSynchronizer.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatSessionArchiveActionWordingSettingId, getChatSessionArchiveActionWording } from '../../../../../platform/chat/common/sessionArchiveActions.js';
 
 //#region Actions and Menus
@@ -66,8 +67,11 @@ class AgentSessionArchiveActionsContribution extends Disposable implements IWork
 	private registerActions(): void {
 		this.actionRegistrations.clear();
 		const wording = getChatSessionArchiveActionWording(this.configurationService);
+		consoleObservableLogger.debug(`registerActions(): wording → ${wording}`);
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		for (const action of getAgentSessionArchiveActionConstructors(wording)) {
 			this.actionRegistrations.add(registerAction2(action));
+			consoleObservableLogger.debug('<<< Exiting registerActions()');
 		}
 	}
 }

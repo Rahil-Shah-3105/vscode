@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -100,6 +101,8 @@ export interface IAuthenticationWwwAuthenticateRequest {
 }
 
 export function isAuthenticationWwwAuthenticateRequest(obj: unknown): obj is IAuthenticationWwwAuthenticateRequest {
+	consoleObservableLogger.debug(`>>> Entering isAuthenticationWwwAuthenticateRequest(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isAuthenticationWwwAuthenticateRequest(obj=${obj})`);
 	return typeof obj === 'object'
 		&& obj !== null
 		&& 'wwwAuthenticate' in obj
@@ -332,6 +335,8 @@ export interface IAuthenticationService {
 
 export function isAuthenticationSession(thing: unknown): thing is AuthenticationSession {
 	if (typeof thing !== 'object' || !thing) {
+		consoleObservableLogger.debug(`>>> Entering isAuthenticationSession(thing=${thing})`);
+		consoleObservableLogger.debug(`<<< Exiting isAuthenticationSession(thing=${thing})`);
 		return false;
 	}
 	const maybe = thing as AuthenticationSession;

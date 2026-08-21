@@ -18,11 +18,14 @@ export const logger = new Logger('getCompletions');
 
 /** Send `.shown` event */
 export function telemetryShown(accessor: ServicesAccessor, completion: CopilotCompletion) {
+	logger.debug(`>>> Entering telemetryShown(accessor=${accessor},completion=${completion})`);
 	const speculativeRequestCache = accessor.get(ICompletionsSpeculativeRequestCache);
 	void speculativeRequestCache.request(completion.clientCompletionId);
+	logger.debug(`telemetryShown(accessor=${accessor},completion=${completion}): speculativeRequestCache → ${speculativeRequestCache}`);
 	completion.telemetry.markAsDisplayed(); // TODO: Consider removing displayedTime as unused and generally incorrect.
 	completion.telemetry.properties.reason = resultTypeToString(completion.resultType);
 	telemetry(accessor, `ghostText.shown`, completion.telemetry);
+	logger.debug(`<<< Exiting telemetryShown(accessor=${accessor},completion=${completion})`);
 }
 
 /** Send `.accepted` event */
@@ -216,6 +219,7 @@ export function resultTypeToString(resultType: ResultType): string {
 		case ResultType.TypingAsSuggested:
 			return 'typingAsSuggested';
 		case ResultType.Async:
+			logger.debug(`<<< Exiting resultTypeToString(resultType=${resultType})`);
 			return 'async';
 	}
 }

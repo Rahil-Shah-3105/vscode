@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatEditingEditorOverlay.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { combinedDisposable, Disposable, DisposableMap, DisposableStore, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { autorun, derived, derivedOpts, IObservable, observableFromEvent, observableSignalFromEvent, observableValue, transaction } from '../../../../../base/common/observable.js';
 import { HiddenItemStrategy, MenuWorkbenchToolBar } from '../../../../../platform/actions/browser/toolbar.js';
@@ -50,12 +51,15 @@ export class ChatEditingAcceptRejectActionViewItem extends ActionViewItem {
 		super.render(container);
 
 		if (this._primaryActionIds.includes(this._action.id)) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			this.element?.classList.add('primary');
 		}
 
 		if (this._action.id === AcceptAction.ID) {
 
 			const listener = this._store.add(new MutableDisposable());
+			consoleObservableLogger.debug(`render(container=${container}): listener → ${listener}`);
 
 			this._store.add(autorun(r => {
 
@@ -63,9 +67,11 @@ export class ChatEditingAcceptRejectActionViewItem extends ActionViewItem {
 				assertType(this.element);
 
 				const ctrl = this._entry.read(r)?.autoAcceptController.read(r);
+				consoleObservableLogger.debug(`render(container=${container}): ctrl → ${ctrl}`);
 				if (ctrl) {
 
 					const ratio = -100 * (ctrl.remaining / ctrl.total);
+					consoleObservableLogger.debug(`render(container=${container}): ratio → ${ratio}`);
 
 					this.element.style.setProperty('--vscode-action-item-auto-timeout', `${ratio}%`);
 
@@ -80,11 +86,14 @@ export class ChatEditingAcceptRejectActionViewItem extends ActionViewItem {
 	}
 
 	override set actionRunner(actionRunner: IActionRunner) {
+		consoleObservableLogger.debug(`>>> Entering actionRunner(actionRunner=${actionRunner})`);
 		super.actionRunner = actionRunner;
 		if (this._editor) {
+			consoleObservableLogger.debug(`actionRunner(actionRunner=${actionRunner}): super.actionRunner → ${super.actionRunner}`);
 			this._reveal.value = actionRunner.onWillRun(_e => {
 				this._editor!.focus();
 			});
+			consoleObservableLogger.debug(`<<< Exiting actionRunner(actionRunner=${actionRunner})`);
 		}
 	}
 
@@ -94,7 +103,10 @@ export class ChatEditingAcceptRejectActionViewItem extends ActionViewItem {
 
 	protected override getTooltip(): string | undefined {
 		const value = super.getTooltip();
+		consoleObservableLogger.debug(`getTooltip(): value → ${value}`);
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
 		if (!value) {
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 			return value;
 		}
 		return this._keybindingService.appendKeybinding(value, this._action.id);
@@ -133,30 +145,39 @@ class ChatEditorOverlayWidget extends Disposable {
 		progressNode.classList.add('chat-editor-overlay-progress');
 		append(progressNode, renderIcon(ThemeIcon.modify(Codicon.loading, 'spin')));
 		const textProgress = append(progressNode, $('span.progress-message'));
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService},_instaService=${_instaService}): textProgress → ${textProgress}`);
 		this._domNode.appendChild(progressNode);
 
 		this._store.add(autorun(r => {
 			const busy = this._isBusy.read(r);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService},_instaService=${_instaService}): busy → ${busy}`);
 
 			this._domNode.classList.toggle('busy', busy);
 			textProgress.innerText = '';
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService},_instaService=${_instaService}): textProgress.innerText → ${textProgress.innerText}`);
 		}));
 
 		this._toolbarNode = document.createElement('div');
 		this._toolbarNode.classList.add('chat-editor-overlay-toolbar');
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_keybindingService=${_keybindingService},_instaService=${_instaService})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.hide();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	show(session: IChatEditingSession, entry: IModifiedFileEntry | undefined, indicies: { entryIndex: IObservable<number>; changeIndex: IObservable<number> }) {
+	consoleObservableLogger.debug(`>>> Entering show(session=${session},entry=${entry},indicies=${indicies})`);
 
 		this._showStore.clear();
 
@@ -168,9 +189,12 @@ class ChatEditorOverlayWidget extends Disposable {
 		this._showStore.add(autorun(r => {
 
 			const entryIndex = indicies.entryIndex.read(r);
+			consoleObservableLogger.debug(`show(session=${session},entry=${entry},indicies=${indicies}): entryIndex → ${entryIndex}`);
 			const changeIndex = indicies.changeIndex.read(r);
+			consoleObservableLogger.debug(`show(session=${session},entry=${entry},indicies=${indicies}): changeIndex → ${changeIndex}`);
 
 			const entries = session.entries.read(r);
+			consoleObservableLogger.debug(`show(session=${session},entry=${entry},indicies=${indicies}): entries → ${entries}`);
 
 			let activeIdx = entryIndex !== undefined && changeIndex !== undefined
 				? changeIndex
@@ -179,6 +203,7 @@ class ChatEditorOverlayWidget extends Disposable {
 			let totalChangesCount = 0;
 			for (let i = 0; i < entries.length; i++) {
 				const changesCount = entries[i].changesCount.read(r);
+				consoleObservableLogger.debug(`show(session=${session},entry=${entry},indicies=${indicies}): changesCount → ${changesCount}`);
 				totalChangesCount += changesCount;
 
 				if (entryIndex !== undefined && i < entryIndex) {
@@ -205,10 +230,12 @@ class ChatEditorOverlayWidget extends Disposable {
 				const that = this;
 
 				if (action.id === navigationBearingFakeActionId) {
+					consoleObservableLogger.debug(`<<< Exiting show(session=${session},entry=${entry},indicies=${indicies})`);
 					return new class extends ActionViewItem {
 
 						constructor() {
 							super(undefined, action, { ...options, icon: false, label: true, keybindingNotRenderedWithLabel: true });
+							consoleObservableLogger.debug('>>> Entering constructor()');
 						}
 
 						override render(container: HTMLElement) {
@@ -223,6 +250,7 @@ class ChatEditorOverlayWidget extends Disposable {
 
 								if (changeCount > 0) {
 									const n = activeIdx === -1 ? '1' : `${activeIdx + 1}`;
+									consoleObservableLogger.debug(`render(container=${container}): n → ${n}`);
 									this.label.innerText = localize('nOfM', "{0} of {1}", n, changeCount);
 								} else {
 									// allow-any-unicode-next-line
@@ -249,6 +277,7 @@ class ChatEditorOverlayWidget extends Disposable {
 								result = localize('tooltip_nm', "{0} changes in {1} files", changeCount, entriesCount);
 							}
 							if (!that._isBusy.get()) {
+							consoleObservableLogger.debug(`getTooltip(): result → ${result}`);
 								return result;
 							}
 							return localize('tooltip_busy', "{0} - Working...", result);
@@ -267,12 +296,14 @@ class ChatEditorOverlayWidget extends Disposable {
 	}
 
 	hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		transaction(tx => {
 			this._session.set(undefined, tx);
 			this._entry.set(undefined, tx);
 			this._navigationBearings.set({ changeCount: -1, activeIdx: -1, entriesCount: -1 }, tx);
 		});
 		this._showStore.clear();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }
 
@@ -403,6 +434,7 @@ export class ChatEditingEditorOverlay implements IWorkbenchContribution {
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService})`);
 
 		const editorGroups = observableFromEvent(
 			this,
@@ -411,6 +443,7 @@ export class ChatEditingEditorOverlay implements IWorkbenchContribution {
 		);
 
 		const overlayWidgets = this._store.add(new DisposableMap<IEditorGroup>());
+		consoleObservableLogger.debug(`constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService}): overlayWidgets → ${overlayWidgets}`);
 
 		this._store.add(autorun(r => {
 
@@ -419,7 +452,9 @@ export class ChatEditingEditorOverlay implements IWorkbenchContribution {
 			}
 
 			const toDelete = new Set(overlayWidgets.keys());
+			consoleObservableLogger.debug(`constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService}): toDelete → ${toDelete}`);
 			const groups = editorGroups.read(r);
+			consoleObservableLogger.debug(`constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService}): groups → ${groups}`);
 
 
 			for (const group of groups) {
@@ -437,15 +472,18 @@ export class ChatEditingEditorOverlay implements IWorkbenchContribution {
 						new ServiceCollection([IContextKeyService, group.scopedContextKeyService])
 					);
 
+					consoleObservableLogger.debug(`constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService}): scopedInstaService → ${scopedInstaService}`);
 					const container = group.element;
 
 					const ctrl = scopedInstaService.createInstance(ChatEditingOverlayController, container, group);
+					consoleObservableLogger.debug(`constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService}): ctrl → ${ctrl}`);
 					overlayWidgets.set(group, combinedDisposable(ctrl, scopedInstaService));
 				}
 			}
 
 			for (const group of toDelete) {
 				overlayWidgets.deleteAndDispose(group);
+				consoleObservableLogger.debug(`<<< Exiting constructor(editorGroupsService=${editorGroupsService},instantiationService=${instantiationService},environmentService=${environmentService})`);
 			}
 		}));
 	}

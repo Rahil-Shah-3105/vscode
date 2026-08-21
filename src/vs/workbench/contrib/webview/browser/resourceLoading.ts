@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -117,6 +118,8 @@ export function getResourceToLoad(
 
 function containsResource(root: URI, resource: URI, uriIdentityService: IUriIdentityService): boolean {
 	if (uriIdentityService.extUri.isEqual(root, resource, /* ignoreFragment */ true)) {
+		consoleObservableLogger.debug(`>>> Entering containsResource(root=${root},resource=${resource},uriIdentityService=${uriIdentityService})`);
+		consoleObservableLogger.debug(`<<< Exiting containsResource(root=${root},resource=${resource},uriIdentityService=${uriIdentityService})`);
 		return false;
 	}
 
@@ -144,6 +147,7 @@ function containsResource(root: URI, resource: URI, uriIdentityService: IUriIden
 function normalizeResourcePath(resource: URI): URI {
 	// Rewrite remote uris to a path that the remote file system can understand
 	if (resource.scheme === Schemas.vscodeRemote) {
+		consoleObservableLogger.debug(`>>> Entering normalizeResourcePath(resource=${resource})`);
 		return URI.from({
 			scheme: Schemas.vscodeRemote,
 			authority: resource.authority,

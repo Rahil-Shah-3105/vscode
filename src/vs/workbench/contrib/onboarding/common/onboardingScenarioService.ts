@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,16 +57,20 @@ export type OnboardingDeveloperModeVariations = { readonly [scenarioId: string]:
  * setting is an object whose entry for `scenarioId` is explicitly `true`.
  */
 export function isOnboardingDeveloperModeEnabled(configurationService: IConfigurationService, scenarioId: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isOnboardingDeveloperModeEnabled(configurationService=${configurationService},scenarioId=${scenarioId})`);
 	const value = configurationService.getValue<OnboardingDeveloperMode | undefined>(ONBOARDING_DEVELOPER_MODE_CONFIG);
+	consoleObservableLogger.debug(`isOnboardingDeveloperModeEnabled(configurationService=${configurationService},scenarioId=${scenarioId}): value → ${value}`);
 	return typeof value === 'object' && value !== null && value[scenarioId] === true;
 }
 
 export function getOnboardingDeveloperModeVariation(configurationService: IConfigurationService, scenarioId: string): string | undefined {
 	if (!isOnboardingDeveloperModeEnabled(configurationService, scenarioId)) {
+		consoleObservableLogger.debug(`>>> Entering getOnboardingDeveloperModeVariation(configurationService=${configurationService},scenarioId=${scenarioId})`);
 		return undefined;
 	}
 	const value = configurationService.getValue<OnboardingDeveloperModeVariations | undefined>(ONBOARDING_DEVELOPER_MODE_VARIATIONS_CONFIG);
 	const variation = typeof value === 'object' && value !== null ? value[scenarioId] : undefined;
+	consoleObservableLogger.debug(`getOnboardingDeveloperModeVariation(configurationService=${configurationService},scenarioId=${scenarioId}): value → ${value}`);
 	return typeof variation === 'string' && variation.length > 0 ? variation : undefined;
 }
 

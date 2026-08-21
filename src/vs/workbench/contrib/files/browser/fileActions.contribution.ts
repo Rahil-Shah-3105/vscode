@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ToggleAutoSaveAction, FocusFilesExplorer, GlobalCompareResourcesAction, ShowActiveFileInExplorer, CompareWithClipboardAction, NEW_FILE_COMMAND_ID, NEW_FILE_LABEL, NEW_FOLDER_COMMAND_ID, NEW_FOLDER_LABEL, TRIGGER_RENAME_LABEL, MOVE_FILE_TO_TRASH_LABEL, COPY_FILE_LABEL, PASTE_FILE_LABEL, FileCopiedContext, renameHandler, moveFileToTrashHandler, copyFileHandler, pasteFileHandler, deleteFileHandler, cutFileHandler, DOWNLOAD_COMMAND_ID, openFilePreserveFocusHandler, DOWNLOAD_LABEL, OpenActiveFileInEmptyWorkspace, UPLOAD_COMMAND_ID, UPLOAD_LABEL, CompareNewUntitledTextFilesAction, SetActiveEditorReadonlyInSession, SetActiveEditorWriteableInSession, ToggleActiveEditorReadonlyInSession, ResetActiveEditorReadonlyInSession } from './fileActions.js';
 import { revertLocalChangesCommand, acceptLocalChangesCommand, CONFLICT_RESOLUTION_CONTEXT } from './editors/textFileSaveErrorHandler.js';
 import { MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
@@ -167,7 +168,9 @@ appendEditorTitleContextMenuItem(COPY_RELATIVE_PATH_COMMAND_ID, copyRelativePath
 appendEditorTitleContextMenuItem(revealInSideBarCommand.id, revealInSideBarCommand.title, ResourceContextKey.IsFileSystemResource, '2_files', false, 1);
 
 export function appendEditorTitleContextMenuItem(id: string, title: string, when: ContextKeyExpression | undefined, group: string, supportsMultiSelect: boolean, order?: number): void {
+	consoleObservableLogger.debug(`>>> Entering appendEditorTitleContextMenuItem(id=${id},title=${title},when=${when},group=${group},supportsMultiSelect=${supportsMultiSelect},order=${order})`);
 	const precondition = supportsMultiSelect !== true ? MultipleEditorsSelectedInGroupContext.negate() : undefined;
+	consoleObservableLogger.debug(`appendEditorTitleContextMenuItem(id=${id},title=${title},when=${when},group=${group},supportsMultiSelect=${supportsMultiSelect},order=${order}): precondition → ${precondition}`);
 
 	// Menu
 	MenuRegistry.appendMenuItem(MenuId.EditorTitleContext, {
@@ -176,6 +179,7 @@ export function appendEditorTitleContextMenuItem(id: string, title: string, when
 		group,
 		order,
 	});
+	consoleObservableLogger.debug(`<<< Exiting appendEditorTitleContextMenuItem(id=${id},title=${title},when=${when},group=${group},supportsMultiSelect=${supportsMultiSelect},order=${order})`);
 }
 
 // Editor Title Menu for Conflict Resolution
@@ -183,6 +187,7 @@ appendSaveConflictEditorTitleAction('workbench.files.action.acceptLocalChanges',
 appendSaveConflictEditorTitleAction('workbench.files.action.revertLocalChanges', nls.localize('revertLocalChanges', "Discard your changes and revert to file contents"), Codicon.discard, -9, revertLocalChangesCommand);
 
 function appendSaveConflictEditorTitleAction(id: string, title: string, icon: ThemeIcon, order: number, command: ICommandHandler): void {
+consoleObservableLogger.debug(`>>> Entering appendSaveConflictEditorTitleAction(id=${id},title=${title},icon=${icon},order=${order},command=${command})`);
 
 	// Command
 	CommandsRegistry.registerCommand(id, command);
@@ -194,11 +199,13 @@ function appendSaveConflictEditorTitleAction(id: string, title: string, icon: Th
 		group: 'navigation',
 		order
 	});
+	consoleObservableLogger.debug(`<<< Exiting appendSaveConflictEditorTitleAction(id=${id},title=${title},icon=${icon},order=${order},command=${command})`);
 }
 
 // Menu registration - command palette
 
 export function appendToCommandPalette({ id, title, category, metadata }: ICommandAction, when?: ContextKeyExpression): void {
+	consoleObservableLogger.debug(`>>> Entering appendToCommandPalette(id=${id},title=${title},category=${category},metadata=${metadata},when=${when})`);
 	MenuRegistry.appendMenuItem(MenuId.CommandPalette, {
 		command: {
 			id,
@@ -208,6 +215,7 @@ export function appendToCommandPalette({ id, title, category, metadata }: IComma
 		},
 		when
 	});
+	consoleObservableLogger.debug(`<<< Exiting appendToCommandPalette(id=${id},title=${title},category=${category},metadata=${metadata},when=${when})`);
 }
 
 appendToCommandPalette({

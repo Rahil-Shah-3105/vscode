@@ -33,58 +33,84 @@ class StartDebugTextMate extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	private _getOrCreateModel(modelService: IModelService): ITextModel {
 		const model = modelService.getModel(StartDebugTextMate.resource);
+		logger.debug(`_getOrCreateModel(modelService=${modelService}): model → ${model}`);
 		if (model) {
+			logger.debug(`>>> Entering _getOrCreateModel(modelService=${modelService})`);
+		logger.debug(`<<< Exiting _getOrCreateModel(modelService=${modelService})`);
 			return model;
 		}
 		return modelService.createModel('', null, StartDebugTextMate.resource);
 	}
 
 	private _append(model: ITextModel, str: string) {
+		logger.debug(`>>> Entering _append(model=${model},str=${str})`);
 		const lineCount = model.getLineCount();
 		model.applyEdits([{
 			range: new Range(lineCount, Constants.MAX_SAFE_SMALL_INTEGER, lineCount, Constants.MAX_SAFE_SMALL_INTEGER),
 			text: str
 		}]);
+		logger.debug(`<<< Exiting _append(model=${model},str=${str})`);
 	}
 
 	async run(accessor: ServicesAccessor) {
+		logger.debug(`>>> Entering run(accessor=${accessor})`);
 		const textMateService = accessor.get(ITextMateTokenizationService);
 		const modelService = accessor.get(IModelService);
+		logger.debug(`run(accessor=${accessor}): textMateService → ${textMateService}`);
+		logger.debug(`run(accessor=${accessor}): modelService → ${modelService}`);
 		const editorService = accessor.get(IEditorService);
 		const codeEditorService = accessor.get(ICodeEditorService);
+		logger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		logger.debug(`run(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const hostService = accessor.get(IHostService);
 		const environmentService = accessor.get(INativeWorkbenchEnvironmentService);
+		logger.debug(`run(accessor=${accessor}): hostService → ${hostService}`);
+		logger.debug(`run(accessor=${accessor}): environmentService → ${environmentService}`);
 		const loggerService = accessor.get(ILoggerService);
 		const fileService = accessor.get(IFileService);
+		logger.debug(`run(accessor=${accessor}): loggerService → ${loggerService}`);
+		logger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
 
 		const pathInTemp = joinPath(environmentService.tmpDir, `vcode-tm-log-${generateUuid()}.txt`);
+		logger.debug(`run(accessor=${accessor}): pathInTemp → ${pathInTemp}`);
 		await fileService.createFile(pathInTemp);
 		const logger = loggerService.createLogger(pathInTemp, { name: 'debug textmate' });
+		logger.debug(`run(accessor=${accessor}): logger → ${logger}`);
 		const model = this._getOrCreateModel(modelService);
+		logger.debug(`run(accessor=${accessor}): model → ${model}`);
 		const append = (str: string) => {
+			logger.debug(`>>> Entering append(str=${str})`);
 			this._append(model, str + '\n');
 			scrollEditor();
+			const startTime: number = Date.now();
 			logger.info(str);
 			logger.flush();
+			logger.debug(`<<< Exiting append(str=${str})`);
 		};
 		await hostService.openWindow([{ fileUri: pathInTemp }], { forceNewWindow: true });
 		const textEditorPane = await editorService.openEditor({
 			resource: model.uri,
 			options: { pinned: true }
 		});
+		logger.info(`run(accessor)=${accessor}: database operation took ${Date.now() - startTime} ms`);
 		if (!textEditorPane) {
 			return;
 		}
 		const scrollEditor = () => {
+			logger.debug('>>> Entering scrollEditor()');
 			const editors = codeEditorService.listCodeEditors();
 			for (const editor of editors) {
 				if (editor.hasModel()) {
+					logger.debug(`run(accessor=${accessor}): textEditorPane → ${textEditorPane}`);
 					if (editor.getModel().uri.toString() === StartDebugTextMate.resource.toString()) {
+						logger.debug(`scrollEditor(): editors → ${editors}`);
 						editor.revealLine(editor.getModel().getLineCount());
+						logger.debug('<<< Exiting scrollEditor()');
 					}
 				}
 			}
@@ -104,6 +130,7 @@ class StartDebugTextMate extends Action2 {
 
 			}
 		);
+		logger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

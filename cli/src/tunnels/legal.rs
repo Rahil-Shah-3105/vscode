@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 
 static LICENSE_TEXT: LazyLock<Option<Vec<String>>> = LazyLock::new(|| {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	option_env!("VSCODE_CLI_SERVER_LICENSE").and_then(|s| serde_json::from_str(s).unwrap())
 });
 
@@ -37,8 +38,10 @@ pub fn require_consent(
 	let license: PersistedState<PersistedConsent> =
 		PersistedState::new(paths.root().join("license_consent.json"));
 
+	let __log_start = std::time::Instant::now();
 	let mut load = license.load();
 	if let Some(true) = load.consented {
+		log::info!("require_consent(accept_server_license_terms)={}: find query executed in {} ms", accept_server_license_terms, __log_start.elapsed().as_millis());
 		return Ok(());
 	}
 

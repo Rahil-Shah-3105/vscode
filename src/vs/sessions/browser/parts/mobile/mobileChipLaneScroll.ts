@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
 import { IWorkbenchLayoutService } from '../../../../workbench/services/layout/browser/layoutService.js';
 import { isPhoneLayout } from './mobileLayout.js';
@@ -39,13 +40,18 @@ const TAP_THRESHOLD_PX = 6;
  */
 export function installMobileChipLaneScroll(lane: HTMLElement, layoutService: IWorkbenchLayoutService): IDisposable {
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService}): store → ${store}`);
 
 	let pointerId: number | undefined;
 	let startX = 0;
+	consoleObservableLogger.debug(`installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService}): startX → ${startX}`);
 	let startScrollLeft = 0;
+	consoleObservableLogger.debug(`installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService}): startScrollLeft → ${startScrollLeft}`);
 	let didDrag = false;
+	consoleObservableLogger.debug(`installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService}): didDrag → ${didDrag}`);
 
 	store.add(dom.addDisposableListener(lane, dom.EventType.POINTER_DOWN, (e: PointerEvent) => {
+		consoleObservableLogger.debug(`>>> Entering installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService})`);
 		// Bail on desktop so mouse drags in the bottom toolbar keep
 		// their default behavior (selection, etc.). The check is a
 		// cheap DOM class read on `mainContainer`, evaluated lazily
@@ -62,6 +68,8 @@ export function installMobileChipLaneScroll(lane: HTMLElement, layoutService: IW
 		pointerId = e.pointerId;
 		startX = e.clientX;
 		startScrollLeft = lane.scrollLeft;
+		consoleObservableLogger.error(`Exception in installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService})`);
 		didDrag = false;
 	}));
 
@@ -83,10 +91,12 @@ export function installMobileChipLaneScroll(lane: HTMLElement, layoutService: IW
 			} catch { /* not all browsers support setPointerCapture on every element */ }
 		}
 		lane.scrollLeft = startScrollLeft - deltaX;
+		consoleObservableLogger.debug(`installMobileChipLaneScroll(lane=${lane},layoutService=${layoutService}): lane.scrollLeft → ${lane.scrollLeft}`);
 		e.preventDefault();
 	}));
 
 	const endDrag = (e: PointerEvent) => {
+		consoleObservableLogger.debug(`>>> Entering endDrag(e=${e})`);
 		if (pointerId !== e.pointerId) {
 			return;
 		}
@@ -103,14 +113,18 @@ export function installMobileChipLaneScroll(lane: HTMLElement, layoutService: IW
 		// listener needs to remove itself once the click fires (or
 		// the next-frame fallback below).
 		const swallow = (clickEvent: MouseEvent) => {
+			consoleObservableLogger.debug(`>>> Entering swallow(clickEvent=${clickEvent})`);
 			clickEvent.preventDefault();
+			consoleObservableLogger.error(`Exception in endDrag(e=${e}): (no error binding)`);
 			clickEvent.stopPropagation();
 			lane.removeEventListener('click', swallow, true);
+			consoleObservableLogger.debug(`<<< Exiting swallow(clickEvent=${clickEvent})`);
 		};
 		lane.addEventListener('click', swallow, true);
 		// Drop the suppressor on the next frame in case no click
 		// ever fires (e.g. lifted off-screen).
 		dom.getWindow(lane).setTimeout(() => lane.removeEventListener('click', swallow, true), 0);
+		consoleObservableLogger.debug(`<<< Exiting endDrag(e=${e})`);
 	};
 	store.add(dom.addDisposableListener(lane, dom.EventType.POINTER_UP, endDrag));
 	// `pointercancel` isn't in the workbench's `EventType` enum (only

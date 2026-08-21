@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,7 @@ import { ToolRiskBadgeWidget } from './toolRiskBadgeWidget.js';
 export function toolRiskLevelForSafety(safety: number): ToolRiskLevel {
 	const normalized = Math.max(0, Math.min(1, safety));
 	if (normalized >= 2 / 3) {
+		consoleObservableLogger.debug(`>>> Entering toolRiskLevelForSafety(safety=${safety})`);
 		return ToolRiskLevel.Green;
 	}
 	if (normalized >= 1 / 3) {

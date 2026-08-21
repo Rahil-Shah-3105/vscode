@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,7 +32,10 @@ class OnboardingScenarioRegistry implements IOnboardingScenarioRegistry {
 
 	register(scenario: IOnboardingScenario): IDisposable {
 		const id = scenario.id;
+		consoleObservableLogger.debug(`register(scenario=${scenario}): id → ${id}`);
 		if (this._scenarios.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering register(scenario=${scenario})`);
+			consoleObservableLogger.debug(`<<< Exiting register(scenario=${scenario})`);
 			throw new Error(`An onboarding scenario with id '${id}' is already registered.`);
 		}
 		this._scenarios.set(id, scenario);
@@ -47,10 +51,14 @@ class OnboardingScenarioRegistry implements IOnboardingScenarioRegistry {
 	}
 
 	getScenarios(): readonly IOnboardingScenario[] {
+		consoleObservableLogger.debug('>>> Entering getScenarios()');
+		consoleObservableLogger.debug('<<< Exiting getScenarios()');
 		return Array.from(this._scenarios.values());
 	}
 
 	getScenario(id: string): IOnboardingScenario | undefined {
+		consoleObservableLogger.debug(`>>> Entering getScenario(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getScenario(id=${id})`);
 		return this._scenarios.get(id);
 	}
 }

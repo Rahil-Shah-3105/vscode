@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export async function initialize(injectPath: string): Promise<void> {
 	const packageJSON = JSON.parse(String(await promises.readFile(injectPackageJSONPath)));
 
 	for (const [name] of Object.entries(packageJSON.dependencies)) {
+		consoleObservableLogger.debug(`>>> Entering initialize(injectPath=${injectPath})`);
 		try {
 			const path = join(injectPackageJSONPath, `../node_modules/${name}/package.json`);
 			const pkgJson = JSON.parse(String(await promises.readFile(path)));
@@ -41,6 +43,7 @@ export async function initialize(injectPath: string): Promise<void> {
 					main = dotExport;
 				} else if (typeof dotExport === 'object' && dotExport !== null) {
 					const resolveCondition = (v: unknown): string | undefined => {
+						consoleObservableLogger.debug(`>>> Entering resolveCondition(v=${v})`);
 						if (typeof v === 'string') {
 							return v;
 						}
@@ -78,6 +81,7 @@ export async function initialize(injectPath: string): Promise<void> {
 		} catch (err) {
 			console.error(name);
 			console.error(err);
+		consoleObservableLogger.debug(`<<< Exiting initialize(injectPath=${injectPath})`);
 		}
 	}
 

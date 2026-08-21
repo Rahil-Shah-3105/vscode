@@ -15,6 +15,7 @@ import { Action2, registerAction2, MenuId } from '../../../../../platform/action
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
 import type { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 
 export const CONTEXT_BROWSER_STORAGE_SCOPE = new RawContextKey<string>('browserStorageScope', '', localize('browser.storageScope', "The storage scope of the current browser view"));
@@ -27,15 +28,21 @@ class BrowserEditorStorageScopeContribution extends BrowserEditorContribution {
 		@IContextKeyService contextKeyService: IContextKeyService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextKeyService=${contextKeyService})`);
 		this._storageScopeContext = CONTEXT_BROWSER_STORAGE_SCOPE.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},contextKeyService=${contextKeyService})`);
 	}
 
 	protected override onModelAttached(model: IBrowserViewModel, _store: DisposableStore): void {
+		consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},_store=${_store})`);
 		this._storageScopeContext.set(model.storageScope);
+		consoleObservableLogger.debug(`<<< Exiting onModelAttached(model=${model},_store=${_store})`);
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._storageScopeContext.reset();
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 }
 
@@ -62,8 +69,11 @@ class ClearGlobalBrowserStorageAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const browserViewWorkbenchService = accessor.get(IBrowserViewWorkbenchService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): browserViewWorkbenchService → ${browserViewWorkbenchService}`);
 		await browserViewWorkbenchService.clearGlobalStorage();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -90,6 +100,8 @@ class ClearWorkspaceBrowserStorageAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const browserViewWorkbenchService = accessor.get(IBrowserViewWorkbenchService);
 		await browserViewWorkbenchService.clearWorkspaceStorage();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 	}
 }
 
@@ -116,7 +128,9 @@ class ClearEphemeralBrowserStorageAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			await browserEditor.model?.clearStorage();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }

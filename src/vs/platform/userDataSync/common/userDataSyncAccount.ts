@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,6 +59,7 @@ export class UserDataSyncAccountService extends Disposable implements IUserDataS
 
 	async updateAccount(account: IUserDataSyncAccount | undefined): Promise<void> {
 		if (account && this._account ? account.token !== this._account.token || account.authenticationProviderId !== this._account.authenticationProviderId : account !== this._account) {
+			consoleObservableLogger.debug(`>>> Entering updateAccount(account=${account})`);
 			this._account = account;
 			if (this._account) {
 				this.userDataSyncStoreService.setAuthToken(this._account.token, this._account.authenticationProviderId);

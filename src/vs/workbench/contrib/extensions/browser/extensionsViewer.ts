@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IDisposable, dispose, Disposable, DisposableStore, toDisposable, isDisposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { Action, ActionRunner, IAction, Separator } from '../../../../base/common/actions.js';
@@ -112,7 +113,9 @@ export class ExtensionsList extends Disposable {
 	}
 
 	setModel(model: IPagedModel<IExtension>) {
+		consoleObservableLogger.debug(`>>> Entering setModel(model=${model})`);
 		this.list.model = new DelayedPagedModel(model);
+		consoleObservableLogger.debug(`<<< Exiting setModel(model=${model})`);
 	}
 
 	layout(height?: number, width?: number): void {
@@ -210,12 +213,14 @@ export class ExtensionsGridView extends Disposable {
 		template.name.setAttribute('tabindex', '0');
 
 		const handleEvent = (e: StandardMouseEvent | StandardKeyboardEvent) => {
+			consoleObservableLogger.debug(`>>> Entering handleEvent(e=${e})`);
 			if (e instanceof StandardKeyboardEvent && e.keyCode !== KeyCode.Enter) {
 				return;
 			}
 			openExtensionAction.run(e.ctrlKey || e.metaKey);
 			e.stopPropagation();
 			e.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting handleEvent(e=${e})`);
 		};
 
 		this.disposableStore.add(dom.addDisposableListener(template.name, dom.EventType.CLICK, (e: MouseEvent) => handleEvent(new StandardMouseEvent(dom.getWindow(template.name), e))));
@@ -272,6 +277,7 @@ class ExtensionRenderer implements IListRenderer<ITreeNode<IExtensionData>, IExt
 	static readonly TEMPLATE_ID = 'extension-template';
 
 	constructor(@IInstantiationService private readonly instantiationService: IInstantiationService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IInstantiationService=${IInstantiationService})`);
 	}
 
 	public get templateId(): string {
@@ -302,6 +308,7 @@ class ExtensionRenderer implements IListRenderer<ITreeNode<IExtensionData>, IExt
 			author,
 			extensionDisposables,
 			set extensionData(extensionData: IExtensionData) {
+				consoleObservableLogger.debug(`>>> Entering extensionData(extensionData=${extensionData})`);
 				iconWidget.extension = extensionData.extension;
 				openExtensionAction.extension = extensionData.extension;
 			}

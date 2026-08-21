@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,7 @@ export class ViewModelDecoration {
 	public readonly options: IModelDecorationOptions;
 
 	constructor(range: Range, options: IModelDecorationOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},options=${options})`);
 		this.range = range;
 		this.options = options;
 	}
@@ -21,10 +23,16 @@ export class ViewModelDecoration {
 
 export function isModelDecorationVisible(model: ITextModel, decoration: IModelDecoration): boolean {
 	if (decoration.options.hideInCommentTokens && isModelDecorationInComment(model, decoration)) {
+		consoleObservableLogger.debug(`>>> Entering isModelDecorationVisible(model=${model},decoration=${decoration})`);
+		consoleObservableLogger.debug(`>>> Entering isModelDecorationInComment(model=${model},decoration=${decoration})`);
+		consoleObservableLogger.debug(`<<< Exiting isModelDecorationInComment(model=${model},decoration=${decoration})`);
+		consoleObservableLogger.debug(`<<< Exiting isModelDecorationVisible(model=${model},decoration=${decoration})`);
 		return false;
 	}
 
 	if (decoration.options.hideInStringTokens && isModelDecorationInString(model, decoration)) {
+		consoleObservableLogger.debug(`>>> Entering isModelDecorationInString(model=${model},decoration=${decoration})`);
+		consoleObservableLogger.debug(`<<< Exiting isModelDecorationInString(model=${model},decoration=${decoration})`);
 		return false;
 	}
 
@@ -32,6 +40,8 @@ export function isModelDecorationVisible(model: ITextModel, decoration: IModelDe
 }
 
 export function isModelDecorationInComment(model: ITextModel, decoration: IModelDecoration): boolean {
+	consoleObservableLogger.debug(`>>> Entering isModelDecorationInComment(model=${model},decoration=${decoration})`);
+	consoleObservableLogger.debug(`<<< Exiting isModelDecorationInComment(model=${model},decoration=${decoration})`);
 	return testTokensInRange(
 		model,
 		decoration.range,
@@ -40,6 +50,8 @@ export function isModelDecorationInComment(model: ITextModel, decoration: IModel
 }
 
 export function isModelDecorationInString(model: ITextModel, decoration: IModelDecoration): boolean {
+	consoleObservableLogger.debug(`>>> Entering isModelDecorationInString(model=${model},decoration=${decoration})`);
+	consoleObservableLogger.debug(`<<< Exiting isModelDecorationInString(model=${model},decoration=${decoration})`);
 	return testTokensInRange(
 		model,
 		decoration.range,
@@ -62,12 +74,14 @@ function testTokensInRange(model: ITextModel, range: Range, callback: (tokenType
 		while (tokenIdx < lineTokens.getCount()) {
 			if (isEndLine) {
 				const startOffset = lineTokens.getStartOffset(tokenIdx);
+				consoleObservableLogger.debug(`testTokensInRange(model=${model},range=${range},callback=${callback}): startOffset → ${startOffset}`);
 				if (startOffset > range.endColumn - 1) {
 					break;
 				}
 			}
 
 			const callbackResult = callback(lineTokens.getStandardTokenType(tokenIdx));
+			consoleObservableLogger.debug(`testTokensInRange(model=${model},range=${range},callback=${callback}): callbackResult → ${callbackResult}`);
 			if (!callbackResult) {
 				return false;
 			}

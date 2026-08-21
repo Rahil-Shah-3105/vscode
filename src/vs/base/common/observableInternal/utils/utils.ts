@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,9 +66,11 @@ export function debouncedObservable<T>(observable: IObservable<T>, debounceMs: n
 		});
 		return {
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				d.dispose();
 				hasValue = false;
 				lastValue = undefined;
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			},
 		};
 	}, () => {
@@ -115,6 +118,7 @@ export function throttledObservable<T>(observable: IObservable<T>, throttleMs: n
 				}
 				hasValue = false;
 				lastValue = undefined;
+				consoleObservableLogger.debug(`dispose(): hasValue → ${hasValue}`);
 			},
 		};
 	}, () => {
@@ -169,10 +173,12 @@ export function debouncedObservable2<T>(observable: IObservable<T>, debounceMs: 
 
 export function wasEventTriggeredRecently(event: Event<any>, timeoutMs: number, disposableStore: DisposableStore): IObservable<boolean> {
 	const observable = observableValue('triggeredRecently', false);
+	consoleObservableLogger.debug(`wasEventTriggeredRecently(event=${event},timeoutMs=${timeoutMs},disposableStore=${disposableStore}): observable → ${observable}`);
 
 	let timeout: Timeout | undefined = undefined;
 
 	disposableStore.add(event(() => {
+		consoleObservableLogger.debug(`>>> Entering wasEventTriggeredRecently(event=${event},timeoutMs=${timeoutMs},disposableStore=${disposableStore})`);
 		observable.set(true, undefined);
 
 		if (timeout) {
@@ -180,6 +186,7 @@ export function wasEventTriggeredRecently(event: Event<any>, timeoutMs: number, 
 		}
 		timeout = setTimeout(() => {
 			observable.set(false, undefined);
+		consoleObservableLogger.debug(`<<< Exiting wasEventTriggeredRecently(event=${event},timeoutMs=${timeoutMs},disposableStore=${disposableStore})`);
 		}, timeoutMs);
 	}));
 

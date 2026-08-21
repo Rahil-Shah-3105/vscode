@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/notificationsList.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { $, getWindow, isAncestorOfActiveElement, trackFocus } from '../../../../base/browser/dom.js';
 import { WorkbenchList } from '../../../../platform/list/browser/listService.js';
@@ -42,14 +43,17 @@ export class NotificationsList extends Disposable {
 		@IContextMenuService private readonly contextMenuService: IContextMenuService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},options=${options},instantiationService=${instantiationService},contextMenuService=${contextMenuService})`);
 	}
 
 	updateNotificationHeights(): void {
 		if (!this.list) {
+			consoleObservableLogger.debug('>>> Entering updateNotificationHeights()');
 			return;
 		}
 
 		const focus = this.list.getFocus();
+		consoleObservableLogger.debug(`updateNotificationHeights(): focus → ${focus}`);
 		const focusedIndex = focus[0];
 		const focusRelativeTop = typeof focusedIndex === 'number' ? this.list.getRelativeTop(focusedIndex) : null;
 		this.list.splice(0, this.viewModel.length, this.viewModel);
@@ -57,10 +61,12 @@ export class NotificationsList extends Disposable {
 			this.list.reveal(focusedIndex, focusRelativeTop);
 		}
 		this.list.setFocus(focus);
+		consoleObservableLogger.debug(`updateNotificationHeights(): focusRelativeTop → ${focusRelativeTop}`);
 	}
 
 	show(): void {
 		if (this.isVisible) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			return; // already visible
 		}
 
@@ -71,6 +77,7 @@ export class NotificationsList extends Disposable {
 
 		// Make visible
 		this.isVisible = true;
+		consoleObservableLogger.debug(`show(): this.isVisible → ${this.isVisible}`);
 	}
 
 	private createNotificationsList(): void {
@@ -79,12 +86,15 @@ export class NotificationsList extends Disposable {
 		this.listContainer = $('.notifications-list-container');
 
 		const actionRunner = this._register(this.instantiationService.createInstance(NotificationActionRunner));
+		consoleObservableLogger.debug(`createNotificationsList(): actionRunner → ${actionRunner}`);
 
 		// Notification Renderer
 		const renderer = this.instantiationService.createInstance(NotificationRenderer, actionRunner);
+		consoleObservableLogger.debug(`createNotificationsList(): renderer → ${renderer}`);
 
 		// List
 		const listDelegate = this.listDelegate = new NotificationsListDelegate(this.listContainer);
+		consoleObservableLogger.debug(`createNotificationsList(): listDelegate → ${listDelegate}`);
 		const options = this.options;
 		const list = this.list = this._register(this.instantiationService.createInstance(
 			WorkbenchList<INotificationViewItem>,
@@ -103,9 +113,11 @@ export class NotificationsList extends Disposable {
 			}
 		));
 
+		consoleObservableLogger.debug(`createNotificationsList(): list → ${list}`);
 		// Context menu to copy message
 		const copyAction = this._register(this.instantiationService.createInstance(CopyNotificationMessageAction, CopyNotificationMessageAction.ID, CopyNotificationMessageAction.LABEL));
 		this._register((list.onContextMenu(e => {
+			consoleObservableLogger.debug('>>> Entering createNotificationsList()');
 			if (!e.element) {
 				return;
 			}
@@ -125,6 +137,7 @@ export class NotificationsList extends Disposable {
 		// Use document.hasFocus() to not clear the focus when the entire window lost focus
 		// This ensures that when the focus comes back, the notification is still focused
 		const listFocusTracker = this._register(trackFocus(list.getHTMLElement()));
+		consoleObservableLogger.debug(`createNotificationsList(): listFocusTracker → ${listFocusTracker}`);
 		this._register(listFocusTracker.onDidBlur(() => {
 			if (getWindow(this.listContainer).document.hasFocus()) {
 				list.setFocus([]);
@@ -147,11 +160,14 @@ export class NotificationsList extends Disposable {
 	}
 
 	updateNotificationsList(start: number, deleteCount: number, items: INotificationViewItem[] = []) {
+		consoleObservableLogger.debug(`>>> Entering updateNotificationsList(start=${start},deleteCount=${deleteCount},items=${items})`);
 		const [list, listContainer] = assertReturnsAllDefined(this.list, this.listContainer);
 		const listHasDOMFocus = isAncestorOfActiveElement(listContainer);
+		consoleObservableLogger.debug(`updateNotificationsList(start=${start},deleteCount=${deleteCount},items=${items}): listHasDOMFocus → ${listHasDOMFocus}`);
 
 		// Remember focus and relative top of that item
 		const focusedIndex = list.getFocus()[0];
+		consoleObservableLogger.debug(`updateNotificationsList(start=${start},deleteCount=${deleteCount},items=${items}): focusedIndex → ${focusedIndex}`);
 		const focusedItem = this.viewModel[focusedIndex];
 
 		let focusRelativeTop: number | null = null;
@@ -201,6 +217,8 @@ export class NotificationsList extends Disposable {
 	updateNotificationHeight(item: INotificationViewItem): void {
 		const index = this.viewModel.indexOf(item);
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering updateNotificationHeight(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting updateNotificationHeight(item=${item})`);
 			return;
 		}
 
@@ -211,21 +229,26 @@ export class NotificationsList extends Disposable {
 
 	hide(): void {
 		if (!this.isVisible || !this.list) {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			return; // already hidden
 		}
 
 		// Hide
 		this.isVisible = false;
 
+		consoleObservableLogger.debug(`hide(): this.isVisible → ${this.isVisible}`);
 		// Clear list
 		this.list.splice(0, this.viewModel.length);
 
 		// Clear view model
 		this.viewModel = [];
+		consoleObservableLogger.debug(`hide(): this.viewModel → ${this.viewModel}`);
 	}
 
 	focusFirst(): void {
 		if (!this.list) {
+			consoleObservableLogger.debug('>>> Entering focusFirst()');
+			consoleObservableLogger.debug('<<< Exiting focusFirst()');
 			return; // not created yet
 		}
 
@@ -235,6 +258,8 @@ export class NotificationsList extends Disposable {
 
 	hasFocus(): boolean {
 		if (!this.listContainer) {
+			consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 			return false; // not created yet
 		}
 
@@ -243,6 +268,7 @@ export class NotificationsList extends Disposable {
 
 	layout(width: number, maxHeight?: number): void {
 		if (this.listContainer && this.list) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},maxHeight=${maxHeight})`);
 			this.listContainer.style.width = `${width}px`;
 
 			if (typeof maxHeight === 'number') {
@@ -250,13 +276,16 @@ export class NotificationsList extends Disposable {
 			}
 
 			this.list.layout();
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width},maxHeight=${maxHeight})`);
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.hide();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -271,7 +300,10 @@ export class NotificationAccessibilityProvider implements IListAccessibilityProv
 	getAriaLabel(element: INotificationViewItem): string {
 		let accessibleViewHint: string | undefined;
 		const keybinding = this._keybindingService.lookupKeybinding('editor.action.accessibleView')?.getAriaLabel();
+		consoleObservableLogger.debug(`getAriaLabel(element=${element}): keybinding → ${keybinding}`);
 		if (this._configurationService.getValue('accessibility.verbosity.notification')) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 			accessibleViewHint = keybinding ? localize('notificationAccessibleViewHint', "Inspect the response in the accessible view with {0}", keybinding) : localize('notificationAccessibleViewHintNoKb', "Inspect the response in the accessible view via the command Open Accessible View which is currently not triggerable via keybinding");
 		}
 
@@ -283,10 +315,14 @@ export class NotificationAccessibilityProvider implements IListAccessibilityProv
 	}
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return this._options.widgetAriaLabel ?? localize('notificationsList', "Notifications List");
 	}
 
 	getRole(): AriaRole {
+		consoleObservableLogger.debug('>>> Entering getRole()');
+		consoleObservableLogger.debug('<<< Exiting getRole()');
 		return 'dialog'; // https://github.com/microsoft/vscode/issues/82728
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -121,6 +122,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		// The chatModelId context key is widget-scoped and may not bubble to the global
 		// service, so we also listen for storage changes on the persisted model selection key.
 		const storageListener = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(_chatEntitlementService=${_chatEntitlementService},_chatInputNotificationService=${_chatInputNotificationService},_contextKeyService=${_contextKeyService},_languageModelsService=${_languageModelsService},_storageService=${_storageService},_assignmentService=${_assignmentService},_telemetryService=${_telemetryService},_logService=${_logService}): storageListener → ${storageListener}`);
 		this._register(this._storageService.onDidChangeValue(SELECTED_MODEL_STORAGE_SCOPE, undefined, storageListener)(e => {
 			if (e.key.startsWith(SELECTED_MODEL_STORAGE_KEY_PREFIX)) {
 				this._refreshActiveQuotaApproachingWarning();
@@ -143,19 +145,27 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private async _resolveSwitchToAutoTreatment(): Promise<void> {
 		const treatment = await this._assignmentService.getTreatment<boolean>(SWITCH_TO_AUTO_TREATMENT_NAME);
+		consoleObservableLogger.debug(`_resolveSwitchToAutoTreatment(): treatment → ${treatment}`);
 		this._switchToAutoTreatment = treatment;
 		if (treatment === true) {
+			consoleObservableLogger.debug('>>> Entering _resolveSwitchToAutoTreatment()');
+			consoleObservableLogger.debug(`_resolveSwitchToAutoTreatment(): this._switchToAutoTreatment → ${this._switchToAutoTreatment}`);
 			this._refreshActiveQuotaApproachingWarning();
+			consoleObservableLogger.debug('<<< Exiting _resolveSwitchToAutoTreatment()');
 		}
 	}
 
 	private _requestSwitchToAutoTreatment(): void {
 		if (!this._switchToAutoAssignmentRequested) {
+			consoleObservableLogger.debug('>>> Entering _requestSwitchToAutoTreatment()');
 			this._switchToAutoAssignmentRequested = true;
 			void this._resolveSwitchToAutoTreatment().catch(error => {
+				consoleObservableLogger.error('Exception in _requestSwitchToAutoTreatment()');
+				consoleObservableLogger.debug(`_requestSwitchToAutoTreatment(): this._switchToAutoAssignmentRequested → ${this._switchToAutoAssignmentRequested}`);
 				this._logService.error(`Failed to resolve ${SWITCH_TO_AUTO_TREATMENT_NAME}`, error);
 				this._switchToAutoAssignmentRequested = false;
 			});
+			consoleObservableLogger.debug('<<< Exiting _requestSwitchToAutoTreatment()');
 		}
 	}
 
@@ -173,8 +183,11 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	 */
 	private async _resolveTrajectoryTreatment(warning: { averageDailyUsage: number; percentUsed: number }): Promise<void> {
 		const treatment = await this._assignmentService.getTreatment<boolean>(TRAJECTORY_NUDGE_SPEC.treatmentName);
+		consoleObservableLogger.debug(`_resolveTrajectoryTreatment(warning=${warning}): treatment → ${treatment}`);
 		this._trajectoryTreatment = treatment;
 		if (treatment !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _resolveTrajectoryTreatment(warning=${warning})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveTrajectoryTreatment(warning=${warning})`);
 			this._logQuotaTrajectoryNudgeEnrolled(treatment, warning);
 		}
 		if (treatment === true) {
@@ -184,18 +197,26 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _requestTrajectoryTreatment(warning: { averageDailyUsage: number; percentUsed: number }): void {
 		if (!this._trajectoryAssignmentRequested) {
+			consoleObservableLogger.debug(`>>> Entering _requestTrajectoryTreatment(warning=${warning})`);
 			this._trajectoryAssignmentRequested = true;
 			void this._resolveTrajectoryTreatment(warning).catch(error => {
+				consoleObservableLogger.error(`Exception in _requestTrajectoryTreatment(warning=${warning}): (no error binding)`);
+				consoleObservableLogger.debug(`_requestTrajectoryTreatment(warning=${warning}): this._trajectoryAssignmentRequested → ${this._trajectoryAssignmentRequested}`);
 				this._logService.error(`Failed to resolve ${TRAJECTORY_NUDGE_SPEC.treatmentName}`, error);
 				this._trajectoryAssignmentRequested = false;
 			});
+			consoleObservableLogger.debug(`<<< Exiting _requestTrajectoryTreatment(warning=${warning})`);
 		}
 	}
 
 	private _getRelevantSnapshot(): IQuotaSnapshot | undefined {
 		const quotas = this._chatEntitlementService.quotas;
+		consoleObservableLogger.debug(`_getRelevantSnapshot(): quotas → ${quotas}`);
+		consoleObservableLogger.debug('>>> Entering _getRelevantSnapshot()');
 		const entitlement = this._chatEntitlementService.entitlement;
+		consoleObservableLogger.debug(`_getRelevantSnapshot(): entitlement → ${entitlement}`);
 		if (entitlement === ChatEntitlement.Unknown || entitlement === ChatEntitlement.Free) {
+		consoleObservableLogger.debug('<<< Exiting _getRelevantSnapshot()');
 			return quotas.chat ?? quotas.premiumChat;
 		}
 		return quotas.premiumChat;
@@ -203,22 +224,29 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _isQuotaUsedUp(): boolean {
 		const snapshot = this._getRelevantSnapshot();
+		consoleObservableLogger.debug(`_isQuotaUsedUp(): snapshot → ${snapshot}`);
+		consoleObservableLogger.debug('>>> Entering _isQuotaUsedUp()');
 		if (!snapshot) {
 			return false;
 		}
 		if (snapshot.unlimited) {
+		consoleObservableLogger.debug('<<< Exiting _isQuotaUsedUp()');
 			return snapshot.hasQuota === false;
 		}
 		return snapshot.percentRemaining <= 0;
 	}
 
 	private _isUBBEligible(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isUBBEligible()');
+		consoleObservableLogger.debug('<<< Exiting _isUBBEligible()');
 		return this._chatEntitlementService.quotas.usageBasedBilling === true;
 	}
 
 	private _update(): void {
 		const entitlement = this._chatEntitlementService.entitlement;
+		consoleObservableLogger.debug(`_update(): entitlement → ${entitlement}`);
 		const isCopilot = this._isCopilotModelSelected();
+		consoleObservableLogger.debug(`_update(): isCopilot → ${isCopilot}`);
 
 		// Once quota recovers (credit is positively available again) drop any
 		// persisted dismissal so the quota-exceeded notification can show the next
@@ -227,6 +255,8 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		// present snapshot so the transient "no quota data yet" state at
 		// startup/reload does not wipe the flag.
 		if (this._isQuotaKnownAvailable()) {
+			consoleObservableLogger.debug('>>> Entering _update()');
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			this._clearExhaustedDismissed();
 		}
 
@@ -239,6 +269,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 		// Skip quota notifications for PRU users — only show for UBB.
 		const isQuotaNotificationEligible = entitlement === ChatEntitlement.Unknown || this._isUBBEligible();
+		consoleObservableLogger.debug(`_update(): isQuotaNotificationEligible → ${isQuotaNotificationEligible}`);
 
 		// Priority 0: Business/Enterprise org-blocked — hasQuota === false is the
 		// authoritative signal that the org has exceeded its budget, regardless of
@@ -253,10 +284,12 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		// Priority 1: Quota exhausted or fully used
 		if (isQuotaNotificationEligible && this._isQuotaUsedUp()) {
 			const quotas = this._chatEntitlementService.quotas;
+			consoleObservableLogger.debug(`_update(): quotas → ${quotas}`);
 			const additionalUsageEnabled = quotas.additionalUsageEnabled ?? false;
 			const wasAdditionalUsageEnabled = this._prevAdditionalUsageEnabled;
 			this._prevAdditionalUsageEnabled = additionalUsageEnabled;
 
+			consoleObservableLogger.debug(`_update(): this._prevAdditionalUsageEnabled → ${this._prevAdditionalUsageEnabled}`);
 			if (!this._isExhaustedDismissed()) {
 				if (additionalUsageEnabled) {
 					// Show overage notification on a live transition to 100%,
@@ -272,22 +305,26 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			// Keep the baseline up-to-date so that recovery from exhaustion
 			// does not trigger a spurious threshold notification.
 			const exhaustedSnapshot = this._getRelevantSnapshot();
+			consoleObservableLogger.debug(`_update(): exhaustedSnapshot → ${exhaustedSnapshot}`);
 			if (exhaustedSnapshot && !exhaustedSnapshot.unlimited) {
 				this._prevQuotaPercentUsed = 100 - exhaustedSnapshot.percentRemaining;
 			}
 
+			consoleObservableLogger.debug(`_update(): this._prevQuotaPercentUsed → ${this._prevQuotaPercentUsed}`);
 			return;
 		}
 
 		// Priority 2: Quota approaching threshold
 		if (isQuotaNotificationEligible) {
 			const trajectoryWarning = this._computeQuotaTrajectoryWarning();
+			consoleObservableLogger.debug(`_update(): trajectoryWarning → ${trajectoryWarning}`);
 			if (trajectoryWarning) {
 				this._showQuotaTrajectoryWarning(trajectoryWarning);
 				return;
 			}
 
 			const quotaWarning = this._computeQuotaWarning();
+			consoleObservableLogger.debug(`_update(): quotaWarning → ${quotaWarning}`);
 			if (quotaWarning) {
 				this._showQuotaApproachingWarning(quotaWarning);
 				return;
@@ -296,6 +333,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 		// Priority 3: Rate-limit warning (session > weekly)
 		const rateLimitWarning = this._computeRateLimitWarning();
+		consoleObservableLogger.debug(`_update(): rateLimitWarning → ${rateLimitWarning}`);
 		if (rateLimitWarning) {
 			this._showRateLimitWarning(rateLimitWarning);
 			return;
@@ -312,12 +350,16 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _computeQuotaWarning(): { percentUsed: number; threshold: number } | undefined {
 		const snapshot = this._getRelevantSnapshot();
+		consoleObservableLogger.debug(`_computeQuotaWarning(): snapshot → ${snapshot}`);
+		consoleObservableLogger.debug('>>> Entering _computeQuotaWarning()');
 		if (!snapshot || snapshot.unlimited) {
 			this._prevQuotaPercentUsed = undefined;
+			consoleObservableLogger.debug(`_computeQuotaWarning(): this._prevQuotaPercentUsed → ${this._prevQuotaPercentUsed}`);
 			return undefined;
 		}
 		const percentUsed = 100 - snapshot.percentRemaining;
 		const crossed = this._findCrossedThreshold(percentUsed, this._prevQuotaPercentUsed);
+		consoleObservableLogger.debug(`_computeQuotaWarning(): crossed → ${crossed}`);
 		this._prevQuotaPercentUsed = percentUsed;
 		if (crossed !== undefined) {
 			return { percentUsed: Math.floor(percentUsed), threshold: crossed };
@@ -327,29 +369,38 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _computeQuotaTrajectoryWarning(): { averageDailyUsage: number; percentUsed: number } | undefined {
 		if (this._isTrajectoryShownInCurrentPeriod()) {
+			consoleObservableLogger.debug('>>> Entering _computeQuotaTrajectoryWarning()');
+			consoleObservableLogger.debug('<<< Exiting _computeQuotaTrajectoryWarning()');
 			return undefined;
 		}
 
 		const snapshot = this._getRelevantSnapshot();
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): snapshot → ${snapshot}`);
 		if (!snapshot || snapshot.unlimited || snapshot.percentRemaining <= 0) {
 			return undefined;
 		}
 
 		const resetDate = this._chatEntitlementService.quotas.resetDate;
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): resetDate → ${resetDate}`);
 		if (!resetDate) {
 			return undefined;
 		}
 
 		const reset = new Date(resetDate);
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): reset → ${reset}`);
 		const resetTime = reset.getTime();
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): resetTime → ${resetTime}`);
 		if (!Number.isFinite(resetTime)) {
 			return undefined;
 		}
 
 		const periodStart = new Date(resetTime);
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): periodStart → ${periodStart}`);
 		periodStart.setUTCMonth(periodStart.getUTCMonth() - 1);
 		const periodStartTime = periodStart.getTime();
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): periodStartTime → ${periodStartTime}`);
 		const elapsedDays = (Date.now() - periodStartTime) / TRAJECTORY_NUDGE_SPEC.msPerDay;
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): elapsedDays → ${elapsedDays}`);
 		if (elapsedDays < 0) {
 			return undefined;
 		}
@@ -360,6 +411,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		}
 
 		const averageDailyUsage = percentUsed / Math.max(1, elapsedDays);
+		consoleObservableLogger.debug(`_computeQuotaTrajectoryWarning(): averageDailyUsage → ${averageDailyUsage}`);
 		if (averageDailyUsage < TRAJECTORY_NUDGE_SPEC.averageDailyUsageThreshold) {
 			return undefined;
 		}
@@ -369,6 +421,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	}
 
 	private _showQuotaTrajectoryWarning(warning: { averageDailyUsage: number; percentUsed: number }): void {
+		consoleObservableLogger.debug(`>>> Entering _showQuotaTrajectoryWarning(warning=${warning})`);
 		this._showingExhausted = false;
 		this._storeTrajectoryShown();
 		const learnMoreLink = createMarkdownCommandLink({
@@ -388,21 +441,26 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			dismissible: true,
 			autoDismissOnMessage: false,
 		});
+		consoleObservableLogger.debug(`_showQuotaTrajectoryWarning(warning=${warning}): this._showingExhausted → ${this._showingExhausted}`);
 	}
 
 	private async _handleCreditEfficiencyLearnMoreCommand(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _handleCreditEfficiencyLearnMoreCommand(accessor=${accessor})`); const _start = Date.now();
 		this._telemetryService.publicLog2<{}, ChatQuotaTrajectoryNudgeLinkClickedClassification>('chatQuotaTrajectoryNudgeLinkClicked');
 		queueMicrotask(() => this._hideNotification());
 		await accessor.get(IOpenerService).open(URI.parse(TRAJECTORY_NUDGE_SPEC.learnMoreUrl));
+		consoleObservableLogger.info(`_handleCreditEfficiencyLearnMoreCommand(accessor=${accessor}): API call took ${Date.now() - _start} ms`);
 	}
 
 	private _logQuotaTrajectoryNudgeEnrolled(treatment: boolean, warning: { averageDailyUsage: number; percentUsed: number }): void {
+		consoleObservableLogger.debug(`>>> Entering _logQuotaTrajectoryNudgeEnrolled(treatment=${treatment},warning=${warning})`);
 		this._telemetryService.publicLog2<ChatQuotaTrajectoryNudgeEnrollmentEvent, ChatQuotaTrajectoryNudgeEnrollmentClassification>('chatQuotaTrajectoryNudgeEnrolled', {
 			treatment,
 			entitlement: ChatEntitlement[this._chatEntitlementService.entitlement],
 			averageDailyUsage: Math.round(warning.averageDailyUsage * 100) / 100,
 			percentUsed: Math.round(warning.percentUsed * 100) / 100,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _logQuotaTrajectoryNudgeEnrolled(treatment=${treatment},warning=${warning})`);
 	}
 
 	/**
@@ -410,6 +468,8 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	 */
 	private _findCrossedThreshold(current: number, previous: number | undefined): number | undefined {
 		if (previous === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _findCrossedThreshold(current=${current},previous=${previous})`);
+			consoleObservableLogger.debug(`<<< Exiting _findCrossedThreshold(current=${current},previous=${previous})`);
 			return undefined;
 		}
 		for (let i = THRESHOLDS.length - 1; i >= 0; i--) {
@@ -427,13 +487,18 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		this._showingExhausted = true;
 
 		const entitlement = this._chatEntitlementService.entitlement;
+		consoleObservableLogger.debug(`_showExhaustedNotification(): entitlement → ${entitlement}`);
+		consoleObservableLogger.debug(`_showExhaustedNotification(): this._showingExhausted → ${this._showingExhausted}`);
 		const quotas = this._chatEntitlementService.quotas;
+		consoleObservableLogger.debug(`_showExhaustedNotification(): quotas → ${quotas}`);
 		const hadOverage = (quotas.additionalUsageCount ?? 0) > 0;
+		consoleObservableLogger.debug(`_showExhaustedNotification(): hadOverage → ${hadOverage}`);
 
 		let description: string;
 		let actions: IChatInputNotification['actions'];
 
 		if (entitlement === ChatEntitlement.Unknown) {
+			consoleObservableLogger.debug('>>> Entering _showExhaustedNotification()');
 			description = localize('quota.exhausted.anonymous', "Sign in to keep going.");
 			actions = [{ kind: ChatInputNotificationActionKind.Command, label: localize('signIn', "Sign In"), commandId: 'workbench.action.chat.triggerSetup' }];
 		} else if (entitlement === ChatEntitlement.Free) {
@@ -448,6 +513,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		} else {
 			description = localize('quota.exhausted.default', "Manage your budget to keep building.");
 			actions = [{ kind: ChatInputNotificationActionKind.Command, label: localize('manageBudget2', "Manage Budget"), commandId: 'workbench.action.chat.manageAdditionalSpend' }];
+			consoleObservableLogger.debug(`_showExhaustedNotification(): description → ${description}`);
 		}
 
 		this._setNotification({
@@ -465,6 +531,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	// --- Overage notification -----------------------------------------------
 
 	private _showOverageActivationNotification(): void {
+		consoleObservableLogger.debug('>>> Entering _showOverageActivationNotification()');
 		this._showingExhausted = true;
 
 		this._setNotification({
@@ -477,6 +544,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			dismissible: true,
 			autoDismissOnMessage: true,
 		});
+		consoleObservableLogger.debug(`_showOverageActivationNotification(): this._showingExhausted → ${this._showingExhausted}`);
 	}
 
 	// --- Quota approaching --------------------------------------------------
@@ -485,13 +553,18 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 		this._showingExhausted = false;
 		this._activeQuotaWarning = warning;
 
+		consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): this._showingExhausted → ${this._showingExhausted}`);
 		const entitlement = this._chatEntitlementService.entitlement;
+		consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): entitlement → ${entitlement}`);
 		const quotas = this._chatEntitlementService.quotas;
+		consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): quotas → ${quotas}`);
 
 		let description: string;
+		consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): this._activeQuotaWarning → ${this._activeQuotaWarning}`);
 		let actions: IChatInputNotification['actions'];
 
 		if (entitlement === ChatEntitlement.Unknown || entitlement === ChatEntitlement.Free) {
+			consoleObservableLogger.debug(`>>> Entering _showQuotaApproachingWarning(warning=${warning})`);
 			description = localize('quota.approaching.free', "Upgrade to continue past the limit.");
 			actions = [{ kind: ChatInputNotificationActionKind.Command, label: localize('upgrade2', "Upgrade"), commandId: 'workbench.action.chat.upgradePlan' }];
 		} else if (this._isManagedPlan(entitlement)) {
@@ -502,7 +575,9 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			actions = [];
 		} else {
 			const autoModelIdentifier = this._getAutoModelIdentifier();
+			consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): autoModelIdentifier → ${autoModelIdentifier}`);
 			const canSwitchToAuto = !!autoModelIdentifier && !this._isAutoModelSelected(autoModelIdentifier);
+			consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): canSwitchToAuto → ${canSwitchToAuto}`);
 			if (canSwitchToAuto) {
 				this._requestSwitchToAutoTreatment();
 			}
@@ -512,6 +587,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			} else {
 				description = localize('quota.approaching.default', "Set additional budget to cover extra usage.");
 				actions = [{ kind: ChatInputNotificationActionKind.Command, label: localize('manageBudget3', "Manage Budget"), commandId: 'workbench.action.chat.manageAdditionalSpend' }];
+				consoleObservableLogger.debug(`_showQuotaApproachingWarning(warning=${warning}): description → ${description}`);
 			}
 		}
 
@@ -531,14 +607,21 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _computeRateLimitWarning(): { percentUsed: number; type: 'session' | 'weekly'; resetDate: string | undefined } | undefined {
 		const quotas = this._chatEntitlementService.quotas;
+		consoleObservableLogger.debug(`_computeRateLimitWarning(): quotas → ${quotas}`);
 
 		const sessionResult = this._checkRateLimitCrossing(quotas.sessionRateLimit, this._prevSessionPercentUsed);
+		consoleObservableLogger.debug(`_computeRateLimitWarning(): sessionResult → ${sessionResult}`);
 		this._prevSessionPercentUsed = sessionResult.newPrev;
 
 		const weeklyResult = this._checkRateLimitCrossing(quotas.weeklyRateLimit, this._prevWeeklyPercentUsed);
+		consoleObservableLogger.debug(`_computeRateLimitWarning(): weeklyResult → ${weeklyResult}`);
+		consoleObservableLogger.debug(`_computeRateLimitWarning(): this._prevSessionPercentUsed → ${this._prevSessionPercentUsed}`);
 		this._prevWeeklyPercentUsed = weeklyResult.newPrev;
 
 		if (sessionResult.warning) {
+			consoleObservableLogger.debug('>>> Entering _computeRateLimitWarning()');
+			consoleObservableLogger.debug(`_computeRateLimitWarning(): this._prevWeeklyPercentUsed → ${this._prevWeeklyPercentUsed}`);
+			consoleObservableLogger.debug('<<< Exiting _computeRateLimitWarning()');
 			return { ...sessionResult.warning, type: 'session' };
 		}
 		if (weeklyResult.warning) {
@@ -562,15 +645,18 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 				? { percentUsed: Math.floor(percentUsed), resetDate: snapshot.resetDate }
 				: undefined,
 		};
+		consoleObservableLogger.debug(`<<< Exiting _checkRateLimitCrossing(snapshot=${snapshot},prevPercentUsed=${prevPercentUsed})`);
 	}
 
 	private _showRateLimitWarning(warning: { percentUsed: number; type: 'session' | 'weekly'; resetDate: string | undefined }): void {
+		consoleObservableLogger.debug(`>>> Entering _showRateLimitWarning(warning=${warning})`);
 		this._showingExhausted = false;
 
 		const message = warning.type === 'session'
 			? localize('rateLimit.session', "You've used {0}% of your session rate limit.", warning.percentUsed)
 			: localize('rateLimit.weekly', "You've used {0}% of your weekly rate limit.", warning.percentUsed);
 
+		consoleObservableLogger.debug(`_showRateLimitWarning(warning=${warning}): message → ${message}`);
 		const description = warning.resetDate
 			? localize('rateLimit.resets', "Resets on {0}.", this._formatResetDate(warning.resetDate))
 			: undefined;
@@ -585,6 +671,7 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			dismissible: true,
 			autoDismissOnMessage: true,
 		});
+		consoleObservableLogger.debug(`_showRateLimitWarning(warning=${warning}): this._showingExhausted → ${this._showingExhausted}`);
 	}
 
 	// --- Helpers ------------------------------------------------------------
@@ -595,14 +682,19 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	 * or if the selected model is from a non-Copilot vendor (BYOK).
 	 */
 	private _isCopilotModelSelected(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isCopilotModelSelected()');
+		consoleObservableLogger.debug('<<< Exiting _isCopilotModelSelected()');
 		return isSelectedModelCopilot(this._contextKeyService, this._storageService, this._languageModelsService);
 	}
 
 	private _getAutoModelIdentifier(): string | undefined {
 		for (const identifier of this._languageModelsService.getLanguageModelIds()) {
+			consoleObservableLogger.debug('>>> Entering _getAutoModelIdentifier()');
 			const metadata = this._languageModelsService.lookupLanguageModel(identifier);
 			if (metadata && isAutoLanguageModel({ identifier, metadata })) {
+				consoleObservableLogger.debug(`_getAutoModelIdentifier(): metadata → ${metadata}`);
 				return identifier;
+			consoleObservableLogger.debug('<<< Exiting _getAutoModelIdentifier()');
 			}
 		}
 		return undefined;
@@ -610,8 +702,11 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _isAutoModelSelected(autoModelIdentifier: string): boolean {
 		const identifier = getSelectedModelIdentifier(this._contextKeyService, this._storageService);
+		consoleObservableLogger.debug(`_isAutoModelSelected(autoModelIdentifier=${autoModelIdentifier}): identifier → ${identifier}`);
 		const autoModel = this._languageModelsService.lookupLanguageModel(autoModelIdentifier);
 		if (identifier === autoModelIdentifier || identifier === autoModel?.id) {
+			consoleObservableLogger.debug(`>>> Entering _isAutoModelSelected(autoModelIdentifier=${autoModelIdentifier})`);
+			consoleObservableLogger.debug(`<<< Exiting _isAutoModelSelected(autoModelIdentifier=${autoModelIdentifier})`);
 			return true;
 		}
 		const metadata = getSelectedModelMetadata(this._contextKeyService, this._storageService, this._languageModelsService);
@@ -621,24 +716,33 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	private _refreshActiveQuotaApproachingWarning(): void {
 		const warning = this._activeQuotaWarning;
 		if (!warning || !this._isCopilotModelSelected()) {
+			consoleObservableLogger.debug('>>> Entering _refreshActiveQuotaApproachingWarning()');
+			consoleObservableLogger.debug('<<< Exiting _refreshActiveQuotaApproachingWarning()');
 			return;
 		}
 		const notification = this._chatInputNotificationService.getActiveNotification(candidate => candidate.id === QUOTA_NOTIFICATION_ID);
+		consoleObservableLogger.debug(`_refreshActiveQuotaApproachingWarning(): notification → ${notification}`);
 		if (notification?.telemetryId === `quotaApproaching${warning.threshold}`) {
 			this._showQuotaApproachingWarning(warning);
 		}
 	}
 
 	private _isManagedPlan(entitlement: ChatEntitlement): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isManagedPlan(entitlement=${entitlement})`);
+		consoleObservableLogger.debug(`<<< Exiting _isManagedPlan(entitlement=${entitlement})`);
 		return entitlement === ChatEntitlement.Business || entitlement === ChatEntitlement.Enterprise;
 	}
 
 	private _isManagedPlanBlocked(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isManagedPlanBlocked()');
 		const snapshot = this._chatEntitlementService.quotas.premiumChat;
+		consoleObservableLogger.debug(`_isManagedPlanBlocked(): snapshot → ${snapshot}`);
+		consoleObservableLogger.debug('<<< Exiting _isManagedPlanBlocked()');
 		return !!snapshot && snapshot.hasQuota === false;
 	}
 
 	private _showManagedPlanBlockedNotification(): void {
+		consoleObservableLogger.debug('>>> Entering _showManagedPlanBlockedNotification()');
 		this._showingExhausted = true;
 
 		this._setNotification({
@@ -651,12 +755,18 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 			dismissible: true,
 			autoDismissOnMessage: true,
 		});
+		consoleObservableLogger.debug(`_showManagedPlanBlockedNotification(): this._showingExhausted → ${this._showingExhausted}`);
 	}
 
 	private _formatResetDate(isoDate: string): string {
+		consoleObservableLogger.debug(`>>> Entering _formatResetDate(isoDate=${isoDate})`);
 		const resetDate = new Date(isoDate);
+		consoleObservableLogger.debug(`_formatResetDate(isoDate=${isoDate}): resetDate → ${resetDate}`);
 		const now = new Date();
+		consoleObservableLogger.debug(`_formatResetDate(isoDate=${isoDate}): now → ${now}`);
 		const includeYear = resetDate.getFullYear() !== now.getFullYear();
+		consoleObservableLogger.debug(`_formatResetDate(isoDate=${isoDate}): includeYear → ${includeYear}`);
+		consoleObservableLogger.debug(`<<< Exiting _formatResetDate(isoDate=${isoDate})`);
 		return safeIntl.DateTimeFormat(undefined, includeYear
 			? { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }
 			: { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }
@@ -665,35 +775,49 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 
 	private _getTrajectoryPeriodKey(): string | undefined {
 		const resetDate = this._chatEntitlementService.quotas.resetDate;
+		consoleObservableLogger.debug(`_getTrajectoryPeriodKey(): resetDate → ${resetDate}`);
+		consoleObservableLogger.debug('>>> Entering _getTrajectoryPeriodKey()');
 		if (!resetDate) {
 			return undefined;
 		}
 		const date = new Date(resetDate);
+		consoleObservableLogger.debug(`_getTrajectoryPeriodKey(): date → ${date}`);
 		if (!Number.isFinite(date.getTime())) {
+		consoleObservableLogger.debug('<<< Exiting _getTrajectoryPeriodKey()');
 			return undefined;
 		}
 		return `${date.getUTCFullYear()}-${date.getUTCMonth() + 1}`;
 	}
 
 	private _isTrajectoryShownInCurrentPeriod(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isTrajectoryShownInCurrentPeriod()'); const _start = Date.now();
+		consoleObservableLogger.info(`_isTrajectoryShownInCurrentPeriod(): API call took ${Date.now() - _start} ms`);
 		const periodKey = this._getTrajectoryPeriodKey();
+		consoleObservableLogger.debug(`_isTrajectoryShownInCurrentPeriod(): periodKey → ${periodKey}`);
 		return !!periodKey && this._storageService.get(TRAJECTORY_NUDGE_SPEC.shownStorageKey, StorageScope.APPLICATION) === periodKey;
 	}
 
 	private _storeTrajectoryShown(): void {
 		const periodKey = this._getTrajectoryPeriodKey();
+		consoleObservableLogger.debug(`_storeTrajectoryShown(): periodKey → ${periodKey}`);
+		consoleObservableLogger.debug('>>> Entering _storeTrajectoryShown()');
 		if (periodKey) {
 			this._storageService.store(TRAJECTORY_NUDGE_SPEC.shownStorageKey, periodKey, StorageScope.APPLICATION, StorageTarget.USER);
+			consoleObservableLogger.debug('<<< Exiting _storeTrajectoryShown()');
 		}
 	}
 
 	private _setNotification(notification: IChatInputNotification): void {
+		consoleObservableLogger.debug(`>>> Entering _setNotification(notification=${notification})`);
 		this._chatInputNotificationService.setNotification(notification);
+		consoleObservableLogger.debug(`<<< Exiting _setNotification(notification=${notification})`);
 	}
 
 	private _hideNotification(): void {
+		consoleObservableLogger.debug('>>> Entering _hideNotification()');
 		this._showingExhausted = false;
 		this._chatInputNotificationService.deleteNotification(QUOTA_NOTIFICATION_ID);
+		consoleObservableLogger.debug(`_hideNotification(): this._showingExhausted → ${this._showingExhausted}`);
 	}
 
 	// --- Exhausted dismissal persistence ------------------------------------
@@ -705,18 +829,26 @@ export class ChatQuotaNotificationContribution extends Disposable implements IWo
 	 * is not mistaken for recovery.
 	 */
 	private _isQuotaKnownAvailable(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isQuotaKnownAvailable()');
+		consoleObservableLogger.debug('<<< Exiting _isQuotaKnownAvailable()');
 		return !!this._getRelevantSnapshot() && !this._isQuotaUsedUp();
 	}
 
 	private _isExhaustedDismissed(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isExhaustedDismissed()');
+		consoleObservableLogger.debug('<<< Exiting _isExhaustedDismissed()');
 		return this._storageService.getBoolean(QUOTA_EXHAUSTED_DISMISSED_STORAGE_KEY, StorageScope.APPLICATION, false);
 	}
 
 	private _setExhaustedDismissed(): void {
+		consoleObservableLogger.debug('>>> Entering _setExhaustedDismissed()');
 		this._storageService.store(QUOTA_EXHAUSTED_DISMISSED_STORAGE_KEY, true, StorageScope.APPLICATION, StorageTarget.MACHINE);
+		consoleObservableLogger.debug('<<< Exiting _setExhaustedDismissed()');
 	}
 
 	private _clearExhaustedDismissed(): void {
+		consoleObservableLogger.debug('>>> Entering _clearExhaustedDismissed()');
 		this._storageService.remove(QUOTA_EXHAUSTED_DISMISSED_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug('<<< Exiting _clearExhaustedDismissed()');
 	}
 }

@@ -8,8 +8,10 @@ import * as vscode from 'vscode';
 import { SettingsDocument } from './settingsDocumentHelper';
 import { provideInstalledExtensionProposals } from './extensionsProposals';
 import './importExportProfiles';
+import logger from "./utils/logger.js";
 
 export function activate(context: vscode.ExtensionContext): void {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	//settings.json suggestions
 	context.subscriptions.push(registerSettingsCompletions());
 
@@ -27,11 +29,14 @@ export function activate(context: vscode.ExtensionContext): void {
 
 	// keybindings.json/package.json context key suggestions
 	context.subscriptions.push(registerContextKeyCompletions());
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 function registerSettingsCompletions(): vscode.Disposable {
 	return vscode.languages.registerCompletionItemProvider({ language: 'jsonc', pattern: '**/settings.json' }, {
 		provideCompletionItems(document, position, token) {
+			logger.debug('>>> Entering registerSettingsCompletions()');
+			logger.debug('<<< Exiting registerSettingsCompletions()');
 			return new SettingsDocument(document).provideCompletionItems(position, token);
 		}
 	});
@@ -42,6 +47,7 @@ function registerVariableCompletions(pattern: string): vscode.Disposable {
 		provideCompletionItems(document, position, _token) {
 			const location = getLocation(document.getText(), document.offsetAt(position));
 			if (isCompletingInsidePropertyStringValue(document, location, position)) {
+				logger.debug(`>>> Entering registerVariableCompletions(pattern=${pattern})`);
 				if (document.fileName.endsWith('.code-workspace') && !isLocationInsideTopLevelProperty(location, ['launch', 'tasks'])) {
 					return [];
 				}
@@ -83,18 +89,23 @@ function registerVariableCompletions(pattern: string): vscode.Disposable {
 }
 
 function isCompletingInsidePropertyStringValue(document: vscode.TextDocument, location: Location, pos: vscode.Position) {
+	logger.debug(`>>> Entering isCompletingInsidePropertyStringValue(document=${document},location=${location},pos=${pos})`);
 	if (location.isAtPropertyKey) {
 		return false;
 	}
 	const previousNode = location.previousNode;
 	if (previousNode && previousNode.type === 'string') {
 		const offset = document.offsetAt(pos);
+		logger.debug(`isCompletingInsidePropertyStringValue(document=${document},location=${location},pos=${pos}): offset → ${offset}`);
+	logger.debug(`<<< Exiting isCompletingInsidePropertyStringValue(document=${document},location=${location},pos=${pos})`);
 		return offset > previousNode.offset && offset < previousNode.offset + previousNode.length;
 	}
 	return false;
 }
 
 function isLocationInsideTopLevelProperty(location: Location, values: string[]) {
+	logger.debug(`>>> Entering isLocationInsideTopLevelProperty(location=${location},values=${values})`);
+	logger.debug(`<<< Exiting isLocationInsideTopLevelProperty(location=${location},values=${values})`);
 	return values.includes(location.path[0] as string);
 }
 
@@ -103,18 +114,22 @@ interface IExtensionsContent {
 }
 
 function registerExtensionsCompletions(): vscode.Disposable[] {
+	logger.debug('>>> Entering registerExtensionsCompletions()');
+	logger.debug('<<< Exiting registerExtensionsCompletions()');
 	return [registerExtensionsCompletionsInExtensionsDocument(), registerExtensionsCompletionsInWorkspaceConfigurationDocument()];
 }
 
 function registerExtensionsCompletionsInExtensionsDocument(): vscode.Disposable {
 	return vscode.languages.registerCompletionItemProvider({ pattern: '**/extensions.json' }, {
 		provideCompletionItems(document, position, _token) {
+			logger.debug('>>> Entering registerExtensionsCompletionsInExtensionsDocument()');
 			const location = getLocation(document.getText(), document.offsetAt(position));
 			if (location.path[0] === 'recommendations') {
 				const range = getReplaceRange(document, location, position);
 				const extensionsContent = <IExtensionsContent>parse(document.getText());
 				return provideInstalledExtensionProposals(extensionsContent && extensionsContent.recommendations || [], '', range, false);
 			}
+			logger.debug('<<< Exiting registerExtensionsCompletionsInExtensionsDocument()');
 			return [];
 		}
 	});
@@ -123,18 +138,21 @@ function registerExtensionsCompletionsInExtensionsDocument(): vscode.Disposable 
 function registerExtensionsCompletionsInWorkspaceConfigurationDocument(): vscode.Disposable {
 	return vscode.languages.registerCompletionItemProvider({ pattern: '**/*.code-workspace' }, {
 		provideCompletionItems(document, position, _token) {
+			logger.debug('>>> Entering registerExtensionsCompletionsInWorkspaceConfigurationDocument()');
 			const location = getLocation(document.getText(), document.offsetAt(position));
 			if (location.path[0] === 'extensions' && location.path[1] === 'recommendations') {
 				const range = getReplaceRange(document, location, position);
 				const extensionsContent = <IExtensionsContent>parse(document.getText())['extensions'];
 				return provideInstalledExtensionProposals(extensionsContent && extensionsContent.recommendations || [], '', range, false);
 			}
+			logger.debug('<<< Exiting registerExtensionsCompletionsInWorkspaceConfigurationDocument()');
 			return [];
 		}
 	});
 }
 
 function getReplaceRange(document: vscode.TextDocument, location: Location, position: vscode.Position) {
+	logger.debug(`>>> Entering getReplaceRange(document=${document},location=${location},position=${position})`);
 	const node = location.previousNode;
 	if (node) {
 		const nodeStart = document.positionAt(node.offset), nodeEnd = document.positionAt(node.offset + node.length);
@@ -181,6 +199,7 @@ vscode.languages.registerDocumentSymbolProvider({ pattern: '**/launch.json', lan
 }, { label: 'Launch Targets' });
 
 function registerContextKeyCompletions(): vscode.Disposable {
+	logger.debug('>>> Entering registerContextKeyCompletions()');
 	type ContextKeyInfo = { key: string; type?: string; description?: string };
 
 	const paths = new Map<vscode.DocumentFilter, JSONPath[]>([
@@ -196,6 +215,7 @@ function registerContextKeyCompletions(): vscode.Disposable {
 		]]
 	]);
 
+	logger.debug(`registerContextKeyCompletions(): paths → ${paths}`);
 	return vscode.languages.registerCompletionItemProvider(
 		[...paths.keys()],
 		{

@@ -17,6 +17,7 @@ import { Emitter } from '../../../common/event.js';
 import { KeyCode } from '../../../common/keyCodes.js';
 import { IDisposable } from '../../../common/lifecycle.js';
 import './dropdown.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ILabelRenderer {
 	(container: HTMLElement): IDisposable | null;
@@ -42,6 +43,7 @@ export class BaseDropdown extends ActionRunner {
 
 	constructor(container: HTMLElement, private readonly baseOptions: IBaseDropdownOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},IBaseDropdownOptions=${IBaseDropdownOptions})`);
 
 		this._element = append(container, $('.monaco-dropdown'));
 
@@ -51,6 +53,7 @@ export class BaseDropdown extends ActionRunner {
 		if (!labelRenderer) {
 			labelRenderer = (container: HTMLElement): IDisposable | null => {
 				container.textContent = baseOptions.label || '';
+				consoleObservableLogger.debug(`constructor(container=${container},IBaseDropdownOptions=${IBaseDropdownOptions}): container.textContent → ${container.textContent}`);
 
 				return null;
 			};
@@ -81,6 +84,7 @@ export class BaseDropdown extends ActionRunner {
 
 		this._register(addDisposableListener(this._label, EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`constructor(container=${container},IBaseDropdownOptions=${IBaseDropdownOptions}): event → ${event}`);
 			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
 				EventHelper.stop(e, true); // https://github.com/microsoft/vscode/issues/57997
 
@@ -97,11 +101,13 @@ export class BaseDropdown extends ActionRunner {
 		}));
 
 		const cleanupFn = labelRenderer(this._label);
+		consoleObservableLogger.debug(`constructor(container=${container},IBaseDropdownOptions=${IBaseDropdownOptions}): cleanupFn → ${cleanupFn}`);
 		if (cleanupFn) {
 			this._register(cleanupFn);
 		}
 
 		this._register(Gesture.addTarget(this._label));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},IBaseDropdownOptions=${IBaseDropdownOptions})`);
 	}
 
 	get element(): HTMLElement {
@@ -109,39 +115,53 @@ export class BaseDropdown extends ActionRunner {
 	}
 
 	get label() {
+		consoleObservableLogger.debug('>>> Entering label()');
+		consoleObservableLogger.debug('<<< Exiting label()');
 		return this._label;
 	}
 
 	set tooltip(tooltip: string) {
+		consoleObservableLogger.debug(`>>> Entering tooltip(tooltip=${tooltip})`);
 		if (this._label) {
 			if (!this.hover && tooltip !== '') {
 				this.hover = this._register(getBaseLayerHoverDelegate().setupManagedHover(getDefaultHoverDelegate('mouse'), this._label, tooltip));
 			} else if (this.hover) {
 				this.hover.update(tooltip);
+				consoleObservableLogger.debug(`<<< Exiting tooltip(tooltip=${tooltip})`);
 			}
 		}
 	}
 
 	show(): void {
 		if (!this.visible && this.baseOptions.isEnabled?.() !== false) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this.visible = true;
 			this._onDidChangeVisibility.fire(true);
+			consoleObservableLogger.debug('<<< Exiting show()');
+			consoleObservableLogger.debug(`show(): this.visible → ${this.visible}`);
 		}
 	}
 
 	hide(): void {
 		if (this.visible) {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			this.visible = false;
 			this._onDidChangeVisibility.fire(false);
+			consoleObservableLogger.debug('<<< Exiting hide()');
+			consoleObservableLogger.debug(`hide(): this.visible → ${this.visible}`);
 		}
 	}
 
 	isVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isVisible()');
+		consoleObservableLogger.debug('<<< Exiting isVisible()');
 		return !!this.visible;
 	}
 
 	protected onEvent(_e: Event, activeElement: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering onEvent(_e=${_e},activeElement=${activeElement})`);
 		this.hide();
+		consoleObservableLogger.debug(`<<< Exiting onEvent(_e=${_e},activeElement=${activeElement})`);
 	}
 
 	override dispose(): void {
@@ -149,18 +169,22 @@ export class BaseDropdown extends ActionRunner {
 		this.hide();
 
 		if (this.boxContainer) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.boxContainer.remove();
 			this.boxContainer = undefined;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.boxContainer → ${this.boxContainer}`);
 		if (this.contents) {
 			this.contents.remove();
 			this.contents = undefined;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.contents → ${this.contents}`);
 		if (this._label) {
 			this._label.remove();
 			this._label = undefined;
+			consoleObservableLogger.debug(`dispose(): this._label → ${this._label}`);
 		}
 	}
 }
@@ -170,8 +194,10 @@ export interface IActionProvider {
 }
 
 export function isActionProvider(obj: unknown): obj is IActionProvider {
+	consoleObservableLogger.debug(`>>> Entering isActionProvider(obj=${obj})`);
 	const candidate = obj as IActionProvider | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isActionProvider(obj=${obj})`);
 	return typeof candidate?.getActions === 'function';
 }
 
@@ -192,11 +218,15 @@ export class DropdownMenu extends BaseDropdown {
 
 	constructor(container: HTMLElement, private readonly _options: IDropdownMenuOptions) {
 		super(container, _options);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},IDropdownMenuOptions=${IDropdownMenuOptions})`);
 
 		this.actions = _options.actions || [];
+		consoleObservableLogger.debug(`constructor(container=${container},IDropdownMenuOptions=${IDropdownMenuOptions}): this.actions → ${this.actions}`);
 	}
 
 	set menuOptions(options: IMenuOptions | undefined) {
+		consoleObservableLogger.debug(`>>> Entering menuOptions(options=${options})`);
+		consoleObservableLogger.debug(`menuOptions(options=${options}): this._menuOptions → ${this._menuOptions}`);
 		this._menuOptions = options;
 	}
 
@@ -209,6 +239,7 @@ export class DropdownMenu extends BaseDropdown {
 			return this._options.actionProvider.getActions();
 		}
 
+		consoleObservableLogger.debug(`>>> Entering actions(actions=${actions})`);
 		return this._actions;
 	}
 
@@ -243,9 +274,11 @@ export class DropdownMenu extends BaseDropdown {
 
 	private getMenuClassName(): string {
 		const classNames = this._options.menuClassName?.split(/\s+/).filter(Boolean) ?? [];
+		consoleObservableLogger.debug('>>> Entering getMenuClassName()');
 		if (!classNames.includes(CONTEXT_VIEW_MENU_MOTION_CLASS)) {
 			classNames.push(CONTEXT_VIEW_MENU_MOTION_CLASS);
 		}
+		consoleObservableLogger.debug('<<< Exiting getMenuClassName()');
 		return classNames.join(' ');
 	}
 
@@ -254,7 +287,9 @@ export class DropdownMenu extends BaseDropdown {
 	}
 
 	private onHide(): void {
+		consoleObservableLogger.debug('>>> Entering onHide()');
 		this.hide();
 		this.element.classList.remove('active');
+		consoleObservableLogger.debug('<<< Exiting onHide()');
 	}
 }

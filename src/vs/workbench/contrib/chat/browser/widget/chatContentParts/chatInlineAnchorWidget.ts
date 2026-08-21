@@ -19,6 +19,7 @@ import { getIconClasses } from '../../../../../../editor/common/services/getIcon
 import { IModelService } from '../../../../../../editor/common/services/model.js';
 import { DefinitionAction } from '../../../../../../editor/contrib/gotoSymbol/browser/goToCommands.js';
 import * as nls from '../../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getFlatContextMenuActions } from '../../../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { Action2, IMenuService, MenuId, registerAction2 } from '../../../../../../platform/actions/common/actions.js';
 import { IClipboardService } from '../../../../../../platform/clipboard/common/clipboardService.js';
@@ -79,8 +80,10 @@ export interface IRenderFileWidgetsOptions {
 }
 
 export function renderFileWidgets(element: HTMLElement, instantiationService: IInstantiationService, chatMarkdownAnchorService: IChatMarkdownAnchorService, disposables: DisposableStore, options?: IRenderFileWidgetsOptions) {
+	consoleObservableLogger.debug(`>>> Entering renderFileWidgets(element=${element},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},disposables=${disposables},options=${options})`);
 	// eslint-disable-next-line no-restricted-syntax
 	const links = element.querySelectorAll('a');
+	consoleObservableLogger.debug(`renderFileWidgets(element=${element},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},disposables=${disposables},options=${options}): links → ${links}`);
 	links.forEach(a => {
 		// Empty link text -> render file widget
 		// Also support metadata format: [linkText](file:///...uri?vscodeLinkType=...)
@@ -94,6 +97,7 @@ export function renderFileWidgets(element: HTMLElement, instantiationService: II
 			try {
 				uri = URI.parse(href);
 			} catch {
+				consoleObservableLogger.error(`Exception in renderFileWidgets(element=${element},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},disposables=${disposables},options=${options}): (no error binding)`);
 				// Invalid URI, skip rendering widget
 			}
 		}
@@ -122,6 +126,7 @@ export function renderFileWidgets(element: HTMLElement, instantiationService: II
 			const widget = instantiationService.createInstance(InlineAnchorWidget, a, { kind: 'inlineReference', inlineReference: uri }, metadata, options);
 			disposables.add(chatMarkdownAnchorService.register(widget));
 			disposables.add(widget);
+			consoleObservableLogger.debug(`<<< Exiting renderFileWidgets(element=${element},instantiationService=${instantiationService},chatMarkdownAnchorService=${chatMarkdownAnchorService},disposables=${disposables},options=${options})`);
 		}
 	});
 }
@@ -205,9 +210,11 @@ export class InlineAnchorWidget extends Disposable {
 			iconClasses = recomputeIconClasses();
 
 			const refreshIconClasses = () => {
+				consoleObservableLogger.debug('>>> Entering refreshIconClasses()');
 				iconEl.classList.remove(...iconClasses);
 				iconClasses = recomputeIconClasses();
 				iconEl.classList.add(...iconClasses);
+				consoleObservableLogger.debug(`refreshIconClasses(): iconClasses → ${iconClasses}`);
 			};
 
 			let isDirectory = false;
@@ -227,11 +234,13 @@ export class InlineAnchorWidget extends Disposable {
 			let contextMenuInitialized = false;
 
 			const ensureContextKeyService = () => {
+				consoleObservableLogger.debug('>>> Entering ensureContextKeyService()');
 				if (!contextKeyService) {
 					contextKeyService = this._register(originalContextKeyService.createScoped(element));
 					chatAttachmentResourceContextKey.bindTo(contextKeyService).set(location.uri.toString());
 					isFolderContext = ExplorerFolderContext.bindTo(contextKeyService);
 				}
+				consoleObservableLogger.debug(`ensureContextKeyService(): isFolderContext → ${isFolderContext}`);
 				return contextKeyService;
 			};
 
@@ -309,12 +318,14 @@ export class InlineAnchorWidget extends Disposable {
 			};
 
 			const open = async () => {
+				consoleObservableLogger.debug('>>> Entering open()');
 				if (this.options?.openResource && await this.options.openResource(location.uri, editorOptions)) {
 					return;
 				}
 
 				// If the reference is an image file and the carousel is enabled, open the carousel
 				const mimeType = getMediaMime(location.uri.path);
+				consoleObservableLogger.debug(`open(): mimeType → ${mimeType}`);
 				if (mimeType?.startsWith('image/') && this.configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
 					await this.chatImageCarouselService.openCarouselAtResource(location.uri);
 					return;
@@ -324,6 +335,7 @@ export class InlineAnchorWidget extends Disposable {
 					fromUserGesture: true,
 					editorOptions
 				});
+				consoleObservableLogger.debug('<<< Exiting open()');
 			};
 
 			if (this.options?.trackOpen) {
@@ -335,12 +347,16 @@ export class InlineAnchorWidget extends Disposable {
 	}
 
 	getHTMLElement(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getHTMLElement()');
+		consoleObservableLogger.debug('<<< Exiting getHTMLElement()');
 		return this.element;
 	}
 
 	private getCellIndex(location: URI) {
+		consoleObservableLogger.debug(`>>> Entering getCellIndex(location=${location})`);
 		const notebook = this.notebookDocumentService.getNotebook(location);
 		const index = notebook?.getCellIndex(location) ?? -1;
+		consoleObservableLogger.debug(`<<< Exiting getCellIndex(location=${location})`);
 		return index >= 0 ? ` ${index + 1}` : '';
 	}
 }
@@ -366,12 +382,19 @@ registerAction2(class AddFileToChatAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, resource: URI): Promise<void> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): chatWidgetService → ${chatWidgetService}`);
 
 		const widget = chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): widget → ${widget}`);
 		if (widget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
 			widget.attachmentModel.addFile(resource);
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},resource=${resource})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): resource → ${resource}`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -398,10 +421,14 @@ registerAction2(class CopyResourceAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const chatWidgetService = accessor.get(IChatMarkdownAnchorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): clipboardService → ${clipboardService}`);
 
 		const anchor = chatWidgetService.lastFocusedAnchor;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): anchor → ${anchor}`);
 		if (!anchor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return;
 		}
 
@@ -409,6 +436,8 @@ registerAction2(class CopyResourceAction extends Action2 {
 		// like how `fillEditorsDragData` works but without having an event to work with.
 		const resource = anchor.data.kind === 'symbol' ? anchor.data.symbol.location.uri : anchor.data.uri;
 		clipboardService.writeResources([resource]);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},arg=${arg})`);
 	}
 });
 
@@ -439,15 +468,21 @@ registerAction2(class OpenToSideResourceAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, arg?: Location | URI): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): editorService → ${editorService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): configurationService → ${configurationService}`);
 
 		const target = this.getTarget(accessor, arg);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): target → ${target}`);
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},arg=${arg})`);
 			return;
 		}
 
 		const targetUri = URI.isUri(target) ? target : target.uri;
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): targetUri → ${targetUri}`);
 		const editorOverride = getEditorOverrideForChatResource(targetUri, configurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): editorOverride → ${editorOverride}`);
 
 		const input: ITextResourceEditorInput = URI.isUri(target)
 			? { resource: target, options: { override: editorOverride } }
@@ -462,17 +497,23 @@ registerAction2(class OpenToSideResourceAction extends Action2 {
 			};
 
 		await editorService.openEditors([input], SIDE_GROUP);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},location=${location})`);
 	}
 
 	private getTarget(accessor: ServicesAccessor, arg: URI | Location | undefined): Location | URI | undefined {
 		const chatWidgetService = accessor.get(IChatMarkdownAnchorService);
+		consoleObservableLogger.debug(`getTarget(accessor=${accessor},arg=${arg}): chatWidgetService → ${chatWidgetService}`);
 
 		if (arg) {
+			consoleObservableLogger.debug(`>>> Entering getTarget(accessor=${accessor},arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting getTarget(accessor=${accessor},arg=${arg})`);
 			return arg;
 		}
 
 		const anchor = chatWidgetService.lastFocusedAnchor;
 		if (!anchor) {
+		consoleObservableLogger.debug(`getTarget(accessor=${accessor},arg=${arg}): anchor → ${anchor}`);
 			return undefined;
 		}
 
@@ -506,16 +547,20 @@ registerAction2(class GoToDefinitionAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, location: Location): Promise<unknown> {
 		const editorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},location=${location}): editorService → ${editorService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},location=${location}): instantiationService → ${instantiationService}`);
 
 		await openEditorWithSelection(editorService, location);
 
 		const action = new DefinitionAction({ openToSide: false, openInPeek: false, muteMessage: true }, { title: { value: '', original: '' }, id: '', precondition: undefined });
+		consoleObservableLogger.debug(`run(accessor=${accessor},location=${location}): action → ${action}`);
 		return instantiationService.invokeFunction(accessor => action.run(accessor));
 	}
 });
 
 async function openEditorWithSelection(editorService: ICodeEditorService, location: Location) {
+	consoleObservableLogger.debug(`>>> Entering openEditorWithSelection(editorService=${editorService},location=${location})`);
 	await editorService.openCodeEditor({
 		resource: location.uri, options: {
 			selection: {
@@ -524,14 +569,19 @@ async function openEditorWithSelection(editorService: ICodeEditorService, locati
 			}
 		}
 	}, null);
+	consoleObservableLogger.debug(`<<< Exiting openEditorWithSelection(editorService=${editorService},location=${location})`);
 }
 
 async function runGoToCommand(accessor: ServicesAccessor, command: string, location: Location) {
+	consoleObservableLogger.debug(`>>> Entering runGoToCommand(accessor=${accessor},command=${command},location=${location})`);
 	const editorService = accessor.get(ICodeEditorService);
 	const commandService = accessor.get(ICommandService);
+	consoleObservableLogger.debug(`runGoToCommand(accessor=${accessor},command=${command},location=${location}): editorService → ${editorService}`);
+	consoleObservableLogger.debug(`runGoToCommand(accessor=${accessor},command=${command},location=${location}): commandService → ${commandService}`);
 
 	await openEditorWithSelection(editorService, location);
 
+	consoleObservableLogger.debug(`<<< Exiting runGoToCommand(accessor=${accessor},command=${command},location=${location})`);
 	return commandService.executeCommand(command);
 }
 

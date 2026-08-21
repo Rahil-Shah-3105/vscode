@@ -42,6 +42,7 @@ impl Index<PortPrivacy> for PortCount {
 	type Output = u32;
 
 	fn index(&self, privacy: PortPrivacy) -> &Self::Output {
+		log::debug!(">>> Entering index()");
 		match privacy {
 			PortPrivacy::Public => &self.public,
 			PortPrivacy::Private => &self.private,
@@ -51,6 +52,7 @@ impl Index<PortPrivacy> for PortCount {
 
 impl IndexMut<PortPrivacy> for PortCount {
 	fn index_mut(&mut self, privacy: PortPrivacy) -> &mut Self::Output {
+		log::debug!(">>> Entering index_mut()");
 		match privacy {
 			PortPrivacy::Public => &mut self.public,
 			PortPrivacy::Private => &mut self.private,
@@ -60,13 +62,16 @@ impl IndexMut<PortPrivacy> for PortCount {
 
 impl PortCount {
 	fn is_empty(&self) -> bool {
+		log::debug!(">>> Entering is_empty()");
 		self.public == 0 && self.private == 0
 	}
 
 	fn primary_privacy(&self) -> PortPrivacy {
+		log::debug!(">>> Entering primary_privacy()");
 		if self.public > 0 {
 			PortPrivacy::Public
 		} else {
+			log::debug!("<<< Exiting primary_privacy()");
 			PortPrivacy::Private
 		}
 	}

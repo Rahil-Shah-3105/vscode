@@ -7,6 +7,7 @@ import type { IAgentServerToolHost } from '../../common/agentServerTools.js';
 import { ActionType } from '../../common/state/protocol/common/actions.js';
 import { parseRequiredSessionUriFromChatUri, type StringOrMarkdown, type ToolDefinition, type URI } from '../../common/state/sessionState.js';
 import type { AgentHostStateManager } from '../agentHostStateManager.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Result of a server tool, passed to {@link IServerToolGroup.getDisplay} so the
@@ -143,6 +144,8 @@ export class AgentServerToolHost implements IAgentServerToolHost {
 	advertise(sessionUri: URI): void {
 		// Provider materialization can precede restore; AgentService advertises again once the session is registered.
 		if (!this._stateManager.getSessionState(sessionUri)) {
+			consoleObservableLogger.debug(`>>> Entering advertise(sessionUri=${sessionUri})`);
+			consoleObservableLogger.debug(`<<< Exiting advertise(sessionUri=${sessionUri})`);
 			return;
 		}
 		this._stateManager.dispatchServerAction(sessionUri, {
@@ -152,13 +155,19 @@ export class AgentServerToolHost implements IAgentServerToolHost {
 	}
 
 	canRequireConfirmation(toolName: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering canRequireConfirmation(toolName=${toolName})`);
 		const group = this._groupByToolName.get(toolName);
+		consoleObservableLogger.debug(`canRequireConfirmation(toolName=${toolName}): group → ${group}`);
+		consoleObservableLogger.debug(`<<< Exiting canRequireConfirmation(toolName=${toolName})`);
 		return group?.isEnabled(toolName) === true && (group.canRequireConfirmation?.(toolName) ?? false);
 	}
 
 	requiresConfirmation(chatUri: URI, toolName: string): boolean {
 		const group = this._groupByToolName.get(toolName);
+		consoleObservableLogger.debug(`requiresConfirmation(chatUri=${chatUri},toolName=${toolName}): group → ${group}`);
 		if (group && !this._isEnabledForSession(group, chatUri, toolName)) {
+			consoleObservableLogger.debug(`>>> Entering requiresConfirmation(chatUri=${chatUri},toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting requiresConfirmation(chatUri=${chatUri},toolName=${toolName})`);
 			return false;
 		}
 		return group?.requiresConfirmation?.(this._stateManager, this._executionContext(chatUri), toolName)
@@ -169,6 +178,7 @@ export class AgentServerToolHost implements IAgentServerToolHost {
 	executeTool(chatUri: URI, toolName: string, rawArgs: unknown): string | Promise<string> {
 		const group = this._groupByToolName.get(toolName);
 		if (!group) {
+			consoleObservableLogger.debug(`>>> Entering executeTool(chatUri=${chatUri},toolName=${toolName},rawArgs=${rawArgs})`);
 			throw new Error(`Unknown server tool: ${toolName}`);
 		}
 		if (!this._isEnabledForSession(group, chatUri, toolName)) {
@@ -178,6 +188,8 @@ export class AgentServerToolHost implements IAgentServerToolHost {
 	}
 
 	private _executionContext(chatUri: URI): IServerToolExecutionContext {
+		consoleObservableLogger.debug(`>>> Entering _executionContext(chatUri=${chatUri})`);
+		consoleObservableLogger.debug(`<<< Exiting _executionContext(chatUri=${chatUri})`);
 		return {
 			sessionUri: parseRequiredSessionUriFromChatUri(chatUri),
 			chatUri,
@@ -185,7 +197,10 @@ export class AgentServerToolHost implements IAgentServerToolHost {
 	}
 
 	private _isEnabledForSession(group: IServerToolGroup, chatUri: URI, toolName: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isEnabledForSession(group=${group},chatUri=${chatUri},toolName=${toolName})`);
 		const advertisedTools = this._stateManager.getSessionState(chatUri)?.serverTools;
+		consoleObservableLogger.debug(`_isEnabledForSession(group=${group},chatUri=${chatUri},toolName=${toolName}): advertisedTools → ${advertisedTools}`);
+		consoleObservableLogger.debug(`<<< Exiting _isEnabledForSession(group=${group},chatUri=${chatUri},toolName=${toolName})`);
 		return advertisedTools
 			? advertisedTools.some(tool => tool.name === toolName)
 			: group.isEnabled(toolName);

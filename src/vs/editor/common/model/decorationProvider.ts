@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export interface DecorationProvider {
 export class LineHeightChangingDecoration {
 
 	public static toKey(obj: LineHeightChangingDecoration): string {
+		consoleObservableLogger.debug(`>>> Entering toKey(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting toKey(obj=${obj})`);
 		return `${obj.ownerId};${obj.decorationId};${obj.lineNumber}`;
 	}
 

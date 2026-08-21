@@ -24,6 +24,7 @@ import {
 } from '../common/browserPermissions.js';
 import { BrowserViewStorageScope, IBrowserViewPermissionRequestEvent, IBrowserViewStorageKeys } from '../common/browserView.js';
 import type { BrowserSession } from './browserSession.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** Time the main process waits for a prompt answer before a non-persisted deny. */
 const PROMPT_TIMEOUT_MS = 30_000;
@@ -145,6 +146,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 
 	constructor(session: BrowserSession) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(session=${session})`);
 
 		this.storageKeys = session.storageScope === BrowserViewStorageScope.Ephemeral
 			? {}
@@ -159,6 +161,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 				return;
 			}
 			if (this._persistable) {
+				consoleObservableLogger.debug(`constructor(session=${session}): this._batchDirty → ${this._batchDirty}`);
 				this._flushNow();
 			}
 		}));
@@ -171,6 +174,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 			// Cancel any in-flight device choosers so pages aren't left hanging.
 			for (const device of [...this._pendingDevices.values()]) {
 				device.settle(null);
+				consoleObservableLogger.debug(`<<< Exiting constructor(session=${session})`);
 			}
 		}));
 	}
@@ -182,6 +186,8 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	 */
 	configure(electronSession: Electron.Session): void {
 		electronSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+			consoleObservableLogger.debug(`>>> Entering configure(electronSession=${electronSession})`);
+			consoleObservableLogger.debug(`<<< Exiting configure(electronSession=${electronSession})`);
 			this._resolveRequest(webContents, permission, details).then(callback, () => callback(false));
 		});
 		electronSession.setPermissionCheckHandler((_webContents, permission, requestingOrigin, details) => {
@@ -193,6 +199,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 			// which case Electron only gives us the bare origin.
 			const origin = toOriginKey(details.requestingUrl || requestingOrigin);
 			const categories = electronPermissionToCategories(permission, mediaKindsFromDetails(details));
+			consoleObservableLogger.debug(`configure(electronSession=${electronSession}): categories → ${categories}`);
 			if (categories.length === 0) {
 				return false;
 			}
@@ -234,6 +241,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 		electronSession.on('select-serial-port', (event, portList, webContents, callback) => {
 			event.preventDefault();
 			const origin = toOriginKey(webContents.getURL());
+			consoleObservableLogger.debug(`configure(electronSession=${electronSession}): origin → ${origin}`);
 			if (!this._deviceAllowed(origin)) {
 				callback('');
 				return;
@@ -276,6 +284,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 		});
 		electronSession.on('hid-device-removed', (_event, details) => {
 			const target = this._frameTarget(details.frame);
+			consoleObservableLogger.debug(`configure(electronSession=${electronSession}): target → ${target}`);
 			if (target) {
 				this._removeDevice(target.webContents, 'hid', details.device.deviceId);
 			}
@@ -284,22 +293,30 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 
 	connectStorage(storage: IApplicationStorageMainService): void {
 		if (this._storage || !this.storageKeys.permissions) {
+			consoleObservableLogger.debug(`>>> Entering connectStorage(storage=${storage})`);
 			return;
 		}
 		this._storage = storage;
 		this._load();
+		consoleObservableLogger.debug(`connectStorage(storage=${storage}): this._storage → ${this._storage}`);
+		consoleObservableLogger.debug(`connectStorage(storage=${storage}): this._persistable → ${this._persistable}`);
 		this._persistable = true;
 	}
 
 	serialize(): ISerializedBrowserPermissionsSnapshot {
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return this._permissionStore.serialize();
 	}
 
 	set(origin: string, grants: readonly IPermissionCategoryState[]): void {
 		const key = toOriginKey(origin);
+		consoleObservableLogger.warn(`set(origin=${origin},grants=${grants}): key → ${key}`);
 		for (const grant of grants) {
+			consoleObservableLogger.debug(`>>> Entering set(origin=${origin},grants=${grants})`);
 			if (grant.state === null) {
 				this._resolvePendingForCategory(key, grant.category);
+			consoleObservableLogger.debug(`<<< Exiting set(origin=${origin},grants=${grants})`);
 			}
 		}
 
@@ -307,8 +324,10 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 		// the whole batch so persisting from the management UI isn't N writes.
 		this._batching = true;
 		this._batchDirty = false;
+		consoleObservableLogger.debug(`set(origin=${origin},grants=${grants}): this._batching → ${this._batching}`);
 		try {
 			this._permissionStore.setMany(origin, grants);
+			consoleObservableLogger.debug(`set(origin=${origin},grants=${grants}): this._batchDirty → ${this._batchDirty}`);
 		} finally {
 			this._batching = false;
 		}
@@ -319,6 +338,8 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 
 	private _resolvePendingForCategory(origin: string, category: PermissionCategory): void {
 		if (!origin || this._pending.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePendingForCategory(origin=${origin},category=${category})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePendingForCategory(origin=${origin},category=${category})`);
 			return;
 		}
 		for (const pending of [...this._pending]) {
@@ -329,24 +350,30 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._permissionStore.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	// -- Device choosers -------------------------------------------------
 
 	beginBluetoothRequest(webContents: Electron.WebContents, devices: Electron.BluetoothDevice[], callback: (deviceId: string) => void): void {
 		const origin = toOriginKey(webContents.getURL());
+		consoleObservableLogger.debug(`beginBluetoothRequest(webContents=${webContents},devices=${devices},callback=${callback}): origin → ${origin}`);
 		if (!this._deviceAllowed(origin)) {
 			callback('');
 			return;
 		}
 		const candidates = devices.map(bluetoothCandidate);
+		consoleObservableLogger.debug(`beginBluetoothRequest(webContents=${webContents},devices=${devices},callback=${callback}): candidates → ${candidates}`);
 		// Electron re-fires `select-bluetooth-device` for the same chooser as
 		// devices are discovered, each time with a fresh callback. Fold those
 		// into the existing request: refresh its list and supersede the callback.
 		const existing = this._findActiveDevice(webContents, 'bluetooth');
+		consoleObservableLogger.debug(`beginBluetoothRequest(webContents=${webContents},devices=${devices},callback=${callback}): existing → ${existing}`);
 		if (existing) {
 			existing.devices = candidates;
+			consoleObservableLogger.debug(`beginBluetoothRequest(webContents=${webContents},devices=${devices},callback=${callback}): existing.devices → ${existing.devices}`);
 			existing.invoke = deviceId => callback(deviceId ?? '');
 			this._emitDeviceRequest(existing);
 			return;
@@ -361,7 +388,9 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	}
 
 	resolveDevice(requestId: string, deviceId: string | null): void {
+		consoleObservableLogger.debug(`>>> Entering resolveDevice(requestId=${requestId},deviceId=${deviceId})`);
 		this._pendingDevices.get(requestId)?.settle(deviceId);
+		consoleObservableLogger.debug(`<<< Exiting resolveDevice(requestId=${requestId},deviceId=${deviceId})`);
 	}
 
 	/** Begin a device chooser: register it, emit it, and cancel if unclaimed. */
@@ -373,14 +402,19 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 		readonly invoke: (deviceId: string | null) => void;
 	}): void {
 		const requestId = generateUuid();
+		consoleObservableLogger.debug(`_beginDeviceRequest(params=${params}): requestId → ${requestId}`);
 		const settle = (deviceId: string | null) => {
+			consoleObservableLogger.debug(`>>> Entering _beginDeviceRequest(params=${params})`);
 			if (pending.settled) {
 				return;
 			}
+			consoleObservableLogger.debug(`>>> Entering settle(deviceId=${deviceId})`);
 			pending.settled = true;
 			params.webContents.off('destroyed', cancel);
 			this._pendingDevices.delete(requestId);
 			pending.invoke(deviceId);
+			consoleObservableLogger.debug(`<<< Exiting _beginDeviceRequest(params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting settle(deviceId=${deviceId})`);
 		};
 		const cancel = () => settle(null);
 		const pending: IPendingDeviceRequest = {
@@ -403,6 +437,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	}
 
 	private _emitDeviceRequest(pending: IPendingDeviceRequest): boolean {
+		consoleObservableLogger.debug(`>>> Entering _emitDeviceRequest(pending=${pending})`);
 		let claimed = false;
 		this._onDidRequestDevice.fire({
 			webContents: pending.webContents,
@@ -412,12 +447,16 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 			devices: pending.devices,
 			claim: () => { claimed = true; },
 		});
+		consoleObservableLogger.debug(`<<< Exiting _emitDeviceRequest(pending=${pending})`);
 		return claimed;
 	}
 
 	private _addDevice(webContents: Electron.WebContents, deviceType: BrowserDeviceType, candidate: IBrowserDeviceCandidate): void {
 		const pending = this._findActiveDevice(webContents, deviceType);
+		consoleObservableLogger.debug(`_addDevice(webContents=${webContents},deviceType=${deviceType},candidate=${candidate}): pending → ${pending}`);
 		if (!pending || pending.devices.some(device => device.deviceId === candidate.deviceId)) {
+			consoleObservableLogger.debug(`>>> Entering _addDevice(webContents=${webContents},deviceType=${deviceType},candidate=${candidate})`);
+			consoleObservableLogger.debug(`<<< Exiting _addDevice(webContents=${webContents},deviceType=${deviceType},candidate=${candidate})`);
 			return;
 		}
 		pending.devices = [...pending.devices, candidate];
@@ -426,10 +465,14 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 
 	private _removeDevice(webContents: Electron.WebContents, deviceType: BrowserDeviceType, deviceId: string): void {
 		const pending = this._findActiveDevice(webContents, deviceType);
+		consoleObservableLogger.debug(`_removeDevice(webContents=${webContents},deviceType=${deviceType},deviceId=${deviceId}): pending → ${pending}`);
 		if (!pending) {
+			consoleObservableLogger.debug(`>>> Entering _removeDevice(webContents=${webContents},deviceType=${deviceType},deviceId=${deviceId})`);
+			consoleObservableLogger.debug(`<<< Exiting _removeDevice(webContents=${webContents},deviceType=${deviceType},deviceId=${deviceId})`);
 			return;
 		}
 		const next = pending.devices.filter(device => device.deviceId !== deviceId);
+		consoleObservableLogger.debug(`_removeDevice(webContents=${webContents},deviceType=${deviceType},deviceId=${deviceId}): next → ${next}`);
 		if (next.length === pending.devices.length) {
 			return;
 		}
@@ -439,8 +482,10 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 
 	private _findActiveDevice(webContents: Electron.WebContents, deviceType: BrowserDeviceType): IPendingDeviceRequest | undefined {
 		for (const pending of this._pendingDevices.values()) {
+			consoleObservableLogger.debug(`>>> Entering _findActiveDevice(webContents=${webContents},deviceType=${deviceType})`);
 			if (!pending.settled && pending.webContents === webContents && pending.deviceType === deviceType) {
 				return pending;
+			consoleObservableLogger.debug(`<<< Exiting _findActiveDevice(webContents=${webContents},deviceType=${deviceType})`);
 			}
 		}
 		return undefined;
@@ -449,25 +494,33 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	/** Resolve the owning web contents and origin for a requesting frame. */
 	private _frameTarget(frame: Electron.WebFrameMain | null): { webContents: Electron.WebContents; origin: string } | undefined {
 		if (!frame) {
+			consoleObservableLogger.debug(`>>> Entering _frameTarget(frame=${frame})`);
 			return undefined;
 		}
 		const webContents = electronWebContents.fromFrame(frame);
 		if (!webContents) {
+		consoleObservableLogger.debug(`_frameTarget(frame=${frame}): webContents → ${webContents}`);
 			return undefined;
 		}
 		return { webContents, origin: toOriginKey(frame.url || webContents.getURL()) };
 	}
 
 	private _deviceAllowed(origin: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _deviceAllowed(origin=${origin})`);
+		consoleObservableLogger.debug(`<<< Exiting _deviceAllowed(origin=${origin})`);
 		return !!origin && this._permissionStore.isAllowed(origin, PermissionCategory.Devices);
 	}
 
 	private async _resolveRequest(webContents: Electron.WebContents | null, permission: string, details: PermissionRequestDetails | undefined): Promise<boolean> {
 		if (isAlwaysAllowedPermission(permission)) {
+			consoleObservableLogger.debug(`>>> Entering _resolveRequest(webContents=${webContents},permission=${permission},details=${details})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveRequest(webContents=${webContents},permission=${permission},details=${details})`);
 			return true;
 		}
 		const origin = toOriginKey(details?.requestingUrl ?? webContents?.getURL());
+		consoleObservableLogger.debug(`_resolveRequest(webContents=${webContents},permission=${permission},details=${details}): origin → ${origin}`);
 		const categories = electronPermissionToCategories(permission, mediaKindsFromDetails(details));
+		consoleObservableLogger.debug(`_resolveRequest(webContents=${webContents},permission=${permission},details=${details}): categories → ${categories}`);
 		if (categories.length === 0 || !origin) {
 			return false;
 		}
@@ -498,7 +551,9 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 
 	private _prompt(webContents: Electron.WebContents | null, origin: string, category: PermissionCategory): Promise<void> {
 		if (!webContents) {
+			consoleObservableLogger.debug(`>>> Entering _prompt(webContents=${webContents},origin=${origin},category=${category})`);
 			// No view to ask -- leave undecided (effective deny by default state).
+			consoleObservableLogger.debug(`<<< Exiting _prompt(webContents=${webContents},origin=${origin},category=${category})`);
 			return Promise.resolve();
 		}
 		// Fire synchronously: the owning view claims the request before fire()
@@ -517,6 +572,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 		this._pending.add(pending);
 
 		const timer = setTimeout(() => pending.deferred.complete(), PROMPT_TIMEOUT_MS);
+		consoleObservableLogger.debug(`_prompt(webContents=${webContents},origin=${origin},category=${category}): timer → ${timer}`);
 		return pending.deferred.p.finally(() => {
 			clearTimeout(timer);
 			this._pending.delete(pending);
@@ -526,6 +582,7 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	/** Resolve any pending request whose (origin, category) now has a decision. */
 	private _resolvePending(): void {
 		if (this._pending.size === 0) {
+			consoleObservableLogger.debug('>>> Entering _resolvePending()');
 			return;
 		}
 		for (const pending of [...this._pending]) {
@@ -538,31 +595,40 @@ export class BrowserSessionPermissions extends Disposable implements IBrowserSes
 	private _load(): void {
 		const storage = this._storage;
 		const key = this.storageKeys.permissions;
+		consoleObservableLogger.warn(`_load(): key → ${key}`);
+		consoleObservableLogger.debug('>>> Entering _load()');
 		if (!storage || !key) {
 			return;
 		}
 		const snapshot = parseSnapshot<ISerializedBrowserPermissionsSnapshot>(storage.get(key, StorageScope.APPLICATION));
+		consoleObservableLogger.debug(`_load(): snapshot → ${snapshot}`);
 		// Hydration fires onDidChange; suppress flushes so we don't rewrite what we just read.
 		this._persistable = false;
 		try {
+			consoleObservableLogger.debug(`_load(): this._persistable → ${this._persistable}`);
 			this._permissionStore.hydrate(snapshot);
 		} finally {
 			this._persistable = true;
 		}
+		consoleObservableLogger.debug('<<< Exiting _load()');
 	}
 
 	private _flushNow(): void {
 		const storage = this._storage;
 		const key = this.storageKeys.permissions;
+		consoleObservableLogger.warn(`_flushNow(): key → ${key}`);
+		consoleObservableLogger.debug('>>> Entering _flushNow()');
 		if (!storage || !key) {
 			return;
 		}
 		const snapshot = this._permissionStore.serialize();
+		consoleObservableLogger.debug(`_flushNow(): snapshot → ${snapshot}`);
 		if (Object.keys(snapshot.origins).length === 0) {
 			storage.remove(key, StorageScope.APPLICATION);
 		} else {
 			storage.store(key, JSON.stringify(snapshot), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
+		consoleObservableLogger.debug('<<< Exiting _flushNow()');
 	}
 }
 
@@ -600,9 +666,12 @@ type PermissionRequestDetails =
  */
 function mediaKindsFromDetails(details: PermissionRequestDetails | Electron.PermissionCheckHandlerHandlerDetails | undefined): ('video' | 'audio')[] | undefined {
 	if (!details) {
+		consoleObservableLogger.debug(`>>> Entering mediaKindsFromDetails(details=${details})`);
+		consoleObservableLogger.debug(`<<< Exiting mediaKindsFromDetails(details=${details})`);
 		return undefined;
 	}
 	const kinds = new Set<'video' | 'audio'>();
+	consoleObservableLogger.debug(`mediaKindsFromDetails(details=${details}): kinds → ${kinds}`);
 	// eslint-disable-next-line local/code-no-in-operator
 	if ('mediaTypes' in details && details.mediaTypes) {
 		for (const kind of details.mediaTypes) {
@@ -618,12 +687,16 @@ function mediaKindsFromDetails(details: PermissionRequestDetails | Electron.Perm
 
 /** Format a USB/HID vendor:product pair as a `vvvv:pppp` hex string. */
 function vendorProductHex(vendorId: number | undefined, productId: number | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering vendorProductHex(vendorId=${vendorId},productId=${productId})`);
 	const hex = (value: number | undefined) => (value ?? 0).toString(16).padStart(4, '0');
+	consoleObservableLogger.debug(`<<< Exiting vendorProductHex(vendorId=${vendorId},productId=${productId})`);
 	return `${hex(vendorId)}:${hex(productId)}`;
 }
 
 function usbCandidate(device: Electron.USBDevice): IBrowserDeviceCandidate {
+	consoleObservableLogger.debug(`>>> Entering usbCandidate(device=${device})`);
 	const ids = vendorProductHex(device.vendorId, device.productId);
+	consoleObservableLogger.debug(`<<< Exiting usbCandidate(device=${device})`);
 	return {
 		deviceId: device.deviceId,
 		label: device.productName || device.manufacturerName || localize('browser.device.usb', "USB Device {0}", ids),
@@ -632,7 +705,9 @@ function usbCandidate(device: Electron.USBDevice): IBrowserDeviceCandidate {
 }
 
 function serialCandidate(port: Electron.SerialPort): IBrowserDeviceCandidate {
+	consoleObservableLogger.debug(`>>> Entering serialCandidate(port=${port})`);
 	const ids = port.vendorId && port.productId ? `${port.vendorId}:${port.productId}` : undefined;
+	consoleObservableLogger.debug(`<<< Exiting serialCandidate(port=${port})`);
 	return {
 		deviceId: port.portId,
 		label: `${port.portName} (${port.displayName})`,
@@ -641,7 +716,9 @@ function serialCandidate(port: Electron.SerialPort): IBrowserDeviceCandidate {
 }
 
 function hidCandidate(device: Electron.HIDDevice): IBrowserDeviceCandidate {
+	consoleObservableLogger.debug(`>>> Entering hidCandidate(device=${device})`);
 	const ids = vendorProductHex(device.vendorId, device.productId);
+	consoleObservableLogger.debug(`<<< Exiting hidCandidate(device=${device})`);
 	return {
 		deviceId: device.deviceId,
 		label: device.name || localize('browser.device.hid', "HID Device {0}", ids),
@@ -650,6 +727,8 @@ function hidCandidate(device: Electron.HIDDevice): IBrowserDeviceCandidate {
 }
 
 function bluetoothCandidate(device: Electron.BluetoothDevice): IBrowserDeviceCandidate {
+	consoleObservableLogger.debug(`>>> Entering bluetoothCandidate(device=${device})`);
+	consoleObservableLogger.debug(`<<< Exiting bluetoothCandidate(device=${device})`);
 	return {
 		deviceId: device.deviceId,
 		label: device.deviceName || device.deviceId,

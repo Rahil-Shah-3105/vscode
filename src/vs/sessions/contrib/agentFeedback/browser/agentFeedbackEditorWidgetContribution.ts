@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -91,6 +92,7 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 	private _resolveSession(): void {
 		const model = this._editor.getModel();
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering _resolveSession()');
 			this._sessionResource = undefined;
 			return;
 		}
@@ -103,10 +105,13 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 		this._clearWidgets();
 
 		if (!this._sessionResource) {
+			consoleObservableLogger.debug(`>>> Entering _rebuildWidgets(prReviewState=${prReviewState})`);
+			consoleObservableLogger.debug(`<<< Exiting _rebuildWidgets(prReviewState=${prReviewState})`);
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_rebuildWidgets(prReviewState=${prReviewState}): model → ${model}`);
 		if (!model) {
 			return;
 		}
@@ -118,11 +123,13 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 			this._agentFeedbackService.getVisibleResolvedFeedbackIds(this._sessionResource),
 		);
 		const fileComments = this._getCommentsForModel(model.uri, comments);
+		consoleObservableLogger.debug(`_rebuildWidgets(prReviewState=${prReviewState}): fileComments → ${fileComments}`);
 		if (fileComments.length === 0) {
 			return;
 		}
 
 		const groups = groupNearbySessionEditorComments(fileComments, 5);
+		consoleObservableLogger.debug(`_rebuildWidgets(prReviewState=${prReviewState}): groups → ${groups}`);
 
 		// Create widgets in reverse file order so that widgets further up in the
 		// file are added to the DOM last and therefore render on top of widgets
@@ -130,6 +137,7 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 		for (let i = groups.length - 1; i >= 0; i--) {
 			const group = groups[i];
 			const widget = this._instantiationService.createInstance(AgentFeedbackEditorWidget, this._editor, group, this._sessionResource, this._composerDraftState);
+			consoleObservableLogger.debug(`_rebuildWidgets(prReviewState=${prReviewState}): widget → ${widget}`);
 			this._widgets.push(widget);
 
 			// Ensure only one widget is expanded per file at a time: when a
@@ -155,9 +163,12 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 	 */
 	private _pruneOrphanedComposerDrafts(): void {
 		if (this._composerDraftState.drafts.size === 0 && this._composerDraftState.focusedCommentId === undefined) {
+			consoleObservableLogger.debug('>>> Entering _pruneOrphanedComposerDrafts()');
+			consoleObservableLogger.debug('<<< Exiting _pruneOrphanedComposerDrafts()');
 			return;
 		}
 		const knownCommentIds = new Set<string>();
+		consoleObservableLogger.debug(`_pruneOrphanedComposerDrafts(): knownCommentIds → ${knownCommentIds}`);
 		for (const widget of this._widgets) {
 			for (const commentId of widget.getCommentIds()) {
 				knownCommentIds.add(commentId);
@@ -175,7 +186,10 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 
 	private _getCommentsForModel(resourceUri: URI, comments: readonly ISessionEditorComment[]): readonly ISessionEditorComment[] {
 		const change = this._getSessionChangeForResource(resourceUri);
+		consoleObservableLogger.debug(`_getCommentsForModel(resourceUri=${resourceUri},comments=${comments}): change → ${change}`);
 		if (!change) {
+			consoleObservableLogger.debug(`>>> Entering _getCommentsForModel(resourceUri=${resourceUri},comments=${comments})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCommentsForModel(resourceUri=${resourceUri},comments=${comments})`);
 			return comments.filter(comment => isEqual(comment.resourceUri, resourceUri));
 		}
 
@@ -188,11 +202,14 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 
 	private _getSessionChangeForResource(resourceUri: URI): ISessionFileChange | undefined {
 		if (!this._sessionResource) {
+			consoleObservableLogger.debug(`>>> Entering _getSessionChangeForResource(resourceUri=${resourceUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSessionChangeForResource(resourceUri=${resourceUri})`);
 			return undefined;
 		}
 
 		const changes = this._sessionsManagementService.getSession(this._sessionResource)?.changes.get();
 		if (!changes) {
+		consoleObservableLogger.debug(`_getSessionChangeForResource(resourceUri=${resourceUri}): changes → ${changes}`);
 			return undefined;
 		}
 
@@ -201,6 +218,7 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 
 	private _changeMatchesFsPath(change: ISessionFileChange, resourceUri: URI): boolean {
 		if (isIChatSessionFileChange2(change)) {
+			consoleObservableLogger.debug(`>>> Entering _changeMatchesFsPath(change=${change},resourceUri=${resourceUri})`);
 			return change.uri.fsPath === resourceUri.fsPath
 				|| change.modifiedUri?.fsPath === resourceUri.fsPath
 				|| change.originalUri?.fsPath === resourceUri.fsPath;
@@ -212,6 +230,8 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 
 	private _isCurrentOrModifiedResource(change: ISessionFileChange, resourceUri: URI): boolean {
 		if (isIChatSessionFileChange2(change)) {
+			consoleObservableLogger.debug(`>>> Entering _isCurrentOrModifiedResource(change=${change},resourceUri=${resourceUri})`);
+		consoleObservableLogger.debug(`<<< Exiting _isCurrentOrModifiedResource(change=${change},resourceUri=${resourceUri})`);
 			return isEqual(change.uri, resourceUri) || (change.modifiedUri ? isEqual(change.modifiedUri, resourceUri) : false);
 		}
 
@@ -220,10 +240,12 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 
 	private _handleNavigation(): void {
 		if (!this._sessionResource) {
+			consoleObservableLogger.debug('>>> Entering _handleNavigation()');
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_handleNavigation(): model → ${model}`);
 		if (!model) {
 			return;
 		}
@@ -235,6 +257,7 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 			this._agentFeedbackService.getVisibleResolvedFeedbackIds(this._sessionResource),
 		);
 		const bearing = this._agentFeedbackService.getNavigationBearing(this._sessionResource, comments);
+		consoleObservableLogger.debug(`_handleNavigation(): bearing → ${bearing}`);
 		if (bearing.activeIdx < 0) {
 			return;
 		}
@@ -267,6 +290,7 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 			activeFeedback.range.endLineNumber, 1
 		);
 		this._editor.revealRangeInCenterIfOutsideViewport(range, ScrollType.Smooth);
+		consoleObservableLogger.debug(`_handleNavigation(): range → ${range}`);
 	}
 
 	private _clearWidgets(): void {
@@ -275,6 +299,8 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 
 		this._widgetListeners.clear();
 		for (const widget of this._widgets) {
+			consoleObservableLogger.debug('>>> Entering _clearWidgets()');
+			consoleObservableLogger.debug('<<< Exiting _clearWidgets()');
 			widget.dispose();
 		}
 		this._widgets.length = 0;
@@ -284,14 +310,18 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 		// Always recompute — the previous value may be stale (e.g. the user clicked elsewhere after typing).
 		this._composerDraftState.focusedCommentId = undefined;
 		if (this._widgets.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _captureFocusedComposerCommentId()');
+			consoleObservableLogger.debug('<<< Exiting _captureFocusedComposerCommentId()');
 			return;
 		}
 		const activeElement = this._editor.getDomNode()?.ownerDocument.activeElement;
+		consoleObservableLogger.debug(`_captureFocusedComposerCommentId(): activeElement → ${activeElement}`);
 		if (!isHTMLElement(activeElement)) {
 			return;
 		}
 		for (const widget of this._widgets) {
 			const commentId = widget.findComposerCommentIdForElement(activeElement);
+			consoleObservableLogger.debug(`_captureFocusedComposerCommentId(): commentId → ${commentId}`);
 			if (commentId !== undefined) {
 				this._composerDraftState.focusedCommentId = commentId;
 				return;
@@ -300,8 +330,10 @@ export class AgentFeedbackEditorWidgetContribution extends Disposable implements
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._clearWidgets();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

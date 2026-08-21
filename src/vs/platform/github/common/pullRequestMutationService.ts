@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -189,9 +190,11 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	resolveThread(ref: PullRequestRef, threadId: string, signal: AbortSignal): Promise<void> {
 		return this._serialize(ref, 'resolveThread', async () => {
+		consoleObservableLogger.debug(`>>> Entering resolveThread(ref=${ref},threadId=${threadId},signal=${signal})`);
 			await this._resolveThread(ref, threadId, signal);
 			this._resources.invalidatePullRequest(ref, ['reviewThreads']);
 		});
+		consoleObservableLogger.debug(`<<< Exiting resolveThread(ref=${ref},threadId=${threadId},signal=${signal})`);
 	}
 
 	replyAndResolveThread(
@@ -216,6 +219,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	listWorkflowRuns(ref: PullRequestRef, headSha: string, signal: AbortSignal): Promise<readonly GitHubWorkflowRun[]> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering listWorkflowRuns(ref=${ref},headSha=${headSha},signal=${signal})`);
 			const values = await this._fetchRestArray(
 				ref,
 				credential,
@@ -229,6 +233,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	listWorkflowJobs(ref: PullRequestRef, runId: string, signal: AbortSignal): Promise<readonly GitHubWorkflowJob[]> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering listWorkflowJobs(ref=${ref},runId=${runId},signal=${signal})`);
 			const values = await this._fetchRestArray(
 				ref,
 				credential,
@@ -242,6 +247,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	listCheckAnnotations(ref: PullRequestRef, checkRunId: string, signal: AbortSignal): Promise<readonly GitHubCheckAnnotation[]> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering listCheckAnnotations(ref=${ref},checkRunId=${checkRunId},signal=${signal})`);
 			const values = await this._fetchRestArray(
 				ref,
 				credential,
@@ -254,6 +260,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	downloadWorkflowJobLog(ref: PullRequestRef, jobId: string, signal: AbortSignal): Promise<GitHubWorkflowLog> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering downloadWorkflowJobLog(ref=${ref},jobId=${jobId},signal=${signal})`);
 			const response = await this._transport.download(credential.account, credential.token, {
 				url: this._restUrl(ref, `actions/jobs/${encodeURIComponent(jobId)}/logs`),
 				maximumBytes: maximumWorkflowLogBytes,
@@ -323,6 +330,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	updateBranch(ref: PullRequestRef, options: PullRequestBranchUpdateOptions, signal: AbortSignal): Promise<void> {
 		return this._serialize(ref, 'updateBranch', async () => {
+		consoleObservableLogger.debug(`>>> Entering updateBranch(ref=${ref},options=${options},signal=${signal})`);
 			if (!options.expectedHeadSha) {
 				throw new Error('A branch update requires the expected head SHA');
 			}
@@ -336,10 +344,12 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 			});
 			this._resources.invalidatePullRequest(ref, ['core', 'checks', 'mergeability']);
 		});
+		consoleObservableLogger.debug(`<<< Exiting updateBranch(ref=${ref},options=${options},signal=${signal})`);
 	}
 
 	prepareMerge(ref: PullRequestRef, expectedHeadSha: string, signal: AbortSignal): Promise<PullRequestMergePreparation> {
 		return this._serialize(ref, 'prepareMerge', async () => {
+		consoleObservableLogger.debug(`>>> Entering prepareMerge(ref=${ref},expectedHeadSha=${expectedHeadSha},signal=${signal})`);
 			if (!expectedHeadSha) {
 				throw new Error('Merge preparation requires an expected head SHA');
 			}
@@ -367,6 +377,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 					throw signal.reason ?? new Error('Merge preparation was cancelled');
 				}
 				const snapshot = subscription.resource.snapshot.get();
+				consoleObservableLogger.debug(`prepareMerge(ref=${ref},expectedHeadSha=${expectedHeadSha},signal=${signal}): snapshot → ${snapshot}`);
 				validateMergeGateSnapshot(snapshot, expectedHeadSha);
 				const token = generateUuid();
 				const value: PullRequestMergePreparation = {
@@ -394,6 +405,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 				throw error;
 			} finally {
 				cancellation.dispose();
+				consoleObservableLogger.debug(`<<< Exiting prepareMerge(ref=${ref},expectedHeadSha=${expectedHeadSha},signal=${signal})`);
 			}
 		});
 	}
@@ -503,10 +515,12 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._clearPreparations();
 		this._mutationTails.clear();
 		this._unconfirmedReruns.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async _addComment(
@@ -596,18 +610,21 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	private _postComment(ref: PullRequestRef, body: string, signal: AbortSignal): Promise<PullRequestComment> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering _postComment(ref=${ref},body=${body},signal=${signal})`);
 			const response = await this._transport.rest<unknown>(credential.account, credential.token, {
 				method: 'POST',
 				url: this._restUrl(ref, `issues/${ref.number}/comments`),
 				body: { body },
 				priority: 'mutation',
 			}, combinedSignal);
+		consoleObservableLogger.debug(`<<< Exiting _postComment(ref=${ref},body=${body},signal=${signal})`);
 			return toComment(response.data);
 		});
 	}
 
 	private _postThreadReply(ref: PullRequestRef, threadId: string, body: string, signal: AbortSignal): Promise<PullRequestInlineComment> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering _postThreadReply(ref=${ref},threadId=${threadId},body=${body},signal=${signal})`);
 			const response = await this._transport.graphql<unknown>(
 				credential.account,
 				credential.token,
@@ -618,12 +635,14 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 				'mutation',
 			);
 			throwGraphQLErrors(response.errors);
+			consoleObservableLogger.debug(`_postThreadReply(ref=${ref},threadId=${threadId},body=${body},signal=${signal}): response → ${response}`);
 			return toGraphQLComment(objectAt(response.data, 'addPullRequestReviewThreadReply', 'comment'));
 		});
 	}
 
 	private _resolveThread(ref: PullRequestRef, threadId: string, signal: AbortSignal): Promise<void> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering _resolveThread(ref=${ref},threadId=${threadId},signal=${signal})`);
 			const response = await this._transport.graphql<unknown>(
 				credential.account,
 				credential.token,
@@ -634,8 +653,10 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 				'mutation',
 			);
 			throwGraphQLErrors(response.errors);
+			consoleObservableLogger.debug(`_resolveThread(ref=${ref},threadId=${threadId},signal=${signal}): response → ${response}`);
 			const thread = objectAt(response.data, 'resolveReviewThread', 'thread');
 			if (booleanProperty(thread, 'isResolved') !== true) {
+				consoleObservableLogger.debug(`<<< Exiting _resolveThread(ref=${ref},threadId=${threadId},signal=${signal})`);
 				throw new GitHubRequestError('GitHub did not confirm review-thread resolution', 'malformedResponse');
 			}
 		});
@@ -685,6 +706,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	private async _getWorkflowRun(ref: PullRequestRef, runId: string, signal: AbortSignal): Promise<GitHubWorkflowRun> {
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering _getWorkflowRun(ref=${ref},runId=${runId},signal=${signal})`);
 			const response = await this._transport.rest<unknown>(credential.account, credential.token, {
 				method: 'GET',
 				url: this._restUrl(ref, `actions/runs/${encodeURIComponent(runId)}`),
@@ -692,14 +714,17 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 				unconditional: true,
 				priority: 'mutationReconciliation',
 			}, combinedSignal);
+		consoleObservableLogger.debug(`<<< Exiting _getWorkflowRun(ref=${ref},runId=${runId},signal=${signal})`);
 			return toWorkflowRun(response.data);
 		});
 	}
 
 	private async _tryGetWorkflowRun(ref: PullRequestRef, runId: string, signal: AbortSignal): Promise<GitHubWorkflowRun | undefined> {
+		consoleObservableLogger.debug(`>>> Entering _tryGetWorkflowRun(ref=${ref},runId=${runId},signal=${signal})`);
 		try {
 			return await this._getWorkflowRun(ref, runId, signal);
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting _tryGetWorkflowRun(ref=${ref},runId=${runId},signal=${signal})`);
 			return undefined;
 		}
 	}
@@ -721,6 +746,7 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 				'mutation',
 			);
 			throwGraphQLErrors(response.errors);
+		consoleObservableLogger.debug(`<<< Exiting _enqueuePullRequest(ref=${ref},pullRequestId=${pullRequestId},expectedHeadOid=${expectedHeadOid},signal=${signal})`);
 			return requiredString(objectAt(response.data, 'enqueuePullRequest', 'mergeQueueEntry'), 'id');
 		});
 	}
@@ -773,6 +799,8 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 	private _takePreparation(preparation: PullRequestMergePreparation): IPreparationState {
 		const state = this._preparations.get(preparation.token);
 		if (!state || state.value !== preparation) {
+			consoleObservableLogger.debug(`>>> Entering _takePreparation(preparation=${preparation})`);
+			consoleObservableLogger.debug(`<<< Exiting _takePreparation(preparation=${preparation})`);
 			throw new GitHubRequestError('Merge preparation is invalid or has already been consumed', 'validation');
 		}
 		this._preparations.delete(preparation.token);
@@ -830,6 +858,8 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	private _handleCredentialInvalidation(event: GitHubCredentialInvalidation): void {
 		if (this._preparations.size > 0 || this._unconfirmedReruns.size > 0) {
+			consoleObservableLogger.debug(`>>> Entering _handleCredentialInvalidation(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleCredentialInvalidation(event=${event})`);
 			this._logService?.debug(`[PullRequestMutationService] Clearing mutation reconciliation state after credential invalidation (${event.reason})`);
 		}
 		for (const [token, preparation] of this._preparations) {
@@ -844,6 +874,8 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 
 	private _clearPreparations(): void {
 		for (const preparation of this._preparations.values()) {
+			consoleObservableLogger.debug('>>> Entering _clearPreparations()');
+			consoleObservableLogger.debug('<<< Exiting _clearPreparations()');
 			preparation.subscription.dispose();
 		}
 		this._preparations.clear();
@@ -851,6 +883,8 @@ export class PullRequestMutationService extends Disposable implements IPullReque
 	}
 
 	private _restUrl(ref: GitHubRepositoryRef, route: string): string {
+		consoleObservableLogger.debug(`>>> Entering _restUrl(ref=${ref},route=${route})`);
+		consoleObservableLogger.debug(`<<< Exiting _restUrl(ref=${ref},route=${route})`);
 		return `${this._endpoint.getApiBaseUri()}/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}/${route}`;
 	}
 }

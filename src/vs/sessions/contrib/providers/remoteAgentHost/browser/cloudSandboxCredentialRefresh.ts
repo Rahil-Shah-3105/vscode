@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,7 +71,10 @@ export interface ICloudSandboxCreds {
  */
 export function credentialRefreshDelayMs(expiresAt: string | undefined, now = Date.now()): number | undefined {
 	const expiryMs = expiresAt ? Date.parse(expiresAt) : NaN;
+	consoleObservableLogger.debug(`credentialRefreshDelayMs(expiresAt=${expiresAt},now=${now}): expiryMs → ${expiryMs}`);
 	if (Number.isNaN(expiryMs)) {
+		consoleObservableLogger.debug(`>>> Entering credentialRefreshDelayMs(expiresAt=${expiresAt},now=${now})`);
+		consoleObservableLogger.debug(`<<< Exiting credentialRefreshDelayMs(expiresAt=${expiresAt},now=${now})`);
 		return undefined;
 	}
 	const delay = expiryMs - now - CREDENTIAL_REFRESH_LEAD_MS;
@@ -122,16 +126,21 @@ export class CloudSandboxCredentialRefresher extends Disposable {
 			return;
 		}
 		this._arm(initialDelayMs);
+		consoleObservableLogger.debug(`constructor(_address=${_address},_request=${_request},_clientId=${_clientId},_creds=${_creds},_apiService=${_apiService},_telemetry=${_telemetry},_logService=${_logService}): initialDelayMs → ${initialDelayMs}`);
 	}
 
 	private _stop(reason: CloudSandboxRefreshStopReason, detail: string, error?: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering _stop(reason=${reason},detail=${detail},error=${error})`);
 		this._timer.clear();
 		this._telemetry.reportCredentialRefreshStopped(reason, this._unhealthyCycles, error);
 		this._logService.error(`${LOG_PREFIX} Stopped refreshing credentials for ${this._address}: ${detail}. The connection will drop when the current token expires.`);
+		consoleObservableLogger.debug(`<<< Exiting _stop(reason=${reason},detail=${detail},error=${error})`);
 	}
 
 	private _arm(delayMs: number): void {
 		if (this._cts.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering _arm(delayMs=${delayMs})`);
+			consoleObservableLogger.debug(`<<< Exiting _arm(delayMs=${delayMs})`);
 			return;
 		}
 		this._timer.value = disposableTimeout(() => void this._refresh(), Math.max(MIN_CREDENTIAL_REFRESH_DELAY_MS, delayMs));
@@ -140,7 +149,9 @@ export class CloudSandboxCredentialRefresher extends Disposable {
 	/** Re-arm after a cycle that produced no usable token, giving up once too many pile up. */
 	private _armUnhealthy(delayMs: number, reason: CloudSandboxRefreshStopReason, detail: string): void {
 		if (++this._unhealthyCycles >= MAX_CONSECUTIVE_CREDENTIAL_REFRESH_FAILURES) {
+			consoleObservableLogger.debug(`>>> Entering _armUnhealthy(delayMs=${delayMs},reason=${reason},detail=${detail})`);
 			this._stop(reason, `${detail} across ${this._unhealthyCycles} consecutive attempts`);
+			consoleObservableLogger.debug(`<<< Exiting _armUnhealthy(delayMs=${delayMs},reason=${reason},detail=${detail})`);
 			return;
 		}
 		this._arm(delayMs);
@@ -151,7 +162,9 @@ export class CloudSandboxCredentialRefresher extends Disposable {
 		try {
 			result = await this._apiService.reconnect(this._request, this._clientId, this._cts.token);
 		} catch (err) {
+			consoleObservableLogger.debug('>>> Entering _refresh()');
 			// Teardown cancels the in-flight request, which is a disposal rather than a refresh
+			consoleObservableLogger.error('Exception in _refresh():', (err as Error).message, err);
 			// failure: counting it would log a warning for an ordinary disconnect and could report
 			// the loop as having given up when it was simply torn down.
 			if (this._cts.token.isCancellationRequested || isCancellationError(err) || err instanceof CancellationError) {
@@ -187,6 +200,7 @@ export class CloudSandboxCredentialRefresher extends Disposable {
 
 		this._logService.trace(`${LOG_PREFIX} Refreshed Web PubSub credentials for ${this._address}`);
 		const delayMs = credentialRefreshDelayMs(result.token.expires_at);
+		consoleObservableLogger.debug(`_refresh(): delayMs → ${delayMs}`);
 		if (delayMs === undefined) {
 			// No basis for scheduling. Keep the connection alive on a conservative interval, but
 			// count the cycles so an endless stream of unschedulable tokens still terminates.

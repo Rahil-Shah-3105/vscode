@@ -12,24 +12,32 @@ import * as path from 'path';
 import { xhr, XHRResponse, getErrorStatusDescription, Headers } from 'request-light';
 
 import TelemetryReporter from '@vscode/extension-telemetry';
+import logger from "../utils/logger.js";
 import { JSONSchemaCache } from './schemaCache';
 
 let client: AsyncDisposable | undefined;
 
 // this method is called when vs code is activated
 export async function activate(context: ExtensionContext) {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	const clientPackageJSON = await getPackageInfo(context);
 	const telemetry = new TelemetryReporter(clientPackageJSON.aiKey);
+	logger.debug(`activate(context=${context}): clientPackageJSON → ${clientPackageJSON}`);
+	logger.debug(`activate(context=${context}): telemetry → ${telemetry}`);
 	context.subscriptions.push(telemetry);
 
 	const logOutputChannel = window.createOutputChannel(languageServerDescription, { log: true });
+	logger.debug(`activate(context=${context}): logOutputChannel → ${logOutputChannel}`);
 	context.subscriptions.push(logOutputChannel);
 
 	const serverMain = `./server/${clientPackageJSON.main.indexOf('/dist/') !== -1 ? 'dist' : 'out'}/node/jsonServerMain`;
+	logger.debug(`activate(context=${context}): serverMain → ${serverMain}`);
 	const serverModule = context.asAbsolutePath(serverMain);
+	logger.debug(`activate(context=${context}): serverModule → ${serverModule}`);
 
 	// The debug options for the server
 	const debugOptions = { execArgv: ['--nolazy', '--inspect=' + (6000 + Math.round(Math.random() * 999))] };
+	logger.debug(`activate(context=${context}): debugOptions → ${debugOptions}`);
 
 	// If the extension is launch in debug mode the debug server options are use
 	// Otherwise the run options are used
@@ -39,12 +47,15 @@ export async function activate(context: ExtensionContext) {
 	};
 
 	const newLanguageClient: LanguageClientConstructor = (id: string, name: string, clientOptions: LanguageClientOptions) => {
+		logger.debug(`>>> Entering newLanguageClient(id=${id},name=${name},clientOptions=${clientOptions})`);
+		logger.debug(`<<< Exiting newLanguageClient(id=${id},name=${name},clientOptions=${clientOptions})`);
 		return new LanguageClient(id, name, serverOptions, clientOptions);
 	};
 
 	const timer = {
 		setTimeout(callback: (...args: any[]) => void, ms: number, ...args: any[]): Disposable {
 			const handle = setTimeout(callback, ms, ...args);
+			logger.debug(`setTimeout(callback=${callback},ms=${ms},args=${args}): handle → ${handle}`);
 			return { dispose: () => clearTimeout(handle) };
 		}
 	};
@@ -53,14 +64,18 @@ export async function activate(context: ExtensionContext) {
 	process.env['VSCODE_L10N_BUNDLE_LOCATION'] = l10n.uri?.toString() ?? '';
 
 	const schemaRequests = await getSchemaRequestService(context, logOutputChannel);
+	logger.debug(`activate(context=${context}): schemaRequests → ${schemaRequests}`);
 
 	client = await startClient(context, newLanguageClient, { schemaRequests, telemetry, timer, logOutputChannel });
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 export async function deactivate(): Promise<any> {
 	if (client) {
+		logger.debug('>>> Entering deactivate()');
 		await client.dispose();
 		client = undefined;
+		logger.debug('<<< Exiting deactivate()');
 	}
 }
 
@@ -76,7 +91,9 @@ async function getPackageInfo(context: ExtensionContext): Promise<IPackageInfo> 
 	try {
 		return JSON.parse((await fs.readFile(location)).toString());
 	} catch (e) {
+		logger.debug(`>>> Entering getPackageInfo(context=${context})`);
 		console.log(`Problems reading ${location}: ${e}`);
+		logger.debug(`<<< Exiting getPackageInfo(context=${context})`);
 		return { name: '', version: '', aiKey: '', main: '' };
 	}
 }
@@ -89,6 +106,7 @@ async function getSchemaRequestService(context: ExtensionContext, log: LogOutput
 
 	let clearCache: (() => Promise<string[]>) | undefined;
 	if (globalStorage.scheme === 'file') {
+		logger.debug(`>>> Entering getSchemaRequestService(context=${context},log=${log})`);
 		const schemaCacheLocation = path.join(globalStorage.fsPath, 'json-schema-cache');
 		await fs.mkdir(schemaCacheLocation, { recursive: true });
 
@@ -98,6 +116,7 @@ async function getSchemaRequestService(context: ExtensionContext, log: LogOutput
 		clearCache = async () => {
 			const cachedSchemas = await schemaCache.clearCache();
 			log.trace(`[json schema cache] cache cleared. Previously cached schemas: ${cachedSchemas.join(', ')}`);
+		logger.debug(`<<< Exiting getSchemaRequestService(context=${context},log=${log})`);
 			return cachedSchemas;
 		};
 	}
@@ -152,6 +171,7 @@ async function getSchemaRequestService(context: ExtensionContext, log: LogOutput
 
 				throw status;
 			}
+		logger.debug(`<<< Exiting request(uri=${uri},etag=${etag})`);
 			throw error;
 		}
 	};

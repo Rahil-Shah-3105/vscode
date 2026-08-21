@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { CachedResponse } from '../../tsServer/cachedResponse';
 import type * as Proto from '../../tsServer/protocol/protocol';
 import * as typeConverters from '../../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../../typescriptService';
 import { escapeRegExp } from '../../utils/regexp';
 import { Disposable } from '../../utils/dispose';
@@ -42,6 +43,8 @@ export abstract class TypeScriptBaseCodeLensProvider extends Disposable implemen
 		private readonly cachedResponse: CachedResponse<Proto.NavTreeResponse>
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(client=${client},cachedResponse=${cachedResponse})`);
+		logger.debug(`<<< Exiting constructor(document=${document},file=${file},range=${range})`);
 	}
 
 	async provideCodeLenses(document: vscode.TextDocument, token: vscode.CancellationToken): Promise<ReferencesCodeLens[]> {
@@ -73,7 +76,10 @@ export abstract class TypeScriptBaseCodeLensProvider extends Disposable implemen
 		results: vscode.Range[]
 	): void {
 		const range = this.extractSymbol(document, item, parent);
+		logger.debug(`walkNavTree(document=${document},item=${item},parent=${parent},results=${results}): range → ${range}`);
 		if (range) {
+			logger.debug(`>>> Entering walkNavTree(document=${document},item=${item},parent=${parent},results=${results})`);
+			logger.debug(`<<< Exiting walkNavTree(document=${document},item=${item},parent=${parent},results=${results})`);
 			results.push(range);
 		}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as Proto from './protocol/protocol';
+const logger = new Logger();
 
 export enum RequestQueueingType {
 	/**
@@ -42,6 +43,7 @@ export class RequestQueue {
 
 	public enqueue(item: RequestItem): void {
 		if (item.queueingType === RequestQueueingType.Normal) {
+			logger.debug(`>>> Entering enqueue(item=${item})`);
 			let index = this.queue.length - 1;
 			while (index >= 0) {
 				if (this.queue[index].queueingType !== RequestQueueingType.LowPriority) {
@@ -49,6 +51,7 @@ export class RequestQueue {
 				}
 				--index;
 			}
+			logger.debug(`<<< Exiting enqueue(item=${item})`);
 			this.queue.splice(index + 1, 0, item);
 		} else {
 			// Only normal priority requests can be reordered. All other requests just go to the end.
@@ -57,6 +60,8 @@ export class RequestQueue {
 	}
 
 	public dequeue(): RequestItem | undefined {
+		logger.debug('>>> Entering dequeue()');
+		logger.debug('<<< Exiting dequeue()');
 		return this.queue.shift();
 	}
 
@@ -64,6 +69,8 @@ export class RequestQueue {
 		const result: string[] = [];
 		const end = skipLast ? this.queue.length - 1 : this.queue.length;
 		if (end <= 0) {
+			logger.debug(`>>> Entering getQueuedCommands(skipLast=${skipLast})`);
+			logger.debug(`<<< Exiting getQueuedCommands(skipLast=${skipLast})`);
 			return result;
 		}
 		for (let i = 0; i < end; i++) {
@@ -78,8 +85,10 @@ export class RequestQueue {
 
 	public tryDeletePendingRequest(seq: number): boolean {
 		for (let i = 0; i < this.queue.length; i++) {
+			logger.debug(`>>> Entering tryDeletePendingRequest(seq=${seq})`);
 			if (this.queue[i].request.seq === seq) {
 				this.queue.splice(i, 1);
+			logger.debug(`<<< Exiting tryDeletePendingRequest(seq=${seq})`);
 				return true;
 			}
 		}
@@ -87,6 +96,8 @@ export class RequestQueue {
 	}
 
 	public createRequest(command: string, args: unknown): Proto.Request {
+		logger.debug(`>>> Entering createRequest(command=${command},args=${args})`);
+		logger.debug(`<<< Exiting createRequest(command=${command},args=${args})`);
 		return {
 			seq: this.sequenceNumber++,
 			type: 'request',

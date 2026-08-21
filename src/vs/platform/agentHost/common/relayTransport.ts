@@ -10,6 +10,7 @@ import { AgentHostClientConnectionKind } from './agentHostTelemetry.js';
 import { AhpJsonlLogger, getAhpLogByteLength } from './ahpJsonlLogger.js';
 import type { AhpServerNotification, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse, ProtocolMessage } from './state/sessionProtocol.js';
 import type { IProtocolTransport } from './state/sessionTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * A message relayed from a remote agent host through a tunnel managed
@@ -83,8 +84,11 @@ export class RelayTransport extends Disposable implements IProtocolTransport {
 
 	send(message: ProtocolMessage | AhpServerNotification | JsonRpcNotification | JsonRpcResponse | JsonRpcRequest): void {
 		const text = JSON.stringify(message);
+		consoleObservableLogger.debug(`send(message=${message}): text → ${text}`);
 		this._ahpLogger?.log(message, 'c2s', getAhpLogByteLength(text));
 		this._channel.relaySend(this._connectionId, text).catch((err) => {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
+			consoleObservableLogger.error(`Exception in send(message=${message}): (no error binding)`);
 			this._logService.error(`${this._logPrefix} relaySend failed`, err);
 		});
 	}

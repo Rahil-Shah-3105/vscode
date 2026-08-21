@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,5 +13,6 @@ export function getAgentHostModeIcon(value: string | undefined): ThemeIcon | und
 		case 'autopilot': return Codicon.rocket;
 		case 'interactive': return Codicon.comment;
 		default: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting getAgentHostModeIcon(value=${value})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,12 +34,18 @@ Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEdit
 	PerfviewInput.Id,
 	class implements IEditorSerializer {
 		canSerialize(): boolean {
+			consoleObservableLogger.debug('>>> Entering canSerialize()');
+			consoleObservableLogger.debug('<<< Exiting canSerialize()');
 			return true;
 		}
 		serialize(): string {
+			consoleObservableLogger.debug('>>> Entering serialize()');
+			consoleObservableLogger.debug('<<< Exiting serialize()');
 			return '';
 		}
 		deserialize(instantiationService: IInstantiationService): PerfviewInput {
+			consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 			return instantiationService.createInstance(PerfviewInput);
 		}
 	}
@@ -54,11 +61,15 @@ registerAction2(class extends Action2 {
 			category: Categories.Developer,
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
 		const contrib = PerfviewContrib.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug('<<< Exiting run()');
 		return editorService.openEditor(contrib.getEditorInput(), { pinned: true });
 	}
 });
@@ -85,6 +96,7 @@ registerAction2(class PrintServiceCycles extends Action2 {
 				console.warn(`YEAH, no more cycles`);
 			}
 		}
+		consoleObservableLogger.debug('>>> Entering run()');
 	}
 });
 
@@ -168,8 +180,10 @@ Registry.as<IConfigurationRegistry>(ConfigExt.Configuration).registerConfigurati
 class DisposableTracking {
 	static readonly Id = 'perf.disposableTracking';
 	constructor(@IEnvironmentService envService: IEnvironmentService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IEnvironmentService=${IEnvironmentService})`);
 		if (!envService.isBuilt && !envService.extensionTestsLocationURI && !env['VSCODE_DEV_DISABLE_DISPOSABLE_TRACKING']) {
 			setDisposableTracker(new GCBasedDisposableTracker());
+			consoleObservableLogger.debug(`<<< Exiting constructor(IEnvironmentService=${IEnvironmentService})`);
 		}
 	}
 }

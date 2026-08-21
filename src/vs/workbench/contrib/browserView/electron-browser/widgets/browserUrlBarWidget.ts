@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -138,6 +139,8 @@ export class BrowserUrlBarWidget extends Disposable {
 		this._updateReadonly();
 		const isEditing = !!this._picker.value || this._urlDisplay.ownerDocument.activeElement === this._urlDisplay;
 		if (!isEditing) {
+			consoleObservableLogger.debug('>>> Entering refreshUrl()');
+			consoleObservableLogger.debug('<<< Exiting refreshUrl()');
 			this._renderUrl();
 		}
 		// Keep the placeholder in sync with host state (e.g. search enablement).
@@ -146,6 +149,8 @@ export class BrowserUrlBarWidget extends Disposable {
 		if (picker && !this._pickerEdited) {
 			this._isSettingPickerValue = true;
 			try {
+				consoleObservableLogger.debug(`refreshUrl(): this._isSettingPickerValue → ${this._isSettingPickerValue}`);
+				consoleObservableLogger.debug(`refreshUrl(): picker.value → ${picker.value}`);
 				picker.value = this._canonicalUrl;
 			} finally {
 				this._isSettingPickerValue = false;
@@ -161,7 +166,9 @@ export class BrowserUrlBarWidget extends Disposable {
 	previewUrl(url: string): void {
 		const isEditing = !!this._picker.value || this._urlDisplay.ownerDocument.activeElement === this._urlDisplay;
 		if (!isEditing) {
+			consoleObservableLogger.debug(`>>> Entering previewUrl(url=${url})`);
 			this._renderUrl(url);
+			consoleObservableLogger.debug(`<<< Exiting previewUrl(url=${url})`);
 		}
 	}
 
@@ -171,9 +178,11 @@ export class BrowserUrlBarWidget extends Disposable {
 	 * to edit the URL yet.
 	 */
 	focusUrlInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusUrlInput()');
 		this._suppressFocusOpen = true;
 		this._urlDisplay.focus();
 		this._selectAll();
+		consoleObservableLogger.debug(`focusUrlInput(): this._suppressFocusOpen → ${this._suppressFocusOpen}`);
 	}
 
 	/**
@@ -182,21 +191,26 @@ export class BrowserUrlBarWidget extends Disposable {
 	 */
 	openUrlPicker(): void {
 		if (this._host.isReadonly) {
+			consoleObservableLogger.debug('>>> Entering openUrlPicker()');
 			this.focusUrlInput();
+			consoleObservableLogger.debug('<<< Exiting openUrlPicker()');
 			return;
 		}
 		this._openPicker();
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._renderUrl();
 		this._picker.value?.hide();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	mountContributions(contributions: readonly BrowserEditorContribution[]): void {
 		const preUrl: IBrowserEditorWidget[] = [];
 		const postUrl: IBrowserEditorWidget[] = [];
 		for (const contribution of contributions) {
+			consoleObservableLogger.debug(`>>> Entering mountContributions(contributions=${contributions})`);
 			for (const widget of contribution.widgets) {
 				if (widget.location === BrowserWidgetLocation.PreUrl) {
 					preUrl.push(widget);
@@ -209,6 +223,7 @@ export class BrowserUrlBarWidget extends Disposable {
 				this._register(renderer.onDidChange(() => this._renderUrl()));
 			}
 			this._suggestionProviders.push(...contribution.urlSuggestionProviders);
+			consoleObservableLogger.debug(`<<< Exiting mountContributions(contributions=${contributions})`);
 			this._pickerActionProviders.push(...contribution.urlPickerActionProviders);
 		}
 		for (const widget of preUrl.sort((a, b) => a.order - b.order)) {
@@ -239,6 +254,8 @@ export class BrowserUrlBarWidget extends Disposable {
 		//   - Already-focused clicks keep editing in the display (no picker auto-open).
 		//   - Typing into the display promotes the edit into the picker via `input`.
 		let pendingMouseFocus = false;
+		consoleObservableLogger.debug(`_registerDisplayListeners(): pendingMouseFocus → ${pendingMouseFocus}`);
+		consoleObservableLogger.debug('>>> Entering _registerDisplayListeners()');
 		this._register(addDisposableListener(this._urlDisplay, EventType.POINTER_DOWN, () => {
 			if (this._urlDisplay.ownerDocument.activeElement !== this._urlDisplay) {
 				pendingMouseFocus = true;
@@ -248,6 +265,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			if (this._suppressFocusOpen) {
 				this._suppressFocusOpen = false;
 				pendingMouseFocus = false;
+				consoleObservableLogger.debug(`_registerDisplayListeners(): this._suppressFocusOpen → ${this._suppressFocusOpen}`);
 				return;
 			}
 			if (this._host.isReadonly) {
@@ -271,6 +289,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			// Clear any text selection within the display so it doesn't stay
 			// highlighted after focus moves away (e.g. into the browser).
 			const sel = this._urlDisplay.ownerDocument.getSelection();
+			consoleObservableLogger.debug(`_registerDisplayListeners(): sel → ${sel}`);
 			if (sel && sel.anchorNode && this._urlDisplay.contains(sel.anchorNode)) {
 				sel.removeAllRanges();
 			}
@@ -287,6 +306,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			// User left the URL bar without navigating; discard any in-progress
 			// edit and snap back to the canonical URL.
 			if ((this._urlDisplay.textContent ?? '') !== this._canonicalUrl) {
+				consoleObservableLogger.debug(`_registerDisplayListeners(): this._suppressBlurRevert → ${this._suppressBlurRevert}`);
 				this._renderUrl();
 			}
 		}));
@@ -298,6 +318,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			}
 			// Preserve drag-selection so users can copy parts of the URL.
 			const selection = this._urlDisplay.ownerDocument.getSelection();
+			consoleObservableLogger.debug(`_registerDisplayListeners(): selection → ${selection}`);
 			if (selection && !selection.isCollapsed && selection.anchorNode && this._urlDisplay.contains(selection.anchorNode)) {
 				return;
 			}
@@ -310,6 +331,7 @@ export class BrowserUrlBarWidget extends Disposable {
 
 		this._register(addDisposableListener(this._urlDisplay, EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`_registerDisplayListeners(): event → ${event}`);
 			if (event.keyCode === KeyCode.Enter) {
 				// Prevent contenteditable from inserting a newline.
 				e.preventDefault();
@@ -349,21 +371,27 @@ export class BrowserUrlBarWidget extends Disposable {
 				return;
 			}
 			const value = this._urlDisplay.textContent ?? '';
+			consoleObservableLogger.debug(`_registerDisplayListeners(): value → ${value}`);
 			const caret = this._getCaretOffset();
 			this._openPicker({ value, selection: [caret, caret], edited: true });
+			consoleObservableLogger.debug(`_registerDisplayListeners(): caret → ${caret}`);
 		}));
 	}
 
 	private _selectAll(): void {
 		const doc = this._urlDisplay.ownerDocument;
 		const sel = doc.getSelection();
+		consoleObservableLogger.debug(`_selectAll(): sel → ${sel}`);
+		consoleObservableLogger.debug('>>> Entering _selectAll()');
 		if (!sel) {
 			return;
 		}
 		const range = doc.createRange();
+		consoleObservableLogger.debug(`_selectAll(): range → ${range}`);
 		range.selectNodeContents(this._urlDisplay);
 		sel.removeAllRanges();
 		sel.addRange(range);
+		consoleObservableLogger.debug('<<< Exiting _selectAll()');
 	}
 
 	private _updateReadonly(): void {
@@ -377,7 +405,9 @@ export class BrowserUrlBarWidget extends Disposable {
 				: localize('browser.address', "Address")
 		);
 		if (readonly) {
+			consoleObservableLogger.debug('>>> Entering _updateReadonly()');
 			this._picker.value?.hide();
+			consoleObservableLogger.debug('<<< Exiting _updateReadonly()');
 		}
 	}
 
@@ -385,17 +415,23 @@ export class BrowserUrlBarWidget extends Disposable {
 	private _getCaretOffset(): number {
 		const doc = this._urlDisplay.ownerDocument;
 		const sel = doc.getSelection();
+		consoleObservableLogger.debug(`_getCaretOffset(): sel → ${sel}`);
+		consoleObservableLogger.debug('>>> Entering _getCaretOffset()');
 		const total = this._urlDisplay.textContent?.length ?? 0;
+		consoleObservableLogger.debug(`_getCaretOffset(): total → ${total}`);
 		if (!sel || sel.rangeCount === 0) {
 			return total;
 		}
 		const range = sel.getRangeAt(0);
+		consoleObservableLogger.debug(`_getCaretOffset(): range → ${range}`);
 		if (!this._urlDisplay.contains(range.startContainer)) {
 			return total;
 		}
 		const pre = doc.createRange();
+		consoleObservableLogger.debug(`_getCaretOffset(): pre → ${pre}`);
 		pre.selectNodeContents(this._urlDisplay);
 		pre.setEnd(range.startContainer, range.startOffset);
+		consoleObservableLogger.debug('<<< Exiting _getCaretOffset()');
 		return pre.toString().length;
 	}
 
@@ -403,14 +439,22 @@ export class BrowserUrlBarWidget extends Disposable {
 	private _setSelection(start: number, end: number, direction: 'forward' | 'backward' = 'forward'): void {
 		const doc = this._urlDisplay.ownerDocument;
 		const sel = doc.getSelection();
+		consoleObservableLogger.debug(`_setSelection(start=${start},end=${end},direction=${direction}): sel → ${sel}`);
 		if (!sel) {
+			consoleObservableLogger.debug(`>>> Entering _setSelection(start=${start},end=${end},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting _setSelection(start=${start},end=${end},direction=${direction})`);
 			return;
 		}
 		const total = this._urlDisplay.textContent?.length ?? 0;
+		consoleObservableLogger.debug(`_setSelection(start=${start},end=${end},direction=${direction}): total → ${total}`);
 		const s = Math.max(0, Math.min(start, total));
+		consoleObservableLogger.debug(`_setSelection(start=${start},end=${end},direction=${direction}): s → ${s}`);
 		const e = Math.max(0, Math.min(end, total));
+		consoleObservableLogger.debug(`_setSelection(start=${start},end=${end},direction=${direction}): e → ${e}`);
 		const startPos = this._offsetToPosition(s);
+		consoleObservableLogger.debug(`_setSelection(start=${start},end=${end},direction=${direction}): startPos → ${startPos}`);
 		const endPos = this._offsetToPosition(e);
+		consoleObservableLogger.debug(`_setSelection(start=${start},end=${end},direction=${direction}): endPos → ${endPos}`);
 		if (direction === 'backward') {
 			sel.setBaseAndExtent(endPos.node, endPos.offset, startPos.node, startPos.offset);
 		} else {
@@ -421,16 +465,20 @@ export class BrowserUrlBarWidget extends Disposable {
 	/** Walks the display's text nodes to map a character offset to a (node, offset) DOM position. */
 	private _offsetToPosition(offset: number): { node: Node; offset: number } {
 		const walker = this._urlDisplay.ownerDocument.createTreeWalker(this._urlDisplay, NodeFilter.SHOW_TEXT);
+		consoleObservableLogger.debug(`_offsetToPosition(offset=${offset}): walker → ${walker}`);
 		let remaining = offset;
 		let lastNode: Text | null = null;
 		for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+			consoleObservableLogger.debug(`>>> Entering _offsetToPosition(offset=${offset})`);
 			lastNode = node;
 			if (remaining <= node.data.length) {
 				return { node, offset: remaining };
 			}
+			consoleObservableLogger.debug(`<<< Exiting _offsetToPosition(offset=${offset})`);
 			remaining -= node.data.length;
 		}
 		if (lastNode) {
+			consoleObservableLogger.debug(`_offsetToPosition(offset=${offset}): node → ${node}`);
 			return { node: lastNode, offset: lastNode.data.length };
 		}
 		return { node: this._urlDisplay, offset: 0 };
@@ -449,8 +497,10 @@ export class BrowserUrlBarWidget extends Disposable {
 		this._urlDisplay.textContent = '';
 
 		for (const renderer of this._urlRenderers) {
+			consoleObservableLogger.debug(`>>> Entering _renderUrl(override=${override})`);
 			if (renderer.render(url, this._urlDisplay)) {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _renderUrl(override=${override})`);
 			}
 		}
 
@@ -470,6 +520,7 @@ export class BrowserUrlBarWidget extends Disposable {
 		const items: (IUrlPickerItem | IQuickPickSeparator)[] = [];
 		const trimmed = value.trim();
 		if (trimmed) {
+			consoleObservableLogger.debug(`>>> Entering _buildSuggestionItems(value=${value})`);
 			const primaryItems = this._host.getPrimaryActions?.(trimmed) ?? [];
 			if (primaryItems.length > 0) {
 				items.push(...primaryItems);
@@ -494,10 +545,14 @@ export class BrowserUrlBarWidget extends Disposable {
 	private _navigateText(text: string): void {
 		const input = this._host.input;
 		const trimmed = text.trim();
+		consoleObservableLogger.debug(`_navigateText(text=${text}): trimmed → ${trimmed}`);
 		if (!trimmed || !input) {
+			consoleObservableLogger.debug(`>>> Entering _navigateText(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting _navigateText(text=${text})`);
 			return;
 		}
 		const primaryItems = this._host.getPrimaryActions?.(trimmed);
+		consoleObservableLogger.debug(`_navigateText(text=${text}): primaryItems → ${primaryItems}`);
 		const defaultItem = primaryItems?.[0];
 		if (defaultItem?.apply) {
 			void Promise.resolve(defaultItem.apply(input));
@@ -515,14 +570,17 @@ export class BrowserUrlBarWidget extends Disposable {
 			apply: s.apply,
 		};
 		if (s.iconPath) {
+			consoleObservableLogger.debug(`>>> Entering _toPickerItem(s=${s})`);
 			item.iconPath = s.iconPath;
 		} else if (s.icon) {
+			consoleObservableLogger.debug(`_toPickerItem(s=${s}): item.iconPath → ${item.iconPath}`);
 			item.iconClass = ThemeIcon.asClassName(s.icon);
 		}
 		if (s.actions && s.actions.length > 0) {
 			// Per-item buttons. We pass the action objects through directly
 			// so onDidTriggerItemButton hands them back to us as the IBrowserUrlSuggestionAction.
 			item.buttons = s.actions;
+			consoleObservableLogger.debug(`_toPickerItem(s=${s}): item.buttons → ${item.buttons}`);
 		}
 		return item;
 	}
@@ -536,6 +594,7 @@ export class BrowserUrlBarWidget extends Disposable {
 	 */
 	private _openPicker(initial?: { value: string; selection: [number, number]; edited: boolean }): void {
 		if (this._host.isReadonly) {
+			consoleObservableLogger.debug(`>>> Entering _openPicker(initial=${initial})`);
 			return;
 		}
 		if (this._picker.value) {
@@ -547,19 +606,28 @@ export class BrowserUrlBarWidget extends Disposable {
 		this._urlDisplay.style.visibility = 'hidden';
 
 		const picker = this._quickInputService.createQuickPick<IUrlPickerItem>({ useSeparators: true });
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker → ${picker}`);
 		picker.placeholder = this._placeholder;
 		picker.ignoreFocusOut = false;
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.placeholder → ${picker.placeholder}`);
 		// Preserve the order produced by _buildSuggestionItems (Go to first, then
 		// tabs in known-view order) so the "Go to" entry is always the picker's
 		// natural active item and tab entries are never auto-selected.
 		picker.sortByLabel = false;
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.ignoreFocusOut → ${picker.ignoreFocusOut}`);
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.sortByLabel → ${picker.sortByLabel}`);
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.matchOnDescription → ${picker.matchOnDescription}`);
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.anchor → ${picker.anchor}`);
 		picker.matchOnDescription = true;
 		picker.anchor = this.element;
 		picker.anchorPosition = 'overlay';
 		// Put a cap on the string length used for filtering to avoid performance issues.
 		picker.filterValue = (filter) => filter.substring(0, 1000);
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.anchorPosition → ${picker.anchorPosition}`);
 		if (initial !== undefined) {
 			picker.value = initial.value;
+			consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.value → ${picker.value}`);
+			consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.valueSelection → ${picker.valueSelection}`);
 			picker.valueSelection = initial.selection;
 		} else {
 			picker.value = this._canonicalUrl;
@@ -567,6 +635,8 @@ export class BrowserUrlBarWidget extends Disposable {
 		}
 		this._pickerEdited = initial?.edited ?? false;
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): disposables → ${disposables}`);
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): this._pickerEdited → ${this._pickerEdited}`);
 
 		// Each provider keeps its own cached suggestions + cancellation so a
 		// single provider's onDidChange (or a per-provider re-fetch) updates
@@ -578,6 +648,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			cts: MutableDisposable<CancellationTokenSource>;
 		};
 		const providerStates = new Map<IBrowserUrlSuggestionProvider, ProviderState>();
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): providerStates → ${providerStates}`);
 		// Register the cancellation hook before the per-provider MutableDisposables
 		// so it runs first on picker close. `CancellationTokenSource.dispose()`
 		// only releases internal state — it does NOT cancel — so without this,
@@ -595,6 +666,7 @@ export class BrowserUrlBarWidget extends Disposable {
 		}
 
 		let currentValue = picker.value;
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): currentValue → ${currentValue}`);
 
 		// Rebuild `picker.items` from the synchronous "Go to" entry plus each
 		// provider's current cached suggestions, in provider sort order.
@@ -612,8 +684,10 @@ export class BrowserUrlBarWidget extends Disposable {
 		// pick's implicit first-row selection, which can otherwise land on a
 		// suggestion as asynchronous results stream in.
 		const render = (preserveSelection: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering render(preserveSelection=${preserveSelection})`);
 			const previousActiveId = preserveSelection ? picker.activeItems[0]?.id : undefined;
 			const defaultItems = this._buildSuggestionItems(currentValue);
+			consoleObservableLogger.debug(`render(preserveSelection=${preserveSelection}): defaultItems → ${defaultItems}`);
 			const items: (IUrlPickerItem | IQuickPickSeparator)[] = [...defaultItems];
 			for (const provider of this._suggestionProviders) {
 				const state = providerStates.get(provider);
@@ -636,6 +710,7 @@ export class BrowserUrlBarWidget extends Disposable {
 				}
 			}
 			picker.items = items;
+			consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.items → ${picker.items}`);
 
 			// Only the synchronous items from `_buildSuggestionItems` (e.g. the
 			// "Go to" entry) are eligible for default focus; provider suggestions
@@ -643,18 +718,23 @@ export class BrowserUrlBarWidget extends Disposable {
 			// refresh; otherwise (typing, or the prior item disappeared) fall back
 			// to the first default item, or to nothing when there are none.
 			const defaultActive = defaultItems.find((i): i is IUrlPickerItem => i.type !== 'separator');
+			consoleObservableLogger.debug(`render(preserveSelection=${preserveSelection}): defaultActive → ${defaultActive}`);
 			const restored = previousActiveId !== undefined
 				? items.find((i): i is IUrlPickerItem => i.type !== 'separator' && i.id === previousActiveId)
 				: undefined;
 			const active = restored ?? defaultActive;
 			if (picker.activeItems[0] !== active || picker.activeItems.length !== (active ? 1 : 0)) {
 				picker.activeItems = active ? [active] : [];
+				consoleObservableLogger.debug(`<<< Exiting render(preserveSelection=${preserveSelection})`);
 			}
 		};
 
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.activeItems → ${picker.activeItems}`);
 		const renderScheduler = disposables.add(new AnimationFrameScheduler(this.element, () => render(true)));
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): renderScheduler → ${renderScheduler}`);
 
 		const refreshProvider = (provider: IBrowserUrlSuggestionProvider) => {
+			consoleObservableLogger.debug(`>>> Entering refreshProvider(provider=${provider})`);
 			const state = providerStates.get(provider);
 			const input = this._host.input;
 			if (!state || !input) {
@@ -662,6 +742,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			}
 			state.cts.value?.cancel();
 			const cts = new CancellationTokenSource();
+			consoleObservableLogger.debug(`refreshProvider(provider=${provider}): cts → ${cts}`);
 			state.cts.value = cts;
 			void provider.getSuggestions({ text: currentValue, input }, cts.token).then(
 				results => {
@@ -673,11 +754,14 @@ export class BrowserUrlBarWidget extends Disposable {
 				},
 				() => { /* keep prior cached suggestions on error */ }
 			);
+			consoleObservableLogger.debug(`_openPicker(initial=${initial}): state.suggestions → ${state.suggestions}`);
 		};
 
 		const refreshAllProviders = () => {
+			consoleObservableLogger.debug('>>> Entering refreshAllProviders()');
 			for (const provider of this._suggestionProviders) {
 				refreshProvider(provider);
+				consoleObservableLogger.debug('<<< Exiting refreshAllProviders()');
 			}
 		};
 
@@ -723,9 +807,11 @@ export class BrowserUrlBarWidget extends Disposable {
 		// Re-build buttons whenever any provider reports a state change so
 		// dynamic actions (toggles, conditional buttons) stay in sync.
 		const refreshButtons = () => {
+			consoleObservableLogger.debug('>>> Entering refreshButtons()');
 			const input = this._host.input;
 			if (!input) {
 				picker.buttons = [];
+				consoleObservableLogger.debug(`_openPicker(initial=${initial}): picker.buttons → ${picker.buttons}`);
 				return;
 			}
 			const buttons: IBrowserUrlPickerAction[] = [];
@@ -733,6 +819,7 @@ export class BrowserUrlBarWidget extends Disposable {
 				buttons.push(...provider.getActions(input));
 			}
 			picker.buttons = buttons;
+			consoleObservableLogger.debug('<<< Exiting refreshButtons()');
 		};
 		refreshButtons();
 		for (const provider of this._pickerActionProviders) {
@@ -746,6 +833,7 @@ export class BrowserUrlBarWidget extends Disposable {
 		// "let the canonical URL stand" (action ran — either a navigation
 		// preemptively rendered the destination, or a button mutated state).
 		let actionTaken = false;
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): actionTaken → ${actionTaken}`);
 		disposables.add(picker.onDidTriggerButton(button => {
 			actionTaken = true;
 			const action = button as IBrowserUrlPickerAction;
@@ -799,6 +887,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			const replaced = this._quickInputService.currentQuickInput !== undefined
 				&& this._quickInputService.currentQuickInput !== picker;
 			const refocusDisplay = !actionTaken && reason !== QuickInputHideReason.Blur && !replaced;
+			consoleObservableLogger.debug(`_openPicker(initial=${initial}): replaced → ${replaced}`);
 
 			if (refocusDisplay) {
 				// Preserve the in-progress edit + caret/selection so the
@@ -824,6 +913,7 @@ export class BrowserUrlBarWidget extends Disposable {
 			this._picker.clear();
 		}));
 		disposables.add(picker);
+		consoleObservableLogger.debug(`_openPicker(initial=${initial}): this._isSettingPickerValue → ${this._isSettingPickerValue}`);
 
 		this._picker.value = picker;
 		picker.show();

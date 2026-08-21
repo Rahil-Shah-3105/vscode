@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,12 +67,16 @@ interface ICompletionRangeResult {
 
 function computeRange(model: ITextModel, position: Position, reg: RegExp): ICompletionRangeResult | undefined {
 	const varWord = getWordAtText(position.column, reg, model.getLineContent(position.lineNumber), 0);
+	consoleObservableLogger.debug(`computeRange(model=${model},position=${position},reg=${reg}): varWord → ${varWord}`);
 	if (!varWord && model.getWordUntilPosition(position).word) {
+		consoleObservableLogger.debug(`>>> Entering computeRange(model=${model},position=${position},reg=${reg})`);
+		consoleObservableLogger.debug(`<<< Exiting computeRange(model=${model},position=${position},reg=${reg})`);
 		return;
 	}
 
 	if (!varWord && position.column > 1) {
 		const textBefore = model.getValueInRange(new Range(position.lineNumber, position.column - 1, position.lineNumber, position.column));
+		consoleObservableLogger.debug(`computeRange(model=${model},position=${position},reg=${reg}): textBefore → ${textBefore}`);
 		if (textBefore !== ' ') {
 			return;
 		}
@@ -80,6 +85,7 @@ function computeRange(model: ITextModel, position: Position, reg: RegExp): IComp
 	// Reject if there's a normal word right before our variable word
 	if (varWord) {
 		const wordBefore = model.getWordUntilPosition({ lineNumber: position.lineNumber, column: varWord.startColumn });
+		consoleObservableLogger.debug(`computeRange(model=${model},position=${position},reg=${reg}): wordBefore → ${wordBefore}`);
 		if (wordBefore.word) {
 			return;
 		}
@@ -135,6 +141,8 @@ export class VariableCompletionHandler extends Disposable {
 
 	private _registerFileCompletions(): void {
 		const uri = this._editor.getModel()?.uri;
+		consoleObservableLogger.debug(`_registerFileCompletions(): uri → ${uri}`);
+		consoleObservableLogger.debug('>>> Entering _registerFileCompletions()');
 		if (!uri) {
 			return;
 		}
@@ -151,11 +159,13 @@ export class VariableCompletionHandler extends Disposable {
 				}
 
 				const workspaceUri = this._getWorkspaceUri();
+				consoleObservableLogger.debug(`_registerFileCompletions(): workspaceUri → ${workspaceUri}`);
 				if (!workspaceUri) {
 					return null;
 				}
 
 				const range = computeRange(model, position, VariableCompletionHandler._wordPattern);
+				consoleObservableLogger.debug(`_registerFileCompletions(): range → ${range}`);
 				if (!range) {
 					return null;
 				}
@@ -165,11 +175,13 @@ export class VariableCompletionHandler extends Disposable {
 				return result;
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting _registerFileCompletions()');
 	}
 
 	private async _addFileAndFolderEntries(workspaceUri: URI, result: CompletionList, info: ICompletionRangeResult, token: CancellationToken): Promise<void> {
 		const makeItem = (resource: URI, kind: FileKind, description?: string, boostPriority?: boolean): CompletionItem => {
 			const nameLabel = this.labelService.getUriBasenameLabel(resource);
+			consoleObservableLogger.debug(`>>> Entering makeItem(resource=${resource},kind=${kind},description=${description},boostPriority=${boostPriority})`);
 			const text = `${VARIABLE_LEADER}file:${nameLabel}`;
 			const uriLabel = this.labelService.getUriLabel(resource, { relative: true });
 			const labelDescription = description
@@ -177,6 +189,7 @@ export class VariableCompletionHandler extends Disposable {
 				: uriLabel;
 			const sortText = boostPriority ? ' ' : '!';
 
+			consoleObservableLogger.debug(`makeItem(resource=${resource},kind=${kind},description=${description},boostPriority=${boostPriority}): uriLabel → ${uriLabel}`);
 			return {
 				label: { label: nameLabel, description: labelDescription },
 				filterText: `${nameLabel} ${VARIABLE_LEADER}${nameLabel} ${uriLabel}`,
@@ -329,6 +342,7 @@ export class VariableCompletionHandler extends Disposable {
 			} catch {
 				// ignore errors for individual directories
 			}
+			consoleObservableLogger.debug(`<<< Exiting collect(uri=${uri},depth=${depth})`);
 		};
 
 		await collect(workspaceUri, 0);
@@ -337,23 +351,29 @@ export class VariableCompletionHandler extends Disposable {
 	// --- Decorations ---
 
 	private _registerDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering _registerDecorations()');
 		this._register(this._editor.onDidChangeModelContent(() => this._updateDecorations()));
 		this._updateDecorations();
+		consoleObservableLogger.debug('<<< Exiting _registerDecorations()');
 	}
 
 	private _updateDecorations(): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateDecorations(): model → ${model}`);
 		const value = model?.getValue() ?? '';
+		consoleObservableLogger.debug(`_updateDecorations(): value → ${value}`);
 
 		const decos: IModelDeltaDecoration[] = [];
 		const regex = /#file:\S+/g;
 		let match: RegExpExecArray | null;
 
 		while ((match = regex.exec(value)) !== null) {
+			consoleObservableLogger.debug('>>> Entering _updateDecorations()');
 			// Convert string offset to line/column position
 			const startOffset = match.index;
 			const endOffset = startOffset + match[0].length;
 			const startPos = model!.getPositionAt(startOffset);
+			consoleObservableLogger.debug(`_updateDecorations(): startPos → ${startPos}`);
 			const endPos = model!.getPositionAt(endOffset);
 
 			decos.push({

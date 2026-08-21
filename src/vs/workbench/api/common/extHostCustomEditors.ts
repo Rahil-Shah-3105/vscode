@@ -21,6 +21,7 @@ import type * as vscode from 'vscode';
 import { Cache } from './cache.js';
 import * as extHostProtocol from './extHost.protocol.js';
 import * as extHostTypes from './extHostTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isProposedApiEnabled } from '../../services/extensions/common/extensions.js';
 
 
@@ -38,50 +39,68 @@ class CustomDocumentStoreEntry {
 	private _backup?: vscode.CustomDocumentBackup;
 
 	addEdit(item: vscode.CustomDocumentEditEvent): number {
+		consoleObservableLogger.debug(`>>> Entering addEdit(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting addEdit(item=${item})`);
 		return this._edits.add([item]);
 	}
 
 	async undo(editId: number, isDirty: boolean): Promise<void> {
 		await this.getEdit(editId).undo();
 		if (!isDirty) {
+			consoleObservableLogger.debug(`>>> Entering undo(editId=${editId},isDirty=${isDirty})`);
 			this.disposeBackup();
+			consoleObservableLogger.debug(`<<< Exiting undo(editId=${editId},isDirty=${isDirty})`);
 		}
 	}
 
 	async redo(editId: number, isDirty: boolean): Promise<void> {
 		await this.getEdit(editId).redo();
 		if (!isDirty) {
+			consoleObservableLogger.debug(`>>> Entering redo(editId=${editId},isDirty=${isDirty})`);
 			this.disposeBackup();
+			consoleObservableLogger.debug(`<<< Exiting redo(editId=${editId},isDirty=${isDirty})`);
 		}
 	}
 
 	disposeEdits(editIds: number[]): void {
 		for (const id of editIds) {
+			consoleObservableLogger.debug(`>>> Entering disposeEdits(editIds=${editIds})`);
 			this._edits.delete(id);
+			consoleObservableLogger.debug(`<<< Exiting disposeEdits(editIds=${editIds})`);
 		}
 	}
 
 	getNewBackupUri(): URI {
 		if (!this._storagePath) {
+			consoleObservableLogger.debug('>>> Entering getNewBackupUri()');
+			consoleObservableLogger.debug('<<< Exiting getNewBackupUri()');
 			throw new Error('Backup requires a valid storage path');
 		}
 		const fileName = hashPath(this.document.uri) + (this._backupCounter++);
+		consoleObservableLogger.debug(`getNewBackupUri(): fileName → ${fileName}`);
 		return joinPath(this._storagePath, fileName);
 	}
 
 	updateBackup(backup: vscode.CustomDocumentBackup): void {
+		consoleObservableLogger.debug(`>>> Entering updateBackup(backup=${backup})`);
 		this._backup?.delete();
 		this._backup = backup;
+		consoleObservableLogger.debug(`updateBackup(backup=${backup}): this._backup → ${this._backup}`);
 	}
 
 	disposeBackup(): void {
+		consoleObservableLogger.debug('>>> Entering disposeBackup()');
 		this._backup?.delete();
 		this._backup = undefined;
+		consoleObservableLogger.debug(`disposeBackup(): this._backup → ${this._backup}`);
 	}
 
 	private getEdit(editId: number): vscode.CustomDocumentEditEvent {
 		const edit = this._edits.get(editId, 0);
+		consoleObservableLogger.debug(`getEdit(editId=${editId}): edit → ${edit}`);
 		if (!edit) {
+			consoleObservableLogger.debug(`>>> Entering getEdit(editId=${editId})`);
+		consoleObservableLogger.debug(`<<< Exiting getEdit(editId=${editId})`);
 			throw new Error('No edit found');
 		}
 		return edit;
@@ -92,27 +111,38 @@ class CustomDocumentStore {
 	private readonly _documents = new Map<string, CustomDocumentStoreEntry>();
 
 	public get(viewType: string, resource: vscode.Uri): CustomDocumentStoreEntry | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(viewType=${viewType},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(viewType=${viewType},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(viewType=${viewType})`);
 		return this._documents.get(this.key(viewType, resource));
 	}
 
 	public add(viewType: string, document: vscode.CustomDocument, storagePath: URI | undefined): CustomDocumentStoreEntry {
 		const key = this.key(viewType, document.uri);
 		if (this._documents.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering add(viewType=${viewType},document=${document},storagePath=${storagePath})`);
+			consoleObservableLogger.debug(`<<< Exiting add(viewType=${viewType},document=${document},storagePath=${storagePath})`);
+			consoleObservableLogger.debug(`<<< Exiting add(viewType=${viewType},entry=${entry})`);
 			throw new Error(`Document already exists for viewType:${viewType} resource:${document.uri}`);
 		}
 		const entry = new CustomDocumentStoreEntry(document, storagePath);
+		consoleObservableLogger.debug(`add(viewType=${viewType},document=${document},storagePath=${storagePath}): entry → ${entry}`);
 		this._documents.set(key, entry);
 		return entry;
 	}
 
 	public delete(viewType: string, resource: vscode.Uri) {
+		consoleObservableLogger.debug(`>>> Entering delete(viewType=${viewType},resource=${resource})`);
 		// Use the resource parameter directly instead of document.uri, because the document's
 		// URI may have changed (e.g., after SaveAs from untitled to a file path).
 		const key = this.key(viewType, resource);
 		this._documents.delete(key);
+		consoleObservableLogger.debug(`<<< Exiting delete(viewType=${viewType},resource=${resource})`);
 	}
 
 	private key(viewType: string, resource: vscode.Uri): string {
+		consoleObservableLogger.debug(`>>> Entering key(viewType=${viewType},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting key(viewType=${viewType},resource=${resource})`);
 		return `${viewType}@@@${resource}`;
 	}
 }
@@ -136,10 +166,14 @@ class EditorProviderStore {
 	private readonly _providers = new Map<string, ProviderEntry>();
 
 	public addTextProvider(viewType: string, extension: IExtensionDescription, provider: vscode.CustomTextEditorProvider): vscode.Disposable {
+		consoleObservableLogger.debug(`>>> Entering addTextProvider(viewType=${viewType},extension=${extension},provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting addTextProvider(viewType=${viewType},extension=${extension},provider=${provider})`);
 		return this.add(viewType, { type: CustomEditorType.Text, extension, provider });
 	}
 
 	public addCustomProvider(viewType: string, extension: IExtensionDescription, provider: vscode.CustomReadonlyEditorProvider): vscode.Disposable {
+		consoleObservableLogger.debug(`>>> Entering addCustomProvider(viewType=${viewType},extension=${extension},provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting addCustomProvider(viewType=${viewType},extension=${extension},provider=${provider})`);
 		return this.add(viewType, { type: CustomEditorType.Custom, extension, provider });
 	}
 
@@ -171,6 +205,8 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 		private readonly _extHostWebview: ExtHostWebviews,
 		private readonly _extHostWebviewPanels: ExtHostWebviewPanels,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},_extHostDocuments=${_extHostDocuments},_extensionStoragePaths=${_extensionStoragePaths},_extHostWebview=${_extHostWebview},_extHostWebviewPanels=${_extHostWebviewPanels})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext},_extHostDocuments=${_extHostDocuments},_extensionStoragePaths=${_extensionStoragePaths},_extHostWebview=${_extHostWebview},_extHostWebviewPanels=${_extHostWebviewPanels})`);
 		this._proxy = mainContext.getProxy(extHostProtocol.MainContext.MainThreadCustomEditors);
 	}
 
@@ -215,11 +251,15 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 			new extHostTypes.Disposable(() => {
 				this._proxy.$unregisterEditorProvider(viewType);
 			}));
+			consoleObservableLogger.debug(`>>> Entering isCustomEditorProviderWithSideBySideDiffCapability(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting isCustomEditorProviderWithSideBySideDiffCapability(provider=${provider})`);
 	}
 
 	async $createCustomDocument(resource: UriComponents, viewType: string, backupId: string | undefined, untitledDocumentData: VSBuffer | undefined, cancellation: CancellationToken) {
+		consoleObservableLogger.debug(`>>> Entering createCustomDocument(resource=${resource},viewType=${viewType},backupId=${backupId},untitledDocumentData=${untitledDocumentData},cancellation=${cancellation})`);
 		const entry = this._editorProviders.get(viewType);
 		if (!entry) {
+			consoleObservableLogger.debug(`createCustomDocument(resource=${resource},viewType=${viewType},backupId=${backupId},untitledDocumentData=${untitledDocumentData},cancellation=${cancellation}): entry → ${entry}`);
 			throw new Error(`No provider found for '${viewType}'`);
 		}
 
@@ -228,7 +268,9 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 		}
 
 		const revivedResource = URI.revive(resource);
+		consoleObservableLogger.debug(`createCustomDocument(resource=${resource},viewType=${viewType},backupId=${backupId},untitledDocumentData=${untitledDocumentData},cancellation=${cancellation}): revivedResource → ${revivedResource}`);
 		const document = await entry.provider.openCustomDocument(revivedResource, { backupId, untitledDocumentData: untitledDocumentData?.buffer }, cancellation);
+		consoleObservableLogger.debug(`createCustomDocument(resource=${resource},viewType=${viewType},backupId=${backupId},untitledDocumentData=${untitledDocumentData},cancellation=${cancellation}): document → ${document}`);
 
 		let storageRoot: URI | undefined;
 		if (isCustomEditorProviderWithEditingCapability(entry.provider) && this._extensionStoragePaths) {
@@ -236,6 +278,7 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 		}
 		this._documents.add(viewType, document, storageRoot);
 
+		consoleObservableLogger.debug(`<<< Exiting createCustomDocument(resource=${resource},viewType=${viewType},backupId=${backupId},untitledDocumentData=${untitledDocumentData},cancellation=${cancellation})`);
 		return { editable: isCustomEditorProviderWithEditingCapability(entry.provider) };
 	}
 
@@ -313,9 +356,12 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 	): Promise<void> {
 		const { entry, panel } = this.createCustomEditorDiffPanel(handle, viewType, initData, position);
 		const revivedOriginalResource = URI.revive(originalResource);
+		consoleObservableLogger.debug(`$resolveCustomEditorInlineDiff(originalResource=${originalResource},modifiedResource=${modifiedResource},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation}): revivedOriginalResource → ${revivedOriginalResource}`);
 		const revivedModifiedResource = URI.revive(modifiedResource);
+		consoleObservableLogger.debug(`$resolveCustomEditorInlineDiff(originalResource=${originalResource},modifiedResource=${modifiedResource},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation}): revivedModifiedResource → ${revivedModifiedResource}`);
 
 		if (entry.type === CustomEditorType.Text) {
+			consoleObservableLogger.debug(`>>> Entering $resolveCustomEditorInlineDiff(originalResource=${originalResource},modifiedResource=${modifiedResource},handle=${handle},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation})`);
 			if (!isCustomTextEditorProviderWithInlineDiffCapability(entry.provider)) {
 				throw new Error(`Provider for '${viewType}' does not support inline custom text editor diffs`);
 			}
@@ -346,9 +392,12 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 		const { entry, panel: originalPanel } = this.createCustomEditorDiffPanel(webviewHandles.original, viewType, initData.original, position);
 		const { panel: modifiedPanel } = this.createCustomEditorDiffPanel(webviewHandles.modified, viewType, initData.modified, position);
 		const revivedOriginalResource = URI.revive(originalResource);
+		consoleObservableLogger.debug(`$resolveCustomEditorSideBySideDiff(originalResource=${originalResource},modifiedResource=${modifiedResource},webviewHandles=${webviewHandles},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation}): revivedOriginalResource → ${revivedOriginalResource}`);
 		const revivedModifiedResource = URI.revive(modifiedResource);
+		consoleObservableLogger.debug(`$resolveCustomEditorSideBySideDiff(originalResource=${originalResource},modifiedResource=${modifiedResource},webviewHandles=${webviewHandles},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation}): revivedModifiedResource → ${revivedModifiedResource}`);
 
 		if (entry.type === CustomEditorType.Text) {
+			consoleObservableLogger.debug(`>>> Entering $resolveCustomEditorSideBySideDiff(originalResource=${originalResource},modifiedResource=${modifiedResource},webviewHandles=${webviewHandles},viewType=${viewType},initData=${initData},position=${position},cancellation=${cancellation})`);
 			if (!isCustomTextEditorProviderWithSideBySideDiffCapability(entry.provider)) {
 				throw new Error(`Provider for '${viewType}' does not support side by side custom text editor diffs`);
 			}
@@ -374,25 +423,36 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 		position: EditorGroupColumn,
 	): { entry: ProviderEntry; panel: vscode.WebviewPanel } {
 		const entry = this._editorProviders.get(viewType);
+		consoleObservableLogger.debug(`createCustomEditorDiffPanel(handle=${handle},viewType=${viewType},initData=${initData},position=${position}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering createCustomEditorDiffPanel(handle=${handle},viewType=${viewType},initData=${initData},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting createCustomEditorDiffPanel(handle=${handle},viewType=${viewType},initData=${initData},position=${position})`);
 			throw new Error(`No provider found for '${viewType}'`);
 		}
 
 		const viewColumn = typeConverters.ViewColumn.to(position);
+		consoleObservableLogger.debug(`createCustomEditorDiffPanel(handle=${handle},viewType=${viewType},initData=${initData},position=${position}): viewColumn → ${viewColumn}`);
 		const webview = this._extHostWebview.createNewWebview(handle, initData.contentOptions, entry.extension);
+		consoleObservableLogger.debug(`createCustomEditorDiffPanel(handle=${handle},viewType=${viewType},initData=${initData},position=${position}): webview → ${webview}`);
 		this._extHostWebview.ensureDefaultContentOptions(handle, initData.contentOptions, entry.extension);
 		const panel = this._extHostWebviewPanels.createNewWebviewPanel(handle, viewType, initData.title, viewColumn, initData.options, webview, initData.active);
+		consoleObservableLogger.debug(`createCustomEditorDiffPanel(handle=${handle},viewType=${viewType},initData=${initData},position=${position}): panel → ${panel}`);
 		return { entry, panel };
 	}
 
 	$disposeEdits(resourceComponents: UriComponents, viewType: string, editIds: number[]): void {
+		consoleObservableLogger.debug(`>>> Entering $disposeEdits(resourceComponents=${resourceComponents},viewType=${viewType},editIds=${editIds})`);
 		const document = this.getCustomDocumentEntry(viewType, resourceComponents);
+		consoleObservableLogger.debug(`$disposeEdits(resourceComponents=${resourceComponents},viewType=${viewType},editIds=${editIds}): document → ${document}`);
 		document.disposeEdits(editIds);
+		consoleObservableLogger.debug(`<<< Exiting $disposeEdits(resourceComponents=${resourceComponents},viewType=${viewType},editIds=${editIds})`);
 	}
 
 	async $onMoveCustomEditor(handle: string, newResourceComponents: UriComponents, viewType: string): Promise<void> {
 		const entry = this._editorProviders.get(viewType);
+		consoleObservableLogger.debug(`$onMoveCustomEditor(handle=${handle},newResourceComponents=${newResourceComponents},viewType=${viewType}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering $onMoveCustomEditor(handle=${handle},newResourceComponents=${newResourceComponents},viewType=${viewType})`);
 			throw new Error(`No provider found for '${viewType}'`);
 		}
 
@@ -401,13 +461,16 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 		}
 
 		const webview = this._extHostWebviewPanels.getWebviewPanel(handle);
+		consoleObservableLogger.debug(`$onMoveCustomEditor(handle=${handle},newResourceComponents=${newResourceComponents},viewType=${viewType}): webview → ${webview}`);
 		if (!webview) {
 			throw new Error(`No webview found`);
 		}
 
 		const resource = URI.revive(newResourceComponents);
+		consoleObservableLogger.debug(`$onMoveCustomEditor(handle=${handle},newResourceComponents=${newResourceComponents},viewType=${viewType}): resource → ${resource}`);
 		const document = this._extHostDocuments.getDocument(resource);
 		await (entry.provider as vscode.CustomTextEditorProvider).moveCustomTextEditor!(document, webview, CancellationToken.None);
+		consoleObservableLogger.debug(`$onMoveCustomEditor(handle=${handle},newResourceComponents=${newResourceComponents},viewType=${viewType}): document → ${document}`);
 	}
 
 	async $undo(resourceComponents: UriComponents, viewType: string, editId: number, isDirty: boolean): Promise<void> {
@@ -421,39 +484,56 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 	}
 
 	async $revert(resourceComponents: UriComponents, viewType: string, cancellation: CancellationToken): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $revert(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation})`);
 		const entry = this.getCustomDocumentEntry(viewType, resourceComponents);
+		consoleObservableLogger.debug(`$revert(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation}): entry → ${entry}`);
 		const provider = this.getCustomEditorProvider(viewType);
+		consoleObservableLogger.debug(`$revert(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation}): provider → ${provider}`);
 		await provider.revertCustomDocument(entry.document, cancellation);
 		entry.disposeBackup();
+		consoleObservableLogger.debug(`<<< Exiting $revert(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation})`);
 	}
 
 	async $onSave(resourceComponents: UriComponents, viewType: string, cancellation: CancellationToken): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $onSave(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation})`);
 		const entry = this.getCustomDocumentEntry(viewType, resourceComponents);
+		consoleObservableLogger.debug(`$onSave(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation}): entry → ${entry}`);
 		const provider = this.getCustomEditorProvider(viewType);
+		consoleObservableLogger.debug(`$onSave(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation}): provider → ${provider}`);
 		await provider.saveCustomDocument(entry.document, cancellation);
 		entry.disposeBackup();
+		consoleObservableLogger.debug(`<<< Exiting $onSave(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation})`);
 	}
 
 	async $onSaveAs(resourceComponents: UriComponents, viewType: string, targetResource: UriComponents, cancellation: CancellationToken): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $onSaveAs(resourceComponents=${resourceComponents},viewType=${viewType},targetResource=${targetResource},cancellation=${cancellation})`);
 		const entry = this.getCustomDocumentEntry(viewType, resourceComponents);
+		consoleObservableLogger.debug(`$onSaveAs(resourceComponents=${resourceComponents},viewType=${viewType},targetResource=${targetResource},cancellation=${cancellation}): entry → ${entry}`);
 		const provider = this.getCustomEditorProvider(viewType);
+		consoleObservableLogger.debug(`$onSaveAs(resourceComponents=${resourceComponents},viewType=${viewType},targetResource=${targetResource},cancellation=${cancellation}): provider → ${provider}`);
 		return provider.saveCustomDocumentAs(entry.document, URI.revive(targetResource), cancellation);
 	}
 
 	async $backup(resourceComponents: UriComponents, viewType: string, cancellation: CancellationToken): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering $backup(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation})`);
 		const entry = this.getCustomDocumentEntry(viewType, resourceComponents);
+		consoleObservableLogger.debug(`$backup(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation}): entry → ${entry}`);
 		const provider = this.getCustomEditorProvider(viewType);
 
 		const backup = await provider.backupCustomDocument(entry.document, {
 			destination: entry.getNewBackupUri(),
 		}, cancellation);
 		entry.updateBackup(backup);
+		consoleObservableLogger.debug(`<<< Exiting $backup(resourceComponents=${resourceComponents},viewType=${viewType},cancellation=${cancellation})`);
 		return backup.id;
 	}
 
 	private getCustomDocumentEntry(viewType: string, resource: UriComponents): CustomDocumentStoreEntry {
 		const entry = this._documents.get(viewType, URI.revive(resource));
+		consoleObservableLogger.debug(`getCustomDocumentEntry(viewType=${viewType},resource=${resource}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering getCustomDocumentEntry(viewType=${viewType},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomDocumentEntry(viewType=${viewType},resource=${resource})`);
 			throw new Error('No custom document found');
 		}
 		return entry;
@@ -461,8 +541,11 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 
 	private getCustomEditorProvider(viewType: string): vscode.CustomEditorProvider {
 		const entry = this._editorProviders.get(viewType);
+		consoleObservableLogger.debug(`getCustomEditorProvider(viewType=${viewType}): entry → ${entry}`);
 		const provider = entry?.provider;
 		if (!provider || !isCustomEditorProviderWithEditingCapability(provider)) {
+			consoleObservableLogger.debug(`>>> Entering getCustomEditorProvider(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting getCustomEditorProvider(viewType=${viewType})`);
 			throw new Error('Custom document is not editable');
 		}
 		return provider;
@@ -470,35 +553,51 @@ export class ExtHostCustomEditors implements extHostProtocol.ExtHostCustomEditor
 }
 
 function isCustomEditorProviderWithEditingCapability(provider: vscode.CustomTextEditorProvider | vscode.CustomEditorProvider | vscode.CustomReadonlyEditorProvider): provider is vscode.CustomEditorProvider {
+	consoleObservableLogger.debug(`>>> Entering isCustomEditorProviderWithEditingCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomEditorProviderWithEditingCapability(provider=${provider})`);
 	return !!(provider as vscode.CustomEditorProvider).onDidChangeCustomDocument;
 }
 
 function isCustomTextEditorProvider(provider: vscode.CustomReadonlyEditorProvider<vscode.CustomDocument> | vscode.CustomTextEditorProvider): provider is vscode.CustomTextEditorProvider {
+	consoleObservableLogger.debug(`>>> Entering isCustomTextEditorProvider(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomTextEditorProvider(provider=${provider})`);
 	return typeof (provider as vscode.CustomTextEditorProvider).resolveCustomTextEditor === 'function';
 }
 
 function isCustomTextEditorProviderWithInlineDiffCapability(provider: vscode.CustomTextEditorProvider): provider is vscode.CustomTextEditorProvider & Required<Pick<vscode.CustomTextEditorProvider, 'resolveCustomTextEditorInlineDiff'>> {
+	consoleObservableLogger.debug(`>>> Entering isCustomTextEditorProviderWithInlineDiffCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomTextEditorProviderWithInlineDiffCapability(provider=${provider})`);
 	return typeof provider.resolveCustomTextEditorInlineDiff === 'function';
 }
 
 function isCustomTextEditorProviderWithSideBySideDiffCapability(provider: vscode.CustomTextEditorProvider): provider is vscode.CustomTextEditorProvider & Required<Pick<vscode.CustomTextEditorProvider, 'resolveCustomTextEditorSideBySideDiff'>> {
+	consoleObservableLogger.debug(`>>> Entering isCustomTextEditorProviderWithSideBySideDiffCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomTextEditorProviderWithSideBySideDiffCapability(provider=${provider})`);
 	return typeof provider.resolveCustomTextEditorSideBySideDiff === 'function';
 }
 
 function isCustomEditorProviderWithInlineDiffCapability(provider: vscode.CustomReadonlyEditorProvider): provider is vscode.CustomReadonlyEditorProvider & Required<Pick<vscode.CustomReadonlyEditorProvider, 'resolveCustomEditorInlineDiff'>> {
+	consoleObservableLogger.debug(`>>> Entering isCustomEditorProviderWithInlineDiffCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomEditorProviderWithInlineDiffCapability(provider=${provider})`);
 	return typeof provider.resolveCustomEditorInlineDiff === 'function';
 }
 
 function isCustomEditorProviderWithSideBySideDiffCapability(provider: vscode.CustomReadonlyEditorProvider): provider is vscode.CustomReadonlyEditorProvider & Required<Pick<vscode.CustomReadonlyEditorProvider, 'resolveCustomEditorSideBySideDiff'>> {
+	consoleObservableLogger.debug(`>>> Entering isCustomEditorProviderWithSideBySideDiffCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomEditorProviderWithSideBySideDiffCapability(provider=${provider})`);
 	return typeof provider.resolveCustomEditorSideBySideDiff === 'function';
 }
 
 function isEditEvent(e: vscode.CustomDocumentContentChangeEvent | vscode.CustomDocumentEditEvent): e is vscode.CustomDocumentEditEvent {
+	consoleObservableLogger.debug(`>>> Entering isEditEvent(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting isEditEvent(e=${e})`);
 	return typeof (e as vscode.CustomDocumentEditEvent).undo === 'function'
 		&& typeof (e as vscode.CustomDocumentEditEvent).redo === 'function';
 }
 
 function hashPath(resource: URI): string {
+	consoleObservableLogger.debug(`>>> Entering hashPath(resource=${resource})`);
 	const str = resource.scheme === Schemas.file || resource.scheme === Schemas.untitled ? resource.fsPath : resource.toString();
+	consoleObservableLogger.debug(`hashPath(resource=${resource}): str → ${str}`);
 	return hash(str) + '';
 }

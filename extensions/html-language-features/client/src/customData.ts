@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,14 +10,19 @@ import { Utils } from 'vscode-uri';
 
 
 export function getCustomDataSource(runtime: Runtime, toDispose: Disposable[]) {
+	logger.debug(`>>> Entering getCustomDataSource(runtime=${runtime},toDispose=${toDispose})`);
 	let localExtensionUris = new Set<string>();
 	let externalExtensionUris = new Set<string>();
+	logger.debug(`getCustomDataSource(runtime=${runtime},toDispose=${toDispose}): localExtensionUris → ${localExtensionUris}`);
+	logger.debug(`getCustomDataSource(runtime=${runtime},toDispose=${toDispose}): externalExtensionUris → ${externalExtensionUris}`);
 	const workspaceUris = new Set<string>();
 
+	logger.debug(`getCustomDataSource(runtime=${runtime},toDispose=${toDispose}): workspaceUris → ${workspaceUris}`);
 	collectInWorkspaces(workspaceUris);
 	collectInExtensions(localExtensionUris, externalExtensionUris);
 
 	const onChange = new EventEmitter<void>();
+	logger.debug(`getCustomDataSource(runtime=${runtime},toDispose=${toDispose}): onChange → ${onChange}`);
 
 	toDispose.push(extensions.onDidChange(_ => {
 		const newLocalExtensionUris = new Set<string>();
@@ -45,14 +51,21 @@ export function getCustomDataSource(runtime: Runtime, toDispose: Disposable[]) {
 
 	return {
 		get uris() {
+			logger.debug('>>> Entering uris()');
+			logger.debug('<<< Exiting uris()');
 			return [...localExtensionUris].concat([...externalExtensionUris], [...workspaceUris]);
 		},
 		get onDidChange() {
+			logger.debug('>>> Entering onDidChange()');
+			logger.debug('<<< Exiting onDidChange()');
 			return onChange.event;
 		},
 		getContent(uriString: string): Thenable<string> {
 			const uri = Uri.parse(uriString);
+			logger.debug(`getContent(uriString=${uriString}): uri → ${uri}`);
 			if (localExtensionUris.has(uriString)) {
+				logger.debug(`>>> Entering getContent(uriString=${uriString})`);
+				logger.debug(`<<< Exiting getContent(uriString=${uriString})`);
 				return workspace.fs.readFile(uri).then(buffer => {
 					return new runtime.TextDecoder().decode(buffer);
 				});
@@ -65,6 +78,7 @@ export function getCustomDataSource(runtime: Runtime, toDispose: Disposable[]) {
 }
 
 function hasChanges(s1: Set<string>, s2: Set<string>) {
+	logger.debug(`>>> Entering hasChanges(s1=${s1},s2=${s2})`);
 	if (s1.size !== s2.size) {
 		return true;
 	}
@@ -73,6 +87,7 @@ function hasChanges(s1: Set<string>, s2: Set<string>) {
 			return true;
 		}
 	}
+	logger.debug(`<<< Exiting hasChanges(s1=${s1},s2=${s2})`);
 	return false;
 }
 

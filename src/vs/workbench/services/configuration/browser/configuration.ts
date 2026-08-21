@@ -6,6 +6,7 @@
 import { URI } from '../../../../base/common/uri.js';
 import { Event, Emitter } from '../../../../base/common/event.js';
 import * as errors from '../../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable, dispose, toDisposable, MutableDisposable, combinedDisposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { FileChangeType, FileChangesEvent, IFileService, whenProviderRegistered, FileOperationError, FileOperationResult, FileOperation, FileOperationEvent } from '../../../../platform/files/common/files.js';
@@ -277,6 +278,7 @@ class FileServiceBasedConfiguration extends Disposable {
 	async resolveContents(donotResolveSettings?: boolean): Promise<[string | undefined, [string, string | undefined][]]> {
 
 		const resolveContents = async (resources: URI[]): Promise<(string | undefined)[]> => {
+			consoleObservableLogger.debug(`>>> Entering resolveContents(resources=${resources})`);
 			return Promise.all(resources.map(async resource => {
 				try {
 					const content = await this.fileService.readFile(resource, { atomic: true });
@@ -289,6 +291,7 @@ class FileServiceBasedConfiguration extends Disposable {
 					}
 				}
 				return '{}';
+			consoleObservableLogger.debug(`<<< Exiting resolveContents(resources=${resources})`);
 			}));
 		};
 

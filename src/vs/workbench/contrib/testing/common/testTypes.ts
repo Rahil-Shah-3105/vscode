@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -180,6 +181,7 @@ export namespace IRichLocation {
 		range: Range.lift(location.range),
 		uri: uriIdentity.asCanonicalUri(URI.revive(location.uri)),
 	});
+	consoleObservableLogger.debug(`<<< Exiting deserialize(u=${u})`);
 }
 
 export const enum TestMessageType {
@@ -360,7 +362,9 @@ export const namespaceTestTag =
 	(ctrlId: string, tagId: string) => ctrlId + testTagDelimiter + tagId;
 
 export const denamespaceTestTag = (namespaced: string) => {
+	consoleObservableLogger.debug(`>>> Entering denamespaceTestTag(namespaced=${namespaced})`);
 	const index = namespaced.indexOf(testTagDelimiter);
+	consoleObservableLogger.debug(`<<< Exiting denamespaceTestTag(namespaced=${namespaced})`);
 	return { ctrlId: namespaced.slice(0, index), tagId: namespaced.slice(index + 1) };
 };
 
@@ -464,6 +468,7 @@ export namespace InternalTestItem {
 		expand: serialized.expand,
 		item: ITestItem.deserialize(uriIdentity, serialized.item)
 	});
+	consoleObservableLogger.debug(`>>> Entering deserialize(u=${u})`);
 }
 
 /**
@@ -483,6 +488,7 @@ export namespace ITestItemUpdate {
 	}
 
 	export const serialize = (u: Readonly<ITestItemUpdate>): Serialized => {
+		consoleObservableLogger.debug(`>>> Entering serialize(u=${u})`);
 		let item: Partial<ITestItem.Serialized> | undefined;
 		if (u.item) {
 			item = {};
@@ -496,10 +502,12 @@ export namespace ITestItemUpdate {
 			if (u.item.sortText !== undefined) { item.sortText = u.item.sortText; }
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting serialize(u=${u})`);
 		return { extId: u.extId, expand: u.expand, item };
 	};
 
 	export const deserialize = (u: Serialized): ITestItemUpdate => {
+		consoleObservableLogger.debug(`>>> Entering deserialize(u=${u})`);
 		let item: Partial<ITestItem> | undefined;
 		if (u.item) {
 			item = {};
@@ -512,17 +520,22 @@ export namespace ITestItemUpdate {
 			if (u.item.sortText !== undefined) { item.sortText = u.item.sortText; }
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting deserialize(u=${u})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(uriIdentity=${uriIdentity},u=${u})`);
 		return { extId: u.extId, expand: u.expand, item };
 	};
 
 }
 
 export const applyTestItemUpdate = (internal: InternalTestItem | ITestItemUpdate, patch: ITestItemUpdate) => {
+	consoleObservableLogger.debug(`>>> Entering applyTestItemUpdate(internal=${internal},patch=${patch})`);
 	if (patch.expand !== undefined) {
 		internal.expand = patch.expand;
+		consoleObservableLogger.debug(`applyTestItemUpdate(internal=${internal},patch=${patch}): internal.expand → ${internal.expand}`);
 	}
 	if (patch.item !== undefined) {
 		internal.item = internal.item ? Object.assign(internal.item, patch.item) : patch.item;
+		consoleObservableLogger.debug(`<<< Exiting applyTestItemUpdate(internal=${internal},patch=${patch})`);
 	}
 };
 
@@ -617,8 +630,10 @@ export interface ICoverageCount {
 export namespace ICoverageCount {
 	export const empty = (): ICoverageCount => ({ covered: 0, total: 0 });
 	export const sum = (target: ICoverageCount, src: Readonly<ICoverageCount>) => {
+		consoleObservableLogger.debug(`>>> Entering sum(target=${target},src=${src})`);
 		target.covered += src.covered;
 		target.total += src.total;
+		consoleObservableLogger.debug(`<<< Exiting sum(target=${target},src=${src})`);
 	};
 }
 
@@ -759,6 +774,7 @@ export namespace IStatementCoverage {
 		...deserializeThingWithLocation(serialized),
 		branches: serialized.branches?.map(IBranchCoverage.deserialize),
 	});
+	consoleObservableLogger.debug(`>>> Entering deserialize(uriIdentity=${uriIdentity},u=${u})`);
 }
 
 export const enum TestDiffOpType {
@@ -925,8 +941,10 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 	 * Applies the diff to the collection.
 	 */
 	public apply(diff: TestsDiff) {
+		consoleObservableLogger.debug(`>>> Entering apply(diff=${diff})`);
 		const changes = this.createChangeCollector();
 
+		consoleObservableLogger.debug(`apply(diff=${diff}): changes → ${changes}`);
 		for (const op of diff) {
 			switch (op.op) {
 				case TestDiffOpType.Add:
@@ -960,10 +978,12 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 		}
 
 		changes.complete?.();
+		consoleObservableLogger.debug(`<<< Exiting apply(diff=${diff})`);
 	}
 
 	protected add(item: InternalTestItem, changes: IncrementalChangeCollector<T>
 	) {
+		consoleObservableLogger.debug(`>>> Entering add(item=${item},changes=${changes})`);
 		const parentId = TestId.parentId(item.item.extId)?.toString();
 		let created: T;
 		if (!parentId) {
@@ -985,13 +1005,16 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 			this.busyControllerCount++;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting add(item=${item},changes=${changes})`);
 		return created;
 	}
 
 	protected update(patch: ITestItemUpdate, changes: IncrementalChangeCollector<T>
 	) {
+		consoleObservableLogger.debug(`>>> Entering update(patch=${patch},changes=${changes})`);
 		const existing = this.items.get(patch.extId);
 		if (!existing) {
+			consoleObservableLogger.debug(`update(patch=${patch},changes=${changes}): existing → ${existing}`);
 			return;
 		}
 
@@ -1006,18 +1029,23 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 
 		applyTestItemUpdate(existing, patch);
 		changes.update?.(existing);
+		consoleObservableLogger.debug(`<<< Exiting update(patch=${patch},changes=${changes})`);
 		return existing;
 	}
 
 	protected remove(itemId: string, changes: IncrementalChangeCollector<T>) {
+		consoleObservableLogger.debug(`>>> Entering remove(itemId=${itemId},changes=${changes})`);
 		const toRemove = this.items.get(itemId);
 		if (!toRemove) {
+			consoleObservableLogger.debug(`remove(itemId=${itemId},changes=${changes}): toRemove → ${toRemove}`);
 			return;
 		}
 
 		const parentId = TestId.parentId(toRemove.item.extId)?.toString();
+		consoleObservableLogger.debug(`remove(itemId=${itemId},changes=${changes}): parentId → ${parentId}`);
 		if (parentId) {
 			const parent = this.items.get(parentId)!;
+			consoleObservableLogger.debug(`remove(itemId=${itemId},changes=${changes}): parent → ${parent}`);
 			parent.children.delete(toRemove.item.extId);
 		} else {
 			this.roots.delete(toRemove);
@@ -1027,6 +1055,7 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 		while (queue.length) {
 			for (const itemId of queue.pop()!) {
 				const existing = this.items.get(itemId);
+				consoleObservableLogger.debug(`remove(itemId=${itemId},changes=${changes}): existing → ${existing}`);
 				if (existing) {
 					queue.push(existing.children);
 					this.items.delete(itemId);
@@ -1038,13 +1067,16 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 				}
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting remove(itemId=${itemId},changes=${changes})`);
 	}
 
 	/**
 	 * Called when the extension signals a test result should be retired.
 	 */
 	protected retireTest(testId: string) {
+		consoleObservableLogger.debug(`>>> Entering retireTest(testId=${testId})`);
 		// no-op
+		consoleObservableLogger.debug(`<<< Exiting retireTest(testId=${testId})`);
 	}
 
 	/**
@@ -1053,13 +1085,17 @@ export abstract class AbstractIncrementalTestCollection<T extends IncrementalTes
 	 * will exist in the collection.
 	 */
 	public updatePendingRoots(delta: number) {
+		consoleObservableLogger.debug(`>>> Entering updatePendingRoots(delta=${delta})`);
 		this.pendingRootCount += delta;
+		consoleObservableLogger.debug(`<<< Exiting updatePendingRoots(delta=${delta})`);
 	}
 
 	/**
 	 * Called before a diff is applied to create a new change collector.
 	 */
 	protected createChangeCollector(): IncrementalChangeCollector<T> {
+		consoleObservableLogger.debug('>>> Entering createChangeCollector()');
+		consoleObservableLogger.debug('<<< Exiting createChangeCollector()');
 		return {};
 	}
 

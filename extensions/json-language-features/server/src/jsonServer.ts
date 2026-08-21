@@ -15,6 +15,7 @@ import { TextDocument, JSONDocument, JSONSchema, getLanguageService, DocumentLan
 import { getLanguageModelCache } from './languageModelCache.js';
 import { Utils, URI } from 'vscode-uri';
 import * as l10n from '@vscode/l10n';
+import logger from "./utils/logger.js";
 
 type ISchemaAssociations = Record<string, string[]>;
 
@@ -87,8 +88,10 @@ export interface RuntimeEnvironment {
 const sortCodeActionKind = CodeActionKind.Source.concat('.sort', '.json');
 
 export function startServer(connection: Connection, runtime: RuntimeEnvironment) {
+logger.debug(`>>> Entering startServer(connection=${connection},runtime=${runtime})`);
 
 	function getSchemaRequestService(handledSchemas: string[] = ['https', 'http', 'file']) {
+		logger.debug(`>>> Entering getSchemaRequestService(handledSchemas=${handledSchemas})`);
 		const builtInHandlers: { [protocol: string]: RequestService | undefined } = {};
 		for (const protocol of handledSchemas) {
 			if (protocol === 'file') {
@@ -104,6 +107,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 			if (builtInHandler) {
 				return builtInHandler.getContent(uri);
 			}
+			logger.debug(`<<< Exiting getSchemaRequestService(handledSchemas=${handledSchemas})`);
 			return connection.sendRequest(VSCodeContentRequest.type, uri).then(responseText => {
 				return responseText;
 			}, (error: ResponseError<any>) => {
@@ -121,23 +125,33 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 
 	// Create a text document manager.
 	const documents = new TextDocuments(TextDocument);
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): documents → ${documents}`);
 
 	// Make the text document manager listen on the connection
 	// for open, change and close text document events
 	documents.listen(connection);
 
 	let clientSnippetSupport = false;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): clientSnippetSupport → ${clientSnippetSupport}`);
 	let dynamicFormatterRegistration = false;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): dynamicFormatterRegistration → ${dynamicFormatterRegistration}`);
 	let hierarchicalDocumentSymbolSupport = false;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): hierarchicalDocumentSymbolSupport → ${hierarchicalDocumentSymbolSupport}`);
 
 	let foldingRangeLimitDefault = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): foldingRangeLimitDefault → ${foldingRangeLimitDefault}`);
 	let resultLimit = Number.MAX_VALUE;
 	let jsonFoldingRangeLimit = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): jsonFoldingRangeLimit → ${jsonFoldingRangeLimit}`);
 	let jsoncFoldingRangeLimit = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): jsoncFoldingRangeLimit → ${jsoncFoldingRangeLimit}`);
 	let jsonColorDecoratorLimit = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): jsonColorDecoratorLimit → ${jsonColorDecoratorLimit}`);
 	let jsoncColorDecoratorLimit = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): jsoncColorDecoratorLimit → ${jsoncColorDecoratorLimit}`);
 
 	let formatterMaxNumberOfEdits = Number.MAX_VALUE;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): formatterMaxNumberOfEdits → ${formatterMaxNumberOfEdits}`);
 	let diagnosticsSupport: DiagnosticsSupport | undefined;
 
 
@@ -248,11 +262,13 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	let schemaAssociations: ISchemaAssociations | SchemaConfiguration[] | undefined = undefined;
 	let formatterRegistrations: Thenable<Disposable>[] | null = null;
 	let validateEnabled = true;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): validateEnabled → ${validateEnabled}`);
 	let commentsSeverity: SeverityLevel | undefined = undefined;
 	let trailingCommasSeverity: SeverityLevel | undefined = undefined;
 	let schemaValidationSeverity: SeverityLevel | undefined = undefined;
 	let schemaRequestSeverity: SeverityLevel | undefined = undefined;
 	let keepLinesEnabled = false;
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): keepLinesEnabled → ${keepLinesEnabled}`);
 
 	// The settings have changed. Is sent on server activation as well.
 	connection.onDidChangeConfiguration((change) => {
@@ -358,6 +374,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 
 	function updateConfiguration(extraSchemas?: SchemaConfiguration[]) {
+		logger.debug(`>>> Entering updateConfiguration(extraSchemas=${extraSchemas})`);
 		const languageSettings = {
 			validate: validateEnabled,
 			allowComments: true,
@@ -395,10 +412,12 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 		languageService.configure(languageSettings);
 
 		diagnosticsSupport?.requestRefresh();
+		logger.debug(`<<< Exiting updateConfiguration(extraSchemas=${extraSchemas})`);
 	}
 
 	async function validateTextDocument(textDocument: TextDocument): Promise<Diagnostic[]> {
 		if (textDocument.getText().length === 0) {
+			logger.debug(`>>> Entering validateTextDocument(textDocument=${textDocument})`);
 			return []; // ignore empty documents
 		}
 		const jsonDocument = getJSONDocument(textDocument);
@@ -408,6 +427,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 			schemaValidation: schemaValidationSeverity,
 			schemaRequest: schemaRequestSeverity
 		};
+		logger.debug(`validateTextDocument(textDocument=${textDocument}): jsonDocument → ${jsonDocument}`);
 		return await languageService.doValidation(textDocument, jsonDocument, documentSettings);
 	}
 
@@ -425,6 +445,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 
 	const jsonDocuments = getLanguageModelCache<JSONDocument>(10, 60, document => languageService.parseJSONDocument(document));
+	logger.debug(`startServer(connection=${connection},runtime=${runtime}): jsonDocuments → ${jsonDocuments}`);
 	documents.onDidClose(e => {
 		jsonDocuments.onDocumentRemoved(e.document);
 	});
@@ -433,6 +454,8 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 	});
 
 	function getJSONDocument(document: TextDocument): JSONDocument {
+		logger.debug(`>>> Entering getJSONDocument(document=${document})`);
+		logger.debug(`<<< Exiting getJSONDocument(document=${document})`);
 		return jsonDocuments.get(document);
 	}
 
@@ -482,6 +505,7 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 					command: 'json.sort',
 					title: l10n.t('Sort JSON')
 				};
+				logger.debug(`startServer(connection=${connection},runtime=${runtime}): sortCodeAction.command → ${sortCodeAction.command}`);
 				return [sortCodeAction];
 			}
 			return [];
@@ -492,10 +516,16 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 
 		options.keepLines = keepLinesEnabled;
 		const document = documents.get(textDocument.uri);
+		logger.debug(`onFormat(textDocument=${textDocument},range=${range},options=${options}): options.keepLines → ${options.keepLines}`);
 		if (document) {
+			logger.debug(`>>> Entering onFormat(textDocument=${textDocument},range=${range},options=${options})`);
 			const edits = languageService.format(document, range ?? getFullRange(document), options);
 			if (edits.length > formatterMaxNumberOfEdits) {
+				logger.debug(`onFormat(textDocument=${textDocument},range=${range},options=${options}): edits → ${edits}`);
 				const newText = TextDocument.applyEdits(document, edits);
+				logger.debug(`onFormat(textDocument=${textDocument},range=${range},options=${options}): newText → ${newText}`);
+				logger.debug(`>>> Entering getFullRange(document=${document})`);
+				logger.debug(`<<< Exiting getFullRange(document=${document})`);
 				return [TextEdit.replace(getFullRange(document), newText)];
 			}
 			return edits;
@@ -574,6 +604,8 @@ export function startServer(connection: Connection, runtime: RuntimeEnvironment)
 }
 
 function getFullRange(document: TextDocument): Range {
+	logger.debug(`>>> Entering getFullRange(document=${document})`);
+	logger.debug(`<<< Exiting getFullRange(document=${document})`);
 	return Range.create(Position.create(0, 0), document.positionAt(document.getText().length));
 }
 

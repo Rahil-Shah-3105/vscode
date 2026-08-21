@@ -22,6 +22,7 @@ import { IPosition } from '../../../common/core/position.js';
 import { SuggestWidgetStatus } from './suggestWidgetStatus.js';
 import '../../symbolIcons/browser/symbolIcons.js'; // The codicon symbol colors are defined here and must be loaded to get colors
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IStorageService, StorageScope, StorageTarget } from '../../../../platform/storage/common/storage.js';
@@ -75,19 +76,25 @@ class PersistedWidgetSize {
 		private readonly _service: IStorageService,
 		editor: ICodeEditor
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_service=${_service},editor=${editor})`);
 		this._key = `suggestWidget.size/${editor.getEditorType()}/${editor instanceof EmbeddedCodeEditorWidget}`;
 	}
 
 	restore(): dom.Dimension | undefined {
 		const raw = this._service.get(this._key, StorageScope.PROFILE) ?? '';
+		consoleObservableLogger.debug(`restore(): raw → ${raw}`);
 		try {
 			const obj = JSON.parse(raw);
 			if (dom.Dimension.is(obj)) {
+				consoleObservableLogger.debug('>>> Entering restore()'); const _start = Date.now();
+				consoleObservableLogger.debug('<<< Exiting restore()');
 				return dom.Dimension.lift(obj);
 			}
 		} catch {
 			// ignore
 		}
+		consoleObservableLogger.debug(`>>> Entering store(size=${size})`);
+		consoleObservableLogger.debug(`<<< Exiting store(size=${size})`);
 		return undefined;
 	}
 
@@ -96,7 +103,9 @@ class PersistedWidgetSize {
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._service.remove(this._key, StorageScope.PROFILE);
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 }
 
@@ -159,7 +168,9 @@ export class SuggestWidget implements IDisposable {
 		@IThemeService _themeService: IThemeService,
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService})`);
 		this.element = new ResizableHTMLElement();
+		consoleObservableLogger.debug(`>>> Entering constructor(persistedSize=${persistedSize},currentSize=${currentSize},persistHeight=${persistHeight},persistWidth=${persistWidth})`);
 		this.element.domNode.classList.add('editor-widget', 'suggest-widget');
 
 		this._contentWidget = new SuggestContentWidget(this, editor);
@@ -185,6 +196,8 @@ export class SuggestWidget implements IDisposable {
 
 			if (state) {
 				state.persistHeight = state.persistHeight || !!e.north || !!e.south;
+				consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): state.persistHeight → ${state.persistHeight}`);
+				consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): state.persistWidth → ${state.persistWidth}`);
 				state.persistWidth = state.persistWidth || !!e.east || !!e.west;
 			}
 
@@ -197,6 +210,7 @@ export class SuggestWidget implements IDisposable {
 				// only store changes that are above a certain threshold
 				const { itemHeight, defaultSize } = this.getLayoutInfo();
 				const threshold = Math.round(itemHeight / 2);
+				consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): threshold → ${threshold}`);
 				let { width, height } = this.element.size;
 				if (!state.persistHeight || Math.abs(state.currentSize.height - height) <= threshold) {
 					height = state.persistedSize?.height ?? defaultSize.height;
@@ -216,6 +230,7 @@ export class SuggestWidget implements IDisposable {
 		this._listElement = dom.append(this.element.domNode, dom.$('.tree'));
 
 		const details = this._disposables.add(instantiationService.createInstance(SuggestDetailsWidget, this.editor));
+		consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): details → ${details}`);
 		details.onDidClose(() => this.toggleDetails(), this, this._disposables);
 		this._details = new SuggestDetailsOverlay(details, this.editor);
 
@@ -226,6 +241,7 @@ export class SuggestWidget implements IDisposable {
 		applyFitWidthStyle();
 
 		const renderer = instantiationService.createInstance(ItemRenderer, this.editor);
+		consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): renderer → ${renderer}`);
 		this._disposables.add(renderer);
 		this._disposables.add(renderer.onDidToggleDetails(() => this.toggleDetails()));
 
@@ -244,7 +260,9 @@ export class SuggestWidget implements IDisposable {
 				getAriaLabel: (item: CompletionItem) => {
 
 					let label = item.textLabel;
+					consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): label → ${label}`);
 					const kindLabel = CompletionItemKinds.toLabel(item.completion.kind);
+					consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): kindLabel → ${kindLabel}`);
 					if (typeof item.completion.label !== 'string') {
 						const { detail, description } = item.completion.label;
 						if (detail && description) {
@@ -267,6 +285,7 @@ export class SuggestWidget implements IDisposable {
 						detail || '',
 						documentation ? (typeof documentation === 'string' ? documentation : documentation.value) : '');
 
+					consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService})`);
 					return nls.localize('ariaCurrenttSuggestionReadDetails', "{0}, docs: {1}", label, docs);
 				},
 			}
@@ -303,6 +322,7 @@ export class SuggestWidget implements IDisposable {
 		this._ctxSuggestWidgetDetailsFocused = SuggestContext.DetailsFocused.bindTo(_contextKeyService);
 
 		const detailsFocusTracker = dom.trackFocus(this._details.widget.domNode);
+		consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_themeService=${_themeService},instantiationService=${instantiationService}): detailsFocusTracker → ${detailsFocusTracker}`);
 		this._disposables.add(detailsFocusTracker);
 		this._disposables.add(detailsFocusTracker.onDidFocus(() => this._ctxSuggestWidgetDetailsFocused.set(true)));
 		this._disposables.add(detailsFocusTracker.onDidBlur(() => this._ctxSuggestWidgetDetailsFocused.set(false)));
@@ -315,6 +335,7 @@ export class SuggestWidget implements IDisposable {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._details.widget.dispose();
 		this._details.dispose();
 		this._list.dispose();
@@ -331,11 +352,14 @@ export class SuggestWidget implements IDisposable {
 		this._onDidHide.dispose();
 		this._onDidShow.dispose();
 		this._onDetailsKeydown.dispose();
+		consoleObservableLogger.debug(`dispose(): this._added → ${this._added}`);
 	}
 
 	private _onEditorMouseDown(mouseEvent: IEditorMouseEvent): void {
 		if (this._details.widget.domNode.contains(mouseEvent.target.element)) {
+			consoleObservableLogger.debug(`>>> Entering _onEditorMouseDown(mouseEvent=${mouseEvent})`);
 			// Clicking inside details
+			consoleObservableLogger.debug(`<<< Exiting _onEditorMouseDown(mouseEvent=${mouseEvent})`);
 			this._details.widget.domNode.focus();
 		} else {
 			// Clicking outside details and inside suggest
@@ -347,12 +371,16 @@ export class SuggestWidget implements IDisposable {
 
 	private _onCursorSelectionChanged(): void {
 		if (this._state !== State.Hidden) {
+			consoleObservableLogger.debug('>>> Entering _onCursorSelectionChanged()');
 			this._contentWidget.layout();
+			consoleObservableLogger.debug('<<< Exiting _onCursorSelectionChanged()');
 		}
 	}
 
 	private _onListMouseDownOrTap(e: IListMouseEvent<CompletionItem> | IListGestureEvent<CompletionItem>): void {
 		if (typeof e.element === 'undefined' || typeof e.index === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering _onListMouseDownOrTap(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onListMouseDownOrTap(e=${e})`);
 			return;
 		}
 
@@ -365,20 +393,27 @@ export class SuggestWidget implements IDisposable {
 
 	private _onListSelection(e: IListEvent<CompletionItem>): void {
 		if (e.elements.length) {
+			consoleObservableLogger.debug(`>>> Entering _onListSelection(e=${e})`);
 			this._select(e.elements[0], e.indexes[0]);
+			consoleObservableLogger.debug(`<<< Exiting _onListSelection(e=${e})`);
 		}
 	}
 
 	private _select(item: CompletionItem, index: number): void {
 		const completionModel = this._completionModel;
 		if (completionModel) {
+			consoleObservableLogger.debug(`>>> Entering _select(item=${item},index=${index})`);
 			this._onDidSelect.fire({ item, index, model: completionModel });
 			this.editor.focus();
+			consoleObservableLogger.debug(`<<< Exiting _select(item=${item},index=${index})`);
 		}
 	}
 
 	private _onListFocus(e: IListEvent<CompletionItem>): void {
 		if (this._ignoreFocusEvents) {
+			consoleObservableLogger.debug(`>>> Entering _onListFocus(e=${e})`);
+			consoleObservableLogger.error(`Exception in _onListFocus(e=${e}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting _onListFocus(e=${e})`);
 			return;
 		}
 
@@ -393,8 +428,10 @@ export class SuggestWidget implements IDisposable {
 				this._currentSuggestionDetails.cancel();
 				this._currentSuggestionDetails = undefined;
 				this._focusedItem = undefined;
+				consoleObservableLogger.debug(`_onListFocus(e=${e}): this._currentSuggestionDetails → ${this._currentSuggestionDetails}`);
 			}
 
+			consoleObservableLogger.debug(`_onListFocus(e=${e}): this._focusedItem → ${this._focusedItem}`);
 			this.editor.setAriaOptions({ activeDescendant: undefined });
 			this._ctxSuggestWidgetHasFocusedSuggestion.set(false);
 			return;
@@ -425,6 +462,8 @@ export class SuggestWidget implements IDisposable {
 				}, 250);
 				const sub = token.onCancellationRequested(() => loading.dispose());
 				try {
+					consoleObservableLogger.debug(`_onListFocus(e=${e}): loading → ${loading}`);
+					consoleObservableLogger.debug(`_onListFocus(e=${e}): sub → ${sub}`);
 					return await item.resolve(token);
 				} finally {
 					loading.dispose();
@@ -440,6 +479,7 @@ export class SuggestWidget implements IDisposable {
 				// item can have extra information, so re-render
 				this._ignoreFocusEvents = true;
 				this._list.splice(index, 1, [item]);
+				consoleObservableLogger.debug(`_onListFocus(e=${e}): this._ignoreFocusEvents → ${this._ignoreFocusEvents}`);
 				this._list.setFocus([index]);
 				this._ignoreFocusEvents = false;
 
@@ -460,10 +500,13 @@ export class SuggestWidget implements IDisposable {
 	private _setState(state: State): void {
 
 		if (this._state === state) {
+			consoleObservableLogger.debug(`>>> Entering _setState(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting _setState(state=${state})`);
 			return;
 		}
 		this._state = state;
 
+		consoleObservableLogger.debug(`_setState(state=${state}): this._state → ${this._state}`);
 		this.element.domNode.classList.toggle('frozen', state === State.Frozen);
 		this.element.domNode.classList.remove('message');
 
@@ -481,9 +524,12 @@ export class SuggestWidget implements IDisposable {
 				this._list.splice(0, this._list.length);
 				this._focusedItem = undefined;
 				this._cappedHeight = undefined;
+				consoleObservableLogger.debug(`_setState(state=${state}): this._focusedItem → ${this._focusedItem}`);
 				this._explainMode = false;
 				break;
 			case State.Loading:
+				consoleObservableLogger.debug(`_setState(state=${state}): this._cappedHeight → ${this._cappedHeight}`);
+				consoleObservableLogger.debug(`_setState(state=${state}): this._explainMode → ${this._explainMode}`);
 				this.element.domNode.classList.add('message');
 				this._messageElement.textContent = SuggestWidget.LOADING_MESSAGE;
 				dom.hide(this._listElement, this._status.element);
@@ -530,21 +576,26 @@ export class SuggestWidget implements IDisposable {
 		this._ctxSuggestWidgetVisible.set(true);
 
 		this._showTimeout.cancelAndSet(() => {
+			consoleObservableLogger.debug('>>> Entering _show()');
 			this.element.domNode.classList.add('visible');
+			consoleObservableLogger.debug('<<< Exiting _show()');
 			this._onDidShow.fire(this);
 		}, 100);
 	}
 
 	showTriggered(auto: boolean, delay: number) {
+		consoleObservableLogger.debug(`>>> Entering showTriggered(auto=${auto},delay=${delay})`);
 		if (this._state !== State.Hidden) {
 			return;
 		}
 		this._contentWidget.setPosition(this.editor.getPosition());
 		this._isAuto = !!auto;
 
+		consoleObservableLogger.debug(`showTriggered(auto=${auto},delay=${delay}): this._isAuto → ${this._isAuto}`);
 		if (!this._isAuto) {
 			this._loadingTimeout.value = disposableTimeout(() => this._setState(State.Loading), delay);
 		}
+		consoleObservableLogger.debug(`<<< Exiting showTriggered(auto=${auto},delay=${delay})`);
 	}
 
 	showSuggestions(completionModel: CompletionModel, selectionIndex: number, isFrozen: boolean, isAuto: boolean, noFocus: boolean): void {
@@ -555,10 +606,14 @@ export class SuggestWidget implements IDisposable {
 		this._currentSuggestionDetails?.cancel();
 		this._currentSuggestionDetails = undefined;
 
+		consoleObservableLogger.debug(`showSuggestions(completionModel=${completionModel},selectionIndex=${selectionIndex},isFrozen=${isFrozen},isAuto=${isAuto},noFocus=${noFocus}): this._currentSuggestionDetails → ${this._currentSuggestionDetails}`);
 		if (this._completionModel !== completionModel) {
+			consoleObservableLogger.debug(`>>> Entering showSuggestions(completionModel=${completionModel},selectionIndex=${selectionIndex},isFrozen=${isFrozen},isAuto=${isAuto},noFocus=${noFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting showSuggestions(completionModel=${completionModel},selectionIndex=${selectionIndex},isFrozen=${isFrozen},isAuto=${isAuto},noFocus=${noFocus})`);
 			this._completionModel = completionModel;
 		}
 
+		consoleObservableLogger.debug(`showSuggestions(completionModel=${completionModel},selectionIndex=${selectionIndex},isFrozen=${isFrozen},isAuto=${isAuto},noFocus=${noFocus}): this._completionModel → ${this._completionModel}`);
 		if (isFrozen && this._state !== State.Empty && this._state !== State.Hidden) {
 			this._setState(State.Frozen);
 			return;
@@ -576,6 +631,7 @@ export class SuggestWidget implements IDisposable {
 
 		this._focusedItem = undefined;
 
+		consoleObservableLogger.debug(`showSuggestions(completionModel=${completionModel},selectionIndex=${selectionIndex},isFrozen=${isFrozen},isAuto=${isAuto},noFocus=${noFocus}): this._focusedItem → ${this._focusedItem}`);
 		// calling list.splice triggers focus event which this widget forwards. That can lead to
 		// suggestions being cancelled and the widget being cleared (and hidden). All this happens
 		// before revealing and focusing is done which means revealing and focusing will fail when
@@ -602,7 +658,9 @@ export class SuggestWidget implements IDisposable {
 
 	focusSelected(): void {
 		if (this._list.length > 0) {
+			consoleObservableLogger.debug('>>> Entering focusSelected()');
 			this._list.setFocus([0]);
+			consoleObservableLogger.debug('<<< Exiting focusSelected()');
 		}
 	}
 
@@ -617,6 +675,7 @@ export class SuggestWidget implements IDisposable {
 				return !this._isAuto;
 			default:
 				this._list.focusNextPage();
+				consoleObservableLogger.debug('<<< Exiting selectNextPage()');
 				return true;
 		}
 	}
@@ -629,6 +688,7 @@ export class SuggestWidget implements IDisposable {
 				return !this._isAuto;
 			default:
 				this._list.focusNext(1, true);
+				consoleObservableLogger.debug('<<< Exiting selectNext()');
 				return true;
 		}
 	}
@@ -644,6 +704,7 @@ export class SuggestWidget implements IDisposable {
 				return !this._isAuto;
 			default:
 				this._list.focusLast();
+				consoleObservableLogger.debug('<<< Exiting selectLast()');
 				return true;
 		}
 	}
@@ -659,6 +720,7 @@ export class SuggestWidget implements IDisposable {
 				return !this._isAuto;
 			default:
 				this._list.focusPreviousPage();
+				consoleObservableLogger.debug('<<< Exiting selectPreviousPage()');
 				return true;
 		}
 	}
@@ -671,6 +733,7 @@ export class SuggestWidget implements IDisposable {
 				return !this._isAuto;
 			default:
 				this._list.focusPrevious(1, true);
+				consoleObservableLogger.debug('<<< Exiting selectPrevious()');
 				return false;
 		}
 	}
@@ -686,6 +749,7 @@ export class SuggestWidget implements IDisposable {
 				return !this._isAuto;
 			default:
 				this._list.focusFirst();
+				consoleObservableLogger.debug('<<< Exiting selectFirst()');
 				return true;
 		}
 	}
@@ -697,6 +761,7 @@ export class SuggestWidget implements IDisposable {
 			&& this._completionModel
 			&& this._list.getFocus().length > 0
 		) {
+		consoleObservableLogger.debug('>>> Entering getFocusedItem()');
 
 			return {
 				item: this._list.getFocusedElements()[0],
@@ -704,13 +769,16 @@ export class SuggestWidget implements IDisposable {
 				model: this._completionModel
 			};
 		}
+		consoleObservableLogger.debug('<<< Exiting getFocusedItem()');
 		return undefined;
 	}
 
 	toggleDetailsFocus(): void {
 		if (this._state === State.Details) {
+			consoleObservableLogger.debug('>>> Entering toggleDetailsFocus()');
 			// Should return the focus to the list item.
 			this._list.setFocus(this._list.getFocus());
+			consoleObservableLogger.debug('<<< Exiting toggleDetailsFocus()');
 			this._setState(State.Open);
 		} else if (this._state === State.Open) {
 			this._setState(State.Details);
@@ -724,11 +792,13 @@ export class SuggestWidget implements IDisposable {
 
 	toggleDetails(focused: boolean = false): void {
 		if (this._isDetailsVisible()) {
+			consoleObservableLogger.debug(`>>> Entering toggleDetails(focused=${focused})`);
 			// hide details widget
 			this._pendingShowDetails.clear();
 			this._ctxSuggestWidgetDetailsVisible.set(false);
 			this._setDetailsVisible(false);
 			this._details.hide();
+			consoleObservableLogger.debug(`<<< Exiting toggleDetails(focused=${focused})`);
 			this.element.domNode.classList.remove('shows-details');
 
 		} else if ((canExpandCompletionItem(this._list.getFocusedElements()[0]) || this._explainMode) && (this._state === State.Open || this._state === State.Details || this._state === State.Frozen)) {
@@ -741,9 +811,11 @@ export class SuggestWidget implements IDisposable {
 
 	private _showDetails(loading: boolean, focused: boolean): void {
 		this._pendingShowDetails.value = dom.runAtThisOrScheduleAtNextAnimationFrame(dom.getWindow(this.element.domNode), () => {
+			consoleObservableLogger.debug(`>>> Entering _showDetails(loading=${loading},focused=${focused})`);
 			this._pendingShowDetails.clear();
 			this._details.show();
 			let didFocusDetails = false;
+			consoleObservableLogger.debug(`_showDetails(loading=${loading},focused=${focused}): didFocusDetails → ${didFocusDetails}`);
 			if (loading) {
 				this._details.widget.renderLoading();
 			} else {
@@ -761,23 +833,29 @@ export class SuggestWidget implements IDisposable {
 			}
 			if (!didFocusDetails) {
 				this.editor.focus();
+				consoleObservableLogger.debug(`<<< Exiting _showDetails(loading=${loading},focused=${focused})`);
 			}
 		});
 	}
 
 	toggleExplainMode(): void {
 		if (this._list.getFocusedElements()[0]) {
+			consoleObservableLogger.debug('>>> Entering toggleExplainMode()');
 			this._explainMode = !this._explainMode;
 			if (!this._isDetailsVisible()) {
+				consoleObservableLogger.debug(`toggleExplainMode(): this._explainMode → ${this._explainMode}`);
 				this.toggleDetails();
 			} else {
 				this._showDetails(false, false);
+				consoleObservableLogger.debug('<<< Exiting toggleExplainMode()');
 			}
 		}
 	}
 
 	resetPersistedSize(): void {
+		consoleObservableLogger.debug('>>> Entering resetPersistedSize()');
 		this._persistedSize.reset();
+		consoleObservableLogger.debug('<<< Exiting resetPersistedSize()');
 	}
 
 	hideWidget(): void {
@@ -792,17 +870,24 @@ export class SuggestWidget implements IDisposable {
 		// ensure that a reasonable widget height is persisted so that
 		// accidential "resize-to-single-items" cases aren't happening
 		const dim = this._persistedSize.restore();
+		consoleObservableLogger.debug(`hideWidget(): dim → ${dim}`);
+		consoleObservableLogger.debug('>>> Entering hideWidget()');
 		const minPersistedHeight = Math.ceil(this.getLayoutInfo().itemHeight * 4.3);
+		consoleObservableLogger.debug(`hideWidget(): minPersistedHeight → ${minPersistedHeight}`);
 		if (dim && dim.height < minPersistedHeight) {
 			this._persistedSize.store(dim.with(undefined, minPersistedHeight));
+			consoleObservableLogger.debug('<<< Exiting hideWidget()');
 		}
 	}
 
 	isFrozen(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFrozen()');
+		consoleObservableLogger.debug('<<< Exiting isFrozen()');
 		return this._state === State.Frozen;
 	}
 
 	_afterRender(position: ContentWidgetPositionPreference | null) {
+		consoleObservableLogger.debug(`>>> Entering _afterRender(position=${position})`);
 		if (position === null) {
 			if (this._isDetailsVisible()) {
 				this._details.hide(); //todo@jrieken soft-hide
@@ -817,10 +902,13 @@ export class SuggestWidget implements IDisposable {
 			this._details.show();
 		}
 		this._positionDetails();
+		consoleObservableLogger.debug(`<<< Exiting _afterRender(position=${position})`);
 	}
 
 	private _layout(size: dom.Dimension | undefined): void {
 		if (!this.editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _layout(size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting _layout(size=${size})`);
 			return;
 		}
 		if (!this.editor.getDomNode()) {
@@ -829,14 +917,18 @@ export class SuggestWidget implements IDisposable {
 		}
 
 		const bodyBox = dom.getClientArea(this.element.domNode.ownerDocument.body);
+		consoleObservableLogger.debug(`_layout(size=${size}): bodyBox → ${bodyBox}`);
 		const info = this.getLayoutInfo();
+		consoleObservableLogger.debug(`_layout(size=${size}): info → ${info}`);
 
 		if (!size) {
 			size = info.defaultSize;
 		}
 
 		let height = size.height;
+		consoleObservableLogger.debug(`_layout(size=${size}): height → ${height}`);
 		let width = size.width;
+		consoleObservableLogger.debug(`_layout(size=${size}): width → ${width}`);
 
 		// status bar
 		this._status.element.style.height = `${info.itemHeight}px`;
@@ -858,11 +950,14 @@ export class SuggestWidget implements IDisposable {
 				width = maxWidth;
 			}
 			let preferredWidth = this._completionModel ? this._completionModel.stats.pLabelLen * info.typicalHalfwidthCharacterWidth : width;
+			consoleObservableLogger.debug(`_layout(size=${size}): preferredWidth → ${preferredWidth}`);
 
 			if (this.editor.getOption(EditorOption.suggest).fitWidthToDetails && this._completionModel && !this._persistedSize.restore()) {
 				// Grow to fit the inline detail text, capped at the editor widget's width. Respects a user-dragged size.
 				const cap = Math.min(maxWidth, this.editor.getLayoutInfo().width);
+				consoleObservableLogger.debug(`_layout(size=${size}): cap → ${cap}`);
 				const fitWidth = Math.min(cap, this._measureContentWidth(info));
+				consoleObservableLogger.debug(`_layout(size=${size}): fitWidth → ${fitWidth}`);
 				width = Math.max(width, fitWidth);
 				preferredWidth = Math.max(preferredWidth, fitWidth);
 			}
@@ -871,12 +966,17 @@ export class SuggestWidget implements IDisposable {
 			const fullHeight = info.statusBarHeight + this._list.contentHeight + info.borderHeight;
 			const minHeight = info.itemHeight + info.statusBarHeight;
 			const editorBox = dom.getDomNodePagePosition(this.editor.getDomNode());
+			consoleObservableLogger.debug(`_layout(size=${size}): editorBox → ${editorBox}`);
 			const cursorBox = this.editor.getScrolledVisiblePosition(this.editor.getPosition());
+			consoleObservableLogger.debug(`_layout(size=${size}): cursorBox → ${cursorBox}`);
 			const cursorBottom = editorBox.top + cursorBox.top + cursorBox.height;
 			const maxHeightBelow = Math.min(bodyBox.height - cursorBottom - info.verticalPadding, fullHeight);
+			consoleObservableLogger.debug(`_layout(size=${size}): maxHeightBelow → ${maxHeightBelow}`);
 			const availableSpaceAbove = editorBox.top + cursorBox.top - info.verticalPadding;
 			const maxHeightAbove = Math.min(availableSpaceAbove, fullHeight);
+			consoleObservableLogger.debug(`_layout(size=${size}): maxHeightAbove → ${maxHeightAbove}`);
 			let maxHeight = Math.min(Math.max(maxHeightAbove, maxHeightBelow) + info.borderHeight, fullHeight);
+			consoleObservableLogger.debug(`_layout(size=${size}): maxHeight → ${maxHeight}`);
 
 			if (height === this._cappedHeight?.capped) {
 				// Restore the old (wanted) height when the current
@@ -916,8 +1016,11 @@ export class SuggestWidget implements IDisposable {
 	}
 
 	private _resize(width: number, height: number): void {
+	consoleObservableLogger.debug(`>>> Entering _resize(width=${width},height=${height})`);
 
 		const { width: maxWidth, height: maxHeight } = this.element.maxSize;
+		consoleObservableLogger.debug(`_resize(width=${width},height=${height}): width → ${width}`);
+		consoleObservableLogger.debug(`_resize(width=${width},height=${height}): height → ${height}`);
 		width = Math.min(maxWidth, width);
 		height = Math.min(maxHeight, height);
 
@@ -928,11 +1031,14 @@ export class SuggestWidget implements IDisposable {
 		this._contentWidget.layout();
 
 		this._positionDetails();
+		consoleObservableLogger.debug(`<<< Exiting _resize(width=${width},height=${height})`);
 	}
 
 	private _positionDetails(): void {
 		if (this._isDetailsVisible()) {
+			consoleObservableLogger.debug('>>> Entering _positionDetails()');
 			this._details.placeAtAnchor(this.element.domNode, this._contentWidget.getPosition()?.preference[0] === ContentWidgetPositionPreference.BELOW);
+			consoleObservableLogger.debug('<<< Exiting _positionDetails()');
 		}
 	}
 
@@ -945,6 +1051,8 @@ export class SuggestWidget implements IDisposable {
 	private _measureContentWidth(info: ReturnType<SuggestWidget['getLayoutInfo']>): number {
 		const model = this._completionModel;
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _measureContentWidth(info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting _measureContentWidth(info=${info})`);
 			return 0;
 		}
 		if (this._fitContentWidth?.model === model) {
@@ -958,8 +1066,11 @@ export class SuggestWidget implements IDisposable {
 		let maxTextWidth: number;
 		if (this._measureContext) {
 			const options = this.editor.getOptions();
+			consoleObservableLogger.debug(`_measureContentWidth(info=${info}): options → ${options}`);
 			const fontInfo = options.get(EditorOption.fontInfo);
+			consoleObservableLogger.debug(`_measureContentWidth(info=${info}): fontInfo → ${fontInfo}`);
 			const fontSize = options.get(EditorOption.suggestFontSize) || fontInfo.fontSize;
+			consoleObservableLogger.debug(`_measureContentWidth(info=${info}): fontSize → ${fontSize}`);
 			this._measureContext.font = `${fontInfo.fontWeight} ${fontSize}px ${fontInfo.getMassagedFontFamily()}`;
 			maxTextWidth = 0;
 			for (const item of model.items) {
@@ -981,12 +1092,16 @@ export class SuggestWidget implements IDisposable {
 		const chrome = 2 * info.itemHeight + 2 * info.horizontalPadding + 20;
 		const width = maxTextWidth + chrome;
 		this._fitContentWidth = { model, width };
+		consoleObservableLogger.debug(`_measureContentWidth(info=${info}): this._fitContentWidth → ${this._fitContentWidth}`);
 		return width;
 	}
 
 	getLayoutInfo() {
+		consoleObservableLogger.debug('>>> Entering getLayoutInfo()');
 		const fontInfo = this.editor.getOption(EditorOption.fontInfo);
 		const itemHeight = clamp(this.editor.getOption(EditorOption.suggestLineHeight) || fontInfo.lineHeight, 8, 1000);
+		consoleObservableLogger.debug(`getLayoutInfo(): fontInfo → ${fontInfo}`);
+		consoleObservableLogger.debug(`getLayoutInfo(): itemHeight → ${itemHeight}`);
 		const statusBarHeight = !this.editor.getOption(EditorOption.suggest).showStatusBar || this._state === State.Empty || this._state === State.Loading ? 0 : itemHeight;
 		const borderWidth = this._details.widget.getLayoutInfo().borderWidth;
 		const borderHeight = 2 * borderWidth;
@@ -1001,25 +1116,34 @@ export class SuggestWidget implements IDisposable {
 			horizontalPadding: 14,
 			defaultSize: new dom.Dimension(430, statusBarHeight + 12 * itemHeight)
 		};
+		consoleObservableLogger.debug('<<< Exiting getLayoutInfo()');
 	}
 
 	private _isDetailsVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isDetailsVisible()');
+		consoleObservableLogger.debug('<<< Exiting _isDetailsVisible()');
 		return this._storageService.getBoolean('expandSuggestionDocs', StorageScope.PROFILE, false);
 	}
 
 	private _setDetailsVisible(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _setDetailsVisible(value=${value})`);
 		this._storageService.store('expandSuggestionDocs', value, StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting _setDetailsVisible(value=${value})`);
 	}
 
 	forceRenderingAbove() {
+		consoleObservableLogger.debug('>>> Entering forceRenderingAbove()');
 		if (!this._forceRenderingAbove) {
 			this._forceRenderingAbove = true;
 			this._layout(this._persistedSize.restore());
+			consoleObservableLogger.debug(`forceRenderingAbove(): this._forceRenderingAbove → ${this._forceRenderingAbove}`);
 		}
 	}
 
 	stopForceRenderingAbove() {
+		consoleObservableLogger.debug('>>> Entering stopForceRenderingAbove()');
 		this._forceRenderingAbove = false;
+		consoleObservableLogger.debug('<<< Exiting stopForceRenderingAbove()');
 	}
 }
 
@@ -1048,34 +1172,46 @@ export class SuggestContentWidget implements IContentWidget {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'editor.widget.suggestWidget';
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._widget.element.domNode;
 	}
 
 	show(): void {
 		this._hidden = false;
 		if (!this._added) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this._added = true;
 			this._editor.addContentWidget(this);
+			consoleObservableLogger.debug(`show(): this._hidden → ${this._hidden}`);
 		}
 	}
 
 	hide(): void {
 		if (!this._hidden) {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			this._hidden = true;
 			this.layout();
+			consoleObservableLogger.debug(`hide(): this._hidden → ${this._hidden}`);
 		}
 	}
 
 	layout(): void {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		this._editor.layoutContentWidget(this);
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	getPosition(): IContentWidgetPosition | null {
 		if (this._hidden || !this._position || !this._preference) {
+			consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 			return null;
 		}
 		return {
@@ -1085,30 +1221,42 @@ export class SuggestContentWidget implements IContentWidget {
 	}
 
 	beforeRender() {
+		consoleObservableLogger.debug('>>> Entering beforeRender()');
 		const { height, width } = this._widget.element.size;
 		const { borderWidth, horizontalPadding } = this._widget.getLayoutInfo();
+		consoleObservableLogger.debug('<<< Exiting beforeRender()');
 		return new dom.Dimension(width + 2 * borderWidth + horizontalPadding, height + 2 * borderWidth);
 	}
 
 	afterRender(position: ContentWidgetPositionPreference | null) {
+		consoleObservableLogger.debug(`>>> Entering afterRender(position=${position})`);
 		this._widget._afterRender(position);
+		consoleObservableLogger.debug(`<<< Exiting afterRender(position=${position})`);
 	}
 
 	setPreference(preference: ContentWidgetPositionPreference) {
+		consoleObservableLogger.debug(`>>> Entering setPreference(preference=${preference})`);
 		if (!this._preferenceLocked) {
 			this._preference = preference;
+			consoleObservableLogger.debug(`setPreference(preference=${preference}): this._preference → ${this._preference}`);
 		}
 	}
 
 	lockPreference() {
+		consoleObservableLogger.debug('>>> Entering lockPreference()');
+		consoleObservableLogger.debug(`lockPreference(): this._preferenceLocked → ${this._preferenceLocked}`);
 		this._preferenceLocked = true;
 	}
 
 	unlockPreference() {
+		consoleObservableLogger.debug('>>> Entering unlockPreference()');
+		consoleObservableLogger.debug(`unlockPreference(): this._preferenceLocked → ${this._preferenceLocked}`);
 		this._preferenceLocked = false;
 	}
 
 	setPosition(position: IPosition | null): void {
+		consoleObservableLogger.debug(`>>> Entering setPosition(position=${position})`);
 		this._position = position;
+		consoleObservableLogger.debug(`<<< Exiting setPosition(position=${position})`);
 	}
 }

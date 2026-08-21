@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,7 @@ export class CommitCharacterController {
 		this._disposables.add(editor.onWillType(text => {
 			if (this._active && !widget.isFrozen() && model.state !== State.Idle) {
 				const ch = text.charCodeAt(text.length - 1);
+				consoleObservableLogger.debug(`constructor(editor=${editor},widget=${widget},model=${model},accept=${accept}): ch → ${ch}`);
 				if (this._active.acceptCharacters.has(ch) && editor.getOption(EditorOption.acceptSuggestionOnCommitCharacter)) {
 					accept(this._active.item);
 				}
@@ -47,6 +49,7 @@ export class CommitCharacterController {
 
 	private _onItem(selected: ISelectedSuggestion | undefined): void {
 		if (!selected || !isNonEmptyArray(selected.item.completion.commitCharacters)) {
+			consoleObservableLogger.debug(`>>> Entering _onItem(selected=${selected})`);
 			// no item or no commit characters
 			this.reset();
 			return;
@@ -65,13 +68,18 @@ export class CommitCharacterController {
 			}
 		}
 		this._active = { acceptCharacters, item: selected };
+		consoleObservableLogger.debug(`_onItem(selected=${selected}): acceptCharacters → ${acceptCharacters}`);
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
+		consoleObservableLogger.debug(`reset(): this._active → ${this._active}`);
 		this._active = undefined;
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

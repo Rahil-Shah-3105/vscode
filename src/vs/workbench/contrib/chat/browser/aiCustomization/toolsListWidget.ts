@@ -39,6 +39,7 @@ import { GalleryItemInstallState, GalleryItemRenderer, IGalleryItemProvider } fr
 import { ILanguageModelToolsService, IToolData, IToolSet, ToolDataSource } from '../../common/tools/languageModelToolsService.js';
 import { countEnabledCustomizationTools, getToolSetTriState, IAgentHostToolSetEnablementService, isToolEnabledInSet, IToolEnablementState } from '../agentSessions/agentHost/agentHostToolSetEnablementService.js';
 import './media/aiCustomizationManagement.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = DOM.$;
 
@@ -89,14 +90,21 @@ class ToolsGalleryItemProvider implements IGalleryItemProvider<IExtension> {
 	constructor(private readonly _extensionsWorkbenchService: IExtensionsWorkbenchService) { }
 
 	getLabel(extension: IExtension): string {
+		consoleObservableLogger.debug(`>>> Entering getLabel(extension=${extension})`);
+		consoleObservableLogger.debug(`>>> Entering constructor(_sessionType=${_sessionType},_toolsService=${_toolsService},_enablementService=${_enablementService},_contextViewService=${_contextViewService},_contextMenuService=${_contextMenuService},_dialogService=${_dialogService},_openerService=${_openerService},_instantiationService=${_instantiationService},_extensionsWorkbenchService=${_extensionsWorkbenchService},_extensionManifestPropertiesService=${_extensionManifestPropertiesService},_environmentService=${_environmentService})`);
+		consoleObservableLogger.debug(`<<< Exiting getLabel(extension=${extension})`);
 		return extension.displayName;
 	}
 
 	getPublisherDisplayName(extension: IExtension): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getPublisherDisplayName(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting getPublisherDisplayName(extension=${extension})`);
 		return extension.publisherDisplayName;
 	}
 
 	getDescription(extension: IExtension): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDescription(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting getDescription(extension=${extension})`);
 		return extension.description;
 	}
 
@@ -105,11 +113,14 @@ class ToolsGalleryItemProvider implements IGalleryItemProvider<IExtension> {
 			case ExtensionState.Installed: return GalleryItemInstallState.Installed;
 			case ExtensionState.Installing: return GalleryItemInstallState.Installing;
 			default: return GalleryItemInstallState.Uninstalled;
+			consoleObservableLogger.debug(`<<< Exiting getInstallState(extension=${extension})`);
 		}
 	}
 
 	async install(extension: IExtension): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering install(extension=${extension})`);
 		await this._extensionsWorkbenchService.install(extension);
+		consoleObservableLogger.debug(`<<< Exiting install(extension=${extension})`);
 	}
 
 	onDidChangeInstallState(extension: IExtension, listener: () => void) {
@@ -231,16 +242,21 @@ export class ToolsListWidget extends Disposable {
 		DOM.append(DOM.append(this._header, $('.section-title-row')), $('h2.section-title')).textContent = localize('toolsListTitle', "Tools");
 
 		const description = DOM.append(this._header, $('p.section-title-description'));
+		consoleObservableLogger.debug(`_createHeader(): description → ${description}`);
 		DOM.append(description, $('span.section-title-description-text')).textContent = localize('toolsListSubtitle', "Enable or disable the tools available to chat. Disabled tools are not advertised to the agent. Tools other than Copilot's built-in tools run on the client and require it to be connected.");
 		// Whitespace node so the gap collapses when the link wraps.
 		description.appendChild(document.createTextNode(' '));
 
 		const learnMore = DOM.append(description, $('a.section-title-link')) as HTMLAnchorElement;
+		consoleObservableLogger.debug(`_createHeader(): learnMore → ${learnMore}`);
 		learnMore.textContent = localize('learnMoreTools', "Learn more about tools");
 		learnMore.href = 'https://code.visualstudio.com/docs/agent-customization/tools?referrer=in-product';
+		consoleObservableLogger.debug(`_createHeader(): learnMore.href → ${learnMore.href}`);
+		consoleObservableLogger.debug('>>> Entering _createHeader()');
 		this._register(DOM.addDisposableListener(learnMore, 'click', e => {
 			e.preventDefault();
 			void this._openerService.open(URI.parse(learnMore.href));
+			consoleObservableLogger.debug('<<< Exiting _createHeader()');
 		}));
 	}
 
@@ -253,6 +269,7 @@ export class ToolsListWidget extends Disposable {
 			ariaLabel: localize('toolsSearchAria', "Search tools"),
 		}));
 		this._register(this._searchInput.onDidChange(() => {
+			consoleObservableLogger.debug('>>> Entering _createSearchRow()');
 			this._delayedSearch.trigger(() => {
 				if (this._browseMode) {
 					void this._queryGallery();
@@ -260,20 +277,26 @@ export class ToolsListWidget extends Disposable {
 					this._searchQuery.set(this._searchInput.value, undefined);
 				}
 			}).catch(() => { /* delayer disposed */ });
+			consoleObservableLogger.debug('<<< Exiting _createSearchRow()');
+			consoleObservableLogger.error('Exception in _createSearchRow()');
 		}));
 
 		if (!this._environmentService.isSessionsWindow) {
 			const browseLabel = localize('toolsBrowseMarketplace', "Browse Marketplace");
+			consoleObservableLogger.debug(`_createSearchRow(): browseLabel → ${browseLabel}`);
 			this._browseButtonContainer = DOM.append(this._searchRow, $('.tools-list-browse-button-container'));
 			const browseButton = this._register(new Button(this._browseButtonContainer, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: browseLabel, ariaLabel: browseLabel }));
 			browseButton.label = `$(${Codicon.library.id}) ${browseLabel}`;
+			consoleObservableLogger.debug(`_createSearchRow(): browseButton → ${browseButton}`);
 			this._register(browseButton.onDidClick(() => this._setBrowseMode(true)));
 		}
 
 		const backLabel = localize('toolsBrowseBack', "Back");
+		consoleObservableLogger.debug(`_createSearchRow(): backLabel → ${backLabel}`);
 		this._backButtonContainer = DOM.append(this._searchRow, $('.tools-list-browse-button-container'));
 		this._backButtonContainer.style.display = 'none';
 		const backButton = this._register(new Button(this._backButtonContainer, { ...defaultButtonStyles, secondary: true, supportIcons: true, title: backLabel, ariaLabel: backLabel }));
+		consoleObservableLogger.debug(`_createSearchRow(): backButton → ${backButton}`);
 		backButton.label = `$(${Codicon.arrowLeft.id}) ${backLabel}`;
 		this._register(backButton.onDidClick(() => this._setBrowseMode(false)));
 	}
@@ -302,8 +325,10 @@ export class ToolsListWidget extends Disposable {
 		)) as WorkbenchList<IExtension>;
 
 		this._register(this._galleryList.onDidOpen(e => {
+			consoleObservableLogger.debug('>>> Entering _createGallery()');
 			if (e.element) {
 				this._onDidSelectExtension.fire(e.element);
+			consoleObservableLogger.debug('<<< Exiting _createGallery()');
 			}
 		}));
 
@@ -311,10 +336,13 @@ export class ToolsListWidget extends Disposable {
 	}
 
 	private _readState(reader: IReader): IToolEnablementState {
+		consoleObservableLogger.debug(`>>> Entering _readState(reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting _readState(reader=${reader})`);
 		return this._enablementService.observe(this._sessionType).read(reader);
 	}
 
 	private _createStaticReadOnlySets(): readonly IToolSet[] {
+		consoleObservableLogger.debug('>>> Entering _createStaticReadOnlySets()');
 		const tools: IToolData[] = COPILOT_CLI_TOOLS.map(t => ({
 			id: `copilot-cli:${t.name}`,
 			displayName: t.name,
@@ -331,18 +359,21 @@ export class ToolsListWidget extends Disposable {
 			detail: localize('clientToolSet.copilotCli.detail', "Built-in tools the Copilot agent runs inside its own runtime."),
 			getTools: () => tools,
 		};
+		consoleObservableLogger.debug('<<< Exiting _createStaticReadOnlySets()');
 		return [copilotCliSet];
 	}
 
 	private _createViewModel(): IObservable<readonly IToolSetViewModel[]> {
 		// Refresh when extensions change so tool sets from an uninstalled extension drop out immediately (their tools linger in the extension host until reload).
 		const extensionsChanged = observableSignalFromEvent(this, this._extensionsWorkbenchService.onChange);
+		consoleObservableLogger.debug('>>> Entering _createViewModel()');
 		return derived(reader => {
 			extensionsChanged.read(reader);
 			const query = this._searchQuery.read(reader).trim();
 
 			const result: IToolSetViewModel[] = [];
 			for (const ts of [...this._toolsService.toolSets.read(reader), ...this._staticReadOnlySets]) {
+				consoleObservableLogger.debug(`_createViewModel(): query → ${query}`);
 				const vm = this._toViewModel(reader, ts, query);
 				if (vm) {
 					result.push(vm);
@@ -355,21 +386,26 @@ export class ToolsListWidget extends Disposable {
 
 	private _toViewModel(reader: IReader, ts: IToolSet, query: string): IToolSetViewModel | undefined {
 		if (ts.deprecated) {
+			consoleObservableLogger.debug(`>>> Entering _toViewModel(reader=${reader},ts=${ts},query=${query})`);
+			consoleObservableLogger.debug(`<<< Exiting _toViewModel(reader=${reader},ts=${ts},query=${query})`);
 			return undefined;
 		}
 		// Hide extension-provided sets whose extension is gone or being removed.
 		if (ts.source.type === 'extension') {
 			const extensionId = ts.source.extensionId;
 			const installed = this._extensionsWorkbenchService.local.find(e => ExtensionIdentifier.equals(e.identifier.id, extensionId));
+			consoleObservableLogger.debug(`_toViewModel(reader=${reader},ts=${ts},query=${query}): installed → ${installed}`);
 			if (!installed || installed.state === ExtensionState.Uninstalling || installed.state === ExtensionState.Uninstalled) {
 				return undefined;
 			}
 		}
 		const memberTools = Array.from(ts.getTools(reader));
+		consoleObservableLogger.debug(`_toViewModel(reader=${reader},ts=${ts},query=${query}): memberTools → ${memberTools}`);
 		if (memberTools.length === 0) {
 			return undefined;
 		}
 		const allToolIds = memberTools.map(t => t.id);
+		consoleObservableLogger.debug(`_toViewModel(reader=${reader},ts=${ts},query=${query}): allToolIds → ${allToolIds}`);
 
 		let visibleTools: IToolViewModel[] = memberTools.map(tool => ({ tool }));
 		let nameMatches: IMatch[] | undefined;
@@ -381,6 +417,7 @@ export class ToolsListWidget extends Disposable {
 				visibleTools = [];
 				for (const tool of memberTools) {
 					const toolMatches = matchesContiguousSubString(query, tool.displayName ?? tool.id);
+					consoleObservableLogger.debug(`_toViewModel(reader=${reader},ts=${ts},query=${query}): toolMatches → ${toolMatches}`);
 					if (toolMatches) {
 						visibleTools.push({ tool, nameMatches: toolMatches });
 					}
@@ -402,18 +439,25 @@ export class ToolsListWidget extends Disposable {
 	}
 
 	layout(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this._lastHeight = height;
 		this._lastWidth = width;
 		this._searchInput.layout();
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this._lastHeight → ${this._lastHeight}`);
 		this._treeScrollable.scanDomNode();
 
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this._lastWidth → ${this._lastWidth}`);
 		const galleryOffset = this._galleryContainer.getBoundingClientRect().top - this.element.getBoundingClientRect().top;
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): galleryOffset → ${galleryOffset}`);
 		this._galleryList.layout(Math.max(0, height - galleryOffset), width);
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 	}
 
 	/** Enters/leaves marketplace browse mode, swapping the tree for the gallery list. */
 	private _setBrowseMode(browse: boolean): void {
 		if (browse && this._environmentService.isSessionsWindow) {
+			consoleObservableLogger.debug(`>>> Entering _setBrowseMode(browse=${browse})`);
+			consoleObservableLogger.debug(`<<< Exiting _setBrowseMode(browse=${browse})`);
 			return;
 		}
 		if (this._browseMode === browse) {
@@ -421,6 +465,7 @@ export class ToolsListWidget extends Disposable {
 		}
 		this._browseMode = browse;
 
+		consoleObservableLogger.debug(`_setBrowseMode(browse=${browse}): this._browseMode → ${this._browseMode}`);
 		this._treeScrollable.getDomNode().style.display = browse ? 'none' : '';
 		this._galleryContainer.style.display = browse ? '' : 'none';
 		if (this._browseButtonContainer) {
@@ -439,6 +484,7 @@ export class ToolsListWidget extends Disposable {
 			this._galleryCts?.dispose(true);
 			this._galleryCts = undefined;
 			this._galleryList.splice(0, this._galleryList.length, []);
+			consoleObservableLogger.debug(`_setBrowseMode(browse=${browse}): this._galleryCts → ${this._galleryCts}`);
 			this._searchQuery.set('', undefined);
 		}
 
@@ -452,18 +498,23 @@ export class ToolsListWidget extends Disposable {
 	private async _queryGallery(): Promise<void> {
 		this._galleryCts?.dispose(true);
 		const cts = this._galleryCts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_queryGallery(): cts → ${cts}`);
 
 		const userText = this._searchInput.value.trim();
+		consoleObservableLogger.debug(`_queryGallery(): userText → ${userText}`);
 		const text = userText ? `${TOOLS_MARKETPLACE_QUERY} ${userText}` : TOOLS_MARKETPLACE_QUERY;
 
 		this._setGalleryMessage(localize('toolsBrowseLoading', "Loading marketplace..."));
 		try {
 			const pager = await this._extensionsWorkbenchService.queryGallery({ text }, cts.token);
+			consoleObservableLogger.debug(`_queryGallery(): pager → ${pager}`);
+			consoleObservableLogger.debug('>>> Entering _queryGallery()');
 			if (cts.token.isCancellationRequested) {
 				return;
 			}
 			const items = pager.firstPage;
 			const filteredItems = await this._filterGalleryResults(items, cts.token);
+			consoleObservableLogger.debug(`_queryGallery(): filteredItems → ${filteredItems}`);
 			if (cts.token.isCancellationRequested) {
 				return;
 			}
@@ -475,6 +526,8 @@ export class ToolsListWidget extends Disposable {
 			}
 			this._galleryEmpty.style.display = 'none';
 			this._galleryListContainer.style.display = '';
+			consoleObservableLogger.error('Exception in _queryGallery()');
+			consoleObservableLogger.debug('<<< Exiting _queryGallery()');
 			this._galleryList.splice(0, this._galleryList.length, filteredItems);
 		} catch {
 			if (!cts.token.isCancellationRequested) {
@@ -521,49 +574,66 @@ export class ToolsListWidget extends Disposable {
 		DOM.clearNode(this._galleryEmpty);
 		this._galleryEmpty.style.display = 'flex';
 		const header = DOM.append(this._galleryEmpty, $('.empty-state-header'));
+		consoleObservableLogger.debug(`_setGalleryMessage(text=${text},subtext=${subtext}): header → ${header}`);
 		DOM.append(header, $('.empty-state-text')).textContent = text;
 		if (subtext) {
+			consoleObservableLogger.debug(`>>> Entering _setGalleryMessage(text=${text},subtext=${subtext})`);
 			DOM.append(this._galleryEmpty, $('.empty-state-subtext')).textContent = subtext;
+			consoleObservableLogger.debug(`<<< Exiting _setGalleryMessage(text=${text},subtext=${subtext})`);
 		}
 	}
 
 	/** Move keyboard focus to the search box. */
 	focusSearch(): void {
+		consoleObservableLogger.debug('>>> Entering focusSearch()');
 		this._searchInput.focus();
 		this._searchInput.select();
+		consoleObservableLogger.debug('<<< Exiting focusSearch()');
 	}
 
 	/** Re-emit the current item count. Called once at startup to seed the section badge. */
 	fireItemCount(): void {
+		consoleObservableLogger.debug('>>> Entering fireItemCount()');
 		this._onDidChangeItemCount.fire(this._lastCount === -1 ? 0 : this._lastCount);
+		consoleObservableLogger.debug('<<< Exiting fireItemCount()');
 	}
 
 	private _render(model: readonly IToolSetViewModel[]): void {
 		// A live update (search/tool-set change) rebuilds rows; keep keyboard focus in the tree if it was there.
 		const hadFocus = DOM.isAncestor(this._treeContainer.ownerDocument.activeElement, this._treeContainer);
+		consoleObservableLogger.debug(`_render(model=${model}): hadFocus → ${hadFocus}`);
 		this._rowStore.clear();
 		this._rows = [];
 		this._rowByElement.clear();
+		consoleObservableLogger.debug(`_render(model=${model}): this._rows → ${this._rows}`);
 		DOM.clearNode(this._treeContainer);
 
 		if (model.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _render(model=${model})`);
 			const emptyState = DOM.append(this._treeContainer, $('.list-empty-state'));
 			const header = DOM.append(emptyState, $('.empty-state-header'));
+			consoleObservableLogger.debug(`_render(model=${model}): emptyState → ${emptyState}`);
+			consoleObservableLogger.debug(`_render(model=${model}): header → ${header}`);
 			const text = DOM.append(header, $('.empty-state-text'));
 			const subtext = DOM.append(emptyState, $('.empty-state-subtext'));
+			consoleObservableLogger.debug(`_render(model=${model}): text → ${text}`);
+			consoleObservableLogger.debug(`_render(model=${model}): subtext → ${subtext}`);
 			const query = this._searchQuery.get().trim();
 			if (query) {
+				consoleObservableLogger.debug(`_render(model=${model}): query → ${query}`);
 				text.textContent = localize('noMatchingTools', "No tools match '{0}'", query);
 				subtext.textContent = localize('tryDifferentSearch', "Try a different search term");
 			} else {
 				text.textContent = localize('toolsNoMatches', "No tools available.");
 			}
 			this._treeScrollable.scanDomNode();
+			consoleObservableLogger.debug(`<<< Exiting _render(model=${model})`);
 			return;
 		}
 
 		for (const vm of model) {
 			const setRow = this._renderToolSet(vm);
+			consoleObservableLogger.debug(`_render(model=${model}): setRow → ${setRow}`);
 			this._addRow(setRow);
 			for (const child of setRow.children!) {
 				this._addRow(child);
@@ -574,17 +644,21 @@ export class ToolsListWidget extends Disposable {
 	}
 
 	private _addRow(row: ITreeRow): void {
+		consoleObservableLogger.debug(`>>> Entering _addRow(row=${row})`);
 		this._rows.push(row);
 		this._rowByElement.set(row.element, row);
+		consoleObservableLogger.debug(`<<< Exiting _addRow(row=${row})`);
 	}
 
 	private _renderToolSet(vm: IToolSetViewModel): ITreeRow {
 		const ts = vm.toolSet;
 		const row = DOM.append(this._treeContainer, $('.tools-list-setrow'));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): row → ${row}`);
 		// Tree item with a roving tabIndex: navigated with arrows, toggled with Space; not a Tab stop.
 		row.setAttribute('role', 'treeitem');
 		row.setAttribute('aria-level', '1');
 		row.tabIndex = -1;
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): row.tabIndex → ${row.tabIndex}`);
 
 		const setName = ts.description ?? ts.referenceName;
 		const toggleExpand = () => this._toggleCollapsed(ts.id);
@@ -595,9 +669,12 @@ export class ToolsListWidget extends Disposable {
 			defaultCheckboxStyles,
 		));
 		checkbox.domNode.tabIndex = -1;
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): checkbox → ${checkbox}`);
 		row.appendChild(checkbox.domNode);
 		if (vm.readOnly) {
+			consoleObservableLogger.debug(`>>> Entering _renderToolSet(vm=${vm})`);
 			checkbox.disable();
+			consoleObservableLogger.debug(`<<< Exiting _renderToolSet(vm=${vm})`);
 			checkbox.setTitle(localize('toolsSetReadOnly', "These are the agent's built-in tools and cannot be changed."));
 		} else {
 			this._rowStore.add(checkbox.onChange(() => {
@@ -607,19 +684,26 @@ export class ToolsListWidget extends Disposable {
 		}
 
 		const main = DOM.append(row, $('.tools-list-row-main'));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): main → ${main}`);
 		const text = DOM.append(main, $('.tools-list-row-text'));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): text → ${text}`);
 		const label = DOM.append(text, $('span.tools-list-row-label'));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): label → ${label}`);
 		const labelHighlight = this._rowStore.add(new HighlightedLabel(label));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): labelHighlight → ${labelHighlight}`);
 		labelHighlight.set(setName, vm.nameMatches);
 		const detail = this._resolveSetDetail(ts);
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): detail → ${detail}`);
 		if (detail) {
 			DOM.append(text, $('span.tools-list-row-subtext')).textContent = detail;
 		}
 
 		const count = DOM.append(row, $('span.tools-list-row-count'));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): count → ${count}`);
 
 		// Decorative chevron: expand state is on the row (aria-expanded); toggled by row click or arrows.
 		const chevron = DOM.append(row, $('a.tools-list-chevron.codicon')) as HTMLAnchorElement;
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): chevron → ${chevron}`);
 		chevron.setAttribute('aria-hidden', 'true');
 
 		this._rowStore.add(DOM.addDisposableListener(row, 'click', e => {
@@ -633,6 +717,7 @@ export class ToolsListWidget extends Disposable {
 		// Extension-provided tool sets can be uninstalled via the context menu.
 		this._rowStore.add(DOM.addDisposableListener(row, 'contextmenu', e => {
 			const extension = this._resolveExtensionForToolSet(ts);
+			consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): extension → ${extension}`);
 			if (!extension) {
 				return;
 			}
@@ -642,8 +727,10 @@ export class ToolsListWidget extends Disposable {
 		}));
 
 		const group = DOM.append(this._treeContainer, $('.tools-list-children'));
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): group → ${group}`);
 		group.id = `tools-group-${ts.id}`;
 		group.setAttribute('role', 'group');
+		consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): group.id → ${group.id}`);
 		group.setAttribute('aria-label', setName);
 		// The child group is a DOM sibling (flat flex layout), so associate it with the parent item via aria-owns.
 		row.setAttribute('aria-owns', group.id);
@@ -665,16 +752,20 @@ export class ToolsListWidget extends Disposable {
 		this._rowStore.add(autorun(reader => {
 			const state = this._readState(reader);
 			const triState = getToolSetTriState(state, ts.id, vm.allToolIds);
+			consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): triState → ${triState}`);
 			checkbox.checked = triState;
 			this._updateRowAriaChecked(row, triState);
 			const enabledCount = vm.allToolIds.reduce((n, id) => n + (isToolEnabledInSet(state, ts.id, id) ? 1 : 0), 0);
+			consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): enabledCount → ${enabledCount}`);
 			count.textContent = `${enabledCount}/${vm.allToolIds.length}`;
 			count.setAttribute('aria-label', localize('toolsRowEnabledOfTotal', "{0} of {1} tools enabled", enabledCount, vm.allToolIds.length));
+			consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): count.textContent → ${count.textContent}`);
 		}));
 
 		// Expand/collapse toggles child visibility in place (no rebuild) so row focus is kept.
 		this._rowStore.add(autorun(reader => {
 			const expanded = vm.forceExpanded || this._expanded.read(reader).has(ts.id);
+			consoleObservableLogger.debug(`_renderToolSet(vm=${vm}): expanded → ${expanded}`);
 			group.style.display = expanded ? '' : 'none';
 			chevron.classList.toggle('codicon-chevron-down', expanded);
 			chevron.classList.toggle('codicon-chevron-right', !expanded);
@@ -688,9 +779,11 @@ export class ToolsListWidget extends Disposable {
 	private _renderTool(group: HTMLElement, parent: ITreeRow, vm: IToolSetViewModel, toolVm: IToolViewModel): ITreeRow {
 		const tool = toolVm.tool;
 		const enabled = isToolEnabledInSet(this._currentState(), vm.toolSet.id, tool.id);
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): enabled → ${enabled}`);
 		const toolName = tool.displayName ?? tool.id;
 
 		const row = DOM.append(group, $('.tools-list-toolrow'));
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): row → ${row}`);
 		row.classList.toggle('readonly', vm.readOnly);
 		// Tree item at level 2; read-only tools stay navigable (only the checkbox is disabled).
 		row.setAttribute('role', 'treeitem');
@@ -703,9 +796,12 @@ export class ToolsListWidget extends Disposable {
 			defaultCheckboxStyles,
 		));
 		checkbox.domNode.tabIndex = -1;
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): checkbox → ${checkbox}`);
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): row.tabIndex → ${row.tabIndex}`);
 		row.appendChild(checkbox.domNode);
 		this._updateRowAriaChecked(row, enabled);
 		if (vm.readOnly) {
+			consoleObservableLogger.debug(`>>> Entering _renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm})`);
 			checkbox.disable();
 			checkbox.setTitle(localize('toolsSetReadOnly', "These are the agent's built-in tools and cannot be changed."));
 		} else {
@@ -724,19 +820,24 @@ export class ToolsListWidget extends Disposable {
 			// Keep the checkbox and the treeitem's aria-checked in sync (e.g. when the parent set is toggled).
 			this._rowStore.add(autorun(reader => {
 				const toolEnabled = isToolEnabledInSet(this._readState(reader), vm.toolSet.id, tool.id);
+				consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): toolEnabled → ${toolEnabled}`);
 				checkbox.checked = toolEnabled;
 				this._updateRowAriaChecked(row, toolEnabled);
 			}));
 		}
 
 		const text = DOM.append(row, $('.tools-list-row-text'));
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): text → ${text}`);
 		const label = DOM.append(text, $('span.tools-list-row-label'));
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): label → ${label}`);
 		const labelHighlight = this._rowStore.add(new HighlightedLabel(label));
+		consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): labelHighlight → ${labelHighlight}`);
 		labelHighlight.set(toolName, toolVm.nameMatches);
 		const description = tool.userDescription ?? tool.modelDescription;
 		if (description) {
 			const subtext = DOM.append(text, $('span.tools-list-row-subtext'));
 			subtext.textContent = description;
+			consoleObservableLogger.debug(`_renderTool(group=${group},parent=${parent},vm=${vm},toolVm=${toolVm}): subtext → ${subtext}`);
 		}
 
 		return {
@@ -755,6 +856,8 @@ export class ToolsListWidget extends Disposable {
 	 */
 	private _resolveSetDetail(ts: IToolSet): string | undefined {
 		if (ts.detail) {
+			consoleObservableLogger.debug(`>>> Entering _resolveSetDetail(ts=${ts})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveSetDetail(ts=${ts})`);
 			return ts.detail;
 		}
 		if (ts.source.type !== 'extension') {
@@ -762,17 +865,21 @@ export class ToolsListWidget extends Disposable {
 		}
 		const source = ts.source;
 		const extension = this._extensionsWorkbenchService.local.find(e => ExtensionIdentifier.equals(e.identifier.id, source.extensionId));
+		consoleObservableLogger.debug(`_resolveSetDetail(ts=${ts}): extension → ${extension}`);
 		return extension?.description || localize('toolsSetExtensionDetail', "Tools contributed by {0}", source.label);
 	}
 
 	/** Mirror a row's enablement onto its `treeitem` so assistive tech announces it while navigating. */
 	private _updateRowAriaChecked(element: HTMLElement, state: boolean | 'mixed'): void {
+		consoleObservableLogger.debug(`>>> Entering _updateRowAriaChecked(element=${element},state=${state})`);
 		element.setAttribute('aria-checked', state === 'mixed' ? 'mixed' : String(state));
+		consoleObservableLogger.debug(`<<< Exiting _updateRowAriaChecked(element=${element},state=${state})`);
 	}
 
 	private _toggleCollapsed(toolSetId: string): void {
 		const next = new Set(this._expanded.get());
 		if (next.has(toolSetId)) {
+			consoleObservableLogger.debug(`>>> Entering _toggleCollapsed(toolSetId=${toolSetId})`);
 			next.delete(toolSetId);
 		} else {
 			next.add(toolSetId);
@@ -783,6 +890,7 @@ export class ToolsListWidget extends Disposable {
 	private _setExpanded(toolSetId: string, expanded: boolean): void {
 		const next = new Set(this._expanded.get());
 		if (expanded === next.has(toolSetId)) {
+			consoleObservableLogger.debug(`>>> Entering _setExpanded(toolSetId=${toolSetId},expanded=${expanded})`);
 			return;
 		}
 		if (expanded) {
@@ -796,33 +904,44 @@ export class ToolsListWidget extends Disposable {
 	// --- Tree keyboard navigation ---
 
 	private _isExpanded(setRow: ITreeRow): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isExpanded(setRow=${setRow})`);
+		consoleObservableLogger.debug(`<<< Exiting _isExpanded(setRow=${setRow})`);
 		return setRow.group!.style.display !== 'none';
 	}
 
 	/** Rows the user can currently land on: all set rows plus tool rows inside expanded sets, in tree order. */
 	private _visibleRows(): ITreeRow[] {
+		consoleObservableLogger.debug('>>> Entering _visibleRows()');
+		consoleObservableLogger.debug('<<< Exiting _visibleRows()');
 		return this._rows.filter(r => r.kind === 'set' || this._isExpanded(r.parent!));
 	}
 
 	/** Keep a single roving `tabIndex=0` on the given row so the tree is one tab stop. */
 	private _setRovingRow(row: ITreeRow): void {
 		for (const r of this._rows) {
+			consoleObservableLogger.debug(`>>> Entering _setRovingRow(row=${row})`);
 			r.element.tabIndex = r === row ? 0 : -1;
 		}
 		this._activeRowId = row.rowId;
+		consoleObservableLogger.debug(`_setRovingRow(row=${row}): this._activeRowId → ${this._activeRowId}`);
 	}
 
 	private _focusRow(row: ITreeRow): void {
+		consoleObservableLogger.debug(`>>> Entering _focusRow(row=${row})`);
 		this._setRovingRow(row);
 		row.element.focus();
+		consoleObservableLogger.debug(`<<< Exiting _focusRow(row=${row})`);
 	}
 
 	/** Resolve the row owning a focus/keyboard target by walking up to a known row element. */
 	private _rowFromTarget(target: HTMLElement | null): ITreeRow | undefined {
 		for (let el = target; el && el !== this._treeContainer; el = el.parentElement) {
+			consoleObservableLogger.debug(`>>> Entering _rowFromTarget(target=${target})`);
 			const row = this._rowByElement.get(el);
 			if (row) {
+				consoleObservableLogger.debug(`_rowFromTarget(target=${target}): row → ${row}`);
 				return row;
+			consoleObservableLogger.debug(`<<< Exiting _rowFromTarget(target=${target})`);
 			}
 		}
 		return undefined;
@@ -831,7 +950,10 @@ export class ToolsListWidget extends Disposable {
 	/** After a (re)render, restore the roving tabIndex to the previously active row, else the first row. */
 	private _initRovingTabIndex(refocus = false): void {
 		let active = this._activeRowId ? this._rows.find(r => r.rowId === this._activeRowId) : undefined;
+		consoleObservableLogger.debug(`_initRovingTabIndex(refocus=${refocus}): active → ${active}`);
 		if (!active || (active.kind === 'tool' && !this._isExpanded(active.parent!))) {
+			consoleObservableLogger.debug(`>>> Entering _initRovingTabIndex(refocus=${refocus})`);
+			consoleObservableLogger.debug(`<<< Exiting _initRovingTabIndex(refocus=${refocus})`);
 			active = this._visibleRows()[0];
 		}
 		for (const r of this._rows) {
@@ -839,19 +961,24 @@ export class ToolsListWidget extends Disposable {
 		}
 		this._activeRowId = active?.rowId;
 		if (refocus && active) {
+			consoleObservableLogger.debug(`_initRovingTabIndex(refocus=${refocus}): this._activeRowId → ${this._activeRowId}`);
 			active.element.focus();
 		}
 	}
 
 	private _onTreeKeyDown(e: IKeyboardEvent): void {
 		const row = this._rowFromTarget(e.target);
+		consoleObservableLogger.debug(`_onTreeKeyDown(e=${e}): row → ${row}`);
 		if (!row) {
+			consoleObservableLogger.debug(`>>> Entering _onTreeKeyDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onTreeKeyDown(e=${e})`);
 			return;
 		}
 		let handled = true;
 		switch (e.keyCode) {
 			case KeyCode.DownArrow:
 				this._focusRelative(row, 1);
+				consoleObservableLogger.debug(`_onTreeKeyDown(e=${e}): handled → ${handled}`);
 				break;
 			case KeyCode.UpArrow:
 				this._focusRelative(row, -1);
@@ -884,21 +1011,29 @@ export class ToolsListWidget extends Disposable {
 
 	private _focusRelative(row: ITreeRow, delta: number): void {
 		const rows = this._visibleRows();
+		consoleObservableLogger.debug(`_focusRelative(row=${row},delta=${delta}): rows → ${rows}`);
 		const index = rows.indexOf(row);
 		const next = index === -1 ? undefined : rows[index + delta];
 		if (next) {
+			consoleObservableLogger.debug(`>>> Entering _focusRelative(row=${row},delta=${delta})`);
 			this._focusRow(next);
+			consoleObservableLogger.debug(`<<< Exiting _focusRelative(row=${row},delta=${delta})`);
 		}
 	}
 
 	private _focusEdge(first: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _focusEdge(first=${first})`);
 		const rows = this._visibleRows();
+		consoleObservableLogger.debug(`_focusEdge(first=${first}): rows → ${rows}`);
 		this._focusRow(first ? rows[0] : rows[rows.length - 1]);
+		consoleObservableLogger.debug(`<<< Exiting _focusEdge(first=${first})`);
 	}
 
 	/** Right arrow: expand a collapsed set, or move into its first child when already expanded. */
 	private _onExpandKey(row: ITreeRow): boolean {
 		if (row.kind !== 'set') {
+			consoleObservableLogger.debug(`>>> Entering _onExpandKey(row=${row})`);
+			consoleObservableLogger.debug(`<<< Exiting _onExpandKey(row=${row})`);
 			return false;
 		}
 		if (!this._isExpanded(row)) {
@@ -912,10 +1047,12 @@ export class ToolsListWidget extends Disposable {
 	/** Left arrow: collapse an expanded set, or move a tool row up to its parent set. */
 	private _onCollapseKey(row: ITreeRow): boolean {
 		if (row.kind === 'set') {
+			consoleObservableLogger.debug(`>>> Entering _onCollapseKey(row=${row})`);
 			if (this._isExpanded(row)) {
 				this._setExpanded(row.toolSetId, false);
 				return true;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _onCollapseKey(row=${row})`);
 			return false;
 		}
 		this._focusRow(row.parent!);
@@ -923,16 +1060,21 @@ export class ToolsListWidget extends Disposable {
 	}
 
 	private _currentState(): IToolEnablementState {
+		consoleObservableLogger.debug('>>> Entering _currentState()');
+		consoleObservableLogger.debug('<<< Exiting _currentState()');
 		return this._enablementService.getState(this._sessionType);
 	}
 
 	/** Resolve the installed, non-builtin extension backing an extension-provided tool set. */
 	private _resolveExtensionForToolSet(ts: IToolSet): IExtension | undefined {
 		if (ts.source.type !== 'extension') {
+			consoleObservableLogger.debug(`>>> Entering _resolveExtensionForToolSet(ts=${ts})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveExtensionForToolSet(ts=${ts})`);
 			return undefined;
 		}
 		const source = ts.source;
 		const extension = this._extensionsWorkbenchService.local.find(e => ExtensionIdentifier.equals(e.identifier.id, source.extensionId));
+		consoleObservableLogger.debug(`_resolveExtensionForToolSet(ts=${ts}): extension → ${extension}`);
 		if (!extension || extension.local?.isBuiltin) {
 			return undefined;
 		}
@@ -942,12 +1084,15 @@ export class ToolsListWidget extends Disposable {
 	private _onGalleryContextMenu(e: IListContextMenuEvent<IExtension>): void {
 		const extension = e.element;
 		if (!extension || extension.state !== ExtensionState.Installed || extension.local?.isBuiltin) {
+			consoleObservableLogger.debug(`>>> Entering _onGalleryContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onGalleryContextMenu(e=${e})`);
 			return;
 		}
 		this._showExtensionContextMenu(e.anchor, extension);
 	}
 
 	private _showExtensionContextMenu(anchor: HTMLElement | StandardMouseEvent | IAnchor, extension: IExtension): void {
+		consoleObservableLogger.debug(`>>> Entering _showExtensionContextMenu(anchor=${anchor},extension=${extension})`);
 		const disposables = new DisposableStore();
 		const uninstallAction = disposables.add(new Action(
 			'toolsList.uninstallExtension',
@@ -961,6 +1106,7 @@ export class ToolsListWidget extends Disposable {
 			getActions: () => [uninstallAction],
 			onHide: () => disposables.dispose(),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _showExtensionContextMenu(anchor=${anchor},extension=${extension})`);
 	}
 
 	private async _uninstallExtension(extension: IExtension): Promise<void> {
@@ -971,7 +1117,9 @@ export class ToolsListWidget extends Disposable {
 			type: 'question',
 		});
 		if (result.confirmed) {
+			consoleObservableLogger.debug(`>>> Entering _uninstallExtension(extension=${extension})`);
 			await this._extensionsWorkbenchService.uninstall(extension);
+			consoleObservableLogger.debug(`<<< Exiting _uninstallExtension(extension=${extension})`);
 		}
 	}
 }
@@ -1014,8 +1162,11 @@ const CUSTOM_TOOL_SET_ORDER: Record<string, number> = {
 };
 
 function sortKey(toolSet: IToolSet): string {
+	consoleObservableLogger.debug(`>>> Entering sortKey(toolSet=${toolSet})`);
 	const sourcePriority = toolSet.source.type === 'internal' ? '0' : '1';
+	consoleObservableLogger.debug(`sortKey(toolSet=${toolSet}): sourcePriority → ${sourcePriority}`);
 	const order = CUSTOM_TOOL_SET_ORDER[toolSet.id];
 	const orderKey = order !== undefined ? String(order) : `9-${toolSet.description ?? toolSet.referenceName}`;
+	consoleObservableLogger.debug(`sortKey(toolSet=${toolSet}): orderKey → ${orderKey}`);
 	return `${sourcePriority}-${orderKey}`;
 }

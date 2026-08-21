@@ -8,21 +8,28 @@ import { MergeConflictParser } from './mergeConflictParser';
 import * as interfaces from './interfaces';
 import { Delayer } from './delayer';
 import TelemetryReporter from '@vscode/extension-telemetry';
+import logger from "./utils/logger.js";
 
 class ScanTask {
 	public origins: Set<string> = new Set<string>();
 	public delayTask: Delayer<interfaces.IDocumentMergeConflict[]>;
 
 	constructor(delayTime: number, initialOrigin: string) {
+		logger.debug(`>>> Entering constructor(delayTime=${delayTime},initialOrigin=${initialOrigin})`);
 		this.origins.add(initialOrigin);
+		logger.debug(`<<< Exiting constructor(DocumentMergeConflictTracker=${DocumentMergeConflictTracker},string=${string})`);
 		this.delayTask = new Delayer<interfaces.IDocumentMergeConflict[]>(delayTime);
 	}
 
 	public addOrigin(name: string): void {
+		logger.debug(`>>> Entering addOrigin(name=${name})`);
 		this.origins.add(name);
+		logger.debug(`<<< Exiting addOrigin(name=${name})`);
 	}
 
 	public hasOrigin(name: string): boolean {
+		logger.debug(`>>> Entering hasOrigin(name=${name})`);
+		logger.debug(`<<< Exiting hasOrigin(name=${name})`);
 		return this.origins.has(name);
 	}
 }
@@ -32,15 +39,22 @@ class OriginDocumentMergeConflictTracker implements interfaces.IDocumentMergeCon
 	}
 
 	getConflicts(document: vscode.TextDocument): PromiseLike<interfaces.IDocumentMergeConflict[]> {
+		logger.debug(`>>> Entering getConflicts(document=${document})`);
+		logger.debug(`<<< Exiting getConflicts(document=${document})`);
 		return this.parent.getConflicts(document, this.origin);
 	}
 
 	isPending(document: vscode.TextDocument): boolean {
+		logger.debug(`>>> Entering isPending(document=${document})`);
+		logger.debug(`<<< Exiting isPending(document=${document})`);
+		logger.debug(`<<< Exiting isPending(document=${document},origin=${origin})`);
 		return this.parent.isPending(document, this.origin);
 	}
 
 	forget(document: vscode.TextDocument) {
+		logger.debug(`>>> Entering forget(document=${document})`);
 		this.parent.forget(document);
+		logger.debug(`<<< Exiting forget(document=${document})`);
 	}
 }
 
@@ -97,33 +111,43 @@ export default class DocumentMergeConflictTracker implements vscode.Disposable, 
 	}
 
 	createTracker(origin: string): interfaces.IDocumentMergeConflictTracker {
+		logger.debug(`>>> Entering createTracker(origin=${origin})`);
+		logger.debug(`<<< Exiting createTracker(origin=${origin})`);
 		return new OriginDocumentMergeConflictTracker(this, origin);
 	}
 
 	forget(document: vscode.TextDocument) {
 		const key = this.getCacheKey(document);
 
+		logger.warn(`forget(document=${document}): key → ${key}`);
 		if (key) {
 			this.cache.delete(key);
 		}
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.cache.clear();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	private readonly seenDocumentsWithConflicts = new Set<string>();
 
 	private getConflictsOrEmpty(document: vscode.TextDocument, _origins: string[]): interfaces.IDocumentMergeConflict[] {
 		const containsConflict = MergeConflictParser.containsConflict(document);
+		logger.debug(`getConflictsOrEmpty(document=${document},_origins=${_origins}): containsConflict → ${containsConflict}`);
 
 		if (!containsConflict) {
+			logger.debug(`>>> Entering getConflictsOrEmpty(document=${document},_origins=${_origins})`);
+			logger.debug(`<<< Exiting getConflictsOrEmpty(document=${document},_origins=${_origins})`);
 			return [];
 		}
 
 		const conflicts = MergeConflictParser.scanDocument(document, this.telemetryReporter);
+		logger.debug(`getConflictsOrEmpty(document=${document},_origins=${_origins}): conflicts → ${conflicts}`);
 
 		const key = document.uri.toString();
+		logger.warn(`getConflictsOrEmpty(document=${document},_origins=${_origins}): key → ${key}`);
 		// Don't report telemetry for the same document twice. This is an approximation, but good enough.
 		// Otherwise redo/undo could trigger this event multiple times.
 		if (!this.seenDocumentsWithConflicts.has(key)) {
@@ -146,6 +170,8 @@ export default class DocumentMergeConflictTracker implements vscode.Disposable, 
 
 	private getCacheKey(document: vscode.TextDocument): string | null {
 		if (document.uri) {
+			logger.debug(`>>> Entering getCacheKey(document=${document})`);
+		logger.debug(`<<< Exiting getCacheKey(document=${document})`);
 			return document.uri.toString();
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,8 @@ class SessionOpenerRegistry {
 	registerParticipant(participant: ISessionOpenerParticipant): IDisposable {
 		this.participants.add(participant);
 
+		consoleObservableLogger.debug(`>>> Entering registerParticipant(participant=${participant})`);
+		consoleObservableLogger.debug(`<<< Exiting registerParticipant(participant=${participant})`);
 		return {
 			dispose: () => {
 				this.participants.delete(participant);
@@ -48,6 +51,8 @@ class SessionOpenerRegistry {
 	}
 
 	getParticipants(): readonly ISessionOpenerParticipant[] {
+		consoleObservableLogger.debug('>>> Entering getParticipants()');
+		consoleObservableLogger.debug('<<< Exiting getParticipants()');
 		return Array.from(this.participants);
 	}
 }
@@ -58,24 +63,31 @@ export const sessionOpenerRegistry = new SessionOpenerRegistry();
 
 export async function openSessionByResource(accessor: ServicesAccessor, resource: URI, openOptions?: ISessionOpenOptions): Promise<IChatWidget | undefined> {
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): instantiationService → ${instantiationService}`);
 	const logService = accessor.get(ILogService);
+	consoleObservableLogger.debug(`openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): logService → ${logService}`);
 
 	for (const participant of sessionOpenerRegistry.getParticipants()) {
+		consoleObservableLogger.debug(`>>> Entering openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions})`);
 		if (!participant.handleOpenSessionResource) {
 			continue;
 		}
 
 		try {
 			const handled = await instantiationService.invokeFunction(accessor => participant.handleOpenSessionResource?.(accessor, resource, openOptions));
+			consoleObservableLogger.debug(`openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): handled → ${handled}`);
 			if (handled) {
 				return undefined;
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): ${(error as Error).message}`, error);
 			logService.error(error);
+		consoleObservableLogger.debug(`<<< Exiting openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions})`);
 		}
 	}
 
 	const session = instantiationService.invokeFunction(accessor => accessor.get(IAgentSessionsService).getSession(resource));
+	consoleObservableLogger.debug(`openSessionByResource(accessor=${accessor},resource=${resource},openOptions=${openOptions}): session → ${session}`);
 	if (!session) {
 		throw new Error(`Chat session not found: ${resource.toString()}`);
 	}
@@ -85,17 +97,23 @@ export async function openSessionByResource(accessor: ServicesAccessor, resource
 
 export async function openSession(accessor: ServicesAccessor, session: IAgentSession, openOptions?: ISessionOpenOptions): Promise<IChatWidget | undefined> {
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`openSession(accessor=${accessor},session=${session},openOptions=${openOptions}): instantiationService → ${instantiationService}`);
 	const logService = accessor.get(ILogService);
+	consoleObservableLogger.debug(`openSession(accessor=${accessor},session=${session},openOptions=${openOptions}): logService → ${logService}`);
 
 	// First, give registered participants a chance to handle the session
 	for (const participant of sessionOpenerRegistry.getParticipants()) {
+		consoleObservableLogger.debug(`>>> Entering openSession(accessor=${accessor},session=${session},openOptions=${openOptions})`);
 		try {
 			const handled = await instantiationService.invokeFunction(accessor => participant.handleOpenSession(accessor, session, openOptions));
+			consoleObservableLogger.debug(`openSession(accessor=${accessor},session=${session},openOptions=${openOptions}): handled → ${handled}`);
 			if (handled) {
 				return undefined; // Participant handled the session, skip default opening
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in openSession(accessor=${accessor},session=${session},openOptions=${openOptions}): ${(error as Error).message}`, error);
 			logService.error(error); // log error but continue to support opening from default logic
+		consoleObservableLogger.debug(`<<< Exiting openSession(accessor=${accessor},session=${session},openOptions=${openOptions})`);
 		}
 	}
 
@@ -105,14 +123,20 @@ export async function openSession(accessor: ServicesAccessor, session: IAgentSes
 
 async function openSessionDefault(accessor: ServicesAccessor, session: IAgentSession, openOptions?: ISessionOpenOptions): Promise<IChatWidget | undefined> {
 	const chatSessionsService = accessor.get(IChatSessionsService);
+	consoleObservableLogger.debug(`openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions}): chatSessionsService → ${chatSessionsService}`);
 	const chatWidgetService = accessor.get(IChatWidgetService);
+	consoleObservableLogger.debug(`openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions}): chatWidgetService → ${chatWidgetService}`);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions}): notificationService → ${notificationService}`);
 
 	try {
 		session.setRead(true); // mark as read when opened
 
 		let sessionOptions: IChatEditorOptions;
 		if (isLocalAgentSessionItem(session)) {
+			consoleObservableLogger.debug(`>>> Entering openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions})`);
+			consoleObservableLogger.error(`Exception in openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions})`);
 			sessionOptions = {};
 		} else {
 			sessionOptions = { title: { preferred: session.label } };
@@ -134,6 +158,7 @@ async function openSessionDefault(accessor: ServicesAccessor, session: IAgentSes
 		}
 
 		const isLocalChatSession = session.resource.scheme === Schemas.vscodeChatEditor || getChatSessionType(session.resource) === localChatSessionType;
+		consoleObservableLogger.debug(`openSessionDefault(accessor=${accessor},session=${session},openOptions=${openOptions}): isLocalChatSession → ${isLocalChatSession}`);
 		if (!isLocalChatSession && !(await chatSessionsService.canResolveChatSession(getChatSessionType(session.resource)))) {
 			target = openOptions?.sideBySide ? SIDE_GROUP : ACTIVE_GROUP; // force to open in editor if session cannot be resolved in panel
 			options = { ...options, revealIfOpened: true };

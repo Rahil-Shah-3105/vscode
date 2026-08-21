@@ -8,12 +8,14 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { window, commands, ViewColumn, workspace } from 'vscode';
 import { assertNoRpc, closeAllEditors } from '../utils';
 
 (vscode.env.uiKind === vscode.UIKind.Web ? suite.skip : suite)('vscode API - browser', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
@@ -278,14 +280,19 @@ import { assertNoRpc, closeAllEditors } from '../utils';
 		async function fetchFromTrustedHarness(target: string): Promise<string> {
 			assert.ok(harnessUri, 'harness must be initialized');
 			const url = `${harnessUri.toString()}#url=${encodeURIComponent(target)}`;
+			logger.debug(`fetchFromTrustedHarness(target=${target}): url → ${url}`);
 			const tab = await window.openBrowserTab(url);
+			logger.debug(`fetchFromTrustedHarness(target=${target}): tab → ${tab}`);
 
 			// Poll `tab.title` for the harness's contract (`status:<n>` or
 			// `error:<msg>`). The browser tab decorates the title with the
 			// page URL, so callers should check by prefix.
 			const deadline = Date.now() + 15_000;
+			logger.debug(`fetchFromTrustedHarness(target=${target}): deadline → ${deadline}`);
 			while (Date.now() < deadline) {
+				logger.debug(`>>> Entering fetchFromTrustedHarness(target=${target})`);
 				if (tab.title.startsWith('status:') || tab.title.startsWith('error:')) {
+					logger.debug(`<<< Exiting fetchFromTrustedHarness(target=${target})`);
 					return tab.title;
 				}
 				await new Promise(resolve => setTimeout(resolve, 100));
@@ -298,6 +305,7 @@ import { assertNoRpc, closeAllEditors } from '../utils';
 
 			const folders = workspace.workspaceFolders!;
 			const trustedTarget = vscode.Uri.joinPath(folders[0].uri, 'index.html').toString();
+			logger.debug(`skip(folders=${folders}): trustedTarget → ${trustedTarget}`);
 
 			const title = await fetchFromTrustedHarness(trustedTarget);
 			assert.ok(title.startsWith('status:200'), `Expected status 200 for trusted file, got: ${title}`);
@@ -311,14 +319,18 @@ import { assertNoRpc, closeAllEditors } from '../utils';
 			this.timeout(30_000);
 
 			const tempDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'vscode-browser-trust-'));
+			logger.debug(`skip(tempDir=${tempDir}): tempDir → ${tempDir}`);
 			const untrustedFile = path.join(tempDir, 'untrusted.html');
+			logger.debug(`skip(tempDir=${tempDir}): untrustedFile → ${untrustedFile}`);
 			await fs.promises.writeFile(untrustedFile, '<!doctype html><body>should not be reachable</body>');
 
 			try {
 				const title = await fetchFromTrustedHarness(vscode.Uri.file(untrustedFile).toString());
+				logger.debug(`skip(tempDir=${tempDir}): title → ${title}`);
 				assert.ok(title.startsWith('status:403'), `Expected status 403 for untrusted file, got: ${title}`);
 			} finally {
 				await fs.promises.rm(tempDir, { recursive: true, force: true });
+				logger.debug(`<<< Exiting skip(tempDir=${tempDir})`);
 			}
 		});
 	});

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,9 +41,12 @@ export class HoverCopyButton extends Disposable {
 
 	private async _copyContent(): Promise<void> {
 		const content = this._getContent();
+		consoleObservableLogger.debug(`_copyContent(): content → ${content}`);
+		consoleObservableLogger.debug('>>> Entering _copyContent()');
 		if (content) {
 			await this._clipboardService.writeText(content);
 			status(localize('hover.copied', "Copied to clipboard"));
+			consoleObservableLogger.debug('<<< Exiting _copyContent()');
 		}
 	}
 }

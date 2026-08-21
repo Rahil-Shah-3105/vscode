@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ export class AgentHostAllowSignedOutWhenUsableContribution extends Disposable im
 				computeValue: () => this._configurationService.getValue<boolean>(AgentHostAllowSignedOutWhenUsableSettingId) === true,
 				registerTriggers: (store, push) => {
 					const optInChanged = Event.filter(this._configurationService.onDidChangeConfiguration, e => e.affectsConfiguration(AgentHostAllowSignedOutWhenUsableSettingId), store);
+					consoleObservableLogger.debug(`constructor(agentHostService=${agentHostService},_configurationService=${_configurationService},_agentHostEnablementService=${_agentHostEnablementService}): optInChanged → ${optInChanged}`);
 					store.add(optInChanged(() => push()));
 				},
 			},

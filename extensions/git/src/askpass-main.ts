@@ -4,16 +4,22 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+import logger from "./utils/logger.js";
 import { IPCClient } from './ipc/ipcClient';
 
 function fatal(err: unknown): void {
+	logger.debug(`>>> Entering fatal(err=${err})`);
 	console.error('Missing or invalid credentials.');
 	console.error(err);
+	logger.debug(`<<< Exiting fatal(err=${err})`);
 	process.exit(1);
 }
 
 function main(argv: string[]): void {
 	if (!process.env['VSCODE_GIT_ASKPASS_PIPE']) {
+		logger.debug(`>>> Entering main(argv=${argv})`);
+		logger.debug(`<<< Exiting main(argv=${argv})`);
+		logger.error(`Exception in main(argv=${argv}): (no error binding)`);
 		return fatal('Missing pipe');
 	}
 
@@ -30,9 +36,12 @@ function main(argv: string[]): void {
 	}
 
 	const output = process.env['VSCODE_GIT_ASKPASS_PIPE'];
+	logger.debug(`main(argv=${argv}): output → ${output}`);
 	const askpassType = process.env['VSCODE_GIT_ASKPASS_TYPE'] as 'https' | 'ssh';
+	logger.debug(`main(argv=${argv}): askpassType → ${askpassType}`);
 
 	const ipcClient = new IPCClient('askpass');
+	logger.debug(`main(argv=${argv}): ipcClient → ${ipcClient}`);
 	ipcClient.call({ askpassType, argv })
 		.then(res => {
 			fs.writeFileSync(output, res + '\n');

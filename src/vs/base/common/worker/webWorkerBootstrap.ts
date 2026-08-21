@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,10 +36,12 @@ export function initialize<T extends IWebWorkerServerRequestHandler>(factory: IW
 }
 
 export function bootstrapWebWorker(factory: IWebWorkerServerRequestHandlerFactory<any>) {
+	consoleObservableLogger.debug(`>>> Entering bootstrapWebWorker(factory=${factory})`);
 	globalThis.onmessage = (_e: MessageEvent) => {
 		// Ignore first message in this case and initialize if not yet initialized
 		if (!initialized) {
 			initialize(factory);
+			consoleObservableLogger.debug(`<<< Exiting bootstrapWebWorker(factory=${factory})`);
 		}
 	};
 }

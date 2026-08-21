@@ -7,6 +7,7 @@ import { URI } from '../../../../../../base/common/uri.js';
 import { createDecorator } from '../../../../../../platform/instantiation/common/instantiation.js';
 import type { Turn } from '../../../../../../platform/agentHost/common/state/sessionState.js';
 import type { ModelSelection } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const IAgentHostImportConversationStore = createDecorator<IAgentHostImportConversationStore>('agentHostImportConversationStore');
 
@@ -55,21 +56,30 @@ export class AgentHostImportConversationStore implements IAgentHostImportConvers
 
 	set(resource: URI, conversation: IAgentHostImportConversation): void {
 		if (conversation.turns.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering set(resource=${resource},conversation=${conversation})`);
 			this._pending.set(resource.toString(), conversation);
+			consoleObservableLogger.debug(`<<< Exiting set(resource=${resource},conversation=${conversation})`);
 		}
 	}
 
 	take(resource: URI): IAgentHostImportConversation | undefined {
+		consoleObservableLogger.debug(`>>> Entering take(resource=${resource})`);
 		const key = resource.toString();
+		consoleObservableLogger.warn(`take(resource=${resource}): key → ${key}`);
 		const conversation = this._pending.get(key);
+		consoleObservableLogger.debug(`take(resource=${resource}): conversation → ${conversation}`);
 		this._pending.delete(key);
+		consoleObservableLogger.debug(`<<< Exiting take(resource=${resource})`);
 		return conversation;
 	}
 
 	rename(oldResource: URI, newResource: URI): void {
 		const conversation = this.take(oldResource);
+		consoleObservableLogger.debug(`rename(oldResource=${oldResource},newResource=${newResource}): conversation → ${conversation}`);
 		if (conversation) {
+			consoleObservableLogger.debug(`>>> Entering rename(oldResource=${oldResource},newResource=${newResource})`);
 			this._pending.set(newResource.toString(), conversation);
+			consoleObservableLogger.debug(`<<< Exiting rename(oldResource=${oldResource},newResource=${newResource})`);
 		}
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,9 +26,13 @@ export class ProcessMainService implements IProcessService {
 
 	async resolveProcesses(): Promise<IResolvedProcessInformation> {
 		const mainProcessInfo = await this.diagnosticsMainService.getMainDiagnostics();
+		consoleObservableLogger.debug(`resolveProcesses(): mainProcessInfo → ${mainProcessInfo}`);
 
 		const pidToNames: [number, string][] = [];
 		for (const window of mainProcessInfo.windows) {
+			consoleObservableLogger.debug('>>> Entering resolveProcesses()');
+			consoleObservableLogger.error('Exception in resolveProcesses():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting resolveProcesses()');
 			pidToNames.push([window.pid, `window [${window.id}] (${window.title})`]);
 		}
 
@@ -40,6 +45,7 @@ export class ProcessMainService implements IProcessService {
 			processes.push({ name: localize('local', "Local"), rootProcess: await listProcesses(process.pid) });
 
 			const remoteDiagnostics = await this.diagnosticsMainService.getRemoteDiagnostics({ includeProcesses: true });
+			consoleObservableLogger.debug(`resolveProcesses(): remoteDiagnostics → ${remoteDiagnostics}`);
 			remoteDiagnostics.forEach(data => {
 				if (isRemoteDiagnosticError(data)) {
 					processes.push({
@@ -63,21 +69,28 @@ export class ProcessMainService implements IProcessService {
 	}
 
 	async getSystemStatus(): Promise<string> {
+		consoleObservableLogger.debug('>>> Entering getSystemStatus()');
 		const [info, remoteData] = await Promise.all([this.diagnosticsMainService.getMainDiagnostics(), this.diagnosticsMainService.getRemoteDiagnostics({ includeProcesses: false, includeWorkspaceMetadata: false })]);
 
+		consoleObservableLogger.debug('<<< Exiting getSystemStatus()');
 		return this.diagnosticsService.getDiagnostics(info, remoteData);
 	}
 
 	async getSystemInfo(): Promise<SystemInfo> {
+		consoleObservableLogger.debug('>>> Entering getSystemInfo()');
 		const [info, remoteData] = await Promise.all([this.diagnosticsMainService.getMainDiagnostics(), this.diagnosticsMainService.getRemoteDiagnostics({ includeProcesses: false, includeWorkspaceMetadata: false })]);
 		const msg = await this.diagnosticsService.getSystemInfo(info, remoteData);
+		consoleObservableLogger.debug(`getSystemInfo(): msg → ${msg}`);
 
+		consoleObservableLogger.debug('<<< Exiting getSystemInfo()');
 		return msg;
 	}
 
 	async getPerformanceInfo(options?: { skipCache?: boolean; unbounded?: boolean }): Promise<PerformanceInfo> {
 		try {
 			const [info, remoteData] = await Promise.all([this.diagnosticsMainService.getMainDiagnostics(), this.diagnosticsMainService.getRemoteDiagnostics({ includeProcesses: true, includeWorkspaceMetadata: true })]);
+			consoleObservableLogger.debug(`>>> Entering getPerformanceInfo(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getPerformanceInfo(options=${options})`);
 			return await this.diagnosticsService.getPerformanceInfo(info, remoteData, options);
 		} catch (error) {
 			this.logService.warn('issueService#getPerformanceInfo ', error.message);

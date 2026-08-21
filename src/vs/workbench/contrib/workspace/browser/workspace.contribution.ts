@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/workspaceTrustEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { localize, localize2 } from '../../../../nls.js';
@@ -61,6 +62,8 @@ const BANNER_RESTRICTED_MODE_DISMISSED_KEY = 'workbench.banner.restrictedMode.di
  */
 function getSessionsWindowTrustNote(environmentService: IWorkbenchEnvironmentService, productService: IProductService, isWorkspace: boolean): string | undefined {
 	if (!environmentService.isSessionsWindow) {
+		consoleObservableLogger.debug(`>>> Entering getSessionsWindowTrustNote(environmentService=${environmentService},productService=${productService},isWorkspace=${isWorkspace})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionsWindowTrustNote(environmentService=${environmentService},productService=${productService},isWorkspace=${isWorkspace})`);
 		return undefined;
 	}
 	if (isWorkspace) {
@@ -80,6 +83,7 @@ export class WorkspaceTrustContextKeys extends Disposable implements IWorkbenchC
 		@IWorkspaceTrustManagementService workspaceTrustManagementService: IWorkspaceTrustManagementService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},workspaceTrustEnablementService=${workspaceTrustEnablementService},workspaceTrustManagementService=${workspaceTrustManagementService})`);
 
 		this._ctxWorkspaceTrustEnabled = WorkspaceTrustContext.IsEnabled.bindTo(contextKeyService);
 		this._ctxWorkspaceTrustEnabled.set(workspaceTrustEnablementService.isWorkspaceTrustEnabled());
@@ -112,7 +116,9 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
 		@IWorkbenchEnvironmentService private readonly environmentService: IWorkbenchEnvironmentService,
 		@IProductService private readonly productService: IProductService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(dialogService=${dialogService},commandService=${commandService},labelService=${labelService},workspaceContextService=${workspaceContextService},workspaceTrustManagementService=${workspaceTrustManagementService},workspaceTrustRequestService=${workspaceTrustRequestService},environmentService=${environmentService},productService=${productService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(dialogService=${dialogService},commandService=${commandService},labelService=${labelService},workspaceContextService=${workspaceContextService},workspaceTrustManagementService=${workspaceTrustManagementService},workspaceTrustRequestService=${workspaceTrustRequestService},environmentService=${environmentService},productService=${productService})`);
 		this.registerListeners();
 	}
 
@@ -124,6 +130,7 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
 
 		// Open files trust request
 		this._register(this.workspaceTrustRequestService.onDidInitiateOpenFilesTrustRequest(async () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			await this.workspaceTrustManagementService.workspaceResolved;
 
 			// Details
@@ -211,6 +218,7 @@ export class WorkspaceTrustRequestHandler extends Disposable implements IWorkben
 
 			// Message
 			const defaultDetails = localize('immediateTrustRequestMessage', "A feature you are trying to use may be a security risk if you do not trust the source of the files or folders you currently have open.");
+			consoleObservableLogger.debug(`registerListeners(): defaultDetails → ${defaultDetails}`);
 			const details = requestOptions?.message ?? defaultDetails;
 
 			// Buttons
@@ -308,6 +316,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 		@IFileService private readonly fileService: IFileService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(dialogService=${dialogService},workspaceContextService=${workspaceContextService},workspaceTrustEnablementService=${workspaceTrustEnablementService},workspaceTrustManagementService=${workspaceTrustManagementService},configurationService=${configurationService},statusbarService=${statusbarService},storageService=${storageService},workspaceTrustRequestService=${workspaceTrustRequestService},bannerService=${bannerService},labelService=${labelService},hostService=${hostService},productService=${productService},remoteAgentService=${remoteAgentService},environmentService=${environmentService},fileService=${fileService})`);
 
 		this.statusbarEntryAccessor = this._register(new MutableDisposable<IStatusbarEntryAccessor>());
 
@@ -332,6 +341,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 				}
 			}
 		})();
+		consoleObservableLogger.debug(`<<< Exiting constructor(dialogService=${dialogService},workspaceContextService=${workspaceContextService},workspaceTrustEnablementService=${workspaceTrustEnablementService},workspaceTrustManagementService=${workspaceTrustManagementService},configurationService=${configurationService},statusbarService=${statusbarService},storageService=${storageService},workspaceTrustRequestService=${workspaceTrustRequestService},bannerService=${bannerService},labelService=${labelService},hostService=${hostService},productService=${productService},remoteAgentService=${remoteAgentService},environmentService=${environmentService},fileService=${fileService})`);
 	}
 
 	private registerListeners(): void {
@@ -344,15 +354,20 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 			}
 
 			const addWorkspaceFolder = async (e: IWorkspaceFoldersWillChangeEvent): Promise<void> => {
+				consoleObservableLogger.debug(`>>> Entering addWorkspaceFolder(e=${e})`);
 				const trusted = this.workspaceTrustManagementService.isWorkspaceTrusted();
 
+				consoleObservableLogger.debug(`addWorkspaceFolder(e=${e}): trusted → ${trusted}`);
 				// Workspace is trusted and there are added/changed folders
 				if (trusted && (e.changes.added.length || e.changes.changed.length)) {
 					const addedFoldersTrustInfo = await Promise.all(e.changes.added.map(folder => this.workspaceTrustManagementService.getUriTrustInfo(folder.uri)));
+					consoleObservableLogger.debug(`addWorkspaceFolder(e=${e}): addedFoldersTrustInfo → ${addedFoldersTrustInfo}`);
 
 					if (!addedFoldersTrustInfo.map(info => info.trusted).every(trusted => trusted)) {
 						let detail = localize('addWorkspaceFolderDetail', "You are adding files that are not currently trusted to a trusted workspace. Do you trust the authors of these new files?");
+						consoleObservableLogger.debug(`addWorkspaceFolder(e=${e}): detail → ${detail}`);
 						const sessionsTrustNote = getSessionsWindowTrustNote(this.environmentService, this.productService, false);
+						consoleObservableLogger.debug(`addWorkspaceFolder(e=${e}): sessionsTrustNote → ${sessionsTrustNote}`);
 						if (sessionsTrustNote) {
 							detail += '\n\n' + sessionsTrustNote;
 						}
@@ -366,6 +381,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 						// Mark added/changed folders as trusted
 						await this.workspaceTrustManagementService.setUrisTrust(addedFoldersTrustInfo.map(i => i.uri), confirmed);
+						consoleObservableLogger.debug(`<<< Exiting addWorkspaceFolder(e=${e})`);
 					}
 				}
 			};
@@ -399,10 +415,14 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 			let checkboxText: string | undefined;
 			const workspaceIdentifier = toWorkspaceIdentifier(this.workspaceContextService.getWorkspace());
+			consoleObservableLogger.debug(`registerListeners(): workspaceIdentifier → ${workspaceIdentifier}`);
 			const isSingleFolderWorkspace = isSingleFolderWorkspaceIdentifier(workspaceIdentifier);
+			consoleObservableLogger.debug(`registerListeners(): isSingleFolderWorkspace → ${isSingleFolderWorkspace}`);
 			const isEmptyWindow = isEmptyWorkspaceIdentifier(workspaceIdentifier);
+			consoleObservableLogger.debug(`registerListeners(): isEmptyWindow → ${isEmptyWindow}`);
 			if (!isAiGeneratedWorkspace && this.workspaceTrustManagementService.canSetParentFolderTrust()) {
 				const name = basename(uriDirname((workspaceIdentifier as ISingleFolderWorkspaceIdentifier).uri));
+				consoleObservableLogger.debug(`registerListeners(): name → ${name}`);
 				checkboxText = localize('checkboxString', "Trust the authors of all files in the parent folder '{0}'", name);
 			}
 
@@ -416,6 +436,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 					`\`${this.labelService.getWorkspaceLabel(workspaceIdentifier, { verbose: Verbosity.LONG })}\`` : '',
 			];
 			const sessionsTrustNote = getSessionsWindowTrustNote(this.environmentService, this.productService, !isSingleFolderWorkspace);
+			consoleObservableLogger.debug(`registerListeners(): sessionsTrustNote → ${sessionsTrustNote}`);
 			if (sessionsTrustNote) {
 				markdownStrings.push(sessionsTrustNote);
 			}
@@ -431,14 +452,17 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 	private updateWorkbenchIndicators(trusted: boolean): void {
 		const bannerItem = this.getBannerItem(!trusted);
+		consoleObservableLogger.debug(`updateWorkbenchIndicators(trusted=${trusted}): bannerItem → ${bannerItem}`);
 
 		this.updateStatusbarEntry(trusted);
 
 		if (bannerItem) {
+			consoleObservableLogger.debug(`>>> Entering updateWorkbenchIndicators(trusted=${trusted})`);
 			if (!trusted) {
 				this.bannerService.show(bannerItem);
 			} else {
 				this.bannerService.hide(BANNER_RESTRICTED_MODE);
+				consoleObservableLogger.debug(`<<< Exiting updateWorkbenchIndicators(trusted=${trusted})`);
 			}
 		}
 	}
@@ -456,10 +480,12 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 				{
 					label: trustedOption.label,
 					run: async ({ checkboxChecked }) => {
+						consoleObservableLogger.debug(`>>> Entering doShowModal(question=${question},trustedOption=${trustedOption},untrustedOption=${untrustedOption},markdownStrings=${markdownStrings},trustParentString=${trustParentString})`);
 						if (checkboxChecked) {
 							await this.workspaceTrustManagementService.setParentFolderTrust(true);
 						} else {
 							await this.workspaceTrustRequestService.completeWorkspaceTrustRequest(true);
+						consoleObservableLogger.debug(`<<< Exiting doShowModal(question=${question},trustedOption=${trustedOption},untrustedOption=${untrustedOption},markdownStrings=${markdownStrings},trustParentString=${trustParentString})`);
 						}
 					}
 				},
@@ -468,6 +494,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 					run: () => {
 						this.updateWorkbenchIndicators(false);
 						this.workspaceTrustRequestService.cancelWorkspaceTrustRequest();
+						consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 					}
 				}
 			],
@@ -487,7 +514,9 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 	private async showModalOnStart(): Promise<void> {
 		if (this.workspaceTrustManagementService.isWorkspaceTrusted()) {
+			consoleObservableLogger.debug('>>> Entering showModalOnStart()');
 			this.updateWorkbenchIndicators(true);
+			consoleObservableLogger.debug('<<< Exiting showModalOnStart()');
 			return;
 		}
 
@@ -532,15 +561,21 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 	private async isAiGeneratedWorkspace(): Promise<boolean> {
 		const aiGeneratedWorkspaces = URI.joinPath(this.environmentService.workspaceStorageHome, 'aiGeneratedWorkspaces.json');
+		consoleObservableLogger.debug(`isAiGeneratedWorkspace(): aiGeneratedWorkspaces → ${aiGeneratedWorkspaces}`);
+		consoleObservableLogger.debug('>>> Entering isAiGeneratedWorkspace()');
 		return await this.fileService.exists(aiGeneratedWorkspaces).then(async result => {
 			if (result) {
+				consoleObservableLogger.debug('<<< Exiting isAiGeneratedWorkspace()');
 				try {
 					const content = await this.fileService.readFile(aiGeneratedWorkspaces);
+					consoleObservableLogger.debug(`isAiGeneratedWorkspace(): content → ${content}`);
 					const workspaces = JSON.parse(content.value.toString()) as string[];
+					consoleObservableLogger.debug(`isAiGeneratedWorkspace(): workspaces → ${workspaces}`);
 					if (workspaces.indexOf(this.workspaceContextService.getWorkspace().folders[0].uri.toString()) > -1) {
 						return true;
 					}
 				} catch (e) {
+					consoleObservableLogger.error('Exception in isAiGeneratedWorkspace():', (e as Error).message, e);
 					// Ignore errors when resolving file contents
 				}
 			}
@@ -554,9 +589,12 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 	private getBannerItem(restrictedMode: boolean): IBannerItem | undefined {
 		const dismissedRestricted = this.storageService.getBoolean(BANNER_RESTRICTED_MODE_DISMISSED_KEY, StorageScope.WORKSPACE, false);
+		consoleObservableLogger.debug(`getBannerItem(restrictedMode=${restrictedMode}): dismissedRestricted → ${dismissedRestricted}`);
 
 		// never show the banner
 		if (this.bannerSetting === 'never') {
+			consoleObservableLogger.debug(`>>> Entering getBannerItem(restrictedMode=${restrictedMode})`);
+			consoleObservableLogger.debug(`<<< Exiting getBannerItem(restrictedMode=${restrictedMode})`);
 			return undefined;
 		}
 
@@ -598,6 +636,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 			case WorkbenchState.FOLDER:
 				return localize('restrictedModeBannerAriaLabelFolder', "Restricted Mode is intended for safe code browsing. Trust this folder to enable all features. Use navigation keys to access banner actions.");
 			case WorkbenchState.WORKSPACE:
+				consoleObservableLogger.debug('<<< Exiting getBannerItemAriaLabels()');
 				return localize('restrictedModeBannerAriaLabelWorkspace', "Restricted Mode is intended for safe code browsing. Trust this workspace to enable all features. Use navigation keys to access banner actions.");
 		}
 	}
@@ -609,6 +648,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 			case WorkbenchState.FOLDER:
 				return localize('restrictedModeBannerMessageFolder', "Restricted Mode is intended for safe code browsing. Trust this folder to enable all features.");
 			case WorkbenchState.WORKSPACE:
+				consoleObservableLogger.debug('<<< Exiting getBannerItemMessages()');
 				return localize('restrictedModeBannerMessageWorkspace', "Restricted Mode is intended for safe code browsing. Trust this workspace to enable all features.");
 		}
 	}
@@ -674,6 +714,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 					supportThemeIcons: true
 				};
 				break;
+			consoleObservableLogger.debug('<<< Exiting getRestrictedModeStatusbarEntry()');
 			}
 		}
 
@@ -689,6 +730,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 
 	private updateStatusbarEntry(trusted: boolean): void {
 		if (trusted && this.statusbarEntryAccessor.value) {
+			consoleObservableLogger.debug(`>>> Entering updateStatusbarEntry(trusted=${trusted})`);
 			this.statusbarEntryAccessor.clear();
 			return;
 		}
@@ -696,6 +738,7 @@ export class WorkspaceTrustUXHandler extends Disposable implements IWorkbenchCon
 		if (!trusted && !this.statusbarEntryAccessor.value) {
 			const entry = this.getRestrictedModeStatusbarEntry();
 			this.statusbarEntryAccessor.value = this.statusbarService.addEntry(entry, this.entryId, StatusbarAlignment.LEFT, { location: { id: 'status.host', priority: Number.POSITIVE_INFINITY }, alignment: StatusbarAlignment.RIGHT });
+			consoleObservableLogger.debug(`updateStatusbarEntry(trusted=${trusted}): entry → ${entry}`);
 		}
 	}
 
@@ -712,14 +755,20 @@ Registry.as<IWorkbenchContributionsRegistry>(WorkbenchExtensions.Workbench).regi
 class WorkspaceTrustEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	serialize(input: WorkspaceTrustEditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 		return '';
 	}
 
 	deserialize(instantiationService: IInstantiationService): WorkspaceTrustEditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return instantiationService.createInstance(WorkspaceTrustEditorInput);
 	}
 }
@@ -760,7 +809,9 @@ registerAction2(class extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IPreferencesService).openUserSettings({ jsonEditor: false, query: `@tag:${WORKSPACE_TRUST_SETTING_TAG}` });
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -780,8 +831,11 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const editorService = accessor.get(IEditorService);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 
 		const input = instantiationService.createInstance(WorkspaceTrustEditorInput);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): input → ${input}`);
 
 		editorService.openEditor(input, { pinned: true });
 		return;
@@ -861,6 +915,7 @@ class WorkspaceTrustTelemetryContribution extends Disposable implements IWorkben
 		@IWorkspaceTrustManagementService private readonly workspaceTrustManagementService: IWorkspaceTrustManagementService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},telemetryService=${telemetryService},workspaceContextService=${workspaceContextService},workspaceTrustEnablementService=${workspaceTrustEnablementService},workspaceTrustManagementService=${workspaceTrustManagementService})`);
 
 		this.workspaceTrustManagementService.workspaceTrustInitialized
 			.then(() => {
@@ -869,12 +924,15 @@ class WorkspaceTrustTelemetryContribution extends Disposable implements IWorkben
 
 				this._register(this.workspaceTrustManagementService.onDidChangeTrust(isTrusted => this.logWorkspaceTrust(isTrusted)));
 			});
+			consoleObservableLogger.debug(`<<< Exiting constructor(environmentService=${environmentService},telemetryService=${telemetryService},workspaceContextService=${workspaceContextService},workspaceTrustEnablementService=${workspaceTrustEnablementService},workspaceTrustManagementService=${workspaceTrustManagementService})`);
 	}
 
 	private logInitialWorkspaceTrustInfo(): void {
 		if (!this.workspaceTrustEnablementService.isWorkspaceTrustEnabled()) {
+			consoleObservableLogger.debug('>>> Entering logInitialWorkspaceTrustInfo()');
 			const disabledByCliFlag = this.environmentService.disableWorkspaceTrust;
 
+			consoleObservableLogger.debug(`logInitialWorkspaceTrustInfo(): disabledByCliFlag → ${disabledByCliFlag}`);
 			type WorkspaceTrustDisabledEventClassification = {
 				owner: 'sbatten';
 				comment: 'Logged when workspace trust is disabled';
@@ -888,6 +946,7 @@ class WorkspaceTrustTelemetryContribution extends Disposable implements IWorkben
 			this.telemetryService.publicLog2<WorkspaceTrustDisabledEvent, WorkspaceTrustDisabledEventClassification>('workspaceTrustDisabled', {
 				reason: disabledByCliFlag ? 'cli' : 'setting'
 			});
+			consoleObservableLogger.debug('<<< Exiting logInitialWorkspaceTrustInfo()');
 			return;
 		}
 
@@ -908,6 +967,8 @@ class WorkspaceTrustTelemetryContribution extends Disposable implements IWorkben
 
 	private async logWorkspaceTrust(isTrusted: boolean): Promise<void> {
 		if (!this.workspaceTrustEnablementService.isWorkspaceTrustEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering logWorkspaceTrust(isTrusted=${isTrusted})`);
+			consoleObservableLogger.debug(`<<< Exiting logWorkspaceTrust(isTrusted=${isTrusted})`);
 			return;
 		}
 
@@ -944,14 +1005,17 @@ class WorkspaceTrustTelemetryContribution extends Disposable implements IWorkben
 			};
 
 			const getDepth = (folder: string): number => {
+				consoleObservableLogger.debug(`>>> Entering getDepth(folder=${folder})`);
 				let resolvedPath = resolve(folder);
 
+				consoleObservableLogger.debug(`getDepth(folder=${folder}): resolvedPath → ${resolvedPath}`);
 				let depth = 0;
 				while (dirname(resolvedPath) !== resolvedPath && depth < 100) {
 					resolvedPath = dirname(resolvedPath);
 					depth++;
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting getDepth(folder=${folder})`);
 				return depth;
 			};
 
@@ -962,7 +1026,9 @@ class WorkspaceTrustTelemetryContribution extends Disposable implements IWorkben
 				}
 
 				const workspaceFolderDepth = getDepth(folder.uri.fsPath);
+				consoleObservableLogger.debug(`logWorkspaceTrust(isTrusted=${isTrusted}): workspaceFolderDepth → ${workspaceFolderDepth}`);
 				const trustedFolderDepth = getDepth(uri.fsPath);
+				consoleObservableLogger.debug(`logWorkspaceTrust(isTrusted=${isTrusted}): trustedFolderDepth → ${trustedFolderDepth}`);
 				const delta = workspaceFolderDepth - trustedFolderDepth;
 
 				this.telemetryService.publicLog2<WorkspaceTrustFolderInfoEvent, WorkspaceTrustFolderInfoEventClassification>('workspaceFolderDepthBelowTrustedFolder', { workspaceFolderDepth, trustedFolderDepth, delta });

@@ -12,6 +12,7 @@ import { TerminalLinkQuickPickEvent, type IDetachedTerminalInstance, type ITermi
 import type { ILink } from '@xterm/xterm';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import type { TerminalLink } from './terminalLink.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Sequencer, timeout } from '../../../../../base/common/async.js';
 import { PickerEditorState } from '../../../../browser/quickaccess.js';
 import { getLinkSuffix } from './terminalLinkParsing.js';
@@ -48,7 +49,10 @@ export class TerminalLinkQuickpick extends DisposableStore {
 		// Allow all links a small amount of time to elapse to finish, if this is not done in this
 		// time they will be loaded upon the first filter.
 		const result = await Promise.race([links.all, timeout(500)]);
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): result → ${result}`);
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): this._instance → ${this._instance}`);
 		const usingAllLinks = typeof result === 'object';
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): usingAllLinks → ${usingAllLinks}`);
 		const resolvedLinks = usingAllLinks ? result : links.viewport;
 
 		// Get raw link picks
@@ -59,7 +63,9 @@ export class TerminalLinkQuickpick extends DisposableStore {
 
 		const picks: LinkQuickPickItem[] = [];
 		if (webPicks) {
+			consoleObservableLogger.debug(`>>> Entering show(instance=${instance},links=${links})`);
 			picks.push({ type: 'separator', label: localize('terminal.integrated.urlLinks', "Url") });
+			consoleObservableLogger.debug(`<<< Exiting show(instance=${instance},links=${links})`);
 			picks.push(...webPicks);
 		}
 		if (filePicks) {
@@ -77,11 +83,15 @@ export class TerminalLinkQuickpick extends DisposableStore {
 
 		// Create and show quick pick
 		const pick = this._quickInputService.createQuickPick<IQuickPickItem | ITerminalLinkQuickPickItem>({ useSeparators: true });
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): pick → ${pick}`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): disposables → ${disposables}`);
 		disposables.add(pick);
 		pick.items = picks;
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): pick.items → ${pick.items}`);
 		pick.placeholder = localize('terminal.integrated.openDetectedLink', "Select the link to open, type to filter all links");
 		pick.sortByLabel = false;
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): pick.sortByLabel → ${pick.sortByLabel}`);
 		pick.show();
 		if (pick.activeItems.length > 0) {
 			this._previewItem(pick.activeItems[0]);
@@ -90,6 +100,7 @@ export class TerminalLinkQuickpick extends DisposableStore {
 		// Show all results only when filtering begins, this is done so the quick pick will show up
 		// ASAP with only the viewport entries.
 		let accepted = false;
+		consoleObservableLogger.debug(`show(instance=${instance},links=${links}): accepted → ${accepted}`);
 		if (!usingAllLinks) {
 			disposables.add(Event.once(pick.onDidChangeValue)(async () => {
 				const allLinks = await links.all;
@@ -97,11 +108,16 @@ export class TerminalLinkQuickpick extends DisposableStore {
 					return;
 				}
 				const wordIgnoreLinks = [...(allLinks.fileLinks ?? []), ...(allLinks.folderLinks ?? []), ...(allLinks.webLinks ?? [])];
+				consoleObservableLogger.debug(`show(instance=${instance},links=${links}): wordIgnoreLinks → ${wordIgnoreLinks}`);
 
 				const wordPicks = allLinks.wordLinks ? await this._generatePicks(allLinks.wordLinks, wordIgnoreLinks) : undefined;
+				consoleObservableLogger.debug(`show(instance=${instance},links=${links}): wordPicks → ${wordPicks}`);
 				const filePicks = allLinks.fileLinks ? await this._generatePicks(allLinks.fileLinks) : undefined;
+				consoleObservableLogger.debug(`show(instance=${instance},links=${links}): filePicks → ${filePicks}`);
 				const folderPicks = allLinks.folderLinks ? await this._generatePicks(allLinks.folderLinks) : undefined;
+				consoleObservableLogger.debug(`show(instance=${instance},links=${links}): folderPicks → ${folderPicks}`);
 				const webPicks = allLinks.webLinks ? await this._generatePicks(allLinks.webLinks) : undefined;
+				consoleObservableLogger.debug(`show(instance=${instance},links=${links}): webPicks → ${webPicks}`);
 				const picks: LinkQuickPickItem[] = [];
 				if (webPicks) {
 					picks.push({ type: 'separator', label: localize('terminal.integrated.urlLinks', "Url") });
@@ -141,6 +157,7 @@ export class TerminalLinkQuickpick extends DisposableStore {
 					}
 				}
 
+				consoleObservableLogger.debug(`show(instance=${instance},links=${links}): this._terminalScrollStateSaved → ${this._terminalScrollStateSaved}`);
 				// Restore view state upon cancellation if we changed it
 				// but only when the picker was closed via explicit user
 				// gesture and not e.g. when focus was lost because that
@@ -182,6 +199,8 @@ export class TerminalLinkQuickpick extends DisposableStore {
 	 */
 	private async _generatePicks(links: (ILink | TerminalLink)[], ignoreLinks?: ILink[]): Promise<ITerminalLinkQuickPickItem[] | undefined> {
 		if (!links) {
+			consoleObservableLogger.debug(`>>> Entering _generatePicks(links=${links},ignoreLinks=${ignoreLinks})`);
+			consoleObservableLogger.debug(`<<< Exiting _generatePicks(links=${links},ignoreLinks=${ignoreLinks})`);
 			return;
 		}
 		const linkTextKeys: Set<string> = new Set();
@@ -189,6 +208,7 @@ export class TerminalLinkQuickpick extends DisposableStore {
 		const picks: ITerminalLinkQuickPickItem[] = [];
 		for (const link of links) {
 			let label = link.text;
+			consoleObservableLogger.debug(`_generatePicks(links=${links},ignoreLinks=${ignoreLinks}): label → ${label}`);
 			if (!linkTextKeys.has(label) && (!ignoreLinks || !ignoreLinks.some(e => e.text === label))) {
 				linkTextKeys.add(label);
 
@@ -235,6 +255,7 @@ export class TerminalLinkQuickpick extends DisposableStore {
 	}
 
 	private _previewItem(item: ITerminalLinkQuickPickItem | IQuickPickItem) {
+		consoleObservableLogger.debug(`>>> Entering _previewItem(item=${item})`);
 		if (!item || !hasKey(item, { link: true }) || !item.link) {
 			return;
 		}
@@ -252,9 +273,11 @@ export class TerminalLinkQuickpick extends DisposableStore {
 		}
 
 		this._previewItemInEditor(link);
+		consoleObservableLogger.debug(`<<< Exiting _previewItem(item=${item})`);
 	}
 
 	private _previewItemInEditor(link: TerminalLink) {
+		consoleObservableLogger.debug(`>>> Entering _previewItemInEditor(link=${link})`);
 		const linkSuffix = link.parsedLink ? link.parsedLink.suffix : getLinkSuffix(link.text);
 		const selection = linkSuffix?.row === undefined ? undefined : {
 			startLineNumber: linkSuffix.row ?? 1,
@@ -263,8 +286,10 @@ export class TerminalLinkQuickpick extends DisposableStore {
 			endColumn: linkSuffix.colEnd
 		};
 
+		consoleObservableLogger.debug(`_previewItemInEditor(link=${link}): linkSuffix → ${linkSuffix}`);
 		this._editorViewState.set();
 		this._editorSequencer.queue(async () => {
+			consoleObservableLogger.debug(`<<< Exiting _previewItemInEditor(link=${link})`);
 			await this._editorViewState.openTransientEditor({
 				resource: link.uri,
 				options: { preserveFocus: true, revealIfOpened: true, ignoreError: true, selection }
@@ -274,6 +299,7 @@ export class TerminalLinkQuickpick extends DisposableStore {
 
 	private _terminalScrollStateSaved: boolean = false;
 	private _previewItemInTerminal(link: ILink) {
+		consoleObservableLogger.debug(`>>> Entering _previewItemInTerminal(link=${link})`);
 		const xterm = this._instance?.xterm;
 		if (!xterm) {
 			return;

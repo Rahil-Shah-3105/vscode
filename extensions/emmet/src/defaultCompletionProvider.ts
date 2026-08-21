@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { Node, Stylesheet } from 'EmmetFlatNode';
 import { isValidLocationForEmmetAbbreviation, getSyntaxFromArgs } from './abbreviationActions';
 import { getEmmetHelper, getMappingForIncludedLanguages, parsePartialStylesheet, getEmmetConfiguration, getEmmetMode, isStyleSheet, getFlatNode, allowedMimeTypesInScriptTag, toLSTextDocument, getHtmlFlatNode, getEmbeddedCssNodeIfAny } from './util';
@@ -213,5 +214,7 @@ export class DefaultCompletionItemProvider implements vscode.CompletionItemProvi
 }
 
 function toRange(lsRange: LSRange) {
+	logger.debug(`>>> Entering toRange(lsRange=${lsRange})`);
+	logger.debug(`<<< Exiting toRange(lsRange=${lsRange})`);
 	return new vscode.Range(lsRange.start.line, lsRange.start.character, lsRange.end.line, lsRange.end.character);
 }

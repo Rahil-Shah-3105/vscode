@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,7 +27,9 @@ export const AGENT_HOST_SESSION_LINK_PATTERN = /^agent-host-session:\/\/[^/?#]+\
 export type AgentSessionLinkStatus = 'untitled' | 'inProgress' | 'needsInput' | 'completed' | 'error';
 
 export function createAgentSessionLinkPresentation(title: string, description: string | undefined, status: AgentSessionLinkStatus, kind: 'session' | 'chat' = 'session'): ILinkPresentation {
+	consoleObservableLogger.debug(`>>> Entering createAgentSessionLinkPresentation(title=${title},description=${description},status=${status},kind=${kind})`);
 	const presentationStatus = getAgentSessionLinkPresentationStatus(status);
+	consoleObservableLogger.debug(`<<< Exiting createAgentSessionLinkPresentation(title=${title},description=${description},status=${status},kind=${kind})`);
 	return {
 		kind,
 		title,
@@ -46,6 +49,7 @@ function getAgentSessionLinkPresentationStatus(status: AgentSessionLinkStatus): 
 		case 'needsInput': return { kind: 'warning', label: localize('agentSessionLink.needsInput', "Needs input") };
 		case 'completed': return { kind: 'success', label: localize('agentSessionLink.completed', "Completed") };
 		case 'error': return { kind: 'error', label: localize('agentSessionLink.error', "Error") };
+		consoleObservableLogger.debug(`<<< Exiting getAgentSessionLinkPresentationStatus(status=${status})`);
 	}
 }
 
@@ -55,21 +59,29 @@ function getAgentSessionLinkPresentationStatus(status: AgentSessionLinkStatus): 
  * `mcp__<server>__<name>` (matched as a `__`-delimited suffix).
  */
 function matchesToolName(toolName: string, bareName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering matchesToolName(toolName=${toolName},bareName=${bareName})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesToolName(toolName=${toolName},bareName=${bareName})`);
 	return toolName === bareName || toolName.endsWith(`__${bareName}`);
 }
 
 /** Whether {@link toolName} refers to the `create_session` server tool. */
 export function isCreateSessionTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCreateSessionTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isCreateSessionTool(toolName=${toolName})`);
 	return matchesToolName(toolName, SessionServerToolName.CreateSession);
 }
 
 /** Whether {@link toolName} refers to the `create_chat` server tool. */
 export function isCreateChatTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCreateChatTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isCreateChatTool(toolName=${toolName})`);
 	return matchesToolName(toolName, SessionServerToolName.CreateChat);
 }
 
 /** Whether {@link toolName} refers to the `send_message` server tool. */
 export function isSendMessageTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSendMessageTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isSendMessageTool(toolName=${toolName})`);
 	return matchesToolName(toolName, SessionServerToolName.SendMessage);
 }
 
@@ -86,11 +98,15 @@ export function isSendMessageTool(toolName: string): boolean {
  */
 export function buildOpenSessionLinkUri(backendSession: URI | string, chatId?: string): string {
 	const provider = AgentSession.provider(backendSession);
+	consoleObservableLogger.debug(`buildOpenSessionLinkUri(backendSession=${backendSession},chatId=${chatId}): provider → ${provider}`);
 	const rawId = AgentSession.id(backendSession);
+	consoleObservableLogger.debug(`buildOpenSessionLinkUri(backendSession=${backendSession},chatId=${chatId}): rawId → ${rawId}`);
 	if (!provider) {
+		consoleObservableLogger.debug(`>>> Entering buildOpenSessionLinkUri(backendSession=${backendSession},chatId=${chatId})`);
 		throw new Error(`Cannot build open-session link: missing provider in ${backendSession.toString()}`);
 	}
 	const base = URI.from({ scheme: AGENT_HOST_SESSION_LINK_SCHEME, authority: provider, path: `/${rawId}` }).toString();
+	consoleObservableLogger.debug(`buildOpenSessionLinkUri(backendSession=${backendSession},chatId=${chatId}): base → ${base}`);
 	return chatId && chatId !== DEFAULT_CHAT_ID ? `${base}?chat=${encodeURIComponent(chatId)}` : base;
 }
 
@@ -100,11 +116,15 @@ export function buildOpenSessionLinkUri(backendSession: URI | string, chatId?: s
  */
 export function parseOpenSessionLinkUri(uri: URI | string): URI | undefined {
 	const parsed = typeof uri === 'string' ? URI.parse(uri) : uri;
+	consoleObservableLogger.debug(`parseOpenSessionLinkUri(uri=${uri}): parsed → ${parsed}`);
 	if (parsed.scheme !== AGENT_HOST_SESSION_LINK_SCHEME || !parsed.authority) {
+		consoleObservableLogger.debug(`>>> Entering parseOpenSessionLinkUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting parseOpenSessionLinkUri(uri=${uri})`);
 		return undefined;
 	}
 	const rawId = parsed.path.replace(/^\//, '');
 	if (!rawId) {
+	consoleObservableLogger.debug(`parseOpenSessionLinkUri(uri=${uri}): rawId → ${rawId}`);
 		return undefined;
 	}
 	return AgentSession.uri(parsed.authority, rawId);
@@ -122,10 +142,15 @@ export function parseOpenSessionLinkUri(uri: URI | string): URI | undefined {
  */
 export function parseOpenSessionLinkChatId(uri: URI | string): string | undefined {
 	const parsed = typeof uri === 'string' ? URI.parse(uri) : uri;
+	consoleObservableLogger.debug(`parseOpenSessionLinkChatId(uri=${uri}): parsed → ${parsed}`);
 	if (parsed.scheme !== AGENT_HOST_SESSION_LINK_SCHEME) {
+		consoleObservableLogger.debug(`>>> Entering parseOpenSessionLinkChatId(uri=${uri})`);
+		consoleObservableLogger.error(`Exception in parseOpenSessionLinkChatId(uri=${uri}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseOpenSessionLinkChatId(uri=${uri})`);
 		return undefined;
 	}
 	const match = /(?:^|&)chat=([^&]+)/.exec(parsed.query);
+	consoleObservableLogger.debug(`parseOpenSessionLinkChatId(uri=${uri}): match → ${match}`);
 	let chatId: string | undefined;
 	try {
 		chatId = match ? decodeURIComponent(match[1]) : undefined;
@@ -147,12 +172,18 @@ export function parseOpenSessionLinkChatId(uri: URI | string): string | undefine
  * chat-reference chip in the input opens the exact same target.
  */
 export function buildOpenSessionLinkForChatResource(chatResource: URI | string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering buildOpenSessionLinkForChatResource(chatResource=${chatResource})`);
 	try {
 		const resourceStr = typeof chatResource === 'string' ? chatResource : chatResource.toString();
+		consoleObservableLogger.debug(`buildOpenSessionLinkForChatResource(chatResource=${chatResource}): resourceStr → ${resourceStr}`);
 		const parsedChat = isAhpChatChannel(resourceStr) ? parseChatUri(resourceStr) : undefined;
+		consoleObservableLogger.debug(`buildOpenSessionLinkForChatResource(chatResource=${chatResource}): parsedChat → ${parsedChat}`);
 		const sourceSession = parsedChat ? parsedChat.session : URI.parse(resourceStr).toString();
+		consoleObservableLogger.debug(`buildOpenSessionLinkForChatResource(chatResource=${chatResource}): sourceSession → ${sourceSession}`);
 		return buildOpenSessionLinkUri(sourceSession, parsedChat?.chatId);
 	} catch {
+		consoleObservableLogger.error(`Exception in buildOpenSessionLinkForChatResource(chatResource=${chatResource}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting buildOpenSessionLinkForChatResource(chatResource=${chatResource})`);
 		return undefined;
 	}
 }

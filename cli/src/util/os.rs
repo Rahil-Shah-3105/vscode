@@ -5,7 +5,9 @@
 
 #[cfg(windows)]
 pub fn os_release() -> Result<String, std::io::Error> {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	// The windows API *had* nice GetVersionEx/A APIs, but these were deprecated
+	log::debug!(">>> Entering os_release()");
 	// in Winodws 8 and there's no newer win API to get version numbers. So
 	// instead read the registry.
 
@@ -18,6 +20,7 @@ pub fn os_release() -> Result<String, std::io::Error> {
 	let minor: u32 = key.get_value("CurrentMinorVersionNumber")?;
 	let build: String = key.get_value("CurrentBuild")?;
 
+	log::debug!("<<< Exiting os_release()");
 	Ok(format!("{}.{}.{}", major, minor, build))
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,9 +14,11 @@ import { CodeDataTransfers, getPathForFile } from '../../platform/dnd/browser/dn
 export function toVSDataTransfer(dataTransfer: DataTransfer): VSDataTransfer {
 	const vsDataTransfer = new VSDataTransfer();
 	for (const item of dataTransfer.items) {
+		consoleObservableLogger.debug(`>>> Entering toVSDataTransfer(dataTransfer=${dataTransfer})`);
 		const type = item.type;
 		if (item.kind === 'string') {
 			const asStringValue = new Promise<string>(resolve => item.getAsString(resolve));
+			consoleObservableLogger.debug(`toVSDataTransfer(dataTransfer=${dataTransfer}): asStringValue → ${asStringValue}`);
 			vsDataTransfer.append(type, createStringDataTransferItem(asStringValue));
 		} else if (item.kind === 'file') {
 			const file = item.getAsFile();
@@ -29,8 +32,11 @@ export function toVSDataTransfer(dataTransfer: DataTransfer): VSDataTransfer {
 
 function createFileDataTransferItemFromFile(file: File): IDataTransferItem {
 	const path = getPathForFile(file);
+	consoleObservableLogger.debug(`createFileDataTransferItemFromFile(file=${file}): path → ${path}`);
 	const uri = path ? URI.parse(path) : undefined;
+	consoleObservableLogger.debug(`createFileDataTransferItemFromFile(file=${file}): uri → ${uri}`);
 	return createFileDataTransferItem(file.name, uri, async () => {
+	consoleObservableLogger.debug(`>>> Entering createFileDataTransferItemFromFile(file=${file})`);
 		return new Uint8Array(await file.arrayBuffer());
 	});
 }
@@ -44,10 +50,15 @@ const INTERNAL_DND_MIME_TYPES = Object.freeze([
 
 export function toExternalVSDataTransfer(sourceDataTransfer: DataTransfer, overwriteUriList = false): VSDataTransfer {
 	const vsDataTransfer = toVSDataTransfer(sourceDataTransfer);
+	consoleObservableLogger.debug(`toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList}): vsDataTransfer → ${vsDataTransfer}`);
 
 	// Try to expose the internal uri-list type as the standard type
 	const uriList = vsDataTransfer.get(DataTransfers.INTERNAL_URI_LIST);
+	consoleObservableLogger.debug(`toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList}): uriList → ${uriList}`);
 	if (uriList) {
+		consoleObservableLogger.debug(`>>> Entering toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList})`);
+		consoleObservableLogger.error(`Exception in toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList})`);
 		vsDataTransfer.replace(Mimes.uriList, uriList);
 	} else {
 		if (overwriteUriList || !vsDataTransfer.has(Mimes.uriList)) {
@@ -55,8 +66,10 @@ export function toExternalVSDataTransfer(sourceDataTransfer: DataTransfer, overw
 			const editorData: string[] = [];
 			for (const item of sourceDataTransfer.items) {
 				const file = item.getAsFile();
+				consoleObservableLogger.debug(`toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList}): file → ${file}`);
 				if (file) {
 					const path = getPathForFile(file);
+					consoleObservableLogger.debug(`toExternalVSDataTransfer(sourceDataTransfer=${sourceDataTransfer},overwriteUriList=${overwriteUriList}): path → ${path}`);
 					try {
 						if (path) {
 							editorData.push(URI.file(path).toString());

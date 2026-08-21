@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export const enum TerminalSendSignalCommandId {
 }
 
 function toOptionalString(obj: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering toOptionalString(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting toOptionalString(obj=${obj})`);
 	return isString(obj) ? obj : undefined;
 }
 
@@ -46,6 +49,8 @@ registerTerminalAction({
 		}
 
 		function isSignalArg(obj: unknown): obj is { signal: string } {
+			consoleObservableLogger.debug(`>>> Entering isSignalArg(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isSignalArg(obj=${obj})`);
 			return isObject(obj) && 'signal' in obj;
 		}
 		let signal = isSignalArg(args) ? toOptionalString(args.signal) : undefined;

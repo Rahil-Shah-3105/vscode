@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,16 +10,19 @@
 export function generateUuid(): string {
 	// use `randomUUID` if possible
 	if (typeof crypto.randomUUID === 'function') {
+		logger.debug('>>> Entering generateUuid()');
 		// see https://developer.mozilla.org/en-US/docs/Web/API/Window/crypto
 		// > Although crypto is available on all windows, the returned Crypto object only has one
 		// > usable feature in insecure contexts: the getRandomValues() method.
 		// > In general, you should use this API only in secure contexts.
 
+		logger.debug('<<< Exiting generateUuid()');
 		return crypto.randomUUID.bind(crypto)();
 	}
 
 	// prep-work
 	const _data = new Uint8Array(16);
+	logger.debug(`generateUuid(): _data → ${_data}`);
 	const _hex: string[] = [];
 	for (let i = 0; i < 256; i++) {
 		_hex.push(i.toString(16).padStart(2, '0'));
@@ -34,6 +38,7 @@ export function generateUuid(): string {
 	// print as string
 	let i = 0;
 	let result = '';
+	logger.debug(`generateUuid(): result → ${result}`);
 	result += _hex[_data[i++]];
 	result += _hex[_data[i++]];
 	result += _hex[_data[i++]];

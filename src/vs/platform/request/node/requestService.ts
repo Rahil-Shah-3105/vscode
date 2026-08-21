@@ -11,6 +11,7 @@ import { streamToBufferReadableStream } from '../../../base/common/buffer.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { CancellationError, getErrorMessage } from '../../../base/common/errors.js';
 import * as streams from '../../../base/common/stream.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isBoolean, isNumber } from '../../../base/common/types.js';
 import { IRequestContext, IRequestOptions } from '../../../base/parts/request/common/request.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
@@ -35,7 +36,10 @@ const IDEMPOTENT_HTTP_METHODS_REGEX = /^(GET|HEAD|OPTIONS)$/i;
 
 function isTransientError(error: unknown): boolean {
 	if (error instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering isTransientError(error=${error})`);
 		const code = (error as NodeJS.ErrnoException).code;
+		consoleObservableLogger.debug(`<<< Exiting isTransientError(error=${error})`);
+		consoleObservableLogger.debug(`isTransientError(error=${error}): code → ${code}`);
 		return !!code && TRANSIENT_ERROR_CODES.has(code);
 	}
 	return false;
@@ -81,6 +85,7 @@ export class RequestService extends AbstractRequestService implements IRequestSe
 	}
 
 	private configure() {
+		consoleObservableLogger.debug('>>> Entering configure()');
 		this.proxyUrl = this.getConfigValue<string>('http.proxy');
 		this.strictSSL = !!this.getConfigValue<boolean>('http.proxyStrictSSL');
 		this.authorization = this.getConfigValue<string>('http.proxyAuthorization');
@@ -119,26 +124,40 @@ export class RequestService extends AbstractRequestService implements IRequestSe
 	}
 
 	async resolveProxy(url: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering resolveProxy(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveProxy(url=${url})`);
+		consoleObservableLogger.debug(`>>> Entering nodeRequest(options=${options},token=<redacted>)`);
+		consoleObservableLogger.debug(`<<< Exiting nodeRequest(options=${options},token=<redacted>)`);
+		consoleObservableLogger.error(`Exception in nodeRequest(options=${options},token=<redacted>): ${(error as Error).message}`, error);
 		return undefined; // currently not implemented in node
 	}
 
 	async lookupAuthorization(authInfo: AuthInfo): Promise<Credentials | undefined> {
+		consoleObservableLogger.debug(`>>> Entering lookupAuthorization(authInfo=${authInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupAuthorization(authInfo=${authInfo})`);
 		return undefined; // currently not implemented in node
 	}
 
 	async lookupKerberosAuthorization(urlStr: string): Promise<string | undefined> {
 		try {
 			const spnConfig = this.getConfigValue<string>('http.proxyKerberosServicePrincipal');
+			consoleObservableLogger.debug(`lookupKerberosAuthorization(urlStr=${urlStr}): spnConfig → ${spnConfig}`);
 			const response = await lookupKerberosAuthorization(urlStr, spnConfig, this.logService, 'RequestService#lookupKerberosAuthorization');
+			consoleObservableLogger.debug(`lookupKerberosAuthorization(urlStr=${urlStr}): response → ${response}`);
 			return 'Negotiate ' + response;
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering lookupKerberosAuthorization(urlStr=${urlStr})`);
 			this.logService.debug('RequestService#lookupKerberosAuthorization Kerberos authentication failed', err);
+			consoleObservableLogger.error(`Exception in lookupKerberosAuthorization(urlStr=${urlStr}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting lookupKerberosAuthorization(urlStr=${urlStr})`);
 			return undefined;
 		}
 	}
 
 	async loadCertificates(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering loadCertificates()');
 		const proxyAgent = await import('@vscode/proxy-agent');
+		consoleObservableLogger.debug('<<< Exiting loadCertificates()');
 		return proxyAgent.loadSystemCertificates({
 			loadSystemCertificatesFromNode: () => this.getConfigValue<boolean>('http.systemCertificatesNode', systemCertificatesNodeDefault),
 			log: this.logService,
@@ -147,9 +166,12 @@ export class RequestService extends AbstractRequestService implements IRequestSe
 
 	private getConfigValue<T>(key: string, fallback?: T): T | undefined {
 		if (this.machine === 'remote') {
+			consoleObservableLogger.debug(`>>> Entering getConfigValue(key=${key},fallback=${fallback})`);
+			consoleObservableLogger.debug(`<<< Exiting getConfigValue(key=${key},fallback=${fallback})`);
 			return this.configurationService.getValue<T>(key);
 		}
 		const values = this.configurationService.inspect<T>(key);
+		consoleObservableLogger.debug(`getConfigValue(key=${key},fallback=${fallback}): values → ${values}`);
 		return values.userLocalValue ?? values.defaultValue ?? fallback;
 	}
 }
@@ -166,9 +188,13 @@ export async function lookupKerberosAuthorization(urlStr: string, spnConfig: str
 }
 
 async function getNodeRequest(options: IRequestOptions): Promise<IRawRequestFunction> {
+	consoleObservableLogger.debug(`>>> Entering getNodeRequest(options=${options})`);
 	const endpoint = parseUrl(options.url!);
+	consoleObservableLogger.debug(`getNodeRequest(options=${options}): endpoint → ${endpoint}`);
 	const module = endpoint.protocol === 'https:' ? await import('https') : await import('http');
+	consoleObservableLogger.debug(`getNodeRequest(options=${options}): module → ${module}`);
 
+	consoleObservableLogger.debug(`<<< Exiting getNodeRequest(options=${options})`);
 	return module.request;
 }
 

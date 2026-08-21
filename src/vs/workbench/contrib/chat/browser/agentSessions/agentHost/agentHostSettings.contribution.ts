@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,9 +34,12 @@ class AgentHostSettingsContribution extends Disposable implements IWorkbenchCont
 		@ILabelService labelService: ILabelService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService})`);
 
 		const schemaRegistrar = this._register(instantiationService.createInstance(AgentHostSettingsSchemaRegistrar));
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService}): schemaRegistrar → ${schemaRegistrar}`);
 		const provider = this._register(instantiationService.createInstance(AgentHostSettingsFileSystemProvider, schemaRegistrar));
+		consoleObservableLogger.debug(`<<< Exiting constructor(fileService=${fileService},instantiationService=${instantiationService},labelService=${labelService})`);
 		this._register(fileService.registerProvider(AGENT_HOST_SETTINGS_SCHEME, provider));
 
 		this._register(labelService.registerFormatter({
@@ -78,7 +82,10 @@ registerAction2(class OpenAgentHostSettingsAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		await editorService.openEditor({ resource: agentHostSettingsUri(), options: { pinned: true } });
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });

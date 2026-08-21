@@ -28,6 +28,7 @@ import { IChatService } from '../../chat/common/chatService/chatService.js';
 import { UpdateTitleBarChatInProgressContext, UpdateTitleBarContext, UpdateTitleBarEditorVisibleContext } from '../common/update.js';
 import { computeProgressPercent } from '../common/updateUtils.js';
 import './media/updateTitleBarEntry.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UpdateTooltip } from './updateTooltip.js';
 
 const UPDATE_TITLE_BAR_ACTION_ID = 'workbench.actions.updateIndicator';
@@ -48,6 +49,8 @@ let additionalMenuPlacement: { readonly menuId: MenuId; readonly item: Omit<IMen
 
 export function registerUpdateTitleBarMenuPlacement(menuId: MenuId, item: Omit<IMenuItem, 'command'> = {}): void {
 	if (additionalMenuPlacement) {
+		consoleObservableLogger.debug(`>>> Entering registerUpdateTitleBarMenuPlacement(menuId=${menuId},item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting registerUpdateTitleBarMenuPlacement(menuId=${menuId},item=${item})`);
 		throw new Error('An additional update title bar menu placement is already registered');
 	}
 	additionalMenuPlacement = { menuId, item };
@@ -65,6 +68,7 @@ registerAction2(class UpdateIndicatorTitleBarAction extends Action2 {
 				when: UpdateTitleBarEditorVisibleContext,
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run() { }
@@ -92,6 +96,7 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 		@IUpdateService updateService: IUpdateService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},chatService=${chatService},configurationService=${configurationService},contextKeyService=${contextKeyService},hostService=${hostService},instantiationService=${instantiationService},storageService=${storageService},updateService=${updateService})`);
 
 		if (isWeb) {
 			return; // Electron only
@@ -101,11 +106,13 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 		this.tooltip = this._register(instantiationService.createInstance(UpdateTooltip));
 
 		const chatInProgressContext = UpdateTitleBarChatInProgressContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},chatService=${chatService},configurationService=${configurationService},contextKeyService=${contextKeyService},hostService=${hostService},instantiationService=${instantiationService},storageService=${storageService},updateService=${updateService}): chatInProgressContext → ${chatInProgressContext}`);
 		this._register(autorun(reader => {
 			chatInProgressContext.set(chatService.requestInProgressObs.read(reader));
 		}));
 
 		this.state = updateService.state;
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},chatService=${chatService},configurationService=${configurationService},contextKeyService=${contextKeyService},hostService=${hostService},instantiationService=${instantiationService},storageService=${storageService},updateService=${updateService}): this.state → ${this.state}`);
 		this._register(updateService.onStateChange((state) => {
 			this.state = state;
 			this.onStateChange();
@@ -141,15 +148,19 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 		}
 
 		void this.onStateChange(true);
+		consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},chatService=${chatService},configurationService=${configurationService},contextKeyService=${contextKeyService},hostService=${hostService},instantiationService=${instantiationService},storageService=${storageService},updateService=${updateService})`);
 	}
 
 	private createEntry(instantiationService: IInstantiationService, action: IAction, options: IBaseActionViewItemOptions): UpdateTitleBarEntry {
+		consoleObservableLogger.debug(`>>> Entering createEntry(instantiationService=${instantiationService},action=${action},options=${options})`);
 		this.entry = instantiationService.createInstance(UpdateTitleBarEntry, action, options, this.tooltip, focus => {
 			this.tooltipVisible = true;
 			this.tooltipFocused = focus;
 		}, () => {
+			consoleObservableLogger.debug(`createEntry(instantiationService=${instantiationService},action=${action},options=${options}): this.tooltipVisible → ${this.tooltipVisible}`);
 			this.tooltipVisible = false;
 			this.tooltipFocused = false;
+			consoleObservableLogger.debug(`createEntry(instantiationService=${instantiationService},action=${action},options=${options}): this.tooltipFocused → ${this.tooltipFocused}`);
 			if (!ACTIONABLE_STATES.includes(this.state.type) && !DETAILED_STATES.includes(this.state.type)) {
 				this.context.set(false);
 			}
@@ -161,10 +172,13 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 	}
 
 	private async onStateChange(startup = false) {
+		consoleObservableLogger.debug(`>>> Entering onStateChange(startup=${startup})`);
 		if (this.configurationService.getValue<boolean>(UPDATE_TITLE_BAR_SETTING) === false) {
 			this.tooltipVisible = false;
 			this.tooltipFocused = false;
+			consoleObservableLogger.debug(`onStateChange(startup=${startup}): this.tooltipVisible → ${this.tooltipVisible}`);
 			this.context.set(false);
+		consoleObservableLogger.debug(`onStateChange(startup=${startup}): this.tooltipFocused → ${this.tooltipFocused}`);
 			return;
 		}
 
@@ -180,6 +194,7 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 		// Set the context key only once. Toggling it (e.g. off then on) recreates the entry on every
 		// state update, which for frequent updates like download progress flashes the tooltip (#311938).
 		let context = ACTIONABLE_STATES.includes(this.state.type);
+		consoleObservableLogger.debug(`onStateChange(startup=${startup}): context → ${context}`);
 		let showTooltip = false;
 		switch (this.state.type) {
 			case StateType.Disabled:
@@ -187,6 +202,7 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 					const reason = this.state.reason;
 					if (reason === DisablementReason.InvalidConfiguration || reason === DisablementReason.RunningAsAdmin) {
 						const lastShown = this.storageService.getNumber(DISABLED_REMINDER_LAST_SHOWN_KEY, StorageScope.APPLICATION);
+						consoleObservableLogger.debug(`onStateChange(startup=${startup}): lastShown → ${lastShown}`);
 						showTooltip = lastShown === undefined || (Date.now() - lastShown) >= DISABLED_REMINDER_PERIOD;
 					}
 				}
@@ -204,6 +220,9 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 				break;
 			case StateType.Restarting:
 				context = true;
+				consoleObservableLogger.debug(`>>> Entering showTooltip(focus=${focus})`);
+				consoleObservableLogger.debug(`showTooltip(focus=${focus}): this.tooltipFocusOnRender → ${this.tooltipFocusOnRender}`);
+				consoleObservableLogger.debug(`<<< Exiting showTooltip(focus=${focus})`);
 				break;
 		}
 
@@ -218,6 +237,7 @@ export class UpdateTitleBarContribution extends Disposable implements IWorkbench
 			this.entry?.showTooltip();
 			if (this.state.type === StateType.Disabled) {
 				this.storageService.store(DISABLED_REMINDER_LAST_SHOWN_KEY, Date.now(), StorageScope.APPLICATION, StorageTarget.MACHINE);
+				consoleObservableLogger.debug(`<<< Exiting onStateChange(startup=${startup})`);
 			}
 		}
 	}
@@ -244,17 +264,20 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 		@IUpdateService private readonly updateService: IUpdateService,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},tooltip=${tooltip},onDidShowTooltip=${onDidShowTooltip},onUserDismissedTooltip=${onUserDismissedTooltip},commandService=${commandService},hoverService=${hoverService},telemetryService=${telemetryService},updateService=${updateService})`);
 
 		this.action.run = () => this.runAction();
 		this._register(this.updateService.onStateChange(state => this.onStateChange(state)));
 		this._register(this.commandService.onDidExecuteCommand(event => {
 			if (event.commandId === 'workbench.action.showHover' && this.isFocused()) {
 				this.focusTooltip();
+				consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},options=${options},tooltip=${tooltip},onDidShowTooltip=${onDidShowTooltip},onUserDismissedTooltip=${onUserDismissedTooltip},commandService=${commandService},hoverService=${hoverService},telemetryService=${telemetryService},updateService=${updateService})`);
 			}
 		}));
 	}
 
 	public override render(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 
 		this.content = dom.append(container, dom.$('.update-indicator'));
@@ -266,10 +289,12 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 			const focus = this.tooltipFocusOnRender;
 			this.tooltipFocusOnRender = undefined;
 			dom.scheduleAtNextAnimationFrame(dom.getWindow(container), () => this.showTooltip(focus));
+			consoleObservableLogger.debug(`render(container=${container}): this.tooltipFocusOnRender → ${this.tooltipFocusOnRender}`);
 		}
 	}
 
 	public showTooltip(focus = false) {
+		consoleObservableLogger.debug(`>>> Entering showTooltip(focus=${focus})`);
 		if (!this.element?.isConnected) {
 			this.tooltipFocusOnRender = focus;
 			return;
@@ -291,6 +316,7 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 			trapFocus: focus,
 		}, focus);
 
+		consoleObservableLogger.debug(`showTooltip(focus=${focus}): hover → ${hover}`);
 		if (hover) {
 			this.visibleTooltip.value = hover;
 			this.onDidShowTooltip(focus);
@@ -298,19 +324,26 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 	}
 
 	private focusTooltip(): void {
+		consoleObservableLogger.debug('>>> Entering focusTooltip()');
 		this.visibleTooltip.clear();
 		this.showTooltip(true);
+		consoleObservableLogger.debug('<<< Exiting focusTooltip()');
 	}
 
 	protected override getHoverContents(): IManagedHoverContent {
+		consoleObservableLogger.debug('>>> Entering getHoverContents()');
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 		return this.tooltip.domNode;
 	}
 
 	protected override getHoverOptions(): IManagedHoverOptions {
+		consoleObservableLogger.debug('>>> Entering getHoverOptions()');
+		consoleObservableLogger.debug('<<< Exiting getHoverOptions()');
 		return { position: { anchorAlignment: AnchorAlignment.RIGHT } };
 	}
 
 	private async runAction() {
+		consoleObservableLogger.debug('>>> Entering runAction()');
 		let commandId: string | undefined;
 		switch (this.updateService.state.type) {
 			case StateType.AvailableForDownload:
@@ -329,9 +362,11 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 
 		this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id: commandId, from: 'titlebar' });
 		await this.commandService.executeCommand(commandId);
+		consoleObservableLogger.debug('<<< Exiting runAction()');
 	}
 
 	private onStateChange(state: State) {
+		consoleObservableLogger.debug(`>>> Entering onStateChange(state=${state})`);
 		if (!this.content) {
 			return;
 		}
@@ -344,6 +379,7 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 		switch (state.type) {
 			case StateType.Disabled:
 				label.textContent = localize('updateIndicator.update', "Update");
+				consoleObservableLogger.debug(`onStateChange(state=${state}): label → ${label}`);
 				this.content.classList.add('update-disabled');
 				break;
 
@@ -390,14 +426,17 @@ export class UpdateTitleBarEntry extends BaseActionViewItem {
 		}
 
 		this.element?.setAttribute('aria-label', label.textContent);
+		consoleObservableLogger.debug(`<<< Exiting onStateChange(state=${state})`);
 	}
 
 	private renderProgressState(content: HTMLElement, percentage?: number) {
+		consoleObservableLogger.debug(`>>> Entering renderProgressState(content=${content},percentage=${percentage})`);
 		if (percentage !== undefined) {
 			content.classList.add('progress-percent');
 			content.style.setProperty('--update-progress', `${percentage}%`);
 		} else {
 			content.classList.add('progress-indefinite');
+			consoleObservableLogger.debug(`<<< Exiting renderProgressState(content=${content},percentage=${percentage})`);
 		}
 	}
 }

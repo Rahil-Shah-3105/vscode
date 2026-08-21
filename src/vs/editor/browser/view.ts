@@ -50,6 +50,7 @@ import { ScrollType } from '../common/editorCommon.js';
 import { GlyphMarginLane, IGlyphMarginLanesModel } from '../common/model.js';
 import { ViewEventHandler } from '../common/viewEventHandler.js';
 import * as viewEvents from '../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ViewportData } from '../common/viewLayout/viewLinesViewportData.js';
 import { IViewModel } from '../common/viewModel.js';
 import { ViewContext } from '../common/viewModel/viewContext.js';
@@ -305,23 +306,33 @@ export class View extends ViewEventHandler {
 
 	private _instantiateEditContext(): AbstractEditContext {
 		const usingExperimentalEditContext = this._context.configuration.options.get(EditorOption.effectiveEditContext);
+		consoleObservableLogger.debug(`_instantiateEditContext(): usingExperimentalEditContext → ${usingExperimentalEditContext}`);
+		consoleObservableLogger.debug('>>> Entering _instantiateEditContext()');
 		if (usingExperimentalEditContext) {
 			return this._instantiationService.createInstance(NativeEditContext, this._ownerID, this._context, this._overflowGuardContainer, this._viewController, this._createTextAreaHandlerHelper());
 		} else {
+			consoleObservableLogger.debug('<<< Exiting _instantiateEditContext()');
 			return this._instantiationService.createInstance(TextAreaEditContext, this._ownerID, this._context, this._overflowGuardContainer, this._viewController, this._createTextAreaHandlerHelper());
 		}
 	}
 
 	private _updateEditContext(): void {
 		const editContextEnabled = this._context.configuration.options.get(EditorOption.effectiveEditContext);
+		consoleObservableLogger.debug(`_updateEditContext(): editContextEnabled → ${editContextEnabled}`);
+		consoleObservableLogger.debug('>>> Entering _updateEditContext()');
 		const accessibilitySupport = this._context.configuration.options.get(EditorOption.accessibilitySupport);
+		consoleObservableLogger.debug(`_updateEditContext(): accessibilitySupport → ${accessibilitySupport}`);
 		if (this._editContextEnabled === editContextEnabled && this._accessibilitySupport === accessibilitySupport) {
 			return;
 		}
 		this._editContextEnabled = editContextEnabled;
 		this._accessibilitySupport = accessibilitySupport;
+		consoleObservableLogger.debug(`_updateEditContext(): this._editContextEnabled → ${this._editContextEnabled}`);
 		const isEditContextFocused = this._editContext.isFocused();
 		const indexOfEditContext = this._viewParts.indexOf(this._editContext);
+		consoleObservableLogger.debug(`_updateEditContext(): isEditContextFocused → ${isEditContextFocused}`);
+		consoleObservableLogger.debug(`_updateEditContext(): indexOfEditContext → ${indexOfEditContext}`);
+		consoleObservableLogger.debug(`_updateEditContext(): this._accessibilitySupport → ${this._accessibilitySupport}`);
 		this._editContext.dispose();
 		this._editContext = this._instantiateEditContext();
 		this._connectEditContextClipboardEvents();
@@ -331,9 +342,11 @@ export class View extends ViewEventHandler {
 		if (indexOfEditContext !== -1) {
 			this._viewParts.splice(indexOfEditContext, 1, this._editContext);
 		}
+		consoleObservableLogger.debug('<<< Exiting _updateEditContext()');
 	}
 
 	private _connectEditContextClipboardEvents(): void {
+		consoleObservableLogger.debug('>>> Entering _connectEditContextClipboardEvents()');
 		// Dispose old listeners
 		this._editContextClipboardListeners.clear();
 
@@ -341,6 +354,7 @@ export class View extends ViewEventHandler {
 		this._editContextClipboardListeners.add(this._editContext.onWillCopy(e => this._onWillCopy.fire(e)));
 		this._editContextClipboardListeners.add(this._editContext.onWillCut(e => this._onWillCut.fire(e)));
 		this._editContextClipboardListeners.add(this._editContext.onWillPaste(e => this._onWillPaste.fire(e)));
+		consoleObservableLogger.debug('<<< Exiting _connectEditContextClipboardEvents()');
 	}
 
 	private _computeGlyphMarginLanes(): IGlyphMarginLanesModel {
@@ -349,17 +363,21 @@ export class View extends ViewEventHandler {
 		type Glyph = { range: Range; lane: GlyphMarginLane; persist?: boolean };
 		let glyphs: Glyph[] = [];
 		let maxLineNumber = 0;
+		consoleObservableLogger.debug(`_computeGlyphMarginLanes(): maxLineNumber → ${maxLineNumber}`);
 
 		// Add all margin decorations
 		glyphs = glyphs.concat(model.getAllMarginDecorations().map((decoration) => {
+			consoleObservableLogger.debug('>>> Entering _computeGlyphMarginLanes()');
 			const lane = decoration.options.glyphMargin?.position ?? GlyphMarginLane.Center;
 			maxLineNumber = Math.max(maxLineNumber, decoration.range.endLineNumber);
+			consoleObservableLogger.debug('<<< Exiting _computeGlyphMarginLanes()');
 			return { range: decoration.range, lane, persist: decoration.options.glyphMargin?.persistLane };
 		}));
 
 		// Add all glyph margin widgets
 		glyphs = glyphs.concat(this._glyphMarginWidgets.getWidgets().map((widget) => {
 			const range = model.validateRange(widget.preference.range);
+			consoleObservableLogger.debug(`_computeGlyphMarginLanes(): range → ${range}`);
 			maxLineNumber = Math.max(maxLineNumber, range.endLineNumber);
 			return { range, lane: widget.preference.lane };
 		}));
@@ -383,6 +401,8 @@ export class View extends ViewEventHandler {
 			viewLinesGpu: this._viewLinesGpu,
 
 			focusTextArea: () => {
+				consoleObservableLogger.debug('>>> Entering _createPointerHandlerHelper()');
+				consoleObservableLogger.debug('<<< Exiting _createPointerHandlerHelper()');
 				this.focus();
 			},
 
@@ -392,7 +412,9 @@ export class View extends ViewEventHandler {
 
 			getLastRenderData: (): PointerHandlerLastRenderData => {
 				const lastViewCursorsRenderData = this._viewCursors.getLastRenderData() || [];
+				consoleObservableLogger.debug(`_createPointerHandlerHelper(): lastViewCursorsRenderData → ${lastViewCursorsRenderData}`);
 				const lastTextareaPosition = this._editContext.getLastRenderData();
+				consoleObservableLogger.debug(`_createPointerHandlerHelper(): lastTextareaPosition → ${lastTextareaPosition}`);
 				return new PointerHandlerLastRenderData(lastViewCursorsRenderData, lastTextareaPosition);
 			},
 			renderNow: (): void => {
@@ -412,6 +434,7 @@ export class View extends ViewEventHandler {
 			visibleRangeForPosition: (lineNumber: number, column: number) => {
 				this._flushAccumulatedAndRenderNow();
 				const position = new Position(lineNumber, column);
+				consoleObservableLogger.debug(`_createPointerHandlerHelper(): position → ${position}`);
 				return this._viewLines.visibleRangeForPosition(position) ?? this._viewLinesGpu?.visibleRangeForPosition(position) ?? null;
 			},
 
@@ -419,10 +442,13 @@ export class View extends ViewEventHandler {
 				this._flushAccumulatedAndRenderNow();
 				if (this._viewLinesGpu) {
 					const result = this._viewLinesGpu.getLineWidth(lineNumber);
+					consoleObservableLogger.debug(`_createPointerHandlerHelper(): result → ${result}`);
 					if (result !== undefined) {
 						return result;
 					}
 				}
+				consoleObservableLogger.debug(`>>> Entering getLineWidth(modelLineNumber=${modelLineNumber})`);
+				consoleObservableLogger.debug(`<<< Exiting getLineWidth(modelLineNumber=${modelLineNumber})`);
 				return this._viewLines.getLineWidth(lineNumber);
 			}
 		};
@@ -431,7 +457,9 @@ export class View extends ViewEventHandler {
 	private _createTextAreaHandlerHelper(): IVisibleRangeProvider {
 		return {
 			visibleRangeForPosition: (position: Position) => {
+				consoleObservableLogger.debug('>>> Entering _createTextAreaHandlerHelper()');
 				this._flushAccumulatedAndRenderNow();
+				consoleObservableLogger.debug('<<< Exiting _createTextAreaHandlerHelper()');
 				return this._viewLines.visibleRangeForPosition(position);
 			},
 			linesVisibleRangesForRange: (range: Range, includeNewLines: boolean): LineVisibleRanges[] | null => {
@@ -442,8 +470,10 @@ export class View extends ViewEventHandler {
 	}
 
 	private _applyLayout(): void {
+		consoleObservableLogger.debug('>>> Entering _applyLayout()');
 		const options = this._context.configuration.options;
 		const layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`_applyLayout(): layoutInfo → ${layoutInfo}`);
 
 		this.domNode.setWidth(layoutInfo.width);
 		this.domNode.setHeight(layoutInfo.height);
@@ -454,41 +484,57 @@ export class View extends ViewEventHandler {
 		// https://stackoverflow.com/questions/38905916/content-in-google-chrome-larger-than-16777216-px-not-being-rendered
 		this._linesContent.setWidth(16777216);
 		this._linesContent.setHeight(16777216);
+		consoleObservableLogger.debug('<<< Exiting _applyLayout()');
 	}
 
 	private _getEditorClassName() {
+		consoleObservableLogger.debug('>>> Entering _getEditorClassName()');
 		const focused = this._editContext.isFocused() ? ' focused' : '';
+		consoleObservableLogger.debug(`_getEditorClassName(): focused → ${focused}`);
 		return this._context.configuration.options.get(EditorOption.editorClassName) + ' ' + getThemeTypeSelector(this._context.theme.type) + focused;
 	}
 
 	// --- begin event handlers
 	public override handleEvents(events: viewEvents.ViewEvent[]): void {
+		consoleObservableLogger.debug(`>>> Entering handleEvents(events=${events})`);
 		super.handleEvents(events);
 		this._scheduleRender();
+		consoleObservableLogger.debug(`<<< Exiting handleEvents(events=${events})`);
 	}
 	public override onConfigurationChanged(e: viewEvents.ViewConfigurationChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onConfigurationChanged(e=${e})`);
 		this.domNode.setClassName(this._getEditorClassName());
 		this._updateEditContext();
 		this._applyLayout();
+		consoleObservableLogger.debug(`<<< Exiting onConfigurationChanged(e=${e})`);
 		return false;
 	}
 	public override onCursorStateChanged(e: viewEvents.ViewCursorStateChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onCursorStateChanged(e=${e})`);
 		this._selections = e.selections;
+		consoleObservableLogger.debug(`onCursorStateChanged(e=${e}): this._selections → ${this._selections}`);
 		return false;
 	}
 	public override onDecorationsChanged(e: viewEvents.ViewDecorationsChangedEvent): boolean {
 		if (e.affectsGlyphMargin) {
+			consoleObservableLogger.debug(`>>> Entering onDecorationsChanged(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onDecorationsChanged(e=${e})`);
 			this._shouldRecomputeGlyphMarginLanes = true;
 		}
+		consoleObservableLogger.debug(`onDecorationsChanged(e=${e}): this._shouldRecomputeGlyphMarginLanes → ${this._shouldRecomputeGlyphMarginLanes}`);
 		return false;
 	}
 	public override onFocusChanged(e: viewEvents.ViewFocusChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onFocusChanged(e=${e})`);
 		this.domNode.setClassName(this._getEditorClassName());
+		consoleObservableLogger.debug(`<<< Exiting onFocusChanged(e=${e})`);
 		return false;
 	}
 	public override onThemeChanged(e: viewEvents.ViewThemeChangedEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering onThemeChanged(e=${e})`);
 		this._context.theme.update(e.theme);
 		this.domNode.setClassName(this._getEditorClassName());
+		consoleObservableLogger.debug(`<<< Exiting onThemeChanged(e=${e})`);
 		return false;
 	}
 
@@ -496,10 +542,13 @@ export class View extends ViewEventHandler {
 
 	public override dispose(): void {
 		if (this._renderAnimationFrame !== null) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._renderAnimationFrame.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._renderAnimationFrame = null;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this._renderAnimationFrame → ${this._renderAnimationFrame}`);
 		// Dispose clipboard event listeners
 		this._editContextClipboardListeners.dispose();
 
@@ -522,6 +571,7 @@ export class View extends ViewEventHandler {
 
 	private _scheduleRender(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _scheduleRender()');
 			throw new BugIndicatingError();
 		}
 		if (this._renderAnimationFrame === null) {
@@ -534,6 +584,7 @@ export class View extends ViewEventHandler {
 				window: dom.getWindow(this.domNode?.domNode),
 				prepareRenderText: () => {
 					if (this._store.isDisposed) {
+						consoleObservableLogger.debug(`_scheduleRender(): rendering → ${rendering}`);
 						throw new BugIndicatingError();
 					}
 					try {
@@ -544,6 +595,7 @@ export class View extends ViewEventHandler {
 				},
 				renderText: (viewportData: ViewportData) => {
 					if (this._store.isDisposed) {
+						consoleObservableLogger.debug(`_scheduleRender(): this._renderAnimationFrame → ${this._renderAnimationFrame}`);
 						throw new BugIndicatingError();
 					}
 					return rendering.renderText(viewportData);
@@ -556,33 +608,43 @@ export class View extends ViewEventHandler {
 				},
 				render: (viewParts: ViewPart[], ctx: RestrictedRenderingContext) => {
 					if (this._store.isDisposed) {
+						consoleObservableLogger.debug('<<< Exiting _scheduleRender()');
 						throw new BugIndicatingError();
 					}
+					consoleObservableLogger.debug(`<<< Exiting render(now=${now},everything=${everything})`);
 					return rendering.render(viewParts, ctx);
 				}
 			});
 		}
+		consoleObservableLogger.debug(`>>> Entering _scheduleRender(window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting _scheduleRender(window=${window})`);
 	}
 
 	private _flushAccumulatedAndRenderNow(): void {
 		const rendering = this._createCoordinatedRendering();
+		consoleObservableLogger.debug(`_flushAccumulatedAndRenderNow(): rendering → ${rendering}`);
+		consoleObservableLogger.debug('>>> Entering _flushAccumulatedAndRenderNow()');
 		const viewportData = safeInvokeNoArg(() => rendering.prepareRenderText());
+		consoleObservableLogger.debug(`_flushAccumulatedAndRenderNow(): viewportData → ${viewportData}`);
 		if (!viewportData) {
 			return;
 		}
 		const data = safeInvokeNoArg(() => rendering.renderText(viewportData));
+		consoleObservableLogger.debug(`_flushAccumulatedAndRenderNow(): data → ${data}`);
 		if (!data) {
 			return;
 		}
 		const [viewParts, ctx] = data;
 		safeInvokeNoArg(() => rendering.prepareRender(viewParts, ctx));
 		safeInvokeNoArg(() => rendering.render(viewParts, ctx));
+		consoleObservableLogger.debug('<<< Exiting _flushAccumulatedAndRenderNow()');
 	}
 
 	private _getViewPartsToRender(): ViewPart[] {
 		const result: ViewPart[] = [];
 		let resultLen = 0;
 		for (const viewPart of this._viewParts) {
+			consoleObservableLogger.debug('>>> Entering _getViewPartsToRender()');
 			if (viewPart.shouldRender()) {
 				result[resultLen++] = viewPart;
 			}
@@ -591,11 +653,14 @@ export class View extends ViewEventHandler {
 	}
 
 	private _createCoordinatedRendering() {
+		consoleObservableLogger.debug('>>> Entering _createCoordinatedRendering()');
 		return {
 			prepareRenderText: () => {
 				if (this._shouldRecomputeGlyphMarginLanes) {
 					this._shouldRecomputeGlyphMarginLanes = false;
 					const model = this._computeGlyphMarginLanes();
+					consoleObservableLogger.debug(`_createCoordinatedRendering(): this._shouldRecomputeGlyphMarginLanes → ${this._shouldRecomputeGlyphMarginLanes}`);
+					consoleObservableLogger.debug(`_createCoordinatedRendering(): model → ${model}`);
 					this._context.configuration.setGlyphMarginDecorationLaneCount(model.requiredLanes);
 				}
 				inputLatency.onRenderStart();
@@ -606,12 +671,14 @@ export class View extends ViewEventHandler {
 
 				const viewPartsToRender = this._getViewPartsToRender();
 				const viewLinesShouldRender = this._viewLines.shouldRender();
+				consoleObservableLogger.debug(`_createCoordinatedRendering(): viewLinesShouldRender → ${viewLinesShouldRender}`);
 				if (!viewLinesShouldRender && viewPartsToRender.length === 0) {
 					// Nothing to render
 					return null;
 				}
 
 				const partialViewportData = this._context.viewLayout.getLinesViewportData();
+				consoleObservableLogger.debug(`_createCoordinatedRendering(): partialViewportData → ${partialViewportData}`);
 				this._context.viewModel.setViewport(partialViewportData.startLineNumber, partialViewportData.endLineNumber, partialViewportData.centeredLineNumber);
 
 				const viewportData = new ViewportData(
@@ -621,6 +688,7 @@ export class View extends ViewEventHandler {
 					this._context.viewModel
 				);
 
+				consoleObservableLogger.debug(`_createCoordinatedRendering(): viewportData → ${viewportData}`);
 				for (const viewPart of this._viewParts) {
 					if (viewPart.shouldRender()) {
 						viewPart.onBeforeRender(viewportData);
@@ -643,6 +711,7 @@ export class View extends ViewEventHandler {
 
 				// Rendering of viewLines might cause scroll events to occur, so collect view parts to render again
 				const viewPartsToRender = this._getViewPartsToRender();
+				consoleObservableLogger.debug(`_createCoordinatedRendering(): viewPartsToRender → ${viewPartsToRender}`);
 
 				return [viewPartsToRender, new RenderingContext(this._context.viewLayout, viewportData, this._viewLines, this._viewLinesGpu)];
 			},
@@ -656,26 +725,35 @@ export class View extends ViewEventHandler {
 					viewPart.render(ctx);
 					viewPart.onDidRender();
 				}
+				consoleObservableLogger.debug(`>>> Entering render(now=${now},everything=${everything})`);
+				consoleObservableLogger.debug(`<<< Exiting render(now=${now},everything=${everything})`);
 			}
 		};
+		consoleObservableLogger.debug('<<< Exiting _createCoordinatedRendering()');
 	}
 
 	// --- BEGIN CodeEditor helpers
 
 	public delegateVerticalScrollbarPointerDown(browserEvent: PointerEvent): void {
+		consoleObservableLogger.debug(`>>> Entering delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 		this._scrollbar.delegateVerticalScrollbarPointerDown(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateVerticalScrollbarPointerDown(browserEvent=${browserEvent})`);
 	}
 
 	public delegateScrollFromMouseWheelEvent(browserEvent: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 		this._scrollbar.delegateScrollFromMouseWheelEvent(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 	}
 
 	public restoreState(scrollPosition: { scrollLeft: number; scrollTop: number }): void {
+		consoleObservableLogger.debug(`>>> Entering restoreState(scrollPosition=${scrollPosition})`);
 		this._context.viewModel.viewLayout.setScrollPosition({
 			scrollTop: scrollPosition.scrollTop,
 			scrollLeft: scrollPosition.scrollLeft
 		}, ScrollType.Immediate);
 		this._context.viewModel.visibleLinesStabilized();
+		consoleObservableLogger.debug(`<<< Exiting restoreState(scrollPosition=${scrollPosition})`);
 	}
 
 	public getOffsetForColumn(modelLineNumber: number, modelColumn: number): number {
@@ -684,30 +762,43 @@ export class View extends ViewEventHandler {
 			column: modelColumn
 		});
 		const viewPosition = this._context.viewModel.coordinatesConverter.convertModelPositionToViewPosition(modelPosition);
+		consoleObservableLogger.debug(`getOffsetForColumn(modelLineNumber=${modelLineNumber},modelColumn=${modelColumn}): viewPosition → ${viewPosition}`);
 		this._flushAccumulatedAndRenderNow();
 		const visibleRange = this._viewLines.visibleRangeForPosition(new Position(viewPosition.lineNumber, viewPosition.column));
+		consoleObservableLogger.debug(`getOffsetForColumn(modelLineNumber=${modelLineNumber},modelColumn=${modelColumn}): visibleRange → ${visibleRange}`);
 		if (!visibleRange) {
+			consoleObservableLogger.debug(`>>> Entering getOffsetForColumn(modelLineNumber=${modelLineNumber},modelColumn=${modelColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting getOffsetForColumn(modelLineNumber=${modelLineNumber},modelColumn=${modelColumn})`);
 			return -1;
 		}
 		return visibleRange.left;
 	}
 
 	public getLineWidth(modelLineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getLineWidth(modelLineNumber=${modelLineNumber})`);
 		const model = this._context.viewModel.model;
 		const viewLine = this._context.viewModel.coordinatesConverter.convertModelPositionToViewPosition(new Position(modelLineNumber, model.getLineMaxColumn(modelLineNumber))).lineNumber;
+		consoleObservableLogger.debug(`getLineWidth(modelLineNumber=${modelLineNumber}): viewLine → ${viewLine}`);
 		this._flushAccumulatedAndRenderNow();
 		const width = this._viewLines.getLineWidth(viewLine);
+		consoleObservableLogger.debug(`getLineWidth(modelLineNumber=${modelLineNumber}): width → ${width}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getLineWidth(modelLineNumber=${modelLineNumber})`);
 		return width;
 	}
 
 	public resetLineWidthCaches(): void {
+		consoleObservableLogger.debug('>>> Entering resetLineWidthCaches()');
 		this._viewLines.resetLineWidthCaches();
+		consoleObservableLogger.debug('<<< Exiting resetLineWidthCaches()');
 	}
 
 	public getTargetAtClientPoint(clientX: number, clientY: number): IMouseTarget | null {
 		const mouseTarget = this._pointerHandler.getTargetAtClientPoint(clientX, clientY);
+		consoleObservableLogger.debug(`getTargetAtClientPoint(clientX=${clientX},clientY=${clientY}): mouseTarget → ${mouseTarget}`);
 		if (!mouseTarget) {
+			consoleObservableLogger.debug(`>>> Entering getTargetAtClientPoint(clientX=${clientX},clientY=${clientY})`);
+		consoleObservableLogger.debug(`<<< Exiting getTargetAtClientPoint(clientX=${clientX},clientY=${clientY})`);
 			return null;
 		}
 		return ViewUserInputEvents.convertViewToModelMouseTarget(mouseTarget, this._context.viewModel.coordinatesConverter);
@@ -724,6 +815,7 @@ export class View extends ViewEventHandler {
 
 	public render(now: boolean, everything: boolean): void {
 		if (everything) {
+			consoleObservableLogger.debug(`>>> Entering render(now=${now},everything=${everything})`);
 			// Force everything to render...
 			this._viewLines.forceShouldRender();
 			for (const viewPart of this._viewParts) {
@@ -734,38 +826,53 @@ export class View extends ViewEventHandler {
 			this._flushAccumulatedAndRenderNow();
 		} else {
 			this._scheduleRender();
+			consoleObservableLogger.debug(`<<< Exiting render(now=${now},everything=${everything})`);
 		}
 	}
 
 	public writeScreenReaderContent(reason: string): void {
+		consoleObservableLogger.debug(`>>> Entering writeScreenReaderContent(reason=${reason})`);
 		this._editContext.writeScreenReaderContent(reason);
+		consoleObservableLogger.debug(`<<< Exiting writeScreenReaderContent(reason=${reason})`);
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._editContext.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	public isFocused(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFocused()');
+		consoleObservableLogger.debug('<<< Exiting isFocused()');
 		return this._editContext.isFocused();
 	}
 
 	public isWidgetFocused(): boolean {
+		consoleObservableLogger.debug('>>> Entering isWidgetFocused()');
+		consoleObservableLogger.debug('<<< Exiting isWidgetFocused()');
 		return this._widgetFocusTracker.hasFocus();
 	}
 
 	public refreshFocusState() {
+		consoleObservableLogger.debug('>>> Entering refreshFocusState()');
 		this._editContext.refreshFocusState();
 		this._widgetFocusTracker.refreshState();
+		consoleObservableLogger.debug('<<< Exiting refreshFocusState()');
 	}
 
 	public setAriaOptions(options: IEditorAriaOptions): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaOptions(options=${options})`);
 		this._editContext.setAriaOptions(options);
+		consoleObservableLogger.debug(`<<< Exiting setAriaOptions(options=${options})`);
 	}
 
 	public addContentWidget(widgetData: IContentWidgetData): void {
+		consoleObservableLogger.debug(`>>> Entering addContentWidget(widgetData=${widgetData})`);
 		this._contentWidgets.addWidget(widgetData.widget);
 		this.layoutContentWidget(widgetData);
 		this._scheduleRender();
+		consoleObservableLogger.debug(`<<< Exiting addContentWidget(widgetData=${widgetData})`);
 	}
 
 	public layoutContentWidget(widgetData: IContentWidgetData): void {
@@ -777,52 +884,70 @@ export class View extends ViewEventHandler {
 			widgetData.position?.positionAffinity ?? null
 		);
 		if (this._contentWidgets.shouldRender()) {
+			consoleObservableLogger.debug(`>>> Entering layoutContentWidget(widgetData=${widgetData})`);
 			this._scheduleRender();
+			consoleObservableLogger.debug(`<<< Exiting layoutContentWidget(widgetData=${widgetData})`);
 		}
 	}
 
 	public removeContentWidget(widgetData: IContentWidgetData): void {
+		consoleObservableLogger.debug(`>>> Entering removeContentWidget(widgetData=${widgetData})`);
 		this._contentWidgets.removeWidget(widgetData.widget);
 		this._scheduleRender();
+		consoleObservableLogger.debug(`<<< Exiting removeContentWidget(widgetData=${widgetData})`);
 	}
 
 	public addOverlayWidget(widgetData: IOverlayWidgetData): void {
+		consoleObservableLogger.debug(`>>> Entering addOverlayWidget(widgetData=${widgetData})`);
 		this._overlayWidgets.addWidget(widgetData.widget);
 		this.layoutOverlayWidget(widgetData);
 		this._scheduleRender();
+		consoleObservableLogger.debug(`<<< Exiting addOverlayWidget(widgetData=${widgetData})`);
 	}
 
 	public layoutOverlayWidget(widgetData: IOverlayWidgetData): void {
 		const shouldRender = this._overlayWidgets.setWidgetPosition(widgetData.widget, widgetData.position);
+		consoleObservableLogger.debug(`layoutOverlayWidget(widgetData=${widgetData}): shouldRender → ${shouldRender}`);
 		if (shouldRender) {
+			consoleObservableLogger.debug(`>>> Entering layoutOverlayWidget(widgetData=${widgetData})`);
 			this._scheduleRender();
+			consoleObservableLogger.debug(`<<< Exiting layoutOverlayWidget(widgetData=${widgetData})`);
 		}
 	}
 
 	public removeOverlayWidget(widgetData: IOverlayWidgetData): void {
+		consoleObservableLogger.debug(`>>> Entering removeOverlayWidget(widgetData=${widgetData})`);
 		this._overlayWidgets.removeWidget(widgetData.widget);
 		this._scheduleRender();
+		consoleObservableLogger.debug(`<<< Exiting removeOverlayWidget(widgetData=${widgetData})`);
 	}
 
 	public addGlyphMarginWidget(widgetData: IGlyphMarginWidgetData): void {
+		consoleObservableLogger.debug(`>>> Entering addGlyphMarginWidget(widgetData=${widgetData})`);
 		this._glyphMarginWidgets.addWidget(widgetData.widget);
 		this._shouldRecomputeGlyphMarginLanes = true;
 		this._scheduleRender();
+		consoleObservableLogger.debug(`addGlyphMarginWidget(widgetData=${widgetData}): this._shouldRecomputeGlyphMarginLanes → ${this._shouldRecomputeGlyphMarginLanes}`);
 	}
 
 	public layoutGlyphMarginWidget(widgetData: IGlyphMarginWidgetData): void {
 		const newPreference = widgetData.position;
 		const shouldRender = this._glyphMarginWidgets.setWidgetPosition(widgetData.widget, newPreference);
+		consoleObservableLogger.debug(`layoutGlyphMarginWidget(widgetData=${widgetData}): shouldRender → ${shouldRender}`);
 		if (shouldRender) {
+			consoleObservableLogger.debug(`>>> Entering layoutGlyphMarginWidget(widgetData=${widgetData})`);
 			this._shouldRecomputeGlyphMarginLanes = true;
 			this._scheduleRender();
+			consoleObservableLogger.debug(`layoutGlyphMarginWidget(widgetData=${widgetData}): this._shouldRecomputeGlyphMarginLanes → ${this._shouldRecomputeGlyphMarginLanes}`);
 		}
 	}
 
 	public removeGlyphMarginWidget(widgetData: IGlyphMarginWidgetData): void {
+		consoleObservableLogger.debug(`>>> Entering removeGlyphMarginWidget(widgetData=${widgetData})`);
 		this._glyphMarginWidgets.removeWidget(widgetData.widget);
 		this._shouldRecomputeGlyphMarginLanes = true;
 		this._scheduleRender();
+		consoleObservableLogger.debug(`removeGlyphMarginWidget(widgetData=${widgetData}): this._shouldRecomputeGlyphMarginLanes → ${this._shouldRecomputeGlyphMarginLanes}`);
 	}
 
 	// --- END CodeEditor helpers
@@ -860,8 +985,10 @@ class EditorRenderingCoordinator {
 		this._scheduleRender(rendering.window);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering scheduleCoordinatedRendering(rendering=${rendering})`);
 				const renderingIndex = this._coordinatedRenderings.indexOf(rendering);
 				if (renderingIndex === -1) {
+					consoleObservableLogger.debug(`scheduleCoordinatedRendering(rendering=${rendering}): renderingIndex → ${renderingIndex}`);
 					return;
 				}
 				this._coordinatedRenderings.splice(renderingIndex, 1);
@@ -872,6 +999,7 @@ class EditorRenderingCoordinator {
 						disposable.dispose();
 					}
 					this._animationFrameRunners.clear();
+					consoleObservableLogger.debug(`<<< Exiting scheduleCoordinatedRendering(rendering=${rendering})`);
 				}
 			}
 		};
@@ -880,8 +1008,10 @@ class EditorRenderingCoordinator {
 	private _scheduleRender(window: CodeWindow): void {
 		if (!this._animationFrameRunners.has(window)) {
 			const runner = () => {
+				consoleObservableLogger.debug('>>> Entering runner()');
 				this._animationFrameRunners.delete(window);
 				this._onRenderScheduled();
+				consoleObservableLogger.debug('<<< Exiting runner()');
 			};
 			this._animationFrameRunners.set(window, dom.runAtThisOrScheduleAtNextAnimationFrame(window, runner, 100));
 		}
@@ -889,9 +1019,12 @@ class EditorRenderingCoordinator {
 
 	private _onRenderScheduled(): void {
 		const coordinatedRenderings = this._coordinatedRenderings.slice(0);
+		consoleObservableLogger.debug(`_onRenderScheduled(): coordinatedRenderings → ${coordinatedRenderings}`);
 		this._coordinatedRenderings = [];
 
 		const viewportDatas: (ViewportData | null)[] = [];
+		consoleObservableLogger.debug(`_onRenderScheduled(): this._coordinatedRenderings → ${this._coordinatedRenderings}`);
+		consoleObservableLogger.debug('>>> Entering _onRenderScheduled()');
 		for (let i = 0, len = coordinatedRenderings.length; i < len; i++) {
 			const rendering = coordinatedRenderings[i];
 			viewportDatas[i] = safeInvokeNoArg(() => rendering.prepareRenderText());
@@ -921,11 +1054,13 @@ class EditorRenderingCoordinator {
 		for (let i = 0, len = coordinatedRenderings.length; i < len; i++) {
 			const rendering = coordinatedRenderings[i];
 			const data = datas[i];
+			consoleObservableLogger.debug(`_onRenderScheduled(): data → ${data}`);
 			if (!data) {
 				continue;
 			}
 			const [viewParts, ctx] = data;
 			safeInvokeNoArg(() => rendering.render(viewParts, ctx));
+			consoleObservableLogger.debug('<<< Exiting _onRenderScheduled()');
 		}
 	}
 }
@@ -945,13 +1080,16 @@ class CodeEditorWidgetFocusTracker extends Disposable {
 
 	constructor(domElement: HTMLElement, overflowWidgetsDomNode: HTMLElement | undefined, userInteractionService: IUserInteractionService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(domElement=${domElement},overflowWidgetsDomNode=${overflowWidgetsDomNode},userInteractionService=${userInteractionService})`);
 
 		this._hasDomElementFocus = false;
 		this._domFocusTracker = this._register(userInteractionService.createDomFocusTracker(domElement));
+		consoleObservableLogger.debug(`constructor(domElement=${domElement},overflowWidgetsDomNode=${overflowWidgetsDomNode},userInteractionService=${userInteractionService}): this._hasDomElementFocus → ${this._hasDomElementFocus}`);
 
 		this._overflowWidgetsDomNodeHasFocus = false;
 
 		this._register(this._domFocusTracker.onDidFocus(() => {
+			consoleObservableLogger.debug(`constructor(domElement=${domElement},overflowWidgetsDomNode=${overflowWidgetsDomNode},userInteractionService=${userInteractionService}): this._overflowWidgetsDomNodeHasFocus → ${this._overflowWidgetsDomNodeHasFocus}`);
 			this._hasDomElementFocus = true;
 			this._update();
 		}));
@@ -971,22 +1109,29 @@ class CodeEditorWidgetFocusTracker extends Disposable {
 				this._update();
 			}));
 		}
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const focused = this._hasDomElementFocus || this._overflowWidgetsDomNodeHasFocus;
 		if (this._hadFocus !== focused) {
 			this._hadFocus = focused;
 			this._onChange.fire(undefined);
+			consoleObservableLogger.debug(`_update(): this._hadFocus → ${this._hadFocus}`);
 		}
 	}
 
 	public hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this._hadFocus ?? false;
 	}
 
 	public refreshState(): void {
+		consoleObservableLogger.debug('>>> Entering refreshState()');
 		this._domFocusTracker.refreshState();
 		this._overflowWidgetsDomNode?.refreshState?.();
+		consoleObservableLogger.debug('<<< Exiting refreshState()');
 	}
 }

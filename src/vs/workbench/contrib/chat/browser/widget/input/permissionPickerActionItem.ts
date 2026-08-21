@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderLabelWithIcons } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../../../base/common/codicons.js';
 import { Emitter, Event } from '../../../../../../base/common/event.js';
@@ -123,6 +124,7 @@ function getPermissionLevelMeta(level: ChatPermissionLevel): IPermissionLevelMet
 			};
 		case ChatPermissionLevel.Default:
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getPermissionLevelMeta(level=${level})`);
 			return {
 				id: 'chat.permissions.default',
 				label: localize('permissions.default', "Default permissions"),
@@ -137,10 +139,14 @@ function getPermissionLevelMeta(level: ChatPermissionLevel): IPermissionLevelMet
 
 /** Sanitize a free-form id segment so it is safe to embed in a stable action identifier. */
 function sanitizeIdSegment(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering sanitizeIdSegment(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizeIdSegment(value=${value})`);
 	return value.replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
 function getLocalSandboxEnabledSettingId(): AgentSandboxSettingId.AgentSandboxEnabled | AgentSandboxSettingId.AgentSandboxWindowsEnabled {
+	consoleObservableLogger.debug('>>> Entering getLocalSandboxEnabledSettingId()');
+	consoleObservableLogger.debug('<<< Exiting getLocalSandboxEnabledSettingId()');
 	return isWindows ? AgentSandboxSettingId.AgentSandboxWindowsEnabled : AgentSandboxSettingId.AgentSandboxEnabled;
 }
 
@@ -175,6 +181,7 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 				const ext = delegate.getExtensionPermissions?.();
 				if (ext && ext.items.length > 0) {
 					const sessionTypeSeg = sanitizeIdSegment(ext.sessionType);
+					consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): sessionTypeSeg → ${sessionTypeSeg}`);
 					const groupSeg = sanitizeIdSegment(ext.groupId);
 					return ext.items.map(item => ({
 						...action,
@@ -188,6 +195,7 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 						hover: item.description ? { content: item.description } : undefined,
 						run: async () => {
 							delegate.setExtensionPermission?.(ext.groupId, item);
+							consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): groupSeg → ${groupSeg}`);
 							if (this.element) {
 								this.renderLabel(this.element);
 							}
@@ -195,14 +203,21 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 					} satisfies IActionWidgetDropdownAction));
 				}
 				const currentLevel = delegate.currentPermissionLevel.get();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): currentLevel → ${currentLevel}`);
 				const policyRestricted = isAutoApprovePolicyRestricted();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): policyRestricted → ${policyRestricted}`);
 				const sandboxToggleEnabled = this.isSandboxToggleAvailable();
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): sandboxToggleEnabled → ${sandboxToggleEnabled}`);
 				const sandboxTogglePresentation = delegate.sandboxTogglePresentation ?? 'inline';
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): sandboxTogglePresentation → ${sandboxTogglePresentation}`);
 				const setSandboxEnabled = async (enableSandbox: boolean) => {
+					consoleObservableLogger.debug(`>>> Entering setSandboxEnabled(enableSandbox=${enableSandbox})`);
 					const target: AgentSandboxEnabledValue = enableSandbox ? AgentSandboxEnabledValue.On : AgentSandboxEnabledValue.Off;
 					const settingId = this.getSandboxToggleSettingId();
+					consoleObservableLogger.debug(`setSandboxEnabled(enableSandbox=${enableSandbox}): settingId → ${settingId}`);
 					if (settingId && this.isSandboxingEnabled() !== enableSandbox) {
 						await configurationService.updateValue(settingId, target);
+						consoleObservableLogger.debug(`<<< Exiting setSandboxEnabled(enableSandbox=${enableSandbox})`);
 					}
 				};
 				const sandboxToggle = sandboxToggleEnabled ? {
@@ -282,6 +297,7 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 				enabled: true,
 				run: async () => {
 					const ext = delegate.getExtensionPermissions?.();
+					consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): ext → ${ext}`);
 					const url = ext?.sessionType === SessionType.AgentHostClaude
 						? 'https://code.claude.com/docs/en/permission-modes#available-modes'
 						: 'https://aka.ms/vscode/docs/permissions';
@@ -294,10 +310,12 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 
 		this._register(configurationService.onDidChangeConfiguration(e => {
 			const settingId = this.getSandboxToggleSettingId();
+			consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): settingId → ${settingId}`);
 			const affectsSandboxToggle = e.affectsConfiguration(ChatConfiguration.PermissionsSandboxToggleEnabled)
 				|| (settingId !== undefined && e.affectsConfiguration(settingId))
 				|| this.delegate.sandboxToggleConfigurationKeys?.some(key => e.affectsConfiguration(key)) === true;
 			if (affectsSandboxToggle && this.element) {
+				consoleObservableLogger.debug(`constructor(action=${action},delegate=${delegate},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},hoverService=${hoverService}): affectsSandboxToggle → ${affectsSandboxToggle}`);
 				this.renderLabel(this.element);
 			}
 		}));
@@ -306,6 +324,8 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 	private isSandboxingEnabled(): boolean {
 		const settingId = this.getSandboxToggleSettingId();
 		if (!settingId) {
+			consoleObservableLogger.debug('>>> Entering isSandboxingEnabled()');
+			consoleObservableLogger.debug('<<< Exiting isSandboxingEnabled()');
 			return false;
 		}
 		const value = this.configurationService.getValue<AgentSandboxEnabledSettingValue>(settingId);
@@ -313,12 +333,16 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 	}
 
 	private getSandboxToggleSettingId(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getSandboxToggleSettingId()');
+		consoleObservableLogger.debug('<<< Exiting getSandboxToggleSettingId()');
 		return this.delegate.getSandboxToggleSettingId
 			? this.delegate.getSandboxToggleSettingId()
 			: getLocalSandboxEnabledSettingId();
 	}
 
 	private isSandboxToggleSettingEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSandboxToggleSettingEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isSandboxToggleSettingEnabled()');
 		return this.configurationService.getValue<boolean>(ChatConfiguration.PermissionsSandboxToggleEnabled) === true;
 	}
 
@@ -327,6 +351,8 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 	 * experimental setting must be on and the delegate must opt in.
 	 */
 	private isSandboxToggleAvailable(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSandboxToggleAvailable()');
+		consoleObservableLogger.debug('<<< Exiting isSandboxToggleAvailable()');
 		return this.isSandboxToggleSettingEnabled()
 			&& this.delegate.isSandboxToggleApplicable?.() === true
 			&& this.getSandboxToggleSettingId() !== undefined;
@@ -336,19 +362,24 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 		this.setAriaLabelAttributes(element);
 
 		const ext = this.delegate.getExtensionPermissions?.();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): ext → ${ext}`);
 		let icon: ThemeIcon;
 		let label: string;
 		let tooltip: string;
 		const level = this.delegate.currentPermissionLevel.get();
+		consoleObservableLogger.debug(`renderLabel(element=${element}): level → ${level}`);
 		if (ext && ext.items.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering renderLabel(element=${element})`);
 			const selected = ext.items.find(i => i.id === ext.selectedId)
 				?? ext.items.find(i => i.default)
 				?? ext.items[0];
 			icon = selected.icon ?? Codicon.lock;
+			consoleObservableLogger.debug(`renderLabel(element=${element}): selected → ${selected}`);
 			label = selected.name;
 			tooltip = selected.description ?? selected.name;
 		} else {
 			const meta = getPermissionLevelMeta(level);
+			consoleObservableLogger.debug(`renderLabel(element=${element}): meta → ${meta}`);
 			icon = meta.icon;
 			label = meta.shortLabel;
 			tooltip = this.delegate.getPermissionLevelHover?.(level, meta) ?? meta.description;
@@ -361,6 +392,7 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 			}
 		}
 
+		consoleObservableLogger.debug(`renderLabel(element=${element}): label → ${label}`);
 		const labelElements = [];
 		labelElements.push(...renderLabelWithIcons(`$(${icon.id})`));
 		labelElements.push(dom.$('span.chat-input-picker-label', undefined, label));
@@ -378,20 +410,26 @@ export class PermissionPickerActionItem extends ChatInputPickerActionViewItem {
 		// Re-wire the hover on the new element and dispose the previous
 		// registration so it doesn't leak the old element.
 		if (this._hoverElement !== element) {
+			consoleObservableLogger.debug(`renderLabel(element=${element}): this._currentTooltip → ${this._currentTooltip}`);
 			this._hoverElement = element;
 			this._hover.value = this.hoverService.setupDelayedHover(element, () => ({ content: this._currentTooltip }));
+			consoleObservableLogger.debug(`renderLabel(element=${element}): this._hoverElement → ${this._hoverElement}`);
 		}
 		return null;
 	}
 
 	public refresh(): void {
 		if (this.element) {
+			consoleObservableLogger.debug('>>> Entering refresh()');
 			this.renderLabel(this.element);
+			consoleObservableLogger.debug('<<< Exiting refresh()');
 		}
 	}
 
 	override dispose(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._onDidDispose.fire();

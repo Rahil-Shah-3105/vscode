@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,10 +63,12 @@ export interface ISessionsSetUpService {
 
 function shouldSkipSessionsWelcome(environmentService: IWorkbenchEnvironmentService): boolean {
 	if (environmentService.enableSmokeTestDriver) {
+		consoleObservableLogger.debug(`>>> Entering shouldSkipSessionsWelcome(environmentService=${environmentService})`);
 		return true;
 	}
 	const envArgs = (environmentService as IWorkbenchEnvironmentService & { args?: Record<string, unknown> }).args;
 	if (envArgs?.['skip-sessions-welcome']) {
+	consoleObservableLogger.debug(`shouldSkipSessionsWelcome(environmentService=${environmentService}): envArgs → ${envArgs}`);
 		return true;
 	}
 	return typeof globalThis.location !== 'undefined' && new URLSearchParams(globalThis.location.search).has('skip-sessions-welcome');
@@ -123,8 +126,11 @@ class SessionsSetUpWidget extends Disposable {
 
 	private _onSessionTypesChanged(): void {
 		const signedIn = this.defaultAccountService.currentDefaultAccount !== null;
+		consoleObservableLogger.debug(`_onSessionTypesChanged(): signedIn → ${signedIn}`);
+		consoleObservableLogger.debug('>>> Entering _onSessionTypesChanged()');
 		if (conditionalAuthState(this._accountResolved, signedIn) === ConditionalAuthState.SignedOut) {
 			this._reevaluateSignedOut();
+			consoleObservableLogger.debug('<<< Exiting _onSessionTypesChanged()');
 		}
 	}
 
@@ -140,6 +146,7 @@ class SessionsSetUpWidget extends Disposable {
 		// unresolved or signed in, the sign-in watch owns the decision.
 		const signedIn = this.defaultAccountService.currentDefaultAccount !== null;
 		if (conditionalAuthState(this._accountResolved, signedIn) !== ConditionalAuthState.SignedOut) {
+			consoleObservableLogger.debug('>>> Entering _onAllowSignedOutWhenUsableChanged()');
 			return;
 		}
 		this._reevaluateSignedOut();
@@ -147,7 +154,9 @@ class SessionsSetUpWidget extends Disposable {
 
 	private _start(): void {
 		if (!this.productService.defaultChatAgent?.chatExtensionId) {
+			consoleObservableLogger.debug('>>> Entering _start()');
 			this.onCompleted();
+			consoleObservableLogger.debug('<<< Exiting _start()');
 			return;
 		}
 
@@ -167,6 +176,7 @@ class SessionsSetUpWidget extends Disposable {
 			this._accountResolved = true;
 			// The initial setup flow re-reads the setting after this account promise.
 			if (!this._initialSetupFlow && this._allowSignedOutWhenUsable.get()) {
+				consoleObservableLogger.debug(`_start(): this._accountResolved → ${this._accountResolved}`);
 				this._onAllowSignedOutWhenUsableChanged();
 			}
 		});
@@ -178,6 +188,7 @@ class SessionsSetUpWidget extends Disposable {
 		}
 
 		const isFirstLaunch = !this.storageService.getBoolean(WELCOME_COMPLETE_KEY, StorageScope.APPLICATION, false);
+		consoleObservableLogger.debug(`_start(): isFirstLaunch → ${isFirstLaunch}`);
 
 		if (isFirstLaunch) {
 			void this._showWelcome(true).finally(() => this._initialSetupFlow = false);
@@ -189,11 +200,15 @@ class SessionsSetUpWidget extends Disposable {
 	private async _checkWebAuth(): Promise<void> {
 		try {
 			const sessions = await this.authenticationService.getSessions('github');
+			consoleObservableLogger.debug(`_checkWebAuth(): sessions → ${sessions}`);
+			consoleObservableLogger.debug('>>> Entering _checkWebAuth()');
 			if (sessions.length > 0) {
 				this.logService.info('[sessions welcome] GitHub session found on web, skipping welcome');
 				this.storageService.store(WELCOME_COMPLETE_KEY, true, StorageScope.APPLICATION, StorageTarget.MACHINE);
 				this.onCompleted();
 				return;
+			consoleObservableLogger.error('Exception in _checkWebAuth()');
+			consoleObservableLogger.debug('<<< Exiting _checkWebAuth()');
 			}
 		} catch {
 			// Provider not available yet — show dialog
@@ -203,30 +218,37 @@ class SessionsSetUpWidget extends Disposable {
 
 	private _watchWebAuth(): void {
 		this._register(this.authenticationService.onDidChangeSessions(async e => {
+			consoleObservableLogger.debug('>>> Entering _watchWebAuth()');
 			if (e.providerId !== 'github' || !e.event.removed?.length) {
 				return;
 			}
 			try {
 				const remaining = await this.authenticationService.getSessions('github');
+				consoleObservableLogger.debug(`_watchWebAuth(): remaining → ${remaining}`);
 				if (remaining.length > 0) {
 					return;
 				}
 			} catch {
+				consoleObservableLogger.error('Exception in _watchWebAuth()');
 				// Provider became unavailable — treat as signed out
 			}
 			this.logService.info('[sessions welcome] GitHub session removed on web, re-showing welcome');
 			this.storageService.remove(WELCOME_COMPLETE_KEY, StorageScope.APPLICATION);
 			this._showWelcome(false);
+			consoleObservableLogger.debug('<<< Exiting _watchWebAuth()');
 		}));
 	}
 
 	private async _watchSignInState(): Promise<void> {
 		const initialAccount = await this.defaultAccountService.getDefaultAccount();
+		consoleObservableLogger.debug(`_watchSignInState(): initialAccount → ${initialAccount}`);
+		consoleObservableLogger.debug('>>> Entering _watchSignInState()');
 		if (this.dialogRef.value) {
 			return;
 		}
 		if (!initialAccount) {
 			const welcomeComplete = this.storageService.getBoolean(WELCOME_COMPLETE_KEY, StorageScope.APPLICATION, false);
+			consoleObservableLogger.debug(`_watchSignInState(): welcomeComplete → ${welcomeComplete}`);
 			if (welcomeComplete && this._allowSignedOutWhenUsable.get()) {
 				await this._proceedWithoutGitHub();
 			} else {
@@ -237,12 +259,15 @@ class SessionsSetUpWidget extends Disposable {
 		await this._ensureAIFeaturesEnabled();
 		this.onCompleted();
 		this.watcherRef.value = this._watchActiveState(true);
+		consoleObservableLogger.debug('<<< Exiting _watchSignInState()');
 	}
 
 	private _watchActiveState(signedIn: boolean): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_watchActiveState(signedIn=${signedIn}): disposables → ${disposables}`);
 
 		disposables.add(this.defaultAccountService.onDidChangeDefaultAccount(account => {
+			consoleObservableLogger.debug(`>>> Entering _watchActiveState(signedIn=${signedIn})`);
 			const nowSignedIn = account !== null;
 			if (signedIn && !nowSignedIn) {
 				// Signed out: drop the completion marker and re-consult the gate.
@@ -253,6 +278,8 @@ class SessionsSetUpWidget extends Disposable {
 				this._proceedingSignedOut = false;
 			}
 			signedIn = nowSignedIn;
+			consoleObservableLogger.debug(`<<< Exiting _watchActiveState(signedIn=${signedIn})`);
+			consoleObservableLogger.debug(`_watchActiveState(signedIn=${signedIn}): this._proceedingSignedOut → ${this._proceedingSignedOut}`);
 		}));
 
 		disposables.add(this.configurationService.onDidChangeConfiguration(e => {
@@ -274,6 +301,8 @@ class SessionsSetUpWidget extends Disposable {
 	 * requirement of every advertised session type.
 	 */
 	private _signedOutWindowGate(): SignedOutWindowGate {
+		consoleObservableLogger.debug('>>> Entering _signedOutWindowGate()');
+		consoleObservableLogger.debug('<<< Exiting _signedOutWindowGate()');
 		return resolveSignedOutWindowGate(
 			this._allowSignedOutWhenUsable.get(),
 			this.sessionsManagementService.getAllProviderSessionTypes().map(({ sessionType }) => sessionType.authRequirement),
@@ -287,17 +316,21 @@ class SessionsSetUpWidget extends Disposable {
 	 */
 	private _reevaluateSignedOut(): void {
 		if (this._initialSetupFlow) {
+			consoleObservableLogger.debug('>>> Entering _reevaluateSignedOut()');
+			consoleObservableLogger.debug('<<< Exiting _reevaluateSignedOut()');
 			return;
 		}
 		if (this._proceedingSignedOut && this._allowSignedOutWhenUsable.get()) {
 			return;
 		}
 		const gate = this._signedOutWindowGate();
+		consoleObservableLogger.debug(`_reevaluateSignedOut(): gate → ${gate}`);
 		if (gate === SignedOutWindowGate.Unresolved) {
 			this._waitingForSessionTypes = true;
 			return;
 		}
 		if (this._waitingForSessionTypes) {
+			consoleObservableLogger.debug(`_reevaluateSignedOut(): this._waitingForSessionTypes → ${this._waitingForSessionTypes}`);
 			this._waitingForSessionTypes = false;
 			this.dialogRef.clear();
 		}
@@ -321,10 +354,13 @@ class SessionsSetUpWidget extends Disposable {
 	 */
 	private async _proceedWithoutGitHub(): Promise<void> {
 		if (this._proceedingSignedOut) {
+			consoleObservableLogger.debug('>>> Entering _proceedWithoutGitHub()');
+			consoleObservableLogger.debug('<<< Exiting _proceedWithoutGitHub()');
 			return;
 		}
 		this._proceedingSignedOut = true;
 		this.logService.info('[sessions welcome] Proceeding without GitHub sign-in; signed-out operation is enabled');
+		consoleObservableLogger.debug(`_proceedWithoutGitHub(): this._proceedingSignedOut → ${this._proceedingSignedOut}`);
 		await this._ensureAIFeaturesEnabled();
 		if (this._store.isDisposed) {
 			return;
@@ -335,22 +371,28 @@ class SessionsSetUpWidget extends Disposable {
 
 	private async _ensureAIFeaturesEnabled(): Promise<void> {
 		if (this.configurationService.getValue<boolean>(AIDisabledConfig)) {
+			consoleObservableLogger.debug('>>> Entering _ensureAIFeaturesEnabled()');
 			this.logService.info('[sessions welcome] AI features disabled, enabling');
 			await this.configurationService.updateValue(AIDisabledConfig, false);
+			consoleObservableLogger.debug('<<< Exiting _ensureAIFeaturesEnabled()');
 		}
 	}
 
 	private async _showAIDisabledDialog(): Promise<void> {
 		if (this.dialogRef.value) {
+			consoleObservableLogger.debug('>>> Entering _showAIDisabledDialog()');
+			consoleObservableLogger.debug('<<< Exiting _showAIDisabledDialog()');
 			return;
 		}
 
 		this.logService.info('[sessions welcome] AI features disabled, showing enable dialog');
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_showAIDisabledDialog(): disposables → ${disposables}`);
 		this.dialogRef.value = disposables;
 
 		const welcomeVisibleKey = SessionsWelcomeVisibleContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`_showAIDisabledDialog(): welcomeVisibleKey → ${welcomeVisibleKey}`);
 		welcomeVisibleKey.set(true);
 		disposables.add(toDisposable(() => welcomeVisibleKey.reset()));
 
@@ -376,12 +418,15 @@ class SessionsSetUpWidget extends Disposable {
 
 		if (button === 0) {
 			this.logService.info('[sessions welcome] User chose to enable AI features');
+			consoleObservableLogger.debug(`_showAIDisabledDialog(): dialog → ${dialog}`);
 			await this.configurationService.updateValue(AIDisabledConfig, false);
 		}
 	}
 
 	private async _showWelcome(isFirstLaunch: boolean): Promise<void> {
 		if (this.dialogRef.value) {
+			consoleObservableLogger.debug(`>>> Entering _showWelcome(isFirstLaunch=${isFirstLaunch})`);
+			consoleObservableLogger.debug(`<<< Exiting _showWelcome(isFirstLaunch=${isFirstLaunch})`);
 			return;
 		}
 
@@ -390,11 +435,13 @@ class SessionsSetUpWidget extends Disposable {
 		// the window instead.
 		if (!isFirstLaunch) {
 			const gate = this._signedOutWindowGate();
+			consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): gate → ${gate}`);
 			if (gate === SignedOutWindowGate.Unresolved) {
 				this._waitingForSessionTypes = true;
 				return;
 			}
 			if (gate === SignedOutWindowGate.Proceed) {
+				consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): this._waitingForSessionTypes → ${this._waitingForSessionTypes}`);
 				await this._proceedWithoutGitHub();
 				return;
 			}
@@ -404,14 +451,17 @@ class SessionsSetUpWidget extends Disposable {
 		this.dialogRef.value = new DisposableStore();
 
 		const welcomeVisibleKey = SessionsWelcomeVisibleContext.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): welcomeVisibleKey → ${welcomeVisibleKey}`);
 		welcomeVisibleKey.set(true);
 		this.dialogRef.value.add(toDisposable(() => welcomeVisibleKey.reset()));
 
 		if (isFirstLaunch) {
 			const overlay = this._showLoadingOverlay();
+			consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): overlay → ${overlay}`);
 			this.dialogRef.value.add(overlay);
 
 			const account = await this.defaultAccountService.getDefaultAccount();
+			consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): account → ${account}`);
 			if (this._store.isDisposed) {
 				return;
 			}
@@ -420,6 +470,7 @@ class SessionsSetUpWidget extends Disposable {
 
 			if (account) {
 				const setupDone = await this.serviceWhenSetupDone();
+				consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): setupDone → ${setupDone}`);
 				if (this._store.isDisposed) {
 					return;
 				}
@@ -434,7 +485,9 @@ class SessionsSetUpWidget extends Disposable {
 				await this._showWelcomeDialog();
 			} else {
 				const allowContinueWithoutSignIn = this._allowSignedOutWhenUsable.get();
+				consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): allowContinueWithoutSignIn → ${allowContinueWithoutSignIn}`);
 				const continueWithoutSignIn = await this._showSignInDialog(allowContinueWithoutSignIn);
+				consoleObservableLogger.debug(`_showWelcome(isFirstLaunch=${isFirstLaunch}): continueWithoutSignIn → ${continueWithoutSignIn}`);
 				if (continueWithoutSignIn) {
 					this.storageService.store(WELCOME_COMPLETE_KEY, true, StorageScope.APPLICATION, StorageTarget.MACHINE);
 					this.serviceMarkDone();
@@ -453,34 +506,47 @@ class SessionsSetUpWidget extends Disposable {
 	}
 
 	private _showLoadingOverlay(): { element: HTMLElement } & IDisposable {
+		consoleObservableLogger.debug('>>> Entering _showLoadingOverlay()');
 		const overlay = append(this.layoutService.mainContainer, $('div.sessions-loading-overlay'));
+		consoleObservableLogger.debug(`_showLoadingOverlay(): overlay → ${overlay}`);
 		overlay.setAttribute('role', 'status');
 		overlay.setAttribute('aria-busy', 'true');
 		overlay.setAttribute('aria-label', localize('loading', "Loading"));
 		append(overlay, $('div.sessions-loading-icon.codicon.codicon-agent'));
+		consoleObservableLogger.debug('<<< Exiting _showLoadingOverlay()');
 		return { element: overlay, dispose: () => overlay.remove() };
 	}
 
 	private async _showSignInDialog(allowContinueWithoutSignIn = false): Promise<boolean> {
 		if (this._initialSetupFlow) {
+			consoleObservableLogger.debug(`>>> Entering _showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn})`);
+			consoleObservableLogger.debug(`<<< Exiting _showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn})`);
 			this.onInitialSignInDialogShown();
 		}
 		this.logService.info('[sessions welcome] Showing sign-in dialog');
 
 		const setupCancellation = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn}): setupCancellation → ${setupCancellation}`);
 		this.signInSetupCancellation.value = setupCancellation;
 		while (true) {
 			const attemptDisposables = new DisposableStore();
+			consoleObservableLogger.debug(`_showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn}): attemptDisposables → ${attemptDisposables}`);
 			const signingInDialogRef = attemptDisposables.add(new MutableDisposable<SessionsSigningInDialog>());
+			consoleObservableLogger.debug(`_showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn}): signingInDialogRef → ${signingInDialogRef}`);
 			let canceled = false;
+			consoleObservableLogger.debug(`_showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn}): canceled → ${canceled}`);
 			let continueWithoutSignIn = false;
+			consoleObservableLogger.debug(`_showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn}): continueWithoutSignIn → ${continueWithoutSignIn}`);
 			const showReturnToVSCodeEditor = !isWeb && (await this.commandService.executeCommand<boolean>(SHOULD_SHOW_RETURN_TO_VSCODE_EDITOR_COMMAND_ID)) === true;
+			consoleObservableLogger.debug(`_showSignInDialog(allowContinueWithoutSignIn=${allowContinueWithoutSignIn}): showReturnToVSCodeEditor → ${showReturnToVSCodeEditor}`);
 			const onContinueWithoutSignIn = () => {
+				consoleObservableLogger.debug('>>> Entering onContinueWithoutSignIn()');
 				if (!this._allowSignedOutWhenUsable.get()) {
 					return;
 				}
 				continueWithoutSignIn = true;
 				setupCancellation.cancel();
+				consoleObservableLogger.debug(`onContinueWithoutSignIn(): continueWithoutSignIn → ${continueWithoutSignIn}`);
 			};
 
 			let success: boolean | undefined;
@@ -527,9 +593,11 @@ class SessionsSetUpWidget extends Disposable {
 	}
 
 	private async _showWelcomeDialog(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _showWelcomeDialog()');
 		this.logService.info('[sessions welcome] Showing welcome dialog');
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`_showWelcomeDialog(): disposables → ${disposables}`);
 		const productName = localize('walkthrough.productName', "{0} - Agents", this.productService.nameLong);
 
 		const dialog = disposables.add(new Dialog(
@@ -553,15 +621,23 @@ class SessionsSetUpWidget extends Disposable {
 
 		this.storageService.store(WELCOME_COMPLETE_KEY, true, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		this.serviceMarkDone();
+		consoleObservableLogger.debug('<<< Exiting _showWelcomeDialog()');
 	}
 
 	private _createWelcomeFooter(disposables: DisposableStore): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering _createWelcomeFooter(disposables=${disposables})`);
 		const element = $('.chat-setup-dialog-footer');
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): element → ${element}`);
 		const defaultChatAgent = this.productService.defaultChatAgent;
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): defaultChatAgent → ${defaultChatAgent}`);
 		const providerName = defaultChatAgent?.provider?.default?.name ?? 'GitHub';
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): providerName → ${providerName}`);
 		const termsUrl = defaultChatAgent?.termsStatementUrl ?? '';
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): termsUrl → ${termsUrl}`);
 		const privacyUrl = defaultChatAgent?.privacyStatementUrl ?? '';
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): privacyUrl → ${privacyUrl}`);
 		const publicCodeUrl = defaultChatAgent?.publicCodeMatchesUrl ?? '';
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): publicCodeUrl → ${publicCodeUrl}`);
 		const settingsUrl = this.defaultAccountService.resolveGitHubUrl(GitHubPaths.copilotSettings);
 
 		const footer = localize(
@@ -570,7 +646,9 @@ class SessionsSetUpWidget extends Disposable {
 			providerName, termsUrl, privacyUrl, providerName, publicCodeUrl, settingsUrl
 		);
 		element.appendChild($('p', undefined, disposables.add(this.markdownRendererService.render(new MarkdownString(footer, { isTrusted: true }))).element));
+		consoleObservableLogger.debug(`_createWelcomeFooter(disposables=${disposables}): settingsUrl → ${settingsUrl}`);
 
+		consoleObservableLogger.debug(`<<< Exiting _createWelcomeFooter(disposables=${disposables})`);
 		return element;
 	}
 }
@@ -599,7 +677,9 @@ export class SessionsSetUpService extends Disposable implements ISessionsSetUpSe
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},userDataProfileStorageService=${userDataProfileStorageService},userDataProfilesService=${userDataProfilesService},chatEntitlementService=${chatEntitlementService},logService=${logService})`);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},userDataProfileStorageService=${userDataProfileStorageService},userDataProfilesService=${userDataProfilesService},chatEntitlementService=${chatEntitlementService},logService=${logService})`);
 		this._initPromise = this.initialize();
 
 		this._register(this.instantiationService.createInstance(
@@ -612,30 +692,41 @@ export class SessionsSetUpService extends Disposable implements ISessionsSetUpSe
 	}
 
 	private async whenSetupDone(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering whenSetupDone()');
 		await this._initPromise;
+		consoleObservableLogger.debug('<<< Exiting whenSetupDone()');
 		return this.chatEntitlementService.sentiment.completed === true;
 	}
 
 	private markDone(): void {
+		consoleObservableLogger.debug('>>> Entering markDone()');
 		this.chatEntitlementService.markSetupCompleted();
+		consoleObservableLogger.debug('<<< Exiting markDone()');
 	}
 
 	whenWelcomeDone(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering whenWelcomeDone()');
+		consoleObservableLogger.debug('<<< Exiting whenWelcomeDone()');
 		return this._welcomeDoneDeferred.p;
 	}
 
 	private async initialize(): Promise<void> {
 		if (this.chatEntitlementService.sentiment.completed) {
+			consoleObservableLogger.debug('>>> Entering initialize()');
+			consoleObservableLogger.error('Exception in initialize():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 			return;
 		}
 
 		try {
 			const defaultProfile = this.userDataProfilesService.defaultProfile;
+			consoleObservableLogger.debug(`initialize(): defaultProfile → ${defaultProfile}`);
 			await this.userDataProfileStorageService.withProfileScopedStorageService(defaultProfile, async storageService => {
 				const defaultContext = this.instantiationService
 					.createChild(new ServiceCollection([IStorageService, storageService]))
 					.createInstance(ChatEntitlementContext);
 				try {
+					consoleObservableLogger.debug(`initialize(): defaultContext → ${defaultContext}`);
 					if (defaultContext.state.completed) {
 						this.logService.info('[sessions welcome] Setup already completed in default profile, marking done locally');
 						this.markDone();

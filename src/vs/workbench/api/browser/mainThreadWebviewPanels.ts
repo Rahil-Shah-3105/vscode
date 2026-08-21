@@ -21,6 +21,7 @@ import { ACTIVE_GROUP, IEditorService, PreferredGroup, SIDE_GROUP } from '../../
 import { IExtensionService } from '../../services/extensions/common/extensions.js';
 import { IExtHostContext } from '../../services/extensions/common/extHostCustomers.js';
 import * as extHostProtocol from '../common/extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MainThreadWebviews, reviveWebviewContentOptions, reviveWebviewExtension } from './mainThreadWebviews.js';
 import { ThemeIcon } from '../../../base/common/themables.js';
 
@@ -32,23 +33,32 @@ class WebviewInputStore {
 	private readonly _inputsToHandles = new Map<WebviewInput, string>();
 
 	public add(handle: string, input: WebviewInput): void {
+		consoleObservableLogger.debug(`>>> Entering add(handle=${handle},input=${input})`);
 		this._handlesToInputs.set(handle, input);
 		this._inputsToHandles.set(input, handle);
+		consoleObservableLogger.debug(`<<< Exiting add(handle=${handle},input=${input})`);
 	}
 
 	public getHandleForInput(input: WebviewInput): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getHandleForInput(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting getHandleForInput(input=${input})`);
 		return this._inputsToHandles.get(input);
 	}
 
 	public getInputForHandle(handle: string): WebviewInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering getInputForHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getInputForHandle(handle=${handle})`);
 		return this._handlesToInputs.get(handle);
 	}
 
 	public delete(handle: string): void {
 		const input = this.getInputForHandle(handle);
+		consoleObservableLogger.debug(`delete(handle=${handle}): input → ${input}`);
 		this._handlesToInputs.delete(handle);
 		if (input) {
+			consoleObservableLogger.debug(`>>> Entering delete(handle=${handle})`);
 			this._inputsToHandles.delete(input);
+			consoleObservableLogger.debug(`<<< Exiting delete(handle=${handle})`);
 		}
 	}
 
@@ -67,10 +77,14 @@ class WebviewViewTypeTransformer {
 	) { }
 
 	public fromExternal(viewType: string): string {
+		consoleObservableLogger.debug(`>>> Entering fromExternal(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting fromExternal(viewType=${viewType})`);
 		return this.prefix + viewType;
 	}
 
 	public toExternal(viewType: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering toExternal(viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting toExternal(viewType=${viewType})`);
 		return viewType.startsWith(this.prefix)
 			? viewType.substr(this.prefix.length)
 			: undefined;
@@ -100,6 +114,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 		@IWebviewWorkbenchService private readonly _webviewWorkbenchService: IWebviewWorkbenchService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},_mainThreadWebviews=${_mainThreadWebviews},_configurationService=${_configurationService},_editorGroupService=${_editorGroupService},_editorService=${_editorService},extensionService=${extensionService},storageService=${storageService},_webviewWorkbenchService=${_webviewWorkbenchService})`);
 
 		this.webviewOriginStore = new ExtensionKeyedWebviewOriginStore('mainThreadWebviewPanel.origins', storageService);
 
@@ -124,8 +139,10 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 		this._register(_webviewWorkbenchService.registerResolver({
 			canResolve: (webview: WebviewInput) => {
 				const viewType = this.webviewPanelViewType.toExternal(webview.viewType);
+				consoleObservableLogger.debug(`constructor(context=${context},_mainThreadWebviews=${_mainThreadWebviews},_configurationService=${_configurationService},_editorGroupService=${_editorGroupService},_editorService=${_editorService},extensionService=${extensionService},storageService=${storageService},_webviewWorkbenchService=${_webviewWorkbenchService}): viewType → ${viewType}`);
 				if (typeof viewType === 'string') {
 					extensionService.activateByEvent(`onWebviewPanel:${viewType}`);
+					consoleObservableLogger.debug(`<<< Exiting constructor(context=${context},_mainThreadWebviews=${_mainThreadWebviews},_configurationService=${_configurationService},_editorGroupService=${_editorGroupService},_editorService=${_editorService},extensionService=${extensionService},storageService=${storageService},_webviewWorkbenchService=${_webviewWorkbenchService})`);
 				}
 				return false;
 			},
@@ -140,6 +157,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 		this._mainThreadWebviews.addWebview(handle, input.webview, options);
 
 		const disposeSub = input.webview.onDidDispose(() => {
+			consoleObservableLogger.debug(`>>> Entering addWebviewInput(handle=${handle},input=${input},options=${options})`);
 			disposeSub.dispose();
 
 			this._proxy.$onDidDisposeWebviewPanel(handle).finally(() => {
@@ -210,6 +228,8 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 			|| showOptions.viewColumn === ACTIVE_GROUP
 			|| (this._editorGroupService.count === 1 && this._editorGroupService.activeGroup.isEmpty)
 		) {
+			consoleObservableLogger.debug(`>>> Entering getTargetGroupFromShowOptions(showOptions=${showOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting getTargetGroupFromShowOptions(showOptions=${showOptions})`);
 			return ACTIVE_GROUP;
 		}
 
@@ -232,6 +252,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 			const newGroup = this._editorGroupService.findGroup({ location: GroupLocation.LAST });
 			if (newGroup) {
 				const direction = preferredSideBySideGroupDirection(this._configurationService);
+				consoleObservableLogger.debug(`getTargetGroupFromShowOptions(showOptions=${showOptions}): direction → ${direction}`);
 				return this._editorGroupService.addGroup(newGroup, direction);
 			}
 		}
@@ -250,12 +271,14 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 			},
 			resolveWebview: async (webviewInput): Promise<void> => {
 				const viewType = this.webviewPanelViewType.toExternal(webviewInput.viewType);
+				consoleObservableLogger.debug(`$registerSerializer(viewType=${viewType},options=${options}): viewType → ${viewType}`);
 				if (!viewType) {
 					webviewInput.webview.setHtml(this._mainThreadWebviews.getWebviewResolvedFailedContent(webviewInput.viewType));
 					return;
 				}
 
 				const handle = generateUuid();
+				consoleObservableLogger.debug(`$registerSerializer(viewType=${viewType},options=${options}): handle → ${handle}`);
 
 				this.addWebviewInput(handle, webviewInput, options);
 
@@ -278,7 +301,9 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 					}, editorGroupToColumn(this._editorGroupService, webviewInput.group || 0));
 				} catch (error) {
 					onUnexpectedError(error);
+					consoleObservableLogger.error(`Exception in $registerSerializer(viewType=${viewType},options=${options}): ${(e as Error).message}`, e);
 					webviewInput.webview.setHtml(this._mainThreadWebviews.getWebviewResolvedFailedContent(viewType));
+					consoleObservableLogger.debug(`<<< Exiting $registerSerializer(viewType=${viewType},options=${options})`);
 				}
 			}
 		}));
@@ -293,6 +318,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 	}
 
 	private updateWebviewViewStates(activeEditorInput: EditorInput | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateWebviewViewStates(activeEditorInput=${activeEditorInput})`);
 		if (!this._webviewInputs.size) {
 			return;
 		}
@@ -300,6 +326,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 		const viewStates: extHostProtocol.WebviewPanelViewStateData = {};
 
 		const updateViewStatesForInput = (group: IEditorGroup, topLevelInput: EditorInput, editorInput: EditorInput) => {
+			consoleObservableLogger.debug(`>>> Entering updateViewStatesForInput(group=${group},topLevelInput=${topLevelInput},editorInput=${editorInput})`);
 			if (!(editorInput instanceof WebviewInput)) {
 				return;
 			}
@@ -307,6 +334,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 			editorInput.updateGroup(group.id);
 
 			const handle = this._webviewInputs.getHandleForInput(editorInput);
+			consoleObservableLogger.debug(`updateViewStatesForInput(group=${group},topLevelInput=${topLevelInput},editorInput=${editorInput}): handle → ${handle}`);
 			if (handle) {
 				viewStates[handle] = {
 					visible: topLevelInput === group.activeEditor,
@@ -314,6 +342,7 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 					position: editorGroupToColumn(this._editorGroupService, group.id),
 				};
 			}
+			consoleObservableLogger.debug(`<<< Exiting updateViewStatesForInput(group=${group},topLevelInput=${topLevelInput},editorInput=${editorInput})`);
 		};
 
 		for (const group of this._editorGroupService.groups) {
@@ -330,15 +359,20 @@ export class MainThreadWebviewPanels extends Disposable implements extHostProtoc
 		if (Object.keys(viewStates).length) {
 			this._proxy.$onDidChangeWebviewPanelViewStates(viewStates);
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateWebviewViewStates(activeEditorInput=${activeEditorInput})`);
 	}
 
 	private tryGetWebviewInput(handle: extHostProtocol.WebviewHandle): WebviewInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering tryGetWebviewInput(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting tryGetWebviewInput(handle=${handle})`);
 		return this._webviewInputs.getInputForHandle(handle);
 	}
 }
 
 function reviveWebviewIcon(value: extHostProtocol.IWebviewIconPath | undefined): WebviewIconPath | undefined {
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering reviveWebviewIcon(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting reviveWebviewIcon(value=${value})`);
 		return undefined;
 	}
 
@@ -353,6 +387,8 @@ function reviveWebviewIcon(value: extHostProtocol.IWebviewIconPath | undefined):
 }
 
 function reviveWebviewOptions(panelOptions: extHostProtocol.IWebviewPanelOptions): WebviewOptions {
+	consoleObservableLogger.debug(`>>> Entering reviveWebviewOptions(panelOptions=${panelOptions})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveWebviewOptions(panelOptions=${panelOptions})`);
 	return {
 		enableFindWidget: panelOptions.enableFindWidget,
 		retainContextWhenHidden: panelOptions.retainContextWhenHidden,

@@ -11,6 +11,7 @@ import type { ConfigurationTarget } from '../../../../../../../platform/configur
 import type { ToolConfirmationAction } from '../../../../../chat/common/tools/languageModelToolsService.js';
 import type { INpmScriptAutoApproveResult } from './autoApprove/npmScriptAutoApprover.js';
 import type { TreeSitterCommandParserLanguage } from '../../treeSitterCommandParser.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IAutoApproveRule {
 	regex: RegExp;
@@ -26,10 +27,14 @@ export interface INpmScriptAutoApproveRule {
 }
 
 export function isAutoApproveRule(rule: IAutoApproveRule | INpmScriptAutoApproveRule | undefined): rule is IAutoApproveRule {
+	consoleObservableLogger.debug(`>>> Entering isAutoApproveRule(rule=${rule})`);
+	consoleObservableLogger.debug(`<<< Exiting isAutoApproveRule(rule=${rule})`);
 	return !!rule && 'sourceText' in rule;
 }
 
 export function isNpmScriptAutoApproveRule(rule: IAutoApproveRule | INpmScriptAutoApproveRule | undefined): rule is INpmScriptAutoApproveRule {
+	consoleObservableLogger.debug(`>>> Entering isNpmScriptAutoApproveRule(rule=${rule})`);
+	consoleObservableLogger.debug(`<<< Exiting isNpmScriptAutoApproveRule(rule=${rule})`);
 	return !!rule && 'type' in rule && rule.type === 'npmScript';
 }
 

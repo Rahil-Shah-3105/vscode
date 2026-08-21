@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,12 +11,14 @@ import { LineSequence } from './lineSequence.js';
 import { LinesSliceCharSequence } from './linesSliceCharSequence.js';
 
 export function optimizeSequenceDiffs(sequence1: ISequence, sequence2: ISequence, sequenceDiffs: SequenceDiff[]): SequenceDiff[] {
+	consoleObservableLogger.debug(`>>> Entering optimizeSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
 	let result = sequenceDiffs;
 	result = joinSequenceDiffsByShifting(sequence1, sequence2, result);
 	// Sometimes, calling this function twice improves the result.
 	// Uncomment the second invocation and run the tests to see the difference.
 	result = joinSequenceDiffsByShifting(sequence1, sequence2, result);
 	result = shiftSequenceDiffs(sequence1, sequence2, result);
+	consoleObservableLogger.debug(`optimizeSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs}): result → ${result}`);
 	return result;
 }
 
@@ -33,6 +36,8 @@ export function optimizeSequenceDiffs(sequence1: ISequence, sequence2: ISequence
  */
 function joinSequenceDiffsByShifting(sequence1: ISequence, sequence2: ISequence, sequenceDiffs: SequenceDiff[]): SequenceDiff[] {
 	if (sequenceDiffs.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering joinSequenceDiffsByShifting(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
+		consoleObservableLogger.debug(`<<< Exiting joinSequenceDiffsByShifting(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
 		return sequenceDiffs;
 	}
 
@@ -76,6 +81,7 @@ function joinSequenceDiffsByShifting(sequence1: ISequence, sequence2: ISequence,
 	for (let i = 0; i < result.length - 1; i++) {
 		const nextResult = result[i + 1];
 		let cur = result[i];
+		consoleObservableLogger.debug(`joinSequenceDiffsByShifting(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs}): cur → ${cur}`);
 
 		if (cur.seq1Range.isEmpty || cur.seq2Range.isEmpty) {
 			const length = nextResult.seq1Range.start - cur.seq1Range.endExclusive;
@@ -131,16 +137,22 @@ function joinSequenceDiffsByShifting(sequence1: ISequence, sequence2: ISequence,
 
 function shiftSequenceDiffs(sequence1: ISequence, sequence2: ISequence, sequenceDiffs: SequenceDiff[]): SequenceDiff[] {
 	if (!sequence1.getBoundaryScore || !sequence2.getBoundaryScore) {
+		consoleObservableLogger.debug(`>>> Entering shiftSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
+		consoleObservableLogger.debug(`<<< Exiting shiftSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
 		return sequenceDiffs;
 	}
 
 	for (let i = 0; i < sequenceDiffs.length; i++) {
 		const prevDiff = (i > 0 ? sequenceDiffs[i - 1] : undefined);
+		consoleObservableLogger.debug(`shiftSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs}): prevDiff → ${prevDiff}`);
 		const diff = sequenceDiffs[i];
 		const nextDiff = (i + 1 < sequenceDiffs.length ? sequenceDiffs[i + 1] : undefined);
+		consoleObservableLogger.debug(`shiftSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs}): nextDiff → ${nextDiff}`);
 
 		const seq1ValidRange = new OffsetRange(prevDiff ? prevDiff.seq1Range.endExclusive + 1 : 0, nextDiff ? nextDiff.seq1Range.start - 1 : sequence1.length);
+		consoleObservableLogger.debug(`shiftSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs}): seq1ValidRange → ${seq1ValidRange}`);
 		const seq2ValidRange = new OffsetRange(prevDiff ? prevDiff.seq2Range.endExclusive + 1 : 0, nextDiff ? nextDiff.seq2Range.start - 1 : sequence2.length);
+		consoleObservableLogger.debug(`shiftSequenceDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs}): seq2ValidRange → ${seq2ValidRange}`);
 
 		if (diff.seq1Range.isEmpty) {
 			sequenceDiffs[i] = shiftDiffToBetterPosition(diff, sequence1, sequence2, seq1ValidRange, seq2ValidRange);
@@ -153,6 +165,7 @@ function shiftSequenceDiffs(sequence1: ISequence, sequence2: ISequence, sequence
 }
 
 function shiftDiffToBetterPosition(diff: SequenceDiff, sequence1: ISequence, sequence2: ISequence, seq1ValidRange: OffsetRange, seq2ValidRange: OffsetRange,) {
+	consoleObservableLogger.debug(`>>> Entering shiftDiffToBetterPosition(diff=${diff},sequence1=${sequence1},sequence2=${sequence2},seq1ValidRange=${seq1ValidRange},seq2ValidRange=${seq2ValidRange})`);
 	const maxShiftLimit = 100; // To prevent performance issues
 
 	// don't touch previous or next!
@@ -183,7 +196,9 @@ function shiftDiffToBetterPosition(diff: SequenceDiff, sequence1: ISequence, seq
 	// and `[sequence2.text, diff.seq2Range.start + deltaAfter, diff.seq2Range.endExclusive + deltaAfter]`
 
 	let bestDelta = 0;
+	consoleObservableLogger.debug(`shiftDiffToBetterPosition(diff=${diff},sequence1=${sequence1},sequence2=${sequence2},seq1ValidRange=${seq1ValidRange},seq2ValidRange=${seq2ValidRange}): bestDelta → ${bestDelta}`);
 	let bestScore = -1;
+	consoleObservableLogger.debug(`shiftDiffToBetterPosition(diff=${diff},sequence1=${sequence1},sequence2=${sequence2},seq1ValidRange=${seq1ValidRange},seq2ValidRange=${seq2ValidRange}): bestScore → ${bestScore}`);
 	// find best scored delta
 	for (let delta = -deltaBefore; delta <= deltaAfter; delta++) {
 		const seq2OffsetStart = diff.seq2Range.start + delta;
@@ -191,18 +206,21 @@ function shiftDiffToBetterPosition(diff: SequenceDiff, sequence1: ISequence, seq
 		const seq1Offset = diff.seq1Range.start + delta;
 
 		const score = sequence1.getBoundaryScore!(seq1Offset) + sequence2.getBoundaryScore!(seq2OffsetStart) + sequence2.getBoundaryScore!(seq2OffsetEndExclusive);
+		consoleObservableLogger.debug(`shiftDiffToBetterPosition(diff=${diff},sequence1=${sequence1},sequence2=${sequence2},seq1ValidRange=${seq1ValidRange},seq2ValidRange=${seq2ValidRange}): score → ${score}`);
 		if (score > bestScore) {
 			bestScore = score;
 			bestDelta = delta;
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting shiftDiffToBetterPosition(diff=${diff},sequence1=${sequence1},sequence2=${sequence2},seq1ValidRange=${seq1ValidRange},seq2ValidRange=${seq2ValidRange})`);
 	return diff.delta(bestDelta);
 }
 
 export function removeShortMatches(sequence1: ISequence, sequence2: ISequence, sequenceDiffs: SequenceDiff[]): SequenceDiff[] {
 	const result: SequenceDiff[] = [];
 	for (const s of sequenceDiffs) {
+		consoleObservableLogger.debug(`>>> Entering removeShortMatches(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
 		const last = result[result.length - 1];
 		if (!last) {
 			result.push(s);
@@ -213,6 +231,7 @@ export function removeShortMatches(sequence1: ISequence, sequence2: ISequence, s
 			result[result.length - 1] = new SequenceDiff(last.seq1Range.join(s.seq1Range), last.seq2Range.join(s.seq2Range));
 		} else {
 			result.push(s);
+		consoleObservableLogger.debug(`<<< Exiting removeShortMatches(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
 		}
 	}
 
@@ -302,6 +321,7 @@ function mergeSequenceDiffs(sequenceDiffs1: SequenceDiff[], sequenceDiffs2: Sequ
 	const result: SequenceDiff[] = [];
 
 	while (sequenceDiffs1.length > 0 || sequenceDiffs2.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering mergeSequenceDiffs(sequenceDiffs1=${sequenceDiffs1},sequenceDiffs2=${sequenceDiffs2})`);
 		const sd1 = sequenceDiffs1[0];
 		const sd2 = sequenceDiffs2[0];
 
@@ -316,6 +336,7 @@ function mergeSequenceDiffs(sequenceDiffs1: SequenceDiff[], sequenceDiffs2: Sequ
 			result[result.length - 1] = result[result.length - 1].join(next);
 		} else {
 			result.push(next);
+		consoleObservableLogger.debug(`<<< Exiting mergeSequenceDiffs(sequenceDiffs1=${sequenceDiffs1},sequenceDiffs2=${sequenceDiffs2})`);
 		}
 	}
 
@@ -325,6 +346,8 @@ function mergeSequenceDiffs(sequenceDiffs1: SequenceDiff[], sequenceDiffs2: Sequ
 export function removeVeryShortMatchingLinesBetweenDiffs(sequence1: LineSequence, _sequence2: LineSequence, sequenceDiffs: SequenceDiff[]): SequenceDiff[] {
 	let diffs = sequenceDiffs;
 	if (diffs.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering removeVeryShortMatchingLinesBetweenDiffs(sequence1=${sequence1},_sequence2=${_sequence2},sequenceDiffs=${sequenceDiffs})`);
+		consoleObservableLogger.debug(`<<< Exiting removeVeryShortMatchingLinesBetweenDiffs(sequence1=${sequence1},_sequence2=${_sequence2},sequenceDiffs=${sequenceDiffs})`);
 		return diffs;
 	}
 
@@ -346,8 +369,11 @@ export function removeVeryShortMatchingLinesBetweenDiffs(sequence1: LineSequence
 
 				const unchangedText = sequence1.getText(unchangedRange);
 				const unchangedTextWithoutWs = unchangedText.replace(/\s/g, '');
+				consoleObservableLogger.debug(`shouldJoinDiffs(before=${before},after=${after}): unchangedTextWithoutWs → ${unchangedTextWithoutWs}`);
 				if (unchangedTextWithoutWs.length <= 4
 					&& (before.seq1Range.length + before.seq2Range.length > 5 || after.seq1Range.length + after.seq2Range.length > 5)) {
+					consoleObservableLogger.debug(`>>> Entering shouldJoinDiffs(before=${before},after=${after})`);
+				consoleObservableLogger.debug(`<<< Exiting shouldJoinDiffs(before=${before},after=${after})`);
 					return true;
 				}
 
@@ -372,6 +398,8 @@ export function removeVeryShortMatchingLinesBetweenDiffs(sequence1: LineSequence
 export function removeVeryShortMatchingTextBetweenLongDiffs(sequence1: LinesSliceCharSequence, sequence2: LinesSliceCharSequence, sequenceDiffs: SequenceDiff[]): SequenceDiff[] {
 	let diffs = sequenceDiffs;
 	if (diffs.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering removeVeryShortMatchingTextBetweenLongDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
+		consoleObservableLogger.debug(`<<< Exiting removeVeryShortMatchingTextBetweenLongDiffs(sequence1=${sequence1},sequence2=${sequence2},sequenceDiffs=${sequenceDiffs})`);
 		return diffs;
 	}
 
@@ -415,6 +443,8 @@ export function removeVeryShortMatchingTextBetweenLongDiffs(sequence1: LinesSlic
 
 				const max = 2 * 40 + 50;
 				function cap(v: number): number {
+					consoleObservableLogger.debug(`>>> Entering cap(v=${v})`);
+					consoleObservableLogger.debug(`<<< Exiting cap(v=${v})`);
 					return Math.min(v, max);
 				}
 
@@ -444,6 +474,8 @@ export function removeVeryShortMatchingTextBetweenLongDiffs(sequence1: LinesSlic
 		let newDiff = cur;
 
 		function shouldMarkAsChanged(text: string): boolean {
+			consoleObservableLogger.debug(`>>> Entering shouldMarkAsChanged(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldMarkAsChanged(text=${text})`);
 			return text.length > 0 && text.trim().length <= 3 && cur.seq1Range.length + cur.seq2Range.length > 100;
 		}
 

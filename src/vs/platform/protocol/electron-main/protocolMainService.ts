@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,8 +58,10 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 
 		// Cleanup
 		this._register(toDisposable(() => {
+			consoleObservableLogger.debug('>>> Entering handleProtocols()');
 			defaultSession.protocol.unregisterProtocol(Schemas.vscodeFileResource);
 			defaultSession.protocol.uninterceptProtocol(Schemas.file);
+			consoleObservableLogger.debug('<<< Exiting handleProtocols()');
 		}));
 	}
 
@@ -67,8 +70,11 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 		// Pass to `normalize` because we later also do the
 		// same for all paths to check against.
 		const normalizedRoot = normalize(root);
+		consoleObservableLogger.debug(`addValidFileRoot(root=${root}): normalizedRoot → ${normalizedRoot}`);
 
 		if (!this.validRoots.get(normalizedRoot)) {
+			consoleObservableLogger.debug(`>>> Entering addValidFileRoot(root=${root})`);
+			consoleObservableLogger.debug(`<<< Exiting addValidFileRoot(root=${root})`);
 			this.validRoots.set(normalizedRoot, true);
 
 			return toDisposable(() => this.validRoots.delete(normalizedRoot));
@@ -80,10 +86,13 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 	//#region file://
 
 	private handleFileRequest(request: Electron.ProtocolRequest, callback: ProtocolCallback) {
+		consoleObservableLogger.debug(`>>> Entering handleFileRequest(request=${request},callback=${callback})`);
 		const uri = URI.parse(request.url);
 
+		consoleObservableLogger.debug(`handleFileRequest(request=${request},callback=${callback}): uri → ${uri}`);
 		this.logService.error(`Refused to load resource ${uri.fsPath} from ${Schemas.file}: protocol (original URL: ${request.url})`);
 
+		consoleObservableLogger.debug(`<<< Exiting handleFileRequest(request=${request},callback=${callback})`);
 		return callback({ error: -3 /* ABORTED */ });
 	}
 
@@ -93,14 +102,18 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 
 	private handleResourceRequest(request: Electron.ProtocolRequest, callback: ProtocolCallback): void {
 		const path = this.requestToNormalizedFilePath(request);
+		consoleObservableLogger.debug(`handleResourceRequest(request=${request},callback=${callback}): path → ${path}`);
 		const pathBasename = basename(path);
+		consoleObservableLogger.debug(`handleResourceRequest(request=${request},callback=${callback}): pathBasename → ${pathBasename}`);
 
 		let headers: Record<string, string> | undefined;
 		if (this.environmentService.crossOriginIsolated) {
+			consoleObservableLogger.debug(`>>> Entering handleResourceRequest(request=${request},callback=${callback})`);
 			if (pathBasename === 'workbench.html' || pathBasename === 'workbench-dev.html') {
 				headers = COI.CoopAndCoep;
 			} else {
 				headers = COI.getHeadersFromQuery(request.url);
+			consoleObservableLogger.debug(`<<< Exiting handleResourceRequest(request=${request},callback=${callback})`);
 			}
 		}
 
@@ -123,6 +136,7 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 			};
 		}
 
+		consoleObservableLogger.debug(`handleResourceRequest(request=${request},callback=${callback}): headers → ${headers}`);
 		// first check by validRoots
 		if (this.validRoots.findSubstr(path)) {
 			return callback({ path, headers });
@@ -140,17 +154,21 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 	}
 
 	private requestToNormalizedFilePath(request: Electron.ProtocolRequest): string {
+	consoleObservableLogger.debug(`>>> Entering requestToNormalizedFilePath(request=${request})`);
 
 		// 1.) Use `URI.parse()` util from us to convert the raw
 		//     URL into our URI.
 		const requestUri = URI.parse(request.url);
+		consoleObservableLogger.debug(`requestToNormalizedFilePath(request=${request}): requestUri → ${requestUri}`);
 
 		// 2.) Use `FileAccess.asFileUri` to convert back from a
 		//     `vscode-file:` URI to a `file:` URI.
 		const unnormalizedFileUri = FileAccess.uriToFileUri(requestUri);
+		consoleObservableLogger.debug(`requestToNormalizedFilePath(request=${request}): unnormalizedFileUri → ${unnormalizedFileUri}`);
 
 		// 3.) Strip anything from the URI that could result in
 		//     relative paths (such as "..") by using `normalize`
+		consoleObservableLogger.debug(`<<< Exiting requestToNormalizedFilePath(request=${request})`);
 		return normalize(unnormalizedFileUri.fsPath);
 	}
 
@@ -169,6 +187,7 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 
 		// Install IPC handler
 		const channel = resource.toString();
+		consoleObservableLogger.debug(`createIPCObjectUrl(): channel → ${channel}`);
 		const handler = async (): Promise<T | undefined> => obj;
 		validatedIpcMain.handle(channel, handler);
 
@@ -178,7 +197,9 @@ export class ProtocolMainService extends Disposable implements IProtocolMainServ
 			resource,
 			update: updatedObj => obj = updatedObj,
 			dispose: () => {
+				consoleObservableLogger.debug('>>> Entering createIPCObjectUrl()');
 				this.logService.trace(`IPC Object URL: Removed channel ${channel}.`);
+				consoleObservableLogger.debug('<<< Exiting createIPCObjectUrl()');
 
 				validatedIpcMain.removeHandler(channel);
 			}

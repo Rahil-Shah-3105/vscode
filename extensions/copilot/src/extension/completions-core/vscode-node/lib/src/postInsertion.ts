@@ -156,6 +156,7 @@ export function postRejectionTasks(
 	const suffixTracker = instantiationService.createInstance(ChangeTracker, uri, insertionOffset);
 
 	const checkInCode = async (t: Timeout) => {
+		postInsertionLogger.debug(`>>> Entering checkInCode(t=${t})`);
 		postInsertionLogger.debug(
 			logTarget,
 			`Original offset: ${insertionOffset}, Tracked offset: ${positionTracker.offset}`
@@ -192,6 +193,7 @@ export function postRejectionTasks(
 			customTelemetryData
 		);
 		instantiationService.invokeFunction(telemetry, insertionCategory + '.capturedAfterRejected', customTelemetryData, TelemetryStore.Enhanced);
+		postInsertionLogger.debug(`<<< Exiting checkInCode(t=${t})`);
 	};
 	// Capture the code typed after we detected that completion was rejected,
 	// Uses first displayed completion as the source/seed of telemetry information.
@@ -244,6 +246,7 @@ export function postInsertionTasks(
 	const suffixTracker = instantiationService.createInstance(ChangeTracker, uri, insertionOffset + completionText.length);
 
 	const stillInCodeCheck = async (timeout: Timeout) => {
+		postInsertionLogger.debug(`>>> Entering stillInCodeCheck(timeout=${timeout})`);
 		const check = instantiationService.invokeFunction(checkStillInCode,
 			insertionCategory,
 			trimmedCompletion,
@@ -255,6 +258,7 @@ export function postInsertionTasks(
 			suffixTracker
 		);
 		await check;
+		postInsertionLogger.debug(`stillInCodeCheck(timeout=${timeout}): check → ${check}`);
 	};
 
 	// For test purposes, we add one set of these telemetry events synchronously to allow asserting the telemetry
@@ -363,23 +367,28 @@ function computeCitationStart(
 
 function computeCitationEnd(completionLength: number, insertedLength: number, citationStopOffset: number): number {
 	if (insertedLength < completionLength) {
+		postInsertionLogger.debug(`>>> Entering computeCitationEnd(completionLength=${completionLength},insertedLength=${insertedLength},citationStopOffset=${citationStopOffset})`);
+	postInsertionLogger.debug(`<<< Exiting computeCitationEnd(completionLength=${completionLength},insertedLength=${insertedLength},citationStopOffset=${citationStopOffset})`);
 		return Math.min(citationStopOffset, insertedLength);
 	}
 	return citationStopOffset;
 }
 
 function find(documentText: string, completion: string, margin: number, offset: number) {
+	postInsertionLogger.debug(`>>> Entering find(documentText=${documentText},completion=${completion},margin=${margin},offset=${offset})`);
 	// Compute the best alignment between a window of the document text and the completion
 	const window = documentText.substring(
 		Math.max(0, offset - margin),
 		Math.min(documentText.length, offset + completion.length + margin)
 	);
 	const lexAlignment = lexEditDistance(window, completion);
+	postInsertionLogger.debug(`find(documentText=${documentText},completion=${completion},margin=${margin},offset=${offset}): lexAlignment → ${lexAlignment}`);
 	const fraction = lexAlignment.lexDistance / lexAlignment.needleLexLength;
 	const { distance: charEditDistance } = editDistance(
 		window.substring(lexAlignment.startOffset, lexAlignment.endOffset),
 		completion
 	);
+	postInsertionLogger.debug(`<<< Exiting find(documentText=${documentText},completion=${completion},margin=${margin},offset=${offset})`);
 	return {
 		relativeLexEditDistance: fraction,
 		charEditDistance,

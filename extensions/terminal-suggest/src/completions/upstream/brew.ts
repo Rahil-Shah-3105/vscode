@@ -1,6 +1,8 @@
+import logger from "../../utils/logger.js";
 const servicesGenerator = (action: string): Fig.Generator => ({
 	script: ["bash", "-c", "brew services list | sed -e 's/ .*//' | tail -n +2"],
 	postProcess: function (out) {
+		logger.debug(`>>> Entering postProcess(out=${out})`);
 		return out
 			.split("\n")
 			.filter((line) => !line.includes("unbound"))
@@ -9,6 +11,7 @@ const servicesGenerator = (action: string): Fig.Generator => ({
 				icon: "fig://icon?type=package",
 				description: `${action} ${line}`,
 			}));
+			logger.debug(`<<< Exiting postProcess(out=${out})`);
 	},
 });
 

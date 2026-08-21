@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,16 +26,23 @@ export interface BaseColor {
 }
 
 export async function createColorHover(editorModel: ITextModel, colorInfo: IColorInformation, provider: DocumentColorProvider): Promise<BaseColor> {
+	consoleObservableLogger.debug(`>>> Entering createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider})`);
 	const originalText = editorModel.getValueInRange(colorInfo.range);
+	consoleObservableLogger.debug(`createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider}): originalText → ${originalText}`);
 	const { red, green, blue, alpha } = colorInfo.color;
 	const rgba = new RGBA(Math.round(red * 255), Math.round(green * 255), Math.round(blue * 255), alpha);
+	consoleObservableLogger.debug(`createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider}): rgba → ${rgba}`);
 	const color = new Color(rgba);
+	consoleObservableLogger.debug(`createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider}): color → ${color}`);
 
 	const colorPresentations = await getColorPresentations(editorModel, colorInfo, provider, CancellationToken.None);
+	consoleObservableLogger.debug(`createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider}): colorPresentations → ${colorPresentations}`);
 	const model = new ColorPickerModel(color, [], 0);
+	consoleObservableLogger.debug(`createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider}): model → ${model}`);
 	model.colorPresentations = colorPresentations || [];
 	model.guessColorPresentation(color, originalText);
 
+	consoleObservableLogger.debug(`createColorHover(editorModel=${editorModel},colorInfo=${colorInfo},provider=${provider}): model.colorPresentations → ${model.colorPresentations}`);
 	return {
 		range: Range.lift(colorInfo.range),
 		model,
@@ -47,10 +55,14 @@ export function updateEditorModel(editor: IActiveCodeEditor, range: Range, model
 	const edit = model.presentation.textEdit ?? { range, text: model.presentation.label, forceMoveMarkers: false };
 
 	if (model.presentation.additionalTextEdits) {
+		consoleObservableLogger.debug(`>>> Entering updateEditorModel(editor=${editor},range=${range},model=${model},insertionRanges=${insertionRanges})`);
+		consoleObservableLogger.debug(`<<< Exiting updateEditorModel(editor=${editor},range=${range},model=${model},insertionRanges=${insertionRanges})`);
 		textEdits.push(...model.presentation.additionalTextEdits);
 	}
 	const replaceRange = Range.lift(edit.range);
+	consoleObservableLogger.debug(`updateEditorModel(editor=${editor},range=${range},model=${model},insertionRanges=${insertionRanges}): replaceRange → ${replaceRange}`);
 	const trackedRange = editor.getModel()._setTrackedRange(null, replaceRange, TrackedRangeStickiness.GrowsOnlyWhenTypingAfter);
+	consoleObservableLogger.debug(`updateEditorModel(editor=${editor},range=${range},model=${model},insertionRanges=${insertionRanges}): trackedRange → ${trackedRange}`);
 	if (insertionRanges) {
 		textEdits.push(...insertionRanges.map(insertionRange => ({ range: insertionRange, text: edit.text, forceMoveMarkers: false })));
 	} else {
@@ -62,6 +74,7 @@ export function updateEditorModel(editor: IActiveCodeEditor, range: Range, model
 }
 
 export async function updateColorPresentations(editorModel: ITextModel, colorPickerModel: ColorPickerModel, color: Color, range: Range, colorHover: BaseColor): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering updateColorPresentations(editorModel=${editorModel},colorPickerModel=${colorPickerModel},color=${color},range=${range},colorHover=${colorHover})`);
 	const colorPresentations = await getColorPresentations(editorModel, {
 		range: range,
 		color: {
@@ -72,4 +85,6 @@ export async function updateColorPresentations(editorModel: ITextModel, colorPic
 		}
 	}, colorHover.provider, CancellationToken.None);
 	colorPickerModel.colorPresentations = colorPresentations || [];
+	consoleObservableLogger.debug(`<<< Exiting updateColorPresentations(editorModel=${editorModel},colorPickerModel=${colorPickerModel},color=${color},range=${range},colorHover=${colorHover})`);
+	consoleObservableLogger.debug(`updateColorPresentations(editorModel=${editorModel},colorPickerModel=${colorPickerModel},color=${color},range=${range},colorHover=${colorHover}): colorPickerModel.colorPresentations → ${colorPickerModel.colorPresentations}`);
 }

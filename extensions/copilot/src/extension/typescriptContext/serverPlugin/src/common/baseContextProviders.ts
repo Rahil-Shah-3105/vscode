@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import { CodeSnippetBuilder } from './code';
@@ -39,14 +40,21 @@ export class CompilerOptionsRunnable extends AbstractContextRunnable {
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, sourceFile: tt.SourceFile) {
 		super(session, languageService, context, 'CompilerOptionsRunnable', SnippetLocation.Primary, Priorities.Traits, ComputeCost.Low);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},sourceFile=${sourceFile})`);
 		this.sourceFile = sourceFile;
+		logger.debug(`constructor(session=${session},languageService=${languageService},context=${context},sourceFile=${sourceFile}): this.sourceFile → ${this.sourceFile}`);
+		logger.debug(`<<< Exiting constructor(session=${session},languageService=${languageService},context=${context},id=${id},declaration=${declaration},priority=${priority},cost=${cost})`);
 	}
 
 	public override getActiveSourceFile(): tt.SourceFile {
+		logger.debug('>>> Entering getActiveSourceFile()');
+		logger.debug('<<< Exiting getActiveSourceFile()');
 		return this.sourceFile;
 	}
 	protected override createRunnableResult(result: ContextResult): RunnableResult {
+		logger.debug(`>>> Entering createRunnableResult(result=${result})`);
 		const cacheInfo: CacheInfo = { emitMode: EmitMode.ClientBased, scope: { kind: CacheScopeKind.File } };
+		logger.debug(`<<< Exiting createRunnableResult(result=${result})`);
 		return result.createRunnableResult(this.id, this.priority, SpeculativeKind.emit, cacheInfo);
 	}
 
@@ -73,6 +81,8 @@ export class CompilerOptionsRunnable extends AbstractContextRunnable {
 	}
 
 	private static getEnumName(enumObj: Record<string, unknown>, value: unknown): string | undefined {
+		logger.debug(`>>> Entering getEnumName(enumObj=${enumObj},value=${value})`);
+		logger.debug(`<<< Exiting getEnumName(enumObj=${enumObj},value=${value})`);
 		return Object.keys(enumObj).find(key => enumObj[key] === value);
 	}
 }
@@ -84,6 +94,7 @@ export abstract class FunctionLikeContextRunnable<T extends tt.FunctionLikeDecla
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, id: string, declaration: T, priority: number, cost: ComputeCost) {
 		super(session, languageService, context, id, SnippetLocation.Primary, priority, cost);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},id=${id},declaration=${declaration},priority=${priority},cost=${cost})`);
 		this.declaration = declaration;
 		this.sourceFile = declaration.getSourceFile();
 	}
@@ -94,6 +105,8 @@ export abstract class FunctionLikeContextRunnable<T extends tt.FunctionLikeDecla
 	protected getCacheScope(): CacheScope | undefined {
 		const body = this.declaration.body;
 		if (body === undefined || !ts.isBlock(body)) {
+			logger.debug('>>> Entering getCacheScope()');
+		logger.debug('<<< Exiting getCacheScope()');
 			return undefined;
 		}
 		return super.createCacheScope(body, this.sourceFile);
@@ -104,6 +117,7 @@ export class SignatureRunnable extends FunctionLikeContextRunnable {
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, declaration: tt.FunctionLikeDeclarationBase, priority: number = Priorities.Locals) {
 		super(session, languageService, context, SignatureRunnable.computeId(session, declaration), declaration, priority, ComputeCost.Low);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},declaration=${declaration},priority=${priority})`);
 	}
 
 	protected override createRunnableResult(result: ContextResult): RunnableResult {
@@ -145,27 +159,35 @@ export class SignatureRunnable extends FunctionLikeContextRunnable {
 
 	private getDebugPath(): string | undefined {
 		if (!this.session.host.isDebugging()) {
+			logger.debug('>>> Entering getDebugPath()');
+			logger.debug('<<< Exiting getDebugPath()');
 			return undefined;
 		}
 		const { sourceFile, startPos, endPos } = SignatureRunnable.getSourceFileAndPositions(this.declaration);
 		const start = ts.getLineAndCharacterOfPosition(sourceFile, startPos);
 		const end = ts.getLineAndCharacterOfPosition(sourceFile, endPos);
+		logger.debug(`getDebugPath(): end → ${end}`);
 		return `SignatureRunnable:${sourceFile.fileName}:[${start.line},${start.character},${end.line},${end.character}]`;
 
 	}
 
 	private static computeId(session: ComputeContextSession, declaration: tt.FunctionLikeDeclarationBase): string {
+		logger.debug(`>>> Entering computeId(session=${session},declaration=${declaration})`);
 		const { sourceFile, startPos, endPos } = SignatureRunnable.getSourceFileAndPositions(declaration);
 		const hash = session.host.createHash('md5'); // CodeQL [SM04514] The 'md5' algorithm is used to compute a shorter string to represent a symbol in a map. It has no security implications.
 		hash.update(sourceFile.fileName);
 		hash.update(`[${startPos},${endPos}]`);
+		logger.debug(`<<< Exiting computeId(session=${session},declaration=${declaration})`);
 		return `SignatureRunnable:${hash.digest('base64')}`;
 	}
 
 	private static getSourceFileAndPositions(declaration: tt.FunctionLikeDeclarationBase): { sourceFile: tt.SourceFile; startPos: number; endPos: number } {
+		logger.debug(`>>> Entering getSourceFileAndPositions(declaration=${declaration})`);
 		const startPos = declaration.parameters.pos;
 		const endPos = declaration.type?.end ?? declaration.parameters.end;
 		const sourceFile = declaration.getSourceFile();
+		logger.debug(`getSourceFileAndPositions(declaration=${declaration}): sourceFile → ${sourceFile}`);
+		logger.debug(`<<< Exiting getSourceFileAndPositions(declaration=${declaration})`);
 		return { sourceFile, startPos, endPos };
 	}
 }
@@ -333,6 +355,8 @@ export class ImportsRunnable extends AbstractContextRunnable {
 	public override useCachedResult(cached: CachedContextRunnableResult): boolean {
 		const cacheInfo = cached.cache;
 		if (cacheInfo === undefined) {
+			logger.debug(`>>> Entering useCachedResult(cached=${cached})`);
+			logger.debug(`<<< Exiting useCachedResult(cached=${cached})`);
 			return false;
 		}
 		if (cacheInfo.emitMode === EmitMode.ClientBased && cached.state === ContextRunnableState.Finished) {
@@ -417,12 +441,14 @@ export class ImportsRunnable extends AbstractContextRunnable {
 
 	private getImportBlocks(sourceFile: tt.SourceFile): ImportBlock[] {
 		if (this.cacheInfo !== undefined) {
+			logger.debug(`>>> Entering getImportBlocks(sourceFile=${sourceFile})`);
 			const imports: tt.ImportDeclaration[] = [];
 			for (const node of tss.Nodes.getChildren(sourceFile, sourceFile)) {
 				if (ts.isImportDeclaration(node)) {
 					imports.push(node);
 				}
 			}
+			logger.debug(`<<< Exiting getImportBlocks(sourceFile=${sourceFile})`);
 			return [{ before: undefined, imports, after: undefined }];
 		} else {
 			const result: ImportBlock[] = [];
@@ -453,6 +479,8 @@ export class ImportsRunnable extends AbstractContextRunnable {
 
 	private getCacheScopeNode(): tt.Node | undefined {
 		let current = this.tokenInfo.touching ?? this.tokenInfo.token;
+		logger.debug(`getCacheScopeNode(): current → ${current}`);
+		logger.debug('>>> Entering getCacheScopeNode()');
 		if (current === undefined || current.kind === ts.SyntaxKind.EndOfFileToken || current.kind === ts.SyntaxKind.Unknown) {
 			return undefined;
 		}
@@ -462,6 +490,7 @@ export class ImportsRunnable extends AbstractContextRunnable {
 				result = current;
 			}
 			current = current.parent;
+			logger.debug(`getCacheScopeNode(): result → ${result}`);
 		}
 		return result;
 	}
@@ -473,7 +502,9 @@ export class TypeOfExpressionRunnable extends AbstractContextRunnable {
 
 	constructor(session: ComputeContextSession, languageService: tt.LanguageService, context: RequestContext, expression: tt.Expression, priority: number = Priorities.Expression) {
 		super(session, languageService, context, 'TypeOfExpressionRunnable', SnippetLocation.Primary, priority, ComputeCost.Low);
+		logger.debug(`>>> Entering constructor(session=${session},languageService=${languageService},context=${context},expression=${expression},priority=${priority})`);
 		this.expression = expression;
+		logger.debug(`constructor(session=${session},languageService=${languageService},context=${context},expression=${expression},priority=${priority}): this.expression → ${this.expression}`);
 	}
 
 	public override getActiveSourceFile(): tt.SourceFile {
@@ -497,6 +528,8 @@ export class TypeOfExpressionRunnable extends AbstractContextRunnable {
 
 	private static getRightMostIdentifier(node: tt.Node, count: number): tt.Identifier | undefined {
 		if (count === 32) {
+			logger.debug(`>>> Entering getRightMostIdentifier(node=${node},count=${count})`);
+			logger.debug(`<<< Exiting getRightMostIdentifier(node=${node},count=${count})`);
 			return undefined;
 		}
 		switch (node.kind) {
@@ -531,6 +564,7 @@ export class TypeOfExpressionRunnable extends AbstractContextRunnable {
 			const returnType = signature.getReturnType();
 			const returnTypeSymbol = returnType.aliasSymbol ?? returnType.getSymbol();
 			if (returnTypeSymbol === undefined) {
+				logger.debug(`run(result=${result},token=<redacted>): returnTypeSymbol → ${returnTypeSymbol}`);
 				continue;
 			}
 			const snippetBuilder = new CodeSnippetBuilder(this.context, this.symbols, sourceFile);

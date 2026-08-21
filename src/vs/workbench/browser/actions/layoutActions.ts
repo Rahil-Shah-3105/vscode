@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,14 +83,19 @@ registerAction2(class extends Action2 {
 				when: IsSessionsWindowContext.negate()
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		const editorGroupService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorGroupService → ${editorGroupService}`);
 
 		layoutService.centerMainEditorLayout(!layoutService.isMainEditorLayoutCentered());
 		editorGroupService.activeGroup.focus();
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor}): (no error binding)`);
 	}
 });
 
@@ -103,6 +109,7 @@ class MoveSidebarPositionAction extends Action2 {
 			title,
 			f1: false
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},title=${title},Position=${Position})`);
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
@@ -110,7 +117,9 @@ class MoveSidebarPositionAction extends Action2 {
 		const configurationService = accessor.get(IConfigurationService);
 
 		const position = layoutService.getSideBarPosition();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): position → ${position}`);
 		if (position !== this.position) {
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},viewId=${viewId})`);
 			return configurationService.updateValue(sidebarPositionConfigurationKey, positionToString(this.position));
 		}
 	}
@@ -143,6 +152,8 @@ export class ToggleSidebarPositionAction extends Action2 {
 	static readonly LABEL = localize('toggleSidebarPosition', "Toggle Primary Side Bar Position");
 
 	static getLabel(layoutService: IWorkbenchLayoutService): string {
+		consoleObservableLogger.debug(`>>> Entering getLabel(layoutService=${layoutService})`);
+		consoleObservableLogger.debug(`<<< Exiting getLabel(layoutService=${layoutService})`);
 		return layoutService.getSideBarPosition() === Position.LEFT ? localize('moveSidebarRight', "Move Primary Side Bar Right") : localize('moveSidebarLeft', "Move Primary Side Bar Left");
 	}
 
@@ -162,6 +173,7 @@ export class ToggleSidebarPositionAction extends Action2 {
 
 		const position = layoutService.getSideBarPosition();
 		const newPositionValue = (position === Position.LEFT) ? 'right' : 'left';
+		consoleObservableLogger.debug(`run(accessor=${accessor}): newPositionValue → ${newPositionValue}`);
 
 		return configurationService.updateValue(sidebarPositionConfigurationKey, newPositionValue);
 	}
@@ -323,6 +335,7 @@ export class ToggleSidebarVisibilityAction extends Action2 {
 	run(accessor: ServicesAccessor): void {
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 		const isCurrentlyVisible = layoutService.isVisible(Parts.SIDEBAR_PART);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isCurrentlyVisible → ${isCurrentlyVisible}`);
 
 		layoutService.setPartHidden(isCurrentlyVisible, Parts.SIDEBAR_PART);
 
@@ -422,6 +435,7 @@ export class ToggleStatusbarVisibilityAction extends Action2 {
 		const configurationService = accessor.get(IConfigurationService);
 
 		const visibility = layoutService.isVisible(Parts.STATUSBAR_PART, mainWindow);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): visibility → ${visibility}`);
 		const newVisibilityValue = !visibility;
 
 		return configurationService.updateValue(ToggleStatusbarVisibilityAction.statusbarVisibleKey, newVisibilityValue);
@@ -443,6 +457,7 @@ export abstract class AbstractSetShowTabsAction extends Action2 {
 			metadata: description ? { description } : undefined,
 			f1: true
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string},string=${string},title=${title},id=${id},precondition=${precondition},description=${description})`);
 	}
 
 	run(accessor: ServicesAccessor): Promise<void> {
@@ -718,6 +733,7 @@ registerAction2(class extends Action2 {
 		const configurationService = accessor.get(IConfigurationService);
 
 		const oldettingValue = configurationService.getValue<string>('workbench.editor.pinnedTabsOnSeparateRow');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): oldettingValue → ${oldettingValue}`);
 		const newSettingValue = !oldettingValue;
 
 		return configurationService.updateValue('workbench.editor.pinnedTabsOnSeparateRow', newSettingValue);
@@ -802,12 +818,16 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const viewDescriptorService = accessor.get(IViewDescriptorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewDescriptorService → ${viewDescriptorService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const quickInputService = accessor.get(IQuickInputService);
 		const contextKeyService = accessor.get(IContextKeyService);
 		const paneCompositePartService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): paneCompositePartService → ${paneCompositePartService}`);
 
 		const focusedViewId = FocusedViewContext.getValue(contextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): focusedViewId → ${focusedViewId}`);
 		let viewId: string;
 
 		if (focusedViewId && viewDescriptorService.getViewDescriptorById(focusedViewId)?.canMoveView) {
@@ -816,11 +836,13 @@ registerAction2(class extends Action2 {
 
 		try {
 			viewId = await this.getView(quickInputService, viewDescriptorService, paneCompositePartService, viewId!);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): viewId → ${viewId}`);
 			if (!viewId) {
 				return;
 			}
 
 			const moveFocusedViewAction = new MoveFocusedViewAction();
+			consoleObservableLogger.debug(`run(accessor=${accessor}): moveFocusedViewAction → ${moveFocusedViewAction}`);
 			instantiationService.invokeFunction(accessor => moveFocusedViewAction.run(accessor, viewId));
 		} catch { }
 	}
@@ -829,7 +851,9 @@ registerAction2(class extends Action2 {
 		const results: Array<QuickPickItem> = [];
 
 		const viewlets = paneCompositePartService.getVisiblePaneCompositeIds(ViewContainerLocation.Sidebar);
+		consoleObservableLogger.debug(`getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService}): viewlets → ${viewlets}`);
 		viewlets.forEach(viewletId => {
+			consoleObservableLogger.debug(`>>> Entering getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService})`);
 			const container = viewDescriptorService.getViewContainerById(viewletId)!;
 			const containerModel = viewDescriptorService.getViewContainerModel(container);
 
@@ -849,10 +873,12 @@ registerAction2(class extends Action2 {
 						label: viewDescriptor.name.value
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService})`);
 			});
 		});
 
 		const panels = paneCompositePartService.getPinnedPaneCompositeIds(ViewContainerLocation.Panel);
+		consoleObservableLogger.debug(`getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService}): panels → ${panels}`);
 		panels.forEach(panel => {
 			const container = viewDescriptorService.getViewContainerById(panel)!;
 			const containerModel = viewDescriptorService.getViewContainerModel(container);
@@ -878,11 +904,15 @@ registerAction2(class extends Action2 {
 
 
 		const sidePanels = paneCompositePartService.getPinnedPaneCompositeIds(ViewContainerLocation.AuxiliaryBar);
+		consoleObservableLogger.debug(`getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService}): sidePanels → ${sidePanels}`);
 		sidePanels.forEach(panel => {
 			const container = viewDescriptorService.getViewContainerById(panel)!;
+			consoleObservableLogger.debug(`getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService}): container → ${container}`);
 			const containerModel = viewDescriptorService.getViewContainerModel(container);
+			consoleObservableLogger.debug(`getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService}): containerModel → ${containerModel}`);
 
 			let hasAddedView = false;
+			consoleObservableLogger.debug(`getViewItems(viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService}): hasAddedView → ${hasAddedView}`);
 			containerModel.visibleViewDescriptors.forEach(viewDescriptor => {
 				if (viewDescriptor.canMoveView) {
 					if (!hasAddedView) {
@@ -906,13 +936,17 @@ registerAction2(class extends Action2 {
 
 	private async getView(quickInputService: IQuickInputService, viewDescriptorService: IViewDescriptorService, paneCompositePartService: IPaneCompositePartService, viewId?: string): Promise<string> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`getView(quickInputService=${quickInputService},viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService},viewId=${viewId}): disposables → ${disposables}`);
 		const quickPick = disposables.add(quickInputService.createQuickPick({ useSeparators: true }));
+		consoleObservableLogger.debug(`getView(quickInputService=${quickInputService},viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService},viewId=${viewId}): quickPick → ${quickPick}`);
 		quickPick.placeholder = localize('moveFocusedView.selectView', "Select a View to Move");
 		quickPick.items = this.getViewItems(viewDescriptorService, paneCompositePartService);
 		quickPick.selectedItems = quickPick.items.filter(item => (item as IQuickPickItem).id === viewId) as IQuickPickItem[];
 
 		return new Promise((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering getView(quickInputService=${quickInputService},viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService},viewId=${viewId})`);
 			disposables.add(quickPick.onDidAccept(() => {
+				consoleObservableLogger.debug(`<<< Exiting getView(quickInputService=${quickInputService},viewDescriptorService=${viewDescriptorService},paneCompositePartService=${paneCompositePartService},viewId=${viewId})`);
 				const viewId = quickPick.selectedItems[0];
 				if (viewId.id) {
 					resolve(viewId.id);
@@ -949,20 +983,27 @@ class MoveFocusedViewAction extends Action2 {
 
 	run(accessor: ServicesAccessor, viewId?: string): void {
 		const viewDescriptorService = accessor.get(IViewDescriptorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): viewDescriptorService → ${viewDescriptorService}`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): viewsService → ${viewsService}`);
 		const quickInputService = accessor.get(IQuickInputService);
 		const contextKeyService = accessor.get(IContextKeyService);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): dialogService → ${dialogService}`);
 		const paneCompositePartService = accessor.get(IPaneCompositePartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): paneCompositePartService → ${paneCompositePartService}`);
 
 		const focusedViewId = viewId || FocusedViewContext.getValue(contextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): focusedViewId → ${focusedViewId}`);
 
 		if (focusedViewId === undefined || focusedViewId.trim() === '') {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},viewId=${viewId})`);
 			dialogService.error(localize('moveFocusedView.error.noFocusedView', "There is no view currently focused."));
 			return;
 		}
 
 		const viewDescriptor = viewDescriptorService.getViewDescriptorById(focusedViewId);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): viewDescriptor → ${viewDescriptor}`);
 		if (!viewDescriptor?.canMoveView) {
 			dialogService.error(localize('moveFocusedView.error.nonMovableView', "The currently focused view is not movable."));
 			return;
@@ -975,8 +1016,11 @@ class MoveFocusedViewAction extends Action2 {
 
 		const items: Array<IQuickPickItem | IQuickPickSeparator> = [];
 		const currentContainer = viewDescriptorService.getViewContainerByViewId(focusedViewId)!;
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): currentContainer → ${currentContainer}`);
 		const currentLocation = viewDescriptorService.getViewLocationById(focusedViewId)!;
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): currentLocation → ${currentLocation}`);
 		const isViewSolo = viewDescriptorService.getViewContainerModel(currentContainer).allViewDescriptors.length === 1;
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): isViewSolo → ${isViewSolo}`);
 
 		if (!(isViewSolo && currentLocation === ViewContainerLocation.Panel)) {
 			items.push({
@@ -1063,6 +1107,7 @@ class MoveFocusedViewAction extends Action2 {
 			}));
 
 		quickPick.items = items;
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): quickPick.items → ${quickPick.items}`);
 
 		disposables.add(quickPick.onDidAccept(() => {
 			const destination = quickPick.selectedItems[0];
@@ -1110,7 +1155,9 @@ registerAction2(class extends Action2 {
 		const viewDescriptorService = accessor.get(IViewDescriptorService);
 		const contextKeyService = accessor.get(IContextKeyService);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
 
 		const focusedViewId = FocusedViewContext.getValue(contextKeyService);
 
@@ -1125,6 +1172,7 @@ registerAction2(class extends Action2 {
 		}
 
 		const defaultContainer = viewDescriptorService.getDefaultContainerById(viewDescriptor.id);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): defaultContainer → ${defaultContainer}`);
 		if (!defaultContainer || defaultContainer === viewDescriptorService.getViewContainerByViewId(viewDescriptor.id)) {
 			return;
 		}
@@ -1142,15 +1190,21 @@ abstract class BaseResizeViewAction extends Action2 {
 
 	protected resizePart(widthChange: number, heightChange: number, layoutService: IWorkbenchLayoutService, partToResize?: Parts): void {
 		if (layoutService.activeContainer !== layoutService.mainContainer) {
+			consoleObservableLogger.debug(`>>> Entering resizePart(widthChange=${widthChange},heightChange=${heightChange},layoutService=${layoutService},partToResize=${partToResize})`);
+			consoleObservableLogger.debug(`<<< Exiting resizePart(widthChange=${widthChange},heightChange=${heightChange},layoutService=${layoutService},partToResize=${partToResize})`);
 			return; // we do not support resizing in auxiliary windows
 		}
 
 		let part: Parts | undefined;
 		if (partToResize === undefined) {
 			const isEditorFocus = layoutService.hasFocus(Parts.EDITOR_PART);
+			consoleObservableLogger.debug(`resizePart(widthChange=${widthChange},heightChange=${heightChange},layoutService=${layoutService},partToResize=${partToResize}): isEditorFocus → ${isEditorFocus}`);
 			const isSidebarFocus = layoutService.hasFocus(Parts.SIDEBAR_PART);
+			consoleObservableLogger.debug(`resizePart(widthChange=${widthChange},heightChange=${heightChange},layoutService=${layoutService},partToResize=${partToResize}): isSidebarFocus → ${isSidebarFocus}`);
 			const isPanelFocus = layoutService.hasFocus(Parts.PANEL_PART);
+			consoleObservableLogger.debug(`resizePart(widthChange=${widthChange},heightChange=${heightChange},layoutService=${layoutService},partToResize=${partToResize}): isPanelFocus → ${isPanelFocus}`);
 			const isAuxiliaryBarFocus = layoutService.hasFocus(Parts.AUXILIARYBAR_PART);
+			consoleObservableLogger.debug(`resizePart(widthChange=${widthChange},heightChange=${heightChange},layoutService=${layoutService},partToResize=${partToResize}): isAuxiliaryBarFocus → ${isAuxiliaryBarFocus}`);
 
 			if (isSidebarFocus) {
 				part = Parts.SIDEBAR_PART;
@@ -1314,6 +1368,8 @@ type ContextualLayoutVisualIcon = { iconA: ThemeIcon; iconB: ThemeIcon; whenA: C
 type LayoutVisualIcon = ThemeIcon | ContextualLayoutVisualIcon;
 
 function isContextualLayoutVisualIcon(icon: LayoutVisualIcon): icon is ContextualLayoutVisualIcon {
+	consoleObservableLogger.debug(`>>> Entering isContextualLayoutVisualIcon(icon=${icon})`);
+	consoleObservableLogger.debug(`<<< Exiting isContextualLayoutVisualIcon(icon=${icon})`);
 	return (icon as ContextualLayoutVisualIcon).iconA !== undefined;
 }
 
@@ -1450,9 +1506,12 @@ registerAction2(class CustomizeLayoutAction extends Action2 {
 
 	getItems(contextKeyService: IContextKeyService, keybindingService: IKeybindingService): QuickPickItem[] {
 		const toQuickPickItem = (item: CustomizeLayoutItem): IQuickPickItem => {
+			consoleObservableLogger.debug(`>>> Entering getItems(contextKeyService=${contextKeyService},keybindingService=${keybindingService})`);
 			const toggled = item.active.evaluate(contextKeyService.getContext(null));
+			consoleObservableLogger.debug(`>>> Entering toQuickPickItem(item=${item})`);
 			let label = item.useButtons ?
 				item.label :
+				consoleObservableLogger.debug(`toQuickPickItem(item=${item}): label → ${label}`);
 				item.label + (toggled && item.activeIcon ? ` $(${item.activeIcon.id})` : (!toggled && item.inactiveIcon ? ` $(${item.inactiveIcon.id})` : ''));
 			const ariaLabel =
 				item.label + (toggled && item.activeAriaLabel ? ` (${item.activeAriaLabel})` : (!toggled && item.inactiveAriaLabel ? ` (${item.inactiveAriaLabel})` : ''));
@@ -1461,6 +1520,7 @@ registerAction2(class CustomizeLayoutAction extends Action2 {
 				let icon = item.visualIcon;
 				if (isContextualLayoutVisualIcon(icon)) {
 					const useIconA = icon.whenA.evaluate(contextKeyService.getContext(null));
+					consoleObservableLogger.debug(`toQuickPickItem(item=${item}): useIconA → ${useIconA}`);
 					icon = useIconA ? icon.iconA : icon.iconB;
 				}
 
@@ -1520,18 +1580,32 @@ registerAction2(class CustomizeLayoutAction extends Action2 {
 		}
 
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): this._currentQuickPick → ${this._currentQuickPick}`);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): contextKeyService → ${contextKeyService}`);
 		const commandService = accessor.get(ICommandService);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const keybindingService = accessor.get(IKeybindingService);
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): disposables → ${disposables}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 
 		const quickPick = disposables.add(quickInputService.createQuickPick({ useSeparators: true }));
+		consoleObservableLogger.debug(`run(accessor=${accessor},viewId=${viewId}): quickPick → ${quickPick}`);
 
 		this._currentQuickPick = quickPick;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick → ${quickPick}`);
 		quickPick.items = this.getItems(contextKeyService, keybindingService);
 		quickPick.ignoreFocusOut = true;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.ignoreFocusOut → ${quickPick.ignoreFocusOut}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.hideInput → ${quickPick.hideInput}`);
 		quickPick.hideInput = true;
 		quickPick.title = localize('customizeLayoutQuickPickTitle', "Customize Layout");
 
@@ -1552,6 +1626,7 @@ registerAction2(class CustomizeLayoutAction extends Action2 {
 			closeButton
 		];
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.buttons → ${quickPick.buttons}`);
 		let selectedItem: CustomizeLayoutItem | undefined = undefined;
 		disposables.add(contextKeyService.onDidChangeContext(changeEvent => {
 			if (changeEvent.affectsSome(LayoutContextKeySet)) {
@@ -1584,8 +1659,10 @@ registerAction2(class CustomizeLayoutAction extends Action2 {
 			} else if (button === resetButton) {
 
 				const resetSetting = (id: string) => {
+					consoleObservableLogger.debug(`>>> Entering resetSetting(id=${id})`);
 					const config = configurationService.inspect(id);
 					configurationService.updateValue(id, config.defaultValue);
+					consoleObservableLogger.debug(`resetSetting(id=${id}): config → ${config}`);
 				};
 
 				// Reset all layout options

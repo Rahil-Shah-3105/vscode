@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ interface IFocusNotifier {
 
 function handleFocusEventsGroup(group: readonly IFocusNotifier[], handler: (isFocus: boolean) => void, onPartFocusChange?: (index: number, state: string) => void): IDisposable {
 	const focusedIndices = new Set<number>();
+	consoleObservableLogger.debug(`handleFocusEventsGroup(group=${group},handler=${handler},onPartFocusChange=${onPartFocusChange}): focusedIndices → ${focusedIndices}`);
 	return combinedDisposable(...group.map((events, index) => combinedDisposable(
 		events.onDidFocus(() => {
 			onPartFocusChange?.(index, 'focus');
@@ -74,14 +76,17 @@ class NavigableContainerManager implements IDisposable {
 		@IContextKeyService contextKeyService: IContextKeyService,
 		@ILogService private logService: ILogService,
 		@IConfigurationService private configurationService: IConfigurationService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},logService=${logService},configurationService=${configurationService})`);
 		this.focused = NavigableContainerFocusedContextKey.bindTo(contextKeyService);
 		NavigableContainerManager.INSTANCE = this;
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.containers.clear();
 		this.focused.reset();
 		NavigableContainerManager.INSTANCE = undefined;
+		consoleObservableLogger.debug(`dispose(): NavigableContainerManager.INSTANCE → ${NavigableContainerManager.INSTANCE}`);
 	}
 
 	private get debugEnabled(): boolean {
@@ -90,13 +95,17 @@ class NavigableContainerManager implements IDisposable {
 
 	private log(msg: string, ...args: unknown[]): void {
 		if (this.debugEnabled) {
+			consoleObservableLogger.debug(`>>> Entering log(msg=${msg},args=${args})`);
 			this.logService.debug(msg, ...args);
+			consoleObservableLogger.debug(`<<< Exiting log(msg=${msg},args=${args})`);
 		}
 	}
 
 	static register(container: INavigableContainer): IDisposable {
 		const instance = this.INSTANCE;
 		if (!instance) {
+			consoleObservableLogger.debug(`>>> Entering register(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting register(container=${container})`);
 			return Disposable.None;
 		}
 		instance.containers.add(container);
@@ -130,11 +139,15 @@ class NavigableContainerManager implements IDisposable {
 	}
 
 	static getActive(): INavigableContainer | undefined {
+		consoleObservableLogger.debug('>>> Entering getActive()');
+		consoleObservableLogger.debug('<<< Exiting getActive()');
 		return this.INSTANCE?.lastContainer;
 	}
 }
 
 export function registerNavigableContainer(container: INavigableContainer): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering registerNavigableContainer(container=${container})`);
+	consoleObservableLogger.debug(`<<< Exiting registerNavigableContainer(container=${container})`);
 	return NavigableContainerManager.register(container);
 }
 

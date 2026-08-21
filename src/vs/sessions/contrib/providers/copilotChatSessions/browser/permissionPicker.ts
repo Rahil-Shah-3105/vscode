@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Gesture, EventType as TouchEventType } from '../../../../../base/browser/touch.js';
 import { renderIcon } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Codicon } from '../../../../../base/common/codicons.js';
@@ -130,6 +131,8 @@ export function getPermissionLevelMeta(level: ChatPermissionLevel): IPermissionL
 			};
 		case ChatPermissionLevel.Default:
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getPermissionLevelMeta(level=${level})`);
+			consoleObservableLogger.debug(`<<< Exiting getPermissionLevelMeta(_level=${_level},meta=${meta})`);
 			return {
 				label: localize('permissions.default', "Default permissions"),
 				detail: localize('permissions.default.subtext', "Asks when approval settings don't apply"),
@@ -165,6 +168,7 @@ export class PermissionPicker extends Disposable {
 		super();
 		if (this._delegate.onDidChangeSandboxToggle) {
 			this._register(this._delegate.onDidChangeSandboxToggle(() => this._updateTriggerLabel(this._triggerElement)));
+			consoleObservableLogger.debug(`<<< Exiting constructor(_delegate=${_delegate},actionWidgetService=${actionWidgetService},configurationService=${configurationService},dialogService=${dialogService},openerService=${openerService},storageService=${storageService},telemetryService=${telemetryService},hoverService=${hoverService})`);
 		}
 	}
 
@@ -176,23 +180,35 @@ export class PermissionPicker extends Disposable {
 		// policy disables global auto-approval, clamp to Default regardless of the
 		// configured default so we never show an elevated level the user can't pick.
 		const policyRestricted = this.configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue === false;
+		consoleObservableLogger.debug(`render(container=${container}): policyRestricted → ${policyRestricted}`);
 		const configuredDefault = this.configurationService.getValue<string>(ChatConfiguration.DefaultPermissionLevel);
+		consoleObservableLogger.debug(`render(container=${container}): configuredDefault → ${configuredDefault}`);
 		const initialLevel = isChatPermissionLevel(configuredDefault) ? configuredDefault : ChatPermissionLevel.Default;
+		consoleObservableLogger.debug(`render(container=${container}): initialLevel → ${initialLevel}`);
 		this._currentLevel = policyRestricted ? ChatPermissionLevel.Default : initialLevel;
 
 		const slot = dom.append(container, dom.$('.sessions-chat-picker-slot.sessions-chat-permission-picker'));
+		consoleObservableLogger.debug(`render(container=${container}): slot → ${slot}`);
+		consoleObservableLogger.debug(`render(container=${container}): this._currentLevel → ${this._currentLevel}`);
 		this._renderDisposables.add({ dispose: () => slot.remove() });
 
 		const trigger = dom.append(slot, dom.$('a.action-label'));
+		consoleObservableLogger.debug(`render(container=${container}): trigger → ${trigger}`);
 		trigger.tabIndex = 0;
 		trigger.role = 'button';
+		consoleObservableLogger.debug(`render(container=${container}): trigger.tabIndex → ${trigger.tabIndex}`);
+		consoleObservableLogger.debug(`render(container=${container}): trigger.role → ${trigger.role}`);
 		this._triggerElement = trigger;
 
 		this._updateTriggerLabel(trigger);
+		consoleObservableLogger.debug(`render(container=${container}): this._triggerElement → ${this._triggerElement}`);
 		if (this._delegate.getPermissionLevelHover) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this._renderDisposables.add(this.hoverService.setupDelayedHover(trigger, () => {
 				const meta = this._getPermissionLevelMeta(this._currentLevel);
+				consoleObservableLogger.debug(`render(container=${container}): meta → ${meta}`);
 				return { content: this._getPermissionLevelHover(this._currentLevel, meta) ?? '' };
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}));
 		}
 
@@ -215,6 +231,7 @@ export class PermissionPicker extends Disposable {
 		if (currentPermissionLevel) {
 			this._renderDisposables.add(autorun(reader => {
 				const level = currentPermissionLevel.read(reader);
+				consoleObservableLogger.debug(`render(container=${container}): level → ${level}`);
 				if (level === undefined) {
 					return;
 				}
@@ -227,6 +244,7 @@ export class PermissionPicker extends Disposable {
 		if (isApplicable) {
 			this._renderDisposables.add(autorun(reader => {
 				const visible = isApplicable.read(reader);
+				consoleObservableLogger.debug(`render(container=${container}): visible → ${visible}`);
 				slot.style.display = visible ? '' : 'none';
 				// Also collapse the wrapping `.action-item` that
 				// `MenuWorkbenchToolBar` created for this picker — hiding only
@@ -242,6 +260,7 @@ export class PermissionPicker extends Disposable {
 		if (isResolving) {
 			this._renderDisposables.add(autorun(reader => {
 				const resolving = isResolving.read(reader);
+				consoleObservableLogger.debug(`render(container=${container}): resolving → ${resolving}`);
 				slot.classList.toggle('resolving', resolving);
 				trigger.setAttribute('aria-disabled', resolving ? 'true' : 'false');
 			}));
@@ -257,10 +276,13 @@ export class PermissionPicker extends Disposable {
 
 	showPicker(): void {
 		if (!this._triggerElement || this.actionWidgetService.isVisible || this._isResolving()) {
+			consoleObservableLogger.debug('>>> Entering showPicker()');
+			consoleObservableLogger.debug('<<< Exiting showPicker()');
 			return;
 		}
 
 		const policyRestricted = this.configurationService.inspect<boolean>(ChatConfiguration.GlobalAutoApprove).policyValue === false;
+		consoleObservableLogger.debug(`showPicker(): policyRestricted → ${policyRestricted}`);
 
 		const levels = this._delegate.availableLevels ?? DEFAULT_PERMISSION_LEVELS;
 		const items: IActionListItem<IPermissionItem>[] = levels.map(level => {
@@ -288,6 +310,7 @@ export class PermissionPicker extends Disposable {
 		});
 
 		const sandboxToggle = this._getSandboxStandaloneToggle();
+		consoleObservableLogger.debug(`showPicker(): sandboxToggle → ${sandboxToggle}`);
 		if (sandboxToggle) {
 			items.push({
 				kind: ActionListItemKind.Separator,
@@ -358,6 +381,8 @@ export class PermissionPicker extends Disposable {
 	}
 
 	protected _isResolving(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isResolving()');
+		consoleObservableLogger.debug('<<< Exiting _isResolving()');
 		return this._delegate.isResolving?.get() ?? false;
 	}
 
@@ -366,6 +391,7 @@ export class PermissionPicker extends Disposable {
 			defaultSettingKey: this._delegate.defaultSettingKey,
 			levelLabel: this._getPermissionLevelMeta(level).label,
 		})) {
+			consoleObservableLogger.debug(`>>> Entering _selectLevel(level=${level})`);
 			reportNewChatPickerClosed(this.telemetryService, {
 				id: 'NewChatPermissionPicker',
 				name: 'NewChatPermissionPicker',
@@ -375,6 +401,9 @@ export class PermissionPicker extends Disposable {
 				optionLabelAfter: undefined,
 				isPII: false,
 			});
+			consoleObservableLogger.debug(`>>> Entering _getPermissionLevelMeta(level=${level})`);
+			consoleObservableLogger.debug(`<<< Exiting _getPermissionLevelMeta(level=${level})`);
+			consoleObservableLogger.debug(`<<< Exiting _selectLevel(level=${level})`);
 			return;
 		}
 
@@ -390,34 +419,44 @@ export class PermissionPicker extends Disposable {
 
 		this._currentLevel = level;
 		this._updateTriggerLabel(this._triggerElement);
+		consoleObservableLogger.debug(`_selectLevel(level=${level}): this._currentLevel → ${this._currentLevel}`);
 		this._delegate.setPermissionLevel(level);
 	}
 
 	private _updateTriggerLabel(trigger: HTMLElement | undefined): void {
 		if (!trigger) {
+			consoleObservableLogger.debug(`>>> Entering _updateTriggerLabel(trigger=${trigger})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateTriggerLabel(trigger=${trigger})`);
 			return;
 		}
 
 		dom.clearNode(trigger);
 		const meta = this._getPermissionLevelMeta(this._currentLevel);
+		consoleObservableLogger.debug(`_updateTriggerLabel(trigger=${trigger}): meta → ${meta}`);
 		const label = this._isSandboxToggleAvailable() && this._isSandboxingEnabled()
 			? localize('permissionPicker.sandboxedLabel', "{0} (sandboxed)", meta.label)
 			: meta.label;
 
+		consoleObservableLogger.debug(`_updateTriggerLabel(trigger=${trigger}): label → ${label}`);
 		dom.append(trigger, renderIcon(meta.icon));
 		const labelSpan = dom.append(trigger, dom.$('span.sessions-chat-dropdown-label'));
+		consoleObservableLogger.debug(`_updateTriggerLabel(trigger=${trigger}): labelSpan → ${labelSpan}`);
 		labelSpan.textContent = label;
 
+		consoleObservableLogger.debug(`_updateTriggerLabel(trigger=${trigger}): labelSpan.textContent → ${labelSpan.textContent}`);
 		const hover = this._getPermissionLevelHover(this._currentLevel, meta);
+		consoleObservableLogger.debug(`_updateTriggerLabel(trigger=${trigger}): hover → ${hover}`);
 		trigger.ariaLabel = hover
 			? localize('permissionPicker.triggerAriaLabelWithDescription', "Pick Permission Level, {0}, {1}", label, hover)
 			: localize('permissionPicker.triggerAriaLabel', "Pick Permission Level, {0}", label);
 
+		consoleObservableLogger.debug(`_updateTriggerLabel(trigger=${trigger}): trigger.ariaLabel → ${trigger.ariaLabel}`);
 		trigger.classList.toggle('warning', this._currentLevel === ChatPermissionLevel.Autopilot || this._currentLevel === ChatPermissionLevel.Assisted);
 		trigger.classList.toggle('info', this._currentLevel === ChatPermissionLevel.AutoApprove);
 	}
 
 	private _getSandboxStandaloneToggle() {
+		consoleObservableLogger.debug('>>> Entering _getSandboxStandaloneToggle()');
 		if (!this._isSandboxToggleAvailable()) {
 			return undefined;
 		}
@@ -430,15 +469,19 @@ export class PermissionPicker extends Disposable {
 			disabled: this._delegate.getManagedSandboxEnabled?.() !== undefined,
 			onChange: (checked: boolean) => {
 				const settingId = this._delegate.getSandboxToggleSettingId?.();
+				consoleObservableLogger.debug(`_getSandboxStandaloneToggle(): settingId → ${settingId}`);
 				if (settingId) {
 					const target = checked ? AgentSandboxEnabledValue.On : AgentSandboxEnabledValue.Off;
 					void this.configurationService.updateValue(settingId, target);
 				}
 			},
 		};
+		consoleObservableLogger.debug('<<< Exiting _getSandboxStandaloneToggle()');
 	}
 
 	private _isSandboxToggleAvailable(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isSandboxToggleAvailable()');
+		consoleObservableLogger.debug('<<< Exiting _isSandboxToggleAvailable()');
 		return this.configurationService.getValue<boolean>(ChatConfiguration.PermissionsSandboxToggleEnabled) === true
 			&& this._delegate.sandboxTogglePresentation === 'standalone'
 			&& this._delegate.isSandboxToggleApplicable?.() === true
@@ -448,6 +491,8 @@ export class PermissionPicker extends Disposable {
 	private _isSandboxingEnabled(): boolean {
 		const managedEnabled = this._delegate.getManagedSandboxEnabled?.();
 		if (managedEnabled !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _isSandboxingEnabled()');
+			consoleObservableLogger.debug('<<< Exiting _isSandboxingEnabled()');
 			return managedEnabled;
 		}
 		const settingId = this._delegate.getSandboxToggleSettingId?.();
@@ -456,13 +501,18 @@ export class PermissionPicker extends Disposable {
 	}
 
 	private _affectsSandboxToggle(event: IConfigurationChangeEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _affectsSandboxToggle(event=${event})`);
 		const settingId = this._delegate.getSandboxToggleSettingId?.();
+		consoleObservableLogger.debug(`_affectsSandboxToggle(event=${event}): settingId → ${settingId}`);
+		consoleObservableLogger.debug(`<<< Exiting _affectsSandboxToggle(event=${event})`);
 		return event.affectsConfiguration(ChatConfiguration.PermissionsSandboxToggleEnabled)
 			|| (settingId !== undefined && event.affectsConfiguration(settingId))
 			|| this._delegate.sandboxToggleConfigurationKeys?.some(key => event.affectsConfiguration(key)) === true;
 	}
 
 	private _getPermissionLevelHover(level: ChatPermissionLevel, meta: IPermissionLevelMeta): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getPermissionLevelHover(level=${level},meta=${meta})`);
+		consoleObservableLogger.debug(`<<< Exiting _getPermissionLevelHover(level=${level},meta=${meta})`);
 		return this._delegate.getPermissionLevelHover?.(level, meta) ?? meta.hover;
 	}
 
@@ -493,14 +543,18 @@ export class CopilotPermissionPickerDelegate extends Disposable implements IPerm
 		@IChatSessionsService private readonly _chatSessionsService: IChatSessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_session=${_session},_sessionsProvidersService=${_sessionsProvidersService},_chatSessionsService=${_chatSessionsService})`);
 
 		this.currentPermissionLevel = derived(this, reader => {
 			const session = this._session.read(reader);
 			if (!session) {
+				consoleObservableLogger.debug(`constructor(_session=${_session},_sessionsProvidersService=${_sessionsProvidersService},_chatSessionsService=${_chatSessionsService}): session → ${session}`);
 				return undefined;
 			}
 			const provider = this._sessionsProvidersService.getProvider(session.providerId);
 			if (!(provider instanceof CopilotChatSessionsProvider)) {
+				consoleObservableLogger.debug(`constructor(_session=${_session},_sessionsProvidersService=${_sessionsProvidersService},_chatSessionsService=${_chatSessionsService}): provider → ${provider}`);
+				consoleObservableLogger.debug(`<<< Exiting constructor(_session=${_session},_sessionsProvidersService=${_sessionsProvidersService},_chatSessionsService=${_chatSessionsService})`);
 				return undefined;
 			}
 			return provider.getSession(session.sessionId)?.permissionLevel.read(reader);
@@ -509,12 +563,17 @@ export class CopilotPermissionPickerDelegate extends Disposable implements IPerm
 
 	setPermissionLevel(level: ChatPermissionLevel): void {
 		const session = this._session.get();
+		consoleObservableLogger.debug(`setPermissionLevel(level=${level}): session → ${session}`);
 		if (!session) {
+			consoleObservableLogger.debug(`>>> Entering setPermissionLevel(level=${level})`);
+			consoleObservableLogger.debug(`<<< Exiting setPermissionLevel(level=${level})`);
 			return;
 		}
 		const provider = this._sessionsProvidersService.getProvider(session.providerId);
+		consoleObservableLogger.debug(`setPermissionLevel(level=${level}): provider → ${provider}`);
 		if (provider instanceof CopilotChatSessionsProvider) {
 			const chatSession = provider.getSession(session.sessionId);
+			consoleObservableLogger.debug(`setPermissionLevel(level=${level}): chatSession → ${chatSession}`);
 			if (!chatSession) {
 				return;
 			}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -143,6 +144,7 @@ const managedSettingValueCallbacks = new Map<string, (policyData: IPolicyData) =
  */
 export function managedSettingValue(key: string): (policyData: IPolicyData) => ManagedSettingValue | undefined {
 	let callback = managedSettingValueCallbacks.get(key);
+	consoleObservableLogger.debug(`managedSettingValue(key=${key}): callback → ${callback}`);
 	if (!callback) {
 		callback = policyData => policyData.managedSettings?.[key];
 		managedSettingValueCallbacks.set(key, callback);
@@ -157,6 +159,8 @@ export function managedSettingValue(key: string): (policyData: IPolicyData) => M
 export function shouldForceRemoteSettingsRefresh(nativeMdm: ManagedSettingsData | undefined, server: ManagedSettingsData | undefined): boolean {
 	const nativeValue = nativeMdm?.[COPILOT_FORCE_REMOTE_SETTINGS_REFRESH_KEY];
 	if (typeof nativeValue === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering shouldForceRemoteSettingsRefresh(nativeMdm=${nativeMdm},server=${server})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldForceRemoteSettingsRefresh(nativeMdm=${nativeMdm},server=${server})`);
 		return nativeValue;
 	}
 	return server?.[COPILOT_FORCE_REMOTE_SETTINGS_REFRESH_KEY] === true;
@@ -176,6 +180,8 @@ export class NullManagedSettingsService implements IManagedSettingsService {
 	readonly onDidChangeManagedSettings = Event.None;
 
 	getManagedSettingValue(): ManagedSettingValue | undefined {
+		consoleObservableLogger.debug('>>> Entering getManagedSettingValue()');
+		consoleObservableLogger.debug('<<< Exiting getManagedSettingValue()');
 		return undefined;
 	}
 }
@@ -184,7 +190,9 @@ let managedModelValueCallback: ((policyData: IPolicyData) => ManagedSettingValue
 
 /** Trim a managed-settings model value, treating a blank/whitespace-only string as unset. */
 function normalizeModelValue(value: ManagedSettingValue | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering normalizeModelValue(value=${value})`);
 	const trimmed = typeof value === 'string' ? value.trim() : undefined;
+	consoleObservableLogger.debug(`normalizeModelValue(value=${value}): trimmed → ${trimmed}`);
 	return trimmed ? trimmed : undefined;
 }
 
@@ -225,16 +233,20 @@ export class NullNativeManagedSettingsService implements INativeManagedSettingsS
 }
 
 function flattenManagedSettings(object: unknown): Record<string, string | number | boolean> {
+	consoleObservableLogger.debug(`>>> Entering flattenManagedSettings(object=${object})`);
 	const result: Record<string, string | number | boolean> = {};
 	flattenManagedSettingsValue(object, undefined, result);
+	consoleObservableLogger.debug(`<<< Exiting flattenManagedSettings(object=${object})`);
 	return result;
 }
 
 function flattenManagedSettingsValue(value: unknown, prefix: string | undefined, result: Record<string, string | number | boolean>): void {
 	if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering flattenManagedSettingsValue(value=${value},prefix=${prefix},result=${result})`);
 		if (prefix !== undefined) {
 			result[prefix] = value;
 		}
+		consoleObservableLogger.debug(`<<< Exiting flattenManagedSettingsValue(value=${value},prefix=${prefix},result=${result})`);
 		return;
 	}
 
@@ -248,6 +260,8 @@ function flattenManagedSettingsValue(value: unknown, prefix: string | undefined,
 }
 
 function isManagedSettingsObject(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isManagedSettingsObject(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isManagedSettingsObject(value=${value})`);
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -260,11 +274,13 @@ function isManagedSettingsObject(value: unknown): value is Record<string, unknow
 export function collectManagedSettingsDefinitions(policyDefinitions: IStringDictionary<PolicyDefinition>): IManagedSettingsPolicyDefinitions {
 	const definitions: Record<string, IManagedSettingPolicyDefinition> = {};
 	for (const policyName in policyDefinitions) {
+		consoleObservableLogger.debug(`>>> Entering collectManagedSettingsDefinitions(policyDefinitions=${policyDefinitions})`);
 		const policyManagedSettings = policyDefinitions[policyName].managedSettings;
 		if (policyManagedSettings) {
 			for (const key in policyManagedSettings) {
 				definitions[key] = policyManagedSettings[key];
 			}
+		consoleObservableLogger.debug(`<<< Exiting collectManagedSettingsDefinitions(policyDefinitions=${policyDefinitions})`);
 		}
 	}
 	return definitions;
@@ -278,9 +294,11 @@ export function collectManagedSettingsDefinitions(policyDefinitions: IStringDict
  */
 export function hasManagedSettingsDefinitions(policyDefinitions: IStringDictionary<PolicyDefinition>): boolean {
 	for (const policyName in policyDefinitions) {
+		consoleObservableLogger.debug(`>>> Entering hasManagedSettingsDefinitions(policyDefinitions=${policyDefinitions})`);
 		const policyManagedSettings = policyDefinitions[policyName].managedSettings;
 		if (policyManagedSettings && !isEmptyObject(policyManagedSettings)) {
 			return true;
+		consoleObservableLogger.debug(`<<< Exiting hasManagedSettingsDefinitions(policyDefinitions=${policyDefinitions})`);
 		}
 	}
 	return false;
@@ -388,7 +406,9 @@ export function pickManagedSettings(nativeMdm: ManagedSettingsData | undefined, 
 	// Walk channels highest-precedence first: the first channel to supply a key wins, and later
 	// channels are appended as overridden contributions for provenance.
 	const resolutions = new Map<string, { value: ManagedSettingValue; source: ManagedSettingsChannel; contributions: IManagedSettingsContribution[] }>();
+	consoleObservableLogger.debug(`pickManagedSettings(nativeMdm=${nativeMdm},server=${server},file=${file}): resolutions → ${resolutions}`);
 	for (const channel of MANAGED_SETTINGS_CHANNELS) {
+		consoleObservableLogger.debug(`>>> Entering pickManagedSettings(nativeMdm=${nativeMdm},server=${server},file=${file})`);
 		const bag = bags[channel];
 		if (!bag) {
 			continue;
@@ -401,15 +421,18 @@ export function pickManagedSettings(nativeMdm: ManagedSettingsData | undefined, 
 				continue;
 			}
 			const existing = resolutions.get(key);
+			consoleObservableLogger.debug(`pickManagedSettings(nativeMdm=${nativeMdm},server=${server},file=${file}): existing → ${existing}`);
 			if (existing) {
 				existing.contributions.push({ channel, value });
 			} else {
 				resolutions.set(key, { value, source: channel, contributions: [{ channel, value }] });
 			}
+		consoleObservableLogger.debug(`<<< Exiting pickManagedSettings(nativeMdm=${nativeMdm},server=${server},file=${file})`);
 		}
 	}
 
 	const activeSources = new Set<ManagedSettingsChannel>();
+	consoleObservableLogger.debug(`pickManagedSettings(nativeMdm=${nativeMdm},server=${server},file=${file}): activeSources → ${activeSources}`);
 	const entries: [string, ManagedSettingValue][] = [];
 	for (const [key, resolution] of resolutions) {
 		entries.push([key, resolution.value]);
@@ -469,6 +492,8 @@ interface IStructuredManagedSetting {
  */
 function encodeStringMap(value: unknown): Record<string, string> | undefined {
 	if (!isObject(value)) {
+		consoleObservableLogger.debug(`>>> Entering encodeStringMap(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting encodeStringMap(value=${value})`);
 		return undefined;
 	}
 	const out: Record<string, string> = {};
@@ -487,11 +512,15 @@ function encodeStringMap(value: unknown): Record<string, string> | undefined {
 
 /** Pass an object value through unchanged; omit the key for any non-object value. */
 function encodeObject(value: unknown): object | undefined {
+	consoleObservableLogger.debug(`>>> Entering encodeObject(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting encodeObject(value=${value})`);
 	return isObject(value) ? value : undefined;
 }
 
 /** Pass an array value through unchanged (including an empty array); omit the key otherwise. */
 function encodeArray(value: unknown): unknown[] | undefined {
+	consoleObservableLogger.debug(`>>> Entering encodeArray(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting encodeArray(value=${value})`);
 	return Array.isArray(value) ? value : undefined;
 }
 
@@ -546,11 +575,13 @@ const STRUCTURED_MANAGED_SETTINGS: readonly IStructuredManagedSetting[] = [
 function readNestedManagedKey(obj: Record<string, unknown>, dottedKey: string): unknown {
 	let current: unknown = obj;
 	for (const segment of dottedKey.split('.')) {
+		consoleObservableLogger.debug(`>>> Entering readNestedManagedKey(obj=${obj},dottedKey=${dottedKey})`);
 		if (!isObject(current)) {
 			return undefined;
 		}
 		current = (current as Record<string, unknown>)[segment];
 	}
+	consoleObservableLogger.debug(`readNestedManagedKey(obj=${obj},dottedKey=${dottedKey}): current → ${current}`);
 	return current;
 }
 
@@ -562,12 +593,16 @@ function readNestedManagedKey(obj: Record<string, unknown>, dottedKey: string): 
  */
 function withNestedManagedKeyDeleted(obj: Record<string, unknown>, dottedKey: string): Record<string, unknown> {
 	const dot = dottedKey.indexOf('.');
+	consoleObservableLogger.debug(`withNestedManagedKeyDeleted(obj=${obj},dottedKey=${dottedKey}): dot → ${dot}`);
 	if (dot === -1) {
+		consoleObservableLogger.debug(`>>> Entering withNestedManagedKeyDeleted(obj=${obj},dottedKey=${dottedKey})`);
 		const clone = { ...obj };
 		delete clone[dottedKey];
+		consoleObservableLogger.debug(`<<< Exiting withNestedManagedKeyDeleted(obj=${obj},dottedKey=${dottedKey})`);
 		return clone;
 	}
 	const head = dottedKey.slice(0, dot);
+	consoleObservableLogger.debug(`withNestedManagedKeyDeleted(obj=${obj},dottedKey=${dottedKey}): head → ${head}`);
 	const child = obj[head];
 	if (!isObject(child)) {
 		return obj;
@@ -609,6 +644,7 @@ export function normalizeManagedSettings(parsed: Record<string, unknown>, onWarn
 
 	for (const setting of STRUCTURED_MANAGED_SETTINGS) {
 		const encoded = setting.encode(readNestedManagedKey(parsed, setting.key), onWarn);
+		consoleObservableLogger.debug(`normalizeManagedSettings(parsed=${parsed},onWarn=${onWarn}): encoded → ${encoded}`);
 		if (encoded !== undefined) {
 			result[setting.key] = JSON.stringify(encoded);
 		}
@@ -628,6 +664,7 @@ function normalizeExtraKnownMarketplaces(value: unknown, onWarn?: (msg: string) 
 		return undefined;
 	}
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`normalizeExtraKnownMarketplaces(value=${value},onWarn=${onWarn}): seen → ${seen}`);
 	const entries: IExtraKnownMarketplaceEntry[] = [];
 	for (const [name, entry] of Object.entries(value)) {
 		if (!isObject(entry) || !isObject((entry as Record<string, unknown>).source)) {
@@ -637,6 +674,7 @@ function normalizeExtraKnownMarketplaces(value: unknown, onWarn?: (msg: string) 
 		const rawEntry = entry as Record<string, unknown>;
 		const src = rawEntry.source as { source?: string; repo?: string; url?: string; ref?: string };
 		const autoUpdate = typeof rawEntry.autoUpdate === 'boolean' ? rawEntry.autoUpdate : undefined;
+		consoleObservableLogger.debug(`normalizeExtraKnownMarketplaces(value=${value},onWarn=${onWarn}): autoUpdate → ${autoUpdate}`);
 		if (rawEntry.autoUpdate !== undefined && autoUpdate === undefined) {
 			onWarn?.(`Ignoring invalid autoUpdate for extraKnownMarketplaces entry "${name}": expected boolean`);
 		}

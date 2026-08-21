@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,8 +16,10 @@ export const terminalLspSupportedLanguages = new Set<{ shellType: string; langua
 
 export function getTerminalLspSupportedLanguageObj(shellType: string): { shellType: string; languageId: string; extension: string } | undefined {
 	for (const supportedLanguage of terminalLspSupportedLanguages) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalLspSupportedLanguageObj(shellType=${shellType})`);
 		if (supportedLanguage.shellType === shellType) {
 			return supportedLanguage;
+		consoleObservableLogger.debug(`<<< Exiting getTerminalLspSupportedLanguageObj(shellType=${shellType})`);
 		}
 	}
 	return undefined;

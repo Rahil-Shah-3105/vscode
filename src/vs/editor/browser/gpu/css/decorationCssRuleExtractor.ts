@@ -6,6 +6,7 @@
 import { $, getActiveDocument, getActiveWindow } from '../../../../base/browser/dom.js';
 import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import './media/decorationCssRuleExtractor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Extracts CSS rules that would be applied to certain decoration classes.
@@ -19,12 +20,14 @@ export class DecorationCssRuleExtractor extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this._container = $('div.monaco-decoration-css-rule-extractor');
 		this._dummyElement = $('span');
 		this._container.appendChild(this._dummyElement);
 
 		this._register(toDisposable(() => this._container.remove()));
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	getStyleRules(canvas: HTMLElement, decorationClassName: string): CSSStyleRule[] {
@@ -104,10 +107,13 @@ export class DecorationCssRuleExtractor extends Disposable {
 	 */
 	resolveCssVariable(canvas: HTMLCanvasElement, variableName: string): string {
 		let result = this._cssVariableCache.get(variableName);
+		consoleObservableLogger.debug(`resolveCssVariable(canvas=${canvas},variableName=${variableName}): result → ${result}`);
 		if (result === undefined) {
+			consoleObservableLogger.debug(`>>> Entering resolveCssVariable(canvas=${canvas},variableName=${variableName})`);
 			canvas.appendChild(this._container);
 			result = getActiveWindow().getComputedStyle(this._container).getPropertyValue(variableName).trim();
 			canvas.removeChild(this._container);
+			consoleObservableLogger.debug(`<<< Exiting resolveCssVariable(canvas=${canvas},variableName=${variableName})`);
 			this._cssVariableCache.set(variableName, result);
 		}
 		return result;
@@ -118,7 +124,9 @@ export class DecorationCssRuleExtractor extends Disposable {
 	 * changes to ensure fresh values are computed.
 	 */
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._ruleCache.clear();
 		this._cssVariableCache.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }

@@ -31,6 +31,7 @@ import { defaultCountBadgeStyles } from '../../../../platform/theme/browser/defa
 import { SearchContext } from '../common/constants.js';
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import type { IManagedHover } from '../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ISearchTreeMatch, isSearchTreeMatch, RenderableMatch, ITextSearchHeading, ISearchTreeFolderMatch, ISearchTreeFileMatch, isSearchTreeFileMatch, isSearchTreeFolderMatch, isTextSearchHeading, ISearchModel, isSearchTreeFolderMatchWorkspaceRoot, isSearchTreeFolderMatchNoRoot, isPlainTextSearchHeading } from './searchTreeModel/searchTreeCommon.js';
@@ -282,11 +283,14 @@ export class FolderMatchRenderer extends Disposable implements ICompressibleTree
 	}
 
 	private renderFolderDetails(folder: ISearchTreeFolderMatch, templateData: IFolderMatchTemplate) {
+		consoleObservableLogger.debug(`>>> Entering renderFolderDetails(folder=${folder},templateData=${templateData})`);
 		const count = folder.recursiveMatchCount();
 		templateData.badge.setCount(count);
+		consoleObservableLogger.debug(`renderFolderDetails(folder=${folder},templateData=${templateData}): count → ${count}`);
 		templateData.badge.setTitleFormat(count > 1 ? nls.localize('searchFileMatches', "{0} files found", count) : nls.localize('searchFileMatch', "{0} file found", count));
 
 		templateData.actions.context = { viewer: this.searchView.getControl(), element: folder } satisfies ISearchActionContext;
+		consoleObservableLogger.debug(`<<< Exiting renderFolderDetails(folder=${folder},templateData=${templateData})`);
 	}
 }
 

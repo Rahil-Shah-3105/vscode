@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,13 +52,17 @@ export class McpServerRequestHandler extends Disposable {
 	private _roots: MCP.Root[] = [];
 
 	public set roots(roots: MCP.Root[]) {
+		consoleObservableLogger.debug(`>>> Entering roots(roots=${roots})`);
 		if (!equals(this._roots, roots)) {
 			this._roots = roots;
 			if (this._hasAnnouncedRoots) {
+				consoleObservableLogger.debug(`roots(roots=${roots}): this._roots → ${this._roots}`);
 				this.sendNotification({ method: 'notifications/roots/list_changed' });
 				this._hasAnnouncedRoots = false;
+				consoleObservableLogger.debug(`<<< Exiting roots(roots=${roots})`);
 			}
 		}
+		consoleObservableLogger.debug(`roots(roots=${roots}): this._hasAnnouncedRoots → ${this._hasAnnouncedRoots}`);
 	}
 
 	private _serverInit!: MCP.InitializeResult;
@@ -171,10 +176,13 @@ export class McpServerRequestHandler extends Disposable {
 		taskManager,
 	}: IMcpServerRequestHandlerOptions) {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._launch = launch;
 		this.logger = logger;
+		consoleObservableLogger.debug(`constructor(): this._launch → ${this._launch}`);
 		this._requestLogLevel = requestLogLevel;
 		this._createMessageRequestHandler = createMessageRequestHandler;
+		consoleObservableLogger.debug(`constructor(): this.logger → ${this.logger}`);
 		this._elicitationRequestHandler = elicitationRequestHandler;
 		this._taskManager = taskManager;
 
@@ -186,8 +194,11 @@ export class McpServerRequestHandler extends Disposable {
 			}
 		));
 
+		consoleObservableLogger.debug(`constructor(): this._requestLogLevel → ${this._requestLogLevel}`);
 		// Attach this handler to the task manager
 		this._taskManager.setHandler(this);
+		consoleObservableLogger.debug(`constructor(): this._createMessageRequestHandler → ${this._createMessageRequestHandler}`);
+		consoleObservableLogger.debug(`constructor(): this._elicitationRequestHandler → ${this._elicitationRequestHandler}`);
 		this._register(this._taskManager.onDidUpdateTask(task => {
 			this.send({
 				jsonrpc: MCP.JSONRPC_VERSION,
@@ -196,6 +207,7 @@ export class McpServerRequestHandler extends Disposable {
 			} satisfies MCP.TaskStatusNotification);
 		}));
 		this._register(toDisposable(() => this._taskManager.setHandler(undefined)));
+		consoleObservableLogger.debug(`constructor(): this._taskManager → ${this._taskManager}`);
 
 		this._register(launch.onDidReceiveMessage(message => {
 			if (canLog(this.logger.getLevel(), this._requestLogLevel)) {
@@ -215,6 +227,7 @@ export class McpServerRequestHandler extends Disposable {
 		// Listen for log level changes and forward them to the MCP server
 		this._register(logger.onDidChangeLogLevel((logLevel) => {
 			this._sendLogLevelToServer(logLevel);
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}));
 	}
 
@@ -247,11 +260,13 @@ export class McpServerRequestHandler extends Disposable {
 	}
 
 	private send(mcp: MCP.JSONRPCMessage) {
+		consoleObservableLogger.debug(`>>> Entering send(mcp=${mcp})`);
 		if (canLog(this.logger.getLevel(), this._requestLogLevel)) { // avoid building the string if we don't need to
 			log(this.logger, this._requestLogLevel, `[editor -> server] ${JSON.stringify(mcp)}`);
 		}
 
 		this._launch.send(mcp);
+		consoleObservableLogger.debug(`<<< Exiting send(mcp=${mcp})`);
 	}
 
 	/**
@@ -279,7 +294,9 @@ export class McpServerRequestHandler extends Disposable {
 	}
 
 	private sendNotification<N extends MCP.ClientNotification>(notification: Omit<N, 'jsonrpc'>): void {
+		consoleObservableLogger.debug(`>>> Entering sendNotification(notification=${notification})`);
 		this.send({ ...notification, jsonrpc: MCP.JSONRPC_VERSION });
+		consoleObservableLogger.debug(`<<< Exiting sendNotification(notification=${notification})`);
 	}
 
 	/**
@@ -288,6 +305,8 @@ export class McpServerRequestHandler extends Disposable {
 	private handleServerRequest(request: MCP.JSONRPCRequest & MCP.ServerRequest, token: CancellationToken): MCP.Result | Promise<MCP.Result> {
 		const mapError = (error: unknown): JsonRpcError => {
 			if (error instanceof McpError) {
+				consoleObservableLogger.debug(`>>> Entering mapError(error=${error})`);
+				consoleObservableLogger.debug(`<<< Exiting mapError(error=${error})`);
 				return new JsonRpcError(error.code, error.message, error.data);
 			}
 
@@ -384,6 +403,7 @@ export class McpServerRequestHandler extends Disposable {
 					this._taskManager.getClientTask(request.params.taskId)?.onDidUpdateState(request.params);
 					return;
 				default:
+				consoleObservableLogger.debug(`<<< Exiting handleServerNotification(request=${request})`);
 					softAssertNever(request);
 			}
 		} catch (error) {
@@ -393,18 +413,24 @@ export class McpServerRequestHandler extends Disposable {
 
 	private handleCancelledNotification(request: MCP.CancelledNotification): void {
 		if (request.params.requestId) {
+			consoleObservableLogger.debug(`>>> Entering handleCancelledNotification(request=${request})`);
 			this._rpc.cancelPendingRequest(request.params.requestId);
+			consoleObservableLogger.debug(`<<< Exiting handleCancelledNotification(request=${request})`);
 		}
 	}
 
 	private handleLoggingNotification(request: MCP.LoggingMessageNotification): void {
+		consoleObservableLogger.debug(`>>> Entering handleLoggingNotification(request=${request})`);
 		translateMcpLogMessage(this.logger, request.params);
+		consoleObservableLogger.debug(`<<< Exiting handleLoggingNotification(request=${request})`);
 	}
 
 	/**
 	 * Send a response to a ping request
 	 */
 	private handlePing(_request: MCP.PingRequest): {} {
+		consoleObservableLogger.debug(`>>> Entering handlePing(_request=${_request})`);
+		consoleObservableLogger.debug(`<<< Exiting handlePing(_request=${_request})`);
 		return {};
 	}
 
@@ -412,17 +438,23 @@ export class McpServerRequestHandler extends Disposable {
 	 * Send a response to a roots/list request
 	 */
 	private handleRootsList(_request: MCP.ListRootsRequest): MCP.ListRootsResult {
+		consoleObservableLogger.debug(`>>> Entering handleRootsList(_request=${_request})`);
 		this._hasAnnouncedRoots = true;
+		consoleObservableLogger.debug(`handleRootsList(_request=${_request}): this._hasAnnouncedRoots → ${this._hasAnnouncedRoots}`);
 		return { roots: this._roots };
 	}
 
 	private cancelAllRequests() {
+		consoleObservableLogger.debug('>>> Entering cancelAllRequests()');
 		this._rpc.cancelAllRequests();
+		consoleObservableLogger.debug('<<< Exiting cancelAllRequests()');
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.cancelAllRequests();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	/**
@@ -432,6 +464,8 @@ export class McpServerRequestHandler extends Disposable {
 		try {
 			// Only send if the server supports logging capabilities
 			if (!this.capabilities.logging) {
+				consoleObservableLogger.debug(`>>> Entering _sendLogLevelToServer(logLevel=${logLevel})`);
+				consoleObservableLogger.debug(`<<< Exiting _sendLogLevelToServer(logLevel=${logLevel})`);
 				return;
 			}
 
@@ -578,6 +612,8 @@ export class McpServerRequestHandler extends Disposable {
 }
 
 function isTaskInTerminalState(task: MCP.Task): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTaskInTerminalState(task=${task})`);
+	consoleObservableLogger.debug(`<<< Exiting isTaskInTerminalState(task=${task})`);
 	return task.status === 'completed' || task.status === 'failed' || task.status === 'cancelled';
 }
 
@@ -595,6 +631,8 @@ export class McpTask<T extends MCP.Result> extends Disposable implements IMcpTas
 	}
 
 	public get id() {
+		consoleObservableLogger.debug('>>> Entering id()');
+		consoleObservableLogger.debug('<<< Exiting id()');
 		return this._task.taskId;
 	}
 
@@ -735,14 +773,18 @@ export class McpTask<T extends MCP.Result> extends Disposable implements IMcpTas
 	}
 
 	onDidUpdateState(task: MCP.Task) {
+		consoleObservableLogger.debug(`>>> Entering onDidUpdateState(task=${task})`);
 		this._lastTaskState.set(task, undefined);
 		if (task.statusMessage && this._onStatusMessage) {
 			this._onStatusMessage(task.statusMessage);
+			consoleObservableLogger.debug(`<<< Exiting onDidUpdateState(task=${task})`);
 		}
 	}
 
 	setHandler(handler: McpServerRequestHandler | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setHandler(handler=${handler})`);
 		this._handler.set(handler, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setHandler(handler=${handler})`);
 	}
 }
 
@@ -764,6 +806,7 @@ function mapLogLevelToMcp(logLevel: LogLevel): MCP.LoggingLevel {
 		case LogLevel.Off:
 			return 'emergency'; // MCP doesn't have off, use emergency
 		default:
+			consoleObservableLogger.debug(`<<< Exiting mapLogLevelToMcp(logLevel=${logLevel})`);
 			return assertNever(logLevel); // Off and other levels are not supported
 	}
 }

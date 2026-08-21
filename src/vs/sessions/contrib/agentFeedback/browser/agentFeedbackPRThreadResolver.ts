@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,11 +64,16 @@ export class AgentFeedbackPRThreadResolverContribution extends Disposable implem
 
 	private _onDidChangeFeedback(e: IAgentFeedbackChangeEvent): void {
 		const key = e.sessionResource.toString();
+		consoleObservableLogger.warn(`_onDidChangeFeedback(e=${e}): key → ${key}`);
 		const previous = this._seenBySession.get(key) ?? new Map<string, ISeenPRComment>();
+		consoleObservableLogger.debug(`_onDidChangeFeedback(e=${e}): previous → ${previous}`);
 		const next = new Map<string, ISeenPRComment>();
+		consoleObservableLogger.debug(`_onDidChangeFeedback(e=${e}): next → ${next}`);
 		const threadsToResolve = new Set<string>();
+		consoleObservableLogger.debug(`_onDidChangeFeedback(e=${e}): threadsToResolve → ${threadsToResolve}`);
 
 		for (const item of e.feedbackItems) {
+			consoleObservableLogger.debug(`>>> Entering _onDidChangeFeedback(e=${e})`);
 			if (item.kind !== AgentFeedbackKind.PRReview || !item.sourcePRReviewCommentId) {
 				continue;
 			}
@@ -75,9 +81,11 @@ export class AgentFeedbackPRThreadResolverContribution extends Disposable implem
 			next.set(item.id, { state: item.state, threadId });
 
 			const before = previous.get(item.id);
+			consoleObservableLogger.debug(`_onDidChangeFeedback(e=${e}): before → ${before}`);
 			// Resolve transition (requires a prior non-resolved observation).
 			if (item.state === AgentFeedbackState.Resolved && before && before.state !== AgentFeedbackState.Resolved) {
 				threadsToResolve.add(threadId);
+			consoleObservableLogger.debug(`<<< Exiting _onDidChangeFeedback(e=${e})`);
 			}
 		}
 
@@ -98,6 +106,7 @@ export class AgentFeedbackPRThreadResolverContribution extends Disposable implem
 		}
 
 		let requested = this._requestedBySession.get(key);
+		consoleObservableLogger.debug(`_onDidChangeFeedback(e=${e}): requested → ${requested}`);
 		if (!requested) {
 			requested = new Set<string>();
 			this._requestedBySession.set(key, requested);
@@ -112,7 +121,9 @@ export class AgentFeedbackPRThreadResolverContribution extends Disposable implem
 	}
 
 	private _resolveThread(sessionResource: URI, threadId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _resolveThread(sessionResource=${sessionResource},threadId=${threadId})`);
 		this._codeReviewService.resolvePRReviewThread(sessionResource, threadId)
 			.catch(err => this._logService.warn('[AgentFeedback] Failed to resolve PR review thread on GitHub', threadId, err));
+			consoleObservableLogger.debug(`<<< Exiting _resolveThread(sessionResource=${sessionResource},threadId=${threadId})`);
 	}
 }

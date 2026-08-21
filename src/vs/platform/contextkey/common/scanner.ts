@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -84,6 +85,7 @@ export type LexingError = {
 };
 
 function hintDidYouMean(...meant: string[]) {
+	consoleObservableLogger.debug(`>>> Entering hintDidYouMean(meant=${meant})`);
 	switch (meant.length) {
 		case 1:
 			return localize('contextkey.scanner.hint.didYouMean1', "Did you mean {0}?", meant[0]);
@@ -92,6 +94,7 @@ function hintDidYouMean(...meant: string[]) {
 		case 3:
 			return localize('contextkey.scanner.hint.didYouMean3', "Did you mean {0}, {1} or {2}?", meant[0], meant[1], meant[2]);
 		default: // we just don't expect that many
+			consoleObservableLogger.debug(`<<< Exiting hintDidYouMean(meant=${meant})`);
 			return undefined;
 	}
 }
@@ -161,6 +164,7 @@ export class Scanner {
 			case TokenType.EOF:
 				return 'EOF';
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getLexeme(token=<redacted>)`);
 				throw illegalState(`unhandled token type: ${JSON.stringify(token)}; have you forgotten to add a case?`);
 		}
 	}
@@ -185,27 +189,35 @@ export class Scanner {
 	}
 
 	reset(value: string) {
+		consoleObservableLogger.debug(`>>> Entering reset(value=${value})`);
 		this._input = value;
 
 		this._start = 0;
+		consoleObservableLogger.debug(`reset(value=${value}): this._input → ${this._input}`);
 		this._current = 0;
 		this._tokens = [];
+		consoleObservableLogger.debug(`reset(value=${value}): this._start → ${this._start}`);
 		this._errors = [];
 
+		consoleObservableLogger.debug(`reset(value=${value}): this._current → ${this._current}`);
+		consoleObservableLogger.debug(`reset(value=${value}): this._tokens → ${this._tokens}`);
 		return this;
 	}
 
 	scan() {
+		consoleObservableLogger.debug('>>> Entering scan()');
 		while (!this._isAtEnd()) {
 
 			this._start = this._current;
 
+			consoleObservableLogger.debug(`scan(): this._start → ${this._start}`);
 			const ch = this._advance();
 			switch (ch) {
 				case CharCode.OpenParen: this._addToken(TokenType.LParen); break;
 				case CharCode.CloseParen: this._addToken(TokenType.RParen); break;
 
 				case CharCode.ExclamationMark:
+					consoleObservableLogger.debug(`scan(): ch → ${ch}`);
 					if (this._match(CharCode.Equals)) {
 						const isTripleEq = this._match(CharCode.Equals); // eat last `=` if `!==`
 						this._tokens.push({ type: TokenType.NotEq, offset: this._start, isTripleEq });
@@ -220,6 +232,7 @@ export class Scanner {
 				case CharCode.Equals:
 					if (this._match(CharCode.Equals)) { // support `==`
 						const isTripleEq = this._match(CharCode.Equals); // eat last `=` if `===`
+						consoleObservableLogger.debug(`scan(): isTripleEq → ${isTripleEq}`);
 						this._tokens.push({ type: TokenType.Eq, offset: this._start, isTripleEq });
 					} else if (this._match(CharCode.Tilde)) {
 						this._addToken(TokenType.RegexOp);
@@ -264,11 +277,14 @@ export class Scanner {
 		this._start = this._current;
 		this._addToken(TokenType.EOF);
 
+		consoleObservableLogger.debug('<<< Exiting scan()');
 		return Array.from(this._tokens);
 	}
 
 	private _match(expected: number): boolean {
 		if (this._isAtEnd()) {
+			consoleObservableLogger.debug(`>>> Entering _match(expected=${expected})`);
+			consoleObservableLogger.debug(`<<< Exiting _match(expected=${expected})`);
 			return false;
 		}
 		if (this._input.charCodeAt(this._current) !== expected) {
@@ -279,44 +295,60 @@ export class Scanner {
 	}
 
 	private _advance(): number {
+		consoleObservableLogger.debug('>>> Entering _advance()');
+		consoleObservableLogger.debug('<<< Exiting _advance()');
 		return this._input.charCodeAt(this._current++);
 	}
 
 	private _peek(): number {
+		consoleObservableLogger.debug('>>> Entering _peek()');
+		consoleObservableLogger.debug('<<< Exiting _peek()');
 		return this._isAtEnd() ? CharCode.Null : this._input.charCodeAt(this._current);
 	}
 
 	private _addToken(type: TokenTypeWithoutLexeme) {
+		consoleObservableLogger.debug(`>>> Entering _addToken(type=${type})`);
 		this._tokens.push({ type, offset: this._start });
+		consoleObservableLogger.debug(`<<< Exiting _addToken(type=${type})`);
 	}
 
 	private _error(additional?: string) {
+		consoleObservableLogger.debug(`>>> Entering _error(additional=${additional})`);
 		const offset = this._start;
 		const lexeme = this._input.substring(this._start, this._current);
+		consoleObservableLogger.debug(`_error(additional=${additional}): lexeme → ${lexeme}`);
 		const errToken: Token = { type: TokenType.Error, offset: this._start, lexeme };
 		this._errors.push({ offset, lexeme, additionalInfo: additional });
 		this._tokens.push(errToken);
+		consoleObservableLogger.debug(`<<< Exiting _error(additional=${additional})`);
 	}
 
 	// u - unicode, y - sticky // TODO@ulugbekna: we accept double quotes as part of the string rather than as a delimiter (to preserve old parser's behavior)
 	private stringRe = /[a-zA-Z0-9_<>\-\./\\:\*\?\+\[\]\^,#@;"%\$\p{L}-]+/uy;
 	private _string() {
+		consoleObservableLogger.debug('>>> Entering _string()');
 		this.stringRe.lastIndex = this._start;
 		const match = this.stringRe.exec(this._input);
+		consoleObservableLogger.debug(`_string(): match → ${match}`);
 		if (match) {
 			this._current = this._start + match[0].length;
 			const lexeme = this._input.substring(this._start, this._current);
+			consoleObservableLogger.debug(`_string(): this._current → ${this._current}`);
+			consoleObservableLogger.debug(`_string(): lexeme → ${lexeme}`);
 			const keyword = Scanner._keywords.get(lexeme);
 			if (keyword) {
+				consoleObservableLogger.debug(`_string(): keyword → ${keyword}`);
 				this._addToken(keyword);
 			} else {
 				this._tokens.push({ type: TokenType.Str, lexeme, offset: this._start });
+				consoleObservableLogger.debug('<<< Exiting _string()');
 			}
 		}
 	}
 
 	// captures the lexeme without the leading and trailing '
 	private _quotedString() {
+		consoleObservableLogger.debug('>>> Entering _quotedString()');
 		while (this._peek() !== CharCode.SingleQuote && !this._isAtEnd()) { // TODO@ulugbekna: add support for escaping ' ?
 			this._advance();
 		}
@@ -330,6 +362,7 @@ export class Scanner {
 		this._advance();
 
 		this._tokens.push({ type: TokenType.QuotedStr, lexeme: this._input.substring(this._start + 1, this._current - 1), offset: this._start + 1 });
+		consoleObservableLogger.debug('<<< Exiting _quotedString()');
 	}
 
 	/*
@@ -339,18 +372,23 @@ export class Scanner {
 	 * Note that we want slashes within a regex to be escaped, e.g., /file:\\/\\/\\// should match `file:///`
 	 */
 	private _regex() {
+		consoleObservableLogger.debug('>>> Entering _regex()');
 		let p = this._current;
 
 		let inEscape = false;
+		consoleObservableLogger.debug(`_regex(): inEscape → ${inEscape}`);
 		let inCharacterClass = false;
+		consoleObservableLogger.debug(`_regex(): inCharacterClass → ${inCharacterClass}`);
 		while (true) {
 			if (p >= this._input.length) {
 				this._current = p;
 				this._error(hintDidYouForgetToEscapeSlash);
+				consoleObservableLogger.debug(`_regex(): this._current → ${this._current}`);
 				return;
 			}
 
 			const ch = this._input.charCodeAt(p);
+			consoleObservableLogger.debug(`_regex(): ch → ${ch}`);
 
 			if (inEscape) { // parsing an escape character
 				inEscape = false;
@@ -376,9 +414,12 @@ export class Scanner {
 
 		const lexeme = this._input.substring(this._start, this._current);
 		this._tokens.push({ type: TokenType.RegexStr, lexeme, offset: this._start });
+		consoleObservableLogger.debug(`_regex(): lexeme → ${lexeme}`);
 	}
 
 	private _isAtEnd() {
+		consoleObservableLogger.debug('>>> Entering _isAtEnd()');
+		consoleObservableLogger.debug('<<< Exiting _isAtEnd()');
 		return this._current >= this._input.length;
 	}
 }

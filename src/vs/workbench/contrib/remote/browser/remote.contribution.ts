@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,11 +25,15 @@ registerAction2(class extends Action2 {
 			id: TOGGLE_VIEW_ACTION_ID,
 			title: localize('remote.togglePortsView', "Toggle Forwarded Ports View"),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
 		if (viewsService.isViewVisible(TUNNEL_VIEW_ID)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			viewsService.closeView(TUNNEL_VIEW_ID);
 		} else {
 			await viewsService.openView(TUNNEL_VIEW_ID, true);

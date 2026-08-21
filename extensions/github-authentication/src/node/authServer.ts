@@ -6,12 +6,15 @@ import * as http from 'http';
 import { URL } from 'url';
 import * as fs from 'fs';
 import * as path from 'path';
+import logger from "../utils/logger.js";
 import { randomBytes } from 'crypto';
 import { env } from 'vscode';
 
 function sendFile(res: http.ServerResponse, filepath: string) {
+	logger.debug(`>>> Entering sendFile(res=${res},filepath=${filepath})`);
 	const isSvg = filepath.endsWith('.svg');
 	fs.readFile(filepath, (err, body) => {
+		logger.debug(`sendFile(res=${res},filepath=${filepath}): isSvg → ${isSvg}`);
 		if (err) {
 			console.error(err);
 			res.writeHead(404);
@@ -24,6 +27,7 @@ function sendFile(res: http.ServerResponse, filepath: string) {
 			res.setHeader('content-length', body.length);
 			res.writeHead(200);
 			res.end(body);
+			logger.debug(`<<< Exiting sendFile(res=${res},filepath=${filepath})`);
 		}
 	});
 }
@@ -77,10 +81,12 @@ export class LoopbackAuthServer implements ILoopbackServer {
 	public port: number | undefined;
 
 	public set state(state: string | undefined) {
+		logger.debug(`>>> Entering state(state=${state})`);
 		if (state) {
 			this._startingRedirect.searchParams.set('state', state);
 		} else {
 			this._startingRedirect.searchParams.delete('state');
+			logger.debug(`<<< Exiting state(state=${state})`);
 		}
 	}
 	public get state(): string | undefined {
@@ -88,6 +94,7 @@ export class LoopbackAuthServer implements ILoopbackServer {
 	}
 
 	constructor(serveRoot: string, startingRedirect: string, callbackUri: string, isPortable: boolean) {
+		logger.debug(`>>> Entering constructor(serveRoot=${serveRoot},startingRedirect=${startingRedirect},callbackUri=${callbackUri},isPortable=${isPortable})`);
 		if (!serveRoot) {
 			throw new Error('serveRoot must be defined');
 		}
@@ -99,6 +106,7 @@ export class LoopbackAuthServer implements ILoopbackServer {
 		this._resultPromise = new Promise<IOAuthResult>((resolve, reject) => deferred = { resolve, reject });
 
 		const appNameQueryParam = `&app_name=${encodeURIComponent(env.appName)}`;
+		logger.debug(`constructor(serveRoot=${serveRoot},startingRedirect=${startingRedirect},callbackUri=${callbackUri},isPortable=${isPortable}): appNameQueryParam → ${appNameQueryParam}`);
 		this._server = http.createServer((req, res) => {
 			const reqUrl = new URL(req.url!, `http://${req.headers.host}`);
 			switch (reqUrl.pathname) {
@@ -106,6 +114,7 @@ export class LoopbackAuthServer implements ILoopbackServer {
 					const receivedNonce = (reqUrl.searchParams.get('nonce') ?? '').replace(/ /g, '+');
 					if (receivedNonce !== this.nonce) {
 						res.writeHead(302, { location: `/?error=${encodeURIComponent('Nonce does not match.')}${appNameQueryParam}` });
+						logger.debug(`constructor(serveRoot=${serveRoot},startingRedirect=${startingRedirect},callbackUri=${callbackUri},isPortable=${isPortable}): reqUrl → ${reqUrl}`);
 						res.end();
 					}
 					res.writeHead(302, { location: this._startingRedirect.toString() });
@@ -118,6 +127,7 @@ export class LoopbackAuthServer implements ILoopbackServer {
 					const nonce = (reqUrl.searchParams.get('nonce') ?? '').replace(/ /g, '+');
 					if (!code || !state || !nonce) {
 						res.writeHead(400);
+						logger.debug(`constructor(serveRoot=${serveRoot},startingRedirect=${startingRedirect},callbackUri=${callbackUri},isPortable=${isPortable}): code → ${code}`);
 						res.end();
 						return;
 					}
@@ -147,6 +157,7 @@ export class LoopbackAuthServer implements ILoopbackServer {
 				default:
 					// substring to get rid of leading '/'
 					sendFile(res, path.join(serveRoot, reqUrl.pathname.substring(1)));
+					logger.debug(`<<< Exiting constructor(serveRoot=${serveRoot},startingRedirect=${startingRedirect},callbackUri=${callbackUri},isPortable=${isPortable})`);
 					break;
 			}
 		});
@@ -154,6 +165,7 @@ export class LoopbackAuthServer implements ILoopbackServer {
 
 	public start(): Promise<number> {
 		return new Promise<number>((resolve, reject) => {
+		logger.debug('>>> Entering start()');
 			if (this._server.listening) {
 				throw new Error('Server is already started');
 			}
@@ -161,12 +173,14 @@ export class LoopbackAuthServer implements ILoopbackServer {
 				reject(new Error('Timeout waiting for port'));
 			}, 5000);
 			this._server.on('listening', () => {
+				logger.debug(`start(): portTimeout → ${portTimeout}`);
 				const address = this._server.address();
 				if (typeof address === 'string') {
 					this.port = parseInt(address);
 				} else if (address instanceof Object) {
 					this.port = address.port;
 				} else {
+					logger.debug(`start(): this.port → ${this.port}`);
 					throw new Error('Unable to determine port');
 				}
 
@@ -185,10 +199,12 @@ export class LoopbackAuthServer implements ILoopbackServer {
 			});
 			this._server.listen(0, '127.0.0.1');
 		});
+		logger.debug('<<< Exiting start()');
 	}
 
 	public stop(): Promise<void> {
 		return new Promise<void>((resolve, reject) => {
+		logger.debug('>>> Entering stop()');
 			if (!this._server.listening) {
 				throw new Error('Server is not started');
 			}
@@ -197,12 +213,15 @@ export class LoopbackAuthServer implements ILoopbackServer {
 					reject(err);
 				} else {
 					resolve();
+					logger.debug('<<< Exiting stop()');
 				}
 			});
 		});
 	}
 
 	public waitForOAuthResponse(): Promise<IOAuthResult> {
+		logger.debug('>>> Entering waitForOAuthResponse()');
+		logger.debug('<<< Exiting waitForOAuthResponse()');
 		return this._resultPromise;
 	}
 }

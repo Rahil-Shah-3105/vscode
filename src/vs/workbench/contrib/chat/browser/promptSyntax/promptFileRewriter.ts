@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,16 +50,22 @@ export class PromptFileRewriter {
 	}
 
 	public rewriteTools(model: ITextModel, newTools: ToolAndToolSetEnablementMap, range: Range, isString: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering rewriteTools(model=${model},newTools=${newTools},range=${range},isString=${isString})`);
 		const newToolNames = this._languageModelToolsService.toFullReferenceNames(newTools);
+		consoleObservableLogger.debug(`rewriteTools(model=${model},newTools=${newTools},range=${range},isString=${isString}): newToolNames → ${newToolNames}`);
 		const newEntries = newToolNames.map(toolName => formatArrayValue(toolName)).join(', ');
+		consoleObservableLogger.debug(`rewriteTools(model=${model},newTools=${newTools},range=${range},isString=${isString}): newEntries → ${newEntries}`);
 		const newValue = isString ? newEntries : `[${newEntries}]`;
 		this.rewriteAttribute(model, newValue, range);
+		consoleObservableLogger.debug(`<<< Exiting rewriteTools(model=${model},newTools=${newTools},range=${range},isString=${isString})`);
 	}
 
 	private rewriteAttribute(model: ITextModel, newValue: string, range: Range): void {
+		consoleObservableLogger.debug(`>>> Entering rewriteAttribute(model=${model},newValue=${newValue},range=${range})`);
 		model.pushStackElement();
 		model.pushEditOperations(null, [EditOperation.replaceMove(range, newValue)], () => null);
 		model.pushStackElement();
+		consoleObservableLogger.debug(`<<< Exiting rewriteAttribute(model=${model},newValue=${newValue},range=${range})`);
 	}
 
 	public async openAndRewriteName(uri: URI, newName: string, token: CancellationToken): Promise<void> {

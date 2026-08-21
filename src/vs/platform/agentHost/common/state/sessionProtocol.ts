@@ -114,14 +114,20 @@ export const AHP_AUTH_REQUIRED = -32007 as const;
 import type { AhpRequest, AhpNotification, AhpSuccessResponse, ProtocolMessage, JsonRpcErrorResponse } from './protocol/messages.js';
 
 export function isJsonRpcRequest(msg: ProtocolMessage): msg is AhpRequest {
+	consoleObservableLogger.debug(`>>> Entering isJsonRpcRequest(msg=${msg})`);
+	consoleObservableLogger.debug(`<<< Exiting isJsonRpcRequest(msg=${msg})`);
 	return 'method' in msg && 'id' in msg;
 }
 
 export function isJsonRpcNotification(msg: ProtocolMessage): msg is AhpNotification {
+	consoleObservableLogger.debug(`>>> Entering isJsonRpcNotification(msg=${msg})`);
+	consoleObservableLogger.debug(`<<< Exiting isJsonRpcNotification(msg=${msg})`);
 	return 'method' in msg && !('id' in msg);
 }
 
 export function isJsonRpcResponse(msg: ProtocolMessage): msg is AhpSuccessResponse | JsonRpcErrorResponse {
+	consoleObservableLogger.debug(`>>> Entering isJsonRpcResponse(msg=${msg})`);
+	consoleObservableLogger.debug(`<<< Exiting isJsonRpcResponse(msg=${msg})`);
 	return 'id' in msg && !('method' in msg);
 }
 
@@ -134,6 +140,8 @@ export function isJsonRpcResponse(msg: ProtocolMessage): msg is AhpSuccessRespon
 export class ProtocolError extends Error {
 	constructor(readonly code: number, message: string, readonly data?: unknown) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(number=${number},message=${message},unknown=${unknown})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(number=${number},message=${message},unknown=${unknown})`);
 	}
 }
 
@@ -148,6 +156,7 @@ export interface ISetAuthTokenParams {
 // ---- Server → Client notification param aliases (backward compat) -----------
 
 import type { INotification } from './sessionActions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface INotificationBroadcastParams {
 	readonly notification: INotification;

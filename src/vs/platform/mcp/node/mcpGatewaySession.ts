@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	IJsonRpcNotification, IJsonRpcRequest,
 	isJsonRpcNotification, isJsonRpcResponse, JsonRpcError, JsonRpcMessage, JsonRpcProtocol, JsonRpcResponse
@@ -79,20 +80,26 @@ export class McpGatewaySession extends Disposable {
 		this._logService.info(`[McpGateway][session ${this.id}] SSE client attached (total: ${this._sseClients.size})`);
 
 		res.on('close', () => {
+			consoleObservableLogger.debug(`>>> Entering attachSseClient(_req=${_req},res=${res})`);
 			this._sseClients.delete(res);
+			consoleObservableLogger.debug(`<<< Exiting attachSseClient(_req=${_req},res=${res})`);
 			this._logService.info(`[McpGateway][session ${this.id}] SSE client detached (total: ${this._sseClients.size})`);
 		});
 	}
 
 	public async handleIncoming(message: JsonRpcMessage | JsonRpcMessage[]): Promise<JsonRpcResponse[]> {
+		consoleObservableLogger.debug(`>>> Entering handleIncoming(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting handleIncoming(message=${message})`);
 		return this._rpc.handleMessage(message);
 	}
 
 	public override dispose(): void {
 		this._logService.info(`[McpGateway][session ${this.id}] Disposing session (SSE clients: ${this._sseClients.size})`);
 		for (const client of this._sseClients) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			if (!client.destroyed) {
 				client.end();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		}
 		this._sseClients.clear();
@@ -102,7 +109,9 @@ export class McpGatewaySession extends Disposable {
 
 	private _handleOutgoingMessage(message: JsonRpcMessage): void {
 		if (isJsonRpcResponse(message)) {
+			consoleObservableLogger.debug(`>>> Entering _handleOutgoingMessage(message=${message})`);
 			this._logService.debug(`[McpGateway][session ${this.id}] --> response: ${JSON.stringify(message)}`);
+			consoleObservableLogger.debug(`<<< Exiting _handleOutgoingMessage(message=${message})`);
 			return;
 		}
 
@@ -117,14 +126,19 @@ export class McpGatewaySession extends Disposable {
 
 	private _broadcastSse(message: JsonRpcMessage): void {
 		if (this._sseClients.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _broadcastSse(message=${message})`);
 			this._logService.debug(`[McpGateway][session ${this.id}] No SSE clients to broadcast to, dropping message`);
+			consoleObservableLogger.debug(`<<< Exiting _broadcastSse(message=${message})`);
 			return;
 		}
 
 		const payload = JSON.stringify(message);
+		consoleObservableLogger.debug(`_broadcastSse(message=${message}): payload → ${payload}`);
 		const eventId = String(++this._lastEventId);
+		consoleObservableLogger.debug(`_broadcastSse(message=${message}): eventId → ${eventId}`);
 		this._logService.debug(`[McpGateway][session ${this.id}] Broadcasting SSE event id=${eventId} to ${this._sseClients.size}`);
 		const lines = payload.split(/\r?\n/g);
+		consoleObservableLogger.debug(`_broadcastSse(message=${message}): lines → ${lines}`);
 		const data = [
 			`id: ${eventId}`,
 			'event: message',
@@ -133,6 +147,7 @@ export class McpGatewaySession extends Disposable {
 			''
 		].join('\n');
 
+		consoleObservableLogger.debug(`_broadcastSse(message=${message}): data → ${data}`);
 		for (const client of [...this._sseClients]) {
 			if (client.destroyed || client.writableEnded) {
 				this._sseClients.delete(client);
@@ -147,6 +162,8 @@ export class McpGatewaySession extends Disposable {
 		this._logService.debug(`[McpGateway][session ${this.id}] <-- request: ${request.method} (id=${String(request.id)})`);
 
 		if (request.method === 'initialize') {
+			consoleObservableLogger.debug(`>>> Entering _handleRequest(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleRequest(request=${request})`);
 			return this._handleInitialize(request);
 		}
 
@@ -178,23 +195,30 @@ export class McpGatewaySession extends Disposable {
 		this._logService.debug(`[McpGateway][session ${this.id}] <-- notification: ${notification.method}`);
 
 		if (notification.method === 'notifications/initialized') {
+			consoleObservableLogger.debug(`>>> Entering _handleNotification(notification=${notification})`);
 			this._isInitialized = true;
 			this._logService.info(`[McpGateway][session ${this.id}] Session initialized`);
+			consoleObservableLogger.debug(`_handleNotification(notification=${notification}): this._isInitialized → ${this._isInitialized}`);
 			this._rpc.sendNotification({ method: 'notifications/tools/list_changed' });
 			this._rpc.sendNotification({ method: 'notifications/resources/list_changed' });
+			consoleObservableLogger.debug(`<<< Exiting _handleNotification(notification=${notification})`);
 		}
 	}
 
 	private _handleInitialize(request: IJsonRpcRequest): MCP.InitializeResult {
 		const params = typeof request.params === 'object' && request.params ? request.params as Record<string, unknown> : undefined;
 		const clientVersion = typeof params?.protocolVersion === 'string' ? params.protocolVersion : undefined;
+		consoleObservableLogger.debug(`_handleInitialize(request=${request}): clientVersion → ${clientVersion}`);
 		const clientInfo = params?.clientInfo as { name?: string; version?: string } | undefined;
 		const negotiatedVersion = clientVersion && MCP_SUPPORTED_PROTOCOL_VERSIONS.includes(clientVersion)
 			? clientVersion
 			: MCP_LATEST_PROTOCOL_VERSION;
 
+		consoleObservableLogger.debug(`_handleInitialize(request=${request}): negotiatedVersion → ${negotiatedVersion}`);
 		this._logService.info(`[McpGateway] Initialize: client=${clientInfo?.name ?? 'unknown'}/${clientInfo?.version ?? '?'}, clientProtocol=${clientVersion ?? '(none)'}, negotiated=${negotiatedVersion}`);
 		if (clientVersion && clientVersion !== negotiatedVersion) {
+			consoleObservableLogger.debug(`>>> Entering _handleInitialize(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleInitialize(request=${request})`);
 			this._logService.warn(`[McpGateway] Client requested unsupported protocol version '${clientVersion}', falling back to '${negotiatedVersion}'`);
 		}
 
@@ -218,6 +242,8 @@ export class McpGatewaySession extends Disposable {
 	private async _handleCallTool(request: IJsonRpcRequest): Promise<MCP.CallToolResult> {
 		const params = typeof request.params === 'object' && request.params ? request.params as Record<string, unknown> : undefined;
 		if (!params || typeof params.name !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering _handleCallTool(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleCallTool(request=${request})`);
 			throw new JsonRpcError(MCP_INVALID_PARAMS, 'Missing tool call params');
 		}
 
@@ -229,10 +255,12 @@ export class McpGatewaySession extends Disposable {
 			? params.arguments as Record<string, unknown>
 			: {};
 
+		consoleObservableLogger.debug(`_handleCallTool(request=${request}): argumentsValue → ${argumentsValue}`);
 		this._logService.debug(`[McpGateway][session ${this.id}] Calling tool '${params.name}' with args: ${JSON.stringify(argumentsValue)}`);
 
 		try {
 			const result = await this._serverInvoker.callTool(params.name, argumentsValue);
+			consoleObservableLogger.debug(`_handleCallTool(request=${request}): result → ${result}`);
 			this._logService.debug(`[McpGateway][session ${this.id}] Tool '${params.name}' completed (isError=${result.isError ?? false}, content blocks=${result.content.length})`);
 			return result;
 		} catch (error) {
@@ -242,26 +270,35 @@ export class McpGatewaySession extends Disposable {
 	}
 
 	private async _handleListTools(): Promise<MCP.ListToolsResult> {
+		consoleObservableLogger.debug('>>> Entering _handleListTools()');
 		const tools = await this._serverInvoker.listTools();
+		consoleObservableLogger.debug(`_handleListTools(): tools → ${tools}`);
 		this._logService.debug(`[McpGateway][session ${this.id}] Listed ${tools.length} tool(s): [${tools.map(t => t.name).join(', ')}]`);
+		consoleObservableLogger.debug('<<< Exiting _handleListTools()');
 		return { tools: tools as MCP.Tool[] };
 	}
 
 	private async _handleListResources(): Promise<MCP.ListResourcesResult> {
+		consoleObservableLogger.debug('>>> Entering _handleListResources()');
 		const resources = await this._serverInvoker.listResources();
+		consoleObservableLogger.debug(`_handleListResources(): resources → ${resources}`);
 		this._logService.debug(`[McpGateway][session ${this.id}] Listed ${resources.length} resource(s)`);
+		consoleObservableLogger.debug('<<< Exiting _handleListResources()');
 		return { resources: resources as MCP.Resource[] };
 	}
 
 	private async _handleReadResource(request: IJsonRpcRequest): Promise<MCP.ReadResourceResult> {
 		const params = typeof request.params === 'object' && request.params ? request.params as Record<string, unknown> : undefined;
 		if (!params || typeof params.uri !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering _handleReadResource(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleReadResource(request=${request})`);
 			throw new JsonRpcError(MCP_INVALID_PARAMS, 'Missing resource URI');
 		}
 
 		this._logService.debug(`[McpGateway][session ${this.id}] Reading resource '${params.uri}'`);
 		try {
 			const result = await this._serverInvoker.readResource(params.uri);
+			consoleObservableLogger.debug(`_handleReadResource(request=${request}): result → ${result}`);
 			this._logService.debug(`[McpGateway][session ${this.id}] Resource read returned ${result.contents.length} content(s)`);
 			return result;
 		} catch (error) {
@@ -271,15 +308,21 @@ export class McpGatewaySession extends Disposable {
 	}
 
 	private async _handleListResourceTemplates(): Promise<MCP.ListResourceTemplatesResult> {
+		consoleObservableLogger.debug('>>> Entering _handleListResourceTemplates()');
 		const resourceTemplates = await this._serverInvoker.listResourceTemplates();
+		consoleObservableLogger.debug(`_handleListResourceTemplates(): resourceTemplates → ${resourceTemplates}`);
 		this._logService.debug(`[McpGateway][session ${this.id}] Listed ${resourceTemplates.length} resource template(s)`);
+		consoleObservableLogger.debug('<<< Exiting _handleListResourceTemplates()');
 		return { resourceTemplates: resourceTemplates as MCP.ResourceTemplate[] };
 	}
 }
 
 export function isInitializeMessage(message: JsonRpcMessage | JsonRpcMessage[]): boolean {
 	const first = Array.isArray(message) ? message[0] : message;
+	consoleObservableLogger.debug(`isInitializeMessage(message=${message}): first → ${first}`);
 	if (!first || !hasKey(first, { method: true })) {
+		consoleObservableLogger.debug(`>>> Entering isInitializeMessage(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting isInitializeMessage(message=${message})`);
 		return false;
 	}
 

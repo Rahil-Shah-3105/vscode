@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,12 +81,15 @@ abstract class BaseStorageDatabaseClient extends Disposable implements IStorageD
 		protected workspace: IAnyWorkspaceIdentifier | undefined
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel},profile=${profile},workspace=${workspace})`);
 	}
 
 	async getItems(): Promise<Map<string, string>> {
+		consoleObservableLogger.debug('>>> Entering getItems()');
 		const serializableRequest: IBaseSerializableStorageRequest = { profile: this.profile, workspace: this.workspace, applicationShared: this.applicationShared };
 		const items: Item[] = await this.channel.call('getItems', serializableRequest);
 
+		consoleObservableLogger.debug('<<< Exiting getItems()');
 		return new Map(items);
 	}
 
@@ -93,6 +97,9 @@ abstract class BaseStorageDatabaseClient extends Disposable implements IStorageD
 		const serializableRequest: ISerializableUpdateRequest = { profile: this.profile, workspace: this.workspace, applicationShared: this.applicationShared };
 
 		if (request.insert) {
+			consoleObservableLogger.debug(`>>> Entering updateItems(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting updateItems(request=${request})`);
+			consoleObservableLogger.debug('<<< Exiting updateItems()');
 			serializableRequest.insert = Array.from(request.insert.entries());
 		}
 
@@ -104,8 +111,10 @@ abstract class BaseStorageDatabaseClient extends Disposable implements IStorageD
 	}
 
 	optimize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering optimize()');
 		const serializableRequest: IBaseSerializableStorageRequest = { profile: this.profile, workspace: this.workspace, applicationShared: this.applicationShared };
 
+		consoleObservableLogger.debug('<<< Exiting optimize()');
 		return this.channel.call('optimize', serializableRequest);
 	}
 
@@ -119,16 +128,21 @@ abstract class BaseProfileAwareStorageDatabaseClient extends BaseStorageDatabase
 
 	constructor(channel: IChannel, profile: UriDto<IUserDataProfile> | undefined) {
 		super(channel, profile, undefined);
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel},profile=${profile})`);
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(channel=${channel},profile=${profile})`);
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.channel.listen<ISerializableItemsChangeEvent>('onDidChangeStorage', { profile: this.profile, applicationShared: this.applicationShared })((e: ISerializableItemsChangeEvent) => this.onDidChangeStorage(e)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onDidChangeStorage(e: ISerializableItemsChangeEvent): void {
 		if (Array.isArray(e.changed) || Array.isArray(e.deleted)) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeStorage(e=${e})`);
 			this._onDidChangeItemsExternal.fire({
 				changed: e.changed ? new Map(e.changed) : undefined,
 				deleted: e.deleted ? new Set<string>(e.deleted) : undefined
@@ -141,15 +155,18 @@ export class ApplicationStorageDatabaseClient extends BaseProfileAwareStorageDat
 
 	constructor(channel: IChannel) {
 		super(channel, undefined);
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel})`);
 	}
 
 	async close(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering close()');
 
 		// The application storage database is shared across all instances so
 		// we do not close it from the window. However we dispose the
 		// listener for external changes because we no longer interested in it.
 
 		this.dispose();
+		consoleObservableLogger.debug('<<< Exiting close()');
 	}
 }
 
@@ -192,6 +209,8 @@ export class WorkspaceStorageDatabaseClient extends BaseStorageDatabaseClient im
 
 	constructor(channel: IChannel, workspace: IAnyWorkspaceIdentifier) {
 		super(channel, undefined, workspace);
+		consoleObservableLogger.debug(`>>> Entering constructor(channel=${channel},workspace=${workspace})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IChannel=${IChannel})`);
 	}
 
 	async close(): Promise<void> {
@@ -209,8 +228,10 @@ export class StorageClient {
 	constructor(private readonly channel: IChannel) { }
 
 	isUsed(path: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isUsed(path=${path})`);
 		const serializableRequest: ISerializableUpdateRequest = { payload: path, profile: undefined, workspace: undefined };
 
+		consoleObservableLogger.debug(`<<< Exiting isUsed(path=${path})`);
 		return this.channel.call('isUsed', serializableRequest);
 	}
 }

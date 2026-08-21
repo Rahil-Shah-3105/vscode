@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { isWeb } from '../utils/platform';
 
 export const file = 'file';
@@ -23,6 +24,7 @@ export const officeScript = 'office-script';
 export const chatCodeBlock = 'vscode-chat-code-block';
 
 export function getSemanticSupportedSchemes() {
+	logger.debug('>>> Entering getSemanticSupportedSchemes()');
 	const alwaysSupportedSchemes = [
 		untitled,
 		walkThroughSnippet,
@@ -31,6 +33,7 @@ export function getSemanticSupportedSchemes() {
 	];
 
 	if (isWeb()) {
+	logger.debug('<<< Exiting getSemanticSupportedSchemes()');
 		return [
 			...(vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.scheme),
 			...alwaysSupportedSchemes,
@@ -55,6 +58,8 @@ export const disabledSchemes = new Set([
 ]);
 
 export function isOfScheme(uri: vscode.Uri, ...schemes: string[]): boolean {
+	logger.debug(`>>> Entering isOfScheme(uri=${uri},schemes=${schemes})`);
 	const normalizedUriScheme = uri.scheme.toLowerCase();
+	logger.debug(`isOfScheme(uri=${uri},schemes=${schemes}): normalizedUriScheme → ${normalizedUriScheme}`);
 	return schemes.some(scheme => normalizedUriScheme === scheme);
 }

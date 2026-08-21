@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancelablePromise, IntervalTimer, Throttler, timeout } from '../../../base/common/async.js';
 import { CancellationToken, CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { isCancellationError } from '../../../base/common/errors.js';
@@ -32,8 +33,11 @@ export interface IUpdateURLOptions {
 
 export function createUpdateURL(baseUpdateUrl: string, platform: string, quality: string, commit: string, options?: IUpdateURLOptions): string {
 	const url = new URL(`${baseUpdateUrl}/api/update/${platform}/${quality}/${commit}`);
+	consoleObservableLogger.debug(`createUpdateURL(baseUpdateUrl=${baseUpdateUrl},platform=${platform},quality=${quality},commit=${commit},options=${options}): url → ${url}`);
 
 	if (options?.background) {
+		consoleObservableLogger.debug(`>>> Entering createUpdateURL(baseUpdateUrl=${baseUpdateUrl},platform=${platform},quality=${quality},commit=${commit},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createUpdateURL(baseUpdateUrl=${baseUpdateUrl},platform=${platform},quality=${quality},commit=${commit},options=${options})`);
 		url.searchParams.set('bg', 'true');
 	}
 
@@ -53,6 +57,7 @@ export function createUpdateURL(baseUpdateUrl: string, platform: string, quality
  */
 export function getUpdateRequestHeaders(productVersion: string): Record<string, string> | undefined {
 	if (isMacintosh) {
+		consoleObservableLogger.debug(`>>> Entering getUpdateRequestHeaders(productVersion=${productVersion})`);
 		const darwinVersion = os.release();
 		return {
 			'User-Agent': `Code/${productVersion} Darwin/${darwinVersion}`
@@ -61,6 +66,7 @@ export function getUpdateRequestHeaders(productVersion: string): Record<string, 
 
 	if (isWindows) {
 		const match = getWindowsReleaseSync().match(/^(\d+\.\d+)/);
+		consoleObservableLogger.debug(`getUpdateRequestHeaders(productVersion=${productVersion}): match → ${match}`);
 		if (match) {
 			return {
 				'User-Agent': `Code/${productVersion} Electron/${process.versions.electron} Windows NT ${match[1]}`
@@ -92,6 +98,7 @@ function isCancellableState(type: StateType): boolean {
 		case StateType.Overwriting:
 			return true;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting isCancellableState(type=${type})`);
 			return false;
 	}
 }
@@ -126,6 +133,8 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 	protected setState(state: State): void {
 		if (state.type === StateType.Updating) {
+			consoleObservableLogger.debug(`>>> Entering setState(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting setState(state=${state})`);
 			this.logService.trace('update#setState', state.type);
 		} else {
 			this.logService.info('update#setState', state.type);
@@ -133,6 +142,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 		this._state = state;
 		this._onStateChange.fire(state);
 
+		consoleObservableLogger.debug(`setState(state=${state}): this._state → ${this._state}`);
 		// Clear transient one-time properties from Idle state after delivering the event.
 		// This prevents new windows from seeing stale error/notAvailable messages.
 		if (state.type === StateType.Idle && (state.error || state.notAvailable)) {
@@ -174,7 +184,10 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	 */
 	protected async initialize(): Promise<void> {
 		if (!this.environmentMainService.isBuilt) {
+			consoleObservableLogger.debug('>>> Entering initialize()');
 			this.setDisabledPermanently(DisablementReason.NotBuilt);
+			consoleObservableLogger.error('Exception in initialize()');
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 			return; // updates are never enabled when running out of sources
 		}
 
@@ -208,18 +221,26 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	 * Runs on startup and on every change, enabling or disabling updates without a restart.
 	 */
 	private reconfigure(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reconfigure()');
+		consoleObservableLogger.debug('<<< Exiting reconfigure()');
 		return this.reconfigureThrottler.queue(() => this.doReconfigure());
 	}
 
 	private async doReconfigure(): Promise<void> {
 		if (this._disabledPermanently) {
+			consoleObservableLogger.debug('>>> Entering doReconfigure()');
+			consoleObservableLogger.debug('<<< Exiting doReconfigure()');
 			return;
 		}
 
 		const updateMode = this.configurationService.getValue<'none' | 'manual' | 'start' | 'default'>('update.mode');
+		consoleObservableLogger.debug(`doReconfigure(): updateMode → ${updateMode}`);
 		const updateModeInspection = this.configurationService.inspect<'none' | 'manual' | 'start' | 'default'>('update.mode');
+		consoleObservableLogger.debug(`doReconfigure(): updateModeInspection → ${updateModeInspection}`);
 		const policyDisablesUpdates = updateModeInspection.policyValue !== undefined && !this.getProductQuality(updateModeInspection.policyValue);
+		consoleObservableLogger.debug(`doReconfigure(): policyDisablesUpdates → ${policyDisablesUpdates}`);
 		const quality = this.getProductQuality(updateMode);
+		consoleObservableLogger.debug(`doReconfigure(): quality → ${quality}`);
 
 		if (!quality) {
 			const reason = policyDisablesUpdates ? DisablementReason.Policy : DisablementReason.ManuallyDisabled;
@@ -241,6 +262,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 		this.quality = quality;
 
+		consoleObservableLogger.debug(`doReconfigure(): this.quality → ${this.quality}`);
 		// Move to Idle so one-time platform init (which may resume a pending update) can act; it requires Idle.
 		if (this._state.type === StateType.Disabled || this._state.type === StateType.Uninitialized) {
 			this.setState(State.Idle(this.getUpdateType()));
@@ -250,6 +272,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 		if (!this._postInitialized) {
 			this._postInitialized = true;
 			await this.postInitialize();
+			consoleObservableLogger.debug(`doReconfigure(): this._postInitialized → ${this._postInitialized}`);
 		}
 
 		this.scheduleAccordingToMode(updateMode);
@@ -264,6 +287,9 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 		// Show a transient Cancelling state only when there is in-flight or pending work to tear down.
 		if (isCancellableState(this._state.type)) {
+			consoleObservableLogger.debug(`>>> Entering disable(reason=${reason})`);
+			consoleObservableLogger.error(`Exception in disable(reason=${reason}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting disable(reason=${reason})`);
 			this.setState(State.Cancelling);
 		}
 
@@ -275,6 +301,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 		this.quality = undefined;
 
+		consoleObservableLogger.debug(`disable(reason=${reason}): this.quality → ${this.quality}`);
 		if (reason === DisablementReason.Policy) {
 			this.logService.info('update#disable - updates are disabled by policy');
 		} else {
@@ -286,16 +313,20 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 	/** Disables updates for a non-reversible reason; subsequent `update.mode` changes are ignored. */
 	private setDisabledPermanently(reason: DisablementReason): void {
+		consoleObservableLogger.debug(`>>> Entering setDisabledPermanently(reason=${reason})`);
 		this._disabledPermanently = true;
 		this.scheduler.clear();
 		this.setState(State.Disabled(reason));
+		consoleObservableLogger.debug(`setDisabledPermanently(reason=${reason}): this._disabledPermanently → ${this._disabledPermanently}`);
 	}
 
 	private scheduleAccordingToMode(updateMode: 'none' | 'manual' | 'start' | 'default'): void {
 		this.scheduler.clear();
 
 		if (updateMode === 'manual') {
+			consoleObservableLogger.debug(`>>> Entering scheduleAccordingToMode(updateMode=${updateMode})`);
 			this.logService.info('update#ctor - manual checks only; automatic updates are disabled by user preference');
+			consoleObservableLogger.debug(`<<< Exiting scheduleAccordingToMode(updateMode=${updateMode})`);
 			return;
 		}
 
@@ -321,10 +352,13 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 		let from: ILastKnownVersion | undefined;
 		const raw = this.applicationStorageMainService.get(LAST_KNOWN_VERSION_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`trackVersionChange(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering trackVersionChange()'); const _start = Date.now();
 		if (typeof raw === 'string') {
 			try {
 				from = JSON.parse(raw);
 			} catch (error) {
+				consoleObservableLogger.error('Exception in trackVersionChange():', (error as Error).message, error);
 				// ignore
 			}
 		}
@@ -342,6 +376,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 		this.applicationStorageMainService.store(LAST_KNOWN_VERSION_STORAGE_KEY, JSON.stringify(to), StorageScope.APPLICATION, StorageTarget.MACHINE);
 
 		if (!from) {
+			consoleObservableLogger.info(`trackVersionChange(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
@@ -376,9 +411,12 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 			timeToUpdateMs: to.timestamp - from.timestamp,
 			updateMode: this.configurationService.getValue<string>('update.mode'),
 		});
+		consoleObservableLogger.debug('<<< Exiting trackVersionChange()');
 	}
 
 	private getProductQuality(updateMode: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProductQuality(updateMode=${updateMode})`);
+		consoleObservableLogger.debug(`<<< Exiting getProductQuality(updateMode=${updateMode})`);
 		return updateMode === 'none' ? undefined : this.productService.quality;
 	}
 
@@ -389,9 +427,12 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 		promise
 			.then(() => this.checkForUpdates(false))
 			.then(() => {
+				consoleObservableLogger.debug(`>>> Entering scheduleCheckForUpdates(delay=${delay},repeat=${repeat})`);
 				if (repeat) {
 					// Check again after 1 hour
 					this.scheduleCheckForUpdates(60 * 60 * 1000, true);
+				consoleObservableLogger.error(`Exception in scheduleCheckForUpdates(delay=${delay},repeat=${repeat}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting scheduleCheckForUpdates(delay=${delay},repeat=${repeat})`);
 				}
 			})
 			.catch(err => {
@@ -405,6 +446,8 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 		this.logService.trace('update#checkForUpdates, state = ', this.state.type);
 
 		if (this.state.type !== StateType.Idle) {
+			consoleObservableLogger.debug(`>>> Entering checkForUpdates(explicit=${explicit})`);
+			consoleObservableLogger.debug(`<<< Exiting checkForUpdates(explicit=${explicit})`);
 			return;
 		}
 
@@ -415,6 +458,8 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 		this.logService.trace('update#downloadUpdate, state = ', this.state.type);
 
 		if (this.state.type !== StateType.AvailableForDownload) {
+			consoleObservableLogger.debug(`>>> Entering downloadUpdate(explicit=${explicit})`);
+			consoleObservableLogger.debug(`<<< Exiting downloadUpdate(explicit=${explicit})`);
 			return;
 		}
 
@@ -427,13 +472,17 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	}
 
 	protected async doDownloadUpdate(state: AvailableForDownload): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doDownloadUpdate(state=${state})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting doDownloadUpdate(state=${state})`);
 	}
 
 	async applyUpdate(): Promise<void> {
 		this.logService.trace('update#applyUpdate, state = ', this.state.type);
 
 		if (this.state.type !== StateType.Downloaded) {
+			consoleObservableLogger.debug('>>> Entering applyUpdate()');
+			consoleObservableLogger.debug('<<< Exiting applyUpdate()');
 			return;
 		}
 
@@ -441,19 +490,25 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	}
 
 	protected async doApplyUpdate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering doApplyUpdate()');
 		// noop
+		consoleObservableLogger.debug('<<< Exiting doApplyUpdate()');
 	}
 
 	async quitAndInstall(): Promise<void> {
 		this.logService.trace('update#quitAndInstall, state = ', this.state.type);
 
 		if (this.state.type !== StateType.Ready) {
+			consoleObservableLogger.debug('>>> Entering quitAndInstall()');
+			consoleObservableLogger.debug('<<< Exiting quitAndInstall()');
 			return undefined;
 		}
 
 		if (this.supportsUpdateOverwrite && !this._hasCheckedForOverwriteOnQuit) {
 			this._hasCheckedForOverwriteOnQuit = true;
 			const didOverwrite = await this.checkForOverwriteUpdates(true);
+			consoleObservableLogger.debug(`quitAndInstall(): this._hasCheckedForOverwriteOnQuit → ${this._hasCheckedForOverwriteOnQuit}`);
+			consoleObservableLogger.debug(`quitAndInstall(): didOverwrite → ${didOverwrite}`);
 
 			if (didOverwrite) {
 				this.logService.info('update#quitAndInstall(): overwrite update detected, postponing quitAndInstall');
@@ -484,6 +539,9 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 	private async checkForOverwriteUpdates(explicit: boolean = false): Promise<boolean> {
 		if (this._state.type !== StateType.Ready) {
+			consoleObservableLogger.debug(`>>> Entering checkForOverwriteUpdates(explicit=${explicit})`);
+			consoleObservableLogger.error(`Exception in checkForOverwriteUpdates(explicit=${explicit}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting checkForOverwriteUpdates(explicit=${explicit})`);
 			return false;
 		}
 
@@ -497,7 +555,9 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 		try {
 			const cts = new CancellationTokenSource();
+			consoleObservableLogger.debug(`checkForOverwriteUpdates(explicit=${explicit}): cts → ${cts}`);
 			const timeoutPromise = timeout(2000).then(() => { cts.cancel(); return undefined; });
+			consoleObservableLogger.debug(`checkForOverwriteUpdates(explicit=${explicit}): timeoutPromise → ${timeoutPromise}`);
 			isLatest = await Promise.race([this.isLatestVersion(pendingUpdateCommit, cts.token), timeoutPromise]);
 			cts.dispose();
 		} catch (error) {
@@ -519,6 +579,7 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 
 			this._overwrite = true;
 			this.setState(State.Overwriting(this._state.update, explicit));
+			consoleObservableLogger.debug(`checkForOverwriteUpdates(explicit=${explicit}): this._overwrite → ${this._overwrite}`);
 			this.doCheckForUpdates(explicit, pendingUpdateCommit);
 			return true;
 		}
@@ -561,36 +622,50 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	}
 
 	async _applySpecificUpdate(packagePath: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _applySpecificUpdate(packagePath=${packagePath})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting _applySpecificUpdate(packagePath=${packagePath})`);
 	}
 
 	async setInternalOrg(internalOrg: string | undefined): Promise<void> {
 		if (this._internalOrg === internalOrg) {
+			consoleObservableLogger.debug(`>>> Entering setInternalOrg(internalOrg=${internalOrg})`);
 			return;
 		}
 
 		this.logService.info('update#setInternalOrg', internalOrg);
 		this._internalOrg = internalOrg;
+		consoleObservableLogger.debug(`setInternalOrg(internalOrg=${internalOrg}): this._internalOrg → ${this._internalOrg}`);
 	}
 
 	protected getInternalOrg(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getInternalOrg()');
+		consoleObservableLogger.debug('<<< Exiting getInternalOrg()');
 		return this._internalOrg;
 	}
 
 	protected getUpdateType(): UpdateType {
+		consoleObservableLogger.debug('>>> Entering getUpdateType()');
+		consoleObservableLogger.debug('<<< Exiting getUpdateType()');
 		return UpdateType.Archive;
 	}
 
 	protected doQuitAndInstall(): void {
+		consoleObservableLogger.debug('>>> Entering doQuitAndInstall()');
 		// noop
+		consoleObservableLogger.debug('<<< Exiting doQuitAndInstall()');
 	}
 
 	protected async postInitialize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering postInitialize()');
 		// noop
+		consoleObservableLogger.debug('<<< Exiting postInitialize()');
 	}
 
 	protected async cancelPendingUpdate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering cancelPendingUpdate()');
 		// noop
+		consoleObservableLogger.debug('<<< Exiting cancelPendingUpdate()');
 	}
 
 	/**
@@ -598,7 +673,9 @@ export abstract class AbstractUpdateService extends Disposable implements IUpdat
 	 * pending update; platform services override this to also abort in-flight checks/downloads.
 	 */
 	protected async cancelUpdate(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering cancelUpdate()');
 		await this.cancelPendingUpdate();
+		consoleObservableLogger.debug('<<< Exiting cancelUpdate()');
 	}
 
 	protected abstract buildUpdateFeedUrl(quality: string, commit: string, options?: IUpdateURLOptions): string | undefined;

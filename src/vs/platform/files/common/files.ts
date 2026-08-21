@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -393,6 +394,8 @@ export interface IFileWriteOptions extends IFileOverwriteOptions, IFileUnlockOpt
 export type IFileOpenOptions = IFileOpenForReadOptions | IFileOpenForWriteOptions;
 
 export function isFileOpenForWriteOptions(options: IFileOpenOptions): options is IFileOpenForWriteOptions {
+	consoleObservableLogger.debug(`>>> Entering isFileOpenForWriteOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting isFileOpenForWriteOptions(options=${options})`);
 	return options.create === true;
 }
 
@@ -590,8 +593,10 @@ export interface IFileSystemWatcher extends IDisposable {
 }
 
 export function isFileSystemWatcher(thing: unknown): thing is IFileSystemWatcher {
+	consoleObservableLogger.debug(`>>> Entering isFileSystemWatcher(thing=${thing})`);
 	const candidate = thing as IFileSystemWatcher | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isFileSystemWatcher(thing=${thing})`);
 	return !!candidate && typeof candidate.onDidChange === 'function';
 }
 
@@ -711,10 +716,14 @@ export interface IFileSystemProviderWithFileReadWriteCapability extends IFileSys
 }
 
 export function hasReadWriteCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileReadWriteCapability {
+	consoleObservableLogger.debug(`>>> Entering hasReadWriteCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasReadWriteCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileReadWrite);
 }
 
 export function hasFileAppendCapability(provider: IFileSystemProvider): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasFileAppendCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileAppendCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileAppend);
 }
 
@@ -723,6 +732,8 @@ export interface IFileSystemProviderWithFileFolderCopyCapability extends IFileSy
 }
 
 export function hasFileFolderCopyCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileFolderCopyCapability {
+	consoleObservableLogger.debug(`>>> Entering hasFileFolderCopyCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileFolderCopyCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileFolderCopy);
 }
 
@@ -731,6 +742,8 @@ export interface IFileSystemProviderWithFileCloneCapability extends IFileSystemP
 }
 
 export function hasFileCloneCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileCloneCapability {
+	consoleObservableLogger.debug(`>>> Entering hasFileCloneCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileCloneCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileClone);
 }
 
@@ -739,6 +752,8 @@ export interface IFileSystemProviderWithFileRealpathCapability extends IFileSyst
 }
 
 export function hasFileRealpathCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileRealpathCapability {
+	consoleObservableLogger.debug(`>>> Entering hasFileRealpathCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileRealpathCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileRealpath);
 }
 
@@ -750,6 +765,8 @@ export interface IFileSystemProviderWithOpenReadWriteCloseCapability extends IFi
 }
 
 export function hasOpenReadWriteCloseCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithOpenReadWriteCloseCapability {
+	consoleObservableLogger.debug(`>>> Entering hasOpenReadWriteCloseCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasOpenReadWriteCloseCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileOpenReadWriteClose);
 }
 
@@ -758,6 +775,8 @@ export interface IFileSystemProviderWithFileReadStreamCapability extends IFileSy
 }
 
 export function hasFileReadStreamCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileReadStreamCapability {
+	consoleObservableLogger.debug(`>>> Entering hasFileReadStreamCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileReadStreamCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileReadStream);
 }
 
@@ -768,6 +787,8 @@ export interface IFileSystemProviderWithFileAtomicReadCapability extends IFileSy
 
 export function hasFileAtomicReadCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileAtomicReadCapability {
 	if (!hasReadWriteCapability(provider)) {
+		consoleObservableLogger.debug(`>>> Entering hasFileAtomicReadCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileAtomicReadCapability(provider=${provider})`);
 		return false; // we require the `FileReadWrite` capability too
 	}
 
@@ -781,6 +802,8 @@ export interface IFileSystemProviderWithFileAtomicWriteCapability extends IFileS
 
 export function hasFileAtomicWriteCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileAtomicWriteCapability {
 	if (!hasReadWriteCapability(provider)) {
+		consoleObservableLogger.debug(`>>> Entering hasFileAtomicWriteCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileAtomicWriteCapability(provider=${provider})`);
 		return false; // we require the `FileReadWrite` capability too
 	}
 
@@ -793,6 +816,8 @@ export interface IFileSystemProviderWithFileAtomicDeleteCapability extends IFile
 }
 
 export function hasFileAtomicDeleteCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithFileAtomicDeleteCapability {
+	consoleObservableLogger.debug(`>>> Entering hasFileAtomicDeleteCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasFileAtomicDeleteCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.FileAtomicDelete);
 }
 
@@ -807,6 +832,8 @@ export interface IFileSystemProviderWithReadonlyCapability extends IFileSystemPr
 }
 
 export function hasReadonlyCapability(provider: IFileSystemProvider): provider is IFileSystemProviderWithReadonlyCapability {
+	consoleObservableLogger.debug(`>>> Entering hasReadonlyCapability(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting hasReadonlyCapability(provider=${provider})`);
 	return !!(provider.capabilities & FileSystemProviderCapabilities.Readonly);
 }
 
@@ -831,23 +858,32 @@ export interface IFileSystemProviderError extends Error {
 export class FileSystemProviderError extends Error implements IFileSystemProviderError {
 
 	static create(error: Error | string, code: FileSystemProviderErrorCode): FileSystemProviderError {
+		consoleObservableLogger.debug(`>>> Entering create(error=${error},code=${code})`);
 		const providerError = new FileSystemProviderError(error.toString(), code);
+		consoleObservableLogger.debug(`create(error=${error},code=${code}): providerError → ${providerError}`);
 		markAsFileSystemProviderError(providerError, code);
 
+		consoleObservableLogger.debug(`<<< Exiting create(error=${error},code=${code})`);
 		return providerError;
 	}
 
 	private constructor(message: string, readonly code: FileSystemProviderErrorCode) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},code=${code})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},code=${code})`);
 	}
 }
 
 export function createFileSystemProviderError(error: Error | string, code: FileSystemProviderErrorCode): FileSystemProviderError {
+	consoleObservableLogger.debug(`>>> Entering createFileSystemProviderError(error=${error},code=${code})`);
+	consoleObservableLogger.debug(`<<< Exiting createFileSystemProviderError(error=${error},code=${code})`);
 	return FileSystemProviderError.create(error, code);
 }
 
 export function ensureFileSystemProviderError(error?: Error): Error {
 	if (!error) {
+		consoleObservableLogger.debug(`>>> Entering ensureFileSystemProviderError(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting ensureFileSystemProviderError(error=${error})`);
 		return createFileSystemProviderError(localize('unknownError', "Unknown Error"), FileSystemProviderErrorCode.Unknown); // https://github.com/microsoft/vscode/issues/72798
 	}
 
@@ -855,8 +891,10 @@ export function ensureFileSystemProviderError(error?: Error): Error {
 }
 
 export function markAsFileSystemProviderError(error: Error, code: FileSystemProviderErrorCode): Error {
+	consoleObservableLogger.debug(`>>> Entering markAsFileSystemProviderError(error=${error},code=${code})`);
 	error.name = code ? `${code} (FileSystemError)` : `FileSystemError`;
 
+	consoleObservableLogger.debug(`<<< Exiting markAsFileSystemProviderError(error=${error},code=${code})`);
 	return error;
 }
 
@@ -864,6 +902,8 @@ export function toFileSystemProviderErrorCode(error: Error | undefined | null): 
 
 	// Guard against abuse
 	if (!error) {
+		consoleObservableLogger.debug(`>>> Entering toFileSystemProviderErrorCode(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting toFileSystemProviderErrorCode(error=${error})`);
 		return FileSystemProviderErrorCode.Unknown;
 	}
 
@@ -875,6 +915,7 @@ export function toFileSystemProviderErrorCode(error: Error | undefined | null): 
 	// Any other error, check for name match by assuming that the error
 	// went through the markAsFileSystemProviderError() method
 	const match = /^(.+) \(FileSystemError\)$/.exec(error.name);
+	consoleObservableLogger.debug(`toFileSystemProviderErrorCode(error=${error}): match → ${match}`);
 	if (!match) {
 		return FileSystemProviderErrorCode.Unknown;
 	}
@@ -897,6 +938,8 @@ export function toFileOperationResult(error: Error): FileOperationResult {
 
 	// FileSystemProviderError comes with the result already
 	if (error instanceof FileOperationError) {
+		consoleObservableLogger.debug(`>>> Entering toFileOperationResult(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting toFileOperationResult(error=${error})`);
 		return error.fileOperationResult;
 	}
 
@@ -967,6 +1010,8 @@ export class FileOperationEvent implements IFileOperationEvent {
 	isOperation(operation: FileOperation.DELETE | FileOperation.WRITE): boolean;
 	isOperation(operation: FileOperation.CREATE | FileOperation.MOVE | FileOperation.COPY): this is IFileOperationEventWithMetadata;
 	isOperation(operation: FileOperation): boolean {
+		consoleObservableLogger.debug(`>>> Entering isOperation(operation=${operation})`);
+		consoleObservableLogger.debug(`<<< Exiting isOperation(operation=${operation})`);
 		return this.operation === operation;
 	}
 }
@@ -1011,6 +1056,7 @@ export class FileChangesEvent {
 	private readonly correlationId: number | undefined | typeof FileChangesEvent.MIXED_CORRELATION = undefined;
 
 	constructor(changes: readonly IFileChange[], private readonly ignorePathCasing: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(changes=${changes},ignorePathCasing=${ignorePathCasing})`);
 		for (const change of changes) {
 
 			// Split by type
@@ -1032,11 +1078,13 @@ export class FileChangesEvent {
 					if (this.correlationId === undefined) {
 						this.correlationId = change.cId; 							// correlation not yet set, just take it
 					} else if (this.correlationId !== change.cId) {
+						consoleObservableLogger.debug(`constructor(changes=${changes},ignorePathCasing=${ignorePathCasing}): this.correlationId → ${this.correlationId}`);
 						this.correlationId = FileChangesEvent.MIXED_CORRELATION;	// correlation mismatch, we have mixed correlation
 					}
 				} else {
 					if (this.correlationId !== undefined) {
 						this.correlationId = FileChangesEvent.MIXED_CORRELATION;	// correlation mismatch, we have mixed correlation
+						consoleObservableLogger.debug(`<<< Exiting constructor(changes=${changes},ignorePathCasing=${ignorePathCasing})`);
 					}
 				}
 			}
@@ -1071,6 +1119,8 @@ export class FileChangesEvent {
 	 * also when the parent of the resource got deleted.
 	 */
 	contains(resource: URI, ...types: FileChangeType[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(resource=${resource},types=${types})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(resource=${resource},types=${types})`);
 		return this.doContains(resource, { includeChildren: false }, ...types);
 	}
 
@@ -1079,11 +1129,15 @@ export class FileChangesEvent {
 	 * resource, or contain a child of this resource.
 	 */
 	affects(resource: URI, ...types: FileChangeType[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering affects(resource=${resource},types=${types})`);
+		consoleObservableLogger.debug(`<<< Exiting affects(resource=${resource},types=${types})`);
 		return this.doContains(resource, { includeChildren: true }, ...types);
 	}
 
 	private doContains(resource: URI, options: { includeChildren: boolean }, ...types: FileChangeType[]): boolean {
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering doContains(resource=${resource},options=${options},types=${types})`);
+			consoleObservableLogger.debug(`<<< Exiting doContains(resource=${resource},options=${options},types=${types})`);
 			return false;
 		}
 
@@ -1129,6 +1183,8 @@ export class FileChangesEvent {
 	 * Returns if this event contains added files.
 	 */
 	gotAdded(): boolean {
+		consoleObservableLogger.debug('>>> Entering gotAdded()');
+		consoleObservableLogger.debug('<<< Exiting gotAdded()');
 		return this.rawAdded.length > 0;
 	}
 
@@ -1136,6 +1192,8 @@ export class FileChangesEvent {
 	 * Returns if this event contains deleted files.
 	 */
 	gotDeleted(): boolean {
+		consoleObservableLogger.debug('>>> Entering gotDeleted()');
+		consoleObservableLogger.debug('<<< Exiting gotDeleted()');
 		return this.rawDeleted.length > 0;
 	}
 
@@ -1143,6 +1201,8 @@ export class FileChangesEvent {
 	 * Returns if this event contains updated files.
 	 */
 	gotUpdated(): boolean {
+		consoleObservableLogger.debug('>>> Entering gotUpdated()');
+		consoleObservableLogger.debug('<<< Exiting gotUpdated()');
 		return this.rawUpdated.length > 0;
 	}
 
@@ -1156,6 +1216,8 @@ export class FileChangesEvent {
 	 * only to the requestor and not emit them to all listeners.
 	 */
 	correlates(correlationId: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering correlates(correlationId=${correlationId})`);
+		consoleObservableLogger.debug(`<<< Exiting correlates(correlationId=${correlationId})`);
 		return this.correlationId === correlationId;
 	}
 
@@ -1169,6 +1231,7 @@ export class FileChangesEvent {
 	 * only to the requestor and not emit them to all listeners.
 	 */
 	hasCorrelation(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasCorrelation()');
 		return typeof this.correlationId === 'number';
 	}
 
@@ -1199,6 +1262,8 @@ export class FileChangesEvent {
 
 export function isParent(path: string, candidate: string, ignoreCase?: boolean): boolean {
 	if (!path || !candidate || path === candidate) {
+		consoleObservableLogger.debug(`>>> Entering isParent(path=${path},candidate=${candidate},ignoreCase=${ignoreCase})`);
+		consoleObservableLogger.debug(`<<< Exiting isParent(path=${path},candidate=${candidate},ignoreCase=${ignoreCase})`);
 		return false;
 	}
 
@@ -1457,6 +1522,7 @@ export class FileOperationError extends Error {
 		readonly options?: IReadFileOptions | IWriteFileOptions | ICreateFileOptions
 	) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},fileOperationResult=${fileOperationResult},options=${options})`);
 	}
 }
 
@@ -1468,6 +1534,8 @@ export class TooLargeFileOperationError extends FileOperationError {
 		options?: IReadFileOptions
 	) {
 		super(message, fileOperationResult, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},fileOperationResult=${fileOperationResult},size=${size},options=${options})`);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},stat=${stat},options=${options})`);
 	}
 }
 
@@ -1568,7 +1636,9 @@ export const ETAG_DISABLED = '';
 export function etag(stat: { mtime: number; size: number }): string;
 export function etag(stat: { mtime: number | undefined; size: number | undefined }): string | undefined;
 export function etag(stat: { mtime: number | undefined; size: number | undefined }): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering etag(stat=${stat})`);
 	if (typeof stat.size !== 'number' || typeof stat.mtime !== 'number') {
+	consoleObservableLogger.debug(`<<< Exiting etag(stat=${stat})`);
 		return undefined;
 	}
 
@@ -1577,6 +1647,8 @@ export function etag(stat: { mtime: number | undefined; size: number | undefined
 
 export async function whenProviderRegistered(file: URI, fileService: IFileService): Promise<void> {
 	if (fileService.hasProvider(URI.from({ scheme: file.scheme }))) {
+		consoleObservableLogger.debug(`>>> Entering whenProviderRegistered(file=${file},fileService=${fileService})`);
+		consoleObservableLogger.debug(`<<< Exiting whenProviderRegistered(file=${file},fileService=${fileService})`);
 		return;
 	}
 
@@ -1602,6 +1674,8 @@ export class ByteSize {
 
 	static formatSize(size: number): string {
 		if (!isNumber(size)) {
+			consoleObservableLogger.debug(`>>> Entering formatSize(size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting formatSize(size=${size})`);
 			size = 0;
 		}
 
@@ -1631,10 +1705,14 @@ export function getLargeFileConfirmationLimit(remoteAuthority?: string): number;
 export function getLargeFileConfirmationLimit(uri?: URI): number;
 export function getLargeFileConfirmationLimit(arg?: string | URI): number {
 	const isRemote = typeof arg === 'string' || arg?.scheme === Schemas.vscodeRemote;
+	consoleObservableLogger.debug(`getLargeFileConfirmationLimit(arg=${arg}): isRemote → ${isRemote}`);
 	const isLocal = typeof arg !== 'string' && arg?.scheme === Schemas.file;
+	consoleObservableLogger.debug(`getLargeFileConfirmationLimit(arg=${arg}): isLocal → ${isLocal}`);
 
 	if (isLocal) {
+		consoleObservableLogger.debug(`>>> Entering getLargeFileConfirmationLimit(arg=${arg})`);
 		// Local almost has no limit in file size
+		consoleObservableLogger.debug(`<<< Exiting getLargeFileConfirmationLimit(arg=${arg})`);
 		return 1024 * ByteSize.MB;
 	}
 

@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { DocumentSelector } from '../configuration/documentSelector';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 
 class SmartSelection implements vscode.SelectionRangeProvider {
@@ -33,12 +34,15 @@ class SmartSelection implements vscode.SelectionRangeProvider {
 		if (response.type !== 'response' || !response.body) {
 			return undefined;
 		}
+		logger.debug(`provideSelectionRanges(document=${document},positions=${positions},token=<redacted>): response → ${response}`);
 		return response.body.map(SmartSelection.convertSelectionRange);
 	}
 
 	private static convertSelectionRange(
 		selectionRange: Proto.SelectionRange
 	): vscode.SelectionRange {
+		logger.debug(`>>> Entering convertSelectionRange(selectionRange=${selectionRange})`);
+		logger.debug(`<<< Exiting convertSelectionRange(selectionRange=${selectionRange})`);
 		return new vscode.SelectionRange(
 			typeConverters.Range.fromTextSpan(selectionRange.textSpan),
 			selectionRange.parent ? SmartSelection.convertSelectionRange(selectionRange.parent) : undefined,

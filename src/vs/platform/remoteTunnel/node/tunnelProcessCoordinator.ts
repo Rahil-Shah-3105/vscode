@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,6 +99,8 @@ export interface ITunnelProcessCoordinator {
 /** Resolves the process mode from the two independent tunnel intents. */
 export function resolveTunnelProcessMode(agentHostSharing: boolean, remoteAccess: TunnelMode): TunnelProcessMode {
 	if (remoteAccess.active) {
+		consoleObservableLogger.debug(`>>> Entering resolveTunnelProcessMode(agentHostSharing=${agentHostSharing},remoteAccess=${remoteAccess})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveTunnelProcessMode(agentHostSharing=${agentHostSharing},remoteAccess=${remoteAccess})`);
 		return remoteAccess.asService ? 'service' : 'remoteAccess';
 	}
 	return agentHostSharing ? 'agentHost' : 'none';
@@ -155,6 +158,8 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	}
 
 	getStatus(): ITunnelProcessStatus {
+		consoleObservableLogger.debug('>>> Entering getStatus()');
+		consoleObservableLogger.debug('<<< Exiting getStatus()');
 		return this._status;
 	}
 
@@ -165,30 +170,41 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	 * name against a previously used one.
 	 */
 	getIntendedTunnelName(): string {
+		consoleObservableLogger.debug('>>> Entering getIntendedTunnelName()');
+		consoleObservableLogger.debug('<<< Exiting getIntendedTunnelName()');
 		return this._getTunnelName();
 	}
 
 	setRemoteAccess(mode: TunnelMode, logLevel: LogLevel): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setRemoteAccess(mode=${mode},logLevel=${logLevel})`);
 		const wasService = this._remoteAccess.mode.active && this._remoteAccess.mode.asService;
+		consoleObservableLogger.debug(`setRemoteAccess(mode=${mode},logLevel=${logLevel}): wasService → ${wasService}`);
 		this._remoteAccess = { mode, logLevel };
+		consoleObservableLogger.debug(`setRemoteAccess(mode=${mode},logLevel=${logLevel}): this._remoteAccess → ${this._remoteAccess}`);
 		return this._schedule(wasService && (!mode.active || !mode.asService));
 	}
 
 	setAgentHostSharing(request: IAgentHostSharingRequest | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setAgentHostSharing(request=${request})`);
 		this._agentHostSharing = request;
+		consoleObservableLogger.debug(`setAgentHostSharing(request=${request}): this._agentHostSharing → ${this._agentHostSharing}`);
 		return this._schedule(false);
 	}
 
 	restart(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering restart()');
+		consoleObservableLogger.debug('<<< Exiting restart()');
 		return this._schedule(false, true);
 	}
 
 	setRemoteAccessStatus(status: TunnelStatus): void {
 		if (this._status.mode !== 'remoteAccess' && this._status.mode !== 'service') {
+			consoleObservableLogger.debug(`>>> Entering setRemoteAccessStatus(status=${status})`);
 			return;
 		}
 		const connectionState = status.type === 'connected' ? 'connected' : status.type === 'connecting' ? 'connecting' : 'disconnected';
 		this._setStatus({ ...this._status, connectionState });
+		consoleObservableLogger.debug(`setRemoteAccessStatus(status=${status}): connectionState → ${connectionState}`);
 	}
 
 	private _schedule(uninstallService: boolean, forceRestart = false): Promise<void> {
@@ -198,12 +214,15 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 		// process this method already stopped, so a no-op update would
 		// otherwise tear down a perfectly healthy tunnel.
 		if (!forceRestart && !this._uninstallServicePending && this._isTargetSatisfied()) {
+			consoleObservableLogger.debug(`>>> Entering _schedule(uninstallService=${uninstallService},forceRestart=${forceRestart})`);
+			consoleObservableLogger.error(`Exception in _schedule(uninstallService=${uninstallService},forceRestart=${forceRestart}): (no error binding)`);
 			return Promise.resolve();
 		}
 
 		const generation = ++this._generation;
 		void this._currentProcess?.stop();
 		const operation = this._queue.then(() => this._reconcile(generation));
+		consoleObservableLogger.debug(`_schedule(uninstallService=${uninstallService},forceRestart=${forceRestart}): operation → ${operation}`);
 		this._queue = operation.catch(() => { });
 		return operation;
 	}
@@ -216,6 +235,8 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	 */
 	private _isTargetSatisfied(): boolean {
 		const target = this._getTarget();
+		consoleObservableLogger.debug(`_isTargetSatisfied(): target → ${target}`);
+		consoleObservableLogger.debug('>>> Entering _isTargetSatisfied()');
 		if (target.mode === 'none') {
 			return this._status.mode === 'none';
 		}
@@ -228,6 +249,7 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 		}
 		const launched = this._launched;
 		const wanted = this._describeLaunch(target);
+		consoleObservableLogger.debug('<<< Exiting _isTargetSatisfied()');
 		return !!launched
 			&& launched.mode === wanted.mode
 			&& launched.tunnelName === wanted.tunnelName
@@ -239,6 +261,8 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 
 	/** Everything that changes what a launched tunnel process actually does. */
 	private _describeLaunch(target: ITunnelTarget): ILaunchDescription {
+		consoleObservableLogger.debug(`>>> Entering _describeLaunch(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _describeLaunch(target=${target})`);
 		return {
 			mode: target.mode,
 			tunnelName: this._getTunnelName(),
@@ -252,21 +276,26 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	private async _reconcile(generation: number): Promise<void> {
 		await this._stopCurrentProcess();
 		if (generation !== this._generation) {
+			consoleObservableLogger.debug(`>>> Entering _reconcile(generation=${generation})`);
 			return;
 		}
 
 		if (this._uninstallServicePending) {
 			const exitCode = await this._runTransient('serviceUninstall', ['tunnel', 'service', 'uninstall'], 'none', generation);
+			consoleObservableLogger.debug(`_reconcile(generation=${generation}): exitCode → ${exitCode}`);
 			if (exitCode === 0) {
 				this._uninstallServicePending = false;
 			}
 			if (generation !== this._generation) {
+				consoleObservableLogger.debug(`_reconcile(generation=${generation}): this._uninstallServicePending → ${this._uninstallServicePending}`);
 				return;
 			}
 		}
 
 		const target = this._getTarget();
+		consoleObservableLogger.debug(`_reconcile(generation=${generation}): target → ${target}`);
 		const tunnelName = target.mode === 'none' ? undefined : this._getTunnelName();
+		consoleObservableLogger.debug(`_reconcile(generation=${generation}): tunnelName → ${tunnelName}`);
 
 		if (target.mode === 'none') {
 			await this._runTransient('kill', ['tunnel', 'kill'], 'none', generation);
@@ -281,10 +310,14 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 			? await this._isServiceInstalled(generation)
 			: false;
 		if (generation !== this._generation) {
+			consoleObservableLogger.debug(`_reconcile(generation=${generation}): isServiceInstalled → ${isServiceInstalled}`);
+			consoleObservableLogger.debug(`>>> Entering _isServiceInstalled(generation=${generation})`);
+			consoleObservableLogger.debug(`<<< Exiting _isServiceInstalled(generation=${generation})`);
 			return;
 		}
 		if (target.mode === 'service' && !isServiceInstalled) {
 			const serviceInstallFailed = await this._installService(target.logLevel, tunnelName!, generation) === false;
+			consoleObservableLogger.debug(`_reconcile(generation=${generation}): serviceInstallFailed → ${serviceInstallFailed}`);
 			if (generation !== this._generation) {
 				return;
 			}
@@ -311,6 +344,7 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 		}
 
 		const args = ['tunnel'];
+		consoleObservableLogger.debug(`_reconcile(generation=${generation}): args → ${args}`);
 		if (target.mode === 'agentHost') {
 			args.push('--agent-host-only', '--name', tunnelName!, '--user-data-dir', this.environmentService.userDataPath);
 			args.push('--delegate-to-editor', '--parent-process-id', String(process.pid));
@@ -332,6 +366,7 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	 */
 	private _getTarget(): ITunnelTarget {
 		if (this._remoteAccess.mode.active) {
+			consoleObservableLogger.debug('>>> Entering _getTarget()');
 			const session = this._remoteAccess.mode.session;
 			return {
 				mode: resolveTunnelProcessMode(!!this._agentHostSharing, this._remoteAccess.mode),
@@ -368,19 +403,26 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	}
 
 	private async _installService(logLevel: LogLevel, tunnelName: string, generation: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _installService(logLevel=${logLevel},tunnelName=${tunnelName},generation=${generation})`);
 		const args = ['tunnel', 'service', 'install', '--accept-server-license-terms', '--log', LogLevelToString(logLevel), '--user-data-dir', this.environmentService.userDataPath, '--name', tunnelName];
+		consoleObservableLogger.debug(`_installService(logLevel=${logLevel},tunnelName=${tunnelName},generation=${generation}): args → ${args}`);
+		consoleObservableLogger.debug(`<<< Exiting _installService(logLevel=${logLevel},tunnelName=${tunnelName},generation=${generation})`);
 		return (await this._runTransient('serviceInstall', args, 'service', generation)) === 0;
 	}
 
 	private _startTunnel(args: readonly string[], mode: TunnelProcessMode, generation: number): void {
 		const tunnelRun = this._tunnelCli.run('tunnel', args, (message, isError) => this._fireOutput(mode, message, isError, true, () => tunnelRun.result.cancel(), generation), { VSCODE_CLI_MACHINE_STATUS: '1' });
+		consoleObservableLogger.debug(`_startTunnel(args=${args},mode=${mode},generation=${generation}): tunnelRun → ${tunnelRun}`);
 		this._currentProcess = tunnelRun;
 		const onSettled = () => {
+			consoleObservableLogger.debug(`>>> Entering _startTunnel(args=${args},mode=${mode},generation=${generation})`);
 			if (this._currentProcess === tunnelRun) {
+				consoleObservableLogger.debug('>>> Entering onSettled()');
 				this._currentProcess = undefined;
 				this._launched = undefined;
 				if (generation === this._generation) {
 					this._setStatus({ ...this._status, connectionState: 'disconnected' });
+					consoleObservableLogger.debug('<<< Exiting onSettled()');
 				}
 			}
 		};
@@ -389,11 +431,15 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 
 	private async _runTransient(logLabel: string, args: readonly string[], mode: TunnelProcessMode, generation: number, env?: Record<string, string>, onOutput?: CodeTunnelCliOutput): Promise<number> {
 		const run = this._tunnelCli.run(logLabel, args, (message, isError) => {
+			consoleObservableLogger.debug(`>>> Entering _runTransient(logLabel=${logLabel},args=${args},mode=${mode},generation=${generation},env=${env},onOutput=${onOutput})`);
 			onOutput?.(message, isError);
+			consoleObservableLogger.error(`Exception in _runTransient(logLabel=${logLabel},args=${args},mode=${mode},generation=${generation},env=${env},onOutput=${onOutput}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _runTransient(logLabel=${logLabel},args=${args},mode=${mode},generation=${generation},env=${env},onOutput=${onOutput})`);
 			this._fireOutput(mode, message, isError, false, () => run.result.cancel());
 		}, env);
 		this._currentProcess = run;
 		try {
+			consoleObservableLogger.debug(`_runTransient(logLabel=${logLabel},args=${args},mode=${mode},generation=${generation},env=${env},onOutput=${onOutput}): this._currentProcess → ${this._currentProcess}`);
 			return await run.result;
 		} catch {
 			return 1;
@@ -407,12 +453,14 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	private async _stopCurrentProcess(): Promise<void> {
 		const run = this._currentProcess;
 		if (!run) {
+			consoleObservableLogger.debug('>>> Entering _stopCurrentProcess()');
 			return;
 		}
 		await run.stop();
 		if (this._currentProcess === run) {
 			this._currentProcess = undefined;
 			this._launched = undefined;
+			consoleObservableLogger.debug(`_stopCurrentProcess(): this._currentProcess → ${this._currentProcess}`);
 		}
 	}
 
@@ -420,6 +468,7 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 		this._onDidOutput.fire({ mode, message, isError });
 		if (!isError && isTunnelProcess && generation === this._generation) {
 			const status = parseTunnelMachineStatus(message);
+			consoleObservableLogger.debug(`_fireOutput(mode=${mode},message=${message},isError=${isError},isTunnelProcess=${isTunnelProcess},cancel=${cancel},generation=${generation}): status → ${status}`);
 			if (status) {
 				if (status.type === 'connected' && this._status.mode === mode) {
 					this._setStatus({ ...this._status, tunnelId: status.tunnelId, connectionState: 'connected' });
@@ -435,6 +484,7 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 			&& this._status.tunnelId === status.tunnelId
 			&& this._status.connectionState === status.connectionState
 			&& this._status.serviceInstallFailed === status.serviceInstallFailed) {
+			consoleObservableLogger.debug(`>>> Entering _setStatus(status=${status})`);
 			return;
 		}
 		this._status = status;
@@ -442,17 +492,24 @@ export class TunnelProcessCoordinator extends Disposable implements ITunnelProce
 	}
 
 	private _getTunnelName(): string {
+		consoleObservableLogger.debug('>>> Entering _getTunnelName()');
 		const configured = this.configurationService.getValue<string>(CONFIGURATION_KEY_HOST_NAME);
+		consoleObservableLogger.debug(`_getTunnelName(): configured → ${configured}`);
+		consoleObservableLogger.debug('<<< Exiting _getTunnelName()');
 		return (configured ? normalizeTunnelName(configured) : tunnelNameFromHostname(hostname())) || 'vscode';
 	}
 
 	private _preventSleep(): boolean {
+		consoleObservableLogger.debug('>>> Entering _preventSleep()');
+		consoleObservableLogger.debug('<<< Exiting _preventSleep()');
 		return !!this.configurationService.getValue<boolean>(CONFIGURATION_KEY_PREVENT_SLEEP);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._generation++;
 		void this._currentProcess?.stop();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

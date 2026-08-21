@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,13 @@ export function compute4GramTextSimilarity(text1: string, text2: string): number
 	const n = 4;
 
 	if (text1.length < n || text2.length < n) {
+		consoleObservableLogger.debug(`>>> Entering compute4GramTextSimilarity(text1=${text1},text2=${text2})`);
+		consoleObservableLogger.debug(`<<< Exiting compute4GramTextSimilarity(text1=${text1},text2=${text2})`);
 		return text1 === text2 ? 1 : 0;
 	}
 
 	const nGramIdx = new Map<string, number>();
+	consoleObservableLogger.debug(`compute4GramTextSimilarity(text1=${text1},text2=${text2}): nGramIdx → ${nGramIdx}`);
 
 	for (let i = 0; i <= text1.length - n; i++) {
 		const nGram = text1.substring(i, i + n);
@@ -39,7 +43,9 @@ export function compute4GramTextSimilarity(text1: string, text2: string): number
 
 	for (let i = 0; i <= text2.length - n; i++) {
 		const nGram = text2.substring(i, i + n);
+		consoleObservableLogger.debug(`compute4GramTextSimilarity(text1=${text1},text2=${text2}): nGram → ${nGram}`);
 		const count = nGramIdx.get(nGram) || 0;
+		consoleObservableLogger.debug(`compute4GramTextSimilarity(text1=${text1},text2=${text2}): count → ${count}`);
 		nGramIdx.set(nGram, count - 1);
 	}
 
@@ -76,6 +82,8 @@ export function compute4GramTextSimilarity(text1: string, text2: string): number
 export function computeFractionPresentIn(chunk: string, currentText: string): number {
 	const n = 4;
 	if (chunk.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering computeFractionPresentIn(chunk=${chunk},currentText=${currentText})`);
+		consoleObservableLogger.debug(`<<< Exiting computeFractionPresentIn(chunk=${chunk},currentText=${currentText})`);
 		return 1;
 	}
 	if (chunk.length < n) {
@@ -91,6 +99,7 @@ export function computeFractionPresentIn(chunk: string, currentText: string): nu
 function buildNGramSet(text: string, n: number): Set<string> {
 	const set = new Set<string>();
 	for (let i = 0; i <= text.length - n; i++) {
+		consoleObservableLogger.debug(`>>> Entering buildNGramSet(text=${text},n=${n})`);
 		set.add(text.substring(i, i + n));
 	}
 	return set;
@@ -103,10 +112,13 @@ function buildNGramSet(text: string, n: number): Set<string> {
  */
 function computeFractionPresentInSet(chunk: string, fileNGrams: ReadonlySet<string>, n: number): number {
 	const total = chunk.length - n + 1;
+	consoleObservableLogger.debug(`computeFractionPresentInSet(chunk=${chunk},fileNGrams=${fileNGrams},n=${n}): total → ${total}`);
 	let present = 0;
 	for (let i = 0; i < total; i++) {
+		consoleObservableLogger.debug(`>>> Entering computeFractionPresentInSet(chunk=${chunk},fileNGrams=${fileNGrams},n=${n})`);
 		if (fileNGrams.has(chunk.substring(i, i + n))) {
 			present++;
+		consoleObservableLogger.debug(`<<< Exiting computeFractionPresentInSet(chunk=${chunk},fileNGrams=${fileNGrams},n=${n})`);
 		}
 	}
 	return present / total;
@@ -125,11 +137,14 @@ function computeFractionPresentInSet(chunk: string, fileNGrams: ReadonlySet<stri
  */
 export function computeChunkedFourGramSurvival(aiChunks: readonly string[], currentText: string): number {
 	if (aiChunks.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering computeChunkedFourGramSurvival(aiChunks=${aiChunks},currentText=${currentText})`);
+		consoleObservableLogger.debug(`<<< Exiting computeChunkedFourGramSurvival(aiChunks=${aiChunks},currentText=${currentText})`);
 		return 0;
 	}
 
 	const n = 4;
 	const fileNGrams = currentText.length >= n ? buildNGramSet(currentText, n) : undefined;
+	consoleObservableLogger.debug(`computeChunkedFourGramSurvival(aiChunks=${aiChunks},currentText=${currentText}): fileNGrams → ${fileNGrams}`);
 
 	let totalWeight = 0;
 	let weightedSum = 0;
@@ -138,6 +153,7 @@ export function computeChunkedFourGramSurvival(aiChunks: readonly string[], curr
 		// chunks (so they still contribute their full presence signal
 		// rather than getting zero weight).
 		const weight = Math.max(1, chunk.length - n + 1);
+		consoleObservableLogger.debug(`computeChunkedFourGramSurvival(aiChunks=${aiChunks},currentText=${currentText}): weight → ${weight}`);
 		let fraction: number;
 		if (chunk.length === 0) {
 			fraction = 1;
@@ -182,12 +198,15 @@ export interface IEditSurvivalScore {
  */
 export function computeNoRevertScore(beforeText: string, afterText: string, currentText: string): number {
 	const aiSimilarity = compute4GramTextSimilarity(afterText, beforeText);
+	consoleObservableLogger.debug(`computeNoRevertScore(beforeText=${beforeText},afterText=${afterText},currentText=${currentText}): aiSimilarity → ${aiSimilarity}`);
 	if (aiSimilarity === 1) {
+		consoleObservableLogger.debug(`>>> Entering computeNoRevertScore(beforeText=${beforeText},afterText=${afterText},currentText=${currentText})`);
 		// AI's edit produced text identical to the file before — there
 		// is nothing to revert. Guard so we don't divide by zero.
 		return 1;
 	}
 	const userSimilarity = compute4GramTextSimilarity(currentText, beforeText);
+	consoleObservableLogger.debug(`computeNoRevertScore(beforeText=${beforeText},afterText=${afterText},currentText=${currentText}): userSimilarity → ${userSimilarity}`);
 	return 1 - Math.max(userSimilarity - aiSimilarity, 0) / (1 - aiSimilarity);
 }
 

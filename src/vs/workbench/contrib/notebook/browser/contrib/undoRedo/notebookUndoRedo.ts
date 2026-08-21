@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ class NotebookUndoRedoContribution extends Disposable {
 
 	constructor(@IEditorService private readonly _editorService: IEditorService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IEditorService=${IEditorService})`);
 
 		const PRIORITY = 105;
 		this._register(UndoCommand.addImplementation(PRIORITY, 'notebook-undo-redo', () => {
@@ -42,7 +44,9 @@ class NotebookUndoRedoContribution extends Disposable {
 
 		this._register(RedoCommand.addImplementation(PRIORITY, 'notebook-undo-redo', () => {
 			const editor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
+			consoleObservableLogger.debug(`constructor(IEditorService=${IEditorService}): editor → ${editor}`);
 			const viewModel = editor?.getViewModel() as NotebookViewModel | undefined;
+			consoleObservableLogger.debug(`constructor(IEditorService=${IEditorService}): viewModel → ${viewModel}`);
 
 			if (editor && editor.hasEditorFocus() && editor.hasModel() && viewModel) {
 				return viewModel.redo().then(cellResources => {
@@ -59,6 +63,7 @@ class NotebookUndoRedoContribution extends Disposable {
 				});
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting constructor(IEditorService=${IEditorService})`);
 			return false;
 		}));
 	}

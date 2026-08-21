@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,6 +80,8 @@ export class BrowserSession {
 	 * view backed by a BrowserSession.
 	 */
 	static isBrowserViewWebContents(contents: Electron.WebContents): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBrowserViewWebContents(contents=${contents})`);
+		consoleObservableLogger.debug(`<<< Exiting isBrowserViewWebContents(contents=${contents})`);
 		return BrowserSession.knownSessions.has(contents.session);
 	}
 
@@ -88,9 +91,12 @@ export class BrowserSession {
 	static get(id: string): BrowserSession | undefined {
 		const ref = BrowserSession._byId.get(id);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering get(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting get(id=${id})`);
 			return undefined;
 		}
 		const bs = ref.deref();
+		consoleObservableLogger.debug(`get(id=${id}): bs → ${bs}`);
 		if (!bs) {
 			BrowserSession._byId.delete(id);
 		}
@@ -103,10 +109,12 @@ export class BrowserSession {
 	static getBrowserContextIds(): string[] {
 		const ids: string[] = [];
 		for (const [id, ref] of BrowserSession._byId) {
+			consoleObservableLogger.debug('>>> Entering getBrowserContextIds()');
 			if (ref.deref()) {
 				ids.push(id);
 			} else {
 				BrowserSession._byId.delete(id);
+			consoleObservableLogger.debug('<<< Exiting getBrowserContextIds()');
 			}
 		}
 		return ids;
@@ -116,7 +124,10 @@ export class BrowserSession {
 	 * Get or create the singleton global-scope session.
 	 */
 	static getOrCreateGlobal(instantiationService: IInstantiationService): BrowserSession {
+		consoleObservableLogger.debug(`>>> Entering getOrCreateGlobal(instantiationService=${instantiationService})`);
 		const electronSession = session.fromPartition('persist:vscode-browser');
+		consoleObservableLogger.debug(`getOrCreateGlobal(instantiationService=${instantiationService}): electronSession → ${electronSession}`);
+		consoleObservableLogger.debug(`<<< Exiting getOrCreateGlobal(instantiationService=${instantiationService})`);
 		return BrowserSession._bySession.get(electronSession)
 			?? instantiationService.createInstance(BrowserSession, 'global', electronSession, BrowserViewStorageScope.Global);
 	}
@@ -125,8 +136,12 @@ export class BrowserSession {
 	 * Get or create a workspace-scope session for the given workspace.
 	 */
 	static getOrCreateWorkspace(instantiationService: IInstantiationService, workspaceId: string, workspaceStorageHome: URI): BrowserSession {
+		consoleObservableLogger.debug(`>>> Entering getOrCreateWorkspace(instantiationService=${instantiationService},workspaceId=${workspaceId},workspaceStorageHome=${workspaceStorageHome})`);
 		const storage = joinPath(workspaceStorageHome, workspaceId, 'browserStorage');
+		consoleObservableLogger.debug(`getOrCreateWorkspace(instantiationService=${instantiationService},workspaceId=${workspaceId},workspaceStorageHome=${workspaceStorageHome}): storage → ${storage}`);
 		const electronSession = session.fromPath(storage.fsPath);
+		consoleObservableLogger.debug(`getOrCreateWorkspace(instantiationService=${instantiationService},workspaceId=${workspaceId},workspaceStorageHome=${workspaceStorageHome}): electronSession → ${electronSession}`);
+		consoleObservableLogger.debug(`<<< Exiting getOrCreateWorkspace(instantiationService=${instantiationService},workspaceId=${workspaceId},workspaceStorageHome=${workspaceStorageHome})`);
 		return BrowserSession._bySession.get(electronSession)
 			?? instantiationService.createInstance(BrowserSession, `workspace:${workspaceId}`, electronSession, BrowserViewStorageScope.Workspace);
 	}
@@ -136,6 +151,8 @@ export class BrowserSession {
 	 */
 	static getOrCreateEphemeral(instantiationService: IInstantiationService, viewId: string, type?: string): BrowserSession {
 		if (type === 'workspace' || type === 'ephemeral') {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateEphemeral(instantiationService=${instantiationService},viewId=${viewId},type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting getOrCreateEphemeral(instantiationService=${instantiationService},viewId=${viewId},type=${type})`);
 			throw new Error(`Cannot create session with reserved type '${type}'`);
 		}
 
@@ -174,6 +191,7 @@ export class BrowserSession {
 				return BrowserSession.getOrCreateGlobal(instantiationService);
 			case BrowserViewStorageScope.Workspace:
 				if (workspaceId) {
+					consoleObservableLogger.debug(`<<< Exiting getOrCreate(instantiationService=${instantiationService},viewId=${viewId},sessionOptions=${sessionOptions},workspaceStorageHome=${workspaceStorageHome},workspaceId=${workspaceId})`);
 					return BrowserSession.getOrCreateWorkspace(instantiationService, workspaceId, workspaceStorageHome);
 				}
 			// fallthrough -- no workspace context -> ephemeral
@@ -192,9 +210,12 @@ export class BrowserSession {
 	static setTrustedFileRoots(roots: readonly string[], trustAllFiles: boolean): void {
 		BrowserSession._trustAllFiles = trustAllFiles;
 		BrowserSession._trustedFileRoots.clear();
+		consoleObservableLogger.debug(`setTrustedFileRoots(roots=${roots},trustAllFiles=${trustAllFiles}): BrowserSession._trustAllFiles → ${BrowserSession._trustAllFiles}`);
 		for (const root of roots) {
+			consoleObservableLogger.debug(`>>> Entering setTrustedFileRoots(roots=${roots},trustAllFiles=${trustAllFiles})`);
 			if (root) {
 				BrowserSession._trustedFileRoots.set(normalize(root), true);
+				consoleObservableLogger.debug(`<<< Exiting setTrustedFileRoots(roots=${roots},trustAllFiles=${trustAllFiles})`);
 			}
 		}
 	}
@@ -223,6 +244,7 @@ export class BrowserSession {
 		/** Resolved storage scope. */
 		readonly storageScope: BrowserViewStorageScope,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},electronSession=${electronSession},storageScope=${storageScope})`);
 		this._trust = new BrowserSessionTrust(this);
 		this._history = new BrowserSessionHistory(this);
 		this._remote = new BrowserSessionRemote(this);
@@ -231,6 +253,7 @@ export class BrowserSession {
 		BrowserSession.knownSessions.add(electronSession);
 		BrowserSession._bySession.set(electronSession, this);
 		BrowserSession._byId.set(id, new WeakRef(this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(id=${id},electronSession=${electronSession},storageScope=${storageScope})`);
 		BrowserSession._finalizer.register(electronSession, id);
 	}
 
@@ -261,9 +284,11 @@ export class BrowserSession {
 	 * are no-ops.
 	 */
 	connectStorage(storage: IApplicationStorageMainService): void {
+		consoleObservableLogger.debug(`>>> Entering connectStorage(storage=${storage})`);
 		this._trust.connectStorage(storage);
 		this._history.connectStorage(storage);
 		this._permissions.connectStorage(storage);
+		consoleObservableLogger.debug(`<<< Exiting connectStorage(storage=${storage})`);
 	}
 
 	/**
@@ -276,8 +301,10 @@ export class BrowserSession {
 			filePath: FileAccess.asFileUri('vs/platform/browserView/electron-browser/preload-browserView.js').fsPath
 		});
 		this.electronSession.protocol.handle(Schemas.file, request => {
+			consoleObservableLogger.debug('>>> Entering configure()');
 			const filePath = normalize(URI.parse(request.url).fsPath);
 			if (!BrowserSession._trustAllFiles && !BrowserSession._trustedFileRoots.findSubstr(filePath)) {
+				consoleObservableLogger.debug('<<< Exiting configure()');
 				return new Response(localize('browserSession.untrustedFile', 'Forbidden. File does not reside within a trusted folder.'), { status: 403 });
 			}
 			return this.electronSession.fetch(request, { bypassCustomProtocolHandlers: true });
@@ -288,10 +315,12 @@ export class BrowserSession {
 	 * Clear all session data including trust state, history, and all browsing data.
 	 */
 	async clearData(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering clearData()');
 		await this._trust.clear();
 		this._history.delete();
 		this._permissions.clear();
 		await this.electronSession.clearData();
+		consoleObservableLogger.debug('<<< Exiting clearData()');
 	}
 
 	// #endregion

@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as marked from '../../../../base/common/marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // Copied from https://github.com/Flet/github-slugger since we can't use esm yet.
 // eslint-disable-next-line no-misleading-character-class
@@ -56,6 +57,7 @@ export function markedGfmHeadingIdPlugin({ prefix = '', globalSlugs = false } = 
 				const id = `${prefix}${slugify(raw)}`;
 				// const heading = { level, text, id, raw };
 				// headings.push(heading);
+				consoleObservableLogger.debug(`>>> Entering preprocess(src=${src})`);
 				return `<h${level} id="${id}">${text}</h${level}>\n`;
 			},
 		},

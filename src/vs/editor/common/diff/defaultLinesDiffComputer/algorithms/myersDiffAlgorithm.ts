@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ export class MyersDiffAlgorithm implements IDiffAlgorithm {
 		// These are common special cases.
 		// The early return improves performance dramatically.
 		if (seq1.length === 0 || seq2.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering compute(seq1=${seq1},seq2=${seq2},timeout=${timeout})`);
+			consoleObservableLogger.debug(`<<< Exiting compute(seq1=${seq1},seq2=${seq2},timeout=${timeout})`);
 			return DiffAlgorithmResult.trivial(seq1, seq2);
 		}
 
@@ -22,7 +25,9 @@ export class MyersDiffAlgorithm implements IDiffAlgorithm {
 
 		function getXAfterSnake(x: number, y: number): number {
 			while (x < seqX.length && y < seqY.length && seqX.getElement(x) === seqY.getElement(y)) {
+				consoleObservableLogger.debug(`>>> Entering getXAfterSnake(x=${x},y=${y})`);
 				x++;
+				consoleObservableLogger.debug(`<<< Exiting getXAfterSnake(x=${x},y=${y})`);
 				y++;
 			}
 			return x;
@@ -34,9 +39,11 @@ export class MyersDiffAlgorithm implements IDiffAlgorithm {
 		// diagonal k: Set of points (x,y) with x-y = k.
 		// k=1 -> (1,0),(2,1)
 		const V = new FastInt32Array();
+		consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): V → ${V}`);
 		V.set(0, getXAfterSnake(0, 0));
 
 		const paths = new FastArrayNegativeIndices<SnakePath | null>();
+		consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): paths → ${paths}`);
 		paths.set(0, V.get(0) === 0 ? null : new SnakePath(null, 0, 0, V.get(0)));
 
 		let k = 0;
@@ -48,14 +55,19 @@ export class MyersDiffAlgorithm implements IDiffAlgorithm {
 			}
 			// The paper has `for (k = -d; k <= d; k += 2)`, but we can ignore diagonals that cannot influence the result.
 			const lowerBound = -Math.min(d, seqY.length + (d % 2));
+			consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): lowerBound → ${lowerBound}`);
 			const upperBound = Math.min(d, seqX.length + (d % 2));
+			consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): upperBound → ${upperBound}`);
 			for (k = lowerBound; k <= upperBound; k += 2) {
 				let step = 0;
 				// We can use the X values of (d-1)-lines to compute X value of the longest d-lines.
 				const maxXofDLineTop = k === upperBound ? -1 : V.get(k + 1); // We take a vertical non-diagonal (add a symbol in seqX)
 				const maxXofDLineLeft = k === lowerBound ? -1 : V.get(k - 1) + 1; // We take a horizontal non-diagonal (+1 x) (delete a symbol in seqX)
 				step++;
+				consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): maxXofDLineTop → ${maxXofDLineTop}`);
+				consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): maxXofDLineLeft → ${maxXofDLineLeft}`);
 				const x = Math.min(Math.max(maxXofDLineTop, maxXofDLineLeft), seqX.length);
+				consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): x → ${x}`);
 				const y = x - k;
 				step++;
 				if (x > seqX.length || y > seqY.length) {
@@ -64,8 +76,10 @@ export class MyersDiffAlgorithm implements IDiffAlgorithm {
 					continue;
 				}
 				const newMaxX = getXAfterSnake(x, y);
+				consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): newMaxX → ${newMaxX}`);
 				V.set(k, newMaxX);
 				const lastPath = x === maxXofDLineTop ? paths.get(k + 1) : paths.get(k - 1);
+				consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): lastPath → ${lastPath}`);
 				paths.set(k, newMaxX !== x ? new SnakePath(lastPath, x, y, newMaxX - x) : lastPath);
 
 				if (V.get(k) === seqX.length && V.get(k) - k === seqY.length) {
@@ -75,6 +89,7 @@ export class MyersDiffAlgorithm implements IDiffAlgorithm {
 		}
 
 		let path = paths.get(k);
+		consoleObservableLogger.debug(`compute(seq1=${seq1},seq2=${seq2},timeout=${timeout}): path → ${path}`);
 		const result: SequenceDiff[] = [];
 		let lastAligningPosS1: number = seqX.length;
 		let lastAligningPosS2: number = seqY.length;
@@ -122,7 +137,9 @@ class FastInt32Array {
 
 	get(idx: number): number {
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering get(idx=${idx})`);
 			idx = -idx - 1;
+			consoleObservableLogger.debug(`<<< Exiting get(idx=${idx})`);
 			return this.negativeArr[idx];
 		} else {
 			return this.positiveArr[idx];
@@ -131,12 +148,14 @@ class FastInt32Array {
 
 	set(idx: number, value: number): void {
 		if (idx < 0) {
+			consoleObservableLogger.debug(`>>> Entering set(idx=${idx},value=${value})`);
 			idx = -idx - 1;
 			if (idx >= this.negativeArr.length) {
 				const arr = this.negativeArr;
 				this.negativeArr = new Int32Array(arr.length * 2);
 				this.negativeArr.set(arr);
 			}
+			consoleObservableLogger.debug(`<<< Exiting set(idx=${idx},value=${value})`);
 			this.negativeArr[idx] = value;
 		} else {
 			if (idx >= this.positiveArr.length) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,10 +37,13 @@ export interface SCMHistoryItemTransferData {
 
 export function extractSCMHistoryItemDropData(e: DragEvent): SCMHistoryItemTransferData[] | undefined {
 	if (!e.dataTransfer?.types.includes(CodeDataTransfers.SCM_HISTORY_ITEM)) {
+		consoleObservableLogger.debug(`>>> Entering extractSCMHistoryItemDropData(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting extractSCMHistoryItemDropData(e=${e})`);
 		return undefined;
 	}
 
 	const data = e.dataTransfer?.getData(CodeDataTransfers.SCM_HISTORY_ITEM);
+	consoleObservableLogger.debug(`extractSCMHistoryItemDropData(e=${e}): data → ${data}`);
 	if (!data) {
 		return undefined;
 	}
@@ -57,6 +61,7 @@ export class SCMHistoryItemContextContribution extends Disposable implements IWo
 		@ITextModelService textModelResolverService: ITextModelService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextPickService=${contextPickService},instantiationService=${instantiationService},textModelResolverService=${textModelResolverService})`);
 		this._store.add(contextPickService.registerChatContextItem(
 			instantiationService.createInstance(SCMHistoryItemContext)));
 
@@ -78,10 +83,13 @@ class SCMHistoryItemContext implements IChatContextPickerItem {
 	private readonly _delayer = new ThrottledDelayer<IChatContextPickerPickItem[]>(200);
 
 	public static asAttachment(provider: ISCMProvider, historyItem: ISCMHistoryItem): ISCMHistoryItemVariableEntry {
+		consoleObservableLogger.debug(`>>> Entering asAttachment(provider=${provider},historyItem=${historyItem})`);
 		const historyItemParentId = historyItem.parentIds.length > 0 ? historyItem.parentIds[0] : undefined;
 		const multiDiffSourceUri = ScmHistoryItemResolver.getMultiDiffSourceUri(provider, historyItem.id, historyItemParentId, historyItem.displayId);
+		consoleObservableLogger.debug(`asAttachment(provider=${provider},historyItem=${historyItem}): multiDiffSourceUri → ${multiDiffSourceUri}`);
 		const attachmentName = `$(${Codicon.repo.id})\u00A0${provider.name}\u00A0$(${Codicon.gitCommit.id})\u00A0${historyItem.displayId ?? historyItem.id}`;
 
+		consoleObservableLogger.debug(`asAttachment(provider=${provider},historyItem=${historyItem}): attachmentName → ${attachmentName}`);
 		return {
 			id: historyItem.id,
 			name: attachmentName,
@@ -99,12 +107,16 @@ class SCMHistoryItemContext implements IChatContextPickerItem {
 	) { }
 
 	isEnabled(widget: IChatWidget): Promise<boolean> | boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
 		const activeRepository = this._scmViewService.activeRepository.get();
+		consoleObservableLogger.debug(`isEnabled(widget=${widget}): activeRepository → ${activeRepository}`);
 		const supported = !!widget.attachmentCapabilities.supportsSourceControlAttachments;
 		return activeRepository?.repository.provider.historyProvider.get() !== undefined && supported;
 	}
 
 	asPicker(_widget: IChatWidget) {
+		consoleObservableLogger.debug(`>>> Entering asPicker(_widget=${_widget})`);
+		consoleObservableLogger.debug(`<<< Exiting asPicker(_widget=${_widget})`);
 		return {
 			placeholder: localize('chatContext.scmHistoryItems.placeholder', 'Select a change'),
 			picks: picksWithPromiseFn((query: string, token: CancellationToken) => {
@@ -163,6 +175,8 @@ class SCMHistoryItemContextContentProvider implements ITextModelContentProvider 
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const uriFields = ScmHistoryItemResolver.parseUri(resource);
 		if (!uriFields) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			return null;
 		}
 
@@ -179,6 +193,7 @@ class SCMHistoryItemContextContentProvider implements ITextModelContentProvider 
 		}
 
 		const historyItemContext = await historyProvider.resolveHistoryItemChatContext(historyItemId);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): historyItemContext → ${historyItemContext}`);
 		if (!historyItemContext) {
 			return null;
 		}
@@ -228,6 +243,9 @@ export class SCMHistoryItemChangeRangeContentProvider implements ITextModelConte
 
 	private _parseUri(uri: URI): ScmHistoryItemChangeRangeUriFields | undefined {
 		if (uri.scheme !== SCMHistoryItemChangeRangeContentProvider.scheme) {
+			consoleObservableLogger.debug(`>>> Entering _parseUri(uri=${uri})`);
+			consoleObservableLogger.error(`Exception in _parseUri(uri=${uri}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _parseUri(uri=${uri})`);
 			return undefined;
 		}
 
@@ -270,10 +288,12 @@ registerAction2(class extends Action2 {
 		const chatWidgetService = accessor.get(IChatWidgetService);
 		const widget = await chatWidgetService.revealWidget();
 		if (!provider || !historyItem || !widget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},provider=${provider},historyItem=${historyItem})`);
 			return;
 		}
 
 		widget.attachmentModel.addContext(SCMHistoryItemContext.asAttachment(provider, historyItem));
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},provider=${provider},historyItem=${historyItem})`);
 	}
 });
 
@@ -301,6 +321,9 @@ registerAction2(class extends Action2 {
 
 		widget.attachmentModel.addContext(SCMHistoryItemContext.asAttachment(provider, historyItem));
 		await widget.acceptInput('Summarize the attached history item');
+		consoleObservableLogger.debug(`run(accessor=${accessor},provider=${provider},historyItem=${historyItem}): chatWidgetService → ${chatWidgetService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},provider=${provider},historyItem=${historyItem}): widget → ${widget}`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},historyItem=${historyItem},historyItemChange=${historyItemChange})`);
 	}
 });
 
@@ -323,6 +346,8 @@ registerAction2(class extends Action2 {
 		const chatWidgetService = accessor.get(IChatWidgetService);
 		const widget = await chatWidgetService.revealWidget();
 		if (!historyItem || !historyItemChange.modifiedUri || !widget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},historyItem=${historyItem},historyItemChange=${historyItemChange})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},historyItem=${historyItem},historyItemChange=${historyItemChange})`);
 			return;
 		}
 

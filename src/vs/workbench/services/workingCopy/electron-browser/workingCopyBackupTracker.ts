@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,7 +70,10 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 
 			// Modified working copies need treatment on shutdown
 			const modifiedWorkingCopies = this.workingCopyService.modifiedWorkingCopies;
+			consoleObservableLogger.debug(`onFinalBeforeShutdown(reason=${reason}): modifiedWorkingCopies → ${modifiedWorkingCopies}`);
 			if (modifiedWorkingCopies.length) {
+				consoleObservableLogger.debug(`>>> Entering onFinalBeforeShutdown(reason=${reason})`);
+				consoleObservableLogger.debug(`<<< Exiting onFinalBeforeShutdown(reason=${reason})`);
 				return await this.onBeforeShutdownWithModified(reason, modifiedWorkingCopies);
 			}
 
@@ -89,20 +93,24 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 
 		const workingCopiesToAutoSave = modifiedWorkingCopies.filter(wc => !(wc.capabilities & WorkingCopyCapabilities.Untitled) && this.filesConfigurationService.getAutoSaveMode(wc.resource).mode !== AutoSaveMode.OFF);
 		if (workingCopiesToAutoSave.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering onBeforeShutdownWithModified(reason=${reason},modifiedWorkingCopies=${modifiedWorkingCopies})`);
 
 			// Save all modified working copies that can be auto-saved
 			try {
 				await this.doSaveAllBeforeShutdown(workingCopiesToAutoSave, SaveReason.AUTO);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in onBeforeShutdownWithModified(reason=${reason},modifiedWorkingCopies=${modifiedWorkingCopies}): ${(error as Error).message}`, error);
 				this.logService.error(`[backup tracker] error saving modified working copies: ${error}`); // guard against misbehaving saves, we handle remaining modified below
 			}
 
 			// If we still have modified working copies, we either have untitled ones or working copies that cannot be saved
 			const remainingModifiedWorkingCopies = this.workingCopyService.modifiedWorkingCopies;
+			consoleObservableLogger.debug(`onBeforeShutdownWithModified(reason=${reason},modifiedWorkingCopies=${modifiedWorkingCopies}): remainingModifiedWorkingCopies → ${remainingModifiedWorkingCopies}`);
 			if (remainingModifiedWorkingCopies.length) {
 				return this.handleModifiedBeforeShutdown(remainingModifiedWorkingCopies, reason);
 			}
 
+		consoleObservableLogger.debug(`<<< Exiting onBeforeShutdownWithModified(reason=${reason},modifiedWorkingCopies=${modifiedWorkingCopies})`);
 			return this.noVeto([...modifiedWorkingCopies]); // no veto (modified auto-saved)
 		}
 
@@ -116,9 +124,12 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 		let backups: IWorkingCopy[] = [];
 		let backupError: Error | undefined = undefined;
 		const modifiedWorkingCopiesToBackup = await this.shouldBackupBeforeShutdown(reason, modifiedWorkingCopies);
+		consoleObservableLogger.debug(`handleModifiedBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies},reason=${reason}): modifiedWorkingCopiesToBackup → ${modifiedWorkingCopiesToBackup}`);
 		if (modifiedWorkingCopiesToBackup.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering handleModifiedBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies},reason=${reason})`);
 			try {
 				const backupResult = await this.backupBeforeShutdown(modifiedWorkingCopiesToBackup);
+				consoleObservableLogger.debug(`handleModifiedBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies},reason=${reason}): backupResult → ${backupResult}`);
 				backups = backupResult.backups;
 				backupError = backupResult.error;
 
@@ -126,11 +137,14 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 					return false; // no veto (backup was successful for all working copies)
 				}
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in handleModifiedBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies},reason=${reason}): ${(error as Error).message}`, error);
 				backupError = error;
+			consoleObservableLogger.debug(`<<< Exiting handleModifiedBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies},reason=${reason})`);
 			}
 		}
 
 		const remainingModifiedWorkingCopies = modifiedWorkingCopies.filter(workingCopy => !backups.includes(workingCopy));
+		consoleObservableLogger.debug(`handleModifiedBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies},reason=${reason}): remainingModifiedWorkingCopies → ${remainingModifiedWorkingCopies}`);
 
 		// We ran a backup but received an error that we show to the user
 		if (backupError) {
@@ -161,6 +175,8 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 
 	private async shouldBackupBeforeShutdown(reason: ShutdownReason, modifiedWorkingCopies: readonly IWorkingCopy[]): Promise<readonly IWorkingCopy[]> {
 		if (!this.filesConfigurationService.isHotExitEnabled) {
+			consoleObservableLogger.debug(`>>> Entering shouldBackupBeforeShutdown(reason=${reason},modifiedWorkingCopies=${modifiedWorkingCopies})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldBackupBeforeShutdown(reason=${reason},modifiedWorkingCopies=${modifiedWorkingCopies})`);
 			return []; // never backup when hot exit is disabled via settings
 		}
 
@@ -209,11 +225,14 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 	}
 
 	private async showErrorDialog(message: string, workingCopies: readonly IWorkingCopy[], error: Error, reason: ShutdownReason): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering showErrorDialog(message=${message},workingCopies=${workingCopies},error=${error},reason=${reason})`);
 		this.logService.error(`[backup tracker] ${message}: ${error}`);
 
 		const modifiedWorkingCopies = workingCopies.filter(workingCopy => workingCopy.isModified());
+		consoleObservableLogger.debug(`showErrorDialog(message=${message},workingCopies=${workingCopies},error=${error},reason=${reason}): modifiedWorkingCopies → ${modifiedWorkingCopies}`);
 
 		const advice = localize('backupErrorDetails', "Try saving or reverting the editors with unsaved changes first and then try again.");
+		consoleObservableLogger.debug(`showErrorDialog(message=${message},workingCopies=${workingCopies},error=${error},reason=${reason}): advice → ${advice}`);
 		const detail = modifiedWorkingCopies.length
 			? `${getFileNamesMessage(modifiedWorkingCopies.map(x => x.name))}\n${advice}`
 			: advice;
@@ -234,6 +253,7 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 			],
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting showErrorDialog(message=${message},workingCopies=${workingCopies},error=${error},reason=${reason})`);
 		return result ?? true;
 	}
 
@@ -245,6 +265,7 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 			case ShutdownReason.QUIT:
 				return localize('shutdownForceQuit', "Quit Anyway");
 			case ShutdownReason.RELOAD:
+				consoleObservableLogger.debug(`<<< Exiting toForceShutdownLabel(reason=${reason})`);
 				return localize('shutdownForceReload', "Reload Anyway");
 		}
 	}
@@ -254,6 +275,7 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 		let error: Error | undefined = undefined;
 
 		await this.withProgressAndCancellation(async token => {
+		consoleObservableLogger.debug(`>>> Entering backupBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies})`);
 
 			// Perform a backup of all modified working copies unless a backup already exists
 			try {
@@ -281,6 +303,7 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 					}
 				}));
 			} catch (backupError) {
+				consoleObservableLogger.error(`Exception in backupBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies}): ${(backupError as Error).message}`, backupError);
 				error = backupError;
 			}
 		},
@@ -288,6 +311,7 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 			localize('backupBeforeShutdownDetail', "Click 'Cancel' to stop waiting and to save or revert editors with unsaved changes.")
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting backupBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies})`);
 		return { backups, error };
 	}
 
@@ -295,20 +319,26 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 
 		// Save
 		const confirm = await this.fileDialogService.showSaveConfirm(modifiedWorkingCopies.map(workingCopy => workingCopy.name));
+		consoleObservableLogger.debug(`confirmBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies}): confirm → ${confirm}`);
 		if (confirm === ConfirmResult.SAVE) {
+			consoleObservableLogger.debug(`>>> Entering confirmBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies})`);
 			const modifiedCountBeforeSave = this.workingCopyService.modifiedCount;
 
+			consoleObservableLogger.debug(`confirmBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies}): modifiedCountBeforeSave → ${modifiedCountBeforeSave}`);
 			try {
 				await this.doSaveAllBeforeShutdown(modifiedWorkingCopies, SaveReason.EXPLICIT);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in confirmBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies}): ${(error as Error).message}`, error);
 				this.logService.error(`[backup tracker] error saving modified working copies: ${error}`); // guard against misbehaving saves, we handle remaining modified below
 			}
 
 			const savedWorkingCopies = modifiedCountBeforeSave - this.workingCopyService.modifiedCount;
+			consoleObservableLogger.debug(`confirmBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies}): savedWorkingCopies → ${savedWorkingCopies}`);
 			if (savedWorkingCopies < modifiedWorkingCopies.length) {
 				return true; // veto (save failed or was canceled)
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting confirmBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies})`);
 			return this.noVeto(modifiedWorkingCopies); // no veto (modified saved)
 		}
 
@@ -329,6 +359,7 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 
 	private doSaveAllBeforeShutdown(workingCopies: IWorkingCopy[], reason: SaveReason): Promise<void> {
 		return this.withProgressAndCancellation(async () => {
+		consoleObservableLogger.debug(`>>> Entering doSaveAllBeforeShutdown(workingCopies=${workingCopies},reason=${reason})`);
 
 			// Skip save participants on shutdown for performance reasons
 			const saveOptions = { skipSaveParticipants: true, reason };
@@ -356,10 +387,12 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 			// location to save to for untitled or scratchpad working copies.
 			// https://github.com/microsoft/vscode-internalbacklog/issues/4943
 			workingCopies.some(workingCopy => workingCopy.capabilities & WorkingCopyCapabilities.Untitled || workingCopy.capabilities & WorkingCopyCapabilities.Scratchpad) ? ProgressLocation.Window : ProgressLocation.Dialog);
+			consoleObservableLogger.debug(`<<< Exiting doSaveAllBeforeShutdown(workingCopies=${workingCopies},reason=${reason})`);
 	}
 
 	private doRevertAllBeforeShutdown(modifiedWorkingCopies: IWorkingCopy[]): Promise<void> {
 		return this.withProgressAndCancellation(async () => {
+		consoleObservableLogger.debug(`>>> Entering doRevertAllBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies})`);
 
 			// Soft revert is good enough on shutdown
 			const revertOptions = { soft: true };
@@ -372,9 +405,11 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 			// If we still have modified working copies, revert those directly
 			await Promises.settled(modifiedWorkingCopies.map(workingCopy => workingCopy.isModified() ? workingCopy.revert(revertOptions) : Promise.resolve()));
 		}, localize('revertBeforeShutdown', "Reverting editors with unsaved changes is taking a bit longer..."));
+		consoleObservableLogger.debug(`<<< Exiting doRevertAllBeforeShutdown(modifiedWorkingCopies=${modifiedWorkingCopies})`);
 	}
 
 	private onBeforeShutdownWithoutModified(): Promise<boolean> {
+	consoleObservableLogger.debug('>>> Entering onBeforeShutdownWithoutModified()');
 
 		// We are about to shutdown without modified editors
 		// and will discard any backups that are still
@@ -393,18 +428,21 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 		// future. Since we do not restore workspace/folder
 		// windows with backups, this is fine.
 
+		consoleObservableLogger.debug('<<< Exiting onBeforeShutdownWithoutModified()');
 		return this.noVeto({ except: this.contextService.getWorkbenchState() === WorkbenchState.EMPTY ? [] : Array.from(this.unrestoredBackups) });
 	}
 
 	private noVeto(backupsToDiscard: IWorkingCopyIdentifier[]): Promise<boolean>;
 	private noVeto(backupsToKeep: { except: IWorkingCopyIdentifier[] }): Promise<boolean>;
 	private async noVeto(arg1: IWorkingCopyIdentifier[] | { except: IWorkingCopyIdentifier[] }): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering noVeto(arg1=${arg1})`);
 
 		// Discard backups from working copies the
 		// user either saved or reverted
 
 		await this.discardBackupsBeforeShutdown(arg1);
 
+		consoleObservableLogger.debug(`<<< Exiting noVeto(arg1=${arg1})`);
 		return false; // no veto (no modified)
 	}
 
@@ -419,6 +457,9 @@ export class NativeWorkingCopyBackupTracker extends WorkingCopyBackupTracker imp
 		// been handled.
 
 		if (!this.isReady) {
+			consoleObservableLogger.debug(`>>> Entering discardBackupsBeforeShutdown(arg1=${arg1})`);
+			consoleObservableLogger.error(`Exception in discardBackupsBeforeShutdown(arg1=${arg1}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting discardBackupsBeforeShutdown(arg1=${arg1})`);
 			return;
 		}
 

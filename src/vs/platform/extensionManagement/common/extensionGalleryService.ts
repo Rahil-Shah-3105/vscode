@@ -6,6 +6,7 @@
 import { distinct } from '../../../base/common/arrays.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import * as semver from '../../../base/common/semver/semver.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IStringDictionary } from '../../../base/common/collections.js';
 import { CancellationError, getErrorMessage, isCancellationError } from '../../../base/common/errors.js';
 import { IPager } from '../../../base/common/paging.js';
@@ -260,49 +261,70 @@ class Query {
 
 
 	withPage(pageNumber: number, pageSize: number = this.state.pageSize): Query {
+		consoleObservableLogger.debug(`>>> Entering withPage(pageNumber=${pageNumber},pageSize=${pageSize})`);
+		consoleObservableLogger.debug(`<<< Exiting withPage(pageNumber=${pageNumber},pageSize=${pageSize})`);
 		return new Query({ ...this.state, pageNumber, pageSize });
 	}
 
 	withFilter(filterType: FilterType, ...values: string[]): Query {
+		consoleObservableLogger.debug(`>>> Entering withFilter(filterType=${filterType},values=${values})`);
 		const criteria = [
 			...this.state.criteria,
 			...values.length ? values.map(value => ({ filterType, value })) : [{ filterType }]
 		];
 
+		consoleObservableLogger.debug(`<<< Exiting withFilter(filterType=${filterType},values=${values})`);
 		return new Query({ ...this.state, criteria });
 	}
 
 	withSortBy(sortBy: SortBy): Query {
+		consoleObservableLogger.debug(`>>> Entering withSortBy(sortBy=${sortBy})`);
+		consoleObservableLogger.debug(`<<< Exiting withSortBy(sortBy=${sortBy})`);
 		return new Query({ ...this.state, sortBy });
 	}
 
 	withSortOrder(sortOrder: SortOrder): Query {
+		consoleObservableLogger.debug(`>>> Entering withSortOrder(sortOrder=${sortOrder})`);
+		consoleObservableLogger.debug(`<<< Exiting withSortOrder(sortOrder=${sortOrder})`);
 		return new Query({ ...this.state, sortOrder });
 	}
 
 	withFlags(...flags: Flag[]): Query {
+		consoleObservableLogger.debug(`>>> Entering withFlags(flags=${flags})`);
+		consoleObservableLogger.debug(`<<< Exiting withFlags(flags=${flags})`);
 		return new Query({ ...this.state, flags: distinct(flags) });
 	}
 
 	withAssetTypes(...assetTypes: string[]): Query {
+		consoleObservableLogger.debug(`>>> Entering withAssetTypes(assetTypes=${assetTypes})`);
+		consoleObservableLogger.debug(`<<< Exiting withAssetTypes(assetTypes=${assetTypes})`);
 		return new Query({ ...this.state, assetTypes });
 	}
 
 	withSource(source: string): Query {
+		consoleObservableLogger.debug(`>>> Entering withSource(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting withSource(source=${source})`);
 		return new Query({ ...this.state, source });
 	}
 }
 
 function getStatistic(statistics: IRawGalleryExtensionStatistics[], name: string): number {
+	consoleObservableLogger.debug(`>>> Entering getStatistic(statistics=${statistics},name=${name})`);
 	const result = (statistics || []).filter(s => s.statisticName === name)[0];
+	consoleObservableLogger.debug(`getStatistic(statistics=${statistics},name=${name}): result → ${result}`);
 	return result ? result.value : 0;
 }
 
 function getCoreTranslationAssets(version: IRawGalleryExtensionVersion): [string, IGalleryExtensionAsset][] {
 	const coreTranslationAssetPrefix = 'Microsoft.VisualStudio.Code.Translation.';
+	consoleObservableLogger.debug(`getCoreTranslationAssets(version=${version}): coreTranslationAssetPrefix → ${coreTranslationAssetPrefix}`);
 	const result = version.files.filter(f => f.assetType.indexOf(coreTranslationAssetPrefix) === 0);
+	consoleObservableLogger.debug(`getCoreTranslationAssets(version=${version}): result → ${result}`);
 	return result.reduce<[string, IGalleryExtensionAsset][]>((result, file) => {
+	consoleObservableLogger.debug(`>>> Entering getCoreTranslationAssets(version=${version})`);
 		const asset = getVersionAsset(version, file.assetType);
+		consoleObservableLogger.debug(`<<< Exiting getCoreTranslationAssets(version=${version})`);
+		consoleObservableLogger.debug(`getCoreTranslationAssets(version=${version}): asset → ${asset}`);
 		if (asset) {
 			result.push([file.assetType.substring(coreTranslationAssetPrefix.length), asset]);
 		}
@@ -312,16 +334,23 @@ function getCoreTranslationAssets(version: IRawGalleryExtensionVersion): [string
 
 function getRepositoryAsset(version: IRawGalleryExtensionVersion): IGalleryExtensionAsset | null {
 	if (version.properties) {
+		consoleObservableLogger.debug(`>>> Entering getRepositoryAsset(version=${version})`);
 		const results = version.properties.filter(p => p.key === AssetType.Repository);
 		const gitRegExp = new RegExp('((git|ssh|http(s)?)|(git@[\\w.]+))(:(//)?)([\\w.@:/\\-~]+)(.git)(/)?');
+		consoleObservableLogger.debug(`getRepositoryAsset(version=${version}): results → ${results}`);
+		consoleObservableLogger.debug(`getRepositoryAsset(version=${version}): gitRegExp → ${gitRegExp}`);
 
 		const uri = results.filter(r => gitRegExp.test(r.value))[0];
+		consoleObservableLogger.debug(`<<< Exiting getRepositoryAsset(version=${version})`);
+		consoleObservableLogger.debug(`getRepositoryAsset(version=${version}): uri → ${uri}`);
 		return uri ? { uri: uri.value, fallbackUri: uri.value } : null;
 	}
 	return getVersionAsset(version, AssetType.Repository);
 }
 
 function getDownloadAsset(version: IRawGalleryExtensionVersion): IGalleryExtensionAsset {
+	consoleObservableLogger.debug(`>>> Entering getDownloadAsset(version=${version})`);
+	consoleObservableLogger.debug(`<<< Exiting getDownloadAsset(version=${version})`);
 	return {
 		// always use fallbackAssetUri for download asset to hit the Marketplace API so that downloads are counted
 		uri: `${version.fallbackAssetUri}/${AssetType.VSIX}?redirect=true${version.targetPlatform ? `&targetPlatform=${version.targetPlatform}` : ''}`,
@@ -330,7 +359,10 @@ function getDownloadAsset(version: IRawGalleryExtensionVersion): IGalleryExtensi
 }
 
 function getVersionAsset(version: IRawGalleryExtensionVersion, type: string): IGalleryExtensionAsset | null {
+	consoleObservableLogger.debug(`>>> Entering getVersionAsset(version=${version},type=${type})`);
 	const result = version.files.filter(f => f.assetType === type)[0];
+	consoleObservableLogger.debug(`getVersionAsset(version=${version},type=${type}): result → ${result}`);
+	consoleObservableLogger.debug(`<<< Exiting getVersionAsset(version=${version},type=${type})`);
 	return result ? {
 		uri: `${version.assetUri}/${type}${version.targetPlatform ? `?targetPlatform=${version.targetPlatform}` : ''}`,
 		fallbackUri: `${version.fallbackAssetUri}/${type}${version.targetPlatform ? `?targetPlatform=${version.targetPlatform}` : ''}`
@@ -338,84 +370,123 @@ function getVersionAsset(version: IRawGalleryExtensionVersion, type: string): IG
 }
 
 function getExtensions(version: IRawGalleryExtensionVersion, property: string): string[] {
+	consoleObservableLogger.debug(`>>> Entering getExtensions(version=${version},property=${property})`);
 	const values = version.properties ? version.properties.filter(p => p.key === property) : [];
+	consoleObservableLogger.debug(`getExtensions(version=${version},property=${property}): values → ${values}`);
 	const value = values.length > 0 && values[0].value;
+	consoleObservableLogger.debug(`<<< Exiting getExtensions(version=${version},property=${property})`);
+	consoleObservableLogger.debug(`<<< Exiting getExtensions(extensionInfos=${extensionInfos},arg1=${arg1},arg2=${arg2})`);
 	return value ? value.split(',').map(v => adoptToGalleryExtensionId(v)) : [];
 }
 
 function getEngine(version: IRawGalleryExtensionVersion): string {
+	consoleObservableLogger.debug(`>>> Entering getEngine(version=${version})`);
 	const values = version.properties ? version.properties.filter(p => p.key === PropertyType.Engine) : [];
+	consoleObservableLogger.debug(`getEngine(version=${version}): values → ${values}`);
+	consoleObservableLogger.debug(`<<< Exiting getEngine(version=${version})`);
+	consoleObservableLogger.debug(`<<< Exiting getEngine(extensionId=${extensionId},version=${version},manifestAsset=${manifestAsset})`);
 	return (values.length > 0 && values[0].value) || '';
 }
 
 function setEngine(version: IRawGalleryExtensionVersion, engine: string): void {
+	consoleObservableLogger.debug(`>>> Entering setEngine(version=${version},engine=${engine})`);
 	version.properties = version.properties ?? [];
 	version.properties.push({ key: PropertyType.Engine, value: engine });
+	consoleObservableLogger.debug(`setEngine(version=${version},engine=${engine}): version.properties → ${version.properties}`);
 }
 
 function isPreReleaseVersion(version: IRawGalleryExtensionVersion): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPreReleaseVersion(version=${version})`);
 	const values = version.properties ? version.properties.filter(p => p.key === PropertyType.PreRelease) : [];
+	consoleObservableLogger.debug(`isPreReleaseVersion(version=${version}): values → ${values}`);
 	return values.length > 0 && values[0].value === 'true';
 }
 
 function hasPreReleaseForExtension(id: string, productService: IProductService): boolean | undefined {
+	consoleObservableLogger.debug(`>>> Entering hasPreReleaseForExtension(id=${id},productService=${productService})`);
+	consoleObservableLogger.debug(`<<< Exiting hasPreReleaseForExtension(id=${id},productService=${productService})`);
 	return productService.extensionProperties?.[id.toLowerCase()]?.hasPrereleaseVersion;
 }
 
 function getExcludeVersionRangeForExtension(id: string, productService: IProductService): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getExcludeVersionRangeForExtension(id=${id},productService=${productService})`);
+	consoleObservableLogger.debug(`<<< Exiting getExcludeVersionRangeForExtension(id=${id},productService=${productService})`);
 	return productService.extensionProperties?.[id.toLowerCase()]?.excludeVersionRange;
 }
 
 function isPrivateExtension(version: IRawGalleryExtensionVersion): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPrivateExtension(version=${version})`);
 	const values = version.properties ? version.properties.filter(p => p.key === PropertyType.Private) : [];
+	consoleObservableLogger.debug(`isPrivateExtension(version=${version}): values → ${values}`);
 	return values.length > 0 && values[0].value === 'true';
 }
 
 function executesCode(version: IRawGalleryExtensionVersion): boolean | undefined {
+	consoleObservableLogger.debug(`>>> Entering executesCode(version=${version})`);
 	const values = version.properties ? version.properties.filter(p => p.key === PropertyType.ExecutesCode) : [];
+	consoleObservableLogger.debug(`executesCode(version=${version}): values → ${values}`);
 	return values.length > 0 ? values[0].value === 'true' : undefined;
 }
 
 function getEnabledApiProposals(version: IRawGalleryExtensionVersion): string[] {
+	consoleObservableLogger.debug(`>>> Entering getEnabledApiProposals(version=${version})`);
 	const values = version.properties ? version.properties.filter(p => p.key === PropertyType.EnabledApiProposals) : [];
+	consoleObservableLogger.debug(`getEnabledApiProposals(version=${version}): values → ${values}`);
 	const value = (values.length > 0 && values[0].value) || '';
+	consoleObservableLogger.debug(`getEnabledApiProposals(version=${version}): value → ${value}`);
 	return value ? value.split(',') : [];
 }
 
 function getLocalizedLanguages(version: IRawGalleryExtensionVersion): string[] {
+	consoleObservableLogger.debug(`>>> Entering getLocalizedLanguages(version=${version})`);
 	const values = version.properties ? version.properties.filter(p => p.key === PropertyType.LocalizedLanguages) : [];
+	consoleObservableLogger.debug(`getLocalizedLanguages(version=${version}): values → ${values}`);
 	const value = (values.length > 0 && values[0].value) || '';
+	consoleObservableLogger.debug(`getLocalizedLanguages(version=${version}): value → ${value}`);
 	return value ? value.split(',') : [];
 }
 
 function getSponsorLink(version: IRawGalleryExtensionVersion): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getSponsorLink(version=${version})`);
+	consoleObservableLogger.debug(`<<< Exiting getSponsorLink(version=${version})`);
 	return version.properties?.find(p => p.key === PropertyType.SponsorLink)?.value;
 }
 
 function getSupportLink(version: IRawGalleryExtensionVersion): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getSupportLink(version=${version})`);
+	consoleObservableLogger.debug(`<<< Exiting getSupportLink(version=${version})`);
 	return version.properties?.find(p => p.key === PropertyType.SupportLink)?.value;
 }
 
 function getIsPreview(flags: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering getIsPreview(flags=${flags})`);
+	consoleObservableLogger.debug(`<<< Exiting getIsPreview(flags=${flags})`);
 	return flags.indexOf('preview') !== -1;
 }
 
 function getTargetPlatformForExtensionVersion(version: IRawGalleryExtensionVersion): TargetPlatform {
+	consoleObservableLogger.debug(`>>> Entering getTargetPlatformForExtensionVersion(version=${version})`);
+	consoleObservableLogger.debug(`<<< Exiting getTargetPlatformForExtensionVersion(version=${version})`);
 	return version.targetPlatform ? toTargetPlatform(version.targetPlatform) : TargetPlatform.UNDEFINED;
 }
 
 function getAllTargetPlatforms(rawGalleryExtension: IRawGalleryExtension): TargetPlatform[] {
 	const allTargetPlatforms = distinct(rawGalleryExtension.versions.map(getTargetPlatformForExtensionVersion));
+	consoleObservableLogger.debug(`getAllTargetPlatforms(rawGalleryExtension=${rawGalleryExtension}): allTargetPlatforms → ${allTargetPlatforms}`);
 
 	// Is a web extension only if it has WEB_EXTENSION_TAG
 	const isWebExtension = !!rawGalleryExtension.tags?.includes(WEB_EXTENSION_TAG);
+	consoleObservableLogger.debug(`getAllTargetPlatforms(rawGalleryExtension=${rawGalleryExtension}): isWebExtension → ${isWebExtension}`);
 
 	// Include Web Target Platform only if it is a web extension
 	const webTargetPlatformIndex = allTargetPlatforms.indexOf(TargetPlatform.WEB);
+	consoleObservableLogger.debug(`getAllTargetPlatforms(rawGalleryExtension=${rawGalleryExtension}): webTargetPlatformIndex → ${webTargetPlatformIndex}`);
 	if (isWebExtension) {
+		consoleObservableLogger.debug(`>>> Entering getAllTargetPlatforms(rawGalleryExtension=${rawGalleryExtension})`);
 		if (webTargetPlatformIndex === -1) {
 			// Web extension but does not has web target platform -> add it
 			allTargetPlatforms.push(TargetPlatform.WEB);
+		consoleObservableLogger.debug(`<<< Exiting getAllTargetPlatforms(rawGalleryExtension=${rawGalleryExtension})`);
 		}
 	} else {
 		if (webTargetPlatformIndex !== -1) {
@@ -430,10 +501,12 @@ function getAllTargetPlatforms(rawGalleryExtension: IRawGalleryExtension): Targe
 export function sortExtensionVersions(versions: IRawGalleryExtensionVersion[], preferredTargetPlatform: TargetPlatform): IRawGalleryExtensionVersion[] {
 	/* It is expected that versions from Marketplace are sorted by version. So we are just sorting by preferred targetPlatform */
 	for (let index = 0; index < versions.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering sortExtensionVersions(versions=${versions},preferredTargetPlatform=${preferredTargetPlatform})`);
 		const version = versions[index];
 		if (version.version === versions[index - 1]?.version) {
 			let insertionIndex = index;
 			const versionTargetPlatform = getTargetPlatformForExtensionVersion(version);
+			consoleObservableLogger.debug(`sortExtensionVersions(versions=${versions},preferredTargetPlatform=${preferredTargetPlatform}): versionTargetPlatform → ${versionTargetPlatform}`);
 			/* put it at the beginning */
 			if (versionTargetPlatform === preferredTargetPlatform) {
 				while (insertionIndex > 0 && versions[insertionIndex - 1].version === version.version) { insertionIndex--; }
@@ -442,6 +515,7 @@ export function sortExtensionVersions(versions: IRawGalleryExtensionVersion[], p
 				versions.splice(index, 1);
 				versions.splice(insertionIndex, 0, version);
 			}
+		consoleObservableLogger.debug(`<<< Exiting sortExtensionVersions(versions=${versions},preferredTargetPlatform=${preferredTargetPlatform})`);
 		}
 	}
 	return versions;
@@ -471,8 +545,11 @@ export function filterLatestExtensionVersionsForTargetPlatform(versions: IRawGal
 	let preReleaseVersionIndex: number = -1;
 	let releaseVersionIndex: number = -1;
 	for (const version of versions) {
+		consoleObservableLogger.debug(`>>> Entering filterLatestExtensionVersionsForTargetPlatform(versions=${versions},targetPlatform=${targetPlatform},allTargetPlatforms=${allTargetPlatforms})`);
 		const versionTargetPlatform = getTargetPlatformForExtensionVersion(version);
 		const isCompatibleWithTargetPlatform = isTargetPlatformCompatible(versionTargetPlatform, allTargetPlatforms, targetPlatform);
+		consoleObservableLogger.debug(`filterLatestExtensionVersionsForTargetPlatform(versions=${versions},targetPlatform=${targetPlatform},allTargetPlatforms=${allTargetPlatforms}): versionTargetPlatform → ${versionTargetPlatform}`);
+		consoleObservableLogger.debug(`filterLatestExtensionVersionsForTargetPlatform(versions=${versions},targetPlatform=${targetPlatform},allTargetPlatforms=${allTargetPlatforms}): isCompatibleWithTargetPlatform → ${isCompatibleWithTargetPlatform}`);
 
 		// Always include versions that are NOT compatible with the target platform
 		if (!isCompatibleWithTargetPlatform) {
@@ -496,6 +573,7 @@ export function filterLatestExtensionVersionsForTargetPlatform(versions: IRawGal
 			} else if (versionTargetPlatform === targetPlatform && latestVersions[releaseVersionIndex].version === version.version) {
 				latestVersions[releaseVersionIndex] = version;
 			}
+		consoleObservableLogger.debug(`<<< Exiting filterLatestExtensionVersionsForTargetPlatform(versions=${versions},targetPlatform=${targetPlatform},allTargetPlatforms=${allTargetPlatforms})`);
 		}
 	}
 
@@ -503,6 +581,7 @@ export function filterLatestExtensionVersionsForTargetPlatform(versions: IRawGal
 }
 
 function setTelemetry(extension: IGalleryExtension, index: number, querySource?: string): void {
+	consoleObservableLogger.debug(`>>> Entering setTelemetry(extension=${extension},index=${index},querySource=${querySource})`);
 	/* __GDPR__FRAGMENT__
 	"GalleryExtensionTelemetryData2" : {
 		"index" : { "classification": "SystemMetaData", "purpose": "FeatureInsight", "isMeasurement": true },
@@ -511,9 +590,11 @@ function setTelemetry(extension: IGalleryExtension, index: number, querySource?:
 	}
 	*/
 	extension.telemetryData = { index, querySource, queryActivityId: extension.queryContext?.[SEARCH_ACTIVITY_HEADER_NAME] };
+	consoleObservableLogger.debug(`setTelemetry(extension=${extension},index=${index},querySource=${querySource}): extension.telemetryData → ${extension.telemetryData}`);
 }
 
 function toExtension(galleryExtension: IRawGalleryExtension, version: IRawGalleryExtensionVersion, allTargetPlatforms: TargetPlatform[], extensionGalleryManifest: IExtensionGalleryManifest, productService: IProductService, queryContext?: IStringDictionary<unknown>): IGalleryExtension {
+	consoleObservableLogger.debug(`>>> Entering toExtension(galleryExtension=${galleryExtension},version=${version},allTargetPlatforms=${allTargetPlatforms},extensionGalleryManifest=${extensionGalleryManifest},productService=${productService},queryContext=${queryContext})`);
 	const latestVersion = galleryExtension.versions[0];
 	const assets: IGalleryExtensionAssets = {
 		manifest: getVersionAsset(version, AssetType.Manifest),
@@ -528,10 +609,14 @@ function toExtension(galleryExtension: IRawGalleryExtension, version: IRawGaller
 	};
 
 	const detailsViewUri = getExtensionGalleryManifestResourceUri(extensionGalleryManifest, galleryExtension.linkType ?? ExtensionGalleryResourceType.ExtensionDetailsViewUri);
+	consoleObservableLogger.debug(`toExtension(galleryExtension=${galleryExtension},version=${version},allTargetPlatforms=${allTargetPlatforms},extensionGalleryManifest=${extensionGalleryManifest},productService=${productService},queryContext=${queryContext}): detailsViewUri → ${detailsViewUri}`);
 	const publisherViewUri = getExtensionGalleryManifestResourceUri(extensionGalleryManifest, galleryExtension.publisher.linkType ?? ExtensionGalleryResourceType.PublisherViewUri);
+	consoleObservableLogger.debug(`toExtension(galleryExtension=${galleryExtension},version=${version},allTargetPlatforms=${allTargetPlatforms},extensionGalleryManifest=${extensionGalleryManifest},productService=${productService},queryContext=${queryContext}): publisherViewUri → ${publisherViewUri}`);
 	const ratingViewUri = getExtensionGalleryManifestResourceUri(extensionGalleryManifest, galleryExtension.ratingLinkType ?? ExtensionGalleryResourceType.ExtensionRatingViewUri);
+	consoleObservableLogger.debug(`toExtension(galleryExtension=${galleryExtension},version=${version},allTargetPlatforms=${allTargetPlatforms},extensionGalleryManifest=${extensionGalleryManifest},productService=${productService},queryContext=${queryContext}): ratingViewUri → ${ratingViewUri}`);
 	const id = getGalleryExtensionId(galleryExtension.publisher.publisherName, galleryExtension.extensionName);
 
+	consoleObservableLogger.debug(`<<< Exiting toExtension(galleryExtension=${galleryExtension},version=${version},allTargetPlatforms=${allTargetPlatforms},extensionGalleryManifest=${extensionGalleryManifest},productService=${productService},queryContext=${queryContext})`);
 	return {
 		type: 'gallery',
 		identifier: {
@@ -622,6 +707,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 		@IAllowedExtensionsService private readonly allowedExtensionsService: IAllowedExtensionsService,
 		@IExtensionGalleryManifestService private readonly extensionGalleryManifestService: IExtensionGalleryManifestService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService},requestService=${requestService},logService=${logService},environmentService=${environmentService},telemetryService=${telemetryService},fileService=${fileService},productService=${productService},configurationService=${configurationService},allowedExtensionsService=${allowedExtensionsService},extensionGalleryManifestService=${extensionGalleryManifestService})`);
 		this.extensionsControlUrl = productService.extensionsGallery?.controlUrl;
 		this.unpkgResourceApi = productService.extensionsGallery?.extensionUrlTemplate;
 		this.commonHeadersPromise = resolveMarketplaceHeaders(
@@ -635,6 +721,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	}
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this.extensionGalleryManifestService.extensionGalleryManifestStatus === ExtensionGalleryManifestStatus.Available;
 	}
 
@@ -684,6 +772,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	private getResourceApi(extensionGalleryManifest: IExtensionGalleryManifest): { uri: string; fallback?: string } | undefined {
 		const latestVersionResource = getExtensionGalleryManifestResourceUri(extensionGalleryManifest, ExtensionGalleryResourceType.ExtensionLatestVersionUri);
 		if (latestVersionResource) {
+			consoleObservableLogger.debug(`>>> Entering getResourceApi(extensionGalleryManifest=${extensionGalleryManifest})`);
 			return {
 				uri: latestVersionResource,
 				fallback: this.unpkgResourceApi
@@ -877,6 +966,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	private async getValidRawGalleryExtensionVersionFromLatestVersions(rawGalleryExtension: IRawGalleryExtension, latestVersions: IRawGalleryExtensionVersion[], extensionInfo: IExtensionInfo, options: IExtensionQueryOptions, allTargetPlatforms: TargetPlatform[]): Promise<IRawGalleryExtensionVersion | null> {
 		const targetPlatform = options.targetPlatform ?? CURRENT_TARGET_PLATFORM;
 		const latestExtensionVersionsForTargetPlatform = filterLatestExtensionVersionsForTargetPlatform(latestVersions, targetPlatform, allTargetPlatforms);
+		consoleObservableLogger.debug(`getValidRawGalleryExtensionVersionFromLatestVersions(rawGalleryExtension=${rawGalleryExtension},latestVersions=${latestVersions},extensionInfo=${extensionInfo},options=${options},allTargetPlatforms=${allTargetPlatforms}): latestExtensionVersionsForTargetPlatform → ${latestExtensionVersionsForTargetPlatform}`);
 
 		// First, find a valid version matching the requested type (pre-release or release)
 		const result = await this.getValidRawGalleryExtensionVersion(
@@ -892,8 +982,11 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 				version: extensionInfo.preRelease ? VersionKind.Prerelease : VersionKind.Release
 			}, allTargetPlatforms);
 
+		consoleObservableLogger.debug(`getValidRawGalleryExtensionVersionFromLatestVersions(rawGalleryExtension=${rawGalleryExtension},latestVersions=${latestVersions},extensionInfo=${extensionInfo},options=${options},allTargetPlatforms=${allTargetPlatforms}): result → ${result}`);
 		// For release version requests, simply return the found release version
 		if (!extensionInfo.preRelease) {
+			consoleObservableLogger.debug(`>>> Entering getValidRawGalleryExtensionVersionFromLatestVersions(rawGalleryExtension=${rawGalleryExtension},latestVersions=${latestVersions},extensionInfo=${extensionInfo},options=${options},allTargetPlatforms=${allTargetPlatforms})`);
+			consoleObservableLogger.debug(`<<< Exiting getValidRawGalleryExtensionVersionFromLatestVersions(rawGalleryExtension=${rawGalleryExtension},latestVersions=${latestVersions},extensionInfo=${extensionInfo},options=${options},allTargetPlatforms=${allTargetPlatforms})`);
 			return result;
 		}
 
@@ -950,6 +1043,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 	async getCompatibleExtension(extension: IGalleryExtension, includePreRelease: boolean, targetPlatform: TargetPlatform, productVersion: IProductVersion = { version: this.productService.version, date: this.productService.date }): Promise<IGalleryExtension | null> {
 		if (isNotWebExtensionInWebTargetPlatform(extension.allTargetPlatforms, targetPlatform)) {
+			consoleObservableLogger.debug(`>>> Entering getCompatibleExtension(extension=${extension},includePreRelease=${includePreRelease},targetPlatform=${targetPlatform},productVersion=${productVersion})`);
+			consoleObservableLogger.debug(`<<< Exiting getCompatibleExtension(extension=${extension},includePreRelease=${includePreRelease},targetPlatform=${targetPlatform},productVersion=${productVersion})`);
 			return null;
 		}
 		if (await this.isExtensionCompatible(extension, includePreRelease, targetPlatform)) {
@@ -973,6 +1068,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	}
 
 	async isExtensionCompatible(extension: IGalleryExtension, includePreRelease: boolean, targetPlatform: TargetPlatform, productVersion: IProductVersion = { version: this.productService.version, date: this.productService.date }): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isExtensionCompatible(extension=${extension},includePreRelease=${includePreRelease},targetPlatform=${targetPlatform},productVersion=${productVersion})`);
+		consoleObservableLogger.debug(`<<< Exiting isExtensionCompatible(extension=${extension},includePreRelease=${includePreRelease},targetPlatform=${targetPlatform},productVersion=${productVersion})`);
 		return this.isValidVersion(
 			{
 				id: extension.identifier.id,
@@ -1045,11 +1142,15 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 	private async isEngineValid(extensionId: string, version: string, engine: string | undefined, manifestAsset: IGalleryExtensionAsset | null, productVersion: IProductVersion): Promise<boolean> {
 		if (!engine) {
+			consoleObservableLogger.debug(`>>> Entering isEngineValid(extensionId=${extensionId},version=${version},engine=${engine},manifestAsset=${manifestAsset},productVersion=${productVersion})`);
 			try {
 				engine = await this.getEngine(extensionId, version, manifestAsset);
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in isEngineValid(extensionId=${extensionId},version=${version},engine=${engine},manifestAsset=${manifestAsset},productVersion=${productVersion}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`isEngineValid(extensionId=${extensionId},version=${version},engine=${engine},manifestAsset=${manifestAsset},productVersion=${productVersion}): engine → ${engine}`);
 				this.logService.error(`Error while getting the engine for the version ${version}.`, getErrorMessage(error));
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting isEngineValid(extensionId=${extensionId},version=${version},engine=${engine},manifestAsset=${manifestAsset},productVersion=${productVersion})`);
 			}
 		}
 
@@ -1175,10 +1276,12 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 		};
 		const { extensions, total } = await runQuery(query, token);
 		const getPage = async (pageIndex: number, ct: CancellationToken) => {
+			consoleObservableLogger.debug(`>>> Entering getPage(pageIndex=${pageIndex},ct=${ct})`);
 			if (ct.isCancellationRequested) {
 				throw new CancellationError();
 			}
 			const { extensions } = await runQuery(query.withPage(pageIndex + 1), ct);
+			consoleObservableLogger.debug(`<<< Exiting getPage(pageIndex=${pageIndex},ct=${ct})`);
 			return extensions;
 		};
 
@@ -1308,18 +1411,24 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting queryGalleryExtensions(query=${query},criteria=${criteria},extensionGalleryManifest=${extensionGalleryManifest},token=<redacted>)`);
 		return { extensions: result.sort((a, b) => a[0] - b[0]).map(([, extension]) => extension), total };
 	}
 
 	private async getValidRawGalleryExtensionVersion(rawGalleryExtension: IRawGalleryExtension, versions: IRawGalleryExtensionVersion[], criteria: ExtensionVersionCriteria, allTargetPlatforms: TargetPlatform[]): Promise<IRawGalleryExtensionVersion | null> {
 		const extensionIdentifier = { id: getGalleryExtensionId(rawGalleryExtension.publisher.publisherName, rawGalleryExtension.extensionName), uuid: rawGalleryExtension.extensionId };
+		consoleObservableLogger.debug(`getValidRawGalleryExtensionVersion(rawGalleryExtension=${rawGalleryExtension},versions=${versions},criteria=${criteria},allTargetPlatforms=${allTargetPlatforms}): extensionIdentifier → ${extensionIdentifier}`);
 		const rawGalleryExtensionVersions = sortExtensionVersions(versions, criteria.targetPlatform);
+		consoleObservableLogger.debug(`getValidRawGalleryExtensionVersion(rawGalleryExtension=${rawGalleryExtension},versions=${versions},criteria=${criteria},allTargetPlatforms=${allTargetPlatforms}): rawGalleryExtensionVersions → ${rawGalleryExtensionVersions}`);
 
 		if (criteria.compatible && isNotWebExtensionInWebTargetPlatform(allTargetPlatforms, criteria.targetPlatform)) {
+			consoleObservableLogger.debug(`>>> Entering getValidRawGalleryExtensionVersion(rawGalleryExtension=${rawGalleryExtension},versions=${versions},criteria=${criteria},allTargetPlatforms=${allTargetPlatforms})`);
+			consoleObservableLogger.debug(`<<< Exiting getValidRawGalleryExtensionVersion(rawGalleryExtension=${rawGalleryExtension},versions=${versions},criteria=${criteria},allTargetPlatforms=${allTargetPlatforms})`);
 			return null;
 		}
 
 		const version = isString(criteria.version) ? criteria.version : undefined;
+		consoleObservableLogger.debug(`getValidRawGalleryExtensionVersion(rawGalleryExtension=${rawGalleryExtension},versions=${versions},criteria=${criteria},allTargetPlatforms=${allTargetPlatforms}): version → ${version}`);
 
 		for (let index = 0; index < rawGalleryExtensionVersions.length; index++) {
 			const rawGalleryExtensionVersion = rawGalleryExtensionVersions[index];
@@ -1360,11 +1469,15 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 	private async setEngineIfNotExists(extensionId: string, rawGalleryExtensionVersion: IRawGalleryExtensionVersion): Promise<void> {
 		if (getEngine(rawGalleryExtensionVersion)) {
+			consoleObservableLogger.debug(`>>> Entering setEngineIfNotExists(extensionId=${extensionId},rawGalleryExtensionVersion=${rawGalleryExtensionVersion})`);
+			consoleObservableLogger.error(`Exception in setEngineIfNotExists(extensionId=${extensionId},rawGalleryExtensionVersion=${rawGalleryExtensionVersion}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting setEngineIfNotExists(extensionId=${extensionId},rawGalleryExtensionVersion=${rawGalleryExtensionVersion})`);
 			return;
 		}
 
 		try {
 			const engine = await this.getEngine(extensionId, rawGalleryExtensionVersion.version, getVersionAsset(rawGalleryExtensionVersion, AssetType.Manifest));
+			consoleObservableLogger.debug(`setEngineIfNotExists(extensionId=${extensionId},rawGalleryExtensionVersion=${rawGalleryExtensionVersion}): engine → ${engine}`);
 			if (engine) {
 				setEngine(rawGalleryExtensionVersion, engine);
 			}
@@ -1442,6 +1555,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 			}, token);
 
 			if (context.res.statusCode && context.res.statusCode >= 400 && context.res.statusCode < 500) {
+				const _startApi = Date.now();
 				return { galleryExtensions: [], total };
 			}
 
@@ -1499,8 +1613,12 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	}
 
 	private getHeaderValue(headers: IHeaders | undefined, name: string): TelemetryTrustedValue<string> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getHeaderValue(headers=${headers},name=${name})`);
 		const headerValue = headers?.[name.toLowerCase()];
+		consoleObservableLogger.debug(`getHeaderValue(headers=${headers},name=${name}): headerValue → ${headerValue}`);
 		const value = Array.isArray(headerValue) ? headerValue[0] : headerValue;
+		consoleObservableLogger.debug(`getHeaderValue(headers=${headers},name=${name}): value → ${value}`);
+		consoleObservableLogger.debug(`<<< Exiting getHeaderValue(headers=${headers},name=${name})`);
 		return value ? new TelemetryTrustedValue(value) : undefined;
 	}
 
@@ -1648,22 +1766,30 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 	async reportStatistic(publisher: string, name: string, version: string, type: StatisticType): Promise<void> {
 		if (isWeb) {
+			consoleObservableLogger.debug(`>>> Entering reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type})`); const _start = Date.now();
 			this.logService.info('ExtensionGalleryService#reportStatistic: Skipped in web');
+			consoleObservableLogger.error(`Exception in reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type})`);
 			return undefined;
 		}
 
 		const manifest = await this.extensionGalleryManifestService.getExtensionGalleryManifest();
+		consoleObservableLogger.debug(`reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type}): manifest → ${manifest}`);
+		consoleObservableLogger.info(`reportStatistic(publisher=${publisher}, name=${name}, version=${version}, type=${type}): API call took ${Date.now() - _start} ms`);
 		if (!manifest) {
 			return undefined;
 		}
 
 		const resource = getExtensionGalleryManifestResourceUri(manifest, ExtensionGalleryResourceType.ExtensionStatisticsUri);
+		consoleObservableLogger.debug(`reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type}): resource → ${resource}`);
 		if (!resource) {
 			return;
 		}
 		const url = format2(resource, { publisher, name, version, statTypeName: type });
+		consoleObservableLogger.debug(`reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type}): url → ${url}`);
 
 		const Accept = '*/*;api-version=4.0-preview.1';
+		consoleObservableLogger.debug(`reportStatistic(publisher=${publisher},name=${name},version=${version},type=${type}): Accept → ${Accept}`);
 		const commonHeaders = await this.commonHeadersPromise;
 		const headers = { ...commonHeaders, Accept };
 		try {
@@ -1679,9 +1805,11 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	async download(extension: IGalleryExtension, location: URI, operation: InstallOperation): Promise<void> {
 		this.logService.trace('ExtensionGalleryService#download', extension.identifier.id);
 		const data = getGalleryExtensionTelemetryData(extension);
+		consoleObservableLogger.debug(`download(extension=${extension},location=${location},operation=${operation}): data → ${data}`);
 		const startTime = new Date().getTime();
 
 		const operationParam = operation === InstallOperation.Install ? 'install' : operation === InstallOperation.Update ? 'update' : '';
+		consoleObservableLogger.debug(`download(extension=${extension},location=${location},operation=${operation}): operationParam → ${operationParam}`);
 		const downloadAsset = operationParam ? {
 			uri: `${extension.assets.download.uri}${URI.parse(extension.assets.download.uri).query ? '&' : '?'}${operationParam}=true`,
 			fallbackUri: `${extension.assets.download.fallbackUri}${URI.parse(extension.assets.download.fallbackUri).query ? '&' : '?'}${operationParam}=true`
@@ -1690,16 +1818,20 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 		const activityId = extension.queryContext?.[SEARCH_ACTIVITY_HEADER_NAME];
 		const headers: IHeaders | undefined = activityId && typeof activityId === 'string' ? { [SEARCH_ACTIVITY_HEADER_NAME]: activityId } : undefined;
 		const context = await this.getAsset(extension.identifier.id, downloadAsset, AssetType.VSIX, extension.version, 'extensionGalleryService.download', headers ? { headers } : undefined);
+		consoleObservableLogger.debug(`download(extension=${extension},location=${location},operation=${operation}): context → ${context}`);
 
 		try {
 			await this.fileService.writeFile(location, context.stream);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering download(extension=${extension},location=${location},operation=${operation})`);
 			try {
+				consoleObservableLogger.error(`Exception in download(extension=${extension},location=${location},operation=${operation}): ${(error as Error).message}`, error);
 				await this.fileService.del(location);
 			} catch (e) {
 				/* ignore */
 				this.logService.warn(`Error while deleting the file ${location.toString()}`, getErrorMessage(e));
 			}
+			consoleObservableLogger.debug(`<<< Exiting download(extension=${extension},location=${location},operation=${operation})`);
 			throw new ExtensionGalleryError(getErrorMessage(error), ExtensionGalleryErrorCode.DownloadFailedWriting);
 		}
 
@@ -1717,6 +1849,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 	async downloadSignatureArchive(extension: IGalleryExtension, location: URI): Promise<void> {
 		if (!extension.assets.signature) {
+			consoleObservableLogger.debug(`>>> Entering downloadSignatureArchive(extension=${extension},location=${location})`);
+			consoleObservableLogger.error(`Exception in downloadSignatureArchive(extension=${extension},location=${location}): ${(error as Error).message}`, error);
 			throw new Error('No signature asset found');
 		}
 
@@ -1732,6 +1866,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 				/* ignore */
 				this.logService.warn(`Error while deleting the file ${location.toString()}`, getErrorMessage(e));
 			}
+	consoleObservableLogger.debug(`downloadSignatureArchive(extension=${extension},location=${location}): context → ${context}`);
 			throw new ExtensionGalleryError(getErrorMessage(error), ExtensionGalleryErrorCode.DownloadFailedWriting);
 		}
 
@@ -1758,8 +1893,11 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	async getCoreTranslation(extension: IGalleryExtension, languageId: string): Promise<ITranslation | null> {
 		const asset = extension.assets.coreTranslations.filter(t => t[0] === languageId.toUpperCase())[0];
 		if (asset) {
+			consoleObservableLogger.debug(`>>> Entering getCoreTranslation(extension=${extension},languageId=${languageId})`);
 			const context = await this.getAsset(extension.identifier.id, asset[1], asset[0], extension.version, 'extensionGalleryService.coreTranslation');
 			const text = await asTextOrError(context);
+			consoleObservableLogger.debug(`getCoreTranslation(extension=${extension},languageId=${languageId}): context → ${context}`);
+			consoleObservableLogger.debug(`getCoreTranslation(extension=${extension},languageId=${languageId}): text → ${text}`);
 			return text ? JSON.parse(text) : null;
 		}
 		return null;
@@ -1775,16 +1913,24 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 	}
 
 	async getAllVersions(extensionIdentifier: IExtensionIdentifier): Promise<IGalleryExtensionVersion[]> {
+		consoleObservableLogger.debug(`>>> Entering getAllVersions(extensionIdentifier=${extensionIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting getAllVersions(extensionIdentifier=${extensionIdentifier})`);
 		return this.getVersions(extensionIdentifier);
 	}
 
 	async getAllCompatibleVersions(extensionIdentifier: IExtensionIdentifier, includePreRelease: boolean, targetPlatform: TargetPlatform): Promise<IGalleryExtensionVersion[]> {
+		consoleObservableLogger.debug(`>>> Entering getAllCompatibleVersions(extensionIdentifier=${extensionIdentifier},includePreRelease=${includePreRelease},targetPlatform=${targetPlatform})`);
+		consoleObservableLogger.debug(`<<< Exiting getAllCompatibleVersions(extensionIdentifier=${extensionIdentifier},includePreRelease=${includePreRelease},targetPlatform=${targetPlatform})`);
 		return this.getVersions(extensionIdentifier, { version: includePreRelease ? VersionKind.Latest : VersionKind.Release, targetPlatform });
 	}
 
 	private async getVersions(extensionIdentifier: IExtensionIdentifier, onlyCompatible?: { version: VersionKind; targetPlatform: TargetPlatform }): Promise<IGalleryExtensionVersion[]> {
 		const extensionGalleryManifest = await this.extensionGalleryManifestService.getExtensionGalleryManifest();
+		consoleObservableLogger.debug(`getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible}): extensionGalleryManifest → ${extensionGalleryManifest}`);
 		if (!extensionGalleryManifest) {
+			consoleObservableLogger.debug(`>>> Entering getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible})`);
+			consoleObservableLogger.error(`Exception in getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible})`);
 			throw new Error('No extension gallery service configured.');
 		}
 
@@ -1804,12 +1950,14 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 		}
 
 		const allTargetPlatforms = getAllTargetPlatforms(galleryExtensions[0]);
+		consoleObservableLogger.debug(`getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible}): allTargetPlatforms → ${allTargetPlatforms}`);
 		if (onlyCompatible && isNotWebExtensionInWebTargetPlatform(allTargetPlatforms, onlyCompatible.targetPlatform)) {
 			return [];
 		}
 
 		const versions: IRawGalleryExtensionVersion[] = [];
 		const productVersion = { version: this.productService.version, date: this.productService.date };
+		consoleObservableLogger.debug(`getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible}): productVersion → ${productVersion}`);
 		await Promise.all(galleryExtensions[0].versions.map(async (version) => {
 			try {
 				if (
@@ -1839,10 +1987,12 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 		const result: IGalleryExtensionVersion[] = [];
 		const seen = new Map<string, number>();
+		consoleObservableLogger.debug(`getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible}): seen → ${seen}`);
 		for (const version of sortExtensionVersions(versions, onlyCompatible?.targetPlatform ?? CURRENT_TARGET_PLATFORM)) {
 			const index = seen.get(version.version);
 			const existing = index !== undefined ? result[index] : undefined;
 			const targetPlatform = getTargetPlatformForExtensionVersion(version);
+			consoleObservableLogger.debug(`getVersions(extensionIdentifier=${extensionIdentifier},onlyCompatible=${onlyCompatible}): targetPlatform → ${targetPlatform}`);
 			if (!existing) {
 				seen.set(version.version, result.length);
 				result.push({ version: version.version, date: version.lastUpdated, isPreReleaseVersion: isPreReleaseVersion(version), targetPlatforms: [targetPlatform] });
@@ -1868,6 +2018,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 		try {
 			context = await this.requestService.request(firstOptions, token);
 			if (context.res.statusCode === 200) {
+				consoleObservableLogger.debug(`getAsset(extension=${extension},asset=${asset},assetType=${assetType},extensionVersion=${extensionVersion},callSite=${callSite},options=${options},token=<redacted>): context → ${context}`);
 				return context;
 			}
 			const message = await asTextOrError(context);
@@ -1915,6 +2066,8 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 
 	async getExtensionsControlManifest(): Promise<IExtensionsControlManifest> {
 		const manifest = await this.extensionGalleryManifestService.getExtensionGalleryManifest();
+		consoleObservableLogger.debug(`getExtensionsControlManifest(): manifest → ${manifest}`);
+		consoleObservableLogger.debug('>>> Entering getExtensionsControlManifest()'); const _start = Date.now();
 		if (!manifest) {
 			throw new Error('No extension gallery service configured.');
 		}
@@ -1932,10 +2085,12 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 		}, CancellationToken.None);
 
 		if (context.res.statusCode !== 200) {
+			consoleObservableLogger.debug(`getExtensionsControlManifest(): context → ${context}`);
 			throw new Error('Could not get extensions report.');
 		}
 
 		const result = await asJson<IRawExtensionsControlManifest>(context);
+		consoleObservableLogger.debug(`getExtensionsControlManifest(): result → ${result}`);
 		const malicious: Array<MaliciousExtensionInfo> = [];
 		const deprecated: IStringDictionary<IDeprecationInfo> = {};
 		const search: ISearchPrefferedResults[] = [];
@@ -1946,6 +2101,7 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 					continue;
 				}
 				const publisherOrExtension = EXTENSION_IDENTIFIER_REGEX.test(id) ? { id } : id;
+				consoleObservableLogger.debug(`getExtensionsControlManifest(): publisherOrExtension → ${publisherOrExtension}`);
 				malicious.push({ extensionOrPublisher: publisherOrExtension, learnMoreLink: result.learnMoreLinks?.[id] });
 			}
 			if (result.migrateToPreRelease) {
@@ -1987,11 +2143,16 @@ export abstract class AbstractExtensionGalleryService implements IExtensionGalle
 			}
 		};
 
+		consoleObservableLogger.info(`getExtensionsControlManifest(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting getExtensionsControlManifest()');
 		return { malicious, deprecated, search, autoUpdate };
 	}
 
 	private getRequestTimeout(): number {
+		consoleObservableLogger.debug('>>> Entering getRequestTimeout()');
 		const configuredTimeout = this.configurationService.getValue<number>(ExtensionRequestsTimeoutConfigKey);
+		consoleObservableLogger.debug(`getRequestTimeout(): configuredTimeout → ${configuredTimeout}`);
+		consoleObservableLogger.debug('<<< Exiting getRequestTimeout()');
 		return isNumber(configuredTimeout) && configuredTimeout >= 0 ? configuredTimeout : 60_000;
 	}
 
@@ -2029,5 +2190,6 @@ export class ExtensionGalleryServiceWithNoStorageService extends AbstractExtensi
 		@IExtensionGalleryManifestService extensionGalleryManifestService: IExtensionGalleryManifestService,
 	) {
 		super(undefined, requestService, logService, environmentService, telemetryService, fileService, productService, configurationService, allowedExtensionsService, extensionGalleryManifestService);
+		consoleObservableLogger.debug(`>>> Entering constructor(requestService=${requestService},logService=${logService},environmentService=${environmentService},telemetryService=${telemetryService},fileService=${fileService},productService=${productService},configurationService=${configurationService},allowedExtensionsService=${allowedExtensionsService},extensionGalleryManifestService=${extensionGalleryManifestService})`);
 	}
 }

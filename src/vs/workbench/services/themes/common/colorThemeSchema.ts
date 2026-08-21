@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { Extensions as JSONExtensions, IJSONContributionRegistry } from '../../../../platform/jsonschemas/common/jsonContributionRegistry.js';
@@ -267,7 +268,10 @@ const colorThemeSchema: IJSONSchema = {
 
 
 export function registerColorThemeSchemas() {
+	consoleObservableLogger.debug('>>> Entering registerColorThemeSchemas()');
 	const schemaRegistry = Registry.as<IJSONContributionRegistry>(JSONExtensions.JSONContribution);
 	schemaRegistry.registerSchema(colorThemeSchemaId, colorThemeSchema);
+	consoleObservableLogger.debug(`registerColorThemeSchemas(): schemaRegistry → ${schemaRegistry}`);
 	schemaRegistry.registerSchema(textmateColorsSchemaId, textmateColorSchema);
+	consoleObservableLogger.debug('<<< Exiting registerColorThemeSchemas()');
 }

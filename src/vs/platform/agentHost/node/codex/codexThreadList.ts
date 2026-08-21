@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ export interface IThreadListPage<T> {
 }
 
 export function buildThreadListPageRequest(cursor: string | undefined): IThreadListPageRequest {
+	consoleObservableLogger.debug(`>>> Entering buildThreadListPageRequest(cursor=${cursor})`);
+	consoleObservableLogger.debug(`<<< Exiting buildThreadListPageRequest(cursor=${cursor})`);
 	return {
 		limit: THREAD_LIST_PAGE_SIZE,
 		modelProviders: [],

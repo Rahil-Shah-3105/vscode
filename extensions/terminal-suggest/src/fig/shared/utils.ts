@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,9 +81,11 @@ export async function withTimeout<T>(
 }
 
 export const longestCommonPrefix = (strings: string[]): string => {
+	logger.debug(`>>> Entering longestCommonPrefix(strings=${strings})`);
 	const sorted = strings.sort();
 
 	const { 0: firstItem, [sorted.length - 1]: lastItem } = sorted;
+	logger.debug(`longestCommonPrefix(strings=${strings}): sorted → ${sorted}`);
 	const firstItemLength = firstItem.length;
 
 	let i = 0;
@@ -91,6 +94,7 @@ export const longestCommonPrefix = (strings: string[]): string => {
 		i += 1;
 	}
 
+	logger.debug(`<<< Exiting longestCommonPrefix(strings=${strings})`);
 	return firstItem.slice(0, i);
 };
 
@@ -158,10 +162,14 @@ export function memoizeOne<S extends unknown[], T>(
 }
 
 function isNonNullObj(v: unknown): v is Record<string, unknown> {
+	logger.debug(`>>> Entering isNonNullObj(v=${v})`);
+	logger.debug(`<<< Exiting isNonNullObj(v=${v})`);
 	return typeof v === 'object' && v !== null;
 }
 
 function isEmptyObject(v: unknown): v is Record<string, never> {
+	logger.debug(`>>> Entering isEmptyObject(v=${v})`);
+	logger.debug(`<<< Exiting isEmptyObject(v=${v})`);
 	return isNonNullObj(v) && Object.keys(v).length === 0;
 }
 
@@ -195,7 +203,9 @@ export function fieldsAreEqual<T>(A: T, B: T, fields: (keyof T)[]): boolean {
 }
 
 export const splitPath = (path: string): [string, string] => {
+	logger.debug(`>>> Entering splitPath(path=${path})`);
 	const idx = path.lastIndexOf('/') + 1;
+	logger.debug(`splitPath(path=${path}): idx → ${idx}`);
 	return [path.slice(0, idx), path.slice(idx)];
 };
 
@@ -207,6 +217,7 @@ export const getCWDForFilesAndFolders = (
 	cwd: string | null,
 	searchTerm: string,
 ): string => {
+	logger.debug(`>>> Entering getCWDForFilesAndFolders(cwd=${cwd},searchTerm=${searchTerm})`);
 	if (cwd === null) {
 		return '/';
 	}
@@ -219,9 +230,11 @@ export const getCWDForFilesAndFolders = (
 	return dirname.startsWith('~/') || dirname.startsWith('/')
 		? dirname
 		: `${cwd}/${dirname}`;
+		logger.debug(`<<< Exiting getCWDForFilesAndFolders(cwd=${cwd},searchTerm=${searchTerm})`);
 };
 
 export function localProtocol(domain: string, path: string) {
+	logger.debug(`>>> Entering localProtocol(domain=${domain},path=${path})`);
 	let modifiedDomain;
 	//TODO@meganrogge
 	// if (domain === 'path' && !window.fig?.constants?.newUriFormat) {
@@ -231,9 +244,11 @@ export function localProtocol(domain: string, path: string) {
 		modifiedDomain = domain;
 	}
 
+	logger.debug(`localProtocol(domain=${domain},path=${path}): modifiedDomain → ${modifiedDomain}`);
 	if (osIsWindows()) {
 		return `https://fig.${modifiedDomain}/${path}`;
 	}
+	logger.debug(`<<< Exiting localProtocol(domain=${domain},path=${path})`);
 	return `fig://${modifiedDomain}/${path}`;
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,7 +93,9 @@ class NewSessionViewTourContribution extends Disposable implements IWorkbenchCon
 				return;
 			}
 			const activeSession = this.sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(onboardingScenarioService=${onboardingScenarioService},sessionsService=${sessionsService},storageService=${storageService},configurationService=${configurationService},contextKeyService=${contextKeyService}): activeSession → ${activeSession}`);
 			const newSessionViewOpen = !activeSession || !activeSession.isCreated.read(reader);
+			consoleObservableLogger.debug(`constructor(onboardingScenarioService=${onboardingScenarioService},sessionsService=${sessionsService},storageService=${storageService},configurationService=${configurationService},contextKeyService=${contextKeyService}): newSessionViewOpen → ${newSessionViewOpen}`);
 			if (!newSessionViewOpen) {
 				this._pendingCheck.clear();
 				return;
@@ -107,13 +110,18 @@ class NewSessionViewTourContribution extends Disposable implements IWorkbenchCon
 		// The developer setting bypasses the usage-based "first few requests" gate
 		// so the tour can be triggered on demand for testing.
 		if (isOnboardingDeveloperModeEnabled(this.configurationService, NEW_SESSION_VIEW_TOUR_ID)) {
+			consoleObservableLogger.debug('>>> Entering _isEligibleUser()');
+			consoleObservableLogger.debug('<<< Exiting _isEligibleUser()');
 			return true;
 		}
 		const requestsSent = this.storageService.getNumber(TOTAL_SESSIONS_KEY, StorageScope.APPLICATION, 0);
+		consoleObservableLogger.debug(`_isEligibleUser(): requestsSent → ${requestsSent}`);
 		return requestsSent <= NewSessionViewTourContribution.MAX_REQUESTS_FOR_TOUR;
 	}
 
 	private _isTriggeredOrShown(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isTriggeredOrShown()');
+		consoleObservableLogger.debug('<<< Exiting _isTriggeredOrShown()');
 		return this._trigger.get() || this.onboardingScenarioService.hasBeenShown(NEW_SESSION_VIEW_TOUR_ID);
 	}
 
@@ -125,6 +133,8 @@ class NewSessionViewTourContribution extends Disposable implements IWorkbenchCon
 	 */
 	private _armReadyCheck(): void {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_armReadyCheck(): store → ${store}`);
+		consoleObservableLogger.debug('>>> Entering _armReadyCheck()');
 		const check = () => {
 			if (this._isTriggeredOrShown()) {
 				this._pendingCheck.clear();
@@ -148,6 +158,7 @@ class NewSessionViewTourContribution extends Disposable implements IWorkbenchCon
 		};
 
 		const watchedKeys = new Set(NEW_SESSION_PICKER_VISIBLE_KEYS);
+		consoleObservableLogger.debug(`_armReadyCheck(): watchedKeys → ${watchedKeys}`);
 		store.add(this.contextKeyService.onDidChangeContext(e => {
 			if (e.affectsSome(watchedKeys)) {
 				check();
@@ -157,9 +168,12 @@ class NewSessionViewTourContribution extends Disposable implements IWorkbenchCon
 		// the context-key listener above catch any later visibility changes.
 		store.add(disposableTimeout(check, NewSessionViewTourContribution.SETTLE_DELAY_MS));
 		this._pendingCheck.value = store;
+		consoleObservableLogger.debug('<<< Exiting _armReadyCheck()');
 	}
 
 	private _allPickersVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering _allPickersVisible()');
+		consoleObservableLogger.debug('<<< Exiting _allPickersVisible()');
 		return NEW_SESSION_PICKER_VISIBLE_KEYS.every(key => this.contextKeyService.getContextKeyValue<boolean>(key) === true);
 	}
 }

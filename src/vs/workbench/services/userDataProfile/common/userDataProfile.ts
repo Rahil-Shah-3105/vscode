@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,8 +64,10 @@ export interface IUserDataProfileTemplate {
 }
 
 export function isUserDataProfileTemplate(thing: unknown): thing is IUserDataProfileTemplate {
+	consoleObservableLogger.debug(`>>> Entering isUserDataProfileTemplate(thing=${thing})`);
 	const candidate = thing as IUserDataProfileTemplate | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isUserDataProfileTemplate(thing=${thing})`);
 	return !!(candidate && typeof candidate === 'object'
 		&& (isUndefined(candidate.settings) || typeof candidate.settings === 'string')
 		&& (isUndefined(candidate.globalState) || typeof candidate.globalState === 'string')
@@ -74,6 +77,8 @@ export function isUserDataProfileTemplate(thing: unknown): thing is IUserDataPro
 
 export const PROFILE_URL_AUTHORITY = 'profile';
 export function toUserDataProfileUri(path: string, productService: IProductService): URI {
+	consoleObservableLogger.debug(`>>> Entering toUserDataProfileUri(path=${path},productService=${productService})`);
+	consoleObservableLogger.debug(`<<< Exiting toUserDataProfileUri(path=${path},productService=${productService})`);
 	return URI.from({
 		scheme: productService.urlProtocol,
 		authority: PROFILE_URL_AUTHORITY,
@@ -83,6 +88,8 @@ export function toUserDataProfileUri(path: string, productService: IProductServi
 
 export const PROFILE_URL_AUTHORITY_PREFIX = 'profile-';
 export function isProfileURL(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isProfileURL(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isProfileURL(uri=${uri})`);
 	return uri.authority === PROFILE_URL_AUTHORITY || new RegExp(`^${PROFILE_URL_AUTHORITY_PREFIX}`).test(uri.authority);
 }
 

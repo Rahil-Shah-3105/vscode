@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,22 +33,30 @@ export class CommentsAccessibleView extends Disposable implements IAccessibleVie
 	readonly when = CONTEXT_KEY_COMMENT_FOCUSED;
 	readonly type = AccessibleViewType.View;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const contextKeyService = accessor.get(IContextKeyService);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): viewsService → ${viewsService}`);
 		const menuService = accessor.get(IMenuService);
 		const commentsView = viewsService.getActiveViewWithId<CommentsPanel>(COMMENTS_VIEW_ID);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): menuService → ${menuService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): commentsView → ${commentsView}`);
 		const focusedCommentNode = commentsView?.focusedCommentNode;
 
 		if (!commentsView || !focusedCommentNode) {
 			return;
 		}
 		const menus = this._register(new CommentsMenus(menuService));
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): menus → ${menus}`);
 		menus.setContextKeyService(contextKeyService);
 
 		return new CommentsAccessibleContentProvider(commentsView, focusedCommentNode, menus);
 	}
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 
@@ -81,8 +90,10 @@ class CommentsAccessibleContentProvider extends Disposable implements IAccessibl
 		private readonly _menus: CommentsMenus,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_commentsView=${_commentsView},_focusedCommentNode=${_focusedCommentNode},_menus=${_menus})`);
 
 		this.actions = [...this._menus.getResourceContextActions(this._focusedCommentNode)].filter(i => i.enabled).map(action => {
+			consoleObservableLogger.debug(`<<< Exiting constructor(_commentsView=${_commentsView},_focusedCommentNode=${_focusedCommentNode},_menus=${_menus})`);
 			return {
 				...action,
 				run: () => {
@@ -105,19 +116,28 @@ class CommentsAccessibleContentProvider extends Disposable implements IAccessibl
 		const commentNode = this._commentsView.focusedCommentNode;
 		const content = this._commentsView.focusedCommentInfo?.toString();
 		if (!commentNode || !content) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 			throw new Error('Comment tree is focused but no comment is selected');
 		}
 		return content;
 	}
 	onClose(): void {
+		consoleObservableLogger.debug('>>> Entering onClose()');
 		this._commentsView.focus();
+		consoleObservableLogger.debug('<<< Exiting onClose()');
+		consoleObservableLogger.debug(`onClose(): this._activeCommentInfo → ${this._activeCommentInfo}`);
 	}
 	provideNextContent(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering provideNextContent()');
 		this._commentsView.focusNextNode();
+		consoleObservableLogger.debug('<<< Exiting provideNextContent()');
 		return this.provideContent();
 	}
 	providePreviousContent(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering providePreviousContent()');
 		this._commentsView.focusPreviousNode();
+		consoleObservableLogger.debug('<<< Exiting providePreviousContent()');
 		return this.provideContent();
 	}
 }
@@ -132,6 +152,7 @@ class CommentsThreadWidgetAccessibleContentProvider extends Disposable implement
 		@IUriIdentityService private readonly _uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_commentService=${_commentService},_editorService=${_editorService},_uriIdentityService=${_uriIdentityService})`);
 	}
 
 	private get activeCommentInfo(): { thread: CommentThread<IRange>; comment?: Comment } | undefined {

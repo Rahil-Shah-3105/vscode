@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,10 +25,13 @@ registerEditorCommand(new class extends EditorCommand {
 				primary: KeyMod.CtrlCmd | KeyCode.Period,
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor, _args: unknown) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor},_args=${_args})`);
 		DropIntoEditorController.get(editor)?.changeDropType();
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor},_args=${_args})`);
 	}
 });
 

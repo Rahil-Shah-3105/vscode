@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,15 +13,19 @@ export const AVATAR_SIZE = 20;
 
 export function getCommitHover(authorAvatar: string | undefined, authorName: string | undefined, authorEmail: string | undefined, authorDate: Date | number | undefined, message: string, shortStats: CommitShortStat | undefined, commands: Command[][] | undefined, coAuthors?: CoAuthor[]): MarkdownString {
 	const markdownString = new MarkdownString('', true);
+	logger.debug(`getCommitHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): markdownString → ${markdownString}`);
 	markdownString.isTrusted = {
 		enabledCommands: commands?.flat().map(c => c.command) ?? []
 	};
 
+	logger.debug(`getCommitHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): markdownString.isTrusted → ${markdownString.isTrusted}`);
 	// Author, Subject | Message (escape image syntax)
 	appendContent(markdownString, authorAvatar, authorName, authorEmail, authorDate, message, coAuthors);
 
 	// Short stats
 	if (shortStats) {
+		logger.debug(`>>> Entering getCommitHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors})`);
+		logger.debug(`<<< Exiting getCommitHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors})`);
 		appendShortStats(markdownString, shortStats);
 	}
 
@@ -37,24 +42,31 @@ export function getHistoryItemHover(authorAvatar: string | undefined, authorName
 
 	// Author, Subject | Message (escape image syntax)
 	const authorMarkdownString = new MarkdownString('', true);
+	logger.debug(`getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): authorMarkdownString → ${authorMarkdownString}`);
 	appendContent(authorMarkdownString, authorAvatar, authorName, authorEmail, authorDate, message, coAuthors);
 	hoverContent.push(authorMarkdownString);
 
 	// Short stats
 	if (shortStats) {
+		logger.debug(`>>> Entering getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors})`);
 		const shortStatsMarkdownString = new MarkdownString('', true);
 		shortStatsMarkdownString.supportHtml = true;
+		logger.debug(`getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): shortStatsMarkdownString → ${shortStatsMarkdownString}`);
+		logger.debug(`getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): shortStatsMarkdownString.supportHtml → ${shortStatsMarkdownString.supportHtml}`);
 		appendShortStats(shortStatsMarkdownString, shortStats);
+		logger.debug(`<<< Exiting getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors})`);
 		hoverContent.push(shortStatsMarkdownString);
 	}
 
 	// Commands
 	if (commands && commands.length > 0) {
 		const commandsMarkdownString = new MarkdownString('', true);
+		logger.debug(`getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): commandsMarkdownString → ${commandsMarkdownString}`);
 		commandsMarkdownString.isTrusted = {
 			enabledCommands: commands?.flat().map(c => c.command) ?? []
 		};
 		appendCommands(commandsMarkdownString, commands);
+		logger.debug(`getHistoryItemHover(authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},shortStats=${shortStats},commands=${commands},coAuthors=${coAuthors}): commandsMarkdownString.isTrusted → ${commandsMarkdownString.isTrusted}`);
 		hoverContent.push(commandsMarkdownString);
 	}
 
@@ -64,6 +76,7 @@ export function getHistoryItemHover(authorAvatar: string | undefined, authorName
 function appendContent(markdownString: MarkdownString, authorAvatar: string | undefined, authorName: string | undefined, authorEmail: string | undefined, authorDate: Date | number | undefined, message: string, coAuthors?: CoAuthor[]): void {
 	// Author
 	if (authorName) {
+		logger.debug(`>>> Entering appendContent(markdownString=${markdownString},authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},coAuthors=${coAuthors})`);
 		// Avatar
 		if (authorAvatar) {
 			markdownString.appendMarkdown('![');
@@ -98,6 +111,7 @@ function appendContent(markdownString: MarkdownString, authorAvatar: string | un
 			markdownString.appendText(` ${fromNow(authorDate, true, true)} (${dateString})`);
 		}
 
+		logger.debug(`<<< Exiting appendContent(markdownString=${markdownString},authorAvatar=${authorAvatar},authorName=${authorName},authorEmail=${authorEmail},authorDate=${authorDate},message=${message},coAuthors=${coAuthors})`);
 		markdownString.appendMarkdown('\n\n');
 	}
 
@@ -133,6 +147,7 @@ function appendShortStats(markdownString: MarkdownString, shortStats: { files: n
 		l10n.t('{0} files changed', shortStats.files)}</span>`);
 
 	if (shortStats.insertions) {
+		logger.debug(`>>> Entering appendShortStats(markdownString=${markdownString},shortStats=${shortStats})`);
 		markdownString.appendMarkdown(`,&nbsp;<span style="color:var(--vscode-scmGraph-historyItemHoverAdditionsForeground);">${shortStats.insertions === 1 ?
 			l10n.t('{0} insertion{1}', shortStats.insertions, '(+)') :
 			l10n.t('{0} insertions{1}', shortStats.insertions, '(+)')}</span>`);
@@ -149,6 +164,7 @@ function appendShortStats(markdownString: MarkdownString, shortStats: { files: n
 
 function appendCommands(markdownString: MarkdownString, commands: Command[][]): void {
 	for (let index = 0; index < commands.length; index++) {
+		logger.debug(`>>> Entering appendCommands(markdownString=${markdownString},commands=${commands})`);
 		if (index !== 0) {
 			markdownString.appendMarkdown('&nbsp;&nbsp;|&nbsp;&nbsp;');
 		}
@@ -156,6 +172,7 @@ function appendCommands(markdownString: MarkdownString, commands: Command[][]): 
 		const commandsMarkdown = commands[index]
 			.map(command => `[${command.title}](command:${command.command}?${encodeURIComponent(JSON.stringify(command.arguments))} "${command.tooltip}")`);
 		markdownString.appendMarkdown(commandsMarkdown.join('&nbsp;'));
+		logger.debug(`<<< Exiting appendCommands(markdownString=${markdownString},commands=${commands})`);
 	}
 }
 

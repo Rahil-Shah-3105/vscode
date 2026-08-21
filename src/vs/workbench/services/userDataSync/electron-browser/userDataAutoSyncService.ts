@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,14 +24,20 @@ class UserDataAutoSyncService implements IUserDataAutoSyncService {
 	}
 
 	triggerSync(sources: string[], options?: SyncOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering triggerSync(sources=${sources},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting triggerSync(sources=${sources},options=${options})`);
 		return this.channel.call('triggerSync', [sources, options]);
 	}
 
 	turnOn(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering turnOn()');
+		consoleObservableLogger.debug('<<< Exiting turnOn()');
 		return this.channel.call('turnOn');
 	}
 
 	turnOff(everywhere: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering turnOff(everywhere=${everywhere})`);
+		consoleObservableLogger.debug(`<<< Exiting turnOff(everywhere=${everywhere})`);
 		return this.channel.call('turnOff', [everywhere]);
 	}
 

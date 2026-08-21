@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './emptyFileEditor.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
@@ -80,17 +81,23 @@ export class NewFileTabAction extends Action2 {
 					ContextKeyExpr.or(singleEditorTitleWhen, SinglePaneFilesTabMissingContext))
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const editorGroupsService = accessor.get(IEditorGroupsService);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const sessionsService = accessor.get(ISessionsService);
 		const group = editorGroupsService.mainPart.activeGroup;
 		const workspace = sessionsService.activeSession.get()?.workspace.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspace → ${workspace}`);
 
 		await editorService.openEditor(instantiationService.createInstance(EmptyFileEditorInput, workspace), { pinned: true, index: group.count }, group);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -120,8 +127,10 @@ export class NewBrowserTabAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const browserViewWorkbenchService = accessor.get(IBrowserViewWorkbenchService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): browserViewWorkbenchService → ${browserViewWorkbenchService}`);
 		const editorService = accessor.get(IEditorService);
 		const browserInput = browserViewWorkbenchService.getOrCreateLazy(generateUuid(), {});
+		consoleObservableLogger.debug(`run(accessor=${accessor}): browserInput → ${browserInput}`);
 
 		await editorService.openEditor(browserInput);
 	}
@@ -188,13 +197,18 @@ export class NewChangesTabAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const editorGroupsService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorGroupsService → ${editorGroupsService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const sessionChangesService = accessor.get(ISessionChangesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionChangesService → ${sessionChangesService}`);
 
 		const session = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): session → ${session}`);
 		if (session?.isCreated.get()) {
 			const group = editorGroupsService.mainPart.activeGroup;
 			await sessionChangesService.openChangesEditor(session.resource, { index: group.count }, group);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): group → ${group}`);
 		}
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,13 +51,17 @@ export class MainThreadTelemetry extends Disposable implements MainThreadTelemet
 	}
 
 	$publicLog(eventName: string, data: ITelemetryData = Object.create(null)): void {
+		consoleObservableLogger.debug(`>>> Entering $publicLog(eventName=${eventName},data=${data})`);
 		// __GDPR__COMMON__ "pluginHostTelemetry" : { "classification": "SystemMetaData", "purpose": "FeatureInsight", "isMeasurement": true }
 		data[MainThreadTelemetry._name] = true;
 		this._telemetryService.publicLog(eventName, data);
+		consoleObservableLogger.debug(`<<< Exiting $publicLog(eventName=${eventName},data=${data})`);
 	}
 
 	$publicLog2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>): void {
+		consoleObservableLogger.debug(`>>> Entering $publicLog2(eventName=${eventName},data=${data})`);
 		this.$publicLog(eventName, data);
+		consoleObservableLogger.debug(`<<< Exiting $publicLog2(eventName=${eventName},data=${data})`);
 	}
 }
 
@@ -94,6 +99,7 @@ export function isValidCapiAssignmentContext(value: string): boolean {
 }
 
 CommandsRegistry.registerCommand(SET_CAPI_ASSIGNMENT_CONTEXT_COMMAND, function (accessor, value: string) {
+	consoleObservableLogger.debug(`>>> Entering registerCommand(SET_CAPI_ASSIGNMENT_CONTEXT_COMMAND=${SET_CAPI_ASSIGNMENT_CONTEXT_COMMAND})`);
 	if (typeof value !== 'string' || !isValidCapiAssignmentContext(value)) {
 		return;
 	}

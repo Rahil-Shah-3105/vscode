@@ -14,6 +14,7 @@ import { IDisposable } from '../../../base/common/lifecycle.js';
 import { Schemas } from '../../../base/common/network.js';
 import { IObservable } from '../../../base/common/observable.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ThemeColor } from '../../../base/common/themables.js';
 import { URI } from '../../../base/common/uri.js';
 import { IMarkdownString } from '../../../base/common/htmlContent.js';
@@ -123,6 +124,8 @@ export interface IKeyMods {
 }
 
 export function isKeyModified(keyMods: IKeyMods): boolean {
+	consoleObservableLogger.debug(`>>> Entering isKeyModified(keyMods=${keyMods})`);
+	consoleObservableLogger.debug(`<<< Exiting isKeyModified(keyMods=${keyMods})`);
 	return keyMods.ctrlCmd || keyMods.alt || keyMods.shift;
 }
 
@@ -920,11 +923,15 @@ export class QuickPickItemScorerAccessor implements IItemAccessor<IQuickPickItem
 	constructor(private options?: { skipDescription?: boolean; skipPath?: boolean }) { }
 
 	getItemLabel(entry: IQuickPickItemWithResource): string {
+		consoleObservableLogger.debug(`>>> Entering getItemLabel(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemLabel(entry=${entry})`);
 		return entry.label;
 	}
 
 	getItemDescription(entry: IQuickPickItemWithResource): string | undefined {
 		if (this.options?.skipDescription) {
+			consoleObservableLogger.debug(`>>> Entering getItemDescription(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemDescription(entry=${entry})`);
 			return undefined;
 		}
 
@@ -933,6 +940,8 @@ export class QuickPickItemScorerAccessor implements IItemAccessor<IQuickPickItem
 
 	getItemPath(entry: IQuickPickItemWithResource): string | undefined {
 		if (this.options?.skipPath) {
+			consoleObservableLogger.debug(`>>> Entering getItemPath(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting getItemPath(entry=${entry})`);
 			return undefined;
 		}
 

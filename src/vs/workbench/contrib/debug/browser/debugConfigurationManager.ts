@@ -14,6 +14,7 @@ import * as resources from '../../../../base/common/resources.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { URI as uri } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
@@ -112,6 +113,8 @@ export class ConfigurationManager implements IConfigurationManager {
 	}
 
 	getTargetOperatingSystem() {
+		consoleObservableLogger.debug('>>> Entering getTargetOperatingSystem()');
+		consoleObservableLogger.debug('<<< Exiting getTargetOperatingSystem()');
 		return this.targetOperatingSystem;
 	}
 
@@ -185,6 +188,7 @@ export class ConfigurationManager implements IConfigurationManager {
 			}
 		}));
 
+		consoleObservableLogger.debug(`<<< Exiting resolveDebugConfigurationForType(type=${type},config=${config})`);
 		return result;
 	}
 
@@ -326,12 +330,15 @@ export class ConfigurationManager implements IConfigurationManager {
 	}
 
 	removeRecentDynamicConfigurations(name: string, type: string) {
+		consoleObservableLogger.debug(`>>> Entering removeRecentDynamicConfigurations(name=${name},type=${type})`);
 		const remaining = this.getRecentDynamicConfigurations().filter(c => c.name !== name || c.type !== type);
 		this.storageService.store(DEBUG_RECENT_DYNAMIC_CONFIGURATIONS, JSON.stringify(remaining), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`removeRecentDynamicConfigurations(name=${name},type=${type}): remaining → ${remaining}`);
 		if (this.selectedConfiguration.name === name && this.selectedType === type && this.selectedDynamic) {
 			this.selectConfiguration(undefined, undefined);
 		} else {
 			this._onDidSelectConfigurationName.fire();
+			consoleObservableLogger.debug(`<<< Exiting removeRecentDynamicConfigurations(name=${name},type=${type})`);
 		}
 	}
 

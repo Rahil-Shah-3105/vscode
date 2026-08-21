@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,17 +24,21 @@ interface IGlobalState {
 export class GlobalStateResourceInitializer implements IProfileResourceInitializer {
 
 	constructor(@IStorageService private readonly storageService: IStorageService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 	}
 
 	async initialize(content: string): Promise<void> {
 		const globalState: IGlobalState = JSON.parse(content);
 		const storageKeys = Object.keys(globalState.storage);
+		consoleObservableLogger.debug(`initialize(content=${content}): storageKeys → ${storageKeys}`);
 		if (storageKeys.length) {
+			consoleObservableLogger.debug(`>>> Entering initialize(content=${content})`);
 			const storageEntries: Array<IStorageEntry> = [];
 			for (const key of storageKeys) {
 				storageEntries.push({ key, value: globalState.storage[key], scope: StorageScope.PROFILE, target: StorageTarget.USER });
 			}
 			this.storageService.storeAll(storageEntries, true);
+			consoleObservableLogger.debug(`<<< Exiting initialize(content=${content})`);
 		}
 	}
 }
@@ -45,22 +50,30 @@ export class GlobalStateResource implements IProfileResource {
 		@IUserDataProfileStorageService private readonly userDataProfileStorageService: IUserDataProfileStorageService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService},userDataProfileStorageService=${userDataProfileStorageService},logService=${logService})`);
 	}
 
 	async getContent(profile: IUserDataProfile): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getContent(profile=${profile})`);
 		const globalState = await this.getGlobalState(profile);
+		consoleObservableLogger.debug(`getContent(profile=${profile}): globalState → ${globalState}`);
+		consoleObservableLogger.debug(`<<< Exiting getContent(profile=${profile})`);
+		consoleObservableLogger.debug('<<< Exiting getContent()');
 		return JSON.stringify(globalState);
 	}
 
 	async apply(content: string, profile: IUserDataProfile): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering apply(content=${content},profile=${profile})`);
 		const globalState: IGlobalState = JSON.parse(content);
 		await this.writeGlobalState(globalState, profile);
+		consoleObservableLogger.debug(`<<< Exiting apply(content=${content},profile=${profile})`);
 	}
 
 	async getGlobalState(profile: IUserDataProfile): Promise<IGlobalState> {
 		const storage: IStringDictionary<string> = {};
 		const storageData = await this.userDataProfileStorageService.readStorageData(profile);
 		for (const [key, value] of storageData) {
+			consoleObservableLogger.debug(`>>> Entering getGlobalState(profile=${profile})`);
 			if (value.value !== undefined && value.target === StorageTarget.USER) {
 				storage[key] = value.value;
 			}
@@ -70,7 +83,9 @@ export class GlobalStateResource implements IProfileResource {
 
 	private async writeGlobalState(globalState: IGlobalState, profile: IUserDataProfile): Promise<void> {
 		const storageKeys = Object.keys(globalState.storage);
+		consoleObservableLogger.debug(`writeGlobalState(globalState=${globalState},profile=${profile}): storageKeys → ${storageKeys}`);
 		if (storageKeys.length) {
+			consoleObservableLogger.debug(`>>> Entering writeGlobalState(globalState=${globalState},profile=${profile})`);
 			const updatedStorage = new Map<string, string | undefined>();
 			const nonProfileKeys = [
 				// Do not include application scope user target keys because they also include default profile user target keys
@@ -79,6 +94,7 @@ export class GlobalStateResource implements IProfileResource {
 				...this.storageService.keys(StorageScope.WORKSPACE, StorageTarget.MACHINE),
 			];
 			for (const key of storageKeys) {
+				consoleObservableLogger.debug(`writeGlobalState(globalState=${globalState},profile=${profile}): updatedStorage → ${updatedStorage}`);
 				if (nonProfileKeys.includes(key)) {
 					this.logService.info(`Importing Profile (${profile.name}): Ignoring global state key '${key}' because it is not a profile key.`);
 				} else {
@@ -86,6 +102,7 @@ export class GlobalStateResource implements IProfileResource {
 				}
 			}
 			await this.userDataProfileStorageService.updateStorageData(profile, updatedStorage, StorageTarget.USER);
+			consoleObservableLogger.debug(`<<< Exiting writeGlobalState(globalState=${globalState},profile=${profile})`);
 		}
 	}
 }
@@ -104,6 +121,8 @@ export abstract class GlobalStateResourceTreeItem implements IProfileResourceTre
 	) { }
 
 	async getChildren(): Promise<IProfileResourceChildTreeItem[]> {
+		consoleObservableLogger.debug('>>> Entering getChildren()');
+		consoleObservableLogger.debug('<<< Exiting getChildren()');
 		return [{
 			handle: this.resource.toString(),
 			resourceUri: this.resource,
@@ -133,10 +152,14 @@ export class GlobalStateResourceExportTreeItem extends GlobalStateResourceTreeIt
 		@IInstantiationService private readonly instantiationService: IInstantiationService
 	) {
 		super(resource, uriIdentityService);
+		consoleObservableLogger.debug(`>>> Entering constructor(profile=${profile},resource=${resource},uriIdentityService=${uriIdentityService},instantiationService=${instantiationService})`);
 	}
 
 	async hasContent(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasContent()');
 		const globalState = await this.instantiationService.createInstance(GlobalStateResource).getGlobalState(this.profile);
+		consoleObservableLogger.debug(`hasContent(): globalState → ${globalState}`);
+		consoleObservableLogger.debug('<<< Exiting hasContent()');
 		return Object.keys(globalState.storage).length > 0;
 	}
 
@@ -145,6 +168,8 @@ export class GlobalStateResourceExportTreeItem extends GlobalStateResourceTreeIt
 	}
 
 	isFromDefaultProfile(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFromDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting isFromDefaultProfile()');
 		return !this.profile.isDefault && !!this.profile.useDefaultFlags?.globalState;
 	}
 
@@ -158,6 +183,7 @@ export class GlobalStateResourceImportTreeItem extends GlobalStateResourceTreeIt
 		@IUriIdentityService uriIdentityService: IUriIdentityService,
 	) {
 		super(resource, uriIdentityService);
+		consoleObservableLogger.debug(`>>> Entering constructor(content=${content},resource=${resource},uriIdentityService=${uriIdentityService})`);
 	}
 
 	async getContent(): Promise<string> {

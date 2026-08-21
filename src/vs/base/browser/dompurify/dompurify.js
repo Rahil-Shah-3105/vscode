@@ -1,16 +1,23 @@
+import logger from "../../../../utils/logger.js";
 /*! @license DOMPurify 3.4.8 | (c) Cure53 and other contributors | Released under the Apache license 2.0 and Mozilla Public License 2.0 | github.com/cure53/DOMPurify/blob/3.4.8/LICENSE */
 
 function _arrayLikeToArray(r, a) {
+logger.debug(`>>> Entering _arrayLikeToArray(r=${r},a=${a})`);
   (null == a || a > r.length) && (a = r.length);
   for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e];
+logger.debug(`_arrayLikeToArray(r=${r},a=${a}): e → ${e}`);
   return n;
 }
 function _arrayWithHoles(r) {
+logger.debug(`>>> Entering _arrayWithHoles(r=${r})`);
   if (Array.isArray(r)) return r;
+logger.debug(`<<< Exiting _arrayWithHoles(r=${r})`);
 }
 function _iterableToArrayLimit(r, l) {
+logger.debug(`>>> Entering _iterableToArrayLimit(r=${r},l=${l})`);
   var t = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"];
   if (null != t) {
+	logger.debug(`_iterableToArrayLimit(r=${r},l=${l}): t → ${t}`);
     var e,
       n,
       i,
@@ -29,19 +36,26 @@ function _iterableToArrayLimit(r, l) {
         if (o) throw n;
       }
     }
+	logger.debug(`<<< Exiting _iterableToArrayLimit(r=${r},l=${l})`);
     return a;
   }
 }
 function _nonIterableRest() {
+logger.debug('>>> Entering _nonIterableRest()');
+logger.debug('<<< Exiting _nonIterableRest()');
   throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method.");
 }
 function _slicedToArray(r, e) {
+logger.debug(`>>> Entering _slicedToArray(r=${r},e=${e})`);
+logger.debug(`<<< Exiting _slicedToArray(r=${r},e=${e})`);
   return _arrayWithHoles(r) || _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest();
 }
 function _unsupportedIterableToArray(r, a) {
+logger.debug(`>>> Entering _unsupportedIterableToArray(r=${r},a=${a})`);
   if (r) {
     if ("string" == typeof r) return _arrayLikeToArray(r, a);
     var t = {}.toString.call(r).slice(8, -1);
+	logger.debug(`_unsupportedIterableToArray(r=${r},a=${a}): t → ${t}`);
     return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0;
   }
 }
@@ -59,11 +73,16 @@ let _ref = typeof Reflect !== 'undefined' && Reflect,
   construct = _ref.construct;
 if (!freeze) {
   freeze = function freeze(x) {
+	logger.debug(`>>> Entering freeze(x=${x})`);
+	logger.debug(`<<< Exiting freeze(x=${x})`);
+	logger.debug(`>>> Entering apply(func=${func},thisArg=${thisArg})`);
     return x;
   };
 }
 if (!seal) {
   seal = function seal(x) {
+	logger.debug(`>>> Entering seal(x=${x})`);
+	logger.debug(`<<< Exiting seal(x=${x})`);
     return x;
   };
 }
@@ -77,9 +96,11 @@ if (!apply) {
 }
 if (!construct) {
   construct = function construct(Func) {
+	logger.debug(`>>> Entering construct(Func=${Func})`);
     for (var _len2 = arguments.length, args = new Array(_len2 > 1 ? _len2 - 1 : 0), _key2 = 1; _key2 < _len2; _key2++) {
       args[_key2 - 1] = arguments[_key2];
     }
+	logger.debug(`construct(Func=${Func}): _len2 → ${_len2}`);
     return new Func(...args);
   };
 }
@@ -110,13 +131,18 @@ const typeErrorCreate = unconstruct(TypeError);
  * @returns A new function that calls the given function with a specified thisArg and arguments.
  */
 function unapply(func) {
+logger.debug(`>>> Entering unapply(func=${func})`);
   return function (thisArg) {
+logger.debug(`>>> Entering function(thisArg=${thisArg})`);
     if (thisArg instanceof RegExp) {
       thisArg.lastIndex = 0;
+	logger.debug(`unapply(func=${func}): thisArg.lastIndex → ${thisArg.lastIndex}`);
+	logger.debug(`<<< Exiting function(thisArg=${thisArg})`);
     }
     for (var _len3 = arguments.length, args = new Array(_len3 > 1 ? _len3 - 1 : 0), _key3 = 1; _key3 < _len3; _key3++) {
       args[_key3 - 1] = arguments[_key3];
     }
+	logger.debug(`<<< Exiting unapply(func=${func})`);
     return apply(func, thisArg, args);
   };
 }
@@ -127,10 +153,12 @@ function unapply(func) {
  * @returns A new function that constructs an instance of the given constructor function with the provided arguments.
  */
 function unconstruct(Func) {
+logger.debug(`>>> Entering unconstruct(Func=${Func})`);
   return function () {
     for (var _len4 = arguments.length, args = new Array(_len4), _key4 = 0; _key4 < _len4; _key4++) {
       args[_key4] = arguments[_key4];
     }
+	logger.debug(`<<< Exiting unconstruct(Func=${Func})`);
     return construct(Func, args);
   };
 }
@@ -143,6 +171,7 @@ function unconstruct(Func) {
  * @returns The modified set with added elements.
  */
 function addToSet(set, array) {
+logger.debug(`>>> Entering addToSet(set=${set},array=${array})`);
   let transformCaseFunc = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : stringToLowerCase;
   if (setPrototypeOf) {
     // Make 'in' and truthy checks like Boolean(set.constructor)
@@ -158,6 +187,7 @@ function addToSet(set, array) {
     let element = array[l];
     if (typeof element === 'string') {
       const lcElement = transformCaseFunc(element);
+	logger.debug(`addToSet(set=${set},array=${array}): lcElement → ${lcElement}`);
       if (lcElement !== element) {
         // Config presets (e.g. tags.js, attrs.js) are immutable.
         if (!isFrozen(array)) {
@@ -168,6 +198,7 @@ function addToSet(set, array) {
     }
     set[element] = true;
   }
+logger.debug(`<<< Exiting addToSet(set=${set},array=${array})`);
   return set;
 }
 /**
@@ -177,6 +208,7 @@ function addToSet(set, array) {
  * @returns The cleaned version of the array
  */
 function cleanArray(array) {
+logger.debug(`>>> Entering cleanArray(array=${array})`);
   for (let index = 0; index < array.length; index++) {
     const isPropertyExist = objectHasOwnProperty(array, index);
     if (!isPropertyExist) {
@@ -192,10 +224,13 @@ function cleanArray(array) {
  * @returns A new object that copies the original.
  */
 function clone(object) {
+logger.debug(`>>> Entering clone(object=${object})`);
   const newObject = create(null);
   for (const _ref2 of entries(object)) {
     var _ref3 = _slicedToArray(_ref2, 2);
+	logger.debug(`clone(object=${object}): _ref3 → ${_ref3}`);
     const property = _ref3[0];
+	logger.debug(`clone(object=${object}): property → ${property}`);
     const value = _ref3[1];
     const isPropertyExist = objectHasOwnProperty(object, property);
     if (isPropertyExist) {
@@ -217,6 +252,7 @@ function clone(object) {
  * @returns A string representation of the provided value.
  */
 function stringifyValue(value) {
+logger.debug(`>>> Entering stringifyValue(value=${value})`);
   switch (typeof value) {
     case 'string':
       {
@@ -251,13 +287,16 @@ function stringifyValue(value) {
         const valueAsRecord = value;
         const valueToString = lookupGetter(valueAsRecord, 'toString');
         if (typeof valueToString === 'function') {
+		logger.debug(`stringifyValue(value=${value}): valueToString → ${valueToString}`);
           const stringified = valueToString(valueAsRecord);
+		logger.debug(`stringifyValue(value=${value}): stringified → ${stringified}`);
           return typeof stringified === 'string' ? stringified : objectToString(stringified);
         }
         return objectToString(value);
       }
     default:
       {
+		logger.debug(`<<< Exiting stringifyValue(value=${value})`);
         return objectToString(value);
       }
   }
@@ -270,8 +309,10 @@ function stringifyValue(value) {
  * @returns The getter function found in the prototype chain or a fallback function.
  */
 function lookupGetter(object, prop) {
+logger.debug(`>>> Entering lookupGetter(object=${object},prop=${prop})`);
   while (object !== null) {
     const desc = getOwnPropertyDescriptor(object, prop);
+	logger.debug(`lookupGetter(object=${object},prop=${prop}): desc → ${desc}`);
     if (desc) {
       if (desc.get) {
         return unapply(desc.get);
@@ -283,15 +324,20 @@ function lookupGetter(object, prop) {
     object = getPrototypeOf(object);
   }
   function fallbackValue() {
+	logger.debug('>>> Entering fallbackValue()');
+	logger.debug('<<< Exiting fallbackValue()');
+logger.debug(`<<< Exiting lookupGetter(object=${object},prop=${prop})`);
     return null;
   }
   return fallbackValue;
 }
 function isRegex(value) {
+logger.debug(`>>> Entering isRegex(value=${value})`);
   try {
     regExpTest(value, '');
     return true;
   } catch (_unused) {
+	logger.debug(`<<< Exiting isRegex(value=${value})`);
     return false;
   }
 }
@@ -347,6 +393,8 @@ const NODE_TYPE = {
   notation: 12 // Deprecated
 };
 const getGlobal = function getGlobal() {
+logger.debug('>>> Entering getGlobal()');
+logger.debug('<<< Exiting getGlobal()');
   return typeof window === 'undefined' ? null : window;
 };
 /**
@@ -358,6 +406,7 @@ const getGlobal = function getGlobal() {
  * are not supported or creating the policy failed).
  */
 const _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedTypes, purifyHostElement) {
+logger.debug(`>>> Entering _createTrustedTypesPolicy(trustedTypes=${trustedTypes},purifyHostElement=${purifyHostElement})`);
   if (typeof trustedTypes !== 'object' || typeof trustedTypes.createPolicy !== 'function') {
     return null;
   }
@@ -365,17 +414,24 @@ const _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedType
   // by adding a data-tt-policy-suffix to the script element with the DOMPurify.
   // Policy creation with duplicate names throws in Trusted Types.
   let suffix = null;
+logger.debug(`_createTrustedTypesPolicy(trustedTypes=${trustedTypes},purifyHostElement=${purifyHostElement}): suffix → ${suffix}`);
   const ATTR_NAME = 'data-tt-policy-suffix';
+logger.debug(`_createTrustedTypesPolicy(trustedTypes=${trustedTypes},purifyHostElement=${purifyHostElement}): ATTR_NAME → ${ATTR_NAME}`);
   if (purifyHostElement && purifyHostElement.hasAttribute(ATTR_NAME)) {
     suffix = purifyHostElement.getAttribute(ATTR_NAME);
   }
   const policyName = 'dompurify' + (suffix ? '#' + suffix : '');
   try {
+	logger.debug(`_createTrustedTypesPolicy(trustedTypes=${trustedTypes},purifyHostElement=${purifyHostElement}): policyName → ${policyName}`);
     return trustedTypes.createPolicy(policyName, {
       createHTML(html) {
+		logger.debug(`>>> Entering createHTML(html=${html})`);
+		logger.debug(`<<< Exiting createHTML(html=${html})`);
         return html;
       },
       createScriptURL(scriptUrl) {
+		logger.debug(`>>> Entering createScriptURL(scriptUrl=${scriptUrl})`);
+		logger.debug(`<<< Exiting createScriptURL(scriptUrl=${scriptUrl})`);
         return scriptUrl;
       }
     });
@@ -384,10 +440,13 @@ const _createTrustedTypesPolicy = function _createTrustedTypesPolicy(trustedType
     // already run). Skip creating the policy, as this will only cause errors
     // if TT are enforced.
     console.warn('TrustedTypes policy ' + policyName + ' could not be created.');
+	logger.debug(`<<< Exiting _createTrustedTypesPolicy(trustedTypes=${trustedTypes},purifyHostElement=${purifyHostElement})`);
     return null;
   }
 };
 const _createHooksMap = function _createHooksMap() {
+logger.debug('>>> Entering _createHooksMap()');
+logger.debug('<<< Exiting _createHooksMap()');
   return {
     afterSanitizeAttributes: [],
     afterSanitizeElements: [],
@@ -401,10 +460,13 @@ const _createHooksMap = function _createHooksMap() {
   };
 };
 function createDOMPurify() {
+logger.debug('>>> Entering createDOMPurify()');
   let window = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : getGlobal();
   const DOMPurify = root => createDOMPurify(root);
   DOMPurify.version = '3.4.8';
   DOMPurify.removed = [];
+logger.debug(`createDOMPurify(): DOMPurify.version → ${DOMPurify.version}`);
+logger.debug(`createDOMPurify(): DOMPurify.removed → ${DOMPurify.removed}`);
   if (!window || !window.document || window.document.nodeType !== NODE_TYPE.document || !window.Element) {
     // Not running in a browser, provide a factory function
     // so that you can pass your own Window
@@ -412,6 +474,7 @@ function createDOMPurify() {
     return DOMPurify;
   }
   let document = window.document;
+logger.debug(`createDOMPurify(): DOMPurify.isSupported → ${DOMPurify.isSupported}`);
   const originalDocument = document;
   const currentScript = originalDocument.currentScript;
   window.DocumentFragment;
@@ -426,14 +489,23 @@ function createDOMPurify() {
     trustedTypes = window.trustedTypes;
   const ElementPrototype = Element.prototype;
   const cloneNode = lookupGetter(ElementPrototype, 'cloneNode');
+logger.debug(`createDOMPurify(): cloneNode → ${cloneNode}`);
   const remove = lookupGetter(ElementPrototype, 'remove');
+logger.debug(`createDOMPurify(): remove → ${remove}`);
   const getNextSibling = lookupGetter(ElementPrototype, 'nextSibling');
+logger.debug(`createDOMPurify(): getNextSibling → ${getNextSibling}`);
   const getChildNodes = lookupGetter(ElementPrototype, 'childNodes');
+logger.debug(`createDOMPurify(): getChildNodes → ${getChildNodes}`);
   const getParentNode = lookupGetter(ElementPrototype, 'parentNode');
+logger.debug(`createDOMPurify(): getParentNode → ${getParentNode}`);
   const getShadowRoot = lookupGetter(ElementPrototype, 'shadowRoot');
+logger.debug(`createDOMPurify(): getShadowRoot → ${getShadowRoot}`);
   const getAttributes = lookupGetter(ElementPrototype, 'attributes');
+logger.debug(`createDOMPurify(): getAttributes → ${getAttributes}`);
   const getNodeType = Node && Node.prototype ? lookupGetter(Node.prototype, 'nodeType') : null;
+logger.debug(`createDOMPurify(): getNodeType → ${getNodeType}`);
   const getNodeName = Node && Node.prototype ? lookupGetter(Node.prototype, 'nodeName') : null;
+logger.debug(`createDOMPurify(): getNodeName → ${getNodeName}`);
   // As per issue #47, the web-components registry is inherited by a
   // new document created via createHTMLDocument. As per the spec
   // (http://w3c.github.io/webcomponents/spec/custom/#creating-and-passing-registries)
@@ -442,6 +514,7 @@ function createDOMPurify() {
   // is inherited.
   if (typeof HTMLTemplateElement === 'function') {
     const template = document.createElement('template');
+	logger.debug(`createDOMPurify(): template → ${template}`);
     if (template.content && template.content.ownerDocument) {
       document = template.content.ownerDocument;
     }
@@ -455,11 +528,13 @@ function createDOMPurify() {
   // re-entry and throw a clear, actionable error instead.
   let IN_POLICY_CREATE_HTML = 0;
   const _createTrustedHTML = function _createTrustedHTML(html) {
+	logger.debug(`>>> Entering _createTrustedHTML(html=${html})`);
     if (IN_POLICY_CREATE_HTML > 0) {
       throw typeErrorCreate('The configured TRUSTED_TYPES_POLICY.createHTML must not call ' + 'DOMPurify.sanitize, as that causes infinite recursion. Do not pass ' + 'a policy whose createHTML wraps DOMPurify as TRUSTED_TYPES_POLICY; ' + 'see the "DOMPurify and Trusted Types" section of the README.');
     }
     IN_POLICY_CREATE_HTML++;
     try {
+	logger.debug(`<<< Exiting _createTrustedHTML(html=${html})`);
       return trustedTypesPolicy.createHTML(html);
     } finally {
       IN_POLICY_CREATE_HTML--;
@@ -472,6 +547,7 @@ function createDOMPurify() {
     getElementsByTagName = _document.getElementsByTagName;
   const importNode = originalDocument.importNode;
   let hooks = _createHooksMap();
+logger.debug(`createDOMPurify(): hooks → ${hooks}`);
   /**
    * Expose whether this browser supports running the full DOMPurify.
    */
@@ -492,9 +568,11 @@ function createDOMPurify() {
   /* allowed element names */
   let ALLOWED_TAGS = null;
   const DEFAULT_ALLOWED_TAGS = addToSet({}, [...html$1, ...svg$1, ...svgFilters, ...mathMl$1, ...text]);
+logger.debug(`createDOMPurify(): DEFAULT_ALLOWED_TAGS → ${DEFAULT_ALLOWED_TAGS}`);
   /* Allowed attribute names */
   let ALLOWED_ATTR = null;
   const DEFAULT_ALLOWED_ATTR = addToSet({}, [...html, ...svg, ...mathMl, ...xml]);
+logger.debug(`createDOMPurify(): DEFAULT_ALLOWED_ATTR → ${DEFAULT_ALLOWED_ATTR}`);
   /*
    * Configure how DOMPurify should handle custom elements and their attributes as well as customized built-in elements.
    * @property {RegExp|Function|null} tagNameCheck one of [null, regexPattern, predicate]. Default: `null` (disallow any custom elements)
@@ -542,28 +620,35 @@ function createDOMPurify() {
   }));
   /* Decide if ARIA attributes are okay */
   let ALLOW_ARIA_ATTR = true;
+logger.debug(`createDOMPurify(): ALLOW_ARIA_ATTR → ${ALLOW_ARIA_ATTR}`);
   /* Decide if custom data attributes are okay */
   let ALLOW_DATA_ATTR = true;
   /* Decide if unknown protocols are okay */
   let ALLOW_UNKNOWN_PROTOCOLS = false;
+logger.debug(`createDOMPurify(): ALLOW_UNKNOWN_PROTOCOLS → ${ALLOW_UNKNOWN_PROTOCOLS}`);
   /* Decide if self-closing tags in attributes are allowed.
    * Usually removed due to a mXSS issue in jQuery 3.0 */
   let ALLOW_SELF_CLOSE_IN_ATTR = true;
+logger.debug(`createDOMPurify(): ALLOW_SELF_CLOSE_IN_ATTR → ${ALLOW_SELF_CLOSE_IN_ATTR}`);
   /* Output should be safe for common template engines.
    * This means, DOMPurify removes data attributes, mustaches and ERB
    */
   let SAFE_FOR_TEMPLATES = false;
+logger.debug(`createDOMPurify(): SAFE_FOR_TEMPLATES → ${SAFE_FOR_TEMPLATES}`);
   /* Output should be safe even for XML used within HTML and alike.
    * This means, DOMPurify removes comments when containing risky content.
    */
   let SAFE_FOR_XML = true;
+logger.debug(`createDOMPurify(): SAFE_FOR_XML → ${SAFE_FOR_XML}`);
   /* Decide if document with <html>... should be returned */
   let WHOLE_DOCUMENT = false;
+logger.debug(`createDOMPurify(): WHOLE_DOCUMENT → ${WHOLE_DOCUMENT}`);
   /* Track whether config is already set on this instance of DOMPurify. */
   let SET_CONFIG = false;
   /* Decide if all elements (e.g. style, script) must be children of
    * document.body. By default, browsers might move them to document.head */
   let FORCE_BODY = false;
+logger.debug(`createDOMPurify(): FORCE_BODY → ${FORCE_BODY}`);
   /* Decide if a DOM `HTMLBodyElement` should be returned, instead of a html
    * string (or a TrustedHTML object if Trusted Types are supported).
    * If `WHOLE_DOCUMENT` is enabled a `HTMLHtmlElement` will be returned instead
@@ -572,13 +657,16 @@ function createDOMPurify() {
   /* Decide if a DOM `DocumentFragment` should be returned, instead of a html
    * string  (or a TrustedHTML object if Trusted Types are supported) */
   let RETURN_DOM_FRAGMENT = false;
+logger.debug(`createDOMPurify(): RETURN_DOM_FRAGMENT → ${RETURN_DOM_FRAGMENT}`);
   /* Try to return a Trusted Type object instead of a string, return a string in
    * case Trusted Types are not supported  */
   let RETURN_TRUSTED_TYPE = false;
+logger.debug(`createDOMPurify(): RETURN_TRUSTED_TYPE → ${RETURN_TRUSTED_TYPE}`);
   /* Output should be free from DOM clobbering attacks?
    * This sanitizes markups named with colliding, clobberable built-in DOM APIs.
    */
   let SANITIZE_DOM = true;
+logger.debug(`createDOMPurify(): SANITIZE_DOM → ${SANITIZE_DOM}`);
   /* Achieve full DOM Clobbering protection by isolating the namespace of named
    * properties and JS variables, mitigating attacks that abuse the HTML/DOM spec rules.
    *
@@ -593,50 +681,69 @@ function createDOMPurify() {
    * with a constant string, i.e., `user-content-`
    */
   let SANITIZE_NAMED_PROPS = false;
+logger.debug(`createDOMPurify(): SANITIZE_NAMED_PROPS → ${SANITIZE_NAMED_PROPS}`);
   const SANITIZE_NAMED_PROPS_PREFIX = 'user-content-';
+logger.debug(`createDOMPurify(): SANITIZE_NAMED_PROPS_PREFIX → ${SANITIZE_NAMED_PROPS_PREFIX}`);
   /* Keep element content when removing element? */
   let KEEP_CONTENT = true;
+logger.debug(`createDOMPurify(): KEEP_CONTENT → ${KEEP_CONTENT}`);
   /* If a `Node` is passed to sanitize(), then performs sanitization in-place instead
    * of importing it into a new Document and returning a sanitized copy */
   let IN_PLACE = false;
+logger.debug(`createDOMPurify(): IN_PLACE → ${IN_PLACE}`);
   /* Allow usage of profiles like html, svg and mathMl */
   let USE_PROFILES = {};
   /* Tags to ignore content of when KEEP_CONTENT is true */
   let FORBID_CONTENTS = null;
   const DEFAULT_FORBID_CONTENTS = addToSet({}, ['annotation-xml', 'audio', 'colgroup', 'desc', 'foreignobject', 'head', 'iframe', 'math', 'mi', 'mn', 'mo', 'ms', 'mtext', 'noembed', 'noframes', 'noscript', 'plaintext', 'script', 'style', 'svg', 'template', 'thead', 'title', 'video', 'xmp']);
+logger.debug(`createDOMPurify(): DEFAULT_FORBID_CONTENTS → ${DEFAULT_FORBID_CONTENTS}`);
   /* Tags that are safe for data: URIs */
   let DATA_URI_TAGS = null;
   const DEFAULT_DATA_URI_TAGS = addToSet({}, ['audio', 'video', 'img', 'source', 'image', 'track']);
+logger.debug(`createDOMPurify(): DEFAULT_DATA_URI_TAGS → ${DEFAULT_DATA_URI_TAGS}`);
   /* Attributes safe for values like "javascript:" */
   let URI_SAFE_ATTRIBUTES = null;
   const DEFAULT_URI_SAFE_ATTRIBUTES = addToSet({}, ['alt', 'class', 'for', 'id', 'label', 'name', 'pattern', 'placeholder', 'role', 'summary', 'title', 'value', 'style', 'xmlns']);
   const MATHML_NAMESPACE = 'http://www.w3.org/1998/Math/MathML';
+logger.debug(`createDOMPurify(): MATHML_NAMESPACE → ${MATHML_NAMESPACE}`);
   const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+logger.debug(`createDOMPurify(): SVG_NAMESPACE → ${SVG_NAMESPACE}`);
   const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+logger.debug(`createDOMPurify(): HTML_NAMESPACE → ${HTML_NAMESPACE}`);
   /* Document namespace */
   let NAMESPACE = HTML_NAMESPACE;
+logger.debug(`createDOMPurify(): NAMESPACE → ${NAMESPACE}`);
   let IS_EMPTY_INPUT = false;
   /* Allowed XHTML+XML namespaces */
   let ALLOWED_NAMESPACES = null;
   const DEFAULT_ALLOWED_NAMESPACES = addToSet({}, [MATHML_NAMESPACE, SVG_NAMESPACE, HTML_NAMESPACE], stringToString);
+logger.debug(`createDOMPurify(): DEFAULT_ALLOWED_NAMESPACES → ${DEFAULT_ALLOWED_NAMESPACES}`);
   let MATHML_TEXT_INTEGRATION_POINTS = addToSet({}, ['mi', 'mo', 'mn', 'ms', 'mtext']);
+logger.debug(`createDOMPurify(): MATHML_TEXT_INTEGRATION_POINTS → ${MATHML_TEXT_INTEGRATION_POINTS}`);
   let HTML_INTEGRATION_POINTS = addToSet({}, ['annotation-xml']);
+logger.debug(`createDOMPurify(): HTML_INTEGRATION_POINTS → ${HTML_INTEGRATION_POINTS}`);
   // Certain elements are allowed in both SVG and HTML
   // namespace. We need to specify them explicitly
   // so that they don't get erroneously deleted from
   // HTML namespace.
   const COMMON_SVG_AND_HTML_ELEMENTS = addToSet({}, ['title', 'style', 'font', 'a', 'script']);
+logger.debug(`createDOMPurify(): COMMON_SVG_AND_HTML_ELEMENTS → ${COMMON_SVG_AND_HTML_ELEMENTS}`);
   /* Parsing of strict XHTML documents */
   let PARSER_MEDIA_TYPE = null;
   const SUPPORTED_PARSER_MEDIA_TYPES = ['application/xhtml+xml', 'text/html'];
+logger.debug(`createDOMPurify(): SUPPORTED_PARSER_MEDIA_TYPES → ${SUPPORTED_PARSER_MEDIA_TYPES}`);
   const DEFAULT_PARSER_MEDIA_TYPE = 'text/html';
+logger.debug(`createDOMPurify(): DEFAULT_PARSER_MEDIA_TYPE → ${DEFAULT_PARSER_MEDIA_TYPE}`);
   let transformCaseFunc = null;
   /* Keep a reference to config to pass to hooks */
   let CONFIG = null;
   /* Ideally, do not touch anything below this line */
   /* ______________________________________________ */
   const formElement = document.createElement('form');
+logger.debug(`createDOMPurify(): formElement → ${formElement}`);
   const isRegexOrFunction = function isRegexOrFunction(testValue) {
+	logger.debug(`>>> Entering isRegexOrFunction(testValue=${testValue})`);
+	logger.debug(`<<< Exiting isRegexOrFunction(testValue=${testValue})`);
     return testValue instanceof RegExp || testValue instanceof Function;
   };
   /**
@@ -646,8 +753,10 @@ function createDOMPurify() {
    */
   // eslint-disable-next-line complexity
   const _parseConfig = function _parseConfig() {
+	logger.debug('>>> Entering _parseConfig()');
     let cfg = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
     if (CONFIG && CONFIG === cfg) {
+	logger.debug(`_parseConfig(): cfg → ${cfg}`);
       return;
     }
     /* Shield configuration object from tampering */
@@ -692,23 +801,30 @@ function createDOMPurify() {
     HTML_INTEGRATION_POINTS = objectHasOwnProperty(cfg, 'HTML_INTEGRATION_POINTS') && cfg.HTML_INTEGRATION_POINTS && typeof cfg.HTML_INTEGRATION_POINTS === 'object' ? clone(cfg.HTML_INTEGRATION_POINTS) : addToSet({}, ['annotation-xml']); // Default built-in map
     const customElementHandling = objectHasOwnProperty(cfg, 'CUSTOM_ELEMENT_HANDLING') && cfg.CUSTOM_ELEMENT_HANDLING && typeof cfg.CUSTOM_ELEMENT_HANDLING === 'object' ? clone(cfg.CUSTOM_ELEMENT_HANDLING) : create(null);
     CUSTOM_ELEMENT_HANDLING = create(null);
+	logger.debug(`_parseConfig(): customElementHandling → ${customElementHandling}`);
     if (objectHasOwnProperty(customElementHandling, 'tagNameCheck') && isRegexOrFunction(customElementHandling.tagNameCheck)) {
       CUSTOM_ELEMENT_HANDLING.tagNameCheck = customElementHandling.tagNameCheck; // Default undefined
     }
     if (objectHasOwnProperty(customElementHandling, 'attributeNameCheck') && isRegexOrFunction(customElementHandling.attributeNameCheck)) {
+	logger.debug(`_parseConfig(): CUSTOM_ELEMENT_HANDLING.tagNameCheck → ${CUSTOM_ELEMENT_HANDLING.tagNameCheck}`);
       CUSTOM_ELEMENT_HANDLING.attributeNameCheck = customElementHandling.attributeNameCheck; // Default undefined
     }
     if (objectHasOwnProperty(customElementHandling, 'allowCustomizedBuiltInElements') && typeof customElementHandling.allowCustomizedBuiltInElements === 'boolean') {
+	logger.debug(`createDOMPurify(): CUSTOM_ELEMENT_HANDLING.attributeNameCheck → ${CUSTOM_ELEMENT_HANDLING.attributeNameCheck}`);
       CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements = customElementHandling.allowCustomizedBuiltInElements; // Default undefined
     }
     if (SAFE_FOR_TEMPLATES) {
+	logger.debug(`createDOMPurify(): CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements → ${CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements}`);
       ALLOW_DATA_ATTR = false;
     }
     if (RETURN_DOM_FRAGMENT) {
+	logger.debug(`createDOMPurify(): CUSTOM_ELEMENT_HANDLING.tagNameCheck → ${CUSTOM_ELEMENT_HANDLING.tagNameCheck}`);
       RETURN_DOM = true;
+	logger.debug(`_parseConfig(): CUSTOM_ELEMENT_HANDLING.attributeNameCheck → ${CUSTOM_ELEMENT_HANDLING.attributeNameCheck}`);
     }
     /* Parse profile info */
     if (USE_PROFILES) {
+	logger.debug(`_parseConfig(): CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements → ${CUSTOM_ELEMENT_HANDLING.allowCustomizedBuiltInElements}`);
       ALLOWED_TAGS = addToSet({}, text);
       ALLOWED_ATTR = create(null);
       if (USE_PROFILES.html === true) {
@@ -734,7 +850,9 @@ function createDOMPurify() {
     /* Always reset function-based ADD_TAGS / ADD_ATTR checks to prevent
      * leaking across calls when switching from function to array config */
     EXTRA_ELEMENT_HANDLING.tagCheck = null;
+	logger.debug(`createDOMPurify(): EXTRA_ELEMENT_HANDLING.tagCheck → ${EXTRA_ELEMENT_HANDLING.tagCheck}`);
     EXTRA_ELEMENT_HANDLING.attributeCheck = null;
+	logger.debug(`createDOMPurify(): EXTRA_ELEMENT_HANDLING.attributeCheck → ${EXTRA_ELEMENT_HANDLING.attributeCheck}`);
     /* Merge configuration parameters */
     if (objectHasOwnProperty(cfg, 'ADD_TAGS')) {
       if (typeof cfg.ADD_TAGS === 'function') {
@@ -828,7 +946,9 @@ function createDOMPurify() {
      * the top of this function.
      */
     if ((hooks.uponSanitizeElement.length > 0 || hooks.uponSanitizeAttribute.length > 0) && ALLOWED_TAGS === DEFAULT_ALLOWED_TAGS) {
+	logger.error('Exception in createDOMPurify():', error.message, error);
       ALLOWED_TAGS = clone(ALLOWED_TAGS);
+	logger.error('Exception in _parseConfig():', error.message, error);
     }
     if (hooks.uponSanitizeAttribute.length > 0 && ALLOWED_ATTR === DEFAULT_ALLOWED_ATTR) {
       ALLOWED_ATTR = clone(ALLOWED_ATTR);
@@ -839,12 +959,15 @@ function createDOMPurify() {
       freeze(cfg);
     }
     CONFIG = cfg;
+	logger.debug('<<< Exiting _parseConfig()');
   };
   /* Keep track of all possible SVG and MathML tags
    * so that we can perform the namespace checks
    * correctly. */
   const ALL_SVG_TAGS = addToSet({}, [...svg$1, ...svgFilters, ...svgDisallowed]);
+logger.debug(`createDOMPurify(): ALL_SVG_TAGS → ${ALL_SVG_TAGS}`);
   const ALL_MATHML_TAGS = addToSet({}, [...mathMl$1, ...mathMlDisallowed]);
+logger.debug(`createDOMPurify(): ALL_MATHML_TAGS → ${ALL_MATHML_TAGS}`);
   /**
    * @param element a DOM element whose namespace is being checked
    * @returns Return false if the element has a
@@ -852,6 +975,7 @@ function createDOMPurify() {
    *  return. Return true otherwise.
    */
   const _checkValidNamespace = function _checkValidNamespace(element) {
+	logger.debug(`>>> Entering _checkValidNamespace(element=${element})`);
     let parent = getParentNode(element);
     // In JSDOM, if we're inside shadow DOM, then parentNode
     // can be null. We just simulate parent in this case.
@@ -862,7 +986,9 @@ function createDOMPurify() {
       };
     }
     const tagName = stringToLowerCase(element.tagName);
+	logger.debug(`_checkValidNamespace(element=${element}): tagName → ${tagName}`);
     const parentTagName = stringToLowerCase(parent.tagName);
+	logger.debug(`_checkValidNamespace(element=${element}): parentTagName → ${parentTagName}`);
     if (!ALLOWED_NAMESPACES[element.namespaceURI]) {
       return false;
     }

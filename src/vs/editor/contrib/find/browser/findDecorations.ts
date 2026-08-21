@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,40 +24,54 @@ export class FindDecorations implements IDisposable {
 	private _startPosition: Position;
 
 	constructor(editor: IActiveCodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor})`);
 		this._editor = editor;
 		this._decorations = [];
 		this._overviewRulerApproximateDecorations = [];
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._editor → ${this._editor}`);
 		this._findScopeDecorationIds = [];
 		this._rangeHighlightDecorationId = null;
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._decorations → ${this._decorations}`);
 		this._highlightedDecorationId = null;
 		this._startPosition = this._editor.getPosition();
+		consoleObservableLogger.debug(`constructor(editor=${editor}): this._overviewRulerApproximateDecorations → ${this._overviewRulerApproximateDecorations}`);
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._editor.removeDecorations(this._allDecorations());
 
 		this._decorations = [];
 		this._overviewRulerApproximateDecorations = [];
 		this._findScopeDecorationIds = [];
 		this._rangeHighlightDecorationId = null;
+		consoleObservableLogger.debug(`dispose(): this._overviewRulerApproximateDecorations → ${this._overviewRulerApproximateDecorations}`);
+		consoleObservableLogger.debug(`dispose(): this._findScopeDecorationIds → ${this._findScopeDecorationIds}`);
 		this._highlightedDecorationId = null;
 	}
 
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._decorations = [];
 		this._overviewRulerApproximateDecorations = [];
 		this._findScopeDecorationIds = [];
+		consoleObservableLogger.debug(`reset(): this._decorations → ${this._decorations}`);
 		this._rangeHighlightDecorationId = null;
 		this._highlightedDecorationId = null;
+		consoleObservableLogger.debug(`reset(): this._overviewRulerApproximateDecorations → ${this._overviewRulerApproximateDecorations}`);
 	}
 
 	public getCount(): number {
+		consoleObservableLogger.debug('>>> Entering getCount()');
+		consoleObservableLogger.debug('<<< Exiting getCount()');
 		return this._decorations.length;
 	}
 
 	/** @deprecated use getFindScopes to support multiple selections */
 	public getFindScope(): Range | null {
 		if (this._findScopeDecorationIds[0]) {
+			consoleObservableLogger.debug('>>> Entering getFindScope()');
+		consoleObservableLogger.debug('<<< Exiting getFindScope()');
 			return this._editor.getModel().getDecorationRange(this._findScopeDecorationIds[0]);
 		}
 		return null;
@@ -64,28 +79,36 @@ export class FindDecorations implements IDisposable {
 
 	public getFindScopes(): Range[] | null {
 		if (this._findScopeDecorationIds.length) {
+			consoleObservableLogger.debug('>>> Entering getFindScopes()');
 			const scopes = this._findScopeDecorationIds.map(findScopeDecorationId =>
 				this._editor.getModel().getDecorationRange(findScopeDecorationId)
 			).filter(element => !!element);
 			if (scopes.length) {
 				return scopes;
+			consoleObservableLogger.debug('<<< Exiting getFindScopes()');
 			}
 		}
 		return null;
 	}
 
 	public getStartPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getStartPosition()');
+		consoleObservableLogger.debug('<<< Exiting getStartPosition()');
 		return this._startPosition;
 	}
 
 	public setStartPosition(newStartPosition: Position): void {
+		consoleObservableLogger.debug(`>>> Entering setStartPosition(newStartPosition=${newStartPosition})`);
 		this._startPosition = newStartPosition;
 		this.setCurrentFindMatch(null);
+		consoleObservableLogger.debug(`setStartPosition(newStartPosition=${newStartPosition}): this._startPosition → ${this._startPosition}`);
 	}
 
 	private _getDecorationIndex(decorationId: string): number {
 		const index = this._decorations.indexOf(decorationId);
 		if (index >= 0) {
+			consoleObservableLogger.debug(`>>> Entering _getDecorationIndex(decorationId=${decorationId})`);
+		consoleObservableLogger.debug(`<<< Exiting _getDecorationIndex(decorationId=${decorationId})`);
 			return index + 1;
 		}
 		return 1;
@@ -94,6 +117,8 @@ export class FindDecorations implements IDisposable {
 	public getDecorationRangeAt(index: number): Range | null {
 		const decorationId = index < this._decorations.length ? this._decorations[index] : null;
 		if (decorationId) {
+			consoleObservableLogger.debug(`>>> Entering getDecorationRangeAt(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getDecorationRangeAt(index=${index})`);
 			return this._editor.getModel().getDecorationRange(decorationId);
 		}
 		return null;
@@ -101,10 +126,13 @@ export class FindDecorations implements IDisposable {
 
 	public getCurrentMatchesPosition(desiredRange: Range): number {
 		const candidates = this._editor.getModel().getDecorationsInRange(desiredRange);
+		consoleObservableLogger.debug(`getCurrentMatchesPosition(desiredRange=${desiredRange}): candidates → ${candidates}`);
 		for (const candidate of candidates) {
+			consoleObservableLogger.debug(`>>> Entering getCurrentMatchesPosition(desiredRange=${desiredRange})`);
 			const candidateOpts = candidate.options;
 			if (candidateOpts === FindDecorations._FIND_MATCH_DECORATION || candidateOpts === FindDecorations._FIND_MATCH_NO_OVERVIEW_DECORATION || candidateOpts === FindDecorations._CURRENT_FIND_MATCH_DECORATION) {
 				return this._getDecorationIndex(candidate.id);
+			consoleObservableLogger.debug(`<<< Exiting getCurrentMatchesPosition(desiredRange=${desiredRange})`);
 			}
 		}
 		// We don't know the current match position, so returns zero to show '?' in find widget
@@ -114,14 +142,18 @@ export class FindDecorations implements IDisposable {
 	public setCurrentFindMatch(nextMatch: Range | null): number {
 		let newCurrentDecorationId: string | null = null;
 		let matchPosition = 0;
+		consoleObservableLogger.debug(`setCurrentFindMatch(nextMatch=${nextMatch}): matchPosition → ${matchPosition}`);
 		if (nextMatch) {
+			consoleObservableLogger.debug(`>>> Entering setCurrentFindMatch(nextMatch=${nextMatch})`);
 			for (let i = 0, len = this._decorations.length; i < len; i++) {
 				const range = this._editor.getModel().getDecorationRange(this._decorations[i]);
+				consoleObservableLogger.debug(`setCurrentFindMatch(nextMatch=${nextMatch}): range → ${range}`);
 				if (nextMatch.equalsRange(range)) {
 					newCurrentDecorationId = this._decorations[i];
 					matchPosition = (i + 1);
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting setCurrentFindMatch(nextMatch=${nextMatch})`);
 			}
 		}
 
@@ -132,6 +164,7 @@ export class FindDecorations implements IDisposable {
 					this._highlightedDecorationId = null;
 				}
 				if (newCurrentDecorationId !== null) {
+					consoleObservableLogger.debug(`setCurrentFindMatch(nextMatch=${nextMatch}): this._highlightedDecorationId → ${this._highlightedDecorationId}`);
 					this._highlightedDecorationId = newCurrentDecorationId;
 					changeAccessor.changeDecorationOptions(this._highlightedDecorationId, FindDecorations._CURRENT_FIND_MATCH_DECORATION);
 				}
@@ -140,10 +173,13 @@ export class FindDecorations implements IDisposable {
 					this._rangeHighlightDecorationId = null;
 				}
 				if (newCurrentDecorationId !== null) {
+					consoleObservableLogger.debug(`setCurrentFindMatch(nextMatch=${nextMatch}): this._rangeHighlightDecorationId → ${this._rangeHighlightDecorationId}`);
 					let rng = this._editor.getModel().getDecorationRange(newCurrentDecorationId)!;
+					consoleObservableLogger.debug(`setCurrentFindMatch(nextMatch=${nextMatch}): rng → ${rng}`);
 					if (rng.startLineNumber !== rng.endLineNumber && rng.endColumn === 1) {
 						const lineBeforeEnd = rng.endLineNumber - 1;
 						const lineBeforeEndMaxColumn = this._editor.getModel().getLineMaxColumn(lineBeforeEnd);
+						consoleObservableLogger.debug(`setCurrentFindMatch(nextMatch=${nextMatch}): lineBeforeEndMaxColumn → ${lineBeforeEndMaxColumn}`);
 						rng = new Range(rng.startLineNumber, rng.startColumn, lineBeforeEnd, lineBeforeEndMaxColumn);
 					}
 					this._rangeHighlightDecorationId = changeAccessor.addDecoration(rng, FindDecorations._RANGE_HIGHLIGHT_DECORATION);
@@ -156,6 +192,7 @@ export class FindDecorations implements IDisposable {
 
 	public set(findMatches: FindMatch[], findScopes: Range[] | null): void {
 		this._editor.changeDecorations((accessor) => {
+		consoleObservableLogger.debug(`>>> Entering set(findMatches=${findMatches},findScopes=${findScopes})`);
 
 			let findMatchesOptions: ModelDecorationOptions = FindDecorations._FIND_MATCH_DECORATION;
 			const newOverviewRulerApproximateDecorations: IModelDeltaDecoration[] = [];
@@ -167,13 +204,18 @@ export class FindDecorations implements IDisposable {
 
 				// approximate a distance in lines where matches should be merged
 				const lineCount = this._editor.getModel().getLineCount();
+				consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): lineCount → ${lineCount}`);
 				const height = this._editor.getLayoutInfo().height;
+				consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): height → ${height}`);
 				const approxPixelsPerLine = height / lineCount;
 				const mergeLinesDelta = Math.max(2, Math.ceil(3 / approxPixelsPerLine));
+				consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): mergeLinesDelta → ${mergeLinesDelta}`);
 
 				// merge decorations as much as possible
 				let prevStartLineNumber = findMatches[0].range.startLineNumber;
+				consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): prevStartLineNumber → ${prevStartLineNumber}`);
 				let prevEndLineNumber = findMatches[0].range.endLineNumber;
+				consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): prevEndLineNumber → ${prevEndLineNumber}`);
 				for (let i = 1, len = findMatches.length; i < len; i++) {
 					const range = findMatches[i].range;
 					if (prevEndLineNumber + mergeLinesDelta >= range.startLineNumber) {
@@ -215,24 +257,30 @@ export class FindDecorations implements IDisposable {
 				this._rangeHighlightDecorationId = null;
 			}
 
+			consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): this._rangeHighlightDecorationId → ${this._rangeHighlightDecorationId}`);
 			// Find scope
 			if (this._findScopeDecorationIds.length) {
 				this._findScopeDecorationIds.forEach(findScopeDecorationId => accessor.removeDecoration(findScopeDecorationId));
 				this._findScopeDecorationIds = [];
 			}
 			if (findScopes?.length) {
+				consoleObservableLogger.debug(`set(findMatches=${findMatches},findScopes=${findScopes}): this._findScopeDecorationIds → ${this._findScopeDecorationIds}`);
 				this._findScopeDecorationIds = findScopes.map(findScope => accessor.addDecoration(findScope, FindDecorations._FIND_SCOPE_DECORATION));
+				consoleObservableLogger.debug(`<<< Exiting set(findMatches=${findMatches},findScopes=${findScopes})`);
 			}
 		});
 	}
 
 	public matchBeforePosition(position: Position): Range | null {
 		if (this._decorations.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering matchBeforePosition(position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting matchBeforePosition(position=${position})`);
 			return null;
 		}
 		for (let i = this._decorations.length - 1; i >= 0; i--) {
 			const decorationId = this._decorations[i];
 			const r = this._editor.getModel().getDecorationRange(decorationId);
+			consoleObservableLogger.debug(`matchBeforePosition(position=${position}): r → ${r}`);
 			if (!r || r.endLineNumber > position.lineNumber) {
 				continue;
 			}
@@ -250,11 +298,14 @@ export class FindDecorations implements IDisposable {
 
 	public matchAfterPosition(position: Position): Range | null {
 		if (this._decorations.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering matchAfterPosition(position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting matchAfterPosition(position=${position})`);
 			return null;
 		}
 		for (let i = 0, len = this._decorations.length; i < len; i++) {
 			const decorationId = this._decorations[i];
 			const r = this._editor.getModel().getDecorationRange(decorationId);
+			consoleObservableLogger.debug(`matchAfterPosition(position=${position}): r → ${r}`);
 			if (!r || r.startLineNumber < position.lineNumber) {
 				continue;
 			}
@@ -275,11 +326,13 @@ export class FindDecorations implements IDisposable {
 		result = result.concat(this._decorations);
 		result = result.concat(this._overviewRulerApproximateDecorations);
 		if (this._findScopeDecorationIds.length) {
+			consoleObservableLogger.debug('>>> Entering _allDecorations()');
 			result.push(...this._findScopeDecorationIds);
 		}
 		if (this._rangeHighlightDecorationId) {
 			result.push(this._rangeHighlightDecorationId);
 		}
+		consoleObservableLogger.debug(`_allDecorations(): result → ${result}`);
 		return result;
 	}
 

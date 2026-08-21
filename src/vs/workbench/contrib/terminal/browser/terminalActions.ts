@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -131,6 +132,8 @@ export class TerminalLaunchHelpAction extends Action {
 
 	override async run(): Promise<void> {
 		this._openerService.open('https://aka.ms/vscode-troubleshoot-terminal-launch');
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args},args2=${args2})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args},args2=${args2})`);
 	}
 }
 
@@ -157,8 +160,10 @@ export function registerTerminalAction(
 	return registerAction2(class extends Action2 {
 		constructor() {
 			super(strictOptions as IAction2Options);
+			consoleObservableLogger.debug('>>> Entering constructor()');
 		}
 		run(accessor: ServicesAccessor, args?: unknown, args2?: unknown) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args},args2=${args2})`);
 			return runFunc(getTerminalServices(accessor), accessor, args, args2);
 		}
 	});
@@ -166,8 +171,10 @@ export function registerTerminalAction(
 
 function parseActionArgs(args?: unknown): InstanceContext[] | undefined {
 	if (Array.isArray(args)) {
+		consoleObservableLogger.debug(`>>> Entering parseActionArgs(args=${args})`);
 		if (args.every(e => e instanceof InstanceContext)) {
 			return args as InstanceContext[];
+		consoleObservableLogger.debug(`<<< Exiting parseActionArgs(args=${args})`);
 		}
 	} else if (args instanceof InstanceContext) {
 		return [args];
@@ -281,6 +288,8 @@ export interface ITerminalServicesCollection {
 }
 
 function getTerminalServices(accessor: ServicesAccessor): ITerminalServicesCollection {
+	consoleObservableLogger.debug(`>>> Entering getTerminalServices(accessor=${accessor})`);
+	consoleObservableLogger.debug(`<<< Exiting getTerminalServices(accessor=${accessor})`);
 	return {
 		service: accessor.get(ITerminalService),
 		configService: accessor.get(ITerminalConfigurationService),
@@ -294,6 +303,7 @@ function getTerminalServices(accessor: ServicesAccessor): ITerminalServicesColle
 }
 
 export function registerTerminalActions() {
+	consoleObservableLogger.debug('>>> Entering registerTerminalActions()');
 	registerTerminalAction({
 		id: TerminalCommandId.NewInActiveWorkspace,
 		title: localize2('workbench.action.terminal.newInActiveWorkspace', 'Create New Terminal (In Active Workspace)'),
@@ -317,6 +327,8 @@ export function registerTerminalActions() {
 		title: localize2('workbench.action.terminal.createTerminalEditor', 'Create New Terminal in Editor Area'),
 		run: async (c, _, args) => {
 			function isCreateTerminalOptions(obj: unknown): obj is ICreateTerminalOptions {
+				consoleObservableLogger.debug(`>>> Entering isCreateTerminalOptions(obj=${obj})`);
+				consoleObservableLogger.debug(`<<< Exiting isCreateTerminalOptions(obj=${obj})`);
 				return isObject(obj) && 'location' in obj;
 			}
 			const options = isCreateTerminalOptions(args) ? args : { location: { viewColumn: ACTIVE_GROUP } };
@@ -727,6 +739,7 @@ export function registerTerminalActions() {
 			}
 			for (const terminal of getSelectedViewInstances(accessor) ?? []) {
 				icon = await terminal.changeIcon(icon);
+				consoleObservableLogger.debug(`<<< Exiting getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2})`);
 			}
 		}
 	});
@@ -1008,6 +1021,7 @@ export function registerTerminalActions() {
 			}
 			c.service.setActiveInstance(instance);
 			await focusActiveTerminal(instance, c);
+			consoleObservableLogger.debug(`<<< Exiting toOptionalString(obj=${obj})`);
 		}
 	});
 
@@ -1038,6 +1052,7 @@ export function registerTerminalActions() {
 			const name = args ? toOptionalString((<{ name?: string }>args).name) : undefined;
 			if (!name) {
 				notificationService.warn(localize('workbench.action.terminal.renameWithArg.noName', "No name argument provided"));
+				consoleObservableLogger.debug(`>>> Entering toOptionalString(obj=${obj})`);
 				return;
 			}
 			activeInstance.rename(name);
@@ -1247,6 +1262,7 @@ export function registerTerminalActions() {
 					const cwd = (await pickTerminalCwd(accessor))?.cwd;
 					if (!cwd) {
 						// Don't create the instance if the workspace picker was canceled
+						consoleObservableLogger.debug(`>>> Entering pickTerminalCwd(accessor=${accessor},cancel=${cancel})`);
 						return;
 					}
 					eventOrOptions.cwd = cwd;
@@ -1266,6 +1282,8 @@ export function registerTerminalActions() {
 
 	async function killInstance(c: ITerminalServicesCollection, instance: ITerminalInstance | undefined): Promise<void> {
 		if (!instance) {
+			consoleObservableLogger.debug(`>>> Entering killInstance(c=${c},instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting killInstance(c=${c},instance=${instance})`);
 			return;
 		}
 		await c.service.safeDisposeTerminal(instance);
@@ -1333,6 +1351,7 @@ export function registerTerminalActions() {
 			const disposePromises: Promise<void>[] = [];
 			for (const terminal of getSelectedViewInstances(accessor, true) ?? []) {
 				disposePromises.push(c.service.safeDisposeTerminal(terminal));
+				consoleObservableLogger.debug(`>>> Entering getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2})`);
 			}
 			await Promise.all(disposePromises);
 			c.groupService.focusTabs();
@@ -1444,6 +1463,9 @@ export function registerTerminalActions() {
 			}
 		}
 	});
+	consoleObservableLogger.debug(`>>> Entering renameWithQuickPick(c=${c},accessor=${accessor},resource=${resource})`); const _start = Date.now();
+	consoleObservableLogger.info(`renameWithQuickPick(c=${c}, accessor=${accessor}, resource=${resource}): API call took ${Date.now() - _start} ms`);
+	consoleObservableLogger.debug(`<<< Exiting renameWithQuickPick(c=${c},accessor=${accessor},resource=${resource})`);
 }
 
 interface IRemoteTerminalPick extends IQuickPickItem {
@@ -1452,9 +1474,11 @@ interface IRemoteTerminalPick extends IQuickPickItem {
 
 function getSelectedViewInstances2(accessor: ServicesAccessor, args?: unknown): ITerminalInstance[] | undefined {
 	const terminalService = accessor.get(ITerminalService);
+	consoleObservableLogger.debug(`getSelectedViewInstances2(accessor=${accessor},args=${args}): terminalService → ${terminalService}`);
 	const result: ITerminalInstance[] = [];
 	const context = parseActionArgs(args);
 	if (context && context.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getSelectedViewInstances2(accessor=${accessor},args=${args})`);
 		for (const instanceContext of context) {
 			const instance = terminalService.getInstanceFromId(instanceContext.instanceId);
 			if (instance) {
@@ -1470,16 +1494,22 @@ function getSelectedViewInstances2(accessor: ServicesAccessor, args?: unknown): 
 
 function getSelectedViewInstances(accessor: ServicesAccessor, args?: unknown, args2?: unknown): ITerminalInstance[] | undefined {
 	const listService = accessor.get(IListService);
+	consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): listService → ${listService}`);
 	const terminalGroupService = accessor.get(ITerminalGroupService);
+	consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): terminalGroupService → ${terminalGroupService}`);
 	const result: ITerminalInstance[] = [];
 
 	// Assign list only if it's an instance of TerminalTabList (#234791)
 	const list = listService.lastFocusedList instanceof TerminalTabList ? listService.lastFocusedList : undefined;
+	consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): list → ${list}`);
 	// Get selected tab list instance(s)
 	const selections = list?.getSelection();
+	consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): selections → ${selections}`);
 	// Get inline tab instance if there are not tab list selections #196578
 	if (terminalGroupService.lastAccessedMenu === 'inline-tab' && !selections?.length) {
+		consoleObservableLogger.debug(`>>> Entering getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2})`);
 		const instance = terminalGroupService.activeInstance;
+		consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): instance → ${instance}`);
 		return instance ? [terminalGroupService.activeInstance] : undefined;
 	}
 
@@ -1487,8 +1517,10 @@ function getSelectedViewInstances(accessor: ServicesAccessor, args?: unknown, ar
 		return undefined;
 	}
 	const focused = list.getFocus();
+	consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): focused → ${focused}`);
 
 	const viewInstances = terminalGroupService.instances;
+	consoleObservableLogger.debug(`getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2}): viewInstances → ${viewInstances}`);
 	if (focused.length === 1 && !selections.includes(focused[0])) {
 		// focused length is always a max of 1
 		// if the focused one is not in the selected list, return that item
@@ -1500,11 +1532,13 @@ function getSelectedViewInstances(accessor: ServicesAccessor, args?: unknown, ar
 	for (const selection of selections) {
 		result.push(viewInstances[selection]);
 	}
+	consoleObservableLogger.debug(`<<< Exiting getSelectedViewInstances(accessor=${accessor},args=${args},args2=${args2})`);
 	return result.filter(r => !!r);
 }
 
 export function validateTerminalName(name: string): { content: string; severity: Severity } | null {
 	if (!name || name.trim().length === 0) {
+		consoleObservableLogger.debug(`>>> Entering validateTerminalName(name=${name})`);
 		return {
 			content: localize('emptyTerminalNameInfo', "Providing no name will reset it to the default value"),
 			severity: Severity.Info
@@ -1515,11 +1549,15 @@ export function validateTerminalName(name: string): { content: string; severity:
 }
 
 function isTerminalProfile(obj: unknown): obj is ITerminalProfile {
+	consoleObservableLogger.debug(`>>> Entering isTerminalProfile(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalProfile(obj=${obj})`);
 	return isObject(obj) && 'profileName' in obj;
 }
 
 function convertOptionsOrProfileToOptions(optionsOrProfile?: ICreateTerminalOptions | ITerminalProfile): ICreateTerminalOptions | undefined {
 	if (isTerminalProfile(optionsOrProfile)) {
+		consoleObservableLogger.debug(`>>> Entering convertOptionsOrProfileToOptions(optionsOrProfile=${optionsOrProfile})`);
+	consoleObservableLogger.debug(`<<< Exiting convertOptionsOrProfileToOptions(optionsOrProfile=${optionsOrProfile})`);
 		return { config: optionsOrProfile, location: (optionsOrProfile as ICreateTerminalOptions).location };
 	}
 	return optionsOrProfile;
@@ -1528,7 +1566,9 @@ function convertOptionsOrProfileToOptions(optionsOrProfile?: ICreateTerminalOpti
 let newWithProfileAction: IDisposable;
 
 export function refreshTerminalActions(detectedProfiles: ITerminalProfile[]): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering refreshTerminalActions(detectedProfiles=${detectedProfiles})`);
 	const profileEnum = createProfileSchemaEnums(detectedProfiles);
+	consoleObservableLogger.debug(`refreshTerminalActions(detectedProfiles=${detectedProfiles}): profileEnum → ${profileEnum}`);
 	newWithProfileAction?.dispose();
 	// TODO: Use new register function
 	newWithProfileAction = registerAction2(class extends Action2 {
@@ -1588,6 +1628,8 @@ export function refreshTerminalActions(detectedProfiles: ITerminalProfile[]): ID
 				}
 				options = { config };
 				function isSimpleArgs(obj: unknown): obj is { profileName: string; location?: 'view' | 'editor' | unknown } {
+					consoleObservableLogger.debug(`>>> Entering isSimpleArgs(obj=${obj})`);
+					consoleObservableLogger.debug(`<<< Exiting isSimpleArgs(obj=${obj})`);
 					return isObject(obj) && 'location' in obj;
 				}
 				if (isSimpleArgs(eventOrOptionsOrProfile)) {
@@ -1639,31 +1681,48 @@ export function refreshTerminalActions(detectedProfiles: ITerminalProfile[]): ID
 			}
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting refreshTerminalActions(detectedProfiles=${detectedProfiles})`);
 	return newWithProfileAction;
 }
 
 function getResourceOrActiveInstance(c: ITerminalServicesCollection, resource: unknown): ITerminalInstance | undefined {
+	consoleObservableLogger.debug(`>>> Entering getResourceOrActiveInstance(c=${c},resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting getResourceOrActiveInstance(c=${c},resource=${resource})`);
+	consoleObservableLogger.debug(`>>> Entering focusActiveTerminal(instance=${instance},c=${c})`);
+	consoleObservableLogger.debug(`<<< Exiting focusActiveTerminal(instance=${instance},c=${c})`);
 	return c.service.getInstanceFromResource(toOptionalUri(resource)) || c.service.activeInstance;
 }
 
 async function pickTerminalCwd(accessor: ServicesAccessor, cancel?: CancellationToken): Promise<WorkspaceFolderCwdPair | undefined> {
 	const quickInputService = accessor.get(IQuickInputService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): quickInputService → ${quickInputService}`);
 	const labelService = accessor.get(ILabelService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): labelService → ${labelService}`);
 	const contextService = accessor.get(IWorkspaceContextService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): contextService → ${contextService}`);
 	const modelService = accessor.get(IModelService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): modelService → ${modelService}`);
 	const languageService = accessor.get(ILanguageService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): languageService → ${languageService}`);
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): configurationService → ${configurationService}`);
 	const configurationResolverService = accessor.get(IConfigurationResolverService);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): configurationResolverService → ${configurationResolverService}`);
 
 	const folders = contextService.getWorkspace().folders;
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): folders → ${folders}`);
 	if (!folders.length) {
+		consoleObservableLogger.debug(`>>> Entering pickTerminalCwd(accessor=${accessor},cancel=${cancel})`);
 		return;
 	}
 
 	const folderCwdPairs = await Promise.all(folders.map(e => resolveWorkspaceFolderCwd(e, configurationService, configurationResolverService)));
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): folderCwdPairs → ${folderCwdPairs}`);
 	const shrinkedPairs = shrinkWorkspaceFolderCwdPairs(folderCwdPairs);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): shrinkedPairs → ${shrinkedPairs}`);
 
 	if (shrinkedPairs.length === 1) {
+		consoleObservableLogger.debug(`>>> Entering resolveWorkspaceFolderCwd(folder=${folder},configurationService=${configurationService},configurationResolverService=${configurationResolverService})`);
 		return shrinkedPairs[0];
 	}
 
@@ -1689,16 +1748,19 @@ async function pickTerminalCwd(accessor: ServicesAccessor, cancel?: Cancellation
 
 	const token: CancellationToken = cancel || CancellationToken.None;
 	const pick = await quickInputService.pick<Item>(folderPicks, options, token);
+	consoleObservableLogger.debug(`pickTerminalCwd(accessor=${accessor},cancel=${cancel}): pick → ${pick}`);
 	return pick?.pair;
 }
 
 async function resolveWorkspaceFolderCwd(folder: IWorkspaceFolder, configurationService: IConfigurationService, configurationResolverService: IConfigurationResolverService): Promise<WorkspaceFolderCwdPair> {
 	const cwdConfig = configurationService.getValue(TerminalSettingId.Cwd, { resource: folder.uri });
+	consoleObservableLogger.debug(`resolveWorkspaceFolderCwd(folder=${folder},configurationService=${configurationService},configurationResolverService=${configurationResolverService}): cwdConfig → ${cwdConfig}`);
 	if (!isString(cwdConfig) || cwdConfig.length === 0) {
 		return { folder, cwd: folder.uri, isAbsolute: false, isOverridden: false };
 	}
 
 	const resolvedCwdConfig = await configurationResolverService.resolveAsync(folder, cwdConfig);
+	consoleObservableLogger.debug(`resolveWorkspaceFolderCwd(folder=${folder},configurationService=${configurationService},configurationResolverService=${configurationResolverService}): resolvedCwdConfig → ${resolvedCwdConfig}`);
 	return isAbsolute(resolvedCwdConfig) || resolvedCwdConfig.startsWith(ConfigurationResolverExpression.VARIABLE_LHS)
 		? { folder, isAbsolute: true, isOverridden: true, cwd: URI.from({ ...folder.uri, path: resolvedCwdConfig }) }
 		: { folder, isAbsolute: false, isOverridden: true, cwd: URI.joinPath(folder.uri, resolvedCwdConfig) };
@@ -1709,15 +1771,21 @@ async function resolveWorkspaceFolderCwd(folder: IWorkspaceFolder, configuration
  */
 export function shrinkWorkspaceFolderCwdPairs(pairs: WorkspaceFolderCwdPair[]): WorkspaceFolderCwdPair[] {
 	const map = new Map<string, WorkspaceFolderCwdPair>();
+	consoleObservableLogger.debug(`shrinkWorkspaceFolderCwdPairs(pairs=${pairs}): map → ${map}`);
 	for (const pair of pairs) {
+		consoleObservableLogger.debug(`>>> Entering shrinkWorkspaceFolderCwdPairs(pairs=${pairs})`);
 		const key = pair.cwd.toString();
 		const value = map.get(key);
+		consoleObservableLogger.warn(`shrinkWorkspaceFolderCwdPairs(pairs=${pairs}): key → ${key}`);
+		consoleObservableLogger.debug(`shrinkWorkspaceFolderCwdPairs(pairs=${pairs}): value → ${value}`);
 		if (!value || key === pair.folder.uri.toString()) {
 			map.set(key, pair);
 		}
 	}
 	const selectedPairs = new Set(map.values());
+	consoleObservableLogger.debug(`shrinkWorkspaceFolderCwdPairs(pairs=${pairs}): selectedPairs → ${selectedPairs}`);
 	const selectedPairsInOrder = pairs.filter(x => selectedPairs.has(x));
+	consoleObservableLogger.debug(`shrinkWorkspaceFolderCwdPairs(pairs=${pairs}): selectedPairsInOrder → ${selectedPairsInOrder}`);
 	return selectedPairsInOrder;
 }
 
@@ -1727,6 +1795,7 @@ async function focusActiveTerminal(instance: ITerminalInstance | undefined, c: I
 		?? c.editorService.activeInstance
 		?? c.groupService.activeInstance;
 	if (!target) {
+		consoleObservableLogger.debug(`>>> Entering focusActiveTerminal(instance=${instance},c=${c})`);
 		if (c.groupService.instances.length > 0) {
 			await c.groupService.showPanel(true);
 		}
@@ -1736,6 +1805,7 @@ async function focusActiveTerminal(instance: ITerminalInstance | undefined, c: I
 }
 
 async function renameWithQuickPick(c: ITerminalServicesCollection, accessor: ServicesAccessor, resource?: unknown) {
+	consoleObservableLogger.debug(`>>> Entering renameWithQuickPick(c=${c},accessor=${accessor},resource=${resource})`); const _start = Date.now();
 	let instance: ITerminalInstance | undefined = resource as ITerminalInstance;
 	// Check if the 'instance' does not exist or if 'instance.rename' is not defined
 	if (!instance || !instance?.rename) {
@@ -1749,15 +1819,21 @@ async function renameWithQuickPick(c: ITerminalServicesCollection, accessor: Ser
 			prompt: localize('workbench.action.terminal.rename.prompt', "Enter terminal name"),
 		});
 		if (title) {
+			consoleObservableLogger.info(`renameWithQuickPick(c=${c}, accessor=${accessor}, resource=${resource}): API call took ${Date.now() - _start} ms`);
 			instance.rename(title);
+			consoleObservableLogger.debug(`<<< Exiting renameWithQuickPick(c=${c},accessor=${accessor},resource=${resource})`);
 		}
 	}
 }
 
 function toOptionalUri(obj: unknown): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering toOptionalUri(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting toOptionalUri(obj=${obj})`);
 	return URI.isUri(obj) ? obj : undefined;
 }
 
 function toOptionalString(obj: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering toOptionalString(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting toOptionalString(obj=${obj})`);
 	return isString(obj) ? obj : undefined;
 }

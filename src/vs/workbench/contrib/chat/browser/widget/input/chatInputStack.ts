@@ -5,6 +5,7 @@
 
 import { isHTMLElement } from '../../../../../../base/browser/dom.js';
 import './media/chatInputStack.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * A column of surfaces above a chat input - notices, the goal banner, the todo
@@ -53,6 +54,8 @@ const inputWorkingClass = 'chat-input-stack-input-working';
  */
 export function setChatInputStackSlot(slot: HTMLElement | null | undefined, state: ChatInputStackSlot): void {
 	if (!slot) {
+		consoleObservableLogger.debug(`>>> Entering setChatInputStackSlot(slot=${slot},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting setChatInputStackSlot(slot=${slot},state=${state})`);
 		return;
 	}
 	slot.classList.toggle(dockedClass, state === ChatInputStackSlot.Docked);
@@ -63,6 +66,8 @@ export function setChatInputStackSlot(slot: HTMLElement | null | undefined, stat
 
 /** Whether a slot is showing anything. */
 export function isChatInputStackSlotShowing(slot: HTMLElement): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatInputStackSlotShowing(slot=${slot})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatInputStackSlotShowing(slot=${slot})`);
 	return slot.classList.contains(dockedClass) || slot.classList.contains(standaloneClass);
 }
 
@@ -76,12 +81,16 @@ export function isChatInputStackSlotShowing(slot: HTMLElement): boolean {
  * often than this state actually changes.
  */
 export function setChatInputStackInputFocused(input: HTMLElement, focused: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering setChatInputStackInputFocused(input=${input},focused=${focused})`);
 	setChatInputStackInputState(input, inputFocusedClass, focused);
+	consoleObservableLogger.debug(`<<< Exiting setChatInputStackInputFocused(input=${input},focused=${focused})`);
 }
 
 /** Report the input's progress border, which dims the focus ring it shares. */
 export function setChatInputStackInputWorking(input: HTMLElement, working: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering setChatInputStackInputWorking(input=${input},working=${working})`);
 	setChatInputStackInputState(input, inputWorkingClass, working);
+	consoleObservableLogger.debug(`<<< Exiting setChatInputStackInputWorking(input=${input},working=${working})`);
 }
 
 /**
@@ -91,7 +100,9 @@ export function setChatInputStackInputWorking(input: HTMLElement, working: boole
  */
 export function refreshChatInputStack(stack: HTMLElement | null | undefined): void {
 	if (stack?.classList.contains(chatInputStackClass)) {
+		consoleObservableLogger.debug(`>>> Entering refreshChatInputStack(stack=${stack})`);
 		updateChatInputStack(stack);
+		consoleObservableLogger.debug(`<<< Exiting refreshChatInputStack(stack=${stack})`);
 	}
 }
 
@@ -106,8 +117,10 @@ export function refreshChatInputStack(stack: HTMLElement | null | undefined): vo
 function updateChatInputStack(stack: HTMLElement): void {
 	// Seeded from the stack's own state so nested stacks join the outer run.
 	let docked = stack.classList.contains(continuesClass);
+	consoleObservableLogger.debug(`updateChatInputStack(stack=${stack}): docked → ${docked}`);
 
 	for (const slot of stack.children) {
+		consoleObservableLogger.debug(`>>> Entering updateChatInputStack(stack=${stack})`);
 		if (!isHTMLElement(slot)) {
 			continue;
 		}
@@ -121,10 +134,13 @@ function updateChatInputStack(stack: HTMLElement): void {
 
 		if (slot.classList.contains(chatInputStackClass)) {
 			updateChatInputStack(slot);
+			consoleObservableLogger.debug(`<<< Exiting updateChatInputStack(stack=${stack})`);
 		}
 	}
 }
 
 function setChatInputStackInputState(input: HTMLElement, stateClass: string, enabled: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering setChatInputStackInputState(input=${input},stateClass=${stateClass},enabled=${enabled})`);
 	input.closest(`.${chatInputStackClass}`)?.classList.toggle(stateClass, enabled);
+	consoleObservableLogger.debug(`<<< Exiting setChatInputStackInputState(input=${input},stateClass=${stateClass},enabled=${enabled})`);
 }

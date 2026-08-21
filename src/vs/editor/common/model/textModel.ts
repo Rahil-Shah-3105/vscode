@@ -35,6 +35,7 @@ import { FormattingOptions } from '../languages.js';
 import { ILanguageSelection, ILanguageService } from '../languages/language.js';
 import { ILanguageConfigurationService } from '../languages/languageConfigurationRegistry.js';
 import * as model from '../model.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IBracketPairsTextModelPart } from '../textModelBracketPairs.js';
 import { EditSources, TextModelEditSource } from '../textModelEditSource.js';
 import { IModelContentChangedEvent, IModelDecorationsChangedEvent, IModelOptionsChangedEvent, InternalModelContentChangeEvent, LineInjectedText, ModelFontChanged, ModelFontChangedEvent, ModelInjectedTextChangedEvent, ModelLineHeightChanged, ModelLineHeightChangedEvent, ModelRawChange, ModelRawContentChangedEvent, ModelRawEOLChanged, ModelRawFlush, ModelRawLineChanged, ModelRawLinesDeleted, ModelRawLinesInserted } from '../textModelEvents.js';
@@ -57,8 +58,11 @@ import { TokenizationTextModelPart } from './tokens/tokenizationTextModelPart.js
 import { IViewModel } from '../viewModel.js';
 
 export function createTextBufferFactory(text: string): model.ITextBufferFactory {
+	consoleObservableLogger.debug(`>>> Entering createTextBufferFactory(text=${text})`);
 	const builder = new PieceTreeTextBufferBuilder();
+	consoleObservableLogger.debug(`createTextBufferFactory(text=${text}): builder → ${builder}`);
 	builder.acceptChunk(text);
+	consoleObservableLogger.debug(`<<< Exiting createTextBufferFactory(text=${text})`);
 	return builder.finish();
 }
 
@@ -73,7 +77,10 @@ export function createTextBufferFactoryFromStream(stream: ITextStream): Promise<
 export function createTextBufferFactoryFromStream(stream: VSBufferReadableStream): Promise<model.ITextBufferFactory>;
 export function createTextBufferFactoryFromStream(stream: ITextStream | VSBufferReadableStream): Promise<model.ITextBufferFactory> {
 	return new Promise<model.ITextBufferFactory>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering createTextBufferFactoryFromStream(stream=${stream})`);
 		const builder = new PieceTreeTextBufferBuilder();
+		consoleObservableLogger.debug(`<<< Exiting createTextBufferFactoryFromStream(stream=${stream})`);
+		consoleObservableLogger.debug(`createTextBufferFactoryFromStream(stream=${stream}): builder → ${builder}`);
 
 		let done = false;
 
@@ -83,6 +90,7 @@ export function createTextBufferFactoryFromStream(stream: ITextStream | VSBuffer
 			},
 			onError: error => {
 				if (!done) {
+					consoleObservableLogger.debug(`createTextBufferFactoryFromStream(stream=${stream}): done → ${done}`);
 					done = true;
 					reject(error);
 				}
@@ -99,9 +107,12 @@ export function createTextBufferFactoryFromStream(stream: ITextStream | VSBuffer
 
 export function createTextBufferFactoryFromSnapshot(snapshot: model.ITextSnapshot): model.ITextBufferFactory {
 	const builder = new PieceTreeTextBufferBuilder();
+	consoleObservableLogger.debug(`createTextBufferFactoryFromSnapshot(snapshot=${snapshot}): builder → ${builder}`);
 
 	let chunk: string | null;
 	while (typeof (chunk = snapshot.read()) === 'string') {
+		consoleObservableLogger.debug(`>>> Entering createTextBufferFactoryFromSnapshot(snapshot=${snapshot})`);
+		consoleObservableLogger.debug(`<<< Exiting createTextBufferFactoryFromSnapshot(snapshot=${snapshot})`);
 		builder.acceptChunk(chunk);
 	}
 
@@ -111,12 +122,14 @@ export function createTextBufferFactoryFromSnapshot(snapshot: model.ITextSnapsho
 export function createTextBuffer(value: string | model.ITextBufferFactory | model.ITextSnapshot, defaultEOL: model.DefaultEndOfLine): { textBuffer: model.ITextBuffer; disposable: IDisposable } {
 	let factory: model.ITextBufferFactory;
 	if (typeof value === 'string') {
+		consoleObservableLogger.debug(`>>> Entering createTextBuffer(value=${value},defaultEOL=${defaultEOL})`);
 		factory = createTextBufferFactory(value);
 	} else if (model.isITextSnapshot(value)) {
 		factory = createTextBufferFactoryFromSnapshot(value);
 	} else {
 		factory = value;
 	}
+	consoleObservableLogger.debug(`createTextBuffer(value=${value},defaultEOL=${defaultEOL}): factory → ${factory}`);
 	return factory.create(defaultEOL);
 }
 
@@ -132,8 +145,10 @@ class TextModelSnapshot implements model.ITextSnapshot {
 	private _eos: boolean;
 
 	constructor(source: model.ITextSnapshot) {
+		consoleObservableLogger.debug(`>>> Entering constructor(source=${source})`);
 		this._source = source;
 		this._eos = false;
+		consoleObservableLogger.debug(`constructor(source=${source}): this._eos → ${this._eos}`);
 	}
 
 	public read(): string | null {
@@ -2166,10 +2181,12 @@ export function getLineTokensWithInjections(tokens: LineTokens, injectionOptions
 export function indentOfLine(line: string): number {
 	let indent = 0;
 	for (const c of line) {
+		consoleObservableLogger.debug(`>>> Entering indentOfLine(line=${line})`);
 		if (c === ' ' || c === '\t') {
 			indent++;
 		} else {
 			break;
+		consoleObservableLogger.debug(`<<< Exiting indentOfLine(line=${line})`);
 		}
 	}
 	return indent;
@@ -2178,14 +2195,20 @@ export function indentOfLine(line: string): number {
 //#region Decorations
 
 function isNodeInOverviewRuler(node: IntervalNode): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNodeInOverviewRuler(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isNodeInOverviewRuler(node=${node})`);
 	return (node.options.overviewRuler && node.options.overviewRuler.color ? true : false);
 }
 
 function isOptionsInjectedText(options: ModelDecorationOptions): boolean {
+	consoleObservableLogger.debug(`>>> Entering isOptionsInjectedText(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting isOptionsInjectedText(options=${options})`);
 	return !!options.after || !!options.before;
 }
 
 function isNodeInjectedText(node: IntervalNode): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNodeInjectedText(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isNodeInjectedText(node=${node})`);
 	return !!node.options.after || !!node.options.before;
 }
 
@@ -2212,9 +2235,11 @@ class DecorationsTrees {
 	private readonly _injectedTextDecorationsTree: IntervalTree;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._decorationsTree0 = new IntervalTree();
 		this._decorationsTree1 = new IntervalTree();
 		this._injectedTextDecorationsTree = new IntervalTree();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public ensureAllNodesHaveRanges(host: IDecorationsTreesHost): void {
@@ -2525,23 +2550,30 @@ export class ModelDecorationOptions implements model.IModelDecorationOptions {
 	readonly textDirection?: model.TextDirection | null | undefined;
 
 	private constructor(options: model.IModelDecorationOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this.description = options.description;
 		this.blockClassName = options.blockClassName ? cleanClassName(options.blockClassName) : null;
 		this.blockDoesNotCollapse = options.blockDoesNotCollapse ?? null;
 		this.blockIsAfterEnd = options.blockIsAfterEnd ?? null;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.description → ${this.description}`);
 		this.blockPadding = options.blockPadding ?? null;
 		this.stickiness = options.stickiness || model.TrackedRangeStickiness.AlwaysGrowsWhenTypingAtEdges;
 		this.zIndex = options.zIndex || 0;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.blockDoesNotCollapse → ${this.blockDoesNotCollapse}`);
 		this.className = options.className ? cleanClassName(options.className) : null;
 		this.shouldFillLineOnLineBreak = options.shouldFillLineOnLineBreak ?? null;
 		this.hoverMessage = options.hoverMessage || null;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.blockIsAfterEnd → ${this.blockIsAfterEnd}`);
 		this.glyphMarginHoverMessage = options.glyphMarginHoverMessage || null;
 		this.lineNumberHoverMessage = options.lineNumberHoverMessage || null;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.blockPadding → ${this.blockPadding}`);
 		this.isWholeLine = options.isWholeLine || false;
 		this.lineHeight = options.lineHeight ? Math.min(options.lineHeight, LINE_HEIGHT_CEILING) : null;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.stickiness → ${this.stickiness}`);
 		this.fontSize = options.fontSize || null;
 		this.affectsFont = !!options.fontSize || !!options.fontFamily || !!options.fontWeight || !!options.fontStyle;
 		this.showIfCollapsed = options.showIfCollapsed || false;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.zIndex → ${this.zIndex}`);
 		this.collapseOnReplaceEdit = options.collapseOnReplaceEdit || false;
 		this.overviewRuler = options.overviewRuler ? new ModelDecorationOverviewRulerOptions(options.overviewRuler) : null;
 		this.minimap = options.minimap ? new ModelDecorationMinimapOptions(options.minimap) : null;
@@ -2555,12 +2587,14 @@ export class ModelDecorationOptions implements model.IModelDecorationOptions {
 		this.inlineClassName = options.inlineClassName ? cleanClassName(options.inlineClassName) : null;
 		this.inlineClassNameAffectsLetterSpacing = options.inlineClassNameAffectsLetterSpacing || false;
 		this.beforeContentClassName = options.beforeContentClassName ? cleanClassName(options.beforeContentClassName) : null;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.shouldFillLineOnLineBreak → ${this.shouldFillLineOnLineBreak}`);
 		this.afterContentClassName = options.afterContentClassName ? cleanClassName(options.afterContentClassName) : null;
 		this.after = options.after ? ModelDecorationInjectedTextOptions.from(options.after) : null;
 		this.before = options.before ? ModelDecorationInjectedTextOptions.from(options.before) : null;
 		this.hideInCommentTokens = options.hideInCommentTokens ?? false;
 		this.hideInStringTokens = options.hideInStringTokens ?? false;
 		this.textDirection = options.textDirection ?? null;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.textDirection → ${this.textDirection}`);
 	}
 }
 ModelDecorationOptions.EMPTY = ModelDecorationOptions.register({ description: 'empty' });
@@ -2577,6 +2611,8 @@ const TRACKED_RANGE_OPTIONS = [
 
 function _normalizeOptions(options: model.IModelDecorationOptions): ModelDecorationOptions {
 	if (options instanceof ModelDecorationOptions) {
+		consoleObservableLogger.debug(`>>> Entering _normalizeOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting _normalizeOptions(options=${options})`);
 		return options;
 	}
 	return ModelDecorationOptions.createDynamic(options);
@@ -2669,14 +2705,17 @@ class DidChangeDecorationsEmitter extends Disposable {
 	}
 
 	private tryFire() {
+		consoleObservableLogger.debug('>>> Entering tryFire()');
 		if (this._deferredCnt === 0) {
 			this.doFire();
 		} else {
 			this._shouldFireDeferred = true;
+			consoleObservableLogger.debug(`tryFire(): this._shouldFireDeferred → ${this._shouldFireDeferred}`);
 		}
 	}
 
 	private doFire() {
+		consoleObservableLogger.debug('>>> Entering doFire()');
 		this.handleBeforeFire(this._affectedInjectedTextLines, this._affectedLineHeights, this._affectedFontLines);
 
 		const event: IModelDecorationsChangedEvent = {
@@ -2687,8 +2726,10 @@ class DidChangeDecorationsEmitter extends Disposable {
 		};
 		this._shouldFireDeferred = false;
 		this._affectsMinimap = false;
+		consoleObservableLogger.debug(`doFire(): this._shouldFireDeferred → ${this._shouldFireDeferred}`);
 		this._affectsOverviewRuler = false;
 		this._affectsGlyphMargin = false;
+		consoleObservableLogger.debug(`doFire(): this._affectsMinimap → ${this._affectsMinimap}`);
 		this._actual.fire(event);
 	}
 }

@@ -5,23 +5,31 @@
 
 import * as jsoncParser from 'jsonc-parser';
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 
 export function activate(context: vscode.ExtensionContext): any {
+logger.debug(`>>> Entering activate(context=${context})`);
 
 	const tokenTypes = ['type', 'struct', 'class', 'interface', 'enum', 'parameterType', 'function', 'variable', 'testToken'];
 	const tokenModifiers = ['static', 'abstract', 'deprecated', 'declaration', 'documentation', 'member', 'async', 'testModifier'];
 
 	const legend = new vscode.SemanticTokensLegend(tokenTypes, tokenModifiers);
+	logger.debug(`activate(context=${context}): legend → ${legend}`);
 
 	const outputChannel = vscode.window.createOutputChannel('Semantic Tokens Test');
+	logger.debug(`activate(context=${context}): outputChannel → ${outputChannel}`);
 
 	const documentSemanticHighlightProvider: vscode.DocumentSemanticTokensProvider = {
 		provideDocumentSemanticTokens(document: vscode.TextDocument): vscode.ProviderResult<vscode.SemanticTokens> {
 			const builder = new vscode.SemanticTokensBuilder();
+			logger.debug(`provideDocumentSemanticTokens(document=${document}): builder → ${builder}`);
 
+			logger.debug(`activate(context=${context}): builder → ${builder}`);
 			function addToken(value: string, startLine: number, startCharacter: number, length: number) {
 				const [type, ...modifiers] = value.split('.');
+				logger.debug(`>>> Entering provideDocumentSemanticTokens(document=${document})`);
 
+				logger.debug(`>>> Entering addToken(value=${value},startLine=${startLine},startCharacter=${startCharacter},length=${length})`);
 				const selectedModifiers = [];
 
 				let tokenType = legend.tokenTypes.indexOf(type);
@@ -47,6 +55,8 @@ export function activate(context: vscode.ExtensionContext): any {
 				builder.push(startLine, startCharacter, length, tokenType, tokenModifiers);
 
 				outputChannel.appendLine(`line: ${startLine}, character: ${startCharacter}, length ${length}, ${type} (${tokenType}), ${selectedModifiers} ${tokenModifiers.toString(2)}`);
+				logger.debug(`<<< Exiting provideDocumentSemanticTokens(document=${document})`);
+				logger.debug(`<<< Exiting addToken(value=${value},startLine=${startLine},startCharacter=${startCharacter},length=${length})`);
 			}
 
 			outputChannel.appendLine('---');
@@ -70,4 +80,5 @@ export function activate(context: vscode.ExtensionContext): any {
 
 	context.subscriptions.push(vscode.languages.registerDocumentSemanticTokensProvider({ pattern: '**/*semantic-test.json' }, documentSemanticHighlightProvider, legend));
 
+logger.debug(`<<< Exiting activate(context=${context})`);
 }

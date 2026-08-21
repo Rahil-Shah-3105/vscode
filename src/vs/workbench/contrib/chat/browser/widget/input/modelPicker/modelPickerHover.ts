@@ -6,6 +6,7 @@
 import './media/modelPicker.css';
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderMarkdown } from '../../../../../../../base/browser/markdownRenderer.js';
 import { Button } from '../../../../../../../base/browser/ui/button/button.js';
 import { renderIcon } from '../../../../../../../base/browser/ui/iconLabel/iconLabels.js';
@@ -51,6 +52,8 @@ export function getModelHoverContent(
 		const badge = dom.$('span.chat-model-hover-price-badge', undefined, badgeLabel);
 		if (!isAuto && isHighCostCategory(model.metadata.priceCategory)) {
 			badge.classList.add('high-cost');
+			consoleObservableLogger.debug(`>>> Entering isHighCostCategory(priceCategory=${priceCategory})`);
+			consoleObservableLogger.debug(`<<< Exiting isHighCostCategory(priceCategory=${priceCategory})`);
 		}
 		tags.appendChild(badge);
 	}
@@ -102,6 +105,7 @@ export function getModelHoverContent(
 			const appendValueCell = (row: HTMLElement, cost: number | null | undefined): void => {
 				if (cost === undefined) {
 					row.appendChild(dom.$('span.chat-model-hover-cost-value.empty'));
+					consoleObservableLogger.debug(`<<< Exiting appendValueCell(row=${row},cost=${cost})`);
 					return;
 				}
 				row.appendChild(dom.$('span.chat-model-hover-cost-value', undefined,
@@ -212,12 +216,17 @@ function createMessageBanner(message: string, className: string, icon: ThemeIcon
 }
 
 function appendCostSection(container: HTMLElement, pricing: string): void {
+	consoleObservableLogger.debug(`>>> Entering appendCostSection(container=${container},pricing=${pricing})`);
 	const costSection = dom.$('.chat-model-hover-cost');
+	consoleObservableLogger.debug(`appendCostSection(container=${container},pricing=${pricing}): costSection → ${costSection}`);
 	costSection.appendChild(dom.$('span', undefined, localize('models.cost', "Cost: {0}", pricing)));
+	consoleObservableLogger.debug(`<<< Exiting appendCostSection(container=${container},pricing=${pricing})`);
 	container.appendChild(costSection);
 }
 
 function isHighCostCategory(priceCategory: string | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isHighCostCategory(priceCategory=${priceCategory})`);
+	consoleObservableLogger.debug(`<<< Exiting isHighCostCategory(priceCategory=${priceCategory})`);
 	return priceCategory === 'high' || priceCategory === 'very_high';
 }
 
@@ -233,6 +242,7 @@ function getCategoryLabel(category: string | undefined): string | undefined {
 		case 'powerful':
 			return localize('chat.category.powerful', "Powerful");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getCategoryLabel(category=${category})`);
 			return typeof category === 'string'
 				? category.charAt(0).toUpperCase() + category.slice(1)
 				: undefined;

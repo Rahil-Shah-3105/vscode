@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,10 +49,14 @@ export class BrowserStorageService extends AbstractStorageService {
 	}
 
 	async getApplicationStorageValue(key: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getApplicationStorageValue(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getApplicationStorageValue(key=${key})`);
 		return (await this.applicationStoragePromise.p).indexedDb.getValue(key);
 	}
 
 	async compareAndSwapApplicationStorage(key: string, expectedValue: string | undefined, newValue: string): Promise<{ readonly swapped: boolean; readonly currentValue: string | undefined }> {
+		consoleObservableLogger.debug(`>>> Entering compareAndSwapApplicationStorage(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
+		consoleObservableLogger.debug(`<<< Exiting compareAndSwapApplicationStorage(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
 		return (await this.applicationStoragePromise.p).indexedDb.compareAndSwap(key, expectedValue, newValue);
 	}
 
@@ -61,17 +66,23 @@ export class BrowserStorageService extends AbstractStorageService {
 		@ILogService private readonly logService: ILogService,
 	) {
 		super({ flushInterval: BrowserStorageService.BROWSER_DEFAULT_FLUSH_INTERVAL });
+		consoleObservableLogger.debug(`>>> Entering constructor(workspace=${workspace},userDataProfileService=${userDataProfileService},logService=${logService})`);
 
 		this.profileStorageProfile = this.userDataProfileService.currentProfile;
 
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},logService=${logService})`);
+		consoleObservableLogger.debug(`constructor(workspace=${workspace},userDataProfileService=${userDataProfileService},logService=${logService}): this.profileStorageProfile → ${this.profileStorageProfile}`);
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.userDataProfileService.onDidChangeCurrentProfile(e => e.join(this.switchToProfile(e.profile))));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	protected async doInitialize(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering doInitialize()');
 
 		// Init storages
 		await Promises.settled([
@@ -80,10 +91,13 @@ export class BrowserStorageService extends AbstractStorageService {
 			this.createProfileStorage(this.profileStorageProfile),
 			this.createWorkspaceStorage()
 		]);
+		consoleObservableLogger.debug('<<< Exiting doInitialize()');
 	}
 
 	private async createApplicationStorage(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering createApplicationStorage()');
 		const applicationStorageIndexedDB = await IndexedDBStorageDatabase.createApplicationStorage(this.logService);
+		consoleObservableLogger.debug(`createApplicationStorage(): applicationStorageIndexedDB → ${applicationStorageIndexedDB}`);
 
 		this.applicationStorageDatabase = this._register(applicationStorageIndexedDB);
 		this.applicationStorage = this._register(new Storage(this.applicationStorageDatabase));
@@ -95,10 +109,15 @@ export class BrowserStorageService extends AbstractStorageService {
 		this.updateIsNew(this.applicationStorage);
 
 		this.applicationStoragePromise.complete({ indexedDb: applicationStorageIndexedDB, storage: this.applicationStorage });
+		consoleObservableLogger.debug('<<< Exiting createApplicationStorage()');
+		consoleObservableLogger.debug(`>>> Entering createApplicationStorage(logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting createApplicationStorage(logService=${logService})`);
 	}
 
 	private async createApplicationSharedStorage(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering createApplicationSharedStorage()');
 		const applicationSharedStorageIndexedDB = await IndexedDBStorageDatabase.createApplicationSharedStorage(this.logService);
+		consoleObservableLogger.debug(`createApplicationSharedStorage(): applicationSharedStorageIndexedDB → ${applicationSharedStorageIndexedDB}`);
 
 		this.applicationSharedStorageDatabase = this._register(applicationSharedStorageIndexedDB);
 		this.applicationSharedStorage = this._register(new Storage(this.applicationSharedStorageDatabase));
@@ -108,6 +127,9 @@ export class BrowserStorageService extends AbstractStorageService {
 		await this.applicationSharedStorage.init();
 
 		this.updateIsNew(this.applicationSharedStorage);
+		consoleObservableLogger.debug('<<< Exiting createApplicationSharedStorage()');
+		consoleObservableLogger.debug(`>>> Entering createApplicationSharedStorage(logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting createApplicationSharedStorage(logService=${logService})`);
 	}
 
 	private async createProfileStorage(profile: IUserDataProfile): Promise<void> {
@@ -118,7 +140,9 @@ export class BrowserStorageService extends AbstractStorageService {
 		// Remember profile associated to profile storage
 		this.profileStorageProfile = profile;
 
+		consoleObservableLogger.debug(`createProfileStorage(profile=${profile}): this.profileStorageProfile → ${this.profileStorageProfile}`);
 		if (isProfileUsingDefaultStorage(this.profileStorageProfile)) {
+		consoleObservableLogger.debug(`>>> Entering createProfileStorage(profile=${profile})`);
 
 			// If we are using default profile storage, the profile storage is
 			// actually the same as application storage. As such we
@@ -133,6 +157,8 @@ export class BrowserStorageService extends AbstractStorageService {
 			this.profileStorageDisposables.add(this.profileStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.PROFILE, e)));
 		} else {
 			const profileStorageIndexedDB = await IndexedDBStorageDatabase.createProfileStorage(this.profileStorageProfile, this.logService);
+			consoleObservableLogger.debug(`createProfileStorage(profile=${profile}): profileStorageIndexedDB → ${profileStorageIndexedDB}`);
+			consoleObservableLogger.debug(`createProfileStorage(profile=${profile}): this.profileStorage → ${this.profileStorage}`);
 
 			this.profileStorageDatabase = this.profileStorageDisposables.add(profileStorageIndexedDB);
 			this.profileStorage = this.profileStorageDisposables.add(new Storage(this.profileStorageDatabase));
@@ -142,11 +168,16 @@ export class BrowserStorageService extends AbstractStorageService {
 			await this.profileStorage.init();
 
 			this.updateIsNew(this.profileStorage);
+			consoleObservableLogger.debug(`<<< Exiting createProfileStorage(profile=${profile})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering createProfileStorage(profile=${profile},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting createProfileStorage(profile=${profile},logService=${logService})`);
 	}
 
 	private async createWorkspaceStorage(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering createWorkspaceStorage()');
 		const workspaceStorageIndexedDB = await IndexedDBStorageDatabase.createWorkspaceStorage(this.workspace.id, this.logService);
+		consoleObservableLogger.debug(`createWorkspaceStorage(): workspaceStorageIndexedDB → ${workspaceStorageIndexedDB}`);
 
 		this.workspaceStorageDatabase = this._register(workspaceStorageIndexedDB);
 		this.workspaceStorage = this._register(new Storage(this.workspaceStorageDatabase));
@@ -156,11 +187,17 @@ export class BrowserStorageService extends AbstractStorageService {
 		await this.workspaceStorage.init();
 
 		this.updateIsNew(this.workspaceStorage);
+		consoleObservableLogger.debug('<<< Exiting createWorkspaceStorage()');
+		consoleObservableLogger.debug(`>>> Entering createWorkspaceStorage(workspaceId=${workspaceId},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting createWorkspaceStorage(workspaceId=${workspaceId},logService=${logService})`);
 	}
 
 	private updateIsNew(storage: IStorage): void {
 		const firstOpen = storage.getBoolean(IS_NEW_KEY);
+		consoleObservableLogger.debug(`updateIsNew(storage=${storage}): firstOpen → ${firstOpen}`);
 		if (firstOpen === undefined) {
+			consoleObservableLogger.debug(`>>> Entering updateIsNew(storage=${storage})`);
+			consoleObservableLogger.debug(`<<< Exiting updateIsNew(storage=${storage})`);
 			storage.set(IS_NEW_KEY, true);
 		} else if (firstOpen) {
 			storage.set(IS_NEW_KEY, false);
@@ -176,6 +213,7 @@ export class BrowserStorageService extends AbstractStorageService {
 			case StorageScope.PROFILE:
 				return this.profileStorage;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getStorage(scope=${scope})`);
 				return this.workspaceStorage;
 		}
 	}
@@ -189,16 +227,20 @@ export class BrowserStorageService extends AbstractStorageService {
 			case StorageScope.PROFILE:
 				return this.profileStorageDatabase?.name;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getLogDetails(scope=${scope})`);
 				return this.workspaceStorageDatabase?.name;
 		}
 	}
 
 	protected async switchToProfile(toProfile: IUserDataProfile): Promise<void> {
 		if (!this.canSwitchProfile(this.profileStorageProfile, toProfile)) {
+			consoleObservableLogger.debug(`>>> Entering switchToProfile(toProfile=${toProfile})`);
+			consoleObservableLogger.debug(`<<< Exiting switchToProfile(toProfile=${toProfile})`);
 			return;
 		}
 
 		const oldProfileStorage = assertReturnsDefined(this.profileStorage);
+		consoleObservableLogger.debug(`switchToProfile(toProfile=${toProfile}): oldProfileStorage → ${oldProfileStorage}`);
 		const oldItems = oldProfileStorage.items;
 
 		// Close old profile storage but only if this is
@@ -215,10 +257,13 @@ export class BrowserStorageService extends AbstractStorageService {
 	}
 
 	protected async switchToWorkspace(toWorkspace: IAnyWorkspaceIdentifier, preserveData: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering switchToWorkspace(toWorkspace=${toWorkspace},preserveData=${preserveData})`);
+		consoleObservableLogger.debug(`<<< Exiting switchToWorkspace(toWorkspace=${toWorkspace},preserveData=${preserveData})`);
 		throw new Error('Migrating storage is currently unsupported in Web');
 	}
 
 	protected override shouldFlushWhenIdle(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldFlushWhenIdle()');
 		// this flush() will potentially cause new state to be stored
 		// since new state will only be created while the document
 		// has focus, one optimization is to not run this when the
@@ -228,6 +273,7 @@ export class BrowserStorageService extends AbstractStorageService {
 		// have a pending update already running which indicates
 		// that the connection is either slow or disconnected and
 		// thus unhealthy.
+		consoleObservableLogger.debug('<<< Exiting shouldFlushWhenIdle()');
 		return getActiveWindow().document.hasFocus() && !this.hasPendingUpdate;
 	}
 
@@ -241,9 +287,11 @@ export class BrowserStorageService extends AbstractStorageService {
 		// On all other browsers, we keep the databases opened because
 		// we expect data to be written when the unload happens.
 		if (isSafari) {
+			consoleObservableLogger.debug('>>> Entering close()');
 			this.applicationStorage?.close();
 			this.applicationSharedStorageDatabase?.close();
 			this.profileStorageDatabase?.close();
+			consoleObservableLogger.debug('<<< Exiting close()');
 			this.workspaceStorageDatabase?.close();
 		}
 
@@ -256,12 +304,14 @@ export class BrowserStorageService extends AbstractStorageService {
 
 		// Clear key/values
 		for (const scope of [StorageScope.APPLICATION, StorageScope.APPLICATION_SHARED, StorageScope.PROFILE, StorageScope.WORKSPACE]) {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			for (const target of [StorageTarget.USER, StorageTarget.MACHINE]) {
 				for (const key of this.keys(scope, target)) {
 					this.remove(key, scope);
 				}
 			}
 
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			await this.getStorage(scope)?.whenFlushed();
 		}
 
@@ -276,6 +326,8 @@ export class BrowserStorageService extends AbstractStorageService {
 
 	hasScope(scope: IAnyWorkspaceIdentifier | IUserDataProfile): boolean {
 		if (isUserDataProfile(scope)) {
+			consoleObservableLogger.debug(`>>> Entering hasScope(scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting hasScope(scope=${scope})`);
 			return this.profileStorageProfile.id === scope.id;
 		}
 
@@ -311,13 +363,19 @@ class InMemoryIndexedDBStorageDatabase extends InMemoryStorageDatabase implement
 	readonly name = 'in-memory-indexedb-storage';
 
 	async getValue(key: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getValue(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getValue(key=${key})`);
 		return (await this.getItems()).get(key);
 	}
 
 	async compareAndSwap(key: string, expectedValue: string | undefined, newValue: string): Promise<{ readonly swapped: boolean; readonly currentValue: string | undefined }> {
 		const items = await this.getItems();
+		consoleObservableLogger.debug(`compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue}): items → ${items}`);
 		const currentValue = items.get(key);
+		consoleObservableLogger.debug(`compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue}): currentValue → ${currentValue}`);
 		if (currentValue !== expectedValue) {
+			consoleObservableLogger.debug(`>>> Entering compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
+			consoleObservableLogger.debug(`<<< Exiting compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue})`);
 			return { swapped: false, currentValue };
 		}
 
@@ -330,7 +388,9 @@ class InMemoryIndexedDBStorageDatabase extends InMemoryStorageDatabase implement
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// No-op
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -360,12 +420,16 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 	static async create(options: IndexedDBStorageDatabaseOptions, logService: ILogService): Promise<IIndexedDBStorageDatabase> {
 		try {
 			const database = new IndexedDBStorageDatabase(options, logService);
+			consoleObservableLogger.debug(`create(options=${options},logService=${logService}): database → ${database}`);
 			await database.whenConnected;
 
 			return database;
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering create(options=${options},logService=${logService})`);
 			logService.error(`[IndexedDB Storage ${options.id}] create(): ${toErrorMessage(error, true)}`);
+			consoleObservableLogger.error(`Exception in create(options=${options},logService=${logService}): ${(error as Error).message}`, error);
 
+			consoleObservableLogger.debug(`<<< Exiting create(options=${options},logService=${logService})`);
 			return new InMemoryIndexedDBStorageDatabase();
 		}
 	}
@@ -394,6 +458,7 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 		this.broadcastChannel = options.broadcastChanges ? this._register(new BroadcastDataChannel<IStorageItemsChangeEvent>(this.name)) : undefined;
 
 		this.whenConnected = this.connect();
+		consoleObservableLogger.debug(`constructor(options=${options},logService=${logService}): this.name → ${this.name}`);
 
 		this.registerListeners();
 	}
@@ -413,6 +478,8 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 
 	private async connect(): Promise<IndexedDB> {
 		try {
+			consoleObservableLogger.debug('>>> Entering connect()');
+			consoleObservableLogger.debug('<<< Exiting connect()');
 			return await IndexedDB.create(this.name, undefined, [IndexedDBStorageDatabase.STORAGE_OBJECT_STORE]);
 		} catch (error) {
 			this.logService.error(`[IndexedDB Storage ${this.name}] connect() error: ${toErrorMessage(error)}`);
@@ -422,9 +489,11 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 	}
 
 	async getItems(): Promise<Map<string, string>> {
+		consoleObservableLogger.debug('>>> Entering getItems()');
 		const db = await this.whenConnected;
 
 		function isValid(value: unknown): value is string {
+		consoleObservableLogger.debug('<<< Exiting getItems()');
 			return typeof value === 'string';
 		}
 
@@ -434,6 +503,7 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 	async getValue(key: string): Promise<string | undefined> {
 		const db = await this.whenConnected;
 		const value = await db.runInTransaction(IndexedDBStorageDatabase.STORAGE_OBJECT_STORE, 'readonly', objectStore => objectStore.get(key));
+		consoleObservableLogger.debug(`getValue(key=${key}): value → ${value}`);
 		return typeof value === 'string' ? value : undefined;
 	}
 
@@ -441,6 +511,7 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 
 		// Run the update
 		let didUpdate = false;
+		consoleObservableLogger.debug(`updateItems(request=${request}): didUpdate → ${didUpdate}`);
 		this.pendingUpdate = this.doUpdateItems(request);
 		try {
 			didUpdate = await this.pendingUpdate;
@@ -448,15 +519,18 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 			this.pendingUpdate = undefined;
 		}
 
+		consoleObservableLogger.debug(`updateItems(request=${request}): this.pendingUpdate → ${this.pendingUpdate}`);
 		// Broadcast changes to other windows/tabs if enabled
 		// and only if we actually did update storage items.
 		if (this.broadcastChannel && didUpdate) {
+			consoleObservableLogger.debug(`>>> Entering updateItems(request=${request})`);
 			const event: IStorageItemsChangeEvent = {
 				changed: request.insert,
 				deleted: request.delete
 			};
 
 			this.broadcastChannel.postData(event);
+			consoleObservableLogger.debug(`<<< Exiting updateItems(request=${request})`);
 		}
 	}
 
@@ -474,6 +548,7 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 			this._onDidChangeItemsExternal.fire(event);
 			this.broadcastChannel?.postData(event);
 		}
+		consoleObservableLogger.debug(`compareAndSwap(key=${key},expectedValue=${expectedValue},newValue=${newValue}): result → ${result}`);
 		return result;
 	}
 
@@ -483,6 +558,8 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 		const toInsert = request.insert;
 		const toDelete = request.delete;
 		if ((!toInsert && !toDelete) || (toInsert?.size === 0 && toDelete?.size === 0)) {
+			consoleObservableLogger.debug(`>>> Entering doUpdateItems(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting doUpdateItems(request=${request})`);
 			return false;
 		}
 
@@ -513,7 +590,9 @@ export class IndexedDBStorageDatabase extends Disposable implements IIndexedDBSt
 	}
 
 	async optimize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering optimize()');
 		// not suported in IndexedDB
+		consoleObservableLogger.debug('<<< Exiting optimize()');
 	}
 
 	async close(): Promise<void> {

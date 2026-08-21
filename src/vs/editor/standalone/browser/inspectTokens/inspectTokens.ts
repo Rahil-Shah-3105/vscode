@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './inspectTokens.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, append, reset } from '../../../../base/browser/dom.js';
 import { CharCode } from '../../../../base/common/charCode.js';
 import { Color } from '../../../../base/common/color.js';
@@ -27,6 +28,8 @@ class InspectTokensController extends Disposable implements IEditorContribution 
 	public static readonly ID = 'editor.contrib.inspectTokens';
 
 	public static get(editor: ICodeEditor): InspectTokensController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<InspectTokensController>(InspectTokensController.ID);
 	}
 
@@ -40,23 +43,32 @@ class InspectTokensController extends Disposable implements IEditorContribution 
 		@ILanguageService languageService: ILanguageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},standaloneColorService=${standaloneColorService},languageService=${languageService})`);
 		this._editor = editor;
 		this._languageService = languageService;
+		consoleObservableLogger.debug(`constructor(editor=${editor},standaloneColorService=${standaloneColorService},languageService=${languageService}): this._editor → ${this._editor}`);
 		this._widget = null;
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},standaloneColorService=${standaloneColorService},languageService=${languageService}): this._languageService → ${this._languageService}`);
 		this._register(this._editor.onDidChangeModel((e) => this.stop()));
 		this._register(this._editor.onDidChangeModelLanguage((e) => this.stop()));
+		consoleObservableLogger.debug(`constructor(editor=${editor},standaloneColorService=${standaloneColorService},languageService=${languageService}): this._widget → ${this._widget}`);
 		this._register(TokenizationRegistry.onDidChange((e) => this.stop()));
 		this._register(this._editor.onKeyUp((e) => e.keyCode === KeyCode.Escape && this.stop()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},standaloneColorService=${standaloneColorService},languageService=${languageService})`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.stop();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public launch(): void {
 		if (this._widget) {
+			consoleObservableLogger.debug('>>> Entering launch()');
+			consoleObservableLogger.debug('<<< Exiting launch()');
 			return;
 		}
 		if (!this._editor.hasModel()) {
@@ -67,8 +79,10 @@ class InspectTokensController extends Disposable implements IEditorContribution 
 
 	public stop(): void {
 		if (this._widget) {
+			consoleObservableLogger.debug('>>> Entering stop()');
 			this._widget.dispose();
 			this._widget = null;
+			consoleObservableLogger.debug(`stop(): this._widget → ${this._widget}`);
 		}
 	}
 }
@@ -85,8 +99,11 @@ class InspectTokens extends EditorAction {
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 		const controller = InspectTokensController.get(editor);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): controller → ${controller}`);
 		controller?.launch();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -128,6 +145,8 @@ function renderTokenText(tokenText: string): string {
 function getSafeTokenizationSupport(languageIdCodec: ILanguageIdCodec, languageId: string): ITokenizationSupport {
 	const tokenizationSupport = TokenizationRegistry.get(languageId);
 	if (tokenizationSupport) {
+		consoleObservableLogger.debug(`>>> Entering getSafeTokenizationSupport(languageIdCodec=${languageIdCodec},languageId=${languageId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSafeTokenizationSupport(languageIdCodec=${languageIdCodec},languageId=${languageId})`);
 		return tokenizationSupport;
 	}
 	const encodedLanguageId = languageIdCodec.encodeLanguageId(languageId);
@@ -156,15 +175,19 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 		languageService: ILanguageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},languageService=${languageService})`);
 		this._editor = editor;
 		this._languageService = languageService;
+		consoleObservableLogger.debug(`constructor(editor=${editor},languageService=${languageService}): this._editor → ${this._editor}`);
 		this._model = this._editor.getModel();
 		this._domNode = document.createElement('div');
 		this._domNode.className = 'tokens-inspect-widget';
 		this._tokenizationSupport = getSafeTokenizationSupport(this._languageService.languageIdCodec, this._model.getLanguageId());
+		consoleObservableLogger.debug(`constructor(editor=${editor},languageService=${languageService}): this._languageService → ${this._languageService}`);
 		this._compute(this._editor.getPosition());
 		this._register(this._editor.onDidChangeCursorPosition((e) => this._compute(this._editor.getPosition())));
 		this._editor.addContentWidget(this);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},languageService=${languageService})`);
 	}
 
 	public override dispose(): void {
@@ -173,18 +196,23 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 	}
 
 	public getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return InspectTokensWidget._ID;
 	}
 
 	private _compute(position: Position): void {
 		const data = this._getTokensAtLine(position.lineNumber);
+		consoleObservableLogger.debug(`_compute(position=${position}): data → ${data}`);
 
 		let token1Index = 0;
 		for (let i = data.tokens1.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering _compute(position=${position})`);
 			const t = data.tokens1[i];
 			if (position.column - 1 >= t.offset) {
 				token1Index = i;
 				break;
+			consoleObservableLogger.debug(`<<< Exiting _compute(position=${position})`);
 			}
 		}
 
@@ -197,6 +225,7 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 		}
 
 		const lineContent = this._model.getLineContent(position.lineNumber);
+		consoleObservableLogger.debug(`_compute(position=${position}): lineContent → ${lineContent}`);
 		let tokenText = '';
 		if (token1Index < data.tokens1.length) {
 			const tokenStartIndex = data.tokens1[token1Index].offset;
@@ -210,6 +239,7 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 		append(this._domNode, $('hr.tokens-inspect-separator', { 'style': 'clear:both' }));
 
 		const metadata = (token2Index << 1) + 1 < data.tokens2.length ? this._decodeMetadata(data.tokens2[(token2Index << 1) + 1]) : null;
+		consoleObservableLogger.debug(`_compute(position=${position}): metadata → ${metadata}`);
 		append(this._domNode, $('table.tm-metadata-table', undefined,
 			$('tbody', undefined,
 				$('tr', undefined,
@@ -244,12 +274,18 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 	}
 
 	private _decodeMetadata(metadata: number): IDecodedMetadata {
+		consoleObservableLogger.debug(`>>> Entering _decodeMetadata(metadata=${metadata})`);
 		const colorMap = TokenizationRegistry.getColorMap()!;
+		consoleObservableLogger.debug(`_decodeMetadata(metadata=${metadata}): colorMap → ${colorMap}`);
 		const languageId = TokenMetadata.getLanguageId(metadata);
+		consoleObservableLogger.debug(`_decodeMetadata(metadata=${metadata}): languageId → ${languageId}`);
 		const tokenType = TokenMetadata.getTokenType(metadata);
 		const fontStyle = TokenMetadata.getFontStyle(metadata);
+		consoleObservableLogger.debug(`_decodeMetadata(metadata=${metadata}): fontStyle → ${fontStyle}`);
 		const foreground = TokenMetadata.getForeground(metadata);
+		consoleObservableLogger.debug(`_decodeMetadata(metadata=${metadata}): foreground → ${foreground}`);
 		const background = TokenMetadata.getBackground(metadata);
+		consoleObservableLogger.debug(`<<< Exiting _decodeMetadata(metadata=${metadata})`);
 		return {
 			languageId: this._languageService.languageIdCodec.decodeLanguageId(languageId),
 			tokenType: tokenType,
@@ -271,7 +307,10 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 
 	private _fontStyleToString(fontStyle: FontStyle): string {
 		let r = '';
+		consoleObservableLogger.debug(`_fontStyleToString(fontStyle=${fontStyle}): r → ${r}`);
 		if (fontStyle & FontStyle.Italic) {
+			consoleObservableLogger.debug(`>>> Entering _fontStyleToString(fontStyle=${fontStyle})`);
+			consoleObservableLogger.debug(`<<< Exiting _fontStyleToString(fontStyle=${fontStyle})`);
 			r += 'italic ';
 		}
 		if (fontStyle & FontStyle.Bold) {
@@ -290,11 +329,14 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 	}
 
 	private _getTokensAtLine(lineNumber: number): ICompleteLineTokenization {
+		consoleObservableLogger.debug(`>>> Entering _getTokensAtLine(lineNumber=${lineNumber})`);
 		const stateBeforeLine = this._getStateBeforeLine(lineNumber);
+		consoleObservableLogger.debug(`_getTokensAtLine(lineNumber=${lineNumber}): stateBeforeLine → ${stateBeforeLine}`);
 
 		const tokenizationResult1 = this._tokenizationSupport.tokenize(this._model.getLineContent(lineNumber), true, stateBeforeLine);
 		const tokenizationResult2 = this._tokenizationSupport.tokenizeEncoded(this._model.getLineContent(lineNumber), true, stateBeforeLine);
 
+		consoleObservableLogger.debug(`<<< Exiting _getTokensAtLine(lineNumber=${lineNumber})`);
 		return {
 			startState: stateBeforeLine,
 			tokens1: tokenizationResult1.tokens,
@@ -307,7 +349,9 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 		let state: IState = this._tokenizationSupport.getInitialState();
 
 		for (let i = 1; i < lineNumber; i++) {
+			consoleObservableLogger.debug(`>>> Entering _getStateBeforeLine(lineNumber=${lineNumber})`);
 			const tokenizationResult = this._tokenizationSupport.tokenize(this._model.getLineContent(i), true, state);
+			consoleObservableLogger.debug(`<<< Exiting _getStateBeforeLine(lineNumber=${lineNumber})`);
 			state = tokenizationResult.endState;
 		}
 
@@ -315,10 +359,14 @@ class InspectTokensWidget extends Disposable implements IContentWidget {
 	}
 
 	public getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	public getPosition(): IContentWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: this._editor.getPosition(),
 			preference: [ContentWidgetPositionPreference.BELOW, ContentWidgetPositionPreference.ABOVE]

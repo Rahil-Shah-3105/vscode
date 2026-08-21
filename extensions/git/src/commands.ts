@@ -8,6 +8,7 @@ import * as path from 'path';
 import { Command, commands, Disposable, MessageOptions, Position, QuickPickItem, Range, SourceControlResourceState, TextDocumentShowOptions, TextEditor, Uri, ViewColumn, window, workspace, WorkspaceEdit, WorkspaceFolder, TimelineItem, env, Selection, TextDocumentContentProvider, InputBoxValidationSeverity, TabInputText, TabInputTextMerge, QuickPickItemKind, TextDocument, LogOutputChannel, l10n, Memento, UIKind, QuickInputButton, ThemeIcon, SourceControlHistoryItem, SourceControl, InputBoxValidationMessage, Tab, TabInputNotebook, TabInputNotebookDiff, QuickInputButtonLocation, languages, SourceControlArtifact, ProgressLocation } from 'vscode';
 import TelemetryReporter from '@vscode/extension-telemetry';
 import type { CommitOptions, RemoteSourcePublisher, Remote, Branch, Ref } from './api/git';
+import logger from "./utils/logger.js";
 import { ForcePushMode, GitErrorCodes, RefType, Status } from './api/git.constants';
 import { Git, GitError, Repository as GitRepository, Stash, Worktree } from './git';
 import { Model } from './model';
@@ -138,20 +139,31 @@ class BranchItem extends RefItem {
 
 	constructor(override readonly ref: Branch, shortCommitLength: number) {
 		super(ref, shortCommitLength);
+		logger.debug(`>>> Entering constructor(Branch=${Branch},shortCommitLength=${shortCommitLength})`);
+		logger.debug(`<<< Exiting constructor(Branch=${Branch},shortCommitLength=${shortCommitLength})`);
 	}
 }
 
 class CheckoutItem extends BranchItem {
 	async run(repository: Repository, opts?: { detached?: boolean }): Promise<void> {
 		if (!this.ref.name) {
+			logger.debug(`>>> Entering run(repository=${repository},opts=${opts})`);
 			return;
 		}
 
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`run(repository=${repository},opts=${opts}): config → ${config}`);
 		const pullBeforeCheckout = config.get<boolean>('pullBeforeCheckout', false) === true;
+		logger.debug(`run(repository=${repository},opts=${opts}): pullBeforeCheckout → ${pullBeforeCheckout}`);
 
 		const treeish = opts?.detached ? this.ref.commit ?? this.ref.name : this.ref.name;
 		await repository.checkout(treeish, { ...opts, pullBeforeCheckout });
+		logger.debug('>>> Entering run()');
+		logger.debug(`>>> Entering run(repository=${repository},force=${force})`);
+		const startTime: number = Date.now();
+		logger.info(`run(repository,opts)=${repository},${opts}: database operation took ${Date.now() - startTime} ms`);
+		logger.info(`run(repository,opts)=${repository},${opts}: find operation took ${Date.now() - startTime} ms`);
+		logger.debug(`<<< Exiting run(repository=${repository},force=${force})`);
 	}
 }
 
@@ -177,10 +189,12 @@ class CheckoutRemoteHeadItem extends RefItem {
 		const branches = await repository.findTrackingBranches(this.ref.name);
 
 		if (branches.length > 0) {
+			logger.debug(`run(repository=${repository},opts=${opts}): branches → ${branches}`);
 			await repository.checkout(branches[0].name!, opts);
 		} else {
 			await repository.checkoutTracking(this.ref.name, opts);
 		}
+		logger.debug(`>>> Entering run(repository=${repository})`);
 	}
 }
 
@@ -188,10 +202,13 @@ class CheckoutTagItem extends RefItem {
 
 	async run(repository: Repository, opts?: { detached?: boolean }): Promise<void> {
 		if (!this.ref.name) {
+			logger.debug(`>>> Entering run(repository=${repository})`);
 			return;
 		}
 
 		await repository.checkout(this.ref.name, opts);
+		logger.debug(`>>> Entering run(repository=${repository},remote=${remote})`);
+		logger.info(`run(repository,force)=${repository},${force}: delete operation took ${Date.now() - startTime} ms`);
 	}
 }
 
@@ -199,6 +216,7 @@ class BranchDeleteItem extends BranchItem {
 
 	async run(repository: Repository, force?: boolean): Promise<void> {
 		if (this.ref.type === RefType.Head && this.refName) {
+			logger.debug(`>>> Entering run(repository=${repository},remote=${remote})`);
 			await repository.deleteBranch(this.refName, force);
 		} else if (this.ref.type === RefType.RemoteHead && this.refRemote && this.refName) {
 			const refName = this.refName.substring(this.refRemote.length + 1);
@@ -226,6 +244,7 @@ class RemoteTagDeleteItem extends RefItem {
 		if (this.ref.name) {
 			await repository.deleteRemoteRef(remote, this.ref.name);
 		}
+		logger.debug(`>>> Entering run(mainRepository=${mainRepository})`);
 	}
 }
 
@@ -261,10 +280,12 @@ class WorktreeDeleteItem extends WorktreeItem {
 
 	constructor(worktree: Worktree, private readonly shortCommitLength: number) {
 		super(worktree);
+		logger.debug(`>>> Entering constructor(worktree=${worktree},number=${number})`);
 	}
 
 	async run(mainRepository: Repository): Promise<void> {
 		if (!this.worktree.path) {
+			logger.debug(`>>> Entering run(mainRepository=${mainRepository})`);
 			return;
 		}
 
@@ -288,6 +309,7 @@ class RebaseItem extends BranchItem {
 		if (this.ref?.name) {
 			await repository.rebase(this.ref.name);
 		}
+		logger.debug('>>> Entering run()'); const _start = Date.now();
 	}
 }
 
@@ -318,6 +340,7 @@ class AddRemoteItem implements QuickPickItem {
 	get alwaysShow(): boolean { return true; }
 
 	async run(repository: Repository): Promise<void> {
+		logger.debug('>>> Entering run()'); const _start = Date.now();
 		await this.cc.addRemote(repository);
 	}
 }
@@ -376,7 +399,9 @@ const Commands: ScmCommand[] = [];
 
 function command(commandId: string, options: ScmCommandOptions = {}): MethodDecorator {
 	return (_target: any, key: string | symbol, descriptor: PropertyDescriptor): void => {
+	logger.debug(`>>> Entering command(commandId=${commandId},options=${options})`);
 		if (typeof descriptor.value !== 'function') {
+			logger.debug(`<<< Exiting command(commandId=${commandId},options=${options})`);
 			throw new Error('not supported');
 		}
 		Commands.push({ commandId, key: String(key), method: descriptor.value, options });
@@ -393,31 +418,44 @@ function command(commandId: string, options: ScmCommandOptions = {}): MethodDeco
 // ];
 
 async function categorizeResourceByResolution(resources: Resource[]): Promise<{ merge: Resource[]; resolved: Resource[]; unresolved: Resource[]; deletionConflicts: Resource[] }> {
+	logger.debug(`>>> Entering categorizeResourceByResolution(resources=${resources})`);
 	const selection = resources.filter(s => s instanceof Resource) as Resource[];
+	logger.debug(`categorizeResourceByResolution(resources=${resources}): selection → ${selection}`);
 	const merge = selection.filter(s => s.resourceGroupType === ResourceGroupType.Merge);
 	const isBothAddedOrModified = (s: Resource) => s.type === Status.BOTH_MODIFIED || s.type === Status.BOTH_ADDED;
 	const isAnyDeleted = (s: Resource) => s.type === Status.DELETED_BY_THEM || s.type === Status.DELETED_BY_US;
 	const possibleUnresolved = merge.filter(isBothAddedOrModified);
+	logger.debug(`categorizeResourceByResolution(resources=${resources}): possibleUnresolved → ${possibleUnresolved}`);
 	const promises = possibleUnresolved.map(s => grep(s.resourceUri.fsPath, /^<{7}\s|^={7}$|^>{7}\s/));
+	logger.debug(`categorizeResourceByResolution(resources=${resources}): promises → ${promises}`);
 	const unresolvedBothModified = await Promise.all<boolean>(promises);
+	logger.debug(`categorizeResourceByResolution(resources=${resources}): unresolvedBothModified → ${unresolvedBothModified}`);
 	const resolved = possibleUnresolved.filter((_s, i) => !unresolvedBothModified[i]);
+	logger.debug(`categorizeResourceByResolution(resources=${resources}): resolved → ${resolved}`);
 	const deletionConflicts = merge.filter(s => isAnyDeleted(s));
+	logger.debug(`categorizeResourceByResolution(resources=${resources}): deletionConflicts → ${deletionConflicts}`);
 	const unresolved = [
 		...merge.filter(s => !isBothAddedOrModified(s) && !isAnyDeleted(s)),
 		...possibleUnresolved.filter((_s, i) => unresolvedBothModified[i])
 	];
 
+	logger.debug(`<<< Exiting categorizeResourceByResolution(resources=${resources})`);
 	return { merge, resolved, unresolved, deletionConflicts };
 }
 
 async function createCheckoutItems(repository: Repository, detached = false): Promise<QuickPickItem[]> {
 	const config = workspace.getConfiguration('git');
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): config → ${config}`);
 	const checkoutTypeConfig = config.get<string | string[]>('checkoutType');
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): checkoutTypeConfig → ${checkoutTypeConfig}`);
 	const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): showRefDetails → ${showRefDetails}`);
 
 	let checkoutTypes: string[];
 
 	if (checkoutTypeConfig === 'all' || !checkoutTypeConfig || checkoutTypeConfig.length === 0) {
+		logger.debug(`>>> Entering createCheckoutItems(repository=${repository},detached=${detached})`);
+		logger.debug(`<<< Exiting createCheckoutItems(repository=${repository},detached=${detached})`);
 		checkoutTypes = ['local', 'remote', 'tags'];
 	} else if (typeof checkoutTypeConfig === 'string') {
 		checkoutTypes = [checkoutTypeConfig];
@@ -429,14 +467,20 @@ async function createCheckoutItems(repository: Repository, detached = false): Pr
 		// Remove tags when in detached mode
 		checkoutTypes = checkoutTypes.filter(t => t !== 'tags');
 	}
+	const startTime: number = Date.now();
 
 	const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): refs → ${refs}`);
 	const refProcessors = checkoutTypes.map(type => getCheckoutRefProcessor(repository, type))
 		.filter(p => !!p) as RefProcessor[];
+		logger.info(`createCheckoutItems(repository,detached)=${repository},${detached}: find operation took ${Date.now() - startTime} ms`);
 
 	const buttons = await getRemoteRefItemButtons(repository);
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): refProcessors → ${refProcessors}`);
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): buttons → ${buttons}`);
 	const itemsProcessor = new CheckoutItemsProcessor(repository, refProcessors, buttons, detached);
 
+	logger.debug(`createCheckoutItems(repository=${repository},detached=${detached}): itemsProcessor → ${itemsProcessor}`);
 	return itemsProcessor.processRefs(refs);
 }
 
@@ -447,8 +491,10 @@ type RemoteSourceActionButton = {
 };
 
 async function getRemoteRefItemButtons(repository: Repository) {
+	logger.debug(`>>> Entering getRemoteRefItemButtons(repository=${repository})`);
 	// Compute actions for all known remotes
 	const remoteUrlsToActions = new Map<string, RemoteSourceActionButton[]>();
+	logger.debug(`getRemoteRefItemButtons(repository=${repository}): remoteUrlsToActions → ${remoteUrlsToActions}`);
 
 	const getButtons = async (remoteUrl: string) => (await getRemoteSourceActions(remoteUrl)).map((action) => ({ iconPath: new ThemeIcon(action.icon), tooltip: action.label, actual: action }));
 
@@ -460,11 +506,13 @@ async function getRemoteRefItemButtons(repository: Repository) {
 		}
 		if (remote.pushUrl && remote.pushUrl !== remote.fetchUrl) {
 			const actions = remoteUrlsToActions.get(remote.pushUrl) ?? [];
+			logger.debug(`getRemoteRefItemButtons(repository=${repository}): actions → ${actions}`);
 			actions.push(...await getButtons(remote.pushUrl));
 			remoteUrlsToActions.set(remote.pushUrl, actions);
 		}
 	}
 
+	logger.debug(`<<< Exiting getRemoteRefItemButtons(repository=${repository})`);
 	return remoteUrlsToActions;
 }
 
@@ -475,6 +523,8 @@ class RefProcessor {
 
 	processRef(ref: Ref): boolean {
 		if (!ref.name && !ref.commit) {
+			logger.debug(`>>> Entering processRef(ref=${ref})`);
+			logger.debug(`<<< Exiting processRef(ref=${ref})`);
 			return false;
 		}
 		if (ref.type !== this.type) {
@@ -486,7 +536,10 @@ class RefProcessor {
 	}
 
 	getItems(shortCommitLength: number): QuickPickItem[] {
+		logger.debug(`>>> Entering getItems(shortCommitLength=${shortCommitLength})`);
 		const items = this.refs.map(r => new this.ctor(r, shortCommitLength));
+		logger.debug(`getItems(shortCommitLength=${shortCommitLength}): items → ${items}`);
+		logger.debug(`<<< Exiting getItems(shortCommitLength=${shortCommitLength})`);
 		return items.length === 0 ? items : [new RefItemSeparator(this.type), ...items];
 	}
 }
@@ -508,8 +561,10 @@ class RefItemsProcessor {
 
 	processRefs(refs: Ref[]): QuickPickItem[] {
 		const refsToSkip = this.getRefsToSkip();
+		logger.debug(`processRefs(refs=${refs}): refsToSkip → ${refsToSkip}`);
 
 		for (const ref of refs) {
+			logger.debug(`>>> Entering processRefs(refs=${refs})`);
 			if (ref.name && refsToSkip.includes(ref.name)) {
 				continue;
 			}
@@ -517,6 +572,7 @@ class RefItemsProcessor {
 				if (processor.processRef(ref)) {
 					break;
 				}
+			logger.debug(`<<< Exiting processRefs(refs=${refs})`);
 			}
 		}
 
@@ -530,8 +586,11 @@ class RefItemsProcessor {
 
 	protected getRefsToSkip(): string[] {
 		const refsToSkip = ['origin/HEAD'];
+		logger.debug(`getRefsToSkip(): refsToSkip → ${refsToSkip}`);
 
 		if (this.options.skipCurrentBranch && this.repository.HEAD?.name) {
+			logger.debug('>>> Entering getRefsToSkip()');
+			logger.debug('<<< Exiting getRefsToSkip()');
 			refsToSkip.push(this.repository.HEAD.name);
 		}
 
@@ -547,6 +606,7 @@ class CheckoutRefProcessor extends RefProcessor {
 
 	constructor(private readonly repository: Repository) {
 		super(RefType.Head);
+		logger.debug(`>>> Entering constructor(Repository=${Repository})`);
 	}
 
 	override getItems(shortCommitLength: number): QuickPickItem[] {
@@ -634,25 +694,34 @@ function getCheckoutRefProcessor(repository: Repository, type: string): RefProce
 		case 'tags':
 			return new RefProcessor(RefType.Tag, CheckoutTagItem);
 		default:
+			logger.debug(`<<< Exiting getCheckoutRefProcessor(repository=${repository},type=${type})`);
 			return undefined;
 	}
 }
 
 function getRepositoryLabel(repositoryRoot: string): string {
+	logger.debug(`>>> Entering getRepositoryLabel(repositoryRoot=${repositoryRoot})`);
 	const workspaceFolder = workspace.getWorkspaceFolder(Uri.file(repositoryRoot));
+	logger.debug(`getRepositoryLabel(repositoryRoot=${repositoryRoot}): workspaceFolder → ${workspaceFolder}`);
 	return workspaceFolder?.uri.toString() === repositoryRoot ? workspaceFolder.name : path.basename(repositoryRoot);
 }
 
 function compareRepositoryLabel(repositoryRoot1: string, repositoryRoot2: string): number {
+	logger.debug(`>>> Entering compareRepositoryLabel(repositoryRoot1=${repositoryRoot1},repositoryRoot2=${repositoryRoot2})`);
+	logger.debug(`<<< Exiting compareRepositoryLabel(repositoryRoot1=${repositoryRoot1},repositoryRoot2=${repositoryRoot2})`);
 	return getRepositoryLabel(repositoryRoot1).localeCompare(getRepositoryLabel(repositoryRoot2));
 }
 
 function sanitizeBranchName(name: string, whitespaceChar: string): string {
+	logger.debug(`>>> Entering sanitizeBranchName(name=${name},whitespaceChar=${whitespaceChar})`);
+	logger.debug(`<<< Exiting sanitizeBranchName(name=${name},whitespaceChar=${whitespaceChar})`);
 	return name ? name.trim().replace(/^-+/, '').replace(/^\.|\/\.|\.\.|~|\^|:|\/$|\.lock$|\.lock\/|\\|\*|\s|^\s*$|\.$|\[|\]$/g, whitespaceChar) : name;
 }
 
 function sanitizeRemoteName(name: string) {
+	logger.debug(`>>> Entering sanitizeRemoteName(name=${name})`);
 	name = name.trim();
+	logger.debug(`sanitizeRemoteName(name=${name}): name → ${name}`);
 	return name && name.replace(/^\.|\/\.|\.\.|~|\^|:|\/$|\.lock$|\.lock\/|\\|\*|\s|^\s*$|\.$|\[|\]$/g, '-');
 }
 
@@ -680,14 +749,20 @@ class CommandErrorOutputTextDocumentContentProvider implements TextDocumentConte
 	private items = new Map<string, string>();
 
 	set(uri: Uri, contents: string): void {
+		logger.debug(`>>> Entering set(uri=${uri},contents=${contents})`);
 		this.items.set(uri.path, contents);
+		logger.debug(`<<< Exiting set(uri=${uri},contents=${contents})`);
 	}
 
 	delete(uri: Uri): void {
+		logger.debug(`>>> Entering delete(uri=${uri})`);
 		this.items.delete(uri.path);
+		logger.debug(`<<< Exiting delete(uri=${uri})`);
 	}
 
 	provideTextDocumentContent(uri: Uri): string | undefined {
+		logger.debug(`>>> Entering provideTextDocumentContent(uri=${uri})`);
+		logger.debug(`<<< Exiting provideTextDocumentContent(uri=${uri})`);
 		return this.items.get(uri.path);
 	}
 }
@@ -699,6 +774,8 @@ async function evaluateDiagnosticsCommitHook(repository: Repository, options: Co
 	logger.trace(`[CommandCenter][evaluateDiagnosticsCommitHook] Diagnostics Commit Hook: enabled=${enabled}, sources=${JSON.stringify(sourceSeverity)}`);
 
 	if (!enabled) {
+		logger.debug(`>>> Entering evaluateDiagnosticsCommitHook(repository=${repository},options=${options},logger=${logger})`);
+		logger.debug(`<<< Exiting evaluateDiagnosticsCommitHook(repository=${repository},options=${options},logger=${logger})`);
 		return true;
 	}
 
@@ -775,6 +852,7 @@ async function evaluateDiagnosticsCommitHook(repository: Repository, options: Co
 		commands.executeCommand('workbench.panel.markers.view.focus');
 	}
 
+	logger.debug(`<<< Exiting commit(repository=${repository},postCommitCommand=${postCommitCommand})`);
 	return false;
 }
 
@@ -791,29 +869,37 @@ export class CommandCenter {
 		private telemetryReporter: TelemetryReporter,
 		private cloneManager: CloneManager
 	) {
+		logger.debug(`>>> Entering constructor(git=${git},model=${model},globalState=${globalState},logger=${logger},telemetryReporter=${telemetryReporter},cloneManager=${cloneManager})`);
 		this.disposables = Commands.map(({ commandId, key, method, options }) => {
 			const command = this.createCommand(commandId, key, method, options);
 			return commands.registerCommand(commandId, command);
 		});
 
 		this.disposables.push(workspace.registerTextDocumentContentProvider('git-output', this.commandErrors));
+		logger.debug(`<<< Exiting constructor(git=${git},model=${model},globalState=${globalState},logger=${logger},telemetryReporter=${telemetryReporter},cloneManager=${cloneManager})`);
 	}
 
 	@command('git.showOutput')
 	showOutput(): void {
+		logger.debug('>>> Entering showOutput()');
 		this.logger.show();
+		logger.debug('<<< Exiting showOutput()');
 	}
 
 	@command('git.refresh', { repository: true })
 	async refresh(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering refresh(repository=${repository})`);
 		await repository.refresh();
 	}
 
 	@command('git.openResource')
 	async openResource(resource: Resource): Promise<void> {
 		const repository = this.model.getRepository(resource.resourceUri);
+		logger.debug(`openResource(resource=${resource}): repository → ${repository}`);
 
 		if (!repository) {
+			logger.debug(`>>> Entering openResource(resource=${resource})`);
+			logger.debug(`<<< Exiting openResource(resource=${resource})`);
 			return;
 		}
 
@@ -823,10 +909,12 @@ export class CommandCenter {
 	@command('git.openAllChanges', { repository: true })
 	async openChanges(repository: Repository): Promise<void> {
 		for (const resource of [...repository.workingTreeGroup.resourceStates, ...repository.untrackedGroup.resourceStates]) {
+			logger.debug(`>>> Entering openChanges(repository=${repository})`);
 			if (
 				resource.type === Status.DELETED || resource.type === Status.DELETED_BY_THEM ||
 				resource.type === Status.DELETED_BY_US || resource.type === Status.BOTH_DELETED
 			) {
+				logger.debug(`<<< Exiting openChanges(repository=${repository})`);
 				continue;
 			}
 
@@ -840,6 +928,7 @@ export class CommandCenter {
 
 	@command('git.openMergeEditor')
 	async openMergeEditor(uri: unknown) {
+		logger.debug(`>>> Entering openMergeEditor(uri=${uri})`);
 		if (uri === undefined) {
 			// fallback to active editor...
 			if (window.tabGroups.activeTabGroup.activeTab?.input instanceof TabInputText) {
@@ -850,20 +939,26 @@ export class CommandCenter {
 			return;
 		}
 		const repo = this.model.getRepository(uri);
+		logger.debug(`openMergeEditor(uri=${uri}): repo → ${repo}`);
 		if (!repo) {
 			return;
 		}
 
 		const isRebasing = Boolean(repo.rebaseCommit);
+		logger.debug(`openMergeEditor(uri=${uri}): isRebasing → ${isRebasing}`);
 
 		type InputData = { uri: Uri; title?: string; detail?: string; description?: string };
 		const mergeUris = toMergeUris(uri);
+		logger.debug(`openMergeEditor(uri=${uri}): mergeUris → ${mergeUris}`);
 
 		let isStashConflict = false;
+		logger.debug(`openMergeEditor(uri=${uri}): isStashConflict → ${isStashConflict}`);
 		try {
 			// Look at the conflict markers to check if this is a stash conflict
 			const document = await workspace.openTextDocument(uri);
+			logger.debug(`openMergeEditor(uri=${uri}): document → ${document}`);
 			const firstConflictInfo = findFirstConflictMarker(document);
+			logger.debug(`openMergeEditor(uri=${uri}): firstConflictInfo → ${firstConflictInfo}`);
 			isStashConflict = firstConflictInfo?.incomingChangeLabel === 'Stashed changes';
 		} catch (error) {
 			console.error(error);
@@ -885,7 +980,9 @@ export class CommandCenter {
 			]);
 
 			const oursDiffFile = oursDiff?.find(diff => diff.uri.fsPath === uri.fsPath);
+			logger.debug(`openMergeEditor(uri=${uri}): oursDiffFile → ${oursDiffFile}`);
 			const theirsDiffFile = theirsDiff?.find(diff => diff.uri.fsPath === uri.fsPath);
+			logger.debug(`openMergeEditor(uri=${uri}): theirsDiffFile → ${theirsDiffFile}`);
 
 			// ours (current branch and commit)
 			current.detail = head.refNames.map(s => s.replace(/^HEAD ->/, '')).join(', ');
@@ -913,6 +1010,7 @@ export class CommandCenter {
 			console.error(error);
 		}
 
+		logger.debug(`<<< Exiting openMergeEditor(uri=${uri})`);
 		const options = {
 			base: mergeUris.base,
 			input1: isRebasing ? current : incoming,
@@ -927,13 +1025,18 @@ export class CommandCenter {
 
 		function findFirstConflictMarker(doc: TextDocument): { currentChangeLabel: string; incomingChangeLabel: string } | undefined {
 			const conflictMarkerStart = '<<<<<<<';
+			logger.debug(`findFirstConflictMarker(doc=${doc}): conflictMarkerStart → ${conflictMarkerStart}`);
 			const conflictMarkerEnd = '>>>>>>>';
+			logger.debug(`findFirstConflictMarker(doc=${doc}): conflictMarkerEnd → ${conflictMarkerEnd}`);
 			let inConflict = false;
+			logger.debug(`findFirstConflictMarker(doc=${doc}): inConflict → ${inConflict}`);
 			let currentChangeLabel: string = '';
 			let incomingChangeLabel: string = '';
 			let hasConflict = false;
+			logger.debug(`findFirstConflictMarker(doc=${doc}): hasConflict → ${hasConflict}`);
 
 			for (let lineIdx = 0; lineIdx < doc.lineCount; lineIdx++) {
+				logger.debug(`>>> Entering findFirstConflictMarker(doc=${doc})`);
 				const lineStr = doc.lineAt(lineIdx).text;
 				if (!inConflict) {
 					if (lineStr.startsWith(conflictMarkerStart)) {
@@ -960,8 +1063,11 @@ export class CommandCenter {
 	}
 
 	private getRepositoriesWithRemote(repositories: Repository[]) {
+		logger.debug(`>>> Entering getRepositoriesWithRemote(repositories=${repositories})`);
+		logger.debug(`<<< Exiting getRepositoriesWithRemote(repositories=${repositories})`);
 		return repositories.reduce<(QuickPickItem & { repository: Repository })[]>((items, repository) => {
 			const remote = repository.remotes.find((r) => r.name === repository.HEAD?.upstream?.remote);
+			logger.debug(`getRepositoriesWithRemote(repositories=${repositories}): remote → ${remote}`);
 			if (remote?.pushUrl) {
 				items.push({ repository: repository, label: remote.pushUrl });
 			}
@@ -975,9 +1081,11 @@ export class CommandCenter {
 
 		// Pick a single repository to continue working on in a local clone if there's more than one
 		let items = this.getRepositoriesWithRemote(this.model.repositories);
+		logger.debug(`continueInLocalClone(): items → ${items}`);
 
 		// We have a repository but there is no remote URL (e.g. git init)
 		if (items.length === 0) {
+			logger.debug('>>> Entering continueInLocalClone()');
 			const pick = this.model.repositories.length === 1
 				? { repository: this.model.repositories[0] }
 				: await window.showQuickPick(this.model.repositories.map((i) => ({ repository: i, label: i.root })), { canPickMany: false, placeHolder: l10n.t('Choose which repository to publish') });
@@ -987,13 +1095,16 @@ export class CommandCenter {
 
 			items = this.getRepositoriesWithRemote([pick.repository]);
 			if (items.length === 0) {
+			logger.debug('<<< Exiting continueInLocalClone()');
 				return;
 			}
 		}
 
 		let selection = items[0];
+		logger.debug(`continueInLocalClone(): selection → ${selection}`);
 		if (items.length > 1) {
 			const pick = await window.showQuickPick(items, { canPickMany: false, placeHolder: l10n.t('Choose which repository to clone') });
+			logger.debug(`continueInLocalClone(): pick → ${pick}`);
 			if (pick === undefined) { return; }
 			selection = pick;
 		}
@@ -1003,6 +1114,7 @@ export class CommandCenter {
 
 		if (uri !== undefined) {
 			let target = `${env.uriScheme}://vscode.git/clone?url=${encodeURIComponent(uri)}`;
+			logger.debug(`continueInLocalClone(): target → ${target}`);
 			const isWeb = env.uiKind === UIKind.Web;
 			const isRemote = env.remoteName !== undefined;
 
@@ -1031,16 +1143,21 @@ export class CommandCenter {
 
 	@command('git.clone')
 	async clone(url?: string, parentPath?: string, options?: { ref?: string; postCloneAction?: 'none' }): Promise<string | undefined> {
+		logger.debug(`>>> Entering clone(url=${url},parentPath=${parentPath},options=${options})`);
+		logger.debug(`<<< Exiting clone(url=${url},parentPath=${parentPath},options=${options})`);
 		return this.cloneManager.clone(url, { parentPath, ...options });
 	}
 
 	@command('git.cloneRecursive')
 	async cloneRecursive(url?: string, parentPath?: string): Promise<void> {
+		logger.debug(`>>> Entering cloneRecursive(url=${url},parentPath=${parentPath})`);
 		await this.cloneManager.clone(url, { parentPath, recursive: true });
+		logger.debug(`<<< Exiting cloneRecursive(url=${url},parentPath=${parentPath})`);
 	}
 
 	@command('_git.cloneRepository')
 	async cloneRepository(url: string, localPath: string, ref?: string): Promise<void> {
+		logger.debug(`>>> Entering cloneRepository(url=${url},localPath=${localPath},ref=${ref})`);
 		const opts = {
 			location: ProgressLocation.Notification,
 			title: l10n.t('Cloning git repository "{0}"...', url),
@@ -1048,64 +1165,93 @@ export class CommandCenter {
 		};
 
 		const parentPath = path.dirname(localPath);
+		logger.debug(`cloneRepository(url=${url},localPath=${localPath},ref=${ref}): parentPath → ${parentPath}`);
 		const targetName = path.basename(localPath);
 
 		await window.withProgress(
 			opts,
 			(progress, token) => this.model.git.clone(url, { parentPath, targetName, progress, ref }, token)
 		);
+		logger.debug(`<<< Exiting cloneRepository(url=${url},localPath=${localPath},ref=${ref})`);
 	}
 
 	@command('_git.checkout')
 	async checkoutRepository(repositoryPath: string, treeish: string, detached?: boolean): Promise<void> {
+		logger.debug(`>>> Entering checkoutRepository(repositoryPath=${repositoryPath},treeish=${treeish},detached=${detached})`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`checkoutRepository(repositoryPath=${repositoryPath},treeish=${treeish},detached=${detached}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`checkoutRepository(repositoryPath=${repositoryPath},treeish=${treeish},detached=${detached}): repo → ${repo}`);
 		await repo.checkout(treeish, [], detached ? { detached: true } : {});
+		logger.debug(`<<< Exiting checkoutRepository(repositoryPath=${repositoryPath},treeish=${treeish},detached=${detached})`);
 	}
 
 	@command('_git.pull')
 	async pullRepository(repositoryPath: string): Promise<boolean> {
+		logger.debug(`>>> Entering pullRepository(repositoryPath=${repositoryPath})`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`pullRepository(repositoryPath=${repositoryPath}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`pullRepository(repositoryPath=${repositoryPath}): repo → ${repo}`);
 		return repo.pull();
 	}
 
 	@command('_git.fetchRepository')
 	async fetchRepository(repositoryPath: string): Promise<void> {
+		logger.debug(`>>> Entering fetchRepository(repositoryPath=${repositoryPath})`); const _start = Date.now();
+		logger.info(`fetchRepository(repositoryPath=${repositoryPath}): API call took ${Date.now() - _start} ms`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`fetchRepository(repositoryPath=${repositoryPath}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`fetchRepository(repositoryPath=${repositoryPath}): repo → ${repo}`);
 		await repo.fetch();
 	}
 
 	@command('_git.revParse')
 	async revParse(repositoryPath: string, ref: string): Promise<string> {
+		logger.debug(`>>> Entering revParse(repositoryPath=${repositoryPath},ref=${ref})`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`revParse(repositoryPath=${repositoryPath},ref=${ref}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`revParse(repositoryPath=${repositoryPath},ref=${ref}): repo → ${repo}`);
 		const result = await repo.exec(['rev-parse', ref]);
+		logger.debug(`<<< Exiting revParse(repositoryPath=${repositoryPath},ref=${ref})`);
 		return result.stdout.trim();
 	}
 
 	@command('_git.revListCount')
 	async revListCount(repositoryPath: string, fromRef: string, toRef: string): Promise<number> {
+		logger.debug(`>>> Entering revListCount(repositoryPath=${repositoryPath},fromRef=${fromRef},toRef=${toRef})`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`revListCount(repositoryPath=${repositoryPath},fromRef=${fromRef},toRef=${toRef}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`revListCount(repositoryPath=${repositoryPath},fromRef=${fromRef},toRef=${toRef}): repo → ${repo}`);
 		const result = await repo.exec(['rev-list', '--count', `${fromRef}..${toRef}`]);
+		logger.debug(`<<< Exiting revListCount(repositoryPath=${repositoryPath},fromRef=${fromRef},toRef=${toRef})`);
 		return Number(result.stdout.trim()) || 0;
 	}
 
 	@command('_git.revParseAbbrevRef')
 	async revParseAbbrevRef(repositoryPath: string): Promise<string> {
+		logger.debug(`>>> Entering revParseAbbrevRef(repositoryPath=${repositoryPath})`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`revParseAbbrevRef(repositoryPath=${repositoryPath}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`revParseAbbrevRef(repositoryPath=${repositoryPath}): repo → ${repo}`);
 		const result = await repo.exec(['rev-parse', '--abbrev-ref', 'HEAD']);
+		logger.debug(`<<< Exiting revParseAbbrevRef(repositoryPath=${repositoryPath})`);
 		return result.stdout.trim();
 	}
 
 	@command('_git.mergeBranch')
 	async mergeBranch(repositoryPath: string, branch: string): Promise<string> {
+		logger.debug(`>>> Entering mergeBranch(repositoryPath=${repositoryPath},branch=${branch})`);
 		const dotGit = await this.git.getRepositoryDotGit(repositoryPath);
+		logger.debug(`mergeBranch(repositoryPath=${repositoryPath},branch=${branch}): dotGit → ${dotGit}`);
 		const repo = new GitRepository(this.git, repositoryPath, undefined, dotGit, this.logger);
+		logger.debug(`mergeBranch(repositoryPath=${repositoryPath},branch=${branch}): repo → ${repo}`);
 		const result = await repo.exec(['merge', branch, '--no-edit']);
+		logger.debug(`<<< Exiting mergeBranch(repositoryPath=${repositoryPath},branch=${branch})`);
 		return result.stdout.trim();
 	}
 
@@ -1113,19 +1259,24 @@ export class CommandCenter {
 	async init(skipFolderPrompt = false): Promise<void> {
 		let repositoryPath: string | undefined = undefined;
 		let askToOpen = true;
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): askToOpen → ${askToOpen}`);
 
 		if (workspace.workspaceFolders) {
+			logger.debug(`>>> Entering init(skipFolderPrompt=${skipFolderPrompt})`);
 			if (skipFolderPrompt && workspace.workspaceFolders.length === 1) {
 				repositoryPath = workspace.workspaceFolders[0].uri.fsPath;
 				askToOpen = false;
 			} else {
 				const placeHolder = l10n.t('Pick workspace folder to initialize git repo in');
+				logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): placeHolder → ${placeHolder}`);
 				const pick = { label: l10n.t('Choose Folder...') };
+				logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): pick → ${pick}`);
 				const items: { label: string; folder?: WorkspaceFolder }[] = [
 					...workspace.workspaceFolders.map(folder => ({ label: folder.name, description: folder.uri.fsPath, folder })),
 					pick
 				];
 				const item = await window.showQuickPick(items, { placeHolder, ignoreFocusOut: true });
+				logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): item → ${item}`);
 
 				if (!item) {
 					return;
@@ -1133,11 +1284,13 @@ export class CommandCenter {
 					repositoryPath = item.folder.uri.fsPath;
 					askToOpen = false;
 				}
+			logger.debug(`<<< Exiting init(skipFolderPrompt=${skipFolderPrompt})`);
 			}
 		}
 
 		if (!repositoryPath) {
 			const homeUri = Uri.file(os.homedir());
+			logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): homeUri → ${homeUri}`);
 			const defaultUri = workspace.workspaceFolders && workspace.workspaceFolders.length > 0
 				? Uri.file(workspace.workspaceFolders[0].uri.fsPath)
 				: homeUri;
@@ -1158,7 +1311,9 @@ export class CommandCenter {
 
 			if (homeUri.toString().startsWith(uri.toString())) {
 				const yes = l10n.t('Initialize Repository');
+				logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): yes → ${yes}`);
 				const answer = await window.showWarningMessage(l10n.t('This will create a Git repository in "{0}". Are you sure you want to continue?', uri.fsPath), yes);
+				logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): answer → ${answer}`);
 
 				if (answer !== yes) {
 					return;
@@ -1173,14 +1328,20 @@ export class CommandCenter {
 		}
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): config → ${config}`);
 		const defaultBranchName = config.get<string>('defaultBranchName', 'main');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): defaultBranchName → ${defaultBranchName}`);
 		const branchWhitespaceChar = config.get<string>('branchWhitespaceChar', '-');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): branchWhitespaceChar → ${branchWhitespaceChar}`);
 
 		await this.git.init(repositoryPath, { defaultBranch: sanitizeBranchName(defaultBranchName, branchWhitespaceChar) });
 
 		let message = l10n.t('Would you like to open the initialized repository?');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): message → ${message}`);
 		const open = l10n.t('Open');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): open → ${open}`);
 		const openNewWindow = l10n.t('Open in New Window');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): openNewWindow → ${openNewWindow}`);
 		const choices = [open, openNewWindow];
 
 		if (!askToOpen) {
@@ -1189,6 +1350,7 @@ export class CommandCenter {
 		}
 
 		const addToWorkspace = l10n.t('Add to Workspace');
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): addToWorkspace → ${addToWorkspace}`);
 		if (workspace.workspaceFolders) {
 			message = l10n.t('Would you like to open the initialized repository, or add it to the current workspace?');
 			choices.push(addToWorkspace);
@@ -1196,6 +1358,7 @@ export class CommandCenter {
 
 		const result = await window.showInformationMessage(message, ...choices);
 		const uri = Uri.file(repositoryPath);
+		logger.debug(`init(skipFolderPrompt=${skipFolderPrompt}): uri → ${uri}`);
 
 		if (result === open) {
 			commands.executeCommand('vscode.openFolder', uri);
@@ -1211,6 +1374,7 @@ export class CommandCenter {
 	@command('git.openRepository', { repository: false })
 	async openRepository(path?: string): Promise<void> {
 		if (!path) {
+			logger.debug(`>>> Entering openRepository(path=${path})`);
 			const result = await window.showOpenDialog({
 				canSelectFiles: false,
 				canSelectFolders: true,
@@ -1223,6 +1387,7 @@ export class CommandCenter {
 				return;
 			}
 
+			logger.debug(`<<< Exiting openRepository(path=${path})`);
 			path = result[0].fsPath;
 		}
 
@@ -1232,15 +1397,20 @@ export class CommandCenter {
 	@command('git.reopenClosedRepositories', { repository: false })
 	async reopenClosedRepositories(): Promise<void> {
 		if (this.model.closedRepositories.length === 0) {
+			logger.debug('>>> Entering reopenClosedRepositories()');
+			logger.debug('<<< Exiting reopenClosedRepositories()');
 			return;
 		}
 
 		const closedRepositories: string[] = [];
 
 		const title = l10n.t('Reopen Closed Repositories');
+		logger.debug(`reopenClosedRepositories(): title → ${title}`);
 		const placeHolder = l10n.t('Pick a repository to reopen');
+		logger.debug(`reopenClosedRepositories(): placeHolder → ${placeHolder}`);
 
 		const allRepositoriesLabel = l10n.t('All Repositories');
+		logger.debug(`reopenClosedRepositories(): allRepositoriesLabel → ${allRepositoriesLabel}`);
 		const allRepositoriesQuickPickItem: QuickPickItem = { label: allRepositoriesLabel };
 		const repositoriesQuickPickItems: QuickPickItem[] = this.model.closedRepositories
 			.sort(compareRepositoryLabel).map(r => new RepositoryItem(r));
@@ -1249,6 +1419,7 @@ export class CommandCenter {
 			[...repositoriesQuickPickItems, { label: '', kind: QuickPickItemKind.Separator }, allRepositoriesQuickPickItem];
 
 		const repositoryItem = await window.showQuickPick(items, { title, placeHolder });
+		logger.debug(`reopenClosedRepositories(): repositoryItem → ${repositoryItem}`);
 		if (!repositoryItem) {
 			return;
 		}
@@ -1273,7 +1444,9 @@ export class CommandCenter {
 			.filter(isDefined);
 
 		for (const r of [repository, ...otherRepositories]) {
+			logger.debug(`>>> Entering close(repository=${repository},args=${args})`);
 			this.model.close(r);
+			logger.debug(`<<< Exiting close(repository=${repository},args=${args})`);
 		}
 	}
 
@@ -1285,10 +1458,12 @@ export class CommandCenter {
 
 		const selectedRepositories = [repository, ...otherRepositories];
 		for (const r of this.model.repositories) {
+			logger.debug(`>>> Entering closeOtherRepositories(repository=${repository},args=${args})`);
 			if (selectedRepositories.includes(r)) {
 				continue;
 			}
 			this.model.close(r);
+			logger.debug(`<<< Exiting closeOtherRepositories(repository=${repository},args=${args})`);
 		}
 	}
 
@@ -1299,6 +1474,7 @@ export class CommandCenter {
 		let uris: Uri[] | undefined;
 
 		if (arg instanceof Uri) {
+			logger.debug(`>>> Entering openFile(arg=${arg},resourceStates=${resourceStates})`);
 			if (isGitUri(arg)) {
 				uris = [Uri.file(fromGitUri(arg).path)];
 			} else if (arg.scheme === 'file') {
@@ -1306,6 +1482,7 @@ export class CommandCenter {
 			}
 		} else {
 			let resource = arg;
+			logger.debug(`openFile(arg=${arg},resourceStates=${resourceStates}): resource → ${resource}`);
 
 			if (!(resource instanceof Resource)) {
 				// can happen when called from a keybinding
@@ -1357,6 +1534,7 @@ export class CommandCenter {
 				// preserve not only selection but also visible range
 				opts.selection = previousSelection;
 				const editor = await window.showTextDocument(document, opts);
+				logger.debug(`openFile(arg=${arg},resourceStates=${resourceStates}): editor → ${editor}`);
 				// This should always be defined but just in case
 				if (previousVisibleRanges && previousVisibleRanges.length > 0) {
 					let rangeToReveal = previousVisibleRanges[0];
@@ -1365,6 +1543,7 @@ export class CommandCenter {
 						rangeToReveal = previousVisibleRanges.find(r => r.intersection(previousSelection)) ?? rangeToReveal;
 					}
 					editor.revealRange(rangeToReveal);
+					logger.debug(`openFile(arg=${arg},resourceStates=${resourceStates}): rangeToReveal → ${rangeToReveal}`);
 				}
 			}
 		}
@@ -1372,15 +1551,20 @@ export class CommandCenter {
 
 	@command('git.openFile2')
 	async openFile2(arg?: Resource | Uri, ...resourceStates: SourceControlResourceState[]): Promise<void> {
+		logger.debug(`>>> Entering openFile2(arg=${arg},resourceStates=${resourceStates})`);
 		this.openFile(arg, ...resourceStates);
+		logger.debug(`<<< Exiting openFile2(arg=${arg},resourceStates=${resourceStates})`);
 	}
 
 	@command('git.openHEADFile')
 	async openHEADFile(arg?: Resource | Uri): Promise<void> {
 		let resource: Resource | undefined = undefined;
 		const preview = !(arg instanceof Resource);
+		logger.debug(`openHEADFile(arg=${arg}): preview → ${preview}`);
 
 		if (arg instanceof Resource) {
+			logger.debug(`>>> Entering openHEADFile(arg=${arg})`);
+			logger.debug(`<<< Exiting openHEADFile(arg=${arg})`);
 			resource = arg;
 		} else if (arg instanceof Uri) {
 			resource = this.getSCMResource(arg);
@@ -1394,7 +1578,9 @@ export class CommandCenter {
 
 		const HEAD = resource.leftUri;
 		const basename = path.basename(resource.resourceUri.fsPath);
+		logger.debug(`openHEADFile(arg=${arg}): basename → ${basename}`);
 		const title = `${basename} (HEAD)`;
+		logger.debug(`openHEADFile(arg=${arg}): title → ${title}`);
 
 		if (!HEAD) {
 			window.showWarningMessage(l10n.t('HEAD version of "{0}" is not available.', path.basename(resource.resourceUri.fsPath)));
@@ -1413,8 +1599,10 @@ export class CommandCenter {
 		let resources: Resource[] | undefined = undefined;
 
 		if (arg instanceof Uri) {
+			logger.debug(`>>> Entering openChange(arg=${arg},resourceStates=${resourceStates})`);
 			const resource = this.getSCMResource(arg);
 			if (resource !== undefined) {
+				logger.debug(`openChange(arg=${arg},resourceStates=${resourceStates}): resource → ${resource}`);
 				resources = [resource];
 			}
 		} else {
@@ -1443,6 +1631,8 @@ export class CommandCenter {
 	@command('git.compareWithWorkspace')
 	async compareWithWorkspace(resource?: Resource): Promise<void> {
 		if (!resource) {
+			logger.debug(`>>> Entering compareWithWorkspace(resource=${resource})`);
+			logger.debug(`<<< Exiting compareWithWorkspace(resource=${resource})`);
 			return;
 		}
 
@@ -1454,6 +1644,8 @@ export class CommandCenter {
 		fromUri = fromUri ?? window.activeTextEditor?.document.uri;
 
 		if (!fromUri) {
+			logger.debug(`>>> Entering rename(repository=${repository},fromUri=${fromUri})`);
+			logger.debug(`<<< Exiting rename(repository=${repository},fromUri=${fromUri})`);
 			return;
 		}
 
@@ -1463,13 +1655,16 @@ export class CommandCenter {
 			valueSelection: [from.length - path.basename(from).length, from.length]
 		});
 
+		logger.debug(`rename(repository=${repository},fromUri=${fromUri}): from → ${from}`);
 		to = to?.trim();
+		logger.debug(`rename(repository=${repository},fromUri=${fromUri}): to → ${to}`);
 
 		if (!to) {
 			return;
 		}
 
 		await repository.move(from, to);
+		logger.info(`rename(repository,fromUri)=${repository},${fromUri}: database operation took ${Date.now() - startTime} ms`);
 
 		// Close active editor and open the renamed file
 		await commands.executeCommand('workbench.action.closeActiveEditor');
@@ -1485,6 +1680,7 @@ export class CommandCenter {
 		}
 
 		const repository = this.model.getRepository(uri);
+		logger.debug(`delete(uri=${uri}): repository → ${repository}`);
 		if (!repository) {
 			return;
 		}
@@ -1498,12 +1694,14 @@ export class CommandCenter {
 
 		// Check if file has uncommitted changes
 		const uriString = uri.toString();
+		logger.debug(`delete(uri=${uri}): uriString → ${uriString}`);
 		if (allChangedResources.some(o => pathEquals(o.resourceUri.toString(), uriString))) {
 			window.showInformationMessage(l10n.t('Git: Delete can only be performed on committed files without uncommitted changes.'));
 			return;
 		}
 
 		await repository.rm([uri]);
+		logger.info(`delete(uri)=${uri}: database operation took ${Date.now() - startTime} ms`);
 
 		// Close the active editor if it's not dirty
 		if (activeDocument && !activeDocument.isDirty && pathEquals(activeDocument.uri.toString(), uriString)) {
@@ -1518,6 +1716,7 @@ export class CommandCenter {
 		resourceStates = resourceStates.filter(s => !!s);
 
 		if (resourceStates.length === 0 || (resourceStates[0] && !(resourceStates[0].resourceUri instanceof Uri))) {
+			logger.debug(`>>> Entering stage(resourceStates=${resourceStates})`);
 			const resource = this.getSCMResource();
 
 			this.logger.debug(`[CommandCenter][stage] git.stage.getSCMResource ${resource ? resource.resourceUri.toString() : null} `);
@@ -1526,6 +1725,7 @@ export class CommandCenter {
 				return;
 			}
 
+			logger.error(`Exception in stage(resourceStates=${resourceStates}): ${(err as Error).message}`, err);
 			resourceStates = [resource];
 		}
 
@@ -1570,25 +1770,33 @@ export class CommandCenter {
 
 		const resources = scmResources.map(r => r.resourceUri);
 		await this.runByRepository(resources, async (repository, resources) => repository.add(resources));
+		logger.info(`stage(resourceStates)=${resourceStates}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.stageAll', { repository: true })
 	async stageAll(repository: Repository): Promise<void> {
 		const resources = [...repository.workingTreeGroup.resourceStates, ...repository.untrackedGroup.resourceStates];
 		const uris = resources.map(r => r.resourceUri);
+		logger.debug(`stageAll(repository=${repository}): uris → ${uris}`);
 
 		if (uris.length > 0) {
+			logger.debug(`>>> Entering stageAll(repository=${repository})`);
 			const config = workspace.getConfiguration('git', Uri.file(repository.root));
 			const untrackedChanges = config.get<'mixed' | 'separate' | 'hidden'>('untrackedChanges');
 			await repository.add(uris, untrackedChanges === 'mixed' ? undefined : { update: true });
+			logger.debug(`<<< Exiting stageAll(repository=${repository})`);
 		}
 	}
 
 	private async _stageDeletionConflict(repository: Repository, uri: Uri): Promise<void> {
 		const uriString = uri.toString();
+		logger.debug(`_stageDeletionConflict(repository=${repository},uri=${uri}): uriString → ${uriString}`);
 		const resource = repository.mergeGroup.resourceStates.filter(r => r.resourceUri.toString() === uriString)[0];
+		logger.debug(`_stageDeletionConflict(repository=${repository},uri=${uri}): resource → ${resource}`);
 
 		if (!resource) {
+			logger.debug(`>>> Entering _stageDeletionConflict(repository=${repository},uri=${uri})`);
+			logger.debug(`<<< Exiting _stageDeletionConflict(repository=${repository},uri=${uri})`);
 			return;
 		}
 
@@ -1597,8 +1805,10 @@ export class CommandCenter {
 			const deleteIt = l10n.t('Delete File');
 			const result = await window.showInformationMessage(l10n.t('File "{0}" was deleted by them and modified by us.\n\nWhat would you like to do?', path.basename(uri.fsPath)), { modal: true }, keepIt, deleteIt);
 
+			const startTime: number = Date.now();
 			if (result === keepIt) {
 				await repository.add([uri]);
+				logger.info(`_stageDeletionConflict(repository,uri)=${repository},${uri}: database operation took ${Date.now() - startTime} ms`);
 			} else if (result === deleteIt) {
 				await repository.rm([uri]);
 			} else {
@@ -1606,7 +1816,9 @@ export class CommandCenter {
 			}
 		} else if (resource.type === Status.DELETED_BY_US) {
 			const keepIt = l10n.t('Keep Their Version');
+			logger.debug(`_stageDeletionConflict(repository=${repository},uri=${uri}): keepIt → ${keepIt}`);
 			const deleteIt = l10n.t('Delete File');
+			logger.debug(`_stageDeletionConflict(repository=${repository},uri=${uri}): deleteIt → ${deleteIt}`);
 			const result = await window.showInformationMessage(l10n.t('File "{0}" was deleted by us and modified by them.\n\nWhat would you like to do?', path.basename(uri.fsPath)), { modal: true }, keepIt, deleteIt);
 
 			if (result === keepIt) {
@@ -1621,18 +1833,22 @@ export class CommandCenter {
 
 	@command('git.stageAllTracked', { repository: true })
 	async stageAllTracked(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering stageAllTracked(repository=${repository})`);
 		const resources = repository.workingTreeGroup.resourceStates
 			.filter(r => r.type !== Status.UNTRACKED && r.type !== Status.IGNORED);
 		const uris = resources.map(r => r.resourceUri);
+		logger.debug(`stageAllTracked(repository=${repository}): uris → ${uris}`);
 
 		await repository.add(uris);
 	}
 
 	@command('git.stageAllUntracked', { repository: true })
 	async stageAllUntracked(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering stageAllUntracked(repository=${repository})`);
 		const resources = [...repository.workingTreeGroup.resourceStates, ...repository.untrackedGroup.resourceStates]
 			.filter(r => r.type === Status.UNTRACKED || r.type === Status.IGNORED);
 		const uris = resources.map(r => r.resourceUri);
+		logger.debug(`stageAllUntracked(repository=${repository}): uris → ${uris}`);
 
 		await repository.add(uris);
 	}
@@ -1640,10 +1856,14 @@ export class CommandCenter {
 	@command('git.stageAllMerge', { repository: true })
 	async stageAllMerge(repository: Repository): Promise<void> {
 		const resources = repository.mergeGroup.resourceStates.filter(s => s instanceof Resource) as Resource[];
+		logger.debug(`stageAllMerge(repository=${repository}): resources → ${resources}`);
 		const { merge, unresolved, deletionConflicts } = await categorizeResourceByResolution(resources);
 
 		try {
 			for (const deletionConflict of deletionConflicts) {
+				logger.debug(`>>> Entering stageAllMerge(repository=${repository})`);
+				logger.error(`Exception in stageAllMerge(repository=${repository}): ${(err as Error).message}`, err);
+				logger.debug(`<<< Exiting stageAllMerge(repository=${repository})`);
 				await this._stageDeletionConflict(repository, deletionConflict.resourceUri);
 			}
 		} catch (err) {
@@ -1660,7 +1880,9 @@ export class CommandCenter {
 				: l10n.t('Are you sure you want to stage {0} with merge conflicts?', path.basename(merge[0].resourceUri.fsPath));
 
 			const yes = l10n.t('Yes');
+			logger.debug(`stageAllMerge(repository=${repository}): yes → ${yes}`);
 			const pick = await window.showWarningMessage(message, { modal: true }, yes);
+			logger.debug(`stageAllMerge(repository=${repository}): pick → ${pick}`);
 
 			if (pick !== yes) {
 				return;
@@ -1668,6 +1890,7 @@ export class CommandCenter {
 		}
 
 		const uris = resources.map(r => r.resourceUri);
+		logger.debug(`stageAllMerge(repository=${repository}): uris → ${uris}`);
 
 		if (uris.length > 0) {
 			await repository.add(uris);
@@ -1677,10 +1900,13 @@ export class CommandCenter {
 	@command('git.stageChange')
 	async stageChange(uri: Uri, changes: LineChange[], index: number): Promise<void> {
 		if (!uri) {
+			logger.debug(`>>> Entering stageChange(uri=${uri},changes=${changes},index=${index})`);
+			logger.debug(`<<< Exiting stageChange(uri=${uri},changes=${changes},index=${index})`);
 			return;
 		}
 
 		const textEditor = window.visibleTextEditors.filter(e => e.document.uri.toString() === uri.toString())[0];
+		logger.debug(`stageChange(uri=${uri},changes=${changes},index=${index}): textEditor → ${textEditor}`);
 
 		if (!textEditor) {
 			return;
@@ -1695,6 +1921,8 @@ export class CommandCenter {
 	@command('git.diff.stageHunk')
 	async diffStageHunk(changes: DiffEditorSelectionHunkToolbarContext | undefined): Promise<void> {
 		if (changes) {
+			logger.debug(`>>> Entering diffStageHunk(changes=${changes})`);
+			logger.debug(`<<< Exiting diffStageHunk(changes=${changes})`);
 			this.diffStageHunkOrSelection(changes);
 		} else {
 			await this.stageHunkAtCursor();
@@ -1703,15 +1931,19 @@ export class CommandCenter {
 
 	@command('git.diff.stageSelection')
 	async diffStageSelection(changes: DiffEditorSelectionHunkToolbarContext | undefined): Promise<void> {
+		logger.debug(`>>> Entering diffStageSelection(changes=${changes})`);
 		this.diffStageHunkOrSelection(changes);
+		logger.debug(`<<< Exiting diffStageSelection(changes=${changes})`);
 	}
 
 	async diffStageHunkOrSelection(changes: DiffEditorSelectionHunkToolbarContext | undefined): Promise<void> {
 		if (!changes) {
+			logger.debug(`>>> Entering diffStageHunkOrSelection(changes=${changes})`);
 			return;
 		}
 
 		let modifiedUri = changes.modifiedUri;
+		logger.debug(`diffStageHunkOrSelection(changes=${changes}): modifiedUri → ${modifiedUri}`);
 		let modifiedDocument: TextDocument | undefined;
 
 		if (!modifiedUri) {
@@ -1740,15 +1972,19 @@ export class CommandCenter {
 		const textEditor = window.activeTextEditor;
 
 		if (!textEditor) {
+			logger.debug('>>> Entering stageHunkAtCursor()');
+			logger.debug('<<< Exiting stageHunkAtCursor()');
 			return;
 		}
 
 		const workingTreeDiffInformation = getWorkingTreeDiffInformation(textEditor);
+		logger.debug(`stageHunkAtCursor(): workingTreeDiffInformation → ${workingTreeDiffInformation}`);
 		if (!workingTreeDiffInformation) {
 			return;
 		}
 
 		const workingTreeLineChanges = toLineChanges(workingTreeDiffInformation);
+		logger.debug(`stageHunkAtCursor(): workingTreeLineChanges → ${workingTreeLineChanges}`);
 		const modifiedDocument = textEditor.document;
 		const cursorPosition = textEditor.selection.active;
 
@@ -1771,21 +2007,26 @@ export class CommandCenter {
 		const textEditor = window.activeTextEditor;
 
 		if (!textEditor) {
+			logger.debug('>>> Entering stageSelectedChanges()');
+			logger.debug('<<< Exiting stageSelectedChanges()');
 			return;
 		}
 
 		const workingTreeDiffInformation = getWorkingTreeDiffInformation(textEditor);
+		logger.debug(`stageSelectedChanges(): workingTreeDiffInformation → ${workingTreeDiffInformation}`);
 		if (!workingTreeDiffInformation) {
 			return;
 		}
 
 		const workingTreeLineChanges = toLineChanges(workingTreeDiffInformation);
+		logger.debug(`stageSelectedChanges(): workingTreeLineChanges → ${workingTreeLineChanges}`);
 
 		this.logger.trace(`[CommandCenter][stageSelectedChanges] diffInformation: ${JSON.stringify(workingTreeDiffInformation)}`);
 		this.logger.trace(`[CommandCenter][stageSelectedChanges] diffInformation changes: ${JSON.stringify(workingTreeLineChanges)}`);
 
 		const modifiedDocument = textEditor.document;
 		const selectedLines = toLineRanges(textEditor.selections, modifiedDocument);
+		logger.debug(`stageSelectedChanges(): selectedLines → ${selectedLines}`);
 		const selectedChanges = workingTreeLineChanges
 			.map(change => selectedLines.reduce<LineChange | null>((result, range) => result || intersectDiffWithRange(modifiedDocument, change, range), null))
 			.filter(d => !!d) as LineChange[];
@@ -1805,10 +2046,12 @@ export class CommandCenter {
 		uri = uri ?? window.activeTextEditor?.document.uri;
 
 		if (!uri) {
+			logger.debug(`>>> Entering stageFile(uri=${uri})`);
 			return;
 		}
 
 		const repository = this.model.getRepository(uri);
+		logger.debug(`stageFile(uri=${uri}): repository → ${repository}`);
 		if (!repository) {
 			return;
 		}
@@ -1824,12 +2067,14 @@ export class CommandCenter {
 		}
 
 		await repository.add(resources);
+		logger.info(`stageFile(uri)=${uri}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.acceptMerge')
 	async acceptMerge(_uri: Uri | unknown): Promise<void> {
 		const { activeTab } = window.tabGroups.activeTabGroup;
 		if (!activeTab) {
+			logger.debug(`>>> Entering acceptMerge(_uri=${_uri})`);
 			return;
 		}
 
@@ -1840,6 +2085,7 @@ export class CommandCenter {
 		const uri = activeTab.input.result;
 
 		const repository = this.model.getRepository(uri);
+		logger.debug(`acceptMerge(_uri=${_uri}): repository → ${repository}`);
 		if (!repository) {
 			console.log(`FAILED to complete merge because uri ${uri.toString()} doesn't belong to any repository`);
 			return;
@@ -1848,6 +2094,7 @@ export class CommandCenter {
 		const result = await commands.executeCommand('mergeEditor.acceptMerge') as { successful: boolean };
 		if (result.successful) {
 			await repository.add([uri]);
+			logger.info(`acceptMerge(_uri)=${_uri}: database operation took ${Date.now() - startTime} ms`);
 			await commands.executeCommand('workbench.view.scm');
 		}
 
@@ -1861,6 +2108,7 @@ export class CommandCenter {
 
 		// make sure to save the merged document
 		const doc = workspace.textDocuments.find(doc => doc.uri.toString() === uri.toString());
+		logger.debug(`acceptMerge(_uri=${_uri}): doc → ${doc}`);
 		if (!doc) {
 			console.log(`FAILED to complete merge because uri ${uri.toString()} doesn't match a document`);
 			return;
@@ -1871,7 +2119,9 @@ export class CommandCenter {
 
 		// find the merge editor tabs for the resource in question and close them all
 		let didCloseTab = false;
+		logger.debug(`acceptMerge(_uri=${_uri}): didCloseTab → ${didCloseTab}`);
 		const mergeEditorTabs = window.tabGroups.all.map(group => group.tabs.filter(tab => tab.input instanceof TabInputTextMerge && tab.input.result.toString() === uri.toString())).flat();
+		logger.debug(`acceptMerge(_uri=${_uri}): mergeEditorTabs → ${mergeEditorTabs}`);
 		if (mergeEditorTabs.includes(activeTab)) {
 			didCloseTab = await window.tabGroups.close(mergeEditorTabs, true);
 		}
@@ -1886,17 +2136,22 @@ export class CommandCenter {
 
 	@command('git.runGitMerge')
 	async runGitMergeNoDiff3(): Promise<void> {
+		logger.debug('>>> Entering runGitMergeNoDiff3()');
 		await this.runGitMerge(false);
+		logger.debug('<<< Exiting runGitMergeNoDiff3()');
 	}
 
 	@command('git.runGitMergeDiff3')
 	async runGitMergeDiff3(): Promise<void> {
+		logger.debug('>>> Entering runGitMergeDiff3()');
 		await this.runGitMerge(true);
+		logger.debug('<<< Exiting runGitMergeDiff3()');
 	}
 
 	private async runGitMerge(diff3: boolean): Promise<void> {
 		const { activeTab } = window.tabGroups.activeTabGroup;
 		if (!activeTab) {
+			logger.debug(`>>> Entering runGitMerge(diff3=${diff3})`);
 			return;
 		}
 
@@ -1913,6 +2168,7 @@ export class CommandCenter {
 		});
 
 		const doc = workspace.textDocuments.find(doc => doc.uri.toString() === input.result.toString());
+		logger.debug(`runGitMerge(diff3=${diff3}): doc → ${doc}`);
 		if (!doc) {
 			return;
 		}
@@ -1934,11 +2190,14 @@ export class CommandCenter {
 		const modifiedUri = modifiedDocument.uri;
 
 		if (modifiedUri.scheme !== 'file') {
+			logger.debug(`>>> Entering _stageChanges(textEditor=${textEditor},changes=${changes})`);
 			return;
 		}
 
 		const originalUri = toGitUri(modifiedUri, '~');
+		logger.debug(`_stageChanges(textEditor=${textEditor},changes=${changes}): originalUri → ${originalUri}`);
 		const originalDocument = await workspace.openTextDocument(originalUri);
+		logger.debug(`_stageChanges(textEditor=${textEditor},changes=${changes}): originalDocument → ${originalDocument}`);
 		const result = applyLineChanges(originalDocument, modifiedDocument, changes);
 
 		await this.runByRepository(modifiedUri, async (repository, resource) =>
@@ -1948,10 +2207,13 @@ export class CommandCenter {
 	@command('git.revertChange')
 	async revertChange(uri: Uri, changes: LineChange[], index: number): Promise<void> {
 		if (!uri) {
+			logger.debug(`>>> Entering revertChange(uri=${uri},changes=${changes},index=${index})`);
+			logger.debug(`<<< Exiting revertChange(uri=${uri},changes=${changes},index=${index})`);
 			return;
 		}
 
 		const textEditor = window.visibleTextEditors.filter(e => e.document.uri.toString() === uri.toString())[0];
+		logger.debug(`revertChange(uri=${uri},changes=${changes},index=${index}): textEditor → ${textEditor}`);
 
 		if (!textEditor) {
 			return;
@@ -1968,15 +2230,18 @@ export class CommandCenter {
 		const textEditor = window.activeTextEditor;
 
 		if (!textEditor) {
+			logger.debug('>>> Entering revertSelectedRanges()');
 			return;
 		}
 
 		const workingTreeDiffInformation = getWorkingTreeDiffInformation(textEditor);
+		logger.debug(`revertSelectedRanges(): workingTreeDiffInformation → ${workingTreeDiffInformation}`);
 		if (!workingTreeDiffInformation) {
 			return;
 		}
 
 		const workingTreeLineChanges = toLineChanges(workingTreeDiffInformation);
+		logger.debug(`revertSelectedRanges(): workingTreeLineChanges → ${workingTreeLineChanges}`);
 
 		this.logger.trace(`[CommandCenter][revertSelectedRanges] diffInformation: ${JSON.stringify(workingTreeDiffInformation)}`);
 		this.logger.trace(`[CommandCenter][revertSelectedRanges] diffInformation changes: ${JSON.stringify(workingTreeLineChanges)}`);
@@ -2005,15 +2270,20 @@ export class CommandCenter {
 		const modifiedUri = modifiedDocument.uri;
 
 		if (modifiedUri.scheme !== 'file') {
+			logger.debug(`>>> Entering _revertChanges(textEditor=${textEditor},changes=${changes})`);
+			logger.debug(`<<< Exiting _revertChanges(textEditor=${textEditor},changes=${changes})`);
 			return;
 		}
 
 		const originalUri = toGitUri(modifiedUri, '~');
+		logger.debug(`_revertChanges(textEditor=${textEditor},changes=${changes}): originalUri → ${originalUri}`);
 		const originalDocument = await workspace.openTextDocument(originalUri);
+		logger.debug(`_revertChanges(textEditor=${textEditor},changes=${changes}): originalDocument → ${originalDocument}`);
 		const visibleRangesBeforeRevert = textEditor.visibleRanges;
 		const result = applyLineChanges(originalDocument, modifiedDocument, changes);
 
 		const edit = new WorkspaceEdit();
+		logger.debug(`_revertChanges(textEditor=${textEditor},changes=${changes}): edit → ${edit}`);
 		edit.replace(modifiedUri, new Range(new Position(0, 0), modifiedDocument.lineAt(modifiedDocument.lineCount - 1).range.end), result);
 		workspace.applyEdit(edit);
 
@@ -2027,8 +2297,10 @@ export class CommandCenter {
 		resourceStates = resourceStates.filter(s => !!s);
 
 		if (resourceStates.length === 0 || (resourceStates[0] && !(resourceStates[0].resourceUri instanceof Uri))) {
+			logger.debug(`>>> Entering unstage(resourceStates=${resourceStates})`);
 			const resource = this.getSCMResource();
 
+			logger.debug(`unstage(resourceStates=${resourceStates}): resource → ${resource}`);
 			if (!resource) {
 				return;
 			}
@@ -2036,6 +2308,7 @@ export class CommandCenter {
 			resourceStates = [resource];
 		}
 
+		logger.debug(`unstage(resourceStates=${resourceStates}): resourceStates → ${resourceStates}`);
 		const scmResources = resourceStates
 			.filter(s => s instanceof Resource && s.resourceGroupType === ResourceGroupType.Index) as Resource[];
 
@@ -2045,10 +2318,12 @@ export class CommandCenter {
 
 		const resources = scmResources.map(r => r.resourceUri);
 		await this.runByRepository(resources, async (repository, resources) => repository.revert(resources));
+		logger.debug(`unstage(resourceStates=${resourceStates}): resources → ${resources}`);
 	}
 
 	@command('git.unstageAll', { repository: true })
 	async unstageAll(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering unstageAll(repository=${repository})`);
 		await repository.revert([]);
 	}
 
@@ -2057,6 +2332,7 @@ export class CommandCenter {
 		const textEditor = window.activeTextEditor;
 
 		if (!textEditor) {
+			logger.debug('>>> Entering unstageSelectedRanges()');
 			return;
 		}
 
@@ -2064,6 +2340,7 @@ export class CommandCenter {
 		const modifiedUri = modifiedDocument.uri;
 
 		const repository = this.model.getRepository(modifiedUri);
+		logger.debug(`unstageSelectedRanges(): repository → ${repository}`);
 		if (!repository) {
 			return;
 		}
@@ -2075,18 +2352,23 @@ export class CommandCenter {
 		}
 
 		const indexDiffInformation = getIndexDiffInformation(textEditor);
+		logger.debug(`unstageSelectedRanges(): indexDiffInformation → ${indexDiffInformation}`);
 		if (!indexDiffInformation) {
 			return;
 		}
 
 		const indexLineChanges = toLineChanges(indexDiffInformation);
+		logger.debug(`unstageSelectedRanges(): indexLineChanges → ${indexLineChanges}`);
 
 		this.logger.trace(`[CommandCenter][unstageSelectedRanges] diffInformation: ${JSON.stringify(indexDiffInformation)}`);
 		this.logger.trace(`[CommandCenter][unstageSelectedRanges] diffInformation changes: ${JSON.stringify(indexLineChanges)}`);
 
 		const originalUri = toGitUri(resource.original, 'HEAD');
+		logger.debug(`unstageSelectedRanges(): originalUri → ${originalUri}`);
 		const originalDocument = await workspace.openTextDocument(originalUri);
+		logger.debug(`unstageSelectedRanges(): originalDocument → ${originalDocument}`);
 		const selectedLines = toLineRanges(textEditor.selections, modifiedDocument);
+		logger.debug(`unstageSelectedRanges(): selectedLines → ${selectedLines}`);
 
 		const selectedDiffs = indexLineChanges
 			.map(change => selectedLines.reduce<LineChange | null>((result, range) => result || intersectDiffWithRange(modifiedDocument, change, range), null))
@@ -2107,10 +2389,12 @@ export class CommandCenter {
 		// }
 
 		const selectedDiffsInverted = selectedDiffs.map(invertLineChange);
+		logger.debug(`unstageSelectedRanges(): selectedDiffsInverted → ${selectedDiffsInverted}`);
 		this.logger.trace(`[CommandCenter][unstageSelectedRanges] selectedDiffsInverted: ${JSON.stringify(selectedDiffsInverted)}`);
 
 		const result = applyLineChanges(modifiedDocument, originalDocument, selectedDiffsInverted);
 		await repository.stage(modifiedDocument.uri, result, modifiedDocument.encoding);
+		logger.info(`unstageSelectedRanges()=: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.unstageFile')
@@ -2118,10 +2402,12 @@ export class CommandCenter {
 		uri = uri ?? window.activeTextEditor?.document.uri;
 
 		if (!uri) {
+			logger.debug(`>>> Entering unstageFile(uri=${uri})`);
 			return;
 		}
 
 		const repository = this.model.getRepository(uri);
+		logger.debug(`unstageFile(uri=${uri}): repository → ${repository}`);
 		if (!repository) {
 			return;
 		}
@@ -2135,15 +2421,19 @@ export class CommandCenter {
 		}
 
 		await repository.revert(resources);
+		logger.info(`unstageFile(uri)=${uri}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.unstageChange')
 	async unstageChange(uri: Uri, changes: LineChange[], index: number): Promise<void> {
 		if (!uri) {
+			logger.debug(`>>> Entering unstageChange(uri=${uri},changes=${changes},index=${index})`);
+			logger.debug(`<<< Exiting unstageChange(uri=${uri},changes=${changes},index=${index})`);
 			return;
 		}
 
 		const textEditor = window.visibleTextEditors.filter(e => e.document.uri.toString() === uri.toString())[0];
+		logger.debug(`unstageChange(uri=${uri},changes=${changes},index=${index}): textEditor → ${textEditor}`);
 		if (!textEditor) {
 			return;
 		}
@@ -2156,10 +2446,12 @@ export class CommandCenter {
 		const modifiedUri = modifiedDocument.uri;
 
 		if (modifiedUri.scheme !== 'file') {
+			logger.debug(`>>> Entering _unstageChanges(textEditor=${textEditor},changes=${changes})`);
 			return;
 		}
 
 		const workingTreeDiffInformation = getWorkingTreeDiffInformation(textEditor);
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): workingTreeDiffInformation → ${workingTreeDiffInformation}`);
 		if (!workingTreeDiffInformation) {
 			return;
 		}
@@ -2169,12 +2461,18 @@ export class CommandCenter {
 		// - revert all changes from the working tree
 		// - revert the specify change(s) from the index
 		const workingTreeDiffs = toLineChanges(workingTreeDiffInformation);
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): workingTreeDiffs → ${workingTreeDiffs}`);
 		const workingTreeDiffsInverted = workingTreeDiffs.map(invertLineChange);
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): workingTreeDiffsInverted → ${workingTreeDiffsInverted}`);
 		const changesInverted = changes.map(invertLineChange);
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): changesInverted → ${changesInverted}`);
 		const diffsInverted = [...changesInverted, ...workingTreeDiffsInverted].sort(compareLineChanges);
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): diffsInverted → ${diffsInverted}`);
 
 		const originalUri = toGitUri(modifiedUri, 'HEAD');
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): originalUri → ${originalUri}`);
 		const originalDocument = await workspace.openTextDocument(originalUri);
+		logger.debug(`_unstageChanges(textEditor=${textEditor},changes=${changes}): originalDocument → ${originalDocument}`);
 		const result = applyLineChanges(modifiedDocument, originalDocument, diffsInverted);
 
 		await this.runByRepository(modifiedUri, async (repository, resource) =>
@@ -2185,6 +2483,7 @@ export class CommandCenter {
 	async clean(...resourceStates: SourceControlResourceState[]): Promise<void> {
 		// Remove duplicate resources
 		const resourceUris = new Set<string>();
+		logger.debug(`>>> Entering clean(resourceStates=${resourceStates})`);
 		resourceStates = resourceStates.filter(s => {
 			if (s === undefined) {
 				return false;
@@ -2200,6 +2499,7 @@ export class CommandCenter {
 
 		if (resourceStates.length === 0 || (resourceStates[0] && !(resourceStates[0].resourceUri instanceof Uri))) {
 			const resource = this.getSCMResource();
+			logger.debug(`clean(resourceStates=${resourceStates}): resource → ${resource}`);
 
 			if (!resource) {
 				return;
@@ -2216,11 +2516,14 @@ export class CommandCenter {
 		}
 
 		await this._cleanAll(scmResources);
+		logger.debug(`<<< Exiting clean(resourceStates=${resourceStates})`);
 	}
 
 	@command('git.cleanAll', { repository: true })
 	async cleanAll(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering cleanAll(repository=${repository})`);
 		await this._cleanAll(repository.workingTreeGroup.resourceStates);
+		logger.debug(`<<< Exiting cleanAll(repository=${repository})`);
 	}
 
 	@command('git.cleanAllTracked', { repository: true })
@@ -2229,6 +2532,8 @@ export class CommandCenter {
 			.filter(r => r.type !== Status.UNTRACKED && r.type !== Status.IGNORED);
 
 		if (resources.length === 0) {
+			logger.debug(`>>> Entering cleanAllTracked(repository=${repository})`);
+			logger.debug(`<<< Exiting cleanAllTracked(repository=${repository})`);
 			return;
 		}
 
@@ -2241,6 +2546,8 @@ export class CommandCenter {
 			.filter(r => r.type === Status.UNTRACKED || r.type === Status.IGNORED);
 
 		if (resources.length === 0) {
+			logger.debug(`>>> Entering cleanAllUntracked(repository=${repository})`);
+			logger.debug(`<<< Exiting cleanAllUntracked(repository=${repository})`);
 			return;
 		}
 
@@ -2249,11 +2556,14 @@ export class CommandCenter {
 
 	private async _cleanAll(resources: Resource[]): Promise<void> {
 		if (resources.length === 0) {
+			logger.debug(`>>> Entering _cleanAll(resources=${resources})`);
 			return;
 		}
 
 		const trackedResources = resources.filter(r => r.type !== Status.UNTRACKED && r.type !== Status.IGNORED);
+		logger.debug(`_cleanAll(resources=${resources}): trackedResources → ${trackedResources}`);
 		const untrackedResources = resources.filter(r => r.type === Status.UNTRACKED || r.type === Status.IGNORED);
+		logger.debug(`_cleanAll(resources=${resources}): untrackedResources → ${untrackedResources}`);
 
 		if (untrackedResources.length === 0) {
 			// Tracked files only
@@ -2274,7 +2584,9 @@ export class CommandCenter {
 				: l10n.t('Discard All {0} Tracked Files', trackedResources.length);
 
 			const yesAll = l10n.t('Discard All {0} Files', resources.length);
+			logger.debug(`_cleanAll(resources=${resources}): yesAll → ${yesAll}`);
 			const pick = await window.showWarningMessage(`${untrackedMessage} ${untrackedMessageDetail}${trackedMessage}\n\nThis is IRREVERSIBLE!\nYour current working set will be FOREVER LOST if you proceed.`, { modal: true }, yesTracked, yesAll);
+			logger.debug(`_cleanAll(resources=${resources}): pick → ${pick}`);
 
 			if (pick === yesTracked) {
 				resources = trackedResources;
@@ -2284,11 +2596,13 @@ export class CommandCenter {
 
 			const resourceUris = resources.map(r => r.resourceUri);
 			await this.runByRepository(resourceUris, async (repository, resources) => repository.clean(resources));
+			logger.debug(`_cleanAll(resources=${resources}): resourceUris → ${resourceUris}`);
 		}
 	}
 
 	private async _cleanTrackedChanges(resources: Resource[]): Promise<void> {
 		const allResourcesDeleted = resources.every(r => r.type === Status.DELETED);
+		logger.debug(`_cleanTrackedChanges(resources=${resources}): allResourcesDeleted → ${allResourcesDeleted}`);
 
 		const message = allResourcesDeleted
 			? resources.length === 1
@@ -2307,30 +2621,39 @@ export class CommandCenter {
 				: l10n.t('Discard All {0} Files', resources.length);
 
 		const pick = await window.showWarningMessage(message, { modal: true }, yes);
+		logger.debug(`_cleanTrackedChanges(resources=${resources}): pick → ${pick}`);
 
 		if (pick !== yes) {
+			logger.debug(`>>> Entering _cleanTrackedChanges(resources=${resources})`);
 			return;
 		}
 
 		const resourceUris = resources.map(r => r.resourceUri);
 		await this.runByRepository(resourceUris, async (repository, resources) => repository.clean(resources));
+		logger.debug(`_cleanTrackedChanges(resources=${resources}): resourceUris → ${resourceUris}`);
 	}
 
 	private async _cleanUntrackedChanges(resources: Resource[]): Promise<void> {
 		const [message, messageDetail, primaryAction] = this.getDiscardUntrackedChangesDialogDetails(resources);
 		const pick = await window.showWarningMessage(message, { detail: messageDetail, modal: true }, primaryAction);
+		logger.debug(`_cleanUntrackedChanges(resources=${resources}): pick → ${pick}`);
 
 		if (pick !== primaryAction) {
+			logger.debug(`>>> Entering _cleanUntrackedChanges(resources=${resources})`);
 			return;
 		}
 
 		const resourceUris = resources.map(r => r.resourceUri);
 		await this.runByRepository(resourceUris, async (repository, resources) => repository.clean(resources));
+		logger.debug(`_cleanUntrackedChanges(resources=${resources}): resourceUris → ${resourceUris}`);
 	}
 
 	private getDiscardUntrackedChangesDialogDetails(resources: Resource[]): [string, string, string] {
+		logger.debug(`>>> Entering getDiscardUntrackedChangesDialogDetails(resources=${resources})`);
 		const config = workspace.getConfiguration('git');
+		logger.debug(`getDiscardUntrackedChangesDialogDetails(resources=${resources}): config → ${config}`);
 		const discardUntrackedChangesToTrash = config.get<boolean>('discardUntrackedChangesToTrash', true) && !isRemote && !isLinuxSnap;
+		logger.debug(`getDiscardUntrackedChangesDialogDetails(resources=${resources}): discardUntrackedChangesToTrash → ${discardUntrackedChangesToTrash}`);
 
 		const messageWarning = !discardUntrackedChangesToTrash
 			? resources.length === 1
@@ -2360,6 +2683,7 @@ export class CommandCenter {
 				? l10n.t('Delete File')
 				: l10n.t('Delete All {0} Files', resources.length);
 
+		logger.debug(`<<< Exiting getDiscardUntrackedChangesDialogDetails(resources=${resources})`);
 		return [message, messageDetail, primaryAction];
 	}
 
@@ -2369,16 +2693,23 @@ export class CommandCenter {
 		opts: CommitOptions
 	): Promise<void> {
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): config → ${config}`);
 		let promptToSaveFilesBeforeCommit = config.get<'always' | 'staged' | 'never'>('promptToSaveFilesBeforeCommit');
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): promptToSaveFilesBeforeCommit → ${promptToSaveFilesBeforeCommit}`);
 
 		// migration
 		if (typeof promptToSaveFilesBeforeCommit === 'boolean') {
+			logger.debug(`>>> Entering smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts})`);
+			logger.debug(`<<< Exiting smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts})`);
 			promptToSaveFilesBeforeCommit = promptToSaveFilesBeforeCommit ? 'always' : 'never';
 		}
 
 		let enableSmartCommit = config.get<boolean>('enableSmartCommit') === true;
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): enableSmartCommit → ${enableSmartCommit}`);
 		let noStagedChanges = repository.indexGroup.resourceStates.length === 0;
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): noStagedChanges → ${noStagedChanges}`);
 		let noUnstagedChanges = repository.workingTreeGroup.resourceStates.length === 0;
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): noUnstagedChanges → ${noUnstagedChanges}`);
 
 		if (!opts.empty) {
 			if (promptToSaveFilesBeforeCommit !== 'never') {
@@ -2395,6 +2726,7 @@ export class CommandCenter {
 						? l10n.t('The following file has unsaved changes which won\'t be included in the commit if you proceed: {0}.\n\nWould you like to save it before committing?', path.basename(documents[0].uri.fsPath))
 						: l10n.t('There are {0} unsaved files.\n\nWould you like to save them before committing?', documents.length);
 					const saveAndCommit = l10n.t('Save All & Commit Changes');
+					logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): saveAndCommit → ${saveAndCommit}`);
 					const commit = l10n.t('Commit Changes');
 					const pick = await window.showWarningMessage(message, { modal: true }, saveAndCommit, commit);
 
@@ -2405,11 +2737,13 @@ export class CommandCenter {
 						// index group we have to add them back in order for the saved changes to be committed
 						documents = documents
 							.filter(d => repository.indexGroup.resourceStates.some(s => pathEquals(s.resourceUri.fsPath, d.uri.fsPath)));
+							const startTime: number = Date.now();
 						await repository.add(documents.map(d => d.uri));
 
 						noStagedChanges = repository.indexGroup.resourceStates.length === 0;
 						noUnstagedChanges = repository.workingTreeGroup.resourceStates.length === 0;
 					} else if (pick !== commit) {
+						logger.debug(`>>> Entering commit(repository=${repository},postCommitCommand=${postCommitCommand})`);
 						return; // do not commit on cancel
 					}
 				}
@@ -2418,6 +2752,7 @@ export class CommandCenter {
 			// no changes, and the user has not configured to commit all in this case
 			if (!noUnstagedChanges && noStagedChanges && !enableSmartCommit && !opts.all && !opts.amend) {
 				const suggestSmartCommit = config.get<boolean>('suggestSmartCommit') === true;
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): suggestSmartCommit → ${suggestSmartCommit}`);
 
 				if (!suggestSmartCommit) {
 					return;
@@ -2427,7 +2762,9 @@ export class CommandCenter {
 				const message = l10n.t('There are no staged changes to commit.\n\nWould you like to stage all your changes and commit them directly?');
 				const yes = l10n.t('Yes');
 				const always = l10n.t('Always');
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): always → ${always}`);
 				const never = l10n.t('Never');
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): never → ${never}`);
 				const pick = await window.showWarningMessage(message, { modal: true }, yes, always, never);
 
 				if (pick === always) {
@@ -2456,13 +2793,16 @@ export class CommandCenter {
 
 		if (config.get<boolean>('alwaysSignOff')) {
 			opts.signoff = true;
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): opts.signoff → ${opts.signoff}`);
 		}
 
 		if (config.get<boolean>('useEditorAsCommitInput')) {
 			opts.useEditor = true;
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): opts.useEditor → ${opts.useEditor}`);
 
 			if (config.get<boolean>('verboseCommit')) {
 				opts.verbose = true;
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): opts.verbose → ${opts.verbose}`);
 			}
 		}
 
@@ -2485,14 +2825,18 @@ export class CommandCenter {
 			// rebase not in progress
 			&& repository.rebaseCommit === undefined
 		) {
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): smartCommitChanges → ${smartCommitChanges}`);
 			const commitAnyway = l10n.t('Create Empty Commit');
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): commitAnyway → ${commitAnyway}`);
 			const answer = await window.showInformationMessage(l10n.t('There are no changes to commit.'), commitAnyway);
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): answer → ${answer}`);
 
 			if (answer !== commitAnyway) {
 				return;
 			}
 
 			opts.empty = true;
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): opts.empty → ${opts.empty}`);
 		}
 
 		if (opts.noVerify) {
@@ -2504,8 +2848,11 @@ export class CommandCenter {
 			if (config.get<boolean>('confirmNoVerifyCommit')) {
 				const message = l10n.t('You are about to commit your changes without verification, this skips pre-commit hooks and can be undesirable.\n\nAre you sure to continue?');
 				const yes = l10n.t('OK');
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): yes → ${yes}`);
 				const neverAgain = l10n.t('OK, Don\'t Ask Again');
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): neverAgain → ${neverAgain}`);
 				const pick = await window.showWarningMessage(message, { modal: true }, yes, neverAgain);
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): pick → ${pick}`);
 
 				if (pick === neverAgain) {
 					config.update('confirmNoVerifyCommit', false, true);
@@ -2523,6 +2870,7 @@ export class CommandCenter {
 
 		if (opts.all && smartCommitChanges === 'tracked') {
 			opts.all = 'tracked';
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): opts.all → ${opts.all}`);
 		}
 
 		if (opts.all && config.get<'mixed' | 'separate' | 'hidden'>('untrackedChanges') !== 'mixed') {
@@ -2531,19 +2879,23 @@ export class CommandCenter {
 
 		// Diagnostics commit hook
 		const diagnosticsResult = await evaluateDiagnosticsCommitHook(repository, opts, this.logger);
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): diagnosticsResult → ${diagnosticsResult}`);
 		if (!diagnosticsResult) {
 			return;
 		}
 
 		// Branch protection commit hook
 		const branchProtectionPrompt = config.get<'alwaysCommit' | 'alwaysCommitToNewBranch' | 'alwaysPrompt'>('branchProtectionPrompt')!;
+		logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): branchProtectionPrompt → ${branchProtectionPrompt}`);
 		if (repository.isBranchProtected() && (branchProtectionPrompt === 'alwaysPrompt' || branchProtectionPrompt === 'alwaysCommitToNewBranch')) {
 			const commitToNewBranch = l10n.t('Commit to a New Branch');
+			logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): commitToNewBranch → ${commitToNewBranch}`);
 
 			let pick: string | undefined = commitToNewBranch;
 
 			if (branchProtectionPrompt === 'alwaysPrompt') {
 				const message = l10n.t('You are trying to commit to a protected branch. How would you like to proceed?');
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): message → ${message}`);
 				const commit = l10n.t('Commit Anyway');
 
 				pick = await window.showWarningMessage(message, { modal: true }, commitToNewBranch, commit);
@@ -2553,6 +2905,7 @@ export class CommandCenter {
 				return;
 			} else if (pick === commitToNewBranch) {
 				const branchName = await this.promptForBranchName(repository);
+				logger.debug(`smartCommit(repository=${repository},getCommitMessage=${getCommitMessage},opts=${opts}): branchName → ${branchName}`);
 
 				if (!branchName) {
 					return;
@@ -2563,15 +2916,21 @@ export class CommandCenter {
 		}
 
 		await repository.commit(message, opts);
+		logger.debug('>>> Entering getCommitMessage()');
+		logger.debug('<<< Exiting getCommitMessage()');
 	}
 
 	private async commitWithAnyInput(repository: Repository, opts: CommitOptions): Promise<void> {
 		const message = repository.inputBox.value;
 		const root = Uri.file(repository.root);
+		logger.warn(`commitWithAnyInput(repository=${repository},opts=${opts}): root → ${root}`);
 		const config = workspace.getConfiguration('git', root);
+		logger.debug(`commitWithAnyInput(repository=${repository},opts=${opts}): config → ${config}`);
 
 		const getCommitMessage = async () => {
+			logger.debug(`>>> Entering commitWithAnyInput(repository=${repository},opts=${opts})`);
 			let _message: string | undefined = message;
+			logger.debug('>>> Entering getCommitMessage()');
 
 			if (!_message && !config.get<boolean>('useEditorAsCommitInput')) {
 				const value: string | undefined = undefined;
@@ -2597,6 +2956,7 @@ export class CommandCenter {
 				});
 			}
 
+			logger.debug('<<< Exiting getCommitMessage()');
 			return _message;
 		};
 
@@ -2605,56 +2965,76 @@ export class CommandCenter {
 
 	@command('git.commit', { repository: true })
 	async commit(repository: Repository, postCommitCommand?: string | null): Promise<void> {
+		logger.debug(`>>> Entering commit(repository=${repository},postCommitCommand=${postCommitCommand})`);
 		await this.commitWithAnyInput(repository, { postCommitCommand });
+		logger.debug(`<<< Exiting commit(repository=${repository},postCommitCommand=${postCommitCommand})`);
 	}
 
 	@command('git.commitAmend', { repository: true })
 	async commitAmend(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAmend(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { amend: true });
+		logger.debug(`<<< Exiting commitAmend(repository=${repository})`);
 	}
 
 	@command('git.commitSigned', { repository: true })
 	async commitSigned(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitSigned(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { signoff: true });
+		logger.debug(`<<< Exiting commitSigned(repository=${repository})`);
 	}
 
 	@command('git.commitStaged', { repository: true })
 	async commitStaged(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitStaged(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: false });
+		logger.debug(`<<< Exiting commitStaged(repository=${repository})`);
 	}
 
 	@command('git.commitStagedSigned', { repository: true })
 	async commitStagedSigned(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitStagedSigned(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: false, signoff: true });
+		logger.debug(`<<< Exiting commitStagedSigned(repository=${repository})`);
 	}
 
 	@command('git.commitStagedAmend', { repository: true })
 	async commitStagedAmend(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitStagedAmend(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: false, amend: true });
+		logger.debug(`<<< Exiting commitStagedAmend(repository=${repository})`);
 	}
 
 	@command('git.commitAll', { repository: true })
 	async commitAll(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAll(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: true });
+		logger.debug(`<<< Exiting commitAll(repository=${repository})`);
 	}
 
 	@command('git.commitAllSigned', { repository: true })
 	async commitAllSigned(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAllSigned(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: true, signoff: true });
+		logger.debug(`<<< Exiting commitAllSigned(repository=${repository})`);
 	}
 
 	@command('git.commitAllAmend', { repository: true })
 	async commitAllAmend(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAllAmend(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: true, amend: true });
+		logger.debug(`<<< Exiting commitAllAmend(repository=${repository})`);
 	}
 
 	@command('git.commitMessageAccept')
 	async commitMessageAccept(arg?: Uri): Promise<void> {
+		logger.debug(`>>> Entering commitMessageAccept(arg=${arg})`);
 		if (!arg && !window.activeTextEditor) { return; }
 		arg ??= window.activeTextEditor!.document.uri;
 
 		// Close the tab
 		this._closeEditorTab(arg);
+		logger.debug(`<<< Exiting commitMessageAccept(arg=${arg})`);
 	}
 
 	@command('git.commitMessageDiscard')
@@ -2671,6 +3051,7 @@ export class CommandCenter {
 		const commitMsgEditor = editors[0];
 		const commitMsgDocument = commitMsgEditor.document;
 
+		logger.debug(`>>> Entering commitMessageDiscard(arg=${arg})`);
 		const editResult = await commitMsgEditor.edit(builder => {
 			const firstLine = commitMsgDocument.lineAt(0);
 			const lastLine = commitMsgDocument.lineAt(commitMsgDocument.lineCount - 1);
@@ -2682,33 +3063,47 @@ export class CommandCenter {
 
 		// Save the document
 		const saveResult = await commitMsgDocument.save();
+		logger.debug(`commitMessageDiscard(arg=${arg}): saveResult → ${saveResult}`);
 		if (!saveResult) { return; }
 
 		// Close the tab
 		this._closeEditorTab(arg);
+		logger.debug(`<<< Exiting commitMessageDiscard(arg=${arg})`);
 	}
 
 	private _closeEditorTab(uri: Uri): void {
+		logger.debug(`>>> Entering _closeEditorTab(uri=${uri})`);
 		const tabToClose = window.tabGroups.all.map(g => g.tabs).flat()
 			.filter(t => t.input instanceof TabInputText && t.input.uri.toString() === uri.toString());
 
+		logger.debug(`_closeEditorTab(uri=${uri}): tabToClose → ${tabToClose}`);
 		window.tabGroups.close(tabToClose);
+		logger.debug(`<<< Exiting _closeEditorTab(uri=${uri})`);
 	}
 
 	private async _commitEmpty(repository: Repository, noVerify?: boolean): Promise<void> {
 		const root = Uri.file(repository.root);
+		logger.warn(`_commitEmpty(repository=${repository},noVerify=${noVerify}): root → ${root}`);
 		const config = workspace.getConfiguration('git', root);
+		logger.debug(`_commitEmpty(repository=${repository},noVerify=${noVerify}): config → ${config}`);
 		const shouldPrompt = config.get<boolean>('confirmEmptyCommits') === true;
+		logger.debug(`_commitEmpty(repository=${repository},noVerify=${noVerify}): shouldPrompt → ${shouldPrompt}`);
 
 		if (shouldPrompt) {
+			logger.debug(`>>> Entering _commitEmpty(repository=${repository},noVerify=${noVerify})`);
 			const message = l10n.t('Are you sure you want to create an empty commit?');
 			const yes = l10n.t('Yes');
+			logger.debug(`_commitEmpty(repository=${repository},noVerify=${noVerify}): message → ${message}`);
+			logger.debug(`_commitEmpty(repository=${repository},noVerify=${noVerify}): yes → ${yes}`);
 			const neverAgain = l10n.t('Yes, Don\'t Show Again');
 			const pick = await window.showWarningMessage(message, { modal: true }, yes, neverAgain);
+			logger.debug(`_commitEmpty(repository=${repository},noVerify=${noVerify}): neverAgain → ${neverAgain}`);
+			logger.debug(`_commitEmpty(repository=${repository},noVerify=${noVerify}): pick → ${pick}`);
 
 			if (pick === neverAgain) {
 				await config.update('confirmEmptyCommits', false, true);
 			} else if (pick !== yes) {
+			logger.debug(`<<< Exiting _commitEmpty(repository=${repository},noVerify=${noVerify})`);
 				return;
 			}
 		}
@@ -2718,61 +3113,84 @@ export class CommandCenter {
 
 	@command('git.commitEmpty', { repository: true })
 	async commitEmpty(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitEmpty(repository=${repository})`);
 		await this._commitEmpty(repository);
+		logger.debug(`<<< Exiting commitEmpty(repository=${repository})`);
 	}
 
 	@command('git.commitNoVerify', { repository: true })
 	async commitNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { noVerify: true });
+		logger.debug(`<<< Exiting commitNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitStagedNoVerify', { repository: true })
 	async commitStagedNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitStagedNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: false, noVerify: true });
+		logger.debug(`<<< Exiting commitStagedNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitStagedSignedNoVerify', { repository: true })
 	async commitStagedSignedNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitStagedSignedNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: false, signoff: true, noVerify: true });
+		logger.debug(`<<< Exiting commitStagedSignedNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitAmendNoVerify', { repository: true })
 	async commitAmendNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAmendNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { amend: true, noVerify: true });
+		logger.debug(`<<< Exiting commitAmendNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitSignedNoVerify', { repository: true })
 	async commitSignedNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitSignedNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { signoff: true, noVerify: true });
+		logger.debug(`<<< Exiting commitSignedNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitStagedAmendNoVerify', { repository: true })
 	async commitStagedAmendNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitStagedAmendNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: false, amend: true, noVerify: true });
+		logger.debug(`<<< Exiting commitStagedAmendNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitAllNoVerify', { repository: true })
 	async commitAllNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAllNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: true, noVerify: true });
+		logger.debug(`<<< Exiting commitAllNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitAllSignedNoVerify', { repository: true })
 	async commitAllSignedNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAllSignedNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: true, signoff: true, noVerify: true });
+		logger.debug(`<<< Exiting commitAllSignedNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitAllAmendNoVerify', { repository: true })
 	async commitAllAmendNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitAllAmendNoVerify(repository=${repository})`);
 		await this.commitWithAnyInput(repository, { all: true, amend: true, noVerify: true });
+		logger.debug(`<<< Exiting commitAllAmendNoVerify(repository=${repository})`);
 	}
 
 	@command('git.commitEmptyNoVerify', { repository: true })
 	async commitEmptyNoVerify(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering commitEmptyNoVerify(repository=${repository})`);
 		await this._commitEmpty(repository, true);
+		logger.debug(`<<< Exiting commitEmptyNoVerify(repository=${repository})`);
 	}
 
 	@command('git.restoreCommitTemplate', { repository: true })
 	async restoreCommitTemplate(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering restoreCommitTemplate(repository=${repository})`);
 		repository.inputBox.value = await repository.getCommitTemplate();
 	}
 
@@ -2781,14 +3199,18 @@ export class CommandCenter {
 		const HEAD = repository.HEAD;
 
 		if (!HEAD || !HEAD.commit) {
+			logger.debug(`>>> Entering undoCommit(repository=${repository})`);
 			window.showWarningMessage(l10n.t('Can\'t undo because HEAD doesn\'t point to any commit.'));
+			logger.debug(`<<< Exiting undoCommit(repository=${repository})`);
 			return;
 		}
 
 		const commit = await repository.getCommit('HEAD');
+		logger.info(`undoCommit(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 
 		if (commit.parents.length > 1) {
 			const yes = l10n.t('Undo merge commit');
+			logger.debug(`undoCommit(repository=${repository}): yes → ${yes}`);
 			const result = await window.showWarningMessage(l10n.t('The last commit was a merge commit. Are you sure you want to undo it?'), { modal: true }, yes);
 
 			if (result !== yes) {
@@ -2800,6 +3222,7 @@ export class CommandCenter {
 			await repository.reset('HEAD~');
 		} else {
 			await repository.deleteRef('HEAD');
+			logger.info(`undoCommit(repository)=${repository}: delete operation took ${Date.now() - startTime} ms`);
 			await this.unstageAll(repository);
 		}
 
@@ -2808,24 +3231,32 @@ export class CommandCenter {
 
 	@command('git.checkout', { repository: true })
 	async checkout(repository: Repository, treeish?: string): Promise<boolean> {
+		logger.debug(`>>> Entering checkout(repository=${repository},treeish=${treeish})`);
+		logger.debug(`<<< Exiting checkout(repository=${repository},treeish=${treeish})`);
 		return this._checkout(repository, { treeish });
 	}
 
 	@command('git.graph.checkout', { repository: true })
 	async checkout2(repository: Repository, historyItem?: SourceControlHistoryItem, historyItemRefId?: string): Promise<void> {
 		const historyItemRef = historyItem?.references?.find(r => r.id === historyItemRefId);
+		logger.debug(`checkout2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): historyItemRef → ${historyItemRef}`);
 		if (!historyItemRef) {
+			logger.debug(`>>> Entering checkout2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId})`);
+			logger.debug(`<<< Exiting checkout2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId})`);
 			return;
 		}
 
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`checkout2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): config → ${config}`);
 		const pullBeforeCheckout = config.get<boolean>('pullBeforeCheckout', false) === true;
+		logger.debug(`checkout2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): pullBeforeCheckout → ${pullBeforeCheckout}`);
 
 		// Branch, tag
 		if (historyItemRef.id.startsWith('refs/heads/') || historyItemRef.id.startsWith('refs/tags/')) {
 			await repository.checkout(historyItemRef.name, { pullBeforeCheckout });
 			return;
 		}
+		logger.info(`checkout2(repository,historyItem,historyItemRefId)=${repository},${historyItem},${historyItemRefId}: database operation took ${Date.now() - startTime} ms`);
 
 		// Remote branch
 		const branches = await repository.findTrackingBranches(historyItemRef.name);
@@ -2838,12 +3269,16 @@ export class CommandCenter {
 
 	@command('git.checkoutDetached', { repository: true })
 	async checkoutDetached(repository: Repository, treeish?: string): Promise<boolean> {
+		logger.debug(`>>> Entering checkoutDetached(repository=${repository},treeish=${treeish})`);
+		logger.debug(`<<< Exiting checkoutDetached(repository=${repository},treeish=${treeish})`);
 		return this._checkout(repository, { detached: true, treeish });
 	}
 
 	@command('git.graph.checkoutDetached', { repository: true })
 	async checkoutDetached2(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<boolean> {
 		if (!historyItem) {
+			logger.debug(`>>> Entering checkoutDetached2(repository=${repository},historyItem=${historyItem})`);
+		logger.debug(`<<< Exiting checkoutDetached2(repository=${repository},historyItem=${historyItem})`);
 			return false;
 		}
 		return this._checkout(repository, { detached: true, treeish: historyItem.id });
@@ -2851,12 +3286,18 @@ export class CommandCenter {
 
 	private async _checkout(repository: Repository, opts?: { detached?: boolean; treeish?: string }): Promise<boolean> {
 		if (typeof opts?.treeish === 'string') {
+			logger.debug(`>>> Entering _checkout(repository=${repository},opts=${opts})`);
 			await repository.checkout(opts?.treeish, opts);
+			logger.error(`Exception in _checkout(repository=${repository},opts=${opts}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting _checkout(repository=${repository},opts=${opts})`);
 			return true;
 		}
+		logger.info(`_checkout(repository,opts)=${repository},${opts}: database operation took ${Date.now() - startTime} ms`);
 
 		const createBranch = new CreateBranchItem();
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): createBranch → ${createBranch}`);
 		const createBranchFrom = new CreateBranchFromItem();
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): createBranchFrom → ${createBranchFrom}`);
 		const checkoutDetached = new CheckoutDetachedItem();
 		const picks: QuickPickItem[] = [];
 		const commands: QuickPickItem[] = [];
@@ -2867,20 +3308,27 @@ export class CommandCenter {
 
 		const disposables: Disposable[] = [];
 		const quickPick = window.createQuickPick();
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): quickPick → ${quickPick}`);
 		quickPick.busy = true;
 		quickPick.sortByLabel = false;
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): quickPick.busy → ${quickPick.busy}`);
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): quickPick.sortByLabel → ${quickPick.sortByLabel}`);
 		quickPick.matchOnDetail = false;
 		quickPick.placeholder = opts?.detached
 			? l10n.t('Select a branch to checkout in detached mode')
 			: l10n.t('Select a branch or tag to checkout');
 
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): quickPick.matchOnDetail → ${quickPick.matchOnDetail}`);
+		logger.debug(`_checkout(repository=${repository},opts=${opts}): quickPick.placeholder → ${quickPick.placeholder}`);
 		quickPick.show();
 		picks.push(... await createCheckoutItems(repository, opts?.detached));
 
 		const setQuickPickItems = () => {
+			logger.debug('>>> Entering setQuickPickItems()');
 			switch (true) {
 				case quickPick.value === '':
 					quickPick.items = [...commands, ...picks];
+					logger.debug(`_checkout(repository=${repository},opts=${opts}): quickPick.items → ${quickPick.items}`);
 					break;
 				case commands.length === 0:
 					quickPick.items = picks;
@@ -2892,6 +3340,7 @@ export class CommandCenter {
 					quickPick.items = [...picks, { label: '', kind: QuickPickItemKind.Separator }, ...commands];
 					break;
 			}
+			logger.debug('<<< Exiting setQuickPickItems()');
 		};
 
 		setQuickPickItems();
@@ -2944,10 +3393,13 @@ export class CommandCenter {
 
 					// Check out in a worktree (check if worktree's main repository is open in workspace and if branch is already checked out in main repository)
 					const commonPath = path.dirname(repository.dotGit.commonPath);
+					logger.debug(`_checkout(repository=${repository},opts=${opts}): commonPath → ${commonPath}`);
 					if (workspace.workspaceFolders && workspace.workspaceFolders.some(folder => pathEquals(folder.uri.fsPath, commonPath))) {
 						const mainRepository = this.model.getRepository(commonPath);
+						logger.debug(`_checkout(repository=${repository},opts=${opts}): mainRepository → ${mainRepository}`);
 						if (mainRepository && item.refName && item.refName.replace(`${item.refRemote}/`, '') === mainRepository.HEAD?.name) {
 							const message = l10n.t('Branch "{0}" is already checked out in the current window.', item.refName);
+							logger.debug(`_checkout(repository=${repository},opts=${opts}): message → ${message}`);
 							await window.showErrorMessage(message, { modal: true });
 							return false;
 						}
@@ -2960,8 +3412,11 @@ export class CommandCenter {
 
 				const stash = l10n.t('Stash & Checkout');
 				const migrate = l10n.t('Migrate Changes');
+				logger.debug(`_checkout(repository=${repository},opts=${opts}): migrate → ${migrate}`);
 				const force = l10n.t('Force Checkout');
+				logger.debug(`_checkout(repository=${repository},opts=${opts}): force → ${force}`);
 				const choice = await window.showWarningMessage(l10n.t('Your local changes would be overwritten by checkout.'), { modal: true }, stash, migrate, force);
+				logger.debug(`_checkout(repository=${repository},opts=${opts}): choice → ${choice}`);
 
 				if (choice === force) {
 					await this.cleanAll(repository);
@@ -2978,36 +3433,52 @@ export class CommandCenter {
 			}
 		}
 
+		logger.debug(`>>> Entering push(repository=${repository})`);
+		logger.debug(`<<< Exiting push(repository=${repository})`);
 		return true;
 	}
 
 	@command('git.branch', { repository: true })
 	async branch(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<void> {
+		logger.debug(`>>> Entering branch(repository=${repository},historyItem=${historyItem})`);
 		await this._branch(repository, undefined, false, historyItem?.id);
+		logger.debug(`<<< Exiting branch(repository=${repository},historyItem=${historyItem})`);
 	}
 
 	@command('git.branchFrom', { repository: true })
 	async branchFrom(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering branchFrom(repository=${repository})`);
 		await this._branch(repository, undefined, true);
+		logger.debug(`<<< Exiting branchFrom(repository=${repository})`);
 	}
 
 	private async promptForBranchName(repository: Repository, defaultName?: string, initialValue?: string): Promise<string> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): config → ${config}`);
 		const branchPrefix = config.get<string>('branchPrefix')!;
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): branchPrefix → ${branchPrefix}`);
 		const branchWhitespaceChar = config.get<string>('branchWhitespaceChar')!;
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): branchWhitespaceChar → ${branchWhitespaceChar}`);
 		const branchValidationRegex = config.get<string>('branchValidationRegex')!;
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): branchValidationRegex → ${branchValidationRegex}`);
 		const branchRandomNameEnabled = config.get<boolean>('branchRandomName.enable', false);
 		const refs = await repository.getRefs({ pattern: 'refs/heads' });
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): branchRandomNameEnabled → ${branchRandomNameEnabled}`);
 
 		if (defaultName) {
+			logger.debug(`>>> Entering promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue})`);
+			logger.debug(`<<< Exiting promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue})`);
 			return sanitizeBranchName(defaultName, branchWhitespaceChar);
 		}
 
 		const getBranchName = async (): Promise<string> => {
+			logger.debug('>>> Entering getBranchName()');
 			return await repository.generateRandomBranchName() ?? branchPrefix;
 		};
 
 		const getValueSelection = (value: string): [number, number] | undefined => {
+			logger.debug(`>>> Entering getValueSelection(value=${value})`);
+			logger.debug(`<<< Exiting getValueSelection(value=${value})`);
 			return value.startsWith(branchPrefix) ? [branchPrefix.length, value.length] : undefined;
 		};
 
@@ -3017,6 +3488,7 @@ export class CommandCenter {
 
 			// Check if branch name already exists
 			const existingBranch = refs.find(ref => ref.name === sanitizedName);
+			logger.debug(`getValidationMessage(name=${name}): existingBranch → ${existingBranch}`);
 			if (existingBranch) {
 				return l10n.t('Branch "{0}" already exists', sanitizedName);
 			}
@@ -3033,11 +3505,13 @@ export class CommandCenter {
 					};
 			}
 
+			logger.debug(`<<< Exiting getValidationMessage(name=${name})`);
 			return l10n.t('Branch name needs to match regex: {0}', branchValidationRegex);
 		};
 
 		const disposables: Disposable[] = [];
 		const inputBox = window.createInputBox();
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): inputBox → ${inputBox}`);
 
 		inputBox.placeholder = l10n.t('Branch name');
 		inputBox.prompt = l10n.t('Please provide a new branch name');
@@ -3049,11 +3523,13 @@ export class CommandCenter {
 				location: QuickInputButtonLocation.Inline
 			}
 		] : [];
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): inputBox.buttons → ${inputBox.buttons}`);
 
 		inputBox.value = initialValue ?? await getBranchName();
 		inputBox.valueSelection = getValueSelection(inputBox.value);
 		inputBox.validationMessage = getValidationMessage(inputBox.value);
 		inputBox.ignoreFocusOut = true;
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): inputBox.ignoreFocusOut → ${inputBox.ignoreFocusOut}`);
 
 		inputBox.show();
 
@@ -3069,6 +3545,7 @@ export class CommandCenter {
 			}));
 		});
 
+		logger.debug(`promptForBranchName(repository=${repository},defaultName=${defaultName},initialValue=${initialValue}): branchName → ${branchName}`);
 		dispose(disposables);
 		inputBox.dispose();
 
@@ -3079,21 +3556,27 @@ export class CommandCenter {
 		target = target ?? 'HEAD';
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`_branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`_branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target}): showRefDetails → ${showRefDetails}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength') ?? 7;
 
 		if (from) {
+			logger.debug(`>>> Entering _branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target})`);
 			const getRefPicks = async () => {
+				logger.debug('>>> Entering getRefPicks()');
 				const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
 				const refProcessors = new RefItemsProcessor(repository, [
 					new RefProcessor(RefType.Head),
 					new RefProcessor(RefType.RemoteHead),
 					new RefProcessor(RefType.Tag)
 				]);
+				const startTime: number = Date.now();
 
 				return [new HEADItem(repository, commitShortHashLength), ...refProcessors.processRefs(refs)];
 			};
 
+			logger.info(`_branch(repository,defaultName,from,target)=${repository},${defaultName},${from},${target}: find operation took ${Date.now() - startTime} ms`);
 			const placeHolder = l10n.t('Select a ref to create the branch from');
 			const choice = await window.showQuickPick(getRefPicks(), { placeHolder });
 
@@ -3102,11 +3585,16 @@ export class CommandCenter {
 			}
 
 			if (choice instanceof RefItem && choice.refName) {
+				logger.debug(`_branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target}): placeHolder → ${placeHolder}`);
+				logger.debug(`_branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target}): choice → ${choice}`);
 				target = choice.refName;
+			logger.debug(`<<< Exiting _branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target})`);
 			}
 		}
 
+		logger.debug(`_branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target}): target → ${target}`);
 		const branchName = await this.promptForBranchName(repository, defaultName);
+		logger.debug(`_branch(repository=${repository},defaultName=${defaultName},from=${from},target=${target}): branchName → ${branchName}`);
 
 		if (!branchName) {
 			return;
@@ -3141,13 +3629,18 @@ export class CommandCenter {
 
 	@command('git.deleteBranch', { repository: true })
 	async deleteBranch(repository: Repository, name: string | undefined, force?: boolean): Promise<void> {
+		logger.debug(`>>> Entering deleteBranch(repository=${repository},name=${name},force=${force})`);
 		await this._deleteBranch(repository, undefined, name, { remote: false, force });
+		logger.debug(`<<< Exiting deleteBranch(repository=${repository},name=${name},force=${force})`);
 	}
 
 	@command('git.graph.deleteBranch', { repository: true })
 	async deleteBranch2(repository: Repository, historyItem?: SourceControlHistoryItem, historyItemRefId?: string): Promise<void> {
 		const historyItemRef = historyItem?.references?.find(r => r.id === historyItemRefId);
+		logger.debug(`deleteBranch2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): historyItemRef → ${historyItemRef}`);
 		if (!historyItemRef) {
+			logger.debug(`>>> Entering deleteBranch2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId})`);
+			logger.debug(`<<< Exiting deleteBranch2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId})`);
 			return;
 		}
 
@@ -3174,7 +3667,9 @@ export class CommandCenter {
 		}
 
 		const remoteName = historyItemRef.name.substring(0, index);
+		logger.debug(`deleteBranch2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): remoteName → ${remoteName}`);
 		const refName = historyItemRef.name.substring(index + 1);
+		logger.debug(`deleteBranch2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): refName → ${refName}`);
 
 		await this._deleteBranch(repository, remoteName, refName, { remote: true });
 	}
@@ -3182,6 +3677,8 @@ export class CommandCenter {
 	@command('git.graph.compareWithRemote', { repository: true })
 	async compareWithRemote(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<void> {
 		if (!historyItem || !repository.historyProvider.currentHistoryItemRemoteRef) {
+			logger.debug(`>>> Entering compareWithRemote(repository=${repository},historyItem=${historyItem})`);
+			logger.debug(`<<< Exiting compareWithRemote(repository=${repository},historyItem=${historyItem})`);
 			return;
 		}
 
@@ -3200,6 +3697,8 @@ export class CommandCenter {
 	@command('git.graph.compareWithMergeBase', { repository: true })
 	async compareWithMergeBase(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<void> {
 		if (!historyItem || !repository.historyProvider.currentHistoryItemBaseRef) {
+			logger.debug(`>>> Entering compareWithMergeBase(repository=${repository},historyItem=${historyItem})`);
+			logger.debug(`<<< Exiting compareWithMergeBase(repository=${repository},historyItem=${historyItem})`);
 			return;
 		}
 
@@ -3218,11 +3717,14 @@ export class CommandCenter {
 	@command('git.graph.compareRef', { repository: true })
 	async compareRef(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<void> {
 		if (!repository || !historyItem) {
+			logger.debug(`>>> Entering compareRef(repository=${repository},historyItem=${historyItem})`);
 			return;
 		}
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`compareRef(repository=${repository},historyItem=${historyItem}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`compareRef(repository=${repository},historyItem=${historyItem}): showRefDetails → ${showRefDetails}`);
 
 		const getRefPicks = async () => {
 			const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
@@ -3232,12 +3734,15 @@ export class CommandCenter {
 				new RefProcessor(RefType.Tag, BranchItem)
 			];
 
+			logger.info(`compareRef(repository,historyItem)=${repository},${historyItem}: find operation took ${Date.now() - startTime} ms`);
 			const itemsProcessor = new RefItemsProcessor(repository, processors);
 			return itemsProcessor.processRefs(refs);
 		};
 
 		const placeHolder = l10n.t('Select a reference to compare with');
 		const sourceRef = await this.pickRef(getRefPicks(), placeHolder);
+		logger.debug(`compareRef(repository=${repository},historyItem=${historyItem}): placeHolder → ${placeHolder}`);
+		logger.debug(`compareRef(repository=${repository},historyItem=${historyItem}): sourceRef → ${sourceRef}`);
 
 		if (!(sourceRef instanceof BranchItem) || !sourceRef.ref.commit) {
 			return;
@@ -3257,11 +3762,15 @@ export class CommandCenter {
 
 	private async _openChangesBetweenRefs(repository: Repository, ref1: { id: string | undefined; displayId: string | undefined }, ref2: { id: string | undefined; displayId: string | undefined }): Promise<void> {
 		if (!repository || !ref1.id || !ref2.id) {
+			logger.debug(`>>> Entering _openChangesBetweenRefs(repository=${repository},ref1=${ref1},ref2=${ref2})`);
+			logger.error(`Exception in _openChangesBetweenRefs(repository=${repository},ref1=${ref1},ref2=${ref2}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting _openChangesBetweenRefs(repository=${repository},ref1=${ref1},ref2=${ref2})`);
 			return;
 		}
 
 		try {
 			const changes = await repository.diffBetweenWithStats(ref1.id, ref2.id);
+			logger.debug(`_openChangesBetweenRefs(repository=${repository},ref1=${ref1},ref2=${ref2}): changes → ${changes}`);
 
 			if (changes.length === 0) {
 				window.showInformationMessage(l10n.t('There are no changes between "{0}" and "{1}".', ref1.displayId ?? ref1.id, ref2.displayId ?? ref2.id));
@@ -3269,6 +3778,7 @@ export class CommandCenter {
 			}
 
 			const multiDiffSourceUri = Uri.from({ scheme: 'git-ref-compare', path: `${repository.root}/${ref1.id}..${ref2.id}` });
+			logger.debug(`_openChangesBetweenRefs(repository=${repository},ref1=${ref1},ref2=${ref2}): multiDiffSourceUri → ${multiDiffSourceUri}`);
 			const resources = changes.map(change => toMultiFileDiffEditorUris(change, ref1.id!, ref2.id!));
 
 			await commands.executeCommand('_workbench.openMultiDiffEditor', {
@@ -3283,25 +3793,34 @@ export class CommandCenter {
 
 	@command('git.deleteRemoteBranch', { repository: true })
 	async deleteRemoteBranch(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering deleteRemoteBranch(repository=${repository})`);
 		await this._deleteBranch(repository, undefined, undefined, { remote: true });
+		logger.debug(`<<< Exiting deleteRemoteBranch(repository=${repository})`);
 	}
 
 	private async _deleteBranch(repository: Repository, remote: string | undefined, name: string | undefined, options: { remote: boolean; force?: boolean }): Promise<void> {
 		let run: (force?: boolean) => Promise<void>;
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): showRefDetails → ${showRefDetails}`);
 
 		if (!options.remote && typeof name === 'string') {
+			logger.debug(`>>> Entering _deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options})`);
 			// Local branch
+			logger.error(`Exception in _deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting _deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options})`);
 			run = force => repository.deleteBranch(name!, force);
 		} else if (options.remote && typeof remote === 'string' && typeof name === 'string') {
 			// Remote branch
 			run = force => repository.deleteRemoteRef(remote, name!, { force });
 		} else {
 			const getBranchPicks = async () => {
+				logger.debug('>>> Entering getBranchPicks()');
 				const pattern = options.remote ? 'refs/remotes' : 'refs/heads';
 				const refs = await repository.getRefs({ pattern, includeCommitDetails: showRefDetails });
+				logger.debug(`getBranchPicks(): pattern → ${pattern}`);
 				const processors = options.remote
 					? [new RefProcessor(RefType.RemoteHead, BranchDeleteItem)]
 					: [new RefProcessor(RefType.Head, BranchDeleteItem)];
@@ -3310,7 +3829,9 @@ export class CommandCenter {
 					skipCurrentBranch: true,
 					skipCurrentBranchRemote: true
 				});
+				logger.info(`_deleteBranch(repository,remote,name,options)=${repository},${remote},${name},${options}: find operation took ${Date.now() - startTime} ms`);
 
+				logger.debug('<<< Exiting getBranchPicks()');
 				return itemsProcessor.processRefs(refs);
 			};
 
@@ -3321,10 +3842,12 @@ export class CommandCenter {
 			const choice = await this.pickRef(getBranchPicks(), placeHolder);
 
 			if (!(choice instanceof BranchDeleteItem) || !choice.refName) {
+				logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): choice → ${choice}`);
 				return;
 			}
 			name = choice.refName;
 			run = force => choice.run(repository, force);
+			logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): name → ${name}`);
 		}
 
 		try {
@@ -3335,8 +3858,11 @@ export class CommandCenter {
 			}
 
 			const message = l10n.t('The branch "{0}" is not fully merged. Delete anyway?', name);
+			logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): message → ${message}`);
 			const yes = l10n.t('Delete Branch');
+			logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): yes → ${yes}`);
 			const pick = await window.showWarningMessage(message, { modal: true }, yes);
+			logger.debug(`_deleteBranch(repository=${repository},remote=${remote},name=${name},options=${options}): pick → ${pick}`);
 
 			if (pick === yes) {
 				await run(true);
@@ -3348,8 +3874,12 @@ export class CommandCenter {
 	async renameBranch(repository: Repository): Promise<void> {
 		const currentBranchName = repository.HEAD && repository.HEAD.name;
 		const branchName = await this.promptForBranchName(repository, undefined, currentBranchName);
+		logger.debug(`renameBranch(repository=${repository}): branchName → ${branchName}`);
 
 		if (!branchName) {
+			logger.debug(`>>> Entering renameBranch(repository=${repository})`);
+			logger.error(`Exception in renameBranch(repository=${repository}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting renameBranch(repository=${repository})`);
 			return;
 		}
 
@@ -3358,6 +3888,7 @@ export class CommandCenter {
 		} catch (err) {
 			switch (err.gitErrorCode) {
 				case GitErrorCodes.InvalidBranchName:
+					logger.info(`renameBranch(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 					window.showErrorMessage(l10n.t('Invalid branch name'));
 					return;
 				case GitErrorCodes.BranchAlreadyExists:
@@ -3372,9 +3903,12 @@ export class CommandCenter {
 	@command('git.merge', { repository: true })
 	async merge(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`merge(repository=${repository}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`merge(repository=${repository}): showRefDetails → ${showRefDetails}`);
 
 		const getQuickPickItems = async (): Promise<QuickPickItem[]> => {
+			logger.debug(`>>> Entering merge(repository=${repository})`);
 			const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
 			const itemsProcessor = new RefItemsProcessor(repository, [
 				new RefProcessor(RefType.Head, MergeItem),
@@ -3384,30 +3918,38 @@ export class CommandCenter {
 				skipCurrentBranch: true,
 				skipCurrentBranchRemote: true
 			});
+			logger.debug('>>> Entering getQuickPickItems()');
 
+			logger.debug('<<< Exiting getQuickPickItems()');
 			return itemsProcessor.processRefs(refs);
 		};
 
 		const placeHolder = l10n.t('Select a branch or tag to merge from');
+		logger.info(`merge(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 		const choice = await this.pickRef(getQuickPickItems(), placeHolder);
 
 		if (choice instanceof MergeItem) {
 			await choice.run(repository);
 		}
+		logger.debug(`merge(repository=${repository}): placeHolder → ${placeHolder}`);
 	}
 
 	@command('git.mergeAbort', { repository: true })
 	async abortMerge(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering abortMerge(repository=${repository})`);
 		await repository.mergeAbort();
 	}
 
 	@command('git.rebase', { repository: true })
 	async rebase(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`rebase(repository=${repository}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`rebase(repository=${repository}): showRefDetails → ${showRefDetails}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength') ?? 7;
 
 		const getQuickPickItems = async (): Promise<QuickPickItem[]> => {
+			logger.debug(`>>> Entering rebase(repository=${repository})`);
 			const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
 			const itemsProcessor = new RefItemsProcessor(repository, [
 				new RefProcessor(RefType.Head, RebaseItem),
@@ -3418,6 +3960,7 @@ export class CommandCenter {
 			});
 
 			const quickPickItems = itemsProcessor.processRefs(refs);
+			logger.info(`rebase(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 
 			if (repository.HEAD?.upstream) {
 				const upstreamRef = refs.find(ref => ref.type === RefType.RemoteHead &&
@@ -3428,11 +3971,14 @@ export class CommandCenter {
 				}
 			}
 
+			logger.debug(`<<< Exiting rebase(repository=${repository})`);
 			return quickPickItems;
 		};
 
 		const placeHolder = l10n.t('Select a branch to rebase onto');
+		logger.debug(`rebase(repository=${repository}): placeHolder → ${placeHolder}`);
 		const choice = await this.pickRef(getQuickPickItems(), placeHolder);
+		logger.debug(`rebase(repository=${repository}): choice → ${choice}`);
 
 		if (choice instanceof RebaseItem) {
 			await choice.run(repository);
@@ -3441,27 +3987,35 @@ export class CommandCenter {
 
 	@command('git.createTag', { repository: true })
 	async createTag(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<void> {
+		logger.debug(`>>> Entering createTag(repository=${repository},historyItem=${historyItem})`);
 		await this._createTag(repository, historyItem?.id);
+		logger.debug(`<<< Exiting createTag(repository=${repository},historyItem=${historyItem})`);
 	}
 
 	@command('git.deleteTag', { repository: true })
 	async deleteTag(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`deleteTag(repository=${repository}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`deleteTag(repository=${repository}): showRefDetails → ${showRefDetails}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength') ?? 7;
 
 		const tagPicks = async (): Promise<TagDeleteItem[] | QuickPickItem[]> => {
+			logger.debug(`>>> Entering deleteTag(repository=${repository})`);
 			const remoteTags = await repository.getRefs({ pattern: 'refs/tags', includeCommitDetails: showRefDetails });
+			logger.debug('>>> Entering tagPicks()');
 			return remoteTags.length === 0
 				? [{ label: l10n.t('$(info) This repository has no tags.') }]
 				: remoteTags.map(ref => new TagDeleteItem(ref, commitShortHashLength));
 		};
 
 		const placeHolder = l10n.t('Select a tag to delete');
+		logger.info(`deleteTag(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 		const choice = await this.pickRef<TagDeleteItem | QuickPickItem>(tagPicks(), placeHolder);
 
 		if (choice instanceof TagDeleteItem) {
 			await choice.run(repository);
+			logger.debug(`deleteTag(repository=${repository}): placeHolder → ${placeHolder}`);
 		}
 	}
 
@@ -3470,18 +4024,24 @@ export class CommandCenter {
 		let worktreeRepository: Repository | undefined;
 
 		const worktrees = await repository.getWorktrees();
+		logger.debug(`migrateWorktreeChanges(repository=${repository}): worktrees → ${worktrees}`);
 		if (worktrees.length === 1) {
 			worktreeRepository = this.model.getRepository(worktrees[0].path);
 		} else {
 			const worktreePicks = async (): Promise<WorktreeItem[] | QuickPickItem[]> => {
+				logger.debug('>>> Entering worktreePicks()');
+				logger.debug('<<< Exiting worktreePicks()');
 				return worktrees.length === 0
 					? [{ label: l10n.t('$(info) This repository has no worktrees.') }]
 					: worktrees.map(worktree => new WorktreeItem(worktree));
 			};
 
 			const placeHolder = l10n.t('Select a worktree to migrate changes from');
+			logger.info(`migrateWorktreeChanges(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 			const choice = await this.pickRef<WorktreeItem | QuickPickItem>(worktreePicks(), placeHolder);
 
+			logger.debug(`migrateWorktreeChanges(repository=${repository}): placeHolder → ${placeHolder}`);
+			logger.debug(`migrateWorktreeChanges(repository=${repository}): choice → ${choice}`);
 			if (!choice || !(choice instanceof WorktreeItem)) {
 				return;
 			}
@@ -3496,12 +4056,15 @@ export class CommandCenter {
 		await repository.migrateChanges(worktreeRepository.root, {
 			confirmation: true, deleteFromSource: true, untracked: true
 		});
+		logger.debug(`<<< Exiting migrateWorktreeChanges(repository=${repository})`);
 	}
 
 	@command('git.openWorktreeMergeEditor')
 	async openWorktreeMergeEditor(uri: Uri): Promise<void> {
+		logger.debug(`>>> Entering openWorktreeMergeEditor(uri=${uri})`);
 		type InputData = { uri: Uri; title: string };
 		const mergeUris = toMergeUris(uri);
+		logger.debug(`openWorktreeMergeEditor(uri=${uri}): mergeUris → ${mergeUris}`);
 
 		const current: InputData = { uri: mergeUris.ours, title: l10n.t('Workspace') };
 		const incoming: InputData = { uri: mergeUris.theirs, title: l10n.t('Worktree') };
@@ -3512,11 +4075,14 @@ export class CommandCenter {
 			input2: incoming,
 			output: uri
 		});
+		logger.debug(`<<< Exiting openWorktreeMergeEditor(uri=${uri})`);
 	}
 
 	@command('git.createWorktree', { repository: true, repositoryFilter: ['repository', 'submodule'] })
 	async createWorktree(repository?: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering createWorktree(repository=${repository})`);
+			logger.debug(`<<< Exiting createWorktree(repository=${repository})`);
 			return;
 		}
 
@@ -3525,11 +4091,17 @@ export class CommandCenter {
 
 	async _createWorktree(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`_createWorktree(repository=${repository}): config → ${config}`);
 		const branchPrefix = config.get<string>('branchPrefix')!;
+		logger.debug(`_createWorktree(repository=${repository}): branchPrefix → ${branchPrefix}`);
 
 		// Get commitish and branch for the new worktree
 		const worktreeDetails = await this.getWorktreeCommitishAndBranch(repository);
+		logger.debug(`_createWorktree(repository=${repository}): worktreeDetails → ${worktreeDetails}`);
 		if (!worktreeDetails) {
+			logger.debug(`>>> Entering _createWorktree(repository=${repository})`);
+			logger.error(`Exception in _createWorktree(repository=${repository}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting _createWorktree(repository=${repository})`);
 			return;
 		}
 
@@ -3541,6 +4113,8 @@ export class CommandCenter {
 		// Get path for the new worktree
 		const worktreePath = await this.getWorktreePath(repository, worktreeName);
 		if (!worktreePath) {
+			logger.debug(`_createWorktree(repository=${repository}): worktreeName → ${worktreeName}`);
+			logger.debug(`_createWorktree(repository=${repository}): worktreePath → ${worktreePath}`);
 			return;
 		}
 
@@ -3559,10 +4133,13 @@ export class CommandCenter {
 
 	private async getWorktreeCommitishAndBranch(repository: Repository): Promise<{ commitish: string; branch: string | undefined } | undefined> {
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): showRefDetails → ${showRefDetails}`);
 
 		const createBranch = new CreateBranchItem();
 		const getBranchPicks = async () => {
+			logger.debug(`>>> Entering getWorktreeCommitishAndBranch(repository=${repository})`);
 			const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
 			const itemsProcessor = new RefItemsProcessor(repository, [
 				new RefProcessor(RefType.Head),
@@ -3570,17 +4147,21 @@ export class CommandCenter {
 				new RefProcessor(RefType.Tag)
 			]);
 			const branchItems = itemsProcessor.processRefs(refs);
+			logger.debug(`<<< Exiting getWorktreeCommitishAndBranch(repository=${repository})`);
 			return [createBranch, { label: '', kind: QuickPickItemKind.Separator }, ...branchItems];
 		};
 
+		logger.info(`getWorktreeCommitishAndBranch(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 		const placeHolder = l10n.t('Select a branch or tag to create the new worktree from');
 		const choice = await this.pickRef(getBranchPicks(), placeHolder);
 
 		if (!choice) {
+			logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): placeHolder → ${placeHolder}`);
 			return undefined;
 		}
 
 		if (choice === createBranch) {
+			logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): choice → ${choice}`);
 			// Create new branch
 			const branch = await this.promptForBranchName(repository);
 			if (!branch) {
@@ -3597,7 +4178,9 @@ export class CommandCenter {
 			if (choice.refName === repository.HEAD?.name) {
 				const message = l10n.t('Branch "{0}" is already checked out in the current repository.', choice.refName);
 				const createBranch = l10n.t('Create New Branch');
+				logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): createBranch → ${createBranch}`);
 				const pick = await window.showWarningMessage(message, { modal: true }, createBranch);
+				logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): pick → ${pick}`);
 
 				if (pick === createBranch) {
 					const branch = await this.promptForBranchName(repository);
@@ -3612,9 +4195,11 @@ export class CommandCenter {
 			} else {
 				// Check whether the selected branch is checked out in an existing worktree
 				const worktree = repository.worktrees.find(worktree => worktree.ref === choice.refId);
+				logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): worktree → ${worktree}`);
 				if (worktree) {
 					const message = l10n.t('Branch "{0}" is already checked out in the worktree at "{1}".', choice.refName, worktree.path);
 					await this.handleWorktreeConflict(worktree.path, message);
+					logger.debug(`getWorktreeCommitishAndBranch(repository=${repository}): message → ${message}`);
 					return;
 				}
 				return { commitish: choice.refName, branch: undefined };
@@ -3624,6 +4209,7 @@ export class CommandCenter {
 
 	private async getWorktreePath(repository: Repository, worktreeName: string): Promise<string | undefined> {
 		const getWorktreePath = async (): Promise<string | undefined> => {
+			logger.debug(`>>> Entering getWorktreePath(repository=${repository},worktreeName=${worktreeName})`);
 			const worktreeRoot = this.globalState.get<string>(`${Repository.WORKTREE_ROOT_STORAGE_KEY}:${repository.root}`);
 			const defaultUri = worktreeRoot ? Uri.file(worktreeRoot) : Uri.file(path.dirname(repository.root));
 
@@ -3636,9 +4222,13 @@ export class CommandCenter {
 			});
 
 			if (!uris || uris.length === 0) {
+				logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): worktreeRoot → ${worktreeRoot}`);
+			logger.debug(`getWorktreePath(): worktreeRoot → ${worktreeRoot}`);
+			logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): defaultUri → ${defaultUri}`);
 				return;
 			}
 
+			logger.debug(`<<< Exiting getWorktreePath(repository=${repository},worktreeName=${worktreeName})`);
 			return path.join(uris[0].fsPath, worktreeName);
 		};
 
@@ -3653,6 +4243,7 @@ export class CommandCenter {
 
 		const getValidationMessage = (value: string): InputBoxValidationMessage | undefined => {
 			const worktree = repository.worktrees.find(worktree => pathEquals(path.normalize(worktree.path), path.normalize(value)));
+			logger.debug(`getValidationMessage(value=${value}): worktree → ${worktree}`);
 			return worktree ? {
 				message: l10n.t('A worktree already exists at "{0}".', value),
 				severity: InputBoxValidationSeverity.Warning
@@ -3661,6 +4252,7 @@ export class CommandCenter {
 
 		// Default worktree path is based on the last worktree location or a worktree folder for the repository
 		const defaultWorktreeRoot = this.globalState.get<string>(`${Repository.WORKTREE_ROOT_STORAGE_KEY}:${repository.root}`);
+		logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): defaultWorktreeRoot → ${defaultWorktreeRoot}`);
 		const defaultWorktreePath = defaultWorktreeRoot
 			? path.join(defaultWorktreeRoot, worktreeName)
 			: repository.kind === 'worktree'
@@ -3669,14 +4261,17 @@ export class CommandCenter {
 
 		const disposables: Disposable[] = [];
 		const inputBox = window.createInputBox();
+		logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): inputBox → ${inputBox}`);
 		disposables.push(inputBox);
 
 		inputBox.placeholder = l10n.t('Worktree path');
 		inputBox.prompt = l10n.t('Please provide a worktree path');
 		inputBox.value = defaultWorktreePath;
+		logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): inputBox.value → ${inputBox.value}`);
 		inputBox.valueSelection = getValueSelection(inputBox.value);
 		inputBox.validationMessage = getValidationMessage(inputBox.value);
 		inputBox.ignoreFocusOut = true;
+		logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): inputBox.ignoreFocusOut → ${inputBox.ignoreFocusOut}`);
 		inputBox.buttons = [
 			{
 				iconPath: new ThemeIcon('folder'),
@@ -3685,6 +4280,7 @@ export class CommandCenter {
 			}
 		];
 
+		logger.debug(`getWorktreePath(repository=${repository},worktreeName=${worktreeName}): inputBox.buttons → ${inputBox.buttons}`);
 		inputBox.show();
 
 		const worktreePath = await new Promise<string | undefined>((resolve) => {
@@ -3708,6 +4304,7 @@ export class CommandCenter {
 		const match = err.stderr?.match(/fatal: '([^']+)' is already used by worktree at '([^']+)'/);
 
 		if (!match) {
+			logger.debug(`>>> Entering handleWorktreeBranchAlreadyUsed(err=${err})`);
 			return;
 		}
 
@@ -3717,7 +4314,9 @@ export class CommandCenter {
 	}
 
 	private async handleWorktreeAlreadyExists(err: GitError): Promise<void> {
+		logger.debug(`>>> Entering handleWorktreeAlreadyExists(err=${err})`);
 		const match = err.stderr?.match(/fatal: '([^']+)'/);
+		logger.debug(`handleWorktreeAlreadyExists(err=${err}): match → ${match}`);
 
 		if (!match) {
 			return;
@@ -3725,6 +4324,7 @@ export class CommandCenter {
 
 		const [, path] = match;
 		const message = l10n.t('A worktree already exists at "{0}".', path);
+		logger.debug(`<<< Exiting handleWorktreeAlreadyExists(err=${err})`);
 		await this.handleWorktreeConflict(path, message);
 	}
 
@@ -3732,14 +4332,19 @@ export class CommandCenter {
 		await this.model.openRepository(path, true, true);
 
 		const worktreeRepository = this.model.getRepository(path);
+		logger.debug(`handleWorktreeConflict(path=${path},message=${message}): worktreeRepository → ${worktreeRepository}`);
 
 		if (!worktreeRepository) {
+			logger.debug(`>>> Entering handleWorktreeConflict(path=${path},message=${message})`);
+			logger.debug(`<<< Exiting handleWorktreeConflict(path=${path},message=${message})`);
 			return;
 		}
 
 		const openWorktree = l10n.t('Open Worktree in Current Window');
+		logger.debug(`handleWorktreeConflict(path=${path},message=${message}): openWorktree → ${openWorktree}`);
 		const openWorktreeInNewWindow = l10n.t('Open Worktree in New Window');
 		const choice = await window.showWarningMessage(message, { modal: true }, openWorktree, openWorktreeInNewWindow);
+		logger.debug(`handleWorktreeConflict(path=${path},message=${message}): choice → ${choice}`);
 
 		if (choice === openWorktree) {
 			await this.openWorktreeInCurrentWindow(worktreeRepository);
@@ -3752,9 +4357,11 @@ export class CommandCenter {
 	@command('git.deleteWorktree', { repository: true, repositoryFilter: ['repository', 'submodule'] })
 	async deleteWorktreeFromPalette(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`deleteWorktreeFromPalette(repository=${repository}): config → ${config}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength') ?? 7;
 
 		const worktreePicks = async (): Promise<WorktreeDeleteItem[] | QuickPickItem[]> => {
+			logger.debug(`>>> Entering deleteWorktreeFromPalette(repository=${repository})`);
 			const worktrees = await repository.getWorktreeDetails();
 			return worktrees.length === 0
 				? [{ label: l10n.t('$(info) This repository has no worktrees.') }]
@@ -3762,61 +4369,74 @@ export class CommandCenter {
 		};
 
 		const placeHolder = l10n.t('Select a worktree to delete');
+		logger.info(`deleteWorktreeFromPalette(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 		const choice = await this.pickRef<WorktreeDeleteItem | QuickPickItem>(worktreePicks(), placeHolder);
 
 		if (choice instanceof WorktreeDeleteItem) {
 			await choice.run(repository);
+			logger.debug(`deleteWorktreeFromPalette(repository=${repository}): placeHolder → ${placeHolder}`);
 		}
 	}
 
 	@command('git.deleteWorktree2', { repository: true, repositoryFilter: ['worktree'] })
 	async deleteWorktree(repository: Repository): Promise<void> {
 		if (!repository.dotGit.commonPath) {
+			logger.debug(`>>> Entering deleteWorktree(repository=${repository})`);
 			return;
 		}
 
 		const mainRepository = this.model.getRepository(path.dirname(repository.dotGit.commonPath));
+		logger.debug(`deleteWorktree(repository=${repository}): mainRepository → ${mainRepository}`);
 		if (!mainRepository) {
 			await window.showErrorMessage(l10n.t('You cannot delete the worktree you are currently in. Please switch to the main repository first.'), { modal: true });
 			return;
 		}
 
 		await mainRepository.deleteWorktree(repository.root);
+		logger.info(`deleteWorktree(repository)=${repository}: delete operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.openWorktree', { repository: true })
 	async openWorktreeInCurrentWindow(repository: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering openWorktreeInCurrentWindow(repository=${repository})`);
 			return;
 		}
 
 		const uri = Uri.file(repository.root);
 		await commands.executeCommand('vscode.openFolder', uri, { forceReuseWindow: true });
+		logger.debug(`openWorktreeInCurrentWindow(repository=${repository}): uri → ${uri}`);
 	}
 
 	@command('git.openWorktreeInNewWindow', { repository: true })
 	async openWorktreeInNewWindow(repository: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering openWorktreeInNewWindow(repository=${repository})`);
 			return;
 		}
 
 		const uri = Uri.file(repository.root);
 		await commands.executeCommand('vscode.openFolder', uri, { forceNewWindow: true });
+		logger.debug(`openWorktreeInNewWindow(repository=${repository}): uri → ${uri}`);
 	}
 
 	@command('git.graph.deleteTag', { repository: true })
 	async deleteTag2(repository: Repository, historyItem?: SourceControlHistoryItem, historyItemRefId?: string): Promise<void> {
 		const historyItemRef = historyItem?.references?.find(r => r.id === historyItemRefId);
+		logger.debug(`deleteTag2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId}): historyItemRef → ${historyItemRef}`);
 		if (!historyItemRef) {
+			logger.debug(`>>> Entering deleteTag2(repository=${repository},historyItem=${historyItem},historyItemRefId=${historyItemRefId})`);
 			return;
 		}
 
 		await repository.deleteTag(historyItemRef.name);
+		logger.info(`deleteTag2(repository,historyItem,historyItemRefId)=${repository},${historyItem},${historyItemRefId}: delete operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.deleteRemoteTag', { repository: true })
 	async deleteRemoteTag(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`deleteRemoteTag(repository=${repository}): config → ${config}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength') ?? 7;
 
 		const remotePicks = repository.remotes
@@ -3824,15 +4444,20 @@ export class CommandCenter {
 			.map(r => new RemoteItem(repository, r));
 
 		if (remotePicks.length === 0) {
+			logger.debug(`>>> Entering deleteRemoteTag(repository=${repository})`);
 			window.showErrorMessage(l10n.t("Your repository has no remotes configured to push to."));
+			logger.debug(`<<< Exiting deleteRemoteTag(repository=${repository})`);
 			return;
 		}
 
 		let remoteName = remotePicks[0].remoteName;
+		logger.debug(`deleteRemoteTag(repository=${repository}): remoteName → ${remoteName}`);
 		if (remotePicks.length > 1) {
 			const remotePickPlaceholder = l10n.t('Select a remote to delete a tag from');
+			logger.debug(`deleteRemoteTag(repository=${repository}): remotePickPlaceholder → ${remotePickPlaceholder}`);
 			const remotePick = await window.showQuickPick(remotePicks, { placeHolder: remotePickPlaceholder });
 
+			logger.debug(`deleteRemoteTag(repository=${repository}): remotePick → ${remotePick}`);
 			if (!remotePick) {
 				return;
 			}
@@ -3841,14 +4466,20 @@ export class CommandCenter {
 		}
 
 		const remoteTagPicks = async (): Promise<RemoteTagDeleteItem[] | QuickPickItem[]> => {
+			logger.debug('>>> Entering remoteTagPicks()');
 			const remoteTagsRaw = await repository.getRemoteRefs(remoteName, { tags: true });
 
 			// Deduplicate annotated and lightweight tags
 			const remoteTagNames = new Set<string>();
+			logger.debug(`remoteTagPicks(): remoteTagsRaw → ${remoteTagsRaw}`);
+			logger.debug(`remoteTagPicks(): remoteTagNames → ${remoteTagNames}`);
 			const remoteTags: Ref[] = [];
 
+			logger.info(`deleteRemoteTag(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 			for (const tag of remoteTagsRaw) {
+				logger.info(`remoteTagPicks()=: find operation took ${Date.now() - startTime} ms`);
 				const tagName = (tag.name ?? '').replace(/\^{}$/, '');
+				logger.debug(`remoteTagPicks(): tagName → ${tagName}`);
 				if (!remoteTagNames.has(tagName)) {
 					remoteTags.push({ ...tag, name: tagName });
 					remoteTagNames.add(tagName);
@@ -3861,7 +4492,9 @@ export class CommandCenter {
 		};
 
 		const tagPickPlaceholder = l10n.t('Select a remote tag to delete');
+		logger.debug(`deleteRemoteTag(repository=${repository}): tagPickPlaceholder → ${tagPickPlaceholder}`);
 		const remoteTagPick = await window.showQuickPick<RemoteTagDeleteItem | QuickPickItem>(remoteTagPicks(), { placeHolder: tagPickPlaceholder });
+		logger.debug(`deleteRemoteTag(repository=${repository}): remoteTagPick → ${remoteTagPick}`);
 
 		if (remoteTagPick instanceof RemoteTagDeleteItem) {
 			await remoteTagPick.run(repository, remoteName);
@@ -3871,14 +4504,18 @@ export class CommandCenter {
 	@command('git.fetch', { repository: true })
 	async fetch(repository: Repository): Promise<void> {
 		if (repository.remotes.length === 0) {
+			logger.debug(`>>> Entering fetch(repository=${repository})`);
 			window.showWarningMessage(l10n.t('This repository has no remotes configured to fetch from.'));
+			logger.debug(`<<< Exiting fetch(repository=${repository})`);
 			return;
 		}
 
+		logger.info(`fetch(repository=${repository}): API call took ${Date.now() - _start} ms`);
 		if (repository.remotes.length === 1) {
 			await repository.fetchDefault();
 			return;
 		}
+		logger.info(`fetch(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 
 		const remoteItems: RemoteItem[] = repository.remotes.map(r => new RemoteItem(repository, r));
 
@@ -3893,8 +4530,10 @@ export class CommandCenter {
 		}
 
 		const quickpick = window.createQuickPick();
+		logger.debug(`fetch(repository=${repository}): quickpick → ${quickpick}`);
 		quickpick.placeholder = l10n.t('Select a remote to fetch');
 		quickpick.canSelectMany = false;
+		logger.debug(`fetch(repository=${repository}): quickpick.canSelectMany → ${quickpick.canSelectMany}`);
 		quickpick.items = [...remoteItems, { label: '', kind: QuickPickItemKind.Separator }, new FetchAllRemotesItem(repository)];
 
 		quickpick.show();
@@ -3903,6 +4542,7 @@ export class CommandCenter {
 			quickpick.onDidHide(() => resolve(undefined));
 		});
 		quickpick.hide();
+		logger.debug(`fetch(repository=${repository}): remoteItem → ${remoteItem}`);
 
 		if (!remoteItem) {
 			return;
@@ -3914,52 +4554,66 @@ export class CommandCenter {
 	@command('git.fetchPrune', { repository: true })
 	async fetchPrune(repository: Repository): Promise<void> {
 		if (repository.remotes.length === 0) {
+			logger.debug(`>>> Entering fetchPrune(repository=${repository})`);
 			window.showWarningMessage(l10n.t('This repository has no remotes configured to fetch from.'));
 			return;
 		}
 
 		await repository.fetchPrune();
+		logger.info(`fetchPrune(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 
 	@command('git.fetchAll', { repository: true })
 	async fetchAll(repository: Repository): Promise<void> {
 		if (repository.remotes.length === 0) {
+			logger.debug(`>>> Entering fetchAll(repository=${repository})`);
 			window.showWarningMessage(l10n.t('This repository has no remotes configured to fetch from.'));
 			return;
 		}
 
 		await repository.fetchAll();
+		logger.info(`fetchAll(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.fetchRef', { repository: true })
 	async fetchRef(repository: Repository, ref?: string): Promise<void> {
 		ref = ref ?? repository?.historyProvider.currentHistoryItemRemoteRef?.id;
 		if (!repository || !ref) {
+			logger.debug(`>>> Entering fetchRef(repository=${repository},ref=${ref})`); const _start = Date.now();
+			logger.info(`fetchRef(repository=${repository}, ref=${ref}): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
 		const branch = await repository.getBranch(ref);
 		await repository.fetch({ remote: branch.remote, ref: branch.name });
+		logger.info(`fetchRef(repository,ref)=${repository},${ref}: find operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.pullFrom', { repository: true })
 	async pullFrom(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git');
+		logger.debug(`pullFrom(repository=${repository}): config → ${config}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength') ?? 7;
 
 		const remotes = repository.remotes;
 
 		if (remotes.length === 0) {
+			logger.debug(`>>> Entering pullFrom(repository=${repository})`);
 			window.showWarningMessage(l10n.t('Your repository has no remotes configured to pull from.'));
+			logger.debug(`<<< Exiting pullFrom(repository=${repository})`);
 			return;
 		}
 
 		let remoteName = remotes[0].name;
+		logger.debug(`pullFrom(repository=${repository}): remoteName → ${remoteName}`);
 		if (remotes.length > 1) {
 			const remotePicks = remotes.filter(r => r.fetchUrl !== undefined).map(r => ({ label: r.name, description: r.fetchUrl! }));
+			logger.debug(`pullFrom(repository=${repository}): remotePicks → ${remotePicks}`);
 			const placeHolder = l10n.t('Pick a remote to pull the branch from');
+			logger.debug(`pullFrom(repository=${repository}): placeHolder → ${placeHolder}`);
 			const remotePick = await window.showQuickPick(remotePicks, { placeHolder });
+			logger.debug(`pullFrom(repository=${repository}): remotePick → ${remotePick}`);
 
 			if (!remotePick) {
 				return;
@@ -3970,11 +4624,15 @@ export class CommandCenter {
 
 		const getBranchPicks = async (): Promise<RefItem[]> => {
 			const remoteRefs = await repository.getRefs({ pattern: `refs/remotes/${remoteName}/` });
+			logger.debug(`getBranchPicks(): remoteRefs → ${remoteRefs}`);
 			return remoteRefs.map(r => new RefItem(r, commitShortHashLength));
 		};
 
+		logger.info(`pullFrom(repository)=${repository}: find operation took ${Date.now() - startTime} ms`);
 		const branchPlaceHolder = l10n.t('Pick a branch to pull from');
 		const branchPick = await this.pickRef(getBranchPicks(), branchPlaceHolder);
+		logger.debug(`pullFrom(repository=${repository}): branchPlaceHolder → ${branchPlaceHolder}`);
+		logger.debug(`pullFrom(repository=${repository}): branchPick → ${branchPick}`);
 
 		if (!branchPick || !branchPick.refName) {
 			return;
@@ -3989,11 +4647,13 @@ export class CommandCenter {
 		const remotes = repository.remotes;
 
 		if (remotes.length === 0) {
+			logger.debug(`>>> Entering pull(repository=${repository})`);
 			window.showWarningMessage(l10n.t('Your repository has no remotes configured to pull from.'));
 			return;
 		}
 
 		await repository.pull(repository.HEAD);
+		logger.info(`pull(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.pullRebase', { repository: true })
@@ -4001,25 +4661,30 @@ export class CommandCenter {
 		const remotes = repository.remotes;
 
 		if (remotes.length === 0) {
+			logger.debug(`>>> Entering pullRebase(repository=${repository})`);
 			window.showWarningMessage(l10n.t('Your repository has no remotes configured to pull from.'));
 			return;
 		}
 
 		await repository.pullWithRebase(repository.HEAD);
+		logger.info(`pullRebase(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.pullRef', { repository: true })
 	async pullRef(repository: Repository, ref?: string): Promise<void> {
 		ref = ref ?? repository?.historyProvider.currentHistoryItemRemoteRef?.id;
 		if (!repository || !ref) {
+			logger.debug(`>>> Entering pullRef(repository=${repository},ref=${ref})`);
 			return;
 		}
 
 		const branch = await repository.getBranch(ref);
 		await repository.pullFrom(false, branch.remote, branch.name);
+		logger.info(`pullRef(repository,ref)=${repository},${ref}: find operation took ${Date.now() - startTime} ms`);
 	}
 
 	private async _push(repository: Repository, pushOptions: PushOptions) {
+		logger.debug(`>>> Entering _push(repository=${repository},pushOptions=${pushOptions})`);
 		const remotes = repository.remotes;
 
 		if (remotes.length === 0) {
@@ -4038,6 +4703,7 @@ export class CommandCenter {
 		}
 
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): config → ${config}`);
 		let forcePushMode: ForcePushMode | undefined = undefined;
 
 		if (pushOptions.forcePush) {
@@ -4047,7 +4713,9 @@ export class CommandCenter {
 			}
 
 			const useForcePushWithLease = config.get<boolean>('useForcePushWithLease') === true;
+			logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): useForcePushWithLease → ${useForcePushWithLease}`);
 			const useForcePushIfIncludes = config.get<boolean>('useForcePushIfIncludes') === true;
+			logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): useForcePushIfIncludes → ${useForcePushIfIncludes}`);
 			forcePushMode = useForcePushWithLease ? useForcePushIfIncludes ? ForcePushMode.ForceWithLeaseIfIncludes : ForcePushMode.ForceWithLease : ForcePushMode.Force;
 
 			if (config.get<boolean>('confirmForcePush')) {
@@ -4068,6 +4736,7 @@ export class CommandCenter {
 			await repository.pushFollowTags(undefined, forcePushMode);
 			return;
 		}
+		logger.info(`_push(repository,pushOptions)=${repository},${pushOptions}: database operation took ${Date.now() - startTime} ms`);
 
 		if (pushOptions.pushType === PushType.PushTags) {
 			await repository.pushTags(undefined, forcePushMode);
@@ -4084,6 +4753,7 @@ export class CommandCenter {
 			try {
 				await repository.push(repository.HEAD, forcePushMode);
 			} catch (err) {
+				logger.error(`Exception in _push(repository=${repository},pushOptions=${pushOptions}): ${(err as Error).message}`, err);
 				if (err.gitErrorCode !== GitErrorCodes.NoUpstreamBranch) {
 					throw err;
 				}
@@ -4095,9 +4765,13 @@ export class CommandCenter {
 				if (this.globalState.get<boolean>('confirmBranchPublish', true)) {
 					const branchName = repository.HEAD.name;
 					const message = l10n.t('The branch "{0}" has no remote branch. Would you like to publish this branch?', branchName);
+					logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): message → ${message}`);
 					const yes = l10n.t('OK');
+					logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): yes → ${yes}`);
 					const neverAgain = l10n.t('OK, Don\'t Ask Again');
+					logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): neverAgain → ${neverAgain}`);
 					const pick = await window.showWarningMessage(message, { modal: true }, yes, neverAgain);
+					logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): pick → ${pick}`);
 
 					if (pick === yes || pick === neverAgain) {
 						if (pick === neverAgain) {
@@ -4114,8 +4788,11 @@ export class CommandCenter {
 			if (!pushOptions.pushTo?.remote) {
 				const addRemote = new AddRemoteItem(this);
 				const picks = [...remotes.filter(r => r.pushUrl !== undefined).map(r => ({ label: r.name, description: r.pushUrl })), addRemote];
+				logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): picks → ${picks}`);
 				const placeHolder = l10n.t('Pick a remote to publish the branch "{0}" to:', branchName);
+				logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): placeHolder → ${placeHolder}`);
 				const choice = await window.showQuickPick(picks, { placeHolder });
+				logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): choice → ${choice}`);
 
 				if (!choice) {
 					return;
@@ -4123,6 +4800,7 @@ export class CommandCenter {
 
 				if (choice === addRemote) {
 					const newRemote = await this.addRemote(repository);
+					logger.debug(`_push(repository=${repository},pushOptions=${pushOptions}): newRemote → ${newRemote}`);
 
 					if (newRemote) {
 						await repository.pushTo(newRemote, branchName, undefined, forcePushMode);
@@ -4132,8 +4810,13 @@ export class CommandCenter {
 				}
 			} else {
 				await repository.pushTo(pushOptions.pushTo.remote, pushOptions.pushTo.refspec || branchName, pushOptions.pushTo.setUpstream, forcePushMode);
+				logger.debug(`>>> Entering addRemote(repository=${repository})`);
+				logger.debug(`addRemote(repository=${repository}): name → ${name}`);
+				const _startApi = Date.now();
+				logger.info(`addRemote(repository=${repository}): API call took ${Date.now() - _startApi} ms`);
 			}
 		}
+		logger.debug(`<<< Exiting _push(repository=${repository},pushOptions=${pushOptions})`);
 	}
 
 	@command('git.push', { repository: true })
@@ -4143,22 +4826,30 @@ export class CommandCenter {
 
 	@command('git.pushForce', { repository: true })
 	async pushForce(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering pushForce(repository=${repository})`);
 		await this._push(repository, { pushType: PushType.Push, forcePush: true });
+		logger.debug(`<<< Exiting pushForce(repository=${repository})`);
 	}
 
 	@command('git.pushWithTags', { repository: true })
 	async pushFollowTags(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering pushFollowTags(repository=${repository})`);
 		await this._push(repository, { pushType: PushType.PushFollowTags });
+		logger.debug(`<<< Exiting pushFollowTags(repository=${repository})`);
 	}
 
 	@command('git.pushWithTagsForce', { repository: true })
 	async pushFollowTagsForce(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering pushFollowTagsForce(repository=${repository})`);
 		await this._push(repository, { pushType: PushType.PushFollowTags, forcePush: true });
+		logger.debug(`<<< Exiting pushFollowTagsForce(repository=${repository})`);
 	}
 
 	@command('git.pushRef', { repository: true })
 	async pushRef(repository: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering pushRef(repository=${repository})`);
+			logger.debug(`<<< Exiting pushRef(repository=${repository})`);
 			return;
 		}
 
@@ -4174,39 +4865,50 @@ export class CommandCenter {
 		});
 
 		if (!hash) {
+			logger.debug(`>>> Entering cherryPick(repository=${repository})`);
 			return;
 		}
 
 		await repository.cherryPick(hash);
+		logger.info(`cherryPick(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.graph.cherryPick', { repository: true })
 	async cherryPick2(repository: Repository, historyItem?: SourceControlHistoryItem): Promise<void> {
 		if (!historyItem) {
+			logger.debug(`>>> Entering cherryPick2(repository=${repository},historyItem=${historyItem})`);
 			return;
 		}
 
 		await repository.cherryPick(historyItem.id);
+		logger.info(`cherryPick2(repository,historyItem)=${repository},${historyItem}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.cherryPickAbort', { repository: true })
 	async cherryPickAbort(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering cherryPickAbort(repository=${repository})`);
 		await repository.cherryPickAbort();
 	}
 
 	@command('git.pushTo', { repository: true })
 	async pushTo(repository: Repository, remote?: string, refspec?: string, setUpstream?: boolean): Promise<void> {
+		logger.debug(`>>> Entering pushTo(repository=${repository},remote=${remote},refspec=${refspec},setUpstream=${setUpstream})`);
 		await this._push(repository, { pushType: PushType.PushTo, pushTo: { remote: remote, refspec: refspec, setUpstream: setUpstream } });
+		logger.debug(`<<< Exiting pushTo(repository=${repository},remote=${remote},refspec=${refspec},setUpstream=${setUpstream})`);
 	}
 
 	@command('git.pushToForce', { repository: true })
 	async pushToForce(repository: Repository, remote?: string, refspec?: string, setUpstream?: boolean): Promise<void> {
+		logger.debug(`>>> Entering pushToForce(repository=${repository},remote=${remote},refspec=${refspec},setUpstream=${setUpstream})`);
 		await this._push(repository, { pushType: PushType.PushTo, pushTo: { remote: remote, refspec: refspec, setUpstream: setUpstream }, forcePush: true });
+		logger.debug(`<<< Exiting pushToForce(repository=${repository},remote=${remote},refspec=${refspec},setUpstream=${setUpstream})`);
 	}
 
 	@command('git.pushTags', { repository: true })
 	async pushTags(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering pushTags(repository=${repository})`);
 		await this._push(repository, { pushType: PushType.PushTags });
+		logger.debug(`<<< Exiting pushTags(repository=${repository})`);
 	}
 
 	@command('git.addRemote', { repository: true })
@@ -4217,6 +4919,7 @@ export class CommandCenter {
 		});
 
 		if (!url) {
+			logger.debug(`>>> Entering addRemote(repository=${repository})`);
 			return;
 		}
 
@@ -4235,6 +4938,7 @@ export class CommandCenter {
 			}
 		});
 
+		logger.debug(`addRemote(repository=${repository}): resultName → ${resultName}`);
 		const name = sanitizeRemoteName(resultName || '');
 
 		if (!name) {
@@ -4243,6 +4947,8 @@ export class CommandCenter {
 
 		await repository.addRemote(name, url.trim());
 		await repository.fetch({ remote: name });
+		const _startApi = Date.now();
+		logger.info(`addRemote(repository=${repository}): API call took ${Date.now() - _startApi} ms`);
 		return name;
 	}
 
@@ -4251,26 +4957,31 @@ export class CommandCenter {
 		const remotes = repository.remotes;
 
 		if (remotes.length === 0) {
+			logger.debug(`>>> Entering removeRemote(repository=${repository})`);
 			window.showErrorMessage(l10n.t('Your repository has no remotes.'));
 			return;
 		}
 
 		const picks: RemoteItem[] = repository.remotes.map(r => new RemoteItem(repository, r));
 		const placeHolder = l10n.t('Pick a remote to remove');
+		logger.debug(`removeRemote(repository=${repository}): placeHolder → ${placeHolder}`);
 
 		const remote = await window.showQuickPick(picks, { placeHolder });
+		logger.debug(`removeRemote(repository=${repository}): remote → ${remote}`);
 
 		if (!remote) {
 			return;
 		}
 
 		await repository.removeRemote(remote.remoteName);
+		logger.info(`removeRemote(repository)=${repository}: delete operation took ${Date.now() - startTime} ms`);
 	}
 
 	private async _sync(repository: Repository, rebase: boolean): Promise<void> {
 		const HEAD = repository.HEAD;
 
 		if (!HEAD) {
+			logger.debug(`>>> Entering _sync(repository=${repository},rebase=${rebase})`);
 			return;
 		} else if (!HEAD.upstream) {
 			this._push(repository, { pushType: PushType.Push });
@@ -4279,16 +4990,23 @@ export class CommandCenter {
 
 		const remoteName = HEAD.remote || HEAD.upstream.remote;
 		const remote = repository.remotes.find(r => r.name === remoteName);
+		logger.debug(`_sync(repository=${repository},rebase=${rebase}): remote → ${remote}`);
 		const isReadonly = remote && remote.isReadOnly;
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`_sync(repository=${repository},rebase=${rebase}): config → ${config}`);
 		const shouldPrompt = !isReadonly && config.get<boolean>('confirmSync') === true;
+		logger.debug(`_sync(repository=${repository},rebase=${rebase}): shouldPrompt → ${shouldPrompt}`);
 
 		if (shouldPrompt) {
 			const message = l10n.t('This action will pull and push commits from and to "{0}/{1}".', HEAD.upstream.remote, HEAD.upstream.name);
+			logger.debug(`_sync(repository=${repository},rebase=${rebase}): message → ${message}`);
 			const yes = l10n.t('OK');
+			logger.debug(`_sync(repository=${repository},rebase=${rebase}): yes → ${yes}`);
 			const neverAgain = l10n.t('OK, Don\'t Show Again');
+			logger.debug(`_sync(repository=${repository},rebase=${rebase}): neverAgain → ${neverAgain}`);
 			const pick = await window.showWarningMessage(message, { modal: true }, yes, neverAgain);
+			logger.debug(`_sync(repository=${repository},rebase=${rebase}): pick → ${pick}`);
 
 			if (pick === neverAgain) {
 				await config.update('confirmSync', false, true);
@@ -4298,20 +5016,25 @@ export class CommandCenter {
 		}
 
 		await repository.sync(HEAD, rebase);
+		logger.info(`_sync(repository,rebase)=${repository},${rebase}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.sync', { repository: true })
 	async sync(repository: Repository): Promise<void> {
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`sync(repository=${repository}): config → ${config}`);
 		const rebase = config.get<boolean>('rebaseWhenSync', false) === true;
 
 		try {
 			await this._sync(repository, rebase);
 		} catch (err) {
+			logger.debug(`>>> Entering sync(repository=${repository})`);
 			if (/Cancelled/i.test(err && (err.message || err.stderr || ''))) {
+				logger.error(`Exception in sync(repository=${repository}): ${(err as Error).message}`, err);
 				return;
 			}
 
+			logger.debug(`<<< Exiting sync(repository=${repository})`);
 			throw err;
 		}
 	}
@@ -4319,8 +5042,10 @@ export class CommandCenter {
 	@command('git._syncAll')
 	async syncAll(): Promise<void> {
 		await Promise.all(this.model.repositories.map(async repository => {
+			logger.debug('>>> Entering syncAll()');
 			const config = workspace.getConfiguration('git', Uri.file(repository.root));
 			const rebase = config.get<boolean>('rebaseWhenSync', false) === true;
+			logger.debug(`syncAll(): config → ${config}`);
 
 			const HEAD = repository.HEAD;
 
@@ -4329,6 +5054,7 @@ export class CommandCenter {
 			}
 
 			await repository.sync(HEAD, rebase);
+			logger.debug('<<< Exiting syncAll()');
 		}));
 	}
 
@@ -4337,10 +5063,13 @@ export class CommandCenter {
 		try {
 			await this._sync(repository, true);
 		} catch (err) {
+			logger.debug(`>>> Entering syncRebase(repository=${repository})`);
 			if (/Cancelled/i.test(err && (err.message || err.stderr || ''))) {
+				logger.error(`Exception in syncRebase(repository=${repository}): ${(err as Error).message}`, err);
 				return;
 			}
 
+			logger.debug(`<<< Exiting syncRebase(repository=${repository})`);
 			throw err;
 		}
 	}
@@ -4348,11 +5077,14 @@ export class CommandCenter {
 	@command('git.publish', { repository: true })
 	async publish(repository: Repository): Promise<void> {
 		const branchName = repository.HEAD && repository.HEAD.name || '';
+		logger.debug(`publish(repository=${repository}): branchName → ${branchName}`);
 		const remotes = repository.remotes;
 
 		if (remotes.length === 0) {
+			logger.debug(`>>> Entering publish(repository=${repository})`);
 			const publishers = this.model.getRemoteSourcePublishers();
 
+			logger.debug(`publish(repository=${repository}): publishers → ${publishers}`);
 			if (publishers.length === 0) {
 				window.showWarningMessage(l10n.t('Your repository has no remotes configured to publish to.'));
 				return;
@@ -4378,11 +5110,13 @@ export class CommandCenter {
 			await publisher.publishRepository(new ApiRepository(repository));
 			this.model.firePublishEvent(repository, branchName);
 
+			logger.debug(`<<< Exiting publish(repository=${repository})`);
 			return;
 		}
 
 		if (remotes.length === 1) {
 			await repository.pushTo(remotes[0].name, branchName, true);
+			logger.info(`publish(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 			this.model.firePublishEvent(repository, branchName);
 
 			return;
@@ -4390,8 +5124,11 @@ export class CommandCenter {
 
 		const addRemote = new AddRemoteItem(this);
 		const picks = [...repository.remotes.map(r => ({ label: r.name, description: r.pushUrl })), addRemote];
+		logger.debug(`publish(repository=${repository}): picks → ${picks}`);
 		const placeHolder = l10n.t('Pick a remote to publish the branch "{0}" to:', branchName);
+		logger.debug(`publish(repository=${repository}): placeHolder → ${placeHolder}`);
 		const choice = await window.showQuickPick(picks, { placeHolder });
+		logger.debug(`publish(repository=${repository}): choice → ${choice}`);
 
 		if (!choice) {
 			return;
@@ -4399,6 +5136,7 @@ export class CommandCenter {
 
 		if (choice === addRemote) {
 			const newRemote = await this.addRemote(repository);
+			logger.debug(`publish(repository=${repository}): newRemote → ${newRemote}`);
 
 			if (newRemote) {
 				await repository.pushTo(newRemote, branchName, true);
@@ -4417,8 +5155,10 @@ export class CommandCenter {
 		resourceStates = resourceStates.filter(s => !!s);
 
 		if (resourceStates.length === 0 || (resourceStates[0] && !(resourceStates[0].resourceUri instanceof Uri))) {
+			logger.debug(`>>> Entering ignore(resourceStates=${resourceStates})`);
 			const resource = this.getSCMResource();
 
+			logger.debug(`ignore(resourceStates=${resourceStates}): resource → ${resource}`);
 			if (!resource) {
 				return;
 			}
@@ -4426,6 +5166,7 @@ export class CommandCenter {
 			resourceStates = [resource];
 		}
 
+		logger.debug(`ignore(resourceStates=${resourceStates}): resourceStates → ${resourceStates}`);
 		const resources = resourceStates
 			.filter(s => s instanceof Resource)
 			.map(r => r.resourceUri);
@@ -4435,11 +5176,14 @@ export class CommandCenter {
 		}
 
 		await this.runByRepository(resources, async (repository, resources) => repository.ignore(resources));
+		logger.info(`ignore(resourceStates)=${resourceStates}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.revealInExplorer')
 	async revealInExplorer(resourceState: SourceControlResourceState): Promise<void> {
 		if (!resourceState) {
+			logger.debug(`>>> Entering revealInExplorer(resourceState=${resourceState})`);
+			logger.debug(`<<< Exiting revealInExplorer(resourceState=${resourceState})`);
 			return;
 		}
 
@@ -4455,6 +5199,8 @@ export class CommandCenter {
 	@command('git.revealFileInOS.windows')
 	async revealFileInOS(resourceState: SourceControlResourceState): Promise<void> {
 		if (!resourceState) {
+			logger.debug(`>>> Entering revealFileInOS(resourceState=${resourceState})`);
+			logger.debug(`<<< Exiting revealFileInOS(resourceState=${resourceState})`);
 			return;
 		}
 
@@ -4471,8 +5217,11 @@ export class CommandCenter {
 		const noStagedChanges = repository.indexGroup.resourceStates.length === 0;
 
 		if (staged) {
+			logger.debug(`>>> Entering _stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged})`);
 			if (noStagedChanges) {
 				window.showInformationMessage(l10n.t('There are no staged changes to stash.'));
+			logger.error(`Exception in _stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting _stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged})`);
 				return false;
 			}
 		} else {
@@ -4483,7 +5232,9 @@ export class CommandCenter {
 		}
 
 		const config = workspace.getConfiguration('git', Uri.file(repository.root));
+		logger.debug(`_stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged}): config → ${config}`);
 		const promptToSaveFilesBeforeStashing = config.get<'always' | 'staged' | 'never'>('promptToSaveFilesBeforeStash');
+		logger.debug(`_stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged}): promptToSaveFilesBeforeStashing → ${promptToSaveFilesBeforeStashing}`);
 
 		if (promptToSaveFilesBeforeStashing !== 'never') {
 			let documents = workspace.textDocuments
@@ -4499,12 +5250,17 @@ export class CommandCenter {
 					? l10n.t('The following file has unsaved changes which won\'t be included in the stash if you proceed: {0}.\n\nWould you like to save it before stashing?', path.basename(documents[0].uri.fsPath))
 					: l10n.t('There are {0} unsaved files.\n\nWould you like to save them before stashing?', documents.length);
 				const saveAndStash = l10n.t('Save All & Stash');
+				logger.debug(`_stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged}): message → ${message}`);
+				logger.debug(`_stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged}): saveAndStash → ${saveAndStash}`);
 				const stash = l10n.t('Stash Anyway');
 				const pick = await window.showWarningMessage(message, { modal: true }, saveAndStash, stash);
+				logger.debug(`_stash(repository=${repository},includeUntracked=${includeUntracked},staged=${staged}): pick → ${pick}`);
 
 				if (pick === saveAndStash) {
 					await Promise.all(documents.map(d => d.save()));
 				} else if (pick !== stash) {
+					logger.debug(`>>> Entering stash(repository=${repository})`);
+					logger.debug(`<<< Exiting stash(repository=${repository})`);
 					return false; // do not stash on cancel
 				}
 			}
@@ -4528,6 +5284,7 @@ export class CommandCenter {
 
 		try {
 			await repository.createStash(message, includeUntracked, staged);
+			logger.info(`_stash(repository,includeUntracked,staged)=${repository},${includeUntracked},${staged}: database operation took ${Date.now() - startTime} ms`);
 			return true;
 		} catch (err) {
 			if (/You do not have the initial commit yet/.test(err.stderr || '')) {
@@ -4541,40 +5298,51 @@ export class CommandCenter {
 
 	@command('git.stash', { repository: true })
 	async stash(repository: Repository): Promise<boolean> {
+		logger.debug(`>>> Entering stash(repository=${repository})`);
 		const result = await this._stash(repository);
 		return result;
 	}
 
 	@command('git.stashStaged', { repository: true })
 	async stashStaged(repository: Repository): Promise<boolean> {
+		logger.debug(`>>> Entering stashStaged(repository=${repository})`);
 		const result = await this._stash(repository, false, true);
+		logger.debug(`<<< Exiting stashStaged(repository=${repository})`);
 		return result;
 	}
 
 	@command('git.stashIncludeUntracked', { repository: true })
 	async stashIncludeUntracked(repository: Repository): Promise<boolean> {
+		logger.debug(`>>> Entering stashIncludeUntracked(repository=${repository})`);
 		const result = await this._stash(repository, true);
+		logger.debug(`<<< Exiting stashIncludeUntracked(repository=${repository})`);
 		return result;
 	}
 
 	@command('git.stashPop', { repository: true })
 	async stashPop(repository: Repository): Promise<void> {
 		const placeHolder = l10n.t('Pick a stash to pop');
+		logger.debug(`stashPop(repository=${repository}): placeHolder → ${placeHolder}`);
 		const stash = await this.pickStash(repository, placeHolder);
 
 		if (!stash) {
+			logger.debug(`>>> Entering stashPop(repository=${repository})`);
 			return;
 		}
 
 		await repository.popStash(stash.index);
+		logger.info(`stashPop(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.stashPopLatest', { repository: true })
 	async stashPopLatest(repository: Repository): Promise<void> {
 		const stashes = await repository.getStashes();
+		logger.debug(`stashPopLatest(repository=${repository}): stashes → ${stashes}`);
 
 		if (stashes.length === 0) {
 			window.showInformationMessage(l10n.t('There are no stashes in the repository.'));
+			logger.debug(`>>> Entering stashPopLatest(repository=${repository})`);
+			logger.debug(`<<< Exiting stashPopLatest(repository=${repository})`);
 			return;
 		}
 
@@ -4585,31 +5353,39 @@ export class CommandCenter {
 	async stashPopEditor(uri: Uri): Promise<void> {
 		const result = await this.getStashFromUri(uri);
 		if (!result) {
+			logger.debug(`>>> Entering stashPopEditor(uri=${uri})`);
 			return;
 		}
 
 		await commands.executeCommand('workbench.action.closeActiveEditor');
 		await result.repository.popStash(result.stash.index);
+		logger.info(`stashPopEditor(uri)=${uri}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.stashApply', { repository: true })
 	async stashApply(repository: Repository): Promise<void> {
 		const placeHolder = l10n.t('Pick a stash to apply');
+		logger.debug(`stashApply(repository=${repository}): placeHolder → ${placeHolder}`);
 		const stash = await this.pickStash(repository, placeHolder);
 
 		if (!stash) {
+			logger.debug(`>>> Entering stashApply(repository=${repository})`);
 			return;
 		}
 
 		await repository.applyStash(stash.index);
+		logger.info(`stashApply(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.stashApplyLatest', { repository: true })
 	async stashApplyLatest(repository: Repository): Promise<void> {
 		const stashes = await repository.getStashes();
+		logger.debug(`stashApplyLatest(repository=${repository}): stashes → ${stashes}`);
 
 		if (stashes.length === 0) {
 			window.showInformationMessage(l10n.t('There are no stashes in the repository.'));
+			logger.debug(`>>> Entering stashApplyLatest(repository=${repository})`);
+			logger.debug(`<<< Exiting stashApplyLatest(repository=${repository})`);
 			return;
 		}
 
@@ -4620,19 +5396,24 @@ export class CommandCenter {
 	async stashApplyEditor(uri: Uri): Promise<void> {
 		const result = await this.getStashFromUri(uri);
 		if (!result) {
+			logger.debug(`>>> Entering stashApplyEditor(uri=${uri})`);
 			return;
 		}
 
 		await commands.executeCommand('workbench.action.closeActiveEditor');
 		await result.repository.applyStash(result.stash.index);
+		logger.info(`stashApplyEditor(uri)=${uri}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.stashDrop', { repository: true })
 	async stashDrop(repository: Repository): Promise<void> {
 		const placeHolder = l10n.t('Pick a stash to drop');
+		logger.debug(`stashDrop(repository=${repository}): placeHolder → ${placeHolder}`);
 		const stash = await this.pickStash(repository, placeHolder);
 
 		if (!stash) {
+			logger.debug(`>>> Entering stashDrop(repository=${repository})`);
+			logger.debug(`<<< Exiting stashDrop(repository=${repository})`);
 			return;
 		}
 
@@ -4642,14 +5423,18 @@ export class CommandCenter {
 	@command('git.stashDropAll', { repository: true })
 	async stashDropAll(repository: Repository): Promise<void> {
 		const stashes = await repository.getStashes();
+		logger.debug(`stashDropAll(repository=${repository}): stashes → ${stashes}`);
 
 		if (stashes.length === 0) {
 			window.showInformationMessage(l10n.t('There are no stashes in the repository.'));
+			logger.debug(`>>> Entering stashDropAll(repository=${repository})`);
+			logger.debug(`<<< Exiting stashDropAll(repository=${repository})`);
 			return;
 		}
 
 		// request confirmation for the operation
 		const yes = l10n.t('Yes');
+		logger.debug(`stashDropAll(repository=${repository}): yes → ${yes}`);
 		const question = stashes.length === 1 ?
 			l10n.t('Are you sure you want to drop ALL stashes? There is 1 stash that will be subject to pruning, and MAY BE IMPOSSIBLE TO RECOVER.') :
 			l10n.t('Are you sure you want to drop ALL stashes? There are {0} stashes that will be subject to pruning, and MAY BE IMPOSSIBLE TO RECOVER.', stashes.length);
@@ -4666,6 +5451,8 @@ export class CommandCenter {
 	async stashDropEditor(uri: Uri): Promise<void> {
 		const result = await this.getStashFromUri(uri);
 		if (!result) {
+			logger.debug(`>>> Entering stashDropEditor(uri=${uri})`);
+			logger.debug(`<<< Exiting stashDropEditor(uri=${uri})`);
 			return;
 		}
 
@@ -4682,6 +5469,7 @@ export class CommandCenter {
 			yes
 		);
 		if (result !== yes) {
+			logger.debug(`>>> Entering _stashDrop(repository=${repository},index=${index},description=${description})`);
 			return false;
 		}
 
@@ -4692,9 +5480,12 @@ export class CommandCenter {
 	@command('git.stashView', { repository: true })
 	async stashView(repository: Repository): Promise<void> {
 		const placeHolder = l10n.t('Pick a stash to view');
+		logger.debug(`stashView(repository=${repository}): placeHolder → ${placeHolder}`);
 		const stash = await this.pickStash(repository, placeHolder);
 
 		if (!stash) {
+			logger.debug(`>>> Entering stashView(repository=${repository})`);
+			logger.debug(`<<< Exiting stashView(repository=${repository})`);
 			return;
 		}
 
@@ -4703,9 +5494,13 @@ export class CommandCenter {
 
 	private async pickStash(repository: Repository, placeHolder: string): Promise<Stash | undefined> {
 		const getStashQuickPickItems = async (): Promise<StashItem[] | QuickPickItem[]> => {
+			logger.debug(`>>> Entering pickStash(repository=${repository},placeHolder=${placeHolder})`);
 			const stashes = await repository.getStashes();
+			logger.debug('>>> Entering getStashQuickPickItems()');
+			logger.debug('<<< Exiting getStashQuickPickItems()');
 			return stashes.length > 0 ?
 				stashes.map(stash => new StashItem(stash)) :
+			logger.debug(`<<< Exiting pickStash(repository=${repository},placeHolder=${placeHolder})`);
 				[{ label: l10n.t('$(info) This repository has no stashes.') }];
 		};
 
@@ -4715,26 +5510,33 @@ export class CommandCenter {
 
 	private async getStashFromUri(uri: Uri | undefined): Promise<{ repository: Repository; stash: Stash } | undefined> {
 		if (!uri || uri.scheme !== 'git-stash') {
+			logger.debug(`>>> Entering getStashFromUri(uri=${uri})`);
+			logger.debug(`<<< Exiting getStashFromUri(uri=${uri})`);
 			return undefined;
 		}
 
 		const stashUri = fromGitUri(uri);
+		logger.debug(`getStashFromUri(uri=${uri}): stashUri → ${stashUri}`);
 
 		// Repository
 		const repository = this.model.getRepository(stashUri.path);
+		logger.debug(`getStashFromUri(uri=${uri}): repository → ${repository}`);
 		if (!repository) {
 			return undefined;
 		}
 
 		// Stash
 		const regex = /^stash@{(\d+)}$/;
+		logger.debug(`getStashFromUri(uri=${uri}): regex → ${regex}`);
 		const match = regex.exec(stashUri.ref);
+		logger.debug(`getStashFromUri(uri=${uri}): match → ${match}`);
 		if (!match) {
 			return undefined;
 		}
 
 		const [, index] = match;
 		const stashes = await repository.getStashes();
+		logger.debug(`getStashFromUri(uri=${uri}): stashes → ${stashes}`);
 		const stash = stashes.find(stash => stash.index === parseInt(index));
 		if (!stash) {
 			return undefined;
@@ -4745,7 +5547,10 @@ export class CommandCenter {
 
 	private async _viewStash(repository: Repository, stash: Stash): Promise<void> {
 		const stashChanges = await repository.showStash(stash.index);
+		logger.debug(`_viewStash(repository=${repository},stash=${stash}): stashChanges → ${stashChanges}`);
 		if (!stashChanges || stashChanges.length === 0) {
+			logger.debug(`>>> Entering _viewStash(repository=${repository},stash=${stash})`);
+			logger.debug(`<<< Exiting _viewStash(repository=${repository},stash=${stash})`);
 			return;
 		}
 
@@ -4759,15 +5564,18 @@ export class CommandCenter {
 
 		if (stashUntrackedFilesParentCommit) {
 			const untrackedFiles = await repository.getObjectFiles(stashUntrackedFilesParentCommit);
+			logger.debug(`_viewStash(repository=${repository},stash=${stash}): untrackedFiles → ${untrackedFiles}`);
 			stashUntrackedFiles.push(...untrackedFiles.map(f => path.join(repository.root, f.file)));
 		}
 
 		const title = `Git Stash #${stash.index}: ${stash.description}`;
 		const multiDiffSourceUri = toGitUri(Uri.file(repository.root), `stash@{${stash.index}}`, { scheme: 'git-stash' });
+		logger.debug(`_viewStash(repository=${repository},stash=${stash}): multiDiffSourceUri → ${multiDiffSourceUri}`);
 
 		const resources: { originalUri: Uri | undefined; modifiedUri: Uri | undefined }[] = [];
 		for (const change of stashChanges) {
 			const isChangeUntracked = !!stashUntrackedFiles.find(f => pathEquals(f, change.uri.fsPath));
+			logger.debug(`_viewStash(repository=${repository},stash=${stash}): isChangeUntracked → ${isChangeUntracked}`);
 			const modifiedUriRef = !isChangeUntracked ? stash.hash : stashUntrackedFilesParentCommit ?? stash.hash;
 
 			resources.push(toMultiFileDiffEditorUris(change, stashFirstParentCommit, modifiedUriRef));
@@ -4778,6 +5586,7 @@ export class CommandCenter {
 
 	@command('git.timeline.openDiff', { repository: false })
 	async timelineOpenDiff(item: TimelineItem, uri: Uri | undefined, _source: string) {
+		logger.debug(`>>> Entering timelineOpenDiff(item=${item},uri=${uri},_source=${_source})`);
 		const cmd = this.resolveTimelineOpenDiffCommand(
 			item, uri,
 			{
@@ -4787,6 +5596,7 @@ export class CommandCenter {
 			},
 		);
 		if (cmd === undefined) {
+		logger.debug(`<<< Exiting timelineOpenDiff(item=${item},uri=${uri},_source=${_source})`);
 			return undefined;
 		}
 
@@ -4795,10 +5605,13 @@ export class CommandCenter {
 
 	resolveTimelineOpenDiffCommand(item: TimelineItem, uri: Uri | undefined, options?: TextDocumentShowOptions): Command | undefined {
 		if (uri === undefined || uri === null || !GitTimelineItem.is(item)) {
+			logger.debug(`>>> Entering resolveTimelineOpenDiffCommand(item=${item},uri=${uri},options=${options})`);
+			logger.debug(`<<< Exiting resolveTimelineOpenDiffCommand(item=${item},uri=${uri},options=${options})`);
 			return undefined;
 		}
 
 		const basename = path.basename(uri.fsPath);
+		logger.debug(`resolveTimelineOpenDiffCommand(item=${item},uri=${uri},options=${options}): basename → ${basename}`);
 
 		let title;
 		if ((item.previousRef === 'HEAD' || item.previousRef === '~') && item.ref === '') {
@@ -4819,6 +5632,7 @@ export class CommandCenter {
 
 	@command('git.timeline.viewCommit', { repository: false })
 	async timelineViewCommit(item: TimelineItem, uri: Uri | undefined, _source: string) {
+		logger.debug(`>>> Entering timelineViewCommit(item=${item},uri=${uri},_source=${_source})`);
 		if (!GitTimelineItem.is(item)) {
 			return;
 		}
@@ -4832,6 +5646,7 @@ export class CommandCenter {
 			},
 		);
 		if (cmd === undefined) {
+		logger.debug(`<<< Exiting timelineViewCommit(item=${item},uri=${uri},_source=${_source})`);
 			return undefined;
 		}
 
@@ -4840,21 +5655,30 @@ export class CommandCenter {
 
 	private async _resolveTimelineOpenCommitCommand(item: TimelineItem, uri: Uri | undefined, options?: TextDocumentShowOptions): Promise<Command | undefined> {
 		if (uri === undefined || uri === null || !GitTimelineItem.is(item)) {
+			logger.debug(`>>> Entering _resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options})`);
+			logger.debug(`<<< Exiting _resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options})`);
 			return undefined;
 		}
 
 		const repository = await this.model.getRepository(uri.fsPath);
+		logger.debug(`_resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options}): repository → ${repository}`);
 		if (!repository) {
 			return undefined;
 		}
 
 		const commit = await repository.getCommit(item.ref);
+		logger.info(`_resolveTimelineOpenCommitCommand(item,uri,options)=${item},${uri},${options}: find operation took ${Date.now() - startTime} ms`);
 		const commitParentId = commit.parents.length > 0 ? commit.parents[0] : await repository.getEmptyTree();
 		const changes = await repository.diffBetweenWithStats(commitParentId, commit.hash);
+		logger.debug(`_resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options}): commitParentId → ${commitParentId}`);
+		logger.debug(`_resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options}): changes → ${changes}`);
 		const resources = changes.map(c => toMultiFileDiffEditorUris(c, commitParentId, commit.hash));
 
+		logger.debug(`_resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options}): resources → ${resources}`);
 		const title = `${item.shortRef} - ${subject(commit.message)}`;
+		logger.debug(`_resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options}): title → ${title}`);
 		const multiDiffSourceUri = Uri.from({ scheme: 'scm-history-item', path: `${repository.root}/${commitParentId}..${commit.hash}` });
+		logger.debug(`_resolveTimelineOpenCommitCommand(item=${item},uri=${uri},options=${options}): multiDiffSourceUri → ${multiDiffSourceUri}`);
 		const reveal = { modifiedUri: toGitUri(uri, commit.hash) };
 
 		return {
@@ -4866,26 +5690,31 @@ export class CommandCenter {
 
 	@command('git.timeline.copyCommitId', { repository: false })
 	async timelineCopyCommitId(item: TimelineItem, _uri: Uri | undefined, _source: string) {
+		logger.debug(`>>> Entering timelineCopyCommitId(item=${item},_uri=${_uri},_source=${_source})`);
 		if (!GitTimelineItem.is(item)) {
 			return;
 		}
 
 		env.clipboard.writeText(item.ref);
+		logger.debug(`<<< Exiting timelineCopyCommitId(item=${item},_uri=${_uri},_source=${_source})`);
 	}
 
 	@command('git.timeline.copyCommitMessage', { repository: false })
 	async timelineCopyCommitMessage(item: TimelineItem, _uri: Uri | undefined, _source: string) {
+		logger.debug(`>>> Entering timelineCopyCommitMessage(item=${item},_uri=${_uri},_source=${_source})`);
 		if (!GitTimelineItem.is(item)) {
 			return;
 		}
 
 		env.clipboard.writeText(item.message);
+		logger.debug(`<<< Exiting timelineCopyCommitMessage(item=${item},_uri=${_uri},_source=${_source})`);
 	}
 
 	private _selectedForCompare: { uri: Uri; item: GitTimelineItem } | undefined;
 
 	@command('git.timeline.selectForCompare', { repository: false })
 	async timelineSelectForCompare(item: TimelineItem, uri: Uri | undefined, _source: string) {
+		logger.debug(`>>> Entering timelineSelectForCompare(item=${item},uri=${uri},_source=${_source})`);
 		if (!GitTimelineItem.is(item) || !uri) {
 			return;
 		}
@@ -4896,6 +5725,7 @@ export class CommandCenter {
 
 	@command('git.timeline.compareWithSelected', { repository: false })
 	async timelineCompareWithSelected(item: TimelineItem, uri: Uri | undefined, _source: string) {
+		logger.debug(`>>> Entering timelineCompareWithSelected(item=${item},uri=${uri},_source=${_source})`);
 		if (!GitTimelineItem.is(item) || !uri || !this._selectedForCompare || uri.toString() !== this._selectedForCompare.uri.toString()) {
 			return;
 		}
@@ -4903,6 +5733,7 @@ export class CommandCenter {
 		const { item: selected } = this._selectedForCompare;
 
 		const basename = path.basename(uri.fsPath);
+		logger.debug(`timelineCompareWithSelected(item=${item},uri=${uri},_source=${_source}): basename → ${basename}`);
 		let leftTitle;
 		if ((selected.previousRef === 'HEAD' || selected.previousRef === '~') && selected.ref === '') {
 			leftTitle = l10n.t('{0} (Working Tree)', basename);
@@ -4926,11 +5757,14 @@ export class CommandCenter {
 
 		const title = l10n.t('{0} \u2194 {1}', leftTitle, rightTitle);
 		await commands.executeCommand('vscode.diff', selected.ref === '' ? uri : toGitUri(uri, selected.ref), item.ref === '' ? uri : toGitUri(uri, item.ref), title);
+		logger.debug(`<<< Exiting timelineCompareWithSelected(item=${item},uri=${uri},_source=${_source})`);
 	}
 
 	@command('git.rebaseAbort', { repository: true })
 	async rebaseAbort(repository: Repository): Promise<void> {
 		if (repository.rebaseCommit) {
+			logger.debug(`>>> Entering rebaseAbort(repository=${repository})`);
+			logger.debug(`<<< Exiting rebaseAbort(repository=${repository})`);
 			await repository.rebaseAbort();
 		} else {
 			await window.showInformationMessage(l10n.t('No rebase in progress.'));
@@ -4939,6 +5773,7 @@ export class CommandCenter {
 
 	@command('git.closeAllDiffEditors', { repository: true })
 	closeDiffEditors(repository: Repository): void {
+		logger.debug(`>>> Entering closeDiffEditors(repository=${repository})`);
 		repository.closeDiffEditors(undefined, undefined, true);
 	}
 
@@ -4949,9 +5784,11 @@ export class CommandCenter {
 		// Collect all modified files
 		const modifiedFiles: string[] = [];
 		for (const repository of this.model.repositories) {
+			logger.debug('>>> Entering closeUnmodifiedEditors()');
 			modifiedFiles.push(...repository.indexGroup.resourceStates.map(r => r.resourceUri.fsPath));
 			modifiedFiles.push(...repository.workingTreeGroup.resourceStates.map(r => r.resourceUri.fsPath));
 			modifiedFiles.push(...repository.untrackedGroup.resourceStates.map(r => r.resourceUri.fsPath));
+			logger.debug('<<< Exiting closeUnmodifiedEditors()');
 			modifiedFiles.push(...repository.mergeGroup.resourceStates.map(r => r.resourceUri.fsPath));
 		}
 
@@ -4978,9 +5815,12 @@ export class CommandCenter {
 		const parentRepositories: string[] = [];
 
 		const title = l10n.t('Open Repositories In Parent Folders');
+		logger.debug(`openRepositoriesInParentFolders(): title → ${title}`);
 		const placeHolder = l10n.t('Pick a repository to open');
+		logger.debug(`openRepositoriesInParentFolders(): placeHolder → ${placeHolder}`);
 
 		const allRepositoriesLabel = l10n.t('All Repositories');
+		logger.debug(`openRepositoriesInParentFolders(): allRepositoriesLabel → ${allRepositoriesLabel}`);
 		const allRepositoriesQuickPickItem: QuickPickItem = { label: allRepositoriesLabel };
 		const repositoriesQuickPickItems: QuickPickItem[] = this.model.parentRepositories
 			.sort(compareRepositoryLabel).map(r => new RepositoryItem(r));
@@ -4989,6 +5829,8 @@ export class CommandCenter {
 			[...repositoriesQuickPickItems, { label: '', kind: QuickPickItemKind.Separator }, allRepositoriesQuickPickItem];
 
 		const repositoryItem = await window.showQuickPick(items, { title, placeHolder });
+		logger.debug(`openRepositoriesInParentFolders(): repositoryItem → ${repositoryItem}`);
+		logger.debug('>>> Entering openRepositoriesInParentFolders()');
 		if (!repositoryItem) {
 			return;
 		}
@@ -5004,6 +5846,7 @@ export class CommandCenter {
 		for (const parentRepository of parentRepositories) {
 			await this.model.openParentRepository(parentRepository);
 		}
+		logger.debug('<<< Exiting openRepositoriesInParentFolders()');
 	}
 
 	@command('git.manageUnsafeRepositories')
@@ -5011,10 +5854,12 @@ export class CommandCenter {
 		const unsafeRepositories: string[] = [];
 
 		const quickpick = window.createQuickPick();
+		logger.debug(`manageUnsafeRepositories(): quickpick → ${quickpick}`);
 		quickpick.title = l10n.t('Manage Unsafe Repositories');
 		quickpick.placeholder = l10n.t('Pick a repository to mark as safe and open');
 
 		const allRepositoriesLabel = l10n.t('All Repositories');
+		logger.debug(`manageUnsafeRepositories(): allRepositoriesLabel → ${allRepositoriesLabel}`);
 		const allRepositoriesQuickPickItem: QuickPickItem = { label: allRepositoriesLabel };
 		const repositoriesQuickPickItems: QuickPickItem[] = this.model.unsafeRepositories
 			.sort(compareRepositoryLabel).map(r => new RepositoryItem(r));
@@ -5023,12 +5868,14 @@ export class CommandCenter {
 			[...repositoriesQuickPickItems, { label: '', kind: QuickPickItemKind.Separator }, allRepositoriesQuickPickItem];
 
 		quickpick.show();
+		logger.debug('>>> Entering manageUnsafeRepositories()');
 		const repositoryItem = await new Promise<RepositoryItem | QuickPickItem | undefined>(
 			resolve => {
 				quickpick.onDidAccept(() => resolve(quickpick.activeItems[0]));
 				quickpick.onDidHide(() => resolve(undefined));
 			});
 		quickpick.hide();
+		logger.debug(`manageUnsafeRepositories(): repositoryItem → ${repositoryItem}`);
 
 		if (!repositoryItem) {
 			return;
@@ -5050,25 +5897,33 @@ export class CommandCenter {
 			await this.model.openRepository(unsafeRepository);
 			this.model.deleteUnsafeRepository(unsafeRepository);
 		}
+		logger.debug('<<< Exiting manageUnsafeRepositories()');
 	}
 
 	@command('git.viewChanges', { repository: true })
 	async viewChanges(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering viewChanges(repository=${repository})`);
 		await this._viewResourceGroupChanges(repository, repository.workingTreeGroup);
+		logger.debug(`<<< Exiting viewChanges(repository=${repository})`);
 	}
 
 	@command('git.viewStagedChanges', { repository: true })
 	async viewStagedChanges(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering viewStagedChanges(repository=${repository})`);
 		await this._viewResourceGroupChanges(repository, repository.indexGroup);
+		logger.debug(`<<< Exiting viewStagedChanges(repository=${repository})`);
 	}
 
 	@command('git.viewUntrackedChanges', { repository: true })
 	async viewUnstagedChanges(repository: Repository): Promise<void> {
+		logger.debug(`>>> Entering viewUnstagedChanges(repository=${repository})`);
 		await this._viewResourceGroupChanges(repository, repository.untrackedGroup);
+		logger.debug(`<<< Exiting viewUnstagedChanges(repository=${repository})`);
 	}
 
 	private async _viewResourceGroupChanges(repository: Repository, resourceGroup: GitResourceGroup): Promise<void> {
 		if (resourceGroup.resourceStates.length === 0) {
+			logger.debug(`>>> Entering _viewResourceGroupChanges(repository=${repository},resourceGroup=${resourceGroup})`);
 			switch (resourceGroup.id) {
 				case 'index':
 					window.showInformationMessage(l10n.t('The repository does not have any staged changes.'));
@@ -5080,6 +5935,7 @@ export class CommandCenter {
 					window.showInformationMessage(l10n.t('The repository does not have any untracked changes.'));
 					break;
 			}
+			logger.debug(`<<< Exiting _viewResourceGroupChanges(repository=${repository},resourceGroup=${resourceGroup})`);
 			return;
 		}
 
@@ -5093,6 +5949,8 @@ export class CommandCenter {
 	@command('git.copyCommitId', { repository: true })
 	async copyCommitId(repository: Repository, historyItem: SourceControlHistoryItem): Promise<void> {
 		if (!repository || !historyItem) {
+			logger.debug(`>>> Entering copyCommitId(repository=${repository},historyItem=${historyItem})`);
+			logger.debug(`<<< Exiting copyCommitId(repository=${repository},historyItem=${historyItem})`);
 			return;
 		}
 
@@ -5102,6 +5960,8 @@ export class CommandCenter {
 	@command('git.copyCommitMessage', { repository: true })
 	async copyCommitMessage(repository: Repository, historyItem: SourceControlHistoryItem): Promise<void> {
 		if (!repository || !historyItem) {
+			logger.debug(`>>> Entering copyCommitMessage(repository=${repository},historyItem=${historyItem})`);
+			logger.debug(`<<< Exiting copyCommitMessage(repository=${repository},historyItem=${historyItem})`);
 			return;
 		}
 
@@ -5111,22 +5971,32 @@ export class CommandCenter {
 	@command('git.viewCommit', { repository: true })
 	async viewCommit(repository: Repository, historyItemId: string, revealUri?: Uri): Promise<void> {
 		if (!repository || !historyItemId) {
+			logger.debug(`>>> Entering viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri})`);
+			logger.debug(`<<< Exiting viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri})`);
 			return;
 		}
 
 		const rootUri = Uri.file(repository.root);
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): rootUri → ${rootUri}`);
 		const config = workspace.getConfiguration('git', rootUri);
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): config → ${config}`);
 		const commitShortHashLength = config.get<number>('commitShortHashLength', 7);
 
 		const commit = await repository.getCommit(historyItemId);
 		const title = `${truncate(historyItemId, commitShortHashLength, false)} - ${subject(commit.message)}`;
 		const historyItemParentId = commit.parents.length > 0 ? commit.parents[0] : await repository.getEmptyTree();
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): title → ${title}`);
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): historyItemParentId → ${historyItemParentId}`);
 
 		const multiDiffSourceUri = Uri.from({ scheme: 'scm-history-item', path: `${repository.root}/${historyItemParentId}..${historyItemId}` });
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): multiDiffSourceUri → ${multiDiffSourceUri}`);
 
 		const changes = await repository.diffBetweenWithStats(historyItemParentId, historyItemId);
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): changes → ${changes}`);
 		const resources = changes.map(c => toMultiFileDiffEditorUris(c, historyItemParentId, historyItemId));
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): resources → ${resources}`);
 		const reveal = revealUri ? { modifiedUri: toGitUri(revealUri, historyItemId) } : undefined;
+		logger.debug(`viewCommit(repository=${repository},historyItemId=${historyItemId},revealUri=${revealUri}): reveal → ${reveal}`);
 
 		await commands.executeCommand('_workbench.openMultiDiffEditor', { multiDiffSourceUri, title, resources, reveal });
 	}
@@ -5134,6 +6004,8 @@ export class CommandCenter {
 	@command('git.copyContentToClipboard')
 	async copyContentToClipboard(content: string): Promise<void> {
 		if (typeof content !== 'string') {
+			logger.debug(`>>> Entering copyContentToClipboard(content=${content})`);
+			logger.debug(`<<< Exiting copyContentToClipboard(content=${content})`);
 			return;
 		}
 
@@ -5142,24 +6014,34 @@ export class CommandCenter {
 
 	@command('git.blame.toggleEditorDecoration')
 	toggleBlameEditorDecoration(): void {
+		logger.debug('>>> Entering toggleBlameEditorDecoration()');
 		this._toggleBlameSetting('blame.editorDecoration.enabled');
+		logger.debug('<<< Exiting toggleBlameEditorDecoration()');
 	}
 
 	@command('git.blame.toggleStatusBarItem')
 	toggleBlameStatusBarItem(): void {
+		logger.debug('>>> Entering toggleBlameStatusBarItem()');
 		this._toggleBlameSetting('blame.statusBarItem.enabled');
+		logger.debug('<<< Exiting toggleBlameStatusBarItem()');
 	}
 
 	private _toggleBlameSetting(setting: string): void {
+		logger.debug(`>>> Entering _toggleBlameSetting(setting=${setting})`);
 		const config = workspace.getConfiguration('git');
+		logger.debug(`_toggleBlameSetting(setting=${setting}): config → ${config}`);
 		const enabled = config.get<boolean>(setting) === true;
+		logger.debug(`_toggleBlameSetting(setting=${setting}): enabled → ${enabled}`);
 
 		config.update(setting, !enabled, true);
+		logger.debug(`<<< Exiting _toggleBlameSetting(setting=${setting})`);
 	}
 
 	@command('git.repositories.createBranch', { repository: true })
 	async artifactGroupCreateBranch(repository: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering artifactGroupCreateBranch(repository=${repository})`);
+			logger.debug(`<<< Exiting artifactGroupCreateBranch(repository=${repository})`);
 			return;
 		}
 
@@ -5169,6 +6051,8 @@ export class CommandCenter {
 	@command('git.repositories.createTag', { repository: true })
 	async artifactGroupCreateTag(repository: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering artifactGroupCreateTag(repository=${repository})`);
+			logger.debug(`<<< Exiting artifactGroupCreateTag(repository=${repository})`);
 			return;
 		}
 
@@ -5178,6 +6062,8 @@ export class CommandCenter {
 	@command('git.repositories.createWorktree', { repository: true })
 	async artifactGroupCreateWorktree(repository: Repository): Promise<void> {
 		if (!repository) {
+			logger.debug(`>>> Entering artifactGroupCreateWorktree(repository=${repository})`);
+			logger.debug(`<<< Exiting artifactGroupCreateWorktree(repository=${repository})`);
 			return;
 		}
 
@@ -5187,6 +6073,8 @@ export class CommandCenter {
 	@command('git.repositories.checkout', { repository: true })
 	async artifactCheckout(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCheckout(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactCheckout(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5196,6 +6084,8 @@ export class CommandCenter {
 	@command('git.repositories.checkoutDetached', { repository: true })
 	async artifactCheckoutDetached(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCheckoutDetached(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactCheckoutDetached(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5205,24 +6095,30 @@ export class CommandCenter {
 	@command('git.repositories.merge', { repository: true })
 	async artifactMerge(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactMerge(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		await repository.merge(artifact.id);
+		logger.info(`artifactMerge(repository,artifact)=${repository},${artifact}: update operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.repositories.rebase', { repository: true })
 	async artifactRebase(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactRebase(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		await repository.rebase(artifact.id);
+		logger.info(`artifactRebase(repository,artifact)=${repository},${artifact}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.repositories.createFrom', { repository: true })
 	async artifactCreateFrom(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCreateFrom(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactCreateFrom(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5232,11 +6128,14 @@ export class CommandCenter {
 	@command('git.repositories.compareRef', { repository: true })
 	async artifactCompareWith(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCompareWith(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const config = workspace.getConfiguration('git');
+		logger.debug(`artifactCompareWith(repository=${repository},artifact=${artifact}): config → ${config}`);
 		const showRefDetails = config.get<boolean>('showReferenceDetails') === true;
+		logger.debug(`artifactCompareWith(repository=${repository},artifact=${artifact}): showRefDetails → ${showRefDetails}`);
 
 		const getRefPicks = async () => {
 			const refs = await repository.getRefs({ includeCommitDetails: showRefDetails });
@@ -5246,6 +6145,7 @@ export class CommandCenter {
 				new RefProcessor(RefType.Tag, BranchItem)
 			];
 
+			logger.info(`artifactCompareWith(repository,artifact)=${repository},${artifact}: find operation took ${Date.now() - startTime} ms`);
 			const itemsProcessor = new RefItemsProcessor(repository, processors);
 			return itemsProcessor.processRefs(refs);
 		};
@@ -5254,6 +6154,7 @@ export class CommandCenter {
 		const sourceRef = await this.pickRef(getRefPicks(), placeHolder);
 
 		if (!(sourceRef instanceof BranchItem) || !sourceRef.ref.commit) {
+			logger.debug(`artifactCompareWith(repository=${repository},artifact=${artifact}): placeHolder → ${placeHolder}`);
 			return;
 		}
 
@@ -5267,6 +6168,7 @@ export class CommandCenter {
 				id: artifact.id,
 				displayId: artifact.name
 			});
+			logger.debug(`artifactCompareWith(repository=${repository},artifact=${artifact}): sourceRef → ${sourceRef}`);
 	}
 
 	private async _createTag(repository: Repository, ref?: string): Promise<void> {
@@ -5277,6 +6179,7 @@ export class CommandCenter {
 		});
 
 		if (!inputTagName) {
+			logger.debug(`>>> Entering _createTag(repository=${repository},ref=${ref})`);
 			return;
 		}
 
@@ -5288,17 +6191,22 @@ export class CommandCenter {
 
 		const name = inputTagName.replace(/^\.|\/\.|\.\.|~|\^|:|\/$|\.lock$|\.lock\/|\\|\*|\s|^\s*$|\.$/g, '-');
 		await repository.tag({ name, message: inputMessage, ref });
+		logger.debug(`_createTag(repository=${repository},ref=${ref}): name → ${name}`);
 	}
 
 	@command('git.repositories.deleteBranch', { repository: true })
 	async artifactDeleteBranch(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactDeleteBranch(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactDeleteBranch(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const message = l10n.t('Are you sure you want to delete branch "{0}"? This action will permanently remove the branch reference from the repository.', artifact.name);
+		logger.debug(`artifactDeleteBranch(repository=${repository},artifact=${artifact}): message → ${message}`);
 		const yes = l10n.t('Delete Branch');
 		const result = await window.showWarningMessage(message, { modal: true }, yes);
+		logger.debug(`artifactDeleteBranch(repository=${repository},artifact=${artifact}): yes → ${yes}`);
 		if (result !== yes) {
 			return;
 		}
@@ -5309,13 +6217,20 @@ export class CommandCenter {
 	@command('git.repositories.deleteTag', { repository: true })
 	async artifactDeleteTag(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactDeleteTag(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactDeleteTag(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const message = l10n.t('Are you sure you want to delete tag "{0}"? This action will permanently remove the tag reference from the repository.', artifact.name);
+		logger.debug(`artifactDeleteTag(repository=${repository},artifact=${artifact}): message → ${message}`);
 		const yes = l10n.t('Delete Tag');
 		const result = await window.showWarningMessage(message, { modal: true }, yes);
+		logger.debug(`artifactDeleteTag(repository=${repository},artifact=${artifact}): yes → ${yes}`);
 		if (result !== yes) {
+			logger.debug(`>>> Entering result(args=${args})`);
+			logger.error(`Exception in result(args=${args}): (no error binding)`);
+			logger.debug(`<<< Exiting result(args=${args})`);
 			return;
 		}
 
@@ -5325,17 +6240,22 @@ export class CommandCenter {
 	@command('git.repositories.stashView', { repository: true })
 	async artifactStashView(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactStashView(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactStashView(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		// Extract stash index from artifact id
 		const regex = /^stash@\{(\d+)\}$/;
+		logger.debug(`artifactStashView(repository=${repository},artifact=${artifact}): regex → ${regex}`);
 		const match = regex.exec(artifact.id);
+		logger.debug(`artifactStashView(repository=${repository},artifact=${artifact}): match → ${match}`);
 		if (!match) {
 			return;
 		}
 
 		const stashes = await repository.getStashes();
+		logger.debug(`artifactStashView(repository=${repository},artifact=${artifact}): stashes → ${stashes}`);
 		const stash = stashes.find(s => s.index === parseInt(match[1]));
 		if (!stash) {
 			return;
@@ -5347,46 +6267,58 @@ export class CommandCenter {
 	@command('git.repositories.stashApply', { repository: true })
 	async artifactStashApply(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactStashApply(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		// Extract stash index from artifact id (format: "stash@{index}")
 		const regex = /^stash@\{(\d+)\}$/;
+		logger.debug(`artifactStashApply(repository=${repository},artifact=${artifact}): regex → ${regex}`);
 		const match = regex.exec(artifact.id);
+		logger.debug(`artifactStashApply(repository=${repository},artifact=${artifact}): match → ${match}`);
 		if (!match) {
 			return;
 		}
 
 		const stashIndex = parseInt(match[1]);
 		await repository.applyStash(stashIndex);
+		logger.debug(`artifactStashApply(repository=${repository},artifact=${artifact}): stashIndex → ${stashIndex}`);
 	}
 
 	@command('git.repositories.stashPop', { repository: true })
 	async artifactStashPop(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactStashPop(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		// Extract stash index from artifact id (format: "stash@{index}")
 		const regex = /^stash@\{(\d+)\}$/;
+		logger.debug(`artifactStashPop(repository=${repository},artifact=${artifact}): regex → ${regex}`);
 		const match = regex.exec(artifact.id);
+		logger.debug(`artifactStashPop(repository=${repository},artifact=${artifact}): match → ${match}`);
 		if (!match) {
 			return;
 		}
 
 		const stashIndex = parseInt(match[1]);
 		await repository.popStash(stashIndex);
+		logger.debug(`artifactStashPop(repository=${repository},artifact=${artifact}): stashIndex → ${stashIndex}`);
 	}
 
 	@command('git.repositories.stashDrop', { repository: true })
 	async artifactStashDrop(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactStashDrop(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactStashDrop(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		// Extract stash index from artifact id
 		const regex = /^stash@\{(\d+)\}$/;
+		logger.debug(`artifactStashDrop(repository=${repository},artifact=${artifact}): regex → ${regex}`);
 		const match = regex.exec(artifact.id);
+		logger.debug(`artifactStashDrop(repository=${repository},artifact=${artifact}): match → ${match}`);
 		if (!match) {
 			return;
 		}
@@ -5397,41 +6329,51 @@ export class CommandCenter {
 	@command('git.repositories.openWorktree', { repository: true })
 	async artifactOpenWorktree(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactOpenWorktree(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const uri = Uri.file(artifact.id);
 		await commands.executeCommand('vscode.openFolder', uri, { forceReuseWindow: true });
+		logger.debug(`artifactOpenWorktree(repository=${repository},artifact=${artifact}): uri → ${uri}`);
 	}
 
 	@command('git.repositories.openWorktreeInNewWindow', { repository: true })
 	async artifactOpenWorktreeInNewWindow(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactOpenWorktreeInNewWindow(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const uri = Uri.file(artifact.id);
 		await commands.executeCommand('vscode.openFolder', uri, { forceNewWindow: true });
+		logger.debug(`artifactOpenWorktreeInNewWindow(repository=${repository},artifact=${artifact}): uri → ${uri}`);
 	}
 
 	@command('git.repositories.deleteWorktree', { repository: true })
 	async artifactDeleteWorktree(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactDeleteWorktree(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		await repository.deleteWorktree(artifact.id);
+		logger.info(`artifactDeleteWorktree(repository,artifact)=${repository},${artifact}: delete operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.repositories.worktreeCopyBranchName', { repository: true })
 	async artifactWorktreeCopyBranchName(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactWorktreeCopyBranchName(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactWorktreeCopyBranchName(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const worktrees = await repository.getWorktreeDetails();
+		logger.debug(`artifactWorktreeCopyBranchName(repository=${repository},artifact=${artifact}): worktrees → ${worktrees}`);
 		const worktree = worktrees.find(w => w.path === artifact.id);
 		if (!worktree || worktree.detached) {
+			logger.debug(`artifactWorktreeCopyBranchName(repository=${repository},artifact=${artifact}): worktree → ${worktree}`);
 			return;
 		}
 
@@ -5441,12 +6383,16 @@ export class CommandCenter {
 	@command('git.repositories.worktreeCopyCommitHash', { repository: true })
 	async artifactWorktreeCopyCommitHash(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactWorktreeCopyCommitHash(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactWorktreeCopyCommitHash(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const worktrees = await repository.getWorktreeDetails();
+		logger.debug(`artifactWorktreeCopyCommitHash(repository=${repository},artifact=${artifact}): worktrees → ${worktrees}`);
 		const worktree = worktrees.find(w => w.path === artifact.id);
 		if (!worktree?.commitDetails) {
+			logger.debug(`artifactWorktreeCopyCommitHash(repository=${repository},artifact=${artifact}): worktree → ${worktree}`);
 			return;
 		}
 
@@ -5456,6 +6402,8 @@ export class CommandCenter {
 	@command('git.repositories.worktreeCopyPath', { repository: true })
 	async artifactWorktreeCopyPath(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactWorktreeCopyPath(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactWorktreeCopyPath(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5465,16 +6413,20 @@ export class CommandCenter {
 	@command('git.repositories.copyCommitHash', { repository: true })
 	async artifactCopyCommitHash(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCopyCommitHash(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const commit = await repository.getCommit(artifact.id);
 		env.clipboard.writeText(commit.hash);
+		logger.info(`artifactCopyCommitHash(repository,artifact)=${repository},${artifact}: find operation took ${Date.now() - startTime} ms`);
 	}
 
 	@command('git.repositories.copyBranchName', { repository: true })
 	async artifactCopyBranchName(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCopyBranchName(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactCopyBranchName(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5484,6 +6436,8 @@ export class CommandCenter {
 	@command('git.repositories.copyTagName', { repository: true })
 	async artifactCopyTagName(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCopyTagName(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactCopyTagName(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5493,6 +6447,8 @@ export class CommandCenter {
 	@command('git.repositories.copyStashName', { repository: true })
 	async artifactCopyStashName(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact) {
+			logger.debug(`>>> Entering artifactCopyStashName(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactCopyStashName(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
@@ -5502,10 +6458,13 @@ export class CommandCenter {
 	@command('git.repositories.stashCopyBranchName', { repository: true })
 	async artifactStashCopyBranchName(repository: Repository, artifact: SourceControlArtifact): Promise<void> {
 		if (!repository || !artifact?.description) {
+			logger.debug(`>>> Entering artifactStashCopyBranchName(repository=${repository},artifact=${artifact})`);
+			logger.debug(`<<< Exiting artifactStashCopyBranchName(repository=${repository},artifact=${artifact})`);
 			return;
 		}
 
 		const stashes = await repository.getStashes();
+		logger.debug(`artifactStashCopyBranchName(repository=${repository},artifact=${artifact}): stashes → ${stashes}`);
 		const stash = stashes.find(s => artifact.id === `stash@{${s.index}}`);
 		if (!stash?.branchName) {
 			return;
@@ -5523,6 +6482,7 @@ export class CommandCenter {
 			} else {
 				// try to guess the repository based on the first argument
 				const repository = this.model.getRepository(args[0]);
+				logger.debug(`result(args=${args}): repository → ${repository}`);
 				let repositoryPromise: Promise<Repository | undefined>;
 
 				if (repository) {
@@ -5563,6 +6523,7 @@ export class CommandCenter {
 
 				const showCommandOutputChoice = l10n.t('Show Command Output');
 				if (err.stderr) {
+					logger.error(`Exception in createCommand(id=${id},key=${key},method=${method},options=${options}): (no error binding)`);
 					choices.set(showCommandOutputChoice, async () => {
 						const timestamp = new Date().getTime();
 						const uri = Uri.parse(`git-output:/git-error-${timestamp}`);
@@ -5603,8 +6564,10 @@ export class CommandCenter {
 						choices.clear();
 						choices.set(l10n.t('Show Changes'), () => commands.executeCommand('workbench.view.scm'));
 						options.modal = false;
+						logger.debug(`createCommand(id=${id},key=${key},method=${method},options=${options}): options.modal → ${options.modal}`);
 						break;
 					case GitErrorCodes.StashConflict:
+						logger.debug(`result(args=${args}): options.modal → ${options.modal}`);
 						message = l10n.t('There are merge conflicts while applying the stash. Please resolve them before committing your changes.');
 						type = 'warning';
 						choices.clear();
@@ -5683,6 +6646,7 @@ export class CommandCenter {
 		switch (type) {
 			case 'error':
 				result = await window.showErrorMessage(message, options, ...allChoices);
+				logger.debug(`showErrorNotification(type=${type},message=${message},options=${options},choices=${choices}): allChoices → ${allChoices}`);
 				break;
 			case 'warning':
 				result = await window.showWarningMessage(message, options, ...allChoices);
@@ -5694,6 +6658,7 @@ export class CommandCenter {
 
 		if (result) {
 			const resultFn = choices.get(result);
+			logger.debug(`showErrorNotification(type=${type},message=${message},options=${options},choices=${choices}): resultFn → ${resultFn}`);
 
 			resultFn?.();
 		}
@@ -5705,6 +6670,8 @@ export class CommandCenter {
 		// A notebook diff editor is neither the active text nor notebook editor, so
 		// fall back to its modified resource.
 		if (!uri && window.tabGroups.activeTabGroup.activeTab?.input instanceof TabInputNotebookDiff) {
+			logger.debug(`>>> Entering getSCMResource(uri=${uri})`);
+			logger.debug(`<<< Exiting getSCMResource(uri=${uri})`);
 			uri = window.tabGroups.activeTabGroup.activeTab.input.modified;
 		}
 
@@ -5746,6 +6713,7 @@ export class CommandCenter {
 
 		const groups = resources.reduce((result, resource) => {
 			let repository = this.model.getRepository(resource);
+			logger.debug(`runByRepository(arg=${arg},fn=${fn}): repository → ${repository}`);
 
 			if (!repository) {
 				console.warn('Could not find git repository for ', resource);
@@ -5758,6 +6726,7 @@ export class CommandCenter {
 			}
 
 			const tuple = result.filter(p => p.repository === repository)[0];
+			logger.debug(`runByRepository(arg=${arg},fn=${fn}): tuple → ${tuple}`);
 
 			if (tuple) {
 				tuple.resources.push(resource);
@@ -5765,6 +6734,7 @@ export class CommandCenter {
 				result.push({ repository, resources: [resource] });
 			}
 
+		logger.debug(`runByRepository(arg=${arg},fn=${fn}): groups → ${groups}`);
 			return result;
 		}, [] as { repository: Repository; resources: Uri[] }[]);
 
@@ -5775,6 +6745,8 @@ export class CommandCenter {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables.forEach(d => d.dispose());
+		logger.debug('<<< Exiting dispose()');
 	}
 }

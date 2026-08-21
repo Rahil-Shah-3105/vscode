@@ -3,28 +3,35 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import type * as TreeSitter from '@vscode/tree-sitter-wasm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export function gotoNextSibling(newCursor: TreeSitter.TreeCursor, oldCursor: TreeSitter.TreeCursor) {
+	consoleObservableLogger.debug(`>>> Entering gotoNextSibling(newCursor=${newCursor},oldCursor=${oldCursor})`);
 	const n = newCursor.gotoNextSibling();
 	const o = oldCursor.gotoNextSibling();
 	if (n !== o) {
+	consoleObservableLogger.debug(`gotoNextSibling(newCursor=${newCursor},oldCursor=${oldCursor}): o → ${o}`);
 		throw new Error('Trees are out of sync');
 	}
 	return n && o;
 }
 
 export function gotoParent(newCursor: TreeSitter.TreeCursor, oldCursor: TreeSitter.TreeCursor) {
+	consoleObservableLogger.debug(`>>> Entering gotoParent(newCursor=${newCursor},oldCursor=${oldCursor})`);
 	const n = newCursor.gotoParent();
 	const o = oldCursor.gotoParent();
 	if (n !== o) {
+	consoleObservableLogger.debug(`gotoParent(newCursor=${newCursor},oldCursor=${oldCursor}): o → ${o}`);
 		throw new Error('Trees are out of sync');
 	}
 	return n && o;
 }
 
 export function gotoNthChild(newCursor: TreeSitter.TreeCursor, oldCursor: TreeSitter.TreeCursor, index: number) {
+	consoleObservableLogger.debug(`>>> Entering gotoNthChild(newCursor=${newCursor},oldCursor=${oldCursor},index=${index})`);
 	const n = newCursor.gotoFirstChild();
 	const o = oldCursor.gotoFirstChild();
+	consoleObservableLogger.debug(`gotoNthChild(newCursor=${newCursor},oldCursor=${oldCursor},index=${index}): n → ${n}`);
 	if (n !== o) {
 		throw new Error('Trees are out of sync');
 	}
@@ -33,6 +40,7 @@ export function gotoNthChild(newCursor: TreeSitter.TreeCursor, oldCursor: TreeSi
 	}
 	for (let i = 1; i <= index; i++) {
 		const nn = newCursor.gotoNextSibling();
+		consoleObservableLogger.debug(`gotoNthChild(newCursor=${newCursor},oldCursor=${oldCursor},index=${index}): nn → ${nn}`);
 		const oo = oldCursor.gotoNextSibling();
 		if (nn !== oo) {
 			throw new Error('Trees are out of sync');
@@ -45,6 +53,7 @@ export function gotoNthChild(newCursor: TreeSitter.TreeCursor, oldCursor: TreeSi
 }
 
 export function nextSiblingOrParentSibling(newCursor: TreeSitter.TreeCursor, oldCursor: TreeSitter.TreeCursor) {
+	consoleObservableLogger.debug(`>>> Entering nextSiblingOrParentSibling(newCursor=${newCursor},oldCursor=${oldCursor})`);
 	do {
 		if (newCursor.currentNode.nextSibling) {
 			return gotoNextSibling(newCursor, oldCursor);
@@ -53,17 +62,21 @@ export function nextSiblingOrParentSibling(newCursor: TreeSitter.TreeCursor, old
 			gotoParent(newCursor, oldCursor);
 		}
 	} while (newCursor.currentNode.nextSibling || newCursor.currentNode.parent);
+	consoleObservableLogger.debug(`<<< Exiting nextSiblingOrParentSibling(newCursor=${newCursor},oldCursor=${oldCursor})`);
 	return false;
 }
 
 export function getClosestPreviousNodes(cursor: TreeSitter.TreeCursor, tree: TreeSitter.Tree): TreeSitter.Node | undefined {
 	// Go up parents until the end of the parent is before the start of the current.
 	const findPrev = tree.walk();
+	consoleObservableLogger.debug(`getClosestPreviousNodes(cursor=${cursor},tree=${tree}): findPrev → ${findPrev}`);
 	findPrev.resetTo(cursor);
 
 	const startingNode = cursor.currentNode;
 	do {
 		if (findPrev.currentNode.previousSibling && ((findPrev.currentNode.endIndex - findPrev.currentNode.startIndex) !== 0)) {
+			consoleObservableLogger.debug(`>>> Entering getClosestPreviousNodes(cursor=${cursor},tree=${tree})`);
+			consoleObservableLogger.debug(`<<< Exiting getClosestPreviousNodes(cursor=${cursor},tree=${tree})`);
 			findPrev.gotoPreviousSibling();
 		} else {
 			while (!findPrev.currentNode.previousSibling && findPrev.currentNode.parent) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,12 +32,14 @@ export type CodeTunnelSpawn = (command: string, args: readonly string[], options
 export function resolveTunnelCommandLocation(appRoot: string, platform: NodeJS.Platform, tunnelApplicationName: string | undefined, win32VersionedUpdate: boolean): string {
 	let binParentLocation: string;
 	if (platform === 'darwin') {
+		consoleObservableLogger.debug(`>>> Entering resolveTunnelCommandLocation(appRoot=${appRoot},platform=${platform},tunnelApplicationName=${tunnelApplicationName},win32VersionedUpdate=${win32VersionedUpdate})`);
 		binParentLocation = appRoot;
 	} else if (platform === 'win32') {
 		binParentLocation = win32VersionedUpdate ? dirname(dirname(dirname(appRoot))) : dirname(dirname(appRoot));
 	} else {
 		binParentLocation = dirname(dirname(appRoot));
 	}
+	consoleObservableLogger.debug(`resolveTunnelCommandLocation(appRoot=${appRoot},platform=${platform},tunnelApplicationName=${tunnelApplicationName},win32VersionedUpdate=${win32VersionedUpdate}): binParentLocation → ${binParentLocation}`);
 	return join(binParentLocation, 'bin', `${tunnelApplicationName}${platform === 'win32' ? '.exe' : ''}`);
 }
 
@@ -60,6 +63,7 @@ export class CodeTunnelCli {
 	private readonly _onLog: (message: string) => void;
 
 	constructor(private readonly _options: ICodeTunnelCliOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeTunnelCliOptions=${ICodeTunnelCliOptions})`);
 		this._spawn = _options.spawn ?? spawn;
 		this._onLog = _options.onLog ?? (() => { });
 	}
@@ -81,10 +85,14 @@ export class CodeTunnelCli {
 	run(logLabel: string, args: readonly string[], onOutput: CodeTunnelCliOutput, env?: Record<string, string>): ICodeTunnelCliRun {
 		let tunnelProcess: ChildProcess | undefined;
 		let didStop = false;
+		consoleObservableLogger.debug(`run(logLabel=${logLabel},args=${args},onOutput=${onOutput},env=${env}): didStop → ${didStop}`);
 		let resolveExit: (() => void) | undefined;
 		const exited = new Promise<void>(resolve => resolveExit = resolve);
+		consoleObservableLogger.debug(`run(logLabel=${logLabel},args=${args},onOutput=${onOutput},env=${env}): exited → ${exited}`);
 		const stop = (): Promise<void> => {
+			consoleObservableLogger.debug(`>>> Entering run(logLabel=${logLabel},args=${args},onOutput=${onOutput},env=${env})`);
 			if (tunnelProcess && !didStop) {
+				consoleObservableLogger.debug('>>> Entering stop()');
 				didStop = true;
 				const child = tunnelProcess;
 				this._onLog(`${logLabel} terminating(${child.pid})`);
@@ -98,7 +106,11 @@ export class CodeTunnelCli {
 					child.kill('SIGKILL');
 				}, STOP_GRACE_PERIOD_MS);
 				void exited.finally(() => clearTimeout(forceKill));
+				consoleObservableLogger.debug('<<< Exiting stop()');
+				consoleObservableLogger.debug(`stop(): forceKill → ${forceKill}`);
 			}
+			consoleObservableLogger.error(`Exception in run(logLabel=${logLabel},args=${args},onOutput=${onOutput},env=${env}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting run(logLabel=${logLabel},args=${args},onOutput=${onOutput},env=${env})`);
 			return exited;
 		};
 		const result = createCancelablePromise<number>(token => {
@@ -159,6 +171,7 @@ export class CodeTunnelCli {
 				});
 			});
 		});
+		consoleObservableLogger.debug(`run(logLabel=${logLabel},args=${args},onOutput=${onOutput},env=${env}): result → ${result}`);
 		return { result, stop };
 	}
 }

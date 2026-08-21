@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Result of {@link parseProxyBearer}. `valid` is `true` only when the

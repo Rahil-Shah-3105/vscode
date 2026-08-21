@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/gettingStarted.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -45,6 +46,8 @@ export class GettingStartedInput extends EditorInput {
 	}
 
 	override toUntyped(): IUntypedEditorInput {
+		consoleObservableLogger.debug('>>> Entering toUntyped()');
+		consoleObservableLogger.debug('<<< Exiting toUntyped()');
 		return {
 			resource: GettingStartedInput.RESOURCE,
 			options: {
@@ -60,6 +63,8 @@ export class GettingStartedInput extends EditorInput {
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 
@@ -69,19 +74,25 @@ export class GettingStartedInput extends EditorInput {
 	constructor(
 		options: GettingStartedEditorOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this._selectedCategory = options.selectedCategory;
 		this._selectedStep = options.selectedStep;
 		this._showTelemetryNotice = !!options.showTelemetryNotice;
 		this._showWelcome = options.showWelcome ?? true;
 		this._walkthroughPageTitle = options.walkthroughPageTitle;
 		this._returnToCommand = options.returnToCommand;
+		consoleObservableLogger.debug(`constructor(options=${options}): this._selectedCategory → ${this._selectedCategory}`);
 	}
 
 	override getName() {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.walkthroughPageTitle ? localize('walkthroughPageTitle', 'Walkthrough: {0}', this.walkthroughPageTitle) : localize('getStarted', "Welcome");
 	}
 
 	get selectedCategory() {
+		consoleObservableLogger.debug('>>> Entering selectedCategory()');
+		consoleObservableLogger.debug('<<< Exiting selectedCategory()');
 		return this._selectedCategory;
 	}
 
@@ -91,6 +102,8 @@ export class GettingStartedInput extends EditorInput {
 	}
 
 	get selectedStep() {
+		consoleObservableLogger.debug('>>> Entering selectedStep()');
+		consoleObservableLogger.debug(`selectedStep(selectedStep=${selectedStep}): this._selectedStep → ${this._selectedStep}`);
 		return this._selectedStep;
 	}
 
@@ -99,6 +112,7 @@ export class GettingStartedInput extends EditorInput {
 	}
 
 	get showTelemetryNotice(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showTelemetryNotice(value=${value})`);
 		return this._showTelemetryNotice;
 	}
 
@@ -107,6 +121,7 @@ export class GettingStartedInput extends EditorInput {
 	}
 
 	get showWelcome(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showWelcome(value=${value})`);
 		return this._showWelcome;
 	}
 
@@ -115,6 +130,7 @@ export class GettingStartedInput extends EditorInput {
 	}
 
 	get walkthroughPageTitle(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering walkthroughPageTitle(value=${value})`);
 		return this._walkthroughPageTitle;
 	}
 
@@ -123,6 +139,8 @@ export class GettingStartedInput extends EditorInput {
 	}
 
 	get returnToCommand(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering returnToCommand(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting returnToCommand(value=${value})`);
 		return this._returnToCommand;
 	}
 

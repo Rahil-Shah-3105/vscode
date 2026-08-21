@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class ChatInputBoxContentProvider extends Disposable implements ITextMode
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const existing = this.modelService.getModel(resource);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
 			return existing;
 		}
 		return this.modelService.createModel('', this.languageService.createById('chatinput'), resource);

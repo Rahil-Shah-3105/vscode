@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,33 +75,44 @@ export function installPulldownDismiss(
 	let originalTransition = '';
 
 	const applyDragStyles = () => {
+		consoleObservableLogger.debug('>>> Entering applyDragStyles()');
 		originalTransition = overlayRoot.style.transition;
 		overlayRoot.style.transition = 'none';
 		overlayRoot.style.willChange = 'transform, opacity';
+		consoleObservableLogger.debug('<<< Exiting applyDragStyles()');
 	};
 
 	const resetStyles = () => {
+		consoleObservableLogger.debug('>>> Entering resetStyles()');
 		overlayRoot.style.transform = '';
 		overlayRoot.style.opacity = '';
 		overlayRoot.style.transition = originalTransition;
 		overlayRoot.style.willChange = '';
+		consoleObservableLogger.debug('<<< Exiting resetStyles()');
 	};
 
 	const update = (dy: number) => {
+		consoleObservableLogger.debug(`>>> Entering update(dy=${dy})`);
 		const translate = Math.max(0, dy);
 		overlayRoot.style.transform = `translateY(${translate}px)`;
+		consoleObservableLogger.debug(`update(dy=${dy}): translate → ${translate}`);
 		const opacity = Math.max(0.5, 1 - Math.min(translate / COMMIT_THRESHOLD_PX, 0.5));
+		consoleObservableLogger.debug(`update(dy=${dy}): opacity → ${opacity}`);
 		overlayRoot.style.opacity = String(opacity);
+		consoleObservableLogger.debug(`<<< Exiting update(dy=${dy})`);
 	};
 
 	const finish = (commit: boolean) => {
+		consoleObservableLogger.debug(`>>> Entering finish(commit=${commit})`);
 		if (!commit) {
 			overlayRoot.style.transition = `transform ${SNAP_BACK_ANIM_MS}ms ease, opacity ${SNAP_BACK_ANIM_MS}ms ease`;
 			overlayRoot.style.transform = 'translateY(0)';
 			overlayRoot.style.opacity = '1';
 			const onEnd = () => {
+				consoleObservableLogger.debug('>>> Entering onEnd()');
 				resetStyles();
 				overlayRoot.removeEventListener('transitionend', onEnd);
+				consoleObservableLogger.debug('<<< Exiting onEnd()');
 			};
 			overlayRoot.addEventListener('transitionend', onEnd, { once: true });
 			return;
@@ -117,8 +129,10 @@ export function installPulldownDismiss(
 			onDismiss();
 		}, DISMISS_ANIM_MS) ?? 0;
 		store.add(toDisposable(() => {
+			consoleObservableLogger.debug(`finish(commit=${commit}): timeoutId → ${timeoutId}`);
 			overlayRoot.ownerDocument.defaultView?.clearTimeout(timeoutId);
 		}));
+		consoleObservableLogger.debug(`<<< Exiting finish(commit=${commit})`);
 	};
 
 	store.add(addDisposableListener(headerHandle, EventType.POINTER_DOWN, (e: PointerEvent) => {
@@ -185,6 +199,7 @@ export function installPulldownDismiss(
 	}, { passive: false }));
 
 	const release = (e: PointerEvent) => {
+		consoleObservableLogger.debug(`>>> Entering release(e=${e})`);
 		if (e.pointerId !== activePointerId) {
 			return;
 		}
@@ -200,6 +215,7 @@ export function installPulldownDismiss(
 
 		const commit = dy > COMMIT_THRESHOLD_PX || velocity > COMMIT_VELOCITY;
 		finish(commit);
+		consoleObservableLogger.debug(`<<< Exiting release(e=${e})`);
 	};
 	store.add(addDisposableListener(headerHandle, EventType.POINTER_UP, release));
 	store.add(addDisposableListener(headerHandle, 'pointercancel', release));

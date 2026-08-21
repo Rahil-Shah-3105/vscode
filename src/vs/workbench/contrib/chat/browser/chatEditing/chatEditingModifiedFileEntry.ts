@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -91,6 +92,8 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	readonly createdInRequestId: string | undefined;
 
 	get lastModifyingRequestId() {
+		consoleObservableLogger.debug('>>> Entering lastModifyingRequestId()');
+		consoleObservableLogger.debug('<<< Exiting lastModifyingRequestId()');
 		return this._telemetryInfo.requestId;
 	}
 
@@ -113,11 +116,13 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 		@IAiEditTelemetryService private readonly _aiEditTelemetryService: IAiEditTelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService})`);
 
 		if (kind === ChatEditKind.Created) {
 			this.createdInRequestId = this._telemetryInfo.requestId;
 		}
 
+		consoleObservableLogger.debug(`constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService}): this.createdInRequestId → ${this.createdInRequestId}`);
 		if (this.modifiedURI.scheme !== Schemas.untitled && this.modifiedURI.scheme !== Schemas.vscodeNotebookCell) {
 			this._register(this._fileService.watch(this.modifiedURI));
 			this._register(this._fileService.onDidFilesChange(e => {
@@ -129,6 +134,7 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 
 		// review mode depends on setting and temporary override
 		const autoAcceptRaw = observableConfigValue('chat.editing.autoAcceptDelay', 0, configService);
+		consoleObservableLogger.debug(`constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService}): autoAcceptRaw → ${autoAcceptRaw}`);
 		this._autoAcceptTimeout = derived(r => {
 			const value = autoAcceptRaw.read(r);
 			return clamp(value, 0, 100);
@@ -142,6 +148,7 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 		this._store.add(toDisposable(() => this._lastModifyingResponseObs.set(undefined, undefined)));
 
 		const autoSaveOff = this._store.add(new MutableDisposable());
+		consoleObservableLogger.debug(`constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService}): autoSaveOff → ${autoSaveOff}`);
 		this._store.add(autorun(r => {
 			if (this._waitsForLastEdits.read(r)) {
 				autoSaveOff.value = _fileConfigService.disableAutoSave(this.modifiedURI);
@@ -152,14 +159,18 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 
 		this._store.add(autorun(r => {
 			const inProgress = this._lastModifyingResponseInProgressObs.read(r);
+			consoleObservableLogger.debug(`constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService}): inProgress → ${inProgress}`);
 			if (inProgress === false && !this.reviewMode.read(r)) {
 				// AUTO accept mode (when request is done)
 
 				const acceptTimeout = this._autoAcceptTimeout.read(undefined) * 1000;
+				consoleObservableLogger.debug(`constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService}): acceptTimeout → ${acceptTimeout}`);
 				const future = Date.now() + acceptTimeout;
 				const update = () => {
+				consoleObservableLogger.debug('>>> Entering update()');
 
 					const reviewMode = this.reviewMode.read(undefined);
+					consoleObservableLogger.debug(`update(): reviewMode → ${reviewMode}`);
 					if (reviewMode) {
 						// switched back to review mode
 						this._autoAcceptCtrl.set(undefined, undefined);
@@ -167,36 +178,46 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 					}
 
 					const remain = Math.round(future - Date.now());
+					consoleObservableLogger.debug(`update(): remain → ${remain}`);
 					if (remain <= 0) {
 						this.accept();
 					} else {
 						const handle = setTimeout(update, 100);
+						consoleObservableLogger.debug(`update(): handle → ${handle}`);
 						this._autoAcceptCtrl.set(new AutoAcceptControl(acceptTimeout, remain, () => {
 							clearTimeout(handle);
 							this._autoAcceptCtrl.set(undefined, undefined);
 						}), undefined);
 					}
+					consoleObservableLogger.debug('<<< Exiting update()');
 				};
 				update();
+				consoleObservableLogger.debug(`constructor(modifiedURI=${modifiedURI},_telemetryInfo=${_telemetryInfo},kind=${kind},configService=${configService},_fileConfigService=${_fileConfigService},_chatService=${_chatService},_fileService=${_fileService},_undoRedoService=${_undoRedoService},_instantiationService=${_instantiationService},_aiEditTelemetryService=${_aiEditTelemetryService}): future → ${future}`);
 			}
 		}));
 	}
 
 	override dispose(): void {
 		if (--this._refCounter === 0) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			super.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 
 	acquire() {
+		consoleObservableLogger.debug('>>> Entering acquire()');
 		this._refCounter++;
+		consoleObservableLogger.debug('<<< Exiting acquire()');
 		return this;
 	}
 
 	enableReviewModeUntilSettled(): void {
 
 		if (this.state.get() !== ModifiedFileEntryState.Modified) {
+			consoleObservableLogger.debug('>>> Entering enableReviewModeUntilSettled()');
 			// nothing to do
+			consoleObservableLogger.debug('<<< Exiting enableReviewModeUntilSettled()');
 			return;
 		}
 
@@ -206,6 +227,7 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 			// reset config when settled
 			const resetConfig = this.state.read(r) !== ModifiedFileEntryState.Modified;
 			if (resetConfig) {
+				consoleObservableLogger.debug(`enableReviewModeUntilSettled(): resetConfig → ${resetConfig}`);
 				this._store.delete(cleanup);
 				this._reviewModeTempObs.set(undefined, undefined);
 			}
@@ -215,13 +237,18 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	}
 
 	updateTelemetryInfo(telemetryInfo: IModifiedEntryTelemetryInfo) {
+		consoleObservableLogger.debug(`>>> Entering updateTelemetryInfo(telemetryInfo=${telemetryInfo})`);
+		consoleObservableLogger.debug(`updateTelemetryInfo(telemetryInfo=${telemetryInfo}): this._telemetryInfo → ${this._telemetryInfo}`);
 		this._telemetryInfo = telemetryInfo;
 	}
 
 	async accept(): Promise<void> {
 		const callback = await this.acceptDeferred();
+		consoleObservableLogger.debug(`accept(): callback → ${callback}`);
+		consoleObservableLogger.debug('>>> Entering accept()');
 		if (callback) {
 			transaction(callback);
+			consoleObservableLogger.debug('<<< Exiting accept()');
 		}
 	}
 
@@ -245,8 +272,11 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 
 	async reject(): Promise<void> {
 		const callback = await this.rejectDeferred();
+		consoleObservableLogger.debug(`reject(): callback → ${callback}`);
+		consoleObservableLogger.debug('>>> Entering reject()');
 		if (callback) {
 			transaction(callback);
+			consoleObservableLogger.debug('<<< Exiting reject()');
 		}
 	}
 
@@ -269,10 +299,13 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	protected abstract _doReject(): Promise<void>;
 
 	protected _notifySessionAction(outcome: 'accepted' | 'rejected' | 'userModified') {
+		consoleObservableLogger.debug(`>>> Entering _notifySessionAction(outcome=${outcome})`);
 		this._notifyAction({ kind: 'chatEditingSessionAction', uri: this.modifiedURI, hasRemainingEdits: false, outcome });
+		consoleObservableLogger.debug(`<<< Exiting _notifySessionAction(outcome=${outcome})`);
 	}
 
 	protected _notifyAction(action: ChatUserAction) {
+		consoleObservableLogger.debug(`>>> Entering _notifyAction(action=${action})`);
 		if (action.kind === 'chatEditingHunkAction' && action.outcome === 'accepted') {
 			this._aiEditTelemetryService.handleCodeAccepted({
 				suggestionId: undefined, // TODO@hediet try to figure this out
@@ -293,6 +326,7 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 				sourceRequestId: this._telemetryInfo.requestId,
 			});
 		} else if (action.kind === 'chatEditingHunkAction' && action.outcome === 'rejected') {
+			consoleObservableLogger.debug(`<<< Exiting _notifyAction(action=${action})`);
 			this._aiEditTelemetryService.handleCodeRejected({
 				suggestionId: undefined,
 				rejectionMethod: 'reject',
@@ -330,8 +364,10 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	getEditorIntegration(pane: IEditorPane): IModifiedFileEntryEditorIntegration {
 		let value = this._editorIntegrations.get(pane);
 		if (!value) {
+			consoleObservableLogger.debug(`>>> Entering getEditorIntegration(pane=${pane})`);
 			value = this._createEditorIntegration(pane);
 			this._editorIntegrations.set(pane, value);
+			consoleObservableLogger.debug(`getEditorIntegration(pane=${pane}): value → ${value}`);
 		}
 		return value;
 	}
@@ -347,14 +383,17 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	abstract readonly changesCount: IObservable<number>;
 
 	acceptStreamingEditsStart(responseModel: IChatResponseModel, undoStopId: string | undefined, tx: ITransaction | undefined) {
+		consoleObservableLogger.debug(`>>> Entering acceptStreamingEditsStart(responseModel=${responseModel},undoStopId=${undoStopId},tx=${tx})`);
 		this._resetEditsState(tx);
 		this._isCurrentlyBeingModifiedByObs.set({ responseModel, undoStopId }, tx);
 		this._lastModifyingResponseObs.set(responseModel, tx);
 		this._autoAcceptCtrl.get()?.cancel();
 
 		const undoRedoElement = this._createUndoRedoElement(responseModel);
+		consoleObservableLogger.debug(`acceptStreamingEditsStart(responseModel=${responseModel},undoStopId=${undoStopId},tx=${tx}): undoRedoElement → ${undoRedoElement}`);
 		if (undoRedoElement) {
 			this._undoRedoService.pushElement(undoRedoElement);
+			consoleObservableLogger.debug(`<<< Exiting acceptStreamingEditsStart(responseModel=${responseModel},undoStopId=${undoStopId},tx=${tx})`);
 		}
 	}
 
@@ -363,20 +402,24 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	abstract acceptAgentEdits(uri: URI, edits: (TextEdit | ICellEditOperation)[], isLastEdits: boolean, responseModel: IChatResponseModel | undefined): Promise<void>;
 
 	async acceptStreamingEditsEnd() {
+		consoleObservableLogger.debug('>>> Entering acceptStreamingEditsEnd()');
 		this._resetEditsState(undefined);
 
 		if (await this._areOriginalAndModifiedIdentical()) {
 			// ACCEPT if identical
 			await this.accept();
+			consoleObservableLogger.debug('<<< Exiting acceptStreamingEditsEnd()');
 		}
 	}
 
 	protected abstract _areOriginalAndModifiedIdentical(): Promise<boolean>;
 
 	protected _resetEditsState(tx: ITransaction | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering _resetEditsState(tx=${tx})`);
 		this._isCurrentlyBeingModifiedByObs.set(undefined, tx);
 		this._rewriteRatioObs.set(0, tx);
 		this._waitsForLastEdits.set(false, tx);
+		consoleObservableLogger.debug(`<<< Exiting _resetEditsState(tx=${tx})`);
 	}
 
 	// --- snapshot
@@ -406,6 +449,8 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	 * File system changes will be treated as agent edits until stopExternalEdit is called.
 	 */
 	startExternalEdit(): void {
+		consoleObservableLogger.debug('>>> Entering startExternalEdit()');
+		consoleObservableLogger.debug(`startExternalEdit(): this._isExternalEditInProgress → ${this._isExternalEditInProgress}`);
 		this._isExternalEditInProgress = true;
 	}
 
@@ -413,6 +458,8 @@ export abstract class AbstractChatEditingModifiedFileEntry extends Disposable im
 	 * Marks the end of an external edit operation.
 	 */
 	stopExternalEdit(): void {
+		consoleObservableLogger.debug('>>> Entering stopExternalEdit()');
+		consoleObservableLogger.debug(`stopExternalEdit(): this._isExternalEditInProgress → ${this._isExternalEditInProgress}`);
 		this._isExternalEditInProgress = false;
 	}
 

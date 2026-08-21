@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export const ATTACHMENT_ID_PREFIX = 'agentFeedback:';
  * {@link MessageAnnotationsAttachment}s referencing the specific comments.
  */
 export function createAgentFeedbackVariableEntry(sessionResource: URI, feedbackItems: readonly IAgentFeedback[], annotationsResource?: URI): IAgentFeedbackVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering createAgentFeedbackVariableEntry(sessionResource=${sessionResource},feedbackItems=${feedbackItems},annotationsResource=${annotationsResource})`);
+	consoleObservableLogger.debug(`<<< Exiting createAgentFeedbackVariableEntry(sessionResource=${sessionResource},feedbackItems=${feedbackItems},annotationsResource=${annotationsResource})`);
 	return {
 		kind: 'agentFeedback',
 		id: ATTACHMENT_ID_PREFIX + sessionResource.toString(),
@@ -62,11 +65,13 @@ export function createAgentFeedbackVariableEntry(sessionResource: URI, feedbackI
 export function buildAgentFeedbackValue(feedbackItems: readonly IAgentFeedback[]): string {
 	const parts: string[] = ['The following comments were made on the code changes:'];
 	for (const item of feedbackItems) {
+		consoleObservableLogger.debug(`>>> Entering buildAgentFeedbackValue(feedbackItems=${feedbackItems})`);
 		const fileName = basename(item.resourceUri);
 		const lineRef = item.range.startLineNumber === item.range.endLineNumber
 			? `${item.range.startLineNumber}`
 			: `${item.range.startLineNumber}-${item.range.endLineNumber}`;
 
+		consoleObservableLogger.debug(`buildAgentFeedbackValue(feedbackItems=${feedbackItems}): fileName → ${fileName}`);
 		let part = `[${fileName}:${lineRef}]`;
 		if (item.sourcePRReviewCommentId) {
 			part += `\n(PR review comment, thread ID: ${item.sourcePRReviewCommentId} — resolve this thread when addressed)`;
@@ -83,6 +88,7 @@ export function buildAgentFeedbackValue(feedbackItems: readonly IAgentFeedback[]
 				part += `\nReply (${reply.author}): ${reply.text}`;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting buildAgentFeedbackValue(feedbackItems=${feedbackItems})`);
 		parts.push(part);
 	}
 
@@ -93,7 +99,10 @@ export function buildAgentFeedbackValue(feedbackItems: readonly IAgentFeedback[]
 export function buildNewSessionPrompt(prompt: string, feedbackItems: readonly IAgentFeedback[], workspaceRoots: readonly URI[]): string {
 	const parts: string[] = [];
 	const trimmedPrompt = prompt.trim();
+	consoleObservableLogger.debug(`buildNewSessionPrompt(prompt=${prompt},feedbackItems=${feedbackItems},workspaceRoots=${workspaceRoots}): trimmedPrompt → ${trimmedPrompt}`);
 	if (trimmedPrompt) {
+		consoleObservableLogger.debug(`>>> Entering buildNewSessionPrompt(prompt=${prompt},feedbackItems=${feedbackItems},workspaceRoots=${workspaceRoots})`);
+		consoleObservableLogger.debug(`<<< Exiting buildNewSessionPrompt(prompt=${prompt},feedbackItems=${feedbackItems},workspaceRoots=${workspaceRoots})`);
 		parts.push(trimmedPrompt);
 	}
 
@@ -110,12 +119,18 @@ export function buildNewSessionPrompt(prompt: string, feedbackItems: readonly IA
 }
 
 function formatFeedbackLocation(item: IAgentFeedback, workspaceRoots: readonly URI[]): string {
+	consoleObservableLogger.debug(`>>> Entering formatFeedbackLocation(item=${item},workspaceRoots=${workspaceRoots})`);
 	const containingRoot = workspaceRoots.find(root => isEqualOrParent(item.resourceUri, root));
+	consoleObservableLogger.debug(`formatFeedbackLocation(item=${item},workspaceRoots=${workspaceRoots}): containingRoot → ${containingRoot}`);
 	const workspaceRelativePath = containingRoot && relativePath(containingRoot, item.resourceUri);
+	consoleObservableLogger.debug(`formatFeedbackLocation(item=${item},workspaceRoots=${workspaceRoots}): workspaceRelativePath → ${workspaceRelativePath}`);
 	const resourcePath = workspaceRelativePath || (item.resourceUri.scheme === Schemas.file ? item.resourceUri.fsPath.replaceAll('\\', '/') : item.resourceUri.path);
+	consoleObservableLogger.debug(`formatFeedbackLocation(item=${item},workspaceRoots=${workspaceRoots}): resourcePath → ${resourcePath}`);
 	return `${resourcePath}:${item.range.startLineNumber}:${item.range.startColumn}-${item.range.endLineNumber}:${item.range.endColumn}`;
 }
 
 function formatPromptLine(text: string, prefix: string, continuationPrefix: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatPromptLine(text=${text},prefix=${prefix},continuationPrefix=${continuationPrefix})`);
+	consoleObservableLogger.debug(`<<< Exiting formatPromptLine(text=${text},prefix=${prefix},continuationPrefix=${continuationPrefix})`);
 	return prefix + text.replace(/\r?\n/g, `\n${continuationPrefix}`);
 }

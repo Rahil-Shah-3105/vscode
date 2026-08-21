@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ const offlineName = 'Offline';
  */
 export function isOfflineError(error: unknown): boolean {
 	if (error instanceof OfflineError) {
+		consoleObservableLogger.debug(`>>> Entering isOfflineError(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting isOfflineError(error=${error})`);
 		return true;
 	}
 	return error instanceof Error && error.name === offlineName && error.message === offlineName;
@@ -20,7 +23,9 @@ export function isOfflineError(error: unknown): boolean {
 export class OfflineError extends Error {
 	constructor() {
 		super(offlineName);
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.name = this.message;
+		consoleObservableLogger.debug(`constructor(): this.name → ${this.name}`);
 	}
 }
 

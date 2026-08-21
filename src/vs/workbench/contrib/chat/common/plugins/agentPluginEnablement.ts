@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ const COPILOT_CLI_INSTALL_PATH_FRAGMENT = '/.copilot/installed-plugins/';
 export class AgentPluginCollisionEnablementModel extends CollisionEnablementModel {
 	constructor(base: IEnablementModel, collisionGroups: IObservable<ReadonlyMap<string, readonly string[]>>) {
 		super(base, collisionGroups);
+		consoleObservableLogger.debug(`>>> Entering constructor(base=${base},collisionGroups=${collisionGroups})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(base=${base},collisionGroups=${collisionGroups})`);
 	}
 }
 

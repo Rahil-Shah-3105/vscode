@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,7 @@ import { Variable } from './debugModel.js';
  * Gets a context key overlay that has context for the given variable.
  */
 export function getContextForVariable(parentContext: IContextKeyService, variable: Variable, additionalContext: [string, unknown][] = []) {
+	consoleObservableLogger.debug(`>>> Entering getContextForVariable(parentContext=${parentContext},variable=${variable},additionalContext=${additionalContext})`);
 	const session = variable.getSession();
 	const contextKeys: [string, unknown][] = [
 		[CONTEXT_DEBUG_PROTOCOL_VARIABLE_MENU_CONTEXT.key, variable.variableMenuContext || ''],
@@ -23,5 +25,7 @@ export function getContextForVariable(parentContext: IContextKeyService, variabl
 		...additionalContext,
 	];
 
+	consoleObservableLogger.debug(`getContextForVariable(parentContext=${parentContext},variable=${variable},additionalContext=${additionalContext}): session → ${session}`);
+	consoleObservableLogger.debug(`<<< Exiting getContextForVariable(parentContext=${parentContext},variable=${variable},additionalContext=${additionalContext})`);
 	return parentContext.createOverlay(contextKeys);
 }

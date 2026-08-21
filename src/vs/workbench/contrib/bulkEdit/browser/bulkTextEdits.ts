@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,21 +38,27 @@ class ModelEditTask implements IDisposable {
 	protected _newEol: EndOfLineSequence | undefined;
 
 	constructor(private readonly _modelReference: IReference<IResolvedTextEditorModel>) {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.model = this._modelReference.object.textEditorModel;
 		this._edits = [];
+		consoleObservableLogger.debug(`constructor(): this.model → ${this.model}`);
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._modelReference.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	isNoOp() {
+		consoleObservableLogger.debug('>>> Entering isNoOp()');
 		if (this._edits.length > 0) {
 			// contains textual edits
 			return false;
 		}
 		if (this._newEol !== undefined && this._newEol !== this.model.getEndOfLineSequence()) {
 			// contains an eol change that is a real change
+		consoleObservableLogger.debug('<<< Exiting isNoOp()');
 			return false;
 		}
 		return true;
@@ -61,11 +68,14 @@ class ModelEditTask implements IDisposable {
 		this._expectedModelVersionId = resourceEdit.versionId;
 		const { textEdit } = resourceEdit;
 
+		consoleObservableLogger.debug(`addEdit(resourceEdit=${resourceEdit}): this._expectedModelVersionId → ${this._expectedModelVersionId}`);
 		if (typeof textEdit.eol === 'number') {
+			consoleObservableLogger.debug(`>>> Entering addEdit(resourceEdit=${resourceEdit})`);
 			// honor eol-change
 			this._newEol = textEdit.eol;
 		}
 		if (!textEdit.range && !textEdit.text) {
+			consoleObservableLogger.debug(`addEdit(resourceEdit=${resourceEdit}): this._newEol → ${this._newEol}`);
 			// lacks both a range and the text
 			return;
 		}
@@ -82,6 +92,7 @@ class ModelEditTask implements IDisposable {
 			range = Range.lift(textEdit.range);
 		}
 		this._edits.push({ ...EditOperation.replaceMove(range, textEdit.text), insertAsSnippet: textEdit.insertAsSnippet, keepWhitespace: textEdit.keepWhitespace });
+		consoleObservableLogger.debug(`addEdit(resourceEdit=${resourceEdit}): range → ${range}`);
 	}
 
 	validate(): ValidationResult {
@@ -92,15 +103,20 @@ class ModelEditTask implements IDisposable {
 	}
 
 	getBeforeCursorState(): Selection[] | null {
+		consoleObservableLogger.debug('>>> Entering getBeforeCursorState()');
+		consoleObservableLogger.debug('<<< Exiting getBeforeCursorState()');
 		return null;
 	}
 
 	apply(reason?: TextModelEditSource): void {
 		if (this._edits.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering apply(reason=${reason})`);
 			this._edits = this._edits
 				.map(this._transformSnippetStringToInsertText, this) // no editor -> no snippet mode
 				.sort((a, b) => Range.compareRangesUsingStarts(a.range, b.range));
 			this.model.pushEditOperations(null, this._edits, () => null, undefined, reason);
+			consoleObservableLogger.debug(`<<< Exiting apply(reason=${reason})`);
+			consoleObservableLogger.debug(`apply(reason=${reason}): this._edits → ${this._edits}`);
 		}
 		if (this._newEol !== undefined) {
 			this.model.pushEOL(this._newEol);
@@ -112,12 +128,15 @@ class ModelEditTask implements IDisposable {
 		// for that we need to parse the snippet and get its actual text, e.g without placeholder
 		// or variable syntaxes
 		if (!edit.insertAsSnippet) {
+			consoleObservableLogger.debug(`>>> Entering _transformSnippetStringToInsertText(edit=${edit})`);
+			consoleObservableLogger.debug(`<<< Exiting _transformSnippetStringToInsertText(edit=${edit})`);
 			return edit;
 		}
 		if (!edit.text) {
 			return edit;
 		}
 		const text = SnippetParser.asInsertText(edit.text);
+		consoleObservableLogger.debug(`_transformSnippetStringToInsertText(edit=${edit}): text → ${text}`);
 		return { ...edit, insertAsSnippet: false, text };
 	}
 }
@@ -128,7 +147,9 @@ class EditorEditTask extends ModelEditTask {
 
 	constructor(modelReference: IReference<IResolvedTextEditorModel>, editor: ICodeEditor) {
 		super(modelReference);
+		consoleObservableLogger.debug(`>>> Entering constructor(modelReference=${modelReference},editor=${editor})`);
 		this._editor = editor;
+		consoleObservableLogger.debug(`constructor(modelReference=${modelReference},editor=${editor}): this._editor → ${this._editor}`);
 	}
 
 	override getBeforeCursorState(): Selection[] | null {
@@ -146,6 +167,7 @@ class EditorEditTask extends ModelEditTask {
 
 		if (this._edits.length > 0) {
 			const snippetCtrl = SnippetController2.get(this._editor);
+			consoleObservableLogger.debug(`apply(reason=${reason}): snippetCtrl → ${snippetCtrl}`);
 			if (snippetCtrl && this._edits.some(edit => edit.insertAsSnippet)) {
 				// some edit is a snippet edit -> use snippet controller and ISnippetEdits
 				const snippetEdits: ISnippetEdit[] = [];
@@ -176,6 +198,8 @@ class EditorEditTask extends ModelEditTask {
 	}
 
 	private _canUseEditor(): boolean {
+		consoleObservableLogger.debug('>>> Entering _canUseEditor()');
+		consoleObservableLogger.debug('<<< Exiting _canUseEditor()');
 		return this._editor?.getModel()?.uri.toString() === this.model.uri.toString();
 	}
 }
@@ -212,11 +236,14 @@ export class BulkTextEdits {
 	private _validateBeforePrepare(): void {
 		// First check if loaded models were not changed in the meantime
 		for (const array of this._edits.values()) {
+			consoleObservableLogger.debug('>>> Entering _validateBeforePrepare()');
 			for (const edit of array) {
 				if (typeof edit.versionId === 'number') {
 					const model = this._modelService.getModel(edit.resource);
+					consoleObservableLogger.debug(`_validateBeforePrepare(): model → ${model}`);
 					if (model && model.getVersionId() !== edit.versionId) {
 						// model changed in the meantime
+						consoleObservableLogger.debug('<<< Exiting _validateBeforePrepare()');
 						throw new Error(`${model.uri.toString()} has changed in the meantime`);
 					}
 				}
@@ -230,9 +257,11 @@ export class BulkTextEdits {
 		const promises: Promise<any>[] = [];
 
 		for (const [key, edits] of this._edits) {
+			consoleObservableLogger.debug('>>> Entering _createEditsTasks()');
 			const promise = this._textModelResolverService.createModelReference(key).then(async ref => {
 				let task: ModelEditTask;
 				let makeMinimal = false;
+				consoleObservableLogger.debug(`_createEditsTasks(): makeMinimal → ${makeMinimal}`);
 				if (this._editor?.getModel()?.uri.toString() === ref.object.textEditorModel.uri.toString()) {
 					task = new EditorEditTask(ref, this._editor);
 					makeMinimal = true;
@@ -250,8 +279,11 @@ export class BulkTextEdits {
 				// group edits by type (snippet, metadata, or simple) and make simple groups more minimal
 
 				const makeGroupMoreMinimal = async (start: number, end: number) => {
+					consoleObservableLogger.debug(`>>> Entering makeGroupMoreMinimal(start=${start},end=${end})`);
 					const oldEdits = edits.slice(start, end);
 					const newEdits = await this._editorWorker.computeMoreMinimalEdits(ref.object.textEditorModel.uri, oldEdits.map(e => e.textEdit), false);
+					consoleObservableLogger.debug(`makeGroupMoreMinimal(start=${start},end=${end}): oldEdits → ${oldEdits}`);
+					consoleObservableLogger.debug(`makeGroupMoreMinimal(start=${start},end=${end}): newEdits → ${newEdits}`);
 					if (!newEdits) {
 						oldEdits.forEach(task.addEdit, task);
 					} else {
@@ -259,6 +291,7 @@ export class BulkTextEdits {
 						// in the constructor by the resource URI.
 						const versionId = oldEdits[0]?.versionId;
 						newEdits.forEach(edit => task.addEdit(new ResourceTextEdit(ref.object.textEditorModel.uri, edit, versionId, undefined)));
+						consoleObservableLogger.debug(`<<< Exiting makeGroupMoreMinimal(start=${start},end=${end})`);
 					}
 				};
 
@@ -275,6 +308,8 @@ export class BulkTextEdits {
 
 			});
 			promises.push(promise);
+			consoleObservableLogger.debug('<<< Exiting _createEditsTasks()');
+			consoleObservableLogger.debug(`_createEditsTasks(): promise → ${promise}`);
 		}
 
 		await Promise.all(promises);
@@ -283,9 +318,12 @@ export class BulkTextEdits {
 
 	private _validateTasks(tasks: ModelEditTask[]): ValidationResult {
 		for (const task of tasks) {
+			consoleObservableLogger.debug(`>>> Entering _validateTasks(tasks=${tasks})`);
 			const result = task.validate();
 			if (!result.canApply) {
+				consoleObservableLogger.debug(`_validateTasks(tasks=${tasks}): result → ${result}`);
 				return result;
+			consoleObservableLogger.debug(`<<< Exiting _validateTasks(tasks=${tasks})`);
 			}
 		}
 		return { canApply: true };
@@ -295,6 +333,7 @@ export class BulkTextEdits {
 
 		this._validateBeforePrepare();
 		const tasks = await this._createEditsTasks();
+		consoleObservableLogger.debug(`apply(reason=${reason}): tasks → ${tasks}`);
 
 		try {
 			if (this._token.isCancellationRequested) {
@@ -303,6 +342,7 @@ export class BulkTextEdits {
 
 			const resources: URI[] = [];
 			const validation = this._validateTasks(tasks);
+			consoleObservableLogger.debug(`apply(reason=${reason}): validation → ${validation}`);
 			if (!validation.canApply) {
 				throw new Error(`${validation.reason.toString()} has changed in the meantime`);
 			}
@@ -311,6 +351,7 @@ export class BulkTextEdits {
 				const task = tasks[0];
 				if (!task.isNoOp()) {
 					const singleModelEditStackElement = new SingleModelEditStackElement(this._label, this._code, task.model, task.getBeforeCursorState());
+					consoleObservableLogger.debug(`apply(reason=${reason}): singleModelEditStackElement → ${singleModelEditStackElement}`);
 					this._undoRedoService.pushElement(singleModelEditStackElement, this._undoRedoGroup, this._undoRedoSource);
 					task.apply(reason);
 					singleModelEditStackElement.close();
@@ -325,6 +366,7 @@ export class BulkTextEdits {
 					tasks.map(t => new SingleModelEditStackElement(this._label, this._code, t.model, t.getBeforeCursorState()))
 				);
 				this._undoRedoService.pushElement(multiModelEditStackElement, this._undoRedoGroup, this._undoRedoSource);
+				consoleObservableLogger.debug(`apply(reason=${reason}): multiModelEditStackElement → ${multiModelEditStackElement}`);
 				for (const task of tasks) {
 					task.apply();
 					this._progress.report(undefined);

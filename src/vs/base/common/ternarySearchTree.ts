@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -276,36 +277,52 @@ class TernarySearchTreeNode<K, V> {
 	}
 
 	rotateLeft() {
+		consoleObservableLogger.debug('>>> Entering rotateLeft()');
 		const tmp = this.right!;
 		this.right = tmp.left;
 		tmp.left = this;
+		consoleObservableLogger.debug(`rotateLeft(): this.right → ${this.right}`);
+		consoleObservableLogger.debug(`rotateLeft(): tmp.left → ${tmp.left}`);
 		this.updateHeight();
 		tmp.updateHeight();
+		consoleObservableLogger.debug('<<< Exiting rotateLeft()');
 		return tmp;
 	}
 
 	rotateRight() {
+		consoleObservableLogger.debug('>>> Entering rotateRight()');
 		const tmp = this.left!;
 		this.left = tmp.right;
 		tmp.right = this;
+		consoleObservableLogger.debug(`rotateRight(): this.left → ${this.left}`);
+		consoleObservableLogger.debug(`rotateRight(): tmp.right → ${tmp.right}`);
 		this.updateHeight();
 		tmp.updateHeight();
+		consoleObservableLogger.debug('<<< Exiting rotateRight()');
 		return tmp;
 	}
 
 	updateHeight() {
+		consoleObservableLogger.debug('>>> Entering updateHeight()');
 		this.height = 1 + Math.max(this.heightLeft, this.heightRight);
+		consoleObservableLogger.debug('<<< Exiting updateHeight()');
 	}
 
 	balanceFactor() {
+		consoleObservableLogger.debug('>>> Entering balanceFactor()');
+		consoleObservableLogger.debug('<<< Exiting balanceFactor()');
 		return this.heightRight - this.heightLeft;
 	}
 
 	get heightLeft() {
+		consoleObservableLogger.debug('>>> Entering heightLeft()');
+		consoleObservableLogger.debug('<<< Exiting heightLeft()');
 		return this.left?.height ?? 0;
 	}
 
 	get heightRight() {
+		consoleObservableLogger.debug('>>> Entering heightRight()');
+		consoleObservableLogger.debug('<<< Exiting heightRight()');
 		return this.right?.height ?? 0;
 	}
 }
@@ -338,6 +355,8 @@ export class TernarySearchTree<K, V> {
 	private _root: TernarySearchTreeNode<K, V> | undefined;
 
 	constructor(segments: IKeyIterator<K>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(segments=${segments})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(segments=${segments})`);
 		this._iter = segments;
 	}
 

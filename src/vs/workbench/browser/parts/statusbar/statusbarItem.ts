@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -94,6 +95,7 @@ export class StatusbarEntryItem extends Disposable {
 
 		// Update: Text
 		if (!this.entry || entry.text !== this.entry.text) {
+			consoleObservableLogger.debug(`>>> Entering update(entry=${entry})`);
 			this.label.text = entry.text;
 
 			if (entry.text) {
@@ -135,6 +137,7 @@ export class StatusbarEntryItem extends Disposable {
 			}
 
 			const hoverContents = isMarkdownString(hoverTooltip) ? { markdown: hoverTooltip, markdownNotSupportedFallback: undefined } : hoverTooltip;
+			consoleObservableLogger.debug(`update(entry=${entry}): hoverContents → ${hoverContents}`);
 			if (this.hover) {
 				this.hover.update(hoverContents, hoverOptions);
 			} else {
@@ -155,6 +158,7 @@ export class StatusbarEntryItem extends Disposable {
 				this.commandKeyboardListener.value = addDisposableListener(this.labelContainer, EventType.KEY_DOWN, e => {
 					const event = new StandardKeyboardEvent(e);
 					if (event.equals(KeyCode.Space) || event.equals(KeyCode.Enter)) {
+						consoleObservableLogger.debug(`update(entry=${entry}): event → ${event}`);
 						EventHelper.stop(e);
 
 						this.executeCommand(command);
@@ -181,6 +185,7 @@ export class StatusbarEntryItem extends Disposable {
 		}
 
 		const hasBackgroundColor = !!entry.backgroundColor || (entry.kind && entry.kind !== 'standard');
+		consoleObservableLogger.debug(`update(entry=${entry}): hasBackgroundColor → ${hasBackgroundColor}`);
 
 		// Update: Kind
 		if (!this.entry || entry.kind !== this.entry.kind) {
@@ -208,14 +213,17 @@ export class StatusbarEntryItem extends Disposable {
 
 		// Remember for next round
 		this.entry = entry;
+		consoleObservableLogger.debug(`update(entry=${entry}): this.entry → ${this.entry}`);
 	}
 
 	private isEqualTooltip({ tooltip }: IStatusbarEntry, { tooltip: otherTooltip }: IStatusbarEntry) {
+		consoleObservableLogger.debug(`>>> Entering isEqualTooltip(tooltip=${tooltip},otherTooltip=${otherTooltip})`);
 		if (tooltip === undefined) {
 			return otherTooltip === undefined;
 		}
 
 		if (isMarkdownString(tooltip)) {
+		consoleObservableLogger.debug(`<<< Exiting isEqualTooltip(tooltip=${tooltip},otherTooltip=${otherTooltip})`);
 			return isMarkdownString(otherTooltip) && markdownStringEqual(tooltip, otherTooltip);
 		}
 
@@ -226,13 +234,18 @@ export class StatusbarEntryItem extends Disposable {
 
 		// Custom command from us: Show tooltip
 		if (command === ShowTooltipCommand) {
+			consoleObservableLogger.debug(`>>> Entering executeCommand(command=${command})`);
+			consoleObservableLogger.error(`Exception in executeCommand(command=${command}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting executeCommand(command=${command})`);
 			this.hover?.show(true /* focus */);
 		}
 
 		// Any other command is going through command service
 		else {
 			const id = typeof command === 'string' ? command : command.id;
+			consoleObservableLogger.debug(`executeCommand(command=${command}): id → ${id}`);
 			const args = typeof command === 'string' ? [] : command.arguments ?? [];
+			consoleObservableLogger.debug(`executeCommand(command=${command}): args → ${args}`);
 
 			this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', { id, from: 'status bar' });
 			try {
@@ -247,6 +260,8 @@ export class StatusbarEntryItem extends Disposable {
 		let colorResult: string | undefined = undefined;
 
 		if (isBackground) {
+			consoleObservableLogger.debug(`>>> Entering applyColor(container=${container},color=${color},isBackground=${isBackground})`);
+			consoleObservableLogger.debug(`<<< Exiting applyColor(container=${container},color=${color},isBackground=${isBackground})`);
 			this.backgroundListener.clear();
 		} else {
 			this.foregroundListener.clear();
@@ -260,12 +275,14 @@ export class StatusbarEntryItem extends Disposable {
 					const colorValue = theme.getColor(color.id)?.toString();
 
 					if (isBackground) {
+						consoleObservableLogger.debug(`applyColor(container=${container},color=${color},isBackground=${isBackground}): colorValue → ${colorValue}`);
 						container.style.backgroundColor = colorValue ?? '';
 					} else {
 						container.style.color = colorValue ?? '';
 					}
 				});
 
+				consoleObservableLogger.debug(`applyColor(container=${container},color=${color},isBackground=${isBackground}): listener → ${listener}`);
 				if (isBackground) {
 					this.backgroundListener.value = listener;
 				} else {
@@ -295,12 +312,15 @@ class StatusBarCodiconLabel extends SimpleIconLabel {
 		private readonly container: HTMLElement
 	) {
 		super(container);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container})`);
 	}
 
 	set showProgress(showProgress: boolean | 'loading' | 'syncing') {
+		consoleObservableLogger.debug(`>>> Entering showProgress(showProgress=${showProgress})`);
 		if (this.currentShowProgress !== showProgress) {
 			this.currentShowProgress = showProgress;
 			if (showProgress) {
+				consoleObservableLogger.debug(`showProgress(showProgress=${showProgress}): this.currentShowProgress → ${this.currentShowProgress}`);
 				this.progressCodicon = renderIcon(showProgress === 'syncing' ? syncing : spinningLoading);
 			}
 			this.text = this.currentText;
@@ -308,6 +328,7 @@ class StatusBarCodiconLabel extends SimpleIconLabel {
 	}
 
 	override set text(text: string) {
+	consoleObservableLogger.debug(`>>> Entering text(text=${text})`);
 
 		// Progress: insert progress codicon as first element as needed
 		// but keep it stable so that the animation does not reset
@@ -327,6 +348,7 @@ class StatusBarCodiconLabel extends SimpleIconLabel {
 
 			// If we have text to show, add a space to separate from progress
 			let textContent = text ?? '';
+			consoleObservableLogger.debug(`text(text=${text}): textContent → ${textContent}`);
 			if (textContent) {
 				textContent = `\u00A0${textContent}`; // prepend non-breaking space
 			}
@@ -338,6 +360,7 @@ class StatusBarCodiconLabel extends SimpleIconLabel {
 		// No Progress: no special handling
 		else {
 			super.text = text;
+			consoleObservableLogger.debug(`text(text=${text}): super.text → ${super.text}`);
 		}
 	}
 }

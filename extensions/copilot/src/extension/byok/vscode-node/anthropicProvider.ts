@@ -107,12 +107,14 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 
 		const doRequest = async () => {
 			const issuedTime = Date.now();
+			pendingLoggedChatRequest.debug('>>> Entering doRequest()');
 			const apiKey = model.configuration?.apiKey;
 			if (!apiKey) {
 				throw new Error('API key not found for the model');
 			}
 
 			const anthropicClient = new Anthropic({ apiKey });
+			pendingLoggedChatRequest.debug(`doRequest(): anthropicClient → ${anthropicClient}`);
 
 			// Convert the messages from the API format into messages that we can use against anthropic
 			const { system, messages: convertedMessages } = apiMessageToAnthropicMessage(messages as LanguageModelChatMessage[]);
@@ -142,17 +144,21 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 					},
 				});
 
+			pendingLoggedChatRequest.debug(`doRequest(): requestId → ${requestId}`);
 			const memoryToolEnabled = modelSupportsMemory(model.id);
+			pendingLoggedChatRequest.debug(`doRequest(): memoryToolEnabled → ${memoryToolEnabled}`);
 
 			// Requires the client-side tool_search tool in the request: without it, defer-loaded tools can't be retrieved.
 			// If the user disables tool_search in the tool picker, it won't be present here and tool search is skipped.
 			const toolSearchEnabled = modelSupportsToolSearch(model.id)
 				&& !!options.tools?.some(t => t.name === CUSTOM_TOOL_SEARCH_NAME);
 
+			pendingLoggedChatRequest.debug(`doRequest(): toolSearchEnabled → ${toolSearchEnabled}`);
 			// Build tools array, handling both standard tools and native Anthropic tools
 			const tools: Anthropic.Beta.BetaToolUnion[] = [];
 
 			let hasMemoryTool = false;
+			pendingLoggedChatRequest.debug(`doRequest(): hasMemoryTool → ${hasMemoryTool}`);
 			for (const tool of (options.tools ?? [])) {
 				// Handle native Anthropic memory tool (only for models that support it)
 				if (tool.name === 'memory' && memoryToolEnabled) {
@@ -167,6 +173,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 
 				// Mark tools for deferred loading when tool search is enabled, except for frequently used tools
 				const shouldDefer = toolSearchEnabled ? !this._toolDeferralService.isNonDeferredTool(tool.name) : undefined;
+				pendingLoggedChatRequest.debug(`doRequest(): shouldDefer → ${shouldDefer}`);
 
 				if (!tool.inputSchema) {
 					tools.push({
@@ -193,13 +200,19 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 			// Check if web search is enabled and append web_search tool if not already present.
 			// We need to do this because there is no local web_search tool definition we can replace.
 			const webSearchEnabled = this._configurationService.getExperimentBasedConfig(ConfigKey.AnthropicWebSearchToolEnabled, this._experimentationService);
+			pendingLoggedChatRequest.debug(`doRequest(): webSearchEnabled → ${webSearchEnabled}`);
 			let webSearchDomainConflictError: string | undefined;
 			if (webSearchEnabled && !tools.some(tool => 'name' in tool && tool.name === 'web_search')) {
 				const maxUses = this._configurationService.getConfig(ConfigKey.AnthropicWebSearchMaxUses);
+				pendingLoggedChatRequest.debug(`doRequest(): maxUses → ${maxUses}`);
 				const allowedDomains = this._configurationService.getConfig(ConfigKey.AnthropicWebSearchAllowedDomains);
+				pendingLoggedChatRequest.debug(`doRequest(): allowedDomains → ${allowedDomains}`);
 				const blockedDomains = this._configurationService.getConfig(ConfigKey.AnthropicWebSearchBlockedDomains);
+				pendingLoggedChatRequest.debug(`doRequest(): blockedDomains → ${blockedDomains}`);
 				const userLocation = this._configurationService.getConfig(ConfigKey.AnthropicWebSearchUserLocation);
+				pendingLoggedChatRequest.debug(`doRequest(): userLocation → ${userLocation}`);
 				const shouldDeferWebSearch = toolSearchEnabled ? !this._toolDeferralService.isNonDeferredTool('web_search') : undefined;
+				pendingLoggedChatRequest.debug(`doRequest(): shouldDeferWebSearch → ${shouldDeferWebSearch}`);
 
 				const webSearchTool: Anthropic.Beta.BetaWebSearchTool20250305 = {
 					name: 'web_search',
@@ -218,9 +231,11 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 					webSearchTool.blocked_domains = blockedDomains;
 				}
 
+				pendingLoggedChatRequest.debug(`doRequest(): webSearchTool.allowed_domains → ${webSearchTool.allowed_domains}`);
 				// Add user location if configured
 				// Note: All fields are optional according to Anthropic docs
 				if (userLocation && (userLocation.city || userLocation.region || userLocation.country || userLocation.timezone)) {
+					pendingLoggedChatRequest.debug(`doRequest(): webSearchTool.blocked_domains → ${webSearchTool.blocked_domains}`);
 					webSearchTool.user_location = {
 						type: 'approximate',
 						...userLocation
@@ -228,9 +243,11 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				}
 
 				tools.push(webSearchTool);
+				pendingLoggedChatRequest.debug(`doRequest(): webSearchTool.user_location → ${webSearchTool.user_location}`);
 			}
 
 			const thinkingBudget = this._getThinkingBudget(model.id, model.maxOutputTokens);
+			pendingLoggedChatRequest.debug(`doRequest(): thinkingBudget → ${thinkingBudget}`);
 
 			// Check if model supports adaptive thinking
 			const modelCapabilities = this._knownModels?.[model.id];
@@ -243,6 +260,8 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				this._experimentationService,
 				thinkingEnabled
 			) : undefined;
+			pendingLoggedChatRequest.debug(`doRequest(): thinkingEnabled → ${thinkingEnabled}`);
+			pendingLoggedChatRequest.debug(`doRequest(): contextManagement → ${contextManagement}`);
 
 			// Build betas array for beta API features (adaptive thinking doesn't need interleaved-thinking beta)
 			const betas: string[] = [];
@@ -262,6 +281,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				? rawEffort as 'low' | 'medium' | 'high' | 'max'
 				: undefined;
 
+			pendingLoggedChatRequest.debug(`doRequest(): effort → ${effort}`);
 			const params: Anthropic.Beta.Messages.MessageCreateParamsStreaming = {
 				model: model.id,
 				messages: convertedMessages,
@@ -277,12 +297,14 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 			};
 
 			const wrappedProgress = new RecordedProgress(progress);
+			pendingLoggedChatRequest.debug(`doRequest(): wrappedProgress → ${wrappedProgress}`);
 
 			try {
 				if (webSearchDomainConflictError) {
 					throw new Error(webSearchDomainConflictError);
 				}
 				const result = await this._makeRequest(anthropicClient, wrappedProgress, params, betas, token, issuedTime);
+				pendingLoggedChatRequest.debug(`doRequest(): result → ${result}`);
 				if (result.ttft) {
 					pendingLoggedChatRequest.markTimeToFirstToken(result.ttft);
 				}
@@ -352,6 +374,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 							.filter((p): p is LanguageModelToolCallPart => p instanceof LanguageModelToolCallPart)
 							.map(tc => ({ type: 'tool_call' as const, id: tc.callId, name: tc.name, arguments: tc.input }));
 						const parts: Array<{ type: string; content?: string; id?: string; name?: string; arguments?: unknown }> = [];
+						pendingLoggedChatRequest.debug(`doRequest(): responseText → ${responseText}`);
 						if (responseText) { parts.push({ type: 'text', content: responseText }); }
 						parts.push(...toolCalls);
 						if (parts.length > 0) {
@@ -363,6 +386,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				// Record OTel metrics for this Anthropic LLM call
 				if (result.usage) {
 					const durationSec = (Date.now() - issuedTime) / 1000;
+					pendingLoggedChatRequest.debug(`doRequest(): durationSec → ${durationSec}`);
 					const metricAttrs = { operationName: GenAiOperationName.CHAT, providerName: AnthropicLMProvider.providerId, requestModel: model.id, responseModel: model.id };
 					GenAiMetrics.recordOperationDuration(this._otelService, durationSec, metricAttrs);
 					if (result.usage.prompt_tokens) { GenAiMetrics.recordTokenUsage(this._otelService, result.usage.prompt_tokens, 'input', metricAttrs); }
@@ -484,6 +508,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 					reason: err.message
 				}, wrappedProgress.items.map((i): IResponseDelta => {
 					if (i instanceof LanguageModelTextPart) {
+						pendingLoggedChatRequest.error('Exception in doRequest():', (err as Error).message, err);
 						return { text: i.value };
 					} else if (i instanceof LanguageModelToolCallPart) {
 						return {
@@ -504,12 +529,14 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 						return { text: '' };
 					}
 				}));
+				pendingLoggedChatRequest.debug('<<< Exiting doRequest()');
 				throw err;
 			}
 		};
 
 		// Create OTel span and execute with trace context + CapturingToken
 		const executeRequest = async () => {
+			pendingLoggedChatRequest.debug('>>> Entering executeRequest()');
 			const chatSessionId = capturingToken?.chatSessionId;
 			const parentChatSessionId = capturingToken?.parentChatSessionId;
 			const debugLogLabel = capturingToken?.debugLogLabel;
@@ -534,12 +561,14 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				// Tool definitions on the chat span (issue #299934) with `parameters`
 				// per OTel GenAI semantic conventions (issue #300318).
 				const toolDefsJson = stringifyToolDefinitionsForOTel(options.tools);
+				pendingLoggedChatRequest.debug(`executeRequest(): toolDefsJson → ${toolDefsJson}`);
 				if (toolDefsJson) {
 					otelSpan.setAttribute(GenAiAttr.TOOL_DEFINITIONS, truncateForOTel(toolDefsJson, this._otelService.config.maxAttributeSizeChars));
 				}
 				try {
 					const { systemTexts, inputMsgs } = buildOTelInputFromChatMessages(messages);
 					const systemInstructions = toSystemInstructions(systemTexts);
+					pendingLoggedChatRequest.debug(`executeRequest(): systemInstructions → ${systemInstructions}`);
 					if (systemInstructions) {
 						otelSpan.setAttribute(GenAiAttr.SYSTEM_INSTRUCTIONS, truncateForOTel(JSON.stringify(systemInstructions), this._otelService.config.maxAttributeSizeChars));
 					}
@@ -547,10 +576,13 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				} catch { /* swallow */ }
 			}
 			try {
+				pendingLoggedChatRequest.error('Exception in executeRequest():', (err as Error).message, err);
 				const result = capturingToken
 					? await runWithCapturingToken(capturingToken, doRequest)
 					: await doRequest();
 				otelSpan.setStatus(SpanStatusCode.OK);
+				pendingLoggedChatRequest.debug(`executeRequest(): result → ${result}`);
+				pendingLoggedChatRequest.debug('<<< Exiting executeRequest()');
 				return result;
 			} catch (err) {
 				otelSpan.setStatus(SpanStatusCode.ERROR, err instanceof Error ? err.message : String(err));
@@ -605,6 +637,9 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 		let hasText = false;
 		for await (const chunk of stream) {
 			if (token.isCancellationRequested) {
+				pendingLoggedChatRequest.debug(`>>> Entering await(stream=${stream})`);
+				pendingLoggedChatRequest.error(`Exception in await(stream=${stream}): ${(e as Error).message}`, e);
+				pendingLoggedChatRequest.debug(`<<< Exiting await(stream=${stream})`);
 				break;
 			}
 
@@ -646,6 +681,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 					}
 
 					const resultBlock = chunk.content_block as Anthropic.Messages.WebSearchToolResultBlock;
+					pendingLoggedChatRequest.debug(`await(stream=${stream}): resultBlock → ${resultBlock}`);
 					// Handle potential error in web search
 					if (!Array.isArray(resultBlock.content)) {
 						this._logService.error(`Web search error: ${(resultBlock.content as Anthropic.Messages.WebSearchToolResultError).error_code}`);
@@ -660,6 +696,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 						encrypted_content: result.encrypted_content
 					}));
 
+					pendingLoggedChatRequest.debug(`await(stream=${stream}): results → ${results}`);
 					// Format according to Anthropic's web_search_tool_result specification
 					const toolResult = {
 						type: 'web_search_tool_result',
@@ -668,6 +705,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 					};
 
 					const searchResults = JSON.stringify(toolResult, null, 2);
+					pendingLoggedChatRequest.debug(`await(stream=${stream}): searchResults → ${searchResults}`);
 
 					// TODO: @bhavyaus - instead of just pushing text, create a specialized WebSearchResult part
 					progress.report(new LanguageModelToolResultPart(
@@ -702,6 +740,7 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 
 							// Format citation as readable blockquote with source link
 							const referenceText = `\n> "${citation.cited_text}" — [${vscode.l10n.t('Source')}](${citation.url})\n\n`;
+							pendingLoggedChatRequest.debug(`await(stream=${stream}): referenceText → ${referenceText}`);
 
 							// Report formatted reference text to user
 							progress.report(new LanguageModelTextPart(referenceText));
@@ -756,12 +795,14 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 							)
 						);
 					} catch (e) {
+						pendingLoggedChatRequest.debug(`await(stream=${stream}): parsedJson → ${parsedJson}`);
 						console.error('Failed to parse tool call JSON:', e);
 					}
 					pendingToolCall = undefined;
 				} else if (pendingThinking) {
 					if (pendingThinking.signature) {
 						const finalThinkingPart = new LanguageModelThinkingPart('');
+						pendingLoggedChatRequest.debug(`await(stream=${stream}): finalThinkingPart → ${finalThinkingPart}`);
 						finalThinkingPart.metadata = {
 							signature: pendingThinking.signature,
 							_completeThinking: pendingThinking.thinking
@@ -793,12 +834,14 @@ export class AnthropicLMProvider extends AbstractLanguageModelChatProvider {
 				}
 				// Handle context management response
 				if ('context_management' in chunk && chunk.context_management) {
+					pendingLoggedChatRequest.debug(`await(stream=${stream}): usage.completion_tokens → ${usage.completion_tokens}`);
 					contextManagementResponse = chunk.context_management as ContextManagementResponse;
 					const totalClearedTokens = contextManagementResponse.applied_edits.reduce(
 						(sum, edit) => sum + (edit.cleared_input_tokens || 0),
 						0
 					);
 					this._logService.info(`BYOK Anthropic context editing applied: cleared ${totalClearedTokens} tokens across ${contextManagementResponse.applied_edits.length} edits`);
+					pendingLoggedChatRequest.debug(`await(stream=${stream}): contextManagementResponse → ${contextManagementResponse}`);
 					// Emit context management via LanguageModelDataPart so it flows through to toolCallingLoop
 					progress.report(new LanguageModelDataPart(
 						new TextEncoder().encode(JSON.stringify(contextManagementResponse)),

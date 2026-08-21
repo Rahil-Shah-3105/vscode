@@ -9,6 +9,7 @@ import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
 import { IAccessibilityService } from '../../../../../platform/accessibility/common/accessibility.js';
 import './media/promptTimeline.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * A flat, opaque header pinned to the top of the chat transcript, modelled on the editor's sticky
@@ -47,6 +48,8 @@ export class PromptTimelineStickyHeader extends Disposable {
 		const content = append(this._domNode, $('.prompt-timeline-sticky-content'));
 		const band = append(content, $('.prompt-timeline-sticky-band'));
 
+		consoleObservableLogger.debug(`constructor(container=${container},accessibilityService=${accessibilityService}): content → ${content}`);
+		consoleObservableLogger.debug(`constructor(container=${container},accessibilityService=${accessibilityService}): band → ${band}`);
 		this._labelButton = append(band, $<HTMLButtonElement>('button.prompt-timeline-sticky-label-button'));
 		this._label = append(this._labelButton, $('span.prompt-timeline-sticky-label'));
 		this._labelLine = this._createLine('');
@@ -62,19 +65,24 @@ export class PromptTimelineStickyHeader extends Disposable {
 	/** Names the pinned prompt (1-based index within all prompts). */
 	update(text: string, index: number, total: number): void {
 		const label = text || localize('promptTimeline.emptyPrompt', "(empty prompt)");
+		consoleObservableLogger.debug(`update(text=${text},index=${index},total=${total}): label → ${label}`);
 		this._count.textContent = localize('promptTimeline.stickyCount', "{0}/{1}", index, total);
 		this._labelButton.title = label;
 		this._labelButton.setAttribute('aria-label', localize('promptTimeline.stickyLabel', "Go to prompt {0} of {1}: {2}", index, total, label));
 
 		if (label !== this._currentLabel || index !== this._lastIndex) {
+			consoleObservableLogger.debug(`>>> Entering update(text=${text},index=${index},total=${total})`);
 			// Step direction from the previous prompt drives which way the label rolls.
 			const direction = this._lastIndex !== undefined && index !== this._lastIndex ? Math.sign(index - this._lastIndex) : 0;
+			consoleObservableLogger.debug(`update(text=${text},index=${index},total=${total}): direction → ${direction}`);
 			const newLine = this._createLine(label);
+			consoleObservableLogger.debug(`update(text=${text},index=${index},total=${total}): newLine → ${newLine}`);
 			this._label.appendChild(newLine);
 			const oldLine = this._labelLine;
 			this._labelLine = newLine;
 			// Only roll between prompts while already visible; a first appearance or a jump just snaps.
 			if (this._visible && direction !== 0 && !this.accessibilityService.isMotionReduced()) {
+				consoleObservableLogger.debug(`update(text=${text},index=${index},total=${total}): this._labelLine → ${this._labelLine}`);
 				this._roll(oldLine, newLine, direction);
 			} else {
 				this._finalizeRoll();
@@ -83,11 +91,15 @@ export class PromptTimelineStickyHeader extends Disposable {
 			this._currentLabel = label;
 		}
 		this._lastIndex = index;
+		consoleObservableLogger.debug(`update(text=${text},index=${index},total=${total}): this._currentLabel → ${this._currentLabel}`);
 	}
 
 	private _createLine(text: string): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering _createLine(text=${text})`);
 		const line = $('.prompt-timeline-sticky-label-line');
+		consoleObservableLogger.debug(`_createLine(text=${text}): line → ${line}`);
 		append(line, $('span.prompt-timeline-sticky-label-text')).textContent = text;
+		consoleObservableLogger.debug(`<<< Exiting _createLine(text=${text})`);
 		return line;
 	}
 
@@ -98,12 +110,18 @@ export class PromptTimelineStickyHeader extends Disposable {
 		const outTo = direction > 0 ? -100 : 100;
 		const inFrom = direction > 0 ? 100 : -100;
 		const outAnim = oldLine.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${outTo}%)`, opacity: 0 }], timing);
+		consoleObservableLogger.debug(`_roll(oldLine=${oldLine},newLine=${newLine},direction=${direction}): outAnim → ${outAnim}`);
 		const inAnim = newLine.animate([{ transform: `translateY(${inFrom}%)`, opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], timing);
+		consoleObservableLogger.debug(`_roll(oldLine=${oldLine},newLine=${newLine},direction=${direction}): inAnim → ${inAnim}`);
 		this._rollOutgoing = oldLine;
 		this._rollOutAnim = outAnim;
 		this._rollInAnim = inAnim;
+		consoleObservableLogger.debug(`_roll(oldLine=${oldLine},newLine=${newLine},direction=${direction}): this._rollOutgoing → ${this._rollOutgoing}`);
 		outAnim.finished.then(() => oldLine.remove(), () => { });
 		inAnim.finished.then(() => {
+			consoleObservableLogger.debug(`>>> Entering _roll(oldLine=${oldLine},newLine=${newLine},direction=${direction})`);
+			consoleObservableLogger.debug(`_roll(oldLine=${oldLine},newLine=${newLine},direction=${direction}): this._rollOutAnim → ${this._rollOutAnim}`);
+			consoleObservableLogger.debug(`_roll(oldLine=${oldLine},newLine=${newLine},direction=${direction}): this._rollInAnim → ${this._rollInAnim}`);
 			if (this._rollInAnim === inAnim) {
 				this._rollInAnim = this._rollOutAnim = this._rollOutgoing = undefined;
 			}
@@ -112,14 +130,18 @@ export class PromptTimelineStickyHeader extends Disposable {
 
 	/** Commits any in-flight roll immediately so a new one can start from a settled state. */
 	private _finalizeRoll(): void {
+		consoleObservableLogger.debug('>>> Entering _finalizeRoll()');
 		this._rollInAnim?.finish();
 		this._rollOutAnim?.finish();
 		this._rollOutgoing?.remove();
 		this._rollInAnim = this._rollOutAnim = this._rollOutgoing = undefined;
+		consoleObservableLogger.debug(`_finalizeRoll(): this._rollInAnim → ${this._rollInAnim}`);
 	}
 
 	setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this._setVisible(visible);
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 
 	private _setVisible(visible: boolean): void {
@@ -127,15 +149,20 @@ export class PromptTimelineStickyHeader extends Disposable {
 		this._domNode.classList.toggle('hidden', !visible);
 		// `.hidden` only drops opacity/pointer-events, so also mark it inert to remove invisible tab stops.
 		this._domNode.toggleAttribute('inert', !visible);
+		consoleObservableLogger.debug(`_setVisible(visible=${visible}): this._visible → ${this._visible}`);
 		if (!visible) {
+			consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
 			this._finalizeRoll();
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(visible=${visible})`);
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._rollInAnim?.cancel();
 		this._rollOutAnim?.cancel();
 		this._domNode.remove();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -7,6 +7,7 @@ import { alert } from '../../../../base/browser/ui/aria/aria.js';
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { TabFocus } from '../../../browser/config/tabFocus.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action2, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 
@@ -29,13 +30,17 @@ export class ToggleTabFocusModeAction extends Action2 {
 			},
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(): void {
 		const oldValue = TabFocus.getTabFocusMode();
+		consoleObservableLogger.debug(`run(): oldValue → ${oldValue}`);
 		const newValue = !oldValue;
 		TabFocus.setTabFocusMode(newValue);
 		if (newValue) {
+			consoleObservableLogger.debug('>>> Entering run()');
+			consoleObservableLogger.debug('<<< Exiting run()');
 			alert(nls.localize('toggle.tabMovesFocus.on', "Pressing Tab will now move focus to the next focusable element"));
 		} else {
 			alert(nls.localize('toggle.tabMovesFocus.off', "Pressing Tab will now insert the tab character"));

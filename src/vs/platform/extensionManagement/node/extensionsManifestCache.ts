@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,24 +29,30 @@ export class ExtensionsManifestCache extends Disposable {
 
 	private onDidInstallExtensions(results: readonly InstallExtensionResult[]): void {
 		for (const r of results) {
+			consoleObservableLogger.debug(`>>> Entering onDidInstallExtensions(results=${results})`);
 			if (r.local) {
 				this.invalidate(r.profileLocation);
+				consoleObservableLogger.debug(`<<< Exiting onDidInstallExtensions(results=${results})`);
 			}
 		}
 	}
 
 	private onDidUnInstallExtension(e: DidUninstallExtensionEvent): void {
 		if (!e.error) {
+			consoleObservableLogger.debug(`>>> Entering onDidUnInstallExtension(e=${e})`);
 			this.invalidate(e.profileLocation);
+			consoleObservableLogger.debug(`<<< Exiting onDidUnInstallExtension(e=${e})`);
 		}
 	}
 
 	async invalidate(extensionsManifestLocation: URI | undefined): Promise<void> {
 		if (extensionsManifestLocation) {
+			consoleObservableLogger.debug(`>>> Entering invalidate(extensionsManifestLocation=${extensionsManifestLocation})`);
 			for (const profile of this.userDataProfilesService.profiles) {
 				if (this.uriIdentityService.extUri.isEqual(profile.extensionsResource, extensionsManifestLocation)) {
 					await this.deleteUserCacheFile(profile);
 				}
+			consoleObservableLogger.debug(`<<< Exiting invalidate(extensionsManifestLocation=${extensionsManifestLocation})`);
 			}
 		} else {
 			await this.deleteUserCacheFile(this.userDataProfilesService.defaultProfile);
@@ -56,8 +63,11 @@ export class ExtensionsManifestCache extends Disposable {
 		try {
 			await this.fileService.del(this.uriIdentityService.extUri.joinPath(profile.cacheHome, USER_MANIFEST_CACHE_FILE));
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering deleteUserCacheFile(profile=${profile})`);
 			if (toFileOperationResult(error) !== FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in deleteUserCacheFile(profile=${profile}): ${(error as Error).message}`, error);
 				this.logService.error(error);
+				consoleObservableLogger.debug(`<<< Exiting deleteUserCacheFile(profile=${profile})`);
 			}
 		}
 	}

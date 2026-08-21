@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { MarkdownPreviewManager } from './previewManager';
 
 
@@ -38,14 +39,19 @@ export class ExtensionContentSecurityPolicyArbiter implements ContentSecurityPol
 		globalState: vscode.Memento,
 		workspaceState: vscode.Memento
 	) {
+		logger.debug(`>>> Entering constructor(globalState=${globalState},workspaceState=${workspaceState})`);
 		this.#globalState = globalState;
 		this.#workspaceState = workspaceState;
+		logger.debug(`<<< Exiting constructor(globalState=${globalState},workspaceState=${workspaceState})`);
 	}
 
 	public getSecurityLevelForResource(resource: vscode.Uri): MarkdownPreviewSecurityLevel {
 		// Use new security level setting first
 		const level = this.#globalState.get<MarkdownPreviewSecurityLevel | undefined>(this.#security_level_key + this.#getRoot(resource), undefined);
+		logger.debug(`getSecurityLevelForResource(resource=${resource}): level → ${level}`);
 		if (typeof level !== 'undefined') {
+			logger.debug(`>>> Entering getSecurityLevelForResource(resource=${resource})`);
+			logger.debug(`<<< Exiting getSecurityLevelForResource(resource=${resource})`);
 			return level;
 		}
 
@@ -57,30 +63,41 @@ export class ExtensionContentSecurityPolicyArbiter implements ContentSecurityPol
 	}
 
 	public setSecurityLevelForResource(resource: vscode.Uri, level: MarkdownPreviewSecurityLevel): Thenable<void> {
+		logger.debug(`>>> Entering setSecurityLevelForResource(resource=${resource},level=${level})`);
+		logger.debug(`<<< Exiting setSecurityLevelForResource(resource=${resource},level=${level})`);
 		return this.#globalState.update(this.#security_level_key + this.#getRoot(resource), level);
 	}
 
 	public shouldAllowSvgsForResource(resource: vscode.Uri) {
+		logger.debug(`>>> Entering shouldAllowSvgsForResource(resource=${resource})`);
 		const securityLevel = this.getSecurityLevelForResource(resource);
+		logger.debug(`shouldAllowSvgsForResource(resource=${resource}): securityLevel → ${securityLevel}`);
 		return securityLevel === MarkdownPreviewSecurityLevel.AllowInsecureContent || securityLevel === MarkdownPreviewSecurityLevel.AllowScriptsAndAllContent;
 	}
 
 	public shouldDisableSecurityWarnings(): boolean {
+		logger.debug('>>> Entering shouldDisableSecurityWarnings()');
+		logger.debug('<<< Exiting shouldDisableSecurityWarnings()');
 		return this.#workspaceState.get<boolean>(this.#should_disable_security_warning_key, false);
 	}
 
 	public setShouldDisableSecurityWarning(disabled: boolean): Thenable<void> {
+		logger.debug(`>>> Entering setShouldDisableSecurityWarning(disabled=${disabled})`);
+		logger.debug(`<<< Exiting setShouldDisableSecurityWarning(disabled=${disabled})`);
 		return this.#workspaceState.update(this.#should_disable_security_warning_key, disabled);
 	}
 
 	#getRoot(resource: vscode.Uri): vscode.Uri {
 		if (vscode.workspace.workspaceFolders) {
+			logger.debug(`>>> Entering getRoot(resource=${resource})`);
 			const folderForResource = vscode.workspace.getWorkspaceFolder(resource);
 			if (folderForResource) {
+				logger.debug(`getRoot(resource=${resource}): folderForResource → ${folderForResource}`);
 				return folderForResource.uri;
 			}
 
 			if (vscode.workspace.workspaceFolders.length) {
+			logger.debug(`<<< Exiting getRoot(resource=${resource})`);
 				return vscode.workspace.workspaceFolders[0].uri;
 			}
 		}
@@ -108,6 +125,8 @@ export class PreviewSecuritySelector {
 		}
 
 		function markActiveWhen(when: boolean): string {
+			logger.debug(`>>> Entering markActiveWhen(when=${when})`);
+			logger.debug(`<<< Exiting markActiveWhen(when=${when})`);
 			return when ? '• ' : '';
 		}
 
@@ -144,7 +163,10 @@ export class PreviewSecuritySelector {
 			], {
 			placeHolder: vscode.l10n.t("Select security settings for Markdown previews in this workspace"),
 		});
+		logger.debug(`showSecuritySelectorForResource(resource=${resource}): currentSecurityLevel → ${currentSecurityLevel}`);
 		if (!selection) {
+			logger.debug(`>>> Entering showSecuritySelectorForResource(resource=${resource})`);
+			logger.debug(`<<< Exiting showSecuritySelectorForResource(resource=${resource})`);
 			return;
 		}
 
@@ -156,10 +178,12 @@ export class PreviewSecuritySelector {
 		if (selection.type === 'toggle') {
 			this.#cspArbiter.setShouldDisableSecurityWarning(!this.#cspArbiter.shouldDisableSecurityWarnings());
 			this.#webviewManager.refresh();
+			logger.info(`showSecuritySelectorForResource(resource)=${resource}: database operation took ${Date.now() - startTime} ms`);
 			return;
 		} else {
 			await this.#cspArbiter.setSecurityLevelForResource(resource, selection.type);
 		}
+		const startTime: number = Date.now();
 		this.#webviewManager.refresh();
 	}
 }

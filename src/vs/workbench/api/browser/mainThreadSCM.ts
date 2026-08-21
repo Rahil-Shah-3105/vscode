@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,8 @@ import { ISCMArtifact, ISCMArtifactGroup, ISCMArtifactProvider } from '../../con
 
 function getIconFromIconDto(iconDto?: UriComponents | { light: UriComponents; dark: UriComponents } | ThemeIcon): URI | { light: URI; dark: URI } | ThemeIcon | undefined {
 	if (iconDto === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getIconFromIconDto(iconDto=${iconDto})`);
+		consoleObservableLogger.debug(`<<< Exiting getIconFromIconDto(iconDto=${iconDto})`);
 		return undefined;
 	} else if (ThemeIcon.isThemeIcon(iconDto)) {
 		return iconDto;
@@ -46,16 +49,21 @@ function getIconFromIconDto(iconDto?: UriComponents | { light: UriComponents; da
 }
 
 function toISCMHistoryItem(historyItemDto: SCMHistoryItemDto): ISCMHistoryItem {
+	consoleObservableLogger.debug(`>>> Entering toISCMHistoryItem(historyItemDto=${historyItemDto})`);
 	const authorIcon = getIconFromIconDto(historyItemDto.authorIcon);
 
 	const references = historyItemDto.references?.map(r => ({
 		...r, icon: getIconFromIconDto(r.icon)
 	}));
 
+	consoleObservableLogger.debug(`toISCMHistoryItem(historyItemDto=${historyItemDto}): authorIcon → ${authorIcon}`);
+	consoleObservableLogger.debug(`<<< Exiting toISCMHistoryItem(historyItemDto=${historyItemDto})`);
 	return { ...historyItemDto, authorIcon, references };
 }
 
 function toISCMHistoryItemRef(historyItemRefDto?: SCMHistoryItemRefDto, color?: ColorIdentifier): ISCMHistoryItemRef | undefined {
+	consoleObservableLogger.debug(`>>> Entering toISCMHistoryItemRef(historyItemRefDto=${historyItemRefDto},color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting toISCMHistoryItemRef(historyItemRefDto=${historyItemRefDto},color=${color})`);
 	return historyItemRefDto ? { ...historyItemRefDto, icon: getIconFromIconDto(historyItemRefDto.icon), color: color } : undefined;
 }
 
@@ -66,12 +74,15 @@ class SCMInputBoxContentProvider extends Disposable implements ITextModelContent
 		private readonly languageService: ILanguageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(textModelService=${textModelService},modelService=${modelService},languageService=${languageService})`);
 		this._register(textModelService.registerTextModelContentProvider(Schemas.vscodeSourceControl, this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(textModelService=${textModelService},modelService=${modelService},languageService=${languageService})`);
 	}
 
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const existing = this.modelService.getModel(resource);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
 			return existing;
 		}
 		return this.modelService.createModel('', this.languageService.createById('scminput'), resource);
@@ -117,6 +128,8 @@ class MainThreadSCMResourceGroup implements ISCMResourceGroup {
 	) { }
 
 	toJSON() {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			$mid: MarshalledId.ScmResourceGroup,
 			sourceControlHandle: this.sourceControlHandle,
@@ -125,20 +138,31 @@ class MainThreadSCMResourceGroup implements ISCMResourceGroup {
 	}
 
 	splice(start: number, deleteCount: number, toInsert: ISCMResource[]) {
+		consoleObservableLogger.debug(`>>> Entering splice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
 		this.resources.splice(start, deleteCount, ...toInsert);
 		this._resourceTree = undefined;
 
+		consoleObservableLogger.debug(`splice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert}): this._resourceTree → ${this._resourceTree}`);
 		this._onDidChangeResources.fire();
+		consoleObservableLogger.debug(`<<< Exiting splice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
 	}
 
 	$updateGroup(features: SCMGroupFeatures): void {
+		consoleObservableLogger.debug(`>>> Entering $updateGroup(features=${features})`);
 		this.features = { ...this.features, ...features };
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`$updateGroup(features=${features}): this.features → ${this.features}`);
+		consoleObservableLogger.debug(`>>> Entering $updateGroup(handle=${handle},features=${features})`);
+		consoleObservableLogger.debug(`<<< Exiting $updateGroup(handle=${handle},features=${features})`);
 	}
 
 	$updateGroupLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering $updateGroupLabel(label=${label})`);
 		this.label = label;
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting $updateGroupLabel(label=${label})`);
+		consoleObservableLogger.debug(`>>> Entering $updateGroupLabel(handle=${handle},label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting $updateGroupLabel(handle=${handle},label=${label})`);
 	}
 }
 
@@ -159,6 +183,8 @@ class MainThreadSCMResource implements ISCMResource {
 	) { }
 
 	open(preserveFocus: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering open(preserveFocus=${preserveFocus})`);
+		consoleObservableLogger.debug(`<<< Exiting open(preserveFocus=${preserveFocus})`);
 		return this.proxy.$executeResourceCommand(this.sourceControlHandle, this.groupHandle, this.handle, preserveFocus);
 	}
 
@@ -179,25 +205,32 @@ class MainThreadSCMArtifactProvider implements ISCMArtifactProvider {
 	private readonly _disposables = new DisposableStore();
 
 	constructor(private readonly proxy: ExtHostSCMShape, private readonly handle: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ExtHostSCMShape=${ExtHostSCMShape},number=${number})`);
 		this._disposables.add(this._onDidChangeArtifacts);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ExtHostSCMShape=${ExtHostSCMShape},number=${number})`);
 	}
 
 	async provideArtifactGroups(token?: CancellationToken): Promise<ISCMArtifactGroup[] | undefined> {
 		const artifactGroups = await this.proxy.$provideArtifactGroups(this.handle, token ?? CancellationToken.None);
+		consoleObservableLogger.debug(`<<< Exiting provideArtifactGroups(token=<redacted>)`);
 		return artifactGroups?.map(group => ({ ...group, icon: getIconFromIconDto(group.icon) }));
 	}
 
 	async provideArtifacts(group: string, token?: CancellationToken): Promise<ISCMArtifact[] | undefined> {
 		const artifacts = await this.proxy.$provideArtifacts(this.handle, group, token ?? CancellationToken.None);
+		consoleObservableLogger.debug(`<<< Exiting provideArtifacts(group=${group},token=<redacted>)`);
 		return artifacts?.map(artifact => ({ ...artifact, icon: getIconFromIconDto(artifact.icon) }));
 	}
 
 	$onDidChangeArtifacts(groups: string[]): void {
 		this._onDidChangeArtifacts.fire(groups);
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeArtifacts(groups=${groups})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -244,6 +277,7 @@ class MainThreadSCMHistoryProvider implements ISCMHistoryProvider {
 
 	async provideHistoryItemRefs(historyItemsRefs?: string[], token?: CancellationToken): Promise<ISCMHistoryItemRef[] | undefined> {
 		const historyItemRefs = await this.proxy.$provideHistoryItemRefs(this.handle, historyItemsRefs, token ?? CancellationToken.None);
+		consoleObservableLogger.debug(`<<< Exiting provideHistoryItemRefs(historyItemsRefs=${historyItemsRefs},token=<redacted>)`);
 		return historyItemRefs?.map(ref => ({ ...ref, icon: getIconFromIconDto(ref.icon) }));
 	}
 
@@ -263,8 +297,10 @@ class MainThreadSCMHistoryProvider implements ISCMHistoryProvider {
 
 	$onDidChangeCurrentHistoryItemRefs(historyItemRef?: SCMHistoryItemRefDto, historyItemRemoteRef?: SCMHistoryItemRefDto, historyItemBaseRef?: SCMHistoryItemRefDto): void {
 		transaction(tx => {
+			consoleObservableLogger.debug(`>>> Entering $onDidChangeCurrentHistoryItemRefs(historyItemRef=${historyItemRef},historyItemRemoteRef=${historyItemRemoteRef},historyItemBaseRef=${historyItemBaseRef})`);
 			this._historyItemRef.set(toISCMHistoryItemRef(historyItemRef, historyItemRefColor), tx);
 			this._historyItemRemoteRef.set(toISCMHistoryItemRef(historyItemRemoteRef, historyItemRemoteRefColor), tx);
+			consoleObservableLogger.debug(`<<< Exiting $onDidChangeCurrentHistoryItemRefs(historyItemRef=${historyItemRef},historyItemRemoteRef=${historyItemRemoteRef},historyItemBaseRef=${historyItemBaseRef})`);
 			this._historyItemBaseRef.set(toISCMHistoryItemRef(historyItemBaseRef, historyItemBaseRefColor), tx);
 		});
 	}
@@ -275,6 +311,7 @@ class MainThreadSCMHistoryProvider implements ISCMHistoryProvider {
 		const removed = historyItemRefs.removed.map(ref => toISCMHistoryItemRef(ref)!);
 
 		this._historyItemRefChanges.set({ added, modified, removed, silent: historyItemRefs.silent }, undefined);
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeHistoryItemRefs(historyItemRefs=${historyItemRefs})`);
 	}
 }
 
@@ -360,12 +397,15 @@ class MainThreadSCMProvider implements ISCMProvider {
 		private readonly _uriIdentService: IUriIdentityService,
 		private readonly _workspaceContextService: IWorkspaceContextService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(proxy=${proxy},_handle=${_handle},_parentHandle=${_parentHandle},_providerId=${_providerId},_label=${_label},_rootUri=${_rootUri},_iconPath=${_iconPath},_isHidden=${_isHidden},_inputBoxTextModel=${_inputBoxTextModel},_quickDiffService=${_quickDiffService},_uriIdentService=${_uriIdentService},_workspaceContextService=${_workspaceContextService})`);
 		if (_rootUri) {
 			const folder = this._workspaceContextService.getWorkspaceFolder(_rootUri);
+			consoleObservableLogger.debug(`constructor(proxy=${proxy},_handle=${_handle},_parentHandle=${_parentHandle},_providerId=${_providerId},_label=${_label},_rootUri=${_rootUri},_iconPath=${_iconPath},_isHidden=${_isHidden},_inputBoxTextModel=${_inputBoxTextModel},_quickDiffService=${_quickDiffService},_uriIdentService=${_uriIdentService},_workspaceContextService=${_workspaceContextService}): folder → ${folder}`);
 			if (folder?.uri.toString() === _rootUri.toString()) {
 				this._name = folder.name;
 			} else if (_rootUri.path !== '/') {
 				this._name = basename(_rootUri);
+				consoleObservableLogger.debug(`constructor(proxy=${proxy},_handle=${_handle},_parentHandle=${_parentHandle},_providerId=${_providerId},_label=${_label},_rootUri=${_rootUri},_iconPath=${_iconPath},_isHidden=${_isHidden},_inputBoxTextModel=${_inputBoxTextModel},_quickDiffService=${_quickDiffService},_uriIdentService=${_uriIdentService},_workspaceContextService=${_workspaceContextService}): this._name → ${this._name}`);
 			}
 		}
 	}
@@ -374,6 +414,9 @@ class MainThreadSCMProvider implements ISCMProvider {
 		this.features = { ...this.features, ...features };
 
 		if (typeof features.commitTemplate !== 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering $updateSourceControl(features=${features})`);
+			consoleObservableLogger.debug(`$updateSourceControl(features=${features}): this.features → ${this.features}`);
+			consoleObservableLogger.debug(`<<< Exiting $updateSourceControl(features=${features})`);
 			this._commitTemplate.set(features.commitTemplate, undefined);
 		}
 
@@ -405,6 +448,8 @@ class MainThreadSCMProvider implements ISCMProvider {
 					}
 
 					const result = await this.proxy.$provideOriginalResource(this.handle, uri, CancellationToken.None);
+					consoleObservableLogger.debug(`$updateSourceControl(features=${features}): result → ${result}`);
+					consoleObservableLogger.debug(`<<< Exiting getOriginalResource(uri=${uri})`);
 					return result && URI.revive(result);
 				}
 			});
@@ -413,6 +458,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 			this._quickDiff = undefined;
 		}
 
+		consoleObservableLogger.debug(`$updateSourceControl(features=${features}): this._quickDiff → ${this._quickDiff}`);
 		if (features.hasSecondaryQuickDiffProvider && !this._stagedQuickDiff) {
 			this._stagedQuickDiff = this._quickDiffService.addQuickDiffProvider({
 				id: `${this._providerId}.secondaryQuickDiffProvider`,
@@ -425,6 +471,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 					}
 
 					const result = await this.proxy.$provideSecondaryOriginalResource(this.handle, uri, CancellationToken.None);
+					consoleObservableLogger.debug(`>>> Entering getOriginalResource(uri=${uri})`);
 					return result && URI.revive(result);
 				}
 			});
@@ -433,8 +480,10 @@ class MainThreadSCMProvider implements ISCMProvider {
 			this._stagedQuickDiff = undefined;
 		}
 
+		consoleObservableLogger.debug(`$updateSourceControl(features=${features}): this._stagedQuickDiff → ${this._stagedQuickDiff}`);
 		if (features.hasArtifactProvider && !this.artifactProvider.get()) {
 			const artifactProvider = new MainThreadSCMArtifactProvider(this.proxy, this.handle);
+			consoleObservableLogger.debug(`$updateSourceControl(features=${features}): artifactProvider → ${artifactProvider}`);
 			this._artifactProvider.set(artifactProvider, undefined);
 		} else if (features.hasArtifactProvider === false && this.artifactProvider.get()) {
 			this._artifactProvider.get()?.dispose();
@@ -443,6 +492,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 
 		if (features.hasHistoryProvider && !this.historyProvider.get()) {
 			const historyProvider = new MainThreadSCMHistoryProvider(this.proxy, this.handle);
+			consoleObservableLogger.debug(`$updateSourceControl(features=${features}): historyProvider → ${historyProvider}`);
 			this._historyProvider.set(historyProvider, undefined);
 		} else if (features.hasHistoryProvider === false && this.historyProvider.get()) {
 			this._historyProvider.set(undefined, undefined);
@@ -451,6 +501,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 
 	$registerGroups(_groups: [number /*handle*/, string /*id*/, string /*label*/, SCMGroupFeatures, /* multiDiffEditorEnableViewChanges */ boolean][]): void {
 		const groups = _groups.map(([handle, id, label, features, multiDiffEditorEnableViewChanges]) => {
+			consoleObservableLogger.debug(`>>> Entering $registerGroups(_groups=${_groups})`);
 			const group = new MainThreadSCMResourceGroup(
 				this.handle,
 				handle,
@@ -462,7 +513,9 @@ class MainThreadSCMProvider implements ISCMProvider {
 				this._uriIdentService
 			);
 
+			consoleObservableLogger.debug(`$registerGroups(_groups=${_groups}): group → ${group}`);
 			this._groupsByHandle[handle] = group;
+			consoleObservableLogger.debug(`<<< Exiting $registerGroups(_groups=${_groups})`);
 			return group;
 		});
 
@@ -478,6 +531,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 		}
 
 		group.$updateGroup(features);
+		consoleObservableLogger.debug(`<<< Exiting $updateGroup(sourceControlHandle=${sourceControlHandle},groupHandle=${groupHandle},features=${features})`);
 	}
 
 	$updateGroupLabel(handle: number, label: string): void {
@@ -492,6 +546,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 
 	$spliceGroupResourceStates(splices: SCMRawResourceSplices[]): void {
 		for (const [groupHandle, groupSlices] of splices) {
+			consoleObservableLogger.debug(`>>> Entering $spliceGroupResourceStates(splices=${splices})`);
 			const group = this._groupsByHandle[groupHandle];
 
 			if (!group) {
@@ -534,6 +589,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 				});
 
 				group.splice(start, deleteCount, resources);
+			consoleObservableLogger.debug(`<<< Exiting $spliceGroupResourceStates(splices=${splices})`);
 			}
 		}
 
@@ -544,6 +600,8 @@ class MainThreadSCMProvider implements ISCMProvider {
 		const group = this._groupsByHandle[handle];
 
 		if (!group) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterGroup(handle=${handle})`);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterGroup(handle=${handle})`);
 			return;
 		}
 
@@ -554,16 +612,21 @@ class MainThreadSCMProvider implements ISCMProvider {
 
 	async getOriginalResource(uri: URI): Promise<URI | null> {
 		if (!this.features.hasQuickDiffProvider) {
+			consoleObservableLogger.debug(`>>> Entering getOriginalResource(uri=${uri})`);
 			return null;
 		}
 
 		const result = await this.proxy.$provideOriginalResource(this.handle, uri, CancellationToken.None);
+		consoleObservableLogger.debug(`getOriginalResource(uri=${uri}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting getOriginalResource(uri=${uri})`);
 		return result && URI.revive(result);
 	}
 
 	$onDidChangeHistoryProviderCurrentHistoryItemRefs(historyItemRef?: SCMHistoryItemRefDto, historyItemRemoteRef?: SCMHistoryItemRefDto, historyItemBaseRef?: SCMHistoryItemRefDto): void {
 		const provider = this.historyProvider.get();
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering $onDidChangeHistoryProviderCurrentHistoryItemRefs(historyItemRef=${historyItemRef},historyItemRemoteRef=${historyItemRemoteRef},historyItemBaseRef=${historyItemBaseRef})`);
+			consoleObservableLogger.debug(`<<< Exiting $onDidChangeHistoryProviderCurrentHistoryItemRefs(historyItemRef=${historyItemRef},historyItemRemoteRef=${historyItemRemoteRef},historyItemBaseRef=${historyItemBaseRef})`);
 			return;
 		}
 
@@ -577,6 +640,7 @@ class MainThreadSCMProvider implements ISCMProvider {
 		}
 
 		provider.$onDidChangeHistoryItemRefs(historyItemRefs);
+		consoleObservableLogger.debug(`<<< Exiting $onDidChangeHistoryProviderHistoryItemRefs(historyItemRefs=${historyItemRefs})`);
 	}
 
 	$onDidChangeArtifacts(groups: string[]): void {
@@ -624,9 +688,11 @@ export class MainThreadSCM implements MainThreadSCMShape {
 		@IUriIdentityService private readonly _uriIdentService: IUriIdentityService,
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},scmService=${scmService},scmViewService=${scmViewService},languageService=${languageService},modelService=${modelService},textModelService=${textModelService},quickDiffService=${quickDiffService},_uriIdentService=${_uriIdentService},workspaceContextService=${workspaceContextService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostSCM);
 
 		this._disposables.add(new SCMInputBoxContentProvider(this.textModelService, this.modelService, this.languageService));
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},scmService=${scmService},scmViewService=${scmViewService},languageService=${languageService},modelService=${modelService},textModelService=${textModelService},quickDiffService=${quickDiffService},_uriIdentService=${_uriIdentService},workspaceContextService=${workspaceContextService})`);
 	}
 
 	dispose(): void {
@@ -668,6 +734,7 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $updateSourceControl(handle: number, features: SCMProviderFeatures): Promise<void> {
 		await this._repositoryBarriers.get(handle)?.wait();
 		const repository = this._repositories.get(handle);
+		consoleObservableLogger.debug(`$updateSourceControl(handle=${handle},features=${features}): repository → ${repository}`);
 
 		if (!repository) {
 			return;
@@ -680,16 +747,20 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $unregisterSourceControl(handle: number): Promise<void> {
 		await this._repositoryBarriers.get(handle)?.wait();
 		const repository = this._repositories.get(handle);
+		consoleObservableLogger.debug(`$unregisterSourceControl(handle=${handle}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterSourceControl(handle=${handle})`);
 			return;
 		}
 
 		this._repositoryDisposables.get(handle)!.dispose();
 		this._repositoryDisposables.delete(handle);
+		const startTime: number = Date.now();
 
 		repository.dispose();
 		this._repositories.delete(handle);
+		consoleObservableLogger.info(`$unregisterSourceControl(handle)=${handle}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	async $registerGroups(sourceControlHandle: number, groups: [number /*handle*/, string /*id*/, string /*label*/, SCMGroupFeatures, /* multiDiffEditorEnableViewChanges */ boolean][], splices: SCMRawResourceSplices[]): Promise<void> {
@@ -708,6 +779,7 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $updateGroup(sourceControlHandle: number, groupHandle: number, features: SCMGroupFeatures): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$updateGroup(sourceControlHandle=${sourceControlHandle},groupHandle=${groupHandle},features=${features}): repository → ${repository}`);
 
 		if (!repository) {
 			return;
@@ -720,6 +792,7 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $updateGroupLabel(sourceControlHandle: number, groupHandle: number, label: string): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$updateGroupLabel(sourceControlHandle=${sourceControlHandle},groupHandle=${groupHandle},label=${label}): repository → ${repository}`);
 
 		if (!repository) {
 			return;
@@ -732,8 +805,10 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $spliceResourceStates(sourceControlHandle: number, splices: SCMRawResourceSplices[]): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$spliceResourceStates(sourceControlHandle=${sourceControlHandle},splices=${splices}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $spliceResourceStates(sourceControlHandle=${sourceControlHandle},splices=${splices})`);
 			return;
 		}
 
@@ -744,6 +819,7 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $unregisterGroup(sourceControlHandle: number, handle: number): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$unregisterGroup(sourceControlHandle=${sourceControlHandle},handle=${handle}): repository → ${repository}`);
 
 		if (!repository) {
 			return;
@@ -756,8 +832,10 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $setInputBoxValue(sourceControlHandle: number, value: string): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$setInputBoxValue(sourceControlHandle=${sourceControlHandle},value=${value}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $setInputBoxValue(sourceControlHandle=${sourceControlHandle},value=${value})`);
 			return;
 		}
 
@@ -767,8 +845,10 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $setInputBoxPlaceholder(sourceControlHandle: number, placeholder: string): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$setInputBoxPlaceholder(sourceControlHandle=${sourceControlHandle},placeholder=${placeholder}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $setInputBoxPlaceholder(sourceControlHandle=${sourceControlHandle},placeholder=${placeholder})`);
 			return;
 		}
 
@@ -778,8 +858,10 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $setInputBoxEnablement(sourceControlHandle: number, enabled: boolean): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$setInputBoxEnablement(sourceControlHandle=${sourceControlHandle},enabled=${enabled}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $setInputBoxEnablement(sourceControlHandle=${sourceControlHandle},enabled=${enabled})`);
 			return;
 		}
 
@@ -789,8 +871,10 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $setInputBoxVisibility(sourceControlHandle: number, visible: boolean): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$setInputBoxVisibility(sourceControlHandle=${sourceControlHandle},visible=${visible}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $setInputBoxVisibility(sourceControlHandle=${sourceControlHandle},visible=${visible})`);
 			return;
 		}
 
@@ -800,7 +884,9 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $showValidationMessage(sourceControlHandle: number, message: string | IMarkdownString, type: InputValidationType): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$showValidationMessage(sourceControlHandle=${sourceControlHandle},message=${message},type=${type}): repository → ${repository}`);
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $showValidationMessage(sourceControlHandle=${sourceControlHandle},message=${message},type=${type})`);
 			return;
 		}
 
@@ -810,14 +896,17 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $setValidationProviderIsEnabled(sourceControlHandle: number, enabled: boolean): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$setValidationProviderIsEnabled(sourceControlHandle=${sourceControlHandle},enabled=${enabled}): repository → ${repository}`);
 
 		if (!repository) {
+			consoleObservableLogger.debug(`>>> Entering $setValidationProviderIsEnabled(sourceControlHandle=${sourceControlHandle},enabled=${enabled})`);
 			return;
 		}
 
 		if (enabled) {
 			repository.input.validateInput = async (value, pos): Promise<IInputValidation | undefined> => {
 				const result = await this._proxy.$validateInput(sourceControlHandle, value, pos);
+				consoleObservableLogger.debug(`$setValidationProviderIsEnabled(sourceControlHandle=${sourceControlHandle},enabled=${enabled}): result → ${result}`);
 				return result && { message: result[0], type: result[1] };
 			};
 		} else {
@@ -828,6 +917,7 @@ export class MainThreadSCM implements MainThreadSCMShape {
 	async $onDidChangeHistoryProviderCurrentHistoryItemRefs(sourceControlHandle: number, historyItemRef?: SCMHistoryItemRefDto, historyItemRemoteRef?: SCMHistoryItemRefDto, historyItemBaseRef?: SCMHistoryItemRefDto): Promise<void> {
 		await this._repositoryBarriers.get(sourceControlHandle)?.wait();
 		const repository = this._repositories.get(sourceControlHandle);
+		consoleObservableLogger.debug(`$onDidChangeHistoryProviderCurrentHistoryItemRefs(sourceControlHandle=${sourceControlHandle},historyItemRef=${historyItemRef},historyItemRemoteRef=${historyItemRemoteRef},historyItemBaseRef=${historyItemBaseRef}): repository → ${repository}`);
 
 		if (!repository) {
 			return;

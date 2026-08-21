@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,23 +21,29 @@ export class CopyLinesCommand implements ICommand {
 	private _endLineNumberDelta: number;
 
 	constructor(selection: Selection, isCopyingDown: boolean, noop?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering constructor(selection=${selection},isCopyingDown=${isCopyingDown},noop=${noop})`);
 		this._selection = selection;
 		this._isCopyingDown = isCopyingDown;
 		this._noop = noop || false;
+		consoleObservableLogger.debug(`constructor(selection=${selection},isCopyingDown=${isCopyingDown},noop=${noop}): this._selection → ${this._selection}`);
 		this._selectionDirection = SelectionDirection.LTR;
 		this._selectionId = null;
+		consoleObservableLogger.debug(`constructor(selection=${selection},isCopyingDown=${isCopyingDown},noop=${noop}): this._isCopyingDown → ${this._isCopyingDown}`);
 		this._startLineNumberDelta = 0;
 		this._endLineNumberDelta = 0;
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
 		let s = this._selection;
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): s → ${s}`);
 
 		this._startLineNumberDelta = 0;
 		this._endLineNumberDelta = 0;
 		if (s.startLineNumber < s.endLineNumber && s.endColumn === 1) {
+			consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
 			this._endLineNumberDelta = 1;
 			s = s.setEndPosition(s.endLineNumber - 1, model.getLineMaxColumn(s.endLineNumber - 1));
+			consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): this._endLineNumberDelta → ${this._endLineNumberDelta}`);
 		}
 
 		const sourceLines: string[] = [];
@@ -44,6 +51,8 @@ export class CopyLinesCommand implements ICommand {
 			sourceLines.push(model.getLineContent(i));
 		}
 		const sourceText = sourceLines.join('\n');
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): sourceText → ${sourceText}`);
+		consoleObservableLogger.debug(`getEditOperations(model=${model},builder=${builder}): this._startLineNumberDelta → ${this._startLineNumberDelta}`);
 
 		if (sourceText === '') {
 			// Duplicating empty line
@@ -71,10 +80,15 @@ export class CopyLinesCommand implements ICommand {
 		let result = helper.getTrackedSelection(this._selectionId!);
 
 		if (this._startLineNumberDelta !== 0 || this._endLineNumberDelta !== 0) {
+			consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
 			let startLineNumber = result.startLineNumber;
 			let startColumn = result.startColumn;
+			consoleObservableLogger.debug(`computeCursorState(model=${model},helper=${helper}): startLineNumber → ${startLineNumber}`);
+			consoleObservableLogger.debug(`computeCursorState(model=${model},helper=${helper}): startColumn → ${startColumn}`);
 			let endLineNumber = result.endLineNumber;
 			let endColumn = result.endColumn;
+			consoleObservableLogger.debug(`computeCursorState(model=${model},helper=${helper}): endLineNumber → ${endLineNumber}`);
+			consoleObservableLogger.debug(`computeCursorState(model=${model},helper=${helper}): endColumn → ${endColumn}`);
 
 			if (this._startLineNumberDelta !== 0) {
 				startLineNumber = startLineNumber + this._startLineNumberDelta;
@@ -86,6 +100,7 @@ export class CopyLinesCommand implements ICommand {
 				endColumn = 1;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 			result = Selection.createWithDirection(startLineNumber, startColumn, endLineNumber, endColumn, this._selectionDirection);
 		}
 

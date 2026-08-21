@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,15 +33,19 @@ export class MainThreadChatOutputRenderer extends Disposable implements MainThre
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.registeredRenderers.forEach(disposable => disposable.dispose());
 		this.registeredRenderers.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$registerChatOutputRenderer(viewType: string, extensionId: ExtensionIdentifier, extensionLocation: UriComponents): void {
 		const existingRegistration = this.registeredRenderers.get(viewType);
+		consoleObservableLogger.debug(`$registerChatOutputRenderer(viewType=${viewType},extensionId=${extensionId},extensionLocation=${extensionLocation}): existingRegistration → ${existingRegistration}`);
 		if (existingRegistration) {
+			consoleObservableLogger.debug(`>>> Entering $registerChatOutputRenderer(viewType=${viewType},extensionId=${extensionId},extensionLocation=${extensionLocation})`);
 			this._logService.warn(`Re-registering chat output renderer for view type '${viewType}' from extension '${extensionId.value}'.`);
 			existingRegistration.dispose();
 		}
@@ -59,10 +64,13 @@ export class MainThreadChatOutputRenderer extends Disposable implements MainThre
 			extension: { id: extensionId, location: URI.revive(extensionLocation) }
 		});
 		this.registeredRenderers.set(viewType, disposable);
+		consoleObservableLogger.debug(`$registerChatOutputRenderer(viewType=${viewType},extensionId=${extensionId},extensionLocation=${extensionLocation}): disposable → ${disposable}`);
 	}
 
 	$unregisterChatOutputRenderer(viewType: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterChatOutputRenderer(viewType=${viewType})`);
 		this.registeredRenderers.get(viewType)?.dispose();
 		this.registeredRenderers.delete(viewType);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterChatOutputRenderer(viewType=${viewType})`);
 	}
 }

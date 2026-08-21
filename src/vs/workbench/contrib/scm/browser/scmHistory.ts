@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,12 +53,15 @@ export const colorRegistry: ColorIdentifier[] = [
 
 function getLabelColorIdentifier(historyItem: ISCMHistoryItem, colorMap: Map<string, ColorIdentifier | undefined>): ColorIdentifier | undefined {
 	if (historyItem.id === SCMIncomingHistoryItemId) {
+		consoleObservableLogger.debug(`>>> Entering getLabelColorIdentifier(historyItem=${historyItem},colorMap=${colorMap})`);
+		consoleObservableLogger.debug(`<<< Exiting getLabelColorIdentifier(historyItem=${historyItem},colorMap=${colorMap})`);
 		return historyItemRemoteRefColor;
 	} else if (historyItem.id === SCMOutgoingHistoryItemId) {
 		return historyItemRefColor;
 	} else {
 		for (const ref of historyItem.references ?? []) {
 			const colorIdentifier = colorMap.get(ref.id);
+			consoleObservableLogger.debug(`getLabelColorIdentifier(historyItem=${historyItem},colorMap=${colorMap}): colorIdentifier → ${colorIdentifier}`);
 			if (colorIdentifier !== undefined) {
 				return colorIdentifier;
 			}
@@ -68,23 +72,29 @@ function getLabelColorIdentifier(historyItem: ISCMHistoryItem, colorMap: Map<str
 }
 
 function createPath(colorIdentifier: string, strokeWidth = 1): SVGPathElement {
+	consoleObservableLogger.debug(`>>> Entering createPath(colorIdentifier=${colorIdentifier},strokeWidth=${strokeWidth})`);
 	const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+	consoleObservableLogger.debug(`createPath(colorIdentifier=${colorIdentifier},strokeWidth=${strokeWidth}): path → ${path}`);
 	path.setAttribute('fill', 'none');
 	path.setAttribute('stroke-width', `${strokeWidth}px`);
 	path.setAttribute('stroke-linecap', 'round');
 	path.style.stroke = asCssVariable(colorIdentifier);
 
+	consoleObservableLogger.debug(`<<< Exiting createPath(colorIdentifier=${colorIdentifier},strokeWidth=${strokeWidth})`);
 	return path;
 }
 
 function drawCircle(index: number, radius: number, strokeWidth: number, colorIdentifier?: string): SVGCircleElement {
 	const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+	consoleObservableLogger.debug(`drawCircle(index=${index},radius=${radius},strokeWidth=${strokeWidth},colorIdentifier=${colorIdentifier}): circle → ${circle}`);
 	circle.setAttribute('cx', `${SWIMLANE_WIDTH * (index + 1)}`);
 	circle.setAttribute('cy', `${SWIMLANE_WIDTH}`);
 	circle.setAttribute('r', `${radius}`);
 
 	circle.style.strokeWidth = `${strokeWidth}px`;
 	if (colorIdentifier) {
+		consoleObservableLogger.debug(`>>> Entering drawCircle(index=${index},radius=${radius},strokeWidth=${strokeWidth},colorIdentifier=${colorIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting drawCircle(index=${index},radius=${radius},strokeWidth=${strokeWidth},colorIdentifier=${colorIdentifier})`);
 		circle.style.fill = asCssVariable(colorIdentifier);
 	}
 
@@ -92,7 +102,9 @@ function drawCircle(index: number, radius: number, strokeWidth: number, colorIde
 }
 
 function drawDashedCircle(index: number, radius: number, strokeWidth: number, colorIdentifier: string): SVGCircleElement {
+	consoleObservableLogger.debug(`>>> Entering drawDashedCircle(index=${index},radius=${radius},strokeWidth=${strokeWidth},colorIdentifier=${colorIdentifier})`);
 	const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+	consoleObservableLogger.debug(`drawDashedCircle(index=${index},radius=${radius},strokeWidth=${strokeWidth},colorIdentifier=${colorIdentifier}): circle → ${circle}`);
 	circle.setAttribute('cx', `${SWIMLANE_WIDTH * (index + 1)}`);
 	circle.setAttribute('cy', `${SWIMLANE_WIDTH}`);
 	circle.setAttribute('r', `${CIRCLE_RADIUS + 1}`);
@@ -101,20 +113,26 @@ function drawDashedCircle(index: number, radius: number, strokeWidth: number, co
 	circle.style.strokeWidth = `${strokeWidth}px`;
 	circle.style.strokeDasharray = '4,2';
 
+	consoleObservableLogger.debug(`<<< Exiting drawDashedCircle(index=${index},radius=${radius},strokeWidth=${strokeWidth},colorIdentifier=${colorIdentifier})`);
 	return circle;
 }
 
 function drawVerticalLine(x1: number, y1: number, y2: number, color: string, strokeWidth = 1): SVGPathElement {
+	consoleObservableLogger.debug(`>>> Entering drawVerticalLine(x1=${x1},y1=${y1},y2=${y2},color=${color},strokeWidth=${strokeWidth})`);
 	const path = createPath(color, strokeWidth);
+	consoleObservableLogger.debug(`drawVerticalLine(x1=${x1},y1=${y1},y2=${y2},color=${color},strokeWidth=${strokeWidth}): path → ${path}`);
 	path.setAttribute('d', `M ${x1} ${y1} V ${y2}`);
 
+	consoleObservableLogger.debug(`<<< Exiting drawVerticalLine(x1=${x1},y1=${y1},y2=${y2},color=${color},strokeWidth=${strokeWidth})`);
 	return path;
 }
 
 function findLastIndex(nodes: ISCMHistoryItemGraphNode[], id: string): number {
 	for (let i = nodes.length - 1; i >= 0; i--) {
+		consoleObservableLogger.debug(`>>> Entering findLastIndex(nodes=${nodes},id=${id})`);
 		if (nodes[i].id === id) {
 			return i;
+		consoleObservableLogger.debug(`<<< Exiting findLastIndex(nodes=${nodes},id=${id})`);
 		}
 	}
 
@@ -123,6 +141,7 @@ function findLastIndex(nodes: ISCMHistoryItemGraphNode[], id: string): number {
 
 export function renderSCMHistoryItemGraph(historyItemViewModel: ISCMHistoryItemViewModel): SVGElement {
 	const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): svg → ${svg}`);
 	svg.classList.add('graph');
 
 	const historyItem = historyItemViewModel.historyItem;
@@ -131,6 +150,7 @@ export function renderSCMHistoryItemGraph(historyItemViewModel: ISCMHistoryItemV
 
 	// Find the history item in the input swimlanes
 	const inputIndex = inputSwimlanes.findIndex(node => node.id === historyItem.id);
+	consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): inputIndex → ${inputIndex}`);
 
 	// Circle index - use the input swimlane index if present, otherwise add it to the end
 	const circleIndex = inputIndex !== -1 ? inputIndex : inputSwimlanes.length;
@@ -141,6 +161,7 @@ export function renderSCMHistoryItemGraph(historyItemViewModel: ISCMHistoryItemV
 
 	let outputSwimlaneIndex = 0;
 	for (let index = 0; index < inputSwimlanes.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel})`);
 		const color = inputSwimlanes[index].color;
 
 		// Current commit
@@ -196,12 +217,14 @@ export function renderSCMHistoryItemGraph(historyItemViewModel: ISCMHistoryItemV
 
 				outputSwimlaneIndex++;
 			}
+		consoleObservableLogger.debug(`<<< Exiting renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel})`);
 		}
 	}
 
 	// Add remaining parent(s)
 	for (let i = 1; i < historyItem.parentIds.length; i++) {
 		const parentOutputIndex = findLastIndex(outputSwimlanes, historyItem.parentIds[i]);
+		consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): parentOutputIndex → ${parentOutputIndex}`);
 		if (parentOutputIndex === -1) {
 			continue;
 		}
@@ -231,6 +254,7 @@ export function renderSCMHistoryItemGraph(historyItemViewModel: ISCMHistoryItemV
 	// Draw | from *
 	if (historyItem.parentIds.length > 0) {
 		const path = drawVerticalLine(SWIMLANE_WIDTH * (circleIndex + 1), SWIMLANE_HEIGHT / 2, SWIMLANE_HEIGHT, circleColor);
+		consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): path → ${path}`);
 		svg.append(path);
 	}
 
@@ -245,24 +269,30 @@ export function renderSCMHistoryItemGraph(historyItemViewModel: ISCMHistoryItemV
 	} else if (historyItemViewModel.kind === 'incoming-changes' || historyItemViewModel.kind === 'outgoing-changes') {
 		// Incoming/Outgoing changes
 		const outerCircle = drawCircle(circleIndex, CIRCLE_RADIUS + 3, CIRCLE_STROKE_WIDTH, circleColor);
+		consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): outerCircle → ${outerCircle}`);
 		svg.append(outerCircle);
 
 		const innerCircle = drawCircle(circleIndex, CIRCLE_RADIUS + 1, CIRCLE_STROKE_WIDTH + 1);
+		consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): innerCircle → ${innerCircle}`);
 		svg.append(innerCircle);
 
 		const dashedCircle = drawDashedCircle(circleIndex, CIRCLE_RADIUS + 1, CIRCLE_STROKE_WIDTH - 1, circleColor);
+		consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): dashedCircle → ${dashedCircle}`);
 		svg.append(dashedCircle);
 	} else {
 		if (historyItem.parentIds.length > 1) {
 			// Multi-parent node
 			const circleOuter = drawCircle(circleIndex, CIRCLE_RADIUS + 2, CIRCLE_STROKE_WIDTH, circleColor);
+			consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): circleOuter → ${circleOuter}`);
 			svg.append(circleOuter);
 
 			const circleInner = drawCircle(circleIndex, CIRCLE_RADIUS - 1, CIRCLE_STROKE_WIDTH, circleColor);
+			consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): circleInner → ${circleInner}`);
 			svg.append(circleInner);
 		} else {
 			// Node
 			const circle = drawCircle(circleIndex, CIRCLE_RADIUS + 1, CIRCLE_STROKE_WIDTH, circleColor);
+			consoleObservableLogger.debug(`renderSCMHistoryItemGraph(historyItemViewModel=${historyItemViewModel}): circle → ${circle}`);
 			svg.append(circle);
 		}
 	}
@@ -281,8 +311,11 @@ export function renderSCMHistoryGraphPlaceholder(columns: ISCMHistoryItemGraphNo
 
 	// Draw |
 	for (let index = 0; index < columns.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering renderSCMHistoryGraphPlaceholder(columns=${columns},highlightIndex=${highlightIndex})`);
 		const strokeWidth = index === highlightIndex ? 3 : 1;
 		const path = drawVerticalLine(SWIMLANE_WIDTH * (index + 1), 0, SWIMLANE_HEIGHT, columns[index].color, strokeWidth);
+		consoleObservableLogger.debug(`renderSCMHistoryGraphPlaceholder(columns=${columns},highlightIndex=${highlightIndex}): path → ${path}`);
+		consoleObservableLogger.debug(`<<< Exiting renderSCMHistoryGraphPlaceholder(columns=${columns},highlightIndex=${highlightIndex})`);
 		elements.root.append(path);
 	}
 
@@ -407,13 +440,16 @@ export function toISCMHistoryItemViewModelArray(
 }
 
 export function getHistoryItemIndex(historyItemViewModel: ISCMHistoryItemViewModel): number {
+	consoleObservableLogger.debug(`>>> Entering getHistoryItemIndex(historyItemViewModel=${historyItemViewModel})`);
 	const historyItem = historyItemViewModel.historyItem;
 	const inputSwimlanes = historyItemViewModel.inputSwimlanes;
 
 	// Find the history item in the input swimlanes
 	const inputIndex = inputSwimlanes.findIndex(node => node.id === historyItem.id);
+	consoleObservableLogger.debug(`getHistoryItemIndex(historyItemViewModel=${historyItemViewModel}): inputIndex → ${inputIndex}`);
 
 	// Circle index - use the input swimlane index if present, otherwise add it to the end
+	consoleObservableLogger.debug(`<<< Exiting getHistoryItemIndex(historyItemViewModel=${historyItemViewModel})`);
 	return inputIndex !== -1 ? inputIndex : inputSwimlanes.length;
 }
 
@@ -537,6 +573,7 @@ export function compareHistoryItemRefs(
 	currentHistoryItemBaseRef?: ISCMHistoryItemRef
 ): number {
 	const getHistoryItemRefOrder = (ref: ISCMHistoryItemRef) => {
+		consoleObservableLogger.debug(`>>> Entering getHistoryItemRefOrder(ref=${ref})`);
 		if (ref.id === currentHistoryItemRef?.id) {
 			return 1;
 		} else if (ref.id === currentHistoryItemRemoteRef?.id) {
@@ -544,6 +581,7 @@ export function compareHistoryItemRefs(
 		} else if (ref.id === currentHistoryItemBaseRef?.id) {
 			return 3;
 		} else if (ref.color !== undefined) {
+		consoleObservableLogger.debug(`<<< Exiting getHistoryItemRefOrder(ref=${ref})`);
 			return 4;
 		}
 
@@ -559,8 +597,11 @@ export function compareHistoryItemRefs(
 
 export function toHistoryItemHoverContent(markdownRendererService: IMarkdownRendererService, historyItem: ISCMHistoryItem, includeReferences: boolean): { content: string | IMarkdownString | HTMLElement; disposables: IDisposable } {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): disposables → ${disposables}`);
 
 	if (historyItem.tooltip === undefined) {
+		consoleObservableLogger.debug(`>>> Entering toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences})`);
+		consoleObservableLogger.debug(`<<< Exiting toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences})`);
 		return { content: historyItem.message, disposables };
 	}
 
@@ -573,15 +614,20 @@ export function toHistoryItemHoverContent(markdownRendererService: IMarkdownRend
 	// the reference is pointing to. They are being added before the last element
 	// of the array which is assumed to contain the hover commands.
 	const tooltipSections = historyItem.tooltip.slice();
+	consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): tooltipSections → ${tooltipSections}`);
 
 	if (includeReferences && historyItem.references?.length) {
 		const markdownString = new MarkdownString('', { supportHtml: true, supportThemeIcons: true });
+		consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): markdownString → ${markdownString}`);
 
 		for (const reference of historyItem.references) {
 			const labelIconId = ThemeIcon.isThemeIcon(reference.icon) ? reference.icon.id : '';
+			consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): labelIconId → ${labelIconId}`);
 
 			const labelBackgroundColor = reference.color ? asCssVariable(reference.color) : asCssVariable(historyItemHoverDefaultLabelBackground);
+			consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): labelBackgroundColor → ${labelBackgroundColor}`);
 			const labelForegroundColor = reference.color ? asCssVariable(historyItemHoverLabelForeground) : asCssVariable(historyItemHoverDefaultLabelForeground);
+			consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): labelForegroundColor → ${labelForegroundColor}`);
 			markdownString.appendMarkdown(`<span style="color:${labelForegroundColor};background-color:${labelBackgroundColor};border-radius:10px;">&nbsp;$(${labelIconId})&nbsp;`);
 			markdownString.appendText(reference.name);
 			markdownString.appendMarkdown('&nbsp;&nbsp;</span>');
@@ -593,12 +639,14 @@ export function toHistoryItemHoverContent(markdownRendererService: IMarkdownRend
 
 	// Render tooltip content
 	const hoverContainer = $('.history-item-hover-container');
+	consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): hoverContainer → ${hoverContainer}`);
 	for (const markdownString of tooltipSections) {
 		if (isEmptyMarkdownString(markdownString)) {
 			continue;
 		}
 
 		const renderedContent = markdownRendererService.render(markdownString);
+		consoleObservableLogger.debug(`toHistoryItemHoverContent(markdownRendererService=${markdownRendererService},historyItem=${historyItem},includeReferences=${includeReferences}): renderedContent → ${renderedContent}`);
 		hoverContainer.appendChild(renderedContent.element);
 		disposables.add(renderedContent);
 	}

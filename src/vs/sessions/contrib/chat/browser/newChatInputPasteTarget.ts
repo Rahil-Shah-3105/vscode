@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,30 +45,43 @@ export class NewChatInputPasteTarget implements IChatPasteTarget {
 	}
 
 	addAttachments(entries: readonly IChatRequestVariableEntry[]): void {
+		consoleObservableLogger.debug(`>>> Entering addAttachments(entries=${entries})`);
 		this.contextAttachments.addAttachments(...entries);
+		consoleObservableLogger.debug(`<<< Exiting addAttachments(entries=${entries})`);
 	}
 
 	removeAttachments(ids: readonly string[]): void {
 		for (const id of ids) {
+			consoleObservableLogger.debug(`>>> Entering removeAttachments(ids=${ids})`);
 			this.completionHandler.forgetReference(id);
 			this.contextAttachments.removeAttachment(id);
+			consoleObservableLogger.debug(`<<< Exiting removeAttachments(ids=${ids})`);
 		}
 	}
 
 	addInlineAttachment(entry: IChatRequestVariableEntry, text: string, range: IRange): void {
+		consoleObservableLogger.debug(`>>> Entering addInlineAttachment(entry=${entry},text=${text},range=${range})`);
 		const offsetRange = this.toOffsetRange(range, text.length);
+		consoleObservableLogger.debug(`addInlineAttachment(entry=${entry},text=${text},range=${range}): offsetRange → ${offsetRange}`);
 		this.completionHandler.acceptCompletion({ ...entry, range: offsetRange }, text, offsetRange);
+		consoleObservableLogger.debug(`<<< Exiting addInlineAttachment(entry=${entry},text=${text},range=${range})`);
 	}
 
 	addInlineReference(_reference: IDynamicVariable): void {
+		consoleObservableLogger.debug(`>>> Entering addInlineReference(_reference=${_reference})`);
 		// The composer has no dynamic-variable model; references that are not
 		// backed by an attachment are not surfaced here.
+		consoleObservableLogger.debug(`<<< Exiting addInlineReference(_reference=${_reference})`);
 	}
 
 	isTerminalCommandPaste(text: string, range: IRange): boolean {
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`isTerminalCommandPaste(text=${text},range=${range}): model → ${model}`);
 		const prefix = this.getTerminalCommandPrefix();
+		consoleObservableLogger.debug(`isTerminalCommandPaste(text=${text},range=${range}): prefix → ${prefix}`);
 		if (!model || !prefix) {
+			consoleObservableLogger.debug(`>>> Entering isTerminalCommandPaste(text=${text},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting isTerminalCommandPaste(text=${text},range=${range})`);
 			return false;
 		}
 		return isTerminalCommandPaste({
@@ -80,8 +94,11 @@ export class NewChatInputPasteTarget implements IChatPasteTarget {
 	}
 
 	private toOffsetRange(range: IRange, length: number): OffsetRange {
+		consoleObservableLogger.debug(`>>> Entering toOffsetRange(range=${range},length=${length})`);
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`toOffsetRange(range=${range},length=${length}): model → ${model}`);
 		const start = model ? model.getOffsetAt(Range.getStartPosition(range)) : 0;
+		consoleObservableLogger.debug(`<<< Exiting toOffsetRange(range=${range},length=${length})`);
 		return new OffsetRange(start, start + length);
 	}
 }

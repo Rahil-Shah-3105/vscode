@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,9 +29,12 @@ export class FloatingEditorToolbar extends Disposable implements IEditorContribu
 		@IMenuService menuService: IMenuService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService})`);
 
 		const editorObs = this._register(observableCodeEditor(editor));
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): editorObs → ${editorObs}`);
 		const editorUriObs = derived(reader => editorObs.model.read(reader)?.uri);
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): editorUriObs → ${editorUriObs}`);
 
 		// Widget
 		const widget = this._register(instantiationService.createInstance(
@@ -39,10 +43,12 @@ export class FloatingEditorToolbar extends Disposable implements IEditorContribu
 			editor.contextKeyService,
 			editorUriObs));
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): widget → ${widget}`);
 		// Render widget
 		this._register(autorun(reader => {
 			const hasActions = widget.hasActions.read(reader);
 			if (!hasActions) {
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService})`);
 				return;
 			}
 
@@ -72,9 +78,12 @@ export class FloatingEditorToolbarWidget extends Disposable {
 		@IMenuService menuService: IMenuService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService})`);
 
 		const menu = this._register(menuService.createMenu(_menuId, _scopedContextKeyService));
+		consoleObservableLogger.debug(`constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): menu → ${menu}`);
 		const menuGroupsObs = observableFromEvent(this, menu.onDidChange, () => menu.getActions());
+		consoleObservableLogger.debug(`constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): menuGroupsObs → ${menuGroupsObs}`);
 
 		const menuPrimaryActionsObs = derived(reader => {
 			const menuGroups = menuGroupsObs.read(reader);
@@ -89,7 +98,10 @@ export class FloatingEditorToolbarWidget extends Disposable {
 
 		this._register(autorun(reader => {
 			const primaryActions = menuPrimaryActionsObs.read(reader);
+			consoleObservableLogger.debug(`constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): primaryActions → ${primaryActions}`);
 			const hasActions = primaryActions.length > 0;
+			consoleObservableLogger.debug(`constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): hasActions → ${hasActions}`);
+			consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): hasActions → ${hasActions}`);
 			const menuPrimaryActionId = hasActions ? primaryActions[0].id : undefined;
 
 			const isSingleButton = primaryActions.length === 1;
@@ -115,15 +127,20 @@ export class FloatingEditorToolbarWidget extends Disposable {
 
 							// Highlight primary action
 							if (action.id === menuPrimaryActionId) {
+								consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 								this.element?.classList.add('primary');
+								consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 							}
 						}
 
 						protected override updateLabel(): void {
 							const keybinding = keybindingService.lookupKeybinding(action.id);
+							consoleObservableLogger.debug(`updateLabel(): keybinding → ${keybinding}`);
 							const keybindingLabel = keybinding ? keybinding.getLabel() : undefined;
+							consoleObservableLogger.debug(`updateLabel(): keybindingLabel → ${keybindingLabel}`);
 
 							if (this.options.label && this.label) {
+								consoleObservableLogger.debug('>>> Entering updateLabel()');
 								this.label.textContent = keybindingLabel
 									? `${this._commandAction.label} (${keybindingLabel})`
 									: this._commandAction.label;
@@ -142,10 +159,12 @@ export class FloatingEditorToolbarWidget extends Disposable {
 				},
 			});
 
+			consoleObservableLogger.debug(`constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): toolbar → ${toolbar}`);
 			reader.store.add(toolbar);
 			reader.store.add(autorun(reader => {
 				const context = _toolbarContext.read(reader);
 				toolbar.context = context;
+				consoleObservableLogger.debug(`constructor(_menuId=${_menuId},_scopedContextKeyService=${_scopedContextKeyService},_toolbarContext=${_toolbarContext},instantiationService=${instantiationService},keybindingService=${keybindingService},menuService=${menuService}): toolbar.context → ${toolbar.context}`);
 			}));
 		}));
 	}

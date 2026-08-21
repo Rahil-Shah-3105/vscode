@@ -12,10 +12,12 @@ import commonSchema from './jsonSchemaCommon.js';
 import { ProblemMatcherRegistry } from './problemMatcher.js';
 import { TaskDefinitionRegistry } from './taskDefinitionRegistry.js';
 import * as ConfigurationResolverUtils from '../../../services/configurationResolver/common/configurationResolverUtils.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { inputsSchema } from '../../../services/configurationResolver/common/configurationResolverSchema.js';
 import { getAllCodicons } from '../../../../base/common/codicons.js';
 
 function fixReferences(literal: Record<string, unknown> | unknown[]) {
+	consoleObservableLogger.debug(`>>> Entering fixReferences(literal=${literal})`);
 	if (Array.isArray(literal)) {
 		literal.forEach(element => {
 			if (typeof element === 'object' && element !== null) {
@@ -30,6 +32,7 @@ function fixReferences(literal: Record<string, unknown> | unknown[]) {
 			const value = literal[property];
 			if (Array.isArray(value) || (typeof value === 'object' && value !== null)) {
 				fixReferences(value as Record<string, unknown>);
+				consoleObservableLogger.debug(`<<< Exiting fixReferences(literal=${literal})`);
 			}
 		});
 	}
@@ -462,6 +465,7 @@ TaskDefinitionRegistry.onReady().then(() => {
 });
 
 export function updateTaskDefinitions() {
+	consoleObservableLogger.debug('>>> Entering updateTaskDefinitions()');
 	for (const taskType of TaskDefinitionRegistry.all()) {
 		// Check that we haven't already added this task type
 		if (taskDefinitions.find(schema => {
@@ -479,20 +483,24 @@ export function updateTaskDefinitions() {
 			enum: [taskType.taskType]
 		};
 		if (taskType.required) {
+			consoleObservableLogger.debug(`updateTaskDefinitions(): schemaProperties.type → ${schemaProperties.type}`);
 			schema.required = taskType.required.slice();
 		} else {
 			schema.required = [];
+			consoleObservableLogger.debug(`updateTaskDefinitions(): schema.required → ${schema.required}`);
 		}
 		// Customized tasks require that the task type be set.
 		schema.required.push('type');
 		if (taskType.properties) {
 			for (const key of Object.keys(taskType.properties)) {
 				const property = taskType.properties[key];
+				consoleObservableLogger.debug(`updateTaskDefinitions(): property → ${property}`);
 				schemaProperties[key] = Objects.deepClone(property);
 			}
 		}
 		fixReferences(schema as unknown as Record<string, unknown>);
 		taskDefinitions.push(schema);
+		consoleObservableLogger.debug('<<< Exiting updateTaskDefinitions()');
 	}
 }
 
@@ -643,6 +651,7 @@ const schema: IJSONSchema = {
 schema.definitions = definitions;
 
 function deprecatedVariableMessage(schemaMap: IJSONSchemaMap, property: string) {
+	consoleObservableLogger.debug(`>>> Entering deprecatedVariableMessage(schemaMap=${schemaMap},property=${property})`);
 	const mapAtProperty = schemaMap[property].properties!;
 	if (mapAtProperty) {
 		Object.keys(mapAtProperty).forEach(name => {
@@ -650,6 +659,7 @@ function deprecatedVariableMessage(schemaMap: IJSONSchemaMap, property: string) 
 		});
 	} else {
 		ConfigurationResolverUtils.applyDeprecatedVariableMessage(schemaMap[property]);
+		consoleObservableLogger.debug(`<<< Exiting deprecatedVariableMessage(schemaMap=${schemaMap},property=${property})`);
 	}
 }
 
@@ -662,12 +672,15 @@ Object.getOwnPropertyNames(definitions).forEach(key => {
 fixReferences(schema as unknown as Record<string, unknown>);
 
 export function updateProblemMatchers() {
+	consoleObservableLogger.debug('>>> Entering updateProblemMatchers()');
 	try {
 		const matcherIds = ProblemMatcherRegistry.keys().map(key => '$' + key);
+		consoleObservableLogger.debug(`updateProblemMatchers(): matcherIds → ${matcherIds}`);
 		definitions.problemMatcherType2.oneOf![0].enum = matcherIds;
 		(definitions.problemMatcherType2.oneOf![2].items as IJSONSchema).anyOf![0].enum = matcherIds;
 	} catch (err) {
 		console.log('Installing problem matcher ids failed');
+		consoleObservableLogger.debug('<<< Exiting updateProblemMatchers()');
 	}
 }
 

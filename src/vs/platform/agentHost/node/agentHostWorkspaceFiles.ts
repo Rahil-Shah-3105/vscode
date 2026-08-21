@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as cp from 'child_process';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Limiter } from '../../../base/common/async.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { CancellationError } from '../../../base/common/errors.js';
@@ -63,10 +64,14 @@ export class AgentHostWorkspaceFiles extends Disposable {
 	override dispose(): void {
 		this._isDisposed = true;
 		for (const child of this._activeChildren) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			try {
 				child.kill();
+				consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 			} catch {
+				consoleObservableLogger.error('Exception in dispose()');
 				// ignore
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		}
 		this._activeChildren.clear();
@@ -133,17 +138,21 @@ export class AgentHostWorkspaceFiles extends Disposable {
 
 	private async _enumerate(workingDirectory: URI): Promise<IAgentHostWorkspaceFilesResult> {
 		const resolvedRgDiskPath = await rgDiskPath();
+		consoleObservableLogger.debug(`_enumerate(workingDirectory=${workingDirectory}): resolvedRgDiskPath → ${resolvedRgDiskPath}`);
 		return new Promise<IAgentHostWorkspaceFilesResult>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering _enumerate(workingDirectory=${workingDirectory})`);
 			const cwd = workingDirectory.fsPath;
 			// Mirror the workbench's `ripgrepFileSearch.ts` invocation: pass
 			// `--no-config` so a user's global `~/.ripgreprc` cannot change
 			// enumeration results (or enable preprocessors etc.).
 			const args = ['--files', '--hidden', '--no-require-git', '--follow', '--no-config', '--glob', '!.git'];
+			consoleObservableLogger.debug(`_enumerate(workingDirectory=${workingDirectory}): args → ${args}`);
 
 			let child: cp.ChildProcessWithoutNullStreams;
 			try {
 				child = cp.spawn(resolvedRgDiskPath, args, { cwd });
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _enumerate(workingDirectory=${workingDirectory}): ${(err as Error).message}`, err);
 				this._logService.warn(`[AgentHostWorkspaceFiles] Failed to spawn ripgrep: ${err}`);
 				reject(err);
 				return;
@@ -152,10 +161,14 @@ export class AgentHostWorkspaceFiles extends Disposable {
 
 			const results: URI[] = [];
 			let buffer = '';
+			consoleObservableLogger.debug(`_enumerate(workingDirectory=${workingDirectory}): buffer → ${buffer}`);
 			let limitHit = false;
+			consoleObservableLogger.debug(`_enumerate(workingDirectory=${workingDirectory}): limitHit → ${limitHit}`);
 			let settled = false;
+			consoleObservableLogger.debug(`_enumerate(workingDirectory=${workingDirectory}): settled → ${settled}`);
 
 			const finish = (files: readonly URI[], error?: Error) => {
+				consoleObservableLogger.debug(`>>> Entering finish(files=${files},error=${error})`);
 				if (settled) {
 					return;
 				}
@@ -166,6 +179,7 @@ export class AgentHostWorkspaceFiles extends Disposable {
 				} else {
 					resolve({ files, isTruncated: limitHit });
 				}
+				consoleObservableLogger.debug(`<<< Exiting finish(files=${files},error=${error})`);
 			};
 
 			child.stdout.setEncoding('utf8');
@@ -197,6 +211,7 @@ export class AgentHostWorkspaceFiles extends Disposable {
 
 			child.stderr.setEncoding('utf8');
 			let stderr = '';
+			consoleObservableLogger.debug(`_enumerate(workingDirectory=${workingDirectory}): stderr → ${stderr}`);
 			child.stderr.on('data', (chunk: string) => {
 				stderr += chunk;
 			});
@@ -230,6 +245,7 @@ export class AgentHostWorkspaceFiles extends Disposable {
 					const error = new Error(`ripgrep exited with code ${code ?? 'unknown'} while enumerating ${workingDirectory.toString()}`);
 					this._logService.warn(`[AgentHostWorkspaceFiles] ${error.message}`);
 					finish([], error);
+					consoleObservableLogger.debug(`<<< Exiting _enumerate(workingDirectory=${workingDirectory})`);
 					return;
 				}
 				finish(results);

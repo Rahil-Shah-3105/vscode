@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import { ParseError, parse, getNodeType } from '../../../../base/common/json.js';
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import * as types from '../../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { CharacterPair, CommentRule, EnterAction, ExplicitLanguageConfiguration, FoldingMarkers, FoldingRules, IAutoClosingPair, IAutoClosingPairConditional, IndentAction, IndentationRule, OnEnterRule } from '../../../../editor/common/languages/languageConfiguration.js';
 import { ILanguageConfigurationService } from '../../../../editor/common/languages/languageConfigurationRegistry.js';
@@ -68,6 +69,8 @@ export interface ILanguageConfiguration {
 
 function isStringArr(something: string[] | null): something is string[] {
 	if (!Array.isArray(something)) {
+		consoleObservableLogger.debug(`>>> Entering isStringArr(something=${something})`);
+		consoleObservableLogger.debug(`<<< Exiting isStringArr(something=${something})`);
 		return false;
 	}
 	for (let i = 0, len = something.length; i < len; i++) {
@@ -80,6 +83,8 @@ function isStringArr(something: string[] | null): something is string[] {
 }
 
 function isCharacterPair(something: CharacterPair | null): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCharacterPair(something=${something})`);
+	consoleObservableLogger.debug(`<<< Exiting isCharacterPair(something=${something})`);
 	return (
 		isStringArr(something)
 		&& something.length === 2

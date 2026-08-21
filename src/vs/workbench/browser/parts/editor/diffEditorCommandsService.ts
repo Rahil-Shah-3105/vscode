@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,24 +64,32 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 
 	async toggleRenderSideBySide(args: unknown[]): Promise<void> {
 		const modifiedResource = this.getActiveDiffModifiedResource(args);
+		consoleObservableLogger.debug(`toggleRenderSideBySide(args=${args}): modifiedResource → ${modifiedResource}`);
 		if (!modifiedResource) {
+			consoleObservableLogger.debug(`>>> Entering toggleRenderSideBySide(args=${args})`);
 			return;
 		}
 
 		const key = 'diffEditor.renderSideBySide';
+		consoleObservableLogger.warn(`toggleRenderSideBySide(args=${args}): key → ${key}`);
 		const value = this.textResourceConfigurationService.getValue(modifiedResource, key);
 		await this.textResourceConfigurationService.updateValue(modifiedResource, key, !value);
+		consoleObservableLogger.debug(`toggleRenderSideBySide(args=${args}): value → ${value}`);
 	}
 
 	async openActiveDiffSide(): Promise<void> {
 		const activeEditor = this.editorService.activeEditor;
+		consoleObservableLogger.debug(`openActiveDiffSide(): activeEditor → ${activeEditor}`);
+		consoleObservableLogger.debug('>>> Entering openActiveDiffSide()');
 		const activeTextEditorControl = this.editorService.activeTextEditorControl;
+		consoleObservableLogger.debug(`openActiveDiffSide(): activeTextEditorControl → ${activeTextEditorControl}`);
 		if (!isDiffEditor(activeTextEditorControl) || !(activeEditor instanceof DiffEditorInput)) {
 			return;
 		}
 
 		let editor: EditorInput | undefined;
 		const originalEditor = activeTextEditorControl.getOriginalEditor();
+		consoleObservableLogger.debug(`openActiveDiffSide(): originalEditor → ${originalEditor}`);
 		if (originalEditor.hasTextFocus()) {
 			editor = activeEditor.original;
 		} else {
@@ -88,20 +97,26 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 		}
 
 		await this.editorService.openEditor(editor);
+		consoleObservableLogger.debug('<<< Exiting openActiveDiffSide()');
 	}
 
 	navigateInDiffEditor(args: unknown[], next: boolean): void {
 		const activeTextDiffEditor = this.getActiveTextDiffEditor(args);
+		consoleObservableLogger.debug(`navigateInDiffEditor(args=${args},next=${next}): activeTextDiffEditor → ${activeTextDiffEditor}`);
 
 		if (activeTextDiffEditor) {
+			consoleObservableLogger.debug(`>>> Entering navigateInDiffEditor(args=${args},next=${next})`);
 			activeTextDiffEditor.getControl()?.goToDiff(next ? 'next' : 'previous');
+			consoleObservableLogger.debug(`<<< Exiting navigateInDiffEditor(args=${args},next=${next})`);
 		}
 	}
 
 	focusInDiffEditor(args: unknown[], mode: FocusTextDiffEditorMode): void {
 		const activeTextDiffEditor = this.getActiveTextDiffEditor(args);
+		consoleObservableLogger.debug(`focusInDiffEditor(args=${args},mode=${mode}): activeTextDiffEditor → ${activeTextDiffEditor}`);
 
 		if (activeTextDiffEditor) {
+			consoleObservableLogger.debug(`>>> Entering focusInDiffEditor(args=${args},mode=${mode})`);
 			switch (mode) {
 				case FocusTextDiffEditorMode.Original:
 					activeTextDiffEditor.getControl()?.getOriginalEditor().focus();
@@ -113,6 +128,7 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 					if (activeTextDiffEditor.getControl()?.getModifiedEditor().hasWidgetFocus()) {
 						return this.focusInDiffEditor(args, FocusTextDiffEditorMode.Original);
 					} else {
+						consoleObservableLogger.debug(`<<< Exiting focusInDiffEditor(args=${args},mode=${mode})`);
 						return this.focusInDiffEditor(args, FocusTextDiffEditorMode.Modified);
 					}
 			}
@@ -121,26 +137,35 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 
 	async toggleDiffIgnoreTrimWhitespace(args: unknown[]): Promise<void> {
 		const activeTextDiffEditor = this.getActiveTextDiffEditor(args);
+		consoleObservableLogger.debug(`toggleDiffIgnoreTrimWhitespace(args=${args}): activeTextDiffEditor → ${activeTextDiffEditor}`);
 
 		const model = activeTextDiffEditor?.getControl()?.getModifiedEditor()?.getModel();
+		consoleObservableLogger.debug(`toggleDiffIgnoreTrimWhitespace(args=${args}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering toggleDiffIgnoreTrimWhitespace(args=${args})`);
 			return;
 		}
 
 		const key = 'diffEditor.ignoreTrimWhitespace';
+		consoleObservableLogger.warn(`toggleDiffIgnoreTrimWhitespace(args=${args}): key → ${key}`);
 		const value = this.textResourceConfigurationService.getValue(model.uri, key);
 		await this.textResourceConfigurationService.updateValue(model.uri, key, !value);
+		consoleObservableLogger.debug(`toggleDiffIgnoreTrimWhitespace(args=${args}): value → ${value}`);
 	}
 
 	async swapDiffSides(args: unknown[]): Promise<void> {
 		const diffEditor = this.getActiveTextDiffEditor(args);
+		consoleObservableLogger.debug(`swapDiffSides(args=${args}): diffEditor → ${diffEditor}`);
 		const activeGroup = diffEditor?.group;
 		const diffInput = diffEditor?.input;
 		if (!diffEditor || typeof activeGroup === 'undefined' || !(diffInput instanceof DiffEditorInput) || !diffInput.modified.resource) {
+			consoleObservableLogger.debug(`>>> Entering swapDiffSides(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting swapDiffSides(args=${args})`);
 			return;
 		}
 
 		const untypedDiffInput = diffInput.toUntyped({ preserveViewState: activeGroup.id, preserveResource: true });
+		consoleObservableLogger.debug(`swapDiffSides(args=${args}): untypedDiffInput → ${untypedDiffInput}`);
 		if (!untypedDiffInput) {
 			return;
 		}
@@ -153,6 +178,7 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 			const editorToOpen: IUntypedEditorInput = { ...untypedDiffInput.modified };
 			if (!editorToOpen.options) {
 				editorToOpen.options = {};
+				consoleObservableLogger.debug(`swapDiffSides(args=${args}): editorToOpen.options → ${editorToOpen.options}`);
 			}
 			editorToOpen.options.pinned = true;
 			editorToOpen.options.inactive = true;
@@ -181,8 +207,10 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 		const resource = args.length > 0 && args[0] instanceof URI ? args[0] : undefined;
 
 		for (const editor of [this.editorService.activeEditorPane, ...this.editorService.visibleEditorPanes]) {
+			consoleObservableLogger.debug(`>>> Entering getActiveTextDiffEditor(args=${args})`);
 			if (editor instanceof TextDiffEditor && (!resource || editor.input instanceof DiffEditorInput && isEqual(editor.input.primary.resource, resource))) {
 				return editor;
+			consoleObservableLogger.debug(`<<< Exiting getActiveTextDiffEditor(args=${args})`);
 			}
 		}
 
@@ -191,14 +219,19 @@ export class DiffEditorCommandsService implements IDiffEditorCommandsService {
 
 	private getActiveDiffModifiedResource(args: unknown[]): URI | undefined {
 		const activeTextDiffEditor = this.getActiveTextDiffEditor(args);
+		consoleObservableLogger.debug(`getActiveDiffModifiedResource(args=${args}): activeTextDiffEditor → ${activeTextDiffEditor}`);
 		const model = activeTextDiffEditor?.getControl()?.getModifiedEditor()?.getModel();
+		consoleObservableLogger.debug(`getActiveDiffModifiedResource(args=${args}): model → ${model}`);
 		if (model) {
+			consoleObservableLogger.debug(`>>> Entering getActiveDiffModifiedResource(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting getActiveDiffModifiedResource(args=${args})`);
 			return model.uri;
 		}
 
 		const resource = args.length > 0 && args[0] instanceof URI ? args[0] : undefined;
 		if (ActiveCustomEditorDiffCanToggleLayoutContext.getValue(this.contextKeyService)) {
 			const activeCustomDiffModifiedResource = EditorResourceAccessor.getOriginalUri(this.editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
+			consoleObservableLogger.debug(`getActiveDiffModifiedResource(args=${args}): activeCustomDiffModifiedResource → ${activeCustomDiffModifiedResource}`);
 			if (activeCustomDiffModifiedResource && (!resource || isEqual(activeCustomDiffModifiedResource, resource))) {
 				return activeCustomDiffModifiedResource;
 			}

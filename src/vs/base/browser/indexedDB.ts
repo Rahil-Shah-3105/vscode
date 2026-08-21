@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,8 @@ import { mark } from '../common/performance.js';
 class MissingStoresError extends Error {
 	constructor(readonly db: IDBDatabase) {
 		super('Missing stores');
+		consoleObservableLogger.debug(`>>> Entering constructor(db=${db})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(database=${database},name=${name})`);
 	}
 }
 
@@ -17,13 +20,16 @@ export class DBClosedError extends Error {
 	readonly code = 'DBClosed';
 	constructor(dbName: string) {
 		super(`IndexedDB database '${dbName}' is closed.`);
+		consoleObservableLogger.debug(`>>> Entering constructor(dbName=${dbName})`);
 	}
 }
 
 export class IndexedDB {
 
 	static async create(name: string, version: number | undefined, stores: string[]): Promise<IndexedDB> {
+		consoleObservableLogger.debug(`>>> Entering create(name=${name},version=${version},stores=${stores})`);
 		const database = await IndexedDB.openDatabase(name, version, stores);
+		consoleObservableLogger.debug(`create(name=${name},version=${version},stores=${stores}): database → ${database}`);
 		return new IndexedDB(database, name);
 	}
 
@@ -32,6 +38,7 @@ export class IndexedDB {
 		try {
 			return await IndexedDB.doOpenDatabase(name, version, stores);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering openDatabase(name=${name},version=${version},stores=${stores})`);
 			if (err instanceof MissingStoresError) {
 				console.info(`Attempting to recreate the IndexedDB once.`, name);
 
@@ -46,6 +53,7 @@ export class IndexedDB {
 				return await IndexedDB.doOpenDatabase(name, version, stores);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting openDatabase(name=${name},version=${version},stores=${stores})`);
 			throw err;
 		} finally {
 			mark(`code/didOpenDatabase/${name}`);
@@ -54,8 +62,10 @@ export class IndexedDB {
 
 	private static doOpenDatabase(name: string, version: number | undefined, stores: string[]): Promise<IDBDatabase> {
 		return new Promise((c, e) => {
+		consoleObservableLogger.debug(`>>> Entering doOpenDatabase(name=${name},version=${version},stores=${stores})`);
 			const request = indexedDB.open(name, version);
 			request.onerror = () => e(request.error);
+			consoleObservableLogger.debug(`doOpenDatabase(name=${name},version=${version},stores=${stores}): request → ${request}`);
 			request.onsuccess = () => {
 				const db = request.result;
 				for (const store of stores) {
@@ -72,6 +82,7 @@ export class IndexedDB {
 				for (const store of stores) {
 					if (!db.objectStoreNames.contains(store)) {
 						db.createObjectStore(store);
+						consoleObservableLogger.debug(`<<< Exiting doOpenDatabase(name=${name},version=${version},stores=${stores})`);
 					}
 				}
 			};
@@ -80,33 +91,41 @@ export class IndexedDB {
 
 	private static deleteDatabase(database: IDBDatabase): Promise<void> {
 		return new Promise((c, e) => {
+		consoleObservableLogger.debug(`>>> Entering deleteDatabase(database=${database})`);
 			// Close any opened connections
 			database.close();
 
 			// Delete the db
 			const deleteRequest = indexedDB.deleteDatabase(database.name);
+			consoleObservableLogger.debug(`deleteDatabase(database=${database}): deleteRequest → ${deleteRequest}`);
 			deleteRequest.onerror = (err) => e(deleteRequest.error);
 			deleteRequest.onsuccess = () => c();
 		});
+		consoleObservableLogger.debug(`<<< Exiting deleteDatabase(database=${database})`);
 	}
 
 	private database: IDBDatabase | null = null;
 	private readonly pendingTransactions: IDBTransaction[] = [];
 
 	constructor(database: IDBDatabase, private readonly name: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(database=${database},name=${name})`);
 		this.database = database;
 	}
 
 	hasPendingTransactions(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasPendingTransactions()');
+		consoleObservableLogger.debug('<<< Exiting hasPendingTransactions()');
 		return this.pendingTransactions.length > 0;
 	}
 
 	close(): void {
 		if (this.pendingTransactions.length) {
+			consoleObservableLogger.debug('>>> Entering close()');
 			this.pendingTransactions.splice(0, this.pendingTransactions.length).forEach(transaction => transaction.abort());
 		}
 		this.database?.close();
 		this.database = null;
+		consoleObservableLogger.debug(`close(): this.database → ${this.database}`);
 	}
 
 	runInTransaction<T>(store: string, transactionMode: IDBTransactionMode, dbRequestFn: (store: IDBObjectStore) => IDBRequest<T>[]): Promise<T[]>;
@@ -116,6 +135,7 @@ export class IndexedDB {
 			throw new DBClosedError(this.name);
 		}
 		const transaction = this.database.transaction(store, transactionMode);
+		consoleObservableLogger.debug(`runInTransaction(store=${store},transactionMode=${transactionMode},dbRequestFn=${dbRequestFn}): transaction → ${transaction}`);
 		this.pendingTransactions.push(transaction);
 		return new Promise<T | T[]>((c, e) => {
 			transaction.oncomplete = () => {
@@ -128,6 +148,7 @@ export class IndexedDB {
 			transaction.onerror = () => e(transaction.error ? ErrorNoTelemetry.fromError(transaction.error) : new ErrorNoTelemetry('unknown error'));
 			transaction.onabort = () => e(transaction.error ? ErrorNoTelemetry.fromError(transaction.error) : new ErrorNoTelemetry('unknown error'));
 			const request = dbRequestFn(transaction.objectStore(store));
+			consoleObservableLogger.debug(`runInTransaction(store=${store},transactionMode=${transactionMode},dbRequestFn=${dbRequestFn}): request → ${request}`);
 		}).finally(() => this.pendingTransactions.splice(this.pendingTransactions.indexOf(transaction), 1));
 	}
 
@@ -143,10 +164,12 @@ export class IndexedDB {
 		isValid: (value: unknown) => value is T,
 	): Promise<{ readonly swapped: boolean; readonly currentValue: T | undefined }> {
 		if (!this.database) {
+			consoleObservableLogger.debug(`>>> Entering compareAndSwap(store=${store},key=${key},expectedValue=${expectedValue},newValue=${newValue},isValid=${isValid})`);
 			throw new DBClosedError(this.name);
 		}
 
 		const transaction = this.database.transaction(store, 'readwrite');
+		consoleObservableLogger.debug(`compareAndSwap(store=${store},key=${key},expectedValue=${expectedValue},newValue=${newValue},isValid=${isValid}): transaction → ${transaction}`);
 		this.pendingTransactions.push(transaction);
 		return new Promise<{ readonly swapped: boolean; readonly currentValue: T | undefined }>((resolve, reject) => {
 			let currentValue: T | undefined;
@@ -157,9 +180,11 @@ export class IndexedDB {
 				currentValue: swapped ? newValue : currentValue,
 			});
 			transaction.onerror = () => reject(transaction.error ? ErrorNoTelemetry.fromError(transaction.error) : new ErrorNoTelemetry('unknown error'));
+			consoleObservableLogger.debug(`compareAndSwap(store=${store},key=${key},expectedValue=${expectedValue},newValue=${newValue},isValid=${isValid}): swapped → ${swapped}`);
 			transaction.onabort = () => reject(transaction.error ? ErrorNoTelemetry.fromError(transaction.error) : new ErrorNoTelemetry('unknown error'));
 
 			const objectStore = transaction.objectStore(store);
+			consoleObservableLogger.debug(`compareAndSwap(store=${store},key=${key},expectedValue=${expectedValue},newValue=${newValue},isValid=${isValid}): objectStore → ${objectStore}`);
 			const request = objectStore.get(key);
 			request.onsuccess = () => {
 				currentValue = isValid(request.result) ? request.result : undefined;
@@ -176,6 +201,7 @@ export class IndexedDB {
 			throw new DBClosedError(this.name);
 		}
 		const transaction = this.database.transaction(store, 'readonly');
+		consoleObservableLogger.debug(`getKeyValues(store=${store},isValid=${isValid}): transaction → ${transaction}`);
 		this.pendingTransactions.push(transaction);
 		return new Promise<Map<string, V>>(resolve => {
 			const items = new Map<string, V>();
@@ -185,6 +211,8 @@ export class IndexedDB {
 			// Open a IndexedDB Cursor to iterate over key/values
 			const cursor = objectStore.openCursor();
 			if (!cursor) {
+				consoleObservableLogger.debug(`getKeyValues(store=${store},isValid=${isValid}): items → ${items}`);
+				consoleObservableLogger.debug(`getKeyValues(store=${store},isValid=${isValid}): cursor → ${cursor}`);
 				return resolve(items); // this means the `ItemTable` was empty
 			}
 
@@ -206,9 +234,11 @@ export class IndexedDB {
 
 			// Error handlers
 			const onError = (error: Error | null) => {
+				consoleObservableLogger.debug(`>>> Entering onError(error=${error})`);
 				console.error(`IndexedDB getKeyValues(): ${toErrorMessage(error, true)}`);
 
 				resolve(items);
+				consoleObservableLogger.debug(`<<< Exiting onError(error=${error})`);
 			};
 			cursor.onerror = () => onError(cursor.error);
 			transaction.onerror = () => onError(transaction.error);

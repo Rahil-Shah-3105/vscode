@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as extensionsRegistry from '../../../services/extensions/common/extensionsRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { terminalContributionsDescriptor } from './terminal.js';
 import { createDecorator } from '../../../../platform/instantiation/common/instantiation.js';
 import { IExtensionTerminalProfile, ITerminalCompletionProviderContribution, ITerminalContributions, ITerminalProfileContribution } from '../../../../platform/terminal/common/terminal.js';
@@ -42,6 +43,7 @@ export class TerminalContributionService implements ITerminalContributionService
 	readonly onDidChangeTerminalCompletionProviders = this._onDidChangeTerminalCompletionProviders.event;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		terminalsExtPoint.setHandler(contributions => {
 			this._terminalProfiles = contributions.map(c => {
 				return c.value?.profiles?.filter(p => hasValidTerminalIcon(p)).map(e => {
@@ -60,6 +62,7 @@ export class TerminalContributionService implements ITerminalContributionService
 
 			this._onDidChangeTerminalCompletionProviders.fire();
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 

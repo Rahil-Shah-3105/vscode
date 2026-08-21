@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,8 +32,11 @@ export class RemoteNativeMpcDiscovery extends NativeFilesystemMcpDiscovery {
 	}
 
 	public override async start() {
+		consoleObservableLogger.debug('>>> Entering start()');
 		const connection = this.remoteAgent.getConnection();
 		if (!connection) {
+			consoleObservableLogger.debug(`start(): connection → ${connection}`);
+			consoleObservableLogger.debug('<<< Exiting start()');
 			return this.setDetails(undefined);
 		}
 

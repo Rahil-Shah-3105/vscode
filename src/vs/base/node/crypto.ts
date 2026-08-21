@@ -5,6 +5,7 @@
 
 import * as crypto from 'crypto';
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createSingleCallFunction } from '../common/functional.js';
 
 export async function checksum(path: string, sha256hash: string | undefined): Promise<void> {
@@ -34,6 +35,7 @@ export async function checksum(path: string, sha256hash: string | undefined): Pr
 	const hash = await checksumPromise;
 
 	if (hash !== sha256hash) {
+		consoleObservableLogger.debug(`<<< Exiting checksum(path=${path},sha256hash=<redacted>)`);
 		throw new Error('Hash mismatch');
 	}
 }

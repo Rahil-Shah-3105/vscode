@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,10 +35,13 @@ export class MainThreadWindow implements MainThreadWindowShape {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	registerNativeHandle(): void {
+		consoleObservableLogger.debug('>>> Entering registerNativeHandle()');
 		Event.latch(this.hostService.onDidChangeActiveWindow)(
 			async windowId => {
 				const handle = await this.hostService.getNativeWindowHandle(windowId);
@@ -49,6 +53,8 @@ export class MainThreadWindow implements MainThreadWindowShape {
 	}
 
 	$getInitialState() {
+		consoleObservableLogger.debug('>>> Entering getInitialState()');
+		consoleObservableLogger.debug('<<< Exiting getInitialState()');
 		return Promise.resolve({
 			isFocused: this.hostService.hasFocus,
 			isActive: this.userActivityService.isActive,
@@ -57,9 +63,12 @@ export class MainThreadWindow implements MainThreadWindowShape {
 
 	async $openUri(uriComponents: UriComponents, uriString: string | undefined, options: IOpenUriOptions): Promise<boolean> {
 		const uri = URI.from(uriComponents);
+		consoleObservableLogger.debug(`$openUri(uriComponents=${uriComponents},uriString=${uriString},options=${options}): uri → ${uri}`);
 		let target: URI | string;
 		if (uriString && URI.parse(uriString).toString() === uri.toString()) {
+			consoleObservableLogger.debug(`>>> Entering $openUri(uriComponents=${uriComponents},uriString=${uriString},options=${options})`);
 			// called with string and no transformation happened -> keep string
+			consoleObservableLogger.debug(`<<< Exiting $openUri(uriComponents=${uriComponents},uriString=${uriString},options=${options})`);
 			target = uriString;
 		} else {
 			// called with URI or transformed -> use uri
@@ -73,7 +82,9 @@ export class MainThreadWindow implements MainThreadWindowShape {
 	}
 
 	async $asExternalUri(uriComponents: UriComponents, options: IOpenUriOptions): Promise<UriComponents> {
+		consoleObservableLogger.debug(`>>> Entering $asExternalUri(uriComponents=${uriComponents},options=${options})`);
 		const result = await this.openerService.resolveExternalUri(URI.revive(uriComponents), options);
+		consoleObservableLogger.debug(`$asExternalUri(uriComponents=${uriComponents},options=${options}): result → ${result}`);
 		return result.resolved;
 	}
 }

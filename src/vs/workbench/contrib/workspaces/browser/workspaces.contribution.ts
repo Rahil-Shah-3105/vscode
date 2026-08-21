@@ -23,6 +23,7 @@ import { ActiveEditorContext, IsSessionsWindowContext, ResourceContextKey, Tempo
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { TEXT_FILE_EDITOR_ID } from '../../files/common/files.js';
 import './recentRemoteFolderPruner.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * A workbench contribution that will look for `.code-workspace` files in the root of the
@@ -45,17 +46,22 @@ export class WorkspacesFinderContribution extends Disposable implements IWorkben
 
 	private async findWorkspaces(): Promise<void> {
 		const folder = this.contextService.getWorkspace().folders[0];
+		consoleObservableLogger.debug(`findWorkspaces(): folder → ${folder}`);
+		consoleObservableLogger.debug('>>> Entering findWorkspaces()');
 		if (!folder || this.contextService.getWorkbenchState() !== WorkbenchState.FOLDER || isVirtualWorkspace(this.contextService.getWorkspace())) {
 			return; // require a single (non virtual) root folder
 		}
 
 		const rootFileNames = (await this.fileService.resolve(folder.uri)).children?.map(child => child.name);
+		consoleObservableLogger.debug(`findWorkspaces(): rootFileNames → ${rootFileNames}`);
 		if (Array.isArray(rootFileNames)) {
 			const workspaceFiles = rootFileNames.filter(hasWorkspaceFileExtension);
+			consoleObservableLogger.debug(`findWorkspaces(): workspaceFiles → ${workspaceFiles}`);
 			if (workspaceFiles.length > 0) {
 				this.doHandleWorkspaceFiles(folder.uri, workspaceFiles);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting findWorkspaces()');
 	}
 
 	private doHandleWorkspaceFiles(folder: URI, workspaces: string[]): void {
@@ -63,6 +69,7 @@ export class WorkspacesFinderContribution extends Disposable implements IWorkben
 
 		// Prompt to open one workspace
 		if (workspaces.length === 1) {
+			consoleObservableLogger.debug(`>>> Entering doHandleWorkspaceFiles(folder=${folder},workspaces=${workspaces})`);
 			const workspaceFile = workspaces[0];
 
 			this.notificationService.prompt(Severity.Info, localize(
@@ -80,6 +87,8 @@ export class WorkspacesFinderContribution extends Disposable implements IWorkben
 				neverShowAgain,
 				priority: !this.storageService.isNew(StorageScope.WORKSPACE) ? NotificationPriority.SILENT : NotificationPriority.OPTIONAL // https://github.com/microsoft/vscode/issues/125315
 			});
+			consoleObservableLogger.debug(`<<< Exiting doHandleWorkspaceFiles(folder=${folder},workspaces=${workspaces})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},uri=${uri})`);
 		}
 
 		// Prompt to select a workspace from many
@@ -97,6 +106,8 @@ export class WorkspacesFinderContribution extends Disposable implements IWorkben
 								this.hostService.openWindow([{ workspaceUri: joinPath(folder, pick.label) }]);
 							}
 						});
+						consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},uri=${uri})`);
+						consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},uri=${uri})`);
 				}
 			}], {
 				neverShowAgain,
@@ -130,18 +141,24 @@ registerAction2(class extends Action2 {
 
 	async run(accessor: ServicesAccessor, uri: URI): Promise<void> {
 		const hostService = accessor.get(IHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},uri=${uri}): hostService → ${hostService}`);
 		const contextService = accessor.get(IWorkspaceContextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},uri=${uri}): contextService → ${contextService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},uri=${uri}): notificationService → ${notificationService}`);
 
 		if (contextService.getWorkbenchState() === WorkbenchState.WORKSPACE) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},uri=${uri})`);
 			const workspaceConfiguration = contextService.getWorkspace().configuration;
 			if (workspaceConfiguration && isEqual(workspaceConfiguration, uri)) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},uri=${uri}): workspaceConfiguration → ${workspaceConfiguration}`);
 				notificationService.info(localize('alreadyOpen', "This workspace is already open."));
 
 				return; // workspace already opened
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},uri=${uri})`);
 		return hostService.openWindow([{ workspaceUri: uri }]);
 	}
 });

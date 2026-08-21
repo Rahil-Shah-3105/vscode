@@ -250,6 +250,7 @@ export class CodeApplication extends Disposable {
 			isUrlFromWindow(requestingUrl) || isUrlFromAuxiliaryWindow(webContents, requestingUrl, isMainFrame);
 
 		const alwaysAllowedPermissions = new Set(['pointerLock', 'notifications']);
+		loggerChannel.debug(`isRequestFromWindow(webContents=${webContents},requestingUrl=${requestingUrl},isMainFrame=${isMainFrame}): alwaysAllowedPermissions → ${alwaysAllowedPermissions}`);
 
 		const allowedPermissionsInWebview = new Set([
 			...alwaysAllowedPermissions,
@@ -270,12 +271,15 @@ export class CodeApplication extends Disposable {
 		]);
 
 		session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+			loggerChannel.debug('>>> Entering configureSession()');
 			if (isUrlFromWebview(details.requestingUrl)) {
 				return callback(allowedPermissionsInWebview.has(permission));
 			}
 			if (isRequestFromWindow(webContents, details.requestingUrl, details.isMainFrame)) {
 				return callback(allowedPermissionsInCore.has(permission));
 			}
+			loggerChannel.error('Exception in configureSession()');
+			loggerChannel.debug('<<< Exiting configureSession()');
 			return callback(false);
 		});
 
@@ -291,7 +295,9 @@ export class CodeApplication extends Disposable {
 
 		let cachedScreenSources: Electron.DesktopCapturerSource[] | undefined;
 		const invalidateScreenSourceCache = () => {
+			loggerChannel.debug('>>> Entering invalidateScreenSourceCache()');
 			cachedScreenSources = undefined;
+			loggerChannel.debug('<<< Exiting invalidateScreenSourceCache()');
 		};
 		electronScreen.on('display-added', invalidateScreenSourceCache);
 		electronScreen.on('display-removed', invalidateScreenSourceCache);
@@ -305,8 +311,10 @@ export class CodeApplication extends Disposable {
 			try {
 				const frame = request.frame;
 				const win = frame ? BrowserWindow.getAllWindows().find(w => w.webContents.mainFrame === frame) : undefined;
+				loggerChannel.debug(`configureSession(): win → ${win}`);
 
 				const displays = electronScreen.getAllDisplays();
+				loggerChannel.debug(`configureSession(): displays → ${displays}`);
 				let targetDisplay = displays[0];
 				if (win) {
 					const winBounds = win.getBounds();
@@ -324,6 +332,7 @@ export class CodeApplication extends Disposable {
 				}
 
 				let match = cachedScreenSources.find(s => s.display_id === String(targetDisplay.id));
+				loggerChannel.debug(`configureSession(): match → ${match}`);
 				if (!match) {
 					// Cache may be stale even without a topology event
 					cachedScreenSources = await desktopCapturer.getSources({
@@ -331,6 +340,7 @@ export class CodeApplication extends Disposable {
 						thumbnailSize: { width: 0, height: 0 },
 					});
 					match = cachedScreenSources.find(s => s.display_id === String(targetDisplay.id));
+					loggerChannel.debug(`configureSession(): cachedScreenSources → ${cachedScreenSources}`);
 				}
 
 				const chosen = match ?? cachedScreenSources[0];
@@ -351,9 +361,11 @@ export class CodeApplication extends Disposable {
 
 		// Block all SVG requests from unsupported origins
 		const supportedSvgSchemes = new Set([Schemas.file, Schemas.vscodeFileResource, Schemas.vscodeRemoteResource, Schemas.vscodeManagedRemoteResource, 'devtools']);
+		loggerChannel.debug(`configureSession(): supportedSvgSchemes → ${supportedSvgSchemes}`);
 
 		// But allow them if they are made from inside an webview
 		const isSafeFrame = (requestFrame: WebFrameMain | null | undefined): boolean => {
+			loggerChannel.debug(`>>> Entering isSafeFrame(requestFrame=${requestFrame})`);
 			for (let frame: WebFrameMain | null | undefined = requestFrame; frame; frame = frame.parent) {
 				// The render frame backing this WebFrameMain may already be disposed
 				// (e.g. the originating webview/window was closed or navigated away)
@@ -367,14 +379,18 @@ export class CodeApplication extends Disposable {
 					return true;
 				}
 			}
+			loggerChannel.debug(`<<< Exiting isSafeFrame(requestFrame=${requestFrame})`);
 			return false;
 		};
 
 		const isSvgRequestFromSafeContext = (details: Electron.OnBeforeRequestListenerDetails | Electron.OnHeadersReceivedListenerDetails): boolean => {
+			loggerChannel.debug(`>>> Entering isSvgRequestFromSafeContext(details=${details})`);
+			loggerChannel.debug(`<<< Exiting isSvgRequestFromSafeContext(details=${details})`);
 			return details.resourceType === 'xhr' || isSafeFrame(details.frame);
 		};
 
 		const isAllowedVsCodeFileRequest = (details: Electron.OnBeforeRequestListenerDetails) => {
+			loggerChannel.debug(`>>> Entering isAllowedVsCodeFileRequest(details=${details})`);
 			const frame = details.frame;
 			if (!frame || frame.isDestroyed() || !this.windowsMainService) {
 				return false;
@@ -382,16 +398,19 @@ export class CodeApplication extends Disposable {
 
 			// Check to see if the request comes from one of the main windows (or shared process) and not from embedded content
 			const windows = getAllWindowsExcludingOffscreen();
+			loggerChannel.debug(`isAllowedVsCodeFileRequest(details=${details}): windows → ${windows}`);
 			for (const window of windows) {
 				if (frame.processId === window.webContents.mainFrame.processId) {
 					return true;
 				}
 			}
 
+			loggerChannel.debug(`<<< Exiting isAllowedVsCodeFileRequest(details=${details})`);
 			return false;
 		};
 
 		const isAllowedWebviewRequest = (uri: URI, details: Electron.OnBeforeRequestListenerDetails): boolean => {
+			loggerChannel.debug(`>>> Entering isAllowedWebviewRequest(uri=${uri},details=${details})`);
 			if (uri.path !== '/index.html') {
 				return true; // Only restrict top level page of webviews: index.html
 			}
@@ -410,6 +429,7 @@ export class CodeApplication extends Disposable {
 				}
 			}
 
+			loggerChannel.debug(`<<< Exiting isAllowedWebviewRequest(uri=${uri},details=${details})`);
 			return false;
 		};
 
@@ -432,6 +452,7 @@ export class CodeApplication extends Disposable {
 			// Block most svgs
 			if (uri.path.endsWith('.svg')) {
 				const isSafeResourceUrl = supportedSvgSchemes.has(uri.scheme);
+				loggerChannel.debug(`configureSession(): isSafeResourceUrl → ${isSafeResourceUrl}`);
 				if (!isSafeResourceUrl) {
 					return callback({ cancel: !isSvgRequestFromSafeContext(details) });
 				}
@@ -445,9 +466,11 @@ export class CodeApplication extends Disposable {
 		session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
 			const responseHeaders = details.responseHeaders as Record<string, (string) | (string[])>;
 			const contentTypes = (responseHeaders['content-type'] || responseHeaders['Content-Type']);
+			loggerChannel.debug(`configureSession(): contentTypes → ${contentTypes}`);
 
 			if (contentTypes && Array.isArray(contentTypes)) {
 				const uri = URI.parse(details.url);
+				loggerChannel.debug(`configureSession(): uri → ${uri}`);
 				if (uri.path.endsWith('.svg')) {
 					if (supportedSvgSchemes.has(uri.scheme)) {
 						responseHeaders['Content-Type'] = ['image/svg+xml'];
@@ -474,6 +497,7 @@ export class CodeApplication extends Disposable {
 		session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
 			if (details.url.startsWith('https://vscode.download.prss.microsoft.com/')) {
 				const responseHeaders = details.responseHeaders ?? Object.create(null);
+				loggerChannel.debug(`configureSession(): responseHeaders → ${responseHeaders}`);
 
 				if (responseHeaders['Access-Control-Allow-Origin'] === undefined) {
 					responseHeaders['Access-Control-Allow-Origin'] = ['*'];
@@ -497,6 +521,7 @@ export class CodeApplication extends Disposable {
 		};
 
 		const defaultSession = session.defaultSession as unknown as SessionWithCodeCachePathSupport;
+		loggerChannel.debug(`configureSession(): defaultSession → ${defaultSession}`);
 		if (typeof defaultSession.setCodeCachePath === 'function' && this.environmentMainService.codeCachePath) {
 			// Make sure to partition Chrome's code cache folder
 			// in the same way as our code cache path to help
@@ -530,6 +555,8 @@ export class CodeApplication extends Disposable {
 
 		// Accessibility change event
 		app.on('accessibility-support-changed', (event, accessibilitySupportEnabled) => {
+			loggerChannel.debug('>>> Entering registerListeners()');
+			loggerChannel.debug('<<< Exiting registerListeners()');
 			this.windowsMainService?.sendToAll('vscode:accessibilitySupportChanged', accessibilitySupportEnabled);
 		});
 
@@ -682,6 +709,8 @@ export class CodeApplication extends Disposable {
 		// any shortcut that is pinned to the taskbar and prevent showing
 		// two icons in the taskbar for the same app.
 		const win32AppUserModelId = this.productService.win32AppUserModelId;
+		loggerChannel.debug(`startup(): win32AppUserModelId → ${win32AppUserModelId}`);
+		loggerChannel.debug('>>> Entering startup()');
 		if (isWindows && win32AppUserModelId) {
 			app.setAppUserModelId(win32AppUserModelId);
 		}
@@ -697,11 +726,13 @@ export class CodeApplication extends Disposable {
 				systemPreferences.setUserDefault('NSUseImprovedLayoutPass', 'boolean', true);
 			}
 		} catch (error) {
+			loggerChannel.error('Exception in startup():', (error as Error).message, error);
 			this.logService.error(error);
 		}
 
 		// Main process server (electron IPC based)
 		const mainProcessElectronServer = new ElectronIPCServer();
+		loggerChannel.debug(`startup(): mainProcessElectronServer → ${mainProcessElectronServer}`);
 		Event.once(this.lifecycleMainService.onWillShutdown)(e => {
 			if (e.reason === ShutdownReason.KILL) {
 				// When we go down abnormally, make sure to free up
@@ -737,6 +768,7 @@ export class CodeApplication extends Disposable {
 		// available and AI features are enabled there, which the main process
 		// cannot fully observe.
 		const agentHostStarter = appInstantiationService.createInstance(ElectronAgentHostStarter, { machineId, sqmId, devDeviceId });
+		loggerChannel.debug(`startup(): agentHostStarter → ${agentHostStarter}`);
 		// This manager self-disposes after its lifecycle join; CodeApplication disposes before later shutdown listeners run.
 		appInstantiationService.createInstance(AgentHostProcessManager, agentHostStarter, process.platform);
 
@@ -756,6 +788,7 @@ export class CodeApplication extends Disposable {
 
 		// Setup Protocol URL Handlers
 		const initialProtocolUrls = await appInstantiationService.invokeFunction(accessor => this.setupProtocolUrlHandlers(accessor, mainProcessElectronServer));
+		loggerChannel.debug(`startup(): initialProtocolUrls → ${initialProtocolUrls}`);
 
 		// Setup vscode-remote-resource protocol handler
 		this.setupManagedRemoteResourceUrlHandler(mainProcessElectronServer);
@@ -784,21 +817,29 @@ export class CodeApplication extends Disposable {
 			}, 2500));
 		}, 2500));
 		eventuallyPhaseScheduler.schedule();
+		loggerChannel.debug(`startup(): eventuallyPhaseScheduler → ${eventuallyPhaseScheduler}`);
 	}
 
 	private async setupProtocolUrlHandlers(accessor: ServicesAccessor, mainProcessElectronServer: ElectronIPCServer): Promise<IInitialProtocolUrls | undefined> {
+		loggerChannel.debug(`>>> Entering setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer})`);
 		const windowsMainService = this.windowsMainService = accessor.get(IWindowsMainService);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): windowsMainService → ${windowsMainService}`);
 		const urlService = accessor.get(IURLService);
 		const nativeHostMainService = this.nativeHostMainService = accessor.get(INativeHostMainService);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): nativeHostMainService → ${nativeHostMainService}`);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): urlService → ${urlService}`);
 		const dialogMainService = accessor.get(IDialogMainService);
 
 		// Install URL handlers that deal with protocl URLs either
 		// from this process by opening windows and/or by forwarding
 		// the URLs into a window process to be handled there.
 
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): dialogMainService → ${dialogMainService}`);
 		const app = this;
 		urlService.registerHandler({
 			async handleURL(uri: URI, options?: IOpenURLOptions): Promise<boolean> {
+				loggerChannel.debug(`>>> Entering handleURL(uri=${uri},options=${options})`);
+				loggerChannel.debug(`<<< Exiting handleURL(uri=${uri},options=${options})`);
 				return app.handleProtocolUrl(windowsMainService, dialogMainService, urlService, uri, options);
 			}
 		});
@@ -810,24 +851,33 @@ export class CodeApplication extends Disposable {
 		}));
 		const activeWindowRouter = new StaticRouter(ctx => activeWindowManager.getActiveClientId().then(id => ctx === id));
 		const urlHandlerRouter = new URLHandlerRouter(activeWindowRouter, this.logService);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): activeWindowManager → ${activeWindowManager}`);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): activeWindowRouter → ${activeWindowRouter}`);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): urlHandlerRouter → ${urlHandlerRouter}`);
 		const urlHandlerChannel = mainProcessElectronServer.getChannel('urlHandler', urlHandlerRouter);
 		urlService.registerHandler(new URLHandlerChannelClient(urlHandlerChannel));
 
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): urlHandlerChannel → ${urlHandlerChannel}`);
 		const initialProtocolUrls = await this.resolveInitialProtocolUrls(windowsMainService, dialogMainService);
+		loggerChannel.debug(`setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer}): initialProtocolUrls → ${initialProtocolUrls}`);
 		this._register(new ElectronURLListener(initialProtocolUrls?.urls, urlService, windowsMainService, this.environmentMainService, this.productService, this.logService));
 
+		loggerChannel.debug(`<<< Exiting setupProtocolUrlHandlers(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer})`);
 		return initialProtocolUrls;
 	}
 
 	private setupManagedRemoteResourceUrlHandler(mainProcessElectronServer: ElectronIPCServer) {
+		loggerChannel.debug(`>>> Entering setupManagedRemoteResourceUrlHandler(mainProcessElectronServer=${mainProcessElectronServer})`);
 		const notFound = (): Electron.ProtocolResponse => ({ statusCode: 404, data: 'Not found' });
 		const remoteResourceChannel = new Lazy(() => mainProcessElectronServer.getChannel(
 			NODE_REMOTE_RESOURCE_CHANNEL_NAME,
 			new NodeRemoteResourceRouter(),
 		));
 
+		loggerChannel.debug(`setupManagedRemoteResourceUrlHandler(mainProcessElectronServer=${mainProcessElectronServer}): remoteResourceChannel → ${remoteResourceChannel}`);
 		protocol.registerBufferProtocol(Schemas.vscodeManagedRemoteResource, (request, callback) => {
 			const url = URI.parse(request.url);
+			loggerChannel.debug(`setupManagedRemoteResourceUrlHandler(mainProcessElectronServer=${mainProcessElectronServer}): url → ${url}`);
 			if (!url.authority.startsWith('window:')) {
 				return callback(notFound());
 			}
@@ -850,7 +900,11 @@ export class CodeApplication extends Disposable {
 
 		// Windows/Linux: protocol handler invokes CLI with --open-url
 		const protocolUrlsFromCommandLine = this.environmentMainService.args['open-url'] ? this.environmentMainService.args._urls || [] : [];
+		loggerChannel.debug(`resolveInitialProtocolUrls(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService}): protocolUrlsFromCommandLine → ${protocolUrlsFromCommandLine}`);
 		if (protocolUrlsFromCommandLine.length > 0) {
+			loggerChannel.debug(`>>> Entering resolveInitialProtocolUrls(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService})`);
+			loggerChannel.error(`Exception in resolveInitialProtocolUrls(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService}): (no error binding)`);
+			loggerChannel.debug(`<<< Exiting resolveInitialProtocolUrls(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService})`);
 			this.logService.trace('app#resolveInitialProtocolUrls() protocol urls from command line:', protocolUrlsFromCommandLine);
 		}
 
@@ -910,7 +964,9 @@ export class CodeApplication extends Disposable {
 		let openableUri: URI;
 		let message: string;
 		if (isWorkspaceToOpen(openable)) {
+			loggerChannel.debug(`>>> Entering shouldBlockOpenable(openable=${openable},windowsMainService=${windowsMainService},dialogMainService=${dialogMainService})`);
 			openableUri = openable.workspaceUri;
+			loggerChannel.debug(`<<< Exiting shouldBlockOpenable(openable=${openable},windowsMainService=${windowsMainService},dialogMainService=${dialogMainService})`);
 			message = localize('confirmOpenMessageWorkspace', "An external application wants to open '{0}' in {1}. Do you want to open this workspace file?", openableUri.scheme === Schemas.file ? getPathLabel(openableUri, { os: OS, tildify: this.environmentMainService }) : openableUri.toString(true), this.productService.nameShort);
 		} else if (isFolderToOpen(openable)) {
 			openableUri = openable.folderUri;
@@ -937,6 +993,7 @@ export class CodeApplication extends Disposable {
 		}
 
 		const askForConfirmation = this.configurationService.getValue<unknown>(CodeApplication.SECURITY_PROTOCOL_HANDLING_CONFIRMATION_SETTING_KEY[openableUri.scheme]);
+		loggerChannel.debug(`shouldBlockOpenable(openable=${openable},windowsMainService=${windowsMainService},dialogMainService=${dialogMainService}): askForConfirmation → ${askForConfirmation}`);
 		if (askForConfirmation === false) {
 			return false; // not blocked via settings
 		}
@@ -963,6 +1020,7 @@ export class CodeApplication extends Disposable {
 			// is about to open or can already handle the request, so we have to send
 			// to any current window and any newly opening window.
 			const request = { channel: 'vscode:disablePromptForProtocolHandling', args: openableUri.scheme === Schemas.file ? 'local' : 'remote' };
+			loggerChannel.debug(`shouldBlockOpenable(openable=${openable},windowsMainService=${windowsMainService},dialogMainService=${dialogMainService}): request → ${request}`);
 			windowsMainService.sendToFocused(request.channel, request.args);
 			windowsMainService.sendToOpeningWindow(request.channel, request.args);
 		}
@@ -972,12 +1030,15 @@ export class CodeApplication extends Disposable {
 
 	private getWindowOpenableFromProtocolUrl(uri: URI): IWindowOpenable | undefined {
 		if (!uri.path) {
+			loggerChannel.debug(`>>> Entering getWindowOpenableFromProtocolUrl(uri=${uri})`);
+			loggerChannel.debug(`<<< Exiting getWindowOpenableFromProtocolUrl(uri=${uri})`);
 			return undefined;
 		}
 
 		// File path
 		if (uri.authority === Schemas.file) {
 			const fileUri = URI.file(uri.fsPath);
+			loggerChannel.debug(`getWindowOpenableFromProtocolUrl(uri=${uri}): fileUri → ${fileUri}`);
 
 			if (hasWorkspaceFileExtension(fileUri)) {
 				return { workspaceUri: fileUri };
@@ -994,6 +1055,7 @@ export class CodeApplication extends Disposable {
 			//   To: vscode-remote://wsl+ubuntu/mnt/c/GitDevelopment/monaco
 
 			const secondSlash = uri.path.indexOf(posix.sep, 1 /* skip over the leading slash */);
+			loggerChannel.debug(`getWindowOpenableFromProtocolUrl(uri=${uri}): secondSlash → ${secondSlash}`);
 			let authority: string;
 			let path: string;
 			if (secondSlash !== -1) {
@@ -1005,6 +1067,7 @@ export class CodeApplication extends Disposable {
 			}
 
 			let query = uri.query;
+			loggerChannel.debug(`getWindowOpenableFromProtocolUrl(uri=${uri}): query → ${query}`);
 			const params = new URLSearchParams(uri.query);
 			if (params.get('windowId') === '_blank') {
 				// Make sure to unset any `windowId=_blank` here
@@ -1014,6 +1077,7 @@ export class CodeApplication extends Disposable {
 			}
 
 			const remoteUri = URI.from({ scheme: Schemas.vscodeRemote, authority, path, query, fragment: uri.fragment });
+			loggerChannel.debug(`getWindowOpenableFromProtocolUrl(uri=${uri}): remoteUri → ${remoteUri}`);
 
 			if (hasWorkspaceFileExtension(path)) {
 				return { workspaceUri: remoteUri };
@@ -1034,6 +1098,7 @@ export class CodeApplication extends Disposable {
 
 		// Support 'workspace' URLs (https://github.com/microsoft/vscode/issues/124263)
 		if (uri.scheme === this.productService.urlProtocol && uri.path === 'workspace') {
+			loggerChannel.debug(`>>> Entering handleProtocolUrl(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService},urlService=${urlService},uri=${uri},options=${options})`);
 			uri = uri.with({
 				authority: Schemas.file,
 				path: URI.parse(uri.query).path,
@@ -1042,6 +1107,7 @@ export class CodeApplication extends Disposable {
 		}
 
 		let shouldOpenInNewWindow = false;
+		loggerChannel.debug(`handleProtocolUrl(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService},urlService=${urlService},uri=${uri},options=${options}): shouldOpenInNewWindow → ${shouldOpenInNewWindow}`);
 
 		// We should handle the URI in a new window if the URL contains `windowId=_blank`
 		const params = new URLSearchParams(uri.query);
@@ -1063,6 +1129,7 @@ export class CodeApplication extends Disposable {
 
 		// Pass along whether the application is being opened via a Continue On flow
 		const continueOn = params.get('continueOn');
+		loggerChannel.debug(`handleProtocolUrl(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService},urlService=${urlService},uri=${uri},options=${options}): continueOn → ${continueOn}`);
 		if (continueOn !== null) {
 			this.logService.trace(`app#handleProtocolUrl() found 'continueOn' as parameter:`, uri.toString(true));
 
@@ -1074,6 +1141,7 @@ export class CodeApplication extends Disposable {
 
 		// Extract session parameter to open a specific chat session in the target window
 		const session = params.get('session');
+		loggerChannel.debug(`handleProtocolUrl(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService},urlService=${urlService},uri=${uri},options=${options}): session → ${session}`);
 		if (session !== null) {
 			this.logService.trace(`app#handleProtocolUrl() found 'session' as parameter:`, uri.toString(true));
 
@@ -1081,8 +1149,10 @@ export class CodeApplication extends Disposable {
 			uri = uri.with({ query: params.toString() });
 		}
 
+		loggerChannel.debug(`handleProtocolUrl(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService},urlService=${urlService},uri=${uri},options=${options}): uri → ${uri}`);
 		// Check if the protocol URL is a window openable to open...
 		const windowOpenableFromProtocolUrl = this.getWindowOpenableFromProtocolUrl(uri);
+		loggerChannel.debug(`handleProtocolUrl(windowsMainService=${windowsMainService},dialogMainService=${dialogMainService},urlService=${urlService},uri=${uri},options=${options}): windowOpenableFromProtocolUrl → ${windowOpenableFromProtocolUrl}`);
 		if (windowOpenableFromProtocolUrl) {
 			if (await this.shouldBlockOpenable(windowOpenableFromProtocolUrl, windowsMainService, dialogMainService)) {
 				this.logService.trace('app#handleProtocolUrl() protocol url was blocked:', uri.toString(true));
@@ -1136,22 +1206,27 @@ export class CodeApplication extends Disposable {
 
 	private setupSharedProcess(machineId: string, sqmId: string, devDeviceId: string): { sharedProcessReady: Promise<MessagePortClient>; sharedProcessClient: Promise<MessagePortClient> } {
 		const sharedProcess = this._register(this.mainInstantiationService.createInstance(SharedProcess, machineId, sqmId, devDeviceId));
+		loggerChannel.debug(`setupSharedProcess(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId}): sharedProcess → ${sharedProcess}`);
 
 		this._register(sharedProcess.onDidCrash(() => this.windowsMainService?.sendToFocused('vscode:reportSharedProcessCrash')));
 
 		const sharedProcessClient = (async () => {
+			loggerChannel.debug(`>>> Entering setupSharedProcess(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId})`);
 			this.logService.trace('Main->SharedProcess#connect');
 
 			const port = await sharedProcess.connect();
+			loggerChannel.debug(`setupSharedProcess(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId}): port → ${port}`);
 
 			this.logService.trace('Main->SharedProcess#connect: connection established');
 
+			loggerChannel.debug(`<<< Exiting setupSharedProcess(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId})`);
 			return new MessagePortClient(port, 'main');
 		})();
 
 		const sharedProcessReady = (async () => {
 			await sharedProcess.whenReady();
 
+		loggerChannel.debug(`setupSharedProcess(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId}): sharedProcessReady → ${sharedProcessReady}`);
 			return sharedProcessClient;
 		})();
 
@@ -1160,6 +1235,7 @@ export class CodeApplication extends Disposable {
 
 	private async initServices(machineId: string, sqmId: string, devDeviceId: string, sharedProcessReady: Promise<MessagePortClient>): Promise<IInstantiationService> {
 		const services = new ServiceCollection();
+		loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): services → ${services}`);
 
 		// Update
 		switch (process.platform) {
@@ -1177,6 +1253,7 @@ export class CodeApplication extends Disposable {
 
 			case 'darwin':
 				services.set(IUpdateService, new SyncDescriptor(DarwinUpdateService));
+			loggerChannel.debug(`<<< Exiting initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady})`);
 				break;
 		}
 
@@ -1186,6 +1263,7 @@ export class CodeApplication extends Disposable {
 
 		// Dialogs
 		const dialogMainService = new DialogMainService(this.logService, this.productService);
+		loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): dialogMainService → ${dialogMainService}`);
 		services.set(IDialogMainService, dialogMainService);
 
 		// Launch
@@ -1213,6 +1291,7 @@ export class CodeApplication extends Disposable {
 
 		// Metered Connection
 		const meteredConnectionService = new MeteredConnectionMainService(this.configurationService);
+		loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): meteredConnectionService → ${meteredConnectionService}`);
 		services.set(IMeteredConnectionService, meteredConnectionService);
 
 		// Web Contents Extractor
@@ -1259,10 +1338,12 @@ export class CodeApplication extends Disposable {
 
 		// Backups
 		const backupMainService = new BackupMainService(this.environmentMainService, this.configurationService, this.logService, this.stateService);
+		loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): backupMainService → ${backupMainService}`);
 		services.set(IBackupMainService, backupMainService);
 
 		// Workspaces
 		const workspacesManagementMainService = new WorkspacesManagementMainService(this.environmentMainService, this.logService, this.userDataProfilesMainService, backupMainService, dialogMainService);
+		loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): workspacesManagementMainService → ${workspacesManagementMainService}`);
 		services.set(IWorkspacesManagementMainService, workspacesManagementMainService);
 		services.set(IWorkspacesService, new SyncDescriptor(WorkspacesMainService, undefined, false /* proxied to other processes */));
 		services.set(IWorkspacesHistoryMainService, new SyncDescriptor(WorkspacesHistoryMainService, undefined, false));
@@ -1273,10 +1354,15 @@ export class CodeApplication extends Disposable {
 		// Telemetry
 		if (supportsTelemetry(this.productService, this.environmentMainService)) {
 			const isInternal = isInternalTelemetry(this.productService, this.configurationService);
+			loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): isInternal → ${isInternal}`);
 			const channel = getDelayedChannel(sharedProcessReady.then(client => client.getChannel('telemetryAppender')));
+			loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): channel → ${channel}`);
 			const appender = new TelemetryAppenderClient(channel);
+			loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): appender → ${appender}`);
 			const commonProperties = resolveCommonProperties(release(), hostname(), process.arch, this.productService.commit, this.productService.version, machineId, sqmId, devDeviceId, isInternal, this.productService.date);
+			loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): commonProperties → ${commonProperties}`);
 			const piiPaths = getPiiPathsFromEnvironment(this.environmentMainService);
+			loggerChannel.debug(`initServices(machineId=${machineId},sqmId=${sqmId},devDeviceId=${devDeviceId},sharedProcessReady=${sharedProcessReady}): piiPaths → ${piiPaths}`);
 			const config: ITelemetryServiceConfig = { appenders: [appender], commonProperties, piiPaths, sendErrorTelemetry: true };
 
 			services.set(ITelemetryService, new SyncDescriptor(TelemetryService, [config], false));
@@ -1311,6 +1397,7 @@ export class CodeApplication extends Disposable {
 	}
 
 	private initChannels(accessor: ServicesAccessor, mainProcessElectronServer: ElectronIPCServer, sharedProcessClient: Promise<MessagePortClient>): void {
+	loggerChannel.debug(`>>> Entering initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient})`);
 
 		// Channels registered to node.js are exposed to second instances
 		// launching because that is the only way the second instance
@@ -1318,39 +1405,50 @@ export class CodeApplication extends Disposable {
 		// across apps until `requestSingleInstance` APIs are adopted.
 
 		const disposables = this._register(new DisposableStore());
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): disposables → ${disposables}`);
 
 		const launchChannel = ProxyChannel.fromService(accessor.get(ILaunchMainService), disposables, { disableMarshalling: true });
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): launchChannel → ${launchChannel}`);
 		this.mainProcessNodeIpcServer.registerChannel('launch', launchChannel);
 
 		const diagnosticsChannel = ProxyChannel.fromService(accessor.get(IDiagnosticsMainService), disposables, { disableMarshalling: true });
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): diagnosticsChannel → ${diagnosticsChannel}`);
 		this.mainProcessNodeIpcServer.registerChannel('diagnostics', diagnosticsChannel);
 
 		// Policies (main & shared process)
 		const policyChannel = disposables.add(new PolicyChannel(accessor.get(IPolicyService)));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): policyChannel → ${policyChannel}`);
 		mainProcessElectronServer.registerChannel('policy', policyChannel);
 		sharedProcessClient.then(client => client.registerChannel('policy', policyChannel));
 
 		const nativeManagedSettingsChannel = disposables.add(new NativeManagedSettingsChannel(accessor.get(INativeManagedSettingsService)));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): nativeManagedSettingsChannel → ${nativeManagedSettingsChannel}`);
 		mainProcessElectronServer.registerChannel('nativeManagedSettings', nativeManagedSettingsChannel);
 
 		const fileManagedSettingsChannel = disposables.add(new FileManagedSettingsChannel(accessor.get(IFileManagedSettingsService)));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): fileManagedSettingsChannel → ${fileManagedSettingsChannel}`);
 		mainProcessElectronServer.registerChannel('fileManagedSettings', fileManagedSettingsChannel);
 
 		// Local Files
 		const diskFileSystemProvider = this.fileService.getProvider(Schemas.file);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): diskFileSystemProvider → ${diskFileSystemProvider}`);
 		assertType(diskFileSystemProvider instanceof DiskFileSystemProvider);
 		const fileSystemProviderChannel = disposables.add(new DiskFileSystemProviderChannel(diskFileSystemProvider, this.logService, this.environmentMainService));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): fileSystemProviderChannel → ${fileSystemProviderChannel}`);
 		mainProcessElectronServer.registerChannel(LOCAL_FILE_SYSTEM_CHANNEL_NAME, fileSystemProviderChannel);
 		sharedProcessClient.then(client => client.registerChannel(LOCAL_FILE_SYSTEM_CHANNEL_NAME, fileSystemProviderChannel));
 
 		// User Data Profiles
 		const userDataProfilesService = ProxyChannel.fromService(accessor.get(IUserDataProfilesMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): userDataProfilesService → ${userDataProfilesService}`);
 		mainProcessElectronServer.registerChannel('userDataProfiles', userDataProfilesService);
 		sharedProcessClient.then(client => client.registerChannel('userDataProfiles', userDataProfilesService));
 
 		// Update
 		const updateService = accessor.get(IUpdateService);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): updateService → ${updateService}`);
 		const updateChannel = new UpdateChannel(updateService);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): updateChannel → ${updateChannel}`);
 		mainProcessElectronServer.registerChannel('update', updateChannel);
 
 		// Show a native "no updates available" dialog from the main process only in windowless macOS case.
@@ -1358,33 +1456,40 @@ export class CodeApplication extends Disposable {
 
 		// Metered Connection
 		const meteredConnectionChannel = new MeteredConnectionChannel(accessor.get(IMeteredConnectionService) as MeteredConnectionMainService);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): meteredConnectionChannel → ${meteredConnectionChannel}`);
 		mainProcessElectronServer.registerChannel(METERED_CONNECTION_CHANNEL, meteredConnectionChannel);
 		sharedProcessClient.then(client => client.registerChannel(METERED_CONNECTION_CHANNEL, meteredConnectionChannel));
 
 		// Process
 		const processChannel = ProxyChannel.fromService(new ProcessMainService(this.logService, accessor.get(IDiagnosticsService), accessor.get(IDiagnosticsMainService)), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): processChannel → ${processChannel}`);
 		mainProcessElectronServer.registerChannel('process', processChannel);
 
 		// Encryption
 		const encryptionChannel = ProxyChannel.fromService(accessor.get(IEncryptionMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): encryptionChannel → ${encryptionChannel}`);
 		mainProcessElectronServer.registerChannel('encryption', encryptionChannel);
 
 		// Browser View
 		const browserViewChannel = ProxyChannel.fromService(accessor.get(IBrowserViewMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): browserViewChannel → ${browserViewChannel}`);
 		mainProcessElectronServer.registerChannel(ipcBrowserViewChannelName, browserViewChannel);
 		sharedProcessClient.then(client => client.registerChannel(ipcBrowserViewChannelName, browserViewChannel));
 
 		// Browser View Group
 		const browserViewGroupChannel = ProxyChannel.fromService(accessor.get(IBrowserViewGroupMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): browserViewGroupChannel → ${browserViewGroupChannel}`);
 		mainProcessElectronServer.registerChannel(ipcBrowserViewGroupChannelName, browserViewGroupChannel);
 		sharedProcessClient.then(client => client.registerChannel(ipcBrowserViewGroupChannelName, browserViewGroupChannel));
 
 		// Signing
 		const signChannel = ProxyChannel.fromService(accessor.get(ISignService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): signChannel → ${signChannel}`);
 		mainProcessElectronServer.registerChannel('sign', signChannel);
 
 		// Keyboard Layout
 		const keyboardLayoutChannel = ProxyChannel.fromService(accessor.get(IKeyboardLayoutMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): keyboardLayoutChannel → ${keyboardLayoutChannel}`);
 		mainProcessElectronServer.registerChannel('keyboardLayout', keyboardLayoutChannel);
 
 		// Native host (main & shared process)
@@ -1395,81 +1500,103 @@ export class CodeApplication extends Disposable {
 		});
 		mainProcessElectronServer.registerChannel('nativeHost', nativeHostChannel);
 		sharedProcessClient.then(client => client.registerChannel('nativeHost', nativeHostChannel));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): nativeHostChannel → ${nativeHostChannel}`);
 
 		// Web Content Extractor
 		const webContentExtractorChannel = ProxyChannel.fromService(accessor.get(IWebContentExtractorService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): webContentExtractorChannel → ${webContentExtractorChannel}`);
 		mainProcessElectronServer.registerChannel('webContentExtractor', webContentExtractorChannel);
 
 		// Workspaces
 		const workspacesChannel = ProxyChannel.fromService(accessor.get(IWorkspacesService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): workspacesChannel → ${workspacesChannel}`);
 		mainProcessElectronServer.registerChannel('workspaces', workspacesChannel);
 
 		// Menubar
 		const menubarChannel = ProxyChannel.fromService(accessor.get(IMenubarMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): menubarChannel → ${menubarChannel}`);
 		mainProcessElectronServer.registerChannel('menubar', menubarChannel);
 
 		// URL handling
 		const urlChannel = ProxyChannel.fromService(accessor.get(IURLService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): urlChannel → ${urlChannel}`);
 		mainProcessElectronServer.registerChannel('url', urlChannel);
 
 		// Webview Manager
 		const webviewChannel = ProxyChannel.fromService(accessor.get(IWebviewManagerService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): webviewChannel → ${webviewChannel}`);
 		mainProcessElectronServer.registerChannel('webview', webviewChannel);
 
 		// Storage (main & shared process)
 		const storageChannel = disposables.add((new StorageDatabaseChannel(this.logService, accessor.get(IStorageMainService))));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): storageChannel → ${storageChannel}`);
 		mainProcessElectronServer.registerChannel('storage', storageChannel);
 		sharedProcessClient.then(client => client.registerChannel('storage', storageChannel));
 
 		// Profile Storage Changes Listener (shared process)
 		const profileStorageListener = disposables.add((new ProfileStorageChangesListenerChannel(accessor.get(IStorageMainService), accessor.get(IUserDataProfilesMainService), this.logService)));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): profileStorageListener → ${profileStorageListener}`);
 		sharedProcessClient.then(client => client.registerChannel('profileStorageListener', profileStorageListener));
 
 		// Terminal
 		const ptyHostChannel = ProxyChannel.fromService(accessor.get(ILocalPtyService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): ptyHostChannel → ${ptyHostChannel}`);
 		mainProcessElectronServer.registerChannel(TerminalIpcChannels.LocalPty, ptyHostChannel);
 
 		// External Terminal
 		const externalTerminalChannel = ProxyChannel.fromService(accessor.get(IExternalTerminalMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): externalTerminalChannel → ${externalTerminalChannel}`);
 		mainProcessElectronServer.registerChannel('externalTerminal', externalTerminalChannel);
 
 		// Sandbox Helper
 		const sandboxHelperChannel = ProxyChannel.fromService(accessor.get(ISandboxHelperMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): sandboxHelperChannel → ${sandboxHelperChannel}`);
 		mainProcessElectronServer.registerChannel('sandboxHelper', sandboxHelperChannel);
 
 		// MCP
 		const mcpDiscoveryChannel = ProxyChannel.fromService(accessor.get(INativeMcpDiscoveryHelperService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): mcpDiscoveryChannel → ${mcpDiscoveryChannel}`);
 		mainProcessElectronServer.registerChannel(NativeMcpDiscoveryHelperChannelName, mcpDiscoveryChannel);
 		const mcpGatewayChannel = this._register(new McpGatewayChannel(mainProcessElectronServer, accessor.get(IMcpGatewayService), accessor.get(ILoggerMainService)));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): mcpGatewayChannel → ${mcpGatewayChannel}`);
 		mainProcessElectronServer.registerChannel(McpGatewayChannelName, mcpGatewayChannel);
 
 		// Logger
 		const loggerChannel = this._register(new LoggerChannel(accessor.get(ILoggerMainService)));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): loggerChannel → ${loggerChannel}`);
 		mainProcessElectronServer.registerChannel('logger', loggerChannel);
 		sharedProcessClient.then(client => client.registerChannel('logger', loggerChannel));
 
 		// Extension Host Debug Broadcasting
 		const electronExtensionHostDebugBroadcastChannel = new ElectronExtensionHostDebugBroadcastChannel(accessor.get(IWindowsMainService));
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): electronExtensionHostDebugBroadcastChannel → ${electronExtensionHostDebugBroadcastChannel}`);
 		mainProcessElectronServer.registerChannel('extensionhostdebugservice', electronExtensionHostDebugBroadcastChannel);
 
 		// Extension Host Starter
 		const extensionHostStarterChannel = ProxyChannel.fromService(accessor.get(IExtensionHostStarter), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): extensionHostStarterChannel → ${extensionHostStarterChannel}`);
 		mainProcessElectronServer.registerChannel(ipcExtensionHostStarterChannelName, extensionHostStarterChannel);
 
 		// Utility Process Worker
 		const utilityProcessWorkerChannel = ProxyChannel.fromService(accessor.get(IUtilityProcessWorkerMainService), disposables);
+		loggerChannel.debug(`initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient}): utilityProcessWorkerChannel → ${utilityProcessWorkerChannel}`);
 		mainProcessElectronServer.registerChannel(ipcUtilityProcessWorkerChannelName, utilityProcessWorkerChannel);
+		loggerChannel.debug(`<<< Exiting initChannels(accessor=${accessor},mainProcessElectronServer=${mainProcessElectronServer},sharedProcessClient=${sharedProcessClient})`);
 	}
 
 	private async openFirstWindow(accessor: ServicesAccessor, initialProtocolUrls: IInitialProtocolUrls | undefined): Promise<ICodeWindow[]> {
 		const windowsMainService = this.windowsMainService = accessor.get(IWindowsMainService);
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): windowsMainService → ${windowsMainService}`);
 		this.auxiliaryWindowsMainService = accessor.get(IAuxiliaryWindowsMainService);
 
 		const context = isLaunchedFromCli(process.env) ? OpenContext.CLI : OpenContext.DESKTOP;
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): context → ${context}`);
 		const args = this.environmentMainService.args;
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): args → ${args}`);
 
 		// Handle agents window first based on context
 		if (args['agents']) {
+			loggerChannel.debug(`>>> Entering openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls})`);
 			return windowsMainService.openAgentsWindow({
 				context,
 				cli: args,
@@ -1529,12 +1656,17 @@ export class CodeApplication extends Disposable {
 		const macOpenFiles: string[] = (global as { macOpenFiles?: string[] }).macOpenFiles ?? [];
 		const hasCliArgs = args._.length;
 		const hasFolderURIs = !!args['folder-uri'];
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): hasFolderURIs → ${hasFolderURIs}`);
 		const hasFileURIs = !!args['file-uri'];
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): hasFileURIs → ${hasFileURIs}`);
 		const noRecentEntry = args['skip-add-to-recently-opened'] === true;
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): noRecentEntry → ${noRecentEntry}`);
 		const waitMarkerFileURI = args.wait && args.waitMarkerFilePath ? URI.file(args.waitMarkerFilePath) : undefined;
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): waitMarkerFileURI → ${waitMarkerFileURI}`);
 		const remoteAuthority = args.remote || undefined;
 		const forceProfile = args.profile;
 		const forceTempProfile = args['profile-temp'];
+		loggerChannel.debug(`openFirstWindow(accessor=${accessor},initialProtocolUrls=${initialProtocolUrls}): forceTempProfile → ${forceTempProfile}`);
 
 		// Started without file/folder arguments
 		if (!hasCliArgs && !hasFolderURIs && !hasFileURIs) {
@@ -1594,6 +1726,8 @@ export class CodeApplication extends Disposable {
 
 		// Accurate Windows version info
 		if (isWindows) {
+			loggerChannel.debug(`>>> Entering afterWindowOpen(instantiationService=${instantiationService})`);
+			loggerChannel.debug(`<<< Exiting afterWindowOpen(instantiationService=${instantiationService})`);
 			initWindowsVersionInfo();
 		}
 
@@ -1666,10 +1800,13 @@ export class CodeApplication extends Disposable {
 					skia_graphite: string;
 				};
 				const initialGpuFeatureStatus = app.getGPUFeatureStatus() as GPUFeatureStatusWithSkiaGraphite;
+				loggerChannel.debug(`afterWindowOpen(instantiationService=${instantiationService}): initialGpuFeatureStatus → ${initialGpuFeatureStatus}`);
 				const skiaGraphiteEnabled: string = initialGpuFeatureStatus['skia_graphite'];
 				if (skiaGraphiteEnabled === 'enabled') {
 					const gpuInfoUpdate = Event.fromNodeEventEmitter(app, 'gpu-info-update');
+					loggerChannel.debug(`afterWindowOpen(instantiationService=${instantiationService}): gpuInfoUpdate → ${gpuInfoUpdate}`);
 					const pendingGpuInfoListener = this._register(new MutableDisposable());
+					loggerChannel.debug(`afterWindowOpen(instantiationService=${instantiationService}): pendingGpuInfoListener → ${pendingGpuInfoListener}`);
 					this._register(Event.fromNodeEventEmitter<{ details: Details }>(app, 'child-process-gone', (event, details) => ({ event, details }))(({ details }) => {
 						if (details.type === 'GPU' && details.reason === 'crashed') {
 							// Wait for gpu-info-update which fires after the GPU process
@@ -1733,6 +1870,7 @@ export class CodeApplication extends Disposable {
 
 			instantiationService.invokeFunction(accessor => {
 				const telemetryService = accessor.get(ITelemetryService);
+				loggerChannel.debug(`afterWindowOpen(instantiationService=${instantiationService}): telemetryService → ${telemetryService}`);
 
 				type NetworkProcessLaunchedClassification = {
 					owner: 'deepak1556';
@@ -1769,13 +1907,19 @@ export class CodeApplication extends Disposable {
 
 	private async installMutex(): Promise<void> {
 		const win32MutexName = this.productService.win32MutexName;
+		loggerChannel.debug(`installMutex(): win32MutexName → ${win32MutexName}`);
+		loggerChannel.debug('>>> Entering installMutex()');
 		if (isWindows && win32MutexName && isInnoSetupInstall()) {
 			try {
 				const WindowsMutex = await import('@vscode/windows-mutex');
+				loggerChannel.debug(`installMutex(): WindowsMutex → ${WindowsMutex}`);
 				const mutex = new WindowsMutex.Mutex(win32MutexName);
+				loggerChannel.debug(`installMutex(): mutex → ${mutex}`);
 				Event.once(this.lifecycleMainService.onWillShutdown)(() => mutex.release());
 			} catch (error) {
+				loggerChannel.error('Exception in installMutex():', (error as Error).message, error);
 				this.logService.error(error);
+				loggerChannel.debug('<<< Exiting installMutex()');
 			}
 		}
 	}
@@ -1784,11 +1928,15 @@ export class CodeApplication extends Disposable {
 		try {
 			return await getResolvedShellEnv(this.configurationService, this.logService, args, env);
 		} catch (error) {
+			loggerChannel.debug(`>>> Entering resolveShellEnvironment(args=${args},env=${env},notifyOnError=${notifyOnError})`);
 			const errorMessage = toErrorMessage(error);
+			loggerChannel.error(`Exception in resolveShellEnvironment(args=${args},env=${env},notifyOnError=${notifyOnError}): ${(error as Error).message}`, error);
+			loggerChannel.debug(`resolveShellEnvironment(args=${args},env=${env},notifyOnError=${notifyOnError}): errorMessage → ${errorMessage}`);
 			if (notifyOnError) {
 				this.windowsMainService?.sendToFocused('vscode:showResolveShellEnvError', errorMessage);
 			} else {
 				this.logService.error(errorMessage);
+			loggerChannel.debug(`<<< Exiting resolveShellEnvironment(args=${args},env=${env},notifyOnError=${notifyOnError})`);
 			}
 		}
 
@@ -1803,13 +1951,18 @@ export class CodeApplication extends Disposable {
 
 		try {
 			const argvContent = await this.fileService.readFile(this.environmentMainService.argvResource);
+			loggerChannel.debug(`updateCrashReporterEnablement(): argvContent → ${argvContent}`);
 			const argvString = argvContent.value.toString();
+			loggerChannel.debug(`updateCrashReporterEnablement(): argvString → ${argvString}`);
 			const argvJSON = parse<{ 'enable-crash-reporter'?: boolean }>(argvString);
+			loggerChannel.debug(`updateCrashReporterEnablement(): argvJSON → ${argvJSON}`);
 			const telemetryLevel = getTelemetryLevel(this.configurationService);
+			loggerChannel.debug(`updateCrashReporterEnablement(): telemetryLevel → ${telemetryLevel}`);
 			const enableCrashReporter = telemetryLevel >= TelemetryLevel.CRASH;
 
 			// Initial startup
 			if (argvJSON['enable-crash-reporter'] === undefined) {
+				loggerChannel.debug('>>> Entering updateCrashReporterEnablement()');
 				const additionalArgvContent = [
 					'',
 					'	// Allows to disable crash reporting.',
@@ -1823,12 +1976,15 @@ export class CodeApplication extends Disposable {
 				];
 				const newArgvString = argvString.substring(0, argvString.length - 2).concat(',\n', additionalArgvContent.join('\n'));
 
+				loggerChannel.error('Exception in updateCrashReporterEnablement():', (error as Error).message, error);
+				loggerChannel.debug('<<< Exiting updateCrashReporterEnablement()');
 				await this.fileService.writeFile(this.environmentMainService.argvResource, VSBuffer.fromString(newArgvString));
 			}
 
 			// Subsequent startup: update crash reporter value if changed
 			else {
 				const newArgvString = argvString.replace(/"enable-crash-reporter": .*,/, `"enable-crash-reporter": ${enableCrashReporter},`);
+				loggerChannel.debug(`updateCrashReporterEnablement(): newArgvString → ${newArgvString}`);
 				if (newArgvString !== argvString) {
 					await this.fileService.writeFile(this.environmentMainService.argvResource, VSBuffer.fromString(newArgvString));
 				}
@@ -1848,21 +2004,28 @@ export class CodeApplication extends Disposable {
 		validateDevDeviceId(this.stateService, this.logService);
 
 		instantiationService.invokeFunction(accessor => {
+			loggerChannel.debug(`>>> Entering eventuallyAfterWindowOpen(instantiationService=${instantiationService})`);
 			const telemetryService = accessor.get(ITelemetryService);
 			if (telemetryService.telemetryLevel < TelemetryLevel.USAGE) {
+				loggerChannel.debug(`eventuallyAfterWindowOpen(instantiationService=${instantiationService}): telemetryService → ${telemetryService}`);
 				return;
 			}
 
 			const nativeHostMainService = accessor.get(INativeHostMainService);
+			loggerChannel.debug(`eventuallyAfterWindowOpen(instantiationService=${instantiationService}): nativeHostMainService → ${nativeHostMainService}`);
+			loggerChannel.debug(`<<< Exiting eventuallyAfterWindowOpen(instantiationService=${instantiationService})`);
 			void this.logOSProxyConfigTelemetry(nativeHostMainService, telemetryService);
 		});
 	}
 
 	private async logOSProxyConfigTelemetry(nativeHostMainService: INativeHostMainService, telemetryService: ITelemetryService): Promise<void> {
+		loggerChannel.debug(`>>> Entering logOSProxyConfigTelemetry(nativeHostMainService=${nativeHostMainService},telemetryService=${telemetryService})`);
 		const startTime = Date.now();
 		try {
 			const config = await nativeHostMainService.readProxyConfigWithPackage(undefined);
+			loggerChannel.debug(`logOSProxyConfigTelemetry(nativeHostMainService=${nativeHostMainService},telemetryService=${telemetryService}): config → ${config}`);
 			const durationMs = Date.now() - startTime;
+			loggerChannel.debug(`logOSProxyConfigTelemetry(nativeHostMainService=${nativeHostMainService},telemetryService=${telemetryService}): durationMs → ${durationMs}`);
 			const pacScriptStats = config.pac ? getPACScriptStats(config.pac.content) : undefined;
 			telemetryService.publicLog2<OSProxyConfigEvent, OSProxyConfigClassification>('osProxyConfig', {
 				success: true,
@@ -1889,11 +2052,15 @@ export class CodeApplication extends Disposable {
 				excludeSimpleHostnames: config.platform?.kind === 'macos' ? config.platform.excludeSimpleHostnames : undefined,
 			});
 		} catch {
+			loggerChannel.error(`Exception in logOSProxyConfigTelemetry(nativeHostMainService=${nativeHostMainService},telemetryService=${telemetryService}): (no error binding)`);
 			telemetryService.publicLog2<OSProxyConfigEvent, OSProxyConfigClassification>('osProxyConfig', {
 				success: false,
 				durationMs: Date.now() - startTime,
 			});
+			loggerChannel.debug(`>>> Entering getPACScriptStats(content=${content})`);
+			loggerChannel.debug(`<<< Exiting getPACScriptStats(content=${content})`);
 		}
+		loggerChannel.debug(`<<< Exiting logOSProxyConfigTelemetry(nativeHostMainService=${nativeHostMainService},telemetryService=${telemetryService})`);
 	}
 }
 
@@ -1903,14 +2070,19 @@ function hasOSProxyBypassRules(config: IOSProxyConfig): boolean {
 		case 'macos': return config.platform.excludeSimpleHostnames || config.platform.exceptions.length > 0;
 		case 'linux': return config.platform.ignoreHosts.length > 0;
 		default: return false;
+		loggerChannel.debug(`<<< Exiting hasOSProxyBypassRules(config=${config})`);
 	}
 }
 
 function getOSProxyEnvironmentState(status: IOSProxyConfig['environment']['httpProxy']): 'unset' | 'configured' | 'invalid' {
+	loggerChannel.debug(`>>> Entering getOSProxyEnvironmentState(status=${status})`);
+	loggerChannel.debug(`<<< Exiting getOSProxyEnvironmentState(status=${status})`);
 	return status ? status.error ? 'invalid' : 'configured' : 'unset';
 }
 
 function getPACScriptStats(content: string): { characterCount: number; lineCount: number; returnCount: number } {
+	loggerChannel.debug(`>>> Entering getPACScriptStats(content=${content})`);
+	loggerChannel.debug(`<<< Exiting getPACScriptStats(content=${content})`);
 	return {
 		characterCount: content.length,
 		lineCount: content.length === 0 ? 0 : content.split(/\r\n|\r|\n/).length,

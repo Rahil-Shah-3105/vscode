@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,11 +41,15 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory})`);
 
 		const onDidChangeVisibleRanges = observableFromEvent(notebookEditor.onDidChangeVisibleRanges, () => notebookEditor.visibleRanges);
+		consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory}): onDidChangeVisibleRanges → ${onDidChangeVisibleRanges}`);
 		const editorObs = derived((r) => {
 			const visibleRanges = onDidChangeVisibleRanges.read(r);
+			consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory}): visibleRanges → ${visibleRanges}`);
 			const visibleCellHandles = visibleRanges.map(range => notebookEditor.getCellsInRange(range)).flat().map(c => c.handle);
+			consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory}): visibleCellHandles → ${visibleCellHandles}`);
 			if (!visibleCellHandles.includes(modifiedCell.handle)) {
 				return;
 			}
@@ -52,11 +57,13 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			if (editor?.getModel() !== this.modifiedCell.textModel) {
 				return;
 			}
+		consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory}): editorObs → ${editorObs}`);
 			return editor;
 		});
 
 		this.add(autorunWithStore((r, store) => {
 			const editor = editorObs.read(r);
+			consoleObservableLogger.debug(`constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory}): editor → ${editor}`);
 			this.perEditorDisposables.clear();
 
 			if (editor) {
@@ -73,14 +80,18 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 				}));
 				this.update(editor);
 			}
+		consoleObservableLogger.debug(`<<< Exiting constructor(notebookEditor=${notebookEditor},modifiedCell=${modifiedCell},originalCell=${originalCell},editor=${editor},_editorWorkerService=${_editorWorkerService},originalCellModelFactory=${originalCellModelFactory})`);
 		}));
 	}
 
 	public update(editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering update(editor=${editor})`);
 		this.throttledDecorator.trigger(() => this._updateImpl(editor));
+		consoleObservableLogger.debug(`<<< Exiting update(editor=${editor})`);
 	}
 
 	private async _updateImpl(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering _updateImpl(editor=${editor})`);
 		if (this.isDisposed) {
 			return;
 		}
@@ -89,12 +100,14 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			return;
 		}
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`_updateImpl(editor=${editor}): model → ${model}`);
 		if (!model || model !== this.modifiedCell.textModel) {
 			this.perEditorDisposables.clear();
 			return;
 		}
 
 		const originalModel = this.getOrCreateOriginalModel(editor);
+		consoleObservableLogger.debug(`_updateImpl(editor=${editor}): originalModel → ${originalModel}`);
 		if (!originalModel) {
 			this.perEditorDisposables.clear();
 			return;
@@ -107,6 +120,8 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			'advanced'
 		);
 
+consoleObservableLogger.debug(`_updateImpl(editor=${editor}): version → ${version}`);
+consoleObservableLogger.debug(`_updateImpl(editor=${editor}): diff → ${diff}`);
 
 		if (this.isDisposed) {
 			return;
@@ -122,8 +137,10 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 
 	private _originalModel?: ITextModel;
 	private getOrCreateOriginalModel(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering getOrCreateOriginalModel(editor=${editor})`);
 		if (!this._originalModel) {
 			const model = editor.getModel();
+			consoleObservableLogger.debug(`getOrCreateOriginalModel(editor=${editor}): model → ${model}`);
 			if (!model) {
 				return;
 			}
@@ -134,10 +151,13 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 
 	private _updateWithDiff(editor: ICodeEditor, originalModel: ITextModel, diff: IDocumentDiff, currentModel: ITextModel): void {
 		if (areDiffsEqual(diff, this.diffForPreviouslyAppliedDecorators)) {
+			consoleObservableLogger.debug(`>>> Entering _updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel})`);
 			return;
 		}
 		this.perEditorDisposables.clear();
 		const decorations = editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): decorations → ${decorations}`);
 		this.perEditorDisposables.add(toDisposable(() => {
 			editor.changeViewZones((viewZoneChangeAccessor) => {
 				for (const id of this._viewZones) {
@@ -146,9 +166,11 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			});
 			this._viewZones = [];
 			decorations.clear();
+			consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): this._viewZones → ${this._viewZones}`);
 			this.diffForPreviouslyAppliedDecorators = undefined;
 		}));
 
+		consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): this.diffForPreviouslyAppliedDecorators → ${this.diffForPreviouslyAppliedDecorators}`);
 		this.diffForPreviouslyAppliedDecorators = diff;
 
 		const chatDiffAddDecoration = ModelDecorationOptions.createDynamic({
@@ -160,6 +182,8 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			stickiness: TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
 		});
 		const createOverviewDecoration = (overviewRulerColor: string, minimapColor: string) => {
+			consoleObservableLogger.debug(`>>> Entering createOverviewDecoration(overviewRulerColor=${overviewRulerColor},minimapColor=${minimapColor})`);
+			consoleObservableLogger.debug(`<<< Exiting createOverviewDecoration(overviewRulerColor=${overviewRulerColor},minimapColor=${minimapColor})`);
 			return ModelDecorationOptions.createDynamic({
 				description: 'chat-editing-decoration',
 				overviewRuler: { color: themeColorFromId(overviewRulerColor), position: OverviewRulerLane.Left },
@@ -167,8 +191,11 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			});
 		};
 		const modifiedDecoration = createOverviewDecoration(overviewRulerModifiedForeground, minimapGutterModifiedBackground);
+		consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): modifiedDecoration → ${modifiedDecoration}`);
 		const addedDecoration = createOverviewDecoration(overviewRulerAddedForeground, minimapGutterAddedBackground);
+		consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): addedDecoration → ${addedDecoration}`);
 		const deletedDecoration = createOverviewDecoration(overviewRulerDeletedForeground, minimapGutterDeletedBackground);
+		consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): deletedDecoration → ${deletedDecoration}`);
 
 		editor.changeViewZones((viewZoneChangeAccessor) => {
 			for (const id of this._viewZones) {
@@ -177,9 +204,13 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 			this._viewZones = [];
 			const modifiedVisualDecorations: IModelDeltaDecoration[] = [];
 			const mightContainNonBasicASCII = originalModel.mightContainNonBasicASCII();
+			consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): mightContainNonBasicASCII → ${mightContainNonBasicASCII}`);
 			const mightContainRTL = originalModel.mightContainRTL();
+			consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): mightContainRTL → ${mightContainRTL}`);
 			const renderOptions = RenderOptions.fromEditor(this.editor);
+			consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): renderOptions → ${renderOptions}`);
 			const editorLineCount = currentModel.getLineCount();
+			consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): editorLineCount → ${editorLineCount}`);
 			for (const diffEntry of diff.changes) {
 
 				const originalRange = diffEntry.original;
@@ -191,6 +222,7 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 					mightContainRTL,
 				);
 				const decorations: InlineDecoration[] = [];
+				consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): source → ${source}`);
 
 				for (const i of diffEntry.innerChanges || []) {
 					decorations.push(new InlineDecoration(
@@ -210,6 +242,7 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 				// Render an added decoration but don't also render a deleted decoration for newly inserted content at the start of the file
 				// Note, this is a workaround for the `LineRange.isEmpty()` in diffEntry.original being `false` for newly inserted content
 				const isCreatedContent = decorations.length === 1 && decorations[0].range.isEmpty() && diffEntry.original.startLineNumber === 1;
+				consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): isCreatedContent → ${isCreatedContent}`);
 
 				if (!diffEntry.modified.isEmpty && !(isCreatedContent && (diffEntry.modified.endLineNumberExclusive - 1) === editorLineCount)) {
 					modifiedVisualDecorations.push({
@@ -239,8 +272,11 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 				}
 
 				const domNode = document.createElement('div');
+				consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): domNode → ${domNode}`);
 				domNode.className = 'chat-editing-original-zone view-lines line-delete monaco-mouse-cursor-text';
 				const result = renderLines(source, renderOptions, decorations, domNode);
+				consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): result → ${result}`);
+				consoleObservableLogger.debug(`_updateWithDiff(editor=${editor},originalModel=${originalModel},diff=${diff},currentModel=${currentModel}): domNode.className → ${domNode.className}`);
 
 				if (!isCreatedContent) {
 
@@ -262,6 +298,7 @@ export class NotebookCellDiffDecorator extends DisposableStore {
 
 function areDiffsEqual(a: IDocumentDiff | undefined, b: IDocumentDiff | undefined): boolean {
 	if (a && b) {
+		consoleObservableLogger.debug(`>>> Entering areDiffsEqual(a=${a},b=${b})`);
 		if (a.changes.length !== b.changes.length) {
 			return false;
 		}
@@ -289,6 +326,7 @@ function areDiffsEqual(a: IDocumentDiff | undefined, b: IDocumentDiff | undefine
 		})) {
 			return false;
 		}
+		consoleObservableLogger.debug(`<<< Exiting areDiffsEqual(a=${a},b=${b})`);
 		return true;
 	} else if (!a && !b) {
 		return true;
@@ -299,6 +337,8 @@ function areDiffsEqual(a: IDocumentDiff | undefined, b: IDocumentDiff | undefine
 
 function areLineRangeMappinsEqual(a: readonly DetailedLineRangeMapping[], b: readonly DetailedLineRangeMapping[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering areLineRangeMappinsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting areLineRangeMappinsEqual(a=${a},b=${b})`);
 		return false;
 	}
 	if (a.some((c, i) => {

@@ -21,6 +21,7 @@ import { ILayoutService } from '../../layout/browser/layoutService.js';
 import { mainWindow } from '../../../base/browser/window.js';
 import { HoverStyle, isManagedHoverTooltipMarkdownString, type IHoverLifecycleOptions, type IHoverOptions, type IHoverTarget, type IHoverWidget, type IManagedHover, type IManagedHoverContentOrFactory, type IManagedHoverOptions } from '../../../base/browser/ui/hover/hover.js';
 import type { IHoverDelegate, IHoverDelegateTarget } from '../../../base/browser/ui/hover/hoverDelegate.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ManagedHoverWidget } from './updatableHoverWidget.js';
 import { timeout, TimeoutTimer } from '../../../base/common/async.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
@@ -90,12 +91,15 @@ export class HoverService extends Disposable implements IHoverService {
 	 */
 	private _getContainingHoverIndex(target: HTMLElement | IHoverTarget): number {
 		const targetElements = isHTMLElement(target) ? [target] : target.targetElements;
+		consoleObservableLogger.debug(`_getContainingHoverIndex(target=${target}): targetElements → ${targetElements}`);
 		// Search from top of stack to bottom (most recent hover first)
 		for (let i = this._hoverStack.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering _getContainingHoverIndex(target=${target})`);
 			for (const targetElement of targetElements) {
 				if (isAncestor(targetElement, this._hoverStack[i].hover.domNode)) {
 					return i;
 				}
+			consoleObservableLogger.debug(`<<< Exiting _getContainingHoverIndex(target=${target})`);
 			}
 		}
 		return -1;
@@ -124,6 +128,8 @@ export class HoverService extends Disposable implements IHoverService {
 	showInstantHover(options: IHoverOptions, focus?: boolean, skipLastFocusedUpdate?: boolean, dontShow?: boolean): IHoverWidget | undefined {
 		const hover = this._createHover(options, skipLastFocusedUpdate);
 		if (!hover) {
+			consoleObservableLogger.debug(`>>> Entering showInstantHover(options=${options},focus=${focus},skipLastFocusedUpdate=${skipLastFocusedUpdate},dontShow=${dontShow})`);
+			consoleObservableLogger.debug(`<<< Exiting showInstantHover(options=${options},focus=${focus},skipLastFocusedUpdate=${skipLastFocusedUpdate},dontShow=${dontShow})`);
 			return undefined;
 		}
 		this._showHover(hover, options, focus);
@@ -136,6 +142,8 @@ export class HoverService extends Disposable implements IHoverService {
 	): IHoverWidget | undefined {
 		// Set `id` to default if it's undefined
 		if (options.id === undefined) {
+			consoleObservableLogger.debug(`>>> Entering showDelayedHover(options=${options},lifecycleOptions=${lifecycleOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting showDelayedHover(options=${options},lifecycleOptions=${lifecycleOptions})`);
 			options.id = getHoverIdFromContent(options.content);
 		}
 
@@ -162,6 +170,7 @@ export class HoverService extends Disposable implements IHoverService {
 			}
 		} else if (this._currentDelayedHover && getHoverOptionsIdentity(this._currentHoverOptions) === getHoverOptionsIdentity(options)) {
 			// If the hover is the same but timeout is not finished yet, return the current hover
+			consoleObservableLogger.debug(`<<< Exiting getHoverOptionsIdentity(options=${options})`);
 			return this._currentDelayedHover;
 		}
 
@@ -196,13 +205,16 @@ export class HoverService extends Disposable implements IHoverService {
 		lifecycleOptions?: IHoverLifecycleOptions,
 	): IDisposable {
 		const resolveHoverOptions = (e?: MouseEvent) => {
+			consoleObservableLogger.debug(`>>> Entering setupDelayedHover(target=${target},options=${options},lifecycleOptions=${lifecycleOptions})`);
 			const resolved: IHoverOptions = {
 				...typeof options === 'function' ? options() : options,
 				target
 			};
+			consoleObservableLogger.debug(`>>> Entering resolveHoverOptions(e=${e})`);
 			if (resolved.style === HoverStyle.Mouse && e) {
 				resolved.target = resolveMouseStyleHoverTarget(target, e);
 			}
+			consoleObservableLogger.debug(`<<< Exiting setupDelayedHover(target=${target},options=${options},lifecycleOptions=${lifecycleOptions})`);
 			return resolved;
 		};
 		return this._setupDelayedHover(target, resolveHoverOptions, lifecycleOptions);
@@ -213,10 +225,12 @@ export class HoverService extends Disposable implements IHoverService {
 		options: (() => Omit<IHoverOptions, 'target' | 'position'>) | Omit<IHoverOptions, 'target' | 'position'>,
 		lifecycleOptions?: IHoverLifecycleOptions,
 	): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering setupDelayedHoverAtMouse(target=${target},options=${options},lifecycleOptions=${lifecycleOptions})`);
 		const resolveHoverOptions = (e?: MouseEvent) => ({
 			...typeof options === 'function' ? options() : options,
 			target: e ? resolveMouseStyleHoverTarget(target, e) : target
 		} satisfies IHoverOptions);
+		consoleObservableLogger.debug(`<<< Exiting setupDelayedHoverAtMouse(target=${target},options=${options},lifecycleOptions=${lifecycleOptions})`);
 		return this._setupDelayedHover(target, resolveHoverOptions, lifecycleOptions);
 	}
 
@@ -251,7 +265,10 @@ export class HoverService extends Disposable implements IHoverService {
 		this._currentDelayedHover?.dispose();
 		this._currentDelayedHover = undefined;
 
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): this._currentDelayedHover → ${this._currentDelayedHover}`);
 		if (options.content === '') {
+			consoleObservableLogger.debug(`>>> Entering _createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate})`);
+			consoleObservableLogger.debug(`<<< Exiting _createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate})`);
 			return undefined;
 		}
 
@@ -262,6 +279,7 @@ export class HoverService extends Disposable implements IHoverService {
 
 		// Check if the target is inside an existing hover (nesting scenario)
 		const containingHoverIndex = this._getContainingHoverIndex(options.target);
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): containingHoverIndex → ${containingHoverIndex}`);
 		const isNesting = containingHoverIndex >= 0;
 
 		if (isNesting) {
@@ -284,8 +302,11 @@ export class HoverService extends Disposable implements IHoverService {
 
 		this._lastHoverOptions = options;
 		const trapFocus = options.trapFocus || this._accessibilityService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): this._lastHoverOptions → ${this._lastHoverOptions}`);
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): trapFocus → ${trapFocus}`);
 		const activeElement = getActiveElement();
 		let lastFocusedElementBeforeOpen: HTMLElement | undefined;
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): activeElement → ${activeElement}`);
 		// HACK, remove this check when #189076 is fixed
 		if (!skipLastFocusedUpdate) {
 			if (trapFocus && activeElement) {
@@ -296,9 +317,12 @@ export class HoverService extends Disposable implements IHoverService {
 		}
 
 		const hoverDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): hoverDisposables → ${hoverDisposables}`);
 		const hover = this._instantiationService.createInstance(HoverWidget, options);
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): hover → ${hover}`);
 		if (options.persistence?.sticky) {
 			hover.isLocked = true;
+			consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): hover.isLocked → ${hover.isLocked}`);
 		}
 
 		// Adjust target position when a mouse event is provided as the hover position
@@ -309,13 +333,16 @@ export class HoverService extends Disposable implements IHoverService {
 			};
 		}
 
+		consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): options.target → ${options.target}`);
 		hover.onDispose(() => {
 			// Pop this hover from the stack if it's still there
 			const stackIndex = this._hoverStack.findIndex(entry => entry.hover === hover);
+			consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): stackIndex → ${stackIndex}`);
 			if (stackIndex >= 0) {
 				const entry = this._hoverStack[stackIndex];
 				// Restore focus if this hover was focused
 				const hoverWasFocused = isAncestorOfActiveElement(hover.domNode);
+				consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): hoverWasFocused → ${hoverWasFocused}`);
 				if (hoverWasFocused && entry.lastFocusedElementBeforeOpen) {
 					entry.lastFocusedElementBeforeOpen.focus();
 				}
@@ -323,6 +350,7 @@ export class HoverService extends Disposable implements IHoverService {
 				// Dispose from end to avoid index shifting issues
 				while (this._hoverStack.length > stackIndex + 1) {
 					const nestedEntry = this._hoverStack.pop()!;
+					consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): nestedEntry → ${nestedEntry}`);
 					nestedEntry.contextView.dispose();
 					nestedEntry.hover.dispose();
 				}
@@ -336,6 +364,7 @@ export class HoverService extends Disposable implements IHoverService {
 		// Set the container explicitly to enable aux window support
 		if (!options.container) {
 			const targetElement = isHTMLElement(options.target) ? options.target : options.target.targetElements[0];
+			consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): targetElement → ${targetElement}`);
 			options.container = this._layoutService.getContainer(getWindow(targetElement));
 		}
 
@@ -354,8 +383,10 @@ export class HoverService extends Disposable implements IHoverService {
 				hoverDisposables.add(addDisposableListener(options.target, EventType.CLICK, () => this._hideHoverAndDescendants(hover)));
 			}
 			const focusedElement = getActiveElement();
+			consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): focusedElement → ${focusedElement}`);
 			if (focusedElement) {
 				const focusedElementDocument = getWindow(focusedElement).document;
+				consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): focusedElementDocument → ${focusedElementDocument}`);
 				hoverDisposables.add(addDisposableListener(focusedElement, EventType.KEY_DOWN, e => this._keyDown(e, hover, !!options.persistence?.hideOnKeyDown)));
 				hoverDisposables.add(addDisposableListener(focusedElementDocument, EventType.KEY_DOWN, e => this._keyDown(e, hover, !!options.persistence?.hideOnKeyDown)));
 				hoverDisposables.add(addDisposableListener(focusedElement, EventType.KEY_UP, e => this._keyUp(e, hover)));
@@ -365,7 +396,9 @@ export class HoverService extends Disposable implements IHoverService {
 
 		if ('IntersectionObserver' in mainWindow) {
 			const observer = new IntersectionObserver(e => this._intersectionChange(e, hover), { threshold: 0 });
+			consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): observer → ${observer}`);
 			const firstTargetElement = 'targetElements' in options.target ? options.target.targetElements[0] : options.target;
+			consoleObservableLogger.debug(`_createHover(options=${options},skipLastFocusedUpdate=${skipLastFocusedUpdate}): firstTargetElement → ${firstTargetElement}`);
 			observer.observe(firstTargetElement);
 			hoverDisposables.add(toDisposable(() => observer.disconnect()));
 		}
@@ -374,10 +407,12 @@ export class HoverService extends Disposable implements IHoverService {
 	}
 
 	private _showHover(result: ICreateHoverResult, options: IHoverOptions, focus?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _showHover(result=${result},options=${options},focus=${focus})`);
 		const { hover, lastFocusedElementBeforeOpen, store } = result;
 
 		// Check if the target is inside an existing hover (nesting scenario)
 		const containingHoverIndex = this._getContainingHoverIndex(options.target);
+		consoleObservableLogger.debug(`_showHover(result=${result},options=${options},focus=${focus}): containingHoverIndex → ${containingHoverIndex}`);
 		const isNesting = containingHoverIndex >= 0;
 
 		// If not nesting, close all existing hovers first
@@ -404,7 +439,9 @@ export class HoverService extends Disposable implements IHoverService {
 
 		// Create a new ContextView for this hover with higher z-index for nested hovers
 		const container = options.container ?? this._layoutService.getContainer(getWindow(isHTMLElement(options.target) ? options.target : options.target.targetElements[0]));
+		consoleObservableLogger.debug(`_showHover(result=${result},options=${options},focus=${focus}): container → ${container}`);
 		const contextView = new ContextView(container, ContextViewDOMPosition.ABSOLUTE);
+		consoleObservableLogger.debug(`_showHover(result=${result},options=${options},focus=${focus}): contextView → ${contextView}`);
 
 		// Push to stack
 		const stackEntry: IHoverStackEntry = {
@@ -417,6 +454,7 @@ export class HoverService extends Disposable implements IHoverService {
 
 		// Show the hover in its context view
 		const delegate = new HoverContextViewDelegate(hover, focus, this._hoverStack.length);
+		consoleObservableLogger.debug(`_showHover(result=${result},options=${options},focus=${focus}): delegate → ${delegate}`);
 		contextView.show(delegate);
 
 		// Set up layout handling
@@ -427,6 +465,7 @@ export class HoverService extends Disposable implements IHoverService {
 		// to matter; transient hovers dismiss on mouse movement anyway.
 		if (focus || options.persistence?.sticky) {
 			const targetWindow = getWindow(container);
+			consoleObservableLogger.debug(`_showHover(result=${result},options=${options},focus=${focus}): targetWindow → ${targetWindow}`);
 			store.add(addDisposableListener(targetWindow, EventType.RESIZE, () => contextView.layout()));
 		}
 
@@ -435,6 +474,7 @@ export class HoverService extends Disposable implements IHoverService {
 			store.add(toDisposable(() => onDidHide()));
 		}
 		options.onDidShow?.();
+		consoleObservableLogger.debug(`<<< Exiting _showHover(result=${result},options=${options},focus=${focus})`);
 	}
 
 	/**
@@ -442,12 +482,15 @@ export class HoverService extends Disposable implements IHoverService {
 	 */
 	private _hideHoverAndDescendants(hover: HoverWidget): void {
 		const stackIndex = this._hoverStack.findIndex(entry => entry.hover === hover);
+		consoleObservableLogger.debug(`_hideHoverAndDescendants(hover=${hover}): stackIndex → ${stackIndex}`);
 		if (stackIndex < 0) {
+			consoleObservableLogger.debug(`>>> Entering _hideHoverAndDescendants(hover=${hover})`);
 			// The hover is not on the stack, so it may still be waiting for its delay to
 			// elapse. Cancel it, otherwise it would show up after this dismiss request.
 			if (hover === this._currentDelayedHover) {
 				this._cancelPendingDelayedHover();
 			}
+			consoleObservableLogger.debug(`<<< Exiting _hideHoverAndDescendants(hover=${hover})`);
 			return;
 		}
 
@@ -464,12 +507,14 @@ export class HoverService extends Disposable implements IHoverService {
 	 */
 	private _cancelPendingDelayedHover(): void {
 		if (!this._currentDelayedHover || this._currentDelayedHoverWasShown) {
+			consoleObservableLogger.debug('>>> Entering _cancelPendingDelayedHover()');
 			return;
 		}
 
 		this._currentDelayedHover.dispose();
 		this._currentDelayedHover = undefined;
 		this._currentDelayedHoverGroupId = undefined;
+		consoleObservableLogger.debug(`_cancelPendingDelayedHover(): this._currentDelayedHoverGroupId → ${this._currentDelayedHoverGroupId}`);
 	}
 
 	/**
@@ -477,6 +522,8 @@ export class HoverService extends Disposable implements IHoverService {
 	 */
 	private _hideAllHovers(): void {
 		for (let i = this._hoverStack.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug('>>> Entering _hideAllHovers()');
+			consoleObservableLogger.debug('<<< Exiting _hideAllHovers()');
 			this._hoverStack[i].hover.dispose();
 		}
 		this._hoverStack.length = 0;
@@ -485,6 +532,8 @@ export class HoverService extends Disposable implements IHoverService {
 	hideHover(force?: boolean): void {
 		// If not forcing and the topmost hover is locked, don't hide
 		if (!force && this._currentHover?.isLocked) {
+			consoleObservableLogger.debug(`>>> Entering hideHover(force=${force})`);
+			consoleObservableLogger.debug(`<<< Exiting hideHover(force=${force})`);
 			return;
 		}
 
@@ -502,6 +551,7 @@ export class HoverService extends Disposable implements IHoverService {
 	}
 
 	private doHideHover(): void {
+		consoleObservableLogger.debug('>>> Entering doHideHover()');
 		// Pop and dispose the topmost hover
 		const length = this._hoverStack.length;
 		this._hoverStack[length - 1]?.hover.dispose();
@@ -511,17 +561,22 @@ export class HoverService extends Disposable implements IHoverService {
 		// (Note: the parent may have been explicitly locked via sticky, so we only unlock
 		// if there are remaining hovers and they're not sticky)
 		// For simplicity, we don't auto-unlock here - the parent remains in its current lock state
+		consoleObservableLogger.debug('<<< Exiting doHideHover()');
 	}
 
 	private _intersectionChange(entries: IntersectionObserverEntry[], hover: IDisposable): void {
 		const entry = entries[entries.length - 1];
 		if (!entry.isIntersecting) {
+			consoleObservableLogger.debug(`>>> Entering _intersectionChange(entries=${entries},hover=${hover})`);
 			hover.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _intersectionChange(entries=${entries},hover=${hover})`);
 		}
 	}
 
 	showAndFocusLastHover(): void {
 		if (!this._lastHoverOptions) {
+			consoleObservableLogger.debug('>>> Entering showAndFocusLastHover()');
+			consoleObservableLogger.debug('<<< Exiting showAndFocusLastHover()');
 			return;
 		}
 		this.showInstantHover(this._lastHoverOptions, true, true);
@@ -531,18 +586,23 @@ export class HoverService extends Disposable implements IHoverService {
 		// TODO: if hover is visible, focus it to avoid flickering
 
 		let activeElement = getActiveElement() as HTMLElement | null;
+		consoleObservableLogger.debug(`_showAndFocusHoverForActiveElement(): activeElement → ${activeElement}`);
+		consoleObservableLogger.debug('>>> Entering _showAndFocusHoverForActiveElement()');
 		while (activeElement) {
 			const hover = this._delayedHovers.get(activeElement) ?? this._managedHovers.get(activeElement);
 			if (hover) {
+				consoleObservableLogger.debug(`_showAndFocusHoverForActiveElement(): hover → ${hover}`);
 				hover.show(true);
 				return;
 			}
 
 			activeElement = activeElement.parentElement;
 		}
+		consoleObservableLogger.debug('<<< Exiting _showAndFocusHoverForActiveElement()');
 	}
 
 	private _keyDown(e: KeyboardEvent, hover: HoverWidget, hideOnKeyDown: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _keyDown(e=${e},hover=${hover},hideOnKeyDown=${hideOnKeyDown})`);
 		if (e.key === 'Alt') {
 			// Lock all hovers in the stack when Alt is pressed
 			for (const entry of this._hoverStack) {
@@ -551,19 +611,24 @@ export class HoverService extends Disposable implements IHoverService {
 			return;
 		}
 		const event = new StandardKeyboardEvent(e);
+		consoleObservableLogger.debug(`_keyDown(e=${e},hover=${hover},hideOnKeyDown=${hideOnKeyDown}): event → ${event}`);
 		const keybinding = this._keybindingService.resolveKeyboardEvent(event);
+		consoleObservableLogger.debug(`_keyDown(e=${e},hover=${hover},hideOnKeyDown=${hideOnKeyDown}): keybinding → ${keybinding}`);
 		if (keybinding.getSingleModifierDispatchChords().some(value => !!value) || this._keybindingService.softDispatch(event, event.target).kind !== ResultKind.NoMatchingKb) {
 			return;
 		}
 		if (hideOnKeyDown && (!this._currentHoverOptions?.trapFocus || e.key !== 'Tab')) {
 			// Find the entry for this hover to get its lastFocusedElementBeforeOpen
 			const stackEntry = this._hoverStack.find(entry => entry.hover === hover);
+			consoleObservableLogger.debug(`_keyDown(e=${e},hover=${hover},hideOnKeyDown=${hideOnKeyDown}): stackEntry → ${stackEntry}`);
 			this._hideHoverAndDescendants(hover);
 			stackEntry?.lastFocusedElementBeforeOpen?.focus();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _keyDown(e=${e},hover=${hover},hideOnKeyDown=${hideOnKeyDown})`);
 	}
 
 	private _keyUp(e: KeyboardEvent, hover: HoverWidget) {
+		consoleObservableLogger.debug(`>>> Entering _keyUp(e=${e},hover=${hover})`);
 		if (e.key === 'Alt') {
 			// Unlock all hovers in the stack when Alt is released
 			for (const entry of this._hoverStack) {
@@ -574,10 +639,12 @@ export class HoverService extends Disposable implements IHoverService {
 			}
 			// Hide all hovers if the mouse is not over any of them
 			const anyMouseIn = this._hoverStack.some(entry => entry.hover.isMouseIn);
+			consoleObservableLogger.debug(`_keyUp(e=${e},hover=${hover}): anyMouseIn → ${anyMouseIn}`);
 			if (!anyMouseIn) {
 				const topEntry = this._hoverStack[this._hoverStack.length - 1];
 				this._hideAllHovers();
 				topEntry?.lastFocusedElementBeforeOpen?.focus();
+				consoleObservableLogger.debug(`<<< Exiting _keyUp(e=${e},hover=${hover})`);
 			}
 		}
 	}
@@ -586,6 +653,8 @@ export class HoverService extends Disposable implements IHoverService {
 	//       and thrown away on start up
 	setupManagedHover(hoverDelegate: IHoverDelegate, targetElement: HTMLElement, content: IManagedHoverContentOrFactory, options?: IManagedHoverOptions | undefined): IManagedHover {
 		if (hoverDelegate.showNativeHover) {
+			consoleObservableLogger.debug(`>>> Entering setupManagedHover(hoverDelegate=${hoverDelegate},targetElement=${targetElement},content=${content},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting setupManagedHover(hoverDelegate=${hoverDelegate},targetElement=${targetElement},content=${content},options=${options})`);
 			return setupNativeHover(targetElement, content);
 		}
 
@@ -595,6 +664,7 @@ export class HoverService extends Disposable implements IHoverService {
 			console.warn('HTML element already has a title attribute, which will conflict with the custom hover. Please remove the title attribute.');
 			// console.trace('Stack trace:', targetElement.title);
 			targetElement.title = '';
+			consoleObservableLogger.debug(`setupManagedHover(hoverDelegate=${hoverDelegate},targetElement=${targetElement},content=${content},options=${options}): targetElement.title → ${targetElement.title}`);
 		}
 
 		let hoverPreparation: IDisposable | undefined;
@@ -623,10 +693,13 @@ export class HoverService extends Disposable implements IHoverService {
 					await hoverWidget.update(typeof content === 'function' ? content() : content, focus, { ...options, trapFocus });
 				}
 			}, delay);
+			consoleObservableLogger.debug(`<<< Exiting triggerShowHover(delay=${delay},focus=${focus},target=${target},trapFocus=${trapFocus})`);
 		};
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`setupManagedHover(hoverDelegate=${hoverDelegate},targetElement=${targetElement},content=${content},options=${options}): store → ${store}`);
 		let isMouseDown = false;
+		consoleObservableLogger.debug(`setupManagedHover(hoverDelegate=${hoverDelegate},targetElement=${targetElement},content=${content},options=${options}): isMouseDown → ${isMouseDown}`);
 		store.add(addDisposableListener(targetElement, EventType.MOUSE_DOWN, () => {
 			isMouseDown = true;
 			hideHover(true, true);
@@ -657,12 +730,17 @@ export class HoverService extends Disposable implements IHoverService {
 			if (hoverDelegate.placement === undefined || hoverDelegate.placement === 'mouse') {
 				// track the mouse position
 				const onMouseMove = (e: MouseEvent) => {
+					consoleObservableLogger.debug(`>>> Entering onMouseMove(e=${e})`);
 					target.x = e.x + 10;
 					if (!eventIsRelatedToTarget(e, targetElement)) {
+						consoleObservableLogger.debug(`onMouseMove(e=${e}): target.x → ${target.x}`);
 						hideHover(true, true);
+						consoleObservableLogger.debug(`<<< Exiting onMouseMove(e=${e})`);
 					}
 				};
 				mouseOverStore.add(addDisposableListener(targetElement, EventType.MOUSE_MOVE, onMouseMove, true));
+				consoleObservableLogger.debug(`setupManagedHover(hoverDelegate=${hoverDelegate},targetElement=${targetElement},content=${content},options=${options}): target.x → ${target.x}`);
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 
 			hoverPreparation = mouseOverStore;
@@ -724,6 +802,7 @@ export class HoverService extends Disposable implements IHoverService {
 				this._managedHovers.delete(targetElement);
 				store.dispose();
 				hideHover(true, true);
+				consoleObservableLogger.debug('>>> Entering dispose()');
 			}
 		};
 		this._managedHovers.set(targetElement, hover);
@@ -732,14 +811,19 @@ export class HoverService extends Disposable implements IHoverService {
 
 	showManagedHover(target: HTMLElement): void {
 		const hover = this._managedHovers.get(target);
+		consoleObservableLogger.debug(`showManagedHover(target=${target}): hover → ${hover}`);
 		if (hover) {
+			consoleObservableLogger.debug(`>>> Entering showManagedHover(target=${target})`);
 			hover.show(true);
+			consoleObservableLogger.debug(`<<< Exiting showManagedHover(target=${target})`);
 		}
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._managedHovers.forEach(hover => hover.dispose());
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -752,6 +836,8 @@ function getHoverOptionsIdentity(options: IHoverOptions | undefined): IHoverOpti
 
 function getHoverIdFromContent(content: string | HTMLElement | IMarkdownString): string | undefined {
 	if (isHTMLElement(content)) {
+		consoleObservableLogger.debug(`>>> Entering getHoverIdFromContent(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting getHoverIdFromContent(content=${content})`);
 		return undefined;
 	}
 	if (typeof content === 'string') {
@@ -763,10 +849,12 @@ function getHoverIdFromContent(content: string | HTMLElement | IMarkdownString):
 function getStringContent(contentOrFactory: IManagedHoverContentOrFactory): string | undefined {
 	const content = typeof contentOrFactory === 'function' ? contentOrFactory() : contentOrFactory;
 	if (isString(content)) {
+		consoleObservableLogger.debug(`>>> Entering getStringContent(contentOrFactory=${contentOrFactory})`);
 		// Icons don't render in the native hover so we strip them out
 		return stripIcons(content);
 	}
 	if (isManagedHoverTooltipMarkdownString(content)) {
+	consoleObservableLogger.debug(`getStringContent(contentOrFactory=${contentOrFactory}): content → ${content}`);
 		return content.markdownNotSupportedFallback;
 	}
 	return undefined;
@@ -774,10 +862,12 @@ function getStringContent(contentOrFactory: IManagedHoverContentOrFactory): stri
 
 function setupNativeHover(targetElement: HTMLElement, content: IManagedHoverContentOrFactory): IManagedHover {
 	function updateTitle(title: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateTitle(title=${title})`);
 		if (title) {
 			targetElement.setAttribute('title', title);
 		} else {
 			targetElement.removeAttribute('title');
+			consoleObservableLogger.debug(`<<< Exiting updateTitle(title=${title})`);
 		}
 	}
 
@@ -796,6 +886,8 @@ class HoverContextViewDelegate implements IDelegate {
 	public readonly layer: number;
 
 	get anchorPosition() {
+		consoleObservableLogger.debug('>>> Entering anchorPosition()');
+		consoleObservableLogger.debug('<<< Exiting anchorPosition()');
 		return this._hover.anchor;
 	}
 
@@ -804,19 +896,25 @@ class HoverContextViewDelegate implements IDelegate {
 		private readonly _focus: boolean = false,
 		stackDepth: number = 1
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_hover=${_hover},_focus=${_focus},stackDepth=${stackDepth})`);
 		// Base layer is 1, nested hovers get higher layers
 		this.layer = stackDepth;
+		consoleObservableLogger.debug(`constructor(_hover=${_hover},_focus=${_focus},stackDepth=${stackDepth}): this.layer → ${this.layer}`);
 	}
 
 	render(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		this._hover.render(container);
 		if (this._focus) {
 			this._hover.focus();
 		}
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 		return this._hover;
 	}
 
 	getAnchor() {
+		consoleObservableLogger.debug('>>> Entering getAnchor()');
+		consoleObservableLogger.debug('<<< Exiting getAnchor()');
 		return {
 			x: this._hover.x,
 			y: this._hover.y
@@ -824,23 +922,31 @@ class HoverContextViewDelegate implements IDelegate {
 	}
 
 	layout() {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		this._hover.layout();
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 }
 
 function eventIsRelatedToTarget(event: UIEvent, target: HTMLElement): boolean {
+	consoleObservableLogger.debug(`>>> Entering eventIsRelatedToTarget(event=${event},target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting eventIsRelatedToTarget(event=${event},target=${target})`);
 	return isHTMLElement(event.target) && getHoverTargetElement(event.target, target) === target;
 }
 
 function getHoverTargetElement(element: HTMLElement, stopElement?: HTMLElement): HTMLElement {
 	stopElement = stopElement ?? getWindow(element).document.body;
 	while (!element.hasAttribute('custom-hover') && element !== stopElement) {
+		consoleObservableLogger.debug(`>>> Entering getHoverTargetElement(element=${element},stopElement=${stopElement})`);
 		element = element.parentElement!;
 	}
+	consoleObservableLogger.debug(`getHoverTargetElement(element=${element},stopElement=${stopElement}): stopElement → ${stopElement}`);
 	return element;
 }
 
 function resolveMouseStyleHoverTarget(target: HTMLElement, e: MouseEvent): IHoverTarget {
+	consoleObservableLogger.debug(`>>> Entering resolveMouseStyleHoverTarget(target=${target},e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveMouseStyleHoverTarget(target=${target},e=${e})`);
 	return {
 		targetElements: [target],
 		x: e.x + 10
@@ -853,6 +959,8 @@ registerThemingParticipant((theme, collector) => {
 	const hoverBorder = theme.getColor(editorHoverBorder);
 	if (hoverBorder) {
 		collector.addRule(`.monaco-hover.workbench-hover .hover-row:not(:first-child):not(:empty) { border-top: 1px solid ${hoverBorder.transparent(0.5)}; }`);
+		consoleObservableLogger.debug('>>> Entering not()');
+		consoleObservableLogger.debug('<<< Exiting not()');
 		collector.addRule(`.monaco-hover.workbench-hover hr { border-top: 1px solid ${hoverBorder.transparent(0.5)}; }`);
 	}
 });

@@ -7,6 +7,7 @@ import * as cookie from 'cookie';
 import * as fs from 'fs';
 import type * as http from 'http';
 import * as path from '../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { generateUuid } from '../../base/common/uuid.js';
 import { connectionTokenCookieName, connectionTokenQueryName } from '../../base/common/network.js';
 import { ServerParsedArgs } from './serverEnvironmentService.js';
@@ -32,6 +33,7 @@ export class MandatoryServerConnectionToken {
 	public readonly type = ServerConnectionTokenType.Mandatory;
 
 	constructor(public readonly value: string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 	}
 
 	public validate(connectionToken: unknown): boolean {
@@ -68,6 +70,7 @@ export async function parseServerConnectionToken(args: ServerParsedArgs, default
 		try {
 			rawConnectionToken = fs.readFileSync(connectionTokenFile).toString().replace(/\r?\n$/, '');
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in parseServerConnectionToken(args=${args},defaultValue=${defaultValue}): ${(e as Error).message}`, e);
 			return new ServerConnectionTokenParseError(`Unable to read the connection token file at '${connectionTokenFile}'.`);
 		}
 
@@ -91,20 +94,27 @@ export async function parseServerConnectionToken(args: ServerParsedArgs, default
 
 export async function determineServerConnectionToken(args: ServerParsedArgs): Promise<ServerConnectionToken | ServerConnectionTokenParseError> {
 	const readOrGenerateConnectionToken = async () => {
+		consoleObservableLogger.debug(`>>> Entering determineServerConnectionToken(args=${args})`);
 		if (!args['user-data-dir']) {
 			// No place to store it!
+			consoleObservableLogger.debug('>>> Entering readOrGenerateConnectionToken()');
+			consoleObservableLogger.error('Exception in readOrGenerateConnectionToken():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting readOrGenerateConnectionToken()');
 			return generateUuid();
 		}
 		const storageLocation = path.join(args['user-data-dir'], 'token');
+		consoleObservableLogger.debug(`readOrGenerateConnectionToken(): storageLocation → ${storageLocation}`);
 
 		// First try to find a connection token
 		try {
 			const fileContents = await fs.promises.readFile(storageLocation);
+			consoleObservableLogger.debug(`readOrGenerateConnectionToken(): fileContents → ${fileContents}`);
 			const connectionToken = fileContents.toString().replace(/\r?\n$/, '');
 			if (connectionTokenRegex.test(connectionToken)) {
 				return connectionToken;
 			}
 		} catch (err) { }
+		consoleObservableLogger.error(`Exception in determineServerConnectionToken(args=${args}): ${(err as Error).message}`, err);
 
 		// No connection token found, generate one
 		const connectionToken = generateUuid();
@@ -114,6 +124,7 @@ export async function determineServerConnectionToken(args: ServerParsedArgs): Pr
 			await Promises.writeFile(storageLocation, connectionToken, { mode: 0o600 });
 		} catch (err) { }
 
+		consoleObservableLogger.debug(`<<< Exiting determineServerConnectionToken(args=${args})`);
 		return connectionToken;
 	};
 	return parseServerConnectionToken(args, readOrGenerateConnectionToken);

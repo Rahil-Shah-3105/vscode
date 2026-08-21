@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,17 +99,23 @@ export class TokenizationFontDecorationProvider extends Disposable implements De
 	}
 
 	public handleDidChangeContent(change: IModelContentChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleDidChangeContent(change=${change})`);
 		const edits = offsetEditFromContentChanges(change.changes);
 		const deletedAnnotations = this._fontAnnotatedString.applyEdit(edits);
+		consoleObservableLogger.debug(`handleDidChangeContent(change=${change}): edits → ${edits}`);
+		consoleObservableLogger.debug(`handleDidChangeContent(change=${change}): deletedAnnotations → ${deletedAnnotations}`);
 		if (deletedAnnotations.length === 0) {
 			return;
 		}
 		/* We should fire line and font change events if decorations have been added or removed
 		 * No decorations are added on edit, but they can be removed */
 		const affectedLineHeights = new Set<LineHeightChangingDecoration>();
+		consoleObservableLogger.debug(`handleDidChangeContent(change=${change}): affectedLineHeights → ${affectedLineHeights}`);
 		const affectedLineFonts = new Set<LineFontChangingDecoration>();
+		consoleObservableLogger.debug(`handleDidChangeContent(change=${change}): affectedLineFonts → ${affectedLineFonts}`);
 		for (const deletedAnnotation of deletedAnnotations) {
 			const startPosition = this.textModel.getPositionAt(deletedAnnotation.range.start);
+			consoleObservableLogger.debug(`handleDidChangeContent(change=${change}): startPosition → ${startPosition}`);
 			const lineNumber = startPosition.lineNumber;
 			const decorationId = deletedAnnotation.annotation.decorationId;
 			affectedLineHeights.add(new LineHeightChangingDecoration(0, decorationId, lineNumber, null));
@@ -116,21 +123,29 @@ export class TokenizationFontDecorationProvider extends Disposable implements De
 		}
 		this._onDidChangeLineHeight.fire(affectedLineHeights);
 		this._onDidChangeFont.fire(affectedLineFonts);
+		consoleObservableLogger.debug(`<<< Exiting handleDidChangeContent(change=${change})`);
 	}
 
 	public getDecorationsInRange(range: Range, ownerId?: number, filterOutValidation?: boolean, filterFontDecorations?: boolean, onlyMinimapDecorations?: boolean): IModelDecoration[] {
 		const startOffsetOfRange = this.textModel.getOffsetAt(range.getStartPosition());
+		consoleObservableLogger.debug(`getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations}): startOffsetOfRange → ${startOffsetOfRange}`);
 		const endOffsetOfRange = this.textModel.getOffsetAt(range.getEndPosition());
+		consoleObservableLogger.debug(`getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations}): endOffsetOfRange → ${endOffsetOfRange}`);
 		const annotations = this._fontAnnotatedString.getAnnotationsIntersecting(new OffsetRange(startOffsetOfRange, endOffsetOfRange));
+		consoleObservableLogger.debug(`getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations}): annotations → ${annotations}`);
 
 		const decorations: IModelDecoration[] = [];
 		for (const annotation of annotations) {
+			consoleObservableLogger.debug(`>>> Entering getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations})`);
 			const anno = annotation.annotation;
 			const affectsFont = !!(anno.fontToken.fontFamily || anno.fontToken.fontSizeMultiplier);
 			if (!(affectsFont && filterFontDecorations)) {
 				const annotationStartPosition = this.textModel.getPositionAt(annotation.range.start);
+				consoleObservableLogger.debug(`getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations}): annotationStartPosition → ${annotationStartPosition}`);
 				const annotationEndPosition = this.textModel.getPositionAt(annotation.range.endExclusive);
+				consoleObservableLogger.debug(`getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations}): annotationEndPosition → ${annotationEndPosition}`);
 				const range = Range.fromPositions(annotationStartPosition, annotationEndPosition);
+				consoleObservableLogger.debug(`getDecorationsInRange(range=${range},ownerId=${ownerId},filterOutValidation=${filterOutValidation},filterFontDecorations=${filterFontDecorations},onlyMinimapDecorations=${onlyMinimapDecorations}): range → ${range}`);
 				const anno = annotation.annotation;
 				const className = classNameForFontTokenDecorations(anno.fontToken.fontFamily ?? '', anno.fontToken.fontSizeMultiplier ?? 0);
 				const id = anno.decorationId;
@@ -151,6 +166,8 @@ export class TokenizationFontDecorationProvider extends Disposable implements De
 	}
 
 	public getAllDecorations(ownerId?: number, filterOutValidation?: boolean): IModelDecoration[] {
+		consoleObservableLogger.debug(`>>> Entering getAllDecorations(ownerId=${ownerId},filterOutValidation=${filterOutValidation})`);
+		consoleObservableLogger.debug(`<<< Exiting getAllDecorations(ownerId=${ownerId},filterOutValidation=${filterOutValidation})`);
 		return this.getDecorationsInRange(
 			new Range(1, 1, this.textModel.getLineCount(), this.textModel.getLineMaxColumn(this.textModel.getLineCount())),
 			ownerId,

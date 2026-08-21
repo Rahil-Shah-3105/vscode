@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export class NewSessionViewTourTrigger extends Disposable {
 		}
 
 		const contextChanged = observableSignalFromEvent(this, this._contextKeyService.onDidChangeContext);
+		consoleObservableLogger.debug(`constructor(_tourId=${_tourId},_onboardingScenarioService=${_onboardingScenarioService},_sessionsService=${_sessionsService},_storageService=${_storageService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_chatEntitlementService=${_chatEntitlementService}): contextChanged → ${contextChanged}`);
 		this._register(autorun(reader => {
 			contextChanged.read(reader);
 			this._sessionsService.initialRestoreComplete.read(reader);
@@ -43,8 +45,11 @@ export class NewSessionViewTourTrigger extends Disposable {
 				return;
 			}
 			const activeSession = this._sessionsService.activeSession.read(reader);
+			consoleObservableLogger.debug(`constructor(_tourId=${_tourId},_onboardingScenarioService=${_onboardingScenarioService},_sessionsService=${_sessionsService},_storageService=${_storageService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_chatEntitlementService=${_chatEntitlementService}): activeSession → ${activeSession}`);
 			const newSessionViewOpen = !activeSession || !activeSession.isCreated.read(reader);
+			consoleObservableLogger.debug(`constructor(_tourId=${_tourId},_onboardingScenarioService=${_onboardingScenarioService},_sessionsService=${_sessionsService},_storageService=${_storageService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_chatEntitlementService=${_chatEntitlementService}): newSessionViewOpen → ${newSessionViewOpen}`);
 			const loggedIn = this._chatEntitlementService.entitlementObs.read(reader) !== ChatEntitlement.Unknown;
+			consoleObservableLogger.debug(`constructor(_tourId=${_tourId},_onboardingScenarioService=${_onboardingScenarioService},_sessionsService=${_sessionsService},_storageService=${_storageService},_configurationService=${_configurationService},_contextKeyService=${_contextKeyService},_chatEntitlementService=${_chatEntitlementService}): loggedIn → ${loggedIn}`);
 			if (!newSessionViewOpen || !loggedIn) {
 				return;
 			}
@@ -56,19 +61,28 @@ export class NewSessionViewTourTrigger extends Disposable {
 
 	private _isEligibleUser(): boolean {
 		if (isOnboardingDeveloperModeEnabled(this._configurationService, this._tourId)) {
+			consoleObservableLogger.debug('>>> Entering _isEligibleUser()');
+			consoleObservableLogger.debug('<<< Exiting _isEligibleUser()');
 			return true;
 		}
 		const requestsSent = this._storageService.getNumber(TOTAL_SESSIONS_KEY, StorageScope.APPLICATION, 0);
+		consoleObservableLogger.debug(`_isEligibleUser(): requestsSent → ${requestsSent}`);
 		return requestsSent <= MAX_REQUESTS_FOR_TOUR;
 	}
 
 	private _isTriggeredOrShown(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isTriggeredOrShown()');
+		consoleObservableLogger.debug('<<< Exiting _isTriggeredOrShown()');
 		return this._trigger.get() || this._onboardingScenarioService.hasBeenShown(this._tourId);
 	}
 
 	private _isReady(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isReady()');
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_isReady(): activeSession → ${activeSession}`);
 		const newSessionViewOpen = !activeSession || !activeSession.isCreated.get();
+		consoleObservableLogger.debug(`_isReady(): newSessionViewOpen → ${newSessionViewOpen}`);
+		consoleObservableLogger.debug('<<< Exiting _isReady()');
 		return this._sessionsService.initialRestoreComplete.get()
 			&& newSessionViewOpen
 			&& this._chatEntitlementService.entitlement !== ChatEntitlement.Unknown

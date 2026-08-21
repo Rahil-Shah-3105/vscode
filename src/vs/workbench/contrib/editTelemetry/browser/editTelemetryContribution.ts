@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,9 +29,12 @@ export class EditTelemetryContribution extends Disposable {
 		super();
 
 		const workspace = derived(reader => reader.store.add(instantiationService.createInstance(VSCodeWorkspace)));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): workspace → ${workspace}`);
 		const annotatedDocuments = derived(reader => reader.store.add(instantiationService.createInstance(AnnotatedDocuments, workspace.read(reader))));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): annotatedDocuments → ${annotatedDocuments}`);
 
 		const editSourceTrackingEnabled = observableConfigValue(EDIT_TELEMETRY_SETTING_ID, true, configurationService);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): editSourceTrackingEnabled → ${editSourceTrackingEnabled}`);
 		this._register(autorun(r => {
 			const enabled = editSourceTrackingEnabled.read(r);
 			if (!enabled || !telemetryLevelEnabled(telemetryService, TelemetryLevel.USAGE)) {
@@ -40,8 +44,10 @@ export class EditTelemetryContribution extends Disposable {
 		}));
 
 		const aiStatsEnabled = observableConfigValue(AI_STATS_SETTING_ID, true, configurationService);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): aiStatsEnabled → ${aiStatsEnabled}`);
 		this._register(autorun(r => {
 			const enabled = aiStatsEnabled.read(r);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): enabled → ${enabled}`);
 			const aiDisabled = chatEntitlementService.sentimentObs.read(r).hidden;
 			if (!enabled || aiDisabled) {
 				return;
@@ -59,6 +65,7 @@ export class EditTelemetryContribution extends Disposable {
 		this._register(CommandsRegistry.registerCommand('_aiEdits.clearAllAiContributions', () => { }));
 
 		const addAICoAuthor = observableConfigValue('git.addAICoAuthor', 'off', configurationService);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): addAICoAuthor → ${addAICoAuthor}`);
 		this._register(autorun(r => {
 			if (addAICoAuthor.read(r) === 'off') {
 				return;
@@ -68,6 +75,7 @@ export class EditTelemetryContribution extends Disposable {
 				return;
 			}
 			r.store.add(instantiationService.createInstance(AiContributionFeature, annotatedDocuments.read(r)));
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService},telemetryService=${telemetryService},chatEntitlementService=${chatEntitlementService}): aiDisabled → ${aiDisabled}`);
 		}));
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,10 +30,14 @@ class WorkbenchOpenerContribution extends Disposable implements IOpener {
 	async open(link: URI | string, options?: OpenInternalOptions | OpenExternalOptions): Promise<boolean> {
 		try {
 			if ((options as OpenExternalOptions)?.openExternal) {
+				consoleObservableLogger.debug(`>>> Entering open(link=${link},options=${options})`);
+				consoleObservableLogger.error(`Exception in open(link=${link},options=${options}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting open(link=${link},options=${options})`);
 				return false;
 			}
 
 			const uri = typeof link === 'string' ? URI.parse(link) : link;
+			consoleObservableLogger.debug(`open(link=${link},options=${options}): uri → ${uri}`);
 			if (this.workspaceContextService.isInsideWorkspace(uri)) {
 				if ((await this.fileService.stat(uri)).isDirectory) {
 					await this.commandService.executeCommand(REVEAL_IN_EXPLORER_COMMAND_ID, uri);

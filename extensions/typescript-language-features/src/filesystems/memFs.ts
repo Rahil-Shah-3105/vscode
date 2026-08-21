@@ -5,6 +5,7 @@
 
 import { basename, dirname } from 'path';
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { Logger } from '../logging/logger';
 
 export class MemFs implements vscode.FileSystemProvider {
@@ -24,6 +25,8 @@ export class MemFs implements vscode.FileSystemProvider {
 		this.logger.trace(`MemFs.stat ${this.id}. uri: ${uri}`);
 		const entry = this.getEntry(uri);
 		if (!entry) {
+			logger.debug(`>>> Entering stat(uri=${uri})`);
+		logger.debug(`<<< Exiting stat(uri=${uri})`);
 			throw vscode.FileSystemError.FileNotFound();
 		}
 
@@ -35,6 +38,8 @@ export class MemFs implements vscode.FileSystemProvider {
 
 		const entry = this.getEntry(uri);
 		if (!entry) {
+			logger.debug(`>>> Entering readDirectory(uri=${uri})`);
+			logger.debug(`<<< Exiting readDirectory(uri=${uri})`);
 			throw vscode.FileSystemError.FileNotFound();
 		}
 		if (!(entry instanceof FsDirectoryEntry)) {
@@ -49,6 +54,8 @@ export class MemFs implements vscode.FileSystemProvider {
 
 		const entry = this.getEntry(uri);
 		if (!entry) {
+			logger.debug(`>>> Entering readFile(uri=${uri})`);
+			logger.debug(`<<< Exiting readFile(uri=${uri})`);
 			throw vscode.FileSystemError.FileNotFound();
 		}
 
@@ -70,10 +77,12 @@ export class MemFs implements vscode.FileSystemProvider {
 		const time = Date.now() / 1000;
 		const entry = dirContents.get(basename(uri.path));
 		if (!entry) {
+			logger.debug(`>>> Entering writeFile(uri=${uri},content=${content})`);
 			if (create) {
 				dirContents.set(fileName, new FsFileEntry(content, time, time));
 				this._emitter.fire([{ type: vscode.FileChangeType.Created, uri }]);
 			} else {
+			logger.debug(`<<< Exiting writeFile(uri=${uri},content=${content})`);
 				throw vscode.FileSystemError.FileNotFound();
 			}
 		} else {
@@ -92,23 +101,30 @@ export class MemFs implements vscode.FileSystemProvider {
 	}
 
 	rename(_oldUri: vscode.Uri, _newUri: vscode.Uri, _options: { overwrite: boolean }): void {
+		logger.debug(`>>> Entering rename(_oldUri=${_oldUri},_newUri=${_newUri},_options=${_options})`);
+		logger.debug(`<<< Exiting rename(_oldUri=${_oldUri},_newUri=${_newUri},_options=${_options})`);
 		throw new Error('not implemented');
 	}
 
 	delete(uri: vscode.Uri): void {
+		logger.debug(`>>> Entering delete(uri=${uri})`);
 		try {
 			const dir = this.getParent(uri);
+			logger.debug(`delete(uri=${uri}): dir → ${dir}`);
 			dir.contents.delete(basename(uri.path));
 			this._emitter.fire([{ type: vscode.FileChangeType.Deleted, uri }]);
 		} catch (e) { }
+		logger.error(`Exception in delete(uri=${uri}): ${(e as Error).message}`, e);
 	}
 
 	createDirectory(uri: vscode.Uri): void {
+		logger.debug(`>>> Entering createDirectory(uri=${uri})`);
 		this.logger.trace(`MemFs.createDirectory ${this.id}. uri: ${uri}`);
 
 		const dir = this.getParent(uri);
 		const now = Date.now() / 1000;
 		dir.contents.set(basename(uri.path), new FsDirectoryEntry(new Map(), now, now));
+		logger.debug(`<<< Exiting createDirectory(uri=${uri})`);
 	}
 
 	private getEntry(uri: vscode.Uri): FsEntry | undefined {
@@ -116,6 +132,7 @@ export class MemFs implements vscode.FileSystemProvider {
 		// TODO: support configuring case sensitivity
 		let node: FsEntry = this.root;
 		for (const component of uri.path.split('/')) {
+			logger.debug(`>>> Entering getEntry(uri=${uri})`);
 			if (!component) {
 				// Skip empty components (root, stuff between double slashes,
 				// trailing slashes)
@@ -128,11 +145,13 @@ export class MemFs implements vscode.FileSystemProvider {
 			}
 
 			const next = node.contents.get(component);
+			logger.debug(`getEntry(uri=${uri}): next → ${next}`);
 			if (!next) {
 				// not found!
 				return;
 			}
 
+			logger.debug(`<<< Exiting getEntry(uri=${uri})`);
 			node = next;
 		}
 		return node;
@@ -140,7 +159,10 @@ export class MemFs implements vscode.FileSystemProvider {
 
 	private getParent(uri: vscode.Uri): FsDirectoryEntry {
 		const dir = this.getEntry(uri.with({ path: dirname(uri.path) }));
+		logger.debug(`getParent(uri=${uri}): dir → ${dir}`);
 		if (!dir) {
+			logger.debug(`>>> Entering getParent(uri=${uri})`);
+			logger.debug(`<<< Exiting getParent(uri=${uri})`);
 			throw vscode.FileSystemError.FileNotFound();
 		}
 		if (!(dir instanceof FsDirectoryEntry)) {
@@ -158,11 +180,15 @@ export class MemFs implements vscode.FileSystemProvider {
 
 	watch(resource: vscode.Uri): vscode.Disposable {
 		if (!this.watchers.has(resource.path)) {
+			logger.debug(`>>> Entering watch(resource=${resource})`);
+			logger.debug(`<<< Exiting watch(resource=${resource})`);
 			this.watchers.set(resource.path, new Set());
 		}
 		const sy = Symbol(resource.path);
+		logger.debug(`watch(resource=${resource}): sy → ${sy}`);
 		return new vscode.Disposable(() => {
 			const watcher = this.watchers.get(resource.path);
+			logger.debug(`watch(resource=${resource}): watcher → ${watcher}`);
 			if (watcher) {
 				watcher.delete(sy);
 				if (!watcher.size) {

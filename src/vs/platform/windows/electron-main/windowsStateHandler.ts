@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import electron from 'electron';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable } from '../../../base/common/lifecycle.js';
 import { isMacintosh } from '../../../base/common/platform.js';
 import { extUriBiasedIgnorePathCase } from '../../../base/common/resources.js';
@@ -81,8 +82,10 @@ export class WindowsStateHandler extends Disposable {
 		// prevent loss of window-state data when OS is restarted without properly
 		// shutting down the application (https://github.com/microsoft/vscode/issues/87171)
 		electron.app.on('browser-window-blur', () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (!this.shuttingDown) {
 				this.saveWindowsState();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		});
 
@@ -98,6 +101,7 @@ export class WindowsStateHandler extends Disposable {
 			}
 		}));
 
+		consoleObservableLogger.debug(`registerListeners(): this.lastClosedState → ${this.lastClosedState}`);
 		// try to save state before destroy because close will not fire
 		this._register(this.windowsMainService.onDidDestroyWindow(window => this.onBeforeCloseWindow(window)));
 	}
@@ -140,9 +144,11 @@ export class WindowsStateHandler extends Disposable {
 	// 	- closeAll(2): onBeforeCloseWindow(2, false), onBeforeCloseWindow(2, false), onBeforeShutdown(0)
 	//
 	private onBeforeShutdown(): void {
+		consoleObservableLogger.debug('>>> Entering onBeforeShutdown()');
 		this.shuttingDown = true;
 
 		this.saveWindowsState();
+		consoleObservableLogger.debug(`onBeforeShutdown(): this.shuttingDown → ${this.shuttingDown}`);
 	}
 
 	private saveWindowsState(): void {
@@ -152,6 +158,7 @@ export class WindowsStateHandler extends Disposable {
 		// on macOS.
 		// https://github.com/electron/electron/issues/34367
 		const displaysWithFullScreenWindow = new Set<number | undefined>();
+		consoleObservableLogger.debug(`saveWindowsState(): displaysWithFullScreenWindow → ${displaysWithFullScreenWindow}`);
 
 		const currentWindowsState: IWindowsState = {
 			openedWindows: [],
@@ -161,8 +168,10 @@ export class WindowsStateHandler extends Disposable {
 
 		// 1.) Find a last active window (pick any other first window otherwise)
 		if (!currentWindowsState.lastActiveWindow) {
+			consoleObservableLogger.debug('>>> Entering saveWindowsState()');
 			let activeWindow = this.windowsMainService.getLastActiveWindow();
 			if (!activeWindow || activeWindow.isExtensionDevelopmentHost) {
+				consoleObservableLogger.debug(`saveWindowsState(): activeWindow → ${activeWindow}`);
 				activeWindow = this.windowsMainService.getWindows().find(window => !window.isExtensionDevelopmentHost);
 			}
 
@@ -172,11 +181,13 @@ export class WindowsStateHandler extends Disposable {
 				if (currentWindowsState.lastActiveWindow.uiState.mode === WindowMode.Fullscreen) {
 					displaysWithFullScreenWindow.add(currentWindowsState.lastActiveWindow.uiState.display); // always allow fullscreen for active window
 				}
+			consoleObservableLogger.debug('<<< Exiting saveWindowsState()');
 			}
 		}
 
 		// 2.) Find extension host window
 		const extensionHostWindow = this.windowsMainService.getWindows().find(window => window.isExtensionDevelopmentHost && !window.isExtensionTestHost);
+		consoleObservableLogger.debug(`saveWindowsState(): extensionHostWindow → ${extensionHostWindow}`);
 		if (extensionHostWindow) {
 			currentWindowsState.lastPluginDevelopmentHostWindow = this.toWindowState(extensionHostWindow);
 
@@ -199,6 +210,7 @@ export class WindowsStateHandler extends Disposable {
 		if (this.windowsMainService.getWindowCount() > 1) {
 			currentWindowsState.openedWindows = this.windowsMainService.getWindows().filter(window => !window.isExtensionDevelopmentHost).map(window => {
 				const windowState = this.toWindowState(window);
+				consoleObservableLogger.debug(`saveWindowsState(): windowState → ${windowState}`);
 
 				if (windowState.uiState.mode === WindowMode.Fullscreen) {
 					if (displaysWithFullScreenWindow.has(windowState.uiState.display)) {
@@ -226,6 +238,7 @@ export class WindowsStateHandler extends Disposable {
 	// See note on #onBeforeShutdown() for details how these events are flowing
 	private onBeforeCloseWindow(window: ICodeWindow): void {
 		if (this.lifecycleMainService.quitRequested) {
+			consoleObservableLogger.debug(`>>> Entering onBeforeCloseWindow(window=${window})`);
 			return; // during quit, many windows close in parallel so let it be handled in the before-quit handler
 		}
 
@@ -239,10 +252,13 @@ export class WindowsStateHandler extends Disposable {
 		else if (!window.isExtensionDevelopmentHost && window.openedWorkspace) {
 			this._state.openedWindows.forEach(openedWindow => {
 				const sameWorkspace = isWorkspaceIdentifier(window.openedWorkspace) && openedWindow.workspace?.id === window.openedWorkspace.id;
+				consoleObservableLogger.debug(`onBeforeCloseWindow(window=${window}): sameWorkspace → ${sameWorkspace}`);
 				const sameFolder = isSingleFolderWorkspaceIdentifier(window.openedWorkspace) && openedWindow.folderUri && extUriBiasedIgnorePathCase.isEqual(openedWindow.folderUri, window.openedWorkspace.uri);
+				consoleObservableLogger.debug(`onBeforeCloseWindow(window=${window}): sameFolder → ${sameFolder}`);
 
 				if (sameWorkspace || sameFolder) {
 					openedWindow.uiState = state.uiState;
+					consoleObservableLogger.debug(`onBeforeCloseWindow(window=${window}): openedWindow.uiState → ${openedWindow.uiState}`);
 				}
 			});
 		}
@@ -253,10 +269,13 @@ export class WindowsStateHandler extends Disposable {
 		// wants to open another window, in which case we use this state over the persisted one.
 		if (this.windowsMainService.getWindowCount() === 1) {
 			this.lastClosedState = state;
+			consoleObservableLogger.debug(`onBeforeCloseWindow(window=${window}): this.lastClosedState → ${this.lastClosedState}`);
 		}
 	}
 
 	private toWindowState(window: ICodeWindow): IWindowState {
+		consoleObservableLogger.debug(`>>> Entering toWindowState(window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting toWindowState(window=${window})`);
 		return {
 			windowId: window.id,
 			workspace: isWorkspaceIdentifier(window.openedWorkspace) ? window.openedWorkspace : undefined,
@@ -270,9 +289,11 @@ export class WindowsStateHandler extends Disposable {
 	getNewWindowState(configuration: INativeWindowConfiguration): INewWindowState {
 		const state = this.doGetNewWindowState(configuration);
 		const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
+		consoleObservableLogger.debug(`getNewWindowState(configuration=${configuration}): windowConfig → ${windowConfig}`);
 
 		// Fullscreen state gets special treatment
 		if (state.mode === WindowMode.Fullscreen) {
+		consoleObservableLogger.debug(`>>> Entering getNewWindowState(configuration=${configuration})`);
 
 			// Window state is not from a previous session: only allow fullscreen if we inherit it or user wants fullscreen
 			let allowFullscreen: boolean;
@@ -290,14 +311,17 @@ export class WindowsStateHandler extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getNewWindowState(configuration=${configuration})`);
 		return state;
 	}
 
 	private doGetNewWindowState(configuration: INativeWindowConfiguration): INewWindowState {
 		const lastActive = this.windowsMainService.getLastActiveWindow();
+		consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): lastActive → ${lastActive}`);
 
 		// Restore state unless we are running extension tests
 		if (!configuration.extensionTestsPath) {
+		consoleObservableLogger.debug(`>>> Entering doGetNewWindowState(configuration=${configuration})`);
 
 			// extension development host Window - load from stored settings if any
 			if (!!configuration.extensionDevelopmentPath && this.state.lastPluginDevelopmentHostWindow) {
@@ -308,6 +332,7 @@ export class WindowsStateHandler extends Disposable {
 			const workspace = configuration.workspace;
 			if (isWorkspaceIdentifier(workspace)) {
 				const stateForWorkspace = this.state.openedWindows.filter(openedWindow => openedWindow.workspace && openedWindow.workspace.id === workspace.id).map(openedWindow => openedWindow.uiState);
+				consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): stateForWorkspace → ${stateForWorkspace}`);
 				if (stateForWorkspace.length) {
 					return stateForWorkspace[0];
 				}
@@ -316,6 +341,7 @@ export class WindowsStateHandler extends Disposable {
 			// Known Folder - load from stored settings
 			if (isSingleFolderWorkspaceIdentifier(workspace)) {
 				const stateForFolder = this.state.openedWindows.filter(openedWindow => openedWindow.folderUri && extUriBiasedIgnorePathCase.isEqual(openedWindow.folderUri, workspace.uri)).map(openedWindow => openedWindow.uiState);
+				consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): stateForFolder → ${stateForFolder}`);
 				if (stateForFolder.length) {
 					return stateForFolder[0];
 				}
@@ -324,6 +350,7 @@ export class WindowsStateHandler extends Disposable {
 			// Empty windows with backups
 			else if (configuration.backupPath) {
 				const stateForEmptyWindow = this.state.openedWindows.filter(openedWindow => openedWindow.backupPath === configuration.backupPath).map(openedWindow => openedWindow.uiState);
+				consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): stateForEmptyWindow → ${stateForEmptyWindow}`);
 				if (stateForEmptyWindow.length) {
 					return stateForEmptyWindow[0];
 				}
@@ -343,6 +370,7 @@ export class WindowsStateHandler extends Disposable {
 		// We want the new window to open on the same display that the last active one is in
 		let displayToUse: electron.Display | undefined;
 		const displays = electron.screen.getAllDisplays();
+		consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): displays → ${displays}`);
 
 		// Single Display
 		if (displays.length === 1) {
@@ -355,6 +383,7 @@ export class WindowsStateHandler extends Disposable {
 			// on mac there is 1 menu per window so we need to use the monitor where the cursor currently is
 			if (isMacintosh) {
 				const cursorPoint = electron.screen.getCursorScreenPoint();
+				consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): cursorPoint → ${cursorPoint}`);
 				displayToUse = electron.screen.getDisplayNearestPoint(cursorPoint);
 			}
 
@@ -378,16 +407,19 @@ export class WindowsStateHandler extends Disposable {
 
 		// Check for newWindowDimensions setting and adjust accordingly
 		const windowConfig = this.configurationService.getValue<IWindowSettings | undefined>('window');
+		consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): windowConfig → ${windowConfig}`);
 		let ensureNoOverlap = true;
 		if (windowConfig?.newWindowDimensions) {
 			if (windowConfig.newWindowDimensions === 'maximized') {
 				state.mode = WindowMode.Maximized;
+				consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): state.mode → ${state.mode}`);
 				ensureNoOverlap = false;
 			} else if (windowConfig.newWindowDimensions === 'fullscreen') {
 				state.mode = WindowMode.Fullscreen;
 				ensureNoOverlap = false;
 			} else if ((windowConfig.newWindowDimensions === 'inherit' || windowConfig.newWindowDimensions === 'offset') && lastActive) {
 				const lastActiveState = lastActive.serializeWindowState();
+				consoleObservableLogger.debug(`doGetNewWindowState(configuration=${configuration}): lastActiveState → ${lastActiveState}`);
 				if (lastActiveState.mode === WindowMode.Fullscreen) {
 					state.mode = WindowMode.Fullscreen; // only take mode (fixes https://github.com/microsoft/vscode/issues/19331)
 				} else {
@@ -399,6 +431,8 @@ export class WindowsStateHandler extends Disposable {
 
 				ensureNoOverlap = state.mode !== WindowMode.Fullscreen && windowConfig.newWindowDimensions === 'offset';
 			}
+			consoleObservableLogger.debug(`>>> Entering ensureNoOverlap(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureNoOverlap(state=${state})`);
 		}
 
 		if (ensureNoOverlap) {
@@ -407,6 +441,7 @@ export class WindowsStateHandler extends Disposable {
 
 		(state as INewWindowState).hasDefaultState = true; // flag as default state
 
+		consoleObservableLogger.debug(`<<< Exiting doGetNewWindowState(configuration=${configuration})`);
 		return state;
 	}
 
@@ -424,6 +459,7 @@ export class WindowsStateHandler extends Disposable {
 			state.y += 30;
 		}
 
+		consoleObservableLogger.debug(`ensureNoOverlap(state=${state}): existingWindowBounds → ${existingWindowBounds}`);
 		return state;
 	}
 }
@@ -433,6 +469,8 @@ export function restoreWindowsState(data: ISerializedWindowsState | undefined): 
 	const windowsState = data || { openedWindows: [] };
 
 	if (windowsState.lastActiveWindow) {
+		consoleObservableLogger.debug(`>>> Entering restoreWindowsState(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting restoreWindowsState(data=${data})`);
 		result.lastActiveWindow = restoreWindowState(windowsState.lastActiveWindow);
 	}
 
@@ -450,11 +488,15 @@ export function restoreWindowsState(data: ISerializedWindowsState | undefined): 
 function restoreWindowState(windowState: ISerializedWindowState): IWindowState {
 	const result: IWindowState = { uiState: windowState.uiState };
 	if (windowState.backupPath) {
+		consoleObservableLogger.debug(`>>> Entering restoreWindowState(windowState=${windowState})`);
+		consoleObservableLogger.debug(`<<< Exiting restoreWindowState(windowState=${windowState})`);
 		result.backupPath = windowState.backupPath;
 	}
 
+	consoleObservableLogger.debug(`restoreWindowState(windowState=${windowState}): result.backupPath → ${result.backupPath}`);
 	if (windowState.remoteAuthority) {
 		result.remoteAuthority = windowState.remoteAuthority;
+		consoleObservableLogger.debug(`restoreWindowState(windowState=${windowState}): result.remoteAuthority → ${result.remoteAuthority}`);
 	}
 
 	if (windowState.folder) {
@@ -469,6 +511,8 @@ function restoreWindowState(windowState: ISerializedWindowState): IWindowState {
 }
 
 export function getWindowsStateStoreData(windowsState: IWindowsState): IWindowsState {
+	consoleObservableLogger.debug(`>>> Entering getWindowsStateStoreData(windowsState=${windowsState})`);
+	consoleObservableLogger.debug(`<<< Exiting getWindowsStateStoreData(windowsState=${windowsState})`);
 	return {
 		lastActiveWindow: windowsState.lastActiveWindow && serializeWindowState(windowsState.lastActiveWindow),
 		lastPluginDevelopmentHostWindow: windowsState.lastPluginDevelopmentHostWindow && serializeWindowState(windowsState.lastPluginDevelopmentHostWindow),
@@ -477,6 +521,8 @@ export function getWindowsStateStoreData(windowsState: IWindowsState): IWindowsS
 }
 
 function serializeWindowState(windowState: IWindowState): ISerializedWindowState {
+	consoleObservableLogger.debug(`>>> Entering serializeWindowState(windowState=${windowState})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeWindowState(windowState=${windowState})`);
 	return {
 		workspaceIdentifier: windowState.workspace && { id: windowState.workspace.id, configURIPath: windowState.workspace.configPath.toString() },
 		folder: windowState.folderUri?.toString(),

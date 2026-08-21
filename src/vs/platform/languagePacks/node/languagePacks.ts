@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createHash } from 'crypto';
 import { equals } from '../../../base/common/arrays.js';
 import { Queue } from '../../../base/common/async.js';
@@ -39,6 +40,7 @@ export class NativeLanguagePackService extends LanguagePackBaseService {
 		@ILogService private readonly logService: ILogService
 	) {
 		super(extensionGalleryService);
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionManagementService=${extensionManagementService},environmentService=${environmentService},extensionGalleryService=${extensionGalleryService},logService=${logService})`);
 		this.cache = this._register(new LanguagePacksCache(environmentService, logService));
 		this.extensionManagementService.registerParticipant({
 			postInstall: async (extension: ILocalExtension): Promise<void> => {
@@ -52,9 +54,12 @@ export class NativeLanguagePackService extends LanguagePackBaseService {
 
 	async getBuiltInExtensionTranslationsUri(id: string, language: string): Promise<URI | undefined> {
 		const packs = await this.cache.getLanguagePacks();
+		consoleObservableLogger.debug(`getBuiltInExtensionTranslationsUri(id=${id},language=${language}): packs → ${packs}`);
 		const pack = packs[language];
 		if (!pack) {
+			consoleObservableLogger.debug(`>>> Entering getBuiltInExtensionTranslationsUri(id=${id},language=${language})`);
 			this.logService.warn(`No language pack found for ${language}`);
+			consoleObservableLogger.debug(`<<< Exiting getBuiltInExtensionTranslationsUri(id=${id},language=${language})`);
 			return undefined;
 		}
 
@@ -64,6 +69,8 @@ export class NativeLanguagePackService extends LanguagePackBaseService {
 
 	async getInstalledLanguages(): Promise<Array<ILanguagePackItem>> {
 		const languagePacks = await this.cache.getLanguagePacks();
+		consoleObservableLogger.debug(`getInstalledLanguages(): languagePacks → ${languagePacks}`);
+		consoleObservableLogger.debug('>>> Entering getInstalledLanguages()');
 		const languages: ILanguagePackItem[] = Object.keys(languagePacks).map(locale => {
 			const languagePack = languagePacks[locale];
 			const baseQuickPick = this.createQuickPickItem(locale, languagePack.label);
@@ -74,27 +81,37 @@ export class NativeLanguagePackService extends LanguagePackBaseService {
 		});
 		languages.push(this.createQuickPickItem('en', 'English'));
 		languages.sort((a, b) => a.label.localeCompare(b.label));
+		consoleObservableLogger.debug('<<< Exiting getInstalledLanguages()');
 		return languages;
 	}
 
 	private async postInstallExtension(extension: ILocalExtension): Promise<void> {
 		if (extension && extension.manifest && extension.manifest.contributes && extension.manifest.contributes.localizations && extension.manifest.contributes.localizations.length) {
+			consoleObservableLogger.debug(`>>> Entering postInstallExtension(extension=${extension})`);
 			this.logService.info('Adding language packs from the extension', extension.identifier.id);
 			await this.update();
+			consoleObservableLogger.debug(`<<< Exiting postInstallExtension(extension=${extension})`);
 		}
 	}
 
 	private async postUninstallExtension(extension: ILocalExtension): Promise<void> {
 		const languagePacks = await this.cache.getLanguagePacks();
+		consoleObservableLogger.debug(`postUninstallExtension(extension=${extension}): languagePacks → ${languagePacks}`);
 		if (Object.keys(languagePacks).some(language => languagePacks[language] && languagePacks[language].extensions.some(e => areSameExtensions(e.extensionIdentifier, extension.identifier)))) {
+			consoleObservableLogger.debug(`>>> Entering postUninstallExtension(extension=${extension})`);
 			this.logService.info('Removing language packs from the extension', extension.identifier.id);
 			await this.update();
+			consoleObservableLogger.debug(`<<< Exiting postUninstallExtension(extension=${extension})`);
 		}
 	}
 
 	async update(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering update()');
 		const [current, installed] = await Promise.all([this.cache.getLanguagePacks(), this.extensionManagementService.getInstalled()]);
 		const updated = await this.cache.update(installed);
+		consoleObservableLogger.debug(`update(): updated → ${updated}`);
+		consoleObservableLogger.debug('<<< Exiting update()');
+		consoleObservableLogger.debug(`<<< Exiting update(extensions=${extensions})`);
 		return !equals(Object.keys(current), Object.keys(updated));
 	}
 }
@@ -111,6 +128,7 @@ class LanguagePacksCache extends Disposable {
 		@ILogService private readonly logService: ILogService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},logService=${logService})`);
 		this.languagePacksFilePath = join(environmentService.userDataPath, 'languagepacks.json');
 		this.languagePacksFileLimiter = new Queue();
 	}
@@ -118,6 +136,7 @@ class LanguagePacksCache extends Disposable {
 	getLanguagePacks(): Promise<{ [language: string]: ILanguagePack }> {
 		// if queue is not empty, fetch from disk
 		if (this.languagePacksFileLimiter.size || !this.initializedCache) {
+			consoleObservableLogger.debug('>>> Entering getLanguagePacks()');
 			return this.withLanguagePacks()
 				.then(() => this.languagePacks);
 		}
@@ -133,8 +152,10 @@ class LanguagePacksCache extends Disposable {
 
 	private createLanguagePacksFromExtensions(languagePacks: { [language: string]: ILanguagePack }, ...extensions: ILocalExtension[]): void {
 		for (const extension of extensions) {
+			consoleObservableLogger.debug(`>>> Entering createLanguagePacksFromExtensions(languagePacks=${languagePacks},extensions=${extensions})`);
 			if (extension && extension.manifest && extension.manifest.contributes && extension.manifest.contributes.localizations && extension.manifest.contributes.localizations.length) {
 				this.createLanguagePacksFromExtension(languagePacks, extension);
+			consoleObservableLogger.debug(`<<< Exiting createLanguagePacksFromExtensions(languagePacks=${languagePacks},extensions=${extensions})`);
 			}
 		}
 		Object.keys(languagePacks).forEach(languageId => this.updateHash(languagePacks[languageId]));
@@ -144,6 +165,7 @@ class LanguagePacksCache extends Disposable {
 		const extensionIdentifier = extension.identifier;
 		const localizations = extension.manifest.contributes && extension.manifest.contributes.localizations ? extension.manifest.contributes.localizations : [];
 		for (const localizationContribution of localizations) {
+			consoleObservableLogger.debug(`>>> Entering createLanguagePacksFromExtension(languagePacks=${languagePacks},extension=${extension})`);
 			if (extension.location.scheme === Schemas.file && isValidLocalization(localizationContribution)) {
 				let languagePack = languagePacks[localizationContribution.languageId];
 				if (!languagePack) {
@@ -156,6 +178,7 @@ class LanguagePacksCache extends Disposable {
 					languagePacks[localizationContribution.languageId] = languagePack;
 				}
 				const extensionInLanguagePack = languagePack.extensions.filter(e => areSameExtensions(e.extensionIdentifier, extensionIdentifier))[0];
+				consoleObservableLogger.debug(`createLanguagePacksFromExtension(languagePacks=${languagePacks},extension=${extension}): extensionInLanguagePack → ${extensionInLanguagePack}`);
 				if (extensionInLanguagePack) {
 					extensionInLanguagePack.version = extension.manifest.version;
 				} else {
@@ -163,6 +186,7 @@ class LanguagePacksCache extends Disposable {
 				}
 				for (const translation of localizationContribution.translations) {
 					languagePack.translations[translation.id] = join(extension.location.fsPath, translation.path);
+					consoleObservableLogger.debug(`<<< Exiting createLanguagePacksFromExtension(languagePacks=${languagePacks},extension=${extension})`);
 				}
 			}
 		}
@@ -170,11 +194,13 @@ class LanguagePacksCache extends Disposable {
 
 	private updateHash(languagePack: ILanguagePack): void {
 		if (languagePack) {
+			consoleObservableLogger.debug(`>>> Entering updateHash(languagePack=${languagePack})`);
 			const md5 = createHash('md5'); // CodeQL [SM04514] Used to create an hash for language pack extension version, which is not a security issue
 			for (const extension of languagePack.extensions) {
 				md5.update(extension.extensionIdentifier.uuid || extension.extensionIdentifier.id).update(extension.version); // CodeQL [SM01510] The extension UUID is not sensitive info and is not manually created by a user
 			}
 			languagePack.hash = md5.digest('hex');
+			consoleObservableLogger.debug(`updateHash(languagePack=${languagePack}): md5 → ${md5}`);
 		}
 	}
 
@@ -187,14 +213,17 @@ class LanguagePacksCache extends Disposable {
 				.then(languagePacks => { result = fn(languagePacks); return languagePacks; })
 				.then(languagePacks => {
 					for (const language of Object.keys(languagePacks)) {
+						consoleObservableLogger.error(`Exception in withLanguagePacks(fn=${fn}): ${(e as Error).message}`, e);
 						if (!languagePacks[language]) {
 							delete languagePacks[language];
 						}
 					}
 					this.languagePacks = languagePacks;
 					this.initializedCache = true;
+					consoleObservableLogger.debug(`withLanguagePacks(fn=${fn}): this.languagePacks → ${this.languagePacks}`);
 					const raw = JSON.stringify(this.languagePacks);
 					this.logService.debug('Writing language packs', raw);
+					consoleObservableLogger.debug(`withLanguagePacks(fn=${fn}): this.initializedCache → ${this.initializedCache}`);
 					return Promises.writeFile(this.languagePacksFilePath, raw);
 				})
 				.then(() => result, error => this.logService.error(error));

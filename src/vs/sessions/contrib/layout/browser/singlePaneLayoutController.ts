@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,28 +76,36 @@ export class SinglePaneLayoutController extends BaseLayoutController {
 	// --- Side-pane visibility + detail content + Toggle Details ---
 
 	protected override _registerViewStateManagement(): void {
+		consoleObservableLogger.debug('>>> Entering _registerViewStateManagement()');
 		const visibilityStore = this._instantiationService.createInstance(SinglePaneVisibilityProfileStore);
+		consoleObservableLogger.debug(`_registerViewStateManagement(): visibilityStore → ${visibilityStore}`);
 		const detailPanel = this._register(this._instantiationService.createInstance(SinglePaneDetailPanelCoordinator));
+		consoleObservableLogger.debug(`_registerViewStateManagement(): detailPanel → ${detailPanel}`);
 
 		this._existingSession = this._register(this._instantiationService.createInstance(SinglePaneExistingSessionStrategy, this._ctx, visibilityStore, detailPanel));
 		this._register(this._instantiationService.createInstance(SinglePaneNewSessionStrategy, this._ctx, detailPanel));
 		this._register(this._instantiationService.createInstance(SinglePaneQuickChatStrategy, this._ctx, detailPanel, visibilityStore));
+		consoleObservableLogger.debug('<<< Exiting _registerViewStateManagement()');
 	}
 
 	// --- Managed tabs + editor-area collapse (deferred to Restored so they reconcile on top of the restored group) ---
 
 	protected override _registerAuxiliaryControllers(): void {
 		this._lifecycleService.when(LifecyclePhase.Restored).then(() => {
+			consoleObservableLogger.debug('>>> Entering _registerAuxiliaryControllers()');
 			if (this._store.isDisposed) {
 				return;
 			}
 			this._managedTabs = this._register(this._instantiationService.createInstance(SinglePaneDockedTabsCoordinator, this._ctx));
+			consoleObservableLogger.debug('<<< Exiting _registerAuxiliaryControllers()');
 			this._existingSession?.registerManagedTabs(this._managedTabs);
 		});
 	}
 
 	/** Toggle the detail panel and return whether it is now visible. */
 	toggleDetails(): boolean {
+		consoleObservableLogger.debug('>>> Entering toggleDetails()');
+		consoleObservableLogger.debug('<<< Exiting toggleDetails()');
 		return this._existingSession?.toggleDetails() ?? false;
 	}
 
@@ -109,6 +118,8 @@ export class SinglePaneLayoutController extends BaseLayoutController {
 	 * layout-driven close for a user dismissing a managed tab.
 	 */
 	protected override _suppressEditorVisibilityDuringRestore(): IDisposable | undefined {
+		consoleObservableLogger.debug('>>> Entering _suppressEditorVisibilityDuringRestore()');
+		consoleObservableLogger.debug('<<< Exiting _suppressEditorVisibilityDuringRestore()');
 		return this._layoutService.suppressEditorPartAutoVisibility();
 	}
 
@@ -121,14 +132,20 @@ export class SinglePaneLayoutController extends BaseLayoutController {
 	}
 
 	protected override _shouldRevealEditorPartOnApply(_editorPartHidden: boolean, _isModal: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldRevealEditorPartOnApply(_editorPartHidden=${_editorPartHidden},_isModal=${_isModal})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldRevealEditorPartOnApply(_editorPartHidden=${_editorPartHidden},_isModal=${_isModal})`);
 		return false;
 	}
 
 	protected override _shouldHideEditorPartOnApply(_editorPartHidden: boolean): boolean {
+		consoleObservableLogger.debug(`>>> Entering _shouldHideEditorPartOnApply(_editorPartHidden=${_editorPartHidden})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldHideEditorPartOnApply(_editorPartHidden=${_editorPartHidden})`);
 		return false;
 	}
 
 	protected override _onWillApplyWorkingSet(workingSet: IEditorWorkingSet | 'empty'): void {
+		consoleObservableLogger.debug(`>>> Entering _onWillApplyWorkingSet(workingSet=${workingSet})`);
 		this._managedTabs?.prepareWorkingSetRestore(workingSet !== 'empty');
+		consoleObservableLogger.debug(`<<< Exiting _onWillApplyWorkingSet(workingSet=${workingSet})`);
 	}
 }

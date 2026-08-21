@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -110,6 +111,8 @@ export interface IAgentHostLogContent {
  */
 export function isAgentHostSession(resource: URI | undefined): boolean {
 	if (!resource) {
+		consoleObservableLogger.debug(`>>> Entering isAgentHostSession(resource=${resource})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostSession(resource=${resource})`);
 		return false;
 	}
 	return resource.scheme === COPILOT_CLI_LOCAL_AH_SCHEME || !!parseRemoteAuthorityFromScheme(resource.scheme);
@@ -120,12 +123,15 @@ export function isAgentHostSession(resource: URI | undefined): boolean {
  * URI, or `undefined` for local/unknown sessions.
  */
 export function getRemoteConnectionForSession(sessionResource: URI, connections: readonly IRemoteAgentHostConnectionInfo[]): IRemoteAgentHostConnectionInfo | undefined {
+	consoleObservableLogger.debug(`>>> Entering getRemoteConnectionForSession(sessionResource=${sessionResource},connections=${connections})`);
 	const authority = parseRemoteAuthorityFromScheme(sessionResource.scheme);
+	consoleObservableLogger.debug(`getRemoteConnectionForSession(sessionResource=${sessionResource},connections=${connections}): authority → ${authority}`);
 	return authority ? connections.find(connection => agentHostAuthority(connection.address) === authority) : undefined;
 }
 
 /** Sanitizes a value for use as (part of) a file name. */
 export function sanitizeFilePart(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering sanitizeFilePart(value=${value})`);
 	return value.replace(/[\\/:\*\?"<>|\s]+/g, '-').replace(/^-+|-+$/g, '') || 'connection';
 }
 
@@ -338,23 +344,29 @@ async function readFileTail(fileService: IFileService, resource: URI, capBytes: 
 	}
 
 	if (size !== undefined && size > capBytes) {
+		consoleObservableLogger.debug(`>>> Entering readFileTail(fileService=${fileService},resource=${resource},capBytes=${capBytes})`);
 		const content = await fileService.readFile(resource, { position: size - capBytes, length: capBytes });
 		let text = content.value.toString();
+		consoleObservableLogger.debug(`readFileTail(fileService=${fileService},resource=${resource},capBytes=${capBytes}): text → ${text}`);
 		// Drop the leading partial line so the view starts on a record boundary.
 		const firstNewline = text.indexOf('\n');
+		consoleObservableLogger.debug(`readFileTail(fileService=${fileService},resource=${resource},capBytes=${capBytes}): firstNewline → ${firstNewline}`);
 		if (firstNewline >= 0) {
 			text = text.slice(firstNewline + 1);
 		}
+		consoleObservableLogger.error(`Exception in readFileTail(fileService=${fileService},resource=${resource},capBytes=${capBytes}): (no error binding)`);
 		return { text, totalBytes: size, truncated: true, fileResource: resource };
 	}
 
 	const content = await fileService.readFile(resource, { limits: { size: capBytes } });
+	consoleObservableLogger.debug(`readFileTail(fileService=${fileService},resource=${resource},capBytes=${capBytes}): content → ${content}`);
 	return { text: content.value.toString(), totalBytes: size, truncated: false, fileResource: resource };
 }
 
 /** Returns at most `capBytes` worth of text from the tail of a string. */
 function tailString(value: string, capBytes: number): IAgentHostLogContent {
 	if (value.length <= capBytes) {
+		consoleObservableLogger.debug(`>>> Entering tailString(value=${value},capBytes=${capBytes})`);
 		return { text: value, totalBytes: value.length, truncated: false };
 	}
 	let text = value.slice(value.length - capBytes);
@@ -362,6 +374,7 @@ function tailString(value: string, capBytes: number): IAgentHostLogContent {
 	if (firstNewline >= 0) {
 		text = text.slice(firstNewline + 1);
 	}
+	consoleObservableLogger.debug(`tailString(value=${value},capBytes=${capBytes}): firstNewline → ${firstNewline}`);
 	return { text, totalBytes: value.length, truncated: true };
 }
 
@@ -451,13 +464,16 @@ async function logStreamContains(
 		let previous = '';
 
 		const cleanup = (removeErrorListener: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering cleanup(removeErrorListener=${removeErrorListener})`);
 			stream.removeListener('data', onData);
 			stream.removeListener('end', onEnd);
 			if (removeErrorListener) {
 				stream.removeListener('error', onError);
+				consoleObservableLogger.debug(`<<< Exiting cleanup(removeErrorListener=${removeErrorListener})`);
 			}
 		};
 		const settle = (contains: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering settle(contains=${contains})`);
 			if (settled) {
 				return;
 			}
@@ -465,16 +481,20 @@ async function logStreamContains(
 			tokenSource.dispose(contains);
 			cleanup(!contains);
 			resolve(contains);
+			consoleObservableLogger.debug(`<<< Exiting settle(contains=${contains})`);
 		};
 		const onData = (chunk: VSBuffer) => {
+			consoleObservableLogger.debug(`>>> Entering onData(chunk=${chunk})`);
 			const text = previous + chunk.toString();
 			if (text.includes(rawSessionId)) {
 				settle(true);
 				return;
 			}
 			previous = text.slice(Math.max(0, text.length - rawSessionId.length + 1));
+			consoleObservableLogger.debug(`onData(chunk=${chunk}): text → ${text}`);
 		};
 		const onError = (error: Error) => {
+			consoleObservableLogger.debug(`>>> Entering onError(error=${error})`);
 			if (settled) {
 				return;
 			}
@@ -482,9 +502,12 @@ async function logStreamContains(
 			tokenSource.dispose();
 			cleanup(true);
 			reject(error);
+			consoleObservableLogger.debug(`<<< Exiting onError(error=${error})`);
 		};
 		const onEnd = () => {
+			consoleObservableLogger.debug('>>> Entering onEnd()');
 			settle(false);
+			consoleObservableLogger.debug('<<< Exiting onEnd()');
 		};
 
 		stream.on('error', onError);

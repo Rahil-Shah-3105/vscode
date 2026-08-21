@@ -33,6 +33,7 @@ import { ITerminalLogService } from '../../../../../platform/terminal/common/ter
 import { TerminalMultiLineLinkDetector } from './terminalMultiLineLinkDetector.js';
 import { INotificationService, Severity } from '../../../../../platform/notification/common/notification.js';
 import type { IHoverAction } from '../../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { isString } from '../../../../../base/common/types.js';
 
@@ -72,6 +73,7 @@ export class TerminalLinkManager extends DisposableStore {
 			case 'off':
 			case false: // legacy from v1.75
 				enableFileLinks = false;
+				consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): enableFileLinksConfig → ${enableFileLinksConfig}`);
 				break;
 			case 'notRemote':
 				enableFileLinks = !this._processInfo.remoteAuthority;
@@ -88,8 +90,11 @@ export class TerminalLinkManager extends DisposableStore {
 
 		// Setup link openers
 		const localFileOpener = this._instantiationService.createInstance(TerminalLocalFileLinkOpener);
+		consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): localFileOpener → ${localFileOpener}`);
 		const localFolderInWorkspaceOpener = this._instantiationService.createInstance(TerminalLocalFolderInWorkspaceLinkOpener);
+		consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): localFolderInWorkspaceOpener → ${localFolderInWorkspaceOpener}`);
 		const localFolderOutsideWorkspaceOpener = this._instantiationService.createInstance(TerminalLocalFolderOutsideWorkspaceLinkOpener);
+		consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): localFolderOutsideWorkspaceOpener → ${localFolderOutsideWorkspaceOpener}`);
 		this._openers.set(TerminalBuiltinLinkType.LocalFile, localFileOpener);
 		this._openers.set(TerminalBuiltinLinkType.LocalFolderInWorkspace, localFolderInWorkspaceOpener);
 		this._openers.set(TerminalBuiltinLinkType.LocalFolderOutsideWorkspace, localFolderOutsideWorkspaceOpener);
@@ -101,12 +106,14 @@ export class TerminalLinkManager extends DisposableStore {
 		let activeTooltipScheduler: RunOnceScheduler | undefined;
 		let activeHoverListeners: DisposableStore | undefined;
 		const clearActiveLinkHover = () => {
+			consoleObservableLogger.debug('>>> Entering clearActiveLinkHover()');
 			activeHoverDisposable?.dispose();
 			activeHoverDisposable = undefined;
 			activeTooltipScheduler?.dispose();
 			activeTooltipScheduler = undefined;
 			activeHoverListeners?.dispose();
 			activeHoverListeners = undefined;
+			consoleObservableLogger.debug('<<< Exiting clearActiveLinkHover()');
 		};
 		this.add(toDisposable(() => {
 			this._clearLinkProviders();
@@ -120,10 +127,12 @@ export class TerminalLinkManager extends DisposableStore {
 					return;
 				}
 				const colonIndex = text.indexOf(':');
+				consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): colonIndex → ${colonIndex}`);
 				if (colonIndex === -1) {
 					throw new Error(`Could not find scheme in link "${text}"`);
 				}
 				const scheme = text.substring(0, colonIndex);
+				consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): scheme → ${scheme}`);
 				if (terminalConfigurationService.config.allowedLinkSchemes.indexOf(scheme) === -1) {
 					const userAllowed = await new Promise<boolean>((resolve) => {
 						notificationService.prompt(Severity.Warning, nls.localize('scheme', 'Opening URIs can be insecure, do you want to allow opening links with the scheme {0}?', scheme), [
@@ -143,6 +152,7 @@ export class TerminalLinkManager extends DisposableStore {
 						});
 					});
 
+					consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): userAllowed → ${userAllowed}`);
 					if (!userAllowed) {
 						return;
 					}
@@ -181,6 +191,7 @@ export class TerminalLinkManager extends DisposableStore {
 						// Convert buffer range to viewport range and check if the
 						// rendered range intersects any row of the link
 						const viewportRange = convertBufferRangeToViewport(range, hoverViewportY);
+						consoleObservableLogger.debug(`constructor(_xterm=${_xterm},_processInfo=${_processInfo},capabilities=${capabilities},_linkResolver=${_linkResolver},_configurationService=${_configurationService},_instantiationService=${_instantiationService},notificationService=${notificationService},_telemetryService=${_telemetryService},terminalConfigurationService=${terminalConfigurationService},_logService=${_logService},_tunnelService=${_tunnelService}): activeHoverDisposable → ${activeHoverDisposable}`);
 						if (viewportRange.start.y <= renderedRange.end && viewportRange.end.y >= renderedRange.start) {
 							clearActiveLinkHover();
 						}
@@ -199,7 +210,9 @@ export class TerminalLinkManager extends DisposableStore {
 
 	private _setupLinkDetector(id: string, detector: ITerminalLinkDetector, isExternal: boolean = false): ILinkProvider {
 		const detectorAdapter = this.add(this._instantiationService.createInstance(TerminalLinkDetectorAdapter, detector));
+		consoleObservableLogger.debug(`_setupLinkDetector(id=${id},detector=${detector},isExternal=${isExternal}): detectorAdapter → ${detectorAdapter}`);
 		this.add(detectorAdapter.onDidActivateLink(e => {
+			consoleObservableLogger.debug(`>>> Entering _setupLinkDetector(id=${id},detector=${detector},isExternal=${isExternal})`);
 			// Prevent default electron link handling so Alt+Click mode works normally
 			e.event?.preventDefault();
 			// Require correct modifier on click unless event is coming from linkQuickPick selection
@@ -212,6 +225,7 @@ export class TerminalLinkManager extends DisposableStore {
 				e.link.activate(e.link.text);
 			} else {
 				this._openLink(e.link);
+			consoleObservableLogger.debug(`<<< Exiting _setupLinkDetector(id=${id},detector=${detector},isExternal=${isExternal})`);
 			}
 		}));
 		this.add(detectorAdapter.onDidShowHover(e => this._tooltipCallback(e.link, e.viewportRange, e.modifierDownCallback, e.modifierUpCallback)));
@@ -224,7 +238,10 @@ export class TerminalLinkManager extends DisposableStore {
 	private async _openLink(link: ITerminalSimpleLink): Promise<void> {
 		this._logService.debug('Opening link', link);
 		const opener = this._openers.get(link.type);
+		consoleObservableLogger.debug(`_openLink(link=${link}): opener → ${opener}`);
 		if (!opener) {
+			consoleObservableLogger.debug(`>>> Entering _openLink(link=${link})`);
+			consoleObservableLogger.debug(`<<< Exiting _openLink(link=${link})`);
 			throw new Error(`No matching opener for link type "${link.type}"`);
 		}
 		this._telemetryService.publicLog2<{
@@ -241,14 +258,18 @@ export class TerminalLinkManager extends DisposableStore {
 		let links;
 		let i = this._xterm.buffer.active.length;
 		while ((!links || links.length === 0) && i >= this._xterm.buffer.active.viewportY) {
+			consoleObservableLogger.debug(`>>> Entering openRecentLink(type=${type})`);
 			links = await this._getLinksForType(i, type);
 			i--;
+			consoleObservableLogger.debug(`<<< Exiting openRecentLink(type=${type})`);
+			consoleObservableLogger.debug(`openRecentLink(type=${type}): links → ${links}`);
 		}
 
 		if (!links || links.length < 1) {
 			return undefined;
 		}
 		const event = new TerminalLinkQuickPickEvent(EventType.CLICK);
+		consoleObservableLogger.debug(`openRecentLink(type=${type}): event → ${event}`);
 		links[0].activate(event, links[0].text);
 		return links[0];
 	}
@@ -257,9 +278,12 @@ export class TerminalLinkManager extends DisposableStore {
 		// Fetch and await the viewport results
 		const viewportLinksByLinePromises: Promise<IDetectedLinks | undefined>[] = [];
 		for (let i = this._xterm.buffer.active.viewportY + this._xterm.rows - 1; i >= this._xterm.buffer.active.viewportY; i--) {
+			consoleObservableLogger.debug('>>> Entering getLinks()');
+			consoleObservableLogger.debug('<<< Exiting getLinks()');
 			viewportLinksByLinePromises.push(this._getLinksForLine(i));
 		}
 		const viewportLinksByLine = await Promise.all(viewportLinksByLinePromises);
+		consoleObservableLogger.debug(`getLinks(): viewportLinksByLine → ${viewportLinksByLine}`);
 
 		// Assemble viewport links
 		const viewportLinks: Required<Pick<IDetectedLinks, 'wordLinks' | 'webLinks' | 'fileLinks' | 'folderLinks'>> = {
@@ -299,6 +323,7 @@ export class TerminalLinkManager extends DisposableStore {
 		// Assemble all links in results
 		const allLinks: Promise<Required<Pick<IDetectedLinks, 'wordLinks' | 'webLinks' | 'fileLinks' | 'folderLinks'>>> = Promise.all(aboveViewportLinksPromises).then(async aboveViewportLinks => {
 			const belowViewportLinks = await Promise.all(belowViewportLinksPromises);
+			consoleObservableLogger.debug(`getLinks(): belowViewportLinks → ${belowViewportLinks}`);
 			const allResults: Required<Pick<IDetectedLinks, 'wordLinks' | 'webLinks' | 'fileLinks' | 'folderLinks'>> = {
 				wordLinks: [...viewportLinks.wordLinks],
 				webLinks: [...viewportLinks.webLinks],
@@ -333,12 +358,18 @@ export class TerminalLinkManager extends DisposableStore {
 
 	private async _getLinksForLine(y: number): Promise<IDetectedLinks | undefined> {
 		const unfilteredWordLinks = await this._getLinksForType(y, 'word');
+		consoleObservableLogger.debug(`_getLinksForLine(y=${y}): unfilteredWordLinks → ${unfilteredWordLinks}`);
 		const webLinks = await this._getLinksForType(y, 'url');
+		consoleObservableLogger.debug(`_getLinksForLine(y=${y}): webLinks → ${webLinks}`);
 		const fileLinks = await this._getLinksForType(y, 'localFile');
+		consoleObservableLogger.debug(`_getLinksForLine(y=${y}): fileLinks → ${fileLinks}`);
 		const folderLinks = await this._getLinksForType(y, 'localFolder');
+		consoleObservableLogger.debug(`_getLinksForLine(y=${y}): folderLinks → ${folderLinks}`);
 		const words = new Set();
+		consoleObservableLogger.debug(`_getLinksForLine(y=${y}): words → ${words}`);
 		let wordLinks;
 		if (unfilteredWordLinks) {
+			consoleObservableLogger.debug(`>>> Entering _getLinksForLine(y=${y})`);
 			wordLinks = [];
 			for (const link of unfilteredWordLinks) {
 				if (!words.has(link.text) && link.text.length > 1) {
@@ -347,6 +378,7 @@ export class TerminalLinkManager extends DisposableStore {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`_getLinksForLine(y=${y}): wordLinks → ${wordLinks}`);
 		return { wordLinks, webLinks, fileLinks, folderLinks };
 	}
 
@@ -362,6 +394,8 @@ export class TerminalLinkManager extends DisposableStore {
 			}
 			case 'localFolder': {
 				const links = (await new Promise<ILink[] | undefined>(r => this._standardLinkProviders.get(TerminalLocalLinkDetector.id)?.provideLinks(y, r)));
+				consoleObservableLogger.debug(`_getLinksForType(y=${y},type=${type}): links → ${links}`);
+				consoleObservableLogger.debug(`<<< Exiting _getLinksForType(y=${y},type=${type})`);
 				return links?.filter(link => (link as TerminalLink).type === TerminalBuiltinLinkType.LocalFolderInWorkspace);
 			}
 		}
@@ -376,6 +410,7 @@ export class TerminalLinkManager extends DisposableStore {
 			_core: IXtermCore;
 		}
 		const core = (this._xterm as XtermWithCore)._core;
+		consoleObservableLogger.debug(`_tooltipCallback(link=${link},viewportRange=${viewportRange},modifierDownCallback=${modifierDownCallback},modifierUpCallback=${modifierUpCallback}): core → ${core}`);
 		const cellDimensions = {
 			width: core._renderService.dimensions.css.cell.width,
 			height: core._renderService.dimensions.css.cell.height
@@ -403,15 +438,20 @@ export class TerminalLinkManager extends DisposableStore {
 		link?: TerminalLink
 	): IDisposable | undefined {
 		if (this._widgetManager) {
+			consoleObservableLogger.debug(`>>> Entering _showHover(targetOptions=${targetOptions},text=${text},actions=${actions},linkHandler=${linkHandler},link=${link})`);
 			const widget = this._instantiationService.createInstance(TerminalHover, targetOptions, text, actions, linkHandler);
 			const attached = this._widgetManager.attachWidget(widget);
+			consoleObservableLogger.debug(`_showHover(targetOptions=${targetOptions},text=${text},actions=${actions},linkHandler=${linkHandler},link=${link}): widget → ${widget}`);
+			consoleObservableLogger.debug(`_showHover(targetOptions=${targetOptions},text=${text},actions=${actions},linkHandler=${linkHandler},link=${link}): attached → ${attached}`);
 			if (attached) {
 				const store = new DisposableStore();
+				consoleObservableLogger.debug(`_showHover(targetOptions=${targetOptions},text=${text},actions=${actions},linkHandler=${linkHandler},link=${link}): store → ${store}`);
 				store.add(attached);
 				if (link) {
 					store.add(link.onInvalidated(() => store.dispose()));
 				}
 				this._linkHoverInvalidationDisposable.value = store;
+				consoleObservableLogger.debug(`<<< Exiting _showHover(targetOptions=${targetOptions},text=${text},actions=${actions},linkHandler=${linkHandler},link=${link})`);
 				return store;
 			}
 		}
@@ -419,12 +459,16 @@ export class TerminalLinkManager extends DisposableStore {
 	}
 
 	setWidgetManager(widgetManager: TerminalWidgetManager): void {
+		consoleObservableLogger.debug(`>>> Entering setWidgetManager(widgetManager=${widgetManager})`);
+		consoleObservableLogger.debug(`setWidgetManager(widgetManager=${widgetManager}): this._widgetManager → ${this._widgetManager}`);
 		this._widgetManager = widgetManager;
 	}
 
 	private _clearLinkProviders(): void {
+		consoleObservableLogger.debug('>>> Entering _clearLinkProviders()');
 		dispose(this._linkProvidersDisposables);
 		this._linkProvidersDisposables.length = 0;
+		consoleObservableLogger.debug('<<< Exiting _clearLinkProviders()');
 	}
 
 	private _registerStandardLinkProviders(): void {
@@ -441,12 +485,16 @@ export class TerminalLinkManager extends DisposableStore {
 		 * - {@link wrappedLinkProvider} Wraps the above in an `TerminalLinkDetectorAdapter`
 		 */
 		const proxyLinkProvider: OmitFirstArg<ITerminalExternalLinkProvider['provideLinks']> = async (bufferLineNumber) => {
+			consoleObservableLogger.debug('>>> Entering _registerStandardLinkProviders()');
+			consoleObservableLogger.debug(`>>> Entering proxyLinkProvider(bufferLineNumber=${bufferLineNumber})`);
+			consoleObservableLogger.debug('<<< Exiting _registerStandardLinkProviders()');
 			return this.externalProvideLinksCb?.(bufferLineNumber);
 		};
 		const detectorId = `extension-${this._externalLinkProviders.length}`;
 		const wrappedLinkProvider = this._setupLinkDetector(detectorId, new TerminalExternalLinkDetector(detectorId, this._xterm, proxyLinkProvider), true);
 		this._linkProvidersDisposables.push(this._xterm.registerLinkProvider(wrappedLinkProvider));
 
+		consoleObservableLogger.debug(`_registerStandardLinkProviders(): wrappedLinkProvider → ${wrappedLinkProvider}`);
 		for (const p of this._standardLinkProviders.values()) {
 			this._linkProvidersDisposables.push(this._xterm.registerLinkProvider(p));
 		}
@@ -454,7 +502,10 @@ export class TerminalLinkManager extends DisposableStore {
 
 	protected _isLinkActivationModifierDown(event: MouseEvent): boolean {
 		const editorConf = this._configurationService.getValue<{ multiCursorModifier: 'ctrlCmd' | 'alt' }>('editor');
+		consoleObservableLogger.debug(`_isLinkActivationModifierDown(event=${event}): editorConf → ${editorConf}`);
 		if (editorConf.multiCursorModifier === 'ctrlCmd') {
+			consoleObservableLogger.debug(`>>> Entering _isLinkActivationModifierDown(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting _isLinkActivationModifierDown(event=${event})`);
 			return !!event.altKey;
 		}
 		return isMacintosh ? event.metaKey : event.ctrlKey;
@@ -462,13 +513,18 @@ export class TerminalLinkManager extends DisposableStore {
 
 	private _getLinkHoverString(uri: string, label: string | undefined): IMarkdownString {
 		const editorConf = this._configurationService.getValue<{ multiCursorModifier: 'ctrlCmd' | 'alt' }>('editor');
+		consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): editorConf → ${editorConf}`);
 
 		let clickLabel = '';
+		consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): clickLabel → ${clickLabel}`);
 		if (editorConf.multiCursorModifier === 'ctrlCmd') {
+			consoleObservableLogger.debug(`>>> Entering _getLinkHoverString(uri=${uri},label=${label})`);
 			if (isMacintosh) {
 				clickLabel = nls.localize('terminalLinkHandler.followLinkAlt.mac', "option + click");
 			} else {
 				clickLabel = nls.localize('terminalLinkHandler.followLinkAlt', "alt + click");
+			consoleObservableLogger.error(`Exception in _getLinkHoverString(uri=${uri},label=${label}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _getLinkHoverString(uri=${uri},label=${label})`);
 			}
 		} else {
 			if (isMacintosh) {
@@ -479,6 +535,7 @@ export class TerminalLinkManager extends DisposableStore {
 		}
 
 		let fallbackLabel = nls.localize('followLink', "Follow link");
+		consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): fallbackLabel → ${fallbackLabel}`);
 		try {
 			if (this._tunnelService.canTunnel(URI.parse(uri))) {
 				fallbackLabel = nls.localize('followForwardedLink', "Follow link using forwarded port");
@@ -488,12 +545,14 @@ export class TerminalLinkManager extends DisposableStore {
 		}
 
 		const markdown = new MarkdownString('', true);
+		consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): markdown → ${markdown}`);
 		// Escapes markdown in label & uri
 		if (label) {
 			label = markdown.appendText(label).value;
 			markdown.value = '';
 		}
 		if (uri) {
+			consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): markdown.value → ${markdown.value}`);
 			uri = markdown.appendText(uri).value;
 			markdown.value = '';
 		}
@@ -501,11 +560,13 @@ export class TerminalLinkManager extends DisposableStore {
 		label = label || fallbackLabel;
 		// Use the label when uri is '' so the link displays correctly
 		uri = uri || label;
+		consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): label → ${label}`);
 		// Although if there is a space in the uri, just replace it completely
 		if (/(\s|&nbsp;)/.test(uri)) {
 			uri = nls.localize('followLinkUrl', 'Link');
 		}
 
+		consoleObservableLogger.debug(`_getLinkHoverString(uri=${uri},label=${label}): uri → ${uri}`);
 		return markdown.appendLink(uri, label).appendMarkdown(` (${clickLabel})`);
 	}
 }

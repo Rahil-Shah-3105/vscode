@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,12 +23,14 @@ export class InlineChatNotebookContribution {
 
 		this.#store.add(sessionService.onWillStartSession(newSessionEditor => {
 			const candidate = CellUri.parse(newSessionEditor.getModel().uri);
+			consoleObservableLogger.debug(`constructor(sessionService=${sessionService},notebookEditorService=${notebookEditorService}): candidate → ${candidate}`);
 			if (!candidate) {
 				return;
 			}
 			for (const notebookEditor of notebookEditorService.listNotebookEditors()) {
 				if (isEqual(notebookEditor.textModel?.uri, candidate.notebook)) {
 					let found = false;
+					consoleObservableLogger.debug(`constructor(sessionService=${sessionService},notebookEditorService=${notebookEditorService}): found → ${found}`);
 					const editors: ICodeEditor[] = [];
 					for (const [, codeEditor] of notebookEditor.codeEditors) {
 						editors.push(codeEditor);
@@ -49,6 +52,8 @@ export class InlineChatNotebookContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.#store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -193,6 +194,7 @@ export class ChatServiceTelemetry {
 
 	notifyUserAction(action: IChatUserActionEvent): void {
 		if (action.action.kind === 'vote') {
+			consoleObservableLogger.debug(`>>> Entering notifyUserAction(action=${action})`);
 			this.telemetryService.publicLog2<ChatVoteEvent, ChatVoteClassification>('interactiveSessionVote', {
 				direction: action.action.direction === ChatAgentVoteDirection.Up ? 'up' : 'down',
 				agentId: action.agentId ?? '',
@@ -243,20 +245,24 @@ export class ChatServiceTelemetry {
 	}
 
 	retrievedFollowups(agentId: string, command: string | undefined, numFollowups: number): void {
+		consoleObservableLogger.debug(`>>> Entering retrievedFollowups(agentId=${agentId},command=${command},numFollowups=${numFollowups})`);
 		this.telemetryService.publicLog2<ChatFollowupsRetrievedEvent, ChatFollowupsRetrievedClassification>('chatFollowupsRetrieved', {
 			agentId,
 			command,
 			numFollowups,
 		});
+		consoleObservableLogger.debug(`<<< Exiting retrievedFollowups(agentId=${agentId},command=${command},numFollowups=${numFollowups})`);
 	}
 }
 
 function getCodeBlocks(text: string): string[] {
 	const lines = text.split('\n');
+	consoleObservableLogger.debug(`getCodeBlocks(text=${text}): lines → ${lines}`);
 	const codeBlockLanguages: string[] = [];
 
 	let codeBlockState: undefined | { readonly delimiter: string; readonly languageId: string };
 	for (let i = 0; i < lines.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering getCodeBlocks(text=${text})`);
 		const line = lines[i];
 
 		if (codeBlockState) {

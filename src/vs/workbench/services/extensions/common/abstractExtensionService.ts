@@ -16,6 +16,7 @@ import { StopWatch } from '../../../../base/common/stopwatch.js';
 import { isDefined } from '../../../../base/common/types.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { InstallOperation } from '../../../../platform/extensionManagement/common/extensionManagement.js';
@@ -774,6 +775,7 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
 			reason,
 			auto,
 			veto(value, reason) {
+				consoleObservableLogger.debug(`>>> Entering veto(value=${value},reason=${reason})`);
 				vetos.push(value);
 
 				if (typeof value === 'boolean') {
@@ -786,8 +788,10 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
 							vetoReasons.add(reason);
 						}
 					}).catch(error => {
+						consoleObservableLogger.error(`Exception in veto(value=${value},reason=${reason}): (no error binding)`);
 						vetoReasons.add(nls.localize('extensionStopVetoError', "{0} (Error: {1})", reason, toErrorMessage(error)));
 					});
+					consoleObservableLogger.debug(`<<< Exiting veto(value=${value},reason=${reason})`);
 				}
 			}
 		});
@@ -1183,10 +1187,13 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
 	}
 
 	private _handleExtensionPointMessage(msg: IMessage) {
+		consoleObservableLogger.debug(`>>> Entering _handleExtensionPointMessage(msg=${msg})`);
 		const extensionStatus = this._getOrCreateExtensionStatus(msg.extensionId);
 		extensionStatus.addMessage(msg);
+		consoleObservableLogger.debug(`_handleExtensionPointMessage(msg=${msg}): extensionStatus → ${extensionStatus}`);
 
 		const extension = this._registry.getExtensionDescription(msg.extensionId);
+		consoleObservableLogger.debug(`_handleExtensionPointMessage(msg=${msg}): extension → ${extension}`);
 		const strMsg = `[${msg.extensionId.value}]: ${msg.message}`;
 
 		if (msg.type === Severity.Error) {
@@ -1207,6 +1214,7 @@ export abstract class AbstractExtensionService extends Disposable implements IEx
 
 		if (msg.extensionId && this._environmentService.isBuilt && !this._environmentService.isExtensionDevelopment) {
 			const { type, extensionId, extensionPointId, message } = msg;
+			consoleObservableLogger.debug(`<<< Exiting _handleExtensionPointMessage(msg=${msg})`);
 			type ExtensionsMessageClassification = {
 				owner: 'alexdima';
 				comment: 'A validation message for an extension';
@@ -1337,6 +1345,7 @@ class ExtensionHostCollection extends Disposable {
 	private _extensionHostManagers: ExtensionHostManagerData[] = [];
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		for (let i = this._extensionHostManagers.length - 1; i >= 0; i--) {
 			const manager = this._extensionHostManagers[i];
 			manager.extensionHost.disconnect();
@@ -1344,6 +1353,7 @@ class ExtensionHostCollection extends Disposable {
 		}
 		this._extensionHostManagers = [];
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._extensionHostManagers → ${this._extensionHostManagers}`);
 	}
 
 	public add(extensionHostManager: IExtensionHostManager, disposableStore: DisposableStore): void {
@@ -1447,6 +1457,8 @@ class DeltaExtensionsQueueItem {
 }
 
 export function isResolverExtension(extension: IExtensionDescription): boolean {
+	consoleObservableLogger.debug(`>>> Entering isResolverExtension(extension=${extension})`);
+	consoleObservableLogger.debug(`<<< Exiting isResolverExtension(extension=${extension})`);
 	return !!extension.activationEvents?.some(activationEvent => activationEvent.startsWith('onResolveRemoteAuthority:'));
 }
 
@@ -1455,10 +1467,12 @@ export function isResolverExtension(extension: IExtensionDescription): boolean {
  * @argument ignoreWorkspaceTrust Do not take workspace trust into account.
  */
 export function checkEnabledAndProposedAPI(logService: ILogService, extensionEnablementService: IWorkbenchExtensionEnablementService, extensionsProposedApi: ExtensionsProposedApi, extensions: IExtensionDescription[], ignoreWorkspaceTrust: boolean): IExtensionDescription[] {
+	consoleObservableLogger.debug(`>>> Entering checkEnabledAndProposedAPI(logService=${logService},extensionEnablementService=${extensionEnablementService},extensionsProposedApi=${extensionsProposedApi},extensions=${extensions},ignoreWorkspaceTrust=${ignoreWorkspaceTrust})`);
 	// enable or disable proposed API per extension
 	extensionsProposedApi.updateEnabledApiProposals(extensions);
 
 	// keep only enabled extensions
+	consoleObservableLogger.debug(`<<< Exiting checkEnabledAndProposedAPI(logService=${logService},extensionEnablementService=${extensionEnablementService},extensionsProposedApi=${extensionsProposedApi},extensions=${extensions},ignoreWorkspaceTrust=${ignoreWorkspaceTrust})`);
 	return filterEnabledExtensions(logService, extensionEnablementService, extensions, ignoreWorkspaceTrust);
 }
 
@@ -1469,16 +1483,19 @@ export function checkEnabledAndProposedAPI(logService: ILogService, extensionEna
 export function filterEnabledExtensions(logService: ILogService, extensionEnablementService: IWorkbenchExtensionEnablementService, extensions: IExtensionDescription[], ignoreWorkspaceTrust: boolean): IExtensionDescription[] {
 	const enabledExtensions: IExtensionDescription[] = [], extensionsToCheck: IExtensionDescription[] = [], mappedExtensions: IExtension[] = [];
 	for (const extension of extensions) {
+		consoleObservableLogger.debug(`>>> Entering filterEnabledExtensions(logService=${logService},extensionEnablementService=${extensionEnablementService},extensions=${extensions},ignoreWorkspaceTrust=${ignoreWorkspaceTrust})`);
 		if (extension.isUnderDevelopment) {
 			// Never disable extensions under development
 			enabledExtensions.push(extension);
 		} else {
 			extensionsToCheck.push(extension);
 			mappedExtensions.push(toExtension(extension));
+		consoleObservableLogger.debug(`<<< Exiting filterEnabledExtensions(logService=${logService},extensionEnablementService=${extensionEnablementService},extensions=${extensions},ignoreWorkspaceTrust=${ignoreWorkspaceTrust})`);
 		}
 	}
 
 	const enablementStates = extensionEnablementService.getEnablementStates(mappedExtensions, ignoreWorkspaceTrust ? { trusted: true } : undefined);
+	consoleObservableLogger.debug(`filterEnabledExtensions(logService=${logService},extensionEnablementService=${extensionEnablementService},extensions=${extensions},ignoreWorkspaceTrust=${ignoreWorkspaceTrust}): enablementStates → ${enablementStates}`);
 	for (let index = 0; index < enablementStates.length; index++) {
 		if (extensionEnablementService.isEnabledEnablementState(enablementStates[index])) {
 			enabledExtensions.push(extensionsToCheck[index]);
@@ -1497,13 +1514,17 @@ export function filterEnabledExtensions(logService: ILogService, extensionEnable
  * @argument ignoreWorkspaceTrust Do not take workspace trust into account.
  */
 export function extensionIsEnabled(logService: ILogService, extensionEnablementService: IWorkbenchExtensionEnablementService, extension: IExtensionDescription, ignoreWorkspaceTrust: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering extensionIsEnabled(logService=${logService},extensionEnablementService=${extensionEnablementService},extension=${extension},ignoreWorkspaceTrust=${ignoreWorkspaceTrust})`);
+	consoleObservableLogger.debug(`<<< Exiting extensionIsEnabled(logService=${logService},extensionEnablementService=${extensionEnablementService},extension=${extension},ignoreWorkspaceTrust=${ignoreWorkspaceTrust})`);
 	return filterEnabledExtensions(logService, extensionEnablementService, [extension], ignoreWorkspaceTrust).includes(extension);
 }
 
 function includes(extensions: IExtensionDescription[], identifier: ExtensionIdentifier): boolean {
 	for (const extension of extensions) {
+		consoleObservableLogger.debug(`>>> Entering includes(extensions=${extensions},identifier=${identifier})`);
 		if (ExtensionIdentifier.equals(extension.identifier, identifier)) {
 			return true;
+		consoleObservableLogger.debug(`<<< Exiting includes(extensions=${extensions},identifier=${identifier})`);
 		}
 	}
 	return false;
@@ -1546,6 +1567,8 @@ export class ExtensionStatus {
 	}
 
 	public setActivationTimes(activationTimes: ActivationTimes) {
+		consoleObservableLogger.debug(`>>> Entering setActivationTimes(activationTimes=${activationTimes})`);
+		consoleObservableLogger.debug(`setActivationTimes(activationTimes=${activationTimes}): this._activationTimes → ${this._activationTimes}`);
 		this._activationTimes = activationTimes;
 	}
 
@@ -1554,7 +1577,9 @@ export class ExtensionStatus {
 	}
 
 	public onWillActivate() {
+		consoleObservableLogger.debug('>>> Entering onWillActivate()');
 		this._activationStarted = true;
+		consoleObservableLogger.debug('<<< Exiting onWillActivate()');
 	}
 }
 

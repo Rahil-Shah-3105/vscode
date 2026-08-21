@@ -16,6 +16,7 @@ import { ModifiedFileEntryState } from '../editing/chatEditingService.js';
 import { IParsedChatRequest } from '../requestParser/chatParserTypes.js';
 import { IChatAgentEditedFileEvent, IChatDataSerializerLog, IChatModel, IChatPendingRequest, IChatProgressResponseContent, IChatRequestModel, IChatRequestVariableData, ISerializableChatData, ISerializableChatModelInputState, ISerializableChatRequestData, ISerializablePendingRequestData, SerializedChatResponsePart, serializeSendOptions } from './chatModel.js';
 import * as Adapt from './objectMutationLog.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * ChatModel has lots of properties and lots of ways those properties can mutate.
@@ -111,6 +112,8 @@ const responsePartSchema = Adapt.v<PersistedResponsePart, SerializedChatResponse
 );
 
 const urisEqual = (a: UriComponents, b: UriComponents): boolean => {
+	consoleObservableLogger.debug(`>>> Entering urisEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting urisEqual(a=${a},b=${b})`);
 	return _urisEqual(URI.from(a), URI.from(b));
 };
 
@@ -211,5 +214,7 @@ export const storageSchema = Adapt.object<IChatModel, ISerializableChatData>({
 export class ChatSessionOperationLog extends Adapt.ObjectMutationLog<IChatModel, ISerializableChatData> implements IChatDataSerializerLog {
 	constructor() {
 		super(storageSchema, 1024);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }

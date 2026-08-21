@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,9 +24,11 @@ export class MainThreadRemoteConnectionData extends Disposable {
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostExtensionService);
 
 		const remoteAuthority = this._environmentService.remoteAuthority;
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_environmentService=${_environmentService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): remoteAuthority → ${remoteAuthority}`);
 		if (remoteAuthority) {
 			this._register(remoteAuthorityResolverService.onDidChangeConnectionData(() => {
 				const connectionData = remoteAuthorityResolverService.getConnectionData(remoteAuthority);
+				consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_environmentService=${_environmentService},remoteAuthorityResolverService=${remoteAuthorityResolverService}): connectionData → ${connectionData}`);
 				if (connectionData) {
 					this._proxy.$updateRemoteConnectionData(connectionData);
 				}

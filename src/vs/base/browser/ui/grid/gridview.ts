@@ -13,6 +13,7 @@ import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../..
 import { rot } from '../../../common/numbers.js';
 import { isUndefined } from '../../../common/types.js';
 import './gridview.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export { Orientation } from '../sash/sash.js';
 export { LayoutPriority, Sizing } from '../splitview/splitview.js';
@@ -168,6 +169,8 @@ export interface ISerializedGridView {
 }
 
 export function orthogonal(orientation: Orientation): Orientation {
+	consoleObservableLogger.debug(`>>> Entering orthogonal(orientation=${orientation})`);
+	consoleObservableLogger.debug(`<<< Exiting orthogonal(orientation=${orientation})`);
 	return orientation === Orientation.VERTICAL ? Orientation.HORIZONTAL : Orientation.VERTICAL;
 }
 
@@ -193,7 +196,9 @@ export interface GridBranchNode {
 export type GridNode = GridLeafNode | GridBranchNode;
 
 export function isGridBranchNode(node: GridNode): node is GridBranchNode {
+	consoleObservableLogger.debug(`>>> Entering isGridBranchNode(node=${node})`);
 	// eslint-disable-next-line local/code-no-any-casts
+	consoleObservableLogger.debug(`<<< Exiting isGridBranchNode(node=${node})`);
 	return !!(node as any).children;
 }
 
@@ -226,6 +231,8 @@ interface ILayoutContext {
 
 function toAbsoluteBoundarySashes(sashes: IRelativeBoundarySashes, orientation: Orientation): IBoundarySashes {
 	if (orientation === Orientation.HORIZONTAL) {
+		consoleObservableLogger.debug(`>>> Entering toAbsoluteBoundarySashes(sashes=${sashes},orientation=${orientation})`);
+		consoleObservableLogger.debug(`<<< Exiting toAbsoluteBoundarySashes(sashes=${sashes},orientation=${orientation})`);
 		return { left: sashes.start, right: sashes.end, top: sashes.orthogonalStart, bottom: sashes.orthogonalEnd };
 	} else {
 		return { top: sashes.start, bottom: sashes.end, left: sashes.orthogonalStart, right: sashes.orthogonalEnd };
@@ -234,6 +241,8 @@ function toAbsoluteBoundarySashes(sashes: IRelativeBoundarySashes, orientation: 
 
 function fromAbsoluteBoundarySashes(sashes: IBoundarySashes, orientation: Orientation): IRelativeBoundarySashes {
 	if (orientation === Orientation.HORIZONTAL) {
+		consoleObservableLogger.debug(`>>> Entering fromAbsoluteBoundarySashes(sashes=${sashes},orientation=${orientation})`);
+		consoleObservableLogger.debug(`<<< Exiting fromAbsoluteBoundarySashes(sashes=${sashes},orientation=${orientation})`);
 		return { start: sashes.left, end: sashes.right, orthogonalStart: sashes.top, orthogonalEnd: sashes.bottom };
 	} else {
 		return { start: sashes.top, end: sashes.bottom, orthogonalStart: sashes.left, orthogonalEnd: sashes.right };
@@ -242,6 +251,8 @@ function fromAbsoluteBoundarySashes(sashes: IBoundarySashes, orientation: Orient
 
 function validateIndex(index: number, numChildren: number): number {
 	if (Math.abs(index) > numChildren) {
+		consoleObservableLogger.debug(`>>> Entering validateIndex(index=${index},numChildren=${numChildren})`);
+	consoleObservableLogger.debug(`<<< Exiting validateIndex(index=${index},numChildren=${numChildren})`);
 		throw new Error('Invalid index');
 	}
 
@@ -364,6 +375,7 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 	private _boundarySashes: IRelativeBoundarySashes = {};
 	get boundarySashes(): IRelativeBoundarySashes { return this._boundarySashes; }
 	set boundarySashes(boundarySashes: IRelativeBoundarySashes) {
+		consoleObservableLogger.debug(`>>> Entering boundarySashes(boundarySashes=${boundarySashes})`);
 		if (this._boundarySashes.start === boundarySashes.start
 			&& this._boundarySashes.end === boundarySashes.end
 			&& this._boundarySashes.orthogonalStart === boundarySashes.orthogonalStart
@@ -373,6 +385,7 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 
 		this._boundarySashes = boundarySashes;
 
+		consoleObservableLogger.debug(`boundarySashes(boundarySashes=${boundarySashes}): this._boundarySashes → ${this._boundarySashes}`);
 		this.splitview.orthogonalStartSash = boundarySashes.orthogonalStart;
 		this.splitview.orthogonalEndSash = boundarySashes.orthogonalEnd;
 
@@ -388,6 +401,7 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 				orthogonalEnd: last ? boundarySashes.end : child.boundarySashes.orthogonalEnd,
 			};
 		}
+		consoleObservableLogger.debug(`<<< Exiting boundarySashes(boundarySashes=${boundarySashes})`);
 	}
 
 	private _edgeSnapping = false;
@@ -469,15 +483,20 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		this._styles = styles;
 		this.splitview.style(styles);
 
+		consoleObservableLogger.debug(`style(styles=${styles}): this._styles → ${this._styles}`);
 		for (const child of this.children) {
+			consoleObservableLogger.debug(`>>> Entering style(styles=${styles})`);
 			if (child instanceof BranchNode) {
 				child.style(styles);
+				consoleObservableLogger.debug(`<<< Exiting style(styles=${styles})`);
 			}
 		}
+		consoleObservableLogger.debug(`style(styles=${styles}): this.styles → ${this.styles}`);
 	}
 
 	layout(size: number, offset: number, ctx: ILayoutContext | undefined): void {
 		if (!this.layoutController.isLayoutEnabled) {
+			consoleObservableLogger.debug(`>>> Entering layout(size=${size},offset=${offset},ctx=${ctx})`);
 			return;
 		}
 
@@ -488,8 +507,10 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		// branch nodes should flip the normal/orthogonal directions
 		this._size = ctx.orthogonalSize;
 		this._orthogonalSize = size;
+		consoleObservableLogger.debug(`layout(size=${size},offset=${offset},ctx=${ctx}): this._size → ${this._size}`);
 		this._absoluteOffset = ctx.absoluteOffset + offset;
 		this._absoluteOrthogonalOffset = ctx.absoluteOrthogonalOffset;
+		consoleObservableLogger.debug(`layout(size=${size},offset=${offset},ctx=${ctx}): this._orthogonalSize → ${this._orthogonalSize}`);
 		this.absoluteOrthogonalSize = ctx.absoluteOrthogonalSize;
 
 		this.splitview.layout(ctx.orthogonalSize, {
@@ -500,16 +521,22 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 			absoluteOrthogonalSize: ctx.absoluteSize
 		});
 
+		consoleObservableLogger.debug(`layout(size=${size},offset=${offset},ctx=${ctx}): this._absoluteOffset → ${this._absoluteOffset}`);
+		consoleObservableLogger.debug(`layout(size=${size},offset=${offset},ctx=${ctx}): this._absoluteOrthogonalOffset → ${this._absoluteOrthogonalOffset}`);
 		this.updateSplitviewEdgeSnappingEnablement();
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	setVisible(visible: boolean): void {
 		for (const child of this.children) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			child.setVisible(visible);
+			consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 		}
 	}
 
 	addChild(node: Node, size: number | Sizing, index: number, skipLayout?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering addChild(node=${node},size=${size},index=${index},skipLayout=${skipLayout})`);
 		index = validateIndex(index, this.children.length);
 
 		this.splitview.addView(node, size, index, skipLayout);
@@ -517,28 +544,37 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 
 		this.updateBoundarySashes();
 		this.onDidChildrenChange();
+		consoleObservableLogger.debug(`<<< Exiting addChild(node=${node},size=${size},index=${index},skipLayout=${skipLayout})`);
 	}
 
 	removeChild(index: number, sizing?: Sizing): Node {
+		consoleObservableLogger.debug(`>>> Entering removeChild(index=${index},sizing=${sizing})`);
 		index = validateIndex(index, this.children.length);
 
 		const result = this.splitview.removeView(index, sizing);
+		consoleObservableLogger.debug(`removeChild(index=${index},sizing=${sizing}): result → ${result}`);
 		this.children.splice(index, 1);
 
 		this.updateBoundarySashes();
 		this.onDidChildrenChange();
 
+		consoleObservableLogger.debug(`>>> Entering moveChild(from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting moveChild(from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting removeChild(index=${index},sizing=${sizing})`);
 		return result;
 	}
 
 	removeAllChildren(): Node[] {
+		consoleObservableLogger.debug('>>> Entering removeAllChildren()');
 		const result = this.splitview.removeAllViews();
+		consoleObservableLogger.debug(`removeAllChildren(): result → ${result}`);
 
 		this.children.splice(0, this.children.length);
 
 		this.updateBoundarySashes();
 		this.onDidChildrenChange();
 
+		consoleObservableLogger.debug('<<< Exiting removeAllChildren()');
 		return result;
 	}
 
@@ -564,8 +600,12 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 	swapChildren(from: number, to: number): void {
 		from = validateIndex(from, this.children.length);
 		to = validateIndex(to, this.children.length);
+		consoleObservableLogger.debug(`swapChildren(from=${from},to=${to}): from → ${from}`);
+		consoleObservableLogger.debug(`swapChildren(from=${from},to=${to}): to → ${to}`);
 
 		if (from === to) {
+			consoleObservableLogger.debug(`>>> Entering swapChildren(from=${from},to=${to})`);
+			consoleObservableLogger.debug(`<<< Exiting swapChildren(from=${from},to=${to})`);
 			return;
 		}
 
@@ -582,12 +622,16 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 	}
 
 	resizeChild(index: number, size: number): void {
+		consoleObservableLogger.debug(`>>> Entering resizeChild(index=${index},size=${size})`);
 		index = validateIndex(index, this.children.length);
 
 		this.splitview.resizeView(index, size);
+		consoleObservableLogger.debug(`<<< Exiting resizeChild(index=${index},size=${size})`);
 	}
 
 	isChildExpanded(index: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isChildExpanded(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting isChildExpanded(index=${index})`);
 		return this.splitview.isViewExpanded(index);
 	}
 
@@ -595,23 +639,31 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		this.splitview.distributeViewSizes();
 
 		if (recursive) {
+			consoleObservableLogger.debug(`>>> Entering distributeViewSizes(recursive=${recursive})`);
 			for (const child of this.children) {
 				if (child instanceof BranchNode) {
 					child.distributeViewSizes(true);
+					consoleObservableLogger.debug(`<<< Exiting distributeViewSizes(recursive=${recursive})`);
 				}
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering distributeViewSizes(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting distributeViewSizes(location=${location})`);
 	}
 
 	getChildSize(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering getChildSize(index=${index})`);
 		index = validateIndex(index, this.children.length);
 
+		consoleObservableLogger.debug(`<<< Exiting getChildSize(index=${index})`);
 		return this.splitview.getViewSize(index);
 	}
 
 	isChildVisible(index: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isChildVisible(index=${index})`);
 		index = validateIndex(index, this.children.length);
 
+		consoleObservableLogger.debug(`<<< Exiting isChildVisible(index=${index})`);
 		return this.splitview.isViewVisible(index);
 	}
 
@@ -619,6 +671,8 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		index = validateIndex(index, this.children.length);
 
 		if (this.splitview.isViewVisible(index) === visible) {
+			consoleObservableLogger.debug(`>>> Entering setChildVisible(index=${index},visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting setChildVisible(index=${index},visible=${visible})`);
 			return;
 		}
 
@@ -634,13 +688,16 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 	}
 
 	getChildCachedVisibleSize(index: number): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChildCachedVisibleSize(index=${index})`);
 		index = validateIndex(index, this.children.length);
 
+		consoleObservableLogger.debug(`<<< Exiting getChildCachedVisibleSize(index=${index})`);
 		return this.splitview.getViewCachedVisibleSize(index);
 	}
 
 	private updateBoundarySashes(): void {
 		for (let i = 0; i < this.children.length; i++) {
+			consoleObservableLogger.debug('>>> Entering updateBoundarySashes()');
 			this.children[i].boundarySashes = {
 				start: this.boundarySashes.orthogonalStart,
 				end: this.boundarySashes.orthogonalEnd,
@@ -651,8 +708,10 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 	}
 
 	private onDidChildrenChange(): void {
+		consoleObservableLogger.debug('>>> Entering onDidChildrenChange()');
 		this.updateChildrenEvents();
 		this._onDidChange.fire(undefined);
+		consoleObservableLogger.debug('<<< Exiting onDidChildrenChange()');
 	}
 
 	private updateChildrenEvents(): void {
@@ -661,18 +720,22 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		this.childrenChangeDisposable = onDidChildrenChange(this._onDidChange.fire, this._onDidChange);
 
 		const onDidChildrenSashReset = Event.any(...this.children.map((c, i) => Event.map(c.onDidSashReset, location => [i, ...location])));
+		consoleObservableLogger.debug(`updateChildrenEvents(): onDidChildrenSashReset → ${onDidChildrenSashReset}`);
 		this.childrenSashResetDisposable.dispose();
 		this.childrenSashResetDisposable = onDidChildrenSashReset(this._onDidSashReset.fire, this._onDidSashReset);
 
 		const onDidScroll = Event.any(Event.signal(this.splitview.onDidScroll), ...this.children.map(c => c.onDidScroll));
+		consoleObservableLogger.debug(`updateChildrenEvents(): onDidScroll → ${onDidScroll}`);
 		this.onDidScrollDisposable.dispose();
 		this.onDidScrollDisposable = onDidScroll(this._onDidScroll.fire, this._onDidScroll);
 
 		this.childrenVisibilityChangeDisposable.clear();
 		this.children.forEach((child, index) => {
+			consoleObservableLogger.debug('>>> Entering updateChildrenEvents()');
 			if (child instanceof BranchNode) {
 				this.childrenVisibilityChangeDisposable.add(child.onDidVisibilityChange((visible) => {
 					this.setChildVisible(index, visible);
+					consoleObservableLogger.debug('<<< Exiting updateChildrenEvents()');
 				}));
 			}
 		});
@@ -680,6 +743,7 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 
 	trySet2x2(other: BranchNode): IDisposable {
 		if (this.children.length !== 2 || other.children.length !== 2) {
+			consoleObservableLogger.debug(`>>> Entering trySet2x2(other=${other})`);
 			return Disposable.None;
 		}
 
@@ -700,6 +764,10 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 
 		if (this.orientation === Orientation.VERTICAL) {
 			secondChild.linkedWidthNode = otherFirstChild.linkedHeightNode = firstChild;
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): secondChild.linkedWidthNode → ${secondChild.linkedWidthNode}`);
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): firstChild.linkedWidthNode → ${firstChild.linkedWidthNode}`);
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): otherSecondChild.linkedWidthNode → ${otherSecondChild.linkedWidthNode}`);
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): otherFirstChild.linkedWidthNode → ${otherFirstChild.linkedWidthNode}`);
 			firstChild.linkedWidthNode = otherSecondChild.linkedHeightNode = secondChild;
 			otherSecondChild.linkedWidthNode = firstChild.linkedHeightNode = otherFirstChild;
 			otherFirstChild.linkedWidthNode = secondChild.linkedHeightNode = otherSecondChild;
@@ -713,6 +781,8 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		const mySash = this.splitview.sashes[0];
 		const otherSash = other.splitview.sashes[0];
 		mySash.linkedSash = otherSash;
+		consoleObservableLogger.debug(`trySet2x2(other=${other}): mySash.linkedSash → ${mySash.linkedSash}`);
+		consoleObservableLogger.debug(`trySet2x2(other=${other}): otherSash.linkedSash → ${otherSash.linkedSash}`);
 		otherSash.linkedSash = mySash;
 
 		this._onDidChange.fire(undefined);
@@ -721,19 +791,29 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
 		return toDisposable(() => {
 			mySash.linkedSash = otherSash.linkedSash = undefined;
 			firstChild.linkedHeightNode = firstChild.linkedWidthNode = undefined;
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): firstChild.linkedHeightNode → ${firstChild.linkedHeightNode}`);
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): secondChild.linkedHeightNode → ${secondChild.linkedHeightNode}`);
+			consoleObservableLogger.debug(`trySet2x2(other=${other}): otherFirstChild.linkedHeightNode → ${otherFirstChild.linkedHeightNode}`);
 			secondChild.linkedHeightNode = secondChild.linkedWidthNode = undefined;
 			otherFirstChild.linkedHeightNode = otherFirstChild.linkedWidthNode = undefined;
 			otherSecondChild.linkedHeightNode = otherSecondChild.linkedWidthNode = undefined;
 		});
+		consoleObservableLogger.debug('>>> Entering trySet2x2()');
+		consoleObservableLogger.debug(`trySet2x2(): this.disposable2x2 → ${this.disposable2x2}`);
+		consoleObservableLogger.debug(`<<< Exiting trySet2x2(other=${other})`);
 	}
 
 	private updateSplitviewEdgeSnappingEnablement(): void {
+		consoleObservableLogger.debug('>>> Entering updateSplitviewEdgeSnappingEnablement()');
 		this.splitview.startSnappingEnabled = this._edgeSnapping || this._absoluteOrthogonalOffset > 0;
 		this.splitview.endSnappingEnabled = this._edgeSnapping || this._absoluteOrthogonalOffset + this._size < this.absoluteOrthogonalSize;
+		consoleObservableLogger.debug('<<< Exiting updateSplitviewEdgeSnappingEnablement()');
 	}
 
 	dispose(): void {
 		for (const child of this.children) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			child.dispose();
 		}
 
@@ -756,8 +836,10 @@ class BranchNode implements ISplitView<ILayoutContext>, IDisposable {
  * constraints do not change at all.
  */
 function createLatchedOnDidChangeViewEvent(view: IView): Event<IViewSize | undefined> {
+	consoleObservableLogger.debug(`>>> Entering createLatchedOnDidChangeViewEvent(view=${view})`);
 	const [onDidChangeViewConstraints, onDidSetViewSize] = Event.split<undefined, IViewSize>(view.onDidChange, isUndefined);
 
+	consoleObservableLogger.debug(`<<< Exiting createLatchedOnDidChangeViewEvent(view=${view})`);
 	return Event.any(
 		onDidSetViewSize,
 		Event.map(
@@ -788,18 +870,22 @@ class LeafNode implements ISplitView<ILayoutContext>, IDisposable {
 	private _linkedWidthNode: LeafNode | undefined = undefined;
 	get linkedWidthNode(): LeafNode | undefined { return this._linkedWidthNode; }
 	set linkedWidthNode(node: LeafNode | undefined) {
+		consoleObservableLogger.debug(`>>> Entering linkedWidthNode(node=${node})`);
 		this._onDidLinkedWidthNodeChange.input = node ? node._onDidViewChange : Event.None;
 		this._linkedWidthNode = node;
 		this._onDidSetLinkedNode.fire(undefined);
+		consoleObservableLogger.debug(`linkedWidthNode(node=${node}): this._linkedWidthNode → ${this._linkedWidthNode}`);
 	}
 
 	private _onDidLinkedHeightNodeChange = new Relay<number | undefined>();
 	private _linkedHeightNode: LeafNode | undefined = undefined;
 	get linkedHeightNode(): LeafNode | undefined { return this._linkedHeightNode; }
 	set linkedHeightNode(node: LeafNode | undefined) {
+		consoleObservableLogger.debug(`>>> Entering linkedHeightNode(node=${node})`);
 		this._onDidLinkedHeightNodeChange.input = node ? node._onDidViewChange : Event.None;
 		this._linkedHeightNode = node;
 		this._onDidSetLinkedNode.fire(undefined);
+		consoleObservableLogger.debug(`linkedHeightNode(node=${node}): this._linkedHeightNode → ${this._linkedHeightNode}`);
 	}
 
 	private readonly _onDidSetLinkedNode = new Emitter<number | undefined>();
@@ -910,6 +996,7 @@ class LeafNode implements ISplitView<ILayoutContext>, IDisposable {
 		this.absoluteOrthogonalOffset = ctx.absoluteOrthogonalOffset;
 
 		this._layout(this.width, this.height, this.top, this.left);
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	private cachedWidth: number = 0;
@@ -919,13 +1006,16 @@ class LeafNode implements ISplitView<ILayoutContext>, IDisposable {
 
 	private _layout(width: number, height: number, top: number, left: number): void {
 		if (this.cachedWidth === width && this.cachedHeight === height && this.cachedTop === top && this.cachedLeft === left) {
+			consoleObservableLogger.debug(`>>> Entering _layout(width=${width},height=${height},top=${top},left=${left})`);
 			return;
 		}
 
 		this.cachedWidth = width;
 		this.cachedHeight = height;
+		consoleObservableLogger.debug(`_layout(width=${width},height=${height},top=${top},left=${left}): this.cachedWidth → ${this.cachedWidth}`);
 		this.cachedTop = top;
 		this.cachedLeft = left;
+		consoleObservableLogger.debug(`_layout(width=${width},height=${height},top=${top},left=${left}): this.cachedHeight → ${this.cachedHeight}`);
 		this.view.layout(width, height, top, left);
 	}
 
@@ -951,6 +1041,7 @@ function flipNode(node: LeafNode, size: number, orthogonalSize: number): LeafNod
 function flipNode(node: Node, size: number, orthogonalSize: number): Node;
 function flipNode(node: Node, size: number, orthogonalSize: number): Node {
 	if (node instanceof BranchNode) {
+		consoleObservableLogger.debug(`>>> Entering flipNode(node=${node},size=${size},orthogonalSize=${orthogonalSize})`);
 		const result = new BranchNode(orthogonal(node.orientation), node.layoutController, node.styles, node.splitviewProportionalLayout, size, orthogonalSize, node.edgeSnapping);
 
 		let totalSize = 0;
@@ -960,6 +1051,7 @@ function flipNode(node: Node, size: number, orthogonalSize: number): Node {
 			const childSize = child instanceof BranchNode ? child.orthogonalSize : child.size;
 
 			let newSize = node.size === 0 ? 0 : Math.round((size * childSize) / node.size);
+			consoleObservableLogger.debug(`flipNode(node=${node},size=${size},orthogonalSize=${orthogonalSize}): newSize → ${newSize}`);
 			totalSize += newSize;
 
 			// The last view to add should adjust to rounding errors
@@ -971,9 +1063,11 @@ function flipNode(node: Node, size: number, orthogonalSize: number): Node {
 		}
 
 		node.dispose();
+		consoleObservableLogger.debug(`<<< Exiting flipNode(node=${node},size=${size},orthogonalSize=${orthogonalSize})`);
 		return result;
 	} else {
 		const result = new LeafNode(node.view, orthogonal(node.orientation), node.layoutController, orthogonalSize);
+		consoleObservableLogger.debug(`flipNode(node=${node},size=${size},orthogonalSize=${orthogonalSize}): result → ${result}`);
 		node.dispose();
 		return result;
 	}
@@ -1063,6 +1157,7 @@ export class GridView implements IDisposable {
 	private get root(): BranchNode { return this._root; }
 
 	private set root(root: BranchNode) {
+		consoleObservableLogger.debug(`>>> Entering root(root=${root})`);
 		const oldRoot = this._root;
 
 		if (oldRoot) {
@@ -1072,9 +1167,11 @@ export class GridView implements IDisposable {
 
 		this._root = root;
 		this.element.appendChild(root.element);
+		consoleObservableLogger.debug(`root(root=${root}): this._root → ${this._root}`);
 		this.onDidSashResetRelay.input = root.onDidSashReset;
 		this._onDidChange.input = Event.map(root.onDidChange, () => undefined); // TODO
 		this._onDidScroll.input = root.onDidScroll;
+		consoleObservableLogger.debug(`<<< Exiting root(root=${root})`);
 	}
 
 	/**
@@ -1131,6 +1228,7 @@ export class GridView implements IDisposable {
 	 * {@link SplitView} in the grid's tree model.
 	 */
 	set orientation(orientation: Orientation) {
+		consoleObservableLogger.debug(`>>> Entering orientation(orientation=${orientation})`);
 		if (this._root.orientation === orientation) {
 			return;
 		}
@@ -1139,6 +1237,7 @@ export class GridView implements IDisposable {
 		this.root = flipNode(this._root, orthogonalSize, size);
 		this.root.layout(size, 0, { orthogonalSize, absoluteOffset: absoluteOrthogonalOffset, absoluteOrthogonalOffset: absoluteOffset, absoluteSize: size, absoluteOrthogonalSize: orthogonalSize });
 		this.boundarySashes = this.boundarySashes;
+		consoleObservableLogger.debug(`orientation(orientation=${orientation}): this.boundarySashes → ${this.boundarySashes}`);
 	}
 
 	/**
@@ -1169,10 +1268,12 @@ export class GridView implements IDisposable {
 	 * {@link GridView.element} to the page's DOM.
 	 */
 	constructor(options: IGridViewOptions = {}) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this.element = $('.monaco-grid-view');
 		this.styles = options.styles || defaultStyles;
 		this.proportionalLayout = typeof options.proportionalLayout !== 'undefined' ? !!options.proportionalLayout : true;
 		this.layoutController = new LayoutController(false);
+		consoleObservableLogger.debug(`<<< Exiting constructor(view=${view},orientation=${orientation},layoutController=${layoutController},orthogonalSize=${orthogonalSize},size=${size})`);
 		this.root = new BranchNode(Orientation.VERTICAL, this.layoutController, this.styles, this.proportionalLayout);
 	}
 
@@ -1208,12 +1309,16 @@ export class GridView implements IDisposable {
 	 */
 	addView(view: IView, size: number | Sizing, location: GridLocation): void {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering addView(view=${view},size=${size},location=${location})`);
+			consoleObservableLogger.error(`Exception in addView(view=${view},size=${size},location=${location}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting addView(view=${view},size=${size},location=${location})`);
 			this.exitMaximizedView();
 		}
 
 		this.disposable2x2.dispose();
 		this.disposable2x2 = Disposable.None;
 
+		consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): this.disposable2x2 → ${this.disposable2x2}`);
 		const [rest, index] = tail(location);
 		const [pathToParent, parent] = this.getNode(rest);
 
@@ -1233,24 +1338,30 @@ export class GridView implements IDisposable {
 			let newSiblingSize: number | Sizing = 0;
 
 			const newSiblingCachedVisibleSize = grandParent.getChildCachedVisibleSize(parentIndex);
+			consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): newSiblingCachedVisibleSize → ${newSiblingCachedVisibleSize}`);
 			if (typeof newSiblingCachedVisibleSize === 'number') {
 				newSiblingSize = Sizing.Invisible(newSiblingCachedVisibleSize);
 			}
 
 			const oldChild = grandParent.removeChild(parentIndex);
+			consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): oldChild → ${oldChild}`);
 			oldChild.dispose();
 
 			const newParent = new BranchNode(parent.orientation, parent.layoutController, this.styles, this.proportionalLayout, parent.size, parent.orthogonalSize, grandParent.edgeSnapping);
+			consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): newParent → ${newParent}`);
 			grandParent.addChild(newParent, parent.size, parentIndex);
 
 			const newSibling = new LeafNode(parent.view, grandParent.orientation, this.layoutController, parent.size);
+			consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): newSibling → ${newSibling}`);
 			newParent.addChild(newSibling, newSiblingSize, 0);
 
 			if (typeof size !== 'number' && size.type === 'split') {
 				size = Sizing.Split(0);
 			}
 
+			consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): size → ${size}`);
 			const node = new LeafNode(view, grandParent.orientation, this.layoutController, parent.size);
+			consoleObservableLogger.debug(`addView(view=${view},size=${size},location=${location}): node → ${node}`);
 			newParent.addChild(node, size, index);
 		}
 
@@ -1265,12 +1376,15 @@ export class GridView implements IDisposable {
 	 */
 	removeView(location: GridLocation, sizing?: DistributeSizing | AutoSizing): IView {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering removeView(location=${location},sizing=${sizing})`);
+			consoleObservableLogger.debug(`<<< Exiting removeView(location=${location},sizing=${sizing})`);
 			this.exitMaximizedView();
 		}
 
 		this.disposable2x2.dispose();
 		this.disposable2x2 = Disposable.None;
 
+		consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): this.disposable2x2 → ${this.disposable2x2}`);
 		const [rest, index] = tail(location);
 		const [pathToParent, parent] = this.getNode(rest);
 
@@ -1308,7 +1422,9 @@ export class GridView implements IDisposable {
 			parent.dispose();
 			this.root = sibling;
 			this.boundarySashes = this.boundarySashes;
+			consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): this.root → ${this.root}`);
 			this.trySet2x2();
+			consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): this.boundarySashes → ${this.boundarySashes}`);
 			return node.view;
 		}
 
@@ -1316,9 +1432,12 @@ export class GridView implements IDisposable {
 		const [, parentIndex] = tail(rest);
 
 		const isSiblingVisible = parent.isChildVisible(0);
+		consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): isSiblingVisible → ${isSiblingVisible}`);
 		const sibling = parent.removeChild(0);
+		consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): sibling → ${sibling}`);
 
 		const sizes = grandParent.children.map((_, i) => grandParent.getChildSize(i));
+		consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): sizes → ${sizes}`);
 		grandParent.removeChild(parentIndex, sizing);
 		parent.dispose();
 
@@ -1326,13 +1445,16 @@ export class GridView implements IDisposable {
 			sizes.splice(parentIndex, 1, ...sibling.children.map(c => c.size));
 
 			const siblingChildren = sibling.removeAllChildren();
+			consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): siblingChildren → ${siblingChildren}`);
 
 			for (let i = 0; i < siblingChildren.length; i++) {
 				grandParent.addChild(siblingChildren[i], siblingChildren[i].size, parentIndex + i);
 			}
 		} else {
 			const newSibling = new LeafNode(sibling.view, orthogonal(sibling.orientation), this.layoutController, sibling.size);
+			consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): newSibling → ${newSibling}`);
 			const sizing = isSiblingVisible ? sibling.orthogonalSize : Sizing.Invisible(sibling.orthogonalSize);
+			consoleObservableLogger.debug(`removeView(location=${location},sizing=${sizing}): sizing → ${sizing}`);
 			grandParent.addChild(newSibling, sizing, parentIndex);
 		}
 
@@ -1343,6 +1465,8 @@ export class GridView implements IDisposable {
 		}
 
 		this.trySet2x2();
+		consoleObservableLogger.debug(`>>> Entering moveView(parentLocation=${parentLocation},from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting moveView(parentLocation=${parentLocation},from=${from},to=${to})`);
 		return node.view;
 	}
 
@@ -1377,6 +1501,8 @@ export class GridView implements IDisposable {
 	 */
 	swapViews(from: GridLocation, to: GridLocation): void {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering swapViews(from=${from},to=${to})`);
+			consoleObservableLogger.debug(`<<< Exiting swapViews(from=${from},to=${to})`);
 			this.exitMaximizedView();
 		}
 
@@ -1388,6 +1514,7 @@ export class GridView implements IDisposable {
 		}
 
 		const fromSize = fromParent.getChildSize(fromIndex);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): fromSize → ${fromSize}`);
 		const fromNode = fromParent.children[fromIndex];
 
 		if (!(fromNode instanceof LeafNode)) {
@@ -1402,6 +1529,7 @@ export class GridView implements IDisposable {
 		}
 
 		const toSize = toParent.getChildSize(toIndex);
+		consoleObservableLogger.debug(`swapViews(from=${from},to=${to}): toSize → ${toSize}`);
 		const toNode = toParent.children[toIndex];
 
 		if (!(toNode instanceof LeafNode)) {
@@ -1429,6 +1557,8 @@ export class GridView implements IDisposable {
 	 */
 	resizeView(location: GridLocation, size: Partial<IViewSize>): void {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering resizeView(location=${location},size=${size})`);
+			consoleObservableLogger.debug(`<<< Exiting resizeView(location=${location},size=${size})`);
 			this.exitMaximizedView();
 		}
 
@@ -1467,6 +1597,8 @@ export class GridView implements IDisposable {
 	 */
 	getViewSize(location?: GridLocation): IViewSize {
 		if (!location) {
+			consoleObservableLogger.debug(`>>> Entering getViewSize(location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting getViewSize(location=${location})`);
 			return { width: this.root.width, height: this.root.height };
 		}
 
@@ -1485,6 +1617,8 @@ export class GridView implements IDisposable {
 		const [, parent] = this.getNode(rest);
 
 		if (!(parent instanceof BranchNode)) {
+			consoleObservableLogger.debug(`>>> Entering getViewCachedVisibleSize(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewCachedVisibleSize(location=${location})`);
 			throw new Error('Invalid location');
 		}
 
@@ -1499,6 +1633,8 @@ export class GridView implements IDisposable {
 	 */
 	expandView(location: GridLocation): void {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering expandView(location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting expandView(location=${location})`);
 			this.exitMaximizedView();
 		}
 
@@ -1520,7 +1656,9 @@ export class GridView implements IDisposable {
 	 */
 	isViewExpanded(location: GridLocation): boolean {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering isViewExpanded(location=${location})`);
 			// No view can be expanded when a view is maximized
+			consoleObservableLogger.debug(`<<< Exiting isViewExpanded(location=${location})`);
 			return false;
 		}
 
@@ -1540,6 +1678,7 @@ export class GridView implements IDisposable {
 	}
 
 	maximizeView(location: GridLocation, excludeViews: readonly IView[] = []) {
+		consoleObservableLogger.debug(`>>> Entering maximizeView(location=${location},excludeViews=${excludeViews})`);
 		const [, nodeToMaximize] = this.getNode(location);
 		if (!(nodeToMaximize instanceof LeafNode)) {
 			throw new Error('Location is not a LeafNode');
@@ -1554,9 +1693,11 @@ export class GridView implements IDisposable {
 		}
 
 		const excludeViewSet = new Set(excludeViews);
+		consoleObservableLogger.debug(`maximizeView(location=${location},excludeViews=${excludeViews}): excludeViewSet → ${excludeViewSet}`);
 
 		function hideAllViewsBut(parent: BranchNode, exclude: LeafNode): void {
 			for (let i = 0; i < parent.children.length; i++) {
+				consoleObservableLogger.debug(`>>> Entering hideAllViewsBut(parent=${parent},exclude=${exclude})`);
 				const child = parent.children[i];
 				if (child instanceof LeafNode) {
 					if (child !== exclude && !excludeViewSet.has(child.view)) {
@@ -1564,6 +1705,7 @@ export class GridView implements IDisposable {
 					}
 				} else {
 					hideAllViewsBut(child, exclude);
+					consoleObservableLogger.debug(`<<< Exiting hideAllViewsBut(parent=${parent},exclude=${exclude})`);
 				}
 			}
 		}
@@ -1572,23 +1714,29 @@ export class GridView implements IDisposable {
 
 		this.maximizedNode = nodeToMaximize;
 		this._onDidChangeViewMaximized.fire(true);
+		consoleObservableLogger.debug(`<<< Exiting maximizeView(location=${location},excludeViews=${excludeViews})`);
 	}
 
 	exitMaximizedView(): void {
 		if (!this.maximizedNode) {
+			consoleObservableLogger.debug('>>> Entering exitMaximizedView()');
+			consoleObservableLogger.debug('<<< Exiting exitMaximizedView()');
 			return;
 		}
 		this.maximizedNode = undefined;
 
+		consoleObservableLogger.debug(`exitMaximizedView(): this.maximizedNode → ${this.maximizedNode}`);
 		// When hiding a view, it's previous size is cached.
 		// To restore the sizes of all views, they need to be made visible in reverse order.
 		function showViewsInReverseOrder(parent: BranchNode): void {
 			for (let index = parent.children.length - 1; index >= 0; index--) {
+				consoleObservableLogger.debug(`>>> Entering showViewsInReverseOrder(parent=${parent})`);
 				const child = parent.children[index];
 				if (child instanceof LeafNode) {
 					parent.setChildVisible(index, true);
 				} else {
 					showViewsInReverseOrder(child);
+					consoleObservableLogger.debug(`<<< Exiting showViewsInReverseOrder(parent=${parent})`);
 				}
 			}
 		}
@@ -1599,6 +1747,8 @@ export class GridView implements IDisposable {
 	}
 
 	hasMaximizedView(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasMaximizedView()');
+		consoleObservableLogger.debug('<<< Exiting hasMaximizedView()');
 		return this.maximizedNode !== undefined;
 	}
 
@@ -1610,6 +1760,8 @@ export class GridView implements IDisposable {
 	isViewMaximized(location: GridLocation): boolean {
 		const [, node] = this.getNode(location);
 		if (!(node instanceof LeafNode)) {
+			consoleObservableLogger.debug(`>>> Entering isViewMaximized(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting isViewMaximized(location=${location})`);
 			throw new Error('Location is not a LeafNode');
 		}
 		return node === this.maximizedNode;
@@ -1654,6 +1806,8 @@ export class GridView implements IDisposable {
 		const [, parent] = this.getNode(rest);
 
 		if (!(parent instanceof BranchNode)) {
+			consoleObservableLogger.debug(`>>> Entering isViewVisible(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting isViewVisible(location=${location})`);
 			throw new Error('Invalid from location');
 		}
 
@@ -1667,7 +1821,9 @@ export class GridView implements IDisposable {
 	 */
 	setViewVisible(location: GridLocation, visible: boolean): void {
 		if (this.hasMaximizedView()) {
+			consoleObservableLogger.debug(`>>> Entering setViewVisible(location=${location},visible=${visible})`);
 			this.exitMaximizedView();
+			consoleObservableLogger.debug(`<<< Exiting setViewVisible(location=${location},visible=${visible})`);
 			return;
 		}
 
@@ -1695,7 +1851,10 @@ export class GridView implements IDisposable {
 	 */
 	getView(location: GridLocation): GridNode;
 	getView(location?: GridLocation): GridNode {
+		consoleObservableLogger.debug(`>>> Entering getView(location=${location})`);
 		const node = location ? this.getNode(location)[1] : this._root;
+		consoleObservableLogger.debug(`getView(location=${location}): node → ${node}`);
+		consoleObservableLogger.debug(`<<< Exiting getView(location=${location})`);
 		return this._getViews(node, this.orientation);
 	}
 
@@ -1727,12 +1886,15 @@ export class GridView implements IDisposable {
 	}
 
 	private _deserialize(root: ISerializedBranchNode, orientation: Orientation, deserializer: IViewDeserializer<ISerializableView>, orthogonalSize: number): void {
+		consoleObservableLogger.debug(`>>> Entering _deserialize(root=${root},orientation=${orientation},deserializer=${deserializer},orthogonalSize=${orthogonalSize})`);
 		this.root = this._deserializeNode(root, orientation, deserializer, orthogonalSize) as BranchNode;
+		consoleObservableLogger.debug(`<<< Exiting _deserialize(root=${root},orientation=${orientation},deserializer=${deserializer},orthogonalSize=${orthogonalSize})`);
 	}
 
 	private _deserializeNode(node: ISerializedNode, orientation: Orientation, deserializer: IViewDeserializer<ISerializableView>, orthogonalSize: number): Node {
 		let result: Node;
 		if (node.type === 'branch') {
+			consoleObservableLogger.debug(`>>> Entering _deserializeNode(node=${node},orientation=${orientation},deserializer=${deserializer},orthogonalSize=${orthogonalSize})`);
 			const serializedChildren = node.data;
 			const children = serializedChildren.map(serializedChild => {
 				return {
@@ -1741,12 +1903,14 @@ export class GridView implements IDisposable {
 				} satisfies INodeDescriptor;
 			});
 
+			consoleObservableLogger.debug(`<<< Exiting _deserializeNode(node=${node},orientation=${orientation},deserializer=${deserializer},orthogonalSize=${orthogonalSize})`);
 			result = new BranchNode(orientation, this.layoutController, this.styles, this.proportionalLayout, node.size, orthogonalSize, undefined, children);
 		} else {
 			result = new LeafNode(deserializer.fromJSON(node.data), orientation, this.layoutController, orthogonalSize, node.size);
 			if (node.maximized && !this.maximizedNode) {
 				this.maximizedNode = result;
 				this._onDidChangeViewMaximized.fire(true);
+				consoleObservableLogger.debug(`_deserializeNode(node=${node},orientation=${orientation},deserializer=${deserializer},orthogonalSize=${orthogonalSize}): this.maximizedNode → ${this.maximizedNode}`);
 			}
 		}
 
@@ -1757,6 +1921,8 @@ export class GridView implements IDisposable {
 		const box = { top: node.top, left: node.left, width: node.width, height: node.height };
 
 		if (node instanceof LeafNode) {
+			consoleObservableLogger.debug(`>>> Entering _getViews(node=${node},orientation=${orientation},cachedVisibleSize=${cachedVisibleSize})`);
+			consoleObservableLogger.debug(`<<< Exiting _getViews(node=${node},orientation=${orientation},cachedVisibleSize=${cachedVisibleSize})`);
 			return { view: node.view, box, cachedVisibleSize, maximized: this.maximizedNode === node };
 		}
 
@@ -1765,6 +1931,7 @@ export class GridView implements IDisposable {
 		for (let i = 0; i < node.children.length; i++) {
 			const child = node.children[i];
 			const cachedVisibleSize = node.getChildCachedVisibleSize(i);
+			consoleObservableLogger.debug(`_getViews(node=${node},orientation=${orientation},cachedVisibleSize=${cachedVisibleSize}): cachedVisibleSize → ${cachedVisibleSize}`);
 
 			children.push(this._getViews(child, orthogonal(orientation), cachedVisibleSize));
 		}
@@ -1774,6 +1941,8 @@ export class GridView implements IDisposable {
 
 	private getNode(location: GridLocation, node: Node = this.root, path: BranchNode[] = []): [BranchNode[], Node] {
 		if (location.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getNode(location=${location},node=${node},path=${path})`);
+			consoleObservableLogger.debug(`<<< Exiting getNode(location=${location},node=${node},path=${path})`);
 			return [path, node];
 		}
 
@@ -1823,6 +1992,8 @@ export class GridView implements IDisposable {
 	 */
 	getViewMap(map: Map<IView, HTMLElement>, node?: Node): void {
 		if (!node) {
+			consoleObservableLogger.debug(`>>> Entering getViewMap(map=${map},node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting getViewMap(map=${map},node=${node})`);
 			node = this.root;
 		}
 

@@ -35,11 +35,14 @@ class LastChange extends Disposable {
 		return this._nConsecutiveSelectionChanges;
 	}
 	public incrementSelectionChangeEventCount(): void {
+		_logger.debug('>>> Entering incrementSelectionChangeEventCount()');
 		this._nConsecutiveSelectionChanges++;
+		_logger.debug('<<< Exiting incrementSelectionChangeEventCount()');
 	}
 
 	constructor(public documentTrigger: vscode.TextDocument) {
 		super();
+		_logger.debug('>>> Entering constructor()');
 		this.lastEditedTimestamp = Date.now();
 		this.lineNumberTriggers = new Map();
 	}
@@ -77,15 +80,20 @@ export class InlineEditTriggerer extends Disposable {
 	}
 
 	private registerListeners() {
+		_logger.debug('>>> Entering registerListeners()');
 		this._registerDocumentChangeListener();
 		this._registerSelectionChangeListener();
+		_logger.debug('<<< Exiting registerListeners()');
 	}
 
 	private _shouldIgnoreDoc(doc: vscode.TextDocument): boolean {
+		_logger.debug(`>>> Entering _shouldIgnoreDoc(doc=${doc})`);
+		_logger.debug(`<<< Exiting _shouldIgnoreDoc(doc=${doc})`);
 		return doc.uri.scheme === 'output'; // ignore output pane documents
 	}
 
 	private _registerDocumentChangeListener() {
+		_logger.debug('>>> Entering _registerDocumentChangeListener()');
 		this._register(this._workspaceService.onDidChangeTextDocument(e => {
 			if (this._shouldIgnoreDoc(e.document)) {
 				return;
@@ -94,6 +102,7 @@ export class InlineEditTriggerer extends Disposable {
 			this.lastEditTimestamp = Date.now();
 
 			const logger = this._logger.createSubLogger('onDidChangeTextDocument');
+			_logger.debug(`_registerDocumentChangeListener(): logger → ${logger}`);
 
 			if (e.reason === TextDocumentChangeReason.Undo || e.reason === TextDocumentChangeReason.Redo) { // ignore
 				logger.trace('Return: undo/redo');
@@ -101,6 +110,7 @@ export class InlineEditTriggerer extends Disposable {
 			}
 
 			const doc = this.workspace.getDocumentByTextDocument(e.document);
+			_logger.debug(`_registerDocumentChangeListener(): doc → ${doc}`);
 
 			if (!doc) { // doc is likely copilot-ignored
 				logger.trace('Return: ignored document');
@@ -110,14 +120,18 @@ export class InlineEditTriggerer extends Disposable {
 			this.docToLastChangeMap.set(doc.id, new LastChange(e.document));
 
 			logger.trace(`Return: updated last edit timestamp and cleared line triggers for document for ${doc.id.uri}`);
+			_logger.debug('<<< Exiting _registerDocumentChangeListener()');
 		}));
 	}
 
 	private _registerSelectionChangeListener() {
+		_logger.debug('>>> Entering _registerSelectionChangeListener()');
 		this._register(this._workspaceService.onDidChangeTextEditorSelection(e => this._handleSelectionChange(e)));
+		_logger.debug('<<< Exiting _registerSelectionChangeListener()');
 	}
 
 	private _handleSelectionChange(e: vscode.TextEditorSelectionChangeEvent) {
+		_logger.debug(`>>> Entering _handleSelectionChange(e=${e})`);
 		if (this._shouldIgnoreDoc(e.textEditor.document)) {
 			return;
 		}
@@ -175,6 +189,7 @@ export class InlineEditTriggerer extends Disposable {
 		}
 
 		this._handleTrackedDocSelectionChange(e, doc, mostRecentChange, logger);
+		_logger.debug(`<<< Exiting _handleSelectionChange(e=${e})`);
 	}
 
 	/**
@@ -213,14 +228,20 @@ export class InlineEditTriggerer extends Disposable {
 	// #region Helper predicates
 
 	private _isWithinRejectionCooldown(): boolean {
+		_logger.debug('>>> Entering _isWithinRejectionCooldown()');
+		_logger.debug('<<< Exiting _isWithinRejectionCooldown()');
 		return (Date.now() - this.nextEditProvider.lastRejectionTime) < TRIGGER_INLINE_EDIT_REJECTION_COOLDOWN;
 	}
 
 	private _hasRecentEdit(mostRecentChange: LastChange): boolean {
+		_logger.debug(`>>> Entering _hasRecentEdit(mostRecentChange=${mostRecentChange})`);
+		_logger.debug(`<<< Exiting _hasRecentEdit(mostRecentChange=${mostRecentChange})`);
 		return (Date.now() - mostRecentChange.lastEditedTimestamp) < TRIGGER_INLINE_EDIT_AFTER_CHANGE_LIMIT;
 	}
 
 	private _hasRecentTrigger(): boolean {
+		_logger.debug('>>> Entering _hasRecentTrigger()');
+		_logger.debug('<<< Exiting _hasRecentTrigger()');
 		return (Date.now() - this.nextEditProvider.lastTriggerTime) < TRIGGER_INLINE_EDIT_AFTER_CHANGE_LIMIT;
 	}
 
@@ -237,10 +258,13 @@ export class InlineEditTriggerer extends Disposable {
 	private _isSameLineCooldownActive(mostRecentChange: LastChange, selectionLine: number, currentDocument: vscode.TextDocument): boolean {
 		// In a notebook, if the user moved to a different cell, bypass the cooldown
 		if (isNotebookCell(currentDocument.uri) && currentDocument !== mostRecentChange.documentTrigger) {
+			_logger.debug(`>>> Entering _isSameLineCooldownActive(mostRecentChange=${mostRecentChange},selectionLine=${selectionLine},currentDocument=${currentDocument})`);
+			_logger.debug(`<<< Exiting _isSameLineCooldownActive(mostRecentChange=${mostRecentChange},selectionLine=${selectionLine},currentDocument=${currentDocument})`);
 			return false; // cooldown bypassed
 		}
 
 		const lastTriggerTimestampForLine = mostRecentChange.lineNumberTriggers.get(selectionLine);
+		_logger.debug(`_isSameLineCooldownActive(mostRecentChange=${mostRecentChange},selectionLine=${selectionLine},currentDocument=${currentDocument}): lastTriggerTimestampForLine → ${lastTriggerTimestampForLine}`);
 		return lastTriggerTimestampForLine !== undefined
 			&& (Date.now() - lastTriggerTimestampForLine) < TRIGGER_INLINE_EDIT_ON_SAME_LINE_COOLDOWN;
 	}
@@ -255,6 +279,8 @@ export class InlineEditTriggerer extends Disposable {
 	 */
 	private _cleanupStaleLineTriggers(mostRecentChange: LastChange): void {
 		if (mostRecentChange.lineNumberTriggers.size <= 100) {
+			_logger.debug(`>>> Entering _cleanupStaleLineTriggers(mostRecentChange=${mostRecentChange})`);
+			_logger.debug(`<<< Exiting _cleanupStaleLineTriggers(mostRecentChange=${mostRecentChange})`);
 			return;
 		}
 		const now = Date.now();
@@ -274,8 +300,11 @@ export class InlineEditTriggerer extends Disposable {
 	 */
 	private _triggerWithDebounce(mostRecentChange: LastChange): void {
 		const debounceMs = this._configurationService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsDebounceOnSelectionChange, this._expService);
+		_logger.debug(`_triggerWithDebounce(mostRecentChange=${mostRecentChange}): debounceMs → ${debounceMs}`);
 		if (debounceMs === undefined) {
+			_logger.debug(`>>> Entering _triggerWithDebounce(mostRecentChange=${mostRecentChange})`);
 			this._triggerInlineEdit(NesTriggerReason.SelectionChange);
+			_logger.debug(`<<< Exiting _triggerWithDebounce(mostRecentChange=${mostRecentChange})`);
 			return;
 		}
 
@@ -294,7 +323,9 @@ export class InlineEditTriggerer extends Disposable {
 		const logger = parentLogger.createSubLogger('editorSwitch');
 		const triggerAfterSeconds = this._configurationService.getExperimentBasedConfig(ConfigKey.Advanced.InlineEditsTriggerOnEditorChangeAfterSeconds, this._expService);
 		if (triggerAfterSeconds === undefined) {
+			_logger.debug(`>>> Entering _maybeTriggerOnDocumentSwitch(e=${e},isSameDoc=${isSameDoc},parentLogger=${parentLogger})`);
 			logger.trace('document switch disabled');
+			_logger.debug(`<<< Exiting _maybeTriggerOnDocumentSwitch(e=${e},isSameDoc=${isSameDoc},parentLogger=${parentLogger})`);
 			return false;
 		}
 		if (isSameDoc) {
@@ -354,8 +385,10 @@ export class InlineEditTriggerer extends Disposable {
 	}
 
 	private _triggerInlineEdit(reason: NesTriggerReason) {
+		_logger.debug(`>>> Entering _triggerInlineEdit(reason=${reason})`);
 		const uuid = generateUuid();
 		this._logger.trace(`Triggering inline edit: ${reason}`);
 		this._onChangeEmitter.fire({ data: { uuid, reason } });
+		_logger.debug(`<<< Exiting _triggerInlineEdit(reason=${reason})`);
 	}
 }

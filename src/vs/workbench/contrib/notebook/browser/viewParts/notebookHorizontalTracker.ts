@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,9 +20,13 @@ export class NotebookHorizontalTracker extends Disposable {
 
 		this._register(addDisposableListener(this._listViewScrollablement, EventType.MOUSE_WHEEL, (event: IMouseWheelEvent) => {
 			let deltaX = event.deltaX;
+			consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_listViewScrollablement=${_listViewScrollablement}): deltaX → ${deltaX}`);
 			let deltaY = event.deltaY;
+			consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_listViewScrollablement=${_listViewScrollablement}): deltaY → ${deltaY}`);
 			let wheelDeltaX = event.wheelDeltaX;
+			consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_listViewScrollablement=${_listViewScrollablement}): wheelDeltaX → ${wheelDeltaX}`);
 			let wheelDeltaY = event.wheelDeltaY;
+			consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_listViewScrollablement=${_listViewScrollablement}): wheelDeltaY → ${wheelDeltaY}`);
 			const wheelDelta = event.wheelDelta;
 
 			const shiftConvert = !isMacintosh && event.shiftKey;
@@ -56,6 +61,7 @@ export class NotebookHorizontalTracker extends Disposable {
 			}
 
 			const targetWindow = getWindow(event);
+			consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_listViewScrollablement=${_listViewScrollablement}): targetWindow → ${targetWindow}`);
 			const evt = {
 				deltaMode: event.deltaMode,
 				deltaX: deltaX,

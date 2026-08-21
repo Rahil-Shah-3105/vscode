@@ -16,6 +16,7 @@ import { KeyCode } from '../../../base/common/keyCodes.js';
 import { parseLinkedText } from '../../../base/common/linkedText.js';
 import { URI } from '../../../base/common/uri.js';
 import './media/quickInput.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../nls.js';
 import { DisposableStore } from '../../../base/common/lifecycle.js';
 import { IQuickInputButton } from '../common/quickInput.js';
@@ -26,11 +27,14 @@ const iconClassGenerator = new IdGenerator('quick-input-button-icon-');
 
 function getIconClass(iconPath: { dark: URI; light?: URI } | undefined): string | undefined {
 	if (!iconPath) {
+		consoleObservableLogger.debug(`>>> Entering getIconClass(iconPath=${iconPath})`);
+		consoleObservableLogger.debug(`<<< Exiting getIconClass(iconPath=${iconPath})`);
 		return undefined;
 	}
 	let iconClass: string;
 
 	const key = iconPath.dark.toString();
+	consoleObservableLogger.warn(`getIconClass(iconPath=${iconPath}): key → ${key}`);
 	if (iconPathToClass[key]) {
 		iconClass = iconPathToClass[key];
 	} else {
@@ -59,6 +63,7 @@ class QuickInputToggleButtonAction implements IAction {
 	}
 
 	get checked(): boolean {
+		consoleObservableLogger.debug(`>>> Entering checked(value=${value})`);
 		return this._checked;
 	}
 
@@ -69,6 +74,7 @@ class QuickInputToggleButtonAction implements IAction {
 	}
 
 	run() {
+		consoleObservableLogger.debug('>>> Entering run()');
 		this._checked = !this._checked;
 		return this._run();
 	}
@@ -76,14 +82,17 @@ class QuickInputToggleButtonAction implements IAction {
 
 export function quickInputButtonToAction(button: IQuickInputButton, id: string, run: () => unknown): IAction {
 	let cssClasses = button.iconClass || getIconClass(button.iconPath);
+	consoleObservableLogger.debug(`quickInputButtonToAction(button=${button},id=${id},run=${run}): cssClasses → ${cssClasses}`);
 	if (button.alwaysVisible) {
 		cssClasses = cssClasses ? `${cssClasses} always-visible` : 'always-visible';
 	}
 
 	const handler = () => {
+		consoleObservableLogger.debug('>>> Entering handler()');
 		if (button.toggle) {
 			button.toggle.checked = !button.toggle.checked;
 		}
+		consoleObservableLogger.debug('<<< Exiting handler()');
 		return run();
 	};
 
@@ -141,12 +150,14 @@ export function quickInputButtonsToActionArrays(
 export function renderQuickInputDescription(description: string, container: HTMLElement, actionHandler: { callback: (content: string) => void; disposables: DisposableStore }) {
 	dom.reset(container);
 	const parsed = parseLinkedText(description);
+	consoleObservableLogger.debug(`renderQuickInputDescription(description=${description},container=${container},actionHandler=${actionHandler}): parsed → ${parsed}`);
 	let tabIndex = 0;
 	for (const node of parsed.nodes) {
 		if (typeof node === 'string') {
 			container.append(...renderLabelWithIcons(node));
 		} else {
 			let title = node.title;
+			consoleObservableLogger.debug(`renderQuickInputDescription(description=${description},container=${container},actionHandler=${actionHandler}): title → ${title}`);
 
 			if (!title && node.href.startsWith('command:')) {
 				title = localize('executeCommand', "Click to execute command '{0}'", node.href.substring('command:'.length));
@@ -155,17 +166,22 @@ export function renderQuickInputDescription(description: string, container: HTML
 			}
 
 			const anchor = dom.$('a', { href: node.href, title, tabIndex: tabIndex++ }, node.label);
+			consoleObservableLogger.debug(`renderQuickInputDescription(description=${description},container=${container},actionHandler=${actionHandler}): anchor → ${anchor}`);
 			anchor.style.textDecoration = 'underline';
 			const handleOpen = (e: unknown) => {
+				consoleObservableLogger.debug(`>>> Entering handleOpen(e=${e})`);
 				if (dom.isEventLike(e)) {
 					dom.EventHelper.stop(e, true);
 				}
 
 				actionHandler.callback(node.href);
+				consoleObservableLogger.debug(`<<< Exiting handleOpen(e=${e})`);
 			};
 
 			const onClick = actionHandler.disposables.add(new DomEmitter(anchor, dom.EventType.CLICK)).event;
+			consoleObservableLogger.debug(`renderQuickInputDescription(description=${description},container=${container},actionHandler=${actionHandler}): onClick → ${onClick}`);
 			const onKeydown = actionHandler.disposables.add(new DomEmitter(anchor, dom.EventType.KEY_DOWN)).event;
+			consoleObservableLogger.debug(`renderQuickInputDescription(description=${description},container=${container},actionHandler=${actionHandler}): onKeydown → ${onKeydown}`);
 			const onSpaceOrEnter = Event.chain(onKeydown, $ => $.filter(e => {
 				const event = new StandardKeyboardEvent(e);
 
@@ -174,6 +190,7 @@ export function renderQuickInputDescription(description: string, container: HTML
 
 			actionHandler.disposables.add(Gesture.addTarget(anchor));
 			const onTap = actionHandler.disposables.add(new DomEmitter(anchor, GestureEventType.Tap)).event;
+			consoleObservableLogger.debug(`renderQuickInputDescription(description=${description},container=${container},actionHandler=${actionHandler}): onTap → ${onTap}`);
 
 			Event.any(onClick, onTap, onSpaceOrEnter)(handleOpen, null, actionHandler.disposables);
 			container.appendChild(anchor);

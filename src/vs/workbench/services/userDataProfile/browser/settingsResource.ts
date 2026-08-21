@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,12 +30,15 @@ export class SettingsResourceInitializer implements IProfileResourceInitializer 
 		@IFileService private readonly fileService: IFileService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(userDataProfileService=${userDataProfileService},fileService=${fileService},logService=${logService})`);
 	}
 
 	async initialize(content: string): Promise<void> {
 		const settingsContent: ISettingsContent = JSON.parse(content);
 		if (settingsContent.settings === null) {
+			consoleObservableLogger.debug(`>>> Entering initialize(content=${content})`);
 			this.logService.info(`Initializing Profile: No settings to apply...`);
+			consoleObservableLogger.debug(`<<< Exiting initialize(content=${content})`);
 			return;
 		}
 		await this.fileService.writeFile(this.userDataProfileService.currentProfile.settingsResource, VSBuffer.fromString(settingsContent.settings));
@@ -48,21 +52,31 @@ export class SettingsResource implements IProfileResource {
 		@IUserDataSyncUtilService private readonly userDataSyncUtilService: IUserDataSyncUtilService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},userDataSyncUtilService=${userDataSyncUtilService},logService=${logService})`);
 	}
 
 	async getContent(profile: IUserDataProfile): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getContent(profile=${profile})`);
 		const settingsContent = await this.getSettingsContent(profile);
+		consoleObservableLogger.debug(`getContent(profile=${profile}): settingsContent → ${settingsContent}`);
+		consoleObservableLogger.debug(`<<< Exiting getContent(profile=${profile})`);
+		consoleObservableLogger.debug('<<< Exiting getContent()');
 		return JSON.stringify(settingsContent);
 	}
 
 	async getSettingsContent(profile: IUserDataProfile): Promise<ISettingsContent> {
 		const localContent = await this.getLocalFileContent(profile);
+		consoleObservableLogger.debug(`getSettingsContent(profile=${profile}): localContent → ${localContent}`);
 		if (localContent === null) {
+			consoleObservableLogger.debug(`>>> Entering getSettingsContent(profile=${profile})`);
 			return { settings: null };
 		} else {
 			const ignoredSettings = this.getIgnoredSettings();
+			consoleObservableLogger.debug(`getSettingsContent(profile=${profile}): ignoredSettings → ${ignoredSettings}`);
 			const formattingOptions = await this.userDataSyncUtilService.resolveFormattingOptions(profile.settingsResource);
+			consoleObservableLogger.debug(`getSettingsContent(profile=${profile}): formattingOptions → ${formattingOptions}`);
 			const settings = updateIgnoredSettings(localContent || '{}', '{}', ignoredSettings, formattingOptions);
+			consoleObservableLogger.debug(`getSettingsContent(profile=${profile}): settings → ${settings}`);
 			return { settings };
 		}
 	}
@@ -70,31 +84,42 @@ export class SettingsResource implements IProfileResource {
 	async apply(content: string, profile: IUserDataProfile): Promise<void> {
 		const settingsContent: ISettingsContent = JSON.parse(content);
 		if (settingsContent.settings === null) {
+			consoleObservableLogger.debug(`>>> Entering apply(content=${content},profile=${profile})`);
 			this.logService.info(`Importing Profile (${profile.name}): No settings to apply...`);
 			return;
 		}
 		const localSettingsContent = await this.getLocalFileContent(profile);
+		consoleObservableLogger.debug(`apply(content=${content},profile=${profile}): localSettingsContent → ${localSettingsContent}`);
 		const formattingOptions = await this.userDataSyncUtilService.resolveFormattingOptions(profile.settingsResource);
+		consoleObservableLogger.debug(`apply(content=${content},profile=${profile}): formattingOptions → ${formattingOptions}`);
 		const contentToUpdate = updateIgnoredSettings(settingsContent.settings, localSettingsContent || '{}', this.getIgnoredSettings(), formattingOptions);
 		await this.fileService.writeFile(profile.settingsResource, VSBuffer.fromString(contentToUpdate));
+		consoleObservableLogger.debug(`apply(content=${content},profile=${profile}): contentToUpdate → ${contentToUpdate}`);
 	}
 
 	private getIgnoredSettings(): string[] {
+		consoleObservableLogger.debug('>>> Entering getIgnoredSettings()');
 		const allSettings = Registry.as<IConfigurationRegistry>(Extensions.Configuration).getConfigurationProperties();
+		consoleObservableLogger.debug(`getIgnoredSettings(): allSettings → ${allSettings}`);
 		const ignoredSettings = Object.keys(allSettings).filter(key => allSettings[key]?.scope === ConfigurationScope.MACHINE || allSettings[key]?.scope === ConfigurationScope.APPLICATION_MACHINE || allSettings[key]?.scope === ConfigurationScope.MACHINE_OVERRIDABLE);
+		consoleObservableLogger.debug(`getIgnoredSettings(): ignoredSettings → ${ignoredSettings}`);
 		return ignoredSettings;
 	}
 
 	private async getLocalFileContent(profile: IUserDataProfile): Promise<string | null> {
 		try {
 			const content = await this.fileService.readFile(profile.settingsResource);
+			consoleObservableLogger.debug(`getLocalFileContent(profile=${profile}): content → ${content}`);
 			return content.value.toString();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering getLocalFileContent(profile=${profile})`);
 			// File not found
 			if (error instanceof FileOperationError && error.fileOperationResult === FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in getLocalFileContent(profile=${profile}): ${(error as Error).message}`, error);
 				return null;
 			} else {
 				throw error;
+			consoleObservableLogger.debug(`<<< Exiting getLocalFileContent(profile=${profile})`);
 			}
 		}
 	}
@@ -116,6 +141,8 @@ export class SettingsResourceTreeItem implements IProfileResourceTreeItem {
 	) { }
 
 	async getChildren(): Promise<IProfileResourceChildTreeItem[]> {
+		consoleObservableLogger.debug('>>> Entering getChildren()');
+		consoleObservableLogger.debug('<<< Exiting getChildren()');
 		return [{
 			handle: this.profile.settingsResource.toString(),
 			resourceUri: this.profile.settingsResource,
@@ -133,7 +160,10 @@ export class SettingsResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	async hasContent(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasContent()');
 		const settingsContent = await this.instantiationService.createInstance(SettingsResource).getSettingsContent(this.profile);
+		consoleObservableLogger.debug(`hasContent(): settingsContent → ${settingsContent}`);
+		consoleObservableLogger.debug('<<< Exiting hasContent()');
 		return settingsContent.settings !== null;
 	}
 
@@ -142,6 +172,8 @@ export class SettingsResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	isFromDefaultProfile(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFromDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting isFromDefaultProfile()');
 		return !this.profile.isDefault && !!this.profile.useDefaultFlags?.settings;
 	}
 

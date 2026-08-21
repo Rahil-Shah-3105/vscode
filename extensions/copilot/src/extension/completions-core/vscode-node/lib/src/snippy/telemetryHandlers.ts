@@ -32,6 +32,9 @@ const NAMESPACE = 'code_referencing';
 class CodeQuoteTelemetry {
 	constructor(protected readonly baseKey: string) { }
 	buildKey(...keys: string[]) {
+		acc.debug(`>>> Entering buildKey(keys=${keys})`);
+		acc.debug('<<< Exiting constructor()');
+		acc.debug(`<<< Exiting buildKey(keys=${keys})`);
 		return [NAMESPACE, this.baseKey, ...keys].join('.');
 	}
 }
@@ -42,8 +45,11 @@ class CopilotOutputLogTelemetry extends CodeQuoteTelemetry {
 	}
 
 	handleOpen({ instantiationService }: Base) {
+		acc.debug(`>>> Entering handleOpen(instantiationService=${instantiationService})`);
 		const key = this.buildKey('open', 'count');
 		const data = TelemetryData.createAndMarkAsIssued();
+		acc.warn(`handleOpen(instantiationService=${instantiationService}): key → ${key}`);
+		acc.debug(`handleOpen(instantiationService=${instantiationService}): data → ${data}`);
 		instantiationService.invokeFunction(telemetry, key, data);
 	}
 
@@ -54,8 +60,11 @@ class CopilotOutputLogTelemetry extends CodeQuoteTelemetry {
 	}
 
 	handleWrite({ instantiationService }: Base) {
+		acc.debug(`>>> Entering handleWrite(instantiationService=${instantiationService})`);
 		const data = TelemetryData.createAndMarkAsIssued();
 		const key = this.buildKey('write', 'count');
+		acc.debug(`handleWrite(instantiationService=${instantiationService}): data → ${data}`);
+		acc.warn(`handleWrite(instantiationService=${instantiationService}): key → ${key}`);
 		instantiationService.invokeFunction(telemetry, key, data);
 	}
 }
@@ -68,14 +77,20 @@ class MatchNotificationTelemetry extends CodeQuoteTelemetry {
 	}
 
 	handleDoAction({ instantiationService, actor }: MatchUIDetails) {
+		acc.debug(`>>> Entering handleDoAction(instantiationService=${instantiationService},actor=${actor})`);
 		const data = TelemetryData.createAndMarkAsIssued({ actor });
 		const key = this.buildKey('acknowledge', 'count');
+		acc.debug(`handleDoAction(instantiationService=${instantiationService},actor=${actor}): data → ${data}`);
+		acc.warn(`handleDoAction(instantiationService=${instantiationService},actor=${actor}): key → ${key}`);
 		instantiationService.invokeFunction(telemetry, key, data);
 	}
 
 	handleDismiss({ instantiationService, actor }: MatchUIDetails) {
+		acc.debug(`>>> Entering handleDismiss(instantiationService=${instantiationService},actor=${actor})`);
 		const data = TelemetryData.createAndMarkAsIssued({ actor });
 		const key = this.buildKey('ignore', 'count');
+		acc.debug(`handleDismiss(instantiationService=${instantiationService},actor=${actor}): data → ${data}`);
+		acc.warn(`handleDismiss(instantiationService=${instantiationService},actor=${actor}): key → ${key}`);
 		instantiationService.invokeFunction(telemetry, key, data);
 	}
 }
@@ -88,16 +103,21 @@ class SnippyTelemetry extends CodeQuoteTelemetry {
 	}
 
 	handleUnexpectedError({ instantiationService, origin, reason }: PostInsertionErrorDetails) {
+		acc.debug(`>>> Entering handleUnexpectedError(instantiationService=${instantiationService},origin=${origin},reason=${reason})`);
 		const data = TelemetryData.createAndMarkAsIssued({ origin, reason });
 		instantiationService.invokeFunction(telemetryError, this.buildKey('unexpectedError'), data);
+		acc.debug(`handleUnexpectedError(instantiationService=${instantiationService},origin=${origin},reason=${reason}): data → ${data}`);
 	}
 
 	handleCompletionMissing({ instantiationService, origin, reason }: PostInsertionErrorDetails) {
+		acc.debug(`>>> Entering handleCompletionMissing(instantiationService=${instantiationService},origin=${origin},reason=${reason})`);
 		const data = TelemetryData.createAndMarkAsIssued({ origin, reason });
 		instantiationService.invokeFunction(telemetryError, this.buildKey('completionMissing'), data);
+		acc.debug(`handleCompletionMissing(instantiationService=${instantiationService},origin=${origin},reason=${reason}): data → ${data}`);
 	}
 
 	handleSnippyNetworkError({ instantiationService, origin, reason, message }: SnippyNetworkErrorDetails) {
+		acc.debug(`>>> Entering handleSnippyNetworkError(instantiationService=${instantiationService},origin=${origin},reason=${reason},message=${message})`);
 		if (!origin.match(statusCodeRe)) {
 			instantiationService.invokeFunction(acc => codeReferenceLogger.debug(acc.get(ICompletionsLogTargetService), 'Invalid status code, not sending telemetry', { origin }));
 			return;
@@ -112,6 +132,7 @@ class SnippyTelemetry extends CodeQuoteTelemetry {
 			.toLowerCase();
 		const data = TelemetryData.createAndMarkAsIssued({ message });
 		instantiationService.invokeFunction(telemetryError, this.buildKey(errorType, origin), data);
+		acc.debug(`handleSnippyNetworkError(instantiationService=${instantiationService},origin=${origin},reason=${reason},message=${message}): data → ${data}`);
 	}
 }
 

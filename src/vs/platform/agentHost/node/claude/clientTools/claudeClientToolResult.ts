@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ToolResultContentType, type ToolCallResult, type ToolResultContent, type ToolResultEmbeddedResourceContent } from '../../../common/state/protocol/channels-chat/state.js';
 
 /**
@@ -35,11 +36,18 @@ const CLAUDE_CLIENT_RESOURCE_SCHEME = 'claude-client';
 export function convertToolCallResult(result: ToolCallResult, toolUseId: string): CallToolResult {
 	const blocks = result.content ?? [];
 	const content = blocks.map((block, index) => convertBlock(block, toolUseId, index));
+	consoleObservableLogger.debug(`convertToolCallResult(result=${result},toolUseId=${toolUseId}): content → ${content}`);
 	const out: CallToolResult = { content };
 	if (result.structuredContent !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering convertToolCallResult(result=${result},toolUseId=${toolUseId})`);
 		out.structuredContent = result.structuredContent;
+		consoleObservableLogger.debug(`>>> Entering convertBlock(block=${block},toolUseId=${toolUseId},index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting convertToolCallResult(result=${result},toolUseId=${toolUseId})`);
+		consoleObservableLogger.error(`Exception in convertBlock(block=${block},toolUseId=${toolUseId},index=${index}): (no error binding)`);
 	}
 	if (!result.success || result.error) {
+		consoleObservableLogger.debug(`convertToolCallResult(result=${result},toolUseId=${toolUseId}): out.structuredContent → ${out.structuredContent}`);
+		consoleObservableLogger.debug(`convertToolCallResult(result=${result},toolUseId=${toolUseId}): out.isError → ${out.isError}`);
 		out.isError = true;
 	}
 	return out;
@@ -62,6 +70,7 @@ function convertBlock(block: ToolResultContent, toolUseId: string, index: number
 			} catch {
 				text = `[unserializable ${(block as ToolResultContent).type} block]`;
 			}
+			consoleObservableLogger.debug(`convertBlock(block=${block},toolUseId=${toolUseId},index=${index}): text → ${text}`);
 			return { type: 'text', text };
 		}
 	}

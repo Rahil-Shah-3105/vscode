@@ -29,6 +29,7 @@ import { TrackedRangeStickiness } from '../../../common/model.js';
 import { CodeEditorStateFlag, EditorStateCancellationTokenSource } from '../../editorState/browser/editorState.js';
 import { createCombinedWorkspaceEdit } from './edit.js';
 import './postEditWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 interface EditSet<Edit extends DocumentPasteEdit | DocumentDropEdit> {
@@ -84,14 +85,18 @@ class PostEditWidget<T extends DocumentPasteEdit | DocumentDropEdit> extends Dis
 
 		this._register(Event.runAndSubscribe(_keybindingService.onDidUpdateKeybindings, () => {
 			this._updateButtonTitle();
+			consoleObservableLogger.debug(`<<< Exiting constructor(typeId=${typeId},editor=${editor},visibleContext=${visibleContext},showCommand=${showCommand},range=${range},edits=${edits},onSelectNewEdit=${onSelectNewEdit},additionalActions=${additionalActions},contextKeyService=${contextKeyService},_keybindingService=${_keybindingService},_actionWidgetService=${_actionWidgetService})`);
 		}));
 	}
 
 	private _updateButtonTitle() {
+		consoleObservableLogger.debug('>>> Entering _updateButtonTitle()');
 		this.button.element.title = this._keybindingService.appendKeybinding(this.showCommand.label, this.showCommand.id);
+		consoleObservableLogger.debug('<<< Exiting _updateButtonTitle()');
 	}
 
 	private create(): void {
+		consoleObservableLogger.debug('>>> Entering create()');
 		this.domNode = dom.$('.post-edit-widget');
 
 		this.button = this._register(new Button(this.domNode, {
@@ -100,17 +105,24 @@ class PostEditWidget<T extends DocumentPasteEdit | DocumentDropEdit> extends Dis
 		this.button.label = '$(insert)';
 
 		this._register(dom.addDisposableListener(this.domNode, dom.EventType.CLICK, () => this.showSelector()));
+		consoleObservableLogger.debug('<<< Exiting create()');
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return PostEditWidget.baseId + '.' + this.typeId;
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this.domNode;
 	}
 
 	getPosition(): IContentWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: this.range.getEndPosition(),
 			preference: [ContentWidgetPositionPreference.BELOW]
@@ -118,8 +130,10 @@ class PostEditWidget<T extends DocumentPasteEdit | DocumentDropEdit> extends Dis
 	}
 
 	showSelector() {
+		consoleObservableLogger.debug('>>> Entering showSelector()');
 		const pos = dom.getDomNodePagePosition(this.button.element);
 		const anchor = { x: pos.left + pos.width, y: pos.top + pos.height };
+		consoleObservableLogger.debug(`showSelector(): pos → ${pos}`);
 
 		this._actionWidgetService.show('postEditWidget', false,
 			this.edits.allEdits.map((edit, i): IActionListItem<T> => {
@@ -144,6 +158,7 @@ class PostEditWidget<T extends DocumentPasteEdit | DocumentDropEdit> extends Dis
 				}
 			},
 		}, anchor, this.editor.getDomNode() ?? undefined, this.additionalActions);
+		consoleObservableLogger.debug('<<< Exiting showSelector()');
 	}
 }
 
@@ -181,16 +196,20 @@ export class PostEditWidgetManager<T extends DocumentPasteEdit | DocumentDropEdi
 		}
 
 		const onDidSelectEdit = async (newEditIndex: number) => {
+			consoleObservableLogger.debug(`>>> Entering onDidSelectEdit(newEditIndex=${newEditIndex})`);
 			const model = this._editor.getModel();
 			if (!model) {
+				consoleObservableLogger.debug(`onDidSelectEdit(newEditIndex=${newEditIndex}): model → ${model}`);
 				return;
 			}
 
 			await model.undo();
 			this.applyEditAndShowIfNeeded(ranges, { activeEditIndex: newEditIndex, allEdits: edits.allEdits }, canShowWidget, resolve, token);
+			consoleObservableLogger.debug(`<<< Exiting onDidSelectEdit(newEditIndex=${newEditIndex})`);
 		};
 
 		const handleError = (e: Error, message: string) => {
+			consoleObservableLogger.debug(`>>> Entering handleError(e=${e},message=${message})`);
 			if (isCancellationError(e)) {
 				return;
 			}
@@ -199,6 +218,7 @@ export class PostEditWidgetManager<T extends DocumentPasteEdit | DocumentDropEdi
 			if (canShowWidget) {
 				this.show(ranges[0], edits, onDidSelectEdit);
 			}
+			consoleObservableLogger.debug(`<<< Exiting handleError(e=${e},message=${message})`);
 		};
 
 		const editorStateCts = new EditorStateCancellationTokenSource(this._editor, CodeEditorStateFlag.Value | CodeEditorStateFlag.Selection, undefined, token);
@@ -254,10 +274,14 @@ export class PostEditWidgetManager<T extends DocumentPasteEdit | DocumentDropEdi
 	}
 
 	public clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._currentWidget.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	public tryShowSelector() {
+		consoleObservableLogger.debug('>>> Entering tryShowSelector()');
 		this._currentWidget.value?.showSelector();
+		consoleObservableLogger.debug('<<< Exiting tryShowSelector()');
 	}
 }

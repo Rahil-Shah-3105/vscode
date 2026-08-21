@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,8 @@ interface IBrowserSessionState {
 export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	readonly sessionId = ROOT_SESSION_ID;
 	get targetId() {
+		consoleObservableLogger.debug('>>> Entering targetId()');
+		consoleObservableLogger.debug('<<< Exiting targetId()');
 		return this.browserTarget.targetInfo.targetId;
 	}
 
@@ -100,11 +103,15 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	registerTarget(target: ICDPTarget): void {
 		const targetInfo = target.targetInfo;
 		if (this._targets.has(targetInfo.targetId)) {
+			consoleObservableLogger.debug(`>>> Entering registerTarget(target=${target})`);
+			consoleObservableLogger.error(`Exception in registerTarget(target=${target}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting registerTarget(target=${target})`);
 			return;
 		}
 		this._targets.set(targetInfo.targetId, target);
 
 		const listeners = new DisposableStore();
+		consoleObservableLogger.debug(`registerTarget(target=${target}): listeners → ${listeners}`);
 		this._targetListeners.set(targetInfo.targetId, listeners);
 
 		listeners.add(target.onClose(() => {
@@ -147,6 +154,7 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 
 	notifySessionCreated(session: ICDPConnection, waitingForDebugger: boolean): void {
 		if (this._sessions.has(session.sessionId)) {
+			consoleObservableLogger.debug(`>>> Entering notifySessionCreated(session=${session},waitingForDebugger=${waitingForDebugger})`);
 			return; // We already know about it.
 		}
 		if (!session.parentSessionId) {
@@ -290,6 +298,7 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	 * and deliver the response or error via {@link onMessage}.
 	 */
 	async sendMessage({ id, method, params, sessionId }: CDPRequest): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering sendMessage()');
 		return this.sendCommand(method, params, sessionId)
 			.then(result => {
 				this._onMessage.fire({ id, result, sessionId });
@@ -325,16 +334,22 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	}
 
 	private handleTargetGetBrowserContexts() {
+		consoleObservableLogger.debug('>>> Entering handleTargetGetBrowserContexts()');
+		consoleObservableLogger.debug('<<< Exiting handleTargetGetBrowserContexts()');
 		return { browserContextIds: this.browserTarget.getBrowserContexts() };
 	}
 
 	private async handleTargetCreateBrowserContext() {
+		consoleObservableLogger.debug('>>> Entering handleTargetCreateBrowserContext()');
 		const browserContextId = await this.browserTarget.createBrowserContext();
+		consoleObservableLogger.debug(`handleTargetCreateBrowserContext(): browserContextId → ${browserContextId}`);
 		return { browserContextId };
 	}
 
 	private async handleTargetDisposeBrowserContext({ browserContextId }: { browserContextId: string }) {
+		consoleObservableLogger.debug(`>>> Entering handleTargetDisposeBrowserContext(browserContextId=${browserContextId})`);
 		await this.browserTarget.disposeBrowserContext(browserContextId);
+		consoleObservableLogger.debug(`<<< Exiting handleTargetDisposeBrowserContext(browserContextId=${browserContextId})`);
 		return {};
 	}
 
@@ -359,8 +374,10 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	}
 
 	private handleTargetActivateTarget({ targetId }: { targetId: string }) {
+		consoleObservableLogger.debug(`>>> Entering handleTargetActivateTarget(targetId=${targetId})`);
 		const target = this._targets.get(targetId);
 		if (!target) {
+		consoleObservableLogger.debug(`handleTargetActivateTarget(targetId=${targetId}): target → ${target}`);
 			throw new CDPServerError('Unable to resolve target');
 		}
 		return this.browserTarget.activateTarget(target);
@@ -373,6 +390,7 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 			if (!connection) {
 				throw new CDPServerError(`Session not found: ${sessionId}`);
 			}
+			consoleObservableLogger.debug(`handleTargetSetAutoAttach(params=${params},sessionId=<redacted>): connection → ${connection}`);
 			return connection.sendCommand('Target.setAutoAttach', params);
 		}
 
@@ -435,6 +453,8 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	}
 
 	private async handleTargetGetTargets() {
+		consoleObservableLogger.debug('>>> Entering handleTargetGetTargets()');
+		consoleObservableLogger.debug('<<< Exiting handleTargetGetTargets()');
 		return { targetInfos: Array.from(this._targets.values()).map(target => target.targetInfo) };
 	}
 
@@ -491,26 +511,33 @@ export class CDPBrowserProxy extends Disposable implements ICDPConnection {
 	}
 
 	private async handleTargetCreateTarget({ url, browserContextId }: { url?: string; browserContextId?: string }) {
+		consoleObservableLogger.debug(`>>> Entering handleTargetCreateTarget(url=${url},browserContextId=${browserContextId})`);
 		const target = await this.browserTarget.createTarget(url || 'about:blank', browserContextId);
 		this.registerTarget(target);
+		consoleObservableLogger.debug(`handleTargetCreateTarget(url=${url},browserContextId=${browserContextId}): target → ${target}`);
 
 		// Playwright expects the attachment to happen before createTarget returns.
 		await Promise.all([...this._browserSessions]
 			.filter(([, state]) => state.autoAttachments)
 			.map(([browserSessionId]) => this.autoAttachTarget(target, browserSessionId)));
 
+		consoleObservableLogger.debug(`<<< Exiting handleTargetCreateTarget(url=${url},browserContextId=${browserContextId})`);
 		return { targetId: target.targetInfo.targetId };
 	}
 
 	private async handleTargetCloseTarget({ targetId }: { targetId: string }) {
+		consoleObservableLogger.debug(`>>> Entering handleTargetCloseTarget(targetId=${targetId})`);
 		try {
 			const target = this._targets.get(targetId);
+			consoleObservableLogger.debug(`handleTargetCloseTarget(targetId=${targetId}): target → ${target}`);
 			if (!target) {
 				throw new CDPServerError('Unable to resolve target');
 			}
 			await this.browserTarget.closeTarget(target);
 			return { success: true };
 		} catch {
+			consoleObservableLogger.error(`Exception in handleTargetCloseTarget(targetId=${targetId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting handleTargetCloseTarget(targetId=${targetId})`);
 			return { success: false };
 		}
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,10 +22,13 @@ class CreateTransientProfileAction extends Action2 {
 			category: PROFILES_CATEGORY,
 			f1: true,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IHostService).openWindow({ forceTempProfile: true });
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -59,6 +63,7 @@ registerAction2(class ResetWorkspacesAction extends Action2 {
 
 	async run(accessor: ServicesAccessor) {
 		const userDataProfilesService = accessor.get(IUserDataProfilesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): userDataProfilesService → ${userDataProfilesService}`);
 		return userDataProfilesService.resetWorkspaces();
 	}
 });

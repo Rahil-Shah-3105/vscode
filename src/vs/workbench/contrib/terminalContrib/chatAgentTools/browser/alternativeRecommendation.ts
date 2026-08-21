@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ILanguageModelToolsService } from '../../../chat/common/tools/languageModelToolsService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 let previouslyRecommededInSession = false;
 
@@ -28,11 +29,15 @@ const terminalCommands: { commands: RegExp[]; tags: string[] }[] = [
 
 export function getRecommendedToolsOverRunInTerminal(commandLine: string, languageModelToolsService: ILanguageModelToolsService): string | undefined {
 	const tools = languageModelToolsService.getTools(undefined);
+	consoleObservableLogger.debug(`getRecommendedToolsOverRunInTerminal(commandLine=${commandLine},languageModelToolsService=${languageModelToolsService}): tools → ${tools}`);
 	if (!tools || previouslyRecommededInSession) {
+		consoleObservableLogger.debug(`>>> Entering getRecommendedToolsOverRunInTerminal(commandLine=${commandLine},languageModelToolsService=${languageModelToolsService})`);
+		consoleObservableLogger.debug(`<<< Exiting getRecommendedToolsOverRunInTerminal(commandLine=${commandLine},languageModelToolsService=${languageModelToolsService})`);
 		return;
 	}
 
 	const recommendedTools = new Set<string>();
+	consoleObservableLogger.debug(`getRecommendedToolsOverRunInTerminal(commandLine=${commandLine},languageModelToolsService=${languageModelToolsService}): recommendedTools → ${recommendedTools}`);
 	const messages: string[] = [
 		`The terminal command '${commandLine}' was not executed.`,
 		`Try using some of the following tools instead of running a Terminal Command (if unable to use one of these tools as an alternative then run the same terminal command again):`,

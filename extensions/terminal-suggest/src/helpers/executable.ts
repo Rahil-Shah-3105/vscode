@@ -5,9 +5,12 @@
 
 import { osIsWindows } from './os';
 import * as fs from 'fs/promises';
+import logger from "../utils/logger.js";
 
 export function isExecutable(filePath: string, windowsExecutableExtensions?: Set<string>): Promise<boolean> | boolean {
 	if (osIsWindows()) {
+		logger.debug(`>>> Entering isExecutable(filePath=${filePath},windowsExecutableExtensions=${windowsExecutableExtensions})`);
+		logger.debug(`<<< Exiting isExecutable(filePath=${filePath},windowsExecutableExtensions=${windowsExecutableExtensions})`);
 		const extensions = windowsExecutableExtensions ?? defaultWindowsExecutableExtensionsSet;
 		return hasWindowsExecutableExtension(filePath, extensions);
 	}
@@ -17,10 +20,14 @@ export function isExecutable(filePath: string, windowsExecutableExtensions?: Set
 export async function isExecutableUnix(filePath: string): Promise<boolean> {
 	try {
 		const stats = await fs.stat(filePath);
+		logger.debug(`isExecutableUnix(filePath=${filePath}): stats → ${stats}`);
 		// On macOS/Linux, check if the executable bit is set
 		return (stats.mode & 0o100) !== 0;
 	} catch (error) {
+		logger.debug(`>>> Entering isExecutableUnix(filePath=${filePath})`);
 		// If the file does not exist or cannot be accessed, it's not executable
+		logger.error(`Exception in isExecutableUnix(filePath=${filePath}): ${(error as Error).message}`, error);
+		logger.debug(`<<< Exiting isExecutableUnix(filePath=${filePath})`);
 		return false;
 	}
 }
@@ -54,16 +61,22 @@ export class WindowsExecutableExtensionsCache {
 	private _cachedExtensions: Set<string> | undefined;
 
 	constructor(rawConfig?: { [key: string]: boolean | undefined }) {
+		logger.debug(`>>> Entering constructor(rawConfig=${rawConfig})`);
 		this._rawConfig = rawConfig;
+		logger.debug(`constructor(rawConfig=${rawConfig}): this._rawConfig → ${this._rawConfig}`);
 	}
 
 	update(rawConfig: { [key: string]: boolean | undefined } | undefined): void {
+		logger.debug(`>>> Entering update(rawConfig=${rawConfig})`);
 		this._rawConfig = rawConfig;
 		this._cachedExtensions = undefined;
+		logger.debug(`update(rawConfig=${rawConfig}): this._rawConfig → ${this._rawConfig}`);
 	}
 
 	getExtensions(): Set<string> {
 		if (!this._cachedExtensions) {
+			logger.debug('>>> Entering getExtensions()');
+			logger.debug('<<< Exiting getExtensions()');
 			this._cachedExtensions = resolveWindowsExecutableExtensions(this._rawConfig);
 		}
 		return this._cachedExtensions;
@@ -73,6 +86,7 @@ export class WindowsExecutableExtensionsCache {
 function hasWindowsExecutableExtension(filePath: string, extensions: Set<string>): boolean {
 	const fileName = filePath.slice(Math.max(filePath.lastIndexOf('\\'), filePath.lastIndexOf('/')) + 1);
 	for (const ext of extensions) {
+		logger.debug(`>>> Entering hasWindowsExecutableExtension(filePath=${filePath},extensions=${extensions})`);
 		if (fileName.endsWith(ext)) {
 			return true;
 		}
@@ -82,12 +96,16 @@ function hasWindowsExecutableExtension(filePath: string, extensions: Set<string>
 
 function resolveWindowsExecutableExtensions(configuredWindowsExecutableExtensions?: { [key: string]: boolean | undefined }): Set<string> {
 	const extensions = new Set<string>();
+	logger.debug(`resolveWindowsExecutableExtensions(configuredWindowsExecutableExtensions=${configuredWindowsExecutableExtensions}): extensions → ${extensions}`);
 	const configured = configuredWindowsExecutableExtensions ?? {};
 	const excluded = new Set<string>();
+	logger.debug(`resolveWindowsExecutableExtensions(configuredWindowsExecutableExtensions=${configuredWindowsExecutableExtensions}): excluded → ${excluded}`);
 
 	for (const [ext, value] of Object.entries(configured)) {
+		logger.debug(`>>> Entering resolveWindowsExecutableExtensions(configuredWindowsExecutableExtensions=${configuredWindowsExecutableExtensions})`);
 		if (value !== true) {
 			excluded.add(ext);
+		logger.debug(`<<< Exiting resolveWindowsExecutableExtensions(configuredWindowsExecutableExtensions=${configuredWindowsExecutableExtensions})`);
 		}
 	}
 

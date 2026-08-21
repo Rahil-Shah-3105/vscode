@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/scm.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { ViewPane, IViewPaneOptions } from '../../../browser/parts/views/viewPane.js';
 import { append, $ } from '../../../../base/browser/dom.js';
@@ -53,11 +54,15 @@ type TreeElement = ISCMRepository | SCMArtifactGroupTreeElement | SCMArtifactTre
 class ListDelegate implements IListVirtualDelegate<ISCMRepository> {
 
 	getHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getHeight()');
+		consoleObservableLogger.debug('<<< Exiting getHeight()');
 		return 22;
 	}
 
 	getTemplateId(element: TreeElement): string {
 		if (isSCMRepository(element)) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return RepositoryRenderer.TEMPLATE_ID;
 		} else if (isSCMArtifactGroupTreeElement(element)) {
 			return ArtifactGroupRenderer.TEMPLATE_ID;
@@ -94,6 +99,7 @@ class ArtifactGroupRenderer implements ICompressibleTreeRenderer<SCMArtifactGrou
 	) { }
 
 	renderTemplate(container: HTMLElement): ArtifactGroupTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const element = append(container, $('.scm-artifact-group'));
 		const icon = append(element, $('.icon'));
 		const label = new IconLabel(element, { supportIcons: false });
@@ -101,6 +107,7 @@ class ArtifactGroupRenderer implements ICompressibleTreeRenderer<SCMArtifactGrou
 		const actionsContainer = append(element, $('.actions'));
 		const actionBar = new WorkbenchToolBar(actionsContainer, { actionViewItemProvider: this.actionViewItemProvider }, this._menuService, this._contextKeyService, this._contextMenuService, this._keybindingService, this._commandService, this._telemetryService);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { icon, label, actionBar, elementDisposables: new DisposableStore(), templateDisposable: combinedDisposable(label, actionBar) };
 	}
 
@@ -114,23 +121,34 @@ class ArtifactGroupRenderer implements ICompressibleTreeRenderer<SCMArtifactGrou
 		templateData.label.setLabel(artifactGroup.name);
 
 		const repositoryMenus = this._scmViewService.menus.getRepositoryMenus(provider);
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): repositoryMenus → ${repositoryMenus}`);
 		templateData.elementDisposables.add(connectPrimaryMenu(repositoryMenus.getArtifactGroupMenu(artifactGroup), primary => {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},templateData=${templateData})`);
 			templateData.actionBar.setActions(primary);
 		}, 'inline', provider));
 		templateData.actionBar.context = artifactGroup;
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`>>> Entering renderElement(nodeOrElement=${nodeOrElement},index=${index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(nodeOrElement=${nodeOrElement},index=${index},templateData=${templateData})`);
 	}
 
 	renderCompressedElements(node: ITreeNode<ICompressedTreeNode<SCMArtifactGroupTreeElement>, FuzzyScore>, index: number, templateData: ArtifactGroupTemplate, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering renderCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
+		consoleObservableLogger.debug(`<<< Exiting renderCompressedElements(node=${node},index=${index},templateData=${templateData},details=${details})`);
 		throw new Error('Should never happen since node is incompressible');
 	}
 
 	disposeElement(element: ITreeNode<SCMArtifactGroupTreeElement, FuzzyScore>, index: number, templateData: ArtifactGroupTemplate, details?: ITreeElementRenderDetails): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData},details=${details})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData},details=${details})`);
 	}
 
 	disposeTemplate(templateData: ArtifactGroupTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.elementDisposables.dispose();
 		templateData.templateDisposable.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -245,12 +263,15 @@ class ArtifactRenderer implements ICompressibleTreeRenderer<SCMArtifactTreeEleme
 
 	private _renderActionBar(artifactOrFolder: SCMArtifactTreeElement | IResourceNode<SCMArtifactTreeElement, SCMArtifactGroupTreeElement>, templateData: ArtifactTemplate): void {
 		if (isSCMArtifactTreeElement(artifactOrFolder)) {
+			consoleObservableLogger.debug(`>>> Entering _renderActionBar(artifactOrFolder=${artifactOrFolder},templateData=${templateData})`);
 			const artifact = artifactOrFolder.artifact;
 			const provider = artifactOrFolder.repository.provider;
 			const repositoryMenus = this._scmViewService.menus.getRepositoryMenus(provider);
+			consoleObservableLogger.debug(`_renderActionBar(artifactOrFolder=${artifactOrFolder},templateData=${templateData}): repositoryMenus → ${repositoryMenus}`);
 			templateData.elementDisposables.add(connectPrimaryMenu(repositoryMenus.getArtifactMenu(artifactOrFolder.group, artifact), primary => {
 				templateData.actionBar.setActions(primary);
 			}, 'inline', provider));
+			consoleObservableLogger.debug(`<<< Exiting _renderActionBar(artifactOrFolder=${artifactOrFolder},templateData=${templateData})`);
 			templateData.actionBar.context = artifact;
 		} else if (ResourceTree.isResourceNode(artifactOrFolder)) {
 			templateData.actionBar.setActions([]);
@@ -275,13 +296,16 @@ class RepositoryTreeDataSource extends Disposable implements IAsyncDataSource<IS
 
 	async getChildren(inputOrElement: ISCMViewService | TreeElement): Promise<Iterable<TreeElement>> {
 		if (this.scmViewService.explorerEnabledConfig.get() === false) {
+			consoleObservableLogger.debug(`>>> Entering getChildren(inputOrElement=${inputOrElement})`);
 			const parentId = isSCMRepository(inputOrElement)
 				? inputOrElement.provider.id
 				: undefined;
 
+			consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): parentId → ${parentId}`);
 			const repositories = this.scmViewService.repositories
 				.filter(r => r.provider.parentId === parentId);
 
+			consoleObservableLogger.debug(`<<< Exiting getChildren(inputOrElement=${inputOrElement})`);
 			return repositories;
 		}
 
@@ -291,18 +315,21 @@ class RepositoryTreeDataSource extends Disposable implements IAsyncDataSource<IS
 			const repositories = this.scmViewService.repositories
 				.filter(r => r.provider.parentId === undefined);
 
+			consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): repositories → ${repositories}`);
 			// Check whether there are any child repositories
 			if (repositories.length !== this.scmViewService.repositories.length) {
 				for (const repository of repositories) {
 					const childRepositories = this.scmViewService.repositories
 						.filter(r => r.provider.parentId === repository.provider.id);
 
+					consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): childRepositories → ${childRepositories}`);
 					if (childRepositories.length === 0) {
 						continue;
 					}
 
 					// Insert child repositories right after the parent
 					const repositoryIndex = repositories.indexOf(repository);
+					consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): repositoryIndex → ${repositoryIndex}`);
 					repositories.splice(repositoryIndex + 1, 0, ...childRepositories);
 				}
 			}
@@ -316,19 +343,24 @@ class RepositoryTreeDataSource extends Disposable implements IAsyncDataSource<IS
 				type: 'artifactGroup'
 			}));
 		} else if (isSCMArtifactGroupTreeElement(inputOrElement)) {
+			consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): artifactGroups → ${artifactGroups}`);
 			const repository = inputOrElement.repository;
 			const artifacts = await repository.provider.artifactProvider.get()?.provideArtifacts(inputOrElement.artifactGroup.id) ?? [];
+			consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): artifacts → ${artifacts}`);
 
 			if (inputOrElement.artifactGroup.supportsFolders) {
 				// Resource tree for artifacts
 				const artifactsTree = new ResourceTree<SCMArtifactTreeElement, SCMArtifactGroupTreeElement>(inputOrElement);
+				consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): artifactsTree → ${artifactsTree}`);
 				for (let index = 0; index < artifacts.length; index++) {
 					const artifact = artifacts[index];
 					const artifactUri = URI.from({ scheme: 'scm-artifact', path: artifact.name });
+					consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): artifactUri → ${artifactUri}`);
 					const artifactDirectory = artifact.id.lastIndexOf('/') > 0
 						? artifact.id.substring(0, artifact.id.lastIndexOf('/'))
 						: artifact.id;
 
+					consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): artifactDirectory → ${artifactDirectory}`);
 					const prevArtifact = index > 0 ? artifacts[index - 1] : undefined;
 					const prevArtifactDirectory = prevArtifact && prevArtifact.id.lastIndexOf('/') > 0
 						? prevArtifact.id.substring(0, prevArtifact.id.lastIndexOf('/'))
@@ -339,6 +371,7 @@ class RepositoryTreeDataSource extends Disposable implements IAsyncDataSource<IS
 						prevArtifact?.timestamp !== undefined &&
 						artifactDirectory === prevArtifactDirectory &&
 						fromNow(prevArtifact.timestamp) === fromNow(artifact.timestamp);
+						consoleObservableLogger.debug(`getChildren(inputOrElement=${inputOrElement}): prevArtifactDirectory → ${prevArtifactDirectory}`);
 
 					artifactsTree.add(artifactUri, {
 						repository,
@@ -373,13 +406,17 @@ class RepositoryTreeDataSource extends Disposable implements IAsyncDataSource<IS
 
 	hasChildren(inputOrElement: ISCMViewService | TreeElement): boolean {
 		if (this.scmViewService.explorerEnabledConfig.get() === false) {
+			consoleObservableLogger.debug(`>>> Entering hasChildren(inputOrElement=${inputOrElement})`);
 			const parentId = isSCMRepository(inputOrElement)
 				? inputOrElement.provider.id
 				: undefined;
 
+			consoleObservableLogger.debug(`hasChildren(inputOrElement=${inputOrElement}): parentId → ${parentId}`);
 			const repositories = this.scmViewService.repositories
 				.filter(r => r.provider.parentId === parentId);
 
+			consoleObservableLogger.debug(`hasChildren(inputOrElement=${inputOrElement}): repositories → ${repositories}`);
+			consoleObservableLogger.debug(`<<< Exiting hasChildren(inputOrElement=${inputOrElement})`);
 			return repositories.length > 0;
 		}
 
@@ -403,6 +440,8 @@ class RepositoryTreeDataSource extends Disposable implements IAsyncDataSource<IS
 class RepositoryTreeIdentityProvider implements IIdentityProvider<TreeElement> {
 	getId(element: TreeElement): string {
 		if (isSCMRepository(element)) {
+			consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 			return `repo:${element.provider.id}`;
 		} else if (isSCMArtifactGroupTreeElement(element)) {
 			return `artifactGroup:${element.repository.provider.id}/${element.artifactGroup.id}`;
@@ -419,6 +458,8 @@ class RepositoryTreeIdentityProvider implements IIdentityProvider<TreeElement> {
 class RepositoriesTreeCompressionDelegate implements ITreeCompressionDelegate<TreeElement> {
 	isIncompressible(element: TreeElement): boolean {
 		if (ResourceTree.isResourceNode(element)) {
+			consoleObservableLogger.debug(`>>> Entering isIncompressible(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting isIncompressible(element=${element})`);
 			return element.childrenCount > 1;
 		} else {
 			return true;
@@ -457,6 +498,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 		@IStorageService private readonly storageService: IStorageService
 	) {
 		super({ ...options, titleMenuId: MenuId.SCMSourceControlTitle }, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},scmService=${scmService},scmViewService=${scmViewService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},commandService=${commandService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},contextKeyService=${contextKeyService},configurationService=${configurationService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService},storageService=${storageService})`);
 
 		this.visibleCountObs = observableConfigValue('scm.repositories.visible', 10, this.configurationService);
 		this.providerCountBadgeObs = observableConfigValue<'hidden' | 'auto' | 'visible'>('scm.providerCountBadge', 'hidden', this.configurationService);
@@ -466,21 +508,27 @@ export class SCMRepositoriesViewPane extends ViewPane {
 		}, this, this._store);
 
 		this._register(this.updateChildrenThrottler);
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},scmService=${scmService},scmViewService=${scmViewService},keybindingService=${keybindingService},contextMenuService=${contextMenuService},commandService=${commandService},instantiationService=${instantiationService},viewDescriptorService=${viewDescriptorService},contextKeyService=${contextKeyService},configurationService=${configurationService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService},storageService=${storageService})`);
 	}
 
 	protected override renderBody(container: HTMLElement): void {
 		super.renderBody(container);
 
 		const treeContainer = append(container, $('.scm-view.scm-repositories-view'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): treeContainer → ${treeContainer}`);
 
 		// scm.providerCountBadge setting
 		this._register(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 			const providerCountBadge = this.providerCountBadgeObs.read(reader);
 			treeContainer.classList.toggle('hide-provider-counts', providerCountBadge === 'hidden');
+			consoleObservableLogger.debug(`renderBody(container=${container}): providerCountBadge → ${providerCountBadge}`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			treeContainer.classList.toggle('auto-provider-counts', providerCountBadge === 'auto');
 		}));
 
 		const viewState = this.loadTreeViewState();
+		consoleObservableLogger.debug(`renderBody(container=${container}): viewState → ${viewState}`);
 		this.createTree(treeContainer, viewState);
 
 		this.onDidChangeBodyVisibility(async visible => {
@@ -542,13 +590,17 @@ export class SCMRepositoriesViewPane extends ViewPane {
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.tree.layout(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this.tree.domFocus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	private createTree(container: HTMLElement, viewState?: IAsyncDataTreeViewState): void {
@@ -572,6 +624,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 				identityProvider: this.treeIdentityProvider,
 				horizontalScrolling: false,
 				collapseByDefault: (e: unknown) => {
+					consoleObservableLogger.debug(`>>> Entering createTree(container=${container},viewState=${viewState})`);
 					if (this.scmViewService.explorerEnabledConfig.get() === false) {
 						if (isSCMRepository(e) && e.provider.parentId === undefined) {
 							return false;
@@ -588,6 +641,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 						return !(e.childrenCount === 1 && Iterable.first(e.children)?.element === undefined);
 					} else {
 						return true;
+					consoleObservableLogger.debug(`<<< Exiting createTree(container=${container},viewState=${viewState})`);
 					}
 				},
 				compressionEnabled: true,
@@ -598,6 +652,8 @@ export class SCMRepositoriesViewPane extends ViewPane {
 				accessibilityProvider: {
 					getAriaLabel(element: TreeElement): string {
 						if (isSCMRepository(element)) {
+							consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+							consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 							return element.provider.label;
 						} else if (isSCMArtifactGroupTreeElement(element)) {
 							return element.artifactGroup.name;
@@ -608,6 +664,8 @@ export class SCMRepositoriesViewPane extends ViewPane {
 						}
 					},
 					getWidgetAriaLabel() {
+						consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+						consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 						return localize('scm', "Source Control Repositories");
 					}
 				}
@@ -617,6 +675,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 		this._register(autorun(reader => {
 			const selectionMode = this.scmViewService.selectionModeConfig.read(reader);
+			consoleObservableLogger.debug(`createTree(container=${container},viewState=${viewState}): selectionMode → ${selectionMode}`);
 			this.tree.updateOptions({ multipleSelectionSupport: selectionMode === 'multiple' });
 		}));
 
@@ -630,23 +689,29 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 	private async onDidAddRepository(repository: ISCMRepository): Promise<void> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): disposables → ${disposables}`);
 
 		// Artifact group changed
 		disposables.add(autorun(async reader => {
+			consoleObservableLogger.debug(`>>> Entering onDidAddRepository(repository=${repository})`);
 			const explorerEnabled = this.scmViewService.explorerEnabledConfig.read(reader);
 			const artifactsProvider = repository.provider.artifactProvider.read(reader);
+			consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): explorerEnabled → ${explorerEnabled}`);
+			consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): artifactsProvider → ${artifactsProvider}`);
 			if (!explorerEnabled || !artifactsProvider) {
 				return;
 			}
 
 			reader.store.add(artifactsProvider.onDidChangeArtifacts(async groups => {
 				await this.updateRepository(repository);
+			consoleObservableLogger.debug(`<<< Exiting onDidAddRepository(repository=${repository})`);
 			}));
 		}));
 
 		// HistoryItemRef changed
 		disposables.add(autorun(async reader => {
 			const historyProvider = repository.provider.historyProvider.read(reader);
+			consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): historyProvider → ${historyProvider}`);
 			if (!historyProvider) {
 				return;
 			}
@@ -661,12 +726,16 @@ export class SCMRepositoriesViewPane extends ViewPane {
 	}
 
 	private async onDidRemoveRepository(repository: ISCMRepository): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering onDidRemoveRepository(repository=${repository})`);
 		await this.updateRepository(repository);
 		this.repositoryDisposables.deleteAndDispose(repository);
+		consoleObservableLogger.debug(`<<< Exiting onDidRemoveRepository(repository=${repository})`);
 	}
 
 	private onTreeDidOpen(e: IOpenEvent<TreeElement | undefined>): void {
 		if (!e.element || !isSCMArtifactTreeElement(e.element) || !e.element.artifact.command) {
+			consoleObservableLogger.debug(`>>> Entering onTreeDidOpen(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onTreeDidOpen(e=${e})`);
 			return;
 		}
 
@@ -675,6 +744,8 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 	private onTreeContextMenu(e: ITreeContextMenuEvent<TreeElement>): void {
 		if (!e.element) {
+			consoleObservableLogger.debug(`>>> Entering onTreeContextMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onTreeContextMenu(e=${e})`);
 			return;
 		}
 
@@ -686,10 +757,12 @@ export class SCMRepositoriesViewPane extends ViewPane {
 			const actions = collectContextMenuActions(menu);
 
 			const disposables = new DisposableStore();
+			consoleObservableLogger.debug(`onTreeContextMenu(e=${e}): disposables → ${disposables}`);
 			const actionRunner = new RepositoryActionRunner(() => {
 				return this.getTreeSelection();
 			});
 			disposables.add(actionRunner);
+			consoleObservableLogger.debug(`onTreeContextMenu(e=${e}): actionRunner → ${actionRunner}`);
 			disposables.add(actionRunner.onWillRun(() => this.tree.domFocus()));
 
 			this.contextMenuService.showContextMenu({
@@ -706,6 +779,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 			const menus = this.scmViewService.menus.getRepositoryMenus(provider);
 			const menu = menus.getArtifactMenu(e.element.group, artifact);
+			consoleObservableLogger.debug(`onTreeContextMenu(e=${e}): menus → ${menus}`);
 			const actions = collectContextMenuActions(menu, provider);
 
 			this.contextMenuService.showContextMenu({
@@ -718,6 +792,7 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 	private onTreeSelectionChange(e: ITreeEvent<TreeElement>): void {
 		if (e.browserEvent && e.elements.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering onTreeSelectionChange(e=${e})`);
 			const scrollTop = this.tree.scrollTop;
 
 			if (e.elements.every(e => isSCMRepository(e))) {
@@ -727,36 +802,46 @@ export class SCMRepositoriesViewPane extends ViewPane {
 			}
 
 			this.tree.scrollTop = scrollTop;
+			consoleObservableLogger.debug(`<<< Exiting onTreeSelectionChange(e=${e})`);
 		}
 	}
 
 	private onTreeDidChangeFocus(e: ITreeEvent<TreeElement>): void {
 		if (e.browserEvent && e.elements.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering onTreeDidChangeFocus(e=${e})`);
 			if (isSCMRepository(e.elements[0])) {
 				this.scmViewService.focus(e.elements[0]);
+				consoleObservableLogger.debug(`<<< Exiting onTreeDidChangeFocus(e=${e})`);
 			}
 		}
 	}
 
 	private onDidTreeFocus(): void {
 		const focused = this.tree.getFocus();
+		consoleObservableLogger.debug(`onDidTreeFocus(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering onDidTreeFocus()');
 		if (focused.length > 0) {
 			if (isSCMRepository(focused[0])) {
 				this.scmViewService.focus(focused[0]);
 			} else if (isSCMArtifactGroupTreeElement(focused[0]) || isSCMArtifactTreeElement(focused[0])) {
 				this.scmViewService.focus(focused[0].repository);
+				consoleObservableLogger.debug('<<< Exiting onDidTreeFocus()');
 			}
 		}
 	}
 
 	private onTreeContentHeightChange(height: number): void {
+		consoleObservableLogger.debug(`>>> Entering onTreeContentHeightChange(height=${height})`);
 		this.updateBodySize(height);
 
 		// Refresh the selection
 		this.treeOperationSequencer.queue(() => this.updateTreeSelection());
+		consoleObservableLogger.debug(`<<< Exiting onTreeContentHeightChange(height=${height})`);
 	}
 
 	private async updateChildren(element?: TreeElement): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering updateChildren(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting updateChildren(element=${element})`);
 		return this.updateChildrenThrottler.queue(
 			() => this.treeOperationSequencer.queue(async () => {
 				if (element && this.tree.hasNode(element)) {
@@ -769,16 +854,20 @@ export class SCMRepositoriesViewPane extends ViewPane {
 	}
 
 	private async expand(element: TreeElement): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering expand(element=${element})`);
 		await this.treeOperationSequencer.queue(() => this.tree.expand(element, true));
+		consoleObservableLogger.debug(`<<< Exiting expand(element=${element})`);
 	}
 
 	private async updateRepository(repository: ISCMRepository): Promise<void> {
 		if (this.scmViewService.explorerEnabledConfig.get() === false) {
+			consoleObservableLogger.debug(`>>> Entering updateRepository(repository=${repository})`);
 			if (repository.provider.parentId === undefined) {
 				await this.updateChildren();
 				return;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting updateRepository(repository=${repository})`);
 			await this.updateParentRepository(repository);
 		}
 
@@ -790,6 +879,8 @@ export class SCMRepositoriesViewPane extends ViewPane {
 		const parentRepository = this.scmViewService.repositories
 			.find(r => r.provider.id === repository.provider.parentId);
 		if (!parentRepository) {
+			consoleObservableLogger.debug(`>>> Entering updateParentRepository(repository=${repository})`);
+			consoleObservableLogger.debug(`<<< Exiting updateParentRepository(repository=${repository})`);
 			return;
 		}
 
@@ -799,35 +890,48 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 	private updateBodySize(contentHeight: number, visibleCount?: number): void {
 		if (this.orientation === Orientation.HORIZONTAL) {
+			consoleObservableLogger.debug(`>>> Entering updateBodySize(contentHeight=${contentHeight},visibleCount=${visibleCount})`);
 			return;
 		}
 
 		if (this.scmViewService.explorerEnabledConfig.get() === false) {
 			visibleCount = visibleCount ?? this.visibleCountObs.get();
 			const empty = this.scmViewService.repositories.length === 0;
+			consoleObservableLogger.debug(`updateBodySize(contentHeight=${contentHeight},visibleCount=${visibleCount}): empty → ${empty}`);
 			const size = Math.min(contentHeight / 22, visibleCount) * 22;
+			consoleObservableLogger.debug(`updateBodySize(contentHeight=${contentHeight},visibleCount=${visibleCount}): size → ${size}`);
 
 			this.minimumBodySize = visibleCount === 0 ? 22 : size;
 			this.maximumBodySize = visibleCount === 0 ? Number.POSITIVE_INFINITY : empty ? Number.POSITIVE_INFINITY : size;
 		} else {
+			consoleObservableLogger.debug(`updateBodySize(contentHeight=${contentHeight},visibleCount=${visibleCount}): visibleCount → ${visibleCount}`);
 			this.minimumBodySize = 120;
 			this.maximumBodySize = Number.POSITIVE_INFINITY;
+			consoleObservableLogger.debug(`updateBodySize(contentHeight=${contentHeight},visibleCount=${visibleCount}): this.minimumBodySize → ${this.minimumBodySize}`);
 		}
 	}
 
 	private async updateTreeSelection(): Promise<void> {
 		const oldSelection = this.getTreeSelection();
+		consoleObservableLogger.debug(`updateTreeSelection(): oldSelection → ${oldSelection}`);
 		const oldSet = new Set(oldSelection);
+		consoleObservableLogger.debug(`updateTreeSelection(): oldSet → ${oldSet}`);
 
 		const set = new Set(this.scmViewService.visibleRepositories);
+		consoleObservableLogger.debug(`updateTreeSelection(): set → ${set}`);
 		const added = new Set(Iterable.filter(set, r => !oldSet.has(r)));
+		consoleObservableLogger.debug(`updateTreeSelection(): added → ${added}`);
 		const removed = new Set(Iterable.filter(oldSet, r => !set.has(r)));
+		consoleObservableLogger.debug(`updateTreeSelection(): removed → ${removed}`);
 
 		if (added.size === 0 && removed.size === 0) {
+			consoleObservableLogger.debug('>>> Entering updateTreeSelection()');
+			consoleObservableLogger.debug('<<< Exiting updateTreeSelection()');
 			return;
 		}
 
 		const selection = oldSelection.filter(repo => !removed.has(repo));
+		consoleObservableLogger.debug(`updateTreeSelection(): selection → ${selection}`);
 
 		for (const repo of this.scmViewService.repositories) {
 			if (added.has(repo)) {
@@ -847,6 +951,8 @@ export class SCMRepositoriesViewPane extends ViewPane {
 	}
 
 	private getTreeSelection(): ISCMRepository[] {
+		consoleObservableLogger.debug('>>> Entering getTreeSelection()');
+		consoleObservableLogger.debug('<<< Exiting getTreeSelection()');
 		return this.tree.getSelection()
 			.map(e => {
 				if (isSCMRepository(e)) {
@@ -863,27 +969,36 @@ export class SCMRepositoriesViewPane extends ViewPane {
 
 	private loadTreeViewState(): IAsyncDataTreeViewState | undefined {
 		const storageViewState = this.storageService.get('scm.repositoriesViewState', StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`loadTreeViewState(): storageViewState → ${storageViewState}`);
+		consoleObservableLogger.debug('>>> Entering loadTreeViewState()'); const _start = Date.now();
 		if (!storageViewState) {
 			return undefined;
 		}
 
 		try {
 			const treeViewState = JSON.parse(storageViewState);
+			consoleObservableLogger.debug(`loadTreeViewState(): treeViewState → ${treeViewState}`);
 			return treeViewState;
 		} catch {
+			consoleObservableLogger.info(`loadTreeViewState(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting loadTreeViewState()');
 			return undefined;
 		}
 	}
 
 	private storeTreeViewState(): void {
 		if (this.tree) {
+			consoleObservableLogger.debug('>>> Entering storeTreeViewState()');
 			this.storageService.store('scm.repositoriesViewState', JSON.stringify(this.tree.getViewState()), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+			consoleObservableLogger.debug('<<< Exiting storeTreeViewState()');
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.visibilityDisposables.dispose();
 		this.repositoryDisposables.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

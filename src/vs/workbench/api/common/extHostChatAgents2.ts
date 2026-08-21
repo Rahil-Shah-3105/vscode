@@ -36,6 +36,7 @@ import { ExtHostLanguageModels } from './extHostLanguageModels.js';
 import { ExtHostLanguageModelTools } from './extHostLanguageModelTools.js';
 import * as typeConvert from './extHostTypeConverters.js';
 import * as extHostTypes from './extHostTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IPromptFileContext, IPromptFileResource } from '../../contrib/chat/common/promptSyntax/service/promptsService.js';
 import { PromptsType } from '../../contrib/chat/common/promptSyntax/promptTypes.js';
 import { ExtHostChatSessions } from './extHostChatSessions.js';
@@ -59,7 +60,9 @@ export class ChatAgentResponseStream {
 	) { }
 
 	close() {
+		consoleObservableLogger.debug('>>> Entering close()');
 		this._isClosed = true;
+		consoleObservableLogger.debug('<<< Exiting close()');
 	}
 
 	get timings(): IChatAgentResultTimings {
@@ -70,6 +73,7 @@ export class ChatAgentResponseStream {
 	}
 
 	get apiObject() {
+	consoleObservableLogger.debug('>>> Entering apiObject()');
 
 		if (!this._apiObject) {
 
@@ -81,9 +85,12 @@ export class ChatAgentResponseStream {
 
 
 			function throwIfDone(source: Function | undefined) {
+				consoleObservableLogger.debug(`>>> Entering throwIfDone(source=${source})`);
 				if (that._isClosed) {
 					const err = new Error('Response stream has been closed');
+					consoleObservableLogger.debug(`throwIfDone(source=${source}): err → ${err}`);
 					Error.captureStackTrace(err, source);
+					consoleObservableLogger.debug(`<<< Exiting throwIfDone(source=${source})`);
 					throw err;
 				}
 			}
@@ -95,9 +102,11 @@ export class ChatAgentResponseStream {
 			function send(chunk: IChatProgressDto): void;
 			function send(chunk: IChatProgressDto, handle: number): Promise<void>;
 			function send(chunk: IChatProgressDto, handle?: number) {
+				consoleObservableLogger.debug(`>>> Entering send(chunk=${chunk},handle=${handle})`);
 				// push data into send queue. the first entry schedules the micro task which
 				// does the actual send to the main thread
 				const newLen = sendQueue.push(handle !== undefined ? [chunk, handle] : chunk);
+				consoleObservableLogger.debug(`send(chunk=${chunk},handle=${handle}): newLen → ${newLen}`);
 				if (newLen === 1) {
 					queueMicrotask(() => {
 						const toNotify = notify;
@@ -109,12 +118,15 @@ export class ChatAgentResponseStream {
 					});
 				}
 				if (handle !== undefined) {
+					consoleObservableLogger.debug(`send(chunk=${chunk},handle=${handle}): sendQueue.length → ${sendQueue.length}`);
 					return new Promise<void>(resolve => { notify.push(resolve); });
 				}
+				consoleObservableLogger.debug(`<<< Exiting send(chunk=${chunk},handle=${handle})`);
 				return;
 			}
 
 			const _report = (progress: IChatProgressDto, task?: (progress: vscode.Progress<vscode.ChatResponseWarningPart | vscode.ChatResponseReferencePart>) => Thenable<string | void>) => {
+				consoleObservableLogger.debug(`>>> Entering _report(progress=${progress},task=${task})`);
 				// Measure the time to the first progress update with real markdown content
 				if (typeof this._firstProgress === 'undefined' && (progress.kind === 'markdownContent' || progress.kind === 'markdownVuln' || progress.kind === 'beginToolInvocation')) {
 					this._firstProgress = this._stopWatch.elapsed();
@@ -123,6 +135,7 @@ export class ChatAgentResponseStream {
 				if (task) {
 					const myHandle = taskHandlePool++;
 					const progressReporterPromise = send(progress, myHandle);
+					consoleObservableLogger.debug(`_report(progress=${progress},task=${task}): progressReporterPromise → ${progressReporterPromise}`);
 					const progressReporter = {
 						report: (p: vscode.ChatResponseWarningPart | vscode.ChatResponseReferencePart) => {
 							progressReporterPromise.then(() => {
@@ -140,57 +153,82 @@ export class ChatAgentResponseStream {
 					});
 				} else {
 					send(progress);
+					consoleObservableLogger.debug(`<<< Exiting _report(progress=${progress},task=${task})`);
 				}
 			};
 
 			this._apiObject = Object.freeze<vscode.ChatResponseStream>({
 				clearToPreviousToolInvocation(reason) {
+					consoleObservableLogger.debug(`>>> Entering clearToPreviousToolInvocation(reason=${reason})`);
 					throwIfDone(this.markdown);
 					send({ kind: 'clearToPreviousToolInvocation', reason: reason });
+					consoleObservableLogger.debug(`<<< Exiting clearToPreviousToolInvocation(reason=${reason})`);
 					return this;
 				},
 				markdown(value) {
+					consoleObservableLogger.debug(`>>> Entering markdown(value=${value})`);
 					throwIfDone(this.markdown);
 					const part = new extHostTypes.ChatResponseMarkdownPart(value);
+					consoleObservableLogger.debug(`markdown(value=${value}): part → ${part}`);
 					const dto = typeConvert.ChatResponseMarkdownPart.from(part);
+					consoleObservableLogger.debug(`markdown(value=${value}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting markdown(value=${value})`);
 					return this;
 				},
 				markdownWithVulnerabilities(value, vulnerabilities) {
+					consoleObservableLogger.debug(`>>> Entering markdownWithVulnerabilities(value=${value},vulnerabilities=${vulnerabilities})`);
 					throwIfDone(this.markdown);
 					if (vulnerabilities) {
 						checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 					}
 
 					const part = new extHostTypes.ChatResponseMarkdownWithVulnerabilitiesPart(value, vulnerabilities);
+					consoleObservableLogger.debug(`markdownWithVulnerabilities(value=${value},vulnerabilities=${vulnerabilities}): part → ${part}`);
 					const dto = typeConvert.ChatResponseMarkdownWithVulnerabilitiesPart.from(part);
+					consoleObservableLogger.debug(`markdownWithVulnerabilities(value=${value},vulnerabilities=${vulnerabilities}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting markdownWithVulnerabilities(value=${value},vulnerabilities=${vulnerabilities})`);
 					return this;
 				},
 				codeblockUri(value, isEdit) {
+					consoleObservableLogger.debug(`>>> Entering codeblockUri(value=${value},isEdit=${isEdit})`);
 					throwIfDone(this.codeblockUri);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 					const part = new extHostTypes.ChatResponseCodeblockUriPart(value, isEdit);
+					consoleObservableLogger.debug(`codeblockUri(value=${value},isEdit=${isEdit}): part → ${part}`);
 					const dto = typeConvert.ChatResponseCodeblockUriPart.from(part);
+					consoleObservableLogger.debug(`codeblockUri(value=${value},isEdit=${isEdit}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting codeblockUri(value=${value},isEdit=${isEdit})`);
 					return this;
 				},
 				filetree(value, baseUri) {
+					consoleObservableLogger.debug(`>>> Entering filetree(value=${value},baseUri=${baseUri})`);
 					throwIfDone(this.filetree);
 					const part = new extHostTypes.ChatResponseFileTreePart(value, baseUri);
+					consoleObservableLogger.debug(`filetree(value=${value},baseUri=${baseUri}): part → ${part}`);
 					const dto = typeConvert.ChatResponseFilesPart.from(part);
+					consoleObservableLogger.debug(`filetree(value=${value},baseUri=${baseUri}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting filetree(value=${value},baseUri=${baseUri})`);
 					return this;
 				},
 				anchor(value, title?: string) {
+					consoleObservableLogger.debug(`>>> Entering anchor(value=${value},title=${title})`);
 					const part = new extHostTypes.ChatResponseAnchorPart(value, title);
+					consoleObservableLogger.debug(`anchor(value=${value},title=${title}): part → ${part}`);
 					return this.push(part);
 				},
 				button(value) {
+					consoleObservableLogger.debug(`>>> Entering button(value=${value})`);
 					throwIfDone(this.anchor);
 					const part = new extHostTypes.ChatResponseCommandButtonPart(value);
+					consoleObservableLogger.debug(`button(value=${value}): part → ${part}`);
 					const dto = typeConvert.ChatResponseCommandButtonPart.from(part, that._commandsConverter, that._sessionDisposables);
+					consoleObservableLogger.debug(`button(value=${value}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting button(value=${value})`);
 					return this;
 				},
 				progress(value, task?: ((progress: vscode.Progress<vscode.ChatResponseWarningPart>) => Thenable<string | void>)) {
@@ -201,48 +239,70 @@ export class ChatAgentResponseStream {
 					return this;
 				},
 				thinkingProgress(thinkingDelta: vscode.ThinkingDelta) {
+					consoleObservableLogger.debug(`>>> Entering thinkingProgress(thinkingDelta=${thinkingDelta})`);
 					throwIfDone(this.thinkingProgress);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 					const part = new extHostTypes.ChatResponseThinkingProgressPart(thinkingDelta.text ?? '', thinkingDelta.id, thinkingDelta.metadata);
+					consoleObservableLogger.debug(`thinkingProgress(thinkingDelta=${thinkingDelta}): part → ${part}`);
 					const dto = typeConvert.ChatResponseThinkingProgressPart.from(part);
+					consoleObservableLogger.debug(`thinkingProgress(thinkingDelta=${thinkingDelta}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting thinkingProgress(thinkingDelta=${thinkingDelta})`);
 					return this;
 				},
 				hookProgress(hookType: vscode.ChatHookType, stopReason?: string, systemMessage?: string) {
+					consoleObservableLogger.debug(`>>> Entering hookProgress(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage})`);
 					throwIfDone(this.hookProgress);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 					const part = new extHostTypes.ChatResponseHookPart(hookType, stopReason, systemMessage);
+					consoleObservableLogger.debug(`hookProgress(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage}): part → ${part}`);
 					const dto = typeConvert.ChatResponseHookPart.from(part);
 					_report(dto);
+					consoleObservableLogger.debug(`hookProgress(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage}): dto → ${dto}`);
+					consoleObservableLogger.debug(`<<< Exiting hookProgress(hookType=${hookType},stopReason=${stopReason},systemMessage=${systemMessage})`);
 					return this;
 				},
 				voiceProgress(id: vscode.ChatResponseVoiceProgressStage, value: string) {
+					consoleObservableLogger.debug(`>>> Entering voiceProgress(id=${id},value=${value})`);
 					throwIfDone(this.voiceProgress);
 					checkProposedApiEnabled(that._extension, 'chatParticipantPrivate');
 					const part = new extHostTypes.ChatResponseVoiceProgressPart(id, value);
+					consoleObservableLogger.debug(`voiceProgress(id=${id},value=${value}): part → ${part}`);
 					_report(typeConvert.ChatResponseVoiceProgressPart.from(part));
+					consoleObservableLogger.debug(`<<< Exiting voiceProgress(id=${id},value=${value})`);
 					return this;
 				},
 				warning(value) {
+					consoleObservableLogger.debug(`>>> Entering warning(value=${value})`);
 					throwIfDone(this.progress);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 					const part = new extHostTypes.ChatResponseWarningPart(value);
+					consoleObservableLogger.debug(`warning(value=${value}): part → ${part}`);
 					const dto = typeConvert.ChatResponseWarningPart.from(part);
+					consoleObservableLogger.debug(`warning(value=${value}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting warning(value=${value})`);
 					return this;
 				},
 				info(value) {
+					consoleObservableLogger.debug(`>>> Entering info(value=${value})`);
 					throwIfDone(this.progress);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 					const part = new extHostTypes.ChatResponseInfoPart(value);
+					consoleObservableLogger.debug(`info(value=${value}): part → ${part}`);
 					const dto = typeConvert.ChatResponseInfoPart.from(part);
+					consoleObservableLogger.debug(`info(value=${value}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting info(value=${value})`);
 					return this;
 				},
 				reference(value, iconPath) {
+					consoleObservableLogger.debug(`>>> Entering reference(value=${value},iconPath=${iconPath})`);
+					consoleObservableLogger.debug(`<<< Exiting reference(value=${value},iconPath=${iconPath})`);
 					return this.reference2(value, iconPath);
 				},
 				reference2(value, iconPath, options) {
+					consoleObservableLogger.debug(`>>> Entering reference2(value=${value},iconPath=${iconPath},options=${options})`);
 					throwIfDone(this.reference);
 
 					if (typeof value === 'object' && 'variableName' in value) {
@@ -252,6 +312,7 @@ export class ChatAgentResponseStream {
 					if (typeof value === 'object' && 'variableName' in value && !value.value) {
 						// The participant used this variable. Does that variable have any references to pull in?
 						const matchingVarData = that._request.variables.variables.find(v => v.name === value.variableName);
+						consoleObservableLogger.debug(`reference2(value=${value},iconPath=${iconPath},options=${options}): matchingVarData → ${matchingVarData}`);
 						if (matchingVarData) {
 							let references: Dto<IChatContentReference>[] | undefined;
 							if (matchingVarData.references?.length) {
@@ -273,10 +334,13 @@ export class ChatAgentResponseStream {
 						}
 					} else {
 						const part = new extHostTypes.ChatResponseReferencePart(value, iconPath, options);
+						consoleObservableLogger.debug(`reference2(value=${value},iconPath=${iconPath},options=${options}): part → ${part}`);
 						const dto = typeConvert.ChatResponseReferencePart.from(part);
+						consoleObservableLogger.debug(`reference2(value=${value},iconPath=${iconPath},options=${options}): dto → ${dto}`);
 						_report(dto);
 					}
 
+					consoleObservableLogger.debug(`<<< Exiting reference2(value=${value},iconPath=${iconPath},options=${options})`);
 					return this;
 				},
 				codeCitation(value: vscode.Uri, license: string, snippet: string): void {
@@ -288,53 +352,73 @@ export class ChatAgentResponseStream {
 					_report(dto);
 				},
 				textEdit(target, edits) {
+					consoleObservableLogger.debug(`>>> Entering textEdit(target=${target},edits=${edits})`);
 					throwIfDone(this.textEdit);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
 					const part = new extHostTypes.ChatResponseTextEditPart(target, edits);
+					consoleObservableLogger.debug(`textEdit(target=${target},edits=${edits}): part → ${part}`);
 					part.isDone = edits === true ? true : undefined;
 					const dto = typeConvert.ChatResponseTextEditPart.from(part);
+					consoleObservableLogger.debug(`textEdit(target=${target},edits=${edits}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting textEdit(target=${target},edits=${edits})`);
 					return this;
 				},
 				notebookEdit(target, edits) {
+					consoleObservableLogger.debug(`>>> Entering notebookEdit(target=${target},edits=${edits})`);
 					throwIfDone(this.notebookEdit);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
 					const part = new extHostTypes.ChatResponseNotebookEditPart(target, edits);
+					consoleObservableLogger.debug(`notebookEdit(target=${target},edits=${edits}): part → ${part}`);
 					const dto = typeConvert.ChatResponseNotebookEditPart.from(part);
+					consoleObservableLogger.debug(`notebookEdit(target=${target},edits=${edits}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting notebookEdit(target=${target},edits=${edits})`);
 					return this;
 				},
 				workspaceEdit(edits) {
+					consoleObservableLogger.debug(`>>> Entering workspaceEdit(edits=${edits})`);
 					throwIfDone(this.workspaceEdit);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
 					const part = new extHostTypes.ChatResponseWorkspaceEditPart(edits);
+					consoleObservableLogger.debug(`workspaceEdit(edits=${edits}): part → ${part}`);
 					const dto = typeConvert.ChatResponseWorkspaceEditPart.from(part);
+					consoleObservableLogger.debug(`workspaceEdit(edits=${edits}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting workspaceEdit(edits=${edits})`);
 					return this;
 				},
 				async externalEdit(target, callback) {
+					consoleObservableLogger.debug(`>>> Entering externalEdit(target=${target},callback=${callback})`);
 					throwIfDone(this.externalEdit);
 					const resources = Array.isArray(target) ? target : [target];
+					consoleObservableLogger.debug(`externalEdit(target=${target},callback=${callback}): resources → ${resources}`);
 					const operationId = taskHandlePool++;
 					const undoStopId = generateUuid();
+					consoleObservableLogger.debug(`externalEdit(target=${target},callback=${callback}): undoStopId → ${undoStopId}`);
 					await send({ kind: 'externalEdits', start: true, resources, undoStopId }, operationId);
 					try {
 						await callback();
+						consoleObservableLogger.debug(`<<< Exiting externalEdit(target=${target},callback=${callback})`);
 						return undoStopId;
 					} finally {
 						await send({ kind: 'externalEdits', start: false, resources, undoStopId }, operationId);
 					}
 				},
 				confirmation(title, message, data, buttons) {
+					consoleObservableLogger.debug(`>>> Entering confirmation(title=${title},message=${message},data=${data},buttons=${buttons})`);
 					throwIfDone(this.confirmation);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
 					const part = new extHostTypes.ChatResponseConfirmationPart(title, message, data, buttons);
+					consoleObservableLogger.debug(`confirmation(title=${title},message=${message},data=${data},buttons=${buttons}): part → ${part}`);
 					const dto = typeConvert.ChatResponseConfirmationPart.from(part);
+					consoleObservableLogger.debug(`confirmation(title=${title},message=${message},data=${data},buttons=${buttons}): dto → ${dto}`);
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting confirmation(title=${title},message=${message},data=${data},buttons=${buttons})`);
 					return this;
 				},
 				async questionCarousel(questions: vscode.ChatQuestion[], allowSkip = true): Promise<Record<string, unknown> | undefined> {
@@ -361,6 +445,7 @@ export class ChatAgentResponseStream {
 					return raceCancellation(deferred.p, that._token);
 				},
 				beginToolInvocation(toolCallId, toolName, streamData) {
+					consoleObservableLogger.debug(`>>> Entering beginToolInvocation(toolCallId=${toolCallId},toolName=${toolName},streamData=${streamData})`);
 					throwIfDone(this.beginToolInvocation);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
@@ -374,9 +459,11 @@ export class ChatAgentResponseStream {
 						subagentInvocationId: streamData?.subagentInvocationId,
 					};
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting beginToolInvocation(toolCallId=${toolCallId},toolName=${toolName},streamData=${streamData})`);
 					return this;
 				},
 				updateToolInvocation(toolCallId, streamData) {
+					consoleObservableLogger.debug(`>>> Entering updateToolInvocation(toolCallId=${toolCallId},streamData=${streamData})`);
 					throwIfDone(this.updateToolInvocation);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
@@ -388,9 +475,11 @@ export class ChatAgentResponseStream {
 						}
 					};
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting updateToolInvocation(toolCallId=${toolCallId},streamData=${streamData})`);
 					return this;
 				},
 				push(part) {
+					consoleObservableLogger.debug(`>>> Entering push(part=${part})`);
 					throwIfDone(this.push);
 
 					if (
@@ -436,9 +525,11 @@ export class ChatAgentResponseStream {
 
 						if (part.resolve) {
 							const cts = new CancellationTokenSource();
+							consoleObservableLogger.debug(`push(part=${part}): cts → ${cts}`);
 							part.resolve(cts.token)
 								.then(() => {
 									const resolvedDto = typeConvert.ChatResponseAnchorPart.from(part);
+									consoleObservableLogger.debug(`push(part=${part}): resolvedDto → ${resolvedDto}`);
 									that._proxy.$handleAnchorResolve(that._request.requestId, dto.resolveId!, resolvedDto);
 								})
 								.then(() => cts.dispose(), () => cts.dispose());
@@ -446,16 +537,20 @@ export class ChatAgentResponseStream {
 						}
 					} else if (part instanceof extHostTypes.ChatResponseExternalEditPart) {
 						const p = this.externalEdit(part.uris, part.callback);
+						consoleObservableLogger.debug(`push(part=${part}): p → ${p}`);
 						p.then((value) => part.didGetApplied(value));
 						return this;
 					} else {
 						const dto = typeConvert.ChatResponsePart.from(part, that._commandsConverter, that._sessionDisposables);
+						consoleObservableLogger.debug(`push(part=${part}): dto → ${dto}`);
 						_report(dto);
 					}
 
+					consoleObservableLogger.debug(`<<< Exiting push(part=${part})`);
 					return this;
 				},
 				usage(usage) {
+					consoleObservableLogger.debug(`>>> Entering usage(usage=${usage})`);
 					throwIfDone(this.usage);
 					checkProposedApiEnabled(that._extension, 'chatParticipantAdditions');
 
@@ -468,6 +563,8 @@ export class ChatAgentResponseStream {
 						promptTokenDetails: usage.promptTokenDetails
 					};
 					_report(dto);
+					consoleObservableLogger.debug(`<<< Exiting usage(usage=${usage})`);
+		consoleObservableLogger.debug('<<< Exiting apiObject()');
 					return this;
 				},
 			});
@@ -922,26 +1019,33 @@ export class ExtHostChatAgents2 extends Disposable implements ExtHostChatAgentsS
 	}
 
 	private async _createRequest(requestDto: Dto<IChatAgentRequest>, context: { history: IChatAgentHistoryEntryDto[] }, extension: IExtensionDescription) {
+		consoleObservableLogger.debug(`>>> Entering _createRequest(requestDto=${requestDto},context=${context},extension=${extension})`);
 		const request = revive<IChatAgentRequest>(requestDto);
 		const convertedHistory = await this.prepareHistoryTurns(extension, request.agentId, context);
+		consoleObservableLogger.debug(`_createRequest(requestDto=${requestDto},context=${context},extension=${extension}): request → ${request}`);
+		consoleObservableLogger.debug(`_createRequest(requestDto=${requestDto},context=${context},extension=${extension}): convertedHistory → ${convertedHistory}`);
 
 		// in-place converting for location-data
 		let location: vscode.ChatRequestEditorData | vscode.ChatRequestNotebookData | undefined;
 		if (request.locationData?.type === ChatAgentLocation.EditorInline) {
 			// editor data
 			const document = this._documents.getDocument(request.locationData.document);
+			consoleObservableLogger.debug(`_createRequest(requestDto=${requestDto},context=${context},extension=${extension}): document → ${document}`);
 			const editor = this._editorsAndDocuments.getEditor(request.locationData.id)!;
+			consoleObservableLogger.debug(`_createRequest(requestDto=${requestDto},context=${context},extension=${extension}): editor → ${editor}`);
 			location = new extHostTypes.ChatRequestEditorData(editor.value, document, typeConvert.Selection.to(request.locationData.selection), typeConvert.Range.to(request.locationData.wholeRange));
 
 		} else if (request.locationData?.type === ChatAgentLocation.Notebook) {
 			// notebook data
 			const cell = this._documents.getDocument(request.locationData.sessionInputUri);
+			consoleObservableLogger.debug(`_createRequest(requestDto=${requestDto},context=${context},extension=${extension}): cell → ${cell}`);
 			location = new extHostTypes.ChatRequestNotebookData(cell);
 
 		} else if (request.locationData?.type === ChatAgentLocation.Terminal) {
 			// TBD
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _createRequest(requestDto=${requestDto},context=${context},extension=${extension})`);
 		return { request, location, history: convertedHistory };
 	}
 
@@ -962,8 +1066,10 @@ export class ExtHostChatAgents2 extends Disposable implements ExtHostChatAgentsS
 
 
 	async $setRequestTools(requestId: string, tools: UserSelectedTools) {
+		consoleObservableLogger.debug(`>>> Entering setRequestTools(requestId=${requestId},tools=${tools})`);
 		const request = [...this._inFlightRequests].find(r => r.requestId === requestId);
 		if (!request) {
+			consoleObservableLogger.debug(`setRequestTools(requestId=${requestId},tools=${tools}): request → ${request}`);
 			return;
 		}
 
@@ -973,6 +1079,7 @@ export class ExtHostChatAgents2 extends Disposable implements ExtHostChatAgentsS
 			request.extRequest.tools.set(k, v);
 		}
 		this._onDidChangeChatRequestTools.fire(request.extRequest);
+		consoleObservableLogger.debug(`setRequestTools(requestId=${requestId},tools=${tools}): toolsMap → ${toolsMap}`);
 	}
 
 	$setYieldRequested(requestId: string, value: boolean): void {
@@ -1105,7 +1212,9 @@ export class ExtHostChatAgents2 extends Disposable implements ExtHostChatAgentsS
 	}
 
 	private getDiagnosticsWhenEnabled(extension: Readonly<IRelaxedExtensionDescription>) {
+		consoleObservableLogger.debug(`>>> Entering getDiagnosticsWhenEnabled(extension=${extension})`);
 		if (!isProposedApiEnabled(extension, 'chatReferenceDiagnostic')) {
+		consoleObservableLogger.debug(`<<< Exiting getDiagnosticsWhenEnabled(extension=${extension})`);
 			return [];
 		}
 		return this._diagnostics.getDiagnostics();
@@ -1334,15 +1443,21 @@ class ExtHostChatAgent {
 	) { }
 
 	acceptFeedback(feedback: vscode.ChatResultFeedback) {
+		consoleObservableLogger.debug(`>>> Entering acceptFeedback(feedback=${feedback})`);
 		this._onDidReceiveFeedback.fire(feedback);
+		consoleObservableLogger.debug(`<<< Exiting acceptFeedback(feedback=${feedback})`);
 	}
 
 	acceptAction(event: vscode.ChatUserActionEvent) {
+		consoleObservableLogger.debug(`>>> Entering acceptAction(event=${event})`);
 		this._onDidPerformAction.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting acceptAction(event=${event})`);
 	}
 
 	setChatRequestPauseState(pauseState: vscode.ChatParticipantPauseStateEvent) {
+		consoleObservableLogger.debug(`>>> Entering setChatRequestPauseState(pauseState=${pauseState})`);
 		this._pauseStateEmitter.fire(pauseState);
+		consoleObservableLogger.debug(`<<< Exiting setChatRequestPauseState(pauseState=${pauseState})`);
 	}
 
 	async invokeCompletionProvider(query: string, token: CancellationToken): Promise<vscode.ChatCompletionItem[]> {
@@ -1389,6 +1504,7 @@ class ExtHostChatAgent {
 		let disposed = false;
 		let updateScheduled = false;
 		const updateMetadataSoon = () => {
+			consoleObservableLogger.debug('>>> Entering updateMetadataSoon()');
 			if (disposed) {
 				return;
 			}
@@ -1414,14 +1530,19 @@ class ExtHostChatAgent {
 				});
 				updateScheduled = false;
 			});
+			consoleObservableLogger.debug('<<< Exiting updateMetadataSoon()');
 		};
 
 		const that = this;
 		return {
 			get id() {
+				consoleObservableLogger.debug('>>> Entering id()');
+				consoleObservableLogger.debug('<<< Exiting id()');
 				return that.id;
 			},
 			get iconPath() {
+				consoleObservableLogger.debug('>>> Entering iconPath()');
+				consoleObservableLogger.debug('<<< Exiting iconPath()');
 				return that._iconPath;
 			},
 			set iconPath(v) {
@@ -1429,6 +1550,8 @@ class ExtHostChatAgent {
 				updateMetadataSoon();
 			},
 			get requestHandler() {
+				consoleObservableLogger.debug('>>> Entering requestHandler()');
+				consoleObservableLogger.debug('<<< Exiting requestHandler()');
 				return that._requestHandler;
 			},
 			set requestHandler(v) {
@@ -1436,6 +1559,8 @@ class ExtHostChatAgent {
 				that._requestHandler = v;
 			},
 			get followupProvider() {
+				consoleObservableLogger.debug('>>> Entering followupProvider()');
+				consoleObservableLogger.debug('<<< Exiting followupProvider()');
 				return that._followupProvider;
 			},
 			set followupProvider(v) {
@@ -1443,7 +1568,10 @@ class ExtHostChatAgent {
 				updateMetadataSoon();
 			},
 			get helpTextPrefix() {
+				consoleObservableLogger.debug('>>> Entering helpTextPrefix()');
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
+				consoleObservableLogger.debug(`>>> Entering helpTextPrefix(v=${v})`);
+				consoleObservableLogger.debug('<<< Exiting helpTextPrefix()');
 				return that._helpTextPrefix;
 			},
 			set helpTextPrefix(v) {
@@ -1452,7 +1580,10 @@ class ExtHostChatAgent {
 				updateMetadataSoon();
 			},
 			get helpTextPostfix() {
+				consoleObservableLogger.debug('>>> Entering helpTextPostfix()');
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
+				consoleObservableLogger.debug(`>>> Entering helpTextPostfix(v=${v})`);
+				consoleObservableLogger.debug('<<< Exiting helpTextPostfix()');
 				return that._helpTextPostfix;
 			},
 			set helpTextPostfix(v) {
@@ -1461,7 +1592,10 @@ class ExtHostChatAgent {
 				updateMetadataSoon();
 			},
 			get supportIssueReporting() {
+				consoleObservableLogger.debug('>>> Entering supportIssueReporting()');
 				checkProposedApiEnabled(that.extension, 'chatParticipantPrivate');
+				consoleObservableLogger.debug(`>>> Entering supportIssueReporting(v=${v})`);
+				consoleObservableLogger.debug('<<< Exiting supportIssueReporting()');
 				return that._supportIssueReporting;
 			},
 			set supportIssueReporting(v) {
@@ -1470,9 +1604,13 @@ class ExtHostChatAgent {
 				updateMetadataSoon();
 			},
 			get onDidReceiveFeedback() {
+				consoleObservableLogger.debug('>>> Entering onDidReceiveFeedback()');
+				consoleObservableLogger.debug('<<< Exiting onDidReceiveFeedback()');
 				return that._onDidReceiveFeedback.event;
 			},
 			set participantVariableProvider(v) {
+				consoleObservableLogger.debug(`>>> Entering participantVariableProvider(v=${v})`);
+				consoleObservableLogger.debug('>>> Entering participantVariableProvider()');
 				checkProposedApiEnabled(that.extension, 'chatParticipantAdditions');
 				that._agentVariableProvider = v;
 				if (v) {
@@ -1483,31 +1621,43 @@ class ExtHostChatAgent {
 					that._proxy.$registerAgentCompletionsProvider(that._handle, that.id, v.triggerCharacters);
 				} else {
 					that._proxy.$unregisterAgentCompletionsProvider(that._handle, that.id);
+					consoleObservableLogger.debug(`<<< Exiting participantVariableProvider(v=${v})`);
 				}
+				consoleObservableLogger.debug('<<< Exiting participantVariableProvider()');
 			},
 			get participantVariableProvider() {
 				checkProposedApiEnabled(that.extension, 'chatParticipantAdditions');
 				return that._agentVariableProvider;
 			},
 			set additionalWelcomeMessage(v) {
+				consoleObservableLogger.debug(`>>> Entering additionalWelcomeMessage(v=${v})`);
+				consoleObservableLogger.debug('>>> Entering additionalWelcomeMessage()');
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
 				that._additionalWelcomeMessage = v;
 				updateMetadataSoon();
+				consoleObservableLogger.debug(`<<< Exiting additionalWelcomeMessage(v=${v})`);
+				consoleObservableLogger.debug('<<< Exiting additionalWelcomeMessage()');
 			},
 			get additionalWelcomeMessage() {
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
 				return that._additionalWelcomeMessage;
 			},
 			set titleProvider(v) {
+				consoleObservableLogger.debug(`>>> Entering titleProvider(v=${v})`);
+				consoleObservableLogger.debug('>>> Entering titleProvider()');
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
 				that._titleProvider = v;
 				updateMetadataSoon();
+				consoleObservableLogger.debug(`<<< Exiting titleProvider(v=${v})`);
+				consoleObservableLogger.debug('<<< Exiting titleProvider()');
 			},
 			get titleProvider() {
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
 				return that._titleProvider;
 			},
 			set summarizer(v) {
+				consoleObservableLogger.debug(`>>> Entering summarizer(v=${v})`);
+				consoleObservableLogger.debug('>>> Entering summarizer()');
 				checkProposedApiEnabled(that.extension, 'defaultChatParticipant');
 				that._summarizer = v;
 			},
@@ -1516,7 +1666,9 @@ class ExtHostChatAgent {
 				return that._summarizer;
 			},
 			get onDidChangePauseState() {
+				consoleObservableLogger.debug('>>> Entering onDidChangePauseState()');
 				checkProposedApiEnabled(that.extension, 'chatParticipantAdditions');
+				consoleObservableLogger.debug('<<< Exiting onDidChangePauseState()');
 				return that._pauseStateEmitter.event;
 			},
 			onDidPerformAction: !isProposedApiEnabled(this.extension, 'chatParticipantAdditions')
@@ -1524,12 +1676,14 @@ class ExtHostChatAgent {
 				: this._onDidPerformAction.event
 			,
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				disposed = true;
 				that._followupProvider = undefined;
 				that._onDidReceiveFeedback.dispose();
 				that._onDidPerformAction.dispose();
 				that._pauseStateEmitter.dispose();
 				that._proxy.$unregisterAgent(that._handle);
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			},
 		} satisfies vscode.ChatParticipant;
 	}

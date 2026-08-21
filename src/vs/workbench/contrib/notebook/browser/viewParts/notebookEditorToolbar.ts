@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandardMouseEvent } from '../../../../../base/browser/mouseEvent.js';
 import { DomScrollableElement } from '../../../../../base/browser/ui/scrollbar/scrollableElement.js';
 import { ToolBar } from '../../../../../base/browser/ui/toolbar/toolbar.js';
@@ -57,6 +58,7 @@ export function convertConfiguration(value: RenderLabelWithFallback): RenderLabe
 		case 'never':
 			return RenderLabel.Never;
 		case 'dynamic':
+			consoleObservableLogger.debug(`<<< Exiting convertConfiguration(value=${value})`);
 			return RenderLabel.Dynamic;
 	}
 }
@@ -79,7 +81,9 @@ class WorkbenchAlwaysLabelStrategy implements IActionLayoutStrategy {
 
 	actionProvider(action: IAction, options: IActionViewItemOptions): IActionViewItem | undefined {
 		if (action.id === SELECT_KERNEL_ID) {
+			consoleObservableLogger.debug(`>>> Entering actionProvider(action=${action},options=${options})`);
 			//	this is being disposed by the consumer
+			consoleObservableLogger.debug(`<<< Exiting actionProvider(action=${action},options=${options})`);
 			return this.instantiationService.createInstance(NotebooKernelActionViewItem, action, this.notebookEditor, options);
 		}
 
@@ -99,10 +103,12 @@ class WorkbenchAlwaysLabelStrategy implements IActionLayoutStrategy {
 	}
 
 	calculateActions(leftToolbarContainerMaxWidth: number): { primaryActions: IAction[]; secondaryActions: IAction[] } {
+		consoleObservableLogger.debug(`>>> Entering calculateActions(leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth})`);
 		const initialPrimaryActions = this.editorToolbar.primaryActions;
 		const initialSecondaryActions = this.editorToolbar.secondaryActions;
 
 		const actionOutput = workbenchCalculateActions(initialPrimaryActions, initialSecondaryActions, leftToolbarContainerMaxWidth);
+		consoleObservableLogger.debug(`<<< Exiting calculateActions(leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth})`);
 		return {
 			primaryActions: actionOutput.primaryActions.map(a => a.action),
 			secondaryActions: actionOutput.secondaryActions
@@ -237,9 +243,11 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 
 	private _visible: boolean = false;
 	set visible(visible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering visible(visible=${visible})`);
 		if (this._visible !== visible) {
 			this._visible = visible;
 			this._onDidChangeVisibility.fire(visible);
+			consoleObservableLogger.debug(`visible(visible=${visible}): this._visible → ${this._visible}`);
 		}
 	}
 	private readonly _onDidChangeVisibility = this._register(new Emitter<boolean>());
@@ -290,6 +298,7 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 	}
 
 	private _buildBody() {
+		consoleObservableLogger.debug('>>> Entering _buildBody()');
 		this._notebookTopLeftToolbarContainer = document.createElement('div');
 		this._notebookTopLeftToolbarContainer.classList.add('notebook-toolbar-left');
 		this._leftToolbarScrollable = new DomScrollableElement(this._notebookTopLeftToolbarContainer, {
@@ -305,20 +314,25 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 		this._notebookTopRightToolbarContainer = document.createElement('div');
 		this._notebookTopRightToolbarContainer.classList.add('notebook-toolbar-right');
 		DOM.append(this.domNode, this._notebookTopRightToolbarContainer);
+		consoleObservableLogger.debug('<<< Exiting _buildBody()');
 	}
 
 	private _updatePerEditorChange() {
+		consoleObservableLogger.debug('>>> Entering _updatePerEditorChange()');
 		if (this.editorService.activeEditorPane?.getId() === NOTEBOOK_EDITOR_ID) {
 			const notebookEditor = this.editorService.activeEditorPane.getControl() as INotebookEditorDelegate;
+			consoleObservableLogger.debug(`_updatePerEditorChange(): notebookEditor → ${notebookEditor}`);
 			if (notebookEditor === this.notebookEditor) {
 				// this is the active editor
 				this._showNotebookActionsinEditorToolbar();
+				consoleObservableLogger.debug('<<< Exiting _updatePerEditorChange()');
 				return;
 			}
 		}
 	}
 
 	private _registerNotebookActionsToolbar() {
+		consoleObservableLogger.debug('>>> Entering _registerNotebookActionsToolbar()');
 		this._notebookGlobalActionsMenu = this._register(this.menuService.createMenu(this.notebookEditor.creationOptions.menuIds.notebookToolbar, this.contextKeyService));
 		this._executeGoToActionsMenu = this._register(this.menuService.createMenu(MenuId.NotebookCellExecuteGoTo, this.contextKeyService));
 
@@ -353,6 +367,7 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 		// Make sure both toolbars have the same hover delegate for instant hover to work
 		// Due to the elements being further apart than normal toolbars, the default time limit is to short and has to be increased
 		const hoverDelegate = this._register(this.instantiationService.createInstance(WorkbenchHoverDelegate, 'element', { instantHover: true }, {}));
+		consoleObservableLogger.debug(`_registerNotebookActionsToolbar(): hoverDelegate → ${hoverDelegate}`);
 		hoverDelegate.setInstantHoverTimeLimit(600);
 
 		const leftToolbarOptions: IWorkbenchToolBarOptions = {
@@ -385,6 +400,7 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 
 		this._showNotebookActionsinEditorToolbar();
 		let dropdownIsVisible = false;
+		consoleObservableLogger.debug(`_registerNotebookActionsToolbar(): dropdownIsVisible → ${dropdownIsVisible}`);
 		let deferredUpdate: (() => void) | undefined;
 
 		this._register(this._notebookGlobalActionsMenu.onDidChange(() => {
@@ -421,6 +437,7 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 				this._renderLabel = this._convertConfiguration(this.configurationService.getValue<RenderLabelWithFallback>(NotebookSetting.globalToolbarShowLabel));
 				this._updateStrategy();
 				const oldElement = this._notebookLeftToolbar.getElement();
+				consoleObservableLogger.debug(`_registerNotebookActionsToolbar(): oldElement → ${oldElement}`);
 				oldElement.remove();
 				this._notebookLeftToolbar.dispose();
 
@@ -433,12 +450,14 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 				this._register(this._notebookLeftToolbar);
 				this._notebookLeftToolbar.context = context;
 				this._showNotebookActionsinEditorToolbar();
+				consoleObservableLogger.debug('<<< Exiting _registerNotebookActionsToolbar()');
 				return;
 			}
 		}));
 	}
 
 	private _updateStrategy() {
+		consoleObservableLogger.debug('>>> Entering _updateStrategy()');
 		switch (this._renderLabel) {
 			case RenderLabel.Always:
 				this._strategy = new WorkbenchAlwaysLabelStrategy(this.notebookEditor, this, this._executeGoToActionsMenu, this.instantiationService);
@@ -450,6 +469,7 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 				this._strategy = new WorkbenchDynamicLabelStrategy(this.notebookEditor, this, this._executeGoToActionsMenu, this.instantiationService);
 				break;
 		}
+		consoleObservableLogger.debug('<<< Exiting _updateStrategy()');
 	}
 
 	private _convertConfiguration(value: RenderLabelWithFallback): RenderLabel {
@@ -463,16 +483,20 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 			case 'never':
 				return RenderLabel.Never;
 			case 'dynamic':
+				consoleObservableLogger.debug(`<<< Exiting _convertConfiguration(value=${value})`);
 				return RenderLabel.Dynamic;
 		}
 	}
 
 	private _showNotebookActionsinEditorToolbar() {
+		consoleObservableLogger.debug('>>> Entering _showNotebookActionsinEditorToolbar()');
 		// when there is no view model, just ignore.
 		if (!this.notebookEditor.hasModel()) {
 			this._deferredActionUpdate?.dispose();
 			this._deferredActionUpdate = undefined;
 			this.visible = false;
+			consoleObservableLogger.debug(`_showNotebookActionsinEditorToolbar(): this._deferredActionUpdate → ${this._deferredActionUpdate}`);
+		consoleObservableLogger.debug(`_showNotebookActionsinEditorToolbar(): this.visible → ${this.visible}`);
 			return;
 		}
 
@@ -495,9 +519,12 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 	}
 
 	private async _setNotebookActions() {
+		consoleObservableLogger.debug('>>> Entering _setNotebookActions()');
 		const groups = this._notebookGlobalActionsMenu.getActions({ shouldForwardArgs: true, renderShortTitle: true });
 		this.domNode.style.display = 'flex';
+		consoleObservableLogger.debug(`_setNotebookActions(): groups → ${groups}`);
 		const primaryLeftGroups = groups.filter(group => /^navigation/.test(group[0]));
+		consoleObservableLogger.debug(`_setNotebookActions(): primaryLeftGroups → ${primaryLeftGroups}`);
 		const primaryActions: IAction[] = [];
 		primaryLeftGroups.sort((a, b) => {
 			if (a[0] === 'navigation') {
@@ -516,8 +543,10 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 			}
 		});
 		const primaryRightGroup = groups.find(group => /^status/.test(group[0]));
+		consoleObservableLogger.debug(`_setNotebookActions(): primaryRightGroup → ${primaryRightGroup}`);
 		const primaryRightActions = primaryRightGroup ? primaryRightGroup[1] : [];
 		const secondaryActions = groups.filter(group => !/^navigation/.test(group[0]) && !/^status/.test(group[0])).reduce((prev: (MenuItemAction | SubmenuItemAction)[], curr) => { prev.push(...curr[1]); return prev; }, []);
+		consoleObservableLogger.debug(`_setNotebookActions(): secondaryActions → ${secondaryActions}`);
 
 		this._notebookLeftToolbar.setActions([], []);
 
@@ -530,6 +559,7 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 		this._notebookLeftToolbar.setActions(primaryActions, secondaryActions);
 		this._secondaryActions = secondaryActions;
 
+		consoleObservableLogger.debug(`_setNotebookActions(): this._secondaryActions → ${this._secondaryActions}`);
 		this._notebookRightToolbar.setActions(primaryRightActions, []);
 		this._secondaryActions = secondaryActions;
 
@@ -539,21 +569,27 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 		}
 
 		this._computeSizes();
+		consoleObservableLogger.debug('<<< Exiting _setNotebookActions()');
 	}
 
 	private _cacheItemSizes(toolbar: WorkbenchToolBar) {
+		consoleObservableLogger.debug(`>>> Entering _cacheItemSizes(toolbar=${toolbar})`);
 		for (let i = 0; i < toolbar.getItemsLength(); i++) {
 			const action = toolbar.getItemAction(i);
+			consoleObservableLogger.debug(`_cacheItemSizes(toolbar=${toolbar}): action → ${action}`);
 			if (action && action.id !== 'toolbar.toggle.more') {
 				const existing = this._primaryActions.find(a => a.action.id === action.id);
+				consoleObservableLogger.debug(`_cacheItemSizes(toolbar=${toolbar}): existing → ${existing}`);
 				if (existing) {
 					existing.size = toolbar.getItemWidth(i);
+					consoleObservableLogger.debug(`<<< Exiting _cacheItemSizes(toolbar=${toolbar})`);
 				}
 			}
 		}
 	}
 
 	private _computeSizes() {
+		consoleObservableLogger.debug('>>> Entering _computeSizes()');
 		const toolbar = this._notebookLeftToolbar;
 		const rightToolbar = this._notebookRightToolbar;
 		if (toolbar && rightToolbar && this._dimension && this._dimension.height >= 0 && this._dimension.width >= 0) {
@@ -567,52 +603,68 @@ export class NotebookEditorWorkbenchToolbar extends Disposable {
 			}
 
 			const kernelWidth = (rightToolbar.getItemsLength() ? rightToolbar.getItemWidth(0) : 0) + ACTION_PADDING;
+			consoleObservableLogger.debug(`_computeSizes(): kernelWidth → ${kernelWidth}`);
 			const leftToolbarContainerMaxWidth = this._dimension.width - kernelWidth - (ACTION_PADDING + TOGGLE_MORE_ACTION_WIDTH) - (/** toolbar left margin */ACTION_PADDING) - (/** toolbar right margin */ACTION_PADDING);
+			consoleObservableLogger.debug(`_computeSizes(): leftToolbarContainerMaxWidth → ${leftToolbarContainerMaxWidth}`);
 			const calculatedActions = this._strategy.calculateActions(leftToolbarContainerMaxWidth);
 			this._notebookLeftToolbar.setActions(calculatedActions.primaryActions, calculatedActions.secondaryActions);
+			consoleObservableLogger.debug(`_computeSizes(): calculatedActions → ${calculatedActions}`);
 		}
 	}
 
 	layout(dimension: DOM.Dimension) {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this._dimension = dimension;
 
 		if (!this._useGlobalToolbar) {
+			consoleObservableLogger.debug(`layout(dimension=${dimension}): this._dimension → ${this._dimension}`);
 			this.domNode.style.display = 'none';
 		} else {
 			this.domNode.style.display = 'flex';
 		}
 		this._computeSizes();
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._notebookLeftToolbar.context = undefined;
 		this._notebookRightToolbar.context = undefined;
 		this._notebookLeftToolbar.dispose();
 		this._notebookRightToolbar.dispose();
 		this._notebookLeftToolbar = null!;
 		this._notebookRightToolbar = null!;
+		consoleObservableLogger.debug(`dispose(): this._notebookLeftToolbar → ${this._notebookLeftToolbar}`);
 		this._deferredActionUpdate?.dispose();
 		this._deferredActionUpdate = undefined;
+		consoleObservableLogger.debug(`dispose(): this._notebookRightToolbar → ${this._notebookRightToolbar}`);
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export function workbenchCalculateActions(initialPrimaryActions: IActionModel[], initialSecondaryActions: IAction[], leftToolbarContainerMaxWidth: number): { primaryActions: IActionModel[]; secondaryActions: IAction[] } {
+	consoleObservableLogger.debug(`>>> Entering workbenchCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth})`);
+	consoleObservableLogger.debug(`<<< Exiting workbenchCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth})`);
 	return actionOverflowHelper(initialPrimaryActions, initialSecondaryActions, leftToolbarContainerMaxWidth, false);
 }
 
 export function workbenchDynamicCalculateActions(initialPrimaryActions: IActionModel[], initialSecondaryActions: IAction[], leftToolbarContainerMaxWidth: number): { primaryActions: IActionModel[]; secondaryActions: IAction[] } {
 
 	if (initialPrimaryActions.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth})`);
+		consoleObservableLogger.debug(`<<< Exiting workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth})`);
 		return { primaryActions: [], secondaryActions: initialSecondaryActions };
 	}
 
 	// find true length of array, add 1 for each primary actions, ignoring an item when size = 0
 	const visibleActionLength = initialPrimaryActions.filter(action => action.size !== 0).length;
+	consoleObservableLogger.debug(`workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth}): visibleActionLength → ${visibleActionLength}`);
 
 	// step 1: try to fit all primary actions
 	const totalWidthWithLabels = initialPrimaryActions.map(action => action.size).reduce((a, b) => a + b, 0) + (visibleActionLength - 1) * ACTION_PADDING;
+	consoleObservableLogger.debug(`workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth}): totalWidthWithLabels → ${totalWidthWithLabels}`);
 	if (totalWidthWithLabels <= leftToolbarContainerMaxWidth) {
 		initialPrimaryActions.forEach(action => {
 			action.renderLabel = true;
@@ -629,13 +681,16 @@ export function workbenchDynamicCalculateActions(initialPrimaryActions: IActionM
 	// step 3: render as many actions as possible with labels, rest without.
 	let sum = 0;
 	let lastActionWithLabel = -1;
+	consoleObservableLogger.debug(`workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth}): lastActionWithLabel → ${lastActionWithLabel}`);
 	for (let i = 0; i < initialPrimaryActions.length; i++) {
 		sum += initialPrimaryActions[i].size + ACTION_PADDING;
 
 		if (initialPrimaryActions[i].action instanceof Separator) {
 			// find group separator
 			const remainingItems = initialPrimaryActions.slice(i + 1).filter(action => action.size !== 0); // todo: need to exclude size 0 items from this
+			consoleObservableLogger.debug(`workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth}): remainingItems → ${remainingItems}`);
 			const newTotalSum = sum + (remainingItems.length === 0 ? 0 : (remainingItems.length * ICON_ONLY_ACTION_WIDTH + (remainingItems.length - 1) * ACTION_PADDING));
+			consoleObservableLogger.debug(`workbenchDynamicCalculateActions(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth}): newTotalSum → ${newTotalSum}`);
 			if (newTotalSum <= leftToolbarContainerMaxWidth) {
 				lastActionWithLabel = i;
 			}
@@ -665,15 +720,20 @@ function actionOverflowHelper(initialPrimaryActions: IActionModel[], initialSeco
 
 	let currentSize = 0;
 	let nonZeroAction = false;
+	consoleObservableLogger.debug(`actionOverflowHelper(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth},iconOnly=${iconOnly}): nonZeroAction → ${nonZeroAction}`);
 	let containerFull = false;
+	consoleObservableLogger.debug(`actionOverflowHelper(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth},iconOnly=${iconOnly}): containerFull → ${containerFull}`);
 
 	if (initialPrimaryActions.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering actionOverflowHelper(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth},iconOnly=${iconOnly})`);
+		consoleObservableLogger.debug(`<<< Exiting actionOverflowHelper(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth},iconOnly=${iconOnly})`);
 		return { primaryActions: [], secondaryActions: initialSecondaryActions };
 	}
 
 	for (let i = 0; i < initialPrimaryActions.length; i++) {
 		const actionModel = initialPrimaryActions[i];
 		const itemSize = iconOnly ? (actionModel.size === 0 ? 0 : ICON_ONLY_ACTION_WIDTH) : actionModel.size;
+		consoleObservableLogger.debug(`actionOverflowHelper(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth},iconOnly=${iconOnly}): itemSize → ${itemSize}`);
 
 		// if two separators in a row, ignore the second
 		if (actionModel.action instanceof Separator && renderActions.length > 0 && renderActions[renderActions.length - 1].action instanceof Separator) {
@@ -731,6 +791,7 @@ function actionOverflowHelper(initialPrimaryActions: IActionModel[], initialSeco
 	if (iconOnly) {
 		// if icon only mode, don't render both (+ code) and (+ markdown) buttons. remove of markdown action
 		const markdownIndex = renderActions.findIndex(a => a.action.id === 'notebook.cell.insertMarkdownCellBelow');
+		consoleObservableLogger.debug(`actionOverflowHelper(initialPrimaryActions=${initialPrimaryActions},initialSecondaryActions=${initialSecondaryActions},leftToolbarContainerMaxWidth=${leftToolbarContainerMaxWidth},iconOnly=${iconOnly}): markdownIndex → ${markdownIndex}`);
 		if (markdownIndex !== -1) {
 			renderActions.splice(markdownIndex, 1);
 		}

@@ -10,6 +10,7 @@
 
 import { isString } from '../../../../base/common/types.js';
 import * as monarchCommon from './monarchCommon.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMonarchLanguage, IMonarchLanguageBracket } from './monarchTypes.js';
 
 /*
@@ -221,7 +222,10 @@ function createGuard(lexer: monarchCommon.ILexerMin, ruleName: string, tkey: str
 		}
 		else {
 			tester = function (s, id, matches, state) {
+				consoleObservableLogger.debug(`>>> Entering function(s=${s},id=${id},matches=${matches},state=${state})`);
 				const re = compileRegExp(lexer, '^' + monarchCommon.substituteMatches(lexer, pat, id, matches, state) + '$', false);
+				consoleObservableLogger.debug(`<<< Exiting function(s=${s},id=${id},matches=${matches},state=${state})`);
+				consoleObservableLogger.debug(`<<< Exiting function(s=${s},id=${id},matches=${matches},state=${state},eos=${eos})`);
 				return re.test(s);
 			};
 		}
@@ -244,6 +248,7 @@ function createGuard(lexer: monarchCommon.ILexerMin, ruleName: string, tkey: str
 	if (scrut === -1) {
 		return {
 			name: tkey, value: val, test: function (id, matches, state, eos) {
+				consoleObservableLogger.debug(`<<< Exiting test(id=${id},matches=${matches},state=${state},eos=${eos})`);
 				return tester(id, id, matches, state, eos);
 			}
 		};
@@ -353,6 +358,8 @@ function compileAction(lexer: monarchCommon.ILexerMin, ruleName: string, action:
 				}
 				else {
 					cases.push(createGuard(lexer, ruleName, tkey, val));  // call separate function to avoid local variable capture
+					consoleObservableLogger.debug(`>>> Entering test(id=${id},matches=${matches},state=${state},eos=${eos})`);
+					consoleObservableLogger.debug(`<<< Exiting test(id=${id},matches=${matches},state=${state},eos=${eos})`);
 				}
 
 				if (!hasEmbeddedEndInCases) {
@@ -366,9 +373,12 @@ function compileAction(lexer: monarchCommon.ILexerMin, ruleName: string, action:
 		return {
 			hasEmbeddedEndInCases,
 			test: function (id, matches, state, eos) {
+				consoleObservableLogger.debug(`>>> Entering test(id=${id},matches=${matches},state=${state},eos=${eos})`);
 				for (const _case of cases) {
 					const didmatch = (!_case.test || _case.test(id, matches, state, eos));
+					consoleObservableLogger.debug(`test(id=${id},matches=${matches},state=${state},eos=${eos}): didmatch → ${didmatch}`);
 					if (didmatch) {
+						consoleObservableLogger.debug(`<<< Exiting test(id=${id},matches=${matches},state=${state},eos=${eos})`);
 						return _case.value;
 					}
 				}
@@ -393,7 +403,9 @@ class Rule implements monarchCommon.IRule {
 	public name: string = '';
 
 	constructor(name: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(name=${name})`);
 		this.name = name;
+		consoleObservableLogger.debug(`<<< Exiting constructor(name=${name})`);
 	}
 
 	public setRegex(lexer: monarchCommon.ILexerMin, re: string | RegExp): void {
@@ -414,7 +426,9 @@ class Rule implements monarchCommon.IRule {
 	}
 
 	public setAction(lexer: monarchCommon.ILexerMin, act: monarchCommon.IAction) {
+		consoleObservableLogger.debug(`>>> Entering setAction(lexer=${lexer},act=${act})`);
 		this.action = compileAction(lexer, this.name, act);
+		consoleObservableLogger.debug(`<<< Exiting setAction(lexer=${lexer},act=${act})`);
 	}
 
 	public resolveRegex(state: string): RegExp {

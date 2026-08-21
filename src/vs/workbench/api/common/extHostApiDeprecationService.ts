@@ -7,6 +7,7 @@ import { IExtensionDescription } from '../../../platform/extensions/common/exten
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 import * as extHostProtocol from './extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtHostRpcService } from './extHostRpcService.js';
 
 export interface IExtHostApiDeprecationService {
@@ -33,7 +34,9 @@ export class ExtHostApiDeprecationService implements IExtHostApiDeprecationServi
 
 	public report(apiId: string, extension: IExtensionDescription, migrationSuggestion: string, options?: { usageId?: string }): void {
 		const key = this.getUsageKey(apiId, extension, options?.usageId);
+		consoleObservableLogger.warn(`report(apiId=${apiId},extension=${extension},migrationSuggestion=${migrationSuggestion},options=${options}): key → ${key}`);
 		if (this._reportedUsages.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering report(apiId=${apiId},extension=${extension},migrationSuggestion=${migrationSuggestion},options=${options})`);
 			return;
 		}
 		this._reportedUsages.add(key);
@@ -59,10 +62,14 @@ export class ExtHostApiDeprecationService implements IExtHostApiDeprecationServi
 			apiId: apiId,
 			usageId: options?.usageId ?? '',
 		});
+		consoleObservableLogger.debug(`>>> Entering report(_apiId=${_apiId},_extension=${_extension},_warningMessage=${_warningMessage})`);
+		consoleObservableLogger.debug(`<<< Exiting report(apiId=${apiId},extension=${extension},migrationSuggestion=${migrationSuggestion},options=${options})`);
 	}
 
 	private getUsageKey(apiId: string, extension: IExtensionDescription, usageId?: string): string {
+		consoleObservableLogger.debug(`>>> Entering getUsageKey(apiId=${apiId},extension=${extension},usageId=${usageId})`);
 		const rootKey = `${apiId}-${extension.identifier.value}`;
+		consoleObservableLogger.debug(`<<< Exiting getUsageKey(apiId=${apiId},extension=${extension},usageId=${usageId})`);
 		return usageId ? `${rootKey}-${usageId}` : rootKey;
 	}
 }

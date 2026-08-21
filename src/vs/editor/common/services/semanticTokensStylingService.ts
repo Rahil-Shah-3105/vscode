@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ export class SemanticTokensStylingService extends Disposable implements ISemanti
 
 	public getStyling(provider: DocumentTokensProvider): SemanticTokensProviderStyling {
 		if (!this._caches.has(provider)) {
+			consoleObservableLogger.debug(`>>> Entering getStyling(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting getStyling(provider=${provider})`);
 			this._caches.set(provider, new SemanticTokensProviderStyling(provider.getLegend(), this._themeService, this._languageService, this._logService));
 		}
 		return this._caches.get(provider)!;

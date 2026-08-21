@@ -8,6 +8,7 @@ import { BugIndicatingError } from '../../../../base/common/errors.js';
 import { NKeyMap } from '../../../../base/common/map.js';
 import { ensureNonNullable } from '../gpuUtils.js';
 import type { IRasterizedGlyph } from '../raster/raster.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UsagePreviewColors, type ITextureAtlasAllocator, type ITextureAtlasPageGlyph } from './atlas.js';
 
 export interface TextureAtlasSlabAllocatorOptions {
@@ -73,6 +74,8 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 
 		// The glyph does not fit into the atlas page, glyphs should never be this large in practice
 		if (glyphWidth > this._canvas.width || glyphHeight > this._canvas.height) {
+			consoleObservableLogger.debug(`>>> Entering allocate(rasterizedGlyph=${rasterizedGlyph})`);
+			consoleObservableLogger.debug(`<<< Exiting allocate(rasterizedGlyph=${rasterizedGlyph})`);
 			throw new BugIndicatingError('Glyph is too large for the atlas page');
 		}
 
@@ -90,10 +93,12 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 			}
 			this._slabW = sizeCandidate;
 			this._slabH = sizeCandidate;
+			consoleObservableLogger.debug(`allocate(rasterizedGlyph=${rasterizedGlyph}): this._slabW → ${this._slabW}`);
 			this._slabsPerRow = Math.floor(this._canvas.width / this._slabW);
 			this._slabsPerColumn = Math.floor(this._canvas.height / this._slabH);
 		}
 
+		consoleObservableLogger.debug(`allocate(rasterizedGlyph=${rasterizedGlyph}): this._slabH → ${this._slabH}`);
 		// const dpr = getActiveWindow().devicePixelRatio;
 
 		// TODO: Include font size as well as DPR in nearestXPixels calculation
@@ -122,10 +127,12 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 
 		// Get any existing slab
 		let slab = this._activeSlabsByDims.get(desiredSlabSize.w, desiredSlabSize.h);
+		consoleObservableLogger.debug(`allocate(rasterizedGlyph=${rasterizedGlyph}): slab → ${slab}`);
 
 		// Check if the slab is full
 		if (slab) {
 			const glyphsPerSlab = Math.floor(this._slabW / slab.entryW) * Math.floor(this._slabH / slab.entryH);
+			consoleObservableLogger.debug(`allocate(rasterizedGlyph=${rasterizedGlyph}): glyphsPerSlab → ${glyphsPerSlab}`);
 			if (slab.count >= glyphsPerSlab) {
 				slab = undefined;
 			}
@@ -170,6 +177,7 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 				}
 			} else {
 				const openRegions = this._openRegionsByHeight.get(glyphHeight);
+				consoleObservableLogger.debug(`allocate(rasterizedGlyph=${rasterizedGlyph}): openRegions → ${openRegions}`);
 				if (openRegions?.length) {
 					// TODO: Don't search everything?
 					// Search from the end so we can typically pop it off the stack
@@ -247,6 +255,7 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 			}
 
 			const glyphsPerRow = Math.floor(this._slabW / slab.entryW);
+			consoleObservableLogger.debug(`allocate(rasterizedGlyph=${rasterizedGlyph}): glyphsPerRow → ${glyphsPerRow}`);
 			dx = slab.x + Math.floor(slab.count % glyphsPerRow) * slab.entryW;
 			dy = slab.y + Math.floor(slab.count / glyphsPerRow) * slab.entryH;
 
@@ -293,9 +302,12 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 		const w = this._canvas.width;
 		const h = this._canvas.height;
 		const canvas = new OffscreenCanvas(w, h);
+		consoleObservableLogger.debug(`getUsagePreview(): canvas → ${canvas}`);
 		const ctx = ensureNonNullable(canvas.getContext('2d'));
+		consoleObservableLogger.debug(`getUsagePreview(): ctx → ${ctx}`);
 
 		ctx.fillStyle = UsagePreviewColors.Unused;
+		consoleObservableLogger.debug(`getUsagePreview(): ctx.fillStyle → ${ctx.fillStyle}`);
 		ctx.fillRect(0, 0, w, h);
 
 		let slabEntryPixels = 0;
@@ -303,12 +315,15 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 		let slabEdgePixels = 0;
 		let restrictedPixels = 0;
 		const slabW = 64 << (Math.floor(getActiveWindow().devicePixelRatio) - 1);
+		consoleObservableLogger.debug(`getUsagePreview(): slabW → ${slabW}`);
 		const slabH = slabW;
 
 		// Draw wasted underneath glyphs first
 		for (const slab of this._slabs) {
+			consoleObservableLogger.debug('>>> Entering getUsagePreview()');
 			let x = 0;
 			let y = 0;
+			consoleObservableLogger.debug(`getUsagePreview(): x → ${x}`);
 			for (let i = 0; i < slab.count; i++) {
 				if (x + slab.entryW > slabW) {
 					x = 0;
@@ -321,8 +336,11 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 				x += slab.entryW;
 			}
 			const entriesPerRow = Math.floor(slabW / slab.entryW);
+			consoleObservableLogger.debug(`getUsagePreview(): entriesPerRow → ${entriesPerRow}`);
 			const entriesPerCol = Math.floor(slabH / slab.entryH);
+			consoleObservableLogger.debug(`getUsagePreview(): entriesPerCol → ${entriesPerCol}`);
 			const thisSlabPixels = slab.entryW * entriesPerRow * slab.entryH * entriesPerCol;
+			consoleObservableLogger.debug('<<< Exiting getUsagePreview()');
 			slabEdgePixels += (slabW * slabH) - thisSlabPixels;
 		}
 
@@ -335,6 +353,7 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 
 		// Draw unused space on side
 		const unusedRegions = Array.from(this._openRegionsByWidth.values()).flat().concat(Array.from(this._openRegionsByHeight.values()).flat());
+		consoleObservableLogger.debug(`getUsagePreview(): unusedRegions → ${unusedRegions}`);
 		for (const r of unusedRegions) {
 			ctx.fillStyle = UsagePreviewColors.Restricted;
 			ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -358,15 +377,19 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 		let usedPixels = 0;
 		let slabEdgePixels = 0;
 		let wastedPixels = 0;
+		consoleObservableLogger.debug(`getStats(): wastedPixels → ${wastedPixels}`);
 		let restrictedPixels = 0;
 		const totalPixels = w * h;
 		const slabW = 64 << (Math.floor(getActiveWindow().devicePixelRatio) - 1);
+		consoleObservableLogger.debug(`getStats(): slabW → ${slabW}`);
 		const slabH = slabW;
 
 		// Draw wasted underneath glyphs first
 		for (const slab of this._slabs) {
+			consoleObservableLogger.debug('>>> Entering getStats()');
 			let x = 0;
 			let y = 0;
+			consoleObservableLogger.debug(`getStats(): x → ${x}`);
 			for (let i = 0; i < slab.count; i++) {
 				if (x + slab.entryW > slabW) {
 					x = 0;
@@ -376,8 +399,11 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 				x += slab.entryW;
 			}
 			const entriesPerRow = Math.floor(slabW / slab.entryW);
+			consoleObservableLogger.debug(`getStats(): entriesPerRow → ${entriesPerRow}`);
 			const entriesPerCol = Math.floor(slabH / slab.entryH);
+			consoleObservableLogger.debug(`getStats(): entriesPerCol → ${entriesPerCol}`);
 			const thisSlabPixels = slab.entryW * entriesPerRow * slab.entryH * entriesPerCol;
+			consoleObservableLogger.debug('<<< Exiting getStats()');
 			slabEdgePixels += (slabW * slabH) - thisSlabPixels;
 		}
 
@@ -388,6 +414,7 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 
 		// Draw unused space on side
 		const unusedRegions = Array.from(this._openRegionsByWidth.values()).flat().concat(Array.from(this._openRegionsByHeight.values()).flat());
+		consoleObservableLogger.debug(`getStats(): unusedRegions → ${unusedRegions}`);
 		for (const r of unusedRegions) {
 			restrictedPixels += r.w * r.h;
 		}
@@ -397,6 +424,7 @@ export class TextureAtlasSlabAllocator implements ITextureAtlasAllocator {
 
 		// usedPixels += slabEdgePixels - restrictedPixels;
 		const efficiency = usedPixels / (usedPixels + wastedPixels + restrictedPixels);
+		consoleObservableLogger.debug(`getStats(): efficiency → ${efficiency}`);
 
 		return [
 			`page[${this._textureIndex}]:`,

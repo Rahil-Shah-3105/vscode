@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,9 +38,11 @@ export interface IWordAtPosition {
 function createWordRegExp(allowInWords: string = ''): RegExp {
 	let source = '(-?\\d*\\.\\d\\w*)|([^';
 	for (const sep of USUAL_WORD_SEPARATORS) {
+		consoleObservableLogger.debug(`>>> Entering createWordRegExp(allowInWords=${allowInWords})`);
 		if (allowInWords.indexOf(sep) >= 0) {
 			continue;
 		}
+		consoleObservableLogger.debug(`<<< Exiting createWordRegExp(allowInWords=${allowInWords})`);
 		source += '\\' + sep;
 	}
 	source += '\\s]+)';
@@ -53,6 +56,7 @@ export function ensureValidWordDefinition(wordDefinition?: RegExp | null): RegEx
 	let result: RegExp = DEFAULT_WORD_REGEXP;
 
 	if (wordDefinition && (wordDefinition instanceof RegExp)) {
+		consoleObservableLogger.debug(`>>> Entering ensureValidWordDefinition(wordDefinition=${wordDefinition})`);
 		if (!wordDefinition.global) {
 			let flags = 'g';
 			if (wordDefinition.ignoreCase) {
@@ -67,6 +71,7 @@ export function ensureValidWordDefinition(wordDefinition?: RegExp | null): RegEx
 			result = new RegExp(wordDefinition.source, flags);
 		} else {
 			result = wordDefinition;
+		consoleObservableLogger.debug(`<<< Exiting ensureValidWordDefinition(wordDefinition=${wordDefinition})`);
 		}
 	}
 
@@ -91,7 +96,9 @@ _defaultConfig.unshift({
 });
 
 export function setDefaultGetWordAtTextConfig(value: IGetWordAtTextConfig) {
+	consoleObservableLogger.debug(`>>> Entering setDefaultGetWordAtTextConfig(value=${value})`);
 	const rm = _defaultConfig.unshift(value);
+	consoleObservableLogger.debug(`<<< Exiting setDefaultGetWordAtTextConfig(value=${value})`);
 	return toDisposable(rm);
 }
 
@@ -100,6 +107,8 @@ export function getWordAtText(column: number, wordDefinition: RegExp, text: stri
 	wordDefinition = ensureValidWordDefinition(wordDefinition);
 
 	if (!config) {
+		consoleObservableLogger.debug(`>>> Entering getWordAtText(column=${column},wordDefinition=${wordDefinition},text=${text},textOffset=${textOffset},config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting getWordAtText(column=${column},wordDefinition=${wordDefinition},text=${text},textOffset=${textOffset},config=${config})`);
 		config = Iterable.first(_defaultConfig)!;
 	}
 
@@ -164,11 +173,13 @@ export function getWordAtText(column: number, wordDefinition: RegExp, text: stri
 function _findRegexMatchEnclosingPosition(wordDefinition: RegExp, text: string, pos: number, stopPos: number): RegExpExecArray | null {
 	let match: RegExpExecArray | null;
 	while (match = wordDefinition.exec(text)) {
+		consoleObservableLogger.debug(`>>> Entering _findRegexMatchEnclosingPosition(wordDefinition=${wordDefinition},text=${text},pos=${pos},stopPos=${stopPos})`);
 		const matchIndex = match.index || 0;
 		if (matchIndex <= pos && wordDefinition.lastIndex >= pos) {
 			return match;
 		} else if (stopPos > 0 && matchIndex > stopPos) {
 			return null;
+		consoleObservableLogger.debug(`<<< Exiting _findRegexMatchEnclosingPosition(wordDefinition=${wordDefinition},text=${text},pos=${pos},stopPos=${stopPos})`);
 		}
 	}
 	return null;

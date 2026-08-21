@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,13 +16,19 @@ export class StringDiffSequence implements ISequence {
 		const source = this.source;
 		const characters = new Int32Array(source.length);
 		for (let i = 0, len = source.length; i < len; i++) {
+			consoleObservableLogger.debug('>>> Entering getElements()');
 			characters[i] = source.charCodeAt(i);
 		}
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`constructor(): this.m_changes → ${this.m_changes}`);
+		consoleObservableLogger.debug(`constructor(): this.m_modifiedCount → ${this.m_modifiedCount}`);
 		return characters;
 	}
 }
 
 export function stringDiff(original: string, modified: string, pretty: boolean): IDiffChange[] {
+	consoleObservableLogger.debug(`>>> Entering stringDiff(original=${original},modified=${modified},pretty=${pretty})`);
+	consoleObservableLogger.debug(`<<< Exiting stringDiff(original=${original},modified=${modified},pretty=${pretty})`);
 	return new LcsDiff(new StringDiffSequence(original), new StringDiffSequence(modified)).ComputeDiff(pretty).changes;
 }
 
@@ -73,6 +80,8 @@ class Debug {
 
 	public static Assert(condition: boolean, message: string): void {
 		if (!condition) {
+			consoleObservableLogger.debug(`>>> Entering Assert(condition=${condition},message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting Assert(condition=${condition},message=${message})`);
 			throw new Error(message);
 		}
 	}
@@ -95,13 +104,17 @@ class MyArray {
 	 *		A 64-bit integer that represents the number of elements to copy.
 	 */
 	public static Copy(sourceArray: unknown[], sourceIndex: number, destinationArray: unknown[], destinationIndex: number, length: number) {
+		consoleObservableLogger.debug(`>>> Entering Copy(sourceArray=${sourceArray},sourceIndex=${sourceIndex},destinationArray=${destinationArray},destinationIndex=${destinationIndex},length=${length})`);
 		for (let i = 0; i < length; i++) {
 			destinationArray[destinationIndex + i] = sourceArray[sourceIndex + i];
+			consoleObservableLogger.debug(`<<< Exiting Copy(sourceArray=${sourceArray},sourceIndex=${sourceIndex},destinationArray=${destinationArray},destinationIndex=${destinationIndex},length=${length})`);
 		}
 	}
 	public static Copy2(sourceArray: Int32Array, sourceIndex: number, destinationArray: Int32Array, destinationIndex: number, length: number) {
+		consoleObservableLogger.debug(`>>> Entering Copy2(sourceArray=${sourceArray},sourceIndex=${sourceIndex},destinationArray=${destinationArray},destinationIndex=${destinationIndex},length=${length})`);
 		for (let i = 0; i < length; i++) {
 			destinationArray[destinationIndex + i] = sourceArray[sourceIndex + i];
+			consoleObservableLogger.debug(`<<< Exiting Copy2(sourceArray=${sourceArray},sourceIndex=${sourceIndex},destinationArray=${destinationArray},destinationIndex=${destinationIndex},length=${length})`);
 		}
 	}
 }
@@ -155,6 +168,7 @@ class DiffChangeHelper {
 	public MarkNextChange(): void {
 		// Only add to the list if there is something to add
 		if (this.m_originalCount > 0 || this.m_modifiedCount > 0) {
+			consoleObservableLogger.debug('>>> Entering MarkNextChange()');
 			// Add the new change to our list
 			this.m_changes.push(new DiffChange(this.m_originalStart, this.m_originalCount,
 				this.m_modifiedStart, this.m_modifiedCount));
@@ -163,8 +177,10 @@ class DiffChangeHelper {
 		// Reset for the next change
 		this.m_originalCount = 0;
 		this.m_modifiedCount = 0;
+		consoleObservableLogger.debug(`MarkNextChange(): this.m_originalCount → ${this.m_originalCount}`);
 		this.m_originalStart = Constants.MAX_SAFE_SMALL_INTEGER;
 		this.m_modifiedStart = Constants.MAX_SAFE_SMALL_INTEGER;
+		consoleObservableLogger.debug(`MarkNextChange(): this.m_modifiedStart → ${this.m_modifiedStart}`);
 	}
 
 	/**
@@ -175,11 +191,13 @@ class DiffChangeHelper {
 	 * @param modifiedIndex The index of the modified element that provides corresponding position in the modified sequence.
 	 */
 	public AddOriginalElement(originalIndex: number, modifiedIndex: number) {
+		consoleObservableLogger.debug(`>>> Entering AddOriginalElement(originalIndex=${originalIndex},modifiedIndex=${modifiedIndex})`);
 		// The 'true' start index is the smallest of the ones we've seen
 		this.m_originalStart = Math.min(this.m_originalStart, originalIndex);
 		this.m_modifiedStart = Math.min(this.m_modifiedStart, modifiedIndex);
 
 		this.m_originalCount++;
+		consoleObservableLogger.debug(`<<< Exiting AddOriginalElement(originalIndex=${originalIndex},modifiedIndex=${modifiedIndex})`);
 	}
 
 	/**
@@ -190,11 +208,13 @@ class DiffChangeHelper {
 	 * @param modifiedIndex The index of the modified element to add.
 	 */
 	public AddModifiedElement(originalIndex: number, modifiedIndex: number): void {
+		consoleObservableLogger.debug(`>>> Entering AddModifiedElement(originalIndex=${originalIndex},modifiedIndex=${modifiedIndex})`);
 		// The 'true' start index is the smallest of the ones we've seen
 		this.m_originalStart = Math.min(this.m_originalStart, originalIndex);
 		this.m_modifiedStart = Math.min(this.m_modifiedStart, modifiedIndex);
 
 		this.m_modifiedCount++;
+		consoleObservableLogger.debug(`<<< Exiting AddModifiedElement(originalIndex=${originalIndex},modifiedIndex=${modifiedIndex})`);
 	}
 
 	/**
@@ -202,7 +222,9 @@ class DiffChangeHelper {
 	 */
 	public getChanges(): DiffChange[] {
 		if (this.m_originalCount > 0 || this.m_modifiedCount > 0) {
+			consoleObservableLogger.debug('>>> Entering getChanges()');
 			// Finish up on whatever is left
+			consoleObservableLogger.debug('<<< Exiting getChanges()');
 			this.MarkNextChange();
 		}
 
@@ -214,7 +236,9 @@ class DiffChangeHelper {
 	 */
 	public getReverseChanges(): DiffChange[] {
 		if (this.m_originalCount > 0 || this.m_modifiedCount > 0) {
+			consoleObservableLogger.debug('>>> Entering getReverseChanges()');
 			// Finish up on whatever is left
+			consoleObservableLogger.debug('<<< Exiting getReverseChanges()');
 			this.MarkNextChange();
 		}
 
@@ -266,17 +290,22 @@ export class LcsDiff {
 	}
 
 	private static _isStringArray(arr: Int32Array | number[] | string[]): arr is string[] {
+		consoleObservableLogger.debug(`>>> Entering _isStringArray(arr=${arr})`);
+		consoleObservableLogger.debug(`<<< Exiting _isStringArray(arr=${arr})`);
 		return (arr.length > 0 && typeof arr[0] === 'string');
 	}
 
 	private static _getElements(sequence: ISequence): [string[], Int32Array, boolean] {
 		const elements = sequence.getElements();
+		consoleObservableLogger.debug(`_getElements(sequence=${sequence}): elements → ${elements}`);
 
 		if (LcsDiff._isStringArray(elements)) {
+			consoleObservableLogger.debug(`>>> Entering _getElements(sequence=${sequence})`);
 			const hashes = new Int32Array(elements.length);
 			for (let i = 0, len = elements.length; i < len; i++) {
 				hashes[i] = stringHash(elements[i], 0);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _getElements(sequence=${sequence})`);
 			return [elements, hashes, true];
 		}
 
@@ -289,6 +318,8 @@ export class LcsDiff {
 
 	private ElementsAreEqual(originalIndex: number, newIndex: number): boolean {
 		if (this._originalElementsOrHash[originalIndex] !== this._modifiedElementsOrHash[newIndex]) {
+			consoleObservableLogger.debug(`>>> Entering ElementsAreEqual(originalIndex=${originalIndex},newIndex=${newIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting ElementsAreEqual(originalIndex=${originalIndex},newIndex=${newIndex})`);
 			return false;
 		}
 		return (this._hasStrings ? this._originalStringElements[originalIndex] === this._modifiedStringElements[newIndex] : true);
@@ -296,15 +327,20 @@ export class LcsDiff {
 
 	private ElementsAreStrictEqual(originalIndex: number, newIndex: number): boolean {
 		if (!this.ElementsAreEqual(originalIndex, newIndex)) {
+			consoleObservableLogger.debug(`>>> Entering ElementsAreStrictEqual(originalIndex=${originalIndex},newIndex=${newIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting ElementsAreStrictEqual(originalIndex=${originalIndex},newIndex=${newIndex})`);
 			return false;
 		}
 		const originalElement = LcsDiff._getStrictElement(this._originalSequence, originalIndex);
 		const modifiedElement = LcsDiff._getStrictElement(this._modifiedSequence, newIndex);
+		consoleObservableLogger.debug(`ElementsAreStrictEqual(originalIndex=${originalIndex},newIndex=${newIndex}): originalElement → ${originalElement}`);
 		return (originalElement === modifiedElement);
 	}
 
 	private static _getStrictElement(sequence: ISequence, index: number): string | null {
 		if (typeof sequence.getStrictElement === 'function') {
+			consoleObservableLogger.debug(`>>> Entering _getStrictElement(sequence=${sequence},index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting _getStrictElement(sequence=${sequence},index=${index})`);
 			return sequence.getStrictElement(index);
 		}
 		return null;
@@ -312,6 +348,8 @@ export class LcsDiff {
 
 	private OriginalElementsAreEqual(index1: number, index2: number): boolean {
 		if (this._originalElementsOrHash[index1] !== this._originalElementsOrHash[index2]) {
+			consoleObservableLogger.debug(`>>> Entering OriginalElementsAreEqual(index1=${index1},index2=${index2})`);
+		consoleObservableLogger.debug(`<<< Exiting OriginalElementsAreEqual(index1=${index1},index2=${index2})`);
 			return false;
 		}
 		return (this._hasStrings ? this._originalStringElements[index1] === this._originalStringElements[index2] : true);
@@ -319,12 +357,16 @@ export class LcsDiff {
 
 	private ModifiedElementsAreEqual(index1: number, index2: number): boolean {
 		if (this._modifiedElementsOrHash[index1] !== this._modifiedElementsOrHash[index2]) {
+			consoleObservableLogger.debug(`>>> Entering ModifiedElementsAreEqual(index1=${index1},index2=${index2})`);
+		consoleObservableLogger.debug(`<<< Exiting ModifiedElementsAreEqual(index1=${index1},index2=${index2})`);
 			return false;
 		}
 		return (this._hasStrings ? this._modifiedStringElements[index1] === this._modifiedStringElements[index2] : true);
 	}
 
 	public ComputeDiff(pretty: boolean): IDiffResult {
+		consoleObservableLogger.debug(`>>> Entering ComputeDiff(pretty=${pretty})`);
+		consoleObservableLogger.debug(`<<< Exiting ComputeDiff(pretty=${pretty})`);
 		return this._ComputeDiff(0, this._originalElementsOrHash.length - 1, 0, this._modifiedElementsOrHash.length - 1, pretty);
 	}
 
@@ -336,11 +378,14 @@ export class LcsDiff {
 	private _ComputeDiff(originalStart: number, originalEnd: number, modifiedStart: number, modifiedEnd: number, pretty: boolean): IDiffResult {
 		const quitEarlyArr = [false];
 		let changes = this.ComputeDiffRecursive(originalStart, originalEnd, modifiedStart, modifiedEnd, quitEarlyArr);
+		consoleObservableLogger.debug(`_ComputeDiff(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},pretty=${pretty}): changes → ${changes}`);
 
 		if (pretty) {
+			consoleObservableLogger.debug(`>>> Entering _ComputeDiff(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},pretty=${pretty})`);
 			// We have to clean up the computed diff to be more intuitive
 			// but it turns out this cannot be done correctly until the entire set
 			// of diffs have been computed
+			consoleObservableLogger.debug(`<<< Exiting _ComputeDiff(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},pretty=${pretty})`);
 			changes = this.PrettifyChanges(changes);
 		}
 
@@ -360,7 +405,9 @@ export class LcsDiff {
 
 		// Find the start of the differences
 		while (originalStart <= originalEnd && modifiedStart <= modifiedEnd && this.ElementsAreEqual(originalStart, modifiedStart)) {
+			consoleObservableLogger.debug(`>>> Entering ComputeDiffRecursive(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},quitEarlyArr=${quitEarlyArr})`);
 			originalStart++;
+			consoleObservableLogger.debug(`<<< Exiting ComputeDiffRecursive(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},quitEarlyArr=${quitEarlyArr})`);
 			modifiedStart++;
 		}
 
@@ -403,6 +450,7 @@ export class LcsDiff {
 		const midOriginalArr = [0];
 		const midModifiedArr = [0];
 		const result = this.ComputeRecursionPoint(originalStart, originalEnd, modifiedStart, modifiedEnd, midOriginalArr, midModifiedArr, quitEarlyArr);
+		consoleObservableLogger.debug(`ComputeDiffRecursive(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},quitEarlyArr=${quitEarlyArr}): result → ${result}`);
 
 		const midOriginal = midOriginalArr[0];
 		const midModified = midModifiedArr[0];
@@ -418,6 +466,7 @@ export class LcsDiff {
 			// NOTE: ComputeDiff() is inclusive, therefore the second range starts on the next point
 
 			const leftChanges = this.ComputeDiffRecursive(originalStart, midOriginal, modifiedStart, midModified, quitEarlyArr);
+			consoleObservableLogger.debug(`ComputeDiffRecursive(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},quitEarlyArr=${quitEarlyArr}): leftChanges → ${leftChanges}`);
 			let rightChanges: DiffChange[] = [];
 
 			if (!quitEarlyArr[0]) {
@@ -430,6 +479,7 @@ export class LcsDiff {
 				];
 			}
 
+			consoleObservableLogger.debug(`ComputeDiffRecursive(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},quitEarlyArr=${quitEarlyArr}): rightChanges → ${rightChanges}`);
 			return this.ConcatenateChanges(leftChanges, rightChanges);
 		}
 
@@ -562,6 +612,7 @@ export class LcsDiff {
 			reverseChanges = changeHelper.getChanges();
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting WALKTRACE(diagonalForwardBase=${diagonalForwardBase},diagonalForwardStart=${diagonalForwardStart},diagonalForwardEnd=${diagonalForwardEnd},diagonalForwardOffset=${diagonalForwardOffset},diagonalReverseBase=${diagonalReverseBase},diagonalReverseStart=${diagonalReverseStart},diagonalReverseEnd=${diagonalReverseEnd},diagonalReverseOffset=${diagonalReverseOffset},forwardPoints=${forwardPoints},reversePoints=${reversePoints},originalIndex=${originalIndex},originalEnd=${originalEnd},midOriginalArr=${midOriginalArr},modifiedIndex=${modifiedIndex},modifiedEnd=${modifiedEnd},midModifiedArr=${midModifiedArr},deltaIsEven=${deltaIsEven},quitEarlyArr=${quitEarlyArr})`);
 		return this.ConcatenateChanges(forwardChanges, reverseChanges);
 	}
 
@@ -582,10 +633,14 @@ export class LcsDiff {
 	 * @returns The diff changes, if available, otherwise null
 	 */
 	private ComputeRecursionPoint(originalStart: number, originalEnd: number, modifiedStart: number, modifiedEnd: number, midOriginalArr: number[], midModifiedArr: number[], quitEarlyArr: boolean[]) {
+		consoleObservableLogger.debug(`>>> Entering ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr})`);
 		let originalIndex = 0, modifiedIndex = 0;
 		let diagonalForwardStart = 0, diagonalForwardEnd = 0;
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): originalIndex → ${originalIndex}`);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): diagonalForwardStart → ${diagonalForwardStart}`);
 		let diagonalReverseStart = 0, diagonalReverseEnd = 0;
 
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): diagonalReverseStart → ${diagonalReverseStart}`);
 		// To traverse the edit graph and produce the proper LCS, our actual
 		// start position is just outside the given boundary
 		originalStart--;
@@ -599,31 +654,41 @@ export class LcsDiff {
 		// Clear out the history
 		this.m_forwardHistory = [];
 		this.m_reverseHistory = [];
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): this.m_forwardHistory → ${this.m_forwardHistory}`);
 
 		// Each cell in the two arrays corresponds to a diagonal in the edit graph.
 		// The integer value in the cell represents the originalIndex of the furthest
 		// reaching point found so far that ends in that diagonal.
 		// The modifiedIndex can be computed mathematically from the originalIndex and the diagonal number.
 		const maxDifferences = (originalEnd - originalStart) + (modifiedEnd - modifiedStart);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): maxDifferences → ${maxDifferences}`);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): this.m_reverseHistory → ${this.m_reverseHistory}`);
 		const numDiagonals = maxDifferences + 1;
 		const forwardPoints = new Int32Array(numDiagonals);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): forwardPoints → ${forwardPoints}`);
 		const reversePoints = new Int32Array(numDiagonals);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): reversePoints → ${reversePoints}`);
 		// diagonalForwardBase: Index into forwardPoints of the diagonal which passes through (originalStart, modifiedStart)
 		// diagonalReverseBase: Index into reversePoints of the diagonal which passes through (originalEnd, modifiedEnd)
 		const diagonalForwardBase = (modifiedEnd - modifiedStart);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): diagonalForwardBase → ${diagonalForwardBase}`);
 		const diagonalReverseBase = (originalEnd - originalStart);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): diagonalReverseBase → ${diagonalReverseBase}`);
 		// diagonalForwardOffset: Geometric offset which allows modifiedIndex to be computed from originalIndex and the
 		//    diagonal number (relative to diagonalForwardBase)
 		// diagonalReverseOffset: Geometric offset which allows modifiedIndex to be computed from originalIndex and the
 		//    diagonal number (relative to diagonalReverseBase)
 		const diagonalForwardOffset = (originalStart - modifiedStart);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): diagonalForwardOffset → ${diagonalForwardOffset}`);
 		const diagonalReverseOffset = (originalEnd - modifiedEnd);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): diagonalReverseOffset → ${diagonalReverseOffset}`);
 
 		// delta: The difference between the end diagonal and the start diagonal. This is used to relate diagonal numbers
 		//   relative to the start diagonal with diagonal numbers relative to the end diagonal.
 		// The Even/Oddn-ness of this delta is important for determining when we should check for overlap
 		const delta = diagonalReverseBase - diagonalForwardBase;
 		const deltaIsEven = (delta % 2 === 0);
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): deltaIsEven → ${deltaIsEven}`);
 
 		// Here we set up the start and end points as the furthest points found so far
 		// in both the forward and reverse directions, respectively
@@ -644,7 +709,9 @@ export class LcsDiff {
 		//   is even and odd diagonals only when numDifferences is odd.
 		for (let numDifferences = 1; numDifferences <= (maxDifferences / 2) + 1; numDifferences++) {
 			let furthestOriginalIndex = 0;
+			consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): furthestOriginalIndex → ${furthestOriginalIndex}`);
 			let furthestModifiedIndex = 0;
+			consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): furthestModifiedIndex → ${furthestModifiedIndex}`);
 
 			// Run the algorithm in the forward direction
 			diagonalForwardStart = this.ClipDiagonalBound(diagonalForwardBase - numDifferences, numDifferences, diagonalForwardBase, numDiagonals);
@@ -705,6 +772,7 @@ export class LcsDiff {
 
 			// Check to see if we should be quitting early, before moving on to the next iteration.
 			const matchLengthOfLongest = ((furthestOriginalIndex - originalStart) + (furthestModifiedIndex - modifiedStart) - numDifferences) / 2;
+			consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): matchLengthOfLongest → ${matchLengthOfLongest}`);
 
 			if (this.ContinueProcessingPredicate !== null && !this.ContinueProcessingPredicate(furthestOriginalIndex, matchLengthOfLongest)) {
 				// We can't finish, so skip ahead to generating a result from what we have.
@@ -806,8 +874,10 @@ export class LcsDiff {
 
 		}
 
+		consoleObservableLogger.debug(`ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr}): numDifferences → ${numDifferences}`);
 		// If we got here, then we have the full trace in history. We just have to convert it to a change list
 		// NOTE: This part is a bit messy
+		consoleObservableLogger.debug(`<<< Exiting ComputeRecursionPoint(originalStart=${originalStart},originalEnd=${originalEnd},modifiedStart=${modifiedStart},modifiedEnd=${modifiedEnd},midOriginalArr=${midOriginalArr},midModifiedArr=${midModifiedArr},quitEarlyArr=${quitEarlyArr})`);
 		return this.WALKTRACE(diagonalForwardBase, diagonalForwardStart, diagonalForwardEnd, diagonalForwardOffset,
 			diagonalReverseBase, diagonalReverseStart, diagonalReverseEnd, diagonalReverseOffset,
 			forwardPoints, reversePoints,
@@ -829,6 +899,7 @@ export class LcsDiff {
 
 		// Shift all the changes down first
 		for (let i = 0; i < changes.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering PrettifyChanges(changes=${changes})`);
 			const change = changes[i];
 			const originalStop = (i < changes.length - 1) ? changes[i + 1].originalStart : this._originalElementsOrHash.length;
 			const modifiedStop = (i < changes.length - 1) ? changes[i + 1].modifiedStart : this._modifiedElementsOrHash.length;
@@ -842,7 +913,9 @@ export class LcsDiff {
 				&& (!checkModified || this.ModifiedElementsAreEqual(change.modifiedStart, change.modifiedStart + change.modifiedLength))
 			) {
 				const startStrictEqual = this.ElementsAreStrictEqual(change.originalStart, change.modifiedStart);
+				consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): startStrictEqual → ${startStrictEqual}`);
 				const endStrictEqual = this.ElementsAreStrictEqual(change.originalStart + change.originalLength, change.modifiedStart + change.modifiedLength);
+				consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): endStrictEqual → ${endStrictEqual}`);
 				if (endStrictEqual && !startStrictEqual) {
 					// moving the change down would create an equal change, but the elements are not strict equal
 					break;
@@ -857,6 +930,7 @@ export class LcsDiff {
 				changes.splice(i + 1, 1);
 				i--;
 				continue;
+			consoleObservableLogger.debug(`<<< Exiting PrettifyChanges(changes=${changes})`);
 			}
 		}
 
@@ -865,7 +939,9 @@ export class LcsDiff {
 			const change = changes[i];
 
 			let originalStop = 0;
+			consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): originalStop → ${originalStop}`);
 			let modifiedStop = 0;
+			consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): modifiedStop → ${modifiedStop}`);
 			if (i > 0) {
 				const prevChange = changes[i - 1];
 				originalStop = prevChange.originalStart + prevChange.originalLength;
@@ -876,7 +952,9 @@ export class LcsDiff {
 			const checkModified = change.modifiedLength > 0;
 
 			let bestDelta = 0;
+			consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): bestDelta → ${bestDelta}`);
 			let bestScore = this._boundaryScore(change.originalStart, change.originalLength, change.modifiedStart, change.modifiedLength);
+			consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): bestScore → ${bestScore}`);
 
 			for (let delta = 1; ; delta++) {
 				const originalStart = change.originalStart - delta;
@@ -900,6 +978,7 @@ export class LcsDiff {
 					+ this._boundaryScore(originalStart, change.originalLength, modifiedStart, change.modifiedLength)
 				);
 
+				consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): touchingPreviousChange → ${touchingPreviousChange}`);
 				if (score > bestScore) {
 					bestScore = score;
 					bestDelta = delta;
@@ -943,6 +1022,12 @@ export class LcsDiff {
 						if (originalMatchStart !== aChange.originalStart + aChange.originalLength || modifiedMatchStart !== aChange.modifiedStart + aChange.modifiedLength) {
 							// switch to another sequence that has a better score
 							aChange.originalLength = originalMatchStart - aChange.originalStart;
+							consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): aChange.originalLength → ${aChange.originalLength}`);
+							consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): aChange.modifiedLength → ${aChange.modifiedLength}`);
+							consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): bChange.originalStart → ${bChange.originalStart}`);
+							consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): bChange.modifiedStart → ${bChange.modifiedStart}`);
+							consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): bChange.originalLength → ${bChange.originalLength}`);
+							consoleObservableLogger.debug(`PrettifyChanges(changes=${changes}): bChange.modifiedLength → ${bChange.modifiedLength}`);
 							aChange.modifiedLength = modifiedMatchStart - aChange.modifiedStart;
 							bChange.originalStart = originalMatchStart + matchedLength;
 							bChange.modifiedStart = modifiedMatchStart + matchedLength;
@@ -959,16 +1044,22 @@ export class LcsDiff {
 
 	private _findBetterContiguousSequence(originalStart: number, originalLength: number, modifiedStart: number, modifiedLength: number, desiredLength: number): [number, number] | null {
 		if (originalLength < desiredLength || modifiedLength < desiredLength) {
+			consoleObservableLogger.debug(`>>> Entering _findBetterContiguousSequence(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength},desiredLength=${desiredLength})`);
+			consoleObservableLogger.debug(`<<< Exiting _findBetterContiguousSequence(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength},desiredLength=${desiredLength})`);
 			return null;
 		}
 		const originalMax = originalStart + originalLength - desiredLength + 1;
 		const modifiedMax = modifiedStart + modifiedLength - desiredLength + 1;
 		let bestScore = 0;
+		consoleObservableLogger.debug(`_findBetterContiguousSequence(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength},desiredLength=${desiredLength}): bestScore → ${bestScore}`);
 		let bestOriginalStart = 0;
+		consoleObservableLogger.debug(`_findBetterContiguousSequence(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength},desiredLength=${desiredLength}): bestOriginalStart → ${bestOriginalStart}`);
 		let bestModifiedStart = 0;
+		consoleObservableLogger.debug(`_findBetterContiguousSequence(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength},desiredLength=${desiredLength}): bestModifiedStart → ${bestModifiedStart}`);
 		for (let i = originalStart; i < originalMax; i++) {
 			for (let j = modifiedStart; j < modifiedMax; j++) {
 				const score = this._contiguousSequenceScore(i, j, desiredLength);
+				consoleObservableLogger.debug(`_findBetterContiguousSequence(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength},desiredLength=${desiredLength}): score → ${score}`);
 				if (score > 0 && score > bestScore) {
 					bestScore = score;
 					bestOriginalStart = i;
@@ -985,9 +1076,11 @@ export class LcsDiff {
 	private _contiguousSequenceScore(originalStart: number, modifiedStart: number, length: number): number {
 		let score = 0;
 		for (let l = 0; l < length; l++) {
+			consoleObservableLogger.debug(`>>> Entering _contiguousSequenceScore(originalStart=${originalStart},modifiedStart=${modifiedStart},length=${length})`);
 			if (!this.ElementsAreEqual(originalStart + l, modifiedStart + l)) {
 				return 0;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _contiguousSequenceScore(originalStart=${originalStart},modifiedStart=${modifiedStart},length=${length})`);
 			score += this._originalStringElements[originalStart + l].length;
 		}
 		return score;
@@ -995,6 +1088,8 @@ export class LcsDiff {
 
 	private _OriginalIsBoundary(index: number): boolean {
 		if (index <= 0 || index >= this._originalElementsOrHash.length - 1) {
+			consoleObservableLogger.debug(`>>> Entering _OriginalIsBoundary(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting _OriginalIsBoundary(index=${index})`);
 			return true;
 		}
 		return (this._hasStrings && /^\s*$/.test(this._originalStringElements[index]));
@@ -1002,6 +1097,8 @@ export class LcsDiff {
 
 	private _OriginalRegionIsBoundary(originalStart: number, originalLength: number): boolean {
 		if (this._OriginalIsBoundary(originalStart) || this._OriginalIsBoundary(originalStart - 1)) {
+			consoleObservableLogger.debug(`>>> Entering _OriginalRegionIsBoundary(originalStart=${originalStart},originalLength=${originalLength})`);
+			consoleObservableLogger.debug(`<<< Exiting _OriginalRegionIsBoundary(originalStart=${originalStart},originalLength=${originalLength})`);
 			return true;
 		}
 		if (originalLength > 0) {
@@ -1015,6 +1112,8 @@ export class LcsDiff {
 
 	private _ModifiedIsBoundary(index: number): boolean {
 		if (index <= 0 || index >= this._modifiedElementsOrHash.length - 1) {
+			consoleObservableLogger.debug(`>>> Entering _ModifiedIsBoundary(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting _ModifiedIsBoundary(index=${index})`);
 			return true;
 		}
 		return (this._hasStrings && /^\s*$/.test(this._modifiedStringElements[index]));
@@ -1022,6 +1121,8 @@ export class LcsDiff {
 
 	private _ModifiedRegionIsBoundary(modifiedStart: number, modifiedLength: number): boolean {
 		if (this._ModifiedIsBoundary(modifiedStart) || this._ModifiedIsBoundary(modifiedStart - 1)) {
+			consoleObservableLogger.debug(`>>> Entering _ModifiedRegionIsBoundary(modifiedStart=${modifiedStart},modifiedLength=${modifiedLength})`);
+			consoleObservableLogger.debug(`<<< Exiting _ModifiedRegionIsBoundary(modifiedStart=${modifiedStart},modifiedLength=${modifiedLength})`);
 			return true;
 		}
 		if (modifiedLength > 0) {
@@ -1034,8 +1135,12 @@ export class LcsDiff {
 	}
 
 	private _boundaryScore(originalStart: number, originalLength: number, modifiedStart: number, modifiedLength: number): number {
+		consoleObservableLogger.debug(`>>> Entering _boundaryScore(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength})`);
 		const originalScore = (this._OriginalRegionIsBoundary(originalStart, originalLength) ? 1 : 0);
+		consoleObservableLogger.debug(`_boundaryScore(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength}): originalScore → ${originalScore}`);
 		const modifiedScore = (this._ModifiedRegionIsBoundary(modifiedStart, modifiedLength) ? 1 : 0);
+		consoleObservableLogger.debug(`_boundaryScore(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength}): modifiedScore → ${modifiedScore}`);
+		consoleObservableLogger.debug(`<<< Exiting _boundaryScore(originalStart=${originalStart},originalLength=${originalLength},modifiedStart=${modifiedStart},modifiedLength=${modifiedLength})`);
 		return (originalScore + modifiedScore);
 	}
 
@@ -1050,6 +1155,8 @@ export class LcsDiff {
 		const mergedChangeArr: DiffChange[] = [];
 
 		if (left.length === 0 || right.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering ConcatenateChanges(left=${left},right=${right})`);
+			consoleObservableLogger.debug(`<<< Exiting ConcatenateChanges(left=${left},right=${right})`);
 			return (right.length > 0) ? right : left;
 		} else if (this.ChangesOverlap(left[left.length - 1], right[0], mergedChangeArr)) {
 			// Since we break the problem down recursively, it is possible that we
@@ -1067,6 +1174,8 @@ export class LcsDiff {
 			MyArray.Copy(left, 0, result, 0, left.length);
 			MyArray.Copy(right, 0, result, left.length, right.length);
 
+			consoleObservableLogger.debug(`>>> Entering ChangesOverlap(left=${left},right=${right},mergedChangeArr=${mergedChangeArr})`);
+			consoleObservableLogger.debug(`<<< Exiting ChangesOverlap(left=${left},right=${right},mergedChangeArr=${mergedChangeArr})`);
 			return result;
 		}
 	}
@@ -1118,7 +1227,9 @@ export class LcsDiff {
 	 */
 	private ClipDiagonalBound(diagonal: number, numDifferences: number, diagonalBaseIndex: number, numDiagonals: number): number {
 		if (diagonal >= 0 && diagonal < numDiagonals) {
+			consoleObservableLogger.debug(`>>> Entering ClipDiagonalBound(diagonal=${diagonal},numDifferences=${numDifferences},diagonalBaseIndex=${diagonalBaseIndex},numDiagonals=${numDiagonals})`);
 			// Nothing to clip, its in range
+			consoleObservableLogger.debug(`<<< Exiting ClipDiagonalBound(diagonal=${diagonal},numDifferences=${numDifferences},diagonalBaseIndex=${diagonalBaseIndex},numDiagonals=${numDiagonals})`);
 			return diagonal;
 		}
 
@@ -1127,9 +1238,11 @@ export class LcsDiff {
 		const diagonalsBelow = diagonalBaseIndex;
 		const diagonalsAbove = numDiagonals - diagonalBaseIndex - 1;
 		const diffEven = (numDifferences % 2 === 0);
+		consoleObservableLogger.debug(`ClipDiagonalBound(diagonal=${diagonal},numDifferences=${numDifferences},diagonalBaseIndex=${diagonalBaseIndex},numDiagonals=${numDiagonals}): diffEven → ${diffEven}`);
 
 		if (diagonal < 0) {
 			const lowerBoundEven = (diagonalsBelow % 2 === 0);
+			consoleObservableLogger.debug(`ClipDiagonalBound(diagonal=${diagonal},numDifferences=${numDifferences},diagonalBaseIndex=${diagonalBaseIndex},numDiagonals=${numDiagonals}): lowerBoundEven → ${lowerBoundEven}`);
 			return (diffEven === lowerBoundEven) ? 0 : 1;
 		} else {
 			const upperBoundEven = (diagonalsAbove % 2 === 0);
@@ -1151,11 +1264,15 @@ const precomputedEqualityArray = new Uint32Array(0x10000);
  * @returns The Levenshtein distance.
  */
 const computeLevenshteinDistanceForShortStrings = (firstString: string, secondString: string): number => {
+	consoleObservableLogger.debug(`>>> Entering computeLevenshteinDistanceForShortStrings(firstString=${firstString},secondString=${secondString})`);
 	const firstStringLength = firstString.length;
 	const secondStringLength = secondString.length;
 	const lastBitMask = 1 << (firstStringLength - 1);
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForShortStrings(firstString=${firstString},secondString=${secondString}): lastBitMask → ${lastBitMask}`);
 	let positiveVector = -1;
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForShortStrings(firstString=${firstString},secondString=${secondString}): positiveVector → ${positiveVector}`);
 	let negativeVector = 0;
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForShortStrings(firstString=${firstString},secondString=${secondString}): negativeVector → ${negativeVector}`);
 	let distance = firstStringLength;
 	let index = firstStringLength;
 
@@ -1167,6 +1284,7 @@ const computeLevenshteinDistanceForShortStrings = (firstString: string, secondSt
 	// Process each character of secondString
 	for (index = 0; index < secondStringLength; index++) {
 		let equalityMask = precomputedEqualityArray[secondString.charCodeAt(index)];
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForShortStrings(firstString=${firstString},secondString=${secondString}): equalityMask → ${equalityMask}`);
 		const combinedVector = equalityMask | negativeVector;
 		equalityMask |= ((equalityMask & positiveVector) + positiveVector) ^ positiveVector;
 		negativeVector |= ~(equalityMask | positiveVector);
@@ -1188,6 +1306,7 @@ const computeLevenshteinDistanceForShortStrings = (firstString: string, secondSt
 		precomputedEqualityArray[firstString.charCodeAt(index)] = 0;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting computeLevenshteinDistanceForShortStrings(firstString=${firstString},secondString=${secondString})`);
 	return distance;
 };
 
@@ -1203,11 +1322,15 @@ function computeLevenshteinDistanceForLongStrings(firstString: string, secondStr
 	const horizontalBitArray = [];
 	const verticalBitArray = [];
 	const horizontalSize = Math.ceil(firstStringLength / 32);
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): horizontalSize → ${horizontalSize}`);
 	const verticalSize = Math.ceil(secondStringLength / 32);
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): verticalSize → ${verticalSize}`);
 
 	// Initialize horizontal and vertical bit arrays
 	for (let i = 0; i < horizontalSize; i++) {
+		consoleObservableLogger.debug(`>>> Entering computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString})`);
 		horizontalBitArray[i] = -1;
+		consoleObservableLogger.debug(`<<< Exiting computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString})`);
 		verticalBitArray[i] = 0;
 	}
 
@@ -1251,9 +1374,12 @@ function computeLevenshteinDistanceForLongStrings(firstString: string, secondStr
 	}
 
 	let negativeVector = 0;
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): negativeVector → ${negativeVector}`);
 	let positiveVector = -1;
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): positiveVector → ${positiveVector}`);
 	const start = verticalIndex * 32;
 	const verticalLength = Math.min(32, secondStringLength - start) + start;
+	consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): verticalLength → ${verticalLength}`);
 
 	// Initialize precomputedEqualityArray for secondString
 	for (let k = start; k < verticalLength; k++) {
@@ -1265,12 +1391,18 @@ function computeLevenshteinDistanceForLongStrings(firstString: string, secondStr
 	// Process each character of firstString
 	for (let i = 0; i < firstStringLength; i++) {
 		const equalityMask = precomputedEqualityArray[firstString.charCodeAt(i)];
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): equalityMask → ${equalityMask}`);
 		const previousBit = (horizontalBitArray[(i / 32) | 0] >>> i) & 1;
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): previousBit → ${previousBit}`);
 		const matchBit = (verticalBitArray[(i / 32) | 0] >>> i) & 1;
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): matchBit → ${matchBit}`);
 		const combinedVector = equalityMask | negativeVector;
 		const combinedHorizontalVector = ((((equalityMask | matchBit) & positiveVector) + positiveVector) ^ positiveVector) | equalityMask | matchBit;
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): combinedHorizontalVector → ${combinedHorizontalVector}`);
 		let positiveHorizontalVector = negativeVector | ~(combinedHorizontalVector | positiveVector);
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): positiveHorizontalVector → ${positiveHorizontalVector}`);
 		let negativeHorizontalVector = positiveVector & combinedHorizontalVector;
+		consoleObservableLogger.debug(`computeLevenshteinDistanceForLongStrings(firstString=${firstString},secondString=${secondString}): negativeHorizontalVector → ${negativeHorizontalVector}`);
 		distance += (positiveHorizontalVector >>> (secondStringLength - 1)) & 1;
 		distance -= (negativeHorizontalVector >>> (secondStringLength - 1)) & 1;
 		if ((positiveHorizontalVector >>> 31) ^ previousBit) {
@@ -1301,8 +1433,10 @@ function computeLevenshteinDistanceForLongStrings(firstString: string, secondStr
  */
 export function computeLevenshteinDistance(firstString: string, secondString: string): number {
 	if (firstString.length < secondString.length) {
+		consoleObservableLogger.debug(`>>> Entering computeLevenshteinDistance(firstString=${firstString},secondString=${secondString})`);
 		const temp = secondString;
 		secondString = firstString;
+		consoleObservableLogger.debug(`<<< Exiting computeLevenshteinDistance(firstString=${firstString},secondString=${secondString})`);
 		firstString = temp;
 	}
 	if (secondString.length === 0) {

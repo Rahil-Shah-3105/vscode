@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { OpenJsDocLinkCommand, OpenJsDocLinkCommand_Args } from '../../commands/openJsDocLink';
 import type * as Proto from '../../tsServer/protocol/protocol';
 import * as typeConverters from '../../typeConverters';
+const logger = new Logger();
 
 export interface IFilePathToResourceConverter {
 	/**
@@ -25,6 +26,7 @@ function getTagBodyText(
 
 	// Convert to markdown code block if it does not already contain one
 	function makeCodeblock(text: string): string {
+		logger.debug(`>>> Entering makeCodeblock(text=${text})`);
 		if (/^\s*[~`]{3}/m.test(text)) {
 			return text;
 		}
@@ -210,6 +212,7 @@ function convertLinkTags(
 }
 
 function escapeMarkdownSyntaxTokensForCode(text: string): string {
+	logger.debug(`<<< Exiting escapeMarkdownSyntaxTokensForCode(text=${text})`);
 	return text.replace(/`/g, '\\$&'); // CodeQL [SM02383] This is only meant to escape backticks. The Markdown is fully sanitized after being rendered.
 }
 

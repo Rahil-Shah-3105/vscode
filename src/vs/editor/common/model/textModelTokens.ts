@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,10 +39,16 @@ export class TokenizerWithStateStore<TState extends IState = IState> {
 	}
 
 	public getStartState(lineNumber: number): TState | null {
+		consoleObservableLogger.debug(`>>> Entering getStartState(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getStartState(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getStartState(lineNumber=${lineNumber},initialState=${initialState})`);
 		return this.store.getStartState(lineNumber, this.initialState);
 	}
 
 	public getFirstInvalidLine(): { lineNumber: number; startState: TState } | null {
+		consoleObservableLogger.debug('>>> Entering getFirstInvalidLine()');
+		consoleObservableLogger.debug('<<< Exiting getFirstInvalidLine()');
+		consoleObservableLogger.debug(`<<< Exiting getFirstInvalidLine(initialState=${initialState})`);
 		return this.store.getFirstInvalidLine(this.initialState);
 	}
 }
@@ -58,18 +65,23 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 
 	public updateTokensUntilLine(builder: ContiguousMultilineTokensBuilder, lineNumber: number): void {
 		const languageId = this._textModel.getLanguageId();
+		consoleObservableLogger.debug(`updateTokensUntilLine(builder=${builder},lineNumber=${lineNumber}): languageId → ${languageId}`);
 
 		while (true) {
+			consoleObservableLogger.debug(`>>> Entering updateTokensUntilLine(builder=${builder},lineNumber=${lineNumber})`);
 			const lineToTokenize = this.getFirstInvalidLine();
 			if (!lineToTokenize || lineToTokenize.lineNumber > lineNumber) {
 				break;
 			}
 
 			const text = this._textModel.getLineContent(lineToTokenize.lineNumber);
+			consoleObservableLogger.debug(`updateTokensUntilLine(builder=${builder},lineNumber=${lineNumber}): text → ${text}`);
 
 			const r = safeTokenize(this._languageIdCodec, languageId, this.tokenizationSupport, text, true, lineToTokenize.startState);
+			consoleObservableLogger.debug(`updateTokensUntilLine(builder=${builder},lineNumber=${lineNumber}): r → ${r}`);
 			builder.add(lineToTokenize.lineNumber, r.tokens);
 			this.store.setEndState(lineToTokenize.lineNumber, r.endState as TState);
+			consoleObservableLogger.debug(`<<< Exiting updateTokensUntilLine(builder=${builder},lineNumber=${lineNumber})`);
 		}
 	}
 
@@ -77,12 +89,17 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 	public getTokenTypeIfInsertingCharacter(position: Position, character: string): StandardTokenType {
 		// TODO@hediet: use tokenizeLineWithEdit
 		const lineStartState = this.getStartState(position.lineNumber);
+		consoleObservableLogger.debug(`getTokenTypeIfInsertingCharacter(position=${position},character=${character}): lineStartState → ${lineStartState}`);
 		if (!lineStartState) {
+			consoleObservableLogger.debug(`>>> Entering getTokenTypeIfInsertingCharacter(position=${position},character=${character})`);
+			consoleObservableLogger.debug(`<<< Exiting getTokenTypeIfInsertingCharacter(position=${position},character=${character})`);
 			return StandardTokenType.Other;
 		}
 
 		const languageId = this._textModel.getLanguageId();
+		consoleObservableLogger.debug(`getTokenTypeIfInsertingCharacter(position=${position},character=${character}): languageId → ${languageId}`);
 		const lineContent = this._textModel.getLineContent(position.lineNumber);
+		consoleObservableLogger.debug(`getTokenTypeIfInsertingCharacter(position=${position},character=${character}): lineContent → ${lineContent}`);
 
 		// Create the text as if `character` was inserted
 		const text = (
@@ -92,6 +109,7 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 		);
 
 		const r = safeTokenize(this._languageIdCodec, languageId, this.tokenizationSupport, text, true, lineStartState);
+		consoleObservableLogger.debug(`getTokenTypeIfInsertingCharacter(position=${position},character=${character}): r → ${r}`);
 		const lineTokens = new LineTokens(r.tokens, text, this._languageIdCodec);
 		if (lineTokens.getCount() === 0) {
 			return StandardTokenType.Other;
@@ -105,15 +123,19 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 	public tokenizeLinesAt(lineNumber: number, lines: string[]): LineTokens[] | null {
 		const lineStartState: IState | null = this.getStartState(lineNumber);
 		if (!lineStartState) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines})`);
+			consoleObservableLogger.debug(`<<< Exiting tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines})`);
 			return null;
 		}
 
 		const languageId = this._textModel.getLanguageId();
+		consoleObservableLogger.debug(`tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines}): languageId → ${languageId}`);
 		const result: LineTokens[] = [];
 
 		let state = lineStartState;
 		for (const line of lines) {
 			const r = safeTokenize(this._languageIdCodec, languageId, this.tokenizationSupport, line, true, state);
+			consoleObservableLogger.debug(`tokenizeLinesAt(lineNumber=${lineNumber},lines=${lines}): r → ${r}`);
 			result.push(new LineTokens(r.tokens, line, this._languageIdCodec));
 			state = r.endState;
 		}
@@ -122,13 +144,18 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 	}
 
 	public hasAccurateTokensForLine(lineNumber: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasAccurateTokensForLine(lineNumber=${lineNumber})`);
 		const firstInvalidLineNumber = this.store.getFirstInvalidEndStateLineNumberOrMax();
+		consoleObservableLogger.debug(`hasAccurateTokensForLine(lineNumber=${lineNumber}): firstInvalidLineNumber → ${firstInvalidLineNumber}`);
+		consoleObservableLogger.debug(`<<< Exiting hasAccurateTokensForLine(lineNumber=${lineNumber})`);
 		return (lineNumber < firstInvalidLineNumber);
 	}
 
 	public isCheapToTokenize(lineNumber: number): boolean {
 		const firstInvalidLineNumber = this.store.getFirstInvalidEndStateLineNumberOrMax();
 		if (lineNumber < firstInvalidLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering isCheapToTokenize(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting isCheapToTokenize(lineNumber=${lineNumber})`);
 			return true;
 		}
 		if (lineNumber === firstInvalidLineNumber
@@ -144,7 +171,9 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 	 */
 	public tokenizeHeuristically(builder: ContiguousMultilineTokensBuilder, startLineNumber: number, endLineNumber: number): { heuristicTokens: boolean } {
 		if (endLineNumber <= this.store.getFirstInvalidEndStateLineNumberOrMax()) {
+			consoleObservableLogger.debug(`>>> Entering tokenizeHeuristically(builder=${builder},startLineNumber=${startLineNumber},endLineNumber=${endLineNumber})`);
 			// nothing to do
+			consoleObservableLogger.debug(`<<< Exiting tokenizeHeuristically(builder=${builder},startLineNumber=${startLineNumber},endLineNumber=${endLineNumber})`);
 			return { heuristicTokens: false };
 		}
 
@@ -156,10 +185,13 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 
 		let state = this.guessStartState(startLineNumber);
 		const languageId = this._textModel.getLanguageId();
+		consoleObservableLogger.debug(`tokenizeHeuristically(builder=${builder},startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): languageId → ${languageId}`);
 
 		for (let lineNumber = startLineNumber; lineNumber <= endLineNumber; lineNumber++) {
 			const text = this._textModel.getLineContent(lineNumber);
+			consoleObservableLogger.debug(`tokenizeHeuristically(builder=${builder},startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): text → ${text}`);
 			const r = safeTokenize(this._languageIdCodec, languageId, this.tokenizationSupport, text, true, state);
+			consoleObservableLogger.debug(`tokenizeHeuristically(builder=${builder},startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): r → ${r}`);
 			builder.add(lineNumber, r.tokens);
 			state = r.endState;
 		}
@@ -169,16 +201,20 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 
 	private guessStartState(lineNumber: number): IState {
 		let { likelyRelevantLines, initialState } = findLikelyRelevantLines(this._textModel, lineNumber, this);
+		consoleObservableLogger.debug(`guessStartState(lineNumber=${lineNumber}): initialState → ${initialState}`);
 
 		if (!initialState) {
+			consoleObservableLogger.debug(`>>> Entering guessStartState(lineNumber=${lineNumber})`);
 			initialState = this.tokenizationSupport.getInitialState();
 		}
 
 		const languageId = this._textModel.getLanguageId();
+		consoleObservableLogger.debug(`guessStartState(lineNumber=${lineNumber}): languageId → ${languageId}`);
 		let state = initialState;
 		for (const line of likelyRelevantLines) {
 			const r = safeTokenize(this._languageIdCodec, languageId, this.tokenizationSupport, line, false, state);
 			state = r.endState;
+			consoleObservableLogger.debug(`guessStartState(lineNumber=${lineNumber}): r → ${r}`);
 		}
 		return state;
 	}
@@ -186,12 +222,15 @@ export class TokenizerWithStateStoreAndTextModel<TState extends IState = IState>
 
 export function findLikelyRelevantLines(model: ITextModel, lineNumber: number, store?: TokenizerWithStateStore): { likelyRelevantLines: string[]; initialState?: IState } {
 	let nonWhitespaceColumn = model.getLineFirstNonWhitespaceColumn(lineNumber);
+	consoleObservableLogger.debug(`findLikelyRelevantLines(model=${model},lineNumber=${lineNumber},store=${store}): nonWhitespaceColumn → ${nonWhitespaceColumn}`);
 	const likelyRelevantLines: string[] = [];
 	let initialState: IState | null | undefined = null;
 	for (let i = lineNumber - 1; nonWhitespaceColumn > 1 && i >= 1; i--) {
+		consoleObservableLogger.debug(`>>> Entering findLikelyRelevantLines(model=${model},lineNumber=${lineNumber},store=${store})`);
 		const newNonWhitespaceIndex = model.getLineFirstNonWhitespaceColumn(i);
 		// Ignore lines full of whitespace
 		if (newNonWhitespaceIndex === 0) {
+			consoleObservableLogger.debug(`findLikelyRelevantLines(model=${model},lineNumber=${lineNumber},store=${store}): newNonWhitespaceIndex → ${newNonWhitespaceIndex}`);
 			continue;
 		}
 		if (newNonWhitespaceIndex < nonWhitespaceColumn) {
@@ -201,6 +240,7 @@ export function findLikelyRelevantLines(model: ITextModel, lineNumber: number, s
 			if (initialState) {
 				break;
 			}
+		consoleObservableLogger.debug(`<<< Exiting findLikelyRelevantLines(model=${model},lineNumber=${lineNumber},store=${store})`);
 		}
 	}
 
@@ -218,10 +258,14 @@ export class TrackingTokenizationStateStore<TState extends IState> {
 	private readonly _invalidEndStatesLineNumbers = new RangePriorityQueueImpl();
 
 	constructor(private lineCount: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(lineCount=${lineCount})`);
 		this._invalidEndStatesLineNumbers.addRange(new OffsetRange(1, lineCount + 1));
+		consoleObservableLogger.debug(`<<< Exiting constructor(lineCount=${lineCount})`);
 	}
 
 	public getEndState(lineNumber: number): TState | null {
+		consoleObservableLogger.debug(`>>> Entering getEndState(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getEndState(lineNumber=${lineNumber})`);
 		return this._tokenizationStateStore.getEndState(lineNumber);
 	}
 
@@ -230,11 +274,14 @@ export class TrackingTokenizationStateStore<TState extends IState> {
 	 */
 	public setEndState(lineNumber: number, state: TState): boolean {
 		if (!state) {
+			consoleObservableLogger.debug(`>>> Entering setEndState(lineNumber=${lineNumber},state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting setEndState(lineNumber=${lineNumber},state=${state})`);
 			throw new BugIndicatingError('Cannot set null/undefined state');
 		}
 
 		this._invalidEndStatesLineNumbers.delete(lineNumber);
 		const r = this._tokenizationStateStore.setEndState(lineNumber, state);
+		consoleObservableLogger.debug(`setEndState(lineNumber=${lineNumber},state=${state}): r → ${r}`);
 		if (r && lineNumber < this.lineCount) {
 			// because the state changed, we cannot trust the next state anymore and have to invalidate it.
 			this._invalidEndStatesLineNumbers.addRange(new OffsetRange(lineNumber + 1, lineNumber + 2));
@@ -244,25 +291,33 @@ export class TrackingTokenizationStateStore<TState extends IState> {
 	}
 
 	public acceptChange(range: LineRange, newLineCount: number): void {
+		consoleObservableLogger.debug(`>>> Entering acceptChange(range=${range},newLineCount=${newLineCount})`);
 		this.lineCount += newLineCount - range.length;
 		this._tokenizationStateStore.acceptChange(range, newLineCount);
 		this._invalidEndStatesLineNumbers.addRangeAndResize(new OffsetRange(range.startLineNumber, range.endLineNumberExclusive), newLineCount);
+		consoleObservableLogger.debug(`<<< Exiting acceptChange(range=${range},newLineCount=${newLineCount})`);
 	}
 
 	public acceptChanges(changes: IModelContentChange[]) {
+		consoleObservableLogger.debug(`>>> Entering acceptChanges(changes=${changes})`);
 		for (const c of changes) {
 			const [eolCount] = countEOL(c.text);
 			this.acceptChange(new LineRange(c.range.startLineNumber, c.range.endLineNumber + 1), eolCount + 1);
+			consoleObservableLogger.debug(`<<< Exiting acceptChanges(changes=${changes})`);
 		}
 	}
 
 	public invalidateEndStateRange(range: LineRange): void {
+		consoleObservableLogger.debug(`>>> Entering invalidateEndStateRange(range=${range})`);
 		this._invalidEndStatesLineNumbers.addRange(new OffsetRange(range.startLineNumber, range.endLineNumberExclusive));
+		consoleObservableLogger.debug(`<<< Exiting invalidateEndStateRange(range=${range})`);
 	}
 
 	public getFirstInvalidEndStateLineNumber(): number | null { return this._invalidEndStatesLineNumbers.min; }
 
 	public getFirstInvalidEndStateLineNumberOrMax(): number {
+		consoleObservableLogger.debug('>>> Entering getFirstInvalidEndStateLineNumberOrMax()');
+		consoleObservableLogger.debug('<<< Exiting getFirstInvalidEndStateLineNumberOrMax()');
 		return this.getFirstInvalidEndStateLineNumber() || Number.MAX_SAFE_INTEGER;
 	}
 
@@ -337,6 +392,8 @@ export class RangePriorityQueueImpl implements RangePriorityQueue {
 	private readonly _ranges: OffsetRange[] = [];
 
 	public getRanges(): OffsetRange[] {
+		consoleObservableLogger.debug('>>> Entering getRanges()');
+		consoleObservableLogger.debug('<<< Exiting getRanges()');
 		return this._ranges;
 	}
 
@@ -349,6 +406,8 @@ export class RangePriorityQueueImpl implements RangePriorityQueue {
 
 	public removeMin(): number | null {
 		if (this._ranges.length === 0) {
+			consoleObservableLogger.debug('>>> Entering removeMin()');
+			consoleObservableLogger.debug('<<< Exiting removeMin()');
 			return null;
 		}
 		const range = this._ranges[0];
@@ -362,7 +421,9 @@ export class RangePriorityQueueImpl implements RangePriorityQueue {
 
 	public delete(value: number): void {
 		const idx = this._ranges.findIndex(r => r.contains(value));
+		consoleObservableLogger.debug(`delete(value=${value}): idx → ${idx}`);
 		if (idx !== -1) {
+			consoleObservableLogger.debug(`>>> Entering delete(value=${value})`);
 			const range = this._ranges[idx];
 			if (range.start === value) {
 				if (range.endExclusive === value + 1) {
@@ -375,18 +436,23 @@ export class RangePriorityQueueImpl implements RangePriorityQueue {
 					this._ranges[idx] = new OffsetRange(range.start, value);
 				} else {
 					this._ranges.splice(idx, 1, new OffsetRange(range.start, value), new OffsetRange(value + 1, range.endExclusive));
+					consoleObservableLogger.debug(`<<< Exiting delete(value=${value})`);
 				}
 			}
 		}
 	}
 
 	public addRange(range: OffsetRange): void {
+		consoleObservableLogger.debug(`>>> Entering addRange(range=${range})`);
 		OffsetRange.addRange(range, this._ranges);
+		consoleObservableLogger.debug(`<<< Exiting addRange(range=${range})`);
 	}
 
 	public addRangeAndResize(range: OffsetRange, newLength: number): void {
 		let idxFirstMightBeIntersecting = 0;
 		while (!(idxFirstMightBeIntersecting >= this._ranges.length || range.start <= this._ranges[idxFirstMightBeIntersecting].endExclusive)) {
+			consoleObservableLogger.debug(`>>> Entering addRangeAndResize(range=${range},newLength=${newLength})`);
+			consoleObservableLogger.debug(`<<< Exiting addRangeAndResize(range=${range},newLength=${newLength})`);
 			idxFirstMightBeIntersecting++;
 		}
 		let idxFirstIsAfter = idxFirstMightBeIntersecting;
@@ -407,8 +473,10 @@ export class RangePriorityQueueImpl implements RangePriorityQueue {
 		} else {
 			const start = Math.min(range.start, this._ranges[idxFirstMightBeIntersecting].start);
 			const endEx = Math.max(range.endExclusive, this._ranges[idxFirstIsAfter - 1].endExclusive);
+			consoleObservableLogger.debug(`addRangeAndResize(range=${range},newLength=${newLength}): endEx → ${endEx}`);
 
 			const newRange = new OffsetRange(start, endEx + delta);
+			consoleObservableLogger.debug(`addRangeAndResize(range=${range},newLength=${newLength}): newRange → ${newRange}`);
 			if (!newRange.isEmpty) {
 				this._ranges.splice(idxFirstMightBeIntersecting, idxFirstIsAfter - idxFirstMightBeIntersecting, newRange);
 			} else {
@@ -418,6 +486,8 @@ export class RangePriorityQueueImpl implements RangePriorityQueue {
 	}
 
 	toString() {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return this._ranges.map(r => r.toString()).join(' + ');
 	}
 }
@@ -452,21 +522,28 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._isDisposed = true;
 	}
 
 	public handleChanges(): void {
+		consoleObservableLogger.debug('>>> Entering handleChanges()');
 		this._beginBackgroundTokenization();
+		consoleObservableLogger.debug('<<< Exiting handleChanges()');
 	}
 
 	private _isScheduled = false;
 	private _beginBackgroundTokenization(): void {
 		if (this._isScheduled || !this._tokenizerWithStateStore._textModel.isAttachedToEditor() || !this._hasLinesToTokenize()) {
+			consoleObservableLogger.debug('>>> Entering _beginBackgroundTokenization()');
+			consoleObservableLogger.debug('<<< Exiting _beginBackgroundTokenization()');
 			return;
 		}
 
 		this._isScheduled = true;
 		runWhenGlobalIdle((deadline) => {
+			consoleObservableLogger.debug(`_beginBackgroundTokenization(): this._isScheduled → ${this._isScheduled}`);
 			this._isScheduled = false;
 
 			this._backgroundTokenizeWithDeadline(deadline);
@@ -480,12 +557,15 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 		// Read the time remaining from the `deadline` immediately because it is unclear
 		// if the `deadline` object will be valid after execution leaves this function.
 		const endTime = Date.now() + deadline.timeRemaining();
+		consoleObservableLogger.debug(`_backgroundTokenizeWithDeadline(deadline=${deadline}): endTime → ${endTime}`);
 
 		const execute = () => {
+			consoleObservableLogger.debug(`>>> Entering _backgroundTokenizeWithDeadline(deadline=${deadline})`);
 			if (this._isDisposed || !this._tokenizerWithStateStore._textModel.isAttachedToEditor() || !this._hasLinesToTokenize()) {
 				// disposed in the meantime or detached or finished
 				return;
 			}
+			consoleObservableLogger.debug('>>> Entering execute()');
 
 			this._backgroundTokenizeForAtLeast1ms();
 
@@ -497,6 +577,8 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 				// The deadline has been reached, so schedule a new idle callback if necessary
 				this._beginBackgroundTokenization();
 			}
+			consoleObservableLogger.debug(`<<< Exiting _backgroundTokenizeWithDeadline(deadline=${deadline})`);
+			consoleObservableLogger.debug('<<< Exiting execute()');
 		};
 		execute();
 	}
@@ -506,14 +588,19 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 	 */
 	private _backgroundTokenizeForAtLeast1ms(): void {
 		const lineCount = this._tokenizerWithStateStore._textModel.getLineCount();
+		consoleObservableLogger.debug(`_backgroundTokenizeForAtLeast1ms(): lineCount → ${lineCount}`);
 		const builder = new ContiguousMultilineTokensBuilder();
+		consoleObservableLogger.debug(`_backgroundTokenizeForAtLeast1ms(): builder → ${builder}`);
 		const sw = StopWatch.create(false);
+		consoleObservableLogger.debug(`_backgroundTokenizeForAtLeast1ms(): sw → ${sw}`);
 
 		do {
 			if (sw.elapsed() > 1) {
+				consoleObservableLogger.debug('>>> Entering _backgroundTokenizeForAtLeast1ms()');
 				// the comparison is intentionally > 1 and not >= 1 to ensure that
 				// a full millisecond has elapsed, given how microseconds are rounded
 				// to milliseconds
+				consoleObservableLogger.debug('<<< Exiting _backgroundTokenizeForAtLeast1ms()');
 				break;
 			}
 
@@ -530,6 +617,8 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 
 	private _hasLinesToTokenize(): boolean {
 		if (!this._tokenizerWithStateStore) {
+			consoleObservableLogger.debug('>>> Entering _hasLinesToTokenize()');
+		consoleObservableLogger.debug('<<< Exiting _hasLinesToTokenize()');
 			return false;
 		}
 		return !this._tokenizerWithStateStore.store.allStatesValid();
@@ -538,6 +627,8 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 	private _tokenizeOneInvalidLine(builder: ContiguousMultilineTokensBuilder): number {
 		const firstInvalidLine = this._tokenizerWithStateStore?.getFirstInvalidLine();
 		if (!firstInvalidLine) {
+			consoleObservableLogger.debug(`>>> Entering _tokenizeOneInvalidLine(builder=${builder})`);
+			consoleObservableLogger.debug(`<<< Exiting _tokenizeOneInvalidLine(builder=${builder})`);
 			return this._tokenizerWithStateStore._textModel.getLineCount() + 1;
 		}
 		this._tokenizerWithStateStore.updateTokensUntilLine(builder, firstInvalidLine.lineNumber);
@@ -546,6 +637,8 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 
 	public checkFinished(): void {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug('>>> Entering checkFinished()');
+			consoleObservableLogger.debug('<<< Exiting checkFinished()');
 			return;
 		}
 		if (this._tokenizerWithStateStore.store.allStatesValid()) {
@@ -554,6 +647,8 @@ export class DefaultBackgroundTokenizer implements IBackgroundTokenizer {
 	}
 
 	public requestTokens(startLineNumber: number, endLineNumberExclusive: number): void {
+		consoleObservableLogger.debug(`>>> Entering requestTokens(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 		this._tokenizerWithStateStore.store.invalidateEndStateRange(new LineRange(startLineNumber, endLineNumberExclusive));
+		consoleObservableLogger.debug(`<<< Exiting requestTokens(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 	}
 }

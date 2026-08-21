@@ -35,6 +35,7 @@ import { InstantiationType, registerSingleton } from '../../../../platform/insta
 import { createDecorator, IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { INotificationService, Severity } from '../../../../platform/notification/common/notification.js';
 import * as colors from '../../../../platform/theme/common/colorRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { themeColorFromId } from '../../../../platform/theme/common/themeService.js';
 import { Position } from '../../../common/core/position.js';
 
@@ -47,16 +48,24 @@ class InlayHintsCache {
 	private readonly _entries = new LRUCache<string, InlayHintItem[]>(50);
 
 	get(model: ITextModel): InlayHintItem[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(model=${model})`);
 		const key = InlayHintsCache._key(model);
+		consoleObservableLogger.warn(`get(model=${model}): key → ${key}`);
+		consoleObservableLogger.debug(`<<< Exiting get(model=${model})`);
 		return this._entries.get(key);
 	}
 
 	set(model: ITextModel, value: InlayHintItem[]): void {
+		consoleObservableLogger.debug(`>>> Entering set(model=${model},value=${value})`);
 		const key = InlayHintsCache._key(model);
+		consoleObservableLogger.warn(`set(model=${model},value=${value}): key → ${key}`);
 		this._entries.set(key, value);
+		consoleObservableLogger.debug(`<<< Exiting set(model=${model},value=${value})`);
 	}
 
 	private static _key(model: ITextModel): string {
+		consoleObservableLogger.debug(`>>> Entering _key(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(model=${model})`);
 		return `${model.uri.toString()}/${model.getVersionId()}`;
 	}
 }
@@ -71,10 +80,14 @@ export class RenderedInlayHintLabelPart {
 	constructor(readonly item: InlayHintItem, readonly index: number) { }
 
 	get part() {
+		consoleObservableLogger.debug('>>> Entering part()');
 		const label = this.item.hint.label;
 		if (typeof label === 'string') {
 			return { label };
 		} else {
+			consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_languageFeaturesService=${_languageFeaturesService},_featureDebounce=${_featureDebounce},_inlayHintsCache=${_inlayHintsCache},_commandService=${_commandService},_notificationService=${_notificationService},_instaService=${_instaService})`);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_languageFeaturesService=${_languageFeaturesService},_featureDebounce=${_featureDebounce},_inlayHintsCache=${_inlayHintsCache},_commandService=${_commandService},_notificationService=${_notificationService},_instaService=${_instaService})`);
+		consoleObservableLogger.debug('<<< Exiting part()');
 			return label[this.index];
 		}
 	}
@@ -106,15 +119,19 @@ class CancellationStore implements IDisposable {
 	private _tokenSource = new CancellationTokenSource();
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
 		this._tokenSource.dispose(true);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._tokenSource.dispose(true);
 		this._tokenSource = new CancellationTokenSource();
 		this._store.value = new DisposableStore();
 
+		consoleObservableLogger.debug('<<< Exiting reset()');
 		return {
 			store: this._store.value,
 			token: this._tokenSource.token
@@ -181,6 +198,8 @@ export class InlayHintsController implements IEditorContribution {
 		this._removeAllDecorations();
 
 		const options = this._editor.getOption(EditorOption.inlayHints);
+		consoleObservableLogger.debug(`_update(): options → ${options}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (options.enabled === 'off') {
 			return;
 		}
@@ -194,6 +213,7 @@ export class InlayHintsController implements IEditorContribution {
 			// different "on" modes: always
 			this._activeRenderMode = RenderMode.Normal;
 		} else {
+			consoleObservableLogger.debug(`_update(): this._activeRenderMode → ${this._activeRenderMode}`);
 			// different "on" modes: offUnlessPressed, or onUnlessPressed
 			let defaultMode: RenderMode;
 			let altMode: RenderMode;
@@ -211,10 +231,13 @@ export class InlayHintsController implements IEditorContribution {
 					return;
 				}
 				const newRenderMode = e.altKey && e.ctrlKey && !(e.shiftKey || e.metaKey) ? altMode : defaultMode;
+				consoleObservableLogger.debug(`_update(): newRenderMode → ${newRenderMode}`);
 				if (newRenderMode !== this._activeRenderMode) {
 					this._activeRenderMode = newRenderMode;
 					const model = this._editor.getModel();
 					const copies = this._copyInlayHintsWithCurrentAnchor(model);
+					consoleObservableLogger.debug(`_update(): model → ${model}`);
+					consoleObservableLogger.debug(`_update(): copies → ${copies}`);
 					this._updateHintsDecorators([model.getFullModelRange()], copies);
 					scheduler.schedule(0);
 				}
@@ -223,6 +246,7 @@ export class InlayHintsController implements IEditorContribution {
 
 		// iff possible, quickly update from cache
 		const cached = this._inlayHintsCache.get(model);
+		consoleObservableLogger.debug(`_update(): cached → ${cached}`);
 		if (cached) {
 			this._updateHintsDecorators([model.getFullModelRange()], cached);
 		}
@@ -235,18 +259,22 @@ export class InlayHintsController implements IEditorContribution {
 
 		let cts: CancellationTokenSource | undefined;
 		const watchedProviders = new Set<languages.InlayHintsProvider>();
+		consoleObservableLogger.debug(`_update(): watchedProviders → ${watchedProviders}`);
 
 		this._sessionDisposables.add(model.onWillDispose(() => cts?.cancel()));
 
 		const cancellationStore = this._sessionDisposables.add(new CancellationStore());
+		consoleObservableLogger.debug(`_update(): cancellationStore → ${cancellationStore}`);
 
 		const scheduler = new RunOnceScheduler(async () => {
 			const t1 = Date.now();
+			consoleObservableLogger.debug(`_update(): t1 → ${t1}`);
 
 			const { store, token } = cancellationStore.reset();
 
 			try {
 				const inlayHints = await InlayHintsFragments.create(this._languageFeaturesService.inlayHintsProvider, model, this._getHintsRanges(), token);
+				consoleObservableLogger.debug(`_update(): inlayHints → ${inlayHints}`);
 				scheduler.delay = this._debounceInfo.update(model, Date.now() - t1);
 				if (token.isCancellationRequested) {
 					inlayHints.dispose();
@@ -271,6 +299,7 @@ export class InlayHintsController implements IEditorContribution {
 				this._cacheHintsForFastRestore(model);
 
 			} catch (err) {
+				consoleObservableLogger.error('Exception in _update():', (err as Error).message, err);
 				onUnexpectedError(err);
 			}
 		}, this._debounceInfo.get(model));
@@ -288,11 +317,13 @@ export class InlayHintsController implements IEditorContribution {
 		}));
 
 		const cursor = this._sessionDisposables.add(new MutableDisposable());
+		consoleObservableLogger.debug(`_update(): cursor → ${cursor}`);
 		this._sessionDisposables.add(this._editor.onDidChangeModelContent((e) => {
 			cts?.cancel();
 
 			// mark current cursor position and time after which the whole can be updated/redrawn
 			const delay = Math.max(scheduler.delay, 800);
+			consoleObservableLogger.debug(`_update(): delay → ${delay}`);
 			this._cursorInfo = { position: this._editor.getPosition()!, notEarlierThan: Date.now() + delay };
 			cursor.value = disposableTimeout(() => scheduler.schedule(0), delay);
 
@@ -309,22 +340,29 @@ export class InlayHintsController implements IEditorContribution {
 		this._sessionDisposables.add(this._installDblClickGesture(() => scheduler.schedule(0)));
 		this._sessionDisposables.add(this._installLinkGesture());
 		this._sessionDisposables.add(this._installContextMenu());
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 
 	private _installLinkGesture(): IDisposable {
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_installLinkGesture(): store → ${store}`);
 		const gesture = store.add(new ClickLinkGesture(this._editor));
+		consoleObservableLogger.debug(`_installLinkGesture(): gesture → ${gesture}`);
 
 		// let removeHighlight = () => { };
 
 		const sessionStore = new DisposableStore();
+		consoleObservableLogger.debug(`_installLinkGesture(): sessionStore → ${sessionStore}`);
 		store.add(sessionStore);
 
 		store.add(gesture.onMouseMoveOrRelevantKeyDown(e => {
+			consoleObservableLogger.debug('>>> Entering _installLinkGesture()');
 			const [mouseEvent] = e;
 			const labelPart = this._getInlayHintLabelPart(mouseEvent);
+			consoleObservableLogger.debug(`_installLinkGesture(): labelPart → ${labelPart}`);
 			const model = this._editor.getModel();
+			consoleObservableLogger.debug(`_installLinkGesture(): model → ${model}`);
 
 			if (!labelPart || !model) {
 				sessionStore.clear();
@@ -333,6 +371,7 @@ export class InlayHintsController implements IEditorContribution {
 
 			// resolve the item
 			const cts = new CancellationTokenSource();
+			consoleObservableLogger.debug(`_installLinkGesture(): cts → ${cts}`);
 			sessionStore.add(toDisposable(() => cts.dispose(true)));
 			labelPart.item.resolve(cts.token);
 
@@ -341,18 +380,24 @@ export class InlayHintsController implements IEditorContribution {
 				? new ActiveInlayHintInfo(labelPart, mouseEvent.hasTriggerModifier)
 				: undefined;
 
+			consoleObservableLogger.debug(`_installLinkGesture(): this._activeInlayHintPart → ${this._activeInlayHintPart}`);
 			const lineNumber = model.validatePosition(labelPart.item.hint.position).lineNumber;
+			consoleObservableLogger.debug(`_installLinkGesture(): lineNumber → ${lineNumber}`);
 			const range = new Range(lineNumber, 1, lineNumber, model.getLineMaxColumn(lineNumber));
+			consoleObservableLogger.debug(`_installLinkGesture(): range → ${range}`);
 			const lineHints = this._getInlineHintsForRange(range);
+			consoleObservableLogger.debug(`_installLinkGesture(): lineHints → ${lineHints}`);
 			this._updateHintsDecorators([range], lineHints);
 			sessionStore.add(toDisposable(() => {
 				this._activeInlayHintPart = undefined;
 				this._updateHintsDecorators([range], lineHints);
+			consoleObservableLogger.debug('<<< Exiting _installLinkGesture()');
 			}));
 		}));
 		store.add(gesture.onCancel(() => sessionStore.clear()));
 		store.add(gesture.onExecute(async e => {
 			const label = this._getInlayHintLabelPart(e);
+			consoleObservableLogger.debug(`_installLinkGesture(): label → ${label}`);
 			if (label) {
 				const part = label.part;
 				if (part.location) {
@@ -368,16 +413,19 @@ export class InlayHintsController implements IEditorContribution {
 	}
 
 	private _getInlineHintsForRange(range: Range) {
+		consoleObservableLogger.debug(`>>> Entering _getInlineHintsForRange(range=${range})`);
 		const lineHints = new Set<InlayHintItem>();
 		for (const data of this._decorationsMetadata.values()) {
 			if (range.containsRange(data.item.anchor.range)) {
 				lineHints.add(data.item);
 			}
 		}
+		consoleObservableLogger.debug(`_getInlineHintsForRange(range=${range}): lineHints → ${lineHints}`);
 		return Array.from(lineHints);
 	}
 
 	private _installDblClickGesture(updateInlayHints: Function): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering _installDblClickGesture(updateInlayHints=${updateInlayHints})`);
 		return this._editor.onMouseUp(async e => {
 			if (e.event.detail !== 2) {
 				return;
@@ -390,13 +438,16 @@ export class InlayHintsController implements IEditorContribution {
 			await part.item.resolve(CancellationToken.None);
 			if (isNonEmptyArray(part.item.hint.textEdits)) {
 				const edits = part.item.hint.textEdits.map(edit => EditOperation.replace(Range.lift(edit.range), edit.text));
+				consoleObservableLogger.debug(`_installDblClickGesture(updateInlayHints=${updateInlayHints}): edits → ${edits}`);
 				this._editor.executeEdits('inlayHint.default', edits);
 				updateInlayHints();
+				consoleObservableLogger.debug(`<<< Exiting _installDblClickGesture(updateInlayHints=${updateInlayHints})`);
 			}
 		});
 	}
 
 	private _installContextMenu(): IDisposable {
+		consoleObservableLogger.debug('>>> Entering _installContextMenu()');
 		return this._editor.onContextMenu(async e => {
 			if (!(isHTMLElement(e.event.target))) {
 				return;
@@ -404,12 +455,15 @@ export class InlayHintsController implements IEditorContribution {
 			const part = this._getInlayHintLabelPart(e);
 			if (part) {
 				await this._instaService.invokeFunction(showGoToContextMenu, this._editor, e.event.target, part);
+				consoleObservableLogger.debug('<<< Exiting _installContextMenu()');
 			}
 		});
 	}
 
 	private _getInlayHintLabelPart(e: IEditorMouseEvent | ClickLinkMouseEvent): RenderedInlayHintLabelPart | undefined {
 		if (e.target.type !== MouseTargetType.CONTENT_TEXT) {
+			consoleObservableLogger.debug(`>>> Entering _getInlayHintLabelPart(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _getInlayHintLabelPart(e=${e})`);
 			return undefined;
 		}
 		const options = e.target.detail.injectedText?.options;
@@ -420,20 +474,26 @@ export class InlayHintsController implements IEditorContribution {
 	}
 
 	private async _invokeCommand(command: languages.Command, item: InlayHintItem) {
+		consoleObservableLogger.debug(`>>> Entering _invokeCommand(command=${command},item=${item})`);
 		try {
 			await this._commandService.executeCommand(command.id, ...(command.arguments ?? []));
 		} catch (err) {
+			consoleObservableLogger.debug(`<<< Exiting _invokeCommand(command=${command},item=${item})`);
 			this._notificationService.notify({
 				severity: Severity.Error,
 				source: item.provider.displayName,
 				message: err
 			});
 		}
+		consoleObservableLogger.error(`Exception in _invokeCommand(command=${command},item=${item}): ${(err as Error).message}`, err);
 	}
 
 	private _cacheHintsForFastRestore(model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering _cacheHintsForFastRestore(model=${model})`);
 		const hints = this._copyInlayHintsWithCurrentAnchor(model);
+		consoleObservableLogger.debug(`_cacheHintsForFastRestore(model=${model}): hints → ${hints}`);
 		this._inlayHintsCache.set(model, hints);
+		consoleObservableLogger.debug(`<<< Exiting _cacheHintsForFastRestore(model=${model})`);
 	}
 
 	// return inlay hints but with an anchor that reflects "updates"
@@ -441,6 +501,7 @@ export class InlayHintsController implements IEditorContribution {
 	private _copyInlayHintsWithCurrentAnchor(model: ITextModel): InlayHintItem[] {
 		const items = new Map<InlayHintItem, InlayHintItem>();
 		for (const [id, obj] of this._decorationsMetadata) {
+			consoleObservableLogger.debug(`>>> Entering _copyInlayHintsWithCurrentAnchor(model=${model})`);
 			if (items.has(obj.item)) {
 				// an inlay item can be rendered as multiple decorations
 				// but they will all uses the same range
@@ -450,7 +511,9 @@ export class InlayHintsController implements IEditorContribution {
 			if (range) {
 				// update range with whatever the editor has tweaked it to
 				const anchor = new InlayHintAnchor(range, obj.item.anchor.direction);
+				consoleObservableLogger.debug(`_copyInlayHintsWithCurrentAnchor(model=${model}): anchor → ${anchor}`);
 				const copy = obj.item.with({ anchor });
+				consoleObservableLogger.debug(`_copyInlayHintsWithCurrentAnchor(model=${model}): copy → ${copy}`);
 				items.set(obj.item, copy);
 			}
 		}
@@ -460,9 +523,12 @@ export class InlayHintsController implements IEditorContribution {
 	private _getHintsRanges(): Range[] {
 		const extra = 30;
 		const model = this._editor.getModel()!;
+		consoleObservableLogger.debug(`_getHintsRanges(): model → ${model}`);
 		const visibleRanges = this._editor.getVisibleRangesPlusViewportAboveBelow();
+		consoleObservableLogger.debug(`_getHintsRanges(): visibleRanges → ${visibleRanges}`);
 		const result: Range[] = [];
 		for (const range of visibleRanges.sort(Range.compareRangesUsingStarts)) {
+			consoleObservableLogger.debug('>>> Entering _getHintsRanges()');
 			const extendedRange = model.validateRange(new Range(range.startLineNumber - extra, range.startColumn, range.endLineNumber + extra, range.endColumn));
 			if (result.length === 0 || !Range.areIntersectingOrTouching(result[result.length - 1], extendedRange)) {
 				result.push(extendedRange);
@@ -476,17 +542,21 @@ export class InlayHintsController implements IEditorContribution {
 	private _updateHintsDecorators(ranges: readonly Range[], items: readonly InlayHintItem[]): void {
 
 		const itemFixedLengths = new Map<InlayHintItem, number>();
+		consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): itemFixedLengths → ${itemFixedLengths}`);
 
 		if (this._cursorInfo
 			&& this._cursorInfo.notEarlierThan > Date.now()
 			&& ranges.some(range => range.containsPosition(this._cursorInfo!.position))
 		) {
+			consoleObservableLogger.debug(`>>> Entering _updateHintsDecorators(ranges=${ranges},items=${items})`);
 			// collect inlay hints that are on the same line and before the cursor. Those "old" hints
 			// define fixed lengths so that the cursor does not jump back and worth while typing.
 			const { position } = this._cursorInfo;
 			this._cursorInfo = undefined;
 
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): this._cursorInfo → ${this._cursorInfo}`);
 			const lengths = new Map<InlayHintItem, number>();
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): lengths → ${lengths}`);
 
 			for (const deco of this._editor.getLineDecorations(position.lineNumber) ?? []) {
 
@@ -504,13 +574,17 @@ export class InlayHintsController implements IEditorContribution {
 
 			// on the cursor line and before the cursor-column
 			const newItemsWithFixedLength = items.filter(item => item.anchor.range.startLineNumber === position.lineNumber && item.anchor.range.endColumn <= position.column);
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): newItemsWithFixedLength → ${newItemsWithFixedLength}`);
 			const fixedLengths = Array.from(lengths.values());
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): fixedLengths → ${fixedLengths}`);
 
 			// match up fixed lengths with items and distribute the remaining lengths to the last item
 			let lastItem: InlayHintItem | undefined;
 			while (true) {
 				const targetItem = newItemsWithFixedLength.shift();
+				consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): targetItem → ${targetItem}`);
 				const fixedLength = fixedLengths.shift();
+				consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): fixedLength → ${fixedLength}`);
 
 				if (!fixedLength && !targetItem) {
 					break; // DONE
@@ -523,11 +597,14 @@ export class InlayHintsController implements IEditorContribution {
 				} else if (lastItem && fixedLength) {
 					// still lengths but no more item. give it all to the last
 					let len = itemFixedLengths.get(lastItem)!;
+					consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): len → ${len}`);
 					len += fixedLength;
 					len += fixedLengths.reduce((p, c) => p + c, 0);
 					fixedLengths.length = 0;
+					consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): fixedLengths.length → ${fixedLengths.length}`);
 					break; // DONE
 				}
+			consoleObservableLogger.debug(`<<< Exiting _updateHintsDecorators(ranges=${ranges},items=${items})`);
 			}
 		}
 
@@ -556,6 +633,7 @@ export class InlayHintsController implements IEditorContribution {
 					}
 				}
 			});
+			consoleObservableLogger.debug(`<<< Exiting addInjectedText(item=${item},ref=${ref},content=${content},cursorStops=${cursorStops},attachedData=${attachedData})`);
 		};
 
 		const addInjectedWhitespace = (item: InlayHintItem, isLast: boolean): void => {
@@ -564,13 +642,16 @@ export class InlayHintsController implements IEditorContribution {
 				display: 'inline-block'
 			});
 			addInjectedText(item, marginRule, '\u200a', isLast ? InjectedTextCursorStops.Right : InjectedTextCursorStops.None, InlayHintsController._whitespaceData);
+			consoleObservableLogger.debug(`<<< Exiting addInjectedWhitespace(item=${item},isLast=${isLast})`);
 		};
 
 
 		//
 		const { fontSize, fontFamily, padding, isUniform } = this._getLayoutInfo();
 		const maxLength = this._editor.getOption(EditorOption.inlayHints).maximumLength;
+		consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): maxLength → ${maxLength}`);
 		const fontFamilyVar = '--code-editorInlayHintsFontFamily';
+		consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): fontFamilyVar → ${fontFamilyVar}`);
 		this._editor.getContainerDomNode().style.setProperty(fontFamilyVar, fontFamily);
 
 
@@ -599,6 +680,7 @@ export class InlayHintsController implements IEditorContribution {
 				: item.hint.label;
 
 			const itemFixedLength = itemFixedLengths.get(item);
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): itemFixedLength → ${itemFixedLength}`);
 			let itemActualLength = 0;
 
 			for (let i = 0; i < parts.length; i++) {
@@ -616,6 +698,7 @@ export class InlayHintsController implements IEditorContribution {
 
 				if (isNonEmptyArray(item.hint.textEdits)) {
 					cssProperties.cursor = 'default';
+					consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): cssProperties.cursor → ${cssProperties.cursor}`);
 				}
 
 				this._fillInColors(cssProperties, item.hint);
@@ -623,6 +706,7 @@ export class InlayHintsController implements IEditorContribution {
 				if ((part.command || part.location) && this._activeInlayHintPart?.part.item === item && this._activeInlayHintPart.part.index === i) {
 					// active link!
 					cssProperties.textDecoration = 'underline';
+					consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): cssProperties.textDecoration → ${cssProperties.textDecoration}`);
 					if (this._activeInlayHintPart.hasTriggerModifier) {
 						cssProperties.color = themeColorFromId(colors.editorActiveLinkForeground);
 						cssProperties.cursor = 'pointer';
@@ -630,9 +714,12 @@ export class InlayHintsController implements IEditorContribution {
 				}
 
 				let textlabel = part.label;
+				consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): textlabel → ${textlabel}`);
 				currentLineInfo.totalLen += textlabel.length;
 				let tooLong = false;
+				consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): tooLong → ${tooLong}`);
 				const over = maxLength !== 0 ? (currentLineInfo.totalLen - maxLength) : 0;
+				consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): over → ${over}`);
 				if (over > 0) {
 					textlabel = textlabel.slice(0, -over) + '…';
 					tooLong = true;
@@ -665,6 +752,7 @@ export class InlayHintsController implements IEditorContribution {
 						cssProperties.borderRadius = `0 ${(fontSize / 4) | 0}px ${(fontSize / 4) | 0}px 0`;
 					} else {
 						cssProperties.padding = `1px 0 1px 0`;
+						consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): cssProperties.padding → ${cssProperties.padding}`);
 					}
 				}
 
@@ -707,6 +795,7 @@ export class InlayHintsController implements IEditorContribution {
 		const decorationIdsToReplace: string[] = [];
 		for (const [id, metadata] of this._decorationsMetadata) {
 			const range = this._editor.getModel()?.getDecorationRange(id);
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): range → ${range}`);
 			if (range && ranges.some(r => r.containsRange(range))) {
 				decorationIdsToReplace.push(id);
 				metadata.classNameRef.dispose();
@@ -715,11 +804,14 @@ export class InlayHintsController implements IEditorContribution {
 		}
 
 		const scrollState = StableEditorScrollState.capture(this._editor);
+		consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): scrollState → ${scrollState}`);
 
 		this._editor.changeDecorations(accessor => {
 			const newDecorationIds = accessor.deltaDecorations(decorationIdsToReplace, newDecorationsData.map(d => d.decoration));
+			consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): newDecorationIds → ${newDecorationIds}`);
 			for (let i = 0; i < newDecorationIds.length; i++) {
 				const data = newDecorationsData[i];
+				consoleObservableLogger.debug(`_updateHintsDecorators(ranges=${ranges},items=${items}): data → ${data}`);
 				this._decorationsMetadata.set(newDecorationIds[i], data);
 			}
 		});
@@ -729,7 +821,9 @@ export class InlayHintsController implements IEditorContribution {
 
 	private _fillInColors(props: CssProperties, hint: languages.InlayHint): void {
 		if (hint.kind === languages.InlayHintKind.Parameter) {
+			consoleObservableLogger.debug(`>>> Entering _fillInColors(props=${props},hint=${hint})`);
 			props.backgroundColor = themeColorFromId(colors.editorInlayHintParameterBackground);
+			consoleObservableLogger.debug(`<<< Exiting _fillInColors(props=${props},hint=${hint})`);
 			props.color = themeColorFromId(colors.editorInlayHintParameterForeground);
 		} else if (hint.kind === languages.InlayHintKind.Type) {
 			props.backgroundColor = themeColorFromId(colors.editorInlayHintTypeBackground);
@@ -741,13 +835,18 @@ export class InlayHintsController implements IEditorContribution {
 	}
 
 	private _getLayoutInfo() {
+		consoleObservableLogger.debug('>>> Entering _getLayoutInfo()');
 		const options = this._editor.getOption(EditorOption.inlayHints);
 		const padding = options.padding;
+		consoleObservableLogger.debug(`_getLayoutInfo(): options → ${options}`);
 
 		const editorFontSize = this._editor.getOption(EditorOption.fontSize);
+		consoleObservableLogger.debug(`_getLayoutInfo(): editorFontSize → ${editorFontSize}`);
 		const editorFontFamily = this._editor.getOption(EditorOption.fontFamily);
+		consoleObservableLogger.debug(`_getLayoutInfo(): editorFontFamily → ${editorFontFamily}`);
 
 		let fontSize = options.fontSize;
+		consoleObservableLogger.debug(`_getLayoutInfo(): fontSize → ${fontSize}`);
 		if (!fontSize || fontSize < 5 || fontSize > editorFontSize) {
 			fontSize = editorFontSize;
 		}
@@ -758,12 +857,15 @@ export class InlayHintsController implements IEditorContribution {
 			&& fontFamily === editorFontFamily
 			&& fontSize === editorFontSize;
 
+		consoleObservableLogger.debug('<<< Exiting _getLayoutInfo()');
 		return { fontSize, fontFamily, padding, isUniform };
 	}
 
 	private _removeAllDecorations(): void {
 		this._editor.removeDecorations(Array.from(this._decorationsMetadata.keys()));
 		for (const obj of this._decorationsMetadata.values()) {
+			consoleObservableLogger.debug('>>> Entering _removeAllDecorations()');
+			consoleObservableLogger.debug('<<< Exiting _removeAllDecorations()');
 			obj.classNameRef.dispose();
 		}
 		this._decorationsMetadata.clear();
@@ -774,6 +876,7 @@ export class InlayHintsController implements IEditorContribution {
 
 	getInlayHintsForLine(line: number): InlayHintItem[] {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering getInlayHintsForLine(line=${line})`);
 			return [];
 		}
 		const set = new Set<languages.InlayHint>();
@@ -792,7 +895,9 @@ export class InlayHintsController implements IEditorContribution {
 
 // Prevents the view from potentially visible whitespace
 function fixSpace(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering fixSpace(str=${str})`);
 	const noBreakWhitespace = '\xa0';
+	consoleObservableLogger.debug(`fixSpace(str=${str}): noBreakWhitespace → ${noBreakWhitespace}`);
 	return str.replace(/[ \t]/g, noBreakWhitespace);
 }
 

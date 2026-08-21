@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,18 +40,24 @@ export const MAX_SESSION_ISSUE_REFERENCES = 10;
 export function parseGitHubIssueReferences(text: string): IGitHubIssueReference[] {
 	const references: IGitHubIssueReference[] = [];
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`parseGitHubIssueReferences(text=${text}): seen → ${seen}`);
 
 	const add = (owner: string, repo: string, rawNumber: string): void => {
+		consoleObservableLogger.debug(`>>> Entering parseGitHubIssueReferences(text=${text})`);
 		const number = Number(rawNumber);
+		consoleObservableLogger.debug(`>>> Entering add(owner=${owner},repo=${repo},rawNumber=${rawNumber})`);
 		if (!Number.isSafeInteger(number) || number <= 0) {
 			return;
 		}
 		const url = toGitHubIssueUrl({ owner, repo, number });
+		consoleObservableLogger.debug(`add(owner=${owner},repo=${repo},rawNumber=${rawNumber}): url → ${url}`);
 		if (seen.has(url)) {
 			return;
 		}
 		seen.add(url);
 		references.push({ owner, repo, number });
+		consoleObservableLogger.debug(`<<< Exiting parseGitHubIssueReferences(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting add(owner=${owner},repo=${repo},rawNumber=${rawNumber})`);
 	};
 
 	for (const match of text.matchAll(ISSUE_URL_PATTERN)) {
@@ -65,10 +72,14 @@ export function parseGitHubIssueReferences(text: string): IGitHubIssueReference[
 
 /** Builds the canonical `github.com` URL for an issue reference. */
 export function toGitHubIssueUrl(reference: IGitHubIssueReference): string {
+	consoleObservableLogger.debug(`>>> Entering toGitHubIssueUrl(reference=${reference})`);
+	consoleObservableLogger.debug(`<<< Exiting toGitHubIssueUrl(reference=${reference})`);
 	return `https://github.com/${reference.owner}/${reference.repo}/issues/${reference.number}`;
 }
 
 /** Parses a canonical GitHub issue URL back into its parts, or `undefined`. */
 export function parseGitHubIssueUrl(url: string): IGitHubIssueReference | undefined {
+	consoleObservableLogger.debug(`>>> Entering parseGitHubIssueUrl(url=${url})`);
+	consoleObservableLogger.debug(`<<< Exiting parseGitHubIssueUrl(url=${url})`);
 	return parseGitHubIssueReferences(url)[0];
 }

@@ -8,8 +8,11 @@ import { URI } from '../../../../base/common/uri.js';
 import { localize } from '../../../../nls.js';
 import { CODEX_AGENT_PROVIDER_ID } from '../../common/agent.js';
 import type { IAgentCustomizationSettingsRegistration } from '../../common/agentCustomizationSettings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export function createCodexProviderConfiguration(userHome: URI): IAgentCustomizationSettingsRegistration {
+	consoleObservableLogger.debug(`>>> Entering createCodexProviderConfiguration(userHome=${userHome})`);
+	consoleObservableLogger.debug(`<<< Exiting createCodexProviderConfiguration(userHome=${userHome})`);
 	return {
 		provider: CODEX_AGENT_PROVIDER_ID,
 		title: localize('codex.configuration.title', "Codex"),

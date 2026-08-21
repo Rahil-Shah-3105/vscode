@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IResolvedServerUrls {
 	readonly local: readonly string[];
@@ -15,17 +16,21 @@ const wildcardHosts = new Set(['0.0.0.0', '::', '0000:0000:0000:0000:0000:0000:0
 
 export function resolveServerUrls(host: string | undefined, port: number, networkInterfaces: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces()): IResolvedServerUrls {
 	if (host === undefined) {
+		consoleObservableLogger.debug(`>>> Entering resolveServerUrls(host=${host},port=${port},networkInterfaces=${networkInterfaces})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveServerUrls(host=${host},port=${port},networkInterfaces=${networkInterfaces})`);
 		return { local: [formatWebSocketUrl('localhost', port)], network: [] };
 	}
 
 	if (!wildcardHosts.has(host)) {
 		const url = formatWebSocketUrl(host, port);
+		consoleObservableLogger.debug(`resolveServerUrls(host=${host},port=${port},networkInterfaces=${networkInterfaces}): url → ${url}`);
 		return loopbackHosts.has(host)
 			? { local: [url], network: [] }
 			: { local: [], network: [url] };
 	}
 
 	const network = new Set<string>();
+	consoleObservableLogger.debug(`resolveServerUrls(host=${host},port=${port},networkInterfaces=${networkInterfaces}): network → ${network}`);
 	for (const netInterface of Object.values(networkInterfaces)) {
 		for (const detail of netInterface ?? []) {
 			if (detail.family !== 'IPv4' || detail.internal) {
@@ -43,6 +48,8 @@ export function resolveServerUrls(host: string | undefined, port: number, networ
 }
 
 export function formatWebSocketUrl(host: string, port: number): string {
+	consoleObservableLogger.debug(`>>> Entering formatWebSocketUrl(host=${host},port=${port})`);
 	const normalizedHost = host.includes(':') ? `[${host}]` : host;
+	consoleObservableLogger.debug(`formatWebSocketUrl(host=${host},port=${port}): normalizedHost → ${normalizedHost}`);
 	return `ws://${normalizedHost}:${port}`;
 }

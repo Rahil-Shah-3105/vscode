@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,9 @@ export class RunOnboardingStepPresentation implements IOnboardingSequenceStepPre
 
 	async runStep(step: IOnboardingSequenceStep, context: IOnboardingSequenceStepContext): Promise<IOnboardingSequenceStepResult> {
 		if (context.cancellationToken.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering runStep(step=${step},context=${context})`);
+			consoleObservableLogger.error(`Exception in runStep(step=${step},context=${context}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting runStep(step=${step},context=${context})`);
 			return { action: 'abort', shown: false };
 		}
 		let result: IRunOnboardingStepResult | void = undefined;

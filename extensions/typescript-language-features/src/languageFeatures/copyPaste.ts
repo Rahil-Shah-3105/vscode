@@ -13,6 +13,7 @@ import { ClientCapability, ITypeScriptServiceClient, ServerResponse } from '../t
 import { raceTimeout } from '../utils/async';
 import { readUnifiedConfig } from '../utils/configuration';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { conditionalRegistration, requireGlobalUnifiedConfig, requireMinVersion, requireSomeCapability } from './util/dependentRegistration';
 
 class CopyMetadata {
@@ -21,11 +22,17 @@ class CopyMetadata {
 		try {
 
 			const parsedData = JSON.parse(data);
+			logger.debug(`parse(data=${data}): parsedData → ${parsedData}`);
 			const resource = vscode.Uri.parse(parsedData.resource);
+			logger.debug(`parse(data=${data}): resource → ${resource}`);
 			const ranges = parsedData.ranges.map((range: any) => new vscode.Range(range.start, range.end));
+			logger.debug(`parse(data=${data}): ranges → ${ranges}`);
 			const copyOperation = parsedData.copyOperation ? Promise.resolve(parsedData.copyOperation) : undefined;
+			logger.debug(`parse(data=${data}): copyOperation → ${copyOperation}`);
 			return new CopyMetadata(resource, ranges, copyOperation);
 		} catch (error) {
+			logger.debug(`>>> Entering parse(data=${data})`);
+			logger.debug(`<<< Exiting parse(data=${data})`);
 			return undefined;
 		}
 	}
@@ -44,16 +51,21 @@ class TsPasteEdit extends vscode.DocumentPasteEdit {
 		response: ServerResponse.Response<protocol.GetPasteEditsResponse>
 	): TsPasteEdit | undefined {
 		if (response.type !== 'response' || !response.body?.edits.length) {
+			logger.debug(`>>> Entering tryCreateFromResponse(client=${client},response=${response})`);
+			logger.debug(`<<< Exiting tryCreateFromResponse(client=${client},response=${response})`);
 			return undefined;
 		}
 
 		const pasteEdit = new TsPasteEdit();
+		logger.debug(`tryCreateFromResponse(client=${client},response=${response}): pasteEdit → ${pasteEdit}`);
 
 		const additionalEdit = new vscode.WorkspaceEdit();
+		logger.debug(`tryCreateFromResponse(client=${client},response=${response}): additionalEdit → ${additionalEdit}`);
 		for (const edit of response.body.edits) {
 			additionalEdit.set(client.toResource(edit.fileName), edit.textChanges.map(typeConverters.TextEdit.fromCodeEdit));
 		}
 		pasteEdit.additionalEdit = additionalEdit;
+		logger.debug(`tryCreateFromResponse(client=${client},response=${response}): pasteEdit.additionalEdit → ${pasteEdit.additionalEdit}`);
 
 		return pasteEdit;
 	}
@@ -72,6 +84,7 @@ class TsPendingPasteEdit extends TsPasteEdit {
 		public readonly operation: Promise<ServerResponse.Response<protocol.GetPasteEditsResponse>>
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(_modeId=${_modeId},_client=${_client},fileConfigurationManager=${fileConfigurationManager})`);
 		this.insertText = text;
 	}
 }
@@ -240,11 +253,15 @@ class DocumentPasteProvider implements vscode.DocumentPasteEditProvider<TsPasteE
 	}
 
 	private isEnabled(document: vscode.TextDocument) {
+		logger.debug(`>>> Entering isEnabled(document=${document})`);
+		logger.debug(`<<< Exiting isEnabled(document=${document})`);
 		return readUnifiedConfig<boolean>(enabledSettingId, true, { scope: document, fallbackSection: this._modeId });
 	}
 }
 
 export function register(selector: DocumentSelector, language: LanguageDescription, client: ITypeScriptServiceClient, fileConfigurationManager: FileConfigurationManager) {
+	logger.debug(`>>> Entering register(selector=${selector},language=${language},client=${client},fileConfigurationManager=${fileConfigurationManager})`);
+	logger.debug(`<<< Exiting register(selector=${selector},language=${language},client=${client},fileConfigurationManager=${fileConfigurationManager})`);
 	return conditionalRegistration([
 		requireSomeCapability(client, ClientCapability.Semantic),
 		requireMinVersion(client, API.v570),

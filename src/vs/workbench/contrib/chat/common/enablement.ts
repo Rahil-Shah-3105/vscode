@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,10 +17,14 @@ export const enum ContributionEnablementState {
 }
 
 export function isContributionEnabled(state: ContributionEnablementState): boolean {
+	consoleObservableLogger.debug(`>>> Entering isContributionEnabled(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting isContributionEnabled(state=${state})`);
 	return state === ContributionEnablementState.EnabledProfile || state === ContributionEnablementState.EnabledWorkspace;
 }
 
 export function isContributionDisabled(state: ContributionEnablementState): boolean {
+	consoleObservableLogger.debug(`>>> Entering isContributionDisabled(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting isContributionDisabled(state=${state})`);
 	return !isContributionEnabled(state);
 }
 
@@ -33,11 +38,15 @@ export interface IEnablementModel {
 type EnablementMap = ReadonlyMap<string, boolean>;
 
 function mapToStorage(value: EnablementMap): string {
+	consoleObservableLogger.debug(`>>> Entering mapToStorage(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting mapToStorage(value=${value})`);
 	return JSON.stringify([...value]);
 }
 
 function mapFromStorage(value: string): EnablementMap {
+	consoleObservableLogger.debug(`>>> Entering mapFromStorage(value=${value})`);
 	const parsed = JSON.parse(value);
+	consoleObservableLogger.debug(`mapFromStorage(value=${value}): parsed → ${parsed}`);
 	return new Map(Array.isArray(parsed) ? parsed : []);
 }
 
@@ -59,6 +68,7 @@ export class EnablementModel extends Disposable implements IEnablementModel {
 		@IStorageService storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(storageKey=${storageKey},storageService=${storageService})`);
 
 		const mapMemento = observableMemento<EnablementMap>({
 			key: storageKey,
@@ -77,16 +87,22 @@ export class EnablementModel extends Disposable implements IEnablementModel {
 	}
 
 	readEnabled(key: string, reader?: IReader): ContributionEnablementState {
+		consoleObservableLogger.debug(`>>> Entering readEnabled(key=${key},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting readEnabled(key=${key},reader=${reader})`);
 		return this.readEnabledWithWorkspaceKey(key, key, reader);
 	}
 
 	readProfileEnabled(key: string, reader?: IReader): boolean {
+		consoleObservableLogger.debug(`>>> Entering readProfileEnabled(key=${key},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting readProfileEnabled(key=${key},reader=${reader})`);
 		return this._profileState.read(reader).get(key) ?? true;
 	}
 
 	readEnabledWithWorkspaceKey(profileKey: string, workspaceKey: string | undefined, reader?: IReader): ContributionEnablementState {
 		const wsMap = this._workspaceState.read(reader);
+		consoleObservableLogger.debug(`readEnabledWithWorkspaceKey(profileKey=${profileKey},workspaceKey=${workspaceKey},reader=${reader}): wsMap → ${wsMap}`);
 		if (workspaceKey !== undefined && wsMap.has(workspaceKey)) {
+			consoleObservableLogger.debug(`>>> Entering readEnabledWithWorkspaceKey(profileKey=${profileKey},workspaceKey=${workspaceKey},reader=${reader})`);
 			return wsMap.get(workspaceKey)!
 				? ContributionEnablementState.EnabledWorkspace
 				: ContributionEnablementState.DisabledWorkspace;
@@ -99,11 +115,14 @@ export class EnablementModel extends Disposable implements IEnablementModel {
 				: ContributionEnablementState.DisabledProfile;
 		}
 
+		consoleObservableLogger.debug(`readEnabledWithWorkspaceKey(profileKey=${profileKey},workspaceKey=${workspaceKey},reader=${reader}): profileMap → ${profileMap}`);
 		return ContributionEnablementState.EnabledProfile;
 	}
 
 	setEnabled(key: string, state: ContributionEnablementState, tx?: ITransaction): void {
+		consoleObservableLogger.debug(`>>> Entering setEnabled(key=${key},state=${state},tx=${tx})`);
 		this.setEnabledWithWorkspaceKey(key, key, state, tx);
+		consoleObservableLogger.debug(`<<< Exiting setEnabled(key=${key},state=${state},tx=${tx})`);
 	}
 
 	setEnabledWithWorkspaceKey(profileKey: string, workspaceKey: string | undefined, state: ContributionEnablementState, tx?: ITransaction): void {
@@ -140,32 +159,43 @@ export class EnablementModel extends Disposable implements IEnablementModel {
 				}
 				this._setInMap(this._workspaceState, workspaceKey, false, tx);
 				break;
+			consoleObservableLogger.debug(`<<< Exiting setEnabledWithWorkspaceKey(profileKey=${profileKey},workspaceKey=${workspaceKey},state=${state},tx=${tx})`);
 			}
 		}
 
 	}
 
 	remove(key: string): void {
+		consoleObservableLogger.debug(`>>> Entering remove(key=${key})`);
 		this._deleteFromMap(this._profileState, key);
 		this._deleteFromMap(this._workspaceState, key);
+		consoleObservableLogger.debug(`<<< Exiting remove(key=${key})`);
 	}
 
 	private _setInMap(memento: ObservableMemento<EnablementMap>, key: string, value: boolean, tx?: ITransaction): void {
 		const current = memento.get();
+		consoleObservableLogger.debug(`_setInMap(memento=${memento},key=${key},value=${value},tx=${tx}): current → ${current}`);
 		if (current.get(key) === value) {
+			consoleObservableLogger.debug(`>>> Entering _setInMap(memento=${memento},key=${key},value=${value},tx=${tx})`);
+			consoleObservableLogger.debug(`<<< Exiting _setInMap(memento=${memento},key=${key},value=${value},tx=${tx})`);
 			return;
 		}
 		const next = new Map(current);
+		consoleObservableLogger.debug(`_setInMap(memento=${memento},key=${key},value=${value},tx=${tx}): next → ${next}`);
 		next.set(key, value);
 		memento.set(next, tx);
 	}
 
 	private _deleteFromMap(memento: ObservableMemento<EnablementMap>, key: string, tx?: ITransaction): void {
 		const current = memento.get();
+		consoleObservableLogger.debug(`_deleteFromMap(memento=${memento},key=${key},tx=${tx}): current → ${current}`);
 		if (!current.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering _deleteFromMap(memento=${memento},key=${key},tx=${tx})`);
+			consoleObservableLogger.debug(`<<< Exiting _deleteFromMap(memento=${memento},key=${key},tx=${tx})`);
 			return;
 		}
 		const next = new Map(current);
+		consoleObservableLogger.debug(`_deleteFromMap(memento=${memento},key=${key},tx=${tx}): next → ${next}`);
 		next.delete(key);
 		memento.set(next, tx);
 	}
@@ -208,6 +238,7 @@ export class CollisionEnablementModel implements IEnablementModel {
 	setEnabled(key: string, state: ContributionEnablementState, tx?: ITransaction): void {
 		const isEnabling = state === ContributionEnablementState.EnabledProfile || state === ContributionEnablementState.EnabledWorkspace;
 		const group = isEnabling ? this._collisionGroups.get().get(key) : undefined;
+		consoleObservableLogger.debug(`setEnabled(key=${key},state=${state},tx=${tx}): group → ${group}`);
 
 		if (!group) {
 			this._base.setEnabled(key, state, tx);
@@ -215,10 +246,12 @@ export class CollisionEnablementModel implements IEnablementModel {
 		}
 
 		const updateGroup = (innerTx: ITransaction) => {
+			consoleObservableLogger.debug(`>>> Entering updateGroup(innerTx=${innerTx})`);
 			this._base.setEnabled(key, state, innerTx);
 			for (const otherId of group) {
 				if (otherId !== key) {
 					this._base.setEnabled(otherId, ContributionEnablementState.DisabledWorkspace, innerTx);
+					consoleObservableLogger.debug(`<<< Exiting updateGroup(innerTx=${innerTx})`);
 				}
 			}
 		};

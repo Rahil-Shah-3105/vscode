@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,14 +15,20 @@ import { Comparator, compareBy, numberComparator } from '../../../../base/common
  */
 export class LineRange {
 	public static ofLength(startLineNumber: number, length: number): LineRange {
+		consoleObservableLogger.debug(`>>> Entering ofLength(startLineNumber=${startLineNumber},length=${length})`);
+		consoleObservableLogger.debug(`<<< Exiting ofLength(startLineNumber=${startLineNumber},length=${length})`);
 		return new LineRange(startLineNumber, startLineNumber + length);
 	}
 
 	public static fromRange(range: IRange): LineRange {
+		consoleObservableLogger.debug(`>>> Entering fromRange(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting fromRange(range=${range})`);
 		return new LineRange(range.startLineNumber, range.endLineNumber);
 	}
 
 	public static fromRangeInclusive(range: IRange): LineRange {
+		consoleObservableLogger.debug(`>>> Entering fromRangeInclusive(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting fromRangeInclusive(range=${range})`);
 		return new LineRange(range.startLineNumber, range.endLineNumber + 1);
 	}
 
@@ -29,6 +36,8 @@ export class LineRange {
 
 	public static subtract(a: LineRange, b: LineRange | undefined): LineRange[] {
 		if (!b) {
+			consoleObservableLogger.debug(`>>> Entering subtract(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting subtract(a=${a},b=${b})`);
 			return [a];
 		}
 		if (a.startLineNumber < b.startLineNumber && b.endLineNumberExclusive < a.endLineNumberExclusive) {
@@ -50,21 +59,28 @@ export class LineRange {
 	 */
 	public static joinMany(lineRanges: readonly (readonly LineRange[])[]): readonly LineRange[] {
 		if (lineRanges.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering joinMany(lineRanges=${lineRanges})`);
 			return [];
 		}
 		let result = new LineRangeSet(lineRanges[0].slice());
 		for (let i = 1; i < lineRanges.length; i++) {
 			result = result.getUnion(new LineRangeSet(lineRanges[i].slice()));
 		}
+		consoleObservableLogger.debug(`joinMany(lineRanges=${lineRanges}): result → ${result}`);
 		return result.ranges;
 	}
 
 	public static join(lineRanges: LineRange[]): LineRange {
 		if (lineRanges.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering join(lineRanges=${lineRanges})`);
+			consoleObservableLogger.debug(`<<< Exiting join(lineRanges=${lineRanges})`);
+			consoleObservableLogger.debug(`<<< Exiting join(other=${other})`);
 			throw new BugIndicatingError('lineRanges cannot be empty');
 		}
 		let startLineNumber = lineRanges[0].startLineNumber;
+		consoleObservableLogger.debug(`join(lineRanges=${lineRanges}): startLineNumber → ${startLineNumber}`);
 		let endLineNumberExclusive = lineRanges[0].endLineNumberExclusive;
+		consoleObservableLogger.debug(`join(lineRanges=${lineRanges}): endLineNumberExclusive → ${endLineNumberExclusive}`);
 		for (let i = 1; i < lineRanges.length; i++) {
 			startLineNumber = Math.min(startLineNumber, lineRanges[i].startLineNumber);
 			endLineNumberExclusive = Math.max(endLineNumberExclusive, lineRanges[i].endLineNumberExclusive);
@@ -76,6 +92,10 @@ export class LineRange {
 	 * @internal
 	 */
 	public static deserialize(lineRange: ISerializedLineRange): LineRange {
+		consoleObservableLogger.debug(`>>> Entering deserialize(lineRange=${lineRange})`);
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
+		consoleObservableLogger.debug(`<<< Exiting deserialize(lineRange=${lineRange})`);
 		return new LineRange(lineRange[0], lineRange[1]);
 	}
 
@@ -98,16 +118,21 @@ export class LineRange {
 		}
 		this.startLineNumber = startLineNumber;
 		this.endLineNumberExclusive = endLineNumberExclusive;
+		consoleObservableLogger.debug(`constructor(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive}): this.startLineNumber → ${this.startLineNumber}`);
 	}
 
 	/**
 	 * Indicates if this line range contains the given line number.
 	 */
 	public contains(lineNumber: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(lineNumber=${lineNumber})`);
 		return this.startLineNumber <= lineNumber && lineNumber < this.endLineNumberExclusive;
 	}
 
 	public containsRange(range: LineRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsRange(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting containsRange(range=${range})`);
 		return this.startLineNumber <= range.startLineNumber && range.endLineNumberExclusive <= this.endLineNumberExclusive;
 	}
 
@@ -122,10 +147,14 @@ export class LineRange {
 	 * Moves this line range by the given offset of line numbers.
 	 */
 	public delta(offset: number): LineRange {
+		consoleObservableLogger.debug(`>>> Entering delta(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting delta(offset=${offset})`);
 		return new LineRange(this.startLineNumber + offset, this.endLineNumberExclusive + offset);
 	}
 
 	public deltaLength(offset: number): LineRange {
+		consoleObservableLogger.debug(`>>> Entering deltaLength(offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting deltaLength(offset=${offset})`);
 		return new LineRange(this.startLineNumber, this.endLineNumberExclusive + offset);
 	}
 
@@ -147,6 +176,8 @@ export class LineRange {
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `[${this.startLineNumber},${this.endLineNumberExclusive})`;
 	}
 
@@ -156,27 +187,39 @@ export class LineRange {
 	 */
 	public intersect(other: LineRange): LineRange | undefined {
 		const startLineNumber = Math.max(this.startLineNumber, other.startLineNumber);
+		consoleObservableLogger.debug(`intersect(other=${other}): startLineNumber → ${startLineNumber}`);
 		const endLineNumberExclusive = Math.min(this.endLineNumberExclusive, other.endLineNumberExclusive);
+		consoleObservableLogger.debug(`intersect(other=${other}): endLineNumberExclusive → ${endLineNumberExclusive}`);
 		if (startLineNumber <= endLineNumberExclusive) {
+			consoleObservableLogger.debug(`>>> Entering intersect(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersect(other=${other})`);
 			return new LineRange(startLineNumber, endLineNumberExclusive);
 		}
 		return undefined;
 	}
 
 	public intersectsStrict(other: LineRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering intersectsStrict(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersectsStrict(other=${other})`);
 		return this.startLineNumber < other.endLineNumberExclusive && other.startLineNumber < this.endLineNumberExclusive;
 	}
 
 	public intersectsOrTouches(other: LineRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering intersectsOrTouches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting intersectsOrTouches(other=${other})`);
 		return this.startLineNumber <= other.endLineNumberExclusive && other.startLineNumber <= this.endLineNumberExclusive;
 	}
 
 	public equals(b: LineRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(b=${b})`);
 		return this.startLineNumber === b.startLineNumber && this.endLineNumberExclusive === b.endLineNumberExclusive;
 	}
 
 	public toInclusiveRange(): Range | null {
 		if (this.isEmpty) {
+			consoleObservableLogger.debug('>>> Entering toInclusiveRange()');
+		consoleObservableLogger.debug('<<< Exiting toInclusiveRange()');
 			return null;
 		}
 		return new Range(this.startLineNumber, 1, this.endLineNumberExclusive - 1, Number.MAX_SAFE_INTEGER);
@@ -186,6 +229,8 @@ export class LineRange {
 	 * @deprecated Using this function is discouraged because it might lead to bugs: The end position is not guaranteed to be a valid position!
 	*/
 	public toExclusiveRange(): Range {
+		consoleObservableLogger.debug('>>> Entering toExclusiveRange()');
+		consoleObservableLogger.debug('<<< Exiting toExclusiveRange()');
 		return new Range(this.startLineNumber, 1, this.endLineNumberExclusive, 1);
 	}
 
@@ -215,11 +260,15 @@ export class LineRange {
 	 * @internal
 	 */
 	public toOffsetRange(): OffsetRange {
+		consoleObservableLogger.debug('>>> Entering toOffsetRange()');
+		consoleObservableLogger.debug('<<< Exiting toOffsetRange()');
 		return new OffsetRange(this.startLineNumber - 1, this.endLineNumberExclusive - 1);
 	}
 
 	public distanceToRange(other: LineRange): number {
 		if (this.endLineNumberExclusive <= other.startLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering distanceToRange(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting distanceToRange(other=${other})`);
 			return other.startLineNumber - this.endLineNumberExclusive;
 		}
 		if (other.endLineNumberExclusive <= this.startLineNumber) {
@@ -230,6 +279,8 @@ export class LineRange {
 
 	public distanceToLine(lineNumber: number): number {
 		if (this.contains(lineNumber)) {
+			consoleObservableLogger.debug(`>>> Entering distanceToLine(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting distanceToLine(lineNumber=${lineNumber})`);
 			return 0;
 		}
 		if (lineNumber < this.startLineNumber) {
@@ -239,6 +290,8 @@ export class LineRange {
 	}
 
 	public addMargin(marginTop: number, marginBottom: number): LineRange {
+		consoleObservableLogger.debug(`>>> Entering addMargin(marginTop=${marginTop},marginBottom=${marginBottom})`);
+		consoleObservableLogger.debug(`<<< Exiting addMargin(marginTop=${marginTop},marginBottom=${marginBottom})`);
 		return new LineRange(
 			this.startLineNumber - marginTop,
 			this.endLineNumberExclusive + marginBottom
@@ -257,6 +310,7 @@ export class LineRangeSet {
 		 */
 		private readonly _normalizedRanges: LineRange[] = []
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_normalizedRanges=${_normalizedRanges})`);
 	}
 
 	get ranges(): readonly LineRange[] {
@@ -265,6 +319,7 @@ export class LineRangeSet {
 
 	addRange(range: LineRange): void {
 		if (range.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering addRange(range=${range})`);
 			return;
 		}
 
@@ -273,8 +328,10 @@ export class LineRangeSet {
 
 		// idx of first element that touches range or that is after range
 		const joinRangeStartIdx = findFirstIdxMonotonousOrArrLen(this._normalizedRanges, r => r.endLineNumberExclusive >= range.startLineNumber);
+		consoleObservableLogger.debug(`addRange(range=${range}): joinRangeStartIdx → ${joinRangeStartIdx}`);
 		// idx of element after { last element that touches range or that is before range }
 		const joinRangeEndIdxExclusive = findLastIdxMonotonous(this._normalizedRanges, r => r.startLineNumber <= range.endLineNumberExclusive) + 1;
+		consoleObservableLogger.debug(`addRange(range=${range}): joinRangeEndIdxExclusive → ${joinRangeEndIdxExclusive}`);
 
 		if (joinRangeStartIdx === joinRangeEndIdxExclusive) {
 			// If there is no element that touches range, then joinRangeStartIdx === joinRangeEndIdxExclusive and that value is the index of the element after range
@@ -287,6 +344,7 @@ export class LineRangeSet {
 			// First and last element are different - we need to replace the entire range
 			const joinRange = this._normalizedRanges[joinRangeStartIdx].join(this._normalizedRanges[joinRangeEndIdxExclusive - 1]).join(range);
 			this._normalizedRanges.splice(joinRangeStartIdx, joinRangeEndIdxExclusive - joinRangeStartIdx, joinRange);
+			consoleObservableLogger.debug(`addRange(range=${range}): joinRange → ${joinRange}`);
 		}
 	}
 
@@ -296,12 +354,17 @@ export class LineRangeSet {
 	}
 
 	intersects(range: LineRange): boolean {
+		consoleObservableLogger.debug(`>>> Entering intersects(range=${range})`);
 		const rangeThatStartsBeforeEnd = findLastMonotonous(this._normalizedRanges, r => r.startLineNumber < range.endLineNumberExclusive);
+		consoleObservableLogger.debug(`intersects(range=${range}): rangeThatStartsBeforeEnd → ${rangeThatStartsBeforeEnd}`);
+		consoleObservableLogger.debug(`<<< Exiting intersects(range=${range})`);
 		return !!rangeThatStartsBeforeEnd && rangeThatStartsBeforeEnd.endLineNumberExclusive > range.startLineNumber;
 	}
 
 	getUnion(other: LineRangeSet): LineRangeSet {
 		if (this._normalizedRanges.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getUnion(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting getUnion(other=${other})`);
 			return other;
 		}
 		if (other._normalizedRanges.length === 0) {
@@ -357,10 +420,14 @@ export class LineRangeSet {
 	subtractFrom(range: LineRange): LineRangeSet {
 		// idx of first element that touches range or that is after range
 		const joinRangeStartIdx = findFirstIdxMonotonousOrArrLen(this._normalizedRanges, r => r.endLineNumberExclusive >= range.startLineNumber);
+		consoleObservableLogger.debug(`subtractFrom(range=${range}): joinRangeStartIdx → ${joinRangeStartIdx}`);
 		// idx of element after { last element that touches range or that is before range }
 		const joinRangeEndIdxExclusive = findLastIdxMonotonous(this._normalizedRanges, r => r.startLineNumber <= range.endLineNumberExclusive) + 1;
+		consoleObservableLogger.debug(`subtractFrom(range=${range}): joinRangeEndIdxExclusive → ${joinRangeEndIdxExclusive}`);
 
 		if (joinRangeStartIdx === joinRangeEndIdxExclusive) {
+			consoleObservableLogger.debug(`>>> Entering subtractFrom(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting subtractFrom(range=${range})`);
 			return new LineRangeSet([range]);
 		}
 
@@ -377,6 +444,7 @@ export class LineRangeSet {
 			result.push(new LineRange(startLineNumber, range.endLineNumberExclusive));
 		}
 
+		consoleObservableLogger.debug(`subtractFrom(range=${range}): startLineNumber → ${startLineNumber}`);
 		return new LineRangeSet(result);
 	}
 
@@ -390,6 +458,7 @@ export class LineRangeSet {
 		let i1 = 0;
 		let i2 = 0;
 		while (i1 < this._normalizedRanges.length && i2 < other._normalizedRanges.length) {
+			consoleObservableLogger.debug(`>>> Entering getIntersection(other=${other})`);
 			const r1 = this._normalizedRanges[i1];
 			const r2 = other._normalizedRanges[i2];
 
@@ -402,6 +471,7 @@ export class LineRangeSet {
 				i1++;
 			} else {
 				i2++;
+			consoleObservableLogger.debug(`<<< Exiting getIntersection(other=${other})`);
 			}
 		}
 
@@ -409,6 +479,8 @@ export class LineRangeSet {
 	}
 
 	getWithDelta(value: number): LineRangeSet {
+		consoleObservableLogger.debug(`>>> Entering getWithDelta(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting getWithDelta(value=${value})`);
 		return new LineRangeSet(this._normalizedRanges.map(r => r.delta(value)));
 	}
 }

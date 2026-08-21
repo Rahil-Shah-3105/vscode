@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ export class WindowProfiler {
 	) { }
 
 	async inspect(duration: number): Promise<IV8Profile> {
+	consoleObservableLogger.debug(`>>> Entering inspect(duration=${duration})`);
 
 		await this._connect();
 
@@ -29,18 +31,23 @@ export class WindowProfiler {
 		this._logService.warn('[perf] profiling DONE', this._sessionId);
 
 		await this._disconnect();
+		consoleObservableLogger.debug(`<<< Exiting inspect(duration=${duration})`);
 		return data.profile;
 	}
 
 	private async _connect() {
+		consoleObservableLogger.debug('>>> Entering _connect()');
 		const inspector = this._window.webContents.debugger;
 		inspector.attach();
 		await inspector.sendCommand('Profiler.enable');
+		consoleObservableLogger.debug('<<< Exiting _connect()');
 	}
 
 	private async _disconnect() {
+		consoleObservableLogger.debug('>>> Entering _disconnect()');
 		const inspector = this._window.webContents.debugger;
 		await inspector.sendCommand('Profiler.disable');
 		inspector.detach();
+		consoleObservableLogger.debug('<<< Exiting _disconnect()');
 	}
 }

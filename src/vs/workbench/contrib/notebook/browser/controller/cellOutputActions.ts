@@ -11,6 +11,7 @@ import { IOpenerService } from '../../../../../platform/opener/common/opener.js'
 import { INotebookOutputActionContext, NOTEBOOK_ACTIONS_CATEGORY } from './coreActions.js';
 import { NOTEBOOK_CELL_HAS_HIDDEN_OUTPUTS, NOTEBOOK_CELL_HAS_OUTPUTS, NOTEBOOK_CELL_OUTPUT_MIMETYPE } from '../../common/notebookContextKeys.js';
 import * as icons from '../notebookIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../../../../platform/log/common/log.js';
 import { copyCellOutput } from '../viewModel/cellOutputTextHelper.js';
 import { IEditorService } from '../../../../services/editor/common/editorService.js';
@@ -37,16 +38,19 @@ registerAction2(class ShowAllOutputsAction extends Action2 {
 			f1: false,
 			category: NOTEBOOK_ACTIONS_CATEGORY
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor, context: INotebookOutputActionContext): void {
 		const cell = context.cell;
 		if (cell && cell.cellKind === CellKind.Code) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 
 			for (let i = 1; i < cell.outputsViewModels.length; i++) {
 				if (!cell.outputsViewModels[i].visible.get()) {
 					cell.outputsViewModels[i].setVisible(true, true);
 					(cell as CodeCellViewModel).updateOutputHeight(i, 1, 'command');
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 				}
 			}
 		}
@@ -70,10 +74,13 @@ registerAction2(class CopyCellOutputAction extends Action2 {
 	async run(accessor: ServicesAccessor, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): clipboardService → ${clipboardService}`);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): logService → ${logService}`);
 
 		const notebookEditor = getNotebookEditorFromContext(editorService, outputContext);
 		if (!notebookEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},outputContext=${outputContext})`);
 			return;
 		}
 
@@ -90,6 +97,7 @@ registerAction2(class CopyCellOutputAction extends Action2 {
 			notebookEditor.copyOutputImage(outputViewModel);
 		} else {
 			copyCellOutput(mimeType, outputViewModel, clipboardService, logService);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},outputContext=${outputContext})`);
 		}
 	}
 
@@ -97,13 +105,18 @@ registerAction2(class CopyCellOutputAction extends Action2 {
 
 export function getOutputViewModelFromId(outputId: string, notebookEditor: INotebookEditor): ICellOutputViewModel | undefined {
 	const notebookViewModel = notebookEditor.getViewModel();
+	consoleObservableLogger.debug(`getOutputViewModelFromId(outputId=${outputId},notebookEditor=${notebookEditor}): notebookViewModel → ${notebookViewModel}`);
 	if (notebookViewModel) {
+		consoleObservableLogger.debug(`>>> Entering getOutputViewModelFromId(outputId=${outputId},notebookEditor=${notebookEditor})`);
 		const codeCells = notebookViewModel.viewCells.filter(cell => cell.cellKind === CellKind.Code) as CodeCellViewModel[];
 		for (const cell of codeCells) {
+			consoleObservableLogger.debug(`getOutputViewModelFromId(outputId=${outputId},notebookEditor=${notebookEditor}): codeCells → ${codeCells}`);
 			const output = cell.outputsViewModels.find(output => output.model.outputId === outputId || output.model.alternativeOutputId === outputId);
+			consoleObservableLogger.debug(`getOutputViewModelFromId(outputId=${outputId},notebookEditor=${notebookEditor}): output → ${output}`);
 			if (output) {
 				return output;
 			}
+		consoleObservableLogger.debug(`<<< Exiting getOutputViewModelFromId(outputId=${outputId},notebookEditor=${notebookEditor})`);
 		}
 	}
 
@@ -112,6 +125,8 @@ export function getOutputViewModelFromId(outputId: string, notebookEditor: INote
 
 function getNotebookEditorFromContext(editorService: IEditorService, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): INotebookEditor | undefined {
 	if (outputContext && 'notebookEditor' in outputContext) {
+		consoleObservableLogger.debug(`>>> Entering getNotebookEditorFromContext(editorService=${editorService},outputContext=${outputContext})`);
+	consoleObservableLogger.debug(`<<< Exiting getNotebookEditorFromContext(editorService=${editorService},outputContext=${outputContext})`);
 		return outputContext.notebookEditor;
 	}
 	return getNotebookEditorFromEditorPane(editorService.activeEditorPane);
@@ -121,6 +136,8 @@ function getOutputViewModelFromContext(outputContext: INotebookOutputActionConte
 	let outputViewModel: ICellOutputViewModel | undefined;
 
 	if (outputContext && 'outputId' in outputContext && typeof outputContext.outputId === 'string') {
+		consoleObservableLogger.debug(`>>> Entering getOutputViewModelFromContext(outputContext=${outputContext},notebookEditor=${notebookEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting getOutputViewModelFromContext(outputContext=${outputContext},notebookEditor=${notebookEditor})`);
 		outputViewModel = getOutputViewModelFromId(outputContext.outputId, notebookEditor);
 	} else if (outputContext && 'outputViewModel' in outputContext) {
 		outputViewModel = outputContext.outputViewModel;
@@ -129,6 +146,7 @@ function getOutputViewModelFromContext(outputContext: INotebookOutputActionConte
 	if (!outputViewModel) {
 		// not able to find the output from the provided context, use the active cell
 		const activeCell = notebookEditor.getActiveCell();
+		consoleObservableLogger.debug(`getOutputViewModelFromContext(outputContext=${outputContext},notebookEditor=${notebookEditor}): activeCell → ${activeCell}`);
 		if (!activeCell) {
 			return undefined;
 		}
@@ -161,6 +179,7 @@ registerAction2(class OpenCellOutputInEditorAction extends Action2 {
 	async run(accessor: ServicesAccessor, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const notebookModelService = accessor.get(INotebookEditorModelResolverService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): notebookModelService → ${notebookModelService}`);
 		const openerService = accessor.get(IOpenerService);
 
 		const notebookEditor = getNotebookEditorFromContext(editorService, outputContext);
@@ -176,6 +195,7 @@ registerAction2(class OpenCellOutputInEditorAction extends Action2 {
 			await openerService.open(CellUri.generateCellOutputUriWithId(notebookEditor.textModel.uri, outputViewModel.model.outputId));
 			ref.dispose();
 		}
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor},outputContext=${outputContext}): ${(error as Error).message}`, error);
 	}
 });
 
@@ -199,7 +219,9 @@ registerAction2(class SaveCellOutputImageAction extends Action2 {
 	async run(accessor: ServicesAccessor, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const fileDialogService = accessor.get(IFileDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): fileDialogService → ${fileDialogService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): fileService → ${fileService}`);
 		const logService = accessor.get(ILogService);
 
 		const notebookEditor = getNotebookEditorFromContext(editorService, outputContext);
@@ -220,6 +242,7 @@ registerAction2(class SaveCellOutputImageAction extends Action2 {
 		}
 
 		const outputItem = outputViewModel.model.outputs.find(output => output.mime === mimeType);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): outputItem → ${outputItem}`);
 		if (!outputItem) {
 			logService.error('Could not find output item with mime type', mimeType);
 			return;
@@ -238,6 +261,7 @@ registerAction2(class SaveCellOutputImageAction extends Action2 {
 		};
 
 		const extension = mimeToExt[mimeType] || 'png';
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): extension → ${extension}`);
 		const defaultFileName = `image.${extension}`;
 
 		const defaultUri = notebookEditor.textModel?.uri
@@ -252,6 +276,7 @@ registerAction2(class SaveCellOutputImageAction extends Action2 {
 			}]
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): uri → ${uri}`);
 		if (!uri) {
 			return; // User cancelled
 		}
@@ -261,8 +286,12 @@ registerAction2(class SaveCellOutputImageAction extends Action2 {
 			await fileService.writeFile(uri, imageData);
 			logService.info('Saved image output to', uri.toString());
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor},outputContext=${outputContext}): ${(error as Error).message}`, error);
 			logService.error('Failed to save image output', error);
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): notebookEditor → ${notebookEditor}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): outputViewModel → ${outputViewModel}`);
 	}
 });
 
@@ -285,6 +314,7 @@ registerAction2(class OpenCellOutputInNotebookOutputEditorAction extends Action2
 	async run(accessor: ServicesAccessor, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): Promise<void> {
 		const editorService = accessor.get(IEditorService);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): openerService → ${openerService}`);
 
 		const notebookEditor = getNotebookEditorFromContext(editorService, outputContext);
 		if (!notebookEditor) {
@@ -304,16 +334,19 @@ registerAction2(class OpenCellOutputInNotebookOutputEditorAction extends Action2
 
 		// get cell index
 		const cellViewModel = notebookEditor.getCellByHandle(genericCellViewModel.handle);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): cellViewModel → ${cellViewModel}`);
 		if (!cellViewModel) {
 			return;
 		}
 		const cellIndex = notebookEditor.getCellIndex(cellViewModel);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): cellIndex → ${cellIndex}`);
 		if (cellIndex === undefined) {
 			return;
 		}
 
 		// get output index
 		const outputIndex = genericCellViewModel.outputsViewModels.indexOf(outputViewModel);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): outputIndex → ${outputIndex}`);
 		if (outputIndex === -1) {
 			return;
 		}

@@ -40,6 +40,7 @@ class UnknownHttpError extends Error {
 		message: string
 	) {
 		super(message);
+		LOG.debug(`>>> Entering constructor(status=${status},message=${message})`);
 	}
 }
 
@@ -156,6 +157,7 @@ export class DocsSearchClient implements IDocsSearchClient {
 			});
 		}
 
+		LOG.debug(`<<< Exiting postRequestWithRetry(query=${query},scopingQuery=<redacted>,options=${options},token=<redacted>)`);
 		throw error;
 	}
 
@@ -173,6 +175,8 @@ export class DocsSearchClient implements IDocsSearchClient {
 			urlOrRequestMetadata: requestMetadata,
 			tokenizer: TokenizerType.O200K,
 			acquireTokenizer() {
+				LOG.debug('>>> Entering acquireTokenizer()');
+				LOG.debug('<<< Exiting acquireTokenizer()');
 				throw new Error('Method not implemented.');
 			},
 			family: 'Code Or Doc Search',
@@ -180,12 +184,14 @@ export class DocsSearchClient implements IDocsSearchClient {
 			version: '2023-12-12-preview',
 			modelMaxPromptTokens: 0,
 			getExtraHeaders() {
+				LOG.debug('>>> Entering getExtraHeaders()');
 				const headers: Record<string, string> = {
 					// needed for errors to be in the right format
 					// TODO: should this be the default of postRequest?
 					Accept: 'application/json',
 					'X-GitHub-Api-Version': '2023-12-12-preview',
 				};
+				LOG.debug('<<< Exiting getExtraHeaders()');
 				return headers;
 			},
 		};

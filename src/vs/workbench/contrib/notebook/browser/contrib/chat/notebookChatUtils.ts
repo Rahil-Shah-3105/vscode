@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,13 +32,17 @@ export function createNotebookOutputVariableEntry(outputViewModel: ICellOutputVi
 	const cellFromViewModelHandle = outputViewModel.cellViewModel.handle;
 	const notebookModel = notebookEditor.textModel;
 	const cell = notebookEditor.getCellByHandle(cellFromViewModelHandle);
+	consoleObservableLogger.debug(`createNotebookOutputVariableEntry(outputViewModel=${outputViewModel},mimeType=${mimeType},notebookEditor=${notebookEditor}): cell → ${cell}`);
 	if (!cell || cell.outputsViewModels.length === 0 || !notebookModel) {
+		consoleObservableLogger.debug(`>>> Entering createNotebookOutputVariableEntry(outputViewModel=${outputViewModel},mimeType=${mimeType},notebookEditor=${notebookEditor})`);
+		consoleObservableLogger.debug(`<<< Exiting createNotebookOutputVariableEntry(outputViewModel=${outputViewModel},mimeType=${mimeType},notebookEditor=${notebookEditor})`);
 		return;
 	}
 	// uri of the cell
 	const notebookUri = notebookModel.uri;
 	const cellUri = cell.uri;
 	const cellIndex = notebookModel.cells.indexOf(cell.model);
+	consoleObservableLogger.debug(`createNotebookOutputVariableEntry(outputViewModel=${outputViewModel},mimeType=${mimeType},notebookEditor=${notebookEditor}): cellIndex → ${cellIndex}`);
 
 	// get the output index
 	const outputId = outputViewModel?.model.outputId;
@@ -51,7 +56,9 @@ export function createNotebookOutputVariableEntry(outputViewModel: ICellOutputVi
 
 	// construct the URI using the cell uri and output index
 	const outputCellUri = CellUri.generateCellOutputUriWithIndex(notebookUri, cellUri, outputIndex);
+	consoleObservableLogger.debug(`createNotebookOutputVariableEntry(outputViewModel=${outputViewModel},mimeType=${mimeType},notebookEditor=${notebookEditor}): outputCellUri → ${outputCellUri}`);
 	const fileName = normalizeDriveLetter(basenameOrAuthority(notebookUri));
+	consoleObservableLogger.debug(`createNotebookOutputVariableEntry(outputViewModel=${outputViewModel},mimeType=${mimeType},notebookEditor=${notebookEditor}): fileName → ${fileName}`);
 
 	const l: INotebookOutputVariableEntry = {
 		value: outputCellUri,

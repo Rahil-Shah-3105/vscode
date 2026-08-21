@@ -20,6 +20,7 @@ import {
 
 import { IWorkspaceFolder, IWorkspace } from '../../../../platform/workspace/common/workspace.js';
 import * as Tasks from './tasks.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITaskDefinitionRegistry, TaskDefinitionRegistry } from './taskDefinitionRegistry.js';
 import { ConfiguredInput } from '../../../services/configurationResolver/common/configurationResolver.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -158,6 +159,7 @@ export interface ITaskIdentifier {
 export namespace ITaskIdentifier {
 	export function is(value: unknown): value is ITaskIdentifier {
 		const candidate: ITaskIdentifier = value as ITaskIdentifier;
+		consoleObservableLogger.debug(`<<< Exiting is(value=${value})`);
 		return candidate !== undefined && Types.isString((value as ITaskIdentifier).type);
 	}
 }
@@ -235,6 +237,8 @@ export type CommandString = Types.SingleOrMany<string> | { value: Types.SingleOr
 export namespace CommandString {
 	export function value(value: CommandString): string {
 		if (Types.isString(value)) {
+			consoleObservableLogger.debug(`>>> Entering value(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting value(value=${value})`);
 			return value;
 		} else if (Types.isStringArray(value)) {
 			return value.join(' ');
@@ -720,6 +724,7 @@ export namespace RunOnOptions {
 				return Tasks.RunOnOptions.worktreeCreated;
 			case 'default':
 			default:
+				consoleObservableLogger.debug(`<<< Exiting fromString(value=${value})`);
 				return Tasks.RunOnOptions.default;
 		}
 	}
@@ -728,6 +733,8 @@ export namespace RunOnOptions {
 export namespace RunOptions {
 	const properties: IMetaData<Tasks.IRunOptions, void>[] = [{ property: 'reevaluateOnRerun' }, { property: 'runOn' }, { property: 'instanceLimit' }, { property: 'instancePolicy' }];
 	export function fromConfiguration(value: IRunOptionsConfig | undefined): Tasks.IRunOptions {
+		consoleObservableLogger.debug(`>>> Entering fromConfiguration(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting fromConfiguration(value=${value})`);
 		return {
 			reevaluateOnRerun: value ? value.reevaluateOnRerun : true,
 			runOn: value ? RunOnOptions.fromString(value.runOn) : Tasks.RunOnOptions.default,
@@ -737,10 +744,15 @@ export namespace RunOptions {
 	}
 
 	export function assignProperties(target: Tasks.IRunOptions, source: Tasks.IRunOptions | undefined): Tasks.IRunOptions {
+		consoleObservableLogger.debug(`<<< Exiting assignProperties(this=${this},target=${target},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting assignProperties(target=${target},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting assignProperties(target=${target},source=${source},overwriteArgs=${overwriteArgs})`);
 		return _assignProperties(target, source, properties)!;
 	}
 
 	export function fillProperties(target: Tasks.IRunOptions, source: Tasks.IRunOptions | undefined): Tasks.IRunOptions {
+		consoleObservableLogger.debug(`<<< Exiting fillProperties(this=${this},target=${target},source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting fillProperties(target=${target},source=${source})`);
 		return _fillProperties(target, source, properties)!;
 	}
 }
@@ -808,6 +820,9 @@ namespace ShellConfiguration {
 	}
 
 	export function isEmpty(this: void, value: Tasks.IShellConfiguration): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEmpty(this=${this},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isEmpty(this=${this},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isEmpty(value=${value})`);
 		return _isEmpty(value, properties, true);
 	}
 
@@ -820,11 +835,15 @@ namespace ShellConfiguration {
 	}
 
 	export function fillDefaults(this: void, value: Tasks.IShellConfiguration, context: IParseContext): Tasks.IShellConfiguration {
+		consoleObservableLogger.debug(`>>> Entering fillDefaults(this=${this},value=${value},context=${context})`);
 		return value;
 	}
 
 	export function freeze(this: void, value: Tasks.IShellConfiguration): Readonly<Tasks.IShellConfiguration> | undefined {
 		if (!value) {
+			consoleObservableLogger.debug(`>>> Entering freeze(this=${this},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting freeze(this=${this},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting freeze(value=${value})`);
 			return undefined;
 		}
 		return Object.freeze(value);
@@ -1045,14 +1064,17 @@ namespace CommandConfiguration {
 		const name: Tasks.CommandString | undefined = ShellString.from(config.command);
 		let runtime: Tasks.RuntimeType;
 		if (Types.isString(config.type)) {
+			consoleObservableLogger.debug(`>>> Entering fromBase(this=${this},config=${config},context=${context})`);
 			if (config.type === 'shell' || config.type === 'process') {
 				runtime = Tasks.RuntimeType.fromString(config.type);
+			consoleObservableLogger.debug(`<<< Exiting fromBase(this=${this},config=${config},context=${context})`);
 			}
 		}
 		if (Types.isBoolean(config.isShellCommand) || ShellConfiguration.is(config.isShellCommand)) {
 			runtime = Tasks.RuntimeType.Shell;
 		} else if (config.isShellCommand !== undefined) {
 			runtime = !!config.isShellCommand ? Tasks.RuntimeType.Shell : Tasks.RuntimeType.Process;
+			consoleObservableLogger.debug(`fromBase(this=${this},config=${config},context=${context}): runtime → ${runtime}`);
 		}
 
 		const result: Tasks.ICommandConfiguration = {
@@ -1065,6 +1087,7 @@ namespace CommandConfiguration {
 			result.args = [];
 			for (const arg of config.args) {
 				const converted = ShellString.from(arg);
+				consoleObservableLogger.debug(`fromBase(this=${this},config=${config},context=${context}): converted → ${converted}`);
 				if (converted !== undefined) {
 					result.args.push(converted);
 				} else {
@@ -1098,6 +1121,8 @@ namespace CommandConfiguration {
 	}
 
 	export function hasCommand(value: Tasks.ICommandConfiguration): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasCommand(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting hasCommand(value=${value})`);
 		return value && !!value.name;
 	}
 
@@ -1134,6 +1159,9 @@ namespace CommandConfiguration {
 
 	export function fillGlobals(target: Tasks.ICommandConfiguration, source: Tasks.ICommandConfiguration | undefined, taskName: string | undefined): Tasks.ICommandConfiguration {
 		if ((source === undefined) || isEmpty(source)) {
+			consoleObservableLogger.debug(`>>> Entering fillGlobals(target=${target},source=${source},taskName=${taskName})`);
+			consoleObservableLogger.debug(`<<< Exiting fillGlobals(target=${target},source=${source},taskName=${taskName})`);
+			consoleObservableLogger.debug(`<<< Exiting fillGlobals(task=${task},globals=${globals})`);
 			return target;
 		}
 		target = target || {
@@ -1157,6 +1185,7 @@ namespace CommandConfiguration {
 				args = args.concat(target.args);
 			}
 			target.args = args;
+			consoleObservableLogger.debug(`fillGlobals(target=${target},source=${source},taskName=${taskName}): target.args → ${target.args}`);
 		}
 		fillProperty(target, source, 'runtime');
 
@@ -1183,6 +1212,8 @@ namespace CommandConfiguration {
 		if (value.suppressTaskName === undefined) {
 			value.suppressTaskName = (context.schemaVersion === Tasks.JsonSchemaVersion.V2_0_0);
 		}
+		consoleObservableLogger.debug(`>>> Entering fillDefaults(task=${task},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting fillDefaults(this=${this},value=${value},context=${context})`);
 	}
 
 	export function freeze(value: Tasks.ICommandConfiguration): Readonly<Tasks.ICommandConfiguration> | undefined {
@@ -1196,10 +1227,13 @@ export namespace ProblemMatcherConverter {
 		const result: IStringDictionary<INamedProblemMatcher> = Object.create(null);
 
 		if (!Array.isArray(declares)) {
+			consoleObservableLogger.debug(`>>> Entering namedFrom(this=${this},declares=${declares},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting namedFrom(this=${this},declares=${declares},context=${context})`);
 			return result;
 		}
 		(<ProblemMatcherConfig.INamedProblemMatcher[]>declares).forEach((value) => {
 			const namedProblemMatcher = (new ProblemMatcherParser(context.problemReporter)).parse(value);
+			consoleObservableLogger.debug(`namedFrom(this=${this},declares=${declares},context=${context}): namedProblemMatcher → ${namedProblemMatcher}`);
 			if (isNamedProblemMatcher(namedProblemMatcher)) {
 				result[namedProblemMatcher.name] = namedProblemMatcher;
 			} else {
@@ -1213,6 +1247,7 @@ export namespace ProblemMatcherConverter {
 		let result: TaskConfigurationValueWithErrors<ProblemMatcher[]> = {};
 		const osExternal = external as unknown as { windows?: { problemMatcher?: ProblemMatcherConfig.ProblemMatcherType }; osx?: { problemMatcher?: ProblemMatcherConfig.ProblemMatcherType }; linux?: { problemMatcher?: ProblemMatcherConfig.ProblemMatcherType } };
 		if (osExternal.windows?.problemMatcher && context.platform === Platform.Windows) {
+			consoleObservableLogger.debug(`>>> Entering fromWithOsConfig(this=${this},external=${external},context=${context})`);
 			result = from(osExternal.windows.problemMatcher, context);
 		} else if (osExternal.osx?.problemMatcher && context.platform === Platform.Mac) {
 			result = from(osExternal.osx.problemMatcher, context);
@@ -1231,11 +1266,13 @@ export namespace ProblemMatcherConverter {
 		}
 		const errors: string[] = [];
 		function addResult(matcher: TaskConfigurationValueWithErrors<ProblemMatcher>) {
+			consoleObservableLogger.debug(`>>> Entering addResult(matcher=${matcher})`);
 			if (matcher.value) {
 				result.push(matcher.value);
 			}
 			if (matcher.errors) {
 				errors.push(...matcher.errors);
+				consoleObservableLogger.debug(`<<< Exiting addResult(matcher=${matcher})`);
 			}
 		}
 		const kind = getProblemMatcherKind(config);
@@ -1258,6 +1295,8 @@ export namespace ProblemMatcherConverter {
 
 	function getProblemMatcherKind(this: void, value: ProblemMatcherConfig.ProblemMatcherType): ProblemMatcherKind {
 		if (Types.isString(value)) {
+			consoleObservableLogger.debug(`>>> Entering getProblemMatcherKind(this=${this},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting getProblemMatcherKind(this=${this},value=${value})`);
 			return ProblemMatcherKind.String;
 		} else if (Array.isArray(value)) {
 			return ProblemMatcherKind.Array;
@@ -1270,10 +1309,13 @@ export namespace ProblemMatcherConverter {
 
 	function resolveProblemMatcher(this: void, value: string | ProblemMatcherConfig.ProblemMatcher, context: IParseContext): TaskConfigurationValueWithErrors<ProblemMatcher> {
 		if (Types.isString(value)) {
+			consoleObservableLogger.debug(`>>> Entering resolveProblemMatcher(this=${this},value=${value},context=${context})`);
 			let variableName = <string>value;
 			if (variableName.length > 1 && variableName[0] === '$') {
+				consoleObservableLogger.debug(`resolveProblemMatcher(this=${this},value=${value},context=${context}): variableName → ${variableName}`);
 				variableName = variableName.substring(1);
 				const global = ProblemMatcherRegistry.get(variableName);
+				consoleObservableLogger.debug(`resolveProblemMatcher(this=${this},value=${value},context=${context}): global → ${global}`);
 				if (global) {
 					return { value: Objects.deepClone(global) };
 				}
@@ -1285,6 +1327,7 @@ export namespace ProblemMatcherConverter {
 					return { value: localProblemMatcher };
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting resolveProblemMatcher(this=${this},value=${value},context=${context})`);
 			return { errors: [nls.localize('ConfigurationParser.invalidVariableReference', 'Error: Invalid problemMatcher reference: {0}\n', value)] };
 		} else {
 			const json = <ProblemMatcherConfig.ProblemMatcher>value;
@@ -1310,6 +1353,8 @@ export namespace GroupKind {
 
 	export function to(group: Tasks.TaskGroup | string): IGroupKind | string {
 		if (Types.isString(group)) {
+			consoleObservableLogger.debug(`>>> Entering to(group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting to(group=${group})`);
 			return group;
 		} else if (!group.isDefault) {
 			return group._id;
@@ -1327,6 +1372,7 @@ namespace TaskDependency {
 			case TaskConfigSource.User: return Tasks.USER_TASKS_GROUP_KEY;
 			case TaskConfigSource.TasksJson: return context.workspaceFolder.uri;
 			default: return context.workspace && context.workspace.configuration ? context.workspace.configuration : context.workspaceFolder.uri;
+			consoleObservableLogger.debug(`<<< Exiting uriFromSource(context=${context},source=${source})`);
 		}
 	}
 
@@ -1436,6 +1482,9 @@ namespace ConfigurationProperties {
 		if (external.detail) {
 			result.detail = external.detail;
 		}
+		consoleObservableLogger.debug(`>>> Entering from(this=${this},external=${external},context=${context},index=${index},source=${source},registry=${registry})`);
+		consoleObservableLogger.debug(`>>> Entering from(this=${this},external=${external},context=${context},index=${index},source=${source})`);
+		consoleObservableLogger.debug(`from(this=${this},external=${external},context=${context},index=${index},source=${source},registry=${registry}): identifier → ${identifier}`);
 		return isEmpty(result) ? {} : { value: result, errors: configProblemMatcher.errors };
 	}
 
@@ -1719,6 +1768,8 @@ namespace CustomTask {
 		result.runOptions = RunOptions.fillProperties(result.runOptions, contributedTask.runOptions);
 
 		if (contributedTask.hasDefinedMatchers === true) {
+			consoleObservableLogger.debug(`>>> Entering createCustomTask(contributedTask=${contributedTask},configuredProps=${configuredProps})`);
+			consoleObservableLogger.debug(`<<< Exiting createCustomTask(contributedTask=${contributedTask},configuredProps=${configuredProps})`);
 			result.hasDefinedMatchers = true;
 		}
 
@@ -1734,8 +1785,10 @@ export interface ITaskParseResult {
 export namespace TaskParser {
 
 	function isCustomTask(value: ICustomTask | IConfiguringTask): value is ICustomTask {
+		consoleObservableLogger.debug(`>>> Entering isCustomTask(value=${value})`);
 		const type = value.type;
 		const customize = (value as unknown as Record<string, unknown>).customize;
+		consoleObservableLogger.debug(`isCustomTask(value=${value}): customize → ${customize}`);
 		return customize === undefined && (type === undefined || type === null || type === Tasks.CUSTOMIZED_TASK_TYPE || type === 'shell' || type === 'process');
 	}
 
@@ -1839,6 +1892,8 @@ export namespace TaskParser {
 
 	export function assignTasks(target: Tasks.CustomTask[], source: Tasks.CustomTask[]): Tasks.CustomTask[] {
 		if (source === undefined || source.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering assignTasks(target=${target},source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting assignTasks(target=${target},source=${source})`);
 			return target;
 		}
 		if (target === undefined || target.length === 0) {
@@ -2011,6 +2066,7 @@ export class UUIDMap {
 	private current: IStringDictionary<Types.SingleOrMany<string>>;
 
 	constructor(other?: UUIDMap) {
+		consoleObservableLogger.debug(`>>> Entering constructor(other=${other})`);
 		this.current = Object.create(null);
 		if (other) {
 			for (const key of Object.keys(other.current)) {
@@ -2019,6 +2075,7 @@ export class UUIDMap {
 					this.current[key] = value.slice();
 				} else {
 					this.current[key] = value;
+					consoleObservableLogger.debug(`<<< Exiting constructor(other=${other})`);
 				}
 			}
 		}
@@ -2081,8 +2138,11 @@ class ConfigurationParser {
 	private platform: Platform;
 
 	constructor(workspaceFolder: IWorkspaceFolder, workspace: IWorkspace | undefined, platform: Platform, problemReporter: IProblemReporter, uuidMap: UUIDMap) {
+		consoleObservableLogger.debug(`>>> Entering constructor(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},problemReporter=${problemReporter},uuidMap=${uuidMap})`);
 		this.workspaceFolder = workspaceFolder;
 		this.workspace = workspace;
+		consoleObservableLogger.debug(`constructor(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},problemReporter=${problemReporter},uuidMap=${uuidMap}): this.workspaceFolder → ${this.workspaceFolder}`);
+		consoleObservableLogger.debug(`constructor(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},problemReporter=${problemReporter},uuidMap=${uuidMap}): this.uuidMap → ${this.uuidMap}`);
 		this.platform = platform;
 		this.problemReporter = problemReporter;
 		this.uuidMap = uuidMap;
@@ -2196,11 +2256,15 @@ const recentUuidMaps: Map<TaskConfigSource, Map<string, UUIDMap>> = new Map();
 export function parse(workspaceFolder: IWorkspaceFolder, workspace: IWorkspace | undefined, platform: Platform, configuration: IExternalTaskRunnerConfiguration, logger: IProblemReporter, source: TaskConfigSource, contextKeyService: IContextKeyService, isRecents: boolean = false): IParseResult {
 	const recentOrOtherMaps = isRecents ? recentUuidMaps : uuidMaps;
 	let selectedUuidMaps = recentOrOtherMaps.get(source);
+	consoleObservableLogger.debug(`parse(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},configuration=${configuration},logger=${logger},source=${source},contextKeyService=${contextKeyService},isRecents=${isRecents}): selectedUuidMaps → ${selectedUuidMaps}`);
 	if (!selectedUuidMaps) {
+		consoleObservableLogger.debug(`>>> Entering parse(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},configuration=${configuration},logger=${logger},source=${source},contextKeyService=${contextKeyService},isRecents=${isRecents})`);
 		recentOrOtherMaps.set(source, new Map());
+		consoleObservableLogger.debug(`<<< Exiting parse(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},configuration=${configuration},logger=${logger},source=${source},contextKeyService=${contextKeyService},isRecents=${isRecents})`);
 		selectedUuidMaps = recentOrOtherMaps.get(source)!;
 	}
 	let uuidMap = selectedUuidMaps.get(workspaceFolder.uri.toString());
+	consoleObservableLogger.debug(`parse(workspaceFolder=${workspaceFolder},workspace=${workspace},platform=${platform},configuration=${configuration},logger=${logger},source=${source},contextKeyService=${contextKeyService},isRecents=${isRecents}): uuidMap → ${uuidMap}`);
 	if (!uuidMap) {
 		uuidMap = new UUIDMap();
 		selectedUuidMaps.set(workspaceFolder.uri.toString(), uuidMap);

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionsRegistry } from '../../extensions/common/extensionsRegistry.js';
 import { IColorRegistry, Extensions as ColorRegistryExtensions } from '../../../../platform/theme/common/colorRegistry.js';
 import { Color } from '../../../../base/common/color.js';
@@ -89,6 +90,7 @@ const configurationExtPoint = ExtensionsRegistry.registerExtensionPoint<IColorEx
 export class ColorExtensionPoint {
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		configurationExtPoint.setHandler((extensions, delta) => {
 			for (const extension of delta.added) {
 				const extensionValue = <IColorExtensionPoint[]>extension.value;
@@ -99,6 +101,7 @@ export class ColorExtensionPoint {
 					return;
 				}
 				const parseColorValue = (s: string, name: string) => {
+					consoleObservableLogger.debug(`>>> Entering parseColorValue(s=${s},name=${name})`);
 					if (s.length > 0) {
 						if (s[0] === '#') {
 							return Color.Format.CSS.parseHex(s);
@@ -107,6 +110,7 @@ export class ColorExtensionPoint {
 						}
 					}
 					collector.error(nls.localize('invalid.default.colorType', "{0} must be either a color value in hex (#RRGGBB[AA] or #RGB[A]) or the identifier of a themable color which provides the default.", name));
+					consoleObservableLogger.debug(`<<< Exiting parseColorValue(s=${s},name=${name})`);
 					return Color.red;
 				};
 
@@ -149,6 +153,7 @@ export class ColorExtensionPoint {
 				const extensionValue = <IColorExtensionPoint[]>extension.value;
 				for (const colorContribution of extensionValue) {
 					colorRegistry.deregisterColor(colorContribution.id);
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 			}
 		});

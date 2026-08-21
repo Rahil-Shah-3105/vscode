@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,10 +39,16 @@ export class ManagePluginsAction extends Action2 {
 			}],
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IExtensionsWorkbenchService).openSearch('@agentPlugins ');
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},options=${options})`);
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor},options=${options}): ${(e as Error).message}`, e);
 	}
 }
 
@@ -77,16 +84,21 @@ class InstallFromSourceAction extends Action2 {
 	async run(accessor: ServicesAccessor, options?: IInstallFromSourceActionOptions): Promise<boolean> {
 		const quickInputService = accessor.get(IQuickInputService);
 		const pluginInstallService = accessor.get(IPluginInstallService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): pluginInstallService → ${pluginInstallService}`);
 		const extensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): store → ${store}`);
 		const inputBox = store.add(quickInputService.createInputBox());
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): inputBox → ${inputBox}`);
 		inputBox.placeholder = localize('pluginSourcePlaceholder', "owner/repo, git URL, or local folder path");
 		inputBox.prompt = localize('pluginSourcePrompt', "Enter a GitHub repository, git URL, or local folder path to install a plugin from");
 		inputBox.ignoreFocusOut = true;
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): inputBox.ignoreFocusOut → ${inputBox.ignoreFocusOut}`);
 		inputBox.show();
 
 		store.add(inputBox.onDidChangeValue(() => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 			inputBox.validationMessage = undefined;
 		}));
 
@@ -96,8 +108,11 @@ class InstallFromSourceAction extends Action2 {
 			store.add(toDisposable(() => resolve(installed)));
 
 			store.add(inputBox.onDidHide(() => {
+				consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): installing → ${installing}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): installed → ${installed}`);
 				if (!installing) {
 					store.dispose();
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},options=${options})`);
 				}
 			}));
 
@@ -140,6 +155,7 @@ class InstallFromSourceAction extends Action2 {
 						store.dispose();
 					}
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in run(accessor=${accessor},options=${options}): ${(e as Error).message}`, e);
 					// An unexpected failure (e.g. cancelled trust prompt) would otherwise
 					// leave the hidden input box and awaited promise stuck. Re-show it with
 					// the error so the user can retry or cancel.
@@ -189,16 +205,27 @@ class ManagePluginMarketplacesAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const configurationService = accessor.get(IConfigurationService);
 		const pluginRepositoryService = accessor.get(IAgentPluginRepositoryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const extensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},options=${options}): extensionsWorkbenchService → ${extensionsWorkbenchService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pluginRepositoryService → ${pluginRepositoryService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionsWorkbenchService → ${extensionsWorkbenchService}`);
 		const commandService = accessor.get(ICommandService);
 		const fileService = accessor.get(IFileService);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
 
 		const { userValues, extraValues, effectiveValues } = readConfiguredMarketplaces(configurationService);
 		const refs = parseMarketplaceReferences(effectiveValues);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): refs → ${refs}`);
 		const policyCanonicalIds = new Set(parseMarketplaceReferences(extraValues).map(r => r.canonicalId));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): policyCanonicalIds → ${policyCanonicalIds}`);
 
 		if (refs.length === 0) {
 			quickInputService.pick([], { placeHolder: localize('noMarketplaces', "No plugin marketplaces configured") });
@@ -221,6 +248,7 @@ class ManagePluginMarketplacesAction extends Action2 {
 			placeHolder: localize('selectMarketplace', "Select a plugin marketplace"),
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selected → ${selected}`);
 		if (!selected) {
 			return;
 		}
@@ -234,7 +262,9 @@ class ManagePluginMarketplacesAction extends Action2 {
 
 		// "Open Folder" only for cloned/local repos
 		const repoUri = pluginRepositoryService.getRepositoryUri(ref);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): repoUri → ${repoUri}`);
 		const repoExists = await fileService.exists(repoUri);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): repoExists → ${repoExists}`);
 		if (repoExists) {
 			actionItems.push({ id: 'openDirectory', label: localize('openMarketplaceDirectory', "Open Folder") });
 		}
@@ -245,6 +275,7 @@ class ManagePluginMarketplacesAction extends Action2 {
 			placeHolder: localize('selectMarketplaceAction', "Select an action for '{0}'", ref.displayLabel),
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): action → ${action}`);
 		if (!action) {
 			return;
 		}
@@ -274,7 +305,9 @@ class ManagePluginMarketplacesAction extends Action2 {
 }
 
 export function registerChatPluginActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatPluginActions()');
 	registerAction2(ManagePluginsAction);
 	registerAction2(InstallFromSourceAction);
 	registerAction2(ManagePluginMarketplacesAction);
+	consoleObservableLogger.debug('<<< Exiting registerChatPluginActions()');
 }

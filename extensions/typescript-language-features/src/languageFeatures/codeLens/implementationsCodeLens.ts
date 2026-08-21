@@ -10,6 +10,7 @@ import { CachedResponse } from '../../tsServer/cachedResponse';
 import type * as Proto from '../../tsServer/protocol/protocol';
 import * as PConst from '../../tsServer/protocol/protocol.const';
 import * as typeConverters from '../../typeConverters';
+const logger = new Logger();
 import { ClientCapability, ITypeScriptServiceClient } from '../../typescriptService';
 import { ResourceUnifiedConfigValue } from '../../utils/configuration';
 import { conditionalRegistration, requireHasModifiedUnifiedConfig, requireSomeCapability } from '../util/dependentRegistration';
@@ -33,6 +34,7 @@ export default class TypeScriptImplementationsCodeLensProvider extends TypeScrip
 		protected _cachedResponse: CachedResponse<Proto.NavTreeResponse>,
 	) {
 		super(client, _cachedResponse);
+		logger.debug(`>>> Entering constructor(client=${client},_cachedResponse=${_cachedResponse})`);
 
 		this._enabled = this._register(new ResourceUnifiedConfigValue<boolean>(Config.enabled, false));
 		this._register(this._enabled.onDidChange(() => this.changeEmitter.fire()));
@@ -67,6 +69,7 @@ export default class TypeScriptImplementationsCodeLensProvider extends TypeScrip
 			codeLens.command = response.type === 'cancelled'
 				? TypeScriptBaseCodeLensProvider.cancelledCommand
 				: TypeScriptBaseCodeLensProvider.errorCommand;
+			logger.debug(`resolveCodeLens(codeLens=${codeLens},token=<redacted>): response → ${response}`);
 			return codeLens;
 		}
 
@@ -86,10 +89,13 @@ export default class TypeScriptImplementationsCodeLensProvider extends TypeScrip
 					location.range.start.character === codeLens.range.start.character));
 
 		codeLens.command = this.getCommand(locations, codeLens);
+		logger.debug(`<<< Exiting resolveCodeLens(codeLens=${codeLens},token=<redacted>)`);
 		return codeLens;
 	}
 
 	private getCommand(locations: vscode.Location[], codeLens: ReferencesCodeLens): vscode.Command | undefined {
+		logger.debug(`>>> Entering getCommand(locations=${locations},codeLens=${codeLens})`);
+		logger.debug(`<<< Exiting getCommand(locations=${locations},codeLens=${codeLens})`);
 		return {
 			title: this.getTitle(locations),
 			command: locations.length ? 'editor.action.showReferences' : '',
@@ -98,6 +104,8 @@ export default class TypeScriptImplementationsCodeLensProvider extends TypeScrip
 	}
 
 	private getTitle(locations: vscode.Location[]): string {
+		logger.debug(`>>> Entering getTitle(locations=${locations})`);
+		logger.debug(`<<< Exiting getTitle(locations=${locations})`);
 		return locations.length === 1
 			? vscode.l10n.t("1 implementation")
 			: vscode.l10n.t("{0} implementations", locations.length);
@@ -110,6 +118,8 @@ export default class TypeScriptImplementationsCodeLensProvider extends TypeScrip
 	): vscode.Range | undefined {
 		// Always show on interfaces
 		if (item.kind === PConst.Kind.interface) {
+			logger.debug(`>>> Entering extractSymbol(document=${document},item=${item},parent=${parent})`);
+			logger.debug(`<<< Exiting extractSymbol(document=${document},item=${item},parent=${parent})`);
 			return getSymbolRange(document, item);
 		}
 

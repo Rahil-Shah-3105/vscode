@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -87,6 +88,9 @@ export class DiffEditorOptions {
 			this._options.read(reader).hideOriginalLineNumbers || this.compactMode.read(reader));
 		const optionsCopy = { ...options, ...validateDiffEditorOptions(options, diffEditorDefaultOptions) };
 		this._options = observableValue(this, optionsCopy);
+		consoleObservableLogger.debug(`constructor(options=${options},_accessibilityService=${_accessibilityService}): optionsCopy → ${optionsCopy}`);
+		consoleObservableLogger.debug(`>>> Entering isSimpleDiff(diff=${diff},supportsTrueDiffRendering=${supportsTrueDiffRendering})`);
+		consoleObservableLogger.debug(`<<< Exiting isSimpleDiff(diff=${diff},supportsTrueDiffRendering=${supportsTrueDiffRendering})`);
 	}
 
 	public readonly couldShowInlineViewBecauseOfSize;
@@ -123,19 +127,27 @@ export class DiffEditorOptions {
 	public readonly hideUnchangedRegionsMinimumLineCount;
 
 	public updateOptions(changedOptions: IDiffEditorOptions): void {
+		consoleObservableLogger.debug(`>>> Entering updateOptions(changedOptions=${changedOptions})`);
 		const newDiffEditorOptions = validateDiffEditorOptions(changedOptions, this._options.get());
+		consoleObservableLogger.debug(`updateOptions(changedOptions=${changedOptions}): newDiffEditorOptions → ${newDiffEditorOptions}`);
 		const newOptions = { ...this._options.get(), ...changedOptions, ...newDiffEditorOptions };
+		consoleObservableLogger.debug(`updateOptions(changedOptions=${changedOptions}): newOptions → ${newOptions}`);
 		this._options.set(newOptions, undefined, { changedOptions: changedOptions });
+		consoleObservableLogger.debug(`<<< Exiting updateOptions(changedOptions=${changedOptions})`);
 	}
 
 	public setWidth(width: number): void {
+		consoleObservableLogger.debug(`>>> Entering setWidth(width=${width})`);
 		this._diffEditorWidth.set(width, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setWidth(width=${width})`);
 	}
 
 	private readonly _model;
 
 	public setModel(model: DiffEditorViewModel | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setModel(model=${model})`);
 		this._model.set(model, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setModel(model=${model})`);
 	}
 
 	private readonly shouldRenderInlineViewInSmartMode;
@@ -144,6 +156,8 @@ export class DiffEditorOptions {
 }
 
 function isSimpleDiff(diff: DiffState, supportsTrueDiffRendering: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSimpleDiff(diff=${diff},supportsTrueDiffRendering=${supportsTrueDiffRendering})`);
+	consoleObservableLogger.debug(`<<< Exiting isSimpleDiff(diff=${diff},supportsTrueDiffRendering=${supportsTrueDiffRendering})`);
 	return diff.mappings.every(m => isInsertion(m.lineRangeMapping) || isDeletion(m.lineRangeMapping) || (supportsTrueDiffRendering && allowsTrueInlineDiffRendering(m.lineRangeMapping)));
 }
 
@@ -156,6 +170,8 @@ function isDeletion(mapping: LineRangeMapping): boolean {
 }
 
 function validateDiffEditorOptions(options: Readonly<IDiffEditorOptions>, defaults: typeof diffEditorDefaultOptions | ValidDiffEditorBaseOptions): ValidDiffEditorBaseOptions {
+	consoleObservableLogger.debug(`>>> Entering validateDiffEditorOptions(options=${options},defaults=${defaults})`);
+	consoleObservableLogger.debug(`<<< Exiting validateDiffEditorOptions(options=${options},defaults=${defaults})`);
 	return {
 		enableSplitViewResizing: validateBooleanOption(options.enableSplitViewResizing, defaults.enableSplitViewResizing),
 		splitViewDefaultRatio: clampedFloat(options.splitViewDefaultRatio, 0.5, 0.1, 0.9),

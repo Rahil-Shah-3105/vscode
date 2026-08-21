@@ -1,3 +1,4 @@
+const logger = new Logger(vscode.l10n.t('Port Forwarding'));
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ export class StreamSplitter extends Transform {
 
 	constructor(private readonly splitter: number) {
 		super();
+		logger.debug(`>>> Entering constructor(number=${number})`);
+		logger.debug(`<<< Exiting constructor(number=${number})`);
 	}
 
 	override _transform(chunk: Buffer, _encoding: string, callback: (error?: Error | null, data?: any) => void): void {
@@ -24,9 +27,11 @@ export class StreamSplitter extends Transform {
 			this.buffer = chunk;
 		} else {
 			this.buffer = Buffer.concat([this.buffer, chunk]);
+			logger.debug(`_transform(chunk=${chunk},_encoding=${_encoding},callback=${callback}): this.buffer → ${this.buffer}`);
 		}
 
 		let offset = 0;
+		logger.debug(`_transform(chunk=${chunk},_encoding=${_encoding},callback=${callback}): offset → ${offset}`);
 		while (offset < this.buffer.length) {
 			const index = this.buffer.indexOf(this.splitter, offset);
 			if (index === -1) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,7 +96,9 @@ export class EditTool implements IToolImpl {
 				model.acceptResponseProgress(request, { kind: 'textEdit', uri: target, edits });
 			},
 			notebookEdit(target, edits) {
+				consoleObservableLogger.debug(`>>> Entering notebookEdit(target=${target},edits=${edits})`);
 				model.acceptResponseProgress(request, { kind: 'notebookEdit', uri: target, edits });
+				consoleObservableLogger.debug(`<<< Exiting notebookEdit(target=${target},edits=${edits})`);
 			},
 		}, token);
 

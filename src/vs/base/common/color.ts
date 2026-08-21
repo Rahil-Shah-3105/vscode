@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,13 +35,21 @@ export class RGBA {
 	readonly a: number;
 
 	constructor(r: number, g: number, b: number, a: number = 1) {
+		consoleObservableLogger.debug(`>>> Entering constructor(r=${r},g=${g},b=${b},a=${a})`);
 		this.r = Math.min(255, Math.max(0, r)) | 0;
 		this.g = Math.min(255, Math.max(0, g)) | 0;
+		consoleObservableLogger.debug(`constructor(r=${r},g=${g},b=${b},a=${a}): r → ${r}`);
+		consoleObservableLogger.debug(`constructor(r=${r},g=${g},b=${b},a=${a}): g → ${g}`);
 		this.b = Math.min(255, Math.max(0, b)) | 0;
 		this.a = roundFloat(Math.max(Math.min(1, a), 0), 3);
+		consoleObservableLogger.debug(`constructor(r=${r},g=${g},b=${b},a=${a}): b → ${b}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(arg=${arg})`);
 	}
 
 	static equals(a: RGBA, b: RGBA): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
 	}
 }
@@ -70,10 +79,14 @@ export class HSLA {
 	readonly a: number;
 
 	constructor(h: number, s: number, l: number, a: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(h=${h},s=${s},l=${l},a=${a})`);
 		this.h = Math.max(Math.min(360, h), 0) | 0;
 		this.s = roundFloat(Math.max(Math.min(1, s), 0), 3);
+		consoleObservableLogger.debug(`constructor(h=${h},s=${s},l=${l},a=${a}): h → ${h}`);
+		consoleObservableLogger.debug(`constructor(h=${h},s=${s},l=${l},a=${a}): s → ${s}`);
 		this.l = roundFloat(Math.max(Math.min(1, l), 0), 3);
 		this.a = roundFloat(Math.max(Math.min(1, a), 0), 3);
+		consoleObservableLogger.debug(`constructor(h=${h},s=${s},l=${l},a=${a}): l → ${l}`);
 	}
 
 	static equals(a: HSLA, b: HSLA): boolean {
@@ -93,13 +106,18 @@ export class HSLA {
 		const a = rgba.a;
 
 		const max = Math.max(r, g, b);
+		consoleObservableLogger.debug(`fromRGBA(rgba=${rgba}): max → ${max}`);
 		const min = Math.min(r, g, b);
+		consoleObservableLogger.debug(`fromRGBA(rgba=${rgba}): min → ${min}`);
 		let h = 0;
+		consoleObservableLogger.debug(`fromRGBA(rgba=${rgba}): h → ${h}`);
 		let s = 0;
 		const l = (min + max) / 2;
+		consoleObservableLogger.debug(`fromRGBA(rgba=${rgba}): l → ${l}`);
 		const chroma = max - min;
 
 		if (chroma > 0) {
+			consoleObservableLogger.debug(`>>> Entering fromRGBA(rgba=${rgba})`);
 			s = Math.min((l <= 0.5 ? chroma / (2 * l) : chroma / (2 - (2 * l))), 1);
 
 			switch (max) {
@@ -109,6 +127,7 @@ export class HSLA {
 			}
 
 			h *= 60;
+			consoleObservableLogger.debug(`<<< Exiting fromRGBA(rgba=${rgba})`);
 			h = Math.round(h);
 		}
 		return new HSLA(h, s, l, a);
@@ -116,6 +135,8 @@ export class HSLA {
 
 	private static _hue2rgb(p: number, q: number, t: number): number {
 		if (t < 0) {
+			consoleObservableLogger.debug(`>>> Entering _hue2rgb(p=${p},q=${q},t=${t})`);
+			consoleObservableLogger.debug(`<<< Exiting _hue2rgb(p=${p},q=${q},t=${t})`);
 			t += 1;
 		}
 		if (t > 1) {
@@ -145,9 +166,12 @@ export class HSLA {
 		let r: number, g: number, b: number;
 
 		if (s === 0) {
+			consoleObservableLogger.debug(`>>> Entering toRGBA(hsla=${hsla})`);
+			consoleObservableLogger.debug(`<<< Exiting toRGBA(hsla=${hsla})`);
 			r = g = b = l; // achromatic
 		} else {
 			const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+			consoleObservableLogger.debug(`toRGBA(hsla=${hsla}): q → ${q}`);
 			const p = 2 * l - q;
 			r = HSLA._hue2rgb(p, q, h + 1 / 3);
 			g = HSLA._hue2rgb(p, q, h);
@@ -183,8 +207,11 @@ export class HSVA {
 	readonly a: number;
 
 	constructor(h: number, s: number, v: number, a: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(h=${h},s=${s},v=${v},a=${a})`);
 		this.h = Math.max(Math.min(360, h), 0) | 0;
 		this.s = roundFloat(Math.max(Math.min(1, s), 0), 3);
+		consoleObservableLogger.debug(`constructor(h=${h},s=${s},v=${v},a=${a}): h → ${h}`);
+		consoleObservableLogger.debug(`constructor(h=${h},s=${s},v=${v},a=${a}): s → ${s}`);
 		this.v = roundFloat(Math.max(Math.min(1, v), 0), 3);
 		this.a = roundFloat(Math.max(Math.min(1, a), 0), 3);
 	}
@@ -249,6 +276,7 @@ export class HSVA {
 		g = Math.round((g + m) * 255);
 		b = Math.round((b + m) * 255);
 
+		consoleObservableLogger.debug(`toRGBA(hsla=${hsla}): b → ${b}`);
 		return new RGBA(r, g, b, a);
 	}
 }
@@ -256,6 +284,8 @@ export class HSVA {
 export class Color {
 
 	static fromHex(hex: string): Color {
+		consoleObservableLogger.debug(`>>> Entering fromHex(hex=${hex})`);
+		consoleObservableLogger.debug(`<<< Exiting fromHex(hex=${hex})`);
 		return Color.Format.CSS.parseHex(hex) || Color.red;
 	}
 
@@ -288,6 +318,7 @@ export class Color {
 	}
 
 	constructor(arg: RGBA | HSLA | HSVA) {
+		consoleObservableLogger.debug(`>>> Entering constructor(arg=${arg})`);
 		if (!arg) {
 			throw new Error('Color needs a value');
 		} else if (arg instanceof RGBA) {
@@ -312,11 +343,16 @@ export class Color {
 	 * Returns the number in the set [0, 1]. O => Darkest Black. 1 => Lightest white.
 	 */
 	getRelativeLuminance(): number {
+		consoleObservableLogger.debug('>>> Entering getRelativeLuminance()');
 		const R = Color._relativeLuminanceForComponent(this.rgba.r);
+		consoleObservableLogger.debug(`getRelativeLuminance(): R → ${R}`);
 		const G = Color._relativeLuminanceForComponent(this.rgba.g);
+		consoleObservableLogger.debug(`getRelativeLuminance(): G → ${G}`);
 		const B = Color._relativeLuminanceForComponent(this.rgba.b);
+		consoleObservableLogger.debug(`getRelativeLuminance(): B → ${B}`);
 		const luminance = 0.2126 * R + 0.7152 * G + 0.0722 * B;
 
+		consoleObservableLogger.debug('<<< Exiting getRelativeLuminance()');
 		return roundFloat(luminance, 4);
 	}
 
@@ -333,10 +369,12 @@ export class Color {
 
 		let cr = this.getContrastRatio(foreground);
 		while (cr < ratio && (fgR > 0 || fgG > 0 || fgB > 0)) {
+			consoleObservableLogger.debug(`>>> Entering reduceRelativeLuminace(foreground=${foreground},ratio=${ratio})`);
 			// Reduce by 10% until the ratio is hit
 			fgR -= Math.max(0, Math.ceil(fgR * 0.1));
 			fgG -= Math.max(0, Math.ceil(fgG * 0.1));
 			fgB -= Math.max(0, Math.ceil(fgB * 0.1));
+			consoleObservableLogger.debug(`<<< Exiting reduceRelativeLuminace(foreground=${foreground},ratio=${ratio})`);
 			cr = this.getContrastRatio(new Color(new RGBA(fgR, fgG, fgB)));
 		}
 
@@ -355,9 +393,11 @@ export class Color {
 		let { r: fgR, g: fgG, b: fgB } = foreground.rgba;
 		let cr = this.getContrastRatio(foreground);
 		while (cr < ratio && (fgR < 0xFF || fgG < 0xFF || fgB < 0xFF)) {
+			consoleObservableLogger.debug(`>>> Entering increaseRelativeLuminace(foreground=${foreground},ratio=${ratio})`);
 			fgR = Math.min(0xFF, fgR + Math.ceil((255 - fgR) * 0.1));
 			fgG = Math.min(0xFF, fgG + Math.ceil((255 - fgG) * 0.1));
 			fgB = Math.min(0xFF, fgB + Math.ceil((255 - fgB) * 0.1));
+			consoleObservableLogger.debug(`<<< Exiting increaseRelativeLuminace(foreground=${foreground},ratio=${ratio})`);
 			cr = this.getContrastRatio(new Color(new RGBA(fgR, fgG, fgB)));
 		}
 
@@ -365,7 +405,9 @@ export class Color {
 	}
 
 	private static _relativeLuminanceForComponent(color: number): number {
+		consoleObservableLogger.debug(`>>> Entering _relativeLuminanceForComponent(color=${color})`);
 		const c = color / 255;
+		consoleObservableLogger.debug(`<<< Exiting _relativeLuminanceForComponent(color=${color})`);
 		return (c <= 0.03928) ? c / 12.92 : Math.pow(((c + 0.055) / 1.055), 2.4);
 	}
 
@@ -374,8 +416,12 @@ export class Color {
 	 * Returns the contrast ration number in the set [1, 21].
 	 */
 	getContrastRatio(another: Color): number {
+		consoleObservableLogger.debug(`>>> Entering getContrastRatio(another=${another})`);
 		const lum1 = this.getRelativeLuminance();
+		consoleObservableLogger.debug(`getContrastRatio(another=${another}): lum1 → ${lum1}`);
 		const lum2 = another.getRelativeLuminance();
+		consoleObservableLogger.debug(`getContrastRatio(another=${another}): lum2 → ${lum2}`);
+		consoleObservableLogger.debug(`<<< Exiting getContrastRatio(another=${another})`);
 		return lum1 > lum2 ? (lum1 + 0.05) / (lum2 + 0.05) : (lum2 + 0.05) / (lum1 + 0.05);
 	}
 
@@ -384,7 +430,10 @@ export class Color {
 	 *  Return 'true' if darker color otherwise 'false'
 	 */
 	isDarker(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDarker()');
 		const yiq = (this.rgba.r * 299 + this.rgba.g * 587 + this.rgba.b * 114) / 1000;
+		consoleObservableLogger.debug(`isDarker(): yiq → ${yiq}`);
+		consoleObservableLogger.debug('<<< Exiting isDarker()');
 		return yiq < 128;
 	}
 
@@ -393,19 +442,30 @@ export class Color {
 	 *  Return 'true' if lighter color otherwise 'false'
 	 */
 	isLighter(): boolean {
+		consoleObservableLogger.debug('>>> Entering isLighter()');
 		const yiq = (this.rgba.r * 299 + this.rgba.g * 587 + this.rgba.b * 114) / 1000;
+		consoleObservableLogger.debug(`isLighter(): yiq → ${yiq}`);
+		consoleObservableLogger.debug('<<< Exiting isLighter()');
 		return yiq >= 128;
 	}
 
 	isLighterThan(another: Color): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLighterThan(another=${another})`);
 		const lum1 = this.getRelativeLuminance();
+		consoleObservableLogger.debug(`isLighterThan(another=${another}): lum1 → ${lum1}`);
 		const lum2 = another.getRelativeLuminance();
+		consoleObservableLogger.debug(`isLighterThan(another=${another}): lum2 → ${lum2}`);
+		consoleObservableLogger.debug(`<<< Exiting isLighterThan(another=${another})`);
 		return lum1 > lum2;
 	}
 
 	isDarkerThan(another: Color): boolean {
+		consoleObservableLogger.debug(`>>> Entering isDarkerThan(another=${another})`);
 		const lum1 = this.getRelativeLuminance();
+		consoleObservableLogger.debug(`isDarkerThan(another=${another}): lum1 → ${lum1}`);
 		const lum2 = another.getRelativeLuminance();
+		consoleObservableLogger.debug(`isDarkerThan(another=${another}): lum2 → ${lum2}`);
+		consoleObservableLogger.debug(`<<< Exiting isDarkerThan(another=${another})`);
 		return lum1 < lum2;
 	}
 
@@ -424,9 +484,12 @@ export class Color {
 	 */
 	ensureConstrast(foreground: Color, ratio: number): Color {
 		const bgL = this.getRelativeLuminance();
+		consoleObservableLogger.debug(`ensureConstrast(foreground=${foreground},ratio=${ratio}): bgL → ${bgL}`);
 		const fgL = foreground.getRelativeLuminance();
+		consoleObservableLogger.debug(`ensureConstrast(foreground=${foreground},ratio=${ratio}): fgL → ${fgL}`);
 		const cr = this.getContrastRatio(foreground);
 		if (cr < ratio) {
+			consoleObservableLogger.debug(`>>> Entering ensureConstrast(foreground=${foreground},ratio=${ratio})`);
 			if (fgL < bgL) {
 				const resultA = this.reduceRelativeLuminace(foreground, ratio);
 				const resultARatio = this.getContrastRatio(resultA);
@@ -438,11 +501,16 @@ export class Color {
 				return resultA;
 			}
 			const resultA = this.increaseRelativeLuminace(foreground, ratio);
+			consoleObservableLogger.debug(`ensureConstrast(foreground=${foreground},ratio=${ratio}): resultA → ${resultA}`);
 			const resultARatio = this.getContrastRatio(resultA);
+			consoleObservableLogger.debug(`ensureConstrast(foreground=${foreground},ratio=${ratio}): resultARatio → ${resultARatio}`);
 			if (resultARatio < ratio) {
 				const resultB = this.reduceRelativeLuminace(foreground, ratio);
+				consoleObservableLogger.debug(`ensureConstrast(foreground=${foreground},ratio=${ratio}): resultB → ${resultB}`);
 				const resultBRatio = this.getContrastRatio(resultB);
+				consoleObservableLogger.debug(`ensureConstrast(foreground=${foreground},ratio=${ratio}): resultBRatio → ${resultBRatio}`);
 				return resultARatio > resultBRatio ? resultA : resultB;
+			consoleObservableLogger.debug(`<<< Exiting ensureConstrast(foreground=${foreground},ratio=${ratio})`);
 			}
 			return resultA;
 		}
@@ -451,27 +519,39 @@ export class Color {
 	}
 
 	lighten(factor: number): Color {
+		consoleObservableLogger.debug(`>>> Entering lighten(factor=${factor})`);
+		consoleObservableLogger.debug(`<<< Exiting lighten(factor=${factor})`);
 		return new Color(new HSLA(this.hsla.h, this.hsla.s, this.hsla.l + this.hsla.l * factor, this.hsla.a));
 	}
 
 	darken(factor: number): Color {
+		consoleObservableLogger.debug(`>>> Entering darken(factor=${factor})`);
+		consoleObservableLogger.debug(`<<< Exiting darken(factor=${factor})`);
 		return new Color(new HSLA(this.hsla.h, this.hsla.s, this.hsla.l - this.hsla.l * factor, this.hsla.a));
 	}
 
 	transparent(factor: number): Color {
+		consoleObservableLogger.debug(`>>> Entering transparent(factor=${factor})`);
 		const { r, g, b, a } = this.rgba;
+		consoleObservableLogger.debug(`<<< Exiting transparent(factor=${factor})`);
 		return new Color(new RGBA(r, g, b, a * factor));
 	}
 
 	isTransparent(): boolean {
+		consoleObservableLogger.debug('>>> Entering isTransparent()');
+		consoleObservableLogger.debug('<<< Exiting isTransparent()');
 		return this.rgba.a === 0;
 	}
 
 	isOpaque(): boolean {
+		consoleObservableLogger.debug('>>> Entering isOpaque()');
+		consoleObservableLogger.debug('<<< Exiting isOpaque()');
 		return this.rgba.a === 1;
 	}
 
 	opposite(): Color {
+		consoleObservableLogger.debug('>>> Entering opposite()');
+		consoleObservableLogger.debug('<<< Exiting opposite()');
 		return new Color(new RGBA(255 - this.rgba.r, 255 - this.rgba.g, 255 - this.rgba.b, this.rgba.a));
 	}
 
@@ -483,14 +563,20 @@ export class Color {
 		const colorA = rgba.a;
 
 		const a = thisA + colorA * (1 - thisA);
+		consoleObservableLogger.debug(`blend(c=${c}): a → ${a}`);
 		if (a < 1e-6) {
+			consoleObservableLogger.debug(`>>> Entering blend(c=${c})`);
+			consoleObservableLogger.debug(`<<< Exiting blend(c=${c})`);
 			return Color.transparent;
 		}
 
 		const r = this.rgba.r * thisA / a + rgba.r * colorA * (1 - thisA) / a;
+		consoleObservableLogger.debug(`blend(c=${c}): r → ${r}`);
 		const g = this.rgba.g * thisA / a + rgba.g * colorA * (1 - thisA) / a;
+		consoleObservableLogger.debug(`blend(c=${c}): g → ${g}`);
 		const b = this.rgba.b * thisA / a + rgba.b * colorA * (1 - thisA) / a;
 
+		consoleObservableLogger.debug(`blend(c=${c}): b → ${b}`);
 		return new Color(new RGBA(r, g, b, a));
 	}
 
@@ -501,21 +587,30 @@ export class Color {
 	 * @returns A new color representing the mix
 	 */
 	mix(color: Color, factor: number = 0.5): Color {
+		consoleObservableLogger.debug(`>>> Entering mix(color=${color},factor=${factor})`);
 		const normalize = Math.min(Math.max(factor, 0), 1);
+		consoleObservableLogger.debug(`mix(color=${color},factor=${factor}): normalize → ${normalize}`);
 		const thisRGBA = this.rgba;
 		const otherRGBA = color.rgba;
 
 		const r = thisRGBA.r + (otherRGBA.r - thisRGBA.r) * normalize;
+		consoleObservableLogger.debug(`mix(color=${color},factor=${factor}): r → ${r}`);
 		const g = thisRGBA.g + (otherRGBA.g - thisRGBA.g) * normalize;
+		consoleObservableLogger.debug(`mix(color=${color},factor=${factor}): g → ${g}`);
 		const b = thisRGBA.b + (otherRGBA.b - thisRGBA.b) * normalize;
+		consoleObservableLogger.debug(`mix(color=${color},factor=${factor}): b → ${b}`);
 		const a = thisRGBA.a + (otherRGBA.a - thisRGBA.a) * normalize;
+		consoleObservableLogger.debug(`mix(color=${color},factor=${factor}): a → ${a}`);
 
+		consoleObservableLogger.debug(`<<< Exiting mix(color=${color},factor=${factor})`);
 		return new Color(new RGBA(r, g, b, a));
 	}
 
 	makeOpaque(opaqueBackground: Color): Color {
 		if (this.isOpaque() || opaqueBackground.rgba.a !== 1) {
+			consoleObservableLogger.debug(`>>> Entering makeOpaque(opaqueBackground=${opaqueBackground})`);
 			// only allow to blend onto a non-opaque color onto a opaque color
+			consoleObservableLogger.debug(`<<< Exiting makeOpaque(opaqueBackground=${opaqueBackground})`);
 			return this;
 		}
 
@@ -532,13 +627,16 @@ export class Color {
 
 	flatten(...backgrounds: Color[]): Color {
 		const background = backgrounds.reduceRight((accumulator, color) => {
+			consoleObservableLogger.debug(`>>> Entering flatten(backgrounds=${backgrounds})`);
 			return Color._flatten(color, accumulator);
 		});
 		return Color._flatten(this, background);
 	}
 
 	private static _flatten(foreground: Color, background: Color) {
+		consoleObservableLogger.debug(`>>> Entering _flatten(foreground=${foreground},background=${background})`);
 		const backgroundAlpha = 1 - foreground.rgba.a;
+		consoleObservableLogger.debug(`<<< Exiting _flatten(foreground=${foreground},background=${background})`);
 		return new Color(new RGBA(
 			backgroundAlpha * background.rgba.r + foreground.rgba.a * foreground.rgba.r,
 			backgroundAlpha * background.rgba.g + foreground.rgba.a * foreground.rgba.g,
@@ -549,6 +647,8 @@ export class Color {
 	private _toString?: string;
 	toString(): string {
 		if (!this._toString) {
+			consoleObservableLogger.debug('>>> Entering toString()');
+			consoleObservableLogger.debug('<<< Exiting toString()');
 			this._toString = Color.Format.CSS.format(this);
 		}
 		return this._toString;
@@ -557,6 +657,7 @@ export class Color {
 	private _toNumber32Bit?: number;
 	toNumber32Bit(): number {
 		if (!this._toNumber32Bit) {
+			consoleObservableLogger.debug('>>> Entering toNumber32Bit()');
 			this._toNumber32Bit = (
 				this.rgba.r /*  */ << 24 |
 				this.rgba.g /*  */ << 16 |
@@ -569,23 +670,31 @@ export class Color {
 
 	static getLighterColor(of: Color, relative: Color, factor?: number): Color {
 		if (of.isLighterThan(relative)) {
+			consoleObservableLogger.debug(`>>> Entering getLighterColor(of=${of},relative=${relative},factor=${factor})`);
+			consoleObservableLogger.debug(`<<< Exiting getLighterColor(of=${of},relative=${relative},factor=${factor})`);
 			return of;
 		}
 		factor = factor ? factor : 0.5;
 		const lum1 = of.getRelativeLuminance();
+		consoleObservableLogger.debug(`getLighterColor(of=${of},relative=${relative},factor=${factor}): lum1 → ${lum1}`);
 		const lum2 = relative.getRelativeLuminance();
 		factor = factor * (lum2 - lum1) / lum2;
+		consoleObservableLogger.debug(`getLighterColor(of=${of},relative=${relative},factor=${factor}): lum2 → ${lum2}`);
 		return of.lighten(factor);
 	}
 
 	static getDarkerColor(of: Color, relative: Color, factor?: number): Color {
 		if (of.isDarkerThan(relative)) {
+			consoleObservableLogger.debug(`>>> Entering getDarkerColor(of=${of},relative=${relative},factor=${factor})`);
+			consoleObservableLogger.debug(`<<< Exiting getDarkerColor(of=${of},relative=${relative},factor=${factor})`);
 			return of;
 		}
 		factor = factor ? factor : 0.5;
 		const lum1 = of.getRelativeLuminance();
+		consoleObservableLogger.debug(`getDarkerColor(of=${of},relative=${relative},factor=${factor}): lum1 → ${lum1}`);
 		const lum2 = relative.getRelativeLuminance();
 		factor = factor * (lum1 - lum2) / lum1;
+		consoleObservableLogger.debug(`getDarkerColor(of=${of},relative=${relative},factor=${factor}): lum2 → ${lum2}`);
 		return of.darken(factor);
 	}
 

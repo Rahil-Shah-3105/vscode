@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ export class MainThreadDownloadService extends Disposable implements MainThreadD
 	}
 
 	$download(uri: UriComponents, to: UriComponents): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $download(uri=${uri},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting $download(uri=${uri},to=${to})`);
 		return this.downloadService.download(URI.revive(uri), URI.revive(to), 'mainThreadDownloadService.download');
 	}
 

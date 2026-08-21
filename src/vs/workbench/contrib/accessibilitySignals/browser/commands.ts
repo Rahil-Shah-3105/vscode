@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export class ShowSignalSoundHelp extends Action2 {
 				description: localize('accessibility.sound.help.description', "List all accessibility sounds, noises, or audio cues and configure their settings")
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
@@ -50,9 +52,12 @@ export class ShowSignalSoundHelp extends Action2 {
 		qp.items = items;
 		qp.selectedItems = items.filter(i => accessibilitySignalService.isSoundEnabled(i.signal) || userGestureSignals.includes(i.signal) && configurationService.getValue(i.signal.settingsKey + '.sound') !== 'never');
 		disposables.add(qp.onDidAccept(() => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const enabledSounds = qp.selectedItems.map(i => i.signal);
 			// eslint-disable-next-line local/code-no-any-casts
 			const disabledSounds = qp.items.map(i => (i as any).signal).filter(i => !enabledSounds.includes(i));
+			consoleObservableLogger.debug(`run(accessor=${accessor}): enabledSounds → ${enabledSounds}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): disabledSounds → ${disabledSounds}`);
 			for (const signal of enabledSounds) {
 				let { sound, announcement } = configurationService.getValue<{ sound: string; announcement?: string }>(signal.settingsKey);
 				sound = userGestureSignals.includes(signal) ? 'userGesture' : accessibilityService.isScreenReaderOptimized() ? 'auto' : 'on';
@@ -69,6 +74,7 @@ export class ShowSignalSoundHelp extends Action2 {
 				const value = announcement ? { sound, announcement } : { sound };
 				configurationService.updateValue(signal.settingsKey, value);
 			}
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			qp.hide();
 		}));
 		disposables.add(qp.onDidTriggerItemButton(e => {
@@ -85,6 +91,8 @@ export class ShowSignalSoundHelp extends Action2 {
 }
 
 function getDisabledSettingValue(isUserGestureSignal: boolean, isScreenReaderOptimized: boolean): string {
+	consoleObservableLogger.debug(`>>> Entering getDisabledSettingValue(isUserGestureSignal=${isUserGestureSignal},isScreenReaderOptimized=${isScreenReaderOptimized})`);
+	consoleObservableLogger.debug(`<<< Exiting getDisabledSettingValue(isUserGestureSignal=${isUserGestureSignal},isScreenReaderOptimized=${isScreenReaderOptimized})`);
 	return isScreenReaderOptimized ? (isUserGestureSignal ? 'never' : 'off') : (isUserGestureSignal ? 'never' : 'auto');
 }
 
@@ -104,10 +112,15 @@ export class ShowAccessibilityAnnouncementHelp extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const accessibilitySignalService = accessor.get(IAccessibilitySignalService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accessibilitySignalService → ${accessibilitySignalService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const accessibilityService = accessor.get(IAccessibilityService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accessibilityService → ${accessibilityService}`);
 		const preferencesService = accessor.get(IPreferencesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): preferencesService → ${preferencesService}`);
 		const userGestureSignals = [AccessibilitySignal.save, AccessibilitySignal.format];
 		const items: (IQuickPickItem & { signal: AccessibilitySignal })[] = AccessibilitySignal.allAccessibilitySignals.filter(c => !!c.legacyAnnouncementSettingsKey).map((signal, idx) => ({
 			label: userGestureSignals.includes(signal) ? `${signal.name} (${configurationService.getValue(signal.settingsKey + '.announcement')})` : signal.name,
@@ -127,19 +140,26 @@ export class ShowAccessibilityAnnouncementHelp extends Action2 {
 			if (!screenReaderOptimized) {
 				// announcements are off by default when screen reader is not active
 				qp.hide();
+				consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 				return;
 			}
 			const enabledAnnouncements = qp.selectedItems.map(i => i.signal);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): qp → ${qp}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): screenReaderOptimized → ${screenReaderOptimized}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): enabledAnnouncements → ${enabledAnnouncements}`);
 			const disabledAnnouncements = AccessibilitySignal.allAccessibilitySignals.filter(cue => !!cue.legacyAnnouncementSettingsKey && !enabledAnnouncements.includes(cue));
 			for (const signal of enabledAnnouncements) {
 				let { sound, announcement } = configurationService.getValue<{ sound: string; announcement?: string }>(signal.settingsKey);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): disabledAnnouncements → ${disabledAnnouncements}`);
 				announcement = userGestureSignals.includes(signal) ? 'userGesture' : signal.announcementMessage && accessibilityService.isScreenReaderOptimized() ? 'auto' : undefined;
 				configurationService.updateValue(signal.settingsKey, { sound, announcement });
 			}
 
 			for (const signal of disabledAnnouncements) {
 				const announcement = getDisabledSettingValue(userGestureSignals.includes(signal), true);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): announcement → ${announcement}`);
 				const sound = configurationService.getValue(signal.settingsKey + '.sound');
+				consoleObservableLogger.debug(`run(accessor=${accessor}): sound → ${sound}`);
 				const value = announcement ? { sound, announcement } : { sound };
 				configurationService.updateValue(signal.settingsKey, value);
 			}

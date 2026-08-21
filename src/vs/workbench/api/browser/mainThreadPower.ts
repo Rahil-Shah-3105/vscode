@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,30 +33,44 @@ export class MainThreadPower extends Disposable implements MainThreadPowerShape 
 	}
 
 	async $getSystemIdleState(idleThreshold: number): Promise<PowerSystemIdleState> {
+		consoleObservableLogger.debug(`>>> Entering $getSystemIdleState(idleThreshold=${idleThreshold})`);
+		consoleObservableLogger.debug(`<<< Exiting $getSystemIdleState(idleThreshold=${idleThreshold})`);
 		return this.powerService.getSystemIdleState(idleThreshold);
 	}
 
 	async $getSystemIdleTime(): Promise<number> {
+		consoleObservableLogger.debug('>>> Entering $getSystemIdleTime()');
+		consoleObservableLogger.debug('<<< Exiting $getSystemIdleTime()');
 		return this.powerService.getSystemIdleTime();
 	}
 
 	async $getCurrentThermalState(): Promise<PowerThermalState> {
+		consoleObservableLogger.debug('>>> Entering $getCurrentThermalState()');
+		consoleObservableLogger.debug('<<< Exiting $getCurrentThermalState()');
 		return this.powerService.getCurrentThermalState();
 	}
 
 	async $isOnBatteryPower(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering $isOnBatteryPower()');
+		consoleObservableLogger.debug('<<< Exiting $isOnBatteryPower()');
 		return this.powerService.isOnBatteryPower();
 	}
 
 	async $startPowerSaveBlocker(type: PowerSaveBlockerType): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering $startPowerSaveBlocker(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting $startPowerSaveBlocker(type=${type})`);
 		return this.powerService.startPowerSaveBlocker(type);
 	}
 
 	async $stopPowerSaveBlocker(id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering $stopPowerSaveBlocker(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting $stopPowerSaveBlocker(id=${id})`);
 		return this.powerService.stopPowerSaveBlocker(id);
 	}
 
 	async $isPowerSaveBlockerStarted(id: number): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering $isPowerSaveBlockerStarted(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting $isPowerSaveBlockerStarted(id=${id})`);
 		return this.powerService.isPowerSaveBlockerStarted(id);
 	}
 }

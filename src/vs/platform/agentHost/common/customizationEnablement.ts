@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export type CustomizationDisabledReason =
 
 /** Returns the decisive explicit enablement decision, if one exists. */
 export function getCustomizationEnablementDecision(customization: { readonly enablement?: readonly CustomizationEnablement[] }): CustomizationEnablement | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCustomizationEnablementDecision(customization=${customization})`);
+	consoleObservableLogger.debug(`<<< Exiting getCustomizationEnablementDecision(customization=${customization})`);
 	return customization.enablement?.[0];
 }
 
@@ -39,6 +42,8 @@ export function getCustomizationEnablementDecision(customization: { readonly ena
  * decision anywhere means enabled.
  */
 export function isCustomizationEnabled(customization: { readonly enablement?: readonly CustomizationEnablement[] }): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCustomizationEnabled(customization=${customization})`);
+	consoleObservableLogger.debug(`<<< Exiting isCustomizationEnabled(customization=${customization})`);
 	return getCustomizationEnablementDecision(customization)?.enabled ?? DEFAULT_CUSTOMIZATION_ENABLED;
 }
 
@@ -52,8 +57,11 @@ export interface ICustomizationScopeEnablement {
  * Resolves the value each scope would inherit if it had no explicit decision.
  */
 export function getCustomizationScopeEnablement(customization: { readonly enablement?: readonly CustomizationEnablement[] }): ICustomizationScopeEnablement {
+	consoleObservableLogger.debug(`>>> Entering getCustomizationScopeEnablement(customization=${customization})`);
 	const global = customization.enablement?.find(decision => decision.kind === CustomizationEnablementKind.Global)?.enabled ?? DEFAULT_CUSTOMIZATION_ENABLED;
+	consoleObservableLogger.debug(`getCustomizationScopeEnablement(customization=${customization}): global → ${global}`);
 	const workspace = customization.enablement?.find(decision => decision.kind === CustomizationEnablementKind.Workspace)?.enabled ?? global;
+	consoleObservableLogger.debug(`<<< Exiting getCustomizationScopeEnablement(customization=${customization})`);
 	return {
 		global,
 		workspace,
@@ -68,6 +76,7 @@ export function getCustomizationScopeEnablement(customization: { readonly enable
  */
 export function getCustomizationDisabledReason(customization: { readonly enablement?: readonly CustomizationEnablement[] }, plugin?: { readonly id: string; readonly name: string; readonly uri: string; readonly clientId?: string; readonly enablement?: readonly CustomizationEnablement[] }): CustomizationDisabledReason | undefined {
 	if (plugin && !isCustomizationEnabled(plugin)) {
+		consoleObservableLogger.debug(`>>> Entering getCustomizationDisabledReason(customization=${customization},plugin=${plugin})`);
 		return {
 			source: 'plugin',
 			plugin: {
@@ -80,6 +89,7 @@ export function getCustomizationDisabledReason(customization: { readonly enablem
 		};
 	}
 	const decision = getCustomizationEnablementDecision(customization);
+	consoleObservableLogger.debug(`getCustomizationDisabledReason(customization=${customization},plugin=${plugin}): decision → ${decision}`);
 	return decision?.enabled === false ? { source: 'scope', scope: decision.kind } : undefined;
 }
 
@@ -93,6 +103,7 @@ function customizationEnablementOrder(kind: CustomizationEnablementKind): number
 			return 2;
 		default: {
 			const exhaustiveKind: never = kind;
+			consoleObservableLogger.debug(`<<< Exiting customizationEnablementOrder(kind=${kind})`);
 			return exhaustiveKind;
 		}
 	}
@@ -100,6 +111,8 @@ function customizationEnablementOrder(kind: CustomizationEnablementKind): number
 
 /** Sorts enablement decisions from most to least specific, stably within each scope. */
 export function sortCustomizationEnablement(enablement: readonly CustomizationEnablement[]): CustomizationEnablement[] {
+	consoleObservableLogger.debug(`>>> Entering sortCustomizationEnablement(enablement=${enablement})`);
+	consoleObservableLogger.debug(`<<< Exiting sortCustomizationEnablement(enablement=${enablement})`);
 	return enablement
 		.map((decision, index) => ({ decision, index }))
 		.sort((a, b) => customizationEnablementOrder(a.decision.kind) - customizationEnablementOrder(b.decision.kind) || a.index - b.index)
@@ -108,11 +121,13 @@ export function sortCustomizationEnablement(enablement: readonly CustomizationEn
 
 /** Replaces all decisions for one scope and returns the complete sorted decision set. */
 export function withCustomizationEnablement(current: readonly CustomizationEnablement[] | undefined, kind: CustomizationEnablementKind, entry: CustomizationEnablement | readonly CustomizationEnablement[] | undefined): CustomizationEnablement[] {
+	consoleObservableLogger.debug(`>>> Entering withCustomizationEnablement(current=${current},kind=${kind},entry=${entry})`);
 	const replacement: readonly CustomizationEnablement[] = entry === undefined
 		? []
 		: Array.isArray(entry)
 			? entry
 			: [entry];
+	consoleObservableLogger.debug(`<<< Exiting withCustomizationEnablement(current=${current},kind=${kind},entry=${entry})`);
 	return sortCustomizationEnablement([
 		...(current?.filter(decision => decision.kind !== kind) ?? []),
 		...replacement,

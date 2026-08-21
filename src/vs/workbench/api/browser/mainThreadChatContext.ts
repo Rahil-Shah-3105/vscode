@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,8 @@ import { IconPath } from '../common/extHostTypeConverters.js';
 import { Proxied } from '../../services/extensions/common/proxyIdentifier.js';
 
 function reviveContextItem(item: IChatContextItemDto): IChatContextItem {
+	consoleObservableLogger.debug(`>>> Entering reviveContextItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveContextItem(item=${item})`);
 	return {
 		...item,
 		iconPath: IconPath.to(item.iconPath),
@@ -22,6 +25,8 @@ function reviveContextItem(item: IChatContextItemDto): IChatContextItem {
 }
 
 function reviveContextItems(items: IChatContextItemDto[]): IChatContextItem[] {
+	consoleObservableLogger.debug(`>>> Entering reviveContextItems(items=${items})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveContextItems(items=${items})`);
 	return items.map(reviveContextItem);
 }
 
@@ -43,7 +48,10 @@ export class MainThreadChatContext extends Disposable implements MainThreadChatC
 		this._providers.set(handle, { id });
 		this._chatContextService.registerChatWorkspaceContextProvider(id, {
 			provideWorkspaceChatContext: async (token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering $registerChatWorkspaceContextProvider(handle=${handle},id=${id})`);
 				const items = await this._proxy.$provideWorkspaceChatContext(handle, token);
+				consoleObservableLogger.debug(`$registerChatWorkspaceContextProvider(handle=${handle},id=${id}): items → ${items}`);
+				consoleObservableLogger.debug(`<<< Exiting $registerChatWorkspaceContextProvider(handle=${handle},id=${id})`);
 				return reviveContextItems(items);
 			}
 		});
@@ -53,11 +61,15 @@ export class MainThreadChatContext extends Disposable implements MainThreadChatC
 		this._providers.set(handle, { id });
 		this._chatContextService.registerChatExplicitContextProvider(id, {
 			provideChatContext: async (token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering $registerChatExplicitContextProvider(handle=${handle},id=${id})`);
 				const items = await this._proxy.$provideExplicitChatContext(handle, token);
+				consoleObservableLogger.debug(`$registerChatExplicitContextProvider(handle=${handle},id=${id}): items → ${items}`);
+				consoleObservableLogger.debug(`<<< Exiting $registerChatExplicitContextProvider(handle=${handle},id=${id})`);
 				return reviveContextItems(items);
 			},
 			resolveChatContext: async (context: IChatContextItem, token: CancellationToken) => {
 				const result = await this._proxy.$resolveExplicitChatContext(handle, context, token);
+				consoleObservableLogger.debug(`$registerChatExplicitContextProvider(handle=${handle},id=${id}): result → ${result}`);
 				return reviveContextItem(result);
 			}
 		});
@@ -67,11 +79,14 @@ export class MainThreadChatContext extends Disposable implements MainThreadChatC
 		this._providers.set(handle, { id, selector });
 		this._chatContextService.registerChatResourceContextProvider(id, selector, {
 			provideChatContext: async (resource: URI, withValue: boolean, viewType: string | undefined, token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering $registerChatResourceContextProvider(handle=${handle},id=${id},selector=${selector})`);
 				const result = await this._proxy.$provideResourceChatContext(handle, { resource, withValue, viewType }, token);
+				consoleObservableLogger.debug(`<<< Exiting $registerChatResourceContextProvider(handle=${handle},id=${id},selector=${selector})`);
 				return result ? reviveContextItem(result) : undefined;
 			},
 			resolveChatContext: async (context: IChatContextItem, token: CancellationToken) => {
 				const result = await this._proxy.$resolveResourceChatContext(handle, context, token);
+				consoleObservableLogger.debug(`$registerChatResourceContextProvider(handle=${handle},id=${id},selector=${selector}): result → ${result}`);
 				return reviveContextItem(result);
 			}
 		});
@@ -79,7 +94,10 @@ export class MainThreadChatContext extends Disposable implements MainThreadChatC
 
 	$unregisterChatContextProvider(handle: number): void {
 		const provider = this._providers.get(handle);
+		consoleObservableLogger.debug(`$unregisterChatContextProvider(handle=${handle}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterChatContextProvider(handle=${handle})`);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterChatContextProvider(handle=${handle})`);
 			return;
 		}
 		this._chatContextService.unregisterChatContextProvider(provider.id);
@@ -95,6 +113,8 @@ export class MainThreadChatContext extends Disposable implements MainThreadChatC
 	}
 
 	$executeChatContextItemCommand(itemHandle: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $executeChatContextItemCommand(itemHandle=${itemHandle})`);
+		consoleObservableLogger.debug(`<<< Exiting $executeChatContextItemCommand(itemHandle=${itemHandle})`);
 		return this._proxy.$executeChatContextItemCommand(itemHandle);
 	}
 }

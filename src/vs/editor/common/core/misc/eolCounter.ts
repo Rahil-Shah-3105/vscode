@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,8 +19,10 @@ export function countEOL(text: string): [number, number, number, StringEOL] {
 	let lastLineStart = 0;
 	let eol: StringEOL = StringEOL.Unknown;
 	for (let i = 0, len = text.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering countEOL(text=${text})`);
 		const chr = text.charCodeAt(i);
 
+		consoleObservableLogger.debug(`countEOL(text=${text}): chr → ${chr}`);
 		if (chr === CharCode.CarriageReturn) {
 			if (eolCount === 0) {
 				firstLineLength = i;

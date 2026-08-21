@@ -122,6 +122,7 @@ import { NotebookKernelHistoryService } from './services/notebookKernelHistorySe
 import { INotebookLoggingService } from '../common/notebookLoggingService.js';
 import { NotebookLoggingService } from './services/notebookLoggingServiceImpl.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { NotebookVariables } from './contrib/notebookVariables/notebookVariables.js';
 import { AccessibleViewRegistry } from '../../../../platform/accessibility/browser/accessibleViewRegistry.js';
 import { NotebookAccessibilityHelp } from './notebookAccessibilityHelp.js';
@@ -200,6 +201,7 @@ class NotebookDiffEditorSerializer implements IEditorSerializer {
 	}
 
 	deserialize(instantiationService: IInstantiationService, raw: string) {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},raw=${raw})`);
 		type Data = { resource: URI; originalResource: URI; name: string; originalName: string; viewType: string; textDiffName: string | undefined; group: number };
 		const data = <Data>parse(raw);
 		if (!data) {
@@ -321,8 +323,10 @@ export class NotebookContribution extends Disposable implements IWorkbenchContri
 
 	// Add or remove the cell undo redo comparison key based on the user setting
 	private updateCellUndoRedoComparisonKey(configurationService: IConfigurationService, undoRedoService: IUndoRedoService) {
+		consoleObservableLogger.debug(`>>> Entering updateCellUndoRedoComparisonKey(configurationService=${configurationService},undoRedoService=${undoRedoService})`);
 		const undoRedoPerCell = configurationService.getValue<boolean>(NotebookSetting.undoRedoPerCell);
 
+		consoleObservableLogger.debug(`updateCellUndoRedoComparisonKey(configurationService=${configurationService},undoRedoService=${undoRedoService}): undoRedoPerCell → ${undoRedoPerCell}`);
 		if (!undoRedoPerCell) {
 			// Add comparison key to map cell => main document
 			if (!this._uriComparisonKeyComputer) {
@@ -339,12 +343,16 @@ export class NotebookContribution extends Disposable implements IWorkbenchContri
 			// Dispose comparison key
 			this._uriComparisonKeyComputer?.dispose();
 			this._uriComparisonKeyComputer = undefined;
+			consoleObservableLogger.debug(`updateCellUndoRedoComparisonKey(configurationService=${configurationService},undoRedoService=${undoRedoService}): this._uriComparisonKeyComputer → ${this._uriComparisonKeyComputer}`);
 		}
 	}
 
 	private static _getCellUndoRedoComparisonKey(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering _getCellUndoRedoComparisonKey(uri=${uri})`);
 		const data = CellUri.parse(uri);
 		if (!data) {
+			consoleObservableLogger.debug(`_getCellUndoRedoComparisonKey(uri=${uri}): data → ${data}`);
+		consoleObservableLogger.debug(`<<< Exiting _getCellUndoRedoComparisonKey(uri=${uri})`);
 			return uri.toString();
 		}
 
@@ -856,8 +864,10 @@ class SimpleNotebookWorkingCopyEditorHandler extends Disposable implements IWork
 	}
 
 	private _getViewType(workingCopy: IWorkingCopyIdentifier) {
+		consoleObservableLogger.debug(`>>> Entering _getViewType(workingCopy=${workingCopy})`);
 		const notebookType = NotebookWorkingCopyTypeIdentifier.parse(workingCopy.typeId);
 		if (notebookType && notebookType.viewType === notebookType.notebookType) {
+		consoleObservableLogger.debug(`_getViewType(workingCopy=${workingCopy}): notebookType → ${notebookType}`);
 			return notebookType?.viewType;
 		}
 		return undefined;
@@ -922,6 +932,8 @@ registerSingleton(INotebookOutlineEntryFactory, NotebookOutlineEntryFactory, Ins
 
 const schemas: IJSONSchemaMap = {};
 function isConfigurationPropertySchema(x: IConfigurationPropertySchema | { [path: string]: IConfigurationPropertySchema }): x is IConfigurationPropertySchema {
+	consoleObservableLogger.debug(`>>> Entering isConfigurationPropertySchema(x=${x})`);
+	consoleObservableLogger.debug(`<<< Exiting isConfigurationPropertySchema(x=${x})`);
 	return (typeof x.type !== 'undefined' || typeof x.anyOf !== 'undefined');
 }
 for (const editorOption of editorOptionsRegistry) {

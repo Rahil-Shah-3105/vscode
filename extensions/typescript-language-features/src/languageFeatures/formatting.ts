@@ -10,6 +10,7 @@ import type * as Proto from '../tsServer/protocol/protocol';
 import * as typeConverters from '../typeConverters';
 import { ITypeScriptServiceClient } from '../typescriptService';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { conditionalRegistration, requireGlobalUnifiedConfig } from './util/dependentRegistration';
 
 class TypeScriptFormattingProvider implements vscode.DocumentRangeFormattingEditProvider, vscode.OnTypeFormattingEditProvider {
@@ -81,6 +82,7 @@ class TypeScriptFormattingProvider implements vscode.DocumentRangeFormattingEdit
 				result.push(textEdit);
 			}
 		}
+		logger.debug(`<<< Exiting provideOnTypeFormattingEdits(document=${document},position=${position},ch=${ch},options=${options},token=<redacted>)`);
 		return result;
 	}
 }

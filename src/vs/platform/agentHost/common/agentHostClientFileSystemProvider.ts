@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,14 @@ import { fromAgentClientUri, toAgentClientUri } from './agentClientUri.js';
 export class AgentHostClientFileSystemProvider extends AHPFileSystemProvider {
 
 	protected _decodeUri(resource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering _decodeUri(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _decodeUri(resource=${resource})`);
 		return fromAgentClientUri(resource);
 	}
 
 	protected _encodeUri(resource: URI, authority: string): URI {
+		consoleObservableLogger.debug(`>>> Entering _encodeUri(resource=${resource},authority=${authority})`);
+		consoleObservableLogger.debug(`<<< Exiting _encodeUri(resource=${resource},authority=${authority})`);
 		return toAgentClientUri(resource, authority);
 	}
 }

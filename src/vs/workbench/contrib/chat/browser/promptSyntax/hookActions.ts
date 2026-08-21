@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,9 +68,11 @@ interface IHookFileQuickPickItem extends IQuickPickItem {
  */
 function usesCopilotCliNaming(hooksObj: Record<string, unknown>): boolean {
 	for (const key of Object.keys(hooksObj)) {
+		consoleObservableLogger.debug(`>>> Entering usesCopilotCliNaming(hooksObj=${hooksObj})`);
 		// Check if any key resolves to a Copilot CLI hook type
 		if (resolveCopilotCliHookType(key) !== undefined) {
 			return true;
+		consoleObservableLogger.debug(`<<< Exiting usesCopilotCliNaming(hooksObj=${hooksObj})`);
 		}
 	}
 	return false;
@@ -80,9 +83,12 @@ function usesCopilotCliNaming(hooksObj: Record<string, unknown>): boolean {
  */
 function getHookTypeKeyName(hookTypeId: HookType, useCopilotCliNamingConvention: boolean): string {
 	if (useCopilotCliNamingConvention) {
+		consoleObservableLogger.debug(`>>> Entering getHookTypeKeyName(hookTypeId=${hookTypeId},useCopilotCliNamingConvention=${useCopilotCliNamingConvention})`);
 		const copilotCliName = getCopilotCliHookTypeName(hookTypeId);
 		if (copilotCliName) {
+			consoleObservableLogger.debug(`getHookTypeKeyName(hookTypeId=${hookTypeId},useCopilotCliNamingConvention=${useCopilotCliNamingConvention}): copilotCliName → ${copilotCliName}`);
 			return copilotCliName;
+		consoleObservableLogger.debug(`<<< Exiting getHookTypeKeyName(hookTypeId=${hookTypeId},useCopilotCliNamingConvention=${useCopilotCliNamingConvention})`);
 		}
 	}
 	// Fall back to PascalCase (enum value)
@@ -273,6 +279,7 @@ function awaitPick<T extends IQuickPickItem>(
 				disposables.dispose();
 				resolve(value);
 			}
+			consoleObservableLogger.debug(`<<< Exiting done(value=${value})`);
 		};
 		const disposables = new DisposableStore();
 		disposables.add(picker.onDidAccept(() => {
@@ -381,8 +388,10 @@ export async function showConfigureHooksQuickPick(
 				case Step.SelectHookType: {
 					// Step 1: Show lifecycle events with hook counts, filtered by target
 					const makeItem = ([hookType, meta]: [HookType, IHookTypeMeta]): IHookTypeQuickPickItem => {
+						consoleObservableLogger.debug('>>> Entering makeItem()');
 						const count = hookCountByType.get(hookType) ?? 0;
 						const countLabel = count > 0 ? ` (${count})` : '';
+						consoleObservableLogger.debug('<<< Exiting makeItem()');
 						return {
 							label: `${meta.label}${countLabel}`,
 							description: meta.description,
@@ -846,11 +855,14 @@ class ManageHooksAction extends Action2 {
 				group: '1_level'
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public override async run(
 		accessor: ServicesAccessor,
 	): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return showConfigureHooksQuickPick(accessor);
 	}
 }
@@ -859,5 +871,7 @@ class ManageHooksAction extends Action2 {
  * Helper to register the `Manage Hooks` action.
  */
 export function registerHookActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerHookActions()');
 	registerAction2(ManageHooksAction);
+	consoleObservableLogger.debug('<<< Exiting registerHookActions()');
 }

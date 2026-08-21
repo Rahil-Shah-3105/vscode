@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,8 +22,10 @@ abstract class RemoteServiceStub<T extends object> {
 		remote: Remote,
 		instantiationService: IInstantiationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(channelName=${channelName},options=${options},remote=${remote},instantiationService=${instantiationService})`);
 		const channel = remote.getChannel(channelName);
 
+		consoleObservableLogger.debug(`constructor(channelName=${channelName},options=${options},remote=${remote},instantiationService=${instantiationService}): channel → ${channel}`);
 		if (isRemoteServiceWithChannelClientOptions(options)) {
 			return instantiationService.createInstance(new SyncDescriptor(options.channelClientCtor, [channel]));
 		}
@@ -50,6 +53,7 @@ function isRemoteServiceWithChannelClientOptions<T>(obj: unknown): obj is IRemot
 class MainProcessRemoteServiceStub<T extends object> extends RemoteServiceStub<T> {
 	constructor(channelName: string, options: IRemoteServiceWithChannelClientOptions<T> | IRemoteServiceWithProxyOptions | undefined, @IMainProcessService ipcService: IMainProcessService, @IInstantiationService instantiationService: IInstantiationService) {
 		super(channelName, options, ipcService, instantiationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(channelName=${channelName},options=${options},IMainProcessService=${IMainProcessService},IInstantiationService=${IInstantiationService})`);
 	}
 }
 
@@ -84,6 +88,7 @@ export interface ISharedProcessService extends IRemoteService {
 class SharedProcessRemoteServiceStub<T extends object> extends RemoteServiceStub<T> {
 	constructor(channelName: string, options: IRemoteServiceWithChannelClientOptions<T> | IRemoteServiceWithProxyOptions | undefined, @ISharedProcessService ipcService: ISharedProcessService, @IInstantiationService instantiationService: IInstantiationService) {
 		super(channelName, options, ipcService, instantiationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(channelName=${channelName},options=${options},ISharedProcessService=${ISharedProcessService},IInstantiationService=${IInstantiationService})`);
 	}
 }
 

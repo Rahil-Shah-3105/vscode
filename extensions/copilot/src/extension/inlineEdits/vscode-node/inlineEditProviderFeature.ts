@@ -43,10 +43,13 @@ export class InlineEditProviderFeatureContribution extends Disposable implements
 		@IExperimentationService _experimentationService: IExperimentationService,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(_logService=${_logService},_instantiationService=${_instantiationService},_experimentationService=${_experimentationService})`);
 
 		const logger = this._logService.createSubLogger(['NES', 'Feature']);
+		logger.debug(`constructor(_logService=${_logService},_instantiationService=${_instantiationService},_experimentationService=${_experimentationService}): logger → ${logger}`);
 
 		const inlineEditProviderFeature = this._instantiationService.createInstance(InlineEditProviderFeature);
+		logger.debug(`constructor(_logService=${_logService},_instantiationService=${_instantiationService},_experimentationService=${_experimentationService}): inlineEditProviderFeature → ${inlineEditProviderFeature}`);
 		this._register(inlineEditProviderFeature.registerProvider());
 		this._register(inlineEditProviderFeature.setContext());
 
@@ -93,22 +96,28 @@ export class InlineEditProviderFeature {
 		@IEnvService private readonly _envService: IEnvService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
+	logger.debug(`>>> Entering constructor(_vscodeExtensionContext=${_vscodeExtensionContext},_configurationService=${_configurationService},_authenticationService=${_authenticationService},_expService=${_expService},_envService=${_envService},_instantiationService=${_instantiationService})`);
 	}
 
 	public setContext(): IDisposable {
 		// TODO: this should be reactive to config changes
 		const enableEnhancedNotebookNES = this._configurationService.getExperimentBasedConfig(ConfigKey.Advanced.UseAlternativeNESNotebookFormat, this._expService) || this._configurationService.getExperimentBasedConfig(ConfigKey.UseAlternativeNESNotebookFormat, this._expService);
+		logger.debug(`setContext(): enableEnhancedNotebookNES → ${enableEnhancedNotebookNES}`);
 		commands.executeCommand('setContext', useEnhancedNotebookNESContextKey, enableEnhancedNotebookNES);
 
 		// Set context key for inline edits enabled state (used for keybindings)
 		return autorun((reader) => {
+		logger.debug('>>> Entering setContext()');
 			const enabled = this.inlineEditsEnabled.read(reader);
 			void commands.executeCommand('setContext', 'github.copilot.inlineEditsEnabled', enabled);
 		});
+		logger.debug('<<< Exiting setContext()');
 	}
 
 	public registerProvider(): IDisposable {
 		const unificationState = unificationStateObservable(this);
+		logger.debug(`registerProvider(): unificationState → ${unificationState}`);
+		logger.debug('>>> Entering registerProvider()');
 
 		return autorun(reader => {
 			if (!this.inlineEditsEnabled.read(reader)) { return; }
@@ -123,6 +132,8 @@ export class InlineEditProviderFeature {
 
 			let diagnosticsProvider: DiagnosticsNextEditProvider | undefined = undefined;
 			if (this._enableDiagnosticsProvider.read(reader)) {
+				logger.debug(`registerProvider(): statelessProviderId → ${statelessProviderId}`);
+				logger.debug(`registerProvider(): historyContextProvider → ${historyContextProvider}`);
 				diagnosticsProvider = reader.store.add(this._instantiationService.createInstance(DiagnosticsNextEditProvider, workspace, git));
 			}
 
@@ -134,6 +145,9 @@ export class InlineEditProviderFeature {
 
 			let logContextRecorder: LogContextRecorder | undefined;
 			if (isInlineEditLogFileEnabled) {
+				logger.debug(`registerProvider(): recordingDirPath → ${recordingDirPath}`);
+				logger.debug(`registerProvider(): isInlineEditLogFileEnabled → ${isInlineEditLogFileEnabled}`);
+				logger.debug(`registerProvider(): model → ${model}`);
 				logContextRecorder = reader.store.add(this._instantiationService.createInstance(LogContextRecorder, recordingDirPath, logger));
 			} else {
 				void LogContextRecorder.cleanupOldRecordings(recordingDirPath);
@@ -160,7 +174,13 @@ export class InlineEditProviderFeature {
 			const unificationStateValue = unificationState.read(reader);
 			let excludes = this._excludedProviders.read(reader);
 			if (unificationStateValue?.modelUnification) {
+				logger.debug(`registerProvider(): unificationStateValue → ${unificationStateValue}`);
+				logger.debug(`registerProvider(): telemetrySender → ${telemetrySender}`);
+				logger.debug(`registerProvider(): expectedEditCaptureController → ${expectedEditCaptureController}`);
+				logger.debug(`registerProvider(): provider → ${provider}`);
+				logger.debug(`registerProvider(): inlineEditDebugComponent → ${inlineEditDebugComponent}`);
 				excludes = excludes.slice(0);
+				logger.debug(`registerProvider(): excludes → ${excludes}`);
 				if (!excludes.includes('completions')) {
 					excludes.push('completions');
 				}
@@ -217,6 +237,7 @@ export class InlineEditProviderFeature {
 
 			reader.store.add(commands.registerCommand(captureExpectedSubmitCommandId, () => {
 				void expectedEditCaptureController.submitCaptures();
+				logger.debug('<<< Exiting registerProvider()');
 			}));
 		});
 	}

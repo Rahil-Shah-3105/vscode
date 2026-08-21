@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,7 +30,10 @@ const IDEMPOTENT_HTTP_METHODS_REGEX = /^(GET|HEAD|OPTIONS)$/i;
 
 function isTransientError(error: unknown): boolean {
 	if (error instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering isTransientError(error=${error})`);
 		const code = (error as NodeJS.ErrnoException).code;
+		consoleObservableLogger.debug(`<<< Exiting isTransientError(error=${error})`);
+		consoleObservableLogger.debug(`isTransientError(error=${error}): code → ${code}`);
 		return !!code && TRANSIENT_ERROR_CODES.has(code);
 	}
 	return false;
@@ -57,6 +61,8 @@ export class AgentHostRequestService extends RequestService {
 	}
 
 	override resolveProxy(url: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering resolveProxy(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveProxy(url=${url})`);
 		return this._proxyResolver.resolveProxy(url);
 	}
 
@@ -80,6 +86,7 @@ export class AgentHostRequestService extends RequestService {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _request(options=${options},token=<redacted>)`);
 		throw lastError;
 	}
 
@@ -127,6 +134,7 @@ export class AgentHostRequestService extends RequestService {
 
 function getRequestHeaders(options: IRequestOptions): Headers | undefined {
 	if (!options.headers && !options.user && !options.password && !options.proxyAuthorization) {
+		consoleObservableLogger.debug(`>>> Entering getRequestHeaders(options=${options})`);
 		return undefined;
 	}
 	const headers = new Headers();
@@ -146,29 +154,39 @@ function getRequestHeaders(options: IRequestOptions): Headers | undefined {
 	if (options.proxyAuthorization) {
 		headers.set('Proxy-Authorization', options.proxyAuthorization);
 	}
+	consoleObservableLogger.debug(`getRequestHeaders(options=${options}): headers → ${headers}`);
 	return headers;
 }
 
 function getResponseHeaders(response: Response): IHeaders {
 	const headers: IHeaders = Object.create(null);
 	response.headers.forEach((value, key) => {
+		consoleObservableLogger.debug(`>>> Entering getResponseHeaders(response=${response})`);
+		consoleObservableLogger.debug(`<<< Exiting getResponseHeaders(response=${response})`);
 		headers[key] = value;
 	});
 	return headers;
 }
 
 function emptyResponseStream(cancellationListener: IDisposable): VSBufferWriteableStream {
+	consoleObservableLogger.debug(`>>> Entering emptyResponseStream(cancellationListener=${cancellationListener})`);
 	const stream = newWriteableBufferStream();
+	consoleObservableLogger.debug(`emptyResponseStream(cancellationListener=${cancellationListener}): stream → ${stream}`);
 	stream.end();
 	cancellationListener.dispose();
+	consoleObservableLogger.debug(`<<< Exiting emptyResponseStream(cancellationListener=${cancellationListener})`);
 	return stream;
 }
 
 function responseBodyToStream(body: ReadableStream<Uint8Array>, cancellation: AbortController, cancellationListener: IDisposable): VSBufferWriteableStream {
 	const reader = body.getReader();
+	consoleObservableLogger.debug(`responseBodyToStream(body=${body},cancellation=${cancellation},cancellationListener=${cancellationListener}): reader → ${reader}`);
 	const stream = newWriteableBufferStream({ highWaterMark: 16 });
+	consoleObservableLogger.debug(`responseBodyToStream(body=${body},cancellation=${cancellation},cancellationListener=${cancellationListener}): stream → ${stream}`);
 	const destroy = stream.destroy.bind(stream);
+	consoleObservableLogger.debug(`responseBodyToStream(body=${body},cancellation=${cancellation},cancellationListener=${cancellationListener}): destroy → ${destroy}`);
 	stream.destroy = () => {
+		consoleObservableLogger.debug(`>>> Entering responseBodyToStream(body=${body},cancellation=${cancellation},cancellationListener=${cancellationListener})`);
 		cancellation.abort();
 		void reader.cancel();
 		cancellationListener.dispose();
@@ -181,10 +199,13 @@ function responseBodyToStream(body: ReadableStream<Uint8Array>, cancellation: Ab
 async function pumpResponseBody(reader: ReadableStreamDefaultReader<Uint8Array>, stream: VSBufferWriteableStream, cancellationListener: IDisposable): Promise<void> {
 	try {
 		while (true) {
+			consoleObservableLogger.debug(`>>> Entering pumpResponseBody(reader=${reader},stream=${stream},cancellationListener=${cancellationListener})`);
 			const { done, value } = await reader.read();
 			if (done) {
 				break;
 			}
+			consoleObservableLogger.error(`Exception in pumpResponseBody(reader=${reader},stream=${stream},cancellationListener=${cancellationListener}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting pumpResponseBody(reader=${reader},stream=${stream},cancellationListener=${cancellationListener})`);
 			await stream.write(VSBuffer.wrap(value));
 		}
 		stream.end();

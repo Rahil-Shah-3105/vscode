@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,9 +36,13 @@ export class SashSettingsController extends Disposable implements IWorkbenchCont
 	}
 
 	private onDidChangeSize(): void {
+		consoleObservableLogger.debug('>>> Entering onDidChangeSize()');
 		const configuredSize = this.configurationService.getValue<number>('workbench.sash.size');
+		consoleObservableLogger.debug(`onDidChangeSize(): configuredSize → ${configuredSize}`);
 		const size = clamp(configuredSize, 4, 20);
+		consoleObservableLogger.debug(`onDidChangeSize(): size → ${size}`);
 		const hoverSize = clamp(configuredSize, 1, 8);
+		consoleObservableLogger.debug(`onDidChangeSize(): hoverSize → ${hoverSize}`);
 
 		this.styleSheet.textContent = `
 			.monaco-workbench {
@@ -47,9 +52,12 @@ export class SashSettingsController extends Disposable implements IWorkbenchCont
 		`;
 
 		setGlobalSashSize(size);
+		consoleObservableLogger.debug('<<< Exiting onDidChangeSize()');
 	}
 
 	private onDidChangeHoverDelay(): void {
+		consoleObservableLogger.debug('>>> Entering onDidChangeHoverDelay()');
 		setGlobalHoverDelay(this.configurationService.getValue<number>('workbench.sash.hoverDelay'));
+		consoleObservableLogger.debug('<<< Exiting onDidChangeHoverDelay()');
 	}
 }

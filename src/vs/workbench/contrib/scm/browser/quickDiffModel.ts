@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,14 +59,20 @@ export interface IQuickDiffModelService {
 class QuickDiffModelReferenceCollection extends ReferenceCollection<QuickDiffModel> {
 	constructor(@IInstantiationService private readonly _instantiationService: IInstantiationService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_instantiationService=${_instantiationService})`);
 	}
 
 	protected override createReferencedObject(_key: string, textFileModel: IResolvedTextFileEditorModel, options: QuickDiffModelOptions): QuickDiffModel {
+		consoleObservableLogger.debug(`>>> Entering createReferencedObject(_key=${_key},textFileModel=${textFileModel},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createReferencedObject(_key=${_key},textFileModel=${textFileModel},options=${options})`);
 		return this._instantiationService.createInstance(QuickDiffModel, textFileModel, options);
 	}
 
 	protected override destroyReferencedObject(_key: string, object: QuickDiffModel): void {
+		consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(_key=${_key},object=${object})`);
 		object.dispose();
+		consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(_key=${_key},object=${object})`);
 	}
 }
 
@@ -79,16 +86,22 @@ export class QuickDiffModelService implements IQuickDiffModelService {
 		@ITextFileService private readonly textFileService: ITextFileService,
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},textFileService=${textFileService},uriIdentityService=${uriIdentityService})`);
 		this._references = this.instantiationService.createInstance(QuickDiffModelReferenceCollection);
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},textFileService=${textFileService},uriIdentityService=${uriIdentityService})`);
 	}
 
 	createQuickDiffModelReference(resource: URI, options: QuickDiffModelOptions = decoratorQuickDiffModelOptions): IReference<QuickDiffModel> | undefined {
 		const textFileModel = this.textFileService.files.get(resource);
+		consoleObservableLogger.debug(`createQuickDiffModelReference(resource=${resource},options=${options}): textFileModel → ${textFileModel}`);
 		if (!textFileModel?.isResolved()) {
+			consoleObservableLogger.debug(`>>> Entering createQuickDiffModelReference(resource=${resource},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createQuickDiffModelReference(resource=${resource},options=${options})`);
 			return undefined;
 		}
 
 		resource = this.uriIdentityService.asCanonicalUri(resource).with({ query: JSON.stringify(options) });
+		consoleObservableLogger.debug(`createQuickDiffModelReference(resource=${resource},options=${options}): resource → ${resource}`);
 		return this._references.acquire(resource.toString(), textFileModel, options);
 	}
 }
@@ -188,6 +201,7 @@ export class QuickDiffModel extends Disposable {
 	}
 
 	public getQuickDiffResults(): QuickDiffResult[] {
+		consoleObservableLogger.debug('>>> Entering getQuickDiffResults()');
 		return this._quickDiffs.map(quickDiff => {
 			const changes = this.allChanges
 				.filter(change => change.providerId === quickDiff.id);
@@ -201,10 +215,14 @@ export class QuickDiffModel extends Disposable {
 				changes2: changes.map(change => change.change2)
 			} satisfies QuickDiffResult;
 		});
+		consoleObservableLogger.debug('<<< Exiting getQuickDiffResults()');
 	}
 
 	public getDiffEditorModel(originalUri: URI): IDiffEditorModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDiffEditorModel(originalUri=${originalUri})`);
 		const editorModel = this._originalEditorModels.get(originalUri);
+		consoleObservableLogger.debug(`getDiffEditorModel(originalUri=${originalUri}): editorModel → ${editorModel}`);
+		consoleObservableLogger.debug(`<<< Exiting getDiffEditorModel(originalUri=${originalUri})`);
 		return editorModel ?
 			{
 				modified: this._model.textEditorModel,
@@ -213,20 +231,26 @@ export class QuickDiffModel extends Disposable {
 	}
 
 	private onDidAddRepository(repository: ISCMRepository): void {
+		consoleObservableLogger.debug(`>>> Entering onDidAddRepository(repository=${repository})`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): disposables → ${disposables}`);
 
 		disposables.add(repository.provider.onDidChangeResources(this.triggerDiff, this));
 
 		const onDidRemoveRepository = Event.filter(this.scmService.onDidRemoveRepository, r => r === repository);
+		consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): onDidRemoveRepository → ${onDidRemoveRepository}`);
 		disposables.add(onDidRemoveRepository(() => this._repositoryDisposables.deleteAndDispose(repository)));
 
 		this._repositoryDisposables.set(repository, disposables);
 
 		this.triggerDiff();
+		consoleObservableLogger.debug(`<<< Exiting onDidAddRepository(repository=${repository})`);
 	}
 
 	private triggerDiff(): void {
 		if (!this._diffDelayer) {
+			consoleObservableLogger.debug('>>> Entering triggerDiff()');
+			consoleObservableLogger.error('Exception in triggerDiff()');
 			return;
 		}
 
@@ -235,6 +259,7 @@ export class QuickDiffModel extends Disposable {
 				const result: { allChanges: QuickDiffChange[]; changes: QuickDiffChange[]; mapChanges: Map<string, number[]>; versionId: number } | null = await this.diff();
 
 				const editorModels = Array.from(this._originalEditorModels.values());
+				consoleObservableLogger.debug(`triggerDiff(): editorModels → ${editorModels}`);
 				if (!result || this._disposed || this._model.isDisposed() || editorModels.some(editorModel => editorModel.isDisposed())) {
 					return; // disposed
 				}
@@ -245,23 +270,29 @@ export class QuickDiffModel extends Disposable {
 	}
 
 	private setChanges(allChanges: QuickDiffChange[], changes: QuickDiffChange[], mapChanges: Map<string, number[]>, versionId: number): void {
+		consoleObservableLogger.debug(`>>> Entering setChanges(allChanges=${allChanges},changes=${changes},mapChanges=${mapChanges},versionId=${versionId})`);
 		const diff = sortedDiff(this.changes, changes, (a, b) => compareChanges(a.change, b.change));
 		this._allChanges = allChanges;
 		this._changes = changes;
 		this._quickDiffChanges = mapChanges;
+		consoleObservableLogger.debug(`setChanges(allChanges=${allChanges},changes=${changes},mapChanges=${mapChanges},versionId=${versionId}): this._allChanges → ${this._allChanges}`);
 		this._changesVersionId = versionId;
 		this._onDidChange.fire({ changes, diff });
+		consoleObservableLogger.debug(`setChanges(allChanges=${allChanges},changes=${changes},mapChanges=${mapChanges},versionId=${versionId}): this._changes → ${this._changes}`);
 	}
 
 	private diff(): Promise<{ allChanges: QuickDiffChange[]; changes: QuickDiffChange[]; mapChanges: Map<string, number[]>; versionId: number } | null> {
 		const location = this.environmentService.isSessionsWindow ? ProgressLocation.Window : ProgressLocation.Scm;
 		return this.progressService.withProgress({ location, delay: 250 }, async () => {
+		consoleObservableLogger.debug('>>> Entering diff()');
 			if (this._disposed || this._model.isDisposed()) {
 				return null;
 			}
 
 			const versionId = this._model.textEditorModel.getVersionId();
+			consoleObservableLogger.debug(`diff(): versionId → ${versionId}`);
 			const originalURIs = await this.getQuickDiffsPromise();
+			consoleObservableLogger.debug(`diff(): originalURIs → ${originalURIs}`);
 			if (this._disposed || this._model.isDisposed() || (originalURIs.length === 0)) {
 				// Disposed
 				return Promise.resolve({ allChanges: [], changes: [], mapChanges: new Map(), versionId });
@@ -271,16 +302,20 @@ export class QuickDiffModel extends Disposable {
 				.filter(quickDiff => this.editorWorkerService.canComputeDirtyDiff(quickDiff.originalResource, this._model.resource));
 			if (quickDiffs.length === 0) {
 				// All files are too large
+				consoleObservableLogger.debug('<<< Exiting diff()');
 				return Promise.resolve({ allChanges: [], changes: [], mapChanges: new Map(), versionId });
 			}
 
 			const quickDiffPrimary = quickDiffs.find(quickDiff => quickDiff.kind === 'primary');
+			consoleObservableLogger.debug(`diff(): quickDiffPrimary → ${quickDiffPrimary}`);
 
 			const ignoreTrimWhitespaceSetting = this.configurationService.getValue<'true' | 'false' | 'inherit'>('scm.diffDecorationsIgnoreTrimWhitespace');
+			consoleObservableLogger.debug(`diff(): ignoreTrimWhitespaceSetting → ${ignoreTrimWhitespaceSetting}`);
 			const ignoreTrimWhitespace = ignoreTrimWhitespaceSetting === 'inherit'
 				? this.configurationService.getValue<boolean>('diffEditor.ignoreTrimWhitespace')
 				: ignoreTrimWhitespaceSetting !== 'false';
 
+			consoleObservableLogger.debug(`diff(): ignoreTrimWhitespace → ${ignoreTrimWhitespace}`);
 			const diffs: QuickDiffChange[] = [];
 			const secondaryDiffs: QuickDiffChange[] = [];
 
@@ -304,10 +339,14 @@ export class QuickDiffModel extends Disposable {
 							if (primaryQuickDiffChange) {
 								// Check whether the original content matches
 								const primaryModel = this._originalEditorModels.get(quickDiffPrimary.originalResource)?.textEditorModel;
+								consoleObservableLogger.debug(`diff(): primaryModel → ${primaryModel}`);
 								const primaryContent = primaryModel?.getValueInRange(primaryQuickDiffChange.change2.toRangeMapping().originalRange);
+								consoleObservableLogger.debug(`diff(): primaryContent → ${primaryContent}`);
 
 								const secondaryModel = this._originalEditorModels.get(quickDiff.originalResource)?.textEditorModel;
+								consoleObservableLogger.debug(`diff(): secondaryModel → ${secondaryModel}`);
 								const secondaryContent = secondaryModel?.getValueInRange(change2.toRangeMapping().originalRange);
+								consoleObservableLogger.debug(`diff(): secondaryContent → ${secondaryContent}`);
 								if (primaryContent === secondaryContent) {
 									secondaryDiffs.push({
 										providerId: quickDiff.id,
@@ -334,7 +373,9 @@ export class QuickDiffModel extends Disposable {
 			}
 
 			const diffsSorted = diffs.sort((a, b) => compareChanges(a.change, b.change));
+			consoleObservableLogger.debug(`diff(): diffsSorted → ${diffsSorted}`);
 			const allDiffsSorted = [...diffs, ...secondaryDiffs].sort((a, b) => compareChanges(a.change, b.change));
+			consoleObservableLogger.debug(`diff(): allDiffsSorted → ${allDiffsSorted}`);
 
 			const map: Map<string, number[]> = new Map();
 			for (let i = 0; i < diffsSorted.length; i++) {
@@ -350,17 +391,22 @@ export class QuickDiffModel extends Disposable {
 	}
 
 	private async _diff(original: URI, modified: URI, ignoreTrimWhitespace: boolean): Promise<{ changes: readonly IChange[] | null; changes2: readonly LineRangeMapping[] | null }> {
+		consoleObservableLogger.debug(`>>> Entering _diff(original=${original},modified=${modified},ignoreTrimWhitespace=${ignoreTrimWhitespace})`);
 		const maxComputationTimeMs = this.options.maxComputationTimeMs ?? Number.MAX_SAFE_INTEGER;
 
 		const result = await this.editorWorkerService.computeDiff(original, modified, {
 			computeMoves: false, ignoreTrimWhitespace, maxComputationTimeMs
 		}, this.options.algorithm);
 
+		consoleObservableLogger.debug(`<<< Exiting _diff(original=${original},modified=${modified},ignoreTrimWhitespace=${ignoreTrimWhitespace})`);
 		return { changes: result ? toLineChanges(DiffState.fromDiffResult(result)) : null, changes2: result?.changes ?? null };
 	}
 
 	private getQuickDiffsPromise(): Promise<QuickDiff[]> {
 		if (this._quickDiffsPromise) {
+			consoleObservableLogger.debug('>>> Entering getQuickDiffsPromise()');
+			consoleObservableLogger.error('Exception in getQuickDiffsPromise():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting getQuickDiffsPromise()');
 			return this._quickDiffsPromise;
 		}
 
@@ -372,6 +418,7 @@ export class QuickDiffModel extends Disposable {
 			if (quickDiffs.length === 0) {
 				this._quickDiffs = [];
 				this._originalEditorModels.clear();
+				consoleObservableLogger.debug(`getQuickDiffsPromise(): this._quickDiffs → ${this._quickDiffs}`);
 				return [];
 			}
 
@@ -422,6 +469,7 @@ export class QuickDiffModel extends Disposable {
 
 	private async getOriginalResource(): Promise<QuickDiff[]> {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering getOriginalResource()');
 			return Promise.resolve([]);
 		}
 		const uri = this._model.resource;
@@ -430,10 +478,12 @@ export class QuickDiffModel extends Disposable {
 		const isBeingModifiedByChatEdits = this._chatEditingService.editingSessionsObs.get()
 			.some(session => session.getEntry(uri)?.state.get() === ModifiedFileEntryState.Modified);
 		if (isBeingModifiedByChatEdits) {
+			consoleObservableLogger.debug(`getOriginalResource(): isBeingModifiedByChatEdits → ${isBeingModifiedByChatEdits}`);
 			return Promise.resolve([]);
 		}
 
 		const isSynchronized = this._model.textEditorModel ? shouldSynchronizeModel(this._model.textEditorModel) : undefined;
+		consoleObservableLogger.debug(`getOriginalResource(): isSynchronized → ${isSynchronized}`);
 		return this.quickDiffService.getQuickDiffs(uri, this._model.getLanguageId(), isSynchronized);
 	}
 
@@ -442,7 +492,9 @@ export class QuickDiffModel extends Disposable {
 			.filter(quickDiff => this.quickDiffService.isQuickDiffProviderVisible(quickDiff.id))
 			.map(quickDiff => quickDiff.id));
 
+		consoleObservableLogger.debug(`findNextClosestChange(lineNumber=${lineNumber},inclusive=${inclusive},providerId=${providerId}): visibleQuickDiffIds → ${visibleQuickDiffIds}`);
 		for (let i = 0; i < this.changes.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering findNextClosestChange(lineNumber=${lineNumber},inclusive=${inclusive},providerId=${providerId})`);
 			if (providerId && this.changes[i].providerId !== providerId) {
 				continue;
 			}
@@ -462,6 +514,7 @@ export class QuickDiffModel extends Disposable {
 				if (change.modifiedStartLineNumber > lineNumber) {
 					return i;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findNextClosestChange(lineNumber=${lineNumber},inclusive=${inclusive},providerId=${providerId})`);
 			}
 		}
 
@@ -473,7 +526,9 @@ export class QuickDiffModel extends Disposable {
 			.filter(quickDiff => this.quickDiffService.isQuickDiffProviderVisible(quickDiff.id))
 			.map(quickDiff => quickDiff.id));
 
+		consoleObservableLogger.debug(`findPreviousClosestChange(lineNumber=${lineNumber},inclusive=${inclusive},providerId=${providerId}): visibleQuickDiffIds → ${visibleQuickDiffIds}`);
 		for (let i = this.changes.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering findPreviousClosestChange(lineNumber=${lineNumber},inclusive=${inclusive},providerId=${providerId})`);
 			if (providerId && this.changes[i].providerId !== providerId) {
 				continue;
 			}
@@ -493,6 +548,7 @@ export class QuickDiffModel extends Disposable {
 				if (getModifiedEndLineNumber(change) < lineNumber) {
 					return i;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findPreviousClosestChange(lineNumber=${lineNumber},inclusive=${inclusive},providerId=${providerId})`);
 			}
 		}
 
@@ -500,13 +556,17 @@ export class QuickDiffModel extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposed = true;
 
 		this._quickDiffs = [];
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 		this._diffDelayer.cancel();
 		this._originalEditorModels.clear();
+		consoleObservableLogger.debug(`dispose(): this._quickDiffs → ${this._quickDiffs}`);
 		this._repositoryDisposables.dispose();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

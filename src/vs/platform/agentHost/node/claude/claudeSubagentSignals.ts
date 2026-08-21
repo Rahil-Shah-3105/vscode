@@ -11,6 +11,7 @@ import type { AgentSignal, IAgentSubagentStartedSignal } from '../../common/agen
 import { ActionType } from '../../common/state/sessionActions.js';
 import { ResponsePartKind, ToolCallConfirmationReason, ToolCallContributorKind } from '../../common/state/sessionState.js';
 import type { ClaudeMapperState } from './claudeMapSessionEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { SUBAGENT_TOOL_NAMES, type SubagentRegistry } from './claudeSubagentRegistry.js';
 import { buildClaudeToolCallMeta, buildClaudeToolMeta, getClaudeInvocationMessage, getClaudeToolDisplayName, getClaudeToolInputString } from './claudeToolDisplay.js';
 import { hasClientToolNamePrefix, stripClientToolNamePrefix } from './clientTools/claudeClientToolMcpServer.js';
@@ -311,9 +312,12 @@ export function emitInnerAssistantSignals(
 }
 
 function safeStringify(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering safeStringify(value=${value})`);
 	try {
 		return JSON.stringify(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in safeStringify(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting safeStringify(value=${value})`);
 		return undefined;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,28 +29,37 @@ class AICustomizationManagementSectionRegistry {
 
 	register(contribution: IAICustomizationManagementSectionContribution): IDisposable {
 		const contributions = this.contributions.get(contribution.id) ?? [];
+		consoleObservableLogger.debug(`register(contribution=${contribution}): contributions → ${contributions}`);
 		contributions.push(contribution);
 		this.contributions.set(contribution.id, contributions);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering register(contribution=${contribution})`);
 			const index = contributions.indexOf(contribution);
 			if (index !== -1) {
 				contributions.splice(index, 1);
 			}
 			if (contributions.length === 0) {
 				this.contributions.delete(contribution.id);
+				consoleObservableLogger.debug(`<<< Exiting register(contribution=${contribution})`);
 			}
 		});
 	}
 
 	has(id: AICustomizationManagementSection): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting has(id=${id})`);
 		return this.contributions.has(id);
 	}
 
 	getDefault(id: AICustomizationManagementSection): IAICustomizationManagementSectionContribution | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDefault(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefault(id=${id})`);
 		return this.contributions.get(id)?.[0];
 	}
 
 	get(id: AICustomizationManagementSection, harnessId: string): IAICustomizationManagementSectionContribution | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(id=${id},harnessId=${harnessId})`);
+		consoleObservableLogger.debug(`<<< Exiting get(id=${id},harnessId=${harnessId})`);
 		return this.contributions.get(id)?.find(contribution => contribution.supportsHarness(harnessId));
 	}
 }

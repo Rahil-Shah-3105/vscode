@@ -5,6 +5,7 @@
 
 import * as dom from '../../base/browser/dom.js';
 import * as domStylesheetsJs from '../../base/browser/domStylesheets.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GlobalPointerMoveMonitor } from '../../base/browser/globalPointerMoveMonitor.js';
 import { StandardMouseEvent } from '../../base/browser/mouseEvent.js';
 import { RunOnceScheduler } from '../../base/common/async.js';
@@ -25,6 +26,8 @@ export class PageCoordinates {
 	) { }
 
 	public toClientCoordinates(targetWindow: Window): ClientCoordinates {
+		consoleObservableLogger.debug(`>>> Entering toClientCoordinates(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting toClientCoordinates(targetWindow=${targetWindow})`);
 		return new ClientCoordinates(this.x - targetWindow.scrollX, this.y - targetWindow.scrollY);
 	}
 }
@@ -45,6 +48,8 @@ export class ClientCoordinates {
 	) { }
 
 	public toPageCoordinates(targetWindow: Window): PageCoordinates {
+		consoleObservableLogger.debug(`>>> Entering toPageCoordinates(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting toPageCoordinates(targetWindow=${targetWindow})`);
 		return new PageCoordinates(this.clientX + targetWindow.scrollX, this.clientY + targetWindow.scrollY);
 	}
 }
@@ -79,11 +84,14 @@ export class CoordinatesRelativeToEditor {
 }
 
 export function createEditorPagePosition(editorViewDomNode: HTMLElement): EditorPagePosition {
+	consoleObservableLogger.debug(`>>> Entering createEditorPagePosition(editorViewDomNode=${editorViewDomNode})`);
 	const editorPos = dom.getDomNodePagePosition(editorViewDomNode);
+	consoleObservableLogger.debug(`createEditorPagePosition(editorViewDomNode=${editorViewDomNode}): editorPos → ${editorPos}`);
 	return new EditorPagePosition(editorPos.left, editorPos.top, editorPos.width, editorPos.height);
 }
 
 export function createCoordinatesRelativeToEditor(editorViewDomNode: HTMLElement, editorPagePosition: EditorPagePosition, pos: PageCoordinates) {
+	consoleObservableLogger.debug(`>>> Entering createCoordinatesRelativeToEditor(editorViewDomNode=${editorViewDomNode},editorPagePosition=${editorPagePosition},pos=${pos})`);
 	// The editor's page position is read from the DOM using getBoundingClientRect().
 	//
 	// getBoundingClientRect() returns the actual dimensions, while offsetWidth and offsetHeight
@@ -98,7 +106,9 @@ export function createCoordinatesRelativeToEditor(editorViewDomNode: HTMLElement
 
 	// Adjust mouse offsets if editor appears to be scaled via transforms
 	const relativeX = (pos.x - editorPagePosition.x) / scaleX;
+	consoleObservableLogger.debug(`createCoordinatesRelativeToEditor(editorViewDomNode=${editorViewDomNode},editorPagePosition=${editorPagePosition},pos=${pos}): relativeX → ${relativeX}`);
 	const relativeY = (pos.y - editorPagePosition.y) / scaleY;
+	consoleObservableLogger.debug(`createCoordinatesRelativeToEditor(editorViewDomNode=${editorViewDomNode},editorPagePosition=${editorPagePosition},pos=${pos}): relativeY → ${relativeY}`);
 	return new CoordinatesRelativeToEditor(relativeX, relativeY);
 }
 
@@ -140,8 +150,12 @@ export class EditorMouseEvent extends StandardMouseEvent {
 
 	constructor(e: MouseEvent, isFromPointerCapture: boolean, editorViewDomNode: HTMLElement) {
 		super(dom.getWindow(editorViewDomNode), e);
+		consoleObservableLogger.debug(`>>> Entering constructor(e=${e},isFromPointerCapture=${isFromPointerCapture},editorViewDomNode=${editorViewDomNode})`);
 		this.isFromPointerCapture = isFromPointerCapture;
 		this.pos = new PageCoordinates(this.posx, this.posy);
+		consoleObservableLogger.debug(`constructor(e=${e},isFromPointerCapture=${isFromPointerCapture},editorViewDomNode=${editorViewDomNode}): this.isFromPointerCapture → ${this.isFromPointerCapture}`);
+		consoleObservableLogger.debug(`constructor(e=${e},isFromPointerCapture=${isFromPointerCapture},editorViewDomNode=${editorViewDomNode}): this._editorViewDomNode → ${this._editorViewDomNode}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editorViewDomNode=${editorViewDomNode})`);
 		this._editorViewDomNode = editorViewDomNode;
 	}
 }
@@ -155,6 +169,8 @@ export class EditorMouseEventFactory {
 	}
 
 	private _create(e: MouseEvent): EditorMouseEvent {
+		consoleObservableLogger.debug(`>>> Entering _create(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting _create(e=${e})`);
 		return new EditorMouseEvent(e, false, this._editorViewDomNode);
 	}
 
@@ -239,6 +255,7 @@ export class GlobalEditorPointerMoveMonitor extends Disposable {
 		this._editorViewDomNode = editorViewDomNode;
 		this._globalPointerMoveMonitor = this._register(new GlobalPointerMoveMonitor());
 		this._keydownListener = null;
+		consoleObservableLogger.debug(`constructor(editorViewDomNode=${editorViewDomNode}): this._keydownListener → ${this._keydownListener}`);
 	}
 
 	public startMonitoring(
@@ -252,11 +269,14 @@ export class GlobalEditorPointerMoveMonitor extends Disposable {
 		// Add a <<capture>> keydown event listener that will cancel the monitoring
 		// if something other than a modifier key is pressed
 		this._keydownListener = dom.addStandardDisposableListener(initialElement.ownerDocument, 'keydown', (e) => {
+			consoleObservableLogger.debug(`>>> Entering startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback})`);
 			const chord = e.toKeyCodeChord();
 			if (chord.isModifierKey()) {
+				consoleObservableLogger.debug(`startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback}): chord → ${chord}`);
 				// Allow modifier keys
 				return;
 			}
+			consoleObservableLogger.debug(`<<< Exiting startMonitoring(initialElement=${initialElement},pointerId=${pointerId},initialButtons=${initialButtons},pointerMoveCallback=${pointerMoveCallback},onStopCallback=${onStopCallback})`);
 			this._globalPointerMoveMonitor.stopMonitoring(true, e.browserEvent);
 		}, true);
 
@@ -275,7 +295,9 @@ export class GlobalEditorPointerMoveMonitor extends Disposable {
 	}
 
 	public stopMonitoring(): void {
+		consoleObservableLogger.debug('>>> Entering stopMonitoring()');
 		this._globalPointerMoveMonitor.stopMonitoring(true);
+		consoleObservableLogger.debug('<<< Exiting stopMonitoring()');
 	}
 }
 
@@ -299,27 +321,36 @@ export class DynamicCssRules {
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._rules.dispose();
 		this._garbageCollectionScheduler.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public createClassNameRef(options: CssProperties): ClassNameReference {
 		const rule = this.getOrCreateRule(options);
+		consoleObservableLogger.debug(`createClassNameRef(options=${options}): rule → ${rule}`);
 		rule.increaseRefCount();
 
 		return {
 			className: rule.className,
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering createClassNameRef(options=${options})`);
 				rule.decreaseRefCount();
 				this._garbageCollectionScheduler.schedule();
+				consoleObservableLogger.debug(`<<< Exiting createClassNameRef(options=${options})`);
+				consoleObservableLogger.debug(`dispose(): this._styleElement → ${this._styleElement}`);
 			}
 		};
 	}
 
 	private getOrCreateRule(properties: CssProperties): RefCountedCssRule {
 		const key = this.computeUniqueKey(properties);
+		consoleObservableLogger.warn(`getOrCreateRule(properties=${properties}): key → ${key}`);
 		let existingRule = this._rules.get(key);
+		consoleObservableLogger.debug(`getOrCreateRule(properties=${properties}): existingRule → ${existingRule}`);
 		if (!existingRule) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateRule(properties=${properties})`);
 			const counter = this._counter++;
 			existingRule = new RefCountedCssRule(key, `dyn-rule-${this._instanceId}-${counter}`,
 				dom.isInShadowDOM(this._editor.getContainerDomNode())
@@ -327,19 +358,24 @@ export class DynamicCssRules {
 					: undefined,
 				properties
 			);
+			consoleObservableLogger.debug(`<<< Exiting getOrCreateRule(properties=${properties})`);
 			this._rules.set(key, existingRule);
 		}
 		return existingRule;
 	}
 
 	private computeUniqueKey(properties: CssProperties): string {
+		consoleObservableLogger.debug(`>>> Entering computeUniqueKey(properties=${properties})`);
+		consoleObservableLogger.debug(`<<< Exiting computeUniqueKey(properties=${properties})`);
 		return JSON.stringify(properties);
 	}
 
 	private garbageCollect() {
+		consoleObservableLogger.debug('>>> Entering garbageCollect()');
 		for (const rule of this._rules.values()) {
 			if (!rule.hasReferences()) {
 				this._rules.deleteAndDispose(rule.key);
+				consoleObservableLogger.debug('<<< Exiting garbageCollect()');
 			}
 		}
 	}
@@ -411,19 +447,27 @@ class RefCountedCssRule {
 	}
 
 	public increaseRefCount(): void {
+		consoleObservableLogger.debug('>>> Entering increaseRefCount()');
 		this._referenceCount++;
+		consoleObservableLogger.debug('<<< Exiting increaseRefCount()');
 	}
 
 	public decreaseRefCount(): void {
+		consoleObservableLogger.debug('>>> Entering decreaseRefCount()');
 		this._referenceCount--;
+		consoleObservableLogger.debug('<<< Exiting decreaseRefCount()');
 	}
 
 	public hasReferences(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasReferences()');
+		consoleObservableLogger.debug('<<< Exiting hasReferences()');
 		return this._referenceCount > 0;
 	}
 }
 
 function camelToDashes(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering camelToDashes(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting camelToDashes(str=${str})`);
 	return str.replace(/(^[A-Z])/, ([first]) => first.toLowerCase())
 		.replace(/([A-Z])/g, ([letter]) => `-${letter.toLowerCase()}`);
 }

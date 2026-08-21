@@ -5,6 +5,7 @@
 
 import './media/mobileSortGroupSheet.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Gesture, EventType as TouchEventType } from '../../../../base/browser/touch.js';
@@ -62,6 +63,7 @@ export function showMobileSortGroupSheet(
 		let resolved = false;
 
 		const finish = (id: string | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering finish(id=${id})`);
 			if (resolved) {
 				return;
 			}
@@ -76,6 +78,7 @@ export function showMobileSortGroupSheet(
 				overlay.remove();
 				resolve(id);
 			}, 180);
+			consoleObservableLogger.debug(`<<< Exiting finish(id=${id})`);
 		};
 
 		// -- DOM: backdrop + sheet -------------------------------------

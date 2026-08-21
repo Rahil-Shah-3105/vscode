@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,12 +62,15 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 				return;
 			}
 			const bucket = this._readBucket();
+			consoleObservableLogger.debug(`constructor(getStorageKey=${getStorageKey},languageModelsService=${languageModelsService},storageService=${storageService}): bucket → ${bucket}`);
 			for (const [modelId, override] of [...this._overrides]) {
 				const schemaDefaults = this._schemaDefaults(modelId);
+				consoleObservableLogger.debug(`constructor(getStorageKey=${getStorageKey},languageModelsService=${languageModelsService},storageService=${storageService}): schemaDefaults → ${schemaDefaults}`);
 				const nextOverride = Object.keys(override).length === 0
 					? resolveModelConfiguration(bucket[modelId], schemaDefaults, this.languageModelsService.getModelConfiguration(modelId))
 					: { ...schemaDefaults, ...override };
 				if (!equals(override, nextOverride)) {
+					consoleObservableLogger.debug(`constructor(getStorageKey=${getStorageKey},languageModelsService=${languageModelsService},storageService=${storageService}): nextOverride → ${nextOverride}`);
 					this._overrides.set(modelId, nextOverride);
 					this._onDidChange.fire(modelId);
 				}
@@ -87,10 +91,15 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 	getModelConfiguration(modelId: string): IStringDictionary<unknown> | undefined {
 		let override = this._overrides.get(modelId);
 		if (!override) {
+			consoleObservableLogger.debug(`>>> Entering getModelConfiguration(modelId=${modelId})`);
 			const bucketEntry = this._readBucket()[modelId];
 			const schemaDefaults = this._schemaDefaults(modelId);
+			consoleObservableLogger.debug(`getModelConfiguration(modelId=${modelId}): bucketEntry → ${bucketEntry}`);
+			consoleObservableLogger.debug(`getModelConfiguration(modelId=${modelId}): schemaDefaults → ${schemaDefaults}`);
 			const globalConfig = this.languageModelsService.getModelConfiguration(modelId);
 			override = resolveModelConfiguration(bucketEntry, schemaDefaults, globalConfig);
+			consoleObservableLogger.debug(`getModelConfiguration(modelId=${modelId}): globalConfig → ${globalConfig}`);
+			consoleObservableLogger.debug(`getModelConfiguration(modelId=${modelId}): override → ${override}`);
 			this._overrides.set(modelId, override);
 		}
 		return Object.keys(override).length > 0 ? override : undefined;
@@ -98,12 +107,15 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 
 	async setModelConfiguration(modelId: string, values: IStringDictionary<unknown>): Promise<void> {
 		const changed = this._applyLocalModelConfiguration(modelId, values);
+		consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): changed → ${changed}`);
 		if (!changed) {
+			consoleObservableLogger.debug(`>>> Entering setModelConfiguration(modelId=${modelId},values=${values})`);
 			// No-op (e.g. re-selecting the already-current value): skip the global
 			// write to avoid a redundant profile-file write and the resulting
 			// `onDidChangeLanguageModels` event. Any real change — including
 			// selecting the schema default — still falls through and syncs the
 			// global value.
+			consoleObservableLogger.debug(`<<< Exiting setModelConfiguration(modelId=${modelId},values=${values})`);
 			return;
 		}
 
@@ -129,14 +141,19 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 	 */
 	private _applyLocalModelConfiguration(modelId: string, values: IStringDictionary<unknown>): boolean {
 		const schemaDefaults = this._schemaDefaults(modelId);
+		consoleObservableLogger.debug(`_applyLocalModelConfiguration(modelId=${modelId},values=${values}): schemaDefaults → ${schemaDefaults}`);
 		const stored = computeStoredConfiguration(this.getModelConfiguration(modelId) ?? {}, values, schemaDefaults);
+		consoleObservableLogger.debug(`_applyLocalModelConfiguration(modelId=${modelId},values=${values}): stored → ${stored}`);
 		const nextOverride = { ...schemaDefaults, ...stored };
 
 		// Skip redundant updates. `restoreModelConfiguration` can be invoked on
 		// every input-state sync while a session stays selected, so avoid storming
 		// storage writes and onDidChange listeners when nothing actually changes.
 		const bucket = this._readBucket();
+		consoleObservableLogger.debug(`_applyLocalModelConfiguration(modelId=${modelId},values=${values}): bucket → ${bucket}`);
 		if (equals(this._overrides.get(modelId), nextOverride) && equals(bucket[modelId], stored)) {
+			consoleObservableLogger.debug(`>>> Entering _applyLocalModelConfiguration(modelId=${modelId},values=${values})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyLocalModelConfiguration(modelId=${modelId},values=${values})`);
 			return false;
 		}
 
@@ -156,6 +173,8 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 	}
 
 	getModelConfigurationActions(modelId: string): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering getModelConfigurationActions(modelId=${modelId})`);
+		consoleObservableLogger.debug(`<<< Exiting getModelConfigurationActions(modelId=${modelId})`);
 		return createModelConfigurationActions(
 			this.languageModelsService.lookupLanguageModel(modelId)?.configurationSchema,
 			this.getModelConfiguration(modelId) ?? {},
@@ -185,7 +204,9 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 	 * as-is; a later sync re-validates them once the schema loads. See #320393.
 	 */
 	restoreModelConfiguration(modelId: string, values: IStringDictionary<unknown>): void {
+		consoleObservableLogger.debug(`>>> Entering restoreModelConfiguration(modelId=${modelId},values=${values})`);
 		const metadata = this.languageModelsService.lookupLanguageModel(modelId);
+		consoleObservableLogger.debug(`restoreModelConfiguration(modelId=${modelId},values=${values}): metadata → ${metadata}`);
 		const filtered = metadata
 			? filterConfigurationToSchema(values, metadata.configurationSchema)
 			: { ...values };
@@ -194,6 +215,7 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 		// session is not an intentional reconfiguration and runs on every
 		// input-state sync.
 		this._applyLocalModelConfiguration(modelId, filtered);
+		consoleObservableLogger.debug(`<<< Exiting restoreModelConfiguration(modelId=${modelId},values=${values})`);
 	}
 
 	/**
@@ -202,10 +224,14 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 	 * (e.g. session type) changes.
 	 */
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._overrides.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private _schemaDefaults(modelId: string): IStringDictionary<unknown> {
+		consoleObservableLogger.debug(`>>> Entering _schemaDefaults(modelId=${modelId})`);
+		consoleObservableLogger.debug(`<<< Exiting _schemaDefaults(modelId=${modelId})`);
 		return extractSchemaDefaults(this.languageModelsService.lookupLanguageModel(modelId)?.configurationSchema);
 	}
 
@@ -216,11 +242,15 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 		// bucket's prototype on write.
 		const result: { [modelId: string]: IStringDictionary<unknown> } = Object.create(null);
 		const raw = this.storageService.get(this.getStorageKey(), StorageScope.APPLICATION);
+		const _startApi = Date.now();
+		consoleObservableLogger.debug('>>> Entering _readBucket()');
+		consoleObservableLogger.info(`_readBucket(): API call took ${Date.now() - _startApi} ms`);
 		if (!raw) {
 			return result;
 		}
 		try {
 			const parsed = JSON.parse(raw);
+			consoleObservableLogger.debug(`_readBucket(): parsed → ${parsed}`);
 			if (parsed && typeof parsed === 'object') {
 				for (const [modelId, entry] of Object.entries(parsed)) {
 					// Only accept plain-object per-model entries.
@@ -230,6 +260,7 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 				}
 			}
 		} catch {
+			consoleObservableLogger.error('Exception in _readBucket()');
 			// Ignore malformed JSON and fall back to an empty bucket.
 		}
 		return result;
@@ -237,7 +268,10 @@ export class ChatModelConfigurationStore extends Disposable implements IModelCon
 
 	private _writeBucket(bucket: { [modelId: string]: IStringDictionary<unknown> }): void {
 		const key = this.getStorageKey();
+		consoleObservableLogger.warn(`_writeBucket(bucket=${bucket}): key → ${key}`);
 		if (Object.keys(bucket).length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _writeBucket(bucket=${bucket})`);
+			consoleObservableLogger.debug(`<<< Exiting _writeBucket(bucket=${bucket})`);
 			this.storageService.remove(key, StorageScope.APPLICATION);
 		} else {
 			this.storageService.store(key, JSON.stringify(bucket), StorageScope.APPLICATION, StorageTarget.USER);

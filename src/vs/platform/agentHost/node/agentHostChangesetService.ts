@@ -49,6 +49,7 @@ import { dedupeSessionFileDiffs, evaluateMultiRootDiffSources } from './agentHos
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { reportAgentHostStaticChangesetComputed, reportAgentHostTurnChangesetComputed, type IMultiRootTurnDiffMetrics, type StaticChangesetOutcome, type TurnChangesetOutcome } from './agentHostChangesetTelemetry.js';
 import type { IAgentHostClientTelemetryContext } from '../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Maximum number of per-repository git diffs a multi-folder fan-out runs at
@@ -61,12 +62,16 @@ import type { IAgentHostClientTelemetryContext } from '../common/agentHostTeleme
 const MAX_TURN_DIFF_REPOSITORY_CONCURRENCY = 5;
 
 function staticChangesetUri(session: ProtocolURI, kind: StaticChangesetKind): ProtocolURI {
+	consoleObservableLogger.debug(`>>> Entering staticChangesetUri(session=${session},kind=${kind})`);
+	consoleObservableLogger.debug(`<<< Exiting staticChangesetUri(session=${session},kind=${kind})`);
 	return kind === 'branch'
 		? buildBranchChangesetUri(session)
 		: buildSessionChangesetUri(session);
 }
 
 function persistKeyFor(kind: StaticChangesetKind): string {
+	consoleObservableLogger.debug(`>>> Entering persistKeyFor(kind=${kind})`);
+	consoleObservableLogger.debug(`<<< Exiting persistKeyFor(kind=${kind})`);
 	return kind === 'branch'
 		? META_CHANGESET_BRANCH
 		: META_CHANGESET_SESSION;
@@ -92,6 +97,8 @@ interface ITurnDiffResult {
  */
 function summariseDiffs(diffs: readonly ISessionFileDiff[] | undefined): ChangesSummary | undefined {
 	if (!diffs) {
+		consoleObservableLogger.debug(`>>> Entering summariseDiffs(diffs=${diffs})`);
+		consoleObservableLogger.debug(`<<< Exiting summariseDiffs(diffs=${diffs})`);
 		return undefined;
 	}
 	let additions = 0;
@@ -148,6 +155,8 @@ function computeChangesSummaryFromPersistedDiffs(
  */
 function tryParsePersistedDiffs(raw: string | undefined, sessionUri: string, kind: string, log: ILogService): ISessionFileDiff[] | undefined {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering tryParsePersistedDiffs(raw=${raw},sessionUri=${sessionUri},kind=${kind},log=${log})`);
+		consoleObservableLogger.debug(`<<< Exiting tryParsePersistedDiffs(raw=${raw},sessionUri=${sessionUri},kind=${kind},log=${log})`);
 		return undefined;
 	}
 	try {
@@ -203,6 +212,8 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	/** Creates the diff-count service; overridable so tests can supply a synchronous in-process computer. */
 	protected _createDiffComputeService(): IDiffComputeService {
+		consoleObservableLogger.debug('>>> Entering _createDiffComputeService()');
+		consoleObservableLogger.debug('<<< Exiting _createDiffComputeService()');
 		return this._register(new NodeWorkerDiffComputeService(this._logService));
 	}
 
@@ -211,36 +222,50 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 * under `session`.
 	 */
 	private _hasSubscription(session: ProtocolURI, changeset: ProtocolURI): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasSubscription(session=${session},changeset=${changeset})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasSubscription(session=${session},changeset=${changeset})`);
 		return this._changesetSubscriptions.getSessionSubscriptions(session).has(changeset);
 	}
 
 	private _hasWorkingDirectory(session: ProtocolURI): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasWorkingDirectory(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasWorkingDirectory(session=${session})`);
 		return !!this._configurationService.getEffectiveWorkingDirectories(session)?.[0];
 	}
 
 	registerStaticChangesets(session: ProtocolURI): void {
+		consoleObservableLogger.debug(`>>> Entering registerStaticChangesets(session=${session})`);
 		this._stateManager.registerChangeset(buildBranchChangesetUri(session));
 		this._stateManager.registerChangeset(buildUncommittedChangesetUri(session));
 		this._stateManager.registerChangeset(buildSessionChangesetUri(session));
+		consoleObservableLogger.debug(`<<< Exiting registerStaticChangesets(session=${session})`);
 	}
 
 	restoreStaticChangeset(session: ProtocolURI, kind: StaticChangesetKind, diffs: readonly ISessionFileDiff[]): void {
+		consoleObservableLogger.debug(`>>> Entering restoreStaticChangeset(session=${session},kind=${kind},diffs=${diffs})`);
 		const changesetUri = this._stateManager.registerChangeset(staticChangesetUri(session, kind));
+		consoleObservableLogger.debug(`restoreStaticChangeset(session=${session},kind=${kind},diffs=${diffs}): changesetUri → ${changesetUri}`);
 		this._publishChangesetDiffs(session, changesetUri, diffs);
+		consoleObservableLogger.debug(`<<< Exiting restoreStaticChangeset(session=${session},kind=${kind},diffs=${diffs})`);
 	}
 
 	parsePersistedStaticChangesets(sessionUri: ProtocolURI, metadata: IPersistedChangesetMetadata): IRestoredChangesetDiffs {
+		consoleObservableLogger.debug(`>>> Entering parsePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata})`);
 		const persistedBranch = tryParsePersistedDiffs(metadata.branchRaw, sessionUri, 'branch', this._logService);
+		consoleObservableLogger.debug(`parsePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata}): persistedBranch → ${persistedBranch}`);
 
 		// Legacy `diffs` is the migration fallback for the session-wide
 		// changeset only — it never carried uncommitted state.
 		const persistedSession = tryParsePersistedDiffs(metadata.sessionRaw, sessionUri, 'session', this._logService)
 			?? tryParsePersistedDiffs(metadata.legacyRaw, sessionUri, 'session (legacy)', this._logService);
 
+		consoleObservableLogger.debug(`parsePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata}): persistedSession → ${persistedSession}`);
+		consoleObservableLogger.debug(`<<< Exiting parsePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata})`);
 		return { branch: persistedBranch, session: persistedSession };
 	}
 
 	applyPersistedStaticChangesets(sessionUri: ProtocolURI, diffs: IRestoredChangesetDiffs): void {
+		consoleObservableLogger.debug(`>>> Entering applyPersistedStaticChangesets(sessionUri=${sessionUri},diffs=${diffs})`);
 		// `seedIfEmpty`: only reseed persisted diffs when the matching live
 		// changeset state is absent or empty. Live state (e.g. from a prior
 		// refresh in this lifetime) is always more authoritative than a
@@ -248,16 +273,22 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// `restorePersistedStaticChangesets` call would clobber it.
 		this._seedIfEmpty(sessionUri, 'branch', diffs.branch);
 		this._seedIfEmpty(sessionUri, 'session', diffs.session);
+		consoleObservableLogger.debug(`<<< Exiting applyPersistedStaticChangesets(sessionUri=${sessionUri},diffs=${diffs})`);
 	}
 
 	restorePersistedStaticChangesets(sessionUri: ProtocolURI, metadata: IPersistedChangesetMetadata): IRestoredChangesetDiffs {
+		consoleObservableLogger.debug(`>>> Entering restorePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata})`);
 		const parsed = this.parsePersistedStaticChangesets(sessionUri, metadata);
+		consoleObservableLogger.debug(`restorePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata}): parsed → ${parsed}`);
 		this.applyPersistedStaticChangesets(sessionUri, parsed);
+		consoleObservableLogger.debug(`<<< Exiting restorePersistedStaticChangesets(sessionUri=${sessionUri},metadata=${metadata})`);
 		return parsed;
 	}
 
 	persistChangesSummary(sessionUri: ProtocolURI, summary: ChangesSummary): void {
+		consoleObservableLogger.debug(`>>> Entering persistChangesSummary(sessionUri=${sessionUri},summary=${summary})`);
 		this._persistSessionFlag(sessionUri, META_CHANGES_SUMMARY, JSON.stringify(summary));
+		consoleObservableLogger.debug(`<<< Exiting persistChangesSummary(sessionUri=${sessionUri},summary=${summary})`);
 	}
 
 	getListMetadataKeys(sessionUri: ProtocolURI): Record<string, true> | undefined {
@@ -265,7 +296,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// reflects every folder (single-folder: branch-derived; multi-folder:
 		// the all-folder aggregate) — so nothing needs to be read from the DB.
 		const liveSummaryChanges = this._stateManager.getSessionSummary(sessionUri)?.changes;
+		consoleObservableLogger.debug(`getListMetadataKeys(sessionUri=${sessionUri}): liveSummaryChanges → ${liveSummaryChanges}`);
 		if (liveSummaryChanges) {
+			consoleObservableLogger.debug(`>>> Entering getListMetadataKeys(sessionUri=${sessionUri})`);
 			return undefined;
 		}
 		// Otherwise the persisted `META_CHANGES_SUMMARY` is authoritative for the
@@ -301,6 +334,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			//      value is durably corrupted.
 			// Returning the summary key keeps the chip at the all-folder value and
 			// never lets the primary-only count be written back.
+		consoleObservableLogger.debug(`getListMetadataKeys(sessionUri=${sessionUri}): liveSession → ${liveSession}`);
 			return CHANGES_SUMMARY_METADATA_KEYS;
 		}
 		// Cold session: nothing live to lean on, so read the full set (summary
@@ -312,6 +346,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// Loaded session: the caller has already projected
 		// `state.summary.changes` onto the entry. Nothing to overlay.
 		if (this._stateManager.getSessionState(sessionUri)) {
+			consoleObservableLogger.debug(`>>> Entering computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata})`);
+			consoleObservableLogger.error(`Exception in computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata})`);
 			return undefined;
 		}
 
@@ -332,7 +369,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// from the live `changeKind: 'branch'` changeset state. Counts stay
 		// in lockstep with the actual changeset state for the session-list chip.
 		const liveSession = this._stateManager.getChangesetState(buildBranchChangesetUri(sessionUri));
+		consoleObservableLogger.debug(`computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata}): liveSession → ${liveSession}`);
 		const liveChanges = computeChangesSummaryFromLiveState(liveSession);
+		consoleObservableLogger.debug(`computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata}): liveChanges → ${liveChanges}`);
 		if (liveChanges) {
 			// Migrate the changes summary to the new storage mechanism.
 			this.persistChangesSummary(sessionUri, liveChanges);
@@ -346,12 +385,14 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			return undefined;
 		}
 		const restored = this.parsePersistedStaticChangesets(sessionUri, { branchRaw, legacyRaw });
+		consoleObservableLogger.debug(`computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata}): restored → ${restored}`);
 
 		// `listSessions` must not seed full changeset state for every row; it
 		// only parses persisted blobs enough to render the chip aggregate.
 		// Once the session is opened via `restoreSession`, the live overlay in
 		// `AgentService.listSessions` replaces this parse-only aggregate.
 		const persistedChanges = computeChangesSummaryFromPersistedDiffs(restored.branch);
+		consoleObservableLogger.debug(`computeListEntryChanges(sessionUri=${sessionUri},metadata=${metadata}): persistedChanges → ${persistedChanges}`);
 		if (persistedChanges) {
 			// Migrate the changes summary to the new storage mechanism.
 			this.persistChangesSummary(sessionUri, persistedChanges);
@@ -362,11 +403,14 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	}
 
 	isStaticChangesetComputeActive(changesetUri: ProtocolURI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isStaticChangesetComputeActive(changesetUri=${changesetUri})`);
+		consoleObservableLogger.debug(`<<< Exiting isStaticChangesetComputeActive(changesetUri=${changesetUri})`);
 		return this._activeStaticComputes.has(changesetUri);
 	}
 
 	private _seedIfEmpty(session: ProtocolURI, kind: StaticChangesetKind, diffs: readonly ISessionFileDiff[] | undefined): void {
 		if (!diffs) {
+			consoleObservableLogger.debug(`>>> Entering _seedIfEmpty(session=${session},kind=${kind},diffs=${diffs})`);
 			return;
 		}
 		const existing = this._stateManager.getChangesetState(staticChangesetUri(session, kind));
@@ -374,21 +418,26 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			return;
 		}
 		this.restoreStaticChangeset(session, kind, diffs);
+		consoleObservableLogger.debug(`_seedIfEmpty(session=${session},kind=${kind},diffs=${diffs}): existing → ${existing}`);
 	}
 
 	refreshChangesetCatalog(session: ProtocolURI): void {
 		const state = this._stateManager.getSessionState(session);
 		if (!state || state?.lifecycle === SessionLifecycle.CreationFailed) {
+			consoleObservableLogger.debug(`>>> Entering refreshChangesetCatalog(session=${session})`);
 			return;
 		}
 
 		const changesets = buildDefaultChangesetCatalog(session, state);
 		this._stateManager.setSessionChangesets(session, changesets);
+		consoleObservableLogger.debug(`refreshChangesetCatalog(session=${session}): changesets → ${changesets}`);
 	}
 
 	refreshBranchChangeset(session: ProtocolURI): void {
 		if (!this._hasWorkingDirectory(session)) {
+			consoleObservableLogger.debug(`>>> Entering refreshBranchChangeset(session=${session})`);
 			this._pendingMaterialization.add(session);
+			consoleObservableLogger.debug(`<<< Exiting refreshBranchChangeset(session=${session})`);
 			return;
 		}
 		this._scheduleStaticRecompute(session, 'branch', undefined, this._markStaticChangesetComputing(session, 'branch'));
@@ -396,7 +445,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	refreshSessionChangeset(session: ProtocolURI): void {
 		if (!this._hasWorkingDirectory(session)) {
+			consoleObservableLogger.debug(`>>> Entering refreshSessionChangeset(session=${session})`);
 			this._pendingMaterialization.add(session);
+			consoleObservableLogger.debug(`<<< Exiting refreshSessionChangeset(session=${session})`);
 			return;
 		}
 		this._scheduleStaticRecompute(session, 'session', undefined, this._markStaticChangesetComputing(session, 'session'));
@@ -411,7 +462,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	onWorkingDirectoryAvailable(session: ProtocolURI): void {
 		if (this._pendingMaterialization.delete(session)) {
+			consoleObservableLogger.debug(`>>> Entering onWorkingDirectoryAvailable(session=${session})`);
 			this.recomputeSubscribedChangesets(session);
+			consoleObservableLogger.debug(`<<< Exiting onWorkingDirectoryAvailable(session=${session})`);
 		}
 	}
 
@@ -422,7 +475,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	recomputeSubscribedChangesets(session: ProtocolURI): void {
 		const subscriptions = this._changesetSubscriptions.getSessionSubscriptions(session);
+		consoleObservableLogger.debug(`recomputeSubscribedChangesets(session=${session}): subscriptions → ${subscriptions}`);
 		if (subscriptions.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering recomputeSubscribedChangesets(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting recomputeSubscribedChangesets(session=${session})`);
 			return;
 		}
 		for (const changeset of subscriptions) {
@@ -430,6 +486,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			switch (parsed?.kind) {
 				case ChangesetKind.Branch:
 					this.refreshBranchChangeset(session);
+					consoleObservableLogger.debug(`recomputeSubscribedChangesets(session=${session}): parsed → ${parsed}`);
 					break;
 				case ChangesetKind.Session:
 					this.refreshSessionChangeset(session);
@@ -460,17 +517,23 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 * that is being disposed.
 	 */
 	onSessionDisposed(session: ProtocolURI): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionDisposed(session=${session})`);
 		this._pendingMaterialization.delete(session);
+		consoleObservableLogger.debug(`<<< Exiting onSessionDisposed(session=${session})`);
 	}
 
 	computeTurnChangeset(session: ProtocolURI, turnId: string): Promise<ProtocolURI> {
+		consoleObservableLogger.debug(`>>> Entering computeTurnChangeset(session=${session},turnId=${turnId})`);
 		// Turn telemetry is emitted at the turn boundary (onTurnComplete); this subscribe-triggered recompute does not report.
+		consoleObservableLogger.debug(`<<< Exiting computeTurnChangeset(session=${session},turnId=${turnId})`);
 		return this._computeTurnChangeset(session, turnId, false);
 	}
 
 	private async _computeTurnChangeset(session: ProtocolURI, turnId: string, reportTelemetry: boolean, clientContext?: IAgentHostClientTelemetryContext): Promise<ProtocolURI> {
 		const turnUri = this._stateManager.registerChangeset(buildTurnChangesetUri(session, turnId));
+		consoleObservableLogger.debug(`_computeTurnChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): turnUri → ${turnUri}`);
 		const stopWatch = StopWatch.create();
+		consoleObservableLogger.debug(`_computeTurnChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): stopWatch → ${stopWatch}`);
 		let outcome: TurnChangesetOutcome = 'error';
 		let result: ITurnDiffResult | undefined;
 		let fileCount: number | undefined;
@@ -479,13 +542,16 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			try {
 				ref = this._sessionDataService.openDatabase(URI.parse(session));
 			} catch (err) {
+				consoleObservableLogger.debug(`>>> Entering _computeTurnChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 				this._logService.warn(`[AgentHostChangesetService] Failed to open session database for turn diff: ${session}`, err);
+				consoleObservableLogger.error(`Exception in _computeTurnChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): ${(err as Error).message}`, err);
 				this._stateManager.dispatchServerAction(turnUri, {
 					type: ActionType.ChangesetStatusChanged,
 					status: ChangesetStatus.Error,
 					error: { errorType: 'computeFailed', message: err instanceof Error ? err.message : String(err) },
 				});
 				outcome = 'dbOpenFailed';
+				consoleObservableLogger.debug(`<<< Exiting _computeTurnChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 				return turnUri;
 			}
 			try {
@@ -527,20 +593,25 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	async computeCompareTurnsChangeset(session: ProtocolURI, originalTurnId: string, modifiedTurnId: string): Promise<ProtocolURI> {
 		const compareUri = this._stateManager.registerChangeset(buildCompareTurnsChangesetUri(session, originalTurnId, modifiedTurnId));
+		consoleObservableLogger.debug(`computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId}): compareUri → ${compareUri}`);
 		let ref: ReturnType<ISessionDataService['openDatabase']>;
 		try {
 			ref = this._sessionDataService.openDatabase(URI.parse(session));
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId})`);
 			this._logService.warn(`[AgentHostChangesetService] Failed to open session database for compare-turns diff: ${session}`, err);
+			consoleObservableLogger.error(`Exception in computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId}): ${(err as Error).message}`, err);
 			this._stateManager.dispatchServerAction(compareUri, {
 				type: ActionType.ChangesetStatusChanged,
 				status: ChangesetStatus.Error,
 				error: { errorType: 'computeFailed', message: err instanceof Error ? err.message : String(err) },
 			});
+			consoleObservableLogger.debug(`<<< Exiting computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId})`);
 			return compareUri;
 		}
 		try {
 			const sessionUri = URI.parse(session);
+			consoleObservableLogger.debug(`computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId}): sessionUri → ${sessionUri}`);
 			const [originalCurrentRef, modifiedPair] = await Promise.all([
 				this._checkpointService.getTurnCheckpointPair(sessionUri, originalTurnId).then(p => p?.current),
 				this._checkpointService.getTurnCheckpointPair(sessionUri, modifiedTurnId),
@@ -570,6 +641,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				return compareUri;
 			}
 			const workingDir = await this._resolveWorkingDirectory(session);
+			consoleObservableLogger.debug(`computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId}): workingDir → ${workingDir}`);
 			if (!workingDir) {
 				this._stateManager.dispatchServerAction(compareUri, {
 					type: ActionType.ChangesetStatusChanged,
@@ -584,6 +656,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				toRef: modifiedPair.current,
 			});
 			if (diffs === undefined) {
+				consoleObservableLogger.debug(`computeCompareTurnsChangeset(session=${session},originalTurnId=${originalTurnId},modifiedTurnId=${modifiedTurnId}): diffs → ${diffs}`);
 				// `computeFileDiffsBetweenRefs` returns undefined to signal a
 				// git failure (not a git work tree, bad ref, transport error,
 				// etc.) and an empty array to signal "no changes". Collapsing
@@ -611,12 +684,18 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	}
 
 	computeUncommittedChangeset(session: ProtocolURI): Promise<ProtocolURI> {
+		consoleObservableLogger.debug(`>>> Entering computeUncommittedChangeset(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting computeUncommittedChangeset(session=${session})`);
 		return this._computeUncommittedChangeset(session, undefined, false);
 	}
 
 	private async _computeUncommittedChangeset(session: ProtocolURI, turnId: string | undefined, reportTelemetry: boolean, clientContext?: IAgentHostClientTelemetryContext): Promise<ProtocolURI> {
 		const uncommittedUri = this._stateManager.registerChangeset(buildUncommittedChangesetUri(session));
+		consoleObservableLogger.debug(`_computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): uncommittedUri → ${uncommittedUri}`);
 		if (!this._hasSubscription(session, uncommittedUri)) {
+			consoleObservableLogger.debug(`>>> Entering _computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
+			consoleObservableLogger.error(`Exception in _computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 			return uncommittedUri;
 		}
 
@@ -630,6 +709,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		}
 
 		const statusBeforeCompute = this._stateManager.getChangesetState(uncommittedUri)?.status;
+		consoleObservableLogger.debug(`_computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): statusBeforeCompute → ${statusBeforeCompute}`);
 		if (statusBeforeCompute !== ChangesetStatus.Computing) {
 			this._stateManager.dispatchServerAction(uncommittedUri, {
 				type: ActionType.ChangesetStatusChanged,
@@ -638,11 +718,14 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		}
 
 		const stopWatch = StopWatch.create();
+		consoleObservableLogger.debug(`_computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): stopWatch → ${stopWatch}`);
 		const workingDirectories = this._configurationService.getEffectiveWorkingDirectories(session);
+		consoleObservableLogger.debug(`_computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): workingDirectories → ${workingDirectories}`);
 		let outcome: StaticChangesetOutcome = 'error';
 		let fileCount: number | undefined;
 		try {
 			const diffs = await this._computeUncommittedDiffs(session);
+			consoleObservableLogger.debug(`_computeUncommittedChangeset(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): diffs → ${diffs}`);
 			if (diffs === undefined) {
 				// Git unavailable (no working directory, not a git work
 				// tree, or the git command returned nothing). Surface as
@@ -686,7 +769,11 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	private async _computeUncommittedDiffs(session: ProtocolURI): Promise<readonly ISessionFileDiff[] | undefined> {
 		const workingDirectory = this._stateManager.getSessionState(session)?.workingDirectories?.[0];
+		consoleObservableLogger.debug(`_computeUncommittedDiffs(session=${session}): workingDirectory → ${workingDirectory}`);
 		if (!workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _computeUncommittedDiffs(session=${session})`);
+			consoleObservableLogger.error(`Exception in _computeUncommittedDiffs(session=${session}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _computeUncommittedDiffs(session=${session})`);
 			return undefined;
 		}
 
@@ -704,17 +791,22 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	private async _computeTurnDiffsPreferCheckpoint(session: ProtocolURI, db: ISessionDatabase, turnId: string): Promise<ITurnDiffResult> {
 		const trackedSource = this._openTrackedTurnSource(session, db, turnId);
+		consoleObservableLogger.debug(`_computeTurnDiffsPreferCheckpoint(session=${session},db=${db},turnId=${turnId}): trackedSource → ${trackedSource}`);
 		// Multi-folder sessions aggregate every folder's changes; single- and
 		// zero-folder sessions keep the existing single-repo behavior exactly.
 		try {
 			if (!trackedSource.sessionUri) {
+				consoleObservableLogger.debug(`>>> Entering _computeTurnDiffsPreferCheckpoint(session=${session},db=${db},turnId=${turnId})`);
+				consoleObservableLogger.debug(`<<< Exiting _computeTurnDiffsPreferCheckpoint(session=${session},db=${db},turnId=${turnId})`);
 				return { diffs: [], outcome: 'computed' };
 			}
 			const workingDirectories = this._configurationService.getEffectiveWorkingDirectories(session);
+			consoleObservableLogger.debug(`_computeTurnDiffsPreferCheckpoint(session=${session},db=${db},turnId=${turnId}): workingDirectories → ${workingDirectories}`);
 			if (isMultiRootSession(workingDirectories)) {
 				return this._computeMultiFolderTurnDiffs(session, trackedSource.sessionUri, trackedSource.db, turnId, workingDirectories!);
 			}
 			const diffs = await this._computeSingleFolderTurnDiffs(session, trackedSource.sessionUri, trackedSource.db, turnId);
+			consoleObservableLogger.debug(`_computeTurnDiffsPreferCheckpoint(session=${session},db=${db},turnId=${turnId}): diffs → ${diffs}`);
 			return { diffs, outcome: 'computed' };
 		} finally {
 			trackedSource.dispose();
@@ -727,7 +819,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _computeSingleFolderTurnDiffs(session: ProtocolURI, trackedSession: ProtocolURI, db: ISessionDatabase, turnId: string): Promise<readonly ISessionFileDiff[]> {
 		const pair = await this._checkpointService.getTurnCheckpointPair(URI.parse(session), turnId);
+		consoleObservableLogger.debug(`_computeSingleFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId}): pair → ${pair}`);
 		if (pair && pair.parent !== pair.current) {
+			consoleObservableLogger.debug(`>>> Entering _computeSingleFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId})`);
 			const workingDir = await this._resolveWorkingDirectory(session);
 			if (workingDir) {
 				const fromRefDiffs = await this._gitService.computeFileDiffsBetweenRefs(workingDir, {
@@ -738,8 +832,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				if (fromRefDiffs) {
 					return fromRefDiffs;
 				}
+			consoleObservableLogger.debug(`<<< Exiting _computeSingleFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId})`);
 			}
 		} else if (pair && pair.parent === pair.current) {
+			consoleObservableLogger.debug(`_computeSingleFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId}): workingDir → ${workingDir}`);
 			// A no-op turn checkpoint reuses the parent ref (so per-turn
 			// diff is empty by construction) — short-circuit to an empty
 			// list instead of asking git for the (empty) diff.
@@ -751,7 +847,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	private _openTrackedTurnSource(session: ProtocolURI, defaultDatabase: ISessionDatabase, turnId: string): { readonly sessionUri: ProtocolURI | undefined; readonly db: ISessionDatabase; dispose(): void } {
 		const sessionState = this._stateManager.getSessionState(session);
+		consoleObservableLogger.debug(`_openTrackedTurnSource(session=${session},defaultDatabase=${defaultDatabase},turnId=${turnId}): sessionState → ${sessionState}`);
 		if (!sessionState) {
+			consoleObservableLogger.debug(`>>> Entering _openTrackedTurnSource(session=${session},defaultDatabase=${defaultDatabase},turnId=${turnId})`);
+			consoleObservableLogger.debug(`<<< Exiting _openTrackedTurnSource(session=${session},defaultDatabase=${defaultDatabase},turnId=${turnId})`);
 			return { sessionUri: session, db: defaultDatabase, dispose: () => { } };
 		}
 
@@ -764,6 +863,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				continue;
 			}
 			const chatState = this._stateManager.getChatState(chat.resource);
+			consoleObservableLogger.debug(`_openTrackedTurnSource(session=${session},defaultDatabase=${defaultDatabase},turnId=${turnId}): chatState → ${chatState}`);
 			if (chatState?.activeTurn?.id === turnId || chatState?.turns.some(turn => turn.id === turnId)) {
 				owningResources.push(chat.resource);
 			}
@@ -779,6 +879,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 		const chat = owningResources[0];
 		const chatDatabase = this._sessionDataService.openDatabase(URI.parse(chat));
+		consoleObservableLogger.debug(`_openTrackedTurnSource(session=${session},defaultDatabase=${defaultDatabase},turnId=${turnId}): chatDatabase → ${chatDatabase}`);
 		return { sessionUri: chat, db: chatDatabase.object, dispose: () => chatDatabase.dispose() };
 	}
 
@@ -790,7 +891,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _computeMultiFolderTurnDiffs(session: ProtocolURI, trackedSession: ProtocolURI, db: ISessionDatabase, turnId: string, workingDirectories: readonly string[]): Promise<ITurnDiffResult> {
 		const sessionUri = URI.parse(session);
+		consoleObservableLogger.debug(`_computeMultiFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},workingDirectories=${workingDirectories}): sessionUri → ${sessionUri}`);
 		const workingDirectoryUris = this._parseWorkingDirectoryUris(session, workingDirectories);
+		consoleObservableLogger.debug(`_computeMultiFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},workingDirectories=${workingDirectories}): workingDirectoryUris → ${workingDirectoryUris}`);
 
 		let gitRepositories: readonly URI[];
 		let nonGitDirectories: readonly URI[];
@@ -800,6 +903,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			// DB-tracked fallback below, so one repo's git failure never drops
 			// the whole turn changeset.
 			({ gitRepositories, nonGitDirectories } = await resolveSessionRepositories(workingDirectoryUris, this._gitService, (directory, err) => {
+				consoleObservableLogger.debug(`>>> Entering _computeMultiFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},workingDirectories=${workingDirectories})`);
+				consoleObservableLogger.error(`Exception in _computeMultiFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting _computeMultiFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},workingDirectories=${workingDirectories})`);
 				this._logService.error(`[AgentHostChangesetService] Failed to resolve repository root for ${directory.toString()} in multi-folder turn ${session}/${turnId}; treating it as a non-git folder.`, err);
 			}));
 		} catch (err) {
@@ -811,6 +917,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// run at once so a many-repository session cannot spawn an unbounded
 		// number of git processes (see MAX_TURN_DIFF_REPOSITORY_CONCURRENCY).
 		const limiter = new Limiter<{ readonly diffs: readonly ISessionFileDiff[]; readonly usedFallback: boolean }>(MAX_TURN_DIFF_REPOSITORY_CONCURRENCY);
+		consoleObservableLogger.debug(`_computeMultiFolderTurnDiffs(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},workingDirectories=${workingDirectories}): limiter → ${limiter}`);
 		const [perRepoDiffs, nonGitDiffs] = await Promise.all([
 			Promise.all(gitRepositories.map(repoRoot => limiter.queue(() => this._computeRepoTurnDiffs(session, trackedSession, sessionUri, db, turnId, repoRoot)))),
 			this._computeNonGitTurnDiffsFromTrackedEdits(session, trackedSession, db, turnId, nonGitDirectories),
@@ -844,7 +951,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		try {
 			const pair = await this._checkpointService.getTurnCheckpointPair(sessionUri, turnId, repoRoot);
 			if (!pair) {
+				consoleObservableLogger.debug(`>>> Entering _computeRepoTurnDiffs(session=${session},trackedSession=${trackedSession},sessionUri=${sessionUri},db=${db},turnId=${turnId},repoRoot=${repoRoot})`);
 				this._logService.error(`[AgentHostChangesetService] No checkpoint pair for multi-folder turn ${session}/${turnId} in repository ${repoRoot.toString()}; falling back to tracked edits for that repository.`);
+				consoleObservableLogger.debug(`<<< Exiting _computeRepoTurnDiffs(session=${session},trackedSession=${trackedSession},sessionUri=${sessionUri},db=${db},turnId=${turnId},repoRoot=${repoRoot})`);
 				return { diffs: await this._computeRepoTurnDiffsFromTrackedEdits(session, trackedSession, db, turnId, repoRoot), usedFallback: true };
 			}
 			if (pair.parent === pair.current) {
@@ -862,6 +971,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				this._logService.error(`[AgentHostChangesetService] Git turn diff unavailable for multi-folder turn ${session}/${turnId} in repository ${repoRoot.toString()}; falling back to tracked edits for that repository.`);
 				return { diffs: await this._computeRepoTurnDiffsFromTrackedEdits(session, trackedSession, db, turnId, repoRoot), usedFallback: true };
 			}
+			consoleObservableLogger.debug(`_computeRepoTurnDiffs(session=${session},trackedSession=${trackedSession},sessionUri=${sessionUri},db=${db},turnId=${turnId},repoRoot=${repoRoot}): diffs → ${diffs}`);
 			return { diffs, usedFallback: false };
 		} catch (err) {
 			this._logService.error(`[AgentHostChangesetService] Failed to compute git turn diff for multi-folder turn ${session}/${turnId} in repository ${repoRoot.toString()}; falling back to tracked edits for that repository.`, err);
@@ -885,7 +995,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		try {
 			return await computeTurnDiffs(trackedSession, db, this._diffComputeService, turnId, [repoRoot]);
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _computeRepoTurnDiffsFromTrackedEdits(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},repoRoot=${repoRoot})`);
 			this._logService.error(`[AgentHostChangesetService] Tracked-edit fallback turn diff failed for multi-folder turn ${session}/${turnId} in repository ${repoRoot.toString()}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _computeRepoTurnDiffsFromTrackedEdits(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},repoRoot=${repoRoot})`);
 			return [];
 		}
 	}
@@ -904,6 +1016,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _computeNonGitTurnDiffsFromTrackedEdits(session: ProtocolURI, trackedSession: ProtocolURI, db: ISessionDatabase, turnId: string, nonGitDirectories: readonly URI[]): Promise<readonly ISessionFileDiff[]> {
 		if (nonGitDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _computeNonGitTurnDiffsFromTrackedEdits(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},nonGitDirectories=${nonGitDirectories})`);
+			consoleObservableLogger.error(`Exception in _computeNonGitTurnDiffsFromTrackedEdits(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},nonGitDirectories=${nonGitDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _computeNonGitTurnDiffsFromTrackedEdits(session=${session},trackedSession=${trackedSession},db=${db},turnId=${turnId},nonGitDirectories=${nonGitDirectories})`);
 			return [];
 		}
 		try {
@@ -921,10 +1036,13 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	private _parseWorkingDirectoryUris(session: ProtocolURI, workingDirectories: readonly string[]): URI[] {
 		const uris: URI[] = [];
 		for (const workingDirectory of workingDirectories) {
+			consoleObservableLogger.debug(`>>> Entering _parseWorkingDirectoryUris(session=${session},workingDirectories=${workingDirectories})`);
 			try {
 				uris.push(URI.parse(workingDirectory));
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _parseWorkingDirectoryUris(session=${session},workingDirectories=${workingDirectories}): ${(err as Error).message}`, err);
 				this._logService.warn(`[AgentHostChangesetService] Skipping unparseable working directory '${workingDirectory}' for session ${session}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _parseWorkingDirectoryUris(session=${session},workingDirectories=${workingDirectories})`);
 			}
 		}
 		return uris;
@@ -940,13 +1058,17 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _updateMultiFolderChangesSummary(session: ProtocolURI, db: ISessionDatabase, workingDirectories: readonly string[], primaryBranchDiffs?: readonly ISessionFileDiff[]): Promise<void> {
 		const workingDirectoryUris = this._parseWorkingDirectoryUris(session, workingDirectories);
+		consoleObservableLogger.debug(`_updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs}): workingDirectoryUris → ${workingDirectoryUris}`);
 
 		let gitRepositories: readonly URI[];
 		let nonGitDirectories: readonly URI[];
 		try {
 			({ gitRepositories, nonGitDirectories } = await resolveSessionRepositories(workingDirectoryUris, this._gitService));
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs})`);
 			this._logService.error(`[AgentHostChangesetService] Failed to resolve repositories for multi-folder branch summary ${session}`, err);
+			consoleObservableLogger.error(`Exception in _updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs})`);
 			return;
 		}
 
@@ -962,11 +1084,13 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			? extUriBiasedIgnorePathCase.getComparisonKey(primaryRepositoryRoot)
 			: undefined;
 		const sessionBaseBranch = await this._resolveBranchBaseBranch(session, db);
+		consoleObservableLogger.debug(`_updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs}): sessionBaseBranch → ${sessionBaseBranch}`);
 
 		// Diff every resolved repository, but bound how many per-repo git diffs
 		// run at once so a many-repository session cannot spawn an unbounded
 		// number of git processes (see MAX_TURN_DIFF_REPOSITORY_CONCURRENCY).
 		const limiter = new Limiter<readonly ISessionFileDiff[] | undefined>(MAX_TURN_DIFF_REPOSITORY_CONCURRENCY);
+		consoleObservableLogger.debug(`_updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs}): limiter → ${limiter}`);
 		const [perRepoDiffs, nonGitDiffs] = await Promise.all([
 			Promise.all(gitRepositories.map(repoRoot => limiter.queue(async () => {
 				// Isolate each repository: any failure — including the
@@ -1006,6 +1130,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			orderedSources.push(nonGitDiffs);
 		}
 		const evaluation = evaluateMultiRootDiffSources(orderedSources);
+		consoleObservableLogger.debug(`_updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs}): evaluation → ${evaluation}`);
 		if (evaluation.outcome === 'failed') {
 			// No source produced diffs (total failure or no sources at all).
 			// Preserve the previously cached summary instead of clobbering it
@@ -1019,6 +1144,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		let files = 0;
 		for (const diffs of evaluation.availableSources) {
 			const summary = summariseDiffs(diffs);
+			consoleObservableLogger.debug(`_updateMultiFolderChangesSummary(session=${session},db=${db},workingDirectories=${workingDirectories},primaryBranchDiffs=${primaryBranchDiffs}): summary → ${summary}`);
 			if (summary) {
 				additions += summary.additions ?? 0;
 				deletions += summary.deletions ?? 0;
@@ -1042,8 +1168,12 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	private async _computeRepoBranchDiffs(session: ProtocolURI, repoRoot: URI, baseBranch: string | undefined): Promise<readonly ISessionFileDiff[] | undefined> {
 		try {
 			const diffs = await this._gitService.computeSessionFileDiffs(repoRoot, { sessionUri: session, baseBranch });
+			consoleObservableLogger.debug(`_computeRepoBranchDiffs(session=${session},repoRoot=${repoRoot},baseBranch=${baseBranch}): diffs → ${diffs}`);
 			if (!diffs) {
+				consoleObservableLogger.debug(`>>> Entering _computeRepoBranchDiffs(session=${session},repoRoot=${repoRoot},baseBranch=${baseBranch})`);
 				this._logService.error(`[AgentHostChangesetService] Git branch diff unavailable for multi-folder branch summary ${session} in repository ${repoRoot.toString()}; skipping that repository.`);
+				consoleObservableLogger.error(`Exception in _computeRepoBranchDiffs(session=${session},repoRoot=${repoRoot},baseBranch=${baseBranch}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting _computeRepoBranchDiffs(session=${session},repoRoot=${repoRoot},baseBranch=${baseBranch})`);
 				return undefined;
 			}
 			return diffs;
@@ -1064,6 +1194,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _computeNonGitBranchDiffs(session: ProtocolURI, db: ISessionDatabase, nonGitDirectories: readonly URI[]): Promise<readonly ISessionFileDiff[] | undefined> {
 		if (nonGitDirectories.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _computeNonGitBranchDiffs(session=${session},db=${db},nonGitDirectories=${nonGitDirectories})`);
+			consoleObservableLogger.error(`Exception in _computeNonGitBranchDiffs(session=${session},db=${db},nonGitDirectories=${nonGitDirectories}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _computeNonGitBranchDiffs(session=${session},db=${db},nonGitDirectories=${nonGitDirectories})`);
 			return [];
 		}
 		try {
@@ -1075,10 +1208,13 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	}
 
 	private async _resolveWorkingDirectory(session: ProtocolURI): Promise<URI | undefined> {
+		consoleObservableLogger.debug(`>>> Entering _resolveWorkingDirectory(session=${session})`);
 		// For the time being we default to the first working directory in the list, if any.
 		// In the future we may want to support multiple working directories per session,
 		// but for now we only support one.
 		const workingDirectories = this._configurationService.getEffectiveWorkingDirectories(session);
+		consoleObservableLogger.debug(`_resolveWorkingDirectory(session=${session}): workingDirectories → ${workingDirectories}`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveWorkingDirectory(session=${session})`);
 		return workingDirectories && workingDirectories.length > 0
 			? URI.parse(workingDirectories[0])
 			: undefined;
@@ -1093,7 +1229,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// next subscriber will get a fresh snapshot from
 		// `tryHandleSubscribe → computeTurnChangeset`.
 		if (this._hasSubscription(session, buildTurnChangesetUri(session, turnId))) {
+			consoleObservableLogger.debug(`>>> Entering onToolCallEditsApplied(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			this._scheduleDebouncedTurnDiffComputation(session, turnId, clientContext);
+			consoleObservableLogger.debug(`<<< Exiting onToolCallEditsApplied(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 		}
 	}
 
@@ -1105,9 +1243,11 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// turn id, and the uncommitted changeset when it is observed.
 		this._cancelDebouncedDiffComputation(session);
 		if (turnId !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering onTurnComplete(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			this._cancelDebouncedTurnDiffComputation(session, turnId);
 			if (this._hasSubscription(session, buildTurnChangesetUri(session, turnId))) {
 				this._scheduleTurnRecompute(session, turnId, true, clientContext);
+			consoleObservableLogger.debug(`<<< Exiting onTurnComplete(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			}
 		}
 
@@ -1120,9 +1260,11 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	}
 
 	onSessionTruncated(session: ProtocolURI): void {
+		consoleObservableLogger.debug(`>>> Entering onSessionTruncated(session=${session})`);
 		// Turns were removed — recompute from scratch (no changedTurnId).
 		this._scheduleStaticRecompute(session, 'branch', undefined, undefined, true);
 		this._scheduleStaticRecompute(session, 'session', undefined, undefined, true);
+		consoleObservableLogger.debug(`<<< Exiting onSessionTruncated(session=${session})`);
 	}
 
 	// ---- Internal compute pipeline -----------------------------------------
@@ -1135,8 +1277,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private _scheduleDebouncedDiffComputation(session: ProtocolURI, turnId: string, clientContext?: IAgentHostClientTelemetryContext): void {
 		this._debouncedDiffTimers.set(session, disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleDebouncedDiffComputation(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			this._debouncedDiffTimers.deleteAndDispose(session);
 			this._scheduleStaticRecompute(session, 'branch', turnId, undefined, false, clientContext);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleDebouncedDiffComputation(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			this._scheduleStaticRecompute(session, 'session', turnId, undefined, false, clientContext);
 		}, AgentHostChangesetService._DIFF_DEBOUNCE_MS));
 	}
@@ -1146,7 +1290,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 * Called at turn end before the final (non-debounced) computation.
 	 */
 	private _cancelDebouncedDiffComputation(session: ProtocolURI): void {
+		consoleObservableLogger.debug(`>>> Entering _cancelDebouncedDiffComputation(session=${session})`);
 		this._debouncedDiffTimers.deleteAndDispose(session);
+		consoleObservableLogger.debug(`<<< Exiting _cancelDebouncedDiffComputation(session=${session})`);
 	}
 
 	/**
@@ -1157,8 +1303,11 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private _scheduleDebouncedTurnDiffComputation(session: ProtocolURI, turnId: string, clientContext?: IAgentHostClientTelemetryContext): void {
 		const key = `${session}\u0000${turnId}`;
+		consoleObservableLogger.warn(`_scheduleDebouncedTurnDiffComputation(session=${session},turnId=${turnId},clientContext=${clientContext}): key → ${key}`);
 		this._perTurnDebouncedDiffTimers.set(key, disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleDebouncedTurnDiffComputation(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			this._perTurnDebouncedDiffTimers.deleteAndDispose(key);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleDebouncedTurnDiffComputation(session=${session},turnId=${turnId},clientContext=${clientContext})`);
 			this._scheduleTurnRecompute(session, turnId, false, clientContext);
 		}, AgentHostChangesetService._DIFF_DEBOUNCE_MS));
 	}
@@ -1169,7 +1318,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 * (non-debounced) per-turn computation.
 	 */
 	private _cancelDebouncedTurnDiffComputation(session: ProtocolURI, turnId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _cancelDebouncedTurnDiffComputation(session=${session},turnId=${turnId})`);
 		this._perTurnDebouncedDiffTimers.deleteAndDispose(`${session}\u0000${turnId}`);
+		consoleObservableLogger.debug(`<<< Exiting _cancelDebouncedTurnDiffComputation(session=${session},turnId=${turnId})`);
 	}
 
 	/**
@@ -1180,11 +1331,15 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 * are logged inside `computeTurnChangeset` and do not fail the turn.
 	 */
 	private _scheduleTurnRecompute(session: ProtocolURI, turnId: string, reportTelemetry: boolean = false, clientContext?: IAgentHostClientTelemetryContext): void {
+		consoleObservableLogger.debug(`>>> Entering _scheduleTurnRecompute(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 		this._diffComputationSequencer.queue(`${session}\u0000turn\u0000${turnId}`, () => this._computeTurnChangeset(session, turnId, reportTelemetry, clientContext).then(() => undefined));
+		consoleObservableLogger.debug(`<<< Exiting _scheduleTurnRecompute(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 	}
 
 	private _scheduleUncommittedRecompute(session: ProtocolURI, turnId: string | undefined, reportTelemetry: boolean = false, clientContext?: IAgentHostClientTelemetryContext): void {
+		consoleObservableLogger.debug(`>>> Entering _scheduleUncommittedRecompute(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 		this._diffComputationSequencer.queue(`${session}\u0000uncommitted`, () => this._computeUncommittedChangeset(session, turnId, reportTelemetry, clientContext).then(() => undefined));
+		consoleObservableLogger.debug(`<<< Exiting _scheduleUncommittedRecompute(session=${session},turnId=${turnId},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 	}
 
 	/**
@@ -1194,14 +1349,19 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 * but do not fail the turn.
 	 */
 	private _scheduleStaticRecompute(session: ProtocolURI, kind: StaticChangesetKind, changedTurnId?: string, statusBeforeRefresh?: ChangesetStatus, reportTelemetry: boolean = false, clientContext?: IAgentHostClientTelemetryContext): void {
+		consoleObservableLogger.debug(`>>> Entering _scheduleStaticRecompute(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 		this._diffComputationSequencer.queue(`${session}\u0000${kind}`, () => this._doComputeStaticChangeset(session, kind, changedTurnId, statusBeforeRefresh, reportTelemetry, clientContext));
+		consoleObservableLogger.debug(`<<< Exiting _scheduleStaticRecompute(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 	}
 
 	private _markStaticChangesetComputing(session: ProtocolURI, kind: StaticChangesetKind): ChangesetStatus | undefined {
 		const changesetUri = staticChangesetUri(session, kind);
+		consoleObservableLogger.debug(`_markStaticChangesetComputing(session=${session},kind=${kind}): changesetUri → ${changesetUri}`);
 		this._stateManager.registerChangeset(changesetUri);
 		const status = this._stateManager.getChangesetState(changesetUri)?.status;
+		consoleObservableLogger.debug(`_markStaticChangesetComputing(session=${session},kind=${kind}): status → ${status}`);
 		if (status !== ChangesetStatus.Computing) {
+			consoleObservableLogger.debug(`>>> Entering _markStaticChangesetComputing(session=${session},kind=${kind})`);
 			this._stateManager.dispatchServerAction(changesetUri, {
 				type: ActionType.ChangesetStatusChanged,
 				status: ChangesetStatus.Computing,
@@ -1212,15 +1372,21 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 	private async _doComputeStaticChangeset(session: ProtocolURI, kind: StaticChangesetKind, changedTurnId?: string, statusBeforeRefresh?: ChangesetStatus, reportTelemetry: boolean = false, clientContext?: IAgentHostClientTelemetryContext): Promise<void> {
 		const changesetUri = staticChangesetUri(session, kind);
+		consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): changesetUri → ${changesetUri}`);
 		const stopWatch = StopWatch.create();
+		consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): stopWatch → ${stopWatch}`);
 		const workingDirectories = this._configurationService.getEffectiveWorkingDirectories(session);
 		let outcome: StaticChangesetOutcome = 'error';
 		let fileCount = 0;
+		consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): fileCount → ${fileCount}`);
 		let incrementalUsed = false;
+		consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): incrementalUsed → ${incrementalUsed}`);
 		let usedEditTrackerFallback = false;
+		consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): usedEditTrackerFallback → ${usedEditTrackerFallback}`);
 		// Emitted exactly once per compute: from the DB-open catch below (which
 		// returns before the main finally) or from the main finally otherwise.
 		const emitStaticTelemetry = () => {
+			consoleObservableLogger.debug(`>>> Entering _doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
 			if (reportTelemetry) {
 				reportAgentHostStaticChangesetComputed(this._telemetryService, session, changedTurnId, {
 					kind,
@@ -1232,9 +1398,13 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 					...(kind === 'session' ? { incrementalUsed, usedEditTrackerFallback } : {}),
 				}, clientContext);
 			}
+			consoleObservableLogger.error(`Exception in _doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext})`);
+			consoleObservableLogger.debug('>>> Entering emitStaticTelemetry()');
 		};
 		this._activeStaticComputes.add(changesetUri);
 		const statusBeforeCompute = statusBeforeRefresh ?? this._stateManager.getChangesetState(changesetUri)?.status;
+		consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): statusBeforeCompute → ${statusBeforeCompute}`);
 		let ref: ReturnType<ISessionDataService['openDatabase']>;
 		try {
 			ref = this._sessionDataService.openDatabase(URI.parse(session));
@@ -1250,6 +1420,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		this._stateManager.registerChangeset(changesetUri);
 		try {
 			let diffs = await this._tryComputeGitDiffs(session, ref.object, kind);
+			consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): diffs → ${diffs}`);
 			if (!diffs) {
 				if (kind === 'branch') {
 					// Branch changeset answers a different question than the
@@ -1283,6 +1454,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				// up into the session-level changes.
 				usedEditTrackerFallback = true;
 				const peerSources = this._openPeerChatSources(session);
+				consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): peerSources → ${peerSources}`);
 				try {
 					if (peerSources.length > 0) {
 						const sources: ISessionDiffSource[] = [
@@ -1299,6 +1471,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 						let incremental: IIncrementalDiffOptions | undefined;
 						if (changedTurnId) {
 							const previousDiffs = this._readPreviousChangesetDiffs(changesetUri);
+							consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): previousDiffs → ${previousDiffs}`);
 							if (previousDiffs) {
 								incremental = { changedTurnId, previousDiffs: [...previousDiffs] };
 								incrementalUsed = true;
@@ -1348,6 +1521,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				//   state is still published from the primary `diffs` above (data
 				//   unchanged); only the summary ownership moves.
 				const workingDirectories = this._configurationService.getEffectiveWorkingDirectories(session);
+				consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): workingDirectories → ${workingDirectories}`);
 				if (isMultiRootSession(workingDirectories)) {
 					// Reuse the primary branch `diffs` just computed above so the
 					// summary doesn't re-diff the primary repo (perf: one fewer git
@@ -1355,6 +1529,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 					await this._updateMultiFolderChangesSummary(session, ref.object, workingDirectories!, diffs);
 				} else {
 					const changesSummary = summariseDiffs(diffs) ?? { additions: 0, deletions: 0, files: 0 };
+					consoleObservableLogger.debug(`_doComputeStaticChangeset(session=${session},kind=${kind},changedTurnId=${changedTurnId},statusBeforeRefresh=${statusBeforeRefresh},reportTelemetry=${reportTelemetry},clientContext=${clientContext}): changesSummary → ${changesSummary}`);
 					this.persistChangesSummary(session, changesSummary);
 					this._stateManager.setSessionSummaryChanges(session, changesSummary);
 				}
@@ -1384,6 +1559,8 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private _restoreStaticChangesetStatus(changesetUri: ProtocolURI, status: ChangesetStatus | undefined): void {
 		if (!status || status === ChangesetStatus.Computing) {
+			consoleObservableLogger.debug(`>>> Entering _restoreStaticChangesetStatus(changesetUri=${changesetUri},status=${status})`);
+			consoleObservableLogger.debug(`<<< Exiting _restoreStaticChangesetStatus(changesetUri=${changesetUri},status=${status})`);
 			return;
 		}
 		this._stateManager.dispatchServerAction(changesetUri, {
@@ -1400,6 +1577,8 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	private _readPreviousChangesetDiffs(changesetUri: ProtocolURI): readonly ISessionFileDiff[] | undefined {
 		const state = this._stateManager.getChangesetState(changesetUri);
 		if (!state || state.files.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _readPreviousChangesetDiffs(changesetUri=${changesetUri})`);
+		consoleObservableLogger.debug(`<<< Exiting _readPreviousChangesetDiffs(changesetUri=${changesetUri})`);
 			return undefined;
 		}
 		return state.files.map(f => f.edit);
@@ -1415,11 +1594,14 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// the git state of the session is up-to-date as it is being used to determine the available
 		// operations. Long term this should be replaced with a more robust mechanism.
 		const operations = this._changesetOperationService.getOperations(session, changesetUri);
+		consoleObservableLogger.debug(`_publishChangesetDiffs(session=${session},changesetUri=${changesetUri},diffs=${diffs},reviewed=${reviewed}): operations → ${operations}`);
 
 		const files: ChangesetFile[] = [];
 		for (const edit of diffs) {
+			consoleObservableLogger.debug(`>>> Entering _publishChangesetDiffs(session=${session},changesetUri=${changesetUri},diffs=${diffs},reviewed=${reviewed})`);
 			const id = edit.after?.uri ?? edit.before?.uri;
 			if (!id) {
+				consoleObservableLogger.debug(`_publishChangesetDiffs(session=${session},changesetUri=${changesetUri},diffs=${diffs},reviewed=${reviewed}): id → ${id}`);
 				continue;
 			}
 			if (reviewed) {
@@ -1431,7 +1613,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 						: false
 				});
 			} else {
+				consoleObservableLogger.debug(`_publishChangesetDiffs(session=${session},changesetUri=${changesetUri},diffs=${diffs},reviewed=${reviewed}): relPath → ${relPath}`);
 				files.push({ id, edit });
+			consoleObservableLogger.debug(`<<< Exiting _publishChangesetDiffs(session=${session},changesetUri=${changesetUri},diffs=${diffs},reviewed=${reviewed})`);
 			}
 		}
 
@@ -1446,6 +1630,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		// Move the changeset out of `computing` (or out of an earlier error)
 		// now that we have a fresh, complete file list.
 		const status = this._stateManager.getChangesetState(changesetUri)?.status;
+		consoleObservableLogger.debug(`_publishChangesetDiffs(session=${session},changesetUri=${changesetUri},diffs=${diffs},reviewed=${reviewed}): status → ${status}`);
 		if (status !== ChangesetStatus.Ready) {
 			this._stateManager.dispatchServerAction(changesetUri, {
 				type: ActionType.ChangesetStatusChanged,
@@ -1463,8 +1648,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private _openPeerChatSources(session: ProtocolURI): { sessionUri: ProtocolURI; ref: ReturnType<ISessionDataService['openDatabase']> }[] {
 		const chats = this._stateManager.getSessionState(session)?.chats ?? [];
+		consoleObservableLogger.debug(`_openPeerChatSources(session=${session}): chats → ${chats}`);
 		const sources: { sessionUri: ProtocolURI; ref: ReturnType<ISessionDataService['openDatabase']> }[] = [];
 		for (const chat of chats) {
+			consoleObservableLogger.debug(`>>> Entering _openPeerChatSources(session=${session})`);
 			if (isDefaultChatUri(chat.resource)) {
 				continue;
 			}
@@ -1472,7 +1659,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				const ref = this._sessionDataService.openDatabase(URI.parse(chat.resource));
 				sources.push({ sessionUri: chat.resource, ref });
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in _openPeerChatSources(session=${session}): ${(err as Error).message}`, err);
 				this._logService.warn(`[AgentHostChangesetService] Failed to open peer chat database for session changes: ${chat.resource}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _openPeerChatSources(session=${session})`);
 			}
 		}
 		return sources;
@@ -1488,7 +1677,9 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private _latestTurnIdAcrossChats(session: ProtocolURI): string | undefined {
 		const sessionState = this._stateManager.getSessionState(session);
+		consoleObservableLogger.debug(`_latestTurnIdAcrossChats(session=${session}): sessionState → ${sessionState}`);
 		if (!sessionState) {
+			consoleObservableLogger.debug(`>>> Entering _latestTurnIdAcrossChats(session=${session})`);
 			return undefined;
 		}
 
@@ -1504,9 +1695,12 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 				? sessionState.turns
 				: this._stateManager.getChatState(chat.resource)?.turns;
 			const lastTurnId = turns?.at(-1)?.id;
+			consoleObservableLogger.debug(`_latestTurnIdAcrossChats(session=${session}): turns → ${turns}`);
+			consoleObservableLogger.debug(`_latestTurnIdAcrossChats(session=${session}): lastTurnId → ${lastTurnId}`);
 			if (lastTurnId && chat.modifiedAt >= bestModifiedAt) {
 				bestModifiedAt = chat.modifiedAt;
 				bestTurnId = lastTurnId;
+				consoleObservableLogger.debug(`_latestTurnIdAcrossChats(session=${session}): bestModifiedAt → ${bestModifiedAt}`);
 			}
 		}
 		return bestTurnId;
@@ -1527,7 +1721,11 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _tryComputeGitDiffs(session: ProtocolURI, db: ISessionDatabase, kind: StaticChangesetKind): Promise<readonly ISessionFileDiff[] | undefined> {
 		const workingDirectory = this._stateManager.getSessionState(session)?.workingDirectories?.[0];
+		consoleObservableLogger.debug(`_tryComputeGitDiffs(session=${session},db=${db},kind=${kind}): workingDirectory → ${workingDirectory}`);
 		if (!workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _tryComputeGitDiffs(session=${session},db=${db},kind=${kind})`);
+			consoleObservableLogger.error(`Exception in _tryComputeGitDiffs(session=${session},db=${db},kind=${kind}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _tryComputeGitDiffs(session=${session},db=${db},kind=${kind})`);
 			return undefined;
 		}
 
@@ -1545,11 +1743,13 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 			// session URI keyed by their turn id, so the most-recently-modified
 			// chat's last turn captures the full working-tree delta.
 			const latestTurnId = this._latestTurnIdAcrossChats(session);
+			consoleObservableLogger.debug(`_tryComputeGitDiffs(session=${session},db=${db},kind=${kind}): latestTurnId → ${latestTurnId}`);
 			if (!latestTurnId) {
 				return undefined;
 			}
 
 			const sessionUri = URI.parse(session);
+			consoleObservableLogger.debug(`_tryComputeGitDiffs(session=${session},db=${db},kind=${kind}): sessionUri → ${sessionUri}`);
 			const [baseline, pair] = await Promise.all([
 				this._checkpointService.getBaselineCheckpoint(sessionUri),
 				this._checkpointService.getTurnCheckpointPair(sessionUri, latestTurnId),
@@ -1572,6 +1772,7 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 
 		// Branch
 		const baseBranch = await this._resolveBranchBaseBranch(session, db);
+		consoleObservableLogger.debug(`_tryComputeGitDiffs(session=${session},db=${db},kind=${kind}): baseBranch → ${baseBranch}`);
 
 		try {
 			return await this._gitService.computeSessionFileDiffs(workingDirectoryUri, {
@@ -1590,8 +1791,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _resolveBranchBaseBranch(session: ProtocolURI, db: ISessionDatabase): Promise<string | undefined> {
 		const persistedBaseBranch = await db.getMetadata(META_DIFF_BASE_BRANCH);
+		consoleObservableLogger.debug(`_resolveBranchBaseBranch(session=${session},db=${db}): persistedBaseBranch → ${persistedBaseBranch}`);
 		const gitStateBaseBranch = readSessionGitState(this._stateManager.getSessionState(session)?._meta)?.baseBranchName;
 		if (!persistedBaseBranch && gitStateBaseBranch) {
+			consoleObservableLogger.debug(`>>> Entering _resolveBranchBaseBranch(session=${session},db=${db})`);
 			this._logService.debug(`[AgentHostChangesetService] Using _meta.git base branch fallback for Branch Changes in ${session}: ${gitStateBaseBranch}`);
 		}
 		return resolveDiffBaseBranchName(persistedBaseBranch, gitStateBaseBranch);
@@ -1605,7 +1808,11 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	 */
 	private async _computeReviewedInfo(session: ProtocolURI, db: ISessionDatabase): Promise<{ readonly repoRoot: URI; readonly paths: ReadonlySet<string> } | undefined> {
 		const workingDirectory = this._stateManager.getSessionState(session)?.workingDirectories?.[0];
+		consoleObservableLogger.debug(`_computeReviewedInfo(session=${session},db=${db}): workingDirectory → ${workingDirectory}`);
 		if (!workingDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _computeReviewedInfo(session=${session},db=${db})`);
+			consoleObservableLogger.error(`Exception in _computeReviewedInfo(session=${session},db=${db}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _computeReviewedInfo(session=${session},db=${db})`);
 			return undefined;
 		}
 
@@ -1617,13 +1824,16 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 		}
 
 		const repoRoot = await this._gitService.getRepositoryRoot(workingDirectoryUri);
+		consoleObservableLogger.debug(`_computeReviewedInfo(session=${session},db=${db}): repoRoot → ${repoRoot}`);
 		if (!repoRoot) {
 			return undefined;
 		}
 
 		const baseBranch = await this._resolveBranchBaseBranch(session, db);
+		consoleObservableLogger.debug(`_computeReviewedInfo(session=${session},db=${db}): baseBranch → ${baseBranch}`);
 		const paths = await this._reviewService.getReviewedPaths(session, workingDirectoryUri, baseBranch);
 
+		consoleObservableLogger.debug(`_computeReviewedInfo(session=${session},db=${db}): paths → ${paths}`);
 		return { repoRoot, paths };
 	}
 
@@ -1638,7 +1848,10 @@ export class AgentHostChangesetService extends Disposable implements IAgentHostC
 	private _persistSessionFlag(session: ProtocolURI, key: string, value: string): void {
 		const ref = this._sessionDataService.openDatabase(URI.parse(session));
 		ref.object.setMetadata(key, value).catch(err => {
+			consoleObservableLogger.debug(`>>> Entering _persistSessionFlag(session=${session},key=${key},value=${value})`);
 			this._logService.warn(`[AgentHostChangesetService] Failed to persist ${key}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _persistSessionFlag(session=${session},key=${key},value=${value})`);
+			consoleObservableLogger.error(`Exception in _persistSessionFlag(session=${session},key=${key},value=${value}): (no error binding)`);
 		}).finally(() => {
 			ref.dispose();
 		});

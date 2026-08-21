@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ export class NotebookEventDispatcher extends Disposable {
 	readonly onDidChangeCellState = this._onDidChangeCellState.event;
 
 	emit(events: NotebookViewEvent[]) {
+		consoleObservableLogger.debug(`>>> Entering emit(events=${events})`);
 		for (let i = 0, len = events.length; i < len; i++) {
 			const e = events[i];
 
@@ -30,6 +32,7 @@ export class NotebookEventDispatcher extends Disposable {
 					break;
 				case NotebookViewEventType.CellStateChanged:
 					this._onDidChangeCellState.fire(e);
+					consoleObservableLogger.debug(`<<< Exiting emit(events=${events})`);
 					break;
 			}
 		}

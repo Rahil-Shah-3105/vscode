@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export class ExplorerModel implements IDisposable {
 		configService: IConfigurationService,
 		filesConfigService: IFilesConfigurationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextService=${contextService},uriIdentityService=${uriIdentityService},fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService})`);
 		const setRoots = () => this._roots = this.contextService.getWorkspace().folders
 			.map(folder => new ExplorerItem(folder.uri, fileService, configService, filesConfigService, undefined, true, false, false, false, folder.name));
 		setRoots();
@@ -44,6 +46,7 @@ export class ExplorerModel implements IDisposable {
 			setRoots();
 			this._onDidChangeRoots.fire();
 		});
+		consoleObservableLogger.debug(`constructor(resource=${resource},fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},_parent=${_parent},_isDirectory=${_isDirectory},_isSymbolicLink=${_isSymbolicLink},_readonly=${_readonly},_locked=${_locked},_name=${_name},_mtime=${_mtime},_unknown=${_unknown}): this._isDirectoryResolved → ${this._isDirectoryResolved}`);
 	}
 
 	get roots(): ExplorerItem[] {
@@ -60,6 +63,8 @@ export class ExplorerModel implements IDisposable {
 	 * Will return empty array in case the FileStat does not exist.
 	 */
 	findAll(resource: URI): ExplorerItem[] {
+		consoleObservableLogger.debug(`>>> Entering findAll(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting findAll(resource=${resource})`);
 		return coalesce(this.roots.map(root => root.find(resource)));
 	}
 
@@ -71,6 +76,7 @@ export class ExplorerModel implements IDisposable {
 	findClosest(resource: URI): ExplorerItem | null {
 		const folder = this.contextService.getWorkspaceFolder(resource);
 		if (folder) {
+			consoleObservableLogger.debug(`>>> Entering findClosest(resource=${resource})`);
 			const root = this.roots.find(r => this.uriIdentityService.extUri.isEqual(r.resource, folder.uri));
 			if (root) {
 				return root.find(resource);
@@ -81,8 +87,10 @@ export class ExplorerModel implements IDisposable {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChangeRoots.dispose();
 		dispose(this._listener);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -108,7 +116,9 @@ export class ExplorerItem {
 		private _mtime?: number,
 		private _unknown = false
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(resource=${resource},fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},_parent=${_parent},_isDirectory=${_isDirectory},_isSymbolicLink=${_isSymbolicLink},_readonly=${_readonly},_locked=${_locked},_name=${_name},_mtime=${_mtime},_unknown=${_unknown})`);
 		this._isDirectoryResolved = false;
+		consoleObservableLogger.debug(`<<< Exiting constructor(resource=${resource},fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},_parent=${_parent},_isDirectory=${_isDirectory},_isSymbolicLink=${_isSymbolicLink},_readonly=${_readonly},_locked=${_locked},_name=${_name},_mtime=${_mtime},_unknown=${_unknown})`);
 	}
 
 	get isExcluded(): boolean {
@@ -119,6 +129,7 @@ export class ExplorerItem {
 			return false;
 		}
 
+		consoleObservableLogger.debug(`>>> Entering isExcluded(value=${value})`);
 		return this._parent.isExcluded;
 	}
 
@@ -135,6 +146,8 @@ export class ExplorerItem {
 	}
 
 	get hasNests() {
+		consoleObservableLogger.debug('>>> Entering hasNests()');
+		consoleObservableLogger.debug('<<< Exiting hasNests()');
 		return !!(this.nestedChildren?.length);
 	}
 
@@ -183,16 +196,21 @@ export class ExplorerItem {
 	}
 
 	private updateName(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering updateName(value=${value})`);
 		// Re-add to parent since the parent has a name map to children and the name might have changed
 		this._parent?.removeChild(this);
 		this._name = value;
 		this._parent?.addChild(this);
+		consoleObservableLogger.debug(`updateName(value=${value}): this._name → ${this._name}`);
 	}
 
 	getId(): string {
 		let id = this.root.resource.toString() + '::' + this.resource.toString();
+		consoleObservableLogger.debug(`getId(): id → ${id}`);
 
 		if (this.isMarkedAsFiltered()) {
+			consoleObservableLogger.debug('>>> Entering getId()');
+			consoleObservableLogger.debug('<<< Exiting getId()');
 			id += '::findFilterResult';
 		}
 
@@ -200,6 +218,8 @@ export class ExplorerItem {
 	}
 
 	toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `ExplorerItem: ${this.name}`;
 	}
 
@@ -209,9 +229,11 @@ export class ExplorerItem {
 
 	static create(fileService: IFileService, configService: IConfigurationService, filesConfigService: IFilesConfigurationService, raw: IFileStat, parent: ExplorerItem | undefined, resolveTo?: readonly URI[]): ExplorerItem {
 		const stat = new ExplorerItem(raw.resource, fileService, configService, filesConfigService, parent, raw.isDirectory, raw.isSymbolicLink, raw.readonly, raw.locked, raw.name, raw.mtime, !raw.isFile && !raw.isDirectory);
+		consoleObservableLogger.debug(`create(fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},raw=${raw},parent=${parent},resolveTo=${resolveTo}): stat → ${stat}`);
 
 		// Recursively add children if present
 		if (stat.isDirectory) {
+		consoleObservableLogger.debug(`>>> Entering create(fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},raw=${raw},parent=${parent},resolveTo=${resolveTo})`);
 
 			// isDirectoryResolved is a very important indicator in the stat model that tells if the folder was fully resolved
 			// the folder is fully resolved if either it has a list of children or the client requested this by using the resolveTo
@@ -224,11 +246,13 @@ export class ExplorerItem {
 			if (raw.children) {
 				for (let i = 0, len = raw.children.length; i < len; i++) {
 					const child = ExplorerItem.create(fileService, configService, filesConfigService, raw.children[i], stat, resolveTo);
+					consoleObservableLogger.debug(`create(fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},raw=${raw},parent=${parent},resolveTo=${resolveTo}): child → ${child}`);
 					stat.addChild(child);
 				}
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting create(fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},raw=${raw},parent=${parent},resolveTo=${resolveTo})`);
 		return stat;
 	}
 
@@ -239,6 +263,8 @@ export class ExplorerItem {
 	 */
 	static mergeLocalWithDisk(disk: ExplorerItem, local: ExplorerItem): void {
 		if (disk.resource.toString() !== local.resource.toString()) {
+			consoleObservableLogger.debug(`>>> Entering mergeLocalWithDisk(disk=${disk},local=${local})`);
+			consoleObservableLogger.debug(`<<< Exiting mergeLocalWithDisk(disk=${disk},local=${local})`);
 			return; // Merging only supported for stats with the same resource
 		}
 
@@ -250,10 +276,16 @@ export class ExplorerItem {
 
 		// Properties
 		local.resource = disk.resource;
+		consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): local.resource → ${local.resource}`);
 		if (!local.isRoot) {
 			local.updateName(disk.name);
 		}
 		local._isDirectory = disk.isDirectory;
+		consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): local._isDirectory → ${local._isDirectory}`);
+		consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): local._mtime → ${local._mtime}`);
+		consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): local._isDirectoryResolved → ${local._isDirectoryResolved}`);
+		consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): local._isSymbolicLink → ${local._isSymbolicLink}`);
+		consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): local.error → ${local.error}`);
 		local._mtime = disk.mtime;
 		local._isDirectoryResolved = disk._isDirectoryResolved;
 		local._isSymbolicLink = disk.isSymbolicLink;
@@ -264,6 +296,7 @@ export class ExplorerItem {
 
 			// Map resource => stat
 			const oldLocalChildren = new ResourceMap<ExplorerItem>();
+			consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): oldLocalChildren → ${oldLocalChildren}`);
 			local.children.forEach(child => {
 				oldLocalChildren.set(child.resource, child);
 			});
@@ -274,6 +307,7 @@ export class ExplorerItem {
 			// Merge received children
 			disk.children.forEach(diskChild => {
 				const formerLocalChild = oldLocalChildren.get(diskChild.resource);
+				consoleObservableLogger.debug(`mergeLocalWithDisk(disk=${disk},local=${local}): formerLocalChild → ${formerLocalChild}`);
 				// Existing child: merge
 				if (formerLocalChild) {
 					ExplorerItem.mergeLocalWithDisk(diskChild, formerLocalChild);
@@ -299,21 +333,30 @@ export class ExplorerItem {
 	 * Adds a child element to this folder.
 	 */
 	addChild(child: ExplorerItem): void {
+		consoleObservableLogger.debug(`>>> Entering addChild(child=${child})`);
 		// Inherit some parent properties to child
 		child._parent = this;
+		consoleObservableLogger.debug(`addChild(child=${child}): child._parent → ${child._parent}`);
 		child.updateResource(false);
 		this.children.set(this.getPlatformAwareName(child.name), child);
+		consoleObservableLogger.debug(`<<< Exiting addChild(child=${child})`);
 	}
 
 	getChild(name: string): ExplorerItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering getChild(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting getChild(name=${name})`);
 		return this.children.get(this.getPlatformAwareName(name));
 	}
 
 	fetchChildren(sortOrder: SortOrder): ExplorerItem[] | Promise<ExplorerItem[]> {
 		const nestingConfig = this.configService.getValue<IFilesConfiguration>({ resource: this.root.resource }).explorer.fileNesting;
+		consoleObservableLogger.debug(`fetchChildren(sortOrder=${sortOrder}): nestingConfig → ${nestingConfig}`);
 
 		// fast path when the children can be resolved sync
 		if (nestingConfig.enabled && this.nestedChildren) {
+			consoleObservableLogger.debug(`>>> Entering fetchChildren(sortOrder=${sortOrder})`);
+			consoleObservableLogger.error(`Exception in fetchChildren(sortOrder=${sortOrder}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting fetchChildren(sortOrder=${sortOrder})`);
 			return this.nestedChildren;
 		}
 
@@ -322,6 +365,8 @@ export class ExplorerItem {
 				// Resolve metadata only when the mtime is needed since this can be expensive
 				// Mtime is only used when the sort order is 'modified'
 				const resolveMetadata = sortOrder === SortOrder.Modified;
+				consoleObservableLogger.debug(`fetchChildren(sortOrder=${sortOrder}): resolveMetadata → ${resolveMetadata}`);
+				consoleObservableLogger.debug(`fetchChildren(sortOrder=${sortOrder}): this.error → ${this.error}`);
 				this.error = undefined;
 				try {
 					const stat = await this.fileService.resolve(this.resource, { resolveSingleChildDescendants: true, resolveMetadata });
@@ -334,6 +379,7 @@ export class ExplorerItem {
 				this._isDirectoryResolved = true;
 			}
 
+			consoleObservableLogger.debug(`fetchChildren(sortOrder=${sortOrder}): this._isDirectoryResolved → ${this._isDirectoryResolved}`);
 			const items: ExplorerItem[] = [];
 			if (nestingConfig.enabled) {
 				const fileChildren: [string, ExplorerItem][] = [];
@@ -355,10 +401,12 @@ export class ExplorerItem {
 					const nestedItems = nested.get(fileEntryName);
 					if (nestedItems !== undefined) {
 						fileEntryItem.nestedChildren = [];
+						consoleObservableLogger.debug(`fetchChildren(sortOrder=${sortOrder}): fileEntryItem.nestedChildren → ${fileEntryItem.nestedChildren}`);
 						for (const name of nestedItems.keys()) {
 							const child = assertReturnsDefined(this.children.get(name));
 							fileEntryItem.nestedChildren.push(child);
 							child.nestedParent = fileEntryItem;
+							consoleObservableLogger.debug(`fetchChildren(sortOrder=${sortOrder}): child.nestedParent → ${child.nestedParent}`);
 						}
 						items.push(fileEntryItem);
 					} else {
@@ -401,18 +449,25 @@ export class ExplorerItem {
 	 * Removes a child element from this folder.
 	 */
 	removeChild(child: ExplorerItem): void {
+		consoleObservableLogger.debug(`>>> Entering removeChild(child=${child})`);
 		this.nestedChildren = undefined;
 		this.children.delete(this.getPlatformAwareName(child.name));
+		consoleObservableLogger.debug(`removeChild(child=${child}): this.nestedChildren → ${this.nestedChildren}`);
 	}
 
 	forgetChildren(): void {
+		consoleObservableLogger.debug('>>> Entering forgetChildren()');
 		this.children.clear();
 		this.nestedChildren = undefined;
 		this._isDirectoryResolved = false;
+		consoleObservableLogger.debug(`forgetChildren(): this.nestedChildren → ${this.nestedChildren}`);
+		consoleObservableLogger.debug(`forgetChildren(): this._fileNester → ${this._fileNester}`);
 		this._fileNester = undefined;
 	}
 
 	private getPlatformAwareName(name: string): string {
+		consoleObservableLogger.debug(`>>> Entering getPlatformAwareName(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting getPlatformAwareName(name=${name})`);
 		return this.fileService.hasCapability(this.resource, FileSystemProviderCapabilities.PathCaseSensitive) ? name : name.toLowerCase();
 	}
 
@@ -420,15 +475,19 @@ export class ExplorerItem {
 	 * Moves this element under a new parent element.
 	 */
 	move(newParent: ExplorerItem): void {
+		consoleObservableLogger.debug(`>>> Entering move(newParent=${newParent})`);
 		this.nestedParent?.removeChild(this);
 		this._parent?.removeChild(this);
 		newParent.removeChild(this); // make sure to remove any previous version of the file if any
 		newParent.addChild(this);
 		this.updateResource(true);
+		consoleObservableLogger.debug(`<<< Exiting move(newParent=${newParent})`);
 	}
 
 	private updateResource(recursive: boolean): void {
 		if (this._parent) {
+			consoleObservableLogger.debug(`>>> Entering updateResource(recursive=${recursive})`);
+			consoleObservableLogger.debug(`<<< Exiting updateResource(recursive=${recursive})`);
 			this.resource = joinPath(this._parent.resource, this.name);
 		}
 
@@ -446,13 +505,16 @@ export class ExplorerItem {
 	 * so that the path property can be updated properly.
 	 */
 	rename(renamedStat: { name: string; mtime?: number }): void {
+	consoleObservableLogger.debug(`>>> Entering rename(renamedStat=${renamedStat})`);
 
 		// Merge a subset of Properties that can change on rename
 		this.updateName(renamedStat.name);
 		this._mtime = renamedStat.mtime;
 
+		consoleObservableLogger.debug(`rename(renamedStat=${renamedStat}): this._mtime → ${this._mtime}`);
 		// Update Paths including children
 		this.updateResource(true);
+		consoleObservableLogger.debug(`<<< Exiting rename(renamedStat=${renamedStat})`);
 	}
 
 	/**
@@ -465,6 +527,8 @@ export class ExplorerItem {
 		const ignoreCase = !this.fileService.hasCapability(resource, FileSystemProviderCapabilities.PathCaseSensitive);
 		if (resource && this.resource.scheme === resource.scheme && equalsIgnoreCase(this.resource.authority, resource.authority) &&
 			(ignoreCase ? startsWithIgnoreCase(resource.path, this.resource.path) : resource.path.startsWith(this.resource.path))) {
+			consoleObservableLogger.debug(`>>> Entering find(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting find(resource=${resource})`);
 			return this.findByPath(rtrim(resource.path, posix.sep), this.resource.path.length, ignoreCase);
 		}
 
@@ -473,6 +537,8 @@ export class ExplorerItem {
 
 	private findByPath(path: string, index: number, ignoreCase: boolean): ExplorerItem | null {
 		if (isEqual(rtrim(this.resource.path, posix.sep), path, ignoreCase)) {
+			consoleObservableLogger.debug(`>>> Entering findByPath(path=${path},index=${index},ignoreCase=${ignoreCase})`);
+			consoleObservableLogger.debug(`<<< Exiting findByPath(path=${path},index=${index},ignoreCase=${ignoreCase})`);
 			return this;
 		}
 
@@ -483,14 +549,17 @@ export class ExplorerItem {
 			}
 
 			let indexOfNextSep = path.indexOf(posix.sep, index);
+			consoleObservableLogger.debug(`findByPath(path=${path},index=${index},ignoreCase=${ignoreCase}): indexOfNextSep → ${indexOfNextSep}`);
 			if (indexOfNextSep === -1) {
 				// If there is no separator take the remainder of the path
 				indexOfNextSep = path.length;
 			}
 			// The name to search is between two separators
 			const name = path.substring(index, indexOfNextSep);
+			consoleObservableLogger.debug(`findByPath(path=${path},index=${index},ignoreCase=${ignoreCase}): name → ${name}`);
 
 			const child = this.children.get(this.getPlatformAwareName(name));
+			consoleObservableLogger.debug(`findByPath(path=${path},index=${index},ignoreCase=${ignoreCase}): child → ${child}`);
 
 			if (child) {
 				// We found a child with the given name, search inside it
@@ -504,23 +573,31 @@ export class ExplorerItem {
 	// Find
 	private markedAsFindResult = false;
 	isMarkedAsFiltered(): boolean {
+		consoleObservableLogger.debug('>>> Entering isMarkedAsFiltered()');
+		consoleObservableLogger.debug('<<< Exiting isMarkedAsFiltered()');
 		return this.markedAsFindResult;
 	}
 
 	markItemAndParentsAsFiltered(): void {
+		consoleObservableLogger.debug('>>> Entering markItemAndParentsAsFiltered()');
 		this.markedAsFindResult = true;
 		this.parent?.markItemAndParentsAsFiltered();
+		consoleObservableLogger.debug(`markItemAndParentsAsFiltered(): this.markedAsFindResult → ${this.markedAsFindResult}`);
 	}
 
 	unmarkItemAndChildren(): void {
+		consoleObservableLogger.debug('>>> Entering unmarkItemAndChildren()');
 		this.markedAsFindResult = false;
 		this.children.forEach(child => child.unmarkItemAndChildren());
+		consoleObservableLogger.debug('<<< Exiting unmarkItemAndChildren()');
 	}
 }
 
 export class NewExplorerItem extends ExplorerItem {
 	constructor(fileService: IFileService, configService: IConfigurationService, filesConfigService: IFilesConfigurationService, parent: ExplorerItem, isDirectory: boolean) {
 		super(URI.file(''), fileService, configService, filesConfigService, parent, isDirectory);
+		consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},parent=${parent},isDirectory=${isDirectory})`);
 		this._isDirectoryResolved = true;
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},configService=${configService},filesConfigService=${filesConfigService},parent=${parent},isDirectory=${isDirectory}): this._isDirectoryResolved → ${this._isDirectoryResolved}`);
 	}
 }

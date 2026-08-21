@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/agentFeedbackEditorInput.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { ICodeEditor, IEditorMouseEvent, IOverlayWidget, IOverlayWidgetPosition } from '../../../../editor/browser/editorBrowser.js';
@@ -61,7 +62,9 @@ export class AgentFeedbackInputWidget extends Disposable implements IOverlayWidg
 		@IKeybindingService keybindingService: IKeybindingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},contextMenuService=${contextMenuService},keybindingService=${keybindingService})`);
 		const enterKeybinding = this._resolveKeybinding(keybindingService, false);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},contextMenuService=${contextMenuService},keybindingService=${keybindingService}): enterKeybinding → ${enterKeybinding}`);
 		const altEnterKeybinding = this._resolveKeybinding(keybindingService, true);
 		this._core = this._register(new FeedbackInputWidget({
 			placeholder: localize('agentFeedback.addFeedback', "Add Feedback"),
@@ -81,6 +84,8 @@ export class AgentFeedbackInputWidget extends Disposable implements IOverlayWidg
 			contextMenuProvider: contextMenuService,
 		}));
 		this.onDidTriggerAdd = this._core.onDidTriggerPrimary;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},contextMenuService=${contextMenuService},keybindingService=${keybindingService}): altEnterKeybinding → ${altEnterKeybinding}`);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},contextMenuService=${contextMenuService},keybindingService=${keybindingService}): this.onDidTriggerAdd → ${this.onDidTriggerAdd}`);
 		this.onDidTriggerAddAndSubmit = this._core.onDidTriggerSecondary;
 	}
 
@@ -89,20 +94,27 @@ export class AgentFeedbackInputWidget extends Disposable implements IOverlayWidg
 			new KeyCodeChord(false, false, altKey, false, KeyCode.Enter),
 		]));
 		if (!resolvedKeybinding) {
+			consoleObservableLogger.debug(`>>> Entering _resolveKeybinding(keybindingService=${keybindingService},altKey=${altKey})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveKeybinding(keybindingService=${keybindingService},altKey=${altKey})`);
 			throw new Error('Unable to resolve the feedback input keybinding');
 		}
 		return resolvedKeybinding;
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return AgentFeedbackInputWidget._ID;
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
 		return this._core.domNode;
 	}
 
 	getPosition(): IOverlayWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return this._position;
 	}
 
@@ -111,39 +123,56 @@ export class AgentFeedbackInputWidget extends Disposable implements IOverlayWidg
 	}
 
 	setPosition(position: IOverlayWidgetPosition | null): void {
+		consoleObservableLogger.debug(`>>> Entering setPosition(position=${position})`);
 		this._position = position;
 		this._editor.layoutOverlayWidget(this);
+		consoleObservableLogger.debug(`setPosition(position=${position}): this._position → ${this._position}`);
 	}
 
 	show(): void {
+		consoleObservableLogger.debug('>>> Entering show()');
 		this._core.show();
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._core.hide();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this._core.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	setPlaceholder(placeholder: string): void {
+		consoleObservableLogger.debug(`>>> Entering setPlaceholder(placeholder=${placeholder})`);
 		this._core.setPlaceholder(placeholder);
+		consoleObservableLogger.debug(`<<< Exiting setPlaceholder(placeholder=${placeholder})`);
 	}
 
 	autoSize(): void {
+		consoleObservableLogger.debug('>>> Entering autoSize()');
 		this._core.autoSize();
+		consoleObservableLogger.debug('<<< Exiting autoSize()');
 	}
 
 	updateActionEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering updateActionEnabled()');
 		this._core.updateActionEnabled();
+		consoleObservableLogger.debug('<<< Exiting updateActionEnabled()');
 	}
 
 	private _computeContentWidth(): number {
+		consoleObservableLogger.debug('>>> Entering _computeContentWidth()');
 		// The widget sticks to the editor's content left edge, so the space it
 		// has available is the content area width (to the right of the line
 		// numbers/glyph margin), not the full editor width.
 		const layoutInfo = this._editor.getLayoutInfo();
+		consoleObservableLogger.debug(`_computeContentWidth(): layoutInfo → ${layoutInfo}`);
+		consoleObservableLogger.debug('<<< Exiting _computeContentWidth()');
 		return Math.max(0, layoutInfo.width - layoutInfo.contentLeft);
 	}
 }
@@ -173,6 +202,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_agentFeedbackService=${_agentFeedbackService},_codeEditorService=${_codeEditorService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService})`);
 
 		this._hoverDecorations = this._editor.createDecorationsCollection();
 		this._store.add({ dispose: () => this._hoverDecorations.clear() });
@@ -210,6 +240,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 			}
 			this._mouseDown = true;
 			this._autoHide();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_agentFeedbackService=${_agentFeedbackService},_codeEditorService=${_codeEditorService},_contextKeyService=${_contextKeyService},_instantiationService=${_instantiationService}): this._mouseDown → ${this._mouseDown}`);
 		}));
 		this._store.add(this._editor.onMouseUp((e) => {
 			this._mouseDown = false;
@@ -249,37 +280,49 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 			}
 		}));
 		this._getSessionForModel();
+		consoleObservableLogger.debug('>>> Entering dispose()');
 	}
 
 	private _isWidgetTarget(target: EventTarget | Element | null): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isWidgetTarget(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _isWidgetTarget(target=${target})`);
 		return !!this._widget && !!target && this._widget.getDomNode().contains(target as Node);
 	}
 
 	private _isHoverGlyphTarget(e: IEditorMouseEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isHoverGlyphTarget(e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting _isHoverGlyphTarget(e=${e})`);
 		return isHTMLElement(e.target.element) && e.target.element.classList.contains(agentFeedbackHoverGlyphClassName);
 	}
 
 	private _ensureWidget(): AgentFeedbackInputWidget {
 		if (!this._widget) {
+			consoleObservableLogger.debug('>>> Entering _ensureWidget()');
 			this._widget = this._instantiationService.createInstance(AgentFeedbackInputWidget, this._editor);
 			this._store.add(this._widget.onDidTriggerAdd(() => this._addFeedback()));
 			this._store.add(this._widget.onDidTriggerAddAndSubmit(() => this._addFeedbackAndSubmit()));
+			consoleObservableLogger.debug('<<< Exiting _ensureWidget()');
 			this._editor.addOverlayWidget(this._widget);
 		}
 		return this._widget;
 	}
 
 	private _onModelChanged(): void {
+		consoleObservableLogger.debug('>>> Entering _onModelChanged()');
 		this._hide();
 		this._clearHoverGlyph();
 		this._suppressSelectionChangeOnce = false;
 		this._sessionResource = undefined;
+		consoleObservableLogger.debug(`_onModelChanged(): this._suppressSelectionChangeOnce → ${this._suppressSelectionChangeOnce}`);
+		consoleObservableLogger.debug(`_onModelChanged(): this._sessionResource → ${this._sessionResource}`);
 		this._getSessionForModel();
 	}
 
 	private _onEditorMouseMove(e: IEditorMouseEvent): void {
 		if (this._visible || this._hasInputText()) {
+			consoleObservableLogger.debug(`>>> Entering _onEditorMouseMove(e=${e})`);
 			this._clearHoverGlyph();
+			consoleObservableLogger.debug(`<<< Exiting _onEditorMouseMove(e=${e})`);
 			return;
 		}
 		this._updateHoverGlyph(e.target.position?.lineNumber);
@@ -287,8 +330,11 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _updateHoverGlyph(lineNumber: number | undefined): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateHoverGlyph(lineNumber=${lineNumber}): model → ${model}`);
 		if (lineNumber === undefined || !model || lineNumber < 1 || lineNumber > model.getLineCount()) {
+			consoleObservableLogger.debug(`>>> Entering _updateHoverGlyph(lineNumber=${lineNumber})`);
 			this._clearHoverGlyph();
+			consoleObservableLogger.debug(`<<< Exiting _updateHoverGlyph(lineNumber=${lineNumber})`);
 			return;
 		}
 
@@ -303,6 +349,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 		}
 
 		const sessionResource = this._getSessionForModel();
+		consoleObservableLogger.debug(`_updateHoverGlyph(lineNumber=${lineNumber}): sessionResource → ${sessionResource}`);
 		if (!sessionResource) {
 			this._clearHoverGlyph();
 			return;
@@ -325,9 +372,12 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 				lineNumberHoverMessage: new MarkdownString(localize('agentFeedback.add', "Add Feedback")),
 			},
 		}]);
+		consoleObservableLogger.debug(`_updateHoverGlyph(lineNumber=${lineNumber}): this._hoverLineNumber → ${this._hoverLineNumber}`);
 	}
 
 	private _lineHasExistingFeedback(sessionResource: URI, resourceUri: URI, lineNumber: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering _lineHasExistingFeedback(sessionResource=${sessionResource},resourceUri=${resourceUri},lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting _lineHasExistingFeedback(sessionResource=${sessionResource},resourceUri=${resourceUri},lineNumber=${lineNumber})`);
 		return this._agentFeedbackService.getFeedback(sessionResource).some(feedback =>
 			isEqual(feedback.resourceUri, resourceUri)
 			&& lineNumber >= feedback.range.startLineNumber
@@ -336,6 +386,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _clearHoverGlyph(): void {
 		if (this._hoverLineNumber === undefined) {
+			consoleObservableLogger.debug('>>> Entering _clearHoverGlyph()');
 			return;
 		}
 		this._hoverLineNumber = undefined;
@@ -344,7 +395,9 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _onSelectionChanged(): void {
 		if (this._suppressSelectionChangeOnce) {
+			consoleObservableLogger.debug('>>> Entering _onSelectionChanged()');
 			this._suppressSelectionChangeOnce = false;
+		consoleObservableLogger.debug(`_onSelectionChanged(): this._suppressSelectionChangeOnce → ${this._suppressSelectionChangeOnce}`);
 			return;
 		}
 
@@ -360,18 +413,21 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 		}
 
 		const selection = this._editor.getSelection();
+		consoleObservableLogger.debug(`_onSelectionChanged(): selection → ${selection}`);
 		if (!selection || selection.isEmpty()) {
 			this._autoHide();
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_onSelectionChanged(): model → ${model}`);
 		if (!model) {
 			this._autoHide();
 			return;
 		}
 
 		const sessionResource = this._getSessionForModel();
+		consoleObservableLogger.debug(`_onSelectionChanged(): sessionResource → ${sessionResource}`);
 		if (!sessionResource) {
 			this._autoHide();
 			return;
@@ -379,25 +435,35 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 		this._sessionResource = sessionResource;
 		const preferBelow = selection.getDirection() === SelectionDirection.LTR;
+		consoleObservableLogger.debug(`_onSelectionChanged(): this._sessionResource → ${this._sessionResource}`);
+		consoleObservableLogger.debug(`_onSelectionChanged(): preferBelow → ${preferBelow}`);
 		const anchorPosition = preferBelow ? selection.getEndPosition() : selection.getStartPosition();
 		this._show(Range.lift(selection), anchorPosition, preferBelow);
+		consoleObservableLogger.debug(`_onSelectionChanged(): anchorPosition → ${anchorPosition}`);
 	}
 
 	private _show(range: Range, anchorPosition: Position, preferBelow: boolean, focusInput = false): void {
 		const widget = this._ensureWidget();
+		consoleObservableLogger.debug(`_show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput}): widget → ${widget}`);
 		this._clearHoverGlyph();
 
 		if (!this._visible) {
+			consoleObservableLogger.debug(`>>> Entering _show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput})`);
 			this._visible = true;
 			this._registerWidgetListeners(widget);
+			consoleObservableLogger.debug(`<<< Exiting _show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput})`);
+			consoleObservableLogger.debug(`_show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput}): this._visible → ${this._visible}`);
 		}
 
 		this._pinnedRange = range;
 		this._anchorPosition = anchorPosition;
+		consoleObservableLogger.debug(`_show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput}): this._pinnedRange → ${this._pinnedRange}`);
 		this._preferBelow = preferBelow;
 		widget.setPlaceholder(this._getPlaceholder());
+		consoleObservableLogger.debug(`_show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput}): this._anchorPosition → ${this._anchorPosition}`);
 		widget.clearInput();
 		widget.show();
+		consoleObservableLogger.debug(`_show(range=${range},anchorPosition=${anchorPosition},preferBelow=${preferBelow},focusInput=${focusInput}): this._preferBelow → ${this._preferBelow}`);
 		this._updatePosition();
 		if (focusInput) {
 			widget.inputElement.focus();
@@ -405,8 +471,12 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 	}
 
 	private _getPlaceholder(): string {
+		consoleObservableLogger.debug('>>> Entering _getPlaceholder()');
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_getPlaceholder(): model → ${model}`);
 		const hasChanges = !!model && (this._agentFeedbackService.getSessionForFile(model.uri)?.changes.get().length ?? 0) > 0;
+		consoleObservableLogger.debug(`_getPlaceholder(): hasChanges → ${hasChanges}`);
+		consoleObservableLogger.debug('<<< Exiting _getPlaceholder()');
 		return hasChanges
 			? localize('agentFeedback.addFeedback', "Add Feedback")
 			: localize('agentFeedback.addComment', "Add Comment");
@@ -414,15 +484,20 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _hide(): void {
 		if (!this._visible) {
+			consoleObservableLogger.debug('>>> Entering _hide()');
+			consoleObservableLogger.debug('<<< Exiting _hide()');
 			return;
 		}
 
 		this._visible = false;
 		this._pinnedRange = undefined;
+		consoleObservableLogger.debug(`_hide(): this._visible → ${this._visible}`);
 		this._anchorPosition = undefined;
 		this._widgetListeners.clear();
+		consoleObservableLogger.debug(`_hide(): this._pinnedRange → ${this._pinnedRange}`);
 
 		if (this._widget) {
+			consoleObservableLogger.debug(`_hide(): this._anchorPosition → ${this._anchorPosition}`);
 			this._widget.hide();
 			this._widget.setPosition(null);
 			this._widget.clearInput();
@@ -430,12 +505,15 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 	}
 
 	private _hasInputText(): boolean {
+		consoleObservableLogger.debug('>>> Entering _hasInputText()');
+		consoleObservableLogger.debug('<<< Exiting _hasInputText()');
 		return !!this._widget && this._widget.inputElement.value.trim().length > 0;
 	}
 
 	showAtCurrentLine(focusInput = true): void {
 		const position = this._editor.getPosition();
 		if (!position) {
+			consoleObservableLogger.debug(`>>> Entering showAtCurrentLine(focusInput=${focusInput})`);
 			return;
 		}
 		this._showAtLine(position.lineNumber, focusInput);
@@ -443,17 +521,20 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _showAtLine(lineNumber: number, focusInput: boolean): void {
 		if (this._visible && this._hasInputText()) {
+			consoleObservableLogger.debug(`>>> Entering _showAtLine(lineNumber=${lineNumber},focusInput=${focusInput})`);
 			this.focusInput();
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_showAtLine(lineNumber=${lineNumber},focusInput=${focusInput}): model → ${model}`);
 		if (!model || lineNumber < 1 || lineNumber > model.getLineCount()) {
 			this._autoHide();
 			return;
 		}
 
 		const sessionResource = this._getSessionForModel();
+		consoleObservableLogger.debug(`_showAtLine(lineNumber=${lineNumber},focusInput=${focusInput}): sessionResource → ${sessionResource}`);
 		if (!sessionResource) {
 			this._autoHide();
 			return;
@@ -471,11 +552,14 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 	 */
 	private _selectLine(lineNumber: number): void {
 		if (this._visible && this._hasInputText()) {
+			consoleObservableLogger.debug(`>>> Entering _selectLine(lineNumber=${lineNumber})`);
 			this.focusInput();
+			consoleObservableLogger.debug(`<<< Exiting _selectLine(lineNumber=${lineNumber})`);
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_selectLine(lineNumber=${lineNumber}): model → ${model}`);
 		if (!model || lineNumber < 1 || lineNumber > model.getLineCount()) {
 			return;
 		}
@@ -499,14 +583,19 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _getSessionForModel(): URI | undefined {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_getSessionForModel(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering _getSessionForModel()');
 		if (!model || !this._contextKeyService.contextMatchesRules(ChatContextKeys.enabled)) {
 			this._hasAgentFeedbackSessionContext.set(false);
 			this._sessionResource = undefined;
+			consoleObservableLogger.debug(`_getSessionForModel(): this._sessionResource → ${this._sessionResource}`);
 			return undefined;
 		}
 		const sessionResource = this._agentFeedbackService.getFeedbackSessionResource(model.uri);
+		consoleObservableLogger.debug(`_getSessionForModel(): sessionResource → ${sessionResource}`);
 		this._hasAgentFeedbackSessionContext.set(!!sessionResource);
 		this._sessionResource = sessionResource;
+		consoleObservableLogger.debug('<<< Exiting _getSessionForModel()');
 		return sessionResource;
 	}
 
@@ -517,6 +606,8 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 	 */
 	private _autoHide(): void {
 		if (this._hasInputText()) {
+			consoleObservableLogger.debug('>>> Entering _autoHide()');
+			consoleObservableLogger.debug('<<< Exiting _autoHide()');
 			return;
 		}
 		this._hide();
@@ -527,7 +618,9 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 		// Listen for keydown on the editor dom node to detect when the user starts typing
 		const editorDomNode = this._editor.getDomNode();
+		consoleObservableLogger.debug(`_registerWidgetListeners(widget=${widget}): editorDomNode → ${editorDomNode}`);
 		if (editorDomNode) {
+			consoleObservableLogger.debug(`>>> Entering _registerWidgetListeners(widget=${widget})`);
 			this._widgetListeners.add(addStandardDisposableListener(editorDomNode, 'keydown', e => {
 				if (!this._visible) {
 					return;
@@ -584,6 +677,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 				if (getWindow(widget.inputElement).document.activeElement !== widget.inputElement) {
 					widget.inputElement.focus();
 				}
+			consoleObservableLogger.debug(`<<< Exiting _registerWidgetListeners(widget=${widget})`);
 			}));
 		}
 
@@ -627,6 +721,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 		// Hide when input loses focus to something outside both editor and widget
 		this._widgetListeners.add(addStandardDisposableListener(widget.inputElement, 'blur', () => {
 			const win = getWindow(widget.inputElement);
+			consoleObservableLogger.debug(`_registerWidgetListeners(widget=${widget}): win → ${win}`);
 			win.setTimeout(() => {
 				if (!this._visible) {
 					return;
@@ -641,28 +736,37 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	focusInput(): void {
 		if (this._visible && this._widget) {
+			consoleObservableLogger.debug('>>> Entering focusInput()');
 			this._widget.inputElement.focus();
+			consoleObservableLogger.debug('<<< Exiting focusInput()');
 		}
 	}
 
 	private _hideAndRefocusEditor(): void {
+		consoleObservableLogger.debug('>>> Entering _hideAndRefocusEditor()');
 		this._suppressSelectionChangeOnce = true;
 		this._hide();
 		this._editor.focus();
+		consoleObservableLogger.debug(`_hideAndRefocusEditor(): this._suppressSelectionChangeOnce → ${this._suppressSelectionChangeOnce}`);
 	}
 
 	private _addFeedback(): boolean {
 		if (!this._widget) {
+			consoleObservableLogger.debug('>>> Entering _addFeedback()');
+			consoleObservableLogger.debug('<<< Exiting _addFeedback()');
 			return false;
 		}
 
 		const text = this._widget.inputElement.value.trim();
+		consoleObservableLogger.debug(`_addFeedback(): text → ${text}`);
 		if (!text) {
 			return false;
 		}
 
 		const range = this._pinnedRange ?? this._editor.getSelection();
+		consoleObservableLogger.debug(`_addFeedback(): range → ${range}`);
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_addFeedback(): model → ${model}`);
 		if (!range || !model || !this._sessionResource) {
 			return false;
 		}
@@ -674,16 +778,21 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _addFeedbackAndSubmit(): void {
 		if (!this._widget) {
+			consoleObservableLogger.debug('>>> Entering _addFeedbackAndSubmit()');
+			consoleObservableLogger.debug('<<< Exiting _addFeedbackAndSubmit()');
 			return;
 		}
 
 		const text = this._widget.inputElement.value.trim();
+		consoleObservableLogger.debug(`_addFeedbackAndSubmit(): text → ${text}`);
 		if (!text) {
 			return;
 		}
 
 		const range = this._pinnedRange ?? this._editor.getSelection();
+		consoleObservableLogger.debug(`_addFeedbackAndSubmit(): range → ${range}`);
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_addFeedbackAndSubmit(): model → ${model}`);
 		if (!range || !model || !this._sessionResource) {
 			return;
 		}
@@ -695,22 +804,29 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	private _updatePosition(): void {
 		if (!this._widget || !this._visible) {
+			consoleObservableLogger.debug('>>> Entering _updatePosition()');
+			consoleObservableLogger.debug('<<< Exiting _updatePosition()');
 			return;
 		}
 
 		const lineHeight = this._editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`_updatePosition(): lineHeight → ${lineHeight}`);
 		const layoutInfo = this._editor.getLayoutInfo();
+		consoleObservableLogger.debug(`_updatePosition(): layoutInfo → ${layoutInfo}`);
 		const widgetDom = this._widget.getDomNode();
+		consoleObservableLogger.debug(`_updatePosition(): widgetDom → ${widgetDom}`);
 		const widgetHeight = widgetDom.offsetHeight || 30;
 		const widgetWidth = widgetDom.offsetWidth || 150;
 
 		const target = this._getPositioningTarget();
+		consoleObservableLogger.debug(`_updatePosition(): target → ${target}`);
 		if (!target) {
 			this._autoHide();
 			return;
 		}
 
 		const scrolledPosition = this._editor.getScrolledVisiblePosition(target.anchorPosition);
+		consoleObservableLogger.debug(`_updatePosition(): scrolledPosition → ${scrolledPosition}`);
 		if (!scrolledPosition) {
 			this._widget.setPosition(null);
 			return;
@@ -746,17 +862,22 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 		// edge on very narrow editors or with a wide widget.
 		const minLeft = layoutInfo.contentLeft;
 		const maxLeft = Math.max(minLeft, layoutInfo.width - widgetWidth);
+		consoleObservableLogger.debug(`_updatePosition(): maxLeft → ${maxLeft}`);
 		const left = Math.max(minLeft, Math.min(scrolledPosition.left, maxLeft));
+		consoleObservableLogger.debug(`_updatePosition(): left → ${left}`);
 
 		this._widget.setPosition({ preference: { top, left } });
 	}
 
 	private _getPositioningTarget(): { anchorPosition: Position; preferBelow: boolean } | undefined {
 		if (this._pinnedRange && this._anchorPosition) {
+			consoleObservableLogger.debug('>>> Entering _getPositioningTarget()');
+			consoleObservableLogger.debug('<<< Exiting _getPositioningTarget()');
 			return { anchorPosition: this._anchorPosition, preferBelow: this._preferBelow };
 		}
 
 		const selection = this._editor.getSelection();
+		consoleObservableLogger.debug(`_getPositioningTarget(): selection → ${selection}`);
 		if (!selection || selection.isEmpty()) {
 			return undefined;
 		}
@@ -770,6 +891,7 @@ export class AgentFeedbackEditorInputContribution extends Disposable implements 
 
 	override dispose(): void {
 		if (this._widget) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._editor.removeOverlayWidget(this._widget);
 			this._widget.dispose();
 			this._widget = undefined;
@@ -794,10 +916,15 @@ class AddFeedbackAtCurrentLineAction extends Action2 {
 	}
 
 	override run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const editor = codeEditorService.getFocusedCodeEditor() ?? codeEditorService.getActiveCodeEditor();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 		const contribution = editor?.getContribution<AgentFeedbackEditorInputContribution>(AgentFeedbackEditorInputContribution.ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contribution → ${contribution}`);
 		contribution?.showAtCurrentLine(true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

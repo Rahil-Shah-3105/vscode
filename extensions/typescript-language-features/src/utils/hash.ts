@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,4 +56,5 @@ function objectHash(obj: object, initialHashVal: number): number {
 		hashVal = stringHash(key, hashVal);
 		return hash(Reflect.get(obj, key), hashVal);
 	}, initialHashVal);
+	logger.debug(`objectHash(obj=${obj},initialHashVal=<redacted>): initialHashVal → <redacted>`);
 }

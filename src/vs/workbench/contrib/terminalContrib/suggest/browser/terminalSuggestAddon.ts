@@ -15,6 +15,7 @@ import { IStorageService, StorageScope, StorageTarget } from '../../../../../pla
 import { TerminalCapability, type ITerminalCapabilityStore } from '../../../../../platform/terminal/common/capabilities/capabilities.js';
 import type { IPromptInputModel, IPromptInputModelState } from '../../../../../platform/terminal/common/capabilities/commandDetection/promptInputModel.js';
 import type { IXtermCore } from '../../../terminal/browser/xterm-private.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalStorageKeys } from '../../../terminal/common/terminalStorageKeys.js';
 import { terminalSuggestConfigSection, TerminalSuggestSettingId, normalizeQuickSuggestionsConfig, type ITerminalSuggestConfiguration } from '../common/terminalSuggestConfiguration.js';
 import { LineContext } from '../../../../services/suggest/browser/simpleCompletionModel.js';
@@ -250,6 +251,7 @@ export class SuggestAddon extends Disposable implements ITerminalAddon, ISuggest
 	}
 
 	activate(xterm: Terminal): void {
+		consoleObservableLogger.debug(`>>> Entering activate(xterm=${xterm})`);
 		this._terminal = xterm;
 		this._register(xterm.onKey(async e => {
 			this._lastUserData = e.key;
@@ -257,6 +259,7 @@ export class SuggestAddon extends Disposable implements ITerminalAddon, ISuggest
 		}));
 		this._register(xterm.onScroll(() => this.hideSuggestWidget(true)));
 		this._register(xterm.onResize(() => this._relayoutOnResize()));
+		consoleObservableLogger.debug(`<<< Exiting activate(xterm=${xterm})`);
 	}
 
 	private async _handleCompletionProviders(terminal: Terminal | undefined, token: CancellationToken, explicitlyInvoked?: boolean): Promise<void> {

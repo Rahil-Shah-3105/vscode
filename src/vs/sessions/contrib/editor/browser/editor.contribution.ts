@@ -8,6 +8,7 @@ import './media/editorBreadcrumbs.css';
 import './media/editorHeader.css';
 import '../../../../workbench/services/themes/browser/modernTabColorCustomizations.js';
 import './diffEditor.sessions.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { NewBrowserTabAction, NewChangesTabAction, NewFileTabAction, NewSearchTabAction } from './addTabActions.js';
 import { localize2 } from '../../../../nls.js';
 import { Codicon } from '../../../../base/common/codicons.js';
@@ -79,6 +80,7 @@ class SinglePaneAddTabContribution extends Disposable implements IWorkbenchContr
 		@IAgentWorkbenchLayoutService layoutService: IAgentWorkbenchLayoutService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(layoutService=${layoutService})`);
 
 		if (!layoutService.isSinglePaneLayoutEnabled) {
 			return;
@@ -126,10 +128,14 @@ class MaximizeMainEditorPartAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
 		let hidTerminalPanel = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hidTerminalPanel → ${hidTerminalPanel}`);
 
 		if (layoutService.isVisible(Parts.PANEL_PART) && viewsService.isViewVisible(TERMINAL_VIEW_ID)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			layoutService.setPartHidden(true, Parts.PANEL_PART);
 			hidTerminalPanel = true;
 		}
@@ -141,6 +147,7 @@ class MaximizeMainEditorPartAction extends Action2 {
 		}
 
 		layoutService.setEditorMaximized(true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -181,6 +188,7 @@ class RestoreMainEditorPartAction extends Action2 {
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
 		const shouldRestoreTerminalPanel = terminalPanelHiddenForMaximizedEditor.has(layoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): shouldRestoreTerminalPanel → ${shouldRestoreTerminalPanel}`);
 
 		layoutService.setEditorMaximized(false);
 
@@ -247,6 +255,7 @@ class ShowMainEditorPartAction extends Action2 {
 	run(accessor: ServicesAccessor): void {
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
 		const editorGroupsService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorGroupsService → ${editorGroupsService}`);
 		// A deliberate user action, so reveal the editor area explicitly (like the
 		// session-header Changes pill) rather than a plain part-visibility toggle:
 		// this records the reveal as intentional so the automatic single-pane hide
@@ -282,6 +291,7 @@ class CloseMainEditorPartAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		await commandService.executeCommand('workbench.action.closeAllGroups');
 	}
 }
@@ -314,15 +324,18 @@ class OpenEditorInModalEditorAction extends Action2 {
 		const viewsService = accessor.get(IViewsService);
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 		const editorGroupsService = accessor.get(IEditorGroupsService);
 
 		const isMaximized = layoutService.isEditorMaximized();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isMaximized → ${isMaximized}`);
 
 		// Set the `workbench.editor.useModal` setting to 'all'
 		await configurationService.updateValue('workbench.editor.useModal', 'all');
 
 		// Move all editors from the active group to the modal editor
 		const activeGroup = editorGroupsService.mainPart.activeGroup;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeGroup → ${activeGroup}`);
 
 		// Check for multi-file diff editor
 		const multiFileDiffEditor = activeGroup.editors
@@ -331,6 +344,7 @@ class OpenEditorInModalEditorAction extends Action2 {
 		if (multiFileDiffEditor) {
 			// Reopen multi-file diff editor as the first editor in the modal editor
 			const view = viewsService.getViewWithId<ChangesViewPane>(CHANGES_VIEW_ID);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): view → ${view}`);
 			await view?.openChanges();
 
 			// Close the multi-file diff editor
@@ -339,7 +353,9 @@ class OpenEditorInModalEditorAction extends Action2 {
 
 		// Move all remaining editors to the modal editor
 		const modalPart = await editorGroupsService.createModalEditorPart();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): modalPart → ${modalPart}`);
 		const editorsToMove = prepareMoveCopyEditors(activeGroup, activeGroup.editors.slice(), true);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorsToMove → ${editorsToMove}`);
 		activeGroup.moveEditors(editorsToMove, modalPart.activeGroup);
 
 		// Maximize
@@ -383,8 +399,10 @@ class OpenModalEditorInEditorAction extends Action2 {
 		const editorGroupsService = accessor.get(IEditorGroupsService);
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
 		const changesViewService = accessor.get(IChangesViewService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): changesViewService → ${changesViewService}`);
 
 		const activeEditorPart = editorGroupsService.activeModalEditorPart;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeEditorPart → ${activeEditorPart}`);
 		const activeGroup = activeEditorPart?.activeGroup;
 		if (!activeEditorPart || !activeGroup) {
 			return;
@@ -403,6 +421,7 @@ class OpenModalEditorInEditorAction extends Action2 {
 		if (navigation) {
 			const view = viewsService.getViewWithId<ChangesViewPane>(CHANGES_VIEW_ID);
 			const changes = changesViewService.activeSessionChangesObs.get();
+			consoleObservableLogger.debug(`run(accessor=${accessor}): changes → ${changes}`);
 
 			if (changes && navigation.current < changes.length) {
 				// Reopen multi-file diff editor for the current file
@@ -425,6 +444,7 @@ class OpenModalEditorInEditorAction extends Action2 {
 
 		// Focus
 		editorGroupsService.activeGroup.focus();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -463,15 +483,20 @@ class AddFileAsContextAction extends Action2 {
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): sessionsService → ${sessionsService}`);
 		const sessionsPartService = accessor.get(ISessionsPartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): sessionsPartService → ${sessionsPartService}`);
 
 		const resolvedContext = resolveCommandsContext(args, editorService, accessor.get(IEditorGroupsService), accessor.get(IListService));
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): resolvedContext → ${resolvedContext}`);
 		const resources = resolvedContext.groupedEditors
 			.flatMap(groupedEditor => groupedEditor.editors)
 			.map(editor => EditorResourceAccessor.getCanonicalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY }))
 			.filter((uri): uri is URI => uri !== undefined && [Schemas.file, Schemas.vscodeRemote, Schemas.untitled].includes(uri.scheme));
 		if (resources.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -517,6 +542,7 @@ export class EditorTitleMenuBridgeContribution extends Disposable implements IWo
 		this._mirrored.clear();
 
 		for (const item of MenuRegistry.getMenuItems(MenuId.EditorTitle)) {
+			consoleObservableLogger.debug('>>> Entering _sync()');
 			// Bridge only extension contributions: command items whose command carries a
 			// `source` (set by the `commands` extension point), and submenu items whose
 			// submenu is an extension `api:` menu. Core items have neither.
@@ -524,10 +550,12 @@ export class EditorTitleMenuBridgeContribution extends Disposable implements IWo
 				? !!item.command.source
 				: item.submenu.id.startsWith(EditorTitleMenuBridgeContribution._extensionSubmenuPrefix);
 			if (isExtensionItem) {
+				consoleObservableLogger.debug(`_sync(): isExtensionItem → ${isExtensionItem}`);
 				const group = item.group === 'navigation'
 					? 'extension/navigation'
 					: `secondary/extension/${item.group ?? 'other'}`;
 				this._mirrored.add(MenuRegistry.appendMenuItem(Menus.SessionsEditorHeaderSecondary, { ...item, group }));
+				consoleObservableLogger.debug('<<< Exiting _sync()');
 			}
 		}
 	}

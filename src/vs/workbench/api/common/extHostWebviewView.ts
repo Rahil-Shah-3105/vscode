@@ -12,6 +12,7 @@ import { ViewBadge } from './extHostTypeConverters.js';
 import type * as vscode from 'vscode';
 import * as extHostProtocol from './extHost.protocol.js';
 import * as extHostTypes from './extHostTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 
@@ -36,6 +37,7 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 		isVisible: boolean,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(handle=${handle},proxy=${proxy},viewType=${viewType},title=${title},webview=${webview},isVisible=${isVisible})`);
 
 		this.#viewType = viewType;
 		this.#title = title;
@@ -46,6 +48,7 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 	}
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this.#isDisposed) {
 			return;
 		}
@@ -56,6 +59,7 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 		this.#webview.dispose();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	readonly #onDidChangeVisibility = this._register(new Emitter<void>());
@@ -66,6 +70,8 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 
 	public get title(): string | undefined {
 		this.assertNotDisposed();
+		consoleObservableLogger.debug(`>>> Entering title(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting title(value=${value})`);
 		return this.#title;
 	}
 
@@ -79,6 +85,8 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 
 	public get description(): string | undefined {
 		this.assertNotDisposed();
+		consoleObservableLogger.debug(`>>> Entering description(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting description(value=${value})`);
 		return this.#description;
 	}
 
@@ -97,7 +105,9 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 	public get viewType(): string { return this.#viewType; }
 
 	/* internal */ _setVisible(visible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
 		if (visible === this.#isVisible || this.#isDisposed) {
+			consoleObservableLogger.debug(`<<< Exiting _setVisible(visible=${visible})`);
 			return;
 		}
 
@@ -107,6 +117,8 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 
 	public get badge(): vscode.ViewBadge | undefined {
 		this.assertNotDisposed();
+		consoleObservableLogger.debug(`>>> Entering badge(badge=${badge})`);
+		consoleObservableLogger.debug(`<<< Exiting badge(badge=${badge})`);
 		return this.#badge;
 	}
 
@@ -123,12 +135,16 @@ class ExtHostWebviewView extends Disposable implements vscode.WebviewView {
 	}
 
 	public show(preserveFocus?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering show(preserveFocus=${preserveFocus})`);
 		this.assertNotDisposed();
 		this.#proxy.$show(this.#handle, !!preserveFocus);
+		consoleObservableLogger.debug(`<<< Exiting show(preserveFocus=${preserveFocus})`);
 	}
 
 	private assertNotDisposed() {
+		consoleObservableLogger.debug('>>> Entering assertNotDisposed()');
 		if (this.#isDisposed) {
+			consoleObservableLogger.debug('<<< Exiting assertNotDisposed()');
 			throw new Error('Webview is disposed');
 		}
 	}
@@ -149,7 +165,9 @@ export class ExtHostWebviewViews implements extHostProtocol.ExtHostWebviewViewsS
 		mainContext: extHostProtocol.IMainContext,
 		private readonly _extHostWebview: ExtHostWebviews,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},_extHostWebview=${_extHostWebview})`);
 		this._proxy = mainContext.getProxy(extHostProtocol.MainContext.MainThreadWebviewViews);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext},_extHostWebview=${_extHostWebview})`);
 	}
 
 	public registerWebviewViewProvider(
@@ -161,6 +179,8 @@ export class ExtHostWebviewViews implements extHostProtocol.ExtHostWebviewViewsS
 		},
 	): vscode.Disposable {
 		if (this._viewProviders.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering registerWebviewViewProvider(extension=${extension},viewType=${viewType},provider=${provider},webviewOptions=${webviewOptions})`);
+			consoleObservableLogger.debug(`<<< Exiting registerWebviewViewProvider(extension=${extension},viewType=${viewType},provider=${provider},webviewOptions=${webviewOptions})`);
 			throw new Error(`View provider for '${viewType}' already registered`);
 		}
 
@@ -184,14 +204,19 @@ export class ExtHostWebviewViews implements extHostProtocol.ExtHostWebviewViewsS
 		cancellation: CancellationToken,
 	): Promise<void> {
 		const entry = this._viewProviders.get(viewType);
+		consoleObservableLogger.debug(`$resolveWebviewView(webviewHandle=${webviewHandle},viewType=${viewType},title=${title},state=${state},cancellation=${cancellation}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering $resolveWebviewView(webviewHandle=${webviewHandle},viewType=${viewType},title=${title},state=${state},cancellation=${cancellation})`);
+			consoleObservableLogger.debug(`<<< Exiting $resolveWebviewView(webviewHandle=${webviewHandle},viewType=${viewType},title=${title},state=${state},cancellation=${cancellation})`);
 			throw new Error(`No view provider found for '${viewType}'`);
 		}
 
 		const { provider, extension } = entry;
 
 		const webview = this._extHostWebview.createNewWebview(webviewHandle, { /* todo */ }, extension);
+		consoleObservableLogger.debug(`$resolveWebviewView(webviewHandle=${webviewHandle},viewType=${viewType},title=${title},state=${state},cancellation=${cancellation}): webview → ${webview}`);
 		const revivedView = new ExtHostWebviewView(webviewHandle, this._proxy, viewType, title, webview, true);
+		consoleObservableLogger.debug(`$resolveWebviewView(webviewHandle=${webviewHandle},viewType=${viewType},title=${title},state=${state},cancellation=${cancellation}): revivedView → ${revivedView}`);
 
 		this._webviewViews.set(webviewHandle, revivedView);
 
@@ -202,21 +227,29 @@ export class ExtHostWebviewViews implements extHostProtocol.ExtHostWebviewViewsS
 		webviewHandle: string,
 		visible: boolean
 	) {
+		consoleObservableLogger.debug(`>>> Entering $onDidChangeWebviewViewVisibility(webviewHandle=${webviewHandle},visible=${visible})`);
 		const webviewView = this.getWebviewView(webviewHandle);
 		webviewView._setVisible(visible);
+		consoleObservableLogger.debug(`$onDidChangeWebviewViewVisibility(webviewHandle=${webviewHandle},visible=${visible}): webviewView → ${webviewView}`);
 	}
 
 	async $disposeWebviewView(webviewHandle: string) {
+		consoleObservableLogger.debug(`>>> Entering disposeWebviewView(webviewHandle=${webviewHandle})`);
 		const webviewView = this.getWebviewView(webviewHandle);
 		this._webviewViews.delete(webviewHandle);
+		consoleObservableLogger.debug(`disposeWebviewView(webviewHandle=${webviewHandle}): webviewView → ${webviewView}`);
 		webviewView.dispose();
 
 		this._extHostWebview.deleteWebview(webviewHandle);
+		consoleObservableLogger.debug(`<<< Exiting disposeWebviewView(webviewHandle=${webviewHandle})`);
 	}
 
 	private getWebviewView(handle: string): ExtHostWebviewView {
 		const entry = this._webviewViews.get(handle);
+		consoleObservableLogger.debug(`getWebviewView(handle=${handle}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering getWebviewView(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getWebviewView(handle=${handle})`);
 			throw new Error('No webview found');
 		}
 		return entry;

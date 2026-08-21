@@ -8,6 +8,7 @@ import { IConfigurationService } from '../../../../../../../platform/configurati
 import { TerminalChatAgentToolsSettingId } from '../../../common/terminalChatAgentToolsConfiguration.js';
 import { ITerminalSandboxService } from '../../../common/terminalSandboxService.js';
 import type { ICommandLineAnalyzer, ICommandLineAnalyzerOptions, ICommandLineAnalyzerResult } from './commandLineAnalyzer.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class CommandLineSandboxAnalyzer extends Disposable implements ICommandLineAnalyzer {
 	constructor(
@@ -18,12 +19,16 @@ export class CommandLineSandboxAnalyzer extends Disposable implements ICommandLi
 	}
 
 	private _isAutoApproveEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isAutoApproveEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isAutoApproveEnabled()');
 		return this._configurationService.getValue(TerminalChatAgentToolsSettingId.EnableAutoApprove) !== false;
 	}
 
 	async analyze(_options: ICommandLineAnalyzerOptions): Promise<ICommandLineAnalyzerResult> {
 		const isAutoApproveEnabled = this._isAutoApproveEnabled();
+		consoleObservableLogger.debug(`analyze(_options=${_options}): isAutoApproveEnabled → ${isAutoApproveEnabled}`);
 		if (!(await this._sandboxService.isEnabled())) {
+			consoleObservableLogger.debug(`>>> Entering analyze(_options=${_options})`);
 			return {
 				isAutoApproveAllowed: isAutoApproveEnabled,
 			};

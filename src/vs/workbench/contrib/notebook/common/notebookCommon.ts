@@ -20,6 +20,7 @@ import { ThemeColor } from '../../../../base/common/themables.js';
 import { URI, UriComponents } from '../../../../base/common/uri.js';
 import { Range } from '../../../../editor/common/core/range.js';
 import * as editorCommon from '../../../../editor/common/editorCommon.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Command, WorkspaceEditMetadata } from '../../../../editor/common/languages.js';
 import { IReadonlyTextBuffer, ITextModel } from '../../../../editor/common/model.js';
 import { IAccessibilityInformation } from '../../../../platform/accessibility/common/accessibility.js';
@@ -601,9 +602,13 @@ export interface INotebookContributionData {
 export namespace NotebookMetadataUri {
 	export const scheme = Schemas.vscodeNotebookMetadata;
 	export function generate(notebook: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering generate(notebook=${notebook},handle=${handle})`);
+		consoleObservableLogger.debug(`>>> Entering generate(notebook=${notebook})`);
 		return generateMetadataUri(notebook);
 	}
 	export function parse(metadata: URI): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering parse(metadata=${metadata})`);
+		consoleObservableLogger.debug(`>>> Entering parse(cell=${cell})`);
 		return parseMetadataUri(metadata);
 	}
 }
@@ -623,6 +628,8 @@ export namespace CellUri {
 	 * Used when URI should be opened as text in the editor.
 	 */
 	export function generateCellOutputUriWithId(notebook: URI, outputId?: string) {
+		consoleObservableLogger.debug(`>>> Entering generateCellOutputUriWithId(notebook=${notebook},outputId=${outputId})`);
+		consoleObservableLogger.debug(`<<< Exiting generateCellOutputUriWithId(notebook=${notebook},outputId=${outputId})`);
 		return notebook.with({
 			scheme: Schemas.vscodeNotebookCellOutput,
 			query: new URLSearchParams({
@@ -637,6 +644,8 @@ export namespace CellUri {
 	 * Used when URI should be opened in notebook editor.
 	 */
 	export function generateCellOutputUriWithIndex(notebook: URI, cellUri: URI, outputIndex: number): URI {
+		consoleObservableLogger.debug(`>>> Entering generateCellOutputUriWithIndex(notebook=${notebook},cellUri=${cellUri},outputIndex=${outputIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting generateCellOutputUriWithIndex(notebook=${notebook},cellUri=${cellUri},outputIndex=${outputIndex})`);
 		return notebook.with({
 			scheme: Schemas.vscodeNotebookCellOutput,
 			fragment: cellUri.fragment,
@@ -648,6 +657,8 @@ export namespace CellUri {
 	}
 
 	export function generateOutputEditorUri(notebook: URI, cellId: string, cellIndex: number, outputId: string, outputIndex: number): URI {
+		consoleObservableLogger.debug(`>>> Entering generateOutputEditorUri(notebook=${notebook},cellId=${cellId},cellIndex=${cellIndex},outputId=${outputId},outputIndex=${outputIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting generateOutputEditorUri(notebook=${notebook},cellId=${cellId},cellIndex=${cellIndex},outputId=${outputId},outputIndex=${outputIndex})`);
 		return notebook.with({
 			scheme: Schemas.vscodeNotebookCellOutput,
 			query: new URLSearchParams({
@@ -661,15 +672,21 @@ export namespace CellUri {
 	}
 
 	export function parseCellOutputUri(uri: URI): { notebook: URI; openIn: string; outputId?: string; cellFragment?: string; outputIndex?: number; cellHandle?: number; cellIndex?: number } | undefined {
+		consoleObservableLogger.debug(`>>> Entering parseCellOutputUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting parseCellOutputUri(uri=${uri})`);
 		return extractCellOutputDetails(uri);
 	}
 
 	export function generateCellPropertyUri(notebook: URI, handle: number, scheme: string): URI {
+		consoleObservableLogger.debug(`>>> Entering generateCellPropertyUri(notebook=${notebook},handle=${handle},scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting generateCellPropertyUri(notebook=${notebook},handle=${handle},scheme=${scheme})`);
 		return CellUri.generate(notebook, handle).with({ scheme: scheme });
 	}
 
 	export function parseCellPropertyUri(uri: URI, propertyScheme: string) {
+		consoleObservableLogger.debug(`>>> Entering parseCellPropertyUri(uri=${uri},propertyScheme=${propertyScheme})`);
 		if (uri.scheme !== propertyScheme) {
+		consoleObservableLogger.debug(`<<< Exiting parseCellPropertyUri(uri=${uri},propertyScheme=${propertyScheme})`);
 			return undefined;
 		}
 
@@ -702,15 +719,18 @@ export class MimeTypeDisplayOrder {
 	 */
 	public sort(mimeTypes: Iterable<string>): string[] {
 		const remaining = new Map(Iterable.map(mimeTypes, m => [m, normalizeSlashes(m)]));
+		consoleObservableLogger.debug(`sort(mimeTypes=${mimeTypes}): remaining → ${remaining}`);
 		let sorted: string[] = [];
 
 		for (const { matches } of this.order) {
+			consoleObservableLogger.debug(`>>> Entering sort(mimeTypes=${mimeTypes})`);
 			for (const [original, normalized] of remaining) {
 				if (matches(normalized)) {
 					sorted.push(original);
 					remaining.delete(original);
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting sort(mimeTypes=${mimeTypes})`);
 			}
 		}
 
@@ -728,8 +748,10 @@ export class MimeTypeDisplayOrder {
 	 * possible mimeTypes, prioritizing it for future reference.
 	 */
 	public prioritize(chosenMimetype: string, otherMimeTypes: readonly string[]) {
+		consoleObservableLogger.debug(`>>> Entering prioritize(chosenMimetype=${chosenMimetype},otherMimeTypes=${otherMimeTypes})`);
 		const chosenIndex = this.findIndex(chosenMimetype);
 		if (chosenIndex === -1) {
+			consoleObservableLogger.debug(`prioritize(chosenMimetype=${chosenMimetype},otherMimeTypes=${otherMimeTypes}): chosenIndex → ${chosenIndex}`);
 			// always first, nothing more to do
 			this.order.unshift({ pattern: chosenMimetype, matches: glob.parse(normalizeSlashes(chosenMimetype), { ignoreCase: true }) });
 			return;
@@ -738,30 +760,38 @@ export class MimeTypeDisplayOrder {
 		// Get the other mimeTypes that are before the chosenMimetype. Then, move
 		// them after it, retaining order.
 		const uniqueIndices = new Set(otherMimeTypes.map(m => this.findIndex(m, chosenIndex)));
+		consoleObservableLogger.debug(`prioritize(chosenMimetype=${chosenMimetype},otherMimeTypes=${otherMimeTypes}): uniqueIndices → ${uniqueIndices}`);
 		uniqueIndices.delete(-1);
 		const otherIndices = Array.from(uniqueIndices).sort((a, b) => a - b);
+		consoleObservableLogger.debug(`prioritize(chosenMimetype=${chosenMimetype},otherMimeTypes=${otherMimeTypes}): otherIndices → ${otherIndices}`);
 		this.order.splice(chosenIndex + 1, 0, ...otherIndices.map(i => this.order[i]));
 
 		for (let oi = otherIndices.length - 1; oi >= 0; oi--) {
 			this.order.splice(otherIndices[oi], 1);
 		}
+		consoleObservableLogger.debug(`<<< Exiting prioritize(chosenMimetype=${chosenMimetype},otherMimeTypes=${otherMimeTypes})`);
 	}
 
 	/**
 	 * Gets an array of in-order mimetype preferences.
 	 */
 	public toArray() {
+		consoleObservableLogger.debug('>>> Entering toArray()');
+		consoleObservableLogger.debug('<<< Exiting toArray()');
 		return this.order.map(o => o.pattern);
 	}
 
 	private findIndex(mimeType: string, maxIndex = this.order.length) {
+		consoleObservableLogger.debug(`>>> Entering findIndex(mimeType=${mimeType},maxIndex=${maxIndex})`);
 		const normalized = normalizeSlashes(mimeType);
 		for (let i = 0; i < maxIndex; i++) {
+			consoleObservableLogger.debug(`findIndex(mimeType=${mimeType},maxIndex=${maxIndex}): normalized → ${normalized}`);
 			if (this.order[i].matches(normalized)) {
 				return i;
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting findIndex(mimeType=${mimeType},maxIndex=${maxIndex})`);
 		return -1;
 	}
 }
@@ -776,6 +806,8 @@ export function diff<T>(before: T[], after: T[], contains: (a: T) => boolean, eq
 
 	function pushSplice(start: number, deleteCount: number, toInsert: T[]): void {
 		if (deleteCount === 0 && toInsert.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering pushSplice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
+			consoleObservableLogger.debug(`<<< Exiting pushSplice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
 			return;
 		}
 
@@ -936,6 +968,8 @@ export function isDocumentExcludePattern(filenamePattern: string | glob.IRelativ
 
 	if ((typeof arg.include === 'string' || glob.isRelativePattern(arg.include))
 		&& (typeof arg.exclude === 'string' || glob.isRelativePattern(arg.exclude))) {
+		consoleObservableLogger.debug(`>>> Entering isDocumentExcludePattern(filenamePattern=${filenamePattern})`);
+	consoleObservableLogger.debug(`<<< Exiting isDocumentExcludePattern(filenamePattern=${filenamePattern})`);
 		return true;
 	}
 
@@ -943,6 +977,8 @@ export function isDocumentExcludePattern(filenamePattern: string | glob.IRelativ
 }
 export function notebookDocumentFilterMatch(filter: INotebookDocumentFilter, viewType: string, resource: URI): boolean {
 	if (Array.isArray(filter.viewType) && filter.viewType.indexOf(viewType) >= 0) {
+		consoleObservableLogger.debug(`>>> Entering notebookDocumentFilterMatch(filter=${filter},viewType=${viewType},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting notebookDocumentFilterMatch(filter=${filter},viewType=${viewType},resource=${resource})`);
 		return true;
 	}
 
@@ -952,7 +988,9 @@ export function notebookDocumentFilterMatch(filter: INotebookDocumentFilter, vie
 
 	if (filter.filenamePattern) {
 		const filenamePattern = isDocumentExcludePattern(filter.filenamePattern) ? filter.filenamePattern.include : (filter.filenamePattern as string | glob.IRelativePattern);
+		consoleObservableLogger.debug(`notebookDocumentFilterMatch(filter=${filter},viewType=${viewType},resource=${resource}): filenamePattern → ${filenamePattern}`);
 		const excludeFilenamePattern = isDocumentExcludePattern(filter.filenamePattern) ? filter.filenamePattern.exclude : undefined;
+		consoleObservableLogger.debug(`notebookDocumentFilterMatch(filter=${filter},viewType=${viewType},resource=${resource}): excludeFilenamePattern → ${excludeFilenamePattern}`);
 
 		if (glob.match(filenamePattern, basename(resource.fsPath), { ignoreCase: true })) {
 			if (excludeFilenamePattern) {
@@ -1069,6 +1107,8 @@ export class NotebookWorkingCopyTypeIdentifier {
 	private static _prefix = 'notebook/';
 
 	static create(notebookType: string, viewType?: string): string {
+		consoleObservableLogger.debug(`>>> Entering create(notebookType=${notebookType},viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting create(notebookType=${notebookType},viewType=${viewType})`);
 		return `${NotebookWorkingCopyTypeIdentifier._prefix}${notebookType}/${viewType ?? notebookType}`;
 	}
 
@@ -1097,8 +1137,10 @@ const textDecoder = new TextDecoder();
  * @returns a single VSBuffer with the concatenated and compressed data, and whether any compression was done.
  */
 export function compressOutputItemStreams(outputs: Uint8Array[]) {
+	consoleObservableLogger.debug(`>>> Entering compressOutputItemStreams(outputs=${outputs})`);
 	const buffers: Uint8Array[] = [];
 	let startAppending = false;
+	consoleObservableLogger.debug(`compressOutputItemStreams(outputs=${outputs}): startAppending → ${startAppending}`);
 
 	// Pick the first set of outputs with the same mime type.
 	for (const output of outputs) {
@@ -1110,8 +1152,11 @@ export function compressOutputItemStreams(outputs: Uint8Array[]) {
 
 	let didCompression = compressStreamBuffer(buffers);
 	const concatenated = VSBuffer.concat(buffers.map(buffer => VSBuffer.wrap(buffer)));
+	consoleObservableLogger.debug(`compressOutputItemStreams(outputs=${outputs}): concatenated → ${concatenated}`);
 	const data = formatStreamText(concatenated);
+	consoleObservableLogger.debug(`compressOutputItemStreams(outputs=${outputs}): data → ${data}`);
 	didCompression = didCompression || data.byteLength !== concatenated.byteLength;
+	consoleObservableLogger.debug(`compressOutputItemStreams(outputs=${outputs}): didCompression → ${didCompression}`);
 	return { data, didCompression };
 }
 
@@ -1119,8 +1164,10 @@ export const MOVE_CURSOR_1_LINE_COMMAND = `${String.fromCharCode(27)}[A`;
 const MOVE_CURSOR_1_LINE_COMMAND_BYTES = MOVE_CURSOR_1_LINE_COMMAND.split('').map(c => c.charCodeAt(0));
 const LINE_FEED = 10;
 function compressStreamBuffer(streams: Uint8Array[]) {
+	consoleObservableLogger.debug(`>>> Entering compressStreamBuffer(streams=${streams})`);
 	let didCompress = false;
 	streams.forEach((stream, index) => {
+		consoleObservableLogger.debug(`compressStreamBuffer(streams=${streams}): didCompress → ${didCompress}`);
 		if (index === 0 || stream.length < MOVE_CURSOR_1_LINE_COMMAND.length) {
 			return;
 		}
@@ -1140,6 +1187,7 @@ function compressStreamBuffer(streams: Uint8Array[]) {
 			streams[index] = stream.subarray(MOVE_CURSOR_1_LINE_COMMAND.length);
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting compressStreamBuffer(streams=${streams})`);
 	return didCompress;
 }
 
@@ -1151,12 +1199,14 @@ function compressStreamBuffer(streams: Uint8Array[]) {
  * Remove characters that are overridden by backspace characters
  */
 function fixBackspace(txt: string) {
+	consoleObservableLogger.debug(`>>> Entering fixBackspace(txt=${txt})`);
 	let tmp = txt;
 	do {
 		txt = tmp;
 		// Cancel out anything-but-newline followed by backspace
 		tmp = txt.replace(/[^\n]\x08/gm, '');
 	} while (tmp.length < txt.length);
+	consoleObservableLogger.debug(`<<< Exiting fixBackspace(txt=${txt})`);
 	return txt;
 }
 
@@ -1165,13 +1215,17 @@ function fixBackspace(txt: string) {
  * From https://github.com/jupyter/notebook/blob/master/notebook/static/base/js/utils.js
  */
 function fixCarriageReturn(txt: string) {
+	consoleObservableLogger.debug(`>>> Entering fixCarriageReturn(txt=${txt})`);
 	txt = txt.replace(/\r+\n/gm, '\n'); // \r followed by \n --> newline
 	while (txt.search(/\r[^$]/g) > -1) {
 		const base = txt.match(/^(.*)\r+/m)![1];
+		consoleObservableLogger.debug(`fixCarriageReturn(txt=${txt}): base → ${base}`);
 		let insert = txt.match(/\r+(.*)$/m)![1];
+		consoleObservableLogger.debug(`fixCarriageReturn(txt=${txt}): insert → ${insert}`);
 		insert = insert + base.slice(insert.length, base.length);
 		txt = txt.replace(/\r+.*$/m, '\r').replace(/^.*\r/m, insert);
 	}
+	consoleObservableLogger.debug(`fixCarriageReturn(txt=${txt}): txt → ${txt}`);
 	return txt;
 }
 
@@ -1181,6 +1235,8 @@ function formatStreamText(buffer: VSBuffer): VSBuffer {
 	// We have special handling for backspace and carriage return characters.
 	// Don't unnecessary decode the bytes if we don't need to perform any processing.
 	if (!buffer.buffer.includes(BACKSPACE_CHARACTER) && !buffer.buffer.includes(CARRIAGE_RETURN_CHARACTER)) {
+		consoleObservableLogger.debug(`>>> Entering formatStreamText(buffer=${buffer})`);
+	consoleObservableLogger.debug(`<<< Exiting formatStreamText(buffer=${buffer})`);
 		return buffer;
 	}
 	// Do the same thing jupyter is doing

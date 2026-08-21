@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,8 @@ export class NullWebContentExtractorService implements IWebContentExtractorServi
 	_serviceBrand: undefined;
 
 	extract(_uri: URI[]): Promise<WebContentExtractResult[]> {
+		consoleObservableLogger.debug(`>>> Entering extract(_uri=${_uri})`);
+		consoleObservableLogger.debug(`<<< Exiting extract(_uri=${_uri})`);
 		throw new Error('Not implemented');
 	}
 }
@@ -58,6 +61,7 @@ export class NullWebContentExtractorService implements IWebContentExtractorServi
 export class NullSharedWebContentExtractorService implements ISharedWebContentExtractorService {
 	_serviceBrand: undefined;
 	readImage(_uri: URI, _token: CancellationToken): Promise<VSBuffer | undefined> {
+		consoleObservableLogger.debug(`<<< Exiting readImage(_uri=${_uri},_token=<redacted>)`);
 		throw new Error('Not implemented');
 	}
 }

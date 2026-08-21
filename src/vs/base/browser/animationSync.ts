@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,12 +47,16 @@ export interface ISynchronizeAnimationsOptions {
  */
 export function synchronizeCSSAnimations(element: HTMLElement, options?: ISynchronizeAnimationsOptions): void {
 	if (typeof element.getAnimations !== 'function') {
+		consoleObservableLogger.debug(`>>> Entering synchronizeCSSAnimations(element=${element},options=${options})`);
+		consoleObservableLogger.error(`Exception in synchronizeCSSAnimations(element=${element},options=${options}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting synchronizeCSSAnimations(element=${element},options=${options})`);
 		return; // Web Animations API not available; leave animations as-is.
 	}
 	for (const animation of element.getAnimations({ subtree: options?.subtree })) {
 		// Only CSS keyframe animations carry an `animationName`; skip transitions
 		// and other Web Animations so this helper strictly aligns CSS animations.
 		const animationName = (animation as CSSAnimation).animationName;
+		consoleObservableLogger.debug(`synchronizeCSSAnimations(element=${element},options=${options}): animationName → ${animationName}`);
 		if (animationName === undefined) {
 			continue;
 		}
@@ -63,6 +68,7 @@ export function synchronizeCSSAnimations(element: HTMLElement, options?: ISynchr
 		// settable (e.g. an animation still in its pending/ready phase).
 		try {
 			animation.startTime = 0;
+			consoleObservableLogger.debug(`synchronizeCSSAnimations(element=${element},options=${options}): animation.startTime → ${animation.startTime}`);
 		} catch {
 			// ignore
 		}
@@ -93,19 +99,25 @@ let unregisterWindowListener: IDisposable | undefined;
  */
 export function pauseCSSAnimationsWhenHidden(element: HTMLElement, options: IPauseCSSAnimationsWhenHiddenOptions): IDisposable {
 	const targetWindow = getWindow(element);
+	consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): targetWindow → ${targetWindow}`);
 	if (typeof targetWindow.IntersectionObserver !== 'function') {
+		consoleObservableLogger.debug(`>>> Entering pauseCSSAnimationsWhenHidden(element=${element},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting pauseCSSAnimationsWhenHidden(element=${element},options=${options})`);
 		return Disposable.None;
 	}
 
 	let state = animationVisibilityObservers.get(targetWindow);
 	if (!state) {
 		const trackedAnimations = new Map<HTMLElement, ITrackedAnimation>();
+		consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): trackedAnimations → ${trackedAnimations}`);
 		const intersectingElements = new Set<HTMLElement>();
+		consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): intersectingElements → ${intersectingElements}`);
 		const observer = new targetWindow.IntersectionObserver(entries => {
 			const toResync: Array<[HTMLElement, IPauseCSSAnimationsWhenHiddenOptions]> = [];
 			for (const entry of entries) {
 				const target = entry.target as HTMLElement;
 				const trackedAnimation = trackedAnimations.get(target);
+				consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): trackedAnimation → ${trackedAnimation}`);
 				if (!trackedAnimation) {
 					continue;
 				}
@@ -127,10 +139,12 @@ export function pauseCSSAnimationsWhenHidden(element: HTMLElement, options: IPau
 			disposeVisibilityObserverIfEmpty(targetWindow, animationVisibilityObservers.get(targetWindow));
 		});
 		const visibilityListener = addDisposableListener(targetWindow.document, 'visibilitychange', () => {
+			consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): observer → ${observer}`);
 			const documentHidden = targetWindow.document.hidden;
 			const toResync: Array<[HTMLElement, IPauseCSSAnimationsWhenHiddenOptions]> = [];
 			for (const [target, trackedAnimation] of trackedAnimations) {
 				const paused = documentHidden || !intersectingElements.has(target);
+				consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): paused → ${paused}`);
 				target.classList.toggle(trackedAnimation.options.pausedClass, paused);
 				if (!paused) {
 					toResync.push([target, trackedAnimation.options]);
@@ -142,6 +156,7 @@ export function pauseCSSAnimationsWhenHidden(element: HTMLElement, options: IPau
 			disposeVisibilityObserverIfEmpty(targetWindow, animationVisibilityObservers.get(targetWindow));
 		});
 		state = { observer, trackedAnimations, intersectingElements, visibilityListener };
+		consoleObservableLogger.debug(`pauseCSSAnimationsWhenHidden(element=${element},options=${options}): visibilityListener → ${visibilityListener}`);
 		animationVisibilityObservers.set(targetWindow, state);
 
 		if (!unregisterWindowListener) {
@@ -172,6 +187,8 @@ export function pauseCSSAnimationsWhenHidden(element: HTMLElement, options: IPau
 
 function disposeVisibilityObserverIfEmpty(targetWindow: CodeWindow, state: IAnimationVisibilityObserver | undefined): void {
 	if (!state || state.trackedAnimations.size !== 0 || animationVisibilityObservers.get(targetWindow) !== state) {
+		consoleObservableLogger.debug(`>>> Entering disposeVisibilityObserverIfEmpty(targetWindow=${targetWindow},state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting disposeVisibilityObserverIfEmpty(targetWindow=${targetWindow},state=${state})`);
 		return;
 	}
 	state.observer.disconnect();
@@ -182,7 +199,9 @@ function disposeVisibilityObserverIfEmpty(targetWindow: CodeWindow, state: IAnim
 
 function disposeUnregisterWindowListenerIfUnused(): void {
 	if (animationVisibilityObservers.size === 0) {
+		consoleObservableLogger.debug('>>> Entering disposeUnregisterWindowListenerIfUnused()');
 		unregisterWindowListener?.dispose();
 		unregisterWindowListener = undefined;
+		consoleObservableLogger.debug('<<< Exiting disposeUnregisterWindowListenerIfUnused()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,20 +93,27 @@ class OpenPullRequestAction extends Action2 {
 				when: SessionHasPullRequestContext
 			}],
 		});
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService})`);
 	}
 
 	override async run(accessor: ServicesAccessor, sessionOrContext?: IActiveSession | ISession | ISession[] | PullRequestActionContext): Promise<void> {
 		const sessionsService = accessor.get(ISessionsService);
 
 		const target = (Array.isArray(sessionOrContext) ? sessionOrContext[0] : sessionOrContext) ?? sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): target → ${target}`);
 		const pullRequest = target instanceof PullRequestActionContext ? target.pullRequest : getSessionPullRequest(target);
 		if (!pullRequest) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},sessionOrContext=${sessionOrContext})`);
 			return;
 		}
 
 		const extensionService = accessor.get(IExtensionService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): extensionService → ${extensionService}`);
 		const urlService = accessor.get(IURLService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): urlService → ${urlService}`);
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): openerService → ${openerService}`);
 		if (await extensionService.getExtension(githubPullRequestsExtensionId)) {
 			const uri = urlService.create({
 				authority: githubPullRequestsExtensionId,
@@ -117,11 +125,14 @@ class OpenPullRequestAction extends Action2 {
 				}),
 			});
 			if (await urlService.open(uri, { trusted: true })) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): uri → ${uri}`);
 				return;
 			}
 		}
 
 		await openerService.open(pullRequest.uri, { openExternal: true });
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},sessionOrContext=${sessionOrContext})`);
 	}
 }
 registerAction2(OpenPullRequestAction);
@@ -130,8 +141,11 @@ registerAction2(OpenPullRequestAction);
 
 function getSessionPullRequest(session: ISession | undefined): IGitHubPullRequestRef | undefined {
 	const gitHubInfo = session?.workspace.get()?.folders[0]?.gitRepository?.gitHubInfo.get();
+	consoleObservableLogger.debug(`getSessionPullRequest(session=${session}): gitHubInfo → ${gitHubInfo}`);
 	const pullRequestRef = gitHubInfo?.pullRequests?.[0];
 	if (pullRequestRef) {
+		consoleObservableLogger.debug(`>>> Entering getSessionPullRequest(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionPullRequest(session=${session})`);
 		return pullRequestRef;
 	}
 	if (!gitHubInfo?.pullRequest) {
@@ -166,10 +180,16 @@ class CopyPullRequestUrlAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, session?: IActiveSession | ISession | ISession[]): Promise<void> {
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): clipboardService → ${clipboardService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): sessionsService → ${sessionsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): sessionsService → ${sessionsService}`);
 
 		const targetSession = (Array.isArray(session) ? session[0] : session) ?? sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): targetSession → ${targetSession}`);
 		const pullRequest = getSessionPullRequest(targetSession);
+		consoleObservableLogger.debug(`run(accessor=${accessor},sessionOrContext=${sessionOrContext}): pullRequest → ${pullRequest}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): pullRequest → ${pullRequest}`);
 		if (!pullRequest) {
 			return;
 		}
@@ -201,6 +221,7 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 		@IHoverService private readonly _hoverService: IHoverService,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService})`);
 
 		this._pullRequestRefsObs = derivedOpts<readonly IGitHubPullRequestRef[]>({
 			owner: this,
@@ -215,6 +236,8 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 			const workspace = session?.workspace.read(reader);
 			const gitHubInfo = workspace?.folders[0]?.gitRepository?.gitHubInfo.read(reader);
 			if (!gitHubInfo) {
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService}): workspace → ${workspace}`);
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService}): session → ${session}`);
 				return [];
 			}
 			if (gitHubInfo.pullRequests?.length) {
@@ -236,8 +259,10 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 
 		this._pullRequestsObs = derived(reader => this._pullRequestRefsObs.read(reader).map(ref => {
 			const reference = reader.store.add(this._gitHubService.createPullRequestModelReference(ref.owner, ref.repo, ref.number));
+			consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService}): reference → ${reference}`);
 			const pullRequest = reference.object.pullRequest.read(reader);
 			const status = pullRequest ? computePullRequestIconStatus(reader, this._gitHubService, ref.owner, ref.repo, pullRequest) : {};
+			consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService}): status → ${status}`);
 			const icon = pullRequest
 				? computePullRequestIcon(pullRequest.isDraft ? 'draft' : pullRequest.state, status)
 				: this._pullRequestIconCache.get(ref.uri.toString()) ?? ref.icon ?? computePullRequestIcon(GitHubPullRequestState.Open);
@@ -257,6 +282,7 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 				const reference = reader.store.add(this._gitHubService.createPullRequestModelReference(identity.owner, identity.repo, identity.number));
 				const model = reference.object;
 				model.refresh();
+				consoleObservableLogger.info(`constructor(action,options,sessionContext,_gitHubService,_pullRequestIconCache,_openerService,_hoverService)=${action},${options},${sessionContext},${_gitHubService},${_pullRequestIconCache},${_openerService},${_hoverService}: database operation took ${Date.now() - startTime} ms`);
 
 				const shouldPoll = derived(this, pollReader => {
 					const state = model.pullRequest.read(pollReader)?.state;
@@ -287,23 +313,30 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 
 		this._register(autorun(reader => {
 			const pullRequests = this._pullRequestsObs.read(reader);
+			consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService}): pullRequests → ${pullRequests}`);
 			this._pullRequestList?.update(this._getPullRequestListEntries(pullRequests));
 			this.updateLabel();
 			this.updateTooltip();
+			consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},options=${options},sessionContext=${sessionContext},_gitHubService=${_gitHubService},_pullRequestIconCache=${_pullRequestIconCache},_openerService=${_openerService},_hoverService=${_hoverService})`);
 		}));
 	}
 
 	protected override hasOpenDropdown(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasOpenDropdown()');
+		consoleObservableLogger.debug('<<< Exiting hasOpenDropdown()');
 		return !!this._pullRequestList;
 	}
 
 	protected override onDidClickButton(): void {
 		if (this.hasOpenDropdown()) {
+			consoleObservableLogger.debug('>>> Entering onDidClickButton()');
 			this._hoverService.hideHover(true);
+			consoleObservableLogger.debug('<<< Exiting onDidClickButton()');
 			return;
 		}
 
 		const pullRequests = this._pullRequestsObs.get();
+		consoleObservableLogger.debug(`onDidClickButton(): pullRequests → ${pullRequests}`);
 		if (pullRequests.length > 1) {
 			this._showPullRequestPicker(pullRequests);
 			return;
@@ -314,8 +347,10 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 
 	protected override getIconElement(): HTMLElement | undefined {
 		const icon = this._pullRequestsObs.get()[0]?.icon ?? Codicon.gitPullRequest;
+		consoleObservableLogger.debug(`getIconElement(): icon → ${icon}`);
 		const iconElement = $(`span.chat-composite-bar-meta-item-icon${ThemeIcon.asCSSSelector(icon)}`);
 		if (icon.color) {
+			consoleObservableLogger.debug('>>> Entering getIconElement()');
 			// Inline `!important` wins over `button.css`'s `.monaco-text-button .codicon
 			// { color: inherit !important }`, so the glyph reflects the live PR state color.
 			iconElement.style.setProperty('color', asCssVariable(icon.color.id), 'important');
@@ -325,7 +360,10 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 
 	protected override getLabelText(): string {
 		const pullRequests = this._pullRequestsObs.get();
+		consoleObservableLogger.debug(`getLabelText(): pullRequests → ${pullRequests}`);
+		consoleObservableLogger.debug('>>> Entering getLabelText()');
 		if (pullRequests.length === 0) {
+		consoleObservableLogger.debug('<<< Exiting getLabelText()');
 			return '';
 		}
 		return pullRequests.length === 1
@@ -335,11 +373,14 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 
 	protected override getHoverContents(): IManagedHoverContent | undefined {
 		const pullRequests = this._pullRequestsObs.get();
+		consoleObservableLogger.debug(`getHoverContents(): pullRequests → ${pullRequests}`);
+		consoleObservableLogger.debug('>>> Entering getHoverContents()');
 		if (pullRequests.length !== 1) {
 			return this.getTooltip();
 		}
 
 		const { ref, pullRequest } = pullRequests[0];
+		consoleObservableLogger.debug('<<< Exiting getHoverContents()');
 		return {
 			element: () => createPullRequestHoverElement({
 				owner: ref.owner,
@@ -355,6 +396,8 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 	protected override getTooltip(): string {
 		const pullRequests = this._pullRequestsObs.get();
 		if (pullRequests.length > 1) {
+			consoleObservableLogger.debug('>>> Entering getTooltip()');
+			consoleObservableLogger.debug('<<< Exiting getTooltip()');
 			return localize('agentSessions.openPullRequest.tooltipMany', "Show the {0} Pull Requests Associated with This Session", pullRequests.length);
 		}
 		const number = pullRequests[0]?.ref.number;
@@ -366,6 +409,8 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 	private _showPullRequestPicker(pullRequests: readonly IResolvedSessionPullRequest[]): void {
 		const target = this.button?.element;
 		if (!target) {
+			consoleObservableLogger.debug(`>>> Entering _showPullRequestPicker(pullRequests=${pullRequests})`);
+			consoleObservableLogger.debug(`<<< Exiting _showPullRequestPicker(pullRequests=${pullRequests})`);
 			return;
 		}
 
@@ -375,6 +420,7 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 		});
 		list.element.onkeydown = event => {
 			if (event.key === 'Escape') {
+				consoleObservableLogger.debug(`_showPullRequestPicker(pullRequests=${pullRequests}): list → ${list}`);
 				event.preventDefault();
 				event.stopPropagation();
 				this._hoverService.hideHover();
@@ -391,20 +437,26 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 			trapFocus: true,
 			onDidHide: () => {
 				if (this._pullRequestList === list) {
+					consoleObservableLogger.debug(`_showPullRequestPicker(pullRequests=${pullRequests}): this._pullRequestList → ${this._pullRequestList}`);
 					this._pullRequestList = undefined;
 				}
 			},
 		}, true);
 		if (!hover) {
+			consoleObservableLogger.debug(`_showPullRequestPicker(pullRequests=${pullRequests}): hover → ${hover}`);
 			this._pullRequestList = undefined;
 		}
 	}
 
 	private _getRepositoryUri(ref: { readonly owner: string; readonly repo: string }): URI {
+		consoleObservableLogger.debug(`>>> Entering _getRepositoryUri(ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting _getRepositoryUri(ref=${ref})`);
 		return URI.parse(`https://github.com/${ref.owner}/${ref.repo}`);
 	}
 
 	private _getPullRequestListEntries(pullRequests: readonly IResolvedSessionPullRequest[]): readonly IPullRequestListEntry[] {
+		consoleObservableLogger.debug(`>>> Entering _getPullRequestListEntries(pullRequests=${pullRequests})`);
+		consoleObservableLogger.debug(`<<< Exiting _getPullRequestListEntries(pullRequests=${pullRequests})`);
 		return pullRequests.map(({ ref, pullRequest, icon, status }) => ({
 			owner: ref.owner,
 			repo: ref.repo,
@@ -420,6 +472,8 @@ export class OpenPullRequestActionViewItem extends SessionHeaderMetaActionViewIt
 function getPullRequestAriaLabel(ref: IGitHubPullRequestRef, pullRequest: IGitHubPullRequest | undefined, status: IPullRequestIconStatus): string {
 	let kind: string;
 	if (pullRequest?.isDraft) {
+		consoleObservableLogger.debug(`>>> Entering getPullRequestAriaLabel(ref=${ref},pullRequest=${pullRequest},status=${status})`);
+		consoleObservableLogger.debug(`<<< Exiting getPullRequestAriaLabel(ref=${ref},pullRequest=${pullRequest},status=${status})`);
 		kind = localize('agentSessions.pullRequestList.draft', "Draft Pull Request");
 	} else {
 		switch (pullRequest?.state) {
@@ -468,6 +522,7 @@ class OpenPullRequestActionViewItemContribution extends Disposable implements IW
 		@IActionViewItemService actionViewItemService: IActionViewItemService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService})`);
 
 		// The action view item service only notifies toolbars of a factory via
 		// the event passed to register(), not on registration itself. A session
@@ -482,6 +537,7 @@ class OpenPullRequestActionViewItemContribution extends Disposable implements IW
 			return instantiationService.createInstance(OpenPullRequestActionViewItem, action, options);
 		}, onDidRegister.event));
 		onDidRegister.fire();
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService}): onDidRegister → ${onDidRegister}`);
 	}
 }
 

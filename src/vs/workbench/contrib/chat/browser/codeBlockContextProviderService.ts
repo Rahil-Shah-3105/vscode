@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,7 +15,9 @@ export class ChatCodeBlockContextProviderService implements IChatCodeBlockContex
 		return [...this._providers.values()];
 	}
 	registerProvider(provider: ICodeBlockActionContextProvider, id: string): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider},id=${id})`);
 		this._providers.set(id, provider);
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider},id=${id})`);
 		return toDisposable(() => this._providers.delete(id));
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,7 @@ export class TypingInterval extends Disposable {
 	 */
 	public getTypingInterval(): TypingIntervalResult {
 		if (this._cacheInvalidated || this._cachedTypingIntervalResult === null) {
+			consoleObservableLogger.debug('>>> Entering getTypingInterval()');
 			this._cachedTypingIntervalResult = this._calculateTypingInterval();
 			this._cacheInvalidated = false;
 		}
@@ -54,14 +56,18 @@ export class TypingInterval extends Disposable {
 
 	constructor(private readonly _textModel: ITextModel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ITextModel=${ITextModel})`);
 
 		this._register(this._textModel.onDidChangeContent(e => this._updateTypingSpeed(e)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(ITextModel=${ITextModel})`);
 	}
 
 	private _updateTypingSpeed(change: IModelContentChangedEvent): void {
 		const now = Date.now();
+		consoleObservableLogger.debug(`_updateTypingSpeed(change=${change}): now → ${now}`);
 
 		if (!this._isUserTyping(change)) {
+			consoleObservableLogger.debug(`>>> Entering _updateTypingSpeed(change=${change})`);
 			this._finalizeCurrentSession();
 			return;
 		}
@@ -80,18 +86,22 @@ export class TypingInterval extends Disposable {
 			};
 		}
 
+		consoleObservableLogger.debug(`_updateTypingSpeed(change=${change}): this._currentSession → ${this._currentSession}`);
 		// Update current session
 		this._currentSession.endTime = now;
 		this._currentSession.characterCount += this._getActualCharacterCount(change);
 
 		this._lastChangeTime = now;
 		this._cacheInvalidated = true;
+		consoleObservableLogger.debug(`_updateTypingSpeed(change=${change}): this._lastChangeTime → ${this._lastChangeTime}`);
 	}
 
 	private _getActualCharacterCount(change: IModelContentChangedEvent): number {
 		let totalChars = 0;
 		for (const c of change.changes) {
+			consoleObservableLogger.debug(`>>> Entering _getActualCharacterCount(change=${change})`);
 			// Count characters added or removed (use the larger of the two)
+			consoleObservableLogger.debug(`<<< Exiting _getActualCharacterCount(change=${change})`);
 			totalChars += Math.max(c.text.length, c.rangeLength);
 		}
 		return totalChars;
@@ -100,6 +110,8 @@ export class TypingInterval extends Disposable {
 	private _isUserTyping(change: IModelContentChangedEvent): boolean {
 		// If no detailed reasons, assume user typing
 		if (!change.detailedReasons || change.detailedReasons.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _isUserTyping(change=${change})`);
+			consoleObservableLogger.debug(`<<< Exiting _isUserTyping(change=${change})`);
 			return false;
 		}
 
@@ -116,6 +128,8 @@ export class TypingInterval extends Disposable {
 	private _isUserTypingReason(reason: any): boolean {
 		// Handle undo/redo - not considered user typing
 		if (reason.metadata.isUndoing || reason.metadata.isRedoing) {
+			consoleObservableLogger.debug(`>>> Entering _isUserTypingReason(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting _isUserTypingReason(reason=${reason})`);
 			return false;
 		}
 
@@ -135,6 +149,7 @@ export class TypingInterval extends Disposable {
 
 	private _finalizeCurrentSession(): void {
 		if (!this._currentSession) {
+			consoleObservableLogger.debug('>>> Entering _finalizeCurrentSession()');
 			return;
 		}
 
@@ -151,16 +166,19 @@ export class TypingInterval extends Disposable {
 		}
 
 		this._currentSession = null;
+		consoleObservableLogger.debug(`_finalizeCurrentSession(): this._currentSession → ${this._currentSession}`);
 	}
 
 	private _calculateTypingInterval(): TypingIntervalResult {
 		// Finalize current session for calculation
 		if (this._currentSession) {
+			consoleObservableLogger.debug('>>> Entering _calculateTypingInterval()');
 			const tempSession = { ...this._currentSession };
 			const sessionDuration = tempSession.endTime - tempSession.startTime;
 			if (sessionDuration >= TypingInterval.MIN_SESSION_DURATION_MS && tempSession.characterCount > 0) {
 				const allSessions = [...this._typingSessions, tempSession];
 				return this._calculateSpeedFromSessions(allSessions);
+			consoleObservableLogger.debug('<<< Exiting _calculateTypingInterval()');
 			}
 		}
 
@@ -169,18 +187,25 @@ export class TypingInterval extends Disposable {
 
 	private _calculateSpeedFromSessions(sessions: TypingSession[]): TypingIntervalResult {
 		if (sessions.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _calculateSpeedFromSessions(sessions=${sessions})`);
+			consoleObservableLogger.debug(`<<< Exiting _calculateSpeedFromSessions(sessions=${sessions})`);
 			return { averageInterval: 0, characterCount: 0 };
 		}
 
 		// Sort sessions by recency (most recent first) to ensure we get the most recent sessions
 		const sortedSessions = [...sessions].sort((a, b) => b.endTime - a.endTime);
+		consoleObservableLogger.debug(`_calculateSpeedFromSessions(sessions=${sessions}): sortedSessions → ${sortedSessions}`);
 
 		// First, try the standard window
 		const cutoffTime = Date.now() - TypingInterval.TYPING_SPEED_WINDOW_MS;
+		consoleObservableLogger.debug(`_calculateSpeedFromSessions(sessions=${sessions}): cutoffTime → ${cutoffTime}`);
 		const recentSessions = sortedSessions.filter(session => session.endTime > cutoffTime);
+		consoleObservableLogger.debug(`_calculateSpeedFromSessions(sessions=${sessions}): recentSessions → ${recentSessions}`);
 		const olderSessions = sortedSessions.splice(recentSessions.length);
+		consoleObservableLogger.debug(`_calculateSpeedFromSessions(sessions=${sessions}): olderSessions → ${olderSessions}`);
 
 		let totalChars = sum(recentSessions.map(session => session.characterCount));
+		consoleObservableLogger.debug(`_calculateSpeedFromSessions(sessions=${sessions}): totalChars → ${totalChars}`);
 
 		// If we don't have enough characters in the standard window, expand to include older sessions
 		for (let i = 0; i < olderSessions.length && totalChars < TypingInterval.MIN_CHARS_FOR_RELIABLE_SPEED; i++) {
@@ -189,6 +214,7 @@ export class TypingInterval extends Disposable {
 		}
 
 		const totalTime = sum(recentSessions.map(session => session.endTime - session.startTime));
+		consoleObservableLogger.debug(`_calculateSpeedFromSessions(sessions=${sessions}): totalTime → ${totalTime}`);
 		if (totalTime === 0 || totalChars <= 1) {
 			return { averageInterval: 0, characterCount: totalChars };
 		}
@@ -207,15 +233,20 @@ export class TypingInterval extends Disposable {
 	 * Reset all typing speed data
 	 */
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._typingSessions.length = 0;
 		this._currentSession = null;
 		this._lastChangeTime = 0;
+		consoleObservableLogger.debug(`reset(): this._currentSession → ${this._currentSession}`);
 		this._cachedTypingIntervalResult = null;
 		this._cacheInvalidated = true;
+		consoleObservableLogger.debug(`reset(): this._cacheInvalidated → ${this._cacheInvalidated}`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._finalizeCurrentSession();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export interface IChatInputPickerOptions {
 }
 
 export function withChatInputPickerMotion(listOptions: IActionListOptions | undefined): IActionListOptions {
+	consoleObservableLogger.debug(`>>> Entering withChatInputPickerMotion(listOptions=${listOptions})`);
+	consoleObservableLogger.debug(`<<< Exiting withChatInputPickerMotion(listOptions=${listOptions})`);
 	return {
 		...withActionWidgetDropdownMotion(listOptions),
 		anchorPosition: AnchorPosition.ABOVE,
@@ -68,6 +71,7 @@ export abstract class ChatInputPickerActionViewItem extends ActionWidgetDropdown
 
 		this._register(autorun(reader => {
 			const compact = this.pickerOptions.compact.read(reader);
+			consoleObservableLogger.debug(`constructor(action=${action},actionWidgetOptions=${actionWidgetOptions},pickerOptions=${pickerOptions},actionWidgetService=${actionWidgetService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},telemetryService=${telemetryService}): compact → ${compact}`);
 			if (this.element) {
 				this.element.classList.toggle('compact', compact);
 				this.renderLabel(this.element);
@@ -81,6 +85,8 @@ export abstract class ChatInputPickerActionViewItem extends ActionWidgetDropdown
 	 */
 	protected getAnchorElement(): HTMLElement {
 		if (this.element && getActiveWindow().document.contains(this.element)) {
+			consoleObservableLogger.debug('>>> Entering getAnchorElement()');
+		consoleObservableLogger.debug('<<< Exiting getAnchorElement()');
 			return this.element;
 		}
 		return this.pickerOptions.getOverflowAnchor?.() ?? this.element!;
@@ -92,9 +98,12 @@ export abstract class ChatInputPickerActionViewItem extends ActionWidgetDropdown
 
 		// Apply initial collapsed state now that this.element exists
 		const compact = this.pickerOptions.compact.get();
+		consoleObservableLogger.debug(`render(container=${container}): compact → ${compact}`);
 		if (this.element) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this.element.classList.toggle('compact', compact);
 			this.renderLabel(this.element);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 		}
 	}
 }

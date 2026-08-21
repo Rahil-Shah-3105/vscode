@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,13 +50,18 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 	}
 
 	async run(scenario: IOnboardingScenario, context: IOnboardingRunContext): Promise<IOnboardingRunResult> {
+		consoleObservableLogger.debug(`>>> Entering run(scenario=${scenario},context=${context})`);
 		const payload = scenario.presentation.payload as ISpotlightPayload;
+		consoleObservableLogger.debug(`<<< Exiting run(scenario=${scenario},context=${context})`);
 		return this._runPayload(payload, context);
 	}
 
 	async runStep(sequenceStep: IOnboardingSequenceStep, context: IOnboardingSequenceStepContext): Promise<IOnboardingSequenceStepResult> {
 		const step = sequenceStep.payload as ISpotlightStep;
 		if (step.when && !this.contextKeyService.contextMatchesRules(step.when)) {
+			consoleObservableLogger.debug(`>>> Entering runStep(sequenceStep=${sequenceStep},context=${context})`);
+			consoleObservableLogger.error(`Exception in runStep(sequenceStep=${sequenceStep},context=${context}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting runStep(sequenceStep=${sequenceStep},context=${context})`);
 			return { action: 'skipStep', shown: false };
 		}
 
@@ -69,6 +75,7 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 		}
 
 		const target = await this._resolveTarget(context.targetWindow, step.targetId, context.cancellationToken, step.missingTarget);
+		consoleObservableLogger.debug(`runStep(sequenceStep=${sequenceStep},context=${context}): target → ${target}`);
 		if (!target) {
 			return context.cancellationToken.isCancellationRequested
 				? { action: 'abort', shown: false }
@@ -80,9 +87,12 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`runStep(sequenceStep=${sequenceStep},context=${context}): store → ${store}`);
 		try {
 			const container = this.layoutService.getContainer(context.targetWindow);
+			consoleObservableLogger.debug(`runStep(sequenceStep=${sequenceStep},context=${context}): container → ${container}`);
 			const overlay = store.add(new SpotlightOverlay(container));
+			consoleObservableLogger.debug(`runStep(sequenceStep=${sequenceStep},context=${context}): overlay → ${overlay}`);
 			this.hostService.setWindowDimmed(context.targetWindow, true);
 			store.add(toDisposable(() => this.hostService.setWindowDimmed(context.targetWindow, false)));
 			store.add(this.layoutService.onDidLayoutContainer(() => overlay.scheduleLayout()));
@@ -120,6 +130,9 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 		const steps = payload?.steps ?? [];
 		const stepCount = steps.length;
 		if (stepCount === 0) {
+			consoleObservableLogger.debug(`>>> Entering _runPayload(payload=${payload},context=${context})`);
+			consoleObservableLogger.error(`Exception in _runPayload(payload=${payload},context=${context}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _runPayload(payload=${payload},context=${context})`);
 			return { outcome: OnboardingOutcome.Completed, shown: false, dismissReason: OnboardingDismissReason.Completed, lastStepIndex: 0, stepCount: 0 };
 		}
 
@@ -129,19 +142,25 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 		// Whether at least one step was actually rendered. Stays `false` if every step is
 		// skipped (missing target / unsatisfied `when`) so nothing was ever displayed.
 		let shown = false;
+		consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): shown → ${shown}`);
 		const skippedStepIndexes = new Set<number>();
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): store → ${store}`);
 		try {
 			const container = this.layoutService.getContainer(context.targetWindow);
+			consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): container → ${container}`);
 			const overlay = store.add(new SpotlightOverlay(container));
+			consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): overlay → ${overlay}`);
 
 			// Dim the native window controls overlay in sync with the dim layer.
 			this.hostService.setWindowDimmed(context.targetWindow, true);
 			store.add(toDisposable(() => this.hostService.setWindowDimmed(context.targetWindow, false)));
 
 			let aborted = false;
+			consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): aborted → ${aborted}`);
 			const targetResolutionCancellation = store.add(new CancellationTokenSource());
+			consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): targetResolutionCancellation → ${targetResolutionCancellation}`);
 			store.add(context.onAbort(() => {
 				aborted = true;
 				targetResolutionCancellation.cancel();
@@ -174,6 +193,7 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 				}
 
 				const target = await this._resolveTarget(context.targetWindow, step.targetId, targetResolutionCancellation.token, step.missingTarget);
+				consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): target → ${target}`);
 				if (aborted) {
 					break;
 				}
@@ -193,15 +213,18 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 				shown = true;
 
 				const skippedBefore = Array.from(skippedStepIndexes).filter(skippedIndex => skippedIndex < index).length;
+				consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): skippedBefore → ${skippedBefore}`);
 				const displayStepIndex = index - skippedBefore;
 				const displayStepCount = stepCount - skippedStepIndexes.size;
 				const end = await this._runStep(overlay, context, step, target, displayStepIndex, displayStepCount);
+				consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): end → ${end}`);
 				overlay.hide();
 				switch (end.action) {
 					case 'next':
 						if (index === stepCount - 1) {
 							// Advancing past the final step completes the tour.
 							const dismissReason = end.via === 'target' ? OnboardingDismissReason.TargetClick : OnboardingDismissReason.Completed;
+							consoleObservableLogger.debug(`_runPayload(payload=${payload},context=${context}): dismissReason → ${dismissReason}`);
 							return { outcome: OnboardingOutcome.Completed, shown, dismissReason, lastStepIndex, stepCount };
 						}
 						direction = 1;
@@ -254,6 +277,7 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 	private async _waitForTargetReady(targetWindow: Window, target: HTMLElement): Promise<void> {
 		const animations = this._getActiveFiniteAnimations(target);
 		if (animations.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _waitForTargetReady(targetWindow=${targetWindow},target=${target})`);
 			await Promise.race([
 				Promise.allSettled(animations.map(animation => animation.finished.catch(() => undefined))),
 				timeout(TARGET_ANIMATION_SETTLE_TIMEOUT),
@@ -265,10 +289,12 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 	private _getActiveFiniteAnimations(target: HTMLElement): Animation[] {
 		const animations: Animation[] = [];
 		for (let element: HTMLElement | null = target; element; element = element.parentElement) {
+			consoleObservableLogger.debug(`>>> Entering _getActiveFiniteAnimations(target=${target})`);
 			for (const animation of element.getAnimations()) {
 				if (animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity) {
 					animations.push(animation);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _getActiveFiniteAnimations(target=${target})`);
 			}
 		}
 		return animations;
@@ -276,16 +302,23 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 
 	private async _runStep(overlay: SpotlightOverlay, context: IOnboardingRunContext, step: ISpotlightStep, target: HTMLElement, index: number, stepCount: number, canGoBack: boolean = index > 0, isLastStep: boolean = index === stepCount - 1): Promise<StepEnd> {
 		const stepStore = new DisposableStore();
+		consoleObservableLogger.debug(`_runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep}): stepStore → ${stepStore}`);
 		let ended = false;
+		consoleObservableLogger.debug(`_runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep}): ended → ${ended}`);
 		let resolveStep: (end: StepEnd) => void;
 		const result = new Promise<StepEnd>(resolve => resolveStep = resolve);
+		consoleObservableLogger.debug(`_runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep}): result → ${result}`);
 		const done = (end: StepEnd) => {
+			consoleObservableLogger.debug(`>>> Entering _runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep})`);
 			if (ended) {
 				return;
 			}
 			ended = true;
 			stepStore.dispose();
 			resolveStep(end);
+			consoleObservableLogger.error(`Exception in _runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep})`);
+			consoleObservableLogger.debug(`<<< Exiting done(end=${end})`);
 		};
 
 		stepStore.add(overlay.onDidClickNext(via => done({ action: 'next', via })));
@@ -314,9 +347,12 @@ export class SpotlightPresentation extends Disposable implements IOnboardingPres
 
 		if (step.advanceWhen) {
 			const keys = new Set(step.advanceWhen.keys());
+			consoleObservableLogger.debug(`_runStep(overlay=${overlay},context=${context},step=${step},target=${target},index=${index},stepCount=${stepCount},canGoBack=${canGoBack},isLastStep=${isLastStep}): keys → ${keys}`);
 			const advanceIfSatisfied = () => {
+				consoleObservableLogger.debug('>>> Entering advanceIfSatisfied()');
 				if (this.contextKeyService.contextMatchesRules(step.advanceWhen)) {
 					done({ action: 'next', via: 'condition' });
+					consoleObservableLogger.debug('<<< Exiting advanceIfSatisfied()');
 				}
 			};
 			stepStore.add(this.contextKeyService.onDidChangeContext(event => {

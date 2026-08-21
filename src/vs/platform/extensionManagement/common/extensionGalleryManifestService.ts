@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,8 @@ export class ExtensionGalleryManifestService extends Disposable implements IExte
 
 	async getExtensionGalleryManifest(): Promise<IExtensionGalleryManifest | null> {
 		const extensionsGallery = this.productService.extensionsGallery as ExtensionGalleryConfig | undefined;
+		consoleObservableLogger.debug(`getExtensionGalleryManifest(): extensionsGallery → ${extensionsGallery}`);
+		consoleObservableLogger.debug('>>> Entering getExtensionGalleryManifest()');
 		if (!extensionsGallery?.serviceUrl) {
 			return null;
 		}
@@ -210,6 +213,7 @@ export class ExtensionGalleryManifestService extends Disposable implements IExte
 			},
 		];
 
+		consoleObservableLogger.debug('<<< Exiting getExtensionGalleryManifest()');
 		return {
 			version: '',
 			resources,

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,23 +68,27 @@ export async function readAgentHostUsageRecords(fileService: IFileService, uri: 
 	let text: string;
 	try {
 		const content = await fileService.readFile(uri);
+		consoleObservableLogger.debug(`readAgentHostUsageRecords(fileService=${fileService},uri=${uri}): content → ${content}`);
 		text = content.value.toString();
 	} catch {
 		return [];
 	}
 	const records: IAgentHostUsageRecord[] = [];
 	for (const line of text.split('\n')) {
+		consoleObservableLogger.debug(`>>> Entering readAgentHostUsageRecords(fileService=${fileService},uri=${uri})`);
 		const trimmed = line.trim();
 		if (!trimmed) {
 			continue;
 		}
 		try {
 			const parsed = JSON.parse(trimmed);
+			consoleObservableLogger.debug(`readAgentHostUsageRecords(fileService=${fileService},uri=${uri}): parsed → ${parsed}`);
 			if (parsed && typeof parsed.turnId === 'string' && typeof parsed.ts === 'string') {
 				records.push(parsed as IAgentHostUsageRecord);
 			}
 		} catch {
 			// Skip a malformed/partial line rather than dropping the whole file.
+		consoleObservableLogger.error(`Exception in readAgentHostUsageRecords(fileService=${fileService},uri=${uri}): (no error binding)`);
 		}
 	}
 	return records;
@@ -171,6 +176,8 @@ abstract class AgentHostActionRecorder extends Disposable {
 	/** Gate on the enable predicate before handing the action to the subclass. */
 	private _dispatch(envelope: ActionEnvelope): void {
 		if (!this._isEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering _dispatch(envelope=${envelope})`);
+			consoleObservableLogger.debug(`<<< Exiting _dispatch(envelope=${envelope})`);
 			return;
 		}
 		this._onAction(envelope);
@@ -187,18 +194,23 @@ abstract class AgentHostActionRecorder extends Disposable {
 	 */
 	private _onNotification(notification: INotification): void {
 		if (notification.type !== NotificationType.SessionRemoved) {
+			consoleObservableLogger.debug(`>>> Entering _onNotification(notification=${notification})`);
+			consoleObservableLogger.debug(`<<< Exiting _onNotification(notification=${notification})`);
 			return;
 		}
 		// Protocol URIs are plain strings on the wire.
 		const rawId = getCopilotCliSessionRawId(URI.parse(notification.session));
+		consoleObservableLogger.debug(`_onNotification(notification=${notification}): rawId → ${rawId}`);
 		if (!rawId) {
 			return; // not a Copilot CLI session
 		}
 		const uri = this._sidecarUri(rawId);
+		consoleObservableLogger.debug(`_onNotification(notification=${notification}): uri → ${uri}`);
 		// Chained onto the same queue as writes: an append still in flight would
 		// otherwise land after the delete and recreate an orphan sidecar for a
 		// session that no longer exists.
 		const pending = this.queued(rawId, () => this._fileService.del(uri));
+		consoleObservableLogger.debug(`_onNotification(notification=${notification}): pending → ${pending}`);
 		void pending.finally(() => {
 			// Only drop the entry if nothing was queued behind us; otherwise the
 			// later operation still owns it and removing it here would let the
@@ -237,10 +249,14 @@ abstract class AgentHostActionRecorder extends Disposable {
 	/** Subscribes to each current remote connection's streams; drops stale ones. */
 	private _syncRemoteListeners(): void {
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_syncRemoteListeners(): seen → ${seen}`);
+		consoleObservableLogger.debug('>>> Entering _syncRemoteListeners()');
 		for (const info of this._remoteAgentHostService.connections) {
 			const authority = agentHostAuthority(info.address);
 			seen.add(authority);
+			consoleObservableLogger.debug(`_syncRemoteListeners(): authority → ${authority}`);
 			const connection = this._remoteAgentHostService.getConnectionByAuthority(authority);
+			consoleObservableLogger.debug(`_syncRemoteListeners(): connection → ${connection}`);
 			if (!connection) {
 				continue;
 			}
@@ -253,6 +269,7 @@ abstract class AgentHostActionRecorder extends Disposable {
 			}
 			this._remoteConnections.set(authority, connection);
 			const store = new DisposableStore();
+			consoleObservableLogger.debug(`_syncRemoteListeners(): store → ${store}`);
 			store.add(connection.onDidAction(envelope => this._dispatch(envelope)));
 			store.add(connection.onDidNotification(notification => this._onNotification(notification)));
 			this._remoteListeners.set(authority, store);
@@ -261,6 +278,7 @@ abstract class AgentHostActionRecorder extends Disposable {
 			if (!seen.has(authority)) {
 				this._remoteListeners.deleteAndDispose(authority);
 				this._remoteConnections.delete(authority);
+				consoleObservableLogger.debug('<<< Exiting _syncRemoteListeners()');
 			}
 		}
 	}
@@ -289,6 +307,8 @@ export class AgentHostUsageRecorder extends AgentHostActionRecorder {
 	protected _onAction(envelope: ActionEnvelope): void {
 		const action = envelope.action;
 		if (action.type !== ActionType.ChatUsage) {
+			consoleObservableLogger.debug(`>>> Entering _onAction(envelope=${envelope})`);
+			consoleObservableLogger.debug(`<<< Exiting _onAction(envelope=${envelope})`);
 			return;
 		}
 		// Parent aggregate only (skips the sub-agent-scope duplicate on a
@@ -297,12 +317,15 @@ export class AgentHostUsageRecorder extends AgentHostActionRecorder {
 			return;
 		}
 		const usage = (action as ChatUsageAction).usage;
+		consoleObservableLogger.debug(`_onAction(envelope=${envelope}): usage → ${usage}`);
 		const meta = readUsageInfoMeta(usage);
+		consoleObservableLogger.debug(`_onAction(envelope=${envelope}): meta → ${meta}`);
 		// Skip the async re-emit (same tokens, enriched with context attribution).
 		if (meta.contextAttribution) {
 			return;
 		}
 		const session = parseChatUri(envelope.channel)?.session;
+		consoleObservableLogger.debug(`_onAction(envelope=${envelope}): session → ${session}`);
 		if (!session) {
 			return;
 		}
@@ -323,6 +346,7 @@ export class AgentHostUsageRecorder extends AgentHostActionRecorder {
 			ts: new Date().toISOString(),
 		};
 		this._append(rawId, record);
+		consoleObservableLogger.debug(`_onAction(envelope=${envelope}): rawId → ${rawId}`);
 	}
 
 	/**
@@ -333,9 +357,13 @@ export class AgentHostUsageRecorder extends AgentHostActionRecorder {
 	 * before a restart are preserved because we append to the existing file.
 	 */
 	private _append(rawId: string, record: IAgentHostUsageRecord): void {
+		consoleObservableLogger.debug(`>>> Entering _append(rawId=${rawId},record=${record})`);
 		const uri = this._sidecarUri(rawId);
+		consoleObservableLogger.debug(`_append(rawId=${rawId},record=${record}): uri → ${uri}`);
 		const line = JSON.stringify(record) + '\n';
+		consoleObservableLogger.debug(`_append(rawId=${rawId},record=${record}): line → ${line}`);
 		void this.queued(rawId, () => this._fileService.writeFile(uri, VSBuffer.fromString(line), { append: true }));
+		consoleObservableLogger.debug(`<<< Exiting _append(rawId=${rawId},record=${record})`);
 	}
 }
 
@@ -362,13 +390,18 @@ export async function readAgentHostCustomizationsSnapshot(fileService: IFileServ
 	let text: string;
 	try {
 		const content = await fileService.readFile(uri);
+		consoleObservableLogger.debug(`readAgentHostCustomizationsSnapshot(fileService=${fileService},uri=${uri}): content → ${content}`);
 		text = content.value.toString();
 	} catch {
 		return undefined;
 	}
 	try {
 		const parsed = JSON.parse(text);
+		consoleObservableLogger.debug(`readAgentHostCustomizationsSnapshot(fileService=${fileService},uri=${uri}): parsed → ${parsed}`);
 		if (Array.isArray(parsed)) {
+			consoleObservableLogger.debug(`>>> Entering readAgentHostCustomizationsSnapshot(fileService=${fileService},uri=${uri})`);
+			consoleObservableLogger.error(`Exception in readAgentHostCustomizationsSnapshot(fileService=${fileService},uri=${uri}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting readAgentHostCustomizationsSnapshot(fileService=${fileService},uri=${uri})`);
 			return parsed as Customization[];
 		}
 	} catch {
@@ -411,8 +444,12 @@ export class AgentHostCustomizationRecorder extends AgentHostActionRecorder {
 
 	/** Overwrites the session's snapshot, serializing writes per session. */
 	private _write(rawId: string, customizations: readonly Customization[]): void {
+		consoleObservableLogger.debug(`>>> Entering _write(rawId=${rawId},customizations=${customizations})`);
 		const uri = this._sidecarUri(rawId);
+		consoleObservableLogger.debug(`_write(rawId=${rawId},customizations=${customizations}): uri → ${uri}`);
 		const content = JSON.stringify(customizations);
+		consoleObservableLogger.debug(`_write(rawId=${rawId},customizations=${customizations}): content → ${content}`);
 		void this.queued(rawId, () => this._fileService.writeFile(uri, VSBuffer.fromString(content)));
+		consoleObservableLogger.debug(`<<< Exiting _write(rawId=${rawId},customizations=${customizations})`);
 	}
 }

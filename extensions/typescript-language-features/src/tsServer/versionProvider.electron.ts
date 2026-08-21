@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { TypeScriptServiceConfiguration } from '../configuration/configuration';
 import { RelativeWorkspacePathResolver } from '../utils/relativePathResolver';
 import { API } from './api';
@@ -19,6 +20,7 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 	) { }
 
 	public updateConfiguration(configuration: TypeScriptServiceConfiguration): void {
+		logger.debug(`>>> Entering updateConfiguration(configuration=${configuration})`);
 		this.configuration = configuration;
 	}
 
@@ -80,8 +82,10 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 		try {
 			const extension = vscode.extensions.getExtension(extensionId);
 			if (extension) {
+				logger.debug(`>>> Entering getContributedVersion(source=${source},extensionId=${extensionId},pathToTs=${pathToTs})`);
 				const serverPath = path.join(extension.extensionPath, ...pathToTs, 'typescript', 'lib', 'tsserver.js');
 				const bundledVersion = new TypeScriptVersion(source, serverPath, DiskTypeScriptVersionProvider.getApiVersion(serverPath), '');
+				logger.debug(`getContributedVersion(source=${source},extensionId=${extensionId},pathToTs=${pathToTs}): serverPath → ${serverPath}`);
 				if (bundledVersion.isValid) {
 					return bundledVersion;
 				}
@@ -99,6 +103,7 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 
 	private loadVersionsFromSetting(source: TypeScriptVersionSource, tsdkPathSetting: string): TypeScriptVersion[] {
 		if (path.isAbsolute(tsdkPathSetting)) {
+			logger.debug(`>>> Entering loadVersionsFromSetting(source=${source},tsdkPathSetting=${tsdkPathSetting})`);
 			const serverPath = path.join(tsdkPathSetting, 'tsserver.js');
 			return [
 				new TypeScriptVersion(source,
@@ -111,6 +116,8 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 		const workspacePath = RelativeWorkspacePathResolver.asAbsoluteWorkspacePath(tsdkPathSetting);
 		if (workspacePath !== undefined) {
 			const serverPath = path.join(workspacePath, 'tsserver.js');
+			logger.debug(`loadVersionsFromSetting(source=${source},tsdkPathSetting=${tsdkPathSetting}): serverPath → ${serverPath}`);
+		logger.debug(`loadVersionsFromSetting(source=${source},tsdkPathSetting=${tsdkPathSetting}): workspacePath → ${workspacePath}`);
 			return [
 				new TypeScriptVersion(source,
 					serverPath,
@@ -129,6 +136,8 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 
 	private loadTypeScriptVersionsFromPath(source: TypeScriptVersionSource, relativePath: string): TypeScriptVersion[] {
 		if (!vscode.workspace.workspaceFolders) {
+			logger.debug(`>>> Entering loadTypeScriptVersionsFromPath(source=${source},relativePath=${relativePath})`);
+			logger.debug(`<<< Exiting loadTypeScriptVersionsFromPath(source=${source},relativePath=${relativePath})`);
 			return [];
 		}
 
@@ -140,6 +149,7 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 			}
 
 			const serverPath = path.join(root.uri.fsPath, relativePath, 'tsserver.js');
+			logger.debug(`loadTypeScriptVersionsFromPath(source=${source},relativePath=${relativePath}): serverPath → ${serverPath}`);
 			versions.push(new TypeScriptVersion(source, serverPath, DiskTypeScriptVersionProvider.getApiVersion(serverPath), label));
 		}
 		return versions;
@@ -147,12 +157,16 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 
 	private static getApiVersion(serverPath: string): API | undefined {
 		const version = DiskTypeScriptVersionProvider.getTypeScriptVersion(serverPath);
+		logger.debug(`getApiVersion(serverPath=${serverPath}): version → ${version}`);
 		if (version) {
+			logger.debug(`>>> Entering getApiVersion(serverPath=${serverPath})`);
+			logger.debug(`<<< Exiting getApiVersion(serverPath=${serverPath})`);
 			return version;
 		}
 
 		// Allow TS developers to provide custom version
 		const tsdkVersion = vscode.workspace.getConfiguration().get<string | undefined>('typescript.tsdk_version', undefined);
+		logger.debug(`getApiVersion(serverPath=${serverPath}): tsdkVersion → ${tsdkVersion}`);
 		if (tsdkVersion) {
 			return API.fromVersionString(tsdkVersion);
 		}
@@ -162,16 +176,23 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 
 	private static getTypeScriptVersion(serverPath: string): API | undefined {
 		if (!fs.existsSync(serverPath)) {
+			logger.debug(`>>> Entering getTypeScriptVersion(serverPath=${serverPath})`);
+			logger.error(`Exception in getTypeScriptVersion(serverPath=${serverPath}): ${(err as Error).message}`, err);
+			logger.debug(`<<< Exiting getTypeScriptVersion(serverPath=${serverPath})`);
 			return undefined;
 		}
 
 		const p = serverPath.split(path.sep);
+		logger.debug(`getTypeScriptVersion(serverPath=${serverPath}): p → ${p}`);
 		if (p.length <= 2) {
 			return undefined;
 		}
 		const p2 = p.slice(0, -2);
+		logger.debug(`getTypeScriptVersion(serverPath=${serverPath}): p2 → ${p2}`);
 		const modulePath = p2.join(path.sep);
+		logger.debug(`getTypeScriptVersion(serverPath=${serverPath}): modulePath → ${modulePath}`);
 		let fileName = path.join(modulePath, 'package.json');
+		logger.debug(`getTypeScriptVersion(serverPath=${serverPath}): fileName → ${fileName}`);
 		if (!fs.existsSync(fileName)) {
 			// Special case for ts dev versions
 			if (path.basename(modulePath) === 'built') {
@@ -183,6 +204,7 @@ export class DiskTypeScriptVersionProvider implements ITypeScriptVersionProvider
 		}
 
 		const contents = fs.readFileSync(fileName).toString();
+		logger.debug(`getTypeScriptVersion(serverPath=${serverPath}): contents → ${contents}`);
 		let desc: any;
 		try {
 			desc = JSON.parse(contents);

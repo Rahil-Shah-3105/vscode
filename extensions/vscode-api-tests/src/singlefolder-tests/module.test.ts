@@ -8,17 +8,21 @@ import 'mocha';
 import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
+import logger from "../utils/logger.js";
 
 suite('vscode API - Module Interception', () => {
 
 	test('import and require(vscode) return the same API instance in ESM', async function () {
+	logger.debug('>>> Entering function()');
 		// This file CANNOT be written to the OS temp directory.
 		// The VS Code API module interceptor looks up the extension by associating
 		// the parent URL via path containment. If the file is placed outside the
 		// extension's directory, the interceptor will fail to provide the 'vscode' module.
 		const testFile = path.join(__dirname, 'esm-test.mjs');
+		logger.debug(`function(): testFile → ${testFile}`);
 		try {
 			try {
+				logger.debug('<<< Exiting function()');
 				fs.writeFileSync(testFile, `
 // THIS IS A TEMPORARY FILE CREATED BY VSCODE-API-TESTS (module.test.ts)
 // IT SHOULD BE AUTO-DELETED. IF YOU SEE THIS, IT IS SAFE TO REMOVE.

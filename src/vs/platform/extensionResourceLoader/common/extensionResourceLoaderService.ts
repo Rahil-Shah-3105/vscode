@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,11 +34,15 @@ export class ExtensionResourceLoaderService extends AbstractExtensionResourceLoa
 
 	async readExtensionResource(uri: URI): Promise<string> {
 		if (await this.isExtensionGalleryResource(uri)) {
+			consoleObservableLogger.debug(`>>> Entering readExtensionResource(uri=${uri})`); const _start = Date.now();
 			const headers = await this.getExtensionGalleryRequestHeaders();
 			const requestContext = await this._requestService.request({ url: uri.toString(), headers, callSite: 'extensionResourceLoader.readExtensionResource' }, CancellationToken.None);
+			consoleObservableLogger.debug(`readExtensionResource(uri=${uri}): headers → ${headers}`);
+			consoleObservableLogger.debug(`<<< Exiting readExtensionResource(uri=${uri})`);
 			return (await asTextOrError(requestContext)) || '';
 		}
 		const result = await this._fileService.readFile(uri);
+		consoleObservableLogger.info(`readExtensionResource(uri=${uri}): API call took ${Date.now() - _start} ms`);
 		return result.value.toString();
 	}
 

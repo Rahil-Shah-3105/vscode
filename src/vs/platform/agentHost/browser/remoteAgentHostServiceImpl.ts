@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,12 +60,16 @@ interface IConnectionEntry {
 }
 
 function disposeEntry(entry: IConnectionEntry): void {
+	consoleObservableLogger.debug(`>>> Entering disposeEntry(entry=${entry})`);
 	entry.store.dispose();
 	entry.transportDisposable?.dispose();
+	consoleObservableLogger.debug(`<<< Exiting disposeEntry(entry=${entry})`);
 }
 
 function isRawRemoteAgentHostEntry(value: unknown): value is IRawRemoteAgentHostEntry {
 	if (typeof value !== 'object' || value === null) {
+		consoleObservableLogger.debug(`>>> Entering isRawRemoteAgentHostEntry(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isRawRemoteAgentHostEntry(value=${value})`);
 		return false;
 	}
 
@@ -79,6 +84,8 @@ function isRawRemoteAgentHostEntry(value: unknown): value is IRawRemoteAgentHost
 }
 
 function isLegacySshRawEntry(entry: IRawRemoteAgentHostEntry): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLegacySshRawEntry(entry=${entry})`);
+	consoleObservableLogger.debug(`<<< Exiting isLegacySshRawEntry(entry=${entry})`);
 	return entry.sshConfigHost !== undefined
 		|| entry.sshHostName !== undefined
 		|| entry.sshUser !== undefined
@@ -127,6 +134,8 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 	private readonly _labelFormatters = new Map<string, IDisposable>();
 
 	protected get clientInfo() {
+		consoleObservableLogger.debug('>>> Entering clientInfo()');
+		consoleObservableLogger.debug('<<< Exiting clientInfo()');
 		return editorWindowAgentHostClientInfo;
 	}
 
@@ -158,16 +167,23 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 	}
 
 	private _entryAddress(entry: IRemoteAgentHostEntry): string {
+		consoleObservableLogger.debug(`>>> Entering _entryAddress(entry=${entry})`);
 		const config = getEntryTypeConfig(entry.connection.type);
+		consoleObservableLogger.debug(`_entryAddress(entry=${entry}): config → ${config}`);
 		const address = config.address(entry.connection);
+		consoleObservableLogger.debug(`_entryAddress(entry=${entry}): address → ${address}`);
+		consoleObservableLogger.debug(`<<< Exiting _entryAddress(entry=${entry})`);
 		return config.normalizedAddress ? normalizeRemoteAgentHostAddress(address) : address;
 	}
 
 	private _normalizeEntry(entry: IRemoteAgentHostEntry): IRemoteAgentHostEntry {
 		const config = getEntryTypeConfig(entry.connection.type);
+		consoleObservableLogger.debug(`_normalizeEntry(entry=${entry}): config → ${config}`);
 		// `hasKey` narrows the connection union for the spread below;
 		// `normalizedAddress` is the actual policy (only tunnels opt out).
 		if (!config.normalizedAddress || !hasKey(entry.connection, { address: true })) {
+			consoleObservableLogger.debug(`>>> Entering _normalizeEntry(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting _normalizeEntry(entry=${entry})`);
 			return entry;
 		}
 		return { ...entry, connection: { ...entry.connection, address: normalizeRemoteAgentHostAddress(entry.connection.address) } };
@@ -192,15 +208,21 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 	}
 
 	getConnection(address: string): IAgentConnection | undefined {
+		consoleObservableLogger.debug(`>>> Entering getConnection(address=${address})`);
 		const normalized = normalizeRemoteAgentHostAddress(address);
+		consoleObservableLogger.debug(`getConnection(address=${address}): normalized → ${normalized}`);
 		const entry = this._entries.get(normalized);
+		consoleObservableLogger.debug(`getConnection(address=${address}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting getConnection(address=${address})`);
 		return entry?.connected ? entry.client : undefined;
 	}
 
 	getConnectionByAuthority(authority: string): IAgentConnection | undefined {
 		for (const [address, entry] of this._entries) {
+			consoleObservableLogger.debug(`>>> Entering getConnectionByAuthority(authority=${authority})`);
 			if (entry.connected && agentHostAuthority(address) === authority) {
 				return entry.client;
+			consoleObservableLogger.debug(`<<< Exiting getConnectionByAuthority(authority=${authority})`);
 			}
 		}
 		return undefined;
@@ -208,10 +230,14 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	getEntryByAddress(address: string): IRemoteAgentHostEntry | undefined {
 		const normalized = normalizeRemoteAgentHostAddress(address);
+		consoleObservableLogger.debug(`getEntryByAddress(address=${address}): normalized → ${normalized}`);
 		// Check dynamically registered entries first (e.g. tunnel connections
 		// that are not persisted to settings).
 		const registered = this._registeredEntries.get(normalized);
+		consoleObservableLogger.debug(`getEntryByAddress(address=${address}): registered → ${registered}`);
 		if (registered) {
+			consoleObservableLogger.debug(`>>> Entering getEntryByAddress(address=${address})`);
+		consoleObservableLogger.debug(`<<< Exiting getEntryByAddress(address=${address})`);
 			return registered;
 		}
 		// Fall back to configured entries from settings.
@@ -222,8 +248,11 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	async triggerServerUpgrade(address: string, method: string): Promise<IVscodeUpgradeResult> {
 		const normalized = normalizeRemoteAgentHostAddress(address);
+		consoleObservableLogger.debug(`triggerServerUpgrade(address=${address},method=${method}): normalized → ${normalized}`);
 		const entry = this._entries.get(normalized);
+		consoleObservableLogger.debug(`triggerServerUpgrade(address=${address},method=${method}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering triggerServerUpgrade(address=${address},method=${method})`);
 			throw new Error(`No remote agent host entry found for ${address}.`);
 		}
 		// The protocol client may be in any state: it might have completed
@@ -237,6 +266,7 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 			RemoteAgentHostService.UpgradeRequestTimeout,
 		);
 		if (result === undefined) {
+		consoleObservableLogger.debug(`triggerServerUpgrade(address=${address},method=${method}): result → ${result}`);
 			throw new Error(`Server upgrade request timed out after ${RemoteAgentHostService.UpgradeRequestTimeout}ms.`);
 		}
 		return result;
@@ -244,12 +274,15 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	reconnect(address: string): void {
 		const normalized = normalizeRemoteAgentHostAddress(address);
+		consoleObservableLogger.debug(`reconnect(address=${address}): normalized → ${normalized}`);
 
 		// SSH/tunnel entries are reconnected by their respective services
 		const configuredEntry = this._getConfiguredEntries().find(
 			entry => this._entryAddress(entry) === normalized
 		);
 		if (configuredEntry && !getEntryTypeConfig(configuredEntry.connection.type).selfConnecting) {
+			consoleObservableLogger.debug(`>>> Entering reconnect(address=${address})`);
+			consoleObservableLogger.debug(`<<< Exiting reconnect(address=${address})`);
 			return;
 		}
 
@@ -261,6 +294,7 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 		// Tear down existing connection if present
 		const entry = this._entries.get(normalized);
+		consoleObservableLogger.debug(`reconnect(address=${address}): entry → ${entry}`);
 		if (entry) {
 			this._entries.delete(normalized);
 			entry.store.dispose();
@@ -272,13 +306,18 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	async addRemoteAgentHost(input: IRemoteAgentHostEntry): Promise<IRemoteAgentHostConnectionInfo> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering addRemoteAgentHost(input=${input})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
 		const entry = this._normalizeEntry(input);
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): entry → ${entry}`);
 		const address = this._entryAddress(entry);
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): address → ${address}`);
 		const existingConnection = this._getConnectionInfo(address);
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): existingConnection → ${existingConnection}`);
 		const config = getEntryTypeConfig(entry.connection.type);
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): config → ${config}`);
 		if (config.store !== 'runtime') {
 			await this._storeConfiguredEntries(this._upsertEntry(this._getConfiguredEntries(true), entry));
 		}
@@ -300,6 +339,7 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 		}
 
 		const connectedConnection = this._getConnectionInfo(address);
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): connectedConnection → ${connectedConnection}`);
 		if (connectedConnection) {
 			return connectedConnection;
 		}
@@ -309,6 +349,8 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 			this._pendingConnectionWaits.delete(address);
 		});
 		if (!connection) {
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): connection → ${connection}`);
+		consoleObservableLogger.debug(`addRemoteAgentHost(input=${input}): wait → ${wait}`);
 			throw new Error(`Timed out connecting to ${address}`);
 		}
 
@@ -317,10 +359,13 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	async addManagedConnection(entry: IRemoteAgentHostEntry, connection: IAgentConnection, transportDisposable?: IDisposable, status = RemoteAgentHostConnectionStatus.connected): Promise<IRemoteAgentHostConnectionInfo> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status})`);
+			consoleObservableLogger.debug(`<<< Exiting addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
 		const address = this._entryAddress(entry);
+		consoleObservableLogger.debug(`addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status}): address → ${address}`);
 
 		// Dispose any existing entry for this address to avoid leaking
 		// old protocol clients and relay transports on reconnect.
@@ -332,12 +377,14 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 		// would call _mainService.disconnect(connectionId) and immediately
 		// kill the brand-new tunnel.
 		const existingEntry = this._entries.get(address);
+		consoleObservableLogger.debug(`addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status}): existingEntry → ${existingEntry}`);
 		if (existingEntry) {
 			this._entries.delete(address);
 			existingEntry.store.dispose();
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status}): store → ${store}`);
 
 		// Create a connection entry wrapping the pre-connected client
 		const protocolClient = connection as RemoteAgentHostProtocolClient;
@@ -354,12 +401,15 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 		store.add(protocolClient.onDidClose(() => {
 			if (this._entries.get(address) === connEntry) {
 				connEntry.connected = false;
+				consoleObservableLogger.debug(`addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status}): connEntry.connected → ${connEntry.connected}`);
+				consoleObservableLogger.debug(`addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status}): connEntry.status → ${connEntry.status}`);
 				connEntry.status = RemoteAgentHostConnectionStatus.disconnected;
 				this._onDidChangeConnections.fire();
 			}
 		}));
 
 		const config = getEntryTypeConfig(entry.connection.type);
+		consoleObservableLogger.debug(`addManagedConnection(entry=${entry},connection=${connection},transportDisposable=${transportDisposable},status=${status}): config → ${config}`);
 		if (config.store !== 'runtime') {
 			await this._storeConfiguredEntries(this._upsertEntry(this._getConfiguredEntries(true), entry));
 		}
@@ -377,12 +427,18 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	async removeRemoteAgentHost(address: string): Promise<void> {
 		const normalized = normalizeRemoteAgentHostAddress(address);
+		consoleObservableLogger.debug(`removeRemoteAgentHost(address=${address}): normalized → ${normalized}`);
 		const entry = this._registeredEntries.get(normalized) ?? this._getConfiguredEntries().find(entry => this._entryAddress(entry) === normalized);
+		consoleObservableLogger.debug(`removeRemoteAgentHost(address=${address}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering removeRemoteAgentHost(address=${address})`);
 			const config = getEntryTypeConfig(entry.connection.type);
 			if (config.store !== 'runtime') {
+				consoleObservableLogger.debug(`removeRemoteAgentHost(address=${address}): config → ${config}`);
 				const entries = this._getConfiguredEntries(true).filter(entry => this._entryAddress(entry) !== normalized);
+				consoleObservableLogger.debug(`removeRemoteAgentHost(address=${address}): entries → ${entries}`);
 				await this._storeConfiguredEntries(entries);
+			consoleObservableLogger.debug(`<<< Exiting removeRemoteAgentHost(address=${address})`);
 			}
 		}
 
@@ -399,20 +455,27 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	private _removeConnection(address: string): void {
 		const entry = this._entries.get(address);
+		consoleObservableLogger.debug(`_removeConnection(address=${address}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering _removeConnection(address=${address})`);
 			this._entries.delete(address);
 			this._registeredEntries.delete(address);
 			disposeEntry(entry);
 			this._rejectPendingConnectionWait(address, new Error(`Connection closed: ${address}`));
 			this._onDidChangeConnections.fire();
+			consoleObservableLogger.debug(`<<< Exiting _removeConnection(address=${address})`);
 		}
 	}
 
 	notifyConnectionClosed(address: string): void {
 		const normalized = normalizeRemoteAgentHostAddress(address);
+		consoleObservableLogger.debug(`notifyConnectionClosed(address=${address}): normalized → ${normalized}`);
 		const entry = this._entries.get(normalized);
+		consoleObservableLogger.debug(`notifyConnectionClosed(address=${address}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering notifyConnectionClosed(address=${address})`);
 			this._logService.info(`[RemoteAgentHost] notifyConnectionClosed: notifying protocol client for ${normalized}`);
+			consoleObservableLogger.debug(`<<< Exiting notifyConnectionClosed(address=${address})`);
 			entry.client.notifyTransportClosed();
 		} else {
 			this._logService.info(`[RemoteAgentHost] notifyConnectionClosed: no entry found for ${normalized} (already removed?)`);
@@ -421,6 +484,7 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	private _reconcileConnections(): void {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug('>>> Entering _reconcileConnections()');
 			// Disconnect all when disabled
 			for (const address of [...this._entries.keys()]) {
 				this._cancelReconnect(address);
@@ -438,18 +502,24 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 					this._clearHostLabelFormatter(address);
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting _reconcileConnections()');
 			return;
 		}
 
 		const configuredEntries = this._getConfiguredEntries();
+		consoleObservableLogger.debug(`_reconcileConnections(): configuredEntries → ${configuredEntries}`);
 		const entriesWithAddress = configuredEntries.map(entry => ({ entry, address: this._entryAddress(entry) }));
+		consoleObservableLogger.debug(`_reconcileConnections(): entriesWithAddress → ${entriesWithAddress}`);
 		const desired = new Set(entriesWithAddress.map(e => e.address));
+		consoleObservableLogger.debug(`_reconcileConnections(): desired → ${desired}`);
 
 		this._logService.info(`[RemoteAgentHost] Reconciling: desired=[${[...desired].join(', ')}], current=[${[...this._entries.keys()].map(a => `${a}(${this._entries.get(a)!.connected ? 'connected' : 'pending'})`).join(', ')}]`);
 
 		// Update name map and detect name changes for existing connections
 		let namesChanged = false;
+		consoleObservableLogger.debug(`_reconcileConnections(): namesChanged → ${namesChanged}`);
 		const oldNames = new Map(this._names);
+		consoleObservableLogger.debug(`_reconcileConnections(): oldNames → ${oldNames}`);
 		this._names.clear();
 		this._tokens.clear();
 		// Runtime-registered connections are not part of the persisted set, so
@@ -654,13 +724,18 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 	/** Cancel a pending reconnect timeout for the given address. */
 	private _cancelReconnect(address: string): void {
 		const timeout = this._reconnectTimeouts.get(address);
+		consoleObservableLogger.debug(`_cancelReconnect(address=${address}): timeout → ${timeout}`);
 		if (timeout !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _cancelReconnect(address=${address})`);
 			clearTimeout(timeout);
 			this._reconnectTimeouts.delete(address);
+			consoleObservableLogger.debug(`<<< Exiting _cancelReconnect(address=${address})`);
 		}
 	}
 
 	private _getConnectionInfo(address: string): IRemoteAgentHostConnectionInfo | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getConnectionInfo(address=${address})`);
+		consoleObservableLogger.debug(`<<< Exiting _getConnectionInfo(address=${address})`);
 		return this.connections.find(connection => connection.address === address && RemoteAgentHostConnectionStatus.isConnected(connection.status));
 	}
 
@@ -670,26 +745,33 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 			.filter(entry => !isLegacySshRawEntry(entry))
 			.map(entry => WEBSOCKET_ENTRY_TYPE_CONFIG.fromRaw(entry));
 		for (const entry of this._getStoredSSHEntries()) {
+			consoleObservableLogger.debug(`>>> Entering _getConfiguredEntries(targetSettings=${targetSettings})`);
 			entries = this._upsertEntry(entries, entry);
 		}
 		return entries;
 	}
 
 	private _upsertEntry(entries: readonly IRemoteAgentHostEntry[], entry: IRemoteAgentHostEntry): IRemoteAgentHostEntry[] {
+		consoleObservableLogger.debug(`>>> Entering _upsertEntry(entries=${entries},entry=${entry})`);
 		const address = this._entryAddress(entry);
+		consoleObservableLogger.debug(`_upsertEntry(entries=${entries},entry=${entry}): address → ${address}`);
 		const existingIndex = entries.findIndex(candidate => this._entryAddress(candidate) === address);
+		consoleObservableLogger.debug(`_upsertEntry(entries=${entries},entry=${entry}): existingIndex → ${existingIndex}`);
 		return existingIndex === -1
 			? [...entries, entry]
 			: entries.map((candidate, index) => index === existingIndex ? entry : candidate);
 	}
 
 	private _getSettings(targetOnly = false): { readonly target: ConfigurationTarget; readonly entries: readonly IRawRemoteAgentHostEntry[] } {
+		consoleObservableLogger.debug(`>>> Entering _getSettings(targetOnly=${targetOnly})`);
 		const inspected = this._configurationService.inspect<IRawRemoteAgentHostEntry[]>(RemoteAgentHostsSettingId);
+		consoleObservableLogger.debug(`_getSettings(targetOnly=${targetOnly}): inspected → ${inspected}`);
 		const target = inspected.userLocalValue !== undefined
 			? ConfigurationTarget.USER_LOCAL
 			: inspected.userRemoteValue !== undefined
 				? ConfigurationTarget.USER_REMOTE
 				: ConfigurationTarget.USER;
+		consoleObservableLogger.debug(`<<< Exiting _getSettings(targetOnly=${targetOnly})`);
 		return {
 			target,
 			entries: !targetOnly
@@ -714,16 +796,20 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 		const settingsRaw: IRawRemoteAgentHostEntry[] = [];
 		const storageRaw: IRawRemoteAgentHostEntry[] = [];
 		for (const entry of entries) {
+			consoleObservableLogger.debug(`>>> Entering _storeConfiguredEntries(entries=${entries})`);
 			const config = getEntryTypeConfig(entry.connection.type);
 			if (config.store === 'runtime') {
+				consoleObservableLogger.debug(`_storeConfiguredEntries(entries=${entries}): config → ${config}`);
 				continue;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _storeConfiguredEntries(entries=${entries})`);
 			(config.store === 'storage' ? storageRaw : settingsRaw).push(config.toRaw(entry, entry.connection));
 		}
 
 		this._storeStoredSSHEntries(storageRaw);
 
 		const settings = this._getSettings(true);
+		consoleObservableLogger.debug(`_storeConfiguredEntries(entries=${entries}): settings → ${settings}`);
 		if (JSON.stringify(settings.entries) !== JSON.stringify(settingsRaw)) {
 			await this._configurationService.updateValue(RemoteAgentHostsSettingId, settingsRaw, settings.target);
 		}
@@ -731,6 +817,8 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	private _getStoredSSHEntries(): IRemoteAgentHostEntry[] {
 		const raw = this._storageService.get(SSH_REMOTE_AGENT_HOSTS_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_getStoredSSHEntries(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _getStoredSSHEntries()'); const _start = Date.now();
 		if (!raw) {
 			return [];
 		}
@@ -740,14 +828,18 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 				? parsed.filter(isRawRemoteAgentHostEntry).filter(isLegacySshRawEntry).map(entry => SSH_ENTRY_TYPE_CONFIG.fromRaw(entry))
 				: [];
 		} catch {
+			consoleObservableLogger.info(`_getStoredSSHEntries(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug('<<< Exiting _getStoredSSHEntries()');
 			return [];
 		}
 	}
 
 	private _storeStoredSSHEntries(entries: readonly IRawRemoteAgentHostEntry[]): void {
 		const raw = JSON.stringify(entries);
+		consoleObservableLogger.debug(`_storeStoredSSHEntries(entries=${entries}): raw → ${raw}`);
 		const stored = this._storageService.get(SSH_REMOTE_AGENT_HOSTS_STORAGE_KEY, StorageScope.APPLICATION);
 		if (stored === raw) {
+			consoleObservableLogger.debug(`>>> Entering _storeStoredSSHEntries(entries=${entries})`); const _start = Date.now();
 			return;
 		}
 		if (entries.length === 0) {
@@ -761,37 +853,49 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	private _migrateSSHEntriesFromSetting(): void {
 		const settings = this._getSettings(true);
+		consoleObservableLogger.debug(`_migrateSSHEntriesFromSetting(): settings → ${settings}`);
 		const legacyEntries = settings.entries
 			.filter(isRawRemoteAgentHostEntry)
 			.map(parseLegacyRawEntry);
 		const sshEntries = legacyEntries.filter(entry => getEntryTypeConfig(entry.connection.type).store === 'storage');
+		consoleObservableLogger.debug(`_migrateSSHEntriesFromSetting(): sshEntries → ${sshEntries}`);
+		consoleObservableLogger.debug('>>> Entering _migrateSSHEntriesFromSetting()');
 		if (sshEntries.length === 0) {
 			return;
 		}
 
 		let migratedEntries = this._getStoredSSHEntries();
+		consoleObservableLogger.debug(`_migrateSSHEntriesFromSetting(): migratedEntries → ${migratedEntries}`);
 		for (const entry of sshEntries) {
 			migratedEntries = this._upsertEntry(migratedEntries, entry);
 		}
 		const settingsEntries = legacyEntries.filter(entry => getEntryTypeConfig(entry.connection.type).store === 'settings');
+		consoleObservableLogger.debug(`_migrateSSHEntriesFromSetting(): settingsEntries → ${settingsEntries}`);
 		// One write of the whole merged set: SSH entries land in storage and
 		// are dropped from settings in the same pass.
 		this._storeConfiguredEntries([...migratedEntries, ...settingsEntries]).catch(err => {
+			consoleObservableLogger.error('Exception in _migrateSSHEntriesFromSetting()');
 			this._logService.error('[RemoteAgentHost] Failed to migrate SSH connection details from settings to storage', err);
 		});
+		consoleObservableLogger.debug('<<< Exiting _migrateSSHEntriesFromSetting()');
 	}
 
 	private _getOrCreateConnectionWait(address: string): DeferredPromise<IRemoteAgentHostConnectionInfo> {
 		let wait = this._pendingConnectionWaits.get(address);
+		consoleObservableLogger.debug(`_getOrCreateConnectionWait(address=${address}): wait → ${wait}`);
 		if (wait) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateConnectionWait(address=${address})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateConnectionWait(address=${address})`);
 			return wait;
 		}
 
 		// If the connection is already available (fast connect resolved before
 		// the caller called us), return an immediately-completed wait.
 		const existingConnection = this._getConnectionInfo(address);
+		consoleObservableLogger.debug(`_getOrCreateConnectionWait(address=${address}): existingConnection → ${existingConnection}`);
 		if (existingConnection) {
 			const immediateWait = new DeferredPromise<IRemoteAgentHostConnectionInfo>();
+			consoleObservableLogger.debug(`_getOrCreateConnectionWait(address=${address}): immediateWait → ${immediateWait}`);
 			immediateWait.complete(existingConnection);
 			return immediateWait;
 		}
@@ -803,8 +907,12 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	private _resolvePendingConnectionWait(address: string): void {
 		const wait = this._pendingConnectionWaits.get(address);
+		consoleObservableLogger.debug(`_resolvePendingConnectionWait(address=${address}): wait → ${wait}`);
 		const connection = this._getConnectionInfo(address);
+		consoleObservableLogger.debug(`_resolvePendingConnectionWait(address=${address}): connection → ${connection}`);
 		if (!wait || !connection) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePendingConnectionWait(address=${address})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePendingConnectionWait(address=${address})`);
 			return;
 		}
 
@@ -814,7 +922,10 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 
 	private _rejectPendingConnectionWait(address: string, err: unknown): void {
 		const wait = this._pendingConnectionWaits.get(address);
+		consoleObservableLogger.debug(`_rejectPendingConnectionWait(address=${address},err=${err}): wait → ${wait}`);
 		if (!wait) {
+			consoleObservableLogger.debug(`>>> Entering _rejectPendingConnectionWait(address=${address},err=${err})`);
+			consoleObservableLogger.debug(`<<< Exiting _rejectPendingConnectionWait(address=${address},err=${err})`);
 			return;
 		}
 
@@ -829,6 +940,7 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 	 * name changes.
 	 */
 	private _updateHostLabelFormatter(address: string, name: string): void {
+		consoleObservableLogger.debug(`>>> Entering _updateHostLabelFormatter(address=${address},name=${name})`);
 		this._clearHostLabelFormatter(address);
 		const handle = this._labelService.registerFormatter({
 			scheme: AGENT_HOST_SCHEME,
@@ -840,18 +952,24 @@ export class RemoteAgentHostService extends Disposable implements IRemoteAgentHo
 			},
 		});
 		this._labelFormatters.set(address, handle);
+		consoleObservableLogger.debug(`_updateHostLabelFormatter(address=${address},name=${name}): handle → ${handle}`);
 	}
 
 	private _clearHostLabelFormatter(address: string): void {
 		const existing = this._labelFormatters.get(address);
+		consoleObservableLogger.debug(`_clearHostLabelFormatter(address=${address}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _clearHostLabelFormatter(address=${address})`);
 			existing.dispose();
 			this._labelFormatters.delete(address);
+			consoleObservableLogger.debug(`<<< Exiting _clearHostLabelFormatter(address=${address})`);
 		}
 	}
 
 	override dispose(): void {
 		for (const timeout of this._reconnectTimeouts.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			clearTimeout(timeout);
 		}
 		this._reconnectTimeouts.clear();

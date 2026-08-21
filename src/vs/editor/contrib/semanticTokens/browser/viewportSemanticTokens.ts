@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export class ViewportSemanticTokensContribution extends Disposable implements IE
 	public static readonly ID = 'editor.contrib.viewportSemanticTokens';
 
 	public static get(editor: ICodeEditor): ViewportSemanticTokensContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<ViewportSemanticTokensContribution>(ViewportSemanticTokensContribution.ID);
 	}
 
@@ -53,21 +56,27 @@ export class ViewportSemanticTokensContribution extends Disposable implements IE
 		this._outstandingRequests = [];
 		this._rangeProvidersChangeListeners = [];
 		const scheduleTokenizeViewport = () => {
+			consoleObservableLogger.debug('>>> Entering scheduleTokenizeViewport()');
 			if (this._editor.hasModel()) {
 				this._tokenizeViewport.schedule(this._debounceInformation.get(this._editor.getModel()));
+				consoleObservableLogger.debug('<<< Exiting scheduleTokenizeViewport()');
 			}
 		};
 		const bindRangeProvidersChangeListeners = () => {
+			consoleObservableLogger.debug('>>> Entering bindRangeProvidersChangeListeners()');
 			this._cleanupProviderListeners();
 			if (this._editor.hasModel()) {
 				const model = this._editor.getModel();
+				consoleObservableLogger.debug(`bindRangeProvidersChangeListeners(): model → ${model}`);
 				for (const provider of this._provider.all(model)) {
 					const disposable = provider.onDidChange?.(() => {
 						this._cancelAll();
 						scheduleTokenizeViewport();
 					});
 					if (disposable) {
+						consoleObservableLogger.debug(`bindRangeProvidersChangeListeners(): disposable → ${disposable}`);
 						this._rangeProvidersChangeListeners.push(disposable);
+						consoleObservableLogger.debug('<<< Exiting bindRangeProvidersChangeListeners()');
 					}
 				}
 			}
@@ -112,26 +121,34 @@ export class ViewportSemanticTokensContribution extends Disposable implements IE
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._cleanupProviderListeners();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _cleanupProviderListeners(): void {
+		consoleObservableLogger.debug('>>> Entering _cleanupProviderListeners()');
 		dispose(this._rangeProvidersChangeListeners);
 		this._rangeProvidersChangeListeners = [];
+		consoleObservableLogger.debug(`_cleanupProviderListeners(): this._rangeProvidersChangeListeners → ${this._rangeProvidersChangeListeners}`);
 	}
 
 	private _cancelAll(): void {
 		for (const request of this._outstandingRequests) {
+			consoleObservableLogger.debug('>>> Entering _cancelAll()');
 			request.cancel();
 		}
 		this._outstandingRequests = [];
+		consoleObservableLogger.debug(`_cancelAll(): this._outstandingRequests → ${this._outstandingRequests}`);
 	}
 
 	private _removeOutstandingRequest(req: CancelablePromise<unknown>): void {
 		for (let i = 0, len = this._outstandingRequests.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _removeOutstandingRequest(req=${req})`);
 			if (this._outstandingRequests[i] === req) {
 				this._outstandingRequests.splice(i, 1);
+				consoleObservableLogger.debug(`<<< Exiting _removeOutstandingRequest(req=${req})`);
 				return;
 			}
 		}
@@ -139,9 +156,12 @@ export class ViewportSemanticTokensContribution extends Disposable implements IE
 
 	private _tokenizeViewportNow(): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _tokenizeViewportNow()');
+			consoleObservableLogger.debug('<<< Exiting _tokenizeViewportNow()');
 			return;
 		}
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_tokenizeViewportNow(): model → ${model}`);
 		if (model.tokenization.hasCompleteSemanticTokens()) {
 			return;
 		}
@@ -158,21 +178,26 @@ export class ViewportSemanticTokensContribution extends Disposable implements IE
 			return;
 		}
 		const visibleRanges = this._editor.getVisibleRangesPlusViewportAboveBelow();
+		consoleObservableLogger.debug(`_tokenizeViewportNow(): visibleRanges → ${visibleRanges}`);
 
 		this._outstandingRequests = this._outstandingRequests.concat(visibleRanges.map(range => this._requestRange(model, range)));
 	}
 
 	private _requestRange(model: ITextModel, range: Range): CancelablePromise<unknown> {
 		const requestVersionId = model.getVersionId();
+		consoleObservableLogger.debug(`_requestRange(model=${model},range=${range}): requestVersionId → ${requestVersionId}`);
 		const request = createCancelablePromise(token => Promise.resolve(getDocumentRangeSemanticTokens(this._provider, model, range, token)));
+		consoleObservableLogger.debug(`_requestRange(model=${model},range=${range}): request → ${request}`);
 		const sw = new StopWatch(false);
 		request.then((r) => {
+			consoleObservableLogger.debug(`>>> Entering _requestRange(model=${model},range=${range})`);
 			this._debounceInformation.update(model, sw.elapsed());
 			if (!r || !r.tokens || model.isDisposed() || model.getVersionId() !== requestVersionId) {
 				return;
 			}
 			const { provider, tokens: result } = r;
 			const styling = this._semanticTokensStylingService.getStyling(provider);
+			consoleObservableLogger.debug(`_requestRange(model=${model},range=${range}): styling → ${styling}`);
 			model.tokenization.setPartialSemanticTokens(range, toMultilineTokens2(result, styling, model.getLanguageId()));
 		}).then(() => this._removeOutstandingRequest(request), () => this._removeOutstandingRequest(request));
 		return request;

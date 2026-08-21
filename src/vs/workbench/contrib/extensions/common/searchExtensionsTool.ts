@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -86,8 +87,10 @@ export class SearchExtensionsTool implements IToolImpl {
 		const extensionsMap = new Map<string, ExtensionData>();
 
 		const addExtension = (extensions: IExtension[]) => {
+			consoleObservableLogger.debug(`>>> Entering addExtension(extensions=${extensions})`);
 			for (const extension of extensions) {
 				if (extension.deprecationInfo || extension.isMalicious) {
+					consoleObservableLogger.debug(`<<< Exiting addExtension(extensions=${extensions})`);
 					continue;
 				}
 				extensionsMap.set(extension.identifier.id.toLowerCase(), {
@@ -104,6 +107,7 @@ export class SearchExtensionsTool implements IToolImpl {
 		};
 
 		const queryAndAddExtensions = async (text: string) => {
+			consoleObservableLogger.debug(`>>> Entering queryAndAddExtensions(text=${text})`);
 			const extensions = await this.extensionWorkbenchService.queryGallery({
 				text,
 				pageSize: 10,
@@ -111,6 +115,7 @@ export class SearchExtensionsTool implements IToolImpl {
 			}, token);
 			if (extensions.firstPage.length) {
 				addExtension(extensions.firstPage);
+				consoleObservableLogger.debug(`<<< Exiting queryAndAddExtensions(text=${text})`);
 			}
 		};
 

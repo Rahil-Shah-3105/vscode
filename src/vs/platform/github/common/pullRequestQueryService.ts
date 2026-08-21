@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -629,6 +630,8 @@ export class PullRequestQueryService implements IPullRequestQuery {
 	}
 
 	private _restUrl(ref: PullRequestRef, route: string): string {
+		consoleObservableLogger.debug(`>>> Entering _restUrl(ref=${ref},route=${route})`);
+		consoleObservableLogger.debug(`<<< Exiting _restUrl(ref=${ref},route=${route})`);
 		return `${this._endpoint.getApiBaseUri()}/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}/${route}`;
 	}
 }

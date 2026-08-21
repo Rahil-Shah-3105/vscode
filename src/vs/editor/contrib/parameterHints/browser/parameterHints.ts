@@ -15,6 +15,7 @@ import { ILanguageFeaturesService } from '../../../common/services/languageFeatu
 import { ParameterHintsModel, TriggerContext } from './parameterHintsModel.js';
 import { Context } from './provideSignatureHelp.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
@@ -25,6 +26,8 @@ export class ParameterHintsController extends Disposable implements IEditorContr
 	public static readonly ID = 'editor.controller.parameterHints';
 
 	public static get(editor: ICodeEditor): ParameterHintsController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<ParameterHintsController>(ParameterHintsController.ID);
 	}
 
@@ -38,9 +41,11 @@ export class ParameterHintsController extends Disposable implements IEditorContr
 		@ILanguageFeaturesService languageFeaturesService: ILanguageFeaturesService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService})`);
 
 		this.editor = editor;
 
+		consoleObservableLogger.debug(`constructor(editor=${editor},instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService}): this.editor → ${this.editor}`);
 		this.model = this._register(new ParameterHintsModel(editor, languageFeaturesService.signatureHelpProvider));
 
 		this._register(this.model.onChangedHints(newParameterHints => {
@@ -53,22 +58,31 @@ export class ParameterHintsController extends Disposable implements IEditorContr
 		}));
 
 		this.widget = new Lazy(() => this._register(instantiationService.createInstance(ParameterHintsWidget, this.editor, this.model)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},instantiationService=${instantiationService},languageFeaturesService=${languageFeaturesService})`);
 	}
 
 	cancel(): void {
+		consoleObservableLogger.debug('>>> Entering cancel()');
 		this.model.cancel();
+		consoleObservableLogger.debug('<<< Exiting cancel()');
 	}
 
 	previous(): void {
+		consoleObservableLogger.debug('>>> Entering previous()');
 		this.widget.rawValue?.previous();
+		consoleObservableLogger.debug('<<< Exiting previous()');
 	}
 
 	next(): void {
+		consoleObservableLogger.debug('>>> Entering next()');
 		this.widget.rawValue?.next();
+		consoleObservableLogger.debug('<<< Exiting next()');
 	}
 
 	trigger(context: TriggerContext): void {
+		consoleObservableLogger.debug(`>>> Entering trigger(context=${context})`);
 		this.model.trigger(context, 0);
+		consoleObservableLogger.debug(`<<< Exiting trigger(context=${context})`);
 	}
 }
 
@@ -88,10 +102,12 @@ export class TriggerParameterHintsAction extends EditorAction {
 	}
 
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 		const controller = ParameterHintsController.get(editor);
 		controller?.trigger({
 			triggerKind: languages.SignatureHelpTriggerKind.Invoke
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 	}
 }
 

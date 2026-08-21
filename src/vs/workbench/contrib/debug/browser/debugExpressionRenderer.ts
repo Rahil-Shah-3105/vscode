@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHighlight } from '../../../../base/browser/ui/highlightedlabel/highlightedLabel.js';
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { DisposableStore, IDisposable } from '../../../../base/common/lifecycle.js';
@@ -87,13 +88,17 @@ export class DebugExpressionRenderer {
 	) {
 		this.linkDetector = instantiationService.createInstance(LinkDetector);
 		this.displayType = observableConfigValue('debug.showVariableTypes', false, configurationService);
+		consoleObservableLogger.debug(`constructor(commandService=${commandService},configurationService=${configurationService},instantiationService=${instantiationService},hoverService=${hoverService}): linkDetector → ${linkDetector}`);
 	}
 
 	renderVariable(data: IVariableTemplateData, variable: Variable, options: IRenderVariableOptions = {}): IDisposable {
 		const displayType = this.displayType.get();
+		consoleObservableLogger.debug(`renderVariable(data=${data},variable=${variable},options=${options}): displayType → ${displayType}`);
 		const highlights = splitExpressionOrScopeHighlights(variable, options.highlights || []);
+		consoleObservableLogger.debug(`renderVariable(data=${data},variable=${variable},options=${options}): highlights → ${highlights}`);
 
 		if (variable.available) {
+			consoleObservableLogger.debug(`>>> Entering renderVariable(data=${data},variable=${variable},options=${options})`);
 			data.type.textContent = '';
 			let text = variable.name;
 			if (variable.value && typeof variable.name === 'string') {
@@ -107,6 +112,7 @@ export class DebugExpressionRenderer {
 
 			data.label.set(text, highlights.name, variable.type && !displayType ? variable.type : variable.name);
 			data.name.classList.toggle('virtual', variable.presentationHint?.kind === 'virtual');
+			consoleObservableLogger.debug(`<<< Exiting renderVariable(data=${data},variable=${variable},options=${options})`);
 			data.name.classList.toggle('internal', variable.presentationHint?.visibility === 'internal');
 		} else if (variable.value && typeof variable.name === 'string' && variable.name) {
 			data.label.set(':');
@@ -132,13 +138,17 @@ export class DebugExpressionRenderer {
 
 	renderValue(container: HTMLElement, expressionOrValue: IExpressionValue | string, options: IRenderValueOptions = {}): IDisposable {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): store → ${store}`);
 		// Use remembered capabilities so REPL elements can render even once a session ends
 		const supportsANSI: boolean = options.session?.rememberedCapabilities?.supportsANSIStyling ?? options.wasANSI ?? false;
 
 		let value = typeof expressionOrValue === 'string' ? expressionOrValue : expressionOrValue.value;
+		consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): value → ${value}`);
 
 		// remove stale classes
 		for (const cls of allClasses) {
+			consoleObservableLogger.debug(`>>> Entering renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options})`);
 			container.classList.remove(cls);
 		}
 		container.classList.add(Cls.Value);
@@ -153,6 +163,7 @@ export class DebugExpressionRenderer {
 				// value changed color has priority over other colors.
 				container.classList.add(Cls.Changed);
 				expressionOrValue.valueChanged = false;
+				consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): expressionOrValue.valueChanged → ${expressionOrValue.valueChanged}`);
 			}
 
 			if (options.colorize && typeof expressionOrValue !== 'string') {
@@ -176,10 +187,12 @@ export class DebugExpressionRenderer {
 		}
 
 		const session = options.session ?? ((expressionOrValue instanceof ExpressionContainer) ? expressionOrValue.getSession() : undefined);
+		consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): session → ${session}`);
 		// Only use hovers for links if thre's not going to be a hover for the value.
 		const hoverBehavior: DebugLinkHoverBehaviorTypeData = options.hover === false ? { type: DebugLinkHoverBehavior.Rich, store } : { type: DebugLinkHoverBehavior.None, store };
 		dom.clearNode(container);
 		const locationReference = options.locationReference ?? (expressionOrValue instanceof ExpressionContainer && expressionOrValue.valueLocationReference);
+		consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): locationReference → ${locationReference}`);
 
 		let linkDetector: ILinkDetector = this.linkDetector;
 		if (locationReference && session) {
@@ -196,15 +209,20 @@ export class DebugExpressionRenderer {
 			const { commands = [] } = options.hover || {};
 			store.add(this.hoverService.setupManagedHover(getDefaultHoverDelegate('mouse'), container, () => {
 				const container = dom.$('div');
+				consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): container → ${container}`);
 				const markdownHoverElement = dom.$('div.hover-row');
+				consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): markdownHoverElement → ${markdownHoverElement}`);
 				const hoverContentsElement = dom.append(markdownHoverElement, dom.$('div.hover-contents'));
+				consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): hoverContentsElement → ${hoverContentsElement}`);
 				const hoverContentsPre = dom.append(hoverContentsElement, dom.$('pre.debug-var-hover-pre'));
+				consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): hoverContentsPre → ${hoverContentsPre}`);
 				if (supportsANSI) {
 					// note: intentionally using `this.linkDetector` so we don't blindly linkify the
 					// entire contents and instead only link file paths that it contains.
 					hoverContentsPre.appendChild(handleANSIOutput(value, this.linkDetector, session ? session.root : undefined, options.highlights, hoverBehavior));
 				} else {
 					hoverContentsPre.textContent = value;
+					consoleObservableLogger.debug(`renderValue(container=${container},expressionOrValue=${expressionOrValue},options=${options}): hoverContentsPre.textContent → ${hoverContentsPre.textContent}`);
 				}
 				container.appendChild(markdownHoverElement);
 				return container;

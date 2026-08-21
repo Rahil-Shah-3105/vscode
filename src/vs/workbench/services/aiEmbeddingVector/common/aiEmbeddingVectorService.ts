@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,8 @@ export class AiEmbeddingVectorService implements IAiEmbeddingVectorService {
 	constructor(@ILogService private readonly logService: ILogService) { }
 
 	isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return this._providers.length > 0;
 	}
 
@@ -43,9 +46,11 @@ export class AiEmbeddingVectorService implements IAiEmbeddingVectorService {
 		this._providers.push(provider);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering registerAiEmbeddingVectorProvider(model=${model},provider=${provider})`);
 				const index = this._providers.indexOf(provider);
 				if (index >= 0) {
 					this._providers.splice(index, 1);
+				consoleObservableLogger.debug(`<<< Exiting registerAiEmbeddingVectorProvider(model=${model},provider=${provider})`);
 				}
 			}
 		};

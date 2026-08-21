@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,22 +35,29 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 		@IStatusbarService private readonly statusbarService: IStatusbarService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorService=${editorService},statusbarService=${statusbarService})`);
 
 		this.registerActions();
 	}
 
 	private registerActiveListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerActiveListeners()');
 		this.syncScrollDispoasbles.add(this.editorService.onDidVisibleEditorsChange(() => this.trackVisiblePanes()));
+		consoleObservableLogger.debug('<<< Exiting registerActiveListeners()');
 	}
 
 	private activate(): void {
+		consoleObservableLogger.debug('>>> Entering activate()');
 		this.registerActiveListeners();
 
 		this.trackVisiblePanes();
+		consoleObservableLogger.debug('<<< Exiting activate()');
 	}
 
 	toggle(): void {
 		if (this.isActive) {
+			consoleObservableLogger.debug('>>> Entering toggle()');
+			consoleObservableLogger.debug('<<< Exiting toggle()');
 			this.deactivate();
 		} else {
 			this.activate();
@@ -57,6 +65,7 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 
 		this.isActive = !this.isActive;
 
+		consoleObservableLogger.debug(`toggle(): this.isActive → ${this.isActive}`);
 		this.toggleStatusbarItem(this.isActive);
 	}
 
@@ -68,6 +77,7 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 		this.paneInitialScrollTop.clear();
 
 		for (const pane of this.getAllVisiblePanes()) {
+		consoleObservableLogger.debug('>>> Entering trackVisiblePanes()');
 
 			if (!isEditorPaneWithScrolling(pane)) {
 				continue;
@@ -79,12 +89,15 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 					this.onDidEditorPaneScroll(pane);
 				})
 			));
+			consoleObservableLogger.debug('<<< Exiting trackVisiblePanes()');
 		}
 	}
 
 	private onDidEditorPaneScroll(scrolledPane: IEditorPane) {
+	consoleObservableLogger.debug(`>>> Entering onDidEditorPaneScroll(scrolledPane=${scrolledPane})`);
 
 		const scrolledPaneInitialOffset = this.paneInitialScrollTop.get(scrolledPane);
+		consoleObservableLogger.debug(`onDidEditorPaneScroll(scrolledPane=${scrolledPane}): scrolledPaneInitialOffset → ${scrolledPaneInitialOffset}`);
 		if (scrolledPaneInitialOffset === undefined) {
 			throw new Error('Scrolled pane not tracked');
 		}
@@ -94,6 +107,7 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 		}
 
 		const scrolledPaneCurrentPosition = scrolledPane.getScrollPosition();
+		consoleObservableLogger.debug(`onDidEditorPaneScroll(scrolledPane=${scrolledPane}): scrolledPaneCurrentPosition → ${scrolledPaneCurrentPosition}`);
 		const scrolledFromInitial = {
 			scrollTop: scrolledPaneCurrentPosition.scrollTop - scrolledPaneInitialOffset.scrollTop,
 			scrollLeft: scrolledPaneCurrentPosition.scrollLeft !== undefined && scrolledPaneInitialOffset.scrollLeft !== undefined ? scrolledPaneCurrentPosition.scrollLeft - scrolledPaneInitialOffset.scrollLeft : undefined,
@@ -109,11 +123,13 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 			}
 
 			const initialOffset = this.paneInitialScrollTop.get(pane);
+			consoleObservableLogger.debug(`onDidEditorPaneScroll(scrolledPane=${scrolledPane}): initialOffset → ${initialOffset}`);
 			if (initialOffset === undefined) {
 				throw new Error('Could not find initial offset for pane');
 			}
 
 			const currentPanePosition = pane.getScrollPosition();
+			consoleObservableLogger.debug(`onDidEditorPaneScroll(scrolledPane=${scrolledPane}): currentPanePosition → ${currentPanePosition}`);
 			const newPaneScrollPosition = {
 				scrollTop: initialOffset.scrollTop + scrolledFromInitial.scrollTop,
 				scrollLeft: initialOffset.scrollLeft !== undefined && scrolledFromInitial.scrollLeft !== undefined ? initialOffset.scrollLeft + scrolledFromInitial.scrollLeft : undefined,
@@ -124,6 +140,7 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 			}
 
 			pane.setScrollPosition(newPaneScrollPosition);
+			consoleObservableLogger.debug(`<<< Exiting onDidEditorPaneScroll(scrolledPane=${scrolledPane})`);
 		}
 	}
 
@@ -131,10 +148,13 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 		const panes: IEditorPane[] = [];
 
 		for (const pane of this.editorService.visibleEditorPanes) {
+		consoleObservableLogger.debug('>>> Entering getAllVisiblePanes()');
 
 			if (pane instanceof SideBySideEditor) {
 				const primaryPane = pane.getPrimaryEditorPane();
+				consoleObservableLogger.debug(`getAllVisiblePanes(): primaryPane → ${primaryPane}`);
 				const secondaryPane = pane.getSecondaryEditorPane();
+				consoleObservableLogger.debug(`getAllVisiblePanes(): secondaryPane → ${secondaryPane}`);
 				if (primaryPane) {
 					panes.push(primaryPane);
 				}
@@ -147,21 +167,26 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 			panes.push(pane);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getAllVisiblePanes()');
 		return panes;
 	}
 
 	private deactivate(): void {
+		consoleObservableLogger.debug('>>> Entering deactivate()');
 		this.paneDisposables.clear();
 		this.syncScrollDispoasbles.clear();
 		this.paneInitialScrollTop.clear();
+		consoleObservableLogger.debug('<<< Exiting deactivate()');
 	}
 
 	// Actions & Commands
 
 	private toggleStatusbarItem(active: boolean): void {
 		if (active) {
+			consoleObservableLogger.debug(`>>> Entering toggleStatusbarItem(active=${active})`);
 			if (!this.statusBarEntry.value) {
 				const text = localize('mouseScrolllingLocked', 'Scrolling Locked');
+				consoleObservableLogger.debug(`toggleStatusbarItem(active=${active}): text → ${text}`);
 				const tooltip = localize('mouseLockScrollingEnabled', 'Lock Scrolling Enabled');
 				this.statusBarEntry.value = this.statusbarService.addEntry({
 					name: text,
@@ -175,6 +200,7 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 					kind: 'prominent',
 					showInAllWindows: true
 				}, 'status.scrollLockingEnabled', StatusbarAlignment.RIGHT, 102);
+			consoleObservableLogger.debug(`<<< Exiting toggleStatusbarItem(active=${active})`);
 			}
 		} else {
 			this.statusBarEntry.clear();
@@ -182,6 +208,7 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 	}
 
 	private registerActions() {
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		const $this = this;
 		this._register(registerAction2(class extends Action2 {
 			constructor() {
@@ -197,10 +224,15 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 						description: localize('synchronizeScrolling', "Synchronize Scrolling Editors"),
 					}
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 
 			run(): void {
+				consoleObservableLogger.debug('>>> Entering run()');
 				$this.toggle();
+				consoleObservableLogger.debug('<<< Exiting run()');
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			}
 		}));
 		this._register(registerAction2(class extends Action2 {
@@ -217,11 +249,13 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 
 			run(accessor: ServicesAccessor): void {
 				const keybindingService = accessor.get(IKeybindingService);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 
 				// Enable Sync Scrolling while pressed
 				$this.toggle();
 
 				const holdMode = keybindingService.enableKeybindingHoldMode('workbench.action.holdLockedScrolling');
+				consoleObservableLogger.debug(`run(accessor=${accessor}): holdMode → ${holdMode}`);
 				if (!holdMode) {
 					return;
 				}
@@ -231,10 +265,13 @@ export class SyncScroll extends Disposable implements IWorkbenchContribution {
 				});
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerActions()');
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.deactivate();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

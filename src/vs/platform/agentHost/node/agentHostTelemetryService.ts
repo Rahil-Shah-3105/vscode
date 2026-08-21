@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,8 +66,10 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 		initialTelemetryLevel: TelemetryLevel = TelemetryLevel.USAGE,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_delegate=${_delegate},_restricted=${_restricted},copilotSdkVersion=${copilotSdkVersion},copilotRuntimeVersion=${copilotRuntimeVersion},initialTelemetryLevel=${initialTelemetryLevel})`);
 		this._telemetryLevel = initialTelemetryLevel;
 		if (isDisposable(_delegate)) {
+			consoleObservableLogger.debug(`constructor(_delegate=${_delegate},_restricted=${_restricted},copilotSdkVersion=${copilotSdkVersion},copilotRuntimeVersion=${copilotRuntimeVersion},initialTelemetryLevel=${initialTelemetryLevel}): this._telemetryLevel → ${this._telemetryLevel}`);
 			this._register(_delegate);
 		}
 		if (copilotSdkVersion) {
@@ -76,6 +79,7 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 		if (copilotRuntimeVersion) {
 			// __GDPR__COMMON__ "common.copilotRuntimeVersion" : { "classification": "SystemMetaData", "purpose": "PerformanceAndHealth", "comment": "The version of the Copilot runtime used by the Agent Host process." }
 			this._delegate.setCommonProperty('common.copilotRuntimeVersion', copilotRuntimeVersion);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_delegate=${_delegate},_restricted=${_restricted},copilotSdkVersion=${copilotSdkVersion},copilotRuntimeVersion=${copilotRuntimeVersion},initialTelemetryLevel=${initialTelemetryLevel})`);
 		}
 	}
 
@@ -113,6 +117,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	publicLog(eventName: string, data?: ITelemetryData): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE) {
+			consoleObservableLogger.debug(`>>> Entering publicLog(eventName=${eventName},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting publicLog(eventName=${eventName},data=${data})`);
 			return;
 		}
 		this._delegate.publicLog(eventName, data);
@@ -120,6 +126,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	publicLogError(eventName: string, data?: ITelemetryData): void {
 		if (this.telemetryLevel < TelemetryLevel.ERROR) {
+			consoleObservableLogger.debug(`>>> Entering publicLogError(eventName=${eventName},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting publicLogError(eventName=${eventName},data=${data})`);
 			return;
 		}
 		this._delegate.publicLogError(eventName, data);
@@ -127,6 +135,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	publicLog2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE) {
+			consoleObservableLogger.debug(`>>> Entering publicLog2(eventName=${eventName},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting publicLog2(eventName=${eventName},data=${data})`);
 			return;
 		}
 		this._delegate.publicLog2(eventName, data);
@@ -134,6 +144,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	publicLogError2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>): void {
 		if (this.telemetryLevel < TelemetryLevel.ERROR) {
+			consoleObservableLogger.debug(`>>> Entering publicLogError2(eventName=${eventName},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting publicLogError2(eventName=${eventName},data=${data})`);
 			return;
 		}
 		this._delegate.publicLogError2(eventName, data);
@@ -141,6 +153,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	sendGHTelemetryEvent(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE) {
+			consoleObservableLogger.debug(`>>> Entering sendGHTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting sendGHTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		this._restricted?.sendGHTelemetryEvent(eventName, properties, measurements);
@@ -148,6 +162,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	sendEnhancedGHTelemetryEvent(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE || !this._restrictedTelemetryEnabled) {
+			consoleObservableLogger.debug(`>>> Entering sendEnhancedGHTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting sendEnhancedGHTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		this._restricted?.sendEnhancedGHTelemetryEvent(eventName, properties, measurements);
@@ -155,6 +171,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	sendEnhancedGHTelemetryEventForContext(context: IAgentHostRestrictedTelemetryContext, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE || !context.restrictedTelemetryEnabled) {
+			consoleObservableLogger.debug(`>>> Entering sendEnhancedGHTelemetryEventForContext(context=${context},eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting sendEnhancedGHTelemetryEventForContext(context=${context},eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		this._restricted?.sendEnhancedGHTelemetryEventForContext(context, eventName, properties, measurements);
@@ -162,6 +180,8 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	sendInternalMSFTTelemetryEvent(eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE || !this._internalTelemetryEnabled) {
+			consoleObservableLogger.debug(`>>> Entering sendInternalMSFTTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting sendInternalMSFTTelemetryEvent(eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		this._restricted?.sendInternalMSFTTelemetryEvent(eventName, properties, measurements);
@@ -169,42 +189,58 @@ export class AgentHostTelemetryService extends Disposable implements IAgentHostT
 
 	sendInternalMSFTTelemetryEventForContext(context: IAgentHostInternalTelemetryContext, eventName: string, properties?: TelemetryProps, measurements?: TelemetryMeasurements): void {
 		if (this.telemetryLevel < TelemetryLevel.USAGE || !context.isInternal) {
+			consoleObservableLogger.debug(`>>> Entering sendInternalMSFTTelemetryEventForContext(context=${context},eventName=${eventName},properties=${properties},measurements=${measurements})`);
+			consoleObservableLogger.debug(`<<< Exiting sendInternalMSFTTelemetryEventForContext(context=${context},eventName=${eventName},properties=${properties},measurements=${measurements})`);
 			return;
 		}
 		this._restricted?.sendInternalMSFTTelemetryEventForContext(context, eventName, properties, measurements);
 	}
 
 	setCopilotTrackingId(trackingId: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setCopilotTrackingId(trackingId=${trackingId})`);
 		this._restricted?.setCopilotTrackingId(trackingId);
+		consoleObservableLogger.debug(`<<< Exiting setCopilotTrackingId(trackingId=${trackingId})`);
 	}
 
 	setRestrictedTelemetryEndpoint(endpointUrl: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setRestrictedTelemetryEndpoint(endpointUrl=${endpointUrl})`);
 		this._restricted?.setRestrictedTelemetryEndpoint(endpointUrl);
+		consoleObservableLogger.debug(`<<< Exiting setRestrictedTelemetryEndpoint(endpointUrl=${endpointUrl})`);
 	}
 
 	setRestrictedTelemetryEnabled(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setRestrictedTelemetryEnabled(enabled=${enabled})`);
 		this._restrictedTelemetryEnabled = enabled;
 		// Mirror onto the sender so the restricted-table writer enforces the same `rt` gate
 		// independently (defense in depth), matching the extension's opted-in-only reporter.
 		this._restricted?.setRestrictedTelemetryEnabled(enabled);
+		consoleObservableLogger.debug(`setRestrictedTelemetryEnabled(enabled=${enabled}): this._restrictedTelemetryEnabled → ${this._restrictedTelemetryEnabled}`);
 	}
 
 	setInternalTelemetryContext(context: IAgentHostInternalTelemetryContext | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setInternalTelemetryContext(context=${context})`);
 		this._internalTelemetryEnabled = context?.isInternal === true;
 		this._restricted?.setInternalTelemetryContext(context);
+		consoleObservableLogger.debug(`<<< Exiting setInternalTelemetryContext(context=${context})`);
 	}
 
 	setExperimentProperty(name: string, value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setExperimentProperty(name=${name},value=${value})`);
 		this._delegate.setExperimentProperty(name, value);
+		consoleObservableLogger.debug(`<<< Exiting setExperimentProperty(name=${name},value=${value})`);
 	}
 
 	setCommonProperty(name: string, value: string | boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setCommonProperty(name=${name},value=${value})`);
 		this._delegate.setCommonProperty(name, value);
 		this._restricted?.setCommonProperty(name, value);
+		consoleObservableLogger.debug(`<<< Exiting setCommonProperty(name=${name},value=${value})`);
 	}
 
 	updateTelemetryLevel(telemetryLevel: TelemetryLevel): void {
+		consoleObservableLogger.debug(`>>> Entering updateTelemetryLevel(telemetryLevel=${telemetryLevel})`);
 		this._telemetryLevel = Math.min(this._telemetryLevel, telemetryLevel);
+		consoleObservableLogger.debug(`<<< Exiting updateTelemetryLevel(telemetryLevel=${telemetryLevel})`);
 	}
 }
 
@@ -212,21 +248,28 @@ export function updateAgentHostTelemetryLevelFromConfig(telemetryService: ITelem
 	const telemetryLevel = config?.[AgentHostTelemetryLevelConfigKey];
 	const telemetryLevelValue = agentHostConfigValueToTelemetryLevel(telemetryLevel);
 	if (!isAgentHostTelemetryService(telemetryService) || telemetryLevelValue === undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateAgentHostTelemetryLevelFromConfig(telemetryService=${telemetryService},config=${config})`);
 		return;
 	}
 	telemetryService.updateTelemetryLevel(telemetryLevelValue);
 }
 
 export function isAgentHostTelemetryService(telemetryService: ITelemetryService): telemetryService is IAgentHostTelemetryService {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostTelemetryService(telemetryService=${telemetryService})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostTelemetryService(telemetryService=${telemetryService})`);
 	return typeof (telemetryService as IAgentHostTelemetryService).updateTelemetryLevel === 'function';
 }
 
 async function resolveCopilotExtensionVersion(environmentService: INativeEnvironmentService, fileService: IFileService, logService: ILogService): Promise<string | undefined> {
 	if (!environmentService.builtinExtensionsPath) {
+		consoleObservableLogger.debug(`>>> Entering resolveCopilotExtensionVersion(environmentService=${environmentService},fileService=${fileService},logService=${logService})`);
+		consoleObservableLogger.error(`Exception in resolveCopilotExtensionVersion(environmentService=${environmentService},fileService=${fileService},logService=${logService}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting resolveCopilotExtensionVersion(environmentService=${environmentService},fileService=${fileService},logService=${logService})`);
 		return undefined;
 	}
 	try {
 		const manifest = JSON.parse((await fileService.readFile(joinPath(URI.file(environmentService.builtinExtensionsPath), 'copilot', 'package.json'))).value.toString()) as { version?: unknown };
+		consoleObservableLogger.debug(`resolveCopilotExtensionVersion(environmentService=${environmentService},fileService=${fileService},logService=${logService}): manifest → ${manifest}`);
 		return typeof manifest.version === 'string' ? manifest.version : undefined;
 	} catch (error) {
 		logService.debug(`[agentHostTelemetry] Failed to resolve Copilot extension version: ${error instanceof Error ? error.message : String(error)}`);
@@ -237,20 +280,26 @@ async function resolveCopilotExtensionVersion(environmentService: INativeEnviron
 export async function createAgentHostTelemetryService(options: IAgentHostTelemetryServiceOptions): Promise<IAgentHostTelemetryService> {
 	const { environmentService, productService, fileService, loggerService, logService, disposables } = options;
 	if (options.disableTelemetry || !loggerService || !supportsTelemetry(productService, environmentService)) {
+		consoleObservableLogger.debug(`>>> Entering createAgentHostTelemetryService(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createAgentHostTelemetryService(options=${options})`);
 		return disposables.add(new AgentHostTelemetryService(NullTelemetryService));
 	}
 
 	const configurationService = disposables.add(new ConfigurationService(joinPath(environmentService.appSettingsHome, 'settings.json'), fileService, new NullPolicyService(), logService));
+	consoleObservableLogger.debug(`createAgentHostTelemetryService(options=${options}): configurationService → ${configurationService}`);
 	await configurationService.initialize();
 
 	const appenders: ITelemetryAppender[] = [
 		disposables.add(new TelemetryLogAppender('', false, loggerService, environmentService, productService)),
 	];
 	const internalTelemetry = isInternalTelemetry(productService, configurationService);
+	consoleObservableLogger.debug(`createAgentHostTelemetryService(options=${options}): internalTelemetry → ${internalTelemetry}`);
 	const loggingOnly = isLoggingOnly(productService, environmentService);
+	consoleObservableLogger.debug(`createAgentHostTelemetryService(options=${options}): loggingOnly → ${loggingOnly}`);
 	if (!loggingOnly && productService.aiConfig?.ariaKey) {
 		const collectorAppender = new OneDataSystemAppender(options.requestService, internalTelemetry, 'monacoworkbench', null, productService.aiConfig.ariaKey);
 		disposables.add(toDisposable(() => { void collectorAppender.flush(); }));
+		consoleObservableLogger.debug(`createAgentHostTelemetryService(options=${options}): collectorAppender → ${collectorAppender}`);
 		appenders.push(collectorAppender);
 	}
 
@@ -285,6 +334,8 @@ export async function createAgentHostTelemetryService(options: IAgentHostTelemet
 }
 
 function parseLaunchTelemetryLevel(value: string | undefined): TelemetryLevel {
+	consoleObservableLogger.debug(`>>> Entering parseLaunchTelemetryLevel(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting parseLaunchTelemetryLevel(value=${value})`);
 	return value === undefined
 		? TelemetryLevel.USAGE
 		: agentHostConfigValueToTelemetryLevel(value) ?? TelemetryLevel.NONE;

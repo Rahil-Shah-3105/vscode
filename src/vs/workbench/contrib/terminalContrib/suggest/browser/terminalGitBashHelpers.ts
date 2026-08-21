@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,8 +15,11 @@
 export function gitBashToWindowsPath(path: string, driveLetter?: string): string {
 	// Dynamically determine the system drive (default to 'C:' if not set)
 	const systemDrive = (driveLetter || 'C:').toUpperCase();
+	consoleObservableLogger.debug(`gitBashToWindowsPath(path=${path},driveLetter=${driveLetter}): systemDrive → ${systemDrive}`);
 	// Handle root "/"
 	if (path === '/') {
+		consoleObservableLogger.debug(`>>> Entering gitBashToWindowsPath(path=${path},driveLetter=${driveLetter})`);
+		consoleObservableLogger.debug(`<<< Exiting gitBashToWindowsPath(path=${path},driveLetter=${driveLetter})`);
 		return `${systemDrive}\\`;
 	}
 	const match = path.match(/^\/([a-zA-Z])(\/.*)?$/);
@@ -35,7 +39,9 @@ export function gitBashToWindowsPath(path: string, driveLetter?: string): string
  * @returns The Git Bash-style absolute path.
  */
 export function windowsToGitBashPath(path: string): string {
+	consoleObservableLogger.debug(`>>> Entering windowsToGitBashPath(path=${path})`);
 	// Convert Windows path (e.g. C:\Users\foo) to Git Bash path (e.g. /c/Users/foo)
+	consoleObservableLogger.debug(`<<< Exiting windowsToGitBashPath(path=${path})`);
 	return path
 		.replace(/^[a-zA-Z]:\\/, match => `/${match[0].toLowerCase()}/`)
 		.replace(/\\/g, '/');

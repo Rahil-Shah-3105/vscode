@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ export class LocalizationsUpdater extends Disposable {
 	}
 
 	private updateLocalizations(): void {
+		consoleObservableLogger.debug('>>> Entering updateLocalizations()');
 		this.localizationsService.update();
+		consoleObservableLogger.debug('<<< Exiting updateLocalizations()');
 	}
 }

@@ -5,6 +5,7 @@
 
 import './media/filesView.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { IViewPaneLocationColors, IViewPaneOptions, ViewPane } from '../../../../workbench/browser/parts/views/viewPane.js';
@@ -34,7 +35,9 @@ export class SessionsExplorerView extends ExplorerView {
 	}
 
 	protected override getLocationBasedColors(): IViewPaneLocationColors {
+		consoleObservableLogger.debug('>>> Entering getLocationBasedColors()');
 		const colors = super.getLocationBasedColors();
+		consoleObservableLogger.debug('<<< Exiting getLocationBasedColors()');
 		return {
 			...colors,
 			background: agentsPanelBackground,
@@ -47,6 +50,8 @@ export class SessionsExplorerView extends ExplorerView {
 
 	override createActionViewItem(action: IAction, options?: IDropdownMenuActionViewItemOptions): IActionViewItem | undefined {
 		if (action.id === 'sessions.files.action.syncChanges') {
+			consoleObservableLogger.debug(`>>> Entering createActionViewItem(action=${action},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting createActionViewItem(action=${action},options=${options})`);
 			return this.instantiationService.createInstance(SyncChangesActionViewItem, action, options);
 		}
 		return super.createActionViewItem(action, options);
@@ -70,12 +75,17 @@ export class SessionsExplorerEmptyView extends ViewPane {
 	}
 
 	protected override renderBody(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 		super.renderBody(container);
 
 		const bodyContainer = dom.append(container, $('.files-empty-view-body'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): bodyContainer → ${bodyContainer}`);
 		const welcomeContainer = dom.append(bodyContainer, $('.files-empty-welcome'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): welcomeContainer → ${welcomeContainer}`);
 
 		const welcomeMessage = dom.append(welcomeContainer, $('.files-empty-welcome-message'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): welcomeMessage → ${welcomeMessage}`);
 		welcomeMessage.textContent = localize('filesView.noFiles', "Folders and files will appear here.");
+		consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 	}
 }

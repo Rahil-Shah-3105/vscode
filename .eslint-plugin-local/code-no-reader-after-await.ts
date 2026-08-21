@@ -6,11 +6,13 @@
 import { TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class NoReaderAfterAwait implements eslint.Rule.RuleModule {
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		return {
 			'CallExpression': (node: ESTree.CallExpression) => {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 				const callExpression = node as TSESTree.CallExpression;
 
 				if (!isFunctionWithReader(callExpression.callee)) {
@@ -26,10 +28,12 @@ export default new class NoReaderAfterAwait implements eslint.Rule.RuleModule {
 				}
 
 				const readerName = getReaderParameterName(functionArg);
+				consoleObservableLogger.debug(`create(context=${context}): readerName → ${readerName}`);
 				if (!readerName) {
 					return;
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 				checkFunctionForAwaitBeforeReader(functionArg, readerName, context);
 			}
 		};
@@ -45,6 +49,7 @@ function checkFunctionForAwaitBeforeReader(
 	const visited = new Set<TSESTree.Node>();
 
 	function collectPositions(node: TSESTree.Node) {
+		consoleObservableLogger.debug(`>>> Entering collectPositions(node=${node})`);
 		if (visited.has(node)) {
 			return;
 		}
@@ -62,6 +67,8 @@ function checkFunctionForAwaitBeforeReader(
 					node: node,
 					message: `Reader method '${methodName}' should not be called after 'await'. The reader becomes invalid after async operations.`
 				});
+				consoleObservableLogger.debug(`>>> Entering isReaderMethodCall(node=${node},readerName=${readerName})`);
+				consoleObservableLogger.debug(`<<< Exiting isReaderMethodCall(node=${node},readerName=${readerName})`);
 			}
 		}
 
@@ -109,6 +116,7 @@ function checkFunctionForAwaitBeforeReader(
 			case 'AssignmentExpression':
 				collectPositions(node.left);
 				collectPositions(node.right);
+				consoleObservableLogger.debug(`<<< Exiting collectPositions(node=${node})`);
 				break;
 		}
 	}
@@ -121,6 +129,8 @@ function checkFunctionForAwaitBeforeReader(
 function getMethodName(callExpression: TSESTree.CallExpression): string {
 	if (callExpression.callee.type === 'MemberExpression' &&
 		callExpression.callee.property.type === 'Identifier') {
+		consoleObservableLogger.debug(`>>> Entering getMethodName(callExpression=${callExpression})`);
+	consoleObservableLogger.debug(`<<< Exiting getMethodName(callExpression=${callExpression})`);
 		return callExpression.callee.property.name;
 	}
 	return 'read';
@@ -128,6 +138,7 @@ function getMethodName(callExpression: TSESTree.CallExpression): string {
 
 function isReaderMethodCall(node: TSESTree.CallExpression, readerName: string): boolean {
 	if (node.callee.type === 'MemberExpression') {
+		consoleObservableLogger.debug(`>>> Entering isReaderMethodCall(node=${node},readerName=${readerName})`);
 		// Pattern 1: reader.read() or reader.readObservable()
 		if (node.callee.object.type === 'Identifier' &&
 			node.callee.object.name === readerName &&
@@ -151,6 +162,8 @@ const readerFunctions = new Set(['derived', 'autorun', 'autorunOpts', 'autorunHa
 
 function getReaderParameterName(fn: TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression): string | null {
 	if (fn.params.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getReaderParameterName(fn=${fn})`);
+		consoleObservableLogger.debug(`<<< Exiting getReaderParameterName(fn=${fn})`);
 		return null;
 	}
 	const firstParam = fn.params[0];
@@ -162,6 +175,8 @@ function getReaderParameterName(fn: TSESTree.ArrowFunctionExpression | TSESTree.
 
 function isFunctionWithReader(callee: TSESTree.Node): boolean {
 	if (callee.type === 'Identifier') {
+		consoleObservableLogger.debug(`>>> Entering isFunctionWithReader(callee=${callee})`);
+	consoleObservableLogger.debug(`<<< Exiting isFunctionWithReader(callee=${callee})`);
 		return readerFunctions.has(callee.name);
 	}
 	return false;

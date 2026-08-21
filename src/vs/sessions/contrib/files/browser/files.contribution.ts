@@ -20,6 +20,7 @@ import { IViewsService } from '../../../../workbench/services/views/common/views
 import { IsSessionsWindowContext, WorkspaceFolderCountContext } from '../../../../workbench/common/contextkeys.js';
 import { SESSIONS_FILES_EMPTY_VIEW_ID, SESSIONS_FILES_VIEW_ID, SessionsExplorerEmptyView, SessionsExplorerView } from './filesView.js';
 import './workspaceFolderActions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { SessionHasGitRepositoryContext, SessionHasGitSyncActionRunningContext, IsNewChatSessionContext, IsPhoneLayoutContext, SessionHasWorkspaceContext } from '../../../common/contextkeys.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
@@ -54,8 +55,10 @@ class RegisterFilesViewContribution implements IWorkbenchContribution {
 	static readonly ID = 'sessions.registerFilesView';
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		const viewsRegistry = Registry.as<IViewsRegistry>(ViewContainerExtensions.ViewsRegistry);
 
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 		// Re-register the explorer view inside the new Files container
 		viewsRegistry.registerViews([{
 			id: SESSIONS_FILES_VIEW_ID,
@@ -106,16 +109,22 @@ registerAction2(class extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const commandService = accessor.get(ICommandService);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
 		const contextService = accessor.get(IWorkspaceContextService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextService → ${contextService}`);
 		const workspaceFolder = contextService.getWorkspace().folders[0];
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspaceFolder → ${workspaceFolder}`);
 		if (!workspaceFolder) {
 			return;
 		}
 
 		const isSyncActionRunning = SessionHasGitSyncActionRunningContext.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isSyncActionRunning → ${isSyncActionRunning}`);
 		isSyncActionRunning.set(true);
 
 		try {
@@ -123,6 +132,7 @@ registerAction2(class extends Action2 {
 		} finally {
 			isSyncActionRunning.set(false);
 		}
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -144,6 +154,8 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const viewsService = accessor.get(IViewsService);
 		const view = viewsService.getViewWithId(SESSIONS_FILES_VIEW_ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): view → ${view}`);
 		if (view !== null) {
 			(view as ExplorerView).collapseAll();
 		}

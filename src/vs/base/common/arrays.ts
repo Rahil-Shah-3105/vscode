@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,10 +93,13 @@ export function binarySearch<T>(array: ReadonlyArray<T>, key: T, comparator: (op
 export function binarySearch2(length: number, compareToKey: (index: number) => number): number {
 	let low = 0,
 		high = length - 1;
+		consoleObservableLogger.debug(`binarySearch2(length=${length},compareToKey=${compareToKey}): low → ${low}`);
 
 	while (low <= high) {
 		const mid = ((low + high) / 2) | 0;
+		consoleObservableLogger.debug(`binarySearch2(length=${length},compareToKey=${compareToKey}): mid → ${mid}`);
 		const comp = compareToKey(mid);
+		consoleObservableLogger.debug(`binarySearch2(length=${length},compareToKey=${compareToKey}): comp → ${comp}`);
 		if (comp < 0) {
 			low = mid + 1;
 		} else if (comp > 0) {
@@ -219,6 +223,8 @@ export function sortedDiff<T>(before: ReadonlyArray<T>, after: ReadonlyArray<T>,
 
 	function pushSplice(start: number, deleteCount: number, toInsert: T[]): void {
 		if (deleteCount === 0 && toInsert.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering pushSplice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
+			consoleObservableLogger.debug(`<<< Exiting pushSplice(start=${start},deleteCount=${deleteCount},toInsert=${toInsert})`);
 			return;
 		}
 
@@ -375,13 +381,17 @@ export function coalesceInPlace<T>(array: Array<T | undefined | null>): asserts 
  * @deprecated Use `Array.copyWithin` instead
  */
 export function move(array: unknown[], from: number, to: number): void {
+	consoleObservableLogger.debug(`>>> Entering move(array=${array},from=${from},to=${to})`);
 	array.splice(to, 0, array.splice(from, 1)[0]);
+	consoleObservableLogger.debug(`<<< Exiting move(array=${array},from=${from},to=${to})`);
 }
 
 /**
  * @returns false if the provided object is an array and not empty.
  */
 export function isFalsyOrEmpty(obj: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFalsyOrEmpty(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isFalsyOrEmpty(obj=${obj})`);
 	return !Array.isArray(obj) || obj.length === 0;
 }
 
@@ -440,8 +450,11 @@ export function range(to: number): number[];
 export function range(from: number, to: number): number[];
 export function range(arg: number, to?: number): number[] {
 	let from = typeof to === 'number' ? arg : 0;
+	consoleObservableLogger.debug(`range(arg=${arg},to=${to}): from → ${from}`);
 
 	if (typeof to === 'number') {
+		consoleObservableLogger.debug(`>>> Entering range(arg=${arg},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting range(arg=${arg},to=${to})`);
 		from = arg;
 	} else {
 		from = 0;
@@ -661,18 +674,26 @@ export type CompareResult = number;
 
 export namespace CompareResult {
 	export function isLessThan(result: CompareResult): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLessThan(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting isLessThan(result=${result})`);
 		return result < 0;
 	}
 
 	export function isLessThanOrEqual(result: CompareResult): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLessThanOrEqual(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting isLessThanOrEqual(result=${result})`);
 		return result <= 0;
 	}
 
 	export function isGreaterThan(result: CompareResult): boolean {
+		consoleObservableLogger.debug(`>>> Entering isGreaterThan(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting isGreaterThan(result=${result})`);
 		return result > 0;
 	}
 
 	export function isNeitherLessOrGreaterThan(result: CompareResult): boolean {
+		consoleObservableLogger.debug(`>>> Entering isNeitherLessOrGreaterThan(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting isNeitherLessOrGreaterThan(result=${result})`);
 		return result === 0;
 	}
 
@@ -740,7 +761,10 @@ export class ArrayQueue<T> {
 	 * Constructs a queue that is backed by the given array. Runtime is O(1).
 	*/
 	constructor(items: readonly T[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(items=${items})`);
+		consoleObservableLogger.debug(`constructor(items=${items}): this.items → ${this.items}`);
 		this.items = items;
+		consoleObservableLogger.debug(`<<< Exiting constructor(_indexMap=${_indexMap})`);
 		this.lastIdx = this.items.length - 1;
 	}
 
@@ -761,7 +785,9 @@ export class ArrayQueue<T> {
 			startIdx++;
 		}
 		const result = startIdx === this.firstIdx ? null : this.items.slice(this.firstIdx, startIdx);
+		consoleObservableLogger.debug(`takeWhile(predicate=${predicate}): result → ${result}`);
 		this.firstIdx = startIdx;
+		consoleObservableLogger.debug(`takeWhile(predicate=${predicate}): this.firstIdx → ${this.firstIdx}`);
 		return result;
 	}
 
@@ -779,12 +805,16 @@ export class ArrayQueue<T> {
 			endIdx--;
 		}
 		const result = endIdx === this.lastIdx ? null : this.items.slice(endIdx + 1, this.lastIdx + 1);
+		consoleObservableLogger.debug(`takeFromEndWhile(predicate=${predicate}): result → ${result}`);
 		this.lastIdx = endIdx;
+		consoleObservableLogger.debug(`takeFromEndWhile(predicate=${predicate}): this.lastIdx → ${this.lastIdx}`);
 		return result;
 	}
 
 	peek(): T | undefined {
 		if (this.length === 0) {
+			consoleObservableLogger.debug('>>> Entering peek()');
+		consoleObservableLogger.debug('<<< Exiting peek()');
 			return undefined;
 		}
 		return this.items[this.firstIdx];
@@ -792,26 +822,37 @@ export class ArrayQueue<T> {
 
 	peekLast(): T | undefined {
 		if (this.length === 0) {
+			consoleObservableLogger.debug('>>> Entering peekLast()');
+		consoleObservableLogger.debug('<<< Exiting peekLast()');
 			return undefined;
 		}
 		return this.items[this.lastIdx];
 	}
 
 	dequeue(): T | undefined {
+		consoleObservableLogger.debug('>>> Entering dequeue()');
 		const result = this.items[this.firstIdx];
+		consoleObservableLogger.debug(`dequeue(): result → ${result}`);
 		this.firstIdx++;
+		consoleObservableLogger.debug('<<< Exiting dequeue()');
 		return result;
 	}
 
 	removeLast(): T | undefined {
+		consoleObservableLogger.debug('>>> Entering removeLast()');
 		const result = this.items[this.lastIdx];
+		consoleObservableLogger.debug(`removeLast(): result → ${result}`);
 		this.lastIdx--;
+		consoleObservableLogger.debug('<<< Exiting removeLast()');
 		return result;
 	}
 
 	takeCount(count: number): T[] {
+		consoleObservableLogger.debug(`>>> Entering takeCount(count=${count})`);
 		const result = this.items.slice(this.firstIdx, this.firstIdx + count);
+		consoleObservableLogger.debug(`takeCount(count=${count}): result → ${result}`);
 		this.firstIdx += count;
+		consoleObservableLogger.debug(`<<< Exiting takeCount(count=${count})`);
 		return result;
 	}
 }
@@ -829,6 +870,7 @@ export class CallbackIterable<T> {
 		*/
 		public readonly iterate: (callback: (item: T) => boolean) => void
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(iterate=${iterate})`);
 	}
 
 	forEach(handler: (item: T) => void) {
@@ -836,8 +878,10 @@ export class CallbackIterable<T> {
 	}
 
 	toArray(): T[] {
+		consoleObservableLogger.debug('>>> Entering toArray()');
 		const result: T[] = [];
 		this.iterate(item => { result.push(item); return true; });
+		consoleObservableLogger.debug('<<< Exiting toArray()');
 		return result;
 	}
 
@@ -851,6 +895,7 @@ export class CallbackIterable<T> {
 
 	some(predicate: (item: T) => boolean): boolean {
 		let result = false;
+		consoleObservableLogger.debug(`some(predicate=${predicate}): result → ${result}`);
 		this.iterate(item => { result = predicate(item); return !result; });
 		return result;
 	}
@@ -881,10 +926,13 @@ export class CallbackIterable<T> {
 	findLastMaxBy(comparator: Comparator<T>): T | undefined {
 		let result: T | undefined;
 		let first = true;
+		consoleObservableLogger.debug(`findLastMaxBy(comparator=${comparator}): first → ${first}`);
 		this.iterate(item => {
+			consoleObservableLogger.debug(`>>> Entering findLastMaxBy(comparator=${comparator})`);
 			if (first || CompareResult.isGreaterThan(comparator(item, result!))) {
 				first = false;
 				result = item;
+			consoleObservableLogger.debug(`<<< Exiting findLastMaxBy(comparator=${comparator})`);
 			}
 			return true;
 		});
@@ -903,6 +951,7 @@ export class Permutation {
 	 */
 	public static createSortPermutation<T>(arr: readonly T[], compareFn: (a: T, b: T) => number): Permutation {
 		const sortIndices = Array.from(arr.keys()).sort((index1, index2) => compareFn(arr[index1], arr[index2]));
+		consoleObservableLogger.debug(`createSortPermutation(arr=${arr},compareFn=${compareFn}): sortIndices → ${sortIndices}`);
 		return new Permutation(sortIndices);
 	}
 
@@ -910,6 +959,8 @@ export class Permutation {
 	 * Returns a new array with the elements of the given array re-arranged according to this permutation.
 	 */
 	apply<T>(arr: readonly T[]): T[] {
+		consoleObservableLogger.debug(`>>> Entering apply(arr=${arr})`);
+		consoleObservableLogger.debug(`<<< Exiting apply(arr=${arr})`);
 		return arr.map((_, index) => arr[this._indexMap[index]]);
 	}
 
@@ -918,9 +969,12 @@ export class Permutation {
 	*/
 	inverse(): Permutation {
 		const inverseIndexMap = this._indexMap.slice();
+		consoleObservableLogger.debug(`inverse(): inverseIndexMap → ${inverseIndexMap}`);
+		consoleObservableLogger.debug('>>> Entering inverse()');
 		for (let i = 0; i < this._indexMap.length; i++) {
 			inverseIndexMap[this._indexMap[i]] = i;
 		}
+		consoleObservableLogger.debug('<<< Exiting inverse()');
 		return new Permutation(inverseIndexMap);
 	}
 }
@@ -941,6 +995,8 @@ export async function findAsync<T>(array: readonly T[], predicate: (element: T, 
 }
 
 export function sum(array: readonly number[]): number {
+	consoleObservableLogger.debug(`>>> Entering sum(array=${array})`);
+	consoleObservableLogger.debug(`<<< Exiting sum(array=${array})`);
 	return array.reduce((acc, value) => acc + value, 0);
 }
 

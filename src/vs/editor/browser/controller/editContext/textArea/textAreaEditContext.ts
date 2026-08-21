@@ -26,6 +26,7 @@ import { EndOfLinePreference } from '../../../../common/model.js';
 import { RenderingContext, RestrictedRenderingContext, HorizontalPosition, LineVisibleRanges } from '../../../view/renderingContext.js';
 import { ViewContext } from '../../../../common/viewModel/viewContext.js';
 import * as viewEvents from '../../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibilitySupport } from '../../../../../platform/accessibility/common/accessibility.js';
 import { IEditorAriaOptions } from '../../../editorBrowser.js';
 import { MOUSE_CURSOR_TEXT_CSS_CLASS_NAME } from '../../../../../base/browser/ui/mouseCursor/mouseCursor.js';
@@ -75,18 +76,23 @@ class VisibleTextAreaData {
 
 	prepareRender(visibleRangeProvider: IVisibleRangeProvider): void {
 		const startModelPosition = new Position(this.modelLineNumber, this.distanceToModelLineStart + 1);
+		consoleObservableLogger.debug(`prepareRender(visibleRangeProvider=${visibleRangeProvider}): startModelPosition → ${startModelPosition}`);
 		const endModelPosition = new Position(this.modelLineNumber, this._context.viewModel.model.getLineMaxColumn(this.modelLineNumber) - this.distanceToModelLineEnd);
+		consoleObservableLogger.debug(`prepareRender(visibleRangeProvider=${visibleRangeProvider}): endModelPosition → ${endModelPosition}`);
 
 		this.startPosition = this._context.viewModel.coordinatesConverter.convertModelPositionToViewPosition(startModelPosition);
 		this.endPosition = this._context.viewModel.coordinatesConverter.convertModelPositionToViewPosition(endModelPosition);
 
 		if (this.startPosition.lineNumber === this.endPosition.lineNumber) {
+			consoleObservableLogger.debug(`>>> Entering prepareRender(visibleRangeProvider=${visibleRangeProvider})`);
 			this.visibleTextareaStart = visibleRangeProvider.visibleRangeForPosition(this.startPosition);
 			this.visibleTextareaEnd = visibleRangeProvider.visibleRangeForPosition(this.endPosition);
 		} else {
 			// TODO: what if the view positions are not on the same line?
 			this.visibleTextareaStart = null;
 			this.visibleTextareaEnd = null;
+			consoleObservableLogger.debug(`prepareRender(visibleRangeProvider=${visibleRangeProvider}): this.visibleTextareaEnd → ${this.visibleTextareaEnd}`);
+			consoleObservableLogger.debug(`prepareRender(visibleRangeProvider=${visibleRangeProvider}): this.visibleTextareaStart → ${this.visibleTextareaStart}`);
 		}
 	}
 
@@ -155,36 +161,47 @@ export class TextAreaEditContext extends AbstractEditContext {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService
 	) {
 		super(context);
+		consoleObservableLogger.debug(`>>> Entering constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService})`);
 
 		this._viewController = viewController;
 		this._visibleRangeProvider = visibleRangeProvider;
 		this._scrollLeft = 0;
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._viewController → ${this._viewController}`);
 		this._scrollTop = 0;
 
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._visibleRangeProvider → ${this._visibleRangeProvider}`);
 		const options = this._context.configuration.options;
 		const layoutInfo = options.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): layoutInfo → ${layoutInfo}`);
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._scrollLeft → ${this._scrollLeft}`);
 
 		this._setAccessibilityOptions(options);
 		this._contentLeft = layoutInfo.contentLeft;
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._scrollTop → ${this._scrollTop}`);
 		this._contentWidth = layoutInfo.contentWidth;
 		this._contentHeight = layoutInfo.height;
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._contentLeft → ${this._contentLeft}`);
 		this._fontInfo = options.get(EditorOption.fontInfo);
 		this._emptySelectionClipboard = options.get(EditorOption.emptySelectionClipboard);
 
 		this._visibleTextArea = null;
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._contentWidth → ${this._contentWidth}`);
 		this._selections = [new Selection(1, 1, 1, 1)];
 		this._modelSelections = [new Selection(1, 1, 1, 1)];
 		this._lastRenderPosition = null;
 
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._contentHeight → ${this._contentHeight}`);
 		// Text Area (The focus will always be in the textarea when the cursor is blinking)
 		this.textArea = createFastDomNode(document.createElement('textarea'));
 		PartFingerprints.write(this.textArea, PartFingerprint.TextArea);
 		this.textArea.setClassName(`inputarea ${MOUSE_CURSOR_TEXT_CSS_CLASS_NAME}`);
 		this.textArea.setAttribute('wrap', this._textAreaWrapping && !this._visibleTextArea ? 'on' : 'off');
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._visibleTextArea → ${this._visibleTextArea}`);
 		const { tabSize } = this._context.viewModel.model.getOptions();
 		this.textArea.domNode.style.tabSize = `${tabSize * this._fontInfo.spaceWidth}px`;
 		this.textArea.setAttribute('autocorrect', 'off');
 		this.textArea.setAttribute('autocapitalize', 'off');
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): this._lastRenderPosition → ${this._lastRenderPosition}`);
 		this.textArea.setAttribute('autocomplete', 'off');
 		this.textArea.setAttribute('spellcheck', 'false');
 		this.textArea.setAttribute('aria-label', ariaLabelForScreenReaderContent(options, this._keybindingService));
@@ -204,6 +221,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 		overflowGuardContainer.appendChild(this.textAreaCover);
 
 		const simplePagedScreenReaderStrategy = new SimplePagedScreenReaderStrategy();
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): simplePagedScreenReaderStrategy → ${simplePagedScreenReaderStrategy}`);
 		const textAreaInputHost: ITextAreaInputHost = {
 			context: this._context,
 			getScreenReaderContent: (): TextAreaState => {
@@ -216,6 +234,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 						const position = selection.getStartPosition();
 
 						let textBefore = this._getWordBeforePosition(position);
+						consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): textBefore → ${textBefore}`);
 						if (textBefore.length === 0) {
 							textBefore = this._getCharacterBeforePosition(position);
 						}
@@ -231,6 +250,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 					const LIMIT_CHARS = 500;
 					if (platform.isMacintosh && !selection.isEmpty() && this._context.viewModel.getValueLengthInRange(selection, EndOfLinePreference.TextDefined) < LIMIT_CHARS) {
 						const text = this._context.viewModel.getValueInRange(selection, EndOfLinePreference.TextDefined);
+						consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): text → ${text}`);
 						return new TextAreaState(text, 0, text.length, selection, 0);
 					}
 
@@ -239,6 +259,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 					// is selected in the textarea.
 					if (browser.isSafari && !selection.isEmpty()) {
 						const placeholderText = 'vscode-placeholder';
+						consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): placeholderText → ${placeholderText}`);
 						return new TextAreaState(placeholderText, 0, placeholderText.length, null, undefined);
 					}
 
@@ -253,6 +274,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 					const selection = this._selections[0];
 					if (selection.isEmpty()) {
 						const position = selection.getStartPosition();
+						consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): position → ${position}`);
 						const [wordAtPosition, positionOffsetInWord] = this._getAndroidWordAtPosition(position);
 						if (wordAtPosition.length > 0) {
 							return new TextAreaState(wordAtPosition, positionOffsetInWord, positionOffsetInWord, Range.fromPositions(position), 0);
@@ -262,6 +284,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 				}
 
 				const screenReaderContentState = simplePagedScreenReaderStrategy.fromEditorSelection(this._context.viewModel, this._selections[0], this._accessibilityPageSize, this._accessibilitySupport === AccessibilitySupport.Unknown);
+				consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): screenReaderContentState → ${screenReaderContentState}`);
 				return TextAreaState.fromScreenReaderContentState(screenReaderContentState);
 			},
 
@@ -278,6 +301,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 			isSafari: browser.isSafari,
 		}));
 
+		consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): textAreaWrapper → ${textAreaWrapper}`);
 		// Relay clipboard events from TextAreaInput
 		this._register(this._textAreaInput.onWillCopy(e => this._onWillCopy.fire(e)));
 		this._register(this._textAreaInput.onWillCut(e => this._onWillCut.fire(e)));
@@ -293,6 +317,7 @@ export class TextAreaEditContext extends AbstractEditContext {
 
 		this._register(this._textAreaInput.onPaste((e: IPasteData) => {
 			let pasteOnNewLine = false;
+			consoleObservableLogger.debug(`constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService}): pasteOnNewLine → ${pasteOnNewLine}`);
 			let multicursorText: string[] | null = null;
 			let mode: string | null = null;
 			if (e.metadata) {
@@ -449,29 +474,39 @@ export class TextAreaEditContext extends AbstractEditContext {
 			this._ensureReadOnlyAttribute();
 		}));
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(ownerID=${ownerID},context=${context},overflowGuardContainer=${overflowGuardContainer},viewController=${viewController},visibleRangeProvider=${visibleRangeProvider},_keybindingService=${_keybindingService},_instantiationService=${_instantiationService})`);
 		this._register(TextAreaEditContextRegistry.register(ownerID, this));
 	}
 
 	public get domNode() {
+		consoleObservableLogger.debug('>>> Entering domNode()');
+		consoleObservableLogger.debug('<<< Exiting domNode()');
 		return this.textArea;
 	}
 
 	public writeScreenReaderContent(reason: string): void {
+		consoleObservableLogger.debug(`>>> Entering writeScreenReaderContent(reason=${reason})`);
 		this._textAreaInput.writeNativeTextAreaContent(reason);
+		consoleObservableLogger.debug(`<<< Exiting writeScreenReaderContent(reason=${reason})`);
 	}
 
 	public getTextAreaDomNode(): HTMLTextAreaElement {
+		consoleObservableLogger.debug('>>> Entering getTextAreaDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getTextAreaDomNode()');
 		return this.textArea.domNode;
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.textArea.domNode.remove();
 		this.textAreaCover.domNode.remove();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _getAndroidWordAtPosition(position: Position): [string, number] {
 		if (position.lineNumber > this._context.viewModel.getLineCount()) {
+			consoleObservableLogger.debug(`>>> Entering _getAndroidWordAtPosition(position=${position})`);
 			return ['', 0];
 		}
 		const ANDROID_WORD_SEPARATORS = '`~!@#$%^&*()-=+[{]}\\|;:",.<>/?';

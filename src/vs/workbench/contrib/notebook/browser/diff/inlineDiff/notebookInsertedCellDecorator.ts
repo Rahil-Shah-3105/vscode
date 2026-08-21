@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ export class NotebookInsertedCellDecorator extends Disposable {
 
 	}
 	public apply(diffInfo: CellDiffInfo[]) {
+		consoleObservableLogger.debug(`>>> Entering apply(diffInfo=${diffInfo})`);
 		const model = this.notebookEditor.textModel;
 		if (!model) {
 			return;
@@ -34,13 +36,17 @@ export class NotebookInsertedCellDecorator extends Disposable {
 			}
 		})));
 		this.clear();
+		consoleObservableLogger.debug(`apply(diffInfo=${diffInfo}): cells → ${cells}`);
 		this.decorators.add(toDisposable(() => {
 			if (!this.notebookEditor.isDisposed) {
 				this.notebookEditor.deltaCellDecorations(ids, []);
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting apply(diffInfo=${diffInfo})`);
 	}
 	public clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.decorators.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }

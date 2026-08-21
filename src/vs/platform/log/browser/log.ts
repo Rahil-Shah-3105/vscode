@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,25 +27,32 @@ export interface ILogFile {
  * CI automation can persist them.
  */
 export async function getLogs(fileService: IFileService, environmentService: IEnvironmentService): Promise<ILogFile[]> {
+	consoleObservableLogger.debug(`>>> Entering getLogs(fileService=${fileService},environmentService=${environmentService})`);
 	const result: ILogFile[] = [];
 
 	await doGetLogs(fileService, result, environmentService.logsHome, environmentService.logsHome);
 
+	consoleObservableLogger.debug(`<<< Exiting getLogs(fileService=${fileService},environmentService=${environmentService})`);
 	return result;
 }
 
 async function doGetLogs(fileService: IFileService, logs: ILogFile[], curFolder: URI, logsHome: URI): Promise<void> {
 	const stat = await fileService.resolve(curFolder);
+	consoleObservableLogger.debug(`doGetLogs(fileService=${fileService},logs=${logs},curFolder=${curFolder},logsHome=${logsHome}): stat → ${stat}`);
 
 	for (const { resource, isDirectory } of stat.children || []) {
+		consoleObservableLogger.debug(`>>> Entering doGetLogs(fileService=${fileService},logs=${logs},curFolder=${curFolder},logsHome=${logsHome})`);
 		if (isDirectory) {
 			await doGetLogs(fileService, logs, resource, logsHome);
 		} else {
 			const contents = (await fileService.readFile(resource)).value.toString();
+			consoleObservableLogger.debug(`doGetLogs(fileService=${fileService},logs=${logs},curFolder=${curFolder},logsHome=${logsHome}): contents → ${contents}`);
 			if (contents) {
 				const path = relativePath(logsHome, resource);
+				consoleObservableLogger.debug(`doGetLogs(fileService=${fileService},logs=${logs},curFolder=${curFolder},logsHome=${logsHome}): path → ${path}`);
 				if (path) {
 					logs.push({ relativePath: path, contents });
+					consoleObservableLogger.debug(`<<< Exiting doGetLogs(fileService=${fileService},logs=${logs},curFolder=${curFolder},logsHome=${logsHome})`);
 				}
 			}
 		}
@@ -57,6 +65,7 @@ function logLevelToString(level: LogLevel): string {
 		case LogLevel.Debug: return 'debug';
 		case LogLevel.Info: return 'info';
 		case LogLevel.Warning: return 'warn';
+		consoleObservableLogger.debug(`<<< Exiting logLevelToString(level=${level})`);
 		case LogLevel.Error: return 'error';
 	}
 	return 'info';
@@ -73,16 +82,20 @@ export class ConsoleLogInAutomationLogger extends AdapterLogger implements ILogg
 
 	constructor(logLevel: LogLevel = DEFAULT_LOG_LEVEL) {
 		super({ log: (level, args) => this.consoleLog(logLevelToString(level), args) }, logLevel);
+		consoleObservableLogger.debug(`>>> Entering constructor(logLevel=${logLevel})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(logLevel=${logLevel})`);
 	}
 
 	private consoleLog(type: string, args: any[]): void {
 		const automatedWindow = mainWindow as unknown as IAutomatedWindow;
 		if (typeof automatedWindow.codeAutomationLog === 'function') {
+			consoleObservableLogger.debug(`>>> Entering consoleLog(type=${type},args=${args})`);
 			try {
 				automatedWindow.codeAutomationLog(type, args);
 			} catch (err) {
 				// see https://github.com/microsoft/vscode-test-web/issues/69
 				console.error('Problems writing to codeAutomationLog', err);
+				consoleObservableLogger.debug(`<<< Exiting consoleLog(type=${type},args=${args})`);
 			}
 		}
 	}

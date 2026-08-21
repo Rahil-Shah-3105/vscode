@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export class McpServerEditorInput extends EditorInput {
 	}
 
 	override get resource() {
+		consoleObservableLogger.debug('>>> Entering resource()');
+		consoleObservableLogger.debug('<<< Exiting resource()');
 		return URI.from({
 			scheme: Schemas.extension,
 			path: join(this.mcpServer.id, 'mcpServer')
@@ -37,20 +40,28 @@ export class McpServerEditorInput extends EditorInput {
 
 	constructor(private _mcpServer: IWorkbenchMcpServer) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IWorkbenchMcpServer=${IWorkbenchMcpServer})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IWorkbenchMcpServer=${IWorkbenchMcpServer})`);
 	}
 
 	get mcpServer(): IWorkbenchMcpServer { return this._mcpServer; }
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('extensionsInputName', "MCP Server: {0}", this._mcpServer.label);
 	}
 
 	override getIcon(): ThemeIcon | undefined {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return MCPServerEditorIcon;
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 

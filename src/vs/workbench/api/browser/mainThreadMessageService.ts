@@ -5,6 +5,7 @@
 
 import * as nls from '../../../nls.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAction, toAction } from '../../../base/common/actions.js';
 import { MainThreadMessageServiceShape, MainContext, MainThreadMessageOptions } from '../common/extHost.protocol.js';
 import { extHostNamedCustomer, IExtHostContext } from '../../services/extensions/common/extHostCustomers.js';
@@ -40,11 +41,15 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.extensionsListener.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$showMessage(severity: Severity, message: string, options: MainThreadMessageOptions, commands: { title: string; isCloseAffordance: boolean; handle: number }[]): Promise<number | undefined> {
 		if (options.modal) {
+			consoleObservableLogger.debug(`>>> Entering $showMessage(severity=${severity},message=${message},options=${options},commands=${commands})`);
+			consoleObservableLogger.debug(`<<< Exiting $showMessage(severity=${severity},message=${message},options=${options},commands=${commands})`);
 			return this._showModalMessage(severity, message, options.detail, commands, options.useCustom);
 		} else {
 			return this._showMessage(severity, message, commands, options);
@@ -53,6 +58,7 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 
 	private _showMessage(severity: Severity, message: string, commands: { title: string; isCloseAffordance: boolean; handle: number }[], options: MainThreadMessageOptions): Promise<number | undefined> {
 
+		consoleObservableLogger.debug(`>>> Entering _showMessage(severity=${severity},message=${message},commands=${commands},options=${options})`);
 		return new Promise<number | undefined>(resolve => {
 
 			const primaryActions: IAction[] = commands.map(command => toAction({
@@ -68,6 +74,7 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 			let source: string | INotificationSource | undefined;
 			let sourceIsUrgent = false;
 			if (options.source) {
+				consoleObservableLogger.debug(`_showMessage(severity=${severity},message=${message},commands=${commands},options=${options}): sourceIsUrgent → ${sourceIsUrgent}`);
 				source = {
 					label: options.source.label,
 					id: options.source.identifier.value
@@ -102,9 +109,11 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 			// if promise has not been resolved yet, now is the time to ensure a return value
 			// otherwise if already resolved it means the user clicked one of the buttons
 			Event.once(messageHandle.onDidClose)(() => {
+				consoleObservableLogger.debug(`_showMessage(severity=${severity},message=${message},commands=${commands},options=${options}): messageHandle → ${messageHandle}`);
 				resolve(undefined);
 			});
 		});
+		consoleObservableLogger.debug(`<<< Exiting _showMessage(severity=${severity},message=${message},commands=${commands},options=${options})`);
 	}
 
 	private async _showModalMessage(severity: Severity, message: string, detail: string | undefined, commands: { title: string; isCloseAffordance: boolean; handle: number }[], useCustom?: boolean): Promise<number | undefined> {
@@ -112,6 +121,7 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 		let cancelButton: IPromptButton<number | undefined> | undefined = undefined;
 
 		for (const command of commands) {
+			consoleObservableLogger.debug(`>>> Entering _showModalMessage(severity=${severity},message=${message},detail=${detail},commands=${commands},useCustom=${useCustom})`);
 			const button: IPromptButton<number> = {
 				label: command.title,
 				run: () => command.handle
@@ -121,6 +131,7 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 				cancelButton = button;
 			} else {
 				buttons.push(button);
+			consoleObservableLogger.debug(`<<< Exiting _showModalMessage(severity=${severity},message=${message},detail=${detail},commands=${commands},useCustom=${useCustom})`);
 			}
 		}
 
@@ -147,6 +158,7 @@ export class MainThreadMessageService implements MainThreadMessageServiceShape {
 			custom: useCustom
 		});
 
+		consoleObservableLogger.debug(`_showModalMessage(severity=${severity},message=${message},detail=${detail},commands=${commands},useCustom=${useCustom}): cancelButton → ${cancelButton}`);
 		return result;
 	}
 }

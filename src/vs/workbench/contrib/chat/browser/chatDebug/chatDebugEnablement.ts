@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../../base/browser/ui/button/button.js';
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { URI } from '../../../../../base/common/uri.js';
@@ -23,6 +24,8 @@ const $ = DOM.$;
  * other sessions use the local file-logging setting.
  */
 export function getChatDebugLoggingSettingId(sessionResource: URI | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering getChatDebugLoggingSettingId(sessionResource=${sessionResource})`);
+	consoleObservableLogger.debug(`<<< Exiting getChatDebugLoggingSettingId(sessionResource=${sessionResource})`);
 	return isAgentHostSession(sessionResource)
 		? AgentHostAgentDebugLogEnabledSettingId
 		: AGENT_DEBUG_LOG_FILE_LOGGING_ENABLED_SETTING;
@@ -34,6 +37,8 @@ export function getChatDebugLoggingSettingId(sessionResource: URI | undefined): 
  * surface a hint to enable the setting rather than empty content.
  */
 export function isChatDebugLoggingEnabledForSession(configurationService: IConfigurationService, sessionResource: URI | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatDebugLoggingEnabledForSession(configurationService=${configurationService},sessionResource=${sessionResource})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatDebugLoggingEnabledForSession(configurationService=${configurationService},sessionResource=${sessionResource})`);
 	return configurationService.getValue<boolean>(getChatDebugLoggingSettingId(sessionResource));
 }
 
@@ -85,6 +90,8 @@ export function renderChatDebugLoggingDisabledMessage(
  * the setting instead of empty content.
  */
 export function isWireLogLoggingEnabled(configurationService: IConfigurationService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isWireLogLoggingEnabled(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting isWireLogLoggingEnabled(configurationService=${configurationService})`);
 	return configurationService.getValue<boolean>(AgentHostAhpJsonlLoggingSettingId);
 }
 

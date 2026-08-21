@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ export class TextModelEditSource {
 	) { }
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `${this.metadata.source}`;
 	}
 
@@ -33,6 +36,7 @@ export class TextModelEditSource {
 			case 'unknown':
 				return metadata.name || 'unknown';
 			default:
+				consoleObservableLogger.debug('<<< Exiting getType()');
 				return metadata.source;
 		}
 	}
@@ -43,13 +47,18 @@ export class TextModelEditSource {
 	*/
 	public toKey(level: number, filter: { [TKey in ITextModelEditSourceMetadataKeys]?: boolean } = {}): string {
 		const metadata = this.metadata;
+		consoleObservableLogger.debug(`toKey(level=${level},filter=${filter}): metadata → ${metadata}`);
 		const keys = Object.entries(metadata).filter(([key, value]) => {
+			consoleObservableLogger.debug(`>>> Entering toKey(level=${level},filter=${filter})`);
 			const filterVal = (filter as Record<string, boolean>)[key];
 			if (filterVal !== undefined) {
+				consoleObservableLogger.debug(`toKey(level=${level},filter=${filter}): filterVal → ${filterVal}`);
 				return filterVal;
 			}
 
 			const prefixCount = (key.match(/\$/g) || []).length;
+			consoleObservableLogger.debug(`<<< Exiting toKey(level=${level},filter=${filter})`);
+			consoleObservableLogger.debug(`toKey(level=${level},filter=${filter}): prefixCount → ${prefixCount}`);
 			return prefixCount <= level && value !== undefined && value !== null && value !== '';
 		}).map(([key, value]) => `${key}:${value}`);
 		return keys.join('-');
@@ -76,6 +85,7 @@ export function isAiEdit(source: TextModelEditSource): boolean {
 		case 'inlineCompletionAccept':
 		case 'inlineCompletionPartialAccept':
 		case 'inlineChat.applyEdits':
+		consoleObservableLogger.debug(`<<< Exiting isAiEdit(source=${source})`);
 		case 'Chat.applyEdits':
 			return true;
 	}
@@ -92,6 +102,8 @@ export function isUserEdit(source: TextModelEditSource): boolean {
 
 export const EditSources = {
 	unknown(data: { name?: string | null }) {
+		consoleObservableLogger.debug(`>>> Entering unknown(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting unknown(data=${data})`);
 		return createEditSource({
 			source: 'unknown',
 			name: data.name,
@@ -149,6 +161,8 @@ export const EditSources = {
 	chatReset: () => createEditSource({ source: 'Chat.reset' } as const),
 
 	inlineCompletionAccept(data: { nes: boolean; requestUuid: string; languageId: string; providerId?: ProviderId; correlationId: string | undefined }) {
+		consoleObservableLogger.debug(`>>> Entering inlineCompletionAccept(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting inlineCompletionAccept(data=${data})`);
 		return createEditSource({
 			source: 'inlineCompletionAccept',
 			$nes: data.nes,
@@ -160,6 +174,8 @@ export const EditSources = {
 	},
 
 	inlineCompletionPartialAccept(data: { nes: boolean; requestUuid: string; languageId: string; providerId?: ProviderId; correlationId: string | undefined; type: 'word' | 'line' }) {
+		consoleObservableLogger.debug(`>>> Entering inlineCompletionPartialAccept(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting inlineCompletionPartialAccept(data=${data})`);
 		return createEditSource({
 			source: 'inlineCompletionPartialAccept',
 			type: data.type,
@@ -172,6 +188,8 @@ export const EditSources = {
 	},
 
 	inlineChatApplyEdit(data: { modelId: string | undefined; requestId: string | undefined; sessionId: string | undefined; languageId: string; extensionId: VersionedExtensionId | undefined }) {
+		consoleObservableLogger.debug(`>>> Entering inlineChatApplyEdit(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting inlineChatApplyEdit(data=${data})`);
 		return createEditSource({
 			source: 'inlineChat.applyEdits',
 			$modelId: avoidPathRedaction(data.modelId),
@@ -186,6 +204,8 @@ export const EditSources = {
 	reloadFromDisk: () => createEditSource({ source: 'reloadFromDisk' } as const),
 
 	cursor(data: { kind: 'compositionType' | 'compositionEnd' | 'type' | 'paste' | 'cut' | 'executeCommands' | 'executeCommand'; detailedSource?: string | null }) {
+		consoleObservableLogger.debug(`>>> Entering cursor(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting cursor(data=${data})`);
 		return createEditSource({
 			source: 'cursor',
 			kind: data.kind,
@@ -203,7 +223,9 @@ export const EditSources = {
 };
 
 function toProperties(version: ProviderId | undefined) {
+	consoleObservableLogger.debug(`>>> Entering toProperties(version=${version})`);
 	if (!version) {
+	consoleObservableLogger.debug(`<<< Exiting toProperties(version=${version})`);
 		return {};
 	}
 	return {
@@ -220,6 +242,8 @@ type ITextModelEditSourceMetadataKeys = Values<{ [TKey in keyof typeof EditSourc
 
 function avoidPathRedaction(str: string | undefined): string | undefined {
 	if (str === undefined) {
+		consoleObservableLogger.debug(`>>> Entering avoidPathRedaction(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting avoidPathRedaction(str=${str})`);
 		return undefined;
 	}
 	// To avoid false-positive file path redaction.
@@ -229,18 +253,28 @@ function avoidPathRedaction(str: string | undefined): string | undefined {
 
 export class EditDeltaInfo {
 	public static fromText(text: string): EditDeltaInfo {
+		consoleObservableLogger.debug(`>>> Entering fromText(text=${text})`);
 		const linesAdded = TextLength.ofText(text).lineCount;
+		consoleObservableLogger.debug(`fromText(text=${text}): linesAdded → ${linesAdded}`);
 		const charsAdded = text.length;
+		consoleObservableLogger.debug(`<<< Exiting fromText(text=${text})`);
 		return new EditDeltaInfo(linesAdded, 0, charsAdded, 0);
 	}
 
 	/** @internal */
 	public static fromEdit(edit: BaseStringEdit, originalString: StringText): EditDeltaInfo {
+		consoleObservableLogger.debug(`>>> Entering fromEdit(edit=${edit},originalString=${originalString})`);
 		const lineEdit = LineEdit.fromStringEdit(edit, originalString);
+		consoleObservableLogger.debug(`fromEdit(edit=${edit},originalString=${originalString}): lineEdit → ${lineEdit}`);
 		const linesAdded = sumBy(lineEdit.replacements, r => r.newLines.length);
+		consoleObservableLogger.debug(`fromEdit(edit=${edit},originalString=${originalString}): linesAdded → ${linesAdded}`);
 		const linesRemoved = sumBy(lineEdit.replacements, r => r.lineRange.length);
+		consoleObservableLogger.debug(`fromEdit(edit=${edit},originalString=${originalString}): linesRemoved → ${linesRemoved}`);
 		const charsAdded = sumBy(edit.replacements, r => r.getNewLength());
+		consoleObservableLogger.debug(`fromEdit(edit=${edit},originalString=${originalString}): charsAdded → ${charsAdded}`);
 		const charsRemoved = sumBy(edit.replacements, r => r.replaceRange.length);
+		consoleObservableLogger.debug(`fromEdit(edit=${edit},originalString=${originalString}): charsRemoved → ${charsRemoved}`);
+		consoleObservableLogger.debug(`<<< Exiting fromEdit(edit=${edit},originalString=${originalString})`);
 		return new EditDeltaInfo(linesAdded, linesRemoved, charsAdded, charsRemoved);
 	}
 
@@ -251,6 +285,8 @@ export class EditDeltaInfo {
 		charsRemoved: number | undefined
 	): EditDeltaInfo | undefined {
 		if (linesAdded === undefined || linesRemoved === undefined || charsAdded === undefined || charsRemoved === undefined) {
+			consoleObservableLogger.debug(`>>> Entering tryCreate(linesAdded=${linesAdded},linesRemoved=${linesRemoved},charsAdded=${charsAdded},charsRemoved=${charsRemoved})`);
+			consoleObservableLogger.debug(`<<< Exiting tryCreate(linesAdded=${linesAdded},linesRemoved=${linesRemoved},charsAdded=${charsAdded},charsRemoved=${charsRemoved})`);
 			return undefined;
 		}
 		return new EditDeltaInfo(linesAdded, linesRemoved, charsAdded, charsRemoved);
@@ -278,10 +314,13 @@ export namespace EditSuggestionId {
 	*/
 	export function newId(genPrefixedUuid?: (ns: string) => string): EditSuggestionId {
 		const id = genPrefixedUuid ? genPrefixedUuid('sgt') : prefixedUuid('sgt');
+		consoleObservableLogger.debug(`newId(genPrefixedUuid=${genPrefixedUuid}): id → ${id}`);
 		return toEditIdentity(id);
 	}
 }
 
 function toEditIdentity(id: string): EditSuggestionId {
+	consoleObservableLogger.debug(`>>> Entering toEditIdentity(id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting toEditIdentity(id=${id})`);
 	return id as unknown as EditSuggestionId;
 }

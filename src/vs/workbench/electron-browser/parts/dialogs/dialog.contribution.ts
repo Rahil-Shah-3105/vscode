@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,8 +59,10 @@ export class DialogHandlerContribution extends Disposable implements IWorkbenchC
 
 	private async processDialogs(): Promise<void> {
 		while (this.model.dialogs.length) {
+			consoleObservableLogger.debug('>>> Entering processDialogs()');
 			this.currentDialog = this.model.dialogs[0];
 
+			consoleObservableLogger.debug(`processDialogs(): this.currentDialog → ${this.currentDialog}`);
 			let result: IDialogResult | Error | undefined = undefined;
 			try {
 
@@ -88,6 +91,7 @@ export class DialogHandlerContribution extends Disposable implements IWorkbenchC
 				// About
 				else {
 					const aboutDialogDetails = createNativeAboutDialogDetails(this.productService, await this.nativeHostService.getOSProperties());
+					consoleObservableLogger.debug(`processDialogs(): aboutDialogDetails → ${aboutDialogDetails}`);
 
 					if (this.useCustomDialog) {
 						await this.browserImpl.value.about(aboutDialogDetails.title, aboutDialogDetails.details, aboutDialogDetails.detailsToCopy);
@@ -101,6 +105,7 @@ export class DialogHandlerContribution extends Disposable implements IWorkbenchC
 
 			this.currentDialog.close(result);
 			this.currentDialog = undefined;
+			consoleObservableLogger.debug('<<< Exiting processDialogs()');
 		}
 	}
 

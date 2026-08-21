@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,11 +29,16 @@ export interface LanguageParticipants {
 }
 
 export function getLanguageParticipants(): LanguageParticipants {
+	logger.debug('>>> Entering getLanguageParticipants()');
 	const onDidChangeEmmiter = new EventEmitter<void>();
+	logger.debug(`getLanguageParticipants(): onDidChangeEmmiter → ${onDidChangeEmmiter}`);
 	let languages = new Set<string>();
+	logger.debug(`getLanguageParticipants(): languages → ${languages}`);
 	let autoInsert = new Set<string>();
 
+	logger.debug(`getLanguageParticipants(): autoInsert → ${autoInsert}`);
 	function update() {
+		logger.debug('>>> Entering update()');
 		const oldLanguages = languages, oldAutoInsert = autoInsert;
 
 		languages = new Set();
@@ -54,6 +60,7 @@ export function getLanguageParticipants(): LanguageParticipants {
 				}
 			}
 		}
+		logger.debug('<<< Exiting update()');
 		return !isEqualSet(languages, oldLanguages) || !isEqualSet(autoInsert, oldAutoInsert);
 	}
 	update();
@@ -64,6 +71,7 @@ export function getLanguageParticipants(): LanguageParticipants {
 		}
 	});
 
+	logger.debug('<<< Exiting getLanguageParticipants()');
 	return {
 		onDidChange: onDidChangeEmmiter.event,
 		get documentSelector() { return Array.from(languages); },

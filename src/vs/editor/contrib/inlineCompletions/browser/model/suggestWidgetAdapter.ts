@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,12 +39,14 @@ export class SuggestWidgetAdaptor extends Disposable {
 		private readonly onWillAccept: (item: SuggestItemInfo) => void,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept})`);
 
 		// See the command acceptAlternativeSelectedSuggestion that is bound to shift+tab
 		this._register(editor.onKeyDown(e => {
 			if (e.shiftKey && !this.isShiftKeyPressed) {
 				this.isShiftKeyPressed = true;
 				this.update(this._isActive);
+				consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): this.isShiftKeyPressed → ${this.isShiftKeyPressed}`);
 			}
 		}));
 		this._register(editor.onKeyUp(e => {
@@ -54,11 +57,13 @@ export class SuggestWidgetAdaptor extends Disposable {
 		}));
 
 		const suggestController = SuggestController.get(this.editor);
+		consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): suggestController → ${suggestController}`);
 		if (suggestController) {
 			this._register(suggestController.registerSelector({
 				priority: 100,
 				select: (model, pos, suggestItems) => {
 					const textModel = this.editor.getModel();
+					consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): textModel → ${textModel}`);
 					if (!textModel) {
 						// Should not happen
 						return -1;
@@ -66,10 +71,12 @@ export class SuggestWidgetAdaptor extends Disposable {
 
 					const i = this.suggestControllerPreselector();
 					const itemToPreselect = i ? singleTextRemoveCommonPrefix(i, textModel) : undefined;
+					consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): itemToPreselect → ${itemToPreselect}`);
 					if (!itemToPreselect) {
 						return -1;
 					}
 					const position = Position.lift(pos);
+					consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): position → ${position}`);
 
 					const candidates = suggestItems
 						.map((suggestItem, index) => {
@@ -84,12 +91,15 @@ export class SuggestWidgetAdaptor extends Disposable {
 						candidates,
 						compareBy(s => s.prefixLength, numberComparator)
 					);
+					consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): result → ${result}`);
 					return result ? result.index : -1;
 				}
 			}));
 
 			let isBoundToSuggestWidget = false;
+			consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): isBoundToSuggestWidget → ${isBoundToSuggestWidget}`);
 			const bindToSuggestWidget = () => {
+				consoleObservableLogger.debug('>>> Entering bindToSuggestWidget()');
 				if (isBoundToSuggestWidget) {
 					return;
 				}
@@ -98,8 +108,10 @@ export class SuggestWidgetAdaptor extends Disposable {
 				this._register(suggestController.widget.value.onDidShow(() => {
 					this.isSuggestWidgetVisible = true;
 					this.update(true);
+					consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): this.isSuggestWidgetVisible → ${this.isSuggestWidgetVisible}`);
 				}));
 				this._register(suggestController.widget.value.onDidHide(() => {
+					consoleObservableLogger.debug(`bindToSuggestWidget(): this.isSuggestWidgetVisible → ${this.isSuggestWidgetVisible}`);
 					this.isSuggestWidgetVisible = false;
 					this.update(false);
 				}));
@@ -116,6 +128,7 @@ export class SuggestWidgetAdaptor extends Disposable {
 			this._register(suggestController.onWillInsertSuggestItem(e => {
 				const position = this.editor.getPosition();
 				const model = this.editor.getModel();
+				consoleObservableLogger.debug(`constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept}): model → ${model}`);
 				if (!position || !model) { return undefined; }
 
 				const suggestItemInfo = SuggestItemInfo.fromSuggestion(
@@ -130,30 +143,42 @@ export class SuggestWidgetAdaptor extends Disposable {
 			}));
 		}
 		this.update(this._isActive);
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},suggestControllerPreselector=${suggestControllerPreselector},onWillAccept=${onWillAccept})`);
 	}
 
 	private update(newActive: boolean): void {
 		const newInlineCompletion = this.getSuggestItemInfo();
+		consoleObservableLogger.debug(`update(newActive=${newActive}): newInlineCompletion → ${newInlineCompletion}`);
 
 		if (this._isActive !== newActive || !suggestItemInfoEquals(this._currentSuggestItemInfo, newInlineCompletion)) {
+			consoleObservableLogger.debug(`>>> Entering update(newActive=${newActive})`);
 			this._isActive = newActive;
 			this._currentSuggestItemInfo = newInlineCompletion;
+			consoleObservableLogger.debug(`update(newActive=${newActive}): this._isActive → ${this._isActive}`);
 
 			this._onDidSelectedItemChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting update(newActive=${newActive})`);
+			consoleObservableLogger.debug(`update(newActive=${newActive}): this._currentSuggestItemInfo → ${this._currentSuggestItemInfo}`);
 		}
 	}
 
 	private getSuggestItemInfo(): SuggestItemInfo | undefined {
 		const suggestController = SuggestController.get(this.editor);
+		consoleObservableLogger.debug(`getSuggestItemInfo(): suggestController → ${suggestController}`);
+		consoleObservableLogger.debug('>>> Entering getSuggestItemInfo()');
 		if (!suggestController || !this.isSuggestWidgetVisible) {
 			return undefined;
 		}
 
 		const focusedItem = suggestController.widget.value.getFocusedItem();
+		consoleObservableLogger.debug(`getSuggestItemInfo(): focusedItem → ${focusedItem}`);
 		const position = this.editor.getPosition();
+		consoleObservableLogger.debug(`getSuggestItemInfo(): position → ${position}`);
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`getSuggestItemInfo(): model → ${model}`);
 
 		if (!focusedItem || !position || !model) {
+		consoleObservableLogger.debug('<<< Exiting getSuggestItemInfo()');
 			return undefined;
 		}
 
@@ -167,13 +192,19 @@ export class SuggestWidgetAdaptor extends Disposable {
 	}
 
 	public stopForceRenderingAbove(): void {
+		consoleObservableLogger.debug('>>> Entering stopForceRenderingAbove()');
 		const suggestController = SuggestController.get(this.editor);
+		consoleObservableLogger.debug(`stopForceRenderingAbove(): suggestController → ${suggestController}`);
 		suggestController?.stopForceRenderingAbove();
+		consoleObservableLogger.debug('<<< Exiting stopForceRenderingAbove()');
 	}
 
 	public forceRenderingAbove(): void {
+		consoleObservableLogger.debug('>>> Entering forceRenderingAbove()');
 		const suggestController = SuggestController.get(this.editor);
+		consoleObservableLogger.debug(`forceRenderingAbove(): suggestController → ${suggestController}`);
 		suggestController?.forceRenderingAbove();
+		consoleObservableLogger.debug('<<< Exiting forceRenderingAbove()');
 	}
 }
 
@@ -182,19 +213,23 @@ export class SuggestItemInfo {
 		let { insertText } = item.completion;
 		let isSnippetText = false;
 		if (item.completion.insertTextRules! & CompletionItemInsertTextRule.InsertAsSnippet) {
+			consoleObservableLogger.debug(`>>> Entering fromSuggestion(suggestController=${suggestController},model=${model},position=${position},item=${item},toggleMode=${toggleMode})`);
 			const snippet = new SnippetParser().parse(insertText);
 
+			consoleObservableLogger.debug(`fromSuggestion(suggestController=${suggestController},model=${model},position=${position},item=${item},toggleMode=${toggleMode}): snippet → ${snippet}`);
 			if (snippet.children.length < 100) {
 				// Adjust whitespace is expensive.
 				SnippetSession.adjustWhitespace(model, position, true, snippet);
 			}
 
 			insertText = snippet.toString();
+			consoleObservableLogger.debug(`<<< Exiting fromSuggestion(suggestController=${suggestController},model=${model},position=${position},item=${item},toggleMode=${toggleMode})`);
 			isSnippetText = true;
 		}
 
 		const info = suggestController.getOverwriteInfo(item, toggleMode);
 
+		consoleObservableLogger.debug(`fromSuggestion(suggestController=${suggestController},model=${model},position=${position},item=${item},toggleMode=${toggleMode}): info → ${info}`);
 		return new SuggestItemInfo(
 			Range.fromPositions(
 				position.delta(0, -info.overwriteBefore),
@@ -216,6 +251,8 @@ export class SuggestItemInfo {
 	) { }
 
 	public equals(other: SuggestItemInfo): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.range.equalsRange(other.range)
 			&& this.insertText === other.insertText
 			&& this.completionItemKind === other.completionItemKind
@@ -223,16 +260,22 @@ export class SuggestItemInfo {
 	}
 
 	public toSelectedSuggestionInfo(): SelectedSuggestionInfo {
+		consoleObservableLogger.debug('>>> Entering toSelectedSuggestionInfo()');
+		consoleObservableLogger.debug('<<< Exiting toSelectedSuggestionInfo()');
 		return new SelectedSuggestionInfo(this.range, this.insertText, this.completionItemKind, this.isSnippetText);
 	}
 
 	public getSingleTextEdit(): TextReplacement {
+		consoleObservableLogger.debug('>>> Entering getSingleTextEdit()');
+		consoleObservableLogger.debug('<<< Exiting getSingleTextEdit()');
 		return new TextReplacement(this.range, this.insertText);
 	}
 }
 
 function suggestItemInfoEquals(a: SuggestItemInfo | undefined, b: SuggestItemInfo | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering suggestItemInfoEquals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting suggestItemInfoEquals(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b) {

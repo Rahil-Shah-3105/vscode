@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,7 +19,9 @@ export class ReplAccessibilityAnnouncer extends Disposable implements IWorkbench
 	) {
 		super();
 		const viewModel = debugService.getViewModel();
+		consoleObservableLogger.debug(`constructor(debugService=${debugService},accessibilityService=${accessibilityService},logService=${logService}): viewModel → ${viewModel}`);
 		const mutableDispoable = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`constructor(debugService=${debugService},accessibilityService=${accessibilityService},logService=${logService}): mutableDispoable → ${mutableDispoable}`);
 		this._register(viewModel.onDidFocusSession((session) => {
 			mutableDispoable.clear();
 			if (!session) {

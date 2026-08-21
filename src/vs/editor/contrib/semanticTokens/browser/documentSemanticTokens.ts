@@ -6,6 +6,7 @@
 import { RunOnceScheduler } from '../../../../base/common/async.js';
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import * as errors from '../../../../base/common/errors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, dispose } from '../../../../base/common/lifecycle.js';
 import { ResourceMap } from '../../../../base/common/map.js';
 import { StopWatch } from '../../../../base/common/stopwatch.js';
@@ -42,16 +43,22 @@ export class DocumentSemanticTokensFeature extends Disposable {
 		const provider = languageFeaturesService.documentSemanticTokensProvider;
 
 		const register = (model: ITextModel) => {
+			consoleObservableLogger.debug(`>>> Entering register(model=${model})`);
 			this._watchers.get(model.uri)?.dispose();
 			this._watchers.set(model.uri, new ModelSemanticColoring(model, semanticTokensStylingService, themeService, languageFeatureDebounceService, languageFeaturesService));
+			consoleObservableLogger.debug(`<<< Exiting register(model=${model})`);
 		};
 		const deregister = (model: ITextModel, modelSemanticColoring: ModelSemanticColoring) => {
+			consoleObservableLogger.debug(`>>> Entering deregister(model=${model},modelSemanticColoring=${modelSemanticColoring})`);
 			modelSemanticColoring.dispose();
 			this._watchers.delete(model.uri);
+			consoleObservableLogger.debug(`<<< Exiting deregister(model=${model},modelSemanticColoring=${modelSemanticColoring})`);
 		};
 		const handleSettingOrThemeChange = () => {
+			consoleObservableLogger.debug('>>> Entering handleSettingOrThemeChange()');
 			for (const model of modelService.getModels()) {
 				const curr = this._watchers.get(model.uri);
+				consoleObservableLogger.debug(`handleSettingOrThemeChange(): curr → ${curr}`);
 				if (isSemanticColoringEnabled(model, themeService, configurationService)) {
 					if (!curr) {
 						register(model);
@@ -59,18 +66,21 @@ export class DocumentSemanticTokensFeature extends Disposable {
 				} else {
 					if (curr) {
 						deregister(model, curr);
+						consoleObservableLogger.debug('<<< Exiting handleSettingOrThemeChange()');
 					}
 				}
 			}
 		};
 
 		const bindProviderChangeListeners = () => {
+			consoleObservableLogger.debug('>>> Entering bindProviderChangeListeners()');
 			this._providerChangeListeners.clear();
 			for (const p of provider.allNoModel()) {
 				if (typeof p.onDidChange === 'function') {
 					this._providerChangeListeners.add(p.onDidChange(() => {
 						for (const watcher of this._watchers.values()) {
 							watcher.handleProviderDidChange(p);
+							consoleObservableLogger.debug('<<< Exiting bindProviderChangeListeners()');
 						}
 					}));
 				}
@@ -109,10 +119,15 @@ export class DocumentSemanticTokensFeature extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this._watchers.values());
 		this._watchers.clear();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this._currentDocumentResponse → ${this._currentDocumentResponse}`);
+		consoleObservableLogger.debug(`dispose(): this._currentDocumentRequestCancellationTokenSource → ${this._currentDocumentRequestCancellationTokenSource}`);
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 	}
 }
 
@@ -185,12 +200,15 @@ class ModelSemanticColoring extends Disposable {
 	}
 
 	public handleRegistryChange(): void {
+		consoleObservableLogger.debug('>>> Entering handleRegistryChange()');
 		this._updateRelevantProviders();
 		this._fetchDocumentSemanticTokens.schedule(this._debounceInformation.get(this._model));
+		consoleObservableLogger.debug('<<< Exiting handleRegistryChange()');
 	}
 
 	public handleProviderDidChange(provider: DocumentSemanticTokensProvider): void {
 		if (!this._relevantProviders.has(provider)) {
+			consoleObservableLogger.debug(`>>> Entering handleProviderDidChange(provider=${provider})`);
 			return;
 		}
 		if (this._currentDocumentRequestCancellationTokenSource) {
@@ -199,10 +217,13 @@ class ModelSemanticColoring extends Disposable {
 			return;
 		}
 		this._fetchDocumentSemanticTokens.schedule(0);
+		consoleObservableLogger.debug(`handleProviderDidChange(provider=${provider}): this._providersChangedDuringRequest → ${this._providersChangedDuringRequest}`);
 	}
 
 	private _updateRelevantProviders(): void {
+		consoleObservableLogger.debug('>>> Entering _updateRelevantProviders()');
 		this._relevantProviders = new Set(this._provider.all(this._model));
+		consoleObservableLogger.debug('<<< Exiting _updateRelevantProviders()');
 	}
 
 	public override dispose(): void {
@@ -222,7 +243,9 @@ class ModelSemanticColoring extends Disposable {
 
 	private _fetchDocumentSemanticTokensNow(): void {
 		if (this._currentDocumentRequestCancellationTokenSource) {
+			consoleObservableLogger.debug('>>> Entering _fetchDocumentSemanticTokensNow()');
 			// there is already a request running, let it finish...
+			consoleObservableLogger.debug('<<< Exiting _fetchDocumentSemanticTokensNow()');
 			return;
 		}
 
@@ -244,15 +267,20 @@ class ModelSemanticColoring extends Disposable {
 		const lastProvider = this._currentDocumentResponse ? this._currentDocumentResponse.provider : null;
 		const lastResultId = this._currentDocumentResponse ? this._currentDocumentResponse.resultId || null : null;
 		const request = getDocumentSemanticTokens(this._provider, this._model, lastProvider, lastResultId, cancellationTokenSource.token);
+		consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): request → ${request}`);
 		this._currentDocumentRequestCancellationTokenSource = cancellationTokenSource;
 		this._providersChangedDuringRequest = false;
 
+		consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): this._currentDocumentRequestCancellationTokenSource → ${this._currentDocumentRequestCancellationTokenSource}`);
 		const pendingChanges: IModelContentChangedEvent[] = [];
 		const contentChangeListener = this._model.onDidChangeContent((e) => {
+			consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): this._providersChangedDuringRequest → ${this._providersChangedDuringRequest}`);
 			pendingChanges.push(e);
 		});
 
+		consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): contentChangeListener → ${contentChangeListener}`);
 		const sw = new StopWatch(false);
+		consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): sw → ${sw}`);
 		request.then((res) => {
 			this._debounceInformation.update(this._model, sw.elapsed());
 			this._currentDocumentRequestCancellationTokenSource = null;
@@ -263,10 +291,12 @@ class ModelSemanticColoring extends Disposable {
 			} else {
 				const { provider, tokens } = res;
 				const styling = this._semanticTokensStylingService.getStyling(provider);
+				consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): styling → ${styling}`);
 				this._setDocumentSemanticTokens(provider, tokens || null, styling, pendingChanges);
 			}
 		}, (err) => {
 			const isExpectedError = err && (errors.isCancellationError(err) || (typeof err.message === 'string' && err.message.indexOf('busy') !== -1));
+			consoleObservableLogger.debug(`_fetchDocumentSemanticTokensNow(): isExpectedError → ${isExpectedError}`);
 			if (!isExpectedError) {
 				errors.onUnexpectedError(err);
 			}
@@ -289,7 +319,10 @@ class ModelSemanticColoring extends Disposable {
 		// protect against overflows
 		length = Math.min(length, dest.length - destOffset, src.length - srcOffset);
 		for (let i = 0; i < length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _copy(src=${src},srcOffset=${srcOffset},dest=${dest},destOffset=${destOffset},length=${length})`);
+			consoleObservableLogger.debug(`_copy(src=${src},srcOffset=${srcOffset},dest=${dest},destOffset=${destOffset},length=${length}): length → ${length}`);
 			dest[destOffset + i] = src[srcOffset + i];
+			consoleObservableLogger.debug(`<<< Exiting _copy(src=${src},srcOffset=${srcOffset},dest=${dest},destOffset=${destOffset},length=${length})`);
 		}
 	}
 
@@ -297,7 +330,9 @@ class ModelSemanticColoring extends Disposable {
 		const currentResponse = this._currentDocumentResponse;
 		const rescheduleIfNeeded = () => {
 			if ((pendingChanges.length > 0 || this._providersChangedDuringRequest) && !this._fetchDocumentSemanticTokens.isScheduled()) {
+				consoleObservableLogger.debug('>>> Entering rescheduleIfNeeded()');
 				this._fetchDocumentSemanticTokens.schedule(this._debounceInformation.get(this._model));
+				consoleObservableLogger.debug('<<< Exiting rescheduleIfNeeded()');
 			}
 		};
 

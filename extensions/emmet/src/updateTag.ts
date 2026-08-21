@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { getHtmlFlatNode, validate } from './util';
 import { HtmlNode as HtmlFlatNode } from 'EmmetFlatNode';
 import { getRootNode } from './parseDocument';
@@ -15,12 +16,15 @@ interface TagRange {
 
 export async function updateTag(tagName: string | undefined): Promise<boolean | undefined> {
 	if (!validate(false) || !vscode.window.activeTextEditor) {
+		logger.debug(`>>> Entering updateTag(tagName=${tagName})`);
+		logger.debug(`<<< Exiting updateTag(tagName=${tagName})`);
 		return;
 	}
 
 	const editor = vscode.window.activeTextEditor;
 	const document = editor.document;
 	const rootNode = <HtmlFlatNode>getRootNode(document, true);
+	logger.debug(`updateTag(tagName=${tagName}): rootNode → ${rootNode}`);
 	if (!rootNode) {
 		return;
 	}
@@ -33,6 +37,7 @@ export async function updateTag(tagName: string | undefined): Promise<boolean | 
 	}
 	const firstTagName = rangesToUpdate[0].name;
 	const tagNamesAreEqual = rangesToUpdate.every(range => range.name === firstTagName);
+	logger.debug(`updateTag(tagName=${tagName}): tagNamesAreEqual → ${tagNamesAreEqual}`);
 
 	if (tagName === undefined) {
 		tagName = await vscode.window.showInputBox({
@@ -56,6 +61,7 @@ export async function updateTag(tagName: string | undefined): Promise<boolean | 
 function getRangesFromNode(node: HtmlFlatNode, document: vscode.TextDocument): TagRange[] {
 	const ranges: TagRange[] = [];
 	if (node.open) {
+		logger.debug(`>>> Entering getRangesFromNode(node=${node},document=${document})`);
 		const start = document.positionAt(node.open.start);
 		ranges.push({
 			name: node.name,
@@ -64,6 +70,7 @@ function getRangesFromNode(node: HtmlFlatNode, document: vscode.TextDocument): T
 	}
 	if (node.close) {
 		const endTagStart = document.positionAt(node.close.start);
+		logger.debug(`getRangesFromNode(node=${node},document=${document}): endTagStart → ${endTagStart}`);
 		const end = document.positionAt(node.close.end);
 		ranges.push({
 			name: node.name,
@@ -75,9 +82,12 @@ function getRangesFromNode(node: HtmlFlatNode, document: vscode.TextDocument): T
 
 function getRangesToUpdate(document: vscode.TextDocument, selection: vscode.Selection, rootNode: HtmlFlatNode): TagRange[] {
 	const documentText = document.getText();
+	logger.debug(`getRangesToUpdate(document=${document},selection=${selection},rootNode=${rootNode}): documentText → ${documentText}`);
 	const offset = document.offsetAt(selection.start);
+	logger.debug(`getRangesToUpdate(document=${document},selection=${selection},rootNode=${rootNode}): offset → ${offset}`);
 	const nodeToUpdate = getHtmlFlatNode(documentText, rootNode, offset, true);
 	if (!nodeToUpdate) {
+		logger.debug(`>>> Entering getRangesToUpdate(document=${document},selection=${selection},rootNode=${rootNode})`);
 		return [];
 	}
 	return getRangesFromNode(nodeToUpdate, document);

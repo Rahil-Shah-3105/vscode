@@ -6,6 +6,7 @@
 import type { LinkPresentation } from '@vscode/markdown-editor';
 import type { IObservable } from '@vscode/observables';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { createAsyncLinkPresentation, decodeUrlPathSegments, ImmutableLinkPresentationCache, type LinkPresentationResolver, type LinkPresentationResolverContext } from './linkPresentationResolver';
 
 export class GitLinkPresentationResolver implements LinkPresentationResolver {
@@ -17,12 +18,17 @@ export class GitLinkPresentationResolver implements LinkPresentationResolver {
 	#isDisposed = false;
 
 	constructor(cache: ImmutableLinkPresentationCache) {
+		logger.debug(`>>> Entering constructor(cache=${cache})`);
 		this.#cache = cache;
+		logger.debug(`<<< Exiting constructor(cache=${cache})`);
 	}
 
 	resolve(href: string, context: LinkPresentationResolverContext): IObservable<LinkPresentation> | undefined {
 		const target = parseGitCommitTarget(href);
+		logger.debug(`resolve(href=${href},context=${context}): target → ${target}`);
 		if (!target) {
+			logger.debug(`>>> Entering resolve(href=${href},context=${context})`);
+		logger.debug(`<<< Exiting resolve(href=${href},context=${context})`);
 			return undefined;
 		}
 
@@ -46,7 +52,10 @@ export class GitLinkPresentationResolver implements LinkPresentationResolver {
 
 	async open(href: string): Promise<boolean> {
 		const target = parseGitCommitTarget(href);
+		logger.debug(`open(href=${href}): target → ${target}`);
 		if (!target) {
+			logger.debug(`>>> Entering open(href=${href})`);
+			logger.debug(`<<< Exiting open(href=${href})`);
 			return false;
 		}
 
@@ -58,6 +67,7 @@ export class GitLinkPresentationResolver implements LinkPresentationResolver {
 				result.commit.hash,
 			);
 			if (!revealed) {
+				logger.debug(`open(href=${href}): result → ${result}`);
 				await vscode.window.showWarningMessage(vscode.l10n.t("The commit could not be revealed in the Source Control Graph."));
 			}
 			return true;
@@ -74,9 +84,11 @@ export class GitLinkPresentationResolver implements LinkPresentationResolver {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.#isDisposed = true;
 		this.#gitApiSubscriptions?.dispose();
 		this.#onDidChangeRepositories.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	async #resolve(target: GitCommitTarget): Promise<LinkPresentation> {

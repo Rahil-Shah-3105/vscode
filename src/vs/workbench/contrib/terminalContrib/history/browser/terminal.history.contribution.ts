@@ -18,6 +18,7 @@ import { TerminalLocation } from '../../../../../platform/terminal/common/termin
 import { ResourceContextKey } from '../../../../common/contextkeys.js';
 import { accessibleViewCurrentProviderId, accessibleViewIsShown } from '../../../accessibility/browser/accessibilityConfiguration.js';
 import type { ITerminalContribution, ITerminalInstance } from '../../../terminal/browser/terminal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { registerActiveInstanceAction, registerTerminalAction } from '../../../terminal/browser/terminalActions.js';
 import { registerTerminalContribution, type ITerminalContributionContext } from '../../../terminal/browser/terminalExtensions.js';
 import { TERMINAL_VIEW_ID } from '../../../terminal/common/terminal.js';
@@ -32,6 +33,8 @@ class TerminalHistoryContribution extends Disposable implements ITerminalContrib
 	static readonly ID = 'terminal.history';
 
 	static get(instance: ITerminalInstance): TerminalHistoryContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalHistoryContribution>(TerminalHistoryContribution.ID);
 	}
 
@@ -48,6 +51,7 @@ class TerminalHistoryContribution extends Disposable implements ITerminalContrib
 
 		// Track listeners per capability to avoid leaking disposables
 		const capabilityListeners = this._register(new DisposableMap<TerminalCapability, DisposableStore>());
+		consoleObservableLogger.debug(`constructor(_ctx=${_ctx},contextKeyService=${contextKeyService},_instantiationService=${_instantiationService}): capabilityListeners → ${capabilityListeners}`);
 
 		this._register(_ctx.instance.capabilities.onDidAddCapability(e => {
 			// Dispose any existing listener for this capability before adding new one
@@ -66,6 +70,7 @@ class TerminalHistoryContribution extends Disposable implements ITerminalContrib
 					const store = new DisposableStore();
 					store.add(e.capability.onCommandFinished(e => {
 						if (e.command.trim().length > 0) {
+							consoleObservableLogger.debug(`constructor(_ctx=${_ctx},contextKeyService=${contextKeyService},_instantiationService=${_instantiationService}): store → ${store}`);
 							this._instantiationService.invokeFunction(getCommandHistory)?.add(e.command, { shellType: _ctx.instance.shellType });
 						}
 					}));
@@ -85,6 +90,8 @@ class TerminalHistoryContribution extends Disposable implements ITerminalContrib
 	 * rerun it in the active terminal.
 	 */
 	async runRecent(type: 'command' | 'cwd', filterMode?: 'fuzzy' | 'contiguous', value?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runRecent(type=${type},filterMode=${filterMode},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting runRecent(type=${type},filterMode=${filterMode},value=${value})`);
 		return this._instantiationService.invokeFunction(showRunRecentQuickPick,
 			this._ctx.instance,
 			this._terminalInRunCommandPicker,

@@ -6,6 +6,7 @@
 import * as jsonc from 'jsonc-parser';
 import * as path from 'path';
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { wait } from '../test/testUtils';
 import { ITypeScriptServiceClient, ServerResponse } from '../typescriptService';
 import { coalesce } from '../utils/arrays';
@@ -219,6 +220,7 @@ class TscTaskProvider extends Disposable implements vscode.TaskProvider {
 	}
 
 	private getWatchTask(workspaceFolder: vscode.WorkspaceFolder | undefined, label: string, command: string, args: string[], watchTaskidentifier: TypeScriptTaskDefinition) {
+		logger.debug(`>>> Entering getWatchTask(workspaceFolder=${workspaceFolder},label=${label},command=${command},args=${args},watchTaskidentifier=${watchTaskidentifier})`);
 		const watchTask = new vscode.Task(
 			watchTaskidentifier,
 			workspaceFolder || vscode.TaskScope.Workspace,
@@ -227,7 +229,10 @@ class TscTaskProvider extends Disposable implements vscode.TaskProvider {
 			new vscode.ShellExecution(command, [...args, '--watch']),
 			'$tsc-watch');
 		watchTask.group = vscode.TaskGroup.Build;
+		logger.debug(`getWatchTask(workspaceFolder=${workspaceFolder},label=${label},command=${command},args=${args},watchTaskidentifier=${watchTaskidentifier}): watchTask → ${watchTask}`);
+		logger.debug(`getWatchTask(workspaceFolder=${workspaceFolder},label=${label},command=${command},args=${args},watchTaskidentifier=${watchTaskidentifier}): watchTask.group → ${watchTask.group}`);
 		watchTask.isBackground = true;
+		logger.debug(`getWatchTask(workspaceFolder=${workspaceFolder},label=${label},command=${command},args=${args},watchTaskidentifier=${watchTaskidentifier}): watchTask.isBackground → ${watchTask.isBackground}`);
 		return watchTask;
 	}
 

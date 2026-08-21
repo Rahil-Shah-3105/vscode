@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -73,54 +74,81 @@ export class UserDataProfilesService extends Disposable implements IUserDataProf
 		private readonly channel: IChannel,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(profiles=${profiles},profilesHome=${profilesHome},channel=${channel})`);
 		this._profiles = profiles.map(profile => reviveProfile(profile, this.profilesHome.scheme));
 		this._register(this.channel.listen<DidChangeProfilesEvent>('onDidChangeProfiles')(e => {
 			const added = e.added.map(profile => reviveProfile(profile, this.profilesHome.scheme));
+			consoleObservableLogger.debug(`constructor(profiles=${profiles},profilesHome=${profilesHome},channel=${channel}): added → ${added}`);
 			const removed = e.removed.map(profile => reviveProfile(profile, this.profilesHome.scheme));
+			consoleObservableLogger.debug(`constructor(profiles=${profiles},profilesHome=${profilesHome},channel=${channel}): removed → ${removed}`);
 			const updated = e.updated.map(profile => reviveProfile(profile, this.profilesHome.scheme));
+			consoleObservableLogger.debug(`constructor(profiles=${profiles},profilesHome=${profilesHome},channel=${channel}): updated → ${updated}`);
 			this._profiles = e.all.map(profile => reviveProfile(profile, this.profilesHome.scheme));
 			this._onDidChangeProfiles.fire({ added, removed, updated, all: this.profiles });
 		}));
+		consoleObservableLogger.debug(`<<< Exiting constructor(profiles=${profiles},profilesHome=${profilesHome},channel=${channel})`);
 		this.onDidResetWorkspaces = this.channel.listen<void>('onDidResetWorkspaces');
 	}
 
 	async createNamedProfile(name: string, options?: IUserDataProfileOptions, workspaceIdentifier?: IAnyWorkspaceIdentifier): Promise<IUserDataProfile> {
+		consoleObservableLogger.debug(`>>> Entering createNamedProfile(name=${name},options=${options},workspaceIdentifier=${workspaceIdentifier})`);
 		const result = await this.channel.call<UriDto<IUserDataProfile>>('createNamedProfile', [name, options, workspaceIdentifier]);
+		consoleObservableLogger.debug(`createNamedProfile(name=${name},options=${options},workspaceIdentifier=${workspaceIdentifier}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting createNamedProfile(name=${name},options=${options},workspaceIdentifier=${workspaceIdentifier})`);
 		return reviveProfile(result, this.profilesHome.scheme);
 	}
 
 	async createProfile(id: string, name: string, options?: IUserDataProfileOptions, workspaceIdentifier?: IAnyWorkspaceIdentifier): Promise<IUserDataProfile> {
+		consoleObservableLogger.debug(`>>> Entering createProfile(id=${id},name=${name},options=${options},workspaceIdentifier=${workspaceIdentifier})`);
 		const result = await this.channel.call<UriDto<IUserDataProfile>>('createProfile', [id, name, options, workspaceIdentifier]);
+		consoleObservableLogger.debug(`createProfile(id=${id},name=${name},options=${options},workspaceIdentifier=${workspaceIdentifier}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting createProfile(id=${id},name=${name},options=${options},workspaceIdentifier=${workspaceIdentifier})`);
 		return reviveProfile(result, this.profilesHome.scheme);
 	}
 
 	async createTransientProfile(workspaceIdentifier?: IAnyWorkspaceIdentifier): Promise<IUserDataProfile> {
+		consoleObservableLogger.debug(`>>> Entering createTransientProfile(workspaceIdentifier=${workspaceIdentifier})`);
 		const result = await this.channel.call<UriDto<IUserDataProfile>>('createTransientProfile', [workspaceIdentifier]);
+		consoleObservableLogger.debug(`createTransientProfile(workspaceIdentifier=${workspaceIdentifier}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting createTransientProfile(workspaceIdentifier=${workspaceIdentifier})`);
 		return reviveProfile(result, this.profilesHome.scheme);
 	}
 
 	async setProfileForWorkspace(workspaceIdentifier: IAnyWorkspaceIdentifier, profile: IUserDataProfile): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setProfileForWorkspace(workspaceIdentifier=${workspaceIdentifier},profile=${profile})`);
 		await this.channel.call<UriDto<IUserDataProfile>>('setProfileForWorkspace', [workspaceIdentifier, profile]);
+		consoleObservableLogger.debug(`<<< Exiting setProfileForWorkspace(workspaceIdentifier=${workspaceIdentifier},profile=${profile})`);
 	}
 
 	removeProfile(profile: IUserDataProfile): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering removeProfile(profile=${profile})`);
+		consoleObservableLogger.debug(`<<< Exiting removeProfile(profile=${profile})`);
 		return this.channel.call('removeProfile', [profile]);
 	}
 
 	async updateProfile(profile: IUserDataProfile, updateOptions: IUserDataProfileUpdateOptions): Promise<IUserDataProfile> {
+		consoleObservableLogger.debug(`>>> Entering updateProfile(profile=${profile},updateOptions=${updateOptions})`);
 		const result = await this.channel.call<UriDto<IUserDataProfile>>('updateProfile', [profile, updateOptions]);
+		consoleObservableLogger.debug(`updateProfile(profile=${profile},updateOptions=${updateOptions}): result → ${result}`);
+		consoleObservableLogger.debug(`<<< Exiting updateProfile(profile=${profile},updateOptions=${updateOptions})`);
 		return reviveProfile(result, this.profilesHome.scheme);
 	}
 
 	resetWorkspaces(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering resetWorkspaces()');
+		consoleObservableLogger.debug('<<< Exiting resetWorkspaces()');
 		return this.channel.call('resetWorkspaces');
 	}
 
 	cleanUp(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering cleanUp()');
+		consoleObservableLogger.debug('<<< Exiting cleanUp()');
 		return this.channel.call('cleanUp');
 	}
 
 	cleanUpTransientProfiles(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering cleanUpTransientProfiles()');
+		consoleObservableLogger.debug('<<< Exiting cleanUpTransientProfiles()');
 		return this.channel.call('cleanUpTransientProfiles');
 	}
 }

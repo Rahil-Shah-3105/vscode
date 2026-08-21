@@ -18,6 +18,7 @@ import type { ToolConfirmationAction } from '../../../../../chat/common/tools/la
 import { TerminalChatAgentToolsSettingId } from '../../../common/terminalChatAgentToolsConfiguration.js';
 import { dedupeRules, generateAutoApproveActions, isPowerShell } from '../../runInTerminalHelpers.js';
 import type { RunInTerminalToolTelemetry } from '../../runInTerminalToolTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { type TreeSitterCommandParser } from '../../treeSitterCommandParser.js';
 import { type ICommandLineAnalyzer, type ICommandLineAnalyzerOptions, type ICommandLineAnalyzerResult, type IAutoApproveRule, isAutoApproveRule, isNpmScriptAutoApproveRule } from './commandLineAnalyzer.js';
 import { TerminalChatCommandId } from '../../../../chat/browser/terminalChat.js';
@@ -52,9 +53,12 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 
 	async analyze(options: ICommandLineAnalyzerOptions): Promise<ICommandLineAnalyzerResult> {
 		const isAutoApproveEnabledInSettings = this._configurationService.getValue<boolean>(TerminalChatAgentToolsSettingId.EnableAutoApprove) === true;
+		consoleObservableLogger.debug(`analyze(options=${options}): isAutoApproveEnabledInSettings → ${isAutoApproveEnabledInSettings}`);
 		if (isAutoApproveEnabledInSettings && options.chatSessionResource && this._terminalChatService.hasChatSessionAutoApproval(options.chatSessionResource)) {
+			consoleObservableLogger.debug(`>>> Entering analyze(options=${options})`);
 			this._log('Session has auto approval enabled, auto approving command');
 			const disableUri = createCommandUri(TerminalChatCommandId.DisableSessionAutoApproval, options.chatSessionResource);
+			consoleObservableLogger.debug(`analyze(options=${options}): disableUri → ${disableUri}`);
 			const mdTrustSettings = {
 				isTrusted: {
 					enabledCommands: [TerminalChatCommandId.DisableSessionAutoApproval]
@@ -69,11 +73,14 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 		}
 
 		const trimmedCommandLine = options.commandLine.trimStart();
+		consoleObservableLogger.debug(`analyze(options=${options}): trimmedCommandLine → ${trimmedCommandLine}`);
 
 		let subCommands: string[] | undefined;
 		let hasUnanalyzableSyntax = false;
+		consoleObservableLogger.debug(`analyze(options=${options}): hasUnanalyzableSyntax → ${hasUnanalyzableSyntax}`);
 		try {
 			const parseResult = await this._treeSitterCommandParser.extractAutoApprovalSubCommands(options.treeSitterLanguage, trimmedCommandLine);
+			consoleObservableLogger.debug(`analyze(options=${options}): parseResult → ${parseResult}`);
 			subCommands = parseResult.subCommands;
 			hasUnanalyzableSyntax = parseResult.hasUnanalyzableSyntax;
 			this._log(`Parsed sub-commands via ${options.treeSitterLanguage} grammar`, subCommands);
@@ -86,6 +93,7 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 		}
 
 		let isAutoApproved = false;
+		consoleObservableLogger.debug(`analyze(options=${options}): isAutoApproved → ${isAutoApproved}`);
 		let autoApproveInfo: IMarkdownString | undefined;
 		let customActions: ToolConfirmationAction[] | undefined;
 
@@ -107,17 +115,21 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 		}
 
 		const subCommandResults = await Promise.all(subCommands.map(e => this._commandLineAutoApprover.isCommandAutoApproved(e, options.shell, options.os, options.cwd, options.chatSessionResource)));
+		consoleObservableLogger.debug(`analyze(options=${options}): subCommandResults → ${subCommandResults}`);
 		const commandLineResult = this._commandLineAutoApprover.isCommandLineAutoApproved(trimmedCommandLine, options.chatSessionResource);
+		consoleObservableLogger.debug(`analyze(options=${options}): commandLineResult → ${commandLineResult}`);
 		const autoApproveReasons: string[] = [
 			...subCommandResults.map(e => e.reason),
 			commandLineResult.reason,
 		];
 
 		let isDenied = false;
+		consoleObservableLogger.debug(`analyze(options=${options}): isDenied → ${isDenied}`);
 		let autoApproveReason: 'subCommand' | 'commandLine' | undefined;
 		let autoApproveDefault: boolean | undefined;
 
 		const deniedSubCommandResult = subCommandResults.find(e => e.result === 'denied');
+		consoleObservableLogger.debug(`analyze(options=${options}): deniedSubCommandResult → ${deniedSubCommandResult}`);
 		if (deniedSubCommandResult) {
 			this._log('Sub-command DENIED auto approval');
 			isDenied = true;
@@ -160,7 +172,9 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 
 		// Apply auto approval or force it off depending on enablement/opt-in state
 		const isAutoApproveEnabled = this._configurationService.getValue(TerminalChatAgentToolsSettingId.EnableAutoApprove) === true;
+		consoleObservableLogger.debug(`analyze(options=${options}): isAutoApproveEnabled → ${isAutoApproveEnabled}`);
 		const isAutoApproveWarningAccepted = this._storageService.getBoolean(TerminalToolConfirmationStorageKeys.TerminalAutoApproveWarningAccepted, StorageScope.APPLICATION, false);
+		consoleObservableLogger.debug(`analyze(options=${options}): isAutoApproveWarningAccepted → ${isAutoApproveWarningAccepted}`);
 		if (isAutoApproveEnabled && isAutoApproved) {
 			autoApproveInfo = this._createAutoApproveInfo(
 				isAutoApproved,
@@ -190,6 +204,7 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 			subCommandsLowerFirstWordOnly.some(command => promptInjectionWarningCommandsLower.includes(command)) ||
 			(isPowerShell(options.shell, options.os) && subCommandsLowerFirstWordOnly.some(command => promptInjectionWarningCommandsLowerPwshOnly.includes(command)))
 		)) {
+			consoleObservableLogger.debug(`analyze(options=${options}): subCommandsLowerFirstWordOnly → ${subCommandsLowerFirstWordOnly}`);
 			disclaimers.push(localize('runInTerminal.promptInjectionDisclaimer', 'Web content may contain malicious code or attempt prompt injection attacks.'));
 		}
 
@@ -230,6 +245,8 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 		commandLineResult: ICommandApprovalResultWithReason,
 	): IMarkdownString | undefined {
 		const formatRuleLinks = (result: SingleOrMany<ICommandApprovalResultWithReason>): string => {
+			consoleObservableLogger.debug(`>>> Entering formatRuleLinks(result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting formatRuleLinks(result=${result})`);
 			return asArray(result)
 				.filter((e): e is ICommandApprovalResultWithReason & { rule: IAutoApproveRule } =>
 					isAutoApproveRule(e.rule))
@@ -318,6 +335,7 @@ export class CommandLineAutoApproveAnalyzer extends Disposable implements IComma
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _createAutoApproveInfo(isAutoApproved=${isAutoApproved},isDenied=${isDenied},autoApproveReason=${autoApproveReason},subCommandResults=${subCommandResults},commandLineResult=${commandLineResult})`);
 		return undefined;
 	}
 }

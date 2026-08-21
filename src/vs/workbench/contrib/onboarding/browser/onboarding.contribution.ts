@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ function buildDeveloperModeConfigurationNode(): IConfigurationNode {
 	const variationProperties: IStringDictionary<IConfigurationPropertySchema> = {};
 	const variationDefaultValue: IStringDictionary<string> = {};
 	for (const scenario of [...onboardingScenarioRegistry.getScenarios()].sort((a, b) => a.id.localeCompare(b.id))) {
+		consoleObservableLogger.debug('>>> Entering buildDeveloperModeConfigurationNode()');
 		properties[scenario.id] = { type: 'boolean', default: false };
 		defaultValue[scenario.id] = false;
 		if (scenario.developerModeVariations?.length) {
@@ -48,6 +50,7 @@ function buildDeveloperModeConfigurationNode(): IConfigurationNode {
 				enum: ['', ...scenario.developerModeVariations],
 			};
 			variationDefaultValue[scenario.id] = '';
+		consoleObservableLogger.debug('<<< Exiting buildDeveloperModeConfigurationNode()');
 		}
 	}
 	return {
@@ -92,9 +95,12 @@ configurationRegistry.registerConfiguration(developerModeConfigurationNode);
  * properties reflect the currently registered scenarios.
  */
 function refreshDeveloperModeConfiguration(): void {
+	consoleObservableLogger.debug('>>> Entering refreshDeveloperModeConfiguration()');
 	const next = buildDeveloperModeConfigurationNode();
+	consoleObservableLogger.debug(`refreshDeveloperModeConfiguration(): next → ${next}`);
 	configurationRegistry.updateConfigurations({ add: [next], remove: [developerModeConfigurationNode] });
 	developerModeConfigurationNode = next;
+	consoleObservableLogger.debug('<<< Exiting refreshDeveloperModeConfiguration()');
 }
 
 /**
@@ -110,17 +116,21 @@ class OnboardingContribution extends Disposable implements IWorkbenchContributio
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(onboardingService=${onboardingService},instantiationService=${instantiationService})`);
 		// Keep the developer-mode setting's default ids in sync with the scenarios
 		// registered so far (and any registered later, e.g. session tours).
 		refreshDeveloperModeConfiguration();
 		this._register(onboardingScenarioRegistry.onDidChange(() => refreshDeveloperModeConfiguration()));
 		const spotlight = this._register(instantiationService.createInstance(SpotlightPresentation));
+		consoleObservableLogger.debug(`constructor(onboardingService=${onboardingService},instantiationService=${instantiationService}): spotlight → ${spotlight}`);
 		this._register(onboardingPresentationRegistry.register(spotlight));
 		this._register(onboardingSequenceStepPresentationRegistry.register(spotlight));
 		const sequence = this._register(new OnboardingSequencePresentation());
+		consoleObservableLogger.debug(`constructor(onboardingService=${onboardingService},instantiationService=${instantiationService}): sequence → ${sequence}`);
 		this._register(onboardingPresentationRegistry.register(sequence));
 		this._register(onboardingSequenceStepPresentationRegistry.register(new RunOnboardingStepPresentation()));
 		onboardingService.start();
+		consoleObservableLogger.debug(`<<< Exiting constructor(onboardingService=${onboardingService},instantiationService=${instantiationService})`);
 	}
 }
 
@@ -137,6 +147,8 @@ registerAction2(class extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IOnboardingScenarioService).resetAll();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });

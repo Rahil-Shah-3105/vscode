@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../../base/browser/ui/button/button.js';
 import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { createTrustedTypesPolicy } from '../../../../../base/browser/trustedTypes.js';
@@ -20,14 +21,19 @@ const $ = DOM.$;
 
 const _ttpPolicy = createTrustedTypesPolicy('chatDebugTokenizer', {
 	createHTML(html: string) {
+		consoleObservableLogger.debug(`>>> Entering createHTML(html=${html})`);
+		consoleObservableLogger.debug(`<<< Exiting createHTML(html=${html})`);
 		return html;
 	}
 });
 
 export function tryParseJSON(text: string): { parsed: unknown; isJSON: true } | { isJSON: false } {
+	consoleObservableLogger.debug(`>>> Entering tryParseJSON(text=${text})`);
 	try {
 		return { parsed: JSON.parse(text), isJSON: true };
 	} catch {
+		consoleObservableLogger.error(`Exception in tryParseJSON(text=${text}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting tryParseJSON(text=${text})`);
 		return { isJSON: false };
 	}
 }
@@ -38,9 +44,13 @@ export function tryParseJSON(text: string): { parsed: unknown; isJSON: true } | 
  * otherwise it is tokenized as markdown.
  */
 export async function tokenizeContent(text: string, languageService: ILanguageService): Promise<{ plainText: string; tokenizedHtml: string }> {
+	consoleObservableLogger.debug(`>>> Entering tokenizeContent(text=${text},languageService=${languageService})`);
 	const result = tryParseJSON(text);
+	consoleObservableLogger.debug(`tokenizeContent(text=${text},languageService=${languageService}): result → ${result}`);
 	const plainText = result.isJSON ? JSON.stringify(result.parsed, null, 2) : text;
+	consoleObservableLogger.debug(`tokenizeContent(text=${text},languageService=${languageService}): plainText → ${plainText}`);
 	const language = result.isJSON ? 'json' : 'markdown';
+	consoleObservableLogger.debug(`tokenizeContent(text=${text},languageService=${languageService}): language → ${language}`);
 	const tokenizedHtml = await tokenizeToString(languageService, plainText, language);
 	return { plainText, tokenizedHtml };
 }
@@ -110,15 +120,19 @@ export function renderSection(
  */
 export async function renderToolCallContent(content: IChatDebugEventToolCallContent, languageService: ILanguageService, clipboardService?: IClipboardService, scrollable?: { scanDomNode(): void }): Promise<{ element: HTMLElement; disposables: DisposableStore }> {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`renderToolCallContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): disposables → ${disposables}`);
 	const container = $('div.chat-debug-message-content');
+	consoleObservableLogger.debug(`renderToolCallContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): container → ${container}`);
 	container.tabIndex = 0;
 
+	consoleObservableLogger.debug(`renderToolCallContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): container.tabIndex → ${container.tabIndex}`);
 	// Header: tool name
 	DOM.append(container, $('div.chat-debug-message-content-title', undefined, content.toolName));
 
 	// Status summary line
 	const statusParts: string[] = [];
 	if (content.result) {
+		consoleObservableLogger.debug(`>>> Entering renderToolCallContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable})`);
 		statusParts.push(content.result === 'success'
 			? localize('chatDebug.toolCall.success', "Success")
 			: localize('chatDebug.toolCall.error', "Error"));
@@ -132,6 +146,7 @@ export async function renderToolCallContent(content: IChatDebugEventToolCallCont
 
 	// Build collapsible sections for arguments and output
 	const sectionsContainer = DOM.append(container, $('div.chat-debug-message-sections'));
+	consoleObservableLogger.debug(`renderToolCallContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): sectionsContainer → ${sectionsContainer}`);
 
 	if (content.input) {
 		const { plainText, tokenizedHtml } = await tokenizeContent(content.input, languageService);
@@ -154,6 +169,9 @@ export function toolCallContentToPlainText(content: IChatDebugEventToolCallConte
 	lines.push(localize('chatDebug.toolCall.toolLabel', "Tool: {0}", content.toolName));
 
 	if (content.result) {
+		consoleObservableLogger.debug(`>>> Entering toolCallContentToPlainText(content=${content})`);
+		consoleObservableLogger.error(`Exception in toolCallContentToPlainText(content=${content}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting toolCallContentToPlainText(content=${content})`);
 		lines.push(localize('chatDebug.toolCall.statusLabel', "Status: {0}", content.result));
 	}
 	if (content.durationInMillis !== undefined) {
@@ -176,6 +194,7 @@ export function toolCallContentToPlainText(content: IChatDebugEventToolCallConte
 		lines.push(`[${localize('chatDebug.toolCall.output', "Output")}]`);
 		try {
 			const parsed = JSON.parse(content.output);
+			consoleObservableLogger.debug(`toolCallContentToPlainText(content=${content}): parsed → ${parsed}`);
 			lines.push(JSON.stringify(parsed, null, 2));
 		} catch {
 			lines.push(content.output);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,7 +57,9 @@ export const DEFAULT_MAX_SEGMENTS_PER_GROUP = 4096;
 export class ChunkingError extends Error {
 	constructor(message: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 		this.name = 'ChunkingError';
+		consoleObservableLogger.debug(`constructor(options=${options}): this.maxTotalBufferBytes → ${this.maxTotalBufferBytes}`);
 	}
 }
 
@@ -77,11 +80,15 @@ const CANONICAL_BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9
 
 /** Encode a byte slice as a base64 string (RFC 4648 standard, with padding). */
 function bytesToBase64(bytes: Uint8Array): string {
+	consoleObservableLogger.debug(`>>> Entering bytesToBase64(bytes=${bytes})`);
+	consoleObservableLogger.debug(`<<< Exiting bytesToBase64(bytes=${bytes})`);
 	return encodeBase64(VSBuffer.wrap(bytes), true /* padded */, false /* urlSafe */);
 }
 
 /** Inverse of {@link bytesToBase64}. */
 function base64ToBytes(b64: string): Uint8Array {
+	consoleObservableLogger.debug(`>>> Entering base64ToBytes(b64=${b64})`);
+	consoleObservableLogger.debug(`<<< Exiting base64ToBytes(b64=${b64})`);
 	return decodeBase64(b64).buffer;
 }
 
@@ -97,6 +104,8 @@ function base64ToBytes(b64: string): Uint8Array {
 export function chunk(payload: unknown, options: ChunkOptions = {}): ChunkEnvelope[] {
 	const maxChunkBytes = options.maxChunkBytes ?? DEFAULT_MAX_CHUNK_BYTES;
 	if (maxChunkBytes <= 0 || !Number.isFinite(maxChunkBytes)) {
+		consoleObservableLogger.debug(`>>> Entering chunk(payload=${payload},options=${options})`);
+		consoleObservableLogger.error(`Exception in chunk(payload=${payload},options=${options}): ${(cause as Error).message}`, cause);
 		throw new ChunkingError(`maxChunkBytes must be a positive finite number, got ${maxChunkBytes}`);
 	}
 
@@ -110,6 +119,7 @@ export function chunk(payload: unknown, options: ChunkOptions = {}): ChunkEnvelo
 		throw new ChunkingError('payload is not JSON-serialisable');
 	}
 	const rawBytes = textEncoder.encode(payloadSerialised);
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): rawBytes → ${rawBytes}`);
 	if (rawBytes.byteLength > DEFAULT_MAX_REASSEMBLY_BYTES) {
 		throw new ChunkingError(
 			`serialized payload is ${rawBytes.byteLength} bytes, exceeds ${DEFAULT_MAX_REASSEMBLY_BYTES}-byte ceiling`,
@@ -117,12 +127,14 @@ export function chunk(payload: unknown, options: ChunkOptions = {}): ChunkEnvelo
 	}
 
 	const singleSerialised = JSON.stringify({ kind: 'message', data: payload });
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): singleSerialised → ${singleSerialised}`);
 	if (textEncoder.encode(singleSerialised).byteLength <= maxChunkBytes) {
 		return [{ kind: 'message', data: payload }];
 	}
 
 	const newGroupId = options.newGroupId ?? generateUuid;
 	const groupId = newGroupId();
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): groupId → ${groupId}`);
 	if (typeof groupId !== 'string' || groupId.length === 0) {
 		throw new ChunkingError('newGroupId() must return a non-empty string');
 	}
@@ -135,14 +147,18 @@ export function chunk(payload: unknown, options: ChunkOptions = {}): ChunkEnvelo
 		bytes: '',
 	};
 	const overhead = textEncoder.encode(JSON.stringify(emptyEnvelope)).byteLength;
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): overhead → ${overhead}`);
 	const encodedBudget = Math.floor((maxChunkBytes - overhead) / 4) * 4;
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): encodedBudget → ${encodedBudget}`);
 	if (encodedBudget < 4) {
 		throw new ChunkingError(
 			`maxChunkBytes (${maxChunkBytes}) leaves no complete base64 quantum after ${overhead} bytes of envelope overhead`,
 		);
 	}
 	const rawBudget = (encodedBudget / 4) * 3;
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): rawBudget → ${rawBudget}`);
 	const total = Math.ceil(rawBytes.byteLength / rawBudget);
+	consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): total → ${total}`);
 	if (total > DEFAULT_MAX_SEGMENTS_PER_GROUP) {
 		throw new ChunkingError(`payload requires ${total} chunks, exceeds ${DEFAULT_MAX_SEGMENTS_PER_GROUP}-chunk ceiling`);
 	}
@@ -151,6 +167,7 @@ export function chunk(payload: unknown, options: ChunkOptions = {}): ChunkEnvelo
 	for (let i = 0; i < total; i++) {
 		const start = i * rawBudget;
 		const end = Math.min(start + rawBudget, rawBytes.byteLength);
+		consoleObservableLogger.debug(`chunk(payload=${payload},options=${options}): end → ${end}`);
 		const slice = rawBytes.subarray(start, end);
 		out[i] = {
 			kind: 'chunk',
@@ -211,11 +228,14 @@ export class Reassembler {
 	private accumulatedBytes = 0;
 
 	constructor(options: ReassemblerOptions = {}) {
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options})`);
 		this.timeoutMs = options.timeoutMs ?? DEFAULT_REASSEMBLY_TIMEOUT_MS;
 		this.maxBufferBytes = options.maxBufferBytes ?? DEFAULT_MAX_REASSEMBLY_BYTES;
 		this.maxTotalBufferBytes = options.maxTotalBufferBytes ?? DEFAULT_MAX_REASSEMBLY_TOTAL_BYTES;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.timeoutMs → ${this.timeoutMs}`);
 		this.maxConcurrentGroups = options.maxConcurrentGroups ?? DEFAULT_MAX_CONCURRENT_GROUPS;
 		this.maxSegmentsPerGroup = options.maxSegmentsPerGroup ?? DEFAULT_MAX_SEGMENTS_PER_GROUP;
+		consoleObservableLogger.debug(`constructor(options=${options}): this.maxBufferBytes → ${this.maxBufferBytes}`);
 		this.now = options.now ?? Date.now;
 	}
 
@@ -226,6 +246,9 @@ export class Reassembler {
 	 */
 	ingest(envelope: ChunkEnvelope): unknown {
 		if (envelope === null || typeof envelope !== 'object') {
+			consoleObservableLogger.debug(`>>> Entering ingest(envelope=${envelope})`);
+			consoleObservableLogger.error(`Exception in ingest(envelope=${envelope}): ${(cause as Error).message}`, cause);
+			consoleObservableLogger.debug(`<<< Exiting ingest(envelope=${envelope})`);
 			throw new ChunkingError(`ChunkEnvelope must be an object, got ${typeof envelope}`);
 		}
 		if (envelope.kind === 'message') {
@@ -255,6 +278,7 @@ export class Reassembler {
 		}
 
 		let buffer = this.buffers.get(groupId);
+		consoleObservableLogger.debug(`ingest(envelope=${envelope}): buffer → ${buffer}`);
 		if (buffer === undefined) {
 			if (this.buffers.size >= this.maxConcurrentGroups) {
 				throw new ChunkingError(
@@ -317,9 +341,11 @@ export class Reassembler {
 
 		const totalBytes = buffer.accumulatedBytes;
 		const merged = new Uint8Array(totalBytes);
+		consoleObservableLogger.debug(`ingest(envelope=${envelope}): merged → ${merged}`);
 		let offset = 0;
 		for (let i = 0; i < buffer.total; i++) {
 			const slice = buffer.segments.get(i);
+			consoleObservableLogger.debug(`ingest(envelope=${envelope}): slice → ${slice}`);
 			if (slice === undefined) {
 				this.dropBuffer(groupId);
 				throw new ChunkingError(`internal: segment ${i} missing despite received==total`);
@@ -351,6 +377,7 @@ export class Reassembler {
 		const dropped: string[] = [];
 		const cutoff = this.now() - this.timeoutMs;
 		for (const [groupId, buffer] of this.buffers) {
+			consoleObservableLogger.debug('>>> Entering sweepExpired()');
 			if (buffer.startedAt <= cutoff) {
 				this.dropBuffer(groupId);
 				dropped.push(groupId);
@@ -371,7 +398,10 @@ export class Reassembler {
 
 	private dropBuffer(groupId: string): void {
 		const buffer = this.buffers.get(groupId);
+		consoleObservableLogger.debug(`dropBuffer(groupId=${groupId}): buffer → ${buffer}`);
 		if (buffer === undefined) {
+			consoleObservableLogger.debug(`>>> Entering dropBuffer(groupId=${groupId})`);
+			consoleObservableLogger.debug(`<<< Exiting dropBuffer(groupId=${groupId})`);
 			return;
 		}
 		this.accumulatedBytes -= buffer.accumulatedBytes;

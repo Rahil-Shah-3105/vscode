@@ -43,6 +43,7 @@ import { ResourceLabel } from '../../../browser/labels.js';
 import { IEditorService, SIDE_GROUP } from '../../../services/editor/common/editorService.js';
 import { makeStackFrameColumnDecoration, TOP_STACK_FRAME_DECORATION } from './callStackEditorContribution.js';
 import './media/callStackWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 export class CallStackFrame {
@@ -87,6 +88,7 @@ class WrappedCallStackFrame extends CallStackFrame implements IFrameLikeItem {
 
 	constructor(original: CallStackFrame) {
 		super(original.name, original.source, original.line, original.column);
+		consoleObservableLogger.debug(`>>> Entering constructor(original=${original})`);
 	}
 }
 
@@ -120,14 +122,20 @@ export class CallStackWidget extends Disposable {
 	private cts?: CancellationTokenSource;
 
 	public get onDidChangeContentHeight() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeContentHeight()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeContentHeight()');
 		return this.list.onDidChangeContentHeight;
 	}
 
 	public get onDidScroll() {
+		consoleObservableLogger.debug('>>> Entering onDidScroll()');
+		consoleObservableLogger.debug('<<< Exiting onDidScroll()');
 		return this.list.onDidScroll;
 	}
 
 	public get contentHeight() {
+		consoleObservableLogger.debug('>>> Entering contentHeight()');
+		consoleObservableLogger.debug('<<< Exiting contentHeight()');
 		return this.list.contentHeight;
 	}
 
@@ -137,6 +145,7 @@ export class CallStackWidget extends Disposable {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},containingEditor=${containingEditor},instantiationService=${instantiationService})`);
 
 		container.classList.add(WIDGET_CLASS_NAME);
 		this._register(toDisposable(() => container.classList.remove(WIDGET_CLASS_NAME)));
@@ -161,30 +170,42 @@ export class CallStackWidget extends Disposable {
 				accessibilityProvider: instantiationService.createInstance(StackAccessibilityProvider),
 			}
 		) as WorkbenchList<ListItem>);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},containingEditor=${containingEditor},instantiationService=${instantiationService})`);
 	}
 
 	/** Replaces the call frames display in the view. */
 	public setFrames(frames: AnyStackFrame[]): void {
+		consoleObservableLogger.debug(`>>> Entering setFrames(frames=${frames})`);
 		// cancel any existing load
 		this.currentFramesDs.clear();
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`setFrames(frames=${frames}): cts → ${cts}`);
 		this.currentFramesDs.add(toDisposable(() => cts.dispose(true)));
 		this.cts = cts;
 
+		consoleObservableLogger.debug(`setFrames(frames=${frames}): this.cts → ${this.cts}`);
 		this.list.splice(0, this.list.length, this.mapFrames(frames));
+		consoleObservableLogger.debug(`<<< Exiting setFrames(frames=${frames})`);
 	}
 
 	public layout(height?: number, width?: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 		this.list.layout(height, width);
 		this.layoutEmitter.fire();
+		consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
+		consoleObservableLogger.debug('>>> Entering layout()');
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	public collapseAll() {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		transaction(tx => {
 			for (let i = 0; i < this.list.length; i++) {
 				const frame = this.list.element(i);
+				consoleObservableLogger.debug(`collapseAll(): frame → ${frame}`);
 				if (isFrameLike(frame)) {
 					frame.collapsed.set(true, tx);
+					consoleObservableLogger.debug('<<< Exiting collapseAll()');
 				}
 			}
 		});
@@ -192,10 +213,13 @@ export class CallStackWidget extends Disposable {
 
 	private async loadFrame(replacing: SkippedCallFrames): Promise<void> {
 		if (!this.cts) {
+			consoleObservableLogger.debug(`>>> Entering loadFrame(replacing=${replacing})`);
+			consoleObservableLogger.debug(`<<< Exiting loadFrame(replacing=${replacing})`);
 			return;
 		}
 
 		const frames = await replacing.load(this.cts.token);
+		consoleObservableLogger.debug(`loadFrame(replacing=${replacing}): frames → ${frames}`);
 		if (this.cts.token.isCancellationRequested) {
 			return;
 		}
@@ -207,6 +231,7 @@ export class CallStackWidget extends Disposable {
 	private mapFrames(frames: AnyStackFrame[]): ListItem[] {
 		const result: ListItem[] = [];
 		for (const frame of frames) {
+			consoleObservableLogger.debug(`>>> Entering mapFrames(frames=${frames})`);
 			if (frame instanceof SkippedCallFrames) {
 				result.push(frame);
 				continue;
@@ -218,10 +243,13 @@ export class CallStackWidget extends Disposable {
 
 			this.currentFramesDs.add(autorun(reader => {
 				const height = wrapped.height.read(reader);
+				consoleObservableLogger.debug(`mapFrames(frames=${frames}): height → ${height}`);
 				const idx = this.list.indexOf(wrapped);
+				consoleObservableLogger.debug(`mapFrames(frames=${frames}): idx → ${idx}`);
 				if (idx !== -1) {
 					this.list.updateElementHeight(idx, height);
 				}
+			consoleObservableLogger.debug(`<<< Exiting mapFrames(frames=${frames})`);
 			}));
 		}
 
@@ -234,6 +262,8 @@ class StackAccessibilityProvider implements IListAccessibilityProvider<ListItem>
 
 	getAriaLabel(e: ListItem): string | IObservable<string> | null {
 		if (e instanceof SkippedCallFrames) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting getAriaLabel(e=${e})`);
 			return e.label;
 		}
 
@@ -255,6 +285,8 @@ class StackAccessibilityProvider implements IListAccessibilityProvider<ListItem>
 		assertNever(e);
 	}
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('stackTrace', 'Stack Trace');
 	}
 }
@@ -262,6 +294,8 @@ class StackAccessibilityProvider implements IListAccessibilityProvider<ListItem>
 class StackDelegate implements IListVirtualDelegate<ListItem> {
 	getHeight(element: ListItem): number {
 		if (element instanceof CallStackFrame || element instanceof WrappedCustomStackFrame) {
+			consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 			return element.height.get();
 		}
 		if (element instanceof SkippedCallFrames) {
@@ -273,6 +307,8 @@ class StackDelegate implements IListVirtualDelegate<ListItem> {
 
 	getTemplateId(element: ListItem): string {
 		if (element instanceof CallStackFrame) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return element.source ? FrameCodeRenderer.templateId : MissingCodeRenderer.templateId;
 		}
 		if (element instanceof SkippedCallFrames) {
@@ -341,21 +377,28 @@ abstract class AbstractFrameRenderer<T extends IAbstractFrameRendererTemplateDat
 
 	renderTemplate(container: HTMLElement): T {
 		const elements = makeFrameElements();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): elements → ${elements}`);
 		container.appendChild(elements.root);
 
 
 		const templateStore = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateStore → ${templateStore}`);
 		container.classList.add('multiCallStackFrameContainer');
 		templateStore.add(toDisposable(() => {
+			consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 			container.classList.remove('multiCallStackFrameContainer');
+			consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 			elements.root.remove();
 		}));
 
 		const label = templateStore.add(this.instantiationService.createInstance(ResourceLabel, elements.title, {}));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 
 		const collapse = templateStore.add(new Button(elements.collapseButton, {}));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): collapse → ${collapse}`);
 
 		const contentId = generateUuid();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): contentId → ${contentId}`);
 		elements.editor.id = contentId;
 		elements.editor.role = 'region';
 		elements.collapseButton.setAttribute('aria-controls', contentId);
@@ -374,32 +417,44 @@ abstract class AbstractFrameRenderer<T extends IAbstractFrameRendererTemplateDat
 	protected abstract finishRenderTemplate(data: IAbstractFrameRendererTemplateData): T;
 
 	renderElement(element: ListItem, index: number, template: T): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},template=${template})`);
 		const { elementStore } = template;
 		elementStore.clear();
 		const item = element as IFrameLikeItem;
 
 		this.setupCollapseButton(item, template);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},template=${template})`);
+		consoleObservableLogger.debug(`>>> Entering finishRenderTemplate(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting finishRenderTemplate(data=${data})`);
 	}
 
 	private setupCollapseButton(item: IFrameLikeItem, { elementStore, elements, collapse }: T) {
+		consoleObservableLogger.debug(`>>> Entering setupCollapseButton(item=${item},elementStore=${elementStore},elements=${elements},collapse=${collapse})`);
 		elementStore.add(autorun(reader => {
 			collapse.element.className = '';
 			const collapsed = item.collapsed.read(reader);
+			consoleObservableLogger.debug(`setupCollapseButton(item=${item},elementStore=${elementStore},elements=${elements},collapse=${collapse}): collapsed → ${collapsed}`);
 			collapse.icon = collapsed ? Codicon.chevronRight : Codicon.chevronDown;
 			collapse.element.ariaExpanded = String(!collapsed);
+			consoleObservableLogger.debug(`setupCollapseButton(item=${item},elementStore=${elementStore},elements=${elements},collapse=${collapse}): collapse.icon → ${collapse.icon}`);
 			elements.root.classList.toggle('collapsed', collapsed);
 		}));
 		const toggleCollapse = () => item.collapsed.set(!item.collapsed.get(), undefined);
 		elementStore.add(collapse.onDidClick(toggleCollapse));
 		elementStore.add(dom.addDisposableListener(elements.title, 'click', toggleCollapse));
+		consoleObservableLogger.debug(`<<< Exiting setupCollapseButton(item=${item},elementStore=${elementStore},elements=${elements},collapse=${collapse})`);
 	}
 
 	disposeElement(element: ListItem, index: number, templateData: T): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(element=${element},index=${index},templateData=${templateData})`);
 		templateData.elementStore.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(element=${element},index=${index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: T): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateStore.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -418,6 +473,7 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super(instantiationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(containingEditor=${containingEditor},onLayout=${onLayout},modelService=${modelService},instantiationService=${instantiationService})`);
 	}
 
 	protected override finishRenderTemplate(data: IAbstractFrameRendererTemplateData): IStackTemplateData {
@@ -451,6 +507,7 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 			actionViewItemProvider: (action, options) => createActionViewItem(this.instantiationService, action, options),
 		}));
 
+		consoleObservableLogger.debug(`finishRenderTemplate(data=${data}): toolbar → ${toolbar}`);
 		return { ...data, editor, toolbar };
 	}
 
@@ -464,6 +521,7 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 
 		template.label.element.setFile(uri);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`renderElement(element=${element},index=${index},template=${template}): cts → ${cts}`);
 		elementStore.add(toDisposable(() => cts.dispose(true)));
 		this.modelService.createModelReference(uri).then(reference => {
 			if (cts.token.isCancellationRequested) {
@@ -475,14 +533,19 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 			this.setupEditorAfterModel(item, template);
 			this.setupEditorLayout(item, template);
 		});
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 	}
 
 	private setupEditorLayout(item: WrappedCallStackFrame, { elementStore, container, editor }: IStackTemplateData) {
+		consoleObservableLogger.debug(`>>> Entering setupEditorLayout(item=${item},elementStore=${elementStore},container=${container},editor=${editor})`);
 		const layout = () => {
 			const prev = editor.getContentHeight();
 			editor.layout({ width: container.clientWidth, height: prev });
+			consoleObservableLogger.debug(`layout(): prev → ${prev}`);
 
 			const next = editor.getContentHeight();
+			consoleObservableLogger.debug(`layout(): next → ${next}`);
 			if (next !== prev) {
 				editor.layout({ width: container.clientWidth, height: next });
 			}
@@ -494,6 +557,7 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 		elementStore.add(editor.onDidChangeModelOptions(layout));
 		elementStore.add(this.onLayout(layout));
 		layout();
+		consoleObservableLogger.debug(`<<< Exiting setupEditorLayout(item=${item},elementStore=${elementStore},container=${container},editor=${editor})`);
 	}
 
 	private setupEditorAfterModel(item: WrappedCallStackFrame, template: IStackTemplateData): void {
@@ -502,6 +566,7 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 			lineNumber: item.line ?? 1,
 		});
 
+		consoleObservableLogger.debug(`setupEditorAfterModel(item=${item},template=${template}): range → ${range}`);
 		template.toolbar.context = { uri: item.source, range };
 
 		template.editor.setHiddenAreas([
@@ -516,13 +581,16 @@ class FrameCodeRenderer extends AbstractFrameRenderer<IStackTemplateData> {
 		]);
 
 		template.editor.changeDecorations(accessor => {
+			consoleObservableLogger.debug(`>>> Entering setupEditorAfterModel(item=${item},template=${template})`);
 			for (const d of template.decorations) {
 				accessor.removeDecoration(d);
 			}
 			template.decorations.length = 0;
 
 			const beforeRange = range.setStartPosition(range.startLineNumber, 1);
+			consoleObservableLogger.debug(`setupEditorAfterModel(item=${item},template=${template}): beforeRange → ${beforeRange}`);
 			const hasCharactersBefore = !!template.editor.getModel()?.getValueInRange(beforeRange).trim();
+			consoleObservableLogger.debug(`setupEditorAfterModel(item=${item},template=${template}): hasCharactersBefore → ${hasCharactersBefore}`);
 			const decoRange = range.setEndPosition(range.startLineNumber, Constants.MAX_SAFE_SMALL_INTEGER);
 
 			template.decorations.push(accessor.addDecoration(
@@ -604,9 +672,12 @@ class CustomRenderer extends AbstractFrameRenderer<IAbstractFrameRendererTemplat
 		}));
 
 		const actions = item.original.renderActions?.(template.elements.actions);
+		consoleObservableLogger.debug(`renderElement(element=${element},index=${index},template=${template}): actions → ${actions}`);
 		if (actions) {
 			elementStore.add(actions);
 		}
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},templateData=${templateData})`);
+		consoleObservableLogger.debug(`renderElement(element=${element},index=${index},templateData=${templateData}): templateData.current → ${templateData.current}`);
 	}
 }
 
@@ -694,13 +765,16 @@ class ClickToLocationContribution extends Disposable implements IEditorContribut
 	}
 
 	private onMove(mouseEvent: ClickLinkMouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering onMove(mouseEvent=${mouseEvent})`);
 		if (!mouseEvent.hasTriggerModifier) {
 			return this.clear();
 		}
 
 		const position = mouseEvent.target.position;
 		const word = position && this.editor.getModel()?.getWordAtPosition(position);
+		consoleObservableLogger.debug(`onMove(mouseEvent=${mouseEvent}): word → ${word}`);
 		if (!word) {
+			consoleObservableLogger.debug(`<<< Exiting onMove(mouseEvent=${mouseEvent})`);
 			return this.clear();
 		}
 
@@ -717,11 +791,14 @@ class ClickToLocationContribution extends Disposable implements IEditorContribut
 				inlineClassName: 'call-stack-go-to-file-link',
 			},
 		}]);
+		consoleObservableLogger.debug(`onMove(mouseEvent=${mouseEvent}): this.current → ${this.current}`);
 	}
 
 	private clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.linkDecorations.clear();
 		this.current = undefined;
+		consoleObservableLogger.debug(`clear(): this.current → ${this.current}`);
 	}
 }
 
@@ -740,6 +817,7 @@ registerAction2(class extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor, { uri, range }: Location): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
 		await editorService.openEditor({
 			resource: uri,
@@ -748,5 +826,6 @@ registerAction2(class extends Action2 {
 				selectionRevealType: TextEditorSelectionRevealType.CenterIfOutsideViewport,
 			},
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });

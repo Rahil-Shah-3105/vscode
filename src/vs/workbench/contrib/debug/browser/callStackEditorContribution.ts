@@ -20,6 +20,7 @@ import { IUriIdentityService } from '../../../../platform/uriIdentity/common/uri
 import { debugStackframe, debugStackframeFocused } from './debugIcons.js';
 import { IDebugService, IStackFrame } from '../common/debug.js';
 import './media/callStackEditorContribution.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const topStackFrameColor = registerColor('editor.stackFrameHighlightBackground', { dark: '#ffff0033', light: '#ffff6673', hcDark: '#ffff0033', hcLight: '#ffff6673' }, localize('topStackFrameLineHighlight', 'Background color for the highlight of line at the top stack frame position.'));
 export const focusedStackFrameColor = registerColor('editor.focusedStackFrameHighlightBackground', { dark: '#7abd7a4d', light: '#cee7ce73', hcDark: '#7abd7a4d', hcLight: '#cee7ce73' }, localize('focusedStackFrameLineHighlight', 'Background color for the highlight of line at focused stack frame position.'));
@@ -74,12 +75,16 @@ export function createDecorationsForStackFrame(stackFrame: IStackFrame, isFocuse
 	// only show decorations for the currently focused thread.
 	const result: IModelDeltaDecoration[] = [];
 	const columnUntilEOLRange = new Range(stackFrame.range.startLineNumber, stackFrame.range.startColumn, stackFrame.range.startLineNumber, Constants.MAX_SAFE_SMALL_INTEGER);
+	consoleObservableLogger.debug(`createDecorationsForStackFrame(stackFrame=${stackFrame},isFocusedSession=${isFocusedSession},noCharactersBefore=${noCharactersBefore}): columnUntilEOLRange → ${columnUntilEOLRange}`);
 	const range = new Range(stackFrame.range.startLineNumber, stackFrame.range.startColumn, stackFrame.range.startLineNumber, stackFrame.range.startColumn + 1);
+	consoleObservableLogger.debug(`createDecorationsForStackFrame(stackFrame=${stackFrame},isFocusedSession=${isFocusedSession},noCharactersBefore=${noCharactersBefore}): range → ${range}`);
 
 	// compute how to decorate the editor. Different decorations are used if this is a top stack frame, focused stack frame,
 	// an exception or a stack frame that did not change the line number (we only decorate the columns, not the whole line).
 	const topStackFrame = stackFrame.thread.getTopStackFrame();
+	consoleObservableLogger.debug(`createDecorationsForStackFrame(stackFrame=${stackFrame},isFocusedSession=${isFocusedSession},noCharactersBefore=${noCharactersBefore}): topStackFrame → ${topStackFrame}`);
 	if (stackFrame.getId() === topStackFrame?.getId()) {
+		consoleObservableLogger.debug(`>>> Entering createDecorationsForStackFrame(stackFrame=${stackFrame},isFocusedSession=${isFocusedSession},noCharactersBefore=${noCharactersBefore})`);
 		if (isFocusedSession) {
 			result.push({
 				options: TOP_STACK_FRAME_MARGIN,
@@ -97,6 +102,7 @@ export function createDecorationsForStackFrame(stackFrame: IStackFrame, isFocuse
 				options: makeStackFrameColumnDecoration(noCharactersBefore),
 				range: columnUntilEOLRange
 			});
+		consoleObservableLogger.debug(`<<< Exiting createDecorationsForStackFrame(stackFrame=${stackFrame},isFocusedSession=${isFocusedSession},noCharactersBefore=${noCharactersBefore})`);
 		}
 	} else {
 		if (isFocusedSession) {
@@ -125,6 +131,7 @@ export class CallStackEditorContribution extends Disposable implements IEditorCo
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},debugService=${debugService},uriIdentityService=${uriIdentityService},logService=${logService})`);
 		this.decorations = this.editor.createDecorationsCollection();
 
 		const setDecorations = () => this.decorations.set(this.createCallStackDecorations());
@@ -136,16 +143,20 @@ export class CallStackEditorContribution extends Disposable implements IEditorCo
 				setDecorations();
 			}
 		}));
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},debugService=${debugService},uriIdentityService=${uriIdentityService},logService=${logService})`);
 		setDecorations();
 	}
 
 	private createCallStackDecorations(): IModelDeltaDecoration[] {
 		const editor = this.editor;
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering createCallStackDecorations()');
+			consoleObservableLogger.debug('<<< Exiting createCallStackDecorations()');
 			return [];
 		}
 
 		const focusedStackFrame = this.debugService.getViewModel().focusedStackFrame;
+		consoleObservableLogger.debug(`createCallStackDecorations(): focusedStackFrame → ${focusedStackFrame}`);
 		const decorations: IModelDeltaDecoration[] = [];
 		this.debugService.getModel().getSessions().forEach(s => {
 			const isSessionFocused = s === focusedStackFrame?.thread.session;
@@ -181,8 +192,10 @@ export class CallStackEditorContribution extends Disposable implements IEditorCo
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.decorations.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

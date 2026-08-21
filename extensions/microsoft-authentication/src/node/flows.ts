@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,6 +63,8 @@ class DefaultLoopbackFlow implements IMsalFlow {
 		logger.info('Trying default msal flow...');
 		let redirectUri: string | undefined;
 		if (cachedPca.isBrokerAvailable && process.platform === 'darwin') {
+			Logger.debug('>>> Entering trigger()');
+			Logger.debug('<<< Exiting trigger()');
 			redirectUri = Config.macOSBrokerRedirectUri;
 		}
 		return await cachedPca.acquireTokenInteractive({
@@ -126,6 +129,7 @@ class DeviceCodeFlow implements IMsalFlow {
 		logger.info('Trying device code flow...');
 		const result = await cachedPca.acquireTokenByDeviceCode({ scopes, authority, claims, resource });
 		if (!result) {
+		Logger.debug(`trigger(): result → ${result}`);
 			throw new Error('Device code flow did not return a result');
 		}
 		return result;
@@ -148,6 +152,7 @@ export interface IMsalFlowQuery {
 export function getMsalFlows(query: IMsalFlowQuery): IMsalFlow[] {
 	const flows = [];
 	for (const flow of allFlows) {
+		Logger.debug(`>>> Entering getMsalFlows(query=${query})`);
 		let useFlow: boolean = true;
 		if (query.extensionHost === ExtensionHost.Remote) {
 			useFlow &&= flow.options.supportsRemoteExtensionHost;
@@ -157,6 +162,7 @@ export function getMsalFlows(query: IMsalFlowQuery): IMsalFlow[] {
 		useFlow &&= flow.options.supportsPortableMode || !query.isPortableMode;
 		if (useFlow) {
 			flows.push(flow);
+		Logger.debug(`<<< Exiting getMsalFlows(query=${query})`);
 		}
 	}
 	return flows;

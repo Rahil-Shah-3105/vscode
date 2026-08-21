@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ export abstract class WordDistance {
 	static async create(service: IEditorWorkerService, editor: ICodeEditor): Promise<WordDistance> {
 
 		if (!editor.getOption(EditorOption.suggest).localityBonus) {
+			consoleObservableLogger.debug(`>>> Entering create(service=${service},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting create(service=${service},editor=${editor})`);
 			return WordDistance.None;
 		}
 
@@ -29,7 +32,9 @@ export abstract class WordDistance {
 		}
 
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`create(service=${service},editor=${editor}): model → ${model}`);
 		const position = editor.getPosition();
+		consoleObservableLogger.debug(`create(service=${service},editor=${editor}): position → ${position}`);
 
 		if (!service.canComputeWordRanges(model.uri)) {
 			return WordDistance.None;
@@ -41,16 +46,19 @@ export abstract class WordDistance {
 		}
 
 		const wordRanges = await service.computeWordRanges(model.uri, ranges[0].range);
+		consoleObservableLogger.debug(`create(service=${service},editor=${editor}): wordRanges → ${wordRanges}`);
 		if (!wordRanges) {
 			return WordDistance.None;
 		}
 
 		// remove current word
 		const wordUntilPos = model.getWordUntilPosition(position);
+		consoleObservableLogger.debug(`create(service=${service},editor=${editor}): wordUntilPos → ${wordUntilPos}`);
 		delete wordRanges[wordUntilPos.word];
 
 		return new class extends WordDistance {
 			distance(anchor: IPosition, item: CompletionItem) {
+				consoleObservableLogger.debug(`>>> Entering distance(anchor=${anchor},item=${item})`);
 				if (!position.equals(editor.getPosition())) {
 					return 0;
 				}
@@ -58,12 +66,15 @@ export abstract class WordDistance {
 					return 2 << 20;
 				}
 				const word = typeof item.label === 'string' ? item.label : item.label.label;
+				consoleObservableLogger.debug(`distance(anchor=${anchor},item=${item}): word → ${word}`);
 				const wordLines = wordRanges[word];
 				if (isFalsyOrEmpty(wordLines)) {
 					return 2 << 20;
 				}
 				const idx = binarySearch(wordLines, Range.fromPositions(anchor), Range.compareRangesUsingStarts);
+				consoleObservableLogger.debug(`distance(anchor=${anchor},item=${item}): idx → ${idx}`);
 				const bestWordRange = idx >= 0 ? wordLines[idx] : wordLines[Math.max(0, ~idx - 1)];
+				consoleObservableLogger.debug(`distance(anchor=${anchor},item=${item}): bestWordRange → ${bestWordRange}`);
 				let blockDistance = ranges.length;
 				for (const range of ranges) {
 					if (!Range.containsRange(range.range, bestWordRange)) {
@@ -71,6 +82,7 @@ export abstract class WordDistance {
 					}
 					blockDistance -= 1;
 				}
+				consoleObservableLogger.debug(`<<< Exiting distance(anchor=${anchor},item=${item})`);
 				return blockDistance;
 			}
 		};

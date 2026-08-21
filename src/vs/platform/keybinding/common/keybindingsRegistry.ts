@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -92,6 +93,7 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 	private _cachedMergedKeybindings: IKeybindingItem[] | null;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._coreKeybindings = new LinkedList();
 		this._coreKeybindingRules = new LinkedList();
 		this._extensionKeybindings = [];
@@ -100,8 +102,10 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 
 	private static bindToPlatform(kb: IKeybindings, os: OperatingSystem): { primary?: number; secondary?: number[] } {
 		if (os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering bindToPlatform(kb=${kb},os=${os})`);
 			if (kb && kb.win) {
 				return kb.win;
+			consoleObservableLogger.debug(`<<< Exiting bindToPlatform(kb=${kb},os=${os})`);
 			}
 		} else if (os === OperatingSystem.Macintosh) {
 			if (kb && kb.mac) {
@@ -119,17 +123,23 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 	 * Take current platform into account and reduce to primary & secondary.
 	 */
 	private static bindToCurrentPlatform(kb: IKeybindings): { primary?: number; secondary?: number[] } {
+		consoleObservableLogger.debug(`>>> Entering bindToCurrentPlatform(kb=${kb})`);
+		consoleObservableLogger.debug(`<<< Exiting bindToCurrentPlatform(kb=${kb})`);
 		return KeybindingsRegistryImpl.bindToPlatform(kb, OS);
 	}
 
 	public registerKeybindingRule(rule: IKeybindingRule): IDisposable {
 		const actualKb = KeybindingsRegistryImpl.bindToCurrentPlatform(rule);
+		consoleObservableLogger.debug(`registerKeybindingRule(rule=${rule}): actualKb → ${actualKb}`);
 		const result = new DisposableStore();
+		consoleObservableLogger.debug(`registerKeybindingRule(rule=${rule}): result → ${result}`);
 
 		if (actualKb && actualKb.primary) {
+			consoleObservableLogger.debug(`>>> Entering registerKeybindingRule(rule=${rule})`);
 			const kk = decodeKeybinding(actualKb.primary, OS);
 			if (kk) {
 				result.add(this._registerDefaultKeybinding(kk, rule.id, rule.args, rule.weight, 0, rule.when));
+			consoleObservableLogger.debug(`<<< Exiting registerKeybindingRule(rule=${rule})`);
 			}
 		}
 
@@ -137,6 +147,7 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 			for (let i = 0, len = actualKb.secondary.length; i < len; i++) {
 				const k = actualKb.secondary[i];
 				const kk = decodeKeybinding(k, OS);
+				consoleObservableLogger.debug(`registerKeybindingRule(rule=${rule}): kk → ${kk}`);
 				if (kk) {
 					result.add(this._registerDefaultKeybinding(kk, rule.id, rule.args, rule.weight, -i - 1, rule.when));
 				}
@@ -144,6 +155,7 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 		}
 
 		const removeRule = this._coreKeybindingRules.push(rule);
+		consoleObservableLogger.debug(`registerKeybindingRule(rule=${rule}): removeRule → ${removeRule}`);
 		result.add(toDisposable(() => { removeRule(); }));
 
 		return result;
@@ -153,6 +165,7 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 		const result: IKeybindingItem[] = [];
 		let keybindingsLen = 0;
 		for (const rule of rules) {
+			consoleObservableLogger.debug(`>>> Entering setExtensionKeybindings(rules=${rules})`);
 			if (rule.keybinding) {
 				result[keybindingsLen++] = {
 					keybinding: rule.keybinding,
@@ -169,9 +182,12 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 
 		this._extensionKeybindings = result;
 		this._cachedMergedKeybindings = null;
+		consoleObservableLogger.debug(`setExtensionKeybindings(rules=${rules}): this._extensionKeybindings → ${this._extensionKeybindings}`);
 	}
 
 	public registerCommandAndKeybindingRule(desc: ICommandAndKeybindingRule): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerCommandAndKeybindingRule(desc=${desc})`);
+		consoleObservableLogger.debug(`<<< Exiting registerCommandAndKeybindingRule(desc=${desc})`);
 		return combinedDisposable(
 			this.registerKeybindingRule(desc),
 			CommandsRegistry.registerCommand(desc)
@@ -191,14 +207,18 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 		});
 		this._cachedMergedKeybindings = null;
 
+		consoleObservableLogger.debug(`_registerDefaultKeybinding(keybinding=${keybinding},commandId=${commandId},commandArgs=${commandArgs},weight1=${weight1},weight2=${weight2},when=${when}): this._cachedMergedKeybindings → ${this._cachedMergedKeybindings}`);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering _registerDefaultKeybinding(keybinding=${keybinding},commandId=${commandId},commandArgs=${commandArgs},weight1=${weight1},weight2=${weight2},when=${when})`);
 			remove();
 			this._cachedMergedKeybindings = null;
 		});
+		consoleObservableLogger.debug(`<<< Exiting _registerDefaultKeybinding(keybinding=${keybinding},commandId=${commandId},commandArgs=${commandArgs},weight1=${weight1},weight2=${weight2},when=${when})`);
 	}
 
 	public getDefaultKeybindings(): IKeybindingItem[] {
 		if (!this._cachedMergedKeybindings) {
+			consoleObservableLogger.debug('>>> Entering getDefaultKeybindings()');
 			this._cachedMergedKeybindings = Array.from(this._coreKeybindings).concat(this._extensionKeybindings);
 			this._cachedMergedKeybindings.sort(sorter);
 		}
@@ -208,8 +228,10 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 	public getDefaultKeybindingsForOS(os: OperatingSystem): IKeybindingItem[] {
 		const result: IKeybindingItem[] = [];
 		for (const rule of this._coreKeybindingRules) {
+			consoleObservableLogger.debug(`>>> Entering getDefaultKeybindingsForOS(os=${os})`);
 			const actualKb = KeybindingsRegistryImpl.bindToPlatform(rule, os);
 
+			consoleObservableLogger.debug(`getDefaultKeybindingsForOS(os=${os}): actualKb → ${actualKb}`);
 			if (actualKb && actualKb.primary) {
 				const kk = decodeKeybinding(actualKb.primary, os);
 				if (kk) {
@@ -230,6 +252,7 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 				for (let i = 0, len = actualKb.secondary.length; i < len; i++) {
 					const k = actualKb.secondary[i];
 					const kk = decodeKeybinding(k, os);
+					consoleObservableLogger.debug(`getDefaultKeybindingsForOS(os=${os}): kk → ${kk}`);
 					if (kk) {
 						result.push({
 							keybinding: kk,
@@ -243,6 +266,7 @@ class KeybindingsRegistryImpl implements IKeybindingsRegistry {
 						});
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting getDefaultKeybindingsForOS(os=${os})`);
 			}
 		}
 
@@ -260,6 +284,8 @@ Registry.add(Extensions.EditorModes, KeybindingsRegistry);
 
 function sorter(a: IKeybindingItem, b: IKeybindingItem): number {
 	if (a.weight1 !== b.weight1) {
+		consoleObservableLogger.debug(`>>> Entering sorter(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sorter(a=${a},b=${b})`);
 		return a.weight1 - b.weight1;
 	}
 	if (a.command && b.command) {

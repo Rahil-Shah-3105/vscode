@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,16 +32,21 @@ export class ChatEditingNewNotebookContentEdits {
 
 	acceptTextEdits(edits: TextEdit[]): void {
 		if (edits.length) {
+			consoleObservableLogger.debug(`>>> Entering acceptTextEdits(edits=${edits})`);
 			this.textEdits.push(...edits);
+			consoleObservableLogger.debug(`<<< Exiting acceptTextEdits(edits=${edits})`);
 		}
 	}
 
 	async generateEdits(): Promise<ICellEditOperation[]> {
 		if (this.notebook.cells.length) {
+			consoleObservableLogger.debug('>>> Entering generateEdits()');
 			console.error(`Notebook edits not generated as notebook already has cells`);
+			consoleObservableLogger.debug('<<< Exiting generateEdits()');
 			return [];
 		}
 		const content = this.generateContent();
+		consoleObservableLogger.debug(`generateEdits(): content → ${content}`);
 		if (!content) {
 			return [];
 		}
@@ -49,6 +55,7 @@ export class ChatEditingNewNotebookContentEdits {
 		try {
 			const { serializer } = await this._notebookService.withNotebookDataProvider(this.notebook.viewType);
 			const data = await serializer.dataToNotebook(VSBuffer.fromString(content));
+			consoleObservableLogger.debug(`generateEdits(): data → ${data}`);
 			for (let i = 0; i < data.cells.length; i++) {
 				notebookEdits.push({
 					editType: CellEditType.Replace,
@@ -66,10 +73,12 @@ export class ChatEditingNewNotebookContentEdits {
 	}
 
 	private generateContent() {
+		consoleObservableLogger.debug('>>> Entering generateContent()');
 		try {
 			return applyTextEdits(this.textEdits);
 		} catch (ex) {
 			console.error('Failed to generate content from text edits', ex);
+			consoleObservableLogger.debug('<<< Exiting generateContent()');
 			return '';
 		}
 	}
@@ -78,6 +87,7 @@ export class ChatEditingNewNotebookContentEdits {
 function applyTextEdits(edits: TextEdit[]): string {
 	let output = '';
 	for (const edit of edits) {
+		consoleObservableLogger.debug(`>>> Entering applyTextEdits(edits=${edits})`);
 		output = output.slice(0, edit.range.startColumn)
 			+ edit.text
 			+ output.slice(edit.range.endColumn);

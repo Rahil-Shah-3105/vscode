@@ -8,6 +8,7 @@ import { onUnexpectedExternalError } from '../../../../base/common/errors.js';
 import { HierarchicalKind } from '../../../../base/common/hierarchicalKind.js';
 import { Position } from '../../../common/core/position.js';
 import * as languages from '../../../common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionSet } from '../../../../platform/actionWidget/common/actionWidget.js';
 
 export const CodeActionKind = new class {
@@ -58,11 +59,14 @@ export interface CodeActionFilter {
 export function mayIncludeActionsOfKind(filter: CodeActionFilter, providedKind: HierarchicalKind): boolean {
 	// A provided kind may be a subset or superset of our filtered kind.
 	if (filter.include && !filter.include.intersects(providedKind)) {
+		consoleObservableLogger.debug(`>>> Entering mayIncludeActionsOfKind(filter=${filter},providedKind=${providedKind})`);
+		consoleObservableLogger.debug(`<<< Exiting mayIncludeActionsOfKind(filter=${filter},providedKind=${providedKind})`);
 		return false;
 	}
 
 	if (filter.excludes) {
 		if (filter.excludes.some(exclude => excludesAction(providedKind, exclude, filter.include))) {
+			consoleObservableLogger.debug(`<<< Exiting excludesAction(providedKind=${providedKind},exclude=${exclude},include=${include})`);
 			return false;
 		}
 	}
@@ -77,16 +81,20 @@ export function mayIncludeActionsOfKind(filter: CodeActionFilter, providedKind: 
 
 export function filtersAction(filter: CodeActionFilter, action: languages.CodeAction): boolean {
 	const actionKind = action.kind ? new HierarchicalKind(action.kind) : undefined;
+	consoleObservableLogger.debug(`filtersAction(filter=${filter},action=${action}): actionKind → ${actionKind}`);
 
 	// Filter out actions by kind
 	if (filter.include) {
+		consoleObservableLogger.debug(`>>> Entering filtersAction(filter=${filter},action=${action})`);
 		if (!actionKind || !filter.include.contains(actionKind)) {
 			return false;
+		consoleObservableLogger.debug(`<<< Exiting filtersAction(filter=${filter},action=${action})`);
 		}
 	}
 
 	if (filter.excludes) {
 		if (actionKind && filter.excludes.some(exclude => excludesAction(actionKind, exclude, filter.include))) {
+			consoleObservableLogger.debug(`>>> Entering excludesAction(providedKind=${providedKind},exclude=${exclude},include=${include})`);
 			return false;
 		}
 	}
@@ -109,10 +117,12 @@ export function filtersAction(filter: CodeActionFilter, action: languages.CodeAc
 
 function excludesAction(providedKind: HierarchicalKind, exclude: HierarchicalKind, include: HierarchicalKind | undefined): boolean {
 	if (!exclude.contains(providedKind)) {
+		consoleObservableLogger.debug(`>>> Entering excludesAction(providedKind=${providedKind},exclude=${exclude},include=${include})`);
 		return false;
 	}
 	if (include && exclude.contains(include)) {
 		// The include is more specific, don't filter out
+	consoleObservableLogger.debug(`<<< Exiting excludesAction(providedKind=${providedKind},exclude=${exclude},include=${include})`);
 		return false;
 	}
 	return true;
@@ -132,6 +142,8 @@ export interface CodeActionTrigger {
 export class CodeActionCommandArgs {
 	public static fromUser(arg: any, defaults: { kind: HierarchicalKind; apply: CodeActionAutoApply }): CodeActionCommandArgs {
 		if (!arg || typeof arg !== 'object') {
+			consoleObservableLogger.debug(`>>> Entering fromUser(arg=${arg},defaults=${defaults})`);
+		consoleObservableLogger.debug(`<<< Exiting fromUser(arg=${arg},defaults=${defaults})`);
 			return new CodeActionCommandArgs(defaults.kind, defaults.apply, false);
 		}
 		return new CodeActionCommandArgs(
@@ -141,21 +153,27 @@ export class CodeActionCommandArgs {
 	}
 
 	private static getApplyFromUser(arg: any, defaultAutoApply: CodeActionAutoApply) {
+		consoleObservableLogger.debug(`>>> Entering getApplyFromUser(arg=${arg},defaultAutoApply=${defaultAutoApply})`);
 		switch (typeof arg.apply === 'string' ? arg.apply.toLowerCase() : '') {
 			case 'first': return CodeActionAutoApply.First;
 			case 'never': return CodeActionAutoApply.Never;
 			case 'ifsingle': return CodeActionAutoApply.IfSingle;
 			default: return defaultAutoApply;
+			consoleObservableLogger.debug(`<<< Exiting getApplyFromUser(arg=${arg},defaultAutoApply=${defaultAutoApply})`);
 		}
 	}
 
 	private static getKindFromUser(arg: any, defaultKind: HierarchicalKind) {
+		consoleObservableLogger.debug(`>>> Entering getKindFromUser(arg=${arg},defaultKind=${defaultKind})`);
+		consoleObservableLogger.debug(`<<< Exiting getKindFromUser(arg=${arg},defaultKind=${defaultKind})`);
 		return typeof arg.kind === 'string'
 			? new HierarchicalKind(arg.kind)
 			: defaultKind;
 	}
 
 	private static getPreferredUser(arg: any): boolean {
+		consoleObservableLogger.debug(`>>> Entering getPreferredUser(arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting getPreferredUser(arg=${arg})`);
 		return typeof arg.preferred === 'boolean'
 			? arg.preferred
 			: false;

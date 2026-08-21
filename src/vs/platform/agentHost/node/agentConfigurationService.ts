@@ -23,6 +23,7 @@ import { isAhpChatChannel, parseSubagentSessionUri, ROOT_STATE_URI, type URI as 
 import { AgentSession } from '../common/agent.js';
 import { AgentHostStateManager } from './agentHostStateManager.js';
 import type { WorktreeIsolation } from './shared/worktreeIsolation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const IAgentConfigurationService = createDecorator<IAgentConfigurationService>('agentConfigurationService');
 
@@ -31,11 +32,14 @@ export const IAgentConfigurationService = createDecorator<IAgentConfigurationSer
  */
 export function getEffectiveWorkingDirectory(stateManager: AgentHostStateManager, session: ProtocolURI): string | undefined {
 	const own = stateManager.getSessionState(session)?.workingDirectories?.[0];
+	consoleObservableLogger.debug(`getEffectiveWorkingDirectory(stateManager=${stateManager},session=${session}): own → ${own}`);
 	if (own !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getEffectiveWorkingDirectory(stateManager=${stateManager},session=${session})`);
 		return own;
 	}
 	const parentInfo = parseSubagentSessionUri(session);
 	if (parentInfo) {
+	consoleObservableLogger.debug(`getEffectiveWorkingDirectory(stateManager=${stateManager},session=${session}): parentInfo → ${parentInfo}`);
 		return stateManager.getSessionState(parentInfo.parentSession.toString())?.workingDirectories?.[0];
 	}
 	return undefined;
@@ -43,10 +47,15 @@ export function getEffectiveWorkingDirectory(stateManager: AgentHostStateManager
 
 export function getEffectiveWorkingDirectories(stateManager: AgentHostStateManager, session: ProtocolURI): string[] | undefined {
 	const own = stateManager.getSessionState(session)?.workingDirectories;
+	consoleObservableLogger.debug(`getEffectiveWorkingDirectories(stateManager=${stateManager},session=${session}): own → ${own}`);
 	if (own !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getEffectiveWorkingDirectories(stateManager=${stateManager},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getEffectiveWorkingDirectories(stateManager=${stateManager},session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getEffectiveWorkingDirectories(session=${session})`);
 		return own;
 	}
 	const parentInfo = parseSubagentSessionUri(session);
+	consoleObservableLogger.debug(`getEffectiveWorkingDirectories(stateManager=${stateManager},session=${session}): parentInfo → ${parentInfo}`);
 	if (parentInfo) {
 		return stateManager.getSessionState(parentInfo.parentSession.toString())?.workingDirectories;
 	}
@@ -186,11 +195,13 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 	private readonly _worktreePendingListener = this._register(new MutableDisposable());
 
 	setWorktreeIsolation(worktree: WorktreeIsolation): void {
+		consoleObservableLogger.debug(`>>> Entering setWorktreeIsolation(worktree=${worktree})`);
 		this._worktree = worktree;
 		const onDidChangeWorkingDirectoryPending = worktree.onDidChangeWorkingDirectoryPending;
 		this._worktreePendingListener.value = onDidChangeWorkingDirectoryPending
 			? onDidChangeWorkingDirectoryPending(sessionId => this._onDidChangeWorkingDirectoryPending.fire(sessionId))
 			: undefined;
+			consoleObservableLogger.debug(`<<< Exiting setWorktreeIsolation(worktree=${worktree})`);
 	}
 
 	constructor(
@@ -205,9 +216,13 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 		// than replacing it.
 		const existing = this._stateManager.rootState.config;
 		const ownSchema = agentHostCustomizationConfigSchema.toProtocol();
+		consoleObservableLogger.debug(`constructor(_stateManager=${_stateManager},_logService=${_logService},_rootConfigResource=${_rootConfigResource},providerConfigurations=${providerConfigurations}): ownSchema → ${ownSchema}`);
 		const sandboxSchema = sandboxConfigSchema.toProtocol();
+		consoleObservableLogger.debug(`constructor(_stateManager=${_stateManager},_logService=${_logService},_rootConfigResource=${_rootConfigResource},providerConfigurations=${providerConfigurations}): sandboxSchema → ${sandboxSchema}`);
 		const copilotCliSchema = copilotCliConfigSchema.toProtocol();
+		consoleObservableLogger.debug(`constructor(_stateManager=${_stateManager},_logService=${_logService},_rootConfigResource=${_rootConfigResource},providerConfigurations=${providerConfigurations}): copilotCliSchema → ${copilotCliSchema}`);
 		const agentMergeSchema = agentMergeRootConfigSchema.toProtocol();
+		consoleObservableLogger.debug(`constructor(_stateManager=${_stateManager},_logService=${_logService},_rootConfigResource=${_rootConfigResource},providerConfigurations=${providerConfigurations}): agentMergeSchema → ${agentMergeSchema}`);
 		this._stateManager.rootState.config = {
 			schema: {
 				type: 'object',
@@ -238,6 +253,7 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 		key: K,
 	): SchemaValue<D[K]> | undefined {
 		for (const values of this._effectiveChain(session)) {
+			consoleObservableLogger.debug(`>>> Entering getEffectiveValue(session=${session},schema=${schema},key=${key})`);
 			const raw = values[key];
 			if (raw === undefined) {
 				continue;
@@ -246,8 +262,10 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 				schema.assertValid(key, raw);
 				return raw;
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in getEffectiveValue(session=${session},schema=${schema},key=${key}): ${(err as Error).message}`, err);
 				const reason = err instanceof ProtocolError ? err.message : String(err);
 				this._logService.warn(`[AgentConfigurationService] Value for '${key}' on ${session} failed schema validation, falling back: ${reason}`);
+				consoleObservableLogger.debug(`getEffectiveValue(session=${session},schema=${schema},key=${key}): reason → ${reason}`);
 			}
 		}
 		return undefined;
@@ -258,22 +276,30 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 	}
 
 	isWorkingDirectoryPending(session: ProtocolURI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isWorkingDirectoryPending(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting isWorkingDirectoryPending(session=${session})`);
 		return this._worktree?.isWorkingDirectoryPending(AgentSession.id(session)) ?? false;
 	}
 
 	async resolveWorkingDirectoryForResume(session: ProtocolURI, workingDirectory: URI): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering resolveWorkingDirectoryForResume(session=${session},workingDirectory=${workingDirectory})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveWorkingDirectoryForResume(session=${session},workingDirectory=${workingDirectory})`);
 		return this._worktree?.resolveWorkingDirectoryForResume(URI.parse(session), AgentSession.id(session), workingDirectory) ?? workingDirectory;
 	}
 
 	updateSessionConfig(session: ProtocolURI, patch: Record<string, unknown>): void {
+		consoleObservableLogger.debug(`>>> Entering updateSessionConfig(session=${session},patch=${patch})`);
 		this._stateManager.dispatchServerAction(session, {
 			type: ActionType.SessionConfigChanged,
 			config: patch,
 		});
+		consoleObservableLogger.debug(`<<< Exiting updateSessionConfig(session=${session},patch=${patch})`);
 	}
 
 	getSessionConfigValues(session: ProtocolURI): Record<string, unknown> | undefined {
 		if (isAhpChatChannel(session)) {
+			consoleObservableLogger.debug(`>>> Entering getSessionConfigValues(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionConfigValues(session=${session})`);
 			throw new Error(`Expected a session URI, received chat channel ${session}`);
 		}
 		return this._stateManager.getSessionState(session)?.config?.values;
@@ -286,6 +312,9 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 		const root = this._stateManager.rootState.config?.values;
 		const raw = root?.[key];
 		if (raw === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getRootValue(schema=${schema},key=${key})`);
+			consoleObservableLogger.error(`Exception in getRootValue(schema=${schema},key=${key}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting getRootValue(schema=${schema},key=${key})`);
 			return undefined;
 		}
 		try {
@@ -294,25 +323,31 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 		} catch (err) {
 			const reason = err instanceof ProtocolError ? err.message : String(err);
 			this._logService.warn(`[AgentConfigurationService] Host value for '${key}' failed schema validation, ignoring: ${reason}`);
+			consoleObservableLogger.debug(`getRootValue(schema=${schema},key=${key}): reason → ${reason}`);
 			return undefined;
 		}
 	}
 
 	updateRootConfig(patch: Record<string, unknown>, replace = false): void {
+		consoleObservableLogger.debug(`>>> Entering updateRootConfig(patch=${patch},replace=${replace})`);
 		this._stateManager.dispatchServerAction(ROOT_STATE_URI, {
 			type: ActionType.RootConfigChanged,
 			config: patch,
 			replace,
 		});
 		this.persistRootConfig();
+		consoleObservableLogger.debug(`<<< Exiting updateRootConfig(patch=${patch},replace=${replace})`);
 	}
 
 	persistRootConfig(): void {
 		if (!this._rootConfigResource) {
+			consoleObservableLogger.debug('>>> Entering persistRootConfig()');
+			consoleObservableLogger.debug('<<< Exiting persistRootConfig()');
 			return;
 		}
 
 		const values = { ...(this._stateManager.rootState.config?.values ?? { [AgentHostConfigKey.Customizations]: [] }) };
+		consoleObservableLogger.debug(`persistRootConfig(): values → ${values}`);
 		for (const key of this._rootTransientValueKeys) {
 			delete values[key];
 		}
@@ -320,6 +355,7 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 			delete values[key];
 		}
 		const content = JSON.stringify(values, undefined, '\t');
+		consoleObservableLogger.debug(`persistRootConfig(): content → ${content}`);
 		const resource = this._rootConfigResource;
 
 		this._rootConfigWrite = this._rootConfigWrite
@@ -328,6 +364,7 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 			})
 			.then(async () => {
 				await fs.promises.mkdir(dirname(resource.fsPath), { recursive: true });
+				consoleObservableLogger.debug(`persistRootConfig(): this._rootConfigWrite → ${this._rootConfigWrite}`);
 				await fs.promises.writeFile(resource.fsPath, `${content}\n`, 'utf8');
 			})
 			.catch(err => {
@@ -336,12 +373,17 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 	}
 
 	async whenIdle(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering whenIdle()');
 		await this._rootConfigWrite;
+		consoleObservableLogger.debug('<<< Exiting whenIdle()');
 	}
 
 	registerProviderConfiguration(registration: IAgentCustomizationSettingsRegistration): void {
 		const config = this._stateManager.rootState.config;
+		consoleObservableLogger.debug(`registerProviderConfiguration(registration=${registration}): config → ${config}`);
 		if (!config) {
+			consoleObservableLogger.debug(`>>> Entering registerProviderConfiguration(registration=${registration})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProviderConfiguration(registration=${registration})`);
 			return;
 		}
 		Object.assign(config.schema.properties, registration.properties);
@@ -361,12 +403,16 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 	}
 
 	getRootConfigValues(): Readonly<Record<string, unknown>> {
+		consoleObservableLogger.debug('>>> Entering getRootConfigValues()');
+		consoleObservableLogger.debug('<<< Exiting getRootConfigValues()');
 		return this._stateManager.rootState.config?.values ?? {};
 	}
 
 	publishRootTransientValues(patch: Readonly<Record<string, unknown>>): void {
 		for (const key of Object.keys(patch)) {
+			consoleObservableLogger.debug(`>>> Entering publishRootTransientValues(patch=${patch})`);
 			this._rootTransientValueKeys.add(key);
+			consoleObservableLogger.debug(`<<< Exiting publishRootTransientValues(patch=${patch})`);
 		}
 		this._stateManager.dispatchServerAction(ROOT_STATE_URI, {
 			type: ActionType.RootConfigChanged,
@@ -381,12 +427,17 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 	 */
 	private *_effectiveChain(session: ProtocolURI): Iterable<Record<string, unknown>> {
 		const own = this._stateManager.getSessionState(session)?.config?.values;
+		consoleObservableLogger.debug(`_effectiveChain(session=${session}): own → ${own}`);
 		if (own) {
+			consoleObservableLogger.debug(`>>> Entering _effectiveChain(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _effectiveChain(session=${session})`);
 			yield own;
 		}
 		const parentInfo = parseSubagentSessionUri(session);
+		consoleObservableLogger.debug(`_effectiveChain(session=${session}): parentInfo → ${parentInfo}`);
 		if (parentInfo) {
 			const parent = this._stateManager.getSessionState(parentInfo.parentSession.toString())?.config?.values;
+			consoleObservableLogger.debug(`_effectiveChain(session=${session}): parent → ${parent}`);
 			if (parent) {
 				yield parent;
 			}
@@ -400,11 +451,15 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 	private _loadPersistedRootConfig(): Record<string, unknown> {
 		const defaults = defaultAgentHostCustomizationConfigValues;
 		if (!this._rootConfigResource) {
+			consoleObservableLogger.debug('>>> Entering _loadPersistedRootConfig()');
+			consoleObservableLogger.error('Exception in _loadPersistedRootConfig():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _loadPersistedRootConfig()');
 			return { ...defaults };
 		}
 
 		try {
 			const raw = fs.readFileSync(this._rootConfigResource.fsPath, 'utf8');
+			consoleObservableLogger.debug(`_loadPersistedRootConfig(): raw → ${raw}`);
 			const parsed = JSON.parse(raw) as Record<string, unknown>;
 			return {
 				...agentHostCustomizationConfigSchema.validateOrDefault(parsed, defaults),
@@ -414,6 +469,7 @@ export class AgentConfigurationService extends Disposable implements IAgentConfi
 			};
 		} catch (err) {
 			const code = err && typeof err === 'object' && hasKey(err, { code: true }) ? String(err.code) : undefined;
+			consoleObservableLogger.debug(`_loadPersistedRootConfig(): code → ${code}`);
 			if (code !== 'ENOENT') {
 				this._logService.warn(`[AgentConfigurationService] Failed to read host config from ${this._rootConfigResource.fsPath}: ${err instanceof Error ? err.message : String(err)}`);
 			}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,9 +22,13 @@ interface IMcpSyncContent {
 export function getMcpContentFromSyncContent(syncContent: string, logService: ILogService): string | null {
 	try {
 		const parsed = <IMcpSyncContent>JSON.parse(syncContent);
+		consoleObservableLogger.debug(`getMcpContentFromSyncContent(syncContent=${syncContent},logService=${logService}): parsed → ${parsed}`);
 		return parsed.mcp ?? null;
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering getMcpContentFromSyncContent(syncContent=${syncContent},logService=${logService})`);
 		logService.error(e);
+		consoleObservableLogger.error(`Exception in getMcpContentFromSyncContent(syncContent=${syncContent},logService=${logService}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting getMcpContentFromSyncContent(syncContent=${syncContent},logService=${logService})`);
 		return null;
 	}
 }

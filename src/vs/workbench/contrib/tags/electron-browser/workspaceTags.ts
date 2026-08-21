@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,8 @@ import { IProductService } from '../../../../platform/product/common/productServ
 import { hashAsync } from '../../../../base/common/hash.js';
 
 export async function getHashedRemotesFromConfig(text: string, stripEndingDotGit: boolean = false): Promise<string[]> {
+	consoleObservableLogger.debug(`>>> Entering getHashedRemotesFromConfig(text=${text},stripEndingDotGit=${stripEndingDotGit})`);
+	consoleObservableLogger.debug(`<<< Exiting getHashedRemotesFromConfig(text=${text},stripEndingDotGit=${stripEndingDotGit})`);
 	return baseGetHashedRemotesFromConfig(text, stripEndingDotGit, hashAsync);
 }
 
@@ -146,6 +149,7 @@ export class WorkspaceTags implements IWorkbenchContribution {
 				const names = (<IFileStat[]>[]).concat(...results.map(result => result.success ? (result.stat!.children || []) : [])).map(c => c.name);
 				const referencesAzure = WorkspaceTags.searchArray(names, /azure/i);
 				if (referencesAzure) {
+					consoleObservableLogger.debug(`names(): referencesAzure → ${referencesAzure}`);
 					tags['node'] = true;
 				}
 				return tags;
@@ -186,6 +190,7 @@ export class WorkspaceTags implements IWorkbenchContribution {
 	}
 
 	private reportAzure(uris: URI[]) {
+		consoleObservableLogger.debug(`>>> Entering reportAzure(uris=${uris})`);
 		const tags: Tags = Object.create(null);
 		this.reportAzureNode(uris, tags).then((tags) => {
 			return this.reportAzureJava(uris, tags);
@@ -202,6 +207,7 @@ export class WorkspaceTags implements IWorkbenchContribution {
 				this.telemetryService.publicLog('workspace.azure', tags);
 			}
 		}).then(undefined, onUnexpectedError);
+		consoleObservableLogger.debug(`<<< Exiting reportAzure(uris=${uris})`);
 	}
 
 	private reportCloudStats(): void {
@@ -214,8 +220,10 @@ export class WorkspaceTags implements IWorkbenchContribution {
 	}
 
 	private reportProxyStats() {
+		consoleObservableLogger.debug('>>> Entering reportProxyStats()');
 		const downloadUrl = this.productService.downloadUrl;
 		if (!downloadUrl) {
+			consoleObservableLogger.debug(`reportProxyStats(): downloadUrl → ${downloadUrl}`);
 			return;
 		}
 		this.requestService.resolveProxy(downloadUrl)

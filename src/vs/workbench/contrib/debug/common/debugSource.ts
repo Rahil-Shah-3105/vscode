@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import { URI } from '../../../../base/common/uri.js';
 import { normalize, isAbsolute } from '../../../../base/common/path.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DEBUG_SCHEME } from './debug.js';
 import { IRange } from '../../../../editor/common/core/range.js';
 import { IEditorService, SIDE_GROUP, ACTIVE_GROUP } from '../../../services/editor/common/editorService.js';
@@ -54,22 +55,32 @@ export class Source {
 	}
 
 	get name() {
+		consoleObservableLogger.debug('>>> Entering name()');
+		consoleObservableLogger.debug('<<< Exiting name()');
 		return this.raw.name || resources.basenameOrAuthority(this.uri);
 	}
 
 	get origin() {
+		consoleObservableLogger.debug('>>> Entering origin()');
+		consoleObservableLogger.debug('<<< Exiting origin()');
 		return this.raw.origin;
 	}
 
 	get presentationHint() {
+		consoleObservableLogger.debug('>>> Entering presentationHint()');
+		consoleObservableLogger.debug('<<< Exiting presentationHint()');
 		return this.raw.presentationHint;
 	}
 
 	get reference() {
+		consoleObservableLogger.debug('>>> Entering reference()');
+		consoleObservableLogger.debug('<<< Exiting reference()');
 		return this.raw.sourceReference;
 	}
 
 	get inMemory() {
+		consoleObservableLogger.debug('>>> Entering inMemory()');
+		consoleObservableLogger.debug('<<< Exiting inMemory()');
 		return this.uri.scheme === DEBUG_SCHEME;
 	}
 
@@ -100,8 +111,10 @@ export class Source {
 				path = modelUri.path;
 				if (modelUri.query) {
 					const keyvalues = modelUri.query.split('&');
+					consoleObservableLogger.debug(`getEncodedDebugData(modelUri=${modelUri}): keyvalues → ${keyvalues}`);
 					for (const keyvalue of keyvalues) {
 						const pair = keyvalue.split('=');
+						consoleObservableLogger.debug(`getEncodedDebugData(modelUri=${modelUri}): pair → ${pair}`);
 						if (pair.length === 2) {
 							switch (pair[0]) {
 								case 'session':
@@ -117,6 +130,7 @@ export class Source {
 				break;
 			default:
 				path = modelUri.toString();
+				consoleObservableLogger.debug(`getEncodedDebugData(modelUri=${modelUri}): path → ${path}`);
 				break;
 		}
 
@@ -138,12 +152,14 @@ export function getUriFromSource(raw: DebugProtocol.Source, path: string | undef
 				query: `session=${sessionId}&ref=${raw.sourceReference}`
 			});
 		}
+		consoleObservableLogger.debug(`>>> Entering _getUriFromSource(path=${path})`);
 
 		if (path && isUriString(path)) {	// path looks like a uri
 			return uriIdentityService.asCanonicalUri(URI.parse(path));
 		}
 		// assume a filesystem path
 		if (path && isAbsolute(path)) {
+		consoleObservableLogger.debug(`<<< Exiting _getUriFromSource(path=${path})`);
 			return uriIdentityService.asCanonicalUri(URI.file(path));
 		}
 		// path is relative: since VS Code cannot deal with this by itself

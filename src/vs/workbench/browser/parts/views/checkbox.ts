@@ -11,6 +11,7 @@ import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import type { IHoverService } from '../../../../platform/hover/browser/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { defaultCheckboxStyles } from '../../../../platform/theme/browser/defaultStyles.js';
 import { ITreeItem, ITreeItemCheckboxState } from '../../../common/views.js';
 
@@ -19,7 +20,9 @@ export class CheckboxStateHandler extends Disposable {
 	readonly onDidChangeCheckboxState: Event<ITreeItem[]> = this._onDidChangeCheckboxState.event;
 
 	public setCheckboxState(node: ITreeItem) {
+		consoleObservableLogger.debug(`>>> Entering setCheckboxState(node=${node})`);
 		this._onDidChangeCheckboxState.fire([node]);
+		consoleObservableLogger.debug(`<<< Exiting setCheckboxState(node=${node})`);
 	}
 }
 
@@ -41,17 +44,20 @@ export class TreeItemCheckbox extends Disposable {
 	}
 
 	public render(node: ITreeItem) {
+		consoleObservableLogger.debug(`>>> Entering render(node=${node})`);
 		if (node.checkbox) {
 			if (!this.toggle) {
 				this.createCheckbox(node);
 			}
 			else {
 				this.toggle.checked = node.checkbox.isChecked;
+				consoleObservableLogger.debug(`<<< Exiting render(node=${node})`);
 			}
 		}
 	}
 
 	private createCheckbox(node: ITreeItem) {
+		consoleObservableLogger.debug(`>>> Entering createCheckbox(node=${node})`);
 		if (node.checkbox) {
 			this.toggle = new Checkbox('', node.checkbox.isChecked, { ...defaultCheckboxStyles, size: 15 });
 			this.setHover(node.checkbox);
@@ -60,36 +66,43 @@ export class TreeItemCheckbox extends Disposable {
 			this.toggle.domNode.tabIndex = 1;
 			DOM.append(this.checkboxContainer, this.toggle.domNode);
 			this.registerListener(node);
+			consoleObservableLogger.debug(`<<< Exiting createCheckbox(node=${node})`);
 		}
 	}
 
 	private registerListener(node: ITreeItem) {
+		consoleObservableLogger.debug(`>>> Entering registerListener(node=${node})`);
 		if (this.toggle) {
 			this._register({ dispose: () => this.removeCheckbox() });
 			this._register(this.toggle);
 			this._register(this.toggle.onChange(() => {
 				this.setCheckbox(node);
+				consoleObservableLogger.debug(`<<< Exiting registerListener(node=${node})`);
 			}));
 		}
 	}
 
 	private setHover(checkbox: ITreeItemCheckboxState) {
+		consoleObservableLogger.debug(`>>> Entering setHover(checkbox=${checkbox})`);
 		if (this.toggle) {
 			if (!this.hover) {
 				this.hover = this._register(this.hoverService.setupManagedHover(this.hoverDelegate, this.toggle.domNode, this.checkboxHoverContent(checkbox)));
 			} else {
 				this.hover.update(checkbox.tooltip);
+				consoleObservableLogger.debug(`<<< Exiting setHover(checkbox=${checkbox})`);
 			}
 		}
 	}
 
 	private setCheckbox(node: ITreeItem) {
+		consoleObservableLogger.debug(`>>> Entering setCheckbox(node=${node})`);
 		if (this.toggle && node.checkbox) {
 			node.checkbox.isChecked = this.toggle.checked;
 			this.setHover(node.checkbox);
 
 			this.setAccessibilityInformation(node.checkbox);
 			this.checkboxStateHandler.setCheckboxState(node);
+			consoleObservableLogger.debug(`<<< Exiting setCheckbox(node=${node})`);
 		}
 	}
 
@@ -99,18 +112,22 @@ export class TreeItemCheckbox extends Disposable {
 	}
 
 	private setAccessibilityInformation(checkbox: ITreeItemCheckboxState) {
+		consoleObservableLogger.debug(`>>> Entering setAccessibilityInformation(checkbox=${checkbox})`);
 		if (this.toggle && checkbox.accessibilityInformation) {
 			this.toggle.setTitle(checkbox.accessibilityInformation.label);
 			if (checkbox.accessibilityInformation.role) {
 				this.toggle.domNode.role = checkbox.accessibilityInformation.role;
+				consoleObservableLogger.debug(`<<< Exiting setAccessibilityInformation(checkbox=${checkbox})`);
 			}
 		}
 	}
 
 	private removeCheckbox() {
+		consoleObservableLogger.debug('>>> Entering removeCheckbox()');
 		const children = this.checkboxContainer.children;
 		for (const child of children) {
 			child.remove();
+			consoleObservableLogger.debug('<<< Exiting removeCheckbox()');
 		}
 	}
 }

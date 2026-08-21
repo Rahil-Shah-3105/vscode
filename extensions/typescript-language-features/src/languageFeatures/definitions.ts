@@ -9,6 +9,7 @@ import { API } from '../tsServer/api';
 import * as typeConverters from '../typeConverters';
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import DefinitionProviderBase from './definitionProviderBase';
+const logger = new Logger();
 import { readUnifiedConfig } from '../utils/configuration';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 

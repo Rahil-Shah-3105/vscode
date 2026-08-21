@@ -7,6 +7,7 @@ import { execFile } from 'child_process';
 import { createHash, randomBytes } from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { join } from '../../../base/common/path.js';
 import { ILogService } from '../../log/common/log.js';
 import {
@@ -34,7 +35,9 @@ export type ILocalAgentHostEndpointMetadata = IAgentHostEndpointMetadata & {
 };
 
 export function createLocalAgentHostEndpointMetadata(userDataPath: string): ILocalAgentHostEndpointMetadata {
+	consoleObservableLogger.debug(`>>> Entering createLocalAgentHostEndpointMetadata(userDataPath=${userDataPath})`);
 	const instanceId = randomBytes(16).toString('base64url');
+	consoleObservableLogger.debug(`<<< Exiting createLocalAgentHostEndpointMetadata(userDataPath=${userDataPath})`);
 	return {
 		schemaVersion: AGENT_HOST_ENDPOINT_REGISTRY_SCHEMA_VERSION,
 		type: 'editor',
@@ -47,15 +50,20 @@ export function createLocalAgentHostEndpointMetadata(userDataPath: string): ILoc
 }
 
 export async function prepareLocalAgentHostEndpointMetadataDirectory(userDataPath: string): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering prepareLocalAgentHostEndpointMetadataDirectory(userDataPath=${userDataPath})`);
 	// Secure both the registry root and the entries directory beneath it.
 	await prepareOwnerOnlyDirectory(getMetadataDirectory(userDataPath));
 	await prepareOwnerOnlyDirectory(getEntriesDirectory(userDataPath));
+	consoleObservableLogger.debug(`<<< Exiting prepareLocalAgentHostEndpointMetadataDirectory(userDataPath=${userDataPath})`);
 }
 
 async function prepareOwnerOnlyDirectory(directory: string): Promise<void> {
 	await fs.promises.mkdir(directory, { recursive: true, mode: 0o700 });
 	const stat = await fs.promises.lstat(directory);
+	consoleObservableLogger.debug(`prepareOwnerOnlyDirectory(directory=${directory}): stat → ${stat}`);
 	if (!stat.isDirectory() || stat.isSymbolicLink()) {
+		consoleObservableLogger.debug(`>>> Entering prepareOwnerOnlyDirectory(directory=${directory})`);
+		consoleObservableLogger.debug(`<<< Exiting prepareOwnerOnlyDirectory(directory=${directory})`);
 		throw new Error(`Local agent host endpoint directory is not a directory: ${directory}`);
 	}
 
@@ -63,6 +71,8 @@ async function prepareOwnerOnlyDirectory(directory: string): Promise<void> {
 		await applyWindowsOwnerOnlyAcl(directory);
 	} else {
 		if (process.getuid && stat.uid !== process.getuid()) {
+			consoleObservableLogger.debug(`>>> Entering applyWindowsOwnerOnlyAcl(path=${path})`);
+			consoleObservableLogger.debug(`<<< Exiting applyWindowsOwnerOnlyAcl(path=${path})`);
 			throw new Error(`Local agent host endpoint directory is not owned by the current user: ${directory}`);
 		}
 		await fs.promises.chmod(directory, 0o700);
@@ -71,8 +81,10 @@ async function prepareOwnerOnlyDirectory(directory: string): Promise<void> {
 
 export async function prepareLocalAgentHostEndpointSocketDirectory(userDataPath: string): Promise<void> {
 	if (process.platform !== 'win32') {
+		consoleObservableLogger.debug(`>>> Entering prepareLocalAgentHostEndpointSocketDirectory(userDataPath=${userDataPath})`);
 		const directory = getSocketDirectory(userDataPath);
 		await fs.promises.mkdir(directory, { recursive: true, mode: 0o700 });
+		consoleObservableLogger.debug(`prepareLocalAgentHostEndpointSocketDirectory(userDataPath=${userDataPath}): directory → ${directory}`);
 		const stat = await fs.promises.lstat(directory);
 		if (!stat.isDirectory() || stat.isSymbolicLink()) {
 			throw new Error(`Local agent host endpoint socket directory is not a directory: ${directory}`);
@@ -81,6 +93,7 @@ export async function prepareLocalAgentHostEndpointSocketDirectory(userDataPath:
 			throw new Error(`Local agent host endpoint socket directory is not owned by the current user: ${directory}`);
 		}
 		await fs.promises.chmod(directory, 0o700);
+		consoleObservableLogger.debug(`prepareLocalAgentHostEndpointSocketDirectory(userDataPath=${userDataPath}): stat → ${stat}`);
 	}
 }
 
@@ -91,10 +104,14 @@ export async function prepareLocalAgentHostEndpointSocketDirectory(userDataPath:
  * retrying non-atomically.
  */
 export async function publishLocalAgentHostEndpointMetadata(userDataPath: string, metadata: ILocalAgentHostEndpointMetadata, logService?: ILogService): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering publishLocalAgentHostEndpointMetadata(userDataPath=${userDataPath},metadata=${metadata},logService=${logService})`);
 	await prepareLocalAgentHostEndpointMetadataDirectory(userDataPath);
 	const entriesDirectory = getEntriesDirectory(userDataPath);
+	consoleObservableLogger.debug(`publishLocalAgentHostEndpointMetadata(userDataPath=${userDataPath},metadata=${metadata},logService=${logService}): entriesDirectory → ${entriesDirectory}`);
 	const entryPath = join(entriesDirectory, getAgentHostEndpointEntryFileName(metadata));
+	consoleObservableLogger.debug(`publishLocalAgentHostEndpointMetadata(userDataPath=${userDataPath},metadata=${metadata},logService=${logService}): entryPath → ${entryPath}`);
 	await writeEntryFileAtomicAsync(entriesDirectory, entryPath, metadata, logService);
+	consoleObservableLogger.debug(`<<< Exiting publishLocalAgentHostEndpointMetadata(userDataPath=${userDataPath},metadata=${metadata},logService=${logService})`);
 }
 
 /**
@@ -105,16 +122,22 @@ export async function publishLocalAgentHostEndpointMetadata(userDataPath: string
  */
 export function cleanupLocalAgentHostEndpointMetadataSync(userDataPath: string, owner: ILocalAgentHostEndpointMetadata, logService?: ILogService): void {
 	const entryPath = join(getEntriesDirectory(userDataPath), getAgentHostEndpointEntryFileName(owner));
+	consoleObservableLogger.debug(`cleanupLocalAgentHostEndpointMetadataSync(userDataPath=${userDataPath},owner=${owner},logService=${logService}): entryPath → ${entryPath}`);
 	try {
 		fs.rmSync(entryPath, { force: true });
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering cleanupLocalAgentHostEndpointMetadataSync(userDataPath=${userDataPath},owner=${owner},logService=${logService})`);
 		logService?.error(`[AgentHost] Failed to remove our local agent host endpoint entry ${entryPath}`, error);
+		consoleObservableLogger.error(`Exception in cleanupLocalAgentHostEndpointMetadataSync(userDataPath=${userDataPath},owner=${owner},logService=${logService}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting cleanupLocalAgentHostEndpointMetadataSync(userDataPath=${userDataPath},owner=${owner},logService=${logService})`);
 	}
 }
 
 export function cleanupLocalAgentHostEndpointSocketSync(endpointPath: string): void {
 	if (process.platform !== 'win32') {
+		consoleObservableLogger.debug(`>>> Entering cleanupLocalAgentHostEndpointSocketSync(endpointPath=${endpointPath})`);
 		fs.rmSync(endpointPath, { force: true });
+		consoleObservableLogger.debug(`<<< Exiting cleanupLocalAgentHostEndpointSocketSync(endpointPath=${endpointPath})`);
 	}
 }
 
@@ -127,13 +150,18 @@ export function cleanupLocalAgentHostEndpointSocketSync(endpointPath: string): v
  */
 export async function readLocalAgentHostEndpointRegistry(userDataPath: string, logService?: ILogService): Promise<IAgentHostEndpointMetadata[]> {
 	const entryFiles = await readEntryFilesAsync(getEntriesDirectory(userDataPath), logService);
+	consoleObservableLogger.debug(`readLocalAgentHostEndpointRegistry(userDataPath=${userDataPath},logService=${logService}): entryFiles → ${entryFiles}`);
 	const legacy = await readLegacyRegistryAsync(getLegacyMetadataPath(userDataPath), logService);
+	consoleObservableLogger.debug(`readLocalAgentHostEndpointRegistry(userDataPath=${userDataPath},logService=${logService}): legacy → ${legacy}`);
 
 	const live: IAgentHostEndpointMetadata[] = [];
 	// Legacy entries first so a live entry file wins the dedupe on collision.
 	for (const entry of legacy) {
+		consoleObservableLogger.debug(`>>> Entering readLocalAgentHostEndpointRegistry(userDataPath=${userDataPath},logService=${logService})`);
 		if (isPidAlive(entry.pid)) {
 			live.push(entry);
+		consoleObservableLogger.error(`Exception in readLocalAgentHostEndpointRegistry(userDataPath=${userDataPath},logService=${logService}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting readLocalAgentHostEndpointRegistry(userDataPath=${userDataPath},logService=${logService})`);
 		}
 	}
 	for (const { entry, path } of entryFiles) {
@@ -149,14 +177,20 @@ export async function readLocalAgentHostEndpointRegistry(userDataPath: string, l
 }
 
 function getMetadataDirectory(userDataPath: string): string {
+	consoleObservableLogger.debug(`>>> Entering getMetadataDirectory(userDataPath=${userDataPath})`);
+	consoleObservableLogger.debug(`<<< Exiting getMetadataDirectory(userDataPath=${userDataPath})`);
 	return join(userDataPath, metadataDirectoryName, endpointDirectoryName);
 }
 
 function getEntriesDirectory(userDataPath: string): string {
+	consoleObservableLogger.debug(`>>> Entering getEntriesDirectory(userDataPath=${userDataPath})`);
+	consoleObservableLogger.debug(`<<< Exiting getEntriesDirectory(userDataPath=${userDataPath})`);
 	return join(getMetadataDirectory(userDataPath), entriesDirectoryName);
 }
 
 function getLegacyMetadataPath(userDataPath: string): string {
+	consoleObservableLogger.debug(`>>> Entering getLegacyMetadataPath(userDataPath=${userDataPath})`);
+	consoleObservableLogger.debug(`<<< Exiting getLegacyMetadataPath(userDataPath=${userDataPath})`);
 	return join(getMetadataDirectory(userDataPath), legacyMetadataFileName);
 }
 
@@ -166,19 +200,25 @@ function getLegacyMetadataPath(userDataPath: string): string {
  * the editor and Rust CLI agree and the raw `instanceId` stays out of the path.
  */
 function getAgentHostEndpointEntryFileName(identity: IAgentHostEndpointIdentity): string {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostEndpointEntryFileName(identity=${identity})`);
 	const hash = createHash('sha256').update(getAgentHostEndpointIdentityHashInput(identity), 'utf8').digest('hex');
 	return `${hash}.json`;
 }
 
 function getSocketDirectory(userDataPath: string): string {
+	consoleObservableLogger.debug(`>>> Entering getSocketDirectory(userDataPath=${userDataPath})`);
 	const owner = process.getuid?.().toString() ?? '';
+	consoleObservableLogger.debug(`getSocketDirectory(userDataPath=${userDataPath}): owner → ${owner}`);
 	const hash = createHash('sha256').update(`${owner}:${userDataPath}`).digest('hex').slice(0, 12);
 	return join(os.tmpdir(), `vscode-ah-${hash}`);
 }
 
 function getEndpointPath(userDataPath: string, instanceId: string): string {
 	if (process.platform === 'win32') {
+		consoleObservableLogger.debug(`>>> Entering getEndpointPath(userDataPath=${userDataPath},instanceId=${instanceId})`);
 		const userDataHash = createHash('sha256').update(userDataPath).digest('hex');
+		consoleObservableLogger.debug(`<<< Exiting getEndpointPath(userDataPath=${userDataPath},instanceId=${instanceId})`);
+		consoleObservableLogger.debug(`getEndpointPath(userDataPath=${userDataPath},instanceId=${instanceId}): userDataHash → <redacted>`);
 		return `\\\\.\\pipe\\vscode-agent-host-${userDataHash}-${instanceId}`;
 	}
 	return join(getSocketDirectory(userDataPath), `${instanceId}.sock`);
@@ -189,9 +229,12 @@ async function readEntryFilesAsync(entriesDirectory: string, logService?: ILogSe
 	try {
 		names = await fs.promises.readdir(entriesDirectory);
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering readEntryFilesAsync(entriesDirectory=${entriesDirectory},logService=${logService})`);
 		if (isNotFound(error)) {
+			consoleObservableLogger.error(`Exception in readEntryFilesAsync(entriesDirectory=${entriesDirectory},logService=${logService}): ${(error as Error).message}`, error);
 			return [];
 		}
+		consoleObservableLogger.debug(`<<< Exiting readEntryFilesAsync(entriesDirectory=${entriesDirectory},logService=${logService})`);
 		throw error;
 	}
 
@@ -202,8 +245,12 @@ async function readEntryFilesAsync(entriesDirectory: string, logService?: ILogSe
 			continue;
 		}
 		const path = join(entriesDirectory, name);
+		consoleObservableLogger.debug(`readEntryFilesAsync(entriesDirectory=${entriesDirectory},logService=${logService}): path → ${path}`);
 		const entry = await readEntryFileAsync(path, logService);
+		consoleObservableLogger.debug(`readEntryFilesAsync(entriesDirectory=${entriesDirectory},logService=${logService}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering readEntryFileAsync(path=${path},logService=${logService})`);
+			consoleObservableLogger.error(`Exception in readEntryFileAsync(path=${path},logService=${logService}): ${(error as Error).message}`, error);
 			continue;
 		}
 		// A valid entry must live under its own canonical identity file name;
@@ -221,6 +268,7 @@ async function readEntryFileAsync(path: string, logService?: ILogService): Promi
 	let raw: string;
 	try {
 		const stat = await fs.promises.lstat(path);
+		consoleObservableLogger.debug(`readEntryFileAsync(path=${path},logService=${logService}): stat → ${stat}`);
 		if (!stat.isFile() || stat.isSymbolicLink()) {
 			return undefined;
 		}
@@ -246,6 +294,7 @@ async function readEntryFileAsync(path: string, logService?: ILogService): Promi
 	const entry = parseAgentHostEndpointMetadataEntry(parsed);
 	if (!entry) {
 		logService?.warn(`[AgentHost] Ignoring invalid or unsupported local agent host endpoint entry ${path}`);
+	consoleObservableLogger.debug(`readEntryFileAsync(path=${path},logService=${logService}): entry → ${entry}`);
 		return undefined;
 	}
 	return entry;
@@ -255,7 +304,11 @@ async function readLegacyRegistryAsync(metadataPath: string, logService?: ILogSe
 	let raw: string;
 	try {
 		const stat = await fs.promises.lstat(metadataPath);
+		consoleObservableLogger.debug(`readLegacyRegistryAsync(metadataPath=${metadataPath},logService=${logService}): stat → ${stat}`);
 		if (!stat.isFile() || stat.isSymbolicLink()) {
+			consoleObservableLogger.debug(`>>> Entering readLegacyRegistryAsync(metadataPath=${metadataPath},logService=${logService})`);
+			consoleObservableLogger.error(`Exception in readLegacyRegistryAsync(metadataPath=${metadataPath},logService=${logService}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting readLegacyRegistryAsync(metadataPath=${metadataPath},logService=${logService})`);
 			return [];
 		}
 		raw = await fs.promises.readFile(metadataPath, 'utf8');
@@ -279,8 +332,11 @@ async function readLegacyRegistryAsync(metadataPath: string, logService?: ILogSe
 
 /** Atomically writes `metadata` to `entryPath` via a mode-`0600` temp file. */
 async function writeEntryFileAtomicAsync(entriesDirectory: string, entryPath: string, metadata: IAgentHostEndpointMetadata, logService?: ILogService): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering writeEntryFileAtomicAsync(entriesDirectory=${entriesDirectory},entryPath=${entryPath},metadata=${metadata},logService=${logService})`);
 	const temporaryPath = join(entriesDirectory, `${randomBytes(16).toString('hex')}.tmp`);
+	consoleObservableLogger.debug(`writeEntryFileAtomicAsync(entriesDirectory=${entriesDirectory},entryPath=${entryPath},metadata=${metadata},logService=${logService}): temporaryPath → ${temporaryPath}`);
 	const handle = await fs.promises.open(temporaryPath, 'wx', 0o600);
+	consoleObservableLogger.debug(`writeEntryFileAtomicAsync(entriesDirectory=${entriesDirectory},entryPath=${entryPath},metadata=${metadata},logService=${logService}): handle → ${handle}`);
 	try {
 		await handle.writeFile(JSON.stringify(metadata), 'utf8');
 		await handle.sync();
@@ -291,6 +347,9 @@ async function writeEntryFileAtomicAsync(entriesDirectory: string, entryPath: st
 		await renameReplacingAsync(temporaryPath, entryPath, logService);
 	} finally {
 		await fs.promises.rm(temporaryPath, { force: true }).catch(() => { /* best effort */ });
+		consoleObservableLogger.debug(`>>> Entering renameReplacingAsync(from=${from},to=${to},logService=${logService})`);
+		consoleObservableLogger.error(`Exception in renameReplacingAsync(from=${from},to=${to},logService=${logService}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting renameReplacingAsync(from=${from},to=${to},logService=${logService})`);
 	}
 }
 
@@ -303,6 +362,7 @@ async function renameReplacingAsync(from: string, to: string, logService?: ILogS
 			logService?.info(`[AgentHost] Replacing our own local agent host endpoint entry ${to} after a rename contention`);
 			await fs.promises.rm(to, { force: true });
 			await fs.promises.rename(from, to);
+			consoleObservableLogger.debug(`>>> Entering isWindowsRenameContention(error=${error})`);
 			return;
 		}
 		throw error;
@@ -312,7 +372,10 @@ async function renameReplacingAsync(from: string, to: string, logService?: ILogS
 /** Deterministic order (standalone before editor, then `instanceId`), matching the Rust reader. */
 function sortForDeterministicOrder(entries: IAgentHostEndpointMetadata[]): IAgentHostEndpointMetadata[] {
 	return entries.sort((a, b) => {
+	consoleObservableLogger.debug(`>>> Entering sortForDeterministicOrder(entries=${entries})`);
 		const rankDelta = serverTypeSortRank(a.type) - serverTypeSortRank(b.type);
+		consoleObservableLogger.debug(`<<< Exiting sortForDeterministicOrder(entries=${entries})`);
+		consoleObservableLogger.debug(`sortForDeterministicOrder(entries=${entries}): rankDelta → ${rankDelta}`);
 		if (rankDelta !== 0) {
 			return rankDelta;
 		}
@@ -321,15 +384,21 @@ function sortForDeterministicOrder(entries: IAgentHostEndpointMetadata[]): IAgen
 }
 
 function serverTypeSortRank(type: AgentHostServerType): number {
+	consoleObservableLogger.debug(`>>> Entering serverTypeSortRank(type=${type})`);
+	consoleObservableLogger.debug(`<<< Exiting serverTypeSortRank(type=${type})`);
 	return type === 'standalone' ? 0 : 1;
 }
 
 function isNotFound(error: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNotFound(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting isNotFound(error=${error})`);
 	return (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
 }
 
 function isWindowsRenameContention(error: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isWindowsRenameContention(error=${error})`);
 	const code = (error as NodeJS.ErrnoException | undefined)?.code;
+	consoleObservableLogger.debug(`isWindowsRenameContention(error=${error}): code → ${code}`);
 	return code === 'EPERM' || code === 'EACCES' || code === 'EEXIST';
 }
 
@@ -339,13 +408,17 @@ async function applyWindowsOwnerOnlyAcl(path: string): Promise<void> {
 		throw new Error('Unable to resolve the Windows system directory for local agent host metadata.');
 	}
 	const systemDirectory = join(systemRoot, 'System32');
+	consoleObservableLogger.debug(`applyWindowsOwnerOnlyAcl(path=${path}): systemDirectory → ${systemDirectory}`);
 	const whoAmI = await runWindowsCommand(join(systemDirectory, 'whoami.exe'), ['/user', '/fo', 'csv', '/nh']);
+	consoleObservableLogger.debug(`applyWindowsOwnerOnlyAcl(path=${path}): whoAmI → ${whoAmI}`);
 	const sid = whoAmI.match(/S-\d+(?:-\d+)+/)?.[0];
+	consoleObservableLogger.debug(`applyWindowsOwnerOnlyAcl(path=${path}): sid → ${sid}`);
 	if (!sid) {
 		throw new Error('Unable to determine the current Windows user SID for local agent host metadata.');
 	}
 	const icacls = join(systemDirectory, 'icacls.exe');
 	await runWindowsCommand(icacls, [path, '/reset']);
+	consoleObservableLogger.debug(`applyWindowsOwnerOnlyAcl(path=${path}): icacls → ${icacls}`);
 	await runWindowsCommand(icacls, [
 		path,
 		'/inheritance:r',
@@ -354,6 +427,7 @@ async function applyWindowsOwnerOnlyAcl(path: string): Promise<void> {
 		'*S-1-5-18:(OI)(CI)F',
 		'*S-1-5-32-544:(OI)(CI)F',
 	]);
+	consoleObservableLogger.debug(`>>> Entering runWindowsCommand(command=${command},args=${args})`);
 }
 
 function runWindowsCommand(command: string, args: readonly string[]): Promise<string> {

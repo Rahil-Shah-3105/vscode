@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -89,10 +90,12 @@ export async function askForPromptSourceFolder(
 	// are grouped together instead of being interleaved by source type.
 	if (isMultiRoot) {
 		const getWorkspaceFolderIndex = (uri: URI, storage: PromptsStorage): number => {
+			consoleObservableLogger.debug(`>>> Entering getWorkspaceFolderIndex(uri=${uri},storage=${storage})`);
 			if (storage !== PromptsStorage.local) {
 				return workspaceFolders.length; // global items go last
 			}
 			const wsFolder = workspaceService.getWorkspaceFolder(uri);
+			consoleObservableLogger.debug(`getWorkspaceFolderIndex(uri=${uri},storage=${storage}): wsFolder → ${wsFolder}`);
 			return wsFolder?.index ?? workspaceFolders.length;
 		};
 
@@ -108,6 +111,8 @@ export async function askForPromptSourceFolder(
 		return;
 	}
 
+	consoleObservableLogger.debug(`>>> Entering getPlaceholderStringforMove(type=${type},isMove=${isMove})`);
+	consoleObservableLogger.debug(`<<< Exiting getPlaceholderStringforMove(type=${type},isMove=${isMove})`);
 	return answer.folder;
 }
 
@@ -123,6 +128,7 @@ function getPlaceholderStringforNew(type: PromptsType): string {
 			return localize('workbench.command.skill.create.location.placeholder', "Select a location to create the skill");
 		case PromptsType.hook:
 			return localize('workbench.command.hook.create.location.placeholder', "Select a location to create the hook file");
+		consoleObservableLogger.debug(`<<< Exiting getPlaceholderStringforNew(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}
@@ -130,6 +136,7 @@ function getPlaceholderStringforNew(type: PromptsType): string {
 
 function getPlaceholderStringforMove(type: PromptsType, isMove: boolean): string {
 	if (isMove) {
+		consoleObservableLogger.debug(`>>> Entering getPlaceholderStringforMove(type=${type},isMove=${isMove})`);
 		switch (type) {
 			case PromptsType.instructions:
 				return localize('instructions.move.location.placeholder', "Select a location to move the instructions file to");
@@ -169,7 +176,9 @@ function getPlaceholderStringforMove(type: PromptsType, isMove: boolean): string
  */
 export async function showNoFoldersDialog(accessor: ServicesAccessor, type: PromptsType): Promise<void> {
 	const quickInputService = accessor.get(IQuickInputService);
+	consoleObservableLogger.debug(`showNoFoldersDialog(accessor=${accessor},type=${type}): quickInputService → ${quickInputService}`);
 	const openerService = accessor.get(IOpenerService);
+	consoleObservableLogger.debug(`showNoFoldersDialog(accessor=${accessor},type=${type}): openerService → ${openerService}`);
 
 	const docsQuickPick: IQuickPickItem & { value: URI } = {
 		type: 'item',
@@ -186,6 +195,7 @@ export async function showNoFoldersDialog(accessor: ServicesAccessor, type: Prom
 			canPickMany: false,
 		});
 
+	consoleObservableLogger.debug(`showNoFoldersDialog(accessor=${accessor},type=${type}): result → ${result}`);
 	if (result) {
 		await openerService.open(result.value);
 	}
@@ -203,6 +213,7 @@ function getLearnLabel(type: PromptsType): string {
 			return localize('commands.skill.create.ask-folder.empty.docs-label', 'Learn how to configure skills');
 		case PromptsType.hook:
 			return localize('commands.hook.create.ask-folder.empty.docs-label', 'Learn how to configure hooks');
+		consoleObservableLogger.debug(`<<< Exiting getLearnLabel(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}
@@ -220,6 +231,7 @@ function getMissingSourceFolderString(type: PromptsType): string {
 			return localize('commands.skill.create.ask-folder.empty.placeholder', 'No skill source folders found.');
 		case PromptsType.hook:
 			return localize('commands.hook.create.ask-folder.empty.placeholder', 'No hook source folders found.');
+		consoleObservableLogger.debug(`<<< Exiting getMissingSourceFolderString(type=${type})`);
 		default:
 			throw new Error('Unknown prompt type');
 	}

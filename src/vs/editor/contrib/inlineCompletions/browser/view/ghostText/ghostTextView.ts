@@ -29,6 +29,7 @@ import { RangeSingleLine } from '../../../../../common/core/ranges/rangeSingleLi
 import { ColumnRange } from '../../../../../common/core/ranges/columnRange.js';
 import { addDisposableListener, getWindow, isHTMLElement, n } from '../../../../../../base/browser/dom.js';
 import './ghostTextView.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMouseEvent, StandardMouseEvent } from '../../../../../../base/browser/mouseEvent.js';
 import { CodeEditorWidget } from '../../../../../browser/widget/codeEditor/codeEditorWidget.js';
 import { TokenWithTextArray } from '../../../../../common/tokens/tokenWithTextArray.js';
@@ -46,6 +47,8 @@ export interface IGhostTextWidgetData {
 export class GhostTextWidgetWarning {
 	public static from(warning: InlineCompletionWarning | undefined): GhostTextWidgetWarning | undefined {
 		if (!warning) {
+			consoleObservableLogger.debug(`>>> Entering from(warning=${warning})`);
+		consoleObservableLogger.debug(`<<< Exiting from(warning=${warning})`);
 			return undefined;
 		}
 		return new GhostTextWidgetWarning(warning.icon);
@@ -94,11 +97,14 @@ export class GhostTextView extends Disposable {
 		@ILanguageService private readonly _languageService: ILanguageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService})`);
 
 		this._extraClasses = options.extraClasses ?? [];
 		this._isClickable = options.isClickable ?? false;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService}): this._extraClasses → ${this._extraClasses}`);
 		this._shouldKeepCursorStable = options.shouldKeepCursorStable ?? false;
 		this._minReservedLineCount = options.minReservedLineCount ?? constObservable(0);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService}): this._isClickable → ${this._isClickable}`);
 		this._useSyntaxHighlighting = options.useSyntaxHighlighting ?? constObservable(true);
 		this._highlightShortText = options.highlightShortSuggestions ?? false;
 
@@ -109,6 +115,8 @@ export class GhostTextView extends Disposable {
 				derivedOpts({ owner: this, equalsFn: equalsIfDefinedC(thisEqualsC()) }, reader => {
 					/** @description lines */
 					const uiState = this._state.read(reader);
+					consoleObservableLogger.debug(`constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService}): this._shouldKeepCursorStable → ${this._shouldKeepCursorStable}`);
+					consoleObservableLogger.debug(`constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService}): uiState → ${uiState}`);
 					return uiState ? new AdditionalLinesData(
 						uiState.lineNumber,
 						uiState.additionalLines,
@@ -126,6 +134,7 @@ export class GhostTextView extends Disposable {
 			this._store
 		);
 
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService}): this._highlightShortText → ${this._highlightShortText}`);
 		this._register(toDisposable(() => { this._isDisposed.set(true, undefined); }));
 		this._register(this._editorObs.setDecorations(this._decorations));
 
@@ -176,6 +185,7 @@ export class GhostTextView extends Disposable {
 					ref: (dom) => {
 						// eslint-disable-next-line local/code-no-any-casts
 						(dom as any as WidgetDomElement).ghostTextViewWarningWidgetData = { range: Range.fromPositions(state.position) };
+						consoleObservableLogger.debug(`constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService}): lineHeight → ${lineHeight}`);
 					}
 				}, [
 					n.div({
@@ -192,13 +202,17 @@ export class GhostTextView extends Disposable {
 					)
 				]).keepUpdated(store).element,
 			}));
+			consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_data=${_data},options=${options},_languageService=${_languageService})`);
 		}));
 	}
 
 	public static getWarningWidgetContext(domNode: HTMLElement): { range: Range } | undefined {
 		// eslint-disable-next-line local/code-no-any-casts
 		const data = (domNode as any as WidgetDomElement).ghostTextViewWarningWidgetData;
+		consoleObservableLogger.debug(`getWarningWidgetContext(domNode=${domNode}): data → ${data}`);
 		if (data) {
+			consoleObservableLogger.debug(`>>> Entering getWarningWidgetContext(domNode=${domNode})`);
+			consoleObservableLogger.debug(`<<< Exiting getWarningWidgetContext(domNode=${domNode})`);
 			return data;
 		} else if (domNode.parentElement) {
 			return this.getWarningWidgetContext(domNode.parentElement);
@@ -357,6 +371,8 @@ export class GhostTextView extends Disposable {
 	});
 
 	public ownsViewZone(viewZoneId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering ownsViewZone(viewZoneId=${viewZoneId})`);
+		consoleObservableLogger.debug(`<<< Exiting ownsViewZone(viewZoneId=${viewZoneId})`);
 		return this._additionalLinesWidget.viewZoneId === viewZoneId;
 	}
 }
@@ -449,6 +465,8 @@ class AdditionalLinesData implements IEquatable<AdditionalLinesData> {
 
 	equals(other: AdditionalLinesData): boolean {
 		if (this.lineNumber !== other.lineNumber) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return false;
 		}
 		if (this.minReservedLineCount !== other.minReservedLineCount) {
@@ -483,6 +501,7 @@ export class AdditionalLinesWidget extends Disposable {
 		private readonly _isClickable: boolean,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_lines=${_lines},_shouldKeepCursorStable=${_shouldKeepCursorStable},_isClickable=${_isClickable})`);
 		this._viewZoneHeight = observableValue<undefined | number>('viewZoneHeight', undefined);
 		this.editorOptionsChanged = observableSignalFromEvent('editorOptionChanged', Event.filter(
 			this._editor.onDidChangeConfiguration,
@@ -502,6 +521,8 @@ export class AdditionalLinesWidget extends Disposable {
 			this._store
 		);
 		this.hasBeenAccepted = false;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_lines=${_lines},_shouldKeepCursorStable=${_shouldKeepCursorStable},_isClickable=${_isClickable}): this.onDidClick → ${this.onDidClick}`);
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_lines=${_lines},_shouldKeepCursorStable=${_shouldKeepCursorStable},_isClickable=${_isClickable}): this.hasBeenAccepted → ${this.hasBeenAccepted}`);
 
 		if (this._editor instanceof CodeEditorWidget && this._shouldKeepCursorStable) {
 			this._register(this._editor.onBeforeExecuteEdit(e => this.hasBeenAccepted = e.source === 'inlineSuggestion.accept'));
@@ -510,6 +531,7 @@ export class AdditionalLinesWidget extends Disposable {
 		this._register(autorun(reader => {
 			/** @description update view zone */
 			const lines = this._lines.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_lines=${_lines},_shouldKeepCursorStable=${_shouldKeepCursorStable},_isClickable=${_isClickable}): lines → ${lines}`);
 			this.editorOptionsChanged.read(reader);
 
 			if (lines) {
@@ -517,26 +539,32 @@ export class AdditionalLinesWidget extends Disposable {
 				this.updateLines(lines.lineNumber, lines.additionalLines, lines.minReservedLineCount);
 			} else {
 				this.clear();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_lines=${_lines},_shouldKeepCursorStable=${_shouldKeepCursorStable},_isClickable=${_isClickable})`);
 			}
 		}));
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private clear(): void {
 		this._viewZoneListener.clear();
 
 		this._editor.changeViewZones((changeAccessor) => {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			this.removeActiveViewZone(changeAccessor);
 		});
 	}
 
 	private updateLines(lineNumber: number, additionalLines: readonly LineData[], minReservedLineCount: number): void {
 		const textModel = this._editor.getModel();
+		consoleObservableLogger.debug(`updateLines(lineNumber=${lineNumber},additionalLines=${additionalLines},minReservedLineCount=${minReservedLineCount}): textModel → ${textModel}`);
 		if (!textModel) {
+			consoleObservableLogger.debug(`>>> Entering updateLines(lineNumber=${lineNumber},additionalLines=${additionalLines},minReservedLineCount=${minReservedLineCount})`);
 			return;
 		}
 
@@ -579,6 +607,7 @@ export class AdditionalLinesWidget extends Disposable {
 			domNode,
 			afterColumnAffinity: PositionAffinity.Right,
 			onComputedHeight: (height: number) => {
+				consoleObservableLogger.debug(`>>> Entering addViewZone(changeAccessor=${changeAccessor},afterLineNumber=${afterLineNumber},heightInLines=${heightInLines},domNode=${domNode})`);
 				this._viewZoneHeight.set(height, undefined); // TODO: can a transaction be used to avoid flickering?
 			}
 		});
@@ -586,10 +615,12 @@ export class AdditionalLinesWidget extends Disposable {
 		this.keepCursorStable(afterLineNumber, heightInLines);
 
 		this._viewZoneInfo = { viewZoneId: id, heightInLines, lineNumber: afterLineNumber };
+		consoleObservableLogger.debug(`addViewZone(changeAccessor=${changeAccessor},afterLineNumber=${afterLineNumber},heightInLines=${heightInLines},domNode=${domNode}): this._viewZoneInfo → ${this._viewZoneInfo}`);
 	}
 
 	private removeActiveViewZone(changeAccessor: IViewZoneChangeAccessor): void {
 		if (this._viewZoneInfo) {
+			consoleObservableLogger.debug(`>>> Entering removeActiveViewZone(changeAccessor=${changeAccessor})`);
 			changeAccessor.removeZone(this._viewZoneInfo.viewZoneId);
 
 			if (!this.hasBeenAccepted) {
@@ -598,15 +629,19 @@ export class AdditionalLinesWidget extends Disposable {
 
 			this._viewZoneInfo = undefined;
 			this._viewZoneHeight.set(undefined, undefined);
+			consoleObservableLogger.debug(`removeActiveViewZone(changeAccessor=${changeAccessor}): this._viewZoneInfo → ${this._viewZoneInfo}`);
 		}
 	}
 
 	private keepCursorStable(lineNumber: number, heightInLines: number): void {
 		if (!this._shouldKeepCursorStable) {
+			consoleObservableLogger.debug(`>>> Entering keepCursorStable(lineNumber=${lineNumber},heightInLines=${heightInLines})`);
+			consoleObservableLogger.debug(`<<< Exiting keepCursorStable(lineNumber=${lineNumber},heightInLines=${heightInLines})`);
 			return;
 		}
 
 		const cursorLineNumber = this._editor.getSelection()?.getStartPosition()?.lineNumber;
+		consoleObservableLogger.debug(`keepCursorStable(lineNumber=${lineNumber},heightInLines=${heightInLines}): cursorLineNumber → ${cursorLineNumber}`);
 		if (cursorLineNumber !== undefined && lineNumber < cursorLineNumber) {
 			this._editor.setScrollTop(this._editor.getScrollTop() + heightInLines * this._editor.getOption(EditorOption.lineHeight));
 		}
@@ -614,6 +649,8 @@ export class AdditionalLinesWidget extends Disposable {
 }
 
 function isTargetGhostText(target: EventTarget | null): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTargetGhostText(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isTargetGhostText(target=${target})`);
 	return isHTMLElement(target) && target.classList.contains(GHOST_TEXT_CLASS_NAME);
 }
 
@@ -633,20 +670,29 @@ export class LineData implements IEquatable<LineData> {
 
 function renderLines(domNode: HTMLElement, tabSize: number, lines: readonly LineData[], opts: IComputedEditorOptions, isClickable: boolean): void {
 	const disableMonospaceOptimizations = opts.get(EditorOption.disableMonospaceOptimizations);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): disableMonospaceOptimizations → ${disableMonospaceOptimizations}`);
 	const stopRenderingLineAfter = opts.get(EditorOption.stopRenderingLineAfter);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): stopRenderingLineAfter → ${stopRenderingLineAfter}`);
 	// To avoid visual confusion, we don't want to render visible whitespace
 	const renderWhitespace = 'none';
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): renderWhitespace → ${renderWhitespace}`);
 	const renderControlCharacters = opts.get(EditorOption.renderControlCharacters);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): renderControlCharacters → ${renderControlCharacters}`);
 	const fontLigatures = opts.get(EditorOption.fontLigatures);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): fontLigatures → ${fontLigatures}`);
 	const fontInfo = opts.get(EditorOption.fontInfo);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): fontInfo → ${fontInfo}`);
 	const lineHeight = opts.get(EditorOption.lineHeight);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): lineHeight → ${lineHeight}`);
 
 	let classNames = 'suggest-preview-text';
 	if (isClickable) {
+		consoleObservableLogger.debug(`>>> Entering renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable})`);
 		classNames += ' clickable';
 	}
 
 	const sb = new StringBuilder(10000);
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): sb → ${sb}`);
 	sb.appendString(`<div class="${classNames}">`);
 
 	for (let i = 0, len = lines.length; i < len; i++) {
@@ -658,7 +704,9 @@ function renderLines(domNode: HTMLElement, tabSize: number, lines: readonly Line
 		sb.appendString('px;width:1000000px;">');
 
 		const line = lineTokens.getLineContent();
+		consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): line → ${line}`);
 		const isBasicASCII = strings.isBasicASCII(line);
+		consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): isBasicASCII → ${isBasicASCII}`);
 		const containsRTL = strings.containsRTL(line);
 
 		renderViewLine(new RenderLineInput(
@@ -684,6 +732,7 @@ function renderLines(domNode: HTMLElement, tabSize: number, lines: readonly Line
 			null,
 			0
 		), sb);
+		consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): containsRTL → ${containsRTL}`);
 
 		sb.appendString('</div>');
 	}
@@ -691,8 +740,10 @@ function renderLines(domNode: HTMLElement, tabSize: number, lines: readonly Line
 
 	applyFontInfo(domNode, fontInfo);
 	const html = sb.build();
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): html → ${html}`);
 	const trustedhtml = ttPolicy ? ttPolicy.createHTML(html) : html;
 	domNode.innerHTML = trustedhtml as string;
+	consoleObservableLogger.debug(`renderLines(domNode=${domNode},tabSize=${tabSize},lines=${lines},opts=${opts},isClickable=${isClickable}): trustedhtml → ${trustedhtml}`);
 }
 
 export const ttPolicy = createTrustedTypesPolicy('editorGhostText', { createHTML: value => value });

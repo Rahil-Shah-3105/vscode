@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -272,26 +273,39 @@ export function adjustCellDiffAndOriginalModelBasedOnCellAddDelete(change: Noteb
  */
 export function adjustCellDiffAndOriginalModelBasedOnCellMovements(event: NotebookCellsModelMoveEvent<ICell>, cellDiffInfo: ICellDiffInfo[]): [ICellDiffInfo[], ICellEditOperation[]] | undefined {
 	const minimumIndex = Math.min(event.index, event.newIdx);
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): minimumIndex → ${minimumIndex}`);
 	const maximumIndex = Math.max(event.index, event.newIdx);
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): maximumIndex → ${maximumIndex}`);
 	const cellDiffs = cellDiffInfo.slice();
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): cellDiffs → ${cellDiffs}`);
 	const indexOfEntry = cellDiffs.findIndex(d => d.modifiedCellIndex === event.index);
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): indexOfEntry → ${indexOfEntry}`);
 	const indexOfEntryToPlaceBelow = cellDiffs.findIndex(d => d.modifiedCellIndex === event.newIdx);
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): indexOfEntryToPlaceBelow → ${indexOfEntryToPlaceBelow}`);
 	if (indexOfEntry === -1 || indexOfEntryToPlaceBelow === -1) {
+		consoleObservableLogger.debug(`>>> Entering adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo})`);
+		consoleObservableLogger.debug(`<<< Exiting adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo})`);
 		return undefined;
 	}
 	// Create a new object so that the observable value is triggered.
 	// Besides we'll be updating the values of this object in place.
 	const entryToBeMoved = { ...cellDiffs[indexOfEntry] };
 	const moveDirection = event.newIdx > event.index ? 'down' : 'up';
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): moveDirection → ${moveDirection}`);
 
 
 	const startIndex = cellDiffs.findIndex(d => d.modifiedCellIndex === minimumIndex);
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): startIndex → ${startIndex}`);
 	const endIndex = cellDiffs.findIndex(d => d.modifiedCellIndex === maximumIndex);
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): endIndex → ${endIndex}`);
 	const movingExistingCell = typeof entryToBeMoved.originalCellIndex === 'number';
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): movingExistingCell → ${movingExistingCell}`);
 	let originalCellsWereEffected = false;
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): originalCellsWereEffected → ${originalCellsWereEffected}`);
 	for (let i = 0; i < cellDiffs.length; i++) {
 		const diff = cellDiffs[i];
 		let changed = false;
+		consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): changed → ${changed}`);
 		if (moveDirection === 'down') {
 			if (i > startIndex && i <= endIndex) {
 				if (typeof diff.modifiedCellIndex === 'number') {
@@ -299,6 +313,8 @@ export function adjustCellDiffAndOriginalModelBasedOnCellMovements(event: Notebo
 					diff.modifiedCellIndex = diff.modifiedCellIndex - 1;
 				}
 				if (typeof diff.originalCellIndex === 'number' && movingExistingCell) {
+					consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): diff.modifiedCellIndex → ${diff.modifiedCellIndex}`);
+					consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): diff.originalCellIndex → ${diff.originalCellIndex}`);
 					diff.originalCellIndex = diff.originalCellIndex - 1;
 					originalCellsWereEffected = true;
 					changed = true;
@@ -324,6 +340,7 @@ export function adjustCellDiffAndOriginalModelBasedOnCellMovements(event: Notebo
 		}
 	}
 	entryToBeMoved.modifiedCellIndex = event.newIdx;
+	consoleObservableLogger.debug(`adjustCellDiffAndOriginalModelBasedOnCellMovements(event=${event},cellDiffInfo=${cellDiffInfo}): entryToBeMoved.modifiedCellIndex → ${entryToBeMoved.modifiedCellIndex}`);
 	const originalCellIndex = entryToBeMoved.originalCellIndex;
 	if (moveDirection === 'down') {
 		cellDiffs.splice(endIndex + 1, 0, entryToBeMoved);
@@ -360,7 +377,9 @@ export function adjustCellDiffAndOriginalModelBasedOnCellMovements(event: Notebo
 }
 
 export function getCorrespondingOriginalCellIndex(modifiedCellIndex: number, cellDiffInfo: ICellDiffInfo[]): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCorrespondingOriginalCellIndex(modifiedCellIndex=${modifiedCellIndex},cellDiffInfo=${cellDiffInfo})`);
 	const entry = cellDiffInfo.find(d => d.modifiedCellIndex === modifiedCellIndex);
+	consoleObservableLogger.debug(`getCorrespondingOriginalCellIndex(modifiedCellIndex=${modifiedCellIndex},cellDiffInfo=${cellDiffInfo}): entry → ${entry}`);
 	return entry?.originalCellIndex;
 }
 
@@ -373,6 +392,7 @@ export function getCorrespondingOriginalCellIndex(modifiedCellIndex: number, cel
  * As a result `_allEditsAreFromUs` is set to false.
  */
 export function isTransientIPyNbExtensionEvent(notebookKind: string, e: NotebookTextModelChangedEvent) {
+	consoleObservableLogger.debug(`>>> Entering isTransientIPyNbExtensionEvent(notebookKind=${notebookKind},e=${e})`);
 	if (notebookKind !== 'jupyter-notebook') {
 		return false;
 	}
@@ -386,6 +406,7 @@ export function isTransientIPyNbExtensionEvent(notebookKind: string, e: Notebook
 		return true;
 
 	})) {
+	consoleObservableLogger.debug(`<<< Exiting isTransientIPyNbExtensionEvent(notebookKind=${notebookKind},e=${e})`);
 		return true;
 	}
 
@@ -394,7 +415,9 @@ export function isTransientIPyNbExtensionEvent(notebookKind: string, e: Notebook
 
 export function calculateNotebookRewriteRatio(cellsDiff: ICellDiffInfo[], originalModel: NotebookTextModel, modifiedModel: NotebookTextModel): number {
 	const totalNumberOfUpdatedLines = cellsDiff.reduce((totalUpdatedLines, value) => {
+		consoleObservableLogger.debug(`>>> Entering calculateNotebookRewriteRatio(cellsDiff=${cellsDiff},originalModel=${originalModel},modifiedModel=${modifiedModel})`);
 		const getUpadtedLineCount = () => {
+			consoleObservableLogger.debug('>>> Entering getUpadtedLineCount()');
 			if (value.type === 'unchanged') {
 				return 0;
 			}
@@ -405,14 +428,17 @@ export function calculateNotebookRewriteRatio(cellsDiff: ICellDiffInfo[], origin
 				return modifiedModel.cells[value.modifiedCellIndex].textModel?.getLineCount() ?? 0;
 			}
 			return value.diff.get().changes.reduce((maxLineNumber, change) => {
+			consoleObservableLogger.debug('<<< Exiting getUpadtedLineCount()');
 				return Math.max(maxLineNumber, change.modified.endLineNumberExclusive);
 			}, 0);
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting calculateNotebookRewriteRatio(cellsDiff=${cellsDiff},originalModel=${originalModel},modifiedModel=${modifiedModel})`);
 		return totalUpdatedLines + getUpadtedLineCount();
 	}, 0);
 
 	const totalNumberOfLines = modifiedModel.cells.reduce((totalLines, cell) => totalLines + (cell.textModel?.getLineCount() ?? 0), 0);
+	consoleObservableLogger.debug(`calculateNotebookRewriteRatio(cellsDiff=${cellsDiff},originalModel=${originalModel},modifiedModel=${modifiedModel}): totalNumberOfLines → ${totalNumberOfLines}`);
 	return totalNumberOfLines === 0 ? 0 : Math.min(1, totalNumberOfUpdatedLines / totalNumberOfLines);
 
 }

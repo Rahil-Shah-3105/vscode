@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,9 @@ class SplashStorageService implements ISplashStorageService {
 	readonly saveWindowSplash: (splash: IPartsSplash) => Promise<void>;
 
 	constructor(@INativeHostService nativeHostService: INativeHostService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(INativeHostService=${INativeHostService})`);
 		this.saveWindowSplash = nativeHostService.saveWindowSplash.bind(nativeHostService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(INativeHostService=${INativeHostService})`);
 	}
 }
 

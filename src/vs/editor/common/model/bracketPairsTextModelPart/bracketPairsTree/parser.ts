@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,7 @@ import { OpeningBracketId, Tokenizer, TokenKind } from './tokenizer.js';
 */
 export function parseDocument(tokenizer: Tokenizer, edits: TextEditInfo[], oldNode: AstNode | undefined, createImmutableLists: boolean): AstNode {
 	const parser = new Parser(tokenizer, edits, oldNode, createImmutableLists);
+	consoleObservableLogger.debug('<<< Exiting parseDocument()');
 	return parser.parseDocument();
 }
 
@@ -32,6 +34,8 @@ class Parser {
 	 * Reports how many nodes were constructed in the last parse operation.
 	*/
 	get nodesConstructed() {
+		consoleObservableLogger.debug('>>> Entering nodesConstructed()');
+		consoleObservableLogger.debug('<<< Exiting nodesConstructed()');
 		return this._itemsConstructed;
 	}
 
@@ -39,6 +43,8 @@ class Parser {
 	 * Reports how many nodes were reused in the last parse operation.
 	*/
 	get nodesReused() {
+		consoleObservableLogger.debug('>>> Entering nodesReused()');
+		consoleObservableLogger.debug('<<< Exiting nodesReused()');
 		return this._itemsFromCache;
 	}
 
@@ -75,8 +81,10 @@ class Parser {
 		const items: AstNode[] = [];
 
 		while (true) {
+			consoleObservableLogger.debug(`>>> Entering parseList(openedBracketIds=${openedBracketIds},level=${level})`);
 			let child = this.tryReadChildFromCache(openedBracketIds);
 
+			consoleObservableLogger.debug(`parseList(openedBracketIds=${openedBracketIds},level=${level}): child → ${child}`);
 			if (!child) {
 				const token = this.tokenizer.peek();
 				if (
@@ -94,18 +102,22 @@ class Parser {
 				continue;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting parseList(openedBracketIds=${openedBracketIds},level=${level})`);
 			items.push(child);
 		}
 
 		// When there is no oldNodeReader, all items are created from scratch and must have the same height.
 		const result = this.oldNodeReader ? concat23Trees(items) : concat23TreesOfSameHeight(items, this.createImmutableLists);
+		consoleObservableLogger.debug(`parseList(openedBracketIds=${openedBracketIds},level=${level}): result → ${result}`);
 		return result;
 	}
 
 	private tryReadChildFromCache(openedBracketIds: SmallImmutableSet<number>): AstNode | undefined {
 		if (this.oldNodeReader) {
+			consoleObservableLogger.debug(`>>> Entering tryReadChildFromCache(openedBracketIds=${openedBracketIds})`);
 			const maxCacheableLength = this.positionMapper.getDistanceToNextChange(this.tokenizer.offset);
 			if (maxCacheableLength === null || !lengthIsZero(maxCacheableLength)) {
+				consoleObservableLogger.debug(`tryReadChildFromCache(openedBracketIds=${openedBracketIds}): maxCacheableLength → ${maxCacheableLength}`);
 				const cachedNode = this.oldNodeReader.readLongestNodeAt(this.positionMapper.getOffsetBeforeChange(this.tokenizer.offset), curNode => {
 					// The edit could extend the ending token, thus we cannot re-use nodes that touch the edit.
 					// If there is no edit anymore, we can re-use the node in any case.
@@ -115,6 +127,8 @@ class Parser {
 						return false;
 					}
 					const canBeReused = curNode.canBeReused(openedBracketIds);
+					consoleObservableLogger.debug(`tryReadChildFromCache(openedBracketIds=${openedBracketIds}): canBeReused → ${canBeReused}`);
+				consoleObservableLogger.debug(`tryReadChildFromCache(openedBracketIds=${openedBracketIds}): cachedNode → ${cachedNode}`);
 					return canBeReused;
 				});
 
@@ -123,6 +137,7 @@ class Parser {
 					this.tokenizer.skip(cachedNode.length);
 					return cachedNode;
 				}
+			consoleObservableLogger.debug(`<<< Exiting tryReadChildFromCache(openedBracketIds=${openedBracketIds})`);
 			}
 		}
 		return undefined;
@@ -158,6 +173,8 @@ class Parser {
 					nextToken.kind === TokenKind.ClosingBracket &&
 					(nextToken.bracketId === token.bracketId || nextToken.bracketIds.intersects(token.bracketIds))
 				) {
+					consoleObservableLogger.debug(`parseChild(openedBracketIds=${openedBracketIds},level=${level}): set → ${set}`);
+					consoleObservableLogger.debug(`parseChild(openedBracketIds=${openedBracketIds},level=${level}): child → ${child}`);
 					this.tokenizer.read();
 					return PairAstNode.create(
 						token.astNode as BracketAstNode,
@@ -173,7 +190,9 @@ class Parser {
 				}
 			}
 			default:
+				consoleObservableLogger.debug(`<<< Exiting parseChild(openedBracketIds=${openedBracketIds},level=${level})`);
 				throw new Error('unexpected');
 		}
+	consoleObservableLogger.info(`parseChild(openedBracketIds,level)=${openedBracketIds},${level}: update operation took ${Date.now() - startTime} ms`);
 	}
 }

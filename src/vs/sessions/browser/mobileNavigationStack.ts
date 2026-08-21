@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,38 +30,50 @@ export class MobileNavigationStack extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this._register(Event.fromDOMEventEmitter<PopStateEvent>(mainWindow, 'popstate')(e => {
 			this._onPopState(e);
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}));
 	}
 
 	push(layer: MobileNavigationLayer): void {
+		consoleObservableLogger.debug(`>>> Entering push(layer=${layer})`);
 		const id = this._nextId++;
+		consoleObservableLogger.debug(`push(layer=${layer}): id → ${id}`);
 		this._stack.push({ layer, id });
 		mainWindow.history.pushState({ layer, id }, '');
+		consoleObservableLogger.debug(`<<< Exiting push(layer=${layer})`);
 	}
 
 	pop(): MobileNavigationLayer | undefined {
 		const entry = this._stack.pop();
 		if (entry) {
+			consoleObservableLogger.debug('>>> Entering pop()');
 			this._onDidPop.fire(entry.layer);
 		}
 		return entry?.layer;
 	}
 
 	peek(): MobileNavigationLayer | undefined {
+		consoleObservableLogger.debug('>>> Entering peek()');
+		consoleObservableLogger.debug('<<< Exiting peek()');
 		return this._stack.length > 0
 			? this._stack[this._stack.length - 1].layer
 			: undefined;
 	}
 
 	has(layer: MobileNavigationLayer): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(layer=${layer})`);
+		consoleObservableLogger.debug(`<<< Exiting has(layer=${layer})`);
 		return this._stack.some(e => e.layer === layer);
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._stack.length = 0;
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	/**
@@ -77,10 +90,12 @@ export class MobileNavigationStack extends Disposable {
 	 */
 	popSilently(layer: MobileNavigationLayer): void {
 		for (let i = this._stack.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering popSilently(layer=${layer})`);
 			if (this._stack[i].layer === layer) {
 				this._stack.splice(i, 1);
 				this._pendingSilentPops++;
 				mainWindow.history.back();
+				consoleObservableLogger.debug(`<<< Exiting popSilently(layer=${layer})`);
 				return;
 			}
 		}
@@ -90,7 +105,9 @@ export class MobileNavigationStack extends Disposable {
 
 	private _onPopState(e: PopStateEvent): void {
 		if (this._pendingSilentPops > 0) {
+			consoleObservableLogger.debug(`>>> Entering _onPopState(e=${e})`);
 			this._pendingSilentPops--;
+			consoleObservableLogger.debug(`<<< Exiting _onPopState(e=${e})`);
 			return;
 		}
 

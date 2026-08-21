@@ -19,6 +19,9 @@ export const IChatDebugFileLoggerService = createServiceIdentifier<IChatDebugFil
 export function sessionResourceToId(sessionResource: URI): string {
 	const pathSegment = sessionResource.path.replace(/^\//, '').split('/').pop() || '';
 	if (!pathSegment) {
+		IChatDebugFileLoggerService.debug(`>>> Entering sessionResourceToId(sessionResource=${sessionResource})`);
+		IChatDebugFileLoggerService.error(`Exception in sessionResourceToId(sessionResource=${sessionResource}): (no error binding)`);
+		IChatDebugFileLoggerService.debug(`<<< Exiting sessionResourceToId(sessionResource=${sessionResource})`);
 		return pathSegment;
 	}
 	// Only vscode-chat-session URIs use base64-encoded session IDs

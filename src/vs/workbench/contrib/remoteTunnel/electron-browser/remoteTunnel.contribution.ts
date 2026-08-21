@@ -134,9 +134,11 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private handleTunnelStatusUpdate(status: TunnelStatus) {
+		logger.debug(`>>> Entering handleTunnelStatusUpdate(status=${status})`);
 		this.connectionInfo = undefined;
 		this.hasLinkContext.set(false);
 		if (status.type === 'disconnected') {
+			logger.debug(`handleTunnelStatusUpdate(status=${status}): this.connectionInfo → ${this.connectionInfo}`);
 			if (status.onTokenFailed) {
 				this.expiredSessions.add(status.onTokenFailed.sessionId);
 			}
@@ -147,14 +149,17 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 			this.connectionInfo = status.info;
 			this.hasLinkContext.set(!!status.info.link);
 			this.connectionStateContext.set('connected');
+			logger.debug(`<<< Exiting handleTunnelStatusUpdate(status=${status})`);
 		}
 	}
 
 	private async recommendRemoteExtensionIfNeeded() {
+		logger.debug('>>> Entering recommendRemoteExtensionIfNeeded()');
 		await this.extensionService.whenInstalledExtensionsRegistered();
 
 		const remoteExtension = this.serverConfiguration.extension;
 		const shouldRecommend = async () => {
+			logger.debug('>>> Entering shouldRecommend()'); const _start = Date.now();
 			if (this.storageService.getBoolean(REMOTE_TUNNEL_EXTENSION_RECOMMENDED_KEY, StorageScope.APPLICATION)) {
 				return false;
 			}
@@ -163,11 +168,14 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 			}
 			const usedOnHostMessage = this.storageService.get(REMOTE_TUNNEL_USED_STORAGE_KEY, StorageScope.APPLICATION);
 			if (!usedOnHostMessage) {
+				logger.debug(`shouldRecommend(): usedOnHostMessage → ${usedOnHostMessage}`);
 				return false;
 			}
 			let usedTunnelName: string | undefined;
+			logger.info(`recommendRemoteExtensionIfNeeded(): API call took ${Date.now() - _start} ms`);
 			try {
 				const message = JSON.parse(usedOnHostMessage);
+				logger.debug(`shouldRecommend(): message → ${message}`);
 				if (!isObject(message)) {
 					return false;
 				}
@@ -177,16 +185,20 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 				}
 				usedTunnelName = hostName;
 			} catch (_) {
+				logger.error('Exception in recommendRemoteExtensionIfNeeded():', (_ as Error).message, _);
 				// problems parsing the message, likly the old message format
+				logger.error('Exception in shouldRecommend():', (_ as Error).message, _);
 				return false;
 			}
 			const currentTunnelName = await this.remoteTunnelService.getTunnelName();
 			if (!currentTunnelName || currentTunnelName === usedTunnelName) {
+			logger.debug(`shouldRecommend(): currentTunnelName → ${currentTunnelName}`);
 				return false;
 			}
 			return usedTunnelName;
 		};
 		const recommed = async () => {
+			logger.debug('>>> Entering recommed()');
 			const usedOnHost = await shouldRecommend();
 			if (!usedOnHost) {
 				return false;
@@ -207,25 +219,31 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 					primary: [
 						toAction({
 							id: 'showExtension', label: localize('action.showExtension', "Show Extension"), run: () => {
+								logger.debug(`<<< Exiting run(accessor=${accessor})`);
 								return this.commandService.executeCommand('workbench.extensions.action.showExtensionsWithIds', [remoteExtension.extensionId]);
 							}
 						}),
 						toAction({
 							id: 'doNotShowAgain', label: localize('action.doNotShowAgain', "Do not show again"), run: () => {
 								this.storageService.store(REMOTE_TUNNEL_EXTENSION_RECOMMENDED_KEY, true, StorageScope.APPLICATION, StorageTarget.USER);
+								logger.debug(`>>> Entering run(accessor=${accessor})`);
 							}
 						}),
 					]
 				}
 			});
+			logger.debug(`recommed(): usedOnHost → ${usedOnHost}`);
 			return true;
 		};
 		if (await shouldRecommend()) {
 			const disposables = this._register(new DisposableStore());
+			logger.debug(`recommendRemoteExtensionIfNeeded(): disposables → ${disposables}`);
 			disposables.add(this.storageService.onDidChangeValue(StorageScope.APPLICATION, REMOTE_TUNNEL_USED_STORAGE_KEY, disposables)(async () => {
 				const success = await recommed();
+				logger.debug(`recommendRemoteExtensionIfNeeded(): success → ${success}`);
 				if (success) {
 					disposables.dispose();
+					logger.debug('<<< Exiting recommendRemoteExtensionIfNeeded()');
 				}
 			}));
 		}
@@ -240,10 +258,13 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 		this.handleTunnelStatusUpdate(status);
 
 		if (mode.active && mode.session.token) {
+			logger.debug('>>> Entering initialize()');
+			logger.debug('<<< Exiting initialize()');
 			return; // already initialized, token available
 		}
 
 		const doInitialStateDiscovery = async (progress?: IProgress<IProgressStep>) => {
+			logger.debug(`>>> Entering doInitialStateDiscovery(progress=${progress})`);
 			const listener = progress && this.remoteTunnelService.onDidChangeTunnelStatus(status => {
 				switch (status.type) {
 					case 'connecting':
@@ -254,6 +275,7 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 				}
 			});
 			let newSession: IRemoteTunnelSession | undefined;
+			logger.debug(`doInitialStateDiscovery(progress=${progress}): listener → ${listener}`);
 			if (mode.active) {
 				const token = await this.getSessionToken(mode.session);
 				if (token) {
@@ -262,16 +284,21 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 			}
 			const status = await this.remoteTunnelService.initialize(mode.active && newSession ? { ...mode, session: newSession } : INACTIVE_TUNNEL_MODE);
 			listener?.dispose();
+			logger.debug(`doInitialStateDiscovery(progress=${progress}): status → ${status}`);
 
 			if (status.type === 'connected') {
 				this.connectionInfo = status.info;
 				this.connectionStateContext.set('connected');
+				logger.debug(`doInitialStateDiscovery(progress=${progress}): connectionInfo → ${connectionInfo}`);
+				logger.debug(`<<< Exiting doInitialStateDiscovery(progress=${progress})`);
 				return;
 			}
 		};
 
+logger.debug(`initialize(): this.connectionInfo → ${this.connectionInfo}`);
 
 		const hasUsed = this.storageService.getBoolean(REMOTE_TUNNEL_HAS_USED_BEFORE, StorageScope.APPLICATION, false);
+		logger.debug(`initialize(): hasUsed → ${hasUsed}`);
 
 		if (hasUsed) {
 			await this.progressService.withProgress(
@@ -287,10 +314,13 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private getPreferredTokenFromSession(session: ExistingSessionItem) {
+		logger.debug(`>>> Entering getPreferredTokenFromSession(session=${session})`);
+		logger.debug(`<<< Exiting getPreferredTokenFromSession(session=${session})`);
 		return session.session.accessToken || session.session.idToken;
 	}
 
 	private async startTunnel(asService: boolean): Promise<ConnectionInfo | undefined> {
+		logger.debug(`>>> Entering startTunnel(asService=${asService})`);
 		if (this.connectionInfo) {
 			return this.connectionInfo;
 		}
@@ -302,6 +332,7 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 			tokenProblems = false;
 
 			const authenticationSession = await this.getAuthenticationSession();
+			logger.debug(`startTunnel(asService=${asService}): authenticationSession → ${authenticationSession}`);
 			if (authenticationSession === undefined) {
 				this.logger.info('No authentication session available, not starting tunnel');
 				return undefined;
@@ -373,15 +404,22 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 
 	private async getAuthenticationSession(): Promise<ExistingSessionItem | undefined> {
 		const sessions = await this.getAllSessions();
+		logger.debug(`getAuthenticationSession(): sessions → ${sessions}`);
 		const disposables = new DisposableStore();
+		logger.debug(`getAuthenticationSession(): disposables → ${disposables}`);
 		const quickpick = disposables.add(this.quickInputService.createQuickPick<ExistingSessionItem | AuthenticationProviderOption | IQuickPickItem>({ useSeparators: true }));
+		logger.debug(`getAuthenticationSession(): quickpick → ${quickpick}`);
 		quickpick.ok = false;
 		quickpick.placeholder = localize('accountPreference.placeholder', "Sign in to an account to enable remote access");
+		logger.debug(`getAuthenticationSession(): quickpick.ok → ${quickpick.ok}`);
 		quickpick.ignoreFocusOut = true;
+		logger.debug(`getAuthenticationSession(): quickpick.ignoreFocusOut → ${quickpick.ignoreFocusOut}`);
 		quickpick.items = await this.createQuickpickItems(sessions);
 
 		return new Promise((resolve, reject) => {
+		logger.debug('>>> Entering getAuthenticationSession()');
 			disposables.add(quickpick.onDidHide((e) => {
+				logger.debug('<<< Exiting getAuthenticationSession()');
 				resolve(undefined);
 				disposables.dispose();
 			}));
@@ -404,6 +442,8 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private createExistingSessionItem(session: AuthenticationSession, providerId: string): ExistingSessionItem {
+		logger.debug(`>>> Entering createExistingSessionItem(session=${session},providerId=${providerId})`);
+		logger.debug(`<<< Exiting createExistingSessionItem(session=${session},providerId=${providerId})`);
 		return {
 			label: session.account.label,
 			description: this.authenticationService.getProvider(providerId).label,
@@ -416,14 +456,18 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 		const options: (ExistingSessionItem | AuthenticationProviderOption | IQuickPickSeparator | IQuickPickItem & { canceledAuthentication: boolean })[] = [];
 
 		if (sessions.length) {
+			logger.debug(`>>> Entering createQuickpickItems(sessions=${sessions})`);
 			options.push({ type: 'separator', label: localize('signed in', "Signed In") });
 			options.push(...sessions);
+			logger.debug(`<<< Exiting createQuickpickItems(sessions=${sessions})`);
 			options.push({ type: 'separator', label: localize('others', "Others") });
 		}
 
 		for (const authenticationProvider of (await this.getAuthenticationProviders())) {
 			const signedInForProvider = sessions.some(account => account.providerId === authenticationProvider.id);
+			logger.debug(`createQuickpickItems(sessions=${sessions}): signedInForProvider → ${signedInForProvider}`);
 			const provider = this.authenticationService.getProvider(authenticationProvider.id);
+			logger.debug(`createQuickpickItems(sessions=${sessions}): provider → ${provider}`);
 			if (!signedInForProvider || provider.supportsMultipleAccounts) {
 				options.push({ label: localize({ key: 'sign in using account', comment: ['{0} will be a auth provider (e.g. Github)'] }, "Sign in with {0}", provider.label), provider: authenticationProvider });
 			}
@@ -437,21 +481,28 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 	 */
 	private async getAllSessions(): Promise<ExistingSessionItem[]> {
 		const authenticationProviders = await this.getAuthenticationProviders();
+		logger.debug(`getAllSessions(): authenticationProviders → ${authenticationProviders}`);
 		const accounts = new Map<string, ExistingSessionItem>();
+		logger.debug(`getAllSessions(): accounts → ${accounts}`);
 		const currentAccount = await this.remoteTunnelService.getMode();
+		logger.debug(`getAllSessions(): currentAccount → ${currentAccount}`);
 		let currentSession: ExistingSessionItem | undefined;
 
 		for (const provider of authenticationProviders) {
+			logger.debug('>>> Entering getAllSessions()');
 			const sessions = await this.authenticationService.getSessions(provider.id, provider.scopes);
 
+			logger.debug(`getAllSessions(): sessions → ${sessions}`);
 			for (const session of sessions) {
 				if (!this.expiredSessions.has(session.id)) {
 					const item = this.createExistingSessionItem(session, provider.id);
+					logger.debug(`getAllSessions(): item → ${item}`);
 					accounts.set(item.session.account.id, item);
 					if (currentAccount.active && currentAccount.session.sessionId === session.id) {
 						currentSession = item;
 					}
 				}
+			logger.debug('<<< Exiting getAllSessions()');
 			}
 		}
 
@@ -464,8 +515,11 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 
 	private async getSessionToken(session: IRemoteTunnelSession | undefined): Promise<string | undefined> {
 		if (session) {
+			logger.debug(`>>> Entering getSessionToken(session=${session})`);
 			const sessionItem = (await this.getAllSessions()).find(s => s.session.id === session.sessionId);
 			if (sessionItem) {
+				logger.debug(`getSessionToken(session=${session}): sessionItem → ${sessionItem}`);
+			logger.debug(`<<< Exiting getSessionToken(session=${session})`);
 				return this.getPreferredTokenFromSession(sessionItem);
 			}
 		}
@@ -481,17 +535,21 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 		// Get the list of authentication providers configured in product.json
 		const authenticationProviders = this.serverConfiguration.authenticationProviders;
 		const configuredAuthenticationProviders = Object.keys(authenticationProviders).reduce<IAuthenticationProvider[]>((result, id) => {
+			logger.debug('>>> Entering getAuthenticationProviders()');
 			result.push({ id, scopes: authenticationProviders[id].scopes });
+			logger.debug('<<< Exiting getAuthenticationProviders()');
 			return result;
 		}, []);
 
 		// Filter out anything that isn't currently available through the authenticationService
 		const availableAuthenticationProviders = this.authenticationService.declaredProviders;
 
+		logger.debug(`getAuthenticationProviders(): availableAuthenticationProviders → ${availableAuthenticationProviders}`);
 		return configuredAuthenticationProviders.filter(({ id }) => availableAuthenticationProviders.some(provider => provider.id === id));
 	}
 
 	private registerCommands() {
+		logger.debug('>>> Entering registerCommands()');
 		const that = this;
 
 		this._register(registerAction2(class extends Action2 {
@@ -510,18 +568,28 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 						when: ContextKeyExpr.equals(REMOTE_TUNNEL_CONNECTION_STATE_KEY, 'disconnected'),
 					}]
 				});
+				logger.debug('<<< Exiting constructor()');
 			}
 
 			async run(accessor: ServicesAccessor) {
+				logger.debug(`>>> Entering run(accessor=${accessor})`);
 				const notificationService = accessor.get(INotificationService);
 				const clipboardService = accessor.get(IClipboardService);
+				logger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
+				logger.debug(`run(accessor=${accessor}): clipboardService → ${clipboardService}`);
 				const commandService = accessor.get(ICommandService);
 				const storageService = accessor.get(IStorageService);
+				logger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
+				logger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 				const dialogService = accessor.get(IDialogService);
 				const quickInputService = accessor.get(IQuickInputService);
+				logger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
+				logger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 				const productService = accessor.get(IProductService);
 
+				logger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 				const didNotifyPreview = storageService.getBoolean(REMOTE_TUNNEL_PROMPTED_PREVIEW_STORAGE_KEY, StorageScope.APPLICATION, false);
+				logger.debug(`run(accessor=${accessor}): didNotifyPreview → ${didNotifyPreview}`);
 				if (!didNotifyPreview) {
 					const { confirmed } = await dialogService.confirm({
 						message: localize('tunnel.preview', 'Remote Tunnels is currently in preview. Please report any problems using the "Help: Report Issue" command.'),
@@ -535,19 +603,23 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 				}
 
 				const disposables = new DisposableStore();
+				logger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
 				const quickPick = quickInputService.createQuickPick<IQuickPickItem & { service: boolean }>();
+				logger.debug(`run(accessor=${accessor}): quickPick → ${quickPick}`);
 				quickPick.placeholder = localize('tunnel.enable.placeholder', 'Select how you want to enable access');
 				quickPick.items = [
 					{ service: false, label: localize('tunnel.enable.session', 'Turn on for this session'), description: localize('tunnel.enable.session.description', 'Run whenever {0} is open', productService.nameShort) },
 					{ service: true, label: localize('tunnel.enable.service', 'Install as a service'), description: localize('tunnel.enable.service.description', 'Run whenever you\'re logged in') }
 				];
 
+				logger.debug(`run(accessor=${accessor}): quickPick.items → ${quickPick.items}`);
 				const asService = await new Promise<boolean | undefined>(resolve => {
 					disposables.add(quickPick.onDidAccept(() => resolve(quickPick.selectedItems[0]?.service)));
 					disposables.add(quickPick.onDidHide(() => resolve(undefined)));
 					quickPick.show();
 				});
 
+				logger.debug(`run(accessor=${accessor}): asService → ${asService}`);
 				quickPick.dispose();
 
 				if (asService === undefined) {
@@ -555,11 +627,13 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 				}
 
 				const connectionInfo = await that.startTunnel(/* installAsService= */ asService);
+				logger.debug(`run(accessor=${accessor}): connectionInfo → ${connectionInfo}`);
 
 				if (connectionInfo) {
 					const remoteExtension = that.serverConfiguration.extension;
 					if (connectionInfo.link && connectionInfo.domain) {
 						const linkToOpen = that.getLinkToOpen(connectionInfo.link);
+						logger.debug(`run(accessor=${accessor}): linkToOpen → ${linkToOpen}`);
 						const linkToOpenForMarkdown = linkToOpen.toString(false).replace(/\)/g, '%29');
 						notificationService.notify({
 							severity: Severity.Info,
@@ -577,6 +651,7 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 									toAction({ id: 'copyToClipboard', label: localize('action.copyToClipboard', "Copy Browser Link to Clipboard"), run: () => clipboardService.writeText(linkToOpen.toString(true)) }),
 									toAction({
 										id: 'showExtension', label: localize('action.showExtension', "Show Extension"), run: () => {
+											logger.debug(`run(accessor=${accessor}): linkToOpenForMarkdown → ${linkToOpenForMarkdown}`);
 											return commandService.executeCommand('workbench.extensions.action.showExtensionsWithIds', [remoteExtension.extensionId]);
 										}
 									})
@@ -599,6 +674,7 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 					});
 					await commandService.executeCommand(RemoteTunnelCommandIds.showLog);
 				}
+				logger.debug('>>> Entering run()');
 			}
 
 		}));
@@ -750,21 +826,28 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 			async run(accessor: ServicesAccessor) {
 				const openerService = accessor.get(IOpenerService);
 				await openerService.open('https://aka.ms/vscode-server-doc');
+				logger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 			}
 		}));
+		logger.debug('<<< Exiting registerCommands()');
 	}
 
 	private getLinkToOpen(link: string): URI {
 		const workspace = this.workspaceContextService.getWorkspace();
+		logger.debug(`getLinkToOpen(link=${link}): workspace → ${workspace}`);
 		const folders = workspace.folders;
 		let resource;
 		if (folders.length === 1) {
+			logger.debug(`>>> Entering getLinkToOpen(link=${link})`);
+			logger.debug(`<<< Exiting getLinkToOpen(link=${link})`);
 			resource = folders[0].uri;
 		} else if (workspace.configuration && !isUntitledWorkspace(workspace.configuration, this.environmentService)) {
 			resource = workspace.configuration;
 		}
 		const tunnelLink = URI.parse(link);
+		logger.debug(`getLinkToOpen(link=${link}): resource → ${resource}`);
 		if (resource?.scheme === Schemas.file) {
+		logger.debug(`getLinkToOpen(link=${link}): tunnelLink → ${tunnelLink}`);
 			return joinPath(tunnelLink, resource.path);
 		}
 		return joinPath(tunnelLink, this.environmentService.userHome.path);
@@ -772,11 +855,16 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 
 
 	private async showManageOptions() {
+		logger.debug('>>> Entering showManageOptions()');
 		const account = await this.remoteTunnelService.getMode();
 
+		logger.debug(`showManageOptions(): account → ${account}`);
+		logger.debug('<<< Exiting showManageOptions()');
 		return new Promise<void>((c, e) => {
 			const disposables = new DisposableStore();
+			logger.debug(`showManageOptions(): disposables → ${disposables}`);
 			const quickPick = this.quickInputService.createQuickPick({ useSeparators: true });
+			logger.debug(`showManageOptions(): quickPick → ${quickPick}`);
 			quickPick.placeholder = localize('manage.placeholder', 'Select a command to invoke');
 			disposables.add(quickPick);
 			const items: Array<QuickPickItem> = [];
@@ -799,6 +887,7 @@ export class RemoteTunnelWorkbenchContribution extends Disposable implements IWo
 			items.push({ id: RemoteTunnelCommandIds.turnOff, label: RemoteTunnelCommandLabels.turnOff, description: account.active ? `${account.session.accountLabel} (${account.session.providerId})` : undefined });
 
 			quickPick.items = items;
+			logger.debug(`showManageOptions(): quickPick.items → ${quickPick.items}`);
 			disposables.add(quickPick.onDidAccept(() => {
 				if (quickPick.selectedItems[0] && quickPick.selectedItems[0].id) {
 					this.commandService.executeCommand(quickPick.selectedItems[0].id);

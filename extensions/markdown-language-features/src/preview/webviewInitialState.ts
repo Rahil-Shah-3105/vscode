@@ -1,3 +1,4 @@
+const logger = new VsCodeOutputLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,5 +16,7 @@ export interface MarkdownEditorInitialState {
  * Encodes the initial state using an alphabet that cannot terminate or add an HTML attribute.
  */
 export function encodeWebviewInitialState(state: MarkdownEditorInitialState): string {
+	logger.debug(`>>> Entering encodeWebviewInitialState(state=${state})`);
+	logger.debug(`<<< Exiting encodeWebviewInitialState(state=${state})`);
 	return encodeURIComponent(JSON.stringify(state));
 }

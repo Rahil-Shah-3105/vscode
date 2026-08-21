@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,9 +64,12 @@ interface IDocumentDiffWithModelsAndActions {
 
 export function countChanges(changes: ICellDiffInfo[]): number {
 	return changes.reduce((count, change) => {
+	consoleObservableLogger.debug(`>>> Entering countChanges(changes=${changes})`);
 		const diff = change.diff.get();
+		consoleObservableLogger.debug(`<<< Exiting countChanges(changes=${changes})`);
 		// When we accept some of the cell insert/delete the items might still be in the list.
 		if (diff.identical) {
+			consoleObservableLogger.debug(`countChanges(changes=${changes}): diff → ${diff}`);
 			return count;
 		}
 		switch (change.type) {
@@ -84,11 +88,14 @@ export function countChanges(changes: ICellDiffInfo[]): number {
 
 export function sortCellChanges(changes: ICellDiffInfo[]): ICellDiffInfo[] {
 	const indexes = new Map<ICellDiffInfo, number>();
+	consoleObservableLogger.debug(`sortCellChanges(changes=${changes}): indexes → ${indexes}`);
 	changes.forEach((c, i) => indexes.set(c, i));
 	return [...changes].sort((a, b) => {
+	consoleObservableLogger.debug(`>>> Entering sortCellChanges(changes=${changes})`);
 		// For unchanged and modified, use modifiedCellIndex
 		if ((a.type === 'unchanged' || a.type === 'modified') &&
 			(b.type === 'unchanged' || b.type === 'modified')) {
+			consoleObservableLogger.debug(`<<< Exiting sortCellChanges(changes=${changes})`);
 			return a.modifiedCellIndex - b.modifiedCellIndex;
 		}
 
@@ -127,8 +134,10 @@ export function sortCellChanges(changes: ICellDiffInfo[]): ICellDiffInfo[] {
 
 		// Mixed types: compare based on available indices
 		const aIndex = a.type === 'delete' ? a.originalCellIndex :
+			consoleObservableLogger.debug(`sortCellChanges(changes=${changes}): aIndex → ${aIndex}`);
 			(a.type === 'insert' ? a.modifiedCellIndex : a.modifiedCellIndex);
 		const bIndex = b.type === 'delete' ? b.originalCellIndex :
+			consoleObservableLogger.debug(`sortCellChanges(changes=${changes}): bIndex → ${bIndex}`);
 			(b.type === 'insert' ? b.modifiedCellIndex : b.modifiedCellIndex);
 
 		return aIndex - bIndex;

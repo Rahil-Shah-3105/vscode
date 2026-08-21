@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class InstallExtensionQuickAccessProvider extends PickerQuickAccessProvid
 		@ILogService private readonly logService: ILogService
 	) {
 		super(InstallExtensionQuickAccessProvider.PREFIX);
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionsWorkbenchService=${extensionsWorkbenchService},galleryService=${galleryService},extensionsService=${extensionsService},notificationService=${notificationService},logService=${logService})`);
 	}
 
 	protected _getPicks(filter: string, disposables: DisposableStore, token: CancellationToken): Array<IPickerQuickAccessItem | IQuickPickSeparator> | Promise<Array<IPickerQuickAccessItem | IQuickPickSeparator>> {
@@ -43,6 +45,7 @@ export class InstallExtensionQuickAccessProvider extends PickerQuickAccessProvid
 
 		// Extension ID typed: try to find it
 		if (/\./.test(filter)) {
+		consoleObservableLogger.debug('<<< Exiting _getPicks()');
 			return this.getPicksForExtensionId(filter, genericSearchPickItem, token);
 		}
 
@@ -72,6 +75,8 @@ export class InstallExtensionQuickAccessProvider extends PickerQuickAccessProvid
 
 			this.logService.error(error);
 
+			consoleObservableLogger.debug(`>>> Entering installExtension(extension=${extension},name=${name})`);
+			consoleObservableLogger.debug(`<<< Exiting installExtension(extension=${extension},name=${name})`);
 			return [fallback];
 		}
 	}

@@ -12,17 +12,20 @@ import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { IChatService } from '../../common/chatService/chatService.js';
 import { DebugAgentHostInDevToolsAction } from './debugAgentHostAction.js';
 import './exportAgentHostDebugLogsService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ProfileAgentHostAction, StopAgentHostProfileAction } from './profileAgentHostAction.js';
 import { registerNetworkDiagnosticsAction } from './networkDiagnosticsAction.js';
 import { RestartLocalAgentHostAction } from './restartAgentHostAction.js';
 
 export function registerChatDeveloperActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatDeveloperActions()');
 	registerAction2(OpenChatStorageFolderAction);
 	registerAction2(DebugAgentHostInDevToolsAction);
 	registerAction2(RestartLocalAgentHostAction);
 	registerAction2(ProfileAgentHostAction);
 	registerAction2(StopAgentHostProfileAction);
 	registerNetworkDiagnosticsAction();
+	consoleObservableLogger.debug('<<< Exiting registerChatDeveloperActions()');
 }
 
 class OpenChatStorageFolderAction extends Action2 {
@@ -37,12 +40,18 @@ class OpenChatStorageFolderAction extends Action2 {
 			f1: true,
 			precondition: ChatContextKeys.enabled
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const chatService = accessor.get(IChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatService → ${chatService}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): nativeHostService → ${nativeHostService}`);
 		const storagePath = chatService.getChatStorageFolder();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): storagePath → ${storagePath}`);
 		nativeHostService.showItemInFolder(storagePath.fsPath);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }

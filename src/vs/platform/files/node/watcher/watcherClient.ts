@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ export class UniversalWatcherClient extends AbstractUniversalWatcherClient {
 	}
 
 	protected override createWatcher(disposables: DisposableStore): IUniversalWatcher {
+	consoleObservableLogger.debug(`>>> Entering createWatcher(disposables=${disposables})`);
 
 		// Fork the universal file watcher and build a client around
 		// its server for passing over requests and receiving events.
@@ -39,9 +41,11 @@ export class UniversalWatcherClient extends AbstractUniversalWatcherClient {
 			}
 		));
 
+		consoleObservableLogger.debug(`createWatcher(disposables=${disposables}): client → ${client}`);
 		// React on unexpected termination of the watcher process
 		disposables.add(client.onDidProcessExit(({ code, signal }) => this.onError(`terminated by itself with code ${code}, signal: ${signal} (ETERM)`)));
 
+		consoleObservableLogger.debug(`<<< Exiting createWatcher(disposables=${disposables})`);
 		return ProxyChannel.toService<IUniversalWatcher>(getNextTickChannel(client.getChannel('watcher')));
 	}
 }

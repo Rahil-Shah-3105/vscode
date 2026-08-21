@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ export class TimelineService extends Disposable implements ITimelineService {
 	}
 
 	getSources() {
+		consoleObservableLogger.debug('>>> Entering getSources()');
+		consoleObservableLogger.debug('<<< Exiting getSources()');
 		return [...this.providers.values()].map(p => ({ id: p.id, label: p.label }));
 	}
 
@@ -87,9 +90,12 @@ export class TimelineService extends Disposable implements ITimelineService {
 		this.logService.trace(`TimelineService#registerTimelineProvider: id=${provider.id}`);
 
 		const id = provider.id;
+		consoleObservableLogger.debug(`registerTimelineProvider(provider=${provider}): id → ${id}`);
 
 		const existing = this.providers.get(id);
+		consoleObservableLogger.debug(`registerTimelineProvider(provider=${provider}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering registerTimelineProvider(provider=${provider})`);
 			// For now to deal with https://github.com/microsoft/vscode/issues/89553 allow any overwritting here (still will be blocked in the Extension Host)
 			// TODO@eamodio: Ultimately will need to figure out a way to unregister providers when the Extension Host restarts/crashes
 			// throw new Error(`Timeline Provider ${id} already exists.`);
@@ -97,6 +103,8 @@ export class TimelineService extends Disposable implements ITimelineService {
 				existing?.dispose();
 			}
 			catch { }
+			consoleObservableLogger.debug(`<<< Exiting registerTimelineProvider(provider=${provider})`);
+			consoleObservableLogger.error(`Exception in registerTimelineProvider(provider=${provider}): (no error binding)`);
 		}
 
 		this.providers.set(id, provider);
@@ -120,6 +128,8 @@ export class TimelineService extends Disposable implements ITimelineService {
 		this.logService.trace(`TimelineService#unregisterTimelineProvider: id=${id}`);
 
 		if (!this.providers.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering unregisterTimelineProvider(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting unregisterTimelineProvider(id=${id})`);
 			return;
 		}
 
@@ -132,11 +142,15 @@ export class TimelineService extends Disposable implements ITimelineService {
 	}
 
 	setUri(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering setUri(uri=${uri})`);
 		this.viewsService.openView(TimelinePaneId, true);
 		this._onDidChangeUri.fire(uri);
+		consoleObservableLogger.debug(`<<< Exiting setUri(uri=${uri})`);
 	}
 
 	private updateHasProviderContext() {
+		consoleObservableLogger.debug('>>> Entering updateHasProviderContext()');
 		this.hasProviderContext.set(this.providers.size !== 0);
+		consoleObservableLogger.debug('<<< Exiting updateHasProviderContext()');
 	}
 }

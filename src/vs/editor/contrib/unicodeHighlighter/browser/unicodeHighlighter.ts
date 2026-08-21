@@ -24,6 +24,7 @@ import { HoverAnchor, HoverAnchorType, HoverParticipantRegistry, IEditorHoverPar
 import { MarkdownHover, renderMarkdownHovers } from '../../hover/browser/markdownHoverParticipant.js';
 import { BannerController } from './bannerController.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationTarget, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
@@ -52,12 +53,14 @@ export class UnicodeHighlighter extends Disposable implements IEditorContributio
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_editorWorkerService=${_editorWorkerService},_workspaceTrustService=${_workspaceTrustService},instantiationService=${instantiationService})`);
 
 		this._bannerController = this._register(instantiationService.createInstance(BannerController, _editor));
 
 		this._register(this._editor.onDidChangeModel(() => {
 			this._bannerClosed = false;
 			this._updateHighlighter();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_editorWorkerService=${_editorWorkerService},_workspaceTrustService=${_workspaceTrustService},instantiationService=${instantiationService}): this._bannerClosed → ${this._bannerClosed}`);
 		}));
 
 		this._options = _editor.getOption(EditorOption.unicodeHighlighting);
@@ -78,10 +81,12 @@ export class UnicodeHighlighter extends Disposable implements IEditorContributio
 
 	public override dispose(): void {
 		if (this._highlighter) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._highlighter.dispose();
 			this._highlighter = null;
 		}
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._highlighter → ${this._highlighter}`);
 	}
 
 	private readonly _updateState = (state: IUnicodeHighlightsResult | null): void => {
@@ -136,10 +141,13 @@ export class UnicodeHighlighter extends Disposable implements IEditorContributio
 		this._updateState(null);
 
 		if (this._highlighter) {
+			consoleObservableLogger.debug('>>> Entering _updateHighlighter()');
 			this._highlighter.dispose();
+			consoleObservableLogger.debug('<<< Exiting _updateHighlighter()');
 			this._highlighter = null;
 		}
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`_updateHighlighter(): this._highlighter → ${this._highlighter}`);
 			return;
 		}
 		const options = resolveOptions(this._workspaceTrustService.isWorkspaceTrusted(), this._options);
@@ -151,6 +159,7 @@ export class UnicodeHighlighter extends Disposable implements IEditorContributio
 				options.invisibleCharacters,
 			].every((option) => option === false)
 		) {
+			consoleObservableLogger.debug(`_updateHighlighter(): options → ${options}`);
 			// Don't do anything if the feature is fully disabled
 			return;
 		}
@@ -165,6 +174,7 @@ export class UnicodeHighlighter extends Disposable implements IEditorContributio
 			allowedLocales: Object.keys(options.allowedLocales).map(locale => {
 				if (locale === '_os') {
 					const osLocale = safeIntl.NumberFormat().value.resolvedOptions().locale;
+					consoleObservableLogger.debug(`_updateHighlighter(): osLocale → ${osLocale}`);
 					return osLocale;
 				} else if (locale === '_vscode') {
 					return platform.language;
@@ -182,6 +192,8 @@ export class UnicodeHighlighter extends Disposable implements IEditorContributio
 
 	public getDecorationInfo(decoration: IModelDecoration): UnicodeHighlighterDecorationInfo | null {
 		if (this._highlighter) {
+			consoleObservableLogger.debug(`>>> Entering getDecorationInfo(decoration=${decoration})`);
+		consoleObservableLogger.debug(`<<< Exiting getDecorationInfo(decoration=${decoration})`);
 			return this._highlighter.getDecorationInfo(decoration);
 		}
 		return null;
@@ -201,6 +213,8 @@ type Resolve<T> =
 type ResolvedOptions = { [TKey in keyof InternalUnicodeHighlightOptions]: Resolve<InternalUnicodeHighlightOptions[TKey]> };
 
 function resolveOptions(trusted: boolean, options: InternalUnicodeHighlightOptions): ResolvedOptions {
+	consoleObservableLogger.debug(`>>> Entering resolveOptions(trusted=${trusted},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveOptions(trusted=${trusted},options=${options})`);
 	return {
 		nonBasicASCII: options.nonBasicASCII === inUntrustedWorkspace ? !trusted : options.nonBasicASCII,
 		ambiguousCharacters: options.ambiguousCharacters,
@@ -224,6 +238,7 @@ class DocumentUnicodeHighlighter extends Disposable {
 		@IEditorWorkerService private readonly _editorWorkerService: IEditorWorkerService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_options=${_options},_updateState=${_updateState},_editorWorkerService=${_editorWorkerService})`);
 		this._model = this._editor.getModel();
 		this._decorations = this._editor.createDecorationsCollection();
 		this._updateSoon = this._register(new RunOnceScheduler(() => this._update(), 250));
@@ -233,6 +248,7 @@ class DocumentUnicodeHighlighter extends Disposable {
 		}));
 
 		this._updateSoon.schedule();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_options=${_options},_updateState=${_updateState},_editorWorkerService=${_editorWorkerService})`);
 	}
 
 	public override dispose() {
@@ -242,6 +258,7 @@ class DocumentUnicodeHighlighter extends Disposable {
 
 	private _update(): void {
 		if (this._model.isDisposed()) {
+			consoleObservableLogger.debug('>>> Entering _update()');
 			return;
 		}
 
@@ -251,6 +268,7 @@ class DocumentUnicodeHighlighter extends Disposable {
 		}
 
 		const modelVersionId = this._model.getVersionId();
+		consoleObservableLogger.debug(`_update(): modelVersionId → ${modelVersionId}`);
 		this._editorWorkerService
 			.computedUnicodeHighlights(this._model.uri, this._options)
 			.then((info) => {
@@ -276,6 +294,7 @@ class DocumentUnicodeHighlighter extends Disposable {
 				}
 				this._decorations.set(decorations);
 			});
+			consoleObservableLogger.debug(`_update(): totalResult.hasMore → ${totalResult.hasMore}`);
 	}
 
 	public getDecorationInfo(decoration: IModelDecoration): UnicodeHighlighterDecorationInfo | null {
@@ -309,6 +328,7 @@ class ViewportUnicodeHighlighter extends Disposable {
 		private readonly _updateState: (state: IUnicodeHighlightsResult | null) => void,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_options=${_options},_updateState=${_updateState})`);
 		this._model = this._editor.getModel();
 		this._decorations = this._editor.createDecorationsCollection();
 
@@ -328,6 +348,7 @@ class ViewportUnicodeHighlighter extends Disposable {
 		}));
 
 		this._updateSoon.schedule();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_options=${_options},_updateState=${_updateState})`);
 	}
 
 	public override dispose() {
@@ -346,6 +367,7 @@ class ViewportUnicodeHighlighter extends Disposable {
 		}
 
 		const ranges = this._editor.getVisibleRanges();
+		consoleObservableLogger.debug(`_update(): ranges → ${ranges}`);
 		const decorations: IModelDeltaDecoration[] = [];
 		const totalResult: IUnicodeHighlightsResult = {
 			ranges: [],
@@ -356,6 +378,7 @@ class ViewportUnicodeHighlighter extends Disposable {
 		};
 		for (const range of ranges) {
 			const result = UnicodeTextModelHighlighter.computeUnicodeHighlights(this._model, this._options, range);
+			consoleObservableLogger.debug(`_update(): result → ${result}`);
 			for (const r of result.ranges) {
 				totalResult.ranges.push(r);
 			}
@@ -423,30 +446,39 @@ export class UnicodeHighlighterHoverParticipant implements IEditorHoverParticipa
 
 	computeSync(anchor: HoverAnchor, lineDecorations: IModelDecoration[]): MarkdownHover[] {
 		if (!this._editor.hasModel() || anchor.type !== HoverAnchorType.Range) {
+			consoleObservableLogger.debug(`>>> Entering computeSync(anchor=${anchor},lineDecorations=${lineDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting computeSync(anchor=${anchor},lineDecorations=${lineDecorations})`);
 			return [];
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): model → ${model}`);
 
 		const unicodeHighlighter = this._editor.getContribution<UnicodeHighlighter>(UnicodeHighlighter.ID);
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): unicodeHighlighter → ${unicodeHighlighter}`);
 		if (!unicodeHighlighter) {
 			return [];
 		}
 
 		const result: MarkdownHover[] = [];
 		const existedReason = new Set<string>();
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): existedReason → ${existedReason}`);
 		let index = 300;
 		for (const d of lineDecorations) {
 
 			const highlightInfo = unicodeHighlighter.getDecorationInfo(d);
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): highlightInfo → ${highlightInfo}`);
 			if (!highlightInfo) {
 				continue;
 			}
 			const char = model.getValueInRange(d.range);
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): char → ${char}`);
 			// text refers to a single character.
 			const codePoint = char.codePointAt(0)!;
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): codePoint → ${codePoint}`);
 
 			const codePointStr = formatCodePointMarkdown(codePoint);
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): codePointStr → ${codePointStr}`);
 
 			let reason: string;
 			switch (highlightInfo.reason.kind) {
@@ -499,40 +531,52 @@ export class UnicodeHighlighterHoverParticipant implements IEditorHoverParticipa
 			};
 
 			const adjustSettings = nls.localize('unicodeHighlight.adjustSettings', 'Adjust settings');
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): adjustSettings → ${adjustSettings}`);
 			const uri = createCommandUri(ShowExcludeOptions.ID, adjustSettingsArgs);
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): uri → ${uri}`);
 			const markdown = new MarkdownString('', true)
 				.appendMarkdown(reason)
 				.appendText(' ')
 				.appendLink(uri, adjustSettings, configureUnicodeHighlightOptionsStr);
 			result.push(new MarkdownHover(this, d.range, [markdown], false, index++));
+			consoleObservableLogger.debug(`computeSync(anchor=${anchor},lineDecorations=${lineDecorations}): markdown → ${markdown}`);
 		}
 		return result;
 	}
 
 	public renderHoverParts(context: IEditorHoverRenderContext, hoverParts: MarkdownHover[]): IRenderedHoverParts<MarkdownHover> {
+		consoleObservableLogger.debug(`>>> Entering renderHoverParts(context=${context},hoverParts=${hoverParts})`);
+		consoleObservableLogger.debug(`<<< Exiting renderHoverParts(context=${context},hoverParts=${hoverParts})`);
 		return renderMarkdownHovers(context, hoverParts, this._editor, this._markdownRendererService);
 	}
 
 	public getAccessibleContent(hoverPart: MarkdownHover): string {
+		consoleObservableLogger.debug(`>>> Entering getAccessibleContent(hoverPart=${hoverPart})`);
+		consoleObservableLogger.debug(`<<< Exiting getAccessibleContent(hoverPart=${hoverPart})`);
 		return hoverPart.contents.map(c => c.value).join('\n');
 	}
 }
 
 function codePointToHex(codePoint: number): string {
+	consoleObservableLogger.debug(`>>> Entering codePointToHex(codePoint=${codePoint})`);
+	consoleObservableLogger.debug(`<<< Exiting codePointToHex(codePoint=${codePoint})`);
 	return `U+${codePoint.toString(16).padStart(4, '0')}`;
 }
 
 function formatCodePointMarkdown(codePoint: number) {
+	consoleObservableLogger.debug(`>>> Entering formatCodePointMarkdown(codePoint=${codePoint})`);
 	let value = `\`${codePointToHex(codePoint)}\``;
 	if (!InvisibleCharacters.isInvisibleCharacter(codePoint)) {
 		// Don't render any control characters or any invisible characters, as they cannot be seen anyways.
 		value += ` "${`${renderCodePointAsInlineCode(codePoint)}`}"`;
 	}
+	consoleObservableLogger.debug(`formatCodePointMarkdown(codePoint=${codePoint}): value → ${value}`);
 	return value;
 }
 
 function renderCodePointAsInlineCode(codePoint: number): string {
 	if (codePoint === CharCode.BackTick) {
+		consoleObservableLogger.debug(`>>> Entering renderCodePointAsInlineCode(codePoint=${codePoint})`);
 		return '`` ` ``';
 	}
 	return '`' + String.fromCodePoint(codePoint) + '`';
@@ -833,3 +877,4 @@ registerAction2(DisableHighlightingOfNonBasicAsciiCharactersAction);
 registerAction2(ShowExcludeOptions);
 registerEditorContribution(UnicodeHighlighter.ID, UnicodeHighlighter, EditorContributionInstantiation.AfterFirstRender);
 HoverParticipantRegistry.register(UnicodeHighlighterHoverParticipant);
+consoleObservableLogger.debug(`>>> Entering getExcludeCharFromBeingHighlightedLabel(codePoint=${codePoint})`);

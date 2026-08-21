@@ -12,6 +12,7 @@ import {
 } from '../common/extHost.protocol.js';
 import { extHostNamedCustomer, IExtHostContext } from '../../services/extensions/common/extHostCustomers.js';
 import severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AbstractDebugAdapter } from '../../contrib/debug/common/abstractDebugAdapter.js';
 import { IWorkspaceFolder } from '../../../platform/workspace/common/workspace.js';
 import { convertToVSCPaths, convertToDAPaths, isSessionAttach } from '../../contrib/debug/common/debugUtils.js';
@@ -39,13 +40,16 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 		@IDebugService private readonly debugService: IDebugService,
 		@IDebugVisualizerService private readonly visualizerService: IDebugVisualizerService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},debugService=${debugService},visualizerService=${visualizerService})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostDebugService);
 
 		const sessionListeners = new DisposableMap<IDebugSession, DisposableStore>();
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},debugService=${debugService},visualizerService=${visualizerService}): sessionListeners → ${sessionListeners}`);
 		this._toDispose.add(sessionListeners);
 		this._toDispose.add(debugService.onDidNewSession(session => {
 			this._proxy.$acceptDebugSessionStarted(this.getSessionDto(session));
 			const store = sessionListeners.get(session);
+			consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},debugService=${debugService},visualizerService=${visualizerService}): store → ${store}`);
 			store?.add(session.onDidChangeName(name => {
 				this._proxy.$acceptDebugSessionNameChanged(this.getSessionDto(session), name);
 			}));
@@ -91,6 +95,7 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 		this._extHostKnownSessions = new Set();
 
 		const viewModel = this.debugService.getViewModel();
+		consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},debugService=${debugService},visualizerService=${visualizerService}): viewModel → ${viewModel}`);
 		this._toDispose.add(Event.any(viewModel.onDidFocusStackFrame, viewModel.onDidFocusThread)(() => {
 			const stackFrame = viewModel.focusedStackFrame;
 			const thread = viewModel.focusedThread;
@@ -116,20 +121,25 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 	}
 
 	$registerDebugVisualizerTree(treeId: string, canEdit: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering $registerDebugVisualizerTree(treeId=${treeId},canEdit=${canEdit})`);
 		this._visualizerTreeHandles.set(treeId, this.visualizerService.registerTree(treeId, {
 			disposeItem: id => this._proxy.$disposeVisualizedTree(id),
 			getChildren: e => this._proxy.$getVisualizerTreeItemChildren(treeId, e),
 			getTreeItem: e => this._proxy.$getVisualizerTreeItem(treeId, e),
 			editItem: canEdit ? ((e, v) => this._proxy.$editVisualizerTreeItem(e, v)) : undefined
 		}));
+		consoleObservableLogger.debug(`<<< Exiting $registerDebugVisualizerTree(treeId=${treeId},canEdit=${canEdit})`);
 	}
 
 	$unregisterDebugVisualizerTree(treeId: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterDebugVisualizerTree(treeId=${treeId})`);
 		this._visualizerTreeHandles.get(treeId)?.dispose();
 		this._visualizerTreeHandles.delete(treeId);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterDebugVisualizerTree(treeId=${treeId})`);
 	}
 
 	$registerDebugVisualizer(extensionId: string, id: string): void {
+		consoleObservableLogger.debug(`>>> Entering $registerDebugVisualizer(extensionId=${extensionId},id=${id})`);
 		const handle = this.visualizerService.register({
 			extensionId: new ExtensionIdentifier(extensionId),
 			id,
@@ -139,17 +149,22 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 			resolveDebugVisualizer: (viz, token) => this._proxy.$resolveDebugVisualizer(viz.id, token),
 		});
 		this._visualizerHandles.set(`${extensionId}/${id}`, handle);
+		consoleObservableLogger.debug(`$registerDebugVisualizer(extensionId=${extensionId},id=${id}): handle → ${handle}`);
 	}
 
 	$unregisterDebugVisualizer(extensionId: string, id: string): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterDebugVisualizer(extensionId=${extensionId},id=${id})`);
 		const key = `${extensionId}/${id}`;
+		consoleObservableLogger.warn(`$unregisterDebugVisualizer(extensionId=${extensionId},id=${id}): key → ${key}`);
 		this._visualizerHandles.get(key)?.dispose();
 		this._visualizerHandles.delete(key);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterDebugVisualizer(extensionId=${extensionId},id=${id})`);
 	}
 
 	private sendBreakpointsAndListen(): void {
 		// set up a handler to send more
 		this._toDispose.add(this.debugService.getModel().onDidChangeBreakpoints(e => {
+			consoleObservableLogger.debug('>>> Entering sendBreakpointsAndListen()');
 			// Ignore session only breakpoint events since they should only reflect in the UI
 			if (e && !e.sessionOnly) {
 				const delta: IBreakpointsDeltaDto = {};
@@ -166,13 +181,17 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 				if (delta.added || delta.removed || delta.changed) {
 					this._proxy.$acceptBreakpointsDelta(delta);
 				}
+			consoleObservableLogger.debug('<<< Exiting sendBreakpointsAndListen()');
 			}
 		}));
 
 		// send all breakpoints
 		const bps = this.debugService.getModel().getBreakpoints();
+		consoleObservableLogger.debug(`sendBreakpointsAndListen(): bps → ${bps}`);
 		const fbps = this.debugService.getModel().getFunctionBreakpoints();
+		consoleObservableLogger.debug(`sendBreakpointsAndListen(): fbps → ${fbps}`);
 		const dbps = this.debugService.getModel().getDataBreakpoints();
+		consoleObservableLogger.debug(`sendBreakpointsAndListen(): dbps → ${dbps}`);
 		if (bps.length > 0 || fbps.length > 0) {
 			this._proxy.$acceptBreakpointsDelta({
 				added: this.convertToDto(bps).concat(this.convertToDto(fbps)).concat(this.convertToDto(dbps))
@@ -181,19 +200,26 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._toDispose.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	// interface IDebugAdapterProvider
 
 	createDebugAdapter(session: IDebugSession): IDebugAdapter {
+		consoleObservableLogger.debug(`>>> Entering createDebugAdapter(session=${session})`);
 		const handle = this._debugAdaptersHandleCounter++;
 		const da = new ExtensionHostDebugAdapter(this, handle, this._proxy, session);
+		consoleObservableLogger.debug(`createDebugAdapter(session=${session}): da → ${da}`);
 		this._debugAdapters.set(handle, da);
+		consoleObservableLogger.debug(`<<< Exiting createDebugAdapter(session=${session})`);
 		return da;
 	}
 
 	substituteVariables(folder: IWorkspaceFolder | undefined, config: IConfig): Promise<IConfig> {
+		consoleObservableLogger.debug(`>>> Entering substituteVariables(folder=${folder},config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting substituteVariables(folder=${folder},config=${config})`);
 		return Promise.resolve(this._proxy.$substituteVariables(folder ? folder.uri : undefined, config));
 	}
 
@@ -204,12 +230,15 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 	// RPC methods (MainThreadDebugServiceShape)
 
 	public $registerDebugTypes(debugTypes: string[]) {
+		consoleObservableLogger.debug(`>>> Entering registerDebugTypes(debugTypes=${debugTypes})`);
 		this._toDispose.add(this.debugService.getAdapterManager().registerDebugAdapterFactory(debugTypes, this));
+		consoleObservableLogger.debug(`<<< Exiting registerDebugTypes(debugTypes=${debugTypes})`);
 	}
 
 	public $registerBreakpoints(DTOs: Array<ISourceMultiBreakpointDto | IFunctionBreakpointDto | IDataBreakpointDto>): Promise<void> {
 
 		for (const dto of DTOs) {
+			consoleObservableLogger.debug(`>>> Entering $registerBreakpoints(DTOs=${DTOs})`);
 			if (dto.type === 'sourceMulti') {
 				const rawbps = dto.lines.map((l): IBreakpointData => ({
 					id: l.id,
@@ -240,15 +269,18 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 					accessType: dto.accessType,
 					mode: dto.mode
 				});
+			consoleObservableLogger.debug(`<<< Exiting $registerBreakpoints(DTOs=${DTOs})`);
 			}
 		}
 		return Promise.resolve();
 	}
 
 	public $unregisterBreakpoints(breakpointIds: string[], functionBreakpointIds: string[], dataBreakpointIds: string[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $unregisterBreakpoints(breakpointIds=${breakpointIds},functionBreakpointIds=${functionBreakpointIds},dataBreakpointIds=${dataBreakpointIds})`);
 		breakpointIds.forEach(id => this.debugService.removeBreakpoints(id));
 		functionBreakpointIds.forEach(id => this.debugService.removeFunctionBreakpoints(id));
 		dataBreakpointIds.forEach(id => this.debugService.removeDataBreakpoints(id));
+		consoleObservableLogger.debug(`<<< Exiting $unregisterBreakpoints(breakpointIds=${breakpointIds},functionBreakpointIds=${functionBreakpointIds},dataBreakpointIds=${dataBreakpointIds})`);
 		return Promise.resolve();
 	}
 
@@ -318,9 +350,13 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 
 	public async $startDebugging(folder: UriComponents | undefined, nameOrConfig: string | IDebugConfiguration, options: IStartDebuggingOptions): Promise<boolean> {
 		const folderUri = folder ? uri.revive(folder) : undefined;
+		consoleObservableLogger.debug(`$startDebugging(folder=${folder},nameOrConfig=${nameOrConfig},options=${options}): folderUri → ${folderUri}`);
 		const launch = this.debugService.getConfigurationManager().getLaunch(folderUri);
+		consoleObservableLogger.debug(`$startDebugging(folder=${folder},nameOrConfig=${nameOrConfig},options=${options}): launch → ${launch}`);
 		const parentSession = this.getSession(options.parentSessionID);
+		consoleObservableLogger.debug(`$startDebugging(folder=${folder},nameOrConfig=${nameOrConfig},options=${options}): parentSession → ${parentSession}`);
 		const saveBeforeStart = typeof options.suppressSaveBeforeStart === 'boolean' ? !options.suppressSaveBeforeStart : undefined;
+		consoleObservableLogger.debug(`$startDebugging(folder=${folder},nameOrConfig=${nameOrConfig},options=${options}): saveBeforeStart → ${saveBeforeStart}`);
 		const debugOptions: IDebugSessionOptions = {
 			noDebug: options.noDebug,
 			parentSession,
@@ -336,6 +372,8 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 			suppressDebugView: options.suppressDebugView,
 		};
 		try {
+			consoleObservableLogger.debug(`>>> Entering $startDebugging(folder=${folder},nameOrConfig=${nameOrConfig},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting $startDebugging(folder=${folder},nameOrConfig=${nameOrConfig},options=${options})`);
 			return this.debugService.startDebugging(launch, nameOrConfig, debugOptions, saveBeforeStart);
 		} catch (err) {
 			throw new ErrorNoTelemetry(err && err.message ? err.message : 'cannot start debugging');
@@ -382,28 +420,40 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 	}
 
 	public $appendDebugConsole(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering $appendDebugConsole(value=${value})`);
 		// Use warning as severity to get the orange color for messages coming from the debug extension
 		const session = this.debugService.getViewModel().focusedSession;
+		consoleObservableLogger.debug(`$appendDebugConsole(value=${value}): session → ${session}`);
 		session?.appendToRepl({ output: value, sev: severity.Warning });
+		consoleObservableLogger.debug(`<<< Exiting $appendDebugConsole(value=${value})`);
 	}
 
 	public $acceptDAMessage(handle: number, message: DebugProtocol.ProtocolMessage) {
+		consoleObservableLogger.debug(`>>> Entering acceptDAMessage(handle=${handle},message=${message})`);
 		this.getDebugAdapter(handle).acceptMessage(convertToVSCPaths(message, false));
+		consoleObservableLogger.debug(`<<< Exiting acceptDAMessage(handle=${handle},message=${message})`);
 	}
 
 	public $acceptDAError(handle: number, name: string, message: string, stack: string) {
+		consoleObservableLogger.debug(`>>> Entering acceptDAError(handle=${handle},name=${name},message=${message},stack=${stack})`);
 		// don't use getDebugAdapter since an error can be expected on a post-close
 		this._debugAdapters.get(handle)?.fireError(handle, new Error(`${name}: ${message}\n${stack}`));
+		consoleObservableLogger.debug(`<<< Exiting acceptDAError(handle=${handle},name=${name},message=${message},stack=${stack})`);
 	}
 
 	public $acceptDAExit(handle: number, code: number, signal: string) {
+		consoleObservableLogger.debug(`>>> Entering acceptDAExit(handle=${handle},code=${code},signal=${signal})`);
 		// don't use getDebugAdapter since an error can be expected on a post-close
 		this._debugAdapters.get(handle)?.fireExit(handle, code, signal);
+		consoleObservableLogger.debug(`<<< Exiting acceptDAExit(handle=${handle},code=${code},signal=${signal})`);
 	}
 
 	private getDebugAdapter(handle: number): ExtensionHostDebugAdapter {
 		const adapter = this._debugAdapters.get(handle);
+		consoleObservableLogger.debug(`getDebugAdapter(handle=${handle}): adapter → ${adapter}`);
 		if (!adapter) {
+			consoleObservableLogger.debug(`>>> Entering getDebugAdapter(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getDebugAdapter(handle=${handle})`);
 			throw new Error('Invalid debug adapter');
 		}
 		return adapter;
@@ -422,6 +472,7 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 	getSessionDto(session: IDebugSession | undefined): IDebugSessionDto | undefined;
 	getSessionDto(session: IDebugSession | undefined): IDebugSessionDto | undefined {
 		if (session) {
+			consoleObservableLogger.debug(`>>> Entering getSessionDto(session=${session})`);
 			const sessionID = session.getId();
 			if (this._extHostKnownSessions.has(sessionID)) {
 				return sessionID;
@@ -435,12 +486,14 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 					configuration: session.configuration,
 					parent: session.parentSession?.getId(),
 				};
+			consoleObservableLogger.debug(`<<< Exiting getSessionDto(session=${session})`);
 			}
 		}
 		return undefined;
 	}
 
 	private convertToDto(bps: (ReadonlyArray<IBreakpoint | IFunctionBreakpoint | IDataBreakpoint | IInstructionBreakpoint>)): Array<ISourceBreakpointDto | IFunctionBreakpointDto | IDataBreakpointDto> {
+		consoleObservableLogger.debug(`>>> Entering convertToDto(bps=${bps})`);
 		return bps.map(bp => {
 			if ('name' in bp) {
 				const fbp: IFunctionBreakpoint = bp;
@@ -484,6 +537,7 @@ export class MainThreadDebugService implements MainThreadDebugServiceShape, IDeb
 				return undefined;
 			}
 		}).filter(isDefined);
+		consoleObservableLogger.debug(`<<< Exiting convertToDto(bps=${bps})`);
 	}
 }
 
@@ -494,26 +548,37 @@ class ExtensionHostDebugAdapter extends AbstractDebugAdapter {
 
 	constructor(private readonly _ds: MainThreadDebugService, private _handle: number, private _proxy: ExtHostDebugServiceShape, readonly session: IDebugSession) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(MainThreadDebugService=${MainThreadDebugService},number=${number},ExtHostDebugServiceShape=${ExtHostDebugServiceShape},IDebugSession=${IDebugSession})`);
 	}
 
 	fireError(handle: number, err: Error) {
+		consoleObservableLogger.debug(`>>> Entering fireError(handle=${handle},err=${err})`);
 		this._onError.fire(err);
+		consoleObservableLogger.debug(`<<< Exiting fireError(handle=${handle},err=${err})`);
 	}
 
 	fireExit(handle: number, code: number, signal: string) {
+		consoleObservableLogger.debug(`>>> Entering fireExit(handle=${handle},code=${code},signal=${signal})`);
 		this._onExit.fire(code);
+		consoleObservableLogger.debug(`<<< Exiting fireExit(handle=${handle},code=${code},signal=${signal})`);
 	}
 
 	startSession(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering startSession()');
+		consoleObservableLogger.debug('<<< Exiting startSession()');
 		return Promise.resolve(this._proxy.$startDASession(this._handle, this._ds.getSessionDto(this.session)));
 	}
 
 	sendMessage(message: DebugProtocol.ProtocolMessage): void {
+		consoleObservableLogger.debug(`>>> Entering sendMessage(message=${message})`);
 		this._proxy.$sendDAMessage(this._handle, convertToDAPaths(message, true));
+		consoleObservableLogger.debug(`<<< Exiting sendMessage(message=${message})`);
 	}
 
 	async stopSession(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering stopSession()');
 		await this.cancelPendingRequests();
+		consoleObservableLogger.debug('<<< Exiting stopSession()');
 		return Promise.resolve(this._proxy.$stopDASession(this._handle));
 	}
 }

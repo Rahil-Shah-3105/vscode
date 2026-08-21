@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,8 +39,11 @@ export class SessionsChatResponseFileChangesService extends AbstractChatResponse
 
 	override openChangesForRequest(chatResource: URI, requestId: string | undefined, context: IChatResponseFileChangesOpenContext): void {
 		const owner = this._sessionsManagementService.getSessionForChatResource(chatResource);
+		consoleObservableLogger.debug(`openChangesForRequest(chatResource=${chatResource},requestId=${requestId},context=${context}): owner → ${owner}`);
 		if (!owner) {
+			consoleObservableLogger.debug(`>>> Entering openChangesForRequest(chatResource=${chatResource},requestId=${requestId},context=${context})`);
 			this._openStandaloneChanges(chatResource, requestId);
+			consoleObservableLogger.debug(`<<< Exiting openChangesForRequest(chatResource=${chatResource},requestId=${requestId},context=${context})`);
 			return;
 		}
 		if (context.isLastTurn) {
@@ -71,6 +75,7 @@ export class SessionsChatResponseFileChangesService extends AbstractChatResponse
 			return;
 		}
 		const changes = this.getChangesForRequest(chatResource, requestId);
+		consoleObservableLogger.debug(`openChangesForRequest(chatResource=${chatResource},requestId=${requestId},context=${context}): changes → ${changes}`);
 		if (!changes) {
 			this._openStandaloneChanges(chatResource, requestId);
 			return;
@@ -85,9 +90,12 @@ export class SessionsChatResponseFileChangesService extends AbstractChatResponse
 
 	private _openStandaloneChanges(chatResource: URI, requestId: string | undefined): void {
 		if (requestId === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _openStandaloneChanges(chatResource=${chatResource},requestId=${requestId})`);
+			consoleObservableLogger.debug(`<<< Exiting _openStandaloneChanges(chatResource=${chatResource},requestId=${requestId})`);
 			return;
 		}
 		const diffs = this.getChangesForRequest(chatResource, requestId)?.get();
+		consoleObservableLogger.debug(`_openStandaloneChanges(chatResource=${chatResource},requestId=${requestId}): diffs → ${diffs}`);
 		if (!diffs?.length) {
 			return;
 		}
@@ -103,19 +111,25 @@ export class SessionsChatResponseFileChangesService extends AbstractChatResponse
 	}
 
 	private _isMostRecentChat(session: ISession, chat: IChat): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isMostRecentChat(session=${session},chat=${chat})`);
 		const mostRecentChat = session.chats.get().reduce<IChat | undefined>(
 			(latest, candidate) => !latest || candidate.updatedAt.get().getTime() > latest.updatedAt.get().getTime() ? candidate : latest,
 			undefined,
 		);
+		consoleObservableLogger.debug(`_isMostRecentChat(session=${session},chat=${chat}): mostRecentChat → ${mostRecentChat}`);
 		return isEqual(mostRecentChat?.resource ?? session.mainChat.get().resource, chat.resource);
 	}
 
 	private _getSessionFileChanges(session: ISession, chatResource: URI, requestId: string): IObservable<readonly ISessionFileChange[]> | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getSessionFileChanges(session=${session},chatResource=${chatResource},requestId=${requestId})`);
 		const changes = this.getChangesForRequest(chatResource, requestId);
+		consoleObservableLogger.debug(`_getSessionFileChanges(session=${session},chatResource=${chatResource},requestId=${requestId}): changes → ${changes}`);
+		consoleObservableLogger.debug(`<<< Exiting _getSessionFileChanges(session=${session},chatResource=${chatResource},requestId=${requestId})`);
 		return changes ? this._toSessionFileChanges(session, changes) : undefined;
 	}
 
 	private _toSessionFileChanges(session: ISession, changes: IObservable<readonly IEditSessionEntryDiff[]>): IObservable<readonly ISessionFileChange[]> {
+		consoleObservableLogger.debug(`>>> Entering _toSessionFileChanges(session=${session},changes=${changes})`);
 		return derived(reader => {
 			const workspace = session.workspace?.read(reader);
 			const workspaceFolders = workspace?.folders.flatMap(folder => [folder.root, folder.workingDirectory]) ?? [];
@@ -133,16 +147,20 @@ export class SessionsChatResponseFileChangesService extends AbstractChatResponse
 	}
 
 	private _openTransientLastTurnChanges(session: ISession, id: string, changes: IObservable<readonly ISessionFileChange[]>): void {
+		consoleObservableLogger.debug(`>>> Entering _openTransientLastTurnChanges(session=${session},id=${id},changes=${changes})`);
 		void this._openSessionTurnChanges(session, {
 			id: `${TURN_CHANGES_CHANGESET_ID}:${id}`,
 			label: localize('lastTurnChanges.label', "Turn Changes"),
 			description: localize('lastTurnChanges.description', "Changes from the viewed chat's last turn."),
 			changes,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _openTransientLastTurnChanges(session=${session},id=${id},changes=${changes})`);
 	}
 
 	private async _openSessionTurnChanges(session: ISession, transientTurn?: ISessionTransientTurnChanges): Promise<void> {
 		if (!isEqual(this._sessionsService.activeSession.get()?.resource, session.resource)) {
+			consoleObservableLogger.debug(`>>> Entering _openSessionTurnChanges(session=${session},transientTurn=${transientTurn})`);
+			consoleObservableLogger.debug(`<<< Exiting _openSessionTurnChanges(session=${session},transientTurn=${transientTurn})`);
 			this._sessionsService.showSession(session.resource, { preserveFocus: true });
 		}
 		this._layoutService.revealEditorPartExplicitly();
@@ -161,6 +179,8 @@ export class SessionsChatResponseFileChangesService extends AbstractChatResponse
 					originalCheckpointRef: constObservable(undefined),
 					modifiedCheckpointRef: constObservable(undefined),
 					async invokeOperation(operationId: string): Promise<void> {
+						consoleObservableLogger.debug(`>>> Entering invokeOperation(operationId=${operationId})`);
+						consoleObservableLogger.debug(`<<< Exiting invokeOperation(operationId=${operationId})`);
 						throw new Error(`Historical turn changes do not support operation '${operationId}'`);
 					},
 				} satisfies ISessionChangeset,

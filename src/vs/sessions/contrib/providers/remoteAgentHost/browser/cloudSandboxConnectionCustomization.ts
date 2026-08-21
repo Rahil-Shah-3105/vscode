@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,10 +17,13 @@ import { IRemoteAgentHostConnectionCustomization } from './remoteAgentHostConnec
 
 /** Hosts whose protected resources may receive the user's GitHub identity token. */
 function isGitHubResource(resource: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isGitHubResource(resource=${resource})`);
 	let host: string;
 	try {
 		host = new URL(resource).hostname.toLowerCase();
 	} catch {
+		consoleObservableLogger.error(`Exception in isGitHubResource(resource=${resource}): (no error binding)`);
+	consoleObservableLogger.debug(`<<< Exiting isGitHubResource(resource=${resource})`);
 		return false;
 	}
 	return host === 'github.com'
@@ -71,5 +75,7 @@ export function createCloudSandboxConnectionCustomization(
 
 /** Whether a remote-agent-host connection address identifies a cloud sandbox environment. */
 export function isCloudSandboxConnectionAddress(address: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCloudSandboxConnectionAddress(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting isCloudSandboxConnectionAddress(address=${address})`);
 	return address.startsWith(CLOUD_SANDBOX_ADDRESS_PREFIX);
 }

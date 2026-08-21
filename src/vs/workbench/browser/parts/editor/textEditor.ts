@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,6 +86,7 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 
 		this._register(Event.any(this.editorGroupService.onDidAddGroup, this.editorGroupService.onDidRemoveGroup)(() => {
 			const ariaLabel = this.computeAriaLabel();
+			consoleObservableLogger.debug(`constructor(id=${id},group=${group},telemetryService=${telemetryService},instantiationService=${instantiationService},storageService=${storageService},textResourceConfigurationService=${textResourceConfigurationService},themeService=${themeService},editorService=${editorService},editorGroupService=${editorGroupService},fileService=${fileService}): ariaLabel → ${ariaLabel}`);
 
 			this.editorContainer?.setAttribute('aria-label', ariaLabel);
 			this.updateEditorControlOptions({ ariaLabel });
@@ -97,7 +99,9 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 
 	private handleConfigurationChangeEvent(e: ITextResourceConfigurationChangeEvent): void {
 		const resource = this.getActiveResource();
+		consoleObservableLogger.debug(`handleConfigurationChangeEvent(e=${e}): resource → ${resource}`);
 		if (!this.shouldHandleConfigurationChangeEvent(e, resource)) {
+			consoleObservableLogger.debug(`>>> Entering handleConfigurationChangeEvent(e=${e})`);
 			return;
 		}
 
@@ -105,21 +109,27 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 			this.updateEditorConfiguration(resource);
 		} else {
 			this.hasPendingConfigurationChange = true;
+			consoleObservableLogger.debug(`handleConfigurationChangeEvent(e=${e}): this.hasPendingConfigurationChange → ${this.hasPendingConfigurationChange}`);
 		}
 	}
 
 	protected shouldHandleConfigurationChangeEvent(e: ITextResourceConfigurationChangeEvent, resource: URI | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldHandleConfigurationChangeEvent(e=${e},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldHandleConfigurationChangeEvent(e=${e},resource=${resource})`);
 		return e.affectsConfiguration(resource, 'editor') || e.affectsConfiguration(resource, 'problems.visibility');
 	}
 
 	private consumePendingConfigurationChangeEvent(): void {
 		if (this.hasPendingConfigurationChange) {
+			consoleObservableLogger.debug('>>> Entering consumePendingConfigurationChangeEvent()');
 			this.updateEditorConfiguration();
 			this.hasPendingConfigurationChange = false;
+			consoleObservableLogger.debug(`consumePendingConfigurationChangeEvent(): this.hasPendingConfigurationChange → ${this.hasPendingConfigurationChange}`);
 		}
 	}
 
 	protected computeConfiguration(configuration: IEditorConfiguration): ICodeEditorOptions {
+	consoleObservableLogger.debug(`>>> Entering computeConfiguration(configuration=${configuration})`);
 
 		// Specific editor options always overwrite user configuration
 		const editorConfiguration: ICodeEditorOptions = isObject(configuration.editor) ? deepClone(configuration.editor) : Object.create(null);
@@ -128,15 +138,20 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 		// ARIA label
 		editorConfiguration.ariaLabel = this.computeAriaLabel();
 
+		consoleObservableLogger.debug(`<<< Exiting computeConfiguration(configuration=${configuration})`);
 		return editorConfiguration;
 	}
 
 	protected computeAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering computeAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting computeAriaLabel()');
 		return this.input ? computeEditorAriaLabel(this.input, undefined, this.group, this.editorGroupService.count) : localize('editor', "Editor");
 	}
 
 	private onDidChangeFileSystemProvider(scheme: string): void {
 		if (!this.input) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeFileSystemProvider(scheme=${scheme})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeFileSystemProvider(scheme=${scheme})`);
 			return;
 		}
 
@@ -147,15 +162,21 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 
 	private onDidChangeInputCapabilities(input: EditorInput): void {
 		if (this.input === input) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeInputCapabilities(input=${input})`);
 			this.updateReadonly(input);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeInputCapabilities(input=${input})`);
 		}
 	}
 
 	protected updateReadonly(input: EditorInput): void {
+		consoleObservableLogger.debug(`>>> Entering updateReadonly(input=${input})`);
 		this.updateEditorControlOptions({ ...this.getReadonlyConfiguration(input.isReadonly()) });
+		consoleObservableLogger.debug(`<<< Exiting updateReadonly(input=${input})`);
 	}
 
 	protected getReadonlyConfiguration(isReadonly: boolean | IMarkdownString | undefined): { readOnly: boolean; readOnlyMessage: IMarkdownString | undefined } {
+		consoleObservableLogger.debug(`>>> Entering getReadonlyConfiguration(isReadonly=${isReadonly})`);
+		consoleObservableLogger.debug(`<<< Exiting getReadonlyConfiguration(isReadonly=${isReadonly})`);
 		return {
 			readOnly: !!isReadonly,
 			readOnlyMessage: typeof isReadonly !== 'boolean' ? isReadonly : undefined
@@ -163,6 +184,8 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 	}
 
 	protected getConfigurationOverrides(configuration: IEditorConfiguration): ICodeEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering getConfigurationOverrides(configuration=${configuration})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfigurationOverrides(configuration=${configuration})`);
 		return {
 			overviewRulerLanes: 3,
 			lineNumbersMinChars: 3,
@@ -173,23 +196,29 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 	}
 
 	protected createEditor(parent: HTMLElement): void {
+	consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 
 		// Create editor control
 		this.editorContainer = parent;
 		this.createEditorControl(parent, this.computeConfiguration(this.textResourceConfigurationService.getValue<IEditorConfiguration>(this.getActiveResource())));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): this.editorContainer → ${this.editorContainer}`);
 
 		// Listeners
 		this.registerCodeEditorListeners();
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	private registerCodeEditorListeners(): void {
 		const mainControl = this.getMainControl();
+		consoleObservableLogger.debug(`registerCodeEditorListeners(): mainControl → ${mainControl}`);
+		consoleObservableLogger.debug('>>> Entering registerCodeEditorListeners()');
 		if (mainControl) {
 			this._register(mainControl.onDidChangeModelLanguage(() => this.updateEditorConfiguration()));
 			this._register(mainControl.onDidChangeModel(() => this.updateEditorConfiguration()));
 			this._register(mainControl.onDidChangeCursorPosition(e => this._onDidChangeSelection.fire({ reason: this.toEditorPaneSelectionChangeReason(e) })));
 			this._register(mainControl.onDidChangeModelContent(() => this._onDidChangeSelection.fire({ reason: EditorPaneSelectionChangeReason.EDIT })));
 			this._register(mainControl.onDidScrollChange(() => this._onDidChangeScroll.fire()));
+			consoleObservableLogger.debug('<<< Exiting registerCodeEditorListeners()');
 		}
 	}
 
@@ -199,18 +228,23 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 			case TextEditorSelectionSource.NAVIGATION: return EditorPaneSelectionChangeReason.NAVIGATION;
 			case TextEditorSelectionSource.JUMP: return EditorPaneSelectionChangeReason.JUMP;
 			default: return EditorPaneSelectionChangeReason.USER;
+			consoleObservableLogger.debug(`<<< Exiting toEditorPaneSelectionChangeReason(e=${e})`);
 		}
 	}
 
 	getSelection(): IEditorPaneSelection | undefined {
 		const mainControl = this.getMainControl();
+		consoleObservableLogger.debug(`getSelection(): mainControl → ${mainControl}`);
+		consoleObservableLogger.debug('>>> Entering getSelection()');
 		if (mainControl) {
 			const selection = mainControl.getSelection();
 			if (selection) {
+				consoleObservableLogger.debug(`getSelection(): selection → ${selection}`);
 				return new TextEditorPaneSelection(selection);
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getSelection()');
 		return undefined;
 	}
 
@@ -253,16 +287,21 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 	}
 
 	override clearInput(): void {
+	consoleObservableLogger.debug('>>> Entering clearInput()');
 
 		// Clear input listener
 		this.inputListener.clear();
 
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	getScrollPosition(): IEditorPaneScrollPosition {
 		const editor = this.getMainControl();
+		consoleObservableLogger.debug(`getScrollPosition(): editor → ${editor}`);
+		consoleObservableLogger.debug('>>> Entering getScrollPosition()');
 		if (!editor) {
+		consoleObservableLogger.debug('<<< Exiting getScrollPosition()');
 			throw new Error('Control has not yet been initialized');
 		}
 
@@ -275,7 +314,10 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 
 	setScrollPosition(scrollPosition: IEditorPaneScrollPosition): void {
 		const editor = this.getMainControl();
+		consoleObservableLogger.debug(`setScrollPosition(scrollPosition=${scrollPosition}): editor → ${editor}`);
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering setScrollPosition(scrollPosition=${scrollPosition})`);
+			consoleObservableLogger.debug(`<<< Exiting setScrollPosition(scrollPosition=${scrollPosition})`);
 			throw new Error('Control has not yet been initialized');
 		}
 
@@ -287,6 +329,8 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 
 	protected override setEditorVisible(visible: boolean): void {
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting setEditorVisible(visible=${visible})`);
 			this.consumePendingConfigurationChangeEvent();
 		}
 
@@ -294,12 +338,16 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 	}
 
 	protected override toEditorViewStateResource(input: EditorInput): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering toEditorViewStateResource(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting toEditorViewStateResource(input=${input})`);
 		return input.resource;
 	}
 
 	private updateEditorConfiguration(resource = this.getActiveResource()): void {
 		let configuration: IEditorConfiguration | undefined = undefined;
 		if (resource) {
+			consoleObservableLogger.debug(`>>> Entering updateEditorConfiguration(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting updateEditorConfiguration(resource=${resource})`);
 			configuration = this.textResourceConfigurationService.getValue<IEditorConfiguration>(resource);
 		}
 
@@ -308,11 +356,13 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 		}
 
 		const editorConfiguration = this.computeConfiguration(configuration);
+		consoleObservableLogger.debug(`updateEditorConfiguration(resource=${resource}): editorConfiguration → ${editorConfiguration}`);
 
 		// Try to figure out the actual editor options that changed from the last time we updated the editor.
 		// We do this so that we are not overwriting some dynamic editor settings (e.g. word wrap) that might
 		// have been applied to the editor directly.
 		let editorSettingsToApply = editorConfiguration;
+		consoleObservableLogger.debug(`updateEditorConfiguration(resource=${resource}): editorSettingsToApply → ${editorSettingsToApply}`);
 		if (this.lastAppliedEditorOptions) {
 			editorSettingsToApply = distinct(this.lastAppliedEditorOptions, editorSettingsToApply);
 		}
@@ -320,15 +370,19 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 		if (Object.keys(editorSettingsToApply).length > 0) {
 			this.lastAppliedEditorOptions = editorConfiguration;
 
+			consoleObservableLogger.debug(`updateEditorConfiguration(resource=${resource}): this.lastAppliedEditorOptions → ${this.lastAppliedEditorOptions}`);
 			this.updateEditorControlOptions(editorSettingsToApply);
 		}
 	}
 
 	private getActiveResource(): URI | undefined {
 		const mainControl = this.getMainControl();
+		consoleObservableLogger.debug(`getActiveResource(): mainControl → ${mainControl}`);
+		consoleObservableLogger.debug('>>> Entering getActiveResource()');
 		if (mainControl) {
 			const model = mainControl.getModel();
 			if (model) {
+				consoleObservableLogger.debug(`getActiveResource(): model → ${model}`);
 				return model.uri;
 			}
 		}
@@ -337,13 +391,16 @@ export abstract class AbstractTextEditor<T extends IEditorViewState> extends Abs
 			return this.input.resource;
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getActiveResource()');
 		return undefined;
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.lastAppliedEditorOptions = undefined;
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -357,11 +414,15 @@ export class TextEditorPaneSelection implements IEditorPaneSelection {
 
 	compare(other: IEditorPaneSelection): EditorPaneSelectionCompareResult {
 		if (!(other instanceof TextEditorPaneSelection)) {
+			consoleObservableLogger.debug(`>>> Entering compare(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(other=${other})`);
 			return EditorPaneSelectionCompareResult.DIFFERENT;
 		}
 
 		const thisLineNumber = Math.min(this.textSelection.selectionStartLineNumber, this.textSelection.positionLineNumber);
+		consoleObservableLogger.debug(`compare(other=${other}): thisLineNumber → ${thisLineNumber}`);
 		const otherLineNumber = Math.min(other.textSelection.selectionStartLineNumber, other.textSelection.positionLineNumber);
+		consoleObservableLogger.debug(`compare(other=${other}): otherLineNumber → ${otherLineNumber}`);
 
 		if (thisLineNumber === otherLineNumber) {
 			return EditorPaneSelectionCompareResult.IDENTICAL;
@@ -375,16 +436,20 @@ export class TextEditorPaneSelection implements IEditorPaneSelection {
 	}
 
 	restore(options: IEditorOptions): ITextEditorOptions {
+		consoleObservableLogger.debug(`>>> Entering restore(options=${options})`);
 		const textEditorOptions: ITextEditorOptions = {
 			...options,
 			selection: this.textSelection,
 			selectionRevealType: TextEditorSelectionRevealType.CenterIfOutsideViewport
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting restore(options=${options})`);
 		return textEditorOptions;
 	}
 
 	log(): string {
+		consoleObservableLogger.debug('>>> Entering log()');
+		consoleObservableLogger.debug('<<< Exiting log()');
 		return `line: ${this.textSelection.startLineNumber}-${this.textSelection.endLineNumber}, col:  ${this.textSelection.startColumn}-${this.textSelection.endColumn}`;
 	}
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { SelectTypeScriptVersionCommand } from '../commands/selectTypeScriptVersion';
 import { jsTsLanguageModes } from '../configuration/languageIds';
 import { TypeScriptVersion } from '../tsServer/versionProvider';
@@ -29,11 +30,13 @@ export class VersionStatus extends Disposable {
 	}
 
 	private onDidChangeTypeScriptVersion(version: TypeScriptVersion) {
+		logger.debug(`>>> Entering onDidChangeTypeScriptVersion(version=${version})`);
 		this._statusItem.text = version.displayName;
 		this._statusItem.command = {
 			command: SelectTypeScriptVersionCommand.id,
 			title: vscode.l10n.t("Select Version"),
 			tooltip: version.path
 		};
+		logger.debug(`<<< Exiting onDidChangeTypeScriptVersion(version=${version})`);
 	}
 }

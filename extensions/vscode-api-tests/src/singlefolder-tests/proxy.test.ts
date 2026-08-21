@@ -11,10 +11,12 @@ import { AddressInfo } from 'net';
 import * as vscode from 'vscode';
 import { Straightforward, Middleware, RequestContext, ConnectContext, isRequest, isConnect } from 'straightforward';
 import assert from 'assert';
+import logger from "../utils/logger.js";
 
 (vscode.env.uiKind === vscode.UIKind.Web ? suite.skip : suite)('vscode API - network proxy support', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 	});
 
@@ -193,9 +195,11 @@ import assert from 'assert';
 	});
 
 	function waitForConfigChange(key: string) {
+		logger.debug(`>>> Entering waitForConfigChange(key=${key})`);
 		return new Promise<void>(resolve => {
 			const s = vscode.workspace.onDidChangeConfiguration(e => {
 				if (e.affectsConfiguration(key)) {
+					logger.debug(`<<< Exiting waitForConfigChange(key=${key})`);
 					s.dispose();
 					resolve();
 				}
@@ -230,11 +234,14 @@ export const middlewareAuth =
 		async (ctx, next) => {
 			const { realm, user, pass, dynamic } = opts;
 			const sendAuthRequired = () => {
+				logger.debug('>>> Entering sendAuthRequired()');
 				const realmStr = realm ? ` realm="${realm}"` : '';
 				if (isRequest(ctx)) {
+					logger.debug(`sendAuthRequired(): realmStr → ${realmStr}`);
 					ctx.res.writeHead(407, { 'Proxy-Authenticate': `Basic${realmStr}` });
 					ctx.res.end();
 				} else if (isConnect(ctx)) {
+					logger.debug('<<< Exiting sendAuthRequired()');
 					ctx.clientSocket.end(
 						'HTTP/1.1 407\r\n' + `Proxy-Authenticate: basic${realmStr}\r\n` + '\r\n'
 					);

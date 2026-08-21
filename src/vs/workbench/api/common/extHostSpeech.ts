@@ -7,6 +7,7 @@ import { CancellationTokenSource } from '../../../base/common/cancellation.js';
 import { DisposableStore, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { ExtHostSpeechShape, IMainContext, MainContext, MainThreadSpeechShape } from './extHost.protocol.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionIdentifier } from '../../../platform/extensions/common/extensions.js';
 
 export class ExtHostSpeech implements ExtHostSpeechShape {
@@ -53,8 +54,10 @@ export class ExtHostSpeech implements ExtHostSpeechShape {
 	}
 
 	async $cancelSpeechToTextSession(session: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $cancelSpeechToTextSession(session=${session})`);
 		this.sessions.get(session)?.dispose(true);
 		this.sessions.delete(session);
+		consoleObservableLogger.debug(`<<< Exiting $cancelSpeechToTextSession(session=${session})`);
 	}
 
 	async $createTextToSpeechSession(handle: number, session: number, language?: string): Promise<void> {
@@ -87,13 +90,17 @@ export class ExtHostSpeech implements ExtHostSpeechShape {
 	}
 
 	async $synthesizeSpeech(session: number, text: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $synthesizeSpeech(session=${session},text=${text})`);
 		this.synthesizers.get(session)?.synthesize(text);
+		consoleObservableLogger.debug(`<<< Exiting $synthesizeSpeech(session=${session},text=${text})`);
 	}
 
 	async $cancelTextToSpeechSession(session: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $cancelTextToSpeechSession(session=${session})`);
 		this.sessions.get(session)?.dispose(true);
 		this.sessions.delete(session);
 		this.synthesizers.delete(session);
+		consoleObservableLogger.debug(`<<< Exiting $cancelTextToSpeechSession(session=${session})`);
 	}
 
 	async $createKeywordRecognitionSession(handle: number, session: number): Promise<void> {
@@ -124,8 +131,10 @@ export class ExtHostSpeech implements ExtHostSpeechShape {
 	}
 
 	async $cancelKeywordRecognitionSession(session: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $cancelKeywordRecognitionSession(session=${session})`);
 		this.sessions.get(session)?.dispose(true);
 		this.sessions.delete(session);
+		consoleObservableLogger.debug(`<<< Exiting $cancelKeywordRecognitionSession(session=${session})`);
 	}
 
 	registerProvider(extension: ExtensionIdentifier, identifier: string, provider: vscode.SpeechProvider): IDisposable {
@@ -135,8 +144,10 @@ export class ExtHostSpeech implements ExtHostSpeechShape {
 		this.proxy.$registerProvider(handle, identifier, { extension, displayName: extension.value });
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(extension=${extension},identifier=${identifier},provider=${provider})`);
 			this.proxy.$unregisterProvider(handle);
 			this.providers.delete(handle);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(extension=${extension},identifier=${identifier},provider=${provider})`);
 	}
 }

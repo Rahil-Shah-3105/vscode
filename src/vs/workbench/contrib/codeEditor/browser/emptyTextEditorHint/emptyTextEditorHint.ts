@@ -32,6 +32,7 @@ import { ChatAgentLocation } from '../../../chat/common/constants.js';
 import { IInlineChatSessionService } from '../../../inlineChat/browser/inlineChatSessionService.js';
 import { EmptyTextEditorHintContributionId, IEmptyTextEditorHintContribution } from './emptyTextEditorHintTypes.js';
 import './emptyTextEditorHint.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const emptyTextEditorHintSetting = 'workbench.editor.empty.hint';
 export class EmptyTextEditorHintContribution extends Disposable implements IEmptyTextEditorHintContribution {
@@ -48,6 +49,7 @@ export class EmptyTextEditorHintContribution extends Disposable implements IEmpt
 		@IInstantiationService private readonly instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},configurationService=${configurationService},inlineChatSessionService=${inlineChatSessionService},chatAgentService=${chatAgentService},instantiationService=${instantiationService})`);
 
 		this._register(this.editor.onDidChangeModel(() => this.update()));
 		this._register(this.editor.onDidChangeModelLanguage(() => this.update()));
@@ -71,12 +73,15 @@ export class EmptyTextEditorHintContribution extends Disposable implements IEmpt
 		}));
 		this._register(inlineChatSessionService.onDidChangeSessions(() => {
 			this.update();
+			consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},configurationService=${configurationService},inlineChatSessionService=${inlineChatSessionService},chatAgentService=${chatAgentService},instantiationService=${instantiationService})`);
 		}));
 	}
 
 	protected shouldRenderHint() {
+		consoleObservableLogger.debug('>>> Entering shouldRenderHint()');
 		const configValue = this.configurationService.getValue(emptyTextEditorHintSetting);
 		if (configValue === 'hidden') {
+			consoleObservableLogger.debug(`shouldRenderHint(): configValue → ${configValue}`);
 			return false;
 		}
 
@@ -85,6 +90,7 @@ export class EmptyTextEditorHintContribution extends Disposable implements IEmpt
 		}
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`shouldRenderHint(): model → ${model}`);
 		const languageId = model?.getLanguageId();
 		if (!model || languageId === OUTPUT_MODE_ID || languageId === LOG_MODE_ID || languageId === SEARCH_RESULT_LANGUAGE_ID) {
 			return false;
@@ -105,17 +111,22 @@ export class EmptyTextEditorHintContribution extends Disposable implements IEmpt
 			|| d.options.after?.content
 		));
 		if (hasConflictingDecorations) {
+			consoleObservableLogger.debug(`shouldRenderHint(): hasConflictingDecorations → ${hasConflictingDecorations}`);
 			return false;
 		}
 
 		const hasEditorAgents = Boolean(this.chatAgentService.getDefaultAgent(ChatAgentLocation.EditorInline));
+		consoleObservableLogger.debug(`shouldRenderHint(): hasEditorAgents → ${hasEditorAgents}`);
 		const shouldRenderDefaultHint = model?.uri.scheme === Schemas.untitled && languageId === PLAINTEXT_LANGUAGE_ID;
+		consoleObservableLogger.debug(`shouldRenderHint(): languageId → ${languageId}`);
 		return hasEditorAgents || shouldRenderDefaultHint;
 	}
 
 	protected update(): void {
 		const shouldRenderHint = this.shouldRenderHint();
 		if (shouldRenderHint && !this.textHintContentWidget) {
+			consoleObservableLogger.debug('>>> Entering update()');
+			consoleObservableLogger.debug('<<< Exiting update()');
 			this.textHintContentWidget = this.instantiationService.createInstance(EmptyTextEditorHintContentWidget, this.editor);
 		} else if (!shouldRenderHint && this.textHintContentWidget) {
 			this.disposeHint();
@@ -123,14 +134,18 @@ export class EmptyTextEditorHintContribution extends Disposable implements IEmpt
 	}
 
 	disposeHint(): void {
+		consoleObservableLogger.debug('>>> Entering disposeHint()');
 		this.textHintContentWidget?.dispose();
 		this.textHintContentWidget = undefined;
+		consoleObservableLogger.debug(`disposeHint(): this.textHintContentWidget → ${this.textHintContentWidget}`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.disposeHint();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -152,6 +167,7 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 		@IContextMenuService private readonly contextMenuService: IContextMenuService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},commandService=${commandService},configurationService=${configurationService},keybindingService=${keybindingService},chatAgentService=${chatAgentService},telemetryService=${telemetryService},contextMenuService=${contextMenuService})`);
 
 		this._register(this.editor.onDidChangeConfiguration((e: ConfigurationChangedEvent) => {
 			if (this.domNode && e.hasChanged(EditorOption.fontInfo)) {
@@ -165,13 +181,17 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 			}
 		}));
 		this.editor.addContentWidget(this);
+		consoleObservableLogger.debug(`constructor(editor=${editor},commandService=${commandService},configurationService=${configurationService},keybindingService=${keybindingService},chatAgentService=${chatAgentService},telemetryService=${telemetryService},contextMenuService=${contextMenuService}): onDidFocusEditorText → ${onDidFocusEditorText}`);
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return EmptyTextEditorHintContentWidget.ID;
 	}
 
 	private disableHint(e?: MouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering disableHint(e=${e})`);
 		const disableHint = () => {
 			this.configurationService.updateValue(emptyTextEditorHintSetting, 'hidden');
 			this.dispose();
@@ -199,11 +219,14 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 				];
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting disableHint(e=${e})`);
 	}
 
 	private getHint() {
+		consoleObservableLogger.debug('>>> Entering getHint()');
 		const hasInlineChatProvider = this.chatAgentService.getActivatedAgents().filter(candidate => candidate.locations.includes(ChatAgentLocation.EditorInline)).length > 0;
 
+		consoleObservableLogger.debug(`getHint(): hasInlineChatProvider → ${hasInlineChatProvider}`);
 		const hintHandler: IContentActionHandler = {
 			disposables: this._store,
 			callback: (index, event) => {
@@ -213,9 +236,13 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 						break;
 					case '1':
 						hasInlineChatProvider ? languageOnClickOrTap(event.browserEvent) : this.disableHint();
+						consoleObservableLogger.debug(`>>> Entering askSomething(e=${e})`);
+						consoleObservableLogger.debug(`<<< Exiting askSomething(e=${e})`);
 						break;
 					case '2':
 						this.disableHint();
+						consoleObservableLogger.debug(`>>> Entering languageOnClickOrTap(e=${e})`);
+						consoleObservableLogger.debug(`<<< Exiting languageOnClickOrTap(e=${e})`);
 						break;
 				}
 			}
@@ -223,15 +250,19 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 
 		// the actual command handlers...
 		const askSomethingCommandId = 'inlineChat.start';
+		consoleObservableLogger.debug(`getHint(): askSomethingCommandId → ${askSomethingCommandId}`);
 		const askSomething = async (e: UIEvent) => {
+			consoleObservableLogger.debug(`>>> Entering askSomething(e=${e})`);
 			e.stopPropagation();
 			this.telemetryService.publicLog2<WorkbenchActionExecutedEvent, WorkbenchActionExecutedClassification>('workbenchActionExecuted', {
 				id: askSomethingCommandId,
 				from: 'hint'
 			});
 			await this.commandService.executeCommand(askSomethingCommandId, { from: 'hint' });
+			consoleObservableLogger.debug(`<<< Exiting askSomething(e=${e})`);
 		};
 		const languageOnClickOrTap = async (e: UIEvent) => {
+			consoleObservableLogger.debug(`>>> Entering languageOnClickOrTap(e=${e})`);
 			e.stopPropagation();
 			// Need to focus editor before so current editor becomes active and the command is properly executed
 			this.editor.focus();
@@ -241,6 +272,7 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 			});
 			await this.commandService.executeCommand(ChangeLanguageAction.ID);
 			this.editor.focus();
+			consoleObservableLogger.debug(`<<< Exiting languageOnClickOrTap(e=${e})`);
 		};
 
 		const keybindingsLookup = [askSomethingCommandId, ChangeLanguageAction.ID];
@@ -264,6 +296,7 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 			renderCodeSegments: false,
 		});
 		hintElement.style.fontStyle = 'italic';
+		consoleObservableLogger.debug(`getHint(): keybindingLabels → ${keybindingLabels}`);
 
 		const ariaLabel = hasInlineChatProvider ?
 			localize('defaultHintAriaLabelWithInlineChat', 'Execute {0} to ask a question, execute {1} to select a language and get started. Start typing to dismiss.', ...keybindingLabels) :
@@ -273,11 +306,13 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 			anchor.style.cursor = 'pointer';
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getHint()');
 		return { hintElement, ariaLabel };
 	}
 
 	getDomNode(): HTMLElement {
 		if (!this.domNode) {
+			consoleObservableLogger.debug('>>> Entering getDomNode()');
 			this.domNode = $('.empty-editor-hint');
 			this.domNode.style.width = 'max-content';
 			this.domNode.style.paddingLeft = '4px';
@@ -292,6 +327,7 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 
 			this.editor.applyFontInfo(this.domNode);
 			const lineHeight = this.editor.getLineHeightForPosition(new Position(1, 1));
+			consoleObservableLogger.debug('<<< Exiting getDomNode()');
 			this.domNode.style.lineHeight = lineHeight + 'px';
 		}
 
@@ -299,6 +335,8 @@ class EmptyTextEditorHintContentWidget extends Disposable implements IContentWid
 	}
 
 	getPosition(): IContentWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: { lineNumber: 1, column: 1 },
 			preference: [ContentWidgetPositionPreference.EXACT]

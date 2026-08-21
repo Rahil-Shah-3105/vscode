@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,8 @@ export const SELECTED_MODEL_STORAGE_TARGET = StorageTarget.USER;
  */
 export function getSelectedModelStorageKey(location: string, modelTarget?: string): string {
 	if (modelTarget) {
+		consoleObservableLogger.debug(`>>> Entering getSelectedModelStorageKey(location=${location},modelTarget=${modelTarget})`);
+	consoleObservableLogger.debug(`<<< Exiting getSelectedModelStorageKey(location=${location},modelTarget=${modelTarget})`);
 		return `${SELECTED_MODEL_STORAGE_KEY_PREFIX}${location}.${modelTarget}`;
 	}
 	return `${SELECTED_MODEL_STORAGE_KEY_PREFIX}${location}`;
@@ -210,6 +213,8 @@ export function getSelectedModelVendor(
  * are served through the Copilot (CAPI) service and are therefore not BYOK.
  */
 export function isByokModel(metadata: ILanguageModelChatMetadata): boolean {
+	consoleObservableLogger.debug(`>>> Entering isByokModel(metadata=${metadata})`);
+	consoleObservableLogger.debug(`<<< Exiting isByokModel(metadata=${metadata})`);
 	return metadata.isBYOK === true;
 }
 

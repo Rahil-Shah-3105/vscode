@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,13 +41,18 @@ export class AgentHostPromptCache implements IAgentHostPromptCache {
 	) { }
 
 	read(session: URI): ISessionPromptCacheState | undefined {
+		consoleObservableLogger.debug(`>>> Entering read(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting read(session=${session})`);
 		return readSessionPromptCacheState(this._stateManager.getSessionSummary(session.toString())?._meta);
 	}
 
 	write(session: URI, promptCache: ISessionPromptCacheState | undefined): ISessionPromptCacheState | undefined {
 		const sessionKey = session.toString();
 		const currentSummary = this._stateManager.getSessionSummary(sessionKey);
+		consoleObservableLogger.debug(`write(session=${session},promptCache=${promptCache}): currentSummary → ${currentSummary}`);
 		if (!currentSummary) {
+			consoleObservableLogger.debug(`>>> Entering write(session=${session},promptCache=${promptCache})`);
+			consoleObservableLogger.debug(`<<< Exiting write(session=${session},promptCache=${promptCache})`);
 			return promptCache;
 		}
 		const currentMeta = currentSummary._meta;
@@ -55,6 +61,7 @@ export class AgentHostPromptCache implements IAgentHostPromptCache {
 			return current;
 		}
 		this._stateManager.setSessionMeta(sessionKey, withSessionPromptCacheState(currentMeta, promptCache));
+		consoleObservableLogger.debug(`write(session=${session},promptCache=${promptCache}): current → ${current}`);
 		return promptCache;
 	}
 }

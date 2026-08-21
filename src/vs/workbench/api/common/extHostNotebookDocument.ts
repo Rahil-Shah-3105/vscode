@@ -12,6 +12,7 @@ import * as extHostTypeConverters from './extHostTypeConverters.js';
 import { NotebookRange } from './extHostTypes.js';
 import * as notebookCommon from '../../contrib/notebook/common/notebookCommon.js';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isTextStreamMime } from '../../../base/common/mime.js';
 
 class RawContentChangeEvent {
@@ -104,8 +105,11 @@ export class ExtHostCell {
 	}
 
 	setOutputItems(outputId: string, append: boolean, newOutputItems: extHostProtocol.NotebookOutputItemDto[]) {
+		consoleObservableLogger.debug(`>>> Entering setOutputItems(outputId=${outputId},append=${append},newOutputItems=${newOutputItems})`);
 		const newItems = newOutputItems.map(extHostTypeConverters.NotebookCellOutputItem.to);
 		const output = this._outputs.find(op => op.id === outputId);
+		consoleObservableLogger.debug(`setOutputItems(outputId=${outputId},append=${append},newOutputItems=${newOutputItems}): newItems → ${newItems}`);
+		consoleObservableLogger.debug(`setOutputItems(outputId=${outputId},append=${append},newOutputItems=${newOutputItems}): output → ${output}`);
 		if (output) {
 			if (!append) {
 				output.items.length = 0;
@@ -116,6 +120,7 @@ export class ExtHostCell {
 				// Look for the mimes in the items, and keep track of their order.
 				// Merge the streams into one output item, per mime type.
 				const mimeOutputs = new Map<string, Uint8Array[]>();
+				consoleObservableLogger.debug(`setOutputItems(outputId=${outputId},append=${append},newOutputItems=${newOutputItems}): mimeOutputs → ${mimeOutputs}`);
 				const mimeTypes: string[] = [];
 				output.items.forEach(item => {
 					let items: Uint8Array[];
@@ -130,6 +135,7 @@ export class ExtHostCell {
 				});
 				output.items.length = 0;
 				mimeTypes.forEach(mime => {
+					consoleObservableLogger.debug(`<<< Exiting setOutputItems(outputId=${outputId},append=${append},newOutputItems=${newOutputItems})`);
 					const compressed = notebookCommon.compressOutputItemStreams(mimeOutputs.get(mime)!);
 					output.items.push({
 						mime,
@@ -150,7 +156,9 @@ export class ExtHostCell {
 	}
 
 	setMime(newMime: string | undefined) {
+	consoleObservableLogger.debug(`>>> Entering setMime(newMime=${newMime})`);
 
+	consoleObservableLogger.debug(`<<< Exiting setMime(newMime=${newMime})`);
 	}
 }
 
@@ -184,6 +192,8 @@ export class ExtHostNotebookDocument {
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 		this._disposed = true;
 	}
 
@@ -204,14 +214,20 @@ export class ExtHostNotebookDocument {
 				get metadata() { return that._metadata; },
 				get cellCount() { return that._cells.length; },
 				cellAt(index) {
+					consoleObservableLogger.debug(`>>> Entering cellAt(index=${index})`);
 					index = that._validateIndex(index);
+					consoleObservableLogger.debug(`<<< Exiting cellAt(index=${index})`);
 					return that._cells[index].apiCell;
 				},
 				getCells(range) {
+					consoleObservableLogger.debug(`>>> Entering getCells(range=${range})`);
 					const cells = range ? that._getCells(range) : that._cells;
+					consoleObservableLogger.debug(`getCells(range=${range}): cells → ${cells}`);
 					return cells.map(cell => cell.apiCell);
 				},
 				save() {
+					consoleObservableLogger.debug('>>> Entering save()');
+					consoleObservableLogger.debug('<<< Exiting save()');
 					return that._save();
 				},
 				[Symbol.for('debug.description')]() {
@@ -224,8 +240,10 @@ export class ExtHostNotebookDocument {
 	}
 
 	acceptDocumentPropertiesChanged(data: extHostProtocol.INotebookDocumentPropertiesChangeData) {
+		consoleObservableLogger.debug(`>>> Entering acceptDocumentPropertiesChanged(data=${data})`);
 		if (data.metadata) {
 			this._metadata = Object.freeze({ ...this._metadata, ...data.metadata });
+			consoleObservableLogger.debug(`<<< Exiting acceptDocumentPropertiesChanged(data=${data})`);
 		}
 	}
 

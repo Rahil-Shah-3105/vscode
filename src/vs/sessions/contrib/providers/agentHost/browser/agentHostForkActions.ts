@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ import { ISessionsManagementService } from '../../../../services/sessions/common
 
 registerAction2(class extends ForkConversationAction {
 	protected override async _tryForkAsChat(instantiationService: IInstantiationService, sourceSessionResource: URI, request: IChatSessionRequestHistoryItem | undefined): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _tryForkAsChat(instantiationService=${instantiationService},sourceSessionResource=${sourceSessionResource},request=${request})`);
 		return instantiationService.invokeFunction(async accessor => {
 			const sessionsManagementService = accessor.get(ISessionsManagementService);
 			const sessionsService = accessor.get(ISessionsService);
@@ -27,13 +29,17 @@ registerAction2(class extends ForkConversationAction {
 			const session = sessionsManagementService.getSession(sourceSessionResource)
 				?? sessionsManagementService.getSessions().find(s => s.chats.get().some(c => c.resource.toString() === sourceSessionResource.toString()));
 			if (!session?.capabilities.get().supportsMultipleChats || !isAgentHostProviderId(session.providerId)) {
+				consoleObservableLogger.debug(`_tryForkAsChat(instantiationService=${instantiationService},sourceSessionResource=${sourceSessionResource},request=${request}): session → ${session}`);
+				consoleObservableLogger.debug(`_tryForkAsChat(instantiationService=${instantiationService},sourceSessionResource=${sourceSessionResource},request=${request}): sessionsManagementService → ${sessionsManagementService}`);
 				return false;
 			}
 
 			const requests = chatService.getSession(sourceSessionResource)?.getRequests();
 			let turnId: string | undefined;
 			if (request) {
+				consoleObservableLogger.debug(`_tryForkAsChat(instantiationService=${instantiationService},sourceSessionResource=${sourceSessionResource},request=${request}): requests → ${requests}`);
 				const requestIdx = requests?.findIndex(r => r.id === request.id) ?? -1;
+				consoleObservableLogger.debug(`_tryForkAsChat(instantiationService=${instantiationService},sourceSessionResource=${sourceSessionResource},request=${request}): requestIdx → ${requestIdx}`);
 				if (requestIdx <= 0) {
 					return false;
 				}
@@ -53,6 +59,7 @@ registerAction2(class extends ForkConversationAction {
 	}
 
 	protected override _openForkedSession(instantiationService: IInstantiationService, parentSessionResource: URI, forkedSessionResource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource})`);
 		return instantiationService.invokeFunction(async accessor => {
 			const sessionsManagementService = accessor.get(ISessionsManagementService);
 			const sessionsService = accessor.get(ISessionsService);
@@ -60,6 +67,9 @@ registerAction2(class extends ForkConversationAction {
 
 			const parentSession = sessionsManagementService.getSession(parentSessionResource);
 			if (!parentSession) {
+				consoleObservableLogger.debug(`_openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource}): logService → ${logService}`);
+				consoleObservableLogger.debug(`_openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource}): parentSession → ${parentSession}`);
+				consoleObservableLogger.debug(`_openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource}): sessionsService → ${sessionsService}`);
 				logService.error(`Parent session ${parentSessionResource.toString()} not found when forking conversation`);
 				return super._openForkedSession(instantiationService, parentSessionResource, forkedSessionResource);
 			}
@@ -74,6 +84,7 @@ registerAction2(class extends ForkConversationAction {
 					});
 				}), 30_000);
 				listener?.dispose();
+				consoleObservableLogger.debug(`_openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource}): appeared → ${appeared}`);
 
 				if (!appeared) {
 					logService.error(`Forked session ${forkedSessionResource.toString()} did not appear within timeout`);
@@ -82,5 +93,6 @@ registerAction2(class extends ForkConversationAction {
 			}
 			await sessionsService.openSession(forkedSessionResource);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource})`);
 	}
 });

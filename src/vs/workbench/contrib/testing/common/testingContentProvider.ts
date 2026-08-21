@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,16 +39,21 @@ export class TestingContentProvider implements IWorkbenchContribution, ITextMode
 	 */
 	public async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const existing = this.modelService.getModel(resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): existing → ${existing}`);
 		if (existing && !existing.isDisposed()) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			return existing;
 		}
 
 		const parsed = parseTestUri(resource);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): parsed → ${parsed}`);
 		if (!parsed) {
 			return null;
 		}
 
 		const result = this.resultService.getResult(parsed.resultId);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): result → ${result}`);
 		if (!result) {
 			return null;
 		}
@@ -60,11 +66,14 @@ export class TestingContentProvider implements IWorkbenchContribution, ITextMode
 				text,
 			}]);
 
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): model → ${model}`);
 			const init = VSBuffer.concat(task.output.buffers, task.output.length).toString();
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): init → ${init}`);
 			append(removeAnsiEscapeCodes(init));
 
 			let hadContent = init.length > 0;
 			const dispose = new DisposableStore();
+			consoleObservableLogger.debug(`provideTextContent(resource=${resource}): dispose → ${dispose}`);
 			dispose.add(task.output.onDidWriteData(d => {
 				hadContent ||= d.byteLength > 0;
 				append(removeAnsiEscapeCodes(d.toString()));
@@ -84,6 +93,7 @@ export class TestingContentProvider implements IWorkbenchContribution, ITextMode
 		}
 
 		const test = result?.getStateById(parsed.testExtId);
+		consoleObservableLogger.debug(`provideTextContent(resource=${resource}): test → ${test}`);
 		if (!test) {
 			return null;
 		}
@@ -119,6 +129,7 @@ export class TestingContentProvider implements IWorkbenchContribution, ITextMode
 
 				if (message.type === TestMessageType.Output) {
 					const content = result.tasks[parsed.taskIndex].output.getRange(message.offset, message.length);
+					consoleObservableLogger.debug(`provideTextContent(resource=${resource}): content → ${content}`);
 					text = removeAnsiEscapeCodes(content.toString());
 				} else if (typeof message.message === 'string') {
 					text = removeAnsiEscapeCodes(message.message);

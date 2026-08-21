@@ -6,6 +6,7 @@
 import * as nls from '../../../../nls.js';
 import { URI } from '../../../../base/common/uri.js';
 import * as network from '../../../../base/common/network.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IReference } from '../../../../base/common/lifecycle.js';
 import { IReplaceService } from './replace.js';
 import { IEditorService } from '../../../services/editor/common/editorService.js';
@@ -39,6 +40,8 @@ const toReplaceResource = (fileResource: URI): URI => {
 };
 
 const toFileResource = (replaceResource: URI): URI => {
+	consoleObservableLogger.debug(`>>> Entering toFileResource(replaceResource=${replaceResource})`);
+	consoleObservableLogger.debug(`<<< Exiting toFileResource(replaceResource=${replaceResource})`);
 	return replaceResource.with({ scheme: JSON.parse(replaceResource.query)['scheme'], fragment: '', query: '' });
 };
 

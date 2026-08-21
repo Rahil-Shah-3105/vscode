@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,17 +19,25 @@ export class ListNode implements IDisposable {
 	constructor(public readonly height: number) { }
 
 	static create(node1: Node, node2: Node) {
+		consoleObservableLogger.debug(`>>> Entering create(node1=${node1},node2=${node2})`);
 		const list = new ListNode(node1.height + 1);
 		list.appendChild(node1);
+		consoleObservableLogger.debug(`create(node1=${node1},node2=${node2}): list → ${list}`);
 		list.appendChild(node2);
+		consoleObservableLogger.debug(`>>> Entering constructor(ITextModel=${ITextModel})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ITextModel=${ITextModel})`);
+		consoleObservableLogger.debug(`<<< Exiting create(node1=${node1},node2=${node2})`);
 		return list;
 	}
 
 	canAppendChild(): boolean {
+		consoleObservableLogger.debug('>>> Entering canAppendChild()');
+		consoleObservableLogger.debug('<<< Exiting canAppendChild()');
 		return this._children.length < 3;
 	}
 
 	appendChild(node: Node) {
+		consoleObservableLogger.debug(`>>> Entering appendChild(node=${node})`);
 		if (!this.canAppendChild()) {
 			throw new Error('Cannot insert more than 3 children in a ListNode');
 		}
@@ -38,25 +47,33 @@ export class ListNode implements IDisposable {
 		this._updateParentLength(node.length);
 		if (!isLeaf(node)) {
 			node.parent = this;
+			consoleObservableLogger.debug(`appendChild(node=${node}): node.parent → ${node.parent}`);
 		}
 	}
 
 	private _updateParentLength(delta: number) {
+		consoleObservableLogger.debug(`>>> Entering _updateParentLength(delta=${delta})`);
 		let updateParent = this.parent;
 		while (updateParent) {
+			consoleObservableLogger.debug(`_updateParentLength(delta=${delta}): updateParent → ${updateParent}`);
 			updateParent._length += delta;
 			updateParent = updateParent.parent;
+			consoleObservableLogger.debug(`<<< Exiting _updateParentLength(delta=${delta})`);
 		}
 	}
 
 	unappendChild(): Node {
+		consoleObservableLogger.debug('>>> Entering unappendChild()');
 		const child = this._children.pop()!;
+		consoleObservableLogger.debug(`unappendChild(): child → ${child}`);
 		this._length -= child.length;
 		this._updateParentLength(-child.length);
+		consoleObservableLogger.debug('<<< Exiting unappendChild()');
 		return child;
 	}
 
 	prependChild(node: Node) {
+		consoleObservableLogger.debug(`>>> Entering prependChild(node=${node})`);
 		if (this._children.length >= 3) {
 			throw new Error('Cannot prepend more than 3 children in a ListNode');
 		}
@@ -66,22 +83,31 @@ export class ListNode implements IDisposable {
 		this._updateParentLength(node.length);
 		if (!isLeaf(node)) {
 			node.parent = this;
+			consoleObservableLogger.debug(`prependChild(node=${node}): node.parent → ${node.parent}`);
 		}
 	}
 
 	unprependChild(): Node {
+		consoleObservableLogger.debug('>>> Entering unprependChild()');
 		const child = this._children.shift()!;
+		consoleObservableLogger.debug(`unprependChild(): child → ${child}`);
 		this._length -= child.length;
 		this._updateParentLength(-child.length);
+		consoleObservableLogger.debug('<<< Exiting unprependChild()');
 		return child;
 	}
 
 	lastChild(): Node {
+		consoleObservableLogger.debug('>>> Entering lastChild()');
+		consoleObservableLogger.debug('<<< Exiting lastChild()');
 		return this._children[this._children.length - 1];
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._children.splice(0, this._children.length);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this._root → ${this._root}`);
 	}
 }
 
@@ -109,15 +135,19 @@ export interface TokenUpdate {
 }
 
 function isLeaf(node: Node): node is LeafNode {
+	consoleObservableLogger.debug(`>>> Entering isLeaf(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isLeaf(node=${node})`);
 	return (node as LeafNode).token !== undefined;
 }
 
 // Heavily inspired by https://github.com/microsoft/vscode/blob/4eb2658d592cb6114a7a393655574176cc790c5b/src/vs/editor/common/model/bracketPairsTextModelPart/bracketPairsTree/concat23Trees.ts#L108-L109
 function append(node: Node, nodeToAppend: Node): Node {
 	let curNode = node;
+	consoleObservableLogger.debug(`append(node=${node},nodeToAppend=${nodeToAppend}): curNode → ${curNode}`);
 	const parents: ListNode[] = [];
 	let nodeToAppendOfCorrectHeight: Node | undefined;
 	while (true) {
+		consoleObservableLogger.debug(`>>> Entering append(node=${node},nodeToAppend=${nodeToAppend})`);
 		if (nodeToAppend.height === curNode.height) {
 			nodeToAppendOfCorrectHeight = nodeToAppend;
 			break;
@@ -127,6 +157,7 @@ function append(node: Node, nodeToAppend: Node): Node {
 			throw new Error('unexpected');
 		}
 		parents.push(curNode);
+		consoleObservableLogger.debug(`<<< Exiting append(node=${node},nodeToAppend=${nodeToAppend})`);
 		curNode = curNode.lastChild();
 	}
 	for (let i = parents.length - 1; i >= 0; i--) {
@@ -146,6 +177,7 @@ function append(node: Node, nodeToAppend: Node): Node {
 	}
 	if (nodeToAppendOfCorrectHeight) {
 		const newList = new ListNode(nodeToAppendOfCorrectHeight.height + 1);
+		consoleObservableLogger.debug(`append(node=${node},nodeToAppend=${nodeToAppend}): newList → ${newList}`);
 		newList.appendChild(node);
 		newList.appendChild(nodeToAppendOfCorrectHeight);
 		return newList;
@@ -156,13 +188,16 @@ function append(node: Node, nodeToAppend: Node): Node {
 
 function prepend(list: Node, nodeToAppend: Node): Node {
 	let curNode = list;
+	consoleObservableLogger.debug(`prepend(list=${list},nodeToAppend=${nodeToAppend}): curNode → ${curNode}`);
 	const parents: ListNode[] = [];
 	while (nodeToAppend.height !== curNode.height) {
+		consoleObservableLogger.debug(`>>> Entering prepend(list=${list},nodeToAppend=${nodeToAppend})`);
 		if (isLeaf(curNode)) {
 			throw new Error('unexpected');
 		}
 		parents.push(curNode);
 		// assert 2 <= curNode.childrenFast.length <= 3
+		consoleObservableLogger.debug(`<<< Exiting prepend(list=${list},nodeToAppend=${nodeToAppend})`);
 		curNode = curNode.children[0] as ListNode;
 	}
 	let nodeToPrependOfCorrectHeight: Node | undefined = nodeToAppend;
@@ -190,6 +225,8 @@ function prepend(list: Node, nodeToAppend: Node): Node {
 
 function concat(node1: Node, node2: Node): Node {
 	if (node1.height === node2.height) {
+		consoleObservableLogger.debug(`>>> Entering concat(node1=${node1},node2=${node2})`);
+		consoleObservableLogger.debug(`<<< Exiting concat(node1=${node1},node2=${node2})`);
 		return ListNode.create(node1, node2);
 	}
 	else if (node1.height > node2.height) {
@@ -211,6 +248,8 @@ export class TokenStore implements IDisposable {
 	}
 
 	private createEmptyRoot(): Node {
+		consoleObservableLogger.debug('>>> Entering createEmptyRoot()');
+		consoleObservableLogger.debug('<<< Exiting createEmptyRoot()');
 		return {
 			length: this._textModel.getValueLength(),
 			token: 0,
@@ -255,7 +294,9 @@ export class TokenStore implements IDisposable {
 	}
 
 	delete(length: number, startOffset: number) {
+		consoleObservableLogger.debug(`>>> Entering delete(length=${length},startOffset=${startOffset})`);
 		this.replace(length, startOffset, [], TokenQuality.EditGuess);
+		consoleObservableLogger.debug(`<<< Exiting delete(length=${length},startOffset=${startOffset})`);
 	}
 
 	/**
@@ -363,9 +404,11 @@ export class TokenStore implements IDisposable {
 	getTokenAt(offset: number): TokenUpdate | undefined {
 		let result: TokenUpdate | undefined;
 		this.traverseInOrderInRange(offset, this._root.length, (node, offset) => {
+			consoleObservableLogger.debug(`>>> Entering getTokenAt(offset=${offset})`);
 			if (isLeaf(node)) {
 				result = { token: node.token, startOffsetInclusive: offset, length: node.length };
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting getTokenAt(offset=${offset})`);
 			}
 			return false;
 		});
@@ -375,9 +418,12 @@ export class TokenStore implements IDisposable {
 	getTokensInRange(startOffsetInclusive: number, endOffsetExclusive: number): TokenUpdate[] {
 		const result: { token: number; startOffsetInclusive: number; length: number }[] = [];
 		this.traverseInOrderInRange(startOffsetInclusive, endOffsetExclusive, (node, offset) => {
+			consoleObservableLogger.debug(`>>> Entering getTokensInRange(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive})`);
 			if (isLeaf(node)) {
 				let clippedLength = node.length;
+				consoleObservableLogger.debug(`getTokensInRange(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive}): clippedLength → ${clippedLength}`);
 				let clippedOffset = offset;
+				consoleObservableLogger.debug(`getTokensInRange(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive}): clippedOffset → ${clippedOffset}`);
 				if ((offset < startOffsetInclusive) && (offset + node.length > endOffsetExclusive)) {
 					clippedOffset = startOffsetInclusive;
 					clippedLength = endOffsetExclusive - startOffsetInclusive;
@@ -388,6 +434,7 @@ export class TokenStore implements IDisposable {
 					clippedLength -= (offset + node.length - endOffsetExclusive);
 				}
 				result.push({ token: node.token, startOffsetInclusive: clippedOffset, length: clippedLength });
+			consoleObservableLogger.debug(`<<< Exiting getTokensInRange(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive})`);
 			}
 			return false;
 		});
@@ -396,6 +443,7 @@ export class TokenStore implements IDisposable {
 
 	markForRefresh(startOffsetInclusive: number, endOffsetExclusive: number): void {
 		this.traverseInOrderInRange(startOffsetInclusive, endOffsetExclusive, (node) => {
+			consoleObservableLogger.debug(`>>> Entering markForRefresh(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive})`);
 			if (isLeaf(node)) {
 				node.tokenQuality = TokenQuality.None;
 			}
@@ -416,9 +464,12 @@ export class TokenStore implements IDisposable {
 
 	rangeNeedsRefresh(startOffsetInclusive: number, endOffsetExclusive: number): boolean {
 		let needsRefresh = false;
+		consoleObservableLogger.debug(`rangeNeedsRefresh(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive}): needsRefresh → ${needsRefresh}`);
 		this.traverseInOrderInRange(startOffsetInclusive, endOffsetExclusive, (node) => {
+			consoleObservableLogger.debug(`>>> Entering rangeNeedsRefresh(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive})`);
 			if (isLeaf(node) && (node.tokenQuality !== TokenQuality.Accurate)) {
 				needsRefresh = true;
+			consoleObservableLogger.debug(`<<< Exiting rangeNeedsRefresh(startOffsetInclusive=${startOffsetInclusive},endOffsetExclusive=${endOffsetExclusive})`);
 			}
 			return false;
 		});
@@ -429,12 +480,14 @@ export class TokenStore implements IDisposable {
 		const result: { startOffset: number; endOffset: number }[] = [];
 
 		this.traverseInOrderInRange(0, this._textModel.getValueLength(), (node, offset) => {
+			consoleObservableLogger.debug('>>> Entering getNeedsRefresh()');
 			if (isLeaf(node) && (node.tokenQuality !== TokenQuality.Accurate)) {
 				if ((result.length > 0) && (result[result.length - 1].endOffset === offset)) {
 					result[result.length - 1].endOffset += node.length;
 				} else {
 					result.push({ startOffset: offset, endOffset: offset + node.length });
 				}
+			consoleObservableLogger.debug('<<< Exiting getNeedsRefresh()');
 			}
 			return false;
 		});
@@ -442,8 +495,11 @@ export class TokenStore implements IDisposable {
 	}
 
 	public deepCopy(): TokenStore {
+		consoleObservableLogger.debug('>>> Entering deepCopy()');
 		const newStore = new TokenStore(this._textModel);
+		consoleObservableLogger.debug(`deepCopy(): newStore → ${newStore}`);
 		newStore._root = this._copyNodeIterative(this._root);
+		consoleObservableLogger.debug('<<< Exiting deepCopy()');
 		return newStore;
 	}
 
@@ -452,9 +508,11 @@ export class TokenStore implements IDisposable {
 			? { length: root.length, token: root.token, tokenQuality: root.tokenQuality, height: root.height }
 			: new ListNode(root.height);
 
+		consoleObservableLogger.debug(`_copyNodeIterative(root=${root}): newRoot → ${newRoot}`);
 		const stack: Array<[Node, Node]> = [[root, newRoot]];
 
 		while (stack.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _copyNodeIterative(root=${root})`);
 			const [oldNode, clonedNode] = stack.pop()!;
 			if (!isLeaf(oldNode)) {
 				for (const child of oldNode.children) {
@@ -462,9 +520,11 @@ export class TokenStore implements IDisposable {
 						? { length: child.length, token: child.token, tokenQuality: child.tokenQuality, height: child.height }
 						: new ListNode(child.height);
 
+					consoleObservableLogger.debug(`_copyNodeIterative(root=${root}): childCopy → ${childCopy}`);
 					(clonedNode as ListNode).appendChild(childCopy);
 					stack.push([child, childCopy]);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _copyNodeIterative(root=${root})`);
 			}
 		}
 
@@ -479,8 +539,10 @@ export class TokenStore implements IDisposable {
 		const stack: Array<[Node, number]> = [[root, 0]];
 
 		while (stack.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering printTree(root=${root})`);
 			const [node, depth] = stack.pop()!;
 			const indent = '  '.repeat(depth);
+			consoleObservableLogger.debug(`printTree(root=${root}): indent → ${indent}`);
 
 			if (isLeaf(node)) {
 				result.push(`${indent}Leaf(length: ${node.length}, token: ${node.token}, refresh: ${node.tokenQuality})\n`);
@@ -490,6 +552,7 @@ export class TokenStore implements IDisposable {
 				for (let i = node.children.length - 1; i >= 0; i--) {
 					stack.push([node.children[i], depth + 1]);
 				}
+			consoleObservableLogger.debug(`<<< Exiting printTree(root=${root})`);
 			}
 		}
 

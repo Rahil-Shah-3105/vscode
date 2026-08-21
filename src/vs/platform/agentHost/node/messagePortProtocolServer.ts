@@ -9,6 +9,7 @@ import { IServerChannel } from '../../../base/parts/ipc/common/ipc.js';
 import { AgentHostTransportKind } from '../common/agentHostTelemetry.js';
 import { JSON_RPC_PARSE_ERROR, type AhpServerNotification, type JsonRpcNotification, type JsonRpcParseErrorResponse, type JsonRpcRequest, type JsonRpcResponse, type ProtocolMessage } from '../common/state/sessionProtocol.js';
 import type { IProtocolServer, IProtocolTransport } from '../common/state/sessionTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Adapts MessagePort IPC clients to Agent Host Protocol transports.
@@ -30,6 +31,7 @@ export class MessagePortProtocolServer<TContext> extends Disposable implements I
 			case 'frame':
 				return this._getOrCreateTransport(ctx).onFrame as Event<T>;
 			case 'close':
+			consoleObservableLogger.debug(`<<< Exiting listen(ctx=${ctx},event=${event})`);
 				return this._getOrCreateTransport(ctx).onClose as Event<T>;
 		}
 
@@ -52,6 +54,7 @@ export class MessagePortProtocolServer<TContext> extends Disposable implements I
 
 				const transport = this._transports.get(ctx);
 				if (!transport?.isConnected) {
+					consoleObservableLogger.debug(`call(ctx=${ctx},command=${command},arg=${arg}): transport → ${transport}`);
 					throw new Error('send: client is not connected');
 				}
 
@@ -60,6 +63,7 @@ export class MessagePortProtocolServer<TContext> extends Disposable implements I
 			}
 			case 'close':
 				this.closeClient(ctx);
+			consoleObservableLogger.debug(`<<< Exiting call(ctx=${ctx},command=${command},arg=${arg})`);
 				return undefined as T;
 		}
 
@@ -71,7 +75,10 @@ export class MessagePortProtocolServer<TContext> extends Disposable implements I
 	 */
 	closeClient(ctx: TContext): void {
 		const transport = this._transports.get(ctx);
+		consoleObservableLogger.debug(`closeClient(ctx=${ctx}): transport → ${transport}`);
 		if (!transport) {
+			consoleObservableLogger.debug(`>>> Entering closeClient(ctx=${ctx})`);
+			consoleObservableLogger.debug(`<<< Exiting closeClient(ctx=${ctx})`);
 			return;
 		}
 
@@ -81,19 +88,26 @@ export class MessagePortProtocolServer<TContext> extends Disposable implements I
 
 	override dispose(): void {
 		const transports = [...this._transports.values()];
+		consoleObservableLogger.debug(`dispose(): transports → ${transports}`);
 		this._transports.clear();
 		for (const transport of transports) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			transport.dispose();
 		}
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._isClosed → ${this._isClosed}`);
 	}
 
 	private _getOrCreateTransport(ctx: TContext): MessagePortProtocolTransport {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateTransport(ctx=${ctx})`);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateTransport(ctx=${ctx})`);
 			throw new Error('MessagePortProtocolServer is disposed');
 		}
 
 		let transport = this._transports.get(ctx);
+		consoleObservableLogger.debug(`_getOrCreateTransport(ctx=${ctx}): transport → ${transport}`);
 		if (!transport) {
 			transport = new MessagePortProtocolTransport();
 			this._transports.set(ctx, transport);
@@ -131,23 +145,31 @@ class MessagePortProtocolTransport extends Disposable implements IProtocolTransp
 
 	connect(): boolean {
 		if (this._isClosed || this._isConnected) {
+			consoleObservableLogger.debug('>>> Entering connect()');
+			consoleObservableLogger.debug('<<< Exiting connect()');
 			return false;
 		}
 
 		this._isConnected = true;
+		consoleObservableLogger.debug(`connect(): this._isConnected → ${this._isConnected}`);
 		return true;
 	}
 
 	acceptFrame(frame: string): void {
+		consoleObservableLogger.debug(`>>> Entering acceptFrame(frame=${frame})`);
 		try {
 			this._onMessage.fire(JSON.parse(frame) as ProtocolMessage);
 		} catch {
+			consoleObservableLogger.error(`Exception in acceptFrame(frame=${frame}): (no error binding)`);
 			this.send({ jsonrpc: '2.0', id: null, error: { code: JSON_RPC_PARSE_ERROR, message: 'Parse error' } });
 		}
+		consoleObservableLogger.debug(`<<< Exiting acceptFrame(frame=${frame})`);
 	}
 
 	send(message: ProtocolMessage | AhpServerNotification | JsonRpcNotification | JsonRpcParseErrorResponse | JsonRpcResponse | JsonRpcRequest): void {
 		if (!this.isConnected) {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting send(message=${message})`);
 			return;
 		}
 

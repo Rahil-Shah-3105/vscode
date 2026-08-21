@@ -6,6 +6,7 @@
 import * as nls from '../../../../nls.js';
 import * as dom from '../../../../base/browser/dom.js';
 import * as cssJs from '../../../../base/browser/cssValue.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action, IAction } from '../../../../base/common/actions.js';
 import { URI, UriComponents } from '../../../../base/common/uri.js';
 import { ActionViewItem } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -17,12 +18,17 @@ export class ToggleReactionsAction extends Action {
 	constructor(toggleDropdownMenu: () => void, title?: string) {
 		super(ToggleReactionsAction.ID, title || nls.localize('pickReactions', "Pick Reactions..."), 'toggle-reactions', true);
 		this.toggleDropdownMenu = toggleDropdownMenu;
+		consoleObservableLogger.debug(`<<< Exiting constructor(action=${action})`);
 	}
 	override run(): Promise<any> {
+		consoleObservableLogger.debug('>>> Entering run()');
 		this.toggleDropdownMenu();
+		consoleObservableLogger.debug('<<< Exiting run()');
 		return Promise.resolve(true);
 	}
 	get menuActions() {
+		consoleObservableLogger.debug('>>> Entering menuActions()');
+		consoleObservableLogger.debug('<<< Exiting menuActions()');
 		return this._menuActions;
 	}
 	set menuActions(actions: IAction[]) {
@@ -32,9 +38,11 @@ export class ToggleReactionsAction extends Action {
 export class ReactionActionViewItem extends ActionViewItem {
 	constructor(action: ReactionAction) {
 		super(null, action, {});
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action})`);
 	}
 	protected override updateLabel(): void {
 		if (!this.label) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
 			return;
 		}
 
@@ -44,23 +52,30 @@ export class ReactionActionViewItem extends ActionViewItem {
 		}
 		if (!action.icon) {
 			const reactionLabel = dom.append(this.label, dom.$('span.reaction-label'));
+			consoleObservableLogger.debug(`updateLabel(): reactionLabel → ${reactionLabel}`);
 			reactionLabel.innerText = action.label;
 		} else {
+			consoleObservableLogger.debug(`updateLabel(): reactionLabel.innerText → ${reactionLabel.innerText}`);
 			const reactionIcon = dom.append(this.label, dom.$('.reaction-icon'));
+			consoleObservableLogger.debug(`updateLabel(): reactionIcon → ${reactionIcon}`);
 			const uri = URI.revive(action.icon);
+			consoleObservableLogger.debug(`updateLabel(): uri → ${uri}`);
 			reactionIcon.style.backgroundImage = cssJs.asCSSUrl(uri);
 		}
 		if (action.count) {
 			const reactionCount = dom.append(this.label, dom.$('span.reaction-count'));
 			reactionCount.innerText = `${action.count}`;
+			consoleObservableLogger.debug(`updateLabel(): reactionCount → ${reactionCount}`);
 		}
 	}
 
 	protected override getTooltip(): string | undefined {
 		const action = this.action as ReactionAction;
 		const toggleMessage = action.enabled ? nls.localize('comment.toggleableReaction', "Toggle reaction, ") : '';
+		consoleObservableLogger.debug(`getTooltip(): toggleMessage → ${toggleMessage}`);
 
 		if (action.count === undefined) {
+			consoleObservableLogger.debug('>>> Entering getTooltip()');
 			return nls.localize({
 				key: 'comment.reactionLabelNone', comment: [
 					'This is a tooltip for an emoji button so that the current user can toggle their reaction to a comment.',

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -82,10 +83,14 @@ export class InlineTextModelCollection extends Disposable {
 
 	constructor(@IModelService modelService: IModelService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IModelService=${IModelService})`);
 		this._collection = new InlineTextModelReferenceCollection(modelService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IModelService=${IModelService})`);
 	}
 
 	acquire(uri: URI, value: string, languageSelection: ILanguageSelection | null, isForSimpleWidget: boolean) {
+		consoleObservableLogger.debug(`>>> Entering acquire(uri=${uri},value=${value},languageSelection=${languageSelection},isForSimpleWidget=${isForSimpleWidget})`);
+		consoleObservableLogger.debug(`<<< Exiting acquire(uri=${uri},value=${value},languageSelection=${languageSelection},isForSimpleWidget=${isForSimpleWidget})`);
 		return this._collection.acquire(uri.toString(), uri, value, languageSelection, isForSimpleWidget);
 	}
 }
@@ -96,10 +101,14 @@ class InlineTextModelReferenceCollection extends ReferenceCollection<ITextModel>
 	}
 
 	protected override createReferencedObject(key: string, uri: URI, value: string, languageSelection: ILanguageSelection | null, isForSimpleWidget: boolean): ITextModel {
+		consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key},uri=${uri},value=${value},languageSelection=${languageSelection},isForSimpleWidget=${isForSimpleWidget})`);
+		consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key},uri=${uri},value=${value},languageSelection=${languageSelection},isForSimpleWidget=${isForSimpleWidget})`);
 		return this.modelService.createModel(value, languageSelection, uri, isForSimpleWidget);
 	}
 
 	protected override destroyReferencedObject(_key: string, model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(_key=${_key},model=${model})`);
 		model.dispose();
+		consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(_key=${_key},model=${model})`);
 	}
 }

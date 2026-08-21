@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -266,9 +267,13 @@ export class BrowserView extends Disposable {
 
 	private setupEventListeners(): void {
 		const webContents = this._view.webContents;
+		consoleObservableLogger.debug(`setupEventListeners(): webContents → ${webContents}`);
 
 		// DevTools state events
 		webContents.on('devtools-opened', () => {
+			consoleObservableLogger.debug('>>> Entering setupEventListeners()');
+			consoleObservableLogger.error('Exception in setupEventListeners():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting setupEventListeners()');
 			this._onDidChangeDevToolsState.fire({ isDevToolsOpen: true });
 		});
 
@@ -289,6 +294,8 @@ export class BrowserView extends Disposable {
 							cache: 'force-cache'
 						});
 						if (!response.ok) {
+							const _start = Date.now();
+							consoleObservableLogger.info(`setupEventListeners(): API call took ${Date.now() - _start} ms`);
 							throw new Error(`Failed to fetch favicon: ${response.status} ${response.statusText}`);
 						}
 						const type = await response.headers.get('content-type');
@@ -316,6 +323,7 @@ export class BrowserView extends Disposable {
 			if (this._lastFavicon) {
 				this._lastFavicon = undefined;
 				this._onDidChangeFavicon.fire({ favicon: this._lastFavicon });
+				consoleObservableLogger.debug(`setupEventListeners(): this._lastFavicon → ${this._lastFavicon}`);
 				this._currentHistoryHandle?.update({ favicon: null });
 			}
 		});
@@ -326,7 +334,9 @@ export class BrowserView extends Disposable {
 			}
 			// URL.parse (vs `new URL`) tolerates about:/blob:/empty strings without throwing.
 			const host = URL.parse(event.url)?.host;
+			consoleObservableLogger.debug(`setupEventListeners(): host → ${host}`);
 			const currHost = URL.parse(this.webContents.getURL())?.host;
+			consoleObservableLogger.debug(`setupEventListeners(): currHost → ${currHost}`);
 			if (host !== currHost) {
 				this._lastFavicon = undefined;
 			}
@@ -344,6 +354,7 @@ export class BrowserView extends Disposable {
 		});
 
 		const fireNavigationEvent = (url: string) => {
+			consoleObservableLogger.debug(`>>> Entering fireNavigationEvent(url=${url})`);
 			this._onDidNavigate.fire({
 				url,
 				title: webContents.getTitle(),
@@ -352,16 +363,20 @@ export class BrowserView extends Disposable {
 				certificateError: this.session.trust.getCertificateError(url)
 			});
 			this._recordNavigation(url);
+			consoleObservableLogger.debug(`<<< Exiting fireNavigationEvent(url=${url})`);
 		};
 
 		const fireLoadingEvent = (loading: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering fireLoadingEvent(loading=${loading})`);
 			this._onDidChangeLoadingState.fire({ loading, error: this._lastError });
+			consoleObservableLogger.debug(`<<< Exiting fireLoadingEvent(loading=${loading})`);
 		};
 
 		// Loading state events
 		webContents.on('did-start-loading', () => {
 			this._lastError = undefined;
 
+			consoleObservableLogger.debug(`setupEventListeners(): this._lastError → ${this._lastError}`);
 			// Don't fire loading events for e.g. same-document navigations
 			if (webContents.isLoadingMainFrame()) {
 				fireLoadingEvent(true);
@@ -457,7 +472,9 @@ export class BrowserView extends Disposable {
 		});
 
 		const onCommandKeydown = (_event: unknown, keyEvent: IBrowserViewKeyDownEvent) => {
+			consoleObservableLogger.debug(`>>> Entering onCommandKeydown(_event=${_event},keyEvent=${keyEvent})`);
 			this._onDidKeyCommand.fire(keyEvent);
+			consoleObservableLogger.debug(`<<< Exiting onCommandKeydown(_event=${_event},keyEvent=${keyEvent})`);
 		};
 
 		// Forward key down events that weren't handled by the page to the workbench for shortcut handling.
@@ -478,6 +495,7 @@ export class BrowserView extends Disposable {
 				&& !webContents.isCrashed()
 				&& !this.debugger.isPaused;
 			if (pageIsAvailable) {
+				consoleObservableLogger.debug(`setupEventListeners(): pageIsAvailable → ${pageIsAvailable}`);
 				return;
 			}
 
@@ -550,6 +568,8 @@ export class BrowserView extends Disposable {
 				// Each user gesture allows one popup window within 1 second
 				if (this._lastUserGestureTimestamp > Date.now() - 1000) {
 					this._lastUserGestureTimestamp = -Infinity;
+					consoleObservableLogger.debug(`consumePopupPermission(location=${location}): this._lastUserGestureTimestamp → ${this._lastUserGestureTimestamp}`);
+				consoleObservableLogger.debug(`<<< Exiting consumePopupPermission(location=${location})`);
 					return true;
 				}
 
@@ -563,10 +583,15 @@ export class BrowserView extends Disposable {
 	private _recordNavigation(url: string): void {
 		const webContents = this._view.webContents;
 		const activeIndex = webContents.navigationHistory.getActiveIndex();
+		consoleObservableLogger.debug(`_recordNavigation(url=${url}): activeIndex → ${activeIndex}`);
 
 		if (!isTrackableHistoryUrl(url)) {
+			consoleObservableLogger.debug(`>>> Entering _recordNavigation(url=${url})`);
 			this._currentHistoryHandle = undefined;
 			this._lastCommittedEntryIndex = activeIndex;
+			consoleObservableLogger.debug(`<<< Exiting _recordNavigation(url=${url})`);
+			consoleObservableLogger.debug(`_recordNavigation(url=${url}): this._currentHistoryHandle → ${this._currentHistoryHandle}`);
+		consoleObservableLogger.debug(`_recordNavigation(url=${url}): this._lastCommittedEntryIndex → ${this._lastCommittedEntryIndex}`);
 			return;
 		}
 
@@ -588,6 +613,7 @@ export class BrowserView extends Disposable {
 			this._lastFavicon,
 			userInitiated,
 		);
+		consoleObservableLogger.debug(`_recordNavigation(url=${url}): this._explicitNavigationPending → ${this._explicitNavigationPending}`);
 	}
 
 	get webContents(): Electron.WebContents {
@@ -598,9 +624,11 @@ export class BrowserView extends Disposable {
 	 * Get the current state of this browser view
 	 */
 	getState(): IBrowserViewState {
+		consoleObservableLogger.debug('>>> Entering getState()');
 		const webContents = this._view.webContents;
 		const url = webContents.getURL();
 
+		consoleObservableLogger.debug('<<< Exiting getState()');
 		return {
 			url,
 			title: webContents.getTitle(),
@@ -632,12 +660,15 @@ export class BrowserView extends Disposable {
 
 	setAudience(audience: IBrowserViewAudience, enabled: boolean): void {
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering setAudience(audience=${audience},enabled=${enabled})`);
 			if (!this._audiences.some(candidate => equalsBrowserViewAudience(candidate, audience))) {
 				this._audiences = [...this._audiences, audience];
 				this._onDidChangeAudiences.fire([...this._audiences]);
+				consoleObservableLogger.debug(`setAudience(audience=${audience},enabled=${enabled}): this._audiences → ${this._audiences}`);
 			}
 		} else {
 			const audiences = this._audiences.filter(candidate => !matchesBrowserViewAudience(candidate, audience));
+			consoleObservableLogger.debug(`setAudience(audience=${audience},enabled=${enabled}): audiences → ${audiences}`);
 			if (audiences.length !== this._audiences.length) {
 				this._audiences = audiences;
 				this._onDidChangeAudiences.fire([...this._audiences]);
@@ -647,18 +678,22 @@ export class BrowserView extends Disposable {
 
 	setAudiences(audiences: readonly IBrowserViewAudience[]): void {
 		if (audiences.length === this._audiences.length && audiences.every(audience => this._audiences.some(candidate => equalsBrowserViewAudience(candidate, audience)))) {
+			consoleObservableLogger.debug(`>>> Entering setAudiences(audiences=${audiences})`);
 			return;
 		}
 
 		this._audiences = [...audiences];
 		this._onDidChangeAudiences.fire([...this._audiences]);
+		consoleObservableLogger.debug(`setAudiences(audiences=${audiences}): this._audiences → ${this._audiences}`);
 	}
 
 	/**
 	 * Toggle developer tools for this browser view.
 	 */
 	toggleDevTools(): void {
+		consoleObservableLogger.debug('>>> Entering toggleDevTools()');
 		this._view.webContents.toggleDevTools();
+		consoleObservableLogger.debug('<<< Exiting toggleDevTools()');
 	}
 
 	/**
@@ -666,11 +701,15 @@ export class BrowserView extends Disposable {
 	 */
 	layout(bounds: IBrowserViewBounds): void {
 		if (this._currentWindow?.win?.id !== bounds.windowId) {
+			consoleObservableLogger.debug(`>>> Entering layout(bounds=${bounds})`);
 			const newWindow = this._windowById(bounds.windowId);
 			if (newWindow) {
+				consoleObservableLogger.debug(`layout(bounds=${bounds}): newWindow → ${newWindow}`);
 				this._currentWindow?.win?.contentView.removeChildView(this._view);
 				this._currentWindow = newWindow;
 				newWindow.win?.contentView.addChildView(this._view);
+				consoleObservableLogger.debug(`layout(bounds=${bounds}): this._currentWindow → ${this._currentWindow}`);
+			consoleObservableLogger.debug(`<<< Exiting layout(bounds=${bounds})`);
 			}
 		}
 
@@ -689,14 +728,17 @@ export class BrowserView extends Disposable {
 
 		this._hasBeenLaidOut = true;
 		if (this._wantsVisibility && !this._view.getVisible()) {
+			consoleObservableLogger.debug(`layout(bounds=${bounds}): this._hasBeenLaidOut → ${this._hasBeenLaidOut}`);
 			this._view.setVisible(true);
 		}
 	}
 
 	setBrowserZoomIndex(zoomIndex: number): void {
+		consoleObservableLogger.debug(`>>> Entering setBrowserZoomIndex(zoomIndex=${zoomIndex})`);
 		this._browserZoomIndex = Math.max(0, Math.min(zoomIndex, browserZoomFactors.length - 1));
 		const browserZoomFactor = browserZoomFactors[this._browserZoomIndex];
 		this._view.webContents.setZoomFactor(browserZoomFactor);
+		consoleObservableLogger.debug(`<<< Exiting setBrowserZoomIndex(zoomIndex=${zoomIndex})`);
 	}
 
 	/**
@@ -704,6 +746,7 @@ export class BrowserView extends Disposable {
 	 */
 	setVisible(visible: boolean): void {
 		if (this._wantsVisibility === visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 			return;
 		}
 
@@ -718,12 +761,15 @@ export class BrowserView extends Disposable {
 
 		this._wantsVisibility = visible;
 		this._onDidChangeVisibility.fire({ visible });
+		consoleObservableLogger.debug(`setVisible(visible=${visible}): this._wantsVisibility → ${this._wantsVisibility}`);
 	}
 
 	/**
 	 * Get captured console logs.
 	 */
 	getConsoleLogs(): string {
+		consoleObservableLogger.debug('>>> Entering getConsoleLogs()');
+		consoleObservableLogger.debug('<<< Exiting getConsoleLogs()');
 		return this._consoleLogs.join('\n');
 	}
 
@@ -732,17 +778,22 @@ export class BrowserView extends Disposable {
 	 */
 	async loadURL(url: string): Promise<void> {
 		if (this._redirectPinnedNavigation(url)) {
+			consoleObservableLogger.debug(`>>> Entering loadURL(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting loadURL(url=${url})`);
 			return;
 		}
 		this._explicitNavigationPending = true;
 		// Wait for the tunnel proxy (if any) to be applied so the navigation
 		// and the requests it triggers flow through the proxy.
 		await this.session.remote.whenReady;
+		consoleObservableLogger.debug(`loadURL(url=${url}): this._explicitNavigationPending → ${this._explicitNavigationPending}`);
 		await this._view.webContents.loadURL(url);
 	}
 
 	private _redirectPinnedNavigation(url: string): boolean {
 		if (!this.associatedResource || isBrowserViewAssociatedResourceNavigation(this.associatedResource, url)) {
+			consoleObservableLogger.debug(`>>> Entering _redirectPinnedNavigation(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting _redirectPinnedNavigation(url=${url})`);
 			return false;
 		}
 
@@ -758,6 +809,8 @@ export class BrowserView extends Disposable {
 	 * Get the current URL
 	 */
 	getURL(): string {
+		consoleObservableLogger.debug('>>> Entering getURL()');
+		consoleObservableLogger.debug('<<< Exiting getURL()');
 		return this._view.webContents.getURL();
 	}
 
@@ -766,7 +819,9 @@ export class BrowserView extends Disposable {
 	 */
 	goBack(): void {
 		if (this._view.webContents.navigationHistory.canGoBack()) {
+			consoleObservableLogger.debug('>>> Entering goBack()');
 			this._view.webContents.navigationHistory.goBack();
+			consoleObservableLogger.debug('<<< Exiting goBack()');
 		}
 	}
 
@@ -775,7 +830,9 @@ export class BrowserView extends Disposable {
 	 */
 	goForward(): void {
 		if (this._view.webContents.navigationHistory.canGoForward()) {
+			consoleObservableLogger.debug('>>> Entering goForward()');
 			this._view.webContents.navigationHistory.goForward();
+			consoleObservableLogger.debug('<<< Exiting goForward()');
 		}
 	}
 
@@ -784,6 +841,8 @@ export class BrowserView extends Disposable {
 	 */
 	reload(hard?: boolean): void {
 		if (hard) {
+			consoleObservableLogger.debug(`>>> Entering reload(hard=${hard})`);
+			consoleObservableLogger.debug(`<<< Exiting reload(hard=${hard})`);
 			this._view.webContents.reloadIgnoringCache();
 		} else {
 			this._view.webContents.reload();
@@ -794,6 +853,8 @@ export class BrowserView extends Disposable {
 	 * Check if the view can navigate back
 	 */
 	canGoBack(): boolean {
+		consoleObservableLogger.debug('>>> Entering canGoBack()');
+		consoleObservableLogger.debug('<<< Exiting canGoBack()');
 		return this._view.webContents.navigationHistory.canGoBack();
 	}
 
@@ -801,6 +862,8 @@ export class BrowserView extends Disposable {
 	 * Check if the view can navigate forward
 	 */
 	canGoForward(): boolean {
+		consoleObservableLogger.debug('>>> Entering canGoForward()');
+		consoleObservableLogger.debug('<<< Exiting canGoForward()');
 		return this._view.webContents.navigationHistory.canGoForward();
 	}
 
@@ -809,13 +872,17 @@ export class BrowserView extends Disposable {
 	 */
 	async captureScreenshot(options?: IBrowserViewCaptureScreenshotOptions): Promise<VSBuffer> {
 		if (!this._view.getVisible()) {
+			consoleObservableLogger.debug(`>>> Entering captureScreenshot(options=${options})`);
 			// This ensures the webContents rendering pipeline is ready so background tabs can be captured too.
 			this._view.setVisible(true);
+			consoleObservableLogger.error(`Exception in captureScreenshot(options=${options}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting captureScreenshot(options=${options})`);
 			this._view.setVisible(false);
 		}
 
 		const quality = options?.quality ?? 80;
 		const format = options?.format ?? 'jpeg';
+		consoleObservableLogger.debug(`captureScreenshot(options=${options}): format → ${format}`);
 
 		if (options?.fullPage && !options.screenRect && !options.pageRect) {
 			return this._captureFullPageScreenshot(format, quality);
@@ -823,8 +890,10 @@ export class BrowserView extends Disposable {
 
 		if (options?.pageRect) {
 			const zoomFactor = this._view.webContents.getZoomFactor();
+			consoleObservableLogger.debug(`captureScreenshot(options=${options}): zoomFactor → ${zoomFactor}`);
 			// The visual viewport scale accounts for pinch-to-zoom magnification, which is separate from the regular zoom factor.
 			const visualViewportScale = await this.inspector.getVisualViewportScale();
+			consoleObservableLogger.debug(`captureScreenshot(options=${options}): visualViewportScale → ${visualViewportScale}`);
 			const emulationScale = this.emulator.emulatedScaleFactor;
 			options.screenRect = {
 				x: options.pageRect.x * visualViewportScale * zoomFactor * emulationScale,
@@ -834,6 +903,7 @@ export class BrowserView extends Disposable {
 			};
 		}
 		if (options?.awaitNextPaint) {
+			consoleObservableLogger.debug(`captureScreenshot(options=${options}): options.screenRect → ${options.screenRect}`);
 			await this._waitForNextPaint();
 		}
 		const image = await (async () => {
@@ -860,23 +930,31 @@ export class BrowserView extends Disposable {
 			throw new Error(`Failed to capture screenshot after ${maxAttempts} attempts`, { cause: lastError });
 		})();
 		const buffer = format === 'png' ? image.toPNG() : image.toJPEG(quality);
+		consoleObservableLogger.debug(`captureScreenshot(options=${options}): image → ${image}`);
+		consoleObservableLogger.debug(`captureScreenshot(options=${options}): buffer → ${buffer}`);
 		const screenshot = VSBuffer.wrap(buffer);
 		// Only update _lastScreenshot if capturing the full view
 		if (!options?.screenRect) {
+			consoleObservableLogger.debug(`captureScreenshot(options=${options}): screenshot → ${screenshot}`);
 			this._lastScreenshot = screenshot;
 		}
+		consoleObservableLogger.debug(`captureScreenshot(options=${options}): this._lastScreenshot → ${this._lastScreenshot}`);
 		return screenshot;
 	}
 
 	// Capture a screenshot of the full scrollable document (beyond the viewport) via CDP.
 	private async _captureFullPageScreenshot(format: 'jpeg' | 'png', quality: number): Promise<VSBuffer> {
 		const metrics = await this.debugger.sendCommand('Page.getLayoutMetrics') as { cssContentSize?: { width: number; height: number } };
+		consoleObservableLogger.debug(`_captureFullPageScreenshot(format=${format},quality=${quality}): metrics → ${metrics}`);
 		// Size in CSS pixels
 		const size = metrics.cssContentSize;
 		if (!size) {
+			consoleObservableLogger.debug(`>>> Entering _captureFullPageScreenshot(format=${format},quality=${quality})`);
+			consoleObservableLogger.debug(`<<< Exiting _captureFullPageScreenshot(format=${format},quality=${quality})`);
 			throw new Error('Page.getLayoutMetrics did not return a cssContentSize');
 		}
 		const zoomFactor = this._view.webContents.getZoomFactor();
+		consoleObservableLogger.debug(`_captureFullPageScreenshot(format=${format},quality=${quality}): zoomFactor → ${zoomFactor}`);
 		const clipWidth = size.width * zoomFactor;
 		const clipHeight = size.height * zoomFactor;
 		// CDP renders the screenshot at device pixels, so the output bitmap dimensions are roughly
@@ -888,9 +966,12 @@ export class BrowserView extends Disposable {
 		// window can be resolved (e.g. during teardown).
 		const hostWindow = this._hostWindow;
 		const display = hostWindow ? screen.getDisplayMatching(hostWindow.getBounds()) : screen.getPrimaryDisplay();
+		consoleObservableLogger.debug(`_captureFullPageScreenshot(format=${format},quality=${quality}): display → ${display}`);
 		const devicePixelRatio = display.scaleFactor;
 		const maxClipDimension = BrowserView.MAX_FULL_PAGE_SCREENSHOT_DIMENSION / Math.max(devicePixelRatio, 1);
+		consoleObservableLogger.debug(`_captureFullPageScreenshot(format=${format},quality=${quality}): maxClipDimension → ${maxClipDimension}`);
 		const scale = Math.min(1, maxClipDimension / Math.max(clipWidth, clipHeight));
+		consoleObservableLogger.debug(`_captureFullPageScreenshot(format=${format},quality=${quality}): scale → ${scale}`);
 		try {
 			const result = await this.debugger.sendCommand('Page.captureScreenshot', {
 				format,
@@ -920,6 +1001,7 @@ export class BrowserView extends Disposable {
 	}
 
 	private async _waitForNextPaint(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _waitForNextPaint()');
 		const WAIT_TIMEOUT_MS = 100;
 		try {
 			await Promise.race([
@@ -930,9 +1012,11 @@ export class BrowserView extends Disposable {
 				new Promise<void>(resolve => setTimeout(resolve, WAIT_TIMEOUT_MS))
 			]);
 		} catch {
+			consoleObservableLogger.error('Exception in _waitForNextPaint()');
 			// `Runtime.evaluate` can throw if the page navigates while we're waiting;
 			// just proceed in that case.
 		}
+		consoleObservableLogger.debug('<<< Exiting _waitForNextPaint()');
 	}
 
 	/**
@@ -941,6 +1025,8 @@ export class BrowserView extends Disposable {
 	async focus(force?: boolean): Promise<void> {
 		// By default, only focus the view if its window is already focused.
 		if (!force && !this._currentWindow?.win?.isFocused()) {
+			consoleObservableLogger.debug(`>>> Entering focus(force=${force})`);
+			consoleObservableLogger.debug(`<<< Exiting focus(force=${force})`);
 			return;
 		}
 		this._view.webContents.focus();
@@ -950,6 +1036,7 @@ export class BrowserView extends Disposable {
 	 * Find text in the page
 	 */
 	async findInPage(text: string, options?: IBrowserViewFindInPageOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering findInPage(text=${text},options=${options})`);
 		this._view.webContents.findInPage(text, {
 			matchCase: options?.matchCase ?? false,
 			forward: options?.forward ?? true,
@@ -959,13 +1046,16 @@ export class BrowserView extends Disposable {
 			// We name it `recompute` in our internal options to better reflect its purpose / behavior.
 			findNext: options?.recompute ?? false
 		});
+		consoleObservableLogger.debug(`<<< Exiting findInPage(text=${text},options=${options})`);
 	}
 
 	/**
 	 * Stop finding in page
 	 */
 	async stopFindInPage(keepSelection?: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering stopFindInPage(keepSelection=${keepSelection})`);
 		this._view.webContents.stopFindInPage(keepSelection ? 'keepSelection' : 'clearSelection');
+		consoleObservableLogger.debug(`<<< Exiting stopFindInPage(keepSelection=${keepSelection})`);
 	}
 
 	/**
@@ -975,6 +1065,9 @@ export class BrowserView extends Disposable {
 	async getSelectedText(): Promise<string> {
 		// we don't want to wait for the page to finish loading, which executeJavaScript normally does.
 		if (this._view.webContents.isLoading()) {
+			consoleObservableLogger.debug('>>> Entering getSelectedText()');
+			consoleObservableLogger.error('Exception in getSelectedText()');
+			consoleObservableLogger.debug('<<< Exiting getSelectedText()');
 			return '';
 		}
 		try {
@@ -989,7 +1082,9 @@ export class BrowserView extends Disposable {
 	 * Clear all storage data for this browser view's session
 	 */
 	async clearStorage(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering clearStorage()');
 		await this.session.clearData();
+		consoleObservableLogger.debug('<<< Exiting clearStorage()');
 	}
 
 	/**
@@ -997,29 +1092,37 @@ export class BrowserView extends Disposable {
 	 * or `null` to cancel the chooser.
 	 */
 	selectDevice(requestId: string, deviceId: string | null): void {
+		consoleObservableLogger.debug(`>>> Entering selectDevice(requestId=${requestId},deviceId=${deviceId})`);
 		this.session.permissions.resolveDevice(requestId, deviceId);
+		consoleObservableLogger.debug(`<<< Exiting selectDevice(requestId=${requestId},deviceId=${deviceId})`);
 	}
 
 	/**
 	 * Trust a certificate for a given host and reload the page.
 	 */
 	async trustCertificate(host: string, fingerprint: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering trustCertificate(host=${host},fingerprint=${fingerprint})`);
 		await this.session.trust.trustCertificate(host, fingerprint);
 		this._view.webContents.reload();
+		consoleObservableLogger.debug(`<<< Exiting trustCertificate(host=${host},fingerprint=${fingerprint})`);
 	}
 
 	/**
 	 * Revoke trust for a previously trusted certificate and close the view.
 	 */
 	async untrustCertificate(host: string, fingerprint: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering untrustCertificate(host=${host},fingerprint=${fingerprint})`);
 		await this.session.trust.untrustCertificate(host, fingerprint);
 		this.dispose();
+		consoleObservableLogger.debug(`<<< Exiting untrustCertificate(host=${host},fingerprint=${fingerprint})`);
 	}
 
 	/**
 	 * Get the underlying WebContentsView
 	 */
 	getWebContentsView(): WebContentsView {
+		consoleObservableLogger.debug('>>> Entering getWebContentsView()');
+		consoleObservableLogger.debug('<<< Exiting getWebContentsView()');
 		return this._view;
 	}
 
@@ -1028,6 +1131,8 @@ export class BrowserView extends Disposable {
 	 * This can be an auxiliary window, depending on where the view is currently hosted.
 	 */
 	getElectronWindow(): Electron.BrowserWindow | undefined {
+		consoleObservableLogger.debug('>>> Entering getElectronWindow()');
+		consoleObservableLogger.debug('<<< Exiting getElectronWindow()');
 		return this._currentWindow?.win ?? undefined;
 	}
 
@@ -1042,10 +1147,13 @@ export class BrowserView extends Disposable {
 
 	override dispose(): void {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._isDisposed = true;
 
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		// Dispose debugger. This detaches debug sessions first.
 		this.debugger.dispose();
 
@@ -1067,11 +1175,15 @@ export class BrowserView extends Disposable {
 	}
 
 	private _windowById(windowId: number | undefined): ICodeWindow | IAuxiliaryWindow | undefined {
+		consoleObservableLogger.debug(`>>> Entering _windowById(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting _windowById(windowId=${windowId})`);
 		return this._codeWindowById(windowId) ?? this._auxiliaryWindowById(windowId);
 	}
 
 	private _codeWindowById(windowId: number | undefined): ICodeWindow | undefined {
 		if (typeof windowId !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering _codeWindowById(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting _codeWindowById(windowId=${windowId})`);
 			return undefined;
 		}
 
@@ -1080,11 +1192,14 @@ export class BrowserView extends Disposable {
 
 	private _auxiliaryWindowById(windowId: number | undefined): IAuxiliaryWindow | undefined {
 		if (typeof windowId !== 'number') {
+			consoleObservableLogger.debug(`>>> Entering _auxiliaryWindowById(windowId=${windowId})`);
+			consoleObservableLogger.debug(`<<< Exiting _auxiliaryWindowById(windowId=${windowId})`);
 			return undefined;
 		}
 
 		const contents = webContents.fromId(windowId);
 		if (!contents) {
+		consoleObservableLogger.debug(`_auxiliaryWindowById(windowId=${windowId}): contents → ${contents}`);
 			return undefined;
 		}
 
@@ -1095,13 +1210,16 @@ export class BrowserView extends Disposable {
 /** True iff this URL should be recorded in browser history. */
 function isTrackableHistoryUrl(url: string): boolean {
 	if (!url) {
+		consoleObservableLogger.debug(`>>> Entering isTrackableHistoryUrl(url=${url})`);
 		return false;
 	}
 	// Cheap scheme filter avoids URL parsing on the hot path.
 	const colon = url.indexOf(':');
+	consoleObservableLogger.debug(`isTrackableHistoryUrl(url=${url}): colon → ${colon}`);
 	if (colon <= 0) {
 		return false;
 	}
 	const scheme = url.substring(0, colon).toLowerCase();
+	consoleObservableLogger.debug(`isTrackableHistoryUrl(url=${url}): scheme → ${scheme}`);
 	return scheme === 'http' || scheme === 'https' || scheme === 'file';
 }

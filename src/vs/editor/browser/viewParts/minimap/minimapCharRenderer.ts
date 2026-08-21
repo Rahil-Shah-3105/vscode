@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,13 +15,17 @@ export class MinimapCharRenderer {
 	private readonly charDataLight: Uint8ClampedArray;
 
 	constructor(charData: Uint8ClampedArray, public readonly scale: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(charData=${charData},number=${number})`);
 		this.charDataNormal = MinimapCharRenderer.soften(charData, 12 / 15);
 		this.charDataLight = MinimapCharRenderer.soften(charData, 50 / 60);
 	}
 
 	private static soften(input: Uint8ClampedArray, ratio: number): Uint8ClampedArray {
 		const result = new Uint8ClampedArray(input.length);
+		consoleObservableLogger.debug(`soften(input=${input},ratio=${ratio}): result → ${result}`);
 		for (let i = 0, len = input.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering soften(input=${input},ratio=${ratio})`);
+			consoleObservableLogger.debug(`<<< Exiting soften(input=${input},ratio=${ratio})`);
 			result[i] = toUint8(input[i] * ratio);
 		}
 		return result;
@@ -42,13 +47,17 @@ export class MinimapCharRenderer {
 		const charWidth = Constants.BASE_CHAR_WIDTH * this.scale;
 		const charHeight = Constants.BASE_CHAR_HEIGHT * this.scale;
 		const renderHeight = (force1pxHeight ? 1 : charHeight);
+		consoleObservableLogger.debug(`renderChar(target=${target},dx=${dx},dy=${dy},chCode=${chCode},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},fontScale=${fontScale},useLighterFont=${useLighterFont},force1pxHeight=${force1pxHeight}): renderHeight → ${renderHeight}`);
 		if (dx + charWidth > target.width || dy + renderHeight > target.height) {
+			consoleObservableLogger.debug(`>>> Entering renderChar(target=${target},dx=${dx},dy=${dy},chCode=${chCode},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},fontScale=${fontScale},useLighterFont=${useLighterFont},force1pxHeight=${force1pxHeight})`);
 			console.warn('bad render request outside image data');
+			consoleObservableLogger.debug(`<<< Exiting renderChar(target=${target},dx=${dx},dy=${dy},chCode=${chCode},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},fontScale=${fontScale},useLighterFont=${useLighterFont},force1pxHeight=${force1pxHeight})`);
 			return;
 		}
 
 		const charData = useLighterFont ? this.charDataLight : this.charDataNormal;
 		const charIndex = getCharIndex(chCode, fontScale);
+		consoleObservableLogger.debug(`renderChar(target=${target},dx=${dx},dy=${dy},chCode=${chCode},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},fontScale=${fontScale},useLighterFont=${useLighterFont},force1pxHeight=${force1pxHeight}): charIndex → ${charIndex}`);
 
 		const destWidth = target.width * Constants.RGBA_CHANNELS_CNT;
 
@@ -61,6 +70,7 @@ export class MinimapCharRenderer {
 		const deltaB = color.b - backgroundB;
 
 		const destAlpha = Math.max(foregroundAlpha, backgroundAlpha);
+		consoleObservableLogger.debug(`renderChar(target=${target},dx=${dx},dy=${dy},chCode=${chCode},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},fontScale=${fontScale},useLighterFont=${useLighterFont},force1pxHeight=${force1pxHeight}): destAlpha → ${destAlpha}`);
 
 		const dest = target.data;
 		let sourceOffset = charIndex * charWidth * charHeight;
@@ -70,6 +80,7 @@ export class MinimapCharRenderer {
 			let column = row;
 			for (let x = 0; x < charWidth; x++) {
 				const c = (charData[sourceOffset++] / 255) * (foregroundAlpha / 255);
+				consoleObservableLogger.debug(`renderChar(target=${target},dx=${dx},dy=${dy},chCode=${chCode},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},fontScale=${fontScale},useLighterFont=${useLighterFont},force1pxHeight=${force1pxHeight}): c → ${c}`);
 				dest[column++] = backgroundR + deltaR * c;
 				dest[column++] = backgroundG + deltaG * c;
 				dest[column++] = backgroundB + deltaB * c;
@@ -93,14 +104,18 @@ export class MinimapCharRenderer {
 		const charWidth = Constants.BASE_CHAR_WIDTH * this.scale;
 		const charHeight = Constants.BASE_CHAR_HEIGHT * this.scale;
 		const renderHeight = (force1pxHeight ? 1 : charHeight);
+		consoleObservableLogger.debug(`blockRenderChar(target=${target},dx=${dx},dy=${dy},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},force1pxHeight=${force1pxHeight}): renderHeight → ${renderHeight}`);
 		if (dx + charWidth > target.width || dy + renderHeight > target.height) {
+			consoleObservableLogger.debug(`>>> Entering blockRenderChar(target=${target},dx=${dx},dy=${dy},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},force1pxHeight=${force1pxHeight})`);
 			console.warn('bad render request outside image data');
+			consoleObservableLogger.debug(`<<< Exiting blockRenderChar(target=${target},dx=${dx},dy=${dy},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},force1pxHeight=${force1pxHeight})`);
 			return;
 		}
 
 		const destWidth = target.width * Constants.RGBA_CHANNELS_CNT;
 
 		const c = 0.5 * (foregroundAlpha / 255);
+		consoleObservableLogger.debug(`blockRenderChar(target=${target},dx=${dx},dy=${dy},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},force1pxHeight=${force1pxHeight}): c → ${c}`);
 
 		const backgroundR = backgroundColor.r;
 		const backgroundG = backgroundColor.g;
@@ -115,6 +130,7 @@ export class MinimapCharRenderer {
 		const colorB = backgroundB + deltaB * c;
 
 		const destAlpha = Math.max(foregroundAlpha, backgroundAlpha);
+		consoleObservableLogger.debug(`blockRenderChar(target=${target},dx=${dx},dy=${dy},color=${color},foregroundAlpha=${foregroundAlpha},backgroundColor=${backgroundColor},backgroundAlpha=${backgroundAlpha},force1pxHeight=${force1pxHeight}): destAlpha → ${destAlpha}`);
 
 		const dest = target.data;
 

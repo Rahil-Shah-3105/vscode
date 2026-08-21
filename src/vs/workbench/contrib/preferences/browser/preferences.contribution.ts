@@ -12,6 +12,7 @@ import { ICodeEditor, isCodeEditor } from '../../../../editor/browser/editorBrow
 import { EditorContributionInstantiation, registerEditorContribution } from '../../../../editor/browser/editorExtensions.js';
 import { Context as SuggestContext } from '../../../../editor/contrib/suggest/browser/suggest.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Categories } from '../../../../platform/action/common/actionCommonCategories.js';
 import { Action2, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
@@ -96,14 +97,21 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 class PreferencesEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	serialize(editorInput: EditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 		return '';
 	}
 
 	deserialize(instantiationService: IInstantiationService): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return instantiationService.createInstance(PreferencesEditorInput);
 	}
 }
@@ -126,6 +134,7 @@ class KeybindingsEditorInputSerializer implements IEditorSerializer {
 	}
 
 	serialize(editorInput: EditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
 		return '';
 	}
 
@@ -169,15 +178,21 @@ interface IOpenSettingsActionOptions {
 }
 
 function sanitizeBoolean(arg: unknown): boolean | undefined {
+	consoleObservableLogger.debug(`>>> Entering sanitizeBoolean(arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizeBoolean(arg=${arg})`);
 	return isBoolean(arg) ? arg : undefined;
 }
 
 function sanitizeString(arg: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering sanitizeString(arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizeString(arg=${arg})`);
 	return isString(arg) ? arg : undefined;
 }
 
 function sanitizeOpenSettingsArgs(args: any): IOpenSettingsActionOptions {
 	if (!isObject(args)) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeOpenSettingsArgs(args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting sanitizeOpenSettingsArgs(args=${args})`);
 		args = {};
 	}
 
@@ -214,6 +229,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 		@IUserDataProfilesService private readonly userDataProfilesService: IUserDataProfilesService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(environmentService=${environmentService},userDataProfileService=${userDataProfileService},preferencesService=${preferencesService},workspaceContextService=${workspaceContextService},labelService=${labelService},extensionService=${extensionService},userDataProfilesService=${userDataProfilesService})`);
 
 		this.registerSettingsActions();
 		this.registerKeybindingsActions();
@@ -224,6 +240,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 	}
 
 	private registerSettingsActions() {
+		consoleObservableLogger.debug('>>> Entering registerSettingsActions()');
 		this._register(registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -247,10 +264,14 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 						order: 2
 					}],
 				});
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 			run(accessor: ServicesAccessor, args: string | IOpenSettingsActionOptions) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 				// args takes a string for backcompat
 				const opts = typeof args === 'string' ? { query: args } : sanitizeOpenSettingsArgs(args);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): opts → ${opts}`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},resource=${resource})`);
 				return accessor.get(IPreferencesService).openSettings({ ...opts });
 			}
 		}));
@@ -363,6 +384,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			run(accessor: ServicesAccessor, args?: string | IOpenSettingsActionOptions) {
 				// Match the behaviour of workbench.action.openSettings
 				args = typeof args === 'string' ? { query: args } : sanitizeOpenSettingsArgs(args);
+				consoleObservableLogger.debug(`registerSettingsActions(): args → ${args}`);
 				return accessor.get(IPreferencesService).openWorkspaceSettings(args);
 			}
 		}));
@@ -587,17 +609,21 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 	}
 
 	private registerSettingsEditorActions() {
+		consoleObservableLogger.debug('>>> Entering registerSettingsEditorActions()');
 		function getPreferencesEditor(accessor: ServicesAccessor): SettingsEditor2 | null {
 			const activeEditorPane = accessor.get(IEditorService).activeEditorPane;
 			if (activeEditorPane instanceof SettingsEditor2) {
+				consoleObservableLogger.debug(`>>> Entering getPreferencesEditor(accessor=${accessor})`);
 				return activeEditorPane;
 			}
 			return null;
 		}
 
 		function settingsEditorFocusSearch(accessor: ServicesAccessor) {
+			consoleObservableLogger.debug(`>>> Entering settingsEditorFocusSearch(accessor=${accessor})`);
 			const preferencesEditor = getPreferencesEditor(accessor);
 			preferencesEditor?.focusSearch();
+			consoleObservableLogger.debug(`settingsEditorFocusSearch(accessor=${accessor}): preferencesEditor → ${preferencesEditor}`);
 		}
 
 		this._register(registerAction2(class extends Action2 {
@@ -867,12 +893,16 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 				}
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerSettingsEditorActions()');
 	}
 
 	private registerKeybindingsActions() {
+		consoleObservableLogger.debug('>>> Entering registerKeybindingsActions()');
 		const that = this;
 		const category = nls.localize2('preferences', "Preferences");
 		const id = 'workbench.action.openGlobalKeybindings';
+		consoleObservableLogger.debug(`registerKeybindingsActions(): category → ${category}`);
+		consoleObservableLogger.debug(`registerKeybindingsActions(): id → ${id}`);
 		this._register(registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -1071,6 +1101,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 		}));
 
 		this.registerKeybindingEditorActions();
+		consoleObservableLogger.debug('<<< Exiting registerKeybindingsActions()');
 	}
 
 	private registerKeybindingEditorActions(): void {
@@ -1082,9 +1113,11 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			when: ContextKeyExpr.and(CONTEXT_KEYBINDINGS_EDITOR, CONTEXT_KEYBINDING_FOCUS, CONTEXT_WHEN_FOCUS.toNegated()),
 			primary: KeyCode.Enter,
 			handler: (accessor, args: unknown) => {
+				consoleObservableLogger.debug('>>> Entering registerKeybindingEditorActions()');
 				const editorPane = accessor.get(IEditorService).activeEditorPane;
 				if (editorPane instanceof KeybindingsEditor) {
 					editorPane.defineKeybinding(editorPane.activeKeybindingEntry!, false);
+				consoleObservableLogger.debug('<<< Exiting registerKeybindingEditorActions()');
 				}
 			}
 		});
@@ -1270,6 +1303,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			primary: KeyCode.Enter,
 			handler: async (accessor, args: unknown) => {
 				const editorPane = accessor.get(IEditorService).activeEditorPane;
+				consoleObservableLogger.debug(`registerKeybindingEditorActions(): editorPane → ${editorPane}`);
 				if (editorPane instanceof KeybindingsEditor) {
 					editorPane.acceptWhenExpression(editorPane.activeKeybindingEntry!);
 				}
@@ -1277,7 +1311,9 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 		});
 
 		const profileScopedActionDisposables = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`registerKeybindingEditorActions(): profileScopedActionDisposables → ${profileScopedActionDisposables}`);
 		const registerProfileScopedActions = () => {
+			consoleObservableLogger.debug('>>> Entering registerProfileScopedActions()');
 			profileScopedActionDisposables.clear();
 			profileScopedActionDisposables.add(registerAction2(class DefineKeybindingAction extends Action2 {
 				constructor() {
@@ -1300,6 +1336,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 				}
 
 				async run(accessor: ServicesAccessor): Promise<void> {
+					consoleObservableLogger.debug('<<< Exiting registerProfileScopedActions()');
 					const codeEditor = accessor.get(IEditorService).activeTextEditorControl;
 					if (isCodeEditor(codeEditor)) {
 						codeEditor.getContribution<IDefineKeybindingEditorContribution>(DEFINE_KEYBINDING_EDITOR_CONTRIB_ID)?.showDefineKeybindingWidget();
@@ -1313,6 +1350,7 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 	}
 
 	private updatePreferencesEditorMenuItem() {
+		consoleObservableLogger.debug('>>> Entering updatePreferencesEditorMenuItem()');
 		const commandId = '_workbench.openWorkspaceSettingsEditor';
 		if (this.workspaceContextService.getWorkbenchState() === WorkbenchState.WORKSPACE && !CommandsRegistry.getCommand(commandId)) {
 			CommandsRegistry.registerCommand(commandId, () => this.preferencesService.openWorkspaceSettings({ jsonEditor: false }));
@@ -1339,17 +1377,22 @@ class PreferencesActionsContribution extends Disposable implements IWorkbenchCon
 			});
 		}
 		this.updatePreferencesEditorMenuItemForWorkspaceFolders();
+		consoleObservableLogger.debug(`updatePreferencesEditorMenuItem(): commandId → ${commandId}`);
 	}
 
 	private updatePreferencesEditorMenuItemForWorkspaceFolders() {
+		consoleObservableLogger.debug('>>> Entering updatePreferencesEditorMenuItemForWorkspaceFolders()');
 		for (const folder of this.workspaceContextService.getWorkspace().folders) {
 			const commandId = `_workbench.openFolderSettings.${folder.uri.toString()}`;
+			consoleObservableLogger.debug(`updatePreferencesEditorMenuItemForWorkspaceFolders(): commandId → ${commandId}`);
 			if (!CommandsRegistry.getCommand(commandId)) {
 				CommandsRegistry.registerCommand(commandId, (accessor: ServicesAccessor, ...args: unknown[]) => {
 					const groupId = getEditorGroupFromArguments(accessor, args)?.id;
+					consoleObservableLogger.debug(`updatePreferencesEditorMenuItemForWorkspaceFolders(): groupId → ${groupId}`);
 					if (this.workspaceContextService.getWorkbenchState() === WorkbenchState.FOLDER) {
 						return this.preferencesService.openWorkspaceSettings({ jsonEditor: false, groupId });
 					} else {
+						consoleObservableLogger.debug('<<< Exiting updatePreferencesEditorMenuItemForWorkspaceFolders()');
 						return this.preferencesService.openFolderSettings({ folderUri: folder.uri, jsonEditor: false, groupId });
 					}
 				});
@@ -1388,12 +1431,16 @@ class SettingsEditorTitleContribution extends Disposable implements IWorkbenchCo
 		@IUserDataProfilesService private readonly userDataProfilesService: IUserDataProfilesService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService})`);
 		this.registerSettingsEditorTitleActions();
+		consoleObservableLogger.debug(`<<< Exiting constructor(userDataProfileService=${userDataProfileService},userDataProfilesService=${userDataProfilesService})`);
 	}
 
 	private registerSettingsEditorTitleActions() {
+		consoleObservableLogger.debug('>>> Entering registerSettingsEditorTitleActions()');
 		const registerOpenUserSettingsEditorFromJsonActionDisposables = this._register(new MutableDisposable());
 		const registerOpenUserSettingsEditorFromJsonAction = () => {
+			consoleObservableLogger.debug('>>> Entering registerOpenUserSettingsEditorFromJsonAction()');
 			const openUserSettingsEditorWhen = ContextKeyExpr.and(
 				CONTEXT_SETTINGS_EDITOR.toNegated(),
 				ContextKeyExpr.or(
@@ -1426,6 +1473,7 @@ class SettingsEditorTitleContribution extends Disposable implements IWorkbenchCo
 					return accessor.get(IPreferencesService).openUserSettings({ jsonEditor: false, ...sanitizedArgs, groupId });
 				}
 			});
+			consoleObservableLogger.debug('<<< Exiting registerOpenUserSettingsEditorFromJsonAction()');
 		};
 
 		registerOpenUserSettingsEditorFromJsonAction();
@@ -1463,6 +1511,7 @@ class SettingsEditorTitleContribution extends Disposable implements IWorkbenchCo
 				return null;
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerSettingsEditorTitleActions()');
 	}
 }
 
@@ -1489,10 +1538,14 @@ class SettingsEditorContribution extends Disposable {
 		this.currentRenderer = undefined;
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`_createPreferencesRenderer(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering _createPreferencesRenderer()');
+		consoleObservableLogger.debug(`_createPreferencesRenderer(): this.currentRenderer → ${this.currentRenderer}`);
 		if (model && /\.(json|code-workspace)$/.test(model.uri.path)) {
 			// Fast check: the preferences renderer can only appear
 			// in settings files or workspace files
 			const settingsModel = await this.preferencesService.createPreferencesEditorModel(model.uri);
+			consoleObservableLogger.debug(`_createPreferencesRenderer(): settingsModel → ${settingsModel}`);
 			if (settingsModel instanceof SettingsEditorModel && this.editor.getModel()) {
 				this.disposables.add(settingsModel);
 				switch (settingsModel.configurationTarget) {
@@ -1506,13 +1559,16 @@ class SettingsEditorContribution extends Disposable {
 			}
 
 			this.currentRenderer?.render();
+			consoleObservableLogger.debug('<<< Exiting _createPreferencesRenderer()');
 		}
 	}
 }
 
 
 function getEditorGroupFromArguments(accessor: ServicesAccessor, args: unknown[]): IEditorGroup | undefined {
+	consoleObservableLogger.debug(`>>> Entering getEditorGroupFromArguments(accessor=${accessor},args=${args})`);
 	const context = resolveCommandsContext(args, accessor.get(IEditorService), accessor.get(IEditorGroupsService), accessor.get(IListService));
+	consoleObservableLogger.debug(`getEditorGroupFromArguments(accessor=${accessor},args=${args}): context → ${context}`);
 	return context.groupedEditors[0]?.group;
 }
 

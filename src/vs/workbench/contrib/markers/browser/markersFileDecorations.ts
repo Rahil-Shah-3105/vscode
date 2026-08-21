@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,7 @@ class MarkersDecorationsProvider implements IDecorationsProvider {
 	constructor(
 		private readonly _markerService: IMarkerService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_markerService=${_markerService})`);
 		this.onDidChange = _markerService.onMarkerChanged;
 	}
 
@@ -33,9 +35,12 @@ class MarkersDecorationsProvider implements IDecorationsProvider {
 			severities: MarkerSeverity.Error | MarkerSeverity.Warning
 		});
 		let first: IMarker | undefined;
+		consoleObservableLogger.debug(`provideDecorations(resource=${resource}): markers → ${markers}`);
 		for (const marker of markers) {
+			consoleObservableLogger.debug(`>>> Entering provideDecorations(resource=${resource})`);
 			if (!first || marker.severity > first.severity) {
 				first = marker;
+			consoleObservableLogger.debug(`<<< Exiting provideDecorations(resource=${resource})`);
 			}
 		}
 
@@ -64,44 +69,57 @@ class MarkersFileDecorations implements IWorkbenchContribution {
 		@IDecorationsService private readonly _decorationsService: IDecorationsService,
 		@IConfigurationService private readonly _configurationService: IConfigurationService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_markerService=${_markerService},_decorationsService=${_decorationsService},_configurationService=${_configurationService})`);
 		this._disposables = [
 			this._configurationService.onDidChangeConfiguration(e => {
 				if (e.affectsConfiguration('problems.visibility')) {
+					consoleObservableLogger.debug(`constructor(_markerService=${_markerService},_decorationsService=${_decorationsService},_configurationService=${_configurationService}): this._disposables → ${this._disposables}`);
 					this._updateEnablement();
 				}
 			}),
 		];
 		this._updateEnablement();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_markerService=${_markerService},_decorationsService=${_decorationsService},_configurationService=${_configurationService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		dispose(this._provider);
 		dispose(this._disposables);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _updateEnablement(): void {
 		const problem = this._configurationService.getValue('problems.visibility');
+		consoleObservableLogger.debug(`_updateEnablement(): problem → ${problem}`);
+		consoleObservableLogger.debug('>>> Entering _updateEnablement()');
 		if (problem === undefined) {
 			return;
 		}
 		const value = this._configurationService.getValue<{ decorations: { enabled: boolean } }>('problems');
+		consoleObservableLogger.debug(`_updateEnablement(): value → ${value}`);
 		const shouldEnable = (problem && value.decorations.enabled);
+		consoleObservableLogger.debug(`_updateEnablement(): shouldEnable → ${shouldEnable}`);
 
 		if (shouldEnable === this._enabled) {
 			if (!problem || !value.decorations.enabled) {
 				this._provider?.dispose();
 				this._provider = undefined;
 			}
+		consoleObservableLogger.debug(`_updateEnablement(): this._provider → ${this._provider}`);
 			return;
 		}
 
 		this._enabled = shouldEnable as boolean;
 		if (this._enabled) {
+			consoleObservableLogger.debug(`_updateEnablement(): this._enabled → ${this._enabled}`);
 			const provider = new MarkersDecorationsProvider(this._markerService);
+			consoleObservableLogger.debug(`_updateEnablement(): provider → ${provider}`);
 			this._provider = this._decorationsService.registerDecorationsProvider(provider);
 		} else if (this._provider) {
 			this._provider.dispose();
 		}
+		consoleObservableLogger.debug('<<< Exiting _updateEnablement()');
 	}
 }
 

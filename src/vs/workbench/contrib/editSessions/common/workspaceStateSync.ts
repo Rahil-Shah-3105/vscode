@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,12 +25,18 @@ import { IWorkspaceIdentityService } from '../../../services/workspaces/common/w
 class NullBackupStoreService implements IUserDataSyncLocalStoreService {
 	_serviceBrand: undefined;
 	async writeResource(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering writeResource()');
+		consoleObservableLogger.debug('<<< Exiting writeResource()');
 		return;
 	}
 	async getAllResourceRefs(): Promise<IResourceRefHandle[]> {
+		consoleObservableLogger.debug('>>> Entering getAllResourceRefs()');
+		consoleObservableLogger.debug('<<< Exiting getAllResourceRefs()');
 		return [];
 	}
 	async resolveResourceContent(): Promise<string | null> {
+		consoleObservableLogger.debug('>>> Entering resolveResourceContent()');
+		consoleObservableLogger.debug('<<< Exiting resolveResourceContent()');
 		return null;
 	}
 
@@ -74,19 +81,25 @@ export class WorkspaceStateSynchroniser extends AbstractSynchroniser implements 
 		const userDataSyncLocalStoreService = new NullBackupStoreService();
 		const userDataSyncEnablementService = new NullEnablementService();
 		super({ syncResource: SyncResource.WorkspaceState, profile }, collection, fileService, environmentService, storageService, userDataSyncStoreService, userDataSyncLocalStoreService, userDataSyncEnablementService, telemetryService, logService, configurationService, uriIdentityService);
+		consoleObservableLogger.debug(`constructor(profile=${profile},collection=${collection},userDataSyncStoreService=${userDataSyncStoreService},logService=${logService},fileService=${fileService},environmentService=${environmentService},telemetryService=${telemetryService},configurationService=${configurationService},storageService=${storageService},uriIdentityService=${uriIdentityService},workspaceIdentityService=${workspaceIdentityService},editSessionsStorageService=${editSessionsStorageService}): userDataSyncLocalStoreService → ${userDataSyncLocalStoreService}`);
+		consoleObservableLogger.debug(`constructor(profile=${profile},collection=${collection},userDataSyncStoreService=${userDataSyncStoreService},logService=${logService},fileService=${fileService},environmentService=${environmentService},telemetryService=${telemetryService},configurationService=${configurationService},storageService=${storageService},uriIdentityService=${uriIdentityService},workspaceIdentityService=${workspaceIdentityService},editSessionsStorageService=${editSessionsStorageService}): userDataSyncEnablementService → ${userDataSyncEnablementService}`);
 	}
 
 	override async sync(): Promise<IUserDataSyncResourcePreview | null> {
 		const cancellationTokenSource = new CancellationTokenSource();
+		consoleObservableLogger.debug('>>> Entering sync()');
 		const folders = await this.workspaceIdentityService.getWorkspaceStateFolders(cancellationTokenSource.token);
+		consoleObservableLogger.debug(`sync(): folders → ${folders}`);
 		if (!folders.length) {
 			return null;
 		}
 
 		// Ensure we have latest state by sending out onWillSaveState event
+		const startTime: number = Date.now();
 		await this.storageService.flush();
 
 		const keys = this.storageService.keys(StorageScope.WORKSPACE, StorageTarget.USER);
+		consoleObservableLogger.debug(`sync(): keys → ${keys}`);
 		if (!keys.length) {
 			return null;
 		}
@@ -94,6 +107,9 @@ export class WorkspaceStateSynchroniser extends AbstractSynchroniser implements 
 		const contributedData: IStringDictionary<string> = {};
 		keys.forEach((key) => {
 			const data = this.storageService.get(key, StorageScope.WORKSPACE);
+			const _start = Date.now();
+			consoleObservableLogger.info(`sync(): API call took ${Date.now() - _start} ms`);
+			consoleObservableLogger.debug(`sync(): data → ${data}`);
 			if (data) {
 				contributedData[key] = data;
 			}
@@ -101,14 +117,19 @@ export class WorkspaceStateSynchroniser extends AbstractSynchroniser implements 
 
 		const content: IWorkspaceState = { folders, storage: contributedData, version: this.version };
 		await this.editSessionsStorageService.write('workspaceState', stringify(content));
+		consoleObservableLogger.debug('<<< Exiting sync()');
 		return null;
 	}
 
 	override async apply(): Promise<ISyncResourcePreview | null> {
 		const payload = this.editSessionsStorageService.lastReadResources.get('editSessions')?.content;
+		consoleObservableLogger.debug(`apply(): payload → ${payload}`);
 		const workspaceStateId = payload ? (JSON.parse(payload) as EditSession).workspaceStateId : undefined;
+		consoleObservableLogger.debug(`apply(): workspaceStateId → ${workspaceStateId}`);
 
 		const resource = await this.editSessionsStorageService.read('workspaceState', workspaceStateId);
+		consoleObservableLogger.debug(`apply(): resource → ${resource}`);
+		consoleObservableLogger.debug('>>> Entering apply()'); const _start = Date.now();
 		if (!resource) {
 			return null;
 		}
@@ -122,6 +143,7 @@ export class WorkspaceStateSynchroniser extends AbstractSynchroniser implements 
 		// Evaluate whether storage is applicable for current workspace
 		const cancellationTokenSource = new CancellationTokenSource();
 		const replaceUris = await this.workspaceIdentityService.matches(remoteWorkspaceState.folders, cancellationTokenSource.token);
+		consoleObservableLogger.debug(`apply(): replaceUris → ${replaceUris}`);
 		if (!replaceUris) {
 			this.logService.info('Skipping initializing workspace state because remote workspace state does not match current workspace.');
 			return null;
@@ -139,10 +161,12 @@ export class WorkspaceStateSynchroniser extends AbstractSynchroniser implements 
 				// Deserialize the stored state
 				try {
 					const value = parse(storage[key]);
+					consoleObservableLogger.debug(`apply(): value → ${value}`);
 					// Run URI conversion on the stored state
 					replaceUris(value);
 					storageEntries.push({ key, value, scope: StorageScope.WORKSPACE, target: StorageTarget.USER });
 				} catch {
+					consoleObservableLogger.error('Exception in apply()');
 					storageEntries.push({ key, value: storage[key], scope: StorageScope.WORKSPACE, target: StorageTarget.USER });
 				}
 			}
@@ -150,29 +174,41 @@ export class WorkspaceStateSynchroniser extends AbstractSynchroniser implements 
 		}
 
 		this.editSessionsStorageService.delete('workspaceState', resource.ref);
+		consoleObservableLogger.info(`apply(): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug('<<< Exiting apply()');
 		return null;
 	}
 
 	// TODO@joyceerhl implement AbstractSynchronizer in full
 	protected override applyResult(remoteUserData: IRemoteUserData, lastSyncUserData: IRemoteUserData | null, result: [IResourcePreview, IAcceptResult][], force: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},result=${result},force=${force})`);
+		consoleObservableLogger.debug(`<<< Exiting applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},result=${result},force=${force})`);
 		throw new Error('Method not implemented.');
 	}
 	protected override async generateSyncPreview(remoteUserData: IRemoteUserData, lastSyncUserData: IRemoteUserData | null, isRemoteDataFromCurrentMachine: boolean, userDataSyncConfiguration: IUserDataSyncConfiguration, token: CancellationToken): Promise<IResourcePreview[]> {
 		return [];
 	}
 	protected override getMergeResult(resourcePreview: IResourcePreview, token: CancellationToken): Promise<IMergeResult> {
+		consoleObservableLogger.debug(`<<< Exiting getMergeResult(resourcePreview=${resourcePreview},token=<redacted>)`);
 		throw new Error('Method not implemented.');
 	}
 	protected override getAcceptResult(resourcePreview: IResourcePreview, resource: URI, content: string | null | undefined, token: CancellationToken): Promise<IAcceptResult> {
+		consoleObservableLogger.debug(`<<< Exiting getAcceptResult(resourcePreview=${resourcePreview},resource=${resource},content=${content},token=<redacted>)`);
 		throw new Error('Method not implemented.');
 	}
 	protected override async hasRemoteChanged(lastSyncUserData: IRemoteUserData): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasRemoteChanged(lastSyncUserData=${lastSyncUserData})`);
+		consoleObservableLogger.debug(`<<< Exiting hasRemoteChanged(lastSyncUserData=${lastSyncUserData})`);
 		return true;
 	}
 	override async hasLocalData(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasLocalData()');
+		consoleObservableLogger.debug('<<< Exiting hasLocalData()');
 		return false;
 	}
 	override async resolveContent(uri: URI): Promise<string | null> {
+		consoleObservableLogger.debug(`>>> Entering resolveContent(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveContent(uri=${uri})`);
 		return null;
 	}
 }

@@ -84,6 +84,8 @@ import { XtabPatchResponseHandler } from './xtabPatchResponseHandler';
  * be stale by the time they return.
  */
 function hasUserTypedSinceRequestStarted(request: StatelessNextEditRequest): boolean {
+	tracer.debug('>>> Entering hasUserTypedSinceRequestStarted()');
+	tracer.debug('<<< Exiting hasUserTypedSinceRequestStarted()');
 	return request.intermediateUserEdit === undefined || !request.intermediateUserEdit.isEmpty();
 }
 
@@ -180,21 +182,28 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		@ISimilarFilesContextService private readonly similarFilesContextService: ISimilarFilesContextService,
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
+		tracer.debug(`>>> Entering constructor(modelService=${modelService},simulationCtx=${simulationCtx},instaService=${instaService},workspaceService=${workspaceService},diffService=${diffService},configService=${configService},expService=${expService},langCtxService=${langCtxService},langDiagService=${langDiagService},ignoreService=${ignoreService},similarFilesContextService=${similarFilesContextService},_telemetryService=${_telemetryService})`);
 		this.userInteractionMonitor = this.instaService.createInstance(UserInteractionMonitor);
 		this.terminalMonitor = this.instaService.createInstance(TerminalMonitor);
 		this.nextCursorPredictor = this.instaService.createInstance(XtabNextCursorPredictor, XtabProvider.computeTokens);
 	}
 
 	public handleAcceptance(): void {
+		tracer.debug('>>> Entering handleAcceptance()');
 		this.userInteractionMonitor.handleAcceptance();
+		tracer.debug('<<< Exiting handleAcceptance()');
 	}
 
 	public handleRejection(): void {
+		tracer.debug('>>> Entering handleRejection()');
 		this.userInteractionMonitor.handleRejection();
+		tracer.debug('<<< Exiting handleRejection()');
 	}
 
 	public handleIgnored(): void {
+		tracer.debug('>>> Entering handleIgnored()');
 		this.userInteractionMonitor.handleIgnored();
+		tracer.debug('<<< Exiting handleIgnored()');
 	}
 
 	public async *provideNextEdit(request: StatelessNextEditRequest, logger: ILogger, logContext: InlineEditRequestLogContext, cancellationToken: CancellationToken): EditStreamingWithTelemetry {
@@ -334,6 +343,8 @@ export class XtabProvider implements IStatelessNextEditProvider {
 
 			return Result.ok({ clippedTaggedCurrentDoc, areaAroundCodeToEdit, precomputedCascade: undefined, langCtx, neighborSnippets });
 		}
+		tracer.debug('>>> Entering clipCurrentFileToBudget()');
+		tracer.debug('<<< Exiting clipCurrentFileToBudget()');
 	}
 
 	private async *doGetNextEditWithSelection(
@@ -410,9 +421,11 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		// `currentFile.maxTokens` cap when `overriddenMaxTokens` is undefined),
 		// returning the tagged lines plus the area around the code to edit.
 		const clipCurrentFileToBudget = (overriddenMaxTokens: number | undefined) => {
+			tracer.debug('>>> Entering clipCurrentFileToBudget()');
 			const cfPromptOptions = overriddenMaxTokens !== undefined
 				? { ...promptOptions, currentFile: { ...promptOptions.currentFile, maxTokens: overriddenMaxTokens } }
 				: promptOptions;
+			tracer.debug('<<< Exiting clipCurrentFileToBudget()');
 			return constructTaggedFile(
 				currentDocument,
 				editWindowLinesRange,
@@ -593,18 +606,22 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		delaySession: DelaySession,
 		tracer: ILogger,
 	) {
+	tracer.debug(`>>> Entering _configureDebounceTimings(request=${request},currentDocument=${currentDocument},promptOptions=${promptOptions},telemetry=${telemetry},delaySession=${delaySession},tracer=${tracer})`);
 
 		const isCursorAtEndOfLine = currentDocument.isCursorAtEndOfLine();
+		tracer.debug(`_configureDebounceTimings(request=${request},currentDocument=${currentDocument},promptOptions=${promptOptions},telemetry=${telemetry},delaySession=${delaySession},tracer=${tracer}): isCursorAtEndOfLine → ${isCursorAtEndOfLine}`);
 		telemetry.setIsCursorAtLineEnd(isCursorAtEndOfLine);
 
 		// Apply extra debounce based on cursor position - only one applies
 		const isInlineSuggestionPosition = determineIsInlineSuggestionPosition(currentDocument);
+		tracer.debug(`_configureDebounceTimings(request=${request},currentDocument=${currentDocument},promptOptions=${promptOptions},telemetry=${telemetry},delaySession=${delaySession},tracer=${tracer}): isInlineSuggestionPosition → ${isInlineSuggestionPosition}`);
 		telemetry.setIsInlineSuggestion(!!isInlineSuggestionPosition);
 
 		if (request.isSpeculative) {
 			tracer.trace('No extra debounce applied for speculative request');
 		} else {
 			const inlineSuggestionDebounce = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsExtraDebounceInlineSuggestion, this.expService);
+			tracer.debug(`_configureDebounceTimings(request=${request},currentDocument=${currentDocument},promptOptions=${promptOptions},telemetry=${telemetry},delaySession=${delaySession},tracer=${tracer}): inlineSuggestionDebounce → ${inlineSuggestionDebounce}`);
 			if (isInlineSuggestionPosition && inlineSuggestionDebounce > 0) {
 				tracer.trace('Debouncing for inline suggestion position');
 				delaySession.setExtraDebounce(inlineSuggestionDebounce);
@@ -619,11 +636,13 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		// Adjust debounce based on user aggressiveness setting for non-aggressiveness models
 		if (!isAggressivenessStrategy(promptOptions.promptingStrategy)) {
 			this._applyAggressivenessSettings(delaySession, tracer);
+			tracer.debug(`<<< Exiting _configureDebounceTimings(request=${request},currentDocument=${currentDocument},promptOptions=${promptOptions},telemetry=${telemetry},delaySession=${delaySession},tracer=${tracer})`);
 		}
 	}
 
 	private _applyAggressivenessSettings(delaySession: DelaySession, tracer: ILogger): void {
 		const userAggressiveness = this.configService.getExperimentBasedConfig(ConfigKey.Advanced.InlineEditsAggressiveness, this.expService);
+		tracer.debug(`_applyAggressivenessSettings(delaySession=${delaySession},tracer=${tracer}): userAggressiveness → ${userAggressiveness}`);
 		type MinResponseTimeConfigKey = typeof ConfigKey.TeamInternal.InlineEditsAggressivenessLowMinResponseTimeMs;
 		type DebounceConfigKey = typeof ConfigKey.TeamInternal.InlineEditsAggressivenessHighDebounceMs;
 		const configsByLevel: Record<AggressivenessSetting, { debounceConfigKey?: DebounceConfigKey; minResponseConfigKey?: MinResponseTimeConfigKey } | undefined> = {
@@ -634,12 +653,15 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		};
 		const entry = configsByLevel[userAggressiveness];
 		if (!entry) {
+			tracer.debug(`>>> Entering _applyAggressivenessSettings(delaySession=${delaySession},tracer=${tracer})`);
+			tracer.debug(`<<< Exiting _applyAggressivenessSettings(delaySession=${delaySession},tracer=${tracer})`);
 			return;
 		}
 
 		// Apply debounce override if configured for this level
 		if (entry.debounceConfigKey) {
 			const debounceMs = this.configService.getExperimentBasedConfig(entry.debounceConfigKey, this.expService);
+			tracer.debug(`_applyAggressivenessSettings(delaySession=${delaySession},tracer=${tracer}): debounceMs → ${debounceMs}`);
 			delaySession.setBaseDebounceTime(debounceMs);
 			tracer.trace(`Aggressiveness ${userAggressiveness}: debounce set to ${debounceMs}ms`);
 		}
@@ -653,6 +675,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			}
 
 			const minResponseTimeMs = this.configService.getExperimentBasedConfig(entry.minResponseConfigKey, this.expService);
+			tracer.debug(`_applyAggressivenessSettings(delaySession=${delaySession},tracer=${tracer}): minResponseTimeMs → ${minResponseTimeMs}`);
 			delaySession.setExpectedTotalTime(minResponseTimeMs);
 			tracer.trace(`Aggressiveness ${userAggressiveness}: min response time set to ${minResponseTimeMs}ms`);
 		}
@@ -730,20 +753,26 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			};
 
 			const isSnippetIgnored = async (item: SnippetContext): Promise<boolean> => {
+				tracer.debug('>>> Entering isSnippetIgnored()');
 				const uris = [item.uri, ...(item.additionalUris ?? [])];
 				const isIgnored = await raceFilter(uris.map(uri => this.ignoreService.isCopilotIgnored(uri)), r => r);
+				tracer.debug(`isSnippetIgnored(): uris → ${uris}`);
 				return !!isIgnored;
 			};
 
 			const langCtxItems: LanguageContextEntry[] = [];
 			const getContextPromise = async () => {
+				tracer.debug('>>> Entering getContextPromise()');
 				const ctxIter = this.langCtxService.getContextItems(textDoc, ctxRequest, cancellationToken);
 				for await (const item of ctxIter) {
+					tracer.debug('>>> Entering await()');
 					if (item.kind === ContextKind.Snippet && await isSnippetIgnored(item)) {
 						// If the snippet is ignored, we don't want to include it in the context
+						tracer.debug('<<< Exiting await()');
 						continue;
 					}
 					langCtxItems.push({ context: item, timeStamp: Date.now(), onTimeout: false });
+					tracer.debug('<<< Exiting getContextPromise()');
 				}
 			};
 
@@ -981,6 +1010,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			for await (const v of llmLinesStream) {
 				const trace = `Line ${i++} emitted with latency ${fetchRequestStopWatch.elapsed()} ms`;
 				tracer.trace(trace);
+				tracer.debug(`await(): trace → ${trace}`);
 
 				yield shouldRemoveCursorTagFromResponse
 					? v.replaceAll(PromptTags.CURSOR, '')
@@ -1458,8 +1488,10 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		let nLinesAbove: number;
 		{
 			const useVaryingLinesAbove = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsXtabProviderUseVaryingLinesAbove, this.expService);
+			tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): useVaryingLinesAbove → ${useVaryingLinesAbove}`);
 
 			if (useVaryingLinesAbove) {
+				tracer.debug(`>>> Entering computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry})`);
 				nLinesAbove = 0; // default
 
 				for (let i = 0; i < 8; ++i) {
@@ -1478,6 +1510,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			}
 		}
 
+		tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): nLinesAbove → ${nLinesAbove}`);
 		let nLinesBelow;
 
 		if (request.expandedEditWindowNLines !== undefined) {
@@ -1485,6 +1518,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			nLinesBelow = request.expandedEditWindowNLines;
 		} else {
 			const overriddenNLinesBelow = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsXtabProviderNLinesBelow, this.expService);
+			tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): overriddenNLinesBelow → ${overriddenNLinesBelow}`);
 			if (overriddenNLinesBelow !== undefined) {
 				tracer.trace(`Using overridden nLinesBelow: ${overriddenNLinesBelow}`);
 				nLinesBelow = overriddenNLinesBelow;
@@ -1494,15 +1528,19 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			}
 		}
 
+		tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): nLinesBelow → ${nLinesBelow}`);
 		let codeToEditStart = Math.max(0, cursorLineOffset - nLinesAbove);
 		let codeToEditEndExcl = Math.min(currentDocLines.length, cursorLineOffset + nLinesBelow + 1);
+		tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): codeToEditStart → ${codeToEditStart}`);
 
 		const maxMergeConflictLines = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsXtabMaxMergeConflictLines, this.expService);
 		if (maxMergeConflictLines) {
 			const tentativeEditWindow = new OffsetRange(codeToEditStart, codeToEditEndExcl);
+			tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): tentativeEditWindow → ${tentativeEditWindow}`);
 			const mergeConflictRange = findMergeConflictMarkersRange(currentDocLines, tentativeEditWindow, maxMergeConflictLines);
 			if (mergeConflictRange) {
 				const onlyMergeConflictLines = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsXtabOnlyMergeConflictLines, this.expService);
+				tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): onlyMergeConflictLines → ${onlyMergeConflictLines}`);
 				telemetry.setMergeConflictExpanded(onlyMergeConflictLines ? 'only' : 'normal');
 				if (onlyMergeConflictLines) {
 					tracer.trace(`Expanding edit window to include ONLY merge conflict markers: ${mergeConflictRange.toString()}`);
@@ -1515,11 +1553,14 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			}
 		}
 
+		tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): codeToEditEndExcl → ${codeToEditEndExcl}`);
+		tracer.debug(`computeEditWindowLinesRange(currentDocument=${currentDocument},request=${request},tracer=${tracer},telemetry=${telemetry}): maxMergeConflictLines → ${maxMergeConflictLines}`);
 		return new OffsetRange(codeToEditStart, codeToEditEndExcl);
 	}
 
 	private determineModelConfiguration(activeDocument: StatelessNextEditDocument): { promptOptions: ModelConfig; modelServiceConfig: xtabPromptOptions.ModelConfiguration } {
 		if (this.forceUseDefaultModel) {
+			tracer.debug(`>>> Entering determineModelConfiguration(activeDocument=${activeDocument})`);
 			const defaultOptions = {
 				modelName: undefined,
 				...xtabPromptOptions.DEFAULT_OPTIONS,
@@ -1595,11 +1636,14 @@ export class XtabProvider implements IStatelessNextEditProvider {
 	 */
 	private getGlobalBudget(): xtabPromptOptions.GlobalBudgetOptions | undefined {
 		const configString = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsXtabGlobalBudget, this.expService);
+		tracer.debug(`getGlobalBudget(): configString → ${configString}`);
+		tracer.debug('>>> Entering getGlobalBudget()');
 		if (!configString) {
 			return undefined;
 		}
 
 		const result = xtabPromptOptions.GlobalBudgetOptions.fromConfigString(configString);
+		tracer.debug(`getGlobalBudget(): result → ${result}`);
 		if (result.isError()) {
 			/* __GDPR__
 				"incorrectNesGlobalBudgetConfig" : {
@@ -1610,6 +1654,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 				}
 			*/
 			this._telemetryService.sendMSFTTelemetryEvent('incorrectNesGlobalBudgetConfig', { errorMessage: result.err, configValue: configString });
+		tracer.debug('<<< Exiting getGlobalBudget()');
 			return undefined;
 		}
 
@@ -1617,18 +1662,24 @@ export class XtabProvider implements IStatelessNextEditProvider {
 	}
 
 	private getEndpointWithLogging(configuredModelName: string | undefined, logContext: InlineEditRequestLogContext, telemetry: StatelessNextEditTelemetryBuilder): ChatEndpoint {
+		tracer.debug(`>>> Entering getEndpointWithLogging(configuredModelName=${configuredModelName},logContext=${logContext},telemetry=${telemetry})`);
 		const endpoint = this.getEndpoint(configuredModelName);
+		tracer.debug(`getEndpointWithLogging(configuredModelName=${configuredModelName},logContext=${logContext},telemetry=${telemetry}): endpoint → ${endpoint}`);
 		logContext.setEndpointInfo(typeof endpoint.urlOrRequestMetadata === 'string' ? endpoint.urlOrRequestMetadata : JSON.stringify(endpoint.urlOrRequestMetadata.type), endpoint.model);
 		telemetry.setModelName(endpoint.model);
+		tracer.debug(`<<< Exiting getEndpointWithLogging(configuredModelName=${configuredModelName},logContext=${logContext},telemetry=${telemetry})`);
 		return endpoint;
 	}
 
 	private getEndpoint(configuredModelName: string | undefined): ChatEndpoint {
 		const url = this.configService.getConfig(ConfigKey.TeamInternal.InlineEditsXtabProviderUrl);
+		tracer.debug(`getEndpoint(configuredModelName=${configuredModelName}): url → ${url}`);
 		const apiKey = this.configService.getConfig(ConfigKey.TeamInternal.InlineEditsXtabProviderApiKey);
 		const hasOverriddenUrlAndApiKey = url !== undefined && apiKey !== undefined;
 
 		if (hasOverriddenUrlAndApiKey) {
+			tracer.debug(`>>> Entering getEndpoint(configuredModelName=${configuredModelName})`);
+		tracer.debug(`<<< Exiting getEndpoint(configuredModelName=${configuredModelName})`);
 			return this.instaService.createInstance(XtabEndpoint, url, apiKey, configuredModelName);
 		}
 
@@ -1637,7 +1688,10 @@ export class XtabProvider implements IStatelessNextEditProvider {
 
 	private getPredictedOutput(doc: StatelessNextEditDocument, cursorLineOffset: number, editWindowLines: string[], cursorLineInEditWindowOffset: number, responseFormat: xtabPromptOptions.ResponseFormat): Prediction | undefined {
 		const usePrediction = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsXtabProviderUsePrediction, this.expService);
+		tracer.debug(`getPredictedOutput(doc=${doc},cursorLineOffset=${cursorLineOffset},editWindowLines=${editWindowLines},cursorLineInEditWindowOffset=${cursorLineInEditWindowOffset},responseFormat=${responseFormat}): usePrediction → ${usePrediction}`);
 		if (!usePrediction) {
+			tracer.debug(`>>> Entering getPredictedOutput(doc=${doc},cursorLineOffset=${cursorLineOffset},editWindowLines=${editWindowLines},cursorLineInEditWindowOffset=${cursorLineInEditWindowOffset},responseFormat=${responseFormat})`);
+			tracer.debug(`<<< Exiting getPredictedOutput(doc=${doc},cursorLineOffset=${cursorLineOffset},editWindowLines=${editWindowLines},cursorLineInEditWindowOffset=${cursorLineInEditWindowOffset},responseFormat=${responseFormat})`);
 			return undefined;
 		}
 		// Only the CustomDiffPatch shape consults `patchModelPredictionKind`; skip the experiment lookup otherwise.
@@ -1651,6 +1705,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 	}
 
 	private async debounce(delaySession: DelaySession, retryState: RetryState.t, logger: ILogger, telemetry: StatelessNextEditTelemetryBuilder, cancellationToken: CancellationToken) {
+		tracer.debug('>>> Entering debounce()');
 		if (this.simulationCtx.isInSimulationTests) {
 			return;
 		}
@@ -1659,6 +1714,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 			return;
 		}
 		const debounceTime = delaySession.getDebounceTime();
+		tracer.debug(`debounce(): debounceTime → ${debounceTime}`);
 
 		logger.trace(`Debouncing for ${debounceTime} ms`);
 		telemetry.setDebounceTime(debounceTime);
@@ -1668,10 +1724,13 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		} catch {
 			// CancellationToken fired; return early and let the caller check isCancellationRequested
 		}
+		tracer.debug('<<< Exiting debounce()');
 	}
 
 	private determineArtificialDelayMs(delaySession: DelaySession, logger: ILogger, telemetry: StatelessNextEditTelemetryBuilder): number | undefined {
 		if (this.simulationCtx.isInSimulationTests) {
+			tracer.debug(`>>> Entering determineArtificialDelayMs(delaySession=${delaySession},logger=${logger},telemetry=${telemetry})`);
+			tracer.debug(`<<< Exiting determineArtificialDelayMs(delaySession=${delaySession},logger=${logger},telemetry=${telemetry})`);
 			return;
 		}
 		const artificialDelay = delaySession.getArtificialDelay();
@@ -1696,10 +1755,13 @@ export class XtabProvider implements IStatelessNextEditProvider {
 		];
 
 		if (!this.configService.getExperimentBasedConfig(ConfigKey.InlineEditsAllowWhitespaceOnlyChanges, this.expService)) {
+			tracer.debug(`>>> Entering filterEdit(activeDoc=${activeDoc},edits=${edits},allowImportChanges=${allowImportChanges})`);
+			tracer.debug(`<<< Exiting filterEdit(activeDoc=${activeDoc},edits=${edits},allowImportChanges=${allowImportChanges})`);
 			filters.push((edits) => ({ filterName: 'IgnoreWhitespaceOnlyChanges', filteredEdits: IgnoreWhitespaceOnlyChanges.filterEdit(activeDoc, edits) }));
 		}
 
 		const undoInsertionFiltering = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsUndoInsertionFiltering, this.expService);
+		tracer.debug(`filterEdit(activeDoc=${activeDoc},edits=${edits},allowImportChanges=${allowImportChanges}): undoInsertionFiltering → ${undoInsertionFiltering}`);
 		if (undoInsertionFiltering !== undefined) {
 			let filter;
 			switch (undoInsertionFiltering) {
@@ -1710,12 +1772,14 @@ export class XtabProvider implements IStatelessNextEditProvider {
 					filter = editWouldDeleteWhatWasJustInserted2;
 					break;
 				default:
+					tracer.debug(`filterEdit(activeDoc=${activeDoc},edits=${edits},allowImportChanges=${allowImportChanges}): filter → ${filter}`);
 					assertNever(undoInsertionFiltering);
 			}
 			filters.push((edits) => ({ filterName: `UndoInsertionFiltering:${undoInsertionFiltering}`, filteredEdits: filter(activeDoc, new LineEdit(edits)) ? [] : edits }));
 		}
 
 		const substringsToFilterOut = this.configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsFilterOutEditsWithSubstrings, this.expService);
+		tracer.debug(`filterEdit(activeDoc=${activeDoc},edits=${edits},allowImportChanges=${allowImportChanges}): substringsToFilterOut → ${substringsToFilterOut}`);
 		if (substringsToFilterOut) {
 			const substrings = substringsToFilterOut
 				.split(',')
@@ -1726,6 +1790,7 @@ export class XtabProvider implements IStatelessNextEditProvider {
 
 		return filters.reduce<[readonly LineReplacement[], string[]]>(([filteredEdits, filterNames], filter) => {
 			const result = filter(filteredEdits);
+			tracer.debug(`filterEdit(activeDoc=${activeDoc},edits=${edits},allowImportChanges=${allowImportChanges}): result → ${result}`);
 			if (result.filteredEdits.length === filteredEdits.length) {
 				return [filteredEdits, filterNames];
 			}
@@ -1734,21 +1799,29 @@ export class XtabProvider implements IStatelessNextEditProvider {
 	}
 
 	public static getNextCursorColumn(nextCursorLine: string | undefined): number {
+		tracer.debug(`>>> Entering getNextCursorColumn(nextCursorLine=${nextCursorLine})`);
+		tracer.debug(`<<< Exiting getNextCursorColumn(nextCursorLine=${nextCursorLine})`);
 		return (nextCursorLine?.match(/^(\s*)/)?.at(1)?.length ?? 0) + 1;
 	}
 }
 
 export function filterOutEditsWithSubstrings(edits: readonly LineReplacement[], substringsToFilterOut: string[]): readonly LineReplacement[] {
+	tracer.debug('>>> Entering filterOutEditsWithSubstrings()');
 	return edits.filter(edit => {
+	tracer.debug('<<< Exiting filterOutEditsWithSubstrings()');
 		return edit.newLines.every(line => substringsToFilterOut.every(substring => !line.includes(substring)));
 	});
 }
 
 export function computeAreaAroundEditWindowLinesRange(currentDocument: CurrentDocument): OffsetRange {
+	tracer.debug('>>> Entering computeAreaAroundEditWindowLinesRange()');
 	const cursorLine = currentDocument.cursorLineOffset;
 	const areaAroundStart = Math.max(0, cursorLine - N_LINES_AS_CONTEXT);
+	tracer.debug(`computeAreaAroundEditWindowLinesRange(): areaAroundStart → ${areaAroundStart}`);
 	const areaAroundEndExcl = Math.min(currentDocument.lines.length, cursorLine + N_LINES_AS_CONTEXT + 1);
+	tracer.debug(`computeAreaAroundEditWindowLinesRange(): areaAroundEndExcl → ${areaAroundEndExcl}`);
 
+	tracer.debug('<<< Exiting computeAreaAroundEditWindowLinesRange()');
 	return new OffsetRange(areaAroundStart, areaAroundEndExcl);
 }
 
@@ -1773,11 +1846,14 @@ export function mapChatFetcherErrorToNoNextEditReason(fetchError: ChatFetchError
 		case ChatFetchResponseType.Failed:
 		case ChatFetchResponseType.NetworkError:
 		case ChatFetchResponseType.Unknown:
+			tracer.debug('<<< Exiting mapChatFetcherErrorToNoNextEditReason()');
 			return new NoNextEditReason.FetchFailure(ErrorUtils.fromUnknown(fetchError));
 	}
 }
 
 export function overrideModelConfig(modelConfig: ModelConfig, overridingConfig: xtabPromptOptions.ModelConfiguration): ModelConfig {
+	tracer.debug('>>> Entering overrideModelConfig()');
+	tracer.debug('<<< Exiting overrideModelConfig()');
 	return {
 		...modelConfig,
 		modelName: overridingConfig.modelName,
@@ -1831,12 +1907,15 @@ export function pickSystemPrompt(promptingStrategy: xtabPromptOptions.PromptingS
 		case undefined:
 			return systemPromptTemplate;
 		default:
+		tracer.debug('<<< Exiting pickSystemPrompt()');
 			assertNever(promptingStrategy);
 	}
 }
 
 export function determineLanguageContextOptions(languageId: LanguageId, { enabled, enabledLanguages, maxTokens, enableAllContextProviders, traitPosition }: { enabled: boolean; enabledLanguages: LanguageContextLanguages; maxTokens: number; enableAllContextProviders: boolean; traitPosition: 'before' | 'after' }): LanguageContextOptions {
 	if (languageId in enabledLanguages) {
+		tracer.debug('>>> Entering determineLanguageContextOptions()');
+		tracer.debug('<<< Exiting determineLanguageContextOptions()');
 		return { enabled: enabledLanguages[languageId], maxTokens, traitPosition };
 	}
 
@@ -1849,6 +1928,8 @@ export function determineLanguageContextOptions(languageId: LanguageId, { enable
 
 export function getPredictionContents(doc: StatelessNextEditDocument, cursorLineOffset: number, editWindowLines: readonly string[], cursorLineInEditWindowOffset: number, responseFormat: xtabPromptOptions.ResponseFormat, patchModelPredictionKind: xtabPromptOptions.PatchModelPrediction): string {
 	if (responseFormat === xtabPromptOptions.ResponseFormat.UnifiedWithXml) {
+		tracer.debug('>>> Entering getPredictionContents()');
+		tracer.debug('<<< Exiting getPredictionContents()');
 		return ['<EDIT>', ...editWindowLines, '</EDIT>'].join('\n');
 	} else if (responseFormat === xtabPromptOptions.ResponseFormat.EditWindowOnly) {
 		return editWindowLines.join('\n');
@@ -1863,6 +1944,7 @@ export function getPredictionContents(doc: StatelessNextEditDocument, cursorLine
 	} else if (responseFormat === xtabPromptOptions.ResponseFormat.CustomDiffPatch) {
 		const workspacePath = doc.workspaceRoot?.path;
 		const workspaceRelativeDocPath = toUniquePath(doc.id, workspacePath);
+		tracer.debug(`getPredictionContents(): workspaceRelativeDocPath → ${workspaceRelativeDocPath}`);
 
 		if (patchModelPredictionKind === xtabPromptOptions.PatchModelPrediction.FilePath) {
 			return `${workspaceRelativeDocPath}:`;
@@ -1916,6 +1998,7 @@ async function* linesWithIntermediateEditDivergenceCheck(
 	const precomputed = { currentDoc, currentTransformer };
 
 	const shouldCheckLine = (lineIdx: number): boolean => {
+		tracer.debug('>>> Entering shouldCheckLine()');
 		if (lineIdx >= editWindowLines.length) {
 			return false;
 		}
@@ -1923,6 +2006,7 @@ async function* linesWithIntermediateEditDivergenceCheck(
 			case EarlyDivergenceCancellationMode.Cursor:
 				return lineIdx === cursorLineInEditWindowOffset;
 			case EarlyDivergenceCancellationMode.EditWindow:
+				tracer.debug('<<< Exiting shouldCheckLine()');
 				return true;
 		}
 	};

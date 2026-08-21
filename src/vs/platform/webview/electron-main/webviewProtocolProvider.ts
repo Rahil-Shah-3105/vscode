@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,19 +25,25 @@ export class WebviewProtocolProvider implements IDisposable {
 		// Register the protocol for loading webview html
 		const webviewHandler = this.handleWebviewRequest.bind(this);
 		protocol.handle(Schemas.vscodeWebview, webviewHandler);
+		consoleObservableLogger.debug(`constructor(_fileService=${_fileService}): webviewHandler → ${webviewHandler}`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		protocol.unhandle(Schemas.vscodeWebview);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async handleWebviewRequest(request: GlobalRequest): Promise<GlobalResponse> {
 		try {
 			const uri = URI.parse(request.url);
+			consoleObservableLogger.debug(`handleWebviewRequest(request=${request}): uri → ${uri}`);
 			const entry = WebviewProtocolProvider.validWebviewFilePaths.get(uri.path);
 			if (entry) {
+				consoleObservableLogger.debug(`>>> Entering handleWebviewRequest(request=${request})`);
 				const relativeResourcePath: AppResourcePath = `vs/workbench/contrib/webview/browser/pre${uri.path}`;
 				const url = FileAccess.asFileUri(relativeResourcePath);
+				consoleObservableLogger.debug(`handleWebviewRequest(request=${request}): url → ${url}`);
 
 				const content = await this._fileService.readFile(url);
 				return new Response(content.value.buffer as ArrayBufferView<ArrayBuffer>, {
@@ -47,6 +54,7 @@ export class WebviewProtocolProvider implements IDisposable {
 					}
 				});
 			} else {
+				consoleObservableLogger.debug(`handleWebviewRequest(request=${request}): content → ${content}`);
 				return new Response(null, { status: 403 });
 			}
 		} catch {

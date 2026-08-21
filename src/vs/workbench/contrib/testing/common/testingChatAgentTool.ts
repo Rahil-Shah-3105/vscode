@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,12 +49,16 @@ export class TestingChatAgentToolContribution extends Disposable implements IWor
 		@ILanguageModelToolsService toolsService: ILanguageModelToolsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},toolsService=${toolsService})`);
 		const runTestsTool = instantiationService.createInstance(RunTestTool);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},toolsService=${toolsService}): runTestsTool → ${runTestsTool}`);
 		this._register(toolsService.registerTool(RunTestTool.DEFINITION, runTestsTool));
 		this._register(toolsService.executeToolSet.addTool(RunTestTool.DEFINITION));
 
 		const testFailureTool = instantiationService.createInstance(TestFailureTool);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},toolsService=${toolsService}): testFailureTool → ${testFailureTool}`);
 		this._register(toolsService.registerTool(TestFailureTool.DEFINITION, testFailureTool));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},toolsService=${toolsService})`);
 		this._register(toolsService.executeToolSet.addTool(TestFailureTool.DEFINITION));
 	}
 }
@@ -180,8 +185,10 @@ export class RunTestTool implements IToolImpl {
 
 		const update = () => {
 			const counts = collectTestStateCounts(!result.completedAt, [result]);
+			consoleObservableLogger.debug('>>> Entering update()');
 			const text = getTestProgressText(counts);
 			progress.report({ message: text, progress: counts.runSoFar / counts.totalWillBeRun });
+			consoleObservableLogger.debug(`update(): text → ${text}`);
 		};
 
 		const throttler = store.add(new RunOnceScheduler(update, 500));
@@ -244,16 +251,21 @@ export class RunTestTool implements IToolImpl {
 	/** Filters the test files to individual test cases based on the provided parameters. */
 	private async _getTestCasesToRun(params: IRunTestToolParams, tests: IncrementalTestCollectionItem[], progress: ToolProgress): Promise<IncrementalTestCollectionItem[]> {
 		if (!params.testNames?.length) {
+			consoleObservableLogger.debug(`>>> Entering _getTestCasesToRun(params=${params},tests=${tests},progress=${progress})`);
+			consoleObservableLogger.debug(`<<< Exiting _getTestCasesToRun(params=${params},tests=${tests},progress=${progress})`);
 			return tests;
 		}
 
 		progress.report({ message: localize('runTestTool.invoke.filterProgress', 'Filtering tests...') });
 
 		const testNames = params.testNames.map(t => t.toLowerCase().trim());
+		consoleObservableLogger.debug(`_getTestCasesToRun(params=${params},tests=${tests},progress=${progress}): testNames → ${testNames}`);
 		const filtered: IncrementalTestCollectionItem[] = [];
 		const doFilter = async (test: IncrementalTestCollectionItem) => {
+			consoleObservableLogger.debug(`>>> Entering doFilter(test=${test})`);
 			const name = test.item.label.toLowerCase().trim();
 			if (testNames.some(tn => name.includes(tn))) {
+				consoleObservableLogger.debug(`doFilter(test=${test}): name → ${name}`);
 				filtered.push(test);
 				return;
 			}
@@ -266,6 +278,7 @@ export class RunTestTool implements IToolImpl {
 				const item = this._testService.collection.getNodeById(id);
 				if (item) {
 					await doFilter(item);
+					consoleObservableLogger.debug(`<<< Exiting doFilter(test=${test})`);
 				}
 			}));
 		};
@@ -277,12 +290,15 @@ export class RunTestTool implements IToolImpl {
 	/** Gets the file tests to run based on the provided parameters. */
 	private async _getFileTestsToRun(params: IRunTestToolParams, progress: ToolProgress): Promise<IncrementalTestCollectionItem[]> {
 		if (!params.files?.length) {
+			consoleObservableLogger.debug(`>>> Entering _getFileTestsToRun(params=${params},progress=${progress})`);
+			consoleObservableLogger.debug(`<<< Exiting _getFileTestsToRun(params=${params},progress=${progress})`);
 			return [...this._testService.collection.rootItems];
 		}
 
 		progress.report({ message: localize('runTestTool.invoke.filesProgress', 'Discovering tests...') });
 
 		const firstWorkspaceFolder = this._workspaceContextService.getWorkspace().folders.at(0)?.uri;
+		consoleObservableLogger.debug(`_getFileTestsToRun(params=${params},progress=${progress}): firstWorkspaceFolder → ${firstWorkspaceFolder}`);
 		const uris = params.files.map(f => {
 			if (isAbsolute(f)) {
 				return URI.file(f);
@@ -378,10 +394,14 @@ export async function buildTestRunSummary(result: LiveTestResult, mode: Mode, co
 	const failures = result.counts[TestResultState.Errored] + result.counts[TestResultState.Failed];
 	let str = `<summary passed=${result.counts[TestResultState.Passed]} failed=${failures} />\n`;
 	if (failures !== 0) {
+		consoleObservableLogger.debug(`>>> Entering buildTestRunSummary(result=${result},mode=${mode},coverageFiles=${coverageFiles})`);
+		consoleObservableLogger.debug(`<<< Exiting buildTestRunSummary(result=${result},mode=${mode},coverageFiles=${coverageFiles})`);
 		str += await getFailureDetails(result);
 	}
 	if (mode === 'coverage') {
 		str += await getCoverageSummary(result, coverageFiles);
+		consoleObservableLogger.debug(`>>> Entering getFailureDetails(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting getFailureDetails(result=${result})`);
 	}
 	return str;
 }
@@ -390,8 +410,10 @@ export async function buildTestRunSummary(result: LiveTestResult, mode: Mode, co
 export async function getCoverageSummary(result: LiveTestResult, coverageFiles: string[] | undefined): Promise<string> {
 	let str = '';
 	for (const task of result.tasks) {
+		consoleObservableLogger.debug(`>>> Entering getCoverageSummary(result=${result},coverageFiles=${coverageFiles})`);
 		const coverage = task.coverage.get();
 		if (!coverage) {
+			consoleObservableLogger.debug(`getCoverageSummary(result=${result},coverageFiles=${coverageFiles}): coverage → ${coverage}`);
 			continue;
 		}
 
@@ -401,13 +423,16 @@ export async function getCoverageSummary(result: LiveTestResult, coverageFiles: 
 		}
 
 		const normalized = coverageFiles.map(file => URI.file(file).fsPath);
+		consoleObservableLogger.debug(`getCoverageSummary(result=${result},coverageFiles=${coverageFiles}): normalized → ${normalized}`);
 		const coveredFilesMap = new Map<string, FileCoverage>();
+		consoleObservableLogger.debug(`getCoverageSummary(result=${result},coverageFiles=${coverageFiles}): coveredFilesMap → ${coveredFilesMap}`);
 		for (const file of coverage.getAllFiles().values()) {
 			coveredFilesMap.set(file.uri.fsPath, file);
 		}
 
 		for (const path of normalized) {
 			const file = coveredFilesMap.get(path);
+			consoleObservableLogger.debug(`getCoverageSummary(result=${result},coverageFiles=${coverageFiles}): file → ${file}`);
 			if (!file) {
 				continue;
 			}
@@ -424,23 +449,33 @@ export function getOverallCoverageSummary(coverage: TestCoverage): string {
 		.filter(f => f.pct < 100)
 		.sort((a, b) => a.pct - b.pct);
 
+	consoleObservableLogger.debug(`getOverallCoverageSummary(coverage=${coverage}): files → ${files}`);
 	if (!files.length) {
+		consoleObservableLogger.debug(`>>> Entering getOverallCoverageSummary(coverage=${coverage})`);
+		consoleObservableLogger.debug(`<<< Exiting getOverallCoverageSummary(coverage=${coverage})`);
 		return '<coverageSummary>All files have 100% coverage.</coverageSummary>\n';
 	}
 
 	let str = '<coverageSummary>\n';
+	consoleObservableLogger.debug(`getOverallCoverageSummary(coverage=${coverage}): str → ${str}`);
 	for (const f of files) {
 		str += `<file path="${f.path}" percent=${f.pct.toFixed(1)} />\n`;
 	}
 	str += '</coverageSummary>\n';
+	consoleObservableLogger.debug(`getFileCoverageDetails(file=${file},path=${path}): str → ${str}`);
+	consoleObservableLogger.debug(`>>> Entering getFileCoverageDetails(file=${file},path=${path})`);
+	consoleObservableLogger.error(`Exception in getFileCoverageDetails(file=${file},path=${path}): (no error binding)`);
+	consoleObservableLogger.debug(`<<< Exiting getFileCoverageDetails(file=${file},path=${path})`);
 	return str;
 }
 
 /** Gets detailed coverage information for a single file including uncovered items. */
 export async function getFileCoverageDetails(file: FileCoverage, path: string): Promise<string> {
 	const pct = getTotalCoveragePercent(file.statement, file.branch, file.declaration) * 100;
+	consoleObservableLogger.debug(`getFileCoverageDetails(file=${file},path=${path}): pct → ${pct}`);
 	let str = `<coverage path="${path}" percent=${pct.toFixed(1)} statements=${file.statement.covered}/${file.statement.total}`;
 	if (file.branch) {
+		consoleObservableLogger.debug(`>>> Entering getFileCoverageDetails(file=${file},path=${path})`);
 		str += ` branches=${file.branch.covered}/${file.branch.total}`;
 	}
 	if (file.declaration) {
@@ -450,6 +485,7 @@ export async function getFileCoverageDetails(file: FileCoverage, path: string): 
 
 	try {
 		const details = await file.details();
+		consoleObservableLogger.debug(`getFileCoverageDetails(file=${file},path=${path}): details → ${details}`);
 
 		const uncoveredDeclarations: { name: string; line: number }[] = [];
 		const uncoveredBranches: { line: number; label?: string }[] = [];
@@ -459,12 +495,15 @@ export async function getFileCoverageDetails(file: FileCoverage, path: string): 
 			if (detail.type === DetailType.Declaration) {
 				if (!detail.count) {
 					const line = Position.isIPosition(detail.location) ? detail.location.lineNumber : detail.location.startLineNumber;
+					consoleObservableLogger.debug(`getFileCoverageDetails(file=${file},path=${path}): line → ${line}`);
 					uncoveredDeclarations.push({ name: detail.name, line });
 				}
 			} else {
 				if (!detail.count) {
 					const startLine = Position.isIPosition(detail.location) ? detail.location.lineNumber : detail.location.startLineNumber;
+					consoleObservableLogger.debug(`getFileCoverageDetails(file=${file},path=${path}): startLine → ${startLine}`);
 					const endLine = Position.isIPosition(detail.location) ? detail.location.lineNumber : detail.location.endLineNumber;
+					consoleObservableLogger.debug(`getFileCoverageDetails(file=${file},path=${path}): endLine → ${endLine}`);
 					uncoveredLines.push([startLine, endLine]);
 				}
 				if (detail.branches) {
@@ -501,6 +540,8 @@ export async function getFileCoverageDetails(file: FileCoverage, path: string): 
 /** Merges overlapping/contiguous line ranges and formats them compactly. */
 export function mergeLineRanges(ranges: [number, number][]): string {
 	if (!ranges.length) {
+		consoleObservableLogger.debug(`>>> Entering mergeLineRanges(ranges=${ranges})`);
+		consoleObservableLogger.debug(`<<< Exiting mergeLineRanges(ranges=${ranges})`);
 		return '';
 	}
 	ranges.sort((a, b) => a[0] - b[0]);
@@ -520,7 +561,9 @@ export function mergeLineRanges(ranges: [number, number][]): string {
 /** Formats failure details from a test result into an XML-like string. */
 export async function getFailureDetails(result: ITestResult): Promise<string> {
 	let str = '';
+	consoleObservableLogger.debug(`getFailureDetails(result=${result}): str → ${str}`);
 	let hadMessages = false;
+	consoleObservableLogger.debug(`getFailureDetails(result=${result}): hadMessages → ${hadMessages}`);
 	for (const failure of result.tests) {
 		if (!isFailedState(failure.ownComputedState)) {
 			continue;
@@ -528,6 +571,7 @@ export async function getFailureDetails(result: ITestResult): Promise<string> {
 
 		const [, ...testPath] = TestId.split(failure.item.extId);
 		const testName = testPath.pop();
+		consoleObservableLogger.debug(`getFailureDetails(result=${result}): testName → ${testName}`);
 		str += `<testFailure name=${JSON.stringify(testName)} path=${JSON.stringify(testPath.join(' > '))}>\n`;
 		for (const task of failure.tasks) {
 			for (const message of task.messages.filter(m => m.type === TestMessageType.Error)) {
@@ -538,6 +582,7 @@ export async function getFailureDetails(result: ITestResult): Promise<string> {
 					str += `<actualOutput>\n${message.actual}\n</actualOutput>\n`;
 				} else {
 					const messageText = typeof message.message === 'string' ? message.message : message.message.value;
+					consoleObservableLogger.debug(`getFailureDetails(result=${result}): messageText → ${messageText}`);
 					str += `<message>\n${messageText}\n</message>\n`;
 				}
 
@@ -564,6 +609,7 @@ export async function getFailureDetails(result: ITestResult): Promise<string> {
 
 	if (!hadMessages) {
 		const output = result.tasks.map(t => t.output.getRange(0, t.output.length).toString().trim()).join('\n');
+		consoleObservableLogger.debug(`getFailureDetails(result=${result}): output → ${output}`);
 		if (output) {
 			str += `<output>\n${output}\n</output>\n`;
 		}

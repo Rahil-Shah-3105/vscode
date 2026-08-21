@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,22 +34,32 @@ export class Component<MementoType extends object = object> extends Themable {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return this.id;
 	}
 
 	protected getMemento(scope: StorageScope, target: StorageTarget): Partial<MementoType> {
+		consoleObservableLogger.debug(`>>> Entering getMemento(scope=${scope},target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting getMemento(scope=${scope},target=${target})`);
 		return this.memento.getMemento(scope, target);
 	}
 
 	protected reloadMemento(scope: StorageScope): void {
+		consoleObservableLogger.debug(`>>> Entering reloadMemento(scope=${scope})`);
 		this.memento.reloadMemento(scope);
+		consoleObservableLogger.debug(`<<< Exiting reloadMemento(scope=${scope})`);
 	}
 
 	protected onDidChangeMementoValue(scope: StorageScope, disposables: DisposableStore): Event<IStorageValueChangeEvent> {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeMementoValue(scope=${scope},disposables=${disposables})`);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeMementoValue(scope=${scope},disposables=${disposables})`);
 		return this.memento.onDidChangeValue(scope, disposables);
 	}
 
 	protected saveState(): void {
+		consoleObservableLogger.debug('>>> Entering saveState()');
 		// Subclasses to implement for storing state
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 	}
 }

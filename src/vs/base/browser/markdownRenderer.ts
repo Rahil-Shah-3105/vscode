@@ -19,6 +19,7 @@ import { escape } from '../common/strings.js';
 import { URI, UriComponents } from '../common/uri.js';
 import * as DOM from './dom.js';
 import * as domSanitize from './domSanitize.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { convertTagToPlaintext } from './domSanitize.js';
 import { StandardKeyboardEvent } from './keyboardEvent.js';
 import { StandardMouseEvent } from './mouseEvent.js';
@@ -111,10 +112,12 @@ function renderImage({ href, title, text }: marked.Tokens.Image, transformUri?: 
 const defaultMarkedRenderers = Object.freeze({
 	image: renderImage,
 	paragraph(this: marked.Renderer, { tokens }: marked.Tokens.Paragraph): string {
+		consoleObservableLogger.debug(`>>> Entering paragraph(this=${this})`);
 		return `<p>${this.parser.parseInline(tokens)}</p>`;
 	},
 
 	link(this: marked.Renderer, { href, title, tokens }: marked.Tokens.Link): string {
+		consoleObservableLogger.debug(`>>> Entering link(this=${this})`);
 		let text = this.parser.parseInline(tokens);
 		if (typeof href !== 'string') {
 			return '';
@@ -220,6 +223,7 @@ export interface IRenderedMarkdown extends IDisposable {
 export function renderMarkdown(markdown: IMarkdownString, options: MarkdownRenderOptions = {}, target?: HTMLElement): IRenderedMarkdown {
 	const disposables = new DisposableStore();
 	let isDisposed = false;
+	consoleObservableLogger.debug(`renderMarkdown(markdown=${markdown},options=${options},target=${target}): isDisposed → ${isDisposed}`);
 
 	const markedInstance = new marked.Marked(...(options.markedExtensions ?? []));
 	const { renderer, codeBlocks, syncCodeBlocks } = createMarkdownRenderer(markedInstance, options, markdown);
@@ -303,11 +307,13 @@ export function renderMarkdown(markdown: IMarkdownString, options: MarkdownRende
 	// Add event listeners for links
 	if (options.actionHandler) {
 		const clickCb = (e: PointerEvent) => {
+			consoleObservableLogger.debug(`>>> Entering clickCb(e=${e})`);
 			const mouseEvent = new StandardMouseEvent(DOM.getWindow(outElement), e);
 			if (!mouseEvent.leftButton && !mouseEvent.middleButton) {
 				return;
 			}
 			activateLink(markdown, options, mouseEvent);
+			consoleObservableLogger.debug(`clickCb(e=${e}): mouseEvent → ${mouseEvent}`);
 		};
 		disposables.add(DOM.addDisposableListener(outElement, 'click', clickCb));
 		disposables.add(DOM.addDisposableListener(outElement, 'auxclick', clickCb));
@@ -351,9 +357,11 @@ export function renderMarkdown(markdown: IMarkdownString, options: MarkdownRende
 }
 
 function rewriteRenderedLinks(markdown: IMarkdownString, options: MarkdownRenderOptions, root: HTMLElement) {
+	consoleObservableLogger.debug(`>>> Entering rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root})`);
 	// eslint-disable-next-line no-restricted-syntax
 	for (const el of root.querySelectorAll('img, audio, video, source')) {
 		const src = el.getAttribute('src'); // Get the raw 'src' attribute value as text, not the resolved 'src'
+		consoleObservableLogger.debug(`rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root}): src → ${src}`);
 		if (src) {
 			let href = src;
 			try {
@@ -366,6 +374,7 @@ function rewriteRenderedLinks(markdown: IMarkdownString, options: MarkdownRender
 
 			if (options.sanitizerConfig?.remoteImageIsAllowed) {
 				const uri = URI.parse(href);
+				consoleObservableLogger.debug(`rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root}): uri → ${uri}`);
 				if (uri.scheme !== Schemas.file && uri.scheme !== Schemas.data && !options.sanitizerConfig.remoteImageIsAllowed(uri)) {
 					el.replaceWith(DOM.$('', undefined, el.outerHTML));
 				}
@@ -373,9 +382,11 @@ function rewriteRenderedLinks(markdown: IMarkdownString, options: MarkdownRender
 		}
 	}
 
+	consoleObservableLogger.error(`Exception in rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root}): ${(err as Error).message}`, err);
 	// eslint-disable-next-line no-restricted-syntax
 	for (const el of root.querySelectorAll('a')) {
 		const href = el.getAttribute('href'); // Get the raw 'href' attribute value as text, not the resolved 'href'
+		consoleObservableLogger.debug(`rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root}): href → ${href}`);
 		el.setAttribute('href', ''); // Clear out href. We use the `data-href` for handling clicks instead
 		if (!href
 			|| /^data:|javascript:/i.test(href)
@@ -385,6 +396,7 @@ function rewriteRenderedLinks(markdown: IMarkdownString, options: MarkdownRender
 			el.replaceWith(...el.childNodes);
 		} else {
 			let resolvedHref = massageHref(markdown, href, false);
+			consoleObservableLogger.debug(`rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root}): resolvedHref → ${resolvedHref}`);
 			if (markdown.baseUri) {
 				resolvedHref = resolveWithBaseUri(URI.from(markdown.baseUri), href);
 			}
@@ -396,6 +408,7 @@ function rewriteRenderedLinks(markdown: IMarkdownString, options: MarkdownRender
 			// opener; without one the anchor would navigate natively.
 			if (options.actionHandler && isPortableLinkTarget(resolvedHref)) {
 				el.setAttribute('href', resolvedHref);
+				consoleObservableLogger.debug(`<<< Exiting rewriteRenderedLinks(markdown=${markdown},options=${options},root=${root})`);
 			}
 		}
 	}
@@ -429,7 +442,9 @@ function createMarkdownRenderer(marked: marked.Marked, options: MarkdownRenderOp
 	} else if (options.codeBlockRenderer) {
 		renderer.code = ({ text, lang }: marked.Tokens.Code) => {
 			const id = defaultGenerator.nextId();
+			consoleObservableLogger.debug(`createMarkdownRenderer(marked=${marked},options=${options},markdown=${markdown}): id → ${id}`);
 			const value = options.codeBlockRenderer!(postProcessCodeBlockLanguageId(lang), text);
+			consoleObservableLogger.debug(`createMarkdownRenderer(marked=${marked},options=${options},markdown=${markdown}): value → ${value}`);
 			codeBlocks.push(value.then(element => [id, element]));
 			return `<div class="code" data-code="${id}">${escape(text)}</div>`;
 		};
@@ -444,6 +459,7 @@ function createMarkdownRenderer(marked: marked.Marked, options: MarkdownRenderOp
 			}
 
 			const match = markdown.isTrusted ? text.match(/^(<span[^>]+>)|(<\/\s*span>)$/) : undefined;
+			consoleObservableLogger.debug(`createMarkdownRenderer(marked=${marked},options=${options},markdown=${markdown}): match → ${match}`);
 			return match ? text : '';
 		};
 	}
@@ -451,8 +467,10 @@ function createMarkdownRenderer(marked: marked.Marked, options: MarkdownRenderOp
 }
 
 function preprocessMarkdownString(markdown: IMarkdownString) {
+	consoleObservableLogger.debug(`>>> Entering preprocessMarkdownString(markdown=${markdown})`);
 	let value = markdown.value;
 
+	consoleObservableLogger.debug(`preprocessMarkdownString(markdown=${markdown}): value → ${value}`);
 	// values that are too long will freeze the UI
 	if (value.length > 100_000) {
 		value = `${value.substr(0, 100_000)}…`;
@@ -463,6 +481,7 @@ function preprocessMarkdownString(markdown: IMarkdownString) {
 		value = markdownEscapeEscapedIcons(value);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting preprocessMarkdownString(markdown=${markdown})`);
 	return value;
 }
 
@@ -967,11 +986,14 @@ function completeListItemPattern(list: marked.Tokens.List): marked.Tokens.List |
 	*/
 
 	const listEndsInHeading = (list: marked.Tokens.List): boolean => {
+		consoleObservableLogger.debug(`>>> Entering listEndsInHeading(list=${list})`);
 		// A list item can be rendered as a heading for some reason when it has a subitem where we haven't rendered the text yet like this:
 		// 1. list item
 		//    -
 		const lastItem = list.items.at(-1);
+		consoleObservableLogger.debug(`listEndsInHeading(list=${list}): lastItem → ${lastItem}`);
 		const lastToken = lastItem?.tokens.at(-1);
+		consoleObservableLogger.debug(`<<< Exiting listEndsInHeading(list=${list})`);
 		return lastToken?.type === 'heading' || lastToken?.type === 'list' && listEndsInHeading(lastToken as marked.Tokens.List);
 	};
 

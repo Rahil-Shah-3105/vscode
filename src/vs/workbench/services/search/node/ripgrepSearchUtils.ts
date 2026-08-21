@@ -6,18 +6,25 @@
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { SearchRange } from '../common/search.js';
 import * as searchExtTypes from '../common/searchExtTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type Maybe<T> = T | null | undefined;
 
 export function anchorGlob(glob: string): string {
+	consoleObservableLogger.debug(`>>> Entering anchorGlob(glob=${glob})`);
+	consoleObservableLogger.debug(`<<< Exiting anchorGlob(glob=${glob})`);
 	return glob.startsWith('**') || glob.startsWith('/') ? glob : `/${glob}`;
 }
 
 export function rangeToSearchRange(range: searchExtTypes.Range): SearchRange {
+	consoleObservableLogger.debug(`>>> Entering rangeToSearchRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting rangeToSearchRange(range=${range})`);
 	return new SearchRange(range.start.line, range.start.character, range.end.line, range.end.character);
 }
 
 export function searchRangeToRange(range: SearchRange): searchExtTypes.Range {
+	consoleObservableLogger.debug(`>>> Entering searchRangeToRange(range=${range})`);
+	consoleObservableLogger.debug(`<<< Exiting searchRangeToRange(range=${range})`);
 	return new searchExtTypes.Range(range.startLineNumber, range.startColumn, range.endLineNumber, range.endColumn);
 }
 
@@ -29,6 +36,8 @@ export class OutputChannel implements IOutputChannel {
 	constructor(private prefix: string, @ILogService private readonly logService: ILogService) { }
 
 	appendLine(msg: string): void {
+		consoleObservableLogger.debug(`>>> Entering appendLine(msg=${msg})`);
 		this.logService.debug(`${this.prefix}#search`, msg);
+		consoleObservableLogger.debug(`<<< Exiting appendLine(msg=${msg})`);
 	}
 }

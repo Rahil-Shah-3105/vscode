@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ interface ISnippetsContent {
 function toSnippetResource(extUri: IExtUri, snippetsHome: URI, key: string): URI | undefined {
 	const resource = extUri.joinPath(snippetsHome, key);
 	if (!extUri.isEqualOrParent(resource, snippetsHome) || extUri.isEqual(resource, snippetsHome)) {
+		consoleObservableLogger.debug(`>>> Entering toSnippetResource(extUri=${extUri},snippetsHome=${snippetsHome},key=${key})`);
 		return undefined;
 	}
 	return resource;
@@ -46,17 +48,20 @@ export class SnippetsResourceInitializer implements IProfileResourceInitializer 
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(userDataProfileService=${userDataProfileService},fileService=${fileService},uriIdentityService=${uriIdentityService},logService=${logService})`);
 	}
 
 	async initialize(content: string): Promise<void> {
 		const snippetsContent: ISnippetsContent = JSON.parse(content);
 		for (const key in snippetsContent.snippets) {
+			consoleObservableLogger.debug(`>>> Entering initialize(content=${content})`);
 			const resource = toSnippetResource(this.uriIdentityService.extUri, this.userDataProfileService.currentProfile.snippetsHome, key);
 			if (!resource) {
 				this.logService.warn(`SnippetsResourceInitializer: Ignoring snippet with key '${key}' as it escapes the snippets folder.`);
 				continue;
 			}
 			await this.fileService.writeFile(resource, VSBuffer.fromString(snippetsContent.snippets[key]));
+			consoleObservableLogger.debug(`initialize(content=${content}): resource → ${resource}`);
 		}
 	}
 }
@@ -68,22 +73,29 @@ export class SnippetsResource implements IProfileResource {
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},uriIdentityService=${uriIdentityService},logService=${logService})`);
 	}
 
 	async getContent(profile: IUserDataProfile, excluded?: ResourceSet): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getContent(profile=${profile},excluded=${excluded})`);
 		const snippets = await this.getSnippets(profile, excluded);
+		consoleObservableLogger.debug(`getContent(profile=${profile},excluded=${excluded}): snippets → ${snippets}`);
+		consoleObservableLogger.debug(`<<< Exiting getContent(profile=${profile},excluded=${excluded})`);
+		consoleObservableLogger.debug('<<< Exiting getContent()');
 		return JSON.stringify({ snippets });
 	}
 
 	async apply(content: string, profile: IUserDataProfile): Promise<void> {
 		const snippetsContent: ISnippetsContent = JSON.parse(content);
 		for (const key in snippetsContent.snippets) {
+			consoleObservableLogger.debug(`>>> Entering apply(content=${content},profile=${profile})`);
 			const resource = toSnippetResource(this.uriIdentityService.extUri, profile.snippetsHome, key);
 			if (!resource) {
 				this.logService.warn(`SnippetsResource: Ignoring snippet with key '${key}' as it escapes the snippets folder.`);
 				continue;
 			}
 			await this.fileService.writeFile(resource, VSBuffer.fromString(snippetsContent.snippets[key]));
+			consoleObservableLogger.debug(`apply(content=${content},profile=${profile}): resource → ${resource}`);
 		}
 	}
 
@@ -91,8 +103,11 @@ export class SnippetsResource implements IProfileResource {
 		const snippets: IStringDictionary<string> = {};
 		const snippetsResources = await this.getSnippetsResources(profile, excluded);
 		for (const resource of snippetsResources) {
+			consoleObservableLogger.debug(`>>> Entering getSnippets(profile=${profile},excluded=${excluded})`);
 			const key = this.uriIdentityService.extUri.relativePath(profile.snippetsHome, resource)!;
 			const content = await this.fileService.readFile(resource);
+			consoleObservableLogger.warn(`getSnippets(profile=${profile},excluded=${excluded}): key → ${key}`);
+			consoleObservableLogger.debug(`getSnippets(profile=${profile},excluded=${excluded}): content → ${content}`);
 			snippets[key] = content.value.toString();
 		}
 		return snippets;
@@ -104,7 +119,9 @@ export class SnippetsResource implements IProfileResource {
 		try {
 			stat = await this.fileService.resolve(profile.snippetsHome);
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering getSnippetsResources(profile=${profile},excluded=${excluded})`);
 			// No snippets
+			consoleObservableLogger.error(`Exception in getSnippetsResources(profile=${profile},excluded=${excluded}): ${(e as Error).message}`, e);
 			if (e instanceof FileOperationError && e.fileOperationResult === FileOperationResult.FILE_NOT_FOUND) {
 				return snippets;
 			} else {
@@ -139,11 +156,13 @@ export class SnippetsResourceTreeItem implements IProfileResourceTreeItem {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IUriIdentityService private readonly uriIdentityService: IUriIdentityService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(profile=${profile},instantiationService=${instantiationService},uriIdentityService=${uriIdentityService})`);
 		this.handle = this.profile.snippetsHome.toString();
 	}
 
 	async getChildren(): Promise<IProfileResourceChildTreeItem[] | undefined> {
 		const snippetsResources = await this.instantiationService.createInstance(SnippetsResource).getSnippetsResources(this.profile);
+		consoleObservableLogger.debug(`getChildren(): snippetsResources → ${snippetsResources}`);
 		const that = this;
 		return snippetsResources.map<IProfileResourceChildTreeItem>(resource => ({
 			handle: resource.toString(),
@@ -156,10 +175,14 @@ export class SnippetsResourceTreeItem implements IProfileResourceTreeItem {
 			checkbox: that.checkbox ? {
 				get isChecked() { return !that.excludedSnippets.has(resource); },
 				set isChecked(value: boolean) {
+					consoleObservableLogger.debug('>>> Entering getChildren()');
 					if (value) {
+						consoleObservableLogger.debug(`>>> Entering isChecked(value=${value})`);
+						consoleObservableLogger.debug(`<<< Exiting isChecked(value=${value})`);
 						that.excludedSnippets.delete(resource);
 					} else {
 						that.excludedSnippets.add(resource);
+					consoleObservableLogger.debug('<<< Exiting getChildren()');
 					}
 				},
 				accessibilityInformation: {
@@ -175,7 +198,10 @@ export class SnippetsResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	async hasContent(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasContent()');
 		const snippetsResources = await this.instantiationService.createInstance(SnippetsResource).getSnippetsResources(this.profile);
+		consoleObservableLogger.debug(`hasContent(): snippetsResources → ${snippetsResources}`);
+		consoleObservableLogger.debug('<<< Exiting hasContent()');
 		return snippetsResources.length > 0;
 	}
 
@@ -184,6 +210,8 @@ export class SnippetsResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	isFromDefaultProfile(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFromDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting isFromDefaultProfile()');
 		return !this.profile.isDefault && !!this.profile.useDefaultFlags?.snippets;
 	}
 

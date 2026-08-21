@@ -19,6 +19,7 @@ import { getIconClasses } from '../../../common/services/getIconClasses.js';
 import { IModelService } from '../../../common/services/model.js';
 import { ILanguageService } from '../../../common/languages/language.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FileKind } from '../../../../platform/files/common/files.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
@@ -34,7 +35,9 @@ const _completionItemColor = new class ColorExtractor {
 
 	extract(item: CompletionItem, out: string[]): boolean {
 		if (item.textLabel.match(ColorExtractor._regexStrict)) {
+			consoleObservableLogger.debug(`>>> Entering extract(item=${item},out=${out})`);
 			out[0] = item.textLabel;
+			consoleObservableLogger.debug(`<<< Exiting extract(item=${item},out=${out})`);
 			return true;
 		}
 		if (item.completion.detail && item.completion.detail.match(ColorExtractor._regexStrict)) {
@@ -47,7 +50,9 @@ const _completionItemColor = new class ColorExtractor {
 				? item.completion.documentation
 				: item.completion.documentation.value;
 
+			consoleObservableLogger.debug(`extract(item=${item},out=${out}): value → ${value}`);
 			const match = ColorExtractor._regexRelaxed.exec(value);
+			consoleObservableLogger.debug(`extract(item=${item},out=${out}): match → ${match}`);
 			if (match && (match.index === 0 || match.index + match[0].length === value.length)) {
 				out[0] = match[0];
 				return true;
@@ -100,43 +105,64 @@ export class ItemRenderer implements IListRenderer<CompletionItem, ISuggestionTe
 	) { }
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidToggleDetails.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	renderTemplate(container: HTMLElement): ISuggestionTemplateData {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): disposables → ${disposables}`);
 
 		const root = container;
 		root.classList.add('show-file-icons');
 
 		const icon = append(container, $('.icon'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): icon → ${icon}`);
 		const colorspan = append(icon, $('span.colorspan'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): colorspan → ${colorspan}`);
 
 		const text = append(container, $('.contents'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): text → ${text}`);
 		const main = append(text, $('.main'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): main → ${main}`);
 
 		const iconContainer = append(main, $('.icon-label.codicon'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconContainer → ${iconContainer}`);
 		const left = append(main, $('span.left'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): left → ${left}`);
 		const right = append(main, $('span.right'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): right → ${right}`);
 
 		const iconLabel = new IconLabel(left, { supportHighlights: true, supportIcons: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): iconLabel → ${iconLabel}`);
 		disposables.add(iconLabel);
 
 		const parametersLabel = append(left, $('span.signature-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): parametersLabel → ${parametersLabel}`);
 		const qualifierLabel = append(left, $('span.qualifier-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): qualifierLabel → ${qualifierLabel}`);
 		const detailsLabel = append(right, $('span.details-label'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): detailsLabel → ${detailsLabel}`);
 
 		const readMore = append(right, $('span.readMore' + ThemeIcon.asCSSSelector(suggestMoreInfoIcon)));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): readMore → ${readMore}`);
 		readMore.title = nls.localize('readMore', "Read More");
 
 		const configureFont = () => {
+			consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 			const options = this._editor.getOptions();
+			consoleObservableLogger.debug('>>> Entering configureFont()');
 			const fontInfo = options.get(EditorOption.fontInfo);
 			const fontFamily = fontInfo.getMassagedFontFamily();
+			consoleObservableLogger.debug(`configureFont(): fontInfo → ${fontInfo}`);
+			consoleObservableLogger.debug(`configureFont(): fontFamily → ${fontFamily}`);
 			const fontFeatureSettings = fontInfo.fontFeatureSettings;
 			const fontVariationSettings = fontInfo.fontVariationSettings;
 			const fontSize = options.get(EditorOption.suggestFontSize) || fontInfo.fontSize;
+			consoleObservableLogger.debug(`configureFont(): fontSize → ${fontSize}`);
 			const lineHeight = options.get(EditorOption.suggestLineHeight) || fontInfo.lineHeight;
+			consoleObservableLogger.debug(`configureFont(): lineHeight → ${lineHeight}`);
 			const fontWeight = fontInfo.fontWeight;
 			const letterSpacing = fontInfo.letterSpacing;
 			const fontSizePx = `${fontSize}px`;
@@ -154,6 +180,8 @@ export class ItemRenderer implements IListRenderer<CompletionItem, ISuggestionTe
 			icon.style.width = lineHeightPx;
 			readMore.style.height = lineHeightPx;
 			readMore.style.width = lineHeightPx;
+			consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
+			consoleObservableLogger.debug('<<< Exiting configureFont()');
 		};
 
 		return { root, left, right, icon, colorspan, iconLabel, iconContainer, parametersLabel, qualifierLabel, detailsLabel, readMore, disposables, configureFont };
@@ -174,9 +202,11 @@ export class ItemRenderer implements IListRenderer<CompletionItem, ISuggestionTe
 
 		const color: string[] = [];
 		if (completion.kind === CompletionItemKind.Color && _completionItemColor.extract(element, color)) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},index=${index},data=${data})`);
 			// special logic for 'color' completion items
 			data.icon.className = 'icon customcolor';
 			data.iconContainer.className = 'icon hide';
+			consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},index=${index},data=${data})`);
 			data.colorspan.style.backgroundColor = color[0];
 
 		} else if (completion.kind === CompletionItemKind.File && this._themeService.getFileIconTheme().hasFileIcons) {
@@ -184,7 +214,9 @@ export class ItemRenderer implements IListRenderer<CompletionItem, ISuggestionTe
 			data.icon.className = 'icon hide';
 			data.iconContainer.className = 'icon hide';
 			const labelClasses = getIconClasses(this._modelService, this._languageService, URI.from({ scheme: 'fake', path: element.textLabel }), FileKind.FILE);
+			consoleObservableLogger.debug(`renderElement(element=${element},index=${index},data=${data}): labelClasses → ${labelClasses}`);
 			const detailClasses = getIconClasses(this._modelService, this._languageService, URI.from({ scheme: 'fake', path: completion.detail }), FileKind.FILE);
+			consoleObservableLogger.debug(`renderElement(element=${element},index=${index},data=${data}): detailClasses → ${detailClasses}`);
 			labelOptions.extraClasses = labelClasses.length > detailClasses.length ? labelClasses : detailClasses;
 
 		} else if (completion.kind === CompletionItemKind.Folder && this._themeService.getFileIconTheme().hasFolderIcons) {
@@ -205,6 +237,7 @@ export class ItemRenderer implements IListRenderer<CompletionItem, ISuggestionTe
 		if (completion.tags && completion.tags.indexOf(CompletionItemTag.Deprecated) >= 0) {
 			labelOptions.extraClasses = (labelOptions.extraClasses || []).concat(['deprecated']);
 			labelOptions.matches = [];
+			consoleObservableLogger.debug(`renderElement(element=${element},index=${index},data=${data}): labelOptions.matches → ${labelOptions.matches}`);
 		}
 
 		data.iconLabel.setLabel(element.textLabel, undefined, labelOptions);
@@ -245,10 +278,14 @@ export class ItemRenderer implements IListRenderer<CompletionItem, ISuggestionTe
 	}
 
 	disposeTemplate(templateData: ISuggestionTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.disposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
 function stripNewLines(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripNewLines(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting stripNewLines(str=${str})`);
 	return str.replace(/\r\n|\r|\n/g, '');
 }

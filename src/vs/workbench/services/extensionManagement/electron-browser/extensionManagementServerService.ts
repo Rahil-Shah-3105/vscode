@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,7 @@ export class ExtensionManagementServerService extends Disposable implements IExt
 	) {
 		super();
 		const localExtensionManagementService = this._register(instantiationService.createInstance(NativeExtensionManagementService, sharedProcessService.getChannel('extensions')));
+		consoleObservableLogger.debug(`constructor(sharedProcessService=${sharedProcessService},remoteAgentService=${remoteAgentService},labelService=${labelService},instantiationService=${instantiationService}): localExtensionManagementService → ${localExtensionManagementService}`);
 		this.localExtensionManagementServer = { extensionManagementService: localExtensionManagementService, id: 'local', label: localize('local', "Local") };
 		const remoteAgentConnection = remoteAgentService.getConnection();
 		if (remoteAgentConnection) {
@@ -48,6 +50,8 @@ export class ExtensionManagementServerService extends Disposable implements IExt
 
 	getExtensionManagementServer(extension: IExtension): IExtensionManagementServer {
 		if (extension.location.scheme === Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering getExtensionManagementServer(extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting getExtensionManagementServer(extension=${extension})`);
 			return this.localExtensionManagementServer;
 		}
 		if (this.remoteExtensionManagementServer && extension.location.scheme === Schemas.vscodeRemote) {
@@ -57,7 +61,10 @@ export class ExtensionManagementServerService extends Disposable implements IExt
 	}
 
 	getExtensionInstallLocation(extension: IExtension): ExtensionInstallLocation | null {
+		consoleObservableLogger.debug(`>>> Entering getExtensionInstallLocation(extension=${extension})`);
 		const server = this.getExtensionManagementServer(extension);
+		consoleObservableLogger.debug(`getExtensionInstallLocation(extension=${extension}): server → ${server}`);
+		consoleObservableLogger.debug(`<<< Exiting getExtensionInstallLocation(extension=${extension})`);
 		return server === this.remoteExtensionManagementServer ? ExtensionInstallLocation.Remote : ExtensionInstallLocation.Local;
 	}
 }

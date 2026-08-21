@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,8 +69,10 @@ class LoggableHeaders {
 
 	toJSON(): any {
 		if (!this.headers) {
+			consoleObservableLogger.debug('>>> Entering toJSON()');
 			const headers = Object.create(null);
 			for (const key in this.original) {
+				consoleObservableLogger.debug(`toJSON(): headers → ${headers}`);
 				if (key.toLowerCase() === 'authorization' || key.toLowerCase() === 'proxy-authorization') {
 					headers[key] = '*****';
 				} else {
@@ -77,7 +80,10 @@ class LoggableHeaders {
 				}
 			}
 			this.headers = headers;
+			consoleObservableLogger.debug('<<< Exiting toJSON()');
 		}
+		consoleObservableLogger.debug(`>>> Entering constructor(ILogService=${ILogService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ILogService=${ILogService})`);
 		return this.headers;
 	}
 
@@ -102,6 +108,7 @@ export abstract class AbstractRequestService extends Disposable implements IRequ
 		const startTime = Date.now();
 		try {
 			const result = await request();
+			consoleObservableLogger.debug(`logAndRequest(options=${options},request=${request}): result → ${result}`);
 			this.logService.trace(`${prefix} - end`, options.type, result.res.statusCode, result.res.headers);
 			this._onDidCompleteRequest.fire({
 				callSite: options.callSite,
@@ -123,14 +130,20 @@ export abstract class AbstractRequestService extends Disposable implements IRequ
 }
 
 export function isSuccess(context: IRequestContext): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSuccess(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isSuccess(context=${context})`);
 	return (context.res.statusCode && context.res.statusCode >= 200 && context.res.statusCode < 300) || context.res.statusCode === 1223;
 }
 
 export function isClientError(context: IRequestContext): boolean {
+	consoleObservableLogger.debug(`>>> Entering isClientError(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isClientError(context=${context})`);
 	return !!context.res.statusCode && context.res.statusCode >= 400 && context.res.statusCode < 500;
 }
 
 export function isServerError(context: IRequestContext): boolean {
+	consoleObservableLogger.debug(`>>> Entering isServerError(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting isServerError(context=${context})`);
 	return !!context.res.statusCode && context.res.statusCode >= 500 && context.res.statusCode < 600;
 }
 
@@ -140,10 +153,12 @@ export function isServerError(context: IRequestContext): boolean {
  */
 export function readHeader(headers: IHeaders | undefined, name: string): string | undefined {
 	if (!headers) {
+		consoleObservableLogger.debug(`>>> Entering readHeader(headers=${headers},name=${name})`);
 		return undefined;
 	}
 	const value = headers[name] ?? headers[name.toLowerCase()];
 	if (Array.isArray(value)) {
+	consoleObservableLogger.debug(`readHeader(headers=${headers},name=${name}): value → ${value}`);
 		return value[0];
 	}
 	return value;
@@ -155,27 +170,36 @@ export function readHeader(headers: IHeaders | undefined, name: string): string 
  */
 export function retryAfterFromHeaders(headers: IHeaders | undefined): number | undefined {
 	const value = readHeader(headers, 'retry-after');
+	consoleObservableLogger.debug(`retryAfterFromHeaders(headers=${headers}): value → ${value}`);
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering retryAfterFromHeaders(headers=${headers})`);
 		return undefined;
 	}
 	const parsed = parseInt(value, 10);
+	consoleObservableLogger.debug(`retryAfterFromHeaders(headers=${headers}): parsed → ${parsed}`);
 	return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 export function hasNoContent(context: IRequestContext): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasNoContent(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting hasNoContent(context=${context})`);
 	return context.res.statusCode === 204;
 }
 
 export async function asText(context: IRequestContext): Promise<string | null> {
 	if (hasNoContent(context)) {
+		consoleObservableLogger.debug(`>>> Entering asText(context=${context})`);
 		return null;
 	}
 	const buffer = await streamToBuffer(context.stream);
+	consoleObservableLogger.debug(`asText(context=${context}): buffer → ${buffer}`);
 	return buffer.toString();
 }
 
 export async function asTextOrError(context: IRequestContext): Promise<string | null> {
 	if (!isSuccess(context)) {
+		consoleObservableLogger.debug(`>>> Entering asTextOrError(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting asTextOrError(context=${context})`);
 		throw new Error('Server returned ' + context.res.statusCode);
 	}
 	return asText(context);
@@ -199,7 +223,9 @@ export async function asJson<T = {}>(context: IRequestContext): Promise<T | null
 }
 
 export function updateProxyConfigurationsScope(useHostProxy: boolean, useHostProxyDefault: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering updateProxyConfigurationsScope(useHostProxy=${useHostProxy},useHostProxyDefault=${useHostProxyDefault})`);
 	registerProxyConfigurations(useHostProxy, useHostProxyDefault);
+	consoleObservableLogger.debug(`<<< Exiting updateProxyConfigurationsScope(useHostProxy=${useHostProxy},useHostProxyDefault=${useHostProxyDefault})`);
 }
 
 export const USER_LOCAL_AND_REMOTE_SETTINGS = [
@@ -223,6 +249,8 @@ let previousUseHostProxy: boolean | undefined = undefined;
 let previousUseHostProxyDefault: boolean | undefined = undefined;
 function registerProxyConfigurations(useHostProxy = true, useHostProxyDefault = true): void {
 	if (previousUseHostProxy === useHostProxy && previousUseHostProxyDefault === useHostProxyDefault) {
+		consoleObservableLogger.debug(`>>> Entering registerProxyConfigurations(useHostProxy=${useHostProxy},useHostProxyDefault=${useHostProxyDefault})`);
+		consoleObservableLogger.debug(`<<< Exiting registerProxyConfigurations(useHostProxy=${useHostProxy},useHostProxyDefault=${useHostProxyDefault})`);
 		return;
 	}
 
@@ -230,6 +258,7 @@ function registerProxyConfigurations(useHostProxy = true, useHostProxyDefault = 
 	previousUseHostProxyDefault = useHostProxyDefault;
 
 	const configurationRegistry = Registry.as<IConfigurationRegistry>(Extensions.Configuration);
+	consoleObservableLogger.debug(`registerProxyConfigurations(useHostProxy=${useHostProxy},useHostProxyDefault=${useHostProxyDefault}): configurationRegistry → ${configurationRegistry}`);
 	const oldProxyConfiguration = proxyConfiguration;
 	proxyConfiguration = [
 		{

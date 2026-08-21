@@ -14,6 +14,7 @@ import * as Types from '../common/types.js';
 import * as pfs from './pfs.js';
 import { FileAccess } from '../common/network.js';
 import Stream from 'stream';
+consoleObservableLogger = new ConsoleObservableLogger();
 export { Source, TerminateResponseCode, type CommandOptions, type ForkOptions, type SuccessData, type TerminateResponse };
 
 export type ValueCallback<T> = (value: T | Promise<T>) => void;
@@ -22,6 +23,8 @@ export type ProgressCallback<T> = (progress: T) => void;
 
 
 export function getWindowsShell(env = processCommon.env): string {
+	consoleObservableLogger.debug(`>>> Entering getWindowsShell(env=${env})`);
+	consoleObservableLogger.debug(`<<< Exiting getWindowsShell(env=${env})`);
 	return env['comspec'] || 'cmd.exe';
 }
 
@@ -40,9 +43,12 @@ export function createQueuedSender(childProcess: cp.ChildProcess): IQueuedSender
 
 	const send = function (msg: any): void {
 		if (useQueue) {
+			consoleObservableLogger.debug(`>>> Entering createQueuedSender(childProcess=${childProcess})`);
 			msgQueue.push(msg); // add to the queue if the process cannot handle more messages
+			consoleObservableLogger.debug(`<<< Exiting createQueuedSender(childProcess=${childProcess})`);
 			return;
 		}
+		consoleObservableLogger.debug(`>>> Entering send(msg=${msg})`);
 
 		const result = childProcess.send(msg, (error: Error | null) => {
 			if (error) {
@@ -54,6 +60,7 @@ export function createQueuedSender(childProcess: cp.ChildProcess): IQueuedSender
 			// now send all the messages that we have in our queue and did not send yet
 			if (msgQueue.length > 0) {
 				const msgQueueCopy = msgQueue.slice(0);
+				consoleObservableLogger.debug(`send(msg=${msg}): msgQueueCopy → ${msgQueueCopy}`);
 				msgQueue = [];
 				msgQueueCopy.forEach(entry => send(entry));
 			}
@@ -61,6 +68,7 @@ export function createQueuedSender(childProcess: cp.ChildProcess): IQueuedSender
 
 		if (!result || Platform.isWindows /* workaround https://github.com/nodejs/node/issues/7657 */) {
 			useQueue = true;
+		consoleObservableLogger.debug(`<<< Exiting send(msg=${msg})`);
 		}
 	};
 
@@ -69,14 +77,17 @@ export function createQueuedSender(childProcess: cp.ChildProcess): IQueuedSender
 
 async function fileExistsDefault(path: string): Promise<boolean> {
 	if (await pfs.Promises.exists(path)) {
+		consoleObservableLogger.debug(`>>> Entering fileExistsDefault(path=${path})`);
 		let statValue: Stats | undefined;
 		try {
 			statValue = await promises.stat(path);
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in fileExistsDefault(path=${path}): ${(e as Error).message}`, e);
 			if (e.message.startsWith('EACCES')) {
 				// it might be symlink
 				statValue = await promises.lstat(path);
 			}
+		consoleObservableLogger.debug(`<<< Exiting fileExistsDefault(path=${path})`);
 		}
 		return statValue ? !statValue.isDirectory() : false;
 	}
@@ -92,6 +103,8 @@ export async function findExecutable(command: string, cwd?: string, paths?: stri
 		cwd = processCommon.cwd();
 	}
 	const dir = path.dirname(command);
+	consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): cwd → ${cwd}`);
+	consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): dir → ${dir}`);
 	if (dir !== '.') {
 		// We have a directory and the directory is relative (see above). Make the path absolute
 		// to the current working directory.
@@ -99,11 +112,13 @@ export async function findExecutable(command: string, cwd?: string, paths?: stri
 		return await fileExists(fullPath) ? fullPath : undefined;
 	}
 	const envPath = getCaseInsensitive(env, 'PATH');
+	consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): envPath → ${envPath}`);
 	if (paths === undefined && Types.isString(envPath)) {
 		paths = envPath.split(path.delimiter);
 	}
 	// No PATH environment. Make path absolute to the cwd.
 	if (paths === undefined || paths.length === 0) {
+		consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): paths → ${paths}`);
 		const fullPath = path.join(cwd, command);
 		return await fileExists(fullPath) ? fullPath : undefined;
 	}
@@ -120,11 +135,13 @@ export async function findExecutable(command: string, cwd?: string, paths?: stri
 		}
 		if (Platform.isWindows) {
 			const pathExt = getCaseInsensitive(env, 'PATHEXT') as string || '.COM;.EXE;.BAT;.CMD';
+			consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): pathExt → ${pathExt}`);
 			const pathExtsFound = pathExt.split(';').map(async ext => {
 				const withExtension = fullPath + ext;
 				return await fileExists(withExtension) ? withExtension : undefined;
 			});
 			for (const foundPromise of pathExtsFound) {
+				consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): pathExtsFound → ${pathExtsFound}`);
 				const found = await foundPromise;
 				if (found) {
 					return found;
@@ -137,6 +154,7 @@ export async function findExecutable(command: string, cwd?: string, paths?: stri
 		}
 	}
 	const fullPath = path.join(cwd, command);
+	consoleObservableLogger.debug(`findExecutable(command=${command},cwd=${cwd},paths=${paths},env=${env},fileExists=${fileExists}): fullPath → ${fullPath}`);
 	return await fileExists(fullPath) ? fullPath : undefined;
 }
 
@@ -148,12 +166,16 @@ export async function findExecutable(command: string, cwd?: string, paths?: stri
  * will throw when not forceful.
  */
 export async function killTree(pid: number, forceful = false) {
+	consoleObservableLogger.debug(`>>> Entering killTree(pid=${pid},forceful=${forceful})`);
 	let child: cp.ChildProcessByStdio<null, Stream.Readable, Stream.Readable>;
 	if (Platform.isWindows) {
 		const windir = process.env['WINDIR'] || 'C:\\Windows';
+		consoleObservableLogger.debug(`killTree(pid=${pid},forceful=${forceful}): windir → ${windir}`);
 		const taskKill = path.join(windir, 'System32', 'taskkill.exe');
+		consoleObservableLogger.debug(`killTree(pid=${pid},forceful=${forceful}): taskKill → ${taskKill}`);
 
 		const args = ['/T'];
+		consoleObservableLogger.debug(`killTree(pid=${pid},forceful=${forceful}): args → ${args}`);
 		if (forceful) {
 			args.push('/F');
 		}
@@ -161,9 +183,11 @@ export async function killTree(pid: number, forceful = false) {
 		child = cp.spawn(taskKill, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 	} else {
 		const killScript = FileAccess.asFileUri('vs/base/node/terminateProcess.sh').fsPath;
+		consoleObservableLogger.debug(`killTree(pid=${pid},forceful=${forceful}): killScript → ${killScript}`);
 		child = cp.spawn('/bin/sh', [killScript, String(pid), forceful ? '9' : '15'], { stdio: ['ignore', 'pipe', 'pipe'] });
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting killTree(pid=${pid},forceful=${forceful})`);
 	return new Promise<void>((resolve, reject) => {
 		const stdout: Buffer[] = [];
 		child.stdout.on('data', (data) => stdout.push(data));

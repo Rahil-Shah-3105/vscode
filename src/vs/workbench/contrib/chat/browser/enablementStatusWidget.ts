@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,8 @@ export class EnablementStatusWidget extends Disposable {
 
 		let message: string | undefined;
 		if (state === ContributionEnablementState.DisabledProfile) {
+			consoleObservableLogger.debug(`>>> Entering _render(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting _render(state=${state})`);
 			message = this._labels.disabledProfile;
 		} else if (state === ContributionEnablementState.DisabledWorkspace) {
 			message = this._labels.disabledWorkspace;
@@ -53,9 +56,11 @@ export class EnablementStatusWidget extends Disposable {
 		}
 
 		const markdown = new MarkdownString('', { isTrusted: true, supportThemeIcons: true });
+		consoleObservableLogger.debug(`_render(state=${state}): markdown → ${markdown}`);
 		markdown.appendMarkdown(`$(${Codicon.info.id})&nbsp;`);
 		markdown.appendText(message);
 		const rendered = this._markdownRendererService.render(markdown);
+		consoleObservableLogger.debug(`_render(state=${state}): rendered → ${rendered}`);
 		this._renderDisposables.value = rendered;
 		this._container.appendChild(rendered.element);
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,7 @@ export class IssueReporterModel {
 	private readonly _data: IssueReporterData;
 
 	constructor(initialData?: Partial<IssueReporterData>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(initialData=${initialData})`);
 		const defaultData = {
 			issueType: IssueType.Bug,
 			includeSystemInfo: true,
@@ -68,6 +70,7 @@ export class IssueReporterModel {
 
 		mainWindow.addEventListener('message', async (event) => {
 			if (event.data && event.data.sendChannel === 'vscode:triggerIssueData') {
+				consoleObservableLogger.debug(`<<< Exiting constructor(initialData=${initialData})`);
 				mainWindow.postMessage({
 					data: { issueBody: this._data.issueDescription, issueTitle: this._data.issueTitle },
 					replyChannel: 'vscode:triggerIssueDataResponse'
@@ -77,16 +80,22 @@ export class IssueReporterModel {
 	}
 
 	getData(): IssueReporterData {
+		consoleObservableLogger.debug('>>> Entering getData()');
+		consoleObservableLogger.debug('<<< Exiting getData()');
 		return this._data;
 	}
 
 	update(newData: Partial<IssueReporterData>): void {
+		consoleObservableLogger.debug(`>>> Entering update(newData=${newData})`);
 		Object.assign(this._data, newData);
+		consoleObservableLogger.debug(`<<< Exiting update(newData=${newData})`);
 	}
 
 	serialize(): string {
 		const modes = [];
 		if (this._data.restrictedMode) {
+			consoleObservableLogger.debug('>>> Entering serialize()');
+			consoleObservableLogger.debug('<<< Exiting serialize()');
 			modes.push('Restricted');
 		}
 		if (this._data.isInstallationPure === false) {
@@ -107,6 +116,7 @@ ${this.getInfos()}
 
 	private getRemoteOSes(): string {
 		if (this._data.systemInfo && this._data.systemInfo.remoteData.length) {
+			consoleObservableLogger.debug('>>> Entering getRemoteOSes()');
 			return this._data.systemInfo.remoteData
 				.map(remote => isRemoteDiagnosticError(remote) ? remote.errorMessage : `Remote OS version: ${remote.machineInfo.os}`).join('\n') + '\n';
 		}
@@ -115,15 +125,19 @@ ${this.getInfos()}
 	}
 
 	fileOnExtension(): boolean | undefined {
+		consoleObservableLogger.debug('>>> Entering fileOnExtension()');
 		const fileOnExtensionSupported = this._data.issueType === IssueType.Bug
 			|| this._data.issueType === IssueType.PerformanceIssue
 			|| this._data.issueType === IssueType.FeatureRequest;
 
+		consoleObservableLogger.debug('<<< Exiting fileOnExtension()');
 		return fileOnExtensionSupported && this._data.fileOnExtension;
 	}
 
 	private getExtensionVersion(): string {
 		if (this.fileOnExtension() && this._data.selectedExtension) {
+			consoleObservableLogger.debug('>>> Entering getExtensionVersion()');
+			consoleObservableLogger.debug('<<< Exiting getExtensionVersion()');
 			return `\nExtension version: ${this._data.selectedExtension.version}`;
 		} else {
 			return '';
@@ -132,6 +146,8 @@ ${this.getInfos()}
 
 	private getIssueTypeTitle(): string {
 		if (this._data.issueType === IssueType.Bug) {
+			consoleObservableLogger.debug('>>> Entering getIssueTypeTitle()');
+			consoleObservableLogger.debug('<<< Exiting getIssueTypeTitle()');
 			return 'Bug';
 		} else if (this._data.issueType === IssueType.PerformanceIssue) {
 			return 'Performance Issue';
@@ -142,8 +158,11 @@ ${this.getInfos()}
 
 	private getInfos(): string {
 		let info = '';
+		consoleObservableLogger.debug(`getInfos(): info → ${info}`);
 
 		if (this._data.fileOnMarketplace) {
+			consoleObservableLogger.debug('>>> Entering getInfos()');
+			consoleObservableLogger.debug('<<< Exiting getInfos()');
 			return info;
 		}
 
@@ -177,6 +196,8 @@ ${this.getInfos()}
 	}
 
 	private getExtensionData(): string {
+		consoleObservableLogger.debug('>>> Entering getExtensionData()');
+		consoleObservableLogger.debug('<<< Exiting getExtensionData()');
 		return this._data.extensionData ?? '';
 	}
 
@@ -189,7 +210,9 @@ ${this.getInfos()}
 `;
 
 		if (this._data.systemInfo) {
+		consoleObservableLogger.debug('>>> Entering generateSystemInfoMd()');
 
+		consoleObservableLogger.debug('<<< Exiting generateSystemInfoMd()');
 			md += `|CPUs|${this._data.systemInfo.cpus}|
 |GPU Status|${Object.keys(this._data.systemInfo.gpuStatus).map(key => `${key}: ${this._data.systemInfo!.gpuStatus[key]}`).join('<br>')}|
 |Load (avg)|${this._data.systemInfo.load}|
@@ -232,6 +255,8 @@ ${this.getInfos()}
 	}
 
 	private generateProcessInfoMd(): string {
+		consoleObservableLogger.debug('>>> Entering generateProcessInfoMd()');
+		consoleObservableLogger.debug('<<< Exiting generateProcessInfoMd()');
 		return `<details>
 <summary>Process Info</summary>
 
@@ -244,6 +269,8 @@ ${this._data.processInfo}
 	}
 
 	private generateWorkspaceInfoMd(): string {
+		consoleObservableLogger.debug('>>> Entering generateWorkspaceInfoMd()');
+		consoleObservableLogger.debug('<<< Exiting generateWorkspaceInfoMd()');
 		return `<details>
 <summary>Workspace Info</summary>
 
@@ -256,6 +283,8 @@ ${this._data.workspaceInfo};
 	}
 
 	private generateExperimentsInfoMd(): string {
+		consoleObservableLogger.debug('>>> Entering generateExperimentsInfoMd()');
+		consoleObservableLogger.debug('<<< Exiting generateExperimentsInfoMd()');
 		return `<details>
 <summary>A/B Experiments</summary>
 
@@ -269,6 +298,8 @@ ${this._data.experimentInfo}
 
 	private generateExtensionsMd(): string {
 		if (this._data.extensionsDisabled) {
+			consoleObservableLogger.debug('>>> Entering generateExtensionsMd()');
+			consoleObservableLogger.debug('<<< Exiting generateExtensionsMd()');
 			return 'Extensions disabled';
 		}
 
@@ -279,6 +310,7 @@ ${this._data.experimentInfo}
 		}
 
 		let md = '';
+		consoleObservableLogger.debug(`generateExtensionsMd(): md → ${md}`);
 		const tableHeader = `Name|Identifier|Author|Version
 ---|---|---|---`;
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -179,6 +180,8 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 				(typeof id === 'string' && isOnEditorWorkbenchContributionInstantiation(instantiation) && this.editorPaneService.didInstantiateEditorPane(instantiation.editorTypeId))
 			)
 		) {
+			consoleObservableLogger.debug(`>>> Entering registerWorkbenchContribution2(id=${id},ctor=${ctor},instantiation=${instantiation})`);
+			consoleObservableLogger.debug(`<<< Exiting registerWorkbenchContribution2(id=${id},ctor=${ctor},instantiation=${instantiation})`);
 			this.safeCreateContribution(this.instantiationService, this.logService, this.environmentService, contribution, typeof instantiation === 'number' ? toLifecyclePhase(instantiation) : this.lifecycleService.phase);
 		}
 
@@ -208,7 +211,9 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 	}
 
 	registerWorkbenchContribution(ctor: IConstructorSignature<IWorkbenchContribution>, phase: LifecyclePhase.Restored | LifecyclePhase.Eventually): void {
+		consoleObservableLogger.debug(`>>> Entering registerWorkbenchContribution(ctor=${ctor},phase=${phase})`);
 		this.registerWorkbenchContribution2(undefined, ctor, toWorkbenchPhase(phase));
+		consoleObservableLogger.debug(`<<< Exiting registerWorkbenchContribution(ctor=${ctor},phase=${phase})`);
 	}
 
 	getWorkbenchContribution<T extends IWorkbenchContribution>(id: string): T {
@@ -245,13 +250,20 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 
 	start(accessor: ServicesAccessor): void {
 		const instantiationService = this.instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`start(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const lifecycleService = this.lifecycleService = accessor.get(ILifecycleService);
+		consoleObservableLogger.debug(`start(accessor=${accessor}): lifecycleService → ${lifecycleService}`);
 		const logService = this.logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`start(accessor=${accessor}): logService → ${logService}`);
 		const environmentService = this.environmentService = accessor.get(IEnvironmentService);
+		consoleObservableLogger.debug(`start(accessor=${accessor}): environmentService → ${environmentService}`);
 		const editorPaneService = this.editorPaneService = accessor.get(IEditorPaneService);
+		consoleObservableLogger.debug(`start(accessor=${accessor}): editorPaneService → ${editorPaneService}`);
 
 		// Dispose contributions on shutdown
 		this._register(lifecycleService.onDidShutdown(() => {
+			consoleObservableLogger.debug(`>>> Entering start(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting start(accessor=${accessor})`);
 			this.instanceDisposables.clear();
 		}));
 
@@ -272,10 +284,12 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 	private onEditor(editorTypeId: string, instantiationService: IInstantiationService, lifecycleService: ILifecycleService, logService: ILogService, environmentService: IEnvironmentService): void {
 		const contributions = this.contributionsByEditor.get(editorTypeId);
 		if (contributions) {
+			consoleObservableLogger.debug(`>>> Entering onEditor(editorTypeId=${editorTypeId},instantiationService=${instantiationService},lifecycleService=${lifecycleService},logService=${logService},environmentService=${environmentService})`);
 			this.contributionsByEditor.delete(editorTypeId);
 
 			for (const contribution of contributions) {
 				this.safeCreateContribution(instantiationService, logService, environmentService, contribution, lifecycleService.phase);
+				consoleObservableLogger.debug(`<<< Exiting onEditor(editorTypeId=${editorTypeId},instantiationService=${instantiationService},lifecycleService=${lifecycleService},logService=${logService},environmentService=${environmentService})`);
 			}
 		}
 	}
@@ -284,6 +298,8 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 
 		// Instantiate contributions directly when phase is already reached
 		if (lifecycleService.phase >= phase) {
+			consoleObservableLogger.debug(`>>> Entering instantiateByPhase(instantiationService=${instantiationService},lifecycleService=${lifecycleService},logService=${logService},environmentService=${environmentService},phase=${phase})`);
+			consoleObservableLogger.debug(`<<< Exiting instantiateByPhase(instantiationService=${instantiationService},lifecycleService=${lifecycleService},logService=${logService},environmentService=${environmentService},phase=${phase})`);
 			this.doInstantiateByPhase(instantiationService, logService, environmentService, phase);
 		}
 
@@ -296,6 +312,7 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 	private async doInstantiateByPhase(instantiationService: IInstantiationService, logService: ILogService, environmentService: IEnvironmentService, phase: LifecyclePhase): Promise<void> {
 		const contributions = this.contributionsByPhase.get(phase);
 		if (contributions) {
+			consoleObservableLogger.debug(`>>> Entering doInstantiateByPhase(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},phase=${phase})`);
 			this.contributionsByPhase.delete(phase);
 
 			switch (phase) {
@@ -333,6 +350,7 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 
 					break;
 				}
+				consoleObservableLogger.debug(`<<< Exiting doInstantiateByPhase(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},phase=${phase})`);
 			}
 		}
 	}
@@ -344,13 +362,16 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 		const forcedTimeout = phase === LifecyclePhase.Eventually ? 3000 : 500;
 
 		const instantiateSome = (idle: IdleDeadline) => {
+			consoleObservableLogger.debug(`>>> Entering doInstantiateWhenIdle(contributions=${contributions},instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},phase=${phase})`);
 			while (i < contributions.length) {
+				consoleObservableLogger.debug(`>>> Entering instantiateSome(idle=${idle})`);
 				const contribution = contributions[i++];
 				this.safeCreateContribution(instantiationService, logService, environmentService, contribution, phase);
 				if (idle.timeRemaining() < 1) {
 					// time is up -> reschedule
 					runWhenGlobalIdle(instantiateSome, forcedTimeout);
 					break;
+				consoleObservableLogger.debug(`<<< Exiting instantiateSome(idle=${idle})`);
 				}
 			}
 
@@ -360,6 +381,7 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 				if (phase === LifecyclePhase.Restored) {
 					this.pendingRestoredContributions.complete();
 				}
+			consoleObservableLogger.debug(`<<< Exiting doInstantiateWhenIdle(contributions=${contributions},instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},phase=${phase})`);
 			}
 		};
 
@@ -368,10 +390,14 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 
 	private safeCreateContribution(instantiationService: IInstantiationService, logService: ILogService, environmentService: IEnvironmentService, contribution: IWorkbenchContributionRegistration, phase: LifecyclePhase): void {
 		if (typeof contribution.id === 'string' && this.instancesById.has(contribution.id)) {
+			consoleObservableLogger.debug(`>>> Entering safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase})`);
+			consoleObservableLogger.error(`Exception in safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase})`);
 			return;
 		}
 
 		const now = Date.now();
+		consoleObservableLogger.debug(`safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase}): now → ${now}`);
 
 		try {
 			if (typeof contribution.id === 'string') {
@@ -379,6 +405,7 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 			}
 
 			const instance = instantiationService.createInstance(contribution.ctor);
+			consoleObservableLogger.debug(`safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase}): instance → ${instance}`);
 			if (typeof contribution.id === 'string') {
 				this.instancesById.set(contribution.id, instance);
 				this.contributionsById.delete(contribution.id);
@@ -396,12 +423,14 @@ export class WorkbenchContributionsRegistry extends Disposable implements IWorkb
 
 		if (typeof contribution.id === 'string' || !environmentService.isBuilt /* only log out of sources where we have good ctor names */) {
 			const time = Date.now() - now;
+			consoleObservableLogger.debug(`safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase}): time → ${time}`);
 			if (time > (phase < LifecyclePhase.Restored ? WorkbenchContributionsRegistry.BLOCK_BEFORE_RESTORE_WARN_THRESHOLD : WorkbenchContributionsRegistry.BLOCK_AFTER_RESTORE_WARN_THRESHOLD)) {
 				logService.warn(`Creation of workbench contribution '${contribution.id ?? contribution.ctor.name}' took ${time}ms.`);
 			}
 
 			if (typeof contribution.id === 'string') {
 				let timingsForPhase = this.timingsByPhase.get(phase);
+				consoleObservableLogger.debug(`safeCreateContribution(instantiationService=${instantiationService},logService=${logService},environmentService=${environmentService},contribution=${contribution},phase=${phase}): timingsForPhase → ${timingsForPhase}`);
 				if (!timingsForPhase) {
 					timingsForPhase = [];
 					this.timingsByPhase.set(phase, timingsForPhase);

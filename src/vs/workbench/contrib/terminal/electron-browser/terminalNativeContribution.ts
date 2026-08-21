@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export class TerminalNativeContribution extends Disposable implements IWorkbench
 		});
 
 		const connection = remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`constructor(_fileService=${_fileService},_terminalService=${_terminalService},remoteAgentService=${remoteAgentService},nativeHostService=${nativeHostService}): connection → ${connection}`);
 		if (connection && connection.remoteAuthority) {
 			registerRemoteContributions();
 		}
@@ -41,7 +43,9 @@ export class TerminalNativeContribution extends Disposable implements IWorkbench
 
 	private _onOsResume(): void {
 		for (const instance of this._terminalService.instances) {
+			consoleObservableLogger.debug('>>> Entering _onOsResume()');
 			instance.xterm?.forceRedraw();
+			consoleObservableLogger.debug('<<< Exiting _onOsResume()');
 		}
 	}
 
@@ -50,19 +54,24 @@ export class TerminalNativeContribution extends Disposable implements IWorkbench
 		// the termProgram variable) and we are instructed to wait for editors close, wait for the
 		// marker file to get deleted and then focus back to the integrated terminal.
 		if (request.termProgram === 'vscode' && request.filesToWait) {
+			consoleObservableLogger.debug(`>>> Entering _onOpenFileRequest(request=${request})`);
 			const waitMarkerFileUri = URI.revive(request.filesToWait.waitMarkerFileUri);
 			await this._whenFileDeleted(waitMarkerFileUri);
+			consoleObservableLogger.debug(`_onOpenFileRequest(request=${request}): waitMarkerFileUri → ${waitMarkerFileUri}`);
 
 			// Focus active terminal
 			this._terminalService.activeInstance?.focus();
+			consoleObservableLogger.debug(`<<< Exiting _onOpenFileRequest(request=${request})`);
 		}
 	}
 
 	private _whenFileDeleted(path: URI): Promise<void> {
 		// Complete when wait marker file is deleted
+		consoleObservableLogger.debug(`>>> Entering _whenFileDeleted(path=${path})`);
 		return new Promise<void>(resolve => {
 			let running = false;
 			const interval = disposableWindowInterval(getActiveWindow(), async () => {
+				consoleObservableLogger.debug(`_whenFileDeleted(path=${path}): running → ${running}`);
 				if (!running) {
 					running = true;
 					const exists = await this._fileService.exists(path);
@@ -75,5 +84,6 @@ export class TerminalNativeContribution extends Disposable implements IWorkbench
 				}
 			}, 1000);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _whenFileDeleted(path=${path})`);
 	}
 }

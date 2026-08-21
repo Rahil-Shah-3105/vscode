@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,17 +45,24 @@ export class OpenInVSCodeAction extends Action2 {
 				when: ContextKeyExpr.and(IsAuxiliaryWindowContext.toNegated(), SessionsWelcomeVisibleContext.toNegated(), IsPhoneLayoutContext.negate()),
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): telemetryService → ${telemetryService}`);
 		logSessionsInteraction(telemetryService, 'openInVSCode');
 
 		const openerService = accessor.get(IOpenerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openerService → ${openerService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const sessionsProvidersService = accessor.get(ISessionsProvidersService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsProvidersService → ${sessionsProvidersService}`);
 		const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): remoteAgentHostService → ${remoteAgentHostService}`);
 
 		const scheme = productService.quality === 'stable'
 			? 'vscode'
@@ -64,16 +72,21 @@ export class OpenInVSCodeAction extends Action2 {
 					? 'vscode-insiders'
 					: productService.urlProtocol;
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): scheme → ${scheme}`);
 		const params = new URLSearchParams();
 		params.set('windowId', '_blank');
 
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		if (!activeSession) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			await openerService.open(URI.from({ scheme, query: params.toString() }), { openExternal: true });
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const workspace = activeSession.workspace.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspace → ${workspace}`);
 		const folder = workspace?.folders[0];
 		const rawFolderUri = workspace?.isVirtualWorkspace ? undefined : folder?.workingDirectory;
 
@@ -86,6 +99,7 @@ export class OpenInVSCodeAction extends Action2 {
 		const remoteAuthority = resolveRemoteAuthority(
 			activeSession.providerId, sessionsProvidersService, remoteAgentHostService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folderUri → ${folderUri}`);
 		params.set('session', activeSession.resource.toString());
 
 		if (remoteAuthority) {
@@ -116,7 +130,9 @@ export class OpenInVSCodeWidgetContribution extends Disposable implements IWorkb
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService})`);
 		this._register(actionViewItemService.register(Menus.TitleBarCenterRight, OpenInVSCodeAction.ID, (action, options) => {
+		consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService})`);
 			return instantiationService.createInstance(OpenInVSCodeTitleBarWidget, action, options, OpenInVSCodeAction.ID);
 		}, undefined));
 	}

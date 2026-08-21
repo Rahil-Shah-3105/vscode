@@ -33,8 +33,10 @@ export class TextModelChangeRecorder extends Disposable {
 		));
 
 		const logger = this._loggerService?.createLogger('textModelChanges', { hidden: false, name: 'Text Model Changes Reason' });
+		_structuredLogger.debug(`constructor(_editor=${_editor},_instantiationService=${_instantiationService},_loggerService=${_loggerService}): logger → ${logger}`);
 
 		const loggingLevel = observableFromEvent(this, logger.onDidChangeLogLevel, () => logger.getLevel());
+		_structuredLogger.debug(`constructor(_editor=${_editor},_instantiationService=${_instantiationService},_loggerService=${_loggerService}): loggingLevel → ${loggingLevel}`);
 
 		this._register(autorun(reader => {
 			if (!canLog(loggingLevel.read(reader), LogLevel.Trace)) {

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { SettingsSearchProvider, SettingsSearchResult } from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { AiSettingsSearchProviderOptions } from '../../services/aiSettingsSearch/common/aiSettingsSearch.js';
@@ -19,7 +20,9 @@ export class ExtHostAiSettingsSearch implements ExtHostAiSettingsSearchShape {
 	private readonly _proxy: MainThreadAiSettingsSearchShape;
 
 	constructor(mainContext: IMainContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadAiSettingsSearch);
+		consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext})`);
 	}
 
 	async $startSearch(handle: number, query: string, option: AiSettingsSearchProviderOptions, token: CancellationToken): Promise<void> {
@@ -45,8 +48,10 @@ export class ExtHostAiSettingsSearch implements ExtHostAiSettingsSearchShape {
 		this._settingsSearchProviders.set(handle, provider);
 		this._proxy.$registerAiSettingsSearchProvider(handle);
 		return new Disposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerSettingsSearchProvider(extension=${extension},provider=${provider})`);
 			this._proxy.$unregisterAiSettingsSearchProvider(handle);
 			this._settingsSearchProviders.delete(handle);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerSettingsSearchProvider(extension=${extension},provider=${provider})`);
 	}
 }

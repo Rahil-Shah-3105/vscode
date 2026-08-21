@@ -6,6 +6,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { CCAModel } from '@vscode/copilot-api';
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { once } from 'events';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { createDecorator } from '../../../instantiation/common/instantiation.js';
@@ -152,7 +153,9 @@ interface ICopilotUsageEnvelope {
  * number.
  */
 function readCopilotUsageNanoAiu(event: unknown): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering readCopilotUsageNanoAiu(event=${event})`);
 	const value = (event as ICopilotUsageEnvelope | undefined)?.copilot_usage?.total_nano_aiu;
+	consoleObservableLogger.debug(`readCopilotUsageNanoAiu(event=${event}): value → ${value}`);
 	return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
@@ -198,12 +201,16 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._onDidReportCredits.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	protected override writeInternalError(res: http.ServerResponse): void {
+		consoleObservableLogger.debug(`>>> Entering writeInternalError(res=${res})`);
 		writeJsonError(res, 500, 'api_error', 'Internal proxy error');
+		consoleObservableLogger.debug(`<<< Exiting writeInternalError(res=${res})`);
 	}
 
 	/**
@@ -227,17 +234,22 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 		runtime: IClaudeProxyRuntime,
 	): Promise<void> {
 		const method = req.method ?? 'GET';
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): method → ${method}`);
 		const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+		consoleObservableLogger.debug(`handleRequest(req=${req},res=${res},runtime=${runtime}): pathname → ${pathname}`);
 		this._logService.trace(`[${PROXY_USER_FACING_NAME}] ${method} ${pathname}`);
 
 		// Health check is the only unauthenticated route.
 		if (method === 'GET' && pathname === '/') {
+			consoleObservableLogger.debug(`>>> Entering handleRequest(req=${req},res=${res},runtime=${runtime})`);
 			res.writeHead(200, { 'Content-Type': 'text/plain' });
 			res.end('ok');
+			consoleObservableLogger.debug(`<<< Exiting handleRequest(req=${req},res=${res},runtime=${runtime})`);
 			return;
 		}
 
 		const auth = parseProxyBearer(req.headers, runtime.nonce);
+		consoleObservableLogger.warn(`handleRequest(req=${req},res=${res},runtime=${runtime}): auth → ${auth}`);
 		if (!auth.valid) {
 			writeJsonError(res, 401, 'authentication_error', 'Invalid authentication');
 			return;
@@ -267,11 +279,15 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 
 	private async _handleModels(req: http.IncomingMessage, res: http.ServerResponse, runtime: IClaudeProxyRuntime): Promise<void> {
 		const headers = buildOutboundHeaders(req.headers);
+		consoleObservableLogger.debug(`_handleModels(req=${req},res=${res},runtime=${runtime}): headers → ${headers}`);
 		let models: CCAModel[];
 		try {
 			models = await this._copilotApiService.models(runtime.state.githubToken, { headers, suppressIntegrationId: true });
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _handleModels(req=${req},res=${res},runtime=${runtime})`);
 			this._writeUpstreamErrorResponse(res, err);
+			consoleObservableLogger.error(`Exception in _handleModels(req=${req},res=${res},runtime=${runtime}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _handleModels(req=${req},res=${res},runtime=${runtime})`);
 			return;
 		}
 
@@ -281,6 +297,7 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 				continue;
 			}
 			const parsed = tryParseClaudeModelId(m.id);
+			consoleObservableLogger.debug(`_handleModels(req=${req},res=${res},runtime=${runtime}): parsed → ${parsed}`);
 			const sdkId = parsed ? parsed.toSdkModelId() : m.id;
 			data.push({
 				id: sdkId,
@@ -365,8 +382,10 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 		};
 		runtime.inFlight.add(entry);
 		const onClose = () => {
+			consoleObservableLogger.debug('>>> Entering onClose()');
 			entry.clientGone = true;
 			entry.ac.abort();
+			consoleObservableLogger.debug(`onClose(): entry.clientGone → ${entry.clientGone}`);
 		};
 		res.on('close', onClose);
 
@@ -486,14 +505,18 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 		req_setNoDelay(res);
 
 		const writeFrame = async (event: Anthropic.MessageStreamEvent): Promise<boolean> => {
+			consoleObservableLogger.debug(`>>> Entering writeFrame(event=${event})`);
 			const transformed = rewriteEventModel(event, this._logService);
 			const frame = `event: ${transformed.type}\ndata: ${JSON.stringify(transformed)}\n\n`;
+			consoleObservableLogger.debug(`writeFrame(event=${event}): transformed → ${transformed}`);
+			consoleObservableLogger.debug(`writeFrame(event=${event}): frame → ${frame}`);
 			const ok = res.write(frame);
 			if (!ok) {
 				try {
 					await once(res, 'drain', { signal: entry.ac.signal });
 				} catch {
 					// signal aborted while waiting on drain — bail out
+					consoleObservableLogger.error(`Exception in writeFrame(event=${event}): (no error binding)`);
 					return false;
 				}
 			}
@@ -535,6 +558,8 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 						try {
 							res.end();
 						} catch { /* ignore */ }
+						consoleObservableLogger.debug(`>>> Entering embedForwardedChatError(err=${err})`);
+						consoleObservableLogger.debug(`<<< Exiting embedForwardedChatError(err=${err})`);
 					}
 					return;
 				}
@@ -579,12 +604,14 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 	 */
 	private _writeUpstreamErrorResponse(res: http.ServerResponse, err: unknown, embedChatError = false): void {
 		if (res.headersSent) {
+			consoleObservableLogger.debug(`>>> Entering _writeUpstreamErrorResponse(res=${res},err=${err},embedChatError=${embedChatError})`);
 			// Headers are already sent — caller should have routed to
 			// the SSE error path. This is a defensive log.
 			this._logService.warn(`[${PROXY_USER_FACING_NAME}] cannot write upstream error after headers sent: ${stringifyError(err)}`);
 			if (!res.writableEnded) {
 				try { res.end(); } catch { /* ignore */ }
 			}
+			consoleObservableLogger.debug(`<<< Exiting _writeUpstreamErrorResponse(res=${res},err=${err},embedChatError=${embedChatError})`);
 			return;
 		}
 		if (err instanceof CopilotApiError) {
@@ -593,6 +620,7 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 			// don't ship a 520 with a JSON body that violates HTTP
 			// semantics for the consumer.
 			const status = err.status === COPILOT_API_ERROR_STATUS_STREAMING ? 502 : err.status;
+			consoleObservableLogger.debug(`_writeUpstreamErrorResponse(res=${res},err=${err},embedChatError=${embedChatError}): status → ${status}`);
 			writeUpstreamJsonError(res, status, embedChatError ? embedForwardedChatError(err) : err.envelope);
 			return;
 		}
@@ -608,6 +636,8 @@ export class ClaudeProxyService extends LoopbackProxyServer<IClaudeProxyState, s
 
 function isAnthropicMessagesModel(m: CCAModel): boolean {
 	if (!KNOWN_CLAUDE_VENDORS.has(m.vendor.toLowerCase())) {
+		consoleObservableLogger.debug(`>>> Entering isAnthropicMessagesModel(m=${m})`);
+	consoleObservableLogger.debug(`<<< Exiting isAnthropicMessagesModel(m=${m})`);
 		return false;
 	}
 	return Array.isArray(m.supported_endpoints) && m.supported_endpoints.includes(ANTHROPIC_MESSAGES_ENDPOINT);
@@ -616,6 +646,7 @@ function isAnthropicMessagesModel(m: CCAModel): boolean {
 function rewriteModelToSdk(modelId: string, logService: ILogService): string | undefined {
 	const parsed = tryParseClaudeModelId(modelId);
 	if (!parsed) {
+		consoleObservableLogger.debug(`>>> Entering rewriteModelToSdk(modelId=${modelId},logService=${logService})`);
 		logService.warn(`[${PROXY_USER_FACING_NAME}] outbound model ID could not be parsed for SDK rewrite: ${modelId}`);
 		return undefined;
 	}
@@ -654,12 +685,16 @@ function rewriteEventModel(
 function buildOutboundHeaders(inbound: http.IncomingHttpHeaders): Record<string, string> {
 	const out: Record<string, string> = {};
 	const version = inbound['anthropic-version'];
+	consoleObservableLogger.debug(`buildOutboundHeaders(inbound=${inbound}): version → ${version}`);
 	if (typeof version === 'string' && version.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering buildOutboundHeaders(inbound=${inbound})`);
 		out['anthropic-version'] = version;
 	}
 	const beta = inbound['anthropic-beta'];
+	consoleObservableLogger.debug(`buildOutboundHeaders(inbound=${inbound}): beta → ${beta}`);
 	if (typeof beta === 'string' && beta.length > 0) {
 		const filtered = filterSupportedBetas(beta);
+		consoleObservableLogger.debug(`buildOutboundHeaders(inbound=${inbound}): filtered → ${filtered}`);
 		if (filtered !== undefined) {
 			out['anthropic-beta'] = filtered;
 		}
@@ -668,6 +703,7 @@ function buildOutboundHeaders(inbound: http.IncomingHttpHeaders): Record<string,
 	if (typeof userAgent === 'string' && userAgent.length > 0) {
 		out['User-Agent'] = transformUserAgent(userAgent);
 	}
+	consoleObservableLogger.debug(`buildOutboundHeaders(inbound=${inbound}): userAgent → ${userAgent}`);
 	return out;
 }
 
@@ -686,6 +722,7 @@ function buildOutboundHeaders(inbound: http.IncomingHttpHeaders): Record<string,
 function transformUserAgent(userAgent: string): string {
 	const slashIndex = userAgent.indexOf('/');
 	if (slashIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering transformUserAgent(userAgent=${userAgent})`);
 		return `${USER_AGENT_PREFIX}/${userAgent}`;
 	}
 	return `${USER_AGENT_PREFIX}${userAgent.substring(slashIndex)}`;
@@ -693,17 +730,23 @@ function transformUserAgent(userAgent: string): string {
 
 function req_setNoDelay(res: http.ServerResponse): void {
 	const socket = res.socket;
+	consoleObservableLogger.debug(`req_setNoDelay(res=${res}): socket → ${socket}`);
 	if (socket && typeof socket.setNoDelay === 'function') {
+		consoleObservableLogger.debug(`>>> Entering req_setNoDelay(res=${res})`);
 		try {
 			socket.setNoDelay(true);
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting req_setNoDelay(res=${res})`);
 			// not all socket implementations support it (mocks etc.)
+		consoleObservableLogger.error(`Exception in req_setNoDelay(res=${res}): (no error binding)`);
 		}
 	}
 }
 
 function stringifyError(err: unknown): string {
 	if (err instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering stringifyError(err=${err})`);
+	consoleObservableLogger.debug(`<<< Exiting stringifyError(err=${err})`);
 		return err.message;
 	}
 	return String(err);
@@ -718,6 +761,7 @@ function stringifyError(err: unknown): string {
  * at the first whitespace), so non-core consumers still read it verbatim.
  */
 function embedForwardedChatError(err: CopilotApiError): Anthropic.ErrorResponse {
+	consoleObservableLogger.debug(`>>> Entering embedForwardedChatError(err=${err})`);
 	const marker = encodeForwardedChatError(buildForwardedChatError(err));
 	return {
 		...err.envelope,
@@ -726,6 +770,7 @@ function embedForwardedChatError(err: CopilotApiError): Anthropic.ErrorResponse 
 			message: `${err.envelope.error.message} ${marker}`,
 		},
 	};
+	consoleObservableLogger.debug(`<<< Exiting embedForwardedChatError(err=${err})`);
 }
 
 // #endregion

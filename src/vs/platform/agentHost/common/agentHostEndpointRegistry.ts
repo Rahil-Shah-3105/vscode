@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,6 +96,8 @@ const entryValidator = vObj({
 export function parseAgentHostEndpointMetadataEntry(raw: unknown): IAgentHostEndpointMetadata | undefined {
 	const { content, error } = entryValidator.validate(raw);
 	if (error) {
+		consoleObservableLogger.debug(`>>> Entering parseAgentHostEndpointMetadataEntry(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting parseAgentHostEndpointMetadataEntry(raw=${raw})`);
 		return undefined;
 	}
 	if (content.schemaVersion !== AGENT_HOST_ENDPOINT_REGISTRY_SCHEMA_VERSION) {
@@ -132,6 +135,7 @@ export function parseAgentHostEndpointMetadataEntry(raw: unknown): IAgentHostEnd
  */
 export function parseAgentHostEndpointRegistry(raw: unknown): IAgentHostEndpointMetadata[] {
 	if (!Array.isArray(raw)) {
+		consoleObservableLogger.debug(`>>> Entering parseAgentHostEndpointRegistry(raw=${raw})`);
 		return [];
 	}
 	const entries: IAgentHostEndpointMetadata[] = [];
@@ -146,6 +150,8 @@ export function parseAgentHostEndpointRegistry(raw: unknown): IAgentHostEndpoint
 
 /** Stable string key for `(type, pid, instanceId)`, suitable for use as a Map key. */
 export function getAgentHostEndpointIdentityKey(identity: IAgentHostEndpointIdentity): string {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostEndpointIdentityKey(identity=${identity})`);
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostEndpointIdentityKey(identity=${identity})`);
 	return `${identity.type}:${identity.pid}:${identity.instanceId}`;
 }
 
@@ -156,10 +162,14 @@ export function getAgentHostEndpointIdentityKey(identity: IAgentHostEndpointIden
  * a coordinated update on both sides.
  */
 export function getAgentHostEndpointIdentityHashInput(identity: IAgentHostEndpointIdentity): string {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostEndpointIdentityHashInput(identity=${identity})`);
+	consoleObservableLogger.debug(`<<< Exiting getAgentHostEndpointIdentityHashInput(identity=${identity})`);
 	return `${identity.type}\0${identity.pid}\0${identity.instanceId}`;
 }
 
 export function isSameAgentHostEndpointIdentity(a: IAgentHostEndpointIdentity, b: IAgentHostEndpointIdentity): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSameAgentHostEndpointIdentity(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting isSameAgentHostEndpointIdentity(a=${a},b=${b})`);
 	return a.type === b.type && a.pid === b.pid && a.instanceId === b.instanceId;
 }
 
@@ -173,6 +183,7 @@ export function isSameAgentHostEndpointIdentity(a: IAgentHostEndpointIdentity, b
 export function dedupeAgentHostEndpointMetadata(entries: readonly IAgentHostEndpointMetadata[]): IAgentHostEndpointMetadata[] {
 	const byIdentity = new Map<string, IAgentHostEndpointMetadata>();
 	for (const entry of entries) {
+		consoleObservableLogger.debug(`>>> Entering dedupeAgentHostEndpointMetadata(entries=${entries})`);
 		byIdentity.set(getAgentHostEndpointIdentityKey(entry), entry);
 	}
 	return [...byIdentity.values()];

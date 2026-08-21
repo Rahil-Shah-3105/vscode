@@ -12,6 +12,7 @@ import { AnchorAlignment, AnchorAxisAlignment, AnchorPosition, IRect, layout2d }
 import * as platform from '../../../common/platform.js';
 import { OmitOptional } from '../../../common/types.js';
 import './contextview.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export { AnchorAlignment, AnchorAxisAlignment, AnchorPosition } from '../../../common/layout.js';
 
@@ -211,6 +212,7 @@ export class ContextView extends Disposable {
 
 	constructor(container: HTMLElement, domPosition: ContextViewDOMPosition) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},domPosition=${domPosition})`);
 
 		ensureContextViewMenuMotionStyleSheet();
 
@@ -219,6 +221,7 @@ export class ContextView extends Disposable {
 
 		this.setContainer(container, domPosition);
 		this._register(toDisposable(() => this.setContainer(null, ContextViewDOMPosition.ABSOLUTE)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},domPosition=${domPosition})`);
 	}
 
 	setContainer(container: HTMLElement | null, domPosition: ContextViewDOMPosition): void {

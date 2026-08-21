@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,7 @@
 export function getKoreanAltChars(code: number): ArrayLike<number> | undefined {
 	const result = disassembleKorean(code);
 	if (result && result.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getKoreanAltChars(code=${code})`);
 		return new Uint32Array(result);
 	}
 	return undefined;
@@ -29,6 +31,8 @@ function disassembleKorean(code: number): Uint32Array | undefined {
 	// Initial consonants (초성)
 	getCodesFromArray(code, modernConsonants, HangulRangeStartCode.InitialConsonant);
 	if (codeBufferLength > 0) {
+		consoleObservableLogger.debug(`>>> Entering disassembleKorean(code=${code})`);
+		consoleObservableLogger.debug(`<<< Exiting disassembleKorean(code=${code})`);
 		return codeBuffer.subarray(0, codeBufferLength);
 	}
 
@@ -57,8 +61,10 @@ function disassembleKorean(code: number): Uint32Array | undefined {
 
 		// 0-based starting at 0x1100
 		const initialConsonantIndex = Math.floor(hangulIndex / 588);
+		consoleObservableLogger.debug(`disassembleKorean(code=${code}): initialConsonantIndex → ${initialConsonantIndex}`);
 		// 0-based starting at 0x1161
 		const vowelIndex = Math.floor(vowelAndFinalConsonantProduct / 28);
+		consoleObservableLogger.debug(`disassembleKorean(code=${code}): vowelIndex → ${vowelIndex}`);
 		// 0-based starting at 0x11A8
 		// Subtract 1 as the standard algorithm uses the 0 index to represent no
 		// final consonant
@@ -94,7 +100,9 @@ function disassembleKorean(code: number): Uint32Array | undefined {
 function getCodesFromArray(code: number, array: ArrayLike<number>, arrayStartIndex: number): void {
 	// Verify the code is within the array's range
 	if (code >= arrayStartIndex && code < arrayStartIndex + array.length) {
+		consoleObservableLogger.debug(`>>> Entering getCodesFromArray(code=${code},array=${array},arrayStartIndex=${arrayStartIndex})`);
 		addCodesToBuffer(array[code - arrayStartIndex]);
+		consoleObservableLogger.debug(`<<< Exiting getCodesFromArray(code=${code},array=${array},arrayStartIndex=${arrayStartIndex})`);
 	}
 }
 
@@ -102,6 +110,8 @@ function addCodesToBuffer(codes: number): void {
 	// NUL is ignored, this is used for archaic characters to avoid using a Map
 	// for the data
 	if (codes === AsciiCode.NUL) {
+		consoleObservableLogger.debug(`>>> Entering addCodesToBuffer(codes=${codes})`);
+		consoleObservableLogger.debug(`<<< Exiting addCodesToBuffer(codes=${codes})`);
 		return;
 	}
 	// Number stored in format: OptionalThirdCode << 16 | OptionalSecondCode << 8 | Code

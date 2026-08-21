@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,18 +30,23 @@ export class RevertButtonsFeature extends Disposable {
 		private readonly _widget: DiffEditorWidget
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget})`);
 
 		this._register(autorunWithStore((reader, store) => {
 			if (!this._options.shouldRenderOldRevertArrows.read(reader)) { return; }
 			const model = this._diffModel.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget}): model → ${model}`);
 			const diff = model?.diff.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget}): diff → ${diff}`);
 			if (!model || !diff) { return; }
 			if (model.movedTextToCompare.read(reader)) { return; }
 
 			const glyphWidgetsModified: IGlyphMarginWidget[] = [];
 
 			const selectedDiffs = this._selectedDiffs.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget}): selectedDiffs → ${selectedDiffs}`);
 			const selectedDiffsSet = new Set(selectedDiffs.map(d => d.mapping));
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget}): selectedDiffsSet → ${selectedDiffsSet}`);
 
 			if (selectedDiffs.length > 0) {
 				// The button to revert the selection
@@ -53,6 +59,8 @@ export class RevertButtonsFeature extends Disposable {
 					true
 				));
 				this._editors.modified.addGlyphMarginWidget(btn);
+				consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget}): selections → ${selections}`);
+				consoleObservableLogger.debug(`constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget}): btn → ${btn}`);
 				glyphWidgetsModified.push(btn);
 			}
 
@@ -73,6 +81,7 @@ export class RevertButtonsFeature extends Disposable {
 			store.add(toDisposable(() => {
 				for (const w of glyphWidgetsModified) {
 					this._editors.modified.removeGlyphMarginWidget(w);
+					consoleObservableLogger.debug(`<<< Exiting constructor(_editors=${_editors},_diffModel=${_diffModel},_options=${_options},_widget=${_widget})`);
 				}
 			}));
 		}));
@@ -120,6 +129,7 @@ export class RevertButton extends Disposable implements IGlyphMarginWidget {
 		private readonly _revertSelection: boolean,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_lineNumber=${_lineNumber},_widget=${_widget},_diffs=${_diffs},_revertSelection=${_revertSelection})`);
 		this._id = `revertButton${RevertButton.counter++}`;
 		this._domNode = h('div.revertButton', {
 			title: this._revertSelection
@@ -128,6 +138,7 @@ export class RevertButton extends Disposable implements IGlyphMarginWidget {
 		},
 			[renderIcon(Codicon.arrowRight)]
 		).root;
+		consoleObservableLogger.debug(`constructor(_lineNumber=${_lineNumber},_widget=${_widget},_diffs=${_diffs},_revertSelection=${_revertSelection}): this._id → ${this._id}`);
 
 
 		this._register(addDisposableListener(this._domNode, EventType.MOUSE_DOWN, e => {
@@ -158,6 +169,8 @@ export class RevertButton extends Disposable implements IGlyphMarginWidget {
 	 * Get the dom node of the glyph widget.
 	 */
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
@@ -165,6 +178,8 @@ export class RevertButton extends Disposable implements IGlyphMarginWidget {
 	 * Get the placement of the glyph widget.
 	 */
 	getPosition(): IGlyphMarginWidgetPosition {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			lane: GlyphMarginLane.Right,
 			range: {

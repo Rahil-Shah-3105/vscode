@@ -17,6 +17,7 @@ import { IDiffEditor } from '../../../common/editorCommon.js';
 import { ICodeEditor } from '../../editorBrowser.js';
 import { DiffEditorWidget } from '../diffEditor/diffEditorWidget.js';
 import './colors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DiffEditorItemTemplate } from './diffEditorItemTemplate.js';
 import { IDocumentDiffItem, IMultiDiffEditorModel } from './model.js';
 import { MultiDiffEditorViewModel } from './multiDiffEditorViewModel.js';
@@ -53,10 +54,14 @@ export class MultiDiffEditorWidget extends Disposable {
 	}
 
 	public reveal(resource: IMultiDiffResourceId, options?: RevealOptions): void {
+		consoleObservableLogger.debug(`>>> Entering reveal(resource=${resource},options=${options})`);
 		this._widgetImpl.get().reveal(resource, options);
+		consoleObservableLogger.debug(`<<< Exiting reveal(resource=${resource},options=${options})`);
 	}
 
 	public createViewModel(model: IMultiDiffEditorModel): MultiDiffEditorViewModel {
+		consoleObservableLogger.debug(`>>> Entering createViewModel(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting createViewModel(model=${model})`);
 		return new MultiDiffEditorViewModel(model, this._instantiationService);
 	}
 
@@ -68,6 +73,8 @@ export class MultiDiffEditorWidget extends Disposable {
 		// here would re-create the impl via `createInstance` on the disposed
 		// instantiation service and throw. Bail out instead.
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering setViewModel(viewModel=${viewModel},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting setViewModel(viewModel=${viewModel},options=${options})`);
 			return;
 		}
 		// An editor opened with `preserveFocus` (e.g. restored in the background
@@ -92,7 +99,9 @@ export class MultiDiffEditorWidget extends Disposable {
 	}
 
 	public layout(dimension: Dimension): void {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this._dimension.set(dimension, undefined);
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 
 	/**
@@ -101,55 +110,79 @@ export class MultiDiffEditorWidget extends Disposable {
 	 * `diffEditor.renderSideBySide` setting. When left unset the setting applies.
 	 */
 	public setRenderSideBySide(renderSideBySide: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setRenderSideBySide(renderSideBySide=${renderSideBySide})`);
 		this._renderSideBySide.set(renderSideBySide, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setRenderSideBySide(renderSideBySide=${renderSideBySide})`);
 	}
 
 	public toggleRenderSideBySide(): void {
+		consoleObservableLogger.debug('>>> Entering toggleRenderSideBySide()');
 		this._renderSideBySide.set(!(this._renderSideBySide.get() ?? true), undefined);
+		consoleObservableLogger.debug('<<< Exiting toggleRenderSideBySide()');
 	}
 
 	private readonly _activeControl = derived(this, (reader) => this._widgetImpl.read(reader).activeControl.read(reader));
 
 	public getActiveControl(): DiffEditorWidget | undefined {
+		consoleObservableLogger.debug('>>> Entering getActiveControl()');
+		consoleObservableLogger.debug('<<< Exiting getActiveControl()');
 		return this._activeControl.get();
 	}
 
 	public readonly onDidChangeActiveControl = Event.fromObservableLight(this._activeControl);
 
 	public getViewState(): IMultiDiffEditorViewState {
+		consoleObservableLogger.debug('>>> Entering getViewState()');
+		consoleObservableLogger.debug('<<< Exiting getViewState()');
 		return this._widgetImpl.get().getViewState();
 	}
 
 	public setViewState(viewState: IMultiDiffEditorViewState): void {
+		consoleObservableLogger.debug(`>>> Entering setViewState(viewState=${viewState})`);
 		this._widgetImpl.get().setViewState(viewState);
+		consoleObservableLogger.debug(`<<< Exiting setViewState(viewState=${viewState})`);
 	}
 
 	public tryGetCodeEditor(resource: URI): { diffEditor: IDiffEditor; editor: ICodeEditor } | undefined {
+		consoleObservableLogger.debug(`>>> Entering tryGetCodeEditor(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting tryGetCodeEditor(resource=${resource})`);
 		return this._widgetImpl.get().tryGetCodeEditor(resource);
 	}
 
 	public getRootElement(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getRootElement()');
+		consoleObservableLogger.debug('<<< Exiting getRootElement()');
 		return this._widgetImpl.get().getRootElement();
 	}
 
 	public getContextKeyService(): IContextKeyService {
+		consoleObservableLogger.debug('>>> Entering getContextKeyService()');
+		consoleObservableLogger.debug('<<< Exiting getContextKeyService()');
 		return this._widgetImpl.get().getContextKeyService();
 	}
 
 	public getScopedInstantiationService(): IInstantiationService {
+		consoleObservableLogger.debug('>>> Entering getScopedInstantiationService()');
+		consoleObservableLogger.debug('<<< Exiting getScopedInstantiationService()');
 		return this._widgetImpl.get().getScopedInstantiationService();
 	}
 
 	public findDocumentDiffItem(resource: URI): IDocumentDiffItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering findDocumentDiffItem(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting findDocumentDiffItem(resource=${resource})`);
 		return this._widgetImpl.get().findDocumentDiffItem(resource);
 	}
 
 	public goToNextChange(): void {
+		consoleObservableLogger.debug('>>> Entering goToNextChange()');
 		this._widgetImpl.get().goToNextChange();
+		consoleObservableLogger.debug('<<< Exiting goToNextChange()');
 	}
 
 	public goToPreviousChange(): void {
+		consoleObservableLogger.debug('>>> Entering goToPreviousChange()');
 		this._widgetImpl.get().goToPreviousChange();
+		consoleObservableLogger.debug('<<< Exiting goToPreviousChange()');
 	}
 }
 

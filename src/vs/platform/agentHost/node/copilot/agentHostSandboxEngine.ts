@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,30 +47,41 @@ class AgentHostTerminalSandboxHost implements ITerminalSandboxEngineHost {
 	}
 
 	async getOS(): Promise<OperatingSystem> {
+		consoleObservableLogger.debug('>>> Entering getOS()');
+		consoleObservableLogger.debug('<<< Exiting getOS()');
 		return OS;
 	}
 
 	async getRuntimeInfo(): Promise<ITerminalSandboxRuntimeInfo> {
+		consoleObservableLogger.debug('>>> Entering getRuntimeInfo()');
 		const appRoot = dirname(FileAccess.asFileUri('').path);
+		consoleObservableLogger.debug(`getRuntimeInfo(): appRoot → ${appRoot}`);
 		const runAsNode = !!process.versions['electron'];
+		consoleObservableLogger.debug(`getRuntimeInfo(): runAsNode → ${runAsNode}`);
 		// In the desktop app the native binaries (ripgrep-universal, mxc-sdk) are
 		// unpacked from the ASAR archive into `node_modules.asar.unpacked`; in dev
 		// and on the server (which has no ASAR) they remain in a plain
 		// `node_modules`.
 		const nativeModulesDir = getAppNodeModulesDirName();
+		consoleObservableLogger.debug(`getRuntimeInfo(): nativeModulesDir → ${nativeModulesDir}`);
 		return { appRoot, execPath: process.execPath, runAsNode, nativeModulesDir };
 	}
 
 	async getUserHome(): Promise<URI | undefined> {
+		consoleObservableLogger.debug('>>> Entering getUserHome()');
+		consoleObservableLogger.debug('<<< Exiting getUserHome()');
 		return this._environmentService.userHome;
 	}
 
 	async getSandboxTempDir(): Promise<URI | undefined> {
 		const userHome = this._environmentService.userHome;
+		consoleObservableLogger.debug(`getSandboxTempDir(): userHome → ${userHome}`);
+		consoleObservableLogger.debug('>>> Entering getSandboxTempDir()');
 		if (!userHome) {
 			return undefined;
 		}
 		const sandboxRoot = URI.joinPath(userHome, this._productService.dataFolderName, SANDBOX_TEMP_DIR_NAME);
+		consoleObservableLogger.debug(`getSandboxTempDir(): sandboxRoot → ${sandboxRoot}`);
 		// Keep the per-session leaf short and bounded: the sandbox runtime
 		// creates its network-bridge UNIX sockets (e.g. `claude-socks-<id>.sock`,
 		// ~35 bytes) directly under this directory, and the full socket path must
@@ -78,32 +90,46 @@ class AgentHostTerminalSandboxHost implements ITerminalSandboxEngineHost {
 		// 64-bit SHA-256 prefix (16 hex chars) keeps the leaf short and
 		// collisions infeasible.
 		const digest = createHash('sha256').update(this._sessionId).digest('hex');
+		consoleObservableLogger.debug(`getSandboxTempDir(): digest → ${digest}`);
 		const sessionLeaf = `agenthost_${digest.substring(0, 16)}`;
+		consoleObservableLogger.debug(`getSandboxTempDir(): sessionLeaf → ${sessionLeaf}`);
 		return URI.joinPath(sandboxRoot, sessionLeaf);
 	}
 
 	async getWorkspaceStorageReadRoot(): Promise<URI | undefined> {
+		consoleObservableLogger.debug('>>> Entering getWorkspaceStorageReadRoot()');
 		// The agent host has no workspace-storage equivalent today.
+		consoleObservableLogger.debug('<<< Exiting getWorkspaceStorageReadRoot()');
 		return undefined;
 	}
 
 	getWriteRoots(): readonly URI[] {
+		consoleObservableLogger.debug('>>> Entering getWriteRoots()');
+		consoleObservableLogger.debug('<<< Exiting getWriteRoots()');
 		return this._workingDirectory ? [this._workingDirectory] : [];
 	}
 
 	async checkSandboxDependencies(): Promise<ISandboxDependencyStatus | undefined> {
+		consoleObservableLogger.debug('>>> Entering checkSandboxDependencies()');
+		consoleObservableLogger.debug('<<< Exiting checkSandboxDependencies()');
 		return this._sandboxHelper.checkSandboxDependencies();
 	}
 
 	async getWindowsMxcFilesystemPolicy() {
+		consoleObservableLogger.debug('>>> Entering getWindowsMxcFilesystemPolicy()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsMxcFilesystemPolicy()');
 		return this._sandboxHelper.getWindowsMxcFilesystemPolicy();
 	}
 
 	async getWindowsMxcEnvironment() {
+		consoleObservableLogger.debug('>>> Entering getWindowsMxcEnvironment()');
+		consoleObservableLogger.debug('<<< Exiting getWindowsMxcEnvironment()');
 		return this._sandboxHelper.getWindowsMxcEnvironment();
 	}
 
 	async buildWindowsMxcSandboxPayload(commandLine: string, policy: IWindowsMxcSandboxPolicy, workingDirectory?: string, containerName?: string, containment?: IWindowsMxcPolicyContainment) {
+		consoleObservableLogger.debug(`>>> Entering buildWindowsMxcSandboxPayload(commandLine=${commandLine},policy=${policy},workingDirectory=${workingDirectory},containerName=${containerName},containment=${containment})`);
+		consoleObservableLogger.debug(`<<< Exiting buildWindowsMxcSandboxPayload(commandLine=${commandLine},policy=${policy},workingDirectory=${workingDirectory},containerName=${containerName},containment=${containment})`);
 		return this._sandboxHelper.buildWindowsMxcSandboxPayload(commandLine, policy, workingDirectory, containerName, containment);
 	}
 
@@ -114,6 +140,8 @@ class AgentHostTerminalSandboxHost implements ITerminalSandboxEngineHost {
 		// from the engine's setting ID into that sub-key namespace.
 		const innerKey = sandboxSettingIdToAgentHostKey[settingId];
 		if (innerKey === undefined) {
+			consoleObservableLogger.debug(`>>> Entering getSandboxSetting(settingId=${settingId})`);
+			consoleObservableLogger.debug(`<<< Exiting getSandboxSetting(settingId=${settingId})`);
 			return undefined;
 		}
 		if (innerKey === AgentHostSandboxKey.Enabled || innerKey === AgentHostSandboxKey.WindowsEnabled) {

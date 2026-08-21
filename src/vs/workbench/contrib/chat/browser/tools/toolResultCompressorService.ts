@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,34 +47,44 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 
 	registerFilter(filter: IToolResultFilter): void {
 		for (const id of filter.toolIds) {
+			consoleObservableLogger.debug(`>>> Entering registerFilter(filter=${filter})`);
 			let bucket = this._filters.get(id);
 			if (!bucket) {
+				consoleObservableLogger.debug(`registerFilter(filter=${filter}): bucket → ${bucket}`);
 				bucket = [];
 				this._filters.set(id, bucket);
 			}
 			bucket.push(filter);
+			consoleObservableLogger.debug(`<<< Exiting registerFilter(filter=${filter})`);
 		}
 	}
 
 	registerCache(cache: IToolResultCache): void {
 		for (const id of cache.toolIds) {
+			consoleObservableLogger.debug(`>>> Entering registerCache(cache=${cache})`);
 			let bucket = this._caches.get(id);
 			if (!bucket) {
+				consoleObservableLogger.debug(`registerCache(cache=${cache}): bucket → ${bucket}`);
 				bucket = [];
 				this._caches.set(id, bucket);
 			}
 			bucket.push(cache);
+			consoleObservableLogger.debug(`<<< Exiting registerCache(cache=${cache})`);
 		}
 	}
 
 	maybeCompress(toolId: string, input: unknown, result: IToolResult): IToolResult | undefined {
 		if (!this._configurationService.getValue<boolean>(ChatConfiguration.CompressOutputEnabled)) {
+			consoleObservableLogger.debug(`>>> Entering maybeCompress(toolId=${toolId},input=${input},result=${result})`);
+			consoleObservableLogger.error(`Exception in maybeCompress(toolId=${toolId},input=${input},result=${result}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting maybeCompress(toolId=${toolId},input=${input},result=${result})`);
 			return undefined;
 		}
 
 		// Caches run independently of filters. Even if no filters match, a
 		// cache hit can replace the output with a one-liner.
 		const caches = this._caches.get(toolId);
+		consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): caches → ${caches}`);
 		if (caches && caches.length > 0) {
 			for (const c of caches) {
 				try { c.observe(toolId, input); } catch (err) {
@@ -93,10 +104,12 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 						continue;
 					}
 					const hasProtectedContent = result.content.some(p => p.kind === 'text' && isProtectedFromCompression(p.value));
+					consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): hasProtectedContent → ${hasProtectedContent}`);
 					if (hasProtectedContent) {
 						continue;
 					}
 					const cachedResult = this._buildCacheHitResult(result, hit);
+					consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): cachedResult → ${cachedResult}`);
 					const totalAfter = cachedResult.content.reduce((acc, p) => acc + (p.kind === 'text' ? p.value.length : 0), 0);
 					if (totalAfter >= totalBefore) {
 						continue;
@@ -108,6 +121,7 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 		}
 
 		const filters = this._filters.get(toolId);
+		consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): filters → ${filters}`);
 		const matchingFilters = filters?.filter(f => {
 			try {
 				return f.matches(toolId, input);
@@ -126,12 +140,16 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 		// Mutable copy: filters that throw get spliced out so we don't repeatedly
 		// invoke a broken filter on every subsequent text part in this pass.
 		const activeFilters = matchingFilters.slice();
+		consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): activeFilters → ${activeFilters}`);
 		const disabledFilterIds = new Set<string>();
+		consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): disabledFilterIds → ${disabledFilterIds}`);
 
 		let totalBefore = 0;
 		let totalAfter = 0;
 		let anyCompressed = false;
+		consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): anyCompressed → ${anyCompressed}`);
 		const usedFilterIds = new Set<string>();
+		consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): usedFilterIds → ${usedFilterIds}`);
 
 		const newContent = result.content.map(part => {
 			if (part.kind !== 'text') {
@@ -154,9 +172,11 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 			let current = original;
 			const partFilterIds: string[] = [];
 			for (let i = 0; i < activeFilters.length; /* manual increment */) {
+				consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): current → ${current}`);
 				const filter = activeFilters[i];
 				try {
 					const out = filter.apply(current, input);
+					consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): out → ${out}`);
 					if (out.compressed && out.text.length < current.length) {
 						current = out.text;
 						usedFilterIds.add(filter.id);
@@ -183,6 +203,7 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 				// the parts we actually changed — non-compressed parts pass through
 				// untouched.
 				const banner = formatCompressionBanner(partFilterIds, original.length, current.length);
+				consoleObservableLogger.debug(`maybeCompress(toolId=${toolId},input=${input},result=${result}): banner → ${banner}`);
 				const annotated = `${banner}\n${current}`;
 				const rewritten: IToolResultTextPart = {
 					kind: 'text',
@@ -211,11 +232,15 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 	}
 
 	private _buildCacheHitResult(original: IToolResult, hit: { text: string; timestamp: number }): IToolResult {
+		consoleObservableLogger.debug(`>>> Entering _buildCacheHitResult(original=${original},hit=${hit})`);
 		const iso = new Date(hit.timestamp).toISOString();
+		consoleObservableLogger.debug(`_buildCacheHitResult(original=${original},hit=${hit}): iso → ${iso}`);
 		const text = `Same output as last run (${iso}). To disable, set ${ChatConfiguration.CompressOutputEnabled} to false.`;
+		consoleObservableLogger.debug(`_buildCacheHitResult(original=${original},hit=${hit}): text → ${text}`);
 		// Preserve the first text part's audience metadata so downstream
 		// model-routing logic still behaves the same way.
 		const firstText = original.content.find((p): p is IToolResultTextPart => p.kind === 'text');
+		consoleObservableLogger.debug(`_buildCacheHitResult(original=${original},hit=${hit}): firstText → ${firstText}`);
 		const replacement: IToolResultTextPart = {
 			kind: 'text',
 			value: text,
@@ -225,11 +250,16 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 		// Drop other text parts but keep non-text parts (e.g. binary data) so
 		// downstream consumers don't lose attachments.
 		const nonText = original.content.filter(p => p.kind !== 'text');
+		consoleObservableLogger.debug(`_buildCacheHitResult(original=${original},hit=${hit}): nonText → ${nonText}`);
+		consoleObservableLogger.debug(`<<< Exiting _buildCacheHitResult(original=${original},hit=${hit})`);
 		return { ...original, content: [replacement, ...nonText] };
 	}
 
 	private _recordInCaches(toolId: string, input: unknown, result: IToolResult, caches: readonly IToolResultCache[] | undefined): void {
 		if (!caches || caches.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _recordInCaches(toolId=${toolId},input=${input},result=${result},caches=${caches})`);
+			consoleObservableLogger.error(`Exception in _recordInCaches(toolId=${toolId},input=${input},result=${result},caches=${caches}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _recordInCaches(toolId=${toolId},input=${input},result=${result},caches=${caches})`);
 			return;
 		}
 		const text = result.content
@@ -249,6 +279,7 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 	}
 
 	private _sendTelemetry(toolId: string, filterIds: string[], beforeChars: number, afterChars: number, cacheHit: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _sendTelemetry(toolId=${toolId},filterIds=${filterIds},beforeChars=${beforeChars},afterChars=${afterChars},cacheHit=${cacheHit})`);
 		this._telemetryService.publicLog2<ToolResultCompressedEvent, ToolResultCompressedClassification>(
 			'toolResultCompressed',
 			{
@@ -259,5 +290,6 @@ export class ToolResultCompressorService extends Disposable implements IToolResu
 				cacheHit,
 			},
 		);
+		consoleObservableLogger.debug(`<<< Exiting _sendTelemetry(toolId=${toolId},filterIds=${filterIds},beforeChars=${beforeChars},afterChars=${afterChars},cacheHit=${cacheHit})`);
 	}
 }

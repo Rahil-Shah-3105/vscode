@@ -11,6 +11,7 @@ import { Disposable, MutableDisposable, toDisposable } from '../../../../../base
 import { posix, win32 } from '../../../../../base/common/path.js';
 import { ITreeSitterLibraryService } from '../../../../../editor/common/services/treeSitter/treeSitterLibraryService.js';
 import type { ITerminalSandboxCommand } from '../../../../../platform/sandbox/common/terminalSandboxService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { shouldRequireConfirmationForAutoApproveParse } from '../../../../../platform/terminal/common/autoApprove/autoApproveParseSafety.js';
 import { SedFileWriteParser } from '../../../../../platform/terminal/common/autoApprove/sedFileWriteParser.js';
 import { ICommandFileWriteParser } from './commandParsers/commandFileWriteParser.js';
@@ -41,6 +42,8 @@ const envOptionsWithValue = new Set(['-u', '--unset', '-C', '--chdir', '-a', '--
 
 // TODO: Remove once upstream tree-sitter PowerShell grammer is updated.
 function maskPwshFlagEquals(commandLine: string): string {
+	consoleObservableLogger.debug(`>>> Entering maskPwshFlagEquals(commandLine=${commandLine})`);
+	consoleObservableLogger.debug(`<<< Exiting maskPwshFlagEquals(commandLine=${commandLine})`);
 	return commandLine.replace(pwshFlagEqualsRegex, (_, pre, flag) => `${pre}${flag} `);
 }
 
@@ -55,17 +58,21 @@ export class TreeSitterCommandParser extends Disposable {
 		@ITreeSitterLibraryService private readonly _treeSitterLibraryService: ITreeSitterLibraryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_treeSitterLibraryService=${_treeSitterLibraryService})`);
 		this._parser = new Lazy(() => this._treeSitterLibraryService.getParserClass().then(ParserCtor => new ParserCtor()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_treeSitterLibraryService=${_treeSitterLibraryService})`);
 	}
 
 	async extractSubCommands(languageId: TreeSitterCommandParserLanguage, commandLine: string): Promise<string[]> {
 		if (languageId === TreeSitterCommandParserLanguage.PowerShell) {
+			consoleObservableLogger.debug(`>>> Entering extractSubCommands(languageId=${languageId},commandLine=${commandLine})`);
 			const masked = maskPwshFlagEquals(commandLine);
 			if (masked !== commandLine) {
 				const captures = await this._queryTree(languageId, masked, '(command) @command');
 				// Masked command line has identical character positions, so slice the original
 				// to preserve the user-visible text (including the `=` characters).
 				return captures.map(e => commandLine.substring(e.node.startIndex, e.node.endIndex));
+			consoleObservableLogger.debug(`<<< Exiting extractSubCommands(languageId=${languageId},commandLine=${commandLine})`);
 			}
 		}
 		const captures = await this._queryTree(languageId, commandLine, '(command) @command');
@@ -74,6 +81,7 @@ export class TreeSitterCommandParser extends Disposable {
 
 	async extractAutoApprovalSubCommands(languageId: TreeSitterCommandParserLanguage, commandLine: string): Promise<IAutoApprovalCommandParseResult> {
 		const masked = languageId === TreeSitterCommandParserLanguage.PowerShell ? maskPwshFlagEquals(commandLine) : commandLine;
+		consoleObservableLogger.debug(`extractAutoApprovalSubCommands(languageId=${languageId},commandLine=${commandLine}): masked → ${masked}`);
 		const querySource = languageId === TreeSitterCommandParserLanguage.PowerShell
 			? '(command) @command (assignment_expression) @unanalyzable (invokation_expression) @unanalyzable'
 			: '(command) @command (variable_assignment) @unanalyzable (declaration_command) @unanalyzable';
@@ -81,6 +89,7 @@ export class TreeSitterCommandParser extends Disposable {
 		const subCommands: string[] = [];
 		let hasUnanalyzableSyntax = false;
 		for (const capture of captures) {
+			consoleObservableLogger.debug(`>>> Entering extractAutoApprovalSubCommands(languageId=${languageId},commandLine=${commandLine})`);
 			if (capture.name === 'command') {
 				subCommands.push(masked === commandLine ? capture.node.text : commandLine.substring(capture.node.startIndex, capture.node.endIndex));
 			} else if (capture.name === 'unanalyzable') {
@@ -100,12 +109,14 @@ export class TreeSitterCommandParser extends Disposable {
 	}
 
 	async extractPwshDoubleAmpersandChainOperators(commandLine: string): Promise<QueryCapture[]> {
+		consoleObservableLogger.debug(`>>> Entering extractPwshDoubleAmpersandChainOperators(commandLine=${commandLine})`);
 		const captures = await this._queryTree(TreeSitterCommandParserLanguage.PowerShell, commandLine, [
 			'(',
 			'  (pipeline',
 			'    (pipeline_chain_tail) @double.ampersand)',
 			')',
 		].join('\n'));
+		consoleObservableLogger.debug(`<<< Exiting extractPwshDoubleAmpersandChainOperators(commandLine=${commandLine})`);
 		return captures;
 	}
 
@@ -123,6 +134,7 @@ export class TreeSitterCommandParser extends Disposable {
 	async extractCommands(languageId: TreeSitterCommandParserLanguage, commandLine: string): Promise<ITerminalSandboxCommand[]> {
 		const commands: ITerminalSandboxCommand[] = [];
 		for (const commandText of await this.extractSubCommands(languageId, commandLine)) {
+			consoleObservableLogger.debug(`>>> Entering extractCommands(languageId=${languageId},commandLine=${commandLine})`);
 			const command = this._parseCommand(commandText);
 			if (command) {
 				commands.push(command);
@@ -148,6 +160,7 @@ export class TreeSitterCommandParser extends Disposable {
 				break;
 		}
 		const captures = await this._queryTree(languageId, commandLine, query);
+		consoleObservableLogger.debug(`getFileWrites(languageId=${languageId},commandLine=${commandLine}): captures → ${captures}`);
 		return captures.map(e => e.node.text.trim());
 	}
 
@@ -159,12 +172,16 @@ export class TreeSitterCommandParser extends Disposable {
 	async getCommandFileWrites(languageId: TreeSitterCommandParserLanguage, commandLine: string): Promise<string[]> {
 		// Currently only bash-like shells are supported for command-specific parsing
 		if (languageId !== TreeSitterCommandParserLanguage.Bash) {
+			consoleObservableLogger.debug(`>>> Entering getCommandFileWrites(languageId=${languageId},commandLine=${commandLine})`);
+			consoleObservableLogger.debug(`<<< Exiting getCommandFileWrites(languageId=${languageId},commandLine=${commandLine})`);
 			return [];
 		}
 
 		// Query for all commands
 		const query = '(command) @command';
+		consoleObservableLogger.debug(`getCommandFileWrites(languageId=${languageId},commandLine=${commandLine}): query → ${query}`);
 		const captures = await this._queryTree(languageId, commandLine, query);
+		consoleObservableLogger.debug(`getCommandFileWrites(languageId=${languageId},commandLine=${commandLine}): captures → ${captures}`);
 
 		const result: string[] = [];
 		for (const capture of captures) {
@@ -179,8 +196,10 @@ export class TreeSitterCommandParser extends Disposable {
 	}
 
 	private async _queryTree(languageId: TreeSitterCommandParserLanguage, commandLine: string, querySource: string): Promise<QueryCapture[]> {
+		consoleObservableLogger.debug(`>>> Entering _queryTree(languageId=${languageId},commandLine=${commandLine},querySource=${querySource})`);
 		const { tree, query } = await this._doQuery(languageId, commandLine, querySource);
 		try {
+			consoleObservableLogger.debug(`<<< Exiting _queryTree(languageId=${languageId},commandLine=${commandLine},querySource=${querySource})`);
 			return query.captures(tree.rootNode);
 		} finally {
 			query.delete();
@@ -188,8 +207,10 @@ export class TreeSitterCommandParser extends Disposable {
 	}
 
 	private async _queryTreeWithParseStatus(languageId: TreeSitterCommandParserLanguage, commandLine: string, querySource: string): Promise<{ captures: QueryCapture[]; hasError: boolean }> {
+		consoleObservableLogger.debug(`>>> Entering _queryTreeWithParseStatus(languageId=${languageId},commandLine=${commandLine},querySource=${querySource})`);
 		const { tree, query } = await this._doQuery(languageId, commandLine, querySource);
 		try {
+			consoleObservableLogger.debug(`<<< Exiting _queryTreeWithParseStatus(languageId=${languageId},commandLine=${commandLine},querySource=${querySource})`);
 			return {
 				captures: query.captures(tree.rootNode),
 				hasError: tree.rootNode.hasError,
@@ -206,6 +227,7 @@ export class TreeSitterCommandParser extends Disposable {
 	private _normalizeCommandKeyword(token: string): string | undefined {
 		const unquoted = token.replace(/^['"]|['"]$/g, '');
 		if (!unquoted) {
+			consoleObservableLogger.debug(`_normalizeCommandKeyword(token=<redacted>): unquoted → ${unquoted}`);
 			return undefined;
 		}
 
@@ -221,16 +243,21 @@ export class TreeSitterCommandParser extends Disposable {
 	private _parseCommand(commandText: string): ITerminalSandboxCommand | undefined {
 		const tokens = this._splitCommandTokens(commandText);
 		let commandIndex = 0;
+		consoleObservableLogger.debug(`_parseCommand(commandText=${commandText}): commandIndex → ${commandIndex}`);
 		while (commandIndex < tokens.length && this._isVariableAssignment(tokens[commandIndex])) {
+			consoleObservableLogger.debug(`>>> Entering _parseCommand(commandText=${commandText})`);
+			consoleObservableLogger.debug(`<<< Exiting _parseCommand(commandText=${commandText})`);
 			commandIndex++;
 		}
 
 		let keyword = this._normalizeCommandKeyword(tokens[commandIndex] ?? '');
+		consoleObservableLogger.debug(`_parseCommand(commandText=${commandText}): keyword → ${keyword}`);
 		if (!keyword) {
 			return undefined;
 		}
 		if (keyword === 'env') {
 			const wrappedCommandIndex = this._getEnvWrappedCommandIndex(tokens, commandIndex + 1);
+			consoleObservableLogger.debug(`_parseCommand(commandText=${commandText}): wrappedCommandIndex → ${wrappedCommandIndex}`);
 			if (wrappedCommandIndex !== undefined) {
 				commandIndex = wrappedCommandIndex;
 				keyword = this._normalizeCommandKeyword(tokens[commandIndex] ?? '');
@@ -260,6 +287,7 @@ export class TreeSitterCommandParser extends Disposable {
 				if (!token.includes('=') && envOptionsWithValue.has(option)) {
 					i++;
 				}
+				consoleObservableLogger.debug(`_getEnvWrappedCommandIndex(tokens=<redacted>,startIndex=${startIndex}): option → ${option}`);
 				continue;
 			}
 			return i;
@@ -274,10 +302,12 @@ export class TreeSitterCommandParser extends Disposable {
 	private _splitCommandTokens(commandText: string): string[] {
 		const tokens: string[] = [];
 		let current = '';
+		consoleObservableLogger.debug(`_splitCommandTokens(commandText=${commandText}): current → ${current}`);
 		let quote: '\'' | '"' | undefined;
 		let escaping = false;
 
 		for (const char of commandText.trim()) {
+			consoleObservableLogger.debug(`>>> Entering _splitCommandTokens(commandText=${commandText})`);
 			if (escaping) {
 				current += char;
 				escaping = false;
@@ -311,6 +341,7 @@ export class TreeSitterCommandParser extends Disposable {
 				continue;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting _splitCommandTokens(commandText=${commandText})`);
 			current += char;
 		}
 
@@ -335,15 +366,21 @@ export class TreeSitterCommandParser extends Disposable {
 
 	private async _doQuery(languageId: TreeSitterCommandParserLanguage, commandLine: string, querySource: string): Promise<{ tree: Tree; query: Query }> {
 		const language = await this._treeSitterLibraryService.getLanguagePromise(languageId);
+		consoleObservableLogger.debug(`_doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource}): language → ${language}`);
 		if (!language) {
+			consoleObservableLogger.debug(`>>> Entering _doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource})`);
+			consoleObservableLogger.debug(`<<< Exiting _doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource})`);
 			throw new BugIndicatingError('Failed to fetch language grammar');
 		}
 
 		let tree = this._treeCache.get(languageId, commandLine);
+		consoleObservableLogger.debug(`_doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource}): tree → ${tree}`);
 		if (!tree) {
 			const parser = await this._parser.value;
+			consoleObservableLogger.debug(`_doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource}): parser → ${parser}`);
 			parser.setLanguage(language);
 			const parsedTree = parser.parse(commandLine);
+			consoleObservableLogger.debug(`_doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource}): parsedTree → ${parsedTree}`);
 			if (!parsedTree) {
 				throw new ErrorNoTelemetry('Failed to parse tree');
 			}
@@ -351,9 +388,12 @@ export class TreeSitterCommandParser extends Disposable {
 			tree = parsedTree;
 			this._treeCache.set(languageId, commandLine, tree);
 		}
+		const startTime: number = Date.now();
 
 		const query = await this._treeSitterLibraryService.createQuery(language, querySource);
+		consoleObservableLogger.info(`_doQuery(languageId,commandLine)=${languageId},${commandLine}: query ${querySource} took ${Date.now() - startTime} ms`);
 		if (!query) {
+		consoleObservableLogger.debug(`_doQuery(languageId=${languageId},commandLine=${commandLine},querySource=${querySource}): query → ${query}`);
 			throw new BugIndicatingError('Failed to create tree sitter query');
 		}
 
@@ -375,21 +415,29 @@ class TreeCache extends Disposable {
 	}
 
 	get(languageId: TreeSitterCommandParserLanguage, commandLine: string): Tree | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(languageId=${languageId},commandLine=${commandLine})`);
 		this._resetClearTimer();
+		consoleObservableLogger.debug(`<<< Exiting get(languageId=${languageId},commandLine=${commandLine})`);
 		return this._cache.get(this._getCacheKey(languageId, commandLine));
 	}
 
 	set(languageId: TreeSitterCommandParserLanguage, commandLine: string, tree: Tree): void {
+		consoleObservableLogger.debug(`>>> Entering set(languageId=${languageId},commandLine=${commandLine},tree=${tree})`);
 		this._resetClearTimer();
 		this._cache.set(this._getCacheKey(languageId, commandLine), tree);
+		consoleObservableLogger.debug(`<<< Exiting set(languageId=${languageId},commandLine=${commandLine},tree=${tree})`);
 	}
 
 	private _getCacheKey(languageId: TreeSitterCommandParserLanguage, commandLine: string): string {
+		consoleObservableLogger.debug(`>>> Entering _getCacheKey(languageId=${languageId},commandLine=${commandLine})`);
+		consoleObservableLogger.debug(`<<< Exiting _getCacheKey(languageId=${languageId},commandLine=${commandLine})`);
 		return `${languageId}:${commandLine}`;
 	}
 
 	private _resetClearTimer(): void {
 		this._clearScheduler.value = new RunOnceScheduler(() => {
+			consoleObservableLogger.debug('>>> Entering _resetClearTimer()');
+			consoleObservableLogger.debug('<<< Exiting _resetClearTimer()');
 			this._cache.clear();
 		}, 10000);
 		this._clearScheduler.value.schedule();

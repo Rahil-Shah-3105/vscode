@@ -5,6 +5,7 @@
 
 import { URI } from '../../../base/common/uri.js';
 import type { URI as ProtocolURI } from './state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 
 export const IAgentHostReviewService = createDecorator<IAgentHostReviewService>('agentHostReviewService');

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,13 +9,17 @@ import { Edit, format, FormattingOptions, isEOL } from './jsonFormatter.js';
 
 
 export function removeProperty(text: string, path: JSONPath, formattingOptions: FormattingOptions): Edit[] {
+	consoleObservableLogger.debug(`>>> Entering removeProperty(text=${text},path=${path},formattingOptions=${formattingOptions})`);
+	consoleObservableLogger.debug(`<<< Exiting removeProperty(text=${text},path=${path},formattingOptions=${formattingOptions})`);
 	return setProperty(text, path, undefined, formattingOptions);
 }
 
 export function setProperty(text: string, originalPath: JSONPath, value: unknown, formattingOptions: FormattingOptions, getInsertionIndex?: (properties: string[]) => number): Edit[] {
 	const path = originalPath.slice();
+	consoleObservableLogger.debug(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): path → ${path}`);
 	const errors: ParseError[] = [];
 	const root = parseTree(text, errors);
+	consoleObservableLogger.warn(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): root → ${root}`);
 	let parent: Node | undefined = undefined;
 
 	let lastSegment: Segment | undefined = undefined;
@@ -28,6 +33,7 @@ export function setProperty(text: string, originalPath: JSONPath, value: unknown
 				value = [value];
 			}
 		} else {
+			consoleObservableLogger.debug(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): value → ${value}`);
 			break;
 		}
 	}
@@ -40,14 +46,17 @@ export function setProperty(text: string, originalPath: JSONPath, value: unknown
 		return withFormatting(text, { offset: root ? root.offset : 0, length: root ? root.length : 0, content: JSON.stringify(value) }, formattingOptions);
 	} else if (parent.type === 'object' && typeof lastSegment === 'string' && Array.isArray(parent.children)) {
 		const existing = findNodeAtLocation(parent, [lastSegment]);
+		consoleObservableLogger.debug(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): existing → ${existing}`);
 		if (existing !== undefined) {
 			if (value === undefined) { // delete
 				if (!existing.parent) {
 					throw new Error('Malformed AST');
 				}
 				const propertyIndex = parent.children.indexOf(existing.parent);
+				consoleObservableLogger.debug(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): propertyIndex → ${propertyIndex}`);
 				let removeBegin: number;
 				let removeEnd = existing.parent.offset + existing.parent.length;
+				consoleObservableLogger.debug(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): removeEnd → ${removeEnd}`);
 				if (propertyIndex > 0) {
 					// remove the comma of the previous node
 					const previous = parent.children[propertyIndex - 1];
@@ -86,6 +95,7 @@ export function setProperty(text: string, originalPath: JSONPath, value: unknown
 		if (value !== undefined) {
 			// Insert
 			const newProperty = `${JSON.stringify(value)}`;
+			consoleObservableLogger.debug(`setProperty(text=${text},originalPath=${originalPath},value=${value},formattingOptions=${formattingOptions},getInsertionIndex=${getInsertionIndex}): newProperty → ${newProperty}`);
 			let edit: Edit;
 			if (parent.children.length === 0 || lastSegment === 0) {
 				edit = { offset: parent.offset + 1, length: 0, content: parent.children.length === 0 ? newProperty : newProperty + ',' };
@@ -122,12 +132,16 @@ export function setProperty(text: string, originalPath: JSONPath, value: unknown
 export function withFormatting(text: string, edit: Edit, formattingOptions: FormattingOptions): Edit[] {
 	// apply the edit
 	let newText = applyEdit(text, edit);
+	consoleObservableLogger.debug(`withFormatting(text=${text},edit=${edit},formattingOptions=${formattingOptions}): newText → ${newText}`);
 
 	// format the new text
 	let begin = edit.offset;
+	consoleObservableLogger.debug(`withFormatting(text=${text},edit=${edit},formattingOptions=${formattingOptions}): begin → ${begin}`);
 	let end = edit.offset + edit.content.length;
+	consoleObservableLogger.debug(`withFormatting(text=${text},edit=${edit},formattingOptions=${formattingOptions}): end → ${end}`);
 	if (edit.length === 0 || edit.content.length === 0) { // insert or remove
 		while (begin > 0 && !isEOL(newText, begin - 1)) {
+			consoleObservableLogger.debug(`>>> Entering withFormatting(text=${text},edit=${edit},formattingOptions=${formattingOptions})`);
 			begin--;
 		}
 		while (end < newText.length && !isEOL(newText, end)) {
@@ -136,6 +150,7 @@ export function withFormatting(text: string, edit: Edit, formattingOptions: Form
 	}
 
 	const edits = format(newText, { offset: begin, length: end - begin }, formattingOptions);
+	consoleObservableLogger.debug(`withFormatting(text=${text},edit=${edit},formattingOptions=${formattingOptions}): edits → ${edits}`);
 
 	// apply the formatting edits and track the begin and end offsets of the changes
 	for (let i = edits.length - 1; i >= 0; i--) {
@@ -147,15 +162,19 @@ export function withFormatting(text: string, edit: Edit, formattingOptions: Form
 	}
 	// create a single edit with all changes
 	const editLength = text.length - (newText.length - end) - begin;
+	consoleObservableLogger.debug(`withFormatting(text=${text},edit=${edit},formattingOptions=${formattingOptions}): editLength → ${editLength}`);
 	return [{ offset: begin, length: editLength, content: newText.substring(begin, end) }];
 }
 
 export function applyEdit(text: string, edit: Edit): string {
+	consoleObservableLogger.debug(`>>> Entering applyEdit(text=${text},edit=${edit})`);
+	consoleObservableLogger.debug(`<<< Exiting applyEdit(text=${text},edit=${edit})`);
 	return text.substring(0, edit.offset) + edit.content + text.substring(edit.offset + edit.length);
 }
 
 export function applyEdits(text: string, edits: Edit[]): string {
 	const sortedEdits = edits.slice(0).sort((a, b) => {
+		consoleObservableLogger.debug(`>>> Entering applyEdits(text=${text},edits=${edits})`);
 		const diff = a.offset - b.offset;
 		if (diff === 0) {
 			return a.length - b.length;
@@ -168,9 +187,11 @@ export function applyEdits(text: string, edits: Edit[]): string {
 		if (e.offset + e.length <= lastModifiedOffset) {
 			text = applyEdit(text, e);
 		} else {
+			consoleObservableLogger.debug(`applyEdits(text=${text},edits=${edits}): text → ${text}`);
 			throw new Error('Overlapping edit');
 		}
 		lastModifiedOffset = e.offset;
 	}
+	consoleObservableLogger.debug(`applyEdits(text=${text},edits=${edits}): lastModifiedOffset → ${lastModifiedOffset}`);
 	return text;
 }

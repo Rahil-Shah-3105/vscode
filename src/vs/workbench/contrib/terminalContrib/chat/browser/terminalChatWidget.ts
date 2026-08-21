@@ -27,6 +27,7 @@ import { MENU_INLINE_CHAT_WIDGET_SECONDARY } from '../../../inlineChat/common/in
 import { ITerminalInstance, type IXtermTerminal } from '../../../terminal/browser/terminal.js';
 import { TerminalStickyScrollContribution } from '../../stickyScroll/browser/terminalStickyScrollContribution.js';
 import './media/terminalChatWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MENU_TERMINAL_CHAT_WIDGET_INPUT_SIDE_TOOLBAR, MENU_TERMINAL_CHAT_WIDGET_STATUS, TerminalChatCommandId, TerminalChatContextKeys } from './terminalChat.js';
 import { ITextModel } from '../../../../../editor/common/model.js';
 import { isResponseVM } from '../../../chat/common/model/chatViewModel.js';
@@ -169,6 +170,7 @@ export class TerminalChatWidget extends Disposable {
 		)(() => this._relayout()));
 
 		const observer = new ResizeObserver(() => this._relayout());
+		consoleObservableLogger.debug(`constructor(_terminalElement=${_terminalElement},_instance=${_instance},_xterm=${_xterm},contextKeyService=${contextKeyService},_chatService=${_chatService},_storageService=${_storageService},instantiationService=${instantiationService},_chatAgentService=${_chatAgentService},_chatWidgetService=${_chatWidgetService}): observer → ${observer}`);
 		observer.observe(this._terminalElement);
 		this._register(toDisposable(() => observer.disconnect()));
 
@@ -181,6 +183,7 @@ export class TerminalChatWidget extends Disposable {
 
 		this._register(autorun(r => {
 			const isBusy = this._inlineChatWidget.requestInProgress.read(r);
+			consoleObservableLogger.debug(`constructor(_terminalElement=${_terminalElement},_instance=${_instance},_xterm=${_xterm},contextKeyService=${contextKeyService},_chatService=${_chatService},_storageService=${_storageService},instantiationService=${instantiationService},_chatAgentService=${_chatAgentService},_chatWidgetService=${_chatWidgetService}): isBusy → ${isBusy}`);
 			this._container.classList.toggle('busy', isBusy);
 
 			this._inlineChatWidget.toggleStatus(!!this._inlineChatWidget.responseContent);
@@ -206,21 +209,26 @@ export class TerminalChatWidget extends Disposable {
 	private _dimension?: Dimension;
 
 	private _relayout() {
+		consoleObservableLogger.debug('>>> Entering _relayout()');
 		if (this._dimension) {
 			this._doLayout();
+			consoleObservableLogger.debug('<<< Exiting _relayout()');
 		}
 	}
 
 	private _doLayout() {
+		consoleObservableLogger.debug('>>> Entering _doLayout()');
 		const xtermElement = this._xterm.raw!.element;
 		if (!xtermElement) {
 			return;
 		}
 
 		const style = getActiveWindow().getComputedStyle(xtermElement);
+		consoleObservableLogger.debug(`_doLayout(): style → ${style}`);
 
 		// Calculate width
 		const xtermLeftPadding = parseInt(style.paddingLeft);
+		consoleObservableLogger.debug(`_doLayout(): xtermLeftPadding → ${xtermLeftPadding}`);
 		const width = xtermElement.clientWidth - xtermLeftPadding - Constants.RightPadding;
 		if (width === 0) {
 			return;
@@ -228,8 +236,11 @@ export class TerminalChatWidget extends Disposable {
 
 		// Calculate height
 		const terminalViewportHeight = this._getTerminalViewportHeight();
+		consoleObservableLogger.debug(`_doLayout(): terminalViewportHeight → ${terminalViewportHeight}`);
 		const widgetAllowedPercentBasedHeight = (terminalViewportHeight ?? 0) * Constants.MaxHeightPercentageOfViewport;
+		consoleObservableLogger.debug(`_doLayout(): widgetAllowedPercentBasedHeight → ${widgetAllowedPercentBasedHeight}`);
 		const height = Math.max(Math.min(Constants.MaxHeight, this._inlineChatWidget.contentHeight, widgetAllowedPercentBasedHeight), this._inlineChatWidget.minHeight);
+		consoleObservableLogger.debug(`_doLayout(): height → ${height}`);
 		if (height === 0) {
 			return;
 		}
@@ -239,14 +250,18 @@ export class TerminalChatWidget extends Disposable {
 		this._inlineChatWidget.layout(this._dimension);
 		this._inlineChatWidget.domNode.style.paddingLeft = `${xtermLeftPadding}px`;
 		this._updateXtermViewportPosition();
+		consoleObservableLogger.debug('<<< Exiting _doLayout()');
 	}
 
 	private _resetPlaceholder() {
+		consoleObservableLogger.debug('>>> Entering _resetPlaceholder()');
 		const defaultAgent = this._chatAgentService.getDefaultAgent(ChatAgentLocation.Terminal);
 		this.inlineChatWidget.placeholder = defaultAgent?.description ?? localize('askAboutCommands', 'Ask about commands');
+		consoleObservableLogger.debug(`_resetPlaceholder(): defaultAgent → ${defaultAgent}`);
 	}
 
 	async reveal(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reveal()');
 		await this._createSession();
 		this._doLayout();
 		this._container.classList.remove('hide');
@@ -254,45 +269,59 @@ export class TerminalChatWidget extends Disposable {
 		this._resetPlaceholder();
 		this._inlineChatWidget.focus();
 		this._instance.scrollToBottom();
+		consoleObservableLogger.debug('<<< Exiting reveal()');
 	}
 
 	private _getTerminalCursorTop(): number | undefined {
 		const font = this._instance.xterm?.getFont();
+		consoleObservableLogger.debug(`_getTerminalCursorTop(): font → ${font}`);
+		consoleObservableLogger.debug('>>> Entering _getTerminalCursorTop()');
 		if (!font?.charHeight) {
 			return;
 		}
 		const terminalWrapperHeight = this._getTerminalViewportHeight() ?? 0;
+		consoleObservableLogger.debug(`_getTerminalCursorTop(): terminalWrapperHeight → ${terminalWrapperHeight}`);
 		const cellHeight = font.charHeight * font.lineHeight;
 		const topPadding = terminalWrapperHeight - (this._instance.rows * cellHeight);
 		const cursorY = (this._instance.xterm?.raw.buffer.active.cursorY ?? 0) + 1;
+		consoleObservableLogger.debug(`_getTerminalCursorTop(): topPadding → ${topPadding}`);
+		consoleObservableLogger.debug('<<< Exiting _getTerminalCursorTop()');
 		return topPadding + cursorY * cellHeight;
 	}
 
 	private _updateXtermViewportPosition(): void {
 		const top = this._getTerminalCursorTop();
+		consoleObservableLogger.debug(`_updateXtermViewportPosition(): top → ${top}`);
+		consoleObservableLogger.debug('>>> Entering _updateXtermViewportPosition()');
 		if (!top) {
 			return;
 		}
 		this._container.style.top = `${top}px`;
 		const terminalViewportHeight = this._getTerminalViewportHeight();
+		consoleObservableLogger.debug(`_updateXtermViewportPosition(): terminalViewportHeight → ${terminalViewportHeight}`);
 		if (!terminalViewportHeight) {
 			return;
 		}
 
 		const widgetAllowedPercentBasedHeight = terminalViewportHeight * Constants.MaxHeightPercentageOfViewport;
 		const height = Math.max(Math.min(Constants.MaxHeight, this._inlineChatWidget.contentHeight, widgetAllowedPercentBasedHeight), this._inlineChatWidget.minHeight);
+		consoleObservableLogger.debug(`_updateXtermViewportPosition(): height → ${height}`);
 		if (top > terminalViewportHeight - height && terminalViewportHeight - height > 0) {
 			this._setTerminalViewportOffset(top - (terminalViewportHeight - height));
 		} else {
 			this._setTerminalViewportOffset(undefined);
 		}
+		consoleObservableLogger.debug('<<< Exiting _updateXtermViewportPosition()');
 	}
 
 	private _getTerminalViewportHeight(): number | undefined {
+		consoleObservableLogger.debug('>>> Entering _getTerminalViewportHeight()');
+		consoleObservableLogger.debug('<<< Exiting _getTerminalViewportHeight()');
 		return this._terminalElement.clientHeight;
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._container.classList.add('hide');
 		this._inlineChatWidget.reset();
 		this._resetPlaceholder();
@@ -302,8 +331,10 @@ export class TerminalChatWidget extends Disposable {
 		this._instance.focus();
 		this._setTerminalViewportOffset(undefined);
 		this._onDidHide.fire();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 	private _setTerminalViewportOffset(offset: number | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _setTerminalViewportOffset(offset=${offset})`);
 		if (offset === undefined || this._container.classList.contains('hide')) {
 			this._terminalElement.style.position = '';
 			this._terminalElement.style.bottom = '';
@@ -312,12 +343,17 @@ export class TerminalChatWidget extends Disposable {
 			this._terminalElement.style.position = 'relative';
 			this._terminalElement.style.bottom = `${offset}px`;
 			TerminalStickyScrollContribution.get(this._instance)?.hideLock();
+			consoleObservableLogger.debug(`<<< Exiting _setTerminalViewportOffset(offset=${offset})`);
 		}
 	}
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.inlineChatWidget.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this._inlineChatWidget.hasFocus();
 	}
 
@@ -327,7 +363,10 @@ export class TerminalChatWidget extends Disposable {
 
 	async acceptCommand(shouldExecute: boolean): Promise<void> {
 		const code = await this.inlineChatWidget.getCodeBlockInfo(0);
+		consoleObservableLogger.debug(`acceptCommand(shouldExecute=${shouldExecute}): code → ${code}`);
 		if (!code) {
+			consoleObservableLogger.debug(`>>> Entering acceptCommand(shouldExecute=${shouldExecute})`);
+			consoleObservableLogger.debug(`<<< Exiting acceptCommand(shouldExecute=${shouldExecute})`);
 			return;
 		}
 		const value = code.getValue();
@@ -340,9 +379,11 @@ export class TerminalChatWidget extends Disposable {
 	}
 
 	private async _createSession(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _createSession()');
 		this._sessionCtor = createCancelablePromise<void>(async token => {
 			if (!this._model.value) {
 				const modelRef = this._chatService.startNewLocalSession(ChatAgentLocation.Terminal);
+				consoleObservableLogger.debug(`_createSession(): modelRef → ${modelRef}`);
 				this._model.value = modelRef;
 				const model = modelRef.object;
 				this._inlineChatWidget.setChatModel(model);
@@ -350,26 +391,35 @@ export class TerminalChatWidget extends Disposable {
 			}
 		});
 		this._sessionDisposables.value = toDisposable(() => this._sessionCtor?.cancel());
+		consoleObservableLogger.debug('<<< Exiting _createSession()');
 	}
 
 	private _saveInputState() {
+		consoleObservableLogger.debug('>>> Entering _saveInputState()');
 		const inputState = this._inlineChatWidget.chatWidget.getInputState();
 		if (inputState) {
+			consoleObservableLogger.debug(`_saveInputState(): inputState → ${inputState}`);
 			this._storageService.store(this._viewStateStorageKey, JSON.stringify(inputState), StorageScope.PROFILE, StorageTarget.USER);
+			consoleObservableLogger.debug('<<< Exiting _saveInputState()');
 		}
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.cancel();
 		this._model.clear();
 		this._responseContainsCodeBlockContextKey.reset();
 		this._requestActiveContextKey.reset();
 		this.hide();
 		this.setValue(undefined);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	async acceptInput(query?: string, options?: IChatAcceptInputOptions): Promise<IChatResponseModel | undefined> {
 		if (!this._model.value) {
+			consoleObservableLogger.debug(`>>> Entering acceptInput(query=${query},options=${options})`);
+			consoleObservableLogger.error(`Exception in acceptInput(query=${query},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting acceptInput(query=${query},options=${options})`);
 			await this.reveal();
 		}
 		this._messages.fire(Message.AcceptInput);
@@ -381,10 +431,14 @@ export class TerminalChatWidget extends Disposable {
 		this._activeRequestCts = new CancellationTokenSource();
 		const store = new DisposableStore();
 		this._requestActiveContextKey.set(true);
+		consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): store → ${store}`);
 		const response = await this._inlineChatWidget.chatWidget.acceptInput(lastInput, { isVoiceInput: options?.isVoiceInput });
+		consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): response → ${response}`);
 		this._currentRequestId = response?.requestId;
 		const responsePromise = new DeferredPromise<IChatResponseModel | undefined>();
 		try {
+			consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): responsePromise → ${responsePromise}`);
+			consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): this._currentRequestId → ${this._currentRequestId}`);
 			this._requestActiveContextKey.set(true);
 			if (response) {
 				store.add(response.onDidChange(async () => {
@@ -397,7 +451,9 @@ export class TerminalChatWidget extends Disposable {
 						this._requestActiveContextKey.set(false);
 						this._requestActiveContextKey.set(false);
 						const firstCodeBlock = await this._inlineChatWidget.getCodeBlockInfo(0);
+						consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): firstCodeBlock → ${firstCodeBlock}`);
 						const secondCodeBlock = await this._inlineChatWidget.getCodeBlockInfo(1);
+						consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): secondCodeBlock → ${secondCodeBlock}`);
 						this._responseContainsCodeBlockContextKey.set(!!firstCodeBlock);
 						this._responseContainsMulitpleCodeBlocksContextKey.set(!!secondCodeBlock);
 						this._inlineChatWidget.updateToolbar(true);
@@ -410,6 +466,7 @@ export class TerminalChatWidget extends Disposable {
 			return response;
 		} catch {
 			this._lastResponseContent = undefined;
+			consoleObservableLogger.debug(`acceptInput(query=${query},options=${options}): this._lastResponseContent → ${this._lastResponseContent}`);
 			return;
 		} finally {
 			store.dispose();
@@ -420,9 +477,11 @@ export class TerminalChatWidget extends Disposable {
 		this._sessionCtor?.cancel();
 		this._sessionCtor = undefined;
 		this._activeRequestCts?.cancel();
+		consoleObservableLogger.debug(`cancel(): this._sessionCtor → ${this._sessionCtor}`);
 		this._requestActiveContextKey.set(false);
 		const model = this._inlineChatWidget.getChatModel();
 		if (!model?.sessionResource) {
+			consoleObservableLogger.debug('>>> Entering cancel()');
 			return;
 		}
 		void this._chatService.cancelCurrentRequestForSession(model?.sessionResource, 'terminalChat');
@@ -430,7 +489,10 @@ export class TerminalChatWidget extends Disposable {
 
 	async viewInChat(): Promise<void> {
 		const widget = await this._chatWidgetService.revealWidget();
+		consoleObservableLogger.debug(`viewInChat(): widget → ${widget}`);
+		consoleObservableLogger.debug('>>> Entering viewInChat()');
 		const currentRequest = this._inlineChatWidget.chatWidget.viewModel?.model.getRequests().find(r => r.id === this._currentRequestId);
+		consoleObservableLogger.debug(`viewInChat(): currentRequest → ${currentRequest}`);
 		if (!widget || !currentRequest?.response) {
 			return;
 		}
@@ -477,6 +539,7 @@ export class TerminalChatWidget extends Disposable {
 			});
 		widget.focusResponseItem();
 		this.hide();
+		consoleObservableLogger.debug('<<< Exiting viewInChat()');
 	}
 }
 
@@ -504,6 +567,8 @@ class TerminalInlineChatWidget extends InlineChatWidget {
 	}
 
 	get value(): string {
+		consoleObservableLogger.debug(`>>> Entering value(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting value(value=${value})`);
 		return this.chatWidget.getInput();
 	}
 
@@ -512,28 +577,36 @@ class TerminalInlineChatWidget extends InlineChatWidget {
 	}
 
 	selectAll() {
+		consoleObservableLogger.debug('>>> Entering selectAll()');
 		this.chatWidget.inputEditor.setSelection(new Selection(1, 1, Number.MAX_SAFE_INTEGER, 1));
+		consoleObservableLogger.debug('<<< Exiting selectAll()');
 	}
 
 	set placeholder(value: string) {
+		consoleObservableLogger.debug(`>>> Entering placeholder(value=${value})`);
 		this.chatWidget.setInputPlaceholder(value);
+		consoleObservableLogger.debug(`<<< Exiting placeholder(value=${value})`);
 	}
 
 	toggleStatus(show: boolean) {
+		consoleObservableLogger.debug(`>>> Entering toggleStatus(show=${show})`);
 		this._elements.toolbar1.classList.toggle('hidden', !show);
 		this._elements.toolbar2.classList.toggle('hidden', !show);
 		this._elements.status.classList.toggle('hidden', !show);
 		this._elements.infoLabel.classList.toggle('hidden', !show);
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug(`<<< Exiting toggleStatus(show=${show})`);
 	}
 
 	updateToolbar(show: boolean) {
+		consoleObservableLogger.debug(`>>> Entering updateToolbar(show=${show})`);
 		this._elements.root.classList.toggle('toolbar', show);
 		this._elements.toolbar1.classList.toggle('hidden', !show);
 		this._elements.toolbar2.classList.toggle('hidden', !show);
 		this._elements.status.classList.toggle('actions', show);
 		this._elements.infoLabel.classList.toggle('hidden', show);
 		this._onDidChangeHeight.fire();
+		consoleObservableLogger.debug(`<<< Exiting updateToolbar(show=${show})`);
 	}
 
 	get responseContent(): string | undefined {
@@ -542,27 +615,36 @@ class TerminalInlineChatWidget extends InlineChatWidget {
 	}
 
 	getChatModel(): IChatModel | undefined {
+		consoleObservableLogger.debug('>>> Entering getChatModel()');
+		consoleObservableLogger.debug('<<< Exiting getChatModel()');
 		return this.chatWidget.viewModel?.model;
 	}
 
 	setChatModel(chatModel: IChatModel) {
+		consoleObservableLogger.debug(`>>> Entering setChatModel(chatModel=${chatModel})`);
 		chatModel.inputModel.setState({ inputText: '', selections: [] });
 		this.chatWidget.setModel(chatModel);
+		consoleObservableLogger.debug(`<<< Exiting setChatModel(chatModel=${chatModel})`);
 	}
 
 	async getCodeBlockInfo(codeBlockIndex: number): Promise<ITextModel | undefined> {
 		const { viewModel } = this.chatWidget;
 		if (!viewModel) {
+			consoleObservableLogger.debug(`>>> Entering getCodeBlockInfo(codeBlockIndex=${codeBlockIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting getCodeBlockInfo(codeBlockIndex=${codeBlockIndex})`);
 			return undefined;
 		}
 		const items = viewModel.getItems().filter(i => isResponseVM(i));
+		consoleObservableLogger.debug(`getCodeBlockInfo(codeBlockIndex=${codeBlockIndex}): items → ${items}`);
 		const item = items.at(-1);
+		consoleObservableLogger.debug(`getCodeBlockInfo(codeBlockIndex=${codeBlockIndex}): item → ${item}`);
 		if (!item) {
 			return;
 		}
 
 		// Look for the code block in the rendered response
 		const codeBlocks = this.chatWidget.getCodeBlockInfosForResponse(item);
+		consoleObservableLogger.debug(`getCodeBlockInfo(codeBlockIndex=${codeBlockIndex}): codeBlocks → ${codeBlocks}`);
 		const info = codeBlocks[codeBlockIndex];
 		if (info?.uri) {
 			return this._modelService.getModel(info.uri) ?? undefined;
@@ -572,6 +654,7 @@ class TerminalInlineChatWidget extends InlineChatWidget {
 		// timing between response completion and list rendering), parse the
 		// markdown directly and create a transient model.
 		const markdown = item.response.getMarkdown();
+		consoleObservableLogger.debug(`getCodeBlockInfo(codeBlockIndex=${codeBlockIndex}): markdown → ${markdown}`);
 		let currentCodeBlockIndex = 0;
 		let foundText: string | undefined;
 

@@ -12,6 +12,7 @@ import { TelemetryConfiguration, TelemetryLevel } from '../../telemetry/common/t
 import { telemetryLevelToAgentHostValue } from './agentHostTelemetry.js';
 import { SessionConfigKey } from './sessionConfigKeys.js';
 import type { SessionConfigPropertySchema, SessionConfigSchema } from './state/protocol/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { JsonRpcErrorCodes, ProtocolError } from './state/sessionProtocol.js';
 
 // ---- Schema builder --------------------------------------------------------
@@ -132,11 +133,14 @@ export function createSchema<D extends SchemaDefinition>(definition: D): ISchema
 		toProtocol(): SessionConfigSchema {
 			const properties: Record<string, SessionConfigPropertySchema> = {};
 			for (const key of Object.keys(definition)) {
+				consoleObservableLogger.debug('>>> Entering toProtocol()');
+				consoleObservableLogger.debug('<<< Exiting toProtocol()');
 				properties[key] = definition[key].protocol;
 			}
 			return { type: 'object', properties };
 		},
 		values(values) {
+			consoleObservableLogger.debug(`>>> Entering values(values=${values})`);
 			const raw = values as Record<string, unknown>;
 			for (const key of Object.keys(definition)) {
 				const value = raw[key];
@@ -148,6 +152,7 @@ export function createSchema<D extends SchemaDefinition>(definition: D): ISchema
 				const prop: ISchemaProperty<unknown> = definition[key];
 				prop.assertValid(value, key);
 			}
+			consoleObservableLogger.debug(`<<< Exiting values(values=${values})`);
 			return { ...raw };
 		},
 		validate<K extends keyof D & string>(key: K, value: unknown): value is SchemaValue<D[K]> {
@@ -157,6 +162,8 @@ export function createSchema<D extends SchemaDefinition>(definition: D): ISchema
 		assertValid<K extends keyof D & string>(key: K, value: unknown): asserts value is SchemaValue<D[K]> {
 			const prop: ISchemaProperty<unknown> | undefined = definition[key];
 			if (!prop) {
+				consoleObservableLogger.debug(`>>> Entering assertValid(key=${key},value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting assertValid(key=${key},value=${value})`);
 				throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, `Unknown schema key '${key}'`);
 			}
 			// Re-bind post-narrowing to keep the call target explicitly typed
@@ -168,6 +175,7 @@ export function createSchema<D extends SchemaDefinition>(definition: D): ISchema
 			const result: Record<string, unknown> = {};
 			const raw: { [K in keyof T]?: unknown } = values ?? {};
 			for (const key of Object.keys(definition)) {
+				consoleObservableLogger.debug(`>>> Entering validateOrDefault(values=${values},defaults=${defaults})`);
 				const prop = definition[key];
 				const candidate = raw[key];
 				if (candidate !== undefined && prop.validate(candidate)) {
@@ -176,6 +184,7 @@ export function createSchema<D extends SchemaDefinition>(definition: D): ISchema
 					result[key] = (defaults as Record<string, unknown>)[key];
 				}
 				// else: key not in defaults and incoming value missing/invalid
+				consoleObservableLogger.debug(`<<< Exiting validateOrDefault(values=${values},defaults=${defaults})`);
 				// → leave unset so higher-scope defaults can fill in.
 			}
 			return result as T;
@@ -194,6 +203,7 @@ type AssertValidator = (value: unknown, path: string) => void;
 
 function buildAssert(schema: SessionConfigPropertySchema): AssertValidator {
 	if (schema.type === 'object' && schema.properties) {
+		consoleObservableLogger.debug(`>>> Entering buildAssert(schema=${schema})`);
 		const propAsserts: Record<string, AssertValidator> = {};
 		for (const key of Object.keys(schema.properties)) {
 			propAsserts[key] = buildAssert(schema.properties[key] as SessionConfigPropertySchema);
@@ -224,6 +234,7 @@ function buildAssert(schema: SessionConfigPropertySchema): AssertValidator {
 			}
 			for (let i = 0; i < value.length; i++) {
 				itemAssert(value[i], `${path}[${i}]`);
+				consoleObservableLogger.debug(`<<< Exiting invalidParams(path=${path},expected=${expected},value=${value})`);
 			}
 		};
 	}
@@ -233,12 +244,16 @@ function buildAssert(schema: SessionConfigPropertySchema): AssertValidator {
 function buildPrimitiveAssert(schema: SessionConfigPropertySchema): AssertValidator {
 	const enumDynamic = schema.enumDynamic === true;
 	return (value, path) => {
+	consoleObservableLogger.debug(`>>> Entering buildPrimitiveAssert(schema=${schema})`);
 		switch (schema.type) {
 			case 'string': if (typeof value !== 'string') { throw invalidParams(path, 'string', value); } break;
 			case 'number': if (typeof value !== 'number') { throw invalidParams(path, 'number', value); } break;
 			case 'boolean': if (typeof value !== 'boolean') { throw invalidParams(path, 'boolean', value); } break;
 			case 'array': if (!Array.isArray(value)) { throw invalidParams(path, 'array', value); } break;
 			case 'object': if (typeof value !== 'object' || value === null || Array.isArray(value)) { throw invalidParams(path, 'object', value); } break;
+			consoleObservableLogger.debug(`<<< Exiting buildPrimitiveAssert(schema=${schema})`);
+			consoleObservableLogger.debug(`>>> Entering invalidParams(path=${path},expected=${expected},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting invalidParams(path=${path},expected=${expected},value=${value})`);
 		}
 		if (schema.enum && !enumDynamic && !schema.enum.includes(value as string)) {
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, `Invalid value at '${path || '<root>'}': ${safeStringify(value)} is not one of [${schema.enum.map(v => JSON.stringify(v)).join(', ')}]`);
@@ -247,17 +262,24 @@ function buildPrimitiveAssert(schema: SessionConfigPropertySchema): AssertValida
 }
 
 function invalidParams(path: string, expected: string, value: unknown): ProtocolError {
+	consoleObservableLogger.debug(`>>> Entering invalidParams(path=${path},expected=${expected},value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting invalidParams(path=${path},expected=${expected},value=${value})`);
 	return new ProtocolError(JsonRpcErrorCodes.InvalidParams, `Invalid value at '${path || '<root>'}': expected ${expected}, got ${safeStringify(value)}`);
 }
 
 function joinPath(parent: string, key: string): string {
+	consoleObservableLogger.debug(`>>> Entering joinPath(parent=${parent},key=${key})`);
+	consoleObservableLogger.debug(`<<< Exiting joinPath(parent=${parent},key=${key})`);
 	return parent ? `${parent}.${key}` : key;
 }
 
 function safeStringify(value: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering safeStringify(value=${value})`);
 	try {
 		return JSON.stringify(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in safeStringify(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting safeStringify(value=${value})`);
 		return String(value);
 	}
 }
@@ -518,20 +540,28 @@ export const TERMINAL_AUTO_APPROVE_SETTING_ID = 'chat.tools.terminal.autoApprove
 export const TERMINAL_IGNORE_DEFAULT_AUTO_APPROVE_RULES_SETTING_ID = 'chat.tools.terminal.ignoreDefaultAutoApproveRules';
 
 export function getAgentHostTerminalAutoApproveRulesConfig(configurationService: IConfigurationService): AgentHostTerminalAutoApproveRules {
+	consoleObservableLogger.debug(`>>> Entering getAgentHostTerminalAutoApproveRulesConfig(configurationService=${configurationService})`);
 	const config = configurationService.getValue<AgentHostTerminalAutoApproveRules | undefined>(TERMINAL_AUTO_APPROVE_SETTING_ID);
+	consoleObservableLogger.debug(`getAgentHostTerminalAutoApproveRulesConfig(configurationService=${configurationService}): config → ${config}`);
 	const configInspectValue = configurationService.inspect<Readonly<AgentHostTerminalAutoApproveRules>>(TERMINAL_AUTO_APPROVE_SETTING_ID);
+	consoleObservableLogger.debug(`getAgentHostTerminalAutoApproveRulesConfig(configurationService=${configurationService}): configInspectValue → ${configInspectValue}`);
 	const ignoreDefaults = configurationService.getValue<boolean>(TERMINAL_IGNORE_DEFAULT_AUTO_APPROVE_RULES_SETTING_ID) === true;
+	consoleObservableLogger.debug(`getAgentHostTerminalAutoApproveRulesConfig(configurationService=${configurationService}): ignoreDefaults → ${ignoreDefaults}`);
 	return normalizeAgentHostTerminalAutoApproveRulesConfig(config, configInspectValue, ignoreDefaults);
 }
 
 export function normalizeAgentHostTerminalAutoApproveRulesConfig(config: AgentHostTerminalAutoApproveRules | undefined, configInspectValue: IConfigurationValue<Readonly<AgentHostTerminalAutoApproveRules>>, ignoreDefaults: boolean): AgentHostTerminalAutoApproveRules {
 	if (!config) {
+		consoleObservableLogger.debug(`>>> Entering normalizeAgentHostTerminalAutoApproveRulesConfig(config=${config},configInspectValue=${configInspectValue},ignoreDefaults=${ignoreDefaults})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeAgentHostTerminalAutoApproveRulesConfig(config=${config},configInspectValue=${configInspectValue},ignoreDefaults=${ignoreDefaults})`);
 		return {};
 	}
 
 	const rules: AgentHostTerminalAutoApproveRules = {};
 	for (const [key, value] of Object.entries(config)) {
 		if (ignoreDefaults && isDefaultOnlyAutoApproveRule(key, value, configInspectValue)) {
+			consoleObservableLogger.debug(`>>> Entering isDefaultOnlyAutoApproveRule(key=${key},value=${value},configInspectValue=${configInspectValue})`);
+			consoleObservableLogger.debug(`<<< Exiting isDefaultOnlyAutoApproveRule(key=${key},value=${value},configInspectValue=${configInspectValue})`);
 			continue;
 		}
 		rules[key] = value;
@@ -542,17 +572,23 @@ export function normalizeAgentHostTerminalAutoApproveRulesConfig(config: AgentHo
 function isDefaultOnlyAutoApproveRule(key: string, value: AgentHostTerminalAutoApproveRuleValue, configInspectValue: IConfigurationValue<Readonly<AgentHostTerminalAutoApproveRules>>): boolean {
 	const defaultValue = configInspectValue.default?.value;
 	const isDefaultRule = hasMatchingRule(defaultValue, key, value);
+	consoleObservableLogger.debug(`isDefaultOnlyAutoApproveRule(key=${key},value=${value},configInspectValue=${configInspectValue}): isDefaultRule → ${isDefaultRule}`);
 	if (!isDefaultRule) {
+		consoleObservableLogger.debug(`>>> Entering isDefaultOnlyAutoApproveRule(key=${key},value=${value},configInspectValue=${configInspectValue})`);
 		return false;
 	}
 
 	const sourceTarget = getAutoApproveRuleSourceTarget(key, value, configInspectValue);
+	consoleObservableLogger.debug(`isDefaultOnlyAutoApproveRule(key=${key},value=${value},configInspectValue=${configInspectValue}): sourceTarget → ${sourceTarget}`);
 
+	consoleObservableLogger.debug(`<<< Exiting isDefaultOnlyAutoApproveRule(key=${key},value=${value},configInspectValue=${configInspectValue})`);
 	return sourceTarget === ConfigurationTarget.DEFAULT;
 }
 
 function getAutoApproveRuleSourceTarget(key: string, value: AgentHostTerminalAutoApproveRuleValue, configInspectValue: IConfigurationValue<Readonly<AgentHostTerminalAutoApproveRules>>): ConfigurationTarget {
 	if (hasMatchingRule(configInspectValue.workspaceFolderValue, key, value)) {
+		consoleObservableLogger.debug(`>>> Entering getAutoApproveRuleSourceTarget(key=${key},value=${value},configInspectValue=${configInspectValue})`);
+		consoleObservableLogger.debug(`<<< Exiting getAutoApproveRuleSourceTarget(key=${key},value=${value},configInspectValue=${configInspectValue})`);
 		return ConfigurationTarget.WORKSPACE_FOLDER;
 	}
 	if (hasMatchingRule(configInspectValue.workspaceValue, key, value)) {
@@ -574,6 +610,8 @@ function getAutoApproveRuleSourceTarget(key: string, value: AgentHostTerminalAut
 }
 
 function hasMatchingRule(config: Readonly<AgentHostTerminalAutoApproveRules> | undefined, key: string, value: AgentHostTerminalAutoApproveRuleValue): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasMatchingRule(config=${config},key=${key},value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting hasMatchingRule(config=${config},key=${key},value=${value})`);
 	return !!config && Object.prototype.hasOwnProperty.call(config, key) && structuralEquals(config[key], value);
 }
 
@@ -594,6 +632,8 @@ export const AgentHostMcpServersConfigKey = 'mcpServers';
 export type AgentHostMcpServers = Record<string, IMcpServerConfiguration>;
 
 export function telemetryLevelToAgentHostConfigValue(telemetryLevel: TelemetryLevel): TelemetryConfiguration {
+	consoleObservableLogger.debug(`>>> Entering telemetryLevelToAgentHostConfigValue(telemetryLevel=${telemetryLevel})`);
+	consoleObservableLogger.debug(`<<< Exiting telemetryLevelToAgentHostConfigValue(telemetryLevel=${telemetryLevel})`);
 	return telemetryLevelToAgentHostValue(telemetryLevel);
 }
 
@@ -608,6 +648,7 @@ export function agentHostConfigValueToTelemetryLevel(value: unknown): TelemetryL
 		case TelemetryConfiguration.ON:
 			return TelemetryLevel.USAGE;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting agentHostConfigValueToTelemetryLevel(value=${value})`);
 			return undefined;
 	}
 }

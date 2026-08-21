@@ -5,6 +5,7 @@
 
 import { Action } from '../../../../base/common/actions.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { INativeHostService } from '../../../../platform/native/common/native.js';
 import { INativeWorkbenchEnvironmentService } from '../../../services/environment/electron-browser/environmentService.js';
 import { IFileService } from '../../../../platform/files/common/files.js';
@@ -21,9 +22,12 @@ export class OpenLogsFolderAction extends Action {
 		@INativeHostService private readonly nativeHostService: INativeHostService,
 	) {
 		super(id, label);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},environmentService=${environmentService},nativeHostService=${nativeHostService})`);
 	}
 
 	override run(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering run()');
+		consoleObservableLogger.debug('<<< Exiting run()');
 		return this.nativeHostService.showItemInFolder(joinPath(this.environmentService.logsHome, 'main.log').with({ scheme: Schemas.file }).fsPath);
 	}
 }
@@ -39,6 +43,7 @@ export class OpenExtensionLogsFolderAction extends Action {
 		@INativeHostService private readonly nativeHostService: INativeHostService
 	) {
 		super(id, label);
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},environmentSerice=${environmentSerice},fileService=${fileService},nativeHostService=${nativeHostService})`);
 	}
 
 	override async run(): Promise<void> {

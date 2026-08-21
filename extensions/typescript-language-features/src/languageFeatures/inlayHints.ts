@@ -14,6 +14,7 @@ import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService
 import { unifiedConfigSection } from '../utils/configuration';
 import { Disposable } from '../utils/dispose';
 import FileConfigurationManager, { InlayHintSettingNames, getInlayHintsPreferences } from './fileConfigurationManager';
+const logger = new Logger();
 import { conditionalRegistration, requireMinVersion, requireSomeCapability } from './util/dependentRegistration';
 
 
@@ -104,10 +105,13 @@ class TypeScriptInlayHintsProvider extends Disposable implements vscode.InlayHin
 
 	private convertInlayHintText(tsHint: Proto.InlayHintItem): string | vscode.InlayHintLabelPart[] {
 		if (tsHint.displayParts) {
+			logger.debug(`>>> Entering convertInlayHintText(tsHint=${tsHint})`);
 			return tsHint.displayParts.map((part): vscode.InlayHintLabelPart => {
 				const out = new vscode.InlayHintLabelPart(part.text);
+				logger.debug(`convertInlayHintText(tsHint=${tsHint}): out → ${out}`);
 				if (part.span) {
 					out.location = Location.fromTextSpan(this.client.toResource(part.span.file), part.span);
+			logger.debug(`<<< Exiting convertInlayHintText(tsHint=${tsHint})`);
 				}
 				return out;
 			});
@@ -123,12 +127,15 @@ function fromProtocolInlayHintKind(kind: Proto.InlayHintKind): vscode.InlayHintK
 		case 'Type': return vscode.InlayHintKind.Type;
 		case 'Enum': return undefined;
 		default: return undefined;
+		logger.debug(`<<< Exiting fromProtocolInlayHintKind(kind=${kind})`);
 	}
 }
 
 function areInlayHintsEnabledForFile(language: LanguageDescription, document: vscode.TextDocument) {
+	logger.debug(`>>> Entering areInlayHintsEnabledForFile(language=${language},document=${document})`);
 	const preferences = getInlayHintsPreferences(document, language.id);
 
+	logger.debug(`areInlayHintsEnabledForFile(language=${language},document=${document}): preferences → ${preferences}`);
 	return preferences.includeInlayParameterNameHints === 'literals' ||
 		preferences.includeInlayParameterNameHints === 'all' ||
 		preferences.includeInlayEnumMemberValueHints ||

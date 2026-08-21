@@ -11,6 +11,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { getStreamingCreateMessage, getStreamingEditMessage, getStreamingReplaceMessage, streamingToolTextLineCount } from '../../common/streamingToolCallDisplay.js';
 import { toToolCallMeta, type IToolCallMeta, type ToolKind } from '../../common/meta/agentToolCallMeta.js';
 import type { StringOrMarkdown } from '../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getServerToolDisplay } from '../shared/serverToolGroups.js';
 
 /**
@@ -143,6 +144,8 @@ const MCP_TOOL_PREFIX = 'mcp__';
 export function getClaudePermissionKind(toolName: string): ClaudePermissionKind {
 	const row = TOOL_ROWS[toolName];
 	if (row) {
+		consoleObservableLogger.debug(`>>> Entering getClaudePermissionKind(toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting getClaudePermissionKind(toolName=${toolName})`);
 		return row.permissionKind;
 	}
 	if (toolName.startsWith(MCP_TOOL_PREFIX)) {
@@ -160,6 +163,7 @@ export function getClaudePermissionKind(toolName: string): ClaudePermissionKind 
 export function getClaudeToolDisplayName(toolName: string): string {
 	const serverDisplay = getServerToolDisplay(toolName, undefined)?.displayName;
 	if (serverDisplay !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getClaudeToolDisplayName(toolName=${toolName})`);
 		return serverDisplay;
 	}
 	switch (toolName) {
@@ -205,9 +209,11 @@ export function getClaudeToolDisplayName(toolName: string): string {
 export function getClaudeToolPath(toolName: string, input: unknown): string | undefined {
 	const row = TOOL_ROWS[toolName];
 	if (!row?.pathField || typeof input !== 'object' || input === null) {
+		consoleObservableLogger.debug(`>>> Entering getClaudeToolPath(toolName=${toolName},input=${input})`);
 		return undefined;
 	}
 	const value = (input as Record<string, unknown>)[row.pathField];
+	consoleObservableLogger.debug(`getClaudeToolPath(toolName=${toolName},input=${input}): value → ${value}`);
 	return typeof value === 'string' ? value : undefined;
 }
 
@@ -218,6 +224,8 @@ export function getClaudeToolPath(toolName: string, input: unknown): string | un
  * with `tool_result`).
  */
 export function isClaudeFileEditTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isClaudeFileEditTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isClaudeFileEditTool(toolName=${toolName})`);
 	return TOOL_ROWS[toolName]?.isFileEdit === true;
 }
 
@@ -273,6 +281,7 @@ export function getClaudeConfirmationTitle(toolName: string): string {
 		}
 		case 'custom-tool':
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getClaudeConfirmationTitle(toolName=${toolName})`);
 			return localize('claude.permission.default.title', "Allow tool call?");
 	}
 }
@@ -287,6 +296,8 @@ export function getClaudeConfirmationTitle(toolName: string): string {
  * `'read'` for file reads (defers incomplete resource arguments).
  */
 export function getClaudeToolKind(toolName: string): ClaudeToolKind | undefined {
+	consoleObservableLogger.debug(`>>> Entering getClaudeToolKind(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting getClaudeToolKind(toolName=${toolName})`);
 	return TOOL_ROWS[toolName]?.toolKind;
 }
 
@@ -298,7 +309,9 @@ export function getClaudeToolKind(toolName: string): ClaudeToolKind | undefined 
  * single-write pattern.
  */
 export function buildClaudeToolMeta(toolName: string): Record<string, unknown> | undefined {
+	consoleObservableLogger.debug(`>>> Entering buildClaudeToolMeta(toolName=${toolName})`);
 	const meta = buildClaudeToolCallMeta(toolName);
+	consoleObservableLogger.debug(`buildClaudeToolMeta(toolName=${toolName}): meta → ${meta}`);
 	return meta ? toToolCallMeta(meta) : undefined;
 }
 
@@ -311,17 +324,23 @@ export function buildClaudeToolMeta(toolName: string): Record<string, unknown> |
 export function buildClaudeToolCallMeta(toolName: string): IToolCallMeta | undefined {
 	const row = TOOL_ROWS[toolName];
 	if (!row?.toolKind) {
+		consoleObservableLogger.debug(`>>> Entering buildClaudeToolCallMeta(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting buildClaudeToolCallMeta(toolName=${toolName})`);
 		return undefined;
 	}
 	return { toolKind: row.toolKind };
 }
 
 function md(value: string): StringOrMarkdown {
+	consoleObservableLogger.debug(`>>> Entering md(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting md(value=${value})`);
 	return { markdown: value };
 }
 
 function formatPathAsMarkdownLink(path: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatPathAsMarkdownLink(path=${path})`);
 	const uri = URI.file(path);
+	consoleObservableLogger.debug(`formatPathAsMarkdownLink(path=${path}): uri → ${uri}`);
 	return `[${escapeMarkdownLinkLabel(basename(uri))}](${uri})`;
 }
 
@@ -331,9 +350,11 @@ function formatPathAsMarkdownLink(path: string): string {
  */
 function readStringField(input: unknown, field: string): string | undefined {
 	if (input === null || typeof input !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering readStringField(input=${input},field=${field})`);
 		return undefined;
 	}
 	const value = (input as Record<string, unknown>)[field];
+	consoleObservableLogger.debug(`readStringField(input=${input},field=${field}): value → ${value}`);
 	return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
@@ -342,7 +363,9 @@ function readStringField(input: unknown, field: string): string | undefined {
  * Copilot's `command.split('\n')[0]` pattern.
  */
 function firstShellLine(input: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering firstShellLine(input=${input})`);
 	const command = readStringField(input, 'command');
+	consoleObservableLogger.debug(`firstShellLine(input=${input}): command → ${command}`);
 	return command ? command.split('\n')[0] : undefined;
 }
 
@@ -351,7 +374,9 @@ function firstShellLine(input: unknown): string | undefined {
  * verb; any other or absent value yields `undefined` (generic "Updating" verb).
  */
 function readTaskUpdateStatus(input: unknown): 'in_progress' | 'completed' | 'deleted' | undefined {
+	consoleObservableLogger.debug(`>>> Entering readTaskUpdateStatus(input=${input})`);
 	const status = readStringField(input, 'status');
+	consoleObservableLogger.debug(`readTaskUpdateStatus(input=${input}): status → ${status}`);
 	return status === 'in_progress' || status === 'completed' || status === 'deleted' ? status : undefined;
 }
 
@@ -485,10 +510,13 @@ export function getClaudeStreamingInvocationMessage(toolName: string, input: Rec
 			let newLineCount: number | undefined;
 			for (const edit of edits) {
 				if (!edit || typeof edit !== 'object' || Array.isArray(edit)) {
+					consoleObservableLogger.debug(`getClaudeStreamingInvocationMessage(toolName=${toolName},input=${input}): edits → ${edits}`);
 					continue;
 				}
 				const oldLines = streamingToolTextLineCount((edit as Record<string, unknown>)['old_string']);
+				consoleObservableLogger.debug(`getClaudeStreamingInvocationMessage(toolName=${toolName},input=${input}): oldLines → ${oldLines}`);
 				const newLines = streamingToolTextLineCount((edit as Record<string, unknown>)['new_string']);
+				consoleObservableLogger.debug(`getClaudeStreamingInvocationMessage(toolName=${toolName},input=${input}): newLines → ${newLines}`);
 				if (oldLines !== undefined) {
 					oldLineCount = (oldLineCount ?? 0) + oldLines;
 				}
@@ -501,6 +529,7 @@ export function getClaudeStreamingInvocationMessage(toolName: string, input: Rec
 		case 'NotebookEdit':
 			return getStreamingEditMessage(input?.['notebook_path'], streamingToolTextLineCount(input?.['new_source']));
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getClaudeStreamingInvocationMessage(toolName=${toolName},input=${input})`);
 			return undefined;
 	}
 }
@@ -566,16 +595,21 @@ export function getClaudePastTenseMessage(
  */
 export function getClaudeToolInputString(toolName: string, input: unknown): string | undefined {
 	if (input === undefined) {
+		consoleObservableLogger.debug(`>>> Entering getClaudeToolInputString(toolName=${toolName},input=${input})`);
+		consoleObservableLogger.error(`Exception in getClaudeToolInputString(toolName=${toolName},input=${input}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting getClaudeToolInputString(toolName=${toolName},input=${input})`);
 		return undefined;
 	}
 	if (toolName === 'Bash' || toolName === 'BashOutput' || toolName === 'KillBash') {
 		const command = readStringField(input, 'command');
+		consoleObservableLogger.debug(`getClaudeToolInputString(toolName=${toolName},input=${input}): command → ${command}`);
 		if (command) {
 			return command;
 		}
 	}
 	if (toolName === 'Grep' || toolName === 'Glob') {
 		const pattern = readStringField(input, 'pattern');
+		consoleObservableLogger.debug(`getClaudeToolInputString(toolName=${toolName},input=${input}): pattern → ${pattern}`);
 		if (pattern) {
 			return pattern;
 		}

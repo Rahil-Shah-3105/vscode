@@ -1,3 +1,4 @@
+import logger from "../../../../../../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,11 +32,13 @@ const resourceBaseAuthority = searchParams.get('vscode-resource-base-authority')
  * @param {Record<string, string>} [options]
  */
 const perfMark = (name, options = {}) => {
+	logger.debug(`>>> Entering perfMark(name=${name},options=${options})`);
 	performance.mark(`webview/service-worker/${name}`, {
 		detail: {
 			...options
 		}
 	});
+	logger.debug(`<<< Exiting perfMark(name=${name},options=${options})`);
 };
 
 perfMark('scriptStart');
@@ -61,8 +64,10 @@ const resolveTimeout = 30_000;
  */
 class RequestStore {
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		/** @type {Map<number, RequestStoreEntry<T>>} */
 		this.map = new Map();
+		logger.debug('<<< Exiting constructor()');
 		/** @type {number} */
 		this.requestPool = 0;
 	}
@@ -71,25 +76,31 @@ class RequestStore {
 	 * @returns {{ requestId: number, promise: Promise<RequestStoreResult<T>> }}
 	 */
 	create() {
+		logger.debug('>>> Entering create()');
 		const requestId = ++this.requestPool;
 
 		/** @type {(x: RequestStoreResult<T>) => void} */
 		let resolve;
 		const promise = new Promise(r => resolve = r);
+		logger.debug(`create(): promise → ${promise}`);
 
 		/** @type {RequestStoreEntry<T>} */
 		const entry = { resolve, promise };
 		this.map.set(requestId, entry);
 
 		const dispose = () => {
+			logger.debug('>>> Entering dispose()');
 			clearTimeout(timeout);
 			const existingEntry = this.map.get(requestId);
+			logger.debug(`dispose(): existingEntry → ${existingEntry}`);
 			if (existingEntry === entry) {
 				existingEntry.resolve({ status: 'timeout' });
 				this.map.delete(requestId);
+				logger.debug('<<< Exiting dispose()');
 			}
 		};
 		const timeout = setTimeout(dispose, resolveTimeout);
+		logger.info(`create()=: delete operation took ${Date.now() - __log_start} ms`);
 		return { requestId, promise };
 	}
 
@@ -99,12 +110,15 @@ class RequestStore {
 	 * @returns {boolean}
 	 */
 	resolve(requestId, result) {
+		logger.debug(`>>> Entering resolve(requestId=${requestId},result=${result})`);
 		const entry = this.map.get(requestId);
 		if (!entry) {
+			logger.debug(`resolve(requestId=${requestId},result=${result}): entry → ${entry}`);
 			return false;
 		}
 		entry.resolve({ status: 'ok', value: result });
 		this.map.delete(requestId);
+		logger.debug(`<<< Exiting resolve(requestId=${requestId},result=${result})`);
 		return true;
 	}
 }
@@ -114,9 +128,13 @@ class AsyncSemaphore {
 	 * @param {number} maxConcurrency
 	 */
 	constructor(maxConcurrency) {
+		logger.debug(`>>> Entering constructor(maxConcurrency=${maxConcurrency})`);
 		this.maxConcurrency = maxConcurrency;
 		this.activeCount = 0;
+		logger.debug(`constructor(maxConcurrency=${maxConcurrency}): maxConcurrency → ${maxConcurrency}`);
+		logger.debug(`constructor(maxConcurrency=${maxConcurrency}): this.maxConcurrency → ${this.maxConcurrency}`);
 		/** @type {Array<(release: () => void) => void>} */
+		logger.debug(`<<< Exiting constructor(maxConcurrency=${maxConcurrency})`);
 		this.waiters = [];
 	}
 
@@ -124,8 +142,10 @@ class AsyncSemaphore {
 	 * @returns {Promise<() => void>}
 	 */
 	acquire() {
+		logger.debug('>>> Entering acquire()');
 		if (this.activeCount < this.maxConcurrency && this.waiters.length === 0) {
 			this.activeCount++;
+		logger.debug('<<< Exiting acquire()');
 			return Promise.resolve(this.createReleaser());
 		}
 
@@ -136,6 +156,7 @@ class AsyncSemaphore {
 	 * @returns {() => void}
 	 */
 	createReleaser() {
+		logger.debug('>>> Entering createReleaser()');
 		let released = false;
 		return () => {
 			if (released) {
@@ -144,10 +165,12 @@ class AsyncSemaphore {
 			released = true;
 
 			const waiter = this.waiters.shift();
+			logger.debug(`createReleaser(): waiter → ${waiter}`);
 			if (waiter) {
 				waiter(this.createReleaser());
 			} else {
 				this.activeCount--;
+				logger.debug('<<< Exiting createReleaser()');
 			}
 		};
 	}
@@ -159,6 +182,7 @@ class AsyncSemaphore {
  * @returns {() => void}
  */
 function createJoinedFinalizer(release, pendingCount) {
+	logger.debug(`>>> Entering createJoinedFinalizer(release=${release},pendingCount=${pendingCount})`);
 	let remaining = pendingCount;
 	let finished = false;
 	return () => {
@@ -170,6 +194,7 @@ function createJoinedFinalizer(release, pendingCount) {
 		if (remaining === 0) {
 			finished = true;
 			release();
+			logger.debug(`<<< Exiting createJoinedFinalizer(release=${release},pendingCount=${pendingCount})`);
 		}
 	};
 }
@@ -180,18 +205,23 @@ function createJoinedFinalizer(release, pendingCount) {
  * @returns {ReadableStream<Uint8Array>}
  */
 function trackReadableStreamLifetime(stream, onDidFinish) {
+	logger.debug(`>>> Entering trackReadableStreamLifetime(stream=${stream},onDidFinish=${onDidFinish})`);
 	const reader = stream.getReader();
 	let finished = false;
+	logger.debug(`trackReadableStreamLifetime(stream=${stream},onDidFinish=${onDidFinish}): reader → ${reader}`);
 	const finish = () => {
+		logger.debug('>>> Entering finish()');
 		if (finished) {
 			return;
 		}
 		finished = true;
 		onDidFinish();
+		logger.debug('<<< Exiting finish()');
 	};
 
 	return new ReadableStream({
 		async pull(controller) {
+			logger.debug(`>>> Entering pull(controller=${controller})`);
 			try {
 				const { done, value } = await reader.read();
 				if (done) {
@@ -202,19 +232,26 @@ function trackReadableStreamLifetime(stream, onDidFinish) {
 
 				controller.enqueue(value);
 			} catch (error) {
+				logger.error(`Exception in trackReadableStreamLifetime(stream=${stream},onDidFinish=${onDidFinish}): ${error.message}`, error);
 				finish();
+				logger.error(`Exception in pull(controller=${controller}): ${error.message}`, error);
+				logger.debug(`<<< Exiting pull(controller=${controller})`);
 				throw error;
 			}
 		},
 		cancel(reason) {
+			logger.debug(`>>> Entering cancel(reason=${reason})`);
 			const cancellation = reader.cancel(reason).catch(() => undefined);
 			if (shouldLimitHostResourceResponseBodies) {
+				logger.error(`Exception in cancel(reason=${reason}): (no error binding)`);
+				logger.debug(`cancel(reason=${reason}): cancellation → ${cancellation}`);
 				return cancellation.finally(finish);
 			}
 			finish();
 			return cancellation;
 		}
 	});
+	logger.debug(`<<< Exiting trackReadableStreamLifetime(stream=${stream},onDidFinish=${onDidFinish})`);
 }
 
 /**
@@ -426,6 +463,8 @@ async function processResourceRequest(
 		client = await getWorkerClientForId(event.clientId);
 		if (!client) {
 			console.error('Could not find inner client for request');
+			logger.debug(`>>> Entering getWorkerClientForId(clientId=${clientId})`);
+			logger.debug(`<<< Exiting getWorkerClientForId(clientId=${clientId})`);
 			return notFound();
 		}
 	}
@@ -637,12 +676,14 @@ async function processLocalhostRequest(
 	 * @returns {Promise<Response>}
 	 */
 	const resolveRedirect = async function (result) {
+		logger.debug(`>>> Entering resolveRedirect(result=${result})`); const _start = Date.now();
 		if (result.status !== 'ok' || !result.value) {
 			return fetch(event.request);
 		}
 
 		const redirectOrigin = result.value;
 		const location = event.request.url.replace(new RegExp(`^${requestUrl.origin}(/|$)`), `${redirectOrigin}$1`);
+		logger.info(`resolveRedirect(result=${result}): API call took ${Date.now() - _start} ms`);
 		return new Response(null, {
 			status: 302,
 			headers: {
@@ -656,6 +697,7 @@ async function processLocalhostRequest(
 		const parentClients = await getOuterIframeClient(webviewId);
 		if (!parentClients.length) {
 			console.log('Could not find parent client for request');
+			logger.debug(`>>> Entering getOuterIframeClient(webviewId=${webviewId})`); const __log_start = Date.now();
 			return notFound();
 		}
 		for (const parentClient of parentClients) {
@@ -675,7 +717,9 @@ async function processLocalhostRequest(
  * @returns {string|null}
  */
 function getWebviewIdForClient(client) {
+	logger.debug(`>>> Entering getWebviewIdForClient(client=${client})`);
 	const requesterClientUrl = new URL(client.url);
+	logger.debug(`getWebviewIdForClient(client=${client}): requesterClientUrl → ${requesterClientUrl}`);
 	return requesterClientUrl.searchParams.get('id');
 }
 
@@ -684,10 +728,12 @@ function getWebviewIdForClient(client) {
  * @returns {Promise<Client[]>}
  */
 async function getOuterIframeClient(webviewId) {
+	logger.debug(`>>> Entering getOuterIframeClient(webviewId=${webviewId})`); const __log_start = Date.now();
 	const allClients = await sw.clients.matchAll({ includeUncontrolled: true });
 	return allClients.filter(client => {
 		const clientUrl = new URL(client.url);
 		const hasExpectedPathName = (clientUrl.pathname === `${rootPath}/` || clientUrl.pathname === `${rootPath}/index.html` || clientUrl.pathname === `${rootPath}/index-no-csp.html`);
+	logger.debug(`getOuterIframeClient(webviewId=${webviewId}): allClients → ${allClients}`);
 		return hasExpectedPathName && clientUrl.searchParams.get('id') === webviewId;
 	});
 }
@@ -697,9 +743,13 @@ async function getOuterIframeClient(webviewId) {
  * @returns {Promise<Client|undefined>}
  */
 async function getWorkerClientForId(clientId) {
+	logger.debug(`>>> Entering getWorkerClientForId(clientId=${clientId})`);
 	const allDedicatedWorkerClients = await sw.clients.matchAll({ type: 'worker' });
 	const allSharedWorkerClients = await sw.clients.matchAll({ type: 'sharedworker' });
+	logger.debug(`getWorkerClientForId(clientId=${clientId}): allDedicatedWorkerClients → ${allDedicatedWorkerClients}`);
+	logger.debug(`getWorkerClientForId(clientId=${clientId}): allSharedWorkerClients → ${allSharedWorkerClients}`);
 	const allWorkerClients = [...allDedicatedWorkerClients, ...allSharedWorkerClients];
+	logger.debug(`<<< Exiting getWorkerClientForId(clientId=${clientId})`);
 	return allWorkerClients.find(client => {
 		return client.id === clientId;
 	});

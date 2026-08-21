@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,19 +53,23 @@ export interface PromptElementJSON {
 }
 
 export function stringifyPromptElementJSON(element: PromptElementJSON): string {
+	consoleObservableLogger.debug(`>>> Entering stringifyPromptElementJSON(element=${element})`);
 	const strs: string[] = [];
 	stringifyPromptNodeJSON(element.node, strs);
+	consoleObservableLogger.debug(`<<< Exiting stringifyPromptElementJSON(element=${element})`);
 	return strs.join('');
 }
 
 function stringifyPromptNodeJSON(node: PromptNodeJSON, strs: string[]): void {
 	if (node.type === PromptNodeType.Text) {
+		consoleObservableLogger.debug(`>>> Entering stringifyPromptNodeJSON(node=${node},strs=${strs})`);
 		if (node.lineBreakBefore) {
 			strs.push('\n');
 		}
 
 		if (typeof node.text === 'string') {
 			strs.push(node.text);
+		consoleObservableLogger.debug(`<<< Exiting stringifyPromptNodeJSON(node=${node},strs=${strs})`);
 		}
 	} else if (node.ctor === PieceCtorKind.ImageChatMessage) {
 		// This case currently can't be hit by prompt-tsx

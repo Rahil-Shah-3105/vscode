@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,6 +80,8 @@ export async function showRunRecentQuickPick(
 			commandMap.add(executingCommand);
 		}
 		function formatLabel(label: string) {
+			consoleObservableLogger.debug(`>>> Entering formatLabel(label=${label})`);
+			consoleObservableLogger.debug(`<<< Exiting formatLabel(label=${label})`);
 			return label
 				// Replace new lines with "enter" symbol
 				.replace(/\r?\n/g, '\u23CE')
@@ -311,9 +314,11 @@ export async function showRunRecentQuickPick(
 	}));
 	let terminalScrollStateSaved = false;
 	function restoreScrollState() {
+		consoleObservableLogger.debug('>>> Entering restoreScrollState()');
 		terminalScrollStateSaved = false;
 		instance.xterm?.markTracker.restoreScrollState();
 		instance.xterm?.markTracker.clear();
+		consoleObservableLogger.debug('<<< Exiting restoreScrollState()');
 	}
 	disposables.add(quickPick.onDidChangeActive(async () => {
 		const xterm = instance.xterm;
@@ -325,6 +330,8 @@ export async function showRunRecentQuickPick(
 			return;
 		}
 		function isItem(obj: unknown): obj is Item {
+			consoleObservableLogger.debug(`>>> Entering isItem(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isItem(obj=${obj})`);
 			return isObject(obj) && 'rawLabel' in obj;
 		}
 		if (isItem(item) && item.command && item.command.marker) {
@@ -395,6 +402,8 @@ class TerminalOutputProvider extends Disposable implements ITextModelContentProv
 	async provideTextContent(resource: URI): Promise<ITextModel | null> {
 		const existing = this._modelService.getModel(resource);
 		if (existing && !existing.isDisposed()) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting provideTextContent(resource=${resource})`);
 			return existing;
 		}
 

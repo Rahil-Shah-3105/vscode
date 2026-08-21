@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,6 +100,8 @@ export const enum Position {
 }
 
 export function isHorizontal(position: Position): boolean {
+	consoleObservableLogger.debug(`>>> Entering isHorizontal(position=${position})`);
+	consoleObservableLogger.debug(`<<< Exiting isHorizontal(position=${position})`);
 	return position === Position.BOTTOM || position === Position.TOP;
 }
 
@@ -117,6 +120,7 @@ export function positionToString(position: Position): string {
 		case Position.BOTTOM: return 'bottom';
 		case Position.TOP: return 'top';
 		default: return 'bottom';
+		consoleObservableLogger.debug(`<<< Exiting positionToString(position=${position})`);
 	}
 }
 
@@ -125,6 +129,8 @@ export function positionToString(position: Position): string {
  * gutter. Both grid rows above the middle section (title bar and banner) must be hidden.
  */
 export function isFloatingTopEdgeExposed(layoutService: IWorkbenchLayoutService, targetWindow: Window): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFloatingTopEdgeExposed(layoutService=${layoutService},targetWindow=${targetWindow})`);
+	consoleObservableLogger.debug(`<<< Exiting isFloatingTopEdgeExposed(layoutService=${layoutService},targetWindow=${targetWindow})`);
 	return !layoutService.isVisible(Parts.TITLEBAR_PART, targetWindow) && !layoutService.isVisible(Parts.BANNER_PART);
 }
 
@@ -149,12 +155,17 @@ export function isFloatingTopEdgeExposed(layoutService: IWorkbenchLayoutService,
  */
 export function getFloatingOuterEdgeOwners(layoutService: IWorkbenchLayoutService): { left: Parts | undefined; right: Parts | undefined } {
 	if (!layoutService.isFloatingPanelsEnabled()) {
+		consoleObservableLogger.debug(`>>> Entering getFloatingOuterEdgeOwners(layoutService=${layoutService})`);
+		consoleObservableLogger.debug(`<<< Exiting getFloatingOuterEdgeOwners(layoutService=${layoutService})`);
 		return { left: undefined, right: undefined };
 	}
 
 	const sideBarLeft = layoutService.getSideBarPosition() === Position.LEFT;
+	consoleObservableLogger.debug(`getFloatingOuterEdgeOwners(layoutService=${layoutService}): sideBarLeft → ${sideBarLeft}`);
 	const panelPosition = layoutService.getPanelPosition();
+	consoleObservableLogger.debug(`getFloatingOuterEdgeOwners(layoutService=${layoutService}): panelPosition → ${panelPosition}`);
 	const verticalPanelVisible = !isHorizontal(panelPosition) && layoutService.isVisible(Parts.PANEL_PART);
+	consoleObservableLogger.debug(`getFloatingOuterEdgeOwners(layoutService=${layoutService}): verticalPanelVisible → ${verticalPanelVisible}`);
 
 	// A visible vertical panel sits immediately outside the editor on its placement
 	// side (between the editor and the side/aux bar on that side).
@@ -200,6 +211,7 @@ export function getFloatingOuterEdgeOwners(layoutService: IWorkbenchLayoutServic
  */
 function resolveFloatingOuterOwner(layoutService: IWorkbenchLayoutService, orderedParts: Parts[]): Parts | undefined {
 	for (const part of orderedParts) {
+		consoleObservableLogger.debug(`>>> Entering resolveFloatingOuterOwner(layoutService=${layoutService},orderedParts=${orderedParts})`);
 		// The editor is the only multi-window part in this order; its main-window visibility
 		// is what matters for the main-window floating layout.
 		const visible = part === Parts.EDITOR_PART
@@ -209,6 +221,7 @@ function resolveFloatingOuterOwner(layoutService: IWorkbenchLayoutService, order
 			continue;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting resolveFloatingOuterOwner(layoutService=${layoutService},orderedParts=${orderedParts})`);
 		// The activity bar hugs the window edge but is not a floating card.
 		return part === Parts.ACTIVITYBAR_PART ? undefined : part;
 	}
@@ -224,6 +237,7 @@ function resolveFloatingOuterOwner(layoutService: IWorkbenchLayoutService, order
  */
 export function getFloatingOuterGutterEdges(layoutService: IWorkbenchLayoutService, partId: Parts): { left: boolean; right: boolean } {
 	if (!layoutService.isFloatingPanelsEnabled()) {
+		consoleObservableLogger.debug(`>>> Entering getFloatingOuterGutterEdges(layoutService=${layoutService},partId=${partId})`);
 		return { left: false, right: false };
 	}
 
@@ -234,6 +248,7 @@ export function getFloatingOuterGutterEdges(layoutService: IWorkbenchLayoutServi
 	}
 
 	const owners = getFloatingOuterEdgeOwners(layoutService);
+	consoleObservableLogger.debug(`getFloatingOuterGutterEdges(layoutService=${layoutService},partId=${partId}): owners → ${owners}`);
 	return { left: owners.left === partId, right: owners.right === partId };
 }
 
@@ -243,6 +258,8 @@ export function getFloatingOuterGutterEdges(layoutService: IWorkbenchLayoutServi
  */
 export function getFloatingPaneCompositeHorizontalMargins(layoutService: IWorkbenchLayoutService, partId: Parts): { left: number; right: number } {
 	if (!layoutService.isFloatingPanelsEnabled()) {
+		consoleObservableLogger.debug(`>>> Entering getFloatingPaneCompositeHorizontalMargins(layoutService=${layoutService},partId=${partId})`);
+		consoleObservableLogger.debug(`<<< Exiting getFloatingPaneCompositeHorizontalMargins(layoutService=${layoutService},partId=${partId})`);
 		return { left: 0, right: 0 };
 	}
 
@@ -342,14 +359,19 @@ export function getFloatingEditorVerticalMargins(
  */
 function getFloatingHorizontalPanelOuterEdges(layoutService: IWorkbenchLayoutService): { left: boolean; right: boolean } {
 	if (!layoutService.isVisible(Parts.PANEL_PART)) {
+		consoleObservableLogger.debug(`>>> Entering getFloatingHorizontalPanelOuterEdges(layoutService=${layoutService})`);
+		consoleObservableLogger.debug(`<<< Exiting getFloatingHorizontalPanelOuterEdges(layoutService=${layoutService})`);
 		return { left: false, right: false };
 	}
 
 	const sideBarLeft = layoutService.getSideBarPosition() === Position.LEFT;
+	consoleObservableLogger.debug(`getFloatingHorizontalPanelOuterEdges(layoutService=${layoutService}): sideBarLeft → ${sideBarLeft}`);
 	const { sideBar: sideBarSiblingToEditor, auxBar: auxSiblingToEditor } = getFloatingSidebarSiblingToEditorStatus(layoutService);
 
 	const sideBarSideReached = !layoutService.isVisible(Parts.ACTIVITYBAR_PART) && (!layoutService.isVisible(Parts.SIDEBAR_PART) || sideBarSiblingToEditor);
+	consoleObservableLogger.debug(`getFloatingHorizontalPanelOuterEdges(layoutService=${layoutService}): sideBarSideReached → ${sideBarSideReached}`);
 	const auxSideReached = !layoutService.isVisible(Parts.AUXILIARYBAR_PART) || auxSiblingToEditor;
+	consoleObservableLogger.debug(`getFloatingHorizontalPanelOuterEdges(layoutService=${layoutService}): auxSideReached → ${auxSideReached}`);
 
 	return sideBarLeft
 		? { left: sideBarSideReached, right: auxSideReached }
@@ -364,6 +386,8 @@ const positionsByString: { [key: string]: Position } = {
 };
 
 export function positionFromString(str: string): Position {
+	consoleObservableLogger.debug(`>>> Entering positionFromString(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting positionFromString(str=${str})`);
 	return positionsByString[str];
 }
 
@@ -373,6 +397,7 @@ function partOpensMaximizedSettingToString(setting: PartOpensMaximizedOptions): 
 		case PartOpensMaximizedOptions.NEVER: return 'never';
 		case PartOpensMaximizedOptions.REMEMBER_LAST: return 'preserve';
 		default: return 'preserve';
+		consoleObservableLogger.debug(`<<< Exiting partOpensMaximizedSettingToString(setting=${setting})`);
 	}
 }
 
@@ -383,6 +408,8 @@ const partOpensMaximizedByString: { [key: string]: PartOpensMaximizedOptions } =
 };
 
 export function partOpensMaximizedFromString(str: string): PartOpensMaximizedOptions {
+	consoleObservableLogger.debug(`>>> Entering partOpensMaximizedFromString(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting partOpensMaximizedFromString(str=${str})`);
 	return partOpensMaximizedByString[str];
 }
 
@@ -390,6 +417,8 @@ export type MULTI_WINDOW_PARTS = Parts.EDITOR_PART | Parts.STATUSBAR_PART | Part
 export type SINGLE_WINDOW_PARTS = Exclude<Parts, MULTI_WINDOW_PARTS>;
 
 export function isMultiWindowPart(part: Parts): part is MULTI_WINDOW_PARTS {
+	consoleObservableLogger.debug(`>>> Entering isMultiWindowPart(part=${part})`);
+	consoleObservableLogger.debug(`<<< Exiting isMultiWindowPart(part=${part})`);
 	return part === Parts.EDITOR_PART ||
 		part === Parts.STATUSBAR_PART ||
 		part === Parts.TITLEBAR_PART;
@@ -642,14 +671,19 @@ export interface IWorkbenchLayoutService extends ILayoutService {
 
 export function shouldShowCustomTitleBar(configurationService: IConfigurationService, window: Window, menuBarToggled?: boolean): boolean {
 	if (!hasCustomTitlebar(configurationService)) {
+		consoleObservableLogger.debug(`>>> Entering shouldShowCustomTitleBar(configurationService=${configurationService},window=${window},menuBarToggled=${menuBarToggled})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldShowCustomTitleBar(configurationService=${configurationService},window=${window},menuBarToggled=${menuBarToggled})`);
 		return false;
 	}
 
 	const inFullscreen = isFullscreen(window);
+	consoleObservableLogger.debug(`shouldShowCustomTitleBar(configurationService=${configurationService},window=${window},menuBarToggled=${menuBarToggled}): inFullscreen → ${inFullscreen}`);
 	const nativeTitleBarEnabled = hasNativeTitlebar(configurationService);
+	consoleObservableLogger.debug(`shouldShowCustomTitleBar(configurationService=${configurationService},window=${window},menuBarToggled=${menuBarToggled}): nativeTitleBarEnabled → ${nativeTitleBarEnabled}`);
 
 	if (!isWeb) {
 		const showCustomTitleBar = configurationService.getValue<CustomTitleBarVisibility>(TitleBarSetting.CUSTOM_TITLE_BAR_VISIBILITY);
+		consoleObservableLogger.debug(`shouldShowCustomTitleBar(configurationService=${configurationService},window=${window},menuBarToggled=${menuBarToggled}): showCustomTitleBar → ${showCustomTitleBar}`);
 		if (showCustomTitleBar === CustomTitleBarVisibility.NEVER && nativeTitleBarEnabled || showCustomTitleBar === CustomTitleBarVisibility.WINDOWED && inFullscreen) {
 			return false;
 		}
@@ -686,6 +720,7 @@ export function shouldShowCustomTitleBar(configurationService: IConfigurationSer
 			return !inFullscreen || !!menuBarToggled;
 		case 'compact':
 		case 'hidden':
+			consoleObservableLogger.debug(`shouldShowCustomTitleBar(configurationService=${configurationService},window=${window},menuBarToggled=${menuBarToggled}): menuBarVisibility → ${menuBarVisibility}`);
 			return false;
 		case 'toggle':
 			return !!menuBarToggled;
@@ -700,18 +735,23 @@ function isTitleBarEmpty(configurationService: IConfigurationService): boolean {
 
 	// with the command center enabled, we should always show
 	if (configurationService.getValue<boolean>(LayoutSettings.COMMAND_CENTER)) {
+		consoleObservableLogger.debug(`>>> Entering isTitleBarEmpty(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting isTitleBarEmpty(configurationService=${configurationService})`);
 		return false;
 	}
 
 	// with the activity bar on top, we should always show
 	const activityBarPosition = configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+	consoleObservableLogger.debug(`isTitleBarEmpty(configurationService=${configurationService}): activityBarPosition → ${activityBarPosition}`);
 	if (activityBarPosition === ActivityBarPosition.TOP || activityBarPosition === ActivityBarPosition.BOTTOM) {
 		return false;
 	}
 
 	// with the editor actions on top, we should always show
 	const editorActionsLocation = configurationService.getValue<EditorActionsLocation>(LayoutSettings.EDITOR_ACTIONS_LOCATION);
+	consoleObservableLogger.debug(`isTitleBarEmpty(configurationService=${configurationService}): editorActionsLocation → ${editorActionsLocation}`);
 	const editorTabsMode = configurationService.getValue<EditorTabsMode>(LayoutSettings.EDITOR_TABS_MODE);
+	consoleObservableLogger.debug(`isTitleBarEmpty(configurationService=${configurationService}): editorTabsMode → ${editorTabsMode}`);
 	if (editorActionsLocation === EditorActionsLocation.TITLEBAR || editorActionsLocation === EditorActionsLocation.DEFAULT && editorTabsMode === EditorTabsMode.NONE) {
 		return false;
 	}

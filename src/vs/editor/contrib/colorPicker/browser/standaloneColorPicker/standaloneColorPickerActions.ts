@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,9 +29,11 @@ export class ShowOrFocusStandaloneColorPicker extends EditorAction2 {
 				description: localize2('showOrFocusStandaloneColorPickerDescription', "Show or focus a standalone color picker which uses the default color provider. It displays hex/rgb/hsl colors."),
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor) {
 		StandaloneColorPickerController.get(editor)?.showOrFocus();
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 	}
 }
 
@@ -55,7 +58,9 @@ export class HideStandaloneColorPicker extends EditorAction {
 		});
 	}
 	public run(_accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`);
 		StandaloneColorPickerController.get(editor)?.hide();
+		consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor})`);
 	}
 }
 

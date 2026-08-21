@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,10 +78,14 @@ export interface ILinkPresentation {
 
 export function parseLinkPresentation(value: unknown): ILinkPresentation {
 	if (!isRecord(value) || !isLinkPresentationKind(value.kind)) {
+		consoleObservableLogger.debug(`>>> Entering parseLinkPresentation(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting parseLinkPresentation(value=${value})`);
 		throw new Error('Invalid link presentation payload');
 	}
 	const status = parseLinkPresentationStatus(value.status);
+	consoleObservableLogger.debug(`parseLinkPresentation(value=${value}): status → ${status}`);
 	const secondaryStatus = parseLinkPresentationStatus(value.secondaryStatus);
+	consoleObservableLogger.debug(`parseLinkPresentation(value=${value}): secondaryStatus → ${secondaryStatus}`);
 	const changes = parseLinkPresentationChanges(value.changes);
 	return {
 		kind: value.kind,
@@ -98,6 +103,8 @@ export function parseLinkPresentation(value: unknown): ILinkPresentation {
 
 function parseLinkPresentationStatus(value: unknown): ILinkPresentationStatus | undefined {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering parseLinkPresentationStatus(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting parseLinkPresentationStatus(value=${value})`);
 		return undefined;
 	}
 	if (!isRecord(value) || !isLinkPresentationStatusKind(value.kind) || typeof value.label !== 'string') {
@@ -108,6 +115,8 @@ function parseLinkPresentationStatus(value: unknown): ILinkPresentationStatus | 
 
 function parseLinkPresentationChanges(value: unknown): ILinkPresentation['changes'] {
 	if (value === undefined) {
+		consoleObservableLogger.debug(`>>> Entering parseLinkPresentationChanges(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting parseLinkPresentationChanges(value=${value})`);
 		return undefined;
 	}
 	if (!isRecord(value) || typeof value.insertions !== 'number' || typeof value.deletions !== 'number') {
@@ -117,6 +126,8 @@ function parseLinkPresentationChanges(value: unknown): ILinkPresentation['change
 }
 
 function isLinkPresentationKind(value: unknown): value is LinkPresentationKind {
+	consoleObservableLogger.debug(`>>> Entering isLinkPresentationKind(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isLinkPresentationKind(value=${value})`);
 	return value === 'resource'
 		|| value === 'issue'
 		|| value === 'pullRequest'
@@ -130,6 +141,8 @@ function isLinkPresentationKind(value: unknown): value is LinkPresentationKind {
 }
 
 function isLinkPresentationStatusKind(value: unknown): value is LinkPresentationStatusKind {
+	consoleObservableLogger.debug(`>>> Entering isLinkPresentationStatusKind(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isLinkPresentationStatusKind(value=${value})`);
 	return value === 'neutral'
 		|| value === 'pending'
 		|| value === 'success'
@@ -143,6 +156,8 @@ function isLinkPresentationStatusKind(value: unknown): value is LinkPresentation
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null;
 }
 
@@ -184,8 +199,10 @@ export class NullDataChannelService implements IDataChannelService {
 		return Event.None;
 	}
 	getDataChannel<T>(_channelId: string): CoreDataChannel<T> {
+		consoleObservableLogger.debug(`>>> Entering getDataChannel(_channelId=${_channelId})`);
 		return {
 			sendData: () => { },
 		};
+		consoleObservableLogger.debug(`<<< Exiting getDataChannel(_channelId=${_channelId})`);
 	}
 }

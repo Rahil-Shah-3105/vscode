@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatViewTitleControl.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { addDisposableListener, EventType, h } from '../../../../../../base/browser/dom.js';
 import { renderAsPlaintext } from '../../../../../../base/browser/markdownRenderer.js';
 import { Gesture, EventType as TouchEventType } from '../../../../../../base/browser/touch.js';
@@ -73,13 +74,19 @@ export class ChatViewTitleControl extends Disposable {
 						order: 2
 					}]
 				});
+				consoleObservableLogger.debug('<<< Exiting registerActions()');
+				consoleObservableLogger.debug('<<< Exiting constructor()');
 			}
 
 			async run(accessor: ServicesAccessor): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 				const instantiationService = accessor.get(IInstantiationService);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 
 				const agentSessionsPicker = instantiationService.createInstance(AgentSessionsPicker, that.titleLabel.value?.element, undefined);
+				consoleObservableLogger.debug(`run(accessor=${accessor}): agentSessionsPicker → ${agentSessionsPicker}`);
 				await agentSessionsPicker.pickAgentSession();
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			}
 		}));
 	}
@@ -95,6 +102,7 @@ export class ChatViewTitleControl extends Disposable {
 		// Toolbar on the left
 		this.navigationToolbar = this._register(this.instantiationService.createInstance(MenuWorkbenchToolBar, elements.navigationToolbar, MenuId.ChatViewSessionTitleNavigationToolbar, {
 			actionViewItemProvider: (action: IAction) => {
+				consoleObservableLogger.debug(`>>> Entering render(parent=${parent})`);
 				if (action.id === ChatViewTitleControl.PICK_AGENT_SESSION_ACTION_ID) {
 					this.titleLabel.value = new ChatViewTitleLabel(action);
 					this.titleLabel.value.updateTitle(this.title ?? ChatViewTitleControl.DEFAULT_TITLE);
@@ -117,6 +125,7 @@ export class ChatViewTitleControl extends Disposable {
 		// Title controls
 		this.titleContainer = elements.root;
 		this._register(Gesture.addTarget(this.titleContainer));
+		consoleObservableLogger.debug(`render(parent=${parent}): this.titleContainer → ${this.titleContainer}`);
 		for (const eventType of [TouchEventType.Tap, EventType.CLICK]) {
 			this._register(addDisposableListener(this.titleContainer, eventType, () => {
 				this.delegate.focusChat();
@@ -124,11 +133,16 @@ export class ChatViewTitleControl extends Disposable {
 		}
 
 		parent.appendChild(this.titleContainer);
+		consoleObservableLogger.debug(`<<< Exiting render(parent=${parent})`);
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	update(model: IChatModel | undefined): void {
 		this.model = model;
 
+		consoleObservableLogger.debug(`>>> Entering update(model=${model})`);
+		consoleObservableLogger.debug(`update(model=${model}): this.model → ${this.model}`);
 		this.modelDisposables.value = model?.onDidChange(e => {
 			if (e.kind === 'setCustomTitle' || e.kind === 'addRequest') {
 				this.doUpdate();
@@ -136,10 +150,12 @@ export class ChatViewTitleControl extends Disposable {
 		});
 
 		this.doUpdate();
+		consoleObservableLogger.debug(`<<< Exiting update(model=${model})`);
 	}
 
 	private doUpdate(): void {
 		const markdownTitle = new MarkdownString(this.model?.title ?? '');
+		consoleObservableLogger.debug(`doUpdate(): markdownTitle → ${markdownTitle}`);
 		this.title = renderAsPlaintext(markdownTitle);
 
 		this.updateTitle(this.title ?? ChatViewTitleControl.DEFAULT_TITLE);
@@ -150,6 +166,8 @@ export class ChatViewTitleControl extends Disposable {
 		} satisfies IChatViewTitleActionContext;
 
 		if (this.navigationToolbar) {
+			consoleObservableLogger.debug('>>> Entering doUpdate()');
+			consoleObservableLogger.debug('<<< Exiting doUpdate()');
 			this.navigationToolbar.context = context;
 		}
 
@@ -160,6 +178,8 @@ export class ChatViewTitleControl extends Disposable {
 
 	private updateTitle(title: string): void {
 		if (!this.titleContainer) {
+			consoleObservableLogger.debug(`>>> Entering updateTitle(title=${title})`);
+			consoleObservableLogger.debug(`<<< Exiting updateTitle(title=${title})`);
 			return;
 		}
 
@@ -167,19 +187,26 @@ export class ChatViewTitleControl extends Disposable {
 		this.titleLabel.value?.updateTitle(title);
 
 		const currentHeight = this.getHeight();
+		consoleObservableLogger.debug(`updateTitle(title=${title}): currentHeight → ${currentHeight}`);
 		if (currentHeight !== this.lastKnownHeight) {
 			this.lastKnownHeight = currentHeight;
 
+			consoleObservableLogger.debug(`updateTitle(title=${title}): this.lastKnownHeight → ${this.lastKnownHeight}`);
+			consoleObservableLogger.debug(`updateTitle(title=${title}): this.title → ${this.title}`);
 			this._onDidChangeHeight.fire();
 		}
 	}
 
 	private shouldRender(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldRender()');
+		consoleObservableLogger.debug('<<< Exiting shouldRender()');
 		return !!this.model?.title; // we need a chat showing and not being empty
 	}
 
 	getHeight(): number {
 		if (!this.titleContainer || this.titleContainer.style.display === 'none') {
+			consoleObservableLogger.debug('>>> Entering getHeight()');
+		consoleObservableLogger.debug('<<< Exiting getHeight()');
 			return 0;
 		}
 
@@ -195,6 +222,7 @@ class ChatViewTitleLabel extends ActionViewItem {
 
 	constructor(action: IAction, options?: IActionViewItemOptions) {
 		super(null, action, { ...options, icon: false, label: true });
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options})`);
 	}
 
 	override render(container: HTMLElement): void {
@@ -216,6 +244,8 @@ class ChatViewTitleLabel extends ActionViewItem {
 
 	protected override updateLabel(): void {
 		if (!this.titleLabel) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 			return;
 		}
 

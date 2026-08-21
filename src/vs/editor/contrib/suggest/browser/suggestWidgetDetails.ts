@@ -12,6 +12,7 @@ import { MarkdownString } from '../../../../base/common/htmlContent.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { ICodeEditor, IOverlayWidget, IOverlayWidgetPosition } from '../../../browser/editorBrowser.js';
@@ -20,6 +21,8 @@ import { EditorOption } from '../../../common/config/editorOptions.js';
 import { CompletionItem } from './suggest.js';
 
 export function canExpandCompletionItem(item: CompletionItem | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering canExpandCompletionItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting canExpandCompletionItem(item=${item})`);
 	return !!item && Boolean(item.completion.documentation || item.completion.detail && item.completion.detail !== item.completion.label);
 }
 
@@ -49,6 +52,7 @@ export class SuggestDetailsWidget {
 		@IThemeService private readonly _themeService: IThemeService,
 		@IMarkdownRendererService private readonly _markdownRendererService: IMarkdownRendererService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_themeService=${_themeService},_markdownRendererService=${_markdownRendererService})`);
 		this.domNode = dom.$('.suggest-details');
 		this.domNode.classList.add('no-docs');
 
@@ -76,23 +80,32 @@ export class SuggestDetailsWidget {
 		this._disposables.add(this._editor.onDidChangeConfiguration(e => {
 			if (e.hasChanged(EditorOption.fontInfo)) {
 				this._configureFont();
+				consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_themeService=${_themeService},_markdownRendererService=${_markdownRendererService})`);
 			}
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._renderDisposeable.dispose();
 		this._onDidClose.dispose();
 		this._onDidChangeContents.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _configureFont(): void {
+		consoleObservableLogger.debug('>>> Entering _configureFont()');
 		const options = this._editor.getOptions();
+		consoleObservableLogger.debug(`_configureFont(): options → ${options}`);
 		const fontInfo = options.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`_configureFont(): fontInfo → ${fontInfo}`);
 		const fontFamily = fontInfo.getMassagedFontFamily();
+		consoleObservableLogger.debug(`_configureFont(): fontFamily → ${fontFamily}`);
 		const fontSize = options.get(EditorOption.suggestFontSize) || fontInfo.fontSize;
+		consoleObservableLogger.debug(`_configureFont(): fontSize → ${fontSize}`);
 		const lineHeight = options.get(EditorOption.suggestLineHeight) || fontInfo.lineHeight;
+		consoleObservableLogger.debug(`_configureFont(): lineHeight → ${lineHeight}`);
 		const fontWeight = fontInfo.fontWeight;
 		const fontSizePx = `${fontSize}px`;
 		const lineHeightPx = `${lineHeight}px`;
@@ -104,12 +117,16 @@ export class SuggestDetailsWidget {
 		this._type.style.fontFamily = fontFamily;
 		this._close.style.height = lineHeightPx;
 		this._close.style.width = lineHeightPx;
+		consoleObservableLogger.debug('<<< Exiting _configureFont()');
 	}
 
 	getLayoutInfo() {
+		consoleObservableLogger.debug('>>> Entering getLayoutInfo()');
 		const lineHeight = this._editor.getOption(EditorOption.suggestLineHeight) || this._editor.getOption(EditorOption.fontInfo).lineHeight;
 		const borderWidth = isHighContrast(this._themeService.getColorTheme().type) ? 2 : 1;
+		consoleObservableLogger.debug(`getLayoutInfo(): lineHeight → ${lineHeight}`);
 		const borderHeight = borderWidth * 2;
+		consoleObservableLogger.debug('<<< Exiting getLayoutInfo()');
 		return {
 			lineHeight,
 			borderWidth,
@@ -121,11 +138,13 @@ export class SuggestDetailsWidget {
 
 
 	renderLoading(): void {
+		consoleObservableLogger.debug('>>> Entering renderLoading()');
 		this._type.textContent = nls.localize('loading', "Loading...");
 		this._docs.textContent = '';
 		this.domNode.classList.remove('no-docs', 'no-type');
 		this.layout(this.size.width, this.getLayoutInfo().lineHeight * 2);
 		this._onDidChangeContents.fire(this);
+		consoleObservableLogger.debug('<<< Exiting renderLoading()');
 	}
 
 	renderItem(item: CompletionItem, explainMode: boolean): void {
@@ -134,14 +153,17 @@ export class SuggestDetailsWidget {
 		let { detail, documentation } = item.completion;
 
 		if (explainMode) {
+			consoleObservableLogger.debug(`>>> Entering renderItem(item=${item},explainMode=${explainMode})`);
 			let md = '';
 			md += `score: ${item.score[0]}\n`;
+			consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): md → ${md}`);
 			md += `prefix: ${item.word ?? '(no prefix)'}\n`;
 			md += `word: ${item.completion.filterText ? item.completion.filterText + ' (filterText)' : item.textLabel}\n`;
 			md += `distance: ${item.distance} (localityBonus-setting)\n`;
 			md += `index: ${item.idx}, based on ${item.completion.sortText && `sortText: "${item.completion.sortText}"` || 'label'}\n`;
 			md += `commit_chars: ${item.completion.commitCharacters?.join('')}\n`;
 			documentation = new MarkdownString().appendCodeblock('empty', md);
+			consoleObservableLogger.debug(`<<< Exiting renderItem(item=${item},explainMode=${explainMode})`);
 			detail = `Provider: ${item.provider._debugDisplayName}`;
 		}
 
@@ -156,6 +178,7 @@ export class SuggestDetailsWidget {
 
 		if (detail) {
 			const cappedDetail = detail.length > 100000 ? `${detail.substr(0, 100000)}…` : detail;
+			consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): cappedDetail → ${cappedDetail}`);
 			this._type.textContent = cappedDetail;
 			this._type.title = cappedDetail;
 			dom.show(this._type);
@@ -184,6 +207,7 @@ export class SuggestDetailsWidget {
 				}
 			});
 			this._docs.appendChild(renderedContents.element);
+			consoleObservableLogger.debug(`renderItem(item=${item},explainMode=${explainMode}): renderedContents → ${renderedContents}`);
 			this._renderDisposeable.add(renderedContents);
 		}
 
@@ -209,9 +233,11 @@ export class SuggestDetailsWidget {
 	}
 
 	clearContents() {
+		consoleObservableLogger.debug('>>> Entering clearContents()');
 		this.domNode.classList.add('no-docs');
 		this._type.textContent = '';
 		this._docs.textContent = '';
+		consoleObservableLogger.debug('<<< Exiting clearContents()');
 	}
 
 	get isEmpty(): boolean {
@@ -219,44 +245,62 @@ export class SuggestDetailsWidget {
 	}
 
 	get size() {
+		consoleObservableLogger.debug('>>> Entering size()');
+		consoleObservableLogger.debug('<<< Exiting size()');
 		return this._size;
 	}
 
 	layout(width: number, height: number): void {
 		const newSize = new dom.Dimension(width, height);
 		if (!dom.Dimension.equals(newSize, this._size)) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height})`);
 			this._size = newSize;
 			dom.size(this.domNode, width, height);
+			consoleObservableLogger.debug(`layout(width=${width},height=${height}): this._size → ${this._size}`);
 		}
 		this._scrollbar.scanDomNode();
 	}
 
 	scrollDown(much = 8): void {
+		consoleObservableLogger.debug(`>>> Entering scrollDown(much=${much})`);
 		this._body.scrollTop += much;
+		consoleObservableLogger.debug(`<<< Exiting scrollDown(much=${much})`);
 	}
 
 	scrollUp(much = 8): void {
+		consoleObservableLogger.debug(`>>> Entering scrollUp(much=${much})`);
 		this._body.scrollTop -= much;
+		consoleObservableLogger.debug(`<<< Exiting scrollUp(much=${much})`);
 	}
 
 	scrollTop(): void {
+		consoleObservableLogger.debug('>>> Entering scrollTop()');
 		this._body.scrollTop = 0;
+		consoleObservableLogger.debug('<<< Exiting scrollTop()');
 	}
 
 	scrollBottom(): void {
+		consoleObservableLogger.debug('>>> Entering scrollBottom()');
 		this._body.scrollTop = this._body.scrollHeight;
+		consoleObservableLogger.debug('<<< Exiting scrollBottom()');
 	}
 
 	pageDown(): void {
+		consoleObservableLogger.debug('>>> Entering pageDown()');
 		this.scrollDown(80);
+		consoleObservableLogger.debug('<<< Exiting pageDown()');
 	}
 
 	pageUp(): void {
+		consoleObservableLogger.debug('>>> Entering pageUp()');
 		this.scrollUp(80);
+		consoleObservableLogger.debug('<<< Exiting pageUp()');
 	}
 
 	focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.domNode.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 }
 
@@ -282,6 +326,7 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 		readonly widget: SuggestDetailsWidget,
 		private readonly _editor: ICodeEditor,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(widget=${widget},_editor=${_editor})`);
 
 		this._resizable = new ResizableHTMLElement();
 		this._resizable.domNode.classList.add('suggest-details-container');
@@ -302,6 +347,7 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 				this.widget.layout(e.dimension.width, e.dimension.height);
 
 				let updateTopLeft = false;
+				consoleObservableLogger.debug(`constructor(widget=${widget},_editor=${_editor}): updateTopLeft → ${updateTopLeft}`);
 				if (e.west) {
 					deltaLeft = sizeNow.width - e.dimension.width;
 					updateTopLeft = true;
@@ -328,6 +374,7 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 
 		this._disposables.add(this.widget.onDidChangeContents(() => {
 			if (this._anchorBox) {
+				consoleObservableLogger.debug(`constructor(widget=${widget},_editor=${_editor}): this._userSize → ${this._userSize}`);
 				this._placeAtAnchor(this._anchorBox, this._userSize ?? this.widget.size, this._preferAlignAtTop);
 			}
 		}));
@@ -340,21 +387,29 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'suggest.details';
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._resizable.domNode;
 	}
 
 	getPosition(): IOverlayWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return this._topLeft ? { preference: this._topLeft } : null;
 	}
 
 	show(): void {
 		if (!this._added) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			this._editor.addOverlayWidget(this);
 			this._added = true;
+			consoleObservableLogger.debug(`show(): this._added → ${this._added}`);
 		}
 	}
 
@@ -362,30 +417,41 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 		this._resizable.clearSashHoverState();
 
 		if (this._added) {
+			consoleObservableLogger.debug(`>>> Entering hide(sessionEnded=${sessionEnded})`);
 			this._editor.removeOverlayWidget(this);
 			this._added = false;
 			this._anchorBox = undefined;
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._added → ${this._added}`);
 			this._topLeft = undefined;
 		}
 		if (sessionEnded) {
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._anchorBox → ${this._anchorBox}`);
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._topLeft → ${this._topLeft}`);
+			consoleObservableLogger.debug(`hide(sessionEnded=${sessionEnded}): this._userSize → ${this._userSize}`);
 			this._userSize = undefined;
 			this.widget.clearContents();
 		}
 	}
 
 	placeAtAnchor(anchor: HTMLElement, preferAlignAtTop: boolean) {
+		consoleObservableLogger.debug(`>>> Entering placeAtAnchor(anchor=${anchor},preferAlignAtTop=${preferAlignAtTop})`);
 		const anchorBox = anchor.getBoundingClientRect();
 		this._anchorBox = anchorBox;
+		consoleObservableLogger.debug(`placeAtAnchor(anchor=${anchor},preferAlignAtTop=${preferAlignAtTop}): anchorBox → ${anchorBox}`);
 		this._preferAlignAtTop = preferAlignAtTop;
 		this._placeAtAnchor(this._anchorBox, this._userSize ?? this.widget.size, preferAlignAtTop);
 	}
 
 	_placeAtAnchor(anchorBox: dom.IDomNodePagePosition, size: dom.Dimension, preferAlignAtTop: boolean) {
+		consoleObservableLogger.debug(`>>> Entering _placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop})`);
 		const bodyBox = dom.getClientArea(this.getDomNode().ownerDocument.body);
 
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): bodyBox → ${bodyBox}`);
 		const info = this.widget.getLayoutInfo();
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): info → ${info}`);
 
 		const defaultMinSize = new dom.Dimension(220, 2 * info.lineHeight);
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): defaultMinSize → ${defaultMinSize}`);
 		const defaultTop = anchorBox.top;
 
 		type Placement = { top: number; left: number; fit: number; maxSizeTop: dom.Dimension; maxSizeBottom: dom.Dimension; minSize: dom.Dimension };
@@ -394,8 +460,10 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 		const eastPlacement: Placement = (function () {
 			const width = bodyBox.width - (anchorBox.left + anchorBox.width + info.borderWidth + info.horizontalPadding);
 			const left = -info.borderWidth + anchorBox.left + anchorBox.width;
+			consoleObservableLogger.debug(`>>> Entering function(left=${left})`);
 			const maxSizeTop = new dom.Dimension(width, bodyBox.height - anchorBox.top - info.borderHeight - info.verticalPadding);
 			const maxSizeBottom = maxSizeTop.with(undefined, anchorBox.top + anchorBox.height - info.borderHeight - info.verticalPadding);
+			consoleObservableLogger.debug(`<<< Exiting function(left=${left})`);
 			return { top: defaultTop, left, fit: width - size.width, maxSizeTop, maxSizeBottom, minSize: defaultMinSize.with(Math.min(width, defaultMinSize.width)) };
 		})();
 
@@ -413,6 +481,7 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 			const left = anchorBox.left;
 			const top = -info.borderWidth + anchorBox.top + anchorBox.height;
 			const maxSizeBottom = new dom.Dimension(anchorBox.width - info.borderHeight, bodyBox.height - anchorBox.top - anchorBox.height - info.verticalPadding);
+			consoleObservableLogger.debug(`function(left=${left}): maxSizeBottom → ${maxSizeBottom}`);
 			return { top, left, fit: maxSizeBottom.height - size.height, maxSizeBottom, maxSizeTop: maxSizeBottom, minSize: defaultMinSize.with(maxSizeBottom.width) };
 		})();
 
@@ -420,7 +489,9 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 		const northPlacement: Placement = (function () {
 			const left = anchorBox.left;
 			const maxSizeTop = new dom.Dimension(anchorBox.width - info.borderHeight, anchorBox.top - info.verticalPadding);
+			consoleObservableLogger.debug(`function(left=${left}): maxSizeTop → ${maxSizeTop}`);
 			const top = Math.max(info.verticalPadding, anchorBox.top - size.height);
+			consoleObservableLogger.debug(`function(left=${left}): top → ${top}`);
 			return { top, left, fit: maxSizeTop.height - size.height, maxSizeTop, maxSizeBottom: maxSizeTop, minSize: defaultMinSize.with(maxSizeTop.width) };
 		})();
 
@@ -429,11 +500,14 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 		const verticalPlacement = preferAlignAtTop ? southPlacement : northPlacement;
 		const placements = [eastPlacement, westPlacement, verticalPlacement];
 		const placement = placements.find(p => p.fit >= 0) ?? placements.sort((a, b) => b.fit - a.fit)[0];
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): placement → ${placement}`);
 		// top/bottom placement
 		const bottom = anchorBox.top + anchorBox.height - info.borderHeight;
 		let alignAtTop: boolean;
 		let height = size.height;
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): height → ${height}`);
 		const maxHeight = Math.max(placement.maxSizeTop.height, placement.maxSizeBottom.height);
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): maxHeight → ${maxHeight}`);
 		if (height > maxHeight) {
 			height = maxHeight;
 		}
@@ -463,9 +537,11 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 			top = bottom - height;
 		}
 		const editorDomNode = this._editor.getDomNode();
+		consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): editorDomNode → ${editorDomNode}`);
 		if (editorDomNode) {
 			// get bounding rectangle of the suggest widget relative to the editor
 			const editorBoundingBox = editorDomNode.getBoundingClientRect();
+			consoleObservableLogger.debug(`_placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop}): editorBoundingBox → ${editorBoundingBox}`);
 			top -= editorBoundingBox.top;
 			left -= editorBoundingBox.left;
 		}
@@ -485,10 +561,13 @@ export class SuggestDetailsOverlay implements IOverlayWidget {
 		this._resizable.maxSize = maxSize;
 		this._resizable.layout(height, Math.min(maxSize.width, size.width));
 		this.widget.layout(this._resizable.size.width, this._resizable.size.height);
+		consoleObservableLogger.debug(`<<< Exiting _placeAtAnchor(anchorBox=${anchorBox},size=${size},preferAlignAtTop=${preferAlignAtTop})`);
 	}
 
 	private _applyTopLeft(topLeft: TopLeftPosition): void {
+		consoleObservableLogger.debug(`>>> Entering _applyTopLeft(topLeft=${topLeft})`);
 		this._topLeft = topLeft;
 		this._editor.layoutOverlayWidget(this);
+		consoleObservableLogger.debug(`<<< Exiting _applyTopLeft(topLeft=${topLeft})`);
 	}
 }

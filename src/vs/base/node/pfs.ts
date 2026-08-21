@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { tmpdir } from 'os';
 import { promisify } from 'util';
 import { ResourceQueue, timeout } from '../common/async.js';
@@ -47,6 +48,8 @@ async function rimraf(path: string, mode: RimRafMode.MOVE, moveToPath?: string):
 async function rimraf(path: string, mode?: RimRafMode, moveToPath?: string): Promise<void>;
 async function rimraf(path: string, mode = RimRafMode.UNLINK, moveToPath?: string): Promise<void> {
 	if (isRootOrDriveLetter(path)) {
+		consoleObservableLogger.debug(`>>> Entering rimraf(path=${path},mode=${mode},moveToPath=${moveToPath})`);
+		consoleObservableLogger.debug(`<<< Exiting rimraf(path=${path},mode=${mode},moveToPath=${moveToPath})`);
 		throw new Error('rimraf - will refuse to recursively delete root');
 	}
 
@@ -64,10 +67,13 @@ async function rimrafMove(path: string, moveToPath = randomPath(tmpdir())): Prom
 		try {
 			await fs.promises.rename(path, moveToPath);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering rimrafMove(path=${path},moveToPath=${moveToPath})`);
 			if (error.code === 'ENOENT') {
+				consoleObservableLogger.error(`Exception in rimrafMove(path=${path},moveToPath=${moveToPath}): ${(error as Error).message}`, error);
 				return; // ignore - path to delete did not exist
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting rimrafMove(path=${path},moveToPath=${moveToPath})`);
 			return rimrafUnlink(path); // otherwise fallback to unlink
 		}
 
@@ -81,6 +87,8 @@ async function rimrafMove(path: string, moveToPath = randomPath(tmpdir())): Prom
 }
 
 async function rimrafUnlink(path: string): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering rimrafUnlink(path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting rimrafUnlink(path=${path})`);
 	return fs.promises.rm(path, { recursive: true, force: true, maxRetries: 3 });
 }
 
@@ -104,24 +112,31 @@ export interface IDirent {
 async function readdir(path: string): Promise<string[]>;
 async function readdir(path: string, options: { withFileTypes: true }): Promise<IDirent[]>;
 async function readdir(path: string, options?: { withFileTypes: true }): Promise<(string | IDirent)[]> {
+	consoleObservableLogger.debug(`>>> Entering readdir(path=${path},options=${options})`);
 	try {
 		return await doReaddir(path, options);
 	} catch (error) {
+		consoleObservableLogger.error(`Exception in readdir(path=${path},options=${options}): ${(error as Error).message}`, error);
 		// Workaround for #252361 that should be removed once the upstream issue
 		// in node.js is resolved. Adds a trailing dot to a root drive letter path
 		// (G:\ => G:\.) as a workaround.
 		if (error.code === 'ENOENT' && isWindows && isRootOrDriveLetter(path)) {
 			try {
+				consoleObservableLogger.debug(`<<< Exiting readdir(path=${path},options=${options})`);
 				return await doReaddir(`${path}.`, options);
 			} catch {
 				// ignore
 			}
+			consoleObservableLogger.debug(`>>> Entering doReaddir(path=${path},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting doReaddir(path=${path},options=${options})`);
 		}
 		throw error;
 	}
 }
 
 async function doReaddir(path: string, options?: { withFileTypes: true }): Promise<(string | IDirent)[]> {
+	consoleObservableLogger.debug(`>>> Entering doReaddir(path=${path},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting doReaddir(path=${path},options=${options})`);
 	return handleDirectoryChildren(await (options ? safeReaddirWithFileTypes(path) : fs.promises.readdir(path)));
 }
 
@@ -129,8 +144,10 @@ async function safeReaddirWithFileTypes(path: string): Promise<IDirent[]> {
 	try {
 		return await fs.promises.readdir(path, { withFileTypes: true });
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering safeReaddirWithFileTypes(path=${path})`);
 		if (error.code !== 'ENOENT') {
 			console.warn('[node.js fs] readdir with filetypes failed with error: ', error);
+		consoleObservableLogger.debug(`<<< Exiting safeReaddirWithFileTypes(path=${path})`);
 		}
 	}
 
@@ -142,13 +159,18 @@ async function safeReaddirWithFileTypes(path: string): Promise<IDirent[]> {
 	// from `readdir` that we can later not `lstat`.
 	const result: IDirent[] = [];
 	const children = await readdir(path);
+	consoleObservableLogger.debug(`safeReaddirWithFileTypes(path=${path}): children → ${children}`);
 	for (const child of children) {
 		let isFile = false;
+		consoleObservableLogger.debug(`safeReaddirWithFileTypes(path=${path}): isFile → ${isFile}`);
 		let isDirectory = false;
+		consoleObservableLogger.debug(`safeReaddirWithFileTypes(path=${path}): isDirectory → ${isDirectory}`);
 		let isSymbolicLink = false;
+		consoleObservableLogger.debug(`safeReaddirWithFileTypes(path=${path}): isSymbolicLink → ${isSymbolicLink}`);
 
 		try {
 			const lstat = await fs.promises.lstat(join(path, child));
+			consoleObservableLogger.debug(`safeReaddirWithFileTypes(path=${path}): lstat → ${lstat}`);
 
 			isFile = lstat.isFile();
 			isDirectory = lstat.isDirectory();
@@ -174,12 +196,14 @@ function handleDirectoryChildren(children: string[]): string[];
 function handleDirectoryChildren(children: IDirent[]): IDirent[];
 function handleDirectoryChildren(children: (string | IDirent)[]): (string | IDirent)[];
 function handleDirectoryChildren(children: (string | IDirent)[]): (string | IDirent)[] {
+	consoleObservableLogger.debug(`>>> Entering handleDirectoryChildren(children=${children})`);
 	return children.map(child => {
 
 		// Mac: uses NFD unicode form on disk, but we want NFC
 		// See also https://github.com/nodejs/node/issues/2165
 
 		if (typeof child === 'string') {
+			consoleObservableLogger.debug(`<<< Exiting handleDirectoryChildren(children=${children})`);
 			return isMacintosh ? normalizeNFC(child) : child;
 		}
 
@@ -195,11 +219,14 @@ function handleDirectoryChildren(children: (string | IDirent)[]): (string | IDir
  */
 async function readDirsInDir(dirPath: string): Promise<string[]> {
 	const children = await readdir(dirPath);
+	consoleObservableLogger.debug(`readDirsInDir(dirPath=${dirPath}): children → ${children}`);
 	const directories: string[] = [];
 
 	for (const child of children) {
+		consoleObservableLogger.debug(`>>> Entering readDirsInDir(dirPath=${dirPath})`);
 		if (await SymlinkSupport.existsDirectory(join(dirPath, child))) {
 			directories.push(child);
+		consoleObservableLogger.debug(`<<< Exiting readDirsInDir(dirPath=${dirPath})`);
 		}
 	}
 
@@ -215,10 +242,13 @@ async function readDirsInDir(dirPath: string): Promise<string[]> {
  * is deleted from disk.
  */
 export function whenDeleted(path: string, intervalMs = 1000): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering whenDeleted(path=${path},intervalMs=${intervalMs})`);
 	return new Promise<void>(resolve => {
 		let running = false;
 		const interval = setInterval(() => {
+			consoleObservableLogger.debug(`whenDeleted(path=${path},intervalMs=${intervalMs}): running → ${running}`);
 			if (!running) {
+				consoleObservableLogger.debug(`<<< Exiting whenDeleted(path=${path},intervalMs=${intervalMs})`);
 				running = true;
 				fs.access(path, err => {
 					running = false;
@@ -270,6 +300,9 @@ export namespace SymlinkSupport {
 
 			// Return early if the stat is not a symbolic link at all
 			if (!lstats.isSymbolicLink()) {
+				consoleObservableLogger.debug(`>>> Entering stat(path=${path})`);
+				consoleObservableLogger.error(`Exception in stat(path=${path}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting stat(path=${path})`);
 				return { stat: lstats };
 			}
 		} catch {
@@ -295,6 +328,7 @@ export namespace SymlinkSupport {
 			if (isWindows && error.code === 'EACCES') {
 				try {
 					const stats = await fs.promises.stat(await fs.promises.readlink(path));
+					consoleObservableLogger.debug(`stat(path=${path}): stats → ${stats}`);
 
 					return { stat: stats, symbolicLink: { dangling: false } };
 				} catch (error) {
@@ -324,14 +358,17 @@ export namespace SymlinkSupport {
 	 * or not without support for symbolic links.
 	 */
 	export async function existsFile(path: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering existsFile(path=${path})`);
 		try {
 			const { stat, symbolicLink } = await SymlinkSupport.stat(path);
 
 			return stat.isFile() && symbolicLink?.dangling !== true;
 		} catch {
+			consoleObservableLogger.error(`Exception in existsFile(path=${path}): (no error binding)`);
 			// Ignore, path might not exist
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting existsFile(path=${path})`);
 		return false;
 	}
 
@@ -346,14 +383,17 @@ export namespace SymlinkSupport {
 	 * or not without support for symbolic links.
 	 */
 	export async function existsDirectory(path: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering existsDirectory(path=${path})`);
 		try {
 			const { stat, symbolicLink } = await SymlinkSupport.stat(path);
 
 			return stat.isDirectory() && symbolicLink?.dangling !== true;
 		} catch {
+			consoleObservableLogger.error(`Exception in existsDirectory(path=${path}): (no error binding)`);
 			// Ignore, path might not exist
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting existsDirectory(path=${path})`);
 		return false;
 	}
 }
@@ -380,7 +420,10 @@ function writeFile(path: string, data: Uint8Array, options?: IWriteFileOptions):
 function writeFile(path: string, data: string | Buffer | Uint8Array, options?: IWriteFileOptions): Promise<void>;
 function writeFile(path: string, data: string | Buffer | Uint8Array, options?: IWriteFileOptions): Promise<void> {
 	return writeQueues.queueFor(URI.file(path), () => {
+	consoleObservableLogger.debug(`>>> Entering writeFile(path=${path},data=${data},options=${options})`);
 		const ensuredOptions = ensureWriteOptions(options);
+		consoleObservableLogger.debug(`<<< Exiting writeFile(path=${path},data=${data},options=${options})`);
+		consoleObservableLogger.debug(`writeFile(path=${path},data=${data},options=${options}): ensuredOptions → ${ensuredOptions}`);
 
 		return new Promise((resolve, reject) => doWriteFileAndFlush(path, data, ensuredOptions, error => error ? reject(error) : resolve()));
 	}, extUriBiasedIgnorePathCase);
@@ -398,7 +441,9 @@ interface IEnsuredWriteFileOptions extends IWriteFileOptions {
 
 let canFlush = true;
 export function configureFlushOnWrite(enabled: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering configureFlushOnWrite(enabled=${enabled})`);
 	canFlush = enabled;
+	consoleObservableLogger.debug(`<<< Exiting configureFlushOnWrite(enabled=${enabled})`);
 }
 
 // Calls fs.writeFile() followed by a fs.sync() call to flush the changes to disk
@@ -451,6 +496,8 @@ export function writeFileSync(path: string, data: string | Buffer, options?: IWr
 	const ensuredOptions = ensureWriteOptions(options);
 
 	if (!canFlush) {
+		consoleObservableLogger.debug(`>>> Entering writeFileSync(path=${path},data=${data},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting writeFileSync(path=${path},data=${data},options=${options})`);
 		return fs.writeFileSync(path, data, { mode: ensuredOptions.mode, flag: ensuredOptions.flag });
 	}
 
@@ -476,6 +523,8 @@ export function writeFileSync(path: string, data: string | Buffer, options?: IWr
 
 function ensureWriteOptions(options?: IWriteFileOptions): IEnsuredWriteFileOptions {
 	if (!options) {
+		consoleObservableLogger.debug(`>>> Entering ensureWriteOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting ensureWriteOptions(options=${options})`);
 		return { mode: 0o666 /* default node.js mode for files */, flag: 'w' };
 	}
 
@@ -496,6 +545,9 @@ function ensureWriteOptions(options?: IWriteFileOptions): IEnsuredWriteFileOptio
  */
 async function rename(source: string, target: string, windowsRetryTimeout: number | false = 60000): Promise<void> {
 	if (source === target) {
+		consoleObservableLogger.debug(`>>> Entering rename(source=${source},target=${target},windowsRetryTimeout=${windowsRetryTimeout})`);
+		consoleObservableLogger.error(`Exception in rename(source=${source},target=${target},windowsRetryTimeout=${windowsRetryTimeout}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting rename(source=${source},target=${target},windowsRetryTimeout=${windowsRetryTimeout})`);
 		return;  // simulate node.js behaviour here and do a no-op if paths match
 	}
 
@@ -520,6 +572,8 @@ async function rename(source: string, target: string, windowsRetryTimeout: numbe
 			await copy(source, target, { preserveSymlinks: false /* copying to another device */ });
 			await rimraf(source, RimRafMode.MOVE);
 		} else {
+			consoleObservableLogger.debug(`>>> Entering copy(source=${source},target=${target},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting copy(source=${source},target=${target},options=${options})`);
 			throw error;
 		}
 	}
@@ -529,6 +583,7 @@ async function renameWithRetry(source: string, target: string, startTime: number
 	try {
 		return await fs.promises.rename(source, target);
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering renameWithRetry(source=${source},target=${target},startTime=${startTime},retryTimeout=${retryTimeout},attempt=${attempt})`);
 		if (error.code !== 'EACCES' && error.code !== 'EPERM' && error.code !== 'EBUSY') {
 			throw error; // only for errors we think are temporary
 		}
@@ -547,6 +602,7 @@ async function renameWithRetry(source: string, target: string, startTime: number
 					abortRetry = true; // if target is not a file, EPERM error may be raised and we should not attempt to retry
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in renameWithRetry(source=${source},target=${target},startTime=${startTime},retryTimeout=${retryTimeout},attempt=${attempt}): ${(error as Error).message}`, error);
 				// Ignore
 			}
 
@@ -559,6 +615,7 @@ async function renameWithRetry(source: string, target: string, startTime: number
 		await timeout(Math.min(100, attempt * 10));
 
 		// Attempt again
+		consoleObservableLogger.debug(`<<< Exiting renameWithRetry(source=${source},target=${target},startTime=${startTime},retryTimeout=${retryTimeout},attempt=${attempt})`);
 		return renameWithRetry(source, target, startTime, retryTimeout, attempt + 1);
 	}
 }
@@ -577,6 +634,8 @@ interface ICopyPayload {
  * `false` to not preserve them and `true` otherwise.
  */
 async function copy(source: string, target: string, options: { preserveSymlinks: boolean }): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering copy(source=${source},target=${target},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting copy(source=${source},target=${target},options=${options})`);
 	return doCopy(source, target, { root: { source, target }, options, handledSourcePaths: new Set<string>() });
 }
 
@@ -591,6 +650,9 @@ async function doCopy(source: string, target: string, payload: ICopyPayload): Pr
 	// Keep track of paths already copied to prevent
 	// cycles from symbolic links to cause issues
 	if (payload.handledSourcePaths.has(source)) {
+		consoleObservableLogger.debug(`>>> Entering doCopy(source=${source},target=${target},payload=${payload})`);
+		consoleObservableLogger.error(`Exception in doCopy(source=${source},target=${target},payload=${payload}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting doCopy(source=${source},target=${target},payload=${payload})`);
 		return;
 	} else {
 		payload.handledSourcePaths.add(source);
@@ -633,30 +695,38 @@ async function doCopyDirectory(source: string, target: string, mode: number, pay
 
 	// Copy each file recursively
 	const files = await readdir(source);
+	consoleObservableLogger.debug(`doCopyDirectory(source=${source},target=${target},mode=${mode},payload=${payload}): files → ${files}`);
 	for (const file of files) {
+		consoleObservableLogger.debug(`>>> Entering doCopyDirectory(source=${source},target=${target},mode=${mode},payload=${payload})`);
 		await doCopy(join(source, file), join(target, file), payload);
+		consoleObservableLogger.debug(`<<< Exiting doCopyDirectory(source=${source},target=${target},mode=${mode},payload=${payload})`);
 	}
 }
 
 async function doCopyFile(source: string, target: string, mode: number): Promise<void> {
+consoleObservableLogger.debug(`>>> Entering doCopyFile(source=${source},target=${target},mode=${mode})`);
 
 	// Copy file
 	await fs.promises.copyFile(source, target);
 
 	// restore mode (https://github.com/nodejs/node/issues/1104)
 	await fs.promises.chmod(target, mode);
+	consoleObservableLogger.debug(`<<< Exiting doCopyFile(source=${source},target=${target},mode=${mode})`);
 }
 
 async function doCopySymlink(source: string, target: string, payload: ICopyPayload): Promise<void> {
 
 	// Figure out link target
 	let linkTarget = await fs.promises.readlink(source);
+	consoleObservableLogger.debug(`doCopySymlink(source=${source},target=${target},payload=${payload}): linkTarget → ${linkTarget}`);
 
 	// Special case: the symlink points to a target that is
 	// actually within the path that is being copied. In that
 	// case we want the symlink to point to the target and
 	// not the source
 	if (isEqualOrParent(linkTarget, payload.root.source, !isLinux)) {
+		consoleObservableLogger.debug(`>>> Entering doCopySymlink(source=${source},target=${target},payload=${payload})`);
+		consoleObservableLogger.debug(`<<< Exiting doCopySymlink(source=${source},target=${target},payload=${payload})`);
 		linkTarget = join(payload.root.target, linkTarget.substr(payload.root.source.length + 1));
 	}
 
@@ -725,6 +795,7 @@ export async function realcase(path: string, token?: CancellationToken): Promise
 }
 
 async function realpath(path: string): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering realpath(path=${path})`);
 	try {
 		// DO NOT USE `fs.promises.realpath` here as it internally
 		// calls `fs.native.realpath` which will result in subst
@@ -732,6 +803,7 @@ async function realpath(path: string): Promise<string> {
 		// https://github.com/microsoft/vscode/issues/118562
 		return await promisify(fs.realpath)(path);
 	} catch {
+	consoleObservableLogger.error(`Exception in realpath(path=${path}): (no error binding)`);
 
 		// We hit an error calling fs.realpath(). Since fs.realpath() is doing some path normalization
 		// we now do a similar normalization and then try again if we can access the path with read
@@ -739,9 +811,11 @@ async function realpath(path: string): Promise<string> {
 		// fs.realpath() is resolving symlinks and that can fail in certain cases. The workaround is
 		// to not resolve links but to simply see if the path is read accessible or not.
 		const normalizedPath = normalizePath(path);
+		consoleObservableLogger.debug(`realpath(path=${path}): normalizedPath → ${normalizedPath}`);
 
 		await fs.promises.access(normalizedPath, fs.constants.R_OK);
 
+		consoleObservableLogger.debug(`<<< Exiting realpath(path=${path})`);
 		return normalizedPath;
 	}
 }
@@ -750,9 +824,11 @@ async function realpath(path: string): Promise<string> {
  * @deprecated always prefer async variants over sync!
  */
 export function realpathSync(path: string): string {
+	consoleObservableLogger.debug(`>>> Entering realpathSync(path=${path})`);
 	try {
 		return fs.realpathSync(path);
 	} catch {
+	consoleObservableLogger.error(`Exception in realpathSync(path=${path}): (no error binding)`);
 
 		// We hit an error calling fs.realpathSync(). Since fs.realpathSync() is doing some path normalization
 		// we now do a similar normalization and then try again if we can access the path with read
@@ -760,14 +836,18 @@ export function realpathSync(path: string): string {
 		// fs.realpath() is resolving symlinks and that can fail in certain cases. The workaround is
 		// to not resolve links but to simply see if the path is read accessible or not.
 		const normalizedPath = normalizePath(path);
+		consoleObservableLogger.debug(`realpathSync(path=${path}): normalizedPath → ${normalizedPath}`);
 
 		fs.accessSync(normalizedPath, fs.constants.R_OK); // throws in case of an error
 
+		consoleObservableLogger.debug(`<<< Exiting realpathSync(path=${path})`);
 		return normalizedPath;
 	}
 }
 
 function normalizePath(path: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizePath(path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizePath(path=${path})`);
 	return rtrim(normalize(path), sep);
 }
 
@@ -790,11 +870,13 @@ export const Promises = new class {
 	//#region Implemented by node.js
 
 	get read() {
+	consoleObservableLogger.debug('>>> Entering read()');
 
 		// Not using `promisify` here for a reason: the return
 		// type is not an object as indicated by TypeScript but
 		// just the bytes read, so we create our own wrapper.
 
+		consoleObservableLogger.debug('<<< Exiting read()');
 		return (fd: number, buffer: Uint8Array, offset: number, length: number, position: number | null) => {
 			return new Promise<{ bytesRead: number; buffer: Uint8Array }>((resolve, reject) => {
 				fs.read(fd, buffer, offset, length, position, (err, bytesRead, buffer) => {
@@ -809,11 +891,13 @@ export const Promises = new class {
 	}
 
 	get write() {
+	consoleObservableLogger.debug('>>> Entering write()');
 
 		// Not using `promisify` here for a reason: the return
 		// type is not an object as indicated by TypeScript but
 		// just the bytes written, so we create our own wrapper.
 
+		consoleObservableLogger.debug('<<< Exiting write()');
 		return (fd: number, buffer: Uint8Array, offset: number | undefined | null, length: number | undefined | null, position: number | undefined | null) => {
 			return new Promise<{ bytesWritten: number; buffer: Uint8Array }>((resolve, reject) => {
 				fs.write(fd, buffer, offset, length, position, (err, bytesWritten, buffer) => {
@@ -839,11 +923,14 @@ export const Promises = new class {
 	//#region Implemented by us
 
 	async exists(path: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering exists(path=${path})`);
 		try {
 			await fs.promises.access(path);
 
 			return true;
 		} catch {
+			consoleObservableLogger.error(`Exception in exists(path=${path}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting exists(path=${path})`);
 			return false;
 		}
 	}

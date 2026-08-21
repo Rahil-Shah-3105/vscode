@@ -97,19 +97,26 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 	}
 
 	getTunnelStatus(): Promise<TunnelStatus> {
+		_logger.debug('>>> Entering getTunnelStatus()');
+		_logger.debug('<<< Exiting getTunnelStatus()');
 		return Promise.resolve(this._tunnelStatus);
 	}
 
 	getMode(): Promise<TunnelMode> {
+		_logger.debug('>>> Entering getMode()');
+		_logger.debug('<<< Exiting getMode()');
 		return Promise.resolve(this._mode);
 	}
 
 	async initialize(mode: TunnelMode): Promise<TunnelStatus> {
 		if (this._initialized) {
+			_logger.debug(`>>> Entering initialize(mode=${mode})`);
+			_logger.debug(`<<< Exiting initialize(mode=${mode})`);
 			return this._tunnelStatus;
 		}
 		this._initialized = true;
 		this.setMode(mode);
+		_logger.debug(`initialize(mode=${mode}): this._initialized → ${this._initialized}`);
 		try {
 			await this._startTunnelProcessDelayer.trigger(() => this.updateTunnelProcess());
 		} catch (error) {
@@ -120,6 +127,8 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 
 	async startTunnel(mode: ActiveTunnelMode): Promise<TunnelStatus> {
 		if (isSameMode(this._mode, mode) && this._tunnelStatus.type !== 'disconnected') {
+			_logger.debug(`>>> Entering startTunnel(mode=${mode})`);
+			_logger.debug(`<<< Exiting startTunnel(mode=${mode})`);
 			return this._tunnelStatus;
 		}
 		this.setMode(mode);
@@ -133,6 +142,8 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 
 	async stopTunnel(): Promise<void> {
 		if (this._mode.active) {
+			_logger.debug('>>> Entering stopTunnel()');
+			_logger.debug('<<< Exiting stopTunnel()');
 			this.setMode(INACTIVE_TUNNEL_MODE);
 		}
 		try {
@@ -144,15 +155,20 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 	}
 
 	getTunnelName(): Promise<string | undefined> {
+		_logger.debug('>>> Entering getTunnelName()');
+		_logger.debug('<<< Exiting getTunnelName()');
 		return Promise.resolve(this.tunnelProcessCoordinator.getIntendedTunnelName());
 	}
 
 	private setMode(mode: TunnelMode): void {
 		if (isSameMode(this._mode, mode)) {
+			_logger.debug(`>>> Entering setMode(mode=${mode})`);
+			_logger.debug(`<<< Exiting setMode(mode=${mode})`);
 			return;
 		}
 		this._mode = mode;
 		this._storeMode(mode);
+		_logger.debug(`setMode(mode=${mode}): this._mode → ${this._mode}`);
 		this._onDidChangeModeEmitter.fire(this._mode);
 		if (mode.active) {
 			this._logger.info(`Session updated: ${mode.session.accountLabel} (${mode.session.providerId}) (service=${mode.asService})`);
@@ -172,6 +188,8 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 			tunnelName,
 		});
 		if (this._mode.active || this.tunnelProcessCoordinator.getStatus().mode === 'remoteAccess' || this.tunnelProcessCoordinator.getStatus().mode === 'service') {
+			_logger.debug('>>> Entering updateTunnelProcess()');
+			_logger.debug('<<< Exiting updateTunnelProcess()');
 			await this.tunnelProcessCoordinator.setRemoteAccess(this._mode, this._logger.getLevel());
 		} else {
 			await this.tunnelProcessCoordinator.restart();
@@ -180,9 +198,11 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 
 	private _handleCoordinatorStatus(status: ITunnelProcessStatus): void {
 		if (status.mode !== 'remoteAccess' && status.mode !== 'service') {
+			_logger.debug(`>>> Entering _handleCoordinatorStatus(status=${status})`);
 			if (!this._mode.active && this._tunnelStatus.type !== 'uninitialized') {
 				this.setTunnelStatus(TunnelStates.disconnected());
 			}
+			_logger.debug(`<<< Exiting _handleCoordinatorStatus(status=${status})`);
 			return;
 		}
 		if (status.connectionState === 'connecting') {
@@ -196,9 +216,12 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 
 	private _handleCoordinatorOutput(output: ITunnelProcessOutput): void {
 		if (output.mode !== 'remoteAccess' && output.mode !== 'service') {
+			_logger.debug(`>>> Entering _handleCoordinatorOutput(output=${output})`);
+			_logger.debug(`<<< Exiting _handleCoordinatorOutput(output=${output})`);
 			return;
 		}
 		let message = output.message;
+		_logger.debug(`_handleCoordinatorOutput(output=${output}): message → ${message}`);
 		if (this._mode.active && this._mode.session.token) {
 			message = message.replaceAll(this._mode.session.token, '*'.repeat(4));
 		}
@@ -218,6 +241,8 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 		// installed service's singleton; its events are what move the public
 		// status off `connecting`.
 		if (event.mode !== 'remoteAccess' && event.mode !== 'service') {
+			_logger.debug(`>>> Entering _handleMachineStatus(event=${event})`);
+			_logger.debug(`<<< Exiting _handleMachineStatus(event=${event})`);
 			return;
 		}
 		if (event.status.type === 'connected') {
@@ -236,32 +261,42 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 	}
 
 	private setTunnelStatus(tunnelStatus: TunnelStatus): void {
+		_logger.debug(`>>> Entering setTunnelStatus(tunnelStatus=${tunnelStatus})`);
 		this._tunnelStatus = tunnelStatus;
 		this._onDidChangeTunnelStatusEmitter.fire(tunnelStatus);
 		this.tunnelProcessCoordinator.setRemoteAccessStatus(tunnelStatus);
+		_logger.debug(`setTunnelStatus(tunnelStatus=${tunnelStatus}): this._tunnelStatus → ${this._tunnelStatus}`);
 	}
 
 	private _restoreMode(): TunnelMode {
 		try {
 			const tunnelAccessSession = this.storageService.get(TUNNEL_ACCESS_SESSION, StorageScope.APPLICATION);
+			_logger.debug(`_restoreMode(): tunnelAccessSession → ${tunnelAccessSession}`);
+			_logger.debug('>>> Entering _restoreMode()'); const _start = Date.now();
 			const asService = this.storageService.getBoolean(TUNNEL_ACCESS_IS_SERVICE, StorageScope.APPLICATION, false);
+			_logger.debug(`_restoreMode(): asService → ${asService}`);
 			if (tunnelAccessSession) {
 				const session = JSON.parse(tunnelAccessSession) as IRemoteTunnelSession;
 				if (session && isString(session.accountLabel) && isString(session.sessionId) && isString(session.providerId)) {
+					_logger.debug(`_restoreMode(): session → ${session}`);
 					return { active: true, session, asService };
 				}
 				this._logger.error('Problems restoring session from storage, invalid format', session);
+			_logger.debug('<<< Exiting _restoreMode()');
 			}
 		} catch (error) {
 			this._logger.error('Problems restoring session from storage', error);
 		}
+		_logger.info(`_restoreMode(): API call took ${Date.now() - _start} ms`);
 		return INACTIVE_TUNNEL_MODE;
 	}
 
 	private _storeMode(mode: TunnelMode): void {
 		if (mode.active) {
+			_logger.debug(`>>> Entering _storeMode(mode=${mode})`);
 			const sessionWithoutToken = { providerId: mode.session.providerId, sessionId: mode.session.sessionId, accountLabel: mode.session.accountLabel };
 			this.storageService.store(TUNNEL_ACCESS_SESSION, JSON.stringify(sessionWithoutToken), StorageScope.APPLICATION, StorageTarget.MACHINE);
+			_logger.debug(`<<< Exiting _storeMode(mode=${mode})`);
 			this.storageService.store(TUNNEL_ACCESS_IS_SERVICE, mode.asService, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		} else {
 			this.storageService.remove(TUNNEL_ACCESS_SESSION, StorageScope.APPLICATION);
@@ -272,6 +307,8 @@ export class RemoteTunnelService extends Disposable implements IRemoteTunnelServ
 
 function isSameSession(a1: IRemoteTunnelSession | undefined, a2: IRemoteTunnelSession | undefined): boolean {
 	if (a1 && a2) {
+		_logger.debug(`>>> Entering isSameSession(a1=${a1},a2=${a2})`);
+	_logger.debug(`<<< Exiting isSameSession(a1=${a1},a2=${a2})`);
 		return a1.sessionId === a2.sessionId && a1.providerId === a2.providerId && a1.token === a2.token;
 	}
 	return a1 === a2;
@@ -279,6 +316,8 @@ function isSameSession(a1: IRemoteTunnelSession | undefined, a2: IRemoteTunnelSe
 
 function isSameMode(a: TunnelMode, b: TunnelMode): boolean {
 	if (a.active !== b.active) {
+		_logger.debug(`>>> Entering isSameMode(a=${a},b=${b})`);
+		_logger.debug(`<<< Exiting isSameMode(a=${a},b=${b})`);
 		return false;
 	} else if (a.active && b.active) {
 		return a.asService === b.asService && isSameSession(a.session, b.session);

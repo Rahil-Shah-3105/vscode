@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ToolBar } from '../../../../../../base/browser/ui/toolbar/toolbar.js';
 import { IAction } from '../../../../../../base/common/actions.js';
 import { disposableTimeout } from '../../../../../../base/common/async.js';
@@ -38,10 +39,14 @@ export class BetweenCellToolbar extends CellOverlayPart {
 		@IMenuService private readonly menuService: IMenuService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_titleToolbarContainer=${_titleToolbarContainer},_bottomCellToolbarContainer=${_bottomCellToolbarContainer},instantiationService=${instantiationService},contextMenuService=${contextMenuService},contextKeyService=${contextKeyService},menuService=${menuService})`);
 	}
 
 	private _initialize(): ToolBar {
 		if (this._betweenCellToolbar) {
+			consoleObservableLogger.debug('>>> Entering _initialize()');
+			consoleObservableLogger.debug('<<< Exiting _initialize()');
+			consoleObservableLogger.debug(`<<< Exiting _initialize(model=${model},element=${element})`);
 			return this._betweenCellToolbar;
 		}
 
@@ -59,11 +64,18 @@ export class BetweenCellToolbar extends CellOverlayPart {
 			}
 		}));
 
+		consoleObservableLogger.debug(`_initialize(): betweenCellToolbar → ${betweenCellToolbar}`);
 		this._betweenCellToolbar = betweenCellToolbar;
 		const menu = this._register(this.menuService.createMenu(this._notebookEditor.creationOptions.menuIds.cellInsertToolbar, this.contextKeyService));
+		consoleObservableLogger.debug(`_initialize(): menu → ${menu}`);
 		const updateActions = () => {
+			consoleObservableLogger.debug('>>> Entering updateActions()');
 			const actions = getCellToolbarActions(menu);
+			consoleObservableLogger.debug(`_initialize(): this._betweenCellToolbar → ${this._betweenCellToolbar}`);
 			betweenCellToolbar.setActions(actions.primary, actions.secondary);
+			consoleObservableLogger.debug('<<< Exiting updateActions()');
+			consoleObservableLogger.debug(`>>> Entering updateActions(toolbar=${toolbar},actions=${actions})`);
+			consoleObservableLogger.debug(`<<< Exiting updateActions(toolbar=${toolbar},actions=${actions})`);
 		};
 
 		this._register(menu.onDidChange(() => updateActions()));
@@ -80,7 +92,9 @@ export class BetweenCellToolbar extends CellOverlayPart {
 
 	override didRenderCell(element: ICellViewModel): void {
 		const betweenCellToolbar = this._initialize();
+		consoleObservableLogger.debug(`didRenderCell(element=${element}): betweenCellToolbar → ${betweenCellToolbar}`);
 		if (this._notebookEditor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering didRenderCell(element=${element})`);
 			betweenCellToolbar.context = {
 				ui: true,
 				cell: element,
@@ -93,8 +107,10 @@ export class BetweenCellToolbar extends CellOverlayPart {
 	}
 
 	override updateInternalLayoutNow(element: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering updateInternalLayoutNow(element=${element})`);
 		const bottomToolbarOffset = element.layoutInfo.bottomToolbarOffset;
 		this._bottomCellToolbarContainer.style.transform = `translateY(${bottomToolbarOffset}px)`;
+		consoleObservableLogger.debug(`<<< Exiting updateInternalLayoutNow(element=${element})`);
 	}
 }
 
@@ -148,13 +164,19 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 
 	private _initializeModel(): CellTitleToolbarModel {
 		if (this._model) {
+			consoleObservableLogger.debug('>>> Entering _initializeModel()');
+			consoleObservableLogger.debug('<<< Exiting _initializeModel()');
 			return this._model;
 		}
 
 		const titleMenu = this._register(this.menuService.createMenu(this.toolbarId, this.contextKeyService));
+		consoleObservableLogger.debug(`_initializeModel(): titleMenu → ${titleMenu}`);
 		const deleteMenu = this._register(this.menuService.createMenu(this.deleteToolbarId, this.contextKeyService));
+		consoleObservableLogger.debug(`_initializeModel(): deleteMenu → ${deleteMenu}`);
 		const actions = getCellToolbarActions(titleMenu);
+		consoleObservableLogger.debug(`_initializeModel(): actions → ${actions}`);
 		const deleteActions = getCellToolbarActions(deleteMenu);
+		consoleObservableLogger.debug(`_initializeModel(): deleteActions → ${deleteActions}`);
 
 		this._model = {
 			titleMenu,
@@ -163,6 +185,7 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 			deleteActions
 		};
 
+		consoleObservableLogger.debug(`_initializeModel(): this._model → ${this._model}`);
 		return this._model;
 	}
 
@@ -192,16 +215,21 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 			deleteToolbar
 		};
 
+		consoleObservableLogger.debug(`_initialize(model=${model},element=${element}): this._view → ${this._view}`);
 		return this._view;
 	}
 
 	override prepareRenderCell(element: ICellViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering prepareRenderCell(element=${element})`);
 		this._initializeModel();
+		consoleObservableLogger.debug(`<<< Exiting prepareRenderCell(element=${element})`);
 	}
 
 	override didRenderCell(element: ICellViewModel): void {
 		const model = this._initializeModel();
+		consoleObservableLogger.debug(`didRenderCell(element=${element}): model → ${model}`);
 		const view = this._initialize(model, element);
+		consoleObservableLogger.debug(`didRenderCell(element=${element}): view → ${view}`);
 		this.cellDisposables.add(registerCellToolbarStickyScroll(this._notebookEditor, element, this.toolbarContainer, { extraOffset: 4, min: -14 }));
 
 		if (this._notebookEditor.hasModel()) {
@@ -218,17 +246,21 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 	}
 
 	private updateContext(view: CellTitleToolbarView, toolbarContext: INotebookCellActionContext) {
+		consoleObservableLogger.debug(`>>> Entering updateContext(view=${view},toolbarContext=${toolbarContext})`);
 		view.toolbar.context = toolbarContext;
 		view.deleteToolbar.context = toolbarContext;
+		consoleObservableLogger.debug(`<<< Exiting updateContext(view=${view},toolbarContext=${toolbarContext})`);
 	}
 
 	private setupChangeListeners(toolbar: ToolBar, menu: IMenu, initActions: { primary: IAction[]; secondary: IAction[] }): void {
 		// #103926
 		let dropdownIsVisible = false;
+		consoleObservableLogger.debug(`setupChangeListeners(toolbar=${toolbar},menu=${menu},initActions=${initActions}): dropdownIsVisible → ${dropdownIsVisible}`);
 		let deferredUpdate: (() => void) | undefined;
 
 		this.updateActions(toolbar, initActions);
 		this._register(menu.onDidChange(() => {
+			consoleObservableLogger.debug(`>>> Entering setupChangeListeners(toolbar=${toolbar},menu=${menu},initActions=${initActions})`);
 			if (dropdownIsVisible) {
 				const actions = getCellToolbarActions(menu);
 				deferredUpdate = () => this.updateActions(toolbar, actions);
@@ -236,6 +268,8 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 			}
 
 			const actions = getCellToolbarActions(menu);
+			consoleObservableLogger.debug(`setupChangeListeners(toolbar=${toolbar},menu=${menu},initActions=${initActions}): actions → ${actions}`);
+			consoleObservableLogger.debug(`<<< Exiting setupChangeListeners(toolbar=${toolbar},menu=${menu},initActions=${initActions})`);
 			this.updateActions(toolbar, actions);
 		}));
 		this._rootClassDelegate.toggle('cell-toolbar-dropdown-active', false);
@@ -256,6 +290,7 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 	private updateActions(toolbar: ToolBar, actions: { primary: IAction[]; secondary: IAction[] }) {
 		const hadFocus = DOM.isAncestorOfActiveElement(toolbar.getElement());
 		toolbar.setActions(actions.primary, actions.secondary);
+		consoleObservableLogger.debug(`updateActions(toolbar=${toolbar},actions=${actions}): hadFocus → ${hadFocus}`);
 		if (hadFocus) {
 			this._notebookEditor.focus();
 		}
@@ -271,16 +306,22 @@ export class CellTitleToolbarPart extends CellOverlayPart {
 }
 
 function getCellToolbarActions(menu: IMenu): PrimaryAndSecondaryActions {
+	consoleObservableLogger.debug(`>>> Entering getCellToolbarActions(menu=${menu})`);
+	consoleObservableLogger.debug(`<<< Exiting getCellToolbarActions(menu=${menu})`);
 	return getActionBarActions(menu.getActions({ shouldForwardArgs: true }), g => /^inline/.test(g));
 }
 
 function createDeleteToolbar(accessor: ServicesAccessor, container: HTMLElement, hoverDelegate: IHoverDelegate, elementClass?: string): ToolBar {
 	const contextMenuService = accessor.get(IContextMenuService);
+	consoleObservableLogger.debug(`createDeleteToolbar(accessor=${accessor},container=${container},hoverDelegate=${hoverDelegate},elementClass=${elementClass}): contextMenuService → ${contextMenuService}`);
 	const keybindingService = accessor.get(IKeybindingService);
+	consoleObservableLogger.debug(`createDeleteToolbar(accessor=${accessor},container=${container},hoverDelegate=${hoverDelegate},elementClass=${elementClass}): keybindingService → ${keybindingService}`);
 	const instantiationService = accessor.get(IInstantiationService);
 	const toolbar = new ToolBar(container, contextMenuService, {
 		getKeyBinding: action => keybindingService.lookupKeybinding(action.id),
 		actionViewItemProvider: (action, options) => {
+			consoleObservableLogger.debug(`>>> Entering createDeleteToolbar(accessor=${accessor},container=${container},hoverDelegate=${hoverDelegate},elementClass=${elementClass})`);
+	consoleObservableLogger.debug(`createDeleteToolbar(accessor=${accessor},container=${container},hoverDelegate=${hoverDelegate},elementClass=${elementClass}): toolbar → ${toolbar}`);
 			return createActionViewItem(instantiationService, action, options);
 		},
 		renderDropdownAsChildElement: true,
@@ -291,5 +332,6 @@ function createDeleteToolbar(accessor: ServicesAccessor, container: HTMLElement,
 		toolbar.getElement().classList.add(elementClass);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting createDeleteToolbar(accessor=${accessor},container=${container},hoverDelegate=${hoverDelegate},elementClass=${elementClass})`);
 	return toolbar;
 }

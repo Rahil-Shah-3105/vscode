@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,6 +61,8 @@ export abstract class AbstractUserDataSyncStoreManagementService extends Disposa
 	get userDataSyncStore(): UserDataSyncStore | undefined { return this._userDataSyncStore; }
 
 	protected get userDataSyncStoreType(): UserDataSyncStoreType | undefined {
+		consoleObservableLogger.debug(`>>> Entering userDataSyncStoreType(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting userDataSyncStoreType(type=${type})`);
 		return this.storageService.get(SYNC_SERVICE_URL_TYPE, StorageScope.APPLICATION) as UserDataSyncStoreType;
 	}
 	protected set userDataSyncStoreType(type: UserDataSyncStoreType | undefined) {
@@ -72,18 +75,24 @@ export abstract class AbstractUserDataSyncStoreManagementService extends Disposa
 		@IStorageService protected readonly storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(productService=${productService},configurationService=${configurationService},storageService=${storageService})`);
 		this.updateUserDataSyncStore();
 		const disposable = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(productService=${productService},configurationService=${configurationService},storageService=${storageService}): disposable → ${disposable}`);
 		this._register(Event.filter(storageService.onDidChangeValue(StorageScope.APPLICATION, SYNC_SERVICE_URL_TYPE, disposable), () => this.userDataSyncStoreType !== this.userDataSyncStore?.type, disposable)(() => this.updateUserDataSyncStore()));
 	}
 
 	protected updateUserDataSyncStore(): void {
+		consoleObservableLogger.debug('>>> Entering updateUserDataSyncStore()');
 		this._userDataSyncStore = this.toUserDataSyncStore(this.productService[CONFIGURATION_SYNC_STORE_KEY]);
 		this._onDidChangeUserDataSyncStore.fire();
+		consoleObservableLogger.debug('<<< Exiting updateUserDataSyncStore()');
 	}
 
 	protected toUserDataSyncStore(configurationSyncStore: ConfigurationSyncStore & { web?: ConfigurationSyncStore } | undefined): UserDataSyncStore | undefined {
 		if (!configurationSyncStore) {
+			consoleObservableLogger.debug(`>>> Entering toUserDataSyncStore(configurationSyncStore=${configurationSyncStore})`);
+			consoleObservableLogger.debug(`<<< Exiting toUserDataSyncStore(configurationSyncStore=${configurationSyncStore})`);
 			return undefined;
 		}
 		// Check for web overrides for backward compatibility while reading previous store
@@ -109,6 +118,7 @@ export abstract class AbstractUserDataSyncStoreManagementService extends Disposa
 				canSwitch,
 				authenticationProviders: Object.keys(syncStore.authenticationProviders).reduce<IAuthenticationProvider[]>((result, id) => {
 					result.push({ id, scopes: syncStore.authenticationProviders[id].scopes });
+					consoleObservableLogger.debug(`toUserDataSyncStore(configurationSyncStore=${configurationSyncStore}): url → ${url}`);
 					return result;
 				}, [])
 			};
@@ -133,11 +143,14 @@ export class UserDataSyncStoreManagementService extends AbstractUserDataSyncStor
 		super(productService, configurationService, storageService);
 
 		const previousConfigurationSyncStore = this.storageService.get(SYNC_PREVIOUS_STORE, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`constructor(productService=${productService},configurationService=${configurationService},storageService=${storageService}): previousConfigurationSyncStore → ${previousConfigurationSyncStore}`);
+		consoleObservableLogger.info(`constructor(productService=${productService}, configurationService=${configurationService}, storageService=${storageService}): API call took ${Date.now() - _start} ms`);
 		if (previousConfigurationSyncStore) {
 			this.previousConfigurationSyncStore = JSON.parse(previousConfigurationSyncStore);
 		}
 
 		const syncStore = this.productService[CONFIGURATION_SYNC_STORE_KEY];
+		consoleObservableLogger.debug(`constructor(productService=${productService},configurationService=${configurationService},storageService=${storageService}): syncStore → ${syncStore}`);
 		if (syncStore) {
 			this.storageService.store(SYNC_PREVIOUS_STORE, JSON.stringify(syncStore), StorageScope.APPLICATION, StorageTarget.MACHINE);
 		} else {
@@ -147,12 +160,17 @@ export class UserDataSyncStoreManagementService extends AbstractUserDataSyncStor
 
 	async switch(type: UserDataSyncStoreType): Promise<void> {
 		if (type !== this.userDataSyncStoreType) {
+			consoleObservableLogger.debug(`>>> Entering switch(type=${type})`);
 			this.userDataSyncStoreType = type;
 			this.updateUserDataSyncStore();
+			consoleObservableLogger.debug(`<<< Exiting switch(type=${type})`);
+			consoleObservableLogger.debug(`switch(type=${type}): this.userDataSyncStoreType → ${this.userDataSyncStoreType}`);
 		}
 	}
 
 	async getPreviousUserDataSyncStore(): Promise<IUserDataSyncStore | undefined> {
+		consoleObservableLogger.debug('>>> Entering getPreviousUserDataSyncStore()');
+		consoleObservableLogger.debug('<<< Exiting getPreviousUserDataSyncStore()');
 		return this.toUserDataSyncStore(this.previousConfigurationSyncStore);
 	}
 }
@@ -186,6 +204,7 @@ export class UserDataSyncStoreClient extends Disposable {
 		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userDataSyncStoreUrl=${userDataSyncStoreUrl},productService=${productService},requestService=${requestService},logService=${logService},environmentService=${environmentService},fileService=${fileService},storageService=${storageService})`);
 		this.updateUserDataSyncStoreUrl(userDataSyncStoreUrl);
 		this.commonHeadersPromise = getServiceMachineId(environmentService, fileService, storageService)
 			.then(uuid => {
@@ -206,6 +225,7 @@ export class UserDataSyncStoreClient extends Disposable {
 			if (this.resetDonotMakeRequestsUntilPromise) {
 				this.resetDonotMakeRequestsUntilPromise.cancel();
 				this.resetDonotMakeRequestsUntilPromise = undefined;
+				consoleObservableLogger.debug(`<<< Exiting constructor(userDataSyncStoreUrl=${userDataSyncStoreUrl},productService=${productService},requestService=${requestService},logService=${logService},environmentService=${environmentService},fileService=${fileService},storageService=${storageService})`);
 			}
 		}));
 	}
@@ -215,26 +235,33 @@ export class UserDataSyncStoreClient extends Disposable {
 	}
 
 	protected updateUserDataSyncStoreUrl(userDataSyncStoreUrl: URI | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering updateUserDataSyncStoreUrl(userDataSyncStoreUrl=${userDataSyncStoreUrl})`);
 		this.userDataSyncStoreUrl = userDataSyncStoreUrl ? joinPath(userDataSyncStoreUrl, 'v1') : undefined;
 	}
 
 	private initDonotMakeRequestsUntil(): void {
 		const donotMakeRequestsUntil = this.storageService.getNumber(DONOT_MAKE_REQUESTS_UNTIL_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`initDonotMakeRequestsUntil(): donotMakeRequestsUntil → ${donotMakeRequestsUntil}`);
+		consoleObservableLogger.debug('>>> Entering initDonotMakeRequestsUntil()');
 		if (donotMakeRequestsUntil && Date.now() < donotMakeRequestsUntil) {
 			this.setDonotMakeRequestsUntil(new Date(donotMakeRequestsUntil));
+			consoleObservableLogger.debug('<<< Exiting initDonotMakeRequestsUntil()');
 		}
 	}
 
 	private resetDonotMakeRequestsUntilPromise: CancelablePromise<void> | undefined = undefined;
 	private setDonotMakeRequestsUntil(donotMakeRequestsUntil: Date | undefined): void {
 		if (this._donotMakeRequestsUntil?.getTime() !== donotMakeRequestsUntil?.getTime()) {
+			consoleObservableLogger.debug(`>>> Entering setDonotMakeRequestsUntil(donotMakeRequestsUntil=${donotMakeRequestsUntil})`);
 			this._donotMakeRequestsUntil = donotMakeRequestsUntil;
 
+			consoleObservableLogger.debug(`setDonotMakeRequestsUntil(donotMakeRequestsUntil=${donotMakeRequestsUntil}): this._donotMakeRequestsUntil → ${this._donotMakeRequestsUntil}`);
 			if (this.resetDonotMakeRequestsUntilPromise) {
 				this.resetDonotMakeRequestsUntilPromise.cancel();
 				this.resetDonotMakeRequestsUntilPromise = undefined;
 			}
 
+			consoleObservableLogger.debug(`setDonotMakeRequestsUntil(donotMakeRequestsUntil=${donotMakeRequestsUntil}): this.resetDonotMakeRequestsUntilPromise → ${this.resetDonotMakeRequestsUntilPromise}`);
 			if (this._donotMakeRequestsUntil) {
 				this.storageService.store(DONOT_MAKE_REQUESTS_UNTIL_KEY, this._donotMakeRequestsUntil.getTime(), StorageScope.APPLICATION, StorageTarget.MACHINE);
 				this.resetDonotMakeRequestsUntilPromise = createCancelablePromise(token => timeout(this._donotMakeRequestsUntil!.getTime() - Date.now(), token).then(() => this.setDonotMakeRequestsUntil(undefined)));
@@ -244,6 +271,7 @@ export class UserDataSyncStoreClient extends Disposable {
 			}
 
 			this._onDidChangeDonotMakeRequestsUntil.fire();
+			consoleObservableLogger.debug(`<<< Exiting setDonotMakeRequestsUntil(donotMakeRequestsUntil=${donotMakeRequestsUntil})`);
 		}
 	}
 
@@ -251,44 +279,57 @@ export class UserDataSyncStoreClient extends Disposable {
 
 	async getAllCollections(headers: IHeaders = {}): Promise<string[]> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering getAllCollections(headers=${headers})`); const _start = Date.now();
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.userDataSyncStoreUrl, 'collection').toString();
+		consoleObservableLogger.debug(`getAllCollections(headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 		headers['Content-Type'] = 'application/json';
 
 		const context = await this.request(url, { type: 'GET', headers, callSite: 'userDataSync.getAllCollections' }, [], CancellationToken.None);
 
+		consoleObservableLogger.debug(`getAllCollections(headers=${headers}): context → ${context}`);
+		consoleObservableLogger.info(`getAllCollections(headers=${headers}): API call took ${Date.now() - _start} ms`);
 		return (await asJson<{ id: string }[]>(context))?.map(({ id }) => id) || [];
 	}
 
 	async createCollection(headers: IHeaders = {}): Promise<string> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering createCollection(headers=${headers})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting createCollection(headers=${headers})`);
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.userDataSyncStoreUrl, 'collection').toString();
+		consoleObservableLogger.debug(`createCollection(headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 		headers['Content-Type'] = Mimes.text;
 
 		const context = await this.request(url, { type: 'POST', headers, callSite: 'userDataSync.createCollection' }, [], CancellationToken.None);
+		consoleObservableLogger.debug(`createCollection(headers=${headers}): context → ${context}`);
 		const collectionId = await asTextOrError(context);
+		consoleObservableLogger.debug(`createCollection(headers=${headers}): collectionId → ${collectionId}`);
 		if (!collectionId) {
 			throw new UserDataSyncStoreError('Server did not return the collection id', url, UserDataSyncErrorCode.NoCollection, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
 		}
+		consoleObservableLogger.info(`createCollection(headers=${headers}): API call took ${Date.now() - _start} ms`);
 		return collectionId;
 	}
 
 	async deleteCollection(collection?: string, headers: IHeaders = {}): Promise<void> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering deleteCollection(collection=${collection},headers=${headers})`); const _start = Date.now();
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = collection ? joinPath(this.userDataSyncStoreUrl, 'collection', collection).toString() : joinPath(this.userDataSyncStoreUrl, 'collection').toString();
+		consoleObservableLogger.debug(`deleteCollection(collection=${collection},headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 
 		await this.request(url, { type: 'DELETE', headers, callSite: 'userDataSync.deleteCollection' }, [], CancellationToken.None);
+		consoleObservableLogger.info(`deleteCollection(collection=${collection}, headers=${headers}): API call took ${Date.now() - _start} ms`);
 	}
 
 	// #endregion
@@ -297,60 +338,78 @@ export class UserDataSyncStoreClient extends Disposable {
 
 	async getAllResourceRefs(resource: ServerResource, collection?: string): Promise<IResourceRefHandle[]> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering getAllResourceRefs(resource=${resource},collection=${collection})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting getAllResourceRefs(resource=${resource},collection=${collection})`);
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const uri = this.getResourceUrl(this.userDataSyncStoreUrl, collection, resource);
+		consoleObservableLogger.debug(`getAllResourceRefs(resource=${resource},collection=${collection}): uri → ${uri}`);
 		const headers: IHeaders = {};
 
 		const context = await this.request(uri.toString(), { type: 'GET', headers, callSite: 'userDataSync.getAllResourceRefs' }, [], CancellationToken.None);
+		consoleObservableLogger.debug(`getAllResourceRefs(resource=${resource},collection=${collection}): context → ${context}`);
 
 		const result = await asJson<{ url: string; created: number }[]>(context) || [];
+		consoleObservableLogger.info(`getAllResourceRefs(resource=${resource}, collection=${collection}): API call took ${Date.now() - _start} ms`);
 		return result.map(({ url, created }) => ({ ref: relativePath(uri, uri.with({ path: url }))!, created: created * 1000 /* Server returns in seconds */ }));
 	}
 
 	async resolveResourceContent(resource: ServerResource, ref: string, collection?: string, headers: IHeaders = {}): Promise<string | null> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering resolveResourceContent(resource=${resource},ref=${ref},collection=${collection},headers=${headers})`); const _start = Date.now();
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.getResourceUrl(this.userDataSyncStoreUrl, collection, resource), ref).toString();
+		consoleObservableLogger.debug(`resolveResourceContent(resource=${resource},ref=${ref},collection=${collection},headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 		headers['Cache-Control'] = 'no-cache';
 
 		const context = await this.request(url, { type: 'GET', headers, callSite: 'userDataSync.resolveResourceContent' }, [], CancellationToken.None);
 		const content = await asTextOrError(context);
+		consoleObservableLogger.debug(`resolveResourceContent(resource=${resource},ref=${ref},collection=${collection},headers=${headers}): context → ${context}`);
+		consoleObservableLogger.info(`resolveResourceContent(resource=${resource}, ref=${ref}, collection=${collection}, headers=${headers}): API call took ${Date.now() - _start} ms`);
 		return content;
 	}
 
 	async deleteResource(resource: ServerResource, ref: string | null, collection?: string): Promise<void> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering deleteResource(resource=${resource},ref=${ref},collection=${collection})`); const _start = Date.now();
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = ref !== null ? joinPath(this.getResourceUrl(this.userDataSyncStoreUrl, collection, resource), ref).toString() : this.getResourceUrl(this.userDataSyncStoreUrl, collection, resource).toString();
+		consoleObservableLogger.debug(`deleteResource(resource=${resource},ref=${ref},collection=${collection}): url → ${url}`);
 		const headers: IHeaders = {};
 
 		await this.request(url, { type: 'DELETE', headers, callSite: 'userDataSync.deleteResource' }, [], CancellationToken.None);
+		consoleObservableLogger.info(`deleteResource(resource=${resource}, ref=${ref}, collection=${collection}): API call took ${Date.now() - _start} ms`);
 	}
 
 	async deleteResources(): Promise<void> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug('>>> Entering deleteResources()'); const _start = Date.now();
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.userDataSyncStoreUrl, 'resource').toString();
+		consoleObservableLogger.debug(`deleteResources(): url → ${url}`);
 		const headers: IHeaders = { 'Content-Type': Mimes.text };
 
 		await this.request(url, { type: 'DELETE', headers, callSite: 'userDataSync.deleteResources' }, [], CancellationToken.None);
+		consoleObservableLogger.info(`deleteResources(): API call took ${Date.now() - _start} ms`);
 	}
 
 	async readResource(resource: ServerResource, oldValue: IUserData | null, collection?: string, headers: IHeaders = {}): Promise<IUserData> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering readResource(resource=${resource},oldValue=${oldValue},collection=${collection},headers=${headers})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting readResource(resource=${resource},oldValue=${oldValue},collection=${collection},headers=${headers})`);
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.getResourceUrl(this.userDataSyncStoreUrl, collection, resource), 'latest').toString();
+		consoleObservableLogger.debug(`readResource(resource=${resource},oldValue=${oldValue},collection=${collection},headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 		// Disable caching as they are cached by synchronisers
 		headers['Cache-Control'] = 'no-cache';
@@ -359,6 +418,7 @@ export class UserDataSyncStoreClient extends Disposable {
 		}
 
 		const context = await this.request(url, { type: 'GET', headers, callSite: 'userDataSync.readResource' }, [304], CancellationToken.None);
+		consoleObservableLogger.debug(`readResource(resource=${resource},oldValue=${oldValue},collection=${collection},headers=${headers}): context → ${context}`);
 
 		let userData: IUserData | null = null;
 		if (context.res.statusCode === 304) {
@@ -372,6 +432,7 @@ export class UserDataSyncStoreClient extends Disposable {
 			}
 
 			const content = await asTextOrError(context);
+			consoleObservableLogger.debug(`readResource(resource=${resource},oldValue=${oldValue},collection=${collection},headers=${headers}): content → ${content}`);
 			if (!content && context.res.statusCode === 304) {
 				throw new UserDataSyncStoreError('Empty response', url, UserDataSyncErrorCode.EmptyResponse, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
 			}
@@ -379,15 +440,18 @@ export class UserDataSyncStoreClient extends Disposable {
 			userData = { ref, content };
 		}
 
+		consoleObservableLogger.info(`readResource(resource=${resource}, oldValue=${oldValue}, collection=${collection}, headers=${headers}): API call took ${Date.now() - _start} ms`);
 		return userData;
 	}
 
 	async writeResource(resource: ServerResource, data: string, ref: string | null, collection?: string, headers: IHeaders = {}): Promise<string> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering writeResource(resource=${resource},data=${data},ref=${ref},collection=${collection},headers=${headers})`); const _start = Date.now();
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = this.getResourceUrl(this.userDataSyncStoreUrl, collection, resource).toString();
+		consoleObservableLogger.debug(`writeResource(resource=${resource},data=${data},ref=${ref},collection=${collection},headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 		headers['Content-Type'] = Mimes.text;
 		if (ref) {
@@ -395,9 +459,11 @@ export class UserDataSyncStoreClient extends Disposable {
 		}
 
 		const context = await this.request(url, { type: 'POST', data, headers, callSite: 'userDataSync.writeResource' }, [], CancellationToken.None);
+		consoleObservableLogger.debug(`writeResource(resource=${resource},data=${data},ref=${ref},collection=${collection},headers=${headers}): context → ${context}`);
 
 		const newRef = context.res.headers['etag'];
 		if (!newRef) {
+		consoleObservableLogger.debug(`writeResource(resource=${resource},data=${data},ref=${ref},collection=${collection},headers=${headers}): newRef → ${newRef}`);
 			throw new UserDataSyncStoreError('Server did not return the ref', url, UserDataSyncErrorCode.NoRef, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
 		}
 		return newRef;
@@ -407,10 +473,13 @@ export class UserDataSyncStoreClient extends Disposable {
 
 	async manifest(oldValue: IUserDataManifest | null, headers: IHeaders = {}): Promise<IUserDataManifest | null> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering manifest(oldValue=${oldValue},headers=${headers})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting manifest(oldValue=${oldValue},headers=${headers})`);
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.userDataSyncStoreUrl, 'manifest').toString();
+		consoleObservableLogger.debug(`manifest(oldValue=${oldValue},headers=${headers}): url → ${url}`);
 		headers = { ...headers };
 		headers['Content-Type'] = 'application/json';
 		if (oldValue) {
@@ -418,6 +487,7 @@ export class UserDataSyncStoreClient extends Disposable {
 		}
 
 		const context = await this.request(url, { type: 'GET', headers, callSite: 'userDataSync.manifest' }, [304], CancellationToken.None);
+		consoleObservableLogger.debug(`manifest(oldValue=${oldValue},headers=${headers}): context → ${context}`);
 
 		let manifest: IUserDataManifest | null = null;
 		if (context.res.statusCode === 304) {
@@ -431,6 +501,7 @@ export class UserDataSyncStoreClient extends Disposable {
 			}
 
 			const content = await asTextOrError(context);
+			consoleObservableLogger.debug(`manifest(oldValue=${oldValue},headers=${headers}): content → ${content}`);
 			if (!content && context.res.statusCode === 304) {
 				throw new UserDataSyncStoreError('Empty response', url, UserDataSyncErrorCode.EmptyResponse, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
 			}
@@ -457,11 +528,14 @@ export class UserDataSyncStoreClient extends Disposable {
 			this.storageService.store(USER_SESSION_ID_KEY, manifest.session, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
 
+		consoleObservableLogger.info(`manifest(oldValue=${oldValue}, headers=${headers}): API call took ${Date.now() - _start} ms`);
 		return manifest;
 	}
 
 	async clear(): Promise<void> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			throw new Error('No settings sync store url configured.');
 		}
 
@@ -474,20 +548,25 @@ export class UserDataSyncStoreClient extends Disposable {
 
 	async getLatestData(headers: IHeaders = {}): Promise<IUserDataSyncLatestData | null> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug(`>>> Entering getLatestData(headers=${headers})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting getLatestData(headers=${headers})`);
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.userDataSyncStoreUrl, 'download', 'latest').toString();
+		consoleObservableLogger.debug(`getLatestData(headers=${headers}): url → ${url}`);
 
 		headers = { ...headers };
 		headers['Content-Type'] = 'application/json';
 		const context = await this.request(url, { type: 'GET', headers, callSite: 'userDataSync.getLatestData' }, [], CancellationToken.None);
+		consoleObservableLogger.debug(`getLatestData(headers=${headers}): context → ${context}`);
 
 		if (!isSuccess(context)) {
 			throw new UserDataSyncStoreError('Server returned ' + context.res.statusCode, url, UserDataSyncErrorCode.EmptyResponse, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
 		}
 
 		const serverData = await asJson<IDownloadLatestDataType>(context);
+		consoleObservableLogger.debug(`getLatestData(headers=${headers}): serverData → ${serverData}`);
 		if (!serverData) {
 			return null;
 		}
@@ -519,18 +598,23 @@ export class UserDataSyncStoreClient extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.info(`getLatestData(headers=${headers}): API call took ${Date.now() - _start} ms`);
 		return result;
 	}
 
 	async getActivityData(): Promise<VSBufferReadableStream> {
 		if (!this.userDataSyncStoreUrl) {
+			consoleObservableLogger.debug('>>> Entering getActivityData()'); const _start = Date.now();
+			consoleObservableLogger.debug('<<< Exiting getActivityData()');
 			throw new Error('No settings sync store url configured.');
 		}
 
 		const url = joinPath(this.userDataSyncStoreUrl, 'download').toString();
+		consoleObservableLogger.debug(`getActivityData(): url → ${url}`);
 		const headers: IHeaders = {};
 
 		const context = await this.request(url, { type: 'GET', headers, callSite: 'userDataSync.getActivityData' }, [], CancellationToken.None);
+		consoleObservableLogger.debug(`getActivityData(): context → ${context}`);
 
 		if (!isSuccess(context)) {
 			throw new UserDataSyncStoreError('Server returned ' + context.res.statusCode, url, UserDataSyncErrorCode.EmptyResponse, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
@@ -540,16 +624,21 @@ export class UserDataSyncStoreClient extends Disposable {
 			throw new UserDataSyncStoreError('Empty response', url, UserDataSyncErrorCode.EmptyResponse, context.res.statusCode, context.res.headers[HEADER_OPERATION_ID]);
 		}
 
+		consoleObservableLogger.info(`getActivityData(): API call took ${Date.now() - _start} ms`);
 		return context.stream;
 	}
 
 	private getResourceUrl(userDataSyncStoreUrl: URI, collection: string | undefined, resource: ServerResource): URI {
+		consoleObservableLogger.debug(`>>> Entering getResourceUrl(userDataSyncStoreUrl=${userDataSyncStoreUrl},collection=${collection},resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceUrl(userDataSyncStoreUrl=${userDataSyncStoreUrl},collection=${collection},resource=${resource})`);
 		return collection ? joinPath(userDataSyncStoreUrl, 'collection', collection, 'resource', resource) : joinPath(userDataSyncStoreUrl, 'resource', resource);
 	}
 
 	private clearSession(): void {
+		consoleObservableLogger.debug('>>> Entering clearSession()');
 		this.storageService.remove(USER_SESSION_ID_KEY, StorageScope.APPLICATION);
 		this.storageService.remove(MACHINE_SESSION_ID_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug('<<< Exiting clearSession()');
 	}
 
 	private async request(url: string, options: IRequestOptions, successCodes: number[], token: CancellationToken): Promise<IRequestContext> {
@@ -686,8 +775,11 @@ export class UserDataSyncStoreClient extends Disposable {
 
 	private addSessionHeaders(headers: IHeaders): void {
 		let machineSessionId = this.storageService.get(MACHINE_SESSION_ID_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.info(`addSessionHeaders(headers=${headers}): API call took ${Date.now() - _start} ms`);
 		if (machineSessionId === undefined) {
+			consoleObservableLogger.debug(`>>> Entering addSessionHeaders(headers=${headers})`); const _start = Date.now();
 			machineSessionId = generateUuid();
+			consoleObservableLogger.debug(`<<< Exiting addSessionHeaders(headers=${headers})`);
 			this.storageService.store(MACHINE_SESSION_ID_KEY, machineSessionId, StorageScope.APPLICATION, StorageTarget.MACHINE);
 		}
 		headers['X-Machine-Session-Id'] = machineSessionId;
@@ -714,7 +806,9 @@ export class UserDataSyncStoreService extends UserDataSyncStoreClient implements
 		@IStorageService storageService: IStorageService,
 	) {
 		super(userDataSyncStoreManagementService.userDataSyncStore?.url, productService, requestService, logService, environmentService, fileService, storageService);
+		consoleObservableLogger.debug(`>>> Entering constructor(userDataSyncStoreManagementService=${userDataSyncStoreManagementService},productService=${productService},requestService=${requestService},logService=${logService},environmentService=${environmentService},fileService=${fileService},storageService=${storageService})`);
 		this._register(userDataSyncStoreManagementService.onDidChangeUserDataSyncStore(() => this.updateUserDataSyncStoreUrl(userDataSyncStoreManagementService.userDataSyncStore?.url)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(userDataSyncStoreManagementService=${userDataSyncStoreManagementService},productService=${productService},requestService=${requestService},logService=${logService},environmentService=${environmentService},fileService=${fileService},storageService=${storageService})`);
 	}
 
 }
@@ -750,12 +844,16 @@ export class RequestsSession {
 	}
 
 	private isExpired(): boolean {
+		consoleObservableLogger.debug('>>> Entering isExpired()');
+		consoleObservableLogger.debug('<<< Exiting isExpired()');
 		return this.startTime !== undefined && new Date().getTime() - this.startTime.getTime() > this.interval;
 	}
 
 	private reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.requests = [];
 		this.startTime = undefined;
+		consoleObservableLogger.debug(`reset(): this.requests → ${this.requests}`);
 	}
 
 }

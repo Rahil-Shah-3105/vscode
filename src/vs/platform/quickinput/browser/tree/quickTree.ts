@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,6 +42,7 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 
 	constructor(ui: QuickInputUI) {
 		super(ui);
+		consoleObservableLogger.debug(`>>> Entering constructor(ui=${ui})`);
 		this.onDidAccept = Event.any(ui.onDidAccept, this._onDidAcceptEmitter.event);
 		this._registerAutoruns();
 		this._register(ui.tree.onDidChangeCheckedLeafItems(e => this._onDidChangeCheckedLeafItems.fire(e as T[])));
@@ -48,6 +50,7 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 		// Sync active items with tree focus changes
 		this._register(ui.tree.tree.onDidChangeFocus(e => {
 			this._activeItems.set(ui.tree.getActiveItems() as T[], undefined);
+			consoleObservableLogger.debug(`<<< Exiting constructor(ui=${ui})`);
 		}));
 	}
 
@@ -84,32 +87,47 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 	get checkedLeafItems(): readonly T[] { return this.ui.tree.getCheckedLeafItems() as any as readonly T[]; }
 
 	setItemTree(itemTree: T[]): void {
+		consoleObservableLogger.debug(`>>> Entering setItemTree(itemTree=${itemTree})`);
 		this._itemTree.set(itemTree, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setItemTree(itemTree=${itemTree})`);
 	}
 
 	getParent(element: T): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering getParent(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getParent(element=${element})`);
 		return this.ui.tree.tree.getParentElement(element) as T ?? undefined;
 	}
 
 	expand(element: T): void {
+		consoleObservableLogger.debug(`>>> Entering expand(element=${element})`);
 		this.ui.tree.tree.expand(element);
+		consoleObservableLogger.debug(`<<< Exiting expand(element=${element})`);
 	}
 	collapse(element: T): void {
+		consoleObservableLogger.debug(`>>> Entering collapse(element=${element})`);
 		this.ui.tree.tree.collapse(element);
+		consoleObservableLogger.debug(`<<< Exiting collapse(element=${element})`);
 	}
 	isCollapsed(element: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering isCollapsed(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isCollapsed(element=${element})`);
 		return this.ui.tree.tree.isCollapsed(element);
 	}
 	focusOnInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusOnInput()');
 		this.ui.inputBox.setFocus();
+		consoleObservableLogger.debug('<<< Exiting focusOnInput()');
 	}
 
 	reveal(element: T): void {
+		consoleObservableLogger.debug(`>>> Entering reveal(element=${element})`);
 		this.ui.tree.tree.reveal(element);
 		this.ui.tree.tree.setFocus([element]);
+		consoleObservableLogger.debug(`<<< Exiting reveal(element=${element})`);
 	}
 
 	override show() {
+		consoleObservableLogger.debug('>>> Entering show()');
 		if (!this.visible) {
 			const visibilities: Visibilities = {
 				title: !!this.title || !!this.step || !!this.titleButtons.length,
@@ -152,12 +170,17 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 		// to do this. ref https://github.com/microsoft/vscode/issues/258617
 		setTimeout0(() => this.ui.count.setCount(this.ui.tree.getCheckedLeafItems().length));
 		const checkAllState = getParentNodeState([...this.ui.tree.tree.getNode().children]);
+		consoleObservableLogger.debug(`show(): checkAllState → ${checkAllState}`);
 		if (this.ui.checkAll.checked !== checkAllState) {
 			this.ui.checkAll.checked = checkAllState;
+			consoleObservableLogger.debug('<<< Exiting show()');
+			consoleObservableLogger.debug('>>> Entering update()');
+			consoleObservableLogger.debug('<<< Exiting update()');
 		}
 	}
 
 	protected override update() {
+		consoleObservableLogger.debug('>>> Entering update()');
 		if (!this.visible) {
 			return;
 		}
@@ -180,18 +203,24 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 	}
 
 	_registerListeners(): void {
+	consoleObservableLogger.debug('>>> Entering _registerListeners()');
 
+	consoleObservableLogger.debug('<<< Exiting _registerListeners()');
 	}
 
 	// TODO: Move to using autoruns instead of update function
 	_registerAutoruns(): void {
 		this.registerVisibleAutorun(reader => {
+			consoleObservableLogger.debug('>>> Entering _registerAutoruns()');
 			const value = this._value.read(reader);
 			this.ui.inputBox.value = value;
+			consoleObservableLogger.debug(`_registerAutoruns(): value → ${value}`);
+			consoleObservableLogger.debug('<<< Exiting _registerAutoruns()');
 			this.ui.tree.filter(value);
 		});
 		this.registerVisibleAutorun(reader => {
 			let ariaLabel = this._ariaLabel.read(reader);
+			consoleObservableLogger.debug(`_registerAutoruns(): ariaLabel → ${ariaLabel}`);
 			if (!ariaLabel) {
 				ariaLabel = this.placeholder || QuickTree.DEFAULT_ARIA_LABEL;
 				// If we have a title, include it in the aria label.
@@ -208,21 +237,26 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 		});
 		this.registerVisibleAutorun(reader => {
 			const placeholder = this._placeholder.read(reader);
+			consoleObservableLogger.debug(`_registerAutoruns(): placeholder → ${placeholder}`);
 			if (this.ui.inputBox.placeholder !== placeholder) {
 				this.ui.inputBox.placeholder = placeholder ?? '';
 			}
 		});
 		this.registerVisibleAutorun((reader) => {
 			const matchOnLabel = this._matchOnLabel.read(reader);
+			consoleObservableLogger.debug(`_registerAutoruns(): matchOnLabel → ${matchOnLabel}`);
 			const matchOnDescription = this._matchOnDescription.read(reader);
+			consoleObservableLogger.debug(`_registerAutoruns(): matchOnDescription → ${matchOnDescription}`);
 			this.ui.tree.updateFilterOptions({ matchOnLabel, matchOnDescription });
 		});
 		this.registerVisibleAutorun((reader) => {
 			const sortByLabel = this._sortByLabel.read(reader);
+			consoleObservableLogger.debug(`_registerAutoruns(): sortByLabel → ${sortByLabel}`);
 			this.ui.tree.sortByLabel = sortByLabel;
 		});
 		this.registerVisibleAutorun((reader) => {
 			const itemTree = this._itemTree.read(reader);
+			consoleObservableLogger.debug(`_registerAutoruns(): itemTree → ${itemTree}`);
 			this.ui.tree.setTreeData(itemTree);
 		});
 	}
@@ -236,9 +270,11 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 	}
 
 	focus(focus: QuickPickFocus): void {
+		consoleObservableLogger.debug(`>>> Entering focus(focus=${focus})`);
 		this.ui.tree.focus(focus);
 		// To allow things like space to check/uncheck items
 		this.ui.tree.tree.domFocus();
+		consoleObservableLogger.debug(`<<< Exiting focus(focus=${focus})`);
 	}
 
 	/**
@@ -246,6 +282,8 @@ export class QuickTree<T extends IQuickTreeItem> extends QuickInput implements I
 	 * @param inBackground Whether you are accepting an item in the background and keeping the picker open.
 	 */
 	accept(_inBackground?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering accept(_inBackground=${_inBackground})`);
 		this._onDidAcceptEmitter.fire();
+		consoleObservableLogger.debug(`<<< Exiting accept(_inBackground=${_inBackground})`);
 	}
 }

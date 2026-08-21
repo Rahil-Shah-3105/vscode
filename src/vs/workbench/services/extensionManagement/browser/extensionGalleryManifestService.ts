@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,8 +18,10 @@ class WebExtensionGalleryManifestService extends ExtensionGalleryManifestService
 	) {
 		super(productService);
 		const remoteConnection = remoteAgentService.getConnection();
+		consoleObservableLogger.debug(`constructor(productService=${productService},remoteAgentService=${remoteAgentService}): remoteConnection → ${remoteConnection}`);
 		if (remoteConnection) {
 			const channel = remoteConnection.getChannel('extensionGalleryManifest');
+			consoleObservableLogger.debug(`constructor(productService=${productService},remoteAgentService=${remoteAgentService}): channel → ${channel}`);
 			this.getExtensionGalleryManifest().then(manifest => {
 				channel.call('setExtensionGalleryManifest', [manifest]);
 				this._register(this.onDidChangeExtensionGalleryManifest(manifest => channel.call('setExtensionGalleryManifest', [manifest])));

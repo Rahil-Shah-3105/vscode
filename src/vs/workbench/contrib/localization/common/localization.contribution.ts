@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,9 +18,11 @@ import { ExtensionsRegistry } from '../../../services/extensions/common/extensio
 export class BaseLocalizationWorkbenchContribution extends Disposable implements IWorkbenchContribution {
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		// Register action to configure locale and related settings
 		registerAction2(ConfigureDisplayLanguageAction);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 		registerAction2(ClearDisplayLanguageAction);
 
 		ExtensionsRegistry.registerExtensionPoint({
@@ -80,12 +83,16 @@ class LocalizationsDataRenderer extends Disposable implements IExtensionFeatureT
 	readonly type = 'table';
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.localizations;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const localizations = manifest.contributes?.localizations || [];
 		if (!localizations.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 

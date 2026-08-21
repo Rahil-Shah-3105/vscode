@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,8 +30,10 @@ export class Range {
 	readonly end: Position;
 
 	constructor(startLine: number, startCol: number, endLine: number, endCol: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startLine=${startLine},startCol=${startCol},endLine=${endLine},endCol=${endCol})`);
 		this.start = new Position(startLine, startCol);
 		this.end = new Position(endLine, endCol);
+		consoleObservableLogger.debug(`<<< Exiting constructor(startLine=${startLine},startCol=${startCol},endLine=${endLine},endCol=${endCol})`);
 	}
 
 	isEmpty = false;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,12 +16,15 @@ export class SurroundSelectionCommand implements ICommand {
 	private readonly _charAfterSelection: string;
 
 	constructor(range: Selection, charBeforeSelection: string, charAfterSelection: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},charBeforeSelection=${charBeforeSelection},charAfterSelection=${charAfterSelection})`);
 		this._range = range;
 		this._charBeforeSelection = charBeforeSelection;
 		this._charAfterSelection = charAfterSelection;
+		consoleObservableLogger.debug(`constructor(range=${range},charBeforeSelection=${charBeforeSelection},charAfterSelection=${charAfterSelection}): this._charAfterSelection → ${this._charAfterSelection}`);
 	}
 
 	public getEditOperations(model: ITextModel, builder: IEditOperationBuilder): void {
+		consoleObservableLogger.debug(`>>> Entering getEditOperations(model=${model},builder=${builder})`);
 		builder.addTrackedEditOperation(new Range(
 			this._range.startLineNumber,
 			this._range.startColumn,
@@ -34,13 +38,16 @@ export class SurroundSelectionCommand implements ICommand {
 			this._range.endLineNumber,
 			this._range.endColumn
 		), this._charAfterSelection || null); // addTrackedEditOperation() ignores us if the text == ''. Causing a chain of errors in computeCursorState()
+		consoleObservableLogger.debug(`<<< Exiting getEditOperations(model=${model},builder=${builder})`);
 	}
 
 	public computeCursorState(model: ITextModel, helper: ICursorStateComputerData): Selection {
+		consoleObservableLogger.debug(`>>> Entering computeCursorState(model=${model},helper=${helper})`);
 		const inverseEditOperations = helper.getInverseEditOperations();
 		const firstOperationRange = inverseEditOperations[0].range;
 		const secondOperationRange = inverseEditOperations[1].range;
 
+		consoleObservableLogger.debug(`<<< Exiting computeCursorState(model=${model},helper=${helper})`);
 		return new Selection(
 			firstOperationRange.endLineNumber,
 			firstOperationRange.endColumn,

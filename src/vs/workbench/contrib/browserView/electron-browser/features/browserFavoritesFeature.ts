@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,6 +57,7 @@ class FavoriteIndicator extends Disposable {
 		private readonly _keybindingService: IKeybindingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},_keybindingService=${_keybindingService})`);
 		const hoverDelegate = this._register(instantiationService.createInstance(
 			WorkbenchHoverDelegate,
 			'element',
@@ -63,6 +65,7 @@ class FavoriteIndicator extends Disposable {
 			{ position: { hoverPosition: HoverPosition.ABOVE } }
 		));
 
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},_keybindingService=${_keybindingService}): hoverDelegate → ${hoverDelegate}`);
 		this.element = $('.browser-favorite-indicator-container');
 		this.element.style.display = 'none';
 		this._button = this._register(new Button(this.element, {
@@ -77,18 +80,24 @@ class FavoriteIndicator extends Disposable {
 		this._register(this._button.onDidClick(() => this._onDidClick.fire()));
 		this._register(this._keybindingService.onDidUpdateKeybindings(() => {
 			this._button.setTitle(this._tooltip());
+			consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},_keybindingService=${_keybindingService})`);
 		}));
 	}
 
 	private _tooltip(): string {
+		consoleObservableLogger.debug('>>> Entering _tooltip()');
 		const kb = this._keybindingService.lookupKeybinding(BrowserViewCommandId.ToggleFavorite)?.getLabel();
+		consoleObservableLogger.debug(`_tooltip(): kb → ${kb}`);
+		consoleObservableLogger.debug('<<< Exiting _tooltip()');
 		return kb
 			? localize('browser.removeFavoriteWithKb', "Remove from Favorites ({0})", kb)
 			: localize('browser.removeFavorite', "Remove from Favorites");
 	}
 
 	setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisible(visible=${visible})`);
 		this.element.style.display = visible ? '' : 'none';
+		consoleObservableLogger.debug(`<<< Exiting setVisible(visible=${visible})`);
 	}
 }
 
@@ -120,6 +129,7 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 		@IKeybindingService private readonly _keybindingService: IKeybindingService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},_storageService=${_storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},_keybindingService=${_keybindingService})`);
 		this._load();
 		this._isFavoriteContext = CONTEXT_BROWSER_URL_IS_FAVORITED.bindTo(contextKeyService);
 
@@ -131,6 +141,7 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 		this._register(this._storageService.onDidChangeValue(
 			StorageScope.WORKSPACE, BrowserFavoritesFeature.STORAGE_KEY, storageListenerStore,
 		)(() => {
+			consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},_keybindingService=${_keybindingService}): storageListenerStore → ${storageListenerStore}`);
 			this._load();
 			this._refresh();
 			this._onDidChangeState.fire();
@@ -143,6 +154,7 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 			onDidChange: this._onDidChangeState.event,
 			getSuggestions: async ({ input }) => {
 				const suggestions: IBrowserUrlSuggestion[] = [];
+				consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},_keybindingService=${_keybindingService}): this._suggestionProvider → ${this._suggestionProvider}`);
 				const current = input.url;
 				for (const url of this._urls) {
 					if (url === current) {
@@ -171,6 +183,7 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 			getActions: input => {
 				const url = input.url;
 				if (!url) {
+					consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},_keybindingService=${_keybindingService}): this._actionProvider → ${this._actionProvider}`);
 					return [];
 				}
 				const favorite = this._urls.has(url);
@@ -187,8 +200,11 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 					run: target => {
 						const u = target.url;
 						if (u) {
+							consoleObservableLogger.debug(`constructor(editor=${editor},_storageService=${_storageService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},_keybindingService=${_keybindingService}): favorite → ${favorite}`);
 							this._toggle(u);
 						}
+						consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
+						consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 					},
 				};
 				return [action];
@@ -211,39 +227,54 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 	protected override onModelAttached(model: IBrowserViewModel, store: DisposableStore): void {
 		// Button visuals, indicator visibility, and context key depend on input.url.
 		store.add(model.onDidNavigate(() => {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
 			this._refresh();
+			consoleObservableLogger.debug(`<<< Exiting onModelAttached(model=${model},store=${store})`);
 			this._onDidChangeState.fire();
 		}));
 		this._refresh();
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._isFavoriteContext.reset();
 		this._indicator.setVisible(false);
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 
 	isFavorite(url: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFavorite(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting isFavorite(url=${url})`);
 		return this._urls.has(url);
 	}
 
 	toggleCurrent(): void {
 		const url = this.editor.model?.url;
 		if (url) {
+			consoleObservableLogger.debug('>>> Entering toggleCurrent()');
 			this._toggle(url);
+			consoleObservableLogger.debug('<<< Exiting toggleCurrent()');
 		}
 	}
 
 	private _refresh(): void {
+		consoleObservableLogger.debug('>>> Entering _refresh()');
 		const url = this.editor.model?.url ?? '';
+		consoleObservableLogger.debug(`_refresh(): url → ${url}`);
 		const favorite = !!url && this._urls.has(url);
+		consoleObservableLogger.debug(`_refresh(): favorite → ${favorite}`);
 		this._isFavoriteContext.set(favorite);
 		this._indicator.setVisible(favorite);
+		consoleObservableLogger.debug('<<< Exiting _refresh()');
 	}
 
 	private _load(): void {
 		const raw = this._storageService.get(BrowserFavoritesFeature.STORAGE_KEY, StorageScope.WORKSPACE);
+		consoleObservableLogger.debug(`_load(): raw → ${raw}`);
+		consoleObservableLogger.debug('>>> Entering _load()'); const _start = Date.now();
 		if (!raw) {
 			this._urls = new Set();
+			consoleObservableLogger.info(`_load(): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 		try {
@@ -252,12 +283,16 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 				Array.isArray(parsed) ? parsed.filter((u): u is string => typeof u === 'string') : []
 			);
 		} catch {
+			consoleObservableLogger.error('Exception in _load()');
 			this._urls = new Set();
 		}
+		consoleObservableLogger.debug('<<< Exiting _load()');
 	}
 
 	private _toggle(url: string): void {
 		if (this._urls.has(url)) {
+			consoleObservableLogger.debug(`>>> Entering _toggle(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting _toggle(url=${url})`);
 			this._urls.delete(url);
 		} else {
 			this._urls.add(url);
@@ -276,6 +311,8 @@ export class BrowserFavoritesFeature extends BrowserEditorContribution {
 	// delete button on suggestions) must use this rather than `_toggle`.
 	private _remove(url: string): void {
 		if (!this._urls.has(url)) {
+			consoleObservableLogger.debug(`>>> Entering _remove(url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting _remove(url=${url})`);
 			return;
 		}
 		this._urls.delete(url);
@@ -325,7 +362,9 @@ class ToggleFavoriteAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			browserEditor.getContribution(BrowserFavoritesFeature)?.toggleCurrent();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }

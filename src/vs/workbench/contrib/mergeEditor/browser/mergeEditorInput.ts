@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,8 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 	override closeHandler: IEditorCloseHandler;
 
 	private get useWorkingCopy() {
+		consoleObservableLogger.debug('>>> Entering useWorkingCopy()');
+		consoleObservableLogger.debug('<<< Exiting useWorkingCopy()');
 		return this.configurationService.getValue('mergeEditor.useWorkingCopy') ?? false;
 	}
 
@@ -66,12 +69,16 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 		@ILogService private readonly logService: ILogService,
 	) {
 		super(result, undefined, editorService, textFileService, labelService, fileService, filesConfigurationService, textResourceConfigurationService, customEditorLabelService);
+		consoleObservableLogger.debug(`>>> Entering constructor(base=${base},input1=${input1},input2=${input2},result=${result},_instaService=${_instaService},editorService=${editorService},textFileService=${textFileService},labelService=${labelService},fileService=${fileService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},textResourceConfigurationService=${textResourceConfigurationService},customEditorLabelService=${customEditorLabelService},logService=${logService})`);
 		this._focusedEditor = 'result';
 		this.closeHandler = {
 			showConfirm: () => this._inputModel?.shouldConfirmClose() ?? false,
 			confirm: async (editors) => {
 				assertFn(() => editors.every(e => e.editor instanceof MergeEditorInput));
+				consoleObservableLogger.debug(`constructor(base=${base},input1=${input1},input2=${input2},result=${result},_instaService=${_instaService},editorService=${editorService},textFileService=${textFileService},labelService=${labelService},fileService=${fileService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},textResourceConfigurationService=${textResourceConfigurationService},customEditorLabelService=${customEditorLabelService},logService=${logService}): this._focusedEditor → ${this._focusedEditor}`);
 				const inputModels = editors.map(e => (e.editor as MergeEditorInput)._inputModel).filter(isDefined);
+				consoleObservableLogger.debug(`<<< Exiting constructor(base=${base},input1=${input1},input2=${input2},result=${result},_instaService=${_instaService},editorService=${editorService},textFileService=${textFileService},labelService=${labelService},fileService=${fileService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},textResourceConfigurationService=${textResourceConfigurationService},customEditorLabelService=${customEditorLabelService},logService=${logService})`);
+				consoleObservableLogger.debug(`constructor(base=${base},input1=${input1},input2=${input2},result=${result},_instaService=${_instaService},editorService=${editorService},textFileService=${textFileService},labelService=${labelService},fileService=${fileService},configurationService=${configurationService},filesConfigurationService=${filesConfigurationService},textResourceConfigurationService=${textResourceConfigurationService},customEditorLabelService=${customEditorLabelService},logService=${logService}): inputModels → ${inputModels}`);
 				return await this._inputModel!.confirmClose(inputModels);
 			},
 		};
@@ -84,7 +91,9 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	override get typeId(): string {
@@ -104,6 +113,8 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('name', "Merging: {0}", super.getName());
 	}
 
@@ -111,6 +122,7 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 
 	override async resolve(): Promise<IMergeEditorInputModel> {
 		if (!this._inputModel) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
 			const inputModel = this._register(await this.mergeEditorModeFactory.createInputModel({
 				base: this.base,
 				input1: this.input1,
@@ -119,12 +131,14 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 			}));
 			this._inputModel = inputModel;
 
+			consoleObservableLogger.debug(`resolve(): this._inputModel → ${this._inputModel}`);
 			this._register(autorun(reader => {
 				/** @description fire dirty event */
 				inputModel.isDirty.read(reader);
 				this._onDidChangeDirty.fire();
 			}));
 
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 			await this._inputModel.model.onInitialized;
 		}
 
@@ -132,15 +146,21 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 	}
 
 	public async accept(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering accept()');
 		await this._inputModel?.accept();
+		consoleObservableLogger.debug('<<< Exiting accept()');
 	}
 
 	override async save(group: number, options?: ITextFileSaveOptions | undefined): Promise<IUntypedEditorInput | undefined> {
+		consoleObservableLogger.debug(`>>> Entering save(group=${group},options=${options})`);
 		await this._inputModel?.save(options);
+		consoleObservableLogger.debug(`<<< Exiting save(group=${group},options=${options})`);
 		return undefined;
 	}
 
 	override toUntyped(): IResourceMergeEditorInput {
+		consoleObservableLogger.debug('>>> Entering toUntyped()');
+		consoleObservableLogger.debug('<<< Exiting toUntyped()');
 		return {
 			input1: { resource: this.input1.uri, label: this.input1.title, description: this.input1.description, detail: this.input1.detail },
 			input2: { resource: this.input2.uri, label: this.input2.title, description: this.input2.description, detail: this.input2.detail },
@@ -154,6 +174,8 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 		if (otherInput instanceof MergeEditorInput) {
@@ -174,17 +196,23 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 	}
 
 	override async revert(group: number, options?: IRevertOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering revert(group=${group},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting revert(group=${group},options=${options})`);
 		return this._inputModel?.revert(options);
 	}
 
 	// ---- FileEditorInput
 
 	override isDirty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 		return this._inputModel?.isDirty.get() ?? false;
 	}
 
 	setLanguageId(languageId: string, source?: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLanguageId(languageId=${languageId},source=${source})`);
 		this._inputModel?.model.setLanguageId(languageId, source);
+		consoleObservableLogger.debug(`<<< Exiting setLanguageId(languageId=${languageId},source=${source})`);
 	}
 
 	/**
@@ -192,9 +220,12 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 	 */
 	public updateFocusedEditor(editor: MergeEditorType): void {
 		if (this._focusedEditor !== editor) {
+			consoleObservableLogger.debug(`>>> Entering updateFocusedEditor(editor=${editor})`);
 			this._focusedEditor = editor;
 			this.logService.trace('alertFocusedEditor', editor);
+			consoleObservableLogger.debug(`updateFocusedEditor(editor=${editor}): this._focusedEditor → ${this._focusedEditor}`);
 			alertFocusedEditor(editor);
+			consoleObservableLogger.debug(`<<< Exiting updateFocusedEditor(editor=${editor})`);
 		}
 	}
 
@@ -202,6 +233,7 @@ export class MergeEditorInput extends AbstractTextResourceEditorInput implements
 }
 
 function alertFocusedEditor(editor: MergeEditorType) {
+	consoleObservableLogger.debug(`>>> Entering alertFocusedEditor(editor=${editor})`);
 	switch (editor) {
 		case 'input1':
 			alert(localize('mergeEditor.input1', "Incoming, Left Input"));
@@ -213,4 +245,5 @@ function alertFocusedEditor(editor: MergeEditorType) {
 			alert(localize('mergeEditor.result', "Merge Result"));
 			break;
 	}
+	consoleObservableLogger.debug(`<<< Exiting alertFocusedEditor(editor=${editor})`);
 }

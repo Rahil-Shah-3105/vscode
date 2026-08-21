@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { Client } from 'chrome-remote-interface';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { timeout } from '../common/async.js';
 
 export interface ProfileResult {
@@ -60,6 +61,7 @@ export interface StartOptions {
 async function connectWithRetry(host: string | undefined, port: number, tries: number = 10, retryWait: number = 50, errors: Error[] = [], target?: (targets: Target[]) => Target): Promise<Client> {
 	if (typeof target === 'undefined') {
 		target = function (targets: Target[]) {
+			consoleObservableLogger.debug(`>>> Entering function(targets=${targets})`);
 			const target = targets.find(target => {
 				if (target.webSocketDebuggerUrl) {
 					if (target.type === 'page') {
@@ -68,6 +70,7 @@ async function connectWithRetry(host: string | undefined, port: number, tries: n
 						return true;
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting function(targets=${targets})`);
 				return false;
 			});
 			if (!target) {
@@ -75,7 +78,10 @@ async function connectWithRetry(host: string | undefined, port: number, tries: n
 					code: string;
 					constructor() {
 						super('no target');
+						consoleObservableLogger.debug('>>> Entering constructor()');
 						this.code = 'ECONNREFUSED';
+						consoleObservableLogger.debug(`constructor(): this.code → ${this.code}`);
+						consoleObservableLogger.debug(`constructor(): this.errors → ${this.errors}`);
 					}
 				};
 			}
@@ -111,12 +117,15 @@ async function connectWithRetry(host: string | undefined, port: number, tries: n
 export async function startProfiling(options: StartOptions): Promise<ProfilingSession> {
 
 	const client = await connectWithRetry(options.host, options.port, options.tries, options.retryWait, [], options.target);
+	consoleObservableLogger.debug(`startProfiling(options=${options}): client → ${client}`);
 	const { Runtime, Profiler } = client;
 
 	if (options.checkForPaused) {
+		consoleObservableLogger.debug(`>>> Entering startProfiling(options=${options})`);
 		// ensure the runtime isn't being debugged
 		const { Debugger } = client;
 		let isPaused = false;
+		consoleObservableLogger.debug(`startProfiling(options=${options}): isPaused → ${isPaused}`);
 		client.on('event', (message) => {
 			if (message.method === 'Debugger.paused') {
 				isPaused = true;
@@ -130,6 +139,7 @@ export async function startProfiling(options: StartOptions): Promise<ProfilingSe
 			// disconnects. Because things are relatively short-lived
 			// we trade the leakage for being able to debug
 			throw new Error('runtime is paused');
+		consoleObservableLogger.debug(`<<< Exiting startProfiling(options=${options})`);
 		}
 	} else {
 		// resume from inspect-brk
@@ -148,6 +158,7 @@ export async function startProfiling(options: StartOptions): Promise<ProfilingSe
 			}
 			const data = await Profiler.stop();
 			await client.close();
+			consoleObservableLogger.debug(`function(n=${n}): data → ${data}`);
 			return data as ProfileResult;
 		}
 	};

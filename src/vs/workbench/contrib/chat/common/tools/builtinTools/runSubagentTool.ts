@@ -23,6 +23,7 @@ import { IChatProgress, IChatService } from '../../chatService/chatService.js';
 import { ChatAgentLocation, ChatConfiguration, ChatModeKind } from '../../constants.js';
 import { COPILOT_VENDOR_ID, ILanguageModelChatMetadata, ILanguageModelsService } from '../../languageModels.js';
 import type { ChatModel, IChatRequestModeInstructions } from '../../model/chatModel.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getChatSessionType } from '../../model/chatUri.js';
 import { IChatAgentRequest, IChatAgentResult, IChatAgentService } from '../../participants/chatAgents.js';
 import { ComputeAutomaticInstructions } from '../../promptSyntax/computeAutomaticInstructions.js';
@@ -93,6 +94,7 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 	}
 
 	getToolData(): IToolData {
+		consoleObservableLogger.debug('>>> Entering getToolData()');
 		const modelDescription = BaseModelDescription;
 
 		const properties: IJSONSchemaMap = {
@@ -114,6 +116,7 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 			description: 'Optional model for the subagent. Format: "Model Name (Vendor)", vendor is usually "copilot". Only use to enforce a specific model.',
 		};
 
+		consoleObservableLogger.debug(`getToolData(): properties.agentName → ${properties.agentName}`);
 		const inputSchema: IJSONSchema & { properties: IJSONSchemaMap } = {
 			type: 'object',
 			properties,
@@ -129,6 +132,7 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 			source: ToolDataSource.Internal,
 			inputSchema: inputSchema
 		};
+		consoleObservableLogger.debug(`getToolData(): properties.model → ${properties.model}`);
 		return runSubagentToolData;
 	}
 
@@ -239,6 +243,7 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 
 			let inEdit = false;
 			const progressCallback = (parts: IChatProgress[]) => {
+				consoleObservableLogger.debug(`>>> Entering progressCallback(parts=${parts})`);
 				for (const part of parts) {
 					// Usage events carry the subagent's running credit total; keep the
 					// latest for its hover and fold it into the parent response total.
@@ -270,6 +275,7 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 
 						// Collect markdown content for the tool result
 						markdownParts.push(part.content.value);
+						consoleObservableLogger.debug(`<<< Exiting progressCallback(parts=${parts})`);
 					}
 				}
 			};
@@ -420,7 +426,10 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 	}
 
 	private async getSubAgentByName(name: string): Promise<ICustomAgent | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getSubAgentByName(name=${name})`);
 		const agents = await this.promptsService.getCustomAgents(CancellationToken.None);
+		consoleObservableLogger.debug(`getSubAgentByName(name=${name}): agents → ${agents}`);
+		consoleObservableLogger.debug(`<<< Exiting getSubAgentByName(name=${name})`);
 		return agents.find(agent => agent.name === name && agent.enabled);
 	}
 
@@ -430,11 +439,15 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 	 */
 	private checkMultiplierConstraint(modelId: string, mainModelId: string | undefined): { exceeds: false } | { exceeds: true; reason: string } {
 		if (!mainModelId || modelId === mainModelId) {
+			consoleObservableLogger.debug(`>>> Entering checkMultiplierConstraint(modelId=${modelId},mainModelId=${mainModelId})`);
+			consoleObservableLogger.debug(`<<< Exiting checkMultiplierConstraint(modelId=${modelId},mainModelId=${mainModelId})`);
 			return { exceeds: false };
 		}
 
 		const mainModelMetadata = this.languageModelsService.lookupLanguageModel(mainModelId);
+		consoleObservableLogger.debug(`checkMultiplierConstraint(modelId=${modelId},mainModelId=${mainModelId}): mainModelMetadata → ${mainModelMetadata}`);
 		const modelMetadata = this.languageModelsService.lookupLanguageModel(modelId);
+		consoleObservableLogger.debug(`checkMultiplierConstraint(modelId=${modelId},mainModelId=${mainModelId}): modelMetadata → ${modelMetadata}`);
 		const mainMultiplier = mainModelMetadata?.multiplierNumeric;
 		const modelMultiplier = modelMetadata?.multiplierNumeric;
 
@@ -462,7 +475,10 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 				&& !m.metadata.targetChatSessionType
 			);
 
+		consoleObservableLogger.debug(`getAvailableModelsInfo(mainModelId=${mainModelId}): models → ${models}`);
 		if (models.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering getAvailableModelsInfo(mainModelId=${mainModelId})`);
+			consoleObservableLogger.debug(`<<< Exiting getAvailableModelsInfo(mainModelId=${mainModelId})`);
 			return 'No models available.';
 		}
 
@@ -471,7 +487,9 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 
 		for (const { id, metadata } of models) {
 			const qualifiedName = ILanguageModelChatMetadata.asQualifiedName(metadata);
+			consoleObservableLogger.debug(`getAvailableModelsInfo(mainModelId=${mainModelId}): qualifiedName → ${qualifiedName}`);
 			const check = this.checkMultiplierConstraint(id, mainModelId);
+			consoleObservableLogger.debug(`getAvailableModelsInfo(mainModelId=${mainModelId}): check → ${check}`);
 
 			if (check.exceeds) {
 				unavailableDueToMultiplier.push(qualifiedName);
@@ -499,17 +517,22 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 	 */
 	private resolveSubagentModel(subagent: ICustomAgent | undefined, mainModelId: string | undefined, explicitModelQualifiedName?: string): { modeModelId: string | undefined; resolvedModelName: string | undefined } {
 		let modeModelId = mainModelId;
+		consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): modeModelId → ${modeModelId}`);
 		let explicitModelResolved = false;
+		consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): explicitModelResolved → ${explicitModelResolved}`);
 
 		// Explicit model parameter takes highest priority
 		if (explicitModelQualifiedName) {
+			consoleObservableLogger.debug(`>>> Entering resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName})`);
 			const lm = this.languageModelsService.lookupLanguageModelByQualifiedName(explicitModelQualifiedName);
 			if (lm?.identifier) {
+				consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): lm → ${lm}`);
 				modeModelId = lm.identifier;
 				explicitModelResolved = true;
 			} else {
 				// Model not found - throw error with available models
 				throw new Error(`Requested model '${explicitModelQualifiedName}' not found. ${this.getAvailableModelsInfo(mainModelId)}`);
+			consoleObservableLogger.debug(`<<< Exiting resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName})`);
 			}
 		}
 
@@ -520,11 +543,15 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 				// for built-in agents (e.g. Explore), whose model list is a curated convenience fallback. A
 				// user-authored agent's model list is a deliberate choice and is always honored as-is.
 				const mainModelMetadata = mainModelId ? this.languageModelsService.lookupLanguageModel(mainModelId) : undefined;
+				consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): mainModelMetadata → ${mainModelMetadata}`);
 				const mainModelIsByok = !!mainModelMetadata && isByokModel(mainModelMetadata);
+				consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): mainModelIsByok → ${mainModelIsByok}`);
 				const skipCopilotFallbacks = mainModelIsByok && isBuiltinAgent(subagent.source, subagent.uri, this.productService);
+				consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): skipCopilotFallbacks → ${skipCopilotFallbacks}`);
 				// Find the actual model identifier from the qualified name(s)
 				for (const qualifiedName of modeModelQualifiedNames) {
 					const lmByQualifiedName = this.languageModelsService.lookupLanguageModelByQualifiedName(qualifiedName);
+					consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): lmByQualifiedName → ${lmByQualifiedName}`);
 					if (lmByQualifiedName?.identifier) {
 						if (skipCopilotFallbacks && lmByQualifiedName.metadata.vendor === COPILOT_VENDOR_ID) {
 							continue;
@@ -539,13 +566,16 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 		// Check multiplier constraint - throw error if requested model exceeds main model's cost tier
 		if (modeModelId) {
 			const check = this.checkMultiplierConstraint(modeModelId, mainModelId);
+			consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): check → ${check}`);
 			if (check.exceeds) {
 				const modelMetadata = this.languageModelsService.lookupLanguageModel(modeModelId);
+				consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): modelMetadata → ${modelMetadata}`);
 				throw new Error(`Requested model '${modelMetadata?.name}' ${check.reason}. ${this.getAvailableModelsInfo(mainModelId)}`);
 			}
 		}
 
 		const resolvedModelMetadata = modeModelId ? this.languageModelsService.lookupLanguageModel(modeModelId) : undefined;
+		consoleObservableLogger.debug(`resolveSubagentModel(subagent=${subagent},mainModelId=${mainModelId},explicitModelQualifiedName=${explicitModelQualifiedName}): resolvedModelMetadata → ${resolvedModelMetadata}`);
 		return { modeModelId, resolvedModelName: resolvedModelMetadata?.name };
 	}
 
@@ -573,15 +603,21 @@ export class RunSubagentTool extends Disposable implements IToolImpl {
 	}
 
 	private normalizeRequestedAgentName(agentName: string | undefined): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering normalizeRequestedAgentName(agentName=${agentName})`);
 		const normalized = agentName?.trim();
+		consoleObservableLogger.debug(`normalizeRequestedAgentName(agentName=${agentName}): normalized → ${normalized}`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeRequestedAgentName(agentName=${agentName})`);
 		return normalized ? normalized : undefined;
 	}
 
 	private getCurrentModeInstructions(sessionResource: URI): IChatRequestModeInstructions | undefined {
 		if (typeof this.chatService.getSession !== 'function') {
+			consoleObservableLogger.debug(`>>> Entering getCurrentModeInstructions(sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting getCurrentModeInstructions(sessionResource=${sessionResource})`);
 			return undefined;
 		}
 		const model = this.chatService.getSession(sessionResource) as ChatModel | undefined;
+		consoleObservableLogger.debug(`getCurrentModeInstructions(sessionResource=${sessionResource}): model → ${model}`);
 		return model?.getRequests().at(-1)?.modeInfo?.modeInstructions;
 	}
 }

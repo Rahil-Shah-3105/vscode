@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,6 +49,8 @@ export const EnableChatDebugToolsCommandId = 'chat.enableDebugTools';
 
 export function shouldShowOpenEditorsContext(widget: Pick<IChatWidget, 'viewModel' | 'lockedAgentId'>, hasEligibleOpenEditors: boolean): boolean {
 	if (!hasEligibleOpenEditors) {
+		consoleObservableLogger.debug(`>>> Entering shouldShowOpenEditorsContext(widget=${widget},hasEligibleOpenEditors=${hasEligibleOpenEditors})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldShowOpenEditorsContext(widget=${widget},hasEligibleOpenEditors=${hasEligibleOpenEditors})`);
 		return false;
 	}
 
@@ -72,6 +75,7 @@ export class ChatContextContributions extends Disposable implements IWorkbenchCo
 		@IChatContextPickService contextPickService: IChatContextPickService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},contextPickService=${contextPickService})`);
 
 		// ###############################################################################################
 		//
@@ -98,6 +102,8 @@ class ToolsContextPickerPick implements IChatContextPickerItem {
 	readonly ordinal = -500;
 
 	isEnabled(widget: IChatWidget): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(widget=${widget})`);
 		return !!widget.attachmentCapabilities.supportsToolAttachments;
 	}
 
@@ -107,6 +113,7 @@ class ToolsContextPickerPick implements IChatContextPickerItem {
 		const items: Pick[] = [];
 
 		for (const [entry, enabled] of widget.input.selectedToolsModel.entriesMap.get()) {
+			consoleObservableLogger.debug(`>>> Entering asPicker(widget=${widget})`);
 			if (enabled) {
 				if (isToolSet(entry)) {
 					items.push({
@@ -123,11 +130,13 @@ class ToolsContextPickerPick implements IChatContextPickerItem {
 						asAttachment: (): IChatRequestToolEntry => toToolVariableEntry(entry)
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting asPicker(widget=${widget})`);
 			}
 		}
 
 		items.sort((a, b) => {
 			let res = a.toolInfo.ordinal - b.toolInfo.ordinal;
+			consoleObservableLogger.debug(`asPicker(widget=${widget}): res → ${res}`);
 			if (res === 0) {
 				res = a.toolInfo.label.localeCompare(b.toolInfo.label);
 			}
@@ -179,10 +188,12 @@ class OpenEditorContextValuePick implements IChatContextValueItem {
 	async asAttachment(): Promise<IChatRequestVariableEntry[]> {
 		const result: IChatRequestVariableEntry[] = [];
 		for (const editor of this._editorService.editors) {
+			consoleObservableLogger.debug('>>> Entering asAttachment()');
 			if (!(editor instanceof FileEditorInput || editor instanceof DiffEditorInput || editor instanceof UntitledTextEditorInput || editor instanceof NotebookEditorInput)) {
 				continue;
 			}
 			const uri = EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY });
+			consoleObservableLogger.debug(`asAttachment(): uri → ${uri}`);
 			if (!uri) {
 				continue;
 			}
@@ -237,7 +248,9 @@ export class TerminalContext implements IChatContextValueItem {
 	readonly icon = Codicon.terminal;
 	readonly label = localize('terminal', 'Terminal');
 	constructor(private readonly _resource: URI, @ITerminalService private readonly _terminalService: ITerminalService) {
+	consoleObservableLogger.debug(`>>> Entering constructor(URI=${URI},ITerminalService=${ITerminalService})`);
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(URI=${URI},ITerminalService=${ITerminalService})`);
 	}
 	isEnabled(widget: IChatWidget) {
 		const terminal = this._terminalService.getInstanceFromResource(this._resource);
@@ -266,11 +279,13 @@ export class TerminalContext implements IChatContextValueItem {
 		const cleanup = new DisposableStore();
 		let disposed = false;
 		const disposeCleanup = () => {
+			consoleObservableLogger.debug('>>> Entering disposeCleanup()');
 			if (disposed) {
 				return;
 			}
 			disposed = true;
 			cleanup.dispose();
+			consoleObservableLogger.debug(`disposeCleanup(): disposed → ${disposed}`);
 		};
 		cleanup.add(widget.attachmentModel.onDidChange(e => {
 			if (e.deleted.includes(attachment.id)) {
@@ -288,7 +303,10 @@ export class TerminalContext implements IChatContextValueItem {
 	private asValue(command: ITerminalCommand): string {
 		let value = `Command: ${command.command}`;
 		const output = command.getOutput();
+		consoleObservableLogger.debug(`asValue(command=${command}): output → ${output}`);
 		if (output) {
+			consoleObservableLogger.debug(`>>> Entering asValue(command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting asValue(command=${command})`);
 			value += `\nOutput:\n${output}`;
 		}
 		if (typeof command.exitCode === 'number') {
@@ -316,6 +334,7 @@ class ScreenshotContextValuePick implements IChatContextValueItem {
 
 	async asAttachment(): Promise<IChatRequestVariableEntry | undefined> {
 		const blob = await this._hostService.getScreenshot();
+		consoleObservableLogger.debug(`asAttachment(): blob → ${blob}`);
 		return blob && convertBufferToScreenshotVariable(blob);
 	}
 }
@@ -340,6 +359,7 @@ class SessionReferenceContextPickerPick implements IChatContextPickerItem {
 	asPicker(widget: IChatWidget): IChatContextPicker {
 		const currentSessionResource = widget.viewModel?.sessionResource;
 		const onlyShowAttachableCopilotCliSessions = !!currentSessionResource && isAgentHostTarget(getChatSessionType(currentSessionResource));
+		consoleObservableLogger.debug(`asPicker(widget=${widget}): onlyShowAttachableCopilotCliSessions → ${onlyShowAttachableCopilotCliSessions}`);
 		return {
 			placeholder: localize('chatContext.sessions.placeholder', 'Select a session'),
 			picks: (async () => {
@@ -380,7 +400,9 @@ class SessionReferenceContextPickerPick implements IChatContextPickerItem {
 	}
 
 	private _canAttachCopilotCliSession(sessionResource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering _canAttachCopilotCliSession(sessionResource=${sessionResource})`);
 		// For now, attachments while in an Agent Host Copilot harness are attachable when backed by Copilot CLI events.jsonl.
+		consoleObservableLogger.debug(`<<< Exiting _canAttachCopilotCliSession(sessionResource=${sessionResource})`);
 		return !!buildHostLocalEventsPath(
 			sessionResource,
 			this._pathService.userHome({ preferLocal: true }),

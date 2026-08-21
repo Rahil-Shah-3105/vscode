@@ -35,6 +35,7 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 
 			// Clean up per-gateway change-event forwarders for this client
 			const gatewaysForClient = this._clientGateways.get(c.ctx);
+			logger.debug(`constructor(_ipcServer=${_ipcServer},mcpGatewayService=${mcpGatewayService},_loggerService=${_loggerService}): gatewaysForClient → ${gatewaysForClient}`);
 			if (gatewaysForClient) {
 				for (const gatewayId of gatewaysForClient) {
 					this._gatewayDisposables.deleteAndDispose(gatewayId);
@@ -46,6 +47,8 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 
 	listen<T>(_ctx: TContext, event: string): Event<T> {
 		if (event === 'onDidChangeGatewayServers') {
+			logger.debug(`>>> Entering listen(_ctx=${_ctx},event=${event})`);
+			logger.debug(`<<< Exiting listen(_ctx=${_ctx},event=${event})`);
 			return this._onDidChangeGatewayServers.event as Event<T>;
 		}
 		throw new Error(`Invalid listen: ${event}`);
@@ -53,6 +56,7 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 
 	async call<T>(ctx: TContext, command: string, args?: unknown): Promise<T> {
 		const logger = this._loggerService.getLogger('mcpGateway');
+		logger.debug(`call(ctx=${ctx},command=${command},args=${args}): logger → ${logger}`);
 		logger?.debug(`[McpGateway][Channel] IPC call: ${command} from client ${ctx}`);
 
 		switch (command) {
@@ -67,6 +71,8 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 				const result = await this.mcpGatewayService.createGateway(ctx, {
 					onDidChangeServers: Event.map(onDidChangeServersListener, servers => {
 						currentServers = servers;
+						logger.debug(`call(ctx=${ctx},command=${command},args=${args}): brokerChannel → ${brokerChannel}`);
+						logger.debug(`call(ctx=${ctx},command=${command},args=${args}): currentServers → ${currentServers}`);
 						return servers;
 					}),
 					onDidChangeTools: brokerChannel.listen<void>('onDidChangeTools'),
@@ -81,6 +87,8 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 				// Forward server change events via IPC
 				const gatewayStore = new DisposableStore();
 				gatewayStore.add(result.onDidChangeServers(servers => {
+					logger.debug(`call(ctx=${ctx},command=${command},args=${args}): result → ${result}`);
+					logger.debug(`call(ctx=${ctx},command=${command},args=${args}): onDidChangeServersListener → ${onDidChangeServersListener}`);
 					this._onDidChangeGatewayServers.fire({ gatewayId: result.gatewayId, servers });
 				}));
 				this._gatewayDisposables.set(result.gatewayId, gatewayStore);
@@ -98,6 +106,7 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 				return { gatewayId: result.gatewayId, servers: result.servers } as T;
 			}
 			case 'disposeGateway': {
+				logger.debug(`<<< Exiting call(ctx=${ctx},command=${command},args=${args})`);
 				const gatewayId = args as string;
 				logger?.info(`[McpGateway][Channel] Disposing gateway: ${gatewayId} for client ${ctx}`);
 				this._gatewayDisposables.deleteAndDispose(gatewayId);
@@ -106,6 +115,7 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 				const gatewaysForClient = this._clientGateways.get(ctx);
 				if (gatewaysForClient) {
 					gatewaysForClient.delete(gatewayId);
+					logger.debug(`call(ctx=${ctx},command=${command},args=${args}): gatewaysForClient → ${gatewaysForClient}`);
 					if (gatewaysForClient.size === 0) {
 						this._clientGateways.delete(ctx);
 					}
@@ -114,6 +124,7 @@ export class McpGatewayChannel<TContext> extends Disposable implements IServerCh
 				await this.mcpGatewayService.disposeGateway(gatewayId);
 				return undefined as T;
 			}
+			logger.info(`call(ctx=${ctx}, command=${command}, args=${args}): API call took ${Date.now() - _start} ms`);
 		}
 
 		throw new Error(`Invalid call: ${command}`);

@@ -1,3 +1,4 @@
+const logger = new VsCodeOutputLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ interface ISnapshot {
 function fontStyleRules(): string {
 	const rules: string[] = [];
 	for (let fontStyle = 1; fontStyle <= 15; fontStyle++) {
+		logger.debug('>>> Entering fontStyleRules()');
 		const declarations: string[] = [];
 		if (fontStyle & 1) { declarations.push('font-style: italic;'); }
 		if (fontStyle & 2) { declarations.push('font-weight: bold;'); }
@@ -50,19 +52,24 @@ function fontStyleRules(): string {
 		if (fontStyle & 4) { decorations.push('underline'); }
 		if (fontStyle & 8) { decorations.push('line-through'); }
 		if (decorations.length) { declarations.push(`text-decoration: ${decorations.join(' ')};`); }
+		logger.debug('<<< Exiting fontStyleRules()');
 		rules.push(`.tok-mdhl-fs-${fontStyle} { ${declarations.join(' ')} }`);
 	}
 	return rules.join('\n');
 }
 
 function colorRules(colorMap: readonly string[]): string {
+	logger.debug(`>>> Entering colorRules(colorMap=${colorMap})`);
+	logger.debug(`<<< Exiting colorRules(colorMap=${colorMap})`);
 	return colorMap.map((color, index) => `.tok-mdhl-fg-${index} { color: ${color}; }`).join('\n');
 }
 
 function classNameFor(foreground: number, fontStyle: number): string | undefined {
+	logger.debug(`>>> Entering classNameFor(foreground=${foreground},fontStyle=${fontStyle})`);
 	const parts: string[] = [];
 	if (foreground > 0) { parts.push(`mdhl-fg-${foreground}`); }
 	if (fontStyle > 0) { parts.push(`mdhl-fs-${fontStyle}`); }
+	logger.debug(`<<< Exiting classNameFor(foreground=${foreground},fontStyle=${fontStyle})`);
 	return parts.length ? parts.join('.') : undefined;
 }
 
@@ -70,10 +77,13 @@ function makeSnapshot(tokens: readonly IRenderToken[]): ISnapshot {
 	let total = 0;
 	for (const token of tokens) { total += token.length; }
 	const range = OffsetRange.ofLength(total);
+	logger.debug(`makeSnapshot(tokens=<redacted>): range → ${range}`);
 	return { getTokens: () => ({ range, tokens }) };
 }
 
 function unstyledTokens(length: number): readonly IRenderToken[] {
+	logger.debug(`>>> Entering unstyledTokens(length=${length})`);
+	logger.debug(`<<< Exiting unstyledTokens(length=${length})`);
 	return length > 0 ? [{ length, className: undefined }] : [];
 }
 
@@ -110,6 +120,7 @@ class HighlighterDocument {
 		languageId: string,
 		initialText: string,
 	) {
+		logger.debug(`>>> Entering constructor(owner=${owner},languageId=${languageId},initialText=${initialText})`);
 		this.#owner = owner;
 		this.#languageId = languageId;
 		this.#text = initialText;
@@ -119,26 +130,36 @@ class HighlighterDocument {
 	}
 
 	update(edit: StringEdit, tx: ITransaction): void {
+		logger.debug(`>>> Entering update(edit=${edit},tx=${tx})`);
 		const newText = edit.apply(this.#text);
+		logger.debug(`update(edit=${edit},tx=${tx}): newText → ${newText}`);
 		const previousLength = this.#text.length;
 		this.#tokens = adjustTokens(this.#tokens, previousLength, newText.length);
 		this.#text = newText;
 		this.snapshot.set(makeSnapshot(this.#tokens), tx, LengthEdit.replace(OffsetRange.ofLength(previousLength), newText.length));
 		this.#request(newText);
+		logger.debug(`<<< Exiting update(edit=${edit},tx=${tx})`);
 	}
 
 	/** Re-highlights the current text, e.g. after a theme change. */
 	refresh(): void {
+		logger.debug('>>> Entering refresh()');
 		this.#request(this.#text);
+		logger.debug('<<< Exiting refresh()');
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.#owner._remove(this);
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	async #request(text: string): Promise<void> {
 		const result = await this.#owner.request(text, this.#languageId);
+		logger.debug(`request(text=${text}): result → ${result}`);
 		if (text !== this.#text) {
+			logger.debug(`>>> Entering request(text=${text})`);
+			logger.debug(`<<< Exiting request(text=${text})`);
 			return;
 		}
 		this.#tokens = result.tokens.map(token => ({ length: token.length, className: classNameFor(token.foreground, token.fontStyle) }));
@@ -167,8 +188,11 @@ export class WebviewSyntaxHighlighter {
 	}
 
 	create(languageId: string, initialText: string): HighlighterDocument {
+		logger.debug(`>>> Entering create(languageId=${languageId},initialText=${initialText})`);
 		const document = new HighlighterDocument(this, languageId, initialText);
+		logger.debug(`create(languageId=${languageId},initialText=${initialText}): document → ${document}`);
 		this.#documents.add(document);
+		logger.debug(`<<< Exiting create(languageId=${languageId},initialText=${initialText})`);
 		return document;
 	}
 
@@ -190,6 +214,7 @@ export class WebviewSyntaxHighlighter {
 				const resolve = this.#pending.get(message.requestId!);
 				if (resolve) {
 					this.#pending.delete(message.requestId!);
+					logger.debug(`handleMessage(message=${message}): resolve → ${resolve}`);
 					this.#updateColors(message.colorMap!);
 					resolve({ tokens: message.tokens!, colorMap: message.colorMap! });
 				}
@@ -201,16 +226,23 @@ export class WebviewSyntaxHighlighter {
 				}
 				return true;
 			}
+				const startTime: number = Date.now();
 			default:
+				logger.info(`handleMessage(message)=${message}: database operation took ${Date.now() - startTime} ms`);
+				logger.debug(`<<< Exiting handleMessage(message=${message})`);
 				return false;
 		}
 	}
 
 	_remove(document: HighlighterDocument): void {
+		logger.debug(`>>> Entering _remove(document=${document})`);
 		this.#documents.delete(document);
+		logger.debug(`<<< Exiting _remove(document=${document})`);
 	}
 
 	#updateColors(colorMap: readonly string[]): void {
+		logger.debug(`>>> Entering updateColors(colorMap=${colorMap})`);
 		this.#styleElement.textContent = `${fontStyleRules()}\n${colorRules(colorMap)}`;
+		logger.debug(`<<< Exiting updateColors(colorMap=${colorMap})`);
 	}
 }

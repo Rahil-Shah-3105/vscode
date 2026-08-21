@@ -20,6 +20,7 @@ import { DeferredPromise } from '../../../../base/common/async.js';
 import { ClaudePromptQueue, IPendingSdkMessage } from './claudePromptQueue.js';
 import { ClaudeSdkMessageRouter } from './claudeSdkMessageRouter.js';
 import type { SubagentRegistry } from './claudeSubagentRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Callback the agent supplies via {@link ClaudeSdkPipeline.attachRematerializer}
@@ -94,8 +95,11 @@ export class ClaudeSdkPipeline extends Disposable {
 	 * not yet bound (session not materialized).
 	 */
 	async reloadPlugins(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reloadPlugins()');
 		const query = await this._ensureQueryBound();
+		consoleObservableLogger.debug(`reloadPlugins(): query → ${query}`);
 		await query.reloadPlugins();
+		consoleObservableLogger.debug('<<< Exiting reloadPlugins()');
 	}
 
 	/**
@@ -108,29 +112,38 @@ export class ClaudeSdkPipeline extends Disposable {
 	 * client-side enablement separately.
 	 */
 	async snapshotResolvedCustomizations(): Promise<ISdkResolvedCustomizations> {
+		consoleObservableLogger.debug('>>> Entering snapshotResolvedCustomizations()');
 		const query = await this._ensureQueryBound();
+		consoleObservableLogger.debug(`snapshotResolvedCustomizations(): query → ${query}`);
 		const [commands, agents, mcpServers] = await Promise.all([
 			query.supportedCommands(),
 			query.supportedAgents(),
 			query.mcpServerStatus(),
 		]);
+		consoleObservableLogger.debug('<<< Exiting snapshotResolvedCustomizations()');
 		return { commands, agents, mcpServers, plugins: this._initPlugins };
 	}
 
 	async startMcpServer(serverName: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering startMcpServer(serverName=${serverName})`);
 		const query = await this._ensureQueryBound();
+		consoleObservableLogger.debug(`startMcpServer(serverName=${serverName}): query → ${query}`);
 		return this._applyMcpServerEnablement(query, serverName, true);
 	}
 
 	async stopMcpServer(serverName: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering stopMcpServer(serverName=${serverName})`);
 		const query = await this._ensureQueryBound();
+		consoleObservableLogger.debug(`stopMcpServer(serverName=${serverName}): query → ${query}`);
 		return this._applyMcpServerEnablement(query, serverName, false);
 	}
 
 	async reconcileMcpServerEnablement(desired: ReadonlyMap<string, boolean>): Promise<boolean> {
 		const query = await this._ensureQueryBound();
+		consoleObservableLogger.debug(`reconcileMcpServerEnablement(desired=${desired}): query → ${query}`);
 		const observed = new Map((await query.mcpServerStatus()).map(server => [server.name, server.status !== 'disabled']));
 		for (const [serverName, enabled] of desired) {
+			consoleObservableLogger.debug(`>>> Entering reconcileMcpServerEnablement(desired=${desired})`);
 			// `desired` is session-scoped state, so it can name servers this
 			// particular chat's query does not have (another chat that has not
 			// finished connecting its servers, or a chat created after the
@@ -150,6 +163,8 @@ export class ClaudeSdkPipeline extends Disposable {
 
 	private async _applyMcpServerEnablement(query: Query, serverName: string, enabled: boolean): Promise<boolean> {
 		if (!query.toggleMcpServer || (enabled && !query.reconnectMcpServer)) {
+			consoleObservableLogger.debug(`>>> Entering _applyMcpServerEnablement(query=${query},serverName=${serverName},enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting _applyMcpServerEnablement(query=${query},serverName=${serverName},enabled=${enabled})`);
 			return false;
 		}
 		await query.toggleMcpServer(serverName, enabled);
@@ -168,6 +183,8 @@ export class ClaudeSdkPipeline extends Disposable {
 	 */
 	private async _ensureQueryBound(): Promise<Query> {
 		if (this._needsRebind) {
+			consoleObservableLogger.debug('>>> Entering _ensureQueryBound()');
+			consoleObservableLogger.debug('<<< Exiting _ensureQueryBound()');
 			await this._rebindQuery('recover');
 		}
 		if (!this._query) {
@@ -184,8 +201,11 @@ export class ClaudeSdkPipeline extends Disposable {
 	 * tracks the lifetime of {@link _warm} and is only swapped here.
 	 */
 	private _bindWarmQuery(): Query {
+		consoleObservableLogger.debug('>>> Entering _bindWarmQuery()');
 		const query = this._warm.query(this._queue.iterable);
+		consoleObservableLogger.debug(`_bindWarmQuery(): query → ${query}`);
 		this._query = query;
+		consoleObservableLogger.debug(`_bindWarmQuery(): this._query → ${this._query}`);
 		return query;
 	}
 
@@ -313,7 +333,10 @@ export class ClaudeSdkPipeline extends Disposable {
 			await this._warm[Symbol.asyncDispose]();
 			await this._query?.return(undefined);
 		} catch (err) {
+			consoleObservableLogger.debug('>>> Entering shutdownAndWait()');
 			this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] shutdownAndWait: teardown failed`, err);
+			consoleObservableLogger.error('Exception in shutdownAndWait():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting shutdownAndWait()');
 		}
 	}
 
@@ -324,6 +347,8 @@ export class ClaudeSdkPipeline extends Disposable {
 	 * machinery to every collaborator.
 	 */
 	rebindForRestart(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering rebindForRestart()');
+		consoleObservableLogger.debug('<<< Exiting rebindForRestart()');
 		return this._rebindQuery('restart');
 	}
 
@@ -337,6 +362,8 @@ export class ClaudeSdkPipeline extends Disposable {
 
 	/** Attach the rematerializer hook for abort / crash recovery. Optional — tests that exercise only the dispose path skip this. */
 	attachRematerializer(rematerializer: IRematerializer): void {
+		consoleObservableLogger.debug(`>>> Entering attachRematerializer(rematerializer=${rematerializer})`);
+		consoleObservableLogger.debug(`attachRematerializer(rematerializer=${rematerializer}): this._rematerializer → ${this._rematerializer}`);
 		this._rematerializer = rematerializer;
 	}
 
@@ -347,11 +374,15 @@ export class ClaudeSdkPipeline extends Disposable {
 	 * to avoid a redundant `setModel` / `applyFlagSettings` on first use.
 	 */
 	seedCurrentConfig(model: string | undefined, effort: ClaudeRuntimeEffortLevel | undefined, permissionMode: PermissionMode | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering seedCurrentConfig(model=${model},effort=${effort},permissionMode=${permissionMode})`);
 		this._currentModel = model;
 		this._currentEffort = effort;
 		this._currentPermissionMode = permissionMode;
+		consoleObservableLogger.debug(`seedCurrentConfig(model=${model},effort=${effort},permissionMode=${permissionMode}): this._currentModel → ${this._currentModel}`);
 		this._appliedModel = model;
 		this._appliedEffort = effort;
+		consoleObservableLogger.debug(`seedCurrentConfig(model=${model},effort=${effort},permissionMode=${permissionMode}): this._currentEffort → ${this._currentEffort}`);
+		consoleObservableLogger.debug(`seedCurrentConfig(model=${model},effort=${effort},permissionMode=${permissionMode}): this._appliedPermissionMode → ${this._appliedPermissionMode}`);
 		this._appliedPermissionMode = permissionMode;
 	}
 
@@ -364,10 +395,14 @@ export class ClaudeSdkPipeline extends Disposable {
 	async setModel(model: string): Promise<void> {
 		this._currentModel = model;
 		if (this._query && !this._needsRebind && model !== this._appliedModel) {
+			consoleObservableLogger.debug(`>>> Entering setModel(model=${model})`);
 			try {
 				await this._query.setModel(model);
+				consoleObservableLogger.debug(`setModel(model=${model}): this._currentModel → ${this._currentModel}`);
 				this._appliedModel = model;
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in setModel(model=${model}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`setModel(model=${model}): this._appliedModel → ${this._appliedModel}`);
 				this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] setModel failed: ${err}`);
 			}
 		}
@@ -388,10 +423,14 @@ export class ClaudeSdkPipeline extends Disposable {
 	async setEffort(effort: ClaudeRuntimeEffortLevel | undefined): Promise<void> {
 		this._currentEffort = effort;
 		if (this._query && !this._needsRebind && effort !== this._appliedEffort) {
+			consoleObservableLogger.debug(`>>> Entering setEffort(effort=${effort})`);
 			try {
 				await this._query.applyFlagSettings({ effortLevel: effort ?? null });
+				consoleObservableLogger.debug(`setEffort(effort=${effort}): this._currentEffort → ${this._currentEffort}`);
 				this._appliedEffort = effort;
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in setEffort(effort=${effort}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`setEffort(effort=${effort}): this._appliedEffort → ${this._appliedEffort}`);
 				this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] setEffort failed: ${err}`);
 			}
 		}
@@ -414,8 +453,10 @@ export class ClaudeSdkPipeline extends Disposable {
 	 * the new transport (→ `model_not_supported`).
 	 */
 	bufferConfigForRebind(model: string, effort: ClaudeRuntimeEffortLevel | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering bufferConfigForRebind(model=${model},effort=${effort})`);
 		this._currentModel = model;
 		this._currentEffort = effort;
+		consoleObservableLogger.debug(`bufferConfigForRebind(model=${model},effort=${effort}): this._currentModel → ${this._currentModel}`);
 	}
 
 	/**
@@ -427,6 +468,8 @@ export class ClaudeSdkPipeline extends Disposable {
 	 */
 	async send(prompt: SDKUserMessage, turnId: string, clientContext?: IAgentHostClientTelemetryContext): Promise<void> {
 		if (this._needsRebind) {
+			consoleObservableLogger.debug(`>>> Entering send(prompt=${prompt},turnId=${turnId},clientContext=${clientContext})`);
+			consoleObservableLogger.debug(`<<< Exiting send(prompt=${prompt},turnId=${turnId},clientContext=${clientContext})`);
 			await this._rebindQuery('recover');
 		}
 		if (this._abortController.signal.aborted) {
@@ -461,7 +504,10 @@ export class ClaudeSdkPipeline extends Disposable {
 	 */
 	injectSteering(prompt: SDKUserMessage, pendingMessageId: string): void {
 		if (this._abortController.signal.aborted) {
+			consoleObservableLogger.debug(`>>> Entering injectSteering(prompt=${prompt},pendingMessageId=${pendingMessageId})`);
 			this._logService.warn(`[Claude:${this.sessionId}] injectSteering: dropped (controller aborted) id=${pendingMessageId}`);
+			consoleObservableLogger.error(`Exception in injectSteering(prompt=${prompt},pendingMessageId=${pendingMessageId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting injectSteering(prompt=${prompt},pendingMessageId=${pendingMessageId})`);
 			return;
 		}
 		const parent = this._queue.peekParent();
@@ -470,6 +516,7 @@ export class ClaudeSdkPipeline extends Disposable {
 			return;
 		}
 		const sdkUuid = typeof prompt.uuid === 'string' ? prompt.uuid : pendingMessageId;
+		consoleObservableLogger.debug(`injectSteering(prompt=${prompt},pendingMessageId=${pendingMessageId}): parent → ${parent}`);
 		// Steering deferreds aren't observed by anyone (the agent's send
 		// promise is the original entry's deferred); attach a no-op catch
 		// so a `failAll` rejection on abort/crash doesn't surface as an
@@ -499,6 +546,7 @@ export class ClaudeSdkPipeline extends Disposable {
 	 */
 	abort(): void {
 		if (this._abortController.signal.aborted) {
+			consoleObservableLogger.debug('>>> Entering abort()');
 			return;
 		}
 		this._abortController.abort();
@@ -506,6 +554,7 @@ export class ClaudeSdkPipeline extends Disposable {
 		// Mark unhealthy but keep the `_query` handle: the next `send` rebinds,
 		// and `shutdownAndWait` still needs it to await the subprocess exit.
 		this._needsRebind = true;
+		consoleObservableLogger.debug(`abort(): this._needsRebind → ${this._needsRebind}`);
 	}
 
 	/**
@@ -516,19 +565,25 @@ export class ClaudeSdkPipeline extends Disposable {
 	async setPermissionMode(mode: PermissionMode): Promise<void> {
 		this._currentPermissionMode = mode;
 		if (this._query && !this._needsRebind && mode !== this._appliedPermissionMode) {
+			consoleObservableLogger.debug(`>>> Entering setPermissionMode(mode=${mode})`);
 			await this._query.setPermissionMode(mode);
 			this._appliedPermissionMode = mode;
+			consoleObservableLogger.debug(`setPermissionMode(mode=${mode}): this._appliedPermissionMode → ${this._appliedPermissionMode}`);
+			consoleObservableLogger.debug(`setPermissionMode(mode=${mode}): this._currentPermissionMode → ${this._currentPermissionMode}`);
 		}
 	}
 
 	private _wireAbortHandler(controller: AbortController): void {
 		controller.signal.addEventListener('abort', () => {
+			consoleObservableLogger.debug(`>>> Entering _wireAbortHandler(controller=${controller})`);
+			consoleObservableLogger.debug(`<<< Exiting _wireAbortHandler(controller=${controller})`);
 			this._queue.notifyAborted();
 		}, { once: true });
 	}
 
 	private _ensureConsumerLoop(): void {
 		if (this._consumerLoopRunning) {
+			consoleObservableLogger.debug('>>> Entering _ensureConsumerLoop()');
 			return;
 		}
 		this._consumerLoopRunning = true;
@@ -554,12 +609,15 @@ export class ClaudeSdkPipeline extends Disposable {
 		void this._processMessages()
 			.catch(err => this._logService.error(`[ClaudeSdkPipeline:${this.sessionId}] _processMessages crashed: ${err}`))
 			.finally(() => {
+				consoleObservableLogger.debug('>>> Entering _runConsumerLoop()');
 				if (!this._store.isDisposed && this._query && this._query !== boundQuery) {
 					this._runConsumerLoop();
 				} else {
 					this._consumerLoopRunning = false;
+					consoleObservableLogger.debug('<<< Exiting _runConsumerLoop()');
 				}
 			});
+			consoleObservableLogger.debug(`_runConsumerLoop(): this._consumerLoopRunning → ${this._consumerLoopRunning}`);
 	}
 
 	/**
@@ -570,18 +628,24 @@ export class ClaudeSdkPipeline extends Disposable {
 	private async _replayCurrentConfig(): Promise<void> {
 		try {
 			if (this._currentModel !== undefined && this._currentModel !== this._appliedModel) {
+				consoleObservableLogger.debug('>>> Entering _replayCurrentConfig()');
 				await this._query?.setModel(this._currentModel);
+				consoleObservableLogger.error('Exception in _replayCurrentConfig():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting _replayCurrentConfig()');
 				this._appliedModel = this._currentModel;
 			}
 			if (this._currentEffort !== undefined && this._currentEffort !== this._appliedEffort) {
+				consoleObservableLogger.debug(`_replayCurrentConfig(): this._appliedModel → ${this._appliedModel}`);
 				await this._query?.applyFlagSettings({ effortLevel: this._currentEffort });
 				this._appliedEffort = this._currentEffort;
 			}
 			if (this._currentPermissionMode !== undefined && this._currentPermissionMode !== this._appliedPermissionMode) {
+				consoleObservableLogger.debug(`_replayCurrentConfig(): this._appliedEffort → ${this._appliedEffort}`);
 				await this._query?.setPermissionMode(this._currentPermissionMode);
 				this._appliedPermissionMode = this._currentPermissionMode;
 			}
 		} catch (err) {
+			consoleObservableLogger.debug(`_replayCurrentConfig(): this._appliedPermissionMode → ${this._appliedPermissionMode}`);
 			this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] _replayCurrentConfig failed: ${err}`);
 		}
 	}
@@ -593,6 +657,8 @@ export class ClaudeSdkPipeline extends Disposable {
 	 */
 	private async _rebindQuery(reason: 'restart' | 'recover'): Promise<void> {
 		if (!this._rematerializer) {
+			consoleObservableLogger.debug(`>>> Entering _rebindQuery(reason=${reason})`);
+			consoleObservableLogger.error(`Exception in _rebindQuery(reason=${reason}): (no error binding)`);
 			throw new Error(`ClaudeSdkPipeline.rebind: no rematerializer attached (reason=${reason})`);
 		}
 		const oldWarm = this._warm;
@@ -601,13 +667,16 @@ export class ClaudeSdkPipeline extends Disposable {
 		// instead of returning early as idempotent against the already-
 		// aborted old controller.
 		const placeholder = new AbortController();
+		consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): placeholder → ${placeholder}`);
 		this._abortController = placeholder;
 		const built = await this._rematerializer(reason);
+		consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): built → ${built}`);
 		// Dispose may have run while we were awaiting the rematerializer.
 		// The dispose chain has already torn down the OLD warm/controller;
 		// the freshly-built pair would otherwise leak its subprocess. Mirror
 		// the post-await abort gate in `_materializeProvisional`.
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): this._abortController → ${this._abortController}`);
 			built.abortController.abort();
 			void Promise.resolve(built.warm[Symbol.asyncDispose]()).catch((err: unknown) =>
 				this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] rebind-after-dispose: warm dispose failed: ${err}`));
@@ -624,12 +693,14 @@ export class ClaudeSdkPipeline extends Disposable {
 				this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] previous WarmQuery dispose failed during aborted rebind: ${err}`));
 			this._queue.failAll(new CancellationError());
 			this._needsRebind = true;
+			consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): this._needsRebind → ${this._needsRebind}`);
 			throw new CancellationError();
 		}
 		void Promise.resolve(oldWarm[Symbol.asyncDispose]()).catch((err: unknown) =>
 			this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] previous WarmQuery dispose failed during rebind: ${err}`));
 		this._warm = built.warm;
 		this._abortController = built.abortController;
+		consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): this._warm → ${this._warm}`);
 		this._wireAbortHandler(built.abortController);
 		this._queue.resetForRebind();
 		this._needsRebind = false;
@@ -639,8 +710,11 @@ export class ClaudeSdkPipeline extends Disposable {
 		// push whatever the consumer last set.
 		this._appliedModel = undefined;
 		this._appliedEffort = undefined;
+		consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): this._appliedModel → ${this._appliedModel}`);
 		this._appliedPermissionMode = undefined;
 		this._bindWarmQuery();
+		consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): this._appliedEffort → ${this._appliedEffort}`);
+		consoleObservableLogger.debug(`_rebindQuery(reason=${reason}): this._appliedPermissionMode → ${this._appliedPermissionMode}`);
 		await this._replayCurrentConfig();
 	}
 
@@ -661,10 +735,14 @@ export class ClaudeSdkPipeline extends Disposable {
 	private async _processMessages(): Promise<void> {
 		const query = this._query;
 		if (!query) {
+			consoleObservableLogger.debug('>>> Entering _processMessages()');
+			consoleObservableLogger.error('Exception in _processMessages():', (handlerErr as Error).message, handlerErr);
+			consoleObservableLogger.debug('<<< Exiting _processMessages()');
 			throw new Error('ClaudeSdkPipeline._processMessages called before query was bound');
 		}
 		try {
 			for await (const message of query) {
+				consoleObservableLogger.debug(`>>> Entering await(query=${query})`);
 				if (this._abortController.signal.aborted) {
 					throw new CancellationError();
 				}
@@ -673,13 +751,19 @@ export class ClaudeSdkPipeline extends Disposable {
 					// resume / post-rebind) so the post-materialize filter is fresh.
 					this._initPlugins = message.plugins ?? [];
 					if (!this._isResumed) {
+						consoleObservableLogger.debug(`_processMessages(): this._initPlugins → ${this._initPlugins}`);
 						this._isResumed = true;
 					}
 				}
 				const parent = this._queue.peekParent();
+				consoleObservableLogger.debug(`_processMessages(): this._isResumed → ${this._isResumed}`);
 				const turnId = parent?.turnId;
+				consoleObservableLogger.debug(`await(query=${query}): parent → ${parent}`);
+				consoleObservableLogger.debug(`await(query=${query}): this._initPlugins → ${this._initPlugins}`);
+				consoleObservableLogger.debug(`await(query=${query}): this._isResumed → ${this._isResumed}`);
 				const clientContext = parent?.clientContext;
 				const turnDuration = parent?.stopWatch.elapsed();
+				consoleObservableLogger.debug(`await(query=${query}): turnDuration → ${turnDuration}`);
 				try {
 					await this._router.handle(message, turnId, {
 						turnDuration,
@@ -688,14 +772,17 @@ export class ClaudeSdkPipeline extends Disposable {
 					});
 				} catch (handlerErr) {
 					this._logService.warn(`[ClaudeSdkPipeline:${this.sessionId}] router threw, skipping: ${handlerErr}`);
+					consoleObservableLogger.error(`Exception in await(query=${query}): ${(handlerErr as Error).message}`, handlerErr);
 				}
 				if (message.type === 'result') {
 					const completed = this._queue.settleHead();
+					consoleObservableLogger.debug(`await(query=${query}): completed → ${completed}`);
 					this._logService.info(`[Claude:${this.sessionId}] result for sdkUuid=${completed?.sdkUuid}`);
 					// Final result: queue fully drained → protocol turn done.
 					// Intermediate result (still pending entries from a
 					// steering preempt) does NOT fire ChatTurnComplete.
 					if (completed && this._queue.isEmpty) {
+						consoleObservableLogger.debug(`<<< Exiting await(query=${query})`);
 						this._onDidProduceSignal.fire({
 							kind: 'action',
 							resource: this.chatChannelUri,
@@ -723,6 +810,7 @@ export class ClaudeSdkPipeline extends Disposable {
 			throw new Error('Claude SDK stream ended without a result message');
 		} catch (err) {
 			const fatal = err instanceof Error ? err : new Error(String(err));
+			consoleObservableLogger.debug(`_processMessages(): fatal → ${fatal}`);
 			// Only the loop that still owns the live query reacts: a later
 			// unwinding pass whose query was already swapped by a rebind must
 			// not clobber the fresh one. Mark unhealthy (keep the handle for
@@ -732,6 +820,7 @@ export class ClaudeSdkPipeline extends Disposable {
 				this._needsRebind = true;
 			}
 			if (!isCancellationError(fatal)) {
+				consoleObservableLogger.debug(`_processMessages(): this._needsRebind → ${this._needsRebind}`);
 				throw fatal;
 			}
 		}

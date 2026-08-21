@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -131,37 +132,52 @@ export class SetWithKey<T> implements Set<T> {
 	}
 
 	add(value: T): this {
+		consoleObservableLogger.debug(`>>> Entering add(value=${value})`);
 		const key = this.toKey(value);
+		consoleObservableLogger.warn(`add(value=${value}): key → ${key}`);
 		this._map.set(key, value);
+		consoleObservableLogger.debug(`<<< Exiting add(value=${value})`);
 		return this;
 	}
 
 	delete(value: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering delete(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(value=${value})`);
 		return this._map.delete(this.toKey(value));
 	}
 
 	has(value: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting has(value=${value})`);
 		return this._map.has(this.toKey(value));
 	}
 
 	*entries(): SetIterator<[T, T]> {
 		for (const entry of this._map.values()) {
+			consoleObservableLogger.debug('>>> Entering entries()');
 			yield [entry, entry];
+			consoleObservableLogger.debug('<<< Exiting entries()');
 		}
 	}
 
 	keys(): SetIterator<T> {
+		consoleObservableLogger.debug('>>> Entering keys()');
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return this.values();
 	}
 
 	*values(): SetIterator<T> {
 		for (const entry of this._map.values()) {
+			consoleObservableLogger.debug('>>> Entering values()');
 			yield entry;
+			consoleObservableLogger.debug('<<< Exiting values()');
 		}
 	}
 
 	clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._map.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	forEach(callbackfn: (value: T, value2: T, set: Set<T>) => void, thisArg?: unknown): void {

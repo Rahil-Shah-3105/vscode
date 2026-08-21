@@ -5,6 +5,7 @@
 
 import './media/mobileSessionFilterChips.css';
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Gesture, EventType as TouchEventType } from '../../../../base/browser/touch.js';
@@ -115,8 +116,10 @@ export class MobileSessionFilterChips extends Disposable {
 		// `scrollContainer`) so we need to remove it too on re-render.
 		// `scrollContainer` itself must be preserved.
 		for (const child of Array.from(this.container.children)) {
+			consoleObservableLogger.debug('>>> Entering renderChips()');
 			if (child !== this.scrollContainer) {
 				child.remove();
+			consoleObservableLogger.debug('<<< Exiting renderChips()');
 			}
 		}
 
@@ -131,19 +134,24 @@ export class MobileSessionFilterChips extends Disposable {
 
 	private createStatusChip(def: IFilterChipDef): void {
 		const chip = DOM.append(this.scrollContainer, $('.mobile-session-filter-chip'));
+		consoleObservableLogger.debug(`createStatusChip(def=${def}): chip → ${chip}`);
 		chip.setAttribute('role', 'button');
 		chip.setAttribute('tabindex', '0');
 		chip.setAttribute('aria-pressed', 'false');
 
 		const label = DOM.append(chip, $('span.chip-label'));
+		consoleObservableLogger.debug(`createStatusChip(def=${def}): label → ${label}`);
 		label.textContent = def.label;
 
+		consoleObservableLogger.debug(`createStatusChip(def=${def}): label.textContent → ${label.textContent}`);
 		this.chipElements.set(def.label, chip);
 
 		// Touch + click handling (iOS requires both per sessions instructions)
 		this.chipDisposables.add(Gesture.addTarget(chip));
 		this.chipDisposables.add(DOM.addDisposableListener(chip, EventType.CLICK, (e) => {
+			consoleObservableLogger.debug(`>>> Entering createStatusChip(def=${def})`);
 			e.preventDefault();
+			consoleObservableLogger.debug(`<<< Exiting createStatusChip(def=${def})`);
 			this.toggleStatusChip(def);
 		}));
 		this.chipDisposables.add(DOM.addDisposableListener(chip, TouchEventType.Tap, () => {
@@ -161,21 +169,26 @@ export class MobileSessionFilterChips extends Disposable {
 
 	private createSortGroupChip(): void {
 		const chip = DOM.append(this.scrollContainer, $('.mobile-session-filter-chip.mobile-session-filter-chip-action'));
+		consoleObservableLogger.debug(`createSortGroupChip(): chip → ${chip}`);
 		chip.setAttribute('role', 'button');
 		chip.setAttribute('tabindex', '0');
 		chip.setAttribute('aria-label', localize('sortGroupAriaLabel', "Sort and group options"));
 
 		const icon = DOM.append(chip, $('span.chip-icon'));
+		consoleObservableLogger.debug(`createSortGroupChip(): icon → ${icon}`);
 		icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.listFilter));
 
 		const label = DOM.append(chip, $('span.chip-label'));
+		consoleObservableLogger.debug(`createSortGroupChip(): label → ${label}`);
 		label.textContent = localize('sortGroup', "Sort");
 
 		const fire = () => this._onDidRequestSortGroup.fire(chip);
 
 		this.chipDisposables.add(Gesture.addTarget(chip));
 		this.chipDisposables.add(DOM.addDisposableListener(chip, EventType.CLICK, (e) => {
+			consoleObservableLogger.debug('>>> Entering createSortGroupChip()');
 			e.preventDefault();
+			consoleObservableLogger.debug('<<< Exiting createSortGroupChip()');
 			fire();
 		}));
 		this.chipDisposables.add(DOM.addDisposableListener(chip, TouchEventType.Tap, () => {
@@ -192,18 +205,22 @@ export class MobileSessionFilterChips extends Disposable {
 
 	private createFindChip(): void {
 		const chip = DOM.append(this.container, $('.mobile-session-filter-chip.mobile-session-filter-chip-action.icon-only'));
+		consoleObservableLogger.debug(`createFindChip(): chip → ${chip}`);
 		chip.setAttribute('role', 'button');
 		chip.setAttribute('tabindex', '0');
 		chip.setAttribute('aria-label', localize('findAriaLabel', "Find session"));
 
 		const icon = DOM.append(chip, $('span.chip-icon'));
+		consoleObservableLogger.debug(`createFindChip(): icon → ${icon}`);
 		icon.classList.add(...ThemeIcon.asClassNameArray(Codicon.search));
 
 		const fire = () => this._onDidRequestFind.fire();
 
 		this.chipDisposables.add(Gesture.addTarget(chip));
 		this.chipDisposables.add(DOM.addDisposableListener(chip, EventType.CLICK, (e) => {
+			consoleObservableLogger.debug('>>> Entering createFindChip()');
 			e.preventDefault();
+			consoleObservableLogger.debug('<<< Exiting createFindChip()');
 			fire();
 		}));
 		this.chipDisposables.add(DOM.addDisposableListener(chip, TouchEventType.Tap, () => {
@@ -230,18 +247,22 @@ export class MobileSessionFilterChips extends Disposable {
 	 */
 	private toggleStatusChip(def: IFilterChipDef): void {
 		const isCurrentlyActive = this.isChipActive(def);
+		consoleObservableLogger.debug(`toggleStatusChip(def=${def}): isCurrentlyActive → ${isCurrentlyActive}`);
 
 		if (isCurrentlyActive) {
+			consoleObservableLogger.debug(`>>> Entering toggleStatusChip(def=${def})`);
 			// Deactivate: clear all status exclusions (show everything)
 			for (const chipDef of MobileSessionFilterChips.CHIP_DEFS) {
 				for (const status of chipDef.statuses) {
 					this.host.setStatusExcluded(status, false);
 				}
+			consoleObservableLogger.debug(`<<< Exiting toggleStatusChip(def=${def})`);
 			}
 		} else {
 			// Activate: exclude all statuses NOT covered by any active chip
 			// First, compute the new set of active chips (current + this one)
 			const willBeActive = new Set<IFilterChipDef>();
+			consoleObservableLogger.debug(`toggleStatusChip(def=${def}): willBeActive → ${willBeActive}`);
 			willBeActive.add(def);
 			for (const otherDef of MobileSessionFilterChips.CHIP_DEFS) {
 				if (otherDef !== def && this.isChipActive(otherDef)) {
@@ -250,6 +271,7 @@ export class MobileSessionFilterChips extends Disposable {
 			}
 
 			const includedStatuses = new Set<SessionStatus>();
+			consoleObservableLogger.debug(`toggleStatusChip(def=${def}): includedStatuses → ${includedStatuses}`);
 			for (const activeDef of willBeActive) {
 				for (const status of activeDef.statuses) {
 					includedStatuses.add(status);
@@ -275,8 +297,12 @@ export class MobileSessionFilterChips extends Disposable {
 	 */
 	private isChipActive(def: IFilterChipDef): boolean {
 		const allStatuses = MobileSessionFilterChips.CHIP_DEFS.flatMap(d => [...d.statuses]);
+		consoleObservableLogger.debug(`isChipActive(def=${def}): allStatuses → ${allStatuses}`);
 		const hasAnyExclusion = allStatuses.some(s => this.host.isStatusExcluded(s));
+		consoleObservableLogger.debug(`isChipActive(def=${def}): hasAnyExclusion → ${hasAnyExclusion}`);
 		if (!hasAnyExclusion) {
+			consoleObservableLogger.debug(`>>> Entering isChipActive(def=${def})`);
+		consoleObservableLogger.debug(`<<< Exiting isChipActive(def=${def})`);
 			return false; // no filters active → no chip is "active"
 		}
 		return def.statuses.every(s => !this.host.isStatusExcluded(s));
@@ -284,11 +310,14 @@ export class MobileSessionFilterChips extends Disposable {
 
 	private syncActiveStates(): void {
 		for (const def of MobileSessionFilterChips.CHIP_DEFS) {
+			consoleObservableLogger.debug('>>> Entering syncActiveStates()');
 			const chip = this.chipElements.get(def.label);
 			if (chip) {
+				consoleObservableLogger.debug(`syncActiveStates(): chip → ${chip}`);
 				const active = this.isChipActive(def);
 				chip.classList.toggle('active', active);
 				chip.setAttribute('aria-pressed', String(active));
+				consoleObservableLogger.debug('<<< Exiting syncActiveStates()');
 			}
 		}
 	}

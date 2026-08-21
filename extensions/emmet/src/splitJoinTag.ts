@@ -4,11 +4,13 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { validate, getEmmetMode, getEmmetConfiguration, getHtmlFlatNode, offsetRangeToVsRange } from './util';
 import { HtmlNode as HtmlFlatNode } from 'EmmetFlatNode';
 import { getRootNode } from './parseDocument';
 
 export function splitJoinTag() {
+	logger.debug('>>> Entering splitJoinTag()');
 	if (!validate(false) || !vscode.window.activeTextEditor) {
 		return;
 	}
@@ -16,6 +18,7 @@ export function splitJoinTag() {
 	const editor = vscode.window.activeTextEditor;
 	const document = editor.document;
 	const rootNode = <HtmlFlatNode>getRootNode(editor.document, true);
+	logger.debug(`splitJoinTag(): rootNode → ${rootNode}`);
 	if (!rootNode) {
 		return;
 	}
@@ -31,6 +34,7 @@ export function splitJoinTag() {
 			}
 		});
 	});
+	logger.debug('<<< Exiting splitJoinTag()');
 }
 
 function getRangesToReplace(document: vscode.TextDocument, nodeToUpdate: HtmlFlatNode): vscode.TextEdit {
@@ -38,13 +42,17 @@ function getRangesToReplace(document: vscode.TextDocument, nodeToUpdate: HtmlFla
 	let textToReplaceWith: string;
 
 	if (!nodeToUpdate.open || !nodeToUpdate.close) {
+		logger.debug(`>>> Entering getRangesToReplace(document=${document},nodeToUpdate=${nodeToUpdate})`);
 		// Split Tag
 		const nodeText = document.getText().substring(nodeToUpdate.start, nodeToUpdate.end);
+		logger.debug(`getRangesToReplace(document=${document},nodeToUpdate=${nodeToUpdate}): nodeText → ${nodeText}`);
 		const m = nodeText.match(/(\s*\/)?>$/);
+		logger.debug(`getRangesToReplace(document=${document},nodeToUpdate=${nodeToUpdate}): m → ${m}`);
 		const end = nodeToUpdate.end;
 		const start = m ? end - m[0].length : end;
 
 		rangeToReplace = offsetRangeToVsRange(document, start, end);
+		logger.debug(`<<< Exiting getRangesToReplace(document=${document},nodeToUpdate=${nodeToUpdate})`);
 		textToReplaceWith = `></${nodeToUpdate.name}>`;
 	} else {
 		// Join Tag
@@ -54,9 +62,11 @@ function getRangesToReplace(document: vscode.TextDocument, nodeToUpdate: HtmlFla
 		textToReplaceWith = '/>';
 
 		const emmetMode = getEmmetMode(document.languageId, {}, []) ?? '';
+		logger.debug(`getRangesToReplace(document=${document},nodeToUpdate=${nodeToUpdate}): emmetMode → ${emmetMode}`);
 		const emmetConfig = getEmmetConfiguration(emmetMode);
 		if (emmetMode && emmetConfig.syntaxProfiles[emmetMode] &&
 			(emmetConfig.syntaxProfiles[emmetMode]['selfClosingStyle'] === 'xhtml' || emmetConfig.syntaxProfiles[emmetMode]['self_closing_tag'] === 'xhtml')) {
+			logger.debug(`getRangesToReplace(document=${document},nodeToUpdate=${nodeToUpdate}): emmetConfig → ${emmetConfig}`);
 			textToReplaceWith = ' ' + textToReplaceWith;
 		}
 	}

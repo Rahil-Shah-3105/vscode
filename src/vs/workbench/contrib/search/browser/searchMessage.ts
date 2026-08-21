@@ -8,6 +8,7 @@ import * as dom from '../../../../base/browser/dom.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { parseLinkedText } from '../../../../base/common/linkedText.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { INotificationService } from '../../../../platform/notification/common/notification.js';
 import { SeverityIcon } from '../../../../base/browser/ui/severityIcon/severityIcon.js';
@@ -27,8 +28,10 @@ export const renderSearchMessage = (
 	disposableStore: DisposableStore,
 	triggerSearch: () => void,
 ): HTMLElement => {
+	consoleObservableLogger.debug(`>>> Entering renderSearchMessage(message=${message},instantiationService=${instantiationService},notificationService=${notificationService},openerService=${openerService},commandService=${commandService},disposableStore=${disposableStore},triggerSearch=${triggerSearch})`);
 	const div = dom.$('div.providerMessage');
 	const linkedText = parseLinkedText(message.text);
+	consoleObservableLogger.debug(`renderSearchMessage(message=${message},instantiationService=${instantiationService},notificationService=${notificationService},openerService=${openerService},commandService=${commandService},disposableStore=${disposableStore},triggerSearch=${triggerSearch}): div → ${div}`);
 	dom.append(div,
 		dom.$('.' +
 			SeverityIcon.className(
@@ -37,6 +40,7 @@ export const renderSearchMessage = (
 					: Severity.Warning)
 				.split(' ')
 				.join('.')));
+				consoleObservableLogger.debug(`renderSearchMessage(message=${message},instantiationService=${instantiationService},notificationService=${notificationService},openerService=${openerService},commandService=${commandService},disposableStore=${disposableStore},triggerSearch=${triggerSearch}): linkedText → ${linkedText}`);
 
 	for (const node of linkedText.nodes) {
 		if (typeof node === 'string') {
@@ -64,7 +68,9 @@ export const renderSearchMessage = (
 				}
 			});
 			disposableStore.add(link);
+			consoleObservableLogger.debug(`renderSearchMessage(message=${message},instantiationService=${instantiationService},notificationService=${notificationService},openerService=${openerService},commandService=${commandService},disposableStore=${disposableStore},triggerSearch=${triggerSearch}): link → ${link}`);
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting renderSearchMessage(message=${message},instantiationService=${instantiationService},notificationService=${notificationService},openerService=${openerService},commandService=${commandService},disposableStore=${disposableStore},triggerSearch=${triggerSearch})`);
 	return div;
 };

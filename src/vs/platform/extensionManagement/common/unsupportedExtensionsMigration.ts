@@ -10,6 +10,7 @@ import { IExtensionStorageService } from './extensionStorage.js';
 import { ExtensionType } from '../../extensions/common/extensions.js';
 import { ILogService } from '../../log/common/log.js';
 import * as semver from '../../../base/common/semver/semver.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IUserDataProfile } from '../../userDataProfile/common/userDataProfile.js';
 
 /**
@@ -22,10 +23,15 @@ import { IUserDataProfile } from '../../userDataProfile/common/userDataProfile.j
 export async function migrateUnsupportedExtensions(profile: IUserDataProfile | undefined, extensionManagementService: IExtensionManagementService, galleryService: IExtensionGalleryService, extensionStorageService: IExtensionStorageService, extensionEnablementService: IGlobalExtensionEnablementService, logService: ILogService): Promise<void> {
 	try {
 		const extensionsControlManifest = await extensionManagementService.getExtensionsControlManifest();
+		consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): extensionsControlManifest → ${extensionsControlManifest}`);
 		if (!extensionsControlManifest.deprecated) {
+			consoleObservableLogger.debug(`>>> Entering migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService})`);
+			consoleObservableLogger.error(`Exception in migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService})`);
 			return;
 		}
 		const installed = await extensionManagementService.getInstalled(ExtensionType.User, profile?.extensionsResource);
+		consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): installed → ${installed}`);
 		for (const [unsupportedExtensionId, deprecated] of Object.entries(extensionsControlManifest.deprecated)) {
 			if (!deprecated?.extension) {
 				continue;
@@ -35,6 +41,7 @@ export async function migrateUnsupportedExtensions(profile: IUserDataProfile | u
 				continue;
 			}
 			const unsupportedExtension = installed.find(i => areSameExtensions(i.identifier, { id: unsupportedExtensionId }));
+			consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): unsupportedExtension → ${unsupportedExtension}`);
 			// Unsupported Extension is not installed
 			if (!unsupportedExtension) {
 				continue;
@@ -50,10 +57,12 @@ export async function migrateUnsupportedExtensions(profile: IUserDataProfile | u
 				logService.info(`Migrating '${unsupportedExtension.identifier.id}' extension to '${preReleaseExtensionId}' extension...`);
 
 				const isUnsupportedExtensionEnabled = !extensionEnablementService.getDisabledExtensions().some(e => areSameExtensions(e, unsupportedExtension.identifier));
+				consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): isUnsupportedExtensionEnabled → ${isUnsupportedExtensionEnabled}`);
 				await extensionManagementService.uninstall(unsupportedExtension, { profileLocation: profile?.extensionsResource });
 				logService.info(`Uninstalled the unsupported extension '${unsupportedExtension.identifier.id}'`);
 
 				let preReleaseExtension = installed.find(i => areSameExtensions(i.identifier, { id: preReleaseExtensionId }));
+				consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): preReleaseExtension → ${preReleaseExtension}`);
 				if (!preReleaseExtension || (preReleaseExtension.isPreReleaseVersion !== !!preRelease && isUnsupportedExtensionEnabled)) {
 					preReleaseExtension = await extensionManagementService.installFromGallery(gallery, { installPreReleaseVersion: preRelease, isMachineScoped: unsupportedExtension.isMachineScoped, operation: InstallOperation.Migrate, profileLocation: profile?.extensionsResource, context: { [EXTENSION_INSTALL_SKIP_PUBLISHER_TRUST_CONTEXT]: true } });
 					logService.info(`Installed the pre-release extension '${preReleaseExtension.identifier.id}'`);
@@ -76,11 +85,13 @@ export async function migrateUnsupportedExtensions(profile: IUserDataProfile | u
 			for (const [extensionId, version] of Object.entries(extensionsControlManifest.autoUpdate)) {
 				try {
 					const extensionToAutoUpdate = installed.find(i => areSameExtensions(i.identifier, { id: extensionId }) && semver.lte(i.manifest.version, version));
+					consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): extensionToAutoUpdate → ${extensionToAutoUpdate}`);
 					if (!extensionToAutoUpdate) {
 						continue;
 					}
 
 					const gallery = (await galleryService.getExtensions([{ id: extensionId, preRelease: extensionToAutoUpdate.preRelease }], { targetPlatform: await extensionManagementService.getTargetPlatform(), compatible: true }, CancellationToken.None))[0];
+					consoleObservableLogger.debug(`migrateUnsupportedExtensions(profile=${profile},extensionManagementService=${extensionManagementService},galleryService=${galleryService},extensionStorageService=${extensionStorageService},extensionEnablementService=${extensionEnablementService},logService=${logService}): gallery → ${gallery}`);
 					if (!gallery) {
 						logService.info(`Skipping updating '${extensionToAutoUpdate.identifier.id}' extension because, the compatible target '${extensionId}' extension is not found`);
 						continue;

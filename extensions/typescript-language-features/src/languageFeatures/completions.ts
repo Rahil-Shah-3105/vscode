@@ -22,6 +22,7 @@ import { applyCodeAction } from './util/codeAction';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 import { snippetForFunctionCall } from './util/snippetForFunctionCall';
 import * as Previewer from './util/textRendering';
+const logger = new Logger();
 
 
 interface DotAccessorContext {
@@ -142,6 +143,8 @@ class MyCompletionItem extends vscode.CompletionItem {
 	}
 
 	private get textLabel() {
+		logger.debug('>>> Entering textLabel()');
+		logger.debug('<<< Exiting textLabel()');
 		return typeof this.label === 'string' ? this.label : this.label.label;
 	}
 
@@ -229,6 +232,7 @@ class MyCompletionItem extends vscode.CompletionItem {
 				}
 			}
 
+			logger.debug(`<<< Exiting resolveCompletionItem(client=${client},token=<redacted>)`);
 			return { commands, edits: additionalTextEdits };
 		})();
 
@@ -248,7 +252,9 @@ class MyCompletionItem extends vscode.CompletionItem {
 		const parts: string[] = [];
 
 		if (detail.kind === PConst.Kind.script) {
+			logger.debug(`>>> Entering getDetails(client=${client},detail=${detail})`);
 			// details were already added
+			logger.debug(`<<< Exiting getDetails(client=${client},detail=${detail})`);
 			return undefined;
 		}
 
@@ -265,9 +271,13 @@ class MyCompletionItem extends vscode.CompletionItem {
 		detail: Proto.CompletionEntryDetails,
 		baseUri: vscode.Uri,
 	): vscode.MarkdownString | undefined {
+		logger.debug(`>>> Entering getDocumentation(client=${client},detail=${detail},baseUri=${baseUri})`);
 		const documentation = new vscode.MarkdownString();
+		logger.debug(`getDocumentation(client=${client},detail=${detail},baseUri=${baseUri}): documentation → ${documentation}`);
 		Previewer.appendDocumentationAsMarkdown(documentation, detail.documentation, detail.tags, client);
 		documentation.baseUri = baseUri;
+		logger.debug(`getDocumentation(client=${client},detail=${detail},baseUri=${baseUri}): documentation.baseUri → ${documentation.baseUri}`);
+		logger.debug(`<<< Exiting getDocumentation(client=${client},detail=${detail},baseUri=${baseUri})`);
 		return documentation.value.length ? documentation : undefined;
 	}
 
@@ -319,6 +329,8 @@ class MyCompletionItem extends vscode.CompletionItem {
 		filepath: string
 	): { command?: vscode.Command; additionalTextEdits?: vscode.TextEdit[] } {
 		if (!detail.codeActions?.length) {
+			logger.debug(`>>> Entering getCodeActions(detail=${detail},filepath=${filepath})`);
+			logger.debug(`<<< Exiting getCodeActions(detail=${detail},filepath=${filepath})`);
 			return {};
 		}
 
@@ -327,6 +339,7 @@ class MyCompletionItem extends vscode.CompletionItem {
 		// using a vscode command
 		const additionalTextEdits: vscode.TextEdit[] = [];
 		let hasRemainingCommandsOrEdits = false;
+		logger.debug(`getCodeActions(detail=${detail},filepath=${filepath}): hasRemainingCommandsOrEdits → ${hasRemainingCommandsOrEdits}`);
 		for (const tsAction of detail.codeActions) {
 			if (tsAction.commands) {
 				hasRemainingCommandsOrEdits = true;
@@ -365,6 +378,7 @@ class MyCompletionItem extends vscode.CompletionItem {
 	}
 
 	private getRangeFromReplacementSpan(tsEntry: Proto.CompletionEntry, completionContext: CompletionContext) {
+		logger.debug(`>>> Entering getRangeFromReplacementSpan(tsEntry=${tsEntry},completionContext=${completionContext})`);
 		if (!tsEntry.replacementSpan) {
 			if (completionContext.optionalReplacementRange) {
 				return {
@@ -380,9 +394,11 @@ class MyCompletionItem extends vscode.CompletionItem {
 
 		// Make sure we only replace a single line at most
 		let replaceRange = typeConverters.Range.fromTextSpan(tsEntry.replacementSpan);
+		logger.debug(`getRangeFromReplacementSpan(tsEntry=${tsEntry},completionContext=${completionContext}): replaceRange → ${replaceRange}`);
 		if (!replaceRange.isSingleLine) {
 			replaceRange = new vscode.Range(replaceRange.start.line, replaceRange.start.character, replaceRange.start.line, completionContext.line.length);
 		}
+		logger.debug(`<<< Exiting getRangeFromReplacementSpan(tsEntry=${tsEntry},completionContext=${completionContext})`);
 		return {
 			inserting: replaceRange,
 			replacing: replaceRange,
@@ -392,8 +408,10 @@ class MyCompletionItem extends vscode.CompletionItem {
 	private getFilterText(line: string, insertText: string | undefined): string | undefined {
 		// Handle private field completions
 		if (this.tsEntry.name.startsWith('#')) {
+			logger.debug(`>>> Entering getFilterText(line=${line},insertText=${insertText})`);
 			const wordRange = this.completionContext.wordRange;
 			const wordStart = wordRange ? line.charAt(wordRange.start.character) : undefined;
+			logger.debug(`getFilterText(line=${line},insertText=${insertText}): wordStart → ${wordStart}`);
 			if (insertText) {
 				if (insertText.startsWith('this.#')) {
 					return wordStart === '#' ? insertText : insertText.replace(/^this\.#/, '');
@@ -427,6 +445,8 @@ class MyCompletionItem extends vscode.CompletionItem {
 
 	private resolveRange(): void {
 		if (this.range) {
+			logger.debug('>>> Entering resolveRange()');
+			logger.debug('<<< Exiting resolveRange()');
 			return;
 		}
 
@@ -437,6 +457,7 @@ class MyCompletionItem extends vscode.CompletionItem {
 				replacing: replaceRange
 			};
 		}
+		logger.debug(`resolveRange(): this.range → ${this.range}`);
 	}
 
 	private static convertKind(kind: string): vscode.CompletionItemKind {
@@ -498,6 +519,7 @@ class MyCompletionItem extends vscode.CompletionItem {
 				return vscode.CompletionItemKind.Constant;
 
 			default:
+				logger.debug(`<<< Exiting convertKind(kind=${kind})`);
 				return vscode.CompletionItemKind.Property;
 		}
 	}
@@ -508,13 +530,16 @@ class MyCompletionItem extends vscode.CompletionItem {
 		defaultCommitCharacters: readonly string[] | undefined,
 	): string[] | undefined {
 		let commitCharacters = entry.commitCharacters ?? (defaultCommitCharacters ? Array.from(defaultCommitCharacters) : undefined);
+		logger.debug(`getCommitCharacters(context=${context},entry=${entry},defaultCommitCharacters=${defaultCommitCharacters}): commitCharacters → ${commitCharacters}`);
 		if (commitCharacters) {
+			logger.debug(`>>> Entering getCommitCharacters(context=${context},entry=${entry},defaultCommitCharacters=${defaultCommitCharacters})`);
 			if (context.enableCallCompletions
 				&& !context.isNewIdentifierLocation
 				&& entry.kind !== PConst.Kind.warning
 				&& entry.kind !== PConst.Kind.string) {
 				commitCharacters.push('(');
 			}
+			logger.debug(`<<< Exiting getCommitCharacters(context=${context},entry=${entry},defaultCommitCharacters=${defaultCommitCharacters})`);
 			return commitCharacters;
 		}
 
@@ -537,6 +562,7 @@ class MyCompletionItem extends vscode.CompletionItem {
 
 function getScriptKindDetails(tsEntry: Proto.CompletionEntry,): string | undefined {
 	if (!tsEntry.kindModifiers || tsEntry.kind !== PConst.Kind.script) {
+		logger.debug(`>>> Entering getScriptKindDetails(tsEntry=${tsEntry})`);
 		return;
 	}
 
@@ -550,6 +576,7 @@ function getScriptKindDetails(tsEntry: Proto.CompletionEntry,): string | undefin
 			}
 		}
 	}
+	logger.debug(`getScriptKindDetails(tsEntry=${tsEntry}): kindModifiers → ${kindModifiers}`);
 	return undefined;
 }
 
@@ -564,8 +591,10 @@ class CompletionAcceptedCommand implements Command {
 	) { }
 
 	public execute(item: vscode.CompletionItem) {
+		logger.debug(`>>> Entering execute(item=${item})`);
 		this.onCompletionAccepted(item);
 		if (item instanceof MyCompletionItem) {
+			logger.debug(`<<< Exiting execute(item=${item})`);
 			/* __GDPR__
 				"completions.accept" : {
 					"owner": "mjbvz",
@@ -598,6 +627,7 @@ class ApplyCompletionCommand implements Command {
 	public async execute(item: MyCompletionItem) {
 		const resolved = await item.resolveCompletionItem(this.client, nulToken);
 		if (!resolved) {
+			logger.debug(`execute(item=${item}): resolved → ${resolved}`);
 			return;
 		}
 
@@ -605,6 +635,7 @@ class ApplyCompletionCommand implements Command {
 
 		if (edits) {
 			const workspaceEdit = new vscode.WorkspaceEdit();
+			logger.debug(`execute(item=${item}): workspaceEdit → ${workspaceEdit}`);
 			for (const edit of edits) {
 				workspaceEdit.replace(item.document.uri, edit.range, edit.newText);
 			}
@@ -627,10 +658,12 @@ class ApplyCompletionCodeActionCommand implements Command {
 
 	public async execute(_file: string, codeActions: Proto.CodeAction[]): Promise<boolean> {
 		if (codeActions.length === 0) {
+			logger.debug(`>>> Entering execute(_file=${_file},codeActions=${codeActions})`);
 			return true;
 		}
 
 		if (codeActions.length === 1) {
+			logger.debug(`<<< Exiting execute(_file=${_file},codeActions=${codeActions})`);
 			return applyCodeAction(this.client, codeActions[0], nulToken);
 		}
 
@@ -884,6 +917,7 @@ class TypeScriptCompletionItemProvider implements vscode.CompletionItemProvider<
 				return context.triggerCharacter;
 			}
 			default: {
+				logger.debug(`<<< Exiting getTsTriggerCharacter(context=${context})`);
 				return undefined;
 			}
 		}
@@ -904,10 +938,13 @@ class TypeScriptCompletionItemProvider implements vscode.CompletionItemProvider<
 		configuration: CompletionConfiguration,
 	): boolean {
 		if (context.triggerCharacter === ' ') {
+			logger.debug(`>>> Entering shouldTrigger(context=${context},line=${line},position=${position},configuration=${configuration})`);
 			if (!configuration.importStatementSuggestions || this.client.apiVersion.lt(API.v430)) {
 				return false;
 			}
 			const pre = line.text.slice(0, position.character);
+			logger.debug(`shouldTrigger(context=${context},line=${line},position=${position},configuration=${configuration}): pre → ${pre}`);
+			logger.debug(`<<< Exiting shouldTrigger(context=${context},line=${line},position=${position},configuration=${configuration})`);
 			return pre === 'import';
 		}
 		return true;

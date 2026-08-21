@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,25 +37,35 @@ interface VisualizerTreeHandle {
 
 export class DebugVisualizer {
 	public get name() {
+		consoleObservableLogger.debug('>>> Entering name()');
+		consoleObservableLogger.debug('<<< Exiting name()');
 		return this.viz.name;
 	}
 
 	public get iconPath() {
+		consoleObservableLogger.debug('>>> Entering iconPath()');
+		consoleObservableLogger.debug('<<< Exiting iconPath()');
 		return this.viz.iconPath;
 	}
 
 	public get iconClass() {
+		consoleObservableLogger.debug('>>> Entering iconClass()');
+		consoleObservableLogger.debug('<<< Exiting iconClass()');
 		return this.viz.iconClass;
 	}
 
 	constructor(private readonly handle: VisualizerHandle, private readonly viz: IDebugVisualization) { }
 
 	public async resolve(token: CancellationToken) {
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},extensionService=${extensionService},logService=${logService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},extensionService=${extensionService},logService=${logService})`);
 		return this.viz.visualization ??= await this.handle.resolveDebugVisualizer(this.viz, token);
 	}
 
 	public async execute() {
+		consoleObservableLogger.debug('>>> Entering execute()');
 		await this.handle.executeDebugVisualizerCommand(this.viz.id);
+		consoleObservableLogger.debug('<<< Exiting execute()');
 	}
 }
 
@@ -169,35 +180,46 @@ export class DebugVisualizerService implements IDebugVisualizerService {
 
 	/** @inheritdoc */
 	public register(handle: VisualizerHandle): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering register(handle=${handle})`);
 		const key = toKey(handle.extensionId, handle.id);
+		consoleObservableLogger.warn(`register(handle=${handle}): key → ${key}`);
 		this.handles.set(key, handle);
+		consoleObservableLogger.debug(`<<< Exiting register(handle=${handle})`);
 		return toDisposable(() => this.handles.delete(key));
 	}
 
 	/** @inheritdoc */
 	public registerTree(treeId: string, handle: VisualizerTreeHandle): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerTree(treeId=${treeId},handle=${handle})`);
 		this.trees.set(treeId, handle);
+		consoleObservableLogger.debug(`<<< Exiting registerTree(treeId=${treeId},handle=${handle})`);
 		return toDisposable(() => this.trees.delete(treeId));
 	}
 
 	/** @inheritdoc */
 	public async getVisualizedNodeFor(treeId: string, expr: IExpression): Promise<VisualizedExpression | undefined> {
 		if (!(expr instanceof Variable)) {
+			consoleObservableLogger.debug(`>>> Entering getVisualizedNodeFor(treeId=${treeId},expr=${expr})`);
+			consoleObservableLogger.error(`Exception in getVisualizedNodeFor(treeId=${treeId},expr=${expr}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting getVisualizedNodeFor(treeId=${treeId},expr=${expr})`);
 			return;
 		}
 
 		const threadId = expr.getThreadId();
+		consoleObservableLogger.debug(`getVisualizedNodeFor(treeId=${treeId},expr=${expr}): threadId → ${threadId}`);
 		if (threadId === undefined) {
 			return;
 		}
 
 		const tree = this.trees.get(treeId);
+		consoleObservableLogger.debug(`getVisualizedNodeFor(treeId=${treeId},expr=${expr}): tree → ${tree}`);
 		if (!tree) {
 			return;
 		}
 
 		try {
 			const treeItem = await tree.getTreeItem(this.getVariableContext(threadId, expr));
+			consoleObservableLogger.debug(`getVisualizedNodeFor(treeId=${treeId},expr=${expr}): treeItem → ${treeItem}`);
 			if (!treeItem) {
 				return;
 			}
@@ -211,20 +233,27 @@ export class DebugVisualizerService implements IDebugVisualizerService {
 
 	/** @inheritdoc */
 	public async getVisualizedChildren(session: IDebugSession | undefined, treeId: string, treeElementId: number): Promise<IExpression[]> {
+		consoleObservableLogger.debug(`>>> Entering getVisualizedChildren(session=${session},treeId=${treeId},treeElementId=${treeElementId})`);
 		const node = this.trees.get(treeId);
+		consoleObservableLogger.debug(`getVisualizedChildren(session=${session},treeId=${treeId},treeElementId=${treeElementId}): node → ${node}`);
 		const children = await node?.getChildren(treeElementId) || [];
+		consoleObservableLogger.debug(`getVisualizedChildren(session=${session},treeId=${treeId},treeElementId=${treeElementId}): children → ${children}`);
 		return children.map(c => new VisualizedExpression(session, this, treeId, c, undefined));
 	}
 
 	/** @inheritdoc */
 	public async editTreeItem(treeId: string, treeItem: IDebugVisualizationTreeItem, newValue: string): Promise<void> {
 		const newItem = await this.trees.get(treeId)?.editItem?.(treeItem.id, newValue);
+		consoleObservableLogger.debug(`editTreeItem(treeId=${treeId},treeItem=${treeItem},newValue=${newValue}): newItem → ${newItem}`);
 		if (newItem) {
+			consoleObservableLogger.debug(`>>> Entering editTreeItem(treeId=${treeId},treeItem=${treeItem},newValue=${newValue})`);
 			Object.assign(treeItem, newItem); // replace in-place so rerenders work
+			consoleObservableLogger.debug(`<<< Exiting editTreeItem(treeId=${treeId},treeItem=${treeItem},newValue=${newValue})`);
 		}
 	}
 
 	private getVariableContext(threadId: number, variable: Variable) {
+		consoleObservableLogger.debug(`>>> Entering getVariableContext(threadId=${threadId},variable=${variable})`);
 		const context: IDebugVisualizationContext = {
 			sessionId: variable.getSession()?.getId() || '',
 			containerId: (variable.parent instanceof Variable ? variable.reference : undefined),
@@ -248,10 +277,12 @@ export class DebugVisualizerService implements IDebugVisualizerService {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getVariableContext(threadId=${threadId},variable=${variable})`);
 		return context;
 	}
 
 	private processExtensionRegistration(ext: IExtensionDescription) {
+		consoleObservableLogger.debug(`>>> Entering processExtensionRegistration(ext=${ext})`);
 		const viz = ext.contributes?.debugVisualizers;
 		if (!(viz instanceof Array)) {
 			return;
@@ -260,13 +291,16 @@ export class DebugVisualizerService implements IDebugVisualizerService {
 		for (const { when, id } of viz) {
 			try {
 				const expr = ContextKeyExpr.deserialize(when);
+				consoleObservableLogger.debug(`processExtensionRegistration(ext=${ext}): expr → ${expr}`);
 				if (expr) {
 					this.registrations.push({ expr, id, extensionId: ext.identifier });
 				}
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in processExtensionRegistration(ext=${ext}): ${(e as Error).message}`, e);
 				this.logService.error(`Error processing debug visualizer registration from extension '${ext.identifier.value}'`, e);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting processExtensionRegistration(ext=${ext})`);
 	}
 }
 

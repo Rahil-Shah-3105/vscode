@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,8 +25,10 @@ export class SessionsMouseNavigationContribution extends Disposable implements I
 		super();
 
 		const mouseNavigationListeners = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(configurationService=${configurationService},layoutService=${layoutService},sessionsService=${sessionsService}): mouseNavigationListeners → ${mouseNavigationListeners}`);
 		this._register(Event.runAndSubscribe(this.layoutService.onDidAddContainer, ({ container, disposables }) => {
 			const eventDisposables = disposables.add(new DisposableStore());
+			consoleObservableLogger.debug(`constructor(configurationService=${configurationService},layoutService=${layoutService},sessionsService=${sessionsService}): eventDisposables → ${eventDisposables}`);
 			eventDisposables.add(addDisposableListener(container, EventType.MOUSE_DOWN, event => this.handleMouseNavigation(event, true), true));
 			eventDisposables.add(addDisposableListener(container, EventType.MOUSE_UP, event => this.handleMouseNavigation(event, false), true));
 			mouseNavigationListeners.add(eventDisposables);
@@ -34,6 +37,8 @@ export class SessionsMouseNavigationContribution extends Disposable implements I
 
 	private handleMouseNavigation(event: MouseEvent, isMouseDown: boolean): void {
 		if (!this.configurationService.getValue(MOUSE_BACK_FORWARD_NAVIGATION_SETTING) || this.layoutService.hasFocus(Parts.EDITOR_PART)) {
+			consoleObservableLogger.debug(`>>> Entering handleMouseNavigation(event=${event},isMouseDown=${isMouseDown})`);
+			consoleObservableLogger.debug(`<<< Exiting handleMouseNavigation(event=${event},isMouseDown=${isMouseDown})`);
 			return;
 		}
 

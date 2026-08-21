@@ -1,13 +1,18 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
 export function getNLSMessages(): string[] {
+	consoleObservableLogger.debug('>>> Entering getNLSMessages()');
+	consoleObservableLogger.debug('<<< Exiting getNLSMessages()');
 	return globalThis._VSCODE_NLS_MESSAGES;
 }
 
 export function getNLSLanguage(): string | undefined {
+	consoleObservableLogger.debug('>>> Entering getNLSLanguage()');
+	consoleObservableLogger.debug('<<< Exiting getNLSLanguage()');
 	return globalThis._VSCODE_NLS_LANGUAGE;
 }
 
@@ -28,12 +33,15 @@ function _format(message: string, args: (string | number | boolean | undefined |
 	let result: string;
 
 	if (args.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering _format(message=${message},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting _format(message=${message},args=${args})`);
 		result = message;
 	} else {
 		result = message.replace(/\{(\d+)\}/g, (match, rest) => {
 			const index = parseInt(rest, 10);
 			const arg = args[index];
 			let result = match;
+			consoleObservableLogger.debug(`_format(message=${message},args=${args}): result → ${result}`);
 			if (typeof arg === 'string') {
 				result = arg;
 			} else if (typeof arg === 'number' || typeof arg === 'boolean' || arg === void 0 || arg === null) {
@@ -84,6 +92,8 @@ export function localize(key: string, message: string, ...args: (string | number
  */
 export function localize(data: ILocalizeInfo | string /* | number when built */, message: string /* | null when built */, ...args: (string | number | boolean | undefined | null)[]): string {
 	if (typeof data === 'number') {
+		consoleObservableLogger.debug(`>>> Entering localize(data=${data},message=${message},args=${args})`);
+	consoleObservableLogger.debug(`<<< Exiting localize(data=${data},message=${message},args=${args})`);
 		return _format(lookupMessage(data, message), args);
 	}
 	return _format(message, args);
@@ -97,6 +107,7 @@ export function localize(data: ILocalizeInfo | string /* | number when built */,
 function lookupMessage(index: number, fallback: string | null): string {
 	const message = getNLSMessages()?.[index];
 	if (typeof message !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering lookupMessage(index=${index},fallback=${fallback})`);
 		if (typeof fallback === 'string') {
 			return fallback;
 		}
@@ -141,6 +152,8 @@ export function localize2(key: string, message: string, ...args: (string | numbe
 export function localize2(data: ILocalizeInfo | string /* | number when built */, originalMessage: string, ...args: (string | number | boolean | undefined | null)[]): ILocalizedString {
 	let message: string;
 	if (typeof data === 'number') {
+		consoleObservableLogger.debug(`>>> Entering localize2(data=${data},originalMessage=${originalMessage},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting localize2(data=${data},originalMessage=${originalMessage},args=${args})`);
 		message = lookupMessage(data, originalMessage);
 	} else {
 		message = originalMessage;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,6 +63,7 @@ export class AgentHostCopilotCliSettingsContribution extends Disposable implemen
 				key: CopilotCliConfigKey.ModelCapabilityOverrides,
 				computeValue: () => {
 					const value = this._configurationService.getValue<CopilotCliModelCapabilityOverrides>(AgentHostCopilotModelCapabilityOverridesSettingId);
+					consoleObservableLogger.debug(`constructor(agentHostService=${agentHostService},_configurationService=${_configurationService},_agentHostEnablementService=${_agentHostEnablementService}): value → ${value}`);
 					return isObject(value) ? value : {};
 				},
 				registerTriggers: (store, push) => this._pushOnSettingChange(store, push, AgentHostCopilotModelCapabilityOverridesSettingId),

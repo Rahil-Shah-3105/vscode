@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,6 +67,8 @@ export interface ISendToTerminalInputParams {
  * than completing it, so the model needs an extra nudge that the turn is not done.
  */
 function isCancelSignal(command: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCancelSignal(command=${command})`);
+	consoleObservableLogger.debug(`<<< Exiting isCancelSignal(command=${command})`);
 	return /^[\u0003\u0004\u001c]$/.test(command.trim());
 }
 
@@ -184,9 +187,12 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 	 */
 	private _getTerminalLabel(args: ISendToTerminalInputParams): string {
 		if (args.id) {
+			consoleObservableLogger.debug(`>>> Entering _getTerminalLabel(args=${args})`);
 			const execution = RunInTerminalTool.getExecution(args.id);
 			if (execution) {
+				consoleObservableLogger.debug(`_getTerminalLabel(args=${args}): execution → ${execution}`);
 				return execution.instance.title;
+			consoleObservableLogger.debug(`<<< Exiting _getTerminalLabel(args=${args})`);
 			}
 		}
 		return args.id ?? '';
@@ -198,9 +204,12 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 	 */
 	private _getTerminalInstanceId(args: ISendToTerminalInputParams): number | undefined {
 		if (args.id) {
+			consoleObservableLogger.debug(`>>> Entering _getTerminalInstanceId(args=${args})`);
 			const execution = RunInTerminalTool.getExecution(args.id);
 			if (execution) {
+				consoleObservableLogger.debug(`_getTerminalInstanceId(args=${args}): execution → ${execution}`);
 				return execution.instance.instanceId;
+			consoleObservableLogger.debug(`<<< Exiting _getTerminalInstanceId(args=${args})`);
 			}
 		}
 		return undefined;
@@ -220,10 +229,12 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 	 */
 	private _getQuestionContextForTerminal(chatSessionResource: URI | undefined, args: ISendToTerminalInputParams): string | undefined {
 		if (!chatSessionResource) {
+			consoleObservableLogger.debug(`>>> Entering _getQuestionContextForTerminal(chatSessionResource=${chatSessionResource},args=${args})`);
 			return undefined;
 		}
 
 		const model = this._chatService.getSession(chatSessionResource);
+		consoleObservableLogger.debug(`_getQuestionContextForTerminal(chatSessionResource=${chatSessionResource},args=${args}): model → ${model}`);
 		if (!model) {
 			return undefined;
 		}
@@ -234,11 +245,13 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 		}
 
 		const commandText = args.command?.trim();
+		consoleObservableLogger.debug(`_getQuestionContextForTerminal(chatSessionResource=${chatSessionResource},args=${args}): commandText → ${commandText}`);
 
 		// Walk requests in reverse to find the most recent carousel for this terminal
 		const requests = model.getRequests();
 		for (let i = requests.length - 1; i >= 0; i--) {
 			const response = requests[i].response;
+			consoleObservableLogger.debug(`_getQuestionContextForTerminal(chatSessionResource=${chatSessionResource},args=${args}): response → ${response}`);
 			if (!response) {
 				continue;
 			}
@@ -246,6 +259,7 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 
 			// First, find the carousel for this terminal (searching backwards)
 			let carouselIndex = -1;
+			consoleObservableLogger.debug(`_getQuestionContextForTerminal(chatSessionResource=${chatSessionResource},args=${args}): carouselIndex → ${carouselIndex}`);
 			let carousel: IChatQuestionCarousel | undefined;
 			for (let j = parts.length - 1; j >= 0; j--) {
 				const part = parts[j];
@@ -291,13 +305,16 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 				}
 			}
 
+		consoleObservableLogger.debug(`_getQuestionContextForTerminal(chatSessionResource=${chatSessionResource},args=${args}): requests → ${requests}`);
 			return undefined;
 		}
 		return undefined;
 	}
 
 	private _getQuestionText(question: IChatQuestionCarousel['questions'][0]): string {
+		consoleObservableLogger.debug(`>>> Entering _getQuestionText(question=${question})`);
 		const text = question.message ?? question.title;
+		consoleObservableLogger.debug(`<<< Exiting _getQuestionText(question=${question})`);
 		return isMarkdownString(text) ? text.value : text;
 	}
 
@@ -308,6 +325,8 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 	 */
 	private _answerMatchesCommand(answer: IChatQuestionAnswerValue | undefined, commandText: string): boolean {
 		if (answer === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _answerMatchesCommand(answer=${answer},commandText=${commandText})`);
+			consoleObservableLogger.debug(`<<< Exiting _answerMatchesCommand(answer=${answer},commandText=${commandText})`);
 			return commandText === '';
 		}
 		if (typeof answer === 'string') {
@@ -428,6 +447,7 @@ export class SendToTerminalTool extends Disposable implements IToolImpl {
 			cts.dispose();
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _waitForIdleOutput(execution=${execution},startMarker=${startMarker},token=<redacted>)`);
 		return getOutput(execution.instance, startMarker ?? undefined);
 	}
 }

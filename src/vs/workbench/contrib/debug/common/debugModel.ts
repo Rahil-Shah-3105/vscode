@@ -18,6 +18,7 @@ import { URI, URI as uri } from '../../../../base/common/uri.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { IRange, Range } from '../../../../editor/common/core/range.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILogService } from '../../../../platform/log/common/log.js';
 import { IUriIdentityService } from '../../../../platform/uriIdentity/common/uriIdentity.js';
 import { IEditorPane } from '../../../common/editor.js';
@@ -58,6 +59,7 @@ export class ExpressionContainer implements IExpressionContainer {
 	) { }
 
 	get reference(): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering reference(value=${value})`);
 		return this._reference;
 	}
 
@@ -142,11 +144,14 @@ export class ExpressionContainer implements IExpressionContainer {
 	}
 
 	get value(): string {
+		consoleObservableLogger.debug(`<<< Exiting value(value=${value})`);
+		consoleObservableLogger.debug('<<< Exiting value()');
 		return this._value;
 	}
 
 	get hasChildren(): boolean {
 		// only variables with reference > 0 have children.
+		consoleObservableLogger.debug('<<< Exiting hasChildren()');
 		return !!this.reference && this.reference > 0 && !this.presentationHint?.lazy;
 	}
 
@@ -188,6 +193,7 @@ export class ExpressionContainer implements IExpressionContainer {
 		this.valueChanged = !!ExpressionContainer.allValues.get(this.getId()) &&
 			ExpressionContainer.allValues.get(this.getId()) !== Expression.DEFAULT_VALUE && ExpressionContainer.allValues.get(this.getId()) !== value;
 		ExpressionContainer.allValues.set(this.getId(), value);
+		consoleObservableLogger.debug('>>> Entering value()');
 	}
 
 	toString(): string {
@@ -267,6 +273,8 @@ export class VisualizedExpression implements IExpression {
 	}
 
 	get name() {
+		consoleObservableLogger.debug('>>> Entering name()');
+		consoleObservableLogger.debug('<<< Exiting name()');
 		return this.treeItem.label;
 	}
 
@@ -292,6 +300,7 @@ export class VisualizedExpression implements IExpression {
 
 	/** Edits the value, sets the {@link errorMessage} and returns false if unsuccessful */
 	public async edit(newValue: string) {
+		consoleObservableLogger.debug(`>>> Entering edit(newValue=${newValue})`);
 		try {
 			await this.visualizer.editTreeItem(this.treeId, this.treeItem, newValue);
 			return true;
@@ -333,6 +342,8 @@ export class Expression extends ExpressionContainer implements IExpression {
 	}
 
 	toJSON() {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			sessionId: this.getSession()?.getId(),
 			variable: this.toDebugProtocolObject(),
@@ -391,6 +402,8 @@ export class Variable extends ExpressionContainer implements IExpression {
 	}
 
 	getThreadId() {
+		consoleObservableLogger.debug('>>> Entering getThreadId()');
+		consoleObservableLogger.debug('<<< Exiting getThreadId()');
 		return this.threadId;
 	}
 

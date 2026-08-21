@@ -16,6 +16,7 @@ import { ResolvedKeybinding } from '../../../common/keybindings.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../common/lifecycle.js';
 import './toolbar.css';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IHoverDelegate } from '../hover/hoverDelegate.js';
 import { createInstantHoverDelegate } from '../hover/hoverDelegateFactory.js';
 
@@ -98,10 +99,12 @@ export class ToolBar extends Disposable {
 
 	constructor(private readonly container: HTMLElement, contextMenuProvider: IContextMenuProvider, options: IToolBarOptions = { orientation: ActionsOrientation.HORIZONTAL }) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(HTMLElement=${HTMLElement},contextMenuProvider=${contextMenuProvider},options=${options})`);
 
 		options.hoverDelegate = options.hoverDelegate ?? this._register(createInstantHoverDelegate());
 		this.options = options;
 
+		consoleObservableLogger.debug(`constructor(HTMLElement=${HTMLElement},contextMenuProvider=${contextMenuProvider},options=${options}): this.options → ${this.options}`);
 		this.toggleMenuAction = this._register(new ToggleMenuAction(() => this.toggleMenuActionViewItem?.show(), options.toggleMenuTitle));
 
 		this.element = document.createElement('div');
@@ -143,6 +146,7 @@ export class ToolBar extends Disposable {
 
 				if (options.actionViewItemProvider) {
 					const result = options.actionViewItemProvider(action, viewItemOptions);
+					consoleObservableLogger.debug(`constructor(HTMLElement=${HTMLElement},contextMenuProvider=${contextMenuProvider},options=${options}): result → ${result}`);
 
 					if (result) {
 						return result;
@@ -189,12 +193,16 @@ export class ToolBar extends Disposable {
 				this.updateActions(this.getAvailableWidth());
 			});
 			observer.observe(this.options.responsiveBehavior?.observedElement ?? this.element);
+			consoleObservableLogger.debug(`constructor(HTMLElement=${HTMLElement},contextMenuProvider=${contextMenuProvider},options=${options}): observer → ${observer}`);
 			this._store.add(toDisposable(() => observer.disconnect()));
+			consoleObservableLogger.debug(`<<< Exiting constructor(HTMLElement=${HTMLElement},contextMenuProvider=${contextMenuProvider},options=${options})`);
 		}
 	}
 
 	set actionRunner(actionRunner: IActionRunner) {
+		consoleObservableLogger.debug(`>>> Entering actionRunner(actionRunner=${actionRunner})`);
 		this.actionBar.actionRunner = actionRunner;
+		consoleObservableLogger.debug(`<<< Exiting actionRunner(actionRunner=${actionRunner})`);
 	}
 
 	get actionRunner(): IActionRunner {
@@ -202,40 +210,55 @@ export class ToolBar extends Disposable {
 	}
 
 	set context(context: unknown) {
+		consoleObservableLogger.debug(`>>> Entering context(context=${context})`);
 		this.actionBar.context = context;
 		this.toggleMenuActionViewItem?.setActionContext(context);
 		for (const actionViewItem of this.submenuActionViewItems) {
 			actionViewItem.setActionContext(context);
+			consoleObservableLogger.debug(`<<< Exiting context(context=${context})`);
 		}
 	}
 
 	getElement(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getElement()');
+		consoleObservableLogger.debug('<<< Exiting getElement()');
 		return this.element;
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.actionBar.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	getItemsWidth(): number {
 		let itemsWidth = 0;
 		for (let i = 0; i < this.actionBar.length(); i++) {
+			consoleObservableLogger.debug('>>> Entering getItemsWidth()');
+			consoleObservableLogger.debug('<<< Exiting getItemsWidth()');
 			itemsWidth += this.actionBar.getWidth(i);
 		}
 		return itemsWidth;
 	}
 
 	getItemAction(indexOrElement: number | HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering getItemAction(indexOrElement=${indexOrElement})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemAction(indexOrElement=${indexOrElement})`);
 		return this.actionBar.getAction(indexOrElement);
 	}
 
 	getItemWidth(index: number): number {
+		consoleObservableLogger.debug(`>>> Entering getItemWidth(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getItemWidth(index=${index})`);
 		return this.actionBar.getWidth(index);
 	}
 
 	private getUnshrunkItemWidth(index: number): number {
 		const actionItem = this.actionBar.getContainer().firstElementChild?.children.item(index);
+		consoleObservableLogger.debug(`getUnshrunkItemWidth(index=${index}): actionItem → ${actionItem}`);
 		if (!DOM.isHTMLElement(actionItem)) {
+			consoleObservableLogger.debug(`>>> Entering getUnshrunkItemWidth(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting getUnshrunkItemWidth(index=${index})`);
 			return this.actionBar.getWidth(index);
 		}
 
@@ -254,11 +277,15 @@ export class ToolBar extends Disposable {
 	}
 
 	getItemsLength(): number {
+		consoleObservableLogger.debug('>>> Entering getItemsLength()');
+		consoleObservableLogger.debug('<<< Exiting getItemsLength()');
 		return this.actionBar.length();
 	}
 
 	setAriaLabel(label: string): void {
+		consoleObservableLogger.debug(`>>> Entering setAriaLabel(label=${label})`);
 		this.actionBar.setAriaLabel(label);
+		consoleObservableLogger.debug(`<<< Exiting setAriaLabel(label=${label})`);
 	}
 
 	/**
@@ -268,8 +295,10 @@ export class ToolBar extends Disposable {
 	 */
 	relayout(): void {
 		if (this.options.responsiveBehavior?.enabled) {
+			consoleObservableLogger.debug('>>> Entering relayout()');
 			const width = this.getAvailableWidth();
 			this.updateActions(width);
+			consoleObservableLogger.debug(`relayout(): width → ${width}`);
 		}
 	}
 
@@ -281,11 +310,14 @@ export class ToolBar extends Disposable {
 		this.originalSecondaryActions = secondaryActions ? secondaryActions.slice(0) : [];
 
 		const primaryActionsToSet = primaryActions ? primaryActions.slice(0) : [];
+		consoleObservableLogger.debug(`setActions(primaryActions=${primaryActions},secondaryActions=${secondaryActions}): primaryActionsToSet → ${primaryActionsToSet}`);
 
 		// Inject additional action to open secondary actions if present
 		this.hasSecondaryActions = !!(secondaryActions && secondaryActions.length > 0);
 		if (this.hasSecondaryActions && secondaryActions) {
+			consoleObservableLogger.debug(`>>> Entering setActions(primaryActions=${primaryActions},secondaryActions=${secondaryActions})`);
 			this.toggleMenuAction.menuActions = secondaryActions.slice(0);
+			consoleObservableLogger.debug(`<<< Exiting setActions(primaryActions=${primaryActions},secondaryActions=${secondaryActions})`);
 			primaryActionsToSet.push(this.toggleMenuAction);
 		}
 
@@ -317,6 +349,7 @@ export class ToolBar extends Disposable {
 					this.originalSecondaryActions.length > 0 ||
 					itemCount < this.originalPrimaryActions.length
 				) {
+					consoleObservableLogger.debug(`setActions(primaryActions=${primaryActions},secondaryActions=${secondaryActions}): overflowWidth → ${overflowWidth}`);
 					overflowWidth = ACTION_MIN_WIDTH + ACTION_PADDING;
 				}
 
@@ -324,6 +357,7 @@ export class ToolBar extends Disposable {
 				this.element.style.minWidth = `${primaryActionsMinWidth + overflowWidth}px`;
 			} else {
 				const minimumActionWidth = this.originalPrimaryActions.length > 0 ? this.getActionMinWidth(this.originalPrimaryActions[0]) : ACTION_MIN_WIDTH + ACTION_PADDING;
+				consoleObservableLogger.debug(`setActions(primaryActions=${primaryActions},secondaryActions=${secondaryActions}): minimumActionWidth → ${minimumActionWidth}`);
 				this.container.style.minWidth = `${minimumActionWidth}px`;
 				this.element.style.minWidth = `${minimumActionWidth}px`;
 			}
@@ -334,17 +368,24 @@ export class ToolBar extends Disposable {
 	}
 
 	isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this.actionBar.isEmpty();
 	}
 
 	private getKeybindingLabel(action: IAction): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getKeybindingLabel(action=${action})`);
 		const key = this.options.getKeyBinding?.(action);
+		consoleObservableLogger.warn(`getKeybindingLabel(action=${action}): key → ${key}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getKeybindingLabel(action=${action})`);
 		return key?.getLabel() ?? undefined;
 	}
 
 	private getConfiguredActionMinWidth(action?: IAction): number {
 		if (action?.id === ToggleMenuAction.ID) {
+			consoleObservableLogger.debug(`>>> Entering getConfiguredActionMinWidth(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting getConfiguredActionMinWidth(action=${action})`);
 			return ACTION_MIN_WIDTH;
 		}
 
@@ -354,11 +395,15 @@ export class ToolBar extends Disposable {
 	}
 
 	private getActionMinWidth(action?: IAction): number {
+		consoleObservableLogger.debug(`>>> Entering getActionMinWidth(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting getActionMinWidth(action=${action})`);
 		return this.getConfiguredActionMinWidth(action) + ACTION_PADDING;
 	}
 
 	private getAvailableWidth(): number {
 		if (this.options.responsiveBehavior?.getAvailableWidth) {
+			consoleObservableLogger.debug('>>> Entering getAvailableWidth()');
+		consoleObservableLogger.debug('<<< Exiting getAvailableWidth()');
 			return this.options.responsiveBehavior.getAvailableWidth();
 		}
 		return this.element.getBoundingClientRect().width;
@@ -366,13 +411,18 @@ export class ToolBar extends Disposable {
 
 	private applyResponsiveActionMinWidths(): void {
 		if (!this.options.responsiveBehavior?.enabled) {
+			consoleObservableLogger.debug('>>> Entering applyResponsiveActionMinWidths()');
+			consoleObservableLogger.debug('<<< Exiting applyResponsiveActionMinWidths()');
 			return;
 		}
 
 		if (this.options.responsiveBehavior.kind === 'last') {
 			const hasToggleMenuAction = this.actionBar.hasAction(this.toggleMenuAction);
+			consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): hasToggleMenuAction → ${hasToggleMenuAction}`);
 			const shrinkableIndex = hasToggleMenuAction ? this.actionBar.length() - 2 : this.actionBar.length() - 1;
+			consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): shrinkableIndex → ${shrinkableIndex}`);
 			const shrinkableAction = shrinkableIndex >= 0 ? this.actionBar.getAction(shrinkableIndex) : undefined;
+			consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): shrinkableAction → ${shrinkableAction}`);
 			const minWidth = `${this.getConfiguredActionMinWidth(shrinkableAction)}px`;
 			if (this.element.style.getPropertyValue(ACTION_MIN_WIDTH_VAR) !== minWidth) {
 				this.element.style.setProperty(ACTION_MIN_WIDTH_VAR, minWidth);
@@ -381,18 +431,22 @@ export class ToolBar extends Disposable {
 		}
 
 		const actionsContainer = this.actionBar.getContainer().firstElementChild;
+		consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): actionsContainer → ${actionsContainer}`);
 		if (!DOM.isHTMLElement(actionsContainer)) {
 			return;
 		}
 
 		for (let i = 0; i < actionsContainer.children.length; i++) {
 			const actionItem = actionsContainer.children.item(i);
+			consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): actionItem → ${actionItem}`);
 			if (!DOM.isHTMLElement(actionItem)) {
 				continue;
 			}
 
 			const action = this.actionBar.getAction(i);
+			consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): action → ${action}`);
 			const minWidth = `${this.getConfiguredActionMinWidth(action)}px`;
+			consoleObservableLogger.debug(`applyResponsiveActionMinWidths(): minWidth → ${minWidth}`);
 			if (actionItem.style.minWidth !== minWidth) {
 				actionItem.style.minWidth = minWidth;
 			}
@@ -400,6 +454,7 @@ export class ToolBar extends Disposable {
 	}
 
 	private updateActions(containerWidth: number) {
+		consoleObservableLogger.debug(`>>> Entering updateActions(containerWidth=${containerWidth})`);
 		// Actions bar is empty
 		if (this.actionBar.isEmpty()) {
 			return;
@@ -410,14 +465,18 @@ export class ToolBar extends Disposable {
 		// Ensure that the container width respects the minimum width of the
 		// element which is set based on the `responsiveBehavior.minItems` option
 		const parsedMinWidth = parseInt(this.element.style.minWidth);
+		consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): parsedMinWidth → ${parsedMinWidth}`);
 		containerWidth = Math.max(containerWidth, Number.isNaN(parsedMinWidth) ? 0 : parsedMinWidth);
 
+		consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): containerWidth → ${containerWidth}`);
 		// Each action is assumed to have a minimum width so that actions with a label
 		// can shrink to the action's minimum width. We do this so that action visibility
 		// takes precedence over the action label.
 		const actionBarMinimumWidth = () => {
+			consoleObservableLogger.debug('>>> Entering actionBarMinimumWidth()');
 			if (this.options.responsiveBehavior?.kind === 'last') {
 				const hasToggleMenuAction = this.actionBar.hasAction(this.toggleMenuAction);
+				consoleObservableLogger.debug(`actionBarMinimumWidth(): hasToggleMenuAction → ${hasToggleMenuAction}`);
 				const primaryActionsCount = hasToggleMenuAction
 					? this.actionBar.length() - 1
 					: this.actionBar.length();
@@ -431,6 +490,7 @@ export class ToolBar extends Disposable {
 				}
 
 				const action = this.actionBar.getAction(primaryActionsCount - 1);
+				consoleObservableLogger.debug(`actionBarMinimumWidth(): action → ${action}`);
 				itemsWidth += this.getActionMinWidth(action); // item to shrink
 				itemsWidth += hasToggleMenuAction ? ACTION_MIN_WIDTH + ACTION_PADDING : 0; // toggle menu action
 
@@ -440,14 +500,17 @@ export class ToolBar extends Disposable {
 				for (let i = 0; i < this.actionBar.length(); i++) {
 					itemsWidth += this.getActionMinWidth(this.actionBar.getAction(i));
 				}
+				consoleObservableLogger.debug('<<< Exiting actionBarMinimumWidth()');
 				return itemsWidth;
 			}
 		};
 
 		const projectedActionBarMinimumWidth = (actionToAdd: IAction, keepToggleMenuAction: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering projectedActionBarMinimumWidth(actionToAdd=${actionToAdd},keepToggleMenuAction=${keepToggleMenuAction})`);
 			let itemsWidth = this.getActionMinWidth(actionToAdd);
 			if (this.options.responsiveBehavior?.kind === 'last') {
 				const hasToggleMenuAction = this.actionBar.hasAction(this.toggleMenuAction);
+				consoleObservableLogger.debug(`projectedActionBarMinimumWidth(actionToAdd=${actionToAdd},keepToggleMenuAction=${keepToggleMenuAction}): hasToggleMenuAction → ${hasToggleMenuAction}`);
 				const primaryActionsCount = hasToggleMenuAction
 					? this.actionBar.length() - 1
 					: this.actionBar.length();
@@ -468,10 +531,12 @@ export class ToolBar extends Disposable {
 			if (keepToggleMenuAction) {
 				itemsWidth += ACTION_MIN_WIDTH + ACTION_PADDING;
 			}
+			consoleObservableLogger.debug(`projectedActionBarMinimumWidth(actionToAdd=${actionToAdd},keepToggleMenuAction=${keepToggleMenuAction}): action → ${action}`);
 			return itemsWidth;
 		};
 
 		let minimumWidth = actionBarMinimumWidth();
+		consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): minimumWidth → ${minimumWidth}`);
 
 		// Action bar fits and there are no hidden actions to show
 		if (minimumWidth <= containerWidth && this.hiddenActions.length === 0) {
@@ -485,6 +550,7 @@ export class ToolBar extends Disposable {
 					? this.actionBar.length() - 1
 					: this.actionBar.length();
 
+				consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): primaryActionsCount → ${primaryActionsCount}`);
 				if (primaryActionsCount <= this.options.responsiveBehavior.minItems) {
 					return;
 				}
@@ -521,6 +587,7 @@ export class ToolBar extends Disposable {
 			// Show actions from the top of the toggle menu
 			while (this.hiddenActions.length > 0) {
 				const action = this.hiddenActions.shift()!;
+				consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): action → ${action}`);
 				const keepToggleMenuAction = this.originalSecondaryActions.length > 0 || this.hiddenActions.length > 0;
 				if (projectedActionBarMinimumWidth(action, keepToggleMenuAction) > containerWidth) {
 					// Not enough space to show the action
@@ -550,30 +617,39 @@ export class ToolBar extends Disposable {
 
 		// Update overflow menu
 		const hiddenActions = this.hiddenActions.slice(0);
+		consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): hiddenActions → ${hiddenActions}`);
 		if (this.originalSecondaryActions.length > 0 || hiddenActions.length > 0) {
 			const secondaryActions = this.originalSecondaryActions.slice(0);
+			consoleObservableLogger.debug(`updateActions(containerWidth=${containerWidth}): secondaryActions → ${secondaryActions}`);
 			this.toggleMenuAction.menuActions = Separator.join(hiddenActions, secondaryActions);
 		}
 
 		this.updateOverflowClassName();
 		this.applyResponsiveActionMinWidths();
+		consoleObservableLogger.debug(`<<< Exiting updateActions(containerWidth=${containerWidth})`);
 	}
 
 	private updateOverflowClassName(): void {
+		consoleObservableLogger.debug('>>> Entering updateOverflowClassName()');
 		this.actionBar.domNode.classList.toggle('has-overflow', this.actionBar.hasAction(this.toggleMenuAction));
+		consoleObservableLogger.debug('<<< Exiting updateOverflowClassName()');
 	}
 
 	private clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.submenuActionViewItems = [];
 		this.disposables.clear();
 		this.actionBar.clear();
+		consoleObservableLogger.debug(`clear(): this.submenuActionViewItems → ${this.submenuActionViewItems}`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clear();
 		this.disposables.dispose();
 		this.element.remove();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -590,13 +666,18 @@ export class ToggleMenuAction extends Action {
 
 		this._menuActions = [];
 		this.toggleDropdownMenu = toggleDropdownMenu;
+		consoleObservableLogger.debug(`constructor(toggleDropdownMenu=${toggleDropdownMenu},title=${title}): this._menuActions → ${this._menuActions}`);
 	}
 
 	override async run(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering run()');
 		this.toggleDropdownMenu();
+		consoleObservableLogger.debug('<<< Exiting run()');
 	}
 
 	get menuActions(): ReadonlyArray<IAction> {
+		consoleObservableLogger.debug(`>>> Entering menuActions(actions=${actions})`);
+		consoleObservableLogger.debug(`<<< Exiting menuActions(actions=${actions})`);
 		return this._menuActions;
 	}
 

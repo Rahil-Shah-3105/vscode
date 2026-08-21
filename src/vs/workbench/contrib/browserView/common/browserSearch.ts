@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,6 +64,8 @@ export interface IBrowserSearchEngine {
  * used by popular browsers: `encodeURIComponent` then replace `%20` with `+`.
  */
 function encodeQuery(query: string): string {
+	consoleObservableLogger.debug(`>>> Entering encodeQuery(query=${query})`);
+	consoleObservableLogger.debug(`<<< Exiting encodeQuery(query=${query})`);
 	return encodeURIComponent(query).replace(/%20/g, '+');
 }
 
@@ -156,6 +159,9 @@ const IPV4_REGEX = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 function toAsciiHost(host: string): string | undefined {
 	const needsUrlParse = host.startsWith('[') || !/^[\x00-\x7F]*$/.test(host);
 	if (!needsUrlParse) {
+		consoleObservableLogger.debug(`>>> Entering toAsciiHost(host=${host})`);
+		consoleObservableLogger.error(`Exception in toAsciiHost(host=${host}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting toAsciiHost(host=${host})`);
 		return host;
 	}
 	try {
@@ -181,16 +187,21 @@ function parseHostAndPath(rest: string): IParsedAuthority {
 	let hostport = authority;
 	const atIdx = authority.lastIndexOf('@');
 	if (atIdx >= 0) {
+		consoleObservableLogger.debug(`>>> Entering parseHostAndPath(rest=${rest})`);
 		userinfo = authority.slice(0, atIdx);
+		consoleObservableLogger.debug(`<<< Exiting parseHostAndPath(rest=${rest})`);
 		hostport = authority.slice(atIdx + 1);
 	}
 
 	let host = hostport;
 	let port: string | undefined;
 	if (host.startsWith('[')) {
+		consoleObservableLogger.debug(`parseHostAndPath(rest=${rest}): host → ${host}`);
 		const end = host.indexOf(']');
+		consoleObservableLogger.debug(`parseHostAndPath(rest=${rest}): end → ${end}`);
 		if (end >= 0) {
 			const after = host.slice(end + 1);
+			consoleObservableLogger.debug(`parseHostAndPath(rest=${rest}): after → ${after}`);
 			if (after.startsWith(':') && PORT_REGEX.test(after.slice(1))) {
 				port = after.slice(1);
 				host = host.slice(0, end + 1);
@@ -200,8 +211,10 @@ function parseHostAndPath(rest: string): IParsedAuthority {
 		}
 	} else {
 		const colonIdx = host.lastIndexOf(':');
+		consoleObservableLogger.debug(`parseHostAndPath(rest=${rest}): colonIdx → ${colonIdx}`);
 		if (colonIdx >= 0) {
 			const maybePort = host.slice(colonIdx + 1);
+			consoleObservableLogger.debug(`parseHostAndPath(rest=${rest}): maybePort → ${maybePort}`);
 			if (PORT_REGEX.test(maybePort)) {
 				port = maybePort;
 				host = host.slice(0, colonIdx);
@@ -214,8 +227,12 @@ function parseHostAndPath(rest: string): IParsedAuthority {
 
 function hasKnownTld(host: string): boolean {
 	const trimmed = host.toLowerCase().replace(/\.$/, '');
+	consoleObservableLogger.debug(`hasKnownTld(host=${host}): trimmed → ${trimmed}`);
 	const labels = trimmed.split('.');
+	consoleObservableLogger.debug(`hasKnownTld(host=${host}): labels → ${labels}`);
 	if (labels.length < 2) {
+		consoleObservableLogger.debug(`>>> Entering hasKnownTld(host=${host})`);
+		consoleObservableLogger.debug(`<<< Exiting hasKnownTld(host=${host})`);
 		return false;
 	}
 	const last = labels[labels.length - 1];
@@ -278,14 +295,21 @@ function hasKnownTld(host: string): boolean {
  */
 export function resolveAddressBarInputType(rawInput: string): AddressBarInputKind {
 	const trimmed = rawInput.trim();
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): trimmed → ${trimmed}`);
 	if (trimmed.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering resolveAddressBarInputType(rawInput=${rawInput})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveAddressBarInputType(rawInput=${rawInput})`);
 		return 'empty';
 	}
 
 	const schemeMatch = SCHEME_REGEX.exec(trimmed);
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): schemeMatch → ${schemeMatch}`);
 	const candidateScheme = schemeMatch?.[1].toLowerCase();
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): candidateScheme → ${candidateScheme}`);
 	const afterScheme = schemeMatch ? trimmed.slice(schemeMatch[0].length) : '';
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): afterScheme → ${afterScheme}`);
 	const hasSchemeSeparator = afterScheme.startsWith('//');
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): hasSchemeSeparator → ${hasSchemeSeparator}`);
 	// Only treat the leading `xxx:` as a scheme if it's a recognized scheme
 	// or is followed by `//`. This avoids mis-parsing inputs like
 	// `localhost:3000` or `sub.example.com:8080/path`, which Chromium's
@@ -294,6 +318,8 @@ export function resolveAddressBarInputType(rawInput: string): AddressBarInputKin
 		? candidateScheme
 		: undefined;
 	const isHttpScheme = scheme === 'http' || scheme === 'https';
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): scheme → ${scheme}`);
+	consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): isHttpScheme → ${isHttpScheme}`);
 
 	if (scheme && !isHttpScheme) {
 		if (scheme === 'file') {
@@ -330,6 +356,7 @@ export function resolveAddressBarInputType(rawInput: string): AddressBarInputKin
 	// colon in place so it's parsed as host:port.
 	let rest = trimmed;
 	if (scheme) {
+		consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): rest → ${rest}`);
 		rest = trimmed.slice(schemeMatch![0].length);
 		if (rest.startsWith('//')) {
 			rest = rest.slice(2);
@@ -349,6 +376,7 @@ export function resolveAddressBarInputType(rawInput: string): AddressBarInputKin
 	// literals. Falls back to `query` if the host can't be canonicalized.
 	const host = toAsciiHost(rawHost);
 	if (host === undefined) {
+		consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): host → ${host}`);
 		return 'query';
 	}
 
@@ -365,9 +393,12 @@ export function resolveAddressBarInputType(rawInput: string): AddressBarInputKin
 	// IPv4 dotted-quad.
 	const ipv4Match = IPV4_REGEX.exec(host);
 	if (ipv4Match) {
+		consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): ipv4Match → ${ipv4Match}`);
 		const octets = ipv4Match.slice(1, 5).map(Number);
+		consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): octets → ${octets}`);
 		if (octets.every(o => o <= 255)) {
 			const allZero = octets.every(o => o === 0);
+			consoleObservableLogger.debug(`resolveAddressBarInputType(rawInput=${rawInput}): allZero → ${allZero}`);
 			if (octets[0] !== 0 || allZero) {
 				return 'url';
 			}
@@ -442,8 +473,10 @@ export function buildSearchUrl(
  * to the default engine's label for an unknown id.
  */
 export function getBrowserSearchEngineLabel(engineId: BrowserSearchEngineId): string {
+	consoleObservableLogger.debug(`>>> Entering getBrowserSearchEngineLabel(engineId=${engineId})`);
 	const engine =
 		BROWSER_SEARCH_ENGINES.find((e) => e.id === engineId) ??
 		BROWSER_SEARCH_ENGINES[0];
+	consoleObservableLogger.debug(`<<< Exiting getBrowserSearchEngineLabel(engineId=${engineId})`);
 	return engine.label;
 }

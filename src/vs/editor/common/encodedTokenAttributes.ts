@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,35 +100,50 @@ export const enum MetadataConsts {
 export class TokenMetadata {
 
 	public static getLanguageId(metadata: number): LanguageId {
+		consoleObservableLogger.debug(`>>> Entering getLanguageId(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguageId(metadata=${metadata})`);
 		return (metadata & MetadataConsts.LANGUAGEID_MASK) >>> MetadataConsts.LANGUAGEID_OFFSET;
 	}
 
 	public static getTokenType(metadata: number): StandardTokenType {
+		consoleObservableLogger.debug(`>>> Entering getTokenType(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting getTokenType(metadata=${metadata})`);
 		return (metadata & MetadataConsts.TOKEN_TYPE_MASK) >>> MetadataConsts.TOKEN_TYPE_OFFSET;
 	}
 
 	public static containsBalancedBrackets(metadata: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering containsBalancedBrackets(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting containsBalancedBrackets(metadata=${metadata})`);
 		return (metadata & MetadataConsts.BALANCED_BRACKETS_MASK) !== 0;
 	}
 
 	public static getFontStyle(metadata: number): FontStyle {
+		consoleObservableLogger.debug(`>>> Entering getFontStyle(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting getFontStyle(metadata=${metadata})`);
 		return (metadata & MetadataConsts.FONT_STYLE_MASK) >>> MetadataConsts.FONT_STYLE_OFFSET;
 	}
 
 	public static getForeground(metadata: number): ColorId {
+		consoleObservableLogger.debug(`>>> Entering getForeground(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting getForeground(metadata=${metadata})`);
 		return (metadata & MetadataConsts.FOREGROUND_MASK) >>> MetadataConsts.FOREGROUND_OFFSET;
 	}
 
 	public static getBackground(metadata: number): ColorId {
+		consoleObservableLogger.debug(`>>> Entering getBackground(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting getBackground(metadata=${metadata})`);
 		return (metadata & MetadataConsts.BACKGROUND_MASK) >>> MetadataConsts.BACKGROUND_OFFSET;
 	}
 
 	public static getClassNameFromMetadata(metadata: number): string {
 		const foreground = this.getForeground(metadata);
+		consoleObservableLogger.debug(`getClassNameFromMetadata(metadata=${metadata}): foreground → ${foreground}`);
 		let className = 'mtk' + foreground;
 
 		const fontStyle = this.getFontStyle(metadata);
 		if (fontStyle & FontStyle.Italic) {
+			consoleObservableLogger.debug(`>>> Entering getClassNameFromMetadata(metadata=${metadata})`);
+			consoleObservableLogger.debug(`<<< Exiting getClassNameFromMetadata(metadata=${metadata})`);
 			className += ' mtki';
 		}
 		if (fontStyle & FontStyle.Bold) {
@@ -145,16 +161,22 @@ export class TokenMetadata {
 
 	public static getInlineStyleFromMetadata(metadata: number, colorMap: string[]): string {
 		const foreground = this.getForeground(metadata);
+		consoleObservableLogger.debug(`getInlineStyleFromMetadata(metadata=${metadata},colorMap=${colorMap}): foreground → ${foreground}`);
 		const fontStyle = this.getFontStyle(metadata);
+		consoleObservableLogger.debug(`getInlineStyleFromMetadata(metadata=${metadata},colorMap=${colorMap}): fontStyle → ${fontStyle}`);
 
 		let result = `color: ${colorMap[foreground]};`;
+		consoleObservableLogger.debug(`getInlineStyleFromMetadata(metadata=${metadata},colorMap=${colorMap}): result → ${result}`);
 		if (fontStyle & FontStyle.Italic) {
+			consoleObservableLogger.debug(`>>> Entering getInlineStyleFromMetadata(metadata=${metadata},colorMap=${colorMap})`);
+			consoleObservableLogger.debug(`<<< Exiting getInlineStyleFromMetadata(metadata=${metadata},colorMap=${colorMap})`);
 			result += 'font-style: italic;';
 		}
 		if (fontStyle & FontStyle.Bold) {
 			result += 'font-weight: bold;';
 		}
 		let textDecoration = '';
+		consoleObservableLogger.debug(`getInlineStyleFromMetadata(metadata=${metadata},colorMap=${colorMap}): textDecoration → ${textDecoration}`);
 		if (fontStyle & FontStyle.Underline) {
 			textDecoration += ' underline';
 		}
@@ -169,9 +191,12 @@ export class TokenMetadata {
 	}
 
 	public static getPresentationFromMetadata(metadata: number): ITokenPresentation {
+		consoleObservableLogger.debug(`>>> Entering getPresentationFromMetadata(metadata=${metadata})`);
 		const foreground = this.getForeground(metadata);
+		consoleObservableLogger.debug(`getPresentationFromMetadata(metadata=${metadata}): foreground → ${foreground}`);
 		const fontStyle = this.getFontStyle(metadata);
 
+		consoleObservableLogger.debug(`<<< Exiting getPresentationFromMetadata(metadata=${metadata})`);
 		return {
 			foreground: foreground,
 			italic: Boolean(fontStyle & FontStyle.Italic),

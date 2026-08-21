@@ -72,11 +72,15 @@ export class PromiseExpirationCacheMap<T> extends LRUCacheMap<string, Promise<T>
 		private readonly defaultEvictionTimeMs: number = 2 * 60 * 1000 // 2 minutes
 	) {
 		super(size);
+		relatedFilesLogger.debug(`>>> Entering constructor(size=${size},defaultEvictionTimeMs=${defaultEvictionTimeMs})`);
 	}
 
 	bumpRetryCount(key: string): number {
 		const ts = this._cacheTimestamps.get(key);
+		relatedFilesLogger.debug(`bumpRetryCount(key=${key}): ts → ${ts}`);
 		if (ts) {
+			relatedFilesLogger.debug(`>>> Entering bumpRetryCount(key=${key})`);
+			relatedFilesLogger.debug(`<<< Exiting bumpRetryCount(key=${key})`);
 			return ++ts.retryCount;
 		} else {
 			this._cacheTimestamps.set(key, { timestamp: Date.now(), retryCount: 0 });
@@ -86,6 +90,8 @@ export class PromiseExpirationCacheMap<T> extends LRUCacheMap<string, Promise<T>
 
 	override has(key: string): boolean {
 		if (this.isValid(key)) {
+			relatedFilesLogger.debug(`>>> Entering has(key=${key})`);
+			relatedFilesLogger.debug(`<<< Exiting has(key=${key})`);
 			return super.has(key);
 		} else {
 			this.deleteExpiredEntry(key);
@@ -95,7 +101,10 @@ export class PromiseExpirationCacheMap<T> extends LRUCacheMap<string, Promise<T>
 
 	override get(key: string): Promise<T> | undefined {
 		const entry = super.get(key);
+		relatedFilesLogger.debug(`get(key=${key}): entry → ${entry}`);
 		if (this.isValid(key)) {
+			relatedFilesLogger.debug(`>>> Entering get(key=${key})`);
+			relatedFilesLogger.debug(`<<< Exiting get(key=${key})`);
 			return entry;
 		} else {
 			this.deleteExpiredEntry(key);
@@ -105,15 +114,20 @@ export class PromiseExpirationCacheMap<T> extends LRUCacheMap<string, Promise<T>
 
 	override set(key: string, value: Promise<T>): this {
 		const ret = super.set(key, value);
+		relatedFilesLogger.debug(`set(key=${key},value=${value}): ret → ${ret}`);
 		if (!this.isValid(key)) {
+			relatedFilesLogger.debug(`>>> Entering set(key=${key},value=${value})`);
+			relatedFilesLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 			this._cacheTimestamps.set(key, { timestamp: Date.now(), retryCount: 0 });
 		}
 		return ret;
 	}
 
 	override clear() {
+		relatedFilesLogger.debug('>>> Entering clear()');
 		super.clear();
 		this._cacheTimestamps.clear();
+		relatedFilesLogger.debug('<<< Exiting clear()');
 	}
 
 	// A cache entry is considered valid if its lifetime is less than the default cache eviction time.
@@ -124,6 +138,8 @@ export class PromiseExpirationCacheMap<T> extends LRUCacheMap<string, Promise<T>
 
 	private deleteExpiredEntry(key: string): void {
 		if (this._cacheTimestamps.has(key)) {
+			relatedFilesLogger.debug(`>>> Entering deleteExpiredEntry(key=${key})`);
+			relatedFilesLogger.debug(`<<< Exiting deleteExpiredEntry(key=${key})`);
 			this._cacheTimestamps.delete(key);
 		}
 		super.delete(key);
@@ -220,6 +236,7 @@ export abstract class RelatedFilesProvider implements ICompletionsRelatedFilesPr
 			}
 		}
 
+		relatedFilesLogger.debug(`<<< Exiting getRelatedFiles(docInfo=${docInfo},telemetryData=${telemetryData},cancellationToken=<redacted>)`);
 		return result;
 	}
 
@@ -227,6 +244,8 @@ export abstract class RelatedFilesProvider implements ICompletionsRelatedFilesPr
 		try {
 			return this.fileSystemService.readFileString(uri);
 		} catch (e) {
+			relatedFilesLogger.debug(`>>> Entering getFileContent(uri=${uri})`);
+			relatedFilesLogger.debug(`<<< Exiting getFileContent(uri=${uri})`);
 			relatedFilesLogger.debug(this.logTarget, e);
 		}
 
@@ -237,6 +256,8 @@ export abstract class RelatedFilesProvider implements ICompletionsRelatedFilesPr
 		try {
 			return this.ignoreService.isCopilotIgnored(URI.parse(uri));
 		} catch (e) {
+			relatedFilesLogger.debug(`>>> Entering isContentExcluded(uri=${uri},content=${content})`);
+			relatedFilesLogger.debug(`<<< Exiting isContentExcluded(uri=${uri},content=${content})`);
 			this.instantiationService.invokeFunction(acc => relatedFilesLogger.exception(acc, e, 'isContentExcluded'));
 		}
 
@@ -248,6 +269,8 @@ export abstract class RelatedFilesProvider implements ICompletionsRelatedFilesPr
 		// Note: charCodeAt() converts the UTF8 BOM to UTF16 BOM (`0xefbbbf` to `0xfeff`),
 		// so only the latter must be checked.
 		if (content.charCodeAt(0) === 0xfeff) {
+			relatedFilesLogger.debug(`>>> Entering dropBOM(content=${content})`);
+		relatedFilesLogger.debug(`<<< Exiting dropBOM(content=${content})`);
 			return content.slice(1);
 		}
 

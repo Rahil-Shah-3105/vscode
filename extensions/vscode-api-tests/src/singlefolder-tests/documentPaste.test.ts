@@ -5,18 +5,22 @@
 
 import * as assert from 'assert';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { closeAllEditors, createRandomFile, disposeAll } from '../utils';
 
 const textPlain = 'text/plain';
 
 // Skipped due to flakiness on Linux Desktop and errors on web
 suite.skip('vscode API - Copy Paste', function () {
+logger.debug('>>> Entering skip()');
 
 	this.retries(3);
 
 	const testDisposables: vscode.Disposable[] = [];
+	logger.debug('<<< Exiting skip()');
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		disposeAll(testDisposables);
 		await closeAllEditors();
 	});
@@ -208,12 +212,16 @@ suite.skip('vscode API - Copy Paste', function () {
 });
 
 function reverseString(str: string) {
+	logger.debug(`>>> Entering reverseString(str=${str})`);
+	logger.debug(`<<< Exiting reverseString(str=${str})`);
 	return str.split('').reverse().join('');
 }
 
 function getNextDocumentText(disposables: vscode.Disposable[], doc: vscode.TextDocument): Promise<string> {
+	logger.debug(`>>> Entering getNextDocumentText(disposables=${disposables},doc=${doc})`);
 	return new Promise<string>(resolve => {
 		disposables.push(vscode.workspace.onDidChangeTextDocument(e => {
+			logger.debug(`<<< Exiting getNextDocumentText(disposables=${disposables},doc=${doc})`);
 			if (e.document.uri.fsPath === doc.uri.fsPath) {
 				resolve(e.document.getText());
 			}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,8 @@ export abstract class AgentHostInputCompletionsBase<TContext, TRegData = void> e
 	 * don't belong to it.
 	 */
 	protected _registerProvider(filter: LanguageFilter, debugName: string, triggerCharacters: readonly string[], regData: TRegData): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering _registerProvider(filter=${filter},debugName=${debugName},triggerCharacters=${triggerCharacters},regData=${regData})`);
+		consoleObservableLogger.debug(`<<< Exiting _registerProvider(filter=${filter},debugName=${debugName},triggerCharacters=${triggerCharacters},regData=${regData})`);
 		return this._languageFeaturesService.completionProvider.register(filter, {
 			_debugDisplayName: debugName,
 			triggerCharacters: [...triggerCharacters],
@@ -117,10 +120,14 @@ export abstract class AgentHostInputCompletionsBase<TContext, TRegData = void> e
 	 * span at the cursor (Monaco then inserts without replacing).
 	 */
 	protected static computeRange(position: Position, item: IChatInputCompletionItem): { insert: Range; replace: Range } {
+		consoleObservableLogger.debug(`>>> Entering computeRange(position=${position},item=${item})`);
 		const start = item.start ?? position;
 		const end = item.end ?? position;
 		const replace = new Range(start.lineNumber, start.column, end.lineNumber, end.column);
+		consoleObservableLogger.debug(`computeRange(position=${position},item=${item}): replace → ${replace}`);
 		const insert = new Range(start.lineNumber, start.column, position.lineNumber, position.column);
+		consoleObservableLogger.debug(`computeRange(position=${position},item=${item}): insert → ${insert}`);
+		consoleObservableLogger.debug(`<<< Exiting computeRange(position=${position},item=${item})`);
 		return { insert, replace };
 	}
 }

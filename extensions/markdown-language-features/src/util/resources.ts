@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Utils } from 'vscode-uri';
 
 export interface WebviewResourceProvider {
@@ -37,6 +38,8 @@ export function getMarkdownLocalResourceRoots(
 
 export function areUrisEqual(uri1: vscode.Uri, uri2: vscode.Uri): boolean {
 	if (uri1.scheme !== uri2.scheme) {
+		logger.debug(`>>> Entering areUrisEqual(uri1=${uri1},uri2=${uri2})`);
+		logger.debug(`<<< Exiting areUrisEqual(uri1=${uri1},uri2=${uri2})`);
 		return false;
 	}
 

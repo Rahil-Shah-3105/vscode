@@ -10,6 +10,7 @@ import { DisposableStore, IDisposable, MutableDisposable } from '../../../../bas
 import { isWeb } from '../../../../base/common/platform.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextKeyService, IScopedContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { IEditorOptions } from '../../../../platform/editor/common/editor.js';
 import { IStorageService } from '../../../../platform/storage/common/storage.js';
@@ -75,35 +76,47 @@ export class WebviewEditor extends EditorPane {
 	}
 
 	protected createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		const element = document.createElement('div');
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): element → ${element}`);
 		this._element = element;
 		this._element.id = `webview-editor-element-${generateUuid()}`;
 		parent.appendChild(element);
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): this._element → ${this._element}`);
 
 		this._scopedContextKeyService.value = this._register(this._contextKeyService.createScoped(element));
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 
 		this._element?.remove();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._element = undefined;
 
+		consoleObservableLogger.debug(`dispose(): this._element → ${this._element}`);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public override layout(dimension: DOM.Dimension): void {
+		consoleObservableLogger.debug(`>>> Entering layout(dimension=${dimension})`);
 		this.setEditorVisible(dimension.width > 0 && dimension.height > 0);
+		consoleObservableLogger.debug(`<<< Exiting layout(dimension=${dimension})`);
 	}
 
 	public override focus(): void {
 		super.focus();
 		if (!this._onFocusWindowHandler.value && !isWeb) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			// Make sure we restore focus when switching back to a VS Code window
 			this._onFocusWindowHandler.value = this._hostService.onDidChangeFocus(focused => {
 				if (focused && this._editorService.activeEditorPane === this && this._workbenchLayoutService.hasFocus(Parts.EDITOR_PART)) {
 					this.focus();
 				}
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			});
 		}
 		this.webview?.focus();
@@ -111,11 +124,13 @@ export class WebviewEditor extends EditorPane {
 
 	protected override setEditorVisible(visible: boolean): void {
 		if (visible === this._visible) {
+			consoleObservableLogger.debug(`>>> Entering setEditorVisible(visible=${visible})`);
 			return;
 		}
 
 		this._visible = visible;
 		if (this.input instanceof WebviewInput && this.webview) {
+			consoleObservableLogger.debug(`setEditorVisible(visible=${visible}): this._visible → ${this._visible}`);
 			if (visible) {
 				this.claimWebview(this.input);
 			} else {
@@ -126,12 +141,14 @@ export class WebviewEditor extends EditorPane {
 	}
 
 	public override clearInput() {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		if (this.webview) {
 			this.webview.release(this);
 			this._webviewVisibleDisposables.clear();
 		}
 
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	public override async setInput(input: EditorInput, options: IEditorOptions, context: IEditorOpenContext, token: CancellationToken): Promise<void> {
@@ -164,13 +181,17 @@ export class WebviewEditor extends EditorPane {
 		input.claim(this, this.window, this.scopedContextKeyService);
 
 		if (this._element) {
+			consoleObservableLogger.debug(`>>> Entering claimWebview(input=${input})`);
 			this._element.setAttribute('aria-flowto', input.webview.container.id);
+			consoleObservableLogger.debug(`<<< Exiting claimWebview(input=${input})`);
 			DOM.setParentFlowTo(input.webview.container, this._element);
 		}
 
 		// Check if this editor is inside a modal editor
 		const modalEditorContainer = this._editorGroupsService.activeModalEditorPart?.modalElement;
+		consoleObservableLogger.debug(`claimWebview(input=${input}): modalEditorContainer → ${modalEditorContainer}`);
 		const isModal = isHTMLElement(modalEditorContainer) && this._element && modalEditorContainer.contains(this._element);
+		consoleObservableLogger.debug(`claimWebview(input=${input}): isModal → ${isModal}`);
 		this._clippingContainer = isModal ? undefined : this._workbenchLayoutService.getContainer(this.window, Parts.EDITOR_PART);
 
 		this._webviewVisibleDisposables.clear();
@@ -187,24 +208,30 @@ export class WebviewEditor extends EditorPane {
 	}
 
 	private setWebviewAnchorElement(webview: IOverlayWebview) {
+		consoleObservableLogger.debug(`>>> Entering setWebviewAnchorElement(webview=${webview})`);
 		if (!this._element?.isConnected) {
 			return;
 		}
 
 		webview.setAnchorElement(this._element.parentElement!, this._clippingContainer);
+		consoleObservableLogger.debug(`<<< Exiting setWebviewAnchorElement(webview=${webview})`);
 	}
 
 	private trackFocus(webview: IOverlayWebview): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering trackFocus(webview=${webview})`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`trackFocus(webview=${webview}): store → ${store}`);
 
 		// Track focus in webview content
 		const webviewContentFocusTracker = DOM.trackFocus(webview.container);
+		consoleObservableLogger.debug(`trackFocus(webview=${webview}): webviewContentFocusTracker → ${webviewContentFocusTracker}`);
 		store.add(webviewContentFocusTracker);
 		store.add(webviewContentFocusTracker.onDidFocus(() => this._onDidFocusWebview.fire()));
 
 		// Track focus in webview element
 		store.add(webview.onDidFocus(() => this._onDidFocusWebview.fire()));
 
+		consoleObservableLogger.debug(`<<< Exiting trackFocus(webview=${webview})`);
 		return store;
 	}
 }

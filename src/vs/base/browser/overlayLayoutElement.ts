@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,10 +14,14 @@ import { generateUuid } from '../common/uuid.js';
  */
 function getOrCreateAnchorName(element: HTMLElement): string {
 	const existing = element.style.getPropertyValue('anchor-name');
+	consoleObservableLogger.debug(`getOrCreateAnchorName(element=${element}): existing → ${existing}`);
 	if (existing) {
+		consoleObservableLogger.debug(`>>> Entering getOrCreateAnchorName(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getOrCreateAnchorName(element=${element})`);
 		return existing;
 	}
 	const name = `--overlay-anchor-${generateUuid()}`;
+	consoleObservableLogger.debug(`getOrCreateAnchorName(element=${element}): name → ${name}`);
 	element.style.setProperty('anchor-name', name);
 	return name;
 }
@@ -43,6 +48,7 @@ export class OverlayLayoutElement implements IDisposable {
 	private readonly _root: HTMLElement;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.content = document.createElement('div');
 		this.content.style.position = 'absolute';
 		this.content.style.overflow = 'hidden';
@@ -51,9 +57,11 @@ export class OverlayLayoutElement implements IDisposable {
 		this._root.appendChild(this.content);
 
 		this.reapplyLayoutStyles();
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public reapplyLayoutStyles(): void {
+		consoleObservableLogger.debug('>>> Entering reapplyLayoutStyles()');
 		this.content.style.position = 'fixed';
 		this.content.style.top = 'anchor(top)';
 		this.content.style.left = 'anchor(left)';
@@ -63,10 +71,13 @@ export class OverlayLayoutElement implements IDisposable {
 
 		this._root.style.position = 'absolute';
 		this._root.style.pointerEvents = 'none';
+		consoleObservableLogger.debug('<<< Exiting reapplyLayoutStyles()');
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.root.remove();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	/**
@@ -94,12 +105,16 @@ export class OverlayLayoutElement implements IDisposable {
 		},
 	): void {
 		if (this._currentAnchor?.element !== anchorElement) {
+			consoleObservableLogger.debug(`>>> Entering setAnchorElement(anchorElement=${anchorElement},options=${options})`);
 			const name = getOrCreateAnchorName(anchorElement);
 			this.content.style.setProperty('position-anchor', name);
+			consoleObservableLogger.debug(`setAnchorElement(anchorElement=${anchorElement},options=${options}): name → ${name}`);
 			setParentFlowTo(this.content, anchorElement);
+			consoleObservableLogger.debug(`<<< Exiting setAnchorElement(anchorElement=${anchorElement},options=${options})`);
 			this._currentAnchor = { element: anchorElement, name };
 		}
 
+		consoleObservableLogger.debug(`setAnchorElement(anchorElement=${anchorElement},options=${options}): this._currentAnchor → ${this._currentAnchor}`);
 		this._updateClipping(options?.clippingContainer);
 		this._updateZIndex(anchorElement);
 	}
@@ -111,7 +126,9 @@ export class OverlayLayoutElement implements IDisposable {
 	 */
 	private _updateZIndex(anchorElement: HTMLElement): void {
 		let zIndex = '';
+		consoleObservableLogger.debug(`_updateZIndex(anchorElement=${anchorElement}): zIndex → ${zIndex}`);
 		for (let el: HTMLElement | null = anchorElement; el; el = el.parentElement) {
+			consoleObservableLogger.debug(`>>> Entering _updateZIndex(anchorElement=${anchorElement})`);
 			const computed = getComputedStyle(el).zIndex;
 			if (computed && computed !== 'auto') {
 				zIndex = String(Number(computed) + 1);

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,20 +25,26 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
 	applyFontInfo(domNode, options.fontInfo);
 
 	const hasCharChanges = (decorations.length > 0);
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): hasCharChanges → ${hasCharChanges}`);
 
 	const sb = new StringBuilder(10000);
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): sb → ${sb}`);
 	let maxCharsPerLine = 0;
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): maxCharsPerLine → ${maxCharsPerLine}`);
 	let renderedLineCount = 0;
 	const viewLineCounts: number[] = [];
 	const renderOutputs: RenderLineOutputWithOffset[] = [];
 	for (let lineIndex = 0; lineIndex < source.lineTokens.length; lineIndex++) {
+		consoleObservableLogger.debug(`>>> Entering renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra})`);
 		const lineNumber = lineIndex + 1;
 		const lineTokens = source.lineTokens[lineIndex];
 		const lineBreakData = source.lineBreakData[lineIndex];
 		const actualDecorations = LineDecoration.filter(decorations, lineNumber, 1, Number.MAX_SAFE_INTEGER);
+		consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): actualDecorations → ${actualDecorations}`);
 
 		if (lineBreakData) {
 			let lastBreakOffset = 0;
+			consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): lastBreakOffset → ${lastBreakOffset}`);
 			for (const breakOffset of lineBreakData.breakOffsets) {
 				const viewLineTokens = lineTokens.sliceAndInflate(lastBreakOffset, breakOffset, 0);
 				const result = renderOriginalLine(
@@ -71,16 +78,22 @@ export function renderLines(source: LineSource, options: RenderOptions, decorati
 				noExtra,
 			);
 			maxCharsPerLine = Math.max(maxCharsPerLine, result.maxCharWidth);
+			consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): result → ${result}`);
 			renderOutputs.push(new RenderLineOutputWithOffset(result.output.characterMapping, result.output.containsForeignElements, 0));
 			renderedLineCount++;
+		consoleObservableLogger.debug(`<<< Exiting renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra})`);
 		}
 	}
 	maxCharsPerLine += options.scrollBeyondLastColumn;
 
 	const html = sb.build();
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): html → ${html}`);
 	const trustedhtml = ttPolicy ? ttPolicy.createHTML(html) : html;
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): trustedhtml → ${trustedhtml}`);
 	domNode.innerHTML = trustedhtml as string;
 	const minWidthInPx = (maxCharsPerLine * options.typicalHalfwidthCharacterWidth);
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): minWidthInPx → ${minWidthInPx}`);
+	consoleObservableLogger.debug(`renderLines(source=${source},options=${options},decorations=${decorations},domNode=${domNode},noExtra=${noExtra}): domNode.innerHTML → ${domNode.innerHTML}`);
 
 	return new RenderLinesResult(
 		renderedLineCount,
@@ -102,11 +115,16 @@ export class LineSource {
 
 export class RenderOptions {
 	public static fromEditor(editor: ICodeEditor): RenderOptions {
+	consoleObservableLogger.debug(`>>> Entering fromEditor(editor=${editor})`);
 
 		const modifiedEditorOptions = editor.getOptions();
+		consoleObservableLogger.debug(`fromEditor(editor=${editor}): modifiedEditorOptions → ${modifiedEditorOptions}`);
 		const fontInfo = modifiedEditorOptions.get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`fromEditor(editor=${editor}): fontInfo → ${fontInfo}`);
 		const layoutInfo = modifiedEditorOptions.get(EditorOption.layoutInfo);
+		consoleObservableLogger.debug(`fromEditor(editor=${editor}): layoutInfo → ${layoutInfo}`);
 
+		consoleObservableLogger.debug(`<<< Exiting fromEditor(editor=${editor})`);
 		return new RenderOptions(
 			editor.getModel()?.getOptions().tabSize || 0,
 			fontInfo,
@@ -142,6 +160,8 @@ export class RenderOptions {
 	) { }
 
 	public withSetWidth(setWidth: boolean): RenderOptions {
+		consoleObservableLogger.debug(`>>> Entering withSetWidth(setWidth=${setWidth})`);
+		consoleObservableLogger.debug(`<<< Exiting withSetWidth(setWidth=${setWidth})`);
 		return new RenderOptions(
 			this.tabSize,
 			this.fontInfo,
@@ -160,6 +180,8 @@ export class RenderOptions {
 	}
 
 	public withScrollBeyondLastColumn(scrollBeyondLastColumn: number): RenderOptions {
+		consoleObservableLogger.debug(`>>> Entering withScrollBeyondLastColumn(scrollBeyondLastColumn=${scrollBeyondLastColumn})`);
+		consoleObservableLogger.debug(`<<< Exiting withScrollBeyondLastColumn(scrollBeyondLastColumn=${scrollBeyondLastColumn})`);
 		return new RenderOptions(
 			this.tabSize,
 			this.fontInfo,
@@ -197,6 +219,8 @@ export class RenderLinesResult {
 		// Find the view-line element that contains this span
 		let viewLineElement: HTMLElement | null = domNode;
 		while (viewLineElement && !viewLineElement.classList.contains('view-line')) {
+			consoleObservableLogger.debug(`>>> Entering getModelPositionAt(domNode=${domNode},offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting getModelPositionAt(domNode=${domNode},offset=${offset})`);
 			viewLineElement = viewLineElement.parentElement;
 		}
 
@@ -213,7 +237,9 @@ export class RenderLinesResult {
 		// Find the view line index based on the element
 		// eslint-disable-next-line no-restricted-syntax
 		const viewLines = container.querySelectorAll('.view-line');
+		consoleObservableLogger.debug(`getModelPositionAt(domNode=${domNode},offset=${offset}): viewLines → ${viewLines}`);
 		let viewLineIndex = -1;
+		consoleObservableLogger.debug(`getModelPositionAt(domNode=${domNode},offset=${offset}): viewLineIndex → ${viewLineIndex}`);
 		for (let i = 0; i < viewLines.length; i++) {
 			if (viewLines[i] === viewLineElement) {
 				viewLineIndex = i;
@@ -227,6 +253,7 @@ export class RenderLinesResult {
 
 		// Map view line index back to model line
 		let modelLineNumber = 1;
+		consoleObservableLogger.debug(`getModelPositionAt(domNode=${domNode},offset=${offset}): modelLineNumber → ${modelLineNumber}`);
 		let remainingViewLines = viewLineIndex;
 		for (let i = 0; i < this.viewLineCounts.length; i++) {
 			if (remainingViewLines < this.viewLineCounts[i]) {
@@ -247,6 +274,7 @@ export class RenderLinesResult {
 
 		const column = getColumnOfNodeOffset(renderOutput.characterMapping, domNode, offset) + renderOutput.offset;
 
+		consoleObservableLogger.debug(`getModelPositionAt(domNode=${domNode},offset=${offset}): column → ${column}`);
 		return new Position(modelLineNumber, column);
 	}
 }

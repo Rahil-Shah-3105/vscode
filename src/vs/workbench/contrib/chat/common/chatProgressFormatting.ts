@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,15 +36,21 @@ export interface IFormattedChatRequestTimestamp {
  */
 export function formatElapsedTime(ms: number): string {
 	const totalSeconds = Math.floor(ms / 1000);
+	consoleObservableLogger.debug(`formatElapsedTime(ms=${ms}): totalSeconds → ${totalSeconds}`);
 	if (totalSeconds < 60) {
+		consoleObservableLogger.debug(`>>> Entering formatElapsedTime(ms=${ms})`);
+		consoleObservableLogger.debug(`<<< Exiting formatElapsedTime(ms=${ms})`);
 		return localize('seconds', "{0}s", totalSeconds);
 	}
 	const minutes = Math.floor(totalSeconds / 60);
+	consoleObservableLogger.debug(`formatElapsedTime(ms=${ms}): minutes → ${minutes}`);
 	const seconds = totalSeconds % 60;
 	return localize('minutesSeconds', "{0}m {1}s", minutes, seconds);
 }
 
 export function formatChatResponseElapsedTime(elapsedMs: number | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering formatChatResponseElapsedTime(elapsedMs=${elapsedMs})`);
+	consoleObservableLogger.debug(`<<< Exiting formatChatResponseElapsedTime(elapsedMs=${elapsedMs})`);
 	return typeof elapsedMs === 'number' && elapsedMs >= 1000
 		? formatElapsedTime(elapsedMs)
 		: undefined;
@@ -51,11 +58,15 @@ export function formatChatResponseElapsedTime(elapsedMs: number | undefined): st
 
 export function formatChatRequestTimestamp(timestamp: number | undefined): IFormattedChatRequestTimestamp | undefined {
 	if (timestamp === undefined || !Number.isFinite(timestamp) || timestamp <= 0) {
+		consoleObservableLogger.debug(`>>> Entering formatChatRequestTimestamp(timestamp=${timestamp})`);
+		consoleObservableLogger.debug(`<<< Exiting formatChatRequestTimestamp(timestamp=${timestamp})`);
 		return undefined;
 	}
 
 	const date = new Date(timestamp);
+	consoleObservableLogger.debug(`formatChatRequestTimestamp(timestamp=${timestamp}): date → ${date}`);
 	const age = Date.now() - timestamp;
+	consoleObservableLogger.debug(`formatChatRequestTimestamp(timestamp=${timestamp}): age → ${age}`);
 	const isRelative = age > dayInMilliseconds;
 	return {
 		text: isRelative
@@ -70,6 +81,8 @@ export function formatChatRequestTimestamp(timestamp: number | undefined): IForm
 export function formatChatResponseDetails(details: string | undefined, timing: string | undefined): string {
 	const parts: string[] = timing ? [timing] : [];
 	if (details) {
+		consoleObservableLogger.debug(`>>> Entering formatChatResponseDetails(details=${details},timing=${timing})`);
+		consoleObservableLogger.debug(`<<< Exiting formatChatResponseDetails(details=${details},timing=${timing})`);
 		parts.push(details);
 	}
 	return parts.join(' \u2022 ');

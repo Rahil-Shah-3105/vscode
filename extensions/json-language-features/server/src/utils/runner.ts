@@ -1,3 +1,4 @@
+import logger from "./logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,7 +9,9 @@ import { RuntimeEnvironment } from '../jsonServer.js';
 
 export function formatError(message: string, err: any): string {
 	if (err instanceof Error) {
+		logger.debug(`>>> Entering formatError(message=${message},err=${err})`);
 		const error = <Error>err;
+		logger.debug(`<<< Exiting formatError(message=${message},err=${err})`);
 		return `${message}: ${error.message}\n${error.stack}`;
 	} else if (typeof err === 'string') {
 		return `${message}: ${err}`;

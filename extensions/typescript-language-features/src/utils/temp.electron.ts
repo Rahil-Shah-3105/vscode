@@ -6,14 +6,18 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+const logger = new Logger();
 import { Lazy } from './lazy';
 
 function makeRandomHexString(length: number): string {
 	const chars = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'];
+	logger.debug(`makeRandomHexString(length=${length}): chars → ${chars}`);
 	let result = '';
 	for (let i = 0; i < length; i++) {
+		logger.debug(`>>> Entering makeRandomHexString(length=${length})`);
 		const idx = Math.floor(chars.length * Math.random());
 		result += chars[idx];
+		logger.debug(`makeRandomHexString(length=${length}): idx → ${idx}`);
 	}
 	return result;
 }
@@ -30,5 +34,7 @@ export const instanceTempDir = new Lazy(() => {
 });
 
 export function getTempFile(prefix: string): string {
+	logger.debug(`>>> Entering getTempFile(prefix=${prefix})`);
+	logger.debug(`<<< Exiting getTempFile(prefix=${prefix})`);
 	return path.join(instanceTempDir.value, `${prefix}-${makeRandomHexString(20)}.tmp`);
 }

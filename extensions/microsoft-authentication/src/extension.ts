@@ -70,8 +70,10 @@ async function initMicrosoftSovereignCloudAuthProvider(
 }
 
 export async function activate(context: ExtensionContext) {
+	Logger.debug(`>>> Entering activate(context=${context})`);
 	const mainTelemetryReporter = new MicrosoftAuthenticationTelemetryReporter(context.extension.packageJSON.aiKey);
 	implementation = getImplementation();
+	Logger.debug(`activate(context=${context}): mainTelemetryReporter → ${mainTelemetryReporter}`);
 	context.subscriptions.push(workspace.onDidChangeConfiguration(async e => {
 		if (!e.affectsConfiguration('microsoft-authentication')) {
 			return;
@@ -108,6 +110,7 @@ export async function activate(context: ExtensionContext) {
 	}
 
 	const uriHandler = new UriEventHandler();
+	Logger.debug(`activate(context=${context}): uriHandler → ${uriHandler}`);
 	context.subscriptions.push(uriHandler);
 	const authProvider = await MsalAuthProvider.create(
 		context,
@@ -130,15 +133,19 @@ export async function activate(context: ExtensionContext) {
 	));
 
 	let microsoftSovereignCloudAuthProviderDisposable = await initMicrosoftSovereignCloudAuthProvider(context, uriHandler);
+	Logger.debug(`activate(context=${context}): microsoftSovereignCloudAuthProviderDisposable → ${microsoftSovereignCloudAuthProviderDisposable}`);
 
 	context.subscriptions.push(workspace.onDidChangeConfiguration(async e => {
 		if (e.affectsConfiguration('microsoft-sovereign-cloud')) {
 			microsoftSovereignCloudAuthProviderDisposable?.dispose();
 			microsoftSovereignCloudAuthProviderDisposable = await initMicrosoftSovereignCloudAuthProvider(context, uriHandler);
+			Logger.debug(`<<< Exiting activate(context=${context})`);
 		}
 	}));
 }
 
 export function deactivate() {
+	Logger.debug('>>> Entering deactivate()');
 	Logger.info('Microsoft Authentication is deactivating...');
+	Logger.debug('<<< Exiting deactivate()');
 }

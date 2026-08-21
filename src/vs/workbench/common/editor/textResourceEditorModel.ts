@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export class TextResourceEditorModel extends BaseTextEditorModel {
 
 		// force this class to dispose the underlying model
 		if (this.textEditorModelHandle) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this.modelService.destroyModel(this.textEditorModelHandle);
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -84,7 +85,9 @@ const AgentOrSlashCommandWord = /(@|\/)[\p{L}0-9_.:-]*/gu;
  * default in-process providers (file/symbol/tool/agent) short-circuit.
  */
 function isAgentHostBackedWidget(widget: IChatWidget): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostBackedWidget(widget=${widget})`);
 	const sessionResource = widget.viewModel?.model.sessionResource;
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostBackedWidget(widget=${widget})`);
 	return !!sessionResource && isAgentHostTarget(getChatSessionType(sessionResource));
 }
 
@@ -121,12 +124,14 @@ class SlashCommandCompletions extends Disposable {
 
 				const parsedRequest = widget.parsedInput.parts;
 				const usedAgent = parsedRequest.find(p => p instanceof ChatRequestAgentPart);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService}): usedAgent → ${usedAgent}`);
 				if (usedAgent) {
 					// No (classic) global slash commands when an agent is used
 					return;
 				}
 
 				const slashCommands = this.chatSlashCommandService.getCommands(widget.location, widget.input.currentModeKind);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService}): slashCommands → ${slashCommands}`);
 				if (!slashCommands) {
 					return null;
 				}
@@ -140,6 +145,7 @@ class SlashCommandCompletions extends Disposable {
 							// so this check can be scoped to when the command _does_ attach something before
 							// checking if the widget supports attachments at all
 							if (!c.silent && !widget.attachmentCapabilities.supportsPromptAttachments) {
+								consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService}): sessionType → ${sessionType}`);
 								return false;
 							}
 							if (c.when && !widget.scopedContextKeyService.contextMatchesRules(c.when)) {
@@ -253,6 +259,7 @@ class SlashCommandCompletions extends Disposable {
 
 				const currentSessionType = getChatSessionType(widget.viewModel.model.sessionResource);
 				const promptCommands = await this.harnessService.getSlashCommands(widget.viewModel.model.sessionResource, token);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService}): promptCommands → ${promptCommands}`);
 				if (promptCommands.length === 0) {
 					return null;
 				}
@@ -315,6 +322,7 @@ class SlashCommandCompletions extends Disposable {
 				}
 
 				if (widget.lockedAgentId) {
+					consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService})`);
 					return null;
 				}
 
@@ -350,6 +358,7 @@ class AgentCompletions extends Disposable {
 		@IChatSessionsService private readonly chatSessionsService: IChatSessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService})`);
 
 
 		const subCommandProvider: CompletionItemProvider = {
@@ -371,6 +380,7 @@ class AgentCompletions extends Disposable {
 				}
 
 				const usedAgent = this.getCurrentAgentForWidget(widget);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): usedAgent → ${usedAgent}`);
 				if (!usedAgent || usedAgent.command) {
 					// Only one allowed
 					return;
@@ -423,18 +433,24 @@ class AgentCompletions extends Disposable {
 				const agents = this.chatAgentService.getAgents()
 					.filter(a => a.locations.includes(widget.location));
 
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): agents → ${agents}`);
 				// Filter out chatSessions contributions for slash command completions
 				const chatSessionContributions = this.chatSessionsService.getAllChatSessionContributions();
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): chatSessionContributions → ${chatSessionContributions}`);
 				const chatSessionAgentIds = new Set(chatSessionContributions.map(contribution => contribution.type));
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): chatSessionAgentIds → ${chatSessionAgentIds}`);
 				const agentsForSlashCommands = agents.filter(a => !chatSessionAgentIds.has(a.id));
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): agentsForSlashCommands → ${agentsForSlashCommands}`);
 
 				// When the input is only `/`, items are sorted by sortText.
 				// When typing, filterText is used to score and sort.
 				// The same list is refiltered/ranked while typing.
 				const getFilterText = (agent: IChatAgentData, command: string) => {
+					consoleObservableLogger.debug(`>>> Entering getFilterText(agent=${agent},command=${command})`);
 					// This is hacking the filter algorithm to make @terminal /explain match worse than @workspace /explain by making its match index later in the string.
 					// When I type `/exp`, the workspace one should be sorted over the terminal one.
 					const dummyPrefix = agent.id === 'github.copilot.terminalPanel' ? `0000` : ``;
+					consoleObservableLogger.debug(`getFilterText(agent=${agent},command=${command}): dummyPrefix → ${dummyPrefix}`);
 					return `${chatAgentLeader}${dummyPrefix}${agent.name}.${command}`;
 				};
 
@@ -468,6 +484,7 @@ class AgentCompletions extends Disposable {
 
 							const { label: agentLabel, isDupe } = this.getAgentCompletionDetails(agent);
 							const label = `${agentLabel} ${chatSubcommandLeader}${c.name}`;
+							consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): label → ${label}`);
 							const item: CompletionItem = {
 								label: isDupe ?
 									{ label, description: c.description, detail: isDupe ? ` (${agent.publisherDisplayName})` : undefined } :
@@ -488,8 +505,11 @@ class AgentCompletions extends Disposable {
 								item.label = label;
 								item.insertText = `${label} `;
 								item.documentation = c.description;
+								consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): item.label → ${item.label}`);
 							}
 
+							consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): item.insertText → ${item.insertText}`);
+							consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): item.documentation → ${item.documentation}`);
 							return item;
 						}))))
 				};
@@ -596,6 +616,7 @@ class AgentCompletions extends Disposable {
 				}
 
 				const label = localize('installLabel', "Install Chat Extensions...");
+				consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService})`);
 				const item: CompletionItem = {
 					label,
 					insertText: '',
@@ -615,12 +636,15 @@ class AgentCompletions extends Disposable {
 
 	private getCurrentAgentForWidget(widget: IChatWidget): { agent: IChatAgentData; command?: string } | undefined {
 		if (widget.lockedAgentId) {
+			consoleObservableLogger.debug(`>>> Entering getCurrentAgentForWidget(widget=${widget})`);
 			const usedAgent = this.chatAgentService.getAgent(widget.lockedAgentId);
+			consoleObservableLogger.debug(`<<< Exiting getCurrentAgentForWidget(widget=${widget})`);
 			return usedAgent && { agent: usedAgent };
 		}
 
 		const parsedRequest = widget.parsedInput.parts;
 		const usedAgentIdx = parsedRequest.findIndex((p): p is ChatRequestAgentPart => p instanceof ChatRequestAgentPart);
+		consoleObservableLogger.debug(`getCurrentAgentForWidget(widget=${widget}): usedAgentIdx → ${usedAgentIdx}`);
 		if (usedAgentIdx < 0) {
 			return;
 		}
@@ -628,6 +652,7 @@ class AgentCompletions extends Disposable {
 		const usedAgent = parsedRequest[usedAgentIdx] as ChatRequestAgentPart;
 
 		const usedOtherCommand = parsedRequest.find(p => p instanceof ChatRequestAgentSubcommandPart || p instanceof ChatRequestSlashPromptPart);
+		consoleObservableLogger.debug(`getCurrentAgentForWidget(widget=${widget}): usedOtherCommand → ${usedOtherCommand}`);
 		if (usedOtherCommand) {
 			// Only one allowed
 			return {
@@ -648,9 +673,14 @@ class AgentCompletions extends Disposable {
 	}
 
 	private getAgentCompletionDetails(agent: IChatAgentData): { label: string; isDupe: boolean } {
+		consoleObservableLogger.debug(`>>> Entering getAgentCompletionDetails(agent=${agent})`);
 		const isAllowed = this.chatAgentNameService.getAgentNameRestriction(agent);
+		consoleObservableLogger.debug(`getAgentCompletionDetails(agent=${agent}): isAllowed → ${isAllowed}`);
 		const agentLabel = `${chatAgentLeader}${isAllowed ? agent.name : getFullyQualifiedId(agent)}`;
+		consoleObservableLogger.debug(`getAgentCompletionDetails(agent=${agent}): agentLabel → ${agentLabel}`);
 		const isDupe = isAllowed && this.chatAgentService.agentHasDupeName(agent.id);
+		consoleObservableLogger.debug(`getAgentCompletionDetails(agent=${agent}): isDupe → ${isDupe}`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentCompletionDetails(agent=${agent})`);
 		return { label: agentLabel, isDupe };
 	}
 }
@@ -672,6 +702,7 @@ class AssignSelectedAgentAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const arg = args[0] as AssignSelectedAgentActionArgs | undefined;
 		if (!arg || !arg.widget || !arg.agent) {
 			return;
@@ -682,6 +713,7 @@ class AssignSelectedAgentAction extends Action2 {
 		}
 
 		arg.widget.lastSelectedAgent = arg.agent;
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 registerAction2(AssignSelectedAgentAction);
@@ -697,21 +729,28 @@ class StartParameterizedPromptAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor, model: ITextModel, server: IMcpServer, prompt: IMcpPrompt, textToReplace: string) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace})`);
 		if (!model || !prompt) {
 			return;
 		}
 
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): instantiationService → ${instantiationService}`);
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): notificationService → ${notificationService}`);
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): widgetService → ${widgetService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): fileService → ${fileService}`);
 
 		const chatWidget = await widgetService.revealWidget(true);
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): chatWidget → ${chatWidget}`);
 		if (!chatWidget) {
 			return;
 		}
 
 		const lastPosition = model.getFullModelRange().collapseToEnd();
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): lastPosition → ${lastPosition}`);
 		const getPromptIndex = () => model.findMatches(textToReplace, true, false, true, null, false)[0];
 		const replaceTextWith = (value: string) => model.applyEdits([{
 			range: getPromptIndex()?.range || lastPosition,
@@ -719,7 +758,9 @@ class StartParameterizedPromptAction extends Action2 {
 		}]);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): store → ${store}`);
 		const cts = store.add(new CancellationTokenSource());
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): cts → ${cts}`);
 		store.add(chatWidget.input.startGenerating());
 
 		store.add(model.onDidChangeContent(() => {
@@ -739,11 +780,13 @@ class StartParameterizedPromptAction extends Action2 {
 				}
 			});
 			store.add(toDisposable(() => {
+				consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): id → ${id}`);
 				model.changeDecorations(a => a.removeDecoration(id));
 			}));
 		});
 
 		const pick = store.add(instantiationService.createInstance(McpPromptArgumentPick, prompt));
+		consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): pick → ${pick}`);
 
 		try {
 			// start the server if not already running so that it's ready to resolve
@@ -751,6 +794,7 @@ class StartParameterizedPromptAction extends Action2 {
 			await server.start();
 
 			const args = await pick.createArgs();
+			consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): args → ${args}`);
 			if (!args) {
 				replaceTextWith('');
 				return;
@@ -760,6 +804,7 @@ class StartParameterizedPromptAction extends Action2 {
 			try {
 				messages = await prompt.resolve(args, cts.token);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): ${(e as Error).message}`, e);
 				if (!cts.token.isCancellationRequested) {
 					notificationService.error(localize('mcp.prompt.error', "Error resolving prompt: {0}", String(e)));
 				}
@@ -769,6 +814,7 @@ class StartParameterizedPromptAction extends Action2 {
 
 			const toAttach: IChatRequestVariableEntry[] = [];
 			const attachBlob = async (mimeType: string | undefined, contents: string, uriStr?: string, isText = false) => {
+				consoleObservableLogger.debug(`>>> Entering attachBlob(mimeType=${mimeType},contents=${contents},uriStr=${uriStr},isText=${isText})`);
 				let validURI: URI | undefined;
 				if (uriStr) {
 					for (const uri of [URI.parse(uriStr), McpResourceURI.fromServer(server.definition, uriStr)]) {
@@ -780,6 +826,7 @@ class StartParameterizedPromptAction extends Action2 {
 					}
 				}
 
+				consoleObservableLogger.error(`Exception in attachBlob(mimeType=${mimeType},contents=${contents},uriStr=${uriStr},isText=${isText}): (no error binding)`);
 				if (isText) {
 					if (validURI) {
 						toAttach.push({
@@ -815,12 +862,15 @@ class StartParameterizedPromptAction extends Action2 {
 						name: basename(validURI),
 					});
 				} else {
+					consoleObservableLogger.debug(`<<< Exiting attachBlob(mimeType=${mimeType},contents=${contents},uriStr=${uriStr},isText=${isText})`);
 					// not a valid resource/resource URI
 				}
 			};
 
 			const hasMultipleRoles = messages.some(m => m.role !== messages[0].role);
 			let input = '';
+			consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): hasMultipleRoles → ${hasMultipleRoles}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},model=${model},server=${server},prompt=${prompt},textToReplace=${textToReplace}): input → ${input}`);
 			for (const message of messages) {
 				switch (message.content.type) {
 					case 'text':
@@ -1103,6 +1153,7 @@ class BuiltinDynamicCompletions extends Disposable {
 	private findActiveCodeEditor(): ICodeEditor | undefined {
 		const codeEditor = this.codeEditorService.getActiveCodeEditor();
 		if (codeEditor) {
+			consoleObservableLogger.debug('>>> Entering findActiveCodeEditor()');
 			const model = codeEditor.getModel();
 			if (model?.uri.scheme === Schemas.vscodeNotebookCell) {
 				return undefined;
@@ -1110,15 +1161,18 @@ class BuiltinDynamicCompletions extends Disposable {
 
 			if (model) {
 				return codeEditor;
+			consoleObservableLogger.debug('<<< Exiting findActiveCodeEditor()');
 			}
 		}
 		for (const codeOrDiffEditor of this.editorService.getVisibleTextEditorControls(EditorsOrder.MOST_RECENTLY_ACTIVE)) {
 			const codeEditor = getCodeEditor(codeOrDiffEditor);
+			consoleObservableLogger.debug(`findActiveCodeEditor(): codeEditor → ${codeEditor}`);
 			if (!codeEditor) {
 				continue;
 			}
 
 			const model = codeEditor.getModel();
+			consoleObservableLogger.debug(`findActiveCodeEditor(): model → ${model}`);
 			if (model) {
 				return codeEditor;
 			}
@@ -1132,6 +1186,7 @@ class BuiltinDynamicCompletions extends Disposable {
 			triggerCharacters: [chatVariableLeader, chatAgentLeader, ...additionalTriggerCharacters],
 			provideCompletionItems: async (model: ITextModel, position: Position, context: CompletionContext, token: CancellationToken) => {
 				const widget = this.chatWidgetService.getWidgetByInputUri(model.uri);
+				consoleObservableLogger.debug(`registerVariableCompletions(debugName=${debugName},provider=${provider},wordPattern=${wordPattern},includeAgentHost=${includeAgentHost},additionalTriggerCharacters=${additionalTriggerCharacters}): widget → ${widget}`);
 				if (!widget) {
 					return;
 				}
@@ -1143,6 +1198,7 @@ class BuiltinDynamicCompletions extends Disposable {
 				}
 
 				const range = computeCompletionRanges(model, position, wordPattern, true);
+				consoleObservableLogger.debug(`registerVariableCompletions(debugName=${debugName},provider=${provider},wordPattern=${wordPattern},includeAgentHost=${includeAgentHost},additionalTriggerCharacters=${additionalTriggerCharacters}): range → ${range}`);
 				if (range) {
 					return provider({ model, position, widget, range, context }, token);
 				}
@@ -1257,9 +1313,11 @@ class BuiltinDynamicCompletions extends Disposable {
 		const typedLeader = info.varWord?.word?.charAt(0) === chatAgentLeader ? chatAgentLeader : chatVariableLeader;
 
 		const makeSymbolCompletionItem = (symbolItem: { name: string; location: Location; kind: SymbolKind }, pattern: string): CompletionItem => {
+			consoleObservableLogger.debug(`>>> Entering makeSymbolCompletionItem(symbolItem=${symbolItem},pattern=${pattern})`);
 			const text = `${typedLeader}sym:${symbolItem.name}`;
 			const resource = symbolItem.location.uri;
 			const uriLabel = this.labelService.getUriLabel(resource, { relative: true });
+			consoleObservableLogger.debug(`makeSymbolCompletionItem(symbolItem=${symbolItem},pattern=${pattern}): uriLabel → ${uriLabel}`);
 			const sortText = pattern ? '{' /* after z */ : '|' /* after { */;
 
 			return {
@@ -1279,6 +1337,7 @@ class BuiltinDynamicCompletions extends Disposable {
 					})]
 				}
 			};
+			consoleObservableLogger.debug(`<<< Exiting makeSymbolCompletionItem(symbolItem=${symbolItem},pattern=${pattern})`);
 		};
 
 		let pattern: string | undefined;
@@ -1308,11 +1367,13 @@ class BuiltinDynamicCompletions extends Disposable {
 	}
 
 	private updateCacheKey() {
+		consoleObservableLogger.debug('>>> Entering updateCacheKey()');
 		if (this.cacheKey && Date.now() - this.cacheKey.time > 60000) {
 			this.searchService.clearCache(this.cacheKey.key);
 			this.cacheKey = undefined;
 		}
 
+		consoleObservableLogger.debug(`updateCacheKey(): this.cacheKey → ${this.cacheKey}`);
 		if (!this.cacheKey) {
 			this.cacheKey = {
 				key: generateUuid(),
@@ -1322,12 +1383,15 @@ class BuiltinDynamicCompletions extends Disposable {
 
 		this.cacheKey.time = Date.now();
 
+		consoleObservableLogger.debug('<<< Exiting updateCacheKey()');
 		return this.cacheKey;
 	}
 
 	private cmdAddReference(arg: ReferenceArgument) {
+		consoleObservableLogger.debug(`>>> Entering cmdAddReference(arg=${arg})`);
 		// invoked via the completion command
 		arg.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID)?.addReference(arg.variable);
+		consoleObservableLogger.debug(`<<< Exiting cmdAddReference(arg=${arg})`);
 	}
 }
 
@@ -1343,12 +1407,16 @@ class ToolCompletions extends Disposable {
 		@IChatAgentService private readonly chatAgentService: IChatAgentService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService})`);
 
 		this._register(this.languageFeaturesService.completionProvider.register({ scheme: Schemas.vscodeChatInput, hasAccessToAllModels: true }, {
 			_debugDisplayName: 'chatVariables',
 			triggerCharacters: [chatVariableLeader, chatAgentLeader],
 			provideCompletionItems: async (model: ITextModel, position: Position, _context: CompletionContext, _token: CancellationToken) => {
 				const widget = this.chatWidgetService.getWidgetByInputUri(model.uri);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService}): widget → ${widget}`);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): widget → ${widget}`);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): widget → ${widget}`);
 				if (!widget) {
 					return null;
 				}
@@ -1362,18 +1430,23 @@ class ToolCompletions extends Disposable {
 				// If locked to an agent that doesn't support tool attachments, skip
 				if (widget.lockedAgentId) {
 					const agent = this.chatAgentService.getAgent(widget.lockedAgentId);
+					consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): agent → ${agent}`);
 					if (agent && !agent.capabilities?.supportsToolAttachments) {
 						return null;
 					}
 				}
 
 				const range = computeCompletionRanges(model, position, ToolCompletions.VariableNameDef, true);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatSlashCommandService=${chatSlashCommandService},harnessService=${harnessService},chatService=${chatService},chatSessionsService=${chatSessionsService},mcpService=${mcpService}): range → ${range}`);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService},chatAgentNameService=${chatAgentNameService},chatSessionsService=${chatSessionsService}): range → ${range}`);
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): range → ${range}`);
 				if (!range) {
 					return null;
 				}
 
 
 				const usedNames = new Set<string>();
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): usedNames → ${usedNames}`);
 				for (const part of widget.parsedInput.parts) {
 					if (part instanceof ChatRequestToolPart) {
 						usedNames.add(part.toolName);
@@ -1383,11 +1456,14 @@ class ToolCompletions extends Disposable {
 				}
 
 				const typedLeader = range.varWord?.word?.charAt(0) === chatAgentLeader ? chatAgentLeader : chatVariableLeader;
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): typedLeader → ${typedLeader}`);
 				const pattern = range.varWord?.word ? range.varWord.word.toLowerCase().slice(1) : '';
 				const suggestions: CompletionItem[] = [];
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): pattern → ${pattern}`);
 
 
 				const iter = widget.input.selectedToolsModel.entriesMap.get();
+				consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): iter → ${iter}`);
 
 				for (const [item, enabled] of iter) {
 					if (!enabled) {
@@ -1415,6 +1491,7 @@ class ToolCompletions extends Disposable {
 
 					if (pattern) {
 						const lowerName = name.toLowerCase();
+						consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService}): lowerName → ${lowerName}`);
 						if (!isPatternInWord(pattern, 0, pattern.length, lowerName, 0, lowerName.length)) {
 							continue;
 						}
@@ -1433,6 +1510,7 @@ class ToolCompletions extends Disposable {
 
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},chatWidgetService=${chatWidgetService},chatAgentService=${chatAgentService})`);
 				return { suggestions };
 			}
 		}));

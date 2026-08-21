@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -265,18 +266,23 @@ function areLinesSimilar(line1: string, line2: string, timeout: ITimeout): boole
 		timeout
 	);
 	let commonNonSpaceCharCount = 0;
+	consoleObservableLogger.debug(`areLinesSimilar(line1=${line1},line2=${line2},timeout=${timeout}): myersDiffingAlgorithm → ${myersDiffingAlgorithm}`);
+	consoleObservableLogger.debug(`areLinesSimilar(line1=${line1},line2=${line2},timeout=${timeout}): result → ${result}`);
 	const inverted = SequenceDiff.invert(result.diffs, line1.length);
 	for (const seq of inverted) {
+		consoleObservableLogger.debug(`>>> Entering areLinesSimilar(line1=${line1},line2=${line2},timeout=${timeout})`);
 		seq.seq1Range.forEach(idx => {
 			if (!isSpace(line1.charCodeAt(idx))) {
 				commonNonSpaceCharCount++;
 			}
+		consoleObservableLogger.debug(`<<< Exiting areLinesSimilar(line1=${line1},line2=${line2},timeout=${timeout})`);
 		});
 	}
 
 	function countNonWsChars(str: string): number {
 		let count = 0;
 		for (let i = 0; i < line1.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering countNonWsChars(str=${str})`);
 			if (!isSpace(str.charCodeAt(i))) {
 				count++;
 			}
@@ -291,6 +297,7 @@ function areLinesSimilar(line1: string, line2: string, timeout: ITimeout): boole
 
 function joinCloseConsecutiveMoves(moves: LineRangeMapping[]): LineRangeMapping[] {
 	if (moves.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering joinCloseConsecutiveMoves(moves=${moves})`);
 		return moves;
 	}
 
@@ -312,10 +319,12 @@ function joinCloseConsecutiveMoves(moves: LineRangeMapping[]): LineRangeMapping[
 
 		result.push(current);
 	}
+	consoleObservableLogger.debug(`joinCloseConsecutiveMoves(moves=${moves}): result → ${result}`);
 	return result;
 }
 
 function removeMovesInSameDiff(changes: DetailedLineRangeMapping[], moves: LineRangeMapping[]) {
+	consoleObservableLogger.debug(`>>> Entering removeMovesInSameDiff(changes=${changes},moves=${moves})`);
 	const changesMonotonous = new MonotonousArray(changes);
 	moves = moves.filter(m => {
 		const diffBeforeEndOfMoveOriginal = changesMonotonous.findLastMonotonous(c => c.original.startLineNumber < m.original.endLineNumberExclusive)
@@ -323,6 +332,7 @@ function removeMovesInSameDiff(changes: DetailedLineRangeMapping[], moves: LineR
 		const diffBeforeEndOfMoveModified = findLastMonotonous(changes, c => c.modified.startLineNumber < m.modified.endLineNumberExclusive);
 
 		const differentDiffs = diffBeforeEndOfMoveOriginal !== diffBeforeEndOfMoveModified;
+	consoleObservableLogger.debug(`removeMovesInSameDiff(changes=${changes},moves=${moves}): changesMonotonous → ${changesMonotonous}`);
 		return differentDiffs;
 	});
 	return moves;

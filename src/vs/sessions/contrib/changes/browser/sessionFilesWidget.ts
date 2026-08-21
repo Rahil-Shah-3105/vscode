@@ -5,6 +5,7 @@
 
 import './media/sessionFilesWidget.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getDefaultHoverDelegate } from '../../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import { IListRenderer, IListVirtualDelegate } from '../../../../base/browser/ui/list/list.js';
 import { Gesture, EventType as TouchEventType } from '../../../../base/browser/touch.js';
@@ -40,10 +41,14 @@ class SessionFileListDelegate implements IListVirtualDelegate<ISessionFile> {
 	static readonly ITEM_HEIGHT = 22;
 
 	getHeight(_element: ISessionFile): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return SessionFileListDelegate.ITEM_HEIGHT;
 	}
 
 	getTemplateId(_element: ISessionFile): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(_element=${_element})`);
 		return SessionFileListRenderer.TEMPLATE_ID;
 	}
 }
@@ -66,18 +71,26 @@ class SessionFileListRenderer implements IListRenderer<ISessionFile, ISessionFil
 	) { }
 
 	renderTemplate(container: HTMLElement): ISessionFileTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const templateDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): templateDisposables → ${templateDisposables}`);
 		const row = dom.append(container, $('.session-files-widget-file'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): row → ${row}`);
 		const label = templateDisposables.add(this._labels.create(row));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 
 		const actionBarContainer = $('.chat-collapsible-list-action-bar');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): actionBarContainer → ${actionBarContainer}`);
 		const toolbar = templateDisposables.add(this._instantiationService.createInstance(WorkbenchToolBar, actionBarContainer, undefined));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): toolbar → ${toolbar}`);
 		label.element.appendChild(actionBarContainer);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { label, toolbar, templateDisposables };
 	}
 
 	renderElement(element: ISessionFile, _index: number, templateData: ISessionFileTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 		templateData.label.setResource({
 			resource: element.uri,
 			name: basename(element.uri),
@@ -94,10 +107,13 @@ class SessionFileListRenderer implements IListRenderer<ISessionFile, ISessionFil
 			class: ThemeIcon.asClassName(Codicon.goToFile),
 			run: () => this._onOpenFile(element),
 		})]);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: ISessionFileTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.templateDisposables.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -218,6 +234,7 @@ export class SessionFilesWidget extends Disposable {
 
 		// Body (list of files)
 		const bodyId = 'session-files-widget-body';
+		consoleObservableLogger.debug(`constructor(container=${container},_instantiationService=${_instantiationService},_labelService=${_labelService},_editorService=${_editorService},_hoverService=${_hoverService},_fileService=${_fileService},_themeService=${_themeService}): bodyId → ${bodyId}`);
 		this._bodyNode = dom.append(this._domNode, $(`.${bodyId}`));
 		this._bodyNode.id = bodyId;
 		this._headerNode.setAttribute('aria-controls', bodyId);
@@ -242,6 +259,7 @@ export class SessionFilesWidget extends Disposable {
 			},
 		));
 		this._bodyNode.appendChild(listContainer);
+		consoleObservableLogger.debug(`constructor(container=${container},_instantiationService=${_instantiationService},_labelService=${_labelService},_editorService=${_editorService},_hoverService=${_hoverService},_fileService=${_fileService},_themeService=${_themeService}): listContainer → ${listContainer}`);
 
 		this._register(this._list.onDidOpen(e => {
 			if (e.element) {
@@ -282,7 +300,9 @@ export class SessionFilesWidget extends Disposable {
 	 */
 	layout(height: number): void {
 		if (this._collapsed) {
+			consoleObservableLogger.debug(`>>> Entering layout(height=${height})`);
 			this._bodyNode.style.display = 'none';
+			consoleObservableLogger.debug(`<<< Exiting layout(height=${height})`);
 			return;
 		}
 		this._bodyNode.style.display = '';
@@ -290,12 +310,16 @@ export class SessionFilesWidget extends Disposable {
 	}
 
 	private _toggleCollapsed(): void {
+		consoleObservableLogger.debug('>>> Entering _toggleCollapsed()');
 		this.setCollapsed(!this._collapsed);
+		consoleObservableLogger.debug('<<< Exiting _toggleCollapsed()');
 	}
 
 	/** Sets the collapsed state and notifies the SplitView layout. */
 	setCollapsed(collapsed: boolean): void {
 		if (this._collapsed === collapsed) {
+			consoleObservableLogger.debug(`>>> Entering setCollapsed(collapsed=${collapsed})`);
+			consoleObservableLogger.debug(`<<< Exiting setCollapsed(collapsed=${collapsed})`);
 			return;
 		}
 		this._setCollapsed(collapsed);
@@ -308,7 +332,9 @@ export class SessionFilesWidget extends Disposable {
 	 * parent pane restores its size. No-op when already expanded.
 	 */
 	expand(): void {
+		consoleObservableLogger.debug('>>> Entering expand()');
 		this.setCollapsed(false);
+		consoleObservableLogger.debug('<<< Exiting expand()');
 	}
 
 	/**
@@ -317,7 +343,9 @@ export class SessionFilesWidget extends Disposable {
 	 */
 	focus(): void {
 		if (this._collapsed || this._fileCount === 0) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this._headerNode.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			return;
 		}
 		this._list.domFocus();
@@ -327,30 +355,39 @@ export class SessionFilesWidget extends Disposable {
 	}
 
 	private _setCollapsed(collapsed: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setCollapsed(collapsed=${collapsed})`);
 		this._collapsed = collapsed;
 		this._updateChevron();
 		this._headerNode.classList.toggle('collapsed', collapsed);
+		consoleObservableLogger.debug(`_setCollapsed(collapsed=${collapsed}): this._collapsed → ${this._collapsed}`);
 		this._headerNode.setAttribute('aria-expanded', String(!collapsed));
 		this._renderCount();
+		consoleObservableLogger.debug(`<<< Exiting _setCollapsed(collapsed=${collapsed})`);
 	}
 
 	/** Show the file count in the header only while collapsed. */
 	private _renderCount(): void {
+		consoleObservableLogger.debug('>>> Entering _renderCount()');
 		this._countNode.textContent = this._fileCount > 0 ? `${this._fileCount}` : '';
 		this._countNode.classList.toggle('hidden', !this._collapsed || this._fileCount === 0);
+		consoleObservableLogger.debug('<<< Exiting _renderCount()');
 	}
 
 	private _updateChevron(): void {
+		consoleObservableLogger.debug('>>> Entering _updateChevron()');
 		this._chevronNode.className = 'group-chevron';
 		this._chevronNode.classList.add(
 			...ThemeIcon.asClassNameArray(
 				this._collapsed ? Codicon.chevronRight : Codicon.chevronDown
 			)
 		);
+		consoleObservableLogger.debug('<<< Exiting _updateChevron()');
 	}
 
 	private _renderBody(files: readonly ISessionFile[]): void {
+		consoleObservableLogger.debug(`>>> Entering _renderBody(files=${files})`);
 		this._list.splice(0, this._list.length, files);
+		consoleObservableLogger.debug(`<<< Exiting _renderBody(files=${files})`);
 	}
 
 	private async _openFile(file: ISessionFile, preserveFocus: boolean, pinned: boolean): Promise<void> {
@@ -373,17 +410,22 @@ export class SessionFilesWidget extends Disposable {
 	}
 
 	private async _hasContent(resource: URI): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _hasContent(resource=${resource})`);
 		try {
 			const content = await this._fileService.readFile(resource);
+			consoleObservableLogger.debug(`_hasContent(resource=${resource}): content → ${content}`);
 			return content.value.byteLength > 0;
 		} catch {
+			consoleObservableLogger.debug(`<<< Exiting _hasContent(resource=${resource})`);
 			return false;
 		}
 	}
 
 	/** Open the file in a normal editor, ignoring the pre-session diff. */
 	private _openFilePlain(file: ISessionFile): void {
+		consoleObservableLogger.debug(`>>> Entering _openFilePlain(file=${file})`);
 		void this._editorService.openEditor({ resource: file.uri }, ACTIVE_GROUP);
+		consoleObservableLogger.debug(`<<< Exiting _openFilePlain(file=${file})`);
 	}
 }
 
@@ -394,15 +436,20 @@ function getSessionFileOperationLabel(operation: SessionFileOperation): string {
 		case SessionFileOperation.Modified:
 			return localize('sessionFiles.modified', "Modified");
 		case SessionFileOperation.Deleted:
+			consoleObservableLogger.debug(`<<< Exiting getSessionFileOperationLabel(operation=${operation})`);
 			return localize('sessionFiles.deleted', "Deleted");
 	}
 }
 
 function getSessionFileTitle(file: ISessionFile, labelService: ILabelService): string {
+	consoleObservableLogger.debug(`>>> Entering getSessionFileTitle(file=${file},labelService=${labelService})`);
 	const path = labelService.getUriLabel(file.uri);
+	consoleObservableLogger.debug(`getSessionFileTitle(file=${file},labelService=${labelService}): path → ${path}`);
 	return localize('sessionFiles.title', "{0} ({1})", path, getSessionFileOperationLabel(file.operation));
 }
 
 function getDiffEditorLabel(uri: URI, labelService: ILabelService): string {
+	consoleObservableLogger.debug(`>>> Entering getDiffEditorLabel(uri=${uri},labelService=${labelService})`);
+	consoleObservableLogger.debug(`<<< Exiting getDiffEditorLabel(uri=${uri},labelService=${labelService})`);
 	return localize('sessionFiles.diffLabel', "{0} (Session Changes)", basename(uri) || labelService.getUriLabel(uri));
 }

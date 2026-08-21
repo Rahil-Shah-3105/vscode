@@ -5,10 +5,14 @@
 
 import { timeout } from '../../../../base/common/async.js';
 import type { Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export async function writeP(terminal: Terminal, data: string): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering writeP(terminal=${terminal},data=${data})`);
 		const failTimeout = timeout(2000);
+		consoleObservableLogger.debug(`<<< Exiting writeP(terminal=${terminal},data=${data})`);
+		consoleObservableLogger.debug(`writeP(terminal=${terminal},data=${data}): failTimeout → ${failTimeout}`);
 		failTimeout.then(() => reject('Writing to xterm is taking longer than 2 seconds'));
 		terminal.write(data, () => {
 			failTimeout.cancel();

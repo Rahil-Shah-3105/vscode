@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,16 +22,22 @@ export class HoverColorPickerContribution extends Disposable implements IEditorC
 	constructor(private readonly _editor: ICodeEditor,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor})`);
 		this._register(_editor.onMouseDown((e) => this.onMouseDown(e)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private onMouseDown(mouseEvent: IEditorMouseEvent) {
+	consoleObservableLogger.debug(`>>> Entering onMouseDown(mouseEvent=${mouseEvent})`);
 
 		const colorDecoratorsActivatedOn = this._editor.getOption(EditorOption.colorDecoratorsActivatedOn);
+		consoleObservableLogger.debug(`onMouseDown(mouseEvent=${mouseEvent}): colorDecoratorsActivatedOn → ${colorDecoratorsActivatedOn}`);
 		if (colorDecoratorsActivatedOn !== 'click' && colorDecoratorsActivatedOn !== 'clickAndHover') {
 			return;
 		}
@@ -38,6 +45,7 @@ export class HoverColorPickerContribution extends Disposable implements IEditorC
 			return;
 		}
 		const hoverController = this._editor.getContribution<ContentHoverController>(ContentHoverController.ID);
+		consoleObservableLogger.debug(`onMouseDown(mouseEvent=${mouseEvent}): hoverController → ${hoverController}`);
 		if (!hoverController) {
 			return;
 		}
@@ -50,5 +58,6 @@ export class HoverColorPickerContribution extends Disposable implements IEditorC
 		}
 		const range = new Range(targetRange.startLineNumber, targetRange.startColumn + 1, targetRange.endLineNumber, targetRange.endColumn + 1);
 		hoverController.showContentHover(range, HoverStartMode.Immediate, HoverStartSource.Click, false);
+		consoleObservableLogger.debug(`onMouseDown(mouseEvent=${mouseEvent}): range → ${range}`);
 	}
 }

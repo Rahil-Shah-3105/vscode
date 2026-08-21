@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { DiffScrollSyncData, MarkdownPreviewLineChanges } from '../types/previewMessaging';
+const logger = new VsCodeOutputLogger();
 
 export interface PreviewSettings {
 	readonly source: string;
@@ -22,9 +23,13 @@ export interface PreviewSettings {
 
 export function getRawData(key: string): string {
 	const element = document.getElementById('vscode-markdown-preview-data');
+	logger.debug(`getRawData(key=${key}): element → ${element}`);
 	if (element) {
+		logger.debug(`>>> Entering getRawData(key=${key})`);
 		const data = element.getAttribute(key);
 		if (data) {
+			logger.debug(`getRawData(key=${key}): data → ${data}`);
+			logger.debug(`<<< Exiting getRawData(key=${key})`);
 			return data;
 		}
 	}
@@ -44,6 +49,8 @@ export class SettingsManager {
 	}
 
 	public updateSettings(newSettings: PreviewSettings) {
+		logger.debug(`>>> Entering updateSettings(newSettings=${newSettings})`);
 		this.#settings = newSettings;
+		logger.debug(`<<< Exiting updateSettings(newSettings=${newSettings})`);
 	}
 }

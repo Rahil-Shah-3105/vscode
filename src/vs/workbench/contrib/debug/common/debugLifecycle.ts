@@ -5,6 +5,7 @@
 
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 import { IWorkbenchContribution } from '../../../common/contributions.js';
@@ -25,11 +26,15 @@ export class DebugLifecycle implements IWorkbenchContribution {
 
 	private shouldVetoShutdown(_reason: ShutdownReason): boolean | Promise<boolean> {
 		const rootSessions = this.debugService.getModel().getSessions().filter(s => s.parentSession === undefined);
+		consoleObservableLogger.debug(`shouldVetoShutdown(_reason=${_reason}): rootSessions → ${rootSessions}`);
 		if (rootSessions.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering shouldVetoShutdown(_reason=${_reason})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldVetoShutdown(_reason=${_reason})`);
 			return false;
 		}
 
 		const shouldConfirmOnExit = this.configurationService.getValue<IDebugConfiguration>('debug').confirmOnExit;
+		consoleObservableLogger.debug(`shouldVetoShutdown(_reason=${_reason}): shouldConfirmOnExit → ${shouldConfirmOnExit}`);
 		if (shouldConfirmOnExit === 'never') {
 			return false;
 		}
@@ -38,12 +43,15 @@ export class DebugLifecycle implements IWorkbenchContribution {
 	}
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return this.disposable.dispose();
 	}
 
 	private async showWindowCloseConfirmation(numSessions: number): Promise<boolean> {
 		let message: string;
 		if (numSessions === 1) {
+			consoleObservableLogger.debug(`>>> Entering showWindowCloseConfirmation(numSessions=${numSessions})`);
 			message = nls.localize('debug.debugSessionCloseConfirmationSingular', "There is an active debug session, are you sure you want to stop it?");
 		} else {
 			message = nls.localize('debug.debugSessionCloseConfirmationPlural', "There are active debug sessions, are you sure you want to stop them?");
@@ -53,6 +61,7 @@ export class DebugLifecycle implements IWorkbenchContribution {
 			type: 'warning',
 			primaryButton: nls.localize({ key: 'debug.stop', comment: ['&& denotes a mnemonic'] }, "&&Stop Debugging")
 		});
+		consoleObservableLogger.debug(`showWindowCloseConfirmation(numSessions=${numSessions}): res → ${res}`);
 		return !res.confirmed;
 	}
 }

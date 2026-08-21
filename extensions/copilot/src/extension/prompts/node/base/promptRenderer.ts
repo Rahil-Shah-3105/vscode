@@ -62,13 +62,18 @@ export class PromptRenderer<P extends BasePromptElementProps> extends BasePrompt
 		ctor: PromptElementCtor<P, any>,
 		props: P,
 	) {
+		renderer.debug(`>>> Entering create(instantiationService=${instantiationService},endpoint=${endpoint},ctor=${ctor},props=${props})`);
 		// TODO@Alex, TODO@Joh: instantiationService.createInstance doesn't work here
 		const hydratedInstaService = instantiationService.createChild(new ServiceCollection([IPromptEndpoint, endpoint]));
+		renderer.debug(`create(instantiationService=${instantiationService},endpoint=${endpoint},ctor=${ctor},props=${props}): hydratedInstaService → ${hydratedInstaService}`);
+		renderer.debug(`<<< Exiting create(instantiationService=${instantiationService},endpoint=${endpoint},ctor=${ctor},props=${props})`);
 		return hydratedInstaService.invokeFunction((accessor) => {
 			const tokenizerProvider = accessor.get(ITokenizerProvider);
 			let renderer = new PromptRenderer(hydratedInstaService, endpoint, ctor, props, tokenizerProvider, accessor.get(IRequestLogger), accessor.get(ILogService), accessor.get(IConfigurationService));
+			renderer.debug(`create(instantiationService=${instantiationService},endpoint=${endpoint},ctor=${ctor},props=${props}): renderer → ${renderer}`);
 
 			const visualizations = RendererVisualizations.getIfVisualizationTestIsRunning();
+			renderer.debug(`create(instantiationService=${instantiationService},endpoint=${endpoint},ctor=${ctor},props=${props}): visualizations → ${visualizations}`);
 			if (visualizations) {
 				renderer = visualizations.decorateAndRegister(renderer, ctor.name);
 			}
@@ -97,6 +102,7 @@ export class PromptRenderer<P extends BasePromptElementProps> extends BasePrompt
 	}
 
 	override createElement(element: QueueItem<PromptElementCtor<P, any>, P>, ...args: any[]) {
+		renderer.debug(`>>> Entering createElement(element=${element},args=${args})`);
 		return this._instantiationService.createInstance(element.ctor, element.props, ...args);
 	}
 
@@ -135,16 +141,20 @@ export class PromptRenderer<P extends BasePromptElementProps> extends BasePrompt
 	}
 
 	private validateReference(reference: PromptReference) {
+		renderer.debug(`>>> Entering validateReference(reference=${reference})`);
 		const validateLocation = (value: Uri | Location) => {
+			renderer.debug(`>>> Entering validateLocation(value=${value})`);
 			const uri = isLocation(value) ? value.uri : value;
 			if (!URI.isUri(uri)) {
 				this._logService.warn(`Invalid PromptReference, uri not an instance of URI: ${uri}. Try to find the code that is creating this reference and fix it.`);
+			renderer.debug(`validateLocation(value=${value}): uri → ${uri}`);
 				return false;
 			}
 			return true;
 		};
 		const refAnchor = reference.anchor;
 		if ('variableName' in refAnchor) {
+		renderer.debug(`<<< Exiting validateReference(reference=${reference})`);
 			return refAnchor.value === undefined || validateLocation(refAnchor.value);
 		}
 		return validateLocation(refAnchor);
@@ -183,6 +193,8 @@ class PromptRendererForJSON<P extends BasePromptElementProps> extends BasePrompt
 		const tokenizer: ITokenizer<OutputMode.Raw> = {
 			mode: OutputMode.Raw,
 			countMessageTokens(message) {
+				renderer.debug(`>>> Entering countMessageTokens(message=${message})`);
+				renderer.debug(`<<< Exiting countMessageTokens(message=${message})`);
 				throw new Error('Tools may only return text, not messages.');
 			},
 			tokenLength(text, token) {
@@ -227,7 +239,9 @@ export async function renderPromptElementJSON<P extends BasePromptElementProps>(
 }
 
 function createStubPromptEndpoint(): IChatEndpoint {
+	renderer.debug('>>> Entering createStubPromptEndpoint()');
 	const notImplemented = () => { throw new Error('No utility model available.'); };
+	renderer.debug('<<< Exiting createStubPromptEndpoint()');
 	return {
 		modelMaxPromptTokens: 8192,
 		name: 'utility',

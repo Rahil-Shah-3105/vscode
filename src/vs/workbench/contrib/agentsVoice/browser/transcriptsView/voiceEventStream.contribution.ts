@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,13 +76,18 @@ class ShowVoiceEventStreamAction extends Action2 {
 			f1: true,
 			category: localize2('agentsVoiceCategory', "Agents Voice"),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
 		const viewsService = accessor.get(IViewsService);
 		SHOW_VIEW_CONTEXT_KEY.bindTo(contextKeyService).set(true);
 		await viewsService.openView(VIEW_ID, true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+		const startTime: number = Date.now();
 	}
 }
 
@@ -108,6 +114,8 @@ class RefreshVoiceEventStreamAction extends Action2 {
 		const viewsService = accessor.get(IViewsService);
 		const view = viewsService.getActiveViewWithId<VoiceEventStreamViewPane>(VIEW_ID);
 		await view?.refresh();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): viewsService → ${viewsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): view → ${view}`);
 	}
 }
 

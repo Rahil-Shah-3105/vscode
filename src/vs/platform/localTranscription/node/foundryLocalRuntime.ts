@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import * as os from 'os';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { dirname, join } from '../../../base/common/path.js';
 import { format2 } from '../../../base/common/strings.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
@@ -57,12 +58,16 @@ export const FOUNDRY_LOCAL_SUPPORTED_PLATFORMS: ReadonlySet<string> = new Set([
 
 /** The current host platform key, or `undefined` if Foundry Local can't run here. */
 export function foundryLocalPlatformKey(): string | undefined {
+	consoleObservableLogger.debug('>>> Entering foundryLocalPlatformKey()');
 	const key = `${process.platform}-${process.arch}`;
+	consoleObservableLogger.warn(`foundryLocalPlatformKey(): key → ${key}`);
 	return FOUNDRY_LOCAL_SUPPORTED_PLATFORMS.has(key) ? key : undefined;
 }
 
 /** Whether on-device dictation's native runtime can run on this host. */
 export function isFoundryLocalRuntimeSupported(): boolean {
+	consoleObservableLogger.debug('>>> Entering isFoundryLocalRuntimeSupported()');
+	consoleObservableLogger.debug('<<< Exiting isFoundryLocalRuntimeSupported()');
 	return foundryLocalPlatformKey() !== undefined;
 }
 
@@ -159,6 +164,9 @@ export async function provisionRuntime(overrideDir: string, platformKey: string,
 		throwIfCancelled(token);
 
 		if (!fs.existsSync(stagingAddon) || !hasAllCoreLibraries(stagingCore)) {
+			consoleObservableLogger.debug(`>>> Entering downloadAndExtractTarball(url=${url},stagingDir=${stagingDir},token=<redacted>)`);
+			consoleObservableLogger.error(`Exception in downloadAndExtractTarball(url=${url},stagingDir=${stagingDir},token=<redacted>): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting downloadAndExtractTarball(url=${url},stagingDir=${stagingDir},token=<redacted>)`);
 			throw new Error(`Foundry Local native runtime download from ${url} completed but expected files are missing.`);
 		}
 
@@ -166,6 +174,8 @@ export async function provisionRuntime(overrideDir: string, platformKey: string,
 		await promoteDir(stagingCore, coreDir);
 	} finally {
 		await fs.promises.rm(staging, { recursive: true, force: true }).catch(() => { /* best effort */ });
+		consoleObservableLogger.debug(`>>> Entering promoteDir(from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting promoteDir(from=${from},to=${to})`);
 	}
 
 	// Verify the published payload — ours or a concurrent winner's — is complete.
@@ -178,16 +188,22 @@ export async function provisionRuntime(overrideDir: string, platformKey: string,
 
 /** Path of the per-platform completion marker inside a versioned override dir. */
 function foundryMarkerPath(overrideDir: string, platformKey: string): string {
+	consoleObservableLogger.debug(`>>> Entering foundryMarkerPath(overrideDir=${overrideDir},platformKey=${platformKey})`);
+	consoleObservableLogger.debug(`<<< Exiting foundryMarkerPath(overrideDir=${overrideDir},platformKey=${platformKey})`);
 	return join(overrideDir, `.complete-${platformKey}`);
 }
 
 /** Path of the prebuilt N-API addon inside a versioned override dir. */
 function foundryAddonPath(overrideDir: string, platformKey: string): string {
+	consoleObservableLogger.debug(`>>> Entering foundryAddonPath(overrideDir=${overrideDir},platformKey=${platformKey})`);
+	consoleObservableLogger.debug(`<<< Exiting foundryAddonPath(overrideDir=${overrideDir},platformKey=${platformKey})`);
 	return join(overrideDir, 'prebuilds', platformKey, 'foundry_local_napi.node');
 }
 
 /** Directory of the native core libraries inside a versioned override dir. */
 function foundryCoreDir(overrideDir: string, platformKey: string): string {
+	consoleObservableLogger.debug(`>>> Entering foundryCoreDir(overrideDir=${overrideDir},platformKey=${platformKey})`);
+	consoleObservableLogger.debug(`<<< Exiting foundryCoreDir(overrideDir=${overrideDir},platformKey=${platformKey})`);
 	return join(overrideDir, 'foundry-local-core', platformKey);
 }
 
@@ -198,6 +214,8 @@ function foundryCoreDir(overrideDir: string, platformKey: string): string {
  * payload can be partially deleted). Exported for tests.
  */
 export function isRuntimeProvisioned(overrideDir: string, platformKey: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isRuntimeProvisioned(overrideDir=${overrideDir},platformKey=${platformKey})`);
+	consoleObservableLogger.debug(`<<< Exiting isRuntimeProvisioned(overrideDir=${overrideDir},platformKey=${platformKey})`);
 	return fs.existsSync(foundryMarkerPath(overrideDir, platformKey))
 		&& fs.existsSync(foundryAddonPath(overrideDir, platformKey))
 		&& hasAllCoreLibraries(foundryCoreDir(overrideDir, platformKey));
@@ -224,6 +242,8 @@ export async function promoteDir(from: string, to: string): Promise<void> {
 }
 
 function randomSuffix(): string {
+	consoleObservableLogger.debug('>>> Entering randomSuffix()');
+	consoleObservableLogger.debug('<<< Exiting randomSuffix()');
 	return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
@@ -238,11 +258,15 @@ const MIN_GLIBC: readonly [number, number] = [2, 34];
  */
 function assertRuntimeLoadable(platformKey: string): void {
 	if (!platformKey.startsWith('linux-')) {
+		consoleObservableLogger.debug(`>>> Entering assertRuntimeLoadable(platformKey=${platformKey})`);
+		consoleObservableLogger.debug(`<<< Exiting assertRuntimeLoadable(platformKey=${platformKey})`);
 		return;
 	}
 	const glibc = detectGlibcVersion();
+	consoleObservableLogger.debug(`assertRuntimeLoadable(platformKey=${platformKey}): glibc → ${glibc}`);
 	if (glibc && (glibc[0] < MIN_GLIBC[0] || (glibc[0] === MIN_GLIBC[0] && glibc[1] < MIN_GLIBC[1]))) {
 		const err = new Error(`On-device dictation requires glibc ${MIN_GLIBC[0]}.${MIN_GLIBC[1]} or newer, but this system has glibc ${glibc[0]}.${glibc[1]}.`);
+		consoleObservableLogger.debug(`assertRuntimeLoadable(platformKey=${platformKey}): err → ${err}`);
 		(err as Error & { code?: string }).code = 'ERR_FOUNDRY_UNSUPPORTED_LIBC';
 		throw err;
 	}
@@ -252,10 +276,16 @@ function assertRuntimeLoadable(platformKey: string): void {
 function detectGlibcVersion(): [number, number] | undefined {
 	try {
 		const report = (process as unknown as { report?: { getReport?(): { header?: { glibcVersionRuntime?: string } } } }).report;
+		consoleObservableLogger.debug(`detectGlibcVersion(): report → ${report}`);
+		consoleObservableLogger.debug('>>> Entering detectGlibcVersion()');
 		const version = report?.getReport?.()?.header?.glibcVersionRuntime;
+		consoleObservableLogger.debug(`detectGlibcVersion(): version → ${version}`);
 		const match = typeof version === 'string' ? /^(\d+)\.(\d+)/.exec(version) : null;
+		consoleObservableLogger.debug(`detectGlibcVersion(): match → ${match}`);
 		if (match) {
 			return [Number(match[1]), Number(match[2])];
+		consoleObservableLogger.error('Exception in detectGlibcVersion()');
+		consoleObservableLogger.debug('<<< Exiting detectGlibcVersion()');
 		}
 	} catch {
 		// Diagnostic report unavailable (e.g. non-glibc build); can't gate.
@@ -288,8 +318,11 @@ async function downloadAndExtractTarball(url: string, stagingDir: string, token:
 
 /** The core library filenames required for the current platform. Exported for tests. */
 export function requiredCoreLibraryNames(): string[] {
+	consoleObservableLogger.debug('>>> Entering requiredCoreLibraryNames()');
 	const ext = process.platform === 'win32' ? '.dll' : process.platform === 'darwin' ? '.dylib' : '.so';
+	consoleObservableLogger.debug(`requiredCoreLibraryNames(): ext → ${ext}`);
 	const prefix = process.platform === 'win32' ? '' : 'lib';
+	consoleObservableLogger.debug(`requiredCoreLibraryNames(): prefix → ${prefix}`);
 	return [
 		`Microsoft.AI.Foundry.Local.Core${ext}`,
 		`${prefix}onnxruntime${ext}`,
@@ -299,6 +332,8 @@ export function requiredCoreLibraryNames(): string[] {
 
 /** Whether all required core libraries already exist in `coreDir`. */
 function hasAllCoreLibraries(coreDir: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasAllCoreLibraries(coreDir=${coreDir})`);
+	consoleObservableLogger.debug(`<<< Exiting hasAllCoreLibraries(coreDir=${coreDir})`);
 	return requiredCoreLibraryNames().every(name => fs.existsSync(join(coreDir, name)));
 }
 
@@ -324,11 +359,17 @@ export function resolveProxyUrl(targetUrl: string, env: NodeJS.ProcessEnv = proc
 		? (env.HTTP_PROXY ?? env.http_proxy)
 		: (env.HTTPS_PROXY ?? env.https_proxy);
 	const proxy = scheme ?? env.ALL_PROXY ?? env.all_proxy;
+	consoleObservableLogger.debug(`resolveProxyUrl(targetUrl=${targetUrl},env=${env}): scheme → ${scheme}`);
 	if (!proxy) {
+		consoleObservableLogger.debug(`>>> Entering resolveProxyUrl(targetUrl=${targetUrl},env=${env})`);
+		consoleObservableLogger.error(`Exception in resolveProxyUrl(targetUrl=${targetUrl},env=${env}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting resolveProxyUrl(targetUrl=${targetUrl},env=${env})`);
 		return undefined;
 	}
 	const noProxy = env.NO_PROXY ?? env.no_proxy;
 	if (noProxy && isNoProxyHost(noProxy, parsed.hostname)) {
+		consoleObservableLogger.debug(`>>> Entering isNoProxyHost(noProxy=${noProxy},hostname=${hostname})`);
+		consoleObservableLogger.debug(`<<< Exiting isNoProxyHost(noProxy=${noProxy},hostname=${hostname})`);
 		return undefined;
 	}
 	return proxy;
@@ -337,8 +378,11 @@ export function resolveProxyUrl(targetUrl: string, env: NodeJS.ProcessEnv = proc
 /** Whether `hostname` matches any entry in a `NO_PROXY` list. */
 function isNoProxyHost(noProxy: string, hostname: string): boolean {
 	const host = hostname.toLowerCase();
+	consoleObservableLogger.debug(`isNoProxyHost(noProxy=${noProxy},hostname=${hostname}): host → ${host}`);
 	return noProxy.split(',').some(raw => {
+	consoleObservableLogger.debug(`>>> Entering isNoProxyHost(noProxy=${noProxy},hostname=${hostname})`);
 		const entry = raw.trim().toLowerCase().replace(/^\./, '');
+		consoleObservableLogger.debug(`isNoProxyHost(noProxy=${noProxy},hostname=${hostname}): entry → ${entry}`);
 		if (!entry) {
 			return false;
 		}
@@ -353,7 +397,10 @@ function isNoProxyHost(noProxy: string, hostname: string): boolean {
  */
 async function resolveProxyAgent(targetUrl: string): Promise<import('http').Agent | undefined> {
 	const proxyUrl = resolveProxyUrl(targetUrl);
+	consoleObservableLogger.debug(`resolveProxyAgent(targetUrl=${targetUrl}): proxyUrl → ${proxyUrl}`);
 	if (!proxyUrl) {
+		consoleObservableLogger.debug(`>>> Entering resolveProxyAgent(targetUrl=${targetUrl})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveProxyAgent(targetUrl=${targetUrl})`);
 		return undefined;
 	}
 	const { HttpsProxyAgent } = await import('https-proxy-agent');
@@ -378,6 +425,7 @@ async function downloadFile(url: string, dest: string, token: CancellationToken)
 		const file = fs.createWriteStream(dest);
 
 		const finish = (err?: Error) => {
+			consoleObservableLogger.debug(`>>> Entering finish(err=${err})`);
 			if (settled) {
 				return;
 			}
@@ -392,19 +440,23 @@ async function downloadFile(url: string, dest: string, token: CancellationToken)
 			}
 			// Remove the partial file before surfacing the failure.
 			file.close(() => fs.promises.rm(dest, { force: true }).catch(() => { /* best effort */ }).finally(() => reject(err)));
+			consoleObservableLogger.debug(`<<< Exiting finish(err=${err})`);
 		};
 		// `https.get` has no default timeout, so a stalled connection/response
 		// would hang forever (and, via `stop()` awaiting the open promise, hang
 		// dictation shutdown). Bound it with an inactivity timeout that resets on
 		// progress and tears the request/partial file down when it fires.
 		const armTimeout = () => {
+			consoleObservableLogger.debug('>>> Entering armTimeout()');
 			if (timer) {
 				clearTimeout(timer);
 			}
 			timer = setTimeout(() => finish(new Error(`Timed out downloading ${url}.`)), DOWNLOAD_INACTIVITY_TIMEOUT_MS);
+			consoleObservableLogger.debug('<<< Exiting armTimeout()');
 		};
 
 		const request = (currentUrl: string, redirectsLeft: number): void => {
+			consoleObservableLogger.debug(`>>> Entering request(currentUrl=${currentUrl},redirectsLeft=${redirectsLeft})`);
 			if (token.isCancellationRequested) {
 				finish(new CancellationError());
 				return;
@@ -433,6 +485,7 @@ async function downloadFile(url: string, dest: string, token: CancellationToken)
 				file.on('finish', () => file.close(err => err ? finish(err) : finish()));
 			});
 			activeRequest.on('error', err => finish(err));
+			consoleObservableLogger.debug(`<<< Exiting request(currentUrl=${currentUrl},redirectsLeft=${redirectsLeft})`);
 		};
 		file.on('error', err => finish(err));
 		request(url, 5);
@@ -441,6 +494,7 @@ async function downloadFile(url: string, dest: string, token: CancellationToken)
 
 function throwIfCancelled(token: CancellationToken): void {
 	if (token.isCancellationRequested) {
+		consoleObservableLogger.debug(`<<< Exiting throwIfCancelled(token=<redacted>)`);
 		throw new CancellationError();
 	}
 }

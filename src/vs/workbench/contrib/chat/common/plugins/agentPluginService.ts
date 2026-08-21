@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -75,8 +76,12 @@ export const enum AgentPluginDiscoveryPriority {
 
 export function getCanonicalPluginCommandId(plugin: { readonly uri: URI; readonly label?: string }, commandName: string): string {
 	const prefix = (plugin.label ? normalizePluginToken(plugin.label) : '') || normalizePluginToken(basename(plugin.uri));
+	consoleObservableLogger.debug(`getCanonicalPluginCommandId(plugin=${plugin},commandName=${commandName}): prefix → ${prefix}`);
 	const normalizedCommand = normalizePluginToken(commandName);
+	consoleObservableLogger.debug(`getCanonicalPluginCommandId(plugin=${plugin},commandName=${commandName}): normalizedCommand → ${normalizedCommand}`);
 	if (normalizedCommand.startsWith(`${prefix}:`)) {
+		consoleObservableLogger.debug(`>>> Entering getCanonicalPluginCommandId(plugin=${plugin},commandName=${commandName})`);
+		consoleObservableLogger.debug(`<<< Exiting getCanonicalPluginCommandId(plugin=${plugin},commandName=${commandName})`);
 		return normalizedCommand;
 	}
 
@@ -91,6 +96,8 @@ export function getCanonicalPluginCommandId(plugin: { readonly uri: URI; readonl
 }
 
 function normalizePluginToken(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizePluginToken(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizePluginToken(value=${value})`);
 	return value
 		.trim()
 		.toLowerCase()
@@ -108,14 +115,18 @@ class AgentPluginDiscoveryRegistry {
 		const registration = { descriptor, priority, order: this._order++ };
 		this._discovery.push(registration);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering register(descriptor=${descriptor},priority=${priority})`);
 			const index = this._discovery.indexOf(registration);
 			if (index >= 0) {
 				this._discovery.splice(index, 1);
+				consoleObservableLogger.debug(`<<< Exiting register(descriptor=${descriptor},priority=${priority})`);
 			}
 		});
 	}
 
 	getAll(): readonly { readonly descriptor: SyncDescriptor0<IAgentPluginDiscovery>; readonly priority: AgentPluginDiscoveryPriority; readonly order: number }[] {
+		consoleObservableLogger.debug('>>> Entering getAll()');
+		consoleObservableLogger.debug('<<< Exiting getAll()');
 		return [...this._discovery].sort((a, b) => a.priority - b.priority || a.order - b.order);
 	}
 }

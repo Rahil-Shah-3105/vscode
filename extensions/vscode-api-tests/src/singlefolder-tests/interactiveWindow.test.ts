@@ -6,12 +6,14 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { asPromise, disposeAll, poll } from '../utils';
 import { Kernel, saveAllFilesAndCloseAll } from './notebook.api.test';
 
 export type INativeInteractiveWindow = { notebookUri: vscode.Uri; inputUri: vscode.Uri; notebookEditor: vscode.NotebookEditor };
 
 async function createInteractiveWindow(kernel: Kernel) {
+	logger.debug(`>>> Entering createInteractiveWindow(kernel=${kernel})`);
 	const { notebookEditor, inputUri } = (await vscode.commands.executeCommand(
 		'interactive.open',
 		// Keep focus on the owning file if there is one
@@ -22,54 +24,73 @@ async function createInteractiveWindow(kernel: Kernel) {
 	)) as unknown as INativeInteractiveWindow;
 	assert.ok(notebookEditor, 'Interactive Window was not created successfully');
 
+	logger.debug(`<<< Exiting createInteractiveWindow(kernel=${kernel})`);
 	return { notebookEditor, inputUri };
 }
 
 async function addCell(code: string, notebook: vscode.NotebookDocument) {
+	logger.debug(`>>> Entering addCell(code=${code},notebook=${notebook})`);
 	const cell = new vscode.NotebookCellData(vscode.NotebookCellKind.Code, code, 'typescript');
 	const edit = vscode.NotebookEdit.insertCells(notebook.cellCount, [cell]);
+	logger.debug(`addCell(code=${code},notebook=${notebook}): cell → ${cell}`);
+	logger.debug(`addCell(code=${code},notebook=${notebook}): edit → ${edit}`);
 	const workspaceEdit = new vscode.WorkspaceEdit();
 	workspaceEdit.set(notebook.uri, [edit]);
+	logger.debug(`addCell(code=${code},notebook=${notebook}): workspaceEdit → ${workspaceEdit}`);
 	const event = asPromise(vscode.workspace.onDidChangeNotebookDocument);
+	logger.debug(`addCell(code=${code},notebook=${notebook}): event → ${event}`);
 	await vscode.workspace.applyEdit(workspaceEdit);
 	await event;
+	logger.debug(`<<< Exiting addCell(code=${code},notebook=${notebook})`);
 	return notebook.cellAt(notebook.cellCount - 1);
 }
 
 async function addCellAndRun(code: string, notebook: vscode.NotebookDocument) {
+	logger.debug(`>>> Entering addCellAndRun(code=${code},notebook=${notebook})`);
 	const initialCellCount = notebook.cellCount;
 	const cell = await addCell(code, notebook);
+	logger.debug(`addCellAndRun(code=${code},notebook=${notebook}): cell → ${cell}`);
 
 	const event = asPromise(vscode.workspace.onDidChangeNotebookDocument);
+	logger.debug(`addCellAndRun(code=${code},notebook=${notebook}): event → ${event}`);
 	await vscode.commands.executeCommand('notebook.cell.execute', { start: initialCellCount, end: initialCellCount + 1 }, notebook.uri);
 	try {
 		await event;
 	} catch (e) {
+		logger.error(`Exception in addCellAndRun(code=${code},notebook=${notebook}): ${(e as Error).message}`, e);
 		const result = notebook.cellAt(notebook.cellCount - 1);
+		logger.debug(`addCellAndRun(code=${code},notebook=${notebook}): result → ${result}`);
 		assert.fail(`Notebook change event was not triggered after executing newly added cell. Initial Cell count: ${initialCellCount}. Current cell count: ${notebook.cellCount}. execution summary: ${JSON.stringify(result.executionSummary)}`);
 	}
 	assert.strictEqual(cell.outputs.length, 1, `Executed cell has no output. Initial Cell count: ${initialCellCount}. Current cell count: ${notebook.cellCount}. execution summary: ${JSON.stringify(cell.executionSummary)}`);
+	logger.debug(`<<< Exiting addCellAndRun(code=${code},notebook=${notebook})`);
 	return cell;
 }
 
 
 (vscode.env.uiKind === vscode.UIKind.Web ? suite.skip : suite)('Interactive Window', function () {
+logger.debug('>>> Entering function()');
 
 	const testDisposables: vscode.Disposable[] = [];
 	let defaultKernel: Kernel;
 	let secondKernel: Kernel;
+	logger.debug('<<< Exiting function()');
 
 	setup(async function () {
+		logger.debug(`>>> Entering setup(defaultKernel=${defaultKernel})`);
 		defaultKernel = new Kernel('mainKernel', 'Notebook Default Kernel', 'interactive');
 		secondKernel = new Kernel('secondKernel', 'Notebook Secondary Kernel', 'interactive');
+		logger.debug(`setup(defaultKernel=${defaultKernel}): defaultKernel → ${defaultKernel}`);
 		testDisposables.push(defaultKernel.controller);
 		testDisposables.push(secondKernel.controller);
 		await saveAllFilesAndCloseAll();
 	});
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		disposeAll(testDisposables);
 		testDisposables.length = 0;
+		logger.debug(`teardown(): testDisposables.length → ${testDisposables.length}`);
 		await saveAllFilesAndCloseAll();
 	});
 
@@ -110,6 +131,7 @@ async function addCellAndRun(code: string, notebook: vscode.NotebookDocument) {
 
 	// https://github.com/microsoft/vscode/issues/266229
 	test.skip('Interactive window has the correct kernel', async function () {
+		logger.debug('>>> Entering skip()');
 		// Extend timeout a bit as kernel association can be async & occasionally slow on CI
 		this.timeout(20000);
 		assert.ok(vscode.workspace.workspaceFolders);
@@ -134,9 +156,11 @@ async function addCellAndRun(code: string, notebook: vscode.NotebookDocument) {
 });
 
 function lastCellIsVisible(notebookEditor: vscode.NotebookEditor) {
+	logger.debug(`>>> Entering lastCellIsVisible(notebookEditor=${notebookEditor})`);
 	if (!notebookEditor.visibleRanges.length) {
 		return false;
 	}
 	const lastVisibleCell = notebookEditor.visibleRanges[notebookEditor.visibleRanges.length - 1].end;
+	logger.debug(`<<< Exiting lastCellIsVisible(notebookEditor=${notebookEditor})`);
 	return notebookEditor.notebook.cellCount === lastVisibleCell;
 }

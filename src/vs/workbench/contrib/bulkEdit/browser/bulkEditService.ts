@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,8 +34,10 @@ import { TextModelEditSource } from '../../../../editor/common/textModelEditSour
 import { isMacintosh } from '../../../../base/common/platform.js';
 
 function liftEdits(edits: ResourceEdit[]): ResourceEdit[] {
+	consoleObservableLogger.debug(`>>> Entering liftEdits(edits=${edits})`);
 	return edits.map(edit => {
 		if (ResourceTextEdit.is(edit)) {
+			consoleObservableLogger.debug(`<<< Exiting liftEdits(edits=${edits})`);
 			return ResourceTextEdit.lift(edit);
 		}
 		if (ResourceFileEdit.is(edit)) {
@@ -279,17 +282,22 @@ export class BulkEditService implements IBulkEditService {
 	}
 
 	private async _saveAll(resources: readonly URI[]) {
+		consoleObservableLogger.debug(`>>> Entering _saveAll(resources=${resources})`);
 		const set = new ResourceSet(resources);
 		const saves = this._workingCopyService.dirtyWorkingCopies.map(async (copy) => {
+			consoleObservableLogger.debug(`_saveAll(resources=${resources}): set → ${set}`);
 			if (set.has(copy.resource)) {
 				await copy.save();
 			}
 		});
 
+		consoleObservableLogger.debug(`_saveAll(resources=${resources}): saves → ${saves}`);
 		const result = await Promise.allSettled(saves);
+		consoleObservableLogger.debug(`_saveAll(resources=${resources}): result → ${result}`);
 		for (const item of result) {
 			if (item.status === 'rejected') {
 				this._logService.warn(item.reason);
+				consoleObservableLogger.debug(`<<< Exiting _saveAll(resources=${resources})`);
 			}
 		}
 	}

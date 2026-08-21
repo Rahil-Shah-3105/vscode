@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,9 +23,13 @@ export class AtomicTabMoveOperations {
 	public static whitespaceVisibleColumn(lineContent: string, position: number, tabSize: number): [number, number, number] {
 		const lineLength = lineContent.length;
 		let visibleColumn = 0;
+		consoleObservableLogger.debug(`whitespaceVisibleColumn(lineContent=${lineContent},position=${position},tabSize=${tabSize}): visibleColumn → ${visibleColumn}`);
 		let prevTabStopPosition = -1;
+		consoleObservableLogger.debug(`whitespaceVisibleColumn(lineContent=${lineContent},position=${position},tabSize=${tabSize}): prevTabStopPosition → ${prevTabStopPosition}`);
 		let prevTabStopVisibleColumn = -1;
+		consoleObservableLogger.debug(`whitespaceVisibleColumn(lineContent=${lineContent},position=${position},tabSize=${tabSize}): prevTabStopVisibleColumn → ${prevTabStopVisibleColumn}`);
 		for (let i = 0; i < lineLength; i++) {
+			consoleObservableLogger.debug(`>>> Entering whitespaceVisibleColumn(lineContent=${lineContent},position=${position},tabSize=${tabSize})`);
 			if (i === position) {
 				return [prevTabStopPosition, prevTabStopVisibleColumn, visibleColumn];
 			}
@@ -36,6 +41,7 @@ export class AtomicTabMoveOperations {
 			switch (chCode) {
 				case CharCode.Space:
 					visibleColumn += 1;
+					consoleObservableLogger.debug(`whitespaceVisibleColumn(lineContent=${lineContent},position=${position},tabSize=${tabSize}): chCode → ${chCode}`);
 					break;
 				case CharCode.Tab:
 					// Skip to the next multiple of tabSize.
@@ -43,6 +49,7 @@ export class AtomicTabMoveOperations {
 					break;
 				default:
 					return [-1, -1, -1];
+			consoleObservableLogger.debug(`<<< Exiting whitespaceVisibleColumn(lineContent=${lineContent},position=${position},tabSize=${tabSize})`);
 			}
 		}
 		if (position === lineLength) {
@@ -68,6 +75,8 @@ export class AtomicTabMoveOperations {
 		const [prevTabStopPosition, prevTabStopVisibleColumn, visibleColumn] = AtomicTabMoveOperations.whitespaceVisibleColumn(lineContent, position, tabSize);
 
 		if (visibleColumn === -1) {
+			consoleObservableLogger.debug(`>>> Entering atomicPosition(lineContent=${lineContent},position=${position},tabSize=${tabSize},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting atomicPosition(lineContent=${lineContent},position=${position},tabSize=${tabSize},direction=${direction})`);
 			return -1;
 		}
 
@@ -131,9 +140,11 @@ export class AtomicTabMoveOperations {
 
 		// We are going right.
 		const targetVisibleColumn = CursorColumns.nextRenderTabStop(visibleColumn, tabSize);
+		consoleObservableLogger.debug(`atomicPosition(lineContent=${lineContent},position=${position},tabSize=${tabSize},direction=${direction}): targetVisibleColumn → ${targetVisibleColumn}`);
 
 		// We can just continue from where whitespaceVisibleColumn got to.
 		let currentVisibleColumn = visibleColumn;
+		consoleObservableLogger.debug(`atomicPosition(lineContent=${lineContent},position=${position},tabSize=${tabSize},direction=${direction}): currentVisibleColumn → ${currentVisibleColumn}`);
 		for (let i = position; i < lineLength; i++) {
 			if (currentVisibleColumn === targetVisibleColumn) {
 				return i;
@@ -143,6 +154,7 @@ export class AtomicTabMoveOperations {
 			switch (chCode) {
 				case CharCode.Space:
 					currentVisibleColumn += 1;
+					consoleObservableLogger.debug(`atomicPosition(lineContent=${lineContent},position=${position},tabSize=${tabSize},direction=${direction}): chCode → ${chCode}`);
 					break;
 				case CharCode.Tab:
 					currentVisibleColumn = CursorColumns.nextRenderTabStop(currentVisibleColumn, tabSize);

@@ -1,9 +1,12 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
 function uninstallSubcommand(named: string | string[]): Fig.Subcommand {
+	logger.debug(`>>> Entering uninstallSubcommand(named=${named})`);
+	logger.debug(`<<< Exiting uninstallSubcommand(named=${named})`);
 	return {
 		name: named,
 		description: 'Uninstall a package',
@@ -247,6 +250,7 @@ export const npmScriptsGenerator: Fig.Generator = {
 			console.error(e);
 		}
 
+		logger.debug(`<<< Exiting postProcess(out=${out},npmClient=${npmClient})`);
 		return [];
 	},
 };

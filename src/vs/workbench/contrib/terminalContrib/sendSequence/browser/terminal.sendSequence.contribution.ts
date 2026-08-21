@@ -13,6 +13,7 @@ import { IClipboardService } from '../../../../../platform/clipboard/common/clip
 import { ICommandService } from '../../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr, type ContextKeyExpression } from '../../../../../platform/contextkey/common/contextkey.js';
 import type { ServicesAccessor } from '../../../../../platform/instantiation/common/instantiation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeybindingsRegistry, KeybindingWeight, type IKeybindings } from '../../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { IQuickInputService } from '../../../../../platform/quickinput/common/quickInput.js';
 import { GeneralShellType, TerminalSettingId, WindowsShellType } from '../../../../../platform/terminal/common/terminal.js';
@@ -29,19 +30,30 @@ export const enum TerminalSendSequenceCommandId {
 }
 
 function toOptionalString(obj: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering toOptionalString(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting toOptionalString(obj=${obj})`);
 	return isString(obj) ? obj : undefined;
 }
 
 export const terminalSendSequenceCommand = async (accessor: ServicesAccessor, args: unknown) => {
+	consoleObservableLogger.debug(`>>> Entering terminalSendSequenceCommand(accessor=${accessor},args=${args})`);
 	const quickInputService = accessor.get(IQuickInputService);
 	const configurationResolverService = accessor.get(IConfigurationResolverService);
+	consoleObservableLogger.debug(`terminalSendSequenceCommand(accessor=${accessor},args=${args}): quickInputService → ${quickInputService}`);
+	consoleObservableLogger.debug(`terminalSendSequenceCommand(accessor=${accessor},args=${args}): configurationResolverService → ${configurationResolverService}`);
 	const workspaceContextService = accessor.get(IWorkspaceContextService);
 	const historyService = accessor.get(IHistoryService);
+	consoleObservableLogger.debug(`terminalSendSequenceCommand(accessor=${accessor},args=${args}): workspaceContextService → ${workspaceContextService}`);
+	consoleObservableLogger.debug(`terminalSendSequenceCommand(accessor=${accessor},args=${args}): historyService → ${historyService}`);
 	const terminalService = accessor.get(ITerminalService);
 
+	consoleObservableLogger.debug(`terminalSendSequenceCommand(accessor=${accessor},args=${args}): terminalService → ${terminalService}`);
 	const instance = terminalService.activeInstance;
+	consoleObservableLogger.debug(`terminalSendSequenceCommand(accessor=${accessor},args=${args}): instance → ${instance}`);
 	if (instance) {
 		function isTextArg(obj: unknown): obj is { text: string } {
+			consoleObservableLogger.debug(`>>> Entering isTextArg(obj=${obj})`);
+			consoleObservableLogger.debug(`<<< Exiting isTextArg(obj=${obj})`);
 			return isObject(obj) && 'text' in obj;
 		}
 		let text = isTextArg(args) ? toOptionalString(args.text) : undefined;
@@ -78,6 +90,7 @@ export const terminalSendSequenceCommand = async (accessor: ServicesAccessor, ar
 		const resolvedText = await configurationResolverService.resolveAsync(lastActiveWorkspaceRoot, text);
 		instance.sendText(resolvedText, false);
 	}
+	consoleObservableLogger.debug(`<<< Exiting terminalSendSequenceCommand(accessor=${accessor},args=${args})`);
 };
 
 const sendSequenceString = localize2('sendSequence', "Send Sequence");
@@ -105,6 +118,7 @@ registerTerminalAction({
 });
 
 export function registerSendSequenceKeybinding(text: string, rule: { when?: ContextKeyExpression } & IKeybindings): void {
+	consoleObservableLogger.debug(`>>> Entering registerSendSequenceKeybinding(text=${text},rule=${rule})`);
 	KeybindingsRegistry.registerCommandAndKeybindingRule({
 		id: TerminalSendSequenceCommandId.SendSequence,
 		weight: KeybindingWeight.WorkbenchContrib,
@@ -116,6 +130,7 @@ export function registerSendSequenceKeybinding(text: string, rule: { when?: Cont
 		handler: terminalSendSequenceCommand,
 		args: { text }
 	});
+	consoleObservableLogger.debug(`<<< Exiting registerSendSequenceKeybinding(text=${text},rule=${rule})`);
 }
 
 

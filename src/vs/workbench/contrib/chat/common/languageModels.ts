@@ -16,6 +16,7 @@ import { DisposableStore, IDisposable, toDisposable } from '../../../../base/com
 import { IObservable, observableValue } from '../../../../base/common/observable.js';
 import { equals } from '../../../../base/common/objects.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { format, isFalsyOrWhitespace } from '../../../../base/common/strings.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { IAction, SubmenuAction } from '../../../../base/common/actions.js';
@@ -50,6 +51,8 @@ export const COPILOT_VENDOR_ID = 'copilot';
 
 /** Whether a missing model is conclusively absent from a vendor's live model list. Empty Copilot results remain transient while token-backed discovery completes. */
 export function isLanguageModelVendorAbsenceConclusive(vendor: string, hasLiveModels: boolean, hasResolved: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLanguageModelVendorAbsenceConclusive(vendor=${vendor},hasLiveModels=${hasLiveModels},hasResolved=${hasResolved})`);
+	consoleObservableLogger.debug(`<<< Exiting isLanguageModelVendorAbsenceConclusive(vendor=${vendor},hasLiveModels=${hasLiveModels},hasResolved=${hasResolved})`);
 	return hasLiveModels || (hasResolved && vendor !== COPILOT_VENDOR_ID);
 }
 
@@ -92,6 +95,8 @@ const BUILT_IN_BYOK_EXTENSION_IDS = [
  */
 export function getByokProviderTelemetryName(vendor: string | undefined, extension: ExtensionIdentifier | undefined): string | undefined {
 	if (!vendor || vendor === COPILOT_VENDOR_ID) {
+		consoleObservableLogger.debug(`>>> Entering getByokProviderTelemetryName(vendor=${vendor},extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting getByokProviderTelemetryName(vendor=${vendor},extension=${extension})`);
 		return undefined;
 	}
 	if (BUILT_IN_BYOK_VENDOR_IDS.has(vendor) && extension && BUILT_IN_BYOK_EXTENSION_IDS.some(id => ExtensionIdentifier.equals(extension, id))) {
@@ -347,40 +352,53 @@ export interface ILanguageModelChatMetadata {
 
 export namespace ILanguageModelChatMetadata {
 	export function suitableForAgentMode(metadata: ILanguageModelChatMetadata): boolean {
+		consoleObservableLogger.debug(`>>> Entering suitableForAgentMode(metadata=${metadata})`);
 		const supportsToolsAgent = typeof metadata.capabilities?.agentMode === 'undefined' || metadata.capabilities.agentMode;
+		consoleObservableLogger.debug(`suitableForAgentMode(metadata=${metadata}): supportsToolsAgent → ${supportsToolsAgent}`);
 		return supportsToolsAgent && !!metadata.capabilities?.toolCalling;
 	}
 
 	export function asQualifiedName(metadata: ILanguageModelChatMetadata): string {
+		consoleObservableLogger.debug(`>>> Entering asQualifiedName(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting asQualifiedName(metadata=${metadata})`);
 		return `${metadata.name} (${metadata.vendor})`;
 	}
 
 	export function matchesQualifiedName(name: string, metadata: ILanguageModelChatMetadata): boolean {
 		if (metadata.vendor === COPILOT_VENDOR_ID && name === metadata.name) {
+			consoleObservableLogger.debug(`>>> Entering matchesQualifiedName(name=${name},metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesQualifiedName(name=${name},metadata=${metadata})`);
 			return true;
 		}
 		return name === asQualifiedName(metadata);
 	}
 
 	export function hasPromoDiscount(metadata: ILanguageModelChatMetadata): metadata is ILanguageModelChatMetadata & { readonly promo: NonNullable<ILanguageModelChatMetadata['promo']> } {
+		consoleObservableLogger.debug(`>>> Entering hasPromoDiscount(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting hasPromoDiscount(metadata=${metadata})`);
 		return !!metadata.promo && metadata.promo.discountPercent > 0;
 	}
 
 	/** Whether the model has a promo message to surface, including message-only (0%) promos. */
 	export function hasPromoMessage(metadata: ILanguageModelChatMetadata): metadata is ILanguageModelChatMetadata & { readonly promo: NonNullable<ILanguageModelChatMetadata['promo']> } {
+		consoleObservableLogger.debug(`>>> Entering hasPromoMessage(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting hasPromoMessage(metadata=${metadata})`);
 		return !!metadata.promo && metadata.promo.discountPercent >= 0 && !!metadata.promo.message;
 	}
 
 	/** The localized "Ends {date}." sentence, or `undefined` for a missing or unparsable end date. */
 	export function getPromoEndsAtLabel(endsAt: string | undefined): string | undefined {
 		if (!endsAt) {
+			consoleObservableLogger.debug(`>>> Entering getPromoEndsAtLabel(endsAt=${endsAt})`);
 			return undefined;
 		}
 		const endsAtDate = new Date(endsAt);
+		consoleObservableLogger.debug(`getPromoEndsAtLabel(endsAt=${endsAt}): endsAtDate → ${endsAtDate}`);
 		if (isNaN(endsAtDate.getTime())) {
 			return undefined;
 		}
 		const formattedDate = endsAtDate.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+		consoleObservableLogger.debug(`getPromoEndsAtLabel(endsAt=${endsAt}): formattedDate → ${formattedDate}`);
 		return localize('chat.promo.endsAt', "Ends {0}.", formattedDate);
 	}
 
@@ -400,9 +418,12 @@ export namespace ILanguageModelChatMetadata {
 	 */
 	export function getAutoModelDescription(discountPercent?: number): string {
 		const base = localize('autoModel.description', "Auto routes based on your task and real-time system health and model performance.");
+		consoleObservableLogger.debug(`getAutoModelDescription(discountPercent=${discountPercent}): base → ${base}`);
 		const learnMore = localize('autoModel.learnMore', "[Learn More]({0})", autoModelSelectionDocsUrl);
 		if (typeof discountPercent === 'number' && discountPercent > 0) {
+			consoleObservableLogger.debug(`>>> Entering getAutoModelDescription(discountPercent=${discountPercent})`);
 			const discount = localize('autoModel.discount', "Models routed via auto receive a {0}% discount.", discountPercent);
+			consoleObservableLogger.debug(`getAutoModelDescription(discountPercent=${discountPercent}): discount → ${discount}`);
 			return `${base} ${discount} ${learnMore}`;
 		}
 		return `${base} ${learnMore}`;
@@ -423,6 +444,8 @@ export namespace ILanguageModelChatMetadata {
 	 * models and non-agent-host models), which are matched by their own identifier instead.
 	 */
 	export function getAgentHostByokManageModelsIdentifier(metadata: ILanguageModelChatMetadata): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getAgentHostByokManageModelsIdentifier(metadata=${metadata})`);
+		consoleObservableLogger.debug(`<<< Exiting getAgentHostByokManageModelsIdentifier(metadata=${metadata})`);
 		return metadata.byokModelIdentifier;
 	}
 }
@@ -436,10 +459,13 @@ export interface ILanguageModelChatResponse {
 export async function getTextResponseFromStream(response: ILanguageModelChatResponse): Promise<string> {
 	let responseText = '';
 	const streaming = (async () => {
+		consoleObservableLogger.debug(`>>> Entering getTextResponseFromStream(response=${response})`);
 		if (!response?.stream) {
+			consoleObservableLogger.debug(`<<< Exiting getTextResponseFromStream(response=${response})`);
 			return;
 		}
 		for await (const part of response.stream) {
+			consoleObservableLogger.debug('>>> Entering await()');
 			if (Array.isArray(part)) {
 				for (const item of part) {
 					if (item.type === 'text') {
@@ -448,6 +474,7 @@ export async function getTextResponseFromStream(response: ILanguageModelChatResp
 				}
 			} else if (part.type === 'text') {
 				responseText += part.value;
+				consoleObservableLogger.debug('<<< Exiting await()');
 			}
 		}
 	})();
@@ -489,6 +516,8 @@ export interface ILanguageModelChatSelector {
 
 export function isILanguageModelChatSelector(value: unknown): value is ILanguageModelChatSelector {
 	if (typeof value !== 'object' || value === null) {
+		consoleObservableLogger.debug(`>>> Entering isILanguageModelChatSelector(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isILanguageModelChatSelector(value=${value})`);
 		return false;
 	}
 	const obj = value as Record<string, unknown>;
@@ -714,23 +743,29 @@ export interface ILanguageModelsService {
 
 export function getLanguageModelProviderDisplayName(languageModelsService: ILanguageModelsService, vendor: string): string {
 	if (vendor === 'copilotcli') {
+		consoleObservableLogger.debug(`>>> Entering getLanguageModelProviderDisplayName(languageModelsService=${languageModelsService},vendor=${vendor})`);
 		// @vritant24: This is temporary until we have distinct vendors for Copilot CLI and Copilot Chat.
 		return localize('chat.languageModelProvider.copilot', "Copilot");
 	}
 	const descriptor = languageModelsService.getVendors().find(candidate => candidate.vendor === vendor);
+	consoleObservableLogger.debug(`getLanguageModelProviderDisplayName(languageModelsService=${languageModelsService},vendor=${vendor}): descriptor → ${descriptor}`);
 	return descriptor?.displayName ?? vendor.charAt(0).toUpperCase() + vendor.slice(1);
 }
 
 export function getLanguageModelDisplayNameWithProvider(model: ILanguageModelChatMetadataAndIdentifier, languageModelsService: ILanguageModelsService): string {
 	const { metadata } = model;
 	if (!metadata.isBYOK && !metadata.byokModelIdentifier) {
+		consoleObservableLogger.debug(`>>> Entering getLanguageModelDisplayNameWithProvider(model=${model},languageModelsService=${languageModelsService})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguageModelDisplayNameWithProvider(model=${model},languageModelsService=${languageModelsService})`);
 		return metadata.name;
 	}
 
 	const originalIdentifier = metadata.byokModelIdentifier ?? model.identifier;
 	const originalMetadata = metadata.byokModelIdentifier ? languageModelsService.lookupLanguageModel(originalIdentifier) : metadata;
+	consoleObservableLogger.debug(`getLanguageModelDisplayNameWithProvider(model=${model},languageModelsService=${languageModelsService}): originalMetadata → ${originalMetadata}`);
 	const providerVendor = originalMetadata?.vendor ?? metadata.modelGroup?.id ?? metadata.vendor;
 	const providerName = getLanguageModelProviderDisplayName(languageModelsService, providerVendor);
+	consoleObservableLogger.debug(`getLanguageModelDisplayNameWithProvider(model=${model},languageModelsService=${languageModelsService}): providerName → ${providerName}`);
 	const identifierSuffix = originalMetadata?.id;
 	const modelName = identifierSuffix && metadata.name.endsWith(` (${identifierSuffix})`)
 		? metadata.name.slice(0, -identifierSuffix.length - 3)
@@ -847,7 +882,9 @@ export interface ILanguageModelProviderDescriptor extends IUserFriendlyLanguageM
  * file resource and fails. Other schemes (http(s), command) are returned unchanged.
  */
 export function resolveProviderDeprecationLink(link: string, urlProtocol: string | undefined): URI {
+	consoleObservableLogger.debug(`>>> Entering resolveProviderDeprecationLink(link=${link},urlProtocol=${urlProtocol})`);
 	const uri = URI.parse(link);
+	consoleObservableLogger.debug(`resolveProviderDeprecationLink(link=${link},urlProtocol=${urlProtocol}): uri → ${uri}`);
 	return uri.scheme === Schemas.vscode && urlProtocol ? uri.with({ scheme: urlProtocol }) : uri;
 }
 
@@ -881,6 +918,8 @@ const CHAT_MODEL_VISIBILITY_STORAGE_KEY = 'chatModelVisibility';
 const AUTO_MODEL_IDENTIFIER = 'copilot/auto';
 
 export function isAutoLanguageModel(model: ILanguageModelChatMetadataAndIdentifier | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAutoLanguageModel(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting isAutoLanguageModel(model=${model})`);
 	return model?.metadata.id === 'auto' || model?.identifier === AUTO_MODEL_IDENTIFIER;
 }
 
@@ -1072,6 +1111,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 		const removedVendorIds: string[] = [];
 
 		for (const item of added) {
+			consoleObservableLogger.debug(`>>> Entering deltaLanguageModelChatProviderDescriptors(added=${added},removed=${removed})`);
 			if (this._vendors.has(item.vendor)) {
 				this._logService.error(`The vendor '${item.vendor}' is already registered and cannot be registered twice`);
 				continue;
@@ -1095,6 +1135,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 			};
 			this._vendors.set(item.vendor, vendor);
 			addedVendorIds.push(item.vendor);
+			consoleObservableLogger.debug(`<<< Exiting deltaLanguageModelChatProviderDescriptors(added=${added},removed=${removed})`);
 			// Have some models we want from this vendor, so activate the extension
 		}
 
@@ -1123,11 +1164,16 @@ export class LanguageModelsService implements ILanguageModelsService {
 	}
 
 	private async _onDidChangeLanguageModelGroups(changedGroups: readonly ILanguageModelsProviderGroup[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _onDidChangeLanguageModelGroups(changedGroups=${changedGroups})`);
 		const changedVendors = new Set(changedGroups.map(g => g.vendor));
+		consoleObservableLogger.debug(`_onDidChangeLanguageModelGroups(changedGroups=${changedGroups}): changedVendors → ${changedVendors}`);
 		await Promise.all(Array.from(changedVendors).map(vendor => this._resolveAllLanguageModels(vendor, true)));
+		consoleObservableLogger.debug(`<<< Exiting _onDidChangeLanguageModelGroups(changedGroups=${changedGroups})`);
 	}
 
 	getVendors(): ILanguageModelProviderDescriptor[] {
+		consoleObservableLogger.debug('>>> Entering getVendors()');
+		consoleObservableLogger.debug('<<< Exiting getVendors()');
 		return Array.from(this._vendors.values())
 			.filter(vendor => {
 				if (!vendor.when) {
@@ -1139,17 +1185,23 @@ export class LanguageModelsService implements ILanguageModelsService {
 	}
 
 	getLanguageModelIds(): string[] {
+		consoleObservableLogger.debug('>>> Entering getLanguageModelIds()');
+		consoleObservableLogger.debug('<<< Exiting getLanguageModelIds()');
 		return Array.from(this._modelCache.keys());
 	}
 
 	lookupLanguageModel(modelIdentifier: string): ILanguageModelChatMetadata | undefined {
+		consoleObservableLogger.debug(`>>> Entering lookupLanguageModel(modelIdentifier=${modelIdentifier})`);
+		consoleObservableLogger.debug(`<<< Exiting lookupLanguageModel(modelIdentifier=${modelIdentifier})`);
 		return this._modelCache.get(modelIdentifier);
 	}
 
 	lookupLanguageModelByQualifiedName(referenceName: string): ILanguageModelChatMetadataAndIdentifier | undefined {
 		for (const [identifier, model] of this._modelCache.entries()) {
+			consoleObservableLogger.debug(`>>> Entering lookupLanguageModelByQualifiedName(referenceName=${referenceName})`);
 			if (ILanguageModelChatMetadata.matchesQualifiedName(referenceName, model)) {
 				return { metadata: model, identifier };
+			consoleObservableLogger.debug(`<<< Exiting lookupLanguageModelByQualifiedName(referenceName=${referenceName})`);
 			}
 		}
 		return undefined;
@@ -1158,8 +1210,12 @@ export class LanguageModelsService implements ILanguageModelsService {
 	private async _resolveAllLanguageModels(vendorId: string, silent: boolean): Promise<void> {
 
 		const vendor = this._vendors.get(vendorId);
+		consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): vendor → ${vendor}`);
 
 		if (!vendor) {
+			consoleObservableLogger.debug(`>>> Entering _resolveAllLanguageModels(vendorId=${vendorId},silent=${silent})`);
+			consoleObservableLogger.error(`Exception in _resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _resolveAllLanguageModels(vendorId=${vendorId},silent=${silent})`);
 			return;
 		}
 
@@ -1168,6 +1224,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 		// more for an extension to contribute, and waiting would block on
 		// extension host startup unnecessarily.
 		let provider = this._providers.get(vendorId);
+		consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): provider → ${provider}`);
 		if (!provider) {
 			// Activate extensions before requesting to resolve the models
 			await this._extensionService.activateByEvent(`onLanguageModelChatProvider:${vendorId}`);
@@ -1213,7 +1270,9 @@ export class LanguageModelsService implements ILanguageModelsService {
 			}
 
 			const groups = this._languageModelsConfigurationService.getLanguageModelsProviderGroups();
+			consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): groups → ${groups}`);
 			const perModelConfigurations = new Map<string, IStringDictionary<unknown>>();
+			consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): perModelConfigurations → ${perModelConfigurations}`);
 			for (const group of groups) {
 				if (group.vendor !== vendorId) {
 					continue;
@@ -1238,9 +1297,11 @@ export class LanguageModelsService implements ILanguageModelsService {
 				}
 
 				const configuration = await this._resolveConfiguration(group, vendor.configuration);
+				consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): configuration → ${configuration}`);
 
 				try {
 					const models = await provider.provideLanguageModelChatInfo({ group: group.name, silent, configuration }, CancellationToken.None);
+					consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): models → ${models}`);
 					if (models.length) {
 						// Provide a sensible default for `metadata.detail` so that
 						// multiple instances of the same vendor (e.g. multiple
@@ -1280,10 +1341,14 @@ export class LanguageModelsService implements ILanguageModelsService {
 			}
 
 			const wasResolved = this._modelsGroups.has(vendorId);
+			consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): wasResolved → ${wasResolved}`);
 			const oldGroups = this._modelsGroups.get(vendorId) ?? [];
+			consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): oldGroups → ${oldGroups}`);
 			this._modelsGroups.set(vendorId, languageModelsGroups);
 			const oldModels = this._clearModelCache(vendorId);
+			consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): oldModels → ${oldModels}`);
 			let hasChanges = !wasResolved;
+			consoleObservableLogger.debug(`_resolveAllLanguageModels(vendorId=${vendorId},silent=${silent}): hasChanges → ${hasChanges}`);
 			for (const model of allModels) {
 				if (this._modelCache.has(model.identifier)) {
 					this._logService.warn(`[LM] Model ${model.identifier} is already registered. Skipping.`);
@@ -1320,6 +1385,8 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private _hasGroupStructureChanged(oldGroups: readonly ILanguageModelsGroup[], newGroups: readonly ILanguageModelsGroup[]): boolean {
 		if (oldGroups.length !== newGroups.length) {
+			consoleObservableLogger.debug(`>>> Entering _hasGroupStructureChanged(oldGroups=${oldGroups},newGroups=${newGroups})`);
+			consoleObservableLogger.debug(`<<< Exiting _hasGroupStructureChanged(oldGroups=${oldGroups},newGroups=${newGroups})`);
 			return true;
 		}
 		for (let i = 0; i < oldGroups.length; i++) {
@@ -1337,19 +1404,26 @@ export class LanguageModelsService implements ILanguageModelsService {
 	}
 
 	getLanguageModelGroups(vendor: string): ILanguageModelsGroup[] {
+		consoleObservableLogger.debug(`>>> Entering getLanguageModelGroups(vendor=${vendor})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguageModelGroups(vendor=${vendor})`);
 		return this._modelsGroups.get(vendor) ?? [];
 	}
 
 	hasResolvedVendor(vendor: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasResolvedVendor(vendor=${vendor})`);
+		consoleObservableLogger.debug(`<<< Exiting hasResolvedVendor(vendor=${vendor})`);
 		return this._modelsGroups.has(vendor);
 	}
 
 	async selectLanguageModels(selector: ILanguageModelChatSelector): Promise<string[]> {
 
 		if (selector.vendor) {
+			consoleObservableLogger.debug(`>>> Entering selectLanguageModels(selector=${selector})`);
+			consoleObservableLogger.debug(`<<< Exiting selectLanguageModels(selector=${selector})`);
 			await this._resolveAllLanguageModels(selector.vendor, true);
 		} else {
 			const allVendors = Array.from(this._vendors.keys());
+			consoleObservableLogger.debug(`selectLanguageModels(selector=${selector}): allVendors → ${allVendors}`);
 			await Promise.all(allVendors.map(vendor => this._resolveAllLanguageModels(vendor, true)));
 		}
 
@@ -1373,6 +1447,8 @@ export class LanguageModelsService implements ILanguageModelsService {
 		this._logService.trace('[LM] registering language model provider', vendor, provider);
 
 		if (!this._vendors.has(vendor)) {
+			consoleObservableLogger.debug(`>>> Entering registerLanguageModelProvider(vendor=${vendor},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerLanguageModelProvider(vendor=${vendor},provider=${provider})`);
 			throw new Error(`Chat model provider uses UNKNOWN vendor ${vendor}.`);
 		}
 		if (this._providers.has(vendor)) {
@@ -1385,6 +1461,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 			this._resolveAllLanguageModels(vendor, true);
 		});
 
+		consoleObservableLogger.debug(`registerLanguageModelProvider(vendor=${vendor},provider=${provider}): modelChangeListener → ${modelChangeListener}`);
 		return toDisposable(() => {
 			this._logService.trace('[LM] UNregistered language model provider', vendor);
 			this._clearModelCache(vendor);
@@ -1417,8 +1494,11 @@ export class LanguageModelsService implements ILanguageModelsService {
 	 */
 	private _maybeShowProviderDeprecationNotice(metadata: ILanguageModelChatMetadata): void {
 		const vendor = this._vendors.get(metadata.vendor);
+		consoleObservableLogger.debug(`_maybeShowProviderDeprecationNotice(metadata=${metadata}): vendor → ${vendor}`);
 		const link = vendor?.deprecation?.link;
 		if (!link) {
+			consoleObservableLogger.debug(`>>> Entering _maybeShowProviderDeprecationNotice(metadata=${metadata})`);
+			consoleObservableLogger.debug(`<<< Exiting _maybeShowProviderDeprecationNotice(metadata=${metadata})`);
 			return;
 		}
 		if (this._deprecationNoticeShownVendors.has(metadata.vendor)) {
@@ -1446,7 +1526,10 @@ export class LanguageModelsService implements ILanguageModelsService {
 	 */
 	private _logProviderUsageTelemetry(metadata: ILanguageModelChatMetadata | undefined): void {
 		const provider = getByokProviderTelemetryName(metadata?.vendor, metadata?.extension);
+		consoleObservableLogger.debug(`_logProviderUsageTelemetry(metadata=${metadata}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering _logProviderUsageTelemetry(metadata=${metadata})`);
+			consoleObservableLogger.debug(`<<< Exiting _logProviderUsageTelemetry(metadata=${metadata})`);
 			return;
 		}
 		type LanguageModelRequestEvent = {
@@ -1467,9 +1550,12 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private _resolveModelConfigurationWithDefaults(modelId: string, metadata: ILanguageModelChatMetadata | undefined): IStringDictionary<unknown> | undefined {
 		const userConfig = this._modelConfigurations.get(modelId);
+		consoleObservableLogger.debug(`_resolveModelConfigurationWithDefaults(modelId=${modelId},metadata=${metadata}): userConfig → ${userConfig}`);
 		const schema = metadata?.configurationSchema;
 
 		if (!schema?.properties && !userConfig) {
+			consoleObservableLogger.debug(`>>> Entering _resolveModelConfigurationWithDefaults(modelId=${modelId},metadata=${metadata})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveModelConfigurationWithDefaults(modelId=${modelId},metadata=${metadata})`);
 			return undefined;
 		}
 
@@ -1504,18 +1590,25 @@ export class LanguageModelsService implements ILanguageModelsService {
 	}
 
 	getModelConfiguration(modelId: string): IStringDictionary<unknown> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getModelConfiguration(modelId=${modelId})`);
 		const metadata = this._modelCache.get(modelId);
+		consoleObservableLogger.debug(`getModelConfiguration(modelId=${modelId}): metadata → ${metadata}`);
+		consoleObservableLogger.debug(`<<< Exiting getModelConfiguration(modelId=${modelId})`);
 		return this._resolveModelConfigurationWithDefaults(modelId, metadata);
 	}
 
 	async setModelConfiguration(modelId: string, values: IStringDictionary<unknown>): Promise<void> {
 		const metadata = this._modelCache.get(modelId);
+		consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): metadata → ${metadata}`);
 		if (!metadata) {
+			consoleObservableLogger.debug(`>>> Entering setModelConfiguration(modelId=${modelId},values=${values})`);
+			consoleObservableLogger.debug(`<<< Exiting setModelConfiguration(modelId=${modelId},values=${values})`);
 			return;
 		}
 
 		// Find the group from the configuration service (source of truth)
 		const allGroups = this._languageModelsConfigurationService.getLanguageModelsProviderGroups();
+		consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): allGroups → ${allGroups}`);
 		let group: ILanguageModelsProviderGroup | undefined;
 
 		// First try to find a group that already has config for this model.
@@ -1528,7 +1621,9 @@ export class LanguageModelsService implements ILanguageModelsService {
 		// model belongs to. Resolve via the model→group map instead. See #322872.
 		if (!group) {
 			const vendorGroups = this._modelsGroups.get(metadata.vendor);
+			consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): vendorGroups → ${vendorGroups}`);
 			const containingGroup = vendorGroups?.find(vg => vg.modelIdentifiers.includes(modelId) && vg.group)?.group;
+			consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): containingGroup → ${containingGroup}`);
 			if (containingGroup) {
 				group = allGroups.find(g => g.vendor === containingGroup.vendor && g.name === containingGroup.name) ?? containingGroup;
 			}
@@ -1542,6 +1637,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 		// Merge new values into existing config, removing properties set to their schema default
 		const existingConfig = this._modelConfigurations.get(modelId) ?? {};
+		consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): existingConfig → ${existingConfig}`);
 		const updatedConfig = { ...existingConfig, ...values };
 		const schema = metadata.configurationSchema;
 		if (schema?.properties) {
@@ -1555,6 +1651,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 		if (group) {
 			const existingSettings = (group.settings as IStringDictionary<IStringDictionary<unknown>> | undefined) ?? {};
+			consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): existingSettings → ${existingSettings}`);
 			let updatedSettings: IStringDictionary<IStringDictionary<unknown>>;
 			if (Object.keys(updatedConfig).length === 0) {
 				updatedSettings = { ...existingSettings };
@@ -1577,6 +1674,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 			// Use _vendors directly instead of getVendors() which filters by `when` clause,
 			// because we need to store config for all vendors regardless of UI visibility.
 			const vendor = this._vendors.get(metadata.vendor);
+			consoleObservableLogger.debug(`setModelConfiguration(modelId=${modelId},values=${values}): vendor → ${vendor}`);
 			if (!vendor) {
 				return;
 			}
@@ -1600,8 +1698,12 @@ export class LanguageModelsService implements ILanguageModelsService {
 	}
 
 	getModelConfigurationActions(modelId: string): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering getModelConfigurationActions(modelId=${modelId})`);
 		const metadata = this._modelCache.get(modelId);
+		consoleObservableLogger.debug(`getModelConfigurationActions(modelId=${modelId}): metadata → ${metadata}`);
 		const currentConfig = this._modelConfigurations.get(modelId) ?? {};
+		consoleObservableLogger.debug(`getModelConfigurationActions(modelId=${modelId}): currentConfig → ${currentConfig}`);
+		consoleObservableLogger.debug(`<<< Exiting getModelConfigurationActions(modelId=${modelId})`);
 		return createModelConfigurationActions(
 			metadata?.configurationSchema,
 			currentConfig,
@@ -1612,7 +1714,11 @@ export class LanguageModelsService implements ILanguageModelsService {
 	async configureLanguageModelsProviderGroup(vendorId: string, providerGroupName?: string): Promise<void> {
 
 		const vendor = this.getVendors().find(({ vendor }) => vendor === vendorId);
+		consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): vendor → ${vendor}`);
 		if (!vendor) {
+			consoleObservableLogger.debug(`>>> Entering configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
+			consoleObservableLogger.error(`Exception in configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
 			throw new Error(`Vendor ${vendorId} not found.`);
 		}
 
@@ -1622,28 +1728,35 @@ export class LanguageModelsService implements ILanguageModelsService {
 		}
 
 		const languageModelProviderGroups = this._languageModelsConfigurationService.getLanguageModelsProviderGroups();
+		consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): languageModelProviderGroups → ${languageModelProviderGroups}`);
 		const existing = languageModelProviderGroups.find(g => g.vendor === vendorId && g.name === providerGroupName);
+		consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): existing → ${existing}`);
 
 		const name = await this.promptForName(languageModelProviderGroups, vendor, existing);
+		consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): name → ${name}`);
 		if (!name) {
 			return;
 		}
 
 		const existingConfiguration = existing ? await this._resolveConfiguration(existing, vendor.configuration) : undefined;
+		consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): existingConfiguration → ${existingConfiguration}`);
 
 		try {
 			const configuration = vendor.configuration ? await this.promptForConfiguration(name, vendor.configuration, existingConfiguration) : undefined;
+			consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): configuration → ${configuration}`);
 			if (vendor.configuration && !configuration) {
 				return;
 			}
 
 			const languageModelProviderGroup = await this._resolveLanguageModelProviderGroup(name, vendorId, configuration, vendor.configuration);
+			consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): languageModelProviderGroup → ${languageModelProviderGroup}`);
 			const saved = existing
 				? await this._languageModelsConfigurationService.updateLanguageModelsProviderGroup(existing, languageModelProviderGroup)
 				: await this._languageModelsConfigurationService.addLanguageModelsProviderGroup(languageModelProviderGroup);
 
 			if (vendor.configuration && this.requireConfiguring(vendor.configuration)) {
 				const snippet = this.getSnippetForFirstUnconfiguredProperty(configuration ?? {}, vendor.configuration);
+				consoleObservableLogger.debug(`configureLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): snippet → ${snippet}`);
 				await this._languageModelsConfigurationService.configureLanguageModels({ group: saved, snippet });
 			}
 		} catch (error) {
@@ -1656,17 +1769,23 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	async renameLanguageModelsProviderGroup(vendorId: string, providerGroupName: string): Promise<void> {
 		const vendor = this.getVendors().find(({ vendor }) => vendor === vendorId);
+		consoleObservableLogger.debug(`renameLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): vendor → ${vendor}`);
 		if (!vendor) {
+			consoleObservableLogger.debug(`>>> Entering renameLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
+			consoleObservableLogger.debug(`<<< Exiting renameLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
 			throw new Error(`Vendor ${vendorId} not found.`);
 		}
 
 		const languageModelProviderGroups = this._languageModelsConfigurationService.getLanguageModelsProviderGroups();
+		consoleObservableLogger.debug(`renameLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): languageModelProviderGroups → ${languageModelProviderGroups}`);
 		const existing = languageModelProviderGroups.find(group => group.vendor === vendorId && group.name === providerGroupName);
+		consoleObservableLogger.debug(`renameLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): existing → ${existing}`);
 		if (!existing) {
 			throw new Error(`Language model provider group ${providerGroupName} for vendor ${vendorId} not found.`);
 		}
 
 		const name = await this.promptForName(languageModelProviderGroups, vendor, existing);
+		consoleObservableLogger.debug(`renameLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): name → ${name}`);
 		if (!name || name === existing.name) {
 			return;
 		}
@@ -1676,19 +1795,25 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	async updateLanguageModelsProviderGroupApiKey(vendorId: string, providerGroupName: string): Promise<void> {
 		const vendor = this.getVendors().find(({ vendor }) => vendor === vendorId);
+		consoleObservableLogger.debug(`updateLanguageModelsProviderGroupApiKey(vendorId=${vendorId},providerGroupName=${providerGroupName}): vendor → ${vendor}`);
 		const schema = vendor?.configuration as IJSONSchema | undefined;
 		const apiKeySchema = schema?.properties?.apiKey;
 		if (!vendor || !schema || !apiKeySchema) {
+			consoleObservableLogger.debug(`>>> Entering updateLanguageModelsProviderGroupApiKey(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
+			consoleObservableLogger.error(`Exception in updateLanguageModelsProviderGroupApiKey(vendorId=${vendorId},providerGroupName=${providerGroupName}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting updateLanguageModelsProviderGroupApiKey(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
 			return;
 		}
 
 		const existing = this._languageModelsConfigurationService.getLanguageModelsProviderGroups().find(group => group.vendor === vendorId && group.name === providerGroupName);
+		consoleObservableLogger.debug(`updateLanguageModelsProviderGroupApiKey(vendorId=${vendorId},providerGroupName=${providerGroupName}): existing → ${existing}`);
 		if (!existing) {
 			throw new Error(`Language model provider group ${providerGroupName} for vendor ${vendorId} not found.`);
 		}
 
 		try {
 			const existingConfiguration = await this._resolveConfiguration(existing, schema);
+			consoleObservableLogger.debug(`updateLanguageModelsProviderGroupApiKey(vendorId=${vendorId},providerGroupName=${providerGroupName}): existingConfiguration → ${existingConfiguration}`);
 			const apiKey = await this.promptForValue(existing.name, 'apiKey', apiKeySchema, !!schema.required?.includes('apiKey'), existingConfiguration);
 			if (apiKey === undefined || apiKey === existingConfiguration.apiKey) {
 				return;
@@ -1711,19 +1836,25 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	async addLanguageModelsProviderGroupModel(vendorId: string, providerGroupName: string): Promise<void> {
 		const vendor = this.getVendors().find(({ vendor }) => vendor === vendorId);
+		consoleObservableLogger.debug(`addLanguageModelsProviderGroupModel(vendorId=${vendorId},providerGroupName=${providerGroupName}): vendor → ${vendor}`);
 		const schema = vendor?.configuration as IJSONSchema | undefined;
 		const modelsSchema = schema?.properties?.models;
 		if (!vendor || !modelsSchema) {
+			consoleObservableLogger.debug(`>>> Entering addLanguageModelsProviderGroupModel(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
+			consoleObservableLogger.debug(`<<< Exiting addLanguageModelsProviderGroupModel(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
 			return;
 		}
 
 		const group = this._languageModelsConfigurationService.getLanguageModelsProviderGroups().find(group => group.vendor === vendorId && group.name === providerGroupName);
+		consoleObservableLogger.debug(`addLanguageModelsProviderGroupModel(vendorId=${vendorId},providerGroupName=${providerGroupName}): group → ${group}`);
 		if (!group) {
 			throw new Error(`Language model provider group ${providerGroupName} for vendor ${vendorId} not found.`);
 		}
 
 		const hasModels = Array.isArray(group.models);
+		consoleObservableLogger.debug(`addLanguageModelsProviderGroupModel(vendorId=${vendorId},providerGroupName=${providerGroupName}): hasModels → ${hasModels}`);
 		const snippet = hasModels ? this.getSnippetForArrayItem(modelsSchema) : this.getSnippetForProperty('models', modelsSchema);
+		consoleObservableLogger.debug(`addLanguageModelsProviderGroupModel(vendorId=${vendorId},providerGroupName=${providerGroupName}): snippet → ${snippet}`);
 		if (!snippet) {
 			return;
 		}
@@ -1737,7 +1868,10 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	async openLanguageModelsProviderGroupSettings(vendorId: string, providerGroupName: string): Promise<void> {
 		const group = this._languageModelsConfigurationService.getLanguageModelsProviderGroups().find(group => group.vendor === vendorId && group.name === providerGroupName);
+		consoleObservableLogger.debug(`openLanguageModelsProviderGroupSettings(vendorId=${vendorId},providerGroupName=${providerGroupName}): group → ${group}`);
 		if (!group) {
+			consoleObservableLogger.debug(`>>> Entering openLanguageModelsProviderGroupSettings(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
+			consoleObservableLogger.debug(`<<< Exiting openLanguageModelsProviderGroupSettings(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
 			throw new Error(`Language model provider group ${providerGroupName} for vendor ${vendorId} not found.`);
 		}
 
@@ -1746,12 +1880,15 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	async configureModel(modelId: string): Promise<void> {
 		const metadata = this._modelCache.get(modelId);
+		consoleObservableLogger.debug(`configureModel(modelId=${modelId}): metadata → ${metadata}`);
 		if (!metadata || !metadata.configurationSchema) {
+			consoleObservableLogger.debug(`>>> Entering configureModel(modelId=${modelId})`);
 			return;
 		}
 
 		// Find the group that contains this model
 		const vendorGroups = this._modelsGroups.get(metadata.vendor);
+		consoleObservableLogger.debug(`configureModel(modelId=${modelId}): vendorGroups → ${vendorGroups}`);
 		let group: ILanguageModelsProviderGroup | undefined;
 		if (vendorGroups) {
 			for (const vg of vendorGroups) {
@@ -1765,6 +1902,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 		// If the model doesn't belong to any configured group, create one
 		if (!group) {
 			const vendor = this.getVendors().find(v => v.vendor === metadata.vendor);
+			consoleObservableLogger.debug(`configureModel(modelId=${modelId}): vendor → ${vendor}`);
 			if (!vendor) {
 				return;
 			}
@@ -1777,15 +1915,18 @@ export class LanguageModelsService implements ILanguageModelsService {
 		// Generate a snippet for the model's configuration schema
 		const snippet = this._getModelConfigurationSnippet(metadata.id, metadata.configurationSchema);
 		await this._languageModelsConfigurationService.configureLanguageModels({ group, snippet });
+		consoleObservableLogger.debug(`configureModel(modelId=${modelId}): snippet → ${snippet}`);
 	}
 
 	private _getModelConfigurationSnippet(modelId: string, schema: ILanguageModelConfigurationSchema): string {
 		const properties: string[] = [];
 		if (schema.properties) {
+			consoleObservableLogger.debug(`>>> Entering _getModelConfigurationSnippet(modelId=${modelId},schema=${schema})`);
 			for (const [key, propSchema] of Object.entries(schema.properties)) {
 				if (propSchema.defaultSnippets?.[0]) {
 					const snippet = propSchema.defaultSnippets[0];
 					let bodyText = snippet.bodyText ?? JSON.stringify(snippet.body, null, '\t\t\t');
+					consoleObservableLogger.debug(`_getModelConfigurationSnippet(modelId=${modelId},schema=${schema}): bodyText → ${bodyText}`);
 					bodyText = bodyText.replace(/"(\^[^"]*)"/g, (_, value) => value.substring(1));
 					properties.push(`\t\t\t"${key}": ${bodyText}`);
 				} else if (propSchema.default !== undefined) {
@@ -1793,6 +1934,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 				} else {
 					properties.push(`\t\t\t"${key}": $\{${key}\}`);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _getModelConfigurationSnippet(modelId=${modelId},schema=${schema})`);
 			}
 		}
 		const modelContent = properties.length > 0
@@ -1803,22 +1945,30 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	async addLanguageModelsProviderGroup(name: string, vendorId: string, configuration: IStringDictionary<unknown> | undefined): Promise<void> {
 		const vendor = this.getVendors().find(({ vendor }) => vendor === vendorId);
+		consoleObservableLogger.debug(`addLanguageModelsProviderGroup(name=${name},vendorId=${vendorId},configuration=${configuration}): vendor → ${vendor}`);
 		if (!vendor) {
+			consoleObservableLogger.debug(`>>> Entering addLanguageModelsProviderGroup(name=${name},vendorId=${vendorId},configuration=${configuration})`);
 			throw new Error(`Vendor ${vendorId} not found.`);
 		}
 
 		const languageModelProviderGroup = await this._resolveLanguageModelProviderGroup(name, vendorId, configuration, vendor.configuration);
 		await this._languageModelsConfigurationService.addLanguageModelsProviderGroup(languageModelProviderGroup);
+		consoleObservableLogger.debug(`addLanguageModelsProviderGroup(name=${name},vendorId=${vendorId},configuration=${configuration}): languageModelProviderGroup → ${languageModelProviderGroup}`);
 	}
 
 	async removeLanguageModelsProviderGroup(vendorId: string, providerGroupName: string): Promise<void> {
 		const vendor = this.getVendors().find(({ vendor }) => vendor === vendorId);
+		consoleObservableLogger.debug(`removeLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): vendor → ${vendor}`);
 		if (!vendor) {
+			consoleObservableLogger.debug(`>>> Entering removeLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
+			consoleObservableLogger.debug(`<<< Exiting removeLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName})`);
 			throw new Error(`Vendor ${vendorId} not found.`);
 		}
 
 		const languageModelProviderGroups = this._languageModelsConfigurationService.getLanguageModelsProviderGroups();
+		consoleObservableLogger.debug(`removeLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): languageModelProviderGroups → ${languageModelProviderGroups}`);
 		const existing = languageModelProviderGroups.find(g => g.vendor === vendorId && g.name === providerGroupName);
+		consoleObservableLogger.debug(`removeLanguageModelsProviderGroup(vendorId=${vendorId},providerGroupName=${providerGroupName}): existing → ${existing}`);
 
 		if (!existing) {
 			throw new Error(`Language model provider group ${providerGroupName} for vendor ${vendorId} not found.`);
@@ -1830,6 +1980,8 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private requireConfiguring(schema: IJSONSchema): boolean {
 		if (schema.additionalProperties) {
+			consoleObservableLogger.debug(`>>> Entering requireConfiguring(schema=${schema})`);
+			consoleObservableLogger.debug(`<<< Exiting requireConfiguring(schema=${schema})`);
 			return true;
 		}
 		if (!schema.properties) {
@@ -1845,12 +1997,15 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private getSnippetForFirstUnconfiguredProperty(configuration: IStringDictionary<unknown>, schema: IJSONSchema): string | undefined {
 		if (!schema.properties) {
+			consoleObservableLogger.debug(`>>> Entering getSnippetForFirstUnconfiguredProperty(configuration=${configuration},schema=${schema})`);
+			consoleObservableLogger.debug(`<<< Exiting getSnippetForFirstUnconfiguredProperty(configuration=${configuration},schema=${schema})`);
 			return undefined;
 		}
 		for (const property of Object.keys(schema.properties)) {
 			if (configuration[property] === undefined) {
 				const propertySchema = schema.properties[property];
 				const snippet = this.getSnippetForProperty(property, propertySchema);
+				consoleObservableLogger.debug(`getSnippetForFirstUnconfiguredProperty(configuration=${configuration},schema=${schema}): snippet → ${snippet}`);
 				if (snippet) {
 					return snippet;
 				}
@@ -1860,17 +2015,24 @@ export class LanguageModelsService implements ILanguageModelsService {
 	}
 
 	private getSnippetForProperty(property: string, propertySchema: IJSONSchema): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSnippetForProperty(property=${property},propertySchema=${propertySchema})`);
 		const bodyText = this.getDefaultSnippetBodyText(propertySchema);
+		consoleObservableLogger.debug(`getSnippetForProperty(property=${property},propertySchema=${propertySchema}): bodyText → ${bodyText}`);
+		consoleObservableLogger.debug(`<<< Exiting getSnippetForProperty(property=${property},propertySchema=${propertySchema})`);
 		return bodyText ? `"${property}": ${bodyText}` : undefined;
 	}
 
 	private getSnippetForArrayItem(propertySchema: IJSONSchema): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSnippetForArrayItem(propertySchema=${propertySchema})`);
+		consoleObservableLogger.debug(`<<< Exiting getSnippetForArrayItem(propertySchema=${propertySchema})`);
 		return this.getDefaultSnippetBodyText(propertySchema, true);
 	}
 
 	private getDefaultSnippetBodyText(propertySchema: IJSONSchema, arrayItem = false): string | undefined {
 		const snippet = propertySchema.defaultSnippets?.[0];
 		if (!snippet) {
+			consoleObservableLogger.debug(`>>> Entering getDefaultSnippetBodyText(propertySchema=${propertySchema},arrayItem=${arrayItem})`);
+			consoleObservableLogger.debug(`<<< Exiting getDefaultSnippetBodyText(propertySchema=${propertySchema},arrayItem=${arrayItem})`);
 			return undefined;
 		}
 
@@ -1886,9 +2048,12 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private async promptForName(languageModelProviderGroups: readonly ILanguageModelsProviderGroup[], vendor: IUserFriendlyLanguageModel, existing: ILanguageModelsProviderGroup | undefined): Promise<string | undefined> {
 		let providerGroupName = existing?.name;
+		consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): providerGroupName → ${providerGroupName}`);
 		if (!providerGroupName) {
+			consoleObservableLogger.debug(`>>> Entering promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing})`);
 			providerGroupName = vendor.displayName;
 			let count = 1;
+			consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): count → ${count}`);
 			while (languageModelProviderGroups.some(g => g.vendor === vendor.vendor && g.name === providerGroupName)) {
 				count++;
 				providerGroupName = `${vendor.displayName} ${count}`;
@@ -1900,15 +2065,19 @@ export class LanguageModelsService implements ILanguageModelsService {
 		try {
 			await new Promise<void>(resolve => {
 				const inputBox = disposables.add(this._quickInputService.createInputBox());
+				consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): inputBox → ${inputBox}`);
 				inputBox.title = localize('configureLanguageModelGroup', "Group Name");
 				inputBox.placeholder = localize('languageModelGroupName', "Enter a name for the group");
 				inputBox.value = providerGroupName;
+				consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): inputBox.value → ${inputBox.value}`);
+				consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): inputBox.ignoreFocusOut → ${inputBox.ignoreFocusOut}`);
 				inputBox.ignoreFocusOut = true;
 
 				disposables.add(inputBox.onDidChangeValue(value => {
 					if (!value) {
 						inputBox.validationMessage = localize('enterName', "Please enter a name");
 						inputBox.severity = Severity.Error;
+						consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): inputBox.severity → ${inputBox.severity}`);
 						return;
 					}
 					if (languageModelProviderGroups.some(group => group !== existing && group.vendor === vendor.vendor && group.name === value)) {
@@ -1917,6 +2086,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 						return;
 					}
 					inputBox.validationMessage = undefined;
+					consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): inputBox.validationMessage → ${inputBox.validationMessage}`);
 					inputBox.severity = Severity.Ignore;
 				}));
 				disposables.add(inputBox.onDidAccept(async () => {
@@ -1929,11 +2099,14 @@ export class LanguageModelsService implements ILanguageModelsService {
 		} finally {
 			disposables.dispose();
 		}
+		consoleObservableLogger.debug(`promptForName(languageModelProviderGroups=${languageModelProviderGroups},vendor=${vendor},existing=${existing}): disposables → ${disposables}`);
 		return result;
 	}
 
 	private async promptForConfiguration(groupName: string, configuration: IJSONSchema, existing: IStringDictionary<unknown> | undefined): Promise<IStringDictionary<unknown> | undefined> {
 		if (!configuration.properties) {
+			consoleObservableLogger.debug(`>>> Entering promptForConfiguration(groupName=${groupName},configuration=${configuration},existing=${existing})`);
+			consoleObservableLogger.debug(`<<< Exiting promptForConfiguration(groupName=${groupName},configuration=${configuration},existing=${existing})`);
 			return;
 		}
 
@@ -1942,7 +2115,9 @@ export class LanguageModelsService implements ILanguageModelsService {
 		for (const property of Object.keys(configuration.properties)) {
 			const propertySchema = configuration.properties[property];
 			const required = !!configuration.required?.includes(property);
+			consoleObservableLogger.debug(`promptForConfiguration(groupName=${groupName},configuration=${configuration},existing=${existing}): required → ${required}`);
 			const value = await this.promptForValue(groupName, property, propertySchema, required, existing);
+			consoleObservableLogger.debug(`promptForConfiguration(groupName=${groupName},configuration=${configuration},existing=${existing}): value → ${value}`);
 			if (value !== undefined) {
 				result[property] = value;
 			}
@@ -1953,6 +2128,8 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private async promptForValue(groupName: string, property: string, propertySchema: IJSONSchema | undefined, required: boolean, existing: IStringDictionary<unknown> | undefined): Promise<unknown | undefined> {
 		if (!propertySchema) {
+			consoleObservableLogger.debug(`>>> Entering promptForValue(groupName=${groupName},property=${property},propertySchema=${propertySchema},required=${required},existing=${existing})`);
+			consoleObservableLogger.debug(`<<< Exiting promptForValue(groupName=${groupName},property=${property},propertySchema=${propertySchema},required=${required},existing=${existing})`);
 			return undefined;
 		}
 
@@ -1962,6 +2139,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 		if (propertySchema.type === 'array' && propertySchema.items && !Array.isArray(propertySchema.items) && propertySchema.items.enum) {
 			const selectedItems = await this.promptForArray(groupName, property, propertySchema);
+			consoleObservableLogger.debug(`promptForValue(groupName=${groupName},property=${property},propertySchema=${propertySchema},required=${required},existing=${existing}): selectedItems → ${selectedItems}`);
 			if (selectedItems === undefined) {
 				return undefined;
 			}
@@ -1974,6 +2152,7 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 		const value = await this.promptForInput(groupName, property, propertySchema, required, existing);
 		if (value === undefined) {
+		consoleObservableLogger.debug(`promptForValue(groupName=${groupName},property=${property},propertySchema=${propertySchema},required=${required},existing=${existing}): value → ${value}`);
 			return undefined;
 		}
 
@@ -1982,6 +2161,8 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private canPromptForProperty(propertySchema: IJSONSchema | undefined): boolean {
 		if (!propertySchema || typeof propertySchema === 'boolean') {
+			consoleObservableLogger.debug(`>>> Entering canPromptForProperty(propertySchema=${propertySchema})`);
+			consoleObservableLogger.debug(`<<< Exiting canPromptForProperty(propertySchema=${propertySchema})`);
 			return false;
 		}
 
@@ -1998,6 +2179,8 @@ export class LanguageModelsService implements ILanguageModelsService {
 
 	private getDescriptionPlaintext(propertySchema: IJSONSchema): string | undefined {
 		if (propertySchema.description) {
+			consoleObservableLogger.debug(`>>> Entering getDescriptionPlaintext(propertySchema=${propertySchema})`);
+			consoleObservableLogger.debug(`<<< Exiting getDescriptionPlaintext(propertySchema=${propertySchema})`);
 			return propertySchema.description;
 		}
 		const md = propertySchema.markdownDescription;

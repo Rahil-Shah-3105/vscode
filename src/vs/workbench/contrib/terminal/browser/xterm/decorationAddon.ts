@@ -5,6 +5,7 @@
 
 import type { IDecoration, ITerminalAddon, Terminal } from '@xterm/xterm';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAction, Separator } from '../../../../../base/common/actions.js';
 import { Emitter } from '../../../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore, IDisposable, dispose, toDisposable } from '../../../../../base/common/lifecycle.js';
@@ -91,7 +92,9 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 	private _createCapabilityDisposables(c: TerminalCapability): void {
 		const capability = this._capabilities.get(c);
+		consoleObservableLogger.debug(`_createCapabilityDisposables(c=${c}): capability → ${capability}`);
 		if (!capability || this._capabilityDisposables.has(c)) {
+			consoleObservableLogger.debug(`>>> Entering _createCapabilityDisposables(c=${c})`);
 			return;
 		}
 		const store = new DisposableStore();
@@ -103,19 +106,25 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 				const disposables = this._getCommandDetectionListeners(capability);
 				for (const d of disposables) {
 					store.add(d);
+					consoleObservableLogger.debug(`_createCapabilityDisposables(c=${c}): disposables → ${disposables}`);
 				}
 				break;
 			}
 		}
 		this._capabilityDisposables.set(c, store);
+		consoleObservableLogger.debug(`_createCapabilityDisposables(c=${c}): store → ${store}`);
 	}
 
 	private _removeCapabilityDisposables(c: TerminalCapability): void {
+		consoleObservableLogger.debug(`>>> Entering _removeCapabilityDisposables(c=${c})`);
 		this._capabilityDisposables.deleteAndDispose(c);
+		consoleObservableLogger.debug(`<<< Exiting _removeCapabilityDisposables(c=${c})`);
 	}
 
 	registerMarkDecoration(mark: IMarkProperties): IDecoration | undefined {
 		if (!this._terminal || (!this._showGutterDecorations && !this._showOverviewRulerDecorations)) {
+			consoleObservableLogger.debug(`>>> Entering registerMarkDecoration(mark=${mark})`);
+			consoleObservableLogger.debug(`<<< Exiting registerMarkDecoration(mark=${mark})`);
 			return undefined;
 		}
 		if (mark.hidden) {
@@ -126,14 +135,18 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 	private _updateDecorationVisibility(): void {
 		const showDecorations = this._configurationService.getValue(TerminalSettingId.ShellIntegrationDecorationsEnabled);
+		consoleObservableLogger.debug(`_updateDecorationVisibility(): showDecorations → ${showDecorations}`);
 		this._showGutterDecorations = (showDecorations === 'both' || showDecorations === 'gutter');
 		this._showOverviewRulerDecorations = (showDecorations === 'both' || showDecorations === 'overviewRuler');
 		this._disposeAllDecorations();
 		if (this._showGutterDecorations || this._showOverviewRulerDecorations) {
+			consoleObservableLogger.debug('>>> Entering _updateDecorationVisibility()');
 			this._attachToCommandCapability();
+			consoleObservableLogger.debug('<<< Exiting _updateDecorationVisibility()');
 			this._updateGutterDecorationVisibility();
 		}
 		const currentCommand = this._capabilities.get(TerminalCapability.CommandDetection)?.executingCommandObject;
+		consoleObservableLogger.debug(`_updateDecorationVisibility(): currentCommand → ${currentCommand}`);
 		if (currentCommand) {
 			this.registerCommandDecoration(currentCommand, true);
 		}
@@ -142,23 +155,30 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 	private _disposeAllDecorations(): void {
 		this._placeholderDecoration?.dispose();
 		for (const value of this._decorations.values()) {
+			consoleObservableLogger.debug('>>> Entering _disposeAllDecorations()');
 			value.decoration.dispose();
 			dispose(value.disposables);
+			consoleObservableLogger.debug('<<< Exiting _disposeAllDecorations()');
 		}
 	}
 
 	private _updateGutterDecorationVisibility(): void {
 		// eslint-disable-next-line no-restricted-syntax
 		const commandDecorationElements = this._terminal?.element?.querySelectorAll(DecorationSelector.CommandDecoration);
+		consoleObservableLogger.debug(`_updateGutterDecorationVisibility(): commandDecorationElements → ${commandDecorationElements}`);
+		consoleObservableLogger.debug('>>> Entering _updateGutterDecorationVisibility()');
 		if (commandDecorationElements) {
 			for (const commandDecorationElement of commandDecorationElements) {
 				this._updateCommandDecorationVisibility(commandDecorationElement);
+				consoleObservableLogger.debug('<<< Exiting _updateGutterDecorationVisibility()');
 			}
 		}
 	}
 
 	private _updateCommandDecorationVisibility(commandDecorationElement: Element): void {
 		if (this._showGutterDecorations) {
+			consoleObservableLogger.debug(`>>> Entering _updateCommandDecorationVisibility(commandDecorationElement=${commandDecorationElement})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateCommandDecorationVisibility(commandDecorationElement=${commandDecorationElement})`);
 			commandDecorationElement.classList.remove(DecorationSelector.Hide);
 		} else {
 			commandDecorationElement.classList.add(DecorationSelector.Hide);
@@ -168,19 +188,24 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 	public refreshLayouts(): void {
 		updateLayout(this._configurationService, this._placeholderDecoration?.element);
 		for (const decoration of this._decorations) {
+			consoleObservableLogger.debug('>>> Entering refreshLayouts()');
 			updateLayout(this._configurationService, decoration[1].decoration.element);
+			consoleObservableLogger.debug('<<< Exiting refreshLayouts()');
 		}
 	}
 
 	private _refreshStyles(refreshOverviewRulerColors?: boolean): void {
 		if (refreshOverviewRulerColors) {
+			consoleObservableLogger.debug(`>>> Entering _refreshStyles(refreshOverviewRulerColors=${refreshOverviewRulerColors})`);
 			for (const decoration of this._decorations.values()) {
 				const color = this._getDecorationCssColor(decoration.command)?.toString() ?? '';
+				consoleObservableLogger.debug(`_refreshStyles(refreshOverviewRulerColors=${refreshOverviewRulerColors}): color → ${color}`);
 				if (decoration.decoration.options?.overviewRulerOptions) {
 					decoration.decoration.options.overviewRulerOptions.color = color;
 				} else if (decoration.decoration.options) {
 					decoration.decoration.options.overviewRulerOptions = { color };
 				}
+			consoleObservableLogger.debug(`<<< Exiting _refreshStyles(refreshOverviewRulerColors=${refreshOverviewRulerColors})`);
 			}
 		}
 		this._updateClasses(this._placeholderDecoration?.element);
@@ -191,32 +216,42 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 	private _dispose(): void {
 		for (const disposable of this._capabilityDisposables.values()) {
+			consoleObservableLogger.debug('>>> Entering _dispose()');
+			consoleObservableLogger.debug('<<< Exiting _dispose()');
 			dispose(disposable);
 		}
 		this.clearDecorations();
 	}
 
 	private _clearPlaceholder(): void {
+		consoleObservableLogger.debug('>>> Entering _clearPlaceholder()');
 		this._placeholderDecoration?.dispose();
 		this._placeholderDecoration = undefined;
+		consoleObservableLogger.debug(`_clearPlaceholder(): this._placeholderDecoration → ${this._placeholderDecoration}`);
 	}
 
 	public clearDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering clearDecorations()');
 		this._placeholderDecoration?.marker.dispose();
 		this._clearPlaceholder();
 		this._disposeAllDecorations();
 		this._decorations.clear();
+		consoleObservableLogger.debug('<<< Exiting clearDecorations()');
 	}
 
 	private _attachToCommandCapability(): void {
 		if (this._capabilities.has(TerminalCapability.CommandDetection)) {
+			consoleObservableLogger.debug('>>> Entering _attachToCommandCapability()');
 			const capability = this._capabilities.get(TerminalCapability.CommandDetection)!;
 			const disposables = this._getCommandDetectionListeners(capability);
+			consoleObservableLogger.debug(`_attachToCommandCapability(): capability → ${capability}`);
+			consoleObservableLogger.debug(`_attachToCommandCapability(): disposables → ${disposables}`);
 			const store = new DisposableStore();
 			for (const d of disposables) {
 				store.add(d);
 			}
 			this._capabilityDisposables.set(TerminalCapability.CommandDetection, store);
+			consoleObservableLogger.debug(`_attachToCommandCapability(): store → ${store}`);
 		}
 	}
 
@@ -226,6 +261,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 		const commandDetectionListeners = [];
 		// Command started
 		if (capability.executingCommandObject?.marker) {
+			consoleObservableLogger.debug(`>>> Entering _getCommandDetectionListeners(capability=${capability})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCommandDetectionListeners(capability=${capability})`);
 			this.registerCommandDecoration(capability.executingCommandObject, true);
 		}
 		commandDetectionListeners.push(capability.onCommandStarted(command => this.registerCommandDecoration(command, true)));
@@ -258,8 +295,10 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 		commandDetectionListeners.push(capability.onCommandInvalidated(commands => {
 			for (const command of commands) {
 				const id = command.marker?.id;
+				consoleObservableLogger.debug(`_getCommandDetectionListeners(capability=${capability}): id → ${id}`);
 				if (id) {
 					const match = this._decorations.get(id);
+					consoleObservableLogger.debug(`_getCommandDetectionListeners(capability=${capability}): match → ${match}`);
 					if (match) {
 						match.decoration.dispose();
 						dispose(match.disposables);
@@ -271,6 +310,7 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 		commandDetectionListeners.push(capability.onCurrentCommandInvalidated((request) => {
 			if (request.reason === CommandInvalidationReason.NoProblemsReported) {
 				const lastDecoration = Array.from(this._decorations.entries())[this._decorations.size - 1];
+				consoleObservableLogger.debug(`_getCommandDetectionListeners(capability=${capability}): lastDecoration → ${lastDecoration}`);
 				lastDecoration?.[1].decoration.dispose();
 			} else if (request.reason === CommandInvalidationReason.Windows) {
 				this._clearPlaceholder();
@@ -280,12 +320,16 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 	}
 
 	activate(terminal: Terminal): void {
+		consoleObservableLogger.debug(`>>> Entering activate(terminal=${terminal})`);
 		this._terminal = terminal;
 		this._attachToCommandCapability();
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): this._terminal → ${this._terminal}`);
 	}
 
 	registerCommandDecoration(command?: ITerminalCommand, beforeCommandExecution?: boolean, markProperties?: IMarkProperties): IDecoration | undefined {
 		if (!this._terminal || (beforeCommandExecution && !command) || (!this._showGutterDecorations && !this._showOverviewRulerDecorations)) {
+			consoleObservableLogger.debug(`>>> Entering registerCommandDecoration(command=${command},beforeCommandExecution=${beforeCommandExecution},markProperties=${markProperties})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCommandDecoration(command=${command},beforeCommandExecution=${beforeCommandExecution},markProperties=${markProperties})`);
 			return undefined;
 		}
 		const marker = command?.marker || markProperties?.marker;
@@ -301,12 +345,14 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 				: { color, position: command?.exitCode ? 'right' : 'left' }) : undefined
 		});
 		if (!decoration) {
+			consoleObservableLogger.debug(`registerCommandDecoration(command=${command},beforeCommandExecution=${beforeCommandExecution},markProperties=${markProperties}): color → ${color}`);
 			return undefined;
 		}
 		if (beforeCommandExecution) {
 			this._placeholderDecoration = decoration;
 		}
 		decoration.onRender(element => {
+			consoleObservableLogger.debug(`registerCommandDecoration(command=${command},beforeCommandExecution=${beforeCommandExecution},markProperties=${markProperties}): this._placeholderDecoration → ${this._placeholderDecoration}`);
 			if (element.classList.contains(DecorationSelector.OverviewRuler)) {
 				return;
 			}
@@ -337,13 +383,17 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 	registerMenuItems(command: ITerminalCommand, items: IAction[]): IDisposable {
 		const existingItems = this._registeredMenuItems.get(command);
+		consoleObservableLogger.debug(`registerMenuItems(command=${command},items=${items}): existingItems → ${existingItems}`);
 		if (existingItems) {
+			consoleObservableLogger.debug(`>>> Entering registerMenuItems(command=${command},items=${items})`);
+			consoleObservableLogger.debug(`<<< Exiting registerMenuItems(command=${command},items=${items})`);
 			existingItems.push(...items);
 		} else {
 			this._registeredMenuItems.set(command, [...items]);
 		}
 		return toDisposable(() => {
 			const commandItems = this._registeredMenuItems.get(command);
+			consoleObservableLogger.debug(`registerMenuItems(command=${command},items=${items}): commandItems → ${commandItems}`);
 			if (commandItems) {
 				for (const item of items.values()) {
 					const index = commandItems.indexOf(item);
@@ -357,6 +407,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 	private _createDisposables(element: HTMLElement, command?: ITerminalCommand, markProperties?: IMarkProperties): IDisposable[] {
 		if (command?.exitCode === undefined && !command?.markProperties) {
+			consoleObservableLogger.debug(`>>> Entering _createDisposables(element=${element},command=${command},markProperties=${markProperties})`);
+			consoleObservableLogger.debug(`<<< Exiting _createDisposables(element=${element},command=${command},markProperties=${markProperties})`);
 			return [];
 		} else if (command?.markProperties || markProperties) {
 			return [this._createHover(element, command || markProperties, markProperties?.hoverMessage)];
@@ -365,6 +417,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 	}
 
 	private _createHover(element: HTMLElement, command: ITerminalCommand | undefined, hoverMessage?: string) {
+		consoleObservableLogger.debug(`>>> Entering _createHover(element=${element},command=${command},hoverMessage=${hoverMessage})`);
+		consoleObservableLogger.debug(`<<< Exiting _createHover(element=${element},command=${command},hoverMessage=${hoverMessage})`);
 		return this._hoverService.setupDelayedHover(element, () => ({
 			content: new MarkdownString(getTerminalDecorationHoverContent(command, hoverMessage, true))
 		}));
@@ -372,6 +426,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 	private _updateClasses(element?: HTMLElement, command?: ITerminalCommand, markProperties?: IMarkProperties): void {
 		if (!element) {
+			consoleObservableLogger.debug(`>>> Entering _updateClasses(element=${element},command=${command},markProperties=${markProperties})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateClasses(element=${element},command=${command},markProperties=${markProperties})`);
 			return;
 		}
 		for (const classes of element.classList) {
@@ -401,6 +457,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 	private _createContextMenu(element: HTMLElement, command: ITerminalCommand): IDisposable[] {
 		// When the xterm Decoration gets disposed of, its element gets removed from the dom
 		// along with its listeners
+		consoleObservableLogger.debug(`>>> Entering _createContextMenu(element=${element},command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting _createContextMenu(element=${element},command=${command})`);
 		return [
 			dom.addDisposableListener(element, dom.EventType.MOUSE_DOWN, async (e) => {
 				e.stopImmediatePropagation();
@@ -424,6 +482,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			{
 				class: undefined, tooltip: label, id: 'terminal.toggleVisibility', label, enabled: true,
 				run: async () => {
+					consoleObservableLogger.debug('>>> Entering _getContextMenuActions()');
+					consoleObservableLogger.debug('<<< Exiting _getContextMenuActions()');
 					this._showToggleVisibilityQuickPick();
 				}
 			}
@@ -434,11 +494,14 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 
 		const actions: IAction[] = [];
 		const registeredMenuItems = this._registeredMenuItems.get(command);
+		consoleObservableLogger.debug(`_getCommandActions(command=${command}): registeredMenuItems → ${registeredMenuItems}`);
 		if (registeredMenuItems?.length) {
+			consoleObservableLogger.debug(`>>> Entering _getCommandActions(command=${command})`);
 			actions.push(...registeredMenuItems, new Separator());
 		}
 
 		const attachToChatAction = this._createAttachToChatAction(command);
+		consoleObservableLogger.debug(`_getCommandActions(command=${command}): attachToChatAction → ${attachToChatAction}`);
 		if (attachToChatAction) {
 			actions.push(attachToChatAction, new Separator());
 		}
@@ -449,6 +512,7 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 				class: undefined, tooltip: labelRun, id: 'terminal.rerunCommand', label: labelRun, enabled: true,
 				run: async () => {
 					if (command.command === '') {
+						consoleObservableLogger.debug(`_getCommandActions(command=${command}): labelRun → ${labelRun}`);
 						return;
 					}
 					if (!command.isTrusted) {
@@ -462,6 +526,7 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 							}]);
 						});
 						if (!shouldRun) {
+							consoleObservableLogger.debug(`_getCommandActions(command=${command}): shouldRun → ${shouldRun}`);
 							return;
 						}
 					}
@@ -482,6 +547,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 				class: undefined, tooltip: labelCopyCommandAndOutput, id: 'terminal.copyCommandAndOutput', label: labelCopyCommandAndOutput, enabled: true,
 				run: () => {
 					const output = command.getOutput();
+					consoleObservableLogger.debug(`_getCommandActions(command=${command}): labelCopyCommandAndOutput → ${labelCopyCommandAndOutput}`);
+					consoleObservableLogger.debug(`_getCommandActions(command=${command}): output → ${output}`);
 					if (isString(output)) {
 						this._clipboardService.writeText(`${command.command !== '' ? command.command + '\n' : ''}${output}`);
 					}
@@ -492,6 +559,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 				class: undefined, tooltip: labelText, id: 'terminal.copyOutput', label: labelText, enabled: true,
 				run: () => {
 					const text = command.getOutput();
+					consoleObservableLogger.debug(`_getCommandActions(command=${command}): labelText → ${labelText}`);
+					consoleObservableLogger.debug(`_getCommandActions(command=${command}): text → ${text}`);
 					if (isString(text)) {
 						this._clipboardService.writeText(text);
 					}
@@ -517,6 +586,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			run: () => this._commandService.executeCommand('workbench.action.terminal.goToRecentDirectory')
 		});
 
+		consoleObservableLogger.debug(`_getCommandActions(command=${command}): labelRunRecent → ${labelRunRecent}`);
+		consoleObservableLogger.debug(`_getCommandActions(command=${command}): labelGoToRecent → ${labelGoToRecent}`);
 		actions.push(new Separator());
 
 		const labelAbout = localize("terminal.learnShellIntegration", 'Learn About Shell Integration');
@@ -524,12 +595,17 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			class: undefined, tooltip: labelAbout, id: 'terminal.learnShellIntegration', label: labelAbout, enabled: true,
 			run: () => this._openerService.open('https://code.visualstudio.com/docs/terminal/shell-integration')
 		});
+		consoleObservableLogger.debug(`_getCommandActions(command=${command}): labelAbout → ${labelAbout}`);
 		return actions;
 	}
 
 	private _createAttachToChatAction(command: ITerminalCommand): IAction | undefined {
 		const chatIsEnabled = this._chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat).some(w => w.attachmentCapabilities.supportsTerminalAttachments);
+		consoleObservableLogger.debug(`_createAttachToChatAction(command=${command}): chatIsEnabled → ${chatIsEnabled}`);
 		if (!chatIsEnabled) {
+			consoleObservableLogger.debug(`>>> Entering _createAttachToChatAction(command=${command})`);
+			consoleObservableLogger.error(`Exception in _createAttachToChatAction(command=${command}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _createAttachToChatAction(command=${command})`);
 			return undefined;
 		}
 		const labelAttachToChat = localize("terminal.attachToChat", 'Attach To Chat');
@@ -537,6 +613,8 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			class: undefined, tooltip: labelAttachToChat, id: 'terminal.attachToChat', label: labelAttachToChat, enabled: true,
 			run: async () => {
 				let widget = this._chatWidgetService.lastFocusedWidget ?? this._chatWidgetService.getWidgetsByLocations(ChatAgentLocation.Chat)?.find(w => w.attachmentCapabilities.supportsTerminalAttachments);
+				consoleObservableLogger.debug(`_createAttachToChatAction(command=${command}): labelAttachToChat → ${labelAttachToChat}`);
+				consoleObservableLogger.debug(`_createAttachToChatAction(command=${command}): widget → ${widget}`);
 
 				// If no widget found (e.g., after window reload when chat hasn't been focused), open chat view
 				if (!widget) {
@@ -550,12 +628,14 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 				let terminalContext: TerminalContext | undefined;
 				if (this._resource) {
 					const parsedUri = parseTerminalUri(this._resource);
+					consoleObservableLogger.debug(`_createAttachToChatAction(command=${command}): parsedUri → ${parsedUri}`);
 					terminalContext = this._instantiationService.createInstance(TerminalContext, getTerminalUri(parsedUri.workspaceId, parsedUri.instanceId!, undefined, command.id));
 				}
 
 				if (terminalContext && widget.attachmentCapabilities.supportsTerminalAttachments) {
 					try {
 						const attachment = await terminalContext.asAttachment(widget);
+						consoleObservableLogger.debug(`_createAttachToChatAction(command=${command}): attachment → ${attachment}`);
 						if (attachment) {
 							widget.attachmentModel.addContext(attachment);
 							widget.focusInput();
@@ -570,12 +650,18 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 	}
 
 	private _showToggleVisibilityQuickPick() {
+		consoleObservableLogger.debug('>>> Entering _showToggleVisibilityQuickPick()');
 		const quickPick = this._register(this._quickInputService.createQuickPick());
 		quickPick.hideInput = true;
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick → ${quickPick}`);
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick.hideInput → ${quickPick.hideInput}`);
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick.hideCheckAll → ${quickPick.hideCheckAll}`);
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
 		quickPick.hideCheckAll = true;
 		quickPick.canSelectMany = true;
 		quickPick.title = localize('toggleVisibility', 'Toggle visibility');
 		const configValue = this._configurationService.getValue(TerminalSettingId.ShellIntegrationDecorationsEnabled);
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): configValue → ${configValue}`);
 		const gutterIcon: IQuickPickItem = {
 			label: localize('gutter', 'Gutter command decorations'),
 			picked: configValue !== 'never' && configValue !== 'overviewRuler'
@@ -585,6 +671,7 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			picked: configValue !== 'never' && configValue !== 'gutter'
 		};
 		quickPick.items = [gutterIcon, overviewRulerIcon];
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick.items → ${quickPick.items}`);
 		const selectedItems: IQuickPickItem[] = [];
 		if (configValue !== 'never') {
 			if (configValue !== 'gutter') {
@@ -595,6 +682,7 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			}
 		}
 		quickPick.selectedItems = selectedItems;
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick.selectedItems → ${quickPick.selectedItems}`);
 		this._register(quickPick.onDidChangeSelection(async e => {
 			let newValue: 'both' | 'gutter' | 'overviewRuler' | 'never' = 'never';
 			if (e.includes(gutterIcon)) {
@@ -609,12 +697,16 @@ export class DecorationAddon extends Disposable implements ITerminalAddon, IDeco
 			await this._configurationService.updateValue(TerminalSettingId.ShellIntegrationDecorationsEnabled, newValue);
 		}));
 		quickPick.ok = false;
+		consoleObservableLogger.debug(`_showToggleVisibilityQuickPick(): quickPick.ok → ${quickPick.ok}`);
 		quickPick.show();
+		consoleObservableLogger.debug('<<< Exiting _showToggleVisibilityQuickPick()');
 	}
 
 	private _getDecorationCssColor(command?: ITerminalCommand): string | undefined {
 		let colorId: string;
 		if (command?.exitCode === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _getDecorationCssColor(command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting _getDecorationCssColor(command=${command})`);
 			colorId = TERMINAL_COMMAND_DECORATION_DEFAULT_BACKGROUND_COLOR;
 		} else {
 			colorId = command.exitCode ? TERMINAL_COMMAND_DECORATION_ERROR_BACKGROUND_COLOR : TERMINAL_COMMAND_DECORATION_SUCCESS_BACKGROUND_COLOR;

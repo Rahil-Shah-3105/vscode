@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,10 +51,12 @@ export class SimpleTypedRpcConnection<T extends Side> {
 		private readonly _channelFactory: ChannelFactory,
 		private readonly _getHandler: () => Side,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_channelFactory=${_channelFactory},_getHandler=${_getHandler})`);
 		this._channel = this._channelFactory({
 			handleNotification: (notificationData) => {
 				const m = notificationData as OutgoingMessage;
 				const fn = this._getHandler().notifications[m[0]];
+				consoleObservableLogger.debug(`constructor(_channelFactory=${_channelFactory},_getHandler=${_getHandler}): fn → ${fn}`);
 				if (!fn) {
 					throw new Error(`Unknown notification "${m[0]}"!`);
 				}
@@ -65,6 +68,7 @@ export class SimpleTypedRpcConnection<T extends Side> {
 					const result = this._getHandler().requests[m[0]](...m[1]);
 					return { type: 'result', value: result };
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in constructor(_channelFactory=${_channelFactory},_getHandler=${_getHandler}): ${(e as Error).message}`, e);
 					return { type: 'error', value: e };
 				}
 			},
@@ -91,6 +95,8 @@ export class SimpleTypedRpcConnection<T extends Side> {
 			get: (target, key: string) => {
 				// Answering `then` makes this proxy a thenable, so `await` would send a bogus notification and never settle.
 				if (key === 'then') {
+					consoleObservableLogger.debug(`constructor(_channelFactory=${_channelFactory},_getHandler=${_getHandler}): requests → ${requests}`);
+					consoleObservableLogger.debug(`constructor(_channelFactory=${_channelFactory},_getHandler=${_getHandler}): notifications → ${notifications}`);
 					return undefined;
 				}
 				return (...args: unknown[]) => {
@@ -101,6 +107,7 @@ export class SimpleTypedRpcConnection<T extends Side> {
 
 		// eslint-disable-next-line local/code-no-any-casts
 		this.api = { notifications: notifications, requests: requests } as any;
+		consoleObservableLogger.debug(`constructor(_channelFactory=${_channelFactory},_getHandler=${_getHandler}): this.api → ${this.api}`);
 	}
 }
 

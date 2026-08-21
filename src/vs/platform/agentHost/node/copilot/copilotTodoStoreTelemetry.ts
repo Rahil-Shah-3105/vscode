@@ -7,6 +7,7 @@ import { URI } from '../../../../base/common/uri.js';
 import type { ITelemetryService } from '../../../telemetry/common/telemetry.js';
 import { AgentSession } from '../../common/agent.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isSubagentSession } from '../../common/state/sessionState.js';
 import { toInitiatorTelemetry, type IAgentHostInitiatorClassification, type IAgentHostInitiatorTelemetry } from '../agentHostTelemetryReporter.js';
 
@@ -45,7 +46,10 @@ interface ISqlToken {
 
 export function reportCopilotTodoStoreOperation(telemetryService: ITelemetryService, session: URI, toolCallId: string, toolName: string, toolInput: Readonly<Record<string, unknown>> | undefined, clientContext?: IAgentHostClientTelemetryContext): void {
 	const operation = getCopilotTodoStoreOperationData(toolName, toolInput);
+	consoleObservableLogger.debug(`reportCopilotTodoStoreOperation(telemetryService=${telemetryService},session=${session},toolCallId=${toolCallId},toolName=${toolName},toolInput=${toolInput},clientContext=${clientContext}): operation → ${operation}`);
 	if (!operation) {
+		consoleObservableLogger.debug(`>>> Entering reportCopilotTodoStoreOperation(telemetryService=${telemetryService},session=${session},toolCallId=${toolCallId},toolName=${toolName},toolInput=${toolInput},clientContext=${clientContext})`);
+		consoleObservableLogger.debug(`<<< Exiting reportCopilotTodoStoreOperation(telemetryService=${telemetryService},session=${session},toolCallId=${toolCallId},toolName=${toolName},toolInput=${toolInput},clientContext=${clientContext})`);
 		return;
 	}
 
@@ -61,6 +65,8 @@ export function reportCopilotTodoStoreOperation(telemetryService: ITelemetryServ
 
 export function getCopilotTodoStoreOperationData(toolName: string, toolInput: Readonly<Record<string, unknown>> | undefined): ITodoStoreOperationData | undefined {
 	if (toolName !== 'sql') {
+		consoleObservableLogger.debug(`>>> Entering getCopilotTodoStoreOperationData(toolName=${toolName},toolInput=${toolInput})`);
+		consoleObservableLogger.debug(`<<< Exiting getCopilotTodoStoreOperationData(toolName=${toolName},toolInput=${toolInput})`);
 		return undefined;
 	}
 
@@ -71,8 +77,11 @@ export function getCopilotTodoStoreOperationData(toolName: string, toolInput: Re
 
 	const tokens = tokenizeSql(query);
 	const readTargets = new Set<TodoStoreTarget>();
+	consoleObservableLogger.debug(`getCopilotTodoStoreOperationData(toolName=${toolName},toolInput=${toolInput}): readTargets → ${readTargets}`);
 	const writeTargets = new Set<TodoStoreTarget>();
+	consoleObservableLogger.debug(`getCopilotTodoStoreOperationData(toolName=${toolName},toolInput=${toolInput}): writeTargets → ${writeTargets}`);
 	const deleteFromIndexes = new Set<number>();
+	consoleObservableLogger.debug(`getCopilotTodoStoreOperationData(toolName=${toolName},toolInput=${toolInput}): deleteFromIndexes → ${deleteFromIndexes}`);
 
 	for (let i = 0; i < tokens.length; i++) {
 		switch (tokens[i].value) {
@@ -114,6 +123,7 @@ export function getCopilotTodoStoreOperationData(toolName: string, toolInput: Re
 	}
 
 	const referencesTodos = readTargets.has('todos') || writeTargets.has('todos');
+	consoleObservableLogger.debug(`getCopilotTodoStoreOperationData(toolName=${toolName},toolInput=${toolInput}): referencesTodos → ${referencesTodos}`);
 	const referencesTodoDeps = readTargets.has('todo_deps') || writeTargets.has('todo_deps');
 	return {
 		operation: readTargets.size > 0 && writeTargets.size > 0 ? 'mixed' : writeTargets.size > 0 ? 'write' : 'read',
@@ -124,6 +134,7 @@ export function getCopilotTodoStoreOperationData(toolName: string, toolInput: Re
 function tokenizeSql(query: string): ISqlToken[] {
 	const tokens: ISqlToken[] = [];
 	for (let i = 0; i < query.length;) {
+		consoleObservableLogger.debug(`>>> Entering tokenizeSql(query=${query})`);
 		const char = query[i];
 		const next = query[i + 1];
 		if (/\s/.test(char)) {

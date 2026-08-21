@@ -10,6 +10,7 @@ import { createDecorator } from '../../instantiation/common/instantiation.js';
 import type { AgentHostEndpointAddress, AgentHostServerType } from './agentHostEndpointRegistry.js';
 import type { RemoteAgentHostLocationPreference } from './remoteAgentHostLocationPreference.js';
 import type { IRelayMessage } from './relayTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type { IRelayMessage } from './relayTransport.js';
 
@@ -393,7 +394,9 @@ export const SSH_HOST_KEY_DENIED_ERROR_NAME = 'SSHHostKeyDenied';
 export class SSHHostKeyDeniedError extends Error {
 	constructor(displayHost: string) {
 		super(`Host key verification failed for ${displayHost}`);
+		consoleObservableLogger.debug(`>>> Entering constructor(displayHost=${displayHost})`);
 		this.name = SSH_HOST_KEY_DENIED_ERROR_NAME;
+		consoleObservableLogger.debug(`constructor(displayHost=${displayHost}): this.name → ${this.name}`);
 	}
 }
 

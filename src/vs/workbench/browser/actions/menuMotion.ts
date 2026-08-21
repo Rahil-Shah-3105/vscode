@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,8 @@ export const WORKBENCH_MENU_MOTION_ANCESTOR_CLASSES = CONTEXT_VIEW_MENU_MOTION_A
 export const workbenchMenuCloseAnimation = contextViewMenuCloseAnimation;
 
 export function getWorkbenchMenuMotionContextMenuOptions(anchor: HTMLElement): Pick<IContextMenuDelegate, 'getAnchor' | 'getMenuClassName' | 'closeAnimation'> {
+	consoleObservableLogger.debug(`>>> Entering getWorkbenchMenuMotionContextMenuOptions(anchor=${anchor})`);
+	consoleObservableLogger.debug(`<<< Exiting getWorkbenchMenuMotionContextMenuOptions(anchor=${anchor})`);
 	return {
 		getAnchor: () => anchor,
 		getMenuClassName: () => WORKBENCH_MENU_MOTION_CLASS,

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -106,11 +107,15 @@ export class StopWatch {
 	private _stopTime: number = -1;
 
 	public stop(): void {
+		logger.debug('>>> Entering stop()');
 		this._stopTime = Date.now();
+		logger.debug('<<< Exiting stop()');
 	}
 
 	public elapsed(): number {
 		if (this._stopTime !== -1) {
+			logger.debug('>>> Entering elapsed()');
+		logger.debug('<<< Exiting elapsed()');
 			return this._stopTime - this._startTime;
 		}
 		return Date.now() - this._startTime;

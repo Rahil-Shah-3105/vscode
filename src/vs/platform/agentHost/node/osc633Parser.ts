@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -88,6 +89,8 @@ export type Osc633ParseSegment =
  */
 function deserializeOscMessage(message: string): string {
 	if (message.indexOf('\\') === -1) {
+		consoleObservableLogger.debug(`>>> Entering deserializeOscMessage(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting deserializeOscMessage(message=${message})`);
 		return message;
 	}
 	return message.replaceAll(
@@ -98,7 +101,10 @@ function deserializeOscMessage(message: string): string {
 
 function parseOsc633Payload(payload: string): Osc633Event | undefined {
 	const semiIdx = payload.indexOf(';');
+	consoleObservableLogger.debug(`parseOsc633Payload(payload=${payload}): semiIdx → ${semiIdx}`);
 	if ((semiIdx === -1 ? payload.length : semiIdx) !== 1) {
+		consoleObservableLogger.debug(`>>> Entering parseOsc633Payload(payload=${payload})`);
+		consoleObservableLogger.debug(`<<< Exiting parseOsc633Payload(payload=${payload})`);
 		return undefined;
 	}
 
@@ -109,6 +115,7 @@ function parseOsc633Payload(payload: string): Osc633Event | undefined {
 		case 'A':
 			return { type: Osc633EventType.PromptStart };
 		case 'B':
+			consoleObservableLogger.debug(`parseOsc633Payload(payload=${payload}): argsRaw → ${argsRaw}`);
 			return { type: Osc633EventType.CommandStart };
 		case 'C':
 			return { type: Osc633EventType.CommandExecuted };
@@ -173,11 +180,14 @@ export class Osc633Parser {
 	parse(data: string): IOsc633ParseResult {
 		const events: Osc633Event[] = [];
 		let cleanedData = '';
+		consoleObservableLogger.debug(`parse(data=${data}): cleanedData → ${cleanedData}`);
 		for (const segment of this.parseSegments(data)) {
+			consoleObservableLogger.debug(`>>> Entering parse(data=${data})`);
 			if (segment.kind === 'data') {
 				cleanedData += segment.data;
 			} else {
 				events.push(segment.event);
+			consoleObservableLogger.debug(`<<< Exiting parse(data=${data})`);
 			}
 		}
 		return { cleanedData, events };
@@ -196,19 +206,27 @@ export class Osc633Parser {
 	parseSegments(data: string): Osc633ParseSegment[] {
 		const segments: Osc633ParseSegment[] = [];
 		let pending = '';
+		consoleObservableLogger.debug(`parseSegments(data=${data}): pending → ${pending}`);
 
 		const appendData = (value: string): void => {
+			consoleObservableLogger.debug(`>>> Entering parseSegments(data=${data})`);
 			pending += value;
+			consoleObservableLogger.debug(`<<< Exiting parseSegments(data=${data})`);
+			consoleObservableLogger.debug(`>>> Entering appendData(value=${value})`);
 		};
 		const flushData = (): void => {
+			consoleObservableLogger.debug('>>> Entering flushData()');
 			if (pending.length > 0) {
 				segments.push({ kind: 'data', data: pending });
 				pending = '';
+				consoleObservableLogger.debug('<<< Exiting flushData()');
 			}
 		};
 		const emitEvent = (event: Osc633Event): void => {
+			consoleObservableLogger.debug(`>>> Entering emitEvent(event=${event})`);
 			flushData();
 			segments.push({ kind: 'event', event });
+			consoleObservableLogger.debug(`<<< Exiting emitEvent(event=${event})`);
 		};
 
 		if (!this._inOsc && data.indexOf(OSC_START) === -1) {
@@ -225,12 +243,15 @@ export class Osc633Parser {
 				if (this._pendingEscInOsc) {
 					this._pendingEscInOsc = false;
 					if (data[i] === '\\') {
+						consoleObservableLogger.debug(`parseSegments(data=${data}): this._pendingEscInOsc → ${this._pendingEscInOsc}`);
 						// ESC \ = ST terminator, sequence is complete.
 						i++;
 						this._inOsc = false;
 						const payload = this._pendingOsc;
+						consoleObservableLogger.debug(`parseSegments(data=${data}): this._inOsc → ${this._inOsc}`);
 						this._pendingOsc = '';
 						this._handleOscPayload(payload, emitEvent, appendData, ST);
+						consoleObservableLogger.debug(`parseSegments(data=${data}): this._pendingOsc → ${this._pendingOsc}`);
 						continue;
 					}
 					// ESC was not followed by \, malformed: complete the OSC anyway.
@@ -258,6 +279,7 @@ export class Osc633Parser {
 
 			// Look for the next ESC ] which starts an OSC sequence
 			const escIdx = data.indexOf(OSC_START, i);
+			consoleObservableLogger.debug(`parseSegments(data=${data}): escIdx → ${escIdx}`);
 			if (escIdx === -1) {
 				appendData(data.substring(i));
 				i = data.length;
@@ -274,6 +296,7 @@ export class Osc633Parser {
 
 			// Try to consume the OSC body in this same chunk.
 			const result = this._consumeOscBody(data, i);
+			consoleObservableLogger.debug(`parseSegments(data=${data}): result → ${result}`);
 			i = result.nextIndex;
 			if (result.complete) {
 				this._inOsc = false;
@@ -297,10 +320,14 @@ export class Osc633Parser {
 	 */
 	private _consumeOscBody(data: string, startIdx: number): { nextIndex: number; complete: boolean; pendingEsc?: boolean; terminator?: string } {
 		const belIdx = data.indexOf(BEL, startIdx);
+		consoleObservableLogger.debug(`_consumeOscBody(data=${data},startIdx=${startIdx}): belIdx → ${belIdx}`);
 		const escIdx = data.indexOf(ESC, startIdx);
+		consoleObservableLogger.debug(`_consumeOscBody(data=${data},startIdx=${startIdx}): escIdx → ${escIdx}`);
 
 		if (belIdx !== -1 && (escIdx === -1 || belIdx < escIdx)) {
+			consoleObservableLogger.debug(`>>> Entering _consumeOscBody(data=${data},startIdx=${startIdx})`);
 			this._pendingOsc += data.substring(startIdx, belIdx);
+			consoleObservableLogger.debug(`<<< Exiting _consumeOscBody(data=${data},startIdx=${startIdx})`);
 			return { nextIndex: belIdx + 1, complete: true, terminator: BEL };
 		}
 
@@ -334,11 +361,15 @@ export class Osc633Parser {
 		terminator = BEL,
 	): void {
 		if (payload.startsWith('633;')) {
+			consoleObservableLogger.debug(`>>> Entering _handleOscPayload(payload=${payload},emitEvent=${emitEvent},appendData=${appendData},terminator=${terminator})`);
 			const oscContent = payload.substring(4); // strip "633;"
 			const event = parseOsc633Payload(oscContent);
+			consoleObservableLogger.debug(`_handleOscPayload(payload=${payload},emitEvent=${emitEvent},appendData=${appendData},terminator=${terminator}): oscContent → ${oscContent}`);
+			consoleObservableLogger.debug(`_handleOscPayload(payload=${payload},emitEvent=${emitEvent},appendData=${appendData},terminator=${terminator}): event → ${event}`);
 			if (event) {
 				emitEvent(event);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _handleOscPayload(payload=${payload},emitEvent=${emitEvent},appendData=${appendData},terminator=${terminator})`);
 			// 633 sequences are always stripped from output
 		} else {
 			// Non-633 OSC: put back the original bytes.

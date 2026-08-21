@@ -7,6 +7,7 @@ import { ChatInputAnswerState, ChatInputAnswerValueKind, ChatInputQuestionKind, 
 import type { ToolRequestUserInputAnswer } from './protocol/generated/v2/ToolRequestUserInputAnswer.js';
 import type { ToolRequestUserInputQuestion } from './protocol/generated/v2/ToolRequestUserInputQuestion.js';
 import type { ToolRequestUserInputResponse } from './protocol/generated/v2/ToolRequestUserInputResponse.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Translate codex `request_user_input` (the model's `ask_user`) questions into
@@ -16,6 +17,8 @@ import type { ToolRequestUserInputResponse } from './protocol/generated/v2/ToolR
  * the option label doubles as the id.
  */
 export function buildUserInputRequest(requestId: string, questions: readonly ToolRequestUserInputQuestion[]): ChatInputRequest {
+	consoleObservableLogger.debug(`>>> Entering buildUserInputRequest(requestId=${requestId},questions=${questions})`);
+	consoleObservableLogger.debug(`<<< Exiting buildUserInputRequest(requestId=${requestId},questions=${questions})`);
 	return {
 		id: requestId,
 		purpose: ChatInputRequestPurpose.AskUser,
@@ -63,6 +66,8 @@ export function userInputResponseFromAnswers(
 export function emptyUserInputResponse(questions: readonly ToolRequestUserInputQuestion[]): ToolRequestUserInputResponse {
 	const out: Record<string, ToolRequestUserInputAnswer> = {};
 	for (const q of questions) {
+		consoleObservableLogger.debug(`>>> Entering emptyUserInputResponse(questions=${questions})`);
+		consoleObservableLogger.debug(`<<< Exiting emptyUserInputResponse(questions=${questions})`);
 		out[q.id] = { answers: [] };
 	}
 	return { answers: out };
@@ -71,6 +76,8 @@ export function emptyUserInputResponse(questions: readonly ToolRequestUserInputQ
 /** Flatten a single chat input answer into the string array codex expects. */
 export function answerStrings(answer: ChatInputAnswer | undefined, response: ChatInputResponseKind): string[] {
 	if (response !== ChatInputResponseKind.Accept || !answer || answer.state === ChatInputAnswerState.Skipped) {
+		consoleObservableLogger.debug(`>>> Entering answerStrings(answer=${answer},response=${response})`);
+		consoleObservableLogger.debug(`<<< Exiting answerStrings(answer=${answer},response=${response})`);
 		return [];
 	}
 	const { value } = answer;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,9 +77,11 @@ class ExtensionsViewState extends Disposable implements IExtensionsViewState {
 	} = {};
 
 	onFocusChange(extensions: IExtension[]): void {
+		consoleObservableLogger.debug(`>>> Entering onFocusChange(extensions=${extensions})`);
 		this.currentlyFocusedItems.forEach(extension => this._onBlur.fire(extension));
 		this.currentlyFocusedItems = extensions;
 		this.currentlyFocusedItems.forEach(extension => this._onFocus.fire(extension));
+		consoleObservableLogger.debug(`<<< Exiting onFocusChange(extensions=${extensions})`);
 	}
 }
 
@@ -103,6 +106,7 @@ const enum LocalSortBy {
 function isLocalSortBy(value: any): value is LocalSortBy {
 	switch (value as LocalSortBy) {
 		case LocalSortBy.UpdateDate: return true;
+		consoleObservableLogger.debug(`<<< Exiting isLocalSortBy(value=${value})`);
 	}
 }
 
@@ -181,7 +185,9 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		super.renderHeader(container);
 
 		if (!this.options.hideBadge) {
+			consoleObservableLogger.debug(`>>> Entering renderHeader(container=${container})`);
 			this.badge = this._register(new CountBadge(append(container, $('.count-badge-wrapper')), {}, defaultCountBadgeStyles));
+			consoleObservableLogger.debug(`<<< Exiting renderHeader(container=${container})`);
 		}
 	}
 
@@ -189,9 +195,13 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		super.renderBody(container);
 
 		const messageContainer = append(container, $('.message-container'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): messageContainer → ${messageContainer}`);
 		const messageSeverityIcon = append(messageContainer, $(''));
+		consoleObservableLogger.debug(`renderBody(container=${container}): messageSeverityIcon → ${messageSeverityIcon}`);
 		const messageBox = append(messageContainer, $('.message'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): messageBox → ${messageBox}`);
 		const extensionsList = append(container, $('.extensions-list'));
+		consoleObservableLogger.debug(`renderBody(container=${container}): extensionsList → ${extensionsList}`);
 		this.extensionsViewState = this._register(new ExtensionsViewState());
 		this.list = this._register(this.instantiationService.createInstance(ExtensionsList, extensionsList, this.id, {}, this.extensionsViewState)).list;
 		ExtensionResultsListFocused.bindTo(this.list.contextKeyService);
@@ -204,14 +214,19 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			messageSeverityIcon
 		};
 
+		consoleObservableLogger.debug(`renderBody(container=${container}): this.bodyTemplate → ${this.bodyTemplate}`);
 		if (this.queryResult) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 			this.setModel(this.queryResult.model);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 		}
 	}
 
 	protected override layoutBody(height: number, width: number): void {
 		super.layoutBody(height, width);
 		if (this.bodyTemplate) {
+			consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
+			consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 			this.bodyTemplate.extensionsList.style.height = height + 'px';
 		}
 		this.list?.layout(height, width);
@@ -219,22 +234,29 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 
 	async show(query: string, refresh?: boolean): Promise<IPagedModel<IExtension>> {
 		if (this.queryRequest) {
+			consoleObservableLogger.debug(`>>> Entering show(query=${query},refresh=${refresh})`);
 			if (!refresh && this.queryRequest.query === query) {
 				return this.queryRequest.request;
 			}
 			this.queryRequest.request.cancel();
+			consoleObservableLogger.debug(`<<< Exiting show(query=${query},refresh=${refresh})`);
+			consoleObservableLogger.debug('<<< Exiting show()');
+			consoleObservableLogger.debug(`<<< Exiting show(query=${query})`);
 			this.queryRequest = null;
 		}
 
+		consoleObservableLogger.debug(`show(query=${query},refresh=${refresh}): this.queryRequest → ${this.queryRequest}`);
 		if (this.queryResult) {
 			this.queryResult.disposables.dispose();
 			this.queryResult = undefined;
 			if (this.extensionsViewState) {
 				this.extensionsViewState.filters = {};
+				consoleObservableLogger.debug(`show(query=${query},refresh=${refresh}): this.queryResult → ${this.queryResult}`);
 			}
 		}
 
 		const parsedQuery = Query.parse(query);
+		consoleObservableLogger.debug(`show(query=${query},refresh=${refresh}): parsedQuery → ${parsedQuery}`);
 
 		const options: IQueryOptions = {
 			sortOrder: SortOrder.Default
@@ -278,12 +300,17 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	}
 
 	count(): number {
+		consoleObservableLogger.debug('>>> Entering count()');
+		consoleObservableLogger.debug('<<< Exiting count()');
 		return this.queryResult?.model.length ?? 0;
 	}
 
 	protected showEmptyModel(): Promise<IPagedModel<IExtension>> {
+		consoleObservableLogger.debug('>>> Entering showEmptyModel()');
 		const emptyModel = new PagedModel([]);
+		consoleObservableLogger.debug(`showEmptyModel(): emptyModel → ${emptyModel}`);
 		this.setModel(emptyModel);
+		consoleObservableLogger.debug('<<< Exiting showEmptyModel()');
 		return Promise.resolve(emptyModel);
 	}
 
@@ -326,7 +353,9 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 
 		if (galleryIds.length) {
 			const galleryResult = await this.extensionsWorkbenchService.getExtensions(galleryIds.map(id => ({ id })), { source: 'queryById' }, token);
+			consoleObservableLogger.debug('>>> Entering result()');
 			result.push(...galleryResult);
+			consoleObservableLogger.debug('<<< Exiting result()');
 		}
 
 		return new PagedModel(result);
@@ -336,9 +365,12 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		const local = await this.extensionsWorkbenchService.queryLocal(this.options.server);
 		let { extensions, canIncludeInstalledExtensions, description } = await this.filterLocal(local, this.extensionService.extensions, query, options);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`queryLocal(query=${query},options=${options}): disposables → ${disposables}`);
 		const onDidChangeModel = disposables.add(new Emitter<IPagedModel<IExtension>>());
+		consoleObservableLogger.debug(`queryLocal(query=${query},options=${options}): onDidChangeModel → ${onDidChangeModel}`);
 
 		if (canIncludeInstalledExtensions) {
+			consoleObservableLogger.debug(`>>> Entering queryLocal(query=${query},options=${options})`);
 			let isDisposed: boolean = false;
 			disposables.add(toDisposable(() => isDisposed = true));
 			disposables.add(Event.debounce(Event.any(
@@ -346,14 +378,17 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				this.extensionService.onDidChangeExtensions
 			), () => undefined)(async () => {
 				const local = this.options.server ? this.extensionsWorkbenchService.installed.filter(e => e.server === this.options.server) : this.extensionsWorkbenchService.local;
+				consoleObservableLogger.debug(`queryLocal(query=${query},options=${options}): local → ${local}`);
 				const { extensions: newExtensions } = await this.filterLocal(local, this.extensionService.extensions, query, options);
 				if (!isDisposed) {
 					const mergedExtensions = this.mergeAddedExtensions(extensions, newExtensions);
+					consoleObservableLogger.debug(`queryLocal(query=${query},options=${options}): mergedExtensions → ${mergedExtensions}`);
 					if (mergedExtensions) {
 						extensions = mergedExtensions;
 						onDidChangeModel.fire(new PagedModel(extensions));
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting queryLocal(query=${query},options=${options})`);
 			}));
 		}
 
@@ -370,9 +405,12 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		let extensions: IExtension[] = [];
 		let description: string | undefined;
 		const includeBuiltin = /@builtin/i.test(value);
+		consoleObservableLogger.debug(`filterLocal(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options}): includeBuiltin → ${includeBuiltin}`);
 		const canIncludeInstalledExtensions = !includeBuiltin;
 
 		if (/@installed/i.test(value)) {
+			consoleObservableLogger.debug(`>>> Entering filterLocal(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting filterLocal(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options})`);
 			extensions = this.filterInstalledExtensions(local, runningExtensions, query, options);
 		}
 
@@ -412,10 +450,12 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			extensions = this.filterBuiltinExtensions(local, query, options);
 		}
 
+		consoleObservableLogger.debug(`filterLocal(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options}): extensions → ${extensions}`);
 		return { extensions, canIncludeInstalledExtensions, description };
 	}
 
 	private filterBuiltinExtensions(local: IExtension[], query: Query, options: IQueryOptions): IExtension[] {
+		consoleObservableLogger.debug(`>>> Entering filterBuiltinExtensions(local=${local},query=${query},options=${options})`);
 		let { value, includedCategories, excludedCategories } = this.parseCategories(query.value);
 		value = value.replaceAll(/@builtin/gi, '').replaceAll(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase();
 
@@ -423,11 +463,14 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			.filter(e => e.isBuiltin && (e.name.toLowerCase().indexOf(value) > -1 || e.displayName.toLowerCase().indexOf(value) > -1)
 				&& this.filterExtensionByCategory(e, includedCategories, excludedCategories));
 
+		consoleObservableLogger.debug(`<<< Exiting filterBuiltinExtensions(local=${local},query=${query},options=${options})`);
 		return this.sortExtensions(result, options);
 	}
 
 	private filterExtensionByCategory(e: IExtension, includedCategories: string[], excludedCategories: string[]): boolean {
 		if (!includedCategories.length && !excludedCategories.length) {
+			consoleObservableLogger.debug(`>>> Entering filterExtensionByCategory(e=${e},includedCategories=${includedCategories},excludedCategories=${excludedCategories})`);
+			consoleObservableLogger.debug(`<<< Exiting filterExtensionByCategory(e=${e},includedCategories=${includedCategories},excludedCategories=${excludedCategories})`);
 			return true;
 		}
 		if (e.categories.length) {
@@ -444,8 +487,10 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		const includedCategories: string[] = [];
 		const excludedCategories: string[] = [];
 		value = value.replace(/\bcategory:("([^"]*)"|([^"]\S*))(\s+|\b|$)/g, (_, quotedCategory, category) => {
+			consoleObservableLogger.debug(`>>> Entering parseCategories(value=${value})`);
 			const entry = (category || quotedCategory || '').toLowerCase();
 			if (entry.startsWith('-')) {
+				consoleObservableLogger.debug(`parseCategories(value=${value}): entry → ${entry}`);
 				if (excludedCategories.indexOf(entry) === -1) {
 					excludedCategories.push(entry);
 				}
@@ -453,6 +498,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				if (includedCategories.indexOf(entry) === -1) {
 					includedCategories.push(entry);
 				}
+			consoleObservableLogger.debug(`<<< Exiting parseCategories(value=${value})`);
 			}
 			return '';
 		});
@@ -469,21 +515,29 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		let result;
 
 		if (options.sortBy !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering filterInstalledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options})`);
 			result = local.filter(e => !e.isBuiltin && matchingText(e));
 			result = this.sortExtensions(result, options);
 		} else {
 			result = local.filter(e => (!e.isBuiltin || e.outdated || e.runtimeState !== undefined) && matchingText(e));
 			const runningExtensionsById = runningExtensions.reduce((result, e) => { result.set(e.identifier.value, e); return result; }, new ExtensionIdentifierMap<IExtensionDescription>());
+			consoleObservableLogger.debug(`matchingText(e=${e}): runningExtensionsById → ${runningExtensionsById}`);
 
 			const defaultSort = (e1: IExtension, e2: IExtension) => {
+				consoleObservableLogger.debug(`>>> Entering defaultSort(e1=${e1},e2=${e2})`);
 				const running1 = runningExtensionsById.get(e1.identifier.id);
 				const isE1Running = !!running1 && this.extensionManagementServerService.getExtensionManagementServer(toExtension(running1)) === e1.server;
+				consoleObservableLogger.debug(`defaultSort(e1=${e1},e2=${e2}): running1 → ${running1}`);
+				consoleObservableLogger.debug(`defaultSort(e1=${e1},e2=${e2}): isE1Running → ${isE1Running}`);
 				const running2 = runningExtensionsById.get(e2.identifier.id);
 				const isE2Running = running2 && this.extensionManagementServerService.getExtensionManagementServer(toExtension(running2)) === e2.server;
+				consoleObservableLogger.debug(`defaultSort(e1=${e1},e2=${e2}): running2 → ${running2}`);
+				consoleObservableLogger.debug(`defaultSort(e1=${e1},e2=${e2}): isE2Running → ${isE2Running}`);
 				if ((isE1Running && isE2Running)) {
 					return e1.displayName.localeCompare(e2.displayName);
 				}
 				const isE1LanguagePackExtension = e1.local && isLanguagePackExtension(e1.local.manifest);
+				consoleObservableLogger.debug(`defaultSort(e1=${e1},e2=${e2}): isE1LanguagePackExtension → ${isE1LanguagePackExtension}`);
 				const isE2LanguagePackExtension = e2.local && isLanguagePackExtension(e2.local.manifest);
 				if (!isE1Running && !isE2Running) {
 					if (isE1LanguagePackExtension) {
@@ -495,6 +549,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 					return e1.displayName.localeCompare(e2.displayName);
 				}
 				if ((isE1Running && isE2LanguagePackExtension) || (isE2Running && isE1LanguagePackExtension)) {
+				consoleObservableLogger.debug(`defaultSort(e1=${e1},e2=${e2}): isE2LanguagePackExtension → ${isE2LanguagePackExtension}`);
 					return e1.displayName.localeCompare(e2.displayName);
 				}
 				return isE1Running ? -1 : 1;
@@ -536,6 +591,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	}
 
 	private filterOutdatedExtensions(local: IExtension[], query: Query, options: IQueryOptions): IExtension[] {
+		consoleObservableLogger.debug(`>>> Entering filterOutdatedExtensions(local=${local},query=${query},options=${options})`);
 		let { value, includedCategories, excludedCategories } = this.parseCategories(query.value);
 
 		value = value.replace(/@outdated/g, '').replace(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase();
@@ -546,6 +602,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				&& (extension.name.toLowerCase().indexOf(value) > -1 || extension.displayName.toLowerCase().indexOf(value) > -1)
 				&& this.filterExtensionByCategory(extension, includedCategories, excludedCategories));
 
+		consoleObservableLogger.debug(`<<< Exiting filterOutdatedExtensions(local=${local},query=${query},options=${options})`);
 		return this.sortExtensions(result, options);
 	}
 
@@ -555,6 +612,8 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		value = value.replaceAll(/@disabled|@builtin/gi, '').replaceAll(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase();
 
 		if (includeBuiltin) {
+			consoleObservableLogger.debug(`>>> Entering filterDisabledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options},includeBuiltin=${includeBuiltin})`);
+			consoleObservableLogger.debug(`<<< Exiting filterDisabledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options},includeBuiltin=${includeBuiltin})`);
 			local = local.filter(e => e.isBuiltin);
 		}
 		const result = local
@@ -563,10 +622,12 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				&& (e.name.toLowerCase().indexOf(value) > -1 || e.displayName.toLowerCase().indexOf(value) > -1)
 				&& this.filterExtensionByCategory(e, includedCategories, excludedCategories));
 
+		consoleObservableLogger.debug(`filterDisabledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options},includeBuiltin=${includeBuiltin}): local → ${local}`);
 		return this.sortExtensions(result, options);
 	}
 
 	private filterEnabledExtensions(local: IExtension[], runningExtensions: readonly IExtensionDescription[], query: Query, options: IQueryOptions, includeBuiltin: boolean): IExtension[] {
+		consoleObservableLogger.debug(`>>> Entering filterEnabledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options},includeBuiltin=${includeBuiltin})`);
 		let { value, includedCategories, excludedCategories } = this.parseCategories(query.value);
 
 		value = value ? value.replaceAll(/@enabled|@builtin/gi, '').replaceAll(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase() : '';
@@ -578,6 +639,8 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				&& (e.name.toLowerCase().indexOf(value) > -1 || e.displayName.toLowerCase().indexOf(value) > -1)
 				&& this.filterExtensionByCategory(e, includedCategories, excludedCategories));
 
+		consoleObservableLogger.debug(`filterEnabledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options},includeBuiltin=${includeBuiltin}): local → ${local}`);
+		consoleObservableLogger.debug(`<<< Exiting filterEnabledExtensions(local=${local},runningExtensions=${runningExtensions},query=${query},options=${options},includeBuiltin=${includeBuiltin})`);
 		return this.sortExtensions(result, options);
 	}
 
@@ -587,22 +650,29 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		const queryString = query.value; // @sortby is already filtered out
 
 		const match = queryString.match(/^\s*@workspaceUnsupported(?::(untrusted|virtual)(Partial)?)?(?:\s+([^\s]*))?/i);
+		consoleObservableLogger.debug(`filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options}): match → ${match}`);
 		if (!match) {
+			consoleObservableLogger.debug(`>>> Entering filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options})`);
 			return [];
 		}
 		const type = match[1]?.toLowerCase();
+		consoleObservableLogger.debug(`filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options}): type → ${type}`);
 		const partial = !!match[2];
 		const nameFilter = match[3]?.toLowerCase();
+		consoleObservableLogger.debug(`filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options}): nameFilter → ${nameFilter}`);
 
 		if (nameFilter) {
 			local = local.filter(extension => extension.name.toLowerCase().indexOf(nameFilter) > -1 || extension.displayName.toLowerCase().indexOf(nameFilter) > -1);
 		}
 
 		const hasVirtualSupportType = (extension: IExtension, supportType: ExtensionVirtualWorkspaceSupportType) => {
+			consoleObservableLogger.debug(`>>> Entering hasVirtualSupportType(extension=${extension},supportType=${supportType})`);
 			return extension.local && this.extensionManifestPropertiesService.getExtensionVirtualWorkspaceSupportType(extension.local.manifest) === supportType;
 		};
 
 		const hasRestrictedSupportType = (extension: IExtension, supportType: ExtensionUntrustedWorkspaceSupportType) => {
+			consoleObservableLogger.debug(`>>> Entering hasRestrictedSupportType(extension=${extension},supportType=${supportType})`);
 			if (!extension.local) {
 				return false;
 			}
@@ -610,6 +680,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			const enablementState = this.extensionEnablementService.getEnablementState(extension.local);
 			if (enablementState !== EnablementState.EnabledGlobally && enablementState !== EnablementState.EnabledWorkspace &&
 				enablementState !== EnablementState.DisabledByTrustRequirement && enablementState !== EnablementState.DisabledByExtensionDependency) {
+				consoleObservableLogger.debug(`hasRestrictedSupportType(extension=${extension},supportType=${supportType}): enablementState → ${enablementState}`);
 				return false;
 			}
 
@@ -619,6 +690,8 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 
 			if (supportType === false) {
 				const dependencies = getExtensionDependencies(local.map(ext => ext.local!), extension.local);
+				consoleObservableLogger.debug(`hasRestrictedSupportType(extension=${extension},supportType=${supportType}): dependencies → ${dependencies}`);
+			consoleObservableLogger.debug(`<<< Exiting hasRestrictedSupportType(extension=${extension},supportType=${supportType})`);
 				return dependencies.some(ext => this.extensionManifestPropertiesService.getExtensionUntrustedWorkspaceSupportType(ext.manifest) === supportType);
 			}
 
@@ -626,7 +699,9 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		};
 
 		const inVirtualWorkspace = isVirtualWorkspace(this.workspaceService.getWorkspace());
+		consoleObservableLogger.debug(`filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options}): inVirtualWorkspace → ${inVirtualWorkspace}`);
 		const inRestrictedWorkspace = !this.workspaceTrustManagementService.isWorkspaceTrusted();
+		consoleObservableLogger.debug(`filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options}): inRestrictedWorkspace → ${inRestrictedWorkspace}`);
 
 		if (type === 'virtual') {
 			// show limited and disabled extensions unless disabled because of a untrusted workspace
@@ -638,22 +713,31 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			// show extensions that are restricted or disabled in the current workspace
 			local = local.filter(extension => inVirtualWorkspace && !hasVirtualSupportType(extension, true) || inRestrictedWorkspace && !hasRestrictedSupportType(extension, true));
 		}
+		consoleObservableLogger.debug(`filterWorkspaceUnsupportedExtensions(local=${local},query=${query},options=${options}): local → ${local}`);
 		return this.sortExtensions(local, options);
 	}
 
 	private async filterDeprecatedExtensions(local: IExtension[], query: Query, options: IQueryOptions): Promise<IExtension[]> {
+		consoleObservableLogger.debug(`>>> Entering filterDeprecatedExtensions(local=${local},query=${query},options=${options})`);
 		const value = query.value.replace(/@deprecated/g, '').replace(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase();
+		consoleObservableLogger.debug(`filterDeprecatedExtensions(local=${local},query=${query},options=${options}): value → ${value}`);
 		const extensionsControlManifest = await this.extensionManagementService.getExtensionsControlManifest();
+		consoleObservableLogger.debug(`filterDeprecatedExtensions(local=${local},query=${query},options=${options}): extensionsControlManifest → ${extensionsControlManifest}`);
 		const deprecatedExtensionIds = Object.keys(extensionsControlManifest.deprecated);
+		consoleObservableLogger.debug(`filterDeprecatedExtensions(local=${local},query=${query},options=${options}): deprecatedExtensionIds → ${deprecatedExtensionIds}`);
 		local = local.filter(e => deprecatedExtensionIds.includes(e.identifier.id) && (!value || e.name.toLowerCase().indexOf(value) > -1 || e.displayName.toLowerCase().indexOf(value) > -1));
+		consoleObservableLogger.debug(`filterDeprecatedExtensions(local=${local},query=${query},options=${options}): local → ${local}`);
 		return this.sortExtensions(local, options);
 	}
 
 	private filterRecentlyUpdatedExtensions(local: IExtension[], query: Query, options: IQueryOptions): IExtension[] {
+		consoleObservableLogger.debug(`>>> Entering filterRecentlyUpdatedExtensions(local=${local},query=${query},options=${options})`);
 		let { value, includedCategories, excludedCategories } = this.parseCategories(query.value);
 		const currentTime = Date.now();
+		consoleObservableLogger.debug(`filterRecentlyUpdatedExtensions(local=${local},query=${query},options=${options}): currentTime → ${currentTime}`);
 		local = local.filter(e => !e.isBuiltin && !e.outdated && e.local?.updated && e.local?.installedTimestamp !== undefined && currentTime - e.local.installedTimestamp < ExtensionsListView.RECENT_UPDATE_DURATION);
 
+		consoleObservableLogger.debug(`filterRecentlyUpdatedExtensions(local=${local},query=${query},options=${options}): local → ${local}`);
 		value = value.replace(/@recentlyUpdated/g, '').replace(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase();
 
 		const result = local.filter(e =>
@@ -661,34 +745,45 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 			&& this.filterExtensionByCategory(e, includedCategories, excludedCategories));
 
 		options.sortBy = options.sortBy ?? LocalSortBy.UpdateDate;
+		consoleObservableLogger.debug(`filterRecentlyUpdatedExtensions(local=${local},query=${query},options=${options}): options.sortBy → ${options.sortBy}`);
 
+		consoleObservableLogger.debug(`<<< Exiting filterRecentlyUpdatedExtensions(local=${local},query=${query},options=${options})`);
 		return this.sortExtensions(result, options);
 	}
 
 	private filterRestartRequiredExtensions(local: IExtension[], query: Query, options: IQueryOptions): IExtension[] {
+		consoleObservableLogger.debug(`>>> Entering filterRestartRequiredExtensions(local=${local},query=${query},options=${options})`);
 		let { value, includedCategories, excludedCategories } = this.parseCategories(query.value);
 		local = local.filter(e => e.runtimeState !== undefined);
 
+		consoleObservableLogger.debug(`filterRestartRequiredExtensions(local=${local},query=${query},options=${options}): local → ${local}`);
 		value = value.replace(/@restartrequired/gi, '').replace(/@sort:(\w+)(-\w*)?/g, '').trim().toLowerCase();
 
 		const result = local.filter(e =>
 			(e.name.toLowerCase().indexOf(value) > -1 || e.displayName.toLowerCase().indexOf(value) > -1)
 			&& this.filterExtensionByCategory(e, includedCategories, excludedCategories));
 
+		consoleObservableLogger.debug(`<<< Exiting filterRestartRequiredExtensions(local=${local},query=${query},options=${options})`);
 		return this.sortExtensions(result, options);
 	}
 
 	private filterExtensionsByFeature(local: IExtension[], query: Query): IExtension[] {
 		const value = query.value.replace(/@contribute:/g, '').trim();
+		consoleObservableLogger.debug(`filterExtensionsByFeature(local=${local},query=${query}): value → ${value}`);
 		const featureId = value.split(' ')[0];
+		consoleObservableLogger.debug(`filterExtensionsByFeature(local=${local},query=${query}): featureId → ${featureId}`);
 		const feature = Registry.as<IExtensionFeaturesRegistry>(Extensions.ExtensionFeaturesRegistry).getExtensionFeature(featureId);
+		consoleObservableLogger.debug(`filterExtensionsByFeature(local=${local},query=${query}): feature → ${feature}`);
 		if (!feature) {
+			consoleObservableLogger.debug(`>>> Entering filterExtensionsByFeature(local=${local},query=${query})`);
+			consoleObservableLogger.debug(`<<< Exiting filterExtensionsByFeature(local=${local},query=${query})`);
 			return [];
 		}
 		if (this.extensionsViewState) {
 			this.extensionsViewState.filters.featureId = featureId;
 		}
 		const renderer = feature.renderer ? this.instantiationService.createInstance<IExtensionFeatureRenderer>(feature.renderer) : undefined;
+		consoleObservableLogger.debug(`filterExtensionsByFeature(local=${local},query=${query}): renderer → ${renderer}`);
 		try {
 			const result: [IExtension, number][] = [];
 			for (const e of local) {
@@ -696,7 +791,9 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 					continue;
 				}
 				const accessData = this.extensionFeaturesManagementService.getAccessData(new ExtensionIdentifier(e.identifier.id), featureId);
+				consoleObservableLogger.debug(`filterExtensionsByFeature(local=${local},query=${query}): accessData → ${accessData}`);
 				const shouldRender = renderer?.shouldRender(e.local.manifest);
+				consoleObservableLogger.debug(`filterExtensionsByFeature(local=${local},query=${query}): shouldRender → ${shouldRender}`);
 				if (accessData || shouldRender) {
 					result.push([e, accessData?.accessTimes.length ?? 0]);
 				}
@@ -710,7 +807,9 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	private mergeAddedExtensions(extensions: IExtension[], newExtensions: IExtension[]): IExtension[] | undefined {
 		const oldExtensions = [...extensions];
 		const findPreviousExtensionIndex = (from: number): number => {
+			consoleObservableLogger.debug(`>>> Entering mergeAddedExtensions(extensions=${extensions},newExtensions=${newExtensions})`);
 			let index = -1;
+			consoleObservableLogger.debug(`>>> Entering findPreviousExtensionIndex(from=${from})`);
 			const previousExtensionInNew = newExtensions[from];
 			if (previousExtensionInNew) {
 				index = oldExtensions.findIndex(e => areSameExtensions(e.identifier, previousExtensionInNew.identifier));
@@ -718,6 +817,8 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 					return findPreviousExtensionIndex(from - 1);
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting findPreviousExtensionIndex(from=${from})`);
+			consoleObservableLogger.debug(`<<< Exiting mergeAddedExtensions(extensions=${extensions},newExtensions=${newExtensions})`);
 			return index;
 		};
 
@@ -791,6 +892,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				return { model: new PagedModel(localExtensions), disposables: new DisposableStore(), message: { text: localize('showing local extensions only', "{0} Showing local extensions.", message.text), severity: message.severity } };
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting queryGallery(query=${query},options=${options},token=<redacted>)`);
 			throw error;
 		}
 	}
@@ -863,10 +965,13 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		if (options.sortOrder === SortOrder.Descending) {
 			extensions = extensions.reverse();
 		}
+		consoleObservableLogger.debug(`sortExtensions(extensions=${extensions},options=${options}): extensions → ${extensions}`);
 		return extensions;
 	}
 
 	private isRecommendationsQuery(query: Query): boolean {
+		consoleObservableLogger.debug(`>>> Entering isRecommendationsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isRecommendationsQuery(query=${query})`);
 		return ExtensionsListView.isWorkspaceRecommendedExtensionsQuery(query.value)
 			|| ExtensionsListView.isKeymapsRecommendedExtensionsQuery(query.value)
 			|| ExtensionsListView.isLanguageRecommendedExtensionsQuery(query.value)
@@ -911,6 +1016,8 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		// Search recommendations
 		if (ExtensionsListView.isSearchRecommendedExtensionsQuery(query.value) ||
 			(ExtensionsListView.isRecommendedExtensionsQuery(query.value) && options.sortBy !== undefined)) {
+			consoleObservableLogger.debug(`>>> Entering isRecommendedExtensionsQuery(query=${query})`);
+			consoleObservableLogger.debug(`<<< Exiting isRecommendedExtensionsQuery(query=${query})`);
 			return this.searchRecommendations(query, options, token);
 		}
 
@@ -963,10 +1070,13 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 
 	protected async getWorkspaceRecommendations(): Promise<Array<string | URI>> {
 		const recommendations = await this.extensionRecommendationsService.getWorkspaceRecommendations();
+		consoleObservableLogger.debug(`getWorkspaceRecommendations(): recommendations → ${recommendations}`);
 		const { important } = await this.extensionRecommendationsService.getConfigBasedRecommendations();
 		for (const configBasedRecommendation of important) {
+			consoleObservableLogger.debug('>>> Entering getWorkspaceRecommendations()');
 			if (!recommendations.find(extensionId => extensionId === configBasedRecommendation)) {
 				recommendations.push(configBasedRecommendation);
+			consoleObservableLogger.debug('<<< Exiting getWorkspaceRecommendations()');
 			}
 		}
 		return recommendations;
@@ -1017,11 +1127,14 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	}
 
 	private async getOtherRecommendations(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getOtherRecommendations()');
 		const local = (await this.extensionsWorkbenchService.queryLocal(this.options.server))
 			.map(e => e.identifier.id.toLowerCase());
 		const workspaceRecommendations = (await this.getWorkspaceRecommendations())
 			.map(extensionId => isString(extensionId) ? extensionId.toLowerCase() : extensionId);
 
+		consoleObservableLogger.debug(`getOtherRecommendations(): local → ${local}`);
+		consoleObservableLogger.debug('<<< Exiting getOtherRecommendations()');
 		return distinct(
 			(await Promise.all([
 				// Order is important
@@ -1046,6 +1159,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 				this.extensionRecommendationsService.getOtherRecommendations()
 			])).flat().filter(extensionId => {
 				if (isString(extensionId)) {
+					consoleObservableLogger.debug(`getAllRecommendationsModel(options=${options},token=<redacted>): localExtensionIds → ${localExtensionIds}`);
 					return !localExtensionIds.includes(extensionId.toLowerCase());
 				}
 				return !localExtensions.some(localExtension => localExtension.local && this.uriIdentityService.extUri.isEqual(localExtension.local.location, extensionId));
@@ -1081,6 +1195,7 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	}
 
 	private setModel(model: IPagedModel<IExtension>, message?: Message, donotResetScrollTop?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setModel(model=${model},message=${message},donotResetScrollTop=${donotResetScrollTop})`);
 		if (this.list) {
 			this.list.model = new DelayedPagedModel(model);
 			this.updateBody(message);
@@ -1090,21 +1205,25 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		}
 		if (this.badge) {
 			this.badge.setCount(this.count());
+			consoleObservableLogger.debug(`<<< Exiting setModel(model=${model},message=${message},donotResetScrollTop=${donotResetScrollTop})`);
 		}
 	}
 
 	private updateModel(model: IPagedModel<IExtension>) {
+		consoleObservableLogger.debug(`>>> Entering updateModel(model=${model})`);
 		if (this.list) {
 			this.list.model = new DelayedPagedModel(model);
 			this.updateBody();
 		}
 		if (this.badge) {
 			this.badge.setCount(this.count());
+			consoleObservableLogger.debug(`<<< Exiting updateModel(model=${model})`);
 		}
 	}
 
 	private updateBody(message?: Message): void {
 		if (this.bodyTemplate) {
+		consoleObservableLogger.debug(`>>> Entering updateBody(message=${message})`);
 
 			const count = this.count();
 			this.bodyTemplate.extensionsList.classList.toggle('hidden', count === 0);
@@ -1125,10 +1244,13 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 		}
 
 		this.updateSize();
+		consoleObservableLogger.debug(`<<< Exiting updateBody(message=${message})`);
 	}
 
 	private getMessage(error: any): Message {
 		if (this.isOfflineError(error)) {
+			consoleObservableLogger.debug(`>>> Entering getMessage(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting getMessage(error=${error})`);
 			return { text: localize('offline error', "Unable to search the Marketplace when offline, please check your network connection."), severity: Severity.Warning };
 		} else {
 			return { text: localize('error', "Error while fetching extensions. {0}", getErrorMessage(error)), severity: Severity.Error };
@@ -1137,32 +1259,42 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 
 	private isOfflineError(error: Error): boolean {
 		if (error instanceof ExtensionGalleryError) {
+			consoleObservableLogger.debug(`>>> Entering isOfflineError(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting isOfflineError(error=${error})`);
 			return error.code === ExtensionGalleryErrorCode.Offline;
 		}
 		return isOfflineError(error);
 	}
 
 	protected updateSize() {
+		consoleObservableLogger.debug('>>> Entering updateSize()');
 		if (this.options.flexibleHeight) {
 			this.maximumBodySize = this.list?.model.length ? Number.POSITIVE_INFINITY : 0;
 			this.storageService.store(`${this.id}.size`, this.list?.model.length || 0, StorageScope.PROFILE, StorageTarget.MACHINE);
+			consoleObservableLogger.debug('<<< Exiting updateSize()');
+			consoleObservableLogger.debug(`updateSize(): this.maximumBodySize → ${this.maximumBodySize}`);
 		}
 	}
 
 	override dispose(): void {
 		super.dispose();
 		if (this.queryRequest) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.queryRequest.request.cancel();
 			this.queryRequest = null;
 		}
 		if (this.queryResult) {
+			consoleObservableLogger.debug(`dispose(): this.queryRequest → ${this.queryRequest}`);
 			this.queryResult.disposables.dispose();
 			this.queryResult = undefined;
 		}
 		this.list = null;
+		consoleObservableLogger.debug(`dispose(): this.list → ${this.list}`);
 	}
 
 	static isLocalExtensionsQuery(query: string, sortBy?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLocalExtensionsQuery(query=${query},sortBy=${sortBy})`);
+		consoleObservableLogger.debug(`<<< Exiting isLocalExtensionsQuery(query=${query},sortBy=${sortBy})`);
 		return this.isInstalledExtensionsQuery(query)
 			|| this.isSearchInstalledExtensionsQuery(query)
 			|| this.isOutdatedExtensionsQuery(query)
@@ -1181,42 +1313,62 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	}
 
 	static isSearchBuiltInExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchBuiltInExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchBuiltInExtensionsQuery(query=${query})`);
 		return /@builtin\s.+|.+\s@builtin/i.test(query);
 	}
 
 	static isBuiltInExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBuiltInExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isBuiltInExtensionsQuery(query=${query})`);
 		return /^@builtin$/i.test(query.trim());
 	}
 
 	static isBuiltInGroupExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBuiltInGroupExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isBuiltInGroupExtensionsQuery(query=${query})`);
 		return /^@builtin:.+$/i.test(query.trim());
 	}
 
 	static isSearchWorkspaceUnsupportedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchWorkspaceUnsupportedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchWorkspaceUnsupportedExtensionsQuery(query=${query})`);
 		return /^\s*@workspaceUnsupported(:(untrusted|virtual)(Partial)?)?(\s|$)/i.test(query);
 	}
 
 	static isInstalledExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isInstalledExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isInstalledExtensionsQuery(query=${query})`);
 		return /@installed$/i.test(query) && !/@mcp/i.test(query) && !/@agentPlugins/i.test(query);
 	}
 
 	static isSearchInstalledExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchInstalledExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchInstalledExtensionsQuery(query=${query})`);
 		return (/@installed\s./i.test(query) && !/@mcp/i.test(query) && !/@agentPlugins/i.test(query)) || this.isFeatureExtensionsQuery(query);
 	}
 
 	static isOutdatedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isOutdatedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isOutdatedExtensionsQuery(query=${query})`);
 		return /@outdated/i.test(query);
 	}
 
 	static isEnabledExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabledExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabledExtensionsQuery(query=${query})`);
 		return /@enabled/i.test(query) && !/@builtin/i.test(query);
 	}
 
 	static isDisabledExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isDisabledExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isDisabledExtensionsQuery(query=${query})`);
 		return /@disabled/i.test(query) && !/@builtin/i.test(query);
 	}
 
 	static isSearchDeprecatedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchDeprecatedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchDeprecatedExtensionsQuery(query=${query})`);
 		return /@deprecated\s?.*/i.test(query);
 	}
 
@@ -1225,64 +1377,94 @@ export class ExtensionsListView extends AbstractExtensionsListView<IExtension> {
 	}
 
 	static isSearchRecommendedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchRecommendedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchRecommendedExtensionsQuery(query=${query})`);
 		return /@recommended\s.+/i.test(query);
 	}
 
 	static isWorkspaceRecommendedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isWorkspaceRecommendedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isWorkspaceRecommendedExtensionsQuery(query=${query})`);
 		return /@recommended:workspace/i.test(query);
 	}
 
 	static isExeRecommendedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isExeRecommendedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isExeRecommendedExtensionsQuery(query=${query})`);
 		return /@exe:.+/i.test(query);
 	}
 
 	static isRemoteRecommendedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isRemoteRecommendedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isRemoteRecommendedExtensionsQuery(query=${query})`);
 		return /@recommended:remotes/i.test(query);
 	}
 
 	static isKeymapsRecommendedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isKeymapsRecommendedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isKeymapsRecommendedExtensionsQuery(query=${query})`);
 		return /@recommended:keymaps/i.test(query);
 	}
 
 	static isLanguageRecommendedExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isLanguageRecommendedExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isLanguageRecommendedExtensionsQuery(query=${query})`);
 		return /@recommended:languages/i.test(query);
 	}
 
 	static isSortInstalledExtensionsQuery(query: string, sortBy?: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSortInstalledExtensionsQuery(query=${query},sortBy=${sortBy})`);
+		consoleObservableLogger.debug(`<<< Exiting isSortInstalledExtensionsQuery(query=${query},sortBy=${sortBy})`);
 		return (sortBy !== undefined && sortBy !== '' && query === '') || (!sortBy && /^@sort:\S*$/i.test(query));
 	}
 
 	static isSearchPopularQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchPopularQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchPopularQuery(query=${query})`);
 		return /@popular/i.test(query);
 	}
 
 	static isSearchRecentlyPublishedQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchRecentlyPublishedQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchRecentlyPublishedQuery(query=${query})`);
 		return /@recentlyPublished/i.test(query);
 	}
 
 	static isSearchRecentlyUpdatedQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchRecentlyUpdatedQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchRecentlyUpdatedQuery(query=${query})`);
 		return /@recentlyUpdated/i.test(query);
 	}
 
 	static isRestartRequiredQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isRestartRequiredQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isRestartRequiredQuery(query=${query})`);
 		return /@restartrequired/i.test(query);
 	}
 
 	static isSearchExtensionUpdatesQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSearchExtensionUpdatesQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSearchExtensionUpdatesQuery(query=${query})`);
 		return /@updates/i.test(query);
 	}
 
 	static isSortUpdateDateQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSortUpdateDateQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isSortUpdateDateQuery(query=${query})`);
 		return /@sort:updateDate/i.test(query);
 	}
 
 	static isFeatureExtensionsQuery(query: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFeatureExtensionsQuery(query=${query})`);
+		consoleObservableLogger.debug(`<<< Exiting isFeatureExtensionsQuery(query=${query})`);
 		return /@contribute:/i.test(query);
 	}
 
 	override focus(): void {
 		super.focus();
 		if (!this.list) {
+			consoleObservableLogger.debug('>>> Entering focus()');
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			return;
 		}
 
@@ -1411,6 +1593,7 @@ export class StaticQueryExtensionsView extends ExtensionsListView {
 
 function toSpecificWorkspaceUnsupportedQuery(query: string, qualifier: string): string | undefined {
 	if (!query) {
+		consoleObservableLogger.debug(`>>> Entering toSpecificWorkspaceUnsupportedQuery(query=${query},qualifier=${qualifier})`);
 		return '@workspaceUnsupported:' + qualifier;
 	}
 	const match = query.match(new RegExp(`@workspaceUnsupported(:${qualifier})?(\\s|$)`, 'i'));
@@ -1418,6 +1601,7 @@ function toSpecificWorkspaceUnsupportedQuery(query: string, qualifier: string): 
 		if (!match[1]) {
 			return query.replace(/@workspaceUnsupported/gi, '@workspaceUnsupported:' + qualifier);
 		}
+	consoleObservableLogger.debug(`toSpecificWorkspaceUnsupportedQuery(query=${query},qualifier=${qualifier}): match → ${match}`);
 		return query;
 	}
 	return undefined;
@@ -1471,8 +1655,10 @@ export class SearchMarketplaceExtensionsView extends ExtensionsListView {
 	}
 
 	private async reportSearchFinished(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering reportSearchFinished()');
 		await this.searchWaitPromise;
 		this.telemetryService.publicLog2('extensionsView:MarketplaceSearchFinished');
+		consoleObservableLogger.debug('<<< Exiting reportSearchFinished()');
 	}
 }
 
@@ -1535,15 +1721,19 @@ export class WorkspaceRecommendedExtensionsView extends ExtensionsListView imple
 	}
 
 	private async getInstallableWorkspaceRecommendations(): Promise<IExtension[]> {
+		consoleObservableLogger.debug('>>> Entering getInstallableWorkspaceRecommendations()');
 		const installed = (await this.extensionsWorkbenchService.queryLocal())
 			.filter(l => l.enablementState !== EnablementState.DisabledByExtensionKind); // Filter extensions disabled by kind
 		const recommendations = (await this.getWorkspaceRecommendations())
 			.filter(recommendation => installed.every(local => isString(recommendation) ? !areSameExtensions({ id: recommendation }, local.identifier) : !this.uriIdentityService.extUri.isEqual(recommendation, local.local?.location)));
+		consoleObservableLogger.debug('<<< Exiting getInstallableWorkspaceRecommendations()');
 		return this.getInstallableRecommendations(recommendations, { source: 'install-all-workspace-recommendations' }, CancellationToken.None);
 	}
 
 	async installWorkspaceRecommendations(): Promise<void> {
 		const installableRecommendations = await this.getInstallableWorkspaceRecommendations();
+		consoleObservableLogger.debug(`installWorkspaceRecommendations(): installableRecommendations → ${installableRecommendations}`);
+		consoleObservableLogger.debug('>>> Entering installWorkspaceRecommendations()');
 		if (installableRecommendations.length) {
 			const galleryExtensions: InstallExtensionInfo[] = [];
 			const resourceExtensions: IExtension[] = [];
@@ -1559,6 +1749,7 @@ export class WorkspaceRecommendedExtensionsView extends ExtensionsListView imple
 				...resourceExtensions.map(extension => this.extensionsWorkbenchService.install(extension))
 			]);
 		} else {
+			consoleObservableLogger.debug('<<< Exiting installWorkspaceRecommendations()');
 			this.notificationService.notify({
 				severity: Severity.Info,
 				message: localize('no local extensions', "There are no extensions to install.")
@@ -1612,10 +1803,14 @@ export class PreferredExtensionsPagedModel implements IPagedModel<IExtension> {
 	}
 
 	isResolved(index: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isResolved(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting isResolved(index=${index})`);
 		return this.resolved.has(index);
 	}
 
 	get(index: number): IExtension {
+		consoleObservableLogger.debug(`>>> Entering get(index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting get(index=${index})`);
 		return this.resolved.get(index)!;
 	}
 
@@ -1666,12 +1861,14 @@ export class PreferredExtensionsPagedModel implements IPagedModel<IExtension> {
 		let adjustIndexOfNextPagesBy = 0;
 		const pageStartIndex = pageIndex * this.pager.pageSize;
 		for (let i = 0; i < extensions.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering populateResolvedExtensions(pageIndex=${pageIndex},extensions=${extensions})`);
 			const e = extensions[i];
 			if (e.gallery?.identifier.uuid && this.preferredGalleryExtensions.has(e.gallery.identifier.uuid)) {
 				this.resolvedGalleryExtensionsFromQuery.push(e);
 				adjustIndexOfNextPagesBy++;
 			} else {
 				this.resolved.set(this.preferredExtensions.length - this.resolvedGalleryExtensionsFromQuery.length + pageStartIndex + i, e);
+			consoleObservableLogger.debug(`<<< Exiting populateResolvedExtensions(pageIndex=${pageIndex},extensions=${extensions})`);
 			}
 		}
 		// If this page has preferred gallery extensions, then adjust the index of the next pages
@@ -1680,10 +1877,13 @@ export class PreferredExtensionsPagedModel implements IPagedModel<IExtension> {
 		// Skip first page as the preferred extensions are always in the first page
 		if (pageIndex !== 0 && adjustIndexOfNextPagesBy) {
 			const nextPageStartIndex = (pageIndex + 1) * this.pager.pageSize;
+			consoleObservableLogger.debug(`populateResolvedExtensions(pageIndex=${pageIndex},extensions=${extensions}): nextPageStartIndex → ${nextPageStartIndex}`);
 			const indices = [...this.resolved.keys()].sort((a, b) => a - b);
+			consoleObservableLogger.debug(`populateResolvedExtensions(pageIndex=${pageIndex},extensions=${extensions}): indices → ${indices}`);
 			for (const index of indices) {
 				if (index >= nextPageStartIndex) {
 					const e = this.resolved.get(index);
+					consoleObservableLogger.debug(`populateResolvedExtensions(pageIndex=${pageIndex},extensions=${extensions}): e → ${e}`);
 					if (e) {
 						this.resolved.delete(index);
 						this.resolved.set(index - adjustIndexOfNextPagesBy, e);

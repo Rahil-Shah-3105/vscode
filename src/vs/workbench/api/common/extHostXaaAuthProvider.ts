@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { stringHash } from '../../../base/common/hash.js';
 import { buildIdJagExchangeBody, buildResourceRedemptionBody, fetchAuthorizationServerMetadata, getClaimsFromJWT, IAuthorizationJWTClaims, IAuthorizationTokenResponse, isAuthorizationTokenResponse } from '../../../base/common/oauth.js';
 import { DynamicAuthProvider } from './extHostAuthentication.js';
@@ -32,6 +33,8 @@ interface IResourceCacheEntry {
 
 /** Cache key for resource-scoped tokens. Exported for testing. */
 export function cacheKey(resource: string, scopes: readonly string[]): string {
+	consoleObservableLogger.debug(`>>> Entering cacheKey(resource=${resource},scopes=${scopes})`);
+	consoleObservableLogger.debug(`<<< Exiting cacheKey(resource=${resource},scopes=${scopes})`);
 	return resource + '|' + [...scopes].sort().join(' ');
 }
 
@@ -46,6 +49,8 @@ export function cacheKey(resource: string, scopes: readonly string[]): string {
  */
 export function isExpired(entry: { token: { expires_in?: number }; created_at: number }, now: number = Date.now()): boolean {
 	if (entry.token.expires_in === undefined) {
+		consoleObservableLogger.debug(`>>> Entering isExpired(entry=${entry},now=${now})`);
+	consoleObservableLogger.debug(`<<< Exiting isExpired(entry=${entry},now=${now})`);
 		return false;
 	}
 	return now > entry.created_at + (entry.token.expires_in * 1000) - 60_000;
@@ -92,12 +97,15 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 
 		/** Compound key for {@link _resourceClientSecrets}, matching main-thread secret storage scoping. */
 		private _resourceClientSecretKey(resource: string, clientId: string): string {
+			consoleObservableLogger.debug(`>>> Entering _resourceClientSecretKey(resource=${resource},clientId=${clientId})`);
+			consoleObservableLogger.debug(`<<< Exiting _resourceClientSecretKey(resource=${resource},clientId=${clientId})`);
 			return `${resource}|${clientId}`;
 		}
 
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		constructor(...args: any[]) {
 			super(...args);
+			consoleObservableLogger.debug(`>>> Entering constructor(args=${args})`);
 			// `authorizationServer` is exposed as a readonly field by the base class — use it
 			// directly instead of indexing into `args` so this can't silently break if the
 			// base constructor signature changes.
@@ -112,6 +120,8 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 			// Account-enumeration call (getAccounts): no resource to mint against, so surface the IdP
 			// session(s) from the base store. Read-only, so it honors the no-prompt getSessions contract.
 			if (!scopes && !resource && !audience) {
+				consoleObservableLogger.debug(`>>> Entering getSessions(scopes=${scopes},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting getSessions(scopes=${scopes},options=${options})`);
 				return super.getSessions(scopes, options);
 			}
 			if (!resource || !scopes || !audience) {
@@ -119,7 +129,9 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 			}
 			// 1. Fast path: in-memory cache from a prior createSession/getSessions in this window.
 			const key = cacheKey(resource, scopes);
+			consoleObservableLogger.warn(`getSessions(scopes=${scopes},options=${options}): key → ${key}`);
 			const entry = this._resourceTokens.get(key);
+			consoleObservableLogger.debug(`getSessions(scopes=${scopes},options=${options}): entry → ${entry}`);
 			if (entry && !isExpired(entry)) {
 				return [toSession(entry.token, entry.scopes, entry.account)];
 			}
@@ -133,11 +145,13 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 			//    + resource redemption) without any user interaction. Per the IAuthenticationProvider
 			//    contract, getSessions MUST NOT prompt — if anything is missing we just return [].
 			const idpSession = await this._tryGetSilentIdpSession();
+			consoleObservableLogger.debug(`getSessions(scopes=${scopes},options=${options}): idpSession → ${idpSession}`);
 			if (!idpSession?.idToken) {
 				return [];
 			}
 			try {
 				const minted = await this._mintResourceToken(idpSession, [...scopes], audience, resource, options, /* silent */ true);
+				consoleObservableLogger.debug(`getSessions(scopes=${scopes},options=${options}): minted → ${minted}`);
 				if (!minted) {
 					return [];
 				}
@@ -155,6 +169,8 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 			const resource = options.resource;
 			this._logger.trace(`[XAA] createSession scopes=[${scopes.join(' ')}] audience=${audience} resource=${resource}`);
 			if (!audience) {
+				consoleObservableLogger.debug(`>>> Entering createSession(scopes=${scopes},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting createSession(scopes=${scopes},options=${options})`);
 				throw new Error('Enterprise-managed authentication requires `options.audience` (the resource\'s authorization server URL) but none was provided.');
 			}
 			if (!resource) {
@@ -218,7 +234,9 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 			let resourceClientIdFromJag = false;
 			const configuredResourceClientId = typeof options.clientId === 'string' && options.clientId.length > 0 ? options.clientId : undefined;
 			if (configuredResourceClientId) {
+				consoleObservableLogger.debug(`>>> Entering _mintResourceToken(idpSession=${idpSession},scopes=${scopes},audience=${audience},resource=${resource},options=${options},silent=${silent})`);
 				resourceClientId = configuredResourceClientId;
+				consoleObservableLogger.debug(`<<< Exiting _mintResourceToken(idpSession=${idpSession},scopes=${scopes},audience=${audience},resource=${resource},options=${options},silent=${silent})`);
 				resourceClientIdFromJag = resourceClientId !== this._clientId;
 			} else {
 				try {
@@ -290,19 +308,24 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 		 * from {@link getSessions}.
 		 */
 		private async _tryGetSilentIdpSession(): Promise<vscode.AuthenticationSession | undefined> {
+			consoleObservableLogger.debug('>>> Entering _tryGetSilentIdpSession()');
 			const cleanOptions: vscode.AuthenticationProviderSessionOptions = {};
 			const existing = await super.getSessions(IDP_SCOPES as string[], cleanOptions);
+			consoleObservableLogger.debug(`_tryGetSilentIdpSession(): existing → ${existing}`);
 			return existing.length ? existing[0] : undefined;
 		}
 
 		private async _ensureIdpSession(): Promise<vscode.AuthenticationSession> {
 			this._logger.trace(`[XAA] _ensureIdpSession: scopes=[${IDP_SCOPES.join(' ')}] authorization_endpoint=${this._serverMetadata.authorization_endpoint}`);
 			const silent = await this._tryGetSilentIdpSession();
+			consoleObservableLogger.debug(`_ensureIdpSession(): silent → ${silent}`);
+			consoleObservableLogger.debug('>>> Entering _ensureIdpSession()');
 			if (silent?.idToken) {
 				this._logger.trace(`[XAA] _ensureIdpSession: reusing existing IdP session`);
 				return silent;
 			}
 			this._logger.trace(`[XAA] _ensureIdpSession: creating new IdP session via super.createSession`);
+			consoleObservableLogger.debug('<<< Exiting _ensureIdpSession()');
 			return super.createSession([...IDP_SCOPES], {});
 		}
 
@@ -329,6 +352,7 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 				? (data as { access_token: string }).access_token
 				: undefined;
 			if (!issued) {
+				consoleObservableLogger.debug(`<<< Exiting safeText(response=${response})`);
 				throw new Error(`XAA token exchange (IdP) returned no access_token. Response: ${JSON.stringify(data)}`);
 			}
 			return issued;
@@ -337,6 +361,8 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 		private async _discoverResourceTokenEndpoint(audience: string): Promise<string> {
 			const { metadata, errors } = await fetchAuthorizationServerMetadata(audience);
 			if (!metadata?.token_endpoint) {
+				consoleObservableLogger.debug(`>>> Entering _discoverResourceTokenEndpoint(audience=${audience})`);
+			consoleObservableLogger.debug(`<<< Exiting _discoverResourceTokenEndpoint(audience=${audience})`);
 				throw new Error(`Failed to discover resource authorization server metadata for '${audience}': ${errors.map(e => e.message).join('; ') || 'no token_endpoint in metadata'}`);
 			}
 			return metadata.token_endpoint;
@@ -358,6 +384,8 @@ export function XaaifyAuthProvider<TBase extends Ctor<DynamicAuthProvider>>(Base
 			}
 			const data = await response.json();
 			if (!isAuthorizationTokenResponse(data)) {
+				consoleObservableLogger.debug(`>>> Entering safeText(response=${response})`);
+				consoleObservableLogger.error(`Exception in safeText(response=${response}): (no error binding)`);
 				throw new Error(`XAA token exchange (resource) returned an invalid token response: ${JSON.stringify(data)}`);
 			}
 			return data;
@@ -394,9 +422,12 @@ export function toSession(token: IAuthorizationTokenResponse, scopes: readonly s
 }
 
 async function safeText(response: Response): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering safeText(response=${response})`);
 	try {
 		return await response.text();
 	} catch {
+		consoleObservableLogger.error(`Exception in safeText(response=${response}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting safeText(response=${response})`);
 		return response.statusText;
 	}
 }

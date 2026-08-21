@@ -19,6 +19,7 @@ import { isNumber } from '../../../../../base/common/types.js';
 import { defaultTerminalFontSize } from '../../../terminal/common/terminalConfiguration.js';
 import { TerminalZoomCommandId, TerminalZoomSettingId } from '../common/terminal.zoom.js';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 class TerminalMouseWheelZoomContribution extends Disposable implements ITerminalContribution {
 	static readonly ID = 'terminal.mouseWheelZoom';
@@ -30,6 +31,8 @@ class TerminalMouseWheelZoomContribution extends Disposable implements ITerminal
 	static activeFindWidget?: TerminalMouseWheelZoomContribution;
 
 	static get(instance: ITerminalInstance | IDetachedTerminalInstance): TerminalMouseWheelZoomContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalMouseWheelZoomContribution>(TerminalMouseWheelZoomContribution.ID);
 	}
 
@@ -44,35 +47,47 @@ class TerminalMouseWheelZoomContribution extends Disposable implements ITerminal
 
 	xtermOpen(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		this._register(Event.runAndSubscribe(this._configurationService.onDidChangeConfiguration, e => {
+			consoleObservableLogger.debug(`>>> Entering xtermOpen(xterm=${xterm})`);
 			if (!e || e.affectsConfiguration(TerminalZoomSettingId.MouseWheelZoom)) {
 				if (!!this._configurationService.getValue(TerminalZoomSettingId.MouseWheelZoom)) {
 					this._setupMouseWheelZoomListener(xterm.raw);
 				} else {
 					this._listener.clear();
+					consoleObservableLogger.debug(`<<< Exiting xtermOpen(xterm=${xterm})`);
 				}
 			}
 		}));
 	}
 
 	private _getConfigFontSize(): number {
+		consoleObservableLogger.debug('>>> Entering _getConfigFontSize()');
+		consoleObservableLogger.debug('<<< Exiting _getConfigFontSize()');
 		return this._configurationService.getValue(TerminalSettingId.FontSize);
 	}
 
 	private _clampFontSize(fontSize: number): number {
+		consoleObservableLogger.debug(`>>> Entering _clampFontSize(fontSize=${fontSize})`);
+		consoleObservableLogger.debug(`<<< Exiting _clampFontSize(fontSize=${fontSize})`);
 		return clampTerminalFontSize(fontSize);
 	}
 
 	private _setupMouseWheelZoomListener(raw: RawXtermTerminal) {
+		consoleObservableLogger.debug(`>>> Entering _setupMouseWheelZoomListener(raw=${raw})`);
 		// This is essentially a copy of what we do in the editor, just we modify font size directly
 		// as there is no separate zoom level concept in the terminal
 		const classifier = MouseWheelClassifier.INSTANCE;
 
 		let prevMouseWheelTime = 0;
+		consoleObservableLogger.debug(`_setupMouseWheelZoomListener(raw=${raw}): prevMouseWheelTime → ${prevMouseWheelTime}`);
 		let gestureStartFontSize = this._getConfigFontSize();
+		consoleObservableLogger.debug(`_setupMouseWheelZoomListener(raw=${raw}): gestureStartFontSize → ${gestureStartFontSize}`);
 		let gestureHasZoomModifiers = false;
+		consoleObservableLogger.debug(`_setupMouseWheelZoomListener(raw=${raw}): gestureHasZoomModifiers → ${gestureHasZoomModifiers}`);
 		let gestureAccumulatedDelta = 0;
+		consoleObservableLogger.debug(`_setupMouseWheelZoomListener(raw=${raw}): gestureAccumulatedDelta → ${gestureAccumulatedDelta}`);
 
 		const wheelListener = (browserEvent: WheelEvent) => {
+			consoleObservableLogger.debug(`>>> Entering wheelListener(browserEvent=${browserEvent})`);
 			if (classifier.isPhysicalMouseWheel()) {
 				if (this._hasMouseWheelZoomModifiers(browserEvent)) {
 					const delta = browserEvent.deltaY > 0 ? -1 : 1;
@@ -98,22 +113,28 @@ class TerminalMouseWheelZoomContribution extends Disposable implements ITerminal
 
 				if (gestureHasZoomModifiers) {
 					const deltaAbs = Math.ceil(Math.abs(gestureAccumulatedDelta / 5));
+					consoleObservableLogger.debug(`wheelListener(browserEvent=${browserEvent}): deltaAbs → ${deltaAbs}`);
 					const deltaDirection = gestureAccumulatedDelta > 0 ? -1 : 1;
 					const delta = deltaAbs * deltaDirection;
 					const newFontSize = this._clampFontSize(gestureStartFontSize + delta);
+					consoleObservableLogger.debug(`wheelListener(browserEvent=${browserEvent}): newFontSize → ${newFontSize}`);
 					this._configurationService.updateValue(TerminalSettingId.FontSize, newFontSize);
 					gestureAccumulatedDelta += browserEvent.deltaY;
 					browserEvent.preventDefault();
 					browserEvent.stopPropagation();
+					consoleObservableLogger.debug(`<<< Exiting wheelListener(browserEvent=${browserEvent})`);
 				}
 			}
 		};
 
 		// Use the capture phase to ensure we catch the event before the terminal's scrollable element consumes it
 		this._listener.value = dom.addDisposableListener(raw.element!, dom.EventType.MOUSE_WHEEL, wheelListener, { capture: true, passive: false });
+		consoleObservableLogger.debug(`<<< Exiting _setupMouseWheelZoomListener(raw=${raw})`);
 	}
 
 	private _hasMouseWheelZoomModifiers(browserEvent: WheelEvent | IMouseWheelEvent): boolean {
+		consoleObservableLogger.debug(`>>> Entering _hasMouseWheelZoomModifiers(browserEvent=${browserEvent})`);
+		consoleObservableLogger.debug(`<<< Exiting _hasMouseWheelZoomModifiers(browserEvent=${browserEvent})`);
 		return (
 			isMacintosh
 				// on macOS we support cmd + two fingers scroll (`metaKey` set)
@@ -162,5 +183,7 @@ registerTerminalAction({
 });
 
 export function clampTerminalFontSize(fontSize: number): number {
+	consoleObservableLogger.debug(`>>> Entering clampTerminalFontSize(fontSize=${fontSize})`);
+	consoleObservableLogger.debug(`<<< Exiting clampTerminalFontSize(fontSize=${fontSize})`);
 	return Math.max(6, Math.min(100, fontSize));
 }

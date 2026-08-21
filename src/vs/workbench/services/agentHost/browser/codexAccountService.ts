@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,10 +33,14 @@ export interface ICodexAccountService {
 }
 
 export function hasSignedInCodexChatGPTAccount(account: ICodexAccountInfo, visible = true): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasSignedInCodexChatGPTAccount(account=${account},visible=${visible})`);
+	consoleObservableLogger.debug(`<<< Exiting hasSignedInCodexChatGPTAccount(account=${account},visible=${visible})`);
 	return visible && account.status === 'signedIn';
 }
 
 export function shouldShowCodexAccount(configurationService: ICodexAccountVisibilityConfiguration, isSessionsWindow: boolean): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowCodexAccount(configurationService=${configurationService},isSessionsWindow=${isSessionsWindow})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowCodexAccount(configurationService=${configurationService},isSessionsWindow=${isSessionsWindow})`);
 	return configurationService.getValue<boolean>(ChatAIDisabledSettingId) !== true
 		&& configurationService.getValue<boolean>(AgentHostCodexAgentEnabledSettingId) === true
 		&& (isSessionsWindow || configurationService.getValue<boolean>(CodexPreferAgentHostEditorSettingId) === true);
@@ -43,6 +48,8 @@ export function shouldShowCodexAccount(configurationService: ICodexAccountVisibi
 
 export function createCodexAccountMenuActions(service: ICodexAccountService, visible = true): IAction[] {
 	if (!visible) {
+		consoleObservableLogger.debug(`>>> Entering createCodexAccountMenuActions(service=${service},visible=${visible})`);
+		consoleObservableLogger.debug(`<<< Exiting createCodexAccountMenuActions(service=${service},visible=${visible})`);
 		return [];
 	}
 	const account = service.account;
@@ -55,6 +62,7 @@ export function createCodexAccountMenuActions(service: ICodexAccountService, vis
 		const accountLabel = account.email
 			? localize('chatGPTAccountWithProvider', "{0} (ChatGPT)", account.email)
 			: localize('chatGPTAccount', "ChatGPT");
+		consoleObservableLogger.debug('<<< Exiting signOut()');
 		return [new SubmenuAction('codex.chatgptAccount', accountLabel, [signOut])];
 	}
 	if (account.status === 'downloading') {
@@ -67,6 +75,8 @@ export function createCodexAccountMenuActions(service: ICodexAccountService, vis
 }
 
 export function openCodexAuthUrl(openerService: Pick<IOpenerService, 'open'>, authUrl: string): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering openCodexAuthUrl(openerService=${openerService},authUrl=${authUrl})`);
+	consoleObservableLogger.debug(`<<< Exiting openCodexAuthUrl(openerService=${openerService},authUrl=${authUrl})`);
 	return openerService.open(authUrl, { openExternal: true, skipValidation: true });
 }
 
@@ -89,17 +99,21 @@ class CodexAccountService extends Disposable implements ICodexAccountService {
 	) {
 		super();
 		const initialState = this._agentHostService.rootState.value;
+		consoleObservableLogger.debug(`constructor(_agentHostService=${_agentHostService},_openerService=${_openerService}): initialState → ${initialState}`);
 		this._account = readCodexAccountInfo(initialState instanceof Error ? undefined : initialState);
 		this._register(this._agentHostService.rootState.onDidChange(state => this._updateAccount(readCodexAccountInfo(state))));
 	}
 
 	signIn(): void {
+		consoleObservableLogger.debug('>>> Entering signIn()');
 		const request = generateUuid();
+		consoleObservableLogger.debug(`signIn(): request → ${request}`);
 		this._pendingSignInRequests.add(request);
 		this._agentHostService.dispatch(ROOT_STATE_URI, {
 			type: ActionType.RootConfigChanged,
 			config: { [CODEX_ACCOUNT_SIGN_IN_REQUEST_KEY]: request },
 		});
+		consoleObservableLogger.debug('<<< Exiting signIn()');
 	}
 
 	signOut(): void {
@@ -113,6 +127,8 @@ class CodexAccountService extends Disposable implements ICodexAccountService {
 		this._account = account;
 		this._onDidChangeAccount.fire(account);
 		if (account.authUrlNonce && this._pendingSignInRequests.delete(account.authUrlNonce) && account.authUrl) {
+			consoleObservableLogger.debug(`>>> Entering _updateAccount(account=${account})`);
+			consoleObservableLogger.debug(`_updateAccount(account=${account}): this._account → ${this._account}`);
 			void openCodexAuthUrl(this._openerService, account.authUrl);
 		}
 	}

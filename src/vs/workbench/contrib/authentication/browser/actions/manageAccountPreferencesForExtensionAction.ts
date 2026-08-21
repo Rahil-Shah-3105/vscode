@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,9 +28,12 @@ export class ManageAccountPreferencesForExtensionAction extends Action2 {
 				order: 100,
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor, extensionId?: string, providerId?: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},extensionId=${extensionId},providerId=${providerId})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},extensionId=${extensionId},providerId=${providerId})`);
 		return accessor.get(IInstantiationService).createInstance(ManageAccountPreferenceForExtensionActionImpl).run(extensionId, providerId);
 	}
 }
@@ -143,21 +147,27 @@ class ManageAccountPreferenceForExtensionActionImpl {
 	}
 
 	private _createQuickPick(disposableStore: DisposableStore, extensionId: string, extensionLabel: string, providerLabel: string) {
+		consoleObservableLogger.debug(`>>> Entering _createQuickPick(disposableStore=${disposableStore},extensionId=${extensionId},extensionLabel=${extensionLabel},providerLabel=${providerLabel})`);
 		const picker = disposableStore.add(this._quickInputService.createQuickPick<AccountPreferenceQuickPickItem>({ useSeparators: true }));
 		disposableStore.add(picker.onDidHide(() => {
+			consoleObservableLogger.debug(`_createQuickPick(disposableStore=${disposableStore},extensionId=${extensionId},extensionLabel=${extensionLabel},providerLabel=${providerLabel}): picker → ${picker}`);
 			disposableStore.dispose();
 		}));
 		picker.placeholder = localize('placeholder v2', "Manage '{0}' account preferences for {1}...", extensionLabel, providerLabel);
 		picker.title = localize('title', "'{0}' Account Preferences For This Workspace", extensionLabel);
 		picker.sortByLabel = false;
+		consoleObservableLogger.debug(`_createQuickPick(disposableStore=${disposableStore},extensionId=${extensionId},extensionLabel=${extensionLabel},providerLabel=${providerLabel}): picker.sortByLabel → ${picker.sortByLabel}`);
 		disposableStore.add(picker.onDidAccept(async () => {
 			picker.hide();
 			await this._accept(extensionId, picker.selectedItems);
 		}));
+		consoleObservableLogger.debug(`<<< Exiting _createQuickPick(disposableStore=${disposableStore},extensionId=${extensionId},extensionLabel=${extensionLabel},providerLabel=${providerLabel})`);
 		return picker;
 	}
 
 	private _getItems(accounts: ReadonlyArray<AuthenticationSessionAccount>, providerId: string, currentAccountNamePreference: string | undefined): Array<QuickPickInput<AccountPreferenceQuickPickItem>> {
+		consoleObservableLogger.debug(`>>> Entering _getItems(accounts=${accounts},providerId=${providerId},currentAccountNamePreference=${currentAccountNamePreference})`);
+		consoleObservableLogger.debug(`<<< Exiting _getItems(accounts=${accounts},providerId=${providerId},currentAccountNamePreference=${currentAccountNamePreference})`);
 		return accounts.map<QuickPickInput<AccountPreferenceQuickPickItem>>(a => currentAccountNamePreference === a.label
 			? {
 				label: a.label,
@@ -175,20 +185,26 @@ class ManageAccountPreferenceForExtensionActionImpl {
 	}
 
 	private _handleNoAccounts(picker: IQuickPick<IQuickPickItem, { useSeparators: true }>): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering _handleNoAccounts(picker=${picker})`);
 		picker.validationMessage = localize('noAccounts', "No accounts are currently used by this extension.");
 		picker.buttons = [this._quickInputService.backButton];
+		consoleObservableLogger.debug(`_handleNoAccounts(picker=${picker}): picker.buttons → ${picker.buttons}`);
 		picker.show();
+		consoleObservableLogger.debug(`<<< Exiting _handleNoAccounts(picker=${picker})`);
 		return Event.filter(picker.onDidTriggerButton, (e) => e === this._quickInputService.backButton)(() => this.run());
 	}
 
 	private async _accept(extensionId: string, selectedItems: ReadonlyArray<AccountPreferenceQuickPickItem>) {
+		consoleObservableLogger.debug(`>>> Entering _accept(extensionId=${extensionId},selectedItems=${selectedItems})`);
 		for (const item of selectedItems) {
 			let account: AuthenticationSessionAccount;
 			if (!item.account) {
 				try {
 					const session = await this._authenticationService.createSession(item.providerId, [...item.scopes]);
+					consoleObservableLogger.debug(`_accept(extensionId=${extensionId},selectedItems=${selectedItems}): session → ${session}`);
 					account = session.account;
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in _accept(extensionId=${extensionId},selectedItems=${selectedItems}): ${(e as Error).message}`, e);
 					this._logService.error(e);
 					continue;
 				}
@@ -197,12 +213,14 @@ class ManageAccountPreferenceForExtensionActionImpl {
 			}
 			const providerId = item.providerId;
 			const extensionQuery = this._authenticationQueryService.provider(providerId).extension(extensionId);
+			consoleObservableLogger.debug(`_accept(extensionId=${extensionId},selectedItems=${selectedItems}): extensionQuery → ${extensionQuery}`);
 			const currentAccountName = extensionQuery.getPreferredAccount();
 			if (currentAccountName === account.label) {
 				// This account is already the preferred account
 				continue;
 			}
 			extensionQuery.setPreferredAccount(account);
+			consoleObservableLogger.debug(`_accept(extensionId=${extensionId},selectedItems=${selectedItems}): currentAccountName → ${currentAccountName}`);
 		}
 	}
 }

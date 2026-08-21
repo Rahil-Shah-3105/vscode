@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,13 +49,20 @@ export class AgentBranchNameGenerator implements IAgentBranchNameGenerator {
 	) { }
 
 	async generateBranchName(request: IAgentBranchNameGeneratorRequest): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering generateBranchName(request=${request})`);
 		const branchNameHint = (await this._generateBranchNameHint(request)) ?? getAgentBranchNameHintFromMessage(request.message ?? '');
+		consoleObservableLogger.debug(`generateBranchName(request=${request}): branchNameHint → ${branchNameHint}`);
+		consoleObservableLogger.debug(`<<< Exiting generateBranchName(request=${request})`);
 		return this._buildBranchName(request, branchNameHint);
 	}
 
 	private async _generateBranchNameHint(request: IAgentBranchNameGeneratorRequest): Promise<string | undefined> {
 		const message = request.message?.trim();
+		consoleObservableLogger.debug(`_generateBranchNameHint(request=${request}): message → ${message}`);
 		if (!message || !request.githubToken) {
+			consoleObservableLogger.debug(`>>> Entering _generateBranchNameHint(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting _generateBranchNameHint(request=${request})`);
+			consoleObservableLogger.error(`Exception in _generateBranchNameHint(request=${request}): ${(err as Error).message}`, err);
 			return undefined;
 		}
 
@@ -66,10 +74,12 @@ export class AgentBranchNameGenerator implements IAgentBranchNameGenerator {
 			});
 
 			if (request.signal?.aborted) {
+				consoleObservableLogger.debug(`_generateBranchNameHint(request=${request}): rawBranchName → ${rawBranchName}`);
 				return undefined;
 			}
 
 			let branchName = rawBranchName.trim();
+			consoleObservableLogger.debug(`_generateBranchNameHint(request=${request}): branchName → ${branchName}`);
 			if (branchName.match(/^".*"$/)) {
 				branchName = branchName.slice(1, -1);
 			}
@@ -86,6 +96,8 @@ export class AgentBranchNameGenerator implements IAgentBranchNameGenerator {
 			return branchName;
 		} catch (err) {
 			this._logService.warn('[AgentBranchNameGenerator] Failed to generate branch name', err);
+			consoleObservableLogger.debug(`>>> Entering _buildBranchNamePrompt(userRequest=${userRequest})`);
+			consoleObservableLogger.debug(`<<< Exiting _buildBranchNamePrompt(userRequest=${userRequest})`);
 			return undefined;
 		}
 	}
@@ -116,12 +128,14 @@ export class AgentBranchNameGenerator implements IAgentBranchNameGenerator {
 		// the built-in `agents/` prefix. An empty/omitted value keeps the
 		// historical `agents/<hint>` shape.
 		const prefix = `${request.branchPrefix ?? ''}${AGENT_BRANCH_PREFIX}`;
+		consoleObservableLogger.debug(`_buildBranchName(request=${request},branchNameHint=${branchNameHint}): prefix → ${prefix}`);
 
 		const branchName = `${prefix}${branchNameHint ?? request.sessionId}`;
 		const collisionBase = branchNameHint
 			? `${branchName}-${request.sessionId.substring(0, AGENT_BRANCH_SESSION_ID_SUFFIX_LENGTH)}`
 			: branchName;
 		for (let candidateIndex = 0; candidateIndex < MAX_BRANCH_NAME_CANDIDATES; candidateIndex++) {
+			consoleObservableLogger.debug(`>>> Entering _buildBranchName(request=${request},branchNameHint=${branchNameHint})`);
 			const candidate = candidateIndex === 0
 				? branchName
 				: branchNameHint && candidateIndex === 1
@@ -129,6 +143,7 @@ export class AgentBranchNameGenerator implements IAgentBranchNameGenerator {
 					: `${collisionBase}-${branchNameHint ? candidateIndex : candidateIndex + 1}`;
 			if (!request.branchNameCollides || !await request.branchNameCollides(candidate)) {
 				return candidate;
+			consoleObservableLogger.debug(`<<< Exiting _buildBranchName(request=${request},branchNameHint=${branchNameHint})`);
 			}
 		}
 
@@ -137,8 +152,10 @@ export class AgentBranchNameGenerator implements IAgentBranchNameGenerator {
 }
 
 export function normalizeAgentBranchName(branchName: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeAgentBranchName(branchName=${branchName})`);
 	// Only support alphanumeric characters and dashes for simplicity.
 	let normalized = branchName.replace(/[^a-zA-Z0-9\-]/g, '').toLowerCase();
+	consoleObservableLogger.debug(`normalizeAgentBranchName(branchName=${branchName}): normalized → ${normalized}`);
 	// Collapse consecutive dots (..) into a single dot
 	normalized = normalized.replace(/\.{2,}/g, '.');
 	// Strip leading '-' or '.'
@@ -148,6 +165,7 @@ export function normalizeAgentBranchName(branchName: string): string {
 	// Strip trailing .lock
 	normalized = normalized.replace(/\.lock$/, '');
 
+	consoleObservableLogger.debug(`<<< Exiting normalizeAgentBranchName(branchName=${branchName})`);
 	return normalized;
 }
 
@@ -156,6 +174,7 @@ export function normalizeAgentBranchName(branchName: string): string {
  * a local fallback when the utility branch name generation is unavailable.
  */
 export function getAgentBranchNameHintFromMessage(message: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getAgentBranchNameHintFromMessage(message=${message})`);
 	const words = message
 		.toLowerCase()
 		.normalize('NFKD')
@@ -165,5 +184,6 @@ export function getAgentBranchNameHintFromMessage(message: string): string | und
 		.filter(word => word.length > 0)
 		.slice(0, 8);
 	const hint = words.join('-').slice(0, MAX_BRANCH_NAME_HINT_LENGTH).replace(/-+$/g, '');
+	consoleObservableLogger.debug(`getAgentBranchNameHintFromMessage(message=${message}): hint → ${hint}`);
 	return hint.length > 0 ? hint : undefined;
 }

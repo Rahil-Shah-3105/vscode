@@ -20,6 +20,7 @@ import { getShellIntegrationInjection } from '../../terminal/node/terminalEnviro
 import { AgentHostConfigKey, agentHostCustomizationConfigSchema } from '../common/agentHostCustomizationConfig.js';
 import { ActionType } from '../common/state/protocol/actions.js';
 import type { CreateTerminalParams } from '../common/state/protocol/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalClaim, TerminalContentPart, TerminalInfo, TerminalState, TerminalClaimKind } from '../common/state/protocol/state.js';
 import { isTerminalAction } from '../common/state/sessionActions.js';
 import { ROOT_STATE_URI } from '../common/state/sessionState.js';
@@ -84,20 +85,25 @@ export interface IFormatTerminalTextOptions {
 // Return immediately when no partial query is buffered and this chunk contains no escape character.
 export function removeTerminalQueriesSuppressedFromClient(data: string, state: ITerminalQueryFilterState): string {
 	if (!state.pendingData && !data.includes('\x1b')) {
+		consoleObservableLogger.debug(`>>> Entering removeTerminalQueriesSuppressedFromClient(data=${data},state=${state})`);
 		return data;
 	}
 
 	const combinedData = state.pendingData + data;
 	const pendingData = getTerminalQueryPrefixSuppressedFromClient(combinedData);
 	const dataToFilter = pendingData ? combinedData.substring(0, combinedData.length - pendingData.length) : combinedData;
+	consoleObservableLogger.debug(`removeTerminalQueriesSuppressedFromClient(data=${data},state=${state}): dataToFilter → ${dataToFilter}`);
 	state.pendingData = pendingData;
+	consoleObservableLogger.debug(`removeTerminalQueriesSuppressedFromClient(data=${data},state=${state}): pendingData → ${pendingData}`);
 	return dataToFilter.replace(TERMINAL_QUERY_SUPPRESSION_REGEX, '');
 }
 
 function getTerminalQueryPrefixSuppressedFromClient(data: string): string {
 	for (const prefix of TERMINAL_QUERY_PREFIXES_SUPPRESSED_FROM_CLIENT) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalQueryPrefixSuppressedFromClient(data=${data})`);
 		if (data.endsWith(prefix)) {
 			return prefix;
+		consoleObservableLogger.debug(`<<< Exiting getTerminalQueryPrefixSuppressedFromClient(data=${data})`);
 		}
 	}
 	return '';
@@ -105,12 +111,14 @@ function getTerminalQueryPrefixSuppressedFromClient(data: string): string {
 
 export function formatTerminalText(data: string, options: IFormatTerminalTextOptions): string {
 	if (options.forceBracketedPasteMode) {
+		consoleObservableLogger.debug(`>>> Entering formatTerminalText(data=${data},options=${options})`);
 		data = `\x1b[200~${data}\x1b[201~`;
 	}
 	data = data.replace(/\r?\n/g, '\r');
 	if (options.shouldExecute && !data.endsWith('\r')) {
 		data += '\r';
 	}
+	consoleObservableLogger.debug(`formatTerminalText(data=${data},options=${options}): data → ${data}`);
 	return data;
 }
 
@@ -146,8 +154,10 @@ export interface IAgentHostTerminalManager {
 let nodePtyModule: typeof import('node-pty') | undefined;
 async function getNodePty(): Promise<typeof import('node-pty')> {
 	if (!nodePtyModule) {
+		consoleObservableLogger.debug('>>> Entering getNodePty()');
 		nodePtyModule = await import('node-pty');
 	}
+	consoleObservableLogger.debug(`getNodePty(): nodePtyModule → ${nodePtyModule}`);
 	return nodePtyModule;
 }
 
@@ -248,6 +258,8 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 
 	/** Get metadata for all active terminals (for root state). */
 	getTerminalInfos(): TerminalInfo[] {
+		consoleObservableLogger.debug('>>> Entering getTerminalInfos()');
+		consoleObservableLogger.debug('<<< Exiting getTerminalInfos()');
 		return [...this._terminals.values()].map(t => ({
 			resource: t.uri,
 			title: t.title,
@@ -259,7 +271,9 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Get the full state for a terminal (for subscribe snapshots). */
 	getTerminalState(uri: string): TerminalState | undefined {
 		const outputTerminal = this._outputTerminals.get(uri);
+		consoleObservableLogger.debug(`getTerminalState(uri=${uri}): outputTerminal → ${outputTerminal}`);
 		if (outputTerminal) {
+			consoleObservableLogger.debug(`>>> Entering getTerminalState(uri=${uri})`);
 			return {
 				title: outputTerminal.title,
 				content: outputTerminal.content,
@@ -269,6 +283,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 			};
 		}
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`getTerminalState(uri=${uri}): terminal → ${terminal}`);
 		if (!terminal) {
 			return undefined;
 		}
@@ -292,15 +307,21 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	async createTerminal(params: CreateTerminalParams, options?: { shell?: string; preventShellHistory?: boolean; nonInteractive?: boolean }): Promise<void> {
 		const uri = params.channel;
 		if (this._terminals.has(uri)) {
+			consoleObservableLogger.debug(`>>> Entering createTerminal(params=${params},options=${options})`);
+			consoleObservableLogger.error(`Exception in createTerminal(params=${params},options=${options}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting createTerminal(params=${params},options=${options})`);
 			throw new Error(`Terminal already exists: ${uri}`);
 		}
 
 		const cwd = await this._resolveCwd(params.cwd, uri);
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): cwd → ${cwd}`);
 		const cols = params.cols ?? 80;
 		const rows = params.rows ?? 24;
 
 		const shell = options?.shell ?? await this.getDefaultShell();
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): shell → ${shell}`);
 		const name = platform.isWindows ? 'cmd' : 'xterm-256color';
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): name → ${name}`);
 
 		this._logService.info(`[TerminalManager] Creating terminal ${uri}: shell=${shell}, cwd=${cwd}, cols=${cols}, rows=${rows}`);
 
@@ -337,6 +358,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		let shellArgs: string[] = [];
 		if (platform.isMacintosh) {
 			const shellName = pathParse(shell).name;
+			consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): shellName → ${shellName}`);
 			if (shellName.match(/(zsh|bash)/)) {
 				shellArgs = ['--login'];
 			}
@@ -399,11 +421,15 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		});
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): store → ${store}`);
 		const claim: TerminalClaim = params.claim ?? { kind: TerminalClaimKind.Client, clientId: '' };
 
 		const onDataEmitter = store.add(new Emitter<string>());
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): onDataEmitter → ${onDataEmitter}`);
 		const onExitEmitter = store.add(new Emitter<number>());
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): onExitEmitter → ${onExitEmitter}`);
 		const onClaimChangedEmitter = store.add(new Emitter<TerminalClaim>());
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): onClaimChangedEmitter → ${onClaimChangedEmitter}`);
 		const onCommandFinishedEmitter = store.add(new Emitter<ICommandFinishedEvent>());
 		const headlessTerminal = store.add(new AgentHostHeadlessTerminal({
 			cols,
@@ -412,6 +438,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 			logService: this._logService,
 		}));
 
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): onCommandFinishedEmitter → ${onCommandFinishedEmitter}`);
 		const managed: IManagedTerminal = {
 			uri,
 			store,
@@ -432,6 +459,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 			terminalQueryFilterState: { pendingData: '' },
 		};
 
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): headlessTerminal → ${headlessTerminal}`);
 		this._terminals.set(uri, managed);
 		store.add(headlessTerminal.onResponseData(data => {
 			this._logService.debug(`[TerminalManager] Writing headless terminal response for ${uri}: ${JSON.stringify(data)}`);
@@ -448,12 +476,14 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		}));
 
 		const onFirstData = new DeferredPromise<void>();
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): onFirstData → ${onFirstData}`);
 		const dataListener = ptyProcess.onData(rawData => {
 			void managed.headlessTerminal?.writePtyData(rawData);
 			this._handlePtyData(managed, rawData);
 			onFirstData.complete();
 		});
 		store.add(toDisposable(() => dataListener.dispose()));
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): dataListener → ${dataListener}`);
 
 		const exitListener = ptyProcess.onExit(e => {
 			managed.exitCode = e.exitCode;
@@ -465,6 +495,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 			});
 			this._broadcastTerminalList();
 		});
+		consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): managed.exitCode → ${managed.exitCode}`);
 		store.add(toDisposable(() => exitListener.dispose()));
 
 		// Poll for title changes (non-Windows)
@@ -478,9 +509,11 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 						title: newTitle,
 					});
 					this._broadcastTerminalList();
+					consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): managed.title → ${managed.title}`);
 				}
 			}, 200);
 			store.add(toDisposable(() => clearInterval(titleInterval)));
+			consoleObservableLogger.debug(`createTerminal(params=${params},options=${options}): titleInterval → ${titleInterval}`);
 		}
 
 		await raceCancellablePromises([onFirstData.p, timeout(WAIT_FOR_PROMPT_TIMEOUT)]);
@@ -489,28 +522,37 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	}
 
 	protected async _spawnPty(file: string, args: string[], options: import('node-pty').IPtyForkOptions | import('node-pty').IWindowsPtyForkOptions): Promise<import('node-pty').IPty> {
+		consoleObservableLogger.debug(`>>> Entering _spawnPty(file=${file},args=${args},options=${options})`);
 		const nodePty = await getNodePty();
+		consoleObservableLogger.debug(`_spawnPty(file=${file},args=${args},options=${options}): nodePty → ${nodePty}`);
 		return nodePty.spawn(file, args, options);
 	}
 
 	/** Send input data to a terminal's PTY process (from client-dispatched actions). */
 	private _writeInput(uri: string, data: string): void {
+		consoleObservableLogger.debug(`>>> Entering _writeInput(uri=${uri},data=${data})`);
 		this.writeInput(uri, data);
+		consoleObservableLogger.debug(`<<< Exiting _writeInput(uri=${uri},data=${data})`);
 	}
 
 	/** Send input data to a terminal's PTY process. */
 	writeInput(uri: string, data: string): void {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`writeInput(uri=${uri},data=${data}): terminal → ${terminal}`);
 		if (terminal && terminal.exitCode === undefined) {
+			consoleObservableLogger.debug(`>>> Entering writeInput(uri=${uri},data=${data})`);
 			terminal.pty.write(data);
+			consoleObservableLogger.debug(`<<< Exiting writeInput(uri=${uri},data=${data})`);
 		}
 	}
 
 	/** Send formatted text to a terminal's PTY process. */
 	async sendText(uri: string, data: string, options: ISendTextOptions): Promise<void> {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`sendText(uri=${uri},data=${data},options=${options}): terminal → ${terminal}`);
 		let forceBracketedPasteMode = false;
 		if (options.bracketedPasteMode) {
+			consoleObservableLogger.debug(`>>> Entering sendText(uri=${uri},data=${data},options=${options})`);
 			await terminal?.headlessTerminal?.whenPtyDataFlushed();
 			forceBracketedPasteMode = !!terminal?.headlessTerminal?.isBracketedPasteMode();
 		}
@@ -520,6 +562,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Register a callback for PTY data events on a terminal. */
 	onData(uri: string, cb: (data: string) => void): IDisposable {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`onData(uri=${uri},cb=${cb}): terminal → ${terminal}`);
 		if (!terminal) {
 			return toDisposable(() => { });
 		}
@@ -529,6 +572,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Register a callback for PTY exit events on a terminal. */
 	onExit(uri: string, cb: (exitCode: number) => void): IDisposable {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`onExit(uri=${uri},cb=${cb}): terminal → ${terminal}`);
 		if (!terminal) {
 			return toDisposable(() => { });
 		}
@@ -538,6 +582,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Register a callback for terminal claim changes. */
 	onClaimChanged(uri: string, cb: (claim: TerminalClaim) => void): IDisposable {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`onClaimChanged(uri=${uri},cb=${cb}): terminal → ${terminal}`);
 		if (!terminal) {
 			return toDisposable(() => { });
 		}
@@ -547,6 +592,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Register a callback for command completion events (requires shell integration). */
 	onCommandFinished(uri: string, cb: (event: ICommandFinishedEvent) => void): IDisposable {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`onCommandFinished(uri=${uri},cb=${cb}): terminal → ${terminal}`);
 		if (!terminal) {
 			return toDisposable(() => { });
 		}
@@ -556,6 +602,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	createAltBufferPromise(uri: string, store: DisposableStore): Promise<void> {
 		const terminal = this._terminals.get(uri);
 		if (!terminal?.headlessTerminal) {
+			consoleObservableLogger.debug(`>>> Entering createAltBufferPromise(uri=${uri},store=${store})`);
 			return new Promise(() => { });
 		}
 		return terminal.headlessTerminal.createAltBufferPromise(store);
@@ -564,7 +611,10 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Get accumulated scrollback content for a terminal as raw text. */
 	getContent(uri: string): string | undefined {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`getContent(uri=${uri}): terminal → ${terminal}`);
 		if (!terminal) {
+			consoleObservableLogger.debug(`>>> Entering getContent(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getContent(uri=${uri})`);
 			return undefined;
 		}
 		return terminal.content.map(p => p.type === 'command' ? p.output : p.value).join('');
@@ -572,62 +622,83 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 
 	/** Get the current claim for a terminal. */
 	getClaim(uri: string): TerminalClaim | undefined {
+		consoleObservableLogger.debug(`>>> Entering getClaim(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getClaim(uri=${uri})`);
 		return this._terminals.get(uri)?.claim;
 	}
 
 	/** Check whether a terminal exists. */
 	hasTerminal(uri: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasTerminal(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting hasTerminal(uri=${uri})`);
 		return this._terminals.has(uri);
 	}
 
 	/** Whether the terminal has shell integration active for command detection. */
 	supportsCommandDetection(uri: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering supportsCommandDetection(uri=${uri})`);
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`supportsCommandDetection(uri=${uri}): terminal → ${terminal}`);
+		consoleObservableLogger.debug(`<<< Exiting supportsCommandDetection(uri=${uri})`);
 		return terminal?.commandTracker?.detectionAvailableEmitted ?? false;
 	}
 
 	/** Get the exit code for a terminal, or undefined if still running. */
 	getExitCode(uri: string): number | undefined {
+		consoleObservableLogger.debug(`>>> Entering getExitCode(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting getExitCode(uri=${uri})`);
 		return this._terminals.get(uri)?.exitCode;
 	}
 
 	/** Resize a terminal. */
 	private _resize(uri: string, cols: number, rows: number): void {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`_resize(uri=${uri},cols=${cols},rows=${rows}): terminal → ${terminal}`);
 		if (terminal && terminal.exitCode === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _resize(uri=${uri},cols=${cols},rows=${rows})`);
 			terminal.cols = cols;
 			terminal.rows = rows;
 			terminal.pty.resize(cols, rows);
 			terminal.headlessTerminal?.resize(cols, rows);
+			consoleObservableLogger.debug(`<<< Exiting _resize(uri=${uri},cols=${cols},rows=${rows})`);
 		}
 	}
 
 	/** Update a terminal's claim. */
 	private _setClaim(uri: string, claim: TerminalClaim): void {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`_setClaim(uri=${uri},claim=${claim}): terminal → ${terminal}`);
 		if (terminal) {
+			consoleObservableLogger.debug(`>>> Entering _setClaim(uri=${uri},claim=${claim})`);
 			terminal.claim = claim;
 			terminal.onClaimChangedEmitter.fire(claim);
 			this._broadcastTerminalList();
+			consoleObservableLogger.debug(`<<< Exiting _setClaim(uri=${uri},claim=${claim})`);
 		}
 	}
 
 	/** Update a terminal's title. */
 	private _setTitle(uri: string, title: string): void {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`_setTitle(uri=${uri},title=${title}): terminal → ${terminal}`);
 		if (terminal) {
+			consoleObservableLogger.debug(`>>> Entering _setTitle(uri=${uri},title=${title})`);
 			terminal.title = title;
 			this._broadcastTerminalList();
+			consoleObservableLogger.debug(`<<< Exiting _setTitle(uri=${uri},title=${title})`);
 		}
 	}
 
 	/** Clear a terminal's scrollback buffer. */
 	private _clearContent(uri: string): void {
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`_clearContent(uri=${uri}): terminal → ${terminal}`);
 		if (terminal) {
+			consoleObservableLogger.debug(`>>> Entering _clearContent(uri=${uri})`);
 			terminal.content = [];
 			terminal.contentSize = 0;
 			terminal.headlessTerminal?.clear();
+			consoleObservableLogger.debug(`<<< Exiting _clearContent(uri=${uri})`);
 		}
 	}
 
@@ -649,7 +720,9 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		// Preserve OSC 633 stream order when emitting AHP actions: command data must remain between
 		// TerminalCommandExecuted and TerminalCommandFinished, matching the AHP contract and xterm.
 		let pendingClientData = '';
+		consoleObservableLogger.debug(`_handlePtyData(managed=${managed},rawData=${rawData}): pendingClientData → ${pendingClientData}`);
 		const flushClientData = (): void => {
+			consoleObservableLogger.debug(`>>> Entering _handlePtyData(managed=${managed},rawData=${rawData})`);
 			if (pendingClientData.length === 0) {
 				return;
 			}
@@ -658,7 +731,10 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 				type: ActionType.TerminalData,
 				data: pendingClientData,
 			});
+			consoleObservableLogger.debug('>>> Entering flushClientData()');
 			pendingClientData = '';
+			consoleObservableLogger.debug(`<<< Exiting _handlePtyData(managed=${managed},rawData=${rawData})`);
+			consoleObservableLogger.debug('<<< Exiting flushClientData()');
 		};
 
 		for (const segment of segments) {
@@ -672,6 +748,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 			// OSC color queries. Hide both from client xterms so terminal responses
 			// cannot flow back out of order through AgentHostPty.input.
 			const cleanedData = removeTerminalQueriesSuppressedFromClient(segment.data, managed.terminalQueryFilterState);
+			consoleObservableLogger.debug(`_handlePtyData(managed=${managed},rawData=${rawData}): cleanedData → ${cleanedData}`);
 			if (cleanedData.length > 0) {
 				this._appendToContent(managed, cleanedData);
 				pendingClientData += cleanedData;
@@ -688,6 +765,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	private _handleOsc633Event(managed: IManagedTerminal, tracker: ICommandTracker, event: Osc633Event): void {
 		// Emit TerminalCommandDetectionAvailable on first sequence
 		if (!tracker.detectionAvailableEmitted) {
+			consoleObservableLogger.debug(`>>> Entering _handleOsc633Event(managed=${managed},tracker=${tracker},event=${event})`);
 			tracker.detectionAvailableEmitted = true;
 			this._stateManager.dispatchServerAction(managed.uri, {
 				type: ActionType.TerminalCommandDetectionAvailable,
@@ -699,9 +777,11 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 				// Only trust command lines with a valid nonce
 				if (event.nonce === tracker.nonce) {
 					tracker.pendingCommandLine = event.commandLine;
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): tracker.detectionAvailableEmitted → ${tracker.detectionAvailableEmitted}`);
 				}
 				break;
 			}
+			consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): tracker.pendingCommandLine → ${tracker.pendingCommandLine}`);
 
 			case Osc633EventType.CommandExecuted: {
 				const commandId = `cmd-${++tracker.commandCounter}`;
@@ -733,6 +813,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 			case Osc633EventType.CommandFinished: {
 				const finishedCommandId = tracker.activeCommandId;
 				if (!finishedCommandId) {
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): tracker.activeCommandId → ${tracker.activeCommandId}`);
 					break;
 				}
 				const durationMs = tracker.activeCommandTimestamp !== undefined
@@ -743,6 +824,12 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 				let commandLine = '';
 				let commandOutput = '';
 				for (const part of managed.content) {
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): commandLine → ${commandLine}`);
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): commandOutput → ${commandOutput}`);
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): tracker.activeCommandTimestamp → ${tracker.activeCommandTimestamp}`);
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): part.isComplete → ${part.isComplete}`);
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): part.exitCode → ${part.exitCode}`);
+					consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): part.durationMs → ${part.durationMs}`);
 					if (part.type === 'command' && part.commandId === finishedCommandId) {
 						part.isComplete = true;
 						part.exitCode = event.exitCode;
@@ -782,6 +869,7 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 				}
 				break;
 			}
+			consoleObservableLogger.debug(`_handleOsc633Event(managed=${managed},tracker=${tracker},event=${event}): managed.cwd → ${managed.cwd}`);
 		}
 	}
 
@@ -790,8 +878,10 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		const tail = managed.content.length > 0 ? managed.content[managed.content.length - 1] : undefined;
 
 		if (tail?.type === 'command' && !tail.isComplete) {
+			consoleObservableLogger.debug(`>>> Entering _appendToContent(managed=${managed},data=${data})`);
 			// Active command — append to its output
 			tail.output += data;
+			consoleObservableLogger.debug(`<<< Exiting _appendToContent(managed=${managed},data=${data})`);
 			managed.contentSize += data.length;
 		} else if (tail?.type === 'unclassified') {
 			// Extend the existing unclassified part
@@ -805,6 +895,8 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	}
 
 	private _getContentPartSize(part: TerminalContentPart): number {
+		consoleObservableLogger.debug(`>>> Entering _getContentPartSize(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting _getContentPartSize(part=${part})`);
 		return part.type === 'command' ? part.output.length : part.value.length;
 	}
 
@@ -813,11 +905,14 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		const maxSize = 100_000;
 		const targetSize = 80_000;
 		if (managed.contentSize <= maxSize) {
+			consoleObservableLogger.debug(`>>> Entering _trimContent(managed=${managed})`);
+			consoleObservableLogger.debug(`<<< Exiting _trimContent(managed=${managed})`);
 			return;
 		}
 		// Drop whole parts from the front while possible
 		while (managed.contentSize > targetSize && managed.content.length > 1) {
 			const removed = managed.content.shift()!;
+			consoleObservableLogger.debug(`_trimContent(managed=${managed}): removed → ${removed}`);
 			managed.contentSize -= this._getContentPartSize(removed);
 		}
 		// If the single remaining (or first) part is still over budget, trim its text
@@ -842,6 +937,8 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	 */
 	createOutputTerminal(uri: string, options: { title: string; claim: TerminalClaim }): void {
 		if (this._terminals.has(uri) || this._outputTerminals.has(uri)) {
+			consoleObservableLogger.debug(`>>> Entering createOutputTerminal(uri=${uri},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createOutputTerminal(uri=${uri},options=${options})`);
 			throw new Error(`Terminal already exists: ${uri}`);
 		}
 		this._outputTerminals.set(uri, {
@@ -856,6 +953,8 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	appendOutputTerminalData(uri: string, data: string): void {
 		const terminal = this._outputTerminals.get(uri);
 		if (!terminal || data.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering appendOutputTerminalData(uri=${uri},data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting appendOutputTerminalData(uri=${uri},data=${data})`);
 			return;
 		}
 		this._appendToContent(terminal, data);
@@ -870,6 +969,8 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	resetOutputTerminal(uri: string): void {
 		const terminal = this._outputTerminals.get(uri);
 		if (!terminal) {
+			consoleObservableLogger.debug(`>>> Entering resetOutputTerminal(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting resetOutputTerminal(uri=${uri})`);
 			return;
 		}
 		terminal.content = [];
@@ -882,7 +983,10 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Record the command's exit on an output-only terminal and notify subscribers. */
 	finalizeOutputTerminal(uri: string, exitCode: number | undefined): void {
 		const terminal = this._outputTerminals.get(uri);
+		consoleObservableLogger.debug(`finalizeOutputTerminal(uri=${uri},exitCode=${exitCode}): terminal → ${terminal}`);
 		if (!terminal || terminal.exitCode !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering finalizeOutputTerminal(uri=${uri},exitCode=${exitCode})`);
+			consoleObservableLogger.debug(`<<< Exiting finalizeOutputTerminal(uri=${uri},exitCode=${exitCode})`);
 			return;
 		}
 		if (exitCode !== undefined) {
@@ -897,9 +1001,12 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	/** Dispose a terminal: kill the process and remove it. */
 	disposeTerminal(uri: string): void {
 		if (this._outputTerminals.delete(uri)) {
+			consoleObservableLogger.debug(`>>> Entering disposeTerminal(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting disposeTerminal(uri=${uri})`);
 			return;
 		}
 		const terminal = this._terminals.get(uri);
+		consoleObservableLogger.debug(`disposeTerminal(uri=${uri}): terminal → ${terminal}`);
 		if (terminal) {
 			this._terminals.delete(uri);
 			terminal.store.dispose();
@@ -909,14 +1016,18 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 
 	async getDefaultShell(): Promise<string> {
 		const configured = this._configurationService.getRootValue(agentHostCustomizationConfigSchema, AgentHostConfigKey.DefaultShell);
+		consoleObservableLogger.debug(`getDefaultShell(): configured → ${configured}`);
+		consoleObservableLogger.debug('>>> Entering getDefaultShell()');
 		if (configured) {
 			try {
 				await fs.promises.access(configured, fs.constants.X_OK);
 				return configured;
 			} catch (err) {
+				consoleObservableLogger.error('Exception in getDefaultShell():', (err as Error).message, err);
 				this._logService.warn(`[TerminalManager] Configured defaultShell '${configured}' is not accessible, falling back to system shell: ${err instanceof Error ? err.message : String(err)}`);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting getDefaultShell()');
 		return getSystemShell(platform.OS, process.env);
 	}
 
@@ -928,18 +1039,24 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 	 */
 	private async _resolveCwd(cwd: string | undefined, terminalURI: string): Promise<string> {
 		let resolved = cwd;
+		consoleObservableLogger.debug(`_resolveCwd(cwd=${cwd},terminalURI=${terminalURI}): resolved → ${resolved}`);
 		if (cwd) {
+			consoleObservableLogger.debug(`>>> Entering _resolveCwd(cwd=${cwd},terminalURI=${terminalURI})`);
 			const parsed = URI.parse(cwd);
 			if (parsed.scheme === 'file' && parsed.fsPath && parsed.fsPath !== '/') {
+				consoleObservableLogger.debug(`_resolveCwd(cwd=${cwd},terminalURI=${terminalURI}): parsed → ${parsed}`);
 				resolved = parsed.fsPath;
 			} else {
 				this._logService.warn(`[TerminalManager] Ignoring non-file cwd for ${terminalURI}: ${cwd}`);
+			consoleObservableLogger.error(`Exception in _resolveCwd(cwd=${cwd},terminalURI=${terminalURI}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveCwd(cwd=${cwd},terminalURI=${terminalURI})`);
 			}
 		}
 
 		try {
 			if (resolved) {
 				const stat = await fs.promises.stat(resolved);
+				consoleObservableLogger.debug(`_resolveCwd(cwd=${cwd},terminalURI=${terminalURI}): stat → ${stat}`);
 				if (stat.isDirectory()) {
 					return resolved;
 				}
@@ -949,20 +1066,25 @@ export class AgentHostTerminalManager extends Disposable implements IAgentHostTe
 		}
 
 		const fallback = process.env['HOME'] || process.env['USERPROFILE'] || process.cwd();
+		consoleObservableLogger.debug(`_resolveCwd(cwd=${cwd},terminalURI=${terminalURI}): fallback → ${fallback}`);
 		this._logService.warn(`[TerminalManager] cwd '${resolved}' is not accessible, falling back to ${fallback}`);
 		return fallback;
 	}
 
 	/** Dispatch root/terminalsChanged with the current terminal list. */
 	private _broadcastTerminalList(): void {
+		consoleObservableLogger.debug('>>> Entering _broadcastTerminalList()');
 		this._stateManager.dispatchServerAction(ROOT_STATE_URI, {
 			type: ActionType.RootTerminalsChanged,
 			terminals: this.getTerminalInfos(),
 		});
+		consoleObservableLogger.debug('<<< Exiting _broadcastTerminalList()');
 	}
 
 	override dispose(): void {
 		for (const terminal of this._terminals.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			terminal.store.dispose();
 		}
 		this._terminals.clear();

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,15 +43,21 @@ export class ExtensionStoragePaths implements IExtensionStoragePaths {
 	}
 
 	protected async _getWorkspaceStorageURI(storageName: string): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering _getWorkspaceStorageURI(storageName=${storageName})`);
+		consoleObservableLogger.debug(`<<< Exiting _getWorkspaceStorageURI(storageName=${storageName})`);
 		return URI.joinPath(this._environment.workspaceStorageHome, storageName);
 	}
 
 	private async _getOrCreateWorkspaceStoragePath(): Promise<URI | undefined> {
 		if (!this._workspace) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateWorkspaceStoragePath()');
+			consoleObservableLogger.error('Exception in _getOrCreateWorkspaceStoragePath():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting _getOrCreateWorkspaceStoragePath()');
 			return Promise.resolve(undefined);
 		}
 		const storageName = this._workspace.id;
 		const storageUri = await this._getWorkspaceStorageURI(storageName);
+		consoleObservableLogger.debug(`_getOrCreateWorkspaceStoragePath(): storageUri → ${storageUri}`);
 
 		try {
 			await this._extHostFileSystem.value.stat(storageUri);
@@ -81,15 +88,20 @@ export class ExtensionStoragePaths implements IExtensionStoragePaths {
 
 	workspaceValue(extension: IExtensionDescription): URI | undefined {
 		if (this._value) {
+			consoleObservableLogger.debug(`>>> Entering workspaceValue(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting workspaceValue(extension=${extension})`);
 			return URI.joinPath(this._value, extension.identifier.value);
 		}
 		return undefined;
 	}
 
 	globalValue(extension: IExtensionDescription): URI {
+		consoleObservableLogger.debug(`>>> Entering globalValue(extension=${extension})`);
+		consoleObservableLogger.debug(`<<< Exiting globalValue(extension=${extension})`);
 		return URI.joinPath(this._environment.globalStorageHome, extension.identifier.value.toLowerCase());
 	}
 
 	onWillDeactivateAll(): void {
+	consoleObservableLogger.debug('>>> Entering onWillDeactivateAll()');
 	}
 }

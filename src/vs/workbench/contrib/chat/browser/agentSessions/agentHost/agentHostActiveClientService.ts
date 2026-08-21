@@ -15,6 +15,7 @@ import { type IExtUri } from '../../../../../../base/common/resources.js';
 import { URI } from '../../../../../../base/common/uri.js';
 import type { AgentCustomization, SessionActiveClient, ToolDefinition } from '../../../../../../platform/agentHost/common/state/protocol/state.js';
 import type { ClientPluginCustomization } from '../../../../../../platform/agentHost/common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IFileService } from '../../../../../../platform/files/common/files.js';
 import { InstantiationType, registerSingleton } from '../../../../../../platform/instantiation/common/extensions.js';
 import { createDecorator, IInstantiationService } from '../../../../../../platform/instantiation/common/instantiation.js';
@@ -97,9 +98,13 @@ class AgentRegistration extends Disposable implements IAgentRegistration {
 
 	acquireScope(roots: readonly URI[]): IAgentCustomizationScope {
 		const normalizedRoots = normalizeRoots(roots, this._extUri);
+		consoleObservableLogger.debug(`acquireScope(roots=${roots}): normalizedRoots → ${normalizedRoots}`);
 		const scopeKey = getScopeKey(normalizedRoots, this._extUri);
+		consoleObservableLogger.debug(`acquireScope(roots=${roots}): scopeKey → ${scopeKey}`);
 		let scope = this._scopes.get(scopeKey);
+		consoleObservableLogger.debug(`acquireScope(roots=${roots}): scope → ${scope}`);
 		if (!scope) {
+			consoleObservableLogger.debug(`>>> Entering acquireScope(roots=${roots})`);
 			// Referenced by the teardown callback below, which only runs once the
 			// scope has been constructed.
 			const createdScope: AgentCustomizationScope = this._instantiationService.createInstance(
@@ -113,6 +118,8 @@ class AgentRegistration extends Disposable implements IAgentRegistration {
 				() => this._removeScope(scopeKey, createdScope),
 			);
 			scope = createdScope;
+			consoleObservableLogger.debug(`<<< Exiting acquireScope(roots=${roots})`);
+			consoleObservableLogger.debug(`<<< Exiting acquireScope(sessionType=${sessionType},roots=${roots})`);
 			this._scopes.set(scopeKey, scope);
 		}
 		return scope.acquire();
@@ -120,24 +127,33 @@ class AgentRegistration extends Disposable implements IAgentRegistration {
 
 	getOrigin(syncedUri: URI): ISyncedCustomizationOrigin | undefined {
 		for (const scope of this._scopes.values()) {
+			consoleObservableLogger.debug(`>>> Entering getOrigin(syncedUri=${syncedUri})`);
 			const origin = scope.getOrigin(syncedUri);
 			if (origin) {
+				consoleObservableLogger.debug(`getOrigin(syncedUri=${syncedUri}): origin → ${origin}`);
 				return origin;
+			consoleObservableLogger.debug(`<<< Exiting getOrigin(syncedUri=${syncedUri})`);
 			}
 		}
 		return undefined;
 	}
 
 	isBundledMcpServer(pluginUri: string, serverName: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isBundledMcpServer(pluginUri=${pluginUri},serverName=${serverName})`);
+		consoleObservableLogger.debug(`<<< Exiting isBundledMcpServer(pluginUri=${pluginUri},serverName=${serverName})`);
 		return [...this._scopes.values()].some(scope => scope.isBundledMcpServer(pluginUri, serverName));
 	}
 
 	override dispose(): void {
 		if (this._isDisposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._isDisposed = true;
 		const scopes = [...this._scopes.values()];
+		consoleObservableLogger.debug(`dispose(): scopes → ${scopes}`);
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._scopes.clear();
 		for (const scope of scopes) {
 			scope.dispose();
@@ -148,7 +164,9 @@ class AgentRegistration extends Disposable implements IAgentRegistration {
 
 	private _removeScope(scopeKey: string, scope: AgentCustomizationScope): void {
 		if (this._scopes.get(scopeKey) === scope) {
+			consoleObservableLogger.debug(`>>> Entering _removeScope(scopeKey=${scopeKey},scope=${scope})`);
 			this._scopes.delete(scopeKey);
+			consoleObservableLogger.debug(`<<< Exiting _removeScope(scopeKey=${scopeKey},scope=${scope})`);
 		}
 	}
 }
@@ -203,8 +221,10 @@ class AgentCustomizationScope extends Disposable {
 		this._updateDelayer = this._register(new Delayer<void>(CUSTOMIZATION_UPDATE_DEBOUNCE_DELAY));
 
 		const updateCustomizations = async () => {
+			consoleObservableLogger.debug('>>> Entering updateCustomizations()');
 			const seq = ++this._updateSeq;
 			let completedInitialResolution = false;
+			consoleObservableLogger.debug(`updateCustomizations(): completedInitialResolution → ${completedInitialResolution}`);
 			try {
 				const [refs, agents] = await Promise.all([
 					resolveCustomizationRefs(
@@ -237,6 +257,7 @@ class AgentCustomizationScope extends Disposable {
 			} catch (err) {
 				onUnexpectedError(err);
 				if (seq === this._updateSeq) {
+					consoleObservableLogger.error('Exception in updateCustomizations():', (err as Error).message, err);
 					transaction(tx => this._isResolved.set(true, tx));
 					completedInitialResolution = true;
 				}
@@ -245,9 +266,12 @@ class AgentCustomizationScope extends Disposable {
 					this._initialResolution.complete();
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting updateCustomizations()');
 		};
 		const scheduleUpdate = () => {
+			consoleObservableLogger.debug('>>> Entering scheduleUpdate()');
 			this._updateDelayer.trigger(() => updateCustomizations()).catch(() => { /* delayer disposed */ });
+			consoleObservableLogger.error('Exception in scheduleUpdate()');
 		};
 
 		this._register(this._syncProvider.onDidChange(() => scheduleUpdate()));
@@ -289,9 +313,11 @@ class AgentCustomizationScope extends Disposable {
 			whenResolved: () => this._initialResolution.p,
 			activeClient: clientId => this.activeClient(clientId),
 			dispose: () => {
+				consoleObservableLogger.debug('>>> Entering acquire()');
 				if (!released) {
 					released = true;
 					this._release();
+					consoleObservableLogger.debug(`acquire(): released → ${released}`);
 				}
 			},
 		};
@@ -308,6 +334,7 @@ class AgentCustomizationScope extends Disposable {
 	activeClient(clientId: string): IObservable<SessionActiveClient> {
 		let activeClient = this._activeClients.get(clientId);
 		if (!activeClient) {
+			consoleObservableLogger.debug(`>>> Entering activeClient(clientId=${clientId})`);
 			activeClient = derived(reader => {
 				// Keep changes to the complete scope picture in the composed view's
 				// dependency set so consumers can coalesce a customization burst.
@@ -319,6 +346,7 @@ class AgentCustomizationScope extends Disposable {
 				};
 			});
 			this._activeClients.set(clientId, activeClient);
+			consoleObservableLogger.debug(`<<< Exiting activeClient(clientId=${clientId})`);
 		}
 		return activeClient;
 	}
@@ -338,7 +366,9 @@ class AgentCustomizationScope extends Disposable {
 
 	private _release(): void {
 		if (--this._refCount === 0) {
+			consoleObservableLogger.debug('>>> Entering _release()');
 			this.dispose();
+			consoleObservableLogger.debug('<<< Exiting _release()');
 		}
 	}
 }
@@ -360,8 +390,10 @@ export class AgentHostActiveClientService extends Disposable implements IAgentHo
 		@IUriIdentityService private readonly _uriIdentityService: IUriIdentityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_toolsService=${_toolsService},_storageService=${_storageService},_instantiationService=${_instantiationService},_toolSetEnablementService=${_toolSetEnablementService},_uriIdentityService=${_uriIdentityService})`);
 		this._allToolsObs = this._toolsService.observeTools(undefined);
 		this._allToolSetsObs = this._toolsService.toolSets;
+		consoleObservableLogger.debug(`constructor(_toolsService=${_toolsService},_storageService=${_storageService},_instantiationService=${_instantiationService},_toolSetEnablementService=${_toolSetEnablementService},_uriIdentityService=${_uriIdentityService}): this._allToolSetsObs → ${this._allToolSetsObs}`);
 	}
 
 	registerForAgent(sessionType: string, options?: IAgentRegistrationOptions): IAgentRegistration {
@@ -375,8 +407,10 @@ export class AgentHostActiveClientService extends Disposable implements IAgentHo
 			this._uriIdentityService.extUri,
 			type => this._getClientTools(type),
 			() => {
+				consoleObservableLogger.debug(`>>> Entering registerForAgent(sessionType=${sessionType},options=${options})`);
 				if (this._registrationsByType.get(sessionType) === registration) {
 					this._registrationsByType.delete(sessionType);
+				consoleObservableLogger.debug(`<<< Exiting registerForAgent(sessionType=${sessionType},options=${options})`);
 				}
 			},
 		);
@@ -389,6 +423,8 @@ export class AgentHostActiveClientService extends Disposable implements IAgentHo
 	}
 
 	areScopeRootsEqual(first: readonly URI[] | undefined, second: readonly URI[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering areScopeRootsEqual(first=${first},second=${second})`);
+		consoleObservableLogger.debug(`<<< Exiting areScopeRootsEqual(first=${first},second=${second})`);
 		return areCustomizationScopeRootsEqual(first, second, this._uriIdentityService.extUri);
 	}
 
@@ -399,12 +435,17 @@ export class AgentHostActiveClientService extends Disposable implements IAgentHo
 	private _getClientTools(sessionType: string): IObservable<readonly ToolDefinition[]> {
 		let obs = this._clientToolsByType.get(sessionType);
 		if (!obs) {
+			consoleObservableLogger.debug(`>>> Entering _getClientTools(sessionType=${sessionType})`);
 			obs = derived(reader => {
 				const tools = this._allToolsObs.read(reader);
 				const toolSets = this._allToolSetsObs.read(reader);
 				const enablement = this._toolSetEnablementService.observe(sessionType).read(reader);
 				const enabledToolIds = new Set<string>();
 				for (const ts of toolSets) {
+					consoleObservableLogger.debug(`_getClientTools(sessionType=${sessionType}): toolSets → ${toolSets}`);
+					consoleObservableLogger.debug(`_getClientTools(sessionType=${sessionType}): enabledToolIds → ${enabledToolIds}`);
+					consoleObservableLogger.debug(`_getClientTools(sessionType=${sessionType}): tools → ${tools}`);
+					consoleObservableLogger.debug(`_getClientTools(sessionType=${sessionType}): enablement → ${enablement}`);
 					if (ts.deprecated) {
 						continue;
 					}
@@ -428,6 +469,7 @@ export class AgentHostActiveClientService extends Disposable implements IAgentHo
 		this._isDisposed = true;
 		const registrations = [...this._registrationsByType.values()];
 		this._registrationsByType.clear();
+		consoleObservableLogger.debug(`dispose(): registrations → ${registrations}`);
 		for (const registration of registrations) {
 			registration.dispose();
 		}
@@ -437,31 +479,43 @@ export class AgentHostActiveClientService extends Disposable implements IAgentHo
 
 function normalizeRoots(roots: readonly URI[], extUri: IExtUri): readonly URI[] {
 	const rootsByUri = new ResourceMap<URI>(root => extUri.getComparisonKey(root));
+	consoleObservableLogger.debug(`normalizeRoots(roots=${roots},extUri=${extUri}): rootsByUri → ${rootsByUri}`);
 	for (const root of roots) {
+		consoleObservableLogger.debug(`>>> Entering normalizeRoots(roots=${roots},extUri=${extUri})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeRoots(roots=${roots},extUri=${extUri})`);
 		rootsByUri.set(root, root);
 	}
 	// Ordinal (not locale) ordering: this order feeds `getScopeKey`, whose hash
 	// becomes an on-disk plugin cache directory name on the agent host side.
 	return [...rootsByUri.values()].sort((a, b) => {
 		const left = extUri.getComparisonKey(a);
+		consoleObservableLogger.debug(`normalizeRoots(roots=${roots},extUri=${extUri}): left → ${left}`);
 		const right = extUri.getComparisonKey(b);
+		consoleObservableLogger.debug(`normalizeRoots(roots=${roots},extUri=${extUri}): right → ${right}`);
 		return left < right ? -1 : left > right ? 1 : 0;
 	});
 }
 
 /** Returns whether two working-directory sets describe the same customization scope. */
 export function areCustomizationScopeRootsEqual(first: readonly URI[] | undefined, second: readonly URI[], extUri: IExtUri): boolean {
+	consoleObservableLogger.debug(`>>> Entering areCustomizationScopeRootsEqual(first=${first},second=${second},extUri=${extUri})`);
 	const toComparisonKey = (root: URI) => extUri.getComparisonKey(root);
 	const firstRoots = new ResourceSet(first ?? [], toComparisonKey);
+	consoleObservableLogger.debug(`areCustomizationScopeRootsEqual(first=${first},second=${second},extUri=${extUri}): firstRoots → ${firstRoots}`);
 	const secondRoots = new ResourceSet(second, toComparisonKey);
+	consoleObservableLogger.debug(`areCustomizationScopeRootsEqual(first=${first},second=${second},extUri=${extUri}): secondRoots → ${secondRoots}`);
 	return firstRoots.size === secondRoots.size && [...firstRoots].every(root => secondRoots.has(root));
 }
 
 function getScopeKey(roots: readonly URI[], extUri: IExtUri): string {
+	consoleObservableLogger.debug(`>>> Entering getScopeKey(roots=${roots},extUri=${extUri})`);
+	consoleObservableLogger.debug(`<<< Exiting getScopeKey(roots=${roots},extUri=${extUri})`);
 	return roots.map(root => extUri.getComparisonKey(root)).join('\n');
 }
 
 function createScopeAuthority(sessionType: string, scopeKey: string): string {
+	consoleObservableLogger.debug(`>>> Entering createScopeAuthority(sessionType=${sessionType},scopeKey=${scopeKey})`);
+	consoleObservableLogger.debug(`<<< Exiting createScopeAuthority(sessionType=${sessionType},scopeKey=${scopeKey})`);
 	return `${sessionType}-${hash(scopeKey)}`;
 }
 

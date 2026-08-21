@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -772,12 +773,14 @@ const MULTI_TURN_SCENARIOS = {
  * @returns {string}
  */
 function getScenarioDescription(id) {
+	consoleObservableLogger.debug(`>>> Entering getScenarioDescription(id=${id})`);
 	const content = CONTENT_SCENARIOS[id];
 	if (content) { return content.description; }
 	const tool = TOOL_CALL_SCENARIOS[id];
 	if (tool) { return tool.description; }
 	const multi = MULTI_TURN_SCENARIOS[id];
 	if (multi) { return multi.description; }
+	consoleObservableLogger.debug(`<<< Exiting getScenarioDescription(id=${id})`);
 	return '';
 }
 
@@ -786,6 +789,7 @@ function getScenarioDescription(id) {
  * Call this from your test file before starting the server.
  */
 function registerPerfScenarios() {
+	consoleObservableLogger.debug('>>> Entering registerPerfScenarios()');
 	for (const [id, def] of Object.entries(CONTENT_SCENARIOS)) {
 		registerScenario(id, def.chunks);
 	}
@@ -794,6 +798,7 @@ function registerPerfScenarios() {
 	}
 	for (const [id, def] of Object.entries(MULTI_TURN_SCENARIOS)) {
 		registerScenario(id, def.scenario);
+		consoleObservableLogger.debug('<<< Exiting registerPerfScenarios()');
 	}
 }
 

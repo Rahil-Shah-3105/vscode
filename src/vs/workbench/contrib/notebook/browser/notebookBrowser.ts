@@ -10,6 +10,7 @@ import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { URI } from '../../../../base/common/uri.js';
 import { IEditorContributionDescription } from '../../../../editor/browser/editorExtensions.js';
 import * as editorCommon from '../../../../editor/common/editorCommon.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FontInfo } from '../../../../editor/common/config/fontInfo.js';
 import { IPosition } from '../../../../editor/common/core/position.js';
 import { IRange, Range } from '../../../../editor/common/core/range.js';
@@ -352,10 +353,14 @@ export interface INotebookDeltaViewZoneDecoration {
 }
 
 export function isNotebookCellDecoration(obj: unknown): obj is INotebookDeltaCellDecoration {
+	consoleObservableLogger.debug(`>>> Entering isNotebookCellDecoration(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isNotebookCellDecoration(obj=${obj})`);
 	return !!obj && typeof (obj as INotebookDeltaCellDecoration).handle === 'number';
 }
 
 export function isNotebookViewZoneDecoration(obj: unknown): obj is INotebookDeltaViewZoneDecoration {
+	consoleObservableLogger.debug(`>>> Entering isNotebookViewZoneDecoration(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isNotebookViewZoneDecoration(obj=${obj})`);
 	return !!obj && typeof (obj as INotebookDeltaViewZoneDecoration).viewZoneId === 'string';
 }
 
@@ -927,6 +932,8 @@ export enum CursorAtLineBoundary {
 
 export function getNotebookEditorFromEditorPane(editorPane?: IEditorPane): INotebookEditor | undefined {
 	if (!editorPane) {
+		consoleObservableLogger.debug(`>>> Entering getNotebookEditorFromEditorPane(editorPane=${editorPane})`);
+		consoleObservableLogger.debug(`<<< Exiting getNotebookEditorFromEditorPane(editorPane=${editorPane})`);
 		return;
 	}
 
@@ -954,8 +961,10 @@ export function getNotebookEditorFromEditorPane(editorPane?: IEditorPane): INote
  * this will convert model selections to view indexes first, and then include the hidden ranges in the list view
  */
 export function expandCellRangesWithHiddenCells(editor: INotebookEditor, ranges: ICellRange[]) {
+	consoleObservableLogger.debug(`>>> Entering expandCellRangesWithHiddenCells(editor=${editor},ranges=${ranges})`);
 	// assuming ranges are sorted and no overlap
 	const indexes = cellRangesToIndexes(ranges);
+	consoleObservableLogger.debug(`expandCellRangesWithHiddenCells(editor=${editor},ranges=${ranges}): indexes → ${indexes}`);
 	const modelRanges: ICellRange[] = [];
 	indexes.forEach(index => {
 		const viewCell = editor.cellAt(index);
@@ -977,15 +986,18 @@ export function expandCellRangesWithHiddenCells(editor: INotebookEditor, ranges:
 		}
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting expandCellRangesWithHiddenCells(editor=${editor},ranges=${ranges})`);
 	return reduceCellRanges(modelRanges);
 }
 
 export function cellRangeToViewCells(editor: IActiveNotebookEditor, ranges: ICellRange[]) {
+	consoleObservableLogger.debug(`>>> Entering cellRangeToViewCells(editor=${editor},ranges=${ranges})`);
 	const cells: ICellViewModel[] = [];
 	reduceCellRanges(ranges).forEach(range => {
 		cells.push(...editor.getCellsInRange(range));
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting cellRangeToViewCells(editor=${editor},ranges=${ranges})`);
 	return cells;
 }
 

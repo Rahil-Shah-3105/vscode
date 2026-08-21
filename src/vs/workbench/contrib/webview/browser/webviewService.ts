@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,9 +29,11 @@ export class WebviewService extends Disposable implements IWebviewService {
 	public get activeWebview() { return this._activeWebview; }
 
 	private _updateActiveWebview(value: IWebview | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _updateActiveWebview(value=${value})`);
 		if (value !== this._activeWebview) {
 			this._activeWebview = value;
 			this._onDidChangeActiveWebview.fire(value);
+			consoleObservableLogger.debug(`_updateActiveWebview(value=${value}): this._activeWebview → ${this._activeWebview}`);
 		}
 	}
 
@@ -44,21 +47,29 @@ export class WebviewService extends Disposable implements IWebviewService {
 	public readonly onDidChangeActiveWebview = this._onDidChangeActiveWebview.event;
 
 	createWebviewElement(initInfo: WebviewInitInfo): IWebviewElement {
+		consoleObservableLogger.debug(`>>> Entering createWebviewElement(initInfo=${initInfo})`);
 		const webview = this._instantiationService.createInstance(WebviewElement, initInfo, this._webviewThemeDataProvider);
+		consoleObservableLogger.debug(`createWebviewElement(initInfo=${initInfo}): webview → ${webview}`);
 		this.registerNewWebview(webview);
+		consoleObservableLogger.debug(`<<< Exiting createWebviewElement(initInfo=${initInfo})`);
 		return webview;
 	}
 
 	createWebviewOverlay(initInfo: WebviewInitInfo): IOverlayWebview {
+		consoleObservableLogger.debug(`>>> Entering createWebviewOverlay(initInfo=${initInfo})`);
 		const webview = this._instantiationService.createInstance(OverlayWebview, initInfo);
+		consoleObservableLogger.debug(`createWebviewOverlay(initInfo=${initInfo}): webview → ${webview}`);
 		this.registerNewWebview(webview);
+		consoleObservableLogger.debug(`<<< Exiting createWebviewOverlay(initInfo=${initInfo})`);
 		return webview;
 	}
 
 	protected registerNewWebview(webview: IWebview) {
+		consoleObservableLogger.debug(`>>> Entering registerNewWebview(webview=${webview})`);
 		this._webviews.add(webview);
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerNewWebview(webview=${webview}): store → ${store}`);
 
 		store.add(webview.onDidFocus(() => {
 			this._updateActiveWebview(webview);
@@ -75,6 +86,7 @@ export class WebviewService extends Disposable implements IWebviewService {
 			onBlur();
 			store.dispose();
 			this._webviews.delete(webview);
+			consoleObservableLogger.debug(`<<< Exiting registerNewWebview(webview=${webview})`);
 		}));
 	}
 }

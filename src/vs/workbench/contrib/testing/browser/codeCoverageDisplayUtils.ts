@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,8 +25,10 @@ const colorThresholds = [
 ] as const;
 
 export const getCoverageColor = (pct: number, thresholds: ITestingCoverageBarThresholds) => {
+	consoleObservableLogger.debug(`>>> Entering getCoverageColor(pct=${pct},thresholds=${thresholds})`);
 	let best = colorThresholds[0].color; //  red
 	let distance = pct;
+	consoleObservableLogger.debug(`getCoverageColor(pct=${pct},thresholds=${thresholds}): best → ${best}`);
 	for (const { key, color } of colorThresholds) {
 		const t = thresholds[key] / 100;
 		if (t && pct >= t && pct - t < distance) {
@@ -33,6 +36,7 @@ export const getCoverageColor = (pct: number, thresholds: ITestingCoverageBarThr
 			distance = pct - t;
 		}
 	}
+	consoleObservableLogger.debug(`getCoverageColor(pct=${pct},thresholds=${thresholds}): distance → ${distance}`);
 	return best;
 };
 
@@ -51,6 +55,7 @@ export const displayPercent = (value: number, precision = 2) => {
 };
 
 export const calculateDisplayedStat = (coverage: CoverageBarSource, method: TestingDisplayedCoveragePercent) => {
+	consoleObservableLogger.debug(`>>> Entering calculateDisplayedStat(coverage=${coverage},method=${method})`);
 	switch (method) {
 		case TestingDisplayedCoveragePercent.Statement:
 			return percent(coverage.statement);
@@ -65,20 +70,25 @@ export const calculateDisplayedStat = (coverage: CoverageBarSource, method: Test
 		default:
 			assertNever(method);
 	}
+	consoleObservableLogger.debug(`<<< Exiting calculateDisplayedStat(coverage=${coverage},method=${method})`);
 };
 
 export function getLabelForItem(result: LiveTestResult, testId: TestId, commonPrefixLen: number): { label: string; description?: string } {
 	const parts: string[] = [];
 	for (const id of testId.idsFromRoot()) {
+		consoleObservableLogger.debug(`>>> Entering getLabelForItem(result=${result},testId=${testId},commonPrefixLen=${commonPrefixLen})`);
 		const item = result.getTestById(id.toString());
 		if (!item) {
+			consoleObservableLogger.debug(`getLabelForItem(result=${result},testId=${testId},commonPrefixLen=${commonPrefixLen}): item → ${item}`);
 			break;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getLabelForItem(result=${result},testId=${testId},commonPrefixLen=${commonPrefixLen})`);
 		parts.push(item.label);
 	}
 
 	const relevant = parts.slice(commonPrefixLen);
+	consoleObservableLogger.debug(`getLabelForItem(result=${result},testId=${testId},commonPrefixLen=${commonPrefixLen}): relevant → ${relevant}`);
 	if (relevant.length <= 1) {
 		return { label: relevant[0] ?? '' };
 	}
@@ -92,7 +102,10 @@ export function getLabelForItem(result: LiveTestResult, testId: TestId, commonPr
 export namespace labels {
 	export const showingFilterFor = (label: string) => localize('testing.coverageForTest', "Showing \"{0}\"", label);
 	export const clickToChangeFiltering = localize('changePerTestFilter', 'Click to view coverage for a single test');
+	consoleObservableLogger.debug(`showingFilterFor(label=${label}): clickToChangeFiltering → ${clickToChangeFiltering}`);
 	export const percentCoverage = (percent: number, precision?: number) => localize('testing.percentCoverage', '{0} Coverage', displayPercent(percent, precision));
 	export const allTests = localize('testing.allTests', 'Entire run');
+	consoleObservableLogger.debug(`percentCoverage(percent=${percent},precision=${precision}): allTests → ${allTests}`);
 	export const pickShowCoverage = localize('testing.pickTest', 'Pick a test to show coverage for');
+	consoleObservableLogger.debug(`percentCoverage(percent=${percent},precision=${precision}): pickShowCoverage → ${pickShowCoverage}`);
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ const _ctxTypeHierarchyVisible = new RawContextKey<boolean>('typeHierarchyVisibl
 const _ctxTypeHierarchyDirection = new RawContextKey<string>('typeHierarchyDirection', undefined, { type: 'string', description: localize('typeHierarchyDirection', 'whether type hierarchy shows super types or subtypes') });
 
 function sanitizedDirection(candidate: string): TypeHierarchyDirection {
+	consoleObservableLogger.debug(`>>> Entering sanitizedDirection(candidate=${candidate})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizedDirection(candidate=${candidate})`);
 	return candidate === TypeHierarchyDirection.Subtypes || candidate === TypeHierarchyDirection.Supertypes
 		? candidate
 		: TypeHierarchyDirection.Subtypes;
@@ -40,6 +43,8 @@ class TypeHierarchyController implements IEditorContribution {
 	static readonly Id = 'typeHierarchy';
 
 	static get(editor: ICodeEditor): TypeHierarchyController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<TypeHierarchyController>(TypeHierarchyController.Id);
 	}
 
@@ -60,6 +65,7 @@ class TypeHierarchyController implements IEditorContribution {
 		@ICodeEditorService private readonly _editorService: ICodeEditorService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_storageService=${_storageService},_editorService=${_editorService},_instantiationService=${_instantiationService})`);
 		this._ctxHasProvider = _ctxHasTypeHierarchyProvider.bindTo(this._contextKeyService);
 		this._ctxIsVisible = _ctxTypeHierarchyVisible.bindTo(this._contextKeyService);
 		this._ctxDirection = _ctxTypeHierarchyDirection.bindTo(this._contextKeyService);
@@ -67,10 +73,13 @@ class TypeHierarchyController implements IEditorContribution {
 			this._ctxHasProvider.set(_editor.hasModel() && TypeHierarchyProviderRegistry.has(_editor.getModel()));
 		}));
 		this._disposables.add(this._sessionDisposables);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_storageService=${_storageService},_editorService=${_editorService},_instantiationService=${_instantiationService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	// Peek
@@ -78,23 +87,32 @@ class TypeHierarchyController implements IEditorContribution {
 		this._sessionDisposables.clear();
 
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering startTypeHierarchyFromEditor()');
+			consoleObservableLogger.debug('<<< Exiting startTypeHierarchyFromEditor()');
 			return;
 		}
 
 		const document = this._editor.getModel();
+		consoleObservableLogger.debug(`startTypeHierarchyFromEditor(): document → ${document}`);
 		const position = this._editor.getPosition();
+		consoleObservableLogger.debug(`startTypeHierarchyFromEditor(): position → ${position}`);
 		if (!TypeHierarchyProviderRegistry.has(document)) {
 			return;
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`startTypeHierarchyFromEditor(): cts → ${cts}`);
+		const _startApi = Date.now();
+		consoleObservableLogger.info(`startTypeHierarchyFromEditor(): API call took ${Date.now() - _startApi} ms`);
 		const model = TypeHierarchyModel.create(document, position, cts.token);
+		consoleObservableLogger.debug(`startTypeHierarchyFromEditor(): model → ${model}`);
 		const direction = sanitizedDirection(this._storageService.get(TypeHierarchyController._storageDirectionKey, StorageScope.PROFILE, TypeHierarchyDirection.Subtypes));
 
 		this._showTypeHierarchyWidget(position, direction, model, cts);
 	}
 
 	private _showTypeHierarchyWidget(position: Position, direction: TypeHierarchyDirection, model: Promise<TypeHierarchyModel | undefined>, cts: CancellationTokenSource) {
+	consoleObservableLogger.debug(`>>> Entering _showTypeHierarchyWidget(position=${position},direction=${direction},model=${model},cts=${cts})`);
 
 		this._ctxIsVisible.set(true);
 		this._ctxDirection.set(direction);
@@ -120,20 +138,26 @@ class TypeHierarchyController implements IEditorContribution {
 				this._widget!.showMessage(localize('no.item', "No results"));
 			}
 		}).catch(err => {
+			consoleObservableLogger.error(`Exception in _showTypeHierarchyWidget(position=${position},direction=${direction},model=${model},cts=${cts}): (no error binding)`);
 			if (isCancellationError(err)) {
 				this.endTypeHierarchy();
 				return;
 			}
 			this._widget!.showMessage(localize('error', "Failed to show type hierarchy"));
 		});
+		consoleObservableLogger.debug(`<<< Exiting _showTypeHierarchyWidget(position=${position},direction=${direction},model=${model},cts=${cts})`);
 	}
 
 	async startTypeHierarchyFromTypeHierarchy(): Promise<void> {
 		if (!this._widget) {
+			consoleObservableLogger.debug('>>> Entering startTypeHierarchyFromTypeHierarchy()');
+			consoleObservableLogger.debug('<<< Exiting startTypeHierarchyFromTypeHierarchy()');
 			return;
 		}
 		const model = this._widget.getModel();
+		consoleObservableLogger.debug(`startTypeHierarchyFromTypeHierarchy(): model → ${model}`);
 		const typeItem = this._widget.getFocused();
+		consoleObservableLogger.debug(`startTypeHierarchyFromTypeHierarchy(): typeItem → ${typeItem}`);
 		if (!typeItem || !model) {
 			return;
 		}
@@ -142,6 +166,7 @@ class TypeHierarchyController implements IEditorContribution {
 			return;
 		}
 		const newModel = model.fork(typeItem.item);
+		consoleObservableLogger.debug(`startTypeHierarchyFromTypeHierarchy(): newEditor → ${newEditor}`);
 		this._sessionDisposables.clear();
 
 		TypeHierarchyController.get(newEditor)?._showTypeHierarchyWidget(
@@ -153,19 +178,25 @@ class TypeHierarchyController implements IEditorContribution {
 	}
 
 	showSupertypes(): void {
+		consoleObservableLogger.debug('>>> Entering showSupertypes()');
 		this._widget?.updateDirection(TypeHierarchyDirection.Supertypes);
 		this._ctxDirection.set(TypeHierarchyDirection.Supertypes);
+		consoleObservableLogger.debug('<<< Exiting showSupertypes()');
 	}
 
 	showSubtypes(): void {
+		consoleObservableLogger.debug('>>> Entering showSubtypes()');
 		this._widget?.updateDirection(TypeHierarchyDirection.Subtypes);
 		this._ctxDirection.set(TypeHierarchyDirection.Subtypes);
+		consoleObservableLogger.debug('<<< Exiting showSubtypes()');
 	}
 
 	endTypeHierarchy(): void {
+		consoleObservableLogger.debug('>>> Entering endTypeHierarchy()');
 		this._sessionDisposables.clear();
 		this._ctxIsVisible.set(false);
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting endTypeHierarchy()');
 	}
 }
 
@@ -196,6 +227,8 @@ registerAction2(class PeekTypeHierarchyAction extends EditorAction2 {
 	}
 
 	async runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 		return TypeHierarchyController.get(editor)?.startTypeHierarchyFromEditor();
 	}
 });

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export class RangeHighlightDecorations implements IDisposable {
 	}
 
 	removeHighlightRange() {
+		consoleObservableLogger.debug('>>> Entering removeHighlightRange()');
 		if (this._model && this._decorationId) {
 			const decorationId = this._decorationId;
 			this._model.changeDecorations((accessor) => {
@@ -34,11 +36,14 @@ export class RangeHighlightDecorations implements IDisposable {
 			});
 		}
 		this._decorationId = null;
+		consoleObservableLogger.debug(`removeHighlightRange(): this._decorationId → ${this._decorationId}`);
 	}
 
 	highlightRange(resource: URI | ITextModel, range: Range, ownerId: number = 0): void {
 		let model: ITextModel | null;
 		if (URI.isUri(resource)) {
+			consoleObservableLogger.debug(`>>> Entering highlightRange(resource=${resource},range=${range},ownerId=${ownerId})`);
+			consoleObservableLogger.debug(`<<< Exiting highlightRange(resource=${resource},range=${range},ownerId=${ownerId})`);
 			model = this._modelService.getModel(resource);
 		} else {
 			model = resource;
@@ -50,6 +55,7 @@ export class RangeHighlightDecorations implements IDisposable {
 	}
 
 	private doHighlightRange(model: ITextModel, range: Range) {
+		consoleObservableLogger.debug(`>>> Entering doHighlightRange(model=${model},range=${range})`);
 		this.removeHighlightRange();
 		model.changeDecorations((accessor) => {
 			this._decorationId = accessor.addDecoration(range, RangeHighlightDecorations._RANGE_HIGHLIGHT_DECORATION);
@@ -58,10 +64,12 @@ export class RangeHighlightDecorations implements IDisposable {
 	}
 
 	private setModel(model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering setModel(model=${model})`);
 		if (this._model !== model) {
 			this.clearModelListeners();
 			this._model = model;
 			this._modelDisposables.add(this._model.onDidChangeDecorations((e) => {
+				consoleObservableLogger.debug(`setModel(model=${model}): this._model → ${this._model}`);
 				this.clearModelListeners();
 				this.removeHighlightRange();
 				this._model = null;
@@ -70,15 +78,19 @@ export class RangeHighlightDecorations implements IDisposable {
 				this.clearModelListeners();
 				this.removeHighlightRange();
 				this._model = null;
+				consoleObservableLogger.debug(`<<< Exiting setModel(model=${model})`);
 			}));
 		}
 	}
 
 	private clearModelListeners() {
+		consoleObservableLogger.debug('>>> Entering clearModelListeners()');
 		this._modelDisposables.clear();
+		consoleObservableLogger.debug('<<< Exiting clearModelListeners()');
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this._model) {
 			this.removeHighlightRange();
 			this._model = null;

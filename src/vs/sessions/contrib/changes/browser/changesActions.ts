@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,18 +63,24 @@ class ViewAllChangesAction extends Action2 {
 				)
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, session?: IActiveSession): Promise<void> {
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): sessionsService → ${sessionsService}`);
 		const sessionChangesService = accessor.get(ISessionChangesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): sessionChangesService → ${sessionChangesService}`);
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): layoutService → ${layoutService}`);
 
 		// The clicked session is forwarded as the argument by the session header,
 		// which has already promoted it to be the active session. Fall back to the
 		// active session when invoked without an explicit argument.
 		const sessionResource = (session ?? sessionsService.activeSession.get())?.resource;
+		consoleObservableLogger.debug(`run(accessor=${accessor},session=${session}): sessionResource → ${sessionResource}`);
 		if (!sessionResource) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},session=${session})`);
 			return;
 		}
 
@@ -84,6 +91,9 @@ class ViewAllChangesAction extends Action2 {
 
 		// The header pill reflects the default changeset.
 		await sessionChangesService.openChangesEditor(sessionResource, { changesetSelection: { kind: 'id', id: undefined } });
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`); const _start = Date.now();
+		consoleObservableLogger.info(`run(accessor=${accessor}, args=${args}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},session=${session})`);
 	}
 }
 registerAction2(ViewAllChangesAction);
@@ -121,10 +131,13 @@ class OpenChangedFileAction extends Action2 {
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const resource = args[0];
 		if (!(resource instanceof URI)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`); const _start = Date.now();
+			consoleObservableLogger.info(`run(accessor=${accessor}, args=${args}): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
 		await accessor.get(IEditorService).openEditor({ resource });
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 	}
 }
 registerAction2(OpenChangedFileAction);
@@ -139,9 +152,11 @@ registerAction2(OpenChangedFileAction);
  * actions work in either mode.
  */
 function getChangesDiffEditor(pane: IEditorPane | undefined, resource: URI): DiffEditorWidget | undefined {
+	consoleObservableLogger.debug(`>>> Entering getChangesDiffEditor(pane=${pane},resource=${resource})`);
 	const codeEditor = pane instanceof SessionChangesEditor || pane instanceof MultiDiffEditor
 		? pane.tryGetCodeEditor(resource)
 		: undefined;
+	consoleObservableLogger.debug(`<<< Exiting getChangesDiffEditor(pane=${pane},resource=${resource})`);
 	return codeEditor?.diffEditor instanceof DiffEditorWidget ? codeEditor.diffEditor : undefined;
 }
 
@@ -174,6 +189,7 @@ class ExpandFullFileAction extends Action2 {
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const resource = args[0];
 		if (!(resource instanceof URI)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -255,6 +271,7 @@ export class ViewAllChangesActionViewItem extends SessionHeaderMetaActionViewIte
 		@ISessionContext sessionContext: ISessionContext,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},sessionContext=${sessionContext})`);
 
 		this._diffStatsObs = derivedOpts<IDiffStats>({ owner: this, equalsFn: structuralEquals }, reader => {
 			const session = sessionContext.session.read(reader);
@@ -266,6 +283,10 @@ export class ViewAllChangesActionViewItem extends SessionHeaderMetaActionViewIte
 			// default changeset's changes when no summary is available.
 			const changesSummary = session?.changesSummary?.read(reader);
 			if (changesSummary) {
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): changesSummary → ${changesSummary}`);
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): session → ${session}`);
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): branch → ${branch}`);
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): workspace → ${workspace}`);
 				return {
 					branch,
 					files: changesSummary.files,
@@ -279,6 +300,8 @@ export class ViewAllChangesActionViewItem extends SessionHeaderMetaActionViewIte
 
 			let insertions = 0, deletions = 0;
 			for (const change of changes) {
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): changes → ${changes}`);
+				consoleObservableLogger.debug(`constructor(action=${action},options=${options},sessionContext=${sessionContext}): defaultChangeset → ${defaultChangeset}`);
 				insertions += change.insertions;
 				deletions += change.deletions;
 			}
@@ -296,18 +319,23 @@ export class ViewAllChangesActionViewItem extends SessionHeaderMetaActionViewIte
 			this.updateLabel();
 			this.updateTooltip();
 			this.updateAriaLabel();
+			consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},options=${options},sessionContext=${sessionContext})`);
 		}));
 	}
 
 	protected override getLabelText(): string {
+		consoleObservableLogger.debug('>>> Entering getLabelText()');
 		const { files } = this._diffStatsObs.get();
+		consoleObservableLogger.debug('<<< Exiting getLabelText()');
 		return files === 1
 			? localize('agentSessions.changes.file', "{0} file", files)
 			: localize('agentSessions.changes.files', "{0} files", files);
 	}
 
 	protected override getAdditionalLabelContent(): Array<HTMLElement | string> {
+		consoleObservableLogger.debug('>>> Entering getAdditionalLabelContent()');
 		const { insertions, deletions } = this._diffStatsObs.get();
+		consoleObservableLogger.debug('<<< Exiting getAdditionalLabelContent()');
 		return [
 			$('span.chat-composite-bar-meta-added', undefined, `+${insertions}`),
 			$('span.chat-composite-bar-meta-removed', undefined, `-${deletions}`),
@@ -315,18 +343,22 @@ export class ViewAllChangesActionViewItem extends SessionHeaderMetaActionViewIte
 	}
 
 	protected override getTooltip(): string {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
 		const { branch } = this._diffStatsObs.get();
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return branch
 			? localize('agentSessions.viewChanges.tooltip.branch', "View All Changes ({0})", branch)
 			: localize('agentSessions.viewChanges.tooltip', "View All Changes");
 	}
 
 	protected override getAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getAriaLabel()');
 		const { files, insertions, deletions } = this._diffStatsObs.get();
 		const filesLabel = files === 1
 			? localize('agentSessions.changes.file', "{0} file", files)
 			: localize('agentSessions.changes.files', "{0} files", files);
 		// e.g. "View All Changes (main): 3 files, +10, -4"
+		consoleObservableLogger.debug('<<< Exiting getAriaLabel()');
 		return localize('agentSessions.viewChanges.ariaLabel', "{0}: {1}, +{2}, -{3}", this.getTooltip(), filesLabel, insertions, deletions);
 	}
 }
@@ -344,6 +376,7 @@ class ViewAllChangesActionViewItemContribution extends Disposable implements IWo
 		@IActionViewItemService actionViewItemService: IActionViewItemService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService})`);
 
 		// The action view item service only notifies toolbars of a factory via
 		// the event passed to register(), not on registration itself. A session
@@ -351,6 +384,7 @@ class ViewAllChangesActionViewItemContribution extends Disposable implements IWo
 		// before this contribution runs, so announce the factory once right
 		// after registering to make those toolbars re-render and pick it up.
 		const onDidRegister = this._register(new Emitter<void>());
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService}): onDidRegister → ${onDidRegister}`);
 		this._register(actionViewItemService.register(Menus.SessionHeaderMeta, ViewAllChangesAction.ID, (action, options, instantiationService) => {
 			if (!(action instanceof MenuItemAction)) {
 				return undefined;
@@ -358,6 +392,7 @@ class ViewAllChangesActionViewItemContribution extends Disposable implements IWo
 			return instantiationService.createInstance(ViewAllChangesActionViewItem, action, options);
 		}, onDidRegister.event));
 		onDidRegister.fire();
+		consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService})`);
 	}
 }
 
@@ -385,7 +420,9 @@ class ChangesMultiDiffSourceResolverContribution extends Disposable implements I
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService})`);
 		this._register(instantiationService.createInstance(ChangesMultiDiffSourceResolver));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService})`);
 	}
 }
 
@@ -402,14 +439,17 @@ class ChangesetOperationsActionControllerContribution extends Disposable impleme
 		// the state. As soon as the server confirms the state, the client array
 		// will be reset to `undefined` so that the server state takes precedence.
 		const clientReviewedFilesObs = observableValue<string[] | undefined>(this, undefined);
+		consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},contextKeyService=${contextKeyService}): clientReviewedFilesObs → ${clientReviewedFilesObs}`);
 
 		// Authoritative source of reviewed files. This will be updated
 		// when the state is saved on the server and confirmed back to
 		// the client
 		const agentHostReviewedFilesObs = observableValue<string[]>(this, []);
+		consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},contextKeyService=${contextKeyService}): agentHostReviewedFilesObs → ${agentHostReviewedFilesObs}`);
 
 		this._register(autorun(reader => {
 			const changes = changesViewService.activeSessionChangesObs.read(reader);
+			consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},contextKeyService=${contextKeyService}): changes → ${changes}`);
 
 			const reviewedFiles = changes
 				.filter(change => change.reviewed)
@@ -428,9 +468,11 @@ class ChangesetOperationsActionControllerContribution extends Disposable impleme
 
 		this._register(autorun(reader => {
 			const changeset = changesViewService.activeSessionChangesetObs.read(reader);
+			consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},contextKeyService=${contextKeyService}): changeset → ${changeset}`);
 			const resourceOperations = (changeset?.operations.read(reader) ?? [])
 				.filter(op => op.scopes.includes(SessionChangesetOperationScope.Resource));
 
+			consoleObservableLogger.debug(`constructor(changesViewService=${changesViewService},contextKeyService=${contextKeyService}): resourceOperations → ${resourceOperations}`);
 			if (resourceOperations.length === 0) {
 				return;
 			}
@@ -457,6 +499,7 @@ class ChangesetOperationsActionControllerContribution extends Disposable impleme
 					}
 
 					async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
+						consoleObservableLogger.debug(`<<< Exiting constructor(changesViewService=${changesViewService},contextKeyService=${contextKeyService})`);
 						// The Changes view provides the resource as the third argument (uses a
 						// custom action runner) while the multi-file diff editor provides the
 						// resource as the first argument.

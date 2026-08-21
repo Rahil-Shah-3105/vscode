@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,21 +32,27 @@ export function getSessionConversationStatusLabel(status: SessionStatus): string
 		case SessionStatus.Completed:
 			return localize('sessionConversationStatus.completed', "Completed");
 		case SessionStatus.Error:
+			consoleObservableLogger.debug(`<<< Exiting getSessionConversationStatusLabel(status=${status})`);
 			return localize('sessionConversationStatus.failed', "Failed");
 	}
 }
 
 export function getSessionConversationStatusAriaLabel(status: SessionStatus): string {
+	consoleObservableLogger.debug(`>>> Entering getSessionConversationStatusAriaLabel(status=${status})`);
+	consoleObservableLogger.debug(`<<< Exiting getSessionConversationStatusAriaLabel(status=${status})`);
 	return localize('sessionConversationStatus.ariaLabel', "State: {0}", getSessionConversationStatusLabel(status));
 }
 
 export function getSessionConversationStatusDescription(status: SessionStatus): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getSessionConversationStatusDescription(status=${status})`);
+	consoleObservableLogger.debug(`<<< Exiting getSessionConversationStatusDescription(status=${status})`);
 	return status === SessionStatus.Completed ? undefined : getSessionConversationStatusLabel(status);
 }
 
 /** Returns the contributed menu group for a chat in the scoped session. */
 export function getSessionConversationGroupId(chat: IChat, activeChat: IChat, extUri: IExtUri): string | undefined {
 	if (chat.origin?.kind === ChatOriginKind.Tool) {
+		consoleObservableLogger.debug(`>>> Entering getSessionConversationGroupId(chat=${chat},activeChat=${activeChat},extUri=${extUri})`);
 		const activeChatScope = activeChat.origin?.kind === ChatOriginKind.Tool && activeChat.origin.parentChat
 			? activeChat.origin.parentChat
 			: activeChat.resource;

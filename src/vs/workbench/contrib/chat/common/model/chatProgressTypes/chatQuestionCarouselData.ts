@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,13 +39,16 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
 	 */
 	dismiss(answers: IChatQuestionAnswers | undefined): void {
 		if (this.isUsed) {
+			consoleObservableLogger.debug(`>>> Entering dismiss(answers=${answers})`);
 			return;
 		}
 		this.data = answers ?? {};
 		this.isUsed = true;
 		this.draftAnswers = undefined;
+		consoleObservableLogger.debug(`dismiss(answers=${answers}): this.data → ${this.data}`);
 		this.draftCurrentIndex = undefined;
 		this.draftCollapsed = undefined;
+		consoleObservableLogger.debug(`dismiss(answers=${answers}): this.isUsed → ${this.isUsed}`);
 		void this.completion.complete({ answers });
 	}
 
@@ -61,6 +65,8 @@ export class ChatQuestionCarouselData implements IChatQuestionCarousel {
 	) { }
 
 	toJSON(): IChatQuestionCarousel {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			kind: this.kind,
 			questions: this.questions,

@@ -9,6 +9,7 @@ import { getComparisonKey, isEqual, isEqualOrParent } from '../../../../../base/
 import { URI } from '../../../../../base/common/uri.js';
 import { normalizeFileEdit } from '../../../../../platform/agentHost/common/fileEditDiff.js';
 import type { FileEdit } from '../../../../../platform/agentHost/common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	buildDefaultChatUri,
 	type ChatState,
@@ -114,12 +115,14 @@ export function createSessionOutputObs(
 
 	const lastTurnChangesByChat = new Map<string, IObservable<readonly ISessionTurnFileChange[]>>();
 	const pruneLastTurnChanges = (chatUris: readonly URI[]): readonly URI[] => {
+		consoleObservableLogger.debug(`>>> Entering pruneLastTurnChanges(chatUris=${chatUris})`);
 		const chatKeys = new Set(chatUris.map(uri => uri.toString()));
 		for (const key of lastTurnChangesByChat.keys()) {
 			if (!chatKeys.has(key)) {
 				lastTurnChangesByChat.delete(key);
 			}
 		}
+		consoleObservableLogger.debug(`pruneLastTurnChanges(chatUris=${chatUris}): chatKeys → ${chatKeys}`);
 		return chatUris;
 	};
 
@@ -187,8 +190,10 @@ export function createSessionOutputObs(
 
 	// The active-turn changeset requests this reactively, so reuse one observable per chat.
 	const getLastTurnChanges = (chatUri: URI): IObservable<readonly ISessionTurnFileChange[]> => {
+		consoleObservableLogger.debug(`>>> Entering getLastTurnChanges(chatUri=${chatUri})`);
 		const key = chatUri.toString();
 		let changes = lastTurnChangesByChat.get(key);
+		consoleObservableLogger.warn(`getLastTurnChanges(chatUri=${chatUri}): key → ${key}`);
 		if (!changes) {
 			changes = derivedOpts<readonly ISessionTurnFileChange[]>({ equalsFn: sessionTurnFileChangesEqual }, reader => {
 				const folderRoots = getWorkspaceAndWorktreeRoots(workspaceObs.read(reader));
@@ -200,6 +205,7 @@ export function createSessionOutputObs(
 			});
 			lastTurnChangesByChat.set(key, changes);
 		}
+		consoleObservableLogger.debug(`getLastTurnChanges(chatUri=${chatUri}): changes → ${changes}`);
 		return changes;
 	};
 
@@ -241,15 +247,19 @@ export interface IChatFileEdits {
 
 function pushUniqueRoot(roots: URI[], root: URI | undefined): void {
 	if (root && !roots.some(existing => isEqual(existing, root))) {
+		consoleObservableLogger.debug(`>>> Entering pushUniqueRoot(roots=${roots},root=${root})`);
 		roots.push(root);
+		consoleObservableLogger.debug(`<<< Exiting pushUniqueRoot(roots=${roots},root=${root})`);
 	}
 }
 
 function getWorkspaceAndWorktreeRoots(workspace: ISessionWorkspace | undefined): readonly URI[] {
 	const roots: URI[] = [];
 	for (const folder of workspace?.folders ?? []) {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceAndWorktreeRoots(workspace=${workspace})`);
 		pushUniqueRoot(roots, folder.root);
 		pushUniqueRoot(roots, folder.workingDirectory);
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceAndWorktreeRoots(workspace=${workspace})`);
 		pushUniqueRoot(roots, folder.gitRepository?.workTreeUri);
 	}
 	return roots;
@@ -329,9 +339,12 @@ export function parseResponseParts(responseParts: Turn['responseParts'], mapDiff
 		}
 		for (const fileEdit of getToolCallFileEdits(part.toolCall)) {
 			const parsed = parseFileEdit(fileEdit, mapDiffUri);
+			consoleObservableLogger.debug(`parseResponseParts(responseParts=${responseParts},mapDiffUri=${mapDiffUri}): parsed → ${parsed}`);
 			if (parsed) {
 				out.push(parsed);
 			}
+			consoleObservableLogger.debug(`>>> Entering getToolCallFileEdits(toolCall=${toolCall})`);
+			consoleObservableLogger.debug(`<<< Exiting getToolCallFileEdits(toolCall=${toolCall})`);
 		}
 	}
 	return out;
@@ -348,6 +361,7 @@ function getToolCallFileEdits(toolCall: ToolCallState): FileEdit[] {
 	if (toolCall.status === ToolCallStatus.Running
 		|| toolCall.status === ToolCallStatus.Completed
 		|| toolCall.status === ToolCallStatus.PendingResultConfirmation) {
+		consoleObservableLogger.debug(`>>> Entering getToolCallFileEdits(toolCall=${toolCall})`);
 		for (const c of toolCall.content ?? []) {
 			if (c.type === ToolResultContentType.FileEdit) {
 				edits.push(c);
@@ -358,11 +372,13 @@ function getToolCallFileEdits(toolCall: ToolCallState): FileEdit[] {
 		edits.push(...(toolCall.edits?.items ?? []));
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getToolCallFileEdits(toolCall=${toolCall})`);
 	return edits;
 }
 
 function parseFileEdit(fileEdit: FileEdit, mapDiffUri?: (uri: URI) => URI): IParsedFileEdit | undefined {
 	const normalized = normalizeFileEdit(fileEdit);
+	consoleObservableLogger.debug(`parseFileEdit(fileEdit=${fileEdit},mapDiffUri=${mapDiffUri}): normalized → ${normalized}`);
 	if (!normalized) {
 		return undefined;
 	}
@@ -399,12 +415,17 @@ export function reduceSessionFiles(edits: readonly IParsedFileEdit[], folderRoot
 
 	const isOutsideWorkspace = (uri: URI): boolean =>
 		!folderRoots.some(root => isEqualOrParent(uri, root));
+		consoleObservableLogger.debug(`reduceSessionFiles(edits=${edits},folderRoots=${folderRoots}): byUri → ${byUri}`);
 
 	const setCreated = (uri: URI): void => {
+		consoleObservableLogger.debug(`>>> Entering reduceSessionFiles(edits=${edits},folderRoots=${folderRoots})`);
 		if (!isOutsideWorkspace(uri)) {
 			return;
 		}
 		byUri.set(getComparisonKey(uri), { uri, file: { operation: SessionFileOperation.Created } });
+		consoleObservableLogger.debug(`>>> Entering isOutsideWorkspace(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting reduceSessionFiles(edits=${edits},folderRoots=${folderRoots})`);
+		consoleObservableLogger.debug(`<<< Exiting isOutsideWorkspace(resource=${resource})`);
 	};
 
 	const setModified = (uri: URI, originalUri: URI | undefined): void => {
@@ -421,6 +442,7 @@ export function reduceSessionFiles(edits: readonly IParsedFileEdit[], folderRoot
 			return;
 		}
 		byUri.set(getComparisonKey(uri), { uri, file: { operation: SessionFileOperation.Modified, originalUri } });
+		consoleObservableLogger.debug(`<<< Exiting setModified(uri=${uri},originalUri=${originalUri})`);
 	};
 
 	// A delete removes the file from the list entirely rather than surfacing it
@@ -428,6 +450,7 @@ export function reduceSessionFiles(edits: readonly IParsedFileEdit[], folderRoot
 	// pre-existing deleted file simply never appears.
 	const removeFile = (uri: URI): void => {
 		byUri.delete(getComparisonKey(uri));
+		consoleObservableLogger.debug(`<<< Exiting removeFile(uri=${uri})`);
 	};
 
 	for (const edit of edits) {
@@ -464,6 +487,7 @@ export function reduceSessionFiles(edits: readonly IParsedFileEdit[], folderRoot
 		originalUri: file.originalUri,
 	}));
 
+	consoleObservableLogger.debug(`reduceSessionFiles(edits=${edits},folderRoots=${folderRoots}): files → ${files}`);
 	files.sort((a, b) => strCompare(getComparisonKey(a.uri), getComparisonKey(b.uri)));
 	return files;
 }
@@ -507,10 +531,13 @@ export function reduceTurnChanges(
 	const isOutsideWorkspace = (resource: URI): boolean => {
 		const cacheKey = `isOutsideWorkspace:${resource.toString()}`;
 		const cached = cache?.get(cacheKey);
+		consoleObservableLogger.debug(`isOutsideWorkspace(resource=${resource}): cacheKey → ${cacheKey}`);
 		if (typeof cached === 'boolean') {
+			consoleObservableLogger.debug(`isOutsideWorkspace(resource=${resource}): cached → ${cached}`);
 			return cached;
 		}
 		const result = !folderRoots.some(root => isEqualOrParent(resource, root));
+		consoleObservableLogger.debug(`isOutsideWorkspace(resource=${resource}): result → ${result}`);
 		cache?.set(cacheKey, result);
 		return result;
 	};
@@ -527,6 +554,7 @@ export function reduceTurnChanges(
 			return;
 		}
 		byUri.set(key, { uri, modifiedUri: uri, originalUri: undefined, isOutsideWorkspace: isOutsideWorkspace(uri), created: true, insertions, deletions });
+		consoleObservableLogger.debug(`<<< Exiting setCreated(uri=${uri})`);
 	};
 
 	const setModified = (uri: URI, originalUri: URI | undefined, insertions: number, deletions: number): void => {
@@ -553,6 +581,7 @@ export function reduceTurnChanges(
 		}
 		// Pre-existing file deleted during the turn: no modified side to preview.
 		byUri.set(key, { uri, modifiedUri: undefined, originalUri, isOutsideWorkspace: isOutsideWorkspace(uri), created: false, insertions, deletions });
+		consoleObservableLogger.debug(`<<< Exiting setDeleted(uri=${uri},originalUri=${originalUri},insertions=${insertions},deletions=${deletions})`);
 	};
 
 	for (const edit of edits) {
@@ -595,6 +624,8 @@ export function reduceTurnChanges(
 
 function sessionFilesEqual(a: readonly ISessionFile[], b: readonly ISessionFile[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering sessionFilesEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionFilesEqual(a=${a},b=${b})`);
 		return false;
 	}
 	for (let i = 0; i < a.length; i++) {
@@ -615,6 +646,8 @@ function sessionFilesEqual(a: readonly ISessionFile[], b: readonly ISessionFile[
  */
 function parsedFileEditsEqual(a: readonly IParsedFileEdit[], b: readonly IParsedFileEdit[]): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering parsedFileEditsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting parsedFileEditsEqual(a=${a},b=${b})`);
 		return true;
 	}
 	if (a.length !== b.length) {
@@ -635,5 +668,7 @@ function parsedFileEditsEqual(a: readonly IParsedFileEdit[], b: readonly IParsed
 
 /** Structural equality over a chat's parsed edits (full set and last turn). */
 function chatFileEditsEqual(a: IChatFileEdits, b: IChatFileEdits): boolean {
+	consoleObservableLogger.debug(`>>> Entering chatFileEditsEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting chatFileEditsEqual(a=${a},b=${b})`);
 	return parsedFileEditsEqual(a.allEdits, b.allEdits) && parsedFileEditsEqual(a.lastTurnEdits, b.lastTurnEdits);
 }

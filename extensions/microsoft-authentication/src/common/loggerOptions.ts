@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,6 +42,7 @@ export class MsalLoggerOptions {
 				return;
 			default:
 				this._output.debug(message);
+				Logger.debug(`<<< Exiting loggerCallback(level=${level},message=${message},_containsPii=${_containsPii})`);
 				return;
 		}
 	}
@@ -58,6 +60,7 @@ export class MsalLoggerOptions {
 			case LogLevel.Error:
 				return MsalLogLevel.Error;
 			default:
+				Logger.debug(`<<< Exiting _toMsalLogLevel(logLevel=${logLevel})`);
 				return MsalLogLevel.Info;
 		}
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ export function readSandboxSetting<T>(configurationService: IConfigurationServic
 export function readAgentHostSandboxValues(configurationService: IConfigurationService, logService: ILogService): Record<string, unknown> {
 	const values: Record<string, unknown> = {};
 	for (const [settingId, sandboxKey] of Object.entries(sandboxSettingIdToAgentHostKey)) {
+		consoleObservableLogger.debug(`>>> Entering readAgentHostSandboxValues(configurationService=${configurationService},logService=${logService})`);
 		const value = readSandboxSetting<unknown>(configurationService, logService, settingId);
 		if (value !== undefined) {
 			values[sandboxKey] = value;

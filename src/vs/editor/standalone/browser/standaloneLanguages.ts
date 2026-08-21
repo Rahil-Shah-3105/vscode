@@ -18,6 +18,7 @@ import { LanguageSelector } from '../../common/languageSelector.js';
 import * as model from '../../common/model.js';
 import { ILanguageFeaturesService } from '../../common/services/languageFeatures.js';
 import * as standaloneEnums from '../../common/standalone/standaloneEnums.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { StandaloneServices } from './standaloneServices.js';
 import { compile } from '../common/monarch/monarchCompile.js';
 import { MonarchTokenizer } from '../common/monarch/monarchLexer.js';
@@ -110,6 +111,7 @@ export class EncodedTokenizationSupportAdapter implements languages.ITokenizatio
 	private readonly _actual: EncodedTokensProvider;
 
 	constructor(languageId: string, actual: EncodedTokensProvider) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageId=${languageId},actual=${actual})`);
 		this._languageId = languageId;
 		this._actual = actual;
 	}
@@ -380,9 +382,11 @@ export function setColorMap(colorMap: string[] | null): void {
  * @internal
  */
 function createTokenizationSupportAdapter(languageId: string, provider: TokensProvider | EncodedTokensProvider) {
+	consoleObservableLogger.debug(`>>> Entering createTokenizationSupportAdapter(languageId=${languageId},provider=${provider})`);
 	if (isEncodedTokensProvider(provider)) {
 		return new EncodedTokenizationSupportAdapter(languageId, provider);
 	} else {
+		consoleObservableLogger.debug(`<<< Exiting createTokenizationSupportAdapter(languageId=${languageId},provider=${provider})`);
 		return new TokenizationSupportAdapter(
 			languageId,
 			provider,
@@ -436,6 +440,8 @@ export function setTokensProvider(languageId: string, provider: TokensProvider |
  */
 export function setMonarchTokensProvider(languageId: string, languageDef: IMonarchLanguage | Thenable<IMonarchLanguage>): IDisposable {
 	const create = (languageDef: IMonarchLanguage) => {
+		consoleObservableLogger.debug(`>>> Entering create(languageDef=${languageDef})`);
+		consoleObservableLogger.debug(`<<< Exiting create(languageDef=${languageDef})`);
 		return new MonarchTokenizer(StandaloneServices.get(ILanguageService), StandaloneServices.get(IStandaloneThemeService), languageId, compile(languageId, languageDef), StandaloneServices.get(IConfigurationService));
 	};
 	if (isThenable<IMonarchLanguage>(languageDef)) {

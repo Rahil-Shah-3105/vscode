@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,11 +70,15 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 	}
 
 	private getMarkers(model: ITextModel, range: Range): IMarkerData[] {
+		consoleObservableLogger.debug(`>>> Entering getMarkers(model=${model},range=${range})`);
 		const markers = this.markerService.read({ resource: model.uri, owner: MARKERS_OWNER_ID });
+		consoleObservableLogger.debug(`getMarkers(model=${model},range=${range}): markers → ${markers}`);
 		return markers.filter(marker => range.containsRange(marker));
 	}
 
 	private createCodeAction(model: ITextModel, range: Range, title: string, edits?: Array<IWorkspaceTextEdit | IWorkspaceFileEdit>, command?: { id: string; title: string; arguments?: unknown[] }): CodeAction {
+		consoleObservableLogger.debug(`>>> Entering createCodeAction(model=${model},range=${range},title=${title},edits=${edits},command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting createCodeAction(model=${model},range=${range},title=${title},edits=${edits},command=${command})`);
 		return {
 			title,
 			...(edits ? { edit: { edits } } : {}),
@@ -86,9 +91,12 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 
 	private getEnableMcpServerCodeActions(model: ITextModel, range: Range, result: CodeAction[]): void {
 		const markersInRange = this.getMarkersInRange(model, range);
+		consoleObservableLogger.debug(`getEnableMcpServerCodeActions(model=${model},range=${range},result=${result}): markersInRange → ${markersInRange}`);
 		for (const marker of markersInRange) {
+			consoleObservableLogger.debug(`>>> Entering getEnableMcpServerCodeActions(model=${model},range=${range},result=${result})`);
 			const markerCode = this.getMarkerCode(marker);
 			if (markerCode === PromptValidatorMarkerCode.MissingGithubMcpServer) {
+				consoleObservableLogger.debug(`getEnableMcpServerCodeActions(model=${model},range=${range},result=${result}): markerCode → ${markerCode}`);
 				result.push(this.createCodeAction(
 					model,
 					range,
@@ -137,7 +145,9 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 				}
 			} else {
 				const reference = model.getValueInRange(new Range(marker.startLineNumber, marker.startColumn, marker.endLineNumber, marker.endColumn)).trim();
+				consoleObservableLogger.debug(`getEnableMcpServerCodeActions(model=${model},range=${range},result=${result}): reference → ${reference}`);
 				if (reference) {
+					consoleObservableLogger.debug(`<<< Exiting getEnableMcpServerCodeActions(model=${model},range=${range},result=${result})`);
 					const extensionId = reference.split('/')[0].replace(/^['"]|['"]$/g, '');
 					result.push(this.createCodeAction(
 						model,
@@ -161,6 +171,8 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 
 	private getMarkerCode(marker: IMarkerData): string | undefined {
 		if (!marker.code) {
+			consoleObservableLogger.debug(`>>> Entering getMarkerCode(marker=${marker})`);
+		consoleObservableLogger.debug(`<<< Exiting getMarkerCode(marker=${marker})`);
 			return undefined;
 		}
 		return typeof marker.code === 'string' ? marker.code : marker.code.value;
@@ -168,6 +180,7 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 
 	private getMarkersInRange(model: ITextModel, range: Range): IMarkerData[] {
 		const markers = this.markerService.read({ resource: model.uri, owner: MARKERS_OWNER_ID });
+		consoleObservableLogger.debug(`>>> Entering getMarkersInRange(model=${model},range=${range})`);
 		return markers.filter(marker => {
 			const markerRange = new Range(marker.startLineNumber, marker.startColumn, marker.endLineNumber, marker.endColumn);
 			return markerRange.intersectRanges(range);
@@ -176,10 +189,14 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 
 	private getUpdateModeCodeActions(promptFile: ParsedPromptFile, model: ITextModel, range: Range, result: CodeAction[]): void {
 		const modeAttr = promptFile.header?.getAttribute(PromptHeaderAttributes.mode);
+		consoleObservableLogger.debug(`getUpdateModeCodeActions(promptFile=${promptFile},model=${model},range=${range},result=${result}): modeAttr → ${modeAttr}`);
 		if (!modeAttr?.range.containsRange(range)) {
+			consoleObservableLogger.debug(`>>> Entering getUpdateModeCodeActions(promptFile=${promptFile},model=${model},range=${range},result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting getUpdateModeCodeActions(promptFile=${promptFile},model=${model},range=${range},result=${result})`);
 			return;
 		}
 		const keyRange = new Range(modeAttr.range.startLineNumber, modeAttr.range.startColumn, modeAttr.range.startLineNumber, modeAttr.range.startColumn + modeAttr.key.length);
+		consoleObservableLogger.debug(`getUpdateModeCodeActions(promptFile=${promptFile},model=${model},range=${range},result=${result}): keyRange → ${keyRange}`);
 		result.push(this.createCodeAction(model, keyRange,
 			localize('renameToAgent', "Rename to 'agent'"),
 			[asWorkspaceTextEdit(model, { range: keyRange, text: 'agent' })]
@@ -188,6 +205,7 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 
 	private async getMigrateModeFileCodeActions(model: ITextModel, result: CodeAction[]): Promise<void> {
 		if (model.uri.path.endsWith(LEGACY_MODE_FILE_EXTENSION)) {
+			consoleObservableLogger.debug(`>>> Entering getMigrateModeFileCodeActions(model=${model},result=${result})`);
 			const location = this.promptsService.getAgentFileURIFromModeFile(model.uri);
 			if (location && await this.fileService.canMove(model.uri, location)) {
 				const edit: IWorkspaceFileEdit = { oldResource: model.uri, newResource: location, options: { overwrite: false, copy: false } };
@@ -195,24 +213,30 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 					localize('migrateToAgent', "Migrate to custom agent file"),
 					[edit]
 				));
+				consoleObservableLogger.debug(`<<< Exiting getMigrateModeFileCodeActions(model=${model},result=${result})`);
 			}
 		}
 	}
 
 	private getUpdateToolsCodeActions(promptFile: ParsedPromptFile, promptType: PromptsType, model: ITextModel, range: Range, result: CodeAction[]): void {
 		if (!promptFile.header) {
+			consoleObservableLogger.debug(`>>> Entering getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result})`);
 			return;
 		}
 		const toolsAttr = promptFile.header.getAttribute(PromptHeaderAttributes.tools);
+		consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): toolsAttr → ${toolsAttr}`);
 		if (!toolsAttr || !toolsAttr.value.range.containsRange(range)) {
 			return;
 		}
 		const target = getTarget(promptType, promptFile.header);
+		consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): target → ${target}`);
 		if (!isVSCodeOrDefaultTarget(target)) {
 			// GitHub Copilot and Claude custom agents use a fixed set of tool names that are not deprecated
 			return;
 		}
 		let value = toolsAttr.value;
+		consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): value → ${value}`);
 		if (value.type === 'scalar') {
 			value = parseCommaSeparatedList(value);
 		}
@@ -221,18 +245,23 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 		}
 		const values = value.items;
 		const deprecatedNames = new Lazy(() => this.languageModelToolsService.getDeprecatedFullReferenceNames());
+		consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): deprecatedNames → ${deprecatedNames}`);
 		const edits: TextEdit[] = [];
 		for (const item of values) {
 			if (item.type !== 'scalar') {
 				continue;
 			}
 			const newNames = deprecatedNames.value.get(item.value);
+			consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): newNames → ${newNames}`);
 			if (newNames && newNames.size > 0) {
 				const quote = model.getValueInRange(new Range(item.range.startLineNumber, item.range.startColumn, item.range.endLineNumber, item.range.startColumn + 1));
+				consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): quote → ${quote}`);
 
 				if (newNames.size === 1) {
 					const newName = Array.from(newNames)[0];
+					consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): newName → ${newName}`);
 					const text = (quote === `'` || quote === '"') ? (quote + newName + quote) : newName;
+					consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): text → ${text}`);
 					const edit = { range: item.range, text };
 					edits.push(edit);
 
@@ -245,13 +274,17 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 				} else {
 					// Multiple new names - expand to include all of them
 					const newNamesArray = Array.from(newNames).sort((a, b) => a.localeCompare(b));
+					consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): newNamesArray → ${newNamesArray}`);
 					const separator = model.getValueInRange(new Range(item.range.startLineNumber, item.range.endColumn, item.range.endLineNumber, item.range.endColumn + 2));
+					consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): separator → ${separator}`);
 					const useCommaSpace = separator.includes(',');
+					consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): useCommaSpace → ${useCommaSpace}`);
 					const delimiterText = useCommaSpace ? ', ' : ',';
 
 					const newNamesText = newNamesArray.map(name =>
 						(quote === `'` || quote === '"') ? (quote + name + quote) : name
 					).join(delimiterText);
+					consoleObservableLogger.debug(`getUpdateToolsCodeActions(promptFile=${promptFile},promptType=${promptType},model=${model},range=${range},result=${result}): delimiterText → ${delimiterText}`);
 
 					const edit = { range: item.range, text: newNamesText };
 					edits.push(edit);
@@ -277,6 +310,8 @@ export class PromptCodeActionProvider implements CodeActionProvider {
 	}
 }
 function asWorkspaceTextEdit(model: ITextModel, textEdit: TextEdit): IWorkspaceTextEdit {
+	consoleObservableLogger.debug(`>>> Entering asWorkspaceTextEdit(model=${model},textEdit=${textEdit})`);
+	consoleObservableLogger.debug(`<<< Exiting asWorkspaceTextEdit(model=${model},textEdit=${textEdit})`);
 	return {
 		versionId: model.getVersionId(),
 		resource: model.uri,

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,6 +42,7 @@ export class OverviewRulerFeature extends Disposable {
 		this._register(toDisposable(() => this._rootElement.classList.remove('has-diff-overview')));
 
 		const currentColorTheme = observableFromEvent(this._themeService.onDidColorThemeChange, () => this._themeService.getColorTheme());
+		consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): currentColorTheme → ${currentColorTheme}`);
 
 		const currentColors = derived(reader => {
 			/** @description colors */
@@ -51,6 +53,7 @@ export class OverviewRulerFeature extends Disposable {
 		});
 
 		const viewportDomElement = createFastDomNode(document.createElement('div'));
+		consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): viewportDomElement → ${viewportDomElement}`);
 		viewportDomElement.setClassName('diffViewport');
 		viewportDomElement.setPosition('absolute');
 
@@ -69,14 +72,17 @@ export class OverviewRulerFeature extends Disposable {
 		this._register(autorunWithStore((reader, store) => {
 			/** @description recreate overview rules when model changes */
 			const m = this._diffModel.read(reader);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): m → ${m}`);
 
 			const originalOverviewRuler = this._editors.original.createOverviewRuler('original diffOverviewRuler');
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): originalOverviewRuler → ${originalOverviewRuler}`);
 			if (originalOverviewRuler) {
 				store.add(originalOverviewRuler);
 				store.add(appendRemoveOnDispose(diffOverviewRoot, originalOverviewRuler.getDomNode()));
 			}
 
 			const modifiedOverviewRuler = this._editors.modified.createOverviewRuler('modified diffOverviewRuler');
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): modifiedOverviewRuler → ${modifiedOverviewRuler}`);
 			if (modifiedOverviewRuler) {
 				store.add(modifiedOverviewRuler);
 				store.add(appendRemoveOnDispose(diffOverviewRoot, modifiedOverviewRuler.getDomNode()));
@@ -88,9 +94,13 @@ export class OverviewRulerFeature extends Disposable {
 			}
 
 			const origViewZonesChanged = observableSignalFromEvent('viewZoneChanged', this._editors.original.onDidChangeViewZones);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): origViewZonesChanged → ${origViewZonesChanged}`);
 			const modViewZonesChanged = observableSignalFromEvent('viewZoneChanged', this._editors.modified.onDidChangeViewZones);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): modViewZonesChanged → ${modViewZonesChanged}`);
 			const origHiddenRangesChanged = observableSignalFromEvent('hiddenRangesChanged', this._editors.original.onDidChangeHiddenAreas);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): origHiddenRangesChanged → ${origHiddenRangesChanged}`);
 			const modHiddenRangesChanged = observableSignalFromEvent('hiddenRangesChanged', this._editors.modified.onDidChangeHiddenAreas);
+			consoleObservableLogger.debug(`constructor(_editors=${_editors},_rootElement=${_rootElement},_diffModel=${_diffModel},_rootWidth=${_rootWidth},_rootHeight=${_rootHeight},_modifiedEditorLayoutInfo=${_modifiedEditorLayoutInfo},_themeService=${_themeService}): modHiddenRangesChanged → ${modHiddenRangesChanged}`);
 
 			store.add(autorun(reader => {
 				/** @description set overview ruler zones */
@@ -103,8 +113,11 @@ export class OverviewRulerFeature extends Disposable {
 				const diff = m?.diff.read(reader)?.mappings;
 
 				function createZones(ranges: LineRange[], color: Color, editor: CodeEditorWidget) {
+					consoleObservableLogger.debug(`>>> Entering createZones(ranges=${ranges},color=${color},editor=${editor})`);
 					const vm = editor._getViewModel();
 					if (!vm) {
+					consoleObservableLogger.debug(`createZones(ranges=${ranges},color=${color},editor=${editor}): vm → ${vm}`);
+					consoleObservableLogger.debug(`<<< Exiting createZones(ranges=${ranges},color=${color},editor=${editor})`);
 						return [];
 					}
 					return ranges

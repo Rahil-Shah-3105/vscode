@@ -4,17 +4,22 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { INodeProcess } from './platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 function _definePolyfillMarks(timeOrigin?: number) {
+	consoleObservableLogger.debug(`>>> Entering _definePolyfillMarks(timeOrigin=${timeOrigin})`);
 	const _data: [string?, number?] = [];
 	if (typeof timeOrigin === 'number') {
 		_data.push('code/timeOrigin', timeOrigin);
 	}
 
 	function mark(name: string, markOptions?: { startTime?: number }) {
+		consoleObservableLogger.debug(`>>> Entering mark(name=${name},markOptions=${markOptions})`);
 		_data.push(name, markOptions?.startTime ?? Date.now());
+		consoleObservableLogger.debug(`<<< Exiting mark(name=${name},markOptions=${markOptions})`);
 	}
 	function getMarks() {
+		consoleObservableLogger.debug('>>> Entering getMarks()');
 		const result = [];
 		for (let i = 0; i < _data.length; i += 2) {
 			result.push({
@@ -22,13 +27,17 @@ function _definePolyfillMarks(timeOrigin?: number) {
 				startTime: _data[i + 1],
 			});
 		}
+		consoleObservableLogger.debug('<<< Exiting getMarks()');
 		return result;
 	}
 	function clearMarks(name?: string) {
+		consoleObservableLogger.debug(`>>> Entering clearMarks(name=${name})`);
 		if (typeof name === 'undefined') {
 			const hasTimeOrigin = _data.length >= 2 && _data[0] === 'code/timeOrigin';
+			consoleObservableLogger.debug(`clearMarks(name=${name}): hasTimeOrigin → ${hasTimeOrigin}`);
 			const timeOriginValue = hasTimeOrigin ? _data[1] : undefined;
 			_data.length = 0;
+			consoleObservableLogger.debug(`clearMarks(name=${name}): _data.length → ${_data.length}`);
 			if (hasTimeOrigin) {
 				_data.push('code/timeOrigin', timeOriginValue);
 			}
@@ -36,10 +45,12 @@ function _definePolyfillMarks(timeOrigin?: number) {
 			for (let i = _data.length - 2; i >= 0; i -= 2) {
 				if (_data[i] === name) {
 					_data.splice(i, 2);
+					consoleObservableLogger.debug(`<<< Exiting clearMarks(name=${name})`);
 				}
 			}
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting _definePolyfillMarks(timeOrigin=${timeOrigin})`);
 	return { mark, getMarks, clearMarks };
 }
 
@@ -68,6 +79,7 @@ interface IPerformance {
 declare const performance: IPerformance;
 
 function _define() {
+consoleObservableLogger.debug('>>> Entering _define()');
 
 	// Identify browser environment when following property is not present
 	// https://nodejs.org/dist/latest-v16.x/docs/api/perf_hooks.html#performancenodetiming
@@ -103,6 +115,7 @@ function _define() {
 							startTime: Math.round(timeOrigin + entry.startTime)
 						});
 					}
+					consoleObservableLogger.debug(`getMarks(): result → ${result}`);
 					return result;
 				}
 			};
@@ -122,9 +135,11 @@ function _define() {
 }
 
 function _factory(sharedObj: any) {
+	consoleObservableLogger.debug(`>>> Entering _factory(sharedObj=${sharedObj})`);
 	if (!sharedObj.MonacoPerformanceMarks) {
 		sharedObj.MonacoPerformanceMarks = _define();
 	}
+	consoleObservableLogger.debug(`<<< Exiting _factory(sharedObj=${sharedObj})`);
 	return sharedObj.MonacoPerformanceMarks;
 }
 

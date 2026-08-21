@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,12 +16,15 @@ export class Debouncer implements IDisposable {
 		this._timeout = setTimeout(() => {
 			this._timeout = undefined;
 			fn();
+			consoleObservableLogger.debug(`debounce(fn=${fn},timeoutMs=${timeoutMs}): this._timeout → ${this._timeout}`);
 		}, timeoutMs);
 	}
 
 	dispose(): void {
 		if (this._timeout !== undefined) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			clearTimeout(this._timeout);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 }
@@ -33,6 +37,7 @@ export class Throttler implements IDisposable {
 			this._timeout = setTimeout(() => {
 				this._timeout = undefined;
 				fn();
+				consoleObservableLogger.debug(`throttle(fn=${fn},timeoutMs=${timeoutMs}): this._timeout → ${this._timeout}`);
 			}, timeoutMs);
 		}
 	}

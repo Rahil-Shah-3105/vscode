@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,8 +40,10 @@ function buildPicker(accessor: ServicesAccessor, {
 	const profileService = accessor.get(ITestProfileService);
 	const items: QuickPickInput<IQuickPickItem & { profile: ITestRunProfile }>[] = [];
 	const pushItems = (allProfiles: ITestRunProfile[], description?: string) => {
+		consoleObservableLogger.debug(`>>> Entering pushItems(allProfiles=${allProfiles},description=${description})`);
 		for (const profiles of groupBy(allProfiles, (a, b) => a.group - b.group)) {
 			let addedHeader = false;
+			consoleObservableLogger.debug(`pushItems(allProfiles=${allProfiles},description=${description}): addedHeader → ${addedHeader}`);
 			if (onlyGroup) {
 				if (profiles[0].group !== onlyGroup) {
 					continue;
@@ -57,6 +60,7 @@ function buildPicker(accessor: ServicesAccessor, {
 				if (!addedHeader) {
 					items.push({ type: 'separator', label: testConfigurationGroupNames[profiles[0].group] });
 					addedHeader = true;
+					consoleObservableLogger.debug(`<<< Exiting pushItems(allProfiles=${allProfiles},description=${description})`);
 				}
 
 				items.push(({
@@ -93,7 +97,9 @@ const triggerButtonHandler = (service: ITestProfileService, resolve: (arg: undef
 	(evt: IQuickPickItemButtonEvent<IQuickPickItem>) => {
 		const profile = (evt.item as { profile?: ITestRunProfile }).profile;
 		if (profile) {
+			consoleObservableLogger.debug(`>>> Entering profile(ITestRunProfile=${ITestRunProfile})`);
 			service.configure(profile.controllerId, profile.profileId);
+			consoleObservableLogger.debug(`<<< Exiting profile(ITestRunProfile=${ITestRunProfile})`);
 			resolve(undefined);
 		}
 	};

@@ -5,6 +5,7 @@
 
 import type * as vscode from 'vscode';
 import * as extHostProtocol from './extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ExtensionIdentifier, IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 
 export class ExtHostChatInputNotification {
@@ -21,7 +22,10 @@ export class ExtHostChatInputNotification {
 
 	createInputNotification(extension: IExtensionDescription, id: string): vscode.ChatInputNotification {
 		const internalId = asNotificationIdentifier(extension.identifier, id);
+		consoleObservableLogger.debug(`createInputNotification(extension=${extension},id=${id}): internalId → ${internalId}`);
 		if (this._items.has(internalId)) {
+			consoleObservableLogger.debug(`>>> Entering createInputNotification(extension=${extension},id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting createInputNotification(extension=${extension},id=${id})`);
 			throw new Error(`Chat input notification '${id}' already exists`);
 		}
 
@@ -37,8 +41,11 @@ export class ExtHostChatInputNotification {
 		};
 
 		let disposed = false;
+		consoleObservableLogger.debug(`createInputNotification(extension=${extension},id=${id}): disposed → ${disposed}`);
 		let visible = false;
+		consoleObservableLogger.debug(`createInputNotification(extension=${extension},id=${id}): visible → ${visible}`);
 		const syncState = () => {
+			consoleObservableLogger.debug('>>> Entering syncState()');
 			if (disposed) {
 				throw new Error('Chat input notification is disposed');
 			}
@@ -48,12 +55,14 @@ export class ExtHostChatInputNotification {
 			}
 
 			this._proxy.$setNotification({ ...state });
+			consoleObservableLogger.debug('<<< Exiting syncState()');
 		};
 
 		const item = Object.freeze<vscode.ChatInputNotification>({
 			id,
 
 			get severity(): vscode.ChatInputNotificationSeverity {
+				consoleObservableLogger.debug(`>>> Entering severity(value=${value})`);
 				return state.severity as number as vscode.ChatInputNotificationSeverity;
 			},
 			set severity(value: vscode.ChatInputNotificationSeverity) {
@@ -62,6 +71,7 @@ export class ExtHostChatInputNotification {
 			},
 
 			get message(): string {
+				consoleObservableLogger.debug(`>>> Entering message(value=${value})`);
 				return state.message;
 			},
 			set message(value: string) {
@@ -70,6 +80,7 @@ export class ExtHostChatInputNotification {
 			},
 
 			get description(): string | undefined {
+				consoleObservableLogger.debug(`>>> Entering description(value=${value})`);
 				return state.description;
 			},
 			set description(value: string | undefined) {
@@ -78,6 +89,8 @@ export class ExtHostChatInputNotification {
 			},
 
 			get actions(): vscode.ChatInputNotificationAction[] {
+				consoleObservableLogger.debug(`>>> Entering actions(value=${value})`);
+				consoleObservableLogger.debug(`<<< Exiting actions(value=${value})`);
 				return state.actions;
 			},
 			set actions(value: vscode.ChatInputNotificationAction[]) {
@@ -86,6 +99,7 @@ export class ExtHostChatInputNotification {
 			},
 
 			get dismissible(): boolean {
+				consoleObservableLogger.debug(`>>> Entering dismissible(value=${value})`);
 				return state.dismissible;
 			},
 			set dismissible(value: boolean) {
@@ -94,6 +108,7 @@ export class ExtHostChatInputNotification {
 			},
 
 			get autoDismissOnMessage(): boolean {
+				consoleObservableLogger.debug(`>>> Entering autoDismissOnMessage(value=${value})`);
 				return state.autoDismissOnMessage;
 			},
 			set autoDismissOnMessage(value: boolean) {
@@ -102,6 +117,7 @@ export class ExtHostChatInputNotification {
 			},
 
 			get sessionTypes(): readonly string[] | undefined {
+				consoleObservableLogger.debug(`>>> Entering sessionTypes(value=${value})`);
 				return state.sessionTypes;
 			},
 			set sessionTypes(value: readonly string[] | undefined) {
@@ -111,6 +127,7 @@ export class ExtHostChatInputNotification {
 
 			show: () => {
 				visible = true;
+				consoleObservableLogger.debug(`createInputNotification(extension=${extension},id=${id}): state.sessionTypes → ${state.sessionTypes}`);
 				syncState();
 			},
 			hide: () => {
@@ -137,5 +154,7 @@ export class ExtHostChatInputNotification {
 }
 
 function asNotificationIdentifier(extension: ExtensionIdentifier, id: string): string {
+	consoleObservableLogger.debug(`>>> Entering asNotificationIdentifier(extension=${extension},id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting asNotificationIdentifier(extension=${extension},id=${id})`);
 	return `${ExtensionIdentifier.toKey(extension)}.${id}`;
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './editorDictation.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../../nls.js';
 import { getActiveWindow, getWindow, IDimension } from '../../../../../base/browser/dom.js';
 import { CancellationTokenSource } from '../../../../../base/common/cancellation.js';
@@ -85,28 +86,35 @@ export class EditorDictationStartAction extends EditorAction2 {
 				)
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor): void {
 		const dictation = EditorDictation.get(editor);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): dictation → ${dictation}`);
 
 		// Toggle: pressing the start keybinding again while dictation is in
 		// progress stops it, mirroring the chat input's Cmd/Ctrl+I behavior.
 		if (dictation?.isInProgress()) {
+			consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor})`);
 			dictation.stop();
 			return;
 		}
 
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): keybindingService → ${keybindingService}`);
 
 		const holdMode = keybindingService.enableKeybindingHoldMode(this.desc.id);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): holdMode → ${holdMode}`);
 		if (holdMode) {
 			let shouldCallStop = false;
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): shouldCallStop → ${shouldCallStop}`);
 
 			const handle = setTimeout(() => {
 				shouldCallStop = true;
 			}, 500);
 
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): handle → ${handle}`);
 			holdMode.finally(() => {
 				clearTimeout(handle);
 
@@ -117,6 +125,8 @@ export class EditorDictationStartAction extends EditorAction2 {
 		}
 
 		EditorDictation.get(editor)?.start();
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -148,8 +158,10 @@ export class DictationWidget extends Disposable implements IContentWidget {
 
 	constructor(private readonly editor: ICodeEditor, keybindingService: IKeybindingService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ICodeEditor=${ICodeEditor},keybindingService=${keybindingService})`);
 
 		const actionBar = this._register(new ActionBar(this.domNode));
+		consoleObservableLogger.debug(`<<< Exiting constructor(ICodeEditor=${ICodeEditor},keybindingService=${keybindingService})`);
 		const stopActionKeybinding = keybindingService.lookupKeybinding(EditorDictationStartAction.ID)?.getLabel();
 		actionBar.push(toAction({
 			id: EditorDictationStopAction.ID,
@@ -163,15 +175,21 @@ export class DictationWidget extends Disposable implements IContentWidget {
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'editorDictation';
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this.domNode;
 	}
 
 	getPosition(): IContentWidgetPosition | null {
 		if (!this.editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering getPosition()');
+			consoleObservableLogger.debug('<<< Exiting getPosition()');
 			return null;
 		}
 
@@ -187,31 +205,44 @@ export class DictationWidget extends Disposable implements IContentWidget {
 	}
 
 	beforeRender(): IDimension | null {
+		consoleObservableLogger.debug('>>> Entering beforeRender()');
 		const position = this.editor.getPosition();
+		consoleObservableLogger.debug(`beforeRender(): position → ${position}`);
 		const lineHeight = position ? this.editor.getLineHeightForPosition(position) : this.editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`beforeRender(): lineHeight → ${lineHeight}`);
 		const width = this.editor.getLayoutInfo().contentWidth * 0.7;
+		consoleObservableLogger.debug(`beforeRender(): width → ${width}`);
 
 		this.domNode.style.setProperty('--vscode-editor-dictation-widget-height', `${lineHeight}px`);
 		this.domNode.style.setProperty('--vscode-editor-dictation-widget-width', `${width}px`);
 
+		consoleObservableLogger.debug('<<< Exiting beforeRender()');
 		return null;
 	}
 
 	show() {
+		consoleObservableLogger.debug('>>> Entering show()');
 		this.editor.addContentWidget(this);
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	layout(): void {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		this.editor.layoutContentWidget(this);
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	active(): void {
+		consoleObservableLogger.debug('>>> Entering active()');
 		this.domNode.classList.add('recording');
+		consoleObservableLogger.debug('<<< Exiting active()');
 	}
 
 	hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this.domNode.classList.remove('recording');
 		this.editor.removeContentWidget(this);
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }
 
@@ -220,6 +251,8 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 	static readonly ID = 'editorDictation';
 
 	static get(editor: ICodeEditor): EditorDictation | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<EditorDictation>(EditorDictation.ID);
 	}
 
@@ -237,6 +270,7 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 		@IKeybindingService keybindingService: IKeybindingService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},speechService=${speechService},chatSpeechToTextService=${chatSpeechToTextService},logService=${logService},contextKeyService=${contextKeyService},keybindingService=${keybindingService})`);
 
 		this.widget = this._register(new DictationWidget(this.editor, keybindingService));
 		this.editorDictationInProgress = EDITOR_DICTATION_IN_PROGRESS.bindTo(contextKeyService);
@@ -244,6 +278,8 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 
 	/** True while a dictation session is active in this editor. */
 	isInProgress(): boolean {
+		consoleObservableLogger.debug('>>> Entering isInProgress()');
+		consoleObservableLogger.debug('<<< Exiting isInProgress()');
 		return !!this.editorDictationInProgress.get();
 	}
 
@@ -253,6 +289,8 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 		// Prefer the built-in on-device engine (private, in-box) when it is
 		// configured, falling back to the speech extension's provider otherwise.
 		if (this.chatSpeechToTextService.isConfigured) {
+			consoleObservableLogger.debug('>>> Entering start()');
+		consoleObservableLogger.debug('<<< Exiting start()');
 			return this.startBuiltin();
 		}
 		return this.startWithProvider();
@@ -266,6 +304,7 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 	 */
 	private async startBuiltin(): Promise<void> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`startBuiltin(): disposables → ${disposables}`);
 		this.sessionDisposables.value = disposables;
 
 		this.widget.show();
@@ -278,12 +317,15 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 		disposables.add(this.editor.onDidChangeCursorPosition(() => this.widget.layout()));
 
 		const window = getWindow(this.editor.getDomNode()) ?? getActiveWindow();
+		consoleObservableLogger.debug(`startBuiltin(): window → ${window}`);
 		await startDictation(this.chatSpeechToTextService, this.editor, window, this.logService, 'editor');
 
 		// If the session did not take (start failed without a state transition),
 		// do not leave the widget stranded.
 		if (activeDictationEditor() !== this.editor) {
+			consoleObservableLogger.debug('>>> Entering startBuiltin()');
 			this.sessionDisposables.clear();
+			consoleObservableLogger.debug('<<< Exiting startBuiltin()');
 			return;
 		}
 
@@ -300,6 +342,7 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 
 	private async startWithProvider(): Promise<void> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`startWithProvider(): disposables → ${disposables}`);
 		this.sessionDisposables.value = disposables;
 
 		this.widget.show();
@@ -309,6 +352,7 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 		disposables.add(toDisposable(() => this.editorDictationInProgress.reset()));
 
 		const collection = this.editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`startWithProvider(): collection → ${collection}`);
 		disposables.add(toDisposable(() => collection.clear()));
 
 		disposables.add(this.editor.onDidChangeCursorPosition(() => this.widget.layout()));
@@ -317,11 +361,15 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 
 		let lastReplaceTextLength = 0;
 		const replaceText = (text: string, isPreview: boolean) => {
+			consoleObservableLogger.debug('>>> Entering startWithProvider()');
 			if (!previewStart) {
+				consoleObservableLogger.debug(`>>> Entering replaceText(text=${text},isPreview=${isPreview})`);
+				consoleObservableLogger.debug(`<<< Exiting replaceText(text=${text},isPreview=${isPreview})`);
 				previewStart = assertReturnsDefined(this.editor.getPosition());
 			}
 
 			const endPosition = new Position(previewStart.lineNumber, previewStart.column + text.length);
+			consoleObservableLogger.debug(`replaceText(text=${text},isPreview=${isPreview}): endPosition → ${endPosition}`);
 			this.editor.executeEdits(EditorDictation.ID, [
 				EditOperation.replace(Range.fromPositions(previewStart, previewStart.with(undefined, previewStart.column + lastReplaceTextLength)), text)
 			], [
@@ -349,12 +397,15 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 			}
 
 			this.editor.revealPositionInCenterIfOutsideViewport(endPosition);
+			consoleObservableLogger.debug('<<< Exiting startWithProvider()');
 		};
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`startWithProvider(): cts → ${cts}`);
 		disposables.add(toDisposable(() => cts.dispose(true)));
 
 		const session = await this.speechService.createSpeechToTextSession(cts.token, 'editor');
+		consoleObservableLogger.debug(`startWithProvider(): session → ${session}`);
 		disposables.add(session.onDidChange(e => {
 			if (cts.token.isCancellationRequested) {
 				return;
@@ -391,7 +442,9 @@ export class EditorDictation extends Disposable implements IEditorContribution {
 		// Built-in dictation into this editor is owned by the shared chat
 		// dictation session; stop it there so the final transcript is applied.
 		if (isDictating() && activeDictationEditor() === this.editor) {
+			consoleObservableLogger.debug('>>> Entering stop()');
 			stopDictation();
+			consoleObservableLogger.debug('<<< Exiting stop()');
 			return;
 		}
 		this.sessionDisposables.clear();

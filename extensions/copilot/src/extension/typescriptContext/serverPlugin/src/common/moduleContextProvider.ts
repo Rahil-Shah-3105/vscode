@@ -7,6 +7,7 @@ import type tt from 'typescript/lib/tsserverlibrary';
 import { ImportsRunnable, TypeOfExpressionRunnable, TypeOfLocalsRunnable, TypesOfNeighborFilesRunnable } from './baseContextProviders';
 import { ContextProvider, type ComputeContextSession, type ContextRunnableCollector, type ProviderComputeContext, type RequestContext } from './contextProvider';
 import tss from './typescripts';
+this.logger = projectService?.logger ?? new NullLogger();
 
 export class ModuleContextProvider extends ContextProvider {
 

@@ -14,6 +14,7 @@ import { createSingleCallFunction } from '../../../common/functional.js';
 import { DisposableStore, dispose, IDisposable, toDisposable } from '../../../common/lifecycle.js';
 import { revive } from '../../../common/marshalling.js';
 import * as strings from '../../../common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isFunction, isUndefinedOrNull } from '../../../common/types.js';
 
 /**
@@ -53,6 +54,7 @@ function requestTypeToStr(type: RequestType): string {
 		case RequestType.EventListen:
 			return 'subscribe';
 		case RequestType.EventDispose:
+			consoleObservableLogger.debug(`<<< Exiting requestTypeToStr(type=${type})`);
 			return 'unsubscribe';
 	}
 }
@@ -81,6 +83,7 @@ function responseTypeToStr(type: ResponseType): string {
 		case ResponseType.PromiseErrorObj:
 			return `replyErr:`;
 		case ResponseType.EventFire:
+			consoleObservableLogger.debug(`<<< Exiting responseTypeToStr(type=${type})`);
 			return `event:`;
 	}
 }
@@ -170,11 +173,14 @@ interface IWriter {
  * @see https://en.wikipedia.org/wiki/Variable-length_quantity
  */
 function readIntVQL(reader: IReader) {
+	consoleObservableLogger.debug(`>>> Entering readIntVQL(reader=${reader})`);
 	let value = 0;
 	for (let n = 0; ; n += 7) {
 		const next = reader.read(1);
+		consoleObservableLogger.debug(`readIntVQL(reader=${reader}): next → ${next}`);
 		value |= (next.buffer[0] & 0b01111111) << n;
 		if (!(next.buffer[0] & 0b10000000)) {
+			consoleObservableLogger.debug(`<<< Exiting readIntVQL(reader=${reader})`);
 			return value;
 		}
 	}
@@ -186,6 +192,7 @@ const vqlZero = createOneByteBuffer(0);
  * @see https://en.wikipedia.org/wiki/Variable-length_quantity
  */
 function writeInt32VQL(writer: IWriter, value: number) {
+	consoleObservableLogger.debug(`>>> Entering writeInt32VQL(writer=${writer},value=${value})`);
 	if (value === 0) {
 		writer.write(vqlZero);
 		return;
@@ -197,6 +204,7 @@ function writeInt32VQL(writer: IWriter, value: number) {
 	}
 
 	const scratch = VSBuffer.alloc(len);
+	consoleObservableLogger.debug(`writeInt32VQL(writer=${writer},value=${value}): scratch → ${scratch}`);
 	for (let i = 0; value !== 0; i++) {
 		scratch.buffer[i] = value & 0b01111111;
 		value = value >>> 7;
@@ -206,6 +214,7 @@ function writeInt32VQL(writer: IWriter, value: number) {
 	}
 
 	writer.write(scratch);
+	consoleObservableLogger.debug(`<<< Exiting writeInt32VQL(writer=${writer},value=${value})`);
 }
 
 export class BufferReader implements IReader {
@@ -215,7 +224,9 @@ export class BufferReader implements IReader {
 	constructor(private buffer: VSBuffer) { }
 
 	read(bytes: number): VSBuffer {
+		consoleObservableLogger.debug(`>>> Entering read(bytes=${bytes})`);
 		const result = this.buffer.slice(this.pos, this.pos + bytes);
+		consoleObservableLogger.debug(`read(bytes=${bytes}): result → ${result}`);
 		this.pos += result.byteLength;
 		return result;
 	}
@@ -230,12 +241,16 @@ export class BufferWriter implements IWriter, IDisposable {
 	}
 
 	write(buffer: VSBuffer): void {
+		consoleObservableLogger.debug(`>>> Entering write(buffer=${buffer})`);
 		this.buffers.push(buffer);
+		consoleObservableLogger.debug(`<<< Exiting write(buffer=${buffer})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// Release the buffers so a thrown serialization error's stack can't pin them.
 		this.buffers.length = 0;
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -250,8 +265,11 @@ enum DataType {
 }
 
 function createOneByteBuffer(value: number): VSBuffer {
+	consoleObservableLogger.debug(`>>> Entering createOneByteBuffer(value=${value})`);
 	const result = VSBuffer.alloc(1);
+	consoleObservableLogger.debug(`createOneByteBuffer(value=${value}): result → ${result}`);
 	result.writeUInt8(value, 0);
+	consoleObservableLogger.debug(`<<< Exiting createOneByteBuffer(value=${value})`);
 	return result;
 }
 
@@ -267,6 +285,8 @@ const BufferPresets = {
 
 export function serialize(writer: IWriter, data: any): void {
 	if (typeof data === 'undefined') {
+		consoleObservableLogger.debug(`>>> Entering serialize(writer=${writer},data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(writer=${writer},data=${data})`);
 		writer.write(BufferPresets.Undefined);
 	} else if (typeof data === 'string') {
 		const buffer = VSBuffer.fromString(data);
@@ -295,6 +315,7 @@ export function serialize(writer: IWriter, data: any): void {
 		writeInt32VQL(writer, data);
 	} else {
 		const buffer = VSBuffer.fromString(JSON.stringify(data));
+		consoleObservableLogger.debug(`serialize(writer=${writer},data=${data}): buffer → ${buffer}`);
 		writer.write(BufferPresets.Object);
 		writeInt32VQL(writer, buffer.byteLength);
 		writer.write(buffer);
@@ -345,10 +366,12 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 	}
 
 	registerChannel(channelName: string, channel: IServerChannel<TContext>): void {
+		consoleObservableLogger.debug(`>>> Entering registerChannel(channelName=${channelName},channel=${channel})`);
 		this.channels.set(channelName, channel);
 
 		// https://github.com/microsoft/vscode/issues/72531
 		setTimeout(() => this.flushPendingRequests(channelName), 0);
+		consoleObservableLogger.debug(`<<< Exiting registerChannel(channelName=${channelName},channel=${channel})`);
 	}
 
 	private sendResponse(response: IRawResponse): void {
@@ -365,16 +388,19 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 			case ResponseType.PromiseErrorObj: {
 				const msgLength = this.send([response.type, response.id], response.data);
 				this.logger?.logOutgoing(msgLength, response.id, RequestInitiator.OtherSide, responseTypeToStr(response.type), response.data);
+				consoleObservableLogger.debug(`<<< Exiting sendResponse(response=${response})`);
 				return;
 			}
 		}
 	}
 
 	private send(header: unknown, body: any = undefined): number {
+		consoleObservableLogger.debug(`>>> Entering send(header=${header},body=${body})`);
 		const writer = new BufferWriter();
 		try {
 			serialize(writer, header);
 			serialize(writer, body);
+			consoleObservableLogger.debug(`<<< Exiting send(header=${header},body=${body})`);
 			return this.sendBuffer(writer.buffer);
 		} finally {
 			writer.dispose();
@@ -386,15 +412,20 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 			this.protocol.send(message);
 			return message.byteLength;
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering sendBuffer(message=${message})`);
 			// noop
+			consoleObservableLogger.debug(`<<< Exiting sendBuffer(message=${message})`);
 			return 0;
 		}
 	}
 
 	private onRawMessage(message: VSBuffer): void {
 		const reader = new BufferReader(message);
+		consoleObservableLogger.debug(`onRawMessage(message=${message}): reader → ${reader}`);
 		const header = deserialize(reader);
+		consoleObservableLogger.debug(`onRawMessage(message=${message}): header → ${header}`);
 		const body = deserialize(reader);
+		consoleObservableLogger.debug(`onRawMessage(message=${message}): body → ${body}`);
 		const type = header[0] as RequestType;
 
 		switch (type) {
@@ -409,15 +440,19 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 				return this.disposeActiveRequest({ type, id: header[1] });
 			case RequestType.EventDispose:
 				this.logger?.logIncoming(message.byteLength, header[1], RequestInitiator.OtherSide, `${requestTypeToStr(type)}`);
+				consoleObservableLogger.debug(`<<< Exiting onRawMessage(message=${message})`);
 				return this.disposeActiveRequest({ type, id: header[1] });
 		}
 	}
 
 	private onPromise(request: IRawPromiseRequest): void {
 		const channel = this.channels.get(request.channelName);
+		consoleObservableLogger.debug(`onPromise(request=${request}): channel → ${channel}`);
 
 		if (!channel) {
+			consoleObservableLogger.debug(`>>> Entering onPromise(request=${request})`);
 			this.collectPendingRequest(request);
+			consoleObservableLogger.error(`Exception in onPromise(request=${request}): ${(err as Error).message}`, err);
 			return;
 		}
 
@@ -431,6 +466,7 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 		}
 
 		const id = request.id;
+		consoleObservableLogger.debug(`onPromise(request=${request}): id → ${id}`);
 
 		promise.then(data => {
 			this.sendResponse({ id, data, type: ResponseType.PromiseSuccess });
@@ -453,29 +489,39 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 
 		const disposable = toDisposable(() => cancellationTokenSource.cancel());
 		this.activeRequests.set(request.id, disposable);
+		consoleObservableLogger.debug(`onPromise(request=${request}): disposable → ${disposable}`);
 	}
 
 	private onEventListen(request: IRawEventListenRequest): void {
 		const channel = this.channels.get(request.channelName);
+		consoleObservableLogger.debug(`onEventListen(request=${request}): channel → ${channel}`);
 
 		if (!channel) {
+			consoleObservableLogger.debug(`>>> Entering onEventListen(request=${request})`);
 			this.collectPendingRequest(request);
+			consoleObservableLogger.debug(`<<< Exiting onEventListen(request=${request})`);
 			return;
 		}
 
 		const id = request.id;
+		consoleObservableLogger.debug(`onEventListen(request=${request}): id → ${id}`);
 		const event = channel.listen(this.ctx, request.name, request.arg);
+		consoleObservableLogger.debug(`onEventListen(request=${request}): event → ${event}`);
 		const disposable = event(data => this.sendResponse({ id, data, type: ResponseType.EventFire }));
+		consoleObservableLogger.debug(`onEventListen(request=${request}): disposable → ${disposable}`);
 
 		this.activeRequests.set(request.id, disposable);
 	}
 
 	private disposeActiveRequest(request: IRawRequest): void {
 		const disposable = this.activeRequests.get(request.id);
+		consoleObservableLogger.debug(`disposeActiveRequest(request=${request}): disposable → ${disposable}`);
 
 		if (disposable) {
+			consoleObservableLogger.debug(`>>> Entering disposeActiveRequest(request=${request})`);
 			disposable.dispose();
 			this.activeRequests.delete(request.id);
+			consoleObservableLogger.debug(`<<< Exiting disposeActiveRequest(request=${request})`);
 		}
 	}
 
@@ -483,7 +529,9 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 		let pendingRequests = this.pendingRequests.get(request.channelName);
 
 		if (!pendingRequests) {
+			consoleObservableLogger.debug(`>>> Entering collectPendingRequest(request=${request})`);
 			pendingRequests = [];
+			consoleObservableLogger.debug(`<<< Exiting collectPendingRequest(request=${request})`);
 			this.pendingRequests.set(request.channelName, pendingRequests);
 		}
 
@@ -504,8 +552,10 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 
 	private flushPendingRequests(channelName: string): void {
 		const requests = this.pendingRequests.get(channelName);
+		consoleObservableLogger.debug(`flushPendingRequests(channelName=${channelName}): requests → ${requests}`);
 
 		if (requests) {
+			consoleObservableLogger.debug(`>>> Entering flushPendingRequests(channelName=${channelName})`);
 			for (const request of requests) {
 				clearTimeout(request.timeoutTimer);
 
@@ -516,6 +566,7 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 			}
 
 			this.pendingRequests.delete(channelName);
+			consoleObservableLogger.debug(`<<< Exiting flushPendingRequests(channelName=${channelName})`);
 		}
 	}
 
@@ -525,7 +576,9 @@ export class ChannelServer<TContext = string> implements IChannelServer<TContext
 			this.protocolListener = null;
 		}
 		dispose(this.activeRequests.values());
+		consoleObservableLogger.debug(`dispose(): this.protocolListener → ${this.protocolListener}`);
 		this.activeRequests.clear();
+		consoleObservableLogger.debug(`dispose(): this.isDisposed → ${this.isDisposed}`);
 	}
 }
 
@@ -555,6 +608,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 	constructor(private protocol: IMessagePassingProtocol, logger: IIPCLogger | null = null) {
 		this.protocolListener = this.protocol.onMessage(msg => this.onBuffer(msg));
 		this.logger = logger;
+		consoleObservableLogger.debug(`<<< Exiting constructor(protocol=${protocol},ctx=${ctx},logger=${logger},timeoutDelay=${timeoutDelay})`);
 	}
 
 	getChannel<T extends IChannel>(channelName: string): T {
@@ -563,12 +617,16 @@ export class ChannelClient implements IChannelClient, IDisposable {
 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
 		return {
 			call(command: string, arg?: any, cancellationToken?: CancellationToken) {
+				consoleObservableLogger.debug(`>>> Entering getChannel(channelName=${channelName})`);
 				if (that.isDisposed) {
+					consoleObservableLogger.debug(`<<< Exiting getChannel(channelName=${channelName})`);
+					consoleObservableLogger.debug(`>>> Entering call(command=${command},arg=${arg},cancellationToken=<redacted>)`);
 					return Promise.reject(new CancellationError());
 				}
 				return that.requestPromise(channelName, command, arg, cancellationToken);
 			},
 			listen(event: string, arg: any) {
+				consoleObservableLogger.debug(`>>> Entering listen(event=${event},arg=${arg})`);
 				if (that.isDisposed) {
 					return Event.None;
 				}
@@ -595,6 +653,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 			}
 
 			const doRequest = () => {
+				consoleObservableLogger.debug('>>> Entering doRequest()');
 				const handler: IHandler = response => {
 					switch (response.type) {
 						case ResponseType.PromiseSuccess:
@@ -628,7 +687,9 @@ export class ChannelClient implements IChannelClient, IDisposable {
 					// response, so without this it would leak (along with the rejected
 					// promise and error it retains). Clean up and reject.
 					this.handlers.delete(id);
+					consoleObservableLogger.error('Exception in doRequest():', (err as Error).message, err);
 					e(err);
+					consoleObservableLogger.debug('<<< Exiting doRequest()');
 				}
 			};
 
@@ -644,6 +705,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 			}
 
 			const cancel = () => {
+				consoleObservableLogger.debug('>>> Entering cancel()');
 				if (uninitializedPromise) {
 					uninitializedPromise.cancel();
 					uninitializedPromise = null;
@@ -652,6 +714,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 				}
 
 				e(new CancellationError());
+				consoleObservableLogger.debug('<<< Exiting cancel()');
 			};
 
 			disposable = cancellationToken.onCancellationRequested(cancel);
@@ -673,6 +736,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 
 	private requestEvent(channelName: string, name: string, arg?: any): Event<any> {
 		const id = this.lastRequestId++;
+		consoleObservableLogger.debug(`requestEvent(channelName=${channelName},name=${name},arg=${arg}): id → ${id}`);
 		const type = RequestType.EventListen;
 		const request: IRawRequest = { id, type, channelName, name, arg };
 
@@ -680,6 +744,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 
 		const emitter = new Emitter<any>({
 			onWillAddFirstListener: () => {
+				consoleObservableLogger.debug(`>>> Entering requestEvent(channelName=${channelName},name=${name},arg=${arg})`);
 				const handler: IHandler = (res: IRawResponse) => emitter.fire((res as IRawEventFireResponse).data);
 				this.handlers.set(id, handler);
 				const doRequest = () => {
@@ -694,6 +759,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 						uninitializedPromise = null;
 						doRequest();
 					}, () => { });
+				consoleObservableLogger.debug(`<<< Exiting requestEvent(channelName=${channelName},name=${name},arg=${arg})`);
 				}
 			},
 			onDidRemoveLastListener: () => {
@@ -724,6 +790,7 @@ export class ChannelClient implements IChannelClient, IDisposable {
 			case RequestType.EventDispose: {
 				const msgLength = this.send([request.type, request.id]);
 				this.logger?.logOutgoing(msgLength, request.id, RequestInitiator.LocalSide, requestTypeToStr(request.type));
+				consoleObservableLogger.debug(`<<< Exiting sendRequest(request=${request})`);
 				return;
 			}
 		}
@@ -752,8 +819,11 @@ export class ChannelClient implements IChannelClient, IDisposable {
 
 	private onBuffer(message: VSBuffer): void {
 		const reader = new BufferReader(message);
+		consoleObservableLogger.debug(`onBuffer(message=${message}): reader → ${reader}`);
 		const header = deserialize(reader);
+		consoleObservableLogger.debug(`onBuffer(message=${message}): header → ${header}`);
 		const body = deserialize(reader);
+		consoleObservableLogger.debug(`onBuffer(message=${message}): body → ${body}`);
 		const type: ResponseType = header[0];
 
 		switch (type) {
@@ -766,14 +836,18 @@ export class ChannelClient implements IChannelClient, IDisposable {
 			case ResponseType.EventFire:
 			case ResponseType.PromiseErrorObj:
 				this.logger?.logIncoming(message.byteLength, header[1], RequestInitiator.LocalSide, responseTypeToStr(type), body);
+				consoleObservableLogger.debug(`<<< Exiting onBuffer(message=${message})`);
 				return this.onResponse({ type: header[0], id: header[1], data: body });
 		}
 	}
 
 	private onResponse(response: IRawResponse): void {
 		if (response.type === ResponseType.Initialize) {
+			consoleObservableLogger.debug(`>>> Entering onResponse(response=${response})`);
 			this.state = State.Idle;
 			this._onDidInitialize.fire();
+			consoleObservableLogger.debug(`onResponse(response=${response}): this.state → ${this.state}`);
+			consoleObservableLogger.debug(`<<< Exiting onResponse(response=${response})`);
 			return;
 		}
 
@@ -789,6 +863,8 @@ export class ChannelClient implements IChannelClient, IDisposable {
 
 	private whenInitialized(): Promise<void> {
 		if (this.state === State.Idle) {
+			consoleObservableLogger.debug('>>> Entering whenInitialized()');
+			consoleObservableLogger.debug('<<< Exiting whenInitialized()');
 			return Promise.resolve();
 		} else {
 			return this.onDidInitializePromise;
@@ -944,7 +1020,9 @@ export class IPCServer<TContext = string> implements IChannelServer<TContext>, I
 				// client list is dynamic. We need to hook up and disconnection
 				// to/from clients as they come and go.
 				const eventMultiplexer = new EventMultiplexer<T>();
+				consoleObservableLogger.debug(`getMulticastEvent(channelName=${channelName},clientFilter=${clientFilter},eventName=${eventName},arg=${arg}): eventMultiplexer → ${eventMultiplexer}`);
 				const map = new Map<Connection<TContext>, IDisposable>();
+				consoleObservableLogger.debug(`getMulticastEvent(channelName=${channelName},clientFilter=${clientFilter},eventName=${eventName},arg=${arg}): map → ${map}`);
 
 				const onDidAddConnection = (connection: Connection<TContext>) => {
 					const channel = connection.channelClient.getChannel(channelName);
@@ -952,6 +1030,7 @@ export class IPCServer<TContext = string> implements IChannelServer<TContext>, I
 					const disposable = eventMultiplexer.add(event);
 
 					map.set(connection, disposable);
+					consoleObservableLogger.debug(`<<< Exiting onDidAddConnection(connection=${connection})`);
 				};
 
 				const onDidRemoveConnection = (connection: Connection<TContext>) => {
@@ -963,6 +1042,7 @@ export class IPCServer<TContext = string> implements IChannelServer<TContext>, I
 
 					disposable.dispose();
 					map.delete(connection);
+					consoleObservableLogger.debug(`<<< Exiting onDidRemoveConnection(connection=${connection})`);
 				};
 
 				that.connections.filter(clientFilter).forEach(onDidAddConnection);
@@ -979,6 +1059,7 @@ export class IPCServer<TContext = string> implements IChannelServer<TContext>, I
 		});
 		that.disposables.add(emitter);
 
+		consoleObservableLogger.debug(`getMulticastEvent(channelName=${channelName},clientFilter=${clientFilter},eventName=${eventName},arg=${arg}): emitter → ${emitter}`);
 		return emitter.event;
 	}
 
@@ -1097,17 +1178,23 @@ export class StaticRouter<TContext = string> implements IClientRouter<TContext> 
 	constructor(private fn: (ctx: TContext) => boolean | Promise<boolean>) { }
 
 	routeCall(hub: IConnectionHub<TContext>): Promise<Client<TContext>> {
+		consoleObservableLogger.debug(`>>> Entering routeCall(hub=${hub})`);
+		consoleObservableLogger.debug(`<<< Exiting routeCall(hub=${hub})`);
 		return this.route(hub);
 	}
 
 	routeEvent(hub: IConnectionHub<TContext>): Promise<Client<TContext>> {
+		consoleObservableLogger.debug(`>>> Entering routeEvent(hub=${hub})`);
+		consoleObservableLogger.debug(`<<< Exiting routeEvent(hub=${hub})`);
 		return this.route(hub);
 	}
 
 	private async route(hub: IConnectionHub<TContext>): Promise<Client<TContext>> {
 		for (const connection of hub.connections) {
+			consoleObservableLogger.debug(`>>> Entering route(hub=${hub})`);
 			if (await Promise.resolve(this.fn(connection.ctx))) {
 				return Promise.resolve(connection);
+			consoleObservableLogger.debug(`<<< Exiting route(hub=${hub})`);
 			}
 		}
 
@@ -1237,6 +1324,7 @@ export namespace ProxyChannel {
 
 		return new Proxy({}, {
 			get(_target: T, propKey: PropertyKey) {
+				consoleObservableLogger.debug(`>>> Entering get(_target=${_target},propKey=${propKey})`);
 				if (typeof propKey === 'string') {
 
 					// Check for predefined values
@@ -1252,6 +1340,8 @@ export namespace ProxyChannel {
 					// Dynamic Event
 					if (propertyIsDynamicEvent(propKey)) {
 						return function (arg: unknown) {
+						consoleObservableLogger.debug(`>>> Entering function(arg=${arg})`);
+							consoleObservableLogger.debug('<<< Exiting function()');
 							return channel.listen(propKey, arg);
 						};
 					}
@@ -1289,12 +1379,16 @@ export namespace ProxyChannel {
 	}
 
 	function propertyIsEvent(name: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering propertyIsEvent(name=${name})`);
 		// Assume a property is an event if it has a form of "onSomething"
+		consoleObservableLogger.debug(`<<< Exiting propertyIsEvent(name=${name})`);
 		return name[0] === 'o' && name[1] === 'n' && strings.isUpperAsciiLetter(name.charCodeAt(2));
 	}
 
 	function propertyIsDynamicEvent(name: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering propertyIsDynamicEvent(name=${name})`);
 		// Assume a property is a dynamic event (a method that returns an event) if it has a form of "onDynamicSomething"
+		consoleObservableLogger.debug(`<<< Exiting propertyIsDynamicEvent(name=${name})`);
 		return /^onDynamic/.test(name) && strings.isUpperAsciiLetter(name.charCodeAt(9));
 	}
 }
@@ -1306,6 +1400,7 @@ const colorTables = [
 
 function prettyWithoutArrays(data: unknown): any {
 	if (Array.isArray(data)) {
+		consoleObservableLogger.debug(`>>> Entering prettyWithoutArrays(data=${data})`);
 		return data;
 	}
 	if (data && typeof data === 'object' && typeof data.toString === 'function') {
@@ -1319,6 +1414,8 @@ function prettyWithoutArrays(data: unknown): any {
 
 function pretty(data: unknown): any {
 	if (Array.isArray(data)) {
+		consoleObservableLogger.debug(`>>> Entering pretty(data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting pretty(data=${data})`);
 		return data.map(prettyWithoutArrays);
 	}
 	return prettyWithoutArrays(data);
@@ -1327,11 +1424,15 @@ function pretty(data: unknown): any {
 function logWithColors(direction: string, totalLength: number, msgLength: number, req: number, initiator: RequestInitiator, str: string, data: any): void {
 	data = pretty(data);
 
+	consoleObservableLogger.debug(`logWithColors(direction=${direction},totalLength=${totalLength},msgLength=${msgLength},req=${req},initiator=${initiator},str=${str},data=${data}): data → ${data}`);
 	const colorTable = colorTables[initiator];
 	const color = colorTable[req % colorTable.length];
 	let args = [`%c[${direction}]%c[${String(totalLength).padStart(7, ' ')}]%c[len: ${String(msgLength).padStart(5, ' ')}]%c${String(req).padStart(5, ' ')} - ${str}`, 'color: darkgreen', 'color: grey', 'color: grey', `color: ${color}`];
+	consoleObservableLogger.debug(`logWithColors(direction=${direction},totalLength=${totalLength},msgLength=${msgLength},req=${req},initiator=${initiator},str=${str},data=${data}): args → ${args}`);
 	if (/\($/.test(str)) {
+		consoleObservableLogger.debug(`>>> Entering logWithColors(direction=${direction},totalLength=${totalLength},msgLength=${msgLength},req=${req},initiator=${initiator},str=${str},data=${data})`);
 		args = args.concat(data);
+		consoleObservableLogger.debug(`<<< Exiting logWithColors(direction=${direction},totalLength=${totalLength},msgLength=${msgLength},req=${req},initiator=${initiator},str=${str},data=${data})`);
 		args.push(')');
 	} else {
 		args.push(data);
@@ -1349,12 +1450,16 @@ export class IPCLogger implements IIPCLogger {
 	) { }
 
 	public logOutgoing(msgLength: number, requestId: number, initiator: RequestInitiator, str: string, data?: any): void {
+		consoleObservableLogger.debug(`>>> Entering logOutgoing(msgLength=${msgLength},requestId=${requestId},initiator=${initiator},str=${str},data=${data})`);
 		this._totalOutgoing += msgLength;
 		logWithColors(this._outgoingPrefix, this._totalOutgoing, msgLength, requestId, initiator, str, data);
+		consoleObservableLogger.debug(`<<< Exiting logOutgoing(msgLength=${msgLength},requestId=${requestId},initiator=${initiator},str=${str},data=${data})`);
 	}
 
 	public logIncoming(msgLength: number, requestId: number, initiator: RequestInitiator, str: string, data?: any): void {
+		consoleObservableLogger.debug(`>>> Entering logIncoming(msgLength=${msgLength},requestId=${requestId},initiator=${initiator},str=${str},data=${data})`);
 		this._totalIncoming += msgLength;
 		logWithColors(this._incomingPrefix, this._totalIncoming, msgLength, requestId, initiator, str, data);
+		consoleObservableLogger.debug(`<<< Exiting logIncoming(msgLength=${msgLength},requestId=${requestId},initiator=${initiator},str=${str},data=${data})`);
 	}
 }

@@ -7,6 +7,7 @@ import { Emitter, Event } from '../../../../base/common/event.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { IPartialCommandDetectionCapability, TerminalCapability } from './capabilities.js';
 import type { IMarker, Terminal } from '@xterm/headless';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const enum Constants {
 	/**
@@ -49,16 +50,21 @@ export class PartialCommandDetectionCapability extends DisposableStore implement
 
 	private _onData(data: string): void {
 		if (data === '\x0d') {
+			consoleObservableLogger.debug(`>>> Entering _onData(data=${data})`);
 			this._onEnter();
+			consoleObservableLogger.debug(`<<< Exiting _onData(data=${data})`);
 		}
 	}
 
 	private _onEnter(): void {
 		if (!this._terminal) {
+			consoleObservableLogger.debug('>>> Entering _onEnter()');
+			consoleObservableLogger.debug('<<< Exiting _onEnter()');
 			return;
 		}
 		if (this._terminal.buffer.active.cursorX >= Constants.MinimumPromptLength) {
 			const marker = this._terminal.registerMarker(0);
+			consoleObservableLogger.debug(`_onEnter(): marker → ${marker}`);
 			if (marker) {
 				this._commands.push(marker);
 				this._onCommandFinished.fire(marker);
@@ -69,6 +75,8 @@ export class PartialCommandDetectionCapability extends DisposableStore implement
 	private _clearCommandsInViewport(): void {
 		// Find the number of commands on the tail end of the array that are within the viewport
 		let count = 0;
+		consoleObservableLogger.debug(`_clearCommandsInViewport(): count → ${count}`);
+		consoleObservableLogger.debug('>>> Entering _clearCommandsInViewport()');
 		for (let i = this._commands.length - 1; i >= 0; i--) {
 			if (this._commands[i].line < this._terminal.buffer.active.baseY) {
 				break;
@@ -77,5 +85,6 @@ export class PartialCommandDetectionCapability extends DisposableStore implement
 		}
 		// Remove them
 		this._commands.splice(this._commands.length - count, count);
+		consoleObservableLogger.debug('<<< Exiting _clearCommandsInViewport()');
 	}
 }

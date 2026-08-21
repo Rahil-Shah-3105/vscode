@@ -10,6 +10,7 @@ import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { ILogService, LogLevel } from '../../../../log/common/log.js';
 import { PosixShellType, TerminalShellType } from '../../terminal.js';
 import type { ITerminalCommand } from '../capabilities.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const enum PromptInputState {
 	Unknown = 0,
@@ -137,41 +138,56 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	}
 
 	private _logCombinedStringIfTrace(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _logCombinedStringIfTrace(message=${message})`);
 		// Only generate the combined string if trace
 		if (this._logService.getLevel() === LogLevel.Trace) {
 			this._logService.trace(message, this.getCombinedString());
+			consoleObservableLogger.debug(`<<< Exiting _logCombinedStringIfTrace(message=${message})`);
 		}
 	}
 
 	setShellType(shellType: TerminalShellType): void {
+		consoleObservableLogger.debug(`>>> Entering setShellType(shellType=${shellType})`);
+		consoleObservableLogger.debug(`setShellType(shellType=${shellType}): this._shellType → ${this._shellType}`);
 		this._shellType = shellType;
 	}
 
 	setContinuationPrompt(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setContinuationPrompt(value=${value})`);
 		this._continuationPrompt = value;
 		this._sync();
+		consoleObservableLogger.debug(`setContinuationPrompt(value=${value}): this._continuationPrompt → ${this._continuationPrompt}`);
 	}
 
 	setLastPromptLine(value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLastPromptLine(value=${value})`);
 		this._lastPromptLine = value;
 		this._sync();
+		consoleObservableLogger.debug(`setLastPromptLine(value=${value}): this._lastPromptLine → ${this._lastPromptLine}`);
 	}
 
 	setConfidentCommandLine(value: string): void {
 		if (this._value !== value) {
+			consoleObservableLogger.debug(`>>> Entering setConfidentCommandLine(value=${value})`);
 			this._value = value;
 			this._cursorIndex = -1;
+			consoleObservableLogger.debug(`setConfidentCommandLine(value=${value}): this._value → ${this._value}`);
 			this._ghostTextIndex = -1;
 			this._onDidChangeInput.fire(this._createStateObject());
+			consoleObservableLogger.debug(`setConfidentCommandLine(value=${value}): this._cursorIndex → ${this._cursorIndex}`);
 		}
 	}
 
 	getCombinedString(emptyStringWhenEmpty?: boolean): string {
 		const value = this._value.replaceAll('\n', '\u23CE');
+		consoleObservableLogger.debug(`getCombinedString(emptyStringWhenEmpty=${emptyStringWhenEmpty}): value → ${value}`);
 		if (this._cursorIndex === -1) {
+			consoleObservableLogger.debug(`>>> Entering getCombinedString(emptyStringWhenEmpty=${emptyStringWhenEmpty})`);
+			consoleObservableLogger.debug(`<<< Exiting getCombinedString(emptyStringWhenEmpty=${emptyStringWhenEmpty})`);
 			return value;
 		}
 		let result = `${value.substring(0, this.cursorIndex)}|`;
+		consoleObservableLogger.debug(`getCombinedString(emptyStringWhenEmpty=${emptyStringWhenEmpty}): result → ${result}`);
 		if (this.ghostTextIndex !== -1) {
 			result += `${value.substring(this.cursorIndex, this.ghostTextIndex)}[`;
 			result += `${value.substring(this.ghostTextIndex)}]`;
@@ -185,6 +201,8 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	}
 
 	serialize(): ISerializedPromptInputModel {
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return {
 			modelState: this._createStateObject(),
 			commandStartX: this._commandStartX,
@@ -195,32 +213,43 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	}
 
 	deserialize(serialized: ISerializedPromptInputModel): void {
+		consoleObservableLogger.debug(`>>> Entering deserialize(serialized=${serialized})`);
 		this._value = serialized.modelState.value;
 		this._cursorIndex = serialized.modelState.cursorIndex;
 		this._ghostTextIndex = serialized.modelState.ghostTextIndex;
+		consoleObservableLogger.debug(`deserialize(serialized=${serialized}): this._value → ${this._value}`);
 		this._commandStartX = serialized.commandStartX;
 		this._lastPromptLine = serialized.lastPromptLine;
+		consoleObservableLogger.debug(`deserialize(serialized=${serialized}): this._cursorIndex → ${this._cursorIndex}`);
 		this._continuationPrompt = serialized.continuationPrompt;
 		this._lastUserInput = serialized.lastUserInput;
+		consoleObservableLogger.debug(`deserialize(serialized=${serialized}): this._ghostTextIndex → ${this._ghostTextIndex}`);
 	}
 
 	private _handleCommandStart(command: { marker: IMarker }) {
+		consoleObservableLogger.debug(`>>> Entering _handleCommandStart(command=${command})`);
 		if (this._state === PromptInputState.Input) {
 			return;
 		}
 
 		this._state = PromptInputState.Input;
 		this._commandStartMarker = command.marker;
+		consoleObservableLogger.debug(`_handleCommandStart(command=${command}): this._state → ${this._state}`);
 		this._commandStartX = this._xterm.buffer.active.cursorX;
 		this._value = '';
+		consoleObservableLogger.debug(`_handleCommandStart(command=${command}): this._commandStartMarker → ${this._commandStartMarker}`);
 		this._cursorIndex = 0;
 		this._onDidStartInput.fire(this._createStateObject());
 		this._onDidChangeInput.fire(this._createStateObject());
+		consoleObservableLogger.debug(`_handleCommandStart(command=${command}): this._commandStartX → ${this._commandStartX}`);
 
 		// Trigger a sync if prompt terminator is set as that could adjust the command start X
 		if (this._lastPromptLine) {
+			consoleObservableLogger.debug(`_handleCommandStart(command=${command}): this._value → ${this._value}`);
+			consoleObservableLogger.debug(`_handleCommandStart(command=${command}): this._cursorIndex → ${this._cursorIndex}`);
 			if (this._commandStartX !== this._lastPromptLine.length) {
 				const line = this._xterm.buffer.active.getLine(this._commandStartMarker.line);
+				consoleObservableLogger.debug(`_handleCommandStart(command=${command}): line → ${line}`);
 				if (line?.translateToString(true).startsWith(this._lastPromptLine)) {
 					this._commandStartX = this._lastPromptLine.length;
 					this._sync();
@@ -230,40 +259,51 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	}
 
 	private _handleCommandStartChanged() {
+		consoleObservableLogger.debug('>>> Entering _handleCommandStartChanged()');
 		if (this._state !== PromptInputState.Input) {
 			return;
 		}
 
 		this._commandStartX = this._xterm.buffer.active.cursorX;
 		this._onDidChangeInput.fire(this._createStateObject());
+		consoleObservableLogger.debug(`_handleCommandStartChanged(): this._commandStartX → ${this._commandStartX}`);
 		this._sync();
+		consoleObservableLogger.debug('<<< Exiting _handleCommandStartChanged()');
 	}
 
 	private _handleCommandExecuted() {
+		consoleObservableLogger.debug('>>> Entering _handleCommandExecuted()');
 		if (this._state === PromptInputState.Execute) {
 			return;
 		}
 
 		this._cursorIndex = -1;
 
+		consoleObservableLogger.debug(`_handleCommandExecuted(): this._cursorIndex → ${this._cursorIndex}`);
 		// Remove any ghost text from the input if it exists on execute
 		if (this._ghostTextIndex !== -1) {
 			this._value = this._value.substring(0, this._ghostTextIndex);
 			this._ghostTextIndex = -1;
 		}
 
+		consoleObservableLogger.debug(`_handleCommandExecuted(): this._ghostTextIndex → ${this._ghostTextIndex}`);
 		const event = this._createStateObject();
+		consoleObservableLogger.debug(`_handleCommandExecuted(): event → ${event}`);
 		if (this._lastUserInput === '\u0003') {
 			this._lastUserInput = '';
 			this._onDidInterrupt.fire(event);
 		}
 
+		consoleObservableLogger.debug(`_handleCommandExecuted(): this._lastUserInput → ${this._lastUserInput}`);
 		this._state = PromptInputState.Execute;
 		this._onDidFinishInput.fire(event);
+		consoleObservableLogger.debug(`_handleCommandExecuted(): this._state → ${this._state}`);
 		this._onDidChangeInput.fire(event);
+		consoleObservableLogger.debug('<<< Exiting _handleCommandExecuted()');
 	}
 
 	private _handleCommandFinished() {
+		consoleObservableLogger.debug('>>> Entering _handleCommandFinished()');
 		// Clear the prompt input value when command finishes to prepare for the next command
 		// This prevents runCommand from detecting leftover text and sending ^C unnecessarily
 		this._value = '';
@@ -272,14 +312,18 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 
 	@throttle(0)
 	private _sync() {
+		consoleObservableLogger.debug('>>> Entering _sync()');
 		try {
 			this._doSync();
 		} catch (e) {
+			consoleObservableLogger.error('Exception in _sync():', (e as Error).message, e);
 			this._logService.error('Error while syncing prompt input model', e);
+			consoleObservableLogger.debug('<<< Exiting _sync()');
 		}
 	}
 
 	private _doSync() {
+		consoleObservableLogger.debug('>>> Entering _doSync()');
 		if (this._state !== PromptInputState.Input) {
 			return;
 		}
@@ -291,10 +335,12 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 
 		const buffer = this._xterm.buffer.active;
 		let line = buffer.getLine(commandStartY);
+		consoleObservableLogger.debug(`_doSync(): line → ${line}`);
 		const absoluteCursorY = buffer.baseY + buffer.cursorY;
 		let cursorIndex: number | undefined;
 
 		let commandLine = line?.translateToString(true, this._commandStartX);
+		consoleObservableLogger.debug(`_doSync(): commandLine → ${commandLine}`);
 		if (this._shellType === PosixShellType.Fish && (!line || !commandLine)) {
 			commandStartY += 1;
 			line = buffer.getLine(commandStartY);
@@ -309,6 +355,7 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 		}
 
 		let value = commandLine;
+		consoleObservableLogger.debug(`_doSync(): value → ${value}`);
 		let ghostTextIndex = -1;
 		if (cursorIndex === undefined) {
 			if (absoluteCursorY === commandStartY) {
@@ -321,7 +368,9 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 		// From command start line to cursor line
 		for (let y = commandStartY + 1; y <= absoluteCursorY; y++) {
 			const nextLine = buffer.getLine(y);
+			consoleObservableLogger.debug(`_doSync(): nextLine → ${nextLine}`);
 			const lineText = nextLine?.translateToString(true);
+			consoleObservableLogger.debug(`_doSync(): lineText → ${lineText}`);
 			if (lineText && nextLine) {
 				// Check if the line wrapped without a new line (continuation) or
 				// we're on the last line and the continuation prompt is not present, so we need to add the value
@@ -354,10 +403,13 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 				// user likely just pressed enter.
 				else if (this._continuationPrompt === undefined || this._lineContainsContinuationPrompt(lineText)) {
 					const trimmedLineText = this._trimContinuationPrompt(lineText);
+					consoleObservableLogger.debug(`_doSync(): trimmedLineText → ${trimmedLineText}`);
 					value += `\n${trimmedLineText}`;
 					if (absoluteCursorY === y) {
 						const continuationCellWidth = this._getContinuationPromptCellWidth(nextLine, lineText);
+						consoleObservableLogger.debug(`_doSync(): continuationCellWidth → ${continuationCellWidth}`);
 						const relativeCursorIndex = this._getRelativeCursorIndex(continuationCellWidth, buffer, nextLine);
+						consoleObservableLogger.debug(`_doSync(): relativeCursorIndex → ${relativeCursorIndex}`);
 						cursorIndex += relativeCursorIndex + 1;
 					} else {
 						cursorIndex += trimmedLineText.length + 1;
@@ -458,6 +510,8 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	}
 
 	private _handleUserInput(e: string) {
+		consoleObservableLogger.debug(`>>> Entering _handleUserInput(e=${e})`);
+		consoleObservableLogger.debug(`_handleUserInput(e=${e}): this._lastUserInput → ${this._lastUserInput}`);
 		this._lastUserInput = e;
 	}
 
@@ -467,11 +521,15 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	 */
 	private _scanForGhostText(buffer: IBuffer, line: IBufferLine, cursorIndex: number): number {
 		if (!this.value.trim().length) {
+			consoleObservableLogger.debug(`>>> Entering _scanForGhostText(buffer=${buffer},line=${line},cursorIndex=${cursorIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting _scanForGhostText(buffer=${buffer},line=${line},cursorIndex=${cursorIndex})`);
 			return -1;
 		}
 		// Check last non-whitespace character has non-ghost text styles
 		let ghostTextIndex = -1;
+		consoleObservableLogger.debug(`_scanForGhostText(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): ghostTextIndex → ${ghostTextIndex}`);
 		let proceedWithGhostTextCheck = false;
+		consoleObservableLogger.debug(`_scanForGhostText(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): proceedWithGhostTextCheck → ${proceedWithGhostTextCheck}`);
 		let x = buffer.cursorX;
 		while (x > 0) {
 			const cell = line.getCell(--x);
@@ -492,6 +550,7 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 
 			while (x < line.length) {
 				const cell = line.getCell(x++);
+				consoleObservableLogger.debug(`_scanForGhostText(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): cell → ${cell}`);
 				if (!cell || cell.getCode() === 0) {
 					break;
 				}
@@ -521,19 +580,24 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 
 	private _scanForGhostTextAdvanced(buffer: IBuffer, line: IBufferLine, cursorIndex: number): number {
 		let ghostTextIndex = -1;
+		consoleObservableLogger.debug(`_scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): ghostTextIndex → ${ghostTextIndex}`);
 		let currentPos = buffer.cursorX; // Start scanning from the cursor position
 
 		// Map to store styles and their corresponding positions
 		const styleMap = new Map<string, number[]>();
+		consoleObservableLogger.debug(`_scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): styleMap → ${styleMap}`);
 
 		// Identify the last non-whitespace character in the line
 		let lastNonWhitespaceCell = line.getCell(currentPos);
+		consoleObservableLogger.debug(`_scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): lastNonWhitespaceCell → ${lastNonWhitespaceCell}`);
 		let nextCell: IBufferCell | undefined = lastNonWhitespaceCell;
 
 		// Scan from the cursor position to the end of the line
 		while (nextCell && currentPos < line.length) {
+			consoleObservableLogger.debug(`>>> Entering _scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex})`);
 			const styleKey = this._getCellStyleAsString(nextCell);
 
+			consoleObservableLogger.debug(`_scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): styleKey → ${styleKey}`);
 			// Track all occurrences of each unique style in the line
 			styleMap.set(styleKey, [...(styleMap.get(styleKey) ?? []), currentPos]);
 
@@ -543,17 +607,21 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 			// Update `lastNonWhitespaceCell` only if the new cell contains visible characters
 			if (nextCell?.getChars().trim().length) {
 				lastNonWhitespaceCell = nextCell;
+			consoleObservableLogger.debug(`<<< Exiting _scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex})`);
 			}
 		}
 
 		// If there's no valid last non-whitespace cell OR the first and last styles match (indicating no ghost text)
 		if (!lastNonWhitespaceCell?.getChars().trim().length ||
 			this._cellStylesMatch(line.getCell(this._commandStartX), lastNonWhitespaceCell)) {
+			consoleObservableLogger.debug(`>>> Entering _cellStylesMatch(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting _cellStylesMatch(a=${a},b=${b})`);
 			return -1;
 		}
 
 		// Retrieve the positions of all cells with the same style as `lastNonWhitespaceCell`
 		const positionsWithGhostStyle = styleMap.get(this._getCellStyleAsString(lastNonWhitespaceCell));
+		consoleObservableLogger.debug(`_scanForGhostTextAdvanced(buffer=${buffer},line=${line},cursorIndex=${cursorIndex}): positionsWithGhostStyle → ${positionsWithGhostStyle}`);
 		if (positionsWithGhostStyle) {
 			// Ghost text must start at the cursor or one char after (e.g. a space)
 			// To account for cursor movement, we also ensure there are not 5+ spaces preceding the ghost text position
@@ -598,10 +666,13 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 	 */
 	private _isPositionRightPrompt(line: IBufferLine, position: number): boolean {
 		let count = 0;
+		consoleObservableLogger.debug(`_isPositionRightPrompt(line=${line},position=${position}): count → ${count}`);
 		for (let i = position - 1; i >= this._commandStartX; i--) {
+			consoleObservableLogger.debug(`>>> Entering _isPositionRightPrompt(line=${line},position=${position})`);
 			const cell = line.getCell(i);
 			// treat missing cell or whitespace-only cell as empty; reset count on first non-empty
 			if (!cell || cell.getChars().trim().length === 0) {
+				consoleObservableLogger.debug(`_isPositionRightPrompt(line=${line},position=${position}): cell → ${cell}`);
 				count++;
 				// If we've already found 5 consecutive empties we can early-return
 				if (count >= 5) {
@@ -610,12 +681,15 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 			} else {
 				// consecutive sequence broken
 				count = 0;
+			consoleObservableLogger.debug(`<<< Exiting _isPositionRightPrompt(line=${line},position=${position})`);
 			}
 		}
 		return false;
 	}
 
 	private _getCellStyleAsString(cell: IBufferCell): string {
+		consoleObservableLogger.debug(`>>> Entering _getCellStyleAsString(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting _getCellStyleAsString(cell=${cell})`);
 		return `${cell.getFgColor()}${cell.getBgColor()}${cell.isBold()}${cell.isItalic()}${cell.isDim()}${cell.isUnderline()}${cell.isBlink()}${cell.isInverse()}${cell.isInvisible()}${cell.isStrikethrough()}${cell.isOverline()}${cell.getFgColorMode()}${cell.getBgColorMode()}`;
 	}
 
@@ -640,20 +714,27 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 
 	private _trimContinuationPrompt(lineText: string): string {
 		if (this._lineContainsContinuationPrompt(lineText)) {
+			consoleObservableLogger.debug(`>>> Entering _trimContinuationPrompt(lineText=${lineText})`);
+			consoleObservableLogger.debug(`<<< Exiting _trimContinuationPrompt(lineText=${lineText})`);
 			lineText = lineText.substring(this._continuationPrompt!.length);
 		}
+		consoleObservableLogger.debug(`_trimContinuationPrompt(lineText=${lineText}): lineText → ${lineText}`);
 		return lineText;
 	}
 
 	private _lineContainsContinuationPrompt(lineText: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _lineContainsContinuationPrompt(lineText=${lineText})`);
+		consoleObservableLogger.debug(`<<< Exiting _lineContainsContinuationPrompt(lineText=${lineText})`);
 		return !!(this._continuationPrompt && lineText.startsWith(this._continuationPrompt.trimEnd()));
 	}
 
 	private _getContinuationPromptCellWidth(line: IBufferLine, lineText: string): number {
 		if (!this._continuationPrompt || !lineText.startsWith(this._continuationPrompt.trimEnd())) {
+			consoleObservableLogger.debug(`>>> Entering _getContinuationPromptCellWidth(line=${line},lineText=${lineText})`);
 			return 0;
 		}
 		let buffer = '';
+		consoleObservableLogger.debug(`_getContinuationPromptCellWidth(line=${line},lineText=${lineText}): buffer → ${buffer}`);
 		let x = 0;
 		let cell: IBufferCell | undefined;
 		while (buffer !== this._continuationPrompt) {
@@ -662,19 +743,26 @@ export class PromptInputModel extends Disposable implements IPromptInputModel {
 				break;
 			}
 			buffer += cell.getChars();
+			consoleObservableLogger.debug(`_getContinuationPromptCellWidth(line=${line},lineText=${lineText}): cell → ${cell}`);
 		}
 		return x;
 	}
 
 	private _getRelativeCursorIndex(startCellX: number, buffer: IBuffer, line: IBufferLine): number {
+		consoleObservableLogger.debug(`>>> Entering _getRelativeCursorIndex(startCellX=${startCellX},buffer=${buffer},line=${line})`);
+		consoleObservableLogger.debug(`<<< Exiting _getRelativeCursorIndex(startCellX=${startCellX},buffer=${buffer},line=${line})`);
 		return line?.translateToString(false, startCellX, buffer.cursorX).length ?? 0;
 	}
 
 	private _isCellStyledLikeGhostText(cell: IBufferCell): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isCellStyledLikeGhostText(cell=${cell})`);
+		consoleObservableLogger.debug(`<<< Exiting _isCellStyledLikeGhostText(cell=${cell})`);
 		return !!(cell.isItalic() || cell.isDim());
 	}
 
 	private _createStateObject(): IPromptInputModelState {
+		consoleObservableLogger.debug('>>> Entering _createStateObject()');
+		consoleObservableLogger.debug('<<< Exiting _createStateObject()');
 		return Object.freeze({
 			value: this._value,
 			prefix: this.prefix,

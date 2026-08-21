@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/imageCarousel.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { SyncDescriptor } from '../../../../platform/instantiation/common/descriptors.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -68,14 +69,20 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 
 class ImageCarouselEditorInputSerializer implements IEditorSerializer {
 	canSerialize(): boolean {
+		consoleObservableLogger.debug('>>> Entering canSerialize()');
+		consoleObservableLogger.debug('<<< Exiting canSerialize()');
 		return false;
 	}
 
 	serialize(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return undefined;
 	}
 
 	deserialize(): ImageCarouselEditorInput | undefined {
+		consoleObservableLogger.debug('>>> Entering deserialize()');
+		consoleObservableLogger.debug('<<< Exiting deserialize()');
 		return undefined;
 	}
 }
@@ -98,12 +105,16 @@ interface IOpenCarouselSingleImageArgs {
 }
 
 function isCollectionArgs(args: unknown): args is IOpenCarouselCollectionArgs {
+	consoleObservableLogger.debug(`>>> Entering isCollectionArgs(args=${args})`);
+	consoleObservableLogger.debug(`<<< Exiting isCollectionArgs(args=${args})`);
 	return typeof args === 'object' && args !== null
 		&& typeof (args as IOpenCarouselCollectionArgs).collection === 'object'
 		&& typeof (args as IOpenCarouselCollectionArgs).startIndex === 'number';
 }
 
 function isSingleImageArgs(args: unknown): args is IOpenCarouselSingleImageArgs {
+	consoleObservableLogger.debug(`>>> Entering isSingleImageArgs(args=${args})`);
+	consoleObservableLogger.debug(`<<< Exiting isSingleImageArgs(args=${args})`);
 	return typeof args === 'object' && args !== null
 		&& typeof (args as IOpenCarouselSingleImageArgs).name === 'string'
 		&& typeof (args as IOpenCarouselSingleImageArgs).mimeType === 'string'
@@ -119,6 +130,7 @@ class OpenImageInCarouselAction extends Action2 {
 			title: localize2('openImageInCarousel', "Open in Images Preview"),
 			f1: false
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, args?: unknown): Promise<void> {
@@ -128,6 +140,7 @@ class OpenImageInCarouselAction extends Action2 {
 		let startIndex: number;
 
 		if (isCollectionArgs(args)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			collection = args.collection;
 			startIndex = args.startIndex;
 		} else if (isSingleImageArgs(args)) {
@@ -151,6 +164,9 @@ class OpenImageInCarouselAction extends Action2 {
 
 		const input = new ImageCarouselEditorInput(collection, startIndex);
 		await editorService.openEditor(input, { pinned: true });
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},resource=${resource})`);
+		consoleObservableLogger.error(`Exception in run(accessor=${accessor},resource=${resource}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -162,17 +178,22 @@ registerAction2(OpenImageInCarouselAction);
 const MEDIA_EXTENSION_REGEX = /^\.(png|jpg|jpeg|jpe|gif|webp|svg|bmp|ico|mp4|webm|mov)$/i;
 
 function isMediaResource(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMediaResource(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isMediaResource(uri=${uri})`);
 	return MEDIA_EXTENSION_REGEX.test(extname(uri));
 }
 
 async function collectImageFilesFromFolder(fileService: IFileService, folderUri: URI): Promise<URI[]> {
 	const stat = await fileService.resolve(folderUri);
+	consoleObservableLogger.debug(`collectImageFilesFromFolder(fileService=${fileService},folderUri=${folderUri}): stat → ${stat}`);
 	const imageUris: URI[] = [];
 	if (stat.children) {
+		consoleObservableLogger.debug(`>>> Entering collectImageFilesFromFolder(fileService=${fileService},folderUri=${folderUri})`);
 		for (const child of stat.children) {
 			if (child.isFile && isMediaResource(child.resource)) {
 				imageUris.push(child.resource);
 			}
+		consoleObservableLogger.debug(`<<< Exiting collectImageFilesFromFolder(fileService=${fileService},folderUri=${folderUri})`);
 		}
 	}
 	imageUris.sort((a, b) => basename(a).localeCompare(basename(b)));
@@ -180,6 +201,8 @@ async function collectImageFilesFromFolder(fileService: IFileService, folderUri:
 }
 
 function createImageEntries(uris: URI[]): ICarouselImage[] {
+	consoleObservableLogger.debug(`>>> Entering createImageEntries(uris=${uris})`);
+	consoleObservableLogger.debug(`<<< Exiting createImageEntries(uris=${uris})`);
 	return uris.map(uri => ({
 		id: generateUuid(),
 		name: basename(uri),
@@ -211,12 +234,19 @@ class OpenImagesInCarouselFromExplorerAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, resource?: URI): Promise<void> {
 		const explorerService = accessor.get(IExplorerService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): explorerService → ${explorerService}`);
 		const fileService = accessor.get(IFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): fileService → ${fileService}`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): editorService → ${editorService}`);
 		const notificationService = accessor.get(INotificationService);
 		const contextService = accessor.get(IWorkspaceContextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): notificationService → ${notificationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): contextService → ${contextService}`);
 
 		const context = explorerService.getContext(true);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): context → ${context}`);
 
 		let imageUris: URI[] = [];
 		let startUri: URI | undefined;
@@ -231,6 +261,7 @@ class OpenImagesInCarouselFromExplorerAction extends Action2 {
 					folderUri = resource;
 				} else {
 					const folders = contextService.getWorkspace().folders;
+					consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): folders → ${folders}`);
 					if (folders.length > 0) {
 						folderUri = folders[0].uri;
 					}
@@ -241,20 +272,24 @@ class OpenImagesInCarouselFromExplorerAction extends Action2 {
 				}
 			} else {
 				const hasSingleImageFile = context.length === 1 && !context[0].isDirectory && isMediaResource(context[0].resource);
+				consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): hasSingleImageFile → ${hasSingleImageFile}`);
 
 				if (hasSingleImageFile) {
 					// Single image: show all sibling images in the same folder with
 					// the selected image focused
 					startUri = context[0].resource;
 					const parentUri = dirname(context[0].resource);
+					consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): parentUri → ${parentUri}`);
 					imageUris = await collectImageFilesFromFolder(fileService, parentUri);
 				} else {
 					// Multiple items or a folder: collect images from selection,
 					// deduplicating in case a folder and its children are both selected
 					const seen = new ResourceSet();
+					consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): seen → ${seen}`);
 					for (const item of context) {
 						if (item.isDirectory) {
 							const folderImages = await collectImageFilesFromFolder(fileService, item.resource);
+							consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): folderImages → ${folderImages}`);
 							for (const uri of folderImages) {
 								if (!seen.has(uri)) {
 									seen.add(uri);
@@ -274,6 +309,7 @@ class OpenImagesInCarouselFromExplorerAction extends Action2 {
 				}
 			}
 		} catch {
+			consoleObservableLogger.error(`Exception in run(accessor=${accessor},resource=${resource}): (no error binding)`);
 			notificationService.error(localize('folderReadError', "Could not read folder contents."));
 			return;
 		}
@@ -284,10 +320,14 @@ class OpenImagesInCarouselFromExplorerAction extends Action2 {
 		}
 
 		const images = createImageEntries(imageUris);
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): images → ${images}`);
 
 		let startIndex = 0;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): startIndex → ${startIndex}`);
 		if (startUri) {
 			const idx = images.findIndex(img => img.uri?.toString() === startUri!.toString());
+			consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): startIndex → ${startIndex}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): idx → ${idx}`);
 			if (idx >= 0) {
 				startIndex = idx;
 			}
@@ -304,6 +344,7 @@ class OpenImagesInCarouselFromExplorerAction extends Action2 {
 
 		const input = new ImageCarouselEditorInput(collection, startIndex);
 		await editorService.openEditor(input, { pinned: true });
+		consoleObservableLogger.debug(`run(accessor=${accessor},resource=${resource}): input → ${input}`);
 	}
 }
 

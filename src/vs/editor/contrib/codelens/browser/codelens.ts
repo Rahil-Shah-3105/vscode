@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,7 +30,9 @@ export class CodeLensModel {
 	private _store: DisposableStore | undefined;
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	get isDisposed(): boolean {
@@ -38,7 +41,9 @@ export class CodeLensModel {
 
 	add(list: CodeLensList, provider: CodeLensProvider): void {
 		if (isDisposable(list)) {
+			consoleObservableLogger.debug(`>>> Entering add(list=${list},provider=${provider})`);
 			this._store ??= new DisposableStore();
+			consoleObservableLogger.debug(`<<< Exiting add(list=${list},provider=${provider})`);
 			this._store.add(list);
 		}
 		for (const symbol of list.lenses) {
@@ -96,6 +101,7 @@ export async function getCodeLensModel(registry: LanguageFeatureRegistry<CodeLen
 }
 
 CommandsRegistry.registerCommand('_executeCodeLensProvider', function (accessor, ...args: [URI, number | undefined | null]) {
+	consoleObservableLogger.debug('>>> Entering registerCommand()');
 	let [uri, itemResolveCount] = args;
 	assertType(URI.isUri(uri));
 	assertType(typeof itemResolveCount === 'number' || !itemResolveCount);
@@ -103,12 +109,14 @@ CommandsRegistry.registerCommand('_executeCodeLensProvider', function (accessor,
 	const { codeLensProvider } = accessor.get(ILanguageFeaturesService);
 
 	const model = accessor.get(IModelService).getModel(uri);
+	consoleObservableLogger.debug(`registerCommand(): model → ${model}`);
 	if (!model) {
 		throw illegalArgument();
 	}
 
 	const result: CodeLens[] = [];
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`registerCommand(): disposables → ${disposables}`);
 	return getCodeLensModel(codeLensProvider, model, CancellationToken.None).then(value => {
 
 		disposables.add(value);

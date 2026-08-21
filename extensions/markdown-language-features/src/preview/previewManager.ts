@@ -18,6 +18,7 @@ import { RenderedDiffWarningManager } from './renderedDiffWarning';
 import { scrollEditorToLine, StartingScrollFragment, StartingScrollLine, StartingScrollLocation } from './scrolling';
 import { getVisibleLine, TopmostLineMonitor } from './topmostLineMonitor';
 import type { DiffScrollSyncData, MarkdownPreviewLineChanges } from '../../types/previewMessaging';
+const logger = new VsCodeOutputLogger();
 
 
 export interface DynamicPreviewSettings {
@@ -33,6 +34,8 @@ class PreviewStore<T extends IManagedMarkdownPreview> extends Disposable {
 	public override dispose(): void {
 		super.dispose();
 		for (const preview of this.#previews) {
+			logger.debug('>>> Entering dispose()');
+			logger.debug('<<< Exiting dispose()');
 			preview.dispose();
 		}
 		this.#previews.clear();
@@ -44,8 +47,11 @@ class PreviewStore<T extends IManagedMarkdownPreview> extends Disposable {
 
 	public get(resource: vscode.Uri, previewSettings: DynamicPreviewSettings): T | undefined {
 		const previewColumn = this.#resolvePreviewColumn(previewSettings);
+		logger.debug(`get(resource=${resource},previewSettings=${previewSettings}): previewColumn → ${previewColumn}`);
 		for (const preview of this.#previews) {
+			logger.debug(`>>> Entering get(resource=${resource},previewSettings=${previewSettings})`);
 			if (preview.matchesResource(resource, previewColumn, previewSettings.locked)) {
+			logger.debug(`<<< Exiting get(resource=${resource},previewSettings=${previewSettings})`);
 				return preview;
 			}
 		}
@@ -53,15 +59,21 @@ class PreviewStore<T extends IManagedMarkdownPreview> extends Disposable {
 	}
 
 	public add(preview: T) {
+		logger.debug(`>>> Entering add(preview=${preview})`);
 		this.#previews.add(preview);
+		logger.debug(`<<< Exiting add(preview=${preview})`);
 	}
 
 	public delete(preview: T) {
+		logger.debug(`>>> Entering delete(preview=${preview})`);
 		this.#previews.delete(preview);
+		logger.debug(`<<< Exiting delete(preview=${preview})`);
 	}
 
 	#resolvePreviewColumn(previewSettings: DynamicPreviewSettings): vscode.ViewColumn | undefined {
 		if (previewSettings.previewColumn === vscode.ViewColumn.Active) {
+			logger.debug(`>>> Entering resolvePreviewColumn(previewSettings=${previewSettings})`);
+			logger.debug(`<<< Exiting resolvePreviewColumn(previewSettings=${previewSettings})`);
 			return vscode.window.tabGroups.activeTabGroup.viewColumn;
 		}
 
@@ -97,6 +109,7 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 		workspaceState: vscode.Memento,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(contentProvider=${contentProvider},logger=${logger},contributions=${contributions},opener=${opener},workspaceState=${workspaceState})`);
 
 		this.#contentProvider = contentProvider;
 		this.#logger = logger;
@@ -114,28 +127,35 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 			// When at a markdown file, apply existing scroll settings
 			if (textEditor?.document && isMarkdownFile(textEditor.document)) {
 				const line = this.#topmostLineMonitor.getPreviousStaticEditorLineByUri(textEditor.document.uri);
+				logger.debug(`constructor(contentProvider=${contentProvider},logger=${logger},contributions=${contributions},opener=${opener},workspaceState=${workspaceState}): line → ${line}`);
 				if (typeof line === 'number') {
 					scrollEditorToLine(line, textEditor);
+					logger.debug(`<<< Exiting constructor(contentProvider=${contentProvider},logger=${logger},contributions=${contributions},opener=${opener},workspaceState=${workspaceState})`);
 				}
 			}
 		}));
 	}
 
 	public refresh() {
+		logger.debug('>>> Entering refresh()');
 		for (const preview of this.#dynamicPreviews) {
 			preview.refresh();
 		}
+		logger.info(`refresh()=: database operation took ${Date.now() - startTime} ms`);
 		for (const preview of this.#staticPreviews) {
 			preview.refresh();
+			logger.debug('<<< Exiting refresh()');
 		}
 	}
 
 	public updateConfiguration() {
+		logger.debug('>>> Entering updateConfiguration()');
 		for (const preview of this.#dynamicPreviews) {
 			preview.updateConfiguration();
 		}
 		for (const preview of this.#staticPreviews) {
 			preview.updateConfiguration();
+			logger.debug('<<< Exiting updateConfiguration()');
 		}
 	}
 
@@ -155,19 +175,26 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 			resource,
 			scrollLocation
 		);
+		logger.debug(`<<< Exiting openDynamicPreview(resource=${resource},settings=${settings})`);
 	}
 
 	public get activePreviewResource() {
+		logger.debug('>>> Entering activePreviewResource()');
+		logger.debug('<<< Exiting activePreviewResource()');
 		return this.#activePreview?.resource;
 	}
 
 	public get activePreviewResourceColumn() {
+		logger.debug('>>> Entering activePreviewResourceColumn()');
+		logger.debug('<<< Exiting activePreviewResourceColumn()');
 		return this.#activePreview?.resourceColumn;
 	}
 
 	public findPreview(resource: vscode.Uri): IManagedMarkdownPreview | undefined {
 		for (const preview of [...this.#dynamicPreviews, ...this.#staticPreviews]) {
+			logger.debug(`>>> Entering findPreview(resource=${resource})`);
 			if (preview.resource.fsPath === resource.fsPath) {
+			logger.debug(`<<< Exiting findPreview(resource=${resource})`);
 				return preview;
 			}
 		}
@@ -175,6 +202,7 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 	}
 
 	public toggleLock() {
+		logger.debug('>>> Entering toggleLock()');
 		const preview = this.#activePreview;
 		if (preview instanceof DynamicMarkdownPreview) {
 			preview.toggleLock();
@@ -183,13 +211,16 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 			for (const otherPreview of this.#dynamicPreviews) {
 				if (otherPreview !== preview && preview.matches(otherPreview)) {
 					otherPreview.dispose();
+					logger.debug('<<< Exiting toggleLock()');
 				}
 			}
 		}
 	}
 
 	public openDocumentLink(linkText: string, fromResource: vscode.Uri) {
+		logger.debug(`>>> Entering openDocumentLink(linkText=${linkText},fromResource=${fromResource})`);
 		const viewColumn = this.findPreview(fromResource)?.resourceColumn;
+		logger.debug(`openDocumentLink(linkText=${linkText},fromResource=${fromResource}): viewColumn → ${viewColumn}`);
 		return this.#opener.openDocumentLink(linkText, fromResource, viewColumn);
 	}
 
@@ -199,6 +230,7 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 	): Promise<void> {
 		try {
 			const resource = vscode.Uri.parse(state.resource);
+			logger.debug(`deserializeWebviewPanel(webview=${webview},state=${state}): resource → ${resource}`);
 			const locked = state.locked;
 			const line = state.line;
 			const resourceColumn = state.resourceColumn;
@@ -215,6 +247,7 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 
 			this.#registerDynamicPreview(preview);
 		} catch (e) {
+			logger.debug(`>>> Entering deserializeWebviewPanel(webview=${webview},state=${state})`);
 			console.error(e);
 
 			webview.webview.html = /* html */`<!DOCTYPE html>
@@ -248,6 +281,7 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 				<p>${vscode.l10n.t("An unexpected error occurred while restoring the Markdown preview.")}</p>
 			</body>
 			</html>`;
+			logger.debug(`<<< Exiting deserializeWebviewPanel(webview=${webview},state=${state})`);
 		}
 	}
 
@@ -255,23 +289,32 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 		document: vscode.TextDocument,
 		webview: vscode.WebviewPanel
 	): Promise<void> {
+		logger.debug(`>>> Entering resolveCustomTextEditor(document=${document},webview=${webview})`);
 		this.#resolveCustomTextEditor(document, webview);
+		logger.debug(`<<< Exiting resolveCustomTextEditor(document=${document},webview=${webview},getLineChanges=${getLineChanges},getDiffScrollSync=${getDiffScrollSync})`);
+		logger.debug(`<<< Exiting resolveCustomTextEditor(document=${document},webview=${webview})`);
 	}
 
 	public async resolveCustomTextEditorInlineDiff(
 		documents: vscode.CustomEditorDiffDocuments<vscode.TextDocument>,
 		webview: vscode.WebviewPanel
 	): Promise<void> {
+		logger.debug(`>>> Entering resolveCustomTextEditorInlineDiff(documents=${documents},webview=${webview})`);
 		const lineDiffProvider = new MarkdownPreviewLineDiffProvider(documents.original, documents.modified);
+		logger.debug(`resolveCustomTextEditorInlineDiff(documents=${documents},webview=${webview}): lineDiffProvider → ${lineDiffProvider}`);
 		const preview = this.#resolveCustomTextEditor(documents.modified, webview, () => lineDiffProvider.getModifiedLineChanges());
+		logger.debug(`resolveCustomTextEditorInlineDiff(documents=${documents},webview=${webview}): preview → ${preview}`);
 		this.#refreshPreviewWhenDocumentChanges(preview, documents.original);
+		logger.debug(`<<< Exiting resolveCustomTextEditorInlineDiff(documents=${documents},webview=${webview})`);
 	}
 
 	public async resolveCustomTextEditorSideBySideDiff(
 		documents: vscode.CustomEditorDiffDocuments<vscode.TextDocument>,
 		webviewPanels: vscode.CustomEditorSideBySideDiffWebviewPanels
 	): Promise<void> {
+		logger.debug(`>>> Entering resolveCustomTextEditorSideBySideDiff(documents=${documents},webviewPanels=${webviewPanels})`);
 		const lineDiffProvider = new MarkdownPreviewLineDiffProvider(documents.original, documents.modified);
+		logger.debug(`resolveCustomTextEditorSideBySideDiff(documents=${documents},webviewPanels=${webviewPanels}): lineDiffProvider → ${lineDiffProvider}`);
 		const channelName = `md-diff-scroll-${generateUuid()}`;
 		const originalPreview = this.#resolveCustomTextEditor(
 			documents.original, webviewPanels.original,
@@ -290,7 +333,9 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 				lineMappings: [...await lineDiffProvider.getOriginalToModifiedMappings()],
 			}));
 		this.#refreshPreviewWhenDocumentChanges(originalPreview, documents.modified);
+		logger.debug(`resolveCustomTextEditorSideBySideDiff(documents=${documents},webviewPanels=${webviewPanels}): channelName → ${channelName}`);
 		this.#refreshPreviewWhenDocumentChanges(modifiedPreview, documents.original);
+		logger.debug(`<<< Exiting resolveCustomTextEditorSideBySideDiff(documents=${documents},webviewPanels=${webviewPanels})`);
 	}
 
 	#resolveCustomTextEditor(
@@ -314,17 +359,21 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 			getDiffScrollSync
 		);
 		this.#registerStaticPreview(preview);
+		logger.debug(`resolveCustomTextEditor(document=${document},webview=${webview},getLineChanges=${getLineChanges},getDiffScrollSync=${getDiffScrollSync}): lineNumber → ${lineNumber}`);
 		this.#setActivePreview(preview);
 		return preview;
 	}
 
 	#refreshPreviewWhenDocumentChanges(preview: StaticMarkdownPreview, document: vscode.TextDocument): void {
+		logger.debug(`>>> Entering refreshPreviewWhenDocumentChanges(preview=${preview},document=${document})`);
 		const listener = vscode.workspace.onDidChangeTextDocument(event => {
 			if (event.document.uri.toString() === document.uri.toString()) {
 				preview.refresh();
 			}
 		});
+		const startTime: number = Date.now();
 		preview.onDispose(() => listener.dispose());
+		logger.debug(`<<< Exiting refreshPreviewWhenDocumentChanges(preview=${preview},document=${document})`);
 	}
 
 	#createNewDynamicPreview(
@@ -332,6 +381,7 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 		previewSettings: DynamicPreviewSettings,
 		scrollLocation: StartingScrollLocation | undefined,
 	): DynamicMarkdownPreview {
+		logger.debug(`>>> Entering createNewDynamicPreview(resource=${resource},previewSettings=${previewSettings},scrollLocation=${scrollLocation})`);
 		const preview = DynamicMarkdownPreview.create(
 			{
 				resource,
@@ -348,16 +398,19 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 			this.#opener);
 
 		this.#setActivePreview(preview);
+		logger.debug(`<<< Exiting createNewDynamicPreview(resource=${resource},previewSettings=${previewSettings},scrollLocation=${scrollLocation})`);
 		return this.#registerDynamicPreview(preview);
 	}
 
 	#getActiveTextEditorScrollLocation(resource: vscode.Uri): StartingScrollLine | undefined {
 		const editor = vscode.window.activeTextEditor;
 		if (editor?.document.uri.toString() !== resource.toString()) {
+			logger.debug(`>>> Entering getActiveTextEditorScrollLocation(resource=${resource})`);
 			return undefined;
 		}
 
 		const line = getVisibleLine(editor);
+		logger.debug(`getActiveTextEditorScrollLocation(resource=${resource}): line → ${line}`);
 		return typeof line === 'number' ? new StartingScrollLine(line) : undefined;
 	}
 
@@ -365,6 +418,8 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 		this.#dynamicPreviews.add(preview);
 
 		preview.onDispose(() => {
+			logger.debug(`>>> Entering registerDynamicPreview(preview=${preview})`);
+			logger.debug(`<<< Exiting registerDynamicPreview(preview=${preview})`);
 			this.#dynamicPreviews.delete(preview);
 		});
 
@@ -381,6 +436,8 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 		this.#staticPreviews.add(preview);
 
 		preview.onDispose(() => {
+			logger.debug(`>>> Entering registerStaticPreview(preview=${preview})`);
+			logger.debug(`<<< Exiting registerStaticPreview(preview=${preview})`);
 			this.#staticPreviews.delete(preview);
 		});
 
@@ -390,6 +447,8 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 
 	#trackActive(preview: IManagedMarkdownPreview): void {
 		preview.onDidChangeViewState(({ webviewPanel }) => {
+			logger.debug(`>>> Entering trackActive(preview=${preview})`);
+			logger.debug(`<<< Exiting trackActive(preview=${preview})`);
 			this.#setActivePreview(webviewPanel.active ? preview : undefined);
 		});
 
@@ -401,8 +460,10 @@ export class MarkdownPreviewManager extends Disposable implements vscode.Webview
 	}
 
 	#setActivePreview(preview: IManagedMarkdownPreview | undefined): void {
+		logger.debug(`>>> Entering setActivePreview(preview=${preview})`);
 		this.#activePreview = preview;
 		this.#renderedDiffWarning.setActiveDiffPreview(!!preview?.isDiffView);
+		logger.debug(`<<< Exiting setActivePreview(preview=${preview})`);
 	}
 
 }

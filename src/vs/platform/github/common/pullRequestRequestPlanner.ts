@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ export class PullRequestRequestPlanner {
 					? { fragment, strategy: 'graphql', priority: requestPriority, completeWhenSuccessful: true }
 					: { fragment, strategy: 'restMergeabilityFallback', priority: requestPriority, completeWhenSuccessful: false };
 			case 'participants':
+				consoleObservableLogger.debug(`<<< Exiting plan(fragment=${fragment},priority=${priority},capabilities=${capabilities})`);
 				return { fragment, strategy: 'rest', priority: requestPriority, completeWhenSuccessful: true };
 		}
 	}
@@ -53,5 +55,6 @@ function toGitHubRequestPriority(priority: PullRequestPriority): GitHubRequestPr
 		case 'interactive': return 'interactive';
 		case 'visible': return 'visible';
 		case 'background': return 'background';
+		consoleObservableLogger.debug(`<<< Exiting toGitHubRequestPriority(priority=${priority})`);
 	}
 }

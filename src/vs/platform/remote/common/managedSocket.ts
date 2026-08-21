@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -9,8 +10,10 @@ import { Disposable, DisposableStore } from '../../../base/common/lifecycle.js';
 import { ISocket, SocketCloseEvent, SocketDiagnostics, SocketDiagnosticsEventType } from '../../../base/parts/ipc/common/ipc.net.js';
 
 export const makeRawSocketHeaders = (path: string, query: string, deubgLabel: string) => {
+	consoleObservableLogger.debug(`>>> Entering makeRawSocketHeaders(path=${path},query=${query},deubgLabel=${deubgLabel})`);
 	// https://tools.ietf.org/html/rfc6455#section-4
 	const buffer = new Uint8Array(16);
+	consoleObservableLogger.debug(`makeRawSocketHeaders(path=${path},query=${query},deubgLabel=${deubgLabel}): buffer → ${buffer}`);
 	for (let i = 0; i < 16; i++) {
 		buffer[i] = Math.round(Math.random() * 256);
 	}
@@ -23,6 +26,7 @@ export const makeRawSocketHeaders = (path: string, query: string, deubgLabel: st
 		`Sec-WebSocket-Key: ${nonce}`
 	];
 
+	consoleObservableLogger.debug(`<<< Exiting makeRawSocketHeaders(path=${path},query=${query},deubgLabel=${deubgLabel})`);
 	return headers.join('\r\n') + '\r\n\r\n';
 };
 
@@ -103,6 +107,7 @@ export abstract class ManagedSocket extends Disposable implements ISocket {
 		half: RemoteSocketHalf,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(debugLabel=${debugLabel},half=${half})`);
 
 		this._register(half.onData);
 		this._register(half.onData.event(data => this.pausableDataEmitter.fire(data)));
@@ -113,29 +118,39 @@ export abstract class ManagedSocket extends Disposable implements ISocket {
 
 	/** Pauses data events until a new listener comes in onData() */
 	public pauseData() {
+		consoleObservableLogger.debug('>>> Entering pauseData()');
 		this.pausableDataEmitter.pause();
+		consoleObservableLogger.debug('<<< Exiting pauseData()');
 	}
 
 	/** Flushes data to the socket. */
 	public drain(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering drain()');
+		consoleObservableLogger.debug('<<< Exiting drain()');
 		return Promise.resolve();
 	}
 
 	/** Ends the remote socket. */
 	public end(): void {
+		consoleObservableLogger.debug('>>> Entering end()');
 		this.ended = true;
 		this.closeRemote();
+		consoleObservableLogger.debug(`end(): this.ended → ${this.ended}`);
 	}
 
 	public abstract write(buffer: VSBuffer): void;
 	protected abstract closeRemote(): void;
 
 	traceSocketEvent(type: SocketDiagnosticsEventType, data?: VSBuffer | Uint8Array | ArrayBuffer | ArrayBufferView | unknown): void {
+		consoleObservableLogger.debug(`>>> Entering traceSocketEvent(type=${type},data=${data})`);
 		SocketDiagnostics.traceSocketEvent(this, this.debugLabel, type, data);
+		consoleObservableLogger.debug(`<<< Exiting traceSocketEvent(type=${type},data=${data})`);
 	}
 
 	override dispose(): void {
 		if (!this.ended) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this.closeRemote();
 		}
 

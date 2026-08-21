@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/bannerpart.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize, localize2 } from '../../../../nls.js';
 import { $, addDisposableListener, append, clearNode, EventType, isHTMLElement } from '../../../../base/browser/dom.js';
 import { asCSSUrl } from '../../../../base/browser/cssValue.js';
@@ -77,15 +78,19 @@ export class BannerPart extends Part implements IBannerService {
 		this.element = parent;
 		this.element.tabIndex = 0;
 
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): this.element → ${this.element}`);
 		// Restore focused action if needed
 		this._register(addDisposableListener(this.element, EventType.FOCUS, () => {
+			consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent})`);
 			if (this.focusedActionIndex !== -1) {
 				this.focusActionLink();
+			consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent})`);
 			}
 		}));
 
 		// Track focus
 		const scopedContextKeyService = this._register(this.contextKeyService.createScoped(this.element));
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): scopedContextKeyService → ${scopedContextKeyService}`);
 		BannerFocused.bindTo(scopedContextKeyService).set(true);
 
 		return this.element;
@@ -100,20 +105,24 @@ export class BannerPart extends Part implements IBannerService {
 
 		// Remember choice
 		if (typeof item.onClose === 'function') {
+			consoleObservableLogger.debug(`>>> Entering close(item=${item})`);
 			item.onClose();
 		}
 
 		this.item = undefined;
+		consoleObservableLogger.debug(`close(item=${item}): this.item → ${this.item}`);
 	}
 
 	private focusActionLink(): void {
 		const length = this.item?.actions?.length ?? 0;
 
 		if (this.focusedActionIndex < length) {
+			consoleObservableLogger.debug('>>> Entering focusActionLink()');
 			const actionLink = this.messageActionsContainer?.children[this.focusedActionIndex];
 			if (isHTMLElement(actionLink)) {
 				this.actionBar?.setFocusable(false);
 				actionLink.focus();
+			consoleObservableLogger.debug('<<< Exiting focusActionLink()');
 			}
 		} else {
 			this.actionBar?.focus(0);
@@ -122,6 +131,8 @@ export class BannerPart extends Part implements IBannerService {
 
 	private getAriaLabel(item: IBannerItem): string | undefined {
 		if (item.ariaLabel) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting getAriaLabel(item=${item})`);
 			return item.ariaLabel;
 		}
 		if (typeof item.message === 'string') {
@@ -133,8 +144,12 @@ export class BannerPart extends Part implements IBannerService {
 
 	private getBannerMessage(message: MarkdownString | string): HTMLElement {
 		if (typeof message === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getBannerMessage(message=${message})`);
 			const element = $('span');
 			element.textContent = message;
+			consoleObservableLogger.debug(`getBannerMessage(message=${message}): element → ${element}`);
+			consoleObservableLogger.debug(`<<< Exiting getBannerMessage(message=${message})`);
+			consoleObservableLogger.debug(`getBannerMessage(message=${message}): element.textContent → ${element.textContent}`);
 			return element;
 		}
 
@@ -143,35 +158,49 @@ export class BannerPart extends Part implements IBannerService {
 
 	private setVisibility(visible: boolean): void {
 		if (visible !== this.visible) {
+			consoleObservableLogger.debug(`>>> Entering setVisibility(visible=${visible})`);
 			this.visible = visible;
 			this.focusedActionIndex = -1;
+			consoleObservableLogger.debug(`setVisibility(visible=${visible}): this.visible → ${this.visible}`);
+			consoleObservableLogger.debug(`setVisibility(visible=${visible}): this.focusedActionIndex → ${this.focusedActionIndex}`);
 
 			this.layoutService.setPartHidden(!visible, Parts.BANNER_PART);
 			this._onDidChangeSize.fire(undefined);
+			consoleObservableLogger.debug(`<<< Exiting setVisibility(visible=${visible})`);
 		}
 	}
 
 	focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.focusedActionIndex = -1;
 		this.element.focus();
+		consoleObservableLogger.debug(`focus(): this.focusedActionIndex → ${this.focusedActionIndex}`);
 	}
 
 	focusNextAction(): void {
+		consoleObservableLogger.debug('>>> Entering focusNextAction()');
 		const length = this.item?.actions?.length ?? 0;
 		this.focusedActionIndex = this.focusedActionIndex < length ? this.focusedActionIndex + 1 : 0;
 
+		consoleObservableLogger.debug(`focusNextAction(): this.focusedActionIndex → ${this.focusedActionIndex}`);
 		this.focusActionLink();
+		consoleObservableLogger.debug('<<< Exiting focusNextAction()');
 	}
 
 	focusPreviousAction(): void {
+		consoleObservableLogger.debug('>>> Entering focusPreviousAction()');
 		const length = this.item?.actions?.length ?? 0;
 		this.focusedActionIndex = this.focusedActionIndex > 0 ? this.focusedActionIndex - 1 : length;
 
+		consoleObservableLogger.debug(`focusPreviousAction(): this.focusedActionIndex → ${this.focusedActionIndex}`);
 		this.focusActionLink();
+		consoleObservableLogger.debug('<<< Exiting focusPreviousAction()');
 	}
 
 	hide(id: string): void {
 		if (this.item?.id !== id) {
+			consoleObservableLogger.debug(`>>> Entering hide(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting hide(id=${id})`);
 			return;
 		}
 
@@ -180,6 +209,7 @@ export class BannerPart extends Part implements IBannerService {
 
 	show(item: IBannerItem): void {
 		if (item.id === this.item?.id) {
+			consoleObservableLogger.debug(`>>> Entering show(item=${item})`);
 			this.setVisibility(true);
 			return;
 		}
@@ -189,12 +219,14 @@ export class BannerPart extends Part implements IBannerService {
 
 		// Banner aria label
 		const ariaLabel = this.getAriaLabel(item);
+		consoleObservableLogger.debug(`show(item=${item}): ariaLabel → ${ariaLabel}`);
 		if (ariaLabel) {
 			this.element.setAttribute('aria-label', ariaLabel);
 		}
 
 		// Icon
 		const iconContainer = append(this.element, $('div.icon-container'));
+		consoleObservableLogger.debug(`show(item=${item}): iconContainer → ${iconContainer}`);
 		iconContainer.setAttribute('aria-hidden', 'true');
 
 		if (ThemeIcon.isThemeIcon(item.icon)) {
@@ -209,6 +241,7 @@ export class BannerPart extends Part implements IBannerService {
 
 		// Message
 		const messageContainer = append(this.element, $('div.message-container'));
+		consoleObservableLogger.debug(`show(item=${item}): messageContainer → ${messageContainer}`);
 		messageContainer.setAttribute('aria-hidden', 'true');
 		messageContainer.appendChild(this.getBannerMessage(item.message));
 
@@ -222,9 +255,12 @@ export class BannerPart extends Part implements IBannerService {
 
 		// Action
 		const actionBarContainer = append(this.element, $('div.action-container'));
+		consoleObservableLogger.debug(`show(item=${item}): actionBarContainer → ${actionBarContainer}`);
 		this.actionBar = this._register(new ActionBar(actionBarContainer));
 		const label = item.closeLabel ?? localize('closeBanner', "Close Banner");
 		const closeAction = this._register(new Action('banner.close', label, ThemeIcon.asClassName(widgetClose), true, () => this.close(item)));
+		consoleObservableLogger.debug(`show(item=${item}): label → ${label}`);
+		consoleObservableLogger.debug(`show(item=${item}): closeAction → ${closeAction}`);
 		this.actionBar.push(closeAction, { icon: true, label: false });
 		this.actionBar.setFocusable(false);
 
@@ -233,6 +269,8 @@ export class BannerPart extends Part implements IBannerService {
 	}
 
 	toJSON(): object {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return {
 			type: Parts.BANNER_PART
 		};
@@ -297,8 +335,11 @@ class FocusBannerAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const layoutService = accessor.get(IWorkbenchLayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
 		layoutService.focusPart(Parts.BANNER_PART);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

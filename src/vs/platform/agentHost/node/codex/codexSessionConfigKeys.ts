@@ -9,6 +9,7 @@ import type { Personality } from './protocol/generated/Personality.js';
 import type { WebSearchMode } from './protocol/generated/WebSearchMode.js';
 import type { ModeKind } from './protocol/generated/ModeKind.js';
 import type { SandboxMode } from './protocol/generated/v2/SandboxMode.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CodexSessionConfigKey, CODEX_DEFAULT_PERMISSIONS_PRESET, narrowCodexPermissionsPreset, presetForResolvedPermissions, resolveCodexPermissionsPreset, type CodexApprovalPolicy, type ICodexResolvedPermissions } from '../../common/codexSessionConfigKeys.js';
 
 // Re-export the shared, protocol-free config-key surface so node callers can
@@ -23,6 +24,7 @@ export function narrowApprovalPolicy(value: unknown): CodexApprovalPolicy | unde
 		case 'untrusted':
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowApprovalPolicy(value=${value})`);
 			return undefined;
 	}
 }
@@ -34,6 +36,7 @@ export function narrowSandboxMode(value: unknown): SandboxMode | undefined {
 		case 'danger-full-access':
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowSandboxMode(value=${value})`);
 			return undefined;
 	}
 }
@@ -129,12 +132,16 @@ export function migrateCodexPermissionValues(
 
 export function narrowAdditionalDirectories(value: unknown): readonly string[] | undefined {
 	if (!Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering narrowAdditionalDirectories(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting narrowAdditionalDirectories(value=${value})`);
 		return undefined;
 	}
 	return value.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0);
 }
 
 export function narrowBoolean(value: unknown): boolean | undefined {
+	consoleObservableLogger.debug(`>>> Entering narrowBoolean(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting narrowBoolean(value=${value})`);
 	return typeof value === 'boolean' ? value : undefined;
 }
 
@@ -145,6 +152,7 @@ export function narrowWebSearchMode(value: unknown): WebSearchMode | undefined {
 		case 'live':
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowWebSearchMode(value=${value})`);
 			return undefined;
 	}
 }
@@ -161,6 +169,7 @@ export function narrowReasoningEffort(value: unknown): ReasoningEffort | undefin
 		case 'ultra':
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowReasoningEffort(value=${value})`);
 			return undefined;
 	}
 }
@@ -172,6 +181,7 @@ export function narrowPersonality(value: unknown): Personality | undefined {
 		case 'pragmatic':
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowPersonality(value=${value})`);
 			return undefined;
 	}
 }
@@ -184,6 +194,7 @@ export function narrowReasoningSummary(value: unknown): ReasoningSummary | undef
 		case 'none':
 			return value;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting narrowReasoningSummary(value=${value})`);
 			return undefined;
 	}
 }
@@ -194,5 +205,7 @@ export function narrowReasoningSummary(value: unknown): ReasoningSummary | undef
  * → codex `default`.
  */
 export function collaborationModeKind(value: unknown): ModeKind {
+	consoleObservableLogger.debug(`>>> Entering collaborationModeKind(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting collaborationModeKind(value=${value})`);
 	return value === 'plan' ? 'plan' : 'default';
 }

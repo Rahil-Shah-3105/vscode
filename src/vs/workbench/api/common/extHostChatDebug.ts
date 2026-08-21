@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { VSBuffer } from '../../../base/common/buffer.js';
 import { CancellationToken } from '../../../base/common/cancellation.js';
 import { Emitter } from '../../../base/common/event.js';
@@ -36,23 +37,31 @@ export class ExtHostChatDebug extends Disposable implements ExtHostChatDebugShap
 	}
 
 	private _progressKey(handle: number, sessionResource: UriComponents): string {
+		consoleObservableLogger.debug(`>>> Entering _progressKey(handle=${handle},sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting _progressKey(handle=${handle},sessionResource=${sessionResource})`);
 		return `${handle}:${URI.revive(sessionResource).toString()}`;
 	}
 
 	private _cleanupProgress(key: string): void {
 		const store = this._activeProgress.get(key);
+		consoleObservableLogger.debug(`_cleanupProgress(key=${key}): store → ${store}`);
 		if (store) {
+			consoleObservableLogger.debug(`>>> Entering _cleanupProgress(key=${key})`);
 			store.dispose();
 			this._activeProgress.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting _cleanupProgress(key=${key})`);
 		}
 	}
 
 	registerChatDebugLogProvider(provider: vscode.ChatDebugLogProvider): vscode.Disposable {
 		if (this._provider) {
+			consoleObservableLogger.debug(`>>> Entering registerChatDebugLogProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerChatDebugLogProvider(provider=${provider})`);
 			throw new Error('A ChatDebugLogProvider is already registered.');
 		}
 		this._provider = provider;
 		const handle = this._nextHandle++;
+		consoleObservableLogger.debug(`registerChatDebugLogProvider(provider=${provider}): this._provider → ${this._provider}`);
 		this._proxy.$registerChatDebugLogProvider(handle);
 
 		return toDisposable(() => {
@@ -210,6 +219,7 @@ export class ExtHostChatDebug extends Disposable implements ExtHostChatDebugShap
 				const generic = event as vscode.ChatDebugGenericEvent;
 				const rawName = generic.name;
 				const rawDetails = generic.details;
+				consoleObservableLogger.debug(`<<< Exiting _serializeEvent(event=${event})`);
 				return {
 					...base,
 					kind: 'generic',
@@ -393,6 +403,7 @@ export class ExtHostChatDebug extends Disposable implements ExtHostChatDebugShap
 				return evt;
 			}
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _deserializeEvent(dto=${dto})`);
 				return undefined;
 		}
 	}
@@ -402,6 +413,7 @@ export class ExtHostChatDebug extends Disposable implements ExtHostChatDebugShap
 		if (event) {
 			this._onDidAddCoreEvent.fire(event);
 		}
+		consoleObservableLogger.debug(`<<< Exiting $onCoreDebugEvent(dto=${dto})`);
 	}
 
 	async $exportChatDebugLog(_handle: number, sessionResource: UriComponents, coreEventDtos: IChatDebugEventDto[], sessionTitle: string | undefined, token: CancellationToken): Promise<VSBuffer | undefined> {
@@ -439,6 +451,8 @@ export class ExtHostChatDebug extends Disposable implements ExtHostChatDebugShap
 
 	override dispose(): void {
 		for (const store of this._activeProgress.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			store.dispose();
 		}
 		this._activeProgress.clear();

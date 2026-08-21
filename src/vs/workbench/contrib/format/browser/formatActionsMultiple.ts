@@ -8,6 +8,7 @@ import { EditorAction, registerEditorAction } from '../../../../editor/browser/e
 import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.js';
 import { DocumentFormattingEditProvider, DocumentRangeFormattingEditProvider } from '../../../../editor/common/languages.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
 import { CancellationToken, CancellationTokenSource } from '../../../../base/common/cancellation.js';
@@ -225,22 +226,27 @@ export class DefaultFormatter extends Disposable implements IWorkbenchContributi
 	// --- status item
 
 	private _updateStatus() {
+		consoleObservableLogger.debug('>>> Entering _updateStatus()');
 		this._languageStatusStore.clear();
 
 		const editor = getCodeEditor(this._editorService.activeTextEditorControl);
+		consoleObservableLogger.debug(`_updateStatus(): editor → ${editor}`);
 		if (!editor || !editor.hasModel()) {
 			return;
 		}
 
 
 		const document = editor.getModel();
+		consoleObservableLogger.debug(`_updateStatus(): document → ${document}`);
 		const formatter = getRealAndSyntheticDocumentFormattersOrdered(this._languageFeaturesService.documentFormattingEditProvider, this._languageFeaturesService.documentRangeFormattingEditProvider, document);
+		consoleObservableLogger.debug(`_updateStatus(): formatter → ${formatter}`);
 
 		if (formatter.length === 0) {
 			return;
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_updateStatus(): cts → ${cts}`);
 		this._languageStatusStore.add(toDisposable(() => cts.dispose(true)));
 
 		this._analyzeFormatter(FormattingKind.File, formatter, document).then(result => {
@@ -265,6 +271,7 @@ export class DefaultFormatter extends Disposable implements IWorkbenchContributi
 				accessibilityInfo: undefined
 			}));
 		});
+		consoleObservableLogger.debug('<<< Exiting _updateStatus()');
 	}
 }
 

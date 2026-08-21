@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,10 +24,14 @@ export class SessionsChatViewStateService implements ISessionsChatViewStateServi
 	private readonly _states = new LRUCache<string, IChatWidgetViewState>(CHAT_WIDGET_VIEW_STATE_CACHE_LIMIT);
 
 	get(resource: URI): IChatWidgetViewState | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting get(resource=${resource})`);
 		return this._states.get(getComparisonKey(resource));
 	}
 
 	set(resource: URI, state: IChatWidgetViewState): void {
+		consoleObservableLogger.debug(`>>> Entering set(resource=${resource},state=${state})`);
 		this._states.set(getComparisonKey(resource), state);
+		consoleObservableLogger.debug(`<<< Exiting set(resource=${resource},state=${state})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ class MobileOpenDiffViewAction extends Action2 {
 			precondition: IsPhoneLayoutContext,
 			f1: false,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor, arg: IFileDiffViewData | IMobileDiffViewData): void {
@@ -59,10 +61,14 @@ class MobileOpenDiffViewAction extends Action2 {
 		// `onDidDispose` firing late.
 		const view = activeDiffView.value;
 		Event.once(view.onDidDispose)(() => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},arg=${arg})`);
 			if (activeDiffView.value === view) {
 				activeDiffView.clear();
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},arg=${arg})`);
 			}
 		});
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -78,22 +84,34 @@ class MobileOpenChangesViewAction extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const layoutService = accessor.get(ILayoutService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): layoutService → ${layoutService}`);
 		const textFileService = accessor.get(ITextFileService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): textFileService → ${textFileService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): layoutService → ${layoutService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): textFileService → ${textFileService}`);
 		const fileService = accessor.get(IFileService);
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): languageService → ${languageService}`);
 		const notificationService = accessor.get(INotificationService);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): fileService → ${fileService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): languageService → ${languageService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): notificationService → ${notificationService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 
 		const session = sessionsService.activeSession.get();
 		const changes = session?.changes.get() ?? [];
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): session → ${session}`);
 		// Build per-file diff data, filtering out synthetic aggregate entries
 		// (entries with no original/modified URIs can't be diffed).
 		const rows = changes.map(c => toRow(c));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): changes → ${changes}`);
 		const diffs: IFileDiffViewData[] = rows
 			.map(r => rowToDiffData(r))
 			.filter(d => d.originalURI || d.modifiedURI);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): rows → ${rows}`);
 		if (diffs.length === 0) {
 			notificationService.info(localize('mobileChangesNotAvailable', "File-level changes are not available for this session yet."));
 			return;
@@ -103,6 +121,7 @@ class MobileOpenChangesViewAction extends Action2 {
 		// exists — jump straight to the single-file diff view.
 		if (diffs.length === 1) {
 			const commandService = accessor.get(ICommandService);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 			commandService.executeCommand(MOBILE_OPEN_DIFF_VIEW_COMMAND_ID, { diff: diffs[0] });
 			return;
 		}
@@ -125,6 +144,8 @@ class MobileOpenChangesViewAction extends Action2 {
 }
 
 function isMobileDiffViewData(arg: IFileDiffViewData | IMobileDiffViewData): arg is IMobileDiffViewData {
+	consoleObservableLogger.debug(`>>> Entering isMobileDiffViewData(arg=${arg})`);
+	consoleObservableLogger.debug(`<<< Exiting isMobileDiffViewData(arg=${arg})`);
 	return arg && typeof arg === 'object' && 'diff' in arg;
 }
 

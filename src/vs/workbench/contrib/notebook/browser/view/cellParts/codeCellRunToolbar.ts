@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,9 +48,12 @@ export class RunToolbar extends CellContentPart {
 		this.secondaryMenu = this._register(menuService.createMenu(secondaryMenuId, contextKeyService));
 		this.createRunCellToolbar(runButtonContainer, cellContainer, contextKeyService);
 		const updateActions = () => {
+			consoleObservableLogger.debug('>>> Entering updateActions()');
 			const actions = this.getCellToolbarActions(this.primaryMenu);
 			const primary = actions.primary[0]; // Only allow one primary action
+			consoleObservableLogger.debug(`updateActions(): actions → ${actions}`);
 			this.toolbar.setActions(primary ? [primary] : []);
+			consoleObservableLogger.debug('<<< Exiting updateActions()');
 		};
 		updateActions();
 		this._register(this.primaryMenu.onDidChange(updateActions));
@@ -61,6 +65,7 @@ export class RunToolbar extends CellContentPart {
 		this.cellDisposables.add(registerCellToolbarStickyScroll(this.notebookEditor, element, this.runButtonContainer));
 
 		if (this.notebookEditor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering didRenderCell(element=${element})`);
 			const context: INotebookCellActionContext & { $mid: number } = {
 				ui: true,
 				cell: element,
@@ -68,16 +73,22 @@ export class RunToolbar extends CellContentPart {
 				$mid: MarshalledId.NotebookCellActionContext
 			};
 			this.toolbar.context = context;
+			consoleObservableLogger.debug(`<<< Exiting didRenderCell(element=${element})`);
 		}
 	}
 
 	getCellToolbarActions(menu: IMenu): { primary: IAction[]; secondary: IAction[] } {
+		consoleObservableLogger.debug(`>>> Entering getCellToolbarActions(menu=${menu})`);
+		consoleObservableLogger.debug(`<<< Exiting getCellToolbarActions(menu=${menu})`);
 		return getActionBarActions(menu.getActions({ shouldForwardArgs: true }), g => /^inline/.test(g));
 	}
 
 	private createRunCellToolbar(container: HTMLElement, cellContainer: HTMLElement, contextKeyService: IContextKeyService) {
+		consoleObservableLogger.debug(`>>> Entering createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService})`);
 		const actionViewItemDisposables = this._register(new DisposableStore());
 		const dropdownAction = this._register(new Action('notebook.moreRunActions', localize('notebook.moreRunActionsLabel', "More..."), 'codicon-chevron-down', true));
+		consoleObservableLogger.debug(`createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService}): actionViewItemDisposables → ${actionViewItemDisposables}`);
+		consoleObservableLogger.debug(`createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService}): dropdownAction → ${dropdownAction}`);
 
 		const keybindingProvider = (action: IAction) => this.keybindingService.lookupKeybinding(action.id, executionContextKeyService);
 		const executionContextKeyService = this._register(getCodeCellExecutionContextKeyService(contextKeyService));
@@ -85,13 +96,16 @@ export class RunToolbar extends CellContentPart {
 			getKeyBinding: keybindingProvider,
 			actionViewItemProvider: (_action, _options) => {
 				actionViewItemDisposables.clear();
+				consoleObservableLogger.debug(`createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService}): executionContextKeyService → ${executionContextKeyService}`);
 
 				const primary = this.getCellToolbarActions(this.primaryMenu).primary[0];
+				consoleObservableLogger.debug(`createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService}): primary → ${primary}`);
 				if (!(primary instanceof MenuItemAction)) {
 					return undefined;
 				}
 
 				const secondary = this.getCellToolbarActions(this.secondaryMenu).secondary;
+				consoleObservableLogger.debug(`createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService}): secondary → ${secondary}`);
 				if (!secondary.length) {
 					return undefined;
 				}
@@ -109,6 +123,8 @@ export class RunToolbar extends CellContentPart {
 					cellContainer.classList.toggle('cell-run-toolbar-dropdown-active', visible);
 				}));
 
+				consoleObservableLogger.debug(`createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService}): item → ${item}`);
+				consoleObservableLogger.debug(`<<< Exiting createRunCellToolbar(container=${container},cellContainer=${cellContainer},contextKeyService=${contextKeyService})`);
 				return item;
 			},
 			renderDropdownAsChildElement: true
@@ -117,8 +133,10 @@ export class RunToolbar extends CellContentPart {
 }
 
 export function getCodeCellExecutionContextKeyService(contextKeyService: IContextKeyService): IScopedContextKeyService {
+	consoleObservableLogger.debug(`>>> Entering getCodeCellExecutionContextKeyService(contextKeyService=${contextKeyService})`);
 	// Create a fake ContextKeyService, and look up the keybindings within this context.
 	const executionContextKeyService = contextKeyService.createScoped(document.createElement('div'));
+	consoleObservableLogger.debug(`getCodeCellExecutionContextKeyService(contextKeyService=${contextKeyService}): executionContextKeyService → ${executionContextKeyService}`);
 	InputFocusedContext.bindTo(executionContextKeyService).set(true);
 	EditorContextKeys.editorTextFocus.bindTo(executionContextKeyService).set(true);
 	EditorContextKeys.focus.bindTo(executionContextKeyService).set(true);
@@ -128,5 +146,6 @@ export function getCodeCellExecutionContextKeyService(contextKeyService: IContex
 	NOTEBOOK_EDITOR_FOCUSED.bindTo(executionContextKeyService).set(true);
 	NOTEBOOK_CELL_TYPE.bindTo(executionContextKeyService).set('code');
 
+	consoleObservableLogger.debug(`<<< Exiting getCodeCellExecutionContextKeyService(contextKeyService=${contextKeyService})`);
 	return executionContextKeyService;
 }

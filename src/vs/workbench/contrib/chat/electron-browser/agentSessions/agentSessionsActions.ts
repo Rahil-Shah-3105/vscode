@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import './media/openInAgents.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, append } from '../../../../../base/browser/dom.js';
 import { BaseActionViewItem, IBaseActionViewItemOptions } from '../../../../../base/browser/ui/actionbar/actionViewItems.js';
 import { getDefaultHoverDelegate } from '../../../../../base/browser/ui/hover/hoverDelegateFactory.js';
@@ -45,13 +46,20 @@ const OPEN_WORKSPACE_IN_AGENTS_WINDOW_CHAT_TITLE_COMMAND_ID = 'workbench.action.
 const OPEN_WORKSPACE_IN_AGENTS_WINDOW_TITLE_BAR_COMMAND_ID = 'workbench.action.chat.openWorkspaceInAgentsWindow.titleBar';
 
 async function openCurrentWorkspaceInAgentsWindow(accessor: ServicesAccessor, source: AgentsWindowOpenSource): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering openCurrentWorkspaceInAgentsWindow(accessor=${accessor},source=${source})`);
 	const nativeHostService = accessor.get(INativeHostService);
+	consoleObservableLogger.debug(`openCurrentWorkspaceInAgentsWindow(accessor=${accessor},source=${source}): nativeHostService → ${nativeHostService}`);
 	const workspaceContextService = accessor.get(IWorkspaceContextService);
+	consoleObservableLogger.debug(`openCurrentWorkspaceInAgentsWindow(accessor=${accessor},source=${source}): workspaceContextService → ${workspaceContextService}`);
 	const folderUri = workspaceContextService.getWorkspace().folders[0]?.uri;
+	consoleObservableLogger.debug(`openCurrentWorkspaceInAgentsWindow(accessor=${accessor},source=${source}): folderUri → ${folderUri}`);
 	await nativeHostService.openAgentsWindow({ folderUri: folderUri?.scheme === Schemas.file ? folderUri : undefined, source });
+	consoleObservableLogger.debug(`<<< Exiting openCurrentWorkspaceInAgentsWindow(accessor=${accessor},source=${source})`);
 }
 
 function isOpenChatSessionInAgentsWindowOptions(value: unknown): value is { readonly agentsWindowOpenSource: AgentsWindowOpenSource } {
+	consoleObservableLogger.debug(`>>> Entering isOpenChatSessionInAgentsWindowOptions(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isOpenChatSessionInAgentsWindowOptions(value=${value})`);
 	return !!value
 		&& typeof value === 'object'
 		&& isAgentsWindowOpenSource((value as { readonly agentsWindowOpenSource?: unknown }).agentsWindowOpenSource);
@@ -66,10 +74,15 @@ export class OpenWorkspaceInAgentsWindowAction extends Action2 {
 			precondition: OPEN_AGENTS_WINDOW_PRECONDITION,
 			f1: true,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, options?: { readonly source?: AgentsWindowOpenSource }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},options=${options})`);
 		await openCurrentWorkspaceInAgentsWindow(accessor, options?.source ?? AgentsWindowOpenSource.CommandPalette);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},options=${options})`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -90,6 +103,7 @@ export class OpenWorkspaceInAgentsWindowChatTitleAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`); const _start = Date.now();
 		await accessor.get(ICommandService).executeCommand(OPEN_WORKSPACE_IN_AGENTS_WINDOW_COMMAND_ID, { source: AgentsWindowOpenSource.ChatTitleBar });
 	}
 }
@@ -114,6 +128,8 @@ export class OpenWorkspaceInAgentsWindowTitleBarAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		await accessor.get(ICommandService).executeCommand(OPEN_WORKSPACE_IN_AGENTS_WINDOW_COMMAND_ID, { source: AgentsWindowOpenSource.TitleBar });
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -192,15 +208,22 @@ export class OpenChatSessionInAgentsWindowAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, ...rest: unknown[]): Promise<void> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},rest=${rest}): chatWidgetService → ${chatWidgetService}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): nativeHostService → ${nativeHostService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},rest=${rest}): nativeHostService → ${nativeHostService}`);
 		const workspaceContextService = accessor.get(IWorkspaceContextService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},rest=${rest}): workspaceContextService → ${workspaceContextService}`);
 		const commandOptions = isOpenChatSessionInAgentsWindowOptions(rest[0]) ? rest[0] : undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},rest=${rest}): commandOptions → ${commandOptions}`);
 		const source = commandOptions?.agentsWindowOpenSource ?? AgentsWindowOpenSource.ChatTitleBar;
 		const args = commandOptions ? rest.slice(1) : rest;
+		consoleObservableLogger.debug(`run(accessor=${accessor},rest=${rest}): args → ${args}`);
 		let sessionResource: URI | undefined;
 		const arg = args[0];
 		if (URI.isUri(arg)) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},rest=${rest})`);
 			sessionResource = arg;
 		} else if (arg && typeof arg === 'object') {
 			const ctx = arg as IChatViewTitleActionContext;
@@ -217,6 +240,7 @@ export class OpenChatSessionInAgentsWindowAction extends Action2 {
 		// back to forwarding the workspace folder so the agents window scopes its
 		// new-session composer to it.
 		const hasRealSession = sessionResource && !isUntitledChatSession(sessionResource);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},rest=${rest})`);
 		const folderUri = workspaceContextService.getWorkspace().folders[0]?.uri;
 		await nativeHostService.openAgentsWindow({
 			folderUri: !hasRealSession && folderUri?.scheme === Schemas.file ? folderUri.toJSON() : undefined,
@@ -239,9 +263,11 @@ class OpenWorkspaceInAgentsTitleBarWidget extends BaseActionViewItem {
 		@IKeybindingService private readonly keybindingService: IKeybindingService,
 	) {
 		super(undefined, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},hoverService=${hoverService},keybindingService=${keybindingService})`);
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 
 		container.classList.add('open-in-agents-titlebar-widget');
@@ -249,13 +275,17 @@ class OpenWorkspaceInAgentsTitleBarWidget extends BaseActionViewItem {
 
 		const label = this.action.label;
 		const hoverText = this.keybindingService.appendKeybinding(localize('openInAgentsHover', "Open in Agents Window"), OPEN_AGENTS_WINDOW_COMMAND_ID);
+		consoleObservableLogger.debug(`render(container=${container}): hoverText → ${hoverText}`);
 		container.setAttribute('aria-label', hoverText);
 		this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('element'), container, hoverText));
 
 		const icon = append(container, $('span.open-in-agents-titlebar-widget-icon'));
+		consoleObservableLogger.debug(`render(container=${container}): icon → ${icon}`);
 		icon.setAttribute('aria-hidden', 'true');
 
 		const labelEl = append(container, $('span.open-in-agents-titlebar-widget-label'));
+		consoleObservableLogger.debug(`render(container=${container}): labelEl → ${labelEl}`);
+		consoleObservableLogger.debug(`render(container=${container}): labelEl.textContent → ${labelEl.textContent}`);
 		labelEl.textContent = label;
 	}
 }
@@ -271,7 +301,9 @@ export class OpenWorkspaceInAgentsContribution extends Disposable implements IWo
 		@IProductService productService: IProductService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},productService=${productService})`);
 		this._register(actionViewItemService.register(MenuId.TitleBarAdjacentCenter, OPEN_WORKSPACE_IN_AGENTS_WINDOW_TITLE_BAR_COMMAND_ID, (action, options) => {
+		consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},instantiationService=${instantiationService},contextKeyService=${contextKeyService},productService=${productService})`);
 			return instantiationService.createInstance(OpenWorkspaceInAgentsTitleBarWidget, action, options);
 		}, undefined));
 	}
@@ -359,6 +391,7 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_chatWidgetService=${_chatWidgetService},_notificationService=${_notificationService},contextKeyService=${contextKeyService},_workspaceContextService=${_workspaceContextService},_telemetryService=${_telemetryService},_configurationService=${_configurationService})`);
 
 		this._register(CommandsRegistry.registerCommand(AgentsHandoffInputTipContribution.TIP_OPEN_COMMAND_ID, (accessor, ...args) => {
 			this._logTipAction('open');
@@ -385,6 +418,7 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 				// tip appears/disappears immediately.
 				this._lastPostedFor = undefined;
 				this._update();
+				consoleObservableLogger.debug(`constructor(_chatWidgetService=${_chatWidgetService},_notificationService=${_notificationService},contextKeyService=${contextKeyService},_workspaceContextService=${_workspaceContextService},_telemetryService=${_telemetryService},_configurationService=${_configurationService}): this._lastPostedFor → ${this._lastPostedFor}`);
 			}
 		}));
 		this._register(this._notificationService.onDidDismiss(id => {
@@ -396,15 +430,18 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 		}));
 
 		this._update();
+		consoleObservableLogger.debug(`<<< Exiting constructor(_chatWidgetService=${_chatWidgetService},_notificationService=${_notificationService},contextKeyService=${contextKeyService},_workspaceContextService=${_workspaceContextService},_telemetryService=${_telemetryService},_configurationService=${_configurationService})`);
 	}
 
 	/** Log a user interaction (open, dismiss, mute) with the handoff tip. */
 	private _logTipAction(action: 'open' | 'dismiss' | 'mute'): void {
+		consoleObservableLogger.debug(`>>> Entering _logTipAction(action=${action})`);
 		this._telemetryService.publicLog2<AgentsHandoffTipActionEvent, AgentsHandoffTipActionClassification>('chat.agentsHandoffTip.action', {
 			action,
 			mode: this._getMode(),
 			sessionType: this._lastPostedSessionType ?? '',
 		});
+		consoleObservableLogger.debug(`<<< Exiting _logTipAction(action=${action})`);
 	}
 
 	private _getMode(): AgentsHandoffTipMode {
@@ -414,27 +451,35 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 			case AgentsHandoffTipMode.Custom:
 				return value;
 			default:
+				consoleObservableLogger.debug('<<< Exiting _getMode()');
 				return AgentsHandoffTipMode.Default;
 		}
 	}
 
 	private _update(): void {
 		const mode = this._getMode();
+		consoleObservableLogger.debug(`_update(): mode → ${mode}`);
 
 		// Suppress the tip entirely when the mode hides it, or once the user has
 		// dismissed/opened it for this window.
 		if (mode === AgentsHandoffTipMode.Hidden || this._dismissedForWindow) {
+			consoleObservableLogger.debug('>>> Entering _update()');
 			if (this._lastPostedFor) {
 				this._notificationService.deleteNotification(AgentsHandoffInputTipContribution.NOTIFICATION_ID);
 				this._lastPostedFor = undefined;
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			}
+		consoleObservableLogger.debug(`_update(): this._lastPostedFor → ${this._lastPostedFor}`);
 			return;
 		}
 
 		const widget = this._chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`_update(): widget → ${widget}`);
 		const sessionResource = widget?.viewModel?.sessionResource;
 		const resourceSessionType = sessionResource ? getChatSessionType(sessionResource) : undefined;
+		consoleObservableLogger.debug(`_update(): resourceSessionType → ${resourceSessionType}`);
 		const preconditionMet = widget?.scopedContextKeyService.contextMatchesRules(OPEN_AGENTS_WINDOW_PRECONDITION) ?? false;
+		consoleObservableLogger.debug(`_update(): preconditionMet → ${preconditionMet}`);
 
 		// Existing-session path: gate on the URI-derived session type so we
 		// don't post the tip for non-eligible session kinds (Copilot Cloud,
@@ -455,7 +500,9 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 		// notification widget's own `sessionTypes` filter would still hide
 		// the rendered banner, but we don't want to post-then-hide.
 		const widgetSessionType = widget?.scopedContextKeyService.getContextKeyValue<string>(ChatContextKeys.chatSessionType.key);
+		consoleObservableLogger.debug(`_update(): widgetSessionType → ${widgetSessionType}`);
 		const isEmptyWorkspace = this._workspaceContextService.getWorkbenchState() === WorkbenchState.EMPTY;
+		consoleObservableLogger.debug(`_update(): isEmptyWorkspace → ${isEmptyWorkspace}`);
 		const emptyWorkspaceEligible = preconditionMet
 			&& isEmptyWorkspace
 			&& (!sessionResource || isUntitledChatSession(sessionResource))
@@ -473,6 +520,7 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 			? sessionResource.toString()
 			: AgentsHandoffInputTipContribution.EMPTY_WORKSPACE_KEY;
 
+		consoleObservableLogger.warn(`_update(): key → ${key}`);
 		// Only call setNotification when the target session changes. Re-calling
 		// setNotification clears the user's dismissal, which would make the
 		// dismiss button effectively a no-op when the context key service
@@ -485,6 +533,7 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 		// Record the agent harness (session type) of the posted tip for click telemetry.
 		this._lastPostedSessionType = eligible ? resourceSessionType : widgetSessionType;
 
+		consoleObservableLogger.debug(`_update(): this._lastPostedSessionType → ${this._lastPostedSessionType}`);
 		// Only forward a real (non-untitled) session resource. In the empty
 		// workspace case the picker may have created a placeholder untitled
 		// session that we shouldn't try to restore on the other side.
@@ -539,6 +588,7 @@ export class AgentsHandoffInputTipContribution extends Disposable implements IWo
 	 */
 	private _dismissForWindow(): void {
 		if (this._dismissedForWindow) {
+			consoleObservableLogger.debug('>>> Entering _dismissForWindow()');
 			return;
 		}
 		this._dismissedForWindow = true;

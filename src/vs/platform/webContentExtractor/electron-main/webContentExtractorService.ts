@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,7 +33,9 @@ export class NativeWebContentExtractorService extends Disposable implements IWeb
 
 	extract(uris: URI[], options?: IWebContentExtractorOptions): Promise<WebContentExtractResult[]> {
 		if (uris.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering extract(uris=${uris},options=${options})`);
 			this._logger.info('No URIs provided for extraction');
+			consoleObservableLogger.debug(`<<< Exiting extract(uris=${uris},options=${options})`);
 			return Promise.resolve([]);
 		}
 		this._logger.info(`Extracting content from ${uris.length} URIs`);
@@ -42,7 +45,9 @@ export class NativeWebContentExtractorService extends Disposable implements IWeb
 	async doExtract(uri: URI, options: IWebContentExtractorOptions | undefined): Promise<WebContentExtractResult> {
 		const cached = this._webContentsCache.tryGet(uri, options);
 		if (cached !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering doExtract(uri=${uri},options=${options})`);
 			this._logger.info(`Found cached content for ${uri.toString()}`);
+			consoleObservableLogger.debug(`<<< Exiting doExtract(uri=${uri},options=${options})`);
 			return cached;
 		}
 

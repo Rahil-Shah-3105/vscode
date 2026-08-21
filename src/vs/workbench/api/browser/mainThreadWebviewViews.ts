@@ -9,6 +9,7 @@ import { Disposable, DisposableMap, DisposableStore } from '../../../base/common
 import { generateUuid } from '../../../base/common/uuid.js';
 import { MainThreadWebviews, reviveWebviewExtension } from './mainThreadWebviews.js';
 import * as extHostProtocol from '../common/extHost.protocol.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IViewBadge } from '../../common/views.js';
 import { IWebviewViewService, WebviewView } from '../../contrib/webviewView/browser/webviewViewService.js';
 import { ITelemetryService } from '../../../platform/telemetry/common/telemetry.js';
@@ -59,6 +60,9 @@ export class MainThreadWebviewsViews extends Disposable implements extHostProtoc
 		options: { retainContextWhenHidden?: boolean; serializeBuffersForPostMessage: boolean }
 	): void {
 		if (this._webviewViewProviders.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering $registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options})`);
+			consoleObservableLogger.error(`Exception in $registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting $registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options})`);
 			throw new Error(`View provider for ${viewType} already registered`);
 		}
 
@@ -67,6 +71,8 @@ export class MainThreadWebviewsViews extends Disposable implements extHostProtoc
 		const registration = this._webviewViewService.register(viewType, {
 			resolve: async (webviewView: WebviewView, cancellation: CancellationToken) => {
 				const handle = generateUuid();
+				consoleObservableLogger.debug(`$registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options}): extension → ${extension}`);
+				consoleObservableLogger.debug(`$registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options}): handle → ${handle}`);
 
 				this._webviewViews.set(handle, webviewView);
 				this.mainThreadWebviews.addWebview(handle, webviewView.webview, { serializeBuffersForPostMessage: options.serializeBuffersForPostMessage });
@@ -87,6 +93,7 @@ export class MainThreadWebviewsViews extends Disposable implements extHostProtoc
 				}
 
 				const subscriptions = new DisposableStore();
+				consoleObservableLogger.debug(`$registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options}): subscriptions → ${subscriptions}`);
 				subscriptions.add(webviewView.onDidChangeVisibility(visible => {
 					this._proxy.$onDidChangeWebviewViewVisibility(handle, visible);
 				}));
@@ -121,11 +128,14 @@ export class MainThreadWebviewsViews extends Disposable implements extHostProtoc
 			}
 		});
 
+		consoleObservableLogger.debug(`$registerWebviewViewProvider(extensionData=${extensionData},viewType=${viewType},options=${options}): registration → ${registration}`);
 		this._webviewViewProviders.set(viewType, registration);
 	}
 
 	public $unregisterWebviewViewProvider(viewType: string): void {
 		if (!this._webviewViewProviders.has(viewType)) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterWebviewViewProvider(viewType=${viewType})`);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterWebviewViewProvider(viewType=${viewType})`);
 			throw new Error(`No view provider for ${viewType} registered`);
 		}
 
@@ -134,7 +144,10 @@ export class MainThreadWebviewsViews extends Disposable implements extHostProtoc
 
 	private getWebviewView(handle: string): WebviewView {
 		const webviewView = this._webviewViews.get(handle);
+		consoleObservableLogger.debug(`getWebviewView(handle=${handle}): webviewView → ${webviewView}`);
 		if (!webviewView) {
+			consoleObservableLogger.debug(`>>> Entering getWebviewView(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting getWebviewView(handle=${handle})`);
 			throw new Error('unknown webview view');
 		}
 		return webviewView;

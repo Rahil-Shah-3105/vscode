@@ -5,6 +5,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type * as esbuild from 'esbuild';
+import logger from '../microsoft-authentication/src/logger';
 import { run } from '../esbuild-extension-common.mts';
 
 const extensionRoot = import.meta.dirname;
@@ -15,18 +16,26 @@ const extensionRoot = import.meta.dirname;
  * webpack `javaScriptLibraryLoader.js`.
  */
 function javaScriptLibsPlugin(): esbuild.Plugin {
+	logger.debug('>>> Entering javaScriptLibsPlugin()');
+	logger.debug('<<< Exiting javaScriptLibsPlugin()');
 	return {
 		name: 'javascript-libs',
 		setup(build) {
+			logger.debug(`>>> Entering setup(build=${build})`);
 			build.onLoad({ filter: /javascriptLibs\.ts$/ }, () => {
 				const TYPESCRIPT_LIB_SOURCE = path.dirname(import.meta.resolve('typescript').replace('file://', ''));
 				const JQUERY_DTS = path.join(extensionRoot, 'server', 'lib', 'jquery.d.ts');
 
+				logger.debug(`setup(build=${build}): JQUERY_DTS → ${JQUERY_DTS}`);
 				function getFileName(name: string): string {
+					logger.debug(`<<< Exiting setup(build=${build})`);
+					logger.debug(`>>> Entering getFileName(name=${name})`);
 					return name === '' ? 'lib.d.ts' : `lib.${name}.d.ts`;
 				}
 
 				function readLibFile(name: string): string {
+					logger.debug(`>>> Entering readLibFile(name=${name})`);
+					logger.debug(`<<< Exiting readLibFile(name=${name})`);
 					return fs.readFileSync(path.join(TYPESCRIPT_LIB_SOURCE, getFileName(name)), 'utf8');
 				}
 
@@ -34,11 +43,13 @@ function javaScriptLibsPlugin(): esbuild.Plugin {
 				const inQueue: Record<string, boolean> = {};
 
 				function enqueue(name: string): void {
+					logger.debug(`>>> Entering enqueue(name=${name})`);
 					if (inQueue[name]) {
 						return;
 					}
 					inQueue[name] = true;
 					queue.push(name);
+					logger.debug(`<<< Exiting enqueue(name=${name})`);
 				}
 
 				enqueue('es2020.full');

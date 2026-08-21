@@ -6,6 +6,7 @@
 import * as jsonc from 'jsonc-parser';
 import { isAbsolute, posix } from 'path';
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { Utils } from 'vscode-uri';
 import { coalesce } from '../utils/arrays';
 import { exists, looksLikeAbsoluteWindowsPath } from '../utils/fs';
@@ -49,11 +50,16 @@ class TsconfigLinkProvider implements vscode.DocumentLinkProvider {
 	}
 
 	private getExtendsLink(document: vscode.TextDocument, root: jsonc.Node): vscode.DocumentLink | undefined {
+		logger.debug(`>>> Entering getExtendsLink(document=${document},root=${root})`);
 		const node = jsonc.findNodeAtLocation(root, ['extends']);
+		logger.debug(`getExtendsLink(document=${document},root=${root}): node → ${node}`);
+		logger.debug(`<<< Exiting getExtendsLink(document=${document},root=${root})`);
 		return node && this.tryCreateTsConfigLink(document, node, TsConfigLinkType.Extends);
 	}
 
 	private getReferencesLinks(document: vscode.TextDocument, root: jsonc.Node) {
+		logger.debug(`>>> Entering getReferencesLinks(document=${document},root=${root})`);
+		logger.debug(`<<< Exiting getReferencesLinks(document=${document},root=${root})`);
 		return mapChildren(
 			jsonc.findNodeAtLocation(root, ['references']),
 			child => {
@@ -64,6 +70,8 @@ class TsconfigLinkProvider implements vscode.DocumentLinkProvider {
 
 	private tryCreateTsConfigLink(document: vscode.TextDocument, node: jsonc.Node, linkType: TsConfigLinkType): vscode.DocumentLink | undefined {
 		if (!this.isPathValue(node)) {
+			logger.debug(`>>> Entering tryCreateTsConfigLink(document=${document},node=${node},linkType=${linkType})`);
+			logger.debug(`<<< Exiting tryCreateTsConfigLink(document=${document},node=${node},linkType=${linkType})`);
 			return undefined;
 		}
 
@@ -77,10 +85,13 @@ class TsconfigLinkProvider implements vscode.DocumentLinkProvider {
 			this.getRange(document, node),
 			vscode.Uri.parse(`command:${openExtendsLinkCommandId}?${JSON.stringify(args)}`));
 		link.tooltip = vscode.l10n.t("Follow link");
+		logger.debug(`tryCreateTsConfigLink(document=${document},node=${node},linkType=${linkType}): link → ${link}`);
 		return link;
 	}
 
 	private getFilesLinks(document: vscode.TextDocument, root: jsonc.Node) {
+		logger.debug(`>>> Entering getFilesLinks(document=${document},root=${root})`);
+		logger.debug(`<<< Exiting getFilesLinks(document=${document},root=${root})`);
 		return mapChildren(
 			jsonc.findNodeAtLocation(root, ['files']),
 			child => this.pathNodeToLink(document, child));
@@ -93,9 +104,12 @@ class TsconfigLinkProvider implements vscode.DocumentLinkProvider {
 		return this.isPathValue(node)
 			? new vscode.DocumentLink(this.getRange(document, node), this.getFileTarget(document, node))
 			: undefined;
+			logger.debug(`<<< Exiting pathNodeToLink(document=${document},node=${node})`);
 	}
 
 	private isPathValue(node: jsonc.Node | undefined): node is jsonc.Node {
+		logger.debug(`>>> Entering isPathValue(node=${node})`);
+		logger.debug(`<<< Exiting isPathValue(node=${node})`);
 		return node?.type === 'string'
 			&& node.value
 			&& !(node.value as string).includes('*'); // don't treat globs as links.
@@ -103,6 +117,8 @@ class TsconfigLinkProvider implements vscode.DocumentLinkProvider {
 
 	private getFileTarget(document: vscode.TextDocument, node: jsonc.Node): vscode.Uri {
 		if (isAbsolute(node.value)) {
+			logger.debug(`>>> Entering getFileTarget(document=${document},node=${node})`);
+		logger.debug(`<<< Exiting getFileTarget(document=${document},node=${node})`);
 			return vscode.Uri.file(node.value);
 		}
 
@@ -110,24 +126,31 @@ class TsconfigLinkProvider implements vscode.DocumentLinkProvider {
 	}
 
 	private getRange(document: vscode.TextDocument, node: jsonc.Node) {
+		logger.debug(`>>> Entering getRange(document=${document},node=${node})`);
 		const offset = node.offset;
 		const start = document.positionAt(offset + 1);
 		const end = document.positionAt(offset + (node.length - 1));
+		logger.debug(`getRange(document=${document},node=${node}): end → ${end}`);
 		return new vscode.Range(start, end);
 	}
 }
 
 async function resolveNodeModulesPath(baseDirUri: vscode.Uri, pathCandidates: string[]): Promise<vscode.Uri | undefined> {
 	let currentUri = baseDirUri;
+	logger.debug(`resolveNodeModulesPath(baseDirUri=${baseDirUri},pathCandidates=${pathCandidates}): currentUri → ${currentUri}`);
 	const baseCandidate = pathCandidates[0];
 	const sepIndex = baseCandidate.startsWith('@') ? 2 : 1;
 	const moduleBasePath = baseCandidate.split(posix.sep).slice(0, sepIndex).join(posix.sep);
+	logger.debug(`resolveNodeModulesPath(baseDirUri=${baseDirUri},pathCandidates=${pathCandidates}): moduleBasePath → ${moduleBasePath}`);
 	while (true) {
+		logger.debug(`>>> Entering resolveNodeModulesPath(baseDirUri=${baseDirUri},pathCandidates=${pathCandidates})`);
 		const moduleAbsoluteUrl = vscode.Uri.joinPath(currentUri, 'node_modules', moduleBasePath);
 		let moduleStat: vscode.FileStat | undefined;
+		logger.debug(`resolveNodeModulesPath(baseDirUri=${baseDirUri},pathCandidates=${pathCandidates}): moduleAbsoluteUrl → ${moduleAbsoluteUrl}`);
 		try {
 			moduleStat = await vscode.workspace.fs.stat(moduleAbsoluteUrl);
 		} catch (err) {
+			logger.error(`Exception in resolveNodeModulesPath(baseDirUri=${baseDirUri},pathCandidates=${pathCandidates}): ${(err as Error).message}`, err);
 			// noop
 		}
 
@@ -150,6 +173,7 @@ async function resolveNodeModulesPath(baseDirUri: vscode.Uri, pathCandidates: st
 
 		// Can't go next. Reached the system root
 		if (oldUri.path === currentUri.path) {
+			logger.debug(`<<< Exiting resolveNodeModulesPath(baseDirUri=${baseDirUri},pathCandidates=${pathCandidates})`);
 			return;
 		}
 	}
@@ -163,8 +187,11 @@ async function resolveNodeModulesPath(baseDirUri: vscode.Uri, pathCandidates: st
 async function getTsconfigPath(baseDirUri: vscode.Uri, pathValue: string, linkType: TsConfigLinkType): Promise<vscode.Uri | undefined> {
 	async function resolve(absolutePath: vscode.Uri): Promise<vscode.Uri> {
 		if (absolutePath.path.endsWith('.json') || await exists(absolutePath)) {
+			logger.debug(`>>> Entering getTsconfigPath(baseDirUri=${baseDirUri},pathValue=${pathValue},linkType=${linkType})`);
+			logger.debug(`<<< Exiting getTsconfigPath(baseDirUri=${baseDirUri},pathValue=${pathValue},linkType=${linkType})`);
 			return absolutePath;
 		}
+		logger.debug(`>>> Entering resolve(absolutePath=${absolutePath})`);
 		return absolutePath.with({
 			path: `${absolutePath.path}${linkType === TsConfigLinkType.References ? '/tsconfig.json' : '.json'}`
 		});
@@ -172,6 +199,7 @@ async function getTsconfigPath(baseDirUri: vscode.Uri, pathValue: string, linkTy
 
 	const isRelativePath = ['./', '../'].some(str => pathValue.startsWith(str));
 	if (isRelativePath) {
+		logger.debug(`getTsconfigPath(baseDirUri=${baseDirUri},pathValue=${pathValue},linkType=${linkType}): isRelativePath → ${isRelativePath}`);
 		return resolve(vscode.Uri.joinPath(baseDirUri, pathValue));
 	}
 
@@ -190,17 +218,20 @@ async function getTsconfigPath(baseDirUri: vscode.Uri, pathValue: string, linkTy
 }
 
 export function register() {
+	logger.debug('>>> Entering register()');
 	const patterns: vscode.GlobPattern[] = [
 		'**/[jt]sconfig.json',
 		'**/[jt]sconfig.*.json',
 	];
 
 	const languages = ['json', 'jsonc'];
+	logger.debug(`register(): languages → ${languages}`);
 
 	const selector: vscode.DocumentSelector =
 		languages.map(language => patterns.map((pattern): vscode.DocumentFilter => ({ language, pattern })))
 			.flat();
 
+	logger.debug('<<< Exiting register()');
 	return vscode.Disposable.from(
 		vscode.commands.registerCommand(openExtendsLinkCommandId, async ({ resourceUri, extendsValue, linkType }: OpenExtendsLinkCommandArgs) => {
 			const tsconfigPath = await getTsconfigPath(Utils.dirname(vscode.Uri.from(resourceUri)), extendsValue, linkType);

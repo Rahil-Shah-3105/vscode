@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,11 +31,14 @@ export class WebviewMainService extends Disposable implements IWebviewManagerSer
 		let contents: WebContents | undefined;
 
 		if (typeof (id as WebviewWindowId).windowId === 'number') {
+			consoleObservableLogger.debug(`>>> Entering setIgnoreMenuShortcuts(id=${id},enabled=${enabled})`);
 			const { windowId } = (id as WebviewWindowId);
 			const window = this.windowsMainService.getWindowById(windowId);
+			consoleObservableLogger.debug(`setIgnoreMenuShortcuts(id=${id},enabled=${enabled}): window → ${window}`);
 			if (!window?.win) {
 				throw new Error(`Invalid windowId: ${windowId}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting setIgnoreMenuShortcuts(id=${id},enabled=${enabled})`);
 			contents = window.win.webContents;
 		} else {
 			const { webContentsId } = (id as WebviewWebContentsId);
@@ -51,6 +55,7 @@ export class WebviewMainService extends Disposable implements IWebviewManagerSer
 
 	public async findInFrame(windowId: WebviewWindowId, frameName: string, text: string, options: { findNext?: boolean; forward?: boolean }): Promise<void> {
 		const initialFrame = this.getFrameByName(windowId, frameName);
+		consoleObservableLogger.debug(`findInFrame(windowId=${windowId},frameName=${frameName},text=${text},options=${options}): initialFrame → ${initialFrame}`);
 
 		type WebFrameMainWithFindSupport = WebFrameMain & {
 			findInFrame?(text: string, findOptions: FindInFrameOptions): void;
@@ -59,22 +64,27 @@ export class WebviewMainService extends Disposable implements IWebviewManagerSer
 		};
 		const frame = initialFrame as unknown as WebFrameMainWithFindSupport;
 		if (typeof frame.findInFrame === 'function') {
+			consoleObservableLogger.debug(`>>> Entering findInFrame(windowId=${windowId},frameName=${frameName},text=${text},options=${options})`);
 			frame.findInFrame(text, {
 				findNext: options.findNext,
 				forward: options.forward,
 			});
 			const foundInFrameHandler = (_: unknown, result: FoundInFrameResult) => {
+				consoleObservableLogger.debug(`>>> Entering foundInFrameHandler(_=${_},result=${result})`);
 				if (result.finalUpdate) {
 					this._onFoundInFrame.fire(result);
 					frame.removeListener('found-in-frame', foundInFrameHandler);
+					consoleObservableLogger.debug(`<<< Exiting foundInFrameHandler(_=${_},result=${result})`);
 				}
 			};
 			frame.on('found-in-frame', foundInFrameHandler);
+			consoleObservableLogger.debug(`<<< Exiting findInFrame(windowId=${windowId},frameName=${frameName},text=${text},options=${options})`);
 		}
 	}
 
 	public async stopFindInFrame(windowId: WebviewWindowId, frameName: string, options: { keepSelection?: boolean }): Promise<void> {
 		const initialFrame = this.getFrameByName(windowId, frameName);
+		consoleObservableLogger.debug(`stopFindInFrame(windowId=${windowId},frameName=${frameName},options=${options}): initialFrame → ${initialFrame}`);
 
 		type WebFrameMainWithFindSupport = WebFrameMain & {
 			stopFindInFrame?(stopOption: 'keepSelection' | 'clearSelection'): void;
@@ -82,13 +92,18 @@ export class WebviewMainService extends Disposable implements IWebviewManagerSer
 
 		const frame = initialFrame as unknown as WebFrameMainWithFindSupport;
 		if (typeof frame.stopFindInFrame === 'function') {
+			consoleObservableLogger.debug(`>>> Entering stopFindInFrame(windowId=${windowId},frameName=${frameName},options=${options})`);
 			frame.stopFindInFrame(options.keepSelection ? 'keepSelection' : 'clearSelection');
+			consoleObservableLogger.debug(`<<< Exiting stopFindInFrame(windowId=${windowId},frameName=${frameName},options=${options})`);
 		}
 	}
 
 	private getFrameByName(windowId: WebviewWindowId, frameName: string): WebFrameMain {
 		const window = this.windowsMainService.getWindowById(windowId.windowId);
+		consoleObservableLogger.debug(`getFrameByName(windowId=${windowId},frameName=${frameName}): window → ${window}`);
 		if (!window?.win) {
+			consoleObservableLogger.debug(`>>> Entering getFrameByName(windowId=${windowId},frameName=${frameName})`);
+			consoleObservableLogger.debug(`<<< Exiting getFrameByName(windowId=${windowId},frameName=${frameName})`);
 			throw new Error(`Invalid windowId: ${windowId}`);
 		}
 		const frame = window.win.webContents.mainFrame.framesInSubtree.find(frame => {

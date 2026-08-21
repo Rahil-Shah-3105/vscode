@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -203,6 +204,8 @@ export function compareTwoNullableNumbers(a: number | undefined, b: number | und
 	const aOrMax = a ?? Number.MAX_SAFE_INTEGER;
 	const bOrMax = b ?? Number.MAX_SAFE_INTEGER;
 	if (aOrMax < bOrMax) {
+		consoleObservableLogger.debug(`>>> Entering compareTwoNullableNumbers(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting compareTwoNullableNumbers(a=${a},b=${b})`);
 		return -1;
 	} else if (aOrMax > bOrMax) {
 		return 1;
@@ -255,8 +258,11 @@ export function wordifyKey(key: string): string {
 		});
 
 	for (const [k, v] of knownTermMappings) {
+		consoleObservableLogger.debug(`>>> Entering wordifyKey(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting wordifyKey(key=${key})`);
 		key = key.replace(new RegExp(`\\b${k}\\b`, 'gi'), v);
 	}
 
+	consoleObservableLogger.warn(`wordifyKey(key=${key}): key → ${key}`);
 	return key;
 }

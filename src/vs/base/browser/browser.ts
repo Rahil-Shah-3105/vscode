@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,14 +19,19 @@ class WindowManager {
 	readonly onDidChangeZoomLevel = this._onDidChangeZoomLevel.event;
 
 	getZoomLevel(targetWindow: Window): number {
+		consoleObservableLogger.debug(`>>> Entering getZoomLevel(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting getZoomLevel(targetWindow=${targetWindow})`);
 		return this.mapWindowIdToZoomLevel.get(this.getWindowId(targetWindow)) ?? 0;
 	}
 	setZoomLevel(zoomLevel: number, targetWindow: Window): void {
 		if (this.getZoomLevel(targetWindow) === zoomLevel) {
+			consoleObservableLogger.debug(`>>> Entering setZoomLevel(zoomLevel=${zoomLevel},targetWindow=${targetWindow})`);
+			consoleObservableLogger.debug(`<<< Exiting setZoomLevel(zoomLevel=${zoomLevel},targetWindow=${targetWindow})`);
 			return;
 		}
 
 		const targetWindowId = this.getWindowId(targetWindow);
+		consoleObservableLogger.debug(`setZoomLevel(zoomLevel=${zoomLevel},targetWindow=${targetWindow}): targetWindowId → ${targetWindowId}`);
 		this.mapWindowIdToZoomLevel.set(targetWindowId, zoomLevel);
 		this._onDidChangeZoomLevel.fire(targetWindowId);
 	}
@@ -35,10 +41,14 @@ class WindowManager {
 	private readonly mapWindowIdToZoomFactor = new Map<number, number>();
 
 	getZoomFactor(targetWindow: Window): number {
+		consoleObservableLogger.debug(`>>> Entering getZoomFactor(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting getZoomFactor(targetWindow=${targetWindow})`);
 		return this.mapWindowIdToZoomFactor.get(this.getWindowId(targetWindow)) ?? 1;
 	}
 	setZoomFactor(zoomFactor: number, targetWindow: Window): void {
+		consoleObservableLogger.debug(`>>> Entering setZoomFactor(zoomFactor=${zoomFactor},targetWindow=${targetWindow})`);
 		this.mapWindowIdToZoomFactor.set(this.getWindowId(targetWindow), zoomFactor);
+		consoleObservableLogger.debug(`<<< Exiting setZoomFactor(zoomFactor=${zoomFactor},targetWindow=${targetWindow})`);
 	}
 
 	// --- Fullscreen
@@ -50,18 +60,25 @@ class WindowManager {
 
 	setFullscreen(fullscreen: boolean, targetWindow: Window): void {
 		if (this.isFullscreen(targetWindow) === fullscreen) {
+			consoleObservableLogger.debug(`>>> Entering setFullscreen(fullscreen=${fullscreen},targetWindow=${targetWindow})`);
+			consoleObservableLogger.debug(`<<< Exiting setFullscreen(fullscreen=${fullscreen},targetWindow=${targetWindow})`);
 			return;
 		}
 
 		const windowId = this.getWindowId(targetWindow);
+		consoleObservableLogger.debug(`setFullscreen(fullscreen=${fullscreen},targetWindow=${targetWindow}): windowId → ${windowId}`);
 		this.mapWindowIdToFullScreen.set(windowId, fullscreen);
 		this._onDidChangeFullscreen.fire(windowId);
 	}
 	isFullscreen(targetWindow: Window): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFullscreen(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting isFullscreen(targetWindow=${targetWindow})`);
 		return !!this.mapWindowIdToFullScreen.get(this.getWindowId(targetWindow));
 	}
 
 	private getWindowId(targetWindow: Window): number {
+		consoleObservableLogger.debug(`>>> Entering getWindowId(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting getWindowId(targetWindow=${targetWindow})`);
 		return (targetWindow as CodeWindow).vscodeWindowId;
 	}
 }

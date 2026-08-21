@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,7 @@ export class WorkingDirectory {
 	 */
 	getFolder(resource: URI): URI | undefined {
 		if (this._uri) {
+			consoleObservableLogger.debug(`>>> Entering getFolder(resource=${resource})`);
 			return extUriBiasedIgnorePathCase.isEqualOrParent(resource, this._uri)
 				? this._uri
 				: undefined;
@@ -57,10 +59,14 @@ export class WorkingDirectory {
 	 */
 	resolveRelativePath(filePath: string): URI | undefined {
 		const base = this._uri ?? this._workspaceContextService.getWorkspace().folders.at(0)?.uri;
+		consoleObservableLogger.debug(`resolveRelativePath(filePath=${filePath}): base → ${base}`);
 		if (!base) {
+			consoleObservableLogger.debug(`>>> Entering resolveRelativePath(filePath=${filePath})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveRelativePath(filePath=${filePath})`);
 			return undefined;
 		}
 		const resolved = joinPath(base, filePath);
+		consoleObservableLogger.debug(`resolveRelativePath(filePath=${filePath}): resolved → ${resolved}`);
 		if (!extUriBiasedIgnorePathCase.isEqualOrParent(resolved, base)) {
 			return undefined;
 		}

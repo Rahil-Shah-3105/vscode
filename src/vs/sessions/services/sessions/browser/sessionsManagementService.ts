@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -128,6 +129,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 				return;
 			}
 			const ownedChat = this.getSessionForChatResource(chatSessionResource);
+			consoleObservableLogger.debug(`constructor(logService=${logService},sessionsProvidersService=${sessionsProvidersService},uriIdentityService=${uriIdentityService},chatService=${chatService},chatWidgetHistoryService=${chatWidgetHistoryService},storageService=${storageService},pathService=${pathService},remoteAgentHostService=${remoteAgentHostService},workspaceTrustManagementService=${workspaceTrustManagementService}): ownedChat → ${ownedChat}`);
 			if (ownedChat) {
 				this._onDidSendRequest.fire({
 					session: ownedChat.session,
@@ -142,6 +144,8 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	private _onProvidersChanged(e: ISessionsProvidersChangeEvent): void {
 		for (const provider of e.removed) {
+			consoleObservableLogger.debug(`>>> Entering _onProvidersChanged(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _onProvidersChanged(e=${e})`);
 			this._providerListeners.deleteAndDispose(provider.id);
 		}
 		if (e.added.length) {
@@ -151,8 +155,10 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	private _subscribeToProviders(providers: readonly ISessionsProvider[]): void {
 		for (const provider of providers) {
+			consoleObservableLogger.debug(`>>> Entering _subscribeToProviders(providers=${providers})`);
 			const disposables = new DisposableStore();
 			disposables.add(provider.onDidChangeSessions(e => this.onDidChangeSessionsFromSessionsProviders(e)));
+			consoleObservableLogger.debug(`_subscribeToProviders(providers=${providers}): disposables → ${disposables}`);
 			if (provider.onDidReplaceSession) {
 				disposables.add(provider.onDidReplaceSession(e => this._handleDidReplaceSession(e.from, e.to)));
 			}
@@ -160,10 +166,12 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 				disposables.add(provider.onDidChangeSessionTypes(() => this._updateSessionTypes()));
 			}
 			this._providerListeners.set(provider.id, disposables);
+			consoleObservableLogger.debug(`<<< Exiting _subscribeToProviders(providers=${providers})`);
 		}
 	}
 
 	private _handleDidReplaceSession(from: ISession, to: ISession): void {
+		consoleObservableLogger.debug(`>>> Entering _handleDidReplaceSession(from=${from},to=${to})`);
 		this.chatWidgetHistoryService.moveHistory(ChatAgentLocation.Chat, from.sessionId, to.sessionId);
 		// Notify the view service so it can update the visible grid slot.
 		this._onDidReplaceSession.fire({ from, to });
@@ -175,19 +183,24 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			removed: from.sessionId === to.sessionId ? [] : [from],
 			changed: [to],
 		});
+		consoleObservableLogger.debug(`<<< Exiting _handleDidReplaceSession(from=${from},to=${to})`);
 	}
 
 	private onDidChangeSessionsFromSessionsProviders(e: ISessionChangeEvent): void {
 		// Clear stale new session if the provider removed it. The provider
 		// already disposed it, so just drop the pointer (do not dispose again).
 		if (e.removed.length) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeSessionsFromSessionsProviders(e=${e})`);
 			const current = this._newSession.get();
 			if (current && e.removed.some(r => r.sessionId === current.sessionId)) {
+				consoleObservableLogger.debug(`onDidChangeSessionsFromSessionsProviders(e=${e}): current → ${current}`);
 				this._newSession.set(undefined, undefined);
 			}
 			const automationSession = this._automationSession.get();
+			consoleObservableLogger.debug(`onDidChangeSessionsFromSessionsProviders(e=${e}): automationSession → ${automationSession}`);
 			if (automationSession && e.removed.some(r => r.sessionId === automationSession.sessionId)) {
 				this._automationSession.set(undefined, undefined);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeSessionsFromSessionsProviders(e=${e})`);
 			}
 		}
 
@@ -197,15 +210,19 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	}
 
 	getSessions(): ISession[] {
+		consoleObservableLogger.debug('>>> Entering getSessions()');
 		// Dedup only affects the displayed list; lookups (`getSession`,
 		// `getSessionForChatResource`) use the raw merged set so an EH row that is
 		// hidden here can still be resolved and migrated when clicked.
+		consoleObservableLogger.debug('<<< Exiting getSessions()');
 		return this._dedupeMigratedCopilotCliSessions(this._getMergedSessions());
 	}
 
 	private _getMergedSessions(): ISession[] {
 		const sessions: ISession[] = [];
 		for (const provider of this.sessionsProvidersService.getProviders()) {
+			consoleObservableLogger.debug('>>> Entering _getMergedSessions()');
+			consoleObservableLogger.debug('<<< Exiting _getMergedSessions()');
 			sessions.push(...provider.getSessions());
 		}
 		return sessions;
@@ -222,6 +239,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	private _dedupeMigratedCopilotCliSessions(sessions: ISession[]): ISession[] {
 		let migratedRawIds: Set<string> | undefined;
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering _dedupeMigratedCopilotCliSessions(sessions=${sessions})`);
 			if (session.resource.scheme === COPILOT_CLI_LOCAL_AH_SCHEME) {
 				const rawId = getCopilotCliSessionRawId(session.resource);
 				if (rawId) {
@@ -240,10 +258,12 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			// id, and the migrated entry itself uses `agent-host-copilotcli:`.
 			if (session.resource.scheme === COPILOT_CLI_EH_SCHEME) {
 				const rawId = getCopilotCliSessionRawId(session.resource);
+				consoleObservableLogger.debug(`_dedupeMigratedCopilotCliSessions(sessions=${sessions}): rawId → ${rawId}`);
 				if (rawId && migratedRawIds!.has(rawId)) {
 					return false;
 				}
 			}
+		consoleObservableLogger.debug(`_dedupeMigratedCopilotCliSessions(sessions=${sessions}): result → ${result}`);
 			return true;
 		});
 		return result;
@@ -251,7 +271,10 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	getSession(resource: URI): ISession | undefined {
 		const unlistedSession = this._unlistedNewSessions.get(resource);
+		consoleObservableLogger.debug(`getSession(resource=${resource}): unlistedSession → ${unlistedSession}`);
 		if (unlistedSession) {
+			consoleObservableLogger.debug(`>>> Entering getSession(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getSession(resource=${resource})`);
 			return unlistedSession;
 		}
 		return this._getMergedSessions().find(s =>
@@ -261,8 +284,10 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	getSessionForChatResource(resource: URI): { session: ISession; chat: IChat } | undefined {
 		for (const session of this._getMergedSessions()) {
+			consoleObservableLogger.debug(`>>> Entering getSessionForChatResource(resource=${resource})`);
 			const chat = session.chats.get().find(c => this.uriIdentityService.extUri.isEqual(c.resource, resource));
 			if (chat) {
+				consoleObservableLogger.debug(`getSessionForChatResource(resource=${resource}): chat → ${chat}`);
 				return { session, chat };
 			}
 
@@ -275,14 +300,18 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	}
 
 	getAllSessionTypes(): ISessionType[] {
+		consoleObservableLogger.debug('>>> Entering getAllSessionTypes()');
+		consoleObservableLogger.debug('<<< Exiting getAllSessionTypes()');
 		return [...this._sessionTypes];
 	}
 
 	getAllProviderSessionTypes(): IProviderSessionType[] {
 		const result: IProviderSessionType[] = [];
 		for (const provider of this.sessionsProvidersService.getProviders()) {
+			consoleObservableLogger.debug('>>> Entering getAllProviderSessionTypes()');
 			for (const sessionType of provider.sessionTypes) {
 				result.push({ providerId: provider.id, sessionType });
+			consoleObservableLogger.debug('<<< Exiting getAllProviderSessionTypes()');
 			}
 		}
 		return result;
@@ -291,11 +320,13 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	getSessionTypesForFolder(folderUri: URI): IProviderSessionType[] {
 		const result: IProviderSessionType[] = [];
 		for (const provider of this.sessionsProvidersService.getProviders()) {
+			consoleObservableLogger.debug(`>>> Entering getSessionTypesForFolder(folderUri=${folderUri})`);
 			if (!provider.resolveWorkspace(folderUri)) {
 				continue;
 			}
 			for (const sessionType of provider.getSessionTypes(folderUri)) {
 				result.push({ providerId: provider.id, sessionType });
+			consoleObservableLogger.debug(`<<< Exiting getSessionTypesForFolder(folderUri=${folderUri})`);
 			}
 		}
 		return result;
@@ -304,25 +335,33 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	getQuickChatSessionTypes(): IProviderSessionType[] {
 		const result: IProviderSessionType[] = [];
 		for (const provider of this.sessionsProvidersService.getProviders()) {
+			consoleObservableLogger.debug('>>> Entering getQuickChatSessionTypes()');
 			if (!provider.supportsQuickChats) {
 				continue;
 			}
 			for (const sessionType of provider.sessionTypes) {
 				result.push({ providerId: provider.id, sessionType });
+			consoleObservableLogger.debug('<<< Exiting getQuickChatSessionTypes()');
 			}
 		}
 		return result;
 	}
 
 	isNewSessionTargetAvailable(folderUri: URI, options?: ICreateNewSessionOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering isNewSessionTargetAvailable(folderUri=${folderUri},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting isNewSessionTargetAvailable(folderUri=${folderUri},options=${options})`);
 		return this._isTargetAvailable(this.getSessionTypesForFolder(folderUri), options);
 	}
 
 	isQuickChatTargetAvailable(options?: ICreateNewSessionOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering isQuickChatTargetAvailable(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting isQuickChatTargetAvailable(options=${options})`);
 		return this._isTargetAvailable(this.getQuickChatSessionTypes(), options);
 	}
 
 	private _isTargetAvailable(sessionTypes: readonly IProviderSessionType[], options?: ICreateNewSessionOptions): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isTargetAvailable(sessionTypes=${sessionTypes},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting _isTargetAvailable(sessionTypes=${sessionTypes},options=${options})`);
 		return sessionTypes.some(candidate =>
 			(!options?.providerId || candidate.providerId === options.providerId)
 			&& (!options?.sessionTypeId || candidate.sessionType.id === options.sessionTypeId)
@@ -331,6 +370,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	resolveWorkspace(folderUri: URI, preferredProviderId?: string): { providerId: string; workspace: ISessionWorkspace } | undefined {
 		if (preferredProviderId) {
+			consoleObservableLogger.debug(`>>> Entering resolveWorkspace(folderUri=${folderUri},preferredProviderId=${preferredProviderId})`);
 			const preferred = this.sessionsProvidersService.getProvider(preferredProviderId);
 			const workspace = preferred?.resolveWorkspace(folderUri);
 			if (workspace) {
@@ -350,6 +390,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		const types: ISessionType[] = [];
 		const seen = new Set<string>();
 		for (const provider of this.sessionsProvidersService.getProviders()) {
+			consoleObservableLogger.debug('>>> Entering _collectSessionTypes()');
 			for (const type of provider.sessionTypes) {
 				if (!seen.has(type.id)) {
 					seen.add(type.id);
@@ -361,6 +402,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	}
 
 	private _updateSessionTypes(): void {
+		consoleObservableLogger.debug('>>> Entering _updateSessionTypes()');
 		// Always fire — the deduplicated flat list (used by surfaces that
 		// only need a set of type ids) may be unchanged, but the per-folder
 		// result of {@link getSessionTypesForFolder} can change whenever any
@@ -369,11 +411,15 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		// id alone.
 		this._sessionTypes = this._collectSessionTypes();
 		this._onDidChangeSessionTypes.fire();
+		consoleObservableLogger.debug('<<< Exiting _updateSessionTypes()');
 	}
 
 	discardNewSession(session?: ISession): void {
 		const current = this._newSession.get();
+		consoleObservableLogger.debug(`discardNewSession(session=${session}): current → ${current}`);
 		if (!current) {
+			consoleObservableLogger.debug(`>>> Entering discardNewSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting discardNewSession(session=${session})`);
 			return;
 		}
 		// When a specific session is given, only discard if it is the current
@@ -388,7 +434,10 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	discardAutomationSession(session?: ISession): void {
 		const current = this._automationSession.get();
+		consoleObservableLogger.debug(`discardAutomationSession(session=${session}): current → ${current}`);
 		if (!current || (session && session.sessionId !== current.sessionId)) {
+			consoleObservableLogger.debug(`>>> Entering discardAutomationSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting discardAutomationSession(session=${session})`);
 			return;
 		}
 		this._automationSession.set(undefined, undefined);
@@ -402,6 +451,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	 */
 	private _resolveProviderForNewSession(folderUri: URI, options?: ICreateNewSessionOptions): { provider: ISessionsProvider; sessionTypeId: string; workspace: ISessionWorkspace } {
 		const providers = this.sessionsProvidersService.getProviders();
+		consoleObservableLogger.debug(`_resolveProviderForNewSession(folderUri=${folderUri},options=${options}): providers → ${providers}`);
 		let provider: ISessionsProvider | undefined;
 		let workspace: ISessionWorkspace | undefined;
 		let sessionTypeId: string | undefined;
@@ -409,8 +459,10 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			|| options?.worktreeBranchTrack !== undefined
 			|| options?.branch !== undefined;
 		const resolveSessionTypeId = (candidate: ISessionsProvider): string | undefined => {
+			consoleObservableLogger.debug(`>>> Entering _resolveProviderForNewSession(folderUri=${folderUri},options=${options})`);
 			const sessionTypes = candidate.getSessionTypes(folderUri);
 			if (options?.sessionTypeId) {
+				consoleObservableLogger.debug(`>>> Entering resolveSessionTypeId(candidate=${candidate})`);
 				const requested = sessionTypes.find(type => type.id === options.sessionTypeId);
 				return requested && (!requiresWorktreeConfiguration || requested.supportsWorktreeConfiguration === true)
 					? requested.id
@@ -443,10 +495,12 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		} else {
 			for (const candidate of providers) {
 				const candidateWorkspace = candidate.resolveWorkspace(folderUri);
+				consoleObservableLogger.debug(`_resolveProviderForNewSession(folderUri=${folderUri},options=${options}): candidateWorkspace → ${candidateWorkspace}`);
 				if (!candidateWorkspace) {
 					continue;
 				}
 				const candidateSessionTypeId = resolveSessionTypeId(candidate);
+				consoleObservableLogger.debug(`_resolveProviderForNewSession(folderUri=${folderUri},options=${options}): candidateSessionTypeId → ${candidateSessionTypeId}`);
 				if (!candidateSessionTypeId) {
 					continue;
 				}
@@ -471,16 +525,20 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		const { provider, sessionTypeId } = this._resolveProviderForNewSession(folderUri, options);
 
 		const previousNewSession = this._newSession.get();
+		consoleObservableLogger.debug(`createNewSession(folderUri=${folderUri},options=${options}): previousNewSession → ${previousNewSession}`);
 		const session = provider.createNewSession(folderUri, sessionTypeId, { metadata: options?.metadata });
+		consoleObservableLogger.debug(`createNewSession(folderUri=${folderUri},options=${options}): session → ${session}`);
 
 		// Providers no longer dispose the previous new session implicitly, so
 		// dispose the one this composer just replaced. Use its own provider
 		// because switching workspace can switch providers. Done after a
 		// successful create so a throw above leaves the previous one intact.
 		if (previousNewSession && previousNewSession.sessionId !== session.sessionId) {
+			consoleObservableLogger.debug(`>>> Entering createNewSession(folderUri=${folderUri},options=${options})`);
 			this._getProvider(previousNewSession)?.deleteNewSession(previousNewSession.sessionId);
 			// Terminal ownership must move before the replacement is published:
 			// publishing eagerly ensures a terminal for the new draft.
+			consoleObservableLogger.debug(`<<< Exiting createNewSession(folderUri=${folderUri},options=${options})`);
 			this._onDidReplaceNewDraftSession.fire({ from: previousNewSession, to: session });
 		}
 		this._newSession.set(session, undefined);
@@ -490,8 +548,11 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	createAutomationSession(folderUri: URI, options?: ICreateNewSessionOptions): ISession {
 		const { provider, sessionTypeId } = this._resolveProviderForNewSession(folderUri, options);
 		const previousAutomationSession = this._automationSession.get();
+		consoleObservableLogger.debug(`createAutomationSession(folderUri=${folderUri},options=${options}): previousAutomationSession → ${previousAutomationSession}`);
 		const session = provider.createNewSession(folderUri, sessionTypeId);
 		if (previousAutomationSession && previousAutomationSession.sessionId !== session.sessionId) {
+			consoleObservableLogger.debug(`>>> Entering createAutomationSession(folderUri=${folderUri},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createAutomationSession(folderUri=${folderUri},options=${options})`);
 			this._getProvider(previousAutomationSession)?.deleteNewSession(previousAutomationSession.sessionId);
 		}
 		this._automationSession.set(session, undefined);
@@ -507,9 +568,11 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	 */
 	private _resolveProviderForQuickChat(options?: ICreateNewSessionOptions): { provider: ISessionsProvider; sessionTypeId: string } {
 		const providers = this.sessionsProvidersService.getProviders();
+		consoleObservableLogger.debug(`_resolveProviderForQuickChat(options=${options}): providers → ${providers}`);
 		let provider: ISessionsProvider | undefined;
 
 		if (options?.providerId) {
+			consoleObservableLogger.debug(`>>> Entering _resolveProviderForQuickChat(options=${options})`);
 			provider = providers.find(p => p.id === options.providerId);
 			if (!provider) {
 				throw new Error(`Sessions provider '${options.providerId}' not found`);
@@ -519,6 +582,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			}
 			if (options.sessionTypeId && !provider.sessionTypes.some(t => t.id === options.sessionTypeId)) {
 				throw new Error(`Sessions provider '${options.providerId}' does not advertise session type '${options.sessionTypeId}'`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveProviderForQuickChat(options=${options})`);
 			}
 		} else {
 			// Iterate providers (in `order`) and pick the first that supports
@@ -539,6 +603,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			}
 		}
 		const sessionTypeId = options?.sessionTypeId ?? this._defaultQuickChatSessionType(provider);
+		consoleObservableLogger.debug(`_resolveProviderForQuickChat(options=${options}): sessionTypeId → ${sessionTypeId}`);
 		if (!sessionTypeId) {
 			throw new Error(`No session types available for provider '${provider.id}'`);
 		}
@@ -548,9 +613,13 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	/** Default quick-chat session type: the last-used one if still advertised, else the first. */
 	private _defaultQuickChatSessionType(provider: ISessionsProvider): string | undefined {
 		const lastUsed = this.storageService.get(LAST_USED_QUICK_CHAT_SESSION_TYPE_STORAGE_KEY, StorageScope.PROFILE);
+		consoleObservableLogger.debug(`_defaultQuickChatSessionType(provider=${provider}): lastUsed → ${lastUsed}`);
 		if (lastUsed && provider.sessionTypes.some(t => t.id === lastUsed)) {
+			consoleObservableLogger.debug(`>>> Entering _defaultQuickChatSessionType(provider=${provider})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting _defaultQuickChatSessionType(provider=${provider})`);
 			return lastUsed;
 		}
+		consoleObservableLogger.info(`_defaultQuickChatSessionType(provider=${provider}): API call took ${Date.now() - _start} ms`);
 		return provider.sessionTypes[0]?.id;
 	}
 
@@ -558,7 +627,9 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		const { provider, sessionTypeId } = this._resolveProviderForQuickChat(options);
 
 		const previousNewSession = this._newSession.get();
+		consoleObservableLogger.debug(`createQuickChat(options=${options}): previousNewSession → ${previousNewSession}`);
 		const session = provider.createQuickChat(sessionTypeId);
+		consoleObservableLogger.debug(`createQuickChat(options=${options}): session → ${session}`);
 		this._newSession.set(session, undefined);
 		this.storageService.store(LAST_USED_QUICK_CHAT_SESSION_TYPE_STORAGE_KEY, sessionTypeId, StorageScope.PROFILE, StorageTarget.USER);
 
@@ -566,6 +637,8 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		// composer just replaced, using its own provider, after a successful
 		// create so a throw above leaves the previous one intact.
 		if (previousNewSession && previousNewSession.sessionId !== session.sessionId) {
+			consoleObservableLogger.debug(`>>> Entering createQuickChat(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createQuickChat(options=${options})`);
 			this._getProvider(previousNewSession)?.deleteNewSession(previousNewSession.sessionId);
 		}
 		return session;
@@ -574,8 +647,11 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	createAutomationQuickChat(options?: ICreateNewSessionOptions): ISession {
 		const { provider, sessionTypeId } = this._resolveProviderForQuickChat(options);
 		const previousAutomationSession = this._automationSession.get();
+		consoleObservableLogger.debug(`createAutomationQuickChat(options=${options}): previousAutomationSession → ${previousAutomationSession}`);
 		const session = provider.createQuickChat(sessionTypeId);
 		if (previousAutomationSession && previousAutomationSession.sessionId !== session.sessionId) {
+			consoleObservableLogger.debug(`>>> Entering createAutomationQuickChat(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createAutomationQuickChat(options=${options})`);
 			this._getProvider(previousAutomationSession)?.deleteNewSession(previousAutomationSession.sessionId);
 		}
 		this._automationSession.set(session, undefined);
@@ -584,7 +660,9 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	async createNewChatInSession(session: ISession, options?: ICreateNewChatInSessionOptions): Promise<IChat | undefined> {
 		const provider = this._getProvider(session);
+		consoleObservableLogger.debug(`createNewChatInSession(session=${session},options=${options}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering createNewChatInSession(session=${session},options=${options})`);
 			this.logService.warn(`[SessionsManagement] createNewChatInSession: provider '${session.providerId}' not found`);
 			return undefined;
 		}
@@ -592,17 +670,20 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		// sending a chat (which may still transiently report `Untitled`).
 		if (!options?.forceNew) {
 			const existingUntitled = session.chats.get().find(c => c.status.get() === SessionStatus.Untitled);
+			consoleObservableLogger.debug(`createNewChatInSession(session=${session},options=${options}): existingUntitled → ${existingUntitled}`);
 			if (existingUntitled) {
 				return existingUntitled;
 			}
 		}
 		const created = await provider.createNewChat(session.sessionId);
+		consoleObservableLogger.debug(`createNewChatInSession(session=${session},options=${options}): created → ${created}`);
 		return created;
 	}
 
 	async forkChatInSession(session: ISession, sourceChat: URI, turnId: string): Promise<IChat> {
 		const provider = this._getProvider(session);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering forkChatInSession(session=${session},sourceChat=${sourceChat},turnId=${turnId})`);
 			throw new Error(`Provider '${session.providerId}' not found for session '${session.sessionId}'`);
 		}
 		if (!session.capabilities.get().supportsMultipleChats) {
@@ -614,6 +695,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	async createSideChatInSession(session: ISession, sourceChat: URI, turnId: string, selection?: ISideChatSelection): Promise<IChat> {
 		const provider = this._getProvider(session);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering createSideChatInSession(session=${session},sourceChat=${sourceChat},turnId=${turnId},selection=${selection})`);
 			throw new Error(`Provider '${session.providerId}' not found for session '${session.sessionId}'`);
 		}
 		if (!session.capabilities.get().supportsSideChat) {
@@ -633,9 +715,11 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		const referencedResources: URI[] = [];
 		let remainingAttachments: IChatRequestVariableEntry[] | undefined;
 		if (options.attachedContext?.length) {
+			consoleObservableLogger.debug(`>>> Entering _augmentOptionsForTroubleshoot(session=${session},options=${options})`);
 			const remaining: IChatRequestVariableEntry[] = [];
 			for (const entry of options.attachedContext) {
 				const referenced = getSessionReferenceResource(entry);
+				consoleObservableLogger.debug(`_augmentOptionsForTroubleshoot(session=${session},options=${options}): referenced → ${referenced}`);
 				if (referenced) {
 					referencedResources.push(referenced);
 				} else {
@@ -644,16 +728,19 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			}
 			if (referencedResources.length) {
 				remainingAttachments = remaining;
+			consoleObservableLogger.debug(`<<< Exiting _augmentOptionsForTroubleshoot(session=${session},options=${options})`);
 			}
 		}
 
 		const isTroubleshoot = /^\s*\/troubleshoot\b/.test(options.query);
+		consoleObservableLogger.debug(`_augmentOptionsForTroubleshoot(session=${session},options=${options}): isTroubleshoot → ${isTroubleshoot}`);
 		if (!isTroubleshoot && referencedResources.length === 0) {
 			return options;
 		}
 
 		// Drop the reference attachments (only meaningful to us, not the model).
 		let result = options;
+		consoleObservableLogger.debug(`_augmentOptionsForTroubleshoot(session=${session},options=${options}): result → ${result}`);
 		if (remainingAttachments) {
 			result = { ...result, attachedContext: remainingAttachments.length ? remainingAttachments : undefined };
 		}
@@ -667,6 +754,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			? referencedResources
 			: (getCopilotCliSessionRawId(session.resource) ? [session.resource] : []);
 		const userHome = this.pathService.userHome({ preferLocal: true });
+		consoleObservableLogger.debug(`_augmentOptionsForTroubleshoot(session=${session},options=${options}): userHome → ${userHome}`);
 		const getConnection = (authority: string) => this.remoteAgentHostService.connections.find(c => agentHostAuthority(c.address) === authority);
 		const eventPaths = Array.from(new Set(
 			targets
@@ -674,6 +762,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 				.filter((path): path is string => !!path)
 		));
 		if (eventPaths.length === 0) {
+			consoleObservableLogger.debug(`_augmentOptionsForTroubleshoot(session=${session},options=${options}): eventPaths → ${eventPaths}`);
 			return result;
 		}
 		return { ...result, query: `${result.query}\n\nSession log: ${eventPaths.join(', ')}` };
@@ -687,7 +776,11 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		this._newSession.set(undefined, undefined);
 
 		const provider = this._getProvider(session);
+		consoleObservableLogger.debug(`sendNewChatRequest(session=${session},options=${options}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering sendNewChatRequest(session=${session},options=${options})`);
+			consoleObservableLogger.error(`Exception in sendNewChatRequest(session=${session},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting sendNewChatRequest(session=${session},options=${options})`);
 			throw new Error(`Sessions provider '${session.providerId}' not found`);
 		}
 
@@ -712,9 +805,12 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 		// Ask the provider to create the new chat, then send the request.
 		const chat = await provider.createNewChat(session.sessionId, options.query);
+		consoleObservableLogger.debug(`sendNewChatRequest(session=${session},options=${options}): chat → ${chat}`);
 
 		const sendOptions = this._augmentOptionsForTroubleshoot(session, options);
+		consoleObservableLogger.debug(`sendNewChatRequest(session=${session},options=${options}): sendOptions → ${sendOptions}`);
 		const chatResourceKey = chat.resource.toString();
+		consoleObservableLogger.debug(`sendNewChatRequest(session=${session},options=${options}): chatResourceKey → ${chatResourceKey}`);
 		this._pendingSendChatResources.add(chatResourceKey);
 		let updatedSession: ISession;
 		try {
@@ -885,6 +981,7 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 				} else {
 					resolve(result);
 				}
+				consoleObservableLogger.debug(`<<< Exiting finish(result=${result})`);
 			};
 			const check = () => {
 				const resolution = resolveCurrent();
@@ -915,8 +1012,10 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposeCts.cancel();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	/**
@@ -980,7 +1079,11 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		this.discardNewSession();
 
 		const provider = this._getProvider(session);
+		consoleObservableLogger.debug(`sendRequest(session=${session},chat=${chat},options=${options}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering sendRequest(session=${session},chat=${chat},options=${options})`);
+			consoleObservableLogger.error(`Exception in sendRequest(session=${session},chat=${chat},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting sendRequest(session=${session},chat=${chat},options=${options})`);
 			throw new Error(`Sessions provider '${session.providerId}' not found`);
 		}
 
@@ -991,6 +1094,8 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 			this._sendRequestInBackground(provider, session, chat, options).catch(e => {
 				this.logService.error('[SessionsManagement] Failed to send background request:', e);
 			});
+			consoleObservableLogger.debug(`>>> Entering _sendRequestInBackground(provider=${provider},session=${session},chat=${chat},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting _sendRequestInBackground(provider=${provider},session=${session},chat=${chat},options=${options})`);
 			return;
 		}
 
@@ -1001,7 +1106,9 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 		this._onWillSendRequest.fire(session);
 
 		const sendOptions = this._augmentOptionsForTroubleshoot(session, options);
+		consoleObservableLogger.debug(`sendRequest(session=${session},chat=${chat},options=${options}): sendOptions → ${sendOptions}`);
 		const chatResourceKey = chat.resource.toString();
+		consoleObservableLogger.debug(`sendRequest(session=${session},chat=${chat},options=${options}): chatResourceKey → ${chatResourceKey}`);
 		this._pendingSendChatResources.add(chatResourceKey);
 		let updatedSession: ISession;
 		try {
@@ -1042,14 +1149,20 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	// -- Session Actions --
 
 	private _getProvider(session: ISession): ISessionsProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getProvider(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _getProvider(session=${session})`);
 		return this.sessionsProvidersService.getProviders().find(p => p.id === session.providerId);
 	}
 
 	async cancelCurrentRequest(session: ISession): Promise<void> {
 		const resource = session.mainChat.get().resource;
+		consoleObservableLogger.debug(`cancelCurrentRequest(session=${session}): resource → ${resource}`);
 		// A restored, unloaded session has no pending request tracked in this window, so load its model first to re-establish cancellation tracking.
 		const modelRef = await this.chatService.acquireOrLoadSession(resource, ChatAgentLocation.Chat, CancellationToken.None, 'sessionsManagement:cancel');
+		consoleObservableLogger.debug(`cancelCurrentRequest(session=${session}): modelRef → ${modelRef}`);
 		if (!modelRef) {
+			consoleObservableLogger.debug(`>>> Entering cancelCurrentRequest(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting cancelCurrentRequest(session=${session})`);
 			throw new Error(localize('sessions.cancelCurrentRequest.loadFailed', "Failed to load chat session for cancellation."));
 		}
 		try {
@@ -1060,48 +1173,68 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 	}
 
 	async archiveSession(session: ISession): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering archiveSession(session=${session})`);
 		await this._getProvider(session)?.archiveSession(session.sessionId);
 		this._onDidArchiveSession.fire(session);
+		consoleObservableLogger.debug(`<<< Exiting archiveSession(session=${session})`);
 	}
 
 	async unarchiveSession(session: ISession): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering unarchiveSession(session=${session})`);
 		await this._getProvider(session)?.unarchiveSession(session.sessionId);
 		this._onDidUnarchiveSession.fire(session);
+		consoleObservableLogger.debug(`<<< Exiting unarchiveSession(session=${session})`);
 	}
 
 	async setSessionReadState(session: ISession, isRead: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setSessionReadState(session=${session},isRead=${isRead})`);
 		await this._getProvider(session)?.setSessionReadState(session.sessionId, isRead);
+		consoleObservableLogger.debug(`<<< Exiting setSessionReadState(session=${session},isRead=${isRead})`);
 	}
 
 	markRead(session: ISession): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markRead(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting markRead(session=${session})`);
 		return this.setSessionReadState(session, true);
 	}
 
 	markUnread(session: ISession): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markUnread(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting markUnread(session=${session})`);
 		return this.setSessionReadState(session, false);
 	}
 
 	async markAllRead(sessions: readonly ISession[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markAllRead(sessions=${sessions})`);
 		await Promise.all(sessions.map(session => this.setSessionReadState(session, true)));
+		consoleObservableLogger.debug(`<<< Exiting markAllRead(sessions=${sessions})`);
 	}
 
 	async deleteSession(session: ISession): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering deleteSession(session=${session})`);
 		await this._getProvider(session)?.deleteSession(session.sessionId);
 		this._onDidDeleteSession.fire(session);
+		consoleObservableLogger.debug(`<<< Exiting deleteSession(session=${session})`);
 	}
 
 	async deleteSessions(sessions: readonly ISession[]): Promise<void> {
 		const byProvider = new Map<ISessionsProvider, ISession[]>();
+		consoleObservableLogger.debug(`deleteSessions(sessions=${sessions}): byProvider → ${byProvider}`);
 		for (const session of sessions) {
+			consoleObservableLogger.debug(`>>> Entering deleteSessions(sessions=${sessions})`);
 			const provider = this._getProvider(session);
 			if (!provider) {
+				consoleObservableLogger.debug(`deleteSessions(sessions=${sessions}): provider → ${provider}`);
 				continue;
 			}
 			const group = byProvider.get(provider);
+			consoleObservableLogger.debug(`deleteSessions(sessions=${sessions}): group → ${group}`);
 			if (group) {
 				group.push(session);
 			} else {
 				byProvider.set(provider, [session]);
+			consoleObservableLogger.error(`Exception in deleteSessions(sessions=${sessions}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting deleteSessions(sessions=${sessions})`);
 			}
 		}
 
@@ -1124,23 +1257,32 @@ export class SessionsManagementService extends Disposable implements ISessionsMa
 
 	async deleteChat(session: ISession, chatUri: URI, options?: IDeleteChatOptions): Promise<void> {
 		const deleted = await this._getProvider(session)?.deleteChat(session.sessionId, chatUri, options);
+		consoleObservableLogger.debug(`deleteChat(session=${session},chatUri=${chatUri},options=${options}): deleted → ${deleted}`);
 		if (deleted) {
+			consoleObservableLogger.debug(`>>> Entering deleteChat(session=${session},chatUri=${chatUri},options=${options})`);
 			this._onDidDeleteChat.fire(session);
+			consoleObservableLogger.debug(`<<< Exiting deleteChat(session=${session},chatUri=${chatUri},options=${options})`);
 		}
 	}
 
 	async renameChat(session: ISession, chatUri: URI, title: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering renameChat(session=${session},chatUri=${chatUri},title=${title})`);
 		await this._getProvider(session)?.renameChat(session.sessionId, chatUri, title);
 		this._onDidRenameChat.fire(session);
+		consoleObservableLogger.debug(`<<< Exiting renameChat(session=${session},chatUri=${chatUri},title=${title})`);
 	}
 
 	async renameSession(session: ISession, title: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering renameSession(session=${session},title=${title})`);
 		await this._getProvider(session)?.renameSession(session.sessionId, title);
 		this._onDidRenameSession.fire(session);
+		consoleObservableLogger.debug(`<<< Exiting renameSession(session=${session},title=${title})`);
 	}
 }
 
 function isDeferredNewSessionRequestOptions(options: NewSessionRequestOptions): options is IDeferredNewSessionRequestOptions {
+	consoleObservableLogger.debug(`>>> Entering isDeferredNewSessionRequestOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting isDeferredNewSessionRequestOptions(options=${options})`);
 	return (options as IDeferredNewSessionRequestOptions).kind === 'deferred';
 }
 

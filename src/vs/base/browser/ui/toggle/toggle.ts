@@ -18,6 +18,7 @@ import { HoverStyle, IHoverLifecycleOptions } from '../hover/hover.js';
 import { getBaseLayerHoverDelegate } from '../hover/hoverDelegate2.js';
 import { Widget } from '../widget.js';
 import './toggle.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IToggleOpts extends IToggleStyles {
 	readonly actionClassName?: string;
@@ -56,6 +57,7 @@ export class ToggleActionViewItem extends BaseActionViewItem {
 
 	constructor(context: unknown, action: IAction, options: IActionViewItemOptions) {
 		super(context, action, options);
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context},action=${action},options=${options})`);
 
 		const title = (<IActionViewItemOptions>this.options).keybinding ?
 			`${this._action.label} (${(<IActionViewItemOptions>this.options).keybinding})` : this._action.label;
@@ -70,6 +72,7 @@ export class ToggleActionViewItem extends BaseActionViewItem {
 		}));
 		this._register(this.toggle.onChange(() => {
 			this._action.checked = !!this.toggle && this.toggle.checked;
+			consoleObservableLogger.debug(`<<< Exiting constructor(context=${context},action=${action},options=${options})`);
 		}));
 	}
 
@@ -136,17 +139,23 @@ export class Toggle extends Widget {
 
 	constructor(opts: IToggleOpts) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts})`);
 
 		this._opts = opts;
 		this._title = this._opts.title;
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._opts → ${this._opts}`);
 		this._checked = this._opts.isChecked;
 
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this._title → ${this._title}`);
 		const classes = ['monaco-custom-toggle'];
+		consoleObservableLogger.debug(`constructor(opts=${opts}): classes → ${classes}`);
 		if (this._opts.icon) {
 			this._icon = this._opts.icon;
 			classes.push(...ThemeIcon.asClassNameArray(this._icon));
 		}
 		if (this._opts.actionClassName) {
+			consoleObservableLogger.debug(`constructor(opts=${opts}): this._checked → ${this._checked}`);
+			consoleObservableLogger.debug(`constructor(opts=${opts}): this._icon → ${this._icon}`);
 			classes.push(...this._opts.actionClassName.split(' '));
 		}
 		if (this._checked) {
@@ -177,6 +186,7 @@ export class Toggle extends Widget {
 			}
 		});
 
+		consoleObservableLogger.debug(`constructor(opts=${opts}): this.checked → ${this.checked}`);
 		this._register(this.ignoreGesture(this.domNode));
 
 		this.onkeydown(this.domNode, (keyboardEvent) => {
@@ -194,6 +204,7 @@ export class Toggle extends Widget {
 
 			this._onKeyDown.fire(keyboardEvent);
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(opts=${opts})`);
 	}
 
 	get enabled(): boolean {
@@ -205,6 +216,9 @@ export class Toggle extends Widget {
 	}
 
 	get checked(): boolean {
+		consoleObservableLogger.debug(`>>> Entering checked(newIsChecked=${newIsChecked})`);
+		consoleObservableLogger.debug(`<<< Exiting checked(newIsChecked=${newIsChecked})`);
+		consoleObservableLogger.debug(`<<< Exiting checked(newState=${newState})`);
 		return this._checked;
 	}
 
@@ -264,7 +278,10 @@ export class Toggle extends Widget {
 	}
 
 	set visible(visible: boolean) {
+		consoleObservableLogger.debug(`>>> Entering visible(visible=${visible})`);
 		this.domNode.style.display = visible ? '' : 'none';
+		consoleObservableLogger.debug(`<<< Exiting visible(visible=${visible})`);
+		consoleObservableLogger.debug('>>> Entering visible()');
 	}
 
 	get visible() {
@@ -330,6 +347,7 @@ abstract class BaseCheckbox extends Widget {
 
 export class Checkbox extends BaseCheckbox {
 	constructor(title: string, isChecked: boolean, styles: ICheckboxStyles) {
+		consoleObservableLogger.debug(`>>> Entering constructor(title=${title},isChecked=${isChecked},styles=${styles})`);
 		const toggle = new Toggle({ title, isChecked, icon: Codicon.check, actionClassName: BaseCheckbox.CLASS_NAME, hoverLifecycleOptions: styles.hoverLifecycleOptions, ...unthemedToggleStyles });
 		super(toggle, toggle.domNode, styles);
 
@@ -337,6 +355,7 @@ export class Checkbox extends BaseCheckbox {
 		this._register(this.checkbox.onChange(keyboard => {
 			this.applyStyles();
 			this._onChange.fire(keyboard);
+			consoleObservableLogger.debug(`<<< Exiting constructor(title=${title},isChecked=${isChecked},styles=${styles})`);
 		}));
 	}
 
@@ -441,6 +460,7 @@ export class CheckboxActionViewItem extends BaseActionViewItem {
 
 		this.toggle = this._register(new Checkbox(this._action.label, !!this._action.checked, options.checkboxStyles));
 		this._register(this.toggle.onChange(() => this.onChange()));
+		consoleObservableLogger.debug(`constructor(title=${title},isChecked=${isChecked},styles=${styles}): toggle → ${toggle}`);
 	}
 
 	override render(container: HTMLElement): void {

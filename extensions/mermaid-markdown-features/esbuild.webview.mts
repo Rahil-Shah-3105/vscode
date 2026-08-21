@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import path from 'path';
 import esbuild, { type Plugin } from 'esbuild';
+import logger from '../microsoft-authentication/src/logger';
 import { run } from '../esbuild-webview-common.mts';
 
 const rootDir = import.meta.dirname;
@@ -13,6 +14,7 @@ const chatSrcDir = path.join(previewSrcDir, 'chat');
 const cssTextPlugin: Plugin = {
 	name: 'css-text',
 	setup(build) {
+		logger.debug(`>>> Entering setup(build=${build})`);
 		build.onLoad({ filter: /diagramStyles\.css$/ }, async args => {
 			const result = await esbuild.build({
 				entryPoints: [args.path],
@@ -25,11 +27,13 @@ const cssTextPlugin: Plugin = {
 					'.woff2': 'dataurl',
 				},
 			});
+			logger.debug(`setup(build=${build}): result → ${result}`);
 			const css = result.outputFiles[0].text;
 			return {
 				contents: `export default ${JSON.stringify(css)};`,
 				loader: 'js',
 			};
+			logger.debug(`<<< Exiting setup(build=${build})`);
 		});
 	},
 };

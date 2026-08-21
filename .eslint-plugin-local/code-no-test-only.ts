@@ -5,10 +5,13 @@
 
 import * as eslint from 'eslint';
 import type * as ESTree from 'estree';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class NoTestOnly implements eslint.Rule.RuleModule {
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
+		consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 		return {
 			['MemberExpression[object.name=/^(test|suite)$/][property.name="only"]']: (node: ESTree.MemberExpression) => {
 				return context.report({

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,7 +13,9 @@ import { INativeEnvironmentService } from '../../environment/common/environment.
 import { ILogService } from '../../log/common/log.js';
 
 function getRawRequest(options: IRequestOptions): IRawRequestFunction {
+	consoleObservableLogger.debug(`>>> Entering getRawRequest(options=${options})`);
 	// eslint-disable-next-line local/code-no-any-casts
+	consoleObservableLogger.debug(`<<< Exiting getRawRequest(options=${options})`);
 	return net.request as any as IRawRequestFunction;
 }
 

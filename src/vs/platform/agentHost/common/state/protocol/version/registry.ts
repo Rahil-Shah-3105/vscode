@@ -8,6 +8,7 @@
 
 import { ActionType, type StateAction } from '../actions.js';
 import type { ServerNotificationMap } from '../messages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // ─── Protocol Version Constants ──────────────────────────────────────────────
 
@@ -54,6 +55,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS: readonly string[] = Object.freeze([
 function parseSemver(version: string): readonly [number, number, number] {
 	const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering parseSemver(version=${version})`);
 		throw new Error(`Invalid protocol version: ${version}`);
 	}
 	return [Number(match[1]), Number(match[2]), Number(match[3])] as const;
@@ -66,8 +68,10 @@ function parseSemver(version: string): readonly [number, number, number] {
  * number if `a > b`.
  */
 export function compareProtocolVersions(a: string, b: string): number {
+	consoleObservableLogger.debug(`>>> Entering compareProtocolVersions(a=${a},b=${b})`);
 	const [aMajor, aMinor, aPatch] = parseSemver(a);
 	const [bMajor, bMinor, bPatch] = parseSemver(b);
+	consoleObservableLogger.debug(`<<< Exiting compareProtocolVersions(a=${a},b=${b})`);
 	return (aMajor - bMajor) || (aMinor - bMinor) || (aPatch - bPatch);
 }
 
@@ -171,6 +175,8 @@ export const ACTION_INTRODUCED_IN: { readonly [K in StateAction['type']]: string
  * Returns whether the given action type is known to the specified protocol version.
  */
 export function isActionKnownToVersion(action: StateAction, clientVersion: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isActionKnownToVersion(action=${action},clientVersion=${clientVersion})`);
+	consoleObservableLogger.debug(`<<< Exiting isActionKnownToVersion(action=${action},clientVersion=${clientVersion})`);
 	return compareProtocolVersions(ACTION_INTRODUCED_IN[action.type], clientVersion) <= 0;
 }
 
@@ -207,5 +213,7 @@ export const NOTIFICATION_INTRODUCED_IN: { readonly [K in ProtocolNotificationMe
  * protocol version.
  */
 export function isNotificationKnownToVersion(method: ProtocolNotificationMethod, clientVersion: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNotificationKnownToVersion(method=${method},clientVersion=${clientVersion})`);
+	consoleObservableLogger.debug(`<<< Exiting isNotificationKnownToVersion(method=${method},clientVersion=${clientVersion})`);
 	return compareProtocolVersions(NOTIFICATION_INTRODUCED_IN[method], clientVersion) <= 0;
 }

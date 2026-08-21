@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,9 +43,13 @@ export class RelayURLService extends NativeURLService implements IURLHandler, IO
 
 	override create(options?: Partial<UriComponents>): URI {
 		const uri = super.create(options);
+		consoleObservableLogger.debug(`create(options=${options}): uri → ${uri}`);
 
 		let query = uri.query;
+		consoleObservableLogger.debug(`create(options=${options}): query → ${query}`);
 		if (!query) {
+			consoleObservableLogger.debug(`>>> Entering create(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting create(options=${options})`);
 			query = `windowId=${encodeURIComponent(this.nativeHostService.windowId)}`;
 		} else {
 			query += `&windowId=${encodeURIComponent(this.nativeHostService.windowId)}`;
@@ -56,21 +61,27 @@ export class RelayURLService extends NativeURLService implements IURLHandler, IO
 	override async open(resource: URI | string, options?: IRelayOpenURLOptions): Promise<boolean> {
 
 		if (!matchesScheme(resource, this.productService.urlProtocol)) {
+			consoleObservableLogger.debug(`>>> Entering open(resource=${resource},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting open(resource=${resource},options=${options})`);
 			return false;
 		}
 
 		if (typeof resource === 'string') {
 			resource = URI.parse(resource);
 		}
+		consoleObservableLogger.debug(`open(resource=${resource},options=${options}): resource → ${resource}`);
 		return await this.urlService.open(resource, options);
 	}
 
 	async handleURL(uri: URI, options?: IOpenURLOptions): Promise<boolean> {
 		const result = await super.open(uri, options);
+		consoleObservableLogger.debug(`handleURL(uri=${uri},options=${options}): result → ${result}`);
 
 		if (result) {
+			consoleObservableLogger.debug(`>>> Entering handleURL(uri=${uri},options=${options})`);
 			this.logService.trace('URLService#handleURL(): handled', uri.toString(true));
 
+			consoleObservableLogger.debug(`<<< Exiting handleURL(uri=${uri},options=${options})`);
 			await this.nativeHostService.focusWindow({ mode: FocusMode.Force /* Application may not be active */, targetWindowId: this.nativeHostService.windowId });
 		} else {
 			this.logService.trace('URLService#handleURL(): not handled', uri.toString(true));

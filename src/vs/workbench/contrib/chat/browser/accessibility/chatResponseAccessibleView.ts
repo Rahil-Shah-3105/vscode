@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,22 +31,30 @@ export class ChatResponseAccessibleView implements IAccessibleViewImplementation
 	readonly type = AccessibleViewType.View;
 	readonly when = ChatContextKeys.inChatSession;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const widgetService = accessor.get(IChatWidgetService);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): widgetService → ${widgetService}`);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): storageService → ${storageService}`);
 		const widget = widgetService.lastFocusedWidget;
 		if (!widget) {
+			consoleObservableLogger.debug(`getProvider(accessor=${accessor}): widget → ${widget}`);
 			return;
 		}
 		const chatInputFocused = widget.hasInputFocus();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): chatInputFocused → ${chatInputFocused}`);
 		if (chatInputFocused) {
 			widget.focusResponseItem();
 		}
 
 		const verifiedWidget: IChatWidget = widget;
 		let focusedItem = verifiedWidget.getFocus();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): focusedItem → ${focusedItem}`);
 		if (!focusedItem || !isResponseVM(focusedItem)) {
 			const responseItems = verifiedWidget.viewModel?.getItems().filter(isResponseVM);
+			consoleObservableLogger.debug(`getProvider(accessor=${accessor}): responseItems → ${responseItems}`);
 			const lastResponse = responseItems?.at(-1);
+			consoleObservableLogger.debug(`getProvider(accessor=${accessor}): lastResponse → ${lastResponse}`);
 			if (lastResponse) {
 				focusedItem = lastResponse;
 				verifiedWidget.focus(lastResponse);
@@ -53,6 +62,7 @@ export class ChatResponseAccessibleView implements IAccessibleViewImplementation
 		}
 
 		if (!focusedItem || !isResponseVM(focusedItem)) {
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return;
 		}
 
@@ -67,10 +77,14 @@ export const CHAT_ACCESSIBLE_VIEW_INCLUDE_THINKING_STORAGE_KEY = 'chat.accessibl
 const CHAT_ACCESSIBLE_VIEW_INCLUDE_THINKING_DEFAULT = true;
 
 export function isThinkingContentIncludedInAccessibleView(storageService: IStorageService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isThinkingContentIncludedInAccessibleView(storageService=${storageService})`);
+	consoleObservableLogger.debug(`<<< Exiting isThinkingContentIncludedInAccessibleView(storageService=${storageService})`);
 	return storageService.getBoolean(CHAT_ACCESSIBLE_VIEW_INCLUDE_THINKING_STORAGE_KEY, StorageScope.PROFILE, CHAT_ACCESSIBLE_VIEW_INCLUDE_THINKING_DEFAULT);
 }
 
 function isOutputDetailsSerialized(obj: unknown): obj is IToolResultOutputDetailsSerialized {
+	consoleObservableLogger.debug(`>>> Entering isOutputDetailsSerialized(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isOutputDetailsSerialized(obj=${obj})`);
 	return typeof obj === 'object' && obj !== null && 'output' in obj &&
 		typeof (obj as IToolResultOutputDetailsSerialized).output === 'object' &&
 		(obj as IToolResultOutputDetailsSerialized).output?.type === 'data' &&
@@ -79,11 +93,14 @@ function isOutputDetailsSerialized(obj: unknown): obj is IToolResultOutputDetail
 
 export function getToolSpecificDataDescription(toolSpecificData: ToolSpecificData | undefined): string {
 	if (!toolSpecificData) {
+		consoleObservableLogger.debug(`>>> Entering getToolSpecificDataDescription(toolSpecificData=${toolSpecificData})`);
+		consoleObservableLogger.debug(`<<< Exiting getToolSpecificDataDescription(toolSpecificData=${toolSpecificData})`);
 		return '';
 	}
 
 	if (isLegacyChatTerminalToolInvocationData(toolSpecificData) || toolSpecificData.kind === 'terminal') {
 		const terminalData = migrateLegacyTerminalToolSpecificData(toolSpecificData);
+		consoleObservableLogger.debug(`getToolSpecificDataDescription(toolSpecificData=${toolSpecificData}): terminalData → ${terminalData}`);
 		return terminalData.commandLine.userEdited ?? terminalData.commandLine.toolEdited ?? terminalData.commandLine.original;
 	}
 
@@ -163,6 +180,8 @@ export function getToolSpecificDataDescription(toolSpecificData: ToolSpecificDat
 
 export function getResultDetailsDescription(resultDetails: ResultDetails | undefined): { input?: string; files?: string[]; isError?: boolean } {
 	if (!resultDetails) {
+		consoleObservableLogger.debug(`>>> Entering getResultDetailsDescription(resultDetails=${resultDetails})`);
+		consoleObservableLogger.debug(`<<< Exiting getResultDetailsDescription(resultDetails=${resultDetails})`);
 		return {};
 	}
 
@@ -257,6 +276,8 @@ class ChatResponseAccessibleProvider extends Disposable implements IAccessibleVi
 	readonly options = { type: AccessibleViewType.View };
 
 	provideContent(): string {
+		consoleObservableLogger.debug('>>> Entering provideContent()');
+		consoleObservableLogger.debug('<<< Exiting provideContent()');
 		return this._getContent(this._focusedItem);
 	}
 
@@ -264,38 +285,50 @@ class ChatResponseAccessibleProvider extends Disposable implements IAccessibleVi
 		this._focusedItem = item;
 		this._focusedItemDisposables.clear();
 		if (isResponseVM(item)) {
+			consoleObservableLogger.debug(`>>> Entering _setFocusedItem(item=${item})`);
+			consoleObservableLogger.debug(`_setFocusedItem(item=${item}): this._focusedItem → ${this._focusedItem}`);
 			this._focusedItemDisposables.add(item.model.onDidChange(() => this._onDidChangeContent.fire()));
 		}
 	}
 
 	private _getContent(item: ChatTreeItem): string {
 		if (!isResponseVM(item)) {
+			consoleObservableLogger.debug(`>>> Entering _getContent(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting _getContent(item=${item})`);
 			return '';
 		}
 
 		const parts = getChatResponsePlaintextParts(item, this._shouldIncludeThinkingContent());
+		consoleObservableLogger.debug(`_getContent(item=${item}): parts → ${parts}`);
 		return this._normalizeWhitespace(parts.map(part => part.text).join('\n'));
 	}
 
 	private _normalizeWhitespace(content: string): string {
 		const lines = content.split(/\r?\n/);
+		consoleObservableLogger.debug(`_normalizeWhitespace(content=${content}): lines → ${lines}`);
 		const normalized: string[] = [];
 		for (const line of lines) {
+			consoleObservableLogger.debug(`>>> Entering _normalizeWhitespace(content=${content})`);
 			if (line.trim().length === 0) {
 				continue;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _normalizeWhitespace(content=${content})`);
 			normalized.push(line);
 		}
 		return normalized.join('\n');
 	}
 
 	private _shouldIncludeThinkingContent(): boolean {
+		consoleObservableLogger.debug('>>> Entering _shouldIncludeThinkingContent()');
+		consoleObservableLogger.debug('<<< Exiting _shouldIncludeThinkingContent()');
 		return isThinkingContentIncludedInAccessibleView(this._storageService);
 	}
 
 	onClose(): void {
 		this._widget.reveal(this._focusedItem);
 		if (this._wasOpenedFromInput) {
+			consoleObservableLogger.debug('>>> Entering onClose()');
+			consoleObservableLogger.debug('<<< Exiting onClose()');
 			this._widget.focusInput();
 		} else {
 			this._widget.focus(this._focusedItem);
@@ -304,8 +337,11 @@ class ChatResponseAccessibleProvider extends Disposable implements IAccessibleVi
 
 	provideNextContent(): string | undefined {
 		const next = this._widget.getSibling(this._focusedItem, 'next');
+		consoleObservableLogger.debug(`provideNextContent(): next → ${next}`);
+		consoleObservableLogger.debug('>>> Entering provideNextContent()');
 		if (next) {
 			this._setFocusedItem(next);
+		consoleObservableLogger.debug('<<< Exiting provideNextContent()');
 			return this._getContent(next);
 		}
 		return;
@@ -313,8 +349,11 @@ class ChatResponseAccessibleProvider extends Disposable implements IAccessibleVi
 
 	providePreviousContent(): string | undefined {
 		const previous = this._widget.getSibling(this._focusedItem, 'previous');
+		consoleObservableLogger.debug(`providePreviousContent(): previous → ${previous}`);
+		consoleObservableLogger.debug('>>> Entering providePreviousContent()');
 		if (previous) {
 			this._setFocusedItem(previous);
+		consoleObservableLogger.debug('<<< Exiting providePreviousContent()');
 			return this._getContent(previous);
 		}
 		return;
@@ -339,6 +378,8 @@ export interface IChatResponsePlaintextPart {
  * present the exact same text for a given message.
  */
 export function renderChatMessageAsPlaintext(message: string | IMarkdownString): string {
+	consoleObservableLogger.debug(`>>> Entering renderChatMessageAsPlaintext(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting renderChatMessageAsPlaintext(message=${message})`);
 	return typeof message === 'string' ? message : stripIcons(renderAsPlaintext(message, { useLinkFormatter: true }));
 }
 
@@ -356,6 +397,8 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 	const contentParts: IChatResponsePlaintextPart[] = [];
 
 	if ('errorDetails' in item && item.errorDetails) {
+		consoleObservableLogger.debug(`>>> Entering getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking})`);
+		consoleObservableLogger.debug(`<<< Exiting getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking})`);
 		contentParts.push({ partIndex: -1, text: item.errorDetails.message });
 	}
 
@@ -369,6 +412,8 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 				const thinkingValue = Array.isArray(part.value) ? part.value.join('') : (part.value || '');
 				const trimmed = thinkingValue.trim();
 				if (trimmed) {
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): trimmed → ${trimmed}`);
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): thinkingValue → ${thinkingValue}`);
 					contentParts.push({ partIndex, text: localize('thinkingContent', "Thinking: {0}", trimmed) });
 				}
 				break;
@@ -377,6 +422,7 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 				const text = renderAsPlaintext(part.content, { includeCodeBlocksFences: true, useLinkFormatter: true });
 				if (text.trim()) {
 					contentParts.push({ partIndex, text });
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): text → ${text}`);
 				}
 				break;
 			}
@@ -389,11 +435,13 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 					text = name !== path ? `${name} (${path})` : path;
 				} else if (isLocation(ref)) {
 					const name = part.name || basename(ref.uri);
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): name → ${name}`);
 					const path = ref.uri.scheme === 'file' ? ref.uri.path : ref.uri.toString(true);
 					text = `${name} (${path}:${ref.range.startLineNumber})`;
 				} else {
 					// IWorkspaceSymbol
 					const path = ref.location.uri.scheme === 'file' ? (ref.location.uri.fsPath || ref.location.uri.path) : ref.location.uri.toString(true);
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): path → ${path}`);
 					text = `${ref.name} (${path}:${ref.location.range.startLineNumber})`;
 				}
 				contentParts.push({ partIndex, text });
@@ -423,8 +471,11 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 				const state = part.state.get();
 				if (state.type === IChatToolInvocation.StateKind.WaitingForConfirmation && state.confirmationMessages?.title) {
 					const title = renderChatMessageAsPlaintext(state.confirmationMessages.title);
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): title → ${title}`);
 					const message = state.confirmationMessages.message ? renderChatMessageAsPlaintext(state.confirmationMessages.message) : '';
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): message → ${message}`);
 					const toolDataDesc = getToolSpecificDataDescription(part.toolSpecificData);
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): toolDataDesc → ${toolDataDesc}`);
 					let toolContent = title;
 					if (toolDataDesc) {
 						toolContent += `: ${toolDataDesc}`;
@@ -444,6 +495,7 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 					contentParts.push({ partIndex, text: localize('toolPostApprovalA11yView', "Approve results of {0}? Result: ", part.toolId) + (postApprovalDetails ?? '') });
 				} else {
 					const resultDetails = IChatToolInvocation.resultDetails(part);
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): resultDetails → ${resultDetails}`);
 					const isComplete = IChatToolInvocation.isComplete(part);
 					const description = getToolInvocationA11yDescription(
 						renderChatMessageAsPlaintext(part.invocationMessage),
@@ -453,6 +505,7 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 						isComplete
 					);
 					if (description) {
+						consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): isComplete → ${isComplete}`);
 						contentParts.push({ partIndex, text: description });
 					}
 				}
@@ -479,6 +532,7 @@ export function getChatResponsePlaintextParts(item: IChatResponseViewModel, incl
 						? localize('autoModeResolutionA11yReasoning', "Reasoning")
 						: localize('autoModeResolutionA11yNonReasoning', "Non-reasoning");
 					contentParts.push({ partIndex, text: localize('autoModeResolutionA11y', "Routed to {0}. {1} - Confidence {2}%", part.resolvedModelName, label, (part.confidence * 100).toFixed(0)) });
+					consoleObservableLogger.debug(`getChatResponsePlaintextParts(item=${item},includeThinking=${includeThinking}): label → ${label}`);
 				}
 				break;
 			}

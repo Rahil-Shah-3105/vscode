@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,8 +55,10 @@ type IntegratedBrowserOpenClassification = {
 };
 
 export function logBrowserOpen(telemetryService: ITelemetryService, source: IntegratedBrowserOpenSource): void {
+	consoleObservableLogger.debug(`>>> Entering logBrowserOpen(telemetryService=${telemetryService},source=${source})`);
 	telemetryService.publicLog2<IntegratedBrowserOpenEvent, IntegratedBrowserOpenClassification>(
 		'integratedBrowser.open',
 		{ source }
 	);
+	consoleObservableLogger.debug(`<<< Exiting logBrowserOpen(telemetryService=${telemetryService},source=${source})`);
 }

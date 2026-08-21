@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,7 @@ export interface IDocumentColorComputerTarget {
 }
 
 function _parseCaptureGroups(captureGroups: IterableIterator<string>) {
+	consoleObservableLogger.debug(`>>> Entering _parseCaptureGroups(captureGroups=${captureGroups})`);
 	const values = [];
 	for (const captureGroup of captureGroups) {
 		const parsedNumber = Number(captureGroup);
@@ -25,6 +27,8 @@ function _parseCaptureGroups(captureGroups: IterableIterator<string>) {
 }
 
 function _toIColor(r: number, g: number, b: number, a: number): IColor {
+	consoleObservableLogger.debug(`>>> Entering _toIColor(r=${r},g=${g},b=${b},a=${a})`);
+	consoleObservableLogger.debug(`<<< Exiting _toIColor(r=${r},g=${g},b=${b},a=${a})`);
 	return {
 		red: r / 255,
 		blue: b / 255,
@@ -37,6 +41,7 @@ function _findRange(model: IDocumentColorComputerTarget, match: RegExpMatchArray
 	const index = match.index;
 	const length = match[0].length;
 	if (index === undefined) {
+		consoleObservableLogger.debug(`>>> Entering _findRange(model=${model},match=${match})`);
 		return;
 	}
 	const startPosition = model.positionAt(index);
@@ -46,15 +51,19 @@ function _findRange(model: IDocumentColorComputerTarget, match: RegExpMatchArray
 		endLineNumber: startPosition.lineNumber,
 		endColumn: startPosition.column + length
 	};
+	consoleObservableLogger.debug(`_findRange(model=${model},match=${match}): startPosition → ${startPosition}`);
 	return range;
 }
 
 function _findHexColorInformation(range: IRange | undefined, hexValue: string) {
+	consoleObservableLogger.debug(`>>> Entering _findHexColorInformation(range=${range},hexValue=${hexValue})`);
 	if (!range) {
 		return;
 	}
 	const parsedHexColor = Color.Format.CSS.parseHex(hexValue);
+	consoleObservableLogger.debug(`_findHexColorInformation(range=${range},hexValue=${hexValue}): parsedHexColor → ${parsedHexColor}`);
 	if (!parsedHexColor) {
+	consoleObservableLogger.debug(`<<< Exiting _findHexColorInformation(range=${range},hexValue=${hexValue})`);
 		return;
 	}
 	return {
@@ -64,12 +73,15 @@ function _findHexColorInformation(range: IRange | undefined, hexValue: string) {
 }
 
 function _findRGBColorInformation(range: IRange | undefined, matches: RegExpMatchArray[], isAlpha: boolean) {
+	consoleObservableLogger.debug(`>>> Entering _findRGBColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha})`);
 	if (!range || matches.length !== 1) {
 		return;
 	}
 	const match = matches[0];
 	const captureGroups = match.values();
+	consoleObservableLogger.debug(`_findRGBColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha}): captureGroups → ${captureGroups}`);
 	const parsedRegex = _parseCaptureGroups(captureGroups);
+	consoleObservableLogger.debug(`<<< Exiting _findRGBColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha})`);
 	return {
 		range: range,
 		color: _toIColor(parsedRegex[0], parsedRegex[1], parsedRegex[2], isAlpha ? parsedRegex[3] : 1)
@@ -77,13 +89,17 @@ function _findRGBColorInformation(range: IRange | undefined, matches: RegExpMatc
 }
 
 function _findHSLColorInformation(range: IRange | undefined, matches: RegExpMatchArray[], isAlpha: boolean) {
+	consoleObservableLogger.debug(`>>> Entering _findHSLColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha})`);
 	if (!range || matches.length !== 1) {
 		return;
 	}
 	const match = matches[0];
 	const captureGroups = match.values();
+	consoleObservableLogger.debug(`_findHSLColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha}): captureGroups → ${captureGroups}`);
 	const parsedRegex = _parseCaptureGroups(captureGroups);
+	consoleObservableLogger.debug(`_findHSLColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha}): parsedRegex → ${parsedRegex}`);
 	const colorEquivalent = new Color(new HSLA(parsedRegex[0], parsedRegex[1] / 100, parsedRegex[2] / 100, isAlpha ? parsedRegex[3] : 1));
+	consoleObservableLogger.debug(`<<< Exiting _findHSLColorInformation(range=${range},matches=${matches},isAlpha=${isAlpha})`);
 	return {
 		range: range,
 		color: _toIColor(colorEquivalent.rgba.r, colorEquivalent.rgba.g, colorEquivalent.rgba.b, colorEquivalent.rgba.a)
@@ -92,6 +108,8 @@ function _findHSLColorInformation(range: IRange | undefined, matches: RegExpMatc
 
 function _findMatches(model: IDocumentColorComputerTarget | string, regex: RegExp): RegExpMatchArray[] {
 	if (typeof model === 'string') {
+		consoleObservableLogger.debug(`>>> Entering _findMatches(model=${model},regex=${regex})`);
+		consoleObservableLogger.debug(`<<< Exiting _findMatches(model=${model},regex=${regex})`);
 		return [...model.matchAll(regex)];
 	} else {
 		return model.findMatches(regex);
@@ -106,8 +124,10 @@ function computeColors(model: IDocumentColorComputerTarget): IColorInformation[]
 
 	// Potential colors have been found, validate the parameters
 	if (initialValidationMatches.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering computeColors(model=${model})`);
 		for (const initialMatch of initialValidationMatches) {
 			const initialCaptureGroups = initialMatch.filter(captureGroup => captureGroup !== undefined);
+			consoleObservableLogger.debug(`computeColors(model=${model}): initialCaptureGroups → ${initialCaptureGroups}`);
 			const colorScheme = initialCaptureGroups[1];
 			const colorParameters = initialCaptureGroups[2];
 			if (!colorParameters) {
@@ -128,6 +148,7 @@ function computeColors(model: IDocumentColorComputerTarget): IColorInformation[]
 			} else if (colorScheme === 'hsla') {
 				// Supports both comma-separated (hsla(253, 100%, 50%, 0.5)) and CSS Level 4 syntax (hsla(253 100% 50% / 0.5))
 				const regexParameters = /^\(\s*((?:360(?:\.0+)?|(?:36[0]|3[0-5][0-9]|[12][0-9][0-9]|[1-9]?[0-9])(?:\.\d+)?))\s*[\s,]\s*(100(?:\.0+)?|\d{1,2}[.]\d*|\d{1,2})%\s*[\s,]\s*(100(?:\.0+)?|\d{1,2}[.]\d*|\d{1,2})%\s*(?:[\s,]|[\s]*\/)\s*(0[.][0-9]+|[.][0-9]+|[01][.]0*|[01])\s*\)$/gm;
+				consoleObservableLogger.debug(`computeColors(model=${model}): regexParameters → ${regexParameters}`);
 				colorInformation = _findHSLColorInformation(_findRange(model, initialMatch), _findMatches(colorParameters, regexParameters), true);
 			} else if (colorScheme === '#') {
 				colorInformation = _findHexColorInformation(_findRange(model, initialMatch), colorScheme + colorParameters);
@@ -135,8 +156,10 @@ function computeColors(model: IDocumentColorComputerTarget): IColorInformation[]
 			if (colorInformation) {
 				result.push(colorInformation);
 			}
+		consoleObservableLogger.debug(`<<< Exiting computeColors(model=${model})`);
 		}
 	}
+	consoleObservableLogger.debug(`computeColors(model=${model}): colorInformation → ${colorInformation}`);
 	return result;
 }
 
@@ -145,6 +168,8 @@ function computeColors(model: IDocumentColorComputerTarget): IColorInformation[]
  */
 export function computeDefaultDocumentColors(model: IDocumentColorComputerTarget): IColorInformation[] {
 	if (!model || typeof model.getValue !== 'function' || typeof model.positionAt !== 'function') {
+		consoleObservableLogger.debug(`>>> Entering computeDefaultDocumentColors(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting computeDefaultDocumentColors(model=${model})`);
 		// Unknown caller!
 		return [];
 	}

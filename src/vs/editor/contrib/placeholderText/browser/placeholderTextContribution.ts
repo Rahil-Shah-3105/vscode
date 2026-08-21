@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,8 @@ import { IEditorContribution } from '../../../common/editorCommon.js';
 */
 export class PlaceholderTextContribution extends Disposable implements IEditorContribution {
 	public static get(editor: ICodeEditor): PlaceholderTextContribution {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<PlaceholderTextContribution>(PlaceholderTextContribution.ID)!;
 	}
 
@@ -48,6 +51,7 @@ export class PlaceholderTextContribution extends Disposable implements IEditorCo
 			if (!this._shouldViewBeAlive.read(reader)) { return; }
 
 			const element = h('div.editorPlaceholder');
+			consoleObservableLogger.debug(`constructor(_editor=${_editor}): element → ${element}`);
 
 			reader.store.add(autorun(reader => {
 				const data = this._state.read(reader);

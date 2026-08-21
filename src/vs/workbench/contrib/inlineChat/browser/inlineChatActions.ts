@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,13 +77,18 @@ export class StartSessionAction extends Action2 {
 				order: 3,
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	override run(accessor: ServicesAccessor, ...args: unknown[]): any {
 
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): codeEditorService → ${codeEditorService}`);
 		const editor = codeEditorService.getActiveCodeEditor();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editor → ${editor}`);
 		if (!editor || editor.isSimpleWidget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			// well, at least we tried...
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -90,8 +96,11 @@ export class StartSessionAction extends Action2 {
 		// precondition does hold
 		return editor.invokeWithinContext((editorAccessor) => {
 			const kbService = editorAccessor.get(IContextKeyService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): kbService → ${kbService}`);
 			const logService = editorAccessor.get(ILogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): logService → ${logService}`);
 			const enabled = kbService.contextMatchesRules(this.desc.precondition ?? undefined);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): enabled → ${enabled}`);
 			if (!enabled) {
 				logService.debug(`[EditorAction2] NOT running command because its precondition is FALSE`, this.desc.id, this.desc.precondition?.serialize());
 				return;
@@ -101,8 +110,10 @@ export class StartSessionAction extends Action2 {
 	}
 
 	private async _runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, ...args: unknown[]) {
+	consoleObservableLogger.debug(`>>> Entering _runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
 
 		const ctrl = InlineChatController.get(editor);
+		consoleObservableLogger.debug(`_runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): ctrl → ${ctrl}`);
 		if (!ctrl) {
 			return;
 		}
@@ -114,6 +125,7 @@ export class StartSessionAction extends Action2 {
 		}
 
 		await ctrl?.run({ ...options });
+		consoleObservableLogger.debug(`<<< Exiting _runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
 	}
 }
 
@@ -153,7 +165,9 @@ export class FocusInlineChat extends EditorAction2 {
 	}
 
 	override runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor, ..._args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor},_args=${_args})`);
 		InlineChatController.get(editor)?.focus();
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor},_args=${_args})`);
 	}
 }
 
@@ -163,19 +177,23 @@ export abstract class AbstractInlineChatAction extends EditorAction2 {
 	static readonly category = localize2('cat', "Inline Chat");
 
 	constructor(desc: IAction2Options) {
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
 		const massageMenu = (menu: IAction2Options['menu'] | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering massageMenu(menu=${menu})`);
 			if (Array.isArray(menu)) {
 				for (const entry of menu) {
 					entry.when = ContextKeyExpr.and(CTX_INLINE_CHAT_V2_ENABLED, entry.when);
 				}
 			} else if (menu) {
 				menu.when = ContextKeyExpr.and(CTX_INLINE_CHAT_V2_ENABLED, menu.when);
+				consoleObservableLogger.debug(`<<< Exiting massageMenu(menu=${menu})`);
 			}
 		};
 		if (Array.isArray(desc.menu)) {
 			massageMenu(desc.menu);
 		} else {
 			massageMenu(desc.menu);
+			consoleObservableLogger.debug(`<<< Exiting constructor(desc=${desc})`);
 		}
 
 		super({
@@ -186,10 +204,14 @@ export abstract class AbstractInlineChatAction extends EditorAction2 {
 	}
 
 	override runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, ..._args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor},_args=${_args})`);
 		const editorService = accessor.get(IEditorService);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},_args=${_args}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},_args=${_args}): logService → ${logService}`);
 
 		let ctrl = InlineChatController.get(editor);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},_args=${_args}): ctrl → ${ctrl}`);
 		if (!ctrl) {
 			const { activeTextEditorControl } = editorService;
 			if (isCodeEditor(activeTextEditorControl)) {
@@ -207,6 +229,7 @@ export abstract class AbstractInlineChatAction extends EditorAction2 {
 
 		if (editor instanceof EmbeddedCodeEditorWidget) {
 			editor = editor.getParentEditor();
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},_args=${_args}): editor → ${editor}`);
 		}
 		if (!ctrl) {
 			for (const diffEditor of accessor.get(ICodeEditorService).listDiffEditors()) {
@@ -253,7 +276,10 @@ export class FixDiagnosticsAction extends AbstractInlineChatAction {
 	}
 
 	override runInlineChatCommand(_accessor: ServicesAccessor, ctrl: InlineChatController, _editor: ICodeEditor, ..._args: unknown[]): void {
+		consoleObservableLogger.debug(`>>> Entering runInlineChatCommand(_accessor=${_accessor},ctrl=${ctrl},editor=${editor},_args=${_args})`);
+		consoleObservableLogger.debug(`>>> Entering runInlineChatCommand(_accessor=${_accessor},ctrl=${ctrl},_editor=${_editor},_args=${_args})`);
 		ctrl.run({ autoSend: true, attachDiagnostics: true });
+		consoleObservableLogger.debug(`<<< Exiting runInlineChatCommand(_accessor=${_accessor},ctrl=${ctrl},editor=${editor},_args=${_args})`);
 	}
 }
 
@@ -261,6 +287,7 @@ class KeepOrUndoSessionAction extends AbstractInlineChatAction {
 
 	constructor(private readonly _keep: boolean, desc: IAction2Options) {
 		super(desc);
+		consoleObservableLogger.debug(`>>> Entering constructor(boolean=${boolean},desc=${desc})`);
 	}
 
 	override async runInlineChatCommand(_accessor: ServicesAccessor, ctrl: InlineChatController, editor: ICodeEditor, ..._args: unknown[]): Promise<void> {
@@ -271,7 +298,10 @@ class KeepOrUndoSessionAction extends AbstractInlineChatAction {
 		}
 		if (editor.hasModel()) {
 			editor.setSelection(editor.getSelection().collapseToStart());
+			consoleObservableLogger.debug(`<<< Exiting runInlineChatCommand(_accessor=${_accessor},ctrl=${ctrl},editor=${editor},_args=${_args})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering runInlineChatCommand(_accessor=${_accessor},ctrl=${ctrl},_editor=${_editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runInlineChatCommand(_accessor=${_accessor},ctrl=${ctrl},_editor=${_editor})`);
 	}
 }
 
@@ -429,20 +459,26 @@ export class AskInChatAction extends EditorAction2 {
 	}
 
 	override async runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor})`);
 		const chatEditingService = accessor.get(IChatEditingService);
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): chatEditingService → ${chatEditingService}`);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): chatWidgetService → ${chatWidgetService}`);
 		if (!editor.hasModel()) {
 			return;
 		}
 		const session = chatEditingService.editingSessionsObs.get().find(s => s.getEntry(editor.getModel().uri));
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): session → ${session}`);
 		if (!session) {
 			return;
 		}
 		const widget = await chatWidgetService.openSession(session.chatSessionResource);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): widget → ${widget}`);
 		if (!widget) {
 			return;
 		}
 		const selection = editor.getSelection();
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): selection → ${selection}`);
 		if (selection && !selection.isEmpty()) {
 			await widget.attachmentModel.addFile(editor.getModel().uri, selection);
 		}
@@ -465,6 +501,7 @@ export class DismissEditorAffordanceAction extends EditorAction2 {
 	}
 
 	override runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 		InlineChatController.get(editor)?.inputOverlayWidget.dismiss();
 	}
 }

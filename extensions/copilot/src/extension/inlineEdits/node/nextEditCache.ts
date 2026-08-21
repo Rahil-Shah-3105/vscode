@@ -152,6 +152,7 @@ export class NextEditCache extends Disposable {
 		private readonly _expService: IExperimentationService,
 	) {
 		super();
+		_logger.debug(`>>> Entering constructor(workspace=${workspace},_logService=${_logService},_configService=${_configService},_expService=${_expService})`);
 
 		mapObservableArrayCached(this, workspace.openDocuments, (doc, store) => {
 			const state = new DocumentEditCache(this, doc.id, doc, this._sharedCache, this._logService);
@@ -184,23 +185,31 @@ export class NextEditCache extends Disposable {
 
 	public setKthNextEdit(docId: DocumentId, documentContents: StringText, editWindow: OffsetRange | undefined, nextEdit: StringReplacement, subsequentN: number, nextEdits: StringReplacement[] | undefined, userEditSince: StringEdit | undefined, source: NextEditFetchRequest, opts: CachedEditOpts): CachedEdit | undefined {
 		const docCache = this._documentCaches.get(docId);
+		_logger.debug(`setKthNextEdit(docId=${docId},documentContents=${documentContents},editWindow=${editWindow},nextEdit=${nextEdit},subsequentN=${subsequentN},nextEdits=${nextEdits},userEditSince=${userEditSince},source=${source},opts=${opts}): docCache → ${docCache}`);
 		if (!docCache) {
+			_logger.debug(`>>> Entering setKthNextEdit(docId=${docId},documentContents=${documentContents},editWindow=${editWindow},nextEdit=${nextEdit},subsequentN=${subsequentN},nextEdits=${nextEdits},userEditSince=${userEditSince},source=${source},opts=${opts})`);
+		_logger.debug(`<<< Exiting setKthNextEdit(docId=${docId},documentContents=${documentContents},editWindow=${editWindow},nextEdit=${nextEdit},subsequentN=${subsequentN},nextEdits=${nextEdits},userEditSince=${userEditSince},source=${source},opts=${opts})`);
 			return;
 		}
 		return docCache.setKthNextEdit(documentContents, editWindow, nextEdit, nextEdits, userEditSince, subsequentN, source, opts);
 	}
 
 	public setNoNextEdit(docId: DocumentId, documentContents: StringText, editWindow: OffsetRange | undefined, source: NextEditFetchRequest, modelTelemetry: IStatelessNextEditModelTelemetry) {
+		_logger.debug(`>>> Entering setNoNextEdit(docId=${docId},documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry})`);
 		const docCache = this._documentCaches.get(docId);
 		if (!docCache) {
+			_logger.debug(`setNoNextEdit(docId=${docId},documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry}): docCache → ${docCache}`);
 			return;
 		}
 		docCache.setNoNextEdit(documentContents, editWindow, source, modelTelemetry);
+		_logger.debug(`<<< Exiting setNoNextEdit(docId=${docId},documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry})`);
 	}
 
 	private _getNesRebaseConfigs(): NesRebaseConfigs {
+		_logger.debug('>>> Entering _getNesRebaseConfigs()');
 		const maxImperfectAgreementLength = this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsMaxImperfectAgreementLength, this._expService);
 
+		_logger.debug('<<< Exiting _getNesRebaseConfigs()');
 		return {
 			absorbSubsequenceTyping: this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsAbsorbSubsequenceTyping, this._expService),
 			reverseAgreement: this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsReverseAgreement, this._expService),
@@ -211,45 +220,63 @@ export class NextEditCache extends Disposable {
 
 	public lookupNextEdit(docId: DocumentId, currentDocumentContents: StringText, currentSelection: readonly OffsetRange[]): CachedOrRebasedEdit | undefined {
 		const docCache = this._documentCaches.get(docId);
+		_logger.debug(`lookupNextEdit(docId=${docId},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection}): docCache → ${docCache}`);
 		if (!docCache) {
+			_logger.debug(`>>> Entering lookupNextEdit(docId=${docId},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection})`);
+			_logger.debug(`<<< Exiting lookupNextEdit(docId=${docId},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection})`);
+			_logger.debug(`<<< Exiting lookupNextEdit(currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection},nesRebaseConfigs=${nesRebaseConfigs},cacheCursorDistanceCheck=${cacheCursorDistanceCheck})`);
 			return undefined;
 		}
 		const cacheCursorDistanceCheck = this._configService.getExperimentBasedConfig(ConfigKey.TeamInternal.InlineEditsCacheCursorDistanceCheck, this._expService) ?? false;
+		_logger.debug(`lookupNextEdit(docId=${docId},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection}): cacheCursorDistanceCheck → ${cacheCursorDistanceCheck}`);
 		return docCache.lookupNextEdit(currentDocumentContents, currentSelection, this._getNesRebaseConfigs(), cacheCursorDistanceCheck);
 	}
 
 	public tryRebaseCacheEntry(cachedEdit: CachedEdit, currentDocumentContents: StringText, currentSelection: readonly OffsetRange[]): RebaseResult {
 		const docCache = this._documentCaches.get(cachedEdit.docId);
+		_logger.debug(`tryRebaseCacheEntry(cachedEdit=${cachedEdit},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection}): docCache → ${docCache}`);
 		if (!docCache) {
+			_logger.debug(`>>> Entering tryRebaseCacheEntry(cachedEdit=${cachedEdit},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection})`);
+		_logger.debug(`<<< Exiting tryRebaseCacheEntry(cachedEdit=${cachedEdit},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection})`);
+		_logger.debug(`<<< Exiting tryRebaseCacheEntry(cachedEdit=${cachedEdit},currentDocumentContents=${currentDocumentContents},currentSelection=${currentSelection},nesRebaseConfigs=${nesRebaseConfigs})`);
 			return { edit: undefined };
 		}
 		return docCache.tryRebaseCacheEntry(cachedEdit, currentDocumentContents, currentSelection, this._getNesRebaseConfigs());
 	}
 
 	public rejectedNextEdit(requestId: string): void {
+		_logger.debug(`>>> Entering rejectedNextEdit(requestId=${requestId})`);
 		this._sharedCache.getValues()
 			.filter(v => v.source.headerRequestId === requestId)
 			.forEach(v => v.rejected = true);
+			_logger.debug(`<<< Exiting rejectedNextEdit(requestId=${requestId})`);
 	}
 
 	public isRejectedNextEdit(docId: DocumentId, currentDocumentContents: StringText, edit: StringReplacement) {
+		_logger.debug(`>>> Entering isRejectedNextEdit(docId=${docId},currentDocumentContents=${currentDocumentContents},edit=${edit})`);
 		const docCache = this._documentCaches.get(docId);
 		if (!docCache) {
+			_logger.debug(`isRejectedNextEdit(docId=${docId},currentDocumentContents=${currentDocumentContents},edit=${edit}): docCache → ${docCache}`);
 			return false;
 		}
 		return docCache.isRejectedNextEdit(currentDocumentContents, edit);
 	}
 
 	public evictedCachedEdit(cachedEdit: CachedEdit) {
+		_logger.debug(`>>> Entering evictedCachedEdit(cachedEdit=${cachedEdit})`);
 		const docCache = this._documentCaches.get(cachedEdit.docId);
 		if (docCache) {
+			_logger.debug(`evictedCachedEdit(cachedEdit=${cachedEdit}): docCache → ${docCache}`);
 			docCache.evictedCachedEdit(cachedEdit);
+			_logger.debug(`<<< Exiting evictedCachedEdit(cachedEdit=${cachedEdit})`);
 		}
 	}
 
 	public clear() {
+		_logger.debug('>>> Entering clear()');
 		this._documentCaches.forEach(cache => cache.clear());
 		this._sharedCache.clear();
+		_logger.debug('<<< Exiting clear()');
 	}
 }
 
@@ -265,12 +292,16 @@ class DocumentEditCache {
 		private readonly _sharedCache: LRUCache<CachedEdit>,
 		_logService: ILogService,
 	) {
+		_logger.debug(`>>> Entering constructor(_nextEditCache=${_nextEditCache},docId=${docId},_doc=${_doc},_sharedCache=${_sharedCache},_logService=${_logService})`);
 		this._logger = _logService.createSubLogger(['NES', 'DocumentEditCache']);
+		_logger.debug(`<<< Exiting constructor(_nextEditCache=${_nextEditCache},docId=${docId},_doc=${_doc},_sharedCache=${_sharedCache},_logService=${_logService})`);
 	}
 
 	public handleEdit(edit: StringEdit): void {
 		const logger = this._logger.createSubLogger('handleEdit');
+		_logger.debug(`handleEdit(edit=${edit}): logger → ${logger}`);
 		for (const cachedEdit of this._trackedCachedEdits) {
+			_logger.debug(`>>> Entering handleEdit(edit=${edit})`);
 			if (cachedEdit.userEditSince) {
 				cachedEdit.userEditSince = cachedEdit.userEditSince.compose(edit);
 				cachedEdit.rebaseFailed = false;
@@ -310,17 +341,22 @@ class DocumentEditCache {
 		if (evicted) {
 			this._nextEditCache.evictedCachedEdit(evicted[1]);
 		}
+		_logger.debug(`setKthNextEdit(documentContents=${documentContents},editWindow=${editWindow},nextEdit=${nextEdit},nextEdits=${nextEdits},userEditSince=${userEditSince},subsequentN=${subsequentN},source=${source},opts=${opts}): evicted → ${evicted}`);
 		return cachedEdit;
 	}
 
 	public setNoNextEdit(documentContents: StringText, editWindow: OffsetRange | undefined, source: NextEditFetchRequest, modelTelemetry: IStatelessNextEditModelTelemetry) {
+		_logger.debug(`>>> Entering setNoNextEdit(documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry})`);
 		const key = this._getKey(documentContents.value);
 		const cachedEdit: CachedEdit = { docId: this.docId, edit: undefined, edits: [], detailedEdits: [], modelTelemetry, source, documentBeforeEdit: documentContents, editWindow, cacheTime: Date.now(), isFromCursorJump: false };
+		_logger.warn(`setNoNextEdit(documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry}): key → ${key}`);
 		const existing = this._sharedCache.get(key);
+		_logger.debug(`setNoNextEdit(documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry}): existing → ${existing}`);
 		if (existing) {
 			this.evictedCachedEdit(existing);
 		}
 		const evicted = this._sharedCache.put(key, cachedEdit);
+		_logger.debug(`setNoNextEdit(documentContents=${documentContents},editWindow=${editWindow},source=${source},modelTelemetry=${modelTelemetry}): evicted → ${evicted}`);
 		if (evicted) {
 			this._nextEditCache.evictedCachedEdit(evicted[1]);
 		}
@@ -453,6 +489,8 @@ class DocumentEditCache {
 	}
 
 	private _getKey(val: string): string {
+		_logger.debug(`>>> Entering _getKey(val=${val})`);
+		_logger.debug(`<<< Exiting _getKey(val=${val})`);
 		return JSON.stringify([this.docId.uri, val]);
 	}
 }

@@ -22,6 +22,7 @@ import { IRenderedMarkdown } from '../../../../base/browser/markdownRenderer.js'
 import { ParameterHintsModel } from './parameterHintsModel.js';
 import { Context } from './provideSignatureHelp.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
 import { listHighlightForeground, registerColor } from '../../../../platform/theme/common/colorRegistry.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
@@ -67,13 +68,18 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 	}
 
 	private createParameterHintDOMNodes() {
+		consoleObservableLogger.debug('>>> Entering createParameterHintDOMNodes()');
 		const element = $('.editor-widget.parameter-hints-widget');
 		const wrapper = dom.append(element, $('.phwrapper'));
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): wrapper → ${wrapper}`);
 		wrapper.tabIndex = -1;
 
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): wrapper.tabIndex → ${wrapper.tabIndex}`);
 		const controls = dom.append(wrapper, $('.controls'));
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): controls → ${controls}`);
 		const previous = dom.append(controls, $('.button' + ThemeIcon.asCSSSelector(parameterHintsPreviousIcon)));
 		const overloads = dom.append(controls, $('.overloads'));
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): overloads → ${overloads}`);
 		const next = dom.append(controls, $('.button' + ThemeIcon.asCSSSelector(parameterHintsNextIcon)));
 
 		this._register(dom.addDisposableListener(previous, 'click', e => {
@@ -91,10 +97,13 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 			alwaysConsumeMouseWheel: true,
 		});
 		this._register(scrollbar);
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): body → ${body}`);
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): scrollbar → ${scrollbar}`);
 		wrapper.appendChild(scrollbar.getDomNode());
 
 		const signature = dom.append(body, $('.signature'));
 		const docs = dom.append(body, $('.docs'));
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): docs → ${docs}`);
 
 		element.style.userSelect = 'text';
 
@@ -106,6 +115,7 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 			scrollbar,
 		};
 
+		consoleObservableLogger.debug(`createParameterHintDOMNodes(): this.domNodes → ${this.domNodes}`);
 		this.editor.addContentWidget(this);
 		this.hide();
 
@@ -116,16 +126,19 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 		}));
 
 		const updateFont = () => {
+			consoleObservableLogger.debug('>>> Entering updateFont()');
 			if (!this.domNodes) {
 				return;
 			}
 
 			const fontInfo = this.editor.getOption(EditorOption.fontInfo);
+			consoleObservableLogger.debug(`updateFont(): fontInfo → ${fontInfo}`);
 			const element = this.domNodes.element;
 			element.style.fontSize = `${fontInfo.fontSize}px`;
 			element.style.lineHeight = `${fontInfo.lineHeight / fontInfo.fontSize}`;
 			element.style.setProperty('--vscode-parameterHintsWidget-editorFontFamily', fontInfo.fontFamily);
 			element.style.setProperty('--vscode-parameterHintsWidget-editorFontFamilyDefault', EDITOR_FONT_DEFAULTS.fontFamily);
+			consoleObservableLogger.debug('<<< Exiting updateFont()');
 		};
 
 		updateFont();
@@ -137,10 +150,14 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 
 		this._register(this.editor.onDidLayoutChange(e => this.updateMaxHeight()));
 		this.updateMaxHeight();
+		consoleObservableLogger.debug('<<< Exiting createParameterHintDOMNodes()');
+		consoleObservableLogger.debug('>>> Entering previous()');
+		consoleObservableLogger.debug('<<< Exiting previous()');
 	}
 
 	public show(): void {
 		if (this.visible) {
+			consoleObservableLogger.debug('>>> Entering show()');
 			return;
 		}
 
@@ -151,6 +168,7 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 		this.keyVisible.set(true);
 		this.visible = true;
 		setTimeout(() => {
+			consoleObservableLogger.debug(`show(): this.visible → ${this.visible}`);
 			this.domNodes?.element.classList.add('visible');
 		}, 100);
 		this.editor.layoutContentWidget(this);
@@ -160,18 +178,22 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 		this.renderDisposeables.clear();
 
 		if (!this.visible) {
+			consoleObservableLogger.debug('>>> Entering hide()');
 			return;
 		}
 
 		this.keyVisible.reset();
 		this.visible = false;
 		this.announcedLabel = null;
+		consoleObservableLogger.debug(`hide(): this.visible → ${this.visible}`);
 		this.domNodes?.element.classList.remove('visible');
 		this.editor.layoutContentWidget(this);
+		consoleObservableLogger.debug(`hide(): this.announcedLabel → ${this.announcedLabel}`);
 	}
 
 	getPosition(): IContentWidgetPosition | null {
 		if (this.visible) {
+			consoleObservableLogger.debug('>>> Entering getPosition()');
 			return {
 				position: this.editor.getPosition(),
 				preference: [ContentWidgetPositionPreference.ABOVE, ContentWidgetPositionPreference.BELOW]
@@ -184,6 +206,8 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 		this.renderDisposeables.clear();
 
 		if (!this.domNodes) {
+			consoleObservableLogger.debug(`>>> Entering render(hints=${hints})`);
+			consoleObservableLogger.debug(`<<< Exiting render(hints=${hints})`);
 			return;
 		}
 
@@ -200,19 +224,23 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 		}
 
 		const code = dom.append(this.domNodes.signature, $('.code'));
+		consoleObservableLogger.debug(`render(hints=${hints}): code → ${code}`);
 		const hasParameters = signature.parameters.length > 0;
 		const activeParameterIndex = signature.activeParameter ?? hints.activeParameter;
 
 		if (!hasParameters) {
 			const label = dom.append(code, $('span'));
+			consoleObservableLogger.debug(`render(hints=${hints}): label → ${label}`);
 			label.textContent = signature.label;
 		} else {
+			consoleObservableLogger.debug(`render(hints=${hints}): label.textContent → ${label.textContent}`);
 			this.renderParameters(code, signature, activeParameterIndex);
 		}
 
 		const activeParameter: languages.ParameterInformation | undefined = signature.parameters[activeParameterIndex];
 		if (activeParameter?.documentation) {
 			const documentation = $('span.documentation');
+			consoleObservableLogger.debug(`render(hints=${hints}): documentation → ${documentation}`);
 			if (typeof activeParameter.documentation === 'string') {
 				documentation.textContent = activeParameter.documentation;
 			} else {
@@ -228,6 +256,7 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 			dom.append(this.domNodes.docs, $('p', {}, signature.documentation));
 		} else {
 			const renderedContents = this.renderMarkdownDocs(signature.documentation);
+			consoleObservableLogger.debug(`render(hints=${hints}): renderedContents → ${renderedContents}`);
 			dom.append(this.domNodes.docs, renderedContents.element);
 		}
 
@@ -241,6 +270,7 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 
 		if (activeParameter) {
 			let labelToAnnounce = '';
+			consoleObservableLogger.debug(`render(hints=${hints}): labelToAnnounce → ${labelToAnnounce}`);
 			const param = signature.parameters[activeParameterIndex];
 			if (Array.isArray(param.label)) {
 				labelToAnnounce = signature.label.substring(param.label[0], param.label[1]);
@@ -263,6 +293,7 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 			}
 		}
 
+		consoleObservableLogger.debug(`render(hints=${hints}): this.announcedLabel → ${this.announcedLabel}`);
 		this.editor.layoutContentWidget(this);
 		this.domNodes.scrollbar.scanDomNode();
 	}
@@ -271,6 +302,8 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 		const renderedContents = this.renderDisposeables.add(this.markdownRendererService.render(markdown, {
 			context: this.editor,
 			asyncRenderCallback: () => {
+				consoleObservableLogger.debug(`>>> Entering renderMarkdownDocs(markdown=${markdown})`);
+				consoleObservableLogger.debug(`<<< Exiting renderMarkdownDocs(markdown=${markdown})`);
 				this.domNodes?.scrollbar.scanDomNode();
 			}
 		}));
@@ -329,8 +362,10 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 	}
 
 	next(): void {
+		consoleObservableLogger.debug('>>> Entering next()');
 		this.editor.focus();
 		this.model.next();
+		consoleObservableLogger.debug('<<< Exiting next()');
 	}
 
 	previous(): void {
@@ -340,24 +375,32 @@ export class ParameterHintsWidget extends Disposable implements IContentWidget {
 
 	getDomNode(): HTMLElement {
 		if (!this.domNodes) {
+			consoleObservableLogger.debug('>>> Entering getDomNode()');
+			consoleObservableLogger.debug('<<< Exiting getDomNode()');
 			this.createParameterHintDOMNodes();
 		}
 		return this.domNodes!.element;
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return ParameterHintsWidget.ID;
 	}
 
 	private updateMaxHeight(): void {
 		if (!this.domNodes) {
+			consoleObservableLogger.debug('>>> Entering updateMaxHeight()');
+			consoleObservableLogger.debug('<<< Exiting updateMaxHeight()');
 			return;
 		}
 		const height = Math.max(this.editor.getLayoutInfo().height / 4, 250);
+		consoleObservableLogger.debug(`updateMaxHeight(): height → ${height}`);
 		const maxHeight = `${height}px`;
 		this.domNodes.element.style.maxHeight = maxHeight;
 		// eslint-disable-next-line no-restricted-syntax
 		const wrapper = this.domNodes.element.getElementsByClassName('phwrapper') as HTMLCollectionOf<HTMLElement>;
+		consoleObservableLogger.debug(`updateMaxHeight(): wrapper → ${wrapper}`);
 		if (wrapper.length) {
 			wrapper[0].style.maxHeight = maxHeight;
 		}

@@ -8,18 +8,22 @@ import { Color } from '../../../../base/common/color.js';
 import * as colorRegistry from '../../../../platform/theme/common/colorRegistry.js';
 
 import * as editorColorRegistry from '../../../../editor/common/core/editorColorRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const settingToColorIdMapping: { [settingId: string]: string[] } = {};
 function addSettingMapping(settingId: string, colorId: string) {
+	consoleObservableLogger.debug(`>>> Entering addSettingMapping(settingId=${settingId},colorId=${colorId})`);
 	let colorIds = settingToColorIdMapping[settingId];
 	if (!colorIds) {
 		settingToColorIdMapping[settingId] = colorIds = [];
 	}
 	colorIds.push(colorId);
+	consoleObservableLogger.debug(`<<< Exiting addSettingMapping(settingId=${settingId},colorId=${colorId})`);
 }
 
 export function convertSettings(oldSettings: ITextMateThemingRule[], result: { textMateRules: ITextMateThemingRule[]; colors: IColorMap }): void {
 	for (const rule of oldSettings) {
+		consoleObservableLogger.debug(`>>> Entering convertSettings(oldSettings=${oldSettings},result=${result})`);
 		result.textMateRules.push(rule);
 		if (!rule.scope) {
 			const settings = rule.settings;
@@ -28,11 +32,13 @@ export function convertSettings(oldSettings: ITextMateThemingRule[], result: { t
 			} else {
 				for (const settingKey in settings) {
 					const key = <keyof typeof settings>settingKey;
+					consoleObservableLogger.warn(`convertSettings(oldSettings=${oldSettings},result=${result}): key → ${key}`);
 					const mappings = settingToColorIdMapping[key];
 					if (mappings) {
 						const colorHex = settings[key];
 						if (typeof colorHex === 'string') {
 							const color = Color.fromHex(colorHex);
+							consoleObservableLogger.debug(`convertSettings(oldSettings=${oldSettings},result=${result}): color → ${color}`);
 							for (const colorId of mappings) {
 								result.colors[colorId] = color;
 							}
@@ -40,6 +46,7 @@ export function convertSettings(oldSettings: ITextMateThemingRule[], result: { t
 					}
 					if (key !== 'foreground' && key !== 'background' && key !== 'fontStyle') {
 						delete settings[key];
+						consoleObservableLogger.debug(`<<< Exiting convertSettings(oldSettings=${oldSettings},result=${result})`);
 					}
 				}
 			}

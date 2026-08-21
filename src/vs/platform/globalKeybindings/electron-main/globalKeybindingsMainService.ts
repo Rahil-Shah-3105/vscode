@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,7 +67,9 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 
 	updateKeybindings(windowId: number, keybindings: readonly INativeSystemWideKeybinding[]): INativeSystemWideKeybindingResult {
 		const perWindow = new Map<string, INativeSystemWideKeybinding>();
+		consoleObservableLogger.debug(`updateKeybindings(windowId=${windowId},keybindings=${keybindings}): perWindow → ${perWindow}`);
 		for (const keybinding of keybindings) {
+			consoleObservableLogger.debug(`>>> Entering updateKeybindings(windowId=${windowId},keybindings=${keybindings})`);
 			if (!this.isValid(keybinding)) {
 				this.logService.warn(`[GlobalKeybindings] ignoring invalid system-wide keybinding: ${JSON.stringify(keybinding)}`);
 				continue;
@@ -75,6 +78,7 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 				this.logService.warn(`[GlobalKeybindings] duplicate accelerator '${keybinding.accelerator}' in window ${windowId}, keeping first`);
 				continue;
 			}
+			consoleObservableLogger.debug(`<<< Exiting updateKeybindings(windowId=${windowId},keybindings=${keybindings})`);
 			perWindow.set(keybinding.accelerator, keybinding);
 		}
 
@@ -107,6 +111,8 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 	 */
 	private reconcile(): void {
 		const desired = new Set<string>();
+		consoleObservableLogger.debug(`reconcile(): desired → ${desired}`);
+		consoleObservableLogger.debug('>>> Entering reconcile()');
 		for (const perWindow of this.registry.values()) {
 			for (const accelerator of perWindow.keys()) {
 				desired.add(accelerator);
@@ -129,11 +135,13 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 			}
 
 			let registered = false;
+			consoleObservableLogger.debug(`reconcile(): registered → ${registered}`);
 			try {
 				// Register once with a stable callback that reads the CURRENT registry at fire time,
 				// so command/args are never captured from a stale snapshot.
 				registered = this.globalShortcut.register(accelerator, () => this.onTrigger(accelerator));
 			} catch (error) {
+				consoleObservableLogger.error('Exception in reconcile():', (error as Error).message, error);
 				this.logService.error(`[GlobalKeybindings] error registering '${accelerator}'`, error);
 			}
 
@@ -143,6 +151,7 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 			} else {
 				this.failedAccelerators.add(accelerator);
 				this.logService.warn(`[GlobalKeybindings] failed to register accelerator '${accelerator}' (already taken by the OS or another application)`);
+				consoleObservableLogger.debug('<<< Exiting reconcile()');
 			}
 		}
 	}
@@ -150,8 +159,10 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 	private onTrigger(accelerator: string): void {
 		const owners: number[] = [];
 		for (const [windowId, perWindow] of this.registry) {
+			consoleObservableLogger.debug(`>>> Entering onTrigger(accelerator=${accelerator})`);
 			if (perWindow.has(accelerator)) {
 				owners.push(windowId);
+			consoleObservableLogger.debug(`<<< Exiting onTrigger(accelerator=${accelerator})`);
 			}
 		}
 		if (owners.length === 0) {
@@ -163,6 +174,7 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 		// 2. otherwise the deterministic winner (lowest window id) among alive owners
 		let target: ICodeWindow | undefined;
 		const focused = this.windowsMainService.getFocusedWindow();
+		consoleObservableLogger.debug(`onTrigger(accelerator=${accelerator}): focused → ${focused}`);
 		if (focused && this.registry.get(focused.id)?.has(accelerator)) {
 			target = focused;
 		} else {
@@ -173,12 +185,14 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 				.at(0);
 		}
 
+		consoleObservableLogger.debug(`onTrigger(accelerator=${accelerator}): target → ${target}`);
 		if (!target) {
 			this.logService.warn(`[GlobalKeybindings] no live window to handle accelerator '${accelerator}'`);
 			return;
 		}
 
 		const binding = this.registry.get(target.id)?.get(accelerator);
+		consoleObservableLogger.debug(`onTrigger(accelerator=${accelerator}): binding → ${binding}`);
 		if (!binding) {
 			return;
 		}
@@ -202,12 +216,16 @@ export class GlobalKeybindingsMainService extends Disposable implements IGlobalK
 
 	private onDidDestroyWindow(window: ICodeWindow): void {
 		if (this.registry.delete(window.id)) {
+			consoleObservableLogger.debug(`>>> Entering onDidDestroyWindow(window=${window})`);
 			this.reconcile();
+			consoleObservableLogger.debug(`<<< Exiting onDidDestroyWindow(window=${window})`);
 		}
 	}
 
 	private unregisterAll(): void {
 		for (const accelerator of this.registeredAccelerators) {
+			consoleObservableLogger.debug('>>> Entering unregisterAll()');
+			consoleObservableLogger.debug('<<< Exiting unregisterAll()');
 			this.globalShortcut.unregister(accelerator);
 		}
 		this.registeredAccelerators.clear();

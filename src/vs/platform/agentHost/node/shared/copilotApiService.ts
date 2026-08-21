@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type Anthropic from '@anthropic-ai/sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CAPIClient, RequestType, type CCAModel, type IExtensionInformation } from '@vscode/copilot-api';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { getDevDeviceId, getMachineId } from '../../../../base/node/id.js';
@@ -181,19 +182,25 @@ const GITHUB_API_URL_OVERRIDE_ENV = 'COPILOT_DEBUG_GITHUB_API_URL';
 
 /** True iff `url` parses and its host is a loopback address (localhost / 127.0.0.0/8 / ::1). */
 function isLoopbackUrl(url: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLoopbackUrl(url=${url})`);
 	let hostname: string;
 	try {
 		hostname = new URL(url).hostname;
 	} catch {
+		consoleObservableLogger.error(`Exception in isLoopbackUrl(url=${url}): (no error binding)`);
 		return false;
 	}
 	// Strip IPv6 brackets if present (e.g. `[::1]`).
 	const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+	consoleObservableLogger.debug(`isLoopbackUrl(url=${url}): host → ${host}`);
 	return host === 'localhost' || host === '::1' || /^127(?:\.\d{1,3}){3}$/.test(host);
 }
 
 function isAllowedCapiUrlOverride(url: string): boolean {
 	if (isLoopbackUrl(url)) {
+		consoleObservableLogger.debug(`>>> Entering isAllowedCapiUrlOverride(url=${url})`);
+		consoleObservableLogger.error(`Exception in isAllowedCapiUrlOverride(url=${url}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting isAllowedCapiUrlOverride(url=${url})`);
 		return true;
 	}
 	if (!process.env[CAPI_URL_OVERRIDE_SMOKE_TEST_ENV]) {
@@ -281,6 +288,7 @@ export class CopilotApiError extends Error {
 	) {
 		super(message ?? envelope.error.message);
 		this.name = 'CopilotApiError';
+		consoleObservableLogger.debug(`constructor(fetchFn=${fetchFn},_logService=${_logService},_productService=${_productService},_gitHubEndpointService=${_gitHubEndpointService}): this._fetch → ${this._fetch}`);
 	}
 }
 
@@ -298,23 +306,28 @@ export class CopilotApiError extends Error {
 function buildCopilotApiHttpError(status: number, statusText: string, bodyText: string, prefix = 'CAPI request failed'): CopilotApiError {
 	let envelope: Anthropic.ErrorResponse | undefined;
 	if (bodyText) {
+		consoleObservableLogger.debug(`>>> Entering buildCopilotApiHttpError(status=${status},statusText=${statusText},bodyText=${bodyText},prefix=${prefix})`);
 		try {
 			const parsed = JSON.parse(bodyText) as unknown;
 			if (
 				parsed && typeof parsed === 'object'
 				&& (parsed as { type?: unknown }).type === 'error'
 			) {
+				consoleObservableLogger.debug(`buildCopilotApiHttpError(status=${status},statusText=${statusText},bodyText=${bodyText},prefix=${prefix}): parsed → ${parsed}`);
 				const err = (parsed as { error?: unknown }).error;
 				if (
 					err && typeof err === 'object'
 					&& typeof (err as { type?: unknown }).type === 'string'
 					&& typeof (err as { message?: unknown }).message === 'string'
 				) {
+					consoleObservableLogger.debug(`buildCopilotApiHttpError(status=${status},statusText=${statusText},bodyText=${bodyText},prefix=${prefix}): err → ${err}`);
 					envelope = parsed as Anthropic.ErrorResponse;
 				}
 			}
 		} catch {
+			consoleObservableLogger.error(`Exception in buildCopilotApiHttpError(status=${status},statusText=${statusText},bodyText=${bodyText},prefix=${prefix}): (no error binding)`);
 			// non-JSON body — fall through to synthesis
+		consoleObservableLogger.debug(`<<< Exiting buildCopilotApiHttpError(status=${status},statusText=${statusText},bodyText=${bodyText},prefix=${prefix})`);
 		}
 	}
 	if (!envelope) {
@@ -573,6 +586,8 @@ export class CopilotApiService implements ICopilotApiService {
 		@IProductService private readonly _productService: IProductService,
 		@IAgentHostGitHubEndpointService private readonly _gitHubEndpointService: IAgentHostGitHubEndpointService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(fetchFn=${fetchFn},_logService=${_logService},_productService=${_productService},_gitHubEndpointService=${_gitHubEndpointService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(fetchFn=${fetchFn},_logService=${_logService},_productService=${_productService},_gitHubEndpointService=${_gitHubEndpointService})`);
 		this._fetch = fetchFn ?? globalThis.fetch;
 	}
 
@@ -604,6 +619,7 @@ export class CopilotApiService implements ICopilotApiService {
 		_req: Anthropic.MessageCountTokensParams,
 		_options?: ICopilotApiServiceRequestOptions,
 	): Promise<Anthropic.MessageTokensCount> {
+		consoleObservableLogger.debug(`<<< Exiting countTokens(_githubToken=<redacted>,_req=${_req},_options=${_options})`);
 		throw new Error('countTokens not supported by CAPI');
 	}
 
@@ -745,8 +761,12 @@ export class CopilotApiService implements ICopilotApiService {
 
 	private _getCapiBase(): Promise<ICapiBase> {
 		if (!this._capiBasePromise) {
+			consoleObservableLogger.debug('>>> Entering _getCapiBase()');
 			this._capiBasePromise = this._buildCapiBase().catch(err => {
 				this._capiBasePromise = null;
+			consoleObservableLogger.debug('<<< Exiting _getCapiBase()');
+				consoleObservableLogger.error('Exception in _getCapiBase()');
+		consoleObservableLogger.debug(`_getCapiBase(): this._capiBasePromise → ${this._capiBasePromise}`);
 				throw err;
 			});
 		}
@@ -754,6 +774,7 @@ export class CopilotApiService implements ICopilotApiService {
 	}
 
 	private async _buildCapiBase(): Promise<ICapiBase> {
+		consoleObservableLogger.debug('>>> Entering _buildCapiBase()');
 		const [machineId, deviceId] = await Promise.all([
 			getMachineId(err => this._logService.warn('[CopilotApiService] getMachineId failed', err)),
 			getDevDeviceId(err => this._logService.warn('[CopilotApiService] getDevDeviceId failed', err)),
@@ -776,7 +797,9 @@ export class CopilotApiService implements ICopilotApiService {
 		// api.github.com when no enterprise URI is set. (GHE Cloud `*.ghe.com` is
 		// handled; GHE Server on-prem `/copilot_internal` routing is unverified.)
 		const userUrl = `${this._gitHubEndpointService.getApiBaseUri()}/copilot_internal/user`;
+		consoleObservableLogger.debug(`_buildCapiBase(): userUrl → ${userUrl}`);
 
+		consoleObservableLogger.debug('<<< Exiting _buildCapiBase()');
 		return { extensionInfo, userUrl };
 	}
 
@@ -867,9 +890,11 @@ export class CopilotApiService implements ICopilotApiService {
 				this._invalidateClientForToken(githubToken);
 			}
 			const text = await response.text().catch(() => '');
+			consoleObservableLogger.debug(`_sendRequest(githubToken=<redacted>,request=${request},stream=${stream},options=${options}): text → ${text}`);
 			throw buildCopilotApiHttpError(response.status, response.statusText, text);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting _sendRequest(githubToken=<redacted>,request=${request},stream=${stream},options=${options})`);
 		return response;
 	}
 
@@ -1162,11 +1187,15 @@ export class CopilotApiService implements ICopilotApiService {
 
 	private async *_readSSE(body: ReadableStream<Uint8Array>): AsyncGenerator<Anthropic.MessageStreamEvent> {
 		const reader = body.getReader();
+		consoleObservableLogger.debug(`_readSSE(body=${body}): reader → ${reader}`);
 		const decoder = new TextDecoder();
+		consoleObservableLogger.debug(`_readSSE(body=${body}): decoder → ${decoder}`);
 		let buffer = '';
+		consoleObservableLogger.debug(`_readSSE(body=${body}): buffer → ${buffer}`);
 
 		try {
 			while (true) {
+				consoleObservableLogger.debug(`>>> Entering _readSSE(body=${body})`);
 				const { done, value } = await reader.read();
 				if (done) {
 					break;
@@ -1174,6 +1203,7 @@ export class CopilotApiService implements ICopilotApiService {
 
 				buffer += decoder.decode(value, { stream: true });
 				const lines = buffer.split('\n');
+				consoleObservableLogger.debug(`_readSSE(body=${body}): lines → ${lines}`);
 				buffer = lines.pop() ?? '';
 
 				for (const line of lines) {
@@ -1184,11 +1214,13 @@ export class CopilotApiService implements ICopilotApiService {
 							return;
 						}
 					}
+				consoleObservableLogger.debug(`<<< Exiting _readSSE(body=${body})`);
 				}
 			}
 
 			if (buffer.trim()) {
 				const event = this._parseDataLine(buffer);
+				consoleObservableLogger.debug(`_readSSE(body=${body}): event → ${event}`);
 				if (event !== undefined) {
 					yield event;
 					if (event.type === 'message_stop') {
@@ -1216,10 +1248,14 @@ export class CopilotApiService implements ICopilotApiService {
 	 */
 	private _parseDataLine(line: string): Anthropic.MessageStreamEvent | undefined {
 		if (!line.startsWith('data: ')) {
+			consoleObservableLogger.debug(`>>> Entering _parseDataLine(line=${line})`);
+			consoleObservableLogger.error(`Exception in _parseDataLine(line=${line}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _parseDataLine(line=${line})`);
 			return undefined;
 		}
 
 		const data = line.slice('data: '.length).trim();
+		consoleObservableLogger.debug(`_parseDataLine(line=${line}): data → ${data}`);
 
 		let parsed: unknown;
 		try {
@@ -1245,6 +1281,7 @@ export class CopilotApiService implements ICopilotApiService {
 			// passthrough proxy). Fall back to a clean api_error synthesis
 			// when fields are missing or `error` is unstructured.
 			const rawError = (parsed as { error?: unknown }).error;
+			consoleObservableLogger.debug(`_parseDataLine(line=${line}): rawError → ${rawError}`);
 			let envelope: Anthropic.ErrorResponse;
 			if (
 				rawError && typeof rawError === 'object'

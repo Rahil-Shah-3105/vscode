@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -77,6 +78,8 @@ interface ICloudSandboxEnvironment {
  */
 function discoveredSessionProject(repoName: string | undefined): IAgentSessionMetadata['project'] {
 	if (!repoName) {
+		consoleObservableLogger.debug(`>>> Entering discoveredSessionProject(repoName=${repoName})`);
+	consoleObservableLogger.debug(`<<< Exiting discoveredSessionProject(repoName=${repoName})`);
 		return undefined;
 	}
 	return { uri: URI.parse(`https://github.com/${repoName}`), displayName: repoName };
@@ -171,12 +174,15 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 		// may not be registered yet at startup. Retry as sessions become available, until the first
 		// success; from then on the discovery handler above drives refreshes.
 		const retryUntilFirstSuccess = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(_cloudSandboxService=${_cloudSandboxService},_apiService=${_apiService},_remoteAgentHostService=${_remoteAgentHostService},_connectionCustomizations=${_connectionCustomizations},_sessionsProvidersService=${_sessionsProvidersService},_agentHostFilterService=${_agentHostFilterService},_configurationService=${_configurationService},_authenticationService=${_authenticationService},_instantiationService=${_instantiationService},_notificationService=${_notificationService},_chatSessionsService=${_chatSessionsService},_logService=${_logService}): retryUntilFirstSuccess → ${retryUntilFirstSuccess}`);
 		const retry = () => {
+			consoleObservableLogger.debug('>>> Entering retry()');
 			if (this._hasDiscovered) {
 				retryUntilFirstSuccess.clear();
 				return;
 			}
 			void this._discoverAndSeed();
+			consoleObservableLogger.debug('<<< Exiting retry()');
 		};
 		retryUntilFirstSuccess.add(this._authenticationService.onDidChangeSessions(retry));
 		retryUntilFirstSuccess.add(this._authenticationService.onDidRegisterAuthenticationProvider(retry));
@@ -210,15 +216,21 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 */
 	private _discoverAndSeed(): Promise<void> {
 		if (this._discoveryInFlight) {
+			consoleObservableLogger.debug('>>> Entering _discoverAndSeed()');
 			this._discoveryQueued ??= this._discoveryInFlight.then(() => {
 				this._discoveryQueued = undefined;
 				return this._discoverAndSeed();
 			});
+			consoleObservableLogger.debug('<<< Exiting _discoverAndSeed()');
 			return this._discoveryQueued;
 		}
 		this._discoveryInFlight = this._doDiscoverAndSeed().finally(() => {
 			this._discoveryInFlight = undefined;
 		});
+		consoleObservableLogger.debug(`_discoverAndSeed(): this._discoveryInFlight → ${this._discoveryInFlight}`);
+		consoleObservableLogger.debug('>>> Entering _doDiscoverAndSeed()');
+		consoleObservableLogger.debug(`_doDiscoverAndSeed(): this._hasDiscovered → ${this._hasDiscovered}`);
+		consoleObservableLogger.debug('<<< Exiting _doDiscoverAndSeed()');
 		return this._discoveryInFlight;
 	}
 
@@ -298,7 +310,10 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 		try {
 			await this._remoteAgentHostService.removeRemoteAgentHost(address);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _disconnectEnvironment(address=${address})`);
 			this._logService.warn(`${LOG_PREFIX} Failed to disconnect ${address}: ${error instanceof Error ? error.message : String(error)}`);
+			consoleObservableLogger.error(`Exception in _disconnectEnvironment(address=${address}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _disconnectEnvironment(address=${address})`);
 		}
 	}
 
@@ -308,6 +323,7 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 * or the feature is disabled.
 	 */
 	private _teardownEnvironment(address: string): void {
+		consoleObservableLogger.debug(`>>> Entering _teardownEnvironment(address=${address})`);
 		this._environments.delete(address);
 		this._pendingConnects.delete(address);
 		this._providerStores.deleteAndDispose(address);
@@ -315,6 +331,7 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 		// registered for a session type this contribution no longer serves.
 		this._clearReadOnly(address);
 		void this._disconnectEnvironment(address);
+		consoleObservableLogger.debug(`<<< Exiting _teardownEnvironment(address=${address})`);
 	}
 
 	/** Tear down every known sandbox environment (feature disabled). */
@@ -324,7 +341,9 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 		this._enabledCts.dispose();
 		this._enabledCts = new CancellationTokenSource();
 		for (const address of [...this._environments.keys()]) {
+			consoleObservableLogger.debug('>>> Entering _teardownAll()');
 			this._teardownEnvironment(address);
+			consoleObservableLogger.debug('<<< Exiting _teardownAll()');
 		}
 	}
 
@@ -332,6 +351,7 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	private _authoritiesByAddress(): Map<string, string> {
 		const byAuthority = new Map<string, string>();
 		for (const address of this._environments.keys()) {
+			consoleObservableLogger.debug('>>> Entering _authoritiesByAddress()');
 			byAuthority.set(agentHostAuthority(address), address);
 		}
 		return byAuthority;
@@ -339,8 +359,12 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 
 	/** Resolve the sandbox address owning a remote-agent-host session type, if any. */
 	private _findAddressForSessionType(sessionType: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _findAddressForSessionType(sessionType=${sessionType})`);
 		const byAuthority = this._authoritiesByAddress();
+		consoleObservableLogger.debug(`_findAddressForSessionType(sessionType=${sessionType}): byAuthority → ${byAuthority}`);
 		const authority = findRemoteAgentHostSessionTypeAuthority(sessionType, byAuthority.keys());
+		consoleObservableLogger.debug(`_findAddressForSessionType(sessionType=${sessionType}): authority → ${authority}`);
+		consoleObservableLogger.debug(`<<< Exiting _findAddressForSessionType(sessionType=${sessionType})`);
 		return authority ? byAuthority.get(authority) : undefined;
 	}
 
@@ -352,16 +376,23 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 */
 	private async _waitForActivation(sessionType: string): Promise<boolean> {
 		const address = this._findAddressForSessionType(sessionType);
+		consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): address → ${address}`);
 		const env = address ? this._environments.get(address) : undefined;
+		consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): env → ${env}`);
 		if (!address || !env) {
+			consoleObservableLogger.debug(`>>> Entering _waitForActivation(sessionType=${sessionType})`);
+			consoleObservableLogger.debug(`<<< Exiting _waitForActivation(sessionType=${sessionType})`);
 			return false;
 		}
 		// Both start before any `await` so they overlap: `/connect` blocks on the compute resume and
 		// can occupy its whole budget while the transcript already sits ready.
 		const connecting = this.connect({ environmentId: env.environmentId, sessionId: env.sessionId, name: env.name });
+		consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): connecting → ${connecting}`);
 		// Settled into a value so the race below can inspect it without an unhandled rejection.
 		const connectOutcome = connecting.then(() => undefined, (error: unknown) => error ?? new Error('connect failed'));
+		consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): connectOutcome → ${connectOutcome}`);
 		const prefetchedHistory = this._prefetchHistoryIfDormant(env);
+		consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): prefetchedHistory → ${prefetchedHistory}`);
 
 		if (prefetchedHistory) {
 			// Whichever lands first decides what the user sees. The connect keeps running either
@@ -392,6 +423,7 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 			// transient failure also lands here, which the host's connect action recovers from.
 			if (this._isEnabled() && !this._enabledCts.token.isCancellationRequested) {
 				const opened = this._activateReadOnly(sessionType, address, env, prefetchedHistory);
+				consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): opened → ${opened}`);
 				if (opened) {
 					this._settleReadOnly(sessionType, address);
 				}
@@ -400,8 +432,10 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 			return false;
 		}
 		const authority = agentHostAuthority(address);
+		consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): authority → ${authority}`);
 		while (true) {
 			const connection = this._remoteAgentHostService.getConnection(address);
+			consoleObservableLogger.debug(`_waitForActivation(sessionType=${sessionType}): connection → ${connection}`);
 			if (!connection) {
 				return false;
 			}
@@ -428,6 +462,9 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	private _prefetchHistoryIfDormant(env: ICloudSandboxEnvironment): Promise<IReplayedTaskHistory | undefined> | undefined {
 		const taskId = env.taskId;
 		if (!taskId) {
+			consoleObservableLogger.debug(`>>> Entering _prefetchHistoryIfDormant(env=${env})`);
+			consoleObservableLogger.error(`Exception in _prefetchHistoryIfDormant(env=${env}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting _prefetchHistoryIfDormant(env=${env})`);
 			return undefined;
 		}
 		const token = this._enabledCts.token;
@@ -456,6 +493,8 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 */
 	private _activateReadOnly(sessionType: string, address: string, env: ICloudSandboxEnvironment, prefetchedHistory?: Promise<IReplayedTaskHistory | undefined>): boolean {
 		if (this._readOnlyHandlers.has(sessionType)) {
+			consoleObservableLogger.debug(`>>> Entering _activateReadOnly(sessionType=${sessionType},address=${address},env=${env},prefetchedHistory=${prefetchedHistory})`);
+			consoleObservableLogger.debug(`<<< Exiting _activateReadOnly(sessionType=${sessionType},address=${address},env=${env},prefetchedHistory=${prefetchedHistory})`);
 			return true;
 		}
 		// The connect can register the live handler for this session type at any await between
@@ -480,6 +519,8 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 			prefetchedHistory,
 		}));
 		store.add(this._chatSessionsService.registerChatSessionContentProvider(sessionType, handler));
+		consoleObservableLogger.debug(`_activateReadOnly(sessionType=${sessionType},address=${address},env=${env},prefetchedHistory=${prefetchedHistory}): store → ${store}`);
+		consoleObservableLogger.debug(`_activateReadOnly(sessionType=${sessionType},address=${address},env=${env},prefetchedHistory=${prefetchedHistory}): handler → ${handler}`);
 		this._readOnlyHandlers.set(sessionType, store);
 		this._readOnlyInstances.set(sessionType, handler);
 		store.add(toDisposable(() => this._readOnlyInstances.delete(sessionType)));
@@ -493,9 +534,12 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 */
 	private _settleReadOnly(sessionType: string, address: string): void {
 		const handler = this._readOnlyInstances.get(sessionType);
+		consoleObservableLogger.debug(`_settleReadOnly(sessionType=${sessionType},address=${address}): handler → ${handler}`);
 		if (!handler) {
+			consoleObservableLogger.debug(`>>> Entering _settleReadOnly(sessionType=${sessionType},address=${address})`);
 			// The live handler owns this session type, so there is nothing being served from
 			// history to settle — and forcing the host read-only here would be wrong.
+			consoleObservableLogger.debug(`<<< Exiting _settleReadOnly(sessionType=${sessionType},address=${address})`);
 			return;
 		}
 		handler.markReadOnly();
@@ -511,10 +555,13 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	private _clearReadOnly(address: string): void {
 		this._providerInstances.get(address)?.setReadOnly(false);
 		const authority = agentHostAuthority(address);
+		consoleObservableLogger.debug(`_clearReadOnly(address=${address}): authority → ${authority}`);
 		for (const sessionType of [...this._readOnlyHandlers.keys()]) {
+			consoleObservableLogger.debug(`>>> Entering _clearReadOnly(address=${address})`);
 			if (findRemoteAgentHostSessionTypeAuthority(sessionType, [authority]) === authority) {
 				this._readOnlyHandlers.deleteAndDispose(sessionType);
 				this._logService.info(`${LOG_PREFIX} Dropped read-only stand-in for ${sessionType}; the environment is reachable again.`);
+				consoleObservableLogger.debug(`<<< Exiting _clearReadOnly(address=${address})`);
 			}
 		}
 	}
@@ -525,12 +572,16 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 */
 	async connect(options: ICloudSandboxConnectOptions): Promise<string> {
 		if (!this._isEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering connect(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting connect(options=${options})`);
 			throw new Error('Copilot cloud sandbox connections are not enabled.');
 		}
 		const address = cloudSandboxAddress(options.environmentId);
+		consoleObservableLogger.debug(`connect(options=${options}): address → ${address}`);
 		this._ensureProvider({ environmentId: options.environmentId, sessionId: options.sessionId, name: options.name });
 
 		const pending = this._pendingConnects.get(address);
+		consoleObservableLogger.debug(`connect(options=${options}): pending → ${pending}`);
 		if (pending) {
 			return pending;
 		}
@@ -544,6 +595,7 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 				// below. `_waitForActivation` re-registers the stand-in if this attempt fails.
 				this._clearReadOnly(address);
 				const result = await this._cloudSandboxService.connect(options, token);
+				consoleObservableLogger.debug(`connect(options=${options}): result → ${result}`);
 				// The feature may have been disabled while connecting; drop the connection rather
 				// than leaving a live relay open after teardown.
 				if (token.isCancellationRequested || !this._isEnabled()) {
@@ -563,6 +615,8 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	}
 
 	private _isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isEnabled()');
 		return this._configurationService.getValue<boolean>(CloudSandboxEnabledSettingId)
 			&& this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId);
 	}
@@ -570,11 +624,15 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	/** Create the sessions provider for an environment if it doesn't exist yet. */
 	private _ensureProvider(env: ICloudSandboxEnvironment): void {
 		const address = cloudSandboxAddress(env.environmentId);
+		consoleObservableLogger.debug(`_ensureProvider(env=${env}): address → ${address}`);
 		// `connect()` reaches here with only the fields its caller had, so preserve anything
 		// discovery already resolved — notably the task id that makes history readable offline.
 		const known = this._environments.get(address);
+		consoleObservableLogger.debug(`_ensureProvider(env=${env}): known → ${known}`);
 		this._environments.set(address, { ...known, ...env, taskId: env.taskId ?? known?.taskId });
 		if (this._providerStores.has(address)) {
+			consoleObservableLogger.debug(`>>> Entering _ensureProvider(env=${env})`);
+			consoleObservableLogger.debug(`<<< Exiting _ensureProvider(env=${env})`);
 			return;
 		}
 		const store = new DisposableStore();
@@ -590,6 +648,7 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 			workspaceTypeIcon: Codicon.package,
 		});
 		store.add(provider);
+		consoleObservableLogger.debug(`_ensureProvider(env=${env}): store → ${store}`);
 		store.add(this._sessionsProvidersService.registerProvider(provider));
 		store.add(watchForIncompatibleNotifications(provider, this._instantiationService, this._notificationService));
 		this._providerInstances.set(address, provider);
@@ -602,19 +661,25 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	 * Provider construction seam so tests can observe each provider's configuration.
 	 */
 	protected _instantiateProvider(config: IRemoteAgentHostSessionsProviderConfig): RemoteAgentHostSessionsProvider {
+		consoleObservableLogger.debug(`>>> Entering _instantiateProvider(config=${config})`);
+		consoleObservableLogger.debug(`<<< Exiting _instantiateProvider(config=${config})`);
 		return this._instantiationService.createInstance(RemoteAgentHostSessionsProvider, config);
 	}
 
 	/** Wire each live connection to its provider so session enumeration runs. */
 	private _wireConnections(): void {
 		for (const [address, provider] of this._providerInstances) {
+			consoleObservableLogger.debug('>>> Entering _wireConnections()');
 			const connectionInfo = this._remoteAgentHostService.connections.find(
 				c => c.address === address && RemoteAgentHostConnectionStatus.isConnected(c.status),
 			);
 			if (connectionInfo) {
+				consoleObservableLogger.debug(`_wireConnections(): connectionInfo → ${connectionInfo}`);
 				const connection = this._remoteAgentHostService.getConnection(address);
+				consoleObservableLogger.debug(`_wireConnections(): connection → ${connection}`);
 				if (connection) {
 					provider.setConnection(connection, connectionInfo.defaultDirectory);
+					consoleObservableLogger.debug('<<< Exiting _wireConnections()');
 				}
 			}
 		}
@@ -623,11 +688,14 @@ export class CloudSandboxAgentHostContribution extends Disposable implements IWo
 	/** Push the service's authoritative connection status onto each provider. */
 	private _updateConnectionStatuses(): void {
 		for (const [address, provider] of this._providerInstances) {
+			consoleObservableLogger.debug('>>> Entering _updateConnectionStatuses()');
 			const connectionInfo = this._remoteAgentHostService.connections.find(c => c.address === address);
 			if (connectionInfo) {
+				consoleObservableLogger.debug(`_updateConnectionStatuses(): connectionInfo → ${connectionInfo}`);
 				provider.setConnectionStatus(connectionInfo.status);
 			} else if (!RemoteAgentHostConnectionStatus.isIncompatible(provider.connectionStatus.get())) {
 				provider.setConnectionStatus(RemoteAgentHostConnectionStatus.disconnected);
+				consoleObservableLogger.debug('<<< Exiting _updateConnectionStatuses()');
 			}
 		}
 	}

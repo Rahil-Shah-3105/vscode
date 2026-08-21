@@ -11,6 +11,7 @@ import { CancellationError } from '../../../base/common/errors.js';
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import * as path from '../../../base/common/path.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { format2 } from '../../../base/common/strings.js';
 import { URI } from '../../../base/common/uri.js';
 import { generateUuid } from '../../../base/common/uuid.js';
@@ -229,9 +230,11 @@ const PROGRESS_EMIT_THROTTLE_MS = 250;
  */
 function parseContentLength(header: string | string[] | undefined): number | undefined {
 	if (typeof header !== 'string' || !/^\d+$/.test(header)) {
+		consoleObservableLogger.debug('>>> Entering parseContentLength()');
 		return undefined;
 	}
 	const parsed = parseInt(header, 10);
+	consoleObservableLogger.debug(`parseContentLength(): parsed → ${parsed}`);
 	return parsed > 0 ? parsed : undefined;
 }
 
@@ -279,6 +282,8 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 
 	isAvailable(pkg: IAgentSdkPackage): boolean {
 		if (process.env[pkg.devOverrideEnvVar]) {
+			consoleObservableLogger.debug(`>>> Entering isAvailable(pkg=${pkg})`);
+		consoleObservableLogger.debug(`<<< Exiting isAvailable(pkg=${pkg})`);
 			return true;
 		}
 		return !!this._productService.agentSdks?.[pkg.id] && resolveSdkTarget(pkg) !== undefined;
@@ -287,20 +292,26 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 	acquireDownloadProgressInterest(pkg: IAgentSdkPackage): IDisposable {
 		this._explicitProgressInterest.set(pkg.id, (this._explicitProgressInterest.get(pkg.id) ?? 0) + 1);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering acquireDownloadProgressInterest(pkg=${pkg})`);
 			const count = this._explicitProgressInterest.get(pkg.id) ?? 0;
 			if (count <= 1) {
+				consoleObservableLogger.debug(`acquireDownloadProgressInterest(pkg=${pkg}): count → ${count}`);
 				this._explicitProgressInterest.delete(pkg.id);
 			} else {
 				this._explicitProgressInterest.set(pkg.id, count - 1);
+				consoleObservableLogger.debug(`<<< Exiting acquireDownloadProgressInterest(pkg=${pkg})`);
 			}
 		});
 	}
 
 	async isSdkResolvableWithoutDownload(pkg: IAgentSdkPackage): Promise<boolean> {
 		if (process.env[pkg.devOverrideEnvVar]) {
+			consoleObservableLogger.debug(`>>> Entering isSdkResolvableWithoutDownload(pkg=${pkg})`);
+			consoleObservableLogger.debug(`<<< Exiting isSdkResolvableWithoutDownload(pkg=${pkg})`);
 			return true;
 		}
 		const config = this._productService.agentSdks?.[pkg.id];
+		consoleObservableLogger.debug(`isSdkResolvableWithoutDownload(pkg=${pkg}): config → ${config}`);
 		if (!config) {
 			return false;
 		}
@@ -309,6 +320,7 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 			return false;
 		}
 		const sentinel = URI.joinPath(URI.file(this._cacheDir(pkg.id, config.version, sdkTarget)), '.complete');
+		consoleObservableLogger.debug(`isSdkResolvableWithoutDownload(pkg=${pkg}): sdkTarget → ${sdkTarget}`);
 		return this._fileService.exists(sentinel);
 	}
 
@@ -398,9 +410,11 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 	}
 
 	private _cacheDir(packageId: string, sdkVersion: string, sdkTarget: string): string {
+		consoleObservableLogger.debug(`>>> Entering _cacheDir(packageId=${packageId},sdkVersion=${sdkVersion},sdkTarget=${sdkTarget})`);
 		// `sdkTarget` is in the path so macOS Universal builds keep two
 		// independent caches — one per resolved target — instead of
 		// thrashing a single shared one as launches alternate.
+		consoleObservableLogger.debug(`<<< Exiting _cacheDir(packageId=${packageId},sdkVersion=${sdkVersion},sdkTarget=${sdkTarget})`);
 		return path.join(
 			this._environmentService.userDataPath,
 			'agent-host',
@@ -478,6 +492,7 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 			const elapsed = Math.round((Date.now() - start) / 1000);
 			this._logService.info(`[AgentSdkDownloader] ${pkg.id}: downloaded in ${elapsed}s`);
 			this._fireProgress(pkg, downloadId, 'completed', lastTotal ?? lastReceived, lastTotal);
+			const _startApi = Date.now();
 			return cacheDir;
 		} catch (err) {
 			await this._delIgnoringMissing(tmpDirUri);
@@ -514,6 +529,7 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 			explicitlyRequested: this._explicitProgressInterest.has(pkg.id),
 			...(error !== undefined ? { error } : {}),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _fireProgress(pkg=${pkg},downloadId=${downloadId},phase=${phase},receivedBytes=${receivedBytes},totalBytes=${totalBytes},error=${error})`);
 	}
 
 	private async _handleRenameLoser(
@@ -525,6 +541,8 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 		// FileOperationError with FILE_MOVE_CONFLICT when the target exists.
 		// Anything else is a real error.
 		if (!(err instanceof FileOperationError) || err.fileOperationResult !== FileOperationResult.FILE_MOVE_CONFLICT) {
+			consoleObservableLogger.debug(`>>> Entering _handleRenameLoser(err=${err},sentinel=${sentinel},tmpDirUri=${tmpDirUri})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleRenameLoser(err=${err},sentinel=${sentinel},tmpDirUri=${tmpDirUri})`);
 			return false;
 		}
 		if (!(await this._fileService.exists(sentinel))) {
@@ -581,29 +599,36 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 			let receivedBytes = 0;
 			let lastEmitTime = 0;
 			const emitBytes = (force: boolean) => {
+				consoleObservableLogger.debug('>>> Entering emitBytes()');
 				if (!onBytes) {
 					return;
 				}
 				const now = Date.now();
+				consoleObservableLogger.debug(`emitBytes(): now → ${now}`);
 				if (!force && now - lastEmitTime < PROGRESS_EMIT_THROTTLE_MS) {
 					return;
 				}
 				lastEmitTime = now;
 				onBytes(receivedBytes, totalBytes);
+				consoleObservableLogger.debug(`emitBytes(): lastEmitTime → ${lastEmitTime}`);
 			};
 			const settleResolve = () => {
+				consoleObservableLogger.debug('>>> Entering settleResolve()');
 				if (settled) { return; }
 				settled = true;
 				cancelSub.dispose();
 				resolve();
+				consoleObservableLogger.debug('<<< Exiting settleResolve()');
 			};
 			const settleReject = (err: unknown) => {
+				consoleObservableLogger.debug('>>> Entering settleReject()');
 				if (settled) { return; }
 				settled = true;
 				cancelSub.dispose();
 				context.stream.destroy();
 				out.destroy();
 				reject(err);
+				consoleObservableLogger.debug('<<< Exiting settleReject()');
 			};
 			const cancelSub = token.onCancellationRequested(() => settleReject(new CancellationError()));
 			out.on('error', settleReject);
@@ -630,17 +655,22 @@ export class AgentSdkDownloader extends Disposable implements IAgentSdkDownloade
 	}
 
 	private async _extractTarGz(tarball: string, dest: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _extractTarGz(tarball=${tarball},dest=${dest})`);
 		// `tar` (node-tar) is pure JS — works on every platform the agent host
 		// runs on without depending on a system `tar` binary.
 		await tar.x({ file: tarball, cwd: dest });
+		consoleObservableLogger.debug(`<<< Exiting _extractTarGz(tarball=${tarball},dest=${dest})`);
 	}
 
 	private async _delIgnoringMissing(uri: URI): Promise<void> {
 		try {
 			await this._fileService.del(uri, { recursive: true });
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _delIgnoringMissing(uri=${uri})`);
 			// `force: true` behaviour: missing path is a no-op.
+			consoleObservableLogger.error(`Exception in _delIgnoringMissing(uri=${uri}): ${(err as Error).message}`, err);
 			if (toFileOperationResult(err as Error) !== FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.debug(`<<< Exiting _delIgnoringMissing(uri=${uri})`);
 				throw err;
 			}
 		}

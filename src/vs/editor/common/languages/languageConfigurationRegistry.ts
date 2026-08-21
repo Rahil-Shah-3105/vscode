@@ -6,6 +6,7 @@
 import { Emitter, Event } from '../../../base/common/event.js';
 import { Disposable, IDisposable, markAsSingleton, toDisposable } from '../../../base/common/lifecycle.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextModel } from '../model.js';
 import { DEFAULT_WORD_REGEXP, ensureValidWordDefinition } from '../core/wordHelper.js';
 import { EnterAction, FoldingRules, IAutoClosingPair, IndentationRule, LanguageConfiguration, AutoClosingPairs, CharacterPair, ExplicitLanguageConfiguration } from './languageConfiguration.js';
@@ -50,6 +51,8 @@ export class LanguageConfigurationServiceChangeEvent {
 	constructor(public readonly languageId: string | undefined) { }
 
 	public affects(languageId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering affects(languageId=${languageId})`);
+		consoleObservableLogger.debug(`<<< Exiting affects(languageId=${languageId})`);
 		return !this.languageId ? true : this.languageId === languageId;
 	}
 }
@@ -107,13 +110,21 @@ export class LanguageConfigurationService extends Disposable implements ILanguag
 	}
 
 	public register(languageId: string, configuration: LanguageConfiguration, priority?: number): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering register(languageId=${languageId},configuration=${configuration},priority=${priority})`);
+		consoleObservableLogger.debug(`<<< Exiting register(languageId=${languageId},configuration=${configuration},priority=${priority})`);
+		consoleObservableLogger.debug(`>>> Entering register(configuration=${configuration},priority=${priority})`);
+		consoleObservableLogger.debug(`register(configuration=${configuration},priority=${priority}): this._resolved → ${this._resolved}`);
+		consoleObservableLogger.debug(`<<< Exiting register(configuration=${configuration},priority=${priority})`);
 		return this._registry.register(languageId, configuration, priority);
 	}
 
 	public getLanguageConfiguration(languageId: string): ResolvedLanguageConfiguration {
 		let result = this.configurations.get(languageId);
+		consoleObservableLogger.debug(`getLanguageConfiguration(languageId=${languageId}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering getLanguageConfiguration(languageId=${languageId})`);
 			result = computeConfig(languageId, this._registry, this.configurationService, this.languageService);
+			consoleObservableLogger.debug(`<<< Exiting getLanguageConfiguration(languageId=${languageId})`);
 			this.configurations.set(languageId, result);
 		}
 		return result;
@@ -149,6 +160,7 @@ const customizedLanguageConfigKeys = {
 };
 
 function getCustomizedLanguageConfig(languageId: string, configurationService: IConfigurationService): LanguageConfiguration {
+	consoleObservableLogger.debug(`>>> Entering getCustomizedLanguageConfig(languageId=${languageId},configurationService=${configurationService})`);
 	const brackets = configurationService.getValue(customizedLanguageConfigKeys.brackets, {
 		overrideIdentifier: languageId,
 	});
@@ -157,6 +169,7 @@ function getCustomizedLanguageConfig(languageId: string, configurationService: I
 		overrideIdentifier: languageId,
 	});
 
+	consoleObservableLogger.debug(`<<< Exiting getCustomizedLanguageConfig(languageId=${languageId},configurationService=${configurationService})`);
 	return {
 		brackets: validateBracketPairs(brackets),
 		colorizedBracketPairs: validateBracketPairs(colorizedBracketPairs),
@@ -165,6 +178,8 @@ function getCustomizedLanguageConfig(languageId: string, configurationService: I
 
 function validateBracketPairs(data: unknown): CharacterPair[] | undefined {
 	if (!Array.isArray(data)) {
+		consoleObservableLogger.debug(`>>> Entering validateBracketPairs(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting validateBracketPairs(data=${data})`);
 		return undefined;
 	}
 	return data.map(pair => {
@@ -177,8 +192,10 @@ function validateBracketPairs(data: unknown): CharacterPair[] | undefined {
 
 export function getIndentationAtPosition(model: ITextModel, lineNumber: number, column: number): string {
 	const lineText = model.getLineContent(lineNumber);
+	consoleObservableLogger.debug(`getIndentationAtPosition(model=${model},lineNumber=${lineNumber},column=${column}): lineText → ${lineText}`);
 	let indentation = strings.getLeadingWhitespace(lineText);
 	if (indentation.length > column - 1) {
+		consoleObservableLogger.debug(`>>> Entering getIndentationAtPosition(model=${model},lineNumber=${lineNumber},column=${column})`);
 		indentation = indentation.substring(0, column - 1);
 	}
 	return indentation;
@@ -205,6 +222,7 @@ class ComposedLanguageConfiguration {
 			++this._order
 		);
 		this._entries.push(entry);
+		consoleObservableLogger.debug(`register(configuration=${configuration},priority=${priority}): entry → ${entry}`);
 		this._resolved = null;
 		return markAsSingleton(toDisposable(() => {
 			for (let i = 0; i < this._entries.length; i++) {
@@ -219,6 +237,7 @@ class ComposedLanguageConfiguration {
 
 	public getResolvedConfiguration(): ResolvedLanguageConfiguration | null {
 		if (!this._resolved) {
+			consoleObservableLogger.debug('>>> Entering getResolvedConfiguration()');
 			const config = this._resolve();
 			if (config) {
 				this._resolved = new ResolvedLanguageConfiguration(
@@ -232,6 +251,8 @@ class ComposedLanguageConfiguration {
 
 	private _resolve(): LanguageConfiguration | null {
 		if (this._entries.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _resolve()');
+			consoleObservableLogger.debug('<<< Exiting _resolve()');
 			return null;
 		}
 		this._entries.sort(LanguageConfigurationContribution.cmp);
@@ -254,6 +275,7 @@ function combineLanguageConfigurations(configs: LanguageConfiguration[]): Langua
 		__electricCharacterSupport: undefined,
 	};
 	for (const entry of configs) {
+		consoleObservableLogger.debug(`>>> Entering combineLanguageConfigurations(configs=${configs})`);
 		result = {
 			comments: entry.comments || result.comments,
 			brackets: entry.brackets || result.brackets,
@@ -280,8 +302,10 @@ class LanguageConfigurationContribution {
 	) { }
 
 	public static cmp(a: LanguageConfigurationContribution, b: LanguageConfigurationContribution) {
+		consoleObservableLogger.debug(`>>> Entering cmp(a=${a},b=${b})`);
 		if (a.priority === b.priority) {
 			// higher order last
+		consoleObservableLogger.debug(`<<< Exiting cmp(a=${a},b=${b})`);
 			return a.order - b.order;
 		}
 		// higher priority last
@@ -328,12 +352,14 @@ export class LanguageConfigurationRegistry extends Disposable {
 	 */
 	public register(languageId: string, configuration: LanguageConfiguration, priority: number = 0): IDisposable {
 		let entries = this._entries.get(languageId);
+		consoleObservableLogger.debug(`register(languageId=${languageId},configuration=${configuration},priority=${priority}): entries → ${entries}`);
 		if (!entries) {
 			entries = new ComposedLanguageConfiguration(languageId);
 			this._entries.set(languageId, entries);
 		}
 
 		const disposable = entries.register(configuration, priority);
+		consoleObservableLogger.debug(`register(languageId=${languageId},configuration=${configuration},priority=${priority}): disposable → ${disposable}`);
 		this._onDidChange.fire(new LanguageConfigurationChangeEvent(languageId));
 
 		return markAsSingleton(toDisposable(() => {
@@ -397,6 +423,8 @@ export class ResolvedLanguageConfiguration {
 	}
 
 	public getWordDefinition(): RegExp {
+		consoleObservableLogger.debug('>>> Entering getWordDefinition()');
+		consoleObservableLogger.debug('<<< Exiting getWordDefinition()');
 		return ensureValidWordDefinition(this.wordDefinition);
 	}
 
@@ -426,6 +454,8 @@ export class ResolvedLanguageConfiguration {
 		afterEnterText: string
 	): EnterAction | null {
 		if (!this._onEnterSupport) {
+			consoleObservableLogger.debug(`>>> Entering onEnter(autoIndent=${autoIndent},previousLineText=${previousLineText},beforeEnterText=${beforeEnterText},afterEnterText=${afterEnterText})`);
+			consoleObservableLogger.debug(`<<< Exiting onEnter(autoIndent=${autoIndent},previousLineText=${previousLineText},beforeEnterText=${beforeEnterText},afterEnterText=${afterEnterText})`);
 			return null;
 		}
 		return this._onEnterSupport.onEnter(
@@ -437,14 +467,20 @@ export class ResolvedLanguageConfiguration {
 	}
 
 	public getAutoClosingPairs(): AutoClosingPairs {
+		consoleObservableLogger.debug('>>> Entering getAutoClosingPairs()');
+		consoleObservableLogger.debug('<<< Exiting getAutoClosingPairs()');
 		return new AutoClosingPairs(this.characterPair.getAutoClosingPairs());
 	}
 
 	public getAutoCloseBeforeSet(forQuotes: boolean): string {
+		consoleObservableLogger.debug(`>>> Entering getAutoCloseBeforeSet(forQuotes=${forQuotes})`);
+		consoleObservableLogger.debug(`<<< Exiting getAutoCloseBeforeSet(forQuotes=${forQuotes})`);
 		return this.characterPair.getAutoCloseBeforeSet(forQuotes);
 	}
 
 	public getSurroundingPairs(): IAutoClosingPair[] {
+		consoleObservableLogger.debug('>>> Entering getSurroundingPairs()');
+		consoleObservableLogger.debug('<<< Exiting getSurroundingPairs()');
 		return this.characterPair.getSurroundingPairs();
 	}
 
@@ -453,6 +489,8 @@ export class ResolvedLanguageConfiguration {
 	): ICommentsConfiguration | null {
 		const commentRule = conf.comments;
 		if (!commentRule) {
+			consoleObservableLogger.debug(`>>> Entering _handleComments(conf=${conf})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleComments(conf=${conf})`);
 			return null;
 		}
 
@@ -465,11 +503,14 @@ export class ResolvedLanguageConfiguration {
 			} else {
 				comments.lineCommentToken = commentRule.lineComment.comment;
 				comments.lineCommentNoIndent = commentRule.lineComment.noIndent;
+				consoleObservableLogger.debug(`_handleComments(conf=${conf}): comments.lineCommentNoIndent → ${comments.lineCommentNoIndent}`);
 			}
 		}
 		if (commentRule.blockComment) {
 			const [blockStart, blockEnd] = commentRule.blockComment;
 			comments.blockCommentStartToken = blockStart;
+			consoleObservableLogger.debug(`_handleComments(conf=${conf}): comments.blockCommentStartToken → ${comments.blockCommentStartToken}`);
+			consoleObservableLogger.debug(`_handleComments(conf=${conf}): comments.blockCommentEndToken → ${comments.blockCommentEndToken}`);
 			comments.blockCommentEndToken = blockEnd;
 		}
 

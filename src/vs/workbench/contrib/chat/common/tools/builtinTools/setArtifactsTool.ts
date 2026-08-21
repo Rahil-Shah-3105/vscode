@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -129,11 +130,15 @@ export class SetArtifactsTool implements IToolImpl {
 
 	private _resolveSubagentName(sessionResource: URI, subAgentInvocationId: string): string | undefined {
 		const model = this._chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`_resolveSubagentName(sessionResource=${sessionResource},subAgentInvocationId=${subAgentInvocationId}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _resolveSubagentName(sessionResource=${sessionResource},subAgentInvocationId=${subAgentInvocationId})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveSubagentName(sessionResource=${sessionResource},subAgentInvocationId=${subAgentInvocationId})`);
 			return undefined;
 		}
 		for (const request of model.getRequests()) {
 			const response = request.response;
+			consoleObservableLogger.debug(`_resolveSubagentName(sessionResource=${sessionResource},subAgentInvocationId=${subAgentInvocationId}): response → ${response}`);
 			if (!response) {
 				continue;
 			}

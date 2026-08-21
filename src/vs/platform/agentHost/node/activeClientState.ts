@@ -5,6 +5,7 @@
 
 import { equals } from '../../../base/common/objects.js';
 import type { ToolDefinition } from '../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Structural view of the active client's contributions that, when changed,
@@ -74,16 +75,22 @@ export class ActiveClientToolSet {
 
 	/** Whether `clientId` currently contributes tools. */
 	has(clientId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(clientId=${clientId})`);
+		consoleObservableLogger.debug(`<<< Exiting has(clientId=${clientId})`);
 		return this._byClient.has(clientId);
 	}
 
 	/** The client ids currently contributing tools, in insertion order. */
 	clientIds(): IterableIterator<string> {
+		consoleObservableLogger.debug('>>> Entering clientIds()');
+		consoleObservableLogger.debug('<<< Exiting clientIds()');
 		return this._byClient.keys();
 	}
 
 	/** This client's contributed tools, or an empty array when absent. */
 	get(clientId: string): readonly ToolDefinition[] {
+		consoleObservableLogger.debug(`>>> Entering get(clientId=${clientId})`); const _start = Date.now();
+		consoleObservableLogger.info(`get(clientId=${clientId}): API call took ${Date.now() - _start} ms`);
 		return this._byClient.get(clientId) ?? [];
 	}
 
@@ -94,11 +101,15 @@ export class ActiveClientToolSet {
 	 * ownership stay stable across updates.
 	 */
 	set(clientId: string, tools: readonly ToolDefinition[]): void {
+		consoleObservableLogger.debug(`>>> Entering set(clientId=${clientId},tools=${tools})`);
 		this._byClient.set(clientId, tools);
+		consoleObservableLogger.debug(`<<< Exiting set(clientId=${clientId},tools=${tools})`);
 	}
 
 	/** Remove `clientId`'s contribution. Returns whether anything was removed. */
 	delete(clientId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering delete(clientId=${clientId})`); const _start = Date.now();
+		consoleObservableLogger.info(`delete(clientId=${clientId}): API call took ${Date.now() - _start} ms`);
 		return this._byClient.delete(clientId);
 	}
 
@@ -109,14 +120,17 @@ export class ActiveClientToolSet {
 	 */
 	merged(): readonly ToolDefinition[] {
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`merged(): seen → ${seen}`);
 		const result: ToolDefinition[] = [];
 		for (const tools of this._byClient.values()) {
+			consoleObservableLogger.debug('>>> Entering merged()');
 			for (const tool of tools) {
 				if (seen.has(tool.name)) {
 					continue;
 				}
 				seen.add(tool.name);
 				result.push(tool);
+			consoleObservableLogger.debug('<<< Exiting merged()');
 			}
 		}
 		return result;
@@ -129,6 +143,8 @@ export class ActiveClientToolSet {
 	 */
 	ownerOf(toolName: string, preferredClientId?: string): string | undefined {
 		if (preferredClientId && this.get(preferredClientId).some(tool => tool.name === toolName)) {
+			consoleObservableLogger.debug(`>>> Entering ownerOf(toolName=${toolName},preferredClientId=${preferredClientId})`);
+			consoleObservableLogger.debug(`<<< Exiting ownerOf(toolName=${toolName},preferredClientId=${preferredClientId})`);
 			return preferredClientId;
 		}
 		for (const [clientId, tools] of this._byClient) {
@@ -145,6 +161,8 @@ export class ActiveClientToolSet {
 	 * order-insensitive). Returns `true` when no SDK restart is required.
 	 */
 	structuralEquals(applied: readonly ToolDefinition[] | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering structuralEquals(applied=${applied})`);
+		consoleObservableLogger.debug(`<<< Exiting structuralEquals(applied=${applied})`);
 		return structuralToolsEqual(this.merged(), applied);
 	}
 }
@@ -180,8 +198,10 @@ export class ActiveClientState {
 	 * structural dirt (see {@link structuralEquals}).
 	 */
 	update(clientId: string | undefined, tools: readonly ToolDefinition[]): void {
+		consoleObservableLogger.debug(`>>> Entering update(clientId=${clientId},tools=${tools})`);
 		this._clientId = clientId;
 		this._tools = tools;
+		consoleObservableLogger.debug(`update(clientId=${clientId},tools=${tools}): this._tools → ${this._tools}`);
 	}
 
 	/**

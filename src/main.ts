@@ -15,6 +15,7 @@ import { product } from './bootstrap-meta.js';
 import { parse } from './vs/base/common/jsonc.js';
 import { getUserDataPath } from './vs/platform/environment/node/userDataPath.js';
 import * as perf from './vs/base/common/performance.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { resolveNLSConfiguration } from './vs/base/node/nls.js';
 import { getUNCHost, addUNCHostToAllowlist } from './vs/base/node/unc.js';
 import { INLSConfiguration } from './vs/nls.js';
@@ -153,10 +154,12 @@ if (process.platform === 'win32' || process.platform === 'linux') {
 
 // Load our code once ready
 app.once('ready', function () {
+	consoleObservableLogger.debug('>>> Entering once()');
 	if (args['trace']) {
 		let traceOptions: Electron.TraceConfig | Electron.TraceCategoriesAndOptions;
 		if (args['trace-memory-infra']) {
 			const customCategories = args['trace-category-filter']?.split(',') || [];
+			consoleObservableLogger.debug(`once(): customCategories → ${customCategories}`);
 			customCategories.push('disabled-by-default-memory-infra', 'disabled-by-default-memory-infra.v8.code_stats');
 			traceOptions = {
 				included_categories: customCategories,
@@ -187,10 +190,14 @@ app.once('ready', function () {
 		contentTracing.startRecording(traceOptions).finally(() => onReady());
 	} else {
 		onReady();
+		consoleObservableLogger.debug('<<< Exiting once()');
+		consoleObservableLogger.debug('>>> Entering onReady()');
+		consoleObservableLogger.debug('<<< Exiting onReady()');
 	}
 });
 
 async function onReady() {
+	consoleObservableLogger.debug('>>> Entering onReady()');
 	perf.mark('code/mainAppReady');
 
 	try {
@@ -209,6 +216,7 @@ async function onReady() {
  * Main startup routine
  */
 async function startup(codeCachePath: string | undefined, nlsConfig: INLSConfiguration): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering startup(codeCachePath=${codeCachePath},nlsConfig=${nlsConfig})`);
 	process.env['VSCODE_NLS_CONFIG'] = JSON.stringify(nlsConfig);
 	process.env['VSCODE_CODE_CACHE_PATH'] = codeCachePath || '';
 
@@ -218,9 +226,11 @@ async function startup(codeCachePath: string | undefined, nlsConfig: INLSConfigu
 	// Load Main
 	await import('./vs/code/electron-main/main.js');
 	perf.mark('code/didRunMainBundle');
+	consoleObservableLogger.debug(`<<< Exiting startup(codeCachePath=${codeCachePath},nlsConfig=${nlsConfig})`);
 }
 
 function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs) {
+	consoleObservableLogger.debug(`>>> Entering configureCommandlineSwitchesSync(cliArgs=${cliArgs})`);
 	const SUPPORTED_ELECTRON_SWITCHES = [
 
 		// alias from us for --disable-gpu
@@ -264,6 +274,7 @@ function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs) {
 
 	// Read argv config
 	const argvConfig = readArgvConfigSync();
+	consoleObservableLogger.debug(`configureCommandlineSwitchesSync(cliArgs=${cliArgs}): argvConfig → ${argvConfig}`);
 
 	Object.keys(argvConfig).forEach(argvKey => {
 		const argvValue = argvConfig[argvKey];
@@ -352,6 +363,7 @@ function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs) {
 
 	// Support JS Flags
 	const jsFlags = getJSFlags(cliArgs, argvConfig);
+	consoleObservableLogger.debug(`configureCommandlineSwitchesSync(cliArgs=${cliArgs}): jsFlags → ${jsFlags}`);
 	if (jsFlags) {
 		app.commandLine.appendSwitch('js-flags', jsFlags);
 	}
@@ -365,6 +377,7 @@ function configureCommandlineSwitchesSync(cliArgs: NativeParsedArgs) {
 	// use up to 2
 	app.commandLine.appendSwitch('max-active-webgl-contexts', '32');
 
+	consoleObservableLogger.debug(`<<< Exiting configureCommandlineSwitchesSync(cliArgs=${cliArgs})`);
 	return argvConfig;
 }
 
@@ -390,14 +403,17 @@ function readArgvConfigSync(): IArgvConfig {
 
 	// Read or create the argv.json config file sync before app('ready')
 	const argvConfigPath = getArgvConfigPath();
+	consoleObservableLogger.debug(`readArgvConfigSync(): argvConfigPath → ${argvConfigPath}`);
 	let argvConfig: IArgvConfig | undefined = undefined;
 	try {
 		argvConfig = parse(fs.readFileSync(argvConfigPath).toString());
 	} catch (error) {
+		consoleObservableLogger.debug('>>> Entering readArgvConfigSync()');
 		if (error && error.code === 'ENOENT') {
 			createDefaultArgvConfigSync(argvConfigPath);
 		} else {
 			console.warn(`Unable to read argv.json configuration file in ${argvConfigPath}, falling back to defaults (${error})`);
+		consoleObservableLogger.debug('<<< Exiting readArgvConfigSync()');
 		}
 	}
 
@@ -415,6 +431,8 @@ function createDefaultArgvConfigSync(argvConfigPath: string): void {
 		// Ensure argv config parent exists
 		const argvConfigPathDirname = path.dirname(argvConfigPath);
 		if (!fs.existsSync(argvConfigPathDirname)) {
+			consoleObservableLogger.debug(`>>> Entering createDefaultArgvConfigSync(argvConfigPath=${argvConfigPath})`);
+			consoleObservableLogger.debug(`<<< Exiting createDefaultArgvConfigSync(argvConfigPath=${argvConfigPath})`);
 			fs.mkdirSync(argvConfigPathDirname);
 		}
 
@@ -443,21 +461,28 @@ function createDefaultArgvConfigSync(argvConfigPath: string): void {
 
 function getArgvConfigPath(): string {
 	const vscodePortable = process.env['VSCODE_PORTABLE'];
+	consoleObservableLogger.debug(`getArgvConfigPath(): vscodePortable → ${vscodePortable}`);
+	consoleObservableLogger.debug('>>> Entering getArgvConfigPath()');
 	if (vscodePortable) {
 		return path.join(vscodePortable, 'argv.json');
 	}
 
 	let dataFolderName = product.dataFolderName;
+	consoleObservableLogger.debug(`getArgvConfigPath(): dataFolderName → ${dataFolderName}`);
 	if (process.env['VSCODE_DEV']) {
 		dataFolderName = `${dataFolderName}-dev`;
 	}
 
+	consoleObservableLogger.debug('<<< Exiting getArgvConfigPath()');
 	return path.join(os.homedir(), dataFolderName!, 'argv.json');
 }
 
 function configureCrashReporter(): void {
 	let crashReporterDirectory = args['crash-reporter-directory'];
+	consoleObservableLogger.debug(`configureCrashReporter(): crashReporterDirectory → ${crashReporterDirectory}`);
+	consoleObservableLogger.debug('>>> Entering configureCrashReporter()');
 	let submitURL = '';
+	consoleObservableLogger.debug(`configureCrashReporter(): submitURL → ${submitURL}`);
 	if (crashReporterDirectory) {
 		crashReporterDirectory = path.normalize(crashReporterDirectory);
 
@@ -486,9 +511,13 @@ function configureCrashReporter(): void {
 		const appCenter = product.appCenter;
 		if (appCenter) {
 			const isWindows = (process.platform === 'win32');
+			consoleObservableLogger.debug(`configureCrashReporter(): isWindows → ${isWindows}`);
 			const isLinux = (process.platform === 'linux');
+			consoleObservableLogger.debug(`configureCrashReporter(): isLinux → ${isLinux}`);
 			const isDarwin = (process.platform === 'darwin');
+			consoleObservableLogger.debug(`configureCrashReporter(): isDarwin → ${isDarwin}`);
 			const crashReporterId = argvConfig['crash-reporter-id'];
+			consoleObservableLogger.debug(`configureCrashReporter(): crashReporterId → ${crashReporterId}`);
 			const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 			if (crashReporterId && uuidPattern.test(crashReporterId)) {
 				if (isWindows) {
@@ -521,6 +550,7 @@ function configureCrashReporter(): void {
 				// For vscode this is ExtensionHost process currently.
 				const argv = process.argv;
 				const endOfArgsMarkerIndex = argv.indexOf('--');
+				consoleObservableLogger.debug(`configureCrashReporter(): endOfArgsMarkerIndex → ${endOfArgsMarkerIndex}`);
 				if (endOfArgsMarkerIndex === -1) {
 					argv.push('--crash-reporter-id', crashReporterId);
 				} else {
@@ -536,7 +566,9 @@ function configureCrashReporter(): void {
 	// Start crash reporter for all processes
 	const productName = (product.crashReporter ? product.crashReporter.productName : undefined) || product.nameShort;
 	const companyName = (product.crashReporter ? product.crashReporter.companyName : undefined) || 'Microsoft';
+	consoleObservableLogger.debug(`configureCrashReporter(): productName → ${productName}`);
 	const uploadToServer = Boolean(!process.env['VSCODE_DEV'] && submitURL && !crashReporterDirectory);
+	consoleObservableLogger.debug('<<< Exiting configureCrashReporter()');
 	crashReporter.start({
 		companyName,
 		productName: process.env['VSCODE_DEV'] ? `${productName} Dev` : productName,
@@ -552,6 +584,8 @@ function getJSFlags(cliArgs: NativeParsedArgs, argvConfig: IArgvConfig): string 
 
 	// Add any existing JS flags we already got from the command line
 	if (cliArgs['js-flags']) {
+		consoleObservableLogger.debug(`>>> Entering getJSFlags(cliArgs=${cliArgs},argvConfig=${argvConfig})`);
+		consoleObservableLogger.debug(`<<< Exiting getJSFlags(cliArgs=${cliArgs},argvConfig=${argvConfig})`);
 		jsFlags.push(cliArgs['js-flags']);
 	}
 
@@ -564,6 +598,8 @@ function getJSFlags(cliArgs: NativeParsedArgs, argvConfig: IArgvConfig): string 
 }
 
 function parseCLIArgs(): NativeParsedArgs {
+	consoleObservableLogger.debug('>>> Entering parseCLIArgs()');
+	consoleObservableLogger.debug('<<< Exiting parseCLIArgs()');
 	return minimist(process.argv, {
 		string: [
 			'user-data-dir',
@@ -591,8 +627,10 @@ function registerListeners(): void {
 	 */
 	const macOpenFiles: string[] = [];
 	(globalThis as { macOpenFiles?: string[] }).macOpenFiles = macOpenFiles;
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 	app.on('open-file', function (event, path) {
 		macOpenFiles.push(path);
+		consoleObservableLogger.debug('>>> Entering on()');
 	});
 
 	/**
@@ -614,6 +652,7 @@ function registerListeners(): void {
 		app.removeListener('open-url', onOpenUrl);
 
 		return openUrls;
+	consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	};
 }
 
@@ -621,6 +660,8 @@ function getCodeCachePath(): string | undefined {
 
 	// explicitly disabled via CLI args
 	if (process.argv.indexOf('--no-cached-data') > 0) {
+		consoleObservableLogger.debug('>>> Entering getCodeCachePath()');
+		consoleObservableLogger.debug('<<< Exiting getCodeCachePath()');
 		return undefined;
 	}
 
@@ -640,12 +681,15 @@ function getCodeCachePath(): string | undefined {
 
 async function mkdirpIgnoreError(dir: string | undefined): Promise<string | undefined> {
 	if (typeof dir === 'string') {
+		consoleObservableLogger.debug(`>>> Entering mkdirpIgnoreError(dir=${dir})`);
 		try {
 			await fs.promises.mkdir(dir, { recursive: true });
 
 			return dir;
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in mkdirpIgnoreError(dir=${dir}): ${(error as Error).message}`, error);
 			// ignore
+		consoleObservableLogger.debug(`<<< Exiting mkdirpIgnoreError(dir=${dir})`);
 		}
 	}
 
@@ -656,8 +700,10 @@ async function mkdirpIgnoreError(dir: string | undefined): Promise<string | unde
 
 function processZhLocale(appLocale: string): string {
 	if (appLocale.startsWith('zh')) {
+		consoleObservableLogger.debug(`>>> Entering processZhLocale(appLocale=${appLocale})`);
 		const region = appLocale.split('-')[1];
 
+		consoleObservableLogger.debug(`processZhLocale(appLocale=${appLocale}): region → ${region}`);
 		// On Windows and macOS, Chinese languages returned by
 		// app.getPreferredSystemLanguages() start with zh-hans
 		// for Simplified Chinese or zh-hant for Traditional Chinese,
@@ -669,6 +715,7 @@ function processZhLocale(appLocale: string): string {
 		// For other cases, assume they use Traditional.
 		if (['hans', 'cn', 'sg', 'my'].includes(region)) {
 			return 'zh-cn';
+		consoleObservableLogger.debug(`<<< Exiting processZhLocale(appLocale=${appLocale})`);
 		}
 
 		return 'zh-tw';
@@ -688,6 +735,8 @@ async function resolveNlsConfiguration(): Promise<INLSConfiguration> {
 
 	const nlsConfiguration = nlsConfigurationPromise ? await nlsConfigurationPromise : undefined;
 	if (nlsConfiguration) {
+		consoleObservableLogger.debug('>>> Entering resolveNlsConfiguration()');
+		consoleObservableLogger.debug('<<< Exiting resolveNlsConfiguration()');
 		return nlsConfiguration;
 	}
 
@@ -695,6 +744,7 @@ async function resolveNlsConfiguration(): Promise<INLSConfiguration> {
 	// after the app ready event has been fired.
 
 	let userLocale = app.getLocale();
+	consoleObservableLogger.debug(`resolveNlsConfiguration(): userLocale → ${userLocale}`);
 	if (!userLocale) {
 		return {
 			userLocale: 'en',
@@ -728,7 +778,10 @@ async function resolveNlsConfiguration(): Promise<INLSConfiguration> {
  */
 function getUserDefinedLocale(argvConfig: IArgvConfig): string | undefined {
 	const locale = args['locale'];
+	consoleObservableLogger.debug(`getUserDefinedLocale(argvConfig=${argvConfig}): locale → ${locale}`);
 	if (locale) {
+		consoleObservableLogger.debug(`>>> Entering getUserDefinedLocale(argvConfig=${argvConfig})`);
+	consoleObservableLogger.debug(`<<< Exiting getUserDefinedLocale(argvConfig=${argvConfig})`);
 		return locale.toLowerCase(); // a directly provided --locale always wins
 	}
 

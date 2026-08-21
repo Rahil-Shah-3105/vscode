@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -167,8 +168,10 @@ export class AgentHostGitStateService extends Disposable implements IAgentHostGi
 	}
 
 	private _isFolderSession(state: ISessionWithDefaultChat, gitHubState: ISessionGitHubState | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isFolderSession(state=${state},gitHubState=${gitHubState})`);
 		return state.config?.values[SessionConfigKey.Isolation] === 'folder'
 			|| gitHubState?.initialPullRequestUrls !== undefined;
+			consoleObservableLogger.debug(`<<< Exiting _isFolderSession(state=${state},gitHubState=${gitHubState})`);
 	}
 
 	/**
@@ -209,6 +212,7 @@ export class AgentHostGitStateService extends Disposable implements IAgentHostGi
 		const pullRequestReferences = parseGitHubPullRequestReferences(text, repository, gitHubHost)
 			.filter(reference => !repository || reference.owner.toLowerCase() === repository.owner.toLowerCase() && reference.repo.toLowerCase() === repository.repo.toLowerCase());
 		if (issueReferences.length === 0 && pullRequestReferences.length === 0) {
+			consoleObservableLogger.debug(`attachSessionGitHubReferences(sessionKey=<redacted>,text=${text}): pullRequestReferences → ${pullRequestReferences}`);
 			return;
 		}
 
@@ -342,6 +346,7 @@ export class AgentHostGitStateService extends Disposable implements IAgentHostGi
 			? state.config.values[SessionConfigKey.Branch]
 			: undefined;
 		if (typeof configuredBranch === 'string' && configuredBranch.trim()) {
+			consoleObservableLogger.debug(`resolveSessionBaseBranchName(sessionKey=<redacted>): configuredBranch → ${configuredBranch}`);
 			return resolveDiffBaseBranchName(configuredBranch.trim(), undefined);
 		}
 

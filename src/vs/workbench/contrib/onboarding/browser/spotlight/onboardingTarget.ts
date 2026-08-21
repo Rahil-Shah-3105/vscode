@@ -5,6 +5,7 @@
 
 import { IDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
 import '../media/onboardingTarget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Attribute used to mark a DOM element as an onboarding spotlight target.
@@ -39,7 +40,9 @@ export function markOnboardingTarget(element: HTMLElement, id: string, options: 
 	element.setAttribute(ONBOARDING_TARGET_ATTR, id);
 	onboardingTargetRegistrations.set(element, registration);
 	return toDisposable(() => {
+	consoleObservableLogger.debug(`>>> Entering markOnboardingTarget(element=${element},id=${id},options=${options})`);
 		if (onboardingTargetRegistrations.get(element) === registration) {
+			consoleObservableLogger.debug(`<<< Exiting markOnboardingTarget(element=${element},id=${id},options=${options})`);
 			onboardingTargetRegistrations.delete(element);
 			element.removeAttribute(ONBOARDING_TARGET_ATTR);
 		}
@@ -48,6 +51,8 @@ export function markOnboardingTarget(element: HTMLElement, id: string, options: 
 
 /** Opens or expands a target through the behavior registered by its owner. */
 export function openOnboardingTarget(element: HTMLElement): Promise<void> | void {
+	consoleObservableLogger.debug(`>>> Entering openOnboardingTarget(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting openOnboardingTarget(element=${element})`);
 	return onboardingTargetRegistrations.get(element)?.options.open?.();
 }
 
@@ -57,7 +62,9 @@ export function openOnboardingTarget(element: HTMLElement): Promise<void> | void
  * @returns A disposable that removes the pulse again.
  */
 export function pulseOnboardingTarget(element: HTMLElement): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering pulseOnboardingTarget(element=${element})`);
 	element.classList.add(ONBOARDING_TARGET_PULSE_CLASS);
+	consoleObservableLogger.debug(`<<< Exiting pulseOnboardingTarget(element=${element})`);
 	return toDisposable(() => element.classList.remove(ONBOARDING_TARGET_PULSE_CLASS));
 }
 
@@ -70,20 +77,26 @@ export function pulseOnboardingTarget(element: HTMLElement): IDisposable {
  * the onboarding attribute — never on foreign classes or structure.
  */
 export function findOnboardingTarget(targetWindow: Window, id: string): HTMLElement | undefined {
+	consoleObservableLogger.debug(`>>> Entering findOnboardingTarget(targetWindow=${targetWindow},id=${id})`);
 	const selector = `[${ONBOARDING_TARGET_ATTR}="${CSS.escape(id)}"]`;
+	consoleObservableLogger.debug(`findOnboardingTarget(targetWindow=${targetWindow},id=${id}): selector → ${selector}`);
 	// eslint-disable-next-line no-restricted-syntax -- matching only our own onboarding attribute (never foreign classes/structure) is the whole point of this helper
 	const targets = Array.from(targetWindow.document.querySelectorAll<HTMLElement>(selector));
+	consoleObservableLogger.debug(`findOnboardingTarget(targetWindow=${targetWindow},id=${id}): targets → ${targets}`);
 	return targets.find(target => isVisibleOnboardingTarget(targetWindow, target));
 }
 
 function isVisibleOnboardingTarget(targetWindow: Window, target: HTMLElement): boolean {
 	if (!target.isConnected) {
+		consoleObservableLogger.debug(`>>> Entering isVisibleOnboardingTarget(targetWindow=${targetWindow},target=${target})`);
 		return false;
 	}
 	const style = targetWindow.getComputedStyle(target);
+	consoleObservableLogger.debug(`isVisibleOnboardingTarget(targetWindow=${targetWindow},target=${target}): style → ${style}`);
 	if (style.display === 'none' || style.visibility === 'hidden') {
 		return false;
 	}
 	const rect = target.getBoundingClientRect();
+	consoleObservableLogger.debug(`isVisibleOnboardingTarget(targetWindow=${targetWindow},target=${target}): rect → ${rect}`);
 	return rect.width > 0 && rect.height > 0;
 }

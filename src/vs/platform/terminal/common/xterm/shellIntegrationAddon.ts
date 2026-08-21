@@ -15,6 +15,7 @@ import { ITelemetryService } from '../../../telemetry/common/telemetry.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { BufferMarkCapability } from '../capabilities/bufferMarkCapability.js';
 import type { ITerminalAddon, Terminal } from '@xterm/headless';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { sanitizeCwd } from '../terminalEnvironment.js';
 import { removeAnsiEscapeCodesFromPrompt } from '../../../../base/common/strings.js';
@@ -360,14 +361,18 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	}
 
 	private _disposeCommonProtocol(): void {
+		consoleObservableLogger.debug('>>> Entering _disposeCommonProtocol()');
 		dispose(this._commonProtocolDisposables);
 		this._commonProtocolDisposables.length = 0;
+		consoleObservableLogger.debug('<<< Exiting _disposeCommonProtocol()');
 	}
 
 	activate(xterm: Terminal) {
+		consoleObservableLogger.debug(`>>> Entering activate(xterm=${xterm})`);
 		this._terminal = xterm;
 		this.capabilities.add(TerminalCapability.PartialCommandDetection, this._register(new PartialCommandDetectionCapability(this._terminal, this._onDidExecuteText)));
 		this._register(xterm.parser.registerOscHandler(ShellIntegrationOscPs.VSCode, data => this._handleVSCodeSequence(data)));
+		consoleObservableLogger.debug(`activate(xterm=${xterm}): this._terminal → ${this._terminal}`);
 		this._register(xterm.parser.registerOscHandler(ShellIntegrationOscPs.ITerm, data => this._doHandleITermSequence(data)));
 		this._commonProtocolDisposables.push(
 			xterm.parser.registerOscHandler(ShellIntegrationOscPs.FinalTerm, data => this._handleFinalTermSequence(data))
@@ -375,36 +380,48 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 		this._register(xterm.parser.registerOscHandler(ShellIntegrationOscPs.SetCwd, data => this._doHandleSetCwd(data)));
 		this._register(xterm.parser.registerOscHandler(ShellIntegrationOscPs.SetWindowsFriendlyCwd, data => this._doHandleSetWindowsFriendlyCwd(data)));
 		this._ensureCapabilitiesOrAddFailureTelemetry();
+		consoleObservableLogger.debug(`<<< Exiting activate(xterm=${xterm})`);
 	}
 
 	getMarkerId(terminal: Terminal, vscodeMarkerId: string) {
+		consoleObservableLogger.debug(`>>> Entering getMarkerId(terminal=${terminal},vscodeMarkerId=${vscodeMarkerId})`);
 		this._createOrGetBufferMarkDetection(terminal).getMark(vscodeMarkerId);
+		consoleObservableLogger.debug(`<<< Exiting getMarkerId(terminal=${terminal},vscodeMarkerId=${vscodeMarkerId})`);
 	}
 
 	setNextCommandId(command: string, commandId: string): void {
 		if (this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering setNextCommandId(command=${command},commandId=${commandId})`);
 			this._createOrGetCommandDetection(this._terminal).setNextCommandId(command, commandId);
+			consoleObservableLogger.debug(`<<< Exiting setNextCommandId(command=${command},commandId=${commandId})`);
 		}
 	}
 
 	private _markSequenceSeen(sequence: string) {
+		consoleObservableLogger.debug(`>>> Entering _markSequenceSeen(sequence=${sequence})`);
 		if (!this._seenSequences.has(sequence)) {
 			this._seenSequences.add(sequence);
 			this._onDidChangeSeenSequences.fire(this._seenSequences);
+			consoleObservableLogger.debug(`<<< Exiting _markSequenceSeen(sequence=${sequence})`);
 		}
 	}
 
 	private _handleFinalTermSequence(data: string): boolean {
 		const didHandle = this._doHandleFinalTermSequence(data);
+		consoleObservableLogger.debug(`_handleFinalTermSequence(data=${data}): didHandle → ${didHandle}`);
 		if (this._status === ShellIntegrationStatus.Off) {
+			consoleObservableLogger.debug(`>>> Entering _handleFinalTermSequence(data=${data})`);
 			this._status = ShellIntegrationStatus.FinalTerm;
 			this._onDidChangeStatus.fire(this._status);
+			consoleObservableLogger.debug(`_handleFinalTermSequence(data=${data}): this._status → ${this._status}`);
 		}
 		return didHandle;
 	}
 
 	private _doHandleFinalTermSequence(data: string): boolean {
 		if (!this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering _doHandleFinalTermSequence(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _doHandleFinalTermSequence(data=${data})`);
 			return false;
 		}
 
@@ -439,19 +456,23 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	private _handleVSCodeSequence(data: string): boolean {
 		const didHandle = this._doHandleVSCodeSequence(data);
 		if (!this._hasUpdatedTelemetry && didHandle) {
+			consoleObservableLogger.debug(`>>> Entering _handleVSCodeSequence(data=${data})`);
 			this._telemetryService?.publicLog2<{}, { owner: 'meganrogge'; comment: 'Indicates shell integration was activated' }>('terminal/shellIntegrationActivationSucceeded');
 			this._hasUpdatedTelemetry = true;
 			this._clearActivationTimeout();
+			consoleObservableLogger.debug(`_handleVSCodeSequence(data=${data}): this._hasUpdatedTelemetry → ${this._hasUpdatedTelemetry}`);
 		}
 		if (this._status !== ShellIntegrationStatus.VSCode) {
 			this._status = ShellIntegrationStatus.VSCode;
 			this._onDidChangeStatus.fire(this._status);
+			consoleObservableLogger.debug(`_handleVSCodeSequence(data=${data}): this._status → ${this._status}`);
 		}
 		return didHandle;
 	}
 
 	private async _ensureCapabilitiesOrAddFailureTelemetry(): Promise<void> {
 		if (!this._telemetryService || this._disableTelemetry) {
+			consoleObservableLogger.debug('>>> Entering _ensureCapabilitiesOrAddFailureTelemetry()');
 			return;
 		}
 		this._activationTimeout = setTimeout(() => {
@@ -465,19 +486,25 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 
 	private _clearActivationTimeout(): void {
 		if (this._activationTimeout !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _clearActivationTimeout()');
 			clearTimeout(this._activationTimeout);
 			this._activationTimeout = undefined;
+			consoleObservableLogger.debug(`_clearActivationTimeout(): this._activationTimeout → ${this._activationTimeout}`);
 		}
 	}
 
 	private _doHandleVSCodeSequence(data: string): boolean {
 		if (!this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering _doHandleVSCodeSequence(data=${data})`);
+			consoleObservableLogger.error(`Exception in _doHandleVSCodeSequence(data=${data}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting _doHandleVSCodeSequence(data=${data})`);
 			return false;
 		}
 
 		// Pass the sequence along to the capability
 		const argsIndex = data.indexOf(';');
 		const command = argsIndex === -1 ? data : data.substring(0, argsIndex);
+		consoleObservableLogger.debug(`_doHandleVSCodeSequence(data=${data}): command → ${command}`);
 		this._logService.trace(`ShellIntegrationAddon#_doHandleVSCodeSequence: received sequence ${command}`);
 		this._markSequenceSeen(command);
 		// Cast to strict checked index access
@@ -552,6 +579,7 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 				const arg2 = args[2];
 				if (arg0 !== undefined && arg1 !== undefined) {
 					const env = deserializeVSCodeOscMessage(arg1);
+					consoleObservableLogger.debug(`_doHandleVSCodeSequence(data=${data}): env → ${env}`);
 					this._createOrGetShellEnvDetection().setEnvironmentSingleVar(arg0, env, arg2 === this._nonce);
 				}
 				return true;
@@ -573,6 +601,7 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 				const deserialized = arg0 !== undefined ? deserializeVSCodeOscMessage(arg0) : '';
 				const { key, value } = parseKeyValueAssignment(deserialized);
 				if (value === undefined) {
+					consoleObservableLogger.debug(`_doHandleVSCodeSequence(data=${data}): deserialized → ${deserialized}`);
 					return true;
 				}
 				switch (key) {
@@ -620,22 +649,27 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 			}
 		}
 
+		consoleObservableLogger.debug(`_doHandleVSCodeSequence(data=${data}): argsIndex → ${argsIndex}`);
 		// Unrecognized sequence
 		return false;
 	}
 
 	private _updateContinuationPrompt(value: string) {
+		consoleObservableLogger.debug(`>>> Entering _updateContinuationPrompt(value=${value})`);
 		if (!this._terminal) {
 			return;
 		}
 		this._createOrGetCommandDetection(this._terminal).setContinuationPrompt(value);
+		consoleObservableLogger.debug(`<<< Exiting _updateContinuationPrompt(value=${value})`);
 	}
 
 	private _updatePromptTerminator(prompt: string) {
+		consoleObservableLogger.debug(`>>> Entering _updatePromptTerminator(prompt=${prompt})`);
 		if (!this._terminal) {
 			return;
 		}
 		const lastPromptLine = prompt.substring(prompt.lastIndexOf('\n') + 1);
+		consoleObservableLogger.debug(`_updatePromptTerminator(prompt=${prompt}): lastPromptLine → ${lastPromptLine}`);
 		const lastPromptLineTrimmed = lastPromptLine.trim();
 		const promptTerminator = (
 			lastPromptLineTrimmed.length === 1
@@ -645,19 +679,26 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 				: lastPromptLine.substring(lastPromptLine.lastIndexOf(' '))
 		);
 		if (promptTerminator) {
+			consoleObservableLogger.debug(`_updatePromptTerminator(prompt=${prompt}): lastPromptLineTrimmed → ${lastPromptLineTrimmed}`);
 			this._createOrGetCommandDetection(this._terminal).setPromptTerminator(promptTerminator, lastPromptLine);
 		}
+		consoleObservableLogger.debug(`<<< Exiting _updatePromptTerminator(prompt=${prompt})`);
 	}
 
 	private _updateCwd(value: string, isTrusted: boolean = true) {
+		consoleObservableLogger.debug(`>>> Entering _updateCwd(value=${value},isTrusted=${isTrusted})`);
 		value = sanitizeCwd(value);
 		this._createOrGetCwdDetection().updateCwd(value, isTrusted);
+		consoleObservableLogger.debug(`_updateCwd(value=${value},isTrusted=${isTrusted}): value → ${value}`);
 		const commandDetection = this.capabilities.get(TerminalCapability.CommandDetection);
 		commandDetection?.setCwd(value);
+		consoleObservableLogger.debug(`_updateCwd(value=${value},isTrusted=${isTrusted}): commandDetection → ${commandDetection}`);
 	}
 
 	private _doHandleITermSequence(data: string): boolean {
 		if (!this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering _doHandleITermSequence(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _doHandleITermSequence(data=${data})`);
 			return false;
 		}
 
@@ -694,6 +735,8 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 
 	private _doHandleSetWindowsFriendlyCwd(data: string): boolean {
 		if (!this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering _doHandleSetWindowsFriendlyCwd(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _doHandleSetWindowsFriendlyCwd(data=${data})`);
 			return false;
 		}
 
@@ -718,6 +761,8 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	 */
 	private _doHandleSetCwd(data: string): boolean {
 		if (!this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering _doHandleSetCwd(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting _doHandleSetCwd(data=${data})`);
 			return false;
 		}
 
@@ -730,6 +775,7 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 				// The `OSC 7 ; scheme://cwd ST` protocol has no nonce, so cwd updates received
 				// this way are always considered untrusted.
 				this._updateCwd(uri.path, false);
+			consoleObservableLogger.debug(`_doHandleSetCwd(data=${data}): uri → ${uri}`);
 				return true;
 			}
 		}
@@ -740,6 +786,7 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 
 	serialize(): ISerializedCommandDetectionCapability {
 		if (!this._terminal || !this.capabilities.has(TerminalCapability.CommandDetection)) {
+			consoleObservableLogger.debug('>>> Entering serialize()');
 			return {
 				isWindowsPty: false,
 				hasRichCommandDetection: false,
@@ -748,14 +795,18 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 			};
 		}
 		const result = this._createOrGetCommandDetection(this._terminal).serialize();
+		consoleObservableLogger.debug(`serialize(): result → ${result}`);
 		return result;
 	}
 
 	deserialize(serialized: ISerializedCommandDetectionCapability): void {
 		if (!this._terminal) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(serialized=${serialized})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(serialized=${serialized})`);
 			throw new Error('Cannot restore commands before addon is activated');
 		}
 		const commandDetection = this._createOrGetCommandDetection(this._terminal);
+		consoleObservableLogger.debug(`deserialize(serialized=${serialized}): commandDetection → ${commandDetection}`);
 		commandDetection.deserialize(serialized);
 		if (commandDetection.cwd) {
 			// Cwd gets set when the command is deserialized, so we need to update it here
@@ -766,8 +817,10 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	protected _createOrGetCwdDetection(): ICwdDetectionCapability {
 		let cwdDetection = this.capabilities.get(TerminalCapability.CwdDetection);
 		if (!cwdDetection) {
+			consoleObservableLogger.debug('>>> Entering _createOrGetCwdDetection()');
 			cwdDetection = this._register(new CwdDetectionCapability());
 			this.capabilities.add(TerminalCapability.CwdDetection, cwdDetection);
+			consoleObservableLogger.debug(`_createOrGetCwdDetection(): cwdDetection → ${cwdDetection}`);
 		}
 		return cwdDetection;
 	}
@@ -775,8 +828,10 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	protected _createOrGetCommandDetection(terminal: Terminal): ICommandDetectionCapability {
 		let commandDetection = this.capabilities.get(TerminalCapability.CommandDetection);
 		if (!commandDetection) {
+			consoleObservableLogger.debug(`>>> Entering _createOrGetCommandDetection(terminal=${terminal})`);
 			commandDetection = this._register(new CommandDetectionCapability(terminal, this._logService));
 			this.capabilities.add(TerminalCapability.CommandDetection, commandDetection);
+			consoleObservableLogger.debug(`_createOrGetCommandDetection(terminal=${terminal}): commandDetection → ${commandDetection}`);
 		}
 		return commandDetection;
 	}
@@ -784,8 +839,10 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	protected _createOrGetBufferMarkDetection(terminal: Terminal): IBufferMarkCapability {
 		let bufferMarkDetection = this.capabilities.get(TerminalCapability.BufferMarkDetection);
 		if (!bufferMarkDetection) {
+			consoleObservableLogger.debug(`>>> Entering _createOrGetBufferMarkDetection(terminal=${terminal})`);
 			bufferMarkDetection = this._register(new BufferMarkCapability(terminal));
 			this.capabilities.add(TerminalCapability.BufferMarkDetection, bufferMarkDetection);
+			consoleObservableLogger.debug(`_createOrGetBufferMarkDetection(terminal=${terminal}): bufferMarkDetection → ${bufferMarkDetection}`);
 		}
 		return bufferMarkDetection;
 	}
@@ -793,8 +850,10 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	protected _createOrGetShellEnvDetection(): IShellEnvDetectionCapability {
 		let shellEnvDetection = this.capabilities.get(TerminalCapability.ShellEnvDetection);
 		if (!shellEnvDetection) {
+			consoleObservableLogger.debug('>>> Entering _createOrGetShellEnvDetection()');
 			shellEnvDetection = this._register(new ShellEnvDetectionCapability());
 			this.capabilities.add(TerminalCapability.ShellEnvDetection, shellEnvDetection);
+			consoleObservableLogger.debug(`_createOrGetShellEnvDetection(): shellEnvDetection → ${shellEnvDetection}`);
 		}
 		return shellEnvDetection;
 	}
@@ -802,14 +861,20 @@ export class ShellIntegrationAddon extends Disposable implements IShellIntegrati
 	protected _createOrGetPromptTypeDetection(): IPromptTypeDetectionCapability {
 		let promptTypeDetection = this.capabilities.get(TerminalCapability.PromptTypeDetection);
 		if (!promptTypeDetection) {
+			consoleObservableLogger.debug('>>> Entering _createOrGetPromptTypeDetection()');
 			promptTypeDetection = this._register(new PromptTypeDetectionCapability());
 			this.capabilities.add(TerminalCapability.PromptTypeDetection, promptTypeDetection);
+			consoleObservableLogger.debug(`_createOrGetPromptTypeDetection(): promptTypeDetection → ${promptTypeDetection}`);
 		}
 		return promptTypeDetection;
 	}
 }
 
 export function deserializeVSCodeOscMessage(message: string): string {
+	consoleObservableLogger.debug(`>>> Entering deserializeVSCodeOscMessage(message=${message})`);
+	consoleObservableLogger.debug(`>>> Entering serializeVSCodeOscMessage(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeVSCodeOscMessage(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting deserializeVSCodeOscMessage(message=${message})`);
 	return message.replaceAll(
 		// Backslash ('\') followed by an escape operator: either another '\', or 'x' and two hex chars.
 		/\\(\\|x([0-9a-f]{2}))/gi,
@@ -836,7 +901,10 @@ export function serializeVSCodeOscMessage(message: string): string {
 
 export function parseKeyValueAssignment(message: string): { key: string; value: string | undefined } {
 	const separatorIndex = message.indexOf('=');
+	consoleObservableLogger.debug(`parseKeyValueAssignment(message=${message}): separatorIndex → ${separatorIndex}`);
 	if (separatorIndex === -1) {
+		consoleObservableLogger.debug(`>>> Entering parseKeyValueAssignment(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting parseKeyValueAssignment(message=${message})`);
 		return { key: message, value: undefined }; // No '=' was found.
 	}
 	return {
@@ -850,6 +918,7 @@ export function parseMarkSequence(sequence: (string | undefined)[]): { id?: stri
 	let id = undefined;
 	let hidden = false;
 	for (const property of sequence) {
+		consoleObservableLogger.debug(`>>> Entering parseMarkSequence(sequence=${sequence})`);
 		// Sanity check, this shouldn't happen in practice
 		if (property === undefined) {
 			continue;

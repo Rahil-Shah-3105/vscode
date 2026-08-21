@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,6 +41,7 @@ export interface IAgentsBannerResult {
 export function canShowAgentsBanner(chatEntitlementService: IChatEntitlementService): boolean {
 	const sentiment = chatEntitlementService.sentiment;
 	if (sentiment.hidden || sentiment.disabled) {
+		consoleObservableLogger.debug(`>>> Entering canShowAgentsBanner(chatEntitlementService=${chatEntitlementService})`);
 		return false;
 	}
 	return !!CommandsRegistry.getCommand(OPEN_WORKSPACE_IN_AGENTS_WINDOW_COMMAND_ID);

@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import type * as lsp from 'vscode-languageserver-types';
+const logger = new VsCodeOutputLogger();
 import { MdLanguageClient } from '../client/client';
 import { Command, CommandManager } from '../commandManager';
 
@@ -22,6 +23,7 @@ export class FindFileReferencesCommand implements Command {
 	}
 
 	public async execute(resource?: vscode.Uri) {
+		logger.debug(`>>> Entering execute(resource=${resource})`);
 		resource ??= vscode.window.activeTextEditor?.document.uri;
 		if (!resource) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Find file references failed. No resource provided."));
@@ -33,11 +35,14 @@ export class FindFileReferencesCommand implements Command {
 			title: vscode.l10n.t("Finding file references")
 		}, async (_progress, token) => {
 			const locations = (await this.#client.getReferencesToFileInWorkspace(resource, token)).map(loc => {
+			logger.debug(`execute(resource=${resource}): locations → ${locations}`);
 				return new vscode.Location(vscode.Uri.parse(loc.uri), convertRange(loc.range));
 			});
 
 			const config = vscode.workspace.getConfiguration('references');
+			logger.debug(`execute(resource=${resource}): config → ${config}`);
 			const existingSetting = config.inspect<string>('preferredLocation');
+			logger.debug(`execute(resource=${resource}): existingSetting → ${existingSetting}`);
 
 			await config.update('preferredLocation', 'view');
 			try {
@@ -46,10 +51,13 @@ export class FindFileReferencesCommand implements Command {
 				await config.update('preferredLocation', existingSetting?.workspaceFolderValue ?? existingSetting?.workspaceValue);
 			}
 		});
+		logger.debug(`<<< Exiting execute(resource=${resource})`);
 	}
 }
 
 export function convertRange(range: lsp.Range): vscode.Range {
+	logger.debug(`>>> Entering convertRange(range=${range})`);
+	logger.debug(`<<< Exiting convertRange(range=${range})`);
 	return new vscode.Range(range.start.line, range.start.character, range.end.line, range.end.character);
 }
 

@@ -5,6 +5,7 @@
 
 import * as strings from '../../../../base/common/strings.js';
 import * as stringBuilder from '../../core/stringBuilder.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Range } from '../../core/range.js';
 import { CharacterPair } from '../languageConfiguration.js';
 
@@ -78,20 +79,27 @@ export class RichEditBracket {
 	private readonly _closeSet: Set<string>;
 
 	constructor(languageId: string, index: number, open: string[], close: string[], forwardRegex: RegExp, reversedRegex: RegExp) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageId=${languageId},index=${index},open=${open},close=${close},forwardRegex=${forwardRegex},reversedRegex=${reversedRegex})`);
 		this.languageId = languageId;
 		this.index = index;
 		this.open = open;
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},index=${index},open=${open},close=${close},forwardRegex=${forwardRegex},reversedRegex=${reversedRegex}): this.languageId → ${this.languageId}`);
 		this.close = close;
 		this.forwardRegex = forwardRegex;
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},index=${index},open=${open},close=${close},forwardRegex=${forwardRegex},reversedRegex=${reversedRegex}): this.index → ${this.index}`);
 		this.reversedRegex = reversedRegex;
 		this._openSet = RichEditBracket._toSet(this.open);
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},index=${index},open=${open},close=${close},forwardRegex=${forwardRegex},reversedRegex=${reversedRegex}): this.open → ${this.open}`);
 		this._closeSet = RichEditBracket._toSet(this.close);
+		consoleObservableLogger.debug(`<<< Exiting constructor(languageId=${languageId},index=${index},open=${open},close=${close},forwardRegex=${forwardRegex},reversedRegex=${reversedRegex})`);
 	}
 
 	/**
 	 * Check if the provided `text` is an open bracket in this group.
 	 */
 	public isOpen(text: string) {
+		consoleObservableLogger.debug(`>>> Entering isOpen(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting isOpen(text=${text})`);
 		return this._openSet.has(text);
 	}
 
@@ -99,12 +107,17 @@ export class RichEditBracket {
 	 * Check if the provided `text` is a close bracket in this group.
 	 */
 	public isClose(text: string) {
+		consoleObservableLogger.debug(`>>> Entering isClose(text=${text})`);
+		consoleObservableLogger.debug(`<<< Exiting isClose(text=${text})`);
 		return this._closeSet.has(text);
 	}
 
 	private static _toSet(arr: string[]): Set<string> {
 		const result = new Set<string>();
+		consoleObservableLogger.debug(`_toSet(arr=${arr}): result → ${result}`);
 		for (const element of arr) {
+			consoleObservableLogger.debug(`>>> Entering _toSet(arr=${arr})`);
+			consoleObservableLogger.debug(`<<< Exiting _toSet(arr=${arr})`);
 			result.add(element);
 		}
 		return result;
@@ -129,23 +142,32 @@ function groupFuzzyBrackets(brackets: readonly CharacterPair[]): InternalBracket
 
 	brackets = brackets.map(b => [b[0].toLowerCase(), b[1].toLowerCase()]);
 
+	consoleObservableLogger.debug(`groupFuzzyBrackets(brackets=${brackets}): brackets → ${brackets}`);
 	const group: number[] = [];
 	for (let i = 0; i < N; i++) {
+		consoleObservableLogger.debug(`>>> Entering groupFuzzyBrackets(brackets=${brackets})`);
+		consoleObservableLogger.debug(`<<< Exiting groupFuzzyBrackets(brackets=${brackets})`);
 		group[i] = i;
 	}
 
 	const areOverlapping = (a: CharacterPair, b: CharacterPair) => {
+		consoleObservableLogger.debug(`>>> Entering areOverlapping(a=${a},b=${b})`);
 		const [aOpen, aClose] = a;
 		const [bOpen, bClose] = b;
+		consoleObservableLogger.debug(`<<< Exiting areOverlapping(a=${a},b=${b})`);
 		return (aOpen === bOpen || aOpen === bClose || aClose === bOpen || aClose === bClose);
 	};
 
 	const mergeGroups = (g1: number, g2: number) => {
+		consoleObservableLogger.debug(`>>> Entering mergeGroups(g1=${g1},g2=${g2})`);
 		const newG = Math.min(g1, g2);
 		const oldG = Math.max(g1, g2);
+		consoleObservableLogger.debug(`mergeGroups(g1=${g1},g2=${g2}): newG → ${newG}`);
+		consoleObservableLogger.debug(`mergeGroups(g1=${g1},g2=${g2}): oldG → ${oldG}`);
 		for (let i = 0; i < N; i++) {
 			if (group[i] === oldG) {
 				group[i] = newG;
+				consoleObservableLogger.debug(`<<< Exiting mergeGroups(g1=${g1},g2=${g2})`);
 			}
 		}
 	};
@@ -215,8 +237,10 @@ export class RichEditBrackets {
 	public readonly textIsOpenBracket: { [text: string]: boolean };
 
 	constructor(languageId: string, _brackets: readonly CharacterPair[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageId=${languageId},_brackets=${_brackets})`);
 		const brackets = groupFuzzyBrackets(_brackets);
 
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},_brackets=${_brackets}): brackets → ${brackets}`);
 		this.brackets = brackets.map((b, index) => {
 			return new RichEditBracket(
 				languageId,
@@ -234,17 +258,21 @@ export class RichEditBrackets {
 		this.textIsBracket = {};
 		this.textIsOpenBracket = {};
 
+		consoleObservableLogger.debug(`constructor(languageId=${languageId},_brackets=${_brackets}): this.textIsBracket → ${this.textIsBracket}`);
 		this.maxBracketLength = 0;
 		for (const bracket of this.brackets) {
 			for (const open of bracket.open) {
+				consoleObservableLogger.debug(`constructor(languageId=${languageId},_brackets=${_brackets}): this.textIsOpenBracket → ${this.textIsOpenBracket}`);
 				this.textIsBracket[open] = bracket;
 				this.textIsOpenBracket[open] = true;
+				consoleObservableLogger.debug(`constructor(languageId=${languageId},_brackets=${_brackets}): this.maxBracketLength → ${this.maxBracketLength}`);
 				this.maxBracketLength = Math.max(this.maxBracketLength, open.length);
 			}
 			for (const close of bracket.close) {
 				this.textIsBracket[close] = bracket;
 				this.textIsOpenBracket[close] = false;
 				this.maxBracketLength = Math.max(this.maxBracketLength, close.length);
+				consoleObservableLogger.debug(`<<< Exiting constructor(languageId=${languageId},_brackets=${_brackets})`);
 			}
 		}
 	}
@@ -252,6 +280,7 @@ export class RichEditBrackets {
 
 function collectSuperstrings(str: string, brackets: InternalBracket[], currentIndex: number, dest: string[]): void {
 	for (let i = 0, len = brackets.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering collectSuperstrings(str=${str},brackets=${brackets},currentIndex=${currentIndex},dest=${dest})`);
 		if (i === currentIndex) {
 			continue;
 		}
@@ -264,17 +293,21 @@ function collectSuperstrings(str: string, brackets: InternalBracket[], currentIn
 		for (const close of bracket.close) {
 			if (close.indexOf(str) >= 0) {
 				dest.push(close);
+				consoleObservableLogger.debug(`<<< Exiting collectSuperstrings(str=${str},brackets=${brackets},currentIndex=${currentIndex},dest=${dest})`);
 			}
 		}
 	}
 }
 
 function lengthcmp(a: string, b: string) {
+	consoleObservableLogger.debug(`>>> Entering lengthcmp(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting lengthcmp(a=${a},b=${b})`);
 	return a.length - b.length;
 }
 
 function unique(arr: string[]): string[] {
 	if (arr.length <= 1) {
+		consoleObservableLogger.debug(`>>> Entering unique(arr=${arr})`);
 		return arr;
 	}
 	const result: string[] = [];
@@ -286,6 +319,7 @@ function unique(arr: string[]): string[] {
 		result.push(element);
 		seen.add(element);
 	}
+	consoleObservableLogger.debug(`unique(arr=${arr}): seen → ${seen}`);
 	return result;
 }
 
@@ -318,6 +352,8 @@ function getRegexForBracketPair(open: string[], close: string[], brackets: Inter
 	pieces = pieces.concat(open);
 	pieces = pieces.concat(close);
 	for (let i = 0, len = pieces.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering getRegexForBracketPair(open=${open},close=${close},brackets=${brackets},currentIndex=${currentIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getRegexForBracketPair(open=${open},close=${close},brackets=${brackets},currentIndex=${currentIndex})`);
 		collectSuperstrings(pieces[i], brackets, currentIndex, pieces);
 	}
 	pieces = unique(pieces);
@@ -342,6 +378,8 @@ function getReversedRegexForBracketPair(open: string[], close: string[], bracket
 	pieces = pieces.concat(open);
 	pieces = pieces.concat(close);
 	for (let i = 0, len = pieces.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering getReversedRegexForBracketPair(open=${open},close=${close},brackets=${brackets},currentIndex=${currentIndex})`);
+		consoleObservableLogger.debug(`<<< Exiting getReversedRegexForBracketPair(open=${open},close=${close},brackets=${brackets},currentIndex=${currentIndex})`);
 		collectSuperstrings(pieces[i], brackets, currentIndex, pieces);
 	}
 	pieces = unique(pieces);
@@ -363,6 +401,7 @@ function getReversedRegexForBracketPair(open: string[], close: string[], bracket
 function getRegexForBrackets(brackets: RichEditBracket[]): RegExp {
 	let pieces: string[] = [];
 	for (const bracket of brackets) {
+		consoleObservableLogger.debug(`>>> Entering getRegexForBrackets(brackets=${brackets})`);
 		for (const open of bracket.open) {
 			pieces.push(open);
 		}
@@ -371,6 +410,7 @@ function getRegexForBrackets(brackets: RichEditBracket[]): RegExp {
 		}
 	}
 	pieces = unique(pieces);
+	consoleObservableLogger.debug(`getRegexForBrackets(brackets=${brackets}): pieces → ${pieces}`);
 	return createBracketOrRegExp(pieces);
 }
 
@@ -390,6 +430,7 @@ function getRegexForBrackets(brackets: RichEditBracket[]): RegExp {
 function getReversedRegexForBrackets(brackets: RichEditBracket[]): RegExp {
 	let pieces: string[] = [];
 	for (const bracket of brackets) {
+		consoleObservableLogger.debug(`>>> Entering getReversedRegexForBrackets(brackets=${brackets})`);
 		for (const open of bracket.open) {
 			pieces.push(open);
 		}
@@ -398,28 +439,38 @@ function getReversedRegexForBrackets(brackets: RichEditBracket[]): RegExp {
 		}
 	}
 	pieces = unique(pieces);
+	consoleObservableLogger.debug(`getReversedRegexForBrackets(brackets=${brackets}): pieces → ${pieces}`);
 	return createBracketOrRegExp(pieces.map(toReversedString));
 }
 
 function prepareBracketForRegExp(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering prepareBracketForRegExp(str=${str})`);
 	// This bracket pair uses letters like e.g. "begin" - "end"
 	const insertWordBoundaries = (/^[\w ]+$/.test(str));
+	consoleObservableLogger.debug(`prepareBracketForRegExp(str=${str}): insertWordBoundaries → ${insertWordBoundaries}`);
 	str = strings.escapeRegExpCharacters(str);
+	consoleObservableLogger.debug(`prepareBracketForRegExp(str=${str}): str → ${str}`);
 	return (insertWordBoundaries ? `\\b${str}\\b` : str);
 }
 
 export function createBracketOrRegExp(pieces: string[], options?: strings.RegExpOptions): RegExp {
+	consoleObservableLogger.debug(`>>> Entering createBracketOrRegExp(pieces=${pieces},options=${options})`);
 	const regexStr = `(${pieces.map(prepareBracketForRegExp).join(')|(')})`;
+	consoleObservableLogger.debug(`createBracketOrRegExp(pieces=${pieces},options=${options}): regexStr → ${regexStr}`);
 	return strings.createRegExp(regexStr, true, options);
 }
 
 const toReversedString = (function () {
+consoleObservableLogger.debug('>>> Entering function()');
 
 	function reverse(str: string): string {
 		// create a Uint16Array and then use a TextDecoder to create a string
 		const arr = new Uint16Array(str.length);
+		consoleObservableLogger.debug(`reverse(str=${str}): arr → ${arr}`);
 		let offset = 0;
 		for (let i = str.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering reverse(str=${str})`);
+			consoleObservableLogger.debug(`<<< Exiting reverse(str=${str})`);
 			arr[offset++] = str.charCodeAt(i);
 		}
 		return stringBuilder.getPlatformTextDecoder().decode(arr);
@@ -429,7 +480,9 @@ const toReversedString = (function () {
 	let lastOutput: string | null = null;
 	return function toReversedString(str: string): string {
 		if (lastInput !== str) {
+			consoleObservableLogger.debug(`>>> Entering toReversedString(str=${str})`);
 			lastInput = str;
+			consoleObservableLogger.debug(`<<< Exiting toReversedString(str=${str})`);
 			lastOutput = reverse(lastInput);
 		}
 		return lastOutput!;
@@ -440,12 +493,16 @@ export class BracketsUtils {
 
 	private static _findPrevBracketInText(reversedBracketRegex: RegExp, lineNumber: number, reversedText: string, offset: number): Range | null {
 		const m = reversedText.match(reversedBracketRegex);
+		consoleObservableLogger.debug(`_findPrevBracketInText(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},reversedText=${reversedText},offset=${offset}): m → ${m}`);
 
 		if (!m) {
+			consoleObservableLogger.debug(`>>> Entering _findPrevBracketInText(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},reversedText=${reversedText},offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting _findPrevBracketInText(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},reversedText=${reversedText},offset=${offset})`);
 			return null;
 		}
 
 		const matchOffset = reversedText.length - (m.index || 0);
+		consoleObservableLogger.debug(`_findPrevBracketInText(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},reversedText=${reversedText},offset=${offset}): matchOffset → ${matchOffset}`);
 		const matchLength = m[0].length;
 		const absoluteMatchOffset = offset + matchOffset;
 
@@ -453,16 +510,23 @@ export class BracketsUtils {
 	}
 
 	public static findPrevBracketInRange(reversedBracketRegex: RegExp, lineNumber: number, lineText: string, startOffset: number, endOffset: number): Range | null {
+		consoleObservableLogger.debug(`>>> Entering findPrevBracketInRange(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},lineText=${lineText},startOffset=${startOffset},endOffset=${endOffset})`);
 		// Because JS does not support backwards regex search, we search forwards in a reversed string with a reversed regex ;)
 		const reversedLineText = toReversedString(lineText);
+		consoleObservableLogger.debug(`findPrevBracketInRange(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},lineText=${lineText},startOffset=${startOffset},endOffset=${endOffset}): reversedLineText → ${reversedLineText}`);
 		const reversedSubstr = reversedLineText.substring(lineText.length - endOffset, lineText.length - startOffset);
+		consoleObservableLogger.debug(`findPrevBracketInRange(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},lineText=${lineText},startOffset=${startOffset},endOffset=${endOffset}): reversedSubstr → ${reversedSubstr}`);
+		consoleObservableLogger.debug(`<<< Exiting findPrevBracketInRange(reversedBracketRegex=${reversedBracketRegex},lineNumber=${lineNumber},lineText=${lineText},startOffset=${startOffset},endOffset=${endOffset})`);
 		return this._findPrevBracketInText(reversedBracketRegex, lineNumber, reversedSubstr, startOffset);
 	}
 
 	public static findNextBracketInText(bracketRegex: RegExp, lineNumber: number, text: string, offset: number): Range | null {
 		const m = text.match(bracketRegex);
+		consoleObservableLogger.debug(`findNextBracketInText(bracketRegex=${bracketRegex},lineNumber=${lineNumber},text=${text},offset=${offset}): m → ${m}`);
 
 		if (!m) {
+			consoleObservableLogger.debug(`>>> Entering findNextBracketInText(bracketRegex=${bracketRegex},lineNumber=${lineNumber},text=${text},offset=${offset})`);
+			consoleObservableLogger.debug(`<<< Exiting findNextBracketInText(bracketRegex=${bracketRegex},lineNumber=${lineNumber},text=${text},offset=${offset})`);
 			return null;
 		}
 
@@ -477,7 +541,9 @@ export class BracketsUtils {
 	}
 
 	public static findNextBracketInRange(bracketRegex: RegExp, lineNumber: number, lineText: string, startOffset: number, endOffset: number): Range | null {
+		consoleObservableLogger.debug(`>>> Entering findNextBracketInRange(bracketRegex=${bracketRegex},lineNumber=${lineNumber},lineText=${lineText},startOffset=${startOffset},endOffset=${endOffset})`);
 		const substr = lineText.substring(startOffset, endOffset);
+		consoleObservableLogger.debug(`findNextBracketInRange(bracketRegex=${bracketRegex},lineNumber=${lineNumber},lineText=${lineText},startOffset=${startOffset},endOffset=${endOffset}): substr → ${substr}`);
 		return this.findNextBracketInText(bracketRegex, lineNumber, substr, startOffset);
 	}
 }

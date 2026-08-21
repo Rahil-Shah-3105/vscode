@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,14 +34,19 @@ function createWrapper<T extends any[]>(getClass: () => any, B: new (...args: T)
 		private _autorun: IDisposable | undefined = undefined;
 
 		override init(...params: any[]) {
+			consoleObservableLogger.debug(`>>> Entering init(params=${params})`);
 			this._autorun = autorunWithStore((reader, store) => {
 				const clazz = readHotReloadableExport(getClass(), reader);
+				consoleObservableLogger.debug(`init(params=${params}): clazz → ${clazz}`);
 				store.add(this.instantiationService.createInstance(clazz, ...params));
 			});
+			consoleObservableLogger.debug(`<<< Exiting init(params=${params})`);
 		}
 
 		dispose(): void {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._autorun?.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}) as any;
 }

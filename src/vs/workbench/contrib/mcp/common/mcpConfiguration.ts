@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -358,14 +359,18 @@ class McpServerDefinitionsProviderRenderer extends Disposable implements IExtens
 	readonly type = 'table';
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.mcpServerDefinitionProviders && Array.isArray(manifest.contributes.mcpServerDefinitionProviders) && manifest.contributes.mcpServerDefinitionProviders.length > 0;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const mcpServerDefinitionProviders = manifest.contributes?.mcpServerDefinitionProviders ?? [];
 		const headers = [localize('id', "ID"), localize('name', "Name")];
+		consoleObservableLogger.debug(`render(manifest=${manifest}): headers → ${headers}`);
 		const rows: IRowData[][] = mcpServerDefinitionProviders
 			.map(mcpServerDefinitionProvider => {
+				consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
 				return [
 					new MarkdownString().appendMarkdown(`\`${mcpServerDefinitionProvider.id}\``),
 					mcpServerDefinitionProvider.label

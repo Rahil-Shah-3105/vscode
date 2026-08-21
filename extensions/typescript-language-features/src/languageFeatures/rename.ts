@@ -13,6 +13,7 @@ import * as typeConverters from '../typeConverters';
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import { readUnifiedConfig } from '../utils/configuration';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 import { LanguageDescription } from '../configuration/languageDescription';
 
@@ -39,6 +40,7 @@ class TypeScriptRenameProvider implements vscode.RenameProvider {
 	): Promise<vscode.Range | undefined> {
 		const response = await this.execRename(document, position, token);
 		if (!response) {
+			logger.debug(`<<< Exiting prepareRename(document=${document},position=${position},token=<redacted>)`);
 			return undefined;
 		}
 
@@ -122,6 +124,8 @@ class TypeScriptRenameProvider implements vscode.RenameProvider {
 				return undefined;
 			}
 
+			logger.debug(`>>> Entering looksLikePotentialJsxTagContext(document=${document},position=${position})`);
+			logger.debug(`<<< Exiting looksLikePotentialJsxTagContext(document=${document},position=${position})`);
 			return { type: 'jsxLinkedEditing', spans: response.body.ranges };
 		}
 
@@ -154,6 +158,7 @@ class TypeScriptRenameProvider implements vscode.RenameProvider {
 		locations: ReadonlyArray<Proto.SpanGroup>,
 		newName: string
 	) {
+		logger.debug(`>>> Entering updateLocs(locations=${locations},newName=${newName})`);
 		const edit = new vscode.WorkspaceEdit();
 		for (const spanGroup of locations) {
 			const resource = this.client.toResource(spanGroup.file);
@@ -162,6 +167,7 @@ class TypeScriptRenameProvider implements vscode.RenameProvider {
 					(textSpan.prefixText || '') + newName + (textSpan.suffixText || ''));
 			}
 		}
+		logger.debug(`updateLocs(locations=${locations},newName=${newName}): edit → ${edit}`);
 		return edit;
 	}
 
@@ -194,6 +200,7 @@ class TypeScriptRenameProvider implements vscode.RenameProvider {
 
 		const edits = typeConverters.WorkspaceEdit.fromFileCodeEdits(this.client, response.body);
 		edits.renameFile(vscode.Uri.file(fileToRename), vscode.Uri.file(newFilePath));
+		logger.debug(`<<< Exiting renameFile(fileToRename=${fileToRename},fullDisplayName=${fullDisplayName},newName=${newName},token=<redacted>)`);
 		return edits;
 	}
 }

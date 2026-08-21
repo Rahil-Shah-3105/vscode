@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -104,8 +105,10 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 			dialogService
 		);
 
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},notificationService=${notificationService},_browserEnvironmentService=${_browserEnvironmentService},telemetryService=${telemetryService},extensionEnablementService=${extensionEnablementService},fileService=${fileService},productService=${productService},extensionManagementService=${extensionManagementService},contextService=${contextService},configurationService=${configurationService},extensionManifestPropertiesService=${extensionManifestPropertiesService},_webExtensionsScannerService=${_webExtensionsScannerService},logService=${logService},remoteAgentService=${remoteAgentService},remoteExtensionsScannerService=${remoteExtensionsScannerService},lifecycleService=${lifecycleService},remoteAuthorityResolverService=${remoteAuthorityResolverService},_userDataInitializationService=${_userDataInitializationService},_userDataProfileService=${_userDataProfileService},_workspaceTrustManagementService=${_workspaceTrustManagementService},_remoteExplorerService=${_remoteExplorerService},dialogService=${dialogService}): extensionsProposedApi → ${extensionsProposedApi}`);
 		// Initialize installed extensions first and do it only after workbench is ready
 		lifecycleService.when(LifecyclePhase.Ready).then(async () => {
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},notificationService=${notificationService},_browserEnvironmentService=${_browserEnvironmentService},telemetryService=${telemetryService},extensionEnablementService=${extensionEnablementService},fileService=${fileService},productService=${productService},extensionManagementService=${extensionManagementService},contextService=${contextService},configurationService=${configurationService},extensionManifestPropertiesService=${extensionManifestPropertiesService},_webExtensionsScannerService=${_webExtensionsScannerService},logService=${logService},remoteAgentService=${remoteAgentService},remoteExtensionsScannerService=${remoteExtensionsScannerService},lifecycleService=${lifecycleService},remoteAuthorityResolverService=${remoteAuthorityResolverService},_userDataInitializationService=${_userDataInitializationService},_userDataProfileService=${_userDataProfileService},_workspaceTrustManagementService=${_workspaceTrustManagementService},_remoteExplorerService=${_remoteExplorerService},dialogService=${dialogService}): extensionHostFactory → ${extensionHostFactory}`);
 			await this._initializeIfNeeded();
 		});
 
@@ -113,19 +116,25 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 	}
 
 	private _initFetchFileSystem(): void {
+		consoleObservableLogger.debug('>>> Entering _initFetchFileSystem()');
 		const provider = new FetchFileSystemProvider();
+		consoleObservableLogger.debug(`_initFetchFileSystem(): provider → ${provider}`);
 		this._register(this._fileService.registerProvider(Schemas.http, provider));
 		this._register(this._fileService.registerProvider(Schemas.https, provider));
+		consoleObservableLogger.debug('<<< Exiting _initFetchFileSystem()');
 	}
 
 	protected override async _initialize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _initialize()');
 		await this._userDataInitializationService.initializeInstalledExtensions(this._instantiationService);
 		await super._initialize();
+		consoleObservableLogger.debug('<<< Exiting _initialize()');
 	}
 
 	private _scanWebExtensionsPromise: Promise<IExtensionDescription[]> | undefined;
 	private async _scanWebExtensions(): Promise<IExtensionDescription[]> {
 		if (!this._scanWebExtensionsPromise) {
+			consoleObservableLogger.debug('>>> Entering _scanWebExtensions()');
 			this._scanWebExtensionsPromise = (async () => {
 				const system: IExtensionDescription[] = [], user: IExtensionDescription[] = [], development: IExtensionDescription[] = [];
 				try {
@@ -135,7 +144,9 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 						this._webExtensionsScannerService.scanExtensionsUnderDevelopment().then(extensions => development.push(...extensions.map(e => toExtensionDescription(e, true))))
 					]);
 				} catch (error) {
+					consoleObservableLogger.error('Exception in _scanWebExtensions():', (error as Error).message, error);
 					this._logService.error(error);
+			consoleObservableLogger.debug('<<< Exiting _scanWebExtensions()');
 				}
 				return dedupExtensions(system, user, [], development, this._logService);
 			})();
@@ -144,6 +155,7 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 	}
 
 	private async _resolveExtensionsDefault(emitter: AsyncIterableEmitter<ResolvedExtensions>) {
+		consoleObservableLogger.debug(`>>> Entering _resolveExtensionsDefault(emitter=${emitter})`);
 		const [localExtensions, remoteExtensions] = await Promise.all([
 			this._scanWebExtensions(),
 			this._remoteExtensionsScannerService.scanExtensions()
@@ -153,18 +165,24 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 			emitter.emitOne(new RemoteExtensions(remoteExtensions));
 		}
 		emitter.emitOne(new LocalExtensions(localExtensions));
+		consoleObservableLogger.debug(`<<< Exiting _resolveExtensionsDefault(emitter=${emitter})`);
 	}
 
 	protected _resolveExtensions(): AsyncIterable<ResolvedExtensions> {
+		consoleObservableLogger.debug('>>> Entering _resolveExtensions()');
+		consoleObservableLogger.debug('<<< Exiting _resolveExtensions()');
 		return new AsyncIterableProducer(emitter => this._doResolveExtensions(emitter));
 	}
 
 	private async _doResolveExtensions(emitter: AsyncIterableEmitter<ResolvedExtensions>): Promise<void> {
 		if (!this._browserEnvironmentService.expectsResolverExtension) {
+			consoleObservableLogger.debug(`>>> Entering _doResolveExtensions(emitter=${emitter})`);
+			consoleObservableLogger.debug(`<<< Exiting _doResolveExtensions(emitter=${emitter})`);
 			return this._resolveExtensionsDefault(emitter);
 		}
 
 		const remoteAuthority = this._environmentService.remoteAuthority!;
+		consoleObservableLogger.debug(`_doResolveExtensions(emitter=${emitter}): remoteAuthority → ${remoteAuthority}`);
 
 		// Now that the canonical URI provider has been registered, we need to wait for the trust state to be
 		// calculated. The trust state will be used while resolving the authority, however the resolver can
@@ -172,7 +190,9 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 		await this._workspaceTrustManagementService.workspaceResolved;
 
 		const localExtensions = await this._scanWebExtensions();
+		consoleObservableLogger.debug(`_doResolveExtensions(emitter=${emitter}): localExtensions → ${localExtensions}`);
 		const resolverExtensions = localExtensions.filter(extension => isResolverExtension(extension));
+		consoleObservableLogger.debug(`_doResolveExtensions(emitter=${emitter}): resolverExtensions → ${resolverExtensions}`);
 		if (resolverExtensions.length) {
 			emitter.emitOne(new ResolverExtensions(resolverExtensions));
 		}
@@ -205,6 +225,7 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 			this._register(connection.onReconnecting(() => this._resolveAuthorityAgain()));
 		}
 
+		consoleObservableLogger.debug(`_doResolveExtensions(emitter=${emitter}): connection → ${connection}`);
 		return this._resolveExtensionsDefault(emitter);
 	}
 
@@ -215,11 +236,15 @@ export class ExtensionService extends AbstractExtensionService implements IExten
 		// If we are running extension tests, forward logs and exit code
 		const automatedWindow = mainWindow as unknown as IAutomatedWindow;
 		if (typeof automatedWindow.codeAutomationExit === 'function') {
+			consoleObservableLogger.debug(`>>> Entering _onExtensionHostExit(code=${code})`);
 			automatedWindow.codeAutomationExit(code, await getLogs(this._fileService, this._environmentService));
+			consoleObservableLogger.debug(`<<< Exiting _onExtensionHostExit(code=${code})`);
 		}
 	}
 
 	protected async _resolveAuthority(remoteAuthority: string): Promise<ResolverResult> {
+		consoleObservableLogger.debug(`>>> Entering _resolveAuthority(remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveAuthority(remoteAuthority=${remoteAuthority})`);
 		return this._resolveAuthorityOnExtensionHosts(ExtensionHostKind.LocalWebWorker, remoteAuthority);
 	}
 }
@@ -253,6 +278,8 @@ class BrowserExtensionHostFactory implements IExtensionHostFactory {
 			case ExtensionHostKind.Remote: {
 				const remoteAgentConnection = this._remoteAgentService.getConnection();
 				if (remoteAgentConnection) {
+					consoleObservableLogger.debug(`createExtensionHost(runningLocations=${runningLocations},runningLocation=${runningLocation},isInitialStart=${isInitialStart}): remoteAgentConnection → ${remoteAgentConnection}`);
+				consoleObservableLogger.debug(`<<< Exiting createExtensionHost(runningLocations=${runningLocations},runningLocation=${runningLocation},isInitialStart=${isInitialStart})`);
 					return this._instantiationService.createInstance(RemoteExtensionHost, runningLocation, this._createRemoteExtensionHostDataProvider(runningLocations, remoteAgentConnection.remoteAuthority));
 				}
 				return null;
@@ -263,19 +290,26 @@ class BrowserExtensionHostFactory implements IExtensionHostFactory {
 	private _createLocalExtensionHostDataProvider(runningLocations: ExtensionRunningLocationTracker, desiredRunningLocation: ExtensionRunningLocation, isInitialStart: boolean): IWebWorkerExtensionHostDataProvider {
 		return {
 			getInitData: async (): Promise<IWebWorkerExtensionHostInitData> => {
+				consoleObservableLogger.debug(`>>> Entering _createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart})`);
 				if (isInitialStart) {
 					// Here we load even extensions that would be disabled by workspace trust
 					const localExtensions = checkEnabledAndProposedAPI(this._logService, this._extensionEnablementService, this._extensionsProposedApi, await this._scanWebExtensions(), /* ignore workspace trust */true);
+					consoleObservableLogger.debug(`_createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart}): localExtensions → ${localExtensions}`);
 					const runningLocation = runningLocations.computeRunningLocation(localExtensions, [], false);
+					consoleObservableLogger.debug(`_createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart}): runningLocation → ${runningLocation}`);
 					const myExtensions = filterExtensionDescriptions(localExtensions, runningLocation, extRunningLocation => desiredRunningLocation.equals(extRunningLocation));
 					const extensions = new ExtensionHostExtensions(0, localExtensions, myExtensions.map(extension => extension.identifier));
 					return { extensions };
 				} else {
 					// restart case
 					const snapshot = await this._getExtensionRegistrySnapshotWhenReady();
+					consoleObservableLogger.debug(`_createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart}): snapshot → ${snapshot}`);
 					const myExtensions = runningLocations.filterByRunningLocation(snapshot.extensions, desiredRunningLocation);
+					consoleObservableLogger.debug(`_createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart}): myExtensions → ${myExtensions}`);
 					const extensions = new ExtensionHostExtensions(snapshot.versionId, snapshot.extensions, myExtensions.map(extension => extension.identifier));
+					consoleObservableLogger.debug(`_createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart}): extensions → ${extensions}`);
 					return { extensions };
+				consoleObservableLogger.debug(`<<< Exiting _createLocalExtensionHostDataProvider(runningLocations=${runningLocations},desiredRunningLocation=${desiredRunningLocation},isInitialStart=${isInitialStart})`);
 				}
 			}
 		};
@@ -285,9 +319,12 @@ class BrowserExtensionHostFactory implements IExtensionHostFactory {
 		return {
 			remoteAuthority: remoteAuthority,
 			getInitData: async (): Promise<IRemoteExtensionHostInitData> => {
+				consoleObservableLogger.debug(`>>> Entering _createRemoteExtensionHostDataProvider(runningLocations=${runningLocations},remoteAuthority=${remoteAuthority})`);
 				const snapshot = await this._getExtensionRegistrySnapshotWhenReady();
 
+				consoleObservableLogger.debug(`_createRemoteExtensionHostDataProvider(runningLocations=${runningLocations},remoteAuthority=${remoteAuthority}): snapshot → ${snapshot}`);
 				const remoteEnv = await this._remoteAgentService.getEnvironment();
+				consoleObservableLogger.debug(`_createRemoteExtensionHostDataProvider(runningLocations=${runningLocations},remoteAuthority=${remoteAuthority}): remoteEnv → ${remoteEnv}`);
 				if (!remoteEnv) {
 					throw new Error('Cannot provide init data for remote extension host!');
 				}
@@ -316,8 +353,11 @@ export class BrowserExtensionHostKindPicker implements IExtensionHostKindPicker 
 	) { }
 
 	pickExtensionHostKind(extensionId: ExtensionIdentifier, extensionKinds: ExtensionKind[], isInstalledLocally: boolean, isInstalledRemotely: boolean, preference: ExtensionRunningPreference): ExtensionHostKind | null {
+		consoleObservableLogger.debug(`>>> Entering pickExtensionHostKind(extensionId=${extensionId},extensionKinds=${extensionKinds},isInstalledLocally=${isInstalledLocally},isInstalledRemotely=${isInstalledRemotely},preference=${preference})`);
 		const result = BrowserExtensionHostKindPicker.pickRunningLocation(extensionKinds, isInstalledLocally, isInstalledRemotely, preference);
+		consoleObservableLogger.debug(`pickExtensionHostKind(extensionId=${extensionId},extensionKinds=${extensionKinds},isInstalledLocally=${isInstalledLocally},isInstalledRemotely=${isInstalledRemotely},preference=${preference}): result → ${result}`);
 		this._logService.trace(`pickRunningLocation for ${extensionId.value}, extension kinds: [${extensionKinds.join(', ')}], isInstalledLocally: ${isInstalledLocally}, isInstalledRemotely: ${isInstalledRemotely}, preference: ${extensionRunningPreferenceToString(preference)} => ${extensionHostKindToString(result)}`);
+		consoleObservableLogger.debug(`<<< Exiting pickExtensionHostKind(extensionId=${extensionId},extensionKinds=${extensionKinds},isInstalledLocally=${isInstalledLocally},isInstalledRemotely=${isInstalledRemotely},preference=${preference})`);
 		return result;
 	}
 
@@ -325,6 +365,7 @@ export class BrowserExtensionHostKindPicker implements IExtensionHostKindPicker 
 		const result: ExtensionHostKind[] = [];
 		let canRunRemotely = false;
 		for (const extensionKind of extensionKinds) {
+			consoleObservableLogger.debug(`>>> Entering pickRunningLocation(extensionKinds=${extensionKinds},isInstalledLocally=${isInstalledLocally},isInstalledRemotely=${isInstalledRemotely},preference=${preference})`);
 			if (extensionKind === 'ui' && isInstalledRemotely) {
 				// ui extensions run remotely if possible (but only as a last resort)
 				if (preference === ExtensionRunningPreference.Remote) {
@@ -348,6 +389,7 @@ export class BrowserExtensionHostKindPicker implements IExtensionHostKindPicker 
 				} else {
 					result.push(ExtensionHostKind.LocalWebWorker);
 				}
+			consoleObservableLogger.debug(`<<< Exiting pickRunningLocation(extensionKinds=${extensionKinds},isInstalledLocally=${isInstalledLocally},isInstalledRemotely=${isInstalledRemotely},preference=${preference})`);
 			}
 		}
 		if (canRunRemotely) {

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,7 @@ const open = require('open');
 const minimist = require('minimist');
 
 async function main() {
+consoleObservableLogger.debug('>>> Entering main()');
 
 	const args = minimist(process.argv.slice(2), {
 		boolean: [
@@ -19,6 +21,7 @@ async function main() {
 		]
 	});
 
+	consoleObservableLogger.debug(`main(): args → ${args}`);
 	if (args.help) {
 		console.log(
 			'./scripts/code-server.sh|bat [options]\n' +
@@ -31,14 +34,20 @@ async function main() {
 	process.env['VSCODE_SERVER_PORT'] = '9888';
 
 	const serverArgs = process.argv.slice(2).filter(v => v !== '--launch');
+	consoleObservableLogger.debug(`main(): serverArgs → ${serverArgs}`);
 	const addr = await startServer(serverArgs);
+	consoleObservableLogger.debug(`main(): addr → ${addr}`);
 	if (args['launch']) {
 		open.default(addr);
+		consoleObservableLogger.debug(`>>> Entering startServer(programArgs=${programArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting startServer(programArgs=${programArgs})`);
 	}
+	consoleObservableLogger.debug('<<< Exiting main()');
 }
 
 function startServer(programArgs) {
 	return new Promise((s, e) => {
+	consoleObservableLogger.debug(`>>> Entering startServer(programArgs=${programArgs})`);
 		const env = { ...process.env };
 		const entryPoint = path.join(__dirname, '..', 'out', 'server-main.js');
 

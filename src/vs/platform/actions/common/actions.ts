@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,10 +61,14 @@ export interface ISubmenuItem {
 }
 
 export function isIMenuItem(item: unknown): item is IMenuItem {
+	consoleObservableLogger.debug(`>>> Entering isIMenuItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isIMenuItem(item=${item})`);
 	return (item as IMenuItem).command !== undefined;
 }
 
 export function isISubmenuItem(item: unknown): item is ISubmenuItem {
+	consoleObservableLogger.debug(`>>> Entering isISubmenuItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isISubmenuItem(item=${item})`);
 	return (item as ISubmenuItem).submenu !== undefined;
 }
 
@@ -338,6 +343,8 @@ export class MenuId {
 	 * Create or reuse a `MenuId` with the given identifier
 	 */
 	static for(identifier: string): MenuId {
+		consoleObservableLogger.debug(`>>> Entering for(identifier=${identifier})`);
+		consoleObservableLogger.debug(`<<< Exiting for(identifier=${identifier})`);
 		return MenuId._instances.get(identifier) ?? new MenuId(identifier);
 	}
 
@@ -349,11 +356,14 @@ export class MenuId {
 	 * identifier
 	 */
 	constructor(identifier: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(identifier=${identifier})`);
 		if (MenuId._instances.has(identifier)) {
+			consoleObservableLogger.debug(`<<< Exiting constructor(desc=${desc})`);
 			throw new TypeError(`MenuId with identifier '${identifier}' already exists. Use MenuId.for(ident) or a unique identifier`);
 		}
 		MenuId._instances.set(identifier, this);
 		this.id = identifier;
+		consoleObservableLogger.debug(`constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService}): this._options → ${this._options}`);
 	}
 }
 
@@ -444,9 +454,12 @@ class MenuRegistryChangeEvent {
 
 	static merge(events: IMenuRegistryChangeEvent[]): IMenuRegistryChangeEvent {
 		const ids = new Set<MenuId>();
+		consoleObservableLogger.debug(`merge(events=${events}): ids → ${ids}`);
 		for (const item of events) {
+			consoleObservableLogger.debug(`>>> Entering merge(events=${events})`);
 			if (item instanceof MenuRegistryChangeEvent) {
 				ids.add(item.id);
+			consoleObservableLogger.debug(`<<< Exiting merge(events=${events})`);
 			}
 		}
 		return ids;
@@ -455,7 +468,9 @@ class MenuRegistryChangeEvent {
 	readonly has: (id: MenuId) => boolean;
 
 	private constructor(private readonly id: MenuId) {
+		consoleObservableLogger.debug(`>>> Entering constructor(MenuId=${MenuId})`);
 		this.has = candidate => candidate === id;
+		consoleObservableLogger.debug(`<<< Exiting constructor(MenuId=${MenuId})`);
 	}
 }
 
@@ -489,29 +504,40 @@ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
 		this._onDidChangeMenu.fire(MenuRegistryChangeEvent.for(MenuId.CommandPalette));
 
 		return markAsSingleton(toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering addCommand(command=${command})`);
 			if (this._commands.delete(command.id)) {
 				this._onDidChangeMenu.fire(MenuRegistryChangeEvent.for(MenuId.CommandPalette));
+				consoleObservableLogger.debug(`<<< Exiting addCommand(command=${command})`);
 			}
 		}));
 	}
 
 	getCommand(id: string): ICommandAction | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCommand(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommand(id=${id})`);
 		return this._commands.get(id);
 	}
 
 	getCommands(): ICommandsMap {
+		consoleObservableLogger.debug('>>> Entering getCommands()');
 		const map = new Map<string, ICommandAction>();
+		consoleObservableLogger.debug(`getCommands(): map → ${map}`);
 		this._commands.forEach((value, key) => map.set(key, value));
+		consoleObservableLogger.debug('<<< Exiting getCommands()');
 		return map;
 	}
 
 	appendMenuItem(id: MenuId, item: IMenuItem | ISubmenuItem): IDisposable {
 		let list = this._menuItems.get(id);
+		consoleObservableLogger.debug(`appendMenuItem(id=${id},item=${item}): list → ${list}`);
 		if (!list) {
+			consoleObservableLogger.debug(`>>> Entering appendMenuItem(id=${id},item=${item})`);
 			list = new LinkedList();
+			consoleObservableLogger.debug(`<<< Exiting appendMenuItem(id=${id},item=${item})`);
 			this._menuItems.set(id, list);
 		}
 		const rm = list.push(item);
+		consoleObservableLogger.debug(`appendMenuItem(id=${id},item=${item}): rm → ${rm}`);
 		this._onDidChangeMenu.fire(MenuRegistryChangeEvent.for(id));
 		return markAsSingleton(toDisposable(() => {
 			rm();
@@ -521,7 +547,10 @@ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
 
 	appendMenuItems(items: Iterable<{ id: MenuId; item: IMenuItem | ISubmenuItem }>): IDisposable {
 		const result = new DisposableStore();
+		consoleObservableLogger.debug(`appendMenuItems(items=${items}): result → ${result}`);
 		for (const { id, item } of items) {
+			consoleObservableLogger.debug(`>>> Entering appendMenuItems(items=${items})`);
+			consoleObservableLogger.debug(`<<< Exiting appendMenuItems(items=${items})`);
 			result.add(this.appendMenuItem(id, item));
 		}
 		return result;
@@ -530,6 +559,7 @@ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
 	getMenuItems(id: MenuId): Array<IMenuItem | ISubmenuItem> {
 		let result: Array<IMenuItem | ISubmenuItem>;
 		if (this._menuItems.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering getMenuItems(id=${id})`);
 			result = [...this._menuItems.get(id)!];
 		} else {
 			result = [];
@@ -543,8 +573,10 @@ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
 	}
 
 	private _appendImplicitItems(result: Array<IMenuItem | ISubmenuItem>) {
+		consoleObservableLogger.debug(`>>> Entering _appendImplicitItems(result=${result})`);
 		const set = new Set<string>();
 
+		consoleObservableLogger.debug(`_appendImplicitItems(result=${result}): set → ${set}`);
 		for (const item of result) {
 			if (isIMenuItem(item)) {
 				set.add(item.command.id);
@@ -556,6 +588,7 @@ export const MenuRegistry: IMenuRegistry = new class implements IMenuRegistry {
 		this._commands.forEach((command, id) => {
 			if (!set.has(id)) {
 				result.push({ command });
+				consoleObservableLogger.debug(`<<< Exiting _appendImplicitItems(result=${result})`);
 			}
 		});
 	}
@@ -569,6 +602,7 @@ export class SubmenuItemAction extends SubmenuAction {
 		actions: readonly IAction[],
 	) {
 		super(`submenuitem.${item.submenu.id}`, typeof item.title === 'string' ? item.title : item.title.value, actions, 'submenu');
+		consoleObservableLogger.debug(`>>> Entering constructor(item=${item},hideActions=${hideActions},actions=${actions})`);
 	}
 }
 
@@ -583,6 +617,8 @@ export interface IMenuItemHide {
 export class MenuItemAction implements IAction {
 
 	static label(action: ICommandAction, options?: IMenuActionOptions): string {
+		consoleObservableLogger.debug(`>>> Entering label(action=${action},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting label(action=${action},options=${options})`);
 		return options?.renderShortTitle && action.shortTitle
 			? (typeof action.shortTitle === 'string' ? action.shortTitle : action.shortTitle.value)
 			: (typeof action.title === 'string' ? action.title : action.title.value);
@@ -617,11 +653,14 @@ export class MenuItemAction implements IAction {
 
 		let icon: ThemeIcon | undefined;
 
+		consoleObservableLogger.debug(`constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService}): this.id → ${this.id}`);
 		if (item.toggled) {
 			const toggled = ((item.toggled as { condition: ContextKeyExpression }).condition ? item.toggled : { condition: item.toggled }) as {
 				condition: ContextKeyExpression; icon?: Icon; tooltip?: string | ILocalizedString; title?: string | ILocalizedString;
 			};
 			this.checked = contextKeyService.contextMatchesRules(toggled.condition);
+			consoleObservableLogger.debug(`constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService}): toggled → ${toggled}`);
+			consoleObservableLogger.debug(`constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService}): this.checked → ${this.checked}`);
 			if (this.checked && toggled.tooltip) {
 				this.tooltip = typeof toggled.tooltip === 'string' ? toggled.tooltip : toggled.tooltip.value;
 			}
@@ -637,19 +676,24 @@ export class MenuItemAction implements IAction {
 
 		if (!icon) {
 			icon = ThemeIcon.isThemeIcon(item.icon) ? item.icon : undefined;
+			consoleObservableLogger.debug(`constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService}): icon → ${icon}`);
 		}
 
 		this.item = item;
 		this.alt = alt ? new MenuItemAction(alt, undefined, options, hideActions, undefined, contextKeyService, _commandService) : undefined;
+		consoleObservableLogger.debug(`constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService}): this.item → ${this.item}`);
 		this._options = options;
 		this.class = icon && ThemeIcon.asClassName(icon);
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(item=${item},alt=${alt},options=${options},hideActions=${hideActions},menuKeybinding=${menuKeybinding},contextKeyService=${contextKeyService},_commandService=${_commandService})`);
 	}
 
 	run(...args: unknown[]): Promise<void> {
 		let runArgs: unknown[] = [];
 
 		if (this._options?.args) {
+			consoleObservableLogger.debug(`>>> Entering run(args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(args=${args})`);
 			runArgs = [...runArgs, ...this._options.args];
 		} else if (this._options?.arg) {
 			runArgs = [...runArgs, this._options.arg];
@@ -727,10 +771,13 @@ export abstract class Action2 {
 export function registerAction2(ctor: { new(): Action2 }): IDisposable {
 	const disposables: IDisposable[] = []; // not using `DisposableStore` to reduce startup perf cost
 	const action = new ctor();
+	consoleObservableLogger.debug(`registerAction2(ctor=${ctor}): action → ${action}`);
 
 	const { f1, menu, keybinding, ...command } = action.desc;
 
 	if (CommandsRegistry.getCommand(command.id)) {
+		consoleObservableLogger.debug(`>>> Entering registerAction2(ctor=${ctor})`);
+		consoleObservableLogger.debug(`<<< Exiting registerAction2(ctor=${ctor})`);
 		throw new Error(`Cannot register two commands with the same id: ${command.id}`);
 	}
 
@@ -774,7 +821,9 @@ export function registerAction2(ctor: { new(): Action2 }): IDisposable {
 
 	return {
 		dispose() {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			dispose(disposables);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	};
 }

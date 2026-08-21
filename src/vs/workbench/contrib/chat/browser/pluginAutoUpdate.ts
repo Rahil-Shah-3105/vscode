@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,16 +46,20 @@ export class PluginAutoUpdate extends Disposable implements IWorkbenchContributi
 				return;
 			}
 			void this._triggerAutoUpdate(marketplaceIds);
+			consoleObservableLogger.debug(`constructor(_pluginMarketplaceService=${_pluginMarketplaceService},_pluginInstallService=${_pluginInstallService},_logService=${_logService}): marketplaceIds → ${marketplaceIds}`);
 		}));
 	}
 
 	private async _triggerAutoUpdate(marketplaceIds: ReadonlySet<string>): Promise<void> {
 		if (this._updateInFlight) {
+			consoleObservableLogger.debug(`>>> Entering _triggerAutoUpdate(marketplaceIds=${marketplaceIds})`);
+			consoleObservableLogger.error(`Exception in _triggerAutoUpdate(marketplaceIds=${marketplaceIds}): ${(err as Error).message}`, err);
 			return;
 		}
 
 		this._updateInFlight = true;
 		try {
+			consoleObservableLogger.debug(`_triggerAutoUpdate(marketplaceIds=${marketplaceIds}): this._updateInFlight → ${this._updateInFlight}`);
 			await this._pluginInstallService.updateAllPlugins({ silent: true, automatic: true, marketplaceIds }, CancellationToken.None);
 		} catch (err) {
 			this._logService.error('[PluginAutoUpdate] Failed to auto-update plugins:', err);

@@ -8,6 +8,7 @@ import severity from '../../../../base/common/severity.js';
 import { isObject, isString } from '../../../../base/common/types.js';
 import { generateUuid } from '../../../../base/common/uuid.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDebugConfiguration, IDebugSession, IExpression, INestingReplElement, IReplElement, IReplElementSource, IStackFrame } from './debug.js';
 import { ExpressionContainer } from './debugModel.js';
@@ -52,6 +53,7 @@ export class ReplOutputElement implements INestingReplElement {
 	}
 
 	set count(value: number) {
+		consoleObservableLogger.debug(`>>> Entering count(value=${value})`);
 		this._count = value;
 		this._onDidChangeCount.fire();
 	}
@@ -65,6 +67,8 @@ export class ReplOutputElement implements INestingReplElement {
 	}
 
 	get hasChildren() {
+		consoleObservableLogger.debug('>>> Entering hasChildren()');
+		consoleObservableLogger.debug('<<< Exiting hasChildren()');
 		return !!this.expression?.hasChildren;
 	}
 }
@@ -84,6 +88,8 @@ export class ReplVariableElement implements INestingReplElement {
 	}
 
 	getSession() {
+		consoleObservableLogger.debug('>>> Entering getSession()');
+		consoleObservableLogger.debug('<<< Exiting getSession()');
 		return this.session;
 	}
 
@@ -107,6 +113,7 @@ export class RawObjectReplElement implements IExpression, INestingReplElement {
 	constructor(private id: string, public name: string, public valueObj: any, public sourceData?: IReplElementSource, public annotation?: string) { }
 
 	getId(): string {
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string})`);
 		return this.id;
 	}
 
@@ -251,6 +258,8 @@ export class ReplGroup implements INestingReplElement {
 
 function areSourcesEqual(first: IReplElementSource | undefined, second: IReplElementSource | undefined): boolean {
 	if (!first && !second) {
+		consoleObservableLogger.debug(`>>> Entering areSourcesEqual(first=${first},second=${second})`);
+		consoleObservableLogger.debug(`<<< Exiting areSourcesEqual(first=${first},second=${second})`);
 		return true;
 	}
 	if (first && second) {
@@ -493,8 +502,11 @@ export class ReplModel {
 
 	/** Returns a new REPL model that's a copy of this one. */
 	clone() {
+		consoleObservableLogger.debug('>>> Entering clone()');
 		const newRepl = new ReplModel(this.configurationService);
 		newRepl.replElements = this.replElements.slice();
+		consoleObservableLogger.debug(`clone(): newRepl → ${newRepl}`);
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return newRepl;
 	}
 }

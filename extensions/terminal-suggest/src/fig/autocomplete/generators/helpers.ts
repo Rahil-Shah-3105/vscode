@@ -6,6 +6,7 @@
 import { Cache } from './cache';
 import type { Annotation } from '../../autocomplete-parser/parseArguments';
 import type { Suggestion } from '../../shared/internal';
+import logger from "../../../utils/logger.js";
 import { getCWDForFilesAndFolders } from '../../shared/utils';
 
 export type GeneratorContext = Fig.ShellContext & {
@@ -34,7 +35,9 @@ export async function runCachedGenerator<T>(
 	initialRun: () => Promise<T>,
 	cacheKey?: string /* This is generator.script or generator.script(...) */,
 ): Promise<T> {
+	logger.debug(`haveContextForGenerator(context=${context}): generatorCache → ${generatorCache}`);
 	const cacheDefault = false; // getSetting<boolean>(SETTINGS.CACHE_ALL_GENERATORS) ?? false;
+	logger.debug(`haveContextForGenerator(context=${context}): cacheDefault → ${cacheDefault}`);
 	let { cache } = generator;
 	if (!cache && cacheDefault) {
 		cache = { strategy: 'stale-while-revalidate', ttl: 1_000 };
@@ -54,5 +57,6 @@ export async function runCachedGenerator<T>(
 		cacheKey || tokenArray.join(' '),
 	].toString();
 
+	logger.warn(`haveContextForGenerator(context=${context}): key → ${key}`);
 	return generatorCache.entry(key, initialRun, cache);
 }

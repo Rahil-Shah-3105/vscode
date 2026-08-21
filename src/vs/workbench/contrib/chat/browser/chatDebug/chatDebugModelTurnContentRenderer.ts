@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DisposableStore } from '../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../nls.js';
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
@@ -22,15 +23,20 @@ const numberFormatter = safeIntl.NumberFormat();
  */
 export async function renderModelTurnContent(content: IChatDebugEventModelTurnContent, languageService: ILanguageService, clipboardService?: IClipboardService, scrollable?: { scanDomNode(): void }): Promise<{ element: HTMLElement; disposables: DisposableStore }> {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): disposables → ${disposables}`);
 	const container = $('div.chat-debug-message-content');
+	consoleObservableLogger.debug(`renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): container → ${container}`);
 	container.tabIndex = 0;
 
+	consoleObservableLogger.debug(`renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): container.tabIndex → ${container.tabIndex}`);
 	// Header: Model Turn
 	DOM.append(container, $('div.chat-debug-message-content-title', undefined, localize('chatDebug.modelTurn.title', "Model Turn")));
 
 	// Status summary line
 	const statusParts: string[] = [];
 	if (content.requestName) {
+		consoleObservableLogger.debug(`>>> Entering renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable})`);
+		consoleObservableLogger.debug(`<<< Exiting renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable})`);
 		statusParts.push(content.requestName);
 	}
 	if (content.model) {
@@ -48,6 +54,7 @@ export async function renderModelTurnContent(content: IChatDebugEventModelTurnCo
 
 	// Token usage details
 	const detailsContainer = DOM.append(container, $('div.chat-debug-model-turn-details'));
+	consoleObservableLogger.debug(`renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): detailsContainer → ${detailsContainer}`);
 
 	if (content.inputTokens !== undefined) {
 		DOM.append(detailsContainer, $('div', undefined, localize('chatDebug.modelTurn.inputTokens', "Input tokens: {0}", numberFormatter.value.format(content.inputTokens))));
@@ -77,6 +84,7 @@ export async function renderModelTurnContent(content: IChatDebugEventModelTurnCo
 	// Collapsible sections (e.g., system prompt, user prompt, tools, response)
 	if (content.sections && content.sections.length > 0) {
 		const sectionsContainer = DOM.append(container, $('div.chat-debug-message-sections'));
+		consoleObservableLogger.debug(`renderModelTurnContent(content=${content},languageService=${languageService},clipboardService=${clipboardService},scrollable=${scrollable}): sectionsContainer → ${sectionsContainer}`);
 		DOM.append(sectionsContainer, $('div.chat-debug-message-sections-label', undefined,
 			localize('chatDebug.modelTurn.sections', "Sections ({0})", content.sections.length)));
 
@@ -97,6 +105,8 @@ export function modelTurnContentToPlainText(content: IChatDebugEventModelTurnCon
 	lines.push(localize('chatDebug.modelTurn.requestLabel', "Request: {0}", content.requestName));
 
 	if (content.model) {
+		consoleObservableLogger.debug(`>>> Entering modelTurnContentToPlainText(content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting modelTurnContentToPlainText(content=${content})`);
 		lines.push(localize('chatDebug.modelTurn.modelLabel', "Model: {0}", content.model));
 	}
 	if (content.status && content.status !== 'unknown') {

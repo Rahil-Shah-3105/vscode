@@ -10,6 +10,7 @@ import { DisposableStore, IDisposable, IReference } from '../../../../base/commo
 import { derived, IObservable, observableFromEvent, observableValue } from '../../../../base/common/observable.js';
 import { basename } from '../../../../base/common/resources.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { IResolvedTextEditorModel, ITextModelService } from '../../../../editor/common/services/resolverService.js';
@@ -73,9 +74,11 @@ export class TempFileMergeEditorModeFactory implements IMergeEditorInputModelFac
 		@ITextModelService private readonly _textModelService: ITextModelService,
 		@IModelService private readonly _modelService: IModelService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_mergeEditorTelemetry=${_mergeEditorTelemetry},_instantiationService=${_instantiationService},_textModelService=${_textModelService},_modelService=${_modelService})`);
 	}
 
 	async createInputModel(args: MergeEditorArgs): Promise<IMergeEditorInputModel> {
+		consoleObservableLogger.debug(`>>> Entering createInputModel(args=${args})`);
 		const store = new DisposableStore();
 
 		const [
@@ -104,6 +107,8 @@ export class TempFileMergeEditorModeFactory implements IMergeEditorInputModelFac
 			tempResultUri,
 		);
 		store.add(temporaryResultModel);
+		consoleObservableLogger.debug(`createInputModel(args=${args}): tempResultUri → ${tempResultUri}`);
+		consoleObservableLogger.debug(`createInputModel(args=${args}): temporaryResultModel → ${temporaryResultModel}`);
 
 		const mergeDiffComputer = this._instantiationService.createInstance(MergeDiffComputer);
 		const model = this._instantiationService.createInstance(
@@ -122,6 +127,7 @@ export class TempFileMergeEditorModeFactory implements IMergeEditorInputModelFac
 
 		await model.onInitialized;
 
+		consoleObservableLogger.debug(`<<< Exiting createInputModel(args=${args})`);
 		return this._instantiationService.createInstance(TempFileMergeEditorInputModel, model, store, result.object, args.result);
 	}
 }
@@ -154,25 +160,34 @@ class TempFileMergeEditorInputModel extends EditorModel implements IMergeEditorI
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposable.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async accept(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering accept()');
 		const value = await this.model.resultTextModel.getValue();
+		consoleObservableLogger.debug(`accept(): value → ${value}`);
 		this.result.textEditorModel.setValue(value);
 		this.savedAltVersionId.set(this.model.resultTextModel.getAlternativeVersionId(), undefined);
 		await this.textFileService.save(this.result.textEditorModel.uri);
 		this.finished = true;
+		consoleObservableLogger.debug(`accept(): this.finished → ${this.finished}`);
 	}
 
 	private async _discard(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _discard()');
 		await this.textFileService.revert(this.model.resultTextModel.uri);
 		this.savedAltVersionId.set(this.model.resultTextModel.getAlternativeVersionId(), undefined);
 		this.finished = true;
+		consoleObservableLogger.debug(`_discard(): this.finished → ${this.finished}`);
 	}
 
 	public shouldConfirmClose(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldConfirmClose()');
+		consoleObservableLogger.debug('<<< Exiting shouldConfirmClose()');
 		return true;
 	}
 
@@ -184,6 +199,7 @@ class TempFileMergeEditorInputModel extends EditorModel implements IMergeEditorI
 		const someDirty = inputModels.some((m) => m.isDirty.get());
 		let choice: ConfirmResult;
 		if (someDirty) {
+			consoleObservableLogger.debug(`>>> Entering confirmClose(inputModels=${inputModels})`);
 			const isMany = inputModels.length > 1;
 
 			const message = isMany
@@ -191,6 +207,7 @@ class TempFileMergeEditorInputModel extends EditorModel implements IMergeEditorI
 				: localize('message1', 'Do you want keep the merge result of {0}?', basename(inputModels[0].model.resultTextModel.uri));
 
 			const hasUnhandledConflicts = inputModels.some((m) => m.model.hasUnhandledConflicts.get());
+			consoleObservableLogger.debug(`confirmClose(inputModels=${inputModels}): hasUnhandledConflicts → ${hasUnhandledConflicts}`);
 
 			const buttons: IPromptButton<ConfirmResult>[] = [
 				{
@@ -239,6 +256,8 @@ class TempFileMergeEditorInputModel extends EditorModel implements IMergeEditorI
 
 	public async save(options?: ITextFileSaveOptions): Promise<void> {
 		if (this.finished) {
+			consoleObservableLogger.debug(`>>> Entering save(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting save(options=${options})`);
 			return;
 		}
 		// It does not make sense to save anything in the temp file mode.
@@ -260,13 +279,16 @@ class TempFileMergeEditorInputModel extends EditorModel implements IMergeEditorI
 			if (confirmed) {
 				await this.accept();
 				const editors = this.editorService.findEditors(this.resultUri).filter(e => e.editor.typeId === 'mergeEditor.Input');
+				consoleObservableLogger.debug(`save(options=${options}): editors → ${editors}`);
 				await this.editorService.closeEditors(editors);
 			}
 		})();
 	}
 
 	public async revert(options?: IRevertOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering revert(options=${options})`);
 		// no op
+		consoleObservableLogger.debug(`<<< Exiting revert(options=${options})`);
 	}
 }
 
@@ -281,6 +303,7 @@ export class WorkspaceMergeEditorModeFactory implements IMergeEditorInputModelFa
 		@IModelService private readonly _modelService: IModelService,
 		@ILanguageService private readonly _languageService: ILanguageService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_mergeEditorTelemetry=${_mergeEditorTelemetry},_instantiationService=${_instantiationService},_textModelService=${_textModelService},textFileService=${textFileService},_modelService=${_modelService},_languageService=${_languageService})`);
 	}
 
 	private static readonly FILE_SAVED_SOURCE = SaveSourceRegistry.registerSource('merge-editor.source', localize('merge-editor.source', "Before Resolving Conflicts In Merge Editor"));
@@ -385,6 +408,7 @@ class WorkspaceMergeEditorInputModel extends EditorModel implements IMergeEditor
 
 	private reportClose(accepted: boolean): void {
 		if (!this.reported) {
+			consoleObservableLogger.debug(`>>> Entering reportClose(accepted=${accepted})`);
 			const remainingConflictCount = this.model.unhandledConflictsCount.get();
 			const durationOpenedMs = new Date().getTime() - this.dateTimeOpened.getTime();
 			this.telemetry.reportMergeEditorClosed({
@@ -412,6 +436,7 @@ class WorkspaceMergeEditorInputModel extends EditorModel implements IMergeEditor
 				manuallySolvedConflictCountThatEqualNoneAndStartedWithBothSmart: this.model.manuallySolvedConflictCountThatEqualNoneAndStartedWithBothSmart,
 			});
 			this.reported = true;
+			consoleObservableLogger.debug(`reportClose(accepted=${accepted}): durationOpenedMs → ${durationOpenedMs}`);
 		}
 	}
 
@@ -508,8 +533,10 @@ class WorkspaceMergeEditorInputModel extends EditorModel implements IMergeEditor
 /* ================= Utils ================== */
 
 async function toInputData(data: MergeEditorInputData, textModelService: ITextModelService, store: DisposableStore): Promise<InputData> {
+	consoleObservableLogger.debug(`>>> Entering toInputData(data=${data},textModelService=${textModelService},store=${store})`);
 	const ref = await textModelService.createModelReference(data.uri);
 	store.add(ref);
+	consoleObservableLogger.debug(`<<< Exiting toInputData(data=${data},textModelService=${textModelService},store=${store})`);
 	return {
 		textModel: ref.object.textEditorModel,
 		title: data.title,

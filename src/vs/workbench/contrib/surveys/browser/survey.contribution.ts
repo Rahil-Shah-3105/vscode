@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,11 +48,13 @@ class OpenSurveyAction extends Action2 {
 			f1: true,
 			precondition: IsDevelopmentContext,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const productService = accessor.get(IProductService);
 		if (productService.quality === 'stable') {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return; // Never open dev survey in stable builds
 		}
 		return openSurveyEditor(accessor, 'dev-command');
@@ -68,10 +71,12 @@ const KNOWN_SOURCE_PREFIXES = [
 
 function sanitizeSurveySource(source: unknown): string {
 	if (typeof source !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering sanitizeSurveySource(source=${source})`);
 		return 'unknown';
 	}
 	const trimmed = source.trim().slice(0, 64);
 	if (KNOWN_SOURCE_PREFIXES.some(prefix => trimmed === prefix || trimmed.startsWith(prefix))) {
+	consoleObservableLogger.debug(`sanitizeSurveySource(source=${source}): trimmed → ${trimmed}`);
 		return trimmed;
 	}
 	return 'unknown';
@@ -84,18 +89,26 @@ CommandsRegistry.registerCommand('_workbench.action.openCopilotSurvey', (accesso
 
 function openSurveyEditor(accessor: ServicesAccessor, source?: string): Promise<void> {
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): instantiationService → ${instantiationService}`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): editorService → ${editorService}`);
 	const editorGroupsService = accessor.get(IEditorGroupsService);
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): editorGroupsService → ${editorGroupsService}`);
 	const environmentService = accessor.get(IWorkbenchEnvironmentService);
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): environmentService → ${environmentService}`);
 	const surveySource = environmentService.isSessionsWindow ? 'agents' : source;
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): surveySource → ${surveySource}`);
 
 	const input = instantiationService.createInstance(SurveyEditorInput, CopilotPMFSurvey, surveySource);
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): input → ${input}`);
 
 	// If the same survey is already open (singleton match), update its source
 	for (const editor of editorService.editors) {
+		consoleObservableLogger.debug(`>>> Entering openSurveyEditor(accessor=${accessor},source=${source})`);
 		if (editor instanceof SurveyEditorInput && editor.matches(input)) {
 			editor.updateSource(surveySource);
 			break;
+		consoleObservableLogger.debug(`<<< Exiting openSurveyEditor(accessor=${accessor},source=${source})`);
 		}
 	}
 
@@ -104,6 +117,7 @@ function openSurveyEditor(accessor: ServicesAccessor, source?: string): Promise<
 		? editorGroupsService.mainPart.activeGroup
 		: undefined;
 
+	consoleObservableLogger.debug(`openSurveyEditor(accessor=${accessor},source=${source}): preferredGroup → ${preferredGroup}`);
 	return editorService.openEditor(input, { pinned: true }, preferredGroup).then(() => undefined);
 }
 
@@ -115,12 +129,15 @@ class SurveyAccessibilityHelp implements IAccessibleViewImplementation {
 	readonly when = ActiveEditorContext.isEqualTo(SurveyEditorPane.ID);
 
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const editorService = accessor.get(IEditorService);
 		const helpText = [
 			localize('survey.help.overview', "You are in a survey form. Use Tab to move between questions and options."),
 			localize('survey.help.select', "Use arrow keys within a question to navigate between options, and Space or Enter to select."),
 			localize('survey.help.submit', "Tab to the Submit button and press Enter once the required question is answered. Additional questions are optional."),
 		].join('\n');
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new AccessibleContentProvider(
 			AccessibleViewProviderId.Survey,
 			{ type: AccessibleViewType.Help },

@@ -7,6 +7,7 @@ import { h } from '../../dom.js';
 import { pauseCSSAnimationsWhenHidden } from '../../animationSync.js';
 import { IDisposable } from '../../../common/lifecycle.js';
 import './pixelSpinner.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IPixelSpinnerOptions {
 	/**
@@ -43,10 +44,15 @@ export interface IPixelSpinner extends IDisposable {
  */
 export function createPixelSpinner(parent?: HTMLElement, options?: IPixelSpinnerOptions): IPixelSpinner {
 	const variant = options?.variant ?? 'grid';
+	consoleObservableLogger.debug(`createPixelSpinner(parent=${parent},options=${options}): variant → ${variant}`);
 	const rootClass = variant === 'ring' ? 'span.monaco-pixel-spinner.monaco-pixel-spinner-ring' : 'span.monaco-pixel-spinner';
+	consoleObservableLogger.debug(`createPixelSpinner(parent=${parent},options=${options}): rootClass → ${rootClass}`);
 	const root = h(rootClass).root;
+	consoleObservableLogger.warn(`createPixelSpinner(parent=${parent},options=${options}): root → ${root}`);
 	if (options?.ariaLabel) {
+		consoleObservableLogger.debug(`>>> Entering createPixelSpinner(parent=${parent},options=${options})`);
 		root.setAttribute('role', 'status');
+		consoleObservableLogger.debug(`<<< Exiting createPixelSpinner(parent=${parent},options=${options})`);
 		root.setAttribute('aria-label', options.ariaLabel);
 	} else {
 		root.setAttribute('aria-hidden', 'true');
@@ -75,6 +81,8 @@ const SPINNER_ANIMATION_NAMES = new Set([
 ]);
 
 function trackSpinner(root: HTMLElement): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering trackSpinner(root=${root})`);
+	consoleObservableLogger.debug(`<<< Exiting trackSpinner(root=${root})`);
 	return pauseCSSAnimationsWhenHidden(root, {
 		pausedClass: PAUSED_CLASS,
 		subtree: true,

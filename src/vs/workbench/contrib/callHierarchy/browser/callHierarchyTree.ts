@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,7 +27,11 @@ export class Call {
 
 	static compare(a: Call, b: Call): number {
 		let res = compare(a.item.uri.toString(), b.item.uri.toString());
+		consoleObservableLogger.debug(`compare(a=${a},b=${b}): res → ${res}`);
 		if (res === 0) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(element=${element},otherElement=${otherElement})`);
 			res = Range.compareRangesUsingStarts(a.item.range, b.item.range);
 		}
 		return res;
@@ -40,11 +45,15 @@ export class DataSource implements IAsyncDataSource<CallHierarchyModel, Call> {
 	) { }
 
 	hasChildren(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasChildren()');
+		consoleObservableLogger.debug('<<< Exiting hasChildren()');
 		return true;
 	}
 
 	async getChildren(element: CallHierarchyModel | Call): Promise<Call[]> {
 		if (element instanceof CallHierarchyModel) {
+			consoleObservableLogger.debug(`>>> Entering getChildren(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getChildren(element=${element})`);
 			return element.roots.map(root => new Call(root, undefined, element, undefined));
 		}
 
@@ -88,7 +97,10 @@ export class IdentityProvider implements IIdentityProvider<Call> {
 
 	getId(element: Call): { toString(): string } {
 		let res = this.getDirection() + JSON.stringify(element.item.uri) + JSON.stringify(element.item.range);
+		consoleObservableLogger.debug(`getId(element=${element}): res → ${res}`);
 		if (element.parent) {
+			consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 			res += this.getId(element.parent);
 		}
 		return res;
@@ -109,16 +121,22 @@ export class CallRenderer implements ITreeRenderer<Call, FuzzyScore, CallRenderi
 	templateId: string = CallRenderer.id;
 
 	renderTemplate(container: HTMLElement): CallRenderingTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		container.classList.add('callhierarchy-element');
 		const icon = document.createElement('div');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): icon → ${icon}`);
 		container.appendChild(icon);
 		const label = new IconLabel(container, { supportHighlights: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return new CallRenderingTemplate(icon, label);
 	}
 
 	renderElement(node: ITreeNode<Call, FuzzyScore>, _index: number, template: CallRenderingTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},template=${template})`);
 		const { element, filterData } = node;
 		const deprecated = element.item.tags?.includes(SymbolTag.Deprecated);
+		consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): deprecated → ${deprecated}`);
 		template.icon.className = '';
 		template.icon.classList.add('inline', 'codicon-colored', ...ThemeIcon.asClassNameArray(SymbolKinds.toIcon(element.item.kind)));
 		template.label.setLabel(
@@ -126,19 +144,26 @@ export class CallRenderer implements ITreeRenderer<Call, FuzzyScore, CallRenderi
 			element.item.detail,
 			{ labelEscapeNewLines: true, matches: createMatches(filterData), strikethrough: deprecated }
 		);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},template=${template})`);
 	}
 	disposeTemplate(template: CallRenderingTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(template=${template})`);
 		template.label.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(template=${template})`);
 	}
 }
 
 export class VirtualDelegate implements IListVirtualDelegate<Call> {
 
 	getHeight(_element: Call): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return 22;
 	}
 
 	getTemplateId(_element: Call): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(_element=${_element})`);
 		return CallRenderer.id;
 	}
 }
@@ -150,6 +175,10 @@ export class AccessibilityProvider implements IListAccessibilityProvider<Call> {
 	) { }
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('tree.aria', "Call Hierarchy");
 	}
 

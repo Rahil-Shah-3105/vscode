@@ -12,6 +12,7 @@ import { TypeScriptServiceConfiguration } from '../configuration/configuration';
 import { Disposable } from '../utils/dispose';
 import { API } from './api';
 import type * as Proto from './protocol/protocol';
+const logger = new Logger();
 import { TsServerLog, TsServerProcess, TsServerProcessFactory, TsServerProcessKind } from './server';
 import { TypeScriptVersionManager } from './versionManager';
 import { TypeScriptVersion } from './versionProvider';
@@ -39,6 +40,7 @@ class ProtocolBuffer {
 	public append(data: string | Buffer): void {
 		let toAppend: Buffer | null = null;
 		if (Buffer.isBuffer(data)) {
+			logger.debug(`>>> Entering append(data=${data})`);
 			toAppend = data;
 		} else {
 			toAppend = Buffer.from(data, 'utf8');
@@ -59,9 +61,12 @@ class ProtocolBuffer {
 
 	public tryReadContentLength(): number {
 		let result = -1;
+		logger.debug(`tryReadContentLength(): result → ${result}`);
 		let current = 0;
 		// we are utf8 encoding...
 		while (current < this.index && (this.buffer[current] === blank || this.buffer[current] === backslashR || this.buffer[current] === backslashN)) {
+			logger.debug('>>> Entering tryReadContentLength()');
+			logger.debug('<<< Exiting tryReadContentLength()');
 			current++;
 		}
 		if (this.index < current + contentLengthSize) {
@@ -76,6 +81,7 @@ class ProtocolBuffer {
 			return result;
 		}
 		const data = this.buffer.toString('utf8', start, current);
+		logger.debug(`tryReadContentLength(): data → ${data}`);
 		result = parseInt(data);
 		this.buffer = this.buffer.slice(current + 4);
 		this.index = this.index - (current + 4);
@@ -84,9 +90,12 @@ class ProtocolBuffer {
 
 	public tryReadContent(length: number): string | null {
 		if (this.index < length) {
+			logger.debug(`>>> Entering tryReadContent(length=${length})`);
+			logger.debug(`<<< Exiting tryReadContent(length=${length})`);
 			return null;
 		}
 		const result = this.buffer.toString('utf8', 0, length);
+		logger.debug(`tryReadContent(length=${length}): result → ${result}`);
 		let sourceStart = length;
 		while (sourceStart < this.index && (this.buffer[sourceStart] === backslashR || this.buffer[sourceStart] === backslashN)) {
 			sourceStart++;
@@ -104,7 +113,9 @@ class Reader<T> extends Disposable {
 
 	public constructor(readable: Readable) {
 		super();
+		logger.debug(`>>> Entering constructor(readable=${readable})`);
 		readable.on('data', data => this.onLengthData(data));
+		logger.debug(`<<< Exiting constructor(readable=${readable})`);
 	}
 
 	private readonly _onError = this._register(new vscode.EventEmitter<Error>());
@@ -115,6 +126,9 @@ class Reader<T> extends Disposable {
 
 	private onLengthData(data: Buffer | string): void {
 		if (this.isDisposed) {
+			logger.debug(`>>> Entering onLengthData(data=${data})`);
+			logger.error(`Exception in onLengthData(data=${data}): ${(e as Error).message}`, e);
+			logger.debug(`<<< Exiting onLengthData(data=${data})`);
 			return;
 		}
 
@@ -128,11 +142,14 @@ class Reader<T> extends Disposable {
 					}
 				}
 				const msg = this.buffer.tryReadContent(this.nextMessageLength);
+				logger.debug(`onLengthData(data=${data}): msg → ${msg}`);
 				if (msg === null) {
 					return;
 				}
 				this.nextMessageLength = -1;
 				const json = JSON.parse(msg);
+				logger.debug(`onLengthData(data=${data}): this.nextMessageLength → ${this.nextMessageLength}`);
+				logger.debug(`onLengthData(data=${data}): json → ${json}`);
 				this._onData.fire(json);
 			}
 		} catch (e) {
@@ -143,8 +160,11 @@ class Reader<T> extends Disposable {
 
 function generatePatchedEnv(env: any, modulePath: string, hasExecPath: boolean): any {
 	const newEnv = Object.assign({}, env);
+	logger.debug(`generatePatchedEnv(env=${env},modulePath=${modulePath},hasExecPath=${hasExecPath}): newEnv → ${newEnv}`);
 
 	if (!hasExecPath) {
+		logger.debug(`>>> Entering generatePatchedEnv(env=${env},modulePath=${modulePath},hasExecPath=${hasExecPath})`);
+		logger.debug(`<<< Exiting generatePatchedEnv(env=${env},modulePath=${modulePath},hasExecPath=${hasExecPath})`);
 		newEnv['ELECTRON_RUN_AS_NODE'] = '1';
 	}
 	newEnv['NODE_PATH'] = path.join(modulePath, '..', '..', '..');
@@ -159,9 +179,13 @@ function getExecArgv(kind: TsServerProcessKind, configuration: TypeScriptService
 	const args: string[] = [];
 
 	const debugPort = getDebugPort(kind);
+	logger.debug(`getExecArgv(kind=${kind},configuration=${configuration}): debugPort → ${debugPort}`);
 	if (debugPort) {
+		logger.debug(`>>> Entering getExecArgv(kind=${kind},configuration=${configuration})`);
 		const inspectFlag = getTssDebugBrk() ? '--inspect-brk' : '--inspect';
 		args.push(`${inspectFlag}=${debugPort}`);
+		logger.debug(`<<< Exiting getExecArgv(kind=${kind},configuration=${configuration})`);
+		logger.debug(`getExecArgv(kind=${kind},configuration=${configuration}): inspectFlag → ${inspectFlag}`);
 	}
 
 	if (configuration.maxTsServerMemory) {
@@ -191,6 +215,7 @@ function getExecArgv(kind: TsServerProcessKind, configuration: TypeScriptService
 
 function getDebugPort(kind: TsServerProcessKind): number | undefined {
 	if (kind === TsServerProcessKind.Syntax) {
+		logger.debug(`>>> Entering getDebugPort(kind=${kind})`);
 		// We typically only want to debug the main semantic server
 		return undefined;
 	}
@@ -201,14 +226,19 @@ function getDebugPort(kind: TsServerProcessKind): number | undefined {
 			return port;
 		}
 	}
+	logger.debug(`getDebugPort(kind=${kind}): value → ${value}`);
 	return undefined;
 }
 
 function getTssDebug(): string | undefined {
+	logger.debug('>>> Entering getTssDebug()');
+	logger.debug('<<< Exiting getTssDebug()');
 	return process.env[vscode.env.remoteName ? 'TSS_REMOTE_DEBUG' : 'TSS_DEBUG'];
 }
 
 function getTssDebugBrk(): string | undefined {
+	logger.debug('>>> Entering getTssDebugBrk()');
+	logger.debug('<<< Exiting getTssDebugBrk()');
 	return process.env[vscode.env.remoteName ? 'TSS_REMOTE_DEBUG_BRK' : 'TSS_DEBUG_BRK'];
 }
 
@@ -221,11 +251,15 @@ class IpcChildServerProcess extends Disposable implements TsServerProcess {
 		private readonly _useGracefulShutdown: boolean,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(_process=${_process},_useGracefulShutdown=${_useGracefulShutdown})`);
 		this._process.once('exit', () => this.clearKillTimeout());
+		logger.debug(`<<< Exiting constructor(_process=${_process},_useGracefulShutdown=${_useGracefulShutdown})`);
 	}
 
 	write(serverRequest: Proto.Request): void {
+		logger.debug(`>>> Entering write(serverRequest=${serverRequest})`);
 		this._process.send(serverRequest);
+		logger.debug(`<<< Exiting write(serverRequest=${serverRequest})`);
 	}
 
 	onData(handler: (data: Proto.Response) => void): void {
@@ -242,7 +276,10 @@ class IpcChildServerProcess extends Disposable implements TsServerProcess {
 
 	kill(): void {
 		if (!this._useGracefulShutdown) {
+			logger.debug('>>> Entering kill()');
 			this._process.kill();
+			logger.error('Exception in kill()');
+			logger.debug('<<< Exiting kill()');
 			return;
 		}
 
@@ -251,6 +288,7 @@ class IpcChildServerProcess extends Disposable implements TsServerProcess {
 		}
 		this._isShuttingDown = true;
 
+		logger.debug(`kill(): this._isShuttingDown → ${this._isShuttingDown}`);
 		try {
 			this._process.send(tsServerExitRequest);
 		} catch {
@@ -264,8 +302,10 @@ class IpcChildServerProcess extends Disposable implements TsServerProcess {
 
 	private clearKillTimeout(): void {
 		if (this._killTimeout) {
+			logger.debug('>>> Entering clearKillTimeout()');
 			clearTimeout(this._killTimeout);
 			this._killTimeout = undefined;
+			logger.debug(`clearKillTimeout(): this._killTimeout → ${this._killTimeout}`);
 		}
 	}
 }
@@ -350,6 +390,7 @@ export class ElectronServiceProcessFactory implements TsServerProcessFactory {
 		_tsserverLog: TsServerLog | undefined,
 	): TsServerProcess {
 		let tsServerPath = version.tsServerPath;
+		logger.debug(`fork(version=${version},args=${args},kind=${kind},configuration=${configuration},versionManager=${versionManager},nodeVersionManager=${nodeVersionManager},_tsserverLog=${_tsserverLog}): tsServerPath → ${tsServerPath}`);
 
 		if (!fs.existsSync(tsServerPath)) {
 			vscode.window.showWarningMessage(vscode.l10n.t("The path {0} doesn\'t point to a valid tsserver install. Falling back to bundled TypeScript version.", tsServerPath));
@@ -360,10 +401,13 @@ export class ElectronServiceProcessFactory implements TsServerProcessFactory {
 		const execPath = nodeVersionManager.currentVersion;
 
 		const env = generatePatchedEnv(process.env, tsServerPath, !!execPath);
+		logger.debug(`fork(version=${version},args=${args},kind=${kind},configuration=${configuration},versionManager=${versionManager},nodeVersionManager=${nodeVersionManager},_tsserverLog=${_tsserverLog}): env → ${env}`);
 		const runtimeArgs = [...args];
 		const execArgv = getExecArgv(kind, configuration);
+		logger.debug(`fork(version=${version},args=${args},kind=${kind},configuration=${configuration},versionManager=${versionManager},nodeVersionManager=${nodeVersionManager},_tsserverLog=${_tsserverLog}): execArgv → ${execArgv}`);
 		const useGracefulShutdown = configuration.heapProfile.enabled;
 		const useIpc = !execPath && version.apiVersion?.gte(API.v460);
+		logger.debug(`fork(version=${version},args=${args},kind=${kind},configuration=${configuration},versionManager=${versionManager},nodeVersionManager=${nodeVersionManager},_tsserverLog=${_tsserverLog}): useIpc → ${useIpc}`);
 		if (useIpc) {
 			runtimeArgs.push('--useNodeIpc');
 		}

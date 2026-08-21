@@ -11,6 +11,7 @@ import { convertSettings } from './themeCompatibility.js';
 import * as nls from '../../../../nls.js';
 import * as types from '../../../../base/common/types.js';
 import * as resources from '../../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Extensions as ColorRegistryExtensions, IColorRegistry, ColorIdentifier, editorBackground, editorForeground, DEFAULT_COLOR_CONFIG_VALUE } from '../../../../platform/theme/common/colorRegistry.js';
 import { IFontTokenOptions, ITokenStyle, getThemeTypeSelector } from '../../../../platform/theme/common/themeService.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -84,10 +85,15 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 	private tokenFontIndex: TokenFontIndex | undefined = undefined; // created on demand
 
 	private constructor(id: string, label: string, settingsId: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(id=${id},label=${label},settingsId=${settingsId})`);
 		this.id = id;
 		this.label = label;
+		consoleObservableLogger.debug(`constructor(id=${id},label=${label},settingsId=${settingsId}): id → ${id}`);
 		this.settingsId = settingsId;
 		this.isLoaded = false;
+		consoleObservableLogger.debug(`constructor(): this._lastFontId → ${this._lastFontId}`);
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	get semanticHighlighting(): boolean {
@@ -117,9 +123,11 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 			let hasDefaultTokens = false;
 
 			function addRule(rule: ITextMateThemingRule) {
+				consoleObservableLogger.debug(`>>> Entering addRule(rule=${rule})`);
 				if (rule.scope && rule.settings) {
 					if (rule.scope === 'token.info-token') {
 						hasDefaultTokens = true;
+						consoleObservableLogger.debug(`<<< Exiting addRule(rule=${rule})`);
 					}
 					const ruleSettings = rule.settings;
 					result.push({
@@ -185,27 +193,34 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 		};
 
 		function _processStyle(matchScore: number, style: TokenStyle, definition: TokenStyleDefinition) {
+			consoleObservableLogger.debug(`>>> Entering _processStyle(matchScore=${matchScore},style=${style},definition=${definition})`);
 			if (style.foreground && score.foreground <= matchScore) {
 				score.foreground = matchScore;
+				consoleObservableLogger.debug(`_processStyle(matchScore=${matchScore},style=${style},definition=${definition}): definitions.foreground → ${definitions.foreground}`);
 				result.foreground = style.foreground;
 				definitions.foreground = definition;
 			}
 			for (const p of ['bold', 'underline', 'strikethrough', 'italic']) {
 				const property = p as keyof TokenStyle;
+				consoleObservableLogger.debug(`_processStyle(matchScore=${matchScore},style=${style},definition=${definition}): property → ${property}`);
 				const info = style[property];
 				if (info !== undefined) {
 					if (score[property] <= matchScore) {
 						score[property] = matchScore;
 						result[property] = info;
 						definitions[property] = definition;
+						consoleObservableLogger.debug(`<<< Exiting _processStyle(matchScore=${matchScore},style=${style},definition=${definition})`);
 					}
 				}
 			}
 		}
 		function _processSemanticTokenRule(rule: SemanticTokenRule) {
+			consoleObservableLogger.debug(`>>> Entering _processSemanticTokenRule(rule=${rule})`);
 			const matchScore = rule.selector.match(type, modifiers, language);
 			if (matchScore >= 0) {
+				consoleObservableLogger.debug(`_processSemanticTokenRule(rule=${rule}): matchScore → ${matchScore}`);
 				_processStyle(matchScore, rule.style, rule);
+				consoleObservableLogger.debug(`<<< Exiting _processSemanticTokenRule(rule=${rule})`);
 			}
 		}
 
@@ -351,8 +366,10 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 			let foregroundThemingRule: ITextMateThemingRule | undefined = undefined;
 
 			function findTokenStyleForScopeInScopes(scopeMatchers: Matcher<ProbeScope>[], themingRules: ITextMateThemingRule[]) {
+				consoleObservableLogger.debug(`>>> Entering findTokenStyleForScopeInScopes(scopeMatchers=${scopeMatchers},themingRules=${themingRules})`);
 				for (let i = 0; i < scopeMatchers.length; i++) {
 					const score = scopeMatchers[i](scope);
+					consoleObservableLogger.debug(`findTokenStyleForScopeInScopes(scopeMatchers=${scopeMatchers},themingRules=${themingRules}): score → ${score}`);
 					if (score >= 0) {
 						const themingRule = themingRules[i];
 						const settings = themingRules[i].settings;
@@ -365,6 +382,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 							fontStyle = settings.fontStyle;
 							fontStyleScore = score;
 							fontStyleThemingRule = themingRule;
+							consoleObservableLogger.debug(`findTokenStyleForScopeInScopes(scopeMatchers=${scopeMatchers},themingRules=${themingRules}): fontStyleScore → ${fontStyleScore}`);
 						}
 					}
 				}
@@ -398,33 +416,42 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 	}
 
 	public setCustomizations(settings: ThemeConfiguration) {
+		consoleObservableLogger.debug(`>>> Entering setCustomizations(settings=${settings})`);
 		this.setCustomColors(settings.colorCustomizations);
 		this.setCustomTokenColors(settings.tokenColorCustomizations);
 		this.setCustomSemanticTokenColors(settings.semanticTokenColorCustomizations);
+		consoleObservableLogger.debug(`<<< Exiting setCustomizations(settings=${settings})`);
 	}
 
 	public setCustomColors(colors: IColorCustomizations) {
+		consoleObservableLogger.debug(`>>> Entering setCustomColors(colors=${colors})`);
 		this.customColorMap = {};
 		this.overwriteCustomColors(colors);
 
+		consoleObservableLogger.debug(`setCustomColors(colors=${colors}): this.customColorMap → ${this.customColorMap}`);
 		const themeSpecificColors = this.getThemeSpecificColors(colors) as IColorCustomizations;
+		consoleObservableLogger.debug(`setCustomColors(colors=${colors}): themeSpecificColors → ${themeSpecificColors}`);
 		if (types.isObject(themeSpecificColors)) {
 			this.overwriteCustomColors(themeSpecificColors);
 		}
 
 		this.tokenColorIndex = undefined;
 		this.tokenFontIndex = undefined;
+		consoleObservableLogger.debug(`setCustomColors(colors=${colors}): this.tokenColorIndex → ${this.tokenColorIndex}`);
 		this.textMateThemingRules = undefined;
 		this.customTokenScopeMatchers = undefined;
+		consoleObservableLogger.debug(`setCustomColors(colors=${colors}): this.tokenFontIndex → ${this.tokenFontIndex}`);
 	}
 
 	private overwriteCustomColors(colors: IColorCustomizations) {
+		consoleObservableLogger.debug(`>>> Entering overwriteCustomColors(colors=${colors})`);
 		for (const id in colors) {
 			const colorVal = colors[id];
 			if (colorVal === DEFAULT_COLOR_CONFIG_VALUE) {
 				this.customColorMap[id] = DEFAULT_COLOR_CONFIG_VALUE;
 			} else if (typeof colorVal === 'string') {
 				this.customColorMap[id] = Color.fromHex(colorVal);
+				consoleObservableLogger.debug(`<<< Exiting overwriteCustomColors(colors=${colors})`);
 			}
 		}
 	}
@@ -592,14 +619,18 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 	}
 
 	public clearCaches() {
+		consoleObservableLogger.debug('>>> Entering clearCaches()');
 		this.tokenColorIndex = undefined;
 		this.tokenFontIndex = undefined;
 		this.textMateThemingRules = undefined;
+		consoleObservableLogger.debug(`clearCaches(): this.tokenColorIndex → ${this.tokenColorIndex}`);
 		this.themeTokenScopeMatchers = undefined;
 		this.customTokenScopeMatchers = undefined;
+		consoleObservableLogger.debug(`clearCaches(): this.customTokenScopeMatchers → ${this.customTokenScopeMatchers}`);
 	}
 
 	toStorage(storageService: IStorageService) {
+		consoleObservableLogger.debug(`>>> Entering toStorage(storageService=${storageService})`);
 		const colorMapData: { [key: string]: string } = {};
 		for (const key in this.colorMap) {
 			colorMapData[key] = Color.Format.CSS.formatHexA(this.colorMap[key], true);
@@ -619,6 +650,7 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 
 		// roam persisted color theme colors. Don't enable for icons as they contain references to fonts and images.
 		storageService.store(ColorThemeData.STORAGE_KEY, value, StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting toStorage(storageService=${storageService})`);
 	}
 
 	get themeTypeSelector(): ThemeTypeSelector {
@@ -733,24 +765,30 @@ export class ColorThemeData implements IWorkbenchColorTheme {
 }
 
 function toCSSSelector(extensionId: string, path: string) {
+	consoleObservableLogger.debug(`>>> Entering toCSSSelector(extensionId=${extensionId},path=${path})`);
 	if (path.startsWith('./')) {
 		path = path.substr(2);
 	}
 	let str = `${extensionId}-${path}`;
+	consoleObservableLogger.debug(`toCSSSelector(extensionId=${extensionId},path=${path}): path → ${path}`);
 
 	//remove all characters that are not allowed in css
 	str = str.replace(/[^_a-zA-Z0-9-]/g, '-');
 	if (str.charAt(0).match(/[0-9-]/)) {
 		str = '_' + str;
 	}
+	consoleObservableLogger.debug(`toCSSSelector(extensionId=${extensionId},path=${path}): str → ${str}`);
 	return str;
 }
 
 async function _loadColorTheme(extensionResourceLoaderService: IExtensionResourceLoaderService, themeLocation: URI, result: { textMateRules: ITextMateThemingRule[]; colors: IColorMap; semanticTokenRules: SemanticTokenRule[]; semanticHighlighting: boolean }): Promise<any> {
 	if (resources.extname(themeLocation) === '.json') {
+		consoleObservableLogger.debug(`>>> Entering _loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result})`);
 		const content = await extensionResourceLoaderService.readExtensionResource(themeLocation);
 		const errors: Json.ParseError[] = [];
+		consoleObservableLogger.debug(`_loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): content → ${content}`);
 		const contentValue = Json.parse(content, errors);
+		consoleObservableLogger.debug(`_loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): contentValue → ${contentValue}`);
 		if (errors.length > 0) {
 			return Promise.reject(new Error(nls.localize('error.cannotparsejson', "Problems parsing JSON theme file: {0}", errors.map(e => getParseErrorMessage(e.error)).join(', '))));
 		} else if (Json.getNodeType(contentValue) !== 'object') {
@@ -764,6 +802,7 @@ async function _loadColorTheme(extensionResourceLoaderService: IExtensionResourc
 			return null;
 		}
 		result.semanticHighlighting = result.semanticHighlighting || contentValue.semanticHighlighting;
+		consoleObservableLogger.debug(`_loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): result.semanticHighlighting → ${result.semanticHighlighting}`);
 		const colors = contentValue.colors;
 		if (colors) {
 			if (typeof colors !== 'object') {
@@ -794,13 +833,16 @@ async function _loadColorTheme(extensionResourceLoaderService: IExtensionResourc
 			for (const key in semanticTokenColors) {
 				try {
 					const rule = readSemanticTokenRule(key, semanticTokenColors[key]);
+					consoleObservableLogger.debug(`_loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): rule → ${rule}`);
 					if (rule) {
 						result.semanticTokenRules.push(rule);
 					}
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in _loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): ${(e as Error).message}`, e);
 					return Promise.reject(new Error(nls.localize({ key: 'error.invalidformat.semanticTokenColors', comment: ['{0} will be replaced by a path. Values in quotes should not be translated.'] }, "Problem parsing color theme file: {0}. Property 'semanticTokenColors' contains a invalid selector", themeLocation.toString())));
 				}
 			}
+		consoleObservableLogger.debug(`<<< Exiting _loadColorTheme(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result})`);
 		}
 	} else {
 		return _loadSyntaxTokens(extensionResourceLoaderService, themeLocation, result);
@@ -809,8 +851,11 @@ async function _loadColorTheme(extensionResourceLoaderService: IExtensionResourc
 
 function _loadSyntaxTokens(extensionResourceLoaderService: IExtensionResourceLoaderService, themeLocation: URI, result: { textMateRules: ITextMateThemingRule[]; colors: IColorMap }): Promise<any> {
 	return extensionResourceLoaderService.readExtensionResource(themeLocation).then(content => {
+	consoleObservableLogger.debug(`>>> Entering _loadSyntaxTokens(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result})`);
 		try {
+			consoleObservableLogger.debug(`<<< Exiting _loadSyntaxTokens(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result})`);
 			const contentValue = parsePList(content);
+			consoleObservableLogger.debug(`_loadSyntaxTokens(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): contentValue → ${contentValue}`);
 			const settings: ITextMateThemingRule[] = contentValue.settings;
 			if (!Array.isArray(settings)) {
 				return Promise.reject(new Error(nls.localize('error.plist.invalidformat', "Problem parsing tmTheme file: {0}. 'settings' is not array.")));
@@ -818,6 +863,7 @@ function _loadSyntaxTokens(extensionResourceLoaderService: IExtensionResourceLoa
 			convertSettings(settings, result);
 			return Promise.resolve(null);
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in _loadSyntaxTokens(extensionResourceLoaderService=${extensionResourceLoaderService},themeLocation=${themeLocation},result=${result}): ${(e as Error).message}`, e);
 			return Promise.reject(new Error(nls.localize('error.cannotparse', "Problems parsing tmTheme file: {0}", e.message)));
 		}
 	}, error => {
@@ -856,6 +902,7 @@ const noMatch = (_scope: ProbeScope) => -1;
 
 function nameMatcher(identifiers: string[], scopes: ProbeScope): number {
 	if (scopes.length < identifiers.length) {
+		consoleObservableLogger.debug(`>>> Entering nameMatcher(identifiers=${identifiers},scopes=${scopes})`);
 		return -1;
 	}
 
@@ -867,12 +914,15 @@ function nameMatcher(identifiers: string[], scopes: ProbeScope): number {
 				return true;
 			}
 		}
+	consoleObservableLogger.debug(`nameMatcher(identifiers=${identifiers},scopes=${scopes}): every → ${every}`);
 		return false;
 	});
 	return every && score !== undefined ? score : -1;
 }
 function scopesAreMatching(thisScopeName: string, scopeName: string): boolean {
 	if (!thisScopeName) {
+		consoleObservableLogger.debug(`>>> Entering scopesAreMatching(thisScopeName=${thisScopeName},scopeName=${scopeName})`);
+		consoleObservableLogger.debug(`<<< Exiting scopesAreMatching(thisScopeName=${thisScopeName},scopeName=${scopeName})`);
 		return false;
 	}
 	if (thisScopeName === scopeName) {
@@ -885,6 +935,8 @@ function scopesAreMatching(thisScopeName: string, scopeName: string): boolean {
 function getScopeMatcher(rule: ITextMateThemingRule): Matcher<ProbeScope> {
 	const ruleScope = rule.scope;
 	if (!ruleScope || !rule.settings) {
+		consoleObservableLogger.debug(`>>> Entering getScopeMatcher(rule=${rule})`);
+		consoleObservableLogger.debug(`<<< Exiting getScopeMatcher(rule=${rule})`);
 		return noMatch;
 	}
 	const matchers: MatcherWithPriority<ProbeScope>[] = [];
@@ -901,6 +953,7 @@ function getScopeMatcher(rule: ITextMateThemingRule): Matcher<ProbeScope> {
 	}
 	return (scope: ProbeScope) => {
 		let max = matchers[0].matcher(scope);
+		consoleObservableLogger.debug(`getScopeMatcher(rule=${rule}): max → ${max}`);
 		for (let i = 1; i < matchers.length; i++) {
 			max = Math.max(max, matchers[i].matcher(scope));
 		}
@@ -910,8 +963,10 @@ function getScopeMatcher(rule: ITextMateThemingRule): Matcher<ProbeScope> {
 
 function readSemanticTokenRule(selectorString: string, settings: ISemanticTokenColorizationSetting | string | boolean | undefined): SemanticTokenRule | undefined {
 	const selector = tokenClassificationRegistry.parseTokenSelector(selectorString);
+	consoleObservableLogger.debug(`readSemanticTokenRule(selectorString=${selectorString},settings=${settings}): selector → ${selector}`);
 	let style: TokenStyle | undefined;
 	if (typeof settings === 'string') {
+		consoleObservableLogger.debug(`>>> Entering readSemanticTokenRule(selectorString=${selectorString},settings=${settings})`);
 		style = TokenStyle.fromSettings(settings, undefined);
 	} else if (isSemanticTokenColorizationSetting(settings)) {
 		style = TokenStyle.fromSettings(settings.foreground, settings.fontStyle, settings.bold, settings.underline, settings.strikethrough, settings.italic);
@@ -923,12 +978,15 @@ function readSemanticTokenRule(selectorString: string, settings: ISemanticTokenC
 }
 
 function isSemanticTokenColorizationSetting(style: any): style is ISemanticTokenColorizationSetting {
+	consoleObservableLogger.debug(`>>> Entering isSemanticTokenColorizationSetting(style=${style})`);
+		consoleObservableLogger.debug(`<<< Exiting isSemanticTokenColorizationSetting(style=${style})`);
 	return style && (types.isString(style.foreground) || types.isString(style.fontStyle) || types.isBoolean(style.italic)
 		|| types.isBoolean(style.underline) || types.isBoolean(style.strikethrough) || types.isBoolean(style.bold));
 }
 
 export function findMetadata(colorThemeData: ColorThemeData, captureNames: string[], languageId: number, bracket: boolean): number {
 	let metadata = 0;
+	consoleObservableLogger.debug(`findMetadata(colorThemeData=${colorThemeData},captureNames=${captureNames},languageId=${languageId},bracket=${bracket}): metadata → ${metadata}`);
 
 	metadata |= (languageId << MetadataConsts.LANGUAGEID_OFFSET);
 
@@ -936,7 +994,9 @@ export function findMetadata(colorThemeData: ColorThemeData, captureNames: strin
 	const tokenStyle = colorThemeData.resolveScopes([captureNames], definitions);
 
 	if (captureNames.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering findMetadata(colorThemeData=${colorThemeData},captureNames=${captureNames},languageId=${languageId},bracket=${bracket})`);
 		const standardToken = toStandardTokenType(captureNames[captureNames.length - 1]);
+		consoleObservableLogger.debug(`<<< Exiting findMetadata(colorThemeData=${colorThemeData},captureNames=${captureNames},languageId=${languageId},bracket=${bracket})`);
 		metadata |= (standardToken << MetadataConsts.TOKEN_TYPE_OFFSET);
 	}
 
@@ -1050,19 +1110,24 @@ class TokenFontIndex {
 
 function normalizeColor(color: string | Color | undefined | null): string | undefined {
 	if (!color) {
+		consoleObservableLogger.debug(`>>> Entering normalizeColor(color=${color})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeColor(color=${color})`);
 		return undefined;
 	}
 	if (typeof color !== 'string') {
 		color = Color.Format.CSS.formatHexA(color, true);
 	}
 	const len = color.length;
+	consoleObservableLogger.debug(`normalizeColor(color=${color}): color → ${color}`);
 	if (color.charCodeAt(0) !== CharCode.Hash || (len !== 4 && len !== 5 && len !== 7 && len !== 9)) {
 		return undefined;
 	}
 	const result = [CharCode.Hash];
+	consoleObservableLogger.debug(`normalizeColor(color=${color}): result → ${result}`);
 
 	for (let i = 1; i < len; i++) {
 		const upper = hexUpper(color.charCodeAt(i));
+		consoleObservableLogger.debug(`normalizeColor(color=${color}): upper → ${upper}`);
 		if (!upper) {
 			return undefined;
 		}
@@ -1074,12 +1139,15 @@ function normalizeColor(color: string | Color | undefined | null): string | unde
 
 	if (result.length === 9 && result[7] === CharCode.F && result[8] === CharCode.F) {
 		result.length = 7;
+		consoleObservableLogger.debug(`normalizeColor(color=${color}): result.length → ${result.length}`);
 	}
 	return String.fromCharCode(...result);
 }
 
 function hexUpper(charCode: CharCode): number {
 	if (charCode >= CharCode.Digit0 && charCode <= CharCode.Digit9 || charCode >= CharCode.A && charCode <= CharCode.F) {
+		consoleObservableLogger.debug(`>>> Entering hexUpper(charCode=${charCode})`);
+		consoleObservableLogger.debug(`<<< Exiting hexUpper(charCode=${charCode})`);
 		return charCode;
 	} else if (charCode >= CharCode.a && charCode <= CharCode.f) {
 		return charCode - CharCode.a + CharCode.A;

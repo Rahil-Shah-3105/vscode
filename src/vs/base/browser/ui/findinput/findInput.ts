@@ -19,6 +19,7 @@ import * as nls from '../../../../nls.js';
 import { DisposableStore, MutableDisposable } from '../../../common/lifecycle.js';
 import { IHistory } from '../../../common/history.js';
 import type { IHoverLifecycleOptions } from '../hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 export interface IFindInputOptions {
@@ -90,18 +91,26 @@ export class FindInput extends Widget {
 
 	constructor(parent: HTMLElement | null, contextViewProvider: IContextViewProvider | undefined, options: IFindInputOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options})`);
 		this.placeholder = options.placeholder || '';
 		this.validation = options.validation;
 		this.label = options.label || NLS_DEFAULT_LABEL;
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): this.placeholder → ${this.placeholder}`);
 		this.showCommonFindToggles = !!options.showCommonFindToggles;
 
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): this.validation → ${this.validation}`);
 		const appendCaseSensitiveLabel = options.appendCaseSensitiveLabel || '';
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): appendCaseSensitiveLabel → ${appendCaseSensitiveLabel}`);
 		const appendWholeWordsLabel = options.appendWholeWordsLabel || '';
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): appendWholeWordsLabel → ${appendWholeWordsLabel}`);
 		const appendRegexLabel = options.appendRegexLabel || '';
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): appendRegexLabel → ${appendRegexLabel}`);
 		const flexibleHeight = !!options.flexibleHeight;
 		const flexibleWidth = !!options.flexibleWidth;
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): this.label → ${this.label}`);
 		const flexibleMaxHeight = options.flexibleMaxHeight;
 
+		consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): this.showCommonFindToggles → ${this.showCommonFindToggles}`);
 		this.domNode = document.createElement('div');
 		this.domNode.classList.add('monaco-findInput');
 
@@ -203,6 +212,7 @@ export class FindInput extends Widget {
 			this.imeSessionInProgress = true;
 		}));
 		this._register(dom.addDisposableListener(this.inputBox.inputElement, 'compositionend', (e: CompositionEvent) => {
+			consoleObservableLogger.debug(`constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options}): this.imeSessionInProgress → ${this.imeSessionInProgress}`);
 			this.imeSessionInProgress = false;
 			this._onInput.fire();
 		}));
@@ -211,6 +221,7 @@ export class FindInput extends Widget {
 		this.onkeyup(this.inputBox.inputElement, (e) => this._onKeyUp.fire(e));
 		this.oninput(this.inputBox.inputElement, (e) => this._onInput.fire());
 		this.onmousedown(this.inputBox.inputElement, (e) => this._onMouseDown.fire(e));
+		consoleObservableLogger.debug(`<<< Exiting constructor(parent=${parent},contextViewProvider=${contextViewProvider},options=${options})`);
 	}
 
 	public get isImeSessionInProgress(): boolean {
@@ -222,8 +233,10 @@ export class FindInput extends Widget {
 	}
 
 	public layout(style: { collapsedFindWidget: boolean; narrowFindWidget: boolean; reducedFindWidget: boolean }) {
+		consoleObservableLogger.debug(`>>> Entering layout(style=${style})`);
 		this.inputBox.layout();
 		this.updateInputBoxPadding(style.collapsedFindWidget);
+		consoleObservableLogger.debug(`<<< Exiting layout(style=${style})`);
 	}
 
 	public enable(): void {
@@ -234,7 +247,9 @@ export class FindInput extends Widget {
 		this.caseSensitive?.enable();
 
 		for (const toggle of this.additionalToggles) {
+			consoleObservableLogger.debug('>>> Entering enable()');
 			toggle.enable();
+			consoleObservableLogger.debug('<<< Exiting enable()');
 		}
 	}
 
@@ -246,16 +261,22 @@ export class FindInput extends Widget {
 		this.caseSensitive?.disable();
 
 		for (const toggle of this.additionalToggles) {
+			consoleObservableLogger.debug('>>> Entering disable()');
 			toggle.disable();
+			consoleObservableLogger.debug('<<< Exiting disable()');
 		}
 	}
 
 	public setFocusInputOnOptionClick(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setFocusInputOnOptionClick(value=${value})`);
 		this.fixFocusOnOptionClickEnabled = value;
+		consoleObservableLogger.debug(`<<< Exiting setFocusInputOnOptionClick(value=${value})`);
 	}
 
 	public setEnabled(enabled: boolean): void {
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setEnabled(enabled=${enabled})`);
 			this.enable();
 		} else {
 			this.disable();
@@ -264,10 +285,13 @@ export class FindInput extends Widget {
 
 	public setAdditionalToggles(toggles: Toggle[] | undefined): void {
 		for (const currentToggle of this.additionalToggles) {
+			consoleObservableLogger.debug(`>>> Entering setAdditionalToggles(toggles=${toggles})`);
+			consoleObservableLogger.debug(`<<< Exiting setAdditionalToggles(toggles=${toggles})`);
 			currentToggle.domNode.remove();
 		}
 		this.additionalToggles = [];
 		this.additionalTogglesDisposables.value = new DisposableStore();
+		consoleObservableLogger.debug(`setAdditionalToggles(toggles=${toggles}): this.additionalToggles → ${this.additionalToggles}`);
 
 		for (const toggle of toggles ?? []) {
 			this.additionalTogglesDisposables.value.add(toggle);
@@ -293,6 +317,8 @@ export class FindInput extends Widget {
 	protected getToggleDomNodes(): HTMLElement[] {
 		const nodes: HTMLElement[] = [];
 		if (this.caseSensitive) {
+			consoleObservableLogger.debug('>>> Entering getToggleDomNodes()');
+			consoleObservableLogger.debug('<<< Exiting getToggleDomNodes()');
 			nodes.push(this.caseSensitive.domNode);
 		}
 		if (this.wholeWords) {
@@ -308,25 +334,33 @@ export class FindInput extends Widget {
 	}
 
 	public setActions(actions: ReadonlyArray<IAction> | undefined, actionViewItemProvider?: IActionViewItemProvider): void {
+		consoleObservableLogger.debug(`>>> Entering setActions(actions=${actions},actionViewItemProvider=${actionViewItemProvider})`);
 		this.inputBox.setActions(actions, actionViewItemProvider);
 		this.updateInputBoxPadding();
+		consoleObservableLogger.debug(`<<< Exiting setActions(actions=${actions},actionViewItemProvider=${actionViewItemProvider})`);
 	}
 
 	private updateInputBoxPadding(controlsHidden = false) {
+		consoleObservableLogger.debug(`>>> Entering updateInputBoxPadding(controlsHidden=${controlsHidden})`);
 		const togglesWidth = controlsHidden
 			? 0
 			: ((this.caseSensitive?.width() ?? 0) + (this.wholeWords?.width() ?? 0) + (this.regex?.width() ?? 0))
 			+ this.additionalToggles.reduce((r, t) => r + t.width(), 0);
 		this.inputBox.paddingRight = togglesWidth + this.inputBox.actionsWidth;
+		consoleObservableLogger.debug(`<<< Exiting updateInputBoxPadding(controlsHidden=${controlsHidden})`);
 	}
 
 	public clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.clearValidation();
 		this.setValue('');
 		this.focus();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	public getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.inputBox.value;
 	}
 
@@ -337,61 +371,85 @@ export class FindInput extends Widget {
 	}
 
 	public onSearchSubmit(): void {
+		consoleObservableLogger.debug('>>> Entering onSearchSubmit()');
 		this.inputBox.addToHistory();
+		consoleObservableLogger.debug('<<< Exiting onSearchSubmit()');
 	}
 
 	public select(): void {
+		consoleObservableLogger.debug('>>> Entering select()');
 		this.inputBox.select();
+		consoleObservableLogger.debug('<<< Exiting select()');
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.inputBox.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	public getCaseSensitive(): boolean {
+		consoleObservableLogger.debug('>>> Entering getCaseSensitive()');
+		consoleObservableLogger.debug('<<< Exiting getCaseSensitive()');
 		return this.caseSensitive?.checked ?? false;
 	}
 
 	public setCaseSensitive(value: boolean): void {
 		if (this.caseSensitive) {
+			consoleObservableLogger.debug(`>>> Entering setCaseSensitive(value=${value})`);
 			this.caseSensitive.checked = value;
+			consoleObservableLogger.debug(`<<< Exiting setCaseSensitive(value=${value})`);
 		}
 	}
 
 	public getWholeWords(): boolean {
+		consoleObservableLogger.debug('>>> Entering getWholeWords()');
+		consoleObservableLogger.debug('<<< Exiting getWholeWords()');
 		return this.wholeWords?.checked ?? false;
 	}
 
 	public setWholeWords(value: boolean): void {
 		if (this.wholeWords) {
+			consoleObservableLogger.debug(`>>> Entering setWholeWords(value=${value})`);
 			this.wholeWords.checked = value;
+			consoleObservableLogger.debug(`<<< Exiting setWholeWords(value=${value})`);
 		}
 	}
 
 	public getRegex(): boolean {
+		consoleObservableLogger.debug('>>> Entering getRegex()');
+		consoleObservableLogger.debug('<<< Exiting getRegex()');
 		return this.regex?.checked ?? false;
 	}
 
 	public setRegex(value: boolean): void {
 		if (this.regex) {
+			consoleObservableLogger.debug(`>>> Entering setRegex(value=${value})`);
 			this.regex.checked = value;
 			this.validate();
+			consoleObservableLogger.debug(`<<< Exiting setRegex(value=${value})`);
 		}
 	}
 
 	public focusOnCaseSensitive(): void {
+		consoleObservableLogger.debug('>>> Entering focusOnCaseSensitive()');
 		this.caseSensitive?.focus();
+		consoleObservableLogger.debug('<<< Exiting focusOnCaseSensitive()');
 	}
 
 	public focusOnRegex(): void {
+		consoleObservableLogger.debug('>>> Entering focusOnRegex()');
 		this.regex?.focus();
+		consoleObservableLogger.debug('<<< Exiting focusOnRegex()');
 	}
 
 	private _lastHighlightFindOptions: number = 0;
 	public highlightFindOptions(): void {
+		consoleObservableLogger.debug('>>> Entering highlightFindOptions()');
 		this.domNode.classList.remove('highlight-' + (this._lastHighlightFindOptions));
 		this._lastHighlightFindOptions = 1 - this._lastHighlightFindOptions;
 		this.domNode.classList.add('highlight-' + (this._lastHighlightFindOptions));
+		consoleObservableLogger.debug('<<< Exiting highlightFindOptions()');
 	}
 
 	public validate(): void {
@@ -399,14 +457,20 @@ export class FindInput extends Widget {
 	}
 
 	public showMessage(message: InputBoxMessage): void {
+		consoleObservableLogger.debug(`>>> Entering showMessage(message=${message})`);
 		this.inputBox.showMessage(message);
+		consoleObservableLogger.debug(`<<< Exiting showMessage(message=${message})`);
 	}
 
 	public clearMessage(): void {
+		consoleObservableLogger.debug('>>> Entering clearMessage()');
 		this.inputBox.hideMessage();
+		consoleObservableLogger.debug('<<< Exiting clearMessage()');
 	}
 
 	private clearValidation(): void {
+		consoleObservableLogger.debug('>>> Entering clearValidation()');
 		this.inputBox.hideMessage();
+		consoleObservableLogger.debug('<<< Exiting clearValidation()');
 	}
 }

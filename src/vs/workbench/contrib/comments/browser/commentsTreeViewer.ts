@@ -5,6 +5,7 @@
 
 import * as dom from '../../../../base/browser/dom.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderMarkdown } from '../../../../base/browser/markdownRenderer.js';
 import { IDisposable, DisposableStore } from '../../../../base/common/lifecycle.js';
 import { IResourceLabel, ResourceLabels } from '../../../browser/labels.js';
@@ -82,6 +83,8 @@ class CommentsModelVirtualDelegate implements IListVirtualDelegate<ResourceWithC
 
 	getHeight(element: any): number {
 		if ((element instanceof CommentNode) && element.hasReply()) {
+			consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 			return 44;
 		}
 		return 22;
@@ -89,6 +92,8 @@ class CommentsModelVirtualDelegate implements IListVirtualDelegate<ResourceWithC
 
 	public getTemplateId(element: any): string {
 		if (element instanceof ResourceWithCommentThreads) {
+			consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 			return CommentsModelVirtualDelegate.RESOURCE_ID;
 		}
 		if (element instanceof CommentNode) {
@@ -105,13 +110,18 @@ export class ResourceWithCommentsRenderer implements IListRenderer<ITreeNode<Res
 	constructor(
 		private labels: ResourceLabels
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(labels=${labels})`);
 	}
 
 	renderTemplate(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const labelContainer = dom.append(container, dom.$('.resource-container'));
 		const resourceLabel = this.labels.create(labelContainer);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): labelContainer → ${labelContainer}`);
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): resourceLabel → ${resourceLabel}`);
 		const separator = dom.append(labelContainer, dom.$('.separator'));
 		const owner = labelContainer.appendChild(dom.$('.owner'));
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): owner → ${owner}`);
 
 		return { resourceLabel, owner, separator };
 	}
@@ -121,7 +131,9 @@ export class ResourceWithCommentsRenderer implements IListRenderer<ITreeNode<Res
 		templateData.separator.innerText = '\u00b7';
 
 		if (node.element.ownerLabel) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},index=${index},templateData=${templateData})`);
 			templateData.owner.innerText = node.element.ownerLabel;
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},index=${index},templateData=${templateData})`);
 			templateData.separator.style.display = 'inline';
 		} else {
 			templateData.owner.innerText = '';
@@ -130,7 +142,9 @@ export class ResourceWithCommentsRenderer implements IListRenderer<ITreeNode<Res
 	}
 
 	disposeTemplate(templateData: IResourceTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.resourceLabel.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -142,20 +156,29 @@ export class CommentsMenus implements IDisposable {
 	) { }
 
 	getResourceActions(element: CommentNode): { actions: IAction[] } {
+		consoleObservableLogger.debug(`>>> Entering getResourceActions(element=${element})`);
 		const actions = this.getActions(MenuId.CommentsViewThreadActions, element);
+		consoleObservableLogger.debug(`getResourceActions(element=${element}): actions → ${actions}`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceActions(element=${element})`);
 		return { actions: actions.primary };
 	}
 
 	getResourceContextActions(element: CommentNode): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering getResourceContextActions(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getResourceContextActions(element=${element})`);
 		return this.getActions(MenuId.CommentsViewThreadActions, element).secondary;
 	}
 
 	public setContextKeyService(service: IContextKeyService) {
+		consoleObservableLogger.debug(`>>> Entering setContextKeyService(service=${service})`);
+		consoleObservableLogger.debug(`setContextKeyService(service=${service}): this.contextKeyService → ${this.contextKeyService}`);
 		this.contextKeyService = service;
 	}
 
 	private getActions(menuId: MenuId, element: CommentNode): { primary: IAction[]; secondary: IAction[] } {
 		if (!this.contextKeyService) {
+			consoleObservableLogger.debug(`>>> Entering getActions(menuId=${menuId},element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getActions(menuId=${menuId},element=${element})`);
 			return { primary: [], secondary: [] };
 		}
 
@@ -166,13 +189,17 @@ export class CommentsMenus implements IDisposable {
 			['canReply', element.thread.canReply]
 		];
 		const contextKeyService = this.contextKeyService.createOverlay(overlay);
+		consoleObservableLogger.debug(`getActions(menuId=${menuId},element=${element}): contextKeyService → ${contextKeyService}`);
 
 		const menu = this.menuService.getMenuActions(menuId, contextKeyService, { shouldForwardArgs: true });
+		consoleObservableLogger.debug(`getActions(menuId=${menuId},element=${element}): menu → ${menu}`);
 		return getContextMenuActions(menu, 'inline');
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.contextKeyService = undefined;
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -236,6 +263,8 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 
 	private getCountString(commentCount: number): string {
 		if (commentCount > 2) {
+			consoleObservableLogger.debug(`>>> Entering getCountString(commentCount=${commentCount})`);
+			consoleObservableLogger.debug(`<<< Exiting getCountString(commentCount=${commentCount})`);
 			return nls.localize('commentsCountReplies', "{0} replies", commentCount - 1);
 		} else if (commentCount === 2) {
 			return nls.localize('commentsCountReply', "1 reply");
@@ -245,12 +274,16 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 	}
 
 	private getRenderedComment(commentBody: IMarkdownString) {
+		consoleObservableLogger.debug(`>>> Entering getRenderedComment(commentBody=${commentBody})`);
 		const renderedComment = renderMarkdown(commentBody, {}, document.createElement('span'));
 		// eslint-disable-next-line no-restricted-syntax
 		const images = renderedComment.element.getElementsByTagName('img');
+		consoleObservableLogger.debug(`getRenderedComment(commentBody=${commentBody}): renderedComment → ${renderedComment}`);
+		consoleObservableLogger.debug(`getRenderedComment(commentBody=${commentBody}): images → ${images}`);
 		for (let i = 0; i < images.length; i++) {
 			const image = images[i];
 			const textDescription = dom.$('');
+			consoleObservableLogger.debug(`getRenderedComment(commentBody=${commentBody}): textDescription → ${textDescription}`);
 			textDescription.textContent = image.alt ? nls.localize('imageWithLabel', "Image: {0}", image.alt) : nls.localize('image', "Image");
 			image.replaceWith(textDescription);
 		}
@@ -258,17 +291,21 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 		const headings = [...renderedComment.element.getElementsByTagName('h1'), ...renderedComment.element.getElementsByTagName('h2'), ...renderedComment.element.getElementsByTagName('h3'), ...renderedComment.element.getElementsByTagName('h4'), ...renderedComment.element.getElementsByTagName('h5'), ...renderedComment.element.getElementsByTagName('h6')];
 		for (const heading of headings) {
 			const textNode = document.createTextNode(heading.textContent || '');
+			consoleObservableLogger.debug(`getRenderedComment(commentBody=${commentBody}): textNode → ${textNode}`);
 			heading.replaceWith(textNode);
 		}
 		while ((renderedComment.element.children.length > 1) && (renderedComment.element.firstElementChild?.tagName === 'HR')) {
 			renderedComment.element.removeChild(renderedComment.element.firstElementChild);
 		}
+		consoleObservableLogger.debug(`getRenderedComment(commentBody=${commentBody}): headings → ${headings}`);
 		return renderedComment;
 	}
 
 	private getIcon(threadState?: CommentThreadState, hasDraft?: boolean): ThemeIcon {
 		// Priority: draft > unresolved > resolved
 		if (hasDraft) {
+			consoleObservableLogger.debug(`>>> Entering getIcon(threadState=${threadState},hasDraft=${hasDraft})`);
+			consoleObservableLogger.debug(`<<< Exiting getIcon(threadState=${threadState},hasDraft=${hasDraft})`);
 			return Codicon.commentDraft;
 		} else if (threadState === CommentThreadState.Unresolved) {
 			return Codicon.commentUnresolved;
@@ -295,9 +332,11 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 			.filter(value => value.startsWith('codicon')));
 		// Check if any comment in the thread has draft state
 		const hasDraft = node.element.thread.comments?.some(comment => comment.state === CommentState.Draft);
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): hasDraft → ${hasDraft}`);
 		templateData.threadMetadata.icon.classList.add(...ThemeIcon.asClassNameArray(this.getIcon(node.element.threadState, hasDraft)));
 		if (node.element.threadState !== undefined) {
 			const color = this.getCommentThreadWidgetStateColor(node.element.threadState, this.themeService.getColorTheme());
+			consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): color → ${color}`);
 			templateData.threadMetadata.icon.style.setProperty(commentViewThreadStateColorVar, `${color}`);
 			templateData.threadMetadata.icon.style.color = `var(${commentViewThreadStateColorVar})`;
 		}
@@ -311,6 +350,7 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 			templateData.threadMetadata.commentPreview.innerText = originalComment.comment.body;
 		} else {
 			const renderedComment = this.getRenderedComment(originalComment.comment.body);
+			consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): renderedComment → ${renderedComment}`);
 			templateData.elementDisposables.add(renderedComment);
 			for (let i = renderedComment.element.children.length - 1; i >= 1; i--) {
 				renderedComment.element.removeChild(renderedComment.element.children[i]);
@@ -328,6 +368,7 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 		}
 
 		const menuActions = this.menus.getResourceActions(node.element);
+		consoleObservableLogger.debug(`renderElement(node=${node},index=${index},templateData=${templateData}): menuActions → ${menuActions}`);
 		templateData.actionBar.push(menuActions.actions, { icon: true, label: false });
 		templateData.actionBar.context = {
 			commentControlHandle: node.element.controllerHandle,
@@ -348,11 +389,15 @@ export class CommentNodeRenderer implements IListRenderer<ITreeNode<CommentNode>
 	}
 
 	private getCommentThreadWidgetStateColor(state: CommentThreadState | undefined, theme: IColorTheme): Color | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCommentThreadWidgetStateColor(state=${state},theme=${theme})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommentThreadWidgetStateColor(state=${state},theme=${theme})`);
 		return (state !== undefined) ? getCommentThreadStateIconColor(state, theme) : undefined;
 	}
 
 	disposeElement(_node: ITreeNode<CommentNode>, _index: number, templateData: ICommentThreadTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(_node=${_node},_index=${_index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(_node=${_node},_index=${_index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: ICommentThreadTemplateData): void {
@@ -389,6 +434,8 @@ export class Filter implements ITreeFilter<ResourceWithCommentThreads | CommentN
 
 	filter(element: ResourceWithCommentThreads | CommentNode, parentVisibility: TreeVisibility): TreeFilterResult<FilterData> {
 		if (this.options.filter === '' && this.options.showResolved && this.options.showUnresolved) {
+			consoleObservableLogger.debug(`>>> Entering filter(element=${element},parentVisibility=${parentVisibility})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(element=${element},parentVisibility=${parentVisibility})`);
 			return TreeVisibility.Visible;
 		}
 
@@ -402,9 +449,11 @@ export class Filter implements ITreeFilter<ResourceWithCommentThreads | CommentN
 	private filterResourceMarkers(resourceMarkers: ResourceWithCommentThreads): TreeFilterResult<FilterData> {
 		// Filter by text. Do not apply negated filters on resources instead use exclude patterns
 		if (this.options.textFilter.text && !this.options.textFilter.negate) {
+			consoleObservableLogger.debug(`>>> Entering filterResourceMarkers(resourceMarkers=${resourceMarkers})`);
 			const uriMatches = FilterOptions._filter(this.options.textFilter.text, basename(resourceMarkers.resource));
 			if (uriMatches) {
 				return { visibility: true, data: { type: FilterDataType.Resource, uriMatches: uriMatches || [] } };
+			consoleObservableLogger.debug(`<<< Exiting filterResourceMarkers(resourceMarkers=${resourceMarkers})`);
 			}
 		}
 
@@ -415,7 +464,10 @@ export class Filter implements ITreeFilter<ResourceWithCommentThreads | CommentN
 		const matchesResolvedState = (comment.threadState === undefined) || (this.options.showResolved && CommentThreadState.Resolved === comment.threadState) ||
 			(this.options.showUnresolved && CommentThreadState.Unresolved === comment.threadState);
 
+		consoleObservableLogger.debug(`filterCommentNode(comment=${comment},parentVisibility=${parentVisibility}): matchesResolvedState → ${matchesResolvedState}`);
 		if (!matchesResolvedState) {
+			consoleObservableLogger.debug(`>>> Entering filterCommentNode(comment=${comment},parentVisibility=${parentVisibility})`);
+			consoleObservableLogger.debug(`<<< Exiting filterCommentNode(comment=${comment},parentVisibility=${parentVisibility})`);
 			return false;
 		}
 
@@ -519,6 +571,8 @@ export class CommentsList extends WorkbenchObjectTree<CommentsModel | ResourceWi
 	private commentsOnContextMenu(treeEvent: ITreeContextMenuEvent<CommentsModel | ResourceWithCommentThreads | CommentNode | null>): void {
 		const node: CommentsModel | ResourceWithCommentThreads | CommentNode | null = treeEvent.element;
 		if (!(node instanceof CommentNode)) {
+			consoleObservableLogger.debug(`>>> Entering commentsOnContextMenu(treeEvent=${treeEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting commentsOnContextMenu(treeEvent=${treeEvent})`);
 			return;
 		}
 		const event: UIEvent = treeEvent.browserEvent;
@@ -528,6 +582,7 @@ export class CommentsList extends WorkbenchObjectTree<CommentsModel | ResourceWi
 
 		this.setFocus([node]);
 		const actions = this.menus.getResourceContextActions(node);
+		consoleObservableLogger.debug(`commentsOnContextMenu(treeEvent=${treeEvent}): actions → ${actions}`);
 		if (!actions.length) {
 			return;
 		}
@@ -536,6 +591,7 @@ export class CommentsList extends WorkbenchObjectTree<CommentsModel | ResourceWi
 			getActions: () => actions,
 			getActionViewItem: (action) => {
 				const keybinding = this.keybindingService.lookupKeybinding(action.id);
+				consoleObservableLogger.debug(`commentsOnContextMenu(treeEvent=${treeEvent}): keybinding → ${keybinding}`);
 				if (keybinding) {
 					return new ActionViewItem(action, action, { label: true, keybinding: keybinding.getLabel() });
 				}
@@ -556,18 +612,23 @@ export class CommentsList extends WorkbenchObjectTree<CommentsModel | ResourceWi
 	}
 
 	filterComments(): void {
+		consoleObservableLogger.debug('>>> Entering filterComments()');
 		this.refilter();
+		consoleObservableLogger.debug('<<< Exiting filterComments()');
 	}
 
 	getVisibleItemCount(): number {
 		let filtered = 0;
 		const root = this.getNode();
+		consoleObservableLogger.warn(`getVisibleItemCount(): root → ${root}`);
 
 		for (const resourceNode of root.children) {
+			consoleObservableLogger.debug('>>> Entering getVisibleItemCount()');
 			for (const commentNode of resourceNode.children) {
 				if (commentNode.visible && resourceNode.visible) {
 					filtered++;
 				}
+			consoleObservableLogger.debug('<<< Exiting getVisibleItemCount()');
 			}
 		}
 

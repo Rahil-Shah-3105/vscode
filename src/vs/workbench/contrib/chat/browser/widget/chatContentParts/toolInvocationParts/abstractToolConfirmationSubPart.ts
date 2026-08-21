@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,6 +43,7 @@ export class ChatConfirmationOpenedEditors extends Disposable {
 		@IEditorService private readonly _editorService: IEditorService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_toolInvocation=${_toolInvocation},_editorService=${_editorService})`);
 	}
 
 	/**
@@ -50,10 +52,12 @@ export class ChatConfirmationOpenedEditors extends Disposable {
 	 */
 	private async _trackOpen(open: () => Promise<void>): Promise<void> {
 		const before = new Set(this._editorService.editors);
+		consoleObservableLogger.debug(`_trackOpen(open=${open}): before → ${before}`);
 		try {
 			await open();
 		} finally {
 			const pane = this._editorService.activeEditorPane;
+			consoleObservableLogger.debug(`_trackOpen(open=${open}): pane → ${pane}`);
 			if (pane?.input && !before.has(pane.input)) {
 				this._opened.push({ editor: pane.input, groupId: pane.group.id });
 			}
@@ -68,15 +72,20 @@ export class ChatConfirmationOpenedEditors extends Disposable {
 	 */
 	override dispose(): void {
 		const stateKind = this._toolInvocation.state.get().type;
+		consoleObservableLogger.debug(`dispose(): stateKind → ${stateKind}`);
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (stateKind !== IChatToolInvocation.StateKind.WaitingForConfirmation && stateKind !== IChatToolInvocation.StateKind.WaitingForPostApproval) {
 			const toClose = this._opened.filter(({ editor }) => !editor.isDisposed() && !editor.isDirty());
 			if (toClose.length) {
+				consoleObservableLogger.debug(`dispose(): toClose → ${toClose}`);
 				this._editorService.closeEditors(toClose).catch(onUnexpectedError);
+				consoleObservableLogger.error('Exception in dispose():', (onUnexpectedError as Error).message, onUnexpectedError);
 			}
 		}
 
 		this._opened.length = 0;
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -120,14 +129,17 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 		@IChatToolRiskAssessmentService protected readonly riskAssessmentService: IChatToolRiskAssessmentService,
 	) {
 		super(toolInvocation);
+		consoleObservableLogger.debug(`>>> Entering constructor(toolInvocation=${toolInvocation},context=${context},instantiationService=${instantiationService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService},riskAssessmentService=${riskAssessmentService})`);
 
 		if (toolInvocation.kind !== 'toolInvocation') {
 			throw new Error('Confirmation only works with live tool invocations');
 		}
 
 		this.openedEditors = this._register(instantiationService.createInstance(ChatConfirmationOpenedEditors, toolInvocation));
+		consoleObservableLogger.debug(`<<< Exiting constructor(toolInvocation=${toolInvocation},context=${context},instantiationService=${instantiationService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},chatWidgetService=${chatWidgetService},languageModelToolsService=${languageModelToolsService},riskAssessmentService=${riskAssessmentService})`);
 	}
 	protected render(config: IToolConfirmationConfig) {
+		consoleObservableLogger.debug(`>>> Entering render(config=${config})`);
 		const { keybindingService, languageModelToolsService, toolInvocation } = this;
 
 		const state = toolInvocation.state.get();
@@ -141,15 +153,19 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 			buttons = this.buildCustomOptionButtons(toolInvocation, customOptions);
 		} else {
 			const allowTooltip = keybindingService.appendKeybinding(config.allowLabel, config.allowActionId);
+			consoleObservableLogger.debug(`render(config=${config}): allowTooltip → ${allowTooltip}`);
 			const skipTooltip = keybindingService.appendKeybinding(config.skipLabel, config.skipActionId);
+			consoleObservableLogger.debug(`render(config=${config}): skipTooltip → ${skipTooltip}`);
 
 			const additionalActions = this.additionalPrimaryActions();
+			consoleObservableLogger.debug(`render(config=${config}): additionalActions → ${additionalActions}`);
 
 			// find session scoped action
 			const sessionAction = this.useAllowOnceAsPrimary() ? undefined : additionalActions.find(
 				(action): action is IAbstractToolPrimaryAction => 'scope' in action && action.scope === 'session'
 			);
 
+			consoleObservableLogger.debug(`render(config=${config}): sessionAction → ${sessionAction}`);
 			// regular allow action
 			const allowAction: IAbstractToolPrimaryAction = {
 				label: config.allowLabel,
@@ -176,6 +192,7 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 					tooltip: skipTooltip,
 					data: () => {
 						this.confirmWith(toolInvocation, { type: ToolConfirmKind.Skipped });
+						consoleObservableLogger.debug(`render(config=${config}): buttons → ${buttons}`);
 					},
 					isSecondary: true,
 				}
@@ -183,7 +200,9 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 		}
 
 		const contentElement = this.createContentElement();
+		consoleObservableLogger.debug(`render(config=${config}): contentElement → ${contentElement}`);
 		const tool = languageModelToolsService.getTool(toolInvocation.toolId);
+		consoleObservableLogger.debug(`render(config=${config}): tool → ${tool}`);
 		// Risk badges describe a pending action, so they only show on the pre-execution
 		// confirmation, not after the tool has run.
 		const approvalReasonBadge = state.type === IChatToolInvocation.StateKind.WaitingForConfirmation
@@ -211,7 +230,9 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 			}
 		));
 
+		consoleObservableLogger.debug(`render(config=${config}): confirmWidget → ${confirmWidget}`);
 		const hasToolConfirmation = ChatContextKeys.Editing.hasToolConfirmation.bindTo(this.contextKeyService);
+		consoleObservableLogger.debug(`render(config=${config}): hasToolConfirmation → ${hasToolConfirmation}`);
 		hasToolConfirmation.set(true);
 
 		this._register(confirmWidget.onDidClick(({ button, isTouchClick }) => {
@@ -224,10 +245,13 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 		this._register(toDisposable(() => hasToolConfirmation.reset()));
 
 		this.domNode = confirmWidget.domNode;
+		consoleObservableLogger.debug(`render(config=${config}): this.domNode → ${this.domNode}`);
 	}
 
 	protected confirmWith(toolInvocation: IChatToolInvocation, reason: ConfirmedReason): void {
+		consoleObservableLogger.debug(`>>> Entering confirmWith(toolInvocation=${toolInvocation},reason=${reason})`);
 		IChatToolInvocation.confirmWith(toolInvocation, reason);
+		consoleObservableLogger.debug(`<<< Exiting confirmWith(toolInvocation=${toolInvocation},reason=${reason})`);
 	}
 
 	private buildCustomOptionButtons(toolInvocation: IChatToolInvocation, options: readonly ConfirmationOption[]): IChatConfirmationButton<(() => void)>[] {
@@ -245,6 +269,7 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 		});
 
 		const makeGroupButton = (group: ConfirmationOption[], isSecondary: boolean): IChatConfirmationButton<(() => void)> => {
+			consoleObservableLogger.debug(`>>> Entering makeGroupButton(group=${group},isSecondary=${isSecondary})`);
 			const [primary, ...rest] = group;
 			const button: IChatConfirmationButton<(() => void)> = {
 				...makeAction(primary),
@@ -253,6 +278,7 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 			if (rest.length > 0) {
 				const moreActions: (IChatConfirmationButton<(() => void)> | Separator)[] = [];
 				let prevGroup = primary.group;
+				consoleObservableLogger.debug(`makeGroupButton(group=${group},isSecondary=${isSecondary}): prevGroup → ${prevGroup}`);
 				for (const option of rest) {
 					if (option.group !== prevGroup) {
 						moreActions.push(new Separator());
@@ -261,7 +287,9 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 					prevGroup = option.group;
 				}
 				button.moreActions = moreActions;
+				consoleObservableLogger.debug(`buildCustomOptionButtons(toolInvocation=${toolInvocation},options=${options}): button.moreActions → ${button.moreActions}`);
 			}
+			consoleObservableLogger.debug(`makeGroupButton(group=${group},isSecondary=${isSecondary}): button.moreActions → ${button.moreActions}`);
 			return button;
 		};
 
@@ -277,6 +305,8 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 
 
 	protected additionalPrimaryActions(): AbstractToolPrimaryAction[] {
+		consoleObservableLogger.debug('>>> Entering additionalPrimaryActions()');
+		consoleObservableLogger.debug('<<< Exiting additionalPrimaryActions()');
 		return [];
 	}
 
@@ -286,6 +316,8 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 	 * as a `footerBanner` for the confirmation widget.
 	 */
 	protected createRiskBadgeDomNode(parameters: unknown): HTMLElement | undefined {
+		consoleObservableLogger.debug(`>>> Entering createRiskBadgeDomNode(parameters=${parameters})`);
+		consoleObservableLogger.debug(`<<< Exiting createRiskBadgeDomNode(parameters=${parameters})`);
 		return createToolRiskBadge(this._store, this.instantiationService, this.riskAssessmentService, this.languageModelToolsService, this.toolInvocation.toolId, parameters)?.domNode;
 	}
 
@@ -296,6 +328,8 @@ export abstract class AbstractToolConfirmationSubPart extends BaseChatToolInvoca
 	 * approval options are present).
 	 */
 	protected useAllowOnceAsPrimary(): boolean {
+		consoleObservableLogger.debug('>>> Entering useAllowOnceAsPrimary()');
+		consoleObservableLogger.debug('<<< Exiting useAllowOnceAsPrimary()');
 		return false;
 	}
 

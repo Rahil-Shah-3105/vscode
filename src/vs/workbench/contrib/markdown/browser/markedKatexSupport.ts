@@ -9,6 +9,7 @@ import { MarkdownSanitizerConfig } from '../../../../base/browser/markdownRender
 import { CodeWindow } from '../../../../base/browser/window.js';
 import { Lazy } from '../../../../base/common/lazy.js';
 import type * as marked from '../../../../base/common/marked/marked.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { katexContainerLatexAttributeName, MarkedKatexExtension } from '../common/markedKatexExtension.js';
 
 export class MarkedKatexSupport {
@@ -17,6 +18,8 @@ export class MarkedKatexSupport {
 		readonly allowedTags: readonly string[];
 		readonly allowedAttributes: ReadonlyArray<string | domSanitize.SanitizeAttributeRule>;
 	}): MarkdownSanitizerConfig {
+		consoleObservableLogger.debug(`>>> Entering getSanitizerOptions(baseConfig=${baseConfig})`);
+		consoleObservableLogger.debug(`<<< Exiting getSanitizerOptions(baseConfig=${baseConfig})`);
 		return {
 			allowedTags: {
 				override: [
@@ -66,18 +69,22 @@ export class MarkedKatexSupport {
 	private static sanitizeStyles(styleString: string, allowedProperties: readonly string[]): string {
 		const style = this.tempSanitizerRule.value;
 		style.cssText = styleString;
+		consoleObservableLogger.debug(`sanitizeStyles(styleString=${styleString},allowedProperties=${allowedProperties}): style.cssText → ${style.cssText}`);
 
 		const sanitizedProps = [];
 
 		for (let i = 0; i < style.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering sanitizeStyles(styleString=${styleString},allowedProperties=${allowedProperties})`);
 			const prop = style[i];
 			if (allowedProperties.includes(prop)) {
 				const value = style.getPropertyValue(prop);
+				consoleObservableLogger.debug(`sanitizeStyles(styleString=${styleString},allowedProperties=${allowedProperties}): value → ${value}`);
 				// Allow through lists of numbers with units or bare words like 'block'
 				// Main goal is to block things like 'url()'.
 				if (/^(([\d\.\-]+\w*\s?)+|\w+)$/.test(value)) {
 					sanitizedProps.push(`${prop}: ${value}`);
 				}
+			consoleObservableLogger.debug(`<<< Exiting sanitizeStyles(styleString=${styleString},allowedProperties=${allowedProperties})`);
 			}
 		}
 
@@ -85,6 +92,7 @@ export class MarkedKatexSupport {
 	}
 
 	private static sanitizeKatexStyles(styleString: string): string {
+		consoleObservableLogger.debug(`>>> Entering sanitizeKatexStyles(styleString=${styleString})`);
 		const allowedProperties = [
 			'display',
 			'position',
@@ -126,6 +134,7 @@ export class MarkedKatexSupport {
 			'float',
 			'clear',
 		];
+		consoleObservableLogger.debug(`<<< Exiting sanitizeKatexStyles(styleString=${styleString})`);
 		return this.sanitizeStyles(styleString, allowedProperties);
 	}
 
@@ -137,6 +146,8 @@ export class MarkedKatexSupport {
 
 	public static getExtension(window: CodeWindow, options: MarkedKatexExtension.MarkedKatexOptions = {}): marked.MarkedExtension | undefined {
 		if (!this._katex) {
+			consoleObservableLogger.debug(`>>> Entering getExtension(window=${window},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getExtension(window=${window},options=${options})`);
 			return undefined;
 		}
 
@@ -145,20 +156,26 @@ export class MarkedKatexSupport {
 	}
 
 	public static async loadExtension(window: CodeWindow, options: MarkedKatexExtension.MarkedKatexOptions = {}): Promise<marked.MarkedExtension> {
+		consoleObservableLogger.debug(`>>> Entering loadExtension(window=${window},options=${options})`);
 		const katex = await this._katexPromise.value;
 		this.ensureKatexStyles(window);
+		consoleObservableLogger.debug(`<<< Exiting loadExtension(window=${window},options=${options})`);
 		return MarkedKatexExtension.extension(katex, options);
 	}
 
 	public static ensureKatexStyles(window: CodeWindow) {
+		consoleObservableLogger.debug(`>>> Entering ensureKatexStyles(window=${window})`);
 		const doc = window.document;
 		// eslint-disable-next-line no-restricted-syntax
 		if (!doc.querySelector('link.katex')) {
 			const katexStyle = document.createElement('link');
+			consoleObservableLogger.debug(`ensureKatexStyles(window=${window}): katexStyle → ${katexStyle}`);
 			katexStyle.classList.add('katex');
 			katexStyle.rel = 'stylesheet';
+			consoleObservableLogger.debug(`ensureKatexStyles(window=${window}): katexStyle.rel → ${katexStyle.rel}`);
 			katexStyle.href = resolveAmdNodeModulePath('katex', 'dist/katex.min.css');
 			doc.head.appendChild(katexStyle);
+			consoleObservableLogger.debug(`<<< Exiting ensureKatexStyles(window=${window})`);
 		}
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class DebugWatchAccessibilityAnnouncer extends Disposable implements IWor
 
 	private _setListener(): void {
 		const value = this._configurationService.getValue('accessibility.debugWatchVariableAnnouncements');
+		consoleObservableLogger.debug(`_setListener(): value → ${value}`);
+		consoleObservableLogger.debug('>>> Entering _setListener()');
 		if (value && !this._listener.value) {
 			this._listener.value = this._debugService.getModel().onDidChangeWatchExpressionValue((e) => {
 				if (!e || e.value === Expression.DEFAULT_VALUE) {
@@ -43,6 +46,7 @@ export class DebugWatchAccessibilityAnnouncer extends Disposable implements IWor
 			});
 		} else {
 			this._listener.clear();
+			consoleObservableLogger.debug('<<< Exiting _setListener()');
 		}
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -91,24 +92,30 @@ export interface FlowChartRenderResult {
  */
 function truncateLabel(text: string, maxLength: number): string {
 	if (text.length <= maxLength) {
+		consoleObservableLogger.debug(`>>> Entering truncateLabel(text=${text},maxLength=${maxLength})`);
+	consoleObservableLogger.debug(`<<< Exiting truncateLabel(text=${text},maxLength=${maxLength})`);
 		return text;
 	}
 	return text.substring(0, maxLength - 1) + '\u2026';
 }
 
 export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
+	consoleObservableLogger.debug(`>>> Entering buildFlowGraph(events=${events})`);
 	// Before filtering, extract description metadata from subagent events
 	// that will be filtered out, so we can enrich the surviving sibling events.
 	const subagentToolNames = ['runSubagent', 'search_subagent'];
+	consoleObservableLogger.debug(`buildFlowGraph(events=${events}): subagentToolNames → ${subagentToolNames}`);
 
 	/**
 	 * Check whether a name matches a known subagent tool name.
 	 * Handles exact matches and names with suffixes (e.g.
 	 * "runSubagent-default", "runSubagent (agent)", "runSubagent: desc").
 	 * Callers must strip any emoji prefix before calling.
+	consoleObservableLogger.debug(`<<< Exiting buildFlowGraph(events=${events})`);
 	 */
 	function isSubagentName(name: string): boolean {
 		for (const toolName of subagentToolNames) {
+			consoleObservableLogger.debug(`>>> Entering isSubagentName(name=${name})`);
 			if (name === toolName) {
 				return true;
 			}
@@ -117,6 +124,7 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 				if (nextChar === '-' || nextChar === ' ' || nextChar === '(' || nextChar === ':') {
 					return true;
 				}
+			consoleObservableLogger.debug(`<<< Exiting isSubagentName(name=${name})`);
 			}
 		}
 		return false;
@@ -125,6 +133,8 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 	/** Strip the leading tool emoji prefix if present. */
 	const emojiPrefixRe = /^\u{1F6E0}\uFE0F?\s*/u;
 	function stripToolEmoji(name: string): string {
+		consoleObservableLogger.debug(`>>> Entering stripToolEmoji(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting stripToolEmoji(name=${name})`);
 		return name.replace(emojiPrefixRe, '');
 	}
 
@@ -149,13 +159,17 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 
 	function getSubagentDescription(event: IChatDebugEvent): string | undefined {
 		if (event.kind !== 'subagentInvocation' || !event.parentEventId) {
+			consoleObservableLogger.debug(`>>> Entering getSubagentDescription(event=${event})`);
+			consoleObservableLogger.debug(`<<< Exiting getSubagentDescription(event=${event})`);
 			return undefined;
 		}
 		const descs = completionDescsByParent.get(event.parentEventId);
+		consoleObservableLogger.debug(`getSubagentDescription(event=${event}): descs → ${descs}`);
 		if (!descs || descs.length === 0) {
 			return event.description && event.description !== event.agentName ? event.description : undefined;
 		}
 		const idx = startedCountByParent.get(event.parentEventId) ?? 0;
+		consoleObservableLogger.debug(`getSubagentDescription(event=${event}): idx → ${idx}`);
 		startedCountByParent.set(event.parentEventId, idx + 1);
 		return descs[idx] ?? descs[0];
 	}
@@ -208,18 +222,24 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 
 	function toFlowNode(event: IChatDebugEvent): FlowNode {
 		const children = event.id ? idToChildren.get(event.id) : undefined;
+		consoleObservableLogger.debug(`toFlowNode(event=${event}): children → ${children}`);
 
 		// Remap generic events with well-known names to their proper kind
 		// so they get correct styling and sublabel treatment.
 		const effectiveKind = getEffectiveKind(event);
+		consoleObservableLogger.debug(`toFlowNode(event=${event}): effectiveKind → ${effectiveKind}`);
 
 		// For subagent invocations, enrich with description from the
 		// filtered-out completion sibling, or fall back to the event's own field.
 		let label = getEventLabel(event, effectiveKind);
+		consoleObservableLogger.debug(`toFlowNode(event=${event}): label → ${label}`);
 		const sublabel = getEventSublabel(event, effectiveKind);
+		consoleObservableLogger.debug(`toFlowNode(event=${event}): sublabel → ${sublabel}`);
 		let tooltip = getEventTooltip(event);
+		consoleObservableLogger.debug(`toFlowNode(event=${event}): tooltip → ${tooltip}`);
 		let description: string | undefined;
 		if (effectiveKind === 'subagentInvocation') {
+			consoleObservableLogger.debug(`>>> Entering toFlowNode(event=${event})`);
 			description = getSubagentDescription(event);
 			// Strip any existing "Subagent:" prefix from the description to
 			// avoid double-prefixing (e.g. "Subagent: Subagent: name").
@@ -232,10 +252,13 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 			if (description) {
 				// Ensure description appears in tooltip if not already present
 				if (tooltip && !tooltip.includes(description)) {
+					consoleObservableLogger.debug(`toFlowNode(event=${event}): cleanDesc → ${cleanDesc}`);
 					const lines = tooltip.split('\n');
+					consoleObservableLogger.debug(`toFlowNode(event=${event}): lines → ${lines}`);
 					lines.splice(1, 0, description);
 					tooltip = lines.join('\n');
 				}
+			consoleObservableLogger.debug(`<<< Exiting toFlowNode(event=${event})`);
 			}
 		}
 
@@ -263,16 +286,21 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 
 	function collapseSubagentToolCalls(nodeList: FlowNode[]): FlowNode[] {
 		let changed = false;
+		consoleObservableLogger.debug(`collapseSubagentToolCalls(nodeList=${nodeList}): changed → ${changed}`);
 		const result: FlowNode[] = [];
 		for (const node of nodeList) {
+			consoleObservableLogger.debug(`>>> Entering collapseSubagentToolCalls(nodeList=${nodeList})`);
 			if (node.kind === 'toolCall' && isSubagentName(stripToolEmoji(node.label))) {
 				changed = true;
 				// Flatten any child_session_ref intermediaries first so
 				// the subagentInvocation becomes a direct child.
 				const flatChildren = flattenChildSessionRefs(node.children);
+				consoleObservableLogger.debug(`collapseSubagentToolCalls(nodeList=${nodeList}): flatChildren → ${flatChildren}`);
 				const subagentChildren = flatChildren.filter(c => c.kind === 'subagentInvocation');
+				consoleObservableLogger.debug(`collapseSubagentToolCalls(nodeList=${nodeList}): subagentChildren → ${subagentChildren}`);
 				if (subagentChildren.length > 0) {
 					const otherChildren = flatChildren.filter(c => c.kind !== 'subagentInvocation');
+					consoleObservableLogger.debug(`collapseSubagentToolCalls(nodeList=${nodeList}): otherChildren → ${otherChildren}`);
 					// Each subagent child gets its own children; non-subagent
 					// siblings (which are rare) are added to the first subagent.
 					for (let i = 0; i < subagentChildren.length; i++) {
@@ -303,6 +331,8 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 
 	function flattenChildSessionRefs(nodeList: FlowNode[]): FlowNode[] {
 		if (!nodeList.some(n => n.kind === 'generic' && n.category === 'subagent')) {
+			consoleObservableLogger.debug(`>>> Entering flattenChildSessionRefs(nodeList=${nodeList})`);
+			consoleObservableLogger.debug(`<<< Exiting flattenChildSessionRefs(nodeList=${nodeList})`);
 			return nodeList; // fast path: nothing to flatten
 		}
 		const result: FlowNode[] = [];
@@ -311,6 +341,7 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 				// child_session_ref placeholder — find the subagentInvocation
 				// and move all siblings into it as children.
 				const subagentChild = node.children.find(c => c.kind === 'subagentInvocation');
+				consoleObservableLogger.debug(`flattenChildSessionRefs(nodeList=${nodeList}): subagentChild → ${subagentChild}`);
 				if (subagentChild) {
 					const siblings = node.children.filter(c => c !== subagentChild);
 					result.push({
@@ -318,6 +349,7 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 						children: [...subagentChild.children, ...siblings],
 					});
 				} else {
+					consoleObservableLogger.debug(`flattenChildSessionRefs(nodeList=${nodeList}): siblings → ${siblings}`);
 					// No subagent child — promote all children
 					result.push(...node.children);
 				}
@@ -346,6 +378,7 @@ export function buildFlowGraph(events: readonly IChatDebugEvent[]): FlowNode[] {
 export function filterFlowNodes(nodes: FlowNode[], options: FlowFilterOptions): FlowNode[] {
 	let result = filterByKind(nodes, options.isKindVisible);
 	if (options.textFilter) {
+		consoleObservableLogger.debug(`>>> Entering filterFlowNodes(nodes=${nodes},options=${options})`);
 		result = filterByText(result, options.textFilter);
 	}
 	return result;
@@ -354,6 +387,7 @@ export function filterFlowNodes(nodes: FlowNode[], options: FlowFilterOptions): 
 function filterByKind(nodes: FlowNode[], isKindVisible: (kind: string, category?: string) => boolean): FlowNode[] {
 	const result: FlowNode[] = [];
 	let changed = false;
+	consoleObservableLogger.debug(`filterByKind(nodes=${nodes},isKindVisible=${isKindVisible}): changed → ${changed}`);
 	for (const node of nodes) {
 		if (!isKindVisible(node.kind, node.category)) {
 			changed = true;
@@ -366,6 +400,7 @@ function filterByKind(nodes: FlowNode[], isKindVisible: (kind: string, category?
 			continue;
 		}
 		const filteredChildren = filterByKind(node.children, isKindVisible);
+		consoleObservableLogger.debug(`filterByKind(nodes=${nodes},isKindVisible=${isKindVisible}): filteredChildren → ${filteredChildren}`);
 		if (filteredChildren !== node.children) {
 			changed = true;
 			result.push({ ...node, children: filteredChildren });
@@ -378,6 +413,8 @@ function filterByKind(nodes: FlowNode[], isKindVisible: (kind: string, category?
 
 
 function nodeMatchesText(node: FlowNode, text: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering nodeMatchesText(node=${node},text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting nodeMatchesText(node=${node},text=${text})`);
 	return node.label.toLowerCase().includes(text) ||
 		(node.sublabel?.toLowerCase().includes(text) ?? false) ||
 		(node.tooltip?.toLowerCase().includes(text) ?? false);
@@ -386,6 +423,7 @@ function nodeMatchesText(node: FlowNode, text: string): boolean {
 function filterByText(nodes: FlowNode[], text: string): FlowNode[] {
 	const result: FlowNode[] = [];
 	for (const node of nodes) {
+		consoleObservableLogger.debug(`>>> Entering filterByText(nodes=${nodes},text=${text})`);
 		if (nodeMatchesText(node, text)) {
 			// Node matches — keep it with all descendants
 			result.push(node);
@@ -415,6 +453,7 @@ export interface FlowSliceResult {
 function countNodes(nodes: readonly FlowNode[]): number {
 	let count = 0;
 	for (const node of nodes) {
+		consoleObservableLogger.debug(`>>> Entering countNodes(nodes=${nodes})`);
 		count += 1 + countNodes(node.children);
 	}
 	return count;
@@ -429,7 +468,10 @@ function countNodes(nodes: readonly FlowNode[]): number {
  */
 export function sliceFlowNodes(nodes: readonly FlowNode[], maxCount: number): FlowSliceResult {
 	const totalCount = countNodes(nodes);
+	consoleObservableLogger.debug(`sliceFlowNodes(nodes=${nodes},maxCount=${maxCount}): totalCount → ${totalCount}`);
 	if (totalCount <= maxCount) {
+		consoleObservableLogger.debug(`>>> Entering sliceFlowNodes(nodes=${nodes},maxCount=${maxCount})`);
+		consoleObservableLogger.debug(`<<< Exiting sliceFlowNodes(nodes=${nodes},maxCount=${maxCount})`);
 		return { nodes: nodes as FlowNode[], totalCount, shownCount: totalCount };
 	}
 
@@ -438,6 +480,7 @@ export function sliceFlowNodes(nodes: readonly FlowNode[], maxCount: number): Fl
 	function sliceTree(nodeList: readonly FlowNode[]): FlowNode[] {
 		const result: FlowNode[] = [];
 		for (const node of nodeList) {
+			consoleObservableLogger.debug(`>>> Entering sliceTree(nodeList=${nodeList})`);
 			if (remaining <= 0) {
 				break;
 			}
@@ -446,7 +489,9 @@ export function sliceFlowNodes(nodes: readonly FlowNode[], maxCount: number): Fl
 				result.push(node.children.length === 0 ? node : { ...node, children: [] });
 			} else {
 				const slicedChildren = sliceTree(node.children);
+				consoleObservableLogger.debug(`sliceTree(nodeList=${nodeList}): slicedChildren → ${slicedChildren}`);
 				result.push(slicedChildren !== node.children ? { ...node, children: slicedChildren } : node);
+			consoleObservableLogger.debug(`<<< Exiting sliceTree(nodeList=${nodeList})`);
 			}
 		}
 		return result;
@@ -460,6 +505,8 @@ export function sliceFlowNodes(nodes: readonly FlowNode[], maxCount: number): Fl
 // ---- Discovery node merging ----
 
 function isDiscoveryNode(node: FlowNode): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDiscoveryNode(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isDiscoveryNode(node=${node})`);
 	return node.kind === 'generic' && node.category === 'discovery';
 }
 
@@ -535,6 +582,8 @@ export function mergeDiscoveryNodes(
 // ---- Tool call node merging ----
 
 function isToolCallNode(node: FlowNode): boolean {
+	consoleObservableLogger.debug(`>>> Entering isToolCallNode(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolCallNode(node=${node})`);
 	return node.kind === 'toolCall';
 }
 
@@ -544,6 +593,8 @@ function isToolCallNode(node: FlowNode): boolean {
  * emoji prefix stripped), so the label itself is the canonical tool name.
  */
 function getToolName(node: FlowNode): string {
+	consoleObservableLogger.debug(`>>> Entering getToolName(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting getToolName(node=${node})`);
 	return node.label;
 }
 
@@ -619,8 +670,10 @@ export function mergeToolCallNodes(
  */
 function getEffectiveKind(event: IChatDebugEvent): IChatDebugEvent['kind'] {
 	if (event.kind === 'generic') {
+		consoleObservableLogger.debug(`>>> Entering getEffectiveKind(event=${event})`);
 		const name = event.name.toLowerCase().replace(/[\s_-]+/g, '');
 		if (name === 'usermessage' || name === 'userprompt' || name === 'user' || name.startsWith('usermessage')) {
+			consoleObservableLogger.debug(`getEffectiveKind(event=${event}): name → ${name}`);
 			return 'userMessage';
 		}
 		if (name === 'response' || name.startsWith('agentresponse') || name.startsWith('assistantresponse') || name.startsWith('modelresponse')) {
@@ -651,6 +704,7 @@ function getEventLabel(event: IChatDebugEvent, effectiveKind?: IChatDebugEvent['
 		case 'agentResponse':
 			return localize('agentResponseLabel', "Agent Response");
 		case 'generic':
+			consoleObservableLogger.debug(`<<< Exiting getEventLabel(event=${event},effectiveKind=${effectiveKind})`);
 			return event.kind === 'generic' ? event.name : localize('genericLabel', "Event");
 	}
 }
@@ -709,8 +763,11 @@ function getEventSublabel(event: IChatDebugEvent, effectiveKind?: IChatDebugEven
 			const lines = text.split('\n');
 			let firstLine = '';
 			for (const line of lines) {
+				consoleObservableLogger.debug(`getEventSublabel(event=${event},effectiveKind=${effectiveKind}): lines → ${lines}`);
+				consoleObservableLogger.debug(`getEventSublabel(event=${event},effectiveKind=${effectiveKind}): firstLine → ${firstLine}`);
 				const trimmed = line.trim();
 				if (trimmed && trimmed.length > 2) {
+					consoleObservableLogger.debug(`getEventSublabel(event=${event},effectiveKind=${effectiveKind}): trimmed → ${trimmed}`);
 					firstLine = trimmed;
 					break;
 				}
@@ -725,18 +782,23 @@ function getEventSublabel(event: IChatDebugEvent, effectiveKind?: IChatDebugEven
 			return firstLine.length > 60 ? firstLine.substring(0, 57) + '...' : firstLine;
 		}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getEventSublabel(event=${event},effectiveKind=${effectiveKind})`);
 			return undefined;
 	}
 }
 
 function formatDuration(ms: number): string {
 	if (ms < 1000) {
+		consoleObservableLogger.debug(`>>> Entering formatDuration(ms=${ms})`);
+	consoleObservableLogger.debug(`<<< Exiting formatDuration(ms=${ms})`);
 		return `${ms}ms`;
 	}
 	return `${(ms / 1000).toFixed(1)}s`;
 }
 
 function isErrorEvent(event: IChatDebugEvent): boolean {
+	consoleObservableLogger.debug(`>>> Entering isErrorEvent(event=${event})`);
+	consoleObservableLogger.debug(`<<< Exiting isErrorEvent(event=${event})`);
 	return (event.kind === 'toolCall' && event.result === 'error') ||
 		(event.kind === 'generic' && event.level === 3 /* ChatDebugLogLevel.Error */) ||
 		(event.kind === 'subagentInvocation' && event.status === 'failed');
@@ -749,6 +811,7 @@ function getEventTooltip(event: IChatDebugEvent): string | undefined {
 		case 'userMessage': {
 			const msg = event.message.trim();
 			if (msg.length > TOOLTIP_MAX_LENGTH) {
+				consoleObservableLogger.debug(`getEventTooltip(event=${event}): msg → ${msg}`);
 				return msg.substring(0, TOOLTIP_MAX_LENGTH) + '\u2026';
 			}
 			return msg || undefined;
@@ -757,10 +820,12 @@ function getEventTooltip(event: IChatDebugEvent): string | undefined {
 			const parts: string[] = [event.toolName];
 			if (event.input) {
 				const input = event.input.trim();
+				consoleObservableLogger.debug(`getEventTooltip(event=${event}): input → ${input}`);
 				parts.push(localize('tooltipInput', "Input: {0}", input.length > TOOLTIP_MAX_LENGTH ? input.substring(0, TOOLTIP_MAX_LENGTH) + '\u2026' : input));
 			}
 			if (event.output) {
 				const output = event.output.trim();
+				consoleObservableLogger.debug(`getEventTooltip(event=${event}): output → ${output}`);
 				parts.push(localize('tooltipOutput', "Output: {0}", output.length > TOOLTIP_MAX_LENGTH ? output.substring(0, TOOLTIP_MAX_LENGTH) + '\u2026' : output));
 			}
 			if (event.result) {
@@ -787,6 +852,7 @@ function getEventTooltip(event: IChatDebugEvent): string | undefined {
 		case 'generic': {
 			if (event.details) {
 				const details = event.details.trim();
+				consoleObservableLogger.debug(`getEventTooltip(event=${event}): details → ${details}`);
 				return details.length > TOOLTIP_MAX_LENGTH ? details.substring(0, TOOLTIP_MAX_LENGTH) + '\u2026' : details;
 			}
 			return undefined;
@@ -814,6 +880,7 @@ function getEventTooltip(event: IChatDebugEvent): string | undefined {
 			return parts.length > 0 ? parts.join('\n') : undefined;
 		}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getEventTooltip(event=${event})`);
 			return undefined;
 	}
 }

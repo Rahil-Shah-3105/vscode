@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -129,6 +130,8 @@ export abstract class AbstractEditorNavigationQuickAccessProvider implements IQu
 	 * Subclasses to implement if they can operate on the text editor.
 	 */
 	protected canProvideWithTextEditor(editor: IEditor): boolean {
+		consoleObservableLogger.debug(`>>> Entering canProvideWithTextEditor(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting canProvideWithTextEditor(editor=${editor})`);
 		return true;
 	}
 
@@ -146,17 +149,22 @@ export abstract class AbstractEditorNavigationQuickAccessProvider implements IQu
 		editor.setSelection(options.range, TextEditorSelectionSource.JUMP);
 		editor.revealRangeInCenter(options.range, ScrollType.Smooth);
 		if (!options.preserveFocus) {
+			consoleObservableLogger.debug(`>>> Entering gotoLocation(options=${options})`);
 			editor.focus();
 		}
 
 		const model = this.getModel(editor);
+		consoleObservableLogger.debug(`gotoLocation(options=${options}): model → ${model}`);
 		if (model) {
 			const lineContent = model.getLineContent(options.range.startLineNumber);
 			status(localize('gotoLocation.status', "Line {0}, column {1}: {2}", options.range.startLineNumber, options.range.startColumn, lineContent));
+			consoleObservableLogger.debug(`gotoLocation(options=${options}): lineContent → ${lineContent}`);
 		}
 	}
 
 	protected getModel(editor: IEditor | IDiffEditor): ITextModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering getModel(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting getModel(editor=${editor})`);
 		return isDiffEditor(editor) ?
 			editor.getModel()?.modified :
 			editor.getModel() as ITextModel;
@@ -186,6 +194,7 @@ export abstract class AbstractEditorNavigationQuickAccessProvider implements IQu
 
 	addDecorations(editor: IEditor, range: IRange): void {
 		editor.changeDecorations(changeAccessor => {
+		consoleObservableLogger.debug(`>>> Entering addDecorations(editor=${editor},range=${range})`);
 
 			// Reset old decorations if any
 			const deleteDecorations: string[] = [];
@@ -196,6 +205,7 @@ export abstract class AbstractEditorNavigationQuickAccessProvider implements IQu
 				this.rangeHighlightDecorationId = undefined;
 			}
 
+			consoleObservableLogger.debug(`addDecorations(editor=${editor},range=${range}): this.rangeHighlightDecorationId → ${this.rangeHighlightDecorationId}`);
 			// Add new decorations for the range
 			const newDecorations: IModelDeltaDecoration[] = [
 
@@ -226,11 +236,14 @@ export abstract class AbstractEditorNavigationQuickAccessProvider implements IQu
 
 			this.rangeHighlightDecorationId = { rangeHighlightId, overviewRulerDecorationId };
 		});
+		consoleObservableLogger.debug(`<<< Exiting addDecorations(editor=${editor},range=${range})`);
 	}
 
 	clearDecorations(editor: IEditor): void {
 		const rangeHighlightDecorationId = this.rangeHighlightDecorationId;
+		consoleObservableLogger.debug(`clearDecorations(editor=${editor}): rangeHighlightDecorationId → ${rangeHighlightDecorationId}`);
 		if (rangeHighlightDecorationId) {
+			consoleObservableLogger.debug(`>>> Entering clearDecorations(editor=${editor})`);
 			editor.changeDecorations(changeAccessor => {
 				changeAccessor.deltaDecorations([
 					rangeHighlightDecorationId.overviewRulerDecorationId,
@@ -239,6 +252,7 @@ export abstract class AbstractEditorNavigationQuickAccessProvider implements IQu
 			});
 
 			this.rangeHighlightDecorationId = undefined;
+			consoleObservableLogger.debug(`clearDecorations(editor=${editor}): this.rangeHighlightDecorationId → ${this.rangeHighlightDecorationId}`);
 		}
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,11 +68,14 @@ function main(): void {
 	run(process.execPath, [join(repoRoot, 'scripts', 'test-agent-host-e2e.ts')], testEnvironment);
 
 	const rawFiles = readdirSync(rawCoveragePath).filter(file => file.endsWith('.json'));
+	consoleObservableLogger.debug(`main(): rawFiles → ${rawFiles}`);
+	consoleObservableLogger.debug('>>> Entering main()');
 	if (rawFiles.length === 0) {
 		throw new Error(`No raw V8 coverage files were written to ${rawCoveragePath}`);
 	}
 
 	const c8Path = join(repoRoot, 'node_modules', 'c8', 'bin', 'c8.js');
+	consoleObservableLogger.debug(`main(): c8Path → ${c8Path}`);
 	run(process.execPath, [
 		c8Path,
 		'report',
@@ -94,16 +98,21 @@ function main(): void {
 	console.log(`Agent host E2E coverage stats written to ${relative(repoRoot, statsPath)}`);
 	writeProtocolSurfaceStats();
 	console.log(`Agent host protocol surface stats written to ${relative(repoRoot, surfaceStatsPath)}`);
+	consoleObservableLogger.debug('<<< Exiting main()');
 }
 
 function validateEnvironment(): void {
 	const enabledFlags = incompatibleFlags.filter(flag => process.env[flag] === '1');
+	consoleObservableLogger.debug(`validateEnvironment(): enabledFlags → ${enabledFlags}`);
+	consoleObservableLogger.debug('>>> Entering validateEnvironment()');
 	if (enabledFlags.length > 0) {
 		throw new Error(`Agent host E2E coverage requires deterministic replay; unset ${enabledFlags.join(', ')}`);
 	}
 
 	const missingPackages = providerPackages.filter(packageName => !existsSync(join(repoRoot, 'node_modules', ...packageName.split('/'))));
+	consoleObservableLogger.debug(`validateEnvironment(): missingPackages → ${missingPackages}`);
 	if (missingPackages.length > 0) {
+		consoleObservableLogger.debug('<<< Exiting validateEnvironment()');
 		throw new Error(`Agent host E2E coverage requires all provider dependencies; run npm install to add ${missingPackages.join(', ')}`);
 	}
 }
@@ -115,6 +124,8 @@ function run(command: string, args: readonly string[], environment: NodeJS.Proce
 		stdio: 'inherit',
 	});
 	if (result.error) {
+		consoleObservableLogger.debug(`>>> Entering run(command=${command},args=${args},environment=${environment})`);
+		consoleObservableLogger.debug(`<<< Exiting run(command=${command},args=${args},environment=${environment})`);
 		throw result.error;
 	}
 	if (result.status !== 0) {
@@ -126,6 +137,8 @@ function run(command: string, args: readonly string[], environment: NodeJS.Proce
 function writeStats(): void {
 	const summary: unknown = JSON.parse(readFileSync(summaryPath, 'utf8'));
 	if (!isRecord(summary)) {
+		consoleObservableLogger.debug('>>> Entering writeStats()');
+		consoleObservableLogger.debug('<<< Exiting writeStats()');
 		throw new Error('The c8 coverage summary must be an object');
 	}
 	const fileEntries = Object.entries(summary)
@@ -133,6 +146,7 @@ function writeStats(): void {
 		.map(([filePath, coverage]): readonly [string, Coverage] => [toSourcePath(filePath), normalizeCoverage(coverage, filePath)])
 		.sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
 	if (fileEntries.length === 0) {
+		consoleObservableLogger.debug(`writeStats(): fileEntries → ${fileEntries}`);
 		throw new Error('The c8 report did not contain any loaded agent host source files');
 	}
 
@@ -145,7 +159,9 @@ function writeStats(): void {
 	}
 
 	const total = aggregateCoverage(Object.values(files));
+	consoleObservableLogger.debug(`writeStats(): total → ${total}`);
 	const reportedTotal = normalizeCoverage(summary.total, 'total');
+	consoleObservableLogger.debug(`writeStats(): reportedTotal → ${reportedTotal}`);
 	for (const metricName of metricNames) {
 		if (total[metricName].total !== reportedTotal[metricName].total || total[metricName].covered !== reportedTotal[metricName].covered) {
 			throw new Error(`The normalized ${metricName} total does not match c8's total`);
@@ -171,8 +187,10 @@ function writeStats(): void {
 
 function toSourcePath(filePath: string): string {
 	const absolutePath = isAbsolute(filePath) ? filePath : resolve(repoRoot, filePath);
+	consoleObservableLogger.debug(`toSourcePath(filePath=${filePath}): absolutePath → ${absolutePath}`);
 	const repoRelativePath = relative(repoRoot, absolutePath).split(sep).join('/');
 	if (!/^src\/vs\/platform\/agentHost\/(?:common|node)\/.+\.ts$/.test(repoRelativePath) || repoRelativePath.includes('/test/')) {
+		consoleObservableLogger.debug(`>>> Entering toSourcePath(filePath=${filePath})`);
 		throw new Error(`Unexpected file in agent host E2E coverage: ${filePath}`);
 	}
 	return repoRelativePath;
@@ -180,6 +198,8 @@ function toSourcePath(filePath: string): string {
 
 function normalizeCoverage(coverage: unknown, label: string): Coverage {
 	if (!isRecord(coverage)) {
+		consoleObservableLogger.debug(`>>> Entering normalizeCoverage(coverage=${coverage},label=${label})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeCoverage(coverage=${coverage},label=${label})`);
 		throw new Error(`Missing coverage metrics for ${label}`);
 	}
 	return {
@@ -200,6 +220,8 @@ function normalizeMetric(metric: unknown, metricName: MetricName, label: string)
 		|| metric.covered < 0
 		|| metric.covered > metric.total
 	) {
+		consoleObservableLogger.debug(`>>> Entering normalizeMetric(metric=${metric},metricName=${metricName},label=${label})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeMetric(metric=${metric},metricName=${metricName},label=${label})`);
 		throw new Error(`Invalid ${metricName} coverage for ${label}`);
 	}
 	return createMetric(metric.covered, metric.total);
@@ -213,9 +235,11 @@ function aggregateCoverage(coverageEntries: readonly Coverage[]): Coverage {
 		lines: { covered: 0, total: 0 },
 	};
 	for (const coverage of coverageEntries) {
+		consoleObservableLogger.debug(`>>> Entering aggregateCoverage(coverageEntries=${coverageEntries})`);
 		for (const metricName of metricNames) {
 			counts[metricName].covered += coverage[metricName].covered;
 			counts[metricName].total += coverage[metricName].total;
+		consoleObservableLogger.debug(`<<< Exiting aggregateCoverage(coverageEntries=${coverageEntries})`);
 		}
 	}
 	return {
@@ -227,11 +251,15 @@ function aggregateCoverage(coverageEntries: readonly Coverage[]): Coverage {
 }
 
 function createMetric(covered: number, total: number): ICoverageMetric {
+	consoleObservableLogger.debug(`>>> Entering createMetric(covered=${covered},total=${total})`);
 	const percentage = total === 0 ? 100 : Math.floor((100_000 * covered) / total / 10) / 100;
+	consoleObservableLogger.debug(`createMetric(covered=${covered},total=${total}): percentage → ${percentage}`);
 	return { covered, total, percentage };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return typeof value === 'object' && value !== null;
 }
 
@@ -253,7 +281,9 @@ interface ISurfaceGroup {
  * exercises at all.
  */
 function writeProtocolSurfaceStats(): void {
+	consoleObservableLogger.debug('>>> Entering writeProtocolSurfaceStats()');
 	const observed = readObservedSurface();
+	consoleObservableLogger.debug(`writeProtocolSurfaceStats(): observed → ${observed}`);
 	const stats = {
 		version: 1,
 		scope: {
@@ -265,10 +295,13 @@ function writeProtocolSurfaceStats(): void {
 		actions: buildSurfaceGroup(declaredActions(), observed.actions),
 	};
 	writeJsonAtomically(surfaceStatsPath, stats);
+	consoleObservableLogger.debug('<<< Exiting writeProtocolSurfaceStats()');
 }
 
 function readObservedSurface(): { commands: Set<string>; notifications: Set<string>; actions: Set<string> } {
 	if (!existsSync(observedSurfacePath)) {
+		consoleObservableLogger.debug('>>> Entering readObservedSurface()');
+		consoleObservableLogger.debug('<<< Exiting readObservedSurface()');
 		throw new Error(`No protocol surface observations were written to ${observedSurfacePath}`);
 	}
 	const parsed: unknown = JSON.parse(readFileSync(observedSurfacePath, 'utf8'));
@@ -284,6 +317,8 @@ function readObservedSurface(): { commands: Set<string>; notifications: Set<stri
 
 function toStringSet(value: unknown, label: string): Set<string> {
 	if (!Array.isArray(value) || value.some(entry => typeof entry !== 'string')) {
+		consoleObservableLogger.debug(`>>> Entering toStringSet(value=${value},label=${label})`);
+	consoleObservableLogger.debug(`<<< Exiting toStringSet(value=${value},label=${label})`);
 		throw new Error(`Expected ${label} to be an array of strings in the protocol surface observations`);
 	}
 	return new Set(value as string[]);
@@ -291,9 +326,12 @@ function toStringSet(value: unknown, label: string): Set<string> {
 
 function buildSurfaceGroup(declared: readonly string[], observed: ReadonlySet<string>): ISurfaceGroup {
 	if (declared.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering buildSurfaceGroup(declared=${declared},observed=${observed})`);
+		consoleObservableLogger.debug(`<<< Exiting buildSurfaceGroup(declared=${declared},observed=${observed})`);
 		throw new Error('Failed to extract any protocol symbols from the generated protocol sources');
 	}
 	const uncovered = declared.filter(symbol => !observed.has(symbol));
+	consoleObservableLogger.debug(`buildSurfaceGroup(declared=${declared},observed=${observed}): uncovered → ${uncovered}`);
 	const covered = declared.length - uncovered.length;
 	return {
 		covered,
@@ -311,6 +349,7 @@ function buildSurfaceGroup(declared: readonly string[], observed: ReadonlySet<st
 function declaredMethods(fileName: 'commands.ts' | 'notifications.ts'): readonly string[] {
 	const methods = new Set<string>();
 	for (const directory of protocolSourceDirectories()) {
+		consoleObservableLogger.debug(`>>> Entering declaredMethods(fileName=${fileName})`);
 		const filePath = join(directory, fileName);
 		if (!existsSync(filePath)) {
 			continue;
@@ -318,21 +357,29 @@ function declaredMethods(fileName: 'commands.ts' | 'notifications.ts'): readonly
 		for (const match of readFileSync(filePath, 'utf8').matchAll(/@method\s+([A-Za-z][A-Za-z0-9/]*)/g)) {
 			methods.add(match[1]);
 		}
+		consoleObservableLogger.debug('>>> Entering protocolSourceDirectories()');
+		consoleObservableLogger.debug('<<< Exiting protocolSourceDirectories()');
 	}
 	return [...methods].sort();
 }
 
 function declaredCommands(): readonly string[] {
+	consoleObservableLogger.debug('>>> Entering declaredCommands()');
+	consoleObservableLogger.debug('<<< Exiting declaredCommands()');
 	return declaredMethods('commands.ts');
 }
 
 function declaredNotifications(): readonly string[] {
+	consoleObservableLogger.debug('>>> Entering declaredNotifications()');
+	consoleObservableLogger.debug('<<< Exiting declaredNotifications()');
 	return declaredMethods('notifications.ts');
 }
 
 /** Extracts the `ActionType` enum members, which are the action discriminants. */
 function declaredActions(): readonly string[] {
+	consoleObservableLogger.debug('>>> Entering declaredActions()');
 	const source = readFileSync(join(protocolRoot, 'common', 'actions.ts'), 'utf8');
+	consoleObservableLogger.debug(`declaredActions(): source → ${source}`);
 	const enumBody = /export const enum ActionType \{([^}]*)\}/.exec(source);
 	if (!enumBody) {
 		throw new Error('Failed to locate the ActionType enum in the generated protocol sources');
@@ -345,12 +392,15 @@ function declaredActions(): readonly string[] {
 }
 
 function protocolSourceDirectories(): readonly string[] {
+	consoleObservableLogger.debug('>>> Entering protocolSourceDirectories()');
+	consoleObservableLogger.debug('<<< Exiting protocolSourceDirectories()');
 	return readdirSync(protocolRoot, { withFileTypes: true })
 		.filter(entry => entry.isDirectory() && (entry.name === 'common' || entry.name.startsWith('channels-')))
 		.map(entry => join(protocolRoot, entry.name));
 }
 
 function writeJsonAtomically(filePath: string, value: unknown): void {
+	consoleObservableLogger.debug(`>>> Entering writeJsonAtomically(filePath=${filePath},value=${value})`);
 	mkdirSync(dirname(filePath), { recursive: true });
 	const temporaryPath = `${filePath}.${process.pid}.tmp`;
 	try {
@@ -359,6 +409,7 @@ function writeJsonAtomically(filePath: string, value: unknown): void {
 	} finally {
 		rmSync(temporaryPath, { force: true });
 	}
+	consoleObservableLogger.debug(`<<< Exiting writeJsonAtomically(filePath=${filePath},value=${value})`);
 }
 
 try {

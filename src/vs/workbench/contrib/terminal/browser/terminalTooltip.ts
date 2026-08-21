@@ -10,15 +10,19 @@ import { basename } from '../../../../base/common/path.js';
 import { localize } from '../../../../nls.js';
 import { StorageScope, StorageTarget, type IStorageService } from '../../../../platform/storage/common/storage.js';
 import type { ITerminalStatusHoverAction } from '../common/terminal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalStorageKeys } from '../common/terminalStorageKeys.js';
 import { ITerminalInstance } from './terminal.js';
 
 export function getInstanceHoverInfo(instance: ITerminalInstance, storageService: IStorageService): { content: MarkdownString; actions: IHoverAction[] } {
 	const showDetailed = parseInt(storageService.get(TerminalStorageKeys.TabsShowDetailed, StorageScope.APPLICATION) ?? '0');
+	consoleObservableLogger.debug(`getInstanceHoverInfo(instance=${instance},storageService=${storageService}): showDetailed → ${showDetailed}`);
 	let statusString = '';
+	consoleObservableLogger.debug(`getInstanceHoverInfo(instance=${instance},storageService=${storageService}): statusString → ${statusString}`);
 	const statuses = instance.statusList.statuses;
 	const actions: ITerminalStatusHoverAction[] = [];
 	for (const status of statuses) {
+		consoleObservableLogger.debug(`>>> Entering getInstanceHoverInfo(instance=${instance},storageService=${storageService})`);
 		if (showDetailed) {
 			if (status.detailedTooltip ?? status.tooltip) {
 				statusString += `\n\n---\n\n${status.icon ? `$(${status.icon?.id}) ` : ''}` + (status.detailedTooltip ?? status.tooltip ?? '');
@@ -30,13 +34,16 @@ export function getInstanceHoverInfo(instance: ITerminalInstance, storageService
 		}
 		if (status.hoverActions) {
 			actions.push(...status.hoverActions);
+		consoleObservableLogger.debug(`<<< Exiting getInstanceHoverInfo(instance=${instance},storageService=${storageService})`);
 		}
 	}
 	actions.push({
 		commandId: 'toggleDetailedInfo',
 		label: showDetailed ? localize('hideDetails', 'Hide Details') : localize('showDetails', 'Show Details'),
 		run() {
+			consoleObservableLogger.debug('>>> Entering run()');
 			storageService.store(TerminalStorageKeys.TabsShowDetailed, (showDetailed + 1) % 2, StorageScope.APPLICATION, StorageTarget.USER);
+			consoleObservableLogger.debug('<<< Exiting run()');
 		},
 	});
 
@@ -50,20 +57,26 @@ export function getShellProcessTooltip(instance: ITerminalInstance, showDetailed
 	const lines: string[] = [];
 
 	if (instance.processId && instance.processId > 0) {
+		consoleObservableLogger.debug(`>>> Entering getShellProcessTooltip(instance=${instance},showDetailed=${showDetailed})`);
+		consoleObservableLogger.debug(`<<< Exiting getShellProcessTooltip(instance=${instance},showDetailed=${showDetailed})`);
 		lines.push(localize({ key: 'shellProcessTooltip.processId', comment: ['The first arg is "PID" which shouldn\'t be translated'] }, "Process ID ({0}): {1}", 'PID', instance.processId) + '\n');
 	}
 
 	if (instance.shellLaunchConfig.executable) {
 		let commandLine = '';
+		consoleObservableLogger.debug(`getShellProcessTooltip(instance=${instance},showDetailed=${showDetailed}): commandLine → ${commandLine}`);
 		if (!showDetailed && instance.shellLaunchConfig.executable.length > 32) {
 			const base = basename(instance.shellLaunchConfig.executable);
+			consoleObservableLogger.debug(`getShellProcessTooltip(instance=${instance},showDetailed=${showDetailed}): base → ${base}`);
 			const sepIndex = instance.shellLaunchConfig.executable.length - base.length - 1;
 			const sep = instance.shellLaunchConfig.executable.substring(sepIndex, sepIndex + 1);
+			consoleObservableLogger.debug(`getShellProcessTooltip(instance=${instance},showDetailed=${showDetailed}): sep → ${sep}`);
 			commandLine += `…${sep}${base}`;
 		} else {
 			commandLine += instance.shellLaunchConfig.executable;
 		}
 		const args = asArray(instance.injectedArgs || instance.shellLaunchConfig.args || []).map(x => x.match(/\s/) ? `'${x}'` : x).join(' ');
+		consoleObservableLogger.debug(`getShellProcessTooltip(instance=${instance},showDetailed=${showDetailed}): args → ${args}`);
 		if (args) {
 			commandLine += ` ${args}`;
 		}

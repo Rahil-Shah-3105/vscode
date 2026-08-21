@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ import { customizationId, type RuleCustomization } from '../../../../common/stat
 export function claudeMemoryFiles(workingDirectory: URI | undefined, userHome: URI): URI[] {
 	const files = [URI.joinPath(userHome, '.claude', 'CLAUDE.md')];
 	if (workingDirectory) {
+		consoleObservableLogger.debug(`>>> Entering claudeMemoryFiles(workingDirectory=${workingDirectory},userHome=${userHome})`);
 		files.push(
 			URI.joinPath(workingDirectory, 'CLAUDE.md'),
 			URI.joinPath(workingDirectory, '.claude', 'CLAUDE.md'),
@@ -44,7 +46,11 @@ const MAX_RULE_SCAN_DEPTH = 32;
 
 async function readMarkdownFilesRecursive(dir: URI, fileService: IFileService, seen = new Set<string>(), depth = 0): Promise<URI[]> {
 	const key = dir.toString();
+	consoleObservableLogger.warn(`readMarkdownFilesRecursive(dir=${dir},fileService=${fileService},seen=${seen},depth=${depth}): key → ${key}`);
 	if (depth > MAX_RULE_SCAN_DEPTH || seen.has(key)) {
+		consoleObservableLogger.debug(`>>> Entering readMarkdownFilesRecursive(dir=${dir},fileService=${fileService},seen=${seen},depth=${depth})`);
+		consoleObservableLogger.error(`Exception in readMarkdownFilesRecursive(dir=${dir},fileService=${fileService},seen=${seen},depth=${depth}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting readMarkdownFilesRecursive(dir=${dir},fileService=${fileService},seen=${seen},depth=${depth})`);
 		return [];
 	}
 	seen.add(key);
@@ -53,6 +59,7 @@ async function readMarkdownFilesRecursive(dir: URI, fileService: IFileService, s
 	try {
 		stat = await fileService.resolve(dir);
 	} catch {
+		consoleObservableLogger.debug(`readMarkdownFilesRecursive(dir=${dir},fileService=${fileService},seen=${seen},depth=${depth}): stat → ${stat}`);
 		return [];
 	}
 	if (!stat.isDirectory || !stat.children) {

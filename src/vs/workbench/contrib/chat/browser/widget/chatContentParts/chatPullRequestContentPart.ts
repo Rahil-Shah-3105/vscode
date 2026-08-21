@@ -5,6 +5,7 @@
 
 import './media/chatPullRequestContent.css';
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable } from '../../../../../../base/common/lifecycle.js';
 import { IChatPullRequestContent } from '../../../common/chatService/chatService.js';
 import { IChatRendererContent } from '../../../common/model/chatViewModel.js';
@@ -22,6 +23,7 @@ export class ChatPullRequestContentPart extends Disposable implements IChatConte
 		private readonly pullRequestContent: IChatPullRequestContent,
 		@ICommandService private readonly commandService: ICommandService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(pullRequestContent=${pullRequestContent},commandService=${commandService})`);
 
 		this.domNode = dom.$('.chat-pull-request-content-part');
 		const container = dom.append(this.domNode, dom.$('.container'));
@@ -34,19 +36,27 @@ export class ChatPullRequestContentPart extends Disposable implements IChatConte
 		titleLink.textContent = `${this.pullRequestContent.title} - ${this.pullRequestContent.author}`;
 		if (this.pullRequestContent.uri) {
 			titleLink.href = this.pullRequestContent.uri?.toString();
+			consoleObservableLogger.debug(`constructor(pullRequestContent=${pullRequestContent},commandService=${commandService}): titleLink.textContent → ${titleLink.textContent}`);
 		}
 		this._register(addDisposableListener(titleLink, 'click', (e) => {
 			e.preventDefault();
+			consoleObservableLogger.debug(`constructor(pullRequestContent=${pullRequestContent},commandService=${commandService}): container → ${container}`);
+			consoleObservableLogger.debug(`constructor(pullRequestContent=${pullRequestContent},commandService=${commandService}): contentContainer → ${contentContainer}`);
 			e.stopPropagation();
 			this.commandService.executeCommand(this.pullRequestContent.command.id, ...(this.pullRequestContent.command.arguments ?? []));
+			consoleObservableLogger.debug(`<<< Exiting constructor(pullRequestContent=${pullRequestContent},commandService=${commandService})`);
 		}));
 	}
 
 	hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 		return other.kind === 'pullRequest';
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }

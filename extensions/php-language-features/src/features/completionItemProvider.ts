@@ -6,6 +6,7 @@
 import { CancellationToken, CompletionContext, CompletionItem, CompletionItemKind, CompletionItemProvider, Position, Range, TextDocument, workspace } from 'vscode';
 import * as phpGlobalFunctions from './phpGlobalFunctions';
 import * as phpGlobals from './phpGlobals';
+import logger from "../utils/logger.js";
 
 export default class PHPCompletionItemProvider implements CompletionItemProvider {
 
@@ -36,6 +37,7 @@ export default class PHPCompletionItemProvider implements CompletionItemProvider
 			const proposal: CompletionItem = new CompletionItem(name);
 			proposal.kind = kind;
 			if (entry) {
+				logger.debug(`>>> Entering createNewProposal(kind=${kind},name=${name},entry=${entry})`);
 				if (entry.description) {
 					proposal.documentation = entry.description;
 				}
@@ -47,6 +49,8 @@ export default class PHPCompletionItemProvider implements CompletionItemProvider
 		};
 
 		const matches = (name: string) => {
+			logger.debug(`>>> Entering matches(name=${name})`);
+			logger.debug(`<<< Exiting matches(name=${name})`);
 			return prefix.length === 0 || name.length >= prefix.length && name.substr(0, prefix.length) === prefix;
 		};
 

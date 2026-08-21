@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class TabCompletionController implements IEditorContribution {
 	static readonly ContextKey = new RawContextKey<boolean>('hasSnippetCompletions', undefined);
 
 	static get(editor: ICodeEditor): TabCompletionController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<TabCompletionController>(TabCompletionController.ID);
 	}
 
@@ -59,20 +62,26 @@ export class TabCompletionController implements IEditorContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._configListener.dispose();
 		this._selectionListener?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _update(): void {
 		const enabled = this._editor.getOption(EditorOption.tabCompletion) === 'onlySnippets';
+		consoleObservableLogger.debug(`_update(): enabled → ${enabled}`);
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (this._enabled !== enabled) {
 			this._enabled = enabled;
 			if (!this._enabled) {
+				consoleObservableLogger.debug(`_update(): this._enabled → ${this._enabled}`);
 				this._selectionListener?.dispose();
 			} else {
 				this._selectionListener = this._editor.onDidChangeCursorSelection(e => this._updateSnippets());
 				if (this._editor.getModel()) {
 					this._updateSnippets();
+					consoleObservableLogger.debug('<<< Exiting _update()');
 				}
 			}
 		}
@@ -83,17 +92,24 @@ export class TabCompletionController implements IEditorContribution {
 		// reset first
 		this._activeSnippets = [];
 		this._completionProvider?.dispose();
+		consoleObservableLogger.debug(`_updateSnippets(): this._activeSnippets → ${this._activeSnippets}`);
 
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _updateSnippets()');
+			consoleObservableLogger.debug('<<< Exiting _updateSnippets()');
 			return;
 		}
 
 		// lots of dance for getting the
 		const selection = this._editor.getSelection();
+		consoleObservableLogger.debug(`_updateSnippets(): selection → ${selection}`);
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateSnippets(): model → ${model}`);
 		model.tokenization.tokenizeIfCheap(selection.positionLineNumber);
 		const id = model.getLanguageIdAtPosition(selection.positionLineNumber, selection.positionColumn);
+		consoleObservableLogger.debug(`_updateSnippets(): id → ${id}`);
 		const snippets = this._snippetService.getSnippetsSync(id, model.uri);
+		consoleObservableLogger.debug(`_updateSnippets(): snippets → ${snippets}`);
 
 		if (!snippets) {
 			// nothing for this language
@@ -104,6 +120,7 @@ export class TabCompletionController implements IEditorContribution {
 		if (Range.isEmpty(selection)) {
 			// empty selection -> real text (no whitespace) left of cursor
 			const prefix = getNonWhitespacePrefix(model, selection.getPosition());
+			consoleObservableLogger.debug(`_updateSnippets(): prefix → ${prefix}`);
 			if (prefix) {
 				for (const snippet of snippets) {
 					if (prefix.endsWith(snippet.prefix)) {
@@ -115,6 +132,7 @@ export class TabCompletionController implements IEditorContribution {
 		} else if (!Range.spansMultipleLines(selection) && model.getValueLengthInRange(selection) <= 100) {
 			// actual selection -> snippet must be a full match
 			const selected = model.getValueInRange(selection);
+			consoleObservableLogger.debug(`_updateSnippets(): selected → ${selected}`);
 			if (selected) {
 				for (const snippet of snippets) {
 					if (selected === snippet.prefix) {
@@ -135,6 +153,7 @@ export class TabCompletionController implements IEditorContribution {
 				_debugDisplayName: 'tabCompletion',
 				dispose: () => {
 					registration.dispose();
+					consoleObservableLogger.debug(`_updateSnippets(): this._completionProvider → ${this._completionProvider}`);
 				},
 				provideCompletionItems: (_model, position) => {
 					if (_model !== model || !selection.containsPosition(position)) {
@@ -155,6 +174,7 @@ export class TabCompletionController implements IEditorContribution {
 	}
 
 	async performSnippetCompletions() {
+		consoleObservableLogger.debug('>>> Entering performSnippetCompletions()');
 		if (!this._editor.hasModel()) {
 			return;
 		}
@@ -185,6 +205,7 @@ export class TabCompletionController implements IEditorContribution {
 				showSimpleSuggestions(this._editor, this._completionProvider);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting performSnippetCompletions()');
 	}
 }
 

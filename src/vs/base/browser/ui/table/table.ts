@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,5 +37,7 @@ export class TableError extends Error {
 
 	constructor(user: string, message: string) {
 		super(`TableError [${user}] ${message}`);
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(user=${user},message=${message})`);
 	}
 }

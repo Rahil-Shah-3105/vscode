@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,7 +25,9 @@ export abstract class AbstractDebugAdapter implements IDebugAdapter {
 	protected readonly _onExit = new Emitter<number | null>();
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.sequence = 1;
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	abstract startSession(): Promise<void>;
@@ -137,6 +140,8 @@ export abstract class AbstractDebugAdapter implements IDebugAdapter {
 	 * boundary avoids this issue.
 	 */
 	protected needsTaskBoundaryBetween(messageA: DebugProtocol.ProtocolMessage, messageB: DebugProtocol.ProtocolMessage) {
+		consoleObservableLogger.debug(`>>> Entering needsTaskBoundaryBetween(messageA=${messageA},messageB=${messageB})`);
+		consoleObservableLogger.debug(`<<< Exiting needsTaskBoundaryBetween(messageA=${messageA},messageB=${messageB})`);
 		return messageA.type !== 'event' || messageB.type !== 'event';
 	}
 
@@ -144,6 +149,7 @@ export abstract class AbstractDebugAdapter implements IDebugAdapter {
 	 * Reads and dispatches items from the queue until it is empty.
 	 */
 	private async processQueue() {
+		consoleObservableLogger.debug('>>> Entering processQueue()');
 		let message: DebugProtocol.ProtocolMessage | undefined;
 		while (this.queue.length) {
 			if (!message || this.needsTaskBoundaryBetween(this.queue[0], message)) {
@@ -167,6 +173,7 @@ export abstract class AbstractDebugAdapter implements IDebugAdapter {
 					const clb = this.pendingRequests.get(response.request_seq);
 					if (clb) {
 						this.pendingRequests.delete(response.request_seq);
+						consoleObservableLogger.debug(`processQueue(): response → ${response}`);
 						this.clearPendingRequestTimer(response.request_seq);
 						clb(response);
 					}

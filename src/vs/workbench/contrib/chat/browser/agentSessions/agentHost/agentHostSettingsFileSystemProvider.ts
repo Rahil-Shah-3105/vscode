@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,6 +36,8 @@ export const AGENT_HOST_SETTINGS_LOCAL_AUTHORITY = 'local';
  * URI shape: `agent-host-settings://local/settings.jsonc`
  */
 export function agentHostSettingsUri(): URI {
+	consoleObservableLogger.debug('>>> Entering agentHostSettingsUri()');
+	consoleObservableLogger.debug('<<< Exiting agentHostSettingsUri()');
 	return URI.from({
 		scheme: AGENT_HOST_SETTINGS_SCHEME,
 		authority: AGENT_HOST_SETTINGS_LOCAL_AUTHORITY,
@@ -49,6 +52,8 @@ interface IAmbientAgentHostSettingsContext {
 
 function parseAmbientHostSettingsUri(uri: URI): IAmbientAgentHostSettingsContext | undefined {
 	if (uri.scheme !== AGENT_HOST_SETTINGS_SCHEME || uri.authority !== AGENT_HOST_SETTINGS_LOCAL_AUTHORITY || uri.path !== '/settings.jsonc') {
+		consoleObservableLogger.debug(`>>> Entering parseAmbientHostSettingsUri(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting parseAmbientHostSettingsUri(uri=${uri})`);
 		return undefined;
 	}
 	return { kind: 'local' };
@@ -66,6 +71,8 @@ const hostSettingsLocale: IAgentHostSettingsLocale = {
 
 function readRootConfig(state: RootState | Error | undefined): RootConfigState | undefined {
 	if (!state || state instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering readRootConfig(state=${state})`);
+	consoleObservableLogger.debug(`<<< Exiting readRootConfig(state=${state})`);
 		return undefined;
 	}
 	return state.config;
@@ -96,19 +103,23 @@ export class AgentHostSettingsFileSystemProvider extends AbstractAgentHostConfig
 		@ILogService logService: ILogService,
 	) {
 		super(logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(_schemaRegistrar=${_schemaRegistrar},_agentHostService=${_agentHostService},logService=${logService})`);
 		this._syncRootConfig(this._agentHostService.rootState.value);
 		this._register(this._agentHostService.rootState.onDidChange(state => this._syncRootConfig(state)));
 	}
 
 	private _syncRootConfig(state: RootState | Error | undefined): void {
 		const next = readRootConfig(state);
+		consoleObservableLogger.debug(`_syncRootConfig(state=${state}): next → ${next}`);
 		const prev = this._rootConfig;
 		if (prev === next) {
+			consoleObservableLogger.debug(`>>> Entering _syncRootConfig(state=${state})`);
 			return;
 		}
 		if (!next) {
 			this._rootConfig = undefined;
 			this._onDidChangeRootConfig.fire();
+			consoleObservableLogger.debug(`_syncRootConfig(state=${state}): this._rootConfig → ${this._rootConfig}`);
 			return;
 		}
 		if (prev?.schema === next.schema && equals(prev.values, next.values)) {
@@ -119,18 +130,26 @@ export class AgentHostSettingsFileSystemProvider extends AbstractAgentHostConfig
 	}
 
 	protected _parseUri(resource: URI): IAmbientAgentHostSettingsContext | undefined {
+		consoleObservableLogger.debug(`>>> Entering _parseUri(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseUri(resource=${resource})`);
 		return parseAmbientHostSettingsUri(resource);
 	}
 
 	protected _resolveTarget(): IAgentHostService {
+		consoleObservableLogger.debug('>>> Entering _resolveTarget()');
+		consoleObservableLogger.debug('<<< Exiting _resolveTarget()');
 		return this._agentHostService;
 	}
 
 	protected override _missingTargetError(): Error {
+		consoleObservableLogger.debug('>>> Entering _missingTargetError()');
+		consoleObservableLogger.debug('<<< Exiting _missingTargetError()');
 		return createFileSystemProviderError('Agent host is not available', FileSystemProviderErrorCode.FileNotFound);
 	}
 
 	protected _serialize(): string {
+		consoleObservableLogger.debug('>>> Entering _serialize()');
+		consoleObservableLogger.debug('<<< Exiting _serialize()');
 		return serializeAgentHostConfigDocument(this._rootConfig, hostSettingsPropertyFilter, hostSettingsLocale);
 	}
 
@@ -139,16 +158,22 @@ export class AgentHostSettingsFileSystemProvider extends AbstractAgentHostConfig
 	}
 
 	protected _ensureSchemaRegistered(target: IAgentHostService): void {
+		consoleObservableLogger.debug(`>>> Entering _ensureSchemaRegistered(target=${target})`);
 		this._schemaRegistrar.ensureRegistered(target);
+		consoleObservableLogger.debug(`<<< Exiting _ensureSchemaRegistered(target=${target})`);
 	}
 
 	protected _hasConfig(): boolean {
+		consoleObservableLogger.debug('>>> Entering _hasConfig()');
+		consoleObservableLogger.debug('<<< Exiting _hasConfig()');
 		return this._rootConfig !== undefined;
 	}
 
 	protected async _replaceConfig(_target: IAgentHostService, _ctx: IAmbientAgentHostSettingsContext, values: Record<string, unknown>): Promise<void> {
 		const current = this._rootConfig;
 		if (!current) {
+			consoleObservableLogger.debug(`>>> Entering _replaceConfig(_target=${_target},_ctx=${_ctx},values=${values})`);
+			consoleObservableLogger.debug(`<<< Exiting _replaceConfig(_target=${_target},_ctx=${_ctx},values=${values})`);
 			return;
 		}
 
@@ -173,9 +198,12 @@ export class AgentHostSettingsFileSystemProvider extends AbstractAgentHostConfig
 			config: nextValues,
 			replace: true,
 		});
+		consoleObservableLogger.debug(`_replaceConfig(_target=${_target},_ctx=${_ctx},values=${values}): this._rootConfig → ${this._rootConfig}`);
 	}
 
 	protected _describeForTrace(): string {
+		consoleObservableLogger.debug('>>> Entering _describeForTrace()');
+		consoleObservableLogger.debug('<<< Exiting _describeForTrace()');
 		return 'local agent host';
 	}
 }
@@ -191,6 +219,7 @@ export class AgentHostSettingsSchemaRegistrar extends AbstractAgentHostConfigSch
 		@IAgentHostService private readonly _agentHostService: IAgentHostService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_agentHostService=${_agentHostService})`);
 		this._register(this._agentHostService.rootState.onDidChange(() => {
 			// Only refresh if we already have a registration; otherwise the
 			// next `readFile` will pick up the latest schema on demand.
@@ -198,22 +227,31 @@ export class AgentHostSettingsSchemaRegistrar extends AbstractAgentHostConfigSch
 				return;
 			}
 			this._refreshSchema(this._agentHostService);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_agentHostService=${_agentHostService})`);
 		}));
 	}
 
 	protected _propertyFilter(): AgentHostConfigPropertyFilter {
+		consoleObservableLogger.debug('>>> Entering _propertyFilter()');
+		consoleObservableLogger.debug('<<< Exiting _propertyFilter()');
 		return hostSettingsPropertyFilter;
 	}
 
 	protected _settingsUri(): string {
+		consoleObservableLogger.debug('>>> Entering _settingsUri()');
+		consoleObservableLogger.debug('<<< Exiting _settingsUri()');
 		return agentHostSettingsUri().toString();
 	}
 
 	protected _schemaId(): string {
+		consoleObservableLogger.debug('>>> Entering _schemaId()');
+		consoleObservableLogger.debug('<<< Exiting _schemaId()');
 		return `vscode://schemas/agent-host-settings/${AGENT_HOST_SETTINGS_LOCAL_AUTHORITY}.jsonc`;
 	}
 
 	protected _getConfig(target: IAgentHostService): IAgentHostConfigLike | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getConfig(target=${target})`);
+		consoleObservableLogger.debug(`<<< Exiting _getConfig(target=${target})`);
 		return readRootConfig(target.rootState.value);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,10 +49,13 @@ class NotebookModelReferenceCollection extends ReferenceCollection<Promise<IReso
 		@INotebookLoggingService private readonly _notebookLoggingService: INotebookLoggingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_notebookService=${_notebookService},_configurationService=${_configurationService},_telemetryService=${_telemetryService},_notebookLoggingService=${_notebookLoggingService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		this._onDidSaveNotebook.dispose();
 		this._onDidChangeDirty.dispose();
 		dispose(this._modelListener.values());
@@ -59,13 +63,17 @@ class NotebookModelReferenceCollection extends ReferenceCollection<Promise<IReso
 	}
 
 	isDirty(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isDirty(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting isDirty(resource=${resource})`);
 		return this._dirtyStates.get(resource) ?? false;
 	}
 
 	isListeningToModel(uri: URI): boolean {
 		for (const key of this._modelListener.keys()) {
+			consoleObservableLogger.debug(`>>> Entering isListeningToModel(uri=${uri})`);
 			if (key.resource.toString() === uri.toString()) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting isListeningToModel(uri=${uri})`);
 			}
 		}
 		return false;
@@ -76,10 +84,14 @@ class NotebookModelReferenceCollection extends ReferenceCollection<Promise<IReso
 		this.modelsToDispose.delete(key);
 
 		const uri = URI.parse(key);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): uri → ${uri}`);
 
 		const workingCopyTypeId = NotebookWorkingCopyTypeIdentifier.create(notebookType, viewType);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): workingCopyTypeId → ${workingCopyTypeId}`);
 		let workingCopyManager = this._workingCopyManagers.get(workingCopyTypeId);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): workingCopyManager → ${workingCopyManager}`);
 		if (!workingCopyManager) {
+			consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType})`);
 			const factory = new NotebookFileWorkingCopyModelFactory(notebookType, this._notebookService, this._configurationService, this._telemetryService, this._notebookLoggingService);
 			workingCopyManager = this._instantiationService.createInstance(
 				FileWorkingCopyManager<NotebookFileWorkingCopyModel, NotebookFileWorkingCopyModel>,
@@ -88,11 +100,16 @@ class NotebookModelReferenceCollection extends ReferenceCollection<Promise<IReso
 				factory,
 			);
 			this._workingCopyManagers.set(workingCopyTypeId, workingCopyManager);
+			consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType})`);
+			consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): factory → ${factory}`);
 		}
 
 		const isScratchpadView = isScratchpad || (notebookType === 'interactive' && this._configurationService.getValue<boolean>(NotebookSetting.InteractiveWindowPromptToSave) !== true);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): isScratchpadView → ${isScratchpadView}`);
 		const model = this._instantiationService.createInstance(SimpleNotebookEditorModel, uri, hasAssociatedFilePath, notebookType, workingCopyManager, isScratchpadView);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): model → ${model}`);
 		const result = await model.load({ limits });
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},notebookType=${notebookType},hasAssociatedFilePath=${hasAssociatedFilePath},limits=${limits},isScratchpad=${isScratchpad},viewType=${viewType}): result → ${result}`);
 
 
 		// Whenever a notebook model is dirty we automatically reference it so that
@@ -126,6 +143,7 @@ class NotebookModelReferenceCollection extends ReferenceCollection<Promise<IReso
 		this.modelsToDispose.add(key);
 
 		(async () => {
+			consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(key=${key},object=${object})`);
 			try {
 				const model = await object;
 
@@ -148,9 +166,11 @@ class NotebookModelReferenceCollection extends ReferenceCollection<Promise<IReso
 				this._modelListener.delete(model);
 				model.dispose();
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in destroyReferencedObject(key=${key},object=${object}): ${(err as Error).message}`, err);
 				this._notebookLoggingService.error('NotebookModelCollection', 'FAILED to destory notebook - ' + err);
 			} finally {
 				this.modelsToDispose.delete(key); // Untrack as being disposed
+			consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(key=${key},object=${object})`);
 			}
 		})();
 	}
@@ -174,6 +194,7 @@ export class NotebookModelResolverServiceImpl implements INotebookEditorModelRes
 		@IExtensionService private readonly _extensionService: IExtensionService,
 		@IUriIdentityService private readonly _uriIdentService: IUriIdentityService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},_notebookService=${_notebookService},_extensionService=${_extensionService},_uriIdentService=${_uriIdentService})`);
 		this._data = instantiationService.createInstance(NotebookModelReferenceCollection);
 		this.onDidSaveNotebook = this._data.onDidSaveNotebook;
 		this.onDidChangeDirty = this._data.onDidChangeDirty;
@@ -188,21 +209,27 @@ export class NotebookModelResolverServiceImpl implements INotebookEditorModelRes
 	}
 
 	private createUntitledUri(notebookType: string) {
+		consoleObservableLogger.debug(`>>> Entering createUntitledUri(notebookType=${notebookType})`);
 		const info = this._notebookService.getContributedNotebookType(assertReturnsDefined(notebookType));
 		if (!info) {
+			consoleObservableLogger.debug(`createUntitledUri(notebookType=${notebookType}): info → ${info}`);
 			throw new Error('UNKNOWN notebook type: ' + notebookType);
 		}
 
 		const suffix = NotebookProviderInfo.possibleFileEnding(info.selectors) ?? '';
+		consoleObservableLogger.debug(`createUntitledUri(notebookType=${notebookType}): suffix → ${suffix}`);
 		for (let counter = 1; ; counter++) {
 			const candidate = URI.from({ scheme: Schemas.untitled, path: `Untitled-${counter}${suffix}`, query: notebookType });
+			consoleObservableLogger.debug(`createUntitledUri(notebookType=${notebookType}): candidate → ${candidate}`);
 			if (!this._notebookService.getNotebookTextModel(candidate) && !this._data.isListeningToModel(candidate)) {
+				consoleObservableLogger.debug(`<<< Exiting createUntitledUri(notebookType=${notebookType})`);
 				return candidate;
 			}
 		}
 	}
 
 	private async validateResourceViewType(uri: URI | undefined, viewType: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering validateResourceViewType(uri=${uri},viewType=${viewType})`);
 		if (!uri && !viewType) {
 			throw new Error('Must provide at least one of resource or viewType');
 		}
@@ -215,15 +242,19 @@ export class NotebookModelResolverServiceImpl implements INotebookEditorModelRes
 			}
 		}
 
+		consoleObservableLogger.debug(`validateResourceViewType(uri=${uri},viewType=${viewType}): uri → ${uri}`);
 		const resource = this._uriIdentService.asCanonicalUri(uri ?? this.createUntitledUri(viewType!));
+		consoleObservableLogger.debug(`validateResourceViewType(uri=${uri},viewType=${viewType}): resource → ${resource}`);
 
 		const existingNotebook = this._notebookService.getNotebookTextModel(resource);
+		consoleObservableLogger.debug(`validateResourceViewType(uri=${uri},viewType=${viewType}): existingNotebook → ${existingNotebook}`);
 		if (!viewType) {
 			if (existingNotebook) {
 				viewType = existingNotebook.viewType;
 			} else {
 				await this._extensionService.whenInstalledExtensionsRegistered();
 				const providers = this._notebookService.getContributedNotebookTypes(resource);
+				consoleObservableLogger.debug(`validateResourceViewType(uri=${uri},viewType=${viewType}): providers → ${providers}`);
 				viewType = providers.find(provider => provider.priority === 'exclusive')?.id ??
 					providers.find(provider => provider.priority === 'default')?.id ??
 					providers[0]?.id;
@@ -248,8 +279,11 @@ export class NotebookModelResolverServiceImpl implements INotebookEditorModelRes
 	}
 
 	public async createUntitledNotebookTextModel(viewType: string) {
+		consoleObservableLogger.debug(`>>> Entering createUntitledNotebookTextModel(viewType=${viewType})`);
 		const resource = this._uriIdentService.asCanonicalUri(this.createUntitledUri(viewType));
 
+		consoleObservableLogger.debug(`createUntitledNotebookTextModel(viewType=${viewType}): resource → ${resource}`);
+		consoleObservableLogger.debug(`<<< Exiting createUntitledNotebookTextModel(viewType=${viewType})`);
 		return (await this._notebookService.createNotebookTextModel(viewType, resource));
 	}
 
@@ -259,6 +293,8 @@ export class NotebookModelResolverServiceImpl implements INotebookEditorModelRes
 		let resource: URI | undefined;
 		let hasAssociatedFilePath;
 		if (URI.isUri(arg0)) {
+			consoleObservableLogger.debug(`>>> Entering resolve(arg0=${arg0},viewType=${viewType},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting resolve(arg0=${arg0},viewType=${viewType},options=${options})`);
 			resource = arg0;
 		} else if (arg0.untitledResource) {
 			if (arg0.untitledResource.scheme === Schemas.untitled) {
@@ -269,9 +305,12 @@ export class NotebookModelResolverServiceImpl implements INotebookEditorModelRes
 			}
 		}
 
+		consoleObservableLogger.debug(`resolve(arg0=${arg0},viewType=${viewType},options=${options}): hasAssociatedFilePath → ${hasAssociatedFilePath}`);
 		const validated = await this.validateResourceViewType(resource, viewType);
+		consoleObservableLogger.debug(`resolve(arg0=${arg0},viewType=${viewType},options=${options}): validated → ${validated}`);
 
 		const reference = this._data.acquire(validated.resource.toString(), validated.viewType, hasAssociatedFilePath, options?.limits, options?.scratchpad, options?.viewType);
+		consoleObservableLogger.debug(`resolve(arg0=${arg0},viewType=${viewType},options=${options}): reference → ${reference}`);
 		try {
 			const model = await reference.object;
 			return {

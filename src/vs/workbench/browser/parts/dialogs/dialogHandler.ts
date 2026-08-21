@@ -10,6 +10,7 @@ import { IMarkdownString } from '../../../../base/common/htmlContent.js';
 import { ILayoutService } from '../../../../platform/layout/browser/layoutService.js';
 import { ILogService } from '../../../../platform/log/common/log.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Dialog, DialogContentsAlignment, IDialogResult } from '../../../../base/browser/ui/dialog/dialog.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
@@ -45,32 +46,42 @@ export class BrowserDialogHandler extends AbstractDialogHandler {
 	}
 
 	async prompt<T>(prompt: IPrompt<T>): Promise<IAsyncPromptResult<T>> {
+		consoleObservableLogger.debug(`>>> Entering prompt(prompt=${prompt})`);
 		this.logService.trace('DialogService#prompt', prompt.message);
 
 		const buttons = this.getPromptButtons(prompt);
+		consoleObservableLogger.debug(`prompt(prompt=${prompt}): buttons → ${buttons}`);
 
 		const { button, checkboxChecked } = await this.doShow(prompt.type, prompt.message, buttons, prompt.detail, prompt.cancelButton ? buttons.length - 1 : -1 /* Disabled */, prompt.checkbox, undefined, typeof prompt?.custom === 'object' ? prompt.custom : undefined, prompt.token);
 
+		consoleObservableLogger.debug(`<<< Exiting prompt(prompt=${prompt})`);
 		return this.getPromptResult(prompt, button, checkboxChecked);
 	}
 
 	async confirm(confirmation: IConfirmation): Promise<IConfirmationResult> {
+		consoleObservableLogger.debug(`>>> Entering confirm(confirmation=${confirmation})`);
 		this.logService.trace('DialogService#confirm', confirmation.message);
 
 		const buttons = this.getConfirmationButtons(confirmation);
+		consoleObservableLogger.debug(`confirm(confirmation=${confirmation}): buttons → ${buttons}`);
 
 		const { button, checkboxChecked } = await this.doShow(confirmation.type ?? 'question', confirmation.message, buttons, confirmation.detail, buttons.length - 1, confirmation.checkbox, undefined, typeof confirmation?.custom === 'object' ? confirmation.custom : undefined, confirmation.token);
 
+		consoleObservableLogger.debug(`<<< Exiting confirm(confirmation=${confirmation})`);
 		return { confirmed: button === 0, checkboxChecked };
 	}
 
 	async input(input: IInput): Promise<IInputResult> {
+		consoleObservableLogger.debug(`>>> Entering input(input=${input})`);
 		this.logService.trace('DialogService#input', input.message);
 
 		const buttons = this.getInputButtons(input);
+		consoleObservableLogger.debug(`input(input=${input}): buttons → ${buttons}`);
 
 		const { button, checkboxChecked, values } = await this.doShow(input.type ?? 'question', input.message, buttons, input.detail, buttons.length - 1, input?.checkbox, input.inputs, typeof input.custom === 'object' ? input.custom : undefined, input.token);
+		consoleObservableLogger.debug(`input(input=${input}): button → ${button}`);
 
+		consoleObservableLogger.debug(`<<< Exiting input(input=${input})`);
 		return { confirmed: button === 0, checkboxChecked, values };
 	}
 
@@ -88,12 +99,16 @@ export class BrowserDialogHandler extends AbstractDialogHandler {
 		);
 
 		if (button === 0) {
+			consoleObservableLogger.debug(`>>> Entering about(title=${title},details=${details},detailsToCopy=${detailsToCopy})`);
 			this.clipboardService.writeText(detailsToCopy);
+			consoleObservableLogger.debug(`<<< Exiting about(title=${title},details=${details},detailsToCopy=${detailsToCopy})`);
 		}
 	}
 
 	/** Default link handler for Markdown rendered within a dialog, see {@link openLinkFromMarkdown}. */
 	private defaultMarkdownActionHandler(link: string, mdStr: IMarkdownString): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering defaultMarkdownActionHandler(link=${link},mdStr=${mdStr})`);
+		consoleObservableLogger.debug(`<<< Exiting defaultMarkdownActionHandler(link=${link},mdStr=${mdStr})`);
 		return openLinkFromMarkdown(this.openerService, link, mdStr.isTrusted, true /* skip URL validation to prevent another dialog from showing which is unsupported */);
 	}
 

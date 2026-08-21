@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,7 +16,9 @@ export class CanonicalUriService implements ICanonicalUriService {
 	private readonly _providers = new Map<string, ICanonicalUriProvider>();
 
 	registerCanonicalUriProvider(provider: ICanonicalUriProvider): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerCanonicalUriProvider(provider=${provider})`);
 		this._providers.set(provider.scheme, provider);
+		consoleObservableLogger.debug(`<<< Exiting registerCanonicalUriProvider(provider=${provider})`);
 		return {
 			dispose: () => this._providers.delete(provider.scheme)
 		};

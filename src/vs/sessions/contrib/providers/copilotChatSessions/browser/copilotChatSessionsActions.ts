@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ registerAction2(class extends Action2 {
 				when: ContextKeyExpr.and(IsNewChatSessionContext, IsActiveSessionCopilotChatCLI, SessionHasGitRepositoryContext),
 			}],
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	override async run(): Promise<void> { /* handled by action view item */ }
 });
@@ -94,18 +96,24 @@ registerAction2(class extends Action2 {
 export class PickerActionViewItem extends BaseActionViewItem {
 	constructor(private readonly picker: { render(container: HTMLElement): void; dispose(): void }, disposable?: IDisposable) {
 		super(undefined, { id: '', label: '', enabled: true, class: undefined, tooltip: '', run: () => { } });
+		consoleObservableLogger.debug(`>>> Entering constructor(picker=${picker},disposable=${disposable})`);
 		if (disposable) {
 			this._register(disposable);
+			consoleObservableLogger.debug(`<<< Exiting constructor(picker=${picker},disposable=${disposable})`);
 		}
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		this.picker.render(container);
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.picker.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -122,13 +130,16 @@ class CopilotPickerActionViewItemContribution extends Disposable implements IWor
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},instantiationService=${instantiationService})`);
 		const modePickerModel = this._register(instantiationService.createInstance(ModePickerModel));
+		consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},instantiationService=${instantiationService}): modePickerModel → ${modePickerModel}`);
 		this._register(autorun(reader => {
 			const session = sessionsService.activeSession.read(reader);
 			if (session) {
 				const provider = sessionsProvidersService.getProvider(session.providerId);
 				if (provider instanceof CopilotChatSessionsProvider) {
 					const selectedModeId = session.mode.read(reader)?.id;
+					consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},instantiationService=${instantiationService}): selectedModeId → ${selectedModeId}`);
 					modePickerModel.setSession(session, selectedModeId);
 					return;
 				}
@@ -150,6 +161,7 @@ class CopilotPickerActionViewItemContribution extends Disposable implements IWor
 				const { session } = scopedInstantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
 				const picker = scopedInstantiationService.createInstance(ModePicker, modePickerModel, session);
 				const disposableStore = new DisposableStore();
+				consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},instantiationService=${instantiationService}): disposableStore → ${disposableStore}`);
 				disposableStore.add(picker.onDidSelect(mode => {
 					const scopedSession = session.get();
 					if (!scopedSession) {
@@ -178,6 +190,8 @@ class CopilotPickerActionViewItemContribution extends Disposable implements IWor
 					const { session } = scopedInstantiationService.invokeFunction(accessor => accessor.get(ISessionContext));
 					const delegate = scopedInstantiationService.createInstance(CopilotPermissionPickerDelegate, session);
 					const picker = scopedInstantiationService.createInstance(PermissionPicker, delegate);
+					consoleObservableLogger.debug(`constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},instantiationService=${instantiationService}): delegate → ${delegate}`);
+					consoleObservableLogger.debug(`<<< Exiting constructor(actionViewItemService=${actionViewItemService},sessionsService=${sessionsService},sessionsProvidersService=${sessionsProvidersService},instantiationService=${instantiationService})`);
 					return new PickerActionViewItem(picker, delegate);
 				},
 			));

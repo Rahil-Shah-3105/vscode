@@ -48,10 +48,12 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	}
 
 	private registerListeners(): void {
+	_watcherLogService.debug('>>> Entering registerListeners()');
 
 		// Forward events from the embedded provider
 		this._register(this.provider.onDidChangeFile(changes => this._onDidChangeFile.fire(changes)));
 		this._register(this.provider.onDidWatchError(error => this._onDidWatchError.fire(error)));
+		_watcherLogService.debug('<<< Exiting registerListeners()');
 	}
 
 	//#region File Capabilities
@@ -65,14 +67,20 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	//#region File Metadata Resolving
 
 	stat(resource: URI): Promise<IStat> {
+		_watcherLogService.debug(`>>> Entering stat(resource=${resource})`);
+		_watcherLogService.debug(`<<< Exiting stat(resource=${resource})`);
 		return this.provider.stat(resource);
 	}
 
 	realpath(resource: URI): Promise<string> {
+		_watcherLogService.debug(`>>> Entering realpath(resource=${resource})`);
+		_watcherLogService.debug(`<<< Exiting realpath(resource=${resource})`);
 		return this.provider.realpath(resource);
 	}
 
 	readdir(resource: URI): Promise<[string, FileType][]> {
+		_watcherLogService.debug(`>>> Entering readdir(resource=${resource})`);
+		_watcherLogService.debug(`<<< Exiting readdir(resource=${resource})`);
 		return this.provider.readdir(resource);
 	}
 
@@ -81,6 +89,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	//#region File Reading/Writing
 
 	readFile(resource: URI, opts?: IFileAtomicReadOptions): Promise<Uint8Array> {
+		_watcherLogService.debug(`>>> Entering readFile(resource=${resource},opts=${opts})`);
+		_watcherLogService.debug(`<<< Exiting readFile(resource=${resource},opts=${opts})`);
 		return this.provider.readFile(resource, opts);
 	}
 
@@ -89,22 +99,32 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	}
 
 	writeFile(resource: URI, content: Uint8Array, opts: IFileWriteOptions): Promise<void> {
+		_watcherLogService.debug(`>>> Entering writeFile(resource=${resource},content=${content},opts=${opts})`);
+		_watcherLogService.debug(`<<< Exiting writeFile(resource=${resource},content=${content},opts=${opts})`);
 		return this.provider.writeFile(resource, content, opts);
 	}
 
 	open(resource: URI, opts: IFileOpenOptions): Promise<number> {
+		_watcherLogService.debug(`>>> Entering open(resource=${resource},opts=${opts})`);
+		_watcherLogService.debug(`<<< Exiting open(resource=${resource},opts=${opts})`);
 		return this.provider.open(resource, opts);
 	}
 
 	close(fd: number): Promise<void> {
+		_watcherLogService.debug(`>>> Entering close(fd=${fd})`);
+		_watcherLogService.debug(`<<< Exiting close(fd=${fd})`);
 		return this.provider.close(fd);
 	}
 
 	read(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
+		_watcherLogService.debug(`>>> Entering read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
+		_watcherLogService.debug(`<<< Exiting read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		return this.provider.read(fd, pos, data, offset, length);
 	}
 
 	write(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
+		_watcherLogService.debug(`>>> Entering write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
+		_watcherLogService.debug(`<<< Exiting write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		return this.provider.write(fd, pos, data, offset, length);
 	}
 
@@ -113,18 +133,26 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	//#region Move/Copy/Delete/Create Folder
 
 	mkdir(resource: URI): Promise<void> {
+		_watcherLogService.debug(`>>> Entering mkdir(resource=${resource})`);
+		_watcherLogService.debug(`<<< Exiting mkdir(resource=${resource})`);
 		return this.provider.mkdir(resource);
 	}
 
 	delete(resource: URI, opts: IFileDeleteOptions): Promise<void> {
+		_watcherLogService.debug(`>>> Entering delete(resource=${resource},opts=${opts})`);
+		_watcherLogService.debug(`<<< Exiting delete(resource=${resource},opts=${opts})`);
 		return this.provider.delete(resource, opts);
 	}
 
 	rename(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
+		_watcherLogService.debug(`>>> Entering rename(from=${from},to=${to},opts=${opts})`);
+		_watcherLogService.debug(`<<< Exiting rename(from=${from},to=${to},opts=${opts})`);
 		return this.provider.rename(from, to, opts);
 	}
 
 	copy(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
+		_watcherLogService.debug(`>>> Entering copy(from=${from},to=${to},opts=${opts})`);
+		_watcherLogService.debug(`<<< Exiting copy(from=${from},to=${to},opts=${opts})`);
 		return this.provider.copy(from, to, opts);
 	}
 
@@ -133,6 +161,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	//#region Clone File
 
 	cloneFile(from: URI, to: URI): Promise<void> {
+		_watcherLogService.debug(`>>> Entering cloneFile(from=${from},to=${to})`);
+		_watcherLogService.debug(`<<< Exiting cloneFile(from=${from},to=${to})`);
 		return this.provider.cloneFile(from, to);
 	}
 
@@ -145,10 +175,14 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		onLogMessage: (msg: ILogMessage) => void,
 		verboseLogging: boolean
 	): AbstractUniversalWatcherClient {
+		_watcherLogService.debug(`>>> Entering createUniversalWatcher(onChange=${onChange},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging})`);
+		_watcherLogService.debug(`<<< Exiting createUniversalWatcher(onChange=${onChange},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging})`);
 		return new UniversalWatcherClient(changes => onChange(changes), msg => onLogMessage(msg), verboseLogging, this.utilityProcessWorkerWorkbenchService);
 	}
 
 	protected createNonRecursiveWatcher(): never {
+		_watcherLogService.debug('>>> Entering createNonRecursiveWatcher()');
+		_watcherLogService.debug('<<< Exiting createNonRecursiveWatcher()');
 		throw new Error('Method not implemented in sandbox.'); // we never expect this to be called given we set `forceUniversal: true`
 	}
 
@@ -165,7 +199,9 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		this.watcherLogService[msg.type](msg.message);
 
 		if (msg.type !== 'trace' && msg.type !== 'debug') {
+			_watcherLogService.debug(`>>> Entering logWatcherMessage(msg=${msg})`);
 			super.logWatcherMessage(msg); // allow non-verbose log messages in window log
+			_watcherLogService.debug(`<<< Exiting logWatcherMessage(msg=${msg})`);
 		}
 	}
 

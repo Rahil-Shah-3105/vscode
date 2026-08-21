@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,11 +34,15 @@ export class QuickInputService extends BaseQuickInputService {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.onShow(() => this.inQuickInputContext.set(true)));
 		this._register(this.onHide(() => this.inQuickInputContext.set(false)));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	protected override createController(): QuickInputController {
+		consoleObservableLogger.debug('>>> Entering createController()');
+		consoleObservableLogger.debug('<<< Exiting createController()');
 		return super.createController(this.layoutService, {
 			ignoreFocusOut: () => !this.configurationService.getValue('workbench.quickOpen.closeOnFocusLost'),
 			backKeybindingLabel: () => this.keybindingService.lookupKeybinding('workbench.action.quickInputBack')?.getLabel() || undefined,

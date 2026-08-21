@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,12 +33,18 @@ export class OriginalNotebookModelReferenceCollection extends ReferenceCollectio
 		this.modelsToDispose.delete(key);
 		const uri = fileEntry.originalURI;
 		const model = this.notebookService.getNotebookTextModel(uri);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},fileEntry=${fileEntry},viewType=${viewType}): model → ${model}`);
 		if (model) {
+			consoleObservableLogger.debug(`>>> Entering createReferencedObject(key=${key},fileEntry=${fileEntry},viewType=${viewType})`);
+			consoleObservableLogger.debug(`<<< Exiting createReferencedObject(key=${key},fileEntry=${fileEntry},viewType=${viewType})`);
 			return model;
 		}
 		const modelRef = await this.modelService.createModelReference(uri);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},fileEntry=${fileEntry},viewType=${viewType}): modelRef → ${modelRef}`);
 		const bytes = VSBuffer.fromString(modelRef.object.textEditorModel.getValue());
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},fileEntry=${fileEntry},viewType=${viewType}): bytes → ${bytes}`);
 		const stream = bufferToStream(bytes);
+		consoleObservableLogger.debug(`createReferencedObject(key=${key},fileEntry=${fileEntry},viewType=${viewType}): stream → ${stream}`);
 		modelRef.dispose();
 
 		return this.notebookService.createNotebookTextModel(viewType, uri, stream);
@@ -46,6 +53,7 @@ export class OriginalNotebookModelReferenceCollection extends ReferenceCollectio
 		this.modelsToDispose.add(key);
 
 		(async () => {
+			consoleObservableLogger.debug(`>>> Entering destroyReferencedObject(key=${key},modelPromise=${modelPromise})`);
 			try {
 				const model = await modelPromise;
 
@@ -57,9 +65,11 @@ export class OriginalNotebookModelReferenceCollection extends ReferenceCollectio
 				// Finally we can dispose the model
 				model.dispose();
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in destroyReferencedObject(key=${key},modelPromise=${modelPromise}): ${(error as Error).message}`, error);
 				// ignore
 			} finally {
 				this.modelsToDispose.delete(key); // Untrack as being disposed
+			consoleObservableLogger.debug(`<<< Exiting destroyReferencedObject(key=${key},modelPromise=${modelPromise})`);
 			}
 		})();
 	}
@@ -69,19 +79,23 @@ export class NotebookOriginalModelReferenceFactory implements INotebookOriginalM
 	readonly _serviceBrand: undefined;
 	private _resourceModelCollection: OriginalNotebookModelReferenceCollection & ReferenceCollection<Promise<NotebookTextModel>> /* TS Fail */ | undefined = undefined;
 	private get resourceModelCollection() {
+		consoleObservableLogger.debug('>>> Entering resourceModelCollection()');
 		if (!this._resourceModelCollection) {
 			this._resourceModelCollection = this.instantiationService.createInstance(OriginalNotebookModelReferenceCollection);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting resourceModelCollection()');
 		return this._resourceModelCollection;
 	}
 
 	private _asyncModelCollection: AsyncReferenceCollection<NotebookTextModel> | undefined = undefined;
 	private get asyncModelCollection() {
+		consoleObservableLogger.debug('>>> Entering asyncModelCollection()');
 		if (!this._asyncModelCollection) {
 			this._asyncModelCollection = new AsyncReferenceCollection(this.resourceModelCollection);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting asyncModelCollection()');
 		return this._asyncModelCollection;
 	}
 
@@ -89,6 +103,8 @@ export class NotebookOriginalModelReferenceFactory implements INotebookOriginalM
 	}
 
 	getOrCreate(fileEntry: IModifiedFileEntry, viewType: string): Promise<IReference<NotebookTextModel>> {
+		consoleObservableLogger.debug(`>>> Entering getOrCreate(fileEntry=${fileEntry},viewType=${viewType})`);
+		consoleObservableLogger.debug(`<<< Exiting getOrCreate(fileEntry=${fileEntry},viewType=${viewType})`);
 		return this.asyncModelCollection.acquire(fileEntry.originalURI.toString(), fileEntry, viewType);
 	}
 }

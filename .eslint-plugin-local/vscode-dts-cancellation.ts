@@ -5,6 +5,7 @@
 
 import { AST_NODE_TYPES, TSESTree } from '@typescript-eslint/utils';
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export default new class ApiProviderNaming implements eslint.Rule.RuleModule {
 
@@ -19,8 +20,10 @@ export default new class ApiProviderNaming implements eslint.Rule.RuleModule {
 
 		return {
 			['TSInterfaceDeclaration[id.name=/.+Provider/] TSMethodSignature[key.name=/^(provide|resolve).+/]']: (node: TSESTree.Node) => {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 
 				let found = false;
+				consoleObservableLogger.debug(`create(context=${context}): found → ${found}`);
 				for (const param of (node as TSESTree.TSMethodSignature).params) {
 					if (param.type === AST_NODE_TYPES.Identifier) {
 						found = found || param.name === 'token';
@@ -33,6 +36,7 @@ export default new class ApiProviderNaming implements eslint.Rule.RuleModule {
 						messageId: 'noToken'
 					});
 				}
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		};
 	}

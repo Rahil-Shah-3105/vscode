@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,6 +15,7 @@ import { ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { IChatRequestViewModel, isRequestVM, isResponseVM } from '../../common/model/chatViewModel.js';
 
 export function registerChatPromptNavigationActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatPromptNavigationActions()');
 	registerAction2(class NextUserPromptAction extends Action2 {
 		constructor() {
 			super({
@@ -28,10 +30,13 @@ export function registerChatPromptNavigationActions() {
 				f1: true,
 				category: CHAT_CATEGORY,
 			});
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 		}
 
 		run(accessor: ServicesAccessor, ...args: unknown[]) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			navigateUserPrompts(accessor, false);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 		}
 	});
 
@@ -58,26 +63,33 @@ export function registerChatPromptNavigationActions() {
 }
 
 function navigateUserPrompts(accessor: ServicesAccessor, reverse: boolean) {
+	consoleObservableLogger.debug(`>>> Entering navigateUserPrompts(accessor=${accessor},reverse=${reverse})`);
 	const chatWidgetService = accessor.get(IChatWidgetService);
 	const widget = chatWidgetService.lastFocusedWidget;
+	consoleObservableLogger.debug(`navigateUserPrompts(accessor=${accessor},reverse=${reverse}): chatWidgetService → ${chatWidgetService}`);
+	consoleObservableLogger.debug(`navigateUserPrompts(accessor=${accessor},reverse=${reverse}): widget → ${widget}`);
 	if (!widget) {
 		return;
 	}
 
 	const items = widget.viewModel?.getItems();
+	consoleObservableLogger.debug(`navigateUserPrompts(accessor=${accessor},reverse=${reverse}): items → ${items}`);
 	if (!items || items.length === 0) {
 		return;
 	}
 
 	// Get all user prompts (requests) in the conversation
 	const userPrompts = items.filter((item): item is IChatRequestViewModel => isRequestVM(item));
+	consoleObservableLogger.debug(`navigateUserPrompts(accessor=${accessor},reverse=${reverse}): userPrompts → ${userPrompts}`);
 	if (userPrompts.length === 0) {
 		return;
 	}
 
 	// Find the currently focused item
 	const focused = widget.getFocus();
+	consoleObservableLogger.debug(`navigateUserPrompts(accessor=${accessor},reverse=${reverse}): focused → ${focused}`);
 	let currentIndex = -1;
+	consoleObservableLogger.debug(`navigateUserPrompts(accessor=${accessor},reverse=${reverse}): currentIndex → ${currentIndex}`);
 
 	if (focused) {
 		if (isRequestVM(focused)) {
@@ -118,4 +130,5 @@ function navigateUserPrompts(accessor: ServicesAccessor, reverse: boolean) {
 		widget.focus(targetPrompt);
 		widget.reveal(targetPrompt);
 	}
+	consoleObservableLogger.debug(`<<< Exiting navigateUserPrompts(accessor=${accessor},reverse=${reverse})`);
 }

@@ -6,10 +6,13 @@
 import * as arrays from './arrays.js';
 import * as types from './types.js';
 import * as nls from '../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAction } from './actions.js';
 
 function exceptionToErrorMessage(exception: any, verbose: boolean): string {
 	if (verbose && (exception.stack || exception.stacktrace)) {
+		consoleObservableLogger.debug(`>>> Entering exceptionToErrorMessage(exception=${exception},verbose=${verbose})`);
+	consoleObservableLogger.debug(`<<< Exiting exceptionToErrorMessage(exception=${exception},verbose=${verbose})`);
 		return nls.localize('stackTrace.format', "{0}: {1}", detectSystemErrorMessage(exception), stackToString(exception.stack) || stackToString(exception.stacktrace));
 	}
 
@@ -18,6 +21,8 @@ function exceptionToErrorMessage(exception: any, verbose: boolean): string {
 
 function stackToString(stack: string[] | string | undefined): string | undefined {
 	if (Array.isArray(stack)) {
+		consoleObservableLogger.debug(`>>> Entering stackToString(stack=${stack})`);
+	consoleObservableLogger.debug(`<<< Exiting stackToString(stack=${stack})`);
 		return stack.join('\n');
 	}
 
@@ -28,6 +33,8 @@ function detectSystemErrorMessage(exception: any): string {
 
 	// Custom node.js error from us
 	if (exception.code === 'ERR_UNC_HOST_NOT_ALLOWED') {
+		consoleObservableLogger.debug(`>>> Entering detectSystemErrorMessage(exception=${exception})`);
+		consoleObservableLogger.debug(`<<< Exiting detectSystemErrorMessage(exception=${exception})`);
 		return `${exception.message}. Please update the 'security.allowedUNCHosts' setting if you want to allow this host.`;
 	}
 
@@ -47,12 +54,15 @@ function detectSystemErrorMessage(exception: any): string {
  */
 export function toErrorMessage(error: any = null, verbose: boolean = false): string {
 	if (!error) {
+		consoleObservableLogger.debug(`>>> Entering toErrorMessage(error=${error},verbose=${verbose})`);
+		consoleObservableLogger.debug(`<<< Exiting toErrorMessage(error=${error},verbose=${verbose})`);
 		return nls.localize('error.defaultMessage', "An unknown error occurred. Please consult the log for more details.");
 	}
 
 	if (Array.isArray(error)) {
 		const errors: any[] = arrays.coalesce(error);
 		const msg = toErrorMessage(errors[0], verbose);
+		consoleObservableLogger.debug(`toErrorMessage(error=${error},verbose=${verbose}): msg → ${msg}`);
 
 		if (errors.length > 1) {
 			return nls.localize('error.moreErrors', "{0} ({1} errors in total)", msg, errors.length);
@@ -94,20 +104,25 @@ export interface IErrorWithActions extends Error {
 }
 
 export function isErrorWithActions(obj: unknown): obj is IErrorWithActions {
+	consoleObservableLogger.debug(`>>> Entering isErrorWithActions(obj=${obj})`);
 	const candidate = obj as IErrorWithActions | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isErrorWithActions(obj=${obj})`);
 	return candidate instanceof Error && Array.isArray(candidate.actions);
 }
 
 export function createErrorWithActions(messageOrError: string | Error, actions: IAction[]): IErrorWithActions {
 	let error: IErrorWithActions;
 	if (typeof messageOrError === 'string') {
+		consoleObservableLogger.debug(`>>> Entering createErrorWithActions(messageOrError=${messageOrError},actions=${actions})`);
+		consoleObservableLogger.debug(`<<< Exiting createErrorWithActions(messageOrError=${messageOrError},actions=${actions})`);
 		error = new Error(messageOrError) as IErrorWithActions;
 	} else {
 		error = messageOrError as IErrorWithActions;
 	}
 
 	error.actions = actions;
+	consoleObservableLogger.debug(`createErrorWithActions(messageOrError=${messageOrError},actions=${actions}): error.actions → ${error.actions}`);
 
 	return error;
 }

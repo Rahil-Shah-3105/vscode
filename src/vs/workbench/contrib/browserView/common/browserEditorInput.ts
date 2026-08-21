@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,6 +63,7 @@ export interface IBeforeDisposeBrowserEditorEvent {
  * re-encoding), matching what the navbar displays.
  */
 function stripUrlFragment(url: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripUrlFragment(url=${url})`);
 	const hash = url.indexOf('#');
 	return hash === -1 ? url : url.slice(0, hash);
 }
@@ -71,8 +73,11 @@ function stripUrlFragment(url: string): string {
  * encoding of the remaining scheme/authority/path.
  */
 function stripUrlQueryAndFragment(url: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripUrlQueryAndFragment(url=${url})`);
 	const stripped = stripUrlFragment(url);
+	consoleObservableLogger.debug(`stripUrlQueryAndFragment(url=${url}): stripped → ${stripped}`);
 	const query = stripped.indexOf('?');
+	consoleObservableLogger.debug(`stripUrlQueryAndFragment(url=${url}): query → ${query}`);
 	return query === -1 ? stripped : stripped.slice(0, query);
 }
 
@@ -110,6 +115,8 @@ export class BrowserEditorInput extends EditorInput {
 	}
 
 	get model(): IBrowserViewModel | undefined {
+		consoleObservableLogger.debug(`>>> Entering model(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting model(model=${model})`);
 		return this._model;
 	}
 
@@ -152,6 +159,8 @@ export class BrowserEditorInput extends EditorInput {
 	}
 
 	get id() {
+		consoleObservableLogger.debug('>>> Entering id()');
+		consoleObservableLogger.debug('<<< Exiting id()');
 		return this._id;
 	}
 
@@ -188,7 +197,10 @@ export class BrowserEditorInput extends EditorInput {
 
 	navigate(url: string, options?: INavigateOptions): void {
 		const destination = url.trim();
+		consoleObservableLogger.debug(`navigate(url=${url},options=${options}): destination → ${destination}`);
 		if (this._model) {
+			consoleObservableLogger.debug(`>>> Entering navigate(url=${url},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting navigate(url=${url},options=${options})`);
 			void this._model.loadURL(destination, options);
 		} else {
 			// If the model isn't created yet, update the initial data so that the URL is correct when the model is created
@@ -197,15 +209,19 @@ export class BrowserEditorInput extends EditorInput {
 				url: destination
 			};
 			this._onDidChangeLabel.fire();
+			consoleObservableLogger.debug(`navigate(url=${url},options=${options}): this._initialData → ${this._initialData}`);
 		}
 	}
 
 	override async resolve(): Promise<IBrowserViewModel> {
 		if (!this._model && !this._modelPromise) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
 			this._modelPromise = (async () => {
 				this._model = await this._resolveModel();
 				this._modelPromise = undefined;
 
+			consoleObservableLogger.debug('<<< Exiting resolve()');
+				consoleObservableLogger.debug(`resolve(): this._modelPromise → ${this._modelPromise}`);
 				return this._model;
 			})();
 		}
@@ -237,13 +253,16 @@ export class BrowserEditorInput extends EditorInput {
 
 		// Use model data if available, otherwise fall back to initial data
 		if (this._model) {
+			consoleObservableLogger.debug('>>> Entering getIcon()');
 			if (this._model.loading) {
 				const color = this.themeService.getColorTheme().getColor(TAB_ACTIVE_FOREGROUND);
+				consoleObservableLogger.debug(`getIcon(): color → ${color}`);
 				return URI.parse('data:image/svg+xml;utf8,' + encodeURIComponent(LOADING_SPINNER_SVG(color?.toString())));
 			}
 			if (this._model.favicon) {
 				return URI.parse(this._model.favicon);
 			}
+			consoleObservableLogger.debug('<<< Exiting getIcon()');
 			return defaultIcon;
 		}
 		// Model not created yet, use initial data if available
@@ -256,21 +275,30 @@ export class BrowserEditorInput extends EditorInput {
 	override getName(): string {
 		const hasTitle = this._model ? !!this._model.title : !!this._initialData.title;
 		if (hasTitle) {
+			consoleObservableLogger.debug('>>> Entering getName()');
+			consoleObservableLogger.debug('<<< Exiting getName()');
 			return truncate(this.title!, MAX_TITLE_LENGTH);
 		}
 
 		const name = this._associatedResource ? basename(this._associatedResource) : this.getDescription(Verbosity.SHORT) || BrowserEditorInput.DEFAULT_LABEL;
+		consoleObservableLogger.debug(`getName(): name → ${name}`);
 		return truncate(name, MAX_TITLE_LENGTH);
 	}
 
 	override getTitle(verbosity = Verbosity.MEDIUM): string {
+		consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
 		const hasTitle = this._model ? !!this._model.title : !!this._initialData.title;
 		const description = this.getDescription(verbosity);
+		consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): description → ${description}`);
 		const title = hasTitle ? `${this.title} (${description})` : description;
+		consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): title → ${title}`);
+		consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 		return title || BrowserEditorInput.DEFAULT_LABEL;
 	}
 
 	override getDescription(verbosity = Verbosity.MEDIUM): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDescription(verbosity=${verbosity})`);
+		consoleObservableLogger.debug(`<<< Exiting getDescription(verbosity=${verbosity})`);
 		return this.url && this.getURLTitles.get(this.url)[verbosity];
 	}
 
@@ -309,11 +337,15 @@ export class BrowserEditorInput extends EditorInput {
 	});
 
 	override canReopen(): boolean {
+		consoleObservableLogger.debug('>>> Entering canReopen()');
+		consoleObservableLogger.debug('<<< Exiting canReopen()');
 		return true;
 	}
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this._associatedResource && !(otherInput instanceof EditorInput) && hasKey(otherInput, { resource: true }) && isEqual(this._associatedResource, otherInput.resource)) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return otherInput.options?.override === BrowserEditorInput.EDITOR_ID;
 		}
 
@@ -343,6 +375,7 @@ export class BrowserEditorInput extends EditorInput {
 	override copy(): EditorInput {
 		logBrowserOpen(this.telemetryService, 'copyToNewWindow');
 
+		consoleObservableLogger.debug('>>> Entering copy()');
 		return this.instantiationService.invokeFunction((accessor) => {
 			const browserViewWorkbenchService = accessor.get(IBrowserViewWorkbenchService);
 			return browserViewWorkbenchService.getOrCreateLazy(generateUuid(), {
@@ -350,15 +383,18 @@ export class BrowserEditorInput extends EditorInput {
 				title: this.title,
 				favicon: this.favicon
 			}, this._associatedResource);
+		consoleObservableLogger.debug('<<< Exiting copy()');
 		});
 	}
 
 	override toUntyped(): IUntypedEditorInput {
+		consoleObservableLogger.debug('>>> Entering toUntyped()');
 		const viewState: IBrowserEditorViewState = {
 			url: this.url,
 			title: this.title,
 			favicon: this.favicon
 		};
+		consoleObservableLogger.debug('<<< Exiting toUntyped()');
 		return {
 			resource: this.preferredResource,
 			options: {
@@ -370,13 +406,17 @@ export class BrowserEditorInput extends EditorInput {
 
 	override async rename(_group: GroupIdentifier, target: URI): Promise<IMoveResult | undefined> {
 		if (!this._associatedResource) {
+			consoleObservableLogger.debug(`>>> Entering rename(_group=${_group},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting rename(_group=${_group},target=${target})`);
 			return undefined;
 		}
 
 		const currentUrl = this.url;
 		let renamedUrl = currentUrl;
+		consoleObservableLogger.debug(`rename(_group=${_group},target=${target}): renamedUrl → ${renamedUrl}`);
 		if (currentUrl && isBrowserViewAssociatedResourceNavigation(this._associatedResource, currentUrl)) {
 			const currentResource = URI.parse(currentUrl);
+			consoleObservableLogger.debug(`rename(_group=${_group},target=${target}): currentResource → ${currentResource}`);
 			renamedUrl = target.with({ query: currentResource.query, fragment: currentResource.fragment }).toString();
 		}
 		return {
@@ -396,6 +436,7 @@ export class BrowserEditorInput extends EditorInput {
 
 	override dispose(force?: boolean): void {
 		if (!force) {
+			consoleObservableLogger.debug(`>>> Entering dispose(force=${force})`);
 			let vetoed = false;
 			this._onBeforeDispose.fire({ veto: () => { vetoed = true; } });
 			if (vetoed) {
@@ -413,11 +454,16 @@ export class BrowserEditorInput extends EditorInput {
 				favicon: this._model.favicon
 			};
 			this._model.dispose();
+			consoleObservableLogger.debug(`dispose(force=${force}): this._initialData → ${this._initialData}`);
+			consoleObservableLogger.debug(`dispose(force=${force}): this._model → ${this._model}`);
 			this._model = undefined;
 		}
 	}
 
 	serialize(): IBrowserEditorInputData {
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
+		consoleObservableLogger.debug(`<<< Exiting serialize(editorInput=${editorInput})`);
 		return {
 			id: this._id,
 			associatedResource: this._associatedResource,
@@ -430,6 +476,8 @@ export class BrowserEditorInput extends EditorInput {
 
 export class BrowserEditorSerializer implements IEditorSerializer {
 	canSerialize(editorInput: EditorInput): editorInput is BrowserEditorInput {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return editorInput instanceof BrowserEditorInput;
 	}
 
@@ -445,12 +493,14 @@ export class BrowserEditorSerializer implements IEditorSerializer {
 		try {
 			const data: IBrowserEditorInputData = JSON.parse(serializedEditor);
 			return instantiationService.invokeFunction((accessor) => {
+			consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 				const browserViewWorkbenchService = accessor.get(IBrowserViewWorkbenchService);
 				return browserViewWorkbenchService.getOrCreateLazy(data.id, {
 					url: data.url,
 					title: data.title,
 					favicon: data.favicon
 				}, URI.revive(data.associatedResource));
+			consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService},serializedEditor=${serializedEditor})`);
 			});
 		} catch {
 			return undefined;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,14 +30,19 @@ registerAction2(class extends Action2 {
 				when: ContextKeyExpr.and(LOCAL_HISTORY_MENU_CONTEXT_KEY, ResourceContextKey.Scheme.isEqualTo(Schemas.file))
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	async run(accessor: ServicesAccessor, item: ITimelineCommandArgument): Promise<void> {
 		const workingCopyHistoryService = accessor.get(IWorkingCopyHistoryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},item=${item}): workingCopyHistoryService → ${workingCopyHistoryService}`);
 		const nativeHostService = accessor.get(INativeHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},item=${item}): nativeHostService → ${nativeHostService}`);
 
 		const { entry } = await findLocalHistoryEntry(workingCopyHistoryService, item);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},item=${item})`);
 			await nativeHostService.showItemInFolder(entry.location.with({ scheme: Schemas.file }).fsPath);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},item=${item})`);
 		}
 	}
 });

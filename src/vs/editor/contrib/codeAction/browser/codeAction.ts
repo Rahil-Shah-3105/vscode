@@ -22,6 +22,7 @@ import { Range } from '../../../common/core/range.js';
 import { Selection } from '../../../common/core/selection.js';
 import { LanguageFeatureRegistry } from '../../../common/languageFeatureRegistry.js';
 import * as languages from '../../../common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextModel } from '../../../common/model.js';
 import { ILanguageFeaturesService } from '../../../common/services/languageFeatures.js';
 import { IModelService } from '../../../common/services/model.js';
@@ -43,6 +44,8 @@ class ManagedCodeActionSet extends Disposable implements CodeActionSet {
 
 	private static codeActionsPreferredComparator(a: languages.CodeAction, b: languages.CodeAction): number {
 		if (a.isPreferred && !b.isPreferred) {
+			consoleObservableLogger.debug(`>>> Entering codeActionsPreferredComparator(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting codeActionsPreferredComparator(a=${a},b=${b})`);
 			return -1;
 		} else if (!a.isPreferred && b.isPreferred) {
 			return 1;
@@ -53,6 +56,8 @@ class ManagedCodeActionSet extends Disposable implements CodeActionSet {
 
 	private static codeActionsComparator({ action: a }: CodeActionItem, { action: b }: CodeActionItem): number {
 		if (a.isAI && !b.isAI) {
+			consoleObservableLogger.debug('>>> Entering codeActionsComparator()');
+			consoleObservableLogger.debug('<<< Exiting codeActionsComparator()');
 			return 1;
 		} else if (!a.isAI && b.isAI) {
 			return -1;
@@ -83,14 +88,20 @@ class ManagedCodeActionSet extends Disposable implements CodeActionSet {
 	}
 
 	public get hasAutoFix() {
+		consoleObservableLogger.debug('>>> Entering hasAutoFix()');
+		consoleObservableLogger.debug('<<< Exiting hasAutoFix()');
 		return this.validActions.some(({ action: fix }) => !!fix.kind && CodeActionKind.QuickFix.contains(new HierarchicalKind(fix.kind)) && !!fix.isPreferred);
 	}
 
 	public get hasAIFix() {
+		consoleObservableLogger.debug('>>> Entering hasAIFix()');
+		consoleObservableLogger.debug('<<< Exiting hasAIFix()');
 		return this.validActions.some(({ action: fix }) => !!fix.isAI);
 	}
 
 	public get allAIFixes() {
+		consoleObservableLogger.debug('>>> Entering allAIFixes()');
+		consoleObservableLogger.debug('<<< Exiting allAIFixes()');
 		return this.validActions.every(({ action: fix }) => !!fix.isAI);
 	}
 }
@@ -335,6 +346,8 @@ export async function applyCodeAction(
 
 function asMessage(err: any): string | undefined {
 	if (typeof err === 'string') {
+		consoleObservableLogger.debug(`>>> Entering asMessage(err=${err})`);
+		consoleObservableLogger.debug(`<<< Exiting asMessage(err=${err})`);
 		return err;
 	} else if (err instanceof Error && typeof err.message === 'string') {
 		return err.message;

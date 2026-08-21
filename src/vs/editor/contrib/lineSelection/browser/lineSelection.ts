@@ -10,6 +10,7 @@ import { CursorChangeReason } from '../../../common/cursorEvents.js';
 import { CursorMoveCommands } from '../../../common/cursor/cursorMoveCommands.js';
 import { EditorContextKeys } from '../../../common/editorContextKeys.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 
 interface ExpandLinesSelectionArgs {
@@ -28,14 +29,18 @@ export class ExpandLineSelectionAction extends EditorAction {
 				primary: KeyMod.CtrlCmd | KeyCode.KeyL
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(_accessor: ServicesAccessor, editor: ICodeEditor, args: ExpandLinesSelectionArgs): void {
 		args = args || {};
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},editor=${editor},args=${args})`);
 			return;
 		}
 		const viewModel = editor._getViewModel();
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor},args=${args}): viewModel → ${viewModel}`);
 		viewModel.model.pushStackElement();
 		viewModel.setCursorStates(
 			args.source,

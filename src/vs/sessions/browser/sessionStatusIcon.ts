@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { disposableTimeout } from '../../base/common/async.js';
 import { Disposable, DisposableMap, DisposableStore, IDisposable } from '../../base/common/lifecycle.js';
 import { ThemeIcon } from '../../base/common/themables.js';
@@ -88,11 +89,14 @@ export class SessionStatusIcon extends Disposable {
 	 */
 	setStatus(status: SessionStatus, isRead: boolean, isArchived: boolean, completedStateIcon?: ThemeIcon, sessionResource?: URI): void {
 		const sessionResourceKey = sessionResource?.toString();
+		consoleObservableLogger.debug(`setStatus(status=${status},isRead=${isRead},isArchived=${isArchived},completedStateIcon=${completedStateIcon},sessionResource=${sessionResource}): sessionResourceKey → ${sessionResourceKey}`);
 		if (sessionResourceKey !== undefined && sessionResourceKey !== this._currentSessionResource) {
+			consoleObservableLogger.debug(`>>> Entering setStatus(status=${status},isRead=${isRead},isArchived=${isArchived},completedStateIcon=${completedStateIcon},sessionResource=${sessionResource})`);
 			this.reset();
 			this._currentSessionResource = sessionResourceKey;
 		}
 
+		consoleObservableLogger.debug(`setStatus(status=${status},isRead=${isRead},isArchived=${isArchived},completedStateIcon=${completedStateIcon},sessionResource=${sessionResource}): this._currentSessionResource → ${this._currentSessionResource}`);
 		const inputs: ISessionStatusInputs = { status, isRead, isArchived, completedStateIcon };
 		this._lastInputs = inputs;
 		this._render(inputs);
@@ -103,11 +107,15 @@ export class SessionStatusIcon extends Disposable {
 	 * cross-fade. Use when the host is rebound to a different session.
 	 */
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._currentCacheKey = undefined;
 		this._currentSessionResource = undefined;
 		this._lastInputs = undefined;
+		consoleObservableLogger.debug(`reset(): this._currentCacheKey → ${this._currentCacheKey}`);
 		this._swapStore.clear();
 		this._iconDisposables.clearAndDisposeAll();
+		consoleObservableLogger.debug(`reset(): this._currentSessionResource → ${this._currentSessionResource}`);
+		consoleObservableLogger.debug(`reset(): this._lastInputs → ${this._lastInputs}`);
 		DOM.clearNode(this._container);
 	}
 
@@ -119,6 +127,7 @@ export class SessionStatusIcon extends Disposable {
 		let color: string;
 		let createIcon: () => { element: HTMLElement; disposable?: IDisposable };
 		if (isSpinner) {
+			consoleObservableLogger.debug(`>>> Entering _render(inputs=${inputs})`);
 			const isNeedsInput = status === SessionStatus.NeedsInput;
 			const variant: 'grid' | 'ring' = isNeedsInput ? 'ring' : 'grid';
 			cacheKey = isNeedsInput ? PIXEL_SPINNER_RING_KEY : PIXEL_SPINNER_GRID_KEY;
@@ -129,6 +138,7 @@ export class SessionStatusIcon extends Disposable {
 			};
 		} else {
 			const icon = this._sessionsListModelService.getStatusIcon(status, isRead, isArchived, completedStateIcon);
+			consoleObservableLogger.debug(`_render(inputs=${inputs}): icon → ${icon}`);
 			cacheKey = ThemeIcon.asCSSSelector(icon);
 			color = icon.color ? asCssVariable(icon.color.id) : '';
 			createIcon = () => ({ element: $(`span${cacheKey}`) });
@@ -145,15 +155,19 @@ export class SessionStatusIcon extends Disposable {
 		const animate = this._currentCacheKey !== undefined;
 		this._currentCacheKey = cacheKey;
 		const { element: iconElement, disposable: iconDisposable } = createIcon();
+		consoleObservableLogger.debug(`_render(inputs=${inputs}): this._currentCacheKey → ${this._currentCacheKey}`);
 		iconElement.style.color = color;
 		this._swapIcon(iconElement, animate, iconDisposable);
+		consoleObservableLogger.debug(`_render(inputs=${inputs}): color → ${color}`);
 	}
 
 	/** Updates the color of the current (non fading-out) icon without rebuilding it. */
 	private _recolorActiveIcon(color: string): void {
 		for (const child of Array.from(this._container.children) as HTMLElement[]) {
+			consoleObservableLogger.debug(`>>> Entering _recolorActiveIcon(color=${color})`);
 			if (child.dataset[ICON_FADING_OUT_ATTR] !== '1') {
 				child.style.color = color;
+				consoleObservableLogger.debug(`<<< Exiting _recolorActiveIcon(color=${color})`);
 				break;
 			}
 		}
@@ -167,12 +181,14 @@ export class SessionStatusIcon extends Disposable {
 	 */
 	private _swapIcon(newChild: HTMLElement, animate: boolean, disposable: IDisposable | undefined): void {
 		if (!animate) {
+			consoleObservableLogger.debug(`>>> Entering _swapIcon(newChild=${newChild},animate=${animate},disposable=${disposable})`);
 			this._iconDisposables.clearAndDisposeAll();
 			DOM.clearNode(this._container);
 			this._container.appendChild(newChild);
 			if (disposable) {
 				this._iconDisposables.set(newChild, disposable);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _swapIcon(newChild=${newChild},animate=${animate},disposable=${disposable})`);
 			return;
 		}
 		for (const existing of Array.from(this._container.children) as HTMLElement[]) {

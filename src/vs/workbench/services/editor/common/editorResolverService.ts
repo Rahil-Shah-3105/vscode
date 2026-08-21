@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event } from '../../../../base/common/event.js';
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { Schemas } from '../../../../base/common/network.js';
@@ -55,12 +56,16 @@ export const markdownDefaultEditorAgentsWindowSettingId = 'workbench.editor.mark
  * markdown preview editor for `*.md` files.
  */
 export function editorsAssociationsAgentsWindowDefault(options?: { markdownDefaultEditor?: boolean }): Record<string, string> {
+	consoleObservableLogger.debug(`>>> Entering editorsAssociationsAgentsWindowDefault(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting editorsAssociationsAgentsWindowDefault(options=${options})`);
 	return {
 		'*.md': options?.markdownDefaultEditor === true ? 'vscode.markdown.editor' : 'vscode.markdown.preview.editor'
 	};
 }
 
 export function diffEditorsAssociationsAgentsWindowDefault(options?: { markdownDefaultEditor?: boolean }): Record<string, string> {
+	consoleObservableLogger.debug(`>>> Entering diffEditorsAssociationsAgentsWindowDefault(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting diffEditorsAssociationsAgentsWindowDefault(options=${options})`);
 	return editorsAssociationsAgentsWindowDefault(options);
 }
 
@@ -196,6 +201,7 @@ export type RegisteredEditorRegistrationInfo = Omit<RegisteredEditorInfo, 'prior
 
 export function toRegisteredEditorPriorityInfo(priority: RegisteredEditorPriority | RegisteredEditorPriorityConfiguration): RegisteredEditorPriorityInfo {
 	if (typeof priority !== 'string') {
+		consoleObservableLogger.debug(`>>> Entering toRegisteredEditorPriorityInfo(priority=${priority})`);
 		return {
 			editor: priority.editor,
 			diff: priority.diff,
@@ -336,6 +342,7 @@ export function priorityToRank(priority: RegisteredEditorPriority): number {
 		case RegisteredEditorPriority.explicit:
 			return 0;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting priorityToRank(priority=${priority})`);
 			return 1;
 	}
 }
@@ -349,10 +356,13 @@ export function globMatchesResource(globPattern: string | glob.IRelativePattern,
 	]);
 	// We want to say that the above schemes match no glob patterns
 	if (excludedSchemes.has(resource.scheme)) {
+		consoleObservableLogger.debug(`>>> Entering globMatchesResource(globPattern=${globPattern},resource=${resource})`);
 		return false;
 	}
 	const matchOnPath = typeof globPattern === 'string' && globPattern.indexOf(posix.sep) >= 0;
+	consoleObservableLogger.debug(`globMatchesResource(globPattern=${globPattern},resource=${resource}): matchOnPath → ${matchOnPath}`);
 	const target = matchOnPath ? `${resource.scheme}:${resource.path}` : basename(resource);
+	consoleObservableLogger.debug(`globMatchesResource(globPattern=${globPattern},resource=${resource}): target → ${target}`);
 	return glob.match(globPattern, target, { ignoreCase: true });
 }
 //#endregion

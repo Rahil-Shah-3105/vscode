@@ -27,6 +27,8 @@ export class NativeRequestService extends AbstractRequestService implements IReq
 		const logger = loggerService.createLogger(`network`, { name: localize('network', "Network"), group: windowLogGroup });
 		const logService = new LogService(logger);
 		super(logService);
+		logger.debug(`constructor(nativeHostService=${nativeHostService},configurationService=${configurationService},loggerService=${loggerService}): logger → ${logger}`);
+		logger.debug(`constructor(nativeHostService=${nativeHostService},configurationService=${configurationService},loggerService=${loggerService}): logService → ${logService}`);
 		this._register(logger);
 		this._register(logService);
 	}
@@ -39,18 +41,26 @@ export class NativeRequestService extends AbstractRequestService implements IReq
 	}
 
 	async resolveProxy(url: string): Promise<string | undefined> {
+		logger.debug(`>>> Entering resolveProxy(url=${url})`);
+		logger.debug(`<<< Exiting resolveProxy(url=${url})`);
 		return this.nativeHostService.resolveProxy(url);
 	}
 
 	async lookupAuthorization(authInfo: AuthInfo): Promise<Credentials | undefined> {
+		logger.debug(`>>> Entering lookupAuthorization(authInfo=${authInfo})`);
+		logger.debug(`<<< Exiting lookupAuthorization(authInfo=${authInfo})`);
 		return this.nativeHostService.lookupAuthorization(authInfo);
 	}
 
 	async lookupKerberosAuthorization(url: string): Promise<string | undefined> {
+		logger.debug(`>>> Entering lookupKerberosAuthorization(url=${url})`);
+		logger.debug(`<<< Exiting lookupKerberosAuthorization(url=${url})`);
 		return this.nativeHostService.lookupKerberosAuthorization(url);
 	}
 
 	async loadCertificates(): Promise<string[]> {
+		logger.debug('>>> Entering loadCertificates()');
+		logger.debug('<<< Exiting loadCertificates()');
 		return this.nativeHostService.loadCertificates();
 	}
 }

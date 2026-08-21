@@ -16,6 +16,7 @@ import { Position } from '../core/position.js';
 import { Range, IRange } from '../core/range.js';
 import { ISelection, Selection, SelectionDirection } from '../core/selection.js';
 import * as editorCommon from '../editorCommon.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITextModel, TrackedRangeStickiness, IModelDeltaDecoration, ICursorStateComputer, IIdentifiedSingleEditOperation, IValidEditOperation } from '../model.js';
 import { RawContentChangedType, ModelInjectedTextChangedEvent, InternalModelContentChangeEvent } from '../textModelEvents.js';
 import { VerticalRevealType, ViewCursorStateChangedEvent, ViewRevealRangeRequestEvent } from '../viewEvents.js';
@@ -42,34 +43,45 @@ export class CursorsController extends Disposable {
 
 	constructor(model: ITextModel, viewModel: ICursorSimpleModel, coordinatesConverter: ICoordinatesConverter, cursorConfig: CursorConfiguration) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},viewModel=${viewModel},coordinatesConverter=${coordinatesConverter},cursorConfig=${cursorConfig})`);
 		this._model = model;
 		this._knownModelVersionId = this._model.getVersionId();
+		consoleObservableLogger.debug(`constructor(model=${model},viewModel=${viewModel},coordinatesConverter=${coordinatesConverter},cursorConfig=${cursorConfig}): this._model → ${this._model}`);
 		this._viewModel = viewModel;
 		this._coordinatesConverter = coordinatesConverter;
 		this.context = new CursorContext(this._model, this._viewModel, this._coordinatesConverter, cursorConfig);
 		this._cursors = new CursorCollection(this.context);
 
 		this._hasFocus = false;
+		consoleObservableLogger.debug(`constructor(model=${model},viewModel=${viewModel},coordinatesConverter=${coordinatesConverter},cursorConfig=${cursorConfig}): this._viewModel → ${this._viewModel}`);
 		this._isHandling = false;
 		this._compositionState = null;
+		consoleObservableLogger.debug(`constructor(model=${model},viewModel=${viewModel},coordinatesConverter=${coordinatesConverter},cursorConfig=${cursorConfig}): this._coordinatesConverter → ${this._coordinatesConverter}`);
 		this._columnSelectData = null;
 		this._autoClosedActions = [];
 		this._prevEditOperationType = EditOperationType.Other;
+		consoleObservableLogger.debug(`constructor(model=${model},viewModel=${viewModel},coordinatesConverter=${coordinatesConverter},cursorConfig=${cursorConfig}): this._hasFocus → ${this._hasFocus}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(textModel=${textModel},selections=${selections})`);
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._cursors.dispose();
 		this._autoClosedActions = dispose(this._autoClosedActions);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public updateConfiguration(cursorConfig: CursorConfiguration): void {
+		consoleObservableLogger.debug(`>>> Entering updateConfiguration(cursorConfig=${cursorConfig})`);
 		this.context = new CursorContext(this._model, this._viewModel, this._coordinatesConverter, cursorConfig);
 		this._cursors.updateContext(this.context);
+		consoleObservableLogger.debug(`<<< Exiting updateConfiguration(cursorConfig=${cursorConfig})`);
 	}
 
 	public onLineMappingChanged(eventsCollector: ViewModelEventsCollector): void {
 		if (this._knownModelVersionId !== this._model.getVersionId()) {
+			consoleObservableLogger.debug(`>>> Entering onLineMappingChanged(eventsCollector=${eventsCollector})`);
 			// There are model change events that I didn't yet receive.
 			//
 			// This can happen when editing the model, and the view model receives the change events first,
@@ -77,6 +89,7 @@ export class CursorsController extends Disposable {
 			// recover from markers.
 			//
 			// The model change listener above will be called soon and we'll ensure a valid cursor state there.
+			consoleObservableLogger.debug(`<<< Exiting onLineMappingChanged(eventsCollector=${eventsCollector})`);
 			return;
 		}
 		// Ensure valid state
@@ -84,11 +97,14 @@ export class CursorsController extends Disposable {
 	}
 
 	public setHasFocus(hasFocus: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setHasFocus(hasFocus=${hasFocus})`);
+		consoleObservableLogger.debug(`setHasFocus(hasFocus=${hasFocus}): this._hasFocus → ${this._hasFocus}`);
 		this._hasFocus = hasFocus;
 	}
 
 	private _validateAutoClosedActions(): void {
 		if (this._autoClosedActions.length > 0) {
+			consoleObservableLogger.debug('>>> Entering _validateAutoClosedActions()');
 			const selections: Range[] = this._cursors.getSelections();
 			for (let i = 0; i < this._autoClosedActions.length; i++) {
 				const autoClosedAction = this._autoClosedActions[i];
@@ -96,6 +112,7 @@ export class CursorsController extends Disposable {
 					autoClosedAction.dispose();
 					this._autoClosedActions.splice(i, 1);
 					i--;
+					consoleObservableLogger.debug('<<< Exiting _validateAutoClosedActions()');
 				}
 			}
 		}
@@ -104,46 +121,63 @@ export class CursorsController extends Disposable {
 	// ------ some getters/setters
 
 	public getPrimaryCursorState(): CursorState {
+		consoleObservableLogger.debug('>>> Entering getPrimaryCursorState()');
+		consoleObservableLogger.debug('<<< Exiting getPrimaryCursorState()');
 		return this._cursors.getPrimaryCursor();
 	}
 
 	public getLastAddedCursorIndex(): number {
+		consoleObservableLogger.debug('>>> Entering getLastAddedCursorIndex()');
+		consoleObservableLogger.debug('<<< Exiting getLastAddedCursorIndex()');
 		return this._cursors.getLastAddedCursorIndex();
 	}
 
 	public getCursorStates(): CursorState[] {
+		consoleObservableLogger.debug('>>> Entering getCursorStates()');
+		consoleObservableLogger.debug('<<< Exiting getCursorStates()');
 		return this._cursors.getAll();
 	}
 
 	public setStates(eventsCollector: ViewModelEventsCollector, source: string | null | undefined, reason: CursorChangeReason, states: PartialCursorState[] | null): boolean {
 		let reachedMaxCursorCount = false;
+		consoleObservableLogger.debug(`setStates(eventsCollector=${eventsCollector},source=${source},reason=${reason},states=${states}): reachedMaxCursorCount → ${reachedMaxCursorCount}`);
 		const multiCursorLimit = this.context.cursorConfig.multiCursorLimit;
 		if (states !== null && states.length > multiCursorLimit) {
+			consoleObservableLogger.debug(`>>> Entering setStates(eventsCollector=${eventsCollector},source=${source},reason=${reason},states=${states})`);
 			states = states.slice(0, multiCursorLimit);
 			reachedMaxCursorCount = true;
+			consoleObservableLogger.debug(`<<< Exiting setStates(eventsCollector=${eventsCollector},source=${source},reason=${reason},states=${states})`);
+			consoleObservableLogger.debug(`setStates(eventsCollector=${eventsCollector},source=${source},reason=${reason},states=${states}): states → ${states}`);
 		}
 
 		const oldState = CursorModelState.from(this._model, this);
+		consoleObservableLogger.debug(`setStates(eventsCollector=${eventsCollector},source=${source},reason=${reason},states=${states}): oldState → ${oldState}`);
 
 		this._cursors.setStates(states);
 		this._cursors.normalize();
 		this._columnSelectData = null;
 
+		consoleObservableLogger.debug(`setStates(eventsCollector=${eventsCollector},source=${source},reason=${reason},states=${states}): this._columnSelectData → ${this._columnSelectData}`);
 		this._validateAutoClosedActions();
 
 		return this._emitStateChangedIfNecessary(eventsCollector, source, reason, oldState, reachedMaxCursorCount);
 	}
 
 	public setCursorColumnSelectData(columnSelectData: IColumnSelectData): void {
+		consoleObservableLogger.debug(`>>> Entering setCursorColumnSelectData(columnSelectData=${columnSelectData})`);
+		consoleObservableLogger.debug(`setCursorColumnSelectData(columnSelectData=${columnSelectData}): this._columnSelectData → ${this._columnSelectData}`);
 		this._columnSelectData = columnSelectData;
 	}
 
 	public revealAll(eventsCollector: ViewModelEventsCollector, source: string | null | undefined, minimalReveal: boolean, verticalType: VerticalRevealType, revealHorizontal: boolean, scrollType: editorCommon.ScrollType): void {
 		const viewPositions = this._cursors.getViewPositions();
+		consoleObservableLogger.debug(`revealAll(eventsCollector=${eventsCollector},source=${source},minimalReveal=${minimalReveal},verticalType=${verticalType},revealHorizontal=${revealHorizontal},scrollType=${scrollType}): viewPositions → ${viewPositions}`);
 
 		let revealViewRange: Range | null = null;
 		let revealViewSelections: Selection[] | null = null;
 		if (viewPositions.length > 1) {
+			consoleObservableLogger.debug(`>>> Entering revealAll(eventsCollector=${eventsCollector},source=${source},minimalReveal=${minimalReveal},verticalType=${verticalType},revealHorizontal=${revealHorizontal},scrollType=${scrollType})`);
+			consoleObservableLogger.debug(`<<< Exiting revealAll(eventsCollector=${eventsCollector},source=${source},minimalReveal=${minimalReveal},verticalType=${verticalType},revealHorizontal=${revealHorizontal},scrollType=${scrollType})`);
 			revealViewSelections = this._cursors.getViewSelections();
 		} else {
 			revealViewRange = Range.fromPositions(viewPositions[0], viewPositions[0]);
@@ -153,9 +187,12 @@ export class CursorsController extends Disposable {
 	}
 
 	public revealPrimary(eventsCollector: ViewModelEventsCollector, source: string | null | undefined, minimalReveal: boolean, verticalType: VerticalRevealType, revealHorizontal: boolean, scrollType: editorCommon.ScrollType): void {
+		consoleObservableLogger.debug(`>>> Entering revealPrimary(eventsCollector=${eventsCollector},source=${source},minimalReveal=${minimalReveal},verticalType=${verticalType},revealHorizontal=${revealHorizontal},scrollType=${scrollType})`);
 		const primaryCursor = this._cursors.getPrimaryCursor();
+		consoleObservableLogger.debug(`revealPrimary(eventsCollector=${eventsCollector},source=${source},minimalReveal=${minimalReveal},verticalType=${verticalType},revealHorizontal=${revealHorizontal},scrollType=${scrollType}): primaryCursor → ${primaryCursor}`);
 		const revealViewSelections = [primaryCursor.viewState.selection];
 		eventsCollector.emitViewEvent(new ViewRevealRangeRequestEvent(source, minimalReveal, null, revealViewSelections, verticalType, revealHorizontal, scrollType));
+		consoleObservableLogger.debug(`<<< Exiting revealPrimary(eventsCollector=${eventsCollector},source=${source},minimalReveal=${minimalReveal},verticalType=${verticalType},revealHorizontal=${revealHorizontal},scrollType=${scrollType})`);
 	}
 
 	public saveState(): editorCommon.ICursorState[] {
@@ -163,6 +200,8 @@ export class CursorsController extends Disposable {
 		const result: editorCommon.ICursorState[] = [];
 
 		const selections = this._cursors.getSelections();
+		consoleObservableLogger.debug(`saveState(): selections → ${selections}`);
+		consoleObservableLogger.debug('>>> Entering saveState()');
 		for (let i = 0, len = selections.length; i < len; i++) {
 			const selection = selections[i];
 
@@ -179,6 +218,7 @@ export class CursorsController extends Disposable {
 			});
 		}
 
+		consoleObservableLogger.debug('<<< Exiting saveState()');
 		return result;
 	}
 
@@ -187,10 +227,13 @@ export class CursorsController extends Disposable {
 		const desiredSelections: ISelection[] = [];
 
 		for (let i = 0, len = states.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering restoreState(eventsCollector=${eventsCollector},states=${states})`);
 			const state = states[i];
 
 			let positionLineNumber = 1;
+			consoleObservableLogger.debug(`restoreState(eventsCollector=${eventsCollector},states=${states}): positionLineNumber → ${positionLineNumber}`);
 			let positionColumn = 1;
+			consoleObservableLogger.debug(`restoreState(eventsCollector=${eventsCollector},states=${states}): positionColumn → ${positionColumn}`);
 
 			// Avoid missing properties on the literal
 			if (state.position && state.position.lineNumber) {
@@ -201,7 +244,9 @@ export class CursorsController extends Disposable {
 			}
 
 			let selectionStartLineNumber = positionLineNumber;
+			consoleObservableLogger.debug(`restoreState(eventsCollector=${eventsCollector},states=${states}): selectionStartLineNumber → ${selectionStartLineNumber}`);
 			let selectionStartColumn = positionColumn;
+			consoleObservableLogger.debug(`restoreState(eventsCollector=${eventsCollector},states=${states}): selectionStartColumn → ${selectionStartColumn}`);
 
 			// Avoid missing properties on the literal
 			if (state.selectionStart && state.selectionStart.lineNumber) {
@@ -225,6 +270,7 @@ export class CursorsController extends Disposable {
 
 	public onModelContentChanged(eventsCollector: ViewModelEventsCollector, event: InternalModelContentChangeEvent | ModelInjectedTextChangedEvent): void {
 		if (event instanceof ModelInjectedTextChangedEvent) {
+			consoleObservableLogger.debug(`>>> Entering onModelContentChanged(eventsCollector=${eventsCollector},event=${event})`);
 			// If injected texts change, the view positions of all cursors need to be updated.
 			if (this._isHandling) {
 				// The view positions will be updated when handling finishes
@@ -236,6 +282,7 @@ export class CursorsController extends Disposable {
 			// _isHandling prevents that.
 			this._isHandling = true;
 			try {
+				consoleObservableLogger.debug(`onModelContentChanged(eventsCollector=${eventsCollector},event=${event}): this._isHandling → ${this._isHandling}`);
 				this.setStates(eventsCollector, 'modelChange', CursorChangeReason.NotSet, this.getCursorStates());
 			} finally {
 				this._isHandling = false;
@@ -244,13 +291,16 @@ export class CursorsController extends Disposable {
 			const e = event.rawContentChangedEvent;
 			this._knownModelVersionId = e.versionId;
 			if (this._isHandling) {
+				consoleObservableLogger.debug(`onModelContentChanged(eventsCollector=${eventsCollector},event=${event}): this._knownModelVersionId → ${this._knownModelVersionId}`);
 				return;
 			}
 
 			const hadFlushEvent = e.containsEvent(RawContentChangedType.Flush);
+			consoleObservableLogger.debug(`onModelContentChanged(eventsCollector=${eventsCollector},event=${event}): hadFlushEvent → ${hadFlushEvent}`);
 			this._prevEditOperationType = EditOperationType.Other;
 
 			if (hadFlushEvent) {
+				consoleObservableLogger.debug(`onModelContentChanged(eventsCollector=${eventsCollector},event=${event}): this._prevEditOperationType → ${this._prevEditOperationType}`);
 				// a model.setValue() was called
 				this._cursors.dispose();
 				this._cursors = new CursorCollection(this.context);
@@ -259,35 +309,46 @@ export class CursorsController extends Disposable {
 			} else {
 				if (this._hasFocus && e.resultingSelection && e.resultingSelection.length > 0) {
 					const cursorState = CursorState.fromModelSelections(e.resultingSelection);
+					consoleObservableLogger.debug(`onModelContentChanged(eventsCollector=${eventsCollector},event=${event}): cursorState → ${cursorState}`);
 					if (this.setStates(eventsCollector, 'modelChange', e.isUndoing ? CursorChangeReason.Undo : e.isRedoing ? CursorChangeReason.Redo : CursorChangeReason.RecoverFromMarkers, cursorState)) {
 						this.revealAll(eventsCollector, 'modelChange', false, VerticalRevealType.Simple, true, editorCommon.ScrollType.Smooth);
 					}
 				} else {
 					const selectionsFromMarkers = this._cursors.readSelectionFromMarkers();
 					this.setStates(eventsCollector, 'modelChange', CursorChangeReason.RecoverFromMarkers, CursorState.fromModelSelections(selectionsFromMarkers));
+					consoleObservableLogger.debug(`onModelContentChanged(eventsCollector=${eventsCollector},event=${event}): selectionsFromMarkers → ${selectionsFromMarkers}`);
 				}
 			}
 		}
 	}
 
 	public getSelection(): Selection {
+		consoleObservableLogger.debug('>>> Entering getSelection()');
+		consoleObservableLogger.debug('<<< Exiting getSelection()');
 		return this._cursors.getPrimaryCursor().modelState.selection;
 	}
 
 	public getTopMostViewPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getTopMostViewPosition()');
+		consoleObservableLogger.debug('<<< Exiting getTopMostViewPosition()');
 		return this._cursors.getTopMostViewPosition();
 	}
 
 	public getBottomMostViewPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getBottomMostViewPosition()');
+		consoleObservableLogger.debug('<<< Exiting getBottomMostViewPosition()');
 		return this._cursors.getBottomMostViewPosition();
 	}
 
 	public getCursorColumnSelectData(): IColumnSelectData {
 		if (this._columnSelectData) {
+			consoleObservableLogger.debug('>>> Entering getCursorColumnSelectData()');
+			consoleObservableLogger.debug('<<< Exiting getCursorColumnSelectData()');
 			return this._columnSelectData;
 		}
 		const primaryCursor = this._cursors.getPrimaryCursor();
 		const viewSelectionStart = primaryCursor.viewState.selectionStart.getStartPosition();
+		consoleObservableLogger.debug(`getCursorColumnSelectData(): primaryCursor → ${primaryCursor}`);
 		const viewPosition = primaryCursor.viewState.position;
 		return {
 			isReal: false,
@@ -299,22 +360,31 @@ export class CursorsController extends Disposable {
 	}
 
 	public getSelections(): Selection[] {
+		consoleObservableLogger.debug('>>> Entering getSelections()');
 		return this._cursors.getSelections();
 	}
 
 	public getPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return this._cursors.getPrimaryCursor().modelState.position;
 	}
 
 	public setSelections(eventsCollector: ViewModelEventsCollector, source: string | null | undefined, selections: readonly ISelection[], reason: CursorChangeReason): void {
+		consoleObservableLogger.debug(`>>> Entering setSelections(eventsCollector=${eventsCollector},source=${source},selections=${selections},reason=${reason})`);
 		this.setStates(eventsCollector, source, reason, CursorState.fromModelSelections(selections));
+		consoleObservableLogger.debug(`<<< Exiting setSelections(eventsCollector=${eventsCollector},source=${source},selections=${selections},reason=${reason})`);
 	}
 
 	public getPrevEditOperationType(): EditOperationType {
+		consoleObservableLogger.debug('>>> Entering getPrevEditOperationType()');
+		consoleObservableLogger.debug('<<< Exiting getPrevEditOperationType()');
 		return this._prevEditOperationType;
 	}
 
 	public setPrevEditOperationType(type: EditOperationType): void {
+		consoleObservableLogger.debug(`>>> Entering setPrevEditOperationType(type=${type})`);
+		consoleObservableLogger.debug(`setPrevEditOperationType(type=${type}): this._prevEditOperationType → ${this._prevEditOperationType}`);
 		this._prevEditOperationType = type;
 	}
 
@@ -325,6 +395,7 @@ export class CursorsController extends Disposable {
 		const autoClosedEnclosingDeltaDecorations: IModelDeltaDecoration[] = [];
 
 		for (let i = 0, len = autoClosedCharactersRanges.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _pushAutoClosedAction(autoClosedCharactersRanges=${autoClosedCharactersRanges},autoClosedEnclosingRanges=${autoClosedEnclosingRanges})`);
 			autoClosedCharactersDeltaDecorations.push({
 				range: autoClosedCharactersRanges[i],
 				options: {
@@ -343,14 +414,18 @@ export class CursorsController extends Disposable {
 		}
 
 		const autoClosedCharactersDecorations = this._model.deltaDecorations([], autoClosedCharactersDeltaDecorations);
+		consoleObservableLogger.debug(`_pushAutoClosedAction(autoClosedCharactersRanges=${autoClosedCharactersRanges},autoClosedEnclosingRanges=${autoClosedEnclosingRanges}): autoClosedCharactersDecorations → ${autoClosedCharactersDecorations}`);
 		const autoClosedEnclosingDecorations = this._model.deltaDecorations([], autoClosedEnclosingDeltaDecorations);
 		this._autoClosedActions.push(new AutoClosedAction(this._model, autoClosedCharactersDecorations, autoClosedEnclosingDecorations));
+		consoleObservableLogger.debug(`_pushAutoClosedAction(autoClosedCharactersRanges=${autoClosedCharactersRanges},autoClosedEnclosingRanges=${autoClosedEnclosingRanges}): autoClosedEnclosingDecorations → ${autoClosedEnclosingDecorations}`);
 	}
 
 	private _executeEditOperation(opResult: EditOperationResult | null, editReason: TextModelEditSource): void {
 
 		if (!opResult) {
+			consoleObservableLogger.debug(`>>> Entering _executeEditOperation(opResult=${opResult},editReason=${editReason})`);
 			// Nothing to execute
+			consoleObservableLogger.debug(`<<< Exiting _executeEditOperation(opResult=${opResult},editReason=${editReason})`);
 			return;
 		}
 
@@ -359,6 +434,7 @@ export class CursorsController extends Disposable {
 		}
 
 		const result = CommandExecutor.executeCommands(this._model, this._cursors.getSelections(), opResult.commands, editReason);
+		consoleObservableLogger.debug(`_executeEditOperation(opResult=${opResult},editReason=${editReason}): result → ${result}`);
 		if (result) {
 			// The commands were applied correctly
 			this._interpretCommandResult(result);
@@ -382,6 +458,7 @@ export class CursorsController extends Disposable {
 			this._prevEditOperationType = opResult.type;
 		}
 
+		consoleObservableLogger.debug(`_executeEditOperation(opResult=${opResult},editReason=${editReason}): this._prevEditOperationType → ${this._prevEditOperationType}`);
 		if (opResult.shouldPushStackElementAfter) {
 			this._model.pushStackElement();
 		}
@@ -389,11 +466,15 @@ export class CursorsController extends Disposable {
 
 	private _interpretCommandResult(cursorState: Selection[] | null): void {
 		if (!cursorState || cursorState.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _interpretCommandResult(cursorState=${cursorState})`);
+			consoleObservableLogger.debug(`<<< Exiting _interpretCommandResult(cursorState=${cursorState})`);
 			cursorState = this._cursors.readSelectionFromMarkers();
 		}
 
+		consoleObservableLogger.debug(`_interpretCommandResult(cursorState=${cursorState}): cursorState → ${cursorState}`);
 		this._columnSelectData = null;
 		this._cursors.setSelections(cursorState);
+		consoleObservableLogger.debug(`_interpretCommandResult(cursorState=${cursorState}): this._columnSelectData → ${this._columnSelectData}`);
 		this._cursors.normalize();
 	}
 
@@ -402,12 +483,17 @@ export class CursorsController extends Disposable {
 
 	private _emitStateChangedIfNecessary(eventsCollector: ViewModelEventsCollector, source: string | null | undefined, reason: CursorChangeReason, oldState: CursorModelState | null, reachedMaxCursorCount: boolean): boolean {
 		const newState = CursorModelState.from(this._model, this);
+		consoleObservableLogger.debug(`_emitStateChangedIfNecessary(eventsCollector=${eventsCollector},source=${source},reason=${reason},oldState=${oldState},reachedMaxCursorCount=${reachedMaxCursorCount}): newState → ${newState}`);
 		if (newState.equals(oldState)) {
+			consoleObservableLogger.debug(`>>> Entering _emitStateChangedIfNecessary(eventsCollector=${eventsCollector},source=${source},reason=${reason},oldState=${oldState},reachedMaxCursorCount=${reachedMaxCursorCount})`);
+			consoleObservableLogger.debug(`<<< Exiting _emitStateChangedIfNecessary(eventsCollector=${eventsCollector},source=${source},reason=${reason},oldState=${oldState},reachedMaxCursorCount=${reachedMaxCursorCount})`);
 			return false;
 		}
 
 		const selections = this._cursors.getSelections();
+		consoleObservableLogger.debug(`_emitStateChangedIfNecessary(eventsCollector=${eventsCollector},source=${source},reason=${reason},oldState=${oldState},reachedMaxCursorCount=${reachedMaxCursorCount}): selections → ${selections}`);
 		const viewSelections = this._cursors.getViewSelections();
+		consoleObservableLogger.debug(`_emitStateChangedIfNecessary(eventsCollector=${eventsCollector},source=${source},reason=${reason},oldState=${oldState},reachedMaxCursorCount=${reachedMaxCursorCount}): viewSelections → ${viewSelections}`);
 
 		// Let the view get the event first.
 		eventsCollector.emitViewEvent(new ViewCursorStateChangedEvent(viewSelections, selections, reason));
@@ -418,6 +504,7 @@ export class CursorsController extends Disposable {
 			|| newState.cursorState.some((newCursorState, i) => !newCursorState.modelState.equals(oldState.cursorState[i].modelState))
 		) {
 			const oldSelections = oldState ? oldState.cursorState.map(s => s.modelState.selection) : null;
+			consoleObservableLogger.debug(`_emitStateChangedIfNecessary(eventsCollector=${eventsCollector},source=${source},reason=${reason},oldState=${oldState},reachedMaxCursorCount=${reachedMaxCursorCount}): oldSelections → ${oldSelections}`);
 			const oldModelVersionId = oldState ? oldState.modelVersionId : 0;
 			eventsCollector.emitOutgoingEvent(new CursorStateChangedEvent(oldSelections, selections, oldModelVersionId, newState.modelVersionId, source || 'keyboard', reason, reachedMaxCursorCount));
 		}
@@ -430,6 +517,7 @@ export class CursorsController extends Disposable {
 
 	private _findAutoClosingPairs(edits: IIdentifiedSingleEditOperation[]): [number, number][] | null {
 		if (!edits.length) {
+			consoleObservableLogger.debug(`>>> Entering _findAutoClosingPairs(edits=${edits})`);
 			return null;
 		}
 
@@ -447,6 +535,7 @@ export class CursorsController extends Disposable {
 			const closeChar = m[1];
 
 			const autoClosingPairsCandidates = this.context.cursorConfig.autoClosingPairs.autoClosingPairsCloseSingleChar.get(closeChar);
+			consoleObservableLogger.debug(`_findAutoClosingPairs(edits=${edits}): autoClosingPairsCandidates → ${autoClosingPairsCandidates}`);
 			if (!autoClosingPairsCandidates || autoClosingPairsCandidates.length !== 1) {
 				return null;
 			}
@@ -454,6 +543,7 @@ export class CursorsController extends Disposable {
 			const openChar = autoClosingPairsCandidates[0].open;
 			const closeCharIndex = edit.text.length - m[2].length - 1;
 			const openCharIndex = edit.text.lastIndexOf(openChar, closeCharIndex - 1);
+			consoleObservableLogger.debug(`_findAutoClosingPairs(edits=${edits}): openCharIndex → ${openCharIndex}`);
 			if (openCharIndex === -1) {
 				return null;
 			}
@@ -467,6 +557,8 @@ export class CursorsController extends Disposable {
 	public executeEdits(eventsCollector: ViewModelEventsCollector, source: string | null | undefined, edits: IIdentifiedSingleEditOperation[], cursorStateComputer: ICursorStateComputer, reason: TextModelEditSource): void {
 		let autoClosingIndices: [number, number][] | null = null;
 		if (source === 'snippet') {
+			consoleObservableLogger.debug(`>>> Entering executeEdits(eventsCollector=${eventsCollector},source=${source},edits=${edits},cursorStateComputer=${cursorStateComputer},reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting executeEdits(eventsCollector=${eventsCollector},source=${source},edits=${edits},cursorStateComputer=${cursorStateComputer},reason=${reason})`);
 			autoClosingIndices = this._findAutoClosingPairs(edits);
 		}
 
@@ -489,12 +581,14 @@ export class CursorsController extends Disposable {
 				}
 			}
 			const selections = cursorStateComputer(undoEdits);
+			consoleObservableLogger.debug(`executeEdits(eventsCollector=${eventsCollector},source=${source},edits=${edits},cursorStateComputer=${cursorStateComputer},reason=${reason}): selections → ${selections}`);
 			if (selections) {
 				// Don't recover the selection from markers because
 				// we know what it should be.
 				this._isHandling = true;
 			}
 
+			consoleObservableLogger.debug(`executeEdits(eventsCollector=${eventsCollector},source=${source},edits=${edits},cursorStateComputer=${cursorStateComputer},reason=${reason}): this._isHandling → ${this._isHandling}`);
 			return selections;
 		}, undefined, reason);
 		if (selections) {
@@ -513,13 +607,16 @@ export class CursorsController extends Disposable {
 		}
 
 		const oldState = CursorModelState.from(this._model, this);
+		consoleObservableLogger.debug(`_executeEdit(callback=${callback},eventsCollector=${eventsCollector},source=${source},cursorChangeReason=${cursorChangeReason}): oldState → ${oldState}`);
 		this._cursors.stopTrackingSelections();
 		this._isHandling = true;
 
+		consoleObservableLogger.debug(`_executeEdit(callback=${callback},eventsCollector=${eventsCollector},source=${source},cursorChangeReason=${cursorChangeReason}): this._isHandling → ${this._isHandling}`);
 		try {
 			this._cursors.ensureValidState();
 			callback();
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in _executeEdit(callback=${callback},eventsCollector=${eventsCollector},source=${source},cursorChangeReason=${cursorChangeReason}): ${(err as Error).message}`, err);
 			onUnexpectedError(err);
 		}
 
@@ -532,31 +629,42 @@ export class CursorsController extends Disposable {
 	}
 
 	public getAutoClosedCharacters(): Range[] {
+		consoleObservableLogger.debug('>>> Entering getAutoClosedCharacters()');
+		consoleObservableLogger.debug('<<< Exiting getAutoClosedCharacters()');
 		return AutoClosedAction.getAllAutoClosedCharacters(this._autoClosedActions);
 	}
 
 	public startComposition(eventsCollector: ViewModelEventsCollector): void {
+		consoleObservableLogger.debug(`>>> Entering startComposition(eventsCollector=${eventsCollector})`);
 		this._compositionState = new CompositionState(this._model, this.getSelections());
+		consoleObservableLogger.debug(`<<< Exiting startComposition(eventsCollector=${eventsCollector})`);
 	}
 
 	public endComposition(eventsCollector: ViewModelEventsCollector, source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'compositionEnd', detailedSource: source });
+		consoleObservableLogger.debug(`endComposition(eventsCollector=${eventsCollector},source=${source}): reason → ${reason}`);
 
 		const compositionOutcome = this._compositionState ? this._compositionState.deduceOutcome(this._model, this.getSelections()) : null;
+		consoleObservableLogger.debug(`endComposition(eventsCollector=${eventsCollector},source=${source}): compositionOutcome → ${compositionOutcome}`);
 		this._compositionState = null;
 
 		this._executeEdit(() => {
+			consoleObservableLogger.debug(`>>> Entering endComposition(eventsCollector=${eventsCollector},source=${source})`);
+			consoleObservableLogger.debug(`endComposition(eventsCollector=${eventsCollector},source=${source}): this._compositionState → ${this._compositionState}`);
 			if (source === 'keyboard') {
 				// composition finishes, let's check if we need to auto complete if necessary.
 				this._executeEditOperation(TypeOperations.compositionEndWithInterceptors(this._prevEditOperationType, this.context.cursorConfig, this._model, compositionOutcome, this.getSelections(), this.getAutoClosedCharacters()), reason);
+			consoleObservableLogger.debug(`<<< Exiting endComposition(eventsCollector=${eventsCollector},source=${source})`);
 			}
 		}, eventsCollector, source);
 	}
 
 	public type(eventsCollector: ViewModelEventsCollector, text: string, source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'type', detailedSource: source });
+		consoleObservableLogger.debug(`type(eventsCollector=${eventsCollector},text=${text},source=${source}): reason → ${reason}`);
 
 		this._executeEdit(() => {
+			consoleObservableLogger.debug(`>>> Entering type(eventsCollector=${eventsCollector},text=${text},source=${source})`);
 			if (source === 'keyboard') {
 				// If this event is coming straight from the keyboard, look for electric characters and enter
 
@@ -564,7 +672,9 @@ export class CursorsController extends Disposable {
 				let offset = 0;
 				while (offset < len) {
 					const charLength = strings.nextCharLength(text, offset);
+					consoleObservableLogger.debug(`type(eventsCollector=${eventsCollector},text=${text},source=${source}): charLength → ${charLength}`);
 					const chr = text.substr(offset, charLength);
+					consoleObservableLogger.debug(`type(eventsCollector=${eventsCollector},text=${text},source=${source}): chr → ${chr}`);
 
 					// Here we must interpret each typed character individually
 					this._executeEditOperation(TypeOperations.typeWithInterceptors(!!this._compositionState, this._prevEditOperationType, this.context.cursorConfig, this._model, this.getSelections(), this.getAutoClosedCharacters(), chr), reason);
@@ -574,23 +684,29 @@ export class CursorsController extends Disposable {
 
 			} else {
 				this._executeEditOperation(TypeOperations.typeWithoutInterceptors(this._prevEditOperationType, this.context.cursorConfig, this._model, this.getSelections(), text), reason);
+			consoleObservableLogger.debug(`<<< Exiting type(eventsCollector=${eventsCollector},text=${text},source=${source})`);
 			}
 		}, eventsCollector, source);
 	}
 
 	public compositionType(eventsCollector: ViewModelEventsCollector, text: string, replacePrevCharCnt: number, replaceNextCharCnt: number, positionDelta: number, source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'compositionType', detailedSource: source });
+		consoleObservableLogger.debug(`compositionType(eventsCollector=${eventsCollector},text=${text},replacePrevCharCnt=${replacePrevCharCnt},replaceNextCharCnt=${replaceNextCharCnt},positionDelta=${positionDelta},source=${source}): reason → ${reason}`);
 
 		if (text.length === 0 && replacePrevCharCnt === 0 && replaceNextCharCnt === 0) {
+			consoleObservableLogger.debug(`>>> Entering compositionType(eventsCollector=${eventsCollector},text=${text},replacePrevCharCnt=${replacePrevCharCnt},replaceNextCharCnt=${replaceNextCharCnt},positionDelta=${positionDelta},source=${source})`);
 			// this edit is a no-op
 			if (positionDelta !== 0) {
 				// but it still wants to move the cursor
 				const newSelections = this.getSelections().map(selection => {
 					const position = selection.getPosition();
+					consoleObservableLogger.debug(`compositionType(eventsCollector=${eventsCollector},text=${text},replacePrevCharCnt=${replacePrevCharCnt},replaceNextCharCnt=${replaceNextCharCnt},positionDelta=${positionDelta},source=${source}): position → ${position}`);
 					return new Selection(position.lineNumber, position.column + positionDelta, position.lineNumber, position.column + positionDelta);
 				});
 				this.setSelections(eventsCollector, source, newSelections, CursorChangeReason.NotSet);
+				consoleObservableLogger.debug(`compositionType(eventsCollector=${eventsCollector},text=${text},replacePrevCharCnt=${replacePrevCharCnt},replaceNextCharCnt=${replaceNextCharCnt},positionDelta=${positionDelta},source=${source}): newSelections → ${newSelections}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting compositionType(eventsCollector=${eventsCollector},text=${text},replacePrevCharCnt=${replacePrevCharCnt},replaceNextCharCnt=${replaceNextCharCnt},positionDelta=${positionDelta},source=${source})`);
 			return;
 		}
 		this._executeEdit(() => {
@@ -600,24 +716,33 @@ export class CursorsController extends Disposable {
 
 	public paste(eventsCollector: ViewModelEventsCollector, text: string, pasteOnNewLine: boolean, multicursorText?: string[] | null | undefined, source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'paste', detailedSource: source });
+		consoleObservableLogger.debug(`paste(eventsCollector=${eventsCollector},text=${text},pasteOnNewLine=${pasteOnNewLine},multicursorText=${multicursorText},source=${source}): reason → ${reason}`);
 
 		this._executeEdit(() => {
+			consoleObservableLogger.debug(`>>> Entering paste(eventsCollector=${eventsCollector},text=${text},pasteOnNewLine=${pasteOnNewLine},multicursorText=${multicursorText},source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting paste(eventsCollector=${eventsCollector},text=${text},pasteOnNewLine=${pasteOnNewLine},multicursorText=${multicursorText},source=${source})`);
 			this._executeEditOperation(TypeOperations.paste(this.context.cursorConfig, this._model, this.getSelections(), text, pasteOnNewLine, multicursorText || []), reason);
 		}, eventsCollector, source, CursorChangeReason.Paste);
 	}
 
 	public cut(eventsCollector: ViewModelEventsCollector, source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'cut', detailedSource: source });
+		consoleObservableLogger.debug(`cut(eventsCollector=${eventsCollector},source=${source}): reason → ${reason}`);
 		this._executeEdit(() => {
+			consoleObservableLogger.debug(`>>> Entering cut(eventsCollector=${eventsCollector},source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting cut(eventsCollector=${eventsCollector},source=${source})`);
 			this._executeEditOperation(DeleteOperations.cut(this.context.cursorConfig, this._model, this.getSelections()), reason);
 		}, eventsCollector, source);
 	}
 
 	public executeCommand(eventsCollector: ViewModelEventsCollector, command: editorCommon.ICommand, source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'executeCommand', detailedSource: source });
+		consoleObservableLogger.debug(`executeCommand(eventsCollector=${eventsCollector},command=${command},source=${source}): reason → ${reason}`);
 
 		this._executeEdit(() => {
+			consoleObservableLogger.debug(`>>> Entering executeCommand(eventsCollector=${eventsCollector},command=${command},source=${source})`);
 			this._cursors.killSecondaryCursors();
+			consoleObservableLogger.debug(`<<< Exiting executeCommand(eventsCollector=${eventsCollector},command=${command},source=${source})`);
 
 			this._executeEditOperation(new EditOperationResult(EditOperationType.Other, [command], {
 				shouldPushStackElementBefore: false,
@@ -628,13 +753,17 @@ export class CursorsController extends Disposable {
 
 	public executeCommands(eventsCollector: ViewModelEventsCollector, commands: editorCommon.ICommand[], source?: string | null | undefined): void {
 		const reason = EditSources.cursor({ kind: 'executeCommands', detailedSource: source });
+		consoleObservableLogger.debug(`executeCommands(eventsCollector=${eventsCollector},commands=${commands},source=${source}): reason → ${reason}`);
 
 		this._executeEdit(() => {
+			consoleObservableLogger.debug(`>>> Entering executeCommands(eventsCollector=${eventsCollector},commands=${commands},source=${source})`);
 			this._executeEditOperation(new EditOperationResult(EditOperationType.Other, commands, {
 				shouldPushStackElementBefore: false,
 				shouldPushStackElementAfter: false
 			}), reason);
 		}, eventsCollector, source);
+		consoleObservableLogger.debug(`>>> Entering executeCommands(model=${model},selectionsBefore=${selectionsBefore},commands=${commands},editReason=${editReason})`);
+		consoleObservableLogger.debug(`<<< Exiting executeCommands(model=${model},selectionsBefore=${selectionsBefore},commands=${commands},editReason=${editReason})`);
 	}
 }
 
@@ -643,6 +772,8 @@ export class CursorsController extends Disposable {
  */
 class CursorModelState {
 	public static from(model: ITextModel, cursor: CursorsController): CursorModelState {
+		consoleObservableLogger.debug(`>>> Entering from(model=${model},cursor=${cursor})`);
+		consoleObservableLogger.debug(`<<< Exiting from(model=${model},cursor=${cursor})`);
 		return new CursorModelState(model.getVersionId(), cursor.getCursorStates());
 	}
 
@@ -654,6 +785,8 @@ class CursorModelState {
 
 	public equals(other: CursorModelState | null): boolean {
 		if (!other) {
+			consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 			return false;
 		}
 		if (this.modelVersionId !== other.modelVersionId) {
@@ -676,8 +809,10 @@ class AutoClosedAction {
 	public static getAllAutoClosedCharacters(autoClosedActions: AutoClosedAction[]): Range[] {
 		let autoClosedCharacters: Range[] = [];
 		for (const autoClosedAction of autoClosedActions) {
+			consoleObservableLogger.debug(`>>> Entering getAllAutoClosedCharacters(autoClosedActions=${autoClosedActions})`);
 			autoClosedCharacters = autoClosedCharacters.concat(autoClosedAction.getAutoClosedCharactersRanges());
 		}
+		consoleObservableLogger.debug(`getAllAutoClosedCharacters(autoClosedActions=${autoClosedActions}): autoClosedCharacters → ${autoClosedCharacters}`);
 		return autoClosedCharacters;
 	}
 
@@ -687,9 +822,11 @@ class AutoClosedAction {
 	private _autoClosedEnclosingDecorations: string[];
 
 	constructor(model: ITextModel, autoClosedCharactersDecorations: string[], autoClosedEnclosingDecorations: string[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(model=${model},autoClosedCharactersDecorations=${autoClosedCharactersDecorations},autoClosedEnclosingDecorations=${autoClosedEnclosingDecorations})`);
 		this._model = model;
 		this._autoClosedCharactersDecorations = autoClosedCharactersDecorations;
 		this._autoClosedEnclosingDecorations = autoClosedEnclosingDecorations;
+		consoleObservableLogger.debug(`constructor(model=${model},autoClosedCharactersDecorations=${autoClosedCharactersDecorations},autoClosedEnclosingDecorations=${autoClosedEnclosingDecorations}): this._autoClosedEnclosingDecorations → ${this._autoClosedEnclosingDecorations}`);
 	}
 
 	public dispose(): void {
@@ -700,6 +837,7 @@ class AutoClosedAction {
 	public getAutoClosedCharactersRanges(): Range[] {
 		const result: Range[] = [];
 		for (let i = 0; i < this._autoClosedCharactersDecorations.length; i++) {
+			consoleObservableLogger.debug('>>> Entering getAutoClosedCharactersRanges()');
 			const decorationRange = this._model.getDecorationRange(this._autoClosedCharactersDecorations[i]);
 			if (decorationRange) {
 				result.push(decorationRange);
@@ -766,6 +904,7 @@ export class CommandExecutor {
 		};
 
 		const result = this._innerExecuteCommands(ctx, commands, editReason);
+		consoleObservableLogger.debug(`executeCommands(model=${model},selectionsBefore=${selectionsBefore},commands=${commands},editReason=${editReason}): result → ${result}`);
 
 		for (let i = 0, len = ctx.trackedRanges.length; i < len; i++) {
 			ctx.model._setTrackedRange(ctx.trackedRanges[i], null, TrackedRangeStickiness.AlwaysGrowsWhenTypingAtEdges);
@@ -777,6 +916,8 @@ export class CommandExecutor {
 	private static _innerExecuteCommands(ctx: IExecContext, commands: (editorCommon.ICommand | null)[], editReason: TextModelEditSource): Selection[] | null {
 
 		if (this._arrayIsEmpty(commands)) {
+			consoleObservableLogger.debug(`>>> Entering _innerExecuteCommands(ctx=${ctx},commands=${commands},editReason=${editReason})`);
+			consoleObservableLogger.debug(`<<< Exiting _innerExecuteCommands(ctx=${ctx},commands=${commands},editReason=${editReason})`);
 			return null;
 		}
 
@@ -820,6 +961,8 @@ export class CommandExecutor {
 				groupedInverseEditOperations[op.identifier.major].push(op);
 			}
 			const minorBasedSorter = (a: IValidEditOperation, b: IValidEditOperation) => {
+				consoleObservableLogger.debug(`>>> Entering minorBasedSorter(a=${a},b=${b})`);
+				consoleObservableLogger.debug(`<<< Exiting minorBasedSorter(a=${a},b=${b})`);
 				return a.identifier!.minor - b.identifier!.minor;
 			};
 			const cursorSelections: Selection[] = [];
@@ -873,8 +1016,10 @@ export class CommandExecutor {
 
 	private static _arrayIsEmpty(commands: (editorCommon.ICommand | null)[]): boolean {
 		for (let i = 0, len = commands.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _arrayIsEmpty(commands=${commands})`);
 			if (commands[i]) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting _arrayIsEmpty(commands=${commands})`);
 			}
 		}
 		return true;
@@ -885,11 +1030,14 @@ export class CommandExecutor {
 		let hadTrackedEditOperation: boolean = false;
 
 		for (let i = 0, len = commands.length; i < len; i++) {
+			consoleObservableLogger.debug(`>>> Entering _getEditOperations(ctx=${ctx},commands=${commands})`);
 			const command = commands[i];
 			if (command) {
 				const r = this._getEditOperationsFromCommand(ctx, i, command);
+				consoleObservableLogger.debug(`_getEditOperations(ctx=${ctx},commands=${commands}): r → ${r}`);
 				operations = operations.concat(r.operations);
 				hadTrackedEditOperation = hadTrackedEditOperation || r.hadTrackedEditOperation;
+				consoleObservableLogger.debug(`_getEditOperations(ctx=${ctx},commands=${commands}): operations → ${operations}`);
 			}
 		}
 		return {
@@ -905,6 +1053,7 @@ export class CommandExecutor {
 		let operationMinor = 0;
 
 		const addEditOperation = (range: IRange, text: string | null, forceMoveMarkers: boolean = false) => {
+			consoleObservableLogger.debug(`>>> Entering _getEditOperationsFromCommand(ctx=${ctx},majorIdentifier=${majorIdentifier},command=${command})`);
 			if (Range.isEmpty(range) && text === '') {
 				// This command wants to add a no-op => no thank you
 				return;
@@ -922,14 +1071,17 @@ export class CommandExecutor {
 		};
 
 		let hadTrackedEditOperation = false;
+		consoleObservableLogger.debug(`_getEditOperationsFromCommand(ctx=${ctx},majorIdentifier=${majorIdentifier},command=${command}): hadTrackedEditOperation → ${hadTrackedEditOperation}`);
 		const addTrackedEditOperation = (selection: IRange, text: string | null, forceMoveMarkers?: boolean) => {
 			hadTrackedEditOperation = true;
 			addEditOperation(selection, text, forceMoveMarkers);
 		};
 
 		const trackSelection = (_selection: ISelection, trackPreviousOnEmpty?: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering trackSelection(_selection=${_selection},trackPreviousOnEmpty=${trackPreviousOnEmpty})`);
 			const selection = Selection.liftSelection(_selection);
 			let stickiness: TrackedRangeStickiness;
+			consoleObservableLogger.debug(`trackSelection(_selection=${_selection},trackPreviousOnEmpty=${trackPreviousOnEmpty}): selection → ${selection}`);
 			if (selection.isEmpty()) {
 				if (typeof trackPreviousOnEmpty === 'boolean') {
 					if (trackPreviousOnEmpty) {
@@ -940,6 +1092,7 @@ export class CommandExecutor {
 				} else {
 					// Try to lock it with surrounding text
 					const maxLineColumn = ctx.model.getLineMaxColumn(selection.startLineNumber);
+					consoleObservableLogger.debug(`trackSelection(_selection=${_selection},trackPreviousOnEmpty=${trackPreviousOnEmpty}): maxLineColumn → ${maxLineColumn}`);
 					if (selection.startColumn === maxLineColumn) {
 						stickiness = TrackedRangeStickiness.GrowsOnlyWhenTypingBefore;
 					} else {
@@ -952,6 +1105,7 @@ export class CommandExecutor {
 
 			const l = ctx.trackedRanges.length;
 			const id = ctx.model._setTrackedRange(null, selection, stickiness);
+			consoleObservableLogger.debug(`trackSelection(_selection=${_selection},trackPreviousOnEmpty=${trackPreviousOnEmpty}): id → ${id}`);
 			ctx.trackedRanges[l] = id;
 			ctx.trackedRangesDirection[l] = selection.getDirection();
 			return l.toString();
@@ -985,9 +1139,12 @@ export class CommandExecutor {
 		// This is destructive on the array
 		operations = operations.slice(0);
 
+		consoleObservableLogger.debug(`_getLoserCursorMap(operations=${operations}): operations → ${operations}`);
 		// Sort operations with last one first
 		operations.sort((a: IIdentifiedSingleEditOperation, b: IIdentifiedSingleEditOperation): number => {
+			consoleObservableLogger.debug(`>>> Entering _getLoserCursorMap(operations=${operations})`);
 			// Note the minus!
+			consoleObservableLogger.debug(`<<< Exiting _getLoserCursorMap(operations=${operations})`);
 			return -(Range.compareRangesUsingEnds(a.range, b.range));
 		});
 
@@ -1047,6 +1204,7 @@ class CompositionState {
 	private static _capture(textModel: ITextModel, selections: Selection[]): CompositionLineState[] | null {
 		const result: CompositionLineState[] = [];
 		for (const selection of selections) {
+			consoleObservableLogger.debug(`>>> Entering _capture(textModel=${textModel},selections=${selections})`);
 			if (selection.startLineNumber !== selection.endLineNumber) {
 				return null;
 			}
@@ -1062,6 +1220,7 @@ class CompositionState {
 	}
 
 	constructor(textModel: ITextModel, selections: Selection[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(textModel=${textModel},selections=${selections})`);
 		this._original = CompositionState._capture(textModel, selections);
 	}
 
@@ -1071,9 +1230,12 @@ class CompositionState {
 	 */
 	deduceOutcome(textModel: ITextModel, selections: Selection[]): CompositionOutcome[] | null {
 		if (!this._original) {
+			consoleObservableLogger.debug(`>>> Entering deduceOutcome(textModel=${textModel},selections=${selections})`);
+			consoleObservableLogger.debug(`<<< Exiting deduceOutcome(textModel=${textModel},selections=${selections})`);
 			return null;
 		}
 		const current = CompositionState._capture(textModel, selections);
+		consoleObservableLogger.debug(`deduceOutcome(textModel=${textModel},selections=${selections}): current → ${current}`);
 		if (!current) {
 			return null;
 		}
@@ -1088,6 +1250,7 @@ class CompositionState {
 	}
 
 	private static _deduceOutcome(original: CompositionLineState, current: CompositionLineState): CompositionOutcome {
+		consoleObservableLogger.debug(`>>> Entering _deduceOutcome(original=${original},current=${current})`);
 		const commonPrefix = Math.min(
 			original.startSelectionOffset,
 			current.startSelectionOffset,
@@ -1099,10 +1262,14 @@ class CompositionState {
 			strings.commonSuffixLength(original.text, current.text)
 		);
 		const deletedText = original.text.substring(commonPrefix, original.text.length - commonSuffix);
+		consoleObservableLogger.debug(`_deduceOutcome(original=${original},current=${current}): deletedText → ${deletedText}`);
 		const insertedTextStartOffset = commonPrefix;
 		const insertedTextEndOffset = current.text.length - commonSuffix;
 		const insertedText = current.text.substring(insertedTextStartOffset, insertedTextEndOffset);
+		consoleObservableLogger.debug(`_deduceOutcome(original=${original},current=${current}): insertedText → ${insertedText}`);
 		const insertedTextRange = new Range(current.lineNumber, insertedTextStartOffset + 1, current.lineNumber, insertedTextEndOffset + 1);
+		consoleObservableLogger.debug(`_deduceOutcome(original=${original},current=${current}): insertedTextRange → ${insertedTextRange}`);
+		consoleObservableLogger.debug(`<<< Exiting _deduceOutcome(original=${original},current=${current})`);
 		return new CompositionOutcome(
 			deletedText,
 			original.startSelectionOffset - commonPrefix,

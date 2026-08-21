@@ -4,15 +4,19 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { SymbolsTree } from '../tree';
 import { FileItem, ReferenceItem, ReferencesModel, ReferencesTreeInput } from './model';
 
 export function register(tree: SymbolsTree, context: vscode.ExtensionContext): void {
+logger.debug(`>>> Entering register(tree=${tree},context=${context})`);
 
 	function findLocations(title: string, command: string) {
+		logger.debug(`>>> Entering findLocations(title=${title},command=${command})`);
 		if (vscode.window.activeTextEditor) {
 			const input = new ReferencesTreeInput(title, new vscode.Location(vscode.window.activeTextEditor.document.uri, vscode.window.activeTextEditor.selection.active), command);
 			tree.setInput(input);
+			logger.debug(`findLocations(title=${title},command=${command}): input → ${input}`);
 		}
 	}
 
@@ -33,44 +37,54 @@ export function register(tree: SymbolsTree, context: vscode.ExtensionContext): v
 	let showReferencesDisposable: vscode.Disposable | undefined;
 	const config = 'references.preferredLocation';
 	function updateShowReferences(event?: vscode.ConfigurationChangeEvent) {
+		logger.debug(`>>> Entering updateShowReferences(event=${event})`);
 		if (event && !event.affectsConfiguration(config)) {
 			return;
 		}
 		const value = vscode.workspace.getConfiguration().get<string>(config);
+		logger.debug(`updateShowReferences(event=${event}): value → ${value}`);
 
 		showReferencesDisposable?.dispose();
 		showReferencesDisposable = undefined;
 
 		if (value === 'view') {
 			showReferencesDisposable = vscode.commands.registerCommand('editor.action.showReferences', async (uri: vscode.Uri, position: vscode.Position, locations: vscode.Location[]) => {
+				logger.debug(`updateShowReferences(event=${event}): showReferencesDisposable → ${showReferencesDisposable}`);
 				const input = new ReferencesTreeInput(vscode.l10n.t('References'), new vscode.Location(uri, position), 'vscode.executeReferenceProvider', locations);
 				tree.setInput(input);
 			});
 		}
+		logger.debug(`<<< Exiting updateShowReferences(event=${event})`);
 	}
 	context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(updateShowReferences));
 	context.subscriptions.push({ dispose: () => showReferencesDisposable?.dispose() });
 	updateShowReferences();
+	logger.debug(`<<< Exiting register(tree=${tree},context=${context})`);
 }
 
 const copyAllCommand = async (item: ReferenceItem | FileItem | unknown) => {
+	logger.debug(`>>> Entering copyAllCommand(item=${item})`);
 	if (item instanceof ReferenceItem) {
 		copyCommand(item.file.model);
 	} else if (item instanceof FileItem) {
 		copyCommand(item.model);
+		logger.debug(`<<< Exiting copyAllCommand(item=${item})`);
 	}
 };
 
 function removeReferenceItem(item: FileItem | ReferenceItem | unknown) {
+	logger.debug(`>>> Entering removeReferenceItem(item=${item})`);
 	if (item instanceof FileItem) {
 		item.remove();
 	} else if (item instanceof ReferenceItem) {
 		item.remove();
+		logger.debug(`<<< Exiting removeReferenceItem(item=${item})`);
 	}
 }
 
 
 async function copyCommand(item: ReferencesModel | ReferenceItem | FileItem | unknown) {
+	logger.debug(`>>> Entering copyCommand(item=${item})`);
 	let val: string | undefined;
 	if (item instanceof ReferencesModel) {
 		val = await item.asCopyText();
@@ -81,15 +95,18 @@ async function copyCommand(item: ReferencesModel | ReferenceItem | FileItem | un
 	}
 	if (val) {
 		await vscode.env.clipboard.writeText(val);
+		logger.debug(`<<< Exiting copyCommand(item=${item})`);
 	}
 }
 
 async function copyPathCommand(item: FileItem | unknown) {
+	logger.debug(`>>> Entering copyPathCommand(item=${item})`);
 	if (item instanceof FileItem) {
 		if (item.uri.scheme === 'file') {
 			vscode.env.clipboard.writeText(item.uri.fsPath);
 		} else {
 			vscode.env.clipboard.writeText(item.uri.toString(true));
+			logger.debug(`<<< Exiting copyPathCommand(item=${item})`);
 		}
 	}
 }

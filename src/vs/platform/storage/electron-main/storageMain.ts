@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as fs from 'fs';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { top } from '../../../base/common/arrays.js';
 import { DeferredPromise } from '../../../base/common/async.js';
 import { Emitter, Event } from '../../../base/common/event.js';
@@ -140,14 +141,18 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 		private readonly fileService: IFileService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(logService=${logService},fileService=${fileService})`);
 	}
 
 	isInMemory(): boolean {
+		consoleObservableLogger.debug('>>> Entering isInMemory()');
+		consoleObservableLogger.debug('<<< Exiting isInMemory()');
 		return this._storage.isInMemory();
 	}
 
 	init(): Promise<void> {
 		if (!this.initializePromise) {
+			consoleObservableLogger.debug('>>> Entering init()');
 			this.initializePromise = (async () => {
 				if (this.state !== StorageState.None) {
 					return; // either closed or already initialized
@@ -157,6 +162,7 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 
 					// Create storage via subclasses
 					const storage = this._register(await this.doCreate());
+					consoleObservableLogger.debug(`init(): storage → ${storage}`);
 
 					// Replace our in-memory storage with the real
 					// once as soon as possible without awaiting
@@ -164,6 +170,7 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 					this._storage.dispose();
 					this._storage = storage;
 
+					consoleObservableLogger.debug(`init(): this._storage → ${this._storage}`);
 					// Re-emit storage changes via event
 					this._register(storage.onDidChangeStorage(e => this._onDidChangeStorage.fire(e)));
 
@@ -172,6 +179,7 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 
 					// Ensure we track whether storage is new or not
 					const isNewStorage = storage.getBoolean(IS_NEW_KEY);
+					consoleObservableLogger.debug(`init(): isNewStorage → ${isNewStorage}`);
 					if (isNewStorage === undefined) {
 						storage.set(IS_NEW_KEY, true);
 					} else if (isNewStorage) {
@@ -183,10 +191,12 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 
 					// Update state
 					this.state = StorageState.Initialized;
+					consoleObservableLogger.debug(`init(): this.state → ${this.state}`);
 
 					// Mark init promise as completed
 					this.whenInitPromise.complete();
 				}
+			consoleObservableLogger.debug('<<< Exiting init()');
 			})();
 		}
 
@@ -194,6 +204,8 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 	}
 
 	protected createLoggingOptions(): ISQLiteStorageDatabaseLoggingOptions {
+		consoleObservableLogger.debug('>>> Entering createLoggingOptions()');
+		consoleObservableLogger.debug('<<< Exiting createLoggingOptions()');
 		return {
 			logTrace: (this.logService.getLevel() === LogLevel.Trace) ? msg => this.logService.trace(msg) : undefined,
 			logError: error => this.logService.error(error)
@@ -201,6 +213,8 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 	}
 
 	protected doInit(storage: IStorage): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering doInit(storage=${storage})`);
+		consoleObservableLogger.debug(`<<< Exiting doInit(storage=${storage})`);
 		return storage.init();
 	}
 
@@ -211,18 +225,26 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 	get(key: string, fallbackValue: string): string;
 	get(key: string, fallbackValue?: string): string | undefined;
 	get(key: string, fallbackValue?: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key},fallbackValue=${fallbackValue})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key},fallbackValue=${fallbackValue})`);
 		return this._storage.get(key, fallbackValue);
 	}
 
 	set(key: string, value: string | boolean | number | undefined | null): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 		return this._storage.set(key, value);
 	}
 
 	delete(key: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(key=${key})`);
 		return this._storage.delete(key);
 	}
 
 	optimize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering optimize()');
+		consoleObservableLogger.debug('<<< Exiting optimize()');
 		return this._storage.optimize();
 	}
 
@@ -230,6 +252,7 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 
 		// Measure how long it takes to close storage
 		const watch = new StopWatch(false);
+		consoleObservableLogger.debug(`close(): watch → ${watch}`);
 		await this.doClose();
 		watch.stop();
 
@@ -238,6 +261,8 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 		// either on disk or in general. In that case
 		// log some additional info to further diagnose
 		if (watch.elapsed() > BaseStorageMain.LOG_SLOW_CLOSE_THRESHOLD) {
+			consoleObservableLogger.debug('>>> Entering close()');
+			consoleObservableLogger.debug('<<< Exiting close()');
 			await this.logSlowClose(watch);
 		}
 
@@ -246,6 +271,7 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 	}
 
 	private async logSlowClose(watch: StopWatch) {
+		consoleObservableLogger.debug(`>>> Entering logSlowClose(watch=${watch})`);
 		if (!this.path) {
 			return;
 		}
@@ -255,11 +281,14 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 				.map(([key, value]) => ({ key, length: value.length })), (entryA, entryB) => entryB.length - entryA.length, 5)
 				.map(entry => `${entry.key}:${entry.length}`).join(', ');
 			const dbSize = (await this.fileService.stat(URI.file(this.path))).size;
+			consoleObservableLogger.debug(`logSlowClose(watch=${watch}): largestEntries → ${largestEntries}`);
+			consoleObservableLogger.debug(`logSlowClose(watch=${watch}): dbSize → ${dbSize}`);
 
 			this.logService.warn(`[storage main] detected slow close() operation: Time: ${watch.elapsed()}ms, DB size: ${dbSize}b, Large Keys: ${largestEntries}`);
 		} catch (error) {
 			this.logService.error('[storage main] figuring out stats for slow DB on close() resulted in an error', error);
 		}
+		consoleObservableLogger.debug(`<<< Exiting logSlowClose(watch=${watch})`);
 	}
 
 	private async doClose(): Promise<void> {
@@ -269,11 +298,14 @@ abstract class BaseStorageMain extends Disposable implements IStorageMain {
 		// case `close()` was called before `init()`
 		// finishes.
 		if (this.initializePromise) {
+			consoleObservableLogger.debug('>>> Entering doClose()');
+			consoleObservableLogger.debug('<<< Exiting doClose()');
 			await this.initializePromise;
 		}
 
 		// Update state
 		this.state = StorageState.Closed;
+		consoleObservableLogger.debug(`doClose(): this.state → ${this.state}`);
 
 		// Propagate to storage lib
 		await this._storage.close();
@@ -299,9 +331,12 @@ class BaseProfileAwareStorageMain extends BaseStorageMain {
 		fileService: IFileService
 	) {
 		super(logService, fileService);
+		consoleObservableLogger.debug(`>>> Entering constructor(profile=${profile},options=${options},logService=${logService},fileService=${fileService})`);
 	}
 
 	protected async doCreate(): Promise<Storage> {
+		consoleObservableLogger.debug('>>> Entering doCreate()');
+		consoleObservableLogger.debug('<<< Exiting doCreate()');
 		return new Storage(new SQLiteStorageDatabase(this.path ?? SQLiteStorageDatabase.IN_MEMORY_PATH, {
 			logging: this.createLoggingOptions()
 		}), !this.path ? { hint: StorageHint.STORAGE_IN_MEMORY } : undefined);
@@ -321,6 +356,7 @@ export class ApplicationStorageMain extends BaseProfileAwareStorageMain {
 		fileService: IFileService
 	) {
 		super(userDataProfileService.defaultProfile, options, logService, fileService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},userDataProfileService=${userDataProfileService},logService=${logService},fileService=${fileService})`);
 	}
 
 	protected override async doInit(storage: IStorage): Promise<void> {
@@ -334,7 +370,9 @@ export class ApplicationStorageMain extends BaseProfileAwareStorageMain {
 
 		// First session date (once)
 		const firstSessionDate = storage.get(firstSessionDateStorageKey, undefined);
+		consoleObservableLogger.debug(`updateTelemetryState(storage=${storage}): firstSessionDate → ${firstSessionDate}`);
 		if (firstSessionDate === undefined) {
+			consoleObservableLogger.debug(`>>> Entering updateTelemetryState(storage=${storage})`);
 			storage.set(firstSessionDateStorageKey, new Date().toUTCString());
 		}
 
@@ -343,8 +381,10 @@ export class ApplicationStorageMain extends BaseProfileAwareStorageMain {
 		// current session date is "now"
 		const lastSessionDate = storage.get(currentSessionDateStorageKey, undefined);
 		const currentSessionDate = new Date().toUTCString();
+		consoleObservableLogger.debug(`updateTelemetryState(storage=${storage}): currentSessionDate → ${currentSessionDate}`);
 		storage.set(lastSessionDateStorageKey, typeof lastSessionDate === 'undefined' ? null : lastSessionDate);
 		storage.set(currentSessionDateStorageKey, currentSessionDate);
+		consoleObservableLogger.debug(`updateTelemetryState(storage=${storage}): lastSessionDate → ${lastSessionDate}`);
 	}
 }
 
@@ -368,6 +408,7 @@ export class ApplicationSharedStorageMain extends BaseStorageMain {
 		fileService: IFileService,
 	) {
 		super(logService, fileService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},storageFolderPath=${storageFolderPath},applicationStorage=${applicationStorage},logService=${logService},fileService=${fileService})`);
 	}
 
 	protected async doCreate(): Promise<Storage> {
@@ -394,12 +435,16 @@ export class ApplicationSharedStorageMain extends BaseStorageMain {
 
 	private async prepareStorageFolder(): Promise<{ storageFilePath: string; wasCreated: boolean }> {
 		if (this.options.useInMemoryStorage) {
+			consoleObservableLogger.debug('>>> Entering prepareStorageFolder()');
+			consoleObservableLogger.debug('<<< Exiting prepareStorageFolder()');
 			return { storageFilePath: SQLiteStorageDatabase.IN_MEMORY_PATH, wasCreated: true };
 		}
 
 		const storageDatabasePath = join(this.storageFolderPath, ApplicationSharedStorageMain.STORAGE_NAME);
+		consoleObservableLogger.debug(`prepareStorageFolder(): storageDatabasePath → ${storageDatabasePath}`);
 
 		const storageExists = await Promises.exists(this.storageFolderPath);
+		consoleObservableLogger.debug(`prepareStorageFolder(): storageExists → ${storageExists}`);
 		if (storageExists) {
 			return { storageFilePath: storageDatabasePath, wasCreated: false };
 		}
@@ -431,6 +476,7 @@ export class WorkspaceStorageMain extends BaseStorageMain {
 		fileService: IFileService
 	) {
 		super(logService, fileService);
+		consoleObservableLogger.debug(`>>> Entering constructor(workspace=${workspace},options=${options},logService=${logService},environmentService=${environmentService},fileService=${fileService})`);
 	}
 
 	protected async doCreate(): Promise<Storage> {
@@ -445,14 +491,19 @@ export class WorkspaceStorageMain extends BaseStorageMain {
 
 		// Return early if using inMemory storage
 		if (this.options.useInMemoryStorage) {
+			consoleObservableLogger.debug('>>> Entering prepareWorkspaceStorageFolder()');
+			consoleObservableLogger.debug('<<< Exiting prepareWorkspaceStorageFolder()');
 			return { storageFilePath: SQLiteStorageDatabase.IN_MEMORY_PATH, wasCreated: true };
 		}
 
 		// Otherwise, ensure the storage folder exists on disk
 		const workspaceStorageFolderPath = join(this.environmentService.workspaceStorageHome.with({ scheme: Schemas.file }).fsPath, this.workspace.id);
+		consoleObservableLogger.debug(`prepareWorkspaceStorageFolder(): workspaceStorageFolderPath → ${workspaceStorageFolderPath}`);
 		const workspaceStorageDatabasePath = join(workspaceStorageFolderPath, WorkspaceStorageMain.WORKSPACE_STORAGE_NAME);
+		consoleObservableLogger.debug(`prepareWorkspaceStorageFolder(): workspaceStorageDatabasePath → ${workspaceStorageDatabasePath}`);
 
 		const storageExists = await Promises.exists(workspaceStorageFolderPath);
+		consoleObservableLogger.debug(`prepareWorkspaceStorageFolder(): storageExists → ${storageExists}`);
 		if (storageExists) {
 			return { storageFilePath: workspaceStorageDatabasePath, wasCreated: false };
 		}
@@ -469,6 +520,8 @@ export class WorkspaceStorageMain extends BaseStorageMain {
 	private async ensureWorkspaceStorageFolderMeta(workspaceStorageFolderPath: string): Promise<void> {
 		let meta: object | undefined = undefined;
 		if (isSingleFolderWorkspaceIdentifier(this.workspace)) {
+			consoleObservableLogger.debug(`>>> Entering ensureWorkspaceStorageFolderMeta(workspaceStorageFolderPath=${workspaceStorageFolderPath})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureWorkspaceStorageFolderMeta(workspaceStorageFolderPath=${workspaceStorageFolderPath})`);
 			meta = { folder: this.workspace.uri.toString() };
 		} else if (isWorkspaceIdentifier(this.workspace)) {
 			meta = { workspace: this.workspace.configPath.toString() };
@@ -477,7 +530,9 @@ export class WorkspaceStorageMain extends BaseStorageMain {
 		if (meta) {
 			try {
 				const workspaceStorageMetaPath = join(workspaceStorageFolderPath, WorkspaceStorageMain.WORKSPACE_META_NAME);
+				consoleObservableLogger.debug(`ensureWorkspaceStorageFolderMeta(workspaceStorageFolderPath=${workspaceStorageFolderPath}): workspaceStorageMetaPath → ${workspaceStorageMetaPath}`);
 				const storageExists = await Promises.exists(workspaceStorageMetaPath);
+				consoleObservableLogger.debug(`ensureWorkspaceStorageFolderMeta(workspaceStorageFolderPath=${workspaceStorageFolderPath}): storageExists → ${storageExists}`);
 				if (!storageExists) {
 					await Promises.writeFile(workspaceStorageMetaPath, JSON.stringify(meta, undefined, 2));
 				}

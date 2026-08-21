@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ class GitHubFileSystemProviderContribution extends Disposable {
 		super();
 		const provider = this._register(instantiationService.createInstance(GitHubFileSystemProvider));
 		this._register(fileService.registerProvider(GITHUB_REMOTE_FILE_SCHEME, provider));
+		consoleObservableLogger.debug(`constructor(fileService=${fileService},instantiationService=${instantiationService}): provider → ${provider}`);
 	}
 }
 

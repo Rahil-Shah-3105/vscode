@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,11 +46,15 @@ export interface UsbDeviceData {
 
 export async function requestUsbDevice(options?: { filters?: unknown[] }): Promise<UsbDeviceData | undefined> {
 	const usb = (navigator as Navigator & { usb?: USB }).usb;
+	consoleObservableLogger.debug(`requestUsbDevice(options=${options}): usb → ${usb}`);
 	if (!usb) {
+		consoleObservableLogger.debug(`>>> Entering requestUsbDevice(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting requestUsbDevice(options=${options})`);
 		return undefined;
 	}
 
 	const device = await usb.requestDevice({ filters: options?.filters ?? [] });
+	consoleObservableLogger.debug(`requestUsbDevice(options=${options}): device → ${device}`);
 	if (!device) {
 		return undefined;
 	}
@@ -94,11 +99,15 @@ export interface SerialPortData {
 
 export async function requestSerialPort(options?: { filters?: unknown[] }): Promise<SerialPortData | undefined> {
 	const serial = (navigator as Navigator & { serial?: Serial }).serial;
+	consoleObservableLogger.debug(`requestSerialPort(options=${options}): serial → ${serial}`);
 	if (!serial) {
+		consoleObservableLogger.debug(`>>> Entering requestSerialPort(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting requestSerialPort(options=${options})`);
 		return undefined;
 	}
 
 	const port = await serial.requestPort({ filters: options?.filters ?? [] });
+	consoleObservableLogger.debug(`requestSerialPort(options=${options}): port → ${port}`);
 	if (!port) {
 		return undefined;
 	}
@@ -134,11 +143,15 @@ export interface HidDeviceData {
 
 export async function requestHidDevice(options?: { filters?: unknown[] }): Promise<HidDeviceData | undefined> {
 	const hid = (navigator as Navigator & { hid?: HID }).hid;
+	consoleObservableLogger.debug(`requestHidDevice(options=${options}): hid → ${hid}`);
 	if (!hid) {
+		consoleObservableLogger.debug(`>>> Entering requestHidDevice(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting requestHidDevice(options=${options})`);
 		return undefined;
 	}
 
 	const devices = await hid.requestDevice({ filters: options?.filters ?? [] });
+	consoleObservableLogger.debug(`requestHidDevice(options=${options}): devices → ${devices}`);
 	if (!devices.length) {
 		return undefined;
 	}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export class WebRecommendations extends ExtensionRecommendations {
 
 	protected async doActivate(): Promise<void> {
 		const isOnlyWeb = this.extensionManagementServerService.webExtensionManagementServer && !this.extensionManagementServerService.localExtensionManagementServer && !this.extensionManagementServerService.remoteExtensionManagementServer;
+		consoleObservableLogger.debug(`doActivate(): isOnlyWeb → ${isOnlyWeb}`);
+		consoleObservableLogger.debug('>>> Entering doActivate()');
 		if (isOnlyWeb && Array.isArray(this.productService.webExtensionTips)) {
 			this._recommendations = this.productService.webExtensionTips.map((extensionId): ExtensionRecommendation => ({
 				extension: extensionId.toLowerCase(),

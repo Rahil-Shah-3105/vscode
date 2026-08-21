@@ -10,6 +10,7 @@ import { localize } from '../../../../../nls.js';
 import { ExtensionIdentifier, IExtensionManifest } from '../../../../../platform/extensions/common/extensions.js';
 import { IWorkbenchContribution } from '../../../../common/contributions.js';
 import * as extensionsRegistry from '../../../../services/extensions/common/extensionsRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IPromptsService, PromptsStorage } from './service/promptsService.js';
 import { PromptsType } from './promptTypes.js';
 import { UriComponents } from '../../../../../base/common/uri.js';
@@ -36,6 +37,8 @@ enum ChatContributionPoint {
 }
 
 function registerChatFilesExtensionPoint(point: ChatContributionPoint) {
+	consoleObservableLogger.debug(`>>> Entering registerChatFilesExtensionPoint(point=${point})`);
+	consoleObservableLogger.debug(`<<< Exiting registerChatFilesExtensionPoint(point=${point})`);
 	return extensionsRegistry.ExtensionsRegistry.registerExtensionPoint<IRawChatFileContribution[]>({
 		extensionPoint: point,
 		jsonSchema: {
@@ -96,6 +99,7 @@ function pointToType(contributionPoint: ChatContributionPoint): PromptsType {
 		case ChatContributionPoint.chatAgents: return PromptsType.agent;
 		case ChatContributionPoint.chatSkills: return PromptsType.skill;
 		default: {
+			consoleObservableLogger.debug(`<<< Exiting pointToType(contributionPoint=${contributionPoint})`);
 			const exhaustiveCheck: never = contributionPoint;
 			throw new Error(`Unknown contribution point: ${exhaustiveCheck}`);
 		}
@@ -103,6 +107,8 @@ function pointToType(contributionPoint: ChatContributionPoint): PromptsType {
 }
 
 function key(extensionId: ExtensionIdentifier, type: PromptsType, path: string) {
+	consoleObservableLogger.debug(`>>> Entering key(extensionId=${extensionId},type=${type},path=${path})`);
+	consoleObservableLogger.debug(`<<< Exiting key(extensionId=${extensionId},type=${type},path=${path})`);
 	return `${extensionId.value}/${type}/${path}`;
 }
 
@@ -114,6 +120,7 @@ export class ChatPromptFilesExtensionPointHandler implements IWorkbenchContribut
 	constructor(
 		@IPromptsService private readonly promptsService: IPromptsService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(promptsService=${promptsService})`);
 		this.handle(epPrompt, ChatContributionPoint.chatPromptFiles);
 		this.handle(epInstructions, ChatContributionPoint.chatInstructions);
 		this.handle(epAgents, ChatContributionPoint.chatAgents);
@@ -121,6 +128,7 @@ export class ChatPromptFilesExtensionPointHandler implements IWorkbenchContribut
 	}
 
 	private handle(extensionPoint: extensionsRegistry.IExtensionPoint<IRawChatFileContribution[]>, contributionPoint: ChatContributionPoint) {
+		consoleObservableLogger.debug(`>>> Entering handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint})`);
 		extensionPoint.setHandler((_extensions, delta) => {
 			for (const ext of delta.added) {
 				const type = pointToType(contributionPoint);
@@ -130,6 +138,7 @@ export class ChatPromptFilesExtensionPointHandler implements IWorkbenchContribut
 						continue;
 					}
 					const fileUri = joinPath(ext.description.extensionLocation, raw.path);
+					consoleObservableLogger.debug(`handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint}): fileUri → ${fileUri}`);
 					if (!isEqualOrParent(fileUri, ext.description.extensionLocation)) {
 						ext.collector.error(localize('extension.invalid.path', "Extension '{0}' {1} entry '{2}' resolves outside the extension.", ext.description.identifier.value, contributionPoint, raw.path));
 						continue;
@@ -140,17 +149,22 @@ export class ChatPromptFilesExtensionPointHandler implements IWorkbenchContribut
 					}
 					try {
 						const d = this.promptsService.registerContributedFile(type, fileUri, ext.description, raw.name, raw.description, raw.when, raw.sessionTypes);
+						consoleObservableLogger.debug(`handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint}): d → ${d}`);
 						this.registrations.set(key(ext.description.identifier, type, raw.path), d);
 					} catch (e) {
+						consoleObservableLogger.error(`Exception in handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint}): ${(e as Error).message}`, e);
 						const msg = e instanceof Error ? e.message : String(e);
+						consoleObservableLogger.debug(`handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint}): msg → ${msg}`);
 						ext.collector.error(localize('extension.registration.failed', "Extension '{0}' {1}. Failed to register {2}: {3}", ext.description.identifier.value, contributionPoint, raw.path, msg));
 					}
 				}
 			}
 			for (const ext of delta.removed) {
 				const type = pointToType(contributionPoint);
+				consoleObservableLogger.debug(`handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint}): type → ${type}`);
 				for (const raw of ext.value) {
 					this.registrations.deleteAndDispose(key(ext.description.identifier, type, raw.path));
+					consoleObservableLogger.debug(`<<< Exiting handle(extensionPoint=${extensionPoint},contributionPoint=${contributionPoint})`);
 				}
 			}
 		});
@@ -202,15 +216,20 @@ class ChatPromptFilesDataRenderer extends Disposable implements IExtensionFeatur
 
 	constructor(private readonly contributionPoint: ChatContributionPoint) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ChatContributionPoint=${ChatContributionPoint})`);
 	}
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.[this.contributionPoint];
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const contributions = manifest.contributes?.[this.contributionPoint] ?? [];
 		if (!contributions.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,8 @@ export const SSH_HOST_KEY_TRUST_STORAGE_KEY = 'sshRemoteAgentHost.trustedHostKey
  */
 function parseTrustedHostKey(value: unknown): ISSHTrustedHostKey | undefined {
 	if (typeof value !== 'object' || value === null) {
+		consoleObservableLogger.debug(`>>> Entering parseTrustedHostKey(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting parseTrustedHostKey(value=${value})`);
 		return undefined;
 	}
 	const { keyType, fingerprint, addedAt, alias } = value as Record<string, unknown>;
@@ -46,7 +49,10 @@ function parseTrustedHostKey(value: unknown): ISSHTrustedHostKey | undefined {
  */
 export function parseTrustedHostKeys(raw: string | undefined): Map<string, ISSHTrustedHostKey[]> {
 	const hosts = new Map<string, ISSHTrustedHostKey[]>();
+	consoleObservableLogger.debug(`parseTrustedHostKeys(raw=${raw}): hosts → ${hosts}`);
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseTrustedHostKeys(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseTrustedHostKeys(raw=${raw}): (no error binding)`);
 		return hosts;
 	}
 
@@ -85,12 +91,16 @@ export function parseTrustedHostKeys(raw: string | undefined): Map<string, ISSHT
  */
 function parseStoreKey(storeKey: string): { host: string; port: number } | undefined {
 	const separator = storeKey.lastIndexOf(':');
+	consoleObservableLogger.debug(`parseStoreKey(storeKey=${storeKey}): separator → ${separator}`);
 	if (separator <= 0) {
+		consoleObservableLogger.debug(`>>> Entering parseStoreKey(storeKey=${storeKey})`);
 		return undefined;
 	}
 	const host = storeKey.substring(0, separator);
+	consoleObservableLogger.debug(`parseStoreKey(storeKey=${storeKey}): host → ${host}`);
 	const port = Number(storeKey.substring(separator + 1));
 	if (!host || !Number.isInteger(port) || port <= 0 || port > 65535) {
+	consoleObservableLogger.debug(`parseStoreKey(storeKey=${storeKey}): port → ${port}`);
 		return undefined;
 	}
 	return { host, port };
@@ -116,26 +126,38 @@ export class SSHHostKeyTrustService extends Disposable implements ISSHHostKeyTru
 	}
 
 	getTrustedKeys(host: string, port: number): readonly ISSHTrustedHostKey[] {
+		consoleObservableLogger.debug(`>>> Entering getTrustedKeys(host=${host},port=${port})`);
+		consoleObservableLogger.debug(`<<< Exiting getTrustedKeys(host=${host},port=${port})`);
 		return this._read().get(computeHostKeyStoreKey(host, port)) ?? [];
 	}
 
 	trustHostKey(host: string, port: number, key: ISSHTrustedHostKey): void {
+		consoleObservableLogger.debug(`>>> Entering trustHostKey(host=${host},port=${port},key=${key})`);
 		const storeKey = computeHostKeyStoreKey(host, port);
+		consoleObservableLogger.debug(`trustHostKey(host=${host},port=${port},key=${key}): storeKey → ${storeKey}`);
 		const hosts = this._read();
+		consoleObservableLogger.debug(`trustHostKey(host=${host},port=${port},key=${key}): hosts → ${hosts}`);
 		const existing = hosts.get(storeKey) ?? [];
+		consoleObservableLogger.debug(`trustHostKey(host=${host},port=${port},key=${key}): existing → ${existing}`);
 		// One trusted key per algorithm: a rotated key supersedes the old one
 		// rather than leaving the superseded key permanently trusted.
 		const keys = existing.filter(k => k.keyType !== key.keyType);
+		consoleObservableLogger.debug(`trustHostKey(host=${host},port=${port},key=${key}): keys → ${keys}`);
 		keys.push(key);
 		hosts.set(storeKey, keys);
 		this._write(hosts);
 		this._onDidChangeTrustedHosts.fire(storeKey);
+		consoleObservableLogger.debug(`<<< Exiting trustHostKey(host=${host},port=${port},key=${key})`);
 	}
 
 	forgetHost(host: string, port: number): void {
 		const storeKey = computeHostKeyStoreKey(host, port);
+		consoleObservableLogger.debug(`forgetHost(host=${host},port=${port}): storeKey → ${storeKey}`);
 		const hosts = this._read();
+		consoleObservableLogger.debug(`forgetHost(host=${host},port=${port}): hosts → ${hosts}`);
 		if (!hosts.delete(storeKey)) {
+			consoleObservableLogger.debug(`>>> Entering forgetHost(host=${host},port=${port})`);
+			consoleObservableLogger.debug(`<<< Exiting forgetHost(host=${host},port=${port})`);
 			return;
 		}
 		this._write(hosts);
@@ -145,6 +167,7 @@ export class SSHHostKeyTrustService extends Disposable implements ISSHHostKeyTru
 	listTrustedHosts(): readonly ISSHTrustedHost[] {
 		const result: ISSHTrustedHost[] = [];
 		for (const [storeKey, keys] of this._read()) {
+			consoleObservableLogger.debug('>>> Entering listTrustedHosts()');
 			const parsed = parseStoreKey(storeKey);
 			if (parsed) {
 				result.push({ host: parsed.host, port: parsed.port, keys });
@@ -154,12 +177,16 @@ export class SSHHostKeyTrustService extends Disposable implements ISSHHostKeyTru
 	}
 
 	private _read(): Map<string, ISSHTrustedHostKey[]> {
+		consoleObservableLogger.debug('>>> Entering _read()'); const _start = Date.now();
+		consoleObservableLogger.info(`_read(): API call took ${Date.now() - _start} ms`);
 		return parseTrustedHostKeys(this._storageService.get(SSH_HOST_KEY_TRUST_STORAGE_KEY, StorageScope.APPLICATION));
 	}
 
 	private _write(hosts: Map<string, ISSHTrustedHostKey[]>): void {
 		if (hosts.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _write(hosts=${hosts})`);
 			this._storageService.remove(SSH_HOST_KEY_TRUST_STORAGE_KEY, StorageScope.APPLICATION);
+			consoleObservableLogger.debug(`<<< Exiting _write(hosts=${hosts})`);
 			return;
 		}
 		this._storageService.store(

@@ -149,6 +149,7 @@ export type PostOptions = Partial<CompletionFetchRequestFields>;
 function getProcessingTime(responseHeaders: IHeaders): number {
 	const reqIdStr = responseHeaders.get('openai-processing-ms');
 	if (reqIdStr) {
+		logger.debug(`>>> Entering getProcessingTime(responseHeaders=${responseHeaders})`);
 		return parseInt(reqIdStr, 10);
 	}
 	return 0;
@@ -159,6 +160,7 @@ function uiKindToIntent(uiKind: CopilotUiKind): string | undefined {
 		case CopilotUiKind.GhostText:
 			return 'copilot-ghost';
 		case CopilotUiKind.Panel:
+			logger.debug(`<<< Exiting uiKindToIntent(uiKind=${uiKind})`);
 			return 'copilot-panel';
 	}
 }
@@ -321,6 +323,8 @@ export function sanitizeRequestOptionTelemetry(
 }
 
 export function postProcessChoices(choices: AsyncIterable<APIChoice>) {
+	logger.debug(`>>> Entering postProcessChoices(choices=${choices})`);
+	logger.debug(`<<< Exiting postProcessChoices(choices=${choices})`);
 	return asyncIterableFilter(choices, choice => choice.completionText.trim().length > 0);
 }
 
@@ -350,9 +354,12 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 		cancel?: ICancellationToken
 	): Promise<CompletionResults | CompletionError> {
 		if (this.#disabledReason) {
+			logger.debug(`>>> Entering fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel})`);
+			logger.debug(`<<< Exiting fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel})`);
 			return { type: 'canceled', reason: this.#disabledReason };
 		}
 		const endpoint = 'completions';
+		logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): endpoint → ${endpoint}`);
 		const copilotToken = this.copilotTokenManager.token ?? await this.copilotTokenManager.getToken();
 
 		const request: CompletionRequest = {
@@ -374,8 +381,10 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 			}
 
 			const githubNWO = tryGetGitHubNWO(params.repoInfo);
+			logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): githubNWO → ${githubNWO}`);
 			if (githubNWO !== undefined) {
 				request.nwo = githubNWO;
+				logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): request.nwo → ${request.nwo}`);
 			}
 
 			if (params.postOptions) {
@@ -412,6 +421,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 				telemetrizePromptLength(prompt)
 			);
 
+			logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): uri → ${uri}`);
 			// Skip prompt info (PII)
 			sanitizeRequestOptionTelemetry(request, telemetryData, ['prompt', 'suffix'], ['context']);
 
@@ -423,6 +433,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 			this.instantiationService.invokeFunction(telemetry, 'request.sent', telemetryData);
 
 			const intent = uiKindToIntent(uiKind);
+			logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): intent → ${intent}`);
 
 			let fullHeaders: Record<string, string>;
 
@@ -444,6 +455,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 			}
 
 			const requestSw = new StopWatch();
+			logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): requestSw → ${requestSw}`);
 			const cancelToken = cancel ?? CancellationToken.None;
 			const res = await this.fetchService.fetch(
 				uri,
@@ -471,6 +483,9 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 				}
 			});
 
+			const _startApi = Date.now();
+			logger.info(`fetchAndStreamCompletions(params=${params}, baseTelemetryData=${baseTelemetryData}, finishedCb=${finishedCb}, cancel=${cancel}): API call took ${Date.now() - _startApi} ms`);
+			logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): res → ${res}`);
 			try {
 
 				if (res.isError()) {
@@ -519,6 +534,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 						}
 						this.statusReporter.setWarning(getKey(error, 'message') ?? '');
 						const warningTelemetry = telemetryData.extendedBy({ error: 'Network exception' });
+						logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): warningTelemetry → ${warningTelemetry}`);
 						this.instantiationService.invokeFunction(telemetry, 'request.shownWarning', warningTelemetry);
 
 						telemetryData.properties.message = String(getKey(error, 'name') ?? '');
@@ -545,6 +561,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 				}
 
 				const responseStream = res.val;
+				logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): responseStream → ${responseStream}`);
 
 				{
 					// This ID is hopefully the one the same as ourRequestId, but it is not guaranteed.
@@ -557,6 +574,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 
 					// TODO: Add response length (requires parsing)
 					const totalTimeMs = requestSw.elapsed();
+					logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): totalTimeMs → ${totalTimeMs}`);
 					telemetryData.measurements.totalTimeMs = totalTimeMs;
 
 					const responseStatus = 200; // because otherwise it wouldn't be here
@@ -565,6 +583,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 						`Request ${ourRequestId} at <${uri}> finished with ${responseStatus} status after ${totalTimeMs}ms`
 					);
 					telemetryData.properties.status = String(responseStatus);
+					logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): responseStatus → ${responseStatus}`);
 					logger.debug(this.logTargetService, 'request.response properties', telemetryData.properties);
 					logger.debug(this.logTargetService, 'request.response measurements', telemetryData.measurements);
 
@@ -593,6 +612,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 					getProcessingTime: () => getProcessingTime(responseStream.headers),
 				};
 
+			logger.debug(`fetchAndStreamCompletions(params=${params},baseTelemetryData=${baseTelemetryData},finishedCb=${finishedCb},cancel=${cancel}): choices → ${choices}`);
 			} finally {
 				this.instantiationService.invokeFunction(logEnginePrompt, prompt, telemetryData);
 			}
@@ -629,13 +649,16 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 
 		try {
 			for await (const chunk of resp.stream) {
+				logger.debug(`>>> Entering convertStreamToApiChoices(resp=${resp},finishedCb=${finishedCb},baseTelemetryData=${baseTelemetryData},cancel=${cancel})`);
 				if (cancel?.isCancellationRequested) {
 					return;
 				}
+				logger.debug('>>> Entering await()');
 
 				for (let i = 0; i < chunk.choices.length; i++) {
 					const chunkIdx = chunk.choices[i].index;
 					let completion = completions[chunkIdx];
+					logger.debug(`await(): completion → ${completion}`);
 					if (completion === undefined) {
 						completion = { accumulator: new CompletionAccumulator(), isFinished: false, yielded: false };
 						completions[chunkIdx] = completion;
@@ -648,11 +671,14 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 
 					// finish_reason determines whether the completion is finished by the LLM
 					const hasFinishReason = !!(chunk.choices[i].finish_reason);
+					logger.debug(`await(): hasFinishReason → ${hasFinishReason}`);
 
 					// Only call finishedCb when there's a newline or finish_reason, matching SSEProcessor behavior.
 					// This optimization avoids calling finishedCb on every chunk which can be expensive.
 					const chunkText = choice.text ?? '';
+					logger.debug(`await(): chunkText → ${chunkText}`);
 					const hasNewLine = chunkText.indexOf('\n') > -1;
+					logger.debug(`await(): hasNewLine → ${hasNewLine}`);
 
 					let solutionDecision: SolutionDecision | number | undefined;
 					if (hasFinishReason || hasNewLine) {
@@ -684,20 +710,29 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 							solutionDecision = { yieldSolution: true, continueStreaming: false };
 						} else {
 							solutionDecision.yieldSolution = true;
+							logger.debug(`convertStreamToApiChoices(resp=${resp},finishedCb=${finishedCb},baseTelemetryData=${baseTelemetryData},cancel=${cancel}): solutionDecision.yieldSolution → ${solutionDecision.yieldSolution}`);
 							solutionDecision.continueStreaming = false;
+							logger.debug(`convertStreamToApiChoices(resp=${resp},finishedCb=${finishedCb},baseTelemetryData=${baseTelemetryData},cancel=${cancel}): solutionDecision.continueStreaming → ${solutionDecision.continueStreaming}`);
 						}
 					}
 
 					if (solutionDecision !== undefined &&
 						(typeof solutionDecision === 'number' || solutionDecision.yieldSolution)
 					) {
+						logger.debug(`await(): solutionDecision.yieldSolution → ${solutionDecision.yieldSolution}`);
+						logger.debug(`await(): solutionDecision.continueStreaming → ${solutionDecision.continueStreaming}`);
 						// mark as finished
 						const isFinished = hasFinishReason || typeof solutionDecision === 'number' || (solutionDecision !== undefined && !solutionDecision.continueStreaming);
+						logger.debug(`await(): isFinished → ${isFinished}`);
 						completion.isFinished = isFinished;
 
 						const finishReason = chunk.choices[i].finish_reason;
+						logger.debug(`convertStreamToApiChoices(resp=${resp},finishedCb=${finishedCb},baseTelemetryData=${baseTelemetryData},cancel=${cancel}): completion.isFinished → ${completion.isFinished}`);
 						if (finishReason) {
+							logger.debug(`await(): completion.isFinished → ${completion.isFinished}`);
 							completion.accumulator.finishReason = finishReason;
+							logger.debug(`>>> Entering finishReason(value=${value})`);
+							logger.debug(`finishReason(value=${value}): this._finishReason → ${this._finishReason}`);
 						}
 
 						const finishOffset = typeof solutionDecision === 'number'
@@ -709,6 +744,7 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 							? completion.accumulator.responseSoFar
 							: completion.accumulator.responseSoFar.slice(0, finishOffset);
 
+						logger.debug(`await(): finishOffset → ${finishOffset}`);
 						// Guard against double-yielding the same choice, matching
 						// SSEProcessor's `solution.yielded` flag. Without this,
 						// StreamedCompletionSplitter can yield the first segment
@@ -725,12 +761,16 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 								finishOffset !== undefined,
 							);
 							yield apiChoice;
+							logger.debug(`convertStreamToApiChoices(resp=${resp},finishedCb=${finishedCb},baseTelemetryData=${baseTelemetryData},cancel=${cancel}): completion.yielded → ${completion.yielded}`);
 						}
 
+						logger.debug(`await(): completion.yielded → ${completion.yielded}`);
 						if (cancel?.isCancellationRequested) {
+							logger.debug('<<< Exiting await()');
 							return;
 						}
 					}
+				logger.debug(`<<< Exiting convertStreamToApiChoices(resp=${resp},finishedCb=${finishedCb},baseTelemetryData=${baseTelemetryData},cancel=${cancel})`);
 				}
 			}
 
@@ -859,6 +899,8 @@ export class LiveOpenAIFetcher extends OpenAIFetcher {
 }
 
 function isClientError(response: { status: number }): boolean {
+	logger.debug(`>>> Entering isClientError(response=${response})`);
+	logger.debug(`<<< Exiting isClientError(response=${response})`);
 	return response.status >= 400 && response.status < 500;
 }
 
@@ -881,6 +923,7 @@ class CompletionAccumulator {
 	}
 
 	public set finishReason(value: string) {
+		logger.debug(`>>> Entering finishReason(value=${value})`);
 		this._finishReason = value;
 	}
 	public get finishReason(): string | null {
@@ -890,10 +933,13 @@ class CompletionAccumulator {
 	public append(choice: Completion.Choice): void {
 		const chunk = choice.text;
 		if (chunk) {
+			logger.debug(`>>> Entering append(choice=${choice})`);
 			this._chunks.push(chunk);
+			logger.debug(`<<< Exiting append(choice=${choice})`);
 			this._responseSoFar = this._responseSoFar + chunk;
 		}
 
+		logger.debug(`append(choice=${choice}): this._responseSoFar → ${this._responseSoFar}`);
 		if (choice.copilot_annotations) {
 			this.annotations.update(choice.copilot_annotations);
 		}

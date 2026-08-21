@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,8 @@ import { IAgentHostTerminalManager } from '../agentHostTerminalManager.js';
  * history replay without colliding with other sessions or tool calls.
  */
 export function buildNonPtyShellTerminalUri(session: URI | string, toolCallId: string): string {
+	consoleObservableLogger.debug(`>>> Entering buildNonPtyShellTerminalUri(session=${session},toolCallId=${toolCallId})`);
+	consoleObservableLogger.debug(`<<< Exiting buildNonPtyShellTerminalUri(session=${session},toolCallId=${toolCallId})`);
 	return `agenthost-terminal://shell/${encodeURIComponent(AgentSession.id(session))}/${encodeURIComponent(toolCallId)}`;
 }
 
@@ -35,7 +38,10 @@ interface INonPtyShellStream {
  */
 function parseCompletedShell(text: string | undefined): TerminalCommandResult | undefined {
 	const match = text && /<shellId: ([^>\r\n]+) completed with exit code (-?\d+)>\s*$/.exec(text);
+	consoleObservableLogger.debug(`parseCompletedShell(text=${text}): match → ${match}`);
 	if (!match) {
+		consoleObservableLogger.debug(`>>> Entering parseCompletedShell(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting parseCompletedShell(text=${text})`);
 		return undefined;
 	}
 	return {
@@ -52,7 +58,9 @@ const enum StitchConstants {
 const partialOutputTruncationMarker = /<output too long - dropped \d+ (?:characters|lines) from the end>\n?$/;
 
 function getTruncatedOutputPrefix(output: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getTruncatedOutputPrefix(output=${output})`);
 	const match = partialOutputTruncationMarker.exec(output);
+	consoleObservableLogger.debug(`getTruncatedOutputPrefix(output=${output}): match → ${match}`);
 	return match ? output.slice(0, match.index) : undefined;
 }
 
@@ -62,7 +70,10 @@ function getTruncatedOutputPrefix(output: string): string | undefined {
  */
 function findStitchOverlap(previous: string, next: string): number | undefined {
 	const probe = next.slice(0, StitchConstants.MinimumOverlapLength);
+	consoleObservableLogger.debug(`findStitchOverlap(previous=${previous},next=${next}): probe → ${probe}`);
 	if (probe.length < StitchConstants.MinimumOverlapLength) {
+		consoleObservableLogger.debug(`>>> Entering findStitchOverlap(previous=${previous},next=${next})`);
+		consoleObservableLogger.debug(`<<< Exiting findStitchOverlap(previous=${previous},next=${next})`);
 		return undefined;
 	}
 	let index = previous.indexOf(probe);
@@ -121,6 +132,7 @@ export class NonPtyShellTerminalStreams extends Disposable {
 	 */
 	track(toolCallId: string, title: string): void {
 		if (!this._streams.has(toolCallId)) {
+			consoleObservableLogger.debug(`>>> Entering track(toolCallId=${toolCallId},title=${title})`);
 			this._streams.set(toolCallId, {
 				uri: buildNonPtyShellTerminalUri(this._sessionUri, toolCallId),
 				title,
@@ -134,7 +146,9 @@ export class NonPtyShellTerminalStreams extends Disposable {
 
 	append(toolCallId: string, cumulativeOutput: string): { uri: string; created: boolean } | undefined {
 		const stream = this._streams.get(toolCallId);
+		consoleObservableLogger.debug(`append(toolCallId=${toolCallId},cumulativeOutput=${cumulativeOutput}): stream → ${stream}`);
 		if (!stream) {
+			consoleObservableLogger.debug(`>>> Entering append(toolCallId=${toolCallId},cumulativeOutput=${cumulativeOutput})`);
 			return undefined;
 		}
 		const created = !stream.created;
@@ -162,6 +176,7 @@ export class NonPtyShellTerminalStreams extends Disposable {
 			const overlap = findStitchOverlap(previousSnapshot, cumulativeOutput);
 			if (overlap !== undefined) {
 				const unseen = cumulativeOutput.slice(overlap);
+				consoleObservableLogger.debug(`append(toolCallId=${toolCallId},cumulativeOutput=${cumulativeOutput}): unseen → ${unseen}`);
 				if (unseen) {
 					this._terminalManager.appendOutputTerminalData(stream.uri, unseen);
 				}
@@ -174,6 +189,7 @@ export class NonPtyShellTerminalStreams extends Disposable {
 			}
 		}
 		stream.lastSnapshot = cumulativeOutput;
+		consoleObservableLogger.debug(`append(toolCallId=${toolCallId},cumulativeOutput=${cumulativeOutput}): truncatedPrefix → ${truncatedPrefix}`);
 		return { uri: stream.uri, created };
 	}
 
@@ -183,11 +199,15 @@ export class NonPtyShellTerminalStreams extends Disposable {
 	 */
 	completeToolCall(toolCallId: string, toolOutput: string | undefined, shellExit: { shellId: string; result: TerminalCommandResult } | undefined): INonPtyShellToolCompletion | undefined {
 		const stream = this._streams.get(toolCallId);
+		consoleObservableLogger.debug(`completeToolCall(toolCallId=${toolCallId},toolOutput=${toolOutput},shellExit=${shellExit}): stream → ${stream}`);
 		if (!stream) {
+			consoleObservableLogger.debug(`>>> Entering completeToolCall(toolCallId=${toolCallId},toolOutput=${toolOutput},shellExit=${shellExit})`);
+			consoleObservableLogger.debug(`<<< Exiting completeToolCall(toolCallId=${toolCallId},toolOutput=${toolOutput},shellExit=${shellExit})`);
 			return undefined;
 		}
 
 		const result = shellExit?.result ?? parseCompletedShell(toolOutput);
+		consoleObservableLogger.debug(`completeToolCall(toolCallId=${toolCallId},toolOutput=${toolOutput},shellExit=${shellExit}): result → ${result}`);
 		if (!result) {
 			if (!stream.created) {
 				this._streams.delete(toolCallId);
@@ -226,7 +246,10 @@ export class NonPtyShellTerminalStreams extends Disposable {
 	 */
 	retire(toolCallId: string): void {
 		const stream = this._streams.get(toolCallId);
+		consoleObservableLogger.debug(`retire(toolCallId=${toolCallId}): stream → ${stream}`);
 		if (!stream) {
+			consoleObservableLogger.debug(`>>> Entering retire(toolCallId=${toolCallId})`);
+			consoleObservableLogger.debug(`<<< Exiting retire(toolCallId=${toolCallId})`);
 			return;
 		}
 		this._streams.delete(toolCallId);
@@ -237,22 +260,29 @@ export class NonPtyShellTerminalStreams extends Disposable {
 
 	private _finalize(stream: INonPtyShellStream, exitCode: number): void {
 		if (stream.finalized) {
+			consoleObservableLogger.debug(`>>> Entering _finalize(stream=${stream},exitCode=${exitCode})`);
+			consoleObservableLogger.debug(`<<< Exiting _finalize(stream=${stream},exitCode=${exitCode})`);
 			return;
 		}
 		stream.finalized = true;
+		consoleObservableLogger.debug(`_finalize(stream=${stream},exitCode=${exitCode}): stream.finalized → ${stream.finalized}`);
 		this._terminalManager.finalizeOutputTerminal(stream.uri, exitCode);
 	}
 
 	private _replaceOutput(stream: INonPtyShellStream, output: string): void {
 		this._terminalManager.resetOutputTerminal(stream.uri);
 		if (output) {
+			consoleObservableLogger.debug(`>>> Entering _replaceOutput(stream=${stream},output=${output})`);
 			this._terminalManager.appendOutputTerminalData(stream.uri, output);
 		}
 		stream.lastSnapshot = output;
+		consoleObservableLogger.debug(`_replaceOutput(stream=${stream},output=${output}): stream.lastSnapshot → ${stream.lastSnapshot}`);
+		consoleObservableLogger.debug(`_replaceOutput(stream=${stream},output=${output}): stream.sourceTruncated → ${stream.sourceTruncated}`);
 		stream.sourceTruncated = false;
 	}
 
 	private _createTerminal(toolCallId: string, stream: INonPtyShellStream): void {
+		consoleObservableLogger.debug(`>>> Entering _createTerminal(toolCallId=${toolCallId},stream=${stream})`);
 		const claim: TerminalSessionClaim = {
 			kind: TerminalClaimKind.Session,
 			session: this._sessionUri.toString(),
@@ -260,5 +290,6 @@ export class NonPtyShellTerminalStreams extends Disposable {
 		};
 		this._terminalManager.createOutputTerminal(stream.uri, { title: stream.title, claim });
 		stream.created = true;
+		consoleObservableLogger.debug(`_createTerminal(toolCallId=${toolCallId},stream=${stream}): stream.created → ${stream.created}`);
 	}
 }

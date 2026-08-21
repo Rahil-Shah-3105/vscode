@@ -6,6 +6,7 @@
 import { networkInterfaces } from 'os';
 import { TernarySearchTree } from '../common/ternarySearchTree.js';
 import * as uuid from '../common/uuid.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getMac } from './macAddress.js';
 import { isWindows } from '../common/platform.js';
 import { stripUTF8BOM } from '../common/strings.js';
@@ -27,6 +28,7 @@ export const virtualMachineHint: { value(): number } = new class {
 
 	private _isVirtualMachineMacAddress(mac: string): boolean {
 		if (!this._virtualMachineOUIs) {
+			consoleObservableLogger.debug(`>>> Entering _isVirtualMachineMacAddress(mac=${mac})`);
 			this._virtualMachineOUIs = TernarySearchTree.forStrings<boolean>();
 
 			// dash-separated
@@ -45,6 +47,7 @@ export const virtualMachineHint: { value(): number } = new class {
 			this._virtualMachineOUIs.set('00:03:FF', true);
 			this._virtualMachineOUIs.set('00:1C:42', true);
 			this._virtualMachineOUIs.set('00:16:3E', true);
+			consoleObservableLogger.debug(`<<< Exiting _isVirtualMachineMacAddress(mac=${mac})`);
 			this._virtualMachineOUIs.set('08:00:27', true);
 		}
 		return !!this._virtualMachineOUIs.findSubstr(mac);
@@ -52,10 +55,12 @@ export const virtualMachineHint: { value(): number } = new class {
 
 	value(): number {
 		if (this._value === undefined) {
+			consoleObservableLogger.debug('>>> Entering value()');
 			let vmOui = 0;
 			let interfaceCount = 0;
 
 			const interfaces = networkInterfaces();
+			consoleObservableLogger.debug(`value(): interfaces → ${interfaces}`);
 			for (const name in interfaces) {
 				const networkInterface = interfaces[name];
 				if (networkInterface) {
@@ -74,6 +79,7 @@ export const virtualMachineHint: { value(): number } = new class {
 				: 0;
 		}
 
+		consoleObservableLogger.debug(`value(): this._value → ${this._value}`);
 		return this._value;
 	}
 };
@@ -83,6 +89,7 @@ export async function getMachineId(errorLogger: (error: Error) => void): Promise
 	if (!machineId) {
 		machineId = (async () => {
 			const id = await getMacMachineId(errorLogger);
+			consoleObservableLogger.debug(`getMachineId(errorLogger=${errorLogger}): id → ${id}`);
 
 			return id || uuid.generateUuid(); // fallback, generate a UUID
 		})();
@@ -94,7 +101,9 @@ export async function getMachineId(errorLogger: (error: Error) => void): Promise
 async function getMacMachineId(errorLogger: (error: Error) => void): Promise<string | undefined> {
 	try {
 		const crypto = await import('crypto');
+		consoleObservableLogger.debug(`getMacMachineId(errorLogger=${errorLogger}): crypto → ${crypto}`);
 		const macAddress = getMac();
+		consoleObservableLogger.debug(`getMacMachineId(errorLogger=${errorLogger}): macAddress → ${macAddress}`);
 		return crypto.createHash('sha256').update(macAddress, 'utf8').digest('hex');
 	} catch (err) {
 		errorLogger(err);
@@ -106,6 +115,7 @@ const SQM_KEY: string = 'Software\\Microsoft\\SQMClient';
 export async function getSqmMachineId(errorLogger: (error: Error) => void): Promise<string> {
 	if (isWindows) {
 		const Registry = await import('@vscode/windows-registry');
+		consoleObservableLogger.debug(`getSqmMachineId(errorLogger=${errorLogger}): Registry → ${Registry}`);
 		try {
 			return Registry.GetStringRegKey('HKEY_LOCAL_MACHINE', SQM_KEY, 'MachineId') || '';
 		} catch (err) {
@@ -119,7 +129,9 @@ export async function getSqmMachineId(errorLogger: (error: Error) => void): Prom
 export async function getDevDeviceId(errorLogger: (error: Error) => void): Promise<string> {
 	try {
 		const deviceIdPackage = await import('@vscode/deviceid');
+		consoleObservableLogger.debug(`getDevDeviceId(errorLogger=${errorLogger}): deviceIdPackage → ${deviceIdPackage}`);
 		const id = await deviceIdPackage.getDeviceId();
+		consoleObservableLogger.debug(`getDevDeviceId(errorLogger=${errorLogger}): id → ${id}`);
 		return stripUTF8BOM(id);
 	} catch (err) {
 		errorLogger(err);

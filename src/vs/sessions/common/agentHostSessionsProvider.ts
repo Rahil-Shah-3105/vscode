@@ -15,6 +15,7 @@ import { type CustomizationDisabledReason } from '../../platform/agentHost/commo
 import { ISessionsProvider } from '../services/sessions/common/sessionsProvider.js';
 import { ISessionAgentRef } from '../services/sessions/common/session.js';
 import type { AgentMergeSessionOverrides, AgentMergeSessionState } from '../../platform/agentHost/common/agentMerge.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Progress emitted while an agent-host provider is establishing a connection.
@@ -256,6 +257,8 @@ export const ANY_AGENT_HOST_PROVIDER_RE = /^(local-agent-host|agenthost-)/;
  * reserved provider ID (`local-agent-host` or `agenthost-*` prefix).
  */
 export function isAgentHostProvider(provider: ISessionsProvider): provider is IAgentHostSessionsProvider {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostProvider(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostProvider(provider=${provider})`);
 	return isAgentHostProviderId(provider.id);
 }
 
@@ -264,6 +267,8 @@ export function isAgentHostProvider(provider: ISessionsProvider): provider is IA
  * (`local-agent-host` or any `agenthost-*` provider).
  */
 export function isAgentHostProviderId(providerId: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAgentHostProviderId(providerId=${providerId})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentHostProviderId(providerId=${providerId})`);
 	return providerId === LOCAL_AGENT_HOST_PROVIDER_ID || providerId.startsWith(REMOTE_AGENT_HOST_PROVIDER_PREFIX);
 }
 
@@ -278,8 +283,11 @@ export function isAgentHostProviderId(providerId: string): boolean {
  */
 export function resolvedConfigsEqual(a: ResolveSessionConfigResult, b: ResolveSessionConfigResult): boolean {
 	const aValueKeys = Object.keys(a.values);
+	consoleObservableLogger.debug(`resolvedConfigsEqual(a=${a},b=${b}): aValueKeys → ${aValueKeys}`);
 	const bValueKeys = Object.keys(b.values);
+	consoleObservableLogger.debug(`resolvedConfigsEqual(a=${a},b=${b}): bValueKeys → ${bValueKeys}`);
 	if (aValueKeys.length !== bValueKeys.length) {
+		consoleObservableLogger.debug(`>>> Entering resolvedConfigsEqual(a=${a},b=${b})`);
 		return false;
 	}
 	for (const key of aValueKeys) {
@@ -288,6 +296,7 @@ export function resolvedConfigsEqual(a: ResolveSessionConfigResult, b: ResolveSe
 		}
 	}
 	const aPropKeys = Object.keys(a.schema.properties);
+	consoleObservableLogger.debug(`resolvedConfigsEqual(a=${a},b=${b}): aPropKeys → ${aPropKeys}`);
 	const bPropKeys = Object.keys(b.schema.properties);
 	if (aPropKeys.length !== bPropKeys.length) {
 		return false;
@@ -297,6 +306,7 @@ export function resolvedConfigsEqual(a: ResolveSessionConfigResult, b: ResolveSe
 			return false;
 		}
 	}
+	consoleObservableLogger.debug(`resolvedConfigsEqual(a=${a},b=${b}): bPropKeys → ${bPropKeys}`);
 	return true;
 }
 
@@ -312,6 +322,7 @@ type MutableConfigSchemaItem =
 
 function buildMutableConfigSchemaItem(key: string, value: unknown): MutableConfigSchemaItem | undefined {
 	if (typeof value === 'string') {
+		consoleObservableLogger.debug(`>>> Entering buildMutableConfigSchemaItem(key=${key},value=${value})`);
 		return {
 			type: 'string',
 			title: key,
@@ -344,6 +355,7 @@ function buildMutableConfigSchemaItem(key: string, value: unknown): MutableConfi
 export function buildMutableConfigSchema(config: Record<string, unknown>): Record<string, MutableConfigSchemaItem> {
 	const properties: Record<string, MutableConfigSchemaItem> = {};
 	for (const key of Object.keys(config)) {
+		consoleObservableLogger.debug(`>>> Entering buildMutableConfigSchema(config=${config})`);
 		const property = buildMutableConfigSchemaItem(key, config[key]);
 		if (property) {
 			properties[key] = property;

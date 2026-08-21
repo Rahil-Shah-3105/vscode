@@ -18,6 +18,7 @@ import { ExtensionIdentifier } from '../../platform/extensions/common/extensions
 import { SyncDescriptor } from '../../platform/instantiation/common/descriptors.js';
 import { IProgressIndicator } from '../../platform/progress/common/progress.js';
 import Severity from '../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAccessibilityInformation } from '../../platform/accessibility/common/accessibility.js';
 import { IMarkdownString, MarkdownString } from '../../base/common/htmlContent.js';
 import { mixin } from '../../base/common/objects.js';
@@ -43,10 +44,12 @@ export const enum ViewContainerLocation {
 }
 
 export function ViewContainerLocationToString(viewContainerLocation: ViewContainerLocation) {
+	consoleObservableLogger.debug(`>>> Entering ViewContainerLocationToString(viewContainerLocation=${viewContainerLocation})`);
 	switch (viewContainerLocation) {
 		case ViewContainerLocation.Sidebar: return 'sidebar';
 		case ViewContainerLocation.Panel: return 'panel';
 		case ViewContainerLocation.AuxiliaryBar: return 'auxiliarybar';
+		consoleObservableLogger.debug(`<<< Exiting ViewContainerLocationToString(viewContainerLocation=${viewContainerLocation})`);
 	}
 }
 
@@ -230,13 +233,17 @@ class ViewContainersRegistryImpl extends Disposable implements IViewContainersRe
 
 	registerViewContainer(viewContainerDescriptor: IViewContainerDescriptor, viewContainerLocation: ViewContainerLocation, options?: { isDefault?: boolean; doNotRegisterOpenCommand?: boolean }): ViewContainer {
 		const existing = this.get(viewContainerDescriptor.id);
+		consoleObservableLogger.debug(`registerViewContainer(viewContainerDescriptor=${viewContainerDescriptor},viewContainerLocation=${viewContainerLocation},options=${options}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering registerViewContainer(viewContainerDescriptor=${viewContainerDescriptor},viewContainerLocation=${viewContainerLocation},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting registerViewContainer(viewContainerDescriptor=${viewContainerDescriptor},viewContainerLocation=${viewContainerLocation},options=${options})`);
 			return existing;
 		}
 
 		const viewContainer: RelaxedViewContainer = viewContainerDescriptor;
 		viewContainer.openCommandActionDescriptor = options?.doNotRegisterOpenCommand ? undefined : (viewContainer.openCommandActionDescriptor ?? { id: viewContainer.id });
 		const viewContainers = getOrSet(this.viewContainers, viewContainerLocation, []);
+		consoleObservableLogger.debug(`registerViewContainer(viewContainerDescriptor=${viewContainerDescriptor},viewContainerLocation=${viewContainerLocation},options=${options}): viewContainers → ${viewContainers}`);
 		viewContainers.push(viewContainer);
 		if (options?.isDefault) {
 			this.defaultViewContainers.push(viewContainer);
@@ -247,32 +254,43 @@ class ViewContainersRegistryImpl extends Disposable implements IViewContainersRe
 
 	deregisterViewContainer(viewContainer: ViewContainer): void {
 		for (const viewContainerLocation of this.viewContainers.keys()) {
+			consoleObservableLogger.debug(`>>> Entering deregisterViewContainer(viewContainer=${viewContainer})`);
 			const viewContainers = this.viewContainers.get(viewContainerLocation)!;
 			const index = viewContainers?.indexOf(viewContainer);
+			consoleObservableLogger.debug(`deregisterViewContainer(viewContainer=${viewContainer}): viewContainers → ${viewContainers}`);
 			if (index !== -1) {
 				viewContainers?.splice(index, 1);
 				if (viewContainers.length === 0) {
 					this.viewContainers.delete(viewContainerLocation);
 				}
 				this._onDidDeregister.fire({ viewContainer, viewContainerLocation });
+				consoleObservableLogger.debug(`<<< Exiting deregisterViewContainer(viewContainer=${viewContainer})`);
 				return;
 			}
 		}
 	}
 
 	get(id: string): ViewContainer | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting get(id=${id})`);
 		return this.all.filter(viewContainer => viewContainer.id === id)[0];
 	}
 
 	getViewContainers(location: ViewContainerLocation): ViewContainer[] {
+		consoleObservableLogger.debug(`>>> Entering getViewContainers(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewContainers(location=${location})`);
 		return [...(this.viewContainers.get(location) || [])];
 	}
 
 	getViewContainerLocation(container: ViewContainer): ViewContainerLocation {
+		consoleObservableLogger.debug(`>>> Entering getViewContainerLocation(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting getViewContainerLocation(container=${container})`);
 		return [...this.viewContainers.keys()].filter(location => this.getViewContainers(location).filter(viewContainer => viewContainer?.id === container.id).length > 0)[0];
 	}
 
 	getDefaultViewContainers(location: ViewContainerLocation): ViewContainer[] {
+		consoleObservableLogger.debug(`>>> Entering getDefaultViewContainers(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting getDefaultViewContainers(location=${location})`);
 		return this.defaultViewContainers.filter(viewContainer => this.getViewContainerLocation(viewContainer) === location);
 	}
 }
@@ -437,6 +455,8 @@ function compareViewContentDescriptors(a: IViewContentDescriptor, b: IViewConten
 	const aGroup = a.group ?? ViewContentGroups.More;
 	const bGroup = b.group ?? ViewContentGroups.More;
 	if (aGroup !== bGroup) {
+		consoleObservableLogger.debug(`>>> Entering compareViewContentDescriptors(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareViewContentDescriptors(a=${a},b=${b})`);
 		return aGroup.localeCompare(bGroup);
 	}
 	return (a.order ?? 5) - (b.order ?? 5);
@@ -461,42 +481,57 @@ class ViewsRegistry extends Disposable implements IViewsRegistry {
 	private _viewWelcomeContents = new SetMap<string, IViewContentDescriptor>();
 
 	registerViews(views: IViewDescriptor[], viewContainer: ViewContainer): void {
+		consoleObservableLogger.debug(`>>> Entering registerViews(views=${views},viewContainer=${viewContainer})`);
 		this.registerViews2([{ views, viewContainer }]);
+		consoleObservableLogger.debug(`<<< Exiting registerViews(views=${views},viewContainer=${viewContainer})`);
 	}
 
 	registerViews2(views: { views: IViewDescriptor[]; viewContainer: ViewContainer }[]): void {
+		consoleObservableLogger.debug(`>>> Entering registerViews2(views=${views})`);
 		views.forEach(({ views, viewContainer }) => this.addViews(views, viewContainer));
 		this._onViewsRegistered.fire(views);
+		consoleObservableLogger.debug(`<<< Exiting registerViews2(views=${views})`);
 	}
 
 	deregisterViews(viewDescriptors: IViewDescriptor[], viewContainer: ViewContainer): void {
 		const views = this.removeViews(viewDescriptors, viewContainer);
+		consoleObservableLogger.debug(`deregisterViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer}): views → ${views}`);
 		if (views.length) {
+			consoleObservableLogger.debug(`>>> Entering deregisterViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer})`);
 			this._onViewsDeregistered.fire({ views, viewContainer });
+			consoleObservableLogger.debug(`<<< Exiting deregisterViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer})`);
 		}
 	}
 
 	moveViews(viewsToMove: IViewDescriptor[], viewContainer: ViewContainer): void {
 		for (const container of this._views.keys()) {
+			consoleObservableLogger.debug(`>>> Entering moveViews(viewsToMove=${viewsToMove},viewContainer=${viewContainer})`);
 			if (container !== viewContainer) {
 				const views = this.removeViews(viewsToMove, container);
+				consoleObservableLogger.debug(`moveViews(viewsToMove=${viewsToMove},viewContainer=${viewContainer}): views → ${views}`);
 				if (views.length) {
 					this.addViews(views, viewContainer);
 					this._onDidChangeContainer.fire({ views, from: container, to: viewContainer });
+					consoleObservableLogger.debug(`<<< Exiting moveViews(viewsToMove=${viewsToMove},viewContainer=${viewContainer})`);
 				}
 			}
 		}
 	}
 
 	getViews(loc: ViewContainer): IViewDescriptor[] {
+		consoleObservableLogger.debug(`>>> Entering getViews(loc=${loc})`);
+		consoleObservableLogger.debug(`<<< Exiting getViews(loc=${loc})`);
 		return this._views.get(loc) || [];
 	}
 
 	getView(id: string): IViewDescriptor | null {
 		for (const viewContainer of this._viewContainers) {
+			consoleObservableLogger.debug(`>>> Entering getView(id=${id})`);
 			const viewDescriptor = (this._views.get(viewContainer) || []).filter(v => v.id === id)[0];
 			if (viewDescriptor) {
+				consoleObservableLogger.debug(`getView(id=${id}): viewDescriptor → ${viewDescriptor}`);
 				return viewDescriptor;
+			consoleObservableLogger.debug(`<<< Exiting getView(id=${id})`);
 			}
 		}
 		return null;
@@ -504,9 +539,12 @@ class ViewsRegistry extends Disposable implements IViewsRegistry {
 
 	getViewContainer(viewId: string): ViewContainer | null {
 		for (const viewContainer of this._viewContainers) {
+			consoleObservableLogger.debug(`>>> Entering getViewContainer(viewId=${viewId})`);
 			const viewDescriptor = (this._views.get(viewContainer) || []).filter(v => v.id === viewId)[0];
 			if (viewDescriptor) {
+				consoleObservableLogger.debug(`getViewContainer(viewId=${viewId}): viewDescriptor → ${viewDescriptor}`);
 				return viewContainer;
+			consoleObservableLogger.debug(`<<< Exiting getViewContainer(viewId=${viewId})`);
 			}
 		}
 		return null;
@@ -517,20 +555,25 @@ class ViewsRegistry extends Disposable implements IViewsRegistry {
 		this._onDidChangeViewWelcomeContent.fire(id);
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerViewWelcomeContent(id=${id},viewContent=${viewContent})`);
 			this._viewWelcomeContents.delete(id, viewContent);
 			this._onDidChangeViewWelcomeContent.fire(id);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerViewWelcomeContent(id=${id},viewContent=${viewContent})`);
 	}
 
 	registerViewWelcomeContent2<TKey>(id: string, viewContentMap: Map<TKey, IViewContentDescriptor>): Map<TKey, IDisposable> {
 		const disposables = new Map<TKey, IDisposable>();
+		consoleObservableLogger.debug(`registerViewWelcomeContent2(id=${id},viewContentMap=${viewContentMap}): disposables → ${disposables}`);
 
 		for (const [key, content] of viewContentMap) {
+			consoleObservableLogger.debug(`>>> Entering registerViewWelcomeContent2(id=${id},viewContentMap=${viewContentMap})`);
 			this._viewWelcomeContents.add(id, content);
 
 			disposables.set(key, toDisposable(() => {
 				this._viewWelcomeContents.delete(id, content);
 				this._onDidChangeViewWelcomeContent.fire(id);
+			consoleObservableLogger.debug(`<<< Exiting registerViewWelcomeContent2(id=${id},viewContentMap=${viewContentMap})`);
 			}));
 		}
 		this._onDidChangeViewWelcomeContent.fire(id);
@@ -539,16 +582,21 @@ class ViewsRegistry extends Disposable implements IViewsRegistry {
 	}
 
 	getViewWelcomeContent(id: string): IViewContentDescriptor[] {
+		consoleObservableLogger.debug(`>>> Entering getViewWelcomeContent(id=${id})`);
 		const result: IViewContentDescriptor[] = [];
 		this._viewWelcomeContents.forEach(id, descriptor => result.push(descriptor));
+		consoleObservableLogger.debug(`<<< Exiting getViewWelcomeContent(id=${id})`);
 		return result.sort(compareViewContentDescriptors);
 	}
 
 	private addViews(viewDescriptors: IViewDescriptor[], viewContainer: ViewContainer): void {
 		let views = this._views.get(viewContainer);
+		consoleObservableLogger.debug(`addViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer}): views → ${views}`);
 		if (!views) {
+			consoleObservableLogger.debug(`>>> Entering addViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer})`);
 			views = [];
 			this._views.set(viewContainer, views);
+			consoleObservableLogger.debug(`<<< Exiting addViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer})`);
 			this._viewContainers.push(viewContainer);
 		}
 		for (const viewDescriptor of viewDescriptors) {
@@ -561,7 +609,10 @@ class ViewsRegistry extends Disposable implements IViewsRegistry {
 
 	private removeViews(viewDescriptors: IViewDescriptor[], viewContainer: ViewContainer): IViewDescriptor[] {
 		const views = this._views.get(viewContainer);
+		consoleObservableLogger.debug(`removeViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer}): views → ${views}`);
 		if (!views) {
+			consoleObservableLogger.debug(`>>> Entering removeViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer})`);
+			consoleObservableLogger.debug(`<<< Exiting removeViews(viewDescriptors=${viewDescriptors},viewContainer=${viewContainer})`);
 			return [];
 		}
 		const viewsToDeregister: IViewDescriptor[] = [];
@@ -822,26 +873,36 @@ export class ResolvableTreeItem implements ITreeItem {
 		mixin(this, treeItem);
 		this._hasResolve = !!resolve;
 		this.resolve = async (token: CancellationToken) => {
+			consoleObservableLogger.debug(`constructor(treeItem=${treeItem},resolve=${resolve}): this._hasResolve → ${this._hasResolve}`);
 			if (resolve && !this.resolved) {
 				const resolvedItem = await resolve(token);
+				consoleObservableLogger.debug(`constructor(treeItem=${treeItem},resolve=${resolve}): resolvedItem → ${resolvedItem}`);
 				if (resolvedItem) {
 					// Resolvable elements. Currently tooltip and command.
 					this.tooltip = this.tooltip ?? resolvedItem.tooltip;
 					this.command = this.command ?? resolvedItem.command;
+					consoleObservableLogger.debug(`constructor(treeItem=${treeItem},resolve=${resolve}): this.tooltip → ${this.tooltip}`);
 				}
 			}
 			if (!token.isCancellationRequested) {
+				consoleObservableLogger.debug(`constructor(treeItem=${treeItem},resolve=${resolve}): this.command → ${this.command}`);
 				this.resolved = true;
 			}
 		};
+		consoleObservableLogger.debug(`constructor(treeItem=${treeItem},resolve=${resolve}): this.resolved → ${this.resolved}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(treeViewId=${treeViewId})`);
 	}
 	get hasResolve(): boolean {
 		return this._hasResolve;
 	}
 	public resetResolve() {
+		consoleObservableLogger.debug('>>> Entering resetResolve()');
 		this.resolved = false;
+		consoleObservableLogger.debug('<<< Exiting resetResolve()');
 	}
 	public asTreeItem(): ITreeItem {
+		consoleObservableLogger.debug('>>> Entering asTreeItem()');
+		consoleObservableLogger.debug('<<< Exiting asTreeItem()');
 		return {
 			handle: this.handle,
 			parentHandle: this.parentHandle,
@@ -865,8 +926,11 @@ export class NoTreeViewError extends Error {
 	override readonly name = 'NoTreeViewError';
 	constructor(treeViewId: string) {
 		super(localize('treeView.notRegistered', 'No tree view with id \'{0}\' registered.', treeViewId));
+		consoleObservableLogger.debug(`>>> Entering constructor(treeViewId=${treeViewId})`);
 	}
 	static is(err: unknown): err is NoTreeViewError {
+		consoleObservableLogger.debug(`>>> Entering is(err=${err})`);
+		consoleObservableLogger.debug(`<<< Exiting is(err=${err})`);
 		return !!err && (err as Error).name === 'NoTreeViewError';
 	}
 }

@@ -6,6 +6,7 @@
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { Event } from '../../../../base/common/event.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
 import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
@@ -43,8 +44,10 @@ export class AccessibilityStatus extends Disposable implements IWorkbenchContrib
 		this._register(this.accessibilityService.onDidChangeScreenReaderOptimized(() => this.onScreenReaderModeChange()));
 
 		this._register(this.configurationService.onDidChangeConfiguration(c => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			if (c.affectsConfiguration('editor.accessibilitySupport')) {
 				this.onScreenReaderModeChange();
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -56,6 +59,8 @@ export class AccessibilityStatus extends Disposable implements IWorkbenchContrib
 			[{
 				label: localize('screenReaderDetectedExplanation.answerYes', "Yes"),
 				run: () => {
+					consoleObservableLogger.debug('>>> Entering showScreenReaderNotification()');
+					consoleObservableLogger.debug('<<< Exiting showScreenReaderNotification()');
 					this.configurationService.updateValue('editor.accessibilitySupport', 'on', ConfigurationTarget.USER);
 				}
 			}, {
@@ -80,6 +85,7 @@ export class AccessibilityStatus extends Disposable implements IWorkbenchContrib
 	}
 	private updateScreenReaderModeElement(visible: boolean): void {
 		if (visible) {
+			consoleObservableLogger.debug(`>>> Entering updateScreenReaderModeElement(visible=${visible})`);
 			if (!this.screenReaderModeElement.value) {
 				const text = localize('screenReaderDetected', "Screen Reader Optimized");
 				this.screenReaderModeElement.value = this.statusbarService.addEntry({
@@ -90,6 +96,7 @@ export class AccessibilityStatus extends Disposable implements IWorkbenchContrib
 					kind: 'prominent',
 					showInAllWindows: true
 				}, 'status.editor.screenReaderMode', StatusbarAlignment.RIGHT, 100.6);
+			consoleObservableLogger.debug(`<<< Exiting updateScreenReaderModeElement(visible=${visible})`);
 			}
 		} else {
 			this.screenReaderModeElement.clear();
@@ -100,12 +107,16 @@ export class AccessibilityStatus extends Disposable implements IWorkbenchContrib
 
 		// We only support text based editors
 		const screenReaderDetected = this.accessibilityService.isScreenReaderOptimized();
+		consoleObservableLogger.debug(`onScreenReaderModeChange(): screenReaderDetected → ${screenReaderDetected}`);
+		consoleObservableLogger.debug('>>> Entering onScreenReaderModeChange()');
 		if (screenReaderDetected) {
 			const screenReaderConfiguration = this.configurationService.getValue('editor.accessibilitySupport');
 			if (screenReaderConfiguration === 'auto') {
+				consoleObservableLogger.debug(`onScreenReaderModeChange(): screenReaderConfiguration → ${screenReaderConfiguration}`);
 				if (!this.promptedScreenReader) {
 					this.promptedScreenReader = true;
 					setTimeout(() => this.showScreenReaderNotification(), 100);
+					consoleObservableLogger.debug(`onScreenReaderModeChange(): this.promptedScreenReader → ${this.promptedScreenReader}`);
 				}
 			}
 		}
@@ -114,5 +125,6 @@ export class AccessibilityStatus extends Disposable implements IWorkbenchContrib
 			this.screenReaderNotification.close();
 		}
 		this.updateScreenReaderModeElement(this.accessibilityService.isScreenReaderOptimized());
+		consoleObservableLogger.debug('<<< Exiting onScreenReaderModeChange()');
 	}
 }

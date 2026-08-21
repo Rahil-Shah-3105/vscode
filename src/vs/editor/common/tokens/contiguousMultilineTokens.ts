@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from '../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { readUInt32BE, writeUInt32BE } from '../../../base/common/buffer.js';
 import { Position } from '../core/position.js';
 import { IRange } from '../core/range.js';
@@ -17,15 +18,23 @@ import { LineRange } from '../core/ranges/lineRange.js';
 export class ContiguousMultilineTokens {
 	public static deserialize(buff: Uint8Array, offset: number, result: ContiguousMultilineTokens[]): number {
 		const view32 = new Uint32Array(buff.buffer);
+		consoleObservableLogger.debug(`deserialize(buff=${buff},offset=${offset},result=${result}): view32 → ${view32}`);
 		const startLineNumber = readUInt32BE(buff, offset); offset += 4;
+		consoleObservableLogger.debug(`deserialize(buff=${buff},offset=${offset},result=${result}): startLineNumber → ${startLineNumber}`);
 		const count = readUInt32BE(buff, offset); offset += 4;
+		consoleObservableLogger.debug(`deserialize(buff=${buff},offset=${offset},result=${result}): count → ${count}`);
 		const tokens: Uint32Array[] = [];
 		for (let i = 0; i < count; i++) {
+			consoleObservableLogger.debug(`>>> Entering deserialize(buff=${buff},offset=${offset},result=${result})`);
 			const byteCount = readUInt32BE(buff, offset); offset += 4;
 			tokens.push(view32.subarray(offset / 4, offset / 4 + byteCount / 4));
+			consoleObservableLogger.debug(`deserialize(buff=${buff},offset=${offset},result=${result}): byteCount → ${byteCount}`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(buff=${buff},offset=${offset},result=${result})`);
 			offset += byteCount;
 		}
 		result.push(new ContiguousMultilineTokens(startLineNumber, tokens));
+		consoleObservableLogger.debug(`>>> Entering serialize(destination=${destination},offset=${offset})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(destination=${destination},offset=${offset})`);
 		return offset;
 	}
 
@@ -65,6 +74,8 @@ export class ContiguousMultilineTokens {
 	}
 
 	getLineRange(): LineRange {
+		consoleObservableLogger.debug('>>> Entering getLineRange()');
+		consoleObservableLogger.debug('<<< Exiting getLineRange()');
 		return new LineRange(this._startLineNumber, this._startLineNumber + this._tokens.length);
 	}
 
@@ -72,6 +83,8 @@ export class ContiguousMultilineTokens {
 	 * @see {@link _tokens}
 	 */
 	public getLineTokens(lineNumber: number): Uint32Array | ArrayBuffer | null {
+		consoleObservableLogger.debug(`>>> Entering getLineTokens(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineTokens(lineNumber=${lineNumber})`);
 		return this._tokens[lineNumber - this._startLineNumber];
 	}
 
@@ -81,14 +94,17 @@ export class ContiguousMultilineTokens {
 
 	public serializeSize(): number {
 		let result = 0;
+		consoleObservableLogger.debug(`serializeSize(): result → ${result}`);
 		result += 4; // 4 bytes for the start line number
 		result += 4; // 4 bytes for the line count
 		for (let i = 0; i < this._tokens.length; i++) {
+			consoleObservableLogger.debug('>>> Entering serializeSize()');
 			const lineTokens = this._tokens[i];
 			if (!(lineTokens instanceof Uint32Array)) {
 				throw new Error(`Not supported!`);
 			}
 			result += 4; // 4 bytes for the byte count
+			consoleObservableLogger.debug('<<< Exiting serializeSize()');
 			result += lineTokens.byteLength;
 		}
 		return result;
@@ -109,14 +125,18 @@ export class ContiguousMultilineTokens {
 	}
 
 	public applyEdit(range: IRange, text: string): void {
+		consoleObservableLogger.debug(`>>> Entering applyEdit(range=${range},text=${text})`);
 		const [eolCount, firstLineLength] = countEOL(text);
 		this._acceptDeleteRange(range);
 		this._acceptInsertText(new Position(range.startLineNumber, range.startColumn), eolCount, firstLineLength);
+		consoleObservableLogger.debug(`<<< Exiting applyEdit(range=${range},text=${text})`);
 	}
 
 	private _acceptDeleteRange(range: IRange): void {
 		if (range.startLineNumber === range.endLineNumber && range.startColumn === range.endColumn) {
+			consoleObservableLogger.debug(`>>> Entering _acceptDeleteRange(range=${range})`);
 			// Nothing to delete
+			consoleObservableLogger.debug(`<<< Exiting _acceptDeleteRange(range=${range})`);
 			return;
 		}
 
@@ -139,6 +159,8 @@ export class ContiguousMultilineTokens {
 			// this deletion completely encompasses this block
 			this._startLineNumber = 0;
 			this._tokens = [];
+			consoleObservableLogger.debug(`_acceptDeleteRange(range=${range}): this._startLineNumber → ${this._startLineNumber}`);
+		consoleObservableLogger.debug(`_acceptDeleteRange(range=${range}): this._tokens → ${this._tokens}`);
 			return;
 		}
 
@@ -187,7 +209,9 @@ export class ContiguousMultilineTokens {
 	private _acceptInsertText(position: Position, eolCount: number, firstLineLength: number): void {
 
 		if (eolCount === 0 && firstLineLength === 0) {
+			consoleObservableLogger.debug(`>>> Entering _acceptInsertText(position=${position},eolCount=${eolCount},firstLineLength=${firstLineLength})`);
 			// Nothing to insert
+			consoleObservableLogger.debug(`<<< Exiting _acceptInsertText(position=${position},eolCount=${eolCount},firstLineLength=${firstLineLength})`);
 			return;
 		}
 
@@ -218,6 +242,8 @@ export class ContiguousMultilineTokens {
 
 	private _insertLines(insertIndex: number, insertCount: number): void {
 		if (insertCount === 0) {
+			consoleObservableLogger.debug(`>>> Entering _insertLines(insertIndex=${insertIndex},insertCount=${insertCount})`);
+			consoleObservableLogger.debug(`<<< Exiting _insertLines(insertIndex=${insertIndex},insertCount=${insertCount})`);
 			return;
 		}
 		const lineTokens: (Uint32Array | ArrayBuffer | null)[] = [];

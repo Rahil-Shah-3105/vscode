@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,19 +45,28 @@ export class TextAreaState {
 	) { }
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `[ <${this.value}>, selectionStart: ${this.selectionStart}, selectionEnd: ${this.selectionEnd}]`;
 	}
 
 	public static readFromTextArea(textArea: ITextAreaWrapper, previousState: TextAreaState | null): TextAreaState {
 		const value = textArea.getValue();
+		consoleObservableLogger.debug(`readFromTextArea(textArea=${textArea},previousState=${previousState}): value → ${value}`);
 		const selectionStart = textArea.getSelectionStart();
+		consoleObservableLogger.debug(`readFromTextArea(textArea=${textArea},previousState=${previousState}): selectionStart → ${selectionStart}`);
 		const selectionEnd = textArea.getSelectionEnd();
+		consoleObservableLogger.debug(`readFromTextArea(textArea=${textArea},previousState=${previousState}): selectionEnd → ${selectionEnd}`);
 		let newlineCountBeforeSelection: number | undefined = undefined;
 		if (previousState) {
+			consoleObservableLogger.debug(`>>> Entering readFromTextArea(textArea=${textArea},previousState=${previousState})`);
 			const valueBeforeSelectionStart = value.substring(0, selectionStart);
 			const previousValueBeforeSelectionStart = previousState.value.substring(0, previousState.selectionStart);
+			consoleObservableLogger.debug(`readFromTextArea(textArea=${textArea},previousState=${previousState}): valueBeforeSelectionStart → ${valueBeforeSelectionStart}`);
+			consoleObservableLogger.debug(`readFromTextArea(textArea=${textArea},previousState=${previousState}): previousValueBeforeSelectionStart → ${previousValueBeforeSelectionStart}`);
 			if (valueBeforeSelectionStart === previousValueBeforeSelectionStart) {
 				newlineCountBeforeSelection = previousState.newlineCountBeforeSelection;
+			consoleObservableLogger.debug(`<<< Exiting readFromTextArea(textArea=${textArea},previousState=${previousState})`);
 			}
 		}
 		return new TextAreaState(value, selectionStart, selectionEnd, null, newlineCountBeforeSelection);
@@ -64,6 +74,8 @@ export class TextAreaState {
 
 	public collapseSelection(): TextAreaState {
 		if (this.selectionStart === this.value.length) {
+			consoleObservableLogger.debug('>>> Entering collapseSelection()');
+		consoleObservableLogger.debug('<<< Exiting collapseSelection()');
 			return this;
 		}
 		return new TextAreaState(this.value, this.value.length, this.value.length, null, undefined);
@@ -72,6 +84,7 @@ export class TextAreaState {
 	public isWrittenToTextArea(textArea: ITextAreaWrapper, select: boolean): boolean {
 		const valuesEqual = this.value === textArea.getValue();
 		if (!select) {
+			consoleObservableLogger.debug(`>>> Entering isWrittenToTextArea(textArea=${textArea},select=${select})`);
 			return valuesEqual;
 		}
 		const selectionsEqual = this.selectionStart === textArea.getSelectionStart() && this.selectionEnd === textArea.getSelectionEnd();
@@ -80,6 +93,8 @@ export class TextAreaState {
 
 	public writeToTextArea(reason: string, textArea: ITextAreaWrapper, select: boolean): void {
 		if (_debugComposition) {
+			consoleObservableLogger.debug(`>>> Entering writeToTextArea(reason=${reason},textArea=${textArea},select=${select})`);
+			consoleObservableLogger.debug(`<<< Exiting writeToTextArea(reason=${reason},textArea=${textArea},select=${select})`);
 			console.log(`writeToTextArea ${reason}: ${this.toString()}`);
 		}
 		textArea.setValue(reason, this.value);
@@ -90,11 +105,14 @@ export class TextAreaState {
 
 	public deduceEditorPosition(offset: number): [Position | null, number, number] {
 		if (offset <= this.selectionStart) {
+			consoleObservableLogger.debug(`>>> Entering deduceEditorPosition(offset=${offset})`);
 			const str = this.value.substring(offset, this.selectionStart);
+			consoleObservableLogger.debug(`<<< Exiting deduceEditorPosition(offset=${offset})`);
 			return this._finishDeduceEditorPosition(this.selection?.getStartPosition() ?? null, str, -1);
 		}
 		if (offset >= this.selectionEnd) {
 			const str = this.value.substring(this.selectionEnd, offset);
+			consoleObservableLogger.debug(`deduceEditorPosition(offset=${offset}): str → ${str}`);
 			return this._finishDeduceEditorPosition(this.selection?.getEndPosition() ?? null, str, 1);
 		}
 		const str1 = this.value.substring(this.selectionStart, offset);
@@ -102,6 +120,7 @@ export class TextAreaState {
 			return this._finishDeduceEditorPosition(this.selection?.getStartPosition() ?? null, str1, 1);
 		}
 		const str2 = this.value.substring(offset, this.selectionEnd);
+		consoleObservableLogger.debug(`deduceEditorPosition(offset=${offset}): str1 → ${str1}`);
 		return this._finishDeduceEditorPosition(this.selection?.getEndPosition() ?? null, str2, -1);
 	}
 
@@ -109,12 +128,15 @@ export class TextAreaState {
 		let lineFeedCnt = 0;
 		let lastLineFeedIndex = -1;
 		while ((lastLineFeedIndex = deltaText.indexOf('\n', lastLineFeedIndex + 1)) !== -1) {
+			consoleObservableLogger.debug(`>>> Entering _finishDeduceEditorPosition(anchor=${anchor},deltaText=${deltaText},signum=${signum})`);
+			consoleObservableLogger.debug(`<<< Exiting _finishDeduceEditorPosition(anchor=${anchor},deltaText=${deltaText},signum=${signum})`);
 			lineFeedCnt++;
 		}
 		return [anchor, signum * deltaText.length, lineFeedCnt];
 	}
 
 	public static deduceInput(previousState: TextAreaState, currentState: TextAreaState, couldBeEmojiInput: boolean): ITypeData {
+		consoleObservableLogger.debug(`>>> Entering deduceInput(previousState=${previousState},currentState=${currentState},couldBeEmojiInput=${couldBeEmojiInput})`);
 		if (!previousState) {
 			// This is the EMPTY state
 			return {
@@ -170,6 +192,7 @@ export class TextAreaState {
 
 		// there is a current selection => composition case
 		const replacePreviousCharacters = previousSelectionEnd - previousSelectionStart;
+		consoleObservableLogger.debug(`<<< Exiting deduceInput(previousState=${previousState},currentState=${currentState},couldBeEmojiInput=${couldBeEmojiInput})`);
 		return {
 			text: currentValue,
 			replacePrevCharCnt: replacePreviousCharacters,
@@ -179,6 +202,7 @@ export class TextAreaState {
 	}
 
 	public static deduceAndroidCompositionInput(previousState: TextAreaState, currentState: TextAreaState): ITypeData {
+		consoleObservableLogger.debug(`>>> Entering deduceAndroidCompositionInput(previousState=${previousState},currentState=${currentState})`);
 		if (!previousState) {
 			// This is the EMPTY state
 			return {
@@ -218,6 +242,7 @@ export class TextAreaState {
 			console.log(`AFTER DIFFING CURRENT STATE: <${currentValue}>, selectionStart: ${currentSelectionStart}, selectionEnd: ${currentSelectionEnd}`);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting deduceAndroidCompositionInput(previousState=${previousState},currentState=${currentState})`);
 		return {
 			text: currentValue,
 			replacePrevCharCnt: previousSelectionEnd,
@@ -227,19 +252,24 @@ export class TextAreaState {
 	}
 
 	public static fromScreenReaderContentState(screenReaderContentState: ISimpleScreenReaderContentState) {
+		consoleObservableLogger.debug(`>>> Entering fromScreenReaderContentState(screenReaderContentState=${screenReaderContentState})`);
 		let selectionStart;
 		let selectionEnd;
 		const direction = screenReaderContentState.selection.getDirection();
 		switch (direction) {
 			case SelectionDirection.LTR:
 				selectionStart = screenReaderContentState.selectionStart;
+				consoleObservableLogger.debug(`fromScreenReaderContentState(screenReaderContentState=${screenReaderContentState}): direction → ${direction}`);
 				selectionEnd = screenReaderContentState.selectionEnd;
 				break;
 			case SelectionDirection.RTL:
 				selectionStart = screenReaderContentState.selectionEnd;
 				selectionEnd = screenReaderContentState.selectionStart;
+				consoleObservableLogger.debug(`fromScreenReaderContentState(screenReaderContentState=${screenReaderContentState}): selectionStart → ${selectionStart}`);
+				consoleObservableLogger.debug(`fromScreenReaderContentState(screenReaderContentState=${screenReaderContentState}): selectionEnd → ${selectionEnd}`);
 				break;
 		}
+		consoleObservableLogger.debug(`<<< Exiting fromScreenReaderContentState(screenReaderContentState=${screenReaderContentState})`);
 		return new TextAreaState(
 			screenReaderContentState.value,
 			selectionStart,

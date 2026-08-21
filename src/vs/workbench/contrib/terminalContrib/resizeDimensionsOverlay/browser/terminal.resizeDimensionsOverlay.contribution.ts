@@ -7,6 +7,7 @@ import type { Terminal as RawXtermTerminal } from '@xterm/xterm';
 import { Disposable, MutableDisposable, type IDisposable } from '../../../../../base/common/lifecycle.js';
 import { IConfigurationService } from '../../../../../platform/configuration/common/configuration.js';
 import type { ITerminalContribution, IXtermTerminal } from '../../../terminal/browser/terminal.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { registerTerminalContribution, type ITerminalContributionContext } from '../../../terminal/browser/terminalExtensions.js';
 import { timeout } from '../../../../../base/common/async.js';
 import { TerminalResizeDimensionsOverlay } from './terminalResizeDimensionsOverlay.js';
@@ -27,6 +28,7 @@ class TerminalResizeDimensionsOverlayContribution extends Disposable implements 
 	xtermOpen(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		// Initialize resize dimensions overlay
 		this._ctx.processManager.ptyProcessReady.then(() => {
+			consoleObservableLogger.debug(`>>> Entering xtermOpen(xterm=${xterm})`);
 			// Wait a second to avoid resize events during startup like when opening a terminal or
 			// when a terminal reconnects. Ideally we'd have an actual event to listen to here.
 			timeout(1000).then(() => {
@@ -37,6 +39,7 @@ class TerminalResizeDimensionsOverlayContribution extends Disposable implements 
 				this._register(this._configurationService.onDidChangeConfiguration(e => {
 					if (e.affectsConfiguration(TerminalResizeDimensionsOverlaySettingId.Enabled)) {
 						this._updateOverlay(xterm);
+						consoleObservableLogger.debug(`<<< Exiting xtermOpen(xterm=${xterm})`);
 					}
 				}));
 			});
@@ -45,9 +48,12 @@ class TerminalResizeDimensionsOverlayContribution extends Disposable implements 
 
 	private _updateOverlay(xterm: IXtermTerminal & { raw: RawXtermTerminal }): void {
 		const enabled = this._configurationService.getValue<boolean>(TerminalResizeDimensionsOverlaySettingId.Enabled) !== false;
+		consoleObservableLogger.debug(`_updateOverlay(xterm=${xterm}): enabled → ${enabled}`);
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering _updateOverlay(xterm=${xterm})`);
 			if (!this._overlay.value) {
 				this._overlay.value = new TerminalResizeDimensionsOverlay(this._ctx.instance.domElement, xterm);
+			consoleObservableLogger.debug(`<<< Exiting _updateOverlay(xterm=${xterm})`);
 			}
 		} else {
 			this._overlay.clear();

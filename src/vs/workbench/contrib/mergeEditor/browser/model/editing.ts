@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,10 +20,14 @@ export class LineRangeEdit {
 	) { }
 
 	public equals(other: LineRangeEdit): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.range.equals(other.range) && equals(this.newLines, other.newLines);
 	}
 
 	public toEdits(modelLineCount: number): IIdentifiedSingleEditOperation[] {
+		consoleObservableLogger.debug(`>>> Entering toEdits(modelLineCount=${modelLineCount})`);
+		consoleObservableLogger.debug(`<<< Exiting toEdits(modelLineCount=${modelLineCount})`);
 		return new LineEdits([this]).toEdits(modelLineCount);
 	}
 }

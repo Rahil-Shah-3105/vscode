@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,6 +13,8 @@ import { IThemeService } from '../../../../../../../platform/theme/common/themeS
  * after a parsed part, spanning from just after the part to the end of the line.
  */
 export function getRangeForPlaceholder(editorRange: IRange): IRange {
+	consoleObservableLogger.debug(`>>> Entering getRangeForPlaceholder(editorRange=${editorRange})`);
+	consoleObservableLogger.debug(`<<< Exiting getRangeForPlaceholder(editorRange=${editorRange})`);
 	return {
 		startLineNumber: editorRange.startLineNumber,
 		endLineNumber: editorRange.endLineNumber,
@@ -24,7 +27,10 @@ export function getRangeForPlaceholder(editorRange: IRange): IRange {
  * Resolves the color used for inline placeholder / ghost text in the chat input.
  */
 export function getInputPlaceholderColor(themeService: IThemeService): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getInputPlaceholderColor(themeService=${themeService})`);
 	const theme = themeService.getColorTheme();
+	consoleObservableLogger.debug(`getInputPlaceholderColor(themeService=${themeService}): theme → ${theme}`);
 	const transparentForeground = theme.getColor(inputPlaceholderForeground);
+	consoleObservableLogger.debug(`getInputPlaceholderColor(themeService=${themeService}): transparentForeground → ${transparentForeground}`);
 	return transparentForeground?.toString();
 }

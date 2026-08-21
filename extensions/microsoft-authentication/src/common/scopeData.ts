@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,9 +65,11 @@ export class ScopeData {
 
 	private getClientId(scopes: string[]): string {
 		return scopes.reduce<string | undefined>((prev, current) => {
+		Logger.debug(`>>> Entering getClientId(scopes=${scopes})`);
 			if (current.startsWith('VSCODE_CLIENT_ID:')) {
 				return current.split('VSCODE_CLIENT_ID:')[1];
 			}
+		Logger.debug(`<<< Exiting getClientId(scopes=${scopes})`);
 			return prev;
 		}, undefined) ?? DEFAULT_CLIENT_ID;
 	}
@@ -95,15 +98,20 @@ export class ScopeData {
 				// These are not valid tenant IDs, so we return undefined
 				return undefined;
 			default:
+				Logger.debug(`<<< Exiting getTenantId(tenant=${tenant})`);
 				return this.tenant;
 		}
 	}
 
 	private getScopesToSend(scopes: string[]): string[] {
 		const scopesToSend = scopes.filter(s => !s.startsWith('VSCODE_'));
+		Logger.debug(`getScopesToSend(scopes=${scopes}): scopesToSend → ${scopesToSend}`);
 
 		const set = new Set(scopesToSend);
+		Logger.debug(`getScopesToSend(scopes=${scopes}): set → ${set}`);
 		for (const scope of OIDC_SCOPES) {
+			Logger.debug(`>>> Entering getScopesToSend(scopes=${scopes})`);
+			Logger.debug(`<<< Exiting getScopesToSend(scopes=${scopes})`);
 			set.delete(scope);
 		}
 

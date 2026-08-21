@@ -28,6 +28,7 @@ import { CollapseMemento, FoldingModel, getNextFoldLine, getParentFoldLine, getP
 import { HiddenRangeModel } from './hiddenRangeModel.js';
 import { IndentRangeProvider } from './indentRangeProvider.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextKey, IContextKeyService, RawContextKey } from '../../../../platform/contextkey/common/contextkey.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { FoldingDecorationProvider } from './foldingDecorations.js';
@@ -70,18 +71,24 @@ export class FoldingController extends Disposable implements IEditorContribution
 	public static readonly ID = 'editor.contrib.folding';
 
 	public static get(editor: ICodeEditor): FoldingController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<FoldingController>(FoldingController.ID);
 	}
 
 	private static _foldingRangeSelector: FoldingRangeProviderSelector | undefined;
 
 	public static getFoldingRangeProviders(languageFeaturesService: ILanguageFeaturesService, model: ITextModel): FoldingRangeProvider[] {
+		consoleObservableLogger.debug(`>>> Entering getFoldingRangeProviders(languageFeaturesService=${languageFeaturesService},model=${model})`);
 		const foldingRangeProviders = languageFeaturesService.foldingRangeProvider.ordered(model);
+		consoleObservableLogger.debug(`getFoldingRangeProviders(languageFeaturesService=${languageFeaturesService},model=${model}): foldingRangeProviders → ${foldingRangeProviders}`);
 		return (FoldingController._foldingRangeSelector?.(foldingRangeProviders, model)) ?? foldingRangeProviders;
 	}
 
 	public static setFoldingRangeProviderSelector(foldingRangeSelector: FoldingRangeProviderSelector): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering setFoldingRangeProviderSelector(foldingRangeSelector=${foldingRangeSelector})`);
 		FoldingController._foldingRangeSelector = foldingRangeSelector;
+		consoleObservableLogger.debug(`setFoldingRangeProviderSelector(foldingRangeSelector=${foldingRangeSelector}): FoldingController._foldingRangeSelector → ${FoldingController._foldingRangeSelector}`);
 		return { dispose: () => { FoldingController._foldingRangeSelector = undefined; } };
 	}
 
@@ -182,6 +189,8 @@ export class FoldingController extends Disposable implements IEditorContribution
 	}
 
 	public get limitReporter() {
+		consoleObservableLogger.debug('>>> Entering limitReporter()');
+		consoleObservableLogger.debug('<<< Exiting limitReporter()');
 		return this._foldingLimitReporter;
 	}
 
@@ -191,10 +200,12 @@ export class FoldingController extends Disposable implements IEditorContribution
 	public saveViewState(): FoldingStateMemento | undefined {
 		const model = this.editor.getModel();
 		if (!model || !this._isEnabled || model.isTooLargeForTokenization()) {
+			consoleObservableLogger.debug('>>> Entering saveViewState()');
 			return {};
 		}
 		if (this.foldingModel) { // disposed ?
 			const collapsedRegions = this.foldingModel.getMemento();
+			consoleObservableLogger.debug(`saveViewState(): collapsedRegions → ${collapsedRegions}`);
 			const provider = this.rangeProvider ? this.rangeProvider.id : undefined;
 			return { collapsedRegions, lineCount: model.getLineCount(), provider, foldedImports: this._currentModelHasFoldedImports };
 		}
@@ -206,7 +217,10 @@ export class FoldingController extends Disposable implements IEditorContribution
 	 */
 	public restoreViewState(state: FoldingStateMemento): void {
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`restoreViewState(state=${state}): model → ${model}`);
 		if (!model || !this._isEnabled || model.isTooLargeForTokenization() || !this.hiddenRangeModel) {
+			consoleObservableLogger.debug(`>>> Entering restoreViewState(state=${state})`);
+			consoleObservableLogger.debug(`<<< Exiting restoreViewState(state=${state})`);
 			return;
 		}
 		if (!state) {
@@ -215,8 +229,10 @@ export class FoldingController extends Disposable implements IEditorContribution
 
 		this._currentModelHasFoldedImports = !!state.foldedImports;
 		if (state.collapsedRegions && state.collapsedRegions.length > 0 && this.foldingModel) {
+			consoleObservableLogger.debug(`restoreViewState(state=${state}): this._currentModelHasFoldedImports → ${this._currentModelHasFoldedImports}`);
 			this._restoringViewState = true;
 			try {
+				consoleObservableLogger.debug(`restoreViewState(state=${state}): this._restoringViewState → ${this._restoringViewState}`);
 				this.foldingModel.applyMemento(state.collapsedRegions);
 			} finally {
 				this._restoringViewState = false;
@@ -228,6 +244,8 @@ export class FoldingController extends Disposable implements IEditorContribution
 		this.localToDispose.clear();
 
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`onModelChanged(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering onModelChanged()');
 		if (!this._isEnabled || !model || model.isTooLargeForTokenization()) {
 			// huge files get no view model, so they cannot support hidden areas
 			return;
@@ -235,6 +253,7 @@ export class FoldingController extends Disposable implements IEditorContribution
 
 		this._currentModelHasFoldedImports = false;
 		this.foldingModel = new FoldingModel(model, this.foldingDecorationProvider);
+		consoleObservableLogger.debug(`onModelChanged(): this._currentModelHasFoldedImports → ${this._currentModelHasFoldedImports}`);
 		this.localToDispose.add(this.foldingModel);
 
 		this.hiddenRangeModel = new HiddenRangeModel(this.foldingModel);
@@ -259,63 +278,83 @@ export class FoldingController extends Disposable implements IEditorContribution
 					this.foldingRegionPromise = null;
 				}
 				this.updateScheduler?.cancel();
+				consoleObservableLogger.debug(`onModelChanged(): this.foldingRegionPromise → ${this.foldingRegionPromise}`);
 				this.updateScheduler = null;
 				this.foldingModel = null;
+				consoleObservableLogger.debug(`onModelChanged(): this.updateScheduler → ${this.updateScheduler}`);
 				this.foldingModelPromise = null;
 				this.hiddenRangeModel = null;
+				consoleObservableLogger.debug(`onModelChanged(): this.foldingModel → ${this.foldingModel}`);
 				this.cursorChangedScheduler = null;
 				this.rangeProvider?.dispose();
+				consoleObservableLogger.debug(`onModelChanged(): this.foldingModelPromise → ${this.foldingModelPromise}`);
 				this.rangeProvider = null;
 			}
 		});
 		this.triggerFoldingModelChanged();
+		consoleObservableLogger.debug(`onModelChanged(): this.hiddenRangeModel → ${this.hiddenRangeModel}`);
 	}
 
 	private onFoldingStrategyChanged() {
+		consoleObservableLogger.debug('>>> Entering onFoldingStrategyChanged()');
 		this.rangeProvider?.dispose();
 		this.rangeProvider = null;
 		this.triggerFoldingModelChanged();
+		consoleObservableLogger.debug(`onFoldingStrategyChanged(): this.rangeProvider → ${this.rangeProvider}`);
 	}
 
 	private getRangeProvider(editorModel: ITextModel): RangeProvider {
 		if (this.rangeProvider) {
+			consoleObservableLogger.debug(`>>> Entering getRangeProvider(editorModel=${editorModel})`);
 			return this.rangeProvider;
 		}
 		const indentRangeProvider = new IndentRangeProvider(editorModel, this.languageConfigurationService, this._foldingLimitReporter);
+		consoleObservableLogger.debug(`getRangeProvider(editorModel=${editorModel}): indentRangeProvider → ${indentRangeProvider}`);
 		this.rangeProvider = indentRangeProvider; // fallback
 		if (this._useFoldingProviders && this.foldingModel) {
 			const selectedProviders = FoldingController.getFoldingRangeProviders(this.languageFeaturesService, editorModel);
+			consoleObservableLogger.debug(`getRangeProvider(editorModel=${editorModel}): selectedProviders → ${selectedProviders}`);
 			if (selectedProviders.length > 0) {
 				this.rangeProvider = new SyntaxRangeProvider(editorModel, selectedProviders, () => this.triggerFoldingModelChanged(), this._foldingLimitReporter, indentRangeProvider);
+				consoleObservableLogger.debug(`getRangeProvider(editorModel=${editorModel}): this.rangeProvider → ${this.rangeProvider}`);
 			}
 		}
 		return this.rangeProvider;
 	}
 
 	public getFoldingModel(): Promise<FoldingModel | null> | null {
+		consoleObservableLogger.debug('>>> Entering getFoldingModel()');
+		consoleObservableLogger.debug('<<< Exiting getFoldingModel()');
 		return this.foldingModelPromise;
 	}
 
 	private onDidChangeModelContent(e: IModelContentChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeModelContent(e=${e})`);
 		this.hiddenRangeModel?.notifyChangeModelContent(e);
 		this.triggerFoldingModelChanged();
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeModelContent(e=${e})`);
 	}
 
 
 	public triggerFoldingModelChanged() {
+		consoleObservableLogger.debug('>>> Entering triggerFoldingModelChanged()');
 		if (this.updateScheduler) {
 			if (this.foldingRegionPromise) {
 				this.foldingRegionPromise.cancel();
 				this.foldingRegionPromise = null;
 			}
 			this.foldingModelPromise = this.updateScheduler.trigger(() => {
+				consoleObservableLogger.debug(`triggerFoldingModelChanged(): this.foldingRegionPromise → ${this.foldingRegionPromise}`);
 				const foldingModel = this.foldingModel;
 				if (!foldingModel) { // null if editor has been disposed, or folding turned off
 					return null;
 				}
 				const sw = new StopWatch();
+				consoleObservableLogger.debug(`triggerFoldingModelChanged(): sw → ${sw}`);
 				const provider = this.getRangeProvider(foldingModel.textModel);
+				consoleObservableLogger.debug(`triggerFoldingModelChanged(): provider → ${provider}`);
 				const foldingRegionPromise = this.foldingRegionPromise = createCancelablePromise(token => provider.compute(token));
+				consoleObservableLogger.debug(`triggerFoldingModelChanged(): foldingRegionPromise → ${foldingRegionPromise}`);
 				return foldingRegionPromise.then(foldingRanges => {
 					if (foldingRanges && foldingRegionPromise === this.foldingRegionPromise) { // new request or cancelled in the meantime?
 						let scrollState: StableEditorScrollState | undefined;
@@ -328,6 +367,7 @@ export class FoldingController extends Disposable implements IEditorContribution
 							}
 						}
 
+						consoleObservableLogger.debug(`triggerFoldingModelChanged(): this._currentModelHasFoldedImports → ${this._currentModelHasFoldedImports}`);
 						// some cursors might have moved into hidden regions, make sure they are in expanded regions
 						const selections = this.editor.getSelections();
 						foldingModel.update(foldingRanges, toSelectedLines(selections));
@@ -344,12 +384,14 @@ export class FoldingController extends Disposable implements IEditorContribution
 				});
 			}).then(undefined, (err) => {
 				onUnexpectedError(err);
+				consoleObservableLogger.debug('<<< Exiting triggerFoldingModelChanged()');
 				return null;
 			});
 		}
 	}
 
 	private onHiddenRangesChanges(hiddenRanges: IRange[]) {
+		consoleObservableLogger.debug(`>>> Entering onHiddenRangesChanges(hiddenRanges=${hiddenRanges})`);
 		if (this.hiddenRangeModel && hiddenRanges.length && !this._restoringViewState) {
 			const selections = this.editor.getSelections();
 			if (selections) {
@@ -362,12 +404,15 @@ export class FoldingController extends Disposable implements IEditorContribution
 	}
 
 	private onCursorPositionChanged() {
+		consoleObservableLogger.debug('>>> Entering onCursorPositionChanged()');
 		if (this.hiddenRangeModel && this.hiddenRangeModel.hasRanges()) {
 			this.cursorChangedScheduler!.schedule();
+			consoleObservableLogger.debug('<<< Exiting onCursorPositionChanged()');
 		}
 	}
 
 	private revealCursor() {
+		consoleObservableLogger.debug('>>> Entering revealCursor()');
 		const foldingModel = this.getFoldingModel();
 		if (!foldingModel) {
 			return;
@@ -375,6 +420,7 @@ export class FoldingController extends Disposable implements IEditorContribution
 		foldingModel.then(foldingModel => { // null is returned if folding got disabled in the meantime
 			if (foldingModel) {
 				const selections = this.editor.getSelections();
+				consoleObservableLogger.debug(`revealCursor(): selections → ${selections}`);
 				if (selections && selections.length > 0) {
 					const toToggle: FoldingRegion[] = [];
 					for (const selection of selections) {
@@ -391,13 +437,17 @@ export class FoldingController extends Disposable implements IEditorContribution
 			}
 		}).then(undefined, onUnexpectedError);
 
+	consoleObservableLogger.debug(`revealCursor(): foldingModel → ${foldingModel}`);
 	}
 
 	private onEditorMouseDown(e: IEditorMouseEvent): void {
 		this.mouseDownInfo = null;
 
 
+		consoleObservableLogger.debug(`onEditorMouseDown(e=${e}): this.mouseDownInfo → ${this.mouseDownInfo}`);
 		if (!this.hiddenRangeModel || !e.target || !e.target.range) {
+			consoleObservableLogger.debug(`>>> Entering onEditorMouseDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorMouseDown(e=${e})`);
 			return;
 		}
 		if (!e.event.leftButton && !e.event.middleButton) {
@@ -422,8 +472,10 @@ export class FoldingController extends Disposable implements IEditorContribution
 				break;
 			}
 			case MouseTargetType.CONTENT_EMPTY: {
+				consoleObservableLogger.debug(`onEditorMouseDown(e=${e}): iconClicked → ${iconClicked}`);
 				if (this._unfoldOnClickAfterEndOfLine && this.hiddenRangeModel.hasRanges()) {
 					const data = e.target.detail;
+					consoleObservableLogger.debug(`onEditorMouseDown(e=${e}): data → ${data}`);
 					if (!data.isAfterLines) {
 						break;
 					}
@@ -433,6 +485,7 @@ export class FoldingController extends Disposable implements IEditorContribution
 			case MouseTargetType.CONTENT_TEXT: {
 				if (this.hiddenRangeModel.hasRanges()) {
 					const model = this.editor.getModel();
+					consoleObservableLogger.debug(`onEditorMouseDown(e=${e}): model → ${model}`);
 					if (model && range.startColumn === model.getLineMaxColumn(range.startLineNumber)) {
 						break;
 					}
@@ -449,6 +502,8 @@ export class FoldingController extends Disposable implements IEditorContribution
 	private onEditorMouseUp(e: IEditorMouseEvent): void {
 		const foldingModel = this.foldingModel;
 		if (!foldingModel || !this.mouseDownInfo || !e.target) {
+			consoleObservableLogger.debug(`>>> Entering onEditorMouseUp(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorMouseUp(e=${e})`);
 			return;
 		}
 		const lineNumber = this.mouseDownInfo.lineNumber;
@@ -465,20 +520,24 @@ export class FoldingController extends Disposable implements IEditorContribution
 			}
 		} else {
 			const model = this.editor.getModel();
+			consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): model → ${model}`);
 			if (!model || range.startColumn !== model.getLineMaxColumn(lineNumber)) {
 				return;
 			}
 		}
 
 		const region = foldingModel.getRegionAtLine(lineNumber);
+		consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): region → ${region}`);
 		if (region && region.startLineNumber === lineNumber) {
 			const isCollapsed = region.isCollapsed;
 			if (iconClicked || isCollapsed) {
 				const surrounding = e.event.altKey;
 				let toToggle = [];
+				consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): toToggle → ${toToggle}`);
 				if (surrounding) {
 					const filter = (otherRegion: FoldingRegion) => !otherRegion.containedBy(region) && !region.containedBy(otherRegion);
 					const toMaybeToggle = foldingModel.getRegionsInside(null, filter);
+					consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): toMaybeToggle → ${toMaybeToggle}`);
 					for (const r of toMaybeToggle) {
 						if (r.isCollapsed) {
 							toToggle.push(r);
@@ -510,16 +569,22 @@ export class FoldingController extends Disposable implements IEditorContribution
 	}
 
 	public reveal(position: IPosition): void {
+		consoleObservableLogger.debug(`>>> Entering reveal(position=${position})`);
 		this.editor.revealPositionInCenterIfOutsideViewport(position, ScrollType.Smooth);
+		consoleObservableLogger.debug(`<<< Exiting reveal(position=${position})`);
 	}
 }
 
 export class RangesLimitReporter extends Disposable implements FoldingLimitReporter {
 	constructor(private readonly editor: ICodeEditor) {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public get limit() {
+		consoleObservableLogger.debug('>>> Entering limit()');
+		consoleObservableLogger.debug('<<< Exiting limit()');
 		return this.editor.getOptions().get(EditorOption.foldingMaximumRegions);
 	}
 
@@ -535,9 +600,11 @@ export class RangesLimitReporter extends Disposable implements FoldingLimitRepor
 		return this._limited;
 	}
 	public update(computed: number, limited: number | false) {
+		consoleObservableLogger.debug(`>>> Entering update(computed=${computed},limited=${limited})`);
 		if (computed !== this._computed || limited !== this._limited) {
 			this._computed = computed;
 			this._limited = limited;
+			consoleObservableLogger.debug(`update(computed=${computed},limited=${limited}): this._computed → ${this._computed}`);
 			this._onDidChange.fire();
 		}
 	}
@@ -549,17 +616,23 @@ abstract class FoldingAction<T> extends EditorAction {
 
 	public override runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, args: T): void | Promise<void> {
 		const languageConfigurationService = accessor.get(ILanguageConfigurationService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): languageConfigurationService → ${languageConfigurationService}`);
 		const foldingController = FoldingController.get(editor);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): foldingController → ${foldingController}`);
 		if (!foldingController) {
+			consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
 			return;
 		}
 		const foldingModelPromise = foldingController.getFoldingModel();
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): foldingModelPromise → ${foldingModelPromise}`);
 		if (foldingModelPromise) {
 			this.reportTelemetry(accessor, editor);
 			return foldingModelPromise.then(foldingModel => {
 				if (foldingModel) {
 					this.invoke(foldingController, foldingModel, editor, args, languageConfigurationService);
 					const selection = editor.getSelection();
+					consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},args=${args}): selection → ${selection}`);
 					if (selection) {
 						foldingController.reveal(selection.getStartPosition());
 					}
@@ -569,18 +642,23 @@ abstract class FoldingAction<T> extends EditorAction {
 	}
 
 	protected getSelectedLines(editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering getSelectedLines(editor=${editor})`);
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`getSelectedLines(editor=${editor}): selections → ${selections}`);
 		return selections ? selections.map(s => s.startLineNumber) : [];
 	}
 
 	protected getLineNumbers(args: FoldingArguments, editor: ICodeEditor) {
+		consoleObservableLogger.debug(`>>> Entering getLineNumbers(args=${args},editor=${editor})`);
 		if (args && args.selectionLines) {
+		consoleObservableLogger.debug(`<<< Exiting getLineNumbers(args=${args},editor=${editor})`);
 			return args.selectionLines.map(l => l + 1); // to 0-bases line numbers
 		}
 		return this.getSelectedLines(editor);
 	}
 
 	public run(_accessor: ServicesAccessor, _editor: ICodeEditor): void {
+	consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},_editor=${_editor})`);
 	}
 }
 
@@ -590,6 +668,7 @@ export interface SelectedLines {
 
 export function toSelectedLines(selections: Selection[] | null): SelectedLines {
 	if (!selections || selections.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering toSelectedLines(selections=${selections})`);
 		return {
 			startsInside: () => false
 		};
@@ -597,9 +676,11 @@ export function toSelectedLines(selections: Selection[] | null): SelectedLines {
 	return {
 		startsInside(startLine: number, endLine: number): boolean {
 			for (const s of selections) {
+				consoleObservableLogger.debug(`>>> Entering startsInside(startLine=${startLine},endLine=${endLine})`);
 				const line = s.startLineNumber;
 				if (line >= startLine && line <= endLine) {
 					return true;
+				consoleObservableLogger.debug(`<<< Exiting startsInside(startLine=${startLine},endLine=${endLine})`);
 				}
 			}
 			return false;
@@ -614,6 +695,7 @@ interface FoldingArguments {
 }
 
 function foldingArgumentsConstraint(args: unknown) {
+	consoleObservableLogger.debug(`>>> Entering foldingArgumentsConstraint(args=${args})`);
 	if (!types.isUndefined(args)) {
 		if (!types.isObject(args)) {
 			return false;
@@ -629,6 +711,7 @@ function foldingArgumentsConstraint(args: unknown) {
 			return false;
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting foldingArgumentsConstraint(args=${args})`);
 	return true;
 }
 
@@ -687,7 +770,10 @@ class UnfoldAction extends FoldingAction<FoldingArguments> {
 	invoke(_foldingController: FoldingController, foldingModel: FoldingModel, editor: ICodeEditor, args: FoldingArguments): void {
 		const levels = args && args.levels || 1;
 		const lineNumbers = this.getLineNumbers(args, editor);
+		consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args}): lineNumbers → ${lineNumbers}`);
 		if (args && args.direction === 'up') {
+			consoleObservableLogger.debug(`>>> Entering invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args})`);
 			setCollapseStateLevelsUp(foldingModel, false, levels, lineNumbers);
 		} else {
 			setCollapseStateLevelsDown(foldingModel, false, levels, lineNumbers);
@@ -803,6 +889,7 @@ class ToggleFoldAction extends FoldingAction<void> {
 
 	invoke(_foldingController: FoldingController, foldingModel: FoldingModel, editor: ICodeEditor): void {
 		const selectedLines = this.getSelectedLines(editor);
+		consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor}): selectedLines → ${selectedLines}`);
 		toggleCollapseState(foldingModel, 1, selectedLines);
 	}
 }
@@ -872,12 +959,15 @@ class FoldAllBlockCommentsAction extends FoldingAction<void> {
 			setCollapseStateForType(foldingModel, FoldingRangeKind.Comment.value, true);
 		} else {
 			const editorModel = editor.getModel();
+			consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args},languageConfigurationService=${languageConfigurationService}): editorModel → ${editorModel}`);
 			if (!editorModel) {
 				return;
 			}
 			const comments = languageConfigurationService.getLanguageConfiguration(editorModel.getLanguageId()).comments;
+			consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args},languageConfigurationService=${languageConfigurationService}): comments → ${comments}`);
 			if (comments && comments.blockCommentStartToken) {
 				const regExp = new RegExp('^\\s*' + escapeRegExpCharacters(comments.blockCommentStartToken));
+				consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args},languageConfigurationService=${languageConfigurationService}): regExp → ${regExp}`);
 				setCollapseStateForMatchingLines(foldingModel, regExp, true);
 			}
 		}
@@ -908,6 +998,7 @@ class FoldAllRegionsAction extends FoldingAction<void> {
 				return;
 			}
 			const foldingRules = languageConfigurationService.getLanguageConfiguration(editorModel.getLanguageId()).foldingRules;
+			consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor},args=${args},languageConfigurationService=${languageConfigurationService}): foldingRules → ${foldingRules}`);
 			if (foldingRules && foldingRules.markers && foldingRules.markers.start) {
 				const regExp = new RegExp(foldingRules.markers.start);
 				setCollapseStateForMatchingLines(foldingModel, regExp, true);
@@ -1036,6 +1127,8 @@ class FoldLevelAction extends FoldingAction<void> {
 	public static readonly ID = (level: number) => FoldLevelAction.ID_PREFIX + level;
 
 	private getFoldingLevel() {
+		consoleObservableLogger.debug('>>> Entering getFoldingLevel()');
+		consoleObservableLogger.debug('<<< Exiting getFoldingLevel()');
 		return parseInt(this.id.substr(FoldLevelAction.ID_PREFIX.length));
 	}
 
@@ -1116,6 +1209,7 @@ class GotoNextFoldAction extends FoldingAction<void> {
 				weight: KeybindingWeight.EditorContrib
 			}
 		});
+		const startTime: number = Date.now();
 	}
 
 	invoke(_foldingController: FoldingController, foldingModel: FoldingModel, editor: ICodeEditor): void {
@@ -1152,6 +1246,7 @@ class FoldRangeFromSelectionAction extends FoldingAction<void> {
 	invoke(_foldingController: FoldingController, foldingModel: FoldingModel, editor: ICodeEditor): void {
 		const collapseRanges: FoldRange[] = [];
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor}): selections → ${selections}`);
 		if (selections) {
 			for (const selection of selections) {
 				let endLineNumber = selection.endLineNumber;
@@ -1179,6 +1274,7 @@ class FoldRangeFromSelectionAction extends FoldingAction<void> {
 					return a.startLineNumber - b.startLineNumber;
 				});
 				const newRanges = FoldingRegions.sanitizeAndMerge(foldingModel.regions, collapseRanges, editor.getModel()?.getLineCount());
+				consoleObservableLogger.debug(`invoke(_foldingController=${_foldingController},foldingModel=${foldingModel},editor=${editor}): newRanges → ${newRanges}`);
 				foldingModel.updatePost(FoldingRegions.fromFoldRanges(newRanges));
 			}
 		}
@@ -1202,6 +1298,7 @@ class RemoveFoldRangeFromSelectionAction extends FoldingAction<void> {
 
 	invoke(foldingController: FoldingController, foldingModel: FoldingModel, editor: ICodeEditor): void {
 		const selections = editor.getSelections();
+		consoleObservableLogger.debug(`invoke(foldingController=${foldingController},foldingModel=${foldingModel},editor=${editor}): selections → ${selections}`);
 		if (selections) {
 			foldingModel.removeManualRanges(selections);
 			foldingController.triggerFoldingModelChanged();
@@ -1275,26 +1372,32 @@ for (let i = 1; i <= 7; i++) {
 }
 
 CommandsRegistry.registerCommand('_executeFoldingRangeProvider', async function (accessor, ...args) {
+	consoleObservableLogger.debug('>>> Entering registerCommand()');
 	const [resource] = args;
 	if (!(resource instanceof URI)) {
 		throw illegalArgument();
 	}
 
 	const languageFeaturesService = accessor.get(ILanguageFeaturesService);
+	consoleObservableLogger.debug(`registerCommand(): languageFeaturesService → ${languageFeaturesService}`);
 
 	const model = accessor.get(IModelService).getModel(resource);
+	consoleObservableLogger.debug(`registerCommand(): model → ${model}`);
 	if (!model) {
 		throw illegalArgument();
 	}
 
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`registerCommand(): configurationService → ${configurationService}`);
 	if (!configurationService.getValue('editor.folding', { resource })) {
 		return [];
 	}
 
 	const languageConfigurationService = accessor.get(ILanguageConfigurationService);
+	consoleObservableLogger.debug(`registerCommand(): languageConfigurationService → ${languageConfigurationService}`);
 
 	const strategy = configurationService.getValue('editor.foldingStrategy', { resource });
+	consoleObservableLogger.debug('<<< Exiting registerCommand()');
 	const foldingLimitReporter = {
 		get limit() {
 			return configurationService.getValue<number>('editor.foldingMaximumRegions', { resource });

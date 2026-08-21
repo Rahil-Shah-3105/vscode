@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CodeWindow } from '../../../../base/browser/window.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { IWebview } from './webview.js';
@@ -19,11 +20,15 @@ export class WebviewWindowDragMonitor extends Disposable {
 		super();
 
 		const onDragStart = () => {
+			consoleObservableLogger.debug('>>> Entering onDragStart()');
 			getWebview()?.windowDidDragStart();
+			consoleObservableLogger.debug('<<< Exiting onDragStart()');
 		};
 
 		const onDragEnd = () => {
+			consoleObservableLogger.debug('>>> Entering onDragEnd()');
 			getWebview()?.windowDidDragEnd();
+			consoleObservableLogger.debug('<<< Exiting onDragEnd()');
 		};
 
 		this._register(DOM.addDisposableListener(targetWindow, DOM.EventType.DRAG_START, () => {

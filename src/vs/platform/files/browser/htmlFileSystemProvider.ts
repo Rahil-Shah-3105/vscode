@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,7 +63,10 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async stat(resource: URI): Promise<IStat> {
 		try {
 			const handle = await this.getHandle(resource);
+			consoleObservableLogger.debug(`stat(resource=${resource}): handle → ${handle}`);
 			if (!handle) {
+				consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+				consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 				throw this.createFileSystemProviderError(resource, 'No such file or directory, stat', FileSystemProviderErrorCode.FileNotFound);
 			}
 
@@ -91,14 +95,19 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async readdir(resource: URI): Promise<[string, FileType][]> {
 		try {
 			const handle = await this.getDirectoryHandle(resource);
+			consoleObservableLogger.debug(`readdir(resource=${resource}): handle → ${handle}`);
 			if (!handle) {
+				consoleObservableLogger.debug(`>>> Entering readdir(resource=${resource})`);
+				consoleObservableLogger.debug(`<<< Exiting readdir(resource=${resource})`);
 				throw this.createFileSystemProviderError(resource, 'No such file or directory, readdir', FileSystemProviderErrorCode.FileNotFound);
 			}
 
 			const result: [string, FileType][] = [];
 
 			for await (const [name, child] of handle) {
+				consoleObservableLogger.debug(`>>> Entering await(handle=${handle})`);
 				result.push([name, WebFileSystemAccess.isFileSystemFileHandle(child) ? FileType.File : FileType.Directory]);
+				consoleObservableLogger.debug(`<<< Exiting await(handle=${handle})`);
 			}
 
 			return result;
@@ -177,11 +186,15 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async readFile(resource: URI): Promise<Uint8Array> {
 		try {
 			const handle = await this.getFileHandle(resource);
+			consoleObservableLogger.debug(`readFile(resource=${resource}): handle → ${handle}`);
 			if (!handle) {
+				consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`);
+				consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource})`);
 				throw this.createFileSystemProviderError(resource, 'No such file or directory, readFile', FileSystemProviderErrorCode.FileNotFound);
 			}
 
 			const file = await handle.getFile();
+			consoleObservableLogger.debug(`readFile(resource=${resource}): file → ${file}`);
 
 			return new Uint8Array(await file.arrayBuffer());
 		} catch (error) {
@@ -192,9 +205,11 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async writeFile(resource: URI, content: Uint8Array, opts: IFileWriteOptions): Promise<void> {
 		try {
 			let handle = await this.getFileHandle(resource);
+			consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},opts=${opts}): handle → ${handle}`);
 
 			// Validate target unless { create: true, overwrite: true }
 			if (!opts.create || !opts.overwrite) {
+				consoleObservableLogger.debug(`>>> Entering writeFile(resource=${resource},content=${content},opts=${opts})`);
 				if (handle) {
 					if (!opts.overwrite) {
 						throw this.createFileSystemProviderError(resource, 'File already exists, writeFile', FileSystemProviderErrorCode.FileExists);
@@ -203,12 +218,15 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 					if (!opts.create) {
 						throw this.createFileSystemProviderError(resource, 'No such file, writeFile', FileSystemProviderErrorCode.FileNotFound);
 					}
+				consoleObservableLogger.error(`Exception in writeFile(resource=${resource},content=${content},opts=${opts}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting writeFile(resource=${resource},content=${content},opts=${opts})`);
 				}
 			}
 
 			// Create target as needed
 			if (!handle) {
 				const parent = await this.getDirectoryHandle(this.extUri.dirname(resource));
+				consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},opts=${opts}): parent → ${parent}`);
 				if (!parent) {
 					throw this.createFileSystemProviderError(resource, 'No such parent directory, writeFile', FileSystemProviderErrorCode.FileNotFound);
 				}
@@ -221,6 +239,7 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 
 			// Write to target overwriting any existing contents
 			const writable = await handle.createWritable();
+			consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},opts=${opts}): writable → ${writable}`);
 			await writable.write(content as Uint8Array<ArrayBuffer>);
 			await writable.close();
 		} catch (error) {
@@ -235,7 +254,11 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async mkdir(resource: URI): Promise<void> {
 		try {
 			const parent = await this.getDirectoryHandle(this.extUri.dirname(resource));
+			consoleObservableLogger.debug(`mkdir(resource=${resource}): parent → ${parent}`);
 			if (!parent) {
+				consoleObservableLogger.debug(`>>> Entering mkdir(resource=${resource})`);
+				consoleObservableLogger.error(`Exception in mkdir(resource=${resource}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting mkdir(resource=${resource})`);
 				throw this.createFileSystemProviderError(resource, 'No such parent directory, mkdir', FileSystemProviderErrorCode.FileNotFound);
 			}
 
@@ -248,7 +271,10 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async delete(resource: URI, opts: IFileDeleteOptions): Promise<void> {
 		try {
 			const parent = await this.getDirectoryHandle(this.extUri.dirname(resource));
+			consoleObservableLogger.debug(`delete(resource=${resource},opts=${opts}): parent → ${parent}`);
 			if (!parent) {
+				consoleObservableLogger.debug(`>>> Entering delete(resource=${resource},opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource},opts=${opts})`);
 				throw this.createFileSystemProviderError(resource, 'No such parent directory, delete', FileSystemProviderErrorCode.FileNotFound);
 			}
 
@@ -261,14 +287,20 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	async rename(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
 		try {
 			if (this.extUri.isEqual(from, to)) {
+				consoleObservableLogger.debug(`>>> Entering rename(from=${from},to=${to},opts=${opts})`); const _start = Date.now();
+				consoleObservableLogger.error(`Exception in rename(from=${from},to=${to},opts=${opts}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting rename(from=${from},to=${to},opts=${opts})`);
 				return; // no-op if the paths are the same
 			}
 
 			// Implement file rename by write + delete
 			const fileHandle = await this.getFileHandle(from);
+			consoleObservableLogger.debug(`rename(from=${from},to=${to},opts=${opts}): fileHandle → ${fileHandle}`);
 			if (fileHandle) {
 				const file = await fileHandle.getFile();
+				consoleObservableLogger.debug(`rename(from=${from},to=${to},opts=${opts}): file → ${file}`);
 				const contents = new Uint8Array(await file.arrayBuffer());
+				consoleObservableLogger.debug(`rename(from=${from},to=${to},opts=${opts}): contents → ${contents}`);
 
 				await this.writeFile(to, contents, { create: true, overwrite: opts.overwrite, unlock: false, atomic: false });
 				await this.delete(from, { recursive: false, useTrash: false, atomic: false });
@@ -291,19 +323,26 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	readonly onDidChangeFile = this._onDidChangeFileEmitter.event;
 
 	watch(resource: URI, opts: IWatchOptions): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering watch(resource=${resource},opts=${opts})`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`watch(resource=${resource},opts=${opts}): disposables → ${disposables}`);
 
 		this.doWatch(resource, opts, disposables).catch(error => this.logService.error(`[File Watcher ('FileSystemObserver')] Error: ${error} (${resource})`));
+		consoleObservableLogger.error(`Exception in watch(resource=${resource},opts=${opts}): (no error binding)`);
 
+		consoleObservableLogger.debug(`<<< Exiting watch(resource=${resource},opts=${opts})`);
 		return disposables;
 	}
 
 	private async doWatch(resource: URI, opts: IWatchOptions, disposables: DisposableStore): Promise<void> {
 		if (!WebFileSystemObserver.supported(globalThis)) {
+			consoleObservableLogger.debug(`>>> Entering doWatch(resource=${resource},opts=${opts},disposables=${disposables})`);
+			consoleObservableLogger.debug(`<<< Exiting doWatch(resource=${resource},opts=${opts},disposables=${disposables})`);
 			return;
 		}
 
 		const handle = await this.getHandle(resource);
+		consoleObservableLogger.debug(`doWatch(resource=${resource},opts=${opts},disposables=${disposables}): handle → ${handle}`);
 		if (!handle || disposables.isDisposed) {
 			return;
 		}
@@ -341,6 +380,7 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 			}
 		});
 
+		consoleObservableLogger.debug(`doWatch(resource=${resource},opts=${opts},disposables=${disposables}): observer → ${observer}`);
 		try {
 			await observer.observe(handle, opts.recursive ? { recursive: true } : undefined);
 		} finally {
@@ -360,10 +400,14 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 	private readonly _directories = new Map<string, FileSystemDirectoryHandle>();
 
 	registerFileHandle(handle: FileSystemFileHandle): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering registerFileHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting registerFileHandle(handle=${handle})`);
 		return this.registerHandle(handle, this._files);
 	}
 
 	registerDirectoryHandle(handle: FileSystemDirectoryHandle): Promise<URI> {
+		consoleObservableLogger.debug(`>>> Entering registerDirectoryHandle(handle=${handle})`);
+		consoleObservableLogger.debug(`<<< Exiting registerDirectoryHandle(handle=${handle})`);
 		return this.registerHandle(handle, this._directories);
 	}
 
@@ -373,15 +417,21 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 
 	private async registerHandle(handle: FileSystemHandle, map: Map<string, FileSystemHandle>): Promise<URI> {
 		let handleId = `/${handle.name}`;
+		consoleObservableLogger.debug(`registerHandle(handle=${handle},map=${map}): handleId → ${handleId}`);
 
 		// Compute a valid handle ID in case this exists already
 		if (map.has(handleId) && !await map.get(handleId)?.isSameEntry(handle)) {
+			consoleObservableLogger.debug(`>>> Entering registerHandle(handle=${handle},map=${map})`); const _start = Date.now();
 			const fileExt = extname(handle.name);
 			const fileName = basename(handle.name, fileExt);
+			consoleObservableLogger.debug(`registerHandle(handle=${handle},map=${map}): fileExt → ${fileExt}`);
+			consoleObservableLogger.debug(`registerHandle(handle=${handle},map=${map}): fileName → ${fileName}`);
 
 			let handleIdCounter = 1;
 			do {
 				handleId = `/${fileName}-${handleIdCounter++}${fileExt}`;
+			consoleObservableLogger.error(`Exception in registerHandle(handle=${handle},map=${map}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting registerHandle(handle=${handle},map=${map})`);
 			} while (map.has(handleId) && !await map.get(handleId)?.isSameEntry(handle));
 		}
 
@@ -394,6 +444,7 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 			this.logService.error(error);
 		}
 
+		consoleObservableLogger.info(`registerHandle(handle=${handle}, map=${map}): API call took ${Date.now() - _start} ms`);
 		return URI.from({ scheme: Schemas.file, path: handleId });
 	}
 
@@ -401,21 +452,27 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 
 		// First: try to find a well known handle first
 		let handle = await this.doGetHandle(resource);
+		consoleObservableLogger.debug(`getHandle(resource=${resource}): handle → ${handle}`);
 
 		// Second: walk up parent directories and resolve handle if possible
 		if (!handle) {
+			consoleObservableLogger.debug(`>>> Entering getHandle(resource=${resource})`);
 			const parent = await this.getDirectoryHandle(this.extUri.dirname(resource));
 			if (parent) {
+				consoleObservableLogger.debug(`getHandle(resource=${resource}): parent → ${parent}`);
 				const name = extUri.basename(resource);
+				consoleObservableLogger.debug(`getHandle(resource=${resource}): name → ${name}`);
 				try {
 					handle = await parent.getFileHandle(name);
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in getHandle(resource=${resource}): ${(error as Error).message}`, error);
 					try {
 						handle = await parent.getDirectoryHandle(name);
 					} catch (error) {
 						// Ignore
 					}
 				}
+			consoleObservableLogger.debug(`<<< Exiting getHandle(resource=${resource})`);
 			}
 		}
 
@@ -424,11 +481,15 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 
 	private async getFileHandle(resource: URI): Promise<FileSystemFileHandle | undefined> {
 		const handle = await this.doGetHandle(resource);
+		consoleObservableLogger.debug(`getFileHandle(resource=${resource}): handle → ${handle}`);
 		if (handle instanceof FileSystemFileHandle) {
+			consoleObservableLogger.debug(`>>> Entering getFileHandle(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting getFileHandle(resource=${resource})`);
 			return handle;
 		}
 
 		const parent = await this.getDirectoryHandle(this.extUri.dirname(resource));
+		consoleObservableLogger.debug(`getFileHandle(resource=${resource}): parent → ${parent}`);
 
 		try {
 			return await parent?.getFileHandle(extUri.basename(resource));
@@ -439,16 +500,21 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 
 	private async getDirectoryHandle(resource: URI): Promise<FileSystemDirectoryHandle | undefined> {
 		const handle = await this.doGetHandle(resource);
+		consoleObservableLogger.debug(`getDirectoryHandle(resource=${resource}): handle → ${handle}`);
 		if (handle instanceof FileSystemDirectoryHandle) {
+			consoleObservableLogger.debug(`>>> Entering getDirectoryHandle(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting getDirectoryHandle(resource=${resource})`);
 			return handle;
 		}
 
 		const parentUri = this.extUri.dirname(resource);
+		consoleObservableLogger.debug(`getDirectoryHandle(resource=${resource}): parentUri → ${parentUri}`);
 		if (this.extUri.isEqual(parentUri, resource)) {
 			return undefined; // return when root is reached to prevent infinite recursion
 		}
 
 		const parent = await this.getDirectoryHandle(parentUri);
+		consoleObservableLogger.debug(`getDirectoryHandle(resource=${resource}): parent → ${parent}`);
 
 		try {
 			return await parent?.getDirectoryHandle(extUri.basename(resource));
@@ -462,21 +528,28 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 		// We store file system handles with the `handle.name`
 		// and as such require the resource to be on the root
 		if (this.extUri.dirname(resource).path !== '/') {
+			consoleObservableLogger.debug(`>>> Entering doGetHandle(resource=${resource})`);
+			consoleObservableLogger.error(`Exception in doGetHandle(resource=${resource}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doGetHandle(resource=${resource})`);
 			return undefined;
 		}
 
 		const handleId = resource.path.replace(/\/$/, ''); // remove potential slash from the end of the path
+		consoleObservableLogger.debug(`doGetHandle(resource=${resource}): handleId → ${handleId}`);
 
 		// First: check if we have a known handle stored in memory
 		const inMemoryHandle = this._files.get(handleId) ?? this._directories.get(handleId);
+		consoleObservableLogger.debug(`doGetHandle(resource=${resource}): inMemoryHandle → ${inMemoryHandle}`);
 		if (inMemoryHandle) {
 			return inMemoryHandle;
 		}
 
 		// Second: check if we have a persisted handle in IndexedDB
 		const persistedHandle = await this.indexedDB?.runInTransaction(this.store, 'readonly', store => store.get(handleId));
+		consoleObservableLogger.debug(`doGetHandle(resource=${resource}): persistedHandle → ${persistedHandle}`);
 		if (WebFileSystemAccess.isFileSystemHandle(persistedHandle)) {
 			let hasPermissions = await persistedHandle.queryPermission() === 'granted';
+			consoleObservableLogger.debug(`doGetHandle(resource=${resource}): hasPermissions → ${hasPermissions}`);
 			try {
 				if (!hasPermissions) {
 					hasPermissions = await persistedHandle.requestPermission() === 'granted';
@@ -504,6 +577,8 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 
 	private toFileSystemProviderError(error: Error): FileSystemProviderError {
 		if (error instanceof FileSystemProviderError) {
+			consoleObservableLogger.debug(`>>> Entering toFileSystemProviderError(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting toFileSystemProviderError(error=${error})`);
 			return error; // avoid double conversion
 		}
 
@@ -511,12 +586,16 @@ export class HTMLFileSystemProvider extends Disposable implements IFileSystemPro
 		if (error.name === 'NotAllowedError') {
 			error = new Error(localize('fileSystemNotAllowedError', "Insufficient permissions. Please retry and allow the operation."));
 			code = FileSystemProviderErrorCode.Unavailable;
+			consoleObservableLogger.debug(`toFileSystemProviderError(error=${error}): error → ${error}`);
 		}
 
+		consoleObservableLogger.debug(`toFileSystemProviderError(error=${error}): code → ${code}`);
 		return createFileSystemProviderError(error, code);
 	}
 
 	private createFileSystemProviderError(resource: URI, msg: string, code: FileSystemProviderErrorCode): FileSystemProviderError {
+		consoleObservableLogger.debug(`>>> Entering createFileSystemProviderError(resource=${resource},msg=${msg},code=${code})`);
+		consoleObservableLogger.debug(`<<< Exiting createFileSystemProviderError(resource=${resource},msg=${msg},code=${code})`);
 		return createFileSystemProviderError(new Error(`${msg} (${normalize(resource.path)})`), code);
 	}
 }

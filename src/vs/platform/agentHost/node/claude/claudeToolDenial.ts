@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export function claudeToolDenialCode(message: string): 'denied' | 'cancelled' | 
 		case CLAUDE_QUESTION_CANCELLED_MESSAGE:
 			return 'cancelled';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting claudeToolDenialCode(message=${message})`);
 			return undefined;
 	}
 }

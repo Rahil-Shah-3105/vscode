@@ -47,6 +47,7 @@ import { AgentHostClientConnectionKind, toAgentHostClientMeta } from '../common/
 import type { OtlpExportLogsParams } from '../common/state/protocol/channels-otlp/notifications.js';
 import type { TelemetryCapabilities } from '../common/state/protocol/channels-otlp/state.js';
 import type { Implementation, InitializeResult } from '../common/state/protocol/common/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { dirname } from '../../../base/common/resources.js';
 import { observableValue, type IObservable } from '../../../base/common/observable.js';
 import { isFileResourceRead } from '../common/resourceReadLogging.js';
@@ -82,6 +83,8 @@ const PING_INTERVAL_MS = 5_000;
 const LIVENESS_TIMEOUT_MS = 20_000;
 
 function connectionTimeoutError(address: string, silenceMs: number): ProtocolError {
+	consoleObservableLogger.debug(`>>> Entering connectionTimeoutError(address=${address},silenceMs=${silenceMs})`);
+	consoleObservableLogger.debug(`<<< Exiting connectionTimeoutError(address=${address},silenceMs=${silenceMs})`);
 	return new ProtocolError(
 		AHP_CLIENT_CONNECTION_CLOSED,
 		`Connection appears dead: ${address}; no message received for ${silenceMs}ms.`,
@@ -89,14 +92,20 @@ function connectionTimeoutError(address: string, silenceMs: number): ProtocolErr
 }
 
 function connectionClosedError(address: string): ProtocolError {
+	consoleObservableLogger.debug(`>>> Entering connectionClosedError(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting connectionClosedError(address=${address})`);
 	return new ProtocolError(AHP_CLIENT_CONNECTION_CLOSED, `Connection closed: ${address}`);
 }
 
 function connectionDisposedError(address: string): ProtocolError {
+	consoleObservableLogger.debug(`>>> Entering connectionDisposedError(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting connectionDisposedError(address=${address})`);
 	return new ProtocolError(AHP_CLIENT_CONNECTION_CLOSED, `Connection disposed: ${address}`);
 }
 
 function transportLostError(address: string): ProtocolError {
+	consoleObservableLogger.debug(`>>> Entering transportLostError(address=${address})`);
+	consoleObservableLogger.debug(`<<< Exiting transportLostError(address=${address})`);
 	return new ProtocolError(AHP_CLIENT_CONNECTION_CLOSED, `Transport lost (reconnecting): ${address}`);
 }
 
@@ -319,8 +328,10 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(identity=${identity},transportOrFactory=${transportOrFactory},loadEstimator=${loadEstimator},clientId=${clientId},_clientInfo=${_clientInfo},_logService=${_logService},_resourceService=${_resourceService},_configurationService=${_configurationService},_telemetryService=${_telemetryService})`);
 		this._resourceIdentity = identity;
 		this._address = identity === LOCAL_AGENT_HOST_RESOURCE_IDENTITY ? AMBIENT_AGENT_HOST_AUTHORITY : identity;
+		consoleObservableLogger.debug(`constructor(identity=${identity},transportOrFactory=${transportOrFactory},loadEstimator=${loadEstimator},clientId=${clientId},_clientInfo=${_clientInfo},_logService=${_logService},_resourceService=${_resourceService},_configurationService=${_configurationService},_telemetryService=${_telemetryService}): this._resourceIdentity → ${this._resourceIdentity}`);
 		this._clientId = clientId ?? generateUuid();
 		this._connectionAuthority = identity === LOCAL_AGENT_HOST_RESOURCE_IDENTITY ? AMBIENT_AGENT_HOST_AUTHORITY : agentHostAuthority(identity);
 		this._loadEstimator = loadEstimator ?? LoadEstimator.getInstance();
@@ -358,6 +369,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 					continue;
 				}
 				const value = resolveAgentHostConfigurationSyncValue(this._configurationService, entry);
+				consoleObservableLogger.debug(`constructor(identity=${identity},transportOrFactory=${transportOrFactory},loadEstimator=${loadEstimator},clientId=${clientId},_clientInfo=${_clientInfo},_logService=${_logService},_resourceService=${_resourceService},_configurationService=${_configurationService},_telemetryService=${_telemetryService}): value → ${value}`);
 				if (value !== undefined) {
 					patch[entry.sync.key] = value;
 					mirrored.push(`${entry.sync.key}=${formatAgentHostConfigurationSyncValueForLog(entry.settingId, value)} (${entry.settingId})`);
@@ -390,6 +402,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		if (!isClientTransport(this._transport)) {
 			// Passive transports are already connected when constructed.
 			this._resetLivenessTimers();
+		consoleObservableLogger.debug(`<<< Exiting constructor(identity=${identity},transportOrFactory=${transportOrFactory},loadEstimator=${loadEstimator},clientId=${clientId},_clientInfo=${_clientInfo},_logService=${_logService},_resourceService=${_resourceService},_configurationService=${_configurationService},_telemetryService=${_telemetryService})`);
 		}
 	}
 
@@ -399,12 +412,15 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * transport-level reconnect.
 	 */
 	private _installTransport(transport: IProtocolTransport): void {
+		consoleObservableLogger.debug(`>>> Entering _installTransport(transport=${transport})`);
 		const listeners = new DisposableStore();
+		consoleObservableLogger.debug(`_installTransport(transport=${transport}): listeners → ${listeners}`);
 		listeners.add(transport);
 		listeners.add(transport.onMessage(msg => this._handleMessage(msg)));
 		listeners.add(transport.onClose(() => this._handleTransportClose()));
 		this._transport = transport;
 		this._transportListeners.value = listeners;
+		consoleObservableLogger.debug(`_installTransport(transport=${transport}): this._transport → ${this._transport}`);
 	}
 
 	/**
@@ -415,6 +431,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 */
 	private _transitionTo(next: ClientState): void {
 		if (this._state.kind === next.kind) {
+			consoleObservableLogger.debug(`>>> Entering _transitionTo(next=${next})`);
 			return;
 		}
 		this._state = next;
@@ -422,21 +439,28 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	private _newReconnectGate(): DeferredPromise<void> {
+		consoleObservableLogger.debug('>>> Entering _newReconnectGate()');
 		const deferred = new DeferredPromise<void>();
+		consoleObservableLogger.debug(`_newReconnectGate(): deferred → ${deferred}`);
 		// Always-attached handler so a rejection without an awaiter (e.g. a
 		// retry-fail during the reconnect RPC bypass window) doesn't get
 		// flagged as unhandled. Actual consumers attach their own `.then`/`await`.
 		deferred.p.then(undefined, () => { /* swallow — each real consumer handles its own await */ });
+		consoleObservableLogger.debug('<<< Exiting _newReconnectGate()');
 		return deferred;
 	}
 
 	private _newReconnectState(): IReconnectState {
+		consoleObservableLogger.debug('>>> Entering _newReconnectState()');
+		consoleObservableLogger.debug('<<< Exiting _newReconnectState()');
 		return { gate: this._newReconnectGate(), outbox: [], attempt: 0, timeoutHandle: undefined };
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._handleClose(connectionDisposedError(this._address));
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	/**
@@ -445,6 +469,9 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	async connect(): Promise<void> {
 		try {
 			if (isClientTransport(this._transport)) {
+				consoleObservableLogger.debug('>>> Entering connect()');
+				consoleObservableLogger.error('Exception in connect():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting connect()');
 				await this._raceClose(this._transport.connect());
 			}
 			if (this._state.kind !== AgentHostClientState.Connecting) {
@@ -467,6 +494,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			// Hydrate root state from the initial snapshot
 			for (const snapshot of result.snapshots ?? []) {
 				if (isAhpRootChannel(snapshot.resource)) {
+					consoleObservableLogger.debug(`connect(): result → ${result}`);
 					this._subscriptionManager.handleRootSnapshot(snapshot.state as RootState, snapshot.fromSeq);
 				}
 			}
@@ -520,7 +548,9 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * Idempotent — no-op if already closed or mid-reconnect.
 	 */
 	notifyTransportClosed(): void {
+		consoleObservableLogger.debug('>>> Entering notifyTransportClosed()');
 		this._handleTransportClose();
+		consoleObservableLogger.debug('<<< Exiting notifyTransportClosed()');
 	}
 
 	/**
@@ -572,12 +602,15 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 				this._logService.info(`[RemoteAgentHostProtocol] Transport lost for ${this._address} mid-reconnect; aborting the current attempt.`);
 				this._cancelLivenessTimers();
 				this._rejectPendingRequests(transportLostError(this._address));
+				consoleObservableLogger.debug('<<< Exiting _handleTransportClose()');
 				return;
 		}
 	}
 
 	private _beginReconnectFromConnecting(error: ProtocolError): boolean {
 		if (this._state.kind !== AgentHostClientState.Connecting || !this._transportFactory) {
+			consoleObservableLogger.debug(`>>> Entering _beginReconnectFromConnecting(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting _beginReconnectFromConnecting(error=${error})`);
 			return false;
 		}
 		this._logService.info(`[RemoteAgentHostProtocol] Transport lost while connecting to ${this._address}; scheduling a fresh initialize.`);
@@ -601,6 +634,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 */
 	reconnectFromClosed(): boolean {
 		if (this._state.kind !== AgentHostClientState.Closed || !this._transportFactory || this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering reconnectFromClosed()');
+			consoleObservableLogger.debug('<<< Exiting reconnectFromClosed()');
 			return false;
 		}
 		this._transitionTo({ kind: AgentHostClientState.Reconnecting, reconnect: this._newReconnectState() });
@@ -610,6 +645,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 
 	private _scheduleReconnect(): void {
 		if (this._state.kind !== AgentHostClientState.Reconnecting || !this._transportFactory) {
+			consoleObservableLogger.debug('>>> Entering _scheduleReconnect()');
+			consoleObservableLogger.debug('<<< Exiting _scheduleReconnect()');
 			return;
 		}
 		const reconnect = this._state.reconnect;
@@ -618,6 +655,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		}
 		const attempt = reconnect.attempt + 1;
 		const delay = Math.min(RECONNECT_INITIAL_DELAY_MS * Math.pow(2, attempt - 1), RECONNECT_MAX_DELAY_MS);
+		consoleObservableLogger.debug(`_scheduleReconnect(): delay → ${delay}`);
 		this._logService.info(`[RemoteAgentHostProtocol] Reconnecting to ${this._address} in ${delay}ms (attempt ${attempt}).`);
 		reconnect.timeoutHandle = setTimeout(() => {
 			if (this._state.kind === AgentHostClientState.Reconnecting) {
@@ -629,6 +667,9 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 
 	private async _attemptReconnect(): Promise<void> {
 		if (this._state.kind !== AgentHostClientState.Reconnecting || !this._transportFactory) {
+			consoleObservableLogger.debug('>>> Entering _attemptReconnect()');
+			consoleObservableLogger.error('Exception in _attemptReconnect():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _attemptReconnect()');
 			return;
 		}
 		const reconnect = this._state.reconnect;
@@ -645,6 +686,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			}
 
 			const subscriptions = this._subscriptionManager.currentSubscriptionUris().map(u => u.toString());
+			consoleObservableLogger.debug(`_attemptReconnect(): subscriptions → ${subscriptions}`);
 			// Always include the always-live root state alongside getSubscription-managed entries.
 			if (!subscriptions.includes(ROOT_STATE_URI)) {
 				subscriptions.unshift(ROOT_STATE_URI);
@@ -692,6 +734,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			}
 			if (err instanceof NonReconnectableTransportError) {
 				const protocolError = new ProtocolError(AHP_CLIENT_CONNECTION_CLOSED, err.message);
+				consoleObservableLogger.debug(`_attemptReconnect(): protocolError → ${protocolError}`);
 				this._onDidFatalClose.fire(protocolError);
 				this._handleClose(protocolError);
 				return;
@@ -716,8 +759,11 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			}, { bypassReconnectGate: true });
 			return { result, freshInitialize: false };
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering _reconnectOrInitialize(lastSeenServerSeq=${lastSeenServerSeq},subscriptions=${subscriptions})`);
 			if (!(error instanceof ProtocolError) || error.code !== AhpErrorCodes.NotFound) {
+				consoleObservableLogger.error(`Exception in _reconnectOrInitialize(lastSeenServerSeq=${lastSeenServerSeq},subscriptions=${subscriptions}): ${(error as Error).message}`, error);
 				throw error;
+			consoleObservableLogger.debug(`<<< Exiting _reconnectOrInitialize(lastSeenServerSeq=${lastSeenServerSeq},subscriptions=${subscriptions})`);
 			}
 		}
 
@@ -739,9 +785,11 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 
 	private async _restoreSubscriptionsAfterFreshInitialize(initialSnapshots: readonly IStateSnapshot[]): Promise<void> {
 		const restored = new Set(initialSnapshots.map(snapshot => snapshot.resource));
+		consoleObservableLogger.debug(`_restoreSubscriptionsAfterFreshInitialize(initialSnapshots=${initialSnapshots}): restored → ${restored}`);
 		const active = this._subscriptionManager.getActiveSubscriptions()
 			.filter(subscription => !restored.has(subscription.resource.toString()));
 		const restoreGroup = async (subscriptions: typeof active) => {
+			consoleObservableLogger.debug(`>>> Entering _restoreSubscriptionsAfterFreshInitialize(initialSnapshots=${initialSnapshots})`);
 			await Promise.all(subscriptions.map(async subscription => {
 				try {
 					const result = await this._dispatchRequest<CommandMap['subscribe']['result']>('subscribe', {
@@ -757,6 +805,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 						this._serverSeq = Math.max(this._serverSeq, result.snapshot.fromSeq);
 					}
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in _restoreSubscriptionsAfterFreshInitialize(initialSnapshots=${initialSnapshots}): ${(error as Error).message}`, error);
 					if (error instanceof ProtocolError && error.code === AHP_CLIENT_CONNECTION_CLOSED) {
 						throw error;
 					}
@@ -764,6 +813,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 					this._subscriptionManager.markSubscriptionsMissing([subscription.resource]);
 				}
 			}));
+			consoleObservableLogger.debug(`<<< Exiting _restoreSubscriptionsAfterFreshInitialize(initialSnapshots=${initialSnapshots})`);
+			consoleObservableLogger.debug(`<<< Exiting restoreGroup(subscriptions=${subscriptions})`);
 		};
 
 		await restoreGroup(active.filter(subscription => subscription.kind === StateComponents.Session));
@@ -774,16 +825,21 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	private async _restoreAuthenticationAfterFreshInitialize(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering _restoreAuthenticationAfterFreshInitialize()');
 		await Promise.all([...this._authentication.values()].map(params => this._dispatchRequest<CommandMap['authenticate']['result']>('authenticate', {
 			channel: ROOT_STATE_URI,
 			...params,
 			scopes: params.scopes ? [...params.scopes] : undefined,
 		}, { bypassReconnectGate: true })));
+		consoleObservableLogger.debug('<<< Exiting _restoreAuthenticationAfterFreshInitialize()');
 	}
 
 	private _clientMeta(): Record<string, unknown> {
+		consoleObservableLogger.debug('>>> Entering _clientMeta()');
 		const telemetryLevel = this._effectiveTelemetryLevel();
+		consoleObservableLogger.debug(`_clientMeta(): telemetryLevel → ${telemetryLevel}`);
 		const sendIdentity = telemetryLevel >= TelemetryLevel.USAGE;
+		consoleObservableLogger.debug('<<< Exiting _clientMeta()');
 		return toAgentHostClientMeta(
 			this._transport.clientConnectionKind,
 			telemetryLevel,
@@ -796,7 +852,10 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		this._initializeResult.set(result, undefined);
 		this._serverSeq = result.serverSeq;
 		if (result.defaultDirectory) {
+			consoleObservableLogger.debug(`>>> Entering _applyInitializeResult(result=${result},forwardClientConfig=${forwardClientConfig})`);
+			consoleObservableLogger.debug(`_applyInitializeResult(result=${result},forwardClientConfig=${forwardClientConfig}): this._serverSeq → ${this._serverSeq}`);
 			const directory = result.defaultDirectory;
+			consoleObservableLogger.debug(`<<< Exiting _applyInitializeResult(result=${result},forwardClientConfig=${forwardClientConfig})`);
 			this._defaultDirectory = typeof directory === 'string' ? URI.parse(directory).path : URI.revive(directory).path;
 		}
 		if (forwardClientConfig) {
@@ -825,13 +884,18 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		this._updateAutoApprovePolicyRestriction();
 		this._updateDisableRepoInfoTelemetry();
 		if (includeManagedSettings) {
+			consoleObservableLogger.debug(`>>> Entering _forwardClientConfig(includeManagedSettings=${includeManagedSettings})`);
 			void this._updateManagedSettingsPermissions();
+			consoleObservableLogger.debug(`<<< Exiting _forwardClientConfig(includeManagedSettings=${includeManagedSettings})`);
 		}
 	}
 
 	private _updateAutoApprovePolicyRestriction(): void {
+		consoleObservableLogger.debug('>>> Entering _updateAutoApprovePolicyRestriction()');
 		const policyRestricted = this._configurationService.inspect<boolean>(GLOBAL_AUTO_APPROVE_SETTING_ID)?.policyValue === false;
+		consoleObservableLogger.debug(`_updateAutoApprovePolicyRestriction(): policyRestricted → ${policyRestricted}`);
 		this._dispatchRootConfig({ [AgentHostAutoApprovePolicyRestrictedConfigKey]: policyRestricted });
+		consoleObservableLogger.debug('<<< Exiting _updateAutoApprovePolicyRestriction()');
 	}
 
 	/**
@@ -842,6 +906,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 */
 	private _applyReconnectResult(result: CommandMap['reconnect']['result'], preservePending = false): void {
 		if (result.type === ReconnectResultType.Replay) {
+			consoleObservableLogger.debug(`>>> Entering _applyReconnectResult(result=${result},preservePending=${preservePending})`);
 			let maxSeq = this._serverSeq;
 			for (const envelope of result.actions) {
 				// For own non-rejected actions, drop the matching pending entry up
@@ -861,6 +926,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			}
 			this._serverSeq = maxSeq;
 			if (result.missing.length > 0) {
+				consoleObservableLogger.debug(`_applyReconnectResult(result=${result},preservePending=${preservePending}): this._serverSeq → ${this._serverSeq}`);
 				this._logService.info(`[RemoteAgentHostProtocol] Server cannot resume ${result.missing.length} subscription(s) after reconnect.`);
 				this._subscriptionManager.markSubscriptionsMissing(result.missing.map(u => URI.parse(u)));
 			}
@@ -873,6 +939,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 				}
 			}
 			this._serverSeq = maxSeq;
+			consoleObservableLogger.debug(`_applyReconnectResult(result=${result},preservePending=${preservePending}): maxSeq → ${maxSeq}`);
 		}
 	}
 
@@ -895,9 +962,12 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		// a clientSeq; nothing else is independently re-emitted by the replay
 		// path, so other queued message kinds need no dedup.
 		const queuedSeqs = new Set<number>();
+		consoleObservableLogger.debug(`_drainAfterReconnect(outbox=${outbox}): queuedSeqs → ${queuedSeqs}`);
 		for (const msg of outbox) {
+			consoleObservableLogger.debug(`>>> Entering _drainAfterReconnect(outbox=${outbox})`);
 			if (hasKey(msg, { method: true }) && msg.method === 'dispatchAction') {
 				queuedSeqs.add(msg.params.clientSeq);
+			consoleObservableLogger.debug(`<<< Exiting _drainAfterReconnect(outbox=${outbox})`);
 			}
 		}
 
@@ -944,20 +1014,29 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	getInflightSessionCreate(resource: URI): Promise<unknown> | undefined {
+		consoleObservableLogger.debug(`>>> Entering getInflightSessionCreate(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getInflightSessionCreate(resource=${resource})`);
 		return this._subscriptionManager.getInflightSessionCreate(resource);
 	}
 
 	trackSessionCreate(resource: URI, promise: Promise<unknown>): void {
+		consoleObservableLogger.debug(`>>> Entering trackSessionCreate(resource=${resource},promise=${promise})`);
 		this._subscriptionManager.trackSessionCreate(resource, promise);
+		consoleObservableLogger.debug(`<<< Exiting trackSessionCreate(resource=${resource},promise=${promise})`);
 	}
 
 	getActiveSubscriptions(): readonly IActiveSubscriptionInfo[] {
+		consoleObservableLogger.debug('>>> Entering getActiveSubscriptions()');
+		consoleObservableLogger.debug('<<< Exiting getActiveSubscriptions()');
 		return this._subscriptionManager.getActiveSubscriptions();
 	}
 
 	dispatch(channel: string, action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction): void {
+		consoleObservableLogger.debug(`>>> Entering dispatch(channel=${channel},action=${action})`);
 		const seq = this._subscriptionManager.dispatchOptimistic(channel, action);
+		consoleObservableLogger.debug(`dispatch(channel=${channel},action=${action}): seq → ${seq}`);
 		this.dispatchAction(channel, action, this._clientId, seq);
+		consoleObservableLogger.debug(`<<< Exiting dispatch(channel=${channel},action=${action})`);
 	}
 
 	/**
@@ -970,7 +1049,10 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 */
 	async subscribe(resource: URI): Promise<IStateSnapshot> {
 		const result = await this._sendRequest('subscribe', { channel: resource.toString() });
+		consoleObservableLogger.debug(`subscribe(resource=${resource}): result → ${result}`);
 		if (!result.snapshot) {
+			consoleObservableLogger.debug(`>>> Entering subscribe(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting subscribe(resource=${resource})`);
 			throw new Error(`subscribe to ${resource.toString()} returned no snapshot`);
 		}
 		return result.snapshot;
@@ -987,22 +1069,28 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * dispatch event (e.g. {@link onDidReceiveOtlpLogs} for log records).
 	 */
 	async subscribeStateless(resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering subscribeStateless(resource=${resource})`);
 		await this._sendRequest('subscribe', { channel: resource.toString() });
+		consoleObservableLogger.debug(`<<< Exiting subscribeStateless(resource=${resource})`);
 	}
 
 	/**
 	 * Unsubscribe from state at a URI.
 	 */
 	unsubscribe(resource: URI): void {
+		consoleObservableLogger.debug(`>>> Entering unsubscribe(resource=${resource})`);
 		this._sendNotification('unsubscribe', { channel: resource.toString() });
+		consoleObservableLogger.debug(`<<< Exiting unsubscribe(resource=${resource})`);
 	}
 
 	/**
 	 * Dispatch a client action to the server. Returns the clientSeq used.
 	 */
 	private dispatchAction(channel: string, action: SessionAction | ChatAction | TerminalAction | ClientChangesetAction | ClientAnnotationsAction | IRootConfigChangedAction, _clientId: string, clientSeq: number): void {
+		consoleObservableLogger.debug(`>>> Entering dispatchAction(channel=${channel},action=${action},_clientId=${_clientId},clientSeq=${clientSeq})`);
 		this._grantImplicitReadsForOutgoingAction(action);
 		this._sendNotification('dispatchAction', { channel, clientSeq, action });
+		consoleObservableLogger.debug(`<<< Exiting dispatchAction(channel=${channel},action=${action},_clientId=${_clientId},clientSeq=${clientSeq})`);
 	}
 
 	/**
@@ -1011,9 +1099,12 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	createSession(config?: IAgentCreateSessionConfig): Promise<URI> {
 		const provider = config?.provider;
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering createSession(config=${config})`);
+			consoleObservableLogger.debug(`<<< Exiting createSession(config=${config})`);
 			throw new Error('Cannot create remote agent host session without a provider.');
 		}
 		const session = config?.session ?? AgentSession.uri(provider, generateUuid());
+		consoleObservableLogger.debug(`createSession(config=${config}): session → ${session}`);
 		if (config?.activeClient?.customizations) {
 			this._grantImplicitReadsForCustomizations(config.activeClient.customizations);
 		}
@@ -1030,10 +1121,14 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			progressToken: config?.progressToken,
 		}).then(() => session);
 		this._subscriptionManager.trackSessionCreate(session, promise);
+		consoleObservableLogger.debug(`>>> Entering _sendRequest(method=${method},params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting _sendRequest(method=${method},params=${params})`);
 		return promise;
 	}
 
 	async resolveSessionConfig(params: IAgentResolveSessionConfigParams): Promise<ResolveSessionConfigResult> {
+		consoleObservableLogger.debug(`>>> Entering resolveSessionConfig(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSessionConfig(params=${params})`);
 		return this._sendRequest('resolveSessionConfig', {
 			channel: ROOT_STATE_URI,
 			provider: params.provider,
@@ -1043,6 +1138,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	async sessionConfigCompletions(params: IAgentSessionConfigCompletionsParams): Promise<SessionConfigCompletionsResult> {
+		consoleObservableLogger.debug(`>>> Entering sessionConfigCompletions(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting sessionConfigCompletions(params=${params})`);
 		return this._sendRequest('sessionConfigCompletions', {
 			channel: ROOT_STATE_URI,
 			provider: params.provider,
@@ -1054,6 +1151,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	async completions(params: CompletionsParams): Promise<CompletionsResult> {
+		consoleObservableLogger.debug(`>>> Entering completions(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting completions(params=${params})`);
 		return this._sendRequest('completions', params);
 	}
 
@@ -1066,7 +1165,9 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * connection closes before a response arrives.
 	 */
 	async ping(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering ping()');
 		await this._sendRequest('ping', { channel: ROOT_STATE_URI });
+		consoleObservableLogger.debug('<<< Exiting ping()');
 	}
 
 	/**
@@ -1075,6 +1176,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 */
 	async getCompletionTriggerCharacters(): Promise<readonly string[]> {
 		while (this._state.kind === AgentHostClientState.Connecting) {
+			consoleObservableLogger.debug('>>> Entering getCompletionTriggerCharacters()');
+			consoleObservableLogger.debug('<<< Exiting getCompletionTriggerCharacters()');
 			await Event.toPromise(this.onDidChangeConnectionState);
 		}
 		switch (this._state.kind) {
@@ -1102,6 +1205,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		});
 		const key = `${normalizedParams.resource}\0${JSON.stringify(normalizedParams.scopes ?? [])}`;
 		if (params.token) {
+			consoleObservableLogger.debug(`>>> Entering authenticate(params=${params})`);
 			this._authentication.set(key, normalizedParams);
 		} else {
 			this._authentication.delete(key);
@@ -1113,17 +1217,23 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * Gracefully shut down all sessions on the remote host.
 	 */
 	async shutdown(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering shutdown()');
 		await this._sendExtensionRequest('shutdown');
+		consoleObservableLogger.debug('<<< Exiting shutdown()');
 	}
 
 	/**
 	 * List the endpoints the remote agent host suggests probing for connectivity.
 	 */
 	async getNetworkDiagnosticsInfo(): Promise<IAgentHostNetworkDiagnosticsInfo> {
+		consoleObservableLogger.debug('>>> Entering getNetworkDiagnosticsInfo()');
+		consoleObservableLogger.debug('<<< Exiting getNetworkDiagnosticsInfo()');
 		return this._sendExtensionRequest('getNetworkDiagnosticsInfo');
 	}
 
 	async getManagedSettingsDiagnostics(): Promise<readonly IAgentHostManagedSettingsDiagnostics[]> {
+		consoleObservableLogger.debug('>>> Entering getManagedSettingsDiagnostics()');
+		consoleObservableLogger.debug('<<< Exiting getManagedSettingsDiagnostics()');
 		return this._sendExtensionRequest('getManagedSettingsDiagnostics');
 	}
 
@@ -1133,13 +1243,17 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			kind,
 		});
 		if (result.kind !== kind) {
+			consoleObservableLogger.debug(`>>> Entering collectDebugLogs(session=${session},kind=${kind})`);
+			consoleObservableLogger.debug(`<<< Exiting collectDebugLogs(session=${session},kind=${kind})`);
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, `Agent Host returned ${result.kind} debug logs for a ${kind} request`);
 		}
 		const resource = URI.parse(result.resource, true);
+		consoleObservableLogger.debug(`collectDebugLogs(session=${session},kind=${kind}): resource → ${resource}`);
 		if (resource.scheme !== Schemas.file) {
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, `Agent Host returned a non-file debug log resource: ${resource.toString()}`);
 		}
 		const maxUncompressedSize = kind === 'archive' ? AGENT_HOST_DEBUG_LOGS_MAX_STAGED_BYTES : AGENT_HOST_DEBUG_LOGS_MAX_BYTES;
+		consoleObservableLogger.debug(`collectDebugLogs(session=${session},kind=${kind}): maxUncompressedSize → ${maxUncompressedSize}`);
 		if (!Number.isSafeInteger(result.size) || result.size < 0 || result.size > AGENT_HOST_DEBUG_LOGS_MAX_BYTES
 			|| !Number.isSafeInteger(result.uncompressedSize) || result.uncompressedSize < 0 || result.uncompressedSize > maxUncompressedSize) {
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, 'Agent Host returned invalid debug log artifact sizes');
@@ -1148,9 +1262,11 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, 'Agent Host returned an invalid debug log artifact manifest');
 		}
 		const entryPaths = new Set<string>();
+		consoleObservableLogger.debug(`collectDebugLogs(session=${session},kind=${kind}): entryPaths → ${entryPaths}`);
 		let manifestSize = 0;
 		for (const entry of result.entries) {
 			const segments = entry.path.split('/');
+			consoleObservableLogger.debug(`collectDebugLogs(session=${session},kind=${kind}): segments → ${segments}`);
 			if (!entry.path || entry.path.includes('\\') || segments.some((segment: string) => !segment || segment === '.' || segment === '..')
 				|| !Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > AGENT_HOST_DEBUG_LOGS_MAX_FILE_BYTES
 				|| entryPaths.has(entry.path)) {
@@ -1162,6 +1278,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		if (!Number.isSafeInteger(manifestSize) || manifestSize !== result.uncompressedSize) {
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, 'Agent Host debug log artifact manifest size does not match its declared size');
 		}
+		consoleObservableLogger.debug(`>>> Entering _sendExtensionRequest(method=${method},params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting _sendExtensionRequest(method=${method},params=${params})`);
 		return {
 			kind: result.kind,
 			resource: toAgentHostUri(resource, this._connectionAuthority),
@@ -1183,7 +1301,10 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			position,
 		});
 		const data = decodeBase64(result.data);
+		consoleObservableLogger.debug(`readDebugLogsChunk(resource=${resource},position=${position}): result → ${result}`);
 		if (data.byteLength > AGENT_HOST_DEBUG_LOGS_CHUNK_BYTES) {
+			consoleObservableLogger.debug(`>>> Entering readDebugLogsChunk(resource=${resource},position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting readDebugLogsChunk(resource=${resource},position=${position})`);
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, 'Agent Host returned an oversized debug log chunk');
 		}
 		return { data, eof: result.eof === true };
@@ -1193,6 +1314,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * Probe connectivity from the remote agent host to a single `url`.
 	 */
 	async diagnosticsFetch(url: string): Promise<IAgentHostNetworkFetchResult> {
+		consoleObservableLogger.debug(`>>> Entering diagnosticsFetch(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting diagnosticsFetch(url=${url})`);
 		return this._sendExtensionRequest('diagnosticsFetch', { url });
 	}
 
@@ -1200,10 +1323,13 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * Dispose a session on the remote agent host.
 	 */
 	async disposeSession(session: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disposeSession(session=${session})`);
 		await this._sendRequest('disposeSession', { channel: session.toString() });
+		consoleObservableLogger.debug(`<<< Exiting disposeSession(session=${session})`);
 	}
 
 	async createChat(session: URI, chat: URI, options?: IAgentCreateChatOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering createChat(session=${session},chat=${chat},options=${options})`);
 		await this._sendRequest('createChat', {
 			channel: session.toString(),
 			chat: chat.toString(),
@@ -1219,27 +1345,36 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 				}
 			} : {}),
 		});
+		consoleObservableLogger.debug(`<<< Exiting createChat(session=${session},chat=${chat},options=${options})`);
 	}
 
 	async disposeChat(chat: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disposeChat(chat=${chat})`);
 		await this._sendRequest('disposeChat', { channel: chat.toString() });
+		consoleObservableLogger.debug(`<<< Exiting disposeChat(chat=${chat})`);
 	}
 
 	/**
 	 * Create a new terminal on the remote agent host.
 	 */
 	async createTerminal(params: CreateTerminalParams): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering createTerminal(params=${params})`);
 		await this._sendRequest('createTerminal', params);
+		consoleObservableLogger.debug(`<<< Exiting createTerminal(params=${params})`);
 	}
 
 	/**
 	 * Dispose a terminal on the remote agent host.
 	 */
 	async disposeTerminal(terminal: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disposeTerminal(terminal=${terminal})`);
 		await this._sendRequest('disposeTerminal', { channel: terminal.toString() });
+		consoleObservableLogger.debug(`<<< Exiting disposeTerminal(terminal=${terminal})`);
 	}
 
 	async invokeChangesetOperation(params: InvokeChangesetOperationParams): Promise<InvokeChangesetOperationResult> {
+		consoleObservableLogger.debug(`>>> Entering invokeChangesetOperation(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting invokeChangesetOperation(params=${params})`);
 		return await this._sendRequest('invokeChangesetOperation', params);
 	}
 
@@ -1248,6 +1383,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * routes by `params.channel` so we inject it automatically.
 	 */
 	async handleMcpRequest(channel: string, method: string, params: Record<string, unknown> | undefined): Promise<unknown> {
+		consoleObservableLogger.debug(`>>> Entering handleMcpRequest(channel=${channel},method=${method},params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting handleMcpRequest(channel=${channel},method=${method},params=${params})`);
 		return await this._dispatchRequest<unknown>(method, { ...(params ?? {}), channel });
 	}
 
@@ -1255,6 +1392,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * List all sessions from the remote agent host.
 	 */
 	async listSessions(): Promise<IAgentSessionMetadata[]> {
+		consoleObservableLogger.debug('>>> Entering listSessions()');
 		const result = await this._sendRequest('listSessions', { channel: ROOT_STATE_URI });
 		return result.items.map((s: SessionSummary) => ({
 			session: URI.parse(s.resource),
@@ -1275,9 +1413,12 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			// Carry durable host provenance for sessions first materialized from a listing.
 			...(s._meta !== undefined ? { _meta: s._meta } : {}),
 		}));
+		consoleObservableLogger.debug('<<< Exiting listSessions()');
 	}
 
 	private _toLocalProjectUri(uri: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering _toLocalProjectUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _toLocalProjectUri(uri=${uri})`);
 		return uri.scheme === Schemas.file ? toAgentHostUri(uri, this._connectionAuthority) : uri;
 	}
 
@@ -1295,18 +1436,22 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			case ActionType.ChatTurnStarted:
 			case ActionType.ChatPendingMessageSet:
 				this._grantImplicitReadsForMessage(action.message);
+				consoleObservableLogger.debug(`<<< Exiting _grantImplicitReadsForOutgoingAction(action=${action})`);
 				break;
 		}
 	}
 
 	private _grantImplicitReadsForMessage(message: Message): void {
 		for (const attachment of message.attachments ?? []) {
+			consoleObservableLogger.debug(`>>> Entering _grantImplicitReadsForMessage(message=${message})`);
 			if (attachment.type !== MessageAttachmentKind.Resource) {
 				continue;
 			}
 			try {
 				this._grantImplicitRead(URI.parse(attachment.uri));
 			} catch {
+				consoleObservableLogger.error(`Exception in _grantImplicitReadsForMessage(message=${message}): (no error binding)`);
+				consoleObservableLogger.debug(`<<< Exiting _grantImplicitReadsForMessage(message=${message})`);
 				continue;
 			}
 		}
@@ -1320,18 +1465,22 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 */
 	private _grantImplicitReadsForCustomizations(refs: readonly ClientPluginCustomization[]): void {
 		for (const ref of refs) {
+			consoleObservableLogger.debug(`>>> Entering _grantImplicitReadsForCustomizations(refs=${refs})`);
 			let uri: URI;
 			try {
 				uri = URI.parse(ref.uri);
 			} catch {
+				consoleObservableLogger.error(`Exception in _grantImplicitReadsForCustomizations(refs=${refs}): (no error binding)`);
 				continue;
 			}
 			this._grantImplicitRead(dirname(uri));
+			consoleObservableLogger.debug(`<<< Exiting _grantImplicitReadsForCustomizations(refs=${refs})`);
 		}
 	}
 
 	private _grantImplicitRead(uri: URI): void {
 		if (this._grantedImplicitReadUris.has(uri)) {
+			consoleObservableLogger.debug(`>>> Entering _grantImplicitRead(uri=${uri})`);
 			return;
 		}
 		this._grantedImplicitReadUris.add(uri);
@@ -1342,6 +1491,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * List the contents of a directory on the remote host's filesystem.
 	 */
 	async resourceList(uri: URI): Promise<CommandMap['resourceList']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceList(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceList(uri=${uri})`);
 		return await this._sendRequest('resourceList', { channel: ROOT_STATE_URI, uri: uri.toString() });
 	}
 
@@ -1349,34 +1500,50 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * Read the content of a resource on the remote host.
 	 */
 	async resourceRead(uri: URI, encoding?: ContentEncoding): Promise<CommandMap['resourceRead']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceRead(uri=${uri},encoding=${encoding})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceRead(uri=${uri},encoding=${encoding})`);
 		return this._sendRequest('resourceRead', { channel: ROOT_STATE_URI, uri: uri.toString(), encoding });
 	}
 
 	async resourceWrite(params: CommandMap['resourceWrite']['params']): Promise<CommandMap['resourceWrite']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceWrite(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceWrite(params=${params})`);
 		return this._sendRequest('resourceWrite', params);
 	}
 
 	async resourceCopy(params: CommandMap['resourceCopy']['params']): Promise<CommandMap['resourceCopy']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceCopy(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceCopy(params=${params})`);
 		return this._sendRequest('resourceCopy', params);
 	}
 
 	async resourceDelete(params: CommandMap['resourceDelete']['params']): Promise<CommandMap['resourceDelete']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceDelete(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceDelete(params=${params})`);
 		return this._sendRequest('resourceDelete', params);
 	}
 
 	async resourceMove(params: CommandMap['resourceMove']['params']): Promise<CommandMap['resourceMove']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceMove(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceMove(params=${params})`);
 		return this._sendRequest('resourceMove', params);
 	}
 
 	async resourceResolve(params: CommandMap['resourceResolve']['params']): Promise<CommandMap['resourceResolve']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceResolve(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceResolve(params=${params})`);
 		return this._sendRequest('resourceResolve', params);
 	}
 
 	async resourceMkdir(params: CommandMap['resourceMkdir']['params']): Promise<CommandMap['resourceMkdir']['result']> {
+		consoleObservableLogger.debug(`>>> Entering resourceMkdir(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceMkdir(params=${params})`);
 		return this._sendRequest('resourceMkdir', params);
 	}
 
 	async createResourceWatch(params: CommandMap['createResourceWatch']['params']): Promise<CommandMap['createResourceWatch']['result']> {
+		consoleObservableLogger.debug(`>>> Entering createResourceWatch(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting createResourceWatch(params=${params})`);
 		return this._sendRequest('createResourceWatch', params);
 	}
 
@@ -1388,6 +1555,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * the watch channel.
 	 */
 	watchResource(params: CommandMap['createResourceWatch']['params']): Promise<IRemoteWatchHandle> {
+		consoleObservableLogger.debug(`>>> Entering watchResource(params=${params})`);
+		consoleObservableLogger.debug(`<<< Exiting watchResource(params=${params})`);
 		return createRemoteWatchHandle({
 			createResourceWatch: p => this.createResourceWatch(p),
 			subscribe: uri => this.subscribe(uri),
@@ -1409,15 +1578,19 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * upgrade is needed / started, running/latest commits.
 	 */
 	triggerVscodeUpgrade(method: string): Promise<IVscodeUpgradeResult> {
+		consoleObservableLogger.debug(`>>> Entering triggerVscodeUpgrade(method=${method})`);
+		consoleObservableLogger.debug(`<<< Exiting triggerVscodeUpgrade(method=${method})`);
 		return this._dispatchRequest<IVscodeUpgradeResult>(method, {}, { allowIncompatibleUpgrade: true });
 	}
 
 	private _handleMessage(msg: ProtocolMessage): void {
 		if (this._state.kind === AgentHostClientState.Closed) {
+			consoleObservableLogger.debug(`>>> Entering _handleMessage(msg=${msg})`);
 			// After close, the transport may still emit late messages (e.g.
 			// because the same shared event source is also feeding a newer
 			// transport for the same connectionId). Drop them so they can't
 			// trigger any side effects.
+			consoleObservableLogger.debug(`<<< Exiting _handleMessage(msg=${msg})`);
 			return;
 		}
 
@@ -1432,6 +1605,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			this._handleReverseRequest(msg.id, msg.method, msg.params);
 		} else if (isJsonRpcResponse(msg)) {
 			const pending = this._pendingRequests.get(msg.id);
+			consoleObservableLogger.debug(`_handleMessage(msg=${msg}): pending → ${pending}`);
 			if (pending) {
 				this._pendingRequests.delete(msg.id);
 				if (hasKey(msg, { error: true })) {
@@ -1480,6 +1654,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 						: undefined;
 					if (typeof rawChannel === 'string' && rawChannel.toLowerCase().startsWith('mcp:/')) {
 						const { channel: _channel, ...rest } = msg.params as { channel: string;[k: string]: unknown };
+						consoleObservableLogger.debug(`_handleMessage(msg=${msg}): rawChannel → ${rawChannel}`);
 						this._onMcpNotification.fire({ channel: rawChannel, method: msg.method, params: rest });
 						break;
 					}
@@ -1494,6 +1669,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 
 	private _handleClose(error: ProtocolError): void {
 		if (this._state.kind === AgentHostClientState.Closed) {
+			consoleObservableLogger.debug(`>>> Entering _handleClose(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleClose(error=${error})`);
 			return;
 		}
 		// Stop the liveness timers so they don't keep ticking on a dead
@@ -1553,9 +1730,14 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		// collision with a new server-issued reverse RPC at worst.
 		const transport = this._transport;
 		const sendResult = (result: unknown) => {
+			consoleObservableLogger.debug(`>>> Entering _handleReverseRequest(id=${id},method=${method},params=${params})`);
 			transport.send({ jsonrpc: '2.0', id, result });
+			consoleObservableLogger.error(`Exception in _handleReverseRequest(id=${id},method=${method},params=${params}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _handleReverseRequest(id=${id},method=${method},params=${params})`);
+			consoleObservableLogger.debug(`>>> Entering sendResult(result=${result})`);
 		};
 		const sendError = (err: unknown) => {
+			consoleObservableLogger.debug(`>>> Entering sendError(err=${err})`);
 			if (err instanceof AgentHostResourcePermissionError) {
 				transport.send({
 					jsonrpc: '2.0',
@@ -1576,9 +1758,11 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 				case FileSystemProviderErrorCode.FileExists: code = AhpErrorCodes.AlreadyExists; break;
 			}
 			transport.send({ jsonrpc: '2.0', id, error: { code, message: err instanceof Error ? err.message : String(err) } });
+			consoleObservableLogger.debug(`sendError(err=${err}): fsCode → ${fsCode}`);
 		};
 
 		const p = (params ?? {}) as Record<string, unknown>;
+		consoleObservableLogger.debug(`_handleReverseRequest(id=${id},method=${method},params=${params}): p → ${p}`);
 		const identity = this._resourceIdentity;
 		void (async () => {
 			try {
@@ -1634,6 +1818,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 					case 'resourceRequest': {
 						try {
 							await this._resourceService.request(identity, p as unknown as ResourceRequestParams);
+							const _start = Date.now();
+							consoleObservableLogger.info(`_handleReverseRequest(id=${id}, method=${method}, params=${params}): API call took ${Date.now() - _start} ms`);
 							sendResult({});
 						} catch (err) {
 							if (err instanceof CancellationError) {
@@ -1655,15 +1841,20 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 
 	/** Send a typed JSON-RPC notification for a protocol-defined method. */
 	private _sendNotification<M extends keyof ClientNotificationMap>(method: M, params: ClientNotificationMap[M]['params']): void {
+		consoleObservableLogger.debug(`>>> Entering _sendNotification(method=${method},params=${params})`);
 		this._sendNotificationMessage(method, params);
+		consoleObservableLogger.debug(`<<< Exiting _sendNotification(method=${method},params=${params})`);
 	}
 
 	private _sendExtensionNotification<M extends keyof IRemoteAgentHostExtensionNotificationMap>(method: M, params: IRemoteAgentHostExtensionNotificationMap[M]['params'], sendDuringReconnect = false): void {
+		consoleObservableLogger.debug(`>>> Entering _sendExtensionNotification(method=${method},params=${params},sendDuringReconnect=${sendDuringReconnect})`);
 		this._sendNotificationMessage(method, params, sendDuringReconnect);
+		consoleObservableLogger.debug(`<<< Exiting _sendExtensionNotification(method=${method},params=${params},sendDuringReconnect=${sendDuringReconnect})`);
 	}
 
 	private _sendNotificationMessage(method: string, params: unknown, sendDuringReconnect = false): void {
 		if (this._state.kind === AgentHostClientState.Closed || this._state.kind === AgentHostClientState.Incompatible) {
+			consoleObservableLogger.debug(`>>> Entering _sendNotificationMessage(method=${method},params=${params},sendDuringReconnect=${sendDuringReconnect})`);
 			return;
 		}
 		// eslint-disable-next-line local/code-no-dangerous-type-assertions
@@ -1681,6 +1872,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 			return;
 		}
 		this._transport.send(message);
+		consoleObservableLogger.debug(`_sendNotificationMessage(method=${method},params=${params},sendDuringReconnect=${sendDuringReconnect}): message → ${message}`);
 	}
 
 	/** Send a typed JSON-RPC request for a protocol-defined method. */
@@ -1694,45 +1886,61 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	private _updateTelemetryLevel(): void {
+		consoleObservableLogger.debug('>>> Entering _updateTelemetryLevel()');
 		this._dispatchRootConfig({ [AgentHostTelemetryLevelConfigKey]: telemetryLevelToAgentHostConfigValue(this._effectiveTelemetryLevel()) });
+		consoleObservableLogger.debug('<<< Exiting _updateTelemetryLevel()');
 	}
 
 	private _effectiveTelemetryLevel(): TelemetryLevel {
+		consoleObservableLogger.debug('>>> Entering _effectiveTelemetryLevel()');
+		consoleObservableLogger.debug('<<< Exiting _effectiveTelemetryLevel()');
 		return Math.min(getTelemetryLevel(this._configurationService), this._telemetryService.telemetryLevel);
 	}
 
 	/** Merge a patch into the agent host's root configuration. */
 	private _dispatchRootConfig(config: Record<string, unknown>): void {
+		consoleObservableLogger.debug(`>>> Entering _dispatchRootConfig(config=${config})`);
 		this.dispatchAction(ROOT_STATE_URI, {
 			type: ActionType.RootConfigChanged,
 			config,
 		}, this._clientId, 0);
+		consoleObservableLogger.debug(`<<< Exiting _dispatchRootConfig(config=${config})`);
 	}
 
 	private _updateDisableRepoInfoTelemetry(): void {
+		consoleObservableLogger.debug('>>> Entering _updateDisableRepoInfoTelemetry()');
 		const disabled = this._configurationService.getValue<boolean>(DISABLE_REPO_INFO_TELEMETRY_SETTING_ID) === true;
+		consoleObservableLogger.debug(`_updateDisableRepoInfoTelemetry(): disabled → ${disabled}`);
 		this._dispatchRootConfig({ [AgentHostDisableRepoInfoTelemetryConfigKey]: disabled });
+		consoleObservableLogger.debug('<<< Exiting _updateDisableRepoInfoTelemetry()');
 	}
 
 	private _updateTerminalAutoApproveEnabled(): void {
+		consoleObservableLogger.debug('>>> Entering _updateTerminalAutoApproveEnabled()');
 		// Deliberately on the manual, workspace-aware path rather than declaring
 		// `agentHost` on its schema: the setting is `restricted` and settable per
 		// workspace, and its companion rule set (`terminalAutoApproveRules`) is
 		// workspace-aware too. Resolving only the global value here would let a
 		// workspace that turned auto-approval off still have it applied.
 		const enabled = this._configurationService.getValue<boolean>(TERMINAL_AUTO_APPROVE_ENABLED_SETTING_ID) !== false;
+		consoleObservableLogger.debug(`_updateTerminalAutoApproveEnabled(): enabled → ${enabled}`);
 		this._dispatchRootConfig({ [AgentHostTerminalAutoApproveEnabledConfigKey]: enabled });
+		consoleObservableLogger.debug('<<< Exiting _updateTerminalAutoApproveEnabled()');
 	}
 
 	private _updateTerminalAutoApproveRules(): void {
+		consoleObservableLogger.debug('>>> Entering _updateTerminalAutoApproveRules()');
 		this._dispatchRootConfig({ [AgentHostTerminalAutoApproveRulesConfigKey]: getAgentHostTerminalAutoApproveRulesConfig(this._configurationService) });
+		consoleObservableLogger.debug('<<< Exiting _updateTerminalAutoApproveRules()');
 	}
 
 	private _updateManagedSettingsPermissions(sendDuringReconnect = false): void {
+		consoleObservableLogger.debug(`>>> Entering _updateManagedSettingsPermissions(sendDuringReconnect=${sendDuringReconnect})`);
 		const permissions = this._resourceIdentity === LOCAL_AGENT_HOST_RESOURCE_IDENTITY
 			? resolveManagedSettingsPermissions(this._configurationService)
 			: {};
 		this._sendExtensionNotification('setClientManagedSettingsPermissions', { permissions }, sendDuringReconnect);
+		consoleObservableLogger.debug(`<<< Exiting _updateManagedSettingsPermissions(sendDuringReconnect=${sendDuringReconnect})`);
 	}
 
 	/**
@@ -1751,6 +1959,9 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		options: { readonly bypassInitializeQueue?: boolean; readonly allowIncompatibleUpgrade?: boolean; readonly bypassReconnectGate?: boolean } = {},
 	): Promise<TResult> {
 		if (this._state.kind === AgentHostClientState.Closed) {
+			consoleObservableLogger.debug(`>>> Entering _dispatchRequest(method=${method},params=${params},options=${options})`);
+			consoleObservableLogger.error(`Exception in _dispatchRequest(method=${method},params=${params},options=${options}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _dispatchRequest(method=${method},params=${params},options=${options})`);
 			throw this._state.error;
 		}
 		if (this._state.kind === AgentHostClientState.Incompatible) {
@@ -1799,28 +2010,38 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	private _createRequest<TResult>(method: string, params: unknown): { request: JsonRpcRequest; result: Promise<TResult> } {
+		consoleObservableLogger.debug(`>>> Entering _createRequest(method=${method},params=${params})`);
 		const id = this._nextRequestId++;
+		consoleObservableLogger.debug(`_createRequest(method=${method},params=${params}): id → ${id}`);
 		const deferred = new DeferredPromise<unknown>();
+		consoleObservableLogger.debug(`_createRequest(method=${method},params=${params}): deferred → ${deferred}`);
 		this._pendingRequests.set(id, { deferred, suppressNotFoundWarning: isFileResourceRead(method, params), sentAt: Date.now() });
 		return {
 			request: { jsonrpc: '2.0', id, method, params },
 			result: deferred.p as Promise<TResult>,
 		};
+		consoleObservableLogger.debug(`<<< Exiting _createRequest(method=${method},params=${params})`);
 	}
 
 	private _shouldLogFailedRequest(request: IPendingRequest, error: JsonRpcErrorResponse['error']): boolean {
 		if (error.code === AhpErrorCodes.NotFound && request.suppressNotFoundWarning) {
+			consoleObservableLogger.debug(`>>> Entering _shouldLogFailedRequest(request=${request},error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting _shouldLogFailedRequest(request=${request},error=${error})`);
 			return false;
 		}
 		return true;
 	}
 
 	private _toProtocolError(error: JsonRpcErrorResponse['error']): ProtocolError {
+		consoleObservableLogger.debug(`>>> Entering _toProtocolError(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting _toProtocolError(error=${error})`);
 		return new ProtocolError(error.code, error.message, error.data);
 	}
 
 	private _rejectPendingRequests(error: ProtocolError): void {
 		for (const pending of this._pendingRequests.values()) {
+			consoleObservableLogger.debug(`>>> Entering _rejectPendingRequests(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting _rejectPendingRequests(error=${error})`);
 			pending.deferred.error(error);
 		}
 		this._pendingRequests.clear();
@@ -1859,6 +2080,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		if (this._state.kind === AgentHostClientState.Incompatible
 			|| this._state.kind === AgentHostClientState.Reconnecting
 			|| this._state.kind === AgentHostClientState.Closed) {
+			consoleObservableLogger.debug('>>> Entering _resetLivenessTimers()');
+			consoleObservableLogger.debug('<<< Exiting _resetLivenessTimers()');
 			return;
 		}
 		this._pingTimer.cancelAndSet(() => this._onPingTimer(), PING_INTERVAL_MS);
@@ -1866,14 +2089,18 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	}
 
 	private _cancelLivenessTimers(): void {
+		consoleObservableLogger.debug('>>> Entering _cancelLivenessTimers()');
 		this._pingTimer.cancel();
 		this._closeTimer.cancel();
+		consoleObservableLogger.debug('<<< Exiting _cancelLivenessTimers()');
 	}
 
 	private _onPingTimer(): void {
 		if (this._state.kind === AgentHostClientState.Incompatible
 			|| this._state.kind === AgentHostClientState.Closed
 			|| this._state.kind === AgentHostClientState.Reconnecting) {
+			consoleObservableLogger.debug('>>> Entering _onPingTimer()');
+			consoleObservableLogger.error('Exception in _onPingTimer()');
 			return;
 		}
 		// Fire-and-forget. The reply (or any other inbound message that
@@ -1886,6 +2113,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		if (this._state.kind === AgentHostClientState.Incompatible
 			|| this._state.kind === AgentHostClientState.Closed
 			|| this._state.kind === AgentHostClientState.Reconnecting) {
+			consoleObservableLogger.debug('>>> Entering _onCloseTimer()');
+			consoleObservableLogger.debug('<<< Exiting _onCloseTimer()');
 			return;
 		}
 		if (this._transport.clientConnectionKind === AgentHostClientConnectionKind.Local) {
@@ -1914,6 +2143,7 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 		// synchronously before the native close event arrives, so this
 		// won't re-enter {@link _handleTransportClose}.
 		this._transportListeners.clear();
+		consoleObservableLogger.debug(`_onCloseTimer(): silence → ${silence}`);
 		if (this._transportFactory) {
 			// In factory mode, route directly through the soft-reconnect path.
 			this._rejectPendingRequests(connectionTimeoutError(this._address, silence));
@@ -1927,6 +2157,8 @@ export class RemoteAgentHostProtocolClient extends Disposable implements IAgentC
 	 * Get the next client sequence number for optimistic dispatch.
 	 */
 	nextClientSeq(): number {
+		consoleObservableLogger.debug('>>> Entering nextClientSeq()');
+		consoleObservableLogger.debug('<<< Exiting nextClientSeq()');
 		return this._nextClientSeq++;
 	}
 }

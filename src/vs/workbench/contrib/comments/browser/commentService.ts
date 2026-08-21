@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -199,7 +200,9 @@ export class CommentService extends Disposable implements ICommentService {
 		this._commentingEnabled = CommentContextKeys.commentingEnabled.bindTo(contextKeyService);
 		const storageListener = this._register(new DisposableStore());
 
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},layoutService=${layoutService},configurationService=${configurationService},contextKeyService=${contextKeyService},storageService=${storageService},logService=${logService},modelService=${modelService}): storageListener → ${storageListener}`);
 		const storageEvent = Event.debounce(this.storageService.onDidChangeValue(StorageScope.WORKSPACE, CONTINUE_ON_COMMENTS, storageListener), (last, event) => last?.external ? last : event, 500);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},layoutService=${layoutService},configurationService=${configurationService},contextKeyService=${contextKeyService},storageService=${storageService},logService=${logService},modelService=${modelService}): storageEvent → ${storageEvent}`);
 		storageListener.add(storageEvent(v => {
 			if (!v.external) {
 				return;
@@ -210,8 +213,10 @@ export class CommentService extends Disposable implements ICommentService {
 			}
 			this.logService.debug(`Comments: URIs of continue on comments from storage ${commentsToRestore.map(thread => thread.uri.toString()).join(', ')}.`);
 			const changedOwners = this._addContinueOnComments(commentsToRestore, this._continueOnComments);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},layoutService=${layoutService},configurationService=${configurationService},contextKeyService=${contextKeyService},storageService=${storageService},logService=${logService},modelService=${modelService}): changedOwners → ${changedOwners}`);
 			for (const uniqueOwner of changedOwners) {
 				const control = this._commentControls.get(uniqueOwner);
+				consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},layoutService=${layoutService},configurationService=${configurationService},contextKeyService=${contextKeyService},storageService=${storageService},logService=${logService},modelService=${modelService}): control → ${control}`);
 				if (!control) {
 					continue;
 				}
@@ -231,6 +236,7 @@ export class CommentService extends Disposable implements ICommentService {
 			const map: Map<string, PendingCommentThread[]> = new Map();
 			for (const provider of this._continueOnCommentProviders) {
 				const pendingComments = provider.provideContinueOnComments();
+				consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},layoutService=${layoutService},configurationService=${configurationService},contextKeyService=${contextKeyService},storageService=${storageService},logService=${logService},modelService=${modelService}): pendingComments → ${pendingComments}`);
 				this._addContinueOnComments(pendingComments, map);
 			}
 			this._saveContinueOnComments(map);
@@ -249,8 +255,10 @@ export class CommentService extends Disposable implements ICommentService {
 	}
 
 	private _updateResourcesWithCommentingRanges(resource: URI, commentInfos: (ICommentInfo | null)[]) {
+		consoleObservableLogger.debug(`>>> Entering _updateResourcesWithCommentingRanges(resource=${resource},commentInfos=${commentInfos})`);
 		let addedResources = false;
 		for (const comments of commentInfos) {
+			consoleObservableLogger.debug(`_updateResourcesWithCommentingRanges(resource=${resource},commentInfos=${commentInfos}): addedResources → ${addedResources}`);
 			if (comments && (comments.commentingRanges.ranges.length > 0 || comments.threads.length > 0)) {
 				this._commentingRangeResources.add(resource.toString());
 				addedResources = true;
@@ -258,19 +266,24 @@ export class CommentService extends Disposable implements ICommentService {
 		}
 		if (addedResources) {
 			this._onResourceHasCommentingRanges.fire();
+			consoleObservableLogger.debug(`<<< Exiting _updateResourcesWithCommentingRanges(resource=${resource},commentInfos=${commentInfos})`);
 		}
 	}
 
 	private _handleConfiguration() {
+		consoleObservableLogger.debug('>>> Entering _handleConfiguration()');
 		this._isCommentingEnabled = this._defaultCommentingEnablement;
 		this._register(this.configurationService.onDidChangeConfiguration(e => {
 			if (e.affectsConfiguration('comments.visible')) {
+				consoleObservableLogger.debug(`_handleConfiguration(): this._isCommentingEnabled → ${this._isCommentingEnabled}`);
 				this.enableCommenting(this._defaultCommentingEnablement);
+				consoleObservableLogger.debug('<<< Exiting _handleConfiguration()');
 			}
 		}));
 	}
 
 	private _handleZenMode() {
+		consoleObservableLogger.debug('>>> Entering _handleZenMode()');
 		let preZenModeValue: boolean = this._isCommentingEnabled;
 		this._register(this.layoutService.onDidChangeZenMode(e => {
 			if (e) {
@@ -278,6 +291,7 @@ export class CommentService extends Disposable implements ICommentService {
 				this.enableCommenting(false);
 			} else {
 				this.enableCommenting(preZenModeValue);
+				consoleObservableLogger.debug('<<< Exiting _handleZenMode()');
 			}
 		}));
 	}
@@ -292,9 +306,12 @@ export class CommentService extends Disposable implements ICommentService {
 
 	enableCommenting(enable: boolean): void {
 		if (enable !== this._isCommentingEnabled) {
+			consoleObservableLogger.debug(`>>> Entering enableCommenting(enable=${enable})`);
 			this._isCommentingEnabled = enable;
 			this._commentingEnabled.set(enable);
+			consoleObservableLogger.debug(`enableCommenting(enable=${enable}): this._isCommentingEnabled → ${this._isCommentingEnabled}`);
 			this._onDidChangeCommentingEnabled.fire(enable);
+			consoleObservableLogger.debug(`<<< Exiting enableCommenting(enable=${enable})`);
 		}
 	}
 
@@ -303,7 +320,9 @@ export class CommentService extends Disposable implements ICommentService {
 	 * @param commentThread
 	 */
 	setCurrentCommentThread(commentThread: CommentThread | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setCurrentCommentThread(commentThread=${commentThread})`);
 		this._onDidChangeCurrentCommentThread.fire(commentThread);
+		consoleObservableLogger.debug(`<<< Exiting setCurrentCommentThread(commentThread=${commentThread})`);
 	}
 
 	/**
@@ -311,17 +330,23 @@ export class CommentService extends Disposable implements ICommentService {
 	 * @param commentThread
 	 */
 	setActiveEditingCommentThread(commentThread: CommentThread | null) {
+		consoleObservableLogger.debug(`>>> Entering setActiveEditingCommentThread(commentThread=${commentThread})`);
 		this._onDidChangeActiveEditingCommentThread.fire(commentThread);
+		consoleObservableLogger.debug(`<<< Exiting setActiveEditingCommentThread(commentThread=${commentThread})`);
 	}
 
 	get lastActiveCommentcontroller() {
+		consoleObservableLogger.debug('>>> Entering lastActiveCommentcontroller()');
+		consoleObservableLogger.debug('<<< Exiting lastActiveCommentcontroller()');
 		return this._lastActiveCommentController;
 	}
 
 	private _lastActiveCommentController: ICommentController | undefined;
 	async setActiveCommentAndThread(uniqueOwner: string, commentInfo: { thread: CommentThread<IRange>; comment?: Comment } | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setActiveCommentAndThread(uniqueOwner=${uniqueOwner},commentInfo=${commentInfo})`);
 		const commentController = this._commentControls.get(uniqueOwner);
 
+		consoleObservableLogger.debug(`setActiveCommentAndThread(uniqueOwner=${uniqueOwner},commentInfo=${commentInfo}): commentController → ${commentController}`);
 		if (!commentController) {
 			return;
 		}
@@ -334,25 +359,34 @@ export class CommentService extends Disposable implements ICommentService {
 	}
 
 	setDocumentComments(resource: URI, commentInfos: ICommentInfo[]): void {
+		consoleObservableLogger.debug(`>>> Entering setDocumentComments(resource=${resource},commentInfos=${commentInfos})`);
 		this._onDidSetResourceCommentInfos.fire({ resource, commentInfos });
+		consoleObservableLogger.debug(`<<< Exiting setDocumentComments(resource=${resource},commentInfos=${commentInfos})`);
 	}
 
 	private setModelThreads(ownerId: string, owner: string, ownerLabel: string, commentThreads: CommentThread<IRange>[]) {
+		consoleObservableLogger.debug(`>>> Entering setModelThreads(ownerId=${ownerId},owner=${owner},ownerLabel=${ownerLabel},commentThreads=${commentThreads})`);
 		this._commentsModel.setCommentThreads(ownerId, owner, ownerLabel, commentThreads);
 		this._onDidSetAllCommentThreads.fire({ ownerId, ownerLabel, commentThreads });
+		consoleObservableLogger.debug(`<<< Exiting setModelThreads(ownerId=${ownerId},owner=${owner},ownerLabel=${ownerLabel},commentThreads=${commentThreads})`);
 	}
 
 	private updateModelThreads(event: ICommentThreadChangedEvent) {
+		consoleObservableLogger.debug(`>>> Entering updateModelThreads(event=${event})`);
 		this._commentsModel.updateCommentThreads(event);
 		this._onDidUpdateCommentThreads.fire(event);
+		consoleObservableLogger.debug(`<<< Exiting updateModelThreads(event=${event})`);
 	}
 
 	setWorkspaceComments(uniqueOwner: string, commentsByResource: CommentThread[]): void {
 
 		if (commentsByResource.length) {
+			consoleObservableLogger.debug(`>>> Entering setWorkspaceComments(uniqueOwner=${uniqueOwner},commentsByResource=${commentsByResource})`);
+			consoleObservableLogger.debug(`<<< Exiting setWorkspaceComments(uniqueOwner=${uniqueOwner},commentsByResource=${commentsByResource})`);
 			this._workspaceHasCommenting.set(true);
 		}
 		const control = this._commentControls.get(uniqueOwner);
+		consoleObservableLogger.debug(`setWorkspaceComments(uniqueOwner=${uniqueOwner},commentsByResource=${commentsByResource}): control → ${control}`);
 		if (control) {
 			this.setModelThreads(uniqueOwner, control.owner, control.label, commentsByResource);
 		}
@@ -360,18 +394,25 @@ export class CommentService extends Disposable implements ICommentService {
 
 	removeWorkspaceComments(uniqueOwner: string): void {
 		const control = this._commentControls.get(uniqueOwner);
+		consoleObservableLogger.debug(`removeWorkspaceComments(uniqueOwner=${uniqueOwner}): control → ${control}`);
 		if (control) {
+			consoleObservableLogger.debug(`>>> Entering removeWorkspaceComments(uniqueOwner=${uniqueOwner})`);
 			this.setModelThreads(uniqueOwner, control.owner, control.label, []);
+			consoleObservableLogger.debug(`<<< Exiting removeWorkspaceComments(uniqueOwner=${uniqueOwner})`);
 		}
 	}
 
 	registerCommentController(uniqueOwner: string, commentControl: ICommentController): void {
+		consoleObservableLogger.debug(`>>> Entering registerCommentController(uniqueOwner=${uniqueOwner},commentControl=${commentControl})`);
 		this._commentControls.set(uniqueOwner, commentControl);
 		this._onDidSetDataProvider.fire();
+		consoleObservableLogger.debug(`<<< Exiting registerCommentController(uniqueOwner=${uniqueOwner},commentControl=${commentControl})`);
 	}
 
 	unregisterCommentController(uniqueOwner?: string): void {
 		if (uniqueOwner) {
+			consoleObservableLogger.debug(`>>> Entering unregisterCommentController(uniqueOwner=${uniqueOwner})`);
+			consoleObservableLogger.debug(`<<< Exiting unregisterCommentController(uniqueOwner=${uniqueOwner})`);
 			this._commentControls.delete(uniqueOwner);
 		} else {
 			this._commentControls.clear();
@@ -381,13 +422,18 @@ export class CommentService extends Disposable implements ICommentService {
 	}
 
 	getCommentController(uniqueOwner: string): ICommentController | undefined {
+		consoleObservableLogger.debug(`>>> Entering getCommentController(uniqueOwner=${uniqueOwner})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommentController(uniqueOwner=${uniqueOwner})`);
 		return this._commentControls.get(uniqueOwner);
 	}
 
 	async createCommentThreadTemplate(uniqueOwner: string, resource: URI, range: Range | undefined, editorId?: string): Promise<void> {
 		const commentController = this._commentControls.get(uniqueOwner);
+		consoleObservableLogger.debug(`createCommentThreadTemplate(uniqueOwner=${uniqueOwner},resource=${resource},range=${range},editorId=${editorId}): commentController → ${commentController}`);
 
 		if (!commentController) {
+			consoleObservableLogger.debug(`>>> Entering createCommentThreadTemplate(uniqueOwner=${uniqueOwner},resource=${resource},range=${range},editorId=${editorId})`);
+		consoleObservableLogger.debug(`<<< Exiting createCommentThreadTemplate(uniqueOwner=${uniqueOwner},resource=${resource},range=${range},editorId=${editorId})`);
 			return;
 		}
 
@@ -395,44 +441,58 @@ export class CommentService extends Disposable implements ICommentService {
 	}
 
 	async updateCommentThreadTemplate(uniqueOwner: string, threadHandle: number, range: Range) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentThreadTemplate(uniqueOwner=${uniqueOwner},threadHandle=${threadHandle},range=${range})`);
 		const commentController = this._commentControls.get(uniqueOwner);
 
+		consoleObservableLogger.debug(`updateCommentThreadTemplate(uniqueOwner=${uniqueOwner},threadHandle=${threadHandle},range=${range}): commentController → ${commentController}`);
 		if (!commentController) {
 			return;
 		}
 
 		await commentController.updateCommentThreadTemplate(threadHandle, range);
+		consoleObservableLogger.debug(`<<< Exiting updateCommentThreadTemplate(uniqueOwner=${uniqueOwner},threadHandle=${threadHandle},range=${range})`);
 	}
 
 	disposeCommentThread(uniqueOwner: string, threadId: string) {
+		consoleObservableLogger.debug(`>>> Entering disposeCommentThread(uniqueOwner=${uniqueOwner},threadId=${threadId})`);
 		const controller = this.getCommentController(uniqueOwner);
 		controller?.deleteCommentThreadMain(threadId);
+		consoleObservableLogger.debug(`disposeCommentThread(uniqueOwner=${uniqueOwner},threadId=${threadId}): controller → ${controller}`);
 	}
 
 	getCommentMenus(uniqueOwner: string): CommentMenus {
 		if (this._commentMenus.get(uniqueOwner)) {
+			consoleObservableLogger.debug(`>>> Entering getCommentMenus(uniqueOwner=${uniqueOwner})`);
+			consoleObservableLogger.debug(`<<< Exiting getCommentMenus(uniqueOwner=${uniqueOwner})`);
 			return this._commentMenus.get(uniqueOwner)!;
 		}
 
 		const menu = this.instantiationService.createInstance(CommentMenus);
 		this._commentMenus.set(uniqueOwner, menu);
+		consoleObservableLogger.debug(`getCommentMenus(uniqueOwner=${uniqueOwner}): menu → ${menu}`);
 		return menu;
 	}
 
 	updateComments(ownerId: string, event: CommentThreadChangedEvent<IRange>): void {
 		const control = this._commentControls.get(ownerId);
+		consoleObservableLogger.debug(`updateComments(ownerId=${ownerId},event=${event}): control → ${control}`);
 		if (control) {
+			consoleObservableLogger.debug(`>>> Entering updateComments(ownerId=${ownerId},event=${event})`);
 			const evt: ICommentThreadChangedEvent = Object.assign({}, event, { uniqueOwner: ownerId, ownerLabel: control.label, owner: control.owner });
 			this.updateModelThreads(evt);
+			consoleObservableLogger.debug(`<<< Exiting updateComments(ownerId=${ownerId},event=${event})`);
 		}
 	}
 
 	updateNotebookComments(ownerId: string, event: CommentThreadChangedEvent<ICellRange>): void {
+		consoleObservableLogger.debug(`>>> Entering updateNotebookComments(ownerId=${ownerId},event=${event})`);
 		const evt: INotebookCommentThreadChangedEvent = Object.assign({}, event, { uniqueOwner: ownerId });
 		this._onDidUpdateNotebookCommentThreads.fire(evt);
+		consoleObservableLogger.debug(`<<< Exiting updateNotebookComments(ownerId=${ownerId},event=${event})`);
 	}
 
 	updateCommentingRanges(ownerId: string, resourceHints?: CommentingRangeResourceHint) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentingRanges(ownerId=${ownerId},resourceHints=${resourceHints})`);
 		if (resourceHints?.schemes && resourceHints.schemes.length > 0) {
 			for (const scheme of resourceHints.schemes) {
 				this._commentingRangeResourceHintSchemes.add(scheme);
@@ -440,12 +500,16 @@ export class CommentService extends Disposable implements ICommentService {
 		}
 		this._workspaceHasCommenting.set(true);
 		this._onDidUpdateCommentingRanges.fire({ uniqueOwner: ownerId });
+		consoleObservableLogger.debug(`<<< Exiting updateCommentingRanges(ownerId=${ownerId},resourceHints=${resourceHints})`);
 	}
 
 	async toggleReaction(uniqueOwner: string, resource: URI, thread: CommentThread, comment: Comment, reaction: CommentReaction): Promise<void> {
 		const commentController = this._commentControls.get(uniqueOwner);
+		consoleObservableLogger.debug(`toggleReaction(uniqueOwner=${uniqueOwner},resource=${resource},thread=${thread},comment=${comment},reaction=${reaction}): commentController → ${commentController}`);
 
 		if (commentController) {
+			consoleObservableLogger.debug(`>>> Entering toggleReaction(uniqueOwner=${uniqueOwner},resource=${resource},thread=${thread},comment=${comment},reaction=${reaction})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleReaction(uniqueOwner=${uniqueOwner},resource=${resource},thread=${thread},comment=${comment},reaction=${reaction})`);
 			return commentController.toggleReaction(resource, thread, comment, reaction, CancellationToken.None);
 		} else {
 			throw new Error('Not supported');
@@ -454,8 +518,11 @@ export class CommentService extends Disposable implements ICommentService {
 
 	hasReactionHandler(uniqueOwner: string): boolean {
 		const commentProvider = this._commentControls.get(uniqueOwner);
+		consoleObservableLogger.debug(`hasReactionHandler(uniqueOwner=${uniqueOwner}): commentProvider → ${commentProvider}`);
 
 		if (commentProvider) {
+			consoleObservableLogger.debug(`>>> Entering hasReactionHandler(uniqueOwner=${uniqueOwner})`);
+		consoleObservableLogger.debug(`<<< Exiting hasReactionHandler(uniqueOwner=${uniqueOwner})`);
 			return !!commentProvider.features.reactionHandler;
 		}
 
@@ -466,6 +533,7 @@ export class CommentService extends Disposable implements ICommentService {
 		const commentControlResult: Promise<ICommentInfo | null>[] = [];
 
 		for (const control of this._commentControls.values()) {
+			consoleObservableLogger.debug(`>>> Entering getDocumentComments(resource=${resource})`);
 			commentControlResult.push(control.getDocumentComments(resource, CancellationToken.None)
 				.then(documentComments => {
 					// Check that there aren't any continue on comments in the provided comments
@@ -476,15 +544,19 @@ export class CommentService extends Disposable implements ICommentService {
 						}
 					}
 					const pendingComments = this._continueOnComments.get(documentComments.uniqueOwner);
+					consoleObservableLogger.debug(`getDocumentComments(resource=${resource}): pendingComments → ${pendingComments}`);
 					documentComments.pendingCommentThreads = pendingComments?.filter(pendingComment => pendingComment.uri.toString() === resource.toString());
 					return documentComments;
 				})
 				.catch(_ => {
+					consoleObservableLogger.error(`Exception in getDocumentComments(resource=${resource}): (no error binding)`);
 					return null;
+			consoleObservableLogger.debug(`<<< Exiting getDocumentComments(resource=${resource})`);
 				}));
 		}
 
 		const commentInfos = await Promise.all(commentControlResult);
+		consoleObservableLogger.debug(`getDocumentComments(resource=${resource}): commentInfos → ${commentInfos}`);
 		this._updateResourcesWithCommentingRanges(resource, commentInfos);
 		return commentInfos;
 	}
@@ -493,9 +565,12 @@ export class CommentService extends Disposable implements ICommentService {
 		const commentControlResult: Promise<INotebookCommentInfo | null>[] = [];
 
 		this._commentControls.forEach(control => {
+			consoleObservableLogger.debug(`>>> Entering getNotebookComments(resource=${resource})`);
 			commentControlResult.push(control.getNotebookComments(resource, CancellationToken.None)
 				.catch(_ => {
+					consoleObservableLogger.error(`Exception in getNotebookComments(resource=${resource}): (no error binding)`);
 					return null;
+			consoleObservableLogger.debug(`<<< Exiting getNotebookComments(resource=${resource})`);
 				}));
 		});
 
@@ -504,6 +579,8 @@ export class CommentService extends Disposable implements ICommentService {
 
 	registerContinueOnCommentProvider(provider: IContinueOnCommentProvider): IDisposable {
 		this._continueOnCommentProviders.add(provider);
+		consoleObservableLogger.debug(`>>> Entering registerContinueOnCommentProvider(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting registerContinueOnCommentProvider(provider=${provider})`);
 		return {
 			dispose: () => {
 				this._continueOnCommentProviders.delete(provider);
@@ -512,20 +589,26 @@ export class CommentService extends Disposable implements ICommentService {
 	}
 
 	private _saveContinueOnComments(map: Map<string, PendingCommentThread[]>) {
+		consoleObservableLogger.debug(`>>> Entering _saveContinueOnComments(map=${map})`);
 		const commentsToSave: PendingCommentThread[] = [];
 		for (const pendingComments of map.values()) {
 			commentsToSave.push(...pendingComments);
 		}
 		this.logService.debug(`Comments: URIs of continue on comments to add to storage ${commentsToSave.map(thread => thread.uri.toString()).join(', ')}.`);
 		this.storageService.store(CONTINUE_ON_COMMENTS, commentsToSave, StorageScope.WORKSPACE, StorageTarget.USER);
+		consoleObservableLogger.debug(`<<< Exiting _saveContinueOnComments(map=${map})`);
 	}
 
 	removeContinueOnComment(pendingComment: { range: IRange; uri: URI; uniqueOwner: string; isReply?: boolean }): PendingCommentThread | undefined {
 		const pendingComments = this._continueOnComments.get(pendingComment.uniqueOwner);
+		consoleObservableLogger.debug(`removeContinueOnComment(pendingComment=${pendingComment}): pendingComments → ${pendingComments}`);
 		if (pendingComments) {
+			consoleObservableLogger.debug(`>>> Entering removeContinueOnComment(pendingComment=${pendingComment})`);
 			const commentIndex = pendingComments.findIndex(comment => comment.uri.toString() === pendingComment.uri.toString() && Range.equalsRange(comment.range, pendingComment.range) && (pendingComment.isReply === undefined || comment.isReply === pendingComment.isReply));
 			if (commentIndex > -1) {
+				consoleObservableLogger.debug(`removeContinueOnComment(pendingComment=${pendingComment}): commentIndex → ${commentIndex}`);
 				return pendingComments.splice(commentIndex, 1)[0];
+			consoleObservableLogger.debug(`<<< Exiting removeContinueOnComment(pendingComment=${pendingComment})`);
 			}
 		}
 		return undefined;
@@ -533,22 +616,28 @@ export class CommentService extends Disposable implements ICommentService {
 
 	private _addContinueOnComments(pendingComments: PendingCommentThread[], map: Map<string, PendingCommentThread[]>): Set<string> {
 		const changedOwners = new Set<string>();
+		consoleObservableLogger.debug(`_addContinueOnComments(pendingComments=${pendingComments},map=${map}): changedOwners → ${changedOwners}`);
 		for (const pendingComment of pendingComments) {
+			consoleObservableLogger.debug(`>>> Entering _addContinueOnComments(pendingComments=${pendingComments},map=${map})`);
 			if (!map.has(pendingComment.uniqueOwner)) {
 				map.set(pendingComment.uniqueOwner, [pendingComment]);
 				changedOwners.add(pendingComment.uniqueOwner);
 			} else {
 				const commentsForOwner = map.get(pendingComment.uniqueOwner)!;
+				consoleObservableLogger.debug(`_addContinueOnComments(pendingComments=${pendingComments},map=${map}): commentsForOwner → ${commentsForOwner}`);
 				if (commentsForOwner.every(comment => (comment.uri.toString() !== pendingComment.uri.toString()) || !Range.equalsRange(comment.range, pendingComment.range))) {
 					commentsForOwner.push(pendingComment);
 					changedOwners.add(pendingComment.uniqueOwner);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _addContinueOnComments(pendingComments=${pendingComments},map=${map})`);
 			}
 		}
 		return changedOwners;
 	}
 
 	resourceHasCommentingRanges(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering resourceHasCommentingRanges(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting resourceHasCommentingRanges(resource=${resource})`);
 		return this._commentingRangeResourceHintSchemes.has(resource.scheme) || this._commentingRangeResources.has(resource.toString());
 	}
 }

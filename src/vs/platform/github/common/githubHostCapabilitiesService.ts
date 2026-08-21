@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -117,6 +118,8 @@ export class GitHubHostCapabilitiesService extends Disposable implements IGitHub
 
 	clear(): void {
 		if (this._cache.size > 0) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			this._logService?.debug(`[GitHubHostCapabilitiesService] Clearing ${this._cache.size} cached capability probe(s)`);
 		}
 		for (const entry of this._cache.values()) {
@@ -126,8 +129,10 @@ export class GitHubHostCapabilitiesService extends Disposable implements IGitHub
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async _probe(credential: GitHubCredential, signal: AbortSignal): Promise<ICapabilitiesProbeResult> {
@@ -175,6 +180,8 @@ export class GitHubHostCapabilitiesService extends Disposable implements IGitHub
 }
 
 function formatCapabilities(capabilities: GitHubHostCapabilities): string {
+	consoleObservableLogger.debug(`>>> Entering formatCapabilities(capabilities=${capabilities})`);
+	consoleObservableLogger.debug(`<<< Exiting formatCapabilities(capabilities=${capabilities})`);
 	return [
 		`graphql=${capabilities.graphql}`,
 		`mergeQueue=${capabilities.mergeQueue}`,
@@ -184,17 +191,23 @@ function formatCapabilities(capabilities: GitHubHostCapabilities): string {
 }
 
 function capabilityErrorKind(error: unknown): string {
+	consoleObservableLogger.debug(`>>> Entering capabilityErrorKind(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting capabilityErrorKind(error=${error})`);
 	return error instanceof Error ? error.name : typeof error;
 }
 
 function formatGraphQLError(error: GitHubGraphQLError): string {
+	consoleObservableLogger.debug(`>>> Entering formatGraphQLError(error=${error})`);
 	const kind = error.type ?? error.extensions?.code;
+	consoleObservableLogger.debug(`<<< Exiting formatGraphQLError(error=${error})`);
 	return kind ? `${kind}: ${error.message ?? 'no message'}` : error.message ?? 'unknown error';
 }
 
 function waitForCapabilities(promise: Promise<GitHubHostCapabilities>, signal: AbortSignal): Promise<GitHubHostCapabilities> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering waitForCapabilities(promise=${promise},signal=${signal})`);
 		const onAbort = () => reject(signal.reason);
+		consoleObservableLogger.debug(`<<< Exiting waitForCapabilities(promise=${promise},signal=${signal})`);
 		signal.addEventListener('abort', onAbort, { once: true });
 		void promise.then(
 			value => {
@@ -210,8 +223,12 @@ function waitForCapabilities(promise: Promise<GitHubHostCapabilities>, signal: A
 }
 
 function isSchemaValidationError(error: GitHubGraphQLError): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSchemaValidationError(error=${error})`);
 	const type = error.type?.toUpperCase();
+	consoleObservableLogger.debug(`isSchemaValidationError(error=${error}): type → ${type}`);
 	const code = error.extensions?.code?.toUpperCase();
+	consoleObservableLogger.debug(`isSchemaValidationError(error=${error}): code → ${code}`);
+	consoleObservableLogger.debug(`<<< Exiting isSchemaValidationError(error=${error})`);
 	return type === 'VALIDATION'
 		|| type === 'GRAPHQL_VALIDATION_ERROR'
 		|| type === 'GRAPHQL_VALIDATION_FAILED'
@@ -223,6 +240,7 @@ function isSchemaValidationError(error: GitHubGraphQLError): boolean {
 function fieldNames(type: ITypeFields | undefined): ReadonlySet<string> {
 	const result = new Set<string>();
 	for (const field of type?.fields ?? []) {
+		consoleObservableLogger.debug(`>>> Entering fieldNames(type=${type})`);
 		if (typeof field.name === 'string') {
 			result.add(field.name);
 		}

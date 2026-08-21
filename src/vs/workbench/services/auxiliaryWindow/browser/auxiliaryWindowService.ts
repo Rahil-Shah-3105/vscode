@@ -16,6 +16,7 @@ import { Disposable, DisposableStore, IDisposable, toDisposable } from '../../..
 import { mark } from '../../../../base/common/performance.js';
 import { isFirefox, isWeb } from '../../../../base/common/platform.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IContextMenuService } from '../../../../platform/contextview/browser/contextView.js';
@@ -138,12 +139,16 @@ export class AuxiliaryWindow extends BaseWindow implements IAuxiliaryWindow {
 	}
 
 	updateOptions(options: { compact: boolean }): void {
+		consoleObservableLogger.debug(`>>> Entering updateOptions(options=${options})`);
 		this.compact = options.compact;
+		consoleObservableLogger.debug(`<<< Exiting updateOptions(options=${options})`);
 	}
 
 	async setBounds(bounds: IRectangle): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setBounds(bounds=${bounds})`);
 		this.window.moveTo(bounds.x, bounds.y);
 		this.window.resizeTo(bounds.width, bounds.height);
+		consoleObservableLogger.debug(`<<< Exiting setBounds(bounds=${bounds})`);
 	}
 
 	private registerListeners(): void {
@@ -151,7 +156,9 @@ export class AuxiliaryWindow extends BaseWindow implements IAuxiliaryWindow {
 		this._register(addDisposableListener(this.window, EventType.UNLOAD, () => this.handleUnload()));
 
 		this._register(addDisposableListener(this.window, 'unhandledrejection', e => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			onUnexpectedError(e.reason);
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			e.preventDefault();
 		}));
 
@@ -175,8 +182,12 @@ export class AuxiliaryWindow extends BaseWindow implements IAuxiliaryWindow {
 		let veto: string | undefined;
 		this._onBeforeUnload.fire({
 			veto(reason) {
+				consoleObservableLogger.debug(`>>> Entering handleBeforeUnload(e=${e})`);
 				if (reason) {
+					consoleObservableLogger.debug(`>>> Entering veto(reason=${reason})`);
 					veto = reason;
+					consoleObservableLogger.debug(`<<< Exiting veto(reason=${reason})`);
+				consoleObservableLogger.debug(`<<< Exiting handleBeforeUnload(e=${e})`);
 				}
 			}
 		});
@@ -195,25 +206,34 @@ export class AuxiliaryWindow extends BaseWindow implements IAuxiliaryWindow {
 	}
 
 	protected handleVetoBeforeClose(e: BeforeUnloadEvent, reason: string): void {
+		consoleObservableLogger.debug(`>>> Entering handleVetoBeforeClose(e=${e},reason=${reason})`);
 		this.preventUnload(e);
+		consoleObservableLogger.debug(`<<< Exiting handleVetoBeforeClose(e=${e},reason=${reason})`);
 	}
 
 	protected preventUnload(e: BeforeUnloadEvent): void {
+		consoleObservableLogger.debug(`>>> Entering preventUnload(e=${e})`);
 		e.preventDefault();
 		e.returnValue = localize('lifecycleVeto', "Changes that you made may not be saved. Please check press 'Cancel' and try again.");
+		consoleObservableLogger.debug(`<<< Exiting preventUnload(e=${e})`);
 	}
 
 	protected confirmBeforeClose(e: BeforeUnloadEvent): void {
+		consoleObservableLogger.debug(`>>> Entering confirmBeforeClose(e=${e})`);
 		this.preventUnload(e);
+		consoleObservableLogger.debug(`<<< Exiting confirmBeforeClose(e=${e})`);
 	}
 
 	private handleUnload(): void {
+	consoleObservableLogger.debug('>>> Entering handleUnload()');
 
 		// Event
 		this._onUnload.fire();
+		consoleObservableLogger.debug('<<< Exiting handleUnload()');
 	}
 
 	layout(): void {
+	consoleObservableLogger.debug('>>> Entering layout()');
 
 		// Split layout up into two events so that downstream components
 		// have a chance to participate in the beginning or end of the
@@ -223,11 +243,15 @@ export class AuxiliaryWindow extends BaseWindow implements IAuxiliaryWindow {
 		// react when the overall layout has finished in `onDidLayout`.
 
 		const dimension = getClientArea(this.window.document.body, DEFAULT_AUX_WINDOW_DIMENSIONS, this.container);
+		consoleObservableLogger.debug(`layout(): dimension → ${dimension}`);
 		this._onWillLayout.fire(dimension);
 		this._onDidLayout.fire(dimension);
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	createState(): IAuxiliaryWindowOpenOptions {
+		consoleObservableLogger.debug('>>> Entering createState()');
+		consoleObservableLogger.debug('<<< Exiting createState()');
 		return {
 			bounds: {
 				x: this.window.screenX,
@@ -242,6 +266,8 @@ export class AuxiliaryWindow extends BaseWindow implements IAuxiliaryWindow {
 
 	override dispose(): void {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 
@@ -278,25 +304,33 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 		mark('code/auxiliaryWindow/willOpen');
 
 		const targetWindow = await this.openWindow(options);
+		consoleObservableLogger.debug(`open(options=${options}): targetWindow → ${targetWindow}`);
 		if (!targetWindow) {
+			consoleObservableLogger.debug(`>>> Entering open(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting open(options=${options})`);
 			throw new Error(localize('unableToOpenWindowError', "Unable to open a new window."));
 		}
 
 		// Add a `vscodeWindowId` property to identify auxiliary windows
 		const resolvedWindowId = await this.resolveWindowId(targetWindow);
+		consoleObservableLogger.debug(`open(options=${options}): resolvedWindowId → ${resolvedWindowId}`);
 		ensureCodeWindow(targetWindow, resolvedWindowId);
 
 		const containerDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`open(options=${options}): containerDisposables → ${containerDisposables}`);
 		const { container, stylesLoaded } = this.createContainer(targetWindow, containerDisposables, options);
 
 		const auxiliaryWindow = this.createAuxiliaryWindow(targetWindow, container, stylesLoaded);
+		consoleObservableLogger.debug(`open(options=${options}): auxiliaryWindow → ${auxiliaryWindow}`);
 		auxiliaryWindow.updateOptions({ compact: options?.compact ?? false });
 
 		const registryDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`open(options=${options}): registryDisposables → ${registryDisposables}`);
 		this.windows.set(targetWindow.vscodeWindowId, auxiliaryWindow);
 		registryDisposables.add(toDisposable(() => this.windows.delete(targetWindow.vscodeWindowId)));
 
 		const eventDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`open(options=${options}): eventDisposables → ${eventDisposables}`);
 
 		Event.once(auxiliaryWindow.onWillDispose)(() => {
 			targetWindow.close();
@@ -325,11 +359,14 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 	}
 
 	protected createAuxiliaryWindow(targetWindow: CodeWindow, container: HTMLElement, stylesLoaded: Barrier): AuxiliaryWindow {
+		consoleObservableLogger.debug(`>>> Entering createAuxiliaryWindow(targetWindow=${targetWindow},container=${container},stylesLoaded=${stylesLoaded})`);
+		consoleObservableLogger.debug(`<<< Exiting createAuxiliaryWindow(targetWindow=${targetWindow},container=${container},stylesLoaded=${stylesLoaded})`);
 		return new AuxiliaryWindow(targetWindow, container, stylesLoaded, this.configurationService, this.hostService, this.environmentService, this.contextMenuService, this.layoutService);
 	}
 
 	private async openWindow(options?: IAuxiliaryWindowOpenOptions): Promise<Window | undefined> {
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`openWindow(options=${options}): activeWindow → ${activeWindow}`);
 		const activeWindowBounds = {
 			x: activeWindow.screenX,
 			y: activeWindow.screenY,
@@ -354,6 +391,7 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 		};
 
 		if (!options?.bounds && newWindowBounds.x === activeWindowBounds.x && newWindowBounds.y === activeWindowBounds.y) {
+			consoleObservableLogger.debug(`>>> Entering openWindow(options=${options})`);
 			// Offset the new window a bit so that it does not overlap
 			// with the active window, unless bounds are provided
 			newWindowBounds = {
@@ -385,6 +423,7 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 		]);
 
 		const auxiliaryWindow = mainWindow.open(isFirefox ? '' /* FF immediately fires an unload event if using about:blank */ : 'about:blank', undefined, features.join(','));
+		consoleObservableLogger.debug(`openWindow(options=${options}): auxiliaryWindow → ${auxiliaryWindow}`);
 		if (!auxiliaryWindow && isWeb) {
 			return (await this.dialogService.prompt({
 				type: Severity.Warning,
@@ -406,14 +445,18 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 	}
 
 	protected async resolveWindowId(auxiliaryWindow: Window): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering resolveWindowId(auxiliaryWindow=${auxiliaryWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveWindowId(auxiliaryWindow=${auxiliaryWindow})`);
 		return BrowserAuxiliaryWindowService.WINDOW_IDS++;
 	}
 
 	protected createContainer(auxiliaryWindow: CodeWindow, disposables: DisposableStore, options?: IAuxiliaryWindowOpenOptions): { stylesLoaded: Barrier; container: HTMLElement } {
 		auxiliaryWindow.document.createElement = function () {
+			consoleObservableLogger.debug('>>> Entering function()');
 			// Disallow `createElement` because it would create
 			// HTML Elements in the "wrong" context and break
 			// code that does "instanceof HTMLElement" etc.
+			consoleObservableLogger.debug('<<< Exiting function()');
 			throw new Error('Not allowed to create elements in child window JavaScript context. Always use the main window so that "xyz instanceof HTMLElement" continues to work.');
 		};
 
@@ -426,14 +469,18 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 
 	private applyMeta(auxiliaryWindow: CodeWindow): void {
 		for (const metaTag of ['meta[charset="utf-8"]', 'meta[http-equiv="Content-Security-Policy"]', 'meta[name="viewport"]', 'meta[name="theme-color"]']) {
+			consoleObservableLogger.debug(`>>> Entering applyMeta(auxiliaryWindow=${auxiliaryWindow})`);
 			// eslint-disable-next-line no-restricted-syntax
 			const metaElement = mainWindow.document.querySelector(metaTag);
+			consoleObservableLogger.debug(`applyMeta(auxiliaryWindow=${auxiliaryWindow}): metaElement → ${metaElement}`);
 			if (metaElement) {
 				const clonedMetaElement = createMetaElement(auxiliaryWindow.document.head);
+				consoleObservableLogger.debug(`applyMeta(auxiliaryWindow=${auxiliaryWindow}): clonedMetaElement → ${clonedMetaElement}`);
 				copyAttributes(metaElement, clonedMetaElement);
 
 				if (metaTag === 'meta[http-equiv="Content-Security-Policy"]') {
 					const content = clonedMetaElement.getAttribute('content');
+					consoleObservableLogger.debug(`applyMeta(auxiliaryWindow=${auxiliaryWindow}): content → ${content}`);
 					if (content) {
 						clonedMetaElement.setAttribute('content', content.replace(/(script-src[^\;]*)/, `script-src 'none'`));
 					}
@@ -446,33 +493,43 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 		if (originalIconLinkTag) {
 			const icon = createLinkElement(auxiliaryWindow.document.head);
 			copyAttributes(originalIconLinkTag, icon);
+			consoleObservableLogger.debug(`applyMeta(auxiliaryWindow=${auxiliaryWindow}): icon → ${icon}`);
 		}
 	}
 
 	private applyCSS(auxiliaryWindow: CodeWindow, disposables: DisposableStore) {
+		consoleObservableLogger.debug(`>>> Entering applyCSS(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables})`);
 		mark('code/auxiliaryWindow/willApplyCSS');
 
 		const mapOriginalToClone = new Map<Node /* original */, Node /* clone */>();
+		consoleObservableLogger.debug(`applyCSS(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables}): mapOriginalToClone → ${mapOriginalToClone}`);
 
 		const stylesLoaded = new Barrier();
+		consoleObservableLogger.debug(`applyCSS(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables}): stylesLoaded → ${stylesLoaded}`);
 		stylesLoaded.wait().then(() => mark('code/auxiliaryWindow/didLoadCSSStyles'));
 
 		const pendingLinksDisposables = disposables.add(new DisposableStore());
 
+		consoleObservableLogger.debug(`applyCSS(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables}): pendingLinksDisposables → ${pendingLinksDisposables}`);
 		let pendingLinksToSettle = 0;
 		function onLinkSettled() {
+			consoleObservableLogger.debug('>>> Entering onLinkSettled()');
 			if (--pendingLinksToSettle === 0) {
 				pendingLinksDisposables.dispose();
 				stylesLoaded.open();
+				consoleObservableLogger.debug('<<< Exiting onLinkSettled()');
 			}
 		}
 
 		function cloneNode(originalNode: Element): void {
 			if (isGlobalStylesheet(originalNode)) {
+				consoleObservableLogger.debug(`>>> Entering cloneNode(originalNode=${originalNode})`);
+				consoleObservableLogger.debug(`<<< Exiting cloneNode(originalNode=${originalNode})`);
 				return; // global stylesheets are handled by `cloneGlobalStylesheets` below
 			}
 
 			const clonedNode = auxiliaryWindow.document.head.appendChild(originalNode.cloneNode(true));
+			consoleObservableLogger.debug(`cloneNode(originalNode=${originalNode}): clonedNode → ${clonedNode}`);
 			if (originalNode.tagName.toLowerCase() === 'link') {
 				pendingLinksToSettle++;
 
@@ -543,14 +600,17 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 
 		mark('code/auxiliaryWindow/didApplyCSS');
 
+		consoleObservableLogger.debug(`<<< Exiting applyCSS(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables})`);
 		return { stylesLoaded };
 	}
 
 	private applyHTML(auxiliaryWindow: CodeWindow, disposables: DisposableStore): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering applyHTML(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables})`);
 		mark('code/auxiliaryWindow/willApplyHTML');
 
 		// Create workbench container and apply classes
 		const container = $('div', { role: 'application' });
+		consoleObservableLogger.debug(`applyHTML(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables}): container → ${container}`);
 		position(container, 0, 0, 0, 0, 'relative');
 		container.style.display = 'flex';
 		container.style.height = '100%';
@@ -564,10 +624,13 @@ export class BrowserAuxiliaryWindowService extends Disposable implements IAuxili
 
 		mark('code/auxiliaryWindow/didApplyHTML');
 
+		consoleObservableLogger.debug(`<<< Exiting applyHTML(auxiliaryWindow=${auxiliaryWindow},disposables=${disposables})`);
 		return container;
 	}
 
 	getWindow(windowId: number): IAuxiliaryWindow | undefined {
+		consoleObservableLogger.debug(`>>> Entering getWindow(windowId=${windowId})`);
+		consoleObservableLogger.debug(`<<< Exiting getWindow(windowId=${windowId})`);
 		return this.windows.get(windowId);
 	}
 }

@@ -27,6 +27,7 @@ import { IExtHostAuthentication } from './extHostAuthentication.js';
 import { IExtHostRpcService } from './extHostRpcService.js';
 import * as typeConvert from './extHostTypeConverters.js';
 import * as extHostTypes from './extHostTypes.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ChatAgentLocation } from '../../contrib/chat/common/constants.js';
 
 export interface IExtHostLanguageModels extends ExtHostLanguageModels { }
@@ -49,6 +50,7 @@ class LanguageModelResponse {
 	private _isDone: boolean = false;
 
 	constructor() {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 
 		const that = this;
 
@@ -57,11 +59,15 @@ class LanguageModelResponse {
 		this.apiObject = {
 			// result: promise,
 			get stream() {
+				consoleObservableLogger.debug('>>> Entering stream()');
+				consoleObservableLogger.debug('<<< Exiting stream()');
 				return stream1;
 			},
 			get text() {
+				consoleObservableLogger.debug('>>> Entering text()');
 				return stream2.map(part => {
 					if (part instanceof extHostTypes.LanguageModelTextPart) {
+						consoleObservableLogger.debug('<<< Exiting text()');
 						return part.value;
 					} else {
 						return undefined;
@@ -69,10 +75,13 @@ class LanguageModelResponse {
 				}).coalesce();
 			},
 		};
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	handleResponsePart(parts: IChatResponsePart | IChatResponsePart[]): void {
 		if (this._isDone) {
+			consoleObservableLogger.debug(`>>> Entering handleResponsePart(parts=${parts})`);
+			consoleObservableLogger.debug(`<<< Exiting handleResponsePart(parts=${parts})`);
 			return;
 		}
 
@@ -98,13 +107,17 @@ class LanguageModelResponse {
 	}
 
 	reject(err: Error): void {
+		consoleObservableLogger.debug(`>>> Entering reject(err=${err})`);
 		this._isDone = true;
 		this._defaultStream.reject(err);
+		consoleObservableLogger.debug(`reject(err=${err}): this._isDone → ${this._isDone}`);
 	}
 
 	resolve(): void {
+		consoleObservableLogger.debug('>>> Entering resolve()');
 		this._isDone = true;
 		this._defaultStream.resolve();
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 	}
 }
 
@@ -135,15 +148,18 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 		@ILogService private readonly _logService: ILogService,
 		@IExtHostAuthentication private readonly _extHostAuthentication: IExtHostAuthentication,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostRpc=${extHostRpc},_logService=${_logService},_extHostAuthentication=${_extHostAuthentication})`);
 		this._proxy = extHostRpc.getProxy(MainContext.MainThreadLanguageModels);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._onDidChangeModelAccess.dispose();
 		this._onDidChangeProviders.dispose();
 		this._onDidChangeModelProxyAvailability.dispose();
 		this._pendingRequest.clear();
 		this._pendingCancelCTS.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	registerLanguageModelChatProvider(extension: IExtensionDescription, vendor: string, provider: vscode.LanguageModelChatProvider): IDisposable {
@@ -153,8 +169,10 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 		let providerChangeEventDisposable: IDisposable | undefined;
 		if (provider.onDidChangeLanguageModelChatInformation) {
+			consoleObservableLogger.debug(`>>> Entering registerLanguageModelChatProvider(extension=${extension},vendor=${vendor},provider=${provider})`);
 			providerChangeEventDisposable = provider.onDidChangeLanguageModelChatInformation(() => {
 				this._proxy.$onLMProviderChange(vendor);
+			consoleObservableLogger.debug(`<<< Exiting registerLanguageModelChatProvider(extension=${extension},vendor=${vendor},provider=${provider})`);
 			});
 		}
 
@@ -171,11 +189,16 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 	}
 
 	private toModelIdentifier(vendor: string, group: string | undefined, modelId: string): string {
+		consoleObservableLogger.debug(`>>> Entering toModelIdentifier(vendor=${vendor},group=${group},modelId=${modelId})`);
+		consoleObservableLogger.debug(`<<< Exiting toModelIdentifier(vendor=${vendor},group=${group},modelId=${modelId})`);
 		return group ? `${vendor}/${group}/${modelId}` : `${vendor}/${modelId}`;
 	}
 
 	private getVendorFromModelIdentifier(modelIdentifier: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getVendorFromModelIdentifier(modelIdentifier=${modelIdentifier})`);
 		const firstSlash = modelIdentifier.indexOf('/');
+		consoleObservableLogger.debug(`getVendorFromModelIdentifier(modelIdentifier=${modelIdentifier}): firstSlash → ${firstSlash}`);
+		consoleObservableLogger.debug(`<<< Exiting getVendorFromModelIdentifier(modelIdentifier=${modelIdentifier})`);
 		return firstSlash === -1 ? undefined : modelIdentifier.substring(0, firstSlash);
 	}
 
@@ -296,20 +319,25 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 		const queue: IChatResponsePart[] = [];
 		const sendNow = () => {
+			consoleObservableLogger.debug('>>> Entering sendNow()');
 			if (queue.length > 0) {
 				this._proxy.$reportResponsePart(requestId, new SerializableObjectWithBuffers(queue));
 				queue.length = 0;
+				consoleObservableLogger.debug('<<< Exiting sendNow()');
 			}
 		};
 		const queueScheduler = new RunOnceScheduler(sendNow, 30);
 		const sendSoon = (part: IChatResponsePart) => {
+			consoleObservableLogger.debug(`>>> Entering sendSoon(part=${part})`);
 			const newLen = queue.push(part);
 			// flush/send if things pile up more than expected
 			if (newLen > 30) {
+				consoleObservableLogger.debug(`sendSoon(part=${part}): newLen → ${newLen}`);
 				sendNow();
 				queueScheduler.cancel();
 			} else {
 				queueScheduler.schedule();
+				consoleObservableLogger.debug(`<<< Exiting sendSoon(part=${part})`);
 			}
 		};
 
@@ -371,6 +399,7 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 	$cancelLanguageModelChatRequest(requestId: number): void {
 		this._pendingCancelCTS.get(requestId)?.cancel();
+		consoleObservableLogger.debug(`<<< Exiting $cancelLanguageModelChatRequest(requestId=${requestId})`);
 	}
 
 	$provideTokenLength(modelId: string, value: string, token: CancellationToken): Promise<number> {
@@ -392,6 +421,8 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 		let defaultModelId: string | undefined;
 
 		if (forceResolveModels) {
+			consoleObservableLogger.debug(`>>> Entering getDefaultLanguageModel(extension=${extension},forceResolveModels=${forceResolveModels})`);
+			consoleObservableLogger.debug(`<<< Exiting getDefaultLanguageModel(extension=${extension},forceResolveModels=${forceResolveModels})`);
 			await this.selectLanguageModels(extension, {});
 		}
 
@@ -410,12 +441,15 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 	async getLanguageModelByIdentifier(extension: IExtensionDescription, modelId: string | undefined): Promise<vscode.LanguageModelChat | undefined> {
 		if (!modelId) {
+			consoleObservableLogger.debug(`>>> Entering getLanguageModelByIdentifier(extension=${extension},modelId=${modelId})`);
+			consoleObservableLogger.debug(`<<< Exiting getLanguageModelByIdentifier(extension=${extension},modelId=${modelId})`);
 			return undefined;
 		}
 
 		if (!this._localModels.has(modelId)) {
 			// model gone? is this an error on us? Try to resolve model again
 			const vendor = this.getVendorFromModelIdentifier(modelId);
+			consoleObservableLogger.debug(`getLanguageModelByIdentifier(extension=${extension},modelId=${modelId}): vendor → ${vendor}`);
 			if (!vendor) {
 				this._logService.warn(`[LanguageModelProxy](${extension.identifier.value}) Could not extract vendor from model identifier '${modelId}'.`);
 				return undefined;
@@ -434,7 +468,10 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 	private async _createLanguageModelChatApi(extension: IExtensionDescription, modelId: string): Promise<vscode.LanguageModelChat | undefined> {
 		const model = this._localModels.get(modelId);
+		consoleObservableLogger.debug(`_createLanguageModelChatApi(extension=${extension},modelId=${modelId}): model → ${model}`);
 		if (!model) {
+			consoleObservableLogger.debug(`>>> Entering _createLanguageModelChatApi(extension=${extension},modelId=${modelId})`);
+			consoleObservableLogger.debug(`<<< Exiting _createLanguageModelChatApi(extension=${extension},modelId=${modelId})`);
 			return undefined;
 		}
 
@@ -486,12 +523,15 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 	}
 
 	async selectLanguageModels(extension: IExtensionDescription, selector: vscode.LanguageModelChatSelector) {
+	consoleObservableLogger.debug(`>>> Entering selectLanguageModels(extension=${extension},selector=${selector})`);
 
 		// this triggers extension activation
 		const models = await this._proxy.$selectChatModels({ ...selector, extension: extension.identifier });
+		consoleObservableLogger.debug(`selectLanguageModels(extension=${extension},selector=${selector}): models → ${models}`);
 
 		// Skip the warn/retry path in `getLanguageModelByIdentifier`: identifiers are fresh, so a missing local entry means the provider lives in another ext host and re-resolving will not help.
 		const modelResults = await Promise.all(models.map(identifier => this._createLanguageModelChatApi(extension, identifier)));
+		consoleObservableLogger.debug(`selectLanguageModels(extension=${extension},selector=${selector}): modelResults → ${modelResults}`);
 		return modelResults.filter((m): m is vscode.LanguageModelChat => !!m);
 	}
 
@@ -539,6 +579,7 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 	}
 
 	private _convertMessages(extension: IExtensionDescription, messages: vscode.LanguageModelChatMessage2[]) {
+		consoleObservableLogger.debug(`>>> Entering _convertMessages(extension=${extension},messages=${messages})`);
 		const internalMessages: IChatMessage[] = [];
 		for (const message of messages) {
 			if (message.role as number === extHostTypes.LanguageModelChatMessageRole.System) {
@@ -546,6 +587,7 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 			}
 			internalMessages.push(typeConvert.LanguageModelChatMessage2.from(message));
 		}
+		consoleObservableLogger.debug(`<<< Exiting _convertMessages(extension=${extension},messages=${messages})`);
 		return internalMessages;
 	}
 
@@ -557,7 +599,9 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 	}
 
 	$onChatModelsChange(): void {
+		consoleObservableLogger.debug('>>> Entering $onChatModelsChange()');
 		this._onDidChangeProviders.fire();
+		consoleObservableLogger.debug('<<< Exiting $onChatModelsChange()');
 	}
 
 	async $acceptResponseDone(requestId: number, error: SerializedError | undefined): Promise<void> {
@@ -581,9 +625,12 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 		// This needs to be done in both MainThread & ExtHost ChatProvider
 		const providerId = INTERNAL_AUTH_PROVIDER_PREFIX + to.identifier.value;
 		const session = await this._extHostAuthentication.getSession(from, providerId, [], { silent: true });
+		consoleObservableLogger.debug(`_getAuthAccess(from=${from},to=${to},justification=${justification},silent=${silent}): session → ${session}`);
 
 		if (session) {
+			consoleObservableLogger.debug(`>>> Entering _getAuthAccess(from=${from},to=${to},justification=${justification},silent=${silent})`);
 			this.$updateModelAccesslist([{ from: from.identifier, to: to.identifier, enabled: true }]);
+			consoleObservableLogger.debug(`<<< Exiting _getAuthAccess(from=${from},to=${to},justification=${justification},silent=${silent})`);
 			return true;
 		}
 
@@ -606,7 +653,9 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 	}
 
 	private _isUsingAuth(from: ExtensionIdentifier, toMetadata: ILanguageModelChatMetadata): toMetadata is ILanguageModelChatMetadata & { auth: NonNullable<ILanguageModelChatMetadata['auth']> } {
+		consoleObservableLogger.debug(`>>> Entering _isUsingAuth(from=${from},toMetadata=${toMetadata})`);
 		// If the 'to' extension uses an auth check
+		consoleObservableLogger.debug(`<<< Exiting _isUsingAuth(from=${from},toMetadata=${toMetadata})`);
 		return !!toMetadata.auth
 			// And we're asking from a different extension
 			&& !ExtensionIdentifier.equals(toMetadata.extension, from);
@@ -615,6 +664,9 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 	private async _fakeAuthPopulate(metadata: ILanguageModelChatMetadata): Promise<void> {
 
 		if (!metadata.auth) {
+			consoleObservableLogger.debug(`>>> Entering _fakeAuthPopulate(metadata=${metadata})`);
+			consoleObservableLogger.error(`Exception in _fakeAuthPopulate(metadata=${metadata}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _fakeAuthPopulate(metadata=${metadata})`);
 			return;
 		}
 
@@ -655,6 +707,7 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 				this._onDidChangeModelAccess.fire(newItem);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting $updateModelAccesslist(data=${data})`);
 	}
 
 	private readonly _languageAccessInformationExtensions = new Set<Readonly<IExtensionDescription>>();
@@ -665,13 +718,18 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 		// const that = this;
 		const _onDidChangeAccess = Event.signal(Event.filter(this._onDidChangeModelAccess.event, e => ExtensionIdentifier.equals(e.from, from.identifier)));
+		consoleObservableLogger.debug(`createLanguageModelAccessInformation(from=${from}): _onDidChangeAccess → ${_onDidChangeAccess}`);
 		const _onDidAddRemove = Event.signal(this._onDidChangeProviders.event);
 
 		return {
 			get onDidChange() {
+				consoleObservableLogger.debug(`>>> Entering createLanguageModelAccessInformation(from=${from})`);
+				consoleObservableLogger.debug(`<<< Exiting createLanguageModelAccessInformation(from=${from})`);
 				return Event.any(_onDidChangeAccess, _onDidAddRemove);
 			},
 			canSendRequest(chat: vscode.LanguageModelChat): boolean | undefined {
+				consoleObservableLogger.debug(`>>> Entering canSendRequest(chat=${chat})`);
+				consoleObservableLogger.debug(`<<< Exiting canSendRequest(chat=${chat})`);
 				return true;
 				// TODO @lramos15 - Fix
 
@@ -715,15 +773,19 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 		checkProposedApiEnabled(extension, 'languageModelProxy');
 
 		if (!this._languageModelProxyProvider) {
+			consoleObservableLogger.debug(`>>> Entering getModelProxy(extension=${extension})`);
 			this._logService.trace('[LanguageModelProxy] No LanguageModelProxyProvider registered');
+			consoleObservableLogger.debug(`<<< Exiting getModelProxy(extension=${extension})`);
 			throw new Error('No language model proxy provider is registered.');
 		}
 
 		const requestingExtensionId = ExtensionIdentifier.toKey(extension.identifier);
+		consoleObservableLogger.debug(`getModelProxy(extension=${extension}): requestingExtensionId → ${requestingExtensionId}`);
 		try {
 			const result = await Promise.resolve(this._languageModelProxyProvider.provideModelProxy(requestingExtensionId, CancellationToken.None));
 			if (!result) {
 				this._logService.warn(`[LanguageModelProxy] Provider returned no proxy for ${requestingExtensionId}`);
+			consoleObservableLogger.debug(`getModelProxy(extension=${extension}): result → ${result}`);
 				throw new Error('Language model proxy is not available.');
 			}
 			return result;
@@ -749,9 +811,11 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 		this._proxy.$registerFileIgnoreProvider(handle);
 		this._ignoredFileProviders.set(handle, provider);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerIgnoredFileProvider(extension=${extension},provider=${provider})`);
 			this._proxy.$unregisterFileIgnoreProvider(handle);
 			this._ignoredFileProviders.delete(handle);
 		});
+		consoleObservableLogger.debug(`<<< Exiting registerIgnoredFileProvider(extension=${extension},provider=${provider})`);
 	}
 
 	registerLanguageModelProxyProvider(extension: IExtensionDescription, provider: vscode.LanguageModelProxyProvider): vscode.Disposable {
@@ -759,7 +823,9 @@ export class ExtHostLanguageModels implements ExtHostLanguageModelsShape {
 
 		this._languageModelProxyProvider = provider;
 		this._onDidChangeModelProxyAvailability.fire();
+		consoleObservableLogger.debug(`registerLanguageModelProxyProvider(extension=${extension},provider=${provider}): this._languageModelProxyProvider → ${this._languageModelProxyProvider}`);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerLanguageModelProxyProvider(extension=${extension},provider=${provider})`);
 			if (this._languageModelProxyProvider === provider) {
 				this._languageModelProxyProvider = undefined;
 				this._onDidChangeModelProxyAvailability.fire();

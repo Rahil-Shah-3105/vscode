@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { GitHubTelemetryNotification } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryData, ITelemetryService } from '../../../telemetry/common/telemetry.js';
 
 /* __GDPR__FRAGMENT__
@@ -210,6 +211,8 @@ export class CopilotGitHubTelemetryForwarder {
 
 	forward(notification: GitHubTelemetryNotification, agentHostTurnId?: string): void {
 		if (notification.restricted && !this._isRestrictedTelemetryEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering forward(notification=${notification},agentHostTurnId=${agentHostTurnId})`);
+			consoleObservableLogger.debug(`<<< Exiting forward(notification=${notification},agentHostTurnId=${agentHostTurnId})`);
 			return;
 		}
 
@@ -239,6 +242,7 @@ export class CopilotGitHubTelemetryForwarder {
 		// events only — deliberately not a telemetry-service-wide experiment
 		// property, so Claude/Codex/host events stay unstamped.
 		const assignmentContext = this._getVSCodeAssignmentContext();
+		consoleObservableLogger.debug(`forward(notification=${notification},agentHostTurnId=${agentHostTurnId}): assignmentContext → ${assignmentContext}`);
 		if (assignmentContext) {
 			data['abexp.assignmentcontext'] = assignmentContext;
 		}

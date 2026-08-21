@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -63,6 +64,7 @@ export class ScrollbarState {
 	private _computedSliderPosition: number;
 
 	constructor(arrowSize: number, scrollbarSize: number, oppositeScrollbarSize: number, visibleSize: number, scrollSize: number, scrollPosition: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(arrowSize=${arrowSize},scrollbarSize=${scrollbarSize},oppositeScrollbarSize=${oppositeScrollbarSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition})`);
 		this._scrollbarSize = Math.round(scrollbarSize);
 		this._oppositeScrollbarSize = Math.round(oppositeScrollbarSize);
 		this._arrowSize = Math.round(arrowSize);
@@ -72,23 +74,32 @@ export class ScrollbarState {
 		this._scrollPosition = scrollPosition;
 
 		this._computedAvailableSize = 0;
+		consoleObservableLogger.debug(`constructor(arrowSize=${arrowSize},scrollbarSize=${scrollbarSize},oppositeScrollbarSize=${oppositeScrollbarSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): this._visibleSize → ${this._visibleSize}`);
 		this._computedIsNeeded = false;
 		this._computedSliderSize = 0;
+		consoleObservableLogger.debug(`constructor(arrowSize=${arrowSize},scrollbarSize=${scrollbarSize},oppositeScrollbarSize=${oppositeScrollbarSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): this._scrollSize → ${this._scrollSize}`);
 		this._computedSliderRatio = 0;
 		this._computedSliderPosition = 0;
+		consoleObservableLogger.debug(`constructor(arrowSize=${arrowSize},scrollbarSize=${scrollbarSize},oppositeScrollbarSize=${oppositeScrollbarSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): this._scrollPosition → ${this._scrollPosition}`);
 
 		this._refreshComputedValues();
+		consoleObservableLogger.debug(`constructor(arrowSize=${arrowSize},scrollbarSize=${scrollbarSize},oppositeScrollbarSize=${oppositeScrollbarSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): this._computedAvailableSize → ${this._computedAvailableSize}`);
 	}
 
 	public clone(): ScrollbarState {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return new ScrollbarState(this._arrowSize, this._scrollbarSize, this._oppositeScrollbarSize, this._visibleSize, this._scrollSize, this._scrollPosition);
 	}
 
 	public setVisibleSize(visibleSize: number): boolean {
 		const iVisibleSize = Math.round(visibleSize);
+		consoleObservableLogger.debug(`setVisibleSize(visibleSize=${visibleSize}): iVisibleSize → ${iVisibleSize}`);
 		if (this._visibleSize !== iVisibleSize) {
+			consoleObservableLogger.debug(`>>> Entering setVisibleSize(visibleSize=${visibleSize})`);
 			this._visibleSize = iVisibleSize;
 			this._refreshComputedValues();
+			consoleObservableLogger.debug(`setVisibleSize(visibleSize=${visibleSize}): this._visibleSize → ${this._visibleSize}`);
 			return true;
 		}
 		return false;
@@ -96,9 +107,12 @@ export class ScrollbarState {
 
 	public setScrollSize(scrollSize: number): boolean {
 		const iScrollSize = Math.round(scrollSize);
+		consoleObservableLogger.debug(`setScrollSize(scrollSize=${scrollSize}): iScrollSize → ${iScrollSize}`);
 		if (this._scrollSize !== iScrollSize) {
+			consoleObservableLogger.debug(`>>> Entering setScrollSize(scrollSize=${scrollSize})`);
 			this._scrollSize = iScrollSize;
 			this._refreshComputedValues();
+			consoleObservableLogger.debug(`setScrollSize(scrollSize=${scrollSize}): this._scrollSize → ${this._scrollSize}`);
 			return true;
 		}
 		return false;
@@ -106,27 +120,38 @@ export class ScrollbarState {
 
 	public setScrollPosition(scrollPosition: number): boolean {
 		const iScrollPosition = Math.round(scrollPosition);
+		consoleObservableLogger.debug(`setScrollPosition(scrollPosition=${scrollPosition}): iScrollPosition → ${iScrollPosition}`);
 		if (this._scrollPosition !== iScrollPosition) {
+			consoleObservableLogger.debug(`>>> Entering setScrollPosition(scrollPosition=${scrollPosition})`);
 			this._scrollPosition = iScrollPosition;
 			this._refreshComputedValues();
+			consoleObservableLogger.debug(`setScrollPosition(scrollPosition=${scrollPosition}): this._scrollPosition → ${this._scrollPosition}`);
 			return true;
 		}
 		return false;
 	}
 
 	public setScrollbarSize(scrollbarSize: number): void {
+		consoleObservableLogger.debug(`>>> Entering setScrollbarSize(scrollbarSize=${scrollbarSize})`);
 		this._scrollbarSize = Math.round(scrollbarSize);
+		consoleObservableLogger.debug(`<<< Exiting setScrollbarSize(scrollbarSize=${scrollbarSize})`);
 	}
 
 	public setOppositeScrollbarSize(oppositeScrollbarSize: number): void {
+		consoleObservableLogger.debug(`>>> Entering setOppositeScrollbarSize(oppositeScrollbarSize=${oppositeScrollbarSize})`);
 		this._oppositeScrollbarSize = Math.round(oppositeScrollbarSize);
+		consoleObservableLogger.debug(`<<< Exiting setOppositeScrollbarSize(oppositeScrollbarSize=${oppositeScrollbarSize})`);
 	}
 
 	private static _computeValues(oppositeScrollbarSize: number, arrowSize: number, visibleSize: number, scrollSize: number, scrollPosition: number) {
+		consoleObservableLogger.debug(`>>> Entering _computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition})`);
 		const computedAvailableSize = Math.max(0, visibleSize - oppositeScrollbarSize);
 		const computedRepresentableSize = Math.max(0, computedAvailableSize - 2 * arrowSize);
+		consoleObservableLogger.debug(`_computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): computedAvailableSize → ${computedAvailableSize}`);
+		consoleObservableLogger.debug(`_computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): computedRepresentableSize → ${computedRepresentableSize}`);
 		const computedIsNeeded = (scrollSize > 0 && scrollSize > visibleSize);
 
+		consoleObservableLogger.debug(`_computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): computedIsNeeded → ${computedIsNeeded}`);
 		if (!computedIsNeeded) {
 			// There is no need for a slider
 			return {
@@ -140,12 +165,15 @@ export class ScrollbarState {
 
 		// We must artificially increase the size of the slider if needed, since the slider would be too small to grab with the mouse otherwise
 		const computedSliderSize = Math.round(Math.max(MINIMUM_SLIDER_SIZE, Math.floor(visibleSize * computedRepresentableSize / scrollSize)));
+		consoleObservableLogger.debug(`_computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): computedSliderSize → ${computedSliderSize}`);
 
 		// The slider can move from 0 to `computedRepresentableSize` - `computedSliderSize`
 		// in the same way `scrollPosition` can move from 0 to `scrollSize` - `visibleSize`.
 		const computedSliderRatio = (computedRepresentableSize - computedSliderSize) / (scrollSize - visibleSize);
+		consoleObservableLogger.debug(`_computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition}): computedSliderRatio → ${computedSliderRatio}`);
 		const computedSliderPosition = (scrollPosition * computedSliderRatio);
 
+		consoleObservableLogger.debug(`<<< Exiting _computeValues(oppositeScrollbarSize=${oppositeScrollbarSize},arrowSize=${arrowSize},visibleSize=${visibleSize},scrollSize=${scrollSize},scrollPosition=${scrollPosition})`);
 		return {
 			computedAvailableSize: Math.round(computedAvailableSize),
 			computedIsNeeded: computedIsNeeded,
@@ -156,39 +184,57 @@ export class ScrollbarState {
 	}
 
 	private _refreshComputedValues(): void {
+		consoleObservableLogger.debug('>>> Entering _refreshComputedValues()');
 		const r = ScrollbarState._computeValues(this._oppositeScrollbarSize, this._arrowSize, this._visibleSize, this._scrollSize, this._scrollPosition);
+		consoleObservableLogger.debug(`_refreshComputedValues(): r → ${r}`);
 		this._computedAvailableSize = r.computedAvailableSize;
 		this._computedIsNeeded = r.computedIsNeeded;
 		this._computedSliderSize = r.computedSliderSize;
+		consoleObservableLogger.debug(`_refreshComputedValues(): this._computedAvailableSize → ${this._computedAvailableSize}`);
 		this._computedSliderRatio = r.computedSliderRatio;
 		this._computedSliderPosition = r.computedSliderPosition;
+		consoleObservableLogger.debug(`_refreshComputedValues(): this._computedIsNeeded → ${this._computedIsNeeded}`);
 	}
 
 	public getArrowSize(): number {
+		consoleObservableLogger.debug('>>> Entering getArrowSize()');
+		consoleObservableLogger.debug('<<< Exiting getArrowSize()');
 		return this._arrowSize;
 	}
 
 	public getScrollPosition(): number {
+		consoleObservableLogger.debug('>>> Entering getScrollPosition()');
+		consoleObservableLogger.debug('<<< Exiting getScrollPosition()');
 		return this._scrollPosition;
 	}
 
 	public getRectangleLargeSize(): number {
+		consoleObservableLogger.debug('>>> Entering getRectangleLargeSize()');
+		consoleObservableLogger.debug('<<< Exiting getRectangleLargeSize()');
 		return this._computedAvailableSize;
 	}
 
 	public getRectangleSmallSize(): number {
+		consoleObservableLogger.debug('>>> Entering getRectangleSmallSize()');
+		consoleObservableLogger.debug('<<< Exiting getRectangleSmallSize()');
 		return this._scrollbarSize;
 	}
 
 	public isNeeded(): boolean {
+		consoleObservableLogger.debug('>>> Entering isNeeded()');
+		consoleObservableLogger.debug('<<< Exiting isNeeded()');
 		return this._computedIsNeeded;
 	}
 
 	public getSliderSize(): number {
+		consoleObservableLogger.debug('>>> Entering getSliderSize()');
+		consoleObservableLogger.debug('<<< Exiting getSliderSize()');
 		return this._computedSliderSize;
 	}
 
 	public getSliderPosition(): number {
+		consoleObservableLogger.debug('>>> Entering getSliderPosition()');
+		consoleObservableLogger.debug('<<< Exiting getSliderPosition()');
 		return this._computedSliderPosition;
 	}
 
@@ -198,7 +244,9 @@ export class ScrollbarState {
 	 */
 	public getDesiredScrollPositionFromOffset(offset: number): number {
 		if (!this._computedIsNeeded) {
+			consoleObservableLogger.debug(`>>> Entering getDesiredScrollPositionFromOffset(offset=${offset})`);
 			// no need for a slider
+			consoleObservableLogger.debug(`<<< Exiting getDesiredScrollPositionFromOffset(offset=${offset})`);
 			return 0;
 		}
 
@@ -214,7 +262,9 @@ export class ScrollbarState {
 	 */
 	public getDesiredScrollPositionFromOffsetPaged(offset: number): number {
 		if (!this._computedIsNeeded) {
+			consoleObservableLogger.debug(`>>> Entering getDesiredScrollPositionFromOffsetPaged(offset=${offset})`);
 			// no need for a slider
+			consoleObservableLogger.debug(`<<< Exiting getDesiredScrollPositionFromOffsetPaged(offset=${offset})`);
 			return 0;
 		}
 
@@ -233,7 +283,9 @@ export class ScrollbarState {
 	 */
 	public getDesiredScrollPositionFromDelta(delta: number): number {
 		if (!this._computedIsNeeded) {
+			consoleObservableLogger.debug(`>>> Entering getDesiredScrollPositionFromDelta(delta=${delta})`);
 			// no need for a slider
+			consoleObservableLogger.debug(`<<< Exiting getDesiredScrollPositionFromDelta(delta=${delta})`);
 			return 0;
 		}
 

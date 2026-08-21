@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,8 @@ import { mainWindow } from '../../../../../base/browser/window.js';
 export const IMicCaptureService = createDecorator<IMicCaptureService>('micCaptureService');
 
 export function getMediaCaptureWindow(targetWindow: Window & typeof globalThis): Window & typeof globalThis {
+	consoleObservableLogger.debug(`>>> Entering getMediaCaptureWindow(targetWindow=${targetWindow})`);
+	consoleObservableLogger.debug(`<<< Exiting getMediaCaptureWindow(targetWindow=${targetWindow})`);
 	return targetWindow === mainWindow ? targetWindow : mainWindow;
 }
 
@@ -26,6 +29,8 @@ export function getMediaCaptureWindow(targetWindow: Window & typeof globalThis):
 export const MIC_CAPTURE_CHUNK_SIZE = 512;
 
 export function isMicrophonePermissionDeniedError(error: unknown): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMicrophonePermissionDeniedError(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting isMicrophonePermissionDeniedError(error=${error})`);
 	return (error instanceof DOMException || error instanceof Error) && error.name === 'NotAllowedError';
 }
 
@@ -243,6 +248,8 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 	set isMuted(value: boolean) { this._isMuted = value; }
 
 	suppressUntil(timestamp: number): void {
+		consoleObservableLogger.debug(`>>> Entering suppressUntil(timestamp=${timestamp})`);
+		consoleObservableLogger.debug(`suppressUntil(timestamp=${timestamp}): this._suppressUntilTs → ${this._suppressUntilTs}`);
 		this._suppressUntilTs = timestamp;
 	}
 
@@ -251,7 +258,9 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 	}
 
 	prepare(window: Window & typeof globalThis): void {
+		consoleObservableLogger.debug(`>>> Entering prepare(window=${window})`);
 		this._window = this.getMediaCaptureWindow(window);
+		consoleObservableLogger.debug(`<<< Exiting prepare(window=${window})`);
 	}
 
 	async pttDown(turnId: string, passive: boolean = false): Promise<void> {
@@ -277,18 +286,26 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		this._resetDiagnosticCounters(turnId);
 		this._pttHeld = true;
 		this._pttStreaming = true;
+		consoleObservableLogger.debug(`pttDown(turnId=${turnId},passive=${passive}): this._pttHeld → ${this._pttHeld}`);
 		this._pttReleasedDuringAcquire = false;
 		this._isMuted = false;
+		consoleObservableLogger.debug(`pttDown(turnId=${turnId},passive=${passive}): this._pttStreaming → ${this._pttStreaming}`);
 
 		if (this._isCapturing) {
+			consoleObservableLogger.debug(`>>> Entering pttDown(turnId=${turnId},passive=${passive})`);
+			consoleObservableLogger.debug(`pttDown(turnId=${turnId},passive=${passive}): this._pttReleasedDuringAcquire → ${this._pttReleasedDuringAcquire}`);
 			this._onPttStart.fire(passive);
+			consoleObservableLogger.error(`Exception in pttDown(turnId=${turnId},passive=${passive}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting pttDown(turnId=${turnId},passive=${passive})`);
 			return;
 		}
 		if (!this._window) { return; }
+		consoleObservableLogger.debug(`pttDown(turnId=${turnId},passive=${passive}): this._isMuted → ${this._isMuted}`);
 		if (this._pttAcquiring) { return; }
 
 		this._pttAcquiring = true;
 		try {
+			consoleObservableLogger.debug(`pttDown(turnId=${turnId},passive=${passive}): this._pttAcquiring → ${this._pttAcquiring}`);
 			await this.startCapture(this._window);
 		} catch (err) {
 			if (pttGeneration !== this._pttGeneration) {
@@ -316,6 +333,7 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			this._onPttEnd.fire();
 			this.stopCapture();
 			this._scheduleDiagnosticFire();
+			consoleObservableLogger.debug(`pttDown(turnId=${turnId},passive=${passive}): this._diagReleasedDuringAcquire → ${this._diagReleasedDuringAcquire}`);
 		}
 	}
 
@@ -323,19 +341,25 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		if (!this._pttHeld) { return; }
 
 		if (this._pttAcquiring) {
+			consoleObservableLogger.debug('>>> Entering pttUp()');
 			this._pttReleasedDuringAcquire = true;
 			this._diagReleasedDuringAcquire = true;
+			consoleObservableLogger.debug(`pttUp(): this._pttReleasedDuringAcquire → ${this._pttReleasedDuringAcquire}`);
 			this._diagPttUpTs = Date.now();
 			this._scheduleDiagnosticFire();
+		consoleObservableLogger.debug(`pttUp(): this._diagReleasedDuringAcquire → ${this._diagReleasedDuringAcquire}`);
 			return;
 		}
 
 		if (!this._isCapturing) {
 			this._pttHeld = false;
 			this._pttStreaming = false;
+			consoleObservableLogger.debug(`pttUp(): this._pttHeld → ${this._pttHeld}`);
 			this._diagPttUpWithoutCapture = true;
 			this._diagPttUpTs = Date.now();
+			consoleObservableLogger.debug(`pttUp(): this._pttStreaming → ${this._pttStreaming}`);
 			this._scheduleDiagnosticFire();
+		consoleObservableLogger.debug(`pttUp(): this._diagPttUpWithoutCapture → ${this._diagPttUpWithoutCapture}`);
 			return;
 		}
 
@@ -351,9 +375,11 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		);
 		this._pttDrainSamplesSent = 0;
 		this._pttDrainFallbackTimer = setTimeout(() => {
+			consoleObservableLogger.debug(`pttUp(): this._pttDrainSamplesSent → ${this._pttDrainSamplesSent}`);
 			this._pttDrainFallbackTimer = undefined;
 			this._finishDrain();
 		}, MicCaptureService._PTT_DRAIN_WINDOW_MS + 250);
+		consoleObservableLogger.debug(`pttUp(): this._pttDrainFallbackTimer → ${this._pttDrainFallbackTimer}`);
 		this._scheduleDiagnosticFire();
 	}
 
@@ -365,32 +391,44 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		// for it nor emit our own ptt_end. The mic/AudioContext stays warm for
 		// the next press.
 		if (this._pttDrainFallbackTimer) {
+			consoleObservableLogger.debug('>>> Entering abortPtt()');
 			clearTimeout(this._pttDrainFallbackTimer);
 			this._pttDrainFallbackTimer = undefined;
 		}
 		this._pttDrainTargetSamples = 0;
+		consoleObservableLogger.debug(`abortPtt(): this._pttDrainFallbackTimer → ${this._pttDrainFallbackTimer}`);
+		consoleObservableLogger.debug(`abortPtt(): this._pttDrainTargetSamples → ${this._pttDrainTargetSamples}`);
 		this._pttDrainSamplesSent = 0;
 		this._pttGeneration++;
 		this._pttAcquiring = false;
+		consoleObservableLogger.debug(`abortPtt(): this._pttDrainSamplesSent → ${this._pttDrainSamplesSent}`);
 		this._pttHeld = false;
 		this._pttStreaming = false;
+		consoleObservableLogger.debug(`abortPtt(): this._pttAcquiring → ${this._pttAcquiring}`);
 		this._pttReleasedDuringAcquire = false;
 		// Still emit the per-press diagnostic (keyed by turnId), matching pttUp.
 		this._diagPttUpTs = Date.now();
+		consoleObservableLogger.debug(`abortPtt(): this._pttHeld → ${this._pttHeld}`);
 		this._scheduleDiagnosticFire();
 	}
 
 	async startCapture(window: Window & typeof globalThis): Promise<void> {
 		const captureWindow = this.getMediaCaptureWindow(window);
+		consoleObservableLogger.debug(`startCapture(window=${window}): captureWindow → ${captureWindow}`);
 		this._window = captureWindow;
 		if (this._isCapturing) { return; }
 		if (this._capturePromise) {
+			consoleObservableLogger.debug(`>>> Entering startCapture(window=${window})`);
+			consoleObservableLogger.debug(`startCapture(window=${window}): this._window → ${this._window}`);
+			consoleObservableLogger.debug(`<<< Exiting startCapture(window=${window})`);
 			return this._capturePromise;
 		}
 		const capturePromise = this._startCapture(captureWindow);
+		consoleObservableLogger.debug(`startCapture(window=${window}): capturePromise → ${capturePromise}`);
 		this._capturePromise = capturePromise;
 		try {
 			await capturePromise;
+			consoleObservableLogger.debug(`startCapture(window=${window}): this._capturePromise → ${this._capturePromise}`);
 		} finally {
 			if (this._capturePromise === capturePromise) {
 				this._capturePromise = undefined;
@@ -401,6 +439,7 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 	private async _startCapture(window: Window & typeof globalThis): Promise<void> {
 		const captureGeneration = this._captureGeneration;
 		const deviceId = this.storageService.get(AgentsVoiceStorageKeys.MicrophoneDevice, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_startCapture(window=${window}): deviceId → ${deviceId}`);
 		const audioConstraints: MediaTrackConstraints = {
 			channelCount: 1,
 			sampleRate: 16000,
@@ -408,9 +447,13 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			noiseSuppression: true,
 		};
 		if (deviceId) {
+			consoleObservableLogger.debug(`>>> Entering _startCapture(window=${window})`); const _start = Date.now();
+			consoleObservableLogger.error(`Exception in _startCapture(window=${window}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _startCapture(window=${window})`);
 			audioConstraints.deviceId = { exact: deviceId };
 		}
 
+		consoleObservableLogger.debug(`_startCapture(window=${window}): audioConstraints.deviceId → ${audioConstraints.deviceId}`);
 		let micStream: MediaStream;
 		try {
 			micStream = await window.navigator.mediaDevices.getUserMedia({
@@ -443,11 +486,14 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		}
 		this._micStream = micStream;
 
+		consoleObservableLogger.debug(`_startCapture(window=${window}): this._micStream → ${this._micStream}`);
 		const cleanupFailedCapture = () => {
+			consoleObservableLogger.debug('>>> Entering cleanupFailedCapture()');
 			if (this._micStream === micStream) {
 				this._stopCaptureResources();
 			} else {
 				micStream.getTracks().forEach(track => track.stop());
+				consoleObservableLogger.debug('<<< Exiting cleanupFailedCapture()');
 			}
 		};
 
@@ -460,6 +506,8 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			this._micTrackListeners.clear();
 			this._micMutedNotified = false;
 			const audioTrack = micStream.getAudioTracks()[0];
+			consoleObservableLogger.debug(`_startCapture(window=${window}): audioTrack → ${audioTrack}`);
+			consoleObservableLogger.debug(`_startCapture(window=${window}): this._micMutedNotified → ${this._micMutedNotified}`);
 			if (audioTrack) {
 				if (audioTrack.muted) {
 					this._notifyMicrophoneMuted();
@@ -475,11 +523,14 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			source = ctx.createMediaStreamSource(micStream);
 
 			const analyser = ctx.createAnalyser();
+			consoleObservableLogger.debug(`_startCapture(window=${window}): analyser → ${analyser}`);
 			analyser.fftSize = 256;
 			source.connect(analyser);
+			consoleObservableLogger.debug(`_startCapture(window=${window}): analyser.fftSize → ${analyser.fftSize}`);
 			this._analyserNode = analyser;
 		} catch (err) {
 			cleanupFailedCapture();
+			consoleObservableLogger.debug(`_startCapture(window=${window}): this._analyserNode → ${this._analyserNode}`);
 			throw err;
 		}
 
@@ -502,6 +553,7 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			const isPostReleaseCallback = !this._pttStreaming && inDiagWindow;
 
 			if (this._isMuted) {
+				consoleObservableLogger.debug(`_startCapture(window=${window}): nowTs → ${nowTs}`);
 				if (isDrainCallback) { this._diagDrainSkippedByMute++; }
 				if (isPostReleaseCallback) { this._diagPostReleaseSkippedByMute++; }
 				return;
@@ -525,8 +577,10 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			this._diagChunksSent++;
 			this._diagSamplesSent += samples.length;
 			if (isDrainCallback) {
+				consoleObservableLogger.debug(`_startCapture(window=${window}): b64 → ${b64}`);
 				this._diagDrainFired = true;
 				this._diagDrainChunks++;
+				consoleObservableLogger.debug(`_startCapture(window=${window}): this._diagDrainFired → ${this._diagDrainFired}`);
 				this._diagDrainSamples += samples.length;
 				this._pttDrainSamplesSent += samples.length;
 			}
@@ -551,31 +605,38 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		// stopCapture() may have run while the worklet module was loading.
 		if (this._micCtx !== ctx) {
 			try { node.disconnect(); } catch { /* ignore */ }
+			consoleObservableLogger.info(`_startCapture(window=${window}): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 
 		try {
 			this._workletNode = node;
 			source.connect(node);
+			consoleObservableLogger.debug(`_startCapture(window=${window}): this._workletNode → ${this._workletNode}`);
 			node.connect(ctx.destination);
 			this._isCapturing = true;
 		} catch (err) {
 			cleanupFailedCapture();
+			consoleObservableLogger.debug(`_startCapture(window=${window}): this._isCapturing → ${this._isCapturing}`);
 			throw err;
 		}
 	}
 
 	private _notifyMicPermissionDenied(err: unknown): void {
 		if (isMicrophonePermissionDeniedError(err)) {
+			consoleObservableLogger.debug(`>>> Entering _notifyMicPermissionDenied(err=${err})`);
 			this.notificationService.notify({
 				severity: Severity.Error,
 				message: localize('mic.permissionDenied', "Microphone access was denied. Grant microphone permission in your system settings to use Voice Mode."),
 			});
+				consoleObservableLogger.debug(`<<< Exiting _notifyMicPermissionDenied(err=${err})`);
 		}
 	}
 
 	private _notifyMicrophoneMuted(): void {
 		if (this._micMutedNotified) {
+			consoleObservableLogger.debug('>>> Entering _notifyMicrophoneMuted()');
+			consoleObservableLogger.debug('<<< Exiting _notifyMicrophoneMuted()');
 			return;
 		}
 		this._micMutedNotified = true;
@@ -584,26 +645,34 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			severity: Severity.Warning,
 			message: localize('mic.hardwareMuted', "Your microphone appears to be muted or disabled, possibly by a hardware switch. Voice Mode won't hear you until it's re-enabled."),
 		});
+		consoleObservableLogger.debug(`_notifyMicrophoneMuted(): this._micMutedNotified → ${this._micMutedNotified}`);
 	}
 
 	private _stopCaptureResources(): void {
 		this._captureGeneration++;
 		this._capturePromise = undefined;
 		if (this._workletNode) {
+			consoleObservableLogger.debug('>>> Entering _stopCaptureResources()');
+			consoleObservableLogger.debug(`_stopCaptureResources(): this._capturePromise → ${this._capturePromise}`);
 			this._workletNode.port.onmessage = null;
 			try { this._workletNode.disconnect(); } catch { /* ignore */ }
 			this._workletNode = undefined;
 		}
 		this._analyserNode = undefined;
+		consoleObservableLogger.debug(`_stopCaptureResources(): this._workletNode → ${this._workletNode}`);
+		consoleObservableLogger.debug(`_stopCaptureResources(): this._analyserNode → ${this._analyserNode}`);
 		this._micCtx?.close();
 		this._micCtx = undefined;
 		if (this._micStream) {
+			consoleObservableLogger.debug(`_stopCaptureResources(): this._micCtx → ${this._micCtx}`);
 			this._micStream.getTracks().forEach(t => t.stop());
 			this._micStream = null;
 		}
 		this._micTrackListeners.clear();
+		consoleObservableLogger.debug(`_stopCaptureResources(): this._micStream → ${this._micStream}`);
 		this._micMutedNotified = false;
 		this._isCapturing = false;
+		consoleObservableLogger.debug(`_stopCaptureResources(): this._micMutedNotified → ${this._micMutedNotified}`);
 	}
 
 	stopCapture(): void {
@@ -615,26 +684,36 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 		// already torn down or are about to tear down the backend
 		// connection.
 		if (this._pttDrainFallbackTimer) {
+			consoleObservableLogger.debug('>>> Entering stopCapture()');
+			consoleObservableLogger.debug(`stopCapture(): this._pttAcquiring → ${this._pttAcquiring}`);
 			clearTimeout(this._pttDrainFallbackTimer);
 			this._pttDrainFallbackTimer = undefined;
 		}
 		this._pttDrainTargetSamples = 0;
+		consoleObservableLogger.debug(`stopCapture(): this._pttDrainFallbackTimer → ${this._pttDrainFallbackTimer}`);
+		consoleObservableLogger.debug(`stopCapture(): this._pttDrainTargetSamples → ${this._pttDrainTargetSamples}`);
 		this._pttDrainSamplesSent = 0;
 		this._pttHeld = false;
 		this._pttStreaming = false;
+		consoleObservableLogger.debug(`stopCapture(): this._pttDrainSamplesSent → ${this._pttDrainSamplesSent}`);
+		consoleObservableLogger.debug(`stopCapture(): this._pttReleasedDuringAcquire → ${this._pttReleasedDuringAcquire}`);
 		this._pttReleasedDuringAcquire = false;
 	}
 
 	override dispose(): void {
 		if (this._diagFireTimer) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			clearTimeout(this._diagFireTimer);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._diagFireTimer = undefined;
 		}
 		if (this._pttDrainFallbackTimer) {
+			consoleObservableLogger.debug(`dispose(): this._diagFireTimer → ${this._diagFireTimer}`);
 			clearTimeout(this._pttDrainFallbackTimer);
 			this._pttDrainFallbackTimer = undefined;
 		}
 		this.stopCapture();
+		consoleObservableLogger.debug(`dispose(): this._pttDrainFallbackTimer → ${this._pttDrainFallbackTimer}`);
 		super.dispose();
 	}
 
@@ -645,39 +724,54 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 	 */
 	private _finishDrain(): void {
 		if (this._pttDrainFallbackTimer) {
+			consoleObservableLogger.debug('>>> Entering _finishDrain()');
 			clearTimeout(this._pttDrainFallbackTimer);
 			this._pttDrainFallbackTimer = undefined;
 		}
 		this._pttDrainTargetSamples = 0;
+		consoleObservableLogger.debug(`_finishDrain(): this._pttDrainFallbackTimer → ${this._pttDrainFallbackTimer}`);
+		consoleObservableLogger.debug(`_finishDrain(): this._pttDrainTargetSamples → ${this._pttDrainTargetSamples}`);
 		this._pttDrainSamplesSent = 0;
 		if (this._pttStreaming && !this._pttHeld) {
 			this._pttStreaming = false;
+			consoleObservableLogger.debug(`_finishDrain(): this._pttDrainSamplesSent → ${this._pttDrainSamplesSent}`);
+			consoleObservableLogger.debug(`_finishDrain(): this._pttStreaming → ${this._pttStreaming}`);
 			this._onPttEnd.fire();
 		}
 	}
 
 	private _resetDiagnosticCounters(turnId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _resetDiagnosticCounters(turnId=${turnId})`);
 		this._diagTurnId = turnId;
 		this._diagPttDownTs = Date.now();
 		this._diagPttUpTs = 0;
 		this._diagChunksSent = 0;
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagTurnId → ${this._diagTurnId}`);
 		this._diagSamplesSent = 0;
 		this._diagDrainFired = false;
 		this._diagDrainChunks = 0;
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagPttUpTs → ${this._diagPttUpTs}`);
 		this._diagDrainSamples = 0;
 		this._diagDrainSkippedByMute = 0;
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagChunksSent → ${this._diagChunksSent}`);
 		this._diagDrainSkippedBySuppression = 0;
 		this._diagPostReleaseCallbacks = 0;
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagSamplesSent → ${this._diagSamplesSent}`);
 		this._diagPostReleaseSamples = 0;
 		this._diagPostReleaseSkippedByMute = 0;
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagDrainFired → ${this._diagDrainFired}`);
 		this._diagPostReleaseSkippedBySuppression = 0;
 		this._diagReleasedDuringAcquire = false;
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagDrainChunks → ${this._diagDrainChunks}`);
+		consoleObservableLogger.debug(`_resetDiagnosticCounters(turnId=${turnId}): this._diagPttUpWithoutCapture → ${this._diagPttUpWithoutCapture}`);
 		this._diagPttUpWithoutCapture = false;
 	}
 
 	private _scheduleDiagnosticFire(): void {
 		if (this._diagFireTimer) {
+			consoleObservableLogger.debug('>>> Entering _scheduleDiagnosticFire()');
 			clearTimeout(this._diagFireTimer);
+			consoleObservableLogger.debug('<<< Exiting _scheduleDiagnosticFire()');
 			this._diagFireTimer = undefined;
 		}
 		this._diagFireTimer = setTimeout(() => {
@@ -688,13 +782,16 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 
 	private _flushPendingDiagnostic(): void {
 		if (this._diagFireTimer) {
+			consoleObservableLogger.debug('>>> Entering _flushPendingDiagnostic()');
 			clearTimeout(this._diagFireTimer);
 			this._diagFireTimer = undefined;
 			this._emitDiagnostic();
+			consoleObservableLogger.debug(`_flushPendingDiagnostic(): this._diagFireTimer → ${this._diagFireTimer}`);
 		}
 	}
 
 	private _emitDiagnostic(): void {
+		consoleObservableLogger.debug('>>> Entering _emitDiagnostic()');
 		if (!this._diagTurnId && this._diagPttDownTs === 0) { return; }
 		const msHeld = this._diagPttUpTs > 0 ? this._diagPttUpTs - this._diagPttDownTs : 0;
 		this._onPttDiagnostic.fire({
@@ -716,6 +813,7 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
 			releasedDuringAcquire: this._diagReleasedDuringAcquire,
 			pttUpWithoutCapture: this._diagPttUpWithoutCapture,
 		});
+		consoleObservableLogger.debug('<<< Exiting _emitDiagnostic()');
 	}
 }
 
@@ -724,16 +822,22 @@ export class MicCaptureService extends Disposable implements IMicCaptureService 
  */
 function encodeRawPcm16Base64(samples: Float32Array, win: Window & typeof globalThis): string {
 	const buf = new ArrayBuffer(samples.length * 2);
+	consoleObservableLogger.debug(`encodeRawPcm16Base64(samples=${samples},win=${win}): buf → ${buf}`);
 	const view = new DataView(buf);
+	consoleObservableLogger.debug(`encodeRawPcm16Base64(samples=${samples},win=${win}): view → ${view}`);
 	for (let i = 0; i < samples.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering encodeRawPcm16Base64(samples=${samples},win=${win})`);
 		const s = Math.max(-1, Math.min(1, samples[i]));
 		view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+		consoleObservableLogger.debug(`encodeRawPcm16Base64(samples=${samples},win=${win}): s → ${s}`);
 	}
 	const bytes = new Uint8Array(buf);
+	consoleObservableLogger.debug(`encodeRawPcm16Base64(samples=${samples},win=${win}): bytes → ${bytes}`);
 	let binaryStr = '';
 	for (let i = 0; i < bytes.length; i++) {
 		binaryStr += String.fromCharCode(bytes[i]);
 	}
+	consoleObservableLogger.debug(`encodeRawPcm16Base64(samples=${samples},win=${win}): binaryStr → ${binaryStr}`);
 	return win.btoa(binaryStr);
 }
 

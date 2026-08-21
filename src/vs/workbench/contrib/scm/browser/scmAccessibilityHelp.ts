@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,10 +28,15 @@ export class SCMAccessibilityHelp implements IAccessibleViewImplementation {
 	);
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): commandService → ${commandService}`);
 		const scmViewService = accessor.get(ISCMViewService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): scmViewService → ${scmViewService}`);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): viewsService → ${viewsService}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new SCMAccessibilityHelpContentProvider(commandService, scmViewService, viewsService);
 	}
 }
@@ -64,6 +70,7 @@ class SCMAccessibilityHelpContentProvider extends Disposable implements IAccessi
 				break;
 			default:
 				this._commandService.executeCommand('workbench.view.scm');
+				consoleObservableLogger.debug('<<< Exiting onClose()');
 		}
 	}
 
@@ -72,16 +79,21 @@ class SCMAccessibilityHelpContentProvider extends Disposable implements IAccessi
 
 		// Active Repository State
 		if (this._scmViewService.visibleRepositories.length > 1) {
+			consoleObservableLogger.debug('>>> Entering provideContent()');
 			const repositoryList = this._scmViewService.visibleRepositories.map(r => r.provider.name).join(', ');
 			content.push(localize('state-msg1', "Visible repositories: {0}", repositoryList));
+			consoleObservableLogger.debug('<<< Exiting provideContent()');
+			consoleObservableLogger.debug(`provideContent(): repositoryList → ${repositoryList}`);
 		}
 
 		const focusedRepository = this._scmViewService.focusedRepository;
+		consoleObservableLogger.debug(`provideContent(): focusedRepository → ${focusedRepository}`);
 		if (focusedRepository) {
 			content.push(localize('state-msg2', "Repository: {0}", focusedRepository.provider.name));
 
 			// History Item Reference
 			const currentHistoryItemRef = focusedRepository.provider.historyProvider.get()?.historyItemRef.get();
+			consoleObservableLogger.debug(`provideContent(): currentHistoryItemRef → ${currentHistoryItemRef}`);
 			if (currentHistoryItemRef) {
 				content.push(localize('state-msg3', "History item reference: {0}", currentHistoryItemRef.name));
 			}
@@ -93,9 +105,11 @@ class SCMAccessibilityHelpContentProvider extends Disposable implements IAccessi
 
 			// Action Button
 			const actionButton = focusedRepository.provider.actionButton.get();
+			consoleObservableLogger.debug(`provideContent(): actionButton → ${actionButton}`);
 			if (actionButton) {
 				const label = actionButton.command.tooltip ?? actionButton.command.title;
 				const enablementLabel = actionButton.enabled ? localize('enabled', "enabled") : localize('disabled', "disabled");
+				consoleObservableLogger.debug(`provideContent(): enablementLabel → ${enablementLabel}`);
 				content.push(localize('state-msg5', "Action button: {0}, {1}", label, enablementLabel));
 			}
 

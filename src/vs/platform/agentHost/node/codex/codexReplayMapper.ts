@@ -37,6 +37,7 @@ import { getServerToolDisplay } from '../shared/serverToolGroups.js';
 import type { Thread } from './protocol/generated/v2/Thread.js';
 import type { ThreadItem } from './protocol/generated/v2/ThreadItem.js';
 import type { Turn as CodexTurn } from './protocol/generated/v2/Turn.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Reconstruct protocol {@link Turn}s from codex's `thread/read` response.
@@ -85,15 +86,20 @@ type CommandExecutionItem = Extract<ThreadItem, { type: 'commandExecution' }>;
 
 function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefined, rolloutCoordination: readonly ICodexThreadCoordinationCall[] | undefined): Turn | undefined {
 	let userText = '';
+	consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): userText → ${userText}`);
 	const parts: ResponsePart[] = [];
 	const linkedCreatedThreadIds = new Set<string>();
+	consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): linkedCreatedThreadIds → ${linkedCreatedThreadIds}`);
 	const remainingRolloutCoordination = new Map<string, number>();
+	consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): remainingRolloutCoordination → ${remainingRolloutCoordination}`);
 	for (const coordination of rolloutCoordination ?? []) {
+		consoleObservableLogger.debug(`>>> Entering replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination})`);
 		const key = threadCoordinationKey(coordination);
 		remainingRolloutCoordination.set(key, (remainingRolloutCoordination.get(key) ?? 0) + 1);
 		if (coordination.toolName === SessionServerToolName.CreateSession) {
 			linkedCreatedThreadIds.add(coordination.targetThreadId);
 		}
+		consoleObservableLogger.debug(`<<< Exiting replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination})`);
 		parts.push(threadCoordinationToolCallPart(coordination));
 	}
 	// Separate consecutive agent messages so the chat model's separator-less
@@ -105,15 +111,18 @@ function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefine
 	// mirroring the live mapper's `pendingPreflight` state machine.
 	let pendingPreflight: { command: string; item: CommandExecutionItem } | undefined;
 	const flushPreflight = () => {
+		consoleObservableLogger.debug('>>> Entering flushPreflight()');
 		if (pendingPreflight) {
 			parts.push(shellToolCallPart(pendingPreflight.item, pendingPreflight.command));
 			pendingPreflight = undefined;
+			consoleObservableLogger.debug('<<< Exiting flushPreflight()');
 		}
 	};
 
 	for (const item of codexTurn.items ?? []) {
 		if (item.type === 'commandExecution') {
 			const command = unwrapShellInvocation(item.command ?? '');
+			consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): command → ${command}`);
 			if (pendingPreflight && pendingPreflight.command === command) {
 				// Escalated re-run of the deferred pre-flight: render only this
 				// item (it carries the real output/approval), dropping the
@@ -124,7 +133,9 @@ function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefine
 			}
 			flushPreflight();
 			const success = item.status === 'completed' && (item.exitCode === 0 || item.exitCode === null);
+			consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): success → ${success}`);
 			const output = item.aggregatedOutput ?? '';
+			consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): output → ${output}`);
 			if (success && !output) {
 				pendingPreflight = { command, item };
 				continue;
@@ -149,8 +160,10 @@ function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefine
 			}
 		} else if (item.type === 'agentMessage') {
 			const message = extractCodexCreatedThreadDirectives(item.text ?? '');
+			consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): message → ${message}`);
 			if (message.text.length > 0) {
 				const separator = agentMessageCount > 0 ? '\n\n' : '';
+				consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): separator → ${separator}`);
 				agentMessageCount++;
 				parts.push({
 					kind: ResponsePartKind.Markdown,
@@ -177,9 +190,12 @@ function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefine
 			parts.push(fileChangeToolCallPart(item));
 		} else if (item.type === 'dynamicToolCall') {
 			const coordination = getCodexThreadCoordinationCall(item);
+			consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): coordination → ${coordination}`);
 			if (coordination) {
 				const key = threadCoordinationKey(coordination);
+				consoleObservableLogger.warn(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): key → ${key}`);
 				const duplicateCount = remainingRolloutCoordination.get(key) ?? 0;
+				consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): duplicateCount → ${duplicateCount}`);
 				if (duplicateCount > 0) {
 					remainingRolloutCoordination.set(key, duplicateCount - 1);
 				} else {
@@ -200,6 +216,7 @@ function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefine
 	}
 	flushPreflight();
 	const delegation = parseCodexDelegation(userText);
+	consoleObservableLogger.debug(`replayTurnToTurn(codexTurn=${codexTurn},model=${model},rolloutCoordination=${rolloutCoordination}): delegation → ${delegation}`);
 
 	// If we got nothing recognizable, drop the turn — there's nothing for
 	// the UI to render.
@@ -223,6 +240,7 @@ function replayTurnToTurn(codexTurn: CodexTurn, model: ModelSelection | undefine
 }
 
 function threadCoordinationToolCallPart(coordination: ICodexThreadCoordinationCall): ToolCallResponsePart {
+	consoleObservableLogger.debug(`>>> Entering threadCoordinationToolCallPart(coordination=${coordination})`);
 	const display = getServerToolDisplay(coordination.toolName, coordination.toolInput, { text: coordination.openLink, success: true });
 	return {
 		kind: ResponsePartKind.ToolCall,
@@ -239,14 +257,19 @@ function threadCoordinationToolCallPart(coordination: ICodexThreadCoordinationCa
 			content: [{ type: ToolResultContentType.Text, text: coordination.openLink }],
 		},
 	};
+	consoleObservableLogger.debug(`<<< Exiting threadCoordinationToolCallPart(coordination=${coordination})`);
 }
 
 function threadCoordinationKey(coordination: ICodexThreadCoordinationCall): string {
+	consoleObservableLogger.debug(`>>> Entering threadCoordinationKey(coordination=${coordination})`);
+	consoleObservableLogger.debug(`<<< Exiting threadCoordinationKey(coordination=${coordination})`);
 	return `${coordination.toolName}\0${coordination.targetThreadId}`;
 }
 
 function getServerToolPastTenseMessage(toolName: SessionServerToolName.CreateSession): string {
+	consoleObservableLogger.debug(`>>> Entering getServerToolPastTenseMessage(toolName=${toolName})`);
 	const pastTenseMessage = getServerToolDisplay(toolName, {})?.pastTenseMessage;
+	consoleObservableLogger.debug(`getServerToolPastTenseMessage(toolName=${toolName}): pastTenseMessage → ${pastTenseMessage}`);
 	return typeof pastTenseMessage === 'string' ? pastTenseMessage : pastTenseMessage?.markdown ?? toolName;
 }
 
@@ -254,6 +277,8 @@ function getServerToolPastTenseMessage(toolName: SessionServerToolName.CreateSes
 function codexTurnTiming(codexTurn: CodexTurn): { startedAt?: string; duration?: number } {
 	const startedAtSeconds = codexTurn.startedAt;
 	if (typeof startedAtSeconds !== 'number' || !Number.isFinite(startedAtSeconds)) {
+		consoleObservableLogger.debug(`>>> Entering codexTurnTiming(codexTurn=${codexTurn})`);
+		consoleObservableLogger.debug(`<<< Exiting codexTurnTiming(codexTurn=${codexTurn})`);
 		return {};
 	}
 	const duration = typeof codexTurn.durationMs === 'number' && Number.isFinite(codexTurn.durationMs) && codexTurn.durationMs >= 0
@@ -268,18 +293,24 @@ function codexTurnTiming(codexTurn: CodexTurn): { startedAt?: string; duration?:
 }
 
 function textContent(output: string): ToolResultContent[] | undefined {
+	consoleObservableLogger.debug(`>>> Entering textContent(output=${output})`);
+	consoleObservableLogger.debug(`<<< Exiting textContent(output=${output})`);
 	return output ? [{ type: ToolResultContentType.Text, text: output }] : undefined;
 }
 
 function shellToolCallPart(item: CommandExecutionItem, command: string): ToolCallResponsePart {
+	consoleObservableLogger.debug(`>>> Entering shellToolCallPart(item=${item},command=${command})`);
 	const success = item.status === 'completed' && (item.exitCode === 0 || item.exitCode === null);
+	consoleObservableLogger.debug(`shellToolCallPart(item=${item},command=${command}): success → ${success}`);
 	const output = item.aggregatedOutput ?? '';
+	consoleObservableLogger.debug(`shellToolCallPart(item=${item},command=${command}): output → ${output}`);
 	const exit = item.exitCode;
 	const pastTense = success
 		? `Ran \`${command}\``
 		: exit !== null
 			? `Ran \`${command}\` (exit ${exit})`
 			: `Ran \`${command}\` (failed)`;
+	consoleObservableLogger.debug(`<<< Exiting shellToolCallPart(item=${item},command=${command})`);
 	return {
 		kind: ResponsePartKind.ToolCall,
 		toolCall: {
@@ -300,7 +331,9 @@ function shellToolCallPart(item: CommandExecutionItem, command: string): ToolCal
 }
 
 function webSearchToolCallPart(item: Extract<ThreadItem, { type: 'webSearch' }>): ToolCallResponsePart {
+	consoleObservableLogger.debug(`>>> Entering webSearchToolCallPart(item=${item})`);
 	const query = describeWebSearch(item.query, item.action);
+	consoleObservableLogger.debug(`<<< Exiting webSearchToolCallPart(item=${item})`);
 	return {
 		kind: ResponsePartKind.ToolCall,
 		toolCall: {
@@ -319,8 +352,11 @@ function webSearchToolCallPart(item: Extract<ThreadItem, { type: 'webSearch' }>)
 }
 
 function imageGenerationToolCallPart(item: Extract<ThreadItem, { type: 'imageGeneration' }>): ToolCallResponsePart {
+	consoleObservableLogger.debug(`>>> Entering imageGenerationToolCallPart(item=${item})`);
 	const success = item.status === 'completed' && item.result.length > 0;
+	consoleObservableLogger.debug(`imageGenerationToolCallPart(item=${item}): success → ${success}`);
 	const labels = codexImageGenerationLabels(item.status);
+	consoleObservableLogger.debug(`<<< Exiting imageGenerationToolCallPart(item=${item})`);
 	return {
 		kind: ResponsePartKind.ToolCall,
 		toolCall: {
@@ -340,9 +376,13 @@ function imageGenerationToolCallPart(item: Extract<ThreadItem, { type: 'imageGen
 }
 
 function fileChangeToolCallPart(item: Extract<ThreadItem, { type: 'fileChange' }>): ToolCallResponsePart {
+	consoleObservableLogger.debug(`>>> Entering fileChangeToolCallPart(item=${item})`);
 	const success = item.status === 'completed';
+	consoleObservableLogger.debug(`fileChangeToolCallPart(item=${item}): success → ${success}`);
 	const summary = describeFileChange(item.changes) || 'Apply file changes';
+	consoleObservableLogger.debug(`fileChangeToolCallPart(item=${item}): summary → ${summary}`);
 	const output = fileChangeOutput(item.changes);
+	consoleObservableLogger.debug(`<<< Exiting fileChangeToolCallPart(item=${item})`);
 	return {
 		kind: ResponsePartKind.ToolCall,
 		toolCall: {
@@ -361,7 +401,9 @@ function fileChangeToolCallPart(item: Extract<ThreadItem, { type: 'fileChange' }
 }
 
 function compactionToolCallPart(): ToolCallResponsePart {
+	consoleObservableLogger.debug('>>> Entering compactionToolCallPart()');
 	const labels = codexCompactionLabels();
+	consoleObservableLogger.debug('<<< Exiting compactionToolCallPart()');
 	return {
 		kind: ResponsePartKind.ToolCall,
 		toolCall: {

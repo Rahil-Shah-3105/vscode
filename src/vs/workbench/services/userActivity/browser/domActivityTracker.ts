@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from '../../../../base/browser/window.js';
 import { Event } from '../../../../base/common/event.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -32,20 +33,27 @@ const eventListenerOptions: AddEventListenerOptions = {
 export class DomActivityTracker extends Disposable {
 	constructor(userActivityService: IUserActivityService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userActivityService=${userActivityService})`);
 
 		let intervalsWithoutActivity = MIN_INTERVALS_WITHOUT_ACTIVITY;
+		consoleObservableLogger.debug(`constructor(userActivityService=${userActivityService}): intervalsWithoutActivity → ${intervalsWithoutActivity}`);
 		const intervalTimer = this._register(new dom.WindowIntervalTimer());
+		consoleObservableLogger.debug(`constructor(userActivityService=${userActivityService}): intervalTimer → ${intervalTimer}`);
 		const activeMutex = this._register(new MutableDisposable());
+		consoleObservableLogger.debug(`constructor(userActivityService=${userActivityService}): activeMutex → ${activeMutex}`);
 		activeMutex.value = userActivityService.markActive();
 
 		const onInterval = () => {
+			consoleObservableLogger.debug('>>> Entering onInterval()');
 			if (++intervalsWithoutActivity === MIN_INTERVALS_WITHOUT_ACTIVITY) {
 				activeMutex.clear();
 				intervalTimer.cancel();
+				consoleObservableLogger.debug('<<< Exiting onInterval()');
 			}
 		};
 
 		const onActivity = (targetWindow: Window & typeof globalThis) => {
+			consoleObservableLogger.debug(`>>> Entering onActivity(targetWindow=${targetWindow})`);
 			// if was inactive, they've now returned
 			if (intervalsWithoutActivity === MIN_INTERVALS_WITHOUT_ACTIVITY) {
 				activeMutex.value = userActivityService.markActive();
@@ -53,6 +61,7 @@ export class DomActivityTracker extends Disposable {
 			}
 
 			intervalsWithoutActivity = 0;
+			consoleObservableLogger.debug(`<<< Exiting onActivity(targetWindow=${targetWindow})`);
 		};
 
 		this._register(Event.runAndSubscribe(dom.onDidRegisterWindow, ({ window, disposables }) => {
@@ -62,5 +71,6 @@ export class DomActivityTracker extends Disposable {
 		}, { window: mainWindow, disposables: this._store }));
 
 		onActivity(mainWindow);
+		consoleObservableLogger.debug(`<<< Exiting constructor(userActivityService=${userActivityService})`);
 	}
 }

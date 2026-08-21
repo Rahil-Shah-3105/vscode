@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,13 +46,18 @@ export class GutterIndicatorMenuContent {
 	}
 
 	public toDisposableLiveElement(): LiveElement {
+		consoleObservableLogger.debug('>>> Entering toDisposableLiveElement()');
+		consoleObservableLogger.debug('<<< Exiting toDisposableLiveElement()');
 		return this._createHoverContent().toDisposableLiveElement();
 	}
 
 	private _createHoverContent() {
+		consoleObservableLogger.debug('>>> Entering _createHoverContent()');
 		const activeElement = observableValue<string | undefined>('active', undefined);
 
+		consoleObservableLogger.debug(`_createHoverContent(): activeElement → ${activeElement}`);
 		const createOptionArgs = (options: { id: string; title: string; icon: IObservable<ThemeIcon> | ThemeIcon; commandId: string | IObservable<string>; commandArgs?: unknown[] }): FirstFnArg<typeof option> => {
+			consoleObservableLogger.debug(`>>> Entering createOptionArgs(options=${options})`);
 			return {
 				title: options.title,
 				icon: options.icon,
@@ -64,6 +70,7 @@ export class GutterIndicatorMenuContent {
 					return this._commandService.executeCommand(commandId, ...(options.commandArgs ?? []));
 				},
 			};
+			consoleObservableLogger.debug(`<<< Exiting createOptionArgs(options=${options})`);
 		};
 
 		const extensionCommandGroups = this._data.extensionCommands.map(group =>
@@ -121,10 +128,12 @@ export class GutterIndicatorMenuContent {
 			onHoverChange: v => activeElement.set(v ? 'model_' + m.id : undefined, undefined),
 			onAction: () => {
 				this._close(true);
+				consoleObservableLogger.debug(`_createHoverContent(): title → ${title}`);
 				this._data.setModelId?.(m.id);
 			},
 		})) ?? [] : [];
 
+		consoleObservableLogger.debug(`_createHoverContent(): modelOptions → ${modelOptions}`);
 		const toggleCollapsedMode = this._inlineEditsShowCollapsed.map(showCollapsed => showCollapsed ?
 			option(createOptionArgs({
 				id: 'showExpanded',
@@ -168,6 +177,9 @@ export class GutterIndicatorMenuContent {
 			{ hoverDelegate: nativeHoverDelegate /* unable to show hover inside another hover */ }
 		) : undefined;
 
+		consoleObservableLogger.debug(`>>> Entering actionBar(actions=${actions},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting actionBar(actions=${actions},options=${options})`);
+		consoleObservableLogger.debug('<<< Exiting _createHoverContent()');
 		return hoverContent([
 			title,
 			gotoAndAccept,
@@ -187,14 +199,20 @@ export class GutterIndicatorMenuContent {
 	}
 
 	private _getKeybinding(commandId: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _getKeybinding(commandId=${commandId})`);
 		if (!commandId) {
+		consoleObservableLogger.debug(`<<< Exiting _getKeybinding(commandId=${commandId})`);
 			return constObservable(undefined);
 		}
+		consoleObservableLogger.debug('>>> Entering separator()');
+		consoleObservableLogger.debug('<<< Exiting separator()');
 		return observableFromEvent(this._contextKeyService.onDidChangeContext, () => this._keybindingService.lookupKeybinding(commandId)); // TODO: use contextkeyservice to use different renderings
 	}
 }
 
 function hoverContent(content: ChildNode) {
+	consoleObservableLogger.debug(`>>> Entering hoverContent(content=${content})`);
+	consoleObservableLogger.debug(`<<< Exiting hoverContent(content=${content})`);
 	return n.div({
 		class: 'content',
 		style: {
@@ -205,6 +223,8 @@ function hoverContent(content: ChildNode) {
 }
 
 function header(title: string | IObservable<string>) {
+	consoleObservableLogger.debug(`>>> Entering header(title=${title})`);
+	consoleObservableLogger.debug(`<<< Exiting header(title=${title})`);
 	return n.div({
 		class: 'header',
 		style: {
@@ -285,6 +305,8 @@ function actionBar(actions: IAction[], options: IActionBarOptions) {
 }
 
 function separator() {
+	consoleObservableLogger.debug('>>> Entering separator()');
+	consoleObservableLogger.debug('<<< Exiting separator()');
 	return n.div({
 		id: 'inline-edit-gutter-indicator-menu-separator',
 		class: 'menu-separator',

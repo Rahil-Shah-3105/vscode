@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ export class WordSelectionRangeProvider implements SelectionRangeProvider {
 	provideSelectionRanges(model: ITextModel, positions: Position[]): SelectionRange[][] {
 		const result: SelectionRange[][] = [];
 		for (const position of positions) {
+			consoleObservableLogger.debug(`>>> Entering provideSelectionRanges(model=${model},positions=${positions})`);
 			const bucket: SelectionRange[] = [];
 			result.push(bucket);
 			if (this.selectSubwords) {
@@ -24,6 +26,7 @@ export class WordSelectionRangeProvider implements SelectionRangeProvider {
 			}
 			this._addWordRanges(bucket, model, position);
 			this._addWhitespaceLine(bucket, model, position);
+			consoleObservableLogger.debug(`<<< Exiting provideSelectionRanges(model=${model},positions=${positions})`);
 			bucket.push({ range: model.getFullModelRange() });
 		}
 		return result;
@@ -31,7 +34,10 @@ export class WordSelectionRangeProvider implements SelectionRangeProvider {
 
 	private _addInWordRanges(bucket: SelectionRange[], model: ITextModel, pos: Position): void {
 		const obj = model.getWordAtPosition(pos);
+		consoleObservableLogger.debug(`_addInWordRanges(bucket=${bucket},model=${model},pos=${pos}): obj → ${obj}`);
 		if (!obj) {
+			consoleObservableLogger.debug(`>>> Entering _addInWordRanges(bucket=${bucket},model=${model},pos=${pos})`);
+			consoleObservableLogger.debug(`<<< Exiting _addInWordRanges(bucket=${bucket},model=${model},pos=${pos})`);
 			return;
 		}
 
@@ -58,6 +64,7 @@ export class WordSelectionRangeProvider implements SelectionRangeProvider {
 		// RIGHT anchor (end)
 		for (; end < word.length; end++) {
 			const ch = word.charCodeAt(end);
+			consoleObservableLogger.debug(`_addInWordRanges(bucket=${bucket},model=${model},pos=${pos}): ch → ${ch}`);
 			if (isUpperAsciiLetter(ch) && isLowerAsciiLetter(lastCh)) {
 				// fooBar
 				break;
@@ -75,8 +82,11 @@ export class WordSelectionRangeProvider implements SelectionRangeProvider {
 
 	private _addWordRanges(bucket: SelectionRange[], model: ITextModel, pos: Position): void {
 		const word = model.getWordAtPosition(pos);
+		consoleObservableLogger.debug(`_addWordRanges(bucket=${bucket},model=${model},pos=${pos}): word → ${word}`);
 		if (word) {
+			consoleObservableLogger.debug(`>>> Entering _addWordRanges(bucket=${bucket},model=${model},pos=${pos})`);
 			bucket.push({ range: new Range(pos.lineNumber, word.startColumn, pos.lineNumber, word.endColumn) });
+			consoleObservableLogger.debug(`<<< Exiting _addWordRanges(bucket=${bucket},model=${model},pos=${pos})`);
 		}
 	}
 
@@ -85,7 +95,9 @@ export class WordSelectionRangeProvider implements SelectionRangeProvider {
 			&& model.getLineFirstNonWhitespaceColumn(pos.lineNumber) === 0
 			&& model.getLineLastNonWhitespaceColumn(pos.lineNumber) === 0
 		) {
+			consoleObservableLogger.debug(`>>> Entering _addWhitespaceLine(bucket=${bucket},model=${model},pos=${pos})`);
 			bucket.push({ range: new Range(pos.lineNumber, 1, pos.lineNumber, model.getLineMaxColumn(pos.lineNumber)) });
+			consoleObservableLogger.debug(`<<< Exiting _addWhitespaceLine(bucket=${bucket},model=${model},pos=${pos})`);
 		}
 	}
 }

@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import type { Database, RunResult } from '@vscode/sqlite3';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { dirname } from '../../../base/common/path.js';
 import { IDisposable } from '../../../base/common/lifecycle.js';
 import { AgentProvider } from '../common/agent.js';
@@ -105,19 +106,25 @@ const migrations = [
 
 function openDatabase(path: string): Promise<Database> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering openDatabase(path=${path})`);
 		import('@vscode/sqlite3').then(sqlite3 => {
+			consoleObservableLogger.debug(`<<< Exiting openDatabase(path=${path})`);
 			const database = new sqlite3.default.Database(path, error => error ? reject(error) : resolve(database));
 		}, reject);
 	});
 }
 
 function exec(database: Database, sql: string): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering exec(database=${database},sql=${sql})`);
+	consoleObservableLogger.debug(`<<< Exiting exec(database=${database},sql=${sql})`);
 	return new Promise((resolve, reject) => database.exec(sql, error => error ? reject(error) : resolve()));
 }
 
 function run(database: Database, sql: string, parameters: readonly unknown[]): Promise<void> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering run(database=${database},sql=${sql},parameters=${parameters})`);
 		database.run(sql, parameters, function (this: RunResult, error: Error | null) {
+			consoleObservableLogger.debug(`<<< Exiting run(database=${database},sql=${sql},parameters=${parameters})`);
 			error ? reject(error) : resolve();
 		});
 	});
@@ -126,7 +133,9 @@ function run(database: Database, sql: string, parameters: readonly unknown[]): P
 /** Like {@link run}, but resolves with the number of rows the statement actually affected. */
 function runReturningChanges(database: Database, sql: string, parameters: readonly unknown[]): Promise<number> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering runReturningChanges(database=${database},sql=${sql},parameters=${parameters})`);
 		database.run(sql, parameters, function (this: RunResult, error: Error | null) {
+			consoleObservableLogger.debug(`<<< Exiting runReturningChanges(database=${database},sql=${sql},parameters=${parameters})`);
 			error ? reject(error) : resolve(this.changes);
 		});
 	});
@@ -134,31 +143,41 @@ function runReturningChanges(database: Database, sql: string, parameters: readon
 
 function get(database: Database, sql: string, parameters: readonly unknown[]): Promise<Record<string, unknown> | undefined> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering get(database=${database},sql=${sql},parameters=${parameters})`);
 		database.get(sql, parameters, (error: Error | null, row: Record<string, unknown> | undefined) => error ? reject(error) : resolve(row));
 	});
 }
 
 function all(database: Database, sql: string, parameters: readonly unknown[]): Promise<Record<string, unknown>[]> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering all(database=${database},sql=${sql},parameters=${parameters})`);
 		database.all(sql, parameters, (error: Error | null, rows: Record<string, unknown>[]) => error ? reject(error) : resolve(rows));
 	});
 }
 
 /** Metadata key for the durable per-provider backfill-completion marker. */
 function providerBackfillKey(provider: AgentProvider): string {
+	consoleObservableLogger.debug(`>>> Entering providerBackfillKey(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting providerBackfillKey(provider=${provider})`);
 	return `sessionRegistryBackfilled:${provider}`;
 }
 
 /** Metadata key for a session's durable "explicitly deleted" tombstone. */
 function tombstoneKey(session: string): string {
+	consoleObservableLogger.debug(`>>> Entering tombstoneKey(session=${session})`);
+	consoleObservableLogger.debug(`<<< Exiting tombstoneKey(session=${session})`);
 	return `sessionTombstone:${session}`;
 }
 
 function quoteSqlString(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering quoteSqlString(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting quoteSqlString(value=${value})`);
 	return `'${value.replaceAll('\'', '\'\'')}'`;
 }
 
 function close(database: Database): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering close(database=${database})`);
+	consoleObservableLogger.debug('<<< Exiting close()');
 	return new Promise((resolve, reject) => database.close(error => error ? reject(error) : resolve()));
 }
 
@@ -192,20 +211,25 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 			[session, provider, startTime, source, source, registerOptions.checkTombstone ? 1 : 0, tombstoneKey(session)],
 		);
 		if (!registerOptions.checkTombstone) {
+			consoleObservableLogger.debug(`>>> Entering registerSession(session=${session},sessionOptions=${sessionOptions},registerOptions=${registerOptions})`);
 			await this.clearSessionTombstone(session);
 		}
 		return changes > 0;
 	}
 
 	unregisterSession(session: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering unregisterSession(session=${session})`);
 		return this._run('DELETE FROM sessions WHERE session_uri = ?', [session]);
 	}
 
 	async tombstoneAndUnregisterSession(session: string): Promise<void> {
 		const database = await this._ensureDatabase();
 		const sessionValue = quoteSqlString(session);
+		consoleObservableLogger.debug(`tombstoneAndUnregisterSession(session=${session}): database → ${database}`);
+		consoleObservableLogger.debug(`tombstoneAndUnregisterSession(session=${session}): sessionValue → ${sessionValue}`);
 		const tombstoneValue = quoteSqlString(tombstoneKey(session));
 		try {
+			consoleObservableLogger.debug(`tombstoneAndUnregisterSession(session=${session}): tombstoneValue → ${tombstoneValue}`);
 			await exec(
 				database,
 				`BEGIN IMMEDIATE;
@@ -215,20 +239,27 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 				COMMIT;`,
 			);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering tombstoneAndUnregisterSession(session=${session})`);
 			try {
+				consoleObservableLogger.error(`Exception in tombstoneAndUnregisterSession(session=${session}): ${(error as Error).message}`, error);
 				await exec(database, 'ROLLBACK');
 			} catch (rollbackError) {
 				throw new AggregateError([error, rollbackError], `Failed to tombstone session ${session}`);
 			}
+			consoleObservableLogger.debug(`<<< Exiting tombstoneAndUnregisterSession(session=${session})`);
 			throw error;
 		}
 	}
 
 	async updateSessionExternal(updates: readonly IAgentHostDatabaseExternalUpdate[]): Promise<void> {
 		if (updates.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering updateSessionExternal(updates=${updates})`);
+			consoleObservableLogger.error(`Exception in updateSessionExternal(updates=${updates}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting updateSessionExternal(updates=${updates})`);
 			return;
 		}
 		const database = await this._ensureDatabase();
+		consoleObservableLogger.debug(`updateSessionExternal(updates=${updates}): database → ${database}`);
 		const statements = updates.map(({ session, external }) => {
 			const externalValue = external ? 1 : 0;
 			const source = external
@@ -237,6 +268,7 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 			return `UPDATE sessions SET external = ${externalValue}, registration_source = ${source} WHERE session_uri = ${quoteSqlString(session)} AND external IS NULL`;
 		});
 		try {
+			consoleObservableLogger.debug(`updateSessionExternal(updates=${updates}): statements → ${statements}`);
 			await exec(database, `BEGIN IMMEDIATE;\n${statements.join(';\n')};\nCOMMIT`);
 		} catch (error) {
 			try {
@@ -249,6 +281,7 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 	}
 
 	async listSessions(): Promise<readonly IAgentHostDatabaseSession[]> {
+		consoleObservableLogger.debug('>>> Entering listSessions()');
 		const rows = await all(await this._ensureDatabase(), 'SELECT session_uri, provider, start_time, external, registration_source FROM sessions', []);
 		return rows.map(row => ({
 			session: row.session_uri as string,
@@ -257,11 +290,15 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 			external: row.external === null ? undefined : row.external === 1,
 			source: row.registration_source as AgentSessionRegistrationSource,
 		}));
+		const startTime: number = Date.now();
 	}
 
 	async getSession(session: string): Promise<IAgentHostDatabaseSession | undefined> {
 		const row = await get(await this._ensureDatabase(), 'SELECT session_uri, provider, start_time, external, registration_source FROM sessions WHERE session_uri = ?', [session]);
+		consoleObservableLogger.debug(`getSession(session=${session}): row → ${row}`);
 		if (!row) {
+			consoleObservableLogger.debug(`>>> Entering getSession(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting getSession(session=${session})`);
 			return undefined;
 		}
 		return {
@@ -274,16 +311,22 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 	}
 
 	async isSessionRegistryEmpty(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isSessionRegistryEmpty()');
 		const row = await get(await this._ensureDatabase(), 'SELECT 1 AS present FROM sessions LIMIT 1', []);
+		consoleObservableLogger.debug(`isSessionRegistryEmpty(): row → ${row}`);
 		return row === undefined;
 	}
 
 	async isSessionRegistryBackfilled(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isSessionRegistryBackfilled()');
 		const row = await get(await this._ensureDatabase(), `SELECT value FROM metadata WHERE key = 'sessionRegistryBackfilled'`, []);
+		consoleObservableLogger.debug(`isSessionRegistryBackfilled(): row → ${row}`);
 		return row?.value === 'true';
 	}
 
 	markSessionRegistryBackfilled(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering markSessionRegistryBackfilled()');
+		consoleObservableLogger.debug('<<< Exiting markSessionRegistryBackfilled()');
 		return this._run(
 			`INSERT INTO metadata (key, value) VALUES ('sessionRegistryBackfilled', 'true')
 				ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
@@ -292,11 +335,14 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 	}
 
 	async isProviderBackfilled(provider: AgentProvider): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isProviderBackfilled(provider=${provider})`);
 		const row = await get(await this._ensureDatabase(), 'SELECT value FROM metadata WHERE key = ?', [providerBackfillKey(provider)]);
 		return row?.value === 'true';
 	}
 
 	markProviderBackfilled(provider: AgentProvider): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markProviderBackfilled(provider=${provider})`);
+		consoleObservableLogger.debug(`<<< Exiting markProviderBackfilled(provider=${provider})`);
 		return this._run(
 			`INSERT INTO metadata (key, value) VALUES (?, 'true')
 				ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
@@ -305,11 +351,14 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 	}
 
 	async isSessionTombstoned(session: string): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isSessionTombstoned(session=${session})`);
 		const row = await get(await this._ensureDatabase(), 'SELECT value FROM metadata WHERE key = ?', [tombstoneKey(session)]);
 		return row?.value === 'true';
 	}
 
 	markSessionTombstoned(session: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering markSessionTombstoned(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting markSessionTombstoned(session=${session})`);
 		return this._run(
 			`INSERT INTO metadata (key, value) VALUES (?, 'true')
 				ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
@@ -318,15 +367,22 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 	}
 
 	clearSessionTombstone(session: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering clearSessionTombstone(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting clearSessionTombstone(session=${session})`);
 		return this._run('DELETE FROM metadata WHERE key = ?', [tombstoneKey(session)]);
 	}
 
 	private async _run(sql: string, parameters: readonly unknown[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _run(sql=${sql},parameters=${parameters})`);
 		await run(await this._ensureDatabase(), sql, parameters);
+		consoleObservableLogger.debug(`<<< Exiting _run(sql=${sql},parameters=${parameters})`);
 	}
 
 	private _ensureDatabase(): Promise<Database> {
 		if (this._closed) {
+			consoleObservableLogger.debug('>>> Entering _ensureDatabase()');
+			consoleObservableLogger.error('Exception in _ensureDatabase():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting _ensureDatabase()');
 			return Promise.reject(new Error('AgentHostDatabase has been disposed'));
 		}
 		if (!this._databasePromise) {
@@ -335,10 +391,13 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 					await fs.promises.mkdir(dirname(this._path), { recursive: true });
 				}
 				const database = await openDatabase(this._path);
+				consoleObservableLogger.debug(`_ensureDatabase(): database → ${database}`);
 				try {
 					database.serialize();
 					const versionRow = await get(database, 'PRAGMA user_version', []);
+					consoleObservableLogger.debug(`_ensureDatabase(): versionRow → ${versionRow}`);
 					const currentVersion = (versionRow?.user_version as number | undefined) ?? 0;
+					consoleObservableLogger.debug(`_ensureDatabase(): currentVersion → ${currentVersion}`);
 					for (const migration of migrations) {
 						if (migration.version > currentVersion) {
 							await exec(database, 'BEGIN TRANSACTION');
@@ -361,7 +420,9 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 				this._databasePromise = undefined;
 				throw error;
 			});
+			consoleObservableLogger.debug('>>> Entering close()');
 		}
+		consoleObservableLogger.debug(`_ensureDatabase(): this._databasePromise → ${this._databasePromise}`);
 		return this._databasePromise;
 	}
 
@@ -370,6 +431,8 @@ export class AgentHostDatabase implements IAgentHostDatabase {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		void this.close();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

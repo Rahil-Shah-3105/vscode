@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -157,6 +158,8 @@ export interface WebviewContentOptions {
  * Check if two {@link WebviewContentOptions} are equal.
  */
 export function areWebviewContentOptionsEqual(a: WebviewContentOptions, b: WebviewContentOptions): boolean {
+	consoleObservableLogger.debug(`>>> Entering areWebviewContentOptionsEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting areWebviewContentOptionsEqual(a=${a},b=${b})`);
 	return (
 		a.allowMultipleAPIAcquire === b.allowMultipleAPIAcquire
 		&& a.allowScripts === b.allowScripts
@@ -170,6 +173,8 @@ export function areWebviewContentOptionsEqual(a: WebviewContentOptions, b: Webvi
 
 function areEnableCommandUrisEqual(a: WebviewContentOptions, b: WebviewContentOptions): boolean {
 	if (a.enableCommandUris === b.enableCommandUris) {
+		consoleObservableLogger.debug(`>>> Entering areEnableCommandUrisEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting areEnableCommandUrisEqual(a=${a},b=${b})`);
 		return true;
 	}
 
@@ -366,25 +371,34 @@ export class WebviewOriginStore {
 		rootStorageKey: string,
 		@IStorageService storageService: IStorageService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(rootStorageKey=${rootStorageKey},storageService=${storageService})`);
 		this._memento = new Memento(rootStorageKey, storageService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(rootStorageKey=${rootStorageKey},storageService=${storageService})`);
 		this._state = this._memento.getMemento(StorageScope.APPLICATION, StorageTarget.MACHINE);
 	}
 
 	public getOrigin(viewType: string, additionalKey: string | undefined): string {
 		const key = this._getKey(viewType, additionalKey);
+		consoleObservableLogger.warn(`getOrigin(viewType=${viewType},additionalKey=${additionalKey}): key → ${key}`);
 
 		const existing = this._state[key];
 		if (existing && typeof existing === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getOrigin(viewType=${viewType},additionalKey=${additionalKey})`);
+			consoleObservableLogger.debug(`<<< Exiting getOrigin(viewType=${viewType},additionalKey=${additionalKey})`);
+			consoleObservableLogger.debug(`<<< Exiting getOrigin(viewType=${viewType},extId=${extId})`);
 			return existing;
 		}
 
 		const newOrigin = generateUuid();
+		consoleObservableLogger.debug(`getOrigin(viewType=${viewType},additionalKey=${additionalKey}): newOrigin → ${newOrigin}`);
 		this._state[key] = newOrigin;
 		this._memento.saveMemento();
 		return newOrigin;
 	}
 
 	private _getKey(viewType: string, additionalKey: string | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering _getKey(viewType=${viewType},additionalKey=${additionalKey})`);
+		consoleObservableLogger.debug(`<<< Exiting _getKey(viewType=${viewType},additionalKey=${additionalKey})`);
 		return JSON.stringify({ viewType, key: additionalKey });
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,8 @@ export interface IAccessibilityInformation {
 
 export function isAccessibilityInformation(obj: unknown): obj is IAccessibilityInformation {
 	if (!obj || typeof obj !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isAccessibilityInformation(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting isAccessibilityInformation(obj=${obj})`);
 		return false;
 	}
 

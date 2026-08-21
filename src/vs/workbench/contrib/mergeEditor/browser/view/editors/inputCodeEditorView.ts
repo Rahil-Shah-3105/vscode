@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,6 +40,7 @@ export class InputCodeEditorView extends CodeEditorView {
 		@IConfigurationService configurationService: IConfigurationService,
 	) {
 		super(instantiationService, viewModel, configurationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService})`);
 		this.otherInputNumber = this.inputNumber === 1 ? 2 : 1;
 		this.modifiedBaseRangeGutterItemInfos = derivedOpts({ debugName: `input${this.inputNumber}.modifiedBaseRangeGutterItemInfos` }, reader => {
 			const viewModel = this.viewModel.read(reader);
@@ -52,6 +54,7 @@ export class InputCodeEditorView extends CodeEditorView {
 				.filter((r) => r.getInputDiffs(this.inputNumber).length > 0 && (showNonConflictingChanges || r.isConflicting || !model.isHandled(r).read(reader)))
 				.map((baseRange, idx) => new ModifiedBaseRangeGutterItemModel(idx.toString(), baseRange, inputNumber, viewModel));
 		});
+		consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): viewModel → ${viewModel}`);
 		this.decorations = derivedOpts({ debugName: `input${this.inputNumber}.decorations` }, reader => {
 			const viewModel = this.viewModel.read(reader);
 			if (!viewModel) {
@@ -70,14 +73,22 @@ export class InputCodeEditorView extends CodeEditorView {
 			const useSimplifiedDecorations = !diffWithThis && this.useSimplifiedDecorations.read(reader);
 
 			for (const modifiedBaseRange of model.modifiedBaseRanges.read(reader)) {
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): useSimplifiedDecorations → ${useSimplifiedDecorations}`);
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): showDeletionMarkers → ${showDeletionMarkers}`);
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): result → ${result}`);
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): activeModifiedBaseRange → ${activeModifiedBaseRange}`);
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): diffWithThis → ${diffWithThis}`);
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): textModel → ${textModel}`);
 				const range = modifiedBaseRange.getInputRange(this.inputNumber);
 				if (!range) {
 					continue;
 				}
 
 				const blockClassNames = ['merge-editor-block'];
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): range → ${range}`);
 				let blockPadding: [top: number, right: number, bottom: number, left: number] = [0, 0, 0, 0];
 				const isHandled = model.isInputHandled(modifiedBaseRange, this.inputNumber).read(reader);
+				consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): isHandled → ${isHandled}`);
 				if (isHandled) {
 					blockClassNames.push('handled');
 				}
@@ -120,6 +131,7 @@ export class InputCodeEditorView extends CodeEditorView {
 
 				if (!useSimplifiedDecorations && (modifiedBaseRange.isConflicting || !model.isHandled(modifiedBaseRange).read(reader))) {
 					const inputDiffs = modifiedBaseRange.getInputDiffs(this.inputNumber);
+					consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): inputDiffs → ${inputDiffs}`);
 					for (const diff of inputDiffs) {
 						const range = diff.outputRange.toInclusiveRange();
 						if (range) {
@@ -184,6 +196,7 @@ export class InputCodeEditorView extends CodeEditorView {
 
 		this._register(autorunOpts({ debugName: `input${this.inputNumber}: update labels & text model` }, reader => {
 			const vm = this.viewModel.read(reader);
+			consoleObservableLogger.debug(`constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService}): vm → ${vm}`);
 			if (!vm) {
 				return;
 			}
@@ -208,6 +221,8 @@ export class InputCodeEditorView extends CodeEditorView {
 		}));
 
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(inputNumber=${inputNumber},viewModel=${viewModel},instantiationService=${instantiationService},contextMenuService=${contextMenuService},configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(item=${item},target=${target},contextMenuService=${contextMenuService})`);
 		this._register(applyObservableDecorations(this.editor, this.decorations));
 	}
 
@@ -257,6 +272,7 @@ export class ModifiedBaseRangeGutterItemModel implements IGutterItemInfo {
 	public readonly state: IObservable<{ handled: boolean; focused: boolean }>;
 
 	public setState(value: boolean, tx: ITransaction): void {
+		consoleObservableLogger.debug(`>>> Entering setState(value=${value},tx=${tx})`);
 		this.viewModel.setState(
 			this.baseRange,
 			this.model
@@ -266,10 +282,13 @@ export class ModifiedBaseRangeGutterItemModel implements IGutterItemInfo {
 			tx,
 			this.inputNumber
 		);
+		consoleObservableLogger.debug(`<<< Exiting setState(value=${value},tx=${tx})`);
 	}
 	public toggleBothSides(): void {
 		transaction(tx => {
+			consoleObservableLogger.debug('>>> Entering toggleBothSides()');
 			/** @description Context Menu: toggle both sides */
+			consoleObservableLogger.debug('<<< Exiting toggleBothSides()');
 			const state = this.model
 				.getState(this.baseRange)
 				.get();
@@ -287,19 +306,28 @@ export class ModifiedBaseRangeGutterItemModel implements IGutterItemInfo {
 	public getContextMenuActions(): readonly IAction[] {
 		const state = this.model.getState(this.baseRange).get();
 		const handled = this.model.isHandled(this.baseRange).get();
+		consoleObservableLogger.debug(`getContextMenuActions(): handled → ${handled}`);
 
 		const update = (newState: ModifiedBaseRangeState) => {
+			consoleObservableLogger.debug('>>> Entering getContextMenuActions()');
 			transaction(tx => {
 				/** @description Context Menu: Update Base Range State */
+				consoleObservableLogger.debug(`>>> Entering update(newState=${newState})`);
+			consoleObservableLogger.debug(`<<< Exiting update(newState=${newState})`);
 				return this.viewModel.setState(this.baseRange, newState, tx, this.inputNumber);
 			});
+			consoleObservableLogger.debug(`>>> Entering update(baseRange=${baseRange})`);
+			consoleObservableLogger.debug('<<< Exiting getContextMenuActions()');
+			consoleObservableLogger.debug(`<<< Exiting update(baseRange=${baseRange})`);
 		};
 
 		function action(id: string, label: string, targetState: ModifiedBaseRangeState, checked: boolean) {
+			consoleObservableLogger.debug(`>>> Entering action(id=${id},label=${label},targetState=${targetState},checked=${checked})`);
 			const action = new Action(id, label, undefined, true, () => {
 				update(targetState);
 			});
 			action.checked = checked;
+			consoleObservableLogger.debug(`<<< Exiting action(id=${id},label=${label},targetState=${targetState},checked=${checked})`);
 			return action;
 		}
 		const both = state.includesInput1 && state.includesInput2;
@@ -393,6 +421,7 @@ export class MergeConflictGutterItemView extends Disposable implements IGutterIt
 		this._register(
 			addDisposableListener(checkBox.domNode, EventType.MOUSE_DOWN, (e) => {
 				const item = this.item.get();
+				consoleObservableLogger.debug(`constructor(item=${item},target=${target},contextMenuService=${contextMenuService}): checkBox → ${checkBox}`);
 				if (!item) {
 					return;
 				}
@@ -419,6 +448,7 @@ export class MergeConflictGutterItemView extends Disposable implements IGutterIt
 			autorun(reader => {
 				/** @description Update Checkbox */
 				const item = this.item.read(reader)!;
+				consoleObservableLogger.debug(`constructor(item=${item},target=${target},contextMenuService=${contextMenuService}): item → ${item}`);
 				const value = item.toggleState.read(reader);
 				const iconMap: Record<InputState, { icon: ThemeIcon | undefined; checked: boolean; title: string }> = {
 					[InputState.excluded]: { icon: undefined, checked: false, title: localize('accept.excluded', "Accept") },
@@ -427,8 +457,10 @@ export class MergeConflictGutterItemView extends Disposable implements IGutterIt
 					[InputState.second]: { icon: Codicon.checkAll, checked: true, title: localize('accept.second', "Undo accept (currently second)") },
 				};
 				const state = iconMap[value];
+				consoleObservableLogger.debug(`constructor(item=${item},target=${target},contextMenuService=${contextMenuService}): value → ${value}`);
 				checkBox.setIcon(state.icon);
 				checkBox.checked = state.checked;
+				consoleObservableLogger.debug(`constructor(item=${item},target=${target},contextMenuService=${contextMenuService}): checkBox.checked → ${checkBox.checked}`);
 				checkBox.setTitle(state.title);
 
 				if (!item.enabled.read(reader)) {
@@ -471,6 +503,7 @@ export class MergeConflictGutterItemView extends Disposable implements IGutterIt
 		const margin = checkboxHeight;
 
 		let effectiveCheckboxTop = top + middleHeight;
+		consoleObservableLogger.debug(`layout(top=${top},height=${height},viewTop=${viewTop},viewHeight=${viewHeight}): effectiveCheckboxTop → ${effectiveCheckboxTop}`);
 
 		const preferredViewPortRange = [
 			margin,
@@ -483,7 +516,9 @@ export class MergeConflictGutterItemView extends Disposable implements IGutterIt
 		];
 
 		if (preferredParentRange[0] < preferredParentRange[1]) {
+			consoleObservableLogger.debug(`>>> Entering layout(top=${top},height=${height},viewTop=${viewTop},viewHeight=${viewHeight})`);
 			effectiveCheckboxTop = clamp(effectiveCheckboxTop, preferredViewPortRange[0], preferredViewPortRange[1]);
+			consoleObservableLogger.debug(`<<< Exiting layout(top=${top},height=${height},viewTop=${viewTop},viewHeight=${viewHeight})`);
 			effectiveCheckboxTop = clamp(effectiveCheckboxTop, preferredParentRange[0], preferredParentRange[1]);
 		}
 

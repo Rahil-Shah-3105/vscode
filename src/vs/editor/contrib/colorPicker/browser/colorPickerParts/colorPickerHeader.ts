@@ -5,6 +5,7 @@
 
 import '../colorPicker.css';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Color } from '../../../../../base/common/color.js';
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { ColorPickerModel } from '../colorPickerModel.js';
@@ -27,6 +28,7 @@ export class ColorPickerHeader extends Disposable {
 
 	constructor(container: HTMLElement, private readonly model: ColorPickerModel, themeService: IThemeService, private type: ColorPickerWidgetType) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},ColorPickerModel=${ColorPickerModel},themeService=${themeService},ColorPickerWidgetType=${ColorPickerWidgetType})`);
 
 		this._domNode = $('.colorpicker-header');
 		dom.append(container, this._domNode);
@@ -37,6 +39,7 @@ export class ColorPickerHeader extends Disposable {
 		this._pickedColorPresentation.classList.add('picked-color-presentation');
 
 		const tooltip = localize('clickToToggleColorOptions', "Click to toggle color options (rgb/hsl/hex)");
+		consoleObservableLogger.debug(`constructor(container=${container},ColorPickerModel=${ColorPickerModel},themeService=${themeService},ColorPickerWidgetType=${ColorPickerWidgetType}): tooltip → ${tooltip}`);
 		this._pickedColorNode.setAttribute('title', tooltip);
 
 		this._originalColorNode = dom.append(this._domNode, $('.original-color'));
@@ -63,6 +66,7 @@ export class ColorPickerHeader extends Disposable {
 		if (this.type === ColorPickerWidgetType.Standalone) {
 			this._domNode.classList.add('standalone-colorpicker');
 			this._closeButton = this._register(new CloseButton(this._domNode));
+			consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},ColorPickerModel=${ColorPickerModel},themeService=${themeService},ColorPickerWidgetType=${ColorPickerWidgetType})`);
 		}
 	}
 
@@ -83,12 +87,16 @@ export class ColorPickerHeader extends Disposable {
 	}
 
 	private onDidChangeColor(color: Color): void {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeColor(color=${color})`);
 		this._pickedColorNode.style.backgroundColor = Color.Format.CSS.format(color) || '';
 		this._pickedColorNode.classList.toggle('light', color.rgba.a < 0.5 ? this.backgroundColor.isLighter() : color.isLighter());
 		this.onDidChangePresentation();
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeColor(color=${color})`);
 	}
 
 	private onDidChangePresentation(): void {
+		consoleObservableLogger.debug('>>> Entering onDidChangePresentation()');
 		this._pickedColorPresentation.textContent = this.model.presentation ? this.model.presentation.label : '';
+		consoleObservableLogger.debug('<<< Exiting onDidChangePresentation()');
 	}
 }

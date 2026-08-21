@@ -15,6 +15,7 @@ import { IChatCodeBlockInfo } from '../../../chat.js';
 import { IChatContentPartRenderContext } from '../chatContentParts.js';
 import { BaseChatToolInvocationSubPart } from './chatToolInvocationSubPart.js';
 import '../media/chatSessionCreatedResult.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Renders a deterministic automation create/update result as a secondary
@@ -46,6 +47,7 @@ export class ChatAutomationConfiguredResultSubPart extends BaseChatToolInvocatio
 		}));
 		button.element.classList.add('chat-open-session-button');
 		button.label = label;
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},data=${data},_context=${_context},_renderer=${_renderer},commandService=${commandService}): button.label → ${button.label}`);
 		button.icon = Codicon.watch;
 		this._register(button.onDidClick(() => this.commandService.executeCommand(
 			'sessionsView.manageAutomations',

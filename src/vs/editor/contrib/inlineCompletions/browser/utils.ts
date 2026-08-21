@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,36 +23,54 @@ export function getReadonlyEmptyArray<T>(): readonly T[] {
 }
 
 export function addPositions(pos1: Position, pos2: Position): Position {
+	consoleObservableLogger.debug(`>>> Entering addPositions(pos1=${pos1},pos2=${pos2})`);
+	consoleObservableLogger.debug(`<<< Exiting addPositions(pos1=${pos1},pos2=${pos2})`);
 	return new Position(pos1.lineNumber + pos2.lineNumber - 1, pos2.lineNumber === 1 ? pos1.column + pos2.column - 1 : pos2.column);
 }
 
 export function subtractPositions(pos1: Position, pos2: Position): Position {
+	consoleObservableLogger.debug(`>>> Entering subtractPositions(pos1=${pos1},pos2=${pos2})`);
+	consoleObservableLogger.debug(`<<< Exiting subtractPositions(pos1=${pos1},pos2=${pos2})`);
 	return new Position(pos1.lineNumber - pos2.lineNumber + 1, pos1.lineNumber - pos2.lineNumber === 0 ? pos1.column - pos2.column + 1 : pos1.column);
 }
 
 export function substringPos(text: string, pos: Position): string {
+	consoleObservableLogger.debug(`>>> Entering substringPos(text=${text},pos=${pos})`);
 	const transformer = new PositionOffsetTransformer(text);
+	consoleObservableLogger.debug(`substringPos(text=${text},pos=${pos}): transformer → ${transformer}`);
 	const offset = transformer.getOffset(pos);
+	consoleObservableLogger.debug(`substringPos(text=${text},pos=${pos}): offset → ${offset}`);
 	return text.substring(offset);
 }
 
 export function getEndPositionsAfterApplying(edits: readonly TextReplacement[]): Position[] {
+	consoleObservableLogger.debug(`>>> Entering getEndPositionsAfterApplying(edits=${edits})`);
 	const newRanges = getModifiedRangesAfterApplying(edits);
+	consoleObservableLogger.debug(`getEndPositionsAfterApplying(edits=${edits}): newRanges → ${newRanges}`);
 	return newRanges.map(range => range.getEndPosition());
 }
 
 export function getModifiedRangesAfterApplying(edits: readonly TextReplacement[]): Range[] {
+	consoleObservableLogger.debug(`>>> Entering getModifiedRangesAfterApplying(edits=${edits})`);
 	const sortPerm = Permutation.createSortPermutation(edits, compareBy(e => e.range, Range.compareRangesUsingStarts));
+	consoleObservableLogger.debug(`getModifiedRangesAfterApplying(edits=${edits}): sortPerm → ${sortPerm}`);
 	const edit = new TextEdit(sortPerm.apply(edits));
+	consoleObservableLogger.debug(`getModifiedRangesAfterApplying(edits=${edits}): edit → ${edit}`);
 	const sortedNewRanges = edit.getNewRanges();
+	consoleObservableLogger.debug(`getModifiedRangesAfterApplying(edits=${edits}): sortedNewRanges → ${sortedNewRanges}`);
 	return sortPerm.inverse().apply(sortedNewRanges);
 }
 
 export function removeTextReplacementCommonSuffixPrefix(edits: readonly TextReplacement[], textModel: ITextModel): TextReplacement[] {
+	consoleObservableLogger.debug(`>>> Entering removeTextReplacementCommonSuffixPrefix(edits=${edits},textModel=${textModel})`);
 	const transformer = getPositionOffsetTransformerFromTextModel(textModel);
+	consoleObservableLogger.debug(`removeTextReplacementCommonSuffixPrefix(edits=${edits},textModel=${textModel}): transformer → ${transformer}`);
 	const text = textModel.getValue();
+	consoleObservableLogger.debug(`removeTextReplacementCommonSuffixPrefix(edits=${edits},textModel=${textModel}): text → ${text}`);
 	const stringReplacements = edits.map(edit => transformer.getStringReplacement(edit));
+	consoleObservableLogger.debug(`removeTextReplacementCommonSuffixPrefix(edits=${edits},textModel=${textModel}): stringReplacements → ${stringReplacements}`);
 	const minimalStringReplacements = stringReplacements.map(replacement => replacement.removeCommonSuffixPrefix(text));
+	consoleObservableLogger.debug(`removeTextReplacementCommonSuffixPrefix(edits=${edits},textModel=${textModel}): minimalStringReplacements → ${minimalStringReplacements}`);
 	return minimalStringReplacements.map(replacement => transformer.getTextReplacement(replacement));
 }
 
@@ -111,17 +130,23 @@ export function wait(ms: number, cancellationToken?: CancellationToken): Promise
 
 export class ErrorResult<T = void> {
 	public static message(message: string): ErrorResult {
+		consoleObservableLogger.debug(`>>> Entering message(message=${message})`);
+		consoleObservableLogger.debug(`<<< Exiting message(message=${message})`);
 		return new ErrorResult(undefined, message);
 	}
 
 	constructor(public readonly error: T, public readonly message: string | undefined = undefined) { }
 
 	public static is<TOther>(obj: TOther | ErrorResult): obj is ErrorResult {
+		consoleObservableLogger.debug(`>>> Entering is(obj=${obj})`);
+		consoleObservableLogger.debug(`<<< Exiting is(obj=${obj})`);
 		return obj instanceof ErrorResult;
 	}
 
 	public logError(): void {
 		if (this.message) {
+			consoleObservableLogger.debug('>>> Entering logError()');
+			consoleObservableLogger.debug('<<< Exiting logError()');
 			console.error(`ErrorResult: ${this.message}`, this.error);
 		} else {
 			console.error(`ErrorResult: An unexpected error-case occurred, usually caused by invalid input.`, this.error);

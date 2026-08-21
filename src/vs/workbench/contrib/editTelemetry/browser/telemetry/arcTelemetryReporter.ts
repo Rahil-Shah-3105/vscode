@@ -10,6 +10,7 @@ import { StringText } from '../../../../../editor/common/core/text/abstractText.
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { ArcTracker } from '../../common/arcTracker.js';
 import type { IScmRepoAdapter } from './scmAdapter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class ArcTelemetryReporter extends Disposable {
 	private readonly _arcTracker;
@@ -34,6 +35,7 @@ export class ArcTelemetryReporter extends Disposable {
 
 		this._store.add(runOnChange(this._document.value, (_val, _prevVal, changes) => {
 			const edit = BaseStringEdit.composeOrUndefined(changes.map(c => c.edit));
+			consoleObservableLogger.debug(`constructor(_timesMs=${_timesMs},_documentValueBeforeTrackedEdit=${_documentValueBeforeTrackedEdit},_document=${_document},_gitRepo=${_gitRepo},_trackedEdit=${_trackedEdit},_sendTelemetryEvent=${_sendTelemetryEvent},_dispose=${_dispose},_telemetryService=${_telemetryService}): edit → ${edit}`);
 			if (edit) {
 				this._arcTracker.handleEdits(edit);
 			}
@@ -65,10 +67,13 @@ export class ArcTelemetryReporter extends Disposable {
 			}
 		}, timeoutMs);
 		this._store.add(timer);
+		consoleObservableLogger.debug(`_reportAfter(timeoutMs=${timeoutMs},cb=${cb}): timer → ${timer}`);
 	}
 
 	private _report(timeMs: number): void {
+		consoleObservableLogger.debug(`>>> Entering _report(timeMs=${timeMs})`);
 		const currentBranch = this._gitRepo.get()?.headBranchNameObs.get();
+		consoleObservableLogger.debug(`_report(timeMs=${timeMs}): currentBranch → ${currentBranch}`);
 		const didBranchChange = currentBranch !== this._initialBranchName;
 		const currentLineCounts = this._arcTracker.getLineCountInfo();
 
@@ -84,6 +89,7 @@ export class ArcTelemetryReporter extends Disposable {
 			originalLineCount: this._initialLineCounts.insertedLineCounts,
 			originalDeletedLineCount: this._initialLineCounts.deletedLineCounts,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _report(timeMs=${timeMs})`);
 	}
 }
 

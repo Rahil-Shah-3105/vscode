@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { EditorHighlights } from './highlights';
 import { Navigation } from './navigation';
 import { SymbolItemDragAndDrop, SymbolTreeInput } from './references-view';
@@ -28,21 +29,27 @@ export class SymbolsTree {
 	private _sessionDisposable?: vscode.Disposable;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this._tree = vscode.window.createTreeView<unknown>(this.viewId, {
 			treeDataProvider: this._provider,
 			showCollapseAll: true,
 			dragAndDropController: this._dnd
 		});
 		this._navigation = new Navigation(this._tree);
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this._history.dispose();
 		this._tree.dispose();
 		this._sessionDisposable?.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	getInput(): SymbolTreeInput<unknown> | undefined {
+		logger.debug('>>> Entering getInput()');
+		logger.debug('<<< Exiting getInput()');
 		return this._input;
 	}
 
@@ -117,15 +124,18 @@ export class SymbolsTree {
 	}
 
 	clearInput(): void {
+		logger.debug('>>> Entering clearInput()');
 		this._sessionDisposable?.dispose();
 		this._input = undefined;
 		this._ctxHasResult.set(false);
+		logger.debug(`clearInput(): this._input → ${this._input}`);
 		this._ctxInputSource.reset();
 		this._tree.title = vscode.l10n.t('References');
 		this._tree.message = this._history.size === 0
 			? vscode.l10n.t('No results.')
 			: vscode.l10n.t('No results. Try running a previous search again:');
 		this._provider.update(Promise.resolve(this._history));
+		logger.debug('<<< Exiting clearInput()');
 	}
 }
 
@@ -145,14 +155,17 @@ class TreeDataProviderDelegate implements vscode.TreeDataProvider<undefined> {
 	readonly onDidChangeTreeData = this._onDidChange.event;
 
 	update(provider: Promise<vscode.TreeDataProvider<any>>) {
+	logger.debug(`>>> Entering update(provider=${provider})`);
 
 		this._sessionDispoables?.dispose();
 		this._sessionDispoables = undefined;
 
 		this._onDidChange.fire(undefined);
+		logger.debug(`update(provider=${provider}): this._sessionDispoables → ${this._sessionDispoables}`);
 
 		this.provider = provider;
 
+		logger.debug(`update(provider=${provider}): this.provider → ${this.provider}`);
 		provider.then(value => {
 			if (this.provider === provider && value.onDidChangeTreeData) {
 				this._sessionDispoables = value.onDidChangeTreeData(this._onDidChange.fire, this._onDidChange);
@@ -161,26 +174,35 @@ class TreeDataProviderDelegate implements vscode.TreeDataProvider<undefined> {
 			this.provider = undefined;
 			console.error(err);
 		});
+		logger.debug(`update(delegate=${delegate}): this._delegate → ${this._delegate}`);
+		logger.debug(`<<< Exiting update(delegate=${delegate})`);
 	}
 
 	async getTreeItem(element: unknown) {
+		logger.debug(`>>> Entering getTreeItem(element=${element})`);
 		this._assertProvider();
 		return (await this.provider).getTreeItem(element);
 	}
 
 	async getChildren(parent?: unknown | undefined) {
+		logger.debug(`>>> Entering getChildren(parent=${parent})`);
 		this._assertProvider();
+		logger.debug('<<< Exiting getChildren()');
 		return (await this.provider).getChildren(parent);
 	}
 
 	async getParent(element: unknown) {
+		logger.debug(`>>> Entering getParent(element=${element})`);
 		this._assertProvider();
 		const provider = await this.provider;
+		logger.debug('<<< Exiting getParent()');
 		return provider.getParent ? provider.getParent(element) : undefined;
 	}
 
 	private _assertProvider(): asserts this is ActiveTreeDataProviderWrapper {
 		if (!this.provider) {
+			logger.debug('>>> Entering _assertProvider()');
+			logger.debug('<<< Exiting _assertProvider()');
 			throw new Error('MISSING provider');
 		}
 	}
@@ -197,26 +219,32 @@ class TreeDndDelegate implements vscode.TreeDragAndDropController<undefined> {
 	readonly dragMimeTypes: string[] = ['text/uri-list'];
 
 	update(delegate: Promise<SymbolItemDragAndDrop<unknown> | undefined>) {
+		logger.debug(`>>> Entering update(delegate=${delegate})`);
 		this._delegate = undefined;
 		delegate.then(value => this._delegate = value);
 	}
 
 	handleDrag(source: undefined[], data: vscode.DataTransfer) {
+		logger.debug(`>>> Entering handleDrag(source=${source},data=${data})`);
 		if (this._delegate) {
 			const urls: string[] = [];
 			for (const item of source) {
 				const uri = this._delegate.getDragUri(item);
+				logger.debug(`handleDrag(source=${source},data=${data}): uri → ${uri}`);
 				if (uri) {
 					urls.push(uri.toString());
 				}
 			}
 			if (urls.length > 0) {
 				data.set('text/uri-list', new vscode.DataTransferItem(urls.join('\r\n')));
+				logger.debug(`<<< Exiting handleDrag(source=${source},data=${data})`);
 			}
 		}
 	}
 
 	handleDrop(): void | Thenable<void> {
+		logger.debug('>>> Entering handleDrop()');
+		logger.debug('<<< Exiting handleDrop()');
 		throw new Error('Method not implemented.');
 	}
 }
@@ -247,6 +275,7 @@ class TreeInputHistory implements vscode.TreeDataProvider<HistoryItem> {
 	private readonly _inputs = new Map<string, HistoryItem>();
 
 	constructor(private readonly _tree: SymbolsTree) {
+	logger.debug(`>>> Entering constructor(SymbolsTree=${SymbolsTree})`);
 
 		this._disposables.push(
 			vscode.commands.registerCommand('references-view.clear', () => _tree.clearInput()),
@@ -261,6 +290,7 @@ class TreeInputHistory implements vscode.TreeDataProvider<HistoryItem> {
 			}),
 			vscode.commands.registerCommand('references-view.refresh', () => {
 				const item = Array.from(this._inputs.values()).pop();
+				logger.debug(`constructor(SymbolsTree=${SymbolsTree}): item → ${item}`);
 				if (item) {
 					this._reRunHistoryItem(item);
 				}
@@ -268,6 +298,7 @@ class TreeInputHistory implements vscode.TreeDataProvider<HistoryItem> {
 			vscode.commands.registerCommand('_references-view.showHistoryItem', async (item) => {
 				if (item instanceof HistoryItem) {
 					const position = item.anchor.guessedTrackedPosition() ?? item.input.location.range.start;
+					logger.debug(`constructor(SymbolsTree=${SymbolsTree}): position → ${position}`);
 					await vscode.commands.executeCommand('vscode.open', item.input.location.uri, { selection: new vscode.Range(position, position) });
 				}
 			}),
@@ -282,8 +313,11 @@ class TreeInputHistory implements vscode.TreeDataProvider<HistoryItem> {
 					item
 				}));
 				const pick = await vscode.window.showQuickPick(picks, { placeHolder: vscode.l10n.t('Select previous reference search') });
+				logger.debug(`constructor(SymbolsTree=${SymbolsTree}): entries → ${entries}`);
+				logger.debug(`constructor(SymbolsTree=${SymbolsTree}): picks → ${picks}`);
 				if (pick) {
 					this._reRunHistoryItem(pick.item);
+					logger.debug(`<<< Exiting constructor(SymbolsTree=${SymbolsTree})`);
 				}
 			}),
 		);
@@ -297,37 +331,50 @@ class TreeInputHistory implements vscode.TreeDataProvider<HistoryItem> {
 	private _reRunHistoryItem(item: HistoryItem): void {
 		this._inputs.delete(item.key);
 		const newPosition = item.anchor.guessedTrackedPosition();
+		logger.debug(`_reRunHistoryItem(item=${item}): newPosition → ${newPosition}`);
 		let newInput = item.input;
 		// create a new input when having a tracked position which is
 		// different than the original position.
 		if (newPosition && !item.input.location.range.start.isEqual(newPosition)) {
+			logger.debug(`>>> Entering _reRunHistoryItem(item=${item})`);
 			newInput = item.input.with(new vscode.Location(item.input.location.uri, newPosition));
 		}
 		this._tree.setInput(newInput);
 	}
 
 	async add(input: SymbolTreeInput<unknown>) {
+	logger.debug(`>>> Entering add(input=${input})`);
 
 		const doc = await vscode.workspace.openTextDocument(input.location.uri);
+		logger.debug(`add(input=${input}): doc → ${doc}`);
 
 		const anchor = new WordAnchor(doc, input.location.range.start);
+		logger.debug(`add(input=${input}): anchor → ${anchor}`);
 		const range = doc.getWordRangeAtPosition(input.location.range.start) ?? doc.getWordRangeAtPosition(input.location.range.start, /[^\s]+/);
+		logger.debug(`add(input=${input}): range → ${range}`);
 		const word = range ? doc.getText(range) : '???';
+		logger.debug(`add(input=${input}): word → ${word}`);
 
 		const item = new HistoryItem(JSON.stringify([range?.start ?? input.location.range.start, input.location.uri, input.title]), word, anchor, input);
+		logger.debug(`add(input=${input}): item → ${item}`);
 		// use filo-ordering of native maps
 		this._inputs.delete(item.key);
 		this._inputs.set(item.key, item);
 		this._ctxHasHistory.set(true);
+		logger.debug(`<<< Exiting add(input=${input})`);
 	}
 
 	clear(): void {
+		logger.debug('>>> Entering clear()');
 		this._inputs.clear();
 		this._ctxHasHistory.set(false);
 		this._onDidChangeTreeData.fire(undefined);
+		logger.debug('<<< Exiting clear()');
 	}
 
 	get size() {
+		logger.debug('>>> Entering size()');
+		logger.debug('<<< Exiting size()');
 		return this._inputs.size;
 	}
 

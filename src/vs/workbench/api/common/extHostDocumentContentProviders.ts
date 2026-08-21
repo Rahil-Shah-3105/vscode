@@ -8,6 +8,7 @@ import { URI, UriComponents } from '../../../base/common/uri.js';
 import { IDisposable } from '../../../base/common/lifecycle.js';
 import { Disposable } from './extHostTypes.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MainContext, ExtHostDocumentContentProvidersShape, MainThreadDocumentContentProvidersShape, IMainContext } from './extHost.protocol.js';
 import { ExtHostDocumentsAndEditors } from './extHostDocumentsAndEditors.js';
 import { Schemas } from '../../../base/common/network.js';
@@ -34,6 +35,9 @@ export class ExtHostDocumentContentProvider implements ExtHostDocumentContentPro
 		// todo@remote
 		// check with scheme from fs-providers!
 		if (Object.keys(Schemas).indexOf(scheme) >= 0) {
+			consoleObservableLogger.debug(`>>> Entering registerTextDocumentContentProvider(scheme=${scheme},provider=${provider})`);
+			consoleObservableLogger.error(`Exception in registerTextDocumentContentProvider(scheme=${scheme},provider=${provider}): ${(onUnexpectedError as Error).message}`, onUnexpectedError);
+			consoleObservableLogger.debug(`<<< Exiting registerTextDocumentContentProvider(scheme=${scheme},provider=${provider})`);
 			throw new Error(`scheme '${scheme}' already registered`);
 		}
 
@@ -64,6 +68,7 @@ export class ExtHostDocumentContentProvider implements ExtHostDocumentContentPro
 				const thisEvent = this.$provideTextDocumentContent(handle, uri)
 					.then(async value => {
 						if (!value && typeof value !== 'string') {
+							consoleObservableLogger.debug(`registerTextDocumentContentProvider(scheme=${scheme},provider=${provider}): thisEvent → ${thisEvent}`);
 							return;
 						}
 

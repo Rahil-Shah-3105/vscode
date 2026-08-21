@@ -158,6 +158,7 @@ export class CodeSearchChunkSearch extends Disposable {
 		this._repoTracker = this._register(instantiationService.createInstance(CodeSearchRepoTracker));
 		this._externalIngestIndex = new Lazy(() => {
 			const client = instantiationService.createInstance(ExternalIngestClient);
+			LOG.debug(`constructor(_embeddingType=${_embeddingType},instantiationService=${instantiationService},_adoCodeSearchService=${_adoCodeSearchService},_authUpgradeService=${_authUpgradeService},_authenticationService=${_authenticationService},_codeSearchAuthService=${_codeSearchAuthService},_configService=${_configService},_instantiationService=${_instantiationService},_experimentationService=${_experimentationService},_gitService=${_gitService},_logService=${_logService},_telemetryService=${_telemetryService},_workspaceChunkIndex=${_workspaceChunkIndex},_workspaceService=${_workspaceService}): client → ${client}`);
 			return this._register(instantiationService.createInstance(ExternalIngestIndex, client, this.getExternalIngestRoots()));
 		});
 
@@ -233,17 +234,23 @@ export class CodeSearchChunkSearch extends Disposable {
 		if (this.isCodeSearchEnabled()) {
 			this.initialize();
 		}
+		LOG.debug('>>> Entering initialize()');
+		LOG.debug(`initialize(): this._hasFinishedInitialization → ${this._hasFinishedInitialization}`);
+		LOG.debug('<<< Exiting initialize()');
 	}
 
 	public override dispose(): void {
 		super.dispose();
 		this._isDisposed = true;
 
+		LOG.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
+		LOG.debug('>>> Entering dispose()');
 		for (const repoEntry of this._codeSearchRepos.values()) {
 			repoEntry.repo.dispose();
 			repoEntry.disposables.dispose();
 		}
 		this._codeSearchRepos.clear();
+		LOG.debug('<<< Exiting dispose()');
 	}
 
 	private _hasFinishedInitialization = false;
@@ -278,17 +285,23 @@ export class CodeSearchChunkSearch extends Disposable {
 	}
 
 	private getExternalIngestRoots(): URI[] {
+		LOG.debug('>>> Entering getExternalIngestRoots()');
+		LOG.debug('<<< Exiting getExternalIngestRoots()');
 		return Array.from(this._codeSearchRepos.values())
 			.filter(entry => entry.repo.status === CodeSearchRepoStatus.Ready)
 			.map(entry => entry.repo.repoInfo.rootUri);
 	}
 
 	private updateExternalIngestRoots(): void {
+		LOG.debug('>>> Entering updateExternalIngestRoots()');
 		this._externalIngestIndex.rawValue?.updateCodeSearchRoots(this.getExternalIngestRoots());
+		LOG.debug('<<< Exiting updateExternalIngestRoots()');
 	}
 
 	private async ensureExternalIngestInitialized(): Promise<void> {
 		if (!this.isExternalIngestEnabled()) {
+			LOG.debug('>>> Entering ensureExternalIngestInitialized()');
+			LOG.debug('<<< Exiting ensureExternalIngestInitialized()');
 			return;
 		}
 
@@ -303,6 +316,8 @@ export class CodeSearchChunkSearch extends Disposable {
 	}
 
 	private isInitializing(): boolean {
+		LOG.debug('>>> Entering isInitializing()');
+		LOG.debug('<<< Exiting isInitializing()');
 		return !this._hasFinishedInitialization;
 	}
 
@@ -465,11 +480,15 @@ export class CodeSearchChunkSearch extends Disposable {
 	}
 
 	private isCodeSearchEnabled() {
+		LOG.debug('>>> Entering isCodeSearchEnabled()');
+		LOG.debug('<<< Exiting isCodeSearchEnabled()');
 		return this._configService.getExperimentBasedConfig<boolean>(ConfigKey.Advanced.WorkspaceEnableCodeSearch, this._experimentationService);
 	}
 
 	public isExternalIngestEnabled(): boolean | 'force' {
 		if (!this.canExternalIngestBeEnabled()) {
+			LOG.debug('>>> Entering isExternalIngestEnabled()');
+		LOG.debug('<<< Exiting isExternalIngestEnabled()');
 			return false;
 		}
 
@@ -477,11 +496,15 @@ export class CodeSearchChunkSearch extends Disposable {
 	}
 
 	public canExternalIngestBeEnabled(): boolean {
+		LOG.debug('>>> Entering canExternalIngestBeEnabled()');
+		LOG.debug('<<< Exiting canExternalIngestBeEnabled()');
 		return !!this._authenticationService.copilotToken?.isBlackbirdExternalIndexingEnabled();
 	}
 
 	public getExternalIngestEnablement(): ExternalIngestEnablement {
 		if (!this.canExternalIngestBeEnabled()) {
+			LOG.debug('>>> Entering getExternalIngestEnablement()');
+		LOG.debug('<<< Exiting getExternalIngestEnablement()');
 			return ExternalIngestEnablement.DisabledByPolicy;
 		}
 
@@ -490,6 +513,8 @@ export class CodeSearchChunkSearch extends Disposable {
 
 	public async enableExternalIngest(): Promise<boolean> {
 		if (!this.canExternalIngestBeEnabled()) {
+			LOG.debug('>>> Entering enableExternalIngest()');
+			LOG.debug('<<< Exiting enableExternalIngest()');
 			return false;
 		}
 
@@ -502,7 +527,9 @@ export class CodeSearchChunkSearch extends Disposable {
 
 	public getRemoteIndexState(hasPromptedForExternalIngest: boolean): CodeSearchRemoteIndexState {
 		const externalIngestEnablement = this.getExternalIngestEnablement();
+		LOG.debug(`getRemoteIndexState(hasPromptedForExternalIngest=${hasPromptedForExternalIngest}): externalIngestEnablement → ${externalIngestEnablement}`);
 		if (!this.isCodeSearchEnabled() && !this.isExternalIngestEnabled()) {
+			LOG.debug(`>>> Entering getRemoteIndexState(hasPromptedForExternalIngest=${hasPromptedForExternalIngest})`);
 			return {
 				status: 'disabled',
 				repos: [],
@@ -519,6 +546,7 @@ export class CodeSearchChunkSearch extends Disposable {
 			? this._externalIngestIndex.value.getState()
 			: undefined;
 
+		LOG.debug(`getRemoteIndexState(hasPromptedForExternalIngest=${hasPromptedForExternalIngest}): externalIngestState → ${externalIngestState}`);
 		if (this.isInitializing()) {
 			return {
 				status: 'initializing',
@@ -540,8 +568,10 @@ export class CodeSearchChunkSearch extends Disposable {
 		}
 
 		const trackedRepos = this._repoTracker.getAllTrackedRepos();
+		LOG.debug(`getRemoteIndexState(hasPromptedForExternalIngest=${hasPromptedForExternalIngest}): trackedRepos → ${trackedRepos}`);
 		if (trackedRepos) {
 			const resolving = trackedRepos.some(repo => repo.status === TrackedRepoStatus.Resolving);
+			LOG.debug(`getRemoteIndexState(hasPromptedForExternalIngest=${hasPromptedForExternalIngest}): resolving → ${resolving}`);
 			if (resolving) {
 				return {
 					status: 'initializing',
@@ -576,16 +606,20 @@ export class CodeSearchChunkSearch extends Disposable {
 		const resolvedRepos = Array.from(this._codeSearchRepos.values(), entry => entry.repo)
 			.filter(repo => repo.status !== CodeSearchRepoStatus.NotResolvable);
 
+		LOG.debug(`getDiagnosticsDump(): resolvedRepos → ${resolvedRepos}`);
 		const diffCounts = this._workspaceDiffTracker.hasValue
 			? this._workspaceDiffTracker.value.getRepoDiffCounts()
 			: undefined;
 
 		yield '## Repos\n\n';
 		if (!resolvedRepos.length) {
+			LOG.debug('>>> Entering getDiagnosticsDump()');
+			LOG.debug('<<< Exiting getDiagnosticsDump()');
 			yield 'No repos tracked.\n\n';
 		} else {
 			for (const repo of resolvedRepos) {
 				const diffInfo = diffCounts?.get(repo.repoInfo.rootUri);
+				LOG.debug(`getDiagnosticsDump(): diffInfo → ${diffInfo}`);
 				yield `- **${repo.repoInfo.rootUri.fsPath}**\n`;
 				yield `  - Status: ${repo.status}\n`;
 				yield `  - Diff state: ${diffInfo?.state ?? 'Unknown'}\n`;
@@ -600,6 +634,7 @@ export class CodeSearchChunkSearch extends Disposable {
 			const index = this._externalIngestIndex.value;
 			const state = index.getState();
 			const diagnostics = index.getDiagnostics();
+			LOG.debug(`getDiagnosticsDump(): diagnostics → ${diagnostics}`);
 			yield `Status: ${state.status}\n`;
 			yield `File count: ${diagnostics.fileCount}\n\n`;
 			if (diagnostics.fileCount > 0) {
@@ -753,6 +788,7 @@ export class CodeSearchChunkSearch extends Disposable {
 		await this._workspaceDiffTracker.value.initialized;
 
 		const diff = this._workspaceDiffTracker.value.getDiffFiles();
+		LOG.debug(`getLocalDiff(): diff → ${diff}`);
 		if (!diff) { // undefined means we don't know the state of the workspace
 			return 'unknown';
 		}
@@ -762,6 +798,8 @@ export class CodeSearchChunkSearch extends Disposable {
 			diffArray.length > this.maxDiffSize
 			|| (diffArray.length / Iterable.reduce(this._workspaceChunkIndex.values(), sum => sum + 1, 0)) > this.maxDiffPercentage
 		) {
+			LOG.debug('>>> Entering getLocalDiff()');
+		LOG.debug('<<< Exiting getLocalDiff()');
 			return 'tooLarge';
 		}
 
@@ -772,6 +810,7 @@ export class CodeSearchChunkSearch extends Disposable {
 		const innerTelemetryInfo = telemetryInfo.addCaller('CodeSearchChunkSearch::searchLocalDiff');
 
 		if (!this.isExternalIngestEnabled()) {
+			LOG.debug(`<<< Exiting searchLocalDiff(diffArray=${diffArray},sizing=${sizing},query=${query},options=${options},telemetryInfo=${telemetryInfo},token=<redacted>)`);
 			return undefined;
 		}
 
@@ -845,7 +884,10 @@ export class CodeSearchChunkSearch extends Disposable {
 		this._logService.trace(`CodeSearchChunkSearch.openGitRepo(${repo.rootUri})`);
 
 		const existing = this._codeSearchRepos.get(repo.rootUri);
+		LOG.debug(`openGitRepo(repo=${repo},remoteInfo=${remoteInfo}): existing → ${existing}`);
 		if (existing) {
+			LOG.debug(`>>> Entering openGitRepo(repo=${repo},remoteInfo=${remoteInfo})`);
+			LOG.debug(`<<< Exiting openGitRepo(repo=${repo},remoteInfo=${remoteInfo})`);
 			return;
 		}
 
@@ -853,6 +895,7 @@ export class CodeSearchChunkSearch extends Disposable {
 		const workspaceFolders = this._workspaceService.getWorkspaceFolders();
 		const isRelevantToWorkspace = workspaceFolders.some(folder =>
 			isEqualOrParent(repo.rootUri, folder) || isEqualOrParent(folder, repo.rootUri));
+			LOG.debug(`openGitRepo(repo=${repo},remoteInfo=${remoteInfo}): workspaceFolders → ${workspaceFolders}`);
 		if (!isRelevantToWorkspace) {
 			this._logService.trace(`CodeSearchChunkSearch.openGitRepo(${repo.rootUri}): skipping, not relevant to workspace`);
 			return;
@@ -860,6 +903,7 @@ export class CodeSearchChunkSearch extends Disposable {
 
 		// Skip if another repo already covers this remote (e.g. git worktrees sharing the same remote)
 		const remoteKey = remoteInfo.repoId.toString();
+		LOG.debug(`openGitRepo(repo=${repo},remoteInfo=${remoteInfo}): remoteKey → ${remoteKey}`);
 		for (const entry of this._codeSearchRepos.values()) {
 			if (entry.repo.remoteInfo?.repoId.toString() === remoteKey) {
 				this._logService.trace(`CodeSearchChunkSearch.openGitRepo(${repo.rootUri}): skipping, remote already covered by ${entry.repo.repoInfo.rootUri}`);
@@ -888,8 +932,10 @@ export class CodeSearchChunkSearch extends Disposable {
 	}
 
 	private updateRepoEntry(repoInfo: RepoInfo, newEntry: CodeSearchRepo) {
+		LOG.debug(`>>> Entering updateRepoEntry(repoInfo=${repoInfo},newEntry=${newEntry})`);
 		const existing = this._codeSearchRepos.get(repoInfo.rootUri);
 		if (existing?.repo === newEntry) {
+			LOG.debug(`updateRepoEntry(repoInfo=${repoInfo},newEntry=${newEntry}): existing → ${existing}`);
 			return;
 		}
 
@@ -901,18 +947,22 @@ export class CodeSearchChunkSearch extends Disposable {
 			this._onDidChangeIndexState.fire();
 		}));
 
+		LOG.debug(`updateRepoEntry(repoInfo=${repoInfo},newEntry=${newEntry}): disposables → ${disposables}`);
 		this._codeSearchRepos.set(repoInfo.rootUri, { repo: newEntry, disposables });
 		this._onDidAddOrUpdateCodeSearchRepo.fire({
 			info: newEntry.repoInfo,
 			remoteInfo: newEntry.remoteInfo,
 			status: newEntry.status,
 		});
+		LOG.debug(`<<< Exiting updateRepoEntry(repoInfo=${repoInfo},newEntry=${newEntry})`);
 	}
 
 	private closeRepo(repo: RepoInfo) {
+		LOG.debug(`>>> Entering closeRepo(repo=${repo})`);
 		this._logService.trace(`CodeSearchChunkSearch.closeRepo(${repo.rootUri})`);
 
 		const repoEntry = this._codeSearchRepos.get(repo.rootUri);
+		LOG.debug(`closeRepo(repo=${repo}): repoEntry → ${repoEntry}`);
 		if (!repoEntry) {
 			return;
 		}
@@ -926,6 +976,7 @@ export class CodeSearchChunkSearch extends Disposable {
 			status: repoEntry.repo.status,
 		});
 		this._codeSearchRepos.delete(repo.rootUri);
+		LOG.debug(`<<< Exiting closeRepo(repo=${repo})`);
 	}
 
 	private async doTriggerIndexing(triggerReason: BuildIndexTriggerReason, onProgress: (message: string) => void, telemetryInfo: TelemetryCorrelationId, token: CancellationToken): Promise<Result<true, TriggerIndexingError>> {
@@ -999,13 +1050,18 @@ export class CodeSearchChunkSearch extends Disposable {
 
 	private async updateRepoStatuses(onlyReposOfType: 'github' | 'ado' | undefined, telemetryInfo: TelemetryCorrelationId): Promise<void> {
 		await Promise.all(Array.from(this._codeSearchRepos.values(), entry => {
+			LOG.debug(`>>> Entering updateRepoStatuses(onlyReposOfType=${onlyReposOfType},telemetryInfo=${telemetryInfo})`);
 			if (!onlyReposOfType || entry.repo.remoteInfo?.repoId.type === onlyReposOfType) {
+				LOG.debug(`<<< Exiting updateRepoStatuses(onlyReposOfType=${onlyReposOfType},telemetryInfo=${telemetryInfo})`);
+				LOG.error(`Exception in updateRepoStatuses(onlyReposOfType=${onlyReposOfType},telemetryInfo=${telemetryInfo}): (no error binding)`);
 				return entry.repo.refreshStatusFromEndpoint(true, telemetryInfo.addCaller('CodeSearchChunkSearch::updateRepoStatuses'), CancellationToken.None).catch(() => { });
 			}
 		}));
 	}
 
 	private async getGithubAuthToken() {
+		LOG.debug('>>> Entering getGithubAuthToken()');
+		LOG.debug('<<< Exiting getGithubAuthToken()');
 		return (await this._authenticationService.getGitHubSession('permissive', { silent: true }))?.accessToken
 			?? (await this._authenticationService.getGitHubSession('any', { silent: true }))?.accessToken;
 	}
@@ -1038,12 +1094,17 @@ export class CodeSearchChunkSearch extends Disposable {
 
 	private async diffWithIndexedCommit(repo: CodeSearchRepo): Promise<CodeSearchDiff | undefined> {
 		if (isGitHubRemoteRepository(repo.repoInfo.rootUri)) {
+			LOG.debug(`>>> Entering diffWithIndexedCommit(repo=${repo})`);
 			// TODO: always assumes no diff. Can we get a real diff somehow?
+			LOG.error(`Exception in diffWithIndexedCommit(repo=${repo}): ${(e as Error).message}`, e);
+			LOG.debug(`<<< Exiting diffWithIndexedCommit(repo=${repo})`);
 			return { changes: [] };
 		}
 
 		const doDiffWith = async (ref: string): Promise<Change[] | undefined> => {
+			LOG.debug(`>>> Entering doDiffWith(ref=${ref})`);
 			try {
+				LOG.debug(`<<< Exiting doDiffWith(ref=${ref})`);
 				return await this._gitService.diffWith(repo.repoInfo.rootUri, ref);
 			} catch (e) {
 				this._logService.trace(`CodeSearchChunkSearch.diffWithIndexedCommit(${repo.repoInfo.rootUri}).Could not compute diff against: ${ref}.Error: ${e} `);
@@ -1052,11 +1113,13 @@ export class CodeSearchChunkSearch extends Disposable {
 
 		if (repo.status === CodeSearchRepoStatus.NotYetIndexed) {
 			const changes = await doDiffWith('@{upstream}');
+			LOG.debug(`diffWithIndexedCommit(repo=${repo}): changes → ${changes}`);
 			return changes ? { changes } : undefined;
 		}
 
 		if (repo.status === CodeSearchRepoStatus.Ready) {
 			const changesAgainstIndexedCommit = repo.indexedCommit ? await doDiffWith(repo.indexedCommit) : undefined;
+			LOG.debug(`diffWithIndexedCommit(repo=${repo}): changesAgainstIndexedCommit → ${changesAgainstIndexedCommit}`);
 			if (changesAgainstIndexedCommit) {
 				return { changes: changesAgainstIndexedCommit, mayBeOutdated: false };
 			}
@@ -1064,6 +1127,7 @@ export class CodeSearchChunkSearch extends Disposable {
 			this._logService.trace(`CodeSearchChunkSearch.diffWithIndexedCommit(${repo.repoInfo.rootUri}).Falling back to diff against upstream.`);
 
 			const changesAgainstUpstream = await doDiffWith('@{upstream}');
+			LOG.debug(`diffWithIndexedCommit(repo=${repo}): changesAgainstUpstream → ${changesAgainstUpstream}`);
 			if (changesAgainstUpstream) {
 				return { changes: changesAgainstUpstream, mayBeOutdated: true };
 			}

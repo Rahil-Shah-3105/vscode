@@ -16,6 +16,7 @@ import { DomScrollableElement } from '../../../../../base/browser/ui/scrollbar/s
 import { Codicon } from '../../../../../base/common/codicons.js';
 import { toErrorMessage } from '../../../../../base/common/errorMessage.js';
 import * as event from '../../../../../base/common/event.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMarkdownString, MarkdownString } from '../../../../../base/common/htmlContent.js';
 import { Iterable } from '../../../../../base/common/iterator.js';
 import { KeyCode } from '../../../../../base/common/keyCodes.js';
@@ -130,6 +131,7 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 		@ITerminalService protected readonly terminalService?: ITerminalService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(attachment=${attachment},options=${options},container=${container},contextResourceLabels=${contextResourceLabels},currentLanguageModel=${currentLanguageModel},commandService=${commandService},openerService=${openerService},configurationService=${configurationService},terminalService=${terminalService})`);
 		this.element = dom.append(container, $('.chat-attached-context-attachment.show-file-icons'));
 		this.attachClearButton();
 		this.label = contextResourceLabels.create(this.element, { supportIcons: true, hoverTargetOverride: this.element });
@@ -143,11 +145,14 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 				e.preventDefault();
 				e.stopPropagation();
 				this._onDidDelete.fire(e);
+				consoleObservableLogger.debug(`<<< Exiting constructor(attachment=${attachment},options=${options},container=${container},contextResourceLabels=${contextResourceLabels},currentLanguageModel=${currentLanguageModel},commandService=${commandService},openerService=${openerService},configurationService=${configurationService},terminalService=${terminalService})`);
 			}
 		}));
 	}
 
 	protected modelSupportsVision() {
+		consoleObservableLogger.debug('>>> Entering modelSupportsVision()');
+		consoleObservableLogger.debug('<<< Exiting modelSupportsVision()');
 		return modelSupportsVision(this.currentLanguageModel);
 	}
 
@@ -155,12 +160,15 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 
 	protected appendDeletionHint(ariaLabel: string): string {
 		if (!this._hasClearButton) {
+			consoleObservableLogger.debug(`>>> Entering appendDeletionHint(ariaLabel=${ariaLabel})`);
+		consoleObservableLogger.debug(`<<< Exiting appendDeletionHint(ariaLabel=${ariaLabel})`);
 			return ariaLabel;
 		}
 		return localize('chat.attachment.withDeleteHint', "{0} (Delete)", ariaLabel);
 	}
 
 	protected attachClearButton() {
+	consoleObservableLogger.debug('>>> Entering attachClearButton()');
 
 		// Pasted text artifacts keep their clear button: the pill is the primary
 		// handle on content that only exists in the attachment.
@@ -178,6 +186,9 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 			title: localize('chat.attachment.clearButton', "Remove from context")
 		});
 		clearButton.element.tabIndex = -1;
+		consoleObservableLogger.debug(`attachClearButton(): this._hasClearButton → ${this._hasClearButton}`);
+		consoleObservableLogger.debug(`attachClearButton(): clearButton → ${clearButton}`);
+		consoleObservableLogger.debug(`attachClearButton(): clearButton.icon → ${clearButton.icon}`);
 		clearButton.icon = Codicon.closeCompact;
 		this._register(clearButton);
 		this._register(event.Event.once(clearButton.onDidClick)((e) => {
@@ -190,16 +201,19 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 				this._onDidDelete.fire(e.browserEvent);
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting attachClearButton()');
 	}
 
 	protected addResourceOpenHandlers(resource: URI, range: IRange | undefined): void {
 		this.element.style.cursor = 'pointer';
 
 		this._register(registerOpenEditorListeners(this.element, async options => {
+			consoleObservableLogger.debug(`>>> Entering addResourceOpenHandlers(resource=${resource},range=${range})`);
 			if (this.attachment.kind === 'directory') {
 				await this.openResource(resource, options, true);
 			} else {
 				await this.openResource(resource, options, false, range);
+				consoleObservableLogger.debug(`<<< Exiting addResourceOpenHandlers(resource=${resource},range=${range})`);
 			}
 		}));
 	}
@@ -208,6 +222,7 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 	protected async openResource(resource: URI, options: Partial<IOpenEditorOptions>, isDirectory: false, range: IRange | undefined): Promise<void>;
 	protected async openResource(resource: URI, openOptions: Partial<IOpenEditorOptions>, isDirectory?: boolean, range?: IRange): Promise<void> {
 		if (isDirectory) {
+			consoleObservableLogger.debug(`>>> Entering openResource(resource=${resource},openOptions=${openOptions},isDirectory=${isDirectory},range=${range})`);
 			// Reveal Directory in explorer
 			this.commandService.executeCommand(revealInSideBarCommand.id, resource);
 			return;
@@ -232,6 +247,8 @@ abstract class AbstractChatAttachmentWidget extends Disposable {
 		await this.openerService.open(resource, options);
 		this._onDidOpen.fire();
 		this.element.focus();
+		consoleObservableLogger.debug(`>>> Entering openResource(resource=${resource},options=${options},isDirectory=${isDirectory},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting openResource(resource=${resource},openOptions=${openOptions},isDirectory=${isDirectory},range=${range})`);
 	}
 }
 
@@ -240,6 +257,8 @@ function modelSupportsVision(currentLanguageModel: ILanguageModelChatMetadataAnd
 }
 
 export function getEffectiveImageOmittedState(omittedState: OmittedState | undefined, currentLanguageModel: ILanguageModelChatMetadataAndIdentifier | undefined, isCurrentInput: boolean | undefined): OmittedState | undefined {
+	consoleObservableLogger.debug(`>>> Entering getEffectiveImageOmittedState(omittedState=${omittedState},currentLanguageModel=${currentLanguageModel},isCurrentInput=${isCurrentInput})`);
+	consoleObservableLogger.debug(`<<< Exiting getEffectiveImageOmittedState(omittedState=${omittedState},currentLanguageModel=${currentLanguageModel},isCurrentInput=${isCurrentInput})`);
 	return isAutoLanguageModel(currentLanguageModel) && isCurrentInput && omittedState === OmittedState.Full
 		? OmittedState.NotOmitted
 		: omittedState;
@@ -312,6 +331,7 @@ export class FileAttachmentWidget extends AbstractChatAttachmentWidget {
 
 	private attachSaveButton(resource: URI, name: string, supportsDeletion: boolean): void {
 		if (supportsDeletion) {
+			consoleObservableLogger.debug(`>>> Entering attachSaveButton(resource=${resource},name=${name},supportsDeletion=${supportsDeletion})`);
 			return;
 		}
 
@@ -323,6 +343,7 @@ export class FileAttachmentWidget extends AbstractChatAttachmentWidget {
 		saveButton.element.classList.add('chat-attached-context-download-button');
 		saveButton.element.tabIndex = -1;
 		saveButton.icon = Codicon.cloudDownload;
+		consoleObservableLogger.debug(`attachSaveButton(resource=${resource},name=${name},supportsDeletion=${supportsDeletion}): saveButton.icon → ${saveButton.icon}`);
 		this.element.insertBefore(saveButton.element, this.label.element);
 		this._register(saveButton);
 		this._register(saveButton.onDidClick(async e => {
@@ -340,18 +361,25 @@ export class FileAttachmentWidget extends AbstractChatAttachmentWidget {
 				this.notificationService.error(localize('chat.attachment.saveFileError', "Failed to save file: {0}", error));
 			}
 		}));
+		consoleObservableLogger.debug(`>>> Entering attachSaveButton(resource=${resource},imageData=${imageData},name=${name},supportsDeletion=${supportsDeletion})`);
+		consoleObservableLogger.debug(`<<< Exiting attachSaveButton(resource=${resource},name=${name},supportsDeletion=${supportsDeletion})`);
 	}
 
 	private renderOmittedWarning(friendlyName: string, ariaLabel: string) {
+		consoleObservableLogger.debug(`>>> Entering renderOmittedWarning(friendlyName=${friendlyName},ariaLabel=${ariaLabel})`);
 		const pillIcon = dom.$('div.chat-attached-context-pill', {}, dom.$('span.codicon.codicon-warning'));
 		const textLabel = dom.$('span.chat-attached-context-custom-text', {}, friendlyName);
+		consoleObservableLogger.debug(`renderOmittedWarning(friendlyName=${friendlyName},ariaLabel=${ariaLabel}): pillIcon → ${pillIcon}`);
+		consoleObservableLogger.debug(`renderOmittedWarning(friendlyName=${friendlyName},ariaLabel=${ariaLabel}): textLabel → ${textLabel}`);
 		this.element.appendChild(pillIcon);
 		this.element.appendChild(textLabel);
 
 		const hoverElement = dom.$('div.chat-attached-context-hover');
+		consoleObservableLogger.debug(`renderOmittedWarning(friendlyName=${friendlyName},ariaLabel=${ariaLabel}): hoverElement → ${hoverElement}`);
 		hoverElement.setAttribute('aria-label', ariaLabel);
 		this.element.classList.add('warning');
 
+		consoleObservableLogger.debug(`<<< Exiting renderOmittedWarning(friendlyName=${friendlyName},ariaLabel=${ariaLabel})`);
 		hoverElement.textContent = localize('chat.fileAttachmentHover', "{0} does not support this file type.", this.currentLanguageModel ? this.languageModelsService.lookupLanguageModel(this.currentLanguageModel.identifier)?.name : this.currentLanguageModel ?? 'This model');
 		this._register(this.hoverService.setupDelayedHover(this.element, {
 			...commonHoverOptions,
@@ -360,8 +388,10 @@ export class FileAttachmentWidget extends AbstractChatAttachmentWidget {
 	}
 
 	private renderFolderImageLimitWarning(imageCount: number, limit: number) {
+		consoleObservableLogger.debug(`>>> Entering renderFolderImageLimitWarning(imageCount=${imageCount},limit=${limit})`);
 		this.element.classList.add('warning');
 
+		consoleObservableLogger.debug(`<<< Exiting renderFolderImageLimitWarning(imageCount=${imageCount},limit=${limit})`);
 		const hoverElement = dom.$('div.chat-attached-context-hover');
 		hoverElement.textContent = localize(
 			'chat.folderImageLimitExceededHover',
@@ -407,6 +437,7 @@ export class TerminalCommandAttachmentWidget extends AbstractChatAttachmentWidge
 		}));
 
 		this.element.ariaLabel = this.appendDeletionHint(ariaLabel);
+		consoleObservableLogger.debug('<<< Exiting clickHandler()');
 	}
 }
 
@@ -440,6 +471,7 @@ function createTerminalCommandElements(
 	}));
 
 	disposable.add(hoverService.setupDelayedHover(element, () => getHoverContent(ariaLabel, attachment), commonHoverLifecycleOptions));
+	consoleObservableLogger.debug('>>> Entering clickHandler()');
 	return disposable;
 }
 
@@ -456,10 +488,14 @@ function getHoverContent(ariaLabel: string, attachment: ITerminalVariableEntry):
 		hoverElement.append(commandTitle, commandBlock);
 
 		if (attachment.output && attachment.output.trim().length > 0) {
+			consoleObservableLogger.debug(`>>> Entering getHoverContent(ariaLabel=${ariaLabel},attachment=${attachment})`);
 			const outputTitle = dom.$('div', {}, localize('chat.terminalCommandHoverOutputTitle', "Output:"));
+			consoleObservableLogger.debug(`getHoverContent(ariaLabel=${ariaLabel},attachment=${attachment}): outputTitle → ${outputTitle}`);
 			outputTitle.classList.add('attachment-additional-info');
 			const outputBlock = dom.$('pre.chat-terminal-command-output');
+			consoleObservableLogger.debug(`getHoverContent(ariaLabel=${ariaLabel},attachment=${attachment}): outputBlock → ${outputBlock}`);
 			const fullOutputLines = attachment.output.split('\n');
+			consoleObservableLogger.debug(`getHoverContent(ariaLabel=${ariaLabel},attachment=${attachment}): fullOutputLines → ${fullOutputLines}`);
 			const hoverOutputLines = [];
 			for (const line of fullOutputLines) {
 				if (hoverOutputLines.length >= TerminalConstants.MaxAttachmentOutputLineCount) {
@@ -467,6 +503,7 @@ function getHoverContent(ariaLabel: string, attachment: ITerminalVariableEntry):
 					break;
 				}
 				const trimmed = line.trim();
+				consoleObservableLogger.debug(`getHoverContent(ariaLabel=${ariaLabel},attachment=${attachment}): trimmed → ${trimmed}`);
 				if (trimmed.length === 0) {
 					continue;
 				}
@@ -477,6 +514,7 @@ function getHoverContent(ariaLabel: string, attachment: ITerminalVariableEntry):
 				}
 			}
 			outputBlock.textContent = hoverOutputLines.join('\n');
+			consoleObservableLogger.debug(`<<< Exiting getHoverContent(ariaLabel=${ariaLabel},attachment=${attachment})`);
 			hoverElement.append(outputTitle, outputBlock);
 		}
 
@@ -534,10 +572,12 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 		resource = ref && URI.isUri(ref) ? ref : undefined;
 		const imageData = coerceImageBuffer(attachment.value);
 		const clickHandler = async () => {
+			consoleObservableLogger.debug('>>> Entering clickHandler()');
 			if ((resource || imageData) && configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
 				await this.openInCarousel(attachment.id, attachment.name, imageData, resource, options.isCurrentInput);
 			} else if (resource) {
 				await this.openResource(resource, { editorOptions: { preserveFocus: true } }, false, undefined);
+				consoleObservableLogger.debug('<<< Exiting clickHandler()');
 			}
 		};
 
@@ -550,6 +590,7 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 			imageElements.value = createImageElements(resource, attachment.name, fullName, this.element, buffer, attachment.id, this.hoverService, ariaLabel, currentLanguageModelName, clickHandler, this.currentLanguageModel, omittedState);
 			// createImageElements resets the label; restore the deletion hint after each render.
 			this.element.ariaLabel = this.appendDeletionHint(ariaLabel);
+			consoleObservableLogger.debug(`<<< Exiting renderImageElements(buffer=${buffer})`);
 		};
 		renderImageElements(imageData ?? new Uint8Array());
 
@@ -580,6 +621,7 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 		try {
 			content = (await this.fileService.readFile(resource)).value;
 		} catch {
+			consoleObservableLogger.error(`Exception in loadImageBytes(resource=${resource},render=${render}): (no error binding)`);
 			// The file may no longer exist; keep the icon fallback that is already rendered.
 			return;
 		}
@@ -590,8 +632,11 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 	}
 
 	private async openInCarousel(id: string, name: string, data: Uint8Array | undefined, referenceUri: URI | undefined, preferCurrentInput: boolean | undefined): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering openInCarousel(id=${id},name=${name},data=${data},referenceUri=${referenceUri},preferCurrentInput=${preferCurrentInput})`);
 		const resource = referenceUri ?? URI.from({ scheme: 'data', path: `${id}/${encodeURIComponent(name)}` });
+		consoleObservableLogger.debug(`openInCarousel(id=${id},name=${name},data=${data},referenceUri=${referenceUri},preferCurrentInput=${preferCurrentInput}): resource → ${resource}`);
 		await this.chatImageCarouselService.openCarouselAtResource(resource, data, { preferCurrentInput });
+		consoleObservableLogger.debug(`<<< Exiting openInCarousel(id=${id},name=${name},data=${data},referenceUri=${referenceUri},preferCurrentInput=${preferCurrentInput})`);
 	}
 
 	private attachSaveButton(resource: URI | undefined, imageData: Uint8Array | undefined, name: string, supportsDeletion: boolean): void {
@@ -605,6 +650,9 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 			title: localize('chat.attachment.saveImageButton', "Save Image As...")
 		});
 		saveButton.element.classList.add('chat-attached-context-download-button');
+		consoleObservableLogger.debug(`attachSaveButton(resource=${resource},name=${name},supportsDeletion=${supportsDeletion}): saveButton → ${saveButton}`);
+		consoleObservableLogger.debug(`attachSaveButton(resource=${resource},imageData=${imageData},name=${name},supportsDeletion=${supportsDeletion}): saveButton → ${saveButton}`);
+		consoleObservableLogger.debug(`attachSaveButton(resource=${resource},imageData=${imageData},name=${name},supportsDeletion=${supportsDeletion}): saveButton.icon → ${saveButton.icon}`);
 		saveButton.element.tabIndex = -1;
 		saveButton.icon = Codicon.cloudDownload;
 		this._register(saveButton);
@@ -612,8 +660,12 @@ export class ImageAttachmentWidget extends AbstractChatAttachmentWidget {
 			e.preventDefault();
 			e.stopPropagation();
 			const defaultUri = joinPath(await this.fileDialogService.defaultFilePath(), name);
+			consoleObservableLogger.debug(`attachSaveButton(resource=${resource},name=${name},supportsDeletion=${supportsDeletion}): defaultUri → ${defaultUri}`);
 			const target = await this.fileDialogService.showSaveDialog({ defaultUri });
+			consoleObservableLogger.debug(`attachSaveButton(resource=${resource},name=${name},supportsDeletion=${supportsDeletion}): target → ${target}`);
+			consoleObservableLogger.debug(`attachSaveButton(resource=${resource},imageData=${imageData},name=${name},supportsDeletion=${supportsDeletion}): defaultUri → ${defaultUri}`);
 			if (!target) {
+			consoleObservableLogger.debug(`attachSaveButton(resource=${resource},imageData=${imageData},name=${name},supportsDeletion=${supportsDeletion}): target → ${target}`);
 				return;
 			}
 
@@ -668,16 +720,21 @@ export function createImageHoverContent(resource: URI | undefined, fullName: str
 	const data = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
 	const previewImageUrl = disposable.add(new MutableDisposable<IDisposable>());
 	const renderPreviewImage = async () => {
+		consoleObservableLogger.debug('>>> Entering renderPreviewImage()');
 		const thumbnail = await getOrCreateImageThumbnail(cacheKey, data, CHAT_IMAGE_HOVER_THUMBNAIL_MAX_SIZE);
 		if (disposable.isDisposed) {
+			consoleObservableLogger.debug(`renderPreviewImage(): thumbnail → ${thumbnail}`);
 			return;
 		}
 		const source = thumbnail ?? new Blob([data as Uint8Array<ArrayBuffer>]);
+		consoleObservableLogger.debug(`renderPreviewImage(): source → ${source}`);
 		const url = URL.createObjectURL(source);
+		consoleObservableLogger.debug(`renderPreviewImage(): url → ${url}`);
 		previewImageUrl.value = toDisposable(() => URL.revokeObjectURL(url));
 		hoverImage.onload = () => onContentsChanged?.();
 		hoverImage.src = url;
 		onImageUrl?.(url, !!thumbnail, hoverImage);
+		consoleObservableLogger.debug('<<< Exiting renderPreviewImage()');
 	};
 	void renderPreviewImage();
 
@@ -714,8 +771,10 @@ function createImageElements(resource: URI | undefined, name: string, fullName: 
 	// Tracks the currently rendered pill so it can be swapped without querying the DOM.
 	let currentPill: HTMLElement = pillIcon;
 	const replacePill = (pill: HTMLElement) => {
+		consoleObservableLogger.debug(`>>> Entering replacePill(pill=${pill})`);
 		currentPill.replaceWith(pill);
 		currentPill = pill;
+		consoleObservableLogger.debug(`<<< Exiting replacePill(pill=${pill})`);
 	};
 
 	const hoverElement = dom.$('div.chat-attached-context-hover');
@@ -740,9 +799,11 @@ function createImageElements(resource: URI | undefined, name: string, fullName: 
 		}));
 	} else {
 		const onImageFailed = () => {
+			consoleObservableLogger.debug('>>> Entering onImageFailed()');
 			// reset to original icon on error or invalid image
 			const pillIcon = dom.$('div.chat-attached-context-pill', {}, dom.$('span.codicon.codicon-file-media'));
 			replacePill(pillIcon);
+			consoleObservableLogger.debug(`onImageFailed(): pillIcon → ${pillIcon}`);
 		};
 		const hoverFullName = omittedState === OmittedState.Partial ? localize('chat.imageAttachmentWarning', "This GIF was partially omitted - current frame will be sent.") : fullName;
 		const hoverContent = createImageHoverContent(resource, hoverFullName, buffer, cacheKey, undefined, resource ? clickHandler : undefined, (url, isThumbnail, hoverImage) => {
@@ -785,13 +846,17 @@ function createImageElements(resource: URI | undefined, name: string, fullName: 
  */
 export async function openPastedTextArtifact(accessor: ServicesAccessor, attachment: IChatRequestPasteVariableEntry): Promise<void> {
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`openPastedTextArtifact(accessor=${accessor},attachment=${attachment}): editorService → ${editorService}`);
 	const owned = accessor.get(IChatResponseResourceFileSystemProvider)
 		.associate(VSBuffer.fromString(attachment.code).buffer, { id: attachment.id, name: attachment.name });
 
+	consoleObservableLogger.debug(`openPastedTextArtifact(accessor=${accessor},attachment=${attachment}): owned → ${owned}`);
 	try {
 		await editorService.openEditor({ resource: owned.resource, options: { pinned: true } });
 	} catch (error) {
+		consoleObservableLogger.debug(`>>> Entering openPastedTextArtifact(accessor=${accessor},attachment=${attachment})`);
 		owned.dispose();
+		consoleObservableLogger.debug(`<<< Exiting openPastedTextArtifact(accessor=${accessor},attachment=${attachment})`);
 		throw error;
 	}
 
@@ -948,24 +1013,31 @@ export class DefaultChatAttachmentWidget extends AbstractChatAttachmentWidget {
 
 	private _applyLabel(attachment: IChatRequestVariableEntry, attachmentLabel: string, description: string | undefined, iconPath: ChatContextIconPath | undefined): void {
 		if (isStringVariableEntry(attachment) && iconPath && ThemeIcon.isThemeIcon(iconPath) && (ThemeIcon.isFile(iconPath) || ThemeIcon.isFolder(iconPath)) && attachment.resourceUri) {
+			consoleObservableLogger.debug(`>>> Entering _applyLabel(attachment=${attachment},attachmentLabel=${attachmentLabel},description=${description},iconPath=${iconPath})`);
 			// Derive icon classes from resourceUri for file/folder theme icons
 			const fileKind = ThemeIcon.isFolder(iconPath) ? FileKind.FOLDER : FileKind.FILE;
+			consoleObservableLogger.debug(`_applyLabel(attachment=${attachment},attachmentLabel=${attachmentLabel},description=${description},iconPath=${iconPath}): fileKind → ${fileKind}`);
 			const iconClasses = getIconClasses(this.modelService, this.languageService, attachment.resourceUri, fileKind);
+			consoleObservableLogger.debug(`_applyLabel(attachment=${attachment},attachmentLabel=${attachmentLabel},description=${description},iconPath=${iconPath}): iconClasses → ${iconClasses}`);
 			this.label.setLabel(attachmentLabel, description, { extraClasses: iconClasses });
 		} else if (iconPath) {
 			const resolvedIcon = resolveChatContextIcon(iconPath, isDark(this.themeService.getColorTheme().type));
+			consoleObservableLogger.debug(`_applyLabel(attachment=${attachment},attachmentLabel=${attachmentLabel},description=${description},iconPath=${iconPath}): resolvedIcon → ${resolvedIcon}`);
 			this.label.setLabel(attachmentLabel, description, { iconPath: resolvedIcon });
 		} else {
 			const withIcon = attachment.icon?.id ? `$(${attachment.icon.id})\u00A0${attachmentLabel}` : attachmentLabel;
 			this.label.setLabel(withIcon, description);
+			consoleObservableLogger.debug(`_applyLabel(attachment=${attachment},attachmentLabel=${attachmentLabel},description=${description},iconPath=${iconPath}): withIcon → ${withIcon}`);
 		}
 	}
 
 	private _setupTooltipHover(tooltip: IMarkdownString): void {
+		consoleObservableLogger.debug(`>>> Entering _setupTooltipHover(tooltip=${tooltip})`);
 		this._tooltipHover.value = this.hoverService.setupDelayedHover(this.element, {
 			content: tooltip,
 			appearance: { showPointer: true },
 		});
+		consoleObservableLogger.debug(`<<< Exiting _setupTooltipHover(tooltip=${tooltip})`);
 	}
 }
 
@@ -999,11 +1071,15 @@ export class PromptFileAttachmentWidget extends AbstractChatAttachmentWidget {
 	}
 
 	private updateLabel(attachment: IPromptFileVariableEntry) {
+		consoleObservableLogger.debug(`>>> Entering updateLabel(attachment=${attachment})`);
 		const resource = attachment.value;
 		const fileBasename = basename(resource.path);
+		consoleObservableLogger.debug(`updateLabel(attachment=${attachment}): fileBasename → ${fileBasename}`);
 		const fileDirname = dirname(resource.path);
+		consoleObservableLogger.debug(`updateLabel(attachment=${attachment}): fileDirname → ${fileDirname}`);
 		const friendlyName = `${fileBasename} ${fileDirname}`;
 		const isPrompt = attachment.id.startsWith(PromptFileVariableKind.PromptFile);
+		consoleObservableLogger.debug(`updateLabel(attachment=${attachment}): isPrompt → ${isPrompt}`);
 		const ariaLabel = isPrompt
 			? localize('chat.promptAttachment', "Prompt file, {0}", friendlyName)
 			: localize('chat.instructionsAttachment', "Instructions attachment, {0}", friendlyName);
@@ -1012,6 +1088,7 @@ export class PromptFileAttachmentWidget extends AbstractChatAttachmentWidget {
 			: localize('instructions', "Instructions");
 
 		const title = this.labelService.getUriLabel(resource) + (attachment.originLabel ? `\n${attachment.originLabel}` : '');
+		consoleObservableLogger.debug(`updateLabel(attachment=${attachment}): title → ${title}`);
 
 		//const { topError } = this.promptFile;
 		this.element.classList.remove('warning', 'error');
@@ -1042,10 +1119,12 @@ export class PromptFileAttachmentWidget extends AbstractChatAttachmentWidget {
 			extraClasses: [],
 		});
 
+		consoleObservableLogger.debug(`updateLabel(attachment=${attachment}): fileWithoutExtension → ${fileWithoutExtension}`);
 		this.hintElement.innerText = typeLabel;
 
 
 		this.element.ariaLabel = this.appendDeletionHint(ariaLabel);
+		consoleObservableLogger.debug(`<<< Exiting updateLabel(attachment=${attachment})`);
 	}
 }
 
@@ -1194,7 +1273,10 @@ export class ChatReferenceAttachmentWidget extends AbstractChatAttachmentWidget 
 
 	private async _openReferencedChat(chatResource: URI): Promise<void> {
 		const link = buildOpenSessionLinkForChatResource(chatResource);
+		consoleObservableLogger.debug(`_openReferencedChat(chatResource=${chatResource}): link → ${link}`);
 		if (!link) {
+			consoleObservableLogger.debug(`>>> Entering _openReferencedChat(chatResource=${chatResource})`);
+			consoleObservableLogger.debug(`<<< Exiting _openReferencedChat(chatResource=${chatResource})`);
 			return;
 		}
 		// The opener returns false when the link cannot be resolved (e.g. the
@@ -1233,6 +1315,8 @@ export class TranscriptContextAttachmentWidget extends AbstractChatAttachmentWid
 }
 
 export function openTranscriptContextAttachment(openerService: IOpenerService, attachment: IChatRequestTranscriptContextVariableEntry): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering openTranscriptContextAttachment(openerService=${openerService},attachment=${attachment})`);
+	consoleObservableLogger.debug(`<<< Exiting openTranscriptContextAttachment(openerService=${openerService},attachment=${attachment})`);
 	return openerService.open(attachment.uri, { openExternal: true });
 }
 
@@ -1276,29 +1360,40 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
 		this.addResourceOpenHandlers(resource, undefined);
 	}
 	getAriaLabel(attachment: INotebookOutputVariableEntry): string {
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(attachment=${attachment})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(attachment=${attachment})`);
 		return localize('chat.NotebookImageAttachment', "Attached Notebook output, {0}", attachment.name);
 	}
 	private renderErrorOutput(resource: URI, attachment: INotebookOutputVariableEntry) {
+		consoleObservableLogger.debug(`>>> Entering renderErrorOutput(resource=${resource},attachment=${attachment})`);
 		const attachmentLabel = attachment.name;
 		const withIcon = attachment.icon?.id ? `$(${attachment.icon.id})\u00A0${attachmentLabel}` : attachmentLabel;
+		consoleObservableLogger.debug(`renderErrorOutput(resource=${resource},attachment=${attachment}): withIcon → ${withIcon}`);
 		const buffer = this.getOutputItem(resource, attachment)?.data.buffer ?? new Uint8Array();
+		consoleObservableLogger.debug(`renderErrorOutput(resource=${resource},attachment=${attachment}): buffer → ${buffer}`);
 		let title: string | undefined = undefined;
 		try {
 			const error = JSON.parse(new TextDecoder().decode(buffer)) as Error;
+			consoleObservableLogger.debug(`renderErrorOutput(resource=${resource},attachment=${attachment}): error → ${error}`);
 			if (error.name && error.message) {
 				title = `${error.name}: ${error.message}`;
 			}
 		} catch {
+			consoleObservableLogger.error(`Exception in renderErrorOutput(resource=${resource},attachment=${attachment}): (no error binding)`);
 			//
 		}
 		this.label.setLabel(withIcon, undefined, { title });
 		this.element.ariaLabel = this.appendDeletionHint(this.getAriaLabel(attachment));
+		consoleObservableLogger.debug(`<<< Exiting renderErrorOutput(resource=${resource},attachment=${attachment})`);
 	}
 	private renderGenericOutput(resource: URI, attachment: INotebookOutputVariableEntry) {
+		consoleObservableLogger.debug(`>>> Entering renderGenericOutput(resource=${resource},attachment=${attachment})`);
 		this.element.ariaLabel = this.appendDeletionHint(this.getAriaLabel(attachment));
 		this.label.setFile(resource, { hidePath: true, icon: ThemeIcon.fromId('output') });
+		consoleObservableLogger.debug(`<<< Exiting renderGenericOutput(resource=${resource},attachment=${attachment})`);
 	}
 	private renderImageOutput(resource: URI, attachment: INotebookOutputVariableEntry) {
+		consoleObservableLogger.debug(`>>> Entering renderImageOutput(resource=${resource},attachment=${attachment})`);
 		let ariaLabel: string;
 		if (attachment.omittedState === OmittedState.Full) {
 			ariaLabel = localize('chat.omittedNotebookImageAttachment', "Omitted this Notebook ouput: {0}", attachment.name);
@@ -1310,25 +1405,33 @@ export class NotebookCellOutputChatAttachmentWidget extends AbstractChatAttachme
 
 		const clickHandler = async () => await this.openResource(resource, { editorOptions: { preserveFocus: true } }, false, undefined);
 		const currentLanguageModelName = this.currentLanguageModel ? this.languageModelsService.lookupLanguageModel(this.currentLanguageModel.identifier)?.name ?? this.currentLanguageModel.identifier : undefined;
+		consoleObservableLogger.debug(`renderImageOutput(resource=${resource},attachment=${attachment}): currentLanguageModelName → ${currentLanguageModelName}`);
 		const buffer = this.getOutputItem(resource, attachment)?.data.buffer ?? new Uint8Array();
+		consoleObservableLogger.debug(`renderImageOutput(resource=${resource},attachment=${attachment}): buffer → ${buffer}`);
 		this._register(createImageElements(resource, attachment.name, attachment.name, this.element, buffer, attachment.id, this.hoverService, ariaLabel, currentLanguageModelName, clickHandler, this.currentLanguageModel, attachment.omittedState));
 		this.element.ariaLabel = this.appendDeletionHint(ariaLabel);
+		consoleObservableLogger.debug(`<<< Exiting renderImageOutput(resource=${resource},attachment=${attachment})`);
 	}
 
 	private getOutputItem(resource: URI, attachment: INotebookOutputVariableEntry) {
+		consoleObservableLogger.debug(`>>> Entering getOutputItem(resource=${resource},attachment=${attachment})`);
 		const parsedInfo = CellUri.parseCellOutputUri(resource);
 		if (!parsedInfo || typeof parsedInfo.cellHandle !== 'number' || typeof parsedInfo.outputIndex !== 'number') {
+			consoleObservableLogger.debug(`getOutputItem(resource=${resource},attachment=${attachment}): parsedInfo → ${parsedInfo}`);
 			return undefined;
 		}
 		const notebook = this.notebookService.getNotebookTextModel(parsedInfo.notebook);
+		consoleObservableLogger.debug(`getOutputItem(resource=${resource},attachment=${attachment}): notebook → ${notebook}`);
 		if (!notebook) {
 			return undefined;
 		}
 		const cell = notebook.cells.find(c => c.handle === parsedInfo.cellHandle);
+		consoleObservableLogger.debug(`getOutputItem(resource=${resource},attachment=${attachment}): cell → ${cell}`);
 		if (!cell) {
 			return undefined;
 		}
 		const output = cell.outputs.length > parsedInfo.outputIndex ? cell.outputs[parsedInfo.outputIndex] : undefined;
+		consoleObservableLogger.debug(`<<< Exiting getOutputItem(resource=${resource},attachment=${attachment})`);
 		return output?.outputs.find(o => o.mime === attachment.mimeType);
 	}
 
@@ -1531,6 +1634,8 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 
 	private shouldRenderRichElementHover(attachment: IElementVariableEntry): boolean {
 		if (attachment.dimensions || attachment.innerText) {
+			consoleObservableLogger.debug(`>>> Entering shouldRenderRichElementHover(attachment=${attachment})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldRenderRichElementHover(attachment=${attachment})`);
 			return true;
 		}
 
@@ -1551,10 +1656,12 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 
 	private appendImagePreview(attachment: IElementVariableEntry, container: HTMLElement, onContentsChanged: () => void): void {
 		const section = dom.$('div.chat-element-hover-section.chat-element-hover-screenshot');
+		consoleObservableLogger.debug(`appendImagePreview(attachment=${attachment},container=${container},onContentsChanged=${onContentsChanged}): section → ${section}`);
 		section.appendChild(dom.$('div.chat-element-hover-header', {}, localize('chat.elementHover.screenshot', "SCREENSHOT")));
 		container.appendChild(section);
 
 		const previewDisposables = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`appendImagePreview(attachment=${attachment},container=${container},onContentsChanged=${onContentsChanged}): previewDisposables → ${previewDisposables}`);
 		const appendPreview = (data: Uint8Array) => {
 			if (previewDisposables.isDisposed) {
 				return;
@@ -1577,9 +1684,11 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 			);
 			previewDisposables.add(preview.disposable);
 			section.appendChild(preview.element);
+			consoleObservableLogger.debug(`<<< Exiting appendPreview(data=${data})`);
 		};
 
 		const inlineData = coerceImageBuffer(attachment.imageData);
+		consoleObservableLogger.debug(`appendImagePreview(attachment=${attachment},container=${container},onContentsChanged=${onContentsChanged}): inlineData → ${inlineData}`);
 		if (inlineData) {
 			appendPreview(inlineData);
 		} else if (URI.isUri(attachment.imageData)) {
@@ -1596,20 +1705,28 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 
 	private getSimpleHoverContent(attachment: IElementVariableEntry): IDelayedHoverOptions {
 		const content = attachment.value?.toString() ?? '';
+		consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): content → ${content}`);
 		const hoverContent = new MarkdownString();
+		consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): hoverContent → ${hoverContent}`);
 		hoverContent.appendText(attachment.fullName ?? attachment.name);
 		if (content.trim().length > 0) {
+			consoleObservableLogger.debug(`>>> Entering getSimpleHoverContent(attachment=${attachment})`);
 			hoverContent.appendMarkdown('\n\n');
+			consoleObservableLogger.debug(`<<< Exiting getSimpleHoverContent(attachment=${attachment})`);
 			hoverContent.appendCodeblock('text', content);
 		}
 
 		if (attachment.imageData) {
 			const hoverElement = dom.$('div.chat-attached-context-hover.chat-element-hover');
+			consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): hoverElement → ${hoverElement}`);
 			const scrollableContent = dom.$('div.chat-element-hover-content');
+			consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): scrollableContent → ${scrollableContent}`);
 			this.appendImagePreview(attachment, scrollableContent, () => scrollableElement.scanDomNode());
 
 			const markdownSection = dom.$('div.chat-element-hover-section');
+			consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): markdownSection → ${markdownSection}`);
 			const renderedMarkdown = this._register(this.markdownRendererService.render(hoverContent));
+			consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): renderedMarkdown → ${renderedMarkdown}`);
 			markdownSection.appendChild(renderedMarkdown.element);
 			scrollableContent.appendChild(markdownSection);
 
@@ -1619,6 +1736,8 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 				consumeMouseWheelIfScrollbarIsNeeded: true,
 			}));
 			const scrollableDomNode = scrollableElement.getDomNode();
+			consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): scrollableElement → ${scrollableElement}`);
+			consoleObservableLogger.debug(`getSimpleHoverContent(attachment=${attachment}): scrollableDomNode → ${scrollableDomNode}`);
 			scrollableDomNode.classList.add('chat-element-hover-scrollable');
 			hoverElement.appendChild(scrollableDomNode);
 
@@ -1638,6 +1757,8 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 
 	private getComputedStyleEntriesForHover(computedStyles: Readonly<Record<string, string>> | undefined): ReadonlyArray<[string, string]> {
 		if (!computedStyles) {
+			consoleObservableLogger.debug(`>>> Entering getComputedStyleEntriesForHover(computedStyles=${computedStyles})`);
+			consoleObservableLogger.debug(`<<< Exiting getComputedStyleEntriesForHover(computedStyles=${computedStyles})`);
 			return [];
 		}
 
@@ -1645,6 +1766,7 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 		for (const property of KEY_ELEMENT_HOVER_COMPUTED_STYLE_PROPERTIES) {
 			if (property === 'margin' || property === 'padding') {
 				const shorthand = this.getBoxShorthandValue(computedStyles, property);
+				consoleObservableLogger.debug(`getComputedStyleEntriesForHover(computedStyles=${computedStyles}): shorthand → ${shorthand}`);
 				if (typeof shorthand === 'string') {
 					keyEntries.push([property, shorthand]);
 					continue;
@@ -1672,6 +1794,8 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 		const left = computedStyles[`${propertyName}-left`];
 
 		if (typeof top === 'string' && typeof right === 'string' && typeof bottom === 'string' && typeof left === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getBoxShorthandValue(computedStyles=${computedStyles},propertyName=${propertyName})`);
+		consoleObservableLogger.debug(`<<< Exiting getBoxShorthandValue(computedStyles=${computedStyles},propertyName=${propertyName})`);
 			return `${top} ${right} ${bottom} ${left}`;
 		}
 
@@ -1679,6 +1803,7 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 	}
 
 	private async openElementAttachment(attachment: IElementVariableEntry): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering openElementAttachment(attachment=${attachment})`);
 		const content = attachment.value?.toString() || '';
 		await this.editorService.openEditor({
 			resource: undefined,
@@ -1687,18 +1812,24 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 				pinned: true
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting openElementAttachment(attachment=${attachment})`);
 	}
 
 	private formatElementTag(attachment: IElementVariableEntry): string {
 		// Extract the opening tag from the outerHTML within the value string
 		// Value format: "Attached HTML and CSS Context\n\n<tag ...>...</tag>\n\n..."
 		const content = attachment.value?.toString() ?? '';
+		consoleObservableLogger.debug(`formatElementTag(attachment=${attachment}): content → ${content}`);
 		const htmlMatch = content.match(/\n\n(<[^>]+>)/);
+		consoleObservableLogger.debug(`formatElementTag(attachment=${attachment}): htmlMatch → ${htmlMatch}`);
 		if (htmlMatch) {
+			consoleObservableLogger.debug(`>>> Entering formatElementTag(attachment=${attachment})`);
+			consoleObservableLogger.debug(`<<< Exiting formatElementTag(attachment=${attachment})`);
 			return htmlMatch[1];
 		}
 		// Fallback: try first tag in content
 		const fallback = content.match(/<([^>]+)>/);
+		consoleObservableLogger.debug(`formatElementTag(attachment=${attachment}): fallback → ${fallback}`);
 		if (fallback) {
 			return `<${fallback[1]}>`;
 		}
@@ -1708,6 +1839,8 @@ export class ElementChatAttachmentWidget extends AbstractChatAttachmentWidget {
 	private formatAncestorTag(ancestor: { tagName: string; id?: string; classNames?: string[] }): string {
 		const parts = [`<${ancestor.tagName}`];
 		if (ancestor.classNames?.length) {
+			consoleObservableLogger.debug(`>>> Entering formatAncestorTag(ancestor=${ancestor})`);
+			consoleObservableLogger.debug(`<<< Exiting formatAncestorTag(ancestor=${ancestor})`);
 			parts.push(` class="${ancestor.classNames.join(' ')}"`);
 		}
 		if (ancestor.id) {
@@ -1760,9 +1893,11 @@ export class SCMHistoryItemAttachmentWidget extends AbstractChatAttachmentWidget
 	}
 
 	private async _openAttachment(attachment: ISCMHistoryItemVariableEntry): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _openAttachment(attachment=${attachment})`);
 		await this.commandService.executeCommand('_workbench.openMultiDiffEditor', {
 			title: getHistoryItemEditorTitle(attachment.historyItem), multiDiffSourceUri: attachment.value
 		});
+		consoleObservableLogger.debug(`<<< Exiting _openAttachment(attachment=${attachment})`);
 	}
 }
 
@@ -1844,6 +1979,7 @@ export class SCMHistoryItemChangeRangeAttachmentWidget extends AbstractChatAttac
 		const historyItemChangeEnd = attachment.historyItemChangeEnd;
 
 		const originalUriTitle = `${basename(historyItemChangeStart.uri.fsPath)} (${historyItemChangeStart.historyItem.displayId ?? historyItemChangeStart.historyItem.id})`;
+		consoleObservableLogger.debug(`openResource(resource=${resource},options=${options},isDirectory=${isDirectory},range=${range}): originalUriTitle → ${originalUriTitle}`);
 		const modifiedUriTitle = `${basename(historyItemChangeEnd.uri.fsPath)} (${historyItemChangeEnd.historyItem.displayId ?? historyItemChangeEnd.historyItem.id})`;
 
 		await this.editorService.openEditor({
@@ -1852,6 +1988,7 @@ export class SCMHistoryItemChangeRangeAttachmentWidget extends AbstractChatAttac
 			label: `${originalUriTitle} ↔ ${modifiedUriTitle}`,
 			options: { ...options.editorOptions }
 		}, options.openToSide ? SIDE_GROUP : undefined);
+		consoleObservableLogger.debug(`>>> Entering openResource(_resource=${_resource},options=${options},_isDirectory=${_isDirectory},_range=${_range})`);
 	}
 }
 
@@ -1902,6 +2039,8 @@ export class BrowserViewAttachmentWidget extends AbstractChatAttachmentWidget {
 	 */
 	private _resolveInput(): void {
 		const input = this._browserViewService.getKnownBrowserViews().get(this._attachment.browserId);
+		consoleObservableLogger.debug(`_resolveInput(): input → ${input}`);
+		consoleObservableLogger.debug('>>> Entering _resolveInput()');
 		if (this._input === input) {
 			return;
 		}
@@ -1909,6 +2048,7 @@ export class BrowserViewAttachmentWidget extends AbstractChatAttachmentWidget {
 		this._inputListeners.clear();
 		this._input = input;
 
+		consoleObservableLogger.debug(`_resolveInput(): this._input → ${this._input}`);
 		if (input) {
 			this._inputListeners.add(input.onWillDispose(() => {
 				this._input = undefined;
@@ -1932,10 +2072,13 @@ export class BrowserViewAttachmentWidget extends AbstractChatAttachmentWidget {
 		}
 
 		this._updateLabel();
+		consoleObservableLogger.debug('<<< Exiting _resolveInput()');
 	}
 
 	private _updateLabel(): void {
+		consoleObservableLogger.debug('>>> Entering _updateLabel()');
 		const name = this._input?.getName() ?? this._attachment.name;
+		consoleObservableLogger.debug(`_updateLabel(): name → ${name}`);
 		const sharingState = this._input?.model?.sharingState ?? BrowserViewSharingState.Shared;
 		const isAvailable = !!this._input && sharingState === BrowserViewSharingState.Shared;
 
@@ -1953,12 +2096,14 @@ export class BrowserViewAttachmentWidget extends AbstractChatAttachmentWidget {
 				}[sharingState]
 				: localize('chat.browserViewClosed.aria', "Browser page unavailable, {0}", name)
 		);
+		consoleObservableLogger.debug('<<< Exiting _updateLabel()');
 	}
 
 	protected override async openResource(resource: URI, options: IOpenEditorOptions, isDirectory: true): Promise<void>;
 	protected override async openResource(resource: URI, options: IOpenEditorOptions, isDirectory: false, range: IRange | undefined): Promise<void>;
 	protected override async openResource(_resource: URI, options: IOpenEditorOptions, _isDirectory?: boolean, _range?: IRange): Promise<void> {
 		if (this._input) {
+			consoleObservableLogger.debug(`>>> Entering openResource(_resource=${_resource},options=${options},_isDirectory=${_isDirectory},_range=${_range})`);
 			await this._editorService.openEditor(this._input, options.editorOptions, options.openToSide ? SIDE_GROUP : undefined);
 		}
 	}
@@ -1966,18 +2111,25 @@ export class BrowserViewAttachmentWidget extends AbstractChatAttachmentWidget {
 
 export function hookUpResourceAttachmentDragAndContextMenu(accessor: ServicesAccessor, widget: HTMLElement, resource: URI): IDisposable {
 	const contextKeyService = accessor.get(IContextKeyService);
+	consoleObservableLogger.debug(`hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource}): contextKeyService → ${contextKeyService}`);
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource}): instantiationService → ${instantiationService}`);
 
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource}): store → ${store}`);
 
 	// Context
 	const scopedContextKeyService = store.add(contextKeyService.createScoped(widget));
+	consoleObservableLogger.debug(`hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource}): scopedContextKeyService → ${scopedContextKeyService}`);
 	setResourceContext(accessor, scopedContextKeyService, resource);
 
 	// Drag and drop
 	widget.draggable = true;
+	consoleObservableLogger.debug(`hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource}): widget.draggable → ${widget.draggable}`);
 	store.add(dom.addDisposableListener(widget, 'dragstart', e => {
+		consoleObservableLogger.debug(`>>> Entering hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource})`);
 		instantiationService.invokeFunction(accessor => fillEditorsDragData(accessor, [resource], e));
+		consoleObservableLogger.debug(`<<< Exiting hookUpResourceAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},resource=${resource})`);
 		e.dataTransfer?.setDragImage(widget, 0, 0);
 	}));
 
@@ -1989,16 +2141,24 @@ export function hookUpResourceAttachmentDragAndContextMenu(accessor: ServicesAcc
 
 export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAccessor, widget: HTMLElement, parentContextKeyService: IContextKeyService, attachment: { name: string; value: Location; kind: SymbolKind }, contextMenuId: MenuId): IDisposable {
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): instantiationService → ${instantiationService}`);
 	const languageFeaturesService = accessor.get(ILanguageFeaturesService);
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): languageFeaturesService → ${languageFeaturesService}`);
 	const textModelService = accessor.get(ITextModelService);
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): textModelService → ${textModelService}`);
 	const contextMenuService = accessor.get(IContextMenuService);
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): contextMenuService → ${contextMenuService}`);
 	const menuService = accessor.get(IMenuService);
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): menuService → ${menuService}`);
 
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): store → ${store}`);
 
 	// Drag and drop
 	widget.draggable = true;
+	consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): widget.draggable → ${widget.draggable}`);
 	store.add(dom.addDisposableListener(widget, 'dragstart', e => {
+		consoleObservableLogger.debug(`>>> Entering hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId})`);
 		instantiationService.invokeFunction(accessor => fillEditorsDragData(accessor, [{ resource: attachment.value.uri, selection: attachment.value.range }], e));
 
 		fillInSymbolsDragData([{
@@ -2008,6 +2168,7 @@ export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAcces
 			kind: attachment.kind,
 		}], e);
 
+		consoleObservableLogger.debug(`<<< Exiting hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId})`);
 		e.dataTransfer?.setDragImage(widget, 0, 0);
 	}));
 
@@ -2016,17 +2177,21 @@ export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAcces
 	let providerContexts: ReadonlyArray<[IContextKey<boolean>, LanguageFeatureRegistry<unknown>]> | undefined;
 
 	const ensureContextKeyService = () => {
+		consoleObservableLogger.debug('>>> Entering ensureContextKeyService()');
 		if (!scopedContextKeyService) {
 			scopedContextKeyService = store.add(parentContextKeyService.createScoped(widget));
 			chatAttachmentResourceContextKey.bindTo(scopedContextKeyService).set(attachment.value.uri.toString());
 			instantiationService.invokeFunction(accessor => setResourceContext(accessor, scopedContextKeyService!, attachment.value.uri));
 		}
+		consoleObservableLogger.debug('<<< Exiting ensureContextKeyService()');
 		return scopedContextKeyService;
 	};
 
 	const ensureProviderContexts = () => {
+		consoleObservableLogger.debug('>>> Entering ensureProviderContexts()');
 		const cks = ensureContextKeyService();
 		if (!providerContexts) {
+			consoleObservableLogger.debug('<<< Exiting ensureProviderContexts()');
 			providerContexts = [
 				[EditorContextKeys.hasDefinitionProvider.bindTo(cks), languageFeaturesService.definitionProvider],
 				[EditorContextKeys.hasReferenceProvider.bindTo(cks), languageFeaturesService.referenceProvider],
@@ -2037,8 +2202,10 @@ export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAcces
 	};
 
 	const updateContextKeys = async () => {
+		consoleObservableLogger.debug('>>> Entering updateContextKeys()');
 		ensureProviderContexts();
 		const modelRef = await textModelService.createModelReference(attachment.value.uri);
+		consoleObservableLogger.debug(`updateContextKeys(): modelRef → ${modelRef}`);
 		try {
 			const model = modelRef.object.textEditorModel;
 			for (const [contextKey, registry] of providerContexts!) {
@@ -2046,14 +2213,17 @@ export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAcces
 			}
 		} finally {
 			modelRef.dispose();
+			consoleObservableLogger.debug('<<< Exiting updateContextKeys()');
 		}
 	};
 
 	store.add(dom.addDisposableListener(widget, dom.EventType.CONTEXT_MENU, async domEvent => {
 		const event = new StandardMouseEvent(dom.getWindow(domEvent), domEvent);
+		consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): event → ${event}`);
 		dom.EventHelper.stop(domEvent, true);
 
 		const cks = ensureContextKeyService();
+		consoleObservableLogger.debug(`hookUpSymbolAttachmentDragAndContextMenu(accessor=${accessor},widget=${widget},parentContextKeyService=${parentContextKeyService},attachment=${attachment},contextMenuId=${contextMenuId}): cks → ${cks}`);
 
 		try {
 			await updateContextKeys();
@@ -2075,23 +2245,32 @@ export function hookUpSymbolAttachmentDragAndContextMenu(accessor: ServicesAcces
 }
 
 function setResourceContext(accessor: ServicesAccessor, scopedContextKeyService: IScopedContextKeyService, resource: URI): void {
+	consoleObservableLogger.debug(`>>> Entering setResourceContext(accessor=${accessor},scopedContextKeyService=${scopedContextKeyService},resource=${resource})`);
 	const fileService = accessor.get(IFileService);
+	consoleObservableLogger.debug(`setResourceContext(accessor=${accessor},scopedContextKeyService=${scopedContextKeyService},resource=${resource}): fileService → ${fileService}`);
 	const languageService = accessor.get(ILanguageService);
+	consoleObservableLogger.debug(`setResourceContext(accessor=${accessor},scopedContextKeyService=${scopedContextKeyService},resource=${resource}): languageService → ${languageService}`);
 	const modelService = accessor.get(IModelService);
+	consoleObservableLogger.debug(`setResourceContext(accessor=${accessor},scopedContextKeyService=${scopedContextKeyService},resource=${resource}): modelService → ${modelService}`);
 
 	const resourceContextKey = new StaticResourceContextKey(scopedContextKeyService, fileService, languageService, modelService);
+	consoleObservableLogger.debug(`setResourceContext(accessor=${accessor},scopedContextKeyService=${scopedContextKeyService},resource=${resource}): resourceContextKey → ${resourceContextKey}`);
 	resourceContextKey.set(resource);
+	consoleObservableLogger.debug(`<<< Exiting setResourceContext(accessor=${accessor},scopedContextKeyService=${scopedContextKeyService},resource=${resource})`);
 }
 
 function addBasicContextMenu(accessor: ServicesAccessor, widget: HTMLElement, scopedContextKeyService: IScopedContextKeyService, menuId: MenuId, arg: unknown, updateContextKeys?: () => Promise<void>): IDisposable {
 	const contextMenuService = accessor.get(IContextMenuService);
+	consoleObservableLogger.debug(`addBasicContextMenu(accessor=${accessor},widget=${widget},scopedContextKeyService=${scopedContextKeyService},menuId=${menuId},arg=${arg},updateContextKeys=${updateContextKeys}): contextMenuService → ${contextMenuService}`);
 	const menuService = accessor.get(IMenuService);
+	consoleObservableLogger.debug(`addBasicContextMenu(accessor=${accessor},widget=${widget},scopedContextKeyService=${scopedContextKeyService},menuId=${menuId},arg=${arg},updateContextKeys=${updateContextKeys}): menuService → ${menuService}`);
 
 	return dom.addDisposableListener(widget, dom.EventType.CONTEXT_MENU, async domEvent => {
 		const event = new StandardMouseEvent(dom.getWindow(domEvent), domEvent);
 		dom.EventHelper.stop(domEvent, true);
 
 		try {
+			consoleObservableLogger.debug(`addBasicContextMenu(accessor=${accessor},widget=${widget},scopedContextKeyService=${scopedContextKeyService},menuId=${menuId},arg=${arg},updateContextKeys=${updateContextKeys}): event → ${event}`);
 			await updateContextKeys?.();
 		} catch (e) {
 			console.error(e);

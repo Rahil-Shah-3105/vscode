@@ -97,18 +97,24 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 	): Promise<CachedPublicClientApplication> {
 		const app = new CachedPublicClientApplication(clientId, secretStorage, accountAccess, logger, telemetryReporter);
 		await app.initialize();
+		loggerOptions.debug(`<<< Exiting create(clientId=${clientId},secretStorage=<redacted>,accountAccess=${accountAccess},logger=${logger},telemetryReporter=${telemetryReporter})`);
 		return app;
 	}
 
 	private async initialize(): Promise<void> {
+		loggerOptions.debug('>>> Entering initialize()');
 		await this._sequencer.queue(() => this._update());
+		loggerOptions.debug('<<< Exiting initialize()');
 	}
 
 	dispose(): void {
+		loggerOptions.debug('>>> Entering dispose()');
 		this._disposable.dispose();
+		loggerOptions.debug('<<< Exiting dispose()');
 	}
 
 	async acquireTokenSilent(request: SilentFlowRequest): Promise<AuthenticationResult> {
+		loggerOptions.debug(`>>> Entering acquireTokenSilent(request=${request})`);
 		this._logger.debug(`[acquireTokenSilent] [${this._clientId}] [${request.authority}] [${request.scopes.join(' ')}] [${request.account.username}] starting...`);
 		let result = await this._sequencer.queue(() => this._pca.acquireTokenSilent(request));
 		this._logger.debug(`[acquireTokenSilent] [${this._clientId}] [${request.authority}] [${request.scopes.join(' ')}] [${request.account.username}] got result`);
@@ -167,11 +173,14 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 			this._logger.debug(`[acquireTokenSilent] [${this._clientId}] [${request.authority}] [${request.scopes.join(' ')}] [${request.account.username}] firing event due to change`);
 			this._onDidAccountsChangeEmitter.fire({ added: [], changed: [result.account], deleted: [] });
 		}
+		loggerOptions.debug(`<<< Exiting acquireTokenSilent(request=${request})`);
 		return result;
 	}
 
 	async acquireTokenInteractive(request: InteractiveRequest): Promise<AuthenticationResult> {
 		this._logger.debug(`[acquireTokenInteractive] [${this._clientId}] [${request.authority}] [${request.scopes?.join(' ')}] loopbackClientOverride: ${request.loopbackClient ? 'true' : 'false'}`);
+		loggerOptions.debug(`>>> Entering acquireTokenInteractive(request=${request})`);
+		loggerOptions.debug(`<<< Exiting acquireTokenInteractive(request=${request})`);
 		return await window.withProgress(
 			{
 				location: ProgressLocation.Notification,
@@ -211,12 +220,14 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 	async acquireTokenByRefreshToken(request: RefreshTokenRequest): Promise<AuthenticationResult | null> {
 		this._logger.debug(`[acquireTokenByRefreshToken] [${this._clientId}] [${request.authority}] [${request.scopes.join(' ')}]`);
 		const result = await this._sequencer.queue(async () => {
+			loggerOptions.debug(`>>> Entering acquireTokenByRefreshToken(request=${request})`);
 			const result = await this._pca.acquireTokenByRefreshToken(request);
 			// Force an update so that the account cache is updated.
 			// TODO:@TylerLeonhardt The problem is, we use the sequencer for
 			// change events but we _don't_ use it for the accounts cache.
 			// We should probably use it for the accounts cache as well.
 			await this._update();
+			loggerOptions.debug(`<<< Exiting acquireTokenByRefreshToken(request=${request})`);
 			return result;
 		});
 		if (result) {
@@ -231,6 +242,7 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 	async acquireTokenByDeviceCode(request: Omit<DeviceCodeRequest, 'deviceCodeCallback'>): Promise<AuthenticationResult | null> {
 		this._logger.debug(`[acquireTokenByDeviceCode] [${this._clientId}] [${request.authority}] [${request.scopes.join(' ')}]`);
 		const result = await this._sequencer.queue(async () => {
+			loggerOptions.debug(`>>> Entering acquireTokenByDeviceCode(request=${request})`);
 			const deferredPromise = new DeferredPromise<AuthenticationResult | null>();
 			const result = await Promise.race([
 				this._pca.acquireTokenByDeviceCode({
@@ -245,6 +257,7 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 			// change events but we _don't_ use it for the accounts cache.
 			// We should probably use it for the accounts cache as well.
 			await this._update();
+			loggerOptions.debug(`<<< Exiting acquireTokenByDeviceCode(request=${request})`);
 			return result;
 		});
 		if (result) {
@@ -269,8 +282,11 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 			}, button);
 
 		if (modalResult !== button) {
+			loggerOptions.debug(`>>> Entering _deviceCodeCallback(response=${response},deferredPromise=${deferredPromise})`);
 			this._logger.debug(`[deviceCodeCallback] [${this._clientId}] User cancelled the device code flow.`);
+			loggerOptions.debug(`<<< Exiting _deviceCodeCallback(response=${response},deferredPromise=${deferredPromise})`);
 			deferredPromise.cancel();
+			loggerOptions.error(`Exception in _deviceCodeCallback(response=${response},deferredPromise=${deferredPromise}): ${(error as Error).message}`, error);
 			return;
 		}
 
@@ -293,6 +309,7 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 				deferredPromise.cancel();
 			});
 			try {
+				loggerOptions.debug(`_deviceCodeCallback(response=${response},deferredPromise=${deferredPromise}): disposable → ${disposable}`);
 				await deferredPromise.p;
 				this._logger.debug(`[deviceCodeCallback] [${this._clientId}] Device code flow completed successfully.`);
 			} catch (error) {
@@ -305,13 +322,17 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 
 	removeAccount(account: AccountInfo): Promise<void> {
 		if (this.isBrokerAvailable) {
+			loggerOptions.debug(`>>> Entering removeAccount(account=${account})`);
+		loggerOptions.debug(`<<< Exiting removeAccount(account=${account})`);
 			return this._accountAccess.setAllowedAccess(account, false);
 		}
 		return this._sequencer.queue(() => this._pca.getTokenCache().removeAccount(account));
 	}
 
 	private _registerOnSecretStorageChanged() {
+		loggerOptions.debug('>>> Entering _registerOnSecretStorageChanged()');
 		if (this.isBrokerAvailable) {
+		loggerOptions.debug('<<< Exiting _registerOnSecretStorageChanged()');
 			return this._accountAccess.onDidAccountAccessChange(() => this._sequencer.queue(() => this._update()));
 		}
 		return this._secretStorageCachePlugin.onDidChange(() => this._sequencer.queue(() => this._update()));
@@ -322,6 +343,8 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 		// If we're not brokering, we don't need to verify the date
 		// the cache check will be sufficient
 		if (!result.fromPlatformBroker) {
+			loggerOptions.debug(`>>> Entering _verifyIfUsingBroker(result=${result})`);
+			loggerOptions.debug(`<<< Exiting _verifyIfUsingBroker(result=${result})`);
 			return true;
 		}
 		// The nativeAccountId is what the broker uses to differenciate all
@@ -346,21 +369,27 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 	}
 
 	private async _update() {
+		loggerOptions.debug('>>> Entering _update()');
 		const before = this._accounts;
 		this._logger.debug(`[update] [${this._clientId}] CachedPublicClientApplication update before: ${before.length}`);
 		// Clear in-memory cache so we know we're getting account data from the SecretStorage
 		this._pca.clearCache();
 		let after = await this._pca.getAllAccounts();
+		loggerOptions.debug(`_update(): after → ${after}`);
 		if (this.isBrokerAvailable) {
 			after = after.filter(a => this._accountAccess.isAllowedAccess(a));
 		}
 		this._accounts = after;
 		this._logger.debug(`[update] [${this._clientId}] CachedPublicClientApplication update after: ${after.length}`);
+		loggerOptions.debug(`_update(): this._accounts → ${this._accounts}`);
 
 		const beforeSet = new Set(before.map(b => b.homeAccountId));
+		loggerOptions.debug(`_update(): beforeSet → ${beforeSet}`);
 		const afterSet = new Set(after.map(a => a.homeAccountId));
+		loggerOptions.debug(`_update(): afterSet → ${afterSet}`);
 
 		const added = after.filter(a => !beforeSet.has(a.homeAccountId));
+		loggerOptions.debug(`_update(): added → ${added}`);
 		const deleted = before.filter(b => !afterSet.has(b.homeAccountId));
 		if (added.length > 0 || deleted.length > 0) {
 			this._onDidAccountsChangeEmitter.fire({ added, changed: [], deleted });
@@ -371,6 +400,7 @@ export class CachedPublicClientApplication implements ICachedPublicClientApplica
 			}
 		}
 		this._logger.debug(`[update] [${this._clientId}] CachedPublicClientApplication update complete`);
+		loggerOptions.debug(`_update(): deleted → ${deleted}`);
 	}
 }
 

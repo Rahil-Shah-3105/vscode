@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,7 +20,9 @@ import { ZenHideEditorTabsAction, ZenShowMultipleEditorTabsAction, ZenShowSingle
 // --- Configuration
 
 (function registerZenModeConfiguration(): void {
+	consoleObservableLogger.debug('>>> Entering registerZenModeConfiguration()');
 	const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
+	consoleObservableLogger.debug('<<< Exiting registerZenModeConfiguration()');
 
 	registry.registerConfiguration({
 		'id': 'zenMode',
@@ -118,9 +121,12 @@ registerAction2(class extends Action2 {
 				order: 2
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return accessor.get(IWorkbenchLayoutService).toggleZenMode();
 	}
 });
@@ -131,10 +137,14 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 	id: 'workbench.action.exitZenMode',
 	weight: KeybindingWeight.EditorContrib - 1000,
 	handler(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug('>>> Entering handler()');
 		const layoutService = accessor.get(IWorkbenchLayoutService);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`handler(): layoutService → ${layoutService}`);
+		consoleObservableLogger.debug(`handler(): contextKeyService → ${contextKeyService}`);
 		if (InEditorZenModeContext.getValue(contextKeyService)) {
 			layoutService.toggleZenMode();
+			consoleObservableLogger.debug('<<< Exiting handler()');
 		}
 	},
 	when: InEditorZenModeContext,

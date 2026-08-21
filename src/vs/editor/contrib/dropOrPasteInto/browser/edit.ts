@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,7 @@ import { HierarchicalKind } from '../../../../base/common/hierarchicalKind.js';
 export function createCombinedWorkspaceEdit(uri: URI, ranges: readonly Range[], edit: DocumentPasteEdit | DocumentDropEdit): WorkspaceEdit {
 	// If the edit insert text is empty, skip applying at each range
 	if (typeof edit.insertText === 'string' ? edit.insertText === '' : edit.insertText.snippet === '') {
+		consoleObservableLogger.debug(`>>> Entering createCombinedWorkspaceEdit(uri=${uri},ranges=${ranges},edit=${edit})`);
 		return {
 			edits: edit.additionalEdit?.edits ?? []
 		};
@@ -40,6 +42,8 @@ export function sortEditsByYieldTo<T extends {
 }>(edits: readonly T[]): T[] {
 	function yieldsTo(yTo: DropYieldTo, other: T): boolean {
 		if ('mimeType' in yTo) {
+			consoleObservableLogger.debug(`>>> Entering yieldsTo(yTo=${yTo},other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting yieldsTo(yTo=${yTo},other=${other})`);
 			return yTo.mimeType === other.handledMimeType;
 		}
 		return !!other.kind && yTo.kind.contains(other.kind);
@@ -76,6 +80,8 @@ export function sortEditsByYieldTo<T extends {
 
 	function visit(nodes: T[]): T[] {
 		if (!nodes.length) {
+			consoleObservableLogger.debug(`>>> Entering visit(nodes=${nodes})`);
+			consoleObservableLogger.debug(`<<< Exiting visit(nodes=${nodes})`);
 			return [];
 		}
 
@@ -91,6 +97,7 @@ export function sortEditsByYieldTo<T extends {
 
 		let pre: T[] = [];
 		const yTo = yieldsToMap.get(node);
+		consoleObservableLogger.debug(`visit(nodes=${nodes}): yTo → ${yTo}`);
 		if (yTo) {
 			tempStack.push(node);
 			pre = visit(yTo);

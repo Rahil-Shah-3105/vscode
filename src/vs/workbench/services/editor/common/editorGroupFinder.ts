@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,10 +28,15 @@ export function findGroup(accessor: ServicesAccessor, editor: EditorInputWithOpt
 export function findGroup(accessor: ServicesAccessor, editor: EditorInputWithOptions | IUntypedEditorInput, preferredGroup: PreferredGroup | undefined): FindGroupResult;
 export function findGroup(accessor: ServicesAccessor, editor: EditorInputWithOptions | IUntypedEditorInput, preferredGroup: PreferredGroup | undefined): FindGroupResult {
 	const editorGroupService = accessor.get(IEditorGroupsService);
+	consoleObservableLogger.debug(`findGroup(accessor=${accessor},editor=${editor},preferredGroup=${preferredGroup}): editorGroupService → ${editorGroupService}`);
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`findGroup(accessor=${accessor},editor=${editor},preferredGroup=${preferredGroup}): configurationService → ${configurationService}`);
 
 	const group = doFindGroup(editor, preferredGroup, editorGroupService, configurationService);
+	consoleObservableLogger.debug(`findGroup(accessor=${accessor},editor=${editor},preferredGroup=${preferredGroup}): group → ${group}`);
 	if (group instanceof Promise) {
+		consoleObservableLogger.debug(`>>> Entering findGroup(accessor=${accessor},editor=${editor},preferredGroup=${preferredGroup})`);
+	consoleObservableLogger.debug(`<<< Exiting findGroup(accessor=${accessor},editor=${editor},preferredGroup=${preferredGroup})`);
 		return group.then(group => handleGroupResult(group, editor, preferredGroup, editorGroupService, configurationService));
 	}
 
@@ -39,15 +45,21 @@ export function findGroup(accessor: ServicesAccessor, editor: EditorInputWithOpt
 
 function handleGroupResult(group: IEditorGroup, editor: EditorInputWithOptions | IUntypedEditorInput, preferredGroup: PreferredGroup | undefined, editorGroupService: IEditorGroupsService, configurationService: IConfigurationService): FindGroupResult {
 	const modalEditorPart = editorGroupService.activeModalEditorPart;
+	consoleObservableLogger.debug(`handleGroupResult(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService}): modalEditorPart → ${modalEditorPart}`);
 	const modalEditorMode = configurationService.getValue<UseModalEditorMode>(USE_MODAL_EDITOR_SETTING);
+	consoleObservableLogger.debug(`handleGroupResult(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService}): modalEditorMode → ${modalEditorMode}`);
 	const editorInput = isEditorInputWithOptions(editor) ? editor.editor : isEditorInput(editor) ? editor : undefined;
+	consoleObservableLogger.debug(`handleGroupResult(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService}): editorInput → ${editorInput}`);
 	// The `RequiresModal` capability is honored unless the user has explicitly
 	// disabled modal editors via `workbench.editor.useModal: 'off'`, in which
 	// case the user preference wins.
 	const requiresModal = editorInput instanceof EditorInput && editorInput.hasCapability(EditorInputCapabilities.RequiresModal) && modalEditorMode !== 'off';
+	consoleObservableLogger.debug(`handleGroupResult(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService}): requiresModal → ${requiresModal}`);
 	if (modalEditorPart && preferredGroup !== MODAL_GROUP && modalEditorMode !== 'all' && !requiresModal) {
+		consoleObservableLogger.debug(`>>> Entering handleGroupResult(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService})`);
 		// Only allow to open in modal group if MODAL_GROUP is explicitly requested
 		// or when the setting is configured to open all editors modal or when the
+		consoleObservableLogger.debug(`<<< Exiting handleGroupResult(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService})`);
 		// editor has the RequiresModal capability.
 		return handleModalEditorPart(group, editor, modalEditorPart, editorGroupService, preferredGroup);
 	}
@@ -61,9 +73,12 @@ async function handleModalEditorPart(group: IEditorGroup, editor: EditorInputWit
 	// If the resolved group is part of the modal, redirect
 	// to the main window active group instead
 	if (modalEditorPart.groups.some(modalGroup => modalGroup.id === group.id)) {
+		consoleObservableLogger.debug(`>>> Entering handleModalEditorPart(group=${group},editor=${editor},modalEditorPart=${modalEditorPart},editorGroupService=${editorGroupService},preferredGroup=${preferredGroup})`);
+		consoleObservableLogger.debug(`<<< Exiting handleModalEditorPart(group=${group},editor=${editor},modalEditorPart=${modalEditorPart},editorGroupService=${editorGroupService},preferredGroup=${preferredGroup})`);
 		group = editorGroupService.mainPart.activeGroup;
 	}
 
+	consoleObservableLogger.debug(`handleModalEditorPart(group=${group},editor=${editor},modalEditorPart=${modalEditorPart},editorGroupService=${editorGroupService},preferredGroup=${preferredGroup}): group → ${group}`);
 	// Try to close the modal editor part unless preserveFocus is set
 	if (!options?.preserveFocus) {
 		await modalEditorPart.close();
@@ -83,6 +98,7 @@ function handleGroupActivation(group: IEditorGroup, editor: EditorInputWithOptio
 		typeof editor.options.activation !== 'number' &&	// only if activation is not already defined (either true or false)
 		preferredGroup !== SIDE_GROUP						// never for the SIDE_GROUP
 	) {
+		consoleObservableLogger.debug(`>>> Entering handleGroupActivation(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService})`);
 		// If the resolved group is not the active one, we typically
 		// want the group to become active. There are a few cases
 		// where we stay away from encorcing this, e.g. if the caller
@@ -92,6 +108,7 @@ function handleGroupActivation(group: IEditorGroup, editor: EditorInputWithOptio
 		// group is it is opened as `SIDE_GROUP` with `preserveFocus:true`.
 		// repeated Alt-clicking of files in the explorer always open
 		// into the same side group and not cause a group to be created each time.
+		consoleObservableLogger.debug(`<<< Exiting handleGroupActivation(group=${group},editor=${editor},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService})`);
 		activation = EditorActivation.ACTIVATE;
 	}
 
@@ -101,11 +118,13 @@ function handleGroupActivation(group: IEditorGroup, editor: EditorInputWithOptio
 function doFindGroup(input: EditorInputWithOptions | IUntypedEditorInput, preferredGroup: PreferredGroup | undefined, editorGroupService: IEditorGroupsService, configurationService: IConfigurationService): Promise<IEditorGroup> | IEditorGroup {
 	let group: Promise<IEditorGroup> | IEditorGroup | undefined;
 	const editor = isEditorInputWithOptions(input) ? input.editor : input;
+	consoleObservableLogger.debug(`doFindGroup(input=${input},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService}): editor → ${editor}`);
 	const options = input.options;
 
 	// Group: Force modal if the editor has the RequiresModal capability,
 	// but respect `workbench.editor.useModal: 'off'` as an explicit opt-out.
 	if (isEditorInput(editor) && editor.hasCapability(EditorInputCapabilities.RequiresModal) && configurationService.getValue<UseModalEditorMode>(USE_MODAL_EDITOR_SETTING) !== 'off') {
+		consoleObservableLogger.debug(`>>> Entering doFindGroup(input=${input},preferredGroup=${preferredGroup},editorGroupService=${editorGroupService},configurationService=${configurationService})`);
 		group = editorGroupService.createModalEditorPart(options?.modal)
 			.then(part => part.activeGroup);
 	}
@@ -235,7 +254,9 @@ function doFindGroup(input: EditorInputWithOptions | IUntypedEditorInput, prefer
 
 function isGroupLockedForEditor(group: IEditorGroup, editor: EditorInput | IUntypedEditorInput): boolean {
 	if (!group.isLocked) {
+		consoleObservableLogger.debug(`>>> Entering isGroupLockedForEditor(group=${group},editor=${editor})`);
 		// only relevant for locked editor groups
+		consoleObservableLogger.debug(`<<< Exiting isGroupLockedForEditor(group=${group},editor=${editor})`);
 		return false;
 	}
 
@@ -252,6 +273,8 @@ function isGroupLockedForEditor(group: IEditorGroup, editor: EditorInput | IUnty
 
 function isActive(group: IEditorGroup, editor: EditorInput | IUntypedEditorInput): boolean {
 	if (!group.activeEditor) {
+		consoleObservableLogger.debug(`>>> Entering isActive(group=${group},editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isActive(group=${group},editor=${editor})`);
 		return false;
 	}
 
@@ -260,8 +283,10 @@ function isActive(group: IEditorGroup, editor: EditorInput | IUntypedEditorInput
 
 function isOpened(group: IEditorGroup, editor: EditorInput | IUntypedEditorInput): boolean {
 	for (const typedEditor of group.editors) {
+		consoleObservableLogger.debug(`>>> Entering isOpened(group=${group},editor=${editor})`);
 		if (typedEditor.matches(editor)) {
 			return true;
+		consoleObservableLogger.debug(`<<< Exiting isOpened(group=${group},editor=${editor})`);
 		}
 	}
 

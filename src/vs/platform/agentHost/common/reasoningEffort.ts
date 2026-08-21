@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,7 @@ export function getReasoningEffortLabel(level: string): string {
 		case 'max': return localize('reasoningEffort.max', "Max");
 		case 'ultra': return localize('reasoningEffort.ultra', "Ultra");
 		default: return level.charAt(0).toUpperCase() + level.slice(1);
+		consoleObservableLogger.debug(`<<< Exiting getReasoningEffortLabel(level=${level})`);
 	}
 }
 
@@ -70,6 +72,7 @@ export function getReasoningEffortDescription(level: string): string | undefined
 		case 'max': return localize('reasoningEffort.maxDescription', "Absolute maximum capability with no constraints");
 		case 'ultra': return localize('reasoningEffort.ultraDescription', "Maximum reasoning with automatic task delegation");
 		default: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting getReasoningEffortDescription(level=${level})`);
 	}
 }
 
@@ -80,12 +83,15 @@ export function getReasoningEffortDescription(level: string): string | undefined
  */
 export function resolveDefaultReasoningEffort(supportedEfforts: readonly string[] | undefined, declaredDefault?: string, modelId?: string): string | undefined {
 	if (!supportedEfforts?.length) {
+		consoleObservableLogger.debug(`>>> Entering resolveDefaultReasoningEffort(supportedEfforts=${supportedEfforts},declaredDefault=${declaredDefault},modelId=${modelId})`);
 		return undefined;
 	}
 	if (declaredDefault && supportedEfforts.includes(declaredDefault)) {
 		return declaredDefault;
 	}
 	const lowerId = modelId?.toLowerCase() ?? '';
+	consoleObservableLogger.debug(`resolveDefaultReasoningEffort(supportedEfforts=${supportedEfforts},declaredDefault=${declaredDefault},modelId=${modelId}): lowerId → ${lowerId}`);
 	const preferred = lowerId.startsWith('claude') || lowerId.includes('kimi-k3') ? 'high' : 'medium';
+	consoleObservableLogger.debug(`resolveDefaultReasoningEffort(supportedEfforts=${supportedEfforts},declaredDefault=${declaredDefault},modelId=${modelId}): preferred → ${preferred}`);
 	return supportedEfforts.includes(preferred) ? preferred : supportedEfforts[0];
 }

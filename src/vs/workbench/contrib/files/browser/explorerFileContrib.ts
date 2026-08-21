@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,17 +45,21 @@ class ExplorerFileContributionRegistry extends Disposable implements IExplorerFi
 
 	/** @inheritdoc */
 	public register(descriptor: IExplorerFileContributionDescriptor): void {
+		consoleObservableLogger.debug(`>>> Entering register(descriptor=${descriptor})`);
 		this.descriptors.push(descriptor);
 		this._onDidRegisterDescriptor.fire(descriptor);
+		consoleObservableLogger.debug(`<<< Exiting register(descriptor=${descriptor})`);
 	}
 
 	/**
 	 * Creates a new instance of all registered contributions.
 	 */
 	public create(insta: IInstantiationService, container: HTMLElement, store: DisposableStore): IExplorerFileContribution[] {
+		consoleObservableLogger.debug(`>>> Entering create(insta=${insta},container=${container},store=${store})`);
 		return this.descriptors.map(d => {
 			const i = d.create(insta, container);
 			store.add(i);
+		consoleObservableLogger.debug(`<<< Exiting create(insta=${insta},container=${container},store=${store})`);
 			return i;
 		});
 	}

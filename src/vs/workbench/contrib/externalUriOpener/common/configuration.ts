@@ -6,6 +6,7 @@
 import { IConfigurationNode, IConfigurationRegistry, Extensions } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { workbenchConfigurationNodeBase } from '../../../common/configuration.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 
@@ -65,9 +66,13 @@ export const externalUriOpenersConfigurationNode: IConfigurationNode = {
 };
 
 export function updateContributedOpeners(enumValues: string[], enumDescriptions: string[]): void {
+	consoleObservableLogger.debug(`>>> Entering updateContributedOpeners(enumValues=${enumValues},enumDescriptions=${enumDescriptions})`);
 	externalUriOpenerIdSchemaAddition.enum = enumValues;
 	externalUriOpenerIdSchemaAddition.enumDescriptions = enumDescriptions;
+	consoleObservableLogger.debug(`updateContributedOpeners(enumValues=${enumValues},enumDescriptions=${enumDescriptions}): externalUriOpenerIdSchemaAddition.enum → ${externalUriOpenerIdSchemaAddition.enum}`);
+	consoleObservableLogger.debug(`updateContributedOpeners(enumValues=${enumValues},enumDescriptions=${enumDescriptions}): externalUriOpenerIdSchemaAddition.enumDescriptions → ${externalUriOpenerIdSchemaAddition.enumDescriptions}`);
 
 	Registry.as<IConfigurationRegistry>(Extensions.Configuration)
 		.notifyConfigurationSchemaUpdated(externalUriOpenersConfigurationNode);
+		consoleObservableLogger.debug(`<<< Exiting updateContributedOpeners(enumValues=${enumValues},enumDescriptions=${enumDescriptions})`);
 }

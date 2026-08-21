@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export abstract class BaseChatToolInvocationSubPart extends Disposable {
 	private readonly _codeBlocksPartId = 'tool-' + (BaseChatToolInvocationSubPart.idPool++);
 
 	public get codeblocksPartId() {
+		consoleObservableLogger.debug('>>> Entering codeblocksPartId()');
+		consoleObservableLogger.debug('<<< Exiting codeblocksPartId()');
 		return this._codeBlocksPartId;
 	}
 
@@ -29,13 +32,17 @@ export abstract class BaseChatToolInvocationSubPart extends Disposable {
 		protected readonly toolInvocation: IChatToolInvocation | IChatToolInvocationSerialized,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(toolInvocation=${toolInvocation})`);
 	}
 
 	protected getIcon() {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
 		const toolInvocation = this.toolInvocation;
 		const confirmState = IChatToolInvocation.executionConfirmedOrDenied(toolInvocation);
+		consoleObservableLogger.debug(`getIcon(): confirmState → ${confirmState}`);
 		const isSkipped = confirmState?.type === ToolConfirmKind.Skipped;
 		if (isSkipped) {
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 			return Codicon.circleSlash;
 		}
 
@@ -50,7 +57,10 @@ export abstract class BaseChatToolInvocationSubPart extends Disposable {
 	 * activity via shimmer instead, so an in-progress row uses a (hidden) check rather than a spinner.
 	 */
 	protected getProgressIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getProgressIcon()');
 		const icon = this.getIcon();
+		consoleObservableLogger.debug(`getProgressIcon(): icon → ${icon}`);
+		consoleObservableLogger.debug('<<< Exiting getProgressIcon()');
 		return ThemeIcon.isEqual(icon, ThemeIcon.modify(Codicon.loading, 'spin')) ? Codicon.check : icon;
 	}
 }

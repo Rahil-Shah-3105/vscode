@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,12 +25,15 @@ export class CellContextKeyPart extends CellContentPart {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},instantiationService=${instantiationService})`);
 
 		this.cellContextKeyManager = this._register(this.instantiationService.createInstance(CellContextKeyManager, notebookEditor, undefined));
 	}
 
 	override didRenderCell(element: ICellViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering didRenderCell(element=${element})`);
 		this.cellContextKeyManager.updateForElement(element);
+		consoleObservableLogger.debug(`<<< Exiting didRenderCell(element=${element})`);
 	}
 }
 
@@ -59,6 +63,7 @@ export class CellContextKeyManager extends Disposable {
 		@INotebookExecutionStateService private readonly _notebookExecutionStateService: INotebookExecutionStateService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},element=${element},_contextKeyService=${_contextKeyService},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 
 		this._contextKeyService.bufferChangeEvents(() => {
 			this.cellType = NOTEBOOK_CELL_TYPE.bindTo(this._contextKeyService);
@@ -83,14 +88,18 @@ export class CellContextKeyManager extends Disposable {
 		this._register(this._notebookExecutionStateService.onDidChangeExecution(e => {
 			if (e.type === NotebookExecutionType.cell && this.element && e.affectsCell(this.element.uri)) {
 				this.updateForExecutionState();
+				consoleObservableLogger.debug(`<<< Exiting constructor(notebookEditor=${notebookEditor},element=${element},_contextKeyService=${_contextKeyService},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 			}
 		}));
 	}
 
 	public updateForElement(element: ICellViewModel | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateForElement(element=${element})`);
 		this.elementDisposables.clear();
 		this.element = element;
 
+		consoleObservableLogger.debug(`updateForElement(element=${element}): element → ${element}`);
+		consoleObservableLogger.debug(`updateForElement(element=${element}): this.element → ${this.element}`);
 		if (!element) {
 			return;
 		}
@@ -122,9 +131,11 @@ export class CellContextKeyManager extends Disposable {
 			this.cellLineNumbers.set(this.element!.lineNumbers);
 			this.cellResource.set(this.element!.uri.toString());
 		});
+		consoleObservableLogger.debug(`<<< Exiting updateForElement(element=${element})`);
 	}
 
 	private onDidChangeState(e: CellViewModelStateChangeEvent) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeState(e=${e})`);
 		this._contextKeyService.bufferChangeEvents(() => {
 			if (e.internalMetadataChanged) {
 				this.updateForExecutionState();
@@ -144,35 +155,42 @@ export class CellContextKeyManager extends Disposable {
 
 			if (e.inputCollapsedChanged || e.outputCollapsedChanged) {
 				this.updateForCollapseState();
+				consoleObservableLogger.debug(`<<< Exiting onDidChangeState(e=${e})`);
 			}
 		});
 	}
 
 	private updateForFocusState() {
+		consoleObservableLogger.debug('>>> Entering updateForFocusState()');
 		if (!this.element) {
 			return;
 		}
 
 		const activeCell = this.notebookEditor.getActiveCell();
+		consoleObservableLogger.debug(`updateForFocusState(): activeCell → ${activeCell}`);
 		this.cellFocused.set(this.notebookEditor.getActiveCell() === this.element);
 
 		if (activeCell === this.element) {
 			this.cellEditorFocused.set(this.element.focusMode === CellFocusMode.Editor);
 		} else {
 			this.cellEditorFocused.set(false);
+		consoleObservableLogger.debug('<<< Exiting updateForFocusState()');
 		}
 
 	}
 
 	private updateForExecutionState() {
+		consoleObservableLogger.debug('>>> Entering updateForExecutionState()');
 		if (!this.element) {
 			return;
 		}
 
 		const internalMetadata = this.element.internalMetadata;
+		consoleObservableLogger.debug(`updateForExecutionState(): internalMetadata → ${internalMetadata}`);
 		this.cellEditable.set(!this.notebookEditor.isReadOnly);
 
 		const exeState = this._notebookExecutionStateService.getCellExecution(this.element.uri);
+		consoleObservableLogger.debug(`updateForExecutionState(): exeState → ${exeState}`);
 		if (this.element instanceof MarkupCellViewModel) {
 			this.cellRunState.reset();
 			this.cellExecuting.reset();
@@ -192,9 +210,11 @@ export class CellContextKeyManager extends Disposable {
 			this.cellRunState.set('idle');
 			this.cellExecuting.set(false);
 		}
+		consoleObservableLogger.debug('<<< Exiting updateForExecutionState()');
 	}
 
 	private updateForEditState() {
+		consoleObservableLogger.debug('>>> Entering updateForEditState()');
 		if (!this.element) {
 			return;
 		}
@@ -204,22 +224,27 @@ export class CellContextKeyManager extends Disposable {
 		} else {
 			this.markdownEditMode.set(false);
 		}
+		consoleObservableLogger.debug('<<< Exiting updateForEditState()');
 	}
 
 	private updateForCollapseState() {
+		consoleObservableLogger.debug('>>> Entering updateForCollapseState()');
 		if (!this.element) {
 			return;
 		}
 
 		this.cellContentCollapsed.set(!!this.element.isInputCollapsed);
 		this.cellOutputCollapsed.set(!!this.element.isOutputCollapsed);
+		consoleObservableLogger.debug('<<< Exiting updateForCollapseState()');
 	}
 
 	private updateForOutputs() {
+		consoleObservableLogger.debug('>>> Entering updateForOutputs()');
 		if (this.element instanceof CodeCellViewModel) {
 			this.cellHasOutputs.set(this.element.outputsViewModels.length > 0);
 		} else {
 			this.cellHasOutputs.set(false);
+			consoleObservableLogger.debug('<<< Exiting updateForOutputs()');
 		}
 	}
 }

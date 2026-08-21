@@ -51,6 +51,7 @@ import { ITestService } from '../common/testService.js';
 import { CoverageDetails, DetailType, IDeclarationCoverage, IStatementCoverage } from '../common/testTypes.js';
 import { TestingContextKeys } from '../common/testingContextKeys.js';
 import * as coverUtils from './codeCoverageDisplayUtils.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { testingCoverageMissingBranch, testingCoverageReport, testingFilterIcon, testingRerunIcon } from './icons.js';
 import { ManagedTestCoverageBars } from './testCoverageBars.js';
 import { testingCoveredMinimapBackground, testingUncoveredMinimapBackground } from './theme.js';
@@ -190,21 +191,28 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 	}
 
 	private updateEditorStyles() {
+		consoleObservableLogger.debug('>>> Entering updateEditorStyles()');
 		const lineHeight = this.editor.getOption(EditorOption.lineHeight);
 		const { style } = this.editor.getContainerDomNode();
+		consoleObservableLogger.debug(`updateEditorStyles(): lineHeight → ${lineHeight}`);
 		style.setProperty('--vscode-testing-coverage-lineHeight', `${lineHeight}px`);
+		consoleObservableLogger.debug('<<< Exiting updateEditorStyles()');
 	}
 
 	private hoverInlineDecoration(model: ITextModel, position: Position) {
+		consoleObservableLogger.debug(`>>> Entering hoverInlineDecoration(model=${model},position=${position})`);
 		const allDecorations = model.getDecorationsInRange(Range.fromPositions(position));
 		const decoration = mapFindFirst(allDecorations, ({ id }) => this.decorationIds.has(id) ? { id, deco: this.decorationIds.get(id)! } : undefined);
+		consoleObservableLogger.debug(`hoverInlineDecoration(model=${model},position=${position}): allDecorations → ${allDecorations}`);
 		if (decoration === this.hoveredSubject) {
+			consoleObservableLogger.debug(`hoverInlineDecoration(model=${model},position=${position}): decoration → ${decoration}`);
 			return;
 		}
 
 		this.hoveredStore.clear();
 		this.hoveredSubject = decoration;
 
+		consoleObservableLogger.debug(`hoverInlineDecoration(model=${model},position=${position}): this.hoveredSubject → ${this.hoveredSubject}`);
 		if (!decoration) {
 			return;
 		}
@@ -222,9 +230,11 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 				e.changeDecorationOptions(decoration!.id, decoration!.deco.options);
 			});
 		}));
+		consoleObservableLogger.debug(`<<< Exiting hoverInlineDecoration(model=${model},position=${position})`);
 	}
 
 	private hoverLineNumber(model: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering hoverLineNumber(model=${model})`);
 		if (this.hoveredSubject === 'lineNo' || !this.details || this.coverage.showInline.get()) {
 			return;
 		}
@@ -232,6 +242,7 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 		this.hoveredStore.clear();
 		this.hoveredSubject = 'lineNo';
 
+		consoleObservableLogger.debug(`hoverLineNumber(model=${model}): this.hoveredSubject → ${this.hoveredSubject}`);
 		model.changeDecorations(e => {
 			for (const [id, decoration] of this.decorationIds) {
 				const { applyHoverOptions, options } = decoration;
@@ -254,6 +265,7 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 				}
 			});
 		}));
+		consoleObservableLogger.debug(`<<< Exiting hoverLineNumber(model=${model})`);
 	}
 
 	/**
@@ -261,6 +273,8 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 	 * @returns true if navigation occurred, false if no missed line was found
 	 */
 	public goToNextMissedLine(): boolean {
+		consoleObservableLogger.debug('>>> Entering goToNextMissedLine()');
+		consoleObservableLogger.debug('<<< Exiting goToNextMissedLine()');
 		return this.navigateToMissedLine(true);
 	}
 
@@ -269,13 +283,19 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 	 * @returns true if navigation occurred, false if no missed line was found
 	 */
 	public goToPreviousMissedLine(): boolean {
+		consoleObservableLogger.debug('>>> Entering goToPreviousMissedLine()');
+		consoleObservableLogger.debug('<<< Exiting goToPreviousMissedLine()');
 		return this.navigateToMissedLine(false);
 	}
 
 	private navigateToMissedLine(next: boolean): boolean {
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`navigateToMissedLine(next=${next}): model → ${model}`);
 		const position = this.editor.getPosition();
+		consoleObservableLogger.debug(`navigateToMissedLine(next=${next}): position → ${position}`);
 		if (!model || !position || !this.details) {
+			consoleObservableLogger.debug(`>>> Entering navigateToMissedLine(next=${next})`);
+			consoleObservableLogger.debug(`<<< Exiting navigateToMissedLine(next=${next})`);
 			return false;
 		}
 
@@ -333,9 +353,12 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 	}
 
 	private async apply(model: ITextModel, coverage: FileCoverage, testId: TestId | undefined, showInlineByDefault: boolean, showMinimap: boolean) {
+		consoleObservableLogger.debug(`>>> Entering apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap})`);
 		const details = this.details = await this.loadDetails(coverage, testId, model);
 		if (!details) {
+			consoleObservableLogger.debug(`apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap}): details → ${details}`);
 			this.hasInlineCoverageDetails.set(false, undefined);
+			consoleObservableLogger.debug(`<<< Exiting apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap})`);
 			return this.clear();
 		}
 
@@ -352,6 +375,7 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 					const cls = hits ? CLASS_HIT : CLASS_MISS;
 					// don't bother showing the miss indicator if the condition wasn't executed at all:
 					const showMissIndicator = !hits && range.isEmpty() && detail.detail.branches!.some(b => b.count);
+					consoleObservableLogger.debug(`apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap}): showMissIndicator → ${showMissIndicator}`);
 					const options: IModelDecorationOptions = {
 						showIfCollapsed: showMissIndicator, // only avoid collapsing if we want to show the miss indicator
 						description: 'coverage-gutter',
@@ -363,8 +387,10 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 					};
 
 					const applyHoverOptions = (target: IModelDecorationOptions) => {
+						consoleObservableLogger.debug(`>>> Entering applyHoverOptions(target=${target})`);
 						target.hoverMessage = description;
 						if (showMissIndicator) {
+							consoleObservableLogger.debug(`applyHoverOptions(target=${target}): target.hoverMessage → ${target.hoverMessage}`);
 							target.after = {
 								content: '\xa0'.repeat(BRANCH_MISS_INDICATOR_CHARS), // nbsp
 								inlineClassName: `coverage-deco-branch-miss-indicator ${ThemeIcon.asClassName(testingCoverageMissingBranch)}`,
@@ -372,13 +398,18 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 								cursorStops: InjectedTextCursorStops.None,
 							};
 						} else {
+							consoleObservableLogger.debug(`apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap}): target.after → ${target.after}`);
+							consoleObservableLogger.debug(`apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap}): target.hoverMessage → ${target.hoverMessage}`);
 							target.className = `coverage-deco-inline ${cls}`;
 							if (primary && typeof hits === 'number') {
+								consoleObservableLogger.debug(`applyHoverOptions(target=${target}): target.after → ${target.after}`);
 								target.before = countBadge(hits);
+								consoleObservableLogger.debug(`<<< Exiting applyHoverOptions(target=${target})`);
 							}
 						}
 					};
 
+					consoleObservableLogger.debug(`apply(model=${model},coverage=${coverage},testId=${testId},showInlineByDefault=${showInlineByDefault},showMinimap=${showMinimap}): target.className → ${target.className}`);
 					if (showInlineByDefault) {
 						applyHoverOptions(options);
 					}
@@ -424,14 +455,18 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 	}
 
 	private clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.loadingCancellation?.cancel();
 		this.loadingCancellation = undefined;
 		this.displayedStore.clear();
+		consoleObservableLogger.debug(`clear(): this.loadingCancellation → ${this.loadingCancellation}`);
 		this.hoveredStore.clear();
 		this.hasInlineCoverageDetails.set(false, undefined);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	private async loadDetails(coverage: FileCoverage, testId: TestId | undefined, textModel: ITextModel) {
+		consoleObservableLogger.debug(`>>> Entering loadDetails(coverage=${coverage},testId=${testId},textModel=${textModel})`);
 		const cts = this.loadingCancellation = new CancellationTokenSource();
 		this.displayedStore.add(this.loadingCancellation);
 
@@ -447,12 +482,15 @@ export class CodeCoverageDecorations extends Disposable implements IEditorContri
 			this.log.error('Error loading coverage details', e);
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting loadDetails(coverage=${coverage},testId=${testId},textModel=${textModel})`);
 		return undefined;
 	}
 }
 
 const countBadge = (count: number): InjectedTextOptions | undefined => {
+	consoleObservableLogger.debug(`>>> Entering countBadge(count=${count})`);
 	if (count === 0) {
+	consoleObservableLogger.debug(`<<< Exiting countBadge(count=${count})`);
 		return undefined;
 	}
 
@@ -471,6 +509,7 @@ export class CoverageDetailsModel {
 	public readonly ranges: DetailRange[] = [];
 
 	constructor(public readonly details: CoverageDetails[], textModel: ITextModel) {
+	consoleObservableLogger.debug(`>>> Entering constructor(CoverageDetails=${CoverageDetails},textModel=${textModel})`);
 
 		//#region decoration generation
 		// Coverage from a provider can have a range that contains smaller ranges,
@@ -506,13 +545,16 @@ export class CoverageDetailsModel {
 		const stack: DetailRange[] = [];
 		const result: DetailRange[] = this.ranges = [];
 		const pop = () => {
+			consoleObservableLogger.debug('>>> Entering pop()');
 			const next = stack.pop()!;
 			const prev = stack[stack.length - 1];
+			consoleObservableLogger.debug(`pop(): next → ${next}`);
 			if (prev) {
 				prev.range = prev.range.setStartPosition(next.range.endLineNumber, next.range.endColumn);
 			}
 
 			result.push(next);
+			consoleObservableLogger.debug('<<< Exiting pop()');
 		};
 
 		for (const item of detailRanges) {
@@ -536,10 +578,12 @@ export class CoverageDetailsModel {
 			if (prev) {
 				const primary = prev.primary;
 				const si = prev.range.setEndPosition(start.lineNumber, start.column);
+				consoleObservableLogger.debug(`constructor(CoverageDetails=${CoverageDetails},textModel=${textModel}): si → ${si}`);
 				prev.range = prev.range.setStartPosition(item.range.endLineNumber, item.range.endColumn);
 				prev.primary = false;
 				// discard the previous range if it became empty, e.g. a nested statement
 				if (prev.range.isEmpty()) { stack.pop(); }
+				consoleObservableLogger.debug(`constructor(CoverageDetails=${CoverageDetails},textModel=${textModel}): prev.primary → ${prev.primary}`);
 				result.push({ range: si, primary, metadata: prev.metadata });
 			}
 
@@ -547,6 +591,7 @@ export class CoverageDetailsModel {
 		}
 		while (stack.length) {
 			pop();
+			consoleObservableLogger.debug(`<<< Exiting constructor(CoverageDetails=${CoverageDetails},textModel=${textModel})`);
 		}
 		//#endregion
 	}
@@ -554,24 +599,30 @@ export class CoverageDetailsModel {
 	/** Gets the markdown description for the given detail */
 	public describe(detail: CoverageDetailsWithBranch, model: ITextModel): IMarkdownString | undefined {
 		if (detail.type === DetailType.Declaration) {
+			consoleObservableLogger.debug(`>>> Entering describe(detail=${detail},model=${model})`);
+			consoleObservableLogger.debug(`<<< Exiting describe(detail=${detail},model=${model})`);
 			return namedDetailLabel(detail.name, detail);
 		} else if (detail.type === DetailType.Statement) {
 			const text = wrapName(model.getValueInRange(tidyLocation(detail.location)).trim() || `<empty statement>`);
 			if (detail.branches?.length) {
 				const covered = detail.branches.filter(b => !!b.count).length;
+				consoleObservableLogger.debug(`describe(detail=${detail},model=${model}): covered → ${covered}`);
 				return new MarkdownString().appendMarkdown(localize('coverage.branches', '{0} of {1} of branches in {2} were covered.', covered, detail.branches.length, text));
 			} else {
 				return namedDetailLabel(text, detail);
 			}
 		} else if (detail.type === DetailType.Branch) {
 			const text = wrapName(model.getValueInRange(tidyLocation(detail.detail.location)).trim() || `<empty statement>`);
+			consoleObservableLogger.debug(`describe(detail=${detail},model=${model}): text → ${text}`);
 			const { count, label } = detail.detail.branches![detail.branch];
 			const label2 = label ? wrapInBackticks(label) : `#${detail.branch + 1}`;
+			consoleObservableLogger.debug(`describe(detail=${detail},model=${model}): label2 → ${label2}`);
 			if (!count) {
 				return new MarkdownString().appendMarkdown(localize('coverage.branchNotCovered', 'Branch {0} in {1} was not covered.', label2, text));
 			} else if (count === true) {
 				return new MarkdownString().appendMarkdown(localize('coverage.branchCoveredYes', 'Branch {0} in {1} was executed.', label2, text));
 			} else {
+				consoleObservableLogger.debug(`>>> Entering wrapInBackticks(str=${str})`);
 				return new MarkdownString().appendMarkdown(localize('coverage.branchCovered', 'Branch {0} in {1} was executed {2} time(s).', label2, text, count));
 			}
 		}
@@ -581,6 +632,8 @@ export class CoverageDetailsModel {
 }
 
 function namedDetailLabel(name: string, detail: IStatementCoverage | IDeclarationCoverage) {
+	consoleObservableLogger.debug(`>>> Entering namedDetailLabel(name=${name},detail=${detail})`);
+	consoleObservableLogger.debug(`<<< Exiting namedDetailLabel(name=${name},detail=${detail})`);
 	return new MarkdownString().appendMarkdown(
 		!detail.count // 0 or false
 			? localize('coverage.declExecutedNo', '`{0}` was not executed.', name)
@@ -594,6 +647,8 @@ function namedDetailLabel(name: string, detail: IStatementCoverage | IDeclaratio
 // and trailing whitespace.
 function tidyLocation(location: Range | Position): Range {
 	if (location instanceof Position) {
+		consoleObservableLogger.debug(`>>> Entering tidyLocation(location=${location})`);
+		consoleObservableLogger.debug(`<<< Exiting tidyLocation(location=${location})`);
 		return Range.fromPositions(location, new Position(location.lineNumber, 0x7FFFFFFF));
 	}
 
@@ -601,6 +656,7 @@ function tidyLocation(location: Range | Position): Range {
 }
 
 function wrapInBackticks(str: string) {
+	consoleObservableLogger.debug(`>>> Entering wrapInBackticks(str=${str})`);
 	return '`' + str.replace(/[\n\r`]/g, '') + '`';
 }
 
@@ -1102,6 +1158,7 @@ class CodiconActionViewItem extends ActionViewItem {
 	protected override updateLabel(): void {
 		if (this.options.label && this.label && this.themeIcon) {
 			dom.reset(this.label, renderIcon(this.themeIcon), this.action.label);
+			consoleObservableLogger.debug('>>> Entering constructor()');
 		}
 	}
 }

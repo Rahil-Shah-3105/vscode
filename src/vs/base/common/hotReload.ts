@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,14 +9,19 @@ import { IDisposable } from './lifecycle.js';
 let _isHotReloadEnabled = false;
 
 export function enableHotReload() {
+	consoleObservableLogger.debug('>>> Entering enableHotReload()');
 	_isHotReloadEnabled = true;
+	consoleObservableLogger.debug('<<< Exiting enableHotReload()');
 }
 
 export function isHotReloadEnabled(): boolean {
+	consoleObservableLogger.debug('>>> Entering isHotReloadEnabled()');
+	consoleObservableLogger.debug('<<< Exiting isHotReloadEnabled()');
 	return _isHotReloadEnabled;
 }
 export function registerHotReloadHandler(handler: HotReloadHandler): IDisposable {
 	if (!isHotReloadEnabled()) {
+		consoleObservableLogger.debug(`>>> Entering registerHotReloadHandler(handler=${handler})`);
 		return { dispose() { } };
 	} else {
 		const handlers = registerGlobalHotReloadHandler();
@@ -37,6 +43,7 @@ export type AcceptNewExportsHandler = (newExports: Record<string, unknown>) => b
 export type IHotReloadConfig = HotReloadConfig;
 
 function registerGlobalHotReloadHandler() {
+	consoleObservableLogger.debug('>>> Entering registerGlobalHotReloadHandler()');
 	if (!hotReloadHandlers) {
 		hotReloadHandlers = new Set();
 	}
@@ -68,6 +75,7 @@ function registerGlobalHotReloadHandler() {
 		};
 	}
 
+	consoleObservableLogger.debug('<<< Exiting registerGlobalHotReloadHandler()');
 	return hotReloadHandlers;
 }
 

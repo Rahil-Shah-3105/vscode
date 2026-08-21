@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,6 +42,8 @@ export namespace InlineSuggestionItem {
 		} else {
 			return InlineEditItem.create(data, textModel, shouldDiffEdit);
 		}
+		consoleObservableLogger.debug(`>>> Entering create(hint=${hint})`);
+		consoleObservableLogger.debug(`<<< Exiting create(hint=${hint})`);
 	}
 }
 
@@ -63,6 +66,7 @@ export interface IInlineSuggestionActionJumpTo {
 }
 
 function hashInlineSuggestionAction(action: InlineSuggestionAction | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering hashInlineSuggestionAction(action=${action})`);
 	const obj = action?.kind === 'edit' ? {
 		...action, alternativeAction: InlineSuggestAlternativeAction.toString(action.alternativeAction),
 		target: action?.target.uri.toString(),
@@ -71,6 +75,8 @@ function hashInlineSuggestionAction(action: InlineSuggestionAction | undefined):
 		target: action?.target.uri.toString(),
 	};
 
+	consoleObservableLogger.debug(`hashInlineSuggestionAction(action=${action}): obj → ${obj}`);
+	consoleObservableLogger.debug(`<<< Exiting hashInlineSuggestionAction(action=${action})`);
 	return JSON.stringify(obj);
 }
 
@@ -141,57 +147,81 @@ abstract class InlineSuggestionItemBase {
 	public abstract computeEditKind(model: ITextModel): InlineSuggestionEditKind | undefined;
 
 	public addRef(): void {
+		consoleObservableLogger.debug('>>> Entering addRef()');
 		this.identity.addRef();
 		this.source.addRef();
+		consoleObservableLogger.debug('<<< Exiting addRef()');
 	}
 
 	public removeRef(): void {
+		consoleObservableLogger.debug('>>> Entering removeRef()');
 		this.identity.removeRef();
 		this.source.removeRef();
+		consoleObservableLogger.debug('<<< Exiting removeRef()');
 	}
 
 	public reportInlineEditShown(commandService: ICommandService, viewKind: InlineCompletionViewKind, viewData: InlineCompletionViewData, model: ITextModel, timeWhenShown: number) {
+		consoleObservableLogger.debug(`>>> Entering reportInlineEditShown(commandService=${commandService},viewKind=${viewKind},viewData=${viewData},model=${model},timeWhenShown=${timeWhenShown})`);
 		const insertText = this.action?.kind === 'edit' ? this.action.textReplacement.text : ''; // TODO@hediet support insertText === undefined
 		this._data.reportInlineEditShown(commandService, insertText, viewKind, viewData, this.computeEditKind(model), timeWhenShown);
+		consoleObservableLogger.debug(`reportInlineEditShown(commandService=${commandService},viewKind=${viewKind},viewData=${viewData},model=${model},timeWhenShown=${timeWhenShown}): insertText → ${insertText}`);
 	}
 
 	public reportPartialAccept(acceptedCharacters: number, info: PartialAcceptInfo, partialAcceptance: PartialAcceptance) {
+		consoleObservableLogger.debug(`>>> Entering reportPartialAccept(acceptedCharacters=${acceptedCharacters},info=${info},partialAcceptance=${partialAcceptance})`);
 		this._data.reportPartialAccept(acceptedCharacters, info, partialAcceptance);
+		consoleObservableLogger.debug(`<<< Exiting reportPartialAccept(acceptedCharacters=${acceptedCharacters},info=${info},partialAcceptance=${partialAcceptance})`);
 	}
 
 	public reportEndOfLife(reason: InlineCompletionEndOfLifeReason): void {
+		consoleObservableLogger.debug(`>>> Entering reportEndOfLife(reason=${reason})`);
 		this._data.reportEndOfLife(reason);
+		consoleObservableLogger.debug(`<<< Exiting reportEndOfLife(reason=${reason})`);
 	}
 
 	public setEndOfLifeReason(reason: InlineCompletionEndOfLifeReason): void {
+		consoleObservableLogger.debug(`>>> Entering setEndOfLifeReason(reason=${reason})`);
 		this._data.setEndOfLifeReason(reason);
+		consoleObservableLogger.debug(`<<< Exiting setEndOfLifeReason(reason=${reason})`);
 	}
 
 	public setIsPreceeded(item: InlineSuggestionItem): void {
+		consoleObservableLogger.debug(`>>> Entering setIsPreceeded(item=${item})`);
 		this._data.setIsPreceeded(item.partialAccepts);
+		consoleObservableLogger.debug(`<<< Exiting setIsPreceeded(item=${item})`);
 	}
 
 	public setNotShownReasonIfNotSet(reason: string): void {
+		consoleObservableLogger.debug(`>>> Entering setNotShownReasonIfNotSet(reason=${reason})`);
 		this._data.setNotShownReason(reason);
+		consoleObservableLogger.debug(`<<< Exiting setNotShownReasonIfNotSet(reason=${reason})`);
 	}
 
 	/**
 	 * Avoid using this method. Instead introduce getters for the needed properties.
 	*/
 	public getSourceCompletion(): InlineCompletion {
+		consoleObservableLogger.debug('>>> Entering getSourceCompletion()');
+		consoleObservableLogger.debug('<<< Exiting getSourceCompletion()');
 		return this._sourceInlineCompletion;
 	}
 
 	public setRenameProcessingInfo(info: RenameInfo): void {
+		consoleObservableLogger.debug(`>>> Entering setRenameProcessingInfo(info=${info})`);
 		this._data.setRenameProcessingInfo(info);
+		consoleObservableLogger.debug(`<<< Exiting setRenameProcessingInfo(info=${info})`);
 	}
 
 	public withAction(action: IInlineSuggestDataAction): InlineSuggestData {
+		consoleObservableLogger.debug(`>>> Entering withAction(action=${action})`);
+		consoleObservableLogger.debug(`<<< Exiting withAction(action=${action})`);
 		return this._data.withAction(action);
 	}
 
 	public addPerformanceMarker(marker: string): void {
+		consoleObservableLogger.debug(`>>> Entering addPerformanceMarker(marker=${marker})`);
 		this._data.addPerformanceMarker(marker);
+		consoleObservableLogger.debug(`<<< Exiting addPerformanceMarker(marker=${marker})`);
 	}
 }
 
@@ -220,7 +250,9 @@ export class InlineSuggestionIdentity {
 	}
 
 	setJumpTo(tx: ITransaction | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setJumpTo(tx=${tx})`);
 		this._jumpedTo.set(true, tx);
+		consoleObservableLogger.debug(`<<< Exiting setJumpTo(tx=${tx})`);
 	}
 }
 
@@ -246,12 +278,19 @@ export class InlineSuggestHint {
 			positionOffsetTransformer.getOffset(this.range.getEndPosition())
 		);
 
+		consoleObservableLogger.debug(`withEdit(edit=${edit},positionOffsetTransformer=${positionOffsetTransformer}): offsetRange → ${offsetRange}`);
 		const newOffsetRange = applyEditsToRanges([offsetRange], edit)[0];
+		consoleObservableLogger.debug(`withEdit(edit=${edit},positionOffsetTransformer=${positionOffsetTransformer}): newOffsetRange → ${newOffsetRange}`);
 		if (!newOffsetRange) {
+			consoleObservableLogger.debug(`>>> Entering withEdit(edit=${edit},positionOffsetTransformer=${positionOffsetTransformer})`);
+			consoleObservableLogger.debug(`<<< Exiting withEdit(edit=${edit},positionOffsetTransformer=${positionOffsetTransformer})`);
+			consoleObservableLogger.debug(`<<< Exiting withEdit(textModelEdit=${textModelEdit},textModel=${textModel})`);
+			consoleObservableLogger.debug(`<<< Exiting withEdit(textModelChanges=${textModelChanges},textModel=${textModel})`);
 			return undefined;
 		}
 
 		const newRange = positionOffsetTransformer.getRange(newOffsetRange);
+		consoleObservableLogger.debug(`withEdit(edit=${edit},positionOffsetTransformer=${positionOffsetTransformer}): newRange → ${newRange}`);
 
 		return new InlineSuggestHint(newRange, this.content, this.style);
 	}
@@ -313,6 +352,8 @@ export class InlineCompletionItem extends InlineSuggestionItemBase {
 	getSingleTextEdit(): TextReplacement { return this._textEdit; }
 
 	override withIdentity(identity: InlineSuggestionIdentity): InlineCompletionItem {
+		consoleObservableLogger.debug(`>>> Entering withIdentity(identity=${identity})`);
+		consoleObservableLogger.debug(`<<< Exiting withIdentity(identity=${identity})`);
 		return new InlineCompletionItem(
 			this._edit,
 			this._trimmedEdit,
@@ -366,21 +407,28 @@ export class InlineCompletionItem extends InlineSuggestionItemBase {
 	}
 
 	override canBeReused(model: ITextModel, position: Position): boolean {
+		consoleObservableLogger.debug(`>>> Entering canBeReused(model=${model},position=${position})`);
 		// TODO@hediet I believe this can be simplified to `return true;`, as applying an edit should kick out this suggestion.
 		const updatedRange = this._textEdit.range;
 		const result = !!updatedRange
 			&& updatedRange.containsPosition(position)
 			&& this.isVisible(model, position)
 			&& TextLength.ofRange(updatedRange).isGreaterThanOrEqualTo(TextLength.ofRange(this._originalRange));
+		consoleObservableLogger.debug(`canBeReused(model=${model},position=${position}): result → ${result}`);
 		return result;
 	}
 
 	public isVisible(model: ITextModel, cursorPosition: Position): boolean {
+		consoleObservableLogger.debug(`>>> Entering isVisible(model=${model},cursorPosition=${cursorPosition})`);
 		const singleTextEdit = this.getSingleTextEdit();
+		consoleObservableLogger.debug(`isVisible(model=${model},cursorPosition=${cursorPosition}): singleTextEdit → ${singleTextEdit}`);
+		consoleObservableLogger.debug(`<<< Exiting isVisible(model=${model},cursorPosition=${cursorPosition})`);
 		return inlineCompletionIsVisible(singleTextEdit, this._originalRange, model, cursorPosition);
 	}
 
 	override computeEditKind(model: ITextModel): InlineSuggestionEditKind | undefined {
+		consoleObservableLogger.debug(`>>> Entering computeEditKind(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting computeEditKind(model=${model})`);
 		return computeEditKind(new StringEdit([this._edit]), model);
 	}
 
@@ -394,6 +442,7 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 		range: Range,
 		newText: string,
 	): InlineEditItem {
+		consoleObservableLogger.debug(`>>> Entering createForTest(textModel=${textModel},range=${range},newText=${newText})`);
 		const action: IInlineSuggestDataAction = {
 			kind: 'edit',
 			snippetInfo: undefined,
@@ -403,6 +452,7 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 			alternativeAction: undefined,
 		};
 
+		consoleObservableLogger.debug(`<<< Exiting createForTest(textModel=${textModel},range=${range},newText=${newText})`);
 		return InlineEditItem.create(InlineSuggestData.createForTest(action, textModel.uri), textModel);
 	}
 
@@ -503,27 +553,34 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 		}
 
 		const edit = this._applyTextModelChanges(textModelChanges, this._edits, textModel);
+		consoleObservableLogger.debug(`withEdit(textModelChanges=${textModelChanges},textModel=${textModel}): edit → ${edit}`);
 		return edit;
 	}
 
 	private _applyTextModelChanges(textModelChanges: StringEdit, edits: readonly SingleUpdatedNextEdit[], textModel: ITextModel): InlineEditItem | undefined {
 		const positionOffsetTransformer = getPositionOffsetTransformerFromTextModel(textModel);
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): positionOffsetTransformer → ${positionOffsetTransformer}`);
 
 		let lastChangePartOfInlineEdit = false;
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): lastChangePartOfInlineEdit → ${lastChangePartOfInlineEdit}`);
 		let inlineEditModelVersion = this._inlineEditModelVersion;
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): inlineEditModelVersion → ${inlineEditModelVersion}`);
 		let newAction: InlineSuggestionAction | undefined;
 
 		const updatedTarget = TextModelValueReference.snapshot(textModel);
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): updatedTarget → ${updatedTarget}`);
 
 		if (this.action?.kind === 'edit') { // TODO What about rename?
 			edits = edits.map(innerEdit => innerEdit.applyTextModelChanges(textModelChanges));
 
 			if (edits.some(edit => edit.edit === undefined)) {
+				consoleObservableLogger.debug(`>>> Entering _applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel})`);
 				return undefined; // change is invalid, so we will have to drop the completion
 			}
 
 
 			const newTextModelVersion = textModel.getVersionId();
+			consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): newTextModelVersion → ${newTextModelVersion}`);
 			lastChangePartOfInlineEdit = edits.some(edit => edit.lastChangeUpdatedEdit);
 			if (lastChangePartOfInlineEdit) {
 				inlineEditModelVersion = newTextModelVersion ?? -1;
@@ -539,8 +596,10 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 			}
 
 			const newEdit = new StringEdit(edits.map(edit => edit.edit!));
+			consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): newEdit → ${newEdit}`);
 
 			const newTextEdit = positionOffsetTransformer.getTextEdit(newEdit).toReplacement(new TextModelText(textModel));
+			consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): newTextEdit → ${newTextEdit}`);
 
 			newAction = {
 				kind: 'edit',
@@ -553,10 +612,12 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 		} else if (this.action?.kind === 'jumpTo') {
 			const jumpToOffset = this.action.offset;
 			const newJumpToOffset = textModelChanges.applyToOffsetOrUndefined(jumpToOffset);
+			consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): newJumpToOffset → ${newJumpToOffset}`);
 			if (newJumpToOffset === undefined) {
 				return undefined;
 			}
 			const newJumpToPosition = positionOffsetTransformer.getPosition(newJumpToOffset);
+			consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): newJumpToPosition → ${newJumpToPosition}`);
 
 			newAction = {
 				kind: 'jumpTo',
@@ -569,6 +630,7 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 		}
 
 		let newDisplayLocation = this.hint;
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel}): newDisplayLocation → ${newDisplayLocation}`);
 		if (newDisplayLocation) {
 			newDisplayLocation = newDisplayLocation.withEdit(textModelChanges, positionOffsetTransformer);
 			if (!newDisplayLocation) {
@@ -576,6 +638,7 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 			}
 		}
 
+		consoleObservableLogger.debug(`>>> Entering applyTextModelChanges(textModelChanges=${textModelChanges})`);
 		return new InlineEditItem(
 			newAction,
 			this._data,
@@ -586,6 +649,10 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 			inlineEditModelVersion,
 			updatedTarget,
 		);
+		consoleObservableLogger.debug(`>>> Entering _applyTextModelChanges(textModelChanges=${textModelChanges})`);
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges}): this._lastChangeUpdatedEdit → ${this._lastChangeUpdatedEdit}`);
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges}): this._edit → ${this._edit}`);
+		consoleObservableLogger.debug(`<<< Exiting _applyTextModelChanges(textModelChanges=${textModelChanges},edits=${edits},textModel=${textModel})`);
 	}
 
 	override computeEditKind(model: ITextModel): InlineSuggestionEditKind | undefined {
@@ -598,9 +665,13 @@ export class InlineEditItem extends InlineSuggestionItemBase {
 }
 
 function getDiffedStringEdit(textModel: TextModelValueReference, editRange: Range, replaceText: string): StringEdit {
+	consoleObservableLogger.debug(`>>> Entering getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText})`);
 	const eol = textModel.getEOL();
+	consoleObservableLogger.debug(`getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText}): eol → ${eol}`);
 	const editOriginalText = textModel.getValueOfRange(editRange);
+	consoleObservableLogger.debug(`getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText}): editOriginalText → ${editOriginalText}`);
 	const editReplaceText = replaceText.replace(/\r\n|\r|\n/g, eol);
+	consoleObservableLogger.debug(`getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText}): editReplaceText → ${editReplaceText}`);
 
 	const diffAlgorithm = linesDiffComputers.getDefault();
 	const lineDiffs = diffAlgorithm.computeDiff(
@@ -614,10 +685,14 @@ function getDiffedStringEdit(textModel: TextModelValueReference, editRange: Rang
 		}
 	);
 
+	consoleObservableLogger.debug(`getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText}): diffAlgorithm → ${diffAlgorithm}`);
 	const innerChanges = lineDiffs.changes.flatMap(c => c.innerChanges ?? []);
 
+	consoleObservableLogger.debug(`getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText}): innerChanges → ${innerChanges}`);
 	function addRangeToPos(pos: Position, range: Range): Range {
+		consoleObservableLogger.debug(`>>> Entering addRangeToPos(pos=${pos},range=${range})`);
 		const start = TextLength.fromPosition(range.getStartPosition());
+		consoleObservableLogger.debug(`<<< Exiting addRangeToPos(pos=${pos},range=${range})`);
 		return TextLength.ofRange(range).createRange(start.addToPosition(pos));
 	}
 
@@ -632,6 +707,7 @@ function getDiffedStringEdit(textModel: TextModelValueReference, editRange: Rang
 			const edit = new StringReplacement(originalRange, replaceText);
 
 			const originalText = textModel.getValueOfRange(rangeInModel);
+	consoleObservableLogger.debug(`<<< Exiting getDiffedStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText})`);
 			return reshapeInlineEdit(edit, originalText, innerChanges.length, textModel);
 		})
 	);
@@ -640,6 +716,8 @@ function getDiffedStringEdit(textModel: TextModelValueReference, editRange: Rang
 }
 
 function getStringEdit(textModel: TextModelValueReference, editRange: Range, replaceText: string): StringEdit {
+	consoleObservableLogger.debug(`>>> Entering getStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText})`);
+	consoleObservableLogger.debug(`<<< Exiting getStringEdit(textModel=${textModel},editRange=${editRange},replaceText=${replaceText})`);
 	return new StringEdit([new StringReplacement(
 		textModel.getTransformer().getOffsetRange(editRange),
 		replaceText
@@ -676,6 +754,8 @@ class SingleUpdatedNextEdit {
 	}
 
 	private _clone(): SingleUpdatedNextEdit {
+		consoleObservableLogger.debug('>>> Entering _clone()');
+		consoleObservableLogger.debug('<<< Exiting _clone()');
 		return new SingleUpdatedNextEdit(
 			this._edit,
 			this._trimmedNewText,
@@ -693,6 +773,7 @@ class SingleUpdatedNextEdit {
 		}
 
 		const result = this._applyChanges(this._edit, textModelChanges);
+		consoleObservableLogger.debug(`_applyTextModelChanges(textModelChanges=${textModelChanges}): result → ${result}`);
 		if (!result) {
 			this._edit = undefined;
 			return;
@@ -704,13 +785,17 @@ class SingleUpdatedNextEdit {
 
 	private _applyChanges(edit: StringReplacement, textModelChanges: StringEdit): { edit: StringReplacement; editHasChanged: boolean } | undefined {
 		let editStart = edit.replaceRange.start;
+		consoleObservableLogger.debug(`_applyChanges(edit=${edit},textModelChanges=${textModelChanges}): editStart → ${editStart}`);
 		let editEnd = edit.replaceRange.endExclusive;
 		let editReplaceText = edit.newText;
+		consoleObservableLogger.debug(`_applyChanges(edit=${edit},textModelChanges=${textModelChanges}): editReplaceText → ${editReplaceText}`);
 		let editHasChanged = false;
+		consoleObservableLogger.debug(`_applyChanges(edit=${edit},textModelChanges=${textModelChanges}): editHasChanged → ${editHasChanged}`);
 
 		const shouldPreserveEditShape = this._prefixLength > 0 || this._suffixLength > 0;
 
 		for (let i = textModelChanges.replacements.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering _applyChanges(edit=${edit},textModelChanges=${textModelChanges})`);
 			const change = textModelChanges.replacements[i];
 
 			// INSERTIONS (only support inserting at start of edit)
@@ -762,6 +847,7 @@ class SingleUpdatedNextEdit {
 			}
 
 			// The change intersects the completion, so we will have to drop the completion
+			consoleObservableLogger.debug(`<<< Exiting _applyChanges(edit=${edit},textModelChanges=${textModelChanges})`);
 			return undefined;
 		}
 
@@ -778,17 +864,24 @@ function reshapeInlineCompletion(edit: StringReplacement, textModel: TextModelVa
 	// If the insertion is a multi line insertion starting on the next line
 	// Move it forwards so that the multi line insertion starts on the current line
 	const eol = textModel.getEOL();
+	consoleObservableLogger.debug(`reshapeInlineCompletion(edit=${edit},textModel=${textModel}): eol → ${eol}`);
 	if (edit.replaceRange.isEmpty && edit.newText.includes(eol)) {
+		consoleObservableLogger.debug(`>>> Entering reshapeInlineCompletion(edit=${edit},textModel=${textModel})`);
+		consoleObservableLogger.debug(`<<< Exiting reshapeInlineCompletion(edit=${edit},textModel=${textModel})`);
 		edit = reshapeMultiLineInsertion(edit, textModel);
 	}
 
+	consoleObservableLogger.debug(`reshapeInlineCompletion(edit=${edit},textModel=${textModel}): edit → ${edit}`);
 	return edit;
 }
 
 function reshapeInlineEdit(edit: StringReplacement, originalText: string, totalInnerEdits: number, textModel: TextModelValueReference): StringReplacement {
 	// TODO: EOL are not properly trimmed by the diffAlgorithm #12680
 	const eol = textModel.getEOL();
+	consoleObservableLogger.debug(`reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel}): eol → ${eol}`);
 	if (edit.newText.endsWith(eol) && originalText.endsWith(eol)) {
+		consoleObservableLogger.debug(`>>> Entering reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel})`);
+		consoleObservableLogger.debug(`<<< Exiting reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel})`);
 		edit = new StringReplacement(edit.replaceRange.deltaEnd(-eol.length), edit.newText.slice(0, -eol.length));
 	}
 
@@ -797,17 +890,22 @@ function reshapeInlineEdit(edit: StringReplacement, originalText: string, totalI
 	// we move the insertion to the end of the previous line if possible
 	if (totalInnerEdits === 1 && edit.replaceRange.isEmpty && edit.newText.includes(eol)) {
 		const startPosition = textModel.getTransformer().getPosition(edit.replaceRange.start);
+		consoleObservableLogger.debug(`reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel}): startPosition → ${startPosition}`);
 		const hasTextOnInsertionLine = textModel.getLineLength(startPosition.lineNumber) !== 0;
+		consoleObservableLogger.debug(`reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel}): hasTextOnInsertionLine → ${hasTextOnInsertionLine}`);
 		if (hasTextOnInsertionLine) {
 			edit = reshapeMultiLineInsertion(edit, textModel);
 		}
 	}
 
+	consoleObservableLogger.debug(`reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel}): edit → ${edit}`);
 	// The diff algorithm extended a simple edit to the entire word
 	// shrink it back to a simple edit if it is deletion/insertion only
 	if (totalInnerEdits === 1) {
 		const prefixLength = commonPrefixLength(originalText, edit.newText);
+		consoleObservableLogger.debug(`reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel}): prefixLength → ${prefixLength}`);
 		const suffixLength = commonSuffixLength(originalText.slice(prefixLength), edit.newText.slice(prefixLength));
+		consoleObservableLogger.debug(`reshapeInlineEdit(edit=${edit},originalText=${originalText},totalInnerEdits=${totalInnerEdits},textModel=${textModel}): suffixLength → ${suffixLength}`);
 
 		// reshape it back to an insertion
 		if (prefixLength + suffixLength === originalText.length) {
@@ -825,6 +923,8 @@ function reshapeInlineEdit(edit: StringReplacement, originalText: string, totalI
 
 function reshapeMultiLineInsertion(edit: StringReplacement, textModel: TextModelValueReference): StringReplacement {
 	if (!edit.replaceRange.isEmpty) {
+		consoleObservableLogger.debug(`>>> Entering reshapeMultiLineInsertion(edit=${edit},textModel=${textModel})`);
+		consoleObservableLogger.debug(`<<< Exiting reshapeMultiLineInsertion(edit=${edit},textModel=${textModel})`);
 		throw new BugIndicatingError('Unexpected original range');
 	}
 
@@ -833,7 +933,9 @@ function reshapeMultiLineInsertion(edit: StringReplacement, textModel: TextModel
 	}
 
 	const eol = textModel.getEOL();
+	consoleObservableLogger.debug(`reshapeMultiLineInsertion(edit=${edit},textModel=${textModel}): eol → ${eol}`);
 	const startPosition = textModel.getTransformer().getPosition(edit.replaceRange.start);
+	consoleObservableLogger.debug(`reshapeMultiLineInsertion(edit=${edit},textModel=${textModel}): startPosition → ${startPosition}`);
 	const startColumn = startPosition.column;
 	const startLineNumber = startPosition.lineNumber;
 

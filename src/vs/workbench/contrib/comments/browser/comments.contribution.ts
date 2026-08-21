@@ -7,6 +7,7 @@ import * as nls from '../../../../nls.js';
 import { InstantiationType, registerSingleton } from '../../../../platform/instantiation/common/extensions.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import './commentsEditorContribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICommentService, CommentService, IWorkspaceCommentThreadsEvent } from './commentService.js';
 import { IConfigurationRegistry, Extensions as ConfigurationExtensions } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
@@ -46,9 +47,11 @@ registerAction2(class Collapse extends ViewAction<CommentsPanel> {
 				order: 100
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	runInView(_accessor: ServicesAccessor, view: CommentsPanel) {
 		view.collapseAll();
+		consoleObservableLogger.debug(`>>> Entering runInView(_accessor=${_accessor},view=${view})`);
 	}
 });
 
@@ -92,10 +95,15 @@ registerAction2(class Reply extends Action2 {
 	}
 
 	override run(accessor: ServicesAccessor, marshalledCommentThread: MarshalledCommentThreadInternal): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},marshalledCommentThread=${marshalledCommentThread})`);
 		const commentService = accessor.get(ICommentService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},marshalledCommentThread=${marshalledCommentThread}): commentService → ${commentService}`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},marshalledCommentThread=${marshalledCommentThread}): editorService → ${editorService}`);
 		const uriIdentityService = accessor.get(IUriIdentityService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},marshalledCommentThread=${marshalledCommentThread}): uriIdentityService → ${uriIdentityService}`);
 		revealCommentThread(commentService, editorService, uriIdentityService, marshalledCommentThread.thread, marshalledCommentThread.thread.comments![marshalledCommentThread.thread.comments!.length - 1], true);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},marshalledCommentThread=${marshalledCommentThread})`);
 	}
 });
 
@@ -159,16 +167,20 @@ export class UnresolvedCommentsBadge extends Disposable implements IWorkbenchCon
 		@ICommentService private readonly _commentService: ICommentService,
 		@IActivityService private readonly activityService: IActivityService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_commentService=${_commentService},activityService=${activityService})`);
 		this._register(this._commentService.onDidSetAllCommentThreads(this.onAllCommentsChanged, this));
 		this._register(this._commentService.onDidUpdateCommentThreads(this.onCommentsUpdated, this));
 		this._register(this._commentService.onDidDeleteDataProvider(this.onCommentsUpdated, this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_commentService=${_commentService},activityService=${activityService})`);
 	}
 
 	private onAllCommentsChanged(e: IWorkspaceCommentThreadsEvent): void {
 		let unresolved = 0;
 		for (const thread of e.commentThreads) {
+			consoleObservableLogger.debug(`>>> Entering onAllCommentsChanged(e=${e})`);
 			if (thread.state === CommentThreadState.Unresolved) {
 				unresolved++;
+			consoleObservableLogger.debug(`<<< Exiting onAllCommentsChanged(e=${e})`);
 			}
 		}
 		this.updateBadge(unresolved);
@@ -177,22 +189,27 @@ export class UnresolvedCommentsBadge extends Disposable implements IWorkbenchCon
 	private onCommentsUpdated(): void {
 		let unresolved = 0;
 		for (const resource of this._commentService.commentsModel.resourceCommentThreads) {
+			consoleObservableLogger.debug('>>> Entering onCommentsUpdated()');
 			for (const thread of resource.commentThreads) {
 				if (thread.threadState === CommentThreadState.Unresolved) {
 					unresolved++;
 				}
+			consoleObservableLogger.debug('<<< Exiting onCommentsUpdated()');
 			}
 		}
 		this.updateBadge(unresolved);
 	}
 
 	private updateBadge(unresolved: number) {
+		consoleObservableLogger.debug(`>>> Entering updateBadge(unresolved=${unresolved})`);
 		if (unresolved === this.totalUnresolved) {
 			return;
 		}
 
 		this.totalUnresolved = unresolved;
 		const message = nls.localize('totalUnresolvedComments', '{0} Unresolved Comments', this.totalUnresolved);
+		consoleObservableLogger.debug(`updateBadge(unresolved=${unresolved}): this.totalUnresolved → ${this.totalUnresolved}`);
+		consoleObservableLogger.debug(`updateBadge(unresolved=${unresolved}): message → ${message}`);
 		this.activity.value = this.activityService.showViewActivity(COMMENTS_VIEW_ID, { badge: new NumberBadge(this.totalUnresolved, () => message) });
 	}
 }

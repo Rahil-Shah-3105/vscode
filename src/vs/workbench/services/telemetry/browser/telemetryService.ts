@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -96,11 +97,13 @@ export class TelemetryService extends Disposable implements ITelemetryService {
 		remoteAgentService: IRemoteAgentService,
 		meteredConnectionService: IMeteredConnectionService
 	) {
+		consoleObservableLogger.debug(`>>> Entering initializeService(environmentService=${environmentService},loggerService=${loggerService},configurationService=${configurationService},storageService=${storageService},productService=${productService},remoteAgentService=${remoteAgentService},meteredConnectionService=${meteredConnectionService})`);
 		const telemetrySupported = supportsTelemetry(productService, environmentService) && productService.aiConfig?.ariaKey;
 		if (telemetrySupported && getTelemetryLevel(configurationService) !== TelemetryLevel.NONE && this.impl === NullTelemetryService) {
 			// If remote server is present send telemetry through that, else use the client side appender
 			const appenders: ITelemetryAppender[] = [];
 			const isInternal = isInternalTelemetry(productService, configurationService);
+			consoleObservableLogger.debug(`initializeService(environmentService=${environmentService},loggerService=${loggerService},configurationService=${configurationService},storageService=${storageService},productService=${productService},remoteAgentService=${remoteAgentService},meteredConnectionService=${meteredConnectionService}): isInternal → ${isInternal}`);
 			if (!isLoggingOnly(productService, environmentService)) {
 				if (remoteAgentService.getConnection() !== null) {
 					const remoteTelemetryProvider = {
@@ -128,15 +131,20 @@ export class TelemetryService extends Disposable implements ITelemetryService {
 
 			return this._register(new BaseTelemetryService(config, configurationService, productService));
 		}
+		consoleObservableLogger.debug(`initializeService(environmentService=${environmentService},loggerService=${loggerService},configurationService=${configurationService},storageService=${storageService},productService=${productService},remoteAgentService=${remoteAgentService},meteredConnectionService=${meteredConnectionService}): telemetrySupported → ${telemetrySupported}`);
 		return this.impl;
 	}
 
 	setExperimentProperty(name: string, value: string): void {
+		consoleObservableLogger.debug(`>>> Entering setExperimentProperty(name=${name},value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting setExperimentProperty(name=${name},value=${value})`);
 		return this.impl.setExperimentProperty(name, value);
 	}
 
 	setCommonProperty(name: string, value: string | boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setCommonProperty(name=${name},value=${value})`);
 		this.impl.setCommonProperty(name, value);
+		consoleObservableLogger.debug(`<<< Exiting setCommonProperty(name=${name},value=${value})`);
 	}
 
 	get telemetryLevel(): TelemetryLevel {
@@ -144,19 +152,27 @@ export class TelemetryService extends Disposable implements ITelemetryService {
 	}
 
 	publicLog(eventName: string, data?: ITelemetryData) {
+		consoleObservableLogger.debug(`>>> Entering publicLog(eventName=${eventName},data=${data})`);
 		this.impl.publicLog(eventName, data);
+		consoleObservableLogger.debug(`<<< Exiting publicLog(eventName=${eventName},data=${data})`);
 	}
 
 	publicLog2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>) {
+		consoleObservableLogger.debug(`>>> Entering publicLog2(eventName=${eventName},data=${data})`);
 		this.publicLog(eventName, data as ITelemetryData);
+		consoleObservableLogger.debug(`<<< Exiting publicLog2(eventName=${eventName},data=${data})`);
 	}
 
 	publicLogError(errorEventName: string, data?: ITelemetryData) {
+		consoleObservableLogger.debug(`>>> Entering publicLogError(errorEventName=${errorEventName},data=${data})`);
 		this.impl.publicLog(errorEventName, data);
+		consoleObservableLogger.debug(`<<< Exiting publicLogError(errorEventName=${errorEventName},data=${data})`);
 	}
 
 	publicLogError2<E extends ClassifiedEvent<OmitMetadata<T>> = never, T extends IGDPRProperty = never>(eventName: string, data?: StrictPropertyCheck<T, E>) {
+		consoleObservableLogger.debug(`>>> Entering publicLogError2(eventName=${eventName},data=${data})`);
 		this.publicLogError(eventName, data as ITelemetryData);
+		consoleObservableLogger.debug(`<<< Exiting publicLogError2(eventName=${eventName},data=${data})`);
 	}
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,8 @@ import { codiconsLibrary } from './codiconsLibrary.js';
  * Only to be used by the iconRegistry.
  */
 export function getAllCodicons(): ThemeIcon[] {
+	consoleObservableLogger.debug('>>> Entering getAllCodicons()');
+	consoleObservableLogger.debug('<<< Exiting getAllCodicons()');
 	return Object.values(Codicon);
 }
 

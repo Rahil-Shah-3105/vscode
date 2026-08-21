@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ class InlineCompletionResults extends RefCountedDisposable implements InlineComp
 	}
 
 	canBeReused(model: ITextModel, line: number, word: IWordAtPosition) {
+		consoleObservableLogger.debug(`>>> Entering canBeReused(model=${model},line=${line},word=${word})`);
+		consoleObservableLogger.debug(`<<< Exiting canBeReused(model=${model},line=${line},word=${word})`);
 		return this.model === model // same model
 			&& this.line === line
 			&& this.word.word.length > 0
@@ -118,7 +121,10 @@ export class SuggestInlineCompletions extends Disposable implements InlineComple
 		@ICodeEditorService private readonly _editorService: ICodeEditorService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_languageFeatureService=${_languageFeatureService},_clipboardService=${_clipboardService},_suggestMemoryService=${_suggestMemoryService},_editorService=${_editorService})`);
 		this._store.add(_languageFeatureService.inlineCompletionsProvider.register('*', this));
+		consoleObservableLogger.debug(`<<< Exiting constructor(model=${model},line=${line},word=${word},completionModel=${completionModel},completions=${completions},_suggestMemoryService=${_suggestMemoryService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(_languageFeatureService=${_languageFeatureService},_clipboardService=${_clipboardService},_suggestMemoryService=${_suggestMemoryService},_editorService=${_editorService})`);
 	}
 
 	async provideInlineCompletions(model: ITextModel, position: Position, context: InlineCompletionContext, token: CancellationToken): Promise<InlineCompletionResults | undefined> {
@@ -220,22 +226,29 @@ export class SuggestInlineCompletions extends Disposable implements InlineComple
 	}
 
 	handleItemDidShow(_completions: InlineCompletionResults, item: SuggestInlineCompletion): void {
+		consoleObservableLogger.debug(`>>> Entering handleItemDidShow(_completions=${_completions},item=${item})`);
 		item.completion.resolve(CancellationToken.None);
+		consoleObservableLogger.debug(`<<< Exiting handleItemDidShow(_completions=${_completions},item=${item})`);
 	}
 
 	disposeInlineCompletions(result: InlineCompletionResults): void {
+		consoleObservableLogger.debug(`>>> Entering disposeInlineCompletions(result=${result})`);
 		result.release();
+		consoleObservableLogger.debug(`<<< Exiting disposeInlineCompletions(result=${result})`);
 	}
 
 	private _getTriggerCharacterInfo(model: ITextModel, position: IPosition) {
+		consoleObservableLogger.debug(`>>> Entering _getTriggerCharacterInfo(model=${model},position=${position})`);
 		const ch = model.getValueInRange(Range.fromPositions({ lineNumber: position.lineNumber, column: position.column - 1 }, position));
 		const providers = new Set<CompletionItemProvider>();
+		consoleObservableLogger.debug(`_getTriggerCharacterInfo(model=${model},position=${position}): ch → ${ch}`);
 		for (const provider of this._languageFeatureService.completionProvider.all(model)) {
 			if (provider.triggerCharacters?.includes(ch)) {
 				providers.add(provider);
 			}
 		}
 		if (providers.size === 0) {
+		consoleObservableLogger.debug(`_getTriggerCharacterInfo(model=${model},position=${position}): providers → ${providers}`);
 			return undefined;
 		}
 		return { providers, ch };

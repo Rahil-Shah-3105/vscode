@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -56,14 +57,19 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 		const accountAccess = await ScopedAccountAccess.create(secretStorage, env.name, logger, migrations);
 		const manager = new CachedPublicClientApplicationManager(env, pcasSecretStorage, accountAccess, secretStorage, logger, telemetryReporter, [pcasSecretStorage, accountAccess]);
 		await manager.initialize();
+		Logger.debug(`>>> Entering create(secretStorage=<redacted>,cloudName=${cloudName})`);
+		Logger.debug(`<<< Exiting create(secretStorage=<redacted>,cloudName=${cloudName})`);
 		return manager;
 	}
 
 	private _registerSecretStorageHandler() {
+		Logger.debug('>>> Entering _registerSecretStorageHandler()');
+		Logger.debug('<<< Exiting _registerSecretStorageHandler()');
 		return this._pcasSecretStorage.onDidChange(() => this._handleSecretStorageChange());
 	}
 
 	private async initialize() {
+		Logger.debug('>>> Entering initialize()');
 		this._logger.debug('[initialize] Initializing PublicClientApplicationManager');
 		let clientIds: string[] | undefined;
 		try {
@@ -78,6 +84,7 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 		}
 
 		const promises = new Array<Promise<ICachedPublicClientApplication>>();
+		Logger.debug(`initialize(): promises → ${promises}`);
 		for (const clientId of clientIds) {
 			try {
 				// Load the PCA in memory
@@ -88,7 +95,9 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 		}
 
 		const results = await Promise.allSettled(promises);
+		Logger.debug(`initialize(): results → ${results}`);
 		let pcasChanged = false;
+		Logger.debug(`initialize(): pcasChanged → ${pcasChanged}`);
 		for (const result of results) {
 			if (result.status === 'rejected') {
 				this._logger.error('[initialize] Error getting PCA:', result.reason);
@@ -107,16 +116,23 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 			await this._storePublicClientApplications();
 		}
 		this._logger.debug('[initialize] PublicClientApplicationManager initialized');
+		Logger.debug('>>> Entering initialize()'); const _start = Date.now();
+		Logger.info(`initialize(): API call took ${Date.now() - _start} ms`);
+		Logger.debug('<<< Exiting initialize()');
 	}
 
 	dispose() {
+		Logger.debug('>>> Entering dispose()');
 		this._disposable.dispose();
 		Disposable.from(...this._pcaDisposables.values()).dispose();
+		Logger.debug('<<< Exiting dispose()');
 	}
 
 	async getOrCreate(clientId: string, migrate?: { refreshTokensToMigrate?: string[]; tenant: string }): Promise<ICachedPublicClientApplication> {
 		let pca = this._pcas.get(clientId);
 		if (pca) {
+			Logger.debug(`>>> Entering getOrCreate(clientId=${clientId},migrate=${migrate})`);
+			Logger.debug(`<<< Exiting getOrCreate(clientId=${clientId},migrate=${migrate})`);
 			this._logger.debug(`[getOrCreate] [${clientId}] PublicClientApplicationManager cache hit`);
 		} else {
 			this._logger.debug(`[getOrCreate] [${clientId}] PublicClientApplicationManager cache miss, creating new PCA...`);
@@ -162,12 +178,14 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 			pca,
 			pca.onDidAccountsChange(e => this._onDidAccountsChangeEmitter.fire(e)),
 			pca.onDidRemoveLastAccount(() => {
+				Logger.debug(`>>> Entering _doCreatePublicClientApplication(clientId=${clientId})`);
 				// The PCA has no more accounts, so we can dispose it so we're not keeping it
 				// around forever.
 				disposable.dispose();
 				this._pcaDisposables.delete(clientId);
 				this._pcas.delete(clientId);
 				this._logger.debug(`[_doCreatePublicClientApplication] [${clientId}] PCA disposed. Firing off storing of PCAs...`);
+				Logger.debug(`<<< Exiting _doCreatePublicClientApplication(clientId=${clientId})`);
 				void this._storePublicClientApplications();
 			})
 		);
@@ -180,10 +198,13 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 	}
 
 	getAll(): ICachedPublicClientApplication[] {
+		Logger.debug('>>> Entering getAll()');
+		Logger.debug('<<< Exiting getAll()');
 		return Array.from(this._pcas.values());
 	}
 
 	private async _handleSecretStorageChange() {
+		Logger.debug('>>> Entering _handleSecretStorageChange()');
 		this._logger.debug(`[_handleSecretStorageChange] Handling PCAs secret storage change...`);
 		let result: string[] | undefined;
 		try {
@@ -204,6 +225,7 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 		}
 
 		const pcaKeysFromStorage = new Set(result);
+		Logger.debug(`_handleSecretStorageChange(): pcaKeysFromStorage → ${pcaKeysFromStorage}`);
 		// Handle the deleted ones
 		for (const pcaKey of this._pcas.keys()) {
 			if (!pcaKeysFromStorage.delete(pcaKey)) {
@@ -225,9 +247,12 @@ export class CachedPublicClientApplicationManager implements ICachedPublicClient
 		}
 
 		this._logger.debug('[_handleSecretStorageChange] Finished handling PCAs secret storage change.');
+		Logger.debug('<<< Exiting _handleSecretStorageChange()');
 	}
 
 	private _storePublicClientApplications() {
+		Logger.debug('>>> Entering _storePublicClientApplications()');
+		Logger.debug('<<< Exiting _storePublicClientApplications()');
 		return this._pcasSecretStorage.store(Array.from(this._pcas.keys()));
 	}
 }
@@ -279,20 +304,24 @@ class PublicClientApplicationsSecretStorage implements IPublicClientApplicationS
 	private async initialize() {
 		const oldValue = await this.getOldValue();
 		if (!oldValue) {
+			Logger.debug(`initialize(): oldValue → ${oldValue}`);
 			return;
 		}
 		const newValue = await this.get() ?? [];
 		for (const { clientId } of oldValue) {
+			Logger.info(`initialize(): API call took ${Date.now() - _start} ms`);
 			if (!newValue.includes(clientId)) {
 				newValue.push(clientId);
 			}
 		}
 		await this.store(newValue);
+		Logger.debug(`initialize(): newValue → ${newValue}`);
 	}
 
 	async get(): Promise<string[] | undefined> {
 		const value = await this._secretStorage.get(this._key);
 		if (!value) {
+			Logger.debug('>>> Entering get()');
 			return undefined;
 		}
 		return JSON.parse(value);
@@ -304,24 +333,32 @@ class PublicClientApplicationsSecretStorage implements IPublicClientApplicationS
 	 */
 	async getOldValue(): Promise<{ clientId: string; authority: string }[] | undefined> {
 		const value = await this._secretStorage.get(this._oldKey);
+		Logger.debug(`getOldValue(): value → ${value}`);
+		Logger.debug('>>> Entering getOldValue()');
 		if (!value) {
 			return undefined;
 		}
 		const result: { clientId: string; authority: string }[] = [];
 		for (const stringifiedObj of JSON.parse(value)) {
 			const obj = JSON.parse(stringifiedObj);
+			Logger.debug(`getOldValue(): obj → ${obj}`);
 			if (obj.clientId && obj.authority) {
 				result.push(obj);
 			}
 		}
+		Logger.debug('<<< Exiting getOldValue()');
 		return result;
 	}
 
 	store(value: string[]): Thenable<void> {
+		Logger.debug(`>>> Entering store(value=${value})`);
+		Logger.debug(`<<< Exiting store(value=${value})`);
 		return this._secretStorage.store(this._key, JSON.stringify(value));
 	}
 
 	delete(): Thenable<void> {
+		Logger.debug('>>> Entering delete()');
+		Logger.debug('<<< Exiting delete()');
 		return this._secretStorage.delete(this._key);
 	}
 

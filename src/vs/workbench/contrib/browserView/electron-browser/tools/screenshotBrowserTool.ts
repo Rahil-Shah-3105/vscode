@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { CancellationToken } from '../../../../../base/common/cancellation.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../base/common/codicons.js';
 import {
 	escapeMarkdownSyntaxTokens,
@@ -232,10 +233,12 @@ export class ScreenshotBrowserTool implements IToolImpl {
 		// associates with this browser view. Matching by editor input means we still find the host
 		// even when the editor is in a background tab (including in an auxiliary window).
 		for (const group of this.editorGroupsService.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE)) {
+			consoleObservableLogger.debug(`>>> Entering findBrowserViewHostWindow(model=${model})`);
 			for (const editor of group.editors) {
 				if (editor instanceof BrowserEditorInput && editor.id === model.id) {
 					return getWindowById(group.windowId, true).window;
 				}
+			consoleObservableLogger.debug(`<<< Exiting findBrowserViewHostWindow(model=${model})`);
 			}
 		}
 		return undefined;

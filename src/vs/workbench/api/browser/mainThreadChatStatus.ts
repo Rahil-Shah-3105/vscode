@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,7 @@ export class MainThreadChatStatus extends Disposable implements MainThreadChatSt
 	}
 
 	$setEntry(id: string, entry: ChatStatusItemDto): void {
+		consoleObservableLogger.debug(`>>> Entering $setEntry(id=${id},entry=${entry})`);
 		this._chatStatusItemService.setOrUpdateEntry({
 			id,
 			label: entry.title,
@@ -26,9 +28,12 @@ export class MainThreadChatStatus extends Disposable implements MainThreadChatSt
 			detail: entry.detail,
 			tooltip: entry.tooltip,
 		});
+		consoleObservableLogger.debug(`<<< Exiting $setEntry(id=${id},entry=${entry})`);
 	}
 
 	$disposeEntry(id: string): void {
+		consoleObservableLogger.debug(`>>> Entering $disposeEntry(id=${id})`);
 		this._chatStatusItemService.deleteEntry(id);
+		consoleObservableLogger.debug(`<<< Exiting $disposeEntry(id=${id})`);
 	}
 }

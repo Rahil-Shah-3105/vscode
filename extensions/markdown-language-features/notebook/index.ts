@@ -7,6 +7,7 @@ import DOMPurify, { type Config as DOMPurifyConfig } from 'dompurify';
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
 import type { ActivationFunction } from 'vscode-notebook-renderer';
+const logger = new VsCodeOutputLogger();
 
 const allowedHtmlTags = Object.freeze(['a',
 	'abbr',
@@ -130,6 +131,7 @@ const sanitizerOptions: DOMPurifyConfig = {
 };
 
 export const activate: ActivationFunction<void> = (ctx) => {
+	logger.debug(`>>> Entering activate(ctx=${ctx})`);
 	const markdownIt: MarkdownIt = new MarkdownIt({
 		html: true,
 		linkify: true,
@@ -146,6 +148,9 @@ export const activate: ActivationFunction<void> = (ctx) => {
 	addLinkRenderer(markdownIt);
 
 	const style = document.createElement('style');
+	logger.debug(`activate(ctx=${ctx}): style → ${style}`);
+	logger.debug(`activate(ctx=${ctx}): previewNode.id → ${previewNode.id}`);
+	logger.debug(`activate(ctx=${ctx}): previewNode.innerText → ${previewNode.innerText}`);
 	style.textContent = `
 		.emptyMarkdownCell::before {
 			content: "${document.documentElement.style.getPropertyValue('--notebook-cell-markup-empty-content')}";
@@ -354,14 +359,19 @@ export const activate: ActivationFunction<void> = (ctx) => {
 
 function addNamedHeaderRendering(md: MarkdownIt): void {
 	const slugCounter = new Map<string, number>();
+	logger.debug(`addNamedHeaderRendering(md=${md}): slugCounter → ${slugCounter}`);
 
 	const originalHeaderOpen = md.renderer.rules.heading_open;
 	md.renderer.rules.heading_open = (tokens: Token[], idx: number, options, env, self) => {
+		logger.debug(`>>> Entering addNamedHeaderRendering(md=${md})`);
 		const title = tokens[idx + 1].children!.reduce<string>((acc: string, t: Token) => acc + t.content, '');
 		let slug = slugify(title);
+		logger.debug(`addNamedHeaderRendering(md=${md}): title → ${title}`);
+		logger.debug(`addNamedHeaderRendering(md=${md}): slug → ${slug}`);
 
 		if (slugCounter.has(slug)) {
 			const count = slugCounter.get(slug)!;
+			logger.debug(`addNamedHeaderRendering(md=${md}): count → ${count}`);
 			slugCounter.set(slug, count + 1);
 			slug = slugify(slug + '-' + (count + 1));
 		} else {
@@ -373,12 +383,14 @@ function addNamedHeaderRendering(md: MarkdownIt): void {
 		if (originalHeaderOpen) {
 			return originalHeaderOpen(tokens, idx, options, env, self);
 		} else {
+		logger.debug(`<<< Exiting addNamedHeaderRendering(md=${md})`);
 			return self.renderToken(tokens, idx, options);
 		}
 	};
 
 	const originalRender = md.render;
 	md.render = function (str: string, env?: unknown) {
+		logger.debug(`>>> Entering function(str=${str},env=${env})`);
 		slugCounter.clear();
 		return originalRender.call(this, str, env);
 	};
@@ -388,20 +400,24 @@ function addLinkRenderer(md: MarkdownIt): void {
 	const original = md.renderer.rules.link_open;
 
 	md.renderer.rules.link_open = (tokens: Token[], idx: number, options, env, self) => {
+		logger.debug(`>>> Entering addLinkRenderer(md=${md})`);
 		const token = tokens[idx];
 		const href = token.attrGet('href');
 		if (typeof href === 'string' && href.startsWith('#')) {
+			logger.debug(`addLinkRenderer(md=${md}): href → ${href}`);
 			token.attrSet('href', '#' + slugify(href.slice(1)));
 		}
 		if (original) {
 			return original(tokens, idx, options, env, self);
 		} else {
+			logger.debug(`<<< Exiting addLinkRenderer(md=${md})`);
 			return self.renderToken(tokens, idx, options);
 		}
 	};
 }
 
 function slugify(text: string): string {
+	logger.debug(`>>> Entering slugify(text=${text})`);
 	const slugifiedHeading = encodeURI(
 		text.trim()
 			.toLowerCase()

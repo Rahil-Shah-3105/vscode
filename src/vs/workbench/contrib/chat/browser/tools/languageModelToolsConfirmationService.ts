@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,8 +45,10 @@ class GenericConfirmStore extends Disposable {
 		private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_storageKey=${_storageKey},_instantiationService=${_instantiationService})`);
 		this._workspaceStore = new Lazy(() => this._register(this._instantiationService.createInstance(ToolConfirmStore, StorageScope.WORKSPACE, this._storageKey)));
 		this._profileStore = new Lazy(() => this._register(this._instantiationService.createInstance(ToolConfirmStore, StorageScope.PROFILE, this._storageKey)));
+		consoleObservableLogger.debug(`constructor(_scope=${_scope},_storageKey=${_storageKey},storageService=${storageService}): this._didChange → ${this._didChange}`);
 	}
 
 	public setAutoConfirmation(id: string, scope: 'workspace' | 'profile' | 'session' | 'never', label?: string, args?: string): void {
@@ -57,6 +60,8 @@ class GenericConfirmStore extends Disposable {
 		const entry: IAutoConfirmEntry = { confirmed: true, label, arguments: args };
 		// Set in the appropriate scope
 		if (scope === 'workspace') {
+			consoleObservableLogger.debug(`>>> Entering setAutoConfirmation(id=${id},scope=${scope},label=${label},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting setAutoConfirmation(id=${id},scope=${scope},label=${label},args=${args})`);
 			this._workspaceStore.value.setAutoConfirm(id, entry);
 		} else if (scope === 'profile') {
 			this._profileStore.value.setAutoConfirm(id, entry);
@@ -67,6 +72,8 @@ class GenericConfirmStore extends Disposable {
 
 	public getAutoConfirmation(id: string): 'workspace' | 'profile' | 'session' | 'never' {
 		if (this._workspaceStore.value.getAutoConfirm(id)) {
+			consoleObservableLogger.debug(`>>> Entering getAutoConfirmation(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting getAutoConfirmation(id=${id})`);
 			return 'workspace';
 		}
 		if (this._profileStore.value.getAutoConfirm(id)) {
@@ -80,6 +87,8 @@ class GenericConfirmStore extends Disposable {
 
 	public getAutoConfirmationIn(id: string, scope: 'workspace' | 'profile' | 'session'): boolean {
 		if (scope === 'workspace') {
+			consoleObservableLogger.debug(`>>> Entering getAutoConfirmationIn(id=${id},scope=${scope})`);
+			consoleObservableLogger.debug(`<<< Exiting getAutoConfirmationIn(id=${id},scope=${scope})`);
 			return !!this._workspaceStore.value.getAutoConfirm(id);
 		} else if (scope === 'profile') {
 			return !!this._profileStore.value.getAutoConfirm(id);
@@ -89,25 +98,34 @@ class GenericConfirmStore extends Disposable {
 	}
 
 	public getLabel(id: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getLabel(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getLabel(id=${id})`);
 		return this._workspaceStore.value.getAutoConfirm(id)?.label
 			?? this._profileStore.value.getAutoConfirm(id)?.label
 			?? this._memoryStore.get(id)?.label;
 	}
 
 	public getArguments(id: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering getArguments(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getArguments(id=${id})`);
 		return this._workspaceStore.value.getAutoConfirm(id)?.arguments
 			?? this._profileStore.value.getAutoConfirm(id)?.arguments
 			?? this._memoryStore.get(id)?.arguments;
 	}
 
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._workspaceStore.value.reset();
 		this._profileStore.value.reset();
 		this._memoryStore.clear();
+		consoleObservableLogger.debug('<<< Exiting reset()');
+		consoleObservableLogger.debug(`reset(): this._didChange → ${this._didChange}`);
 	}
 
 	public checkAutoConfirmation(id: string): ConfirmedReason | undefined {
 		if (this._workspaceStore.value.getAutoConfirm(id)) {
+			consoleObservableLogger.debug(`>>> Entering checkAutoConfirmation(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting checkAutoConfirmation(id=${id})`);
 			return { type: ToolConfirmKind.LmServicePerTool, scope: 'workspace' };
 		}
 		if (this._profileStore.value.getAutoConfirm(id)) {
@@ -121,6 +139,8 @@ class GenericConfirmStore extends Disposable {
 
 	public getAllConfirmed(): Set<string> {
 		const all = new Set<string>();
+		consoleObservableLogger.debug(`getAllConfirmed(): all → ${all}`);
+		consoleObservableLogger.debug('>>> Entering getAllConfirmed()');
 		for (const key of this._workspaceStore.value.getAll()) {
 			all.add(key);
 		}
@@ -130,6 +150,7 @@ class GenericConfirmStore extends Disposable {
 		for (const key of this._memoryStore.keys()) {
 			all.add(key);
 		}
+		consoleObservableLogger.debug('<<< Exiting getAllConfirmed()');
 		return all;
 	}
 }
@@ -144,12 +165,15 @@ class ToolConfirmStore extends Disposable {
 		@IStorageService private readonly storageService: IStorageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_scope=${_scope},_storageKey=${_storageKey},storageService=${storageService})`);
 
 		// Read stored data — supports both legacy string[] and new Record<string, string | boolean | object> formats
 		const raw = storageService.get(this._storageKey, this._scope);
+		consoleObservableLogger.debug(`constructor(_scope=${_scope},_storageKey=${_storageKey},storageService=${storageService}): raw → ${raw}`);
 		if (raw) {
 			try {
 				const parsed = JSON.parse(raw);
+				consoleObservableLogger.debug(`constructor(_scope=${_scope},_storageKey=${_storageKey},storageService=${storageService}): parsed → ${parsed}`);
 				if (Array.isArray(parsed)) {
 					// Legacy format: string[]
 					for (const key of parsed) {
@@ -168,6 +192,7 @@ class ToolConfirmStore extends Disposable {
 					}
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in constructor(_scope=${_scope},_storageKey=${_storageKey},storageService=${storageService}): (no error binding)`);
 				// Ignore malformed data
 			}
 		}
@@ -184,6 +209,7 @@ class ToolConfirmStore extends Disposable {
 				}
 				this.storageService.store(this._storageKey, JSON.stringify(data), this._scope, StorageTarget.MACHINE);
 				this._didChange = false;
+				consoleObservableLogger.debug(`<<< Exiting constructor(_scope=${_scope},_storageKey=${_storageKey},storageService=${storageService})`);
 			}
 		}));
 	}
@@ -195,8 +221,12 @@ class ToolConfirmStore extends Disposable {
 
 	public getAutoConfirm(id: string): IAutoConfirmEntry | undefined {
 		const entry = this._autoConfirmTools.get(id);
+		consoleObservableLogger.debug(`getAutoConfirm(id=${id}): entry → ${entry}`);
 		if (entry) {
+			consoleObservableLogger.debug(`>>> Entering getAutoConfirm(id=${id})`);
 			this._didChange = true;
+			consoleObservableLogger.debug(`<<< Exiting getAutoConfirm(id=${id})`);
+			consoleObservableLogger.debug(`getAutoConfirm(id=${id}): this._didChange → ${this._didChange}`);
 			return entry;
 		}
 		return undefined;
@@ -204,14 +234,18 @@ class ToolConfirmStore extends Disposable {
 
 	public setAutoConfirm(id: string, entry: IAutoConfirmEntry | undefined): void {
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering setAutoConfirm(id=${id},entry=${entry})`);
 			this._autoConfirmTools.delete(id);
 		} else {
 			this._autoConfirmTools.set(id, entry);
 		}
 		this._didChange = true;
+		consoleObservableLogger.debug(`setAutoConfirm(id=${id},entry=${entry}): this._didChange → ${this._didChange}`);
 	}
 
 	public getAll(): string[] {
+		consoleObservableLogger.debug('>>> Entering getAll()');
+		consoleObservableLogger.debug('<<< Exiting getAll()');
 		return [...this._autoConfirmTools.keys()];
 	}
 }
@@ -233,6 +267,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 		@IDialogService private readonly _dialogService: IDialogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_quickInputService=${_quickInputService},_dialogService=${_dialogService})`);
 
 		this._preExecutionToolConfirmStore = this._register(new GenericConfirmStore('chat/autoconfirm', this._instantiationService));
 		this._postExecutionToolConfirmStore = this._register(new GenericConfirmStore('chat/autoconfirm-post', this._instantiationService));
@@ -244,10 +279,14 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 	getPreConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
 		// Check contribution first
 		const contribution = this._contributions.get(ref.toolId);
+		consoleObservableLogger.debug(`getPreConfirmAction(ref=${ref}): contribution → ${contribution}`);
 		if (contribution?.getPreConfirmAction) {
+			consoleObservableLogger.debug(`>>> Entering getPreConfirmAction(ref=${ref})`);
 			const result = contribution.getPreConfirmAction(ref);
 			if (result) {
+				consoleObservableLogger.debug(`getPreConfirmAction(ref=${ref}): result → ${result}`);
 				return result;
+			consoleObservableLogger.debug(`<<< Exiting getPreConfirmAction(ref=${ref})`);
 			}
 		}
 
@@ -259,6 +298,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 		// Check combination-level confirmation
 		if (ref.combination) {
 			const combinationResult = this._combinationConfirmStore.checkAutoConfirmation(ref.combination.key);
+			consoleObservableLogger.debug(`getPreConfirmAction(ref=${ref}): combinationResult → ${combinationResult}`);
 			if (combinationResult) {
 				return combinationResult;
 			}
@@ -266,6 +306,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Check tool-level confirmation
 		const toolResult = this._preExecutionToolConfirmStore.checkAutoConfirmation(ref.toolId);
+		consoleObservableLogger.debug(`getPreConfirmAction(ref=${ref}): toolResult → ${toolResult}`);
 		if (toolResult) {
 			return toolResult;
 		}
@@ -284,10 +325,14 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 	getPostConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
 		// Check contribution first
 		const contribution = this._contributions.get(ref.toolId);
+		consoleObservableLogger.debug(`getPostConfirmAction(ref=${ref}): contribution → ${contribution}`);
 		if (contribution?.getPostConfirmAction) {
+			consoleObservableLogger.debug(`>>> Entering getPostConfirmAction(ref=${ref})`);
 			const result = contribution.getPostConfirmAction(ref);
 			if (result) {
+				consoleObservableLogger.debug(`getPostConfirmAction(ref=${ref}): result → ${result}`);
 				return result;
+			consoleObservableLogger.debug(`<<< Exiting getPostConfirmAction(ref=${ref})`);
 			}
 		}
 
@@ -298,6 +343,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Check tool-level confirmation
 		const toolResult = this._postExecutionToolConfirmStore.checkAutoConfirmation(ref.toolId);
+		consoleObservableLogger.debug(`getPostConfirmAction(ref=${ref}): toolResult → ${toolResult}`);
 		if (toolResult) {
 			return toolResult;
 		}
@@ -318,7 +364,10 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Add contribution actions first
 		const contribution = this._contributions.get(ref.toolId);
+		consoleObservableLogger.debug(`getPreConfirmActions(ref=${ref}): contribution → ${contribution}`);
 		if (contribution?.getPreConfirmActions) {
+			consoleObservableLogger.debug(`>>> Entering getPreConfirmActions(ref=${ref})`);
+			consoleObservableLogger.debug(`<<< Exiting getPreConfirmActions(ref=${ref})`);
 			actions.push(...contribution.getPreConfirmActions(ref));
 		}
 
@@ -437,7 +486,10 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Add contribution actions first
 		const contribution = this._contributions.get(ref.toolId);
+		consoleObservableLogger.debug(`getPostConfirmActions(ref=${ref}): contribution → ${contribution}`);
 		if (contribution?.getPostConfirmActions) {
+			consoleObservableLogger.debug(`>>> Entering getPostConfirmActions(ref=${ref})`);
+			consoleObservableLogger.debug(`<<< Exiting getPostConfirmActions(ref=${ref})`);
 			actions.push(...contribution.getPostConfirmActions(ref));
 		}
 
@@ -518,6 +570,8 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 	registerConfirmationContribution(toolName: string, contribution: ILanguageModelToolConfirmationContribution): IDisposable {
 		this._contributions.set(toolName, contribution);
+		consoleObservableLogger.debug(`>>> Entering registerConfirmationContribution(toolName=${toolName},contribution=${contribution})`);
+		consoleObservableLogger.debug(`<<< Exiting registerConfirmationContribution(toolName=${toolName},contribution=${contribution})`);
 		return {
 			dispose: () => {
 				this._contributions.delete(toolName);
@@ -526,6 +580,8 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 	}
 
 	toolCanManageConfirmation(tool: IToolData): boolean {
+		consoleObservableLogger.debug(`>>> Entering toolCanManageConfirmation(tool=${tool})`);
+		consoleObservableLogger.debug(`<<< Exiting toolCanManageConfirmation(tool=${tool})`);
 		return !!tool.canRequestPreApproval
 			|| !!tool.canRequestPostApproval
 			|| this._contributions.has(tool.id)
@@ -536,9 +592,12 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 	private _hasCombinationApprovalsForTool(toolId: string): boolean {
 		const prefix = toolId + ':combination:';
+		consoleObservableLogger.debug(`_hasCombinationApprovalsForTool(toolId=${toolId}): prefix → ${prefix}`);
 		for (const key of this._combinationConfirmStore.getAllConfirmed()) {
+			consoleObservableLogger.debug(`>>> Entering _hasCombinationApprovalsForTool(toolId=${toolId})`);
 			if (key.startsWith(prefix)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _hasCombinationApprovalsForTool(toolId=${toolId})`);
 			}
 		}
 		return false;
@@ -546,12 +605,17 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 	private _getCombinationApprovalsForTool(toolId: string, scope: 'workspace' | 'profile' | 'session'): { key: string; label: string; arguments?: string }[] {
 		const prefix = toolId + ':combination:';
+		consoleObservableLogger.debug(`_getCombinationApprovalsForTool(toolId=${toolId},scope=${scope}): prefix → ${prefix}`);
 		const results: { key: string; label: string; arguments?: string }[] = [];
 		for (const key of this._combinationConfirmStore.getAllConfirmed()) {
+			consoleObservableLogger.debug(`>>> Entering _getCombinationApprovalsForTool(toolId=${toolId},scope=${scope})`);
 			if (key.startsWith(prefix) && this._combinationConfirmStore.getAutoConfirmationIn(key, scope)) {
 				const label = this._combinationConfirmStore.getLabel(key) ?? key;
+				consoleObservableLogger.debug(`_getCombinationApprovalsForTool(toolId=${toolId},scope=${scope}): label → ${label}`);
 				const args = this._combinationConfirmStore.getArguments(key);
+				consoleObservableLogger.debug(`_getCombinationApprovalsForTool(toolId=${toolId},scope=${scope}): args → ${args}`);
 				results.push({ key, label, arguments: args });
+			consoleObservableLogger.debug(`<<< Exiting _getCombinationApprovalsForTool(toolId=${toolId},scope=${scope})`);
 			}
 		}
 		return results;
@@ -574,24 +638,32 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Helper to track tools under servers
 		const trackServerTool = (serverId: string, label: string, toolId: string, serversWithTools: Map<string, { label: string; tools: Set<string> }>) => {
+			consoleObservableLogger.debug(`>>> Entering manageConfirmationPreferences(tools=${tools},options=${options})`);
 			if (!serversWithTools.has(serverId)) {
+				consoleObservableLogger.debug(`>>> Entering trackServerTool(serverId=${serverId},label=${label},toolId=${toolId},serversWithTools=${serversWithTools})`);
+				consoleObservableLogger.debug(`<<< Exiting trackServerTool(serverId=${serverId},label=${label},toolId=${toolId},serversWithTools=${serversWithTools})`);
 				serversWithTools.set(serverId, { label, tools: new Set() });
 			}
 			serversWithTools.get(serverId)!.tools.add(toolId);
+			consoleObservableLogger.debug(`<<< Exiting manageConfirmationPreferences(tools=${tools},options=${options})`);
 		};
 
 		// Helper to add server tool from source
 		const addServerToolFromSource = (source: ToolDataSource, toolId: string, serversWithTools: Map<string, { label: string; tools: Set<string> }>) => {
+			consoleObservableLogger.debug(`>>> Entering addServerToolFromSource(source=${source},toolId=${toolId},serversWithTools=${serversWithTools})`);
 			if (source.type === 'mcp') {
 				trackServerTool(source.definitionId, source.serverLabel || source.label, toolId, serversWithTools);
 			} else if (source.type === 'extension') {
 				trackServerTool(source.extensionId.value, source.label, toolId, serversWithTools);
+				consoleObservableLogger.debug(`<<< Exiting addServerToolFromSource(source=${source},toolId=${toolId},serversWithTools=${serversWithTools})`);
 			}
 		};
 
 		// Determine which tools should be shown
 		const relevantTools = new Set<string>();
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): relevantTools → ${relevantTools}`);
 		const serversWithTools = new Map<string, { label: string; tools: Set<string> }>();
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): serversWithTools → ${serversWithTools}`);
 
 		// Add tools that request approval
 		for (const tool of tools) {
@@ -637,9 +709,11 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Determine initial scope from options
 		let currentScope = options?.defaultScope ?? 'workspace';
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): currentScope → ${currentScope}`);
 
 		// Helper function to build tree items based on current scope
 		const buildTreeItems = (): IToolTreeItem[] => {
+			consoleObservableLogger.debug('>>> Entering buildTreeItems()');
 			const treeItems: IToolTreeItem[] = [];
 
 			// Add server nodes
@@ -652,16 +726,21 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 					return tool?.canRequestPreApproval;
 				});
 				const hasAnyPost = Array.from(serverInfo.tools).some(toolId => {
+					consoleObservableLogger.debug(`buildTreeItems(): hasAnyPre → ${hasAnyPre}`);
 					const tool = tools.find(t => t.id === toolId);
+				consoleObservableLogger.debug(`buildTreeItems(): hasAnyPost → ${hasAnyPost}`);
 					return tool?.canRequestPostApproval;
 				});
 
 				const serverPreConfirmed = this._preExecutionServerConfirmStore.getAutoConfirmationIn(serverId, currentScope);
+				consoleObservableLogger.debug(`buildTreeItems(): serverPreConfirmed → ${serverPreConfirmed}`);
 				const serverPostConfirmed = this._postExecutionServerConfirmStore.getAutoConfirmationIn(serverId, currentScope);
+				consoleObservableLogger.debug(`buildTreeItems(): serverPostConfirmed → ${serverPostConfirmed}`);
 
 				// Add individual tools from this server as children
 				for (const toolId of serverInfo.tools) {
 					const tool = tools.find(t => t.id === toolId);
+					consoleObservableLogger.debug(`buildTreeItems(): tool → ${tool}`);
 					if (!tool) {
 						continue;
 					}
@@ -762,7 +841,9 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 				// Server node has checkbox to control both pre and post
 				const serverHasPre = this._preExecutionServerConfirmStore.getAutoConfirmationIn(serverId, currentScope);
+				consoleObservableLogger.debug(`buildTreeItems(): serverHasPre → ${serverHasPre}`);
 				const serverHasPost = this._postExecutionServerConfirmStore.getAutoConfirmationIn(serverId, currentScope);
+				consoleObservableLogger.debug(`buildTreeItems(): serverHasPost → ${serverHasPost}`);
 				let serverChecked: boolean | 'mixed';
 				if (hasAnyPre && hasAnyPost) {
 					serverChecked = serverHasPre && serverHasPost ? true : (!serverHasPre && !serverHasPost ? false : 'mixed');
@@ -788,6 +869,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 			// Add individual tool nodes (only for non-MCP/extension tools)
 			const sortedTools = tools.slice().sort((a, b) => a.displayName.localeCompare(b.displayName));
+			consoleObservableLogger.debug(`buildTreeItems(): sortedTools → ${sortedTools}`);
 			for (const tool of sortedTools) {
 				if (!relevantTools.has(tool.id)) {
 					continue;
@@ -799,9 +881,11 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 				}
 
 				const contributed = this._contributions.get(tool.id);
+				consoleObservableLogger.debug(`buildTreeItems(): contributed → ${contributed}`);
 				const toolChildren: IToolTreeItem[] = [];
 
 				const manageActions = contributed?.getManageActions?.();
+				consoleObservableLogger.debug(`buildTreeItems(): manageActions → ${manageActions}`);
 				if (manageActions) {
 					toolChildren.push(...manageActions.map(action => ({
 						type: 'manage' as const,
@@ -813,11 +897,14 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 				let checked: boolean | 'mixed' = false;
 				let description: string | undefined;
 				let pickable = false;
+				consoleObservableLogger.debug(`buildTreeItems(): pickable → ${pickable}`);
 
 				if (contributed?.canUseDefaultApprovals !== false) {
 					pickable = true;
 					const hasPre = tool.canRequestPreApproval || this._preExecutionToolConfirmStore.getAutoConfirmationIn(tool.id, currentScope);
+					consoleObservableLogger.debug(`buildTreeItems(): hasPre → ${hasPre}`);
 					const hasPost = tool.canRequestPostApproval || this._postExecutionToolConfirmStore.getAutoConfirmationIn(tool.id, currentScope);
+					consoleObservableLogger.debug(`buildTreeItems(): hasPost → ${hasPost}`);
 
 					// Add child items for granular control when both approval types exist
 					if (hasPre && hasPost) {
@@ -837,6 +924,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 					// Add combination approval children
 					const combinationApprovals = this._getCombinationApprovalsForTool(tool.id, currentScope);
+					consoleObservableLogger.debug(`buildTreeItems(): combinationApprovals → ${combinationApprovals}`);
 					for (const { key, label, arguments: args } of combinationApprovals) {
 						toolChildren.push({
 							type: 'combination',
@@ -851,7 +939,9 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 					// Tool item always has a checkbox
 					const preApproval = this._preExecutionToolConfirmStore.getAutoConfirmationIn(tool.id, currentScope);
+					consoleObservableLogger.debug(`buildTreeItems(): preApproval → ${preApproval}`);
 					const postApproval = this._postExecutionToolConfirmStore.getAutoConfirmationIn(tool.id, currentScope);
+					consoleObservableLogger.debug(`buildTreeItems(): postApproval → ${postApproval}`);
 
 					if (hasPre && hasPost) {
 						// Both: checkbox is mixed if only one is enabled
@@ -886,13 +976,18 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 				});
 			}
 
+			consoleObservableLogger.debug('<<< Exiting buildTreeItems()');
 			return treeItems;
 		};
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): disposables → ${disposables}`);
 		const quickTree = disposables.add(this._quickInputService.createQuickTree<IToolTreeItem>());
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): quickTree → ${quickTree}`);
 		quickTree.ignoreFocusOut = true;
 		quickTree.sortByLabel = false;
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): quickTree.ignoreFocusOut → ${quickTree.ignoreFocusOut}`);
+		consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): quickTree.sortByLabel → ${quickTree.sortByLabel}`);
 
 		// Only show toggle if not in session scope
 		if (currentScope !== 'session') {
@@ -903,6 +998,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 				location: QuickInputButtonLocation.Input
 			};
 			quickTree.buttons = [scopeButton];
+			consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): quickTree.buttons → ${quickTree.buttons}`);
 			disposables.add(quickTree.onDidTriggerButton(button => {
 				if (button === scopeButton) {
 					currentScope = currentScope === 'workspace' ? 'profile' : 'workspace';
@@ -913,9 +1009,11 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 		}
 
 		const updatePlaceholder = () => {
+			consoleObservableLogger.debug('>>> Entering updatePlaceholder()');
 			if (currentScope === 'session') {
 				quickTree.placeholder = localize('configureSessionToolApprovals', "Configure session tool approvals");
 			} else {
+				consoleObservableLogger.debug('<<< Exiting updatePlaceholder()');
 				quickTree.placeholder = currentScope === 'workspace'
 					? localize('configureWorkspaceToolApprovals', "Configure workspace tool approvals")
 					: localize('configureGlobalToolApprovals', "Configure global tool approvals");
@@ -927,16 +1025,19 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		disposables.add(quickTree.onDidChangeCheckboxState(item => {
 			const newState = item.checked ? currentScope : 'never';
+			consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): newState → ${newState}`);
 
 			if (item.type === 'server' && item.serverId) {
 				// Server-level checkbox: update both pre and post based on server capabilities
 				const serverInfo = serversWithTools.get(item.serverId);
+				consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): serverInfo → ${serverInfo}`);
 				if (serverInfo) {
 					this._preExecutionServerConfirmStore.setAutoConfirmation(item.serverId, newState);
 					this._postExecutionServerConfirmStore.setAutoConfirmation(item.serverId, newState);
 				}
 			} else if (item.type === 'tool' && item.toolId) {
 				const tool = tools.find(t => t.id === item.toolId);
+				consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): tool → ${tool}`);
 				if (tool?.canRequestPostApproval || newState === 'never') {
 					this._postExecutionToolConfirmStore.setAutoConfirmation(item.toolId, newState);
 				}
@@ -988,6 +1089,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		disposables.add(quickTree.onDidAccept(async () => {
 			const manageItem = quickTree.activeItems.find(i => i.type === 'manage');
+			consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): manageItem → ${manageItem}`);
 			if (manageItem) {
 				quickTree.hide();
 				await (manageItem as ILanguageModelToolConfirmationContributionQuickTreeItem).onDidOpen?.();
@@ -1011,6 +1113,7 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 				const serverItemTyped = serverItem as IToolTreeItem;
 				if (serverItemTyped.children) {
 					const toolItem = (serverItemTyped.children as IToolTreeItem[]).find(c => c.type === 'tool' && c.toolId === focusToolId);
+					consoleObservableLogger.debug(`manageConfirmationPreferences(tools=${tools},options=${options}): toolItem → ${toolItem}`);
 					if (toolItem) {
 						quickTree.expand(serverItem);
 						quickTree.reveal(toolItem);
@@ -1030,7 +1133,9 @@ export class LanguageModelToolsConfirmationService extends Disposable implements
 
 		// Reset all contributions
 		for (const contribution of this._contributions.values()) {
+			consoleObservableLogger.debug('>>> Entering resetToolAutoConfirmation()');
 			contribution.reset?.();
+			consoleObservableLogger.debug('<<< Exiting resetToolAutoConfirmation()');
 		}
 	}
 }

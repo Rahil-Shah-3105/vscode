@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -60,14 +61,19 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._workspaceAllowlist?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _getWorkspaceFolders(): ResourceSet {
 		if (!this._workspaceAllowlist) {
+			consoleObservableLogger.debug('>>> Entering _getWorkspaceFolders()');
+			consoleObservableLogger.debug('<<< Exiting _getWorkspaceFolders()');
 			return new ResourceSet();
 		}
 		const set = new ResourceSet();
+		consoleObservableLogger.debug(`_getWorkspaceFolders(): set → ${set}`);
 		for (const s of this._workspaceAllowlist.get()) {
 			try {
 				set.add(URI.parse(s));
@@ -80,6 +86,8 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 	private _setWorkspaceFolders(folders: ResourceSet): void {
 		if (!this._workspaceAllowlist) {
+			consoleObservableLogger.debug(`>>> Entering _setWorkspaceFolders(folders=${folders})`);
+			consoleObservableLogger.debug(`<<< Exiting _setWorkspaceFolders(folders=${folders})`);
 			return;
 		}
 		const uriStrings: string[] = [];
@@ -91,7 +99,11 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 	getPreConfirmAction(ref: ILanguageModelToolConfirmationRef): ConfirmedReason | undefined {
 		const pathInfo = this._getPathInfo(ref);
+		consoleObservableLogger.debug(`getPreConfirmAction(ref=${ref}): pathInfo → ${pathInfo}`);
 		if (!pathInfo) {
+			consoleObservableLogger.debug(`>>> Entering getPreConfirmAction(ref=${ref})`);
+			consoleObservableLogger.error(`Exception in getPreConfirmAction(ref=${ref}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getPreConfirmAction(ref=${ref})`);
 			return undefined;
 		}
 
@@ -112,6 +124,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 			}
 		} else {
 			const workspaceFolders = this._getWorkspaceFolders();
+			consoleObservableLogger.debug(`getPreConfirmAction(ref=${ref}): workspaceFolders → ${workspaceFolders}`);
 			for (const folderUri of workspaceFolders) {
 				if (extUriBiasedIgnorePathCase.isEqualOrParent(pathUri, folderUri)) {
 					return { type: ToolConfirmKind.UserAction };
@@ -136,7 +149,11 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 	getPreConfirmActions(ref: ILanguageModelToolConfirmationRef): ILanguageModelToolConfirmationActions[] {
 		const pathInfo = this._getPathInfo(ref);
+		consoleObservableLogger.debug(`getPreConfirmActions(ref=${ref}): pathInfo → ${pathInfo}`);
 		if (!pathInfo || !ref.chatSessionResource) {
+			consoleObservableLogger.debug(`>>> Entering getPreConfirmActions(ref=${ref})`);
+			consoleObservableLogger.error(`Exception in getPreConfirmActions(ref=${ref}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting getPreConfirmActions(ref=${ref})`);
 			return [];
 		}
 
@@ -150,6 +167,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 		// For directories, use the path itself; for files, use the parent directory
 		const folderUri = pathInfo.isDirectory ? pathUri : dirname(pathUri);
+		consoleObservableLogger.debug(`getPreConfirmActions(ref=${ref}): folderUri → ${folderUri}`);
 		const sessionResource = ref.chatSessionResource;
 
 		const actions: ILanguageModelToolConfirmationActions[] = [
@@ -176,6 +194,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 			// Check if we already know the git root for this path (or that there is none)
 			const cached = gitRootCache.get(pathUri);
+			consoleObservableLogger.debug(`getPreConfirmActions(ref=${ref}): cached → ${cached}`);
 			if (cached === null) {
 				// Previously resolved: not in a git repository, don't show the option
 			} else if (cached) {
@@ -200,8 +219,10 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 					detail: localize('allowRepoSessionDetailLookup', 'Looks up the containing git repository for this path'),
 					select: async () => {
 						const gitRootUri = await findGitRoot(pathUri);
+						consoleObservableLogger.debug(`getPreConfirmActions(ref=${ref}): gitRootUri → ${gitRootUri}`);
 						gitRootCache.set(pathUri, gitRootUri ?? null);
 						let folders = allowlist.get(sessionResource);
+						consoleObservableLogger.debug(`getPreConfirmActions(ref=${ref}): folders → ${folders}`);
 						if (!folders) {
 							folders = new ResourceSet();
 							allowlist.set(sessionResource, folders);
@@ -222,6 +243,8 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 		// Workspace-level entries (persisted)
 		const workspaceFolders = this._getWorkspaceFolders();
+		consoleObservableLogger.debug(`getManageActions(): workspaceFolders → ${workspaceFolders}`);
+		consoleObservableLogger.debug('>>> Entering getManageActions()');
 		for (const folderUri of workspaceFolders) {
 			items.push({
 				label: this._labelService.getUriLabel(folderUri),
@@ -241,6 +264,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 
 		// Session-level entries (ephemeral)
 		const allSessionFolders = new ResourceSet();
+		consoleObservableLogger.debug(`getManageActions(): allSessionFolders → ${allSessionFolders}`);
 		for (const [, folders] of this._sessionFolderAllowlist) {
 			for (const folder of folders) {
 				allSessionFolders.add(folder);
@@ -254,6 +278,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 				checked: true,
 				onDidChangeChecked: (checked) => {
 					if (!checked) {
+						consoleObservableLogger.debug(`getManageActions(): wasInSessions → ${wasInSessions}`);
 						for (const [, folders] of wasInSessions) {
 							folders.delete(folderUri);
 						}
@@ -275,8 +300,10 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 				description: localize('addPathDescription', "Allow a folder in this workspace"),
 				onDidOpen: async () => {
 					const uri = await pickFolder();
+					consoleObservableLogger.debug(`getManageActions(): uri → ${uri}`);
 					if (uri) {
 						const folders = this._getWorkspaceFolders();
+						consoleObservableLogger.debug(`getManageActions(): folders → ${folders}`);
 						folders.add(uri);
 						this._setWorkspaceFolders(folders);
 					}
@@ -284,6 +311,7 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 			});
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getManageActions()');
 		return items;
 	}
 
@@ -291,7 +319,9 @@ export class ChatExternalPathConfirmationContribution implements ILanguageModelT
 		this._sessionFolderAllowlist.clear();
 		this._gitRootCache.clear();
 		if (this._workspaceAllowlist) {
+			consoleObservableLogger.debug('>>> Entering reset()');
 			this._workspaceAllowlist.set([], undefined);
+			consoleObservableLogger.debug('<<< Exiting reset()');
 		}
 	}
 }

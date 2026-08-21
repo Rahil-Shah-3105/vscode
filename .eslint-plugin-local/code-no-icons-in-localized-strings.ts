@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as eslint from 'eslint';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TSESTree } from '@typescript-eslint/utils';
 
 /**
@@ -38,15 +39,20 @@ export default new class NoIconsInLocalizedStrings implements eslint.Rule.RuleMo
 
 		// Matches $(iconName) or $(iconName~modifier) but not escaped \$(...)
 		const iconPattern = /(?<!\\)\$\([a-zA-Z][\w~-]*\)/;
+		consoleObservableLogger.debug(`create(context=${context}): iconPattern → ${iconPattern}`);
 
 		function isLocalizeCall(callee: TSESTree.CallExpression['callee']): { isLocalize: boolean; messageArgIndex: number } {
 			// Direct localize('key', "message", ...) or localize2('key', "message", ...)
 			if (callee.type === 'Identifier' && (callee.name === 'localize' || callee.name === 'localize2')) {
+				consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+				consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 				return { isLocalize: true, messageArgIndex: 1 };
 			}
+			consoleObservableLogger.debug(`>>> Entering isLocalizeCall(callee=${callee})`);
 
 			// nls.localize('key', "message", ...) or *.localize(...)
 			if (callee.type === 'MemberExpression' && callee.property.type === 'Identifier' && callee.property.name === 'localize') {
+			consoleObservableLogger.debug(`<<< Exiting isLocalizeCall(callee=${callee})`);
 				return { isLocalize: true, messageArgIndex: 1 };
 			}
 
@@ -55,6 +61,8 @@ export default new class NoIconsInLocalizedStrings implements eslint.Rule.RuleMo
 
 		function getStringValue(node: TSESTree.Node): string | undefined {
 			if (node.type === 'Literal' && typeof node.value === 'string') {
+				consoleObservableLogger.debug(`>>> Entering getStringValue(node=${node})`);
+				consoleObservableLogger.debug(`<<< Exiting getStringValue(node=${node})`);
 				return node.value;
 			}
 			if (node.type === 'TemplateLiteral' && node.expressions.length === 0 && node.quasis.length === 1) {
@@ -64,6 +72,7 @@ export default new class NoIconsInLocalizedStrings implements eslint.Rule.RuleMo
 		}
 
 		function checkCallExpression(node: TSESTree.CallExpression) {
+			consoleObservableLogger.debug(`>>> Entering checkCallExpression(node=${node})`);
 			const { isLocalize, messageArgIndex } = isLocalizeCall(node.callee);
 			if (!isLocalize) {
 				return;
@@ -72,6 +81,7 @@ export default new class NoIconsInLocalizedStrings implements eslint.Rule.RuleMo
 			// The first argument may be a string key or an object { key, comment }.
 			// Adjust the message argument index if the first arg is an object.
 			let actualMessageArgIndex = messageArgIndex;
+			consoleObservableLogger.debug(`checkCallExpression(node=${node}): actualMessageArgIndex → ${actualMessageArgIndex}`);
 			const firstArg = node.arguments[0];
 			if (firstArg && firstArg.type === 'ObjectExpression') {
 				// localize({ key: '...', comment: [...] }, "message", ...)
@@ -84,12 +94,14 @@ export default new class NoIconsInLocalizedStrings implements eslint.Rule.RuleMo
 			}
 
 			const messageValue = getStringValue(messageArg);
+			consoleObservableLogger.debug(`checkCallExpression(node=${node}): messageValue → ${messageValue}`);
 			if (messageValue !== undefined && iconPattern.test(messageValue)) {
 				context.report({
 					node: messageArg,
 					messageId: 'noIconInLocalizedString'
 				});
 			}
+			consoleObservableLogger.debug(`<<< Exiting checkCallExpression(node=${node})`);
 		}
 
 		return {

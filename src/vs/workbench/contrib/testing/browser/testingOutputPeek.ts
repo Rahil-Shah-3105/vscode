@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { alert } from '../../../../base/browser/ui/aria/aria.js';
 import { IAction } from '../../../../base/common/actions.js';
 import { RunOnceScheduler } from '../../../../base/common/async.js';
@@ -74,6 +75,7 @@ import { testingMessagePeekBorder, testingPeekBorder, testingPeekHeaderBackgroun
 
 /** Iterates through every message in every result */
 function* allMessages([result]: readonly ITestResult[]) {
+	consoleObservableLogger.debug(`>>> Entering allMessages(result=${result})`);
 	if (!result) {
 		return;
 	}
@@ -89,6 +91,7 @@ function* allMessages([result]: readonly ITestResult[]) {
 			}
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting allMessages(result=${result})`);
 }
 
 interface IMessageIteratedReference {
@@ -99,6 +102,8 @@ interface IMessageIteratedReference {
 }
 
 function messageItReferenceToUri({ result, test, taskIndex, messageIndex }: IMessageIteratedReference) {
+	consoleObservableLogger.debug(`>>> Entering messageItReferenceToUri(result=${result},test=${test},taskIndex=${taskIndex},messageIndex=${messageIndex})`);
+	consoleObservableLogger.debug(`<<< Exiting messageItReferenceToUri(result=${result},test=${test},taskIndex=${taskIndex},messageIndex=${messageIndex})`);
 	return buildTestUri({
 		type: TestUriType.ResultMessage,
 		resultId: result.id,
@@ -142,10 +147,13 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 
 	/** @inheritdoc */
 	public async open() {
+		consoleObservableLogger.debug('>>> Entering open()');
 		let uri: TestUriWithDocument | undefined;
 		const active = this.editorService.activeTextEditorControl;
+		consoleObservableLogger.debug(`open(): active → ${active}`);
 		if (isCodeEditor(active) && active.getModel()?.uri) {
 			const modelUri = active.getModel()?.uri;
+			consoleObservableLogger.debug(`open(): modelUri → ${modelUri}`);
 			if (modelUri) {
 				uri = await this.getFileCandidateMessage(modelUri, active.getPosition());
 			}
@@ -160,6 +168,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 		}
 
 		if (!uri) {
+		consoleObservableLogger.debug('<<< Exiting open()');
 			return false;
 		}
 
@@ -168,8 +177,11 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 
 	/** @inheritdoc */
 	public tryPeekFirstError(result: ITestResult, test: TestResultItem, options?: Partial<ITextEditorOptions>) {
+		consoleObservableLogger.debug(`>>> Entering tryPeekFirstError(result=${result},test=${test},options=${options})`);
 		const candidate = this.getFailedCandidateMessage(test);
 		if (!candidate) {
+			consoleObservableLogger.debug(`<<< Exiting tryPeekFirstError(result=${result},test=${test},options=${options})`);
+			consoleObservableLogger.debug(`tryPeekFirstError(result=${result},test=${test},options=${options}): candidate → ${candidate}`);
 			return false;
 		}
 
@@ -181,13 +193,19 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 			resultId: result.id,
 			testExtId: test.item.extId,
 		}, undefined, { selection: candidate.location.range, selectionRevealType: TextEditorSelectionRevealType.NearTopIfOutsideViewport, ...options });
+		consoleObservableLogger.debug(`>>> Entering showPeekFromUri(uri=${uri},editor=${editor},options=${options})`);
+		consoleObservableLogger.debug(`showPeekFromUri(uri=${uri},editor=${editor},options=${options}): this.lastUri → ${this.lastUri}`);
+		consoleObservableLogger.debug(`<<< Exiting showPeekFromUri(uri=${uri},editor=${editor},options=${options})`);
 		return true;
 	}
 
 	/** @inheritdoc */
 	public peekUri(uri: URI, options: IShowResultOptions = {}) {
+		consoleObservableLogger.debug(`>>> Entering peekUri(uri=${uri},options=${options})`);
 		const parsed = parseTestUri(uri);
 		const result = parsed && this.testResults.getResult(parsed.resultId);
+		consoleObservableLogger.debug(`peekUri(uri=${uri},options=${options}): parsed → ${parsed}`);
+		consoleObservableLogger.debug(`peekUri(uri=${uri},options=${options}): result → ${result}`);
 		if (!parsed || !result || !('testExtId' in parsed)) {
 			return false;
 		}
@@ -197,6 +215,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 		}
 
 		const message = result.getStateById(parsed.testExtId)?.tasks[parsed.taskIndex].messages[parsed.messageIndex];
+		consoleObservableLogger.debug(`peekUri(uri=${uri},options=${options}): message → ${message}`);
 		if (!message?.location) {
 			return false;
 		}
@@ -209,18 +228,23 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 			resultId: result.id,
 			testExtId: parsed.testExtId,
 		}, options.inEditor, { selection: message.location.range, ...options.options });
+		consoleObservableLogger.debug(`<<< Exiting peekUri(uri=${uri},options=${options})`);
 		return true;
 	}
 
 	/** @inheritdoc */
 	public closeAllPeeks() {
+		consoleObservableLogger.debug('>>> Entering closeAllPeeks()');
 		for (const editor of this.codeEditorService.listCodeEditors()) {
 			TestingOutputPeekController.get(editor)?.removePeek();
+			consoleObservableLogger.debug('<<< Exiting closeAllPeeks()');
 		}
 	}
 
 	public openCurrentInEditor(): void {
 		const current = this.getActiveControl();
+		consoleObservableLogger.debug(`openCurrentInEditor(): current → ${current}`);
+		consoleObservableLogger.debug('>>> Entering openCurrentInEditor()');
 		if (!current) {
 			return;
 		}
@@ -247,14 +271,20 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 			this.editorService.openEditor({ resource: current.messageUri, options });
 		} else {
 			this.commandService.executeCommand('markdown.showPreview', current.messageUri).catch(err => {
+				consoleObservableLogger.error('Exception in openCurrentInEditor()');
 				this.notificationService.error(localize('testing.markdownPeekError', 'Could not open markdown preview: {0}.\n\nPlease make sure the markdown extension is enabled.', err.message));
 			});
 		}
+		consoleObservableLogger.debug('<<< Exiting openCurrentInEditor()');
 	}
 
 	private getActiveControl(): InspectSubject | undefined {
+		consoleObservableLogger.debug('>>> Entering getActiveControl()');
 		const editor = getPeekedEditorFromFocus(this.codeEditorService);
+		consoleObservableLogger.debug(`getActiveControl(): editor → ${editor}`);
 		const controller = editor && TestingOutputPeekController.get(editor);
+		consoleObservableLogger.debug(`getActiveControl(): controller → ${controller}`);
+		consoleObservableLogger.debug('<<< Exiting getActiveControl()');
 		return controller?.subject.get() ?? this.viewsService.getActiveViewWithId<TestResultsView>(Testing.ResultsViewId)?.subject;
 	}
 
@@ -285,11 +315,13 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 	 * Opens the peek view on a test failure, based on user preferences.
 	 */
 	private openPeekOnFailure(evt: TestResultItemChange) {
+		consoleObservableLogger.debug(`>>> Entering openPeekOnFailure(evt=${evt})`);
 		if (evt.reason !== TestResultItemChangeReason.OwnStateChange) {
 			return;
 		}
 
 		const candidate = this.getFailedCandidateMessage(evt.item);
+		consoleObservableLogger.debug(`openPeekOnFailure(evt=${evt}): candidate → ${candidate}`);
 		if (!candidate) {
 			return;
 		}
@@ -299,7 +331,9 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 		}
 
 		const editors = this.codeEditorService.listCodeEditors();
+		consoleObservableLogger.debug(`openPeekOnFailure(evt=${evt}): editors → ${editors}`);
 		const cfg = getTestingConfiguration(this.configuration, TestingConfigKeys.AutoOpenPeekView);
+		consoleObservableLogger.debug(`openPeekOnFailure(evt=${evt}): cfg → ${cfg}`);
 
 		// don't show the peek if the user asked to only auto-open peeks for visible tests,
 		// and this test is not in any of the editors' models.
@@ -315,6 +349,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 				// utility) than where the test is defined, and opening a non-
 				// visible file just to show a peek would be disruptive.
 				if (!editorUris.has(candidate.location.uri.toString())) {
+					consoleObservableLogger.debug(`openPeekOnFailure(evt=${evt}): visibleEditors → ${visibleEditors}`);
 					return;
 				}
 				break; //continue
@@ -327,25 +362,31 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 		}
 
 		const controllers = editors.map(TestingOutputPeekController.get);
+		consoleObservableLogger.debug(`openPeekOnFailure(evt=${evt}): controllers → ${controllers}`);
 		if (controllers.some(c => c?.subject.get())) {
 			return;
 		}
 
 		this.tryPeekFirstError(evt.result, evt.item);
+		consoleObservableLogger.debug(`<<< Exiting openPeekOnFailure(evt=${evt})`);
 	}
 
 	/**
 	 * Gets the message closest to the given position from a test in the file.
 	 */
 	private async getFileCandidateMessage(uri: URI, position: Position | null) {
+		consoleObservableLogger.debug(`>>> Entering getFileCandidateMessage(uri=${uri},position=${position})`);
 		let best: TestUriWithDocument | undefined;
 		let bestDistance = Infinity;
+		consoleObservableLogger.debug(`getFileCandidateMessage(uri=${uri},position=${position}): bestDistance → ${bestDistance}`);
 
 		// Get all tests for the document. In those, find one that has a test
 		// message closest to the cursor position.
 		const demandedUriStr = uri.toString();
+		consoleObservableLogger.debug(`getFileCandidateMessage(uri=${uri},position=${position}): demandedUriStr → ${demandedUriStr}`);
 		for (const test of this.testService.collection.all) {
 			const result = this.testResults.getStateById(test.item.extId);
+			consoleObservableLogger.debug(`getFileCandidateMessage(uri=${uri},position=${position}): result → ${result}`);
 			if (!result) {
 				continue;
 			}
@@ -356,6 +397,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 				}
 
 				const distance = position ? Math.abs(position.lineNumber - message.location.range.startLineNumber) : 0;
+				consoleObservableLogger.debug(`getFileCandidateMessage(uri=${uri},position=${position}): distance → ${distance}`);
 				if (!best || distance <= bestDistance) {
 					bestDistance = distance;
 					best = {
@@ -370,6 +412,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 			});
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getFileCandidateMessage(uri=${uri},position=${position})`);
 		return best;
 	}
 
@@ -377,8 +420,10 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 	 * Gets any possible still-relevant message from the results.
 	 */
 	private getAnyCandidateMessage() {
+		consoleObservableLogger.debug('>>> Entering getAnyCandidateMessage()');
 		const seen = new Set<string>();
 		for (const result of this.testResults.results) {
+			consoleObservableLogger.debug(`getAnyCandidateMessage(): seen → ${seen}`);
 			for (const test of result.tests) {
 				if (seen.has(test.item.extId)) {
 					continue;
@@ -396,12 +441,14 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 					}
 				));
 
+				consoleObservableLogger.debug(`getAnyCandidateMessage(): found → ${found}`);
 				if (found) {
 					return found;
 				}
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getAnyCandidateMessage()');
 		return undefined;
 	}
 
@@ -409,6 +456,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 	 * Gets the first failed message that can be displayed from the result.
 	 */
 	private getFailedCandidateMessage(test: TestResultItem) {
+		consoleObservableLogger.debug(`>>> Entering getFailedCandidateMessage(test=${test})`);
 		const fallbackLocation = test.item.uri && test.item.range
 			? { uri: test.item.uri, range: test.item.range }
 			: undefined;
@@ -427,6 +475,7 @@ export class TestingPeekOpener extends Disposable implements ITestingPeekOpener 
 			best = { taskId, index: messageIndex, message, location };
 		});
 
+		consoleObservableLogger.debug(`<<< Exiting getFailedCandidateMessage(test=${test})`);
 		return best;
 	}
 }
@@ -439,6 +488,8 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 	 * Gets the controller associated with the given code editor.
 	 */
 	public static get(editor: ICodeEditor): TestingOutputPeekController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<TestingOutputPeekController>(Testing.OutputPeekContributionId);
 	}
 
@@ -476,9 +527,12 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 	 * Shows a peek for the message in the editor.
 	 */
 	public async show(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering show(uri=${uri})`);
 		const subject = this.retrieveTest(uri);
 		if (subject) {
 			this.showSubject(subject);
+			consoleObservableLogger.debug(`<<< Exiting show(uri=${uri})`);
+			consoleObservableLogger.debug('<<< Exiting subject()');
 		}
 	}
 
@@ -486,8 +540,10 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 	 * Shows a peek for the existing inspect subject.
 	 */
 	public async showSubject(subject: InspectSubject) {
+		consoleObservableLogger.debug(`>>> Entering showSubject(subject=${subject})`);
 		if (!this.peek.get()) {
 			const peek = this.instantiationService.createInstance(TestResultsPeek, this.editor);
+			consoleObservableLogger.debug(`showSubject(subject=${subject}): peek → ${peek}`);
 			this.peek.set(peek, undefined);
 			Event.once(peek.onDidClose)(() => {
 				this.visible.set(false);
@@ -503,9 +559,11 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 		}
 
 		this.peek.get()!.setModel(subject);
+		consoleObservableLogger.debug(`<<< Exiting showSubject(subject=${subject})`);
 	}
 
 	public async openAndShow(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering openAndShow(uri=${uri})`);
 		const subject = this.retrieveTest(uri);
 		if (!subject) {
 			return;
@@ -522,6 +580,8 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 
 		if (otherEditor) {
 			TestingOutputPeekController.get(otherEditor)?.removePeek();
+			consoleObservableLogger.debug(`openAndShow(uri=${uri}): otherEditor → ${otherEditor}`);
+			consoleObservableLogger.debug(`<<< Exiting openAndShow(uri=${uri})`);
 			return TestingOutputPeekController.get(otherEditor)?.show(uri);
 		}
 	}
@@ -530,20 +590,25 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 	 * Disposes the peek view, if any.
 	 */
 	public removePeek() {
+		consoleObservableLogger.debug('>>> Entering removePeek()');
 		this.peek.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting removePeek()');
 	}
 
 	/**
 	 * Collapses all displayed stack frames.
 	 */
 	public collapseStack() {
+		consoleObservableLogger.debug('>>> Entering collapseStack()');
 		this.peek.get()?.collapseStack();
+		consoleObservableLogger.debug('<<< Exiting collapseStack()');
 	}
 
 	/**
 	 * Shows the next message in the peek, if possible.
 	 */
 	public next() {
+		consoleObservableLogger.debug('>>> Entering next()');
 		const subject = this.peek.get()?.current.get();
 		if (!subject) {
 			return;
@@ -552,6 +617,7 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 		let first: IMessageIteratedReference | undefined;
 
 		let found = false;
+		consoleObservableLogger.debug(`next(): found → ${found}`);
 		for (const m of allMessages(this.testResults.results)) {
 			first ??= m;
 			if (subject instanceof TaskSubject && m.result.id === subject.result.id) {
@@ -575,19 +641,23 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 		if (first) {
 			this.openAndShow(messageItReferenceToUri(first));
 		}
+		consoleObservableLogger.debug('<<< Exiting next()');
 	}
 
 	/**
 	 * Shows the previous message in the peek, if possible.
 	 */
 	public previous() {
+		consoleObservableLogger.debug('>>> Entering previous()');
 		const subject = this.subject.get();
 		if (!subject) {
+			consoleObservableLogger.debug('>>> Entering subject()');
 			return;
 		}
 
 		let previous: IMessageIteratedReference | undefined; // pointer to the last message
 		let previousLockedIn = false; // whether the last message was verified as previous to the current subject
+		consoleObservableLogger.debug(`previous(): previousLockedIn → ${previousLockedIn}`);
 		let last: IMessageIteratedReference | undefined; // overall last message
 		for (const m of allMessages(this.testResults.results)) {
 			last = m;
@@ -620,15 +690,19 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 		if (target) {
 			this.openAndShow(messageItReferenceToUri(target));
 		}
+		consoleObservableLogger.debug('<<< Exiting previous()');
 	}
 
 	/**
 	 * Removes the peek view if it's being displayed on the given test ID.
 	 */
 	public removeIfPeekingForTest(testId: string) {
+		consoleObservableLogger.debug(`>>> Entering removeIfPeekingForTest(testId=${testId})`);
 		const c = this.subject.get();
 		if (c && c instanceof MessageSubject && c.test.extId === testId) {
+			consoleObservableLogger.debug(`removeIfPeekingForTest(testId=${testId}): c → ${c}`);
 			this.peek.set(undefined, undefined);
+			consoleObservableLogger.debug(`<<< Exiting removeIfPeekingForTest(testId=${testId})`);
 		}
 	}
 
@@ -637,30 +711,38 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 	 * else, then clear the peek.
 	 */
 	private closePeekOnTestChange(evt: TestResultItemChange) {
+		consoleObservableLogger.debug(`>>> Entering closePeekOnTestChange(evt=${evt})`);
 		if (evt.reason !== TestResultItemChangeReason.OwnStateChange || evt.previousState === evt.item.ownComputedState) {
 			return;
 		}
 
 		this.removeIfPeekingForTest(evt.item.item.extId);
+		consoleObservableLogger.debug(`<<< Exiting closePeekOnTestChange(evt=${evt})`);
 	}
 
 	private closePeekOnCertainResultEvents(evt: ResultChangeEvent) {
+		consoleObservableLogger.debug(`>>> Entering closePeekOnCertainResultEvents(evt=${evt})`);
 		if ('started' in evt) {
 			this.peek.set(undefined, undefined); // close peek when runs start
 		}
 
 		if ('removed' in evt && this.testResults.results.length === 0) {
 			this.peek.set(undefined, undefined); // close the peek if results are cleared
+			consoleObservableLogger.debug(`<<< Exiting closePeekOnCertainResultEvents(evt=${evt})`);
 		}
 	}
 
 	private retrieveTest(uri: URI): InspectSubject | undefined {
 		const parts = parseTestUri(uri);
+		consoleObservableLogger.debug(`retrieveTest(uri=${uri}): parts → ${parts}`);
 		if (!parts) {
+			consoleObservableLogger.debug(`>>> Entering retrieveTest(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting retrieveTest(uri=${uri})`);
 			return undefined;
 		}
 
 		const result = this.testResults.results.find(r => r.id === parts.resultId);
+		consoleObservableLogger.debug(`retrieveTest(uri=${uri}): result → ${result}`);
 		if (!result) {
 			return;
 		}
@@ -678,6 +760,7 @@ export class TestingOutputPeekController extends Disposable implements IEditorCo
 		const { testExtId, taskIndex, messageIndex } = parts;
 		const test = result?.getStateById(testExtId);
 		if (!test || !test.tasks[parts.taskIndex]) {
+		consoleObservableLogger.debug(`retrieveTest(uri=${uri}): test → ${test}`);
 			return;
 		}
 
@@ -712,7 +795,9 @@ class TestResultsPeek extends PeekViewWidget {
 	}
 
 	protected override _getMaximumHeightInLines(): number | undefined {
+		consoleObservableLogger.debug('>>> Entering _getMaximumHeightInLines()');
 		const defaultMaxHeight = super._getMaximumHeightInLines();
+		consoleObservableLogger.debug(`_getMaximumHeightInLines(): defaultMaxHeight → ${defaultMaxHeight}`);
 		const contentHeight = this.content?.contentHeight;
 		if (!contentHeight) { // undefined or 0
 			return defaultMaxHeight;
@@ -723,20 +808,27 @@ class TestResultsPeek extends PeekViewWidget {
 		}
 
 		const lineHeight = this.editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`_getMaximumHeightInLines(): lineHeight → ${lineHeight}`);
 		// 41 is experimentally determined to be the overhead of the peek view itself
 		// to avoid showing scrollbars by default in its content.
 		const basePeekOverhead = 41;
 
+		consoleObservableLogger.debug('<<< Exiting _getMaximumHeightInLines()');
 		return Math.min(defaultMaxHeight || Infinity, (contentHeight + basePeekOverhead) / lineHeight + 1);
 	}
 
 	private applyTheme() {
+		consoleObservableLogger.debug('>>> Entering applyTheme()');
 		const theme = this.themeService.getColorTheme();
 		const current = this.current.get();
+		consoleObservableLogger.debug(`applyTheme(): theme → ${theme}`);
+		consoleObservableLogger.debug(`applyTheme(): current → ${current}`);
 		const isError = current instanceof MessageSubject && current.message.type === TestMessageType.Error;
 		const borderColor = (isError ? theme.getColor(testingPeekBorder) : theme.getColor(testingMessagePeekBorder)) || Color.transparent;
 		const headerBg = (isError ? theme.getColor(testingPeekHeaderBackground) : theme.getColor(testingPeekMessageHeaderBackground)) || Color.transparent;
+		consoleObservableLogger.debug(`applyTheme(): borderColor → ${borderColor}`);
 		const editorBg = theme.getColor(editorBackground);
+		consoleObservableLogger.debug('<<< Exiting applyTheme()');
 		this.style({
 			arrowColor: borderColor,
 			frameColor: borderColor,
@@ -748,13 +840,16 @@ class TestResultsPeek extends PeekViewWidget {
 
 	protected override _fillContainer(container: HTMLElement): void {
 		if (!this.scopedContextKeyService) {
+			consoleObservableLogger.debug(`>>> Entering _fillContainer(container=${container})`);
 			this.scopedContextKeyService = this._disposables.add(this.contextKeyService.createScoped(container));
 			TestingContextKeys.isInPeek.bindTo(this.scopedContextKeyService).set(true);
 			const instaService = this._disposables.add(this.instantiationService.createChild(new ServiceCollection([IContextKeyService, this.scopedContextKeyService])));
+			consoleObservableLogger.debug(`_fillContainer(container=${container}): instaService → ${instaService}`);
 			this.content = this._disposables.add(instaService.createInstance(TestResultsViewContent, this.editor, { historyVisible: this.testingPeek.historyVisible, showRevealLocationOnMessages: false, locationForProgress: Testing.ResultsViewId }));
 
 			this._disposables.add(this.content.onClose(() => {
 				TestingOutputPeekController.get(this.editor)?.removePeek();
+			consoleObservableLogger.debug(`<<< Exiting _fillContainer(container=${container})`);
 			}));
 		}
 
@@ -771,14 +866,19 @@ class TestResultsPeek extends PeekViewWidget {
 			reader => inspectSubjectHasStack(this.current.read(reader)),
 		));
 
+		consoleObservableLogger.debug(`_fillHead(container=${container}): menuContextKeyService → ${menuContextKeyService}`);
 		const menu = this.menuService.createMenu(MenuId.TestPeekTitle, menuContextKeyService);
+		consoleObservableLogger.debug(`_fillHead(container=${container}): menu → ${menu}`);
 		const actionBar = this._actionbarWidget!;
 		this._disposables.add(menu.onDidChange(() => {
+			consoleObservableLogger.debug(`>>> Entering _fillHead(container=${container})`);
 			actions.length = 0;
 			fillInActionBarActions(menu.getActions(), actions);
+			consoleObservableLogger.debug(`_fillHead(container=${container}): actions.length → ${actions.length}`);
 			while (actionBar.getAction(1)) {
 				actionBar.pull(0); // remove all but the view's default "close" button
 			}
+			consoleObservableLogger.debug(`<<< Exiting _fillHead(container=${container})`);
 			actionBar.push(actions, { label: false, icon: true, index: 0 });
 		}));
 
@@ -793,8 +893,11 @@ class TestResultsPeek extends PeekViewWidget {
 		// Resize on height updates for a short time to allow any heights made
 		// by editor contributions to come into effect before.
 		const contentHeightSettleTimer = this._disposables.add(new RunOnceScheduler(() => {
+			consoleObservableLogger.debug(`>>> Entering _fillBody(containerElement=${containerElement})`);
+			consoleObservableLogger.debug(`<<< Exiting _fillBody(containerElement=${containerElement})`);
 			this.resizeOnNextContentHeightUpdate = false;
 		}, 500));
+		consoleObservableLogger.debug(`_fillBody(containerElement=${containerElement}): this.resizeOnNextContentHeightUpdate → ${this.resizeOnNextContentHeightUpdate}`);
 
 		this._disposables.add(this.content.onDidChangeContentHeight(height => {
 			if (!this.resizeOnNextContentHeightUpdate || !height) {
@@ -802,6 +905,7 @@ class TestResultsPeek extends PeekViewWidget {
 			}
 
 			const displayed = this._getMaximumHeightInLines();
+			consoleObservableLogger.debug(`_fillBody(containerElement=${containerElement}): displayed → ${displayed}`);
 			if (displayed) {
 				this._relayout(Math.min(displayed, this.getVisibleEditorLines() / 2), true);
 				if (!contentHeightSettleTimer.isScheduled()) {
@@ -822,12 +926,15 @@ class TestResultsPeek extends PeekViewWidget {
 	 */
 	public setModel(subject: InspectSubject): Promise<void> {
 		if (subject instanceof TaskSubject || subject instanceof TestOutputSubject) {
+			consoleObservableLogger.debug(`>>> Entering setModel(subject=${subject})`);
 			this.current.set(subject, undefined);
+			consoleObservableLogger.debug(`<<< Exiting setModel(subject=${subject})`);
 			return this.showInPlace(subject);
 		}
 
 		const previous = this.current;
 		const revealLocation = subject.revealLocation?.range.getStartPosition();
+		consoleObservableLogger.debug(`setModel(subject=${subject}): revealLocation → ${revealLocation}`);
 		if (!revealLocation && !previous) {
 			return Promise.resolve();
 		}
@@ -839,6 +946,7 @@ class TestResultsPeek extends PeekViewWidget {
 
 		this.resizeOnNextContentHeightUpdate = true;
 		this.show(revealLocation, 10); // 10 is just a random number, we resize once content is available
+		consoleObservableLogger.debug(`setModel(subject=${subject}): this.resizeOnNextContentHeightUpdate → ${this.resizeOnNextContentHeightUpdate}`);
 		this.editor.revealRangeNearTopIfOutsideViewport(Range.fromPositions(revealLocation), ScrollType.Smooth);
 
 		return this.showInPlace(subject);
@@ -852,8 +960,10 @@ class TestResultsPeek extends PeekViewWidget {
 	}
 
 	private getVisibleEditorLines() {
+		consoleObservableLogger.debug('>>> Entering getVisibleEditorLines()');
 		// note that we don't use the view ranges because we don't want to get
 		// thrown off by large wrapping lines. Being approximate here is okay.
+		consoleObservableLogger.debug('<<< Exiting getVisibleEditorLines()');
 		return Math.round(this.editor.getDomNode()!.clientHeight / this.editor.getOption(EditorOption.lineHeight));
 	}
 
@@ -862,6 +972,7 @@ class TestResultsPeek extends PeekViewWidget {
 	 * This is mostly used if peeking a message without a location.
 	 */
 	public async showInPlace(subject: InspectSubject) {
+		consoleObservableLogger.debug(`>>> Entering showInPlace(subject=${subject})`);
 		if (subject instanceof MessageSubject) {
 			const message = subject.message;
 			this.setTitle(firstLine(renderTestMessageAsText(message.message)), stripIcons(subject.test.label));
@@ -870,22 +981,27 @@ class TestResultsPeek extends PeekViewWidget {
 		}
 		this.applyTheme();
 		await this.content.reveal({ subject, preserveFocus: false });
+		consoleObservableLogger.debug(`<<< Exiting showInPlace(subject=${subject})`);
 	}
 
 	/** @override */
 	protected override _doLayoutBody(height: number, width: number) {
+		consoleObservableLogger.debug(`>>> Entering _doLayoutBody(height=${height},width=${width})`);
 		super._doLayoutBody(height, width);
 		this.content.onLayoutBody(height, width);
+		consoleObservableLogger.debug(`<<< Exiting _doLayoutBody(height=${height},width=${width})`);
 	}
 
 	/** @override */
 	protected override _onWidth(width: number) {
+		consoleObservableLogger.debug(`>>> Entering _onWidth(width=${width})`);
 		super._onWidth(width);
 		if (this.dimension) {
 			this.dimension = new dom.Dimension(width, this.dimension.height);
 		}
 
 		this.content.onWidth(width);
+		consoleObservableLogger.debug(`<<< Exiting _onWidth(width=${width})`);
 	}
 }
 
@@ -913,16 +1029,21 @@ export class TestResultsView extends ViewPane {
 	}
 
 	public get subject() {
+		consoleObservableLogger.debug('>>> Entering subject()');
+		consoleObservableLogger.debug('<<< Exiting subject()');
 		return this.content.rawValue?.current;
 	}
 
 	public showLatestRun(preserveFocus = false) {
+		consoleObservableLogger.debug(`>>> Entering showLatestRun(preserveFocus=${preserveFocus})`);
 		const result = this.resultService.results.find(r => r.tasks.length);
 		if (!result) {
+			consoleObservableLogger.debug(`showLatestRun(preserveFocus=${preserveFocus}): result → ${result}`);
 			return;
 		}
 
 		this.content.rawValue?.reveal({ preserveFocus, subject: new TaskSubject(result, 0) });
+		consoleObservableLogger.debug(`<<< Exiting showLatestRun(preserveFocus=${preserveFocus})`);
 	}
 
 	protected override renderBody(container: HTMLElement): void {
@@ -930,6 +1051,8 @@ export class TestResultsView extends ViewPane {
 		// Avoid rendering into the body until it's attached the DOM, as it can
 		// result in rendering issues in the terminal (#194156)
 		if (this.isBodyVisible()) {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			this.renderContent(container);
 		} else {
 			this._register(Event.once(Event.filter(this.onDidChangeBodyVisibility, Boolean))(() => this.renderContent(container)));
@@ -937,11 +1060,14 @@ export class TestResultsView extends ViewPane {
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this.content.rawValue?.onLayoutBody(height, width);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	private renderContent(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering renderContent(container=${container})`);
 		const content = this.content.value;
 		content.fillBody(container);
 		this._register(content.onDidRequestReveal(subject => content.reveal({ preserveFocus: true, subject })));
@@ -949,21 +1075,27 @@ export class TestResultsView extends ViewPane {
 		const [lastResult] = this.resultService.results;
 		if (lastResult && lastResult.tasks.length) {
 			content.reveal({ preserveFocus: true, subject: new TaskSubject(lastResult, 0) });
+			consoleObservableLogger.debug(`<<< Exiting renderContent(container=${container})`);
 		}
 	}
 }
 
 const firstLine = (str: string) => {
+	consoleObservableLogger.debug(`>>> Entering firstLine(str=${str})`);
 	const index = str.indexOf('\n');
+	consoleObservableLogger.debug(`<<< Exiting firstLine(str=${str})`);
 	return index === -1 ? str : str.slice(0, index);
 };
 
 function getOuterEditorFromDiffEditor(codeEditorService: ICodeEditorService): ICodeEditor | null {
 	const diffEditors = codeEditorService.listDiffEditors();
+	consoleObservableLogger.debug(`getOuterEditorFromDiffEditor(codeEditorService=${codeEditorService}): diffEditors → ${diffEditors}`);
 
 	for (const diffEditor of diffEditors) {
+		consoleObservableLogger.debug(`>>> Entering getOuterEditorFromDiffEditor(codeEditorService=${codeEditorService})`);
 		if (diffEditor.hasTextFocus() && diffEditor instanceof EmbeddedDiffEditorWidget) {
 			return diffEditor.getParentEditor();
+		consoleObservableLogger.debug(`<<< Exiting getOuterEditorFromDiffEditor(codeEditorService=${codeEditorService})`);
 		}
 	}
 
@@ -986,8 +1118,11 @@ export class CloseTestPeek extends EditorAction2 {
 	}
 
 	runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor})`);
 		const parent = getPeekedEditorFromFocus(accessor.get(ICodeEditorService));
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): parent → ${parent}`);
 		TestingOutputPeekController.get(parent ?? editor)?.removePeek();
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -1001,7 +1136,9 @@ const navWhen = ContextKeyExpr.and(
  * Gets the appropriate editor for peeking based on the currently focused editor.
  */
 const getPeekedEditorFromFocus = (codeEditorService: ICodeEditorService) => {
+	consoleObservableLogger.debug(`>>> Entering getPeekedEditorFromFocus(codeEditorService=${codeEditorService})`);
 	const editor = codeEditorService.getFocusedCodeEditor() || codeEditorService.getActiveCodeEditor();
+	consoleObservableLogger.debug(`getPeekedEditorFromFocus(codeEditorService=${codeEditorService}): editor → ${editor}`);
 	return editor && getPeekedEditor(codeEditorService, editor);
 };
 
@@ -1055,9 +1192,12 @@ export class GoToNextMessageAction extends Action2 {
 	}
 
 	public override run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const editor = getPeekedEditorFromFocus(accessor.get(ICodeEditorService));
 		if (editor) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 			TestingOutputPeekController.get(editor)?.next();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		}
 	}
 }
@@ -1169,5 +1309,6 @@ export class ToggleTestingPeekHistory extends Action2 {
 	public override run(accessor: ServicesAccessor) {
 		const opener = accessor.get(ITestingPeekOpener);
 		opener.historyVisible.value = !opener.historyVisible.value;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): opener → ${opener}`);
 	}
 }

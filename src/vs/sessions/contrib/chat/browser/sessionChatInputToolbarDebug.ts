@@ -27,6 +27,7 @@ import { IHostService } from '../../../../workbench/services/host/browser/host.j
 import { SessionInputBanners } from '../../sessionInputBanners/browser/sessionInputBanners.js';
 import { SessionChatInputToolbar } from './sessionChatInputToolbar.js';
 import './media/sessionChatInputToolbarDebug.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = DOM.$;
 
@@ -69,14 +70,18 @@ interface IDebugFormState {
 }
 
 export function weightedRandomDebugIncrement(first = Math.random(), second = Math.random()): number {
+	consoleObservableLogger.debug(`>>> Entering weightedRandomDebugIncrement(first=${first},second=${second})`);
+	consoleObservableLogger.debug(`<<< Exiting weightedRandomDebugIncrement(first=${first},second=${second})`);
 	return Math.min(Math.floor(first * 16), Math.floor(second * 16));
 }
 
 export function isNonNegativeIntegerInput(raw: string): boolean {
 	if (raw.trim().length === 0) {
+		consoleObservableLogger.debug(`>>> Entering isNonNegativeIntegerInput(raw=${raw})`);
 		return false;
 	}
 	const parsed = Number(raw);
+	consoleObservableLogger.debug(`isNonNegativeIntegerInput(raw=${raw}): parsed → ${parsed}`);
 	return Number.isInteger(parsed) && parsed >= 0;
 }
 
@@ -111,9 +116,11 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 						precondition: SessionChatPillsDebugAvailableContext,
 						menu: [{ id: MenuId.CommandPalette, when: SessionChatPillsDebugAvailableContext }],
 					});
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 
 				override run(accessor: ServicesAccessor): Promise<void> {
+					consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 					return accessor.get(ISessionChatPillsDebugService).showDialog();
 				}
 			}));
@@ -122,11 +129,14 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 
 	register(toolbar: SessionChatInputToolbar, banners: SessionInputBanners, isActive: IObservable<boolean>): IDisposable {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`register(toolbar=${toolbar},banners=${banners},isActive=${isActive}): disposables → ${disposables}`);
 		disposables.add(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering register(toolbar=${toolbar},banners=${banners},isActive=${isActive})`);
 			if (isActive.read(reader)) {
 				this._setActiveTarget(toolbar, banners);
 			} else if (this._activeToolbar === toolbar) {
 				this._setActiveTarget(undefined, undefined);
+			consoleObservableLogger.debug(`<<< Exiting register(toolbar=${toolbar},banners=${banners},isActive=${isActive})`);
 			}
 		}));
 		disposables.add(toDisposable(() => {
@@ -139,17 +149,22 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 
 	clear(toolbar: SessionChatInputToolbar): void {
 		if (this._activeToolbar === toolbar) {
+			consoleObservableLogger.debug(`>>> Entering clear(toolbar=${toolbar})`);
 			this._setDebugData(undefined);
+			consoleObservableLogger.debug(`<<< Exiting clear(toolbar=${toolbar})`);
 		}
 	}
 
 	async showDialog(): Promise<void> {
 		const toolbar = this._activeToolbar;
 		if (!toolbar) {
+			consoleObservableLogger.debug('>>> Entering showDialog()');
+			consoleObservableLogger.debug('<<< Exiting showDialog()');
 			return;
 		}
 
 		const initial = toolbar.getDebugData();
+		consoleObservableLogger.debug(`showDialog(): initial → ${initial}`);
 		const state: IDebugFormState = {
 			files: String(initial?.stats.files ?? 0),
 			insertions: String(initial?.stats.insertions ?? 0),
@@ -165,6 +180,7 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 		};
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`showDialog(): disposables → ${disposables}`);
 		let applyButton: IButton | undefined;
 		let numericInputs: readonly InputBox[] = [];
 		let revalidate = () => { };
@@ -203,7 +219,10 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 					DOM.append(autoIncrementRow, autoIncrementCheckbox.domNode);
 					const autoIncrementLabelElement = DOM.append(autoIncrementRow, $('span.session-chat-pills-debug-checkbox-label', undefined, autoIncrementLabel));
 					const setAutoIncrement = (value: boolean) => {
+						consoleObservableLogger.debug(`>>> Entering setAutoIncrement(value=${value})`);
 						autoIncrementCheckbox.checked = value;
+						consoleObservableLogger.debug(`showDialog(): form → ${form}`);
+						consoleObservableLogger.debug(`showDialog(): autoIncrementLabelElement → ${autoIncrementLabelElement}`);
 						state.autoIncrementChanges = value;
 					};
 					disposables.add(autoIncrementCheckbox.onChange(() => state.autoIncrementChanges = autoIncrementCheckbox.checked));
@@ -222,6 +241,11 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 					numericInputs = [...numericInputs, ciFailed, ciPending, prFeedback, agentFeedback];
 
 					revalidate = () => {
+						consoleObservableLogger.debug(`showDialog(): bannerStats → ${bannerStats}`);
+						consoleObservableLogger.debug(`showDialog(): prFeedback → ${prFeedback}`);
+						consoleObservableLogger.debug(`showDialog(): ciFailed → ${ciFailed}`);
+						consoleObservableLogger.debug(`showDialog(): agentFeedback → ${agentFeedback}`);
+						consoleObservableLogger.debug(`showDialog(): ciPending → ${ciPending}`);
 						const valid = numericInputs.every(input => input.validate() !== MessageType.ERROR);
 						if (applyButton) {
 							applyButton.enabled = valid;
@@ -233,7 +257,9 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 		));
 
 		try {
+			consoleObservableLogger.debug(`showDialog(): dialog → ${dialog}`);
 			const result = await dialog.show();
+			consoleObservableLogger.debug(`showDialog(): result → ${result}`);
 			if (this._activeToolbar !== toolbar) {
 				return;
 			}
@@ -267,6 +293,7 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 
 	private _createInput(container: HTMLElement, disposables: DisposableStore, label: string, value: string, onChange: (value: string) => void, numeric = false, onDidChange?: () => void): InputBox {
 		const row = DOM.append(container, $('.session-chat-pills-debug-row'));
+		consoleObservableLogger.debug(`_createInput(container=${container},disposables=${disposables},label=${label},value=${value},onChange=${onChange},numeric=${numeric},onDidChange=${onDidChange}): row → ${row}`);
 		DOM.append(row, $('span.session-chat-pills-debug-label', undefined, label));
 		const input = disposables.add(new InputBox(DOM.append(row, $('.session-chat-pills-debug-input')), this._contextViewService, {
 			inputBoxStyles: defaultInputBoxStyles,
@@ -283,6 +310,8 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 			} : undefined,
 		}));
 		input.value = value;
+		consoleObservableLogger.debug(`_createInput(container=${container},disposables=${disposables},label=${label},value=${value},onChange=${onChange},numeric=${numeric},onDidChange=${onDidChange}): input → ${input}`);
+		consoleObservableLogger.debug(`_createInput(container=${container},disposables=${disposables},label=${label},value=${value},onChange=${onChange},numeric=${numeric},onDidChange=${onDidChange}): input.value → ${input.value}`);
 		if (numeric) {
 			input.inputElement.min = '0';
 			input.inputElement.step = '1';
@@ -295,6 +324,8 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 	}
 
 	private _parseList(value: string): readonly string[] {
+		consoleObservableLogger.debug(`>>> Entering _parseList(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseList(value=${value})`);
 		return value.split(/[\n,]/).map(item => item.trim()).filter(item => item.length > 0);
 	}
 
@@ -302,21 +333,28 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 		this._changesTimer.clear();
 		this._debugData = data;
 		this._applyDebugData(data);
+		consoleObservableLogger.debug(`_setDebugData(data=${data}): this._debugData → ${this._debugData}`);
 		if (data?.autoIncrementChanges && this._activeToolbar) {
+			consoleObservableLogger.debug(`>>> Entering _setDebugData(data=${data})`);
 			const timer = new DOM.WindowIntervalTimer(this._activeToolbar.element);
 			this._changesTimer.value = timer;
+			consoleObservableLogger.debug(`_setDebugData(data=${data}): timer → ${timer}`);
 			timer.cancelAndSet(() => this._incrementChanges(), 2000);
+			consoleObservableLogger.debug(`<<< Exiting _setDebugData(data=${data})`);
 		}
 	}
 
 	private _applyDebugData(data: ISessionChatPillsDebugData | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering _applyDebugData(data=${data})`);
 		this._activeToolbar?.setDebugData(data);
 		this._activeBanners?.setDebugData(data);
+		consoleObservableLogger.debug(`<<< Exiting _applyDebugData(data=${data})`);
 	}
 
 	private _incrementChanges(): void {
 		const data = this._debugData;
 		if (!data?.autoIncrementChanges || !this._activeToolbar) {
+			consoleObservableLogger.debug('>>> Entering _incrementChanges()');
 			this._changesTimer.clear();
 			return;
 		}
@@ -333,11 +371,13 @@ class SessionChatPillsDebugService extends Disposable implements ISessionChatPil
 
 	private _setActiveTarget(toolbar: SessionChatInputToolbar | undefined, banners: SessionInputBanners | undefined): void {
 		if (this._activeToolbar === toolbar && this._activeBanners === banners) {
+			consoleObservableLogger.debug(`>>> Entering _setActiveTarget(toolbar=${toolbar},banners=${banners})`);
 			return;
 		}
 		this._setDebugData(undefined);
 		this._activeToolbar = toolbar;
 		this._activeBanners = banners;
+		consoleObservableLogger.debug(`_setActiveTarget(toolbar=${toolbar},banners=${banners}): this._activeToolbar → ${this._activeToolbar}`);
 		this._availableContext.set(!!toolbar);
 	}
 }

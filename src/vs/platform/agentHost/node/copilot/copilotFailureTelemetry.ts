@@ -10,6 +10,7 @@ import { packErrorForTelemetry } from '../../../telemetry/common/errorTelemetry.
 import type { ITelemetryService } from '../../../telemetry/common/telemetry.js';
 import { AgentSession } from '../../common/agent.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getTelemetryChatSessionId } from '../../common/agentTelemetryCorrelation.js';
 import { toInitiatorTelemetry, type IAgentHostInitiatorClassification, type IAgentHostInitiatorTelemetry } from '../agentHostTelemetryReporter.js';
 
@@ -22,7 +23,9 @@ type CopilotStartupFailureResource = 'runtime' | 'cliNative' | 'conpty' | 'sandb
 export class CopilotClientStartupConfigChangedError extends Error {
 	constructor() {
 		super('Copilot startup config changed while the client was starting');
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.name = 'CopilotClientStartupConfigChangedError';
+		consoleObservableLogger.debug(`constructor(): this.name → ${this.name}`);
 	}
 }
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DomUtils from './dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { mainWindow } from './window.js';
 import { memoize } from '../common/decorators.js';
 import { Event as EventUtils } from '../common/event.js';
@@ -86,20 +87,27 @@ export class Gesture extends Disposable {
 
 	private constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this.activeTouches = {};
 		this.handle = null;
+		consoleObservableLogger.debug(`constructor(): this.activeTouches → ${this.activeTouches}`);
 		this._lastSetTapCountTime = 0;
 
+		consoleObservableLogger.debug(`constructor(): this.handle → ${this.handle}`);
 		this._register(EventUtils.runAndSubscribe(DomUtils.onDidRegisterWindow, ({ window, disposables }) => {
 			disposables.add(DomUtils.addDisposableListener(window.document, 'touchstart', (e: TouchEvent) => this.onTouchStart(e), { passive: false }));
+			consoleObservableLogger.debug(`constructor(): this._lastSetTapCountTime → ${this._lastSetTapCountTime}`);
 			disposables.add(DomUtils.addDisposableListener(window.document, 'touchend', (e: TouchEvent) => this.onTouchEnd(window, e)));
 			disposables.add(DomUtils.addDisposableListener(window.document, 'touchmove', (e: TouchEvent) => this.onTouchMove(e), { passive: false }));
 		}, { window: mainWindow, disposables: this._store }));
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public static addTarget(element: HTMLElement): IDisposable {
 		if (!Gesture.isTouchDevice()) {
+			consoleObservableLogger.debug(`>>> Entering addTarget(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting addTarget(element=${element})`);
 			return Disposable.None;
 		}
 		if (!Gesture.INSTANCE) {
@@ -107,11 +115,14 @@ export class Gesture extends Disposable {
 		}
 
 		const remove = Gesture.INSTANCE.targets.push(element);
+		consoleObservableLogger.debug(`addTarget(element=${element}): remove → ${remove}`);
 		return toDisposable(remove);
 	}
 
 	public static ignoreTarget(element: HTMLElement): IDisposable {
 		if (!Gesture.isTouchDevice()) {
+			consoleObservableLogger.debug(`>>> Entering ignoreTarget(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting ignoreTarget(element=${element})`);
 			return Disposable.None;
 		}
 		if (!Gesture.INSTANCE) {
@@ -119,6 +130,7 @@ export class Gesture extends Disposable {
 		}
 
 		const remove = Gesture.INSTANCE.ignoreTargets.push(element);
+		consoleObservableLogger.debug(`ignoreTarget(element=${element}): remove → ${remove}`);
 		return toDisposable(remove);
 	}
 
@@ -127,8 +139,10 @@ export class Gesture extends Disposable {
 	 */
 	@memoize
 	static isTouchDevice(): boolean {
+		consoleObservableLogger.debug('>>> Entering isTouchDevice()');
 		// `'ontouchstart' in window` always evaluates to true with typescript's modern typings. This causes `window` to be
 		// `never` later in `window.navigator`. That's why we need the explicit `window as Window` cast
+		consoleObservableLogger.debug('<<< Exiting isTouchDevice()');
 		return 'ontouchstart' in mainWindow || navigator.maxTouchPoints > 0;
 	}
 
@@ -137,28 +151,37 @@ export class Gesture extends Disposable {
 	 */
 	@memoize
 	static isHoverDevice(): boolean {
+		consoleObservableLogger.debug('>>> Entering isHoverDevice()');
+		consoleObservableLogger.debug('<<< Exiting isHoverDevice()');
 		return mainWindow.matchMedia('(hover: hover)').matches;
 	}
 
 	public override dispose(): void {
 		if (this.handle) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.handle.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this.handle = null;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.handle → ${this.handle}`);
 		super.dispose();
 	}
 
 	private onTouchStart(e: TouchEvent): void {
 		const timestamp = Date.now(); // use Date.now() because on FF e.timeStamp is not epoch based.
+		consoleObservableLogger.debug(`onTouchStart(e=${e}): timestamp → ${timestamp}`);
 
 		if (this.handle) {
+			consoleObservableLogger.debug(`>>> Entering onTouchStart(e=${e})`);
 			this.handle.dispose();
 			this.handle = null;
 		}
 
+		consoleObservableLogger.debug(`onTouchStart(e=${e}): this.handle → ${this.handle}`);
 		for (let i = 0, len = e.targetTouches.length; i < len; i++) {
 			const touch = e.targetTouches.item(i);
+			consoleObservableLogger.debug(`onTouchStart(e=${e}): touch → ${touch}`);
 
 			this.activeTouches[touch.identifier] = {
 				id: touch.identifier,
@@ -172,8 +195,11 @@ export class Gesture extends Disposable {
 			};
 
 			const evt = this.newGestureEvent(EventType.Start, touch.target);
+			consoleObservableLogger.debug(`onTouchStart(e=${e}): evt → ${evt}`);
 			evt.pageX = touch.pageX;
 			evt.pageY = touch.pageY;
+			consoleObservableLogger.debug(`onTouchStart(e=${e}): evt.pageX → ${evt.pageX}`);
+			consoleObservableLogger.debug(`onTouchStart(e=${e}): evt.pageY → ${evt.pageY}`);
 			this.dispatchEvent(evt);
 		}
 
@@ -181,6 +207,7 @@ export class Gesture extends Disposable {
 			e.preventDefault();
 			e.stopPropagation();
 			this.dispatched = false;
+			consoleObservableLogger.debug(`onTouchStart(e=${e}): this.dispatched → ${this.dispatched}`);
 		}
 	}
 
@@ -190,6 +217,7 @@ export class Gesture extends Disposable {
 		const activeTouchCount = Object.keys(this.activeTouches).length;
 
 		for (let i = 0, len = e.changedTouches.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering onTouchEnd(targetWindow=${targetWindow},e=${e})`);
 
 			const touch = e.changedTouches.item(i);
 
@@ -249,21 +277,30 @@ export class Gesture extends Disposable {
 			e.preventDefault();
 			e.stopPropagation();
 			this.dispatched = false;
+			consoleObservableLogger.debug(`onTouchEnd(targetWindow=${targetWindow},e=${e}): this.dispatched → ${this.dispatched}`);
 		}
 	}
 
 	private newGestureEvent(type: string, initialTarget?: EventTarget): GestureEvent {
+		consoleObservableLogger.debug(`>>> Entering newGestureEvent(type=${type},initialTarget=${initialTarget})`);
 		const event = document.createEvent('CustomEvent') as unknown as GestureEvent;
+		consoleObservableLogger.debug(`newGestureEvent(type=${type},initialTarget=${initialTarget}): event → ${event}`);
 		event.initEvent(type, false, true);
 		event.initialTarget = initialTarget;
+		consoleObservableLogger.debug(`newGestureEvent(type=${type},initialTarget=${initialTarget}): event.initialTarget → ${event.initialTarget}`);
+		consoleObservableLogger.debug(`newGestureEvent(type=${type},initialTarget=${initialTarget}): event.tapCount → ${event.tapCount}`);
 		event.tapCount = 0;
+		consoleObservableLogger.debug(`<<< Exiting newGestureEvent(type=${type},initialTarget=${initialTarget})`);
 		return event;
 	}
 
 	private dispatchEvent(event: GestureEvent): void {
 		if (event.type === EventType.Tap) {
+			consoleObservableLogger.debug(`>>> Entering dispatchEvent(event=${event})`);
 			const currentTime = (new Date()).getTime();
 			let setTapCount = 0;
+			consoleObservableLogger.debug(`dispatchEvent(event=${event}): currentTime → ${currentTime}`);
+			consoleObservableLogger.debug(`dispatchEvent(event=${event}): setTapCount → ${setTapCount}`);
 			if (currentTime - this._lastSetTapCountTime > Gesture.CLEAR_TAP_COUNT_TIME) {
 				setTapCount = 1;
 			} else {
@@ -304,16 +341,21 @@ export class Gesture extends Disposable {
 				this.dispatched = true;
 			}
 		}
+		consoleObservableLogger.debug(`dispatchEvent(event=${event}): this.dispatched → ${this.dispatched}`);
 	}
 
 	private inertia(targetWindow: Window, dispatchTo: readonly EventTarget[], t1: number, vX: number, dirX: number, x: number, vY: number, dirY: number, y: number): void {
 		this.handle = DomUtils.scheduleAtNextAnimationFrame(targetWindow, () => {
+			consoleObservableLogger.debug(`>>> Entering inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y})`);
 			const now = Date.now();
 
+			consoleObservableLogger.debug(`inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y}): now → ${now}`);
 			// velocity: old speed + accel_over_time
 			const deltaT = now - t1;
 			let delta_pos_x = 0, delta_pos_y = 0;
+			consoleObservableLogger.debug(`inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y}): delta_pos_x → ${delta_pos_x}`);
 			let stopped = true;
+			consoleObservableLogger.debug(`inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y}): stopped → ${stopped}`);
 
 			vX += Gesture.SCROLL_FRICTION * deltaT;
 			vY += Gesture.SCROLL_FRICTION * deltaT;
@@ -330,12 +372,16 @@ export class Gesture extends Disposable {
 
 			// dispatch translation event
 			const evt = this.newGestureEvent(EventType.Change);
+			consoleObservableLogger.debug(`inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y}): evt → ${evt}`);
 			evt.translationX = delta_pos_x;
 			evt.translationY = delta_pos_y;
+			consoleObservableLogger.debug(`inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y}): evt.translationX → ${evt.translationX}`);
+			consoleObservableLogger.debug(`inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y}): evt.translationY → ${evt.translationY}`);
 			dispatchTo.forEach(d => d.dispatchEvent(evt));
 
 			if (!stopped) {
 				this.inertia(targetWindow, dispatchTo, now, vX, dirX, x + delta_pos_x, vY, dirY, y + delta_pos_y);
+				consoleObservableLogger.debug(`<<< Exiting inertia(targetWindow=${targetWindow},dispatchTo=${dispatchTo},t1=${t1},vX=${vX},dirX=${dirX},x=${x},vY=${vY},dirY=${dirY},y=${y})`);
 			}
 		});
 	}
@@ -344,6 +390,7 @@ export class Gesture extends Disposable {
 		const timestamp = Date.now(); // use Date.now() because on FF e.timeStamp is not epoch based.
 
 		for (let i = 0, len = e.changedTouches.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering onTouchMove(e=${e})`);
 
 			const touch = e.changedTouches.item(i);
 
@@ -358,6 +405,8 @@ export class Gesture extends Disposable {
 			evt.translationX = touch.pageX - data.rollingPageX.at(-1)!;
 			evt.translationY = touch.pageY - data.rollingPageY.at(-1)!;
 			evt.pageX = touch.pageX;
+			consoleObservableLogger.debug(`onTouchMove(e=${e}): evt.pageX → ${evt.pageX}`);
+			consoleObservableLogger.debug(`onTouchMove(e=${e}): evt.pageY → ${evt.pageY}`);
 			evt.pageY = touch.pageY;
 			this.dispatchEvent(evt);
 
@@ -377,6 +426,7 @@ export class Gesture extends Disposable {
 			e.preventDefault();
 			e.stopPropagation();
 			this.dispatched = false;
+			consoleObservableLogger.debug(`onTouchMove(e=${e}): this.dispatched → ${this.dispatched}`);
 		}
 	}
 }

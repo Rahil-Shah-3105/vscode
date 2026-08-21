@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ElicitationRequest, ElicitationResult } from '@anthropic-ai/claude-agent-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { generateUuid } from '../../../../base/common/uuid.js';
 import { ChatInputResponseKind } from '../../common/state/sessionState.js';
 import { ClaudeAgentSession } from './claudeAgentSession.js';
@@ -65,7 +66,9 @@ export async function handleElicitation(
 	// `requestUserInput` unwinds promptly when the SDK cancels the elicitation
 	// (subprocess teardown, upstream abort). Mirrors `claudeCanUseTool.ts`.
 	const abortHandler = () => {
+		consoleObservableLogger.debug('>>> Entering abortHandler()');
 		session.respondToUserInputRequest(requestId, ChatInputResponseKind.Cancel);
+		consoleObservableLogger.debug('<<< Exiting abortHandler()');
 	};
 	options.signal.addEventListener('abort', abortHandler);
 	try {

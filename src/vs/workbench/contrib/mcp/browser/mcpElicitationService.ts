@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,35 +31,49 @@ const noneItem: IQuickPickItem = { id: undefined, label: localize('mcp.elicit.en
 type Pre20251125ElicitationParams = Omit<MCP.ElicitRequestFormParams, 'mode'> & { mode?: undefined };
 
 function isFormElicitation(params: MCP.ElicitRequest['params'] | Pre20251125ElicitationParams): params is (MCP.ElicitRequestFormParams | Pre20251125ElicitationParams) {
+	consoleObservableLogger.debug(`>>> Entering isFormElicitation(params=${params})`);
+	consoleObservableLogger.debug(`<<< Exiting isFormElicitation(params=${params})`);
 	return params.mode === 'form' || (params.mode === undefined && !!(params as Pre20251125ElicitationParams).requestedSchema);
 }
 
 function isUrlElicitation(params: MCP.ElicitRequest['params']): params is MCP.ElicitRequestURLParams {
+	consoleObservableLogger.debug(`>>> Entering isUrlElicitation(params=${params})`);
+	consoleObservableLogger.debug(`<<< Exiting isUrlElicitation(params=${params})`);
 	return params.mode === 'url';
 }
 
 function isLegacyTitledEnumSchema(schema: MCP.PrimitiveSchemaDefinition): schema is MCP.LegacyTitledEnumSchema & { enumNames: string[] } {
+	consoleObservableLogger.debug(`>>> Entering isLegacyTitledEnumSchema(schema=${schema})`);
 	const cast = schema as MCP.LegacyTitledEnumSchema;
+	consoleObservableLogger.debug(`<<< Exiting isLegacyTitledEnumSchema(schema=${schema})`);
 	return cast.type === 'string' && Array.isArray(cast.enum) && Array.isArray(cast.enumNames);
 }
 
 function isUntitledEnumSchema(schema: MCP.PrimitiveSchemaDefinition): schema is MCP.LegacyTitledEnumSchema | MCP.UntitledSingleSelectEnumSchema {
+	consoleObservableLogger.debug(`>>> Entering isUntitledEnumSchema(schema=${schema})`);
 	const cast = schema as MCP.LegacyTitledEnumSchema | MCP.UntitledSingleSelectEnumSchema;
+	consoleObservableLogger.debug(`<<< Exiting isUntitledEnumSchema(schema=${schema})`);
 	return cast.type === 'string' && Array.isArray(cast.enum);
 }
 
 function isTitledSingleEnumSchema(schema: MCP.PrimitiveSchemaDefinition): schema is MCP.TitledSingleSelectEnumSchema {
+	consoleObservableLogger.debug(`>>> Entering isTitledSingleEnumSchema(schema=${schema})`);
 	const cast = schema as MCP.TitledSingleSelectEnumSchema;
+	consoleObservableLogger.debug(`<<< Exiting isTitledSingleEnumSchema(schema=${schema})`);
 	return cast.type === 'string' && Array.isArray(cast.oneOf);
 }
 
 function isUntitledMultiEnumSchema(schema: MCP.PrimitiveSchemaDefinition): schema is MCP.UntitledMultiSelectEnumSchema {
+	consoleObservableLogger.debug(`>>> Entering isUntitledMultiEnumSchema(schema=${schema})`);
 	const cast = schema as MCP.UntitledMultiSelectEnumSchema;
+	consoleObservableLogger.debug(`<<< Exiting isUntitledMultiEnumSchema(schema=${schema})`);
 	return cast.type === 'array' && !!cast.items?.enum;
 }
 
 function isTitledMultiEnumSchema(schema: MCP.PrimitiveSchemaDefinition): schema is MCP.TitledMultiSelectEnumSchema {
+	consoleObservableLogger.debug(`>>> Entering isTitledMultiEnumSchema(schema=${schema})`);
 	const cast = schema as MCP.TitledMultiSelectEnumSchema;
+	consoleObservableLogger.debug(`<<< Exiting isTitledMultiEnumSchema(schema=${schema})`);
 	return cast.type === 'array' && !!cast.items?.anyOf;
 }
 
@@ -138,6 +153,7 @@ export class McpElicitationService implements IMcpElicitationService {
 
 		}).finally(() => store.dispose());
 
+		consoleObservableLogger.debug(`<<< Exiting _elicitForm(server=${server},context=${context},elicitation=${elicitation},token=<redacted>)`);
 		return { kind: ElicitationKind.Form, value, dispose: () => { } };
 	}
 
@@ -306,7 +322,10 @@ export class McpElicitationService implements IMcpElicitationService {
 
 	private _getFieldPlaceholder(schema: MCP.PrimitiveSchemaDefinition, required: boolean): string {
 		let placeholder = schema.description || '';
+		consoleObservableLogger.debug(`_getFieldPlaceholder(schema=${schema},required=${required}): placeholder → ${placeholder}`);
 		if (!required) {
+			consoleObservableLogger.debug(`>>> Entering _getFieldPlaceholder(schema=${schema},required=${required})`);
+			consoleObservableLogger.debug(`<<< Exiting _getFieldPlaceholder(schema=${schema},required=${required})`);
 			placeholder = placeholder ? `${placeholder} (${localize('optional', 'Optional')})` : localize('optional', 'Optional');
 		}
 		return placeholder;
@@ -399,9 +418,11 @@ export class McpElicitationService implements IMcpElicitationService {
 		quickPick.canSelectMany = false;
 
 		const updateItems = () => {
+			consoleObservableLogger.debug('>>> Entering updateItems()');
 			const items: IQuickPickItem[] = [];
 			if (quickPick.value) {
 				const validation = this._validateInput(quickPick.value, schema);
+				consoleObservableLogger.debug(`updateItems(): validation → ${validation}`);
 				quickPick.validationMessage = validation.message;
 				if (validation.isValid) {
 					items.push({ id: '$current', label: `\u27A4 ${quickPick.value}` });
@@ -425,6 +446,7 @@ export class McpElicitationService implements IMcpElicitationService {
 			}
 
 			quickPick.items = items;
+			consoleObservableLogger.debug('<<< Exiting updateItems()');
 		};
 
 		updateItems();
@@ -462,12 +484,15 @@ export class McpElicitationService implements IMcpElicitationService {
 			case 'integer':
 				return this._validateNumber(value, schema);
 			default:
+			consoleObservableLogger.debug(`<<< Exiting _validateInput(value=${value},schema=${schema})`);
 				assertNever(schema);
 		}
 	}
 
 	private _validateString(value: string, schema: MCP.StringSchema): { isValid: boolean; parsedValue?: string; message?: string } {
 		if (schema.minLength && value.length < schema.minLength) {
+			consoleObservableLogger.debug(`>>> Entering _validateString(value=${value},schema=${schema})`);
+			consoleObservableLogger.debug(`<<< Exiting _validateString(value=${value},schema=${schema})`);
 			return { isValid: false, message: localize('mcp.elicit.validation.minLength', 'Minimum length is {0}', schema.minLength) };
 		}
 		if (schema.maxLength && value.length > schema.maxLength) {
@@ -475,6 +500,7 @@ export class McpElicitationService implements IMcpElicitationService {
 		}
 		if (schema.format) {
 			const formatValid = this._validateStringFormat(value, schema.format);
+			consoleObservableLogger.debug(`_validateString(value=${value},schema=${schema}): formatValid → ${formatValid}`);
 			if (!formatValid.isValid) {
 				return formatValid;
 			}
@@ -511,13 +537,17 @@ export class McpElicitationService implements IMcpElicitationService {
 					: { isValid: false, message: localize('mcp.elicit.validation.dateTime', 'Please enter a valid date-time') };
 			}
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _validateStringFormat(value=${value},format=${format})`);
 				return { isValid: true };
 		}
 	}
 
 	private _validateNumber(value: string, schema: MCP.NumberSchema): { isValid: boolean; parsedValue?: number; message?: string } {
 		const parsed = Number(value);
+		consoleObservableLogger.debug(`_validateNumber(value=${value},schema=${schema}): parsed → ${parsed}`);
 		if (isNaN(parsed)) {
+			consoleObservableLogger.debug(`>>> Entering _validateNumber(value=${value},schema=${schema})`);
+			consoleObservableLogger.debug(`<<< Exiting _validateNumber(value=${value},schema=${schema})`);
 			return { isValid: false, message: localize('mcp.elicit.validation.number', 'Please enter a valid number') };
 		}
 		if (schema.type === 'integer' && !Number.isInteger(parsed)) {
@@ -538,17 +568,23 @@ export class McpElicitationService implements IMcpElicitationService {
 	 */
 	private _convertSchemaToQuestions(elicitation: MCP.ElicitRequestFormParams | Pre20251125ElicitationParams): { questions: IChatQuestion[]; idToPropertyMap: Map<string, string> } {
 		const properties = Object.entries(elicitation.requestedSchema.properties);
+		consoleObservableLogger.debug(`_convertSchemaToQuestions(elicitation=${elicitation}): properties → ${properties}`);
 		const requiredFields = new Set(elicitation.requestedSchema.required || []);
+		consoleObservableLogger.debug(`_convertSchemaToQuestions(elicitation=${elicitation}): requiredFields → ${requiredFields}`);
 		const questions: IChatQuestion[] = [];
 		const idToPropertyMap = new Map<string, string>();
+		consoleObservableLogger.debug(`_convertSchemaToQuestions(elicitation=${elicitation}): idToPropertyMap → ${idToPropertyMap}`);
 
 		for (const [propertyName, schema] of properties) {
+			consoleObservableLogger.debug(`>>> Entering _convertSchemaToQuestions(elicitation=${elicitation})`);
 			const id = generateUuid();
 			idToPropertyMap.set(id, propertyName);
+			consoleObservableLogger.debug(`_convertSchemaToQuestions(elicitation=${elicitation}): id → ${id}`);
 
 			const title = schema.title || propertyName;
 			const description = schema.description;
 			const isRequired = requiredFields.has(propertyName);
+			consoleObservableLogger.debug(`_convertSchemaToQuestions(elicitation=${elicitation}): isRequired → ${isRequired}`);
 
 			if (schema.type === 'boolean') {
 				questions.push({
@@ -653,6 +689,7 @@ export class McpElicitationService implements IMcpElicitationService {
 					defaultValue: schema.default !== undefined ? String(schema.default) : undefined,
 					validation: Object.keys(validation).length > 0 ? validation : undefined,
 				});
+			consoleObservableLogger.debug(`<<< Exiting _convertSchemaToQuestions(elicitation=${elicitation})`);
 			}
 		}
 

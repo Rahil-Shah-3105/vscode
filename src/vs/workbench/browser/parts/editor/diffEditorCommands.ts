@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,6 +24,7 @@ export const TOGGLE_DIFF_IGNORE_TRIM_WHITESPACE = 'toggle.diff.ignoreTrimWhitesp
 export const DIFF_SWAP_SIDES = 'workbench.action.compareEditor.swapSides';
 
 export function registerDiffEditorCommands(): void {
+	consoleObservableLogger.debug('>>> Entering registerDiffEditorCommands()');
 	KeybindingsRegistry.registerCommandAndKeybindingRule({
 		id: DIFF_OPEN_SIDE,
 		weight: KeybindingWeight.WorkbenchContrib,
@@ -133,4 +135,5 @@ export function registerDiffEditorCommands(): void {
 		},
 		when: ContextKeyExpr.and(TextCompareEditorActiveContext, ActiveCompareEditorCanSwapContext)
 	});
+	consoleObservableLogger.debug('<<< Exiting registerDiffEditorCommands()');
 }

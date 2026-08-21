@@ -6,6 +6,7 @@
 import * as arrays from '../../base/common/arrays.js';
 import { IScrollPosition, Scrollable } from '../../base/common/scrollable.js';
 import * as strings from '../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISimpleModel } from './viewModel/screenReaderSimpleModel.js';
 import { ICoordinatesConverter } from './coordinatesConverter.js';
 import { IPosition, Position } from './core/position.js';
@@ -227,10 +228,13 @@ export class Viewport {
 	readonly height: number;
 
 	constructor(top: number, left: number, width: number, height: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(top=${top},left=${left},width=${width},height=${height})`);
 		this.top = top | 0;
 		this.left = left | 0;
 		this.width = width | 0;
+		consoleObservableLogger.debug(`constructor(top=${top},left=${left},width=${width},height=${height}): this.top → ${this.top}`);
 		this.height = height | 0;
+		consoleObservableLogger.debug(`<<< Exiting constructor(range=${range},options=${options})`);
 	}
 }
 
@@ -242,8 +246,10 @@ export class MinimapLinesRenderingData {
 		tabSize: number,
 		data: Array<ViewLineData | null>
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(tabSize=${tabSize},data=${data})`);
 		this.tabSize = tabSize;
 		this.data = data;
+		consoleObservableLogger.debug(`constructor(tabSize=${tabSize},data=${data}): this.data → ${this.data}`);
 	}
 }
 
@@ -381,6 +387,8 @@ export class ViewLineRenderingData {
 
 	public static isBasicASCII(lineContent: string, mightContainNonBasicASCII: boolean): boolean {
 		if (mightContainNonBasicASCII) {
+			consoleObservableLogger.debug(`>>> Entering isBasicASCII(lineContent=${lineContent},mightContainNonBasicASCII=${mightContainNonBasicASCII})`);
+		consoleObservableLogger.debug(`<<< Exiting isBasicASCII(lineContent=${lineContent},mightContainNonBasicASCII=${mightContainNonBasicASCII})`);
 			return strings.isBasicASCII(lineContent);
 		}
 		return true;
@@ -388,6 +396,8 @@ export class ViewLineRenderingData {
 
 	public static containsRTL(lineContent: string, isBasicASCII: boolean, mightContainRTL: boolean): boolean {
 		if (!isBasicASCII && mightContainRTL) {
+			consoleObservableLogger.debug(`>>> Entering containsRTL(lineContent=${lineContent},isBasicASCII=${isBasicASCII},mightContainRTL=${mightContainRTL})`);
+		consoleObservableLogger.debug(`<<< Exiting containsRTL(lineContent=${lineContent},isBasicASCII=${isBasicASCII},mightContainRTL=${mightContainRTL})`);
 			return strings.containsRTL(lineContent);
 		}
 		return false;
@@ -401,7 +411,9 @@ export class ViewModelDecoration {
 	public readonly options: IModelDecorationOptions;
 
 	constructor(range: Range, options: IModelDecorationOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(range=${range},options=${options})`);
 		this.range = range;
+		consoleObservableLogger.debug(`>>> Entering constructor(color=${color},zIndex=${zIndex},data=${data})`);
 		this.options = options;
 	}
 }
@@ -422,11 +434,13 @@ export class OverviewRulerDecorationsGroup {
 
 	public static compareByRenderingProps(a: OverviewRulerDecorationsGroup, b: OverviewRulerDecorationsGroup): number {
 		if (a.zIndex === b.zIndex) {
+			consoleObservableLogger.debug(`>>> Entering compareByRenderingProps(a=${a},b=${b})`);
 			if (a.color < b.color) {
 				return -1;
 			}
 			if (a.color > b.color) {
 				return 1;
+			consoleObservableLogger.debug(`<<< Exiting compareByRenderingProps(a=${a},b=${b})`);
 			}
 			return 0;
 		}
@@ -434,6 +448,8 @@ export class OverviewRulerDecorationsGroup {
 	}
 
 	public static equals(a: OverviewRulerDecorationsGroup, b: OverviewRulerDecorationsGroup): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
 		return (
 			a.color === b.color
 			&& a.zIndex === b.zIndex
@@ -442,6 +458,8 @@ export class OverviewRulerDecorationsGroup {
 	}
 
 	public static equalsArr(a: OverviewRulerDecorationsGroup[], b: OverviewRulerDecorationsGroup[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering equalsArr(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equalsArr(a=${a},b=${b})`);
 		return arrays.equals(a, b, OverviewRulerDecorationsGroup.equals);
 	}
 }

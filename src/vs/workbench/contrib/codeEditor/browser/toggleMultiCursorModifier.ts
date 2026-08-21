@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,14 +27,19 @@ export class ToggleMultiCursorModifierAction extends Action2 {
 			title: localize2('toggleLocation', 'Toggle Multi-Cursor Modifier'),
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): configurationService → ${configurationService}`);
 
 		const editorConf = configurationService.getValue<{ multiCursorModifier: 'ctrlCmd' | 'alt' }>('editor');
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorConf → ${editorConf}`);
 		const newValue: 'ctrlCmd' | 'alt' = (editorConf.multiCursorModifier === 'ctrlCmd' ? 'alt' : 'ctrlCmd');
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return configurationService.updateValue(ToggleMultiCursorModifierAction.multiCursorModifierConfigurationKey, newValue);
 	}
 }
@@ -60,9 +66,13 @@ class MultiCursorModifierContextKeyController extends Disposable implements IWor
 	}
 
 	private _update(): void {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const editorConf = this.configurationService.getValue<{ multiCursorModifier: 'ctrlCmd' | 'alt' }>('editor');
+		consoleObservableLogger.debug(`_update(): editorConf → ${editorConf}`);
 		const value = (editorConf.multiCursorModifier === 'ctrlCmd' ? 'ctrlCmd' : 'altKey');
+		consoleObservableLogger.debug(`_update(): value → ${value}`);
 		this._multiCursorModifier.set(value);
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }
 

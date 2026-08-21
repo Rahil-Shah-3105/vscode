@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,12 +19,16 @@ export type UnchangedEditorRegionOptions = {
 };
 
 export function getUnchangedRegionSettings(configurationService: IConfigurationService): (Readonly<UnchangedEditorRegionOptions> & IDisposable) {
+	consoleObservableLogger.debug(`>>> Entering getUnchangedRegionSettings(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting getUnchangedRegionSettings(configurationService=${configurationService})`);
 	return createHideUnchangedRegionOptions(configurationService);
 }
 
 function createHideUnchangedRegionOptions(configurationService: IConfigurationService): UnchangedEditorRegionOptions & { dispose: () => void } {
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`createHideUnchangedRegionOptions(configurationService=${configurationService}): disposables → ${disposables}`);
 	const unchangedRegionsEnablementEmitter = disposables.add(new Emitter<boolean>());
+	consoleObservableLogger.debug(`createHideUnchangedRegionOptions(configurationService=${configurationService}): unchangedRegionsEnablementEmitter → ${unchangedRegionsEnablementEmitter}`);
 
 	const result = {
 		options: {
@@ -39,6 +44,7 @@ function createHideUnchangedRegionOptions(configurationService: IConfigurationSe
 		dispose: () => disposables.dispose()
 	};
 
+	consoleObservableLogger.debug(`createHideUnchangedRegionOptions(configurationService=${configurationService}): result → ${result}`);
 	disposables.add(configurationService.onDidChangeConfiguration(e => {
 		if (e.affectsConfiguration('diffEditor.hideUnchangedRegions.minimumLineCount')) {
 			result.options.minimumLineCount = configurationService.getValue<number>('diffEditor.hideUnchangedRegions.minimumLineCount');

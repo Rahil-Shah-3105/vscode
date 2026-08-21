@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -196,6 +197,7 @@ class EntitySubscription<TRef extends EntityRef, TValue extends EntityValue> {
 
 	update(options: GitHubResourceSubscriptionOptions): void {
 		if (this._disposed || this.entry.disposed) {
+			consoleObservableLogger.debug(`>>> Entering update(options=${options})`);
 			throw new Error('GitHub resource subscription has been disposed');
 		}
 		this.options = options;
@@ -211,6 +213,8 @@ class EntitySubscription<TRef extends EntityRef, TValue extends EntityValue> {
 
 	dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._disposed = true;
@@ -244,36 +248,50 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	}
 
 	subscribeRepository(ref: GitHubRepositoryRef, options: GitHubResourceSubscriptionOptions): GitHubRepositorySubscription {
+		consoleObservableLogger.debug(`>>> Entering subscribeRepository(ref=${ref},options=${options})`);
 		const normalized = normalizeRepositoryRef(ref);
+		consoleObservableLogger.debug(`subscribeRepository(ref=${ref},options=${options}): normalized → ${normalized}`);
 		const entry = this._getOrCreateEntity<GitHubRepositoryRef, GitHubRepository>('repository', normalized);
+		consoleObservableLogger.debug(`subscribeRepository(ref=${ref},options=${options}): entry → ${entry}`);
 		const subscription = new EntitySubscription(entry.resource as GitHubRepositoryResource, entry, this, options);
+		consoleObservableLogger.debug(`subscribeRepository(ref=${ref},options=${options}): subscription → ${subscription}`);
 		entry.subscriptions.add(subscription);
 		this._logService.trace(`[GitHubQueryService] Added repository subscription for ${formatEntityRef(entry.ref)} (entry ${entry.id}, subscriptions: ${entry.subscriptions.size})`);
 		this._activateEntity(entry);
+		consoleObservableLogger.debug(`<<< Exiting subscribeRepository(ref=${ref},options=${options})`);
 		return subscription;
 	}
 
 	subscribeIssue(ref: GitHubIssueRef, options: GitHubResourceSubscriptionOptions): GitHubIssueSubscription {
+		consoleObservableLogger.debug(`>>> Entering subscribeIssue(ref=${ref},options=${options})`);
 		const normalized = normalizeIssueRef(ref);
+		consoleObservableLogger.debug(`subscribeIssue(ref=${ref},options=${options}): normalized → ${normalized}`);
 		const entry = this._getOrCreateEntity<GitHubIssueRef, GitHubIssue>('issue', normalized);
+		consoleObservableLogger.debug(`subscribeIssue(ref=${ref},options=${options}): entry → ${entry}`);
 		const subscription = new EntitySubscription(entry.resource as GitHubIssueResource, entry, this, options);
+		consoleObservableLogger.debug(`subscribeIssue(ref=${ref},options=${options}): subscription → ${subscription}`);
 		entry.subscriptions.add(subscription);
 		this._logService.trace(`[GitHubQueryService] Added issue subscription for ${formatEntityRef(entry.ref)} (entry ${entry.id}, subscriptions: ${entry.subscriptions.size})`);
 		this._activateEntity(entry);
+		consoleObservableLogger.debug(`<<< Exiting subscribeIssue(ref=${ref},options=${options})`);
 		return subscription;
 	}
 
 	async compare(ref: GitHubRepositoryRef, base: string, head: string, signal: AbortSignal): Promise<GitHubComparison> {
 		const normalized = normalizeRepositoryRef(ref);
 		if (!base || !head) {
+			consoleObservableLogger.debug(`>>> Entering compare(ref=${ref},base=${base},head=${head},signal=${signal})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(ref=${ref},base=${base},head=${head},signal=${signal})`);
 			throw new Error('GitHub comparison requires base and head refs');
 		}
 		return this._withCredential(normalized, signal, async (credential, combinedSignal) => {
 			const commits: GitHubComparisonCommit[] = [];
 			let files: GitHubChangedFile[] = [];
 			let filesPresent = false;
+			consoleObservableLogger.debug(`compare(ref=${ref},base=${base},head=${head},signal=${signal}): filesPresent → ${filesPresent}`);
 			let first: object | undefined;
 			let totalCommits = 0;
+			consoleObservableLogger.debug(`compare(ref=${ref},base=${base},head=${head},signal=${signal}): totalCommits → ${totalCommits}`);
 			for (let page = 1; page <= maximumPaginationPages; page++) {
 				const response = await this._transport.rest<unknown>(credential.account, credential.token, {
 					method: 'GET',
@@ -287,6 +305,9 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				commits.push(...arrayProperty(value, 'commits').map(toComparisonCommit));
 				if (page === 1) {
 					const fileValues = optionalArrayProperty(value, 'files');
+					consoleObservableLogger.debug(`compare(ref=${ref},base=${base},head=${head},signal=${signal}): response → ${response}`);
+					consoleObservableLogger.debug(`compare(ref=${ref},base=${base},head=${head},signal=${signal}): value → ${value}`);
+					consoleObservableLogger.debug(`compare(ref=${ref},base=${base},head=${head},signal=${signal}): fileValues → ${fileValues}`);
 					filesPresent = fileValues !== undefined;
 					files = (fileValues ?? []).map(toChangedFile);
 				}
@@ -298,6 +319,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				throw new GitHubRequestError('GitHub comparison did not return a response', 'malformedResponse');
 			}
 			const mergeBaseSha = requiredString(objectProperty(first, 'merge_base_commit'), 'sha');
+			consoleObservableLogger.debug(`compare(ref=${ref},base=${base},head=${head},signal=${signal}): files → ${files}`);
 			const commitsComplete = commits.length >= totalCommits;
 			return {
 				baseSha: requiredString(objectProperty(first, 'base_commit'), 'sha'),
@@ -316,6 +338,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	}
 
 	async listPullRequests(ref: GitHubRepositoryRef, cursor: string | undefined, signal: AbortSignal): Promise<GitHubPullRequestsPage> {
+		consoleObservableLogger.debug(`>>> Entering listPullRequests(ref=${ref},cursor=${cursor},signal=${signal})`);
 		return this._graphqlWithCredential(ref, listPullRequestsQuery, {
 			owner: ref.owner,
 			repo: ref.repo,
@@ -330,19 +353,25 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				hasNextPage: booleanProperty(pageInfo, 'hasNextPage') ?? false,
 			};
 		});
+		consoleObservableLogger.debug(`<<< Exiting listPullRequests(ref=${ref},cursor=${cursor},signal=${signal})`);
 	}
 
 	listPullRequestsWaitingForReview(ref: GitHubRepositoryRef, signal: AbortSignal): Promise<readonly GitHubPullRequestSummary[]> {
+		consoleObservableLogger.debug(`>>> Entering listPullRequestsWaitingForReview(ref=${ref},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting listPullRequestsWaitingForReview(ref=${ref},signal=${signal})`);
 		return this._searchPullRequests(ref, `repo:${ref.owner}/${ref.repo} is:pr is:open review-requested:@me sort:updated-desc`, true, false, signal);
 	}
 
 	listPullRequestsAssignedToViewer(ref: GitHubRepositoryRef, signal: AbortSignal): Promise<readonly GitHubPullRequestSummary[]> {
+		consoleObservableLogger.debug(`>>> Entering listPullRequestsAssignedToViewer(ref=${ref},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting listPullRequestsAssignedToViewer(ref=${ref},signal=${signal})`);
 		return this._searchPullRequests(ref, `repo:${ref.owner}/${ref.repo} is:pr is:open assignee:@me sort:updated-desc`, false, true, signal);
 	}
 
 	async getPullRequestContext(ref: PullRequestRef, signal: AbortSignal): Promise<GitHubPullRequestContext> {
 		const repositoryRef = normalizeRepositoryRef(ref);
 		return this._withCredential(repositoryRef, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering getPullRequestContext(ref=${ref},signal=${signal})`);
 			const root = `pulls/${ref.number}`;
 			const [coreResponse, files, issueComments, reviewComments] = await Promise.all([
 				this._transport.rest<unknown>(credential.account, credential.token, {
@@ -358,10 +387,12 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 			const pullRequest = asObject(coreResponse.data, 'GitHub pull request context was malformed');
 			const base = objectProperty(pullRequest, 'base');
 			const head = objectProperty(pullRequest, 'head');
+			consoleObservableLogger.debug(`getPullRequestContext(ref=${ref},signal=${signal}): base → ${base}`);
 			const comments: GitHubPullRequestContextComment[] = [
 				...issueComments.map(value => toContextComment('issue', value)),
 				...reviewComments.map(value => toContextComment('review', value)),
 			].sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.updatedAt.localeCompare(right.updatedAt));
+				consoleObservableLogger.debug(`<<< Exiting getPullRequestContext(ref=${ref},signal=${signal})`);
 			return {
 				ref,
 				url: requiredString(pullRequest, 'html_url'),
@@ -404,6 +435,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	async findPullRequestByHeadSha(ref: GitHubRepositoryRef, sha: string, signal: AbortSignal): Promise<GitHubPullRequestLookup | undefined> {
 		const normalized = normalizeRepositoryRef(ref);
 		return this._withCredential(normalized, signal, async (credential, combinedSignal) => {
+		consoleObservableLogger.debug(`>>> Entering findPullRequestByHeadSha(ref=${ref},sha=${sha},signal=${signal})`);
 			let values: readonly unknown[];
 			try {
 				const response = await this._transport.rest<unknown>(credential.account, credential.token, {
@@ -415,6 +447,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				values = asArray(response.data, 'GitHub commit pull request lookup response was malformed');
 			} catch (error) {
 				if (error instanceof GitHubRequestError && error.statusCode === 422 && error.responseBody?.includes('No commit found for SHA')) {
+					consoleObservableLogger.debug(`findPullRequestByHeadSha(ref=${ref},sha=${sha},signal=${signal}): response → ${response}`);
 					return undefined;
 				}
 				throw error;
@@ -423,13 +456,17 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				return undefined;
 			}
 			const atHead = values.filter(value => stringProperty(objectProperty(asObject(value, 'GitHub pull request was malformed'), 'head'), 'sha') === sha);
+			consoleObservableLogger.debug(`findPullRequestByHeadSha(ref=${ref},sha=${sha},signal=${signal}): atHead → ${atHead}`);
 			const open = atHead.filter(value => stringProperty(asObject(value, 'GitHub pull request was malformed'), 'state') === 'open');
 			const candidates = open.length > 0 ? open : atHead;
+			consoleObservableLogger.debug(`findPullRequestByHeadSha(ref=${ref},sha=${sha},signal=${signal}): open → ${open}`);
 			return candidates.length === 1 ? toPullRequestLookup(normalized, candidates[0]) : undefined;
 		});
 	}
 
 	getRecentAssignedIssues(ref: GitHubRepositoryRef, signal: AbortSignal): Promise<readonly GitHubRecentIssue[]> {
+		consoleObservableLogger.debug(`>>> Entering getRecentAssignedIssues(ref=${ref},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting getRecentAssignedIssues(ref=${ref},signal=${signal})`);
 		return this._graphqlWithCredential(ref, recentIssuesQuery, {
 			query: `repo:${ref.owner}/${ref.repo} is:issue is:open assignee:@me sort:updated-desc`,
 		}, signal, data => arrayProperty(objectProperty(asObject(data, 'GitHub recent issues response was malformed'), 'search'), 'nodes')
@@ -438,6 +475,8 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	}
 
 	getRecentAuthoredPullRequests(ref: GitHubRepositoryRef, signal: AbortSignal): Promise<readonly GitHubRecentPullRequest[]> {
+		consoleObservableLogger.debug(`>>> Entering getRecentAuthoredPullRequests(ref=${ref},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting getRecentAuthoredPullRequests(ref=${ref},signal=${signal})`);
 		return this._graphqlWithCredential(ref, recentPullRequestsQuery, {
 			query: `repo:${ref.owner}/${ref.repo} is:pr is:open author:@me sort:updated-desc`,
 		}, signal, data => arrayProperty(objectProperty(asObject(data, 'GitHub recent pull requests response was malformed'), 'search'), 'nodes')
@@ -449,6 +488,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 		const result: GitHubRecentPullRequestReviewThread[] = [];
 		let after: string | undefined;
 		for (let page = 0; page < maximumPaginationPages; page++) {
+			consoleObservableLogger.debug(`>>> Entering getPullRequestReviewThreadSummary(ref=${ref},signal=${signal})`);
 			const response = await this._graphqlRaw(ref, reviewThreadSummaryQuery, {
 				owner: ref.owner,
 				repo: ref.repo,
@@ -459,10 +499,13 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 			result.push(...arrayProperty(connection, 'nodes').filter(isObject).map(toReviewThreadSummary));
 			const pageInfo = objectProperty(connection, 'pageInfo');
 			if (!booleanProperty(pageInfo, 'hasNextPage')) {
+				consoleObservableLogger.debug(`getPullRequestReviewThreadSummary(ref=${ref},signal=${signal}): response → ${response}`);
 				return result;
 			}
 			after = requiredString(pageInfo, 'endCursor');
+			consoleObservableLogger.debug(`getPullRequestReviewThreadSummary(ref=${ref},signal=${signal}): connection → ${connection}`);
 		}
+		consoleObservableLogger.debug(`getPullRequestReviewThreadSummary(ref=${ref},signal=${signal}): after → ${after}`);
 		throw new GitHubRequestError('GitHub review-thread summary pagination exceeded its page limit', 'malformedResponse');
 	}
 
@@ -500,7 +543,9 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 
 	updateEntitySubscription(entry: EntityEntry<EntityRef, EntityValue>): void {
 		if (this._shouldPollEntity(entry)) {
+			consoleObservableLogger.debug(`>>> Entering updateEntitySubscription(entry=${entry})`);
 			this._scheduleEntity(entry, this._clock.now() + this._pollDelay(entry));
+			consoleObservableLogger.debug(`<<< Exiting updateEntitySubscription(entry=${entry})`);
 		}
 	}
 
@@ -529,6 +574,8 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	removeEntitySubscription(subscription: EntitySubscription<EntityRef, EntityValue>): void {
 		const entry = subscription.entry;
 		if (!entry.subscriptions.delete(subscription)) {
+			consoleObservableLogger.debug(`>>> Entering removeEntitySubscription(subscription=${subscription})`);
+			consoleObservableLogger.debug(`<<< Exiting removeEntitySubscription(subscription=${subscription})`);
 			return;
 		}
 		if (entry.subscriptions.size > 0) {
@@ -551,6 +598,8 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 
 	clear(): void {
 		for (const entry of [...this._entries]) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			this._disposeEntity(entry);
 		}
 		this._scheduler.clear();
@@ -578,13 +627,17 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 
 	private _activateEntity(entry: EntityEntry<EntityRef, EntityValue>): void {
 		let resumed = false;
+		consoleObservableLogger.debug(`_activateEntity(entry=${entry}): resumed → ${resumed}`);
 		if (entry.dormantAt !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering _activateEntity(entry=${entry})`);
 			entry.dormantAt = undefined;
 			this._dormant.delete(entry.id);
 			this._scheduler.cancel(this._dormantTaskKey(entry));
+			consoleObservableLogger.debug(`<<< Exiting _activateEntity(entry=${entry})`);
 			resumed = true;
 		}
 		const state = entry.state.get();
+		consoleObservableLogger.debug(`_activateEntity(entry=${entry}): entry.dormantAt → ${entry.dormantAt}`);
 		if (state.status === 'missing'
 			|| state.status === 'stale'
 			|| state.status === 'error'
@@ -609,7 +662,11 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 		this._logService.trace(`[GitHubQueryService] Refreshing ${entry.kind} ${formatEntityRef(entry.ref)} (entry ${entry.id})`);
 		try {
 			credential = await this._credentials.getCredential(controller.signal);
+			consoleObservableLogger.debug(`_runEntityFetch(entry=${entry},controller=${controller}): previous → ${previous}`);
+			consoleObservableLogger.debug(`_runEntityFetch(entry=${entry},controller=${controller}): startedAt → ${startedAt}`);
 			if (!sameAccount(entry.ref, credential)) {
+				consoleObservableLogger.debug(`>>> Entering _runEntityFetch(entry=${entry},controller=${controller})`);
+				consoleObservableLogger.debug(`<<< Exiting _runEntityFetch(entry=${entry},controller=${controller})`);
 				throw new GitHubRequestError('GitHub resource account does not match the current credential', 'authentication');
 			}
 			const response = await this._transport.rest<unknown>(credential.account, credential.token, {
@@ -621,6 +678,8 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				priority: toRequestPriority(this._effectivePriority(entry)),
 			}, AbortSignal.any([controller.signal, credential.signal]));
 			if (entry.disposed || controller.signal.aborted || entry.subscriptions.size === 0) {
+				consoleObservableLogger.debug(`>>> Entering _effectivePriority(entry=${entry})`);
+				consoleObservableLogger.debug(`<<< Exiting _effectivePriority(entry=${entry})`);
 				return;
 			}
 			const value = entry.kind === 'repository'
@@ -638,6 +697,8 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 			}
 			this._logService.trace(`[GitHubQueryService] Refreshed ${entry.kind} ${formatEntityRef(entry.ref)} in ${this._clock.now() - startedAt}ms (entry ${entry.id})`);
 			if (this._shouldPollEntity(entry)) {
+				consoleObservableLogger.debug(`_runEntityFetch(entry=${entry},controller=${controller}): response → ${response}`);
+				consoleObservableLogger.debug(`_runEntityFetch(entry=${entry},controller=${controller}): value → ${value}`);
 				this._scheduleEntity(entry, this._clock.now() + this._pollDelay(entry) + this._clock.jitter(this._policy.jitter));
 			}
 		} catch (error) {
@@ -684,6 +745,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 		variables: Readonly<Record<string, unknown>>,
 		signal: AbortSignal,
 	): Promise<unknown> {
+		consoleObservableLogger.debug(`>>> Entering _graphqlRaw(ref=${ref},query=${query},variables=${variables},signal=${signal})`);
 		return this._withCredential(ref, signal, async (credential, combinedSignal) => {
 			const capabilities = await this._capabilities.getCapabilities(credential, undefined, combinedSignal);
 			if (!capabilities.graphql) {
@@ -709,6 +771,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 				if (error instanceof GitHubRequestError && error.kind === 'schema') {
 					this._unsupportedGraphQLQueries.add(queryKey);
 				}
+				consoleObservableLogger.debug(`<<< Exiting _graphqlRaw(ref=${ref},query=${query},variables=${variables},signal=${signal})`);
 				throw error;
 			}
 		});
@@ -775,9 +838,12 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	private _canonicalizeRepository(entry: EntityEntry<GitHubRepositoryRef, GitHubRepository>, repository: GitHubRepository): void {
 		const [owner, repo, extra] = repository.nameWithOwner.split('/');
 		if (!owner || !repo || extra) {
+			consoleObservableLogger.debug(`>>> Entering _canonicalizeRepository(entry=${entry},repository=${repository})`);
+			consoleObservableLogger.debug(`<<< Exiting _canonicalizeRepository(entry=${entry},repository=${repository})`);
 			return;
 		}
 		entry.ref = { ...entry.ref, owner, repo };
+		consoleObservableLogger.debug(`_canonicalizeRepository(entry=${entry},repository=${repository}): entry.ref → ${entry.ref}`);
 		const alias = entityKey('repository', entry.ref);
 		if (!this._entriesByKey.has(alias)) {
 			this._entriesByKey.set(alias, entry as EntityEntry<EntityRef, EntityValue>);
@@ -789,6 +855,7 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	private _handleCredentialInvalidation(event: GitHubCredentialInvalidation): void {
 		this._logService.debug(`[GitHubQueryService] Handling credential invalidation (${event.reason}) for ${this._entries.size} resource(s)`);
 		for (const entry of [...this._entries]) {
+			consoleObservableLogger.debug(`>>> Entering _handleCredentialInvalidation(event=${event})`);
 			if (!event.credential || sameAccount(entry.ref, event.credential)) {
 				if (event.reason === 'replacement' || event.reason === 'authentication') {
 					const current = entry.state.get();
@@ -800,9 +867,11 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 					}, undefined);
 					if (entry.subscriptions.size > 0) {
 						this._scheduleEntity(entry, this._clock.now());
+						consoleObservableLogger.debug(`_handleCredentialInvalidation(event=${event}): current → ${current}`);
 					}
 				} else {
 					this._disposeEntity(entry);
+					consoleObservableLogger.debug(`<<< Exiting _handleCredentialInvalidation(event=${event})`);
 				}
 			}
 		}
@@ -810,9 +879,12 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 
 	private _disposeEntity(entry: EntityEntry<EntityRef, EntityValue>): void {
 		if (entry.disposed) {
+			consoleObservableLogger.debug(`>>> Entering _disposeEntity(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _disposeEntity(entry=${entry})`);
 			return;
 		}
 		entry.disposed = true;
+		consoleObservableLogger.debug(`_disposeEntity(entry=${entry}): entry.disposed → ${entry.disposed}`);
 		this._logService.trace(`[GitHubQueryService] Disposing ${entry.kind} ${formatEntityRef(entry.ref)} (entry ${entry.id})`);
 		entry.operation?.controller.abort(new Error('GitHub resource was disposed'));
 		this._scheduler.cancel(this._entityTaskKey(entry));
@@ -829,14 +901,18 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 
 	private _trimDormant(): void {
 		while (this._dormant.size > this._policy.maximumDormantEntries) {
+			consoleObservableLogger.debug('>>> Entering _trimDormant()');
 			const oldest = [...this._dormant.values()]
 				.sort((left, right) => (left.dormantAt ?? 0) - (right.dormantAt ?? 0) || left.id - right.id)[0];
 			this._disposeEntity(oldest);
+			consoleObservableLogger.debug('<<< Exiting _trimDormant()');
 		}
 	}
 
 	private _scheduleEntity(entry: EntityEntry<EntityRef, EntityValue>, dueAt: number): void {
 		if (entry.disposed || entry.subscriptions.size === 0) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleEntity(entry=${entry},dueAt=${dueAt})`);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleEntity(entry=${entry},dueAt=${dueAt})`);
 			return;
 		}
 		this._scheduler.schedule(this._entityTaskKey(entry), dueAt, () => {
@@ -862,11 +938,15 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	}
 
 	private _pollDelay(entry: EntityEntry<EntityRef, EntityValue>): number {
+		consoleObservableLogger.debug(`>>> Entering _pollDelay(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting _pollDelay(entry=${entry})`);
 		return this._effectivePriority(entry) === 'background' ? this._policy.background : this._policy.visible;
 	}
 
 	private _shouldPollEntity(entry: EntityEntry<EntityRef, EntityValue>): boolean {
 		if (entry.kind === 'repository') {
+			consoleObservableLogger.debug(`>>> Entering _shouldPollEntity(entry=${entry})`);
+			consoleObservableLogger.debug(`<<< Exiting _shouldPollEntity(entry=${entry})`);
 			return true;
 		}
 		const state = entry.state.get();
@@ -874,15 +954,22 @@ export class GitHubQueryService extends Disposable implements IGitHubQuery {
 	}
 
 	private _entityTaskKey(entry: EntityEntry<EntityRef, EntityValue>): string {
+		consoleObservableLogger.debug(`>>> Entering _entityTaskKey(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting _entityTaskKey(entry=${entry})`);
 		return `entity\x00${entry.id}`;
 	}
 
 	private _dormantTaskKey(entry: EntityEntry<EntityRef, EntityValue>): string {
+		consoleObservableLogger.debug(`>>> Entering _dormantTaskKey(entry=${entry})`);
+		consoleObservableLogger.debug(`<<< Exiting _dormantTaskKey(entry=${entry})`);
 		return `entity-dormant\x00${entry.id}`;
 	}
 
 	private _restUrl(ref: GitHubRepositoryRef, route: string): string {
+		consoleObservableLogger.debug(`>>> Entering _restUrl(ref=${ref},route=${route})`);
 		const suffix = route ? `/${route}` : '';
+		consoleObservableLogger.debug(`_restUrl(ref=${ref},route=${route}): suffix → ${suffix}`);
+		consoleObservableLogger.debug(`<<< Exiting _restUrl(ref=${ref},route=${route})`);
 		return `${this._endpoint.getApiBaseUri()}/repos/${encodeURIComponent(ref.owner)}/${encodeURIComponent(ref.repo)}${suffix}`;
 	}
 }

@@ -14,6 +14,7 @@ import type { RequestId } from './protocol/generated/RequestId.js';
 import type { ServerNotification } from './protocol/generated/ServerNotification.js';
 import type { ServerRequest } from './protocol/generated/ServerRequest.js';
 import type { IAgentHostTraceContext } from '../../common/otel/agentHostOTelService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // #region Wire types
 //
@@ -218,21 +219,27 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 		private readonly _graceKillMs = GRACE_KILL_MS,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_transport=${_transport},_onLog=${_onLog},_graceKillMs=${_graceKillMs})`);
 		this._register(this._transport.onExit(e => this._handleExit(e)));
 		this._transport.stdout.setEncoding?.('utf8');
+		consoleObservableLogger.debug(`<<< Exiting constructor(_transport=${_transport},_onLog=${_onLog},_graceKillMs=${_graceKillMs})`);
 		this._register(this._listenToStdout());
 	}
 
 	private _listenToStdout(): IDisposable {
 		const onData = (chunk: string | Buffer) => {
+			consoleObservableLogger.debug('>>> Entering _listenToStdout()');
 			const text = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+			consoleObservableLogger.debug(`>>> Entering onData(chunk=${chunk})`);
 			this._buf += text;
 			let nl: number;
 			while ((nl = this._buf.indexOf('\n')) >= 0) {
 				const line = this._buf.slice(0, nl);
+				consoleObservableLogger.debug(`onData(chunk=${chunk}): line → ${line}`);
 				this._buf = this._buf.slice(nl + 1);
 				const trimmed = line.trim();
 				if (trimmed.length === 0) {
+					consoleObservableLogger.debug(`onData(chunk=${chunk}): trimmed → ${trimmed}`);
 					continue;
 				}
 				let parsed: WireMessage;
@@ -243,6 +250,8 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 					continue;
 				}
 				this._dispatch(parsed);
+				consoleObservableLogger.debug(`<<< Exiting onData(chunk=${chunk})`);
+			consoleObservableLogger.debug('<<< Exiting _listenToStdout()');
 			}
 		};
 		this._transport.stdout.on('data', onData);
@@ -251,15 +260,20 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 
 	private _dispatch(msg: WireMessage): void {
 		const hasId = hasKey(msg, { id: true });
+		consoleObservableLogger.debug(`_dispatch(msg=${msg}): hasId → ${hasId}`);
 		const hasMethod = hasKey(msg, { method: true });
+		consoleObservableLogger.debug(`_dispatch(msg=${msg}): hasMethod → ${hasMethod}`);
 		// Response envelope (has id and either result or error, no method).
 		if (hasId && !hasMethod && (hasKey(msg, { result: true }) || hasKey(msg, { error: true }))) {
+			consoleObservableLogger.debug(`>>> Entering _dispatch(msg=${msg})`);
 			if (typeof msg.id !== 'number') {
 				this._log('warn', `unsolicited response id=${msg.id}`);
 				return;
 			}
 			const id = msg.id;
+			consoleObservableLogger.debug(`_dispatch(msg=${msg}): id → ${id}`);
 			const pending = this._pending.get(id);
+			consoleObservableLogger.debug(`_dispatch(msg=${msg}): pending → ${pending}`);
 			if (!pending) {
 				this._log('warn', `unsolicited response id=${msg.id}`);
 				return;
@@ -270,6 +284,7 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 			} else {
 				pending.resolve((msg as IWireResponseSuccess).result);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _dispatch(msg=${msg})`);
 			return;
 		}
 
@@ -290,7 +305,9 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 
 	private async _handleServerRequest(msg: ServerRequest): Promise<void> {
 		const handler = this._requestHandlers.get(msg.method);
+		consoleObservableLogger.debug(`_handleServerRequest(msg=${msg}): handler → ${handler}`);
 		if (!handler) {
+			consoleObservableLogger.debug(`>>> Entering _handleServerRequest(msg=${msg})`);
 			this._writeMessage({
 				id: msg.id,
 				error: {
@@ -298,10 +315,14 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 					message: `Method not found: ${msg.method}`,
 				},
 			});
+			consoleObservableLogger.debug(`>>> Entering _writeMessage(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting _writeMessage(message=${message})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleServerRequest(msg=${msg})`);
 			return;
 		}
 		try {
 			const result = await handler(msg.params);
+			consoleObservableLogger.debug(`_handleServerRequest(msg=${msg}): result → ${result}`);
 			if (result.error) {
 				this._writeMessage({ id: msg.id, error: result.error });
 			} else {
@@ -319,11 +340,14 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 
 	private _handleServerNotification(msg: ServerNotification): void {
 		const handler = this._notificationHandlers.get(msg.method);
+		consoleObservableLogger.debug(`_handleServerNotification(msg=${msg}): handler → ${handler}`);
 		if (!handler) {
+			consoleObservableLogger.debug(`>>> Entering _handleServerNotification(msg=${msg})`);
 			// Tolerate unhandled notifications (newer codex versions may add
 			// notifications we don't handle yet). Warn so every dropped method is
 			// intentionally triaged by CodexAgent instead of disappearing silently.
 			this._log('warn', `dropping unhandled notification: ${msg.method}`);
+			consoleObservableLogger.debug(`<<< Exiting _handleServerNotification(msg=${msg})`);
 			return;
 		}
 		try {
@@ -348,10 +372,14 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 
 	private _handleExit(e: { code: number | null; signal: NodeJS.Signals | null }): void {
 		if (this._exited) {
+			consoleObservableLogger.debug(`>>> Entering _handleExit(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleExit(e=${e})`);
 			return;
 		}
 		this._exited = true;
 		const reason = `codex app-server exited (code=${e.code}, signal=${e.signal})`;
+		consoleObservableLogger.debug(`_handleExit(e=${e}): this._exited → ${this._exited}`);
+		consoleObservableLogger.debug(`_handleExit(e=${e}): reason → ${reason}`);
 		for (const [id, pending] of this._pending) {
 			pending.reject(new JsonRpcError(JsonRpcErrorCode.InternalError, `${reason}; request id=${id} (${pending.method}) aborted`));
 		}
@@ -365,12 +393,15 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 		trace?: IAgentHostTraceContext,
 	): Promise<R> {
 		if (this._disposed) {
+			consoleObservableLogger.debug(`>>> Entering request(method=${method},params=${params},trace=${trace})`);
+			consoleObservableLogger.debug(`<<< Exiting request(method=${method},params=${params},trace=${trace})`);
 			return Promise.reject(new CancellationError());
 		}
 		if (this._exited) {
 			return Promise.reject(new JsonRpcError(JsonRpcErrorCode.InternalError, 'transport has exited'));
 		}
 		const id = this._nextId++;
+		consoleObservableLogger.debug(`request(method=${method},params=${params},trace=${trace}): id → ${id}`);
 		return new Promise<R>((resolve, reject) => {
 			this._pending.set(id, { method, resolve: resolve as (v: unknown) => void, reject });
 			const ok = this._writeMessage({
@@ -394,6 +425,8 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 		// payload). Don't include the key in that case.
 		const payload: { method: string; params?: unknown } = { method };
 		if (params !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering notify(method=${method},params=${params})`);
+			consoleObservableLogger.debug(`<<< Exiting notify(method=${method},params=${params})`);
 			payload.params = params;
 		}
 		this._writeMessage(payload);
@@ -416,6 +449,7 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 		handler: (params: ServerRequestParams<M>) => Promise<ServerRequestHandlerResult<R>> | ServerRequestHandlerResult<R>,
 	): IDisposable {
 		const wrapped = async (params: unknown): Promise<ServerRequestHandlerResult<unknown>> => {
+			consoleObservableLogger.debug(`>>> Entering wrapped(params=${params})`);
 			return await handler(params as ServerRequestParams<M>);
 		};
 		this._requestHandlers.set(method, wrapped);
@@ -428,11 +462,15 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 
 	override dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.error('Exception in dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._disposed = true;
 		// Reject anything still pending so callers don't hang.
 		for (const pending of this._pending.values()) {
+			consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 			pending.reject(new CancellationError());
 		}
 		this._pending.clear();
@@ -448,6 +486,7 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 				} catch { /* already dead */ }
 			}, this._graceKillMs) as unknown as { unref?(): void };
 			this._transport.onExitOnce(() => {
+				consoleObservableLogger.debug(`dispose(): timer → ${timer}`);
 				clearTimeout(timer as unknown as ReturnType<typeof setTimeout>);
 			});
 			timer.unref?.();
@@ -456,7 +495,9 @@ export class CodexAppServerClient extends Disposable implements ICodexAppServerC
 	}
 
 	private _log(level: 'info' | 'warn' | 'error', message: string): void {
+		consoleObservableLogger.debug(`>>> Entering _log(level=${level},message=${message})`);
 		this._onLog?.(level, message);
+		consoleObservableLogger.debug(`<<< Exiting _log(level=${level},message=${message})`);
 	}
 }
 

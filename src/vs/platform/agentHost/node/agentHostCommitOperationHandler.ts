@@ -12,6 +12,7 @@ import { IAgentHostGitHubEndpointService } from './agentHostGitHubEndpointServic
 import { parseChangesetUri } from '../common/changesetUri.js';
 import { type IChangesetOperationHandler } from '../common/agentHostChangesetOperationService.js';
 import type { InvokeChangesetOperationParams, InvokeChangesetOperationResult } from '../common/state/protocol/channels-changeset/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AHP_AUTH_REQUIRED, AHP_SESSION_NOT_FOUND, JsonRpcErrorCodes, ProtocolError } from '../common/state/sessionProtocol.js';
 import { readSessionGitState, type ISessionFileDiff, type SessionState } from '../common/state/sessionState.js';
 import { ILogService } from '../../log/common/log.js';
@@ -135,7 +136,9 @@ export class AgentHostCommitOperationHandler implements IChangesetOperationHandl
 	}
 
 	private _buildCommitMessagePrompt(workingDirectory: URI, branchName: string | undefined, diffs: readonly ISessionFileDiff[]): { role: 'system' | 'user'; content: string }[] {
+		consoleObservableLogger.debug(`>>> Entering _buildCommitMessagePrompt(workingDirectory=${workingDirectory},branchName=${branchName},diffs=${diffs})`);
 		const changeSummary = this._summarizeDiffsForPrompt(diffs);
+		consoleObservableLogger.debug(`_buildCommitMessagePrompt(workingDirectory=${workingDirectory},branchName=${branchName},diffs=${diffs}): changeSummary → ${changeSummary}`);
 		return [
 			{
 				role: 'system',
@@ -156,15 +159,19 @@ export class AgentHostCommitOperationHandler implements IChangesetOperationHandl
 				].join('\n'),
 			},
 		];
+		consoleObservableLogger.debug(`<<< Exiting _buildCommitMessagePrompt(workingDirectory=${workingDirectory},branchName=${branchName},diffs=${diffs})`);
 	}
 
 	private _summarizeDiffsForPrompt(diffs: readonly ISessionFileDiff[]): string {
 		const lines: string[] = [];
 		for (const diff of diffs) {
+			consoleObservableLogger.debug(`>>> Entering _summarizeDiffsForPrompt(diffs=${diffs})`);
 			const before = diff.before?.uri;
 			const after = diff.after?.uri;
 			const path = after ?? before ?? '(unknown)';
+			consoleObservableLogger.debug(`_summarizeDiffsForPrompt(diffs=${diffs}): path → ${path}`);
 			let kind = 'Edit';
+			consoleObservableLogger.debug(`_summarizeDiffsForPrompt(diffs=${diffs}): kind → ${kind}`);
 			if (!before && after) {
 				kind = 'Create';
 			} else if (before && !after) {
@@ -176,31 +183,42 @@ export class AgentHostCommitOperationHandler implements IChangesetOperationHandl
 			if (lines.join('\n').length > MAX_CHANGE_SUMMARY_PROMPT_CHARS) {
 				lines.push('[file list truncated]');
 				break;
+			consoleObservableLogger.debug(`<<< Exiting _summarizeDiffsForPrompt(diffs=${diffs})`);
 			}
 		}
 		return lines.join('\n');
 	}
 
 	private _displayUri(uri: string): string {
+		consoleObservableLogger.debug(`>>> Entering _displayUri(uri=${uri})`);
 		try {
 			const parsed = URI.parse(uri);
+			consoleObservableLogger.debug(`_displayUri(uri=${uri}): parsed → ${parsed}`);
 			return parsed.scheme === 'file' ? parsed.fsPath : parsed.path || uri;
 		} catch {
+			consoleObservableLogger.error(`Exception in _displayUri(uri=${uri}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _displayUri(uri=${uri})`);
 			return uri;
 		}
 	}
 
 	private _cleanCommitMessage(raw: string): string {
 		let text = raw.trim().replace(/\r\n/g, '\n');
+		consoleObservableLogger.debug(`_cleanCommitMessage(raw=${raw}): text → ${text}`);
 		const fenced = /^```(?:text|gitcommit)?\s*([\s\S]*?)\s*```$/i.exec(text);
+		consoleObservableLogger.debug(`_cleanCommitMessage(raw=${raw}): fenced → ${fenced}`);
 		if (fenced) {
+			consoleObservableLogger.debug(`>>> Entering _cleanCommitMessage(raw=${raw})`);
 			text = fenced[1].trim();
+			consoleObservableLogger.debug(`<<< Exiting _cleanCommitMessage(raw=${raw})`);
 		}
 		return text;
 	}
 
 	private _isAuthFailure(err: unknown): boolean {
 		if (err instanceof CopilotApiError) {
+			consoleObservableLogger.debug(`>>> Entering _isAuthFailure(err=${err})`);
+			consoleObservableLogger.debug(`<<< Exiting _isAuthFailure(err=${err})`);
 			return err.status === 401 || err.status === 403;
 		}
 		const message = err instanceof Error ? err.message : String(err);
@@ -210,6 +228,7 @@ export class AgentHostCommitOperationHandler implements IChangesetOperationHandl
 
 	private _throwIfCancelled(token: CancellationToken): void {
 		if (token.isCancellationRequested) {
+			consoleObservableLogger.debug(`<<< Exiting _throwIfCancelled(token=<redacted>)`);
 			throw new ProtocolError(JsonRpcErrorCodes.InternalError, localize('agentHost.changeset.commit.cancelled', "Commit operation was cancelled."));
 		}
 	}

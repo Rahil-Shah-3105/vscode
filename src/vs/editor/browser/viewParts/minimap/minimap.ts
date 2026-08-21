@@ -26,6 +26,7 @@ import { RenderingContext, RestrictedRenderingContext } from '../../view/renderi
 import { ViewContext } from '../../../common/viewModel/viewContext.js';
 import { EditorTheme } from '../../../common/editorTheme.js';
 import * as viewEvents from '../../../common/viewEvents.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ViewLineData } from '../../../common/viewModel.js';
 import { minimapSelection, minimapBackground, minimapForegroundOpacity, editorForeground } from '../../../../platform/theme/common/colorRegistry.js';
 import { ModelDecorationMinimapOptions } from '../../../common/model/textModel.js';
@@ -152,6 +153,8 @@ class MinimapOptions {
 		this.defaultBackgroundColor = tokensColorTracker.getColor(ColorId.DefaultBackground);
 		this.backgroundColor = MinimapOptions._getMinimapBackground(theme, this.defaultBackgroundColor);
 		this.foregroundAlpha = MinimapOptions._getMinimapForegroundOpacity(theme);
+		consoleObservableLogger.debug(`constructor(dy=${dy}): this.dy → ${this.dy}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(dy=${dy})`);
 	}
 
 	private static _getMinimapBackground(theme: EditorTheme, defaultBackgroundColor: RGBA8): RGBA8 {
@@ -420,6 +423,7 @@ class MinimapLine implements ILine {
 	dy: number;
 
 	constructor(dy: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(dy=${dy})`);
 		this.dy = dy;
 	}
 
@@ -517,12 +521,14 @@ class MinimapBuffers {
 	private _lastUsedBuffer: number;
 
 	constructor(ctx: CanvasRenderingContext2D, WIDTH: number, HEIGHT: number, background: RGBA8) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ctx=${ctx},WIDTH=${WIDTH},HEIGHT=${HEIGHT},background=${background})`);
 		this._backgroundFillData = MinimapBuffers._createBackgroundFillData(WIDTH, HEIGHT, background);
 		this._buffers = [
 			ctx.createImageData(WIDTH, HEIGHT),
 			ctx.createImageData(WIDTH, HEIGHT)
 		];
 		this._lastUsedBuffer = 0;
+		consoleObservableLogger.debug(`constructor(ctx=${ctx},WIDTH=${WIDTH},HEIGHT=${HEIGHT},background=${background}): this._lastUsedBuffer → ${this._lastUsedBuffer}`);
 	}
 
 	public getBuffer(): ImageData {
@@ -827,18 +833,23 @@ export class Minimap extends ViewPart implements IMinimapModel {
 
 	constructor(context: ViewContext) {
 		super(context);
+		consoleObservableLogger.debug(`>>> Entering constructor(context=${context})`);
 
 		this.tokensColorTracker = MinimapTokensColorTracker.getInstance();
 
 		this._selections = [];
 		this._minimapSelections = null;
+		consoleObservableLogger.debug(`constructor(context=${context}): this._selections → ${this._selections}`);
 
 		this.options = new MinimapOptions(this._context.configuration, this._context.theme, this.tokensColorTracker);
+		consoleObservableLogger.debug(`constructor(context=${context}): this._minimapSelections → ${this._minimapSelections}`);
 		const [samplingState,] = MinimapSamplingState.compute(this.options, this._context.viewModel.getLineCount(), null);
 		this._samplingState = samplingState;
 		this._shouldCheckSampling = false;
 
+		consoleObservableLogger.debug(`constructor(context=${context}): this._samplingState → ${this._samplingState}`);
 		this._actual = new InnerMinimap(context.theme, this);
+		consoleObservableLogger.debug(`<<< Exiting constructor(context=${context})`);
 	}
 
 	public override dispose(): void {
@@ -1082,6 +1093,7 @@ export class Minimap extends ViewPart implements IMinimapModel {
 	}
 
 	private _getMinimapDecorationsInViewport(startLineNumber: number, endLineNumber: number) {
+		consoleObservableLogger.debug(`>>> Entering _getMinimapDecorationsInViewport(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber})`);
 		let visibleRange: Range;
 		if (this._samplingState) {
 			const modelStartLineNumber = this._samplingState.minimapLines[startLineNumber - 1];
@@ -1092,6 +1104,7 @@ export class Minimap extends ViewPart implements IMinimapModel {
 		}
 		const decorations = this._context.viewModel.getMinimapDecorationsInRange(visibleRange);
 
+		consoleObservableLogger.debug(`_getMinimapDecorationsInViewport(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): decorations → ${decorations}`);
 		if (this._samplingState) {
 			const result: ViewModelDecoration[] = [];
 			for (const decoration of decorations) {
@@ -1100,9 +1113,12 @@ export class Minimap extends ViewPart implements IMinimapModel {
 				}
 				const range = decoration.range;
 				const minimapStartLineNumber = this._samplingState.modelLineToMinimapLine(range.startLineNumber);
+				consoleObservableLogger.debug(`_getMinimapDecorationsInViewport(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): minimapStartLineNumber → ${minimapStartLineNumber}`);
 				const minimapEndLineNumber = this._samplingState.modelLineToMinimapLine(range.endLineNumber);
+				consoleObservableLogger.debug(`_getMinimapDecorationsInViewport(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber}): minimapEndLineNumber → ${minimapEndLineNumber}`);
 				result.push(new ViewModelDecoration(new Range(minimapStartLineNumber, range.startColumn, minimapEndLineNumber, range.endColumn), decoration.options));
 			}
+		consoleObservableLogger.debug(`<<< Exiting _getMinimapDecorationsInViewport(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber})`);
 			return result;
 		}
 
@@ -1307,16 +1323,20 @@ class InnerMinimap extends Disposable {
 	}
 
 	private _hideSoon() {
+		consoleObservableLogger.debug('>>> Entering _hideSoon()');
 		this._hideDelayedScheduler.cancel();
 		this._hideDelayedScheduler.schedule();
+		consoleObservableLogger.debug('<<< Exiting _hideSoon()');
 	}
 
 	private _hideImmediatelyIfMouseIsOutside() {
+		consoleObservableLogger.debug('>>> Entering _hideImmediatelyIfMouseIsOutside()');
 		if (this._isMouseOverMinimap) {
 			this._hideSoon();
 			return;
 		}
 		this._domNode.toggleClassName('active', false);
+		consoleObservableLogger.debug('<<< Exiting _hideImmediatelyIfMouseIsOutside()');
 	}
 
 	private _startSliderDragging(e: PointerEvent, initialPosY: number, initialSliderState: MinimapLayout): void {
@@ -1328,6 +1348,7 @@ class InnerMinimap extends Disposable {
 		this._slider.toggleClassName('active', true);
 
 		const handlePointerMove = (posy: number, posx: number) => {
+			consoleObservableLogger.debug(`>>> Entering handlePointerMove(posy=${posy},posx=${posx})`);
 			const minimapPosition = dom.getDomNodePagePosition(this._domNode.domNode);
 			const pointerOrthogonalDelta = Math.min(
 				Math.abs(posx - initialPosX),
@@ -1335,6 +1356,7 @@ class InnerMinimap extends Disposable {
 				Math.abs(posx - minimapPosition.left - minimapPosition.width)
 			);
 
+			consoleObservableLogger.debug(`handlePointerMove(posy=${posy},posx=${posx}): minimapPosition → ${minimapPosition}`);
 			if (platform.isWindows && pointerOrthogonalDelta > POINTER_DRAG_RESET_DISTANCE) {
 				// The pointer has wondered away from the scrollbar => reset dragging
 				this._model.setScrollTop(initialSliderState.scrollTop);
@@ -1343,6 +1365,7 @@ class InnerMinimap extends Disposable {
 
 			const pointerDelta = posy - initialPosY;
 			this._model.setScrollTop(initialSliderState.getDesiredScrollTopFromDelta(pointerDelta));
+			consoleObservableLogger.debug(`<<< Exiting handlePointerMove(posy=${posy},posx=${posx})`);
 		};
 
 		if (e.pageY !== initialPosY) {
@@ -1361,8 +1384,11 @@ class InnerMinimap extends Disposable {
 	}
 
 	private scrollDueToTouchEvent(touch: GestureEvent) {
+		consoleObservableLogger.debug(`>>> Entering scrollDueToTouchEvent(touch=${touch})`);
 		const startY = this._domNode.domNode.getBoundingClientRect().top;
 		const scrollTop = this._lastRenderData!.renderedLayout.getDesiredScrollTopFromTouchLocation(touch.pageY - startY);
+		consoleObservableLogger.debug(`scrollDueToTouchEvent(touch=${touch}): startY → ${startY}`);
+		consoleObservableLogger.debug(`scrollDueToTouchEvent(touch=${touch}): scrollTop → ${scrollTop}`);
 		this._model.setScrollTop(scrollTop);
 	}
 
@@ -1538,19 +1564,25 @@ class InnerMinimap extends Disposable {
 	}
 
 	private renderDecorations(layout: MinimapLayout) {
+		consoleObservableLogger.debug(`>>> Entering renderDecorations(layout=${layout})`);
 		if (this._renderDecorations) {
 			this._renderDecorations = false;
 			const selections = this._model.getSelections();
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): this._renderDecorations → ${this._renderDecorations}`);
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): selections → ${selections}`);
 			selections.sort(Range.compareRangesUsingStarts);
 
 			const decorations = this._model.getMinimapDecorationsInViewport(layout.startLineNumber, layout.endLineNumber);
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): decorations → ${decorations}`);
 			decorations.sort((a, b) => (a.options.zIndex || 0) - (b.options.zIndex || 0));
 
 			const { canvasInnerWidth, canvasInnerHeight } = this._model.options;
 			const minimapLineHeight = this._model.options.minimapLineHeight;
 			const minimapCharWidth = this._model.options.minimapCharWidth;
 			const tabSize = this._model.getOptions().tabSize;
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): tabSize → ${tabSize}`);
 			const canvasContext = this._decorationsCanvas.domNode.getContext('2d')!;
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): canvasContext → ${canvasContext}`);
 
 			canvasContext.clearRect(0, 0, canvasInnerWidth, canvasInnerHeight);
 
@@ -1560,13 +1592,16 @@ class InnerMinimap extends Disposable {
 			// is given to the selection.
 
 			const highlightedLines = new ContiguousLineMap<boolean>(layout.startLineNumber, layout.endLineNumber, false);
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): highlightedLines → ${highlightedLines}`);
 			this._renderSelectionLineHighlights(canvasContext, selections, highlightedLines, layout, minimapLineHeight);
 			this._renderDecorationsLineHighlights(canvasContext, decorations, highlightedLines, layout, minimapLineHeight);
 
 			const lineOffsetMap = new ContiguousLineMap<number[] | null>(layout.startLineNumber, layout.endLineNumber, null);
+			consoleObservableLogger.debug(`renderDecorations(layout=${layout}): lineOffsetMap → ${lineOffsetMap}`);
 			this._renderSelectionsHighlights(canvasContext, selections, lineOffsetMap, layout, minimapLineHeight, tabSize, minimapCharWidth, canvasInnerWidth);
 			this._renderDecorationsHighlights(canvasContext, decorations, lineOffsetMap, layout, minimapLineHeight, tabSize, minimapCharWidth, canvasInnerWidth);
 			this._renderSectionHeaders(layout);
+			consoleObservableLogger.debug(`<<< Exiting renderDecorations(layout=${layout})`);
 		}
 	}
 
@@ -1829,11 +1864,14 @@ class InnerMinimap extends Disposable {
 	}
 
 	private renderDecoration(canvasContext: CanvasRenderingContext2D, decorationColor: Color | undefined, x: number, y: number, width: number, height: number) {
+		consoleObservableLogger.debug(`>>> Entering renderDecoration(canvasContext=${canvasContext},decorationColor=${decorationColor},x=${x},y=${y},width=${width},height=${height})`);
 		canvasContext.fillStyle = decorationColor && decorationColor.toString() || '';
 		canvasContext.fillRect(x, y, width, height);
+		consoleObservableLogger.debug(`<<< Exiting renderDecoration(canvasContext=${canvasContext},decorationColor=${decorationColor},x=${x},y=${y},width=${width},height=${height})`);
 	}
 
 	private _renderSectionHeaders(layout: MinimapLayout) {
+		consoleObservableLogger.debug(`>>> Entering _renderSectionHeaders(layout=${layout})`);
 		const minimapLineHeight = this._model.options.minimapLineHeight;
 		const sectionHeaderFontSize = this._model.options.sectionHeaderFontSize;
 		const sectionHeaderLetterSpacing = this._model.options.sectionHeaderLetterSpacing;
@@ -1842,17 +1880,25 @@ class InnerMinimap extends Disposable {
 
 		const backgroundColor = this._model.options.backgroundColor;
 		const backgroundFill = `rgb(${backgroundColor.r} ${backgroundColor.g} ${backgroundColor.b} / .7)`;
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): backgroundFill → ${backgroundFill}`);
 		const foregroundColor = this._model.options.sectionHeaderFontColor;
 		const foregroundFill = `rgb(${foregroundColor.r} ${foregroundColor.g} ${foregroundColor.b})`;
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): foregroundFill → ${foregroundFill}`);
 		const separatorStroke = foregroundFill;
 
 		const canvasContext = this._decorationsCanvas.domNode.getContext('2d')!;
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): canvasContext → ${canvasContext}`);
 		canvasContext.letterSpacing = sectionHeaderLetterSpacing + 'px';
 		canvasContext.font = '500 ' + sectionHeaderFontSize + 'px ' + this._model.options.sectionHeaderFontFamily;
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): canvasContext.letterSpacing → ${canvasContext.letterSpacing}`);
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): canvasContext.font → ${canvasContext.font}`);
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): canvasContext.strokeStyle → ${canvasContext.strokeStyle}`);
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): canvasContext.lineWidth → ${canvasContext.lineWidth}`);
 		canvasContext.strokeStyle = separatorStroke;
 		canvasContext.lineWidth = 0.4;
 
 		const decorations = this._model.getSectionHeaderDecorationsInViewport(layout.startLineNumber, layout.endLineNumber);
+		consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): decorations → ${decorations}`);
 		decorations.sort((a, b) => a.range.startLineNumber - b.range.startLineNumber);
 
 		const fitWidth = InnerMinimap._fitSectionHeader.bind(null, canvasContext,
@@ -1860,8 +1906,10 @@ class InnerMinimap extends Disposable {
 
 		for (const decoration of decorations) {
 			const y = layout.getYForLineNumber(decoration.range.startLineNumber, minimapLineHeight) + sectionHeaderFontSize;
+			consoleObservableLogger.debug(`_renderSectionHeaders(layout=${layout}): y → ${y}`);
 			const backgroundFillY = y - sectionHeaderFontSize;
 			const separatorY = backgroundFillY + 2;
+			consoleObservableLogger.debug(`<<< Exiting _renderSectionHeaders(layout=${layout})`);
 			const headerText = this._model.getSectionHeaderText(decoration, fitWidth);
 
 			InnerMinimap._renderSectionLabel(
@@ -2207,12 +2255,16 @@ class ContiguousLineMap<T> {
 	private readonly _values: T[];
 
 	constructor(startLineNumber: number, endLineNumber: number, defaultValue: T) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},defaultValue=${defaultValue})`);
 		this._startLineNumber = startLineNumber;
 		this._endLineNumber = endLineNumber;
 		this._defaultValue = defaultValue;
+		consoleObservableLogger.debug(`constructor(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},defaultValue=${defaultValue}): this._startLineNumber → ${this._startLineNumber}`);
 		this._values = [];
 		for (let i = 0, count = this._endLineNumber - this._startLineNumber + 1; i < count; i++) {
+			consoleObservableLogger.debug(`constructor(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},defaultValue=${defaultValue}): this._endLineNumber → ${this._endLineNumber}`);
 			this._values[i] = defaultValue;
+			consoleObservableLogger.debug(`<<< Exiting constructor(startLineNumber=${startLineNumber},endLineNumber=${endLineNumber},defaultValue=${defaultValue})`);
 		}
 	}
 

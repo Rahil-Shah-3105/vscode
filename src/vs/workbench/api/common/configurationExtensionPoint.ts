@@ -19,6 +19,7 @@ import { Disposable } from '../../../base/common/lifecycle.js';
 import { SyncDescriptor } from '../../../platform/instantiation/common/descriptors.js';
 import { MarkdownString } from '../../../base/common/htmlContent.js';
 import product from '../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isProposedApiEnabled } from '../../services/extensions/common/extensions.js';
 
 const jsonRegistry = Registry.as<IJSONContributionRegistry>(JSONExtensions.JSONContribution);
@@ -267,8 +268,11 @@ configurationExtPoint.setHandler((extensions, { added, removed }) => {
 
 	function handleConfiguration(node: IConfigurationNode, extension: IExtensionPointUser<unknown>): IConfigurationNode {
 		const configuration = objects.deepClone(node);
+		consoleObservableLogger.debug(`handleConfiguration(node=${node},extension=${extension}): configuration → ${configuration}`);
 
 		if (configuration.title && (typeof configuration.title !== 'string')) {
+			consoleObservableLogger.debug(`>>> Entering handleConfiguration(node=${node},extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting handleConfiguration(node=${node},extension=${extension})`);
 			extension.collector.error(nls.localize('invalid.title', "'configuration.title' must be a string"));
 		}
 
@@ -285,13 +289,16 @@ configurationExtPoint.setHandler((extensions, { added, removed }) => {
 		const properties = configuration.properties;
 		const extensionConfigurationPolicy = product.extensionConfigurationPolicy;
 		if (properties) {
+			consoleObservableLogger.debug(`>>> Entering validateProperties(configuration=${configuration},extension=${extension})`);
 			if (typeof properties !== 'object') {
 				extension.collector.error(nls.localize('invalid.properties', "'configuration.properties' must be an object"));
 				configuration.properties = {};
+				consoleObservableLogger.debug(`validateProperties(configuration=${configuration},extension=${extension}): configuration.properties → ${configuration.properties}`);
 			}
 			for (const key in properties) {
 				const propertyConfiguration = properties[key];
 				const message = validateProperty(key, propertyConfiguration, extension.description.identifier.value);
+				consoleObservableLogger.debug(`validateProperties(configuration=${configuration},extension=${extension}): message → ${message}`);
 				if (message) {
 					delete properties[key];
 					extension.collector.warn(message);
@@ -316,6 +323,7 @@ configurationExtPoint.setHandler((extensions, { added, removed }) => {
 						propertyConfiguration.policyReference = policyEntry.policyReference;
 					} else {
 						propertyConfiguration.policy = policyEntry;
+						consoleObservableLogger.debug(`validateProperties(configuration=${configuration},extension=${extension}): propertyConfiguration.policy → ${propertyConfiguration.policy}`);
 					}
 				}
 				if (propertyConfiguration.tags?.some(tag => tag.toLowerCase() === 'onexp')) {
@@ -324,6 +332,7 @@ configurationExtPoint.setHandler((extensions, { added, removed }) => {
 					};
 				}
 				if (propertyConfiguration.agentsWindow && !isProposedApiEnabled(extension.description, 'agentsWindowConfiguration')) {
+					consoleObservableLogger.debug(`validateProperties(configuration=${configuration},extension=${extension}): propertyConfiguration.experiment → ${propertyConfiguration.experiment}`);
 					extension.collector.error(nls.localize('config.property.agentsWindow.proposed', "Extension '{0}' CANNOT use 'agentsWindow' property on configuration '{1}' without enabling the 'agentsWindowConfiguration' API proposal.", extension.description.identifier.value, key));
 					delete propertyConfiguration.agentsWindow;
 				}
@@ -333,6 +342,7 @@ configurationExtPoint.setHandler((extensions, { added, removed }) => {
 				}
 				seenProperties.add(key);
 				propertyConfiguration.scope = propertyConfiguration.scope ? parseScope(propertyConfiguration.scope.toString()) : ConfigurationScope.WINDOW;
+			consoleObservableLogger.debug(`<<< Exiting validateProperties(configuration=${configuration},extension=${extension})`);
 			}
 		}
 		const subNodes = configuration.allOf;

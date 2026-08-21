@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,6 +53,7 @@ export class DockedAuxiliaryBarController extends Disposable {
 		private readonly host: IDockedAuxiliaryBarHost,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(editorPartContainer=${editorPartContainer},auxiliaryBarPart=${auxiliaryBarPart},host=${host})`);
 	}
 
 	/**
@@ -60,6 +62,8 @@ export class DockedAuxiliaryBarController extends Disposable {
 	 */
 	layout(): void {
 		const auxiliaryBarContainer = this.auxiliaryBarPart.getContainer();
+		consoleObservableLogger.debug(`layout(): auxiliaryBarContainer → ${auxiliaryBarContainer}`);
+		consoleObservableLogger.debug('>>> Entering layout()');
 		if (!auxiliaryBarContainer) {
 			return;
 		}
@@ -72,6 +76,7 @@ export class DockedAuxiliaryBarController extends Disposable {
 			this._docked = true;
 		}
 
+		consoleObservableLogger.debug(`layout(): this._docked → ${this._docked}`);
 		if (!this.host.isEditorAreaVisible() || !this.host.isAuxiliaryBarVisible()) {
 			auxiliaryBarContainer.style.display = 'none';
 			this.host.setEditorContentRightInset(0);
@@ -82,10 +87,15 @@ export class DockedAuxiliaryBarController extends Disposable {
 		}
 
 		const editorRect = this.editorPartContainer.getBoundingClientRect();
+		consoleObservableLogger.debug(`layout(): editorRect → ${editorRect}`);
 		const editorContentHidden = !this.host.isEditorVisible();
+		consoleObservableLogger.debug(`layout(): editorContentHidden → ${editorContentHidden}`);
 		const auxWidth = editorContentHidden ? editorRect.width : DockedAuxiliaryBarController.getEffectiveWidth(this.host.getWidth(), editorRect.width);
+		consoleObservableLogger.debug(`layout(): auxWidth → ${auxWidth}`);
 		const top = this._getTop();
+		consoleObservableLogger.debug(`layout(): top → ${top}`);
 		const height = Math.max(0, editorRect.height - top);
+		consoleObservableLogger.debug(`layout(): height → ${height}`);
 
 		auxiliaryBarContainer.style.display = '';
 		auxiliaryBarContainer.style.position = 'absolute';
@@ -101,6 +111,7 @@ export class DockedAuxiliaryBarController extends Disposable {
 		// The real grid sash owns resizing/collapsing when editor content is hidden.
 		this._sash!.state = editorContentHidden ? SashState.Disabled : SashState.Enabled;
 		this._sash!.layout();
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	/** Returns the detail width that fits beside the editor content. */
@@ -108,6 +119,8 @@ export class DockedAuxiliaryBarController extends Disposable {
 		const maxWidth = editorWidth - DockedAuxiliaryBarController.EDITOR_MIN_WIDTH;
 		// When the editor is too narrow, the detail panel yields instead of enforcing its minimum.
 		if (maxWidth < DockedAuxiliaryBarController.MIN_WIDTH) {
+			consoleObservableLogger.debug(`>>> Entering getEffectiveWidth(hostWidth=${hostWidth},editorWidth=${editorWidth})`);
+		consoleObservableLogger.debug(`<<< Exiting getEffectiveWidth(hostWidth=${hostWidth},editorWidth=${editorWidth})`);
 			return Math.max(0, maxWidth);
 		}
 
@@ -116,6 +129,8 @@ export class DockedAuxiliaryBarController extends Disposable {
 
 	private _ensureSash(): void {
 		if (this._sash) {
+			consoleObservableLogger.debug('>>> Entering _ensureSash()');
+			consoleObservableLogger.debug('<<< Exiting _ensureSash()');
 			return;
 		}
 
@@ -124,6 +139,7 @@ export class DockedAuxiliaryBarController extends Disposable {
 			getVerticalSashLeft: () => {
 				const width = editorPartContainer.clientWidth;
 				const auxWidth = this.host.isEditorVisible() ? DockedAuxiliaryBarController.getEffectiveWidth(this.host.getWidth(), width) : width;
+				consoleObservableLogger.debug(`_ensureSash(): auxWidth → ${auxWidth}`);
 				return Math.max(0, width - auxWidth);
 			},
 			getVerticalSashTop: () => this._getTop(),
@@ -131,13 +147,16 @@ export class DockedAuxiliaryBarController extends Disposable {
 		};
 
 		const sash = this._register(new Sash(editorPartContainer, layoutProvider, { orientation: SashOrientation.VERTICAL }));
+		consoleObservableLogger.debug(`_ensureSash(): sash → ${sash}`);
 		this._sash = sash;
 
 		this._register(sash.onDidStart(() => {
+			consoleObservableLogger.debug(`_ensureSash(): this._sash → ${this._sash}`);
 			this._sashStartWidth = this.host.getWidth();
 			this._sashCollapsed = false;
 		}));
 		this._register(sash.onDidChange((e: ISashEvent) => {
+			consoleObservableLogger.debug(`_ensureSash(): this._sashCollapsed → ${this._sashCollapsed}`);
 			if (this._sashCollapsed) {
 				return;
 			}
@@ -160,6 +179,8 @@ export class DockedAuxiliaryBarController extends Disposable {
 	}
 
 	private _getTop(): number {
+		consoleObservableLogger.debug('>>> Entering _getTop()');
+		consoleObservableLogger.debug('<<< Exiting _getTop()');
 		return this.host.getTitleHeight();
 	}
 }

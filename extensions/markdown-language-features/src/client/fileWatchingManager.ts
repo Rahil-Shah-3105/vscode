@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Utils } from 'vscode-uri';
 import { disposeAll, IDisposable } from '../util/dispose';
 import { ResourceMap } from '../util/resourceMap';
@@ -34,6 +35,7 @@ export class FileWatcherManager {
 		}
 
 		const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(uri, '*'), !listeners.create, !listeners.change, !listeners.delete);
+		logger.debug(`create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},listeners=${listeners}): watcher → ${watcher}`);
 		const parentDirWatchers: DirWatcherEntry[] = [];
 		this.#fileWatchers.set(id, { watcher, dirWatchers: parentDirWatchers });
 
@@ -47,9 +49,12 @@ export class FileWatcherManager {
 				const disposables: IDisposable[] = [];
 
 				let parentDirWatcher = this.#dirWatchers.get(dirUri);
+				logger.debug(`create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},listeners=${listeners}): parentDirWatcher → ${parentDirWatcher}`);
 				if (!parentDirWatcher) {
 					const glob = new vscode.RelativePattern(Utils.dirname(dirUri), Utils.basename(dirUri));
+					logger.debug(`create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},listeners=${listeners}): glob → ${glob}`);
 					const parentWatcher = vscode.workspace.createFileSystemWatcher(glob, !listeners.create, true, !listeners.delete);
+					logger.debug(`create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},listeners=${listeners}): parentWatcher → ${parentWatcher}`);
 					parentDirWatcher = { refCount: 0, watcher: parentWatcher };
 					this.#dirWatchers.set(dirUri, parentDirWatcher);
 				}
@@ -60,10 +65,12 @@ export class FileWatcherManager {
 						// Just because the parent dir was created doesn't mean our file was created
 						try {
 							const stat = await vscode.workspace.fs.stat(uri);
+							logger.debug(`create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},listeners=${listeners}): stat → ${stat}`);
 							if (stat.type === vscode.FileType.File) {
 								listeners.create!();
 							}
 						} catch {
+							logger.error(`Exception in create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},listeners=${listeners}): (no error binding)`);
 							// Noop
 						}
 					}));
@@ -82,11 +89,14 @@ export class FileWatcherManager {
 
 	delete(id: number): void {
 		const entry = this.#fileWatchers.get(id);
+		logger.debug(`delete(id=${id}): entry → ${entry}`);
 		if (entry) {
+			logger.debug(`>>> Entering delete(id=${id})`);
 			for (const dirWatcher of entry.dirWatchers) {
 				disposeAll(dirWatcher.disposables);
 
 				const dirWatcherEntry = this.#dirWatchers.get(dirWatcher.uri);
+				logger.debug(`delete(id=${id}): dirWatcherEntry → ${dirWatcherEntry}`);
 				if (dirWatcherEntry) {
 					if (--dirWatcherEntry.refCount <= 0) {
 						dirWatcherEntry.watcher.dispose();
@@ -95,6 +105,7 @@ export class FileWatcherManager {
 				}
 			}
 
+			logger.debug(`<<< Exiting delete(id=${id})`);
 			entry.watcher.dispose();
 		}
 

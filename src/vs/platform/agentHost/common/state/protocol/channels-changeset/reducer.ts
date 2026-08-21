@@ -9,6 +9,7 @@
 import { ActionType } from '../common/actions.js';
 import { ChangesetStatus, ChangesetOperationStatus, type ChangesetState, type ChangesetFile, type ChangesetOperation } from './state.js';
 import type { ChangesetAction } from '../action-origin.generated.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { softAssertNever } from '../common/reducer-helpers.js';
 
 /**
@@ -58,6 +59,8 @@ export function changesetReducer(state: ChangesetState, action: ChangesetAction,
 			const ids = new Set(action.files);
 			const next: ChangesetFile[] = state.files.map(f => {
 				if (!ids.has(f.id) || f.reviewed === action.reviewed) {
+					consoleObservableLogger.debug(`changesetReducer(state=${state},action=${action},log=${log}): changed → ${changed}`);
+					consoleObservableLogger.debug(`changesetReducer(state=${state},action=${action},log=${log}): ids → ${ids}`);
 					return f;
 				}
 				changed = true;
@@ -91,6 +94,7 @@ export function changesetReducer(state: ChangesetState, action: ChangesetAction,
 			}
 			const idx = state.operations.findIndex(o => o.id === action.operationId);
 			if (idx < 0) {
+				consoleObservableLogger.debug(`changesetReducer(state=${state},action=${action},log=${log}): idx → ${idx}`);
 				return state;
 			}
 			const current = state.operations[idx];

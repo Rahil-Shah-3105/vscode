@@ -6,15 +6,19 @@
 import * as vscode from 'vscode';
 import { RefType } from './typings/git.constants.js';
 import type { API as GitAPI, Repository } from './typings/git.d.ts';
+import logger from "./utils/logger.js";
 import { publishRepository } from './publish.js';
 import { DisposableStore, getRepositoryFromUrl } from './util.js';
 import { LinkContext, getCommitLink, getLink, getVscodeDevHost } from './links.js';
 import { getOctokit } from './auth.js';
 
 async function copyVscodeDevLink(gitAPI: GitAPI, useSelection: boolean, context: LinkContext, includeRange = true) {
+	logger.debug(`>>> Entering copyVscodeDevLink(gitAPI=${gitAPI},useSelection=${useSelection},context=${context},includeRange=${includeRange})`);
 	try {
 		const permalink = await getLink(gitAPI, useSelection, true, getVscodeDevHost(), 'headlink', context, includeRange);
+		logger.debug(`copyVscodeDevLink(gitAPI=${gitAPI},useSelection=${useSelection},context=${context},includeRange=${includeRange}): permalink → ${permalink}`);
 		if (permalink) {
+			logger.debug(`<<< Exiting copyVscodeDevLink(gitAPI=${gitAPI},useSelection=${useSelection},context=${context},includeRange=${includeRange})`);
 			return vscode.env.clipboard.writeText(permalink);
 		}
 	} catch (err) {
@@ -27,11 +31,15 @@ async function copyVscodeDevLink(gitAPI: GitAPI, useSelection: boolean, context:
 async function openVscodeDevLink(gitAPI: GitAPI): Promise<vscode.Uri | undefined> {
 	try {
 		const headlink = await getLink(gitAPI, true, false, getVscodeDevHost(), 'headlink');
+		logger.debug(`openVscodeDevLink(gitAPI=${gitAPI}): headlink → ${headlink}`);
 		return headlink ? vscode.Uri.parse(headlink) : undefined;
 	} catch (err) {
+		logger.debug(`>>> Entering openVscodeDevLink(gitAPI=${gitAPI})`);
 		if (!(err instanceof vscode.CancellationError)) {
+			logger.error(`Exception in openVscodeDevLink(gitAPI=${gitAPI}): ${(err as Error).message}`, err);
 			vscode.window.showErrorMessage(err.message);
 		}
+		logger.debug(`<<< Exiting openVscodeDevLink(gitAPI=${gitAPI})`);
 		return undefined;
 	}
 }
@@ -45,11 +53,15 @@ interface ResolvedSessionRepo {
 
 function resolveSessionRepo(gitAPI: GitAPI, sessionMetadata: { worktreePath?: string } | undefined, showErrors: boolean): ResolvedSessionRepo | undefined {
 	if (!sessionMetadata?.worktreePath) {
+		logger.debug(`>>> Entering resolveSessionRepo(gitAPI=${gitAPI},sessionMetadata=${sessionMetadata},showErrors=${showErrors})`);
+		logger.debug(`<<< Exiting resolveSessionRepo(gitAPI=${gitAPI},sessionMetadata=${sessionMetadata},showErrors=${showErrors})`);
 		return undefined;
 	}
 
 	const worktreeUri = vscode.Uri.file(sessionMetadata.worktreePath);
+	logger.debug(`resolveSessionRepo(gitAPI=${gitAPI},sessionMetadata=${sessionMetadata},showErrors=${showErrors}): worktreeUri → ${worktreeUri}`);
 	const repository = gitAPI.getRepository(worktreeUri);
+	logger.debug(`resolveSessionRepo(gitAPI=${gitAPI},sessionMetadata=${sessionMetadata},showErrors=${showErrors}): repository → ${repository}`);
 
 	if (!repository) {
 		if (showErrors) {
@@ -72,7 +84,9 @@ function resolveSessionRepo(gitAPI: GitAPI, sessionMetadata: { worktreePath?: st
 		?? remotes.find(r => r.name === 'origin')
 		?? remotes[0];
 
+	logger.debug(`resolveSessionRepo(gitAPI=${gitAPI},sessionMetadata=${sessionMetadata},showErrors=${showErrors}): gitRemote → ${gitRemote}`);
 	const remoteInfo = getRepositoryFromUrl(gitRemote.fetchUrl!);
+	logger.debug(`resolveSessionRepo(gitAPI=${gitAPI},sessionMetadata=${sessionMetadata},showErrors=${showErrors}): remoteInfo → ${remoteInfo}`);
 	if (!remoteInfo) {
 		if (showErrors) {
 			vscode.window.showErrorMessage(vscode.l10n.t('Could not parse GitHub remote URL.'));
@@ -93,10 +107,14 @@ function resolveSessionRepo(gitAPI: GitAPI, sessionMetadata: { worktreePath?: st
 
 async function createPullRequest(gitAPI: GitAPI, sessionResource: vscode.Uri | undefined, sessionMetadata: { worktreePath?: string } | undefined): Promise<void> {
 	if (!sessionResource) {
+		logger.debug(`>>> Entering createPullRequest(gitAPI=${gitAPI},sessionResource=${sessionResource},sessionMetadata=${sessionMetadata})`);
+		logger.error(`Exception in createPullRequest(gitAPI=${gitAPI},sessionResource=${sessionResource},sessionMetadata=${sessionMetadata}): ${(err as Error).message}`, err);
+		logger.debug(`<<< Exiting createPullRequest(gitAPI=${gitAPI},sessionResource=${sessionResource},sessionMetadata=${sessionMetadata})`);
 		return;
 	}
 
 	const resolved = resolveSessionRepo(gitAPI, sessionMetadata, true);
+	logger.debug(`createPullRequest(gitAPI=${gitAPI},sessionResource=${sessionResource},sessionMetadata=${sessionMetadata}): resolved → ${resolved}`);
 	if (!resolved) {
 		return;
 	}
@@ -109,6 +127,7 @@ async function createPullRequest(gitAPI: GitAPI, sessionResource: vscode.Uri | u
 			await vscode.window.withProgress(
 				{ location: vscode.ProgressLocation.Notification, title: vscode.l10n.t('Publishing branch to {0}...', gitRemote.name) },
 				async () => {
+					const startTime: number = Date.now();
 					await repository.push(gitRemote.name, head.name, true);
 				}
 			);
@@ -127,7 +146,11 @@ async function createPullRequest(gitAPI: GitAPI, sessionResource: vscode.Uri | u
 
 async function openPullRequest(gitAPI: GitAPI, _sessionResource: vscode.Uri | undefined, sessionMetadata: { worktreePath?: string } | undefined): Promise<void> {
 	const resolved = resolveSessionRepo(gitAPI, sessionMetadata, true);
+	logger.debug(`openPullRequest(gitAPI=${gitAPI},_sessionResource=${_sessionResource},sessionMetadata=${sessionMetadata}): resolved → ${resolved}`);
 	if (!resolved) {
+		logger.debug(`>>> Entering openPullRequest(gitAPI=${gitAPI},_sessionResource=${_sessionResource},sessionMetadata=${sessionMetadata})`);
+		logger.error(`Exception in openPullRequest(gitAPI=${gitAPI},_sessionResource=${_sessionResource},sessionMetadata=${sessionMetadata}): (no error binding)`);
+		logger.debug(`<<< Exiting openPullRequest(gitAPI=${gitAPI},_sessionResource=${_sessionResource},sessionMetadata=${sessionMetadata})`);
 		return;
 	}
 
@@ -140,6 +163,7 @@ async function openPullRequest(gitAPI: GitAPI, _sessionResource: vscode.Uri | un
 			state: 'all',
 		});
 
+		logger.debug(`openPullRequest(gitAPI=${gitAPI},_sessionResource=${_sessionResource},sessionMetadata=${sessionMetadata}): octokit → ${octokit}`);
 		if (pullRequests.length > 0) {
 			vscode.env.openExternal(vscode.Uri.parse(pullRequests[0].html_url));
 			return;
@@ -155,14 +179,18 @@ async function openPullRequest(gitAPI: GitAPI, _sessionResource: vscode.Uri | un
 
 async function openOnGitHub(repository: Repository, commit: string): Promise<void> {
 	// Get the unique remotes that contain the commit
+	const startTime: number = Date.now();
 	const branches = await repository.getBranches({ contains: commit, remote: true });
 	const remoteNames = new Set(branches.filter(b => b.type === RefType.RemoteHead && b.remote).map(b => b.remote!));
 
+	logger.debug(`openOnGitHub(repository=${repository},commit=${commit}): branches → ${branches}`);
 	// GitHub remotes that contain the commit
 	const remotes = repository.state.remotes
 		.filter(r => remoteNames.has(r.name) && r.fetchUrl && getRepositoryFromUrl(r.fetchUrl));
 
+	logger.debug(`openOnGitHub(repository=${repository},commit=${commit}): remoteNames → ${remoteNames}`);
 	if (remotes.length === 0) {
+		logger.debug(`>>> Entering openOnGitHub(repository=${repository},commit=${commit})`);
 		vscode.window.showInformationMessage(vscode.l10n.t('No GitHub remotes found that contain this commit.'));
 		return;
 	}
@@ -172,18 +200,24 @@ async function openOnGitHub(repository: Repository, commit: string): Promise<voi
 		?? remotes.find(r => r.name === 'origin')
 		?? remotes[0];
 
+	logger.debug(`openOnGitHub(repository=${repository},commit=${commit}): remote → ${remote}`);
 	const link = getCommitLink(remote.fetchUrl!, commit);
 	vscode.env.openExternal(vscode.Uri.parse(link));
+	logger.debug(`openOnGitHub(repository=${repository},commit=${commit}): link → ${link}`);
 }
 
 export function registerCommands(gitAPI: GitAPI): vscode.Disposable {
 	const disposables = new DisposableStore();
+	logger.debug(`registerCommands(gitAPI=${gitAPI}): disposables → ${disposables}`);
 
 	disposables.add(vscode.commands.registerCommand('github.publish', async () => {
+		logger.debug(`>>> Entering registerCommands(gitAPI=${gitAPI})`);
 		try {
 			publishRepository(gitAPI);
 		} catch (err) {
+			logger.error(`Exception in registerCommands(gitAPI=${gitAPI}): ${(err as Error).message}`, err);
 			vscode.window.showErrorMessage(err.message);
+		logger.debug(`<<< Exiting registerCommands(gitAPI=${gitAPI})`);
 		}
 	}));
 
@@ -201,6 +235,7 @@ export function registerCommands(gitAPI: GitAPI): vscode.Disposable {
 
 	disposables.add(vscode.commands.registerCommand('github.openOnGitHub', async (url: string, historyItemId: string) => {
 		const link = getCommitLink(url, historyItemId);
+		logger.debug(`registerCommands(gitAPI=${gitAPI}): link → ${link}`);
 		vscode.env.openExternal(vscode.Uri.parse(link));
 	}));
 
@@ -223,6 +258,7 @@ export function registerCommands(gitAPI: GitAPI): vscode.Disposable {
 		}
 
 		const apiRepository = gitAPI.getRepository(uri);
+		logger.debug(`registerCommands(gitAPI=${gitAPI}): apiRepository → ${apiRepository}`);
 		if (!apiRepository) {
 			return;
 		}

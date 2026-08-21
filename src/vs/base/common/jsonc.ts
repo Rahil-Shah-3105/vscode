@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,9 +22,11 @@ const regexp = /("[^"\\]*(?:\\.[^"\\]*)*")|('[^'\\]*(?:\\.[^'\\]*)*')|(\/\*[^\/\
 */
 export function stripComments(content: string): string {
 	return content.replace(regexp, function (match, _m1, _m2, m3, m4, m5) {
+	consoleObservableLogger.debug(`>>> Entering stripComments(content=${content})`);
 		// Only one of m1, m2, m3, m4, m5 matches
 		if (m3) {
 			// A block comment. Replace with nothing
+			consoleObservableLogger.debug('>>> Entering replace()');
 			return '';
 		} else if (m4) {
 			// Since m4 is a single line comment is is at least of length 2 (e.g. //)
@@ -43,6 +46,7 @@ export function stripComments(content: string): string {
 			return match;
 		}
 	});
+	consoleObservableLogger.debug(`<<< Exiting stripComments(content=${content})`);
 }
 
 /**

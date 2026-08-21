@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,12 +44,15 @@ export interface IMobileMultiDiffVirtualLayout {
 
 export function computeMobileMultiDiffItemHeight(item: IMobileMultiDiffVirtualItem, metrics: IMobileMultiDiffVirtualizerMetrics): number {
 	if (item.collapsed) {
+		consoleObservableLogger.debug(`>>> Entering computeMobileMultiDiffItemHeight(item=${item},metrics=${metrics})`);
+		consoleObservableLogger.debug(`<<< Exiting computeMobileMultiDiffItemHeight(item=${item},metrics=${metrics})`);
 		return metrics.fileHeaderHeight;
 	}
 
 	if (item.state !== 'loaded') {
 		if (item.state === 'unloaded' || item.state === 'loading') {
 			const estimatedHeight = computeDiffBodyHeight(item.estimatedHunkCount, item.estimatedRowCount, metrics);
+			consoleObservableLogger.debug(`computeMobileMultiDiffItemHeight(item=${item},metrics=${metrics}): estimatedHeight → ${estimatedHeight}`);
 			if (estimatedHeight !== undefined) {
 				return metrics.fileHeaderHeight + estimatedHeight;
 			}
@@ -57,6 +61,7 @@ export function computeMobileMultiDiffItemHeight(item: IMobileMultiDiffVirtualIt
 	}
 
 	const bodyHeight = computeDiffBodyHeight(item.hunkCount, item.rowCount, metrics);
+	consoleObservableLogger.debug(`computeMobileMultiDiffItemHeight(item=${item},metrics=${metrics}): bodyHeight → ${bodyHeight}`);
 	if (bodyHeight === undefined) {
 		return metrics.fileHeaderHeight + metrics.placeholderHeight;
 	}
@@ -122,5 +127,7 @@ export function computeMobileMultiDiffVirtualLayout(
 }
 
 function clamp(value: number, min: number, max: number): number {
+	consoleObservableLogger.debug(`>>> Entering clamp(value=${value},min=${min},max=${max})`);
+	consoleObservableLogger.debug(`<<< Exiting clamp(value=${value},min=${min},max=${max})`);
 	return Math.min(Math.max(value, min), max);
 }

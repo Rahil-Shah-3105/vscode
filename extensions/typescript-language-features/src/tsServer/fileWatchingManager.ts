@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { Utils } from 'vscode-uri';
 import { Schemes } from '../configuration/schemes';
 import { Logger } from '../logging/logger';
@@ -36,6 +37,8 @@ export class FileWatcherManager implements IDisposable {
 
 	dispose(): void {
 		for (const entry of this._fileWatchers.values()) {
+			logger.debug('>>> Entering dispose()');
+			logger.debug('<<< Exiting dispose()');
 			entry.watcher.dispose();
 		}
 		this._fileWatchers.clear();
@@ -86,6 +89,7 @@ export class FileWatcherManager implements IDisposable {
 								listeners.create!(uri);
 							}
 						} catch {
+							logger.error(`Exception in create(id=${id},uri=${uri},watchParentDirs=${watchParentDirs},isRecursive=${isRecursive},listeners=${listeners}): (no error binding)`);
 							// Noop
 						}
 					}));
@@ -105,6 +109,7 @@ export class FileWatcherManager implements IDisposable {
 
 	delete(id: number): void {
 		const entry = this._fileWatchers.get(id);
+		logger.debug(`>>> Entering delete(id=${id})`);
 		if (entry) {
 			this.logger.trace(`Deleting file watcher for ${entry.uri}`);
 
@@ -112,6 +117,7 @@ export class FileWatcherManager implements IDisposable {
 				disposeAll(dirWatcher.disposables);
 
 				const dirWatcherEntry = this._dirWatchers.get(dirWatcher.uri);
+				logger.debug(`delete(id=${id}): dirWatcherEntry → ${dirWatcherEntry}`);
 				if (dirWatcherEntry) {
 					if (--dirWatcherEntry.refCount <= 0) {
 						this.logger.trace(`Deleting parent dir ${dirWatcherEntry.uri}`);
@@ -125,5 +131,6 @@ export class FileWatcherManager implements IDisposable {
 		}
 
 		this._fileWatchers.delete(id);
+		logger.debug(`<<< Exiting delete(id=${id})`);
 	}
 }

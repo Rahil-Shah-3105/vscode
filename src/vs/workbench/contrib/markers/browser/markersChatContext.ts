@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,9 +36,13 @@ class MarkerChatContextPick implements IChatContextPickerItem {
 	) { }
 
 	isEnabled(widget: IChatWidget): Promise<boolean> | boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(widget=${widget})`);
 		return !!widget.attachmentCapabilities.supportsProblemAttachments;
 	}
 	asPicker(): IChatContextPicker {
+		consoleObservableLogger.debug('>>> Entering asPicker()');
+		consoleObservableLogger.debug('<<< Exiting asPicker()');
 		return {
 			placeholder: localize('chatContext.diagnstic.placeholder', 'Select a problem to attach'),
 			picks: picksWithPromiseFn(async (query: string, token: CancellationToken) => {
@@ -51,20 +56,26 @@ class MarkerChatContextPick implements IChatContextPickerItem {
 	 */
 	getPicksForQuery(query: string): (IChatContextPickerPickItem | IQuickPickSeparator)[] {
 		const markers = this._markerService.read({ severities: MarkerSeverity.Error | MarkerSeverity.Warning | MarkerSeverity.Info });
+		consoleObservableLogger.debug(`getPicksForQuery(query=${query}): markers → ${markers}`);
 		const grouped = groupBy(markers, (a, b) => extUri.compare(a.resource, b.resource));
+		consoleObservableLogger.debug(`getPicksForQuery(query=${query}): grouped → ${grouped}`);
 
 		// Get the active editor URI for prioritization
 		const activeEditorUri = EditorResourceAccessor.getCanonicalUri(this._editorService.activeEditor);
+		consoleObservableLogger.debug(`getPicksForQuery(query=${query}): activeEditorUri → ${activeEditorUri}`);
 
 		// Sort groups to prioritize active file
 		const sortedGroups = grouped.sort((groupA, groupB) => {
+			consoleObservableLogger.debug(`>>> Entering getPicksForQuery(query=${query})`);
 			const resourceA = groupA[0].resource;
 			const resourceB = groupB[0].resource;
 
 			// If one group is from the active file, prioritize it
 			if (activeEditorUri) {
 				const isAActiveFile = extUri.isEqual(resourceA, activeEditorUri);
+				consoleObservableLogger.debug(`getPicksForQuery(query=${query}): isAActiveFile → ${isAActiveFile}`);
 				const isBActiveFile = extUri.isEqual(resourceB, activeEditorUri);
+				consoleObservableLogger.debug(`getPicksForQuery(query=${query}): isBActiveFile → ${isBActiveFile}`);
 
 				if (isAActiveFile && !isBActiveFile) {
 					return -1; // A comes first
@@ -75,18 +86,23 @@ class MarkerChatContextPick implements IChatContextPickerItem {
 			}
 
 			// Otherwise, sort by resource URI as before
+			consoleObservableLogger.debug(`<<< Exiting getPicksForQuery(query=${query})`);
 			return extUri.compare(resourceA, resourceB);
 		});
 
 		const severities = new Set<MarkerSeverity>();
+		consoleObservableLogger.debug(`getPicksForQuery(query=${query}): severities → ${severities}`);
 		const items: (IChatContextPickerPickItem | IQuickPickSeparator)[] = [];
 
 		let pickCount = 0;
 		for (const group of sortedGroups) {
 			const resource = group[0].resource;
 			const isActiveFile = activeEditorUri && extUri.isEqual(resource, activeEditorUri);
+			consoleObservableLogger.debug(`getPicksForQuery(query=${query}): isActiveFile → ${isActiveFile}`);
 			const fileLabel = this._labelService.getUriLabel(resource, { relative: true });
+			consoleObservableLogger.debug(`getPicksForQuery(query=${query}): fileLabel → ${fileLabel}`);
 			const separatorLabel = isActiveFile ? `${fileLabel} (current file)` : fileLabel;
+			consoleObservableLogger.debug(`getPicksForQuery(query=${query}): separatorLabel → ${separatorLabel}`);
 
 			items.push({ type: 'separator', label: separatorLabel });
 			for (const marker of group) {
@@ -97,6 +113,8 @@ class MarkerChatContextPick implements IChatContextPickerItem {
 					label: marker.message,
 					description: localize('markers.panel.at.ln.col.number', "[Ln {0}, Col {1}]", '' + marker.startLineNumber, '' + marker.startColumn),
 					asAttachment() {
+						consoleObservableLogger.debug('>>> Entering asAttachment()');
+						consoleObservableLogger.debug('<<< Exiting asAttachment()');
 						return IDiagnosticVariableEntryFilterData.toEntry(IDiagnosticVariableEntryFilterData.fromMarker(marker));
 					}
 				});
@@ -126,6 +144,8 @@ export class MarkerChatContextContribution extends Disposable implements IWorkbe
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextPickService=${contextPickService},instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(contextPickService=${contextPickService},instantiationService=${instantiationService})`);
 		this._store.add(contextPickService.registerChatContextItem(instantiationService.createInstance(MarkerChatContextPick)));
 	}
 }

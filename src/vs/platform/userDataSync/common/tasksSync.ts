@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,9 +24,13 @@ interface ITasksSyncContent {
 export function getTasksContentFromSyncContent(syncContent: string, logService: ILogService): string | null {
 	try {
 		const parsed = <ITasksSyncContent>JSON.parse(syncContent);
+		consoleObservableLogger.debug(`getTasksContentFromSyncContent(syncContent=${syncContent},logService=${logService}): parsed → ${parsed}`);
 		return parsed.tasks ?? null;
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering getTasksContentFromSyncContent(syncContent=${syncContent},logService=${logService})`);
 		logService.error(e);
+		consoleObservableLogger.error(`Exception in getTasksContentFromSyncContent(syncContent=${syncContent},logService=${logService}): ${(e as Error).message}`, e);
+		consoleObservableLogger.debug(`<<< Exiting getTasksContentFromSyncContent(syncContent=${syncContent},logService=${logService})`);
 		return null;
 	}
 }

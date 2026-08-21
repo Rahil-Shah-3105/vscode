@@ -5,6 +5,7 @@
 
 import * as extensionsRegistry from '../../../services/extensions/common/extensionsRegistry.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDebuggerContribution, ICompound, IBreakpointContribution } from './debug.js';
 import { launchSchemaId } from '../../../services/configuration/common/configuration.js';
 import { IJSONSchema } from '../../../../base/common/jsonSchema.js';
@@ -272,12 +273,16 @@ class DebuggersDataRenderer extends Disposable implements IExtensionFeatureTable
 	readonly type = 'table';
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.debuggers;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const contrib = manifest.contributes?.debuggers || [];
 		if (!contrib.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 

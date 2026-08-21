@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,11 +13,16 @@ import { TerminalSettingId } from '../../../../../platform/terminal/common/termi
 
 export async function shouldPasteTerminalText(accessor: ServicesAccessor, text: string, bracketedPasteMode: boolean | undefined): Promise<boolean | { modifiedText: string }> {
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`shouldPasteTerminalText(accessor=${accessor},text=${text},bracketedPasteMode=${bracketedPasteMode}): configurationService → ${configurationService}`);
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`shouldPasteTerminalText(accessor=${accessor},text=${text},bracketedPasteMode=${bracketedPasteMode}): dialogService → ${dialogService}`);
 
 	// If the clipboard has only one line, a warning should never show
 	const textForLines = text.split(/\r?\n/);
+	consoleObservableLogger.debug(`shouldPasteTerminalText(accessor=${accessor},text=${text},bracketedPasteMode=${bracketedPasteMode}): textForLines → ${textForLines}`);
 	if (textForLines.length === 1) {
+		consoleObservableLogger.debug(`>>> Entering shouldPasteTerminalText(accessor=${accessor},text=${text},bracketedPasteMode=${bracketedPasteMode})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldPasteTerminalText(accessor=${accessor},text=${text},bracketedPasteMode=${bracketedPasteMode})`);
 		return true;
 	}
 
@@ -24,8 +30,10 @@ export async function shouldPasteTerminalText(accessor: ServicesAccessor, text: 
 	function parseConfigValue(value: unknown): 'auto' | 'always' | 'never' {
 		// Valid value
 		if (isString(value)) {
+			consoleObservableLogger.debug(`>>> Entering parseConfigValue(value=${value})`);
 			if (value === 'auto' || value === 'always' || value === 'never') {
 				return value;
+			consoleObservableLogger.debug(`<<< Exiting parseConfigValue(value=${value})`);
 			}
 		}
 		// Legacy backwards compatibility

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Codicon } from '../../../../../../../base/common/codicons.js';
 import { formatTokenCount } from '../../../../../../../base/common/numbers.js';
 import { ThemeIcon } from '../../../../../../../base/common/themables.js';
@@ -66,10 +67,14 @@ export class ModelPickerConfiguration {
 
 	renderButton(button: HTMLElement, compact: boolean, noModelsAvailable: boolean): void {
 		const model = this._host.getSelectedModel();
+		consoleObservableLogger.debug(`renderButton(button=${button},compact=${compact},noModelsAvailable=${noModelsAvailable}): model → ${model}`);
 		const effortConfig = this._getConfigProperty('navigation');
+		consoleObservableLogger.debug(`renderButton(button=${button},compact=${compact},noModelsAvailable=${noModelsAvailable}): effortConfig → ${effortConfig}`);
 		const tokensConfig = this._getConfigProperty('tokens');
 		if (compact || !model || noModelsAvailable || (!effortConfig && !tokensConfig)) {
+			consoleObservableLogger.debug(`>>> Entering renderButton(button=${button},compact=${compact},noModelsAvailable=${noModelsAvailable})`);
 			button.style.display = 'none';
+			consoleObservableLogger.debug(`<<< Exiting renderButton(button=${button},compact=${compact},noModelsAvailable=${noModelsAvailable})`);
 			return;
 		}
 
@@ -89,6 +94,7 @@ export class ModelPickerConfiguration {
 		}
 		if (tokensConfig && tokensConfig.value !== undefined) {
 			const enumIndex = tokensConfig.schema.enum?.indexOf(tokensConfig.value) ?? -1;
+			consoleObservableLogger.debug(`renderButton(button=${button},compact=${compact},noModelsAvailable=${noModelsAvailable}): enumIndex → ${enumIndex}`);
 			const tokensLabel = enumIndex >= 0 && tokensConfig.schema.enumItemLabels?.[enumIndex]
 				? tokensConfig.schema.enumItemLabels[enumIndex]
 				: formatTokenCount(Number(tokensConfig.value));
@@ -101,6 +107,7 @@ export class ModelPickerConfiguration {
 			// from third-party extensions via the LM API. Fall back to a generic label rather than
 			// hiding the button, so the configuration stays reachable.
 			const fallbackLabel = effortConfig?.schema.title ?? tokensConfig?.schema.title ?? localize('chat.modelPicker.configureLabel', "Configure");
+			consoleObservableLogger.debug(`renderButton(button=${button},compact=${compact},noModelsAvailable=${noModelsAvailable}): fallbackLabel → ${fallbackLabel}`);
 			labelParts.push(fallbackLabel);
 			ariaParts.push(fallbackLabel);
 		}
@@ -112,15 +119,19 @@ export class ModelPickerConfiguration {
 
 	show(button: HTMLElement | undefined, focusGroup?: string): void {
 		if (this._host.isDisabled() || !button || !this._host.getSelectedModel()) {
+			consoleObservableLogger.debug(`>>> Entering show(button=${button},focusGroup=${focusGroup})`);
+			consoleObservableLogger.debug(`<<< Exiting show(button=${button},focusGroup=${focusGroup})`);
 			return;
 		}
 
 		const items = this._buildItems();
+		consoleObservableLogger.debug(`show(button=${button},focusGroup=${focusGroup}): items → ${items}`);
 		if (!items.length) {
 			return;
 		}
 
 		const previouslyFocusedElement = dom.getActiveElement();
+		consoleObservableLogger.debug(`show(button=${button},focusGroup=${focusGroup}): previouslyFocusedElement → ${previouslyFocusedElement}`);
 		const delegate = {
 			onSelect: async (action: IActionWidgetDropdownAction) => {
 				this._actionWidgetService.focusItemById(action.id);
@@ -161,6 +172,7 @@ export class ModelPickerConfiguration {
 
 		if (focusGroup) {
 			const groupItem = items.find(item => item.kind === ActionListItemKind.Action && item.item?.id?.startsWith(`${focusGroup}.`));
+			consoleObservableLogger.debug(`show(button=${button},focusGroup=${focusGroup}): groupItem → ${groupItem}`);
 			if (groupItem?.kind === ActionListItemKind.Action && groupItem.item) {
 				this._actionWidgetService.focusItemById(groupItem.item.id);
 			}
@@ -168,8 +180,10 @@ export class ModelPickerConfiguration {
 	}
 
 	private _getConfigProperty(group: string) {
+		consoleObservableLogger.debug(`>>> Entering _getConfigProperty(group=${group})`);
 		const model = this._host.getSelectedModel();
 		if (!model) {
+			consoleObservableLogger.debug(`_getConfigProperty(group=${group}): model → ${model}`);
 			return undefined;
 		}
 		const schema = model.metadata.configurationSchema;
@@ -177,11 +191,13 @@ export class ModelPickerConfiguration {
 			return undefined;
 		}
 		const configurationAccess = this._host.getConfigurationAccess();
+		consoleObservableLogger.debug(`_getConfigProperty(group=${group}): configurationAccess → ${configurationAccess}`);
 		const currentConfig = configurationAccess.getModelConfiguration(model.identifier) ?? {};
 		for (const [key, propSchema] of Object.entries(schema.properties)) {
 			if (propSchema.group !== group || !propSchema.enum?.length) {
 				continue;
 			}
+		consoleObservableLogger.debug(`_getConfigProperty(group=${group}): currentConfig → ${currentConfig}`);
 			return { key, value: currentConfig[key] ?? propSchema.default, schema: propSchema };
 		}
 		return undefined;
@@ -189,12 +205,15 @@ export class ModelPickerConfiguration {
 
 	private _buildItems(): IActionListItem<IActionWidgetDropdownAction>[] {
 		const model = this._host.getSelectedModel();
+		consoleObservableLogger.debug(`_buildItems(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering _buildItems()');
 		if (!model) {
 			return [];
 		}
 
 		const modelIdentifier = model.identifier;
 		const configurationAccess = this._host.getConfigurationAccess();
+		consoleObservableLogger.debug(`_buildItems(): configurationAccess → ${configurationAccess}`);
 		const items: IActionListItem<IActionWidgetDropdownAction>[] = [];
 		const defaultLabel = localize('models.configDefault', "Default");
 		const appendConfigSection = (
@@ -203,11 +222,15 @@ export class ModelPickerConfiguration {
 			formatValueLabel: (value: unknown, enumLabel: string | undefined) => string,
 			logChange: (value: unknown, previousValue: string, key: string) => void,
 		): void => {
+			consoleObservableLogger.debug(`>>> Entering appendConfigSection(group=${group},fallbackHeaderLabel=${fallbackHeaderLabel},formatValueLabel=${formatValueLabel},logChange=${logChange})`);
 			const config = this._getConfigProperty(group);
+			consoleObservableLogger.debug(`_buildItems(): defaultLabel → ${defaultLabel}`);
 			if (!config) {
+				consoleObservableLogger.debug(`appendConfigSection(group=${group},fallbackHeaderLabel=${fallbackHeaderLabel},formatValueLabel=${formatValueLabel},logChange=${logChange}): config → ${config}`);
 				return;
 			}
 			const previousValue = String(config.value ?? '');
+			consoleObservableLogger.debug(`appendConfigSection(group=${group},fallbackHeaderLabel=${fallbackHeaderLabel},formatValueLabel=${formatValueLabel},logChange=${logChange}): previousValue → ${previousValue}`);
 			const enumValues = config.schema.enum ?? [];
 			if (items.length) {
 				items.push({ kind: ActionListItemKind.Separator });
@@ -217,8 +240,10 @@ export class ModelPickerConfiguration {
 				const value = enumValues[index];
 				const isDefault = value === config.schema.default;
 				const displayLabel = formatValueLabel(value, config.schema.enumItemLabels?.[index]);
+				consoleObservableLogger.debug(`appendConfigSection(group=${group},fallbackHeaderLabel=${fallbackHeaderLabel},formatValueLabel=${formatValueLabel},logChange=${logChange}): displayLabel → ${displayLabel}`);
 				const enumDescription = config.schema.enumDescriptions?.[index];
 				const ariaDescriptionParts = [isDefault ? defaultLabel : undefined, enumDescription].filter((part): part is string => !!part);
+				consoleObservableLogger.debug(`appendConfigSection(group=${group},fallbackHeaderLabel=${fallbackHeaderLabel},formatValueLabel=${formatValueLabel},logChange=${logChange}): ariaDescriptionParts → ${ariaDescriptionParts}`);
 				const checked = config.value === value;
 				items.push({
 					item: {
@@ -230,6 +255,7 @@ export class ModelPickerConfiguration {
 						label: displayLabel,
 						run: () => {
 							logChange(value, previousValue, config.key);
+							consoleObservableLogger.debug(`<<< Exiting appendConfigSection(group=${group},fallbackHeaderLabel=${fallbackHeaderLabel},formatValueLabel=${formatValueLabel},logChange=${logChange})`);
 							return configurationAccess.setModelConfiguration(modelIdentifier, { [config.key]: value });
 						}
 					},
@@ -269,6 +295,7 @@ export class ModelPickerConfiguration {
 			}),
 		);
 
+		consoleObservableLogger.debug('<<< Exiting _buildItems()');
 		return items;
 	}
 }

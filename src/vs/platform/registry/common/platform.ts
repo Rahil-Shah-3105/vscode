@@ -5,6 +5,7 @@
 
 import * as Assert from '../../../base/common/assert.js';
 import * as Types from '../../../base/common/types.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IRegistry {
 
@@ -34,28 +35,36 @@ class RegistryImpl implements IRegistry {
 	private readonly data = new Map<string, any>();
 
 	public add(id: string, data: any): void {
+		consoleObservableLogger.debug(`>>> Entering add(id=${id},data=${data})`);
 		Assert.ok(Types.isString(id));
 		Assert.ok(Types.isObject(data));
 		Assert.ok(!this.data.has(id), 'There is already an extension with this id');
 
 		this.data.set(id, data);
+		consoleObservableLogger.debug(`<<< Exiting add(id=${id},data=${data})`);
 	}
 
 	public knows(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering knows(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting knows(id=${id})`);
 		return this.data.has(id);
 	}
 
 	public as(id: string): any {
+		consoleObservableLogger.debug(`>>> Entering as(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting as(id=${id})`);
 		return this.data.get(id) || null;
 	}
 
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.data.forEach((value) => {
 			if (Types.isFunction(value.dispose)) {
 				value.dispose();
 			}
 		});
 		this.data.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 }

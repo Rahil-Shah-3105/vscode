@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,10 +43,14 @@ export enum HookSourceFormat {
  */
 export function getHookSourceFormat(fileUri: URI): HookSourceFormat {
 	const filename = basename(fileUri.path).toLowerCase();
+	consoleObservableLogger.debug(`getHookSourceFormat(fileUri=${fileUri}): filename → ${filename}`);
 	const dir = dirname(fileUri.path);
+	consoleObservableLogger.debug(`getHookSourceFormat(fileUri=${fileUri}): dir → ${dir}`);
 
 	// Claude format: .claude/settings.json or .claude/settings.local.json
 	if ((filename === 'settings.json' || filename === 'settings.local.json') && dir.endsWith('.claude')) {
+		consoleObservableLogger.debug(`>>> Entering getHookSourceFormat(fileUri=${fileUri})`);
+	consoleObservableLogger.debug(`<<< Exiting getHookSourceFormat(fileUri=${fileUri})`);
 		return HookSourceFormat.Claude;
 	}
 
@@ -58,6 +63,8 @@ export function getHookSourceFormat(fileUri: URI): HookSourceFormat {
  * Claude settings files should be read-only from our perspective since they have a different format.
  */
 export function isReadOnlyHookSource(format: HookSourceFormat): boolean {
+	consoleObservableLogger.debug(`>>> Entering isReadOnlyHookSource(format=${format})`);
+	consoleObservableLogger.debug(`<<< Exiting isReadOnlyHookSource(format=${format})`);
 	return format === HookSourceFormat.Claude;
 }
 
@@ -196,6 +203,7 @@ export function getHookSourceFormatLabel(format: HookSourceFormat): string {
 		case HookSourceFormat.Claude:
 			return 'Claude';
 		case HookSourceFormat.Copilot:
+			consoleObservableLogger.debug(`<<< Exiting getHookSourceFormatLabel(format=${format})`);
 			return 'GitHub Copilot';
 	}
 }
@@ -208,6 +216,7 @@ export function getHookSourceFormatLabel(format: HookSourceFormat): string {
 export function buildNewHookEntry(format: HookSourceFormat): Record<string, unknown> {
 	const commandEntry = { type: 'command', command: '' };
 	if (format === HookSourceFormat.Claude) {
+		consoleObservableLogger.debug(`>>> Entering buildNewHookEntry(format=${format})`);
 		return { matcher: '', hooks: [commandEntry] };
 	}
 	return commandEntry;

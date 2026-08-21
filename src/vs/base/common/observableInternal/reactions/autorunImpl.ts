@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,7 @@ function autorunStateToString(state: AutorunState): string {
 		case AutorunState.stale: return 'stale';
 		case AutorunState.upToDate: return 'upToDate';
 		default: return '<unknown>';
+		consoleObservableLogger.debug(`<<< Exiting autorunStateToString(state=${state})`);
 	}
 }
 
@@ -62,10 +64,13 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 
 	public dispose(): void {
 		if (this._disposed) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			return;
 		}
 		this._disposed = true;
 		for (const o of this._dependencies) {
+			consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 			o.removeObserver(this); // Warning: external call!
 		}
 		this._dependencies.clear();
@@ -82,13 +87,17 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 	}
 
 	private _run() {
+		consoleObservableLogger.debug('>>> Entering _run()');
 		const emptySet = this._dependenciesToBeRemoved;
 		this._dependenciesToBeRemoved = this._dependencies;
 		this._dependencies = emptySet;
+		consoleObservableLogger.debug(`_run(): this._dependenciesToBeRemoved → ${this._dependenciesToBeRemoved}`);
 
 		this._state = AutorunState.upToDate;
+		consoleObservableLogger.debug(`_run(): this._dependencies → ${this._dependencies}`);
 
 		try {
+			consoleObservableLogger.debug(`_run(): this._state → ${this._state}`);
 			if (!this._disposed) {
 				getLogger()?.handleAutorunStarted(this);
 				const changeSummary = this._changeSummary!;
@@ -97,8 +106,10 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 					this._delayedStore = undefined;
 				}
 				try {
+					consoleObservableLogger.debug(`_run(): this._delayedStore → ${this._delayedStore}`);
 					this._isRunning = true;
 					if (this._changeTracker) {
+						consoleObservableLogger.debug(`_run(): this._isRunning → ${this._isRunning}`);
 						this._changeTracker.beforeUpdate?.(this, changeSummary);
 						this._changeSummary = this._changeTracker.createChangeSummary(changeSummary); // Warning: external call!
 					}
@@ -107,8 +118,10 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 						this._store = undefined;
 					}
 
+					consoleObservableLogger.debug(`_run(): this._store → ${this._store}`);
 					this._runFn(this, changeSummary); // Warning: external call!
 				} catch (e) {
+					consoleObservableLogger.error('Exception in _run():', (e as Error).message, e);
 					onBugIndicatingError(e);
 				} finally {
 					this._isRunning = false;
@@ -127,33 +140,41 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 				o.removeObserver(this); // Warning: external call!
 			}
 			this._dependenciesToBeRemoved.clear();
+			consoleObservableLogger.debug('<<< Exiting _run()');
 		}
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return `Autorun<${this.debugName}>`;
 	}
 
 	// IObserver implementation
 	public beginUpdate(_observable: IObservable<any>): void {
 		if (this._state === AutorunState.upToDate) {
+			consoleObservableLogger.debug(`>>> Entering beginUpdate(_observable=${_observable})`);
 			this._checkIterations();
 			this._state = AutorunState.dependenciesMightHaveChanged;
 		}
 		this._updateCount++;
+		consoleObservableLogger.debug(`beginUpdate(_observable=${_observable}): this._state → ${this._state}`);
 	}
 
 	public endUpdate(_observable: IObservable<any>): void {
 		try {
 			if (this._updateCount === 1) {
+				consoleObservableLogger.debug(`>>> Entering endUpdate(_observable=${_observable})`);
 				this._iteration = 1;
 				do {
+					consoleObservableLogger.debug(`endUpdate(_observable=${_observable}): this._iteration → ${this._iteration}`);
 					if (this._checkIterations()) {
 						return;
 					}
 					if (this._state === AutorunState.dependenciesMightHaveChanged) {
 						this._state = AutorunState.upToDate;
 						for (const d of this._dependencies) {
+							consoleObservableLogger.debug(`endUpdate(_observable=${_observable}): this._state → ${this._state}`);
 							d.reportChanges(); // Warning: external call!
 							if (this._state as AutorunState === AutorunState.stale) {
 								// The other dependencies will refresh on demand
@@ -166,6 +187,7 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 					if (this._state !== AutorunState.upToDate) {
 						this._run(); // Warning: indirect external call!
 					}
+				consoleObservableLogger.debug(`<<< Exiting endUpdate(_observable=${_observable})`);
 				} while (this._state !== AutorunState.upToDate);
 			}
 		} finally {
@@ -177,8 +199,10 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 
 	public handlePossibleChange(observable: IObservable<any>): void {
 		if (this._state === AutorunState.upToDate && this._isDependency(observable)) {
+			consoleObservableLogger.debug(`>>> Entering handlePossibleChange(observable=${observable})`);
 			this._checkIterations();
 			this._state = AutorunState.dependenciesMightHaveChanged;
+			consoleObservableLogger.debug(`handlePossibleChange(observable=${observable}): this._state → ${this._state}`);
 		}
 	}
 
@@ -204,13 +228,17 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 	}
 
 	private _isDependency(observable: IObservableWithChange<any, any>): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isDependency(observable=${observable})`);
+		consoleObservableLogger.debug(`<<< Exiting _isDependency(observable=${observable})`);
 		return this._dependencies.has(observable) && !this._dependenciesToBeRemoved.has(observable);
 	}
 
 	// IReader implementation
 
 	private _ensureNoRunning(): void {
+		consoleObservableLogger.debug('>>> Entering _ensureNoRunning()');
 		if (!this._isRunning) { throw new BugIndicatingError('The reader object cannot be used outside its compute function!'); }
+		consoleObservableLogger.debug('<<< Exiting _ensureNoRunning()');
 	}
 
 	public readObservable<T>(observable: IObservable<T>): T {
@@ -218,11 +246,14 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 
 		// In case the run action disposes the autorun
 		if (this._disposed) {
+			consoleObservableLogger.debug(`>>> Entering readObservable(observable=${observable})`);
+			consoleObservableLogger.debug(`<<< Exiting readObservable(observable=${observable})`);
 			return observable.get(); // warning: external call!
 		}
 
 		observable.addObserver(this); // warning: external call!
 		const value = observable.get(); // warning: external call!
+		consoleObservableLogger.debug(`readObservable(observable=${observable}): value → ${value}`);
 		this._dependencies.add(observable);
 		this._dependenciesToBeRemoved.delete(observable);
 		return value;
@@ -255,6 +286,8 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 	}
 
 	public debugGetState() {
+		consoleObservableLogger.debug('>>> Entering debugGetState()');
+		consoleObservableLogger.debug('<<< Exiting debugGetState()');
 		return {
 			isRunning: this._isRunning,
 			updateCount: this._updateCount,
@@ -266,14 +299,18 @@ export class AutorunObserver<TChangeSummary = any> implements IObserver, IReader
 
 	public debugRerun(): void {
 		if (!this._isRunning) {
+			consoleObservableLogger.debug('>>> Entering debugRerun()');
 			this._run();
 		} else {
 			this._state = AutorunState.stale;
+			consoleObservableLogger.debug(`debugRerun(): this._state → ${this._state}`);
 		}
 	}
 
 	private _checkIterations(): boolean {
 		if (this._iteration > 100) {
+			consoleObservableLogger.debug('>>> Entering _checkIterations()');
+			consoleObservableLogger.debug('<<< Exiting _checkIterations()');
 			onBugIndicatingError(new BugIndicatingError(`Autorun '${this.debugName}' is stuck in an infinite update loop.`));
 			return true;
 		}

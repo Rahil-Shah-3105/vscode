@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,15 +27,20 @@ export const AccessibleViewRegistry = new class AccessibleViewRegistry {
 		this._implementations.push(implementation);
 		return {
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering register(implementation=${implementation})`);
 				const idx = this._implementations.indexOf(implementation);
 				if (idx !== -1) {
+					consoleObservableLogger.debug(`register(implementation=${implementation}): idx → ${idx}`);
 					this._implementations.splice(idx, 1);
+				consoleObservableLogger.debug(`<<< Exiting register(implementation=${implementation})`);
 				}
 			}
 		};
 	}
 
 	getImplementations(): IAccessibleViewImplementation[] {
+		consoleObservableLogger.debug('>>> Entering getImplementations()');
+		consoleObservableLogger.debug('<<< Exiting getImplementations()');
 		return this._implementations;
 	}
 };

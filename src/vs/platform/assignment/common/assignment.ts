@@ -6,6 +6,7 @@
 import { Event } from '../../../base/common/event.js';
 import * as platform from '../../../base/common/platform.js';
 import type { IExperimentationFilterProvider } from 'tas-client';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export const ASSIGNMENT_STORAGE_KEY = 'VSCode.ABExp.FeatureData';
 export const ASSIGNMENT_REFETCH_INTERVAL = 60 * 60 * 1000; // 1 hour
@@ -149,6 +150,7 @@ export class AssignmentFilterProvider implements IExperimentationFilterProvider 
 			case Filters.WindowKind:
 				return this.windowKind;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getFilterValue(filter=${filter})`);
 				return '';
 		}
 	}
@@ -156,10 +158,13 @@ export class AssignmentFilterProvider implements IExperimentationFilterProvider 
 	getFilters(): Map<string, unknown> {
 		const filters: Map<string, unknown> = new Map<string, unknown>();
 		const filterValues = Object.values(Filters);
+		consoleObservableLogger.debug(`getFilters(): filterValues → ${filterValues}`);
+		consoleObservableLogger.debug('>>> Entering getFilters()');
 		for (const value of filterValues) {
 			filters.set(value, this.getFilterValue(value));
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getFilters()');
 		return filters;
 	}
 }
@@ -169,6 +174,8 @@ export class AssignmentFilterProvider implements IExperimentationFilterProvider 
  * into a .NET Build object by the experimentation backend.
  */
 function trimVersionSuffix(version: string): string {
+	consoleObservableLogger.debug(`>>> Entering trimVersionSuffix(version=${version})`);
+	consoleObservableLogger.debug(`<<< Exiting trimVersionSuffix(version=${version})`);
 	return version.split(/\-[a-zA-Z0-9]+$/)[0];
 }
 
@@ -178,10 +185,12 @@ function trimVersionSuffix(version: string): string {
  */
 function formatReleaseDate(iso: string): string {
 	if (!iso) {
+		consoleObservableLogger.debug(`>>> Entering formatReleaseDate(iso=${iso})`);
 		return '';
 	}
 	const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2})/.exec(iso);
 	if (!match) {
+	consoleObservableLogger.debug(`formatReleaseDate(iso=${iso}): match → ${match}`);
 		return '';
 	}
 	return match.slice(1, 5).join('');
@@ -253,8 +262,12 @@ export class VSCodeCoreAssignmentsFilterProvider implements IExperimentationFilt
 }
 
 export function getInternalOrg(organisations: string[] | undefined): 'vscode' | 'github' | 'microsoft' | undefined {
+	consoleObservableLogger.debug(`>>> Entering getInternalOrg(organisations=${organisations})`);
 	const isVSCodeInternal = organisations?.includes('Visual-Studio-Code');
+	consoleObservableLogger.debug(`getInternalOrg(organisations=${organisations}): isVSCodeInternal → ${isVSCodeInternal}`);
 	const isGitHubInternal = organisations?.includes('github');
+	consoleObservableLogger.debug(`getInternalOrg(organisations=${organisations}): isGitHubInternal → ${isGitHubInternal}`);
 	const isMicrosoftInternal = organisations?.includes('microsoft') || organisations?.includes('ms-copilot') || organisations?.includes('MicrosoftCopilot');
+	consoleObservableLogger.debug(`getInternalOrg(organisations=${organisations}): isMicrosoftInternal → ${isMicrosoftInternal}`);
 	return isVSCodeInternal ? 'vscode' : isGitHubInternal ? 'github' : isMicrosoftInternal ? 'microsoft' : undefined;
 }

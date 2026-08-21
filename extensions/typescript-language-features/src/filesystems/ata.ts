@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { conditionalRegistration, requireGlobalUnifiedConfig } from '../languageFeatures/util/dependentRegistration';
 import { supportsReadableByteStreams } from '../utils/platform';
 import { AutoInstallerFs } from './autoInstallerFs';
@@ -12,6 +13,8 @@ import { Logger } from '../logging/logger';
 
 export function registerAtaSupport(logger: Logger): vscode.Disposable {
 	if (!supportsReadableByteStreams()) {
+		logger.debug(`>>> Entering registerAtaSupport(logger=${logger})`);
+	logger.debug(`<<< Exiting registerAtaSupport(logger=${logger})`);
 		return vscode.Disposable.from();
 	}
 

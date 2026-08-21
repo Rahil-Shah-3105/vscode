@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,10 +22,13 @@ class WrappedStyleElement extends Disposable {
 
 	setStyle(cssStyle: string): void {
 		if (cssStyle === this._currentCssStyle) {
+			consoleObservableLogger.debug(`>>> Entering setStyle(cssStyle=${cssStyle})`);
+			consoleObservableLogger.debug(`<<< Exiting setStyle(cssStyle=${cssStyle})`);
 			return;
 		}
 		this._currentCssStyle = cssStyle;
 
+		consoleObservableLogger.debug(`setStyle(cssStyle=${cssStyle}): this._currentCssStyle → ${this._currentCssStyle}`);
 		if (!this._styleSheet) {
 			this._styleSheet = createStyleSheet(mainWindow.document.head, s => s.textContent = cssStyle, this._store);
 		} else {
@@ -33,9 +37,11 @@ class WrappedStyleElement extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this._styleSheet = undefined;
+		consoleObservableLogger.debug(`dispose(): this._styleSheet → ${this._styleSheet}`);
 	}
 }
 

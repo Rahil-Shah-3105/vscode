@@ -26,6 +26,7 @@ import './changesViewActions.js';
 import './changesetReviewActions.js';
 import './checksActions.js';
 import './media/multiFileDiffEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
 import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { ChangesViewService } from './changesViewService.js';
@@ -48,6 +49,7 @@ class SinglePaneChangesEditorContribution extends Disposable implements IWorkben
 		@IAgentWorkbenchLayoutService layoutService: IAgentWorkbenchLayoutService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(layoutService=${layoutService})`);
 
 		if (!layoutService.isSinglePaneLayoutEnabled) {
 			return;

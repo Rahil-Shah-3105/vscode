@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,14 +62,20 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 class ModelsManagementEditorInputSerializer implements IEditorSerializer {
 
 	canSerialize(editorInput: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(editorInput=${editorInput})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(editorInput=${editorInput})`);
 		return true;
 	}
 
 	serialize(input: ModelsManagementEditorInput): string {
+		consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 		return '';
 	}
 
 	deserialize(instantiationService: IInstantiationService): ModelsManagementEditorInput {
+		consoleObservableLogger.debug(`>>> Entering deserialize(instantiationService=${instantiationService})`);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(instantiationService=${instantiationService})`);
 		return instantiationService.createInstance(ModelsManagementEditorInput);
 	}
 }
@@ -80,16 +87,24 @@ Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory).registerEdit
  */
 async function ensureChatExtensionEnabled(accessor: ServicesAccessor): Promise<void> {
 	const chatExtensionId = accessor.get(IProductService).defaultChatAgent?.chatExtensionId;
+	consoleObservableLogger.debug(`ensureChatExtensionEnabled(accessor=${accessor}): chatExtensionId → ${chatExtensionId}`);
 	if (!chatExtensionId) {
+		consoleObservableLogger.debug(`>>> Entering ensureChatExtensionEnabled(accessor=${accessor})`);
+		consoleObservableLogger.debug(`<<< Exiting ensureChatExtensionEnabled(accessor=${accessor})`);
 		return;
 	}
 
 	const extensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
+	consoleObservableLogger.debug(`ensureChatExtensionEnabled(accessor=${accessor}): extensionsWorkbenchService → ${extensionsWorkbenchService}`);
 	const extensionEnablementService = accessor.get(IWorkbenchExtensionEnablementService);
+	consoleObservableLogger.debug(`ensureChatExtensionEnabled(accessor=${accessor}): extensionEnablementService → ${extensionEnablementService}`);
 	const progressService = accessor.get(IProgressService);
+	consoleObservableLogger.debug(`ensureChatExtensionEnabled(accessor=${accessor}): progressService → ${progressService}`);
 
 	const localExtensions = await extensionsWorkbenchService.queryLocal();
+	consoleObservableLogger.debug(`ensureChatExtensionEnabled(accessor=${accessor}): localExtensions → ${localExtensions}`);
 	const chatExtension = localExtensions.find(e => ExtensionIdentifier.equals(e.identifier.id, chatExtensionId));
+	consoleObservableLogger.debug(`ensureChatExtensionEnabled(accessor=${accessor}): chatExtension → ${chatExtension}`);
 	if (!chatExtension?.local || extensionEnablementService.isEnabled(chatExtension.local)) {
 		return;
 	}
@@ -111,11 +126,13 @@ class ChatManagementActionsContribution extends Disposable implements IWorkbench
 		@ILanguageModelsConfigurationService private readonly languageModelsConfigurationService: ILanguageModelsConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(languageModelsConfigurationService=${languageModelsConfigurationService})`);
 		this.registerChatManagementActions();
 		this.registerLanguageModelsEditorTitleActions();
 	}
 
 	private registerChatManagementActions() {
+		consoleObservableLogger.debug('>>> Entering registerChatManagementActions()');
 		this._register(registerAction2(class extends Action2 {
 			constructor() {
 				super({
@@ -127,9 +144,12 @@ class ChatManagementActionsContribution extends Disposable implements IWorkbench
 				});
 			}
 			async run(accessor: ServicesAccessor, searchQuery?: string) {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},searchQuery=${searchQuery})`);
 				const editorService = accessor.get(IEditorService);
 				await ensureChatExtensionEnabled(accessor);
+				consoleObservableLogger.debug(`run(accessor=${accessor},searchQuery=${searchQuery}): editorService → ${editorService}`);
 				const pane = await editorService.openEditor(new ModelsManagementEditorInput(), { pinned: true });
+				consoleObservableLogger.debug(`run(accessor=${accessor},searchQuery=${searchQuery}): pane → ${pane}`);
 				if (searchQuery && pane instanceof ModelsManagementEditor) {
 					pane.search(searchQuery);
 				}
@@ -192,9 +212,11 @@ class ChatManagementActionsContribution extends Disposable implements IWorkbench
 				await languageModelsConfigurationService.configureLanguageModels();
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerChatManagementActions()');
 	}
 
 	private registerLanguageModelsEditorTitleActions() {
+		consoleObservableLogger.debug('>>> Entering registerLanguageModelsEditorTitleActions()');
 		const modelsConfigurationFile = this.languageModelsConfigurationService.configurationFile;
 		const openModelsManagementEditorWhen = ContextKeyExpr.and(
 			CONTEXT_MODELS_EDITOR.toNegated(),
@@ -213,6 +235,7 @@ class ChatManagementActionsContribution extends Disposable implements IWorkbench
 			group: 'navigation',
 			order: 1
 		});
+		consoleObservableLogger.debug('<<< Exiting registerLanguageModelsEditorTitleActions()');
 	}
 }
 

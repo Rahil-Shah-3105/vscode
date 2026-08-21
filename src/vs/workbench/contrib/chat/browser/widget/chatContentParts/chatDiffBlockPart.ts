@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,10 +26,12 @@ import { CodeCompareBlockPart, ICodeCompareBlockData, ICodeCompareBlockDiffData 
  */
 export function parseUnifiedDiff(diffText: string): { before: string; after: string } {
 	const lines = diffText.split('\n');
+	consoleObservableLogger.debug(`parseUnifiedDiff(diffText=${diffText}): lines → ${lines}`);
 	const beforeLines: string[] = [];
 	const afterLines: string[] = [];
 
 	for (const line of lines) {
+		consoleObservableLogger.debug(`>>> Entering parseUnifiedDiff(diffText=${diffText})`);
 		if (line.startsWith('- ')) {
 			beforeLines.push(line.substring(2));
 		} else if (line.startsWith('-')) {
@@ -40,12 +43,14 @@ export function parseUnifiedDiff(diffText: string): { before: string; after: str
 		} else if (line.startsWith(' ')) {
 			// Context line - appears in both
 			const content = line.substring(1);
+			consoleObservableLogger.debug(`parseUnifiedDiff(diffText=${diffText}): content → ${content}`);
 			beforeLines.push(content);
 			afterLines.push(content);
 		} else if (!line.startsWith('@@') && !line.startsWith('---') && !line.startsWith('+++') && !line.startsWith('diff ')) {
 			// Regular line without prefix - treat as context
 			beforeLines.push(line);
 			afterLines.push(line);
+		consoleObservableLogger.debug(`<<< Exiting parseUnifiedDiff(diffText=${diffText})`);
 		}
 	}
 
@@ -67,14 +72,18 @@ class SimpleDiffEditorModel extends EditorModel {
 		private readonly _modified: IReference<IResolvedTextEditorModel>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_original=${_original},_modified=${_modified})`);
 		this.original = this._original.object.textEditorModel;
 		this.modified = this._modified.object.textEditorModel;
+		consoleObservableLogger.debug(`constructor(_original=${_original},_modified=${_modified}): this.modified → ${this.modified}`);
 	}
 
 	public override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._original.dispose();
 		this._modified.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -107,6 +116,7 @@ export class MarkdownDiffBlockPart extends Disposable {
 		@ILanguageService private readonly languageService: ILanguageService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService})`);
 
 		this.comparePart = this._register(diffEditorPool.get());
 
@@ -121,14 +131,22 @@ export class MarkdownDiffBlockPart extends Disposable {
 		});
 
 		const languageSelection = this.languageService.createById(data.languageId);
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): languageSelection → ${languageSelection}`);
 
 		const originalModel = this.modelService.createModel(data.beforeContent, languageSelection, originalUri, false);
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): originalModel → ${originalModel}`);
 		const modifiedModel = this.modelService.createModel(data.afterContent, languageSelection, modifiedUri, false);
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): modifiedModel → ${modifiedModel}`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): cts → ${cts}`);
 		let referencesSettled = false;
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): referencesSettled → ${referencesSettled}`);
 		let disposeRequested = false;
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): disposeRequested → ${disposeRequested}`);
 		let didDisposeModels = false;
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): didDisposeModels → ${didDisposeModels}`);
 		const disposeModels = () => {
+			consoleObservableLogger.debug('>>> Entering disposeModels()');
 			if (didDisposeModels) {
 				return;
 			}
@@ -136,6 +154,7 @@ export class MarkdownDiffBlockPart extends Disposable {
 			didDisposeModels = true;
 			originalModel.dispose();
 			modifiedModel.dispose();
+			consoleObservableLogger.debug('<<< Exiting disposeModels()');
 		};
 		this._register(toDisposable(() => {
 			disposeRequested = true;
@@ -151,6 +170,7 @@ export class MarkdownDiffBlockPart extends Disposable {
 		]).then(([originalRef, modifiedRef]) => {
 			referencesSettled = true;
 			const model = new SimpleDiffEditorModel(originalRef, modifiedRef);
+			consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): model → ${model}`);
 			if (disposeRequested) {
 				model.dispose();
 				disposeModels();
@@ -195,13 +215,18 @@ export class MarkdownDiffBlockPart extends Disposable {
 
 		this.comparePart.object.render(compareData, currentWidth, cts.token);
 		this.element = this.comparePart.object.element;
+		consoleObservableLogger.debug(`constructor(data=${data},diffEditorPool=${diffEditorPool},currentWidth=${currentWidth},modelService=${modelService},textModelService=${textModelService},languageService=${languageService}): this.element → ${this.element}`);
 	}
 
 	layout(width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width})`);
 		this.comparePart.object.layout(width);
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width})`);
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.modelRef.clear();
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 }

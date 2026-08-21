@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,7 @@ export function computeNextRunAt(schedule: IAutomationSchedule, now: Date): Date
 			}
 			const today = buildLocalDate(now.getFullYear(), now.getMonth(), now.getDate(), scheduleHour, scheduleMinute);
 			if (today.getTime() > now.getTime()) {
+				consoleObservableLogger.debug(`computeNextRunAt(schedule=${schedule},now=${now}): today → ${today}`);
 				return today;
 			}
 			// Advance by calendar date, not milliseconds, so spring-forward
@@ -58,12 +60,15 @@ export function computeNextRunAt(schedule: IAutomationSchedule, now: Date): Date
 			const sameDayButPassed = daysAhead === 0 && (now.getHours() > scheduleHour ||
 				(now.getHours() === scheduleHour && now.getMinutes() >= scheduleMinute));
 			if (daysAhead < 0 || sameDayButPassed) {
+				consoleObservableLogger.debug(`computeNextRunAt(schedule=${schedule},now=${now}): sameDayButPassed → ${sameDayButPassed}`);
+				consoleObservableLogger.debug(`computeNextRunAt(schedule=${schedule},now=${now}): currentDay → ${currentDay}`);
 				daysAhead += 7;
 			}
 			return buildLocalDate(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, scheduleHour, scheduleMinute);
 		}
 
 		default:
+			consoleObservableLogger.debug(`<<< Exiting computeNextRunAt(schedule=${schedule},now=${now})`);
 			return undefined;
 	}
 }
@@ -83,6 +88,7 @@ function isValidHourMinute(hour: number, minute: number): boolean {
 function buildLocalDate(year: number, monthIndex: number, day: number, hour: number, minute: number): Date {
 	const candidate = new Date(year, monthIndex, day, hour, minute, 0, 0);
 	if (candidate.getHours() === hour && candidate.getMinutes() === minute) {
+		consoleObservableLogger.debug(`>>> Entering buildLocalDate(year=${year},monthIndex=${monthIndex},day=${day},hour=${hour},minute=${minute})`);
 		return candidate;
 	}
 	for (let shift = 1; shift <= 3; shift++) {

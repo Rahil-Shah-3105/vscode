@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,13 +49,17 @@ export class ServerTelemetryChannel extends Disposable implements IServerChannel
 
 			case 'ping': {
 				return;
+			consoleObservableLogger.debug(`<<< Exiting call(_=${_},command=${command},arg=${arg})`);
 			}
 		}
+		consoleObservableLogger.info(`call(_,command,arg)=${_},${command},${arg}: database operation took ${Date.now() - startTime} ms`);
 		// Command we cannot handle so we throw an error
 		throw new Error(`IPC Command ${command} not found`);
 	}
 
 	listen(_: any, event: string, arg: any): Event<any> {
+		consoleObservableLogger.debug(`>>> Entering listen(_=${_},event=${event},arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event},arg=${arg})`);
 		throw new Error('Not supported');
 	}
 
@@ -63,7 +68,9 @@ export class ServerTelemetryChannel extends Disposable implements IServerChannel
 	 * no longer a way to control it
 	 */
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.telemetryService.updateInjectedTelemetryLevel(TelemetryLevel.NONE);
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

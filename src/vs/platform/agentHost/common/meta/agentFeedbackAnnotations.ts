@@ -5,6 +5,7 @@
 
 import type { Mutable } from '../../../../base/common/types.js';
 import type { Annotation, AnnotationEntry } from '../state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Shared convention for carrying agent-feedback semantics inside an
@@ -46,6 +47,8 @@ export const ADD_COMMENT_TOOL_NAME = 'addComment';
  * name and the Claude `mcp__<server>__<name>` prefixed form.
  */
 export function isViewUnreviewedCommentsTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isViewUnreviewedCommentsTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isViewUnreviewedCommentsTool(toolName=${toolName})`);
 	return toolName === VIEW_UNREVIEWED_COMMENTS_TOOL_NAME || toolName.endsWith(`__${VIEW_UNREVIEWED_COMMENTS_TOOL_NAME}`);
 }
 
@@ -55,6 +58,8 @@ export function isViewUnreviewedCommentsTool(toolName: string): boolean {
  * Claude `mcp__<server>__<name>` prefixed form.
  */
 export function isAddCommentTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAddCommentTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isAddCommentTool(toolName=${toolName})`);
 	return toolName === ADD_COMMENT_TOOL_NAME || toolName.endsWith(`__${ADD_COMMENT_TOOL_NAME}`);
 }
 
@@ -99,10 +104,14 @@ export interface IFeedbackAnnotationMeta {
 }
 
 function isAgentFeedbackKindValue(value: unknown): value is AgentFeedbackKindValue {
+	consoleObservableLogger.debug(`>>> Entering isAgentFeedbackKindValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentFeedbackKindValue(value=${value})`);
 	return value === 'user' || value === 'codeReview' || value === 'prReview';
 }
 
 function isAgentFeedbackStateValue(value: unknown): value is AgentFeedbackStateValue {
+	consoleObservableLogger.debug(`>>> Entering isAgentFeedbackStateValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentFeedbackStateValue(value=${value})`);
 	return value === 'created' || value === 'accepted' || value === 'submitted' || value === 'resolved';
 }
 
@@ -122,6 +131,8 @@ export interface IFeedbackAnnotationEntryMeta {
 }
 
 function isAgentFeedbackAuthorValue(value: unknown): value is AgentFeedbackAuthorValue {
+	consoleObservableLogger.debug(`>>> Entering isAgentFeedbackAuthorValue(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentFeedbackAuthorValue(value=${value})`);
 	return value === 'user' || value === 'agent' || value === 'prReviewer' || value === 'unknown';
 }
 
@@ -136,11 +147,14 @@ export function authorForFeedbackKind(kind: AgentFeedbackKindValue | undefined):
 		case 'codeReview': return 'agent';
 		case 'prReview': return 'prReviewer';
 		default: return 'unknown';
+		consoleObservableLogger.debug(`<<< Exiting authorForFeedbackKind(kind=${kind})`);
 	}
 }
 
 /** Builds the `_meta` bag stamping {@link author} onto an annotation entry. */
 export function feedbackAnnotationEntryMeta(author: AgentFeedbackAuthorValue): Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering feedbackAnnotationEntryMeta(author=${author})`);
+	consoleObservableLogger.debug(`<<< Exiting feedbackAnnotationEntryMeta(author=${author})`);
 	return { [FEEDBACK_ANNOTATION_META_KEY]: { author } satisfies IFeedbackAnnotationEntryMeta };
 }
 
@@ -152,9 +166,11 @@ export function readFeedbackAnnotationEntryAuthor(entry: AnnotationEntry): Agent
 	const meta = entry._meta;
 	const slot = meta?.[FEEDBACK_ANNOTATION_META_KEY];
 	if (!slot || typeof slot !== 'object' || Array.isArray(slot)) {
+		consoleObservableLogger.debug(`>>> Entering readFeedbackAnnotationEntryAuthor(entry=${entry})`);
 		return undefined;
 	}
 	const author = (slot as Record<string, unknown>)['author'];
+	consoleObservableLogger.debug(`readFeedbackAnnotationEntryAuthor(entry=${entry}): author → ${author}`);
 	return isAgentFeedbackAuthorValue(author) ? author : undefined;
 }
 
@@ -165,6 +181,8 @@ export function readFeedbackAnnotationEntryAuthor(entry: AnnotationEntry): Agent
  * time replies could only be typed by the user.
  */
 export function resolveFeedbackEntryAuthor(entry: AnnotationEntry, index: number, kind: AgentFeedbackKindValue | undefined): AgentFeedbackAuthorValue {
+	consoleObservableLogger.debug(`>>> Entering resolveFeedbackEntryAuthor(entry=${entry},index=${index},kind=${kind})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveFeedbackEntryAuthor(entry=${entry},index=${index},kind=${kind})`);
 	return readFeedbackAnnotationEntryAuthor(entry) ?? (index === 0 ? authorForFeedbackKind(kind) : 'user');
 }
 
@@ -179,6 +197,8 @@ export function readFeedbackAnnotationMeta(annotation: Annotation): IFeedbackAnn
 	const meta = annotation._meta;
 	const slot = meta?.[FEEDBACK_ANNOTATION_META_KEY];
 	if (!slot || typeof slot !== 'object' || Array.isArray(slot)) {
+		consoleObservableLogger.debug(`>>> Entering readFeedbackAnnotationMeta(annotation=${annotation})`);
+		consoleObservableLogger.debug(`<<< Exiting readFeedbackAnnotationMeta(annotation=${annotation})`);
 		return undefined;
 	}
 	const raw = slot as Record<string, unknown>;

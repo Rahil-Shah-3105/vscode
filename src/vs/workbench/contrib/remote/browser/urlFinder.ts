@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,7 @@ export class UrlFinder extends Disposable {
 
 	constructor(terminalService: ITerminalService, debugService: IDebugService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(terminalService=${terminalService},debugService=${debugService})`);
 		// Terminal
 		terminalService.instances.forEach(instance => {
 			this.registerTerminalInstance(instance);
@@ -70,22 +72,28 @@ export class UrlFinder extends Disposable {
 			if (this.listeners.has(session.getId())) {
 				this.listeners.get(session.getId())?.dispose();
 				this.listeners.delete(session.getId());
+				consoleObservableLogger.debug(`<<< Exiting constructor(terminalService=${terminalService},debugService=${debugService})`);
 			}
 		}));
 	}
 
 	private registerTerminalInstance(instance: ITerminalInstance) {
+		consoleObservableLogger.debug(`>>> Entering registerTerminalInstance(instance=${instance})`);
 		if (!UrlFinder.excludeTerminals.includes(instance.title)) {
 			this.listeners.set(instance, instance.onData(data => {
 				this.getOrCreateWorker(instance).work(data);
+				consoleObservableLogger.debug(`<<< Exiting registerTerminalInstance(instance=${instance})`);
 			}));
 		}
 	}
 
 	private getOrCreateWorker(instance: ITerminalInstance): RunOnceWorker<string> {
 		let worker = this.terminalDataWorkers.get(instance);
+		consoleObservableLogger.debug(`getOrCreateWorker(instance=${instance}): worker → ${worker}`);
 		if (!worker) {
+			consoleObservableLogger.debug(`>>> Entering getOrCreateWorker(instance=${instance})`);
 			worker = new RunOnceWorker<string>(chunks => this.processTerminalData(chunks), UrlFinder.dataDebounceTimeout);
+			consoleObservableLogger.debug(`<<< Exiting getOrCreateWorker(instance=${instance})`);
 			this.terminalDataWorkers.set(instance, worker);
 		}
 		return worker;
@@ -95,6 +103,7 @@ export class UrlFinder extends Disposable {
 		// Skip processing if data exceeds threshold (high-throughput scenario like games)
 		const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
 		if (totalLength > UrlFinder.maxDataLength) {
+			consoleObservableLogger.debug(`>>> Entering processTerminalData(chunks=${chunks})`);
 			return;
 		}
 		this.processData(chunks.join(''));
@@ -102,8 +111,11 @@ export class UrlFinder extends Disposable {
 
 	private replPositions: Map<string, { position: number; tail: IReplElement }> = new Map();
 	private processNewReplElements(session: IDebugSession) {
+		consoleObservableLogger.debug(`>>> Entering processNewReplElements(session=${session})`);
 		const oldReplPosition = this.replPositions.get(session.getId());
 		const replElements = session.getReplElements();
+		consoleObservableLogger.debug(`processNewReplElements(session=${session}): oldReplPosition → ${oldReplPosition}`);
+		consoleObservableLogger.debug(`processNewReplElements(session=${session}): replElements → ${replElements}`);
 		this.replPositions.set(session.getId(), { position: replElements.length - 1, tail: replElements[replElements.length - 1] });
 
 		if (!oldReplPosition && replElements.length > 0) {
@@ -116,22 +128,28 @@ export class UrlFinder extends Disposable {
 					break;
 				} else {
 					this.processData(element.toString());
+					consoleObservableLogger.debug(`<<< Exiting processNewReplElements(session=${session})`);
 				}
 			}
 		}
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		for (const listener of this.listeners.values()) {
 			listener.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 
 	private processData(data: string) {
+		consoleObservableLogger.debug(`>>> Entering processData(data=${data})`);
 		// strip ANSI terminal codes
 		data = removeAnsiEscapeCodes(data);
 		const urlMatches = data.match(UrlFinder.localUrlRegex) || [];
+		consoleObservableLogger.debug(`processData(data=${data}): data → ${data}`);
+		consoleObservableLogger.debug(`processData(data=${data}): urlMatches → ${urlMatches}`);
 		if (urlMatches && urlMatches.length > 0) {
 			urlMatches.forEach((match) => {
 				// check if valid url
@@ -139,15 +157,20 @@ export class UrlFinder extends Disposable {
 				try {
 					serverUrl = new URL(match);
 				} catch (e) {
+					consoleObservableLogger.error(`Exception in processData(data=${data}): ${(e as Error).message}`, e);
 					// Not a valid URL
 				}
 				if (serverUrl) {
+					consoleObservableLogger.debug(`processData(data=${data}): serverUrl → ${serverUrl}`);
 					// check if the port is a valid integer value
 					const portMatch = match.match(UrlFinder.extractPortRegex);
 					const port = parseFloat(serverUrl.port ? serverUrl.port : (portMatch ? portMatch[2] : 'NaN'));
+					consoleObservableLogger.debug(`processData(data=${data}): portMatch → ${portMatch}`);
+					consoleObservableLogger.debug(`processData(data=${data}): port → ${port}`);
 					if (!isNaN(port) && Number.isInteger(port) && port > 0 && port <= 65535) {
 						// normalize the host name
 						let host = serverUrl.hostname;
+						consoleObservableLogger.debug(`processData(data=${data}): host → ${host}`);
 						if (host !== '0.0.0.0' && host !== '127.0.0.1') {
 							host = 'localhost';
 						}
@@ -162,8 +185,10 @@ export class UrlFinder extends Disposable {
 		} else {
 			// Try special python case
 			const pythonMatch = data.match(UrlFinder.localPythonServerRegex);
+			consoleObservableLogger.debug(`processData(data=${data}): pythonMatch → ${pythonMatch}`);
 			if (pythonMatch && pythonMatch.length === 3) {
 				this._onDidMatchLocalUrl.fire({ host: pythonMatch[1], port: Number(pythonMatch[2]) });
+				consoleObservableLogger.debug(`<<< Exiting processData(data=${data})`);
 			}
 		}
 	}

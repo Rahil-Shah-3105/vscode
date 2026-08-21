@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/dictationSession.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Emitter } from '../../../../../base/common/event.js';
 import { DisposableStore, toDisposable } from '../../../../../base/common/lifecycle.js';
 import { ICodeEditor } from '../../../../../editor/browser/editorBrowser.js';
@@ -76,6 +77,13 @@ class LiveTranscriptInserter {
 	 * provisional. The final update (`interim === false`) clears the decoration,
 	 * leaving solid text.
 	 *
+	consoleObservableLogger.debug(`>>> Entering update(fullText=${fullText},interim=${interim})`);
+	consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): this._finalized → ${this._finalized}`);
+	consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): this._lastCumulativeText → ${this._lastCumulativeText}`);
+	consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): this._anchor → ${this._anchor}`);
+	consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): this._end → ${this._end}`);
+	consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): this._isApplyingEdit → ${this._isApplyingEdit}`);
+	consoleObservableLogger.debug(`<<< Exiting update(fullText=${fullText},interim=${interim})`);
 	 * Once a final update has been applied, later interim updates are ignored:
 	 * the transcription service can emit a trailing interim transcript as it
 	 * shuts down (after `stopAndTranscribe` resolves), which would otherwise
@@ -89,6 +97,7 @@ class LiveTranscriptInserter {
 	update(fullText: string, interim: boolean = true): void {
 		this._logService.trace(`${LOG_PREFIX} inserter.update interim=${interim} finalized=${this._finalized} userModified=${this._userModified} len=${fullText.length}`);
 		if (this._finalized && interim) {
+			consoleObservableLogger.debug(`>>> Entering update(fullText=${fullText},interim=${interim})`);
 			this._logService.trace(`${LOG_PREFIX} inserter.update ignored (already finalized)`);
 			return;
 		}
@@ -96,6 +105,7 @@ class LiveTranscriptInserter {
 			this._finalized = true;
 		}
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): model → ${model}`);
 		if (!model) {
 			this._logService.trace(`${LOG_PREFIX} inserter.update no model`);
 			return;
@@ -106,6 +116,7 @@ class LiveTranscriptInserter {
 		// left as the user changed it; only render the remaining (new) tail of the
 		// cumulative transcript, starting a fresh region at the caret.
 		let renderText = fullText;
+		consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): renderText → ${renderText}`);
 		if (this._committedText) {
 			// Use the committed text's length as a stable boundary so that
 			// backend-only corrections to already-committed words (e.g. "one
@@ -126,6 +137,7 @@ class LiveTranscriptInserter {
 
 		if (!this._anchor) {
 			const selection = this._editor.getSelection() ?? model.getFullModelRange().collapseToEnd();
+			consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): selection → ${selection}`);
 			const start = selection.getStartPosition();
 			this._anchor = start;
 			this._end = start;
@@ -136,12 +148,15 @@ class LiveTranscriptInserter {
 		}
 
 		const text = (this._needsLeadingSpace ? ' ' : '') + renderText;
+		consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): text → ${text}`);
 
 		// The edit replaces the region this inserter wrote last time (anchor ..
 		// previous end) with the new cumulative transcript.
 		const replaceRange = Range.fromPositions(this._anchor, this._end ?? this._anchor);
+		consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): replaceRange → ${replaceRange}`);
 
 		const lines = text.split('\n');
+		consoleObservableLogger.debug(`update(fullText=${fullText},interim=${interim}): lines → ${lines}`);
 		const endLine = this._anchor.lineNumber + lines.length - 1;
 		const endColumn = lines.length === 1 ? this._anchor.column + lines[0].length : lines[lines.length - 1].length + 1;
 		this._end = new Position(endLine, endColumn);
@@ -164,6 +179,7 @@ class LiveTranscriptInserter {
 
 	onDidChangeModelContent(event: IModelContentChangedEvent): void {
 		if (this._isApplyingEdit || !this._anchor || !this._end) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeModelContent(event=${event})`);
 			return;
 		}
 		const affectsTranscript = event.changes.some(change => Position.isBeforeOrEqual(
@@ -179,16 +195,20 @@ class LiveTranscriptInserter {
 		// inserted into a fresh region at the caret instead of overwriting the
 		// user's edits. This keeps dictation working after a manual edit.
 		this._committedText = this._lastCumulativeText;
+		consoleObservableLogger.debug(`onDidChangeModelContent(event=${event}): this._userModified → ${this._userModified}`);
 		// Preserve the current dictated range so revert() can still restore the
 		// pre-dictation state if the user cancels before any further speech.
 		this._revertAnchor ??= this._anchor;
+		consoleObservableLogger.debug(`onDidChangeModelContent(event=${event}): this._committedText → ${this._committedText}`);
 		this._revertEnd = this._end;
 		this._anchor = undefined;
+		consoleObservableLogger.debug(`onDidChangeModelContent(event=${event}): this._revertEnd → ${this._revertEnd}`);
 		this._end = undefined;
 		// Do NOT reset _finalized: if stopAndTranscribe() is already in progress
 		// (state is Transcribing), clearing the flag would let a trailing interim
 		// transcript overwrite text despite the lock set by beginFinalize().
 		this.clearInterimDecorations();
+		consoleObservableLogger.debug(`onDidChangeModelContent(event=${event}): this._anchor → ${this._anchor}`);
 	}
 
 	/**
@@ -198,8 +218,10 @@ class LiveTranscriptInserter {
 	 */
 	private _updateInterimDecorations(interim: boolean): void {
 		if (!interim || !this._anchor || !this._end || Position.equals(this._anchor, this._end)) {
+			consoleObservableLogger.debug(`>>> Entering _updateInterimDecorations(interim=${interim})`);
 			this._logService.trace(`${LOG_PREFIX} interim decorations clear (interim=${interim})`);
 			this._processingDecorations?.clear();
+			consoleObservableLogger.debug(`<<< Exiting _updateInterimDecorations(interim=${interim})`);
 			return;
 		}
 
@@ -213,8 +235,10 @@ class LiveTranscriptInserter {
 
 	/** Drop the interim styling, leaving whatever text is currently inserted as solid. */
 	clearInterimDecorations(): void {
+		consoleObservableLogger.debug('>>> Entering clearInterimDecorations()');
 		this._logService.trace(`${LOG_PREFIX} clearInterimDecorations`);
 		this._processingDecorations?.clear();
+		consoleObservableLogger.debug('<<< Exiting clearInterimDecorations()');
 	}
 
 	/**
@@ -225,9 +249,11 @@ class LiveTranscriptInserter {
 	 * applies because it is not an interim update.
 	 */
 	beginFinalize(): void {
+		consoleObservableLogger.debug('>>> Entering beginFinalize()');
 		this._logService.trace(`${LOG_PREFIX} beginFinalize`);
 		this._finalized = true;
 		this._processingDecorations?.clear();
+		consoleObservableLogger.debug(`beginFinalize(): this._finalized → ${this._finalized}`);
 	}
 
 	/**
@@ -238,6 +264,8 @@ class LiveTranscriptInserter {
 	 */
 	finalizedRange(): Range | undefined {
 		if (this._userModified || !this._anchor || !this._end) {
+			consoleObservableLogger.debug('>>> Entering finalizedRange()');
+			consoleObservableLogger.debug('<<< Exiting finalizedRange()');
 			return undefined;
 		}
 		const start = this._needsLeadingSpace
@@ -258,6 +286,7 @@ class LiveTranscriptInserter {
 	revert(): void {
 		this._processingDecorations?.clear();
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`revert(): model → ${model}`);
 		// Use the original dictation start if available; fall back to the current
 		// anchor for the case where the user never edited.
 		const anchor = this._revertAnchor ?? this._anchor;
@@ -265,6 +294,7 @@ class LiveTranscriptInserter {
 		// otherwise fall back to the preserved end from the last user edit.
 		const end = this._end ?? this._revertEnd;
 		if (!model || !anchor || !end) {
+			consoleObservableLogger.debug('>>> Entering revert()');
 			return;
 		}
 		this._editor.executeEdits('chatSpeechToText', [{
@@ -275,8 +305,10 @@ class LiveTranscriptInserter {
 		this._editor.setPosition(anchor);
 		this._anchor = undefined;
 		this._end = undefined;
+		consoleObservableLogger.debug(`revert(): this._anchor → ${this._anchor}`);
 		this._revertAnchor = undefined;
 		this._revertEnd = undefined;
+		consoleObservableLogger.debug(`revert(): this._revertEnd → ${this._revertEnd}`);
 	}
 }
 
@@ -301,8 +333,10 @@ export const onDidChangeDictationEditor = _onDidChangeDictationEditor.event;
 
 function setActiveDictation(active: IActiveDictation | undefined): void {
 	if (_active !== active) {
+		consoleObservableLogger.debug(`>>> Entering setActiveDictation(active=${active})`);
 		_active = active;
 		_onDidChangeDictationEditor.fire();
+		consoleObservableLogger.debug(`setActiveDictation(active=${active}): _active → ${_active}`);
 	}
 }
 
@@ -316,23 +350,31 @@ let _finalizing: { readonly editor: ICodeEditor; readonly promise: Promise<void>
 
 function setFinalizingDictation(finalizing: typeof _finalizing): void {
 	if (_finalizing !== finalizing) {
+		consoleObservableLogger.debug(`>>> Entering setFinalizingDictation(finalizing=${finalizing})`);
 		_finalizing = finalizing;
 		_onDidChangeDictationEditor.fire();
+		consoleObservableLogger.debug(`setFinalizingDictation(finalizing=${finalizing}): _finalizing → ${_finalizing}`);
 	}
 }
 
 /** True while a dictation is in progress. */
 export function isDictating(): boolean {
+	consoleObservableLogger.debug('>>> Entering isDictating()');
+	consoleObservableLogger.debug('<<< Exiting isDictating()');
 	return !!_active;
 }
 
 /** The editor currently being dictated into, if any (used to scope the glow). */
 export function activeDictationEditor(): ICodeEditor | undefined {
+	consoleObservableLogger.debug('>>> Entering activeDictationEditor()');
+	consoleObservableLogger.debug('<<< Exiting activeDictationEditor()');
 	return _active?.editor;
 }
 
 /** Whether `editor` owns the active or finalizing dictation session. */
 export function isDictationActiveForEditor(editor: ICodeEditor): boolean {
+	consoleObservableLogger.debug(`>>> Entering isDictationActiveForEditor(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isDictationActiveForEditor(editor=${editor})`);
 	return _active?.editor === editor || _finalizing?.editor === editor;
 }
 
@@ -341,6 +383,9 @@ export async function startDictation(service: IChatSpeechToTextService, editor: 
 	// Already dictating into this exact editor: nothing to do (callers toggle
 	// stopping separately).
 	if (_active?.editor === editor) {
+		consoleObservableLogger.debug(`>>> Entering startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface})`);
+		consoleObservableLogger.error(`Exception in startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface})`);
 		return;
 	}
 	// Only one surface can use the shared on-device engine at a time. If a
@@ -357,12 +402,15 @@ export async function startDictation(service: IChatSpeechToTextService, editor: 
 		return;
 	}
 	const inserter = new LiveTranscriptInserter(editor, logService);
+	consoleObservableLogger.debug(`startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface}): inserter → ${inserter}`);
 	const disposables = new DisposableStore();
+	consoleObservableLogger.debug(`startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface}): disposables → ${disposables}`);
 	// Hide the editor's blinking caret for the duration of the dictation
 	// session. During dictation the caret is parked at the end of the dictated
 	// region (see LiveTranscriptInserter.update), so a blinking cursor there is
 	// distracting as transcript text streams in.
 	const HIDE_CURSOR_CLASS = 'dictation-hide-cursor';
+	consoleObservableLogger.debug(`startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface}): HIDE_CURSOR_CLASS → ${HIDE_CURSOR_CLASS}`);
 	editor.getDomNode()?.classList.add(HIDE_CURSOR_CLASS);
 	disposables.add(toDisposable(() => editor.getDomNode()?.classList.remove(HIDE_CURSOR_CLASS)));
 	// Show a "Listening…" placeholder once the session is actually connected,
@@ -375,11 +423,14 @@ export async function startDictation(service: IChatSpeechToTextService, editor: 
 	// transcript text is inserted, and is restored to its previous value when the
 	// session ends.
 	const previousPlaceholder = editor.getOption(EditorOption.placeholder);
+	consoleObservableLogger.debug(`startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface}): previousPlaceholder → ${previousPlaceholder}`);
 	const listeningPlaceholder = localize('chatStt.listening', "Listening…");
+	consoleObservableLogger.debug(`startDictation(service=${service},editor=${editor},window=${window},logService=${logService},surface=${surface}): listeningPlaceholder → ${listeningPlaceholder}`);
 	// The placeholder we last applied, so we only ever restore the previous
 	// placeholder when it was ours to restore.
 	let appliedPlaceholder: string | undefined;
 	const applyPlaceholder = () => {
+		consoleObservableLogger.debug('>>> Entering applyPlaceholder()');
 		if (!editor.getModel()) {
 			return;
 		}
@@ -398,6 +449,7 @@ export async function startDictation(service: IChatSpeechToTextService, editor: 
 			editor.updateOptions({ placeholder: previousPlaceholder });
 			appliedPlaceholder = undefined;
 		}
+		consoleObservableLogger.debug('<<< Exiting applyPlaceholder()');
 	};
 	disposables.add(toDisposable(() => {
 		// Ensure the interim styling never lingers, regardless of how the session
@@ -448,6 +500,8 @@ export async function startDictation(service: IChatSpeechToTextService, editor: 
 			setActiveDictation(undefined);
 		}
 		disposables.dispose();
+		consoleObservableLogger.debug('>>> Entering cancelDictation()');
+		consoleObservableLogger.debug('<<< Exiting cancelDictation()');
 	}
 }
 
@@ -455,14 +509,17 @@ export async function startDictation(service: IChatSpeechToTextService, editor: 
 export async function stopDictation(): Promise<void> {
 	const active = _active;
 	if (!active) {
+		consoleObservableLogger.debug('>>> Entering stopDictation()');
 		// A finalization started by an earlier stop may still be running for the
 		// same editor (it cleared `_active` before awaiting the transcript); wait
 		// for it so callers observe the final transcript rather than returning early.
 		await _finalizing?.promise;
+		consoleObservableLogger.debug('<<< Exiting stopDictation()');
 		return;
 	}
 	setActiveDictation(undefined);
 	const promise = finalizeDictation(active);
+	consoleObservableLogger.debug(`stopDictation(): promise → ${promise}`);
 	setFinalizingDictation({ editor: active.editor, promise });
 	try {
 		await promise;
@@ -481,12 +538,15 @@ async function finalizeDictation(active: IActiveDictation): Promise<void> {
 	active.inserter.beginFinalize();
 	try {
 		const text = await active.service.stopAndTranscribe();
+		consoleObservableLogger.debug(`finalizeDictation(active=${active}): text → ${text}`);
 		active.logService.trace(`${LOG_PREFIX} stopAndTranscribe resolved text=${text === undefined ? 'undefined' : `len=${text.length}`}`);
 		if (text !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering finalizeDictation(active=${active})`);
 			// Final transcript: render it solid (no interim styling).
 			active.inserter.update(text, false);
 			// Track how much of this dictated text the user edits before sending,
 			// as an accuracy signal comparing the backends.
+			consoleObservableLogger.debug(`<<< Exiting finalizeDictation(active=${active})`);
 			trackDictationAccuracy(active, text);
 		} else {
 			// No final transcript to apply; make sure the interim styling does not
@@ -506,6 +566,8 @@ async function finalizeDictation(active: IActiveDictation): Promise<void> {
 /** Stop dictation only when it is targeting `editor`. */
 export async function stopDictationForEditor(editor: ICodeEditor): Promise<void> {
 	if (_active?.editor === editor) {
+		consoleObservableLogger.debug(`>>> Entering stopDictationForEditor(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting stopDictationForEditor(editor=${editor})`);
 		await stopDictation();
 	} else if (_finalizing?.editor === editor) {
 		// A stop for this editor is already finalizing (it cleared `_active` before
@@ -562,8 +624,10 @@ const _accuracyTrackers = new Set<IDictationAccuracyTracker>();
  */
 export function notifyDictationSubmitted(editor: ICodeEditor): void {
 	for (const tracker of [..._accuracyTrackers]) {
+		consoleObservableLogger.debug(`>>> Entering notifyDictationSubmitted(editor=${editor})`);
 		if (tracker.editor === editor) {
 			tracker.measure(true);
+			consoleObservableLogger.debug(`<<< Exiting notifyDictationSubmitted(editor=${editor})`);
 		}
 	}
 }
@@ -571,8 +635,12 @@ export function notifyDictationSubmitted(editor: ICodeEditor): void {
 function trackDictationAccuracy(active: IActiveDictation, dictatedText: string): void {
 	const { editor, inserter, service, surface } = active;
 	const model = editor.getModel();
+	consoleObservableLogger.debug(`trackDictationAccuracy(active=${active},dictatedText=${dictatedText}): model → ${model}`);
 	const range = inserter.finalizedRange();
+	consoleObservableLogger.debug(`trackDictationAccuracy(active=${active},dictatedText=${dictatedText}): range → ${range}`);
 	if (!model || !range || !dictatedText) {
+		consoleObservableLogger.debug(`>>> Entering trackDictationAccuracy(active=${active},dictatedText=${dictatedText})`);
+		consoleObservableLogger.debug(`<<< Exiting trackDictationAccuracy(active=${active},dictatedText=${dictatedText})`);
 		return;
 	}
 	const backend = service.currentBackend;
@@ -585,19 +653,24 @@ function trackDictationAccuracy(active: IActiveDictation, dictatedText: string):
 	}]);
 	const store = new DisposableStore();
 	let measured = false;
+	consoleObservableLogger.debug(`trackDictationAccuracy(active=${active},dictatedText=${dictatedText}): store → ${store}`);
 	const tracker: IDictationAccuracyTracker = {
 		editor,
 		measure(submitted: boolean) {
+			consoleObservableLogger.debug(`>>> Entering measure(submitted=${submitted})`);
 			if (measured) {
 				return;
 			}
 			measured = true;
 			const current = collection.getRange(0);
 			const submittedText = current ? model.getValueInRange(current) : '';
+			consoleObservableLogger.debug(`measure(submitted=${submitted}): current → ${current}`);
+			consoleObservableLogger.debug(`measure(submitted=${submitted}): submittedText → ${submittedText}`);
 			service.logDictationAccuracy({ dictatedText, submittedText, backend, surface, submitted });
 			collection.clear();
 			store.dispose();
 			_accuracyTrackers.delete(tracker);
+			consoleObservableLogger.debug(`<<< Exiting measure(submitted=${submitted})`);
 		},
 	};
 	// Fallbacks when no submit signal arrives: submitting the chat input clears

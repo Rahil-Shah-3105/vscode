@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { SimpleBrowserManager } from './simpleBrowserManager';
 import { SimpleBrowserView } from './simpleBrowserView';
 
@@ -36,7 +37,9 @@ const openerId = 'simpleBrowser.open';
  * Checks if the integrated browser should be used instead of the simple browser
  */
 async function shouldUseIntegratedBrowser(): Promise<boolean> {
+	logger.debug('>>> Entering shouldUseIntegratedBrowser()');
 	const commands = await vscode.commands.getCommands(true);
+	logger.debug(`shouldUseIntegratedBrowser(): commands → ${commands}`);
 	return commands.includes(integratedBrowserCommand);
 }
 
@@ -44,12 +47,16 @@ async function shouldUseIntegratedBrowser(): Promise<boolean> {
  * Opens a URL in the integrated browser
  */
 async function openInIntegratedBrowser(url?: string): Promise<void> {
+	logger.debug(`>>> Entering openInIntegratedBrowser(url=${url})`);
 	await vscode.commands.executeCommand(integratedBrowserCommand, url);
+	logger.debug(`<<< Exiting openInIntegratedBrowser(url=${url})`);
 }
 
 export function activate(context: vscode.ExtensionContext) {
+logger.debug(`>>> Entering activate(context=${context})`);
 
 	const manager = new SimpleBrowserManager(context.extensionUri);
+	logger.debug(`activate(context=${context}): manager → ${manager}`);
 	context.subscriptions.push(manager);
 
 	context.subscriptions.push(vscode.window.registerWebviewPanelSerializer(SimpleBrowserView.viewType, {
@@ -60,6 +67,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 	context.subscriptions.push(vscode.commands.registerCommand(showCommand, async (url?: string) => {
 		if (await shouldUseIntegratedBrowser()) {
+			logger.debug(`<<< Exiting activate(context=${context})`);
 			return openInIntegratedBrowser(url);
 		}
 
@@ -88,20 +96,25 @@ export function activate(context: vscode.ExtensionContext) {
 
 	context.subscriptions.push(vscode.window.registerExternalUriOpener(openerId, {
 		canOpenExternalUri(uri: vscode.Uri) {
+			logger.debug(`>>> Entering canOpenExternalUri(uri=${uri})`);
 			// We have to replace the IPv6 hosts with IPv4 because URL can't handle IPv6.
 			const originalUri = new URL(uri.toString(true));
+			logger.debug(`canOpenExternalUri(uri=${uri}): originalUri → ${originalUri}`);
 			if (enabledHosts.has(originalUri.hostname)) {
 				return isWeb()
 					? vscode.ExternalUriOpenerPriority.Default
 					: vscode.ExternalUriOpenerPriority.Option;
 			}
 
+			logger.debug(`<<< Exiting canOpenExternalUri(uri=${uri})`);
 			return vscode.ExternalUriOpenerPriority.None;
 		},
 		async openExternalUri(resolveUri: vscode.Uri) {
+			logger.debug(`>>> Entering openExternalUri(resolveUri=${resolveUri})`);
 			if (await shouldUseIntegratedBrowser()) {
 				await openInIntegratedBrowser(resolveUri.toString(true));
 			} else {
+				logger.debug(`<<< Exiting openExternalUri(resolveUri=${resolveUri})`);
 				return manager.show(resolveUri, {
 					viewColumn: vscode.window.activeTextEditor ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active
 				});
@@ -114,5 +127,7 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 function isWeb(): boolean {
+	logger.debug('>>> Entering isWeb()');
+	logger.debug('<<< Exiting isWeb()');
 	return !(typeof process === 'object' && !!process.versions.node) && vscode.env.uiKind === vscode.UIKind.Web;
 }

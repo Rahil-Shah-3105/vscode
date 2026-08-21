@@ -7,6 +7,7 @@ import { Event } from '../../../../base/common/event.js';
 import { Disposable, IDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { raceTimeout } from '../../../../base/common/async.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { IMessagePassingProtocol } from '../../../../base/parts/ipc/common/ipc.js';
 import { IAssignmentService } from '../../../../platform/assignment/common/assignment.js';
@@ -161,13 +162,17 @@ export class ExtensionHostExtensions {
 	}
 
 	constructor(versionId: number, allExtensions: readonly IExtensionDescription[], myExtensions: ExtensionIdentifier[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions})`);
 		this._versionId = versionId;
 		this._allExtensions = allExtensions.slice(0);
 		this._myExtensions = myExtensions.slice(0);
 		this._myActivationEvents = null;
+		consoleObservableLogger.debug(`constructor(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): this._myActivationEvents → ${this._myActivationEvents}`);
 	}
 
 	toSnapshot(): IExtensionDescriptionSnapshot {
+		consoleObservableLogger.debug('>>> Entering toSnapshot()');
+		consoleObservableLogger.debug('<<< Exiting toSnapshot()');
 		return {
 			versionId: this._versionId,
 			allExtensions: this._allExtensions,
@@ -178,6 +183,8 @@ export class ExtensionHostExtensions {
 
 	public set(versionId: number, allExtensions: IExtensionDescription[], myExtensions: ExtensionIdentifier[]): IExtensionDescriptionDelta {
 		if (this._versionId > versionId) {
+			consoleObservableLogger.debug(`>>> Entering set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions})`);
+			consoleObservableLogger.debug(`<<< Exiting set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions})`);
 			throw new Error(`ExtensionHostExtensions: invalid versionId ${versionId} (current: ${this._versionId})`);
 		}
 		const toRemove: ExtensionIdentifier[] = [];
@@ -186,8 +193,12 @@ export class ExtensionHostExtensions {
 		const myToAdd: ExtensionIdentifier[] = [];
 
 		const oldExtensionsMap = extensionDescriptionArrayToMap(this._allExtensions);
+		consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): oldExtensionsMap → ${oldExtensionsMap}`);
 		const newExtensionsMap = extensionDescriptionArrayToMap(allExtensions);
+		consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): newExtensionsMap → ${newExtensionsMap}`);
 		const extensionsAreTheSame = (a: IExtensionDescription, b: IExtensionDescription) => {
+			consoleObservableLogger.debug(`>>> Entering extensionsAreTheSame(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting extensionsAreTheSame(a=${a},b=${b})`);
 			return (
 				(a.extensionLocation.toString() === b.extensionLocation.toString())
 				|| (a.isBuiltin === b.isBuiltin)
@@ -198,6 +209,7 @@ export class ExtensionHostExtensions {
 
 		for (const oldExtension of this._allExtensions) {
 			const newExtension = newExtensionsMap.get(oldExtension.identifier);
+			consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): newExtension → ${newExtension}`);
 			if (!newExtension) {
 				toRemove.push(oldExtension.identifier);
 				oldExtensionsMap.delete(oldExtension.identifier);
@@ -213,6 +225,7 @@ export class ExtensionHostExtensions {
 		}
 		for (const newExtension of allExtensions) {
 			const oldExtension = oldExtensionsMap.get(newExtension.identifier);
+			consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): oldExtension → ${oldExtension}`);
 			if (!oldExtension) {
 				toAdd.push(newExtension);
 				continue;
@@ -227,7 +240,9 @@ export class ExtensionHostExtensions {
 		}
 
 		const myOldExtensionsSet = new ExtensionIdentifierSet(this._myExtensions);
+		consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): myOldExtensionsSet → ${myOldExtensionsSet}`);
 		const myNewExtensionsSet = new ExtensionIdentifierSet(myExtensions);
+		consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): myNewExtensionsSet → ${myNewExtensionsSet}`);
 		for (const oldExtensionId of this._myExtensions) {
 			if (!myNewExtensionsSet.has(oldExtensionId)) {
 				myToRemove.push(oldExtensionId);
@@ -240,13 +255,17 @@ export class ExtensionHostExtensions {
 		}
 
 		const addActivationEvents = ImplicitActivationEvents.createActivationEventsMap(toAdd);
+		consoleObservableLogger.debug(`set(versionId=${versionId},allExtensions=${allExtensions},myExtensions=${myExtensions}): addActivationEvents → ${addActivationEvents}`);
 		const delta = { versionId, toRemove, toAdd, addActivationEvents, myToRemove, myToAdd };
 		this.delta(delta);
+		consoleObservableLogger.debug(`>>> Entering delta(extensionsDelta=${extensionsDelta})`);
+		consoleObservableLogger.debug(`delta(extensionsDelta=${extensionsDelta}): this._myActivationEvents → ${this._myActivationEvents}`);
 		return delta;
 	}
 
 	public delta(extensionsDelta: IExtensionDescriptionDelta): IExtensionDescriptionDelta | null {
 		if (this._versionId >= extensionsDelta.versionId) {
+			consoleObservableLogger.debug(`>>> Entering delta(extensionsDelta=${extensionsDelta})`);
 			// ignore older deltas
 			return null;
 		}
@@ -254,7 +273,9 @@ export class ExtensionHostExtensions {
 		const { toRemove, toAdd, myToRemove, myToAdd } = extensionsDelta;
 		// First handle removals
 		const toRemoveSet = new ExtensionIdentifierSet(toRemove);
+		consoleObservableLogger.debug(`delta(extensionsDelta=${extensionsDelta}): toRemoveSet → ${toRemoveSet}`);
 		const myToRemoveSet = new ExtensionIdentifierSet(myToRemove);
+		consoleObservableLogger.debug(`delta(extensionsDelta=${extensionsDelta}): myToRemoveSet → ${myToRemoveSet}`);
 		for (let i = 0; i < this._allExtensions.length; i++) {
 			if (toRemoveSet.has(this._allExtensions[i].identifier)) {
 				this._allExtensions.splice(i, 1);
@@ -283,8 +304,10 @@ export class ExtensionHostExtensions {
 
 	public containsExtension(extensionId: ExtensionIdentifier): boolean {
 		for (const myExtensionId of this._myExtensions) {
+			consoleObservableLogger.debug(`>>> Entering containsExtension(extensionId=${extensionId})`);
 			if (ExtensionIdentifier.equals(myExtensionId, extensionId)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting containsExtension(extensionId=${extensionId})`);
 			}
 		}
 		return false;
@@ -292,6 +315,8 @@ export class ExtensionHostExtensions {
 
 	public containsActivationEvent(activationEvent: string): boolean {
 		if (!this._myActivationEvents) {
+			consoleObservableLogger.debug(`>>> Entering containsActivationEvent(activationEvent=${activationEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting containsActivationEvent(activationEvent=${activationEvent})`);
 			this._myActivationEvents = this._readMyActivationEvents();
 		}
 		return this._myActivationEvents.has(activationEvent);
@@ -299,8 +324,10 @@ export class ExtensionHostExtensions {
 
 	private _readMyActivationEvents(): Set<string> {
 		const result = new Set<string>();
+		consoleObservableLogger.debug(`_readMyActivationEvents(): result → ${result}`);
 
 		for (const extensionDescription of this._allExtensions) {
+			consoleObservableLogger.debug('>>> Entering _readMyActivationEvents()');
 			if (!this.containsExtension(extensionDescription.identifier)) {
 				continue;
 			}
@@ -308,6 +335,7 @@ export class ExtensionHostExtensions {
 			const activationEvents = ImplicitActivationEvents.readActivationEvents(extensionDescription);
 			for (const activationEvent of activationEvents) {
 				result.add(activationEvent);
+			consoleObservableLogger.debug('<<< Exiting _readMyActivationEvents()');
 			}
 		}
 
@@ -318,6 +346,7 @@ export class ExtensionHostExtensions {
 function extensionDescriptionArrayToMap(extensions: IExtensionDescription[]): ExtensionIdentifierMap<IExtensionDescription> {
 	const result = new ExtensionIdentifierMap<IExtensionDescription>();
 	for (const extension of extensions) {
+		consoleObservableLogger.debug(`>>> Entering extensionDescriptionArrayToMap(extensions=${extensions})`);
 		result.set(extension.identifier, extension);
 	}
 	return result;
@@ -325,6 +354,7 @@ function extensionDescriptionArrayToMap(extensions: IExtensionDescription[]): Ex
 
 export function isProposedApiEnabled(extension: IExtensionDescription, proposal: ApiProposalName): boolean {
 	if (!extension.enabledApiProposals) {
+		consoleObservableLogger.debug(`>>> Entering isProposedApiEnabled(extension=${extension},proposal=${proposal})`);
 		return false;
 	}
 	let enabled = extension.enabledApiProposals.includes(proposal);
@@ -336,6 +366,7 @@ export function isProposedApiEnabled(extension: IExtensionDescription, proposal:
 	if (!enabled) {
 		reportDisabledProposedApiUsage(extension, proposal);
 	}
+	consoleObservableLogger.debug(`isProposedApiEnabled(extension=${extension},proposal=${proposal}): enabled → ${enabled}`);
 	return enabled;
 }
 
@@ -366,7 +397,9 @@ const _reportedProposedApiUsages = new Set<string>();
 export function setProposedApiUsageReporter(reporter: ProposedApiUsageReporter): IDisposable {
 	_proposedApiUsageReporter = reporter;
 	return toDisposable(() => {
+	consoleObservableLogger.debug(`>>> Entering setProposedApiUsageReporter(reporter=${reporter})`);
 		if (_proposedApiUsageReporter === reporter) {
+			consoleObservableLogger.debug(`<<< Exiting setProposedApiUsageReporter(reporter=${reporter})`);
 			_proposedApiUsageReporter = undefined;
 		}
 	});
@@ -375,9 +408,12 @@ export function setProposedApiUsageReporter(reporter: ProposedApiUsageReporter):
 function reportDisabledProposedApiUsage(extension: IExtensionDescription, proposal: ApiProposalName): void {
 	const reporter = _proposedApiUsageReporter;
 	if (!reporter) {
+		consoleObservableLogger.debug(`>>> Entering reportDisabledProposedApiUsage(extension=${extension},proposal=${proposal})`);
+		consoleObservableLogger.debug(`<<< Exiting reportDisabledProposedApiUsage(extension=${extension},proposal=${proposal})`);
 		return;
 	}
 	const key = `${ExtensionIdentifier.toKey(extension.identifier)}/${proposal}`;
+	consoleObservableLogger.warn(`reportDisabledProposedApiUsage(extension=${extension},proposal=${proposal}): key → ${key}`);
 	if (_reportedProposedApiUsages.has(key)) {
 		return;
 	}
@@ -406,6 +442,9 @@ export const enabledApiProposalsFallbackNone = 'none';
  */
 export async function resolveEnabledApiProposalsFallbackExperiment(assignmentService: IAssignmentService, quality: string | undefined): Promise<string | undefined> {
 	if (quality !== 'stable') {
+		consoleObservableLogger.debug(`>>> Entering resolveEnabledApiProposalsFallbackExperiment(assignmentService=${assignmentService},quality=${quality})`);
+		consoleObservableLogger.error(`Exception in resolveEnabledApiProposalsFallbackExperiment(assignmentService=${assignmentService},quality=${quality}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting resolveEnabledApiProposalsFallbackExperiment(assignmentService=${assignmentService},quality=${quality})`);
 		return undefined;
 	}
 	try {
@@ -435,19 +474,26 @@ export async function resolveEnabledApiProposalsFallbackExperiment(assignmentSer
  */
 export function setEnabledApiProposalsFallbackExperiment(value: string | undefined, quality: string | undefined): IDisposable {
 	if (quality !== 'stable') {
+		consoleObservableLogger.debug(`>>> Entering setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality})`);
+		consoleObservableLogger.debug(`<<< Exiting setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality})`);
 		return Disposable.None;
 	}
 
 	const allowed = new Set<string>();
+	consoleObservableLogger.debug(`setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality}): allowed → ${allowed}`);
 	if (value !== undefined && value !== enabledApiProposalsFallbackNone) {
 		for (const entry of value.split(',')) {
 			const trimmed = entry.trim();
+			consoleObservableLogger.debug(`setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality}): trimmed → ${trimmed}`);
 			const idx = trimmed.indexOf(':');
+			consoleObservableLogger.debug(`setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality}): idx → ${idx}`);
 			if (idx <= 0 || idx === trimmed.length - 1) {
 				continue;
 			}
 			const extensionId = ExtensionIdentifier.toKey(trimmed.slice(0, idx));
+			consoleObservableLogger.debug(`setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality}): extensionId → ${extensionId}`);
 			const proposal = trimmed.slice(idx + 1);
+			consoleObservableLogger.debug(`setEnabledApiProposalsFallbackExperiment(value=${value},quality=${quality}): proposal → ${proposal}`);
 			allowed.add(`${extensionId}:${proposal}`);
 		}
 	}
@@ -465,6 +511,8 @@ export function setEnabledApiProposalsFallbackExperiment(value: string | undefin
 
 export function checkProposedApiEnabled(extension: IExtensionDescription, proposal: ApiProposalName): void {
 	if (!isProposedApiEnabled(extension, proposal)) {
+		consoleObservableLogger.debug(`>>> Entering checkProposedApiEnabled(extension=${extension},proposal=${proposal})`);
+		consoleObservableLogger.debug(`<<< Exiting checkProposedApiEnabled(extension=${extension},proposal=${proposal})`);
 		throw new Error(`Extension '${extension.identifier.value}' CANNOT use API proposal: ${proposal}.\nIts package.json#enabledApiProposals-property declares: ${extension.enabledApiProposals?.join(', ') ?? '[]'} but NOT ${proposal}.\n The missing proposal MUST be added and you must start in extension development mode or use the following command line switch: --enable-proposed-api ${extension.identifier.value}`);
 	}
 }
@@ -488,6 +536,7 @@ export class ActivationTimes {
 		public readonly activateResolvedTime: number,
 		public readonly activationReason: ExtensionActivationReason
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(codeLoadingTime=${codeLoadingTime},activateCallTime=${activateCallTime},activateResolvedTime=${activateResolvedTime},activationReason=${activationReason})`);
 	}
 }
 
@@ -496,6 +545,7 @@ export class ExtensionPointContribution<T> {
 	readonly value: T;
 
 	constructor(description: IExtensionDescription, value: T) {
+		consoleObservableLogger.debug(`>>> Entering constructor(description=${description},value=${value})`);
 		this.description = description;
 		this.value = value;
 	}
@@ -696,6 +746,8 @@ export interface ProfileSession {
 }
 
 export function toExtension(extensionDescription: IExtensionDescription): IExtension {
+	consoleObservableLogger.debug(`>>> Entering toExtension(extensionDescription=${extensionDescription})`);
+	consoleObservableLogger.debug(`<<< Exiting toExtension(extensionDescription=${extensionDescription})`);
 	return {
 		type: extensionDescription.isBuiltin ? ExtensionType.System : ExtensionType.User,
 		isBuiltin: extensionDescription.isBuiltin || extensionDescription.isUserBuiltin,
@@ -711,7 +763,9 @@ export function toExtension(extensionDescription: IExtensionDescription): IExten
 }
 
 export function toExtensionDescription(extension: IExtension, isUnderDevelopment?: boolean): IExtensionDescription {
+	consoleObservableLogger.debug(`>>> Entering toExtensionDescription(extension=${extension},isUnderDevelopment=${isUnderDevelopment})`);
 	const id = getExtensionId(extension.manifest.publisher, extension.manifest.name);
+	consoleObservableLogger.debug(`<<< Exiting toExtensionDescription(extension=${extension},isUnderDevelopment=${isUnderDevelopment})`);
 	return {
 		id,
 		identifier: new ExtensionIdentifier(id),

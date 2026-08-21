@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,6 +71,7 @@ export class PasteImageProvider implements DocumentPasteEditProvider {
 		@IEnvironmentService private readonly environmentService: IEnvironmentService,
 		@ILogService private readonly logService: ILogService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(pasteTargetService=${pasteTargetService},extensionService=${extensionService},fileService=${fileService},environmentService=${environmentService},logService=${logService})`);
 		this.imagesFolder = joinPath(this.environmentService.workspaceStorageHome, 'vscode-chat-images');
 		cleanupOldImages(this.fileService, this.logService, this.imagesFolder,);
 	}
@@ -166,6 +168,7 @@ async function getImageAttachContext(data: Uint8Array, mimeType: string, token: 
 }
 
 export async function imageToHash(data: Uint8Array): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering imageToHash(data=${data})`);
 	const hashBuffer = await crypto.subtle.digest('SHA-256', data);
 	const hashArray = Array.from(new Uint8Array(hashBuffer));
 	return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
@@ -173,6 +176,8 @@ export async function imageToHash(data: Uint8Array): Promise<string> {
 
 export function isImage(array: Uint8Array): boolean {
 	if (array.length < 4) {
+		consoleObservableLogger.debug(`>>> Entering isImage(array=${array})`);
+		consoleObservableLogger.debug(`<<< Exiting isImage(array=${array})`);
 		return false;
 	}
 
@@ -398,6 +403,9 @@ export class PasteTextProvider implements DocumentPasteEditProvider {
 			|| dataTransfer.matches('image/*');
 		const markdown = hasRicherPaste ? undefined : await getMeaningfulMarkdown(dataTransfer);
 		if (token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering getMeaningfulMarkdown(dataTransfer=${dataTransfer})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting getMeaningfulMarkdown(dataTransfer=${dataTransfer})`);
+			consoleObservableLogger.info(`getMeaningfulMarkdown(dataTransfer=${dataTransfer}): API call took ${Date.now() - _start} ms`);
 			return;
 		}
 		const artifact = hasRicherPaste ? undefined : createPastedTextArtifact(textdata, target.attachments, markdown);
@@ -480,11 +488,15 @@ export function createPastedTextArtifact(
 }
 
 function getCopiedContext(code: string, file: URI, language: string, range: IRange): IChatRequestPasteVariableEntry {
+	consoleObservableLogger.debug(`>>> Entering getCopiedContext(code=${code},file=${file},language=${language},range=${range})`);
 	const fileName = basename(file);
+	consoleObservableLogger.debug(`getCopiedContext(code=${code},file=${file},language=${language},range=${range}): fileName → ${fileName}`);
 	const start = range.startLineNumber;
 	const end = range.endLineNumber;
 	const resultText = `Copied Selection of Code: \n\n\n From the file: ${fileName} From lines ${start} to ${end} \n \`\`\`${code}\`\`\``;
+	consoleObservableLogger.debug(`getCopiedContext(code=${code},file=${file},language=${language},range=${range}): resultText → ${resultText}`);
 	const pastedLines = start === end ? localize('pastedAttachment.oneLine', '1 line') : localize('pastedAttachment.multipleLines', '{0} lines', end + 1 - start);
+	consoleObservableLogger.debug(`<<< Exiting getCopiedContext(code=${code},file=${file},language=${language},range=${range})`);
 	return {
 		kind: 'paste',
 		value: resultText,
@@ -526,8 +538,10 @@ function createCustomPasteEdit(
 	const inlineReference = context.length === 1 ? options?.inlineReference : undefined;
 
 	const resolveTarget = (operation: string): IChatPasteTarget => {
+		consoleObservableLogger.debug(`>>> Entering resolveTarget(operation=${operation})`);
 		const target = pasteTargetService.getTarget(model.uri);
 		if (!target) {
+		consoleObservableLogger.debug(`resolveTarget(operation=${operation}): target → ${target}`);
 			throw new Error(`No chat paste target found for ${operation}`);
 		}
 		return target;
@@ -570,6 +584,8 @@ function createCustomPasteEdit(
 }
 
 function createEditSession(edit: DocumentPasteEdit): DocumentPasteEditsSession {
+	consoleObservableLogger.debug(`>>> Entering createEditSession(edit=${edit})`);
+	consoleObservableLogger.debug(`<<< Exiting createEditSession(edit=${edit})`);
 	return {
 		edits: [edit],
 		dispose: () => { },
@@ -586,11 +602,15 @@ type SymbolReferenceCacheEntry = {
 const symbolReferenceCache: SymbolReferenceCacheEntry[] = [];
 
 function getSymbolReferenceCacheKey(uri: URI, range: IRange, text: string): string {
+	consoleObservableLogger.debug(`>>> Entering getSymbolReferenceCacheKey(uri=${uri},range=${range},text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting getSymbolReferenceCacheKey(uri=${uri},range=${range},text=${text})`);
 	return `${uri.toString()}|${range.startLineNumber}:${range.startColumn}-${range.endLineNumber}:${range.endColumn}|${text}`;
 }
 
 async function getCachedSymbolReference(uri: URI, range: IRange, text: string): Promise<ResolvedSymbolReference | undefined> {
+	consoleObservableLogger.debug(`>>> Entering getCachedSymbolReference(uri=${uri},range=${range},text=${text})`);
 	const key = getSymbolReferenceCacheKey(uri, range, text);
+	consoleObservableLogger.warn(`getCachedSymbolReference(uri=${uri},range=${range},text=${text}): key → ${key}`);
 	return symbolReferenceCache.find(e => e.key === key)?.promise;
 }
 
@@ -601,6 +621,9 @@ function cacheSymbolReference(uri: URI, range: IRange, text: string, valuePromis
 	};
 	symbolReferenceCache.unshift(entry);
 	while (symbolReferenceCache.length > symbolCacheMaxSize) {
+		consoleObservableLogger.debug(`>>> Entering cacheSymbolReference(uri=${uri},range=${range},text=${text},valuePromise=${valuePromise})`);
+		consoleObservableLogger.error(`Exception in cacheSymbolReference(uri=${uri},range=${range},text=${text},valuePromise=${valuePromise}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting cacheSymbolReference(uri=${uri},range=${range},text=${text},valuePromise=${valuePromise})`);
 		symbolReferenceCache.pop();
 	}
 
@@ -826,13 +849,19 @@ class PasteHtmlProvider implements DocumentPasteEditProvider {
 /** The Markdown form of pasted HTML, when the HTML carries real formatting. */
 async function getMeaningfulMarkdown(dataTransfer: IReadonlyVSDataTransfer): Promise<string | undefined> {
 	const htmlText = await dataTransfer.get(Mimes.html)?.asString();
+	consoleObservableLogger.debug(`getMeaningfulMarkdown(dataTransfer=${dataTransfer}): htmlText → ${htmlText}`);
 	if (!htmlText || !isMeaningfulHtml(htmlText)) {
+		consoleObservableLogger.debug(`>>> Entering getMeaningfulMarkdown(dataTransfer=${dataTransfer})`); const _start = Date.now();
 		return undefined;
 	}
+	consoleObservableLogger.info(`getMeaningfulMarkdown(dataTransfer=${dataTransfer}): API call took ${Date.now() - _start} ms`);
+	consoleObservableLogger.debug(`<<< Exiting getMeaningfulMarkdown(dataTransfer=${dataTransfer})`);
 	return convertHtmlToMarkdown(htmlText) || undefined;
 }
 
 function isMeaningfulHtml(value: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMeaningfulHtml(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isMeaningfulHtml(value=${value})`);
 	return /<(a|strong|b|em|i|h[1-6]|code|pre|ul|ol|li|blockquote|del|s|strike|img|hr)\b/i.test(value);
 }
 
@@ -848,6 +877,7 @@ export class ChatPasteProvidersFeature extends Disposable {
 		@ILogService logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instaService=${instaService},languageFeaturesService=${languageFeaturesService},pasteTargetService=${pasteTargetService},extensionService=${extensionService},fileService=${fileService},modelService=${modelService},environmentService=${environmentService},logService=${logService})`);
 		const chatInputProviders: DocumentPasteEditProvider[] = [
 			instaService.createInstance(CopyAttachmentsProvider),
 			new PasteImageProvider(pasteTargetService, extensionService, fileService, environmentService, logService),
@@ -863,5 +893,6 @@ export class ChatPasteProvidersFeature extends Disposable {
 		// standalone inline reference, which the widget-backed inputs provide.
 		this._register(languageFeaturesService.documentPasteEditProvider.register({ scheme: Schemas.vscodeChatInput, pattern: '*', hasAccessToAllModels: true }, instaService.createInstance(PasteSymbolProvider)));
 		this._register(languageFeaturesService.documentPasteEditProvider.register('*', instaService.createInstance(CopyTextProvider)));
+		consoleObservableLogger.debug(`<<< Exiting constructor(instaService=${instaService},languageFeaturesService=${languageFeaturesService},pasteTargetService=${pasteTargetService},extensionService=${extensionService},fileService=${fileService},modelService=${modelService},environmentService=${environmentService},logService=${logService})`);
 	}
 }

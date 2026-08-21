@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,16 +62,22 @@ class InputEditorCommandArgumentHint extends Disposable {
 	}
 
 	private update(): void {
+		consoleObservableLogger.debug('>>> Entering update()');
 		this._ensureSubscribedToReferences();
 		const decoration = this.getArgumentHintDecoration();
+		consoleObservableLogger.debug(`update(): decoration → ${decoration}`);
 		this.widget.inputEditor.setDecorationsByType(decorationDescription, commandArgumentHintDecorationType, decoration ? [decoration] : []);
+		consoleObservableLogger.debug('<<< Exiting update()');
 	}
 
 	private _ensureSubscribedToReferences(): void {
 		if (this._referencesListener.value) {
+			consoleObservableLogger.debug('>>> Entering _ensureSubscribedToReferences()');
+			consoleObservableLogger.debug('<<< Exiting _ensureSubscribedToReferences()');
 			return;
 		}
 		const dynamicVariableModel = this.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
+		consoleObservableLogger.debug(`_ensureSubscribedToReferences(): dynamicVariableModel → ${dynamicVariableModel}`);
 		if (dynamicVariableModel) {
 			this._referencesListener.value = dynamicVariableModel.onDidChangeReferences(() => this.update());
 		}
@@ -78,11 +85,14 @@ class InputEditorCommandArgumentHint extends Disposable {
 
 	private getArgumentHintDecoration(): IDecorationOptions | undefined {
 		const model = this.widget.inputEditor.getModel();
+		consoleObservableLogger.debug(`getArgumentHintDecoration(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering getArgumentHintDecoration()');
 		if (!model) {
 			return undefined;
 		}
 
 		const dynamicVariableModel = this.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
+		consoleObservableLogger.debug(`getArgumentHintDecoration(): dynamicVariableModel → ${dynamicVariableModel}`);
 		if (!dynamicVariableModel) {
 			return undefined;
 		}
@@ -93,6 +103,7 @@ class InputEditorCommandArgumentHint extends Disposable {
 				continue;
 			}
 			const argumentHint = getCommandArgumentHint(ref._meta);
+			consoleObservableLogger.debug(`getArgumentHintDecoration(): argumentHint → ${argumentHint}`);
 			if (!argumentHint) {
 				continue;
 			}
@@ -114,19 +125,24 @@ class InputEditorCommandArgumentHint extends Disposable {
 			};
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getArgumentHintDecoration()');
 		return undefined;
 	}
 
 	private isCommandOnlyContent(model: ITextModel, range: IRange): boolean {
 		// Nothing meaningful before the command reference.
 		const beforeRange = new Range(1, 1, range.startLineNumber, range.startColumn);
+		consoleObservableLogger.debug(`isCommandOnlyContent(model=${model},range=${range}): beforeRange → ${beforeRange}`);
 		if (model.getValueInRange(beforeRange).trim().length > 0) {
+			consoleObservableLogger.debug(`>>> Entering isCommandOnlyContent(model=${model},range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting isCommandOnlyContent(model=${model},range=${range})`);
 			return false;
 		}
 
 		// Exactly one space after the command reference and nothing else.
 		const fullRange = model.getFullModelRange();
 		const afterRange = new Range(range.endLineNumber, range.endColumn, fullRange.endLineNumber, fullRange.endColumn);
+		consoleObservableLogger.debug(`isCommandOnlyContent(model=${model},range=${range}): fullRange → ${fullRange}`);
 		return model.getValueInRange(afterRange) === ' ';
 	}
 }

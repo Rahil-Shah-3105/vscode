@@ -10,6 +10,7 @@ import { Disposable, IDisposable, toDisposable } from '../../../base/common/life
 import { IEnvironmentService } from '../../environment/common/environment.js';
 import { createDecorator } from '../../instantiation/common/instantiation.js';
 import * as platform from '../../registry/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ColorIdentifier } from './colorRegistry.js';
 import { IconContribution, IconDefinition } from './iconRegistry.js';
 import { ColorScheme, ThemeTypeSelector } from './theme.js';
@@ -17,6 +18,8 @@ import { ColorScheme, ThemeTypeSelector } from './theme.js';
 export const IThemeService = createDecorator<IThemeService>('themeService');
 
 export function themeColorFromId(id: ColorIdentifier) {
+	consoleObservableLogger.debug(`>>> Entering themeColorFromId(id=${id})`);
+	consoleObservableLogger.debug(`<<< Exiting themeColorFromId(id=${id})`);
 	return { id };
 }
 
@@ -29,6 +32,7 @@ export function getThemeTypeSelector(type: ColorScheme): ThemeTypeSelector {
 		case ColorScheme.HIGH_CONTRAST_DARK: return ThemeTypeSelector.HC_BLACK;
 		case ColorScheme.HIGH_CONTRAST_LIGHT: return ThemeTypeSelector.HC_LIGHT;
 		default: return ThemeTypeSelector.VS;
+		consoleObservableLogger.debug(`<<< Exiting getThemeTypeSelector(type=${type})`);
 	}
 }
 
@@ -151,17 +155,22 @@ class ThemingRegistry extends Disposable implements IThemingRegistry {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.themingParticipants = [];
 		this.onThemingParticipantAddedEmitter = this._register(new Emitter<IThemingParticipant>());
+		consoleObservableLogger.debug(`constructor(): this.themingParticipants → ${this.themingParticipants}`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(themeService=${themeService})`);
 	}
 
 	public onColorThemeChange(participant: IThemingParticipant): IDisposable {
 		this.themingParticipants.push(participant);
 		this.onThemingParticipantAddedEmitter.fire(participant);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering onColorThemeChange(participant=${participant})`);
 			const idx = this.themingParticipants.indexOf(participant);
 			this.themingParticipants.splice(idx, 1);
 		});
+		consoleObservableLogger.debug(`<<< Exiting onColorThemeChange(participant=${participant})`);
 	}
 
 	public get onThemingParticipantAdded(): Event<IThemingParticipant> {
@@ -169,6 +178,8 @@ class ThemingRegistry extends Disposable implements IThemingRegistry {
 	}
 
 	public getThemingParticipants(): IThemingParticipant[] {
+		consoleObservableLogger.debug('>>> Entering getThemingParticipants()');
+		consoleObservableLogger.debug('<<< Exiting getThemingParticipants()');
 		return this.themingParticipants;
 	}
 }
@@ -177,6 +188,8 @@ const themingRegistry = new ThemingRegistry();
 platform.Registry.add(Extensions.ThemingContribution, themingRegistry);
 
 export function registerThemingParticipant(participant: IThemingParticipant): IDisposable {
+	consoleObservableLogger.debug(`>>> Entering registerThemingParticipant(participant=${participant})`);
+	consoleObservableLogger.debug(`<<< Exiting registerThemingParticipant(participant=${participant})`);
 	return themingRegistry.onColorThemeChange(participant);
 }
 
@@ -190,6 +203,7 @@ export class Themable extends Disposable {
 		protected themeService: IThemeService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(themeService=${themeService})`);
 
 		this.theme = themeService.getColorTheme();
 
@@ -198,17 +212,22 @@ export class Themable extends Disposable {
 	}
 
 	protected onThemeChange(theme: IColorTheme): void {
+		consoleObservableLogger.debug(`>>> Entering onThemeChange(theme=${theme})`);
 		this.theme = theme;
 
+		consoleObservableLogger.debug(`onThemeChange(theme=${theme}): this.theme → ${this.theme}`);
 		this.updateStyles();
 	}
 
 	updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		// Subclasses to override
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 	}
 
 	protected getColor(id: string, modify?: (color: Color, theme: IColorTheme) => Color): string | null {
 		let color = this.theme.getColor(id);
+		consoleObservableLogger.debug(`getColor(id=${id},modify=${modify}): color → ${color}`);
 
 		if (color && modify) {
 			color = modify(color, this.theme);

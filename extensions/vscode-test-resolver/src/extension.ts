@@ -11,6 +11,7 @@ import * as os from 'os';
 import * as net from 'net';
 import * as http from 'http';
 import * as crypto from 'crypto';
+import logger from "./utils/logger.js";
 import { downloadAndUnzipVSCodeServer } from './download';
 import { terminateProcess } from './util/processes';
 
@@ -29,13 +30,17 @@ function isExpectedSocketCloseError(error: NodeJS.ErrnoException): boolean {
 }
 
 export function activate(context: vscode.ExtensionContext) {
+logger.debug(`>>> Entering activate(context=${context})`);
 
 	let connectionPaused = false;
 	const connectionPausedEvent = new vscode.EventEmitter<boolean>();
+	logger.debug(`activate(context=${context}): connectionPausedEvent → ${connectionPausedEvent}`);
 
 	let connectionSlowedDown = false;
 	const connectionSlowedDownEvent = new vscode.EventEmitter<boolean>();
+	logger.debug(`activate(context=${context}): connectionSlowedDownEvent → ${connectionSlowedDownEvent}`);
 	const slowedDownConnections = new Set<Function>();
+	logger.debug(`activate(context=${context}): slowedDownConnections → ${slowedDownConnections}`);
 	connectionSlowedDownEvent.event(slowed => {
 		if (!slowed) {
 			for (const cb of slowedDownConnections) {
@@ -46,6 +51,8 @@ export function activate(context: vscode.ExtensionContext) {
 	});
 
 	function getTunnelFeatures(): vscode.TunnelInformation['tunnelFeatures'] {
+		logger.debug('>>> Entering getTunnelFeatures()');
+		logger.debug('<<< Exiting getTunnelFeatures()');
 		return {
 			elevation: true,
 			privacyOptions: vscode.workspace.getConfiguration('testresolver').get('supportPublicPorts') ? [
@@ -70,13 +77,16 @@ export function activate(context: vscode.ExtensionContext) {
 
 	function maybeSlowdown(): Promise<void> | void {
 		if (connectionSlowedDown) {
+			logger.debug('>>> Entering maybeSlowdown()');
 			return new Promise(resolve => {
 				const handle = setTimeout(() => {
+					logger.debug('<<< Exiting maybeSlowdown()');
 					resolve();
 					slowedDownConnections.delete(resolve);
 				}, SLOWED_DOWN_CONNECTION_DELAY);
 
 				slowedDownConnections.add(() => {
+					logger.debug(`maybeSlowdown(): handle → ${handle}`);
 					resolve();
 					clearTimeout(handle);
 				});
@@ -85,6 +95,7 @@ export function activate(context: vscode.ExtensionContext) {
 	}
 
 	function doResolve(authority: string, progress: vscode.Progress<{ message?: string; increment?: number }>): Promise<vscode.ResolverResult> {
+		logger.debug(`>>> Entering doResolve(authority=${authority},progress=${progress})`);
 		if (connectionPaused) {
 			throw vscode.RemoteAuthorityResolverError.TemporarilyNotAvailable('Not available right now');
 		}
@@ -92,11 +103,15 @@ export function activate(context: vscode.ExtensionContext) {
 
 		// eslint-disable-next-line no-async-promise-executor
 		const serverPromise = new Promise<vscode.ResolvedAuthority>(async (res, rej) => {
+			logger.debug(`doResolve(authority=${authority},progress=${progress}): serverPromise → ${serverPromise}`);
 			progress.report({ message: 'Starting Test Resolver' });
 			outputChannel = vscode.window.createOutputChannel('TestResolver');
 
+			logger.debug(`doResolve(authority=${authority},progress=${progress}): outputChannel → ${outputChannel}`);
 			let isResolved = false;
+			logger.debug(`<<< Exiting doResolve(authority=${authority},progress=${progress})`);
 			async function processError(message: string) {
+				logger.debug(`>>> Entering processError(message=${message})`);
 				outputChannel.appendLine(message);
 				if (!isResolved) {
 					isResolved = true;
@@ -107,16 +122,20 @@ export function activate(context: vscode.ExtensionContext) {
 						await result.execute();
 					}
 					rej(vscode.RemoteAuthorityResolverError.NotAvailable(message, true));
+					logger.debug(`processError(message=${message}): result → ${result}`);
 				}
 			}
 
 			let lastProgressLine = '';
 			function processOutput(output: string) {
+				logger.debug(`>>> Entering processOutput(output=${output})`);
 				outputChannel.append(output);
 				for (let i = 0; i < output.length; i++) {
 					const chr = output.charCodeAt(i);
+					logger.debug(`processOutput(output=${output}): chr → ${chr}`);
 					if (chr === CharCode.LineFeed) {
 						const match = lastProgressLine.match(/Extension host agent listening on (\d+)/);
+						logger.debug(`processOutput(output=${output}): match → ${match}`);
 						if (match) {
 							isResolved = true;
 							res(new vscode.ResolvedAuthority('127.0.0.1', parseInt(match[1], 10), connectionToken)); // success!
@@ -126,6 +145,7 @@ export function activate(context: vscode.ExtensionContext) {
 						lastProgressLine = lastProgressLine.substr(0, lastProgressLine.length - 1);
 					} else {
 						lastProgressLine += output.charAt(i);
+						logger.debug(`<<< Exiting processOutput(output=${output})`);
 					}
 				}
 			}
@@ -281,13 +301,16 @@ export function activate(context: vscode.ExtensionContext) {
 					let remoteReady = true, localReady = true;
 					const remoteSocket = net.createConnection({ port: serverAddr.port });
 					const onSocketError = (error: NodeJS.ErrnoException) => {
+						logger.debug(`>>> Entering onSocketError(error=${error})`);
 						if (!isExpectedSocketCloseError(error)) {
 							outputChannel.appendLine(`Socket error: ${error.message}`);
+							logger.debug(`<<< Exiting onSocketError(error=${error})`);
 						}
 					};
 
 					let isDisconnected = false;
 					const handleConnectionPause = () => {
+						logger.debug('>>> Entering handleConnectionPause()');
 						const newIsDisconnected = connectionPaused;
 						if (isDisconnected !== newIsDisconnected) {
 							outputChannel.appendLine(`Connection state: ${newIsDisconnected ? 'open' : 'paused'}`);
@@ -307,6 +330,7 @@ export function activate(context: vscode.ExtensionContext) {
 								}
 								if (!proxySocket.isPaused()) {
 									proxySocket.pause();
+									logger.debug('<<< Exiting handleConnectionPause()');
 								}
 							}
 						}
@@ -486,6 +510,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 	}));
 	vscode.commands.executeCommand('setContext', 'forwardedPortsViewEnabled', true);
+	logger.debug(`<<< Exiting activate(context=${context})`);
 }
 
 type ActionItem = (vscode.MessageItem & { execute: () => void });

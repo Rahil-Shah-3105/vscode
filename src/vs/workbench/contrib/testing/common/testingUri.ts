@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,6 +65,7 @@ const enum TestUriParts {
 }
 
 export const parseTestUri = (uri: URI): ParsedTestUri | undefined => {
+	consoleObservableLogger.debug(`>>> Entering parseTestUri(uri=${uri})`);
 	const type = uri.authority;
 	const [resultId, ...request] = uri.path.slice(1).split('/');
 
@@ -88,15 +90,18 @@ export const parseTestUri = (uri: URI): ParsedTestUri | undefined => {
 	if (request[0] === TestUriParts.AllOutput) {
 		const testExtId = uri.query;
 		const taskIndex = Number(request[1]);
+		consoleObservableLogger.debug(`parseTestUri(uri=${uri}): taskIndex → ${taskIndex}`);
 		return testExtId
 			? { resultId, taskIndex, testExtId, type: TestUriType.TestOutput }
 			: { resultId, taskIndex, type: TestUriType.TaskOutput };
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting parseTestUri(uri=${uri})`);
 	return undefined;
 };
 
 export const buildTestUri = (parsed: ParsedTestUri): URI => {
+	consoleObservableLogger.debug(`>>> Entering buildTestUri(parsed=${parsed})`);
 	const uriParts = {
 		scheme: TEST_DATA_SCHEME,
 		authority: TestUriParts.Results
@@ -120,6 +125,7 @@ export const buildTestUri = (parsed: ParsedTestUri): URI => {
 		case TestUriType.ResultActualOutput:
 			return msgRef(parsed.resultId, parsed.taskIndex, parsed.messageIndex, TestUriParts.ActualOutput);
 		case TestUriType.ResultExpectedOutput:
+			consoleObservableLogger.debug(`buildTestUri(parsed=${parsed}): msgRef → ${msgRef}`);
 			return msgRef(parsed.resultId, parsed.taskIndex, parsed.messageIndex, TestUriParts.ExpectedOutput);
 		case TestUriType.ResultMessage:
 			return msgRef(parsed.resultId, parsed.taskIndex, parsed.messageIndex, TestUriParts.Text);
@@ -132,4 +138,5 @@ export const buildTestUri = (parsed: ParsedTestUri): URI => {
 		default:
 			assertNever(parsed, 'Invalid test uri');
 	}
+	consoleObservableLogger.debug(`<<< Exiting buildTestUri(parsed=${parsed})`);
 };

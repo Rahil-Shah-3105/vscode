@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,19 +54,25 @@ export class BranchChatSessionAction extends Action2 {
 				),
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const item = args[0] as ChatTreeItem | undefined;
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widgetService → ${widgetService}`);
 		const chatService = accessor.get(IChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatService → ${chatService}`);
 
 		// Item must be a valid request or response from the checkpoint toolbar context
 		if (!item || (!isRequestVM(item) && !isResponseVM(item))) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
 		const widget = widgetService.getWidgetBySessionResource(item.sessionResource);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widget → ${widget}`);
 		if (!widget || !widget.viewModel) {
 			return;
 		}
@@ -77,12 +84,15 @@ export class BranchChatSessionAction extends Action2 {
 		}
 
 		const checkpointRequestId = isRequestVM(item) ? item.id : item.requestId;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): checkpointRequestId → ${checkpointRequestId}`);
 		const serializedData = revive(structuredClone(chatModel.toJSON())) as ISerializableChatData;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): serializedData → ${serializedData}`);
 		serializedData.sessionId = generateUuid();
 
 		delete serializedData.customTitle;
 
 		const checkpointIndex = serializedData.requests.findIndex(r => r.requestId === checkpointRequestId);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): checkpointIndex → ${checkpointIndex}`);
 		if (checkpointIndex === -1) {
 			return;
 		}
@@ -103,6 +113,7 @@ export class BranchChatSessionAction extends Action2 {
 
 		// Load the branched data into a new session model
 		const modelRef = chatService.loadSessionFromData(serializedData);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modelRef → ${modelRef}`);
 
 		// Open the branched session in the chat view pane
 		throw new Error('Branching chat sessions is not yet supported.' + modelRef.object.title); // TODO: Implement chat session branching and remove this error

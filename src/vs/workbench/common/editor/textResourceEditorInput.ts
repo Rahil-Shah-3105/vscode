@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ export abstract class AbstractTextResourceEditorInput extends AbstractResourceEd
 		// If this is neither an `untitled` resource, nor a resource
 		// we can handle with the file service, we can only "Save As..."
 		if (this.resource.scheme !== Schemas.untitled && !this.fileService.hasProvider(this.resource)) {
+			consoleObservableLogger.debug(`>>> Entering save(group=${group},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting save(group=${group},options=${options})`);
 			return this.saveAs(group, options);
 		}
 
@@ -53,6 +56,8 @@ export abstract class AbstractTextResourceEditorInput extends AbstractResourceEd
 	}
 
 	override saveAs(group: GroupIdentifier, options?: ITextFileSaveOptions): Promise<IUntypedEditorInput | undefined> {
+		consoleObservableLogger.debug(`>>> Entering saveAs(group=${group},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting saveAs(group=${group},options=${options})`);
 		return this.doSave(options, true, group);
 	}
 
@@ -61,6 +66,8 @@ export abstract class AbstractTextResourceEditorInput extends AbstractResourceEd
 		// Save / Save As
 		let target: URI | undefined;
 		if (saveAs) {
+			consoleObservableLogger.debug(`>>> Entering doSave(options=${options},saveAs=${saveAs},group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting doSave(options=${options},saveAs=${saveAs},group=${group})`);
 			target = await this.textFileService.saveAs(this.resource, undefined, { ...options, suggestedTarget: this.preferredResource });
 		} else {
 			target = await this.textFileService.save(this.resource, options);
@@ -74,7 +81,9 @@ export abstract class AbstractTextResourceEditorInput extends AbstractResourceEd
 	}
 
 	override async revert(group: GroupIdentifier, options?: IRevertOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering revert(group=${group},options=${options})`);
 		await this.textFileService.revert(this.resource, options);
+		consoleObservableLogger.debug(`<<< Exiting revert(group=${group},options=${options})`);
 	}
 }
 
@@ -116,40 +125,55 @@ export class TextResourceEditorInput extends AbstractTextResourceEditorInput imp
 	}
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.name || super.getName();
 	}
 
 	setName(name: string): void {
 		if (this.name !== name) {
+			consoleObservableLogger.debug(`>>> Entering setName(name=${name})`);
 			this.name = name;
 
 			this._onDidChangeLabel.fire();
+			consoleObservableLogger.debug(`<<< Exiting setName(name=${name})`);
 		}
 	}
 
 	override getDescription(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getDescription()');
+		consoleObservableLogger.debug('<<< Exiting getDescription()');
 		return this.description;
 	}
 
 	setDescription(description: string): void {
 		if (this.description !== description) {
+			consoleObservableLogger.debug(`>>> Entering setDescription(description=${description})`);
 			this.description = description;
 
+			consoleObservableLogger.debug(`setDescription(description=${description}): this.description → ${this.description}`);
 			this._onDidChangeLabel.fire();
+			consoleObservableLogger.debug(`<<< Exiting setDescription(description=${description})`);
 		}
 	}
 
 	setLanguageId(languageId: string, source?: string): void {
+		consoleObservableLogger.debug(`>>> Entering setLanguageId(languageId=${languageId},source=${source})`);
 		this.setPreferredLanguageId(languageId);
 
 		this.cachedModel?.setLanguageId(languageId, source);
+		consoleObservableLogger.debug(`<<< Exiting setLanguageId(languageId=${languageId},source=${source})`);
 	}
 
 	setPreferredLanguageId(languageId: string): void {
+		consoleObservableLogger.debug(`>>> Entering setPreferredLanguageId(languageId=${languageId})`);
+		consoleObservableLogger.debug(`setPreferredLanguageId(languageId=${languageId}): this.preferredLanguageId → ${this.preferredLanguageId}`);
 		this.preferredLanguageId = languageId;
 	}
 
 	setPreferredContents(contents: string): void {
+		consoleObservableLogger.debug(`>>> Entering setPreferredContents(contents=${contents})`);
+		consoleObservableLogger.debug(`setPreferredContents(contents=${contents}): this.preferredContents → ${this.preferredContents}`);
 		this.preferredContents = contents;
 	}
 
@@ -161,11 +185,17 @@ export class TextResourceEditorInput extends AbstractTextResourceEditorInput imp
 		// and want to show updated contents (if any) in future
 		// `resolve` calls.
 		const preferredContents = this.preferredContents;
+		consoleObservableLogger.debug(`resolve(): preferredContents → ${preferredContents}`);
 		const preferredLanguageId = this.preferredLanguageId;
+		consoleObservableLogger.debug(`resolve(): preferredLanguageId → ${preferredLanguageId}`);
 		this.preferredContents = undefined;
 		this.preferredLanguageId = undefined;
+		consoleObservableLogger.debug(`resolve(): this.preferredContents → ${this.preferredContents}`);
 
 		if (!this.modelReference) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
+			consoleObservableLogger.debug(`resolve(): this.preferredLanguageId → ${this.preferredLanguageId}`);
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 			this.modelReference = this.textModelService.createModelReference(this.resource);
 		}
 
@@ -177,11 +207,13 @@ export class TextResourceEditorInput extends AbstractTextResourceEditorInput imp
 			ref.dispose();
 			this.modelReference = undefined;
 
+			consoleObservableLogger.debug(`resolve(): this.modelReference → ${this.modelReference}`);
 			throw new Error(`Unexpected model for TextResourceEditorInput: ${this.resource}`);
 		}
 
 		this.cachedModel = model;
 
+		consoleObservableLogger.debug(`resolve(): this.cachedModel → ${this.cachedModel}`);
 		// Set contents and language if preferred
 		if (typeof preferredContents === 'string' || typeof preferredLanguageId === 'string') {
 			model.updateTextEditorModel(typeof preferredContents === 'string' ? createTextBufferFactory(preferredContents) : undefined, preferredLanguageId);
@@ -192,6 +224,8 @@ export class TextResourceEditorInput extends AbstractTextResourceEditorInput imp
 
 	override matches(otherInput: EditorInput | IUntypedEditorInput): boolean {
 		if (this === otherInput) {
+			consoleObservableLogger.debug(`>>> Entering matches(otherInput=${otherInput})`);
+			consoleObservableLogger.debug(`<<< Exiting matches(otherInput=${otherInput})`);
 			return true;
 		}
 
@@ -208,12 +242,16 @@ export class TextResourceEditorInput extends AbstractTextResourceEditorInput imp
 
 	override dispose(): void {
 		if (this.modelReference) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this.modelReference.then(ref => ref.dispose());
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this.modelReference = undefined;
 		}
 
+		consoleObservableLogger.debug(`dispose(): this.modelReference → ${this.modelReference}`);
 		this.cachedModel = undefined;
 
+		consoleObservableLogger.debug(`dispose(): this.cachedModel → ${this.cachedModel}`);
 		super.dispose();
 	}
 }

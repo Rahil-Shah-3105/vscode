@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IActionViewItem } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { IAction, toAction } from '../../../../base/common/actions.js';
 import { timeout } from '../../../../base/common/async.js';
@@ -195,8 +196,10 @@ export class NotebookEditor extends EditorPane implements INotebookEditorPane, I
 	}
 
 	override focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 		this._widget.value?.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override hasFocus(): boolean {

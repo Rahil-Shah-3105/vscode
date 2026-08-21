@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,16 +31,22 @@ class AcceptElicitationRequestAction extends Action2 {
 				weight: KeybindingWeight.WorkbenchContrib + 1,
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatWidgetService → ${chatWidgetService}`);
 		const widget = chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const items = widget.viewModel?.getItems();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): items → ${items}`);
 		if (!items?.length) {
 			return;
 		}
@@ -62,5 +69,7 @@ class AcceptElicitationRequestAction extends Action2 {
 }
 
 export function registerChatElicitationActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerChatElicitationActions()');
 	registerAction2(AcceptElicitationRequestAction);
+	consoleObservableLogger.debug('<<< Exiting registerChatElicitationActions()');
 }

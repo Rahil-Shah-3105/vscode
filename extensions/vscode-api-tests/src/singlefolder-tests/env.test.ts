@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import logger from "../utils/logger.js";
 import { env, ExtensionKind, extensions, UIKind, Uri } from 'vscode';
 import { assertNoRpc, Mutable } from '../utils';
 
@@ -12,7 +13,9 @@ suite('vscode API - env', () => {
 	teardown(assertNoRpc);
 
 	test('env is set', function () {
+		logger.debug('>>> Entering test()');
 		assert.strictEqual(typeof env.language, 'string');
+		logger.debug('<<< Exiting test()');
 		assert.strictEqual(typeof env.appRoot, 'string');
 		assert.strictEqual(typeof env.appName, 'string');
 		assert.strictEqual(typeof env.machineId, 'string');
@@ -32,7 +35,9 @@ suite('vscode API - env', () => {
 	test('env.remoteName', function () {
 		const remoteName = env.remoteName;
 		const knownWorkspaceExtension = extensions.getExtension('vscode.git');
+		logger.debug(`test(): knownWorkspaceExtension → ${knownWorkspaceExtension}`);
 		const knownUiAndWorkspaceExtension = extensions.getExtension('vscode.media-preview');
+		logger.debug(`test(): knownUiAndWorkspaceExtension → ${knownUiAndWorkspaceExtension}`);
 		if (typeof remoteName === 'undefined') {
 			// not running in remote, so we expect both extensions
 			assert.ok(knownWorkspaceExtension);
@@ -62,6 +67,8 @@ suite('vscode API - env', () => {
 		} else {
 			assert.strictEqual(kind, UIKind.Desktop);
 		}
+		logger.debug(`test(uri=${uri}): uri → ${uri}`);
+		logger.debug(`test(uri=${uri}): result → ${result}`);
 	});
 
 	test('env.asExternalUri - with env.uriScheme', async function () {

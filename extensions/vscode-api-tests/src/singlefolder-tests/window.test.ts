@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import logger from "../utils/logger.js";
 import { join } from 'path';
 import { CancellationTokenSource, commands, MarkdownString, TabInputNotebook, Position, QuickPickItem, Selection, StatusBarAlignment, TextEditor, TextEditorSelectionChangeKind, TextEditorViewColumnChangeEvent, TabInputText, Uri, ViewColumn, window, workspace, TabInputTextDiff, UIKind, env } from 'vscode';
 import { assertNoRpc, closeAllEditors, createRandomFile, pathEquals } from '../utils';
@@ -12,6 +13,7 @@ import { assertNoRpc, closeAllEditors, createRandomFile, pathEquals } from '../u
 suite('vscode API - window', () => {
 
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});
@@ -22,6 +24,7 @@ suite('vscode API - window', () => {
 		const active = window.activeTextEditor;
 		assert.ok(active);
 		assert.ok(pathEquals(active!.document.uri.fsPath, doc.uri.fsPath));
+		logger.debug(`<<< Exiting test(source=${source})`);
 	});
 
 	test('editor, opened via resource', () => {
@@ -75,6 +78,8 @@ suite('vscode API - window', () => {
 
 		const registration1 = workspace.registerTextDocumentContentProvider('bikes', {
 			provideTextDocumentContent() {
+				logger.debug('>>> Entering provideTextDocumentContent()');
+				logger.debug('<<< Exiting provideTextDocumentContent()');
 				return 'mountainbiking,roadcycling';
 			}
 		});
@@ -142,9 +147,12 @@ suite('vscode API - window', () => {
 		}
 
 		registration1.dispose();
+		logger.debug('>>> Entering test()');
+		logger.debug('<<< Exiting test()');
 	});
 
 	test('active editor not always correct... #49125', async function () {
+	logger.debug('>>> Entering test()');
 
 		if (!window.state.focused) {
 			// no focus!
@@ -154,17 +162,22 @@ suite('vscode API - window', () => {
 
 		if (process.env['BUILD_SOURCEVERSION'] || process.env['CI']) {
 			this.skip();
+			logger.debug('<<< Exiting test()');
 			return;
 		}
 		function assertActiveEditor(editor: TextEditor) {
+			logger.debug(`>>> Entering assertActiveEditor(editor=${editor})`);
 			if (window.activeTextEditor === editor) {
 				assert.ok(true);
 				return;
 			}
 			function printEditor(editor: TextEditor): string {
+				logger.debug(`>>> Entering printEditor(editor=${editor})`);
+				logger.debug(`<<< Exiting printEditor(editor=${editor})`);
 				return `doc: ${editor.document.uri.toString()}, column: ${editor.viewColumn}, active: ${editor === window.activeTextEditor}`;
 			}
 			const visible = window.visibleTextEditors.map(editor => printEditor(editor));
+			logger.debug(`<<< Exiting assertActiveEditor(editor=${editor})`);
 			assert.ok(false, `ACTIVE editor should be ${printEditor(editor)}, BUT HAVING ${visible.join(', ')}`);
 
 		}
@@ -323,19 +336,23 @@ suite('vscode API - window', () => {
 
 		let finished = false;
 		const failOncePlease = (err: Error) => {
+			logger.debug(`>>> Entering failOncePlease(err=${err})`);
 			if (finished) {
 				return;
 			}
 			finished = true;
 			done(err);
+			logger.debug(`failOncePlease(err=${err}): finished → ${finished}`);
 		};
 
 		const passOncePlease = () => {
+			logger.debug('>>> Entering passOncePlease()');
 			if (finished) {
 				return;
 			}
 			finished = true;
 			done(null);
+			logger.debug(`passOncePlease(): finished → ${finished}`);
 		};
 
 		const subscription = window.onDidChangeTextEditorSelection((e) => {
@@ -409,6 +426,8 @@ suite('vscode API - window', () => {
 	test('Tabs - vscode.open & vscode.diff', async function () {
 		// Simple function to get the active tab
 		const getActiveTab = () => {
+			logger.debug('>>> Entering getActiveTab()');
+			logger.debug('<<< Exiting getActiveTab()');
 			return window.tabGroups.all.find(g => g.isActive)?.activeTab;
 		};
 
@@ -423,16 +442,20 @@ suite('vscode API - window', () => {
 		await window.showTextDocument(docC, { viewColumn: ViewColumn.Two, preview: false });
 
 		const commandFile = await createRandomFile();
+		logger.debug(`test(): commandFile → ${commandFile}`);
 		await commands.executeCommand('vscode.open', commandFile, ViewColumn.Three);
 		// Ensure active tab is correct after calling vscode.open
 		assert.strictEqual(getActiveTab()?.group.viewColumn, ViewColumn.Three);
 
 		const leftDiff = await createRandomFile();
+		logger.debug(`test(): leftDiff → ${leftDiff}`);
 		const rightDiff = await createRandomFile();
+		logger.debug(`test(): rightDiff → ${rightDiff}`);
 		await commands.executeCommand('vscode.diff', leftDiff, rightDiff, 'Diff', { viewColumn: ViewColumn.Four, preview: false });
 		assert.strictEqual(getActiveTab()?.group.viewColumn, ViewColumn.Four);
 
 		const tabs = window.tabGroups.all.map(g => g.tabs).flat(1);
+		logger.debug(`test(): tabs → ${tabs}`);
 		assert.strictEqual(tabs.length, 5);
 		assert.ok(tabs[0].input instanceof TabInputText);
 		assert.strictEqual(tabs[0].input.uri.toString(), docA.uri.toString());
@@ -445,6 +468,7 @@ suite('vscode API - window', () => {
 	});
 
 	(env.uiKind === UIKind.Web ? test.skip : test)('Tabs - Ensure tabs getter is correct', async function () {
+		logger.debug('>>> Entering function()');
 		// Reduce test timeout as this test should be quick, so even with 3 retries it will be under 60s.
 		this.timeout(10000);
 		// This test can be flaky because of opening a notebook
@@ -463,10 +487,13 @@ suite('vscode API - window', () => {
 		await window.showNotebookDocument(notebookDoc, { viewColumn: ViewColumn.One, preview: false });
 
 		const leftDiff = await createRandomFile();
+		logger.debug(`function(): leftDiff → ${leftDiff}`);
 		const rightDiff = await createRandomFile();
+		logger.debug(`function(): rightDiff → ${rightDiff}`);
 		await commands.executeCommand('vscode.diff', leftDiff, rightDiff, 'Diff', { viewColumn: ViewColumn.Three, preview: false });
 
 		const tabs = window.tabGroups.all.map(g => g.tabs).flat(1);
+		logger.debug(`function(): tabs → ${tabs}`);
 		assert.strictEqual(tabs.length, 5);
 
 		// All resources should match the text documents as they're the only tabs currently open
@@ -486,6 +513,7 @@ suite('vscode API - window', () => {
 		assert.strictEqual(tabs[1].group.viewColumn, ViewColumn.One);
 		assert.strictEqual(tabs[2].group.viewColumn, ViewColumn.Two);
 		assert.strictEqual(tabs[3].group.viewColumn, ViewColumn.Three);
+		logger.debug(`<<< Exiting function(p=${p})`);
 		assert.strictEqual(tabs[4].group.viewColumn, ViewColumn.Three);
 	});
 
@@ -499,7 +527,9 @@ suite('vscode API - window', () => {
 
 		// Function to acquire the active tab within the active group
 		const getActiveTabInActiveGroup = () => {
+			logger.debug('>>> Entering getActiveTabInActiveGroup()');
 			const activeGroup = window.tabGroups.all.filter(group => group.isActive)[0];
+			logger.debug(`getActiveTabInActiveGroup(): activeGroup → ${activeGroup}`);
 			return activeGroup?.activeTab;
 		};
 
@@ -654,7 +684,9 @@ suite('vscode API - window', () => {
 		await window.showTextDocument(docC, { viewColumn: ViewColumn.Two, preview: false });
 
 		const getAllTabs = () => {
+		logger.debug('>>> Entering getAllTabs()');
 
+		logger.debug('<<< Exiting getAllTabs()');
 		};
 		let tabs = window.tabs;
 		assert.strictEqual(tabs.length, 3);
@@ -728,10 +760,12 @@ suite('vscode API - window', () => {
 		const p = window.showInputBox(undefined, source.token);
 		assert.ok(typeof p === 'object');
 		source.dispose();
+		logger.debug(`>>> Entering test(p=${p})`);
 	});
 
 	test('showInputBox - undefined on cancel', async function () {
 		const source = new CancellationTokenSource();
+		logger.debug(`test(source=${source}): source → ${source}`);
 		const p = window.showInputBox(undefined, source.token);
 		source.cancel();
 		const value = await p;
@@ -744,6 +778,7 @@ suite('vscode API - window', () => {
 		const p = window.showInputBox(undefined, source.token);
 		const value = await p;
 		assert.strictEqual(value, undefined);
+		logger.debug(`<<< Exiting test(p=${p})`);
 	});
 
 	test('showInputBox - \'\' on Enter', function () {
@@ -783,8 +818,11 @@ suite('vscode API - window', () => {
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		assert.strictEqual(await one, 'notempty');
 		const two = window.showInputBox({ value: 'notempty' });
+		logger.debug(`test(one=${one}): one → ${one}`);
+		logger.debug(`test(one=${one}): two → ${two}`);
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		assert.strictEqual(await two, 'notempty');
+		logger.debug(`<<< Exiting test(one=${one})`);
 	});
 
 	test('showQuickPick, accept first', async function () {
@@ -794,8 +832,11 @@ suite('vscode API - window', () => {
 			onDidSelectItem: tracker.onDidSelectItem
 		});
 		assert.strictEqual(await first, 'eins');
+		logger.debug(`test(tracker=${tracker}): tracker → ${tracker}`);
+		logger.debug(`test(tracker=${tracker}): first → ${first}`);
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		assert.strictEqual(await pick, 'eins');
+		logger.debug(`<<< Exiting test(tracker=${tracker})`);
 		return tracker.done();
 	});
 
@@ -807,10 +848,13 @@ suite('vscode API - window', () => {
 		});
 		assert.strictEqual(await first, 'eins');
 		const second = tracker.nextItem();
+		logger.debug(`test(tracker=${tracker}): second → ${second}`);
 		await commands.executeCommand('workbench.action.quickOpenSelectNext');
 		assert.strictEqual(await second, 'zwei');
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		assert.strictEqual(await pick, 'zwei');
+		logger.debug(`test(): first → ${first}`);
+		logger.debug(`test(): second → ${second}`);
 		return tracker.done();
 	});
 
@@ -828,6 +872,7 @@ suite('vscode API - window', () => {
 			canPickMany: true
 		});
 		const first = new Promise(resolve => resolves.push(resolve));
+		logger.debug(`test(): unexpected → ${unexpected}`);
 		// console.log(`${label}: ${++i}`);
 		await new Promise(resolve => setTimeout(resolve, 100)); // Allow UI to update.
 		// console.log(`${label}: ${++i}`);
@@ -901,8 +946,12 @@ suite('vscode API - window', () => {
 			assert.strictEqual(result, undefined);
 		});
 
+		logger.debug(`test(source=${source}): result → ${result}`);
 		window.showQuickPick(['eins', 'zwei', 'drei'], undefined, source.token);
 
+		logger.debug(`test(result=${result}): result → ${result}`);
+		logger.debug(`test(result=${result}): source → ${source}`);
+		logger.debug(`<<< Exiting test(result=${result})`);
 		return result;
 	});
 
@@ -925,11 +974,15 @@ suite('vscode API - window', () => {
 			resolve(['a', 'b', 'c']);
 		});
 
+		logger.debug(`test(data=${data}): data → ${data}`);
 		const source = new CancellationTokenSource();
+		logger.debug(`test(data=${data}): source → ${source}`);
 		const result = window.showQuickPick(data, undefined, source.token);
+		logger.debug(`test(data=${data}): result → ${result}`);
 		source.cancel();
 		const value_1 = await result;
 		assert.strictEqual(value_1, undefined);
+		logger.debug(`>>> Entering test(validateInput=${validateInput},result=${result})`);
 	});
 
 	test('showQuickPick, never resolve promise and cancel - #22453', function () {
@@ -940,6 +993,7 @@ suite('vscode API - window', () => {
 			assert.strictEqual(value, undefined);
 		});
 		const b = commands.executeCommand('workbench.action.closeQuickOpen');
+		logger.debug(`test(result=${result}): b → ${b}`);
 		return Promise.all([a, b]);
 	});
 
@@ -949,16 +1003,19 @@ suite('vscode API - window', () => {
 		await new Promise(resolve => setTimeout(resolve, 10));
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		const r1 = await Promise.race([p, new Promise<boolean>(resolve => setTimeout(() => resolve(false), 100))]);
+		logger.debug(`test(p=${p}): r1 → ${r1}`);
 		if (r1 !== false) {
 			return;
 		}
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		const r2 = await Promise.race([p, new Promise<boolean>(resolve => setTimeout(() => resolve(false), 1000))]);
+		logger.debug(`test(p=${p}): r2 → ${r2}`);
 		if (r2 !== false) {
 			return;
 		}
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		const r3 = await Promise.race([p, new Promise<boolean>(resolve => setTimeout(() => resolve(false), 1000))]);
+		logger.debug(`test(p=${p}): r3 → ${r3}`);
 		assert.ok(r3 !== false);
 	});
 
@@ -972,6 +1029,7 @@ suite('vscode API - window', () => {
 			}
 		});
 
+		logger.debug(`test(validateInput=${validateInput},result=${result}): result → ${result}`);
 		await commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
 		await commands.executeCommand('workbench.action.closeQuickOpen');
 		assert.strictEqual(await result, undefined);
@@ -1020,21 +1078,27 @@ suite('vscode API - window', () => {
 		assert.strictEqual(statusBarEntryWithoutId.id, 'vscode.vscode-api-tests');
 		assert.strictEqual(statusBarEntryWithoutId.alignment, StatusBarAlignment.Left);
 		assert.strictEqual(statusBarEntryWithoutId.priority, 100);
+		logger.debug(`test(statusBarEntryWithoutId=${statusBarEntryWithoutId}): statusBarEntryWithoutId → ${statusBarEntryWithoutId}`);
 		assert.strictEqual(statusBarEntryWithoutId.name, undefined);
 		statusBarEntryWithoutId.name = 'Test Name';
+		logger.debug(`test(statusBarEntryWithoutId=${statusBarEntryWithoutId}): statusBarEntryWithoutId.name → ${statusBarEntryWithoutId.name}`);
 		assert.strictEqual(statusBarEntryWithoutId.name, 'Test Name');
 		statusBarEntryWithoutId.tooltip = 'Tooltip';
+		logger.debug(`test(statusBarEntryWithoutId=${statusBarEntryWithoutId}): statusBarEntryWithoutId.tooltip → ${statusBarEntryWithoutId.tooltip}`);
 		assert.strictEqual(statusBarEntryWithoutId.tooltip, 'Tooltip');
 		statusBarEntryWithoutId.tooltip = new MarkdownString('**bold**');
 		assert.strictEqual(statusBarEntryWithoutId.tooltip.value, '**bold**');
 
 		const statusBarEntryWithId = window.createStatusBarItem('testId', StatusBarAlignment.Right, 200);
+		logger.debug(`test(statusBarEntryWithoutId=${statusBarEntryWithoutId}): statusBarEntryWithId → ${statusBarEntryWithId}`);
 		assert.strictEqual(statusBarEntryWithId.alignment, StatusBarAlignment.Right);
 		assert.strictEqual(statusBarEntryWithId.priority, 200);
 		assert.strictEqual(statusBarEntryWithId.id, 'testId');
 		assert.strictEqual(statusBarEntryWithId.name, undefined);
 		statusBarEntryWithId.name = 'Test Name';
+		logger.debug(`test(statusBarEntryWithoutId=${statusBarEntryWithoutId}): statusBarEntryWithId.name → ${statusBarEntryWithId.name}`);
 		assert.strictEqual(statusBarEntryWithId.name, 'Test Name');
+		logger.debug(`<<< Exiting test(statusBarEntryWithoutId=${statusBarEntryWithoutId})`);
 	});
 
 	test('createStatusBar - static', async function () {
@@ -1049,6 +1113,8 @@ suite('vscode API - window', () => {
 		assert.deepStrictEqual(item.accessibilityInformation, { label: 'Hello World', role: 'button' });
 
 		item.dispose();
+		logger.debug(`test(item=${item}): item → ${item}`);
+		logger.debug(`test(static=${static},item=${item}): item → ${item}`);
 	});
 
 	test('createStatusBar - static, CANNOT change some props', async function () {

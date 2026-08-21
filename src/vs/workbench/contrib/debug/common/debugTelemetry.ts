@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,7 @@ export class DebugTelemetry {
 	) { }
 
 	logDebugSessionStart(dbgr: Debugger, launchJsonExists: boolean) {
+		consoleObservableLogger.debug(`>>> Entering logDebugSessionStart(dbgr=${dbgr},launchJsonExists=${launchJsonExists})`);
 		const extension = dbgr.getMainExtensionDescriptor();
 		/* __GDPR__
 			"debugSessionStart" : {
@@ -37,13 +39,17 @@ export class DebugTelemetry {
 			isBuiltin: extension.isBuiltin,
 			launchJsonExists
 		});
+		consoleObservableLogger.debug(`<<< Exiting logDebugSessionStart(dbgr=${dbgr},launchJsonExists=${launchJsonExists})`);
 	}
 
 	logDebugSessionStop(session: IDebugSession, adapterExitEvent: AdapterEndEvent) {
+	consoleObservableLogger.debug(`>>> Entering logDebugSessionStop(session=${session},adapterExitEvent=${adapterExitEvent})`);
 
 		const breakpoints = this.model.getBreakpoints();
 
+		consoleObservableLogger.debug(`logDebugSessionStop(session=${session},adapterExitEvent=${adapterExitEvent}): breakpoints → ${breakpoints}`);
 		/* __GDPR__
+			consoleObservableLogger.debug(`<<< Exiting logDebugSessionStop(session=${session},adapterExitEvent=${adapterExitEvent})`);
 			"debugSessionStop" : {
 				"owner": "connor4312",
 				"type" : { "classification": "SystemMetaData", "purpose": "FeatureInsight" },

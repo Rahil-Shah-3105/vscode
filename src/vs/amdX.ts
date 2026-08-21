@@ -5,6 +5,7 @@
 
 import { AppResourcePath, FileAccess, nodeModulesAsarPath, nodeModulesPath, Schemas, VSCODE_AUTHORITY } from './base/common/network.js';
 import * as platform from './base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IProductConfiguration } from './base/common/product.js';
 import { URI } from './base/common/uri.js';
 import { generateUuid } from './base/common/uuid.js';
@@ -73,12 +74,14 @@ class AMDModuleImporter {
 		if (this._isRenderer) {
 			this._amdPolicy = globalThis._VSCODE_WEB_PACKAGE_TTP ?? window.trustedTypes?.createPolicy('amdLoader', {
 				createScriptURL(value: any) {
+					consoleObservableLogger.debug(`>>> Entering createScriptURL(value=${value})`);
 					if (value.startsWith(window.location.origin)) {
 						return value;
 					}
 					if (value.startsWith(`${Schemas.vscodeFileResource}://${VSCODE_AUTHORITY}`)) {
 						return value;
 					}
+					consoleObservableLogger.debug(`<<< Exiting createScriptURL(value=${value})`);
 					throw new Error(`[trusted_script_src] Invalid script url: ${value}`);
 				}
 			});
@@ -98,6 +101,7 @@ class AMDModuleImporter {
 			return new Promise<T>(resolve => {
 				const tmpModuleId = generateUuid();
 				globalThis.define(tmpModuleId, [scriptSrc], function (moduleResult: T) {
+					consoleObservableLogger.debug(`>>> Entering define(tmpModuleId=${tmpModuleId},scriptSrc=${scriptSrc})`);
 					resolve(moduleResult);
 				});
 			});

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ const navigationBearingFakeActionId = 'planReviewFeedback.navigation.bearings';
 function getPlanReviewResource(input: Parameters<typeof EditorResourceAccessor.getOriginalUri>[0], feedbackService: IPlanReviewFeedbackService): URI | undefined {
 	const resources = EditorResourceAccessor.getOriginalUri(input, { supportSideBySide: SideBySideEditor.BOTH });
 	if (!resources) {
+		consoleObservableLogger.debug(`>>> Entering getPlanReviewResource(input=${input},feedbackService=${feedbackService})`);
 		return undefined;
 	}
 	if (URI.isUri(resources)) {
@@ -46,13 +48,18 @@ function getPlanReviewResource(input: Parameters<typeof EditorResourceAccessor.g
 }
 
 function getPlanReviewFromContext(accessor: ServicesAccessor, args: unknown[]): { resource: URI; group: IEditorGroup } | undefined {
+	consoleObservableLogger.debug(`>>> Entering getPlanReviewFromContext(accessor=${accessor},args=${args})`);
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`getPlanReviewFromContext(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 	const editorGroupsService = accessor.get(IEditorGroupsService);
+	consoleObservableLogger.debug(`getPlanReviewFromContext(accessor=${accessor},args=${args}): editorGroupsService → ${editorGroupsService}`);
 	const resolvedContext = resolveCommandsContext(args, editorService, editorGroupsService, accessor.get(IListService));
+	consoleObservableLogger.debug(`getPlanReviewFromContext(accessor=${accessor},args=${args}): resolvedContext → ${resolvedContext}`);
 	const groupedEditor = resolvedContext.groupedEditors[0];
 	const group = groupedEditor?.group;
 	const input = groupedEditor?.editors[0] ?? group?.activeEditor;
 	const resource = getPlanReviewResource(input, accessor.get(IPlanReviewFeedbackService));
+	consoleObservableLogger.debug(`getPlanReviewFromContext(accessor=${accessor},args=${args}): resource → ${resource}`);
 	return group && resource ? { resource, group } : undefined;
 }
 
@@ -73,11 +80,14 @@ class SubmitPlanReviewFeedbackAction extends Action2 {
 				when: ContextKeyExpr.and(ChatContextKeys.enabled, hasPlanReviewFeedback),
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<boolean> {
 		const review = getPlanReviewFromContext(accessor, args);
 		if (!review) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return false;
 		}
 		return accessor.get(IPlanReviewFeedbackService).submitAllFeedback(review.resource);
@@ -103,6 +113,7 @@ class NavigatePlanReviewFeedbackAction extends Action2 {
 				when: ContextKeyExpr.and(ChatContextKeys.enabled, hasPlanReviewFeedback),
 			},
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(boolean=${boolean})`);
 	}
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
@@ -120,6 +131,7 @@ class NavigatePlanReviewFeedbackAction extends Action2 {
 				},
 			}, review.group);
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): review → ${review}`);
 	}
 }
 

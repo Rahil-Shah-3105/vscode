@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/chatIncrementalRendering.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { getWindow } from '../../../../../../../base/browser/dom.js';
 import { Emitter, Event } from '../../../../../../../base/common/event.js';
 import { Disposable } from '../../../../../../../base/common/lifecycle.js';
@@ -93,18 +94,24 @@ export class IncrementalDOMMorpher extends Disposable {
 	// ---- strategy factories ----
 
 	private _createBuffer(): IIncrementalRenderingBuffer {
+		consoleObservableLogger.debug('>>> Entering _createBuffer()');
 		const raw = this._configService.getValue<string>(ChatConfiguration.IncrementalRenderingBuffering);
+		consoleObservableLogger.debug(`_createBuffer(): raw → ${raw}`);
 		const factory = Object.prototype.hasOwnProperty.call(BUFFER_MODES, raw)
 			? BUFFER_MODES[raw as BufferModeName]
 			: BUFFER_MODES.paragraph;
+		consoleObservableLogger.debug('<<< Exiting _createBuffer()');
 		return factory(this._domNode);
 	}
 
 	private _createAnimation(): IIncrementalRenderingAnimation {
+		consoleObservableLogger.debug('>>> Entering _createAnimation()');
 		const raw = this._configService.getValue<string>(ChatConfiguration.IncrementalRenderingStyle);
+		consoleObservableLogger.debug(`_createAnimation(): raw → ${raw}`);
 		const factory = Object.prototype.hasOwnProperty.call(ANIMATION_STYLES, raw)
 			? ANIMATION_STYLES[raw as AnimationStyleName]
 			: ANIMATION_STYLES.fade;
+		consoleObservableLogger.debug('<<< Exiting _createAnimation()');
 		return factory();
 	}
 
@@ -119,6 +126,7 @@ export class IncrementalDOMMorpher extends Disposable {
 	 */
 	setRenderCallback(cb: (newMarkdown: string) => void): void {
 		this._renderCallback = cb;
+		consoleObservableLogger.debug(`setRenderCallback(cb=${cb}): this._renderCallback → ${this._renderCallback}`);
 	}
 
 	/**
@@ -129,6 +137,7 @@ export class IncrementalDOMMorpher extends Disposable {
 	 */
 	updateStreamRate(rate: number, isComplete: boolean): void {
 		if (this._buffer instanceof WordBuffer) {
+			consoleObservableLogger.debug(`>>> Entering updateStreamRate(rate=${rate},isComplete=${isComplete})`);
 			this._buffer.setRate(rate, isComplete);
 		}
 
@@ -139,6 +148,7 @@ export class IncrementalDOMMorpher extends Disposable {
 		if (isComplete && !this._buffer.handlesFlush && this._lastMarkdown.length > this._renderedMarkdown.length) {
 			this._pendingMarkdown = this._lastMarkdown;
 			this._scheduleRender();
+			consoleObservableLogger.debug(`updateStreamRate(rate=${rate},isComplete=${isComplete}): this._pendingMarkdown → ${this._pendingMarkdown}`);
 		}
 	}
 
@@ -152,21 +162,29 @@ export class IncrementalDOMMorpher extends Disposable {
 		this._lastMarkdown = markdown;
 		this._animationStartTime = 0;
 
+		consoleObservableLogger.debug(`seed(markdown=${markdown},animateInitial=${animateInitial}): this._lastMarkdown → ${this._lastMarkdown}`);
 		// For drip-feed buffers (word), clear the DOM and let the
 		// buffer reveal content from scratch — the initial
 		// doRenderMarkdown() ran to initialize pipeline state but
 		// the visible content should be built up by the buffer.
 		if (this._buffer.handlesFlush && markdown.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering seed(markdown=${markdown},animateInitial=${animateInitial})`);
+			consoleObservableLogger.debug(`seed(markdown=${markdown},animateInitial=${animateInitial}): this._animationStartTime → ${this._animationStartTime}`);
+			consoleObservableLogger.debug(`seed(markdown=${markdown},animateInitial=${animateInitial}): this._isDrained → ${this._isDrained}`);
 			this._isDrained = false;
 			this._renderedMarkdown = '';
 			this._revealedChildCount = 0;
 			// Clear the DOM so the buffer starts from empty.
 			while (this._domNode.firstChild) {
+				consoleObservableLogger.debug(`seed(markdown=${markdown},animateInitial=${animateInitial}): this._renderedMarkdown → ${this._renderedMarkdown}`);
+				consoleObservableLogger.debug(`seed(markdown=${markdown},animateInitial=${animateInitial}): this._revealedChildCount → ${this._revealedChildCount}`);
 				this._domNode.removeChild(this._domNode.firstChild);
 			}
 			// Schedule the first drip-feed render.
 			this._pendingMarkdown = markdown;
 			this._scheduleRender();
+			consoleObservableLogger.debug(`seed(markdown=${markdown},animateInitial=${animateInitial}): this._pendingMarkdown → ${this._pendingMarkdown}`);
+			consoleObservableLogger.debug(`<<< Exiting seed(markdown=${markdown},animateInitial=${animateInitial})`);
 			return;
 		}
 
@@ -185,30 +203,38 @@ export class IncrementalDOMMorpher extends Disposable {
 	 */
 	tryMorph(newMarkdown: string): boolean {
 		if (!newMarkdown.startsWith(this._lastMarkdown)) {
+			consoleObservableLogger.debug(`>>> Entering tryMorph(newMarkdown=${newMarkdown})`);
+			consoleObservableLogger.debug(`<<< Exiting tryMorph(newMarkdown=${newMarkdown})`);
 			return false;
 		}
 
 		const appended = newMarkdown.slice(this._lastMarkdown.length);
+		consoleObservableLogger.debug(`tryMorph(newMarkdown=${newMarkdown}): appended → ${appended}`);
 		if (appended.length === 0) {
 			return true;
 		}
 
 		this._lastMarkdown = newMarkdown;
 		this._isDrained = false;
+		consoleObservableLogger.debug(`tryMorph(newMarkdown=${newMarkdown}): this._lastMarkdown → ${this._lastMarkdown}`);
 
 		// Buffers that handle flushing themselves (e.g. line buffer)
 		// don't update _renderedMarkdown here — _flushRender decides.
 		if (this._buffer.handlesFlush) {
+			consoleObservableLogger.debug(`tryMorph(newMarkdown=${newMarkdown}): this._isDrained → ${this._isDrained}`);
 			this._pendingMarkdown = newMarkdown;
 			this._scheduleRender();
+			consoleObservableLogger.debug(`tryMorph(newMarkdown=${newMarkdown}): this._pendingMarkdown → ${this._pendingMarkdown}`);
 			return true;
 		}
 
 		const renderable = this._buffer.getRenderable(newMarkdown, this._renderedMarkdown);
+		consoleObservableLogger.debug(`tryMorph(newMarkdown=${newMarkdown}): renderable → ${renderable}`);
 
 		if (renderable.length > this._renderedMarkdown.length) {
 			this._renderedMarkdown = renderable;
 			this._pendingMarkdown = renderable;
+			consoleObservableLogger.debug(`tryMorph(newMarkdown=${newMarkdown}): this._renderedMarkdown → ${this._renderedMarkdown}`);
 			this._scheduleRender();
 		}
 
@@ -219,28 +245,36 @@ export class IncrementalDOMMorpher extends Disposable {
 
 	private _scheduleRender(): void {
 		if (this._rafScheduled) {
+			consoleObservableLogger.debug('>>> Entering _scheduleRender()');
 			return;
 		}
 		this._rafScheduled = true;
 		const win = getWindow(this._domNode);
+		consoleObservableLogger.debug(`_scheduleRender(): win → ${win}`);
+		consoleObservableLogger.debug(`_scheduleRender(): this._rafScheduled → ${this._rafScheduled}`);
 		this._rafHandle = win.requestAnimationFrame(() => {
 			this._rafScheduled = false;
 			this._rafHandle = undefined;
 			this._flushRender();
 		});
+		consoleObservableLogger.debug(`_scheduleRender(): this._rafHandle → ${this._rafHandle}`);
 	}
 
 	private _flushRender(): void {
 		let markdown = this._pendingMarkdown;
+		consoleObservableLogger.debug(`_flushRender(): markdown → ${markdown}`);
 		this._pendingMarkdown = undefined;
 
 		if (markdown === undefined || !this._renderCallback) {
+			consoleObservableLogger.debug('>>> Entering _flushRender()');
+			consoleObservableLogger.debug(`_flushRender(): this._pendingMarkdown → ${this._pendingMarkdown}`);
 			return;
 		}
 
 		// Let the buffer filter the flush (e.g. line buffer may skip).
 		if (this._buffer.filterFlush) {
 			const filtered = this._buffer.filterFlush(markdown);
+			consoleObservableLogger.debug(`_flushRender(): filtered → ${filtered}`);
 			if (filtered === undefined) {
 				// Buffer says skip — but if it needs another frame
 				// (e.g. typewriter still revealing words), re-schedule
@@ -256,6 +290,7 @@ export class IncrementalDOMMorpher extends Disposable {
 
 		this._renderedMarkdown = markdown;
 		this._renderCallback(markdown);
+		consoleObservableLogger.debug(`_flushRender(): this._renderedMarkdown → ${this._renderedMarkdown}`);
 		this._animateNewChildren();
 
 		// If the buffer has more content to reveal, keep the rAF
@@ -266,6 +301,7 @@ export class IncrementalDOMMorpher extends Disposable {
 		} else if (this._renderedMarkdown === this._lastMarkdown && !this._isDrained) {
 			this._isDrained = true;
 			this._onDidDrain.fire();
+			consoleObservableLogger.debug(`_flushRender(): this._isDrained → ${this._isDrained}`);
 		}
 	}
 
@@ -276,17 +312,23 @@ export class IncrementalDOMMorpher extends Disposable {
 		const currentCount = children.length;
 
 		if (currentCount <= this._revealedChildCount) {
+			consoleObservableLogger.debug('>>> Entering _animateNewChildren()');
+			consoleObservableLogger.debug('<<< Exiting _animateNewChildren()');
 			return;
 		}
 
 		const now = Date.now();
+		consoleObservableLogger.debug(`_animateNewChildren(): now → ${now}`);
 
 		if (this._animationStartTime !== 0 && (now - this._animationStartTime) >= ANIMATION_DURATION_MS) {
 			this._revealedChildCount = this._batchChildCount;
 			this._animationStartTime = 0;
+			consoleObservableLogger.debug(`_animateNewChildren(): this._revealedChildCount → ${this._revealedChildCount}`);
 			this._batchChildCount = 0;
 		}
 
+		consoleObservableLogger.debug(`_animateNewChildren(): this._animationStartTime → ${this._animationStartTime}`);
+		consoleObservableLogger.debug(`_animateNewChildren(): this._batchChildCount → ${this._batchChildCount}`);
 		if (currentCount <= this._revealedChildCount) {
 			return;
 		}
@@ -305,13 +347,18 @@ export class IncrementalDOMMorpher extends Disposable {
 
 	override dispose(): void {
 		if (this._rafHandle !== undefined) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			getWindow(this._domNode).cancelAnimationFrame(this._rafHandle);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._rafHandle = undefined;
 		}
 		this._rafScheduled = false;
+		consoleObservableLogger.debug(`dispose(): this._rafHandle → ${this._rafHandle}`);
+		consoleObservableLogger.debug(`dispose(): this._rafScheduled → ${this._rafScheduled}`);
 		this._pendingMarkdown = undefined;
 		this._renderCallback = undefined;
 		this._buffer.dispose?.();
+		consoleObservableLogger.debug(`dispose(): this._pendingMarkdown → ${this._pendingMarkdown}`);
 		super.dispose();
 	}
 }

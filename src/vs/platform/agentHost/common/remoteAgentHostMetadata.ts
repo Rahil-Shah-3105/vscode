@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,8 @@ export function createRemoteAgentHostState(options: {
 
 export function parseRemoteAgentHostState(raw: unknown): IRemoteAgentHostState | undefined {
 	if (typeof raw !== 'object' || raw === null) {
+		consoleObservableLogger.debug(`>>> Entering parseRemoteAgentHostState(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting parseRemoteAgentHostState(raw=${raw})`);
 		return undefined;
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,12 +28,15 @@ export class KeybindingsResourceInitializer implements IProfileResourceInitializ
 		@IFileService private readonly fileService: IFileService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(userDataProfileService=${userDataProfileService},fileService=${fileService},logService=${logService})`);
 	}
 
 	async initialize(content: string): Promise<void> {
 		const keybindingsContent: IKeybindingsResourceContent = JSON.parse(content);
 		if (keybindingsContent.keybindings === null) {
+			consoleObservableLogger.debug(`>>> Entering initialize(content=${content})`);
 			this.logService.info(`Initializing Profile: No keybindings to apply...`);
+			consoleObservableLogger.debug(`<<< Exiting initialize(content=${content})`);
 			return;
 		}
 		await this.fileService.writeFile(this.userDataProfileService.currentProfile.keybindingsResource, VSBuffer.fromString(keybindingsContent.keybindings));
@@ -45,22 +49,31 @@ export class KeybindingsResource implements IProfileResource {
 		@IFileService private readonly fileService: IFileService,
 		@ILogService private readonly logService: ILogService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},logService=${logService})`);
 	}
 
 	async getContent(profile: IUserDataProfile): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering getContent(profile=${profile})`);
 		const keybindingsContent = await this.getKeybindingsResourceContent(profile);
+		consoleObservableLogger.debug(`getContent(profile=${profile}): keybindingsContent → ${keybindingsContent}`);
+		consoleObservableLogger.debug(`<<< Exiting getContent(profile=${profile})`);
+		consoleObservableLogger.debug('<<< Exiting getContent()');
 		return JSON.stringify(keybindingsContent);
 	}
 
 	async getKeybindingsResourceContent(profile: IUserDataProfile): Promise<IKeybindingsResourceContent> {
+		consoleObservableLogger.debug(`>>> Entering getKeybindingsResourceContent(profile=${profile})`);
 		const keybindings = await this.getKeybindingsContent(profile);
+		consoleObservableLogger.debug(`getKeybindingsResourceContent(profile=${profile}): keybindings → ${keybindings}`);
 		return { keybindings, platform };
 	}
 
 	async apply(content: string, profile: IUserDataProfile): Promise<void> {
 		const keybindingsContent: IKeybindingsResourceContent = JSON.parse(content);
 		if (keybindingsContent.keybindings === null) {
+			consoleObservableLogger.debug(`>>> Entering apply(content=${content},profile=${profile})`);
 			this.logService.info(`Importing Profile (${profile.name}): No keybindings to apply...`);
+			consoleObservableLogger.debug(`<<< Exiting apply(content=${content},profile=${profile})`);
 			return;
 		}
 		await this.fileService.writeFile(profile.keybindingsResource, VSBuffer.fromString(keybindingsContent.keybindings));
@@ -69,13 +82,17 @@ export class KeybindingsResource implements IProfileResource {
 	private async getKeybindingsContent(profile: IUserDataProfile): Promise<string | null> {
 		try {
 			const content = await this.fileService.readFile(profile.keybindingsResource);
+			consoleObservableLogger.debug(`getKeybindingsContent(profile=${profile}): content → ${content}`);
 			return content.value.toString();
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering getKeybindingsContent(profile=${profile})`);
 			// File not found
 			if (error instanceof FileOperationError && error.fileOperationResult === FileOperationResult.FILE_NOT_FOUND) {
+				consoleObservableLogger.error(`Exception in getKeybindingsContent(profile=${profile}): ${(error as Error).message}`, error);
 				return null;
 			} else {
 				throw error;
+			consoleObservableLogger.debug(`<<< Exiting getKeybindingsContent(profile=${profile})`);
 			}
 		}
 	}
@@ -97,10 +114,14 @@ export class KeybindingsResourceTreeItem implements IProfileResourceTreeItem {
 	) { }
 
 	isFromDefaultProfile(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFromDefaultProfile()');
+		consoleObservableLogger.debug('<<< Exiting isFromDefaultProfile()');
 		return !this.profile.isDefault && !!this.profile.useDefaultFlags?.keybindings;
 	}
 
 	async getChildren(): Promise<IProfileResourceChildTreeItem[]> {
+		consoleObservableLogger.debug('>>> Entering getChildren()');
+		consoleObservableLogger.debug('<<< Exiting getChildren()');
 		return [{
 			handle: this.profile.keybindingsResource.toString(),
 			resourceUri: this.profile.keybindingsResource,
@@ -118,7 +139,10 @@ export class KeybindingsResourceTreeItem implements IProfileResourceTreeItem {
 	}
 
 	async hasContent(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasContent()');
 		const keybindingsContent = await this.instantiationService.createInstance(KeybindingsResource).getKeybindingsResourceContent(this.profile);
+		consoleObservableLogger.debug(`hasContent(): keybindingsContent → ${keybindingsContent}`);
+		consoleObservableLogger.debug('<<< Exiting hasContent()');
 		return keybindingsContent.keybindings !== null;
 	}
 

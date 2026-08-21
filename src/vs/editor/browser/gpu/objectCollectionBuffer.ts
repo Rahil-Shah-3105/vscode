@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -83,12 +84,18 @@ class ObjectCollectionBuffer<T extends ObjectCollectionBufferPropertySpec[]> ext
 	view: Float32Array;
 
 	get bufferUsedSize() {
+		consoleObservableLogger.debug('>>> Entering bufferUsedSize()');
+		consoleObservableLogger.debug('<<< Exiting bufferUsedSize()');
 		return this.viewUsedSize * Float32Array.BYTES_PER_ELEMENT;
 	}
 	get viewUsedSize() {
+		consoleObservableLogger.debug('>>> Entering viewUsedSize()');
+		consoleObservableLogger.debug('<<< Exiting viewUsedSize()');
 		return this._entries.size * this._entrySize;
 	}
 	get entryCount() {
+		consoleObservableLogger.debug('>>> Entering entryCount()');
+		consoleObservableLogger.debug('<<< Exiting entryCount()');
 		return this._entries.size;
 	}
 
@@ -109,28 +116,36 @@ class ObjectCollectionBuffer<T extends ObjectCollectionBufferPropertySpec[]> ext
 		public capacity: number
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(propertySpecs=${propertySpecs},capacity=${capacity})`);
 
 		this.view = new Float32Array(capacity * propertySpecs.length);
 		this.buffer = this.view.buffer;
 		this._entrySize = propertySpecs.length;
 		for (let i = 0; i < propertySpecs.length; i++) {
+			consoleObservableLogger.debug(`constructor(propertySpecs=${propertySpecs},capacity=${capacity}): this.buffer → ${this.buffer}`);
 			const spec = {
 				offset: i,
 				...propertySpecs[i]
 			};
 			this._propertySpecsMap.set(spec.name, spec);
+			consoleObservableLogger.debug(`constructor(propertySpecs=${propertySpecs},capacity=${capacity}): this._entrySize → ${this._entrySize}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting constructor(propertySpecs=${propertySpecs},capacity=${capacity})`);
 		this._register(toDisposable(() => dispose(this._entries)));
 	}
 
 	createEntry(data: ObjectCollectionPropertyValues<T>): IObjectCollectionBufferEntry<T> {
 		if (this._entries.size === this.capacity) {
+			consoleObservableLogger.debug(`>>> Entering createEntry(data=${data})`);
 			this._expandBuffer();
+			consoleObservableLogger.debug(`<<< Exiting createEntry(data=${data})`);
 			this._onDidChangeBuffer.fire();
 		}
 
 		const value = new ObjectCollectionBufferEntry(this.view, this._propertySpecsMap, this._dirtyTracker, this._entries.size, data);
+		consoleObservableLogger.debug(`createEntry(data=${data}): value → ${value}`);
 		const removeFromEntries = this._entries.push(value);
+		consoleObservableLogger.debug(`createEntry(data=${data}): removeFromEntries → ${removeFromEntries}`);
 		const listeners: IDisposable[] = [];
 		listeners.push(Event.forward(value.onDidChange, this._onDidChange));
 		listeners.push(value.onWillDispose(() => {
@@ -149,15 +164,20 @@ class ObjectCollectionBuffer<T extends ObjectCollectionBufferPropertySpec[]> ext
 			this._dirtyTracker.flag(deletedEntryIndex, (this._entries.size - deletedEntryIndex) * this._entrySize);
 			dispose(listeners);
 		}));
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return value;
 	}
 
 	private _expandBuffer() {
+		consoleObservableLogger.debug('>>> Entering _expandBuffer()');
 		this.capacity *= 2;
 		const newView = new Float32Array(this.capacity * this._entrySize);
+		consoleObservableLogger.debug(`_expandBuffer(): newView → ${newView}`);
 		newView.set(this.view);
 		this.view = newView;
 		this.buffer = this.view.buffer;
+		consoleObservableLogger.debug(`_expandBuffer(): this.buffer → ${this.buffer}`);
 	}
 }
 
@@ -188,17 +208,23 @@ class ObjectCollectionBufferEntry<T extends ObjectCollectionBufferPropertySpec[]
 	}
 
 	set(propertyName: T[number]['name'], value: number): void {
+		consoleObservableLogger.debug(`>>> Entering set(propertyName=${propertyName},value=${value})`);
 		const i = this.i * this._propertySpecsMap.size + this._propertySpecsMap.get(propertyName)!.offset;
 		this._view[this._dirtyTracker.flag(i)] = value;
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting set(propertyName=${propertyName},value=${value})`);
 	}
 
 	get(propertyName: T[number]['name']): number {
+		consoleObservableLogger.debug(`>>> Entering get(propertyName=${propertyName})`);
+		consoleObservableLogger.debug(`<<< Exiting get(propertyName=${propertyName})`);
 		return this._view[this.i * this._propertySpecsMap.size + this._propertySpecsMap.get(propertyName)!.offset];
 	}
 
 	setRaw(data: ArrayLike<number>): void {
 		if (data.length !== this._propertySpecsMap.size) {
+			consoleObservableLogger.debug(`>>> Entering setRaw(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting setRaw(data=${data})`);
 			throw new Error(`Data length ${data.length} does not match the number of properties in the collection (${this._propertySpecsMap.size})`);
 		}
 		this._view.set(data, this.i * this._propertySpecsMap.size);

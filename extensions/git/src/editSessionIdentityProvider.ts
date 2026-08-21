@@ -5,6 +5,7 @@
 
 import * as path from 'path';
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { RefType } from './api/git.constants';
 import { Model } from './model';
 
@@ -13,12 +14,15 @@ export class GitEditSessionIdentityProvider implements vscode.EditSessionIdentit
 	private providerRegistration: vscode.Disposable;
 
 	constructor(private model: Model) {
+		logger.debug(`>>> Entering constructor(Model=${Model})`);
 		this.providerRegistration = vscode.Disposable.from(
 			vscode.workspace.registerEditSessionIdentityProvider('file', this),
 			vscode.workspace.onWillCreateEditSessionIdentity((e) => {
 				e.waitUntil(
 					this._onWillCreateEditSessionIdentity(e.workspaceFolder).catch(err => {
 						if (err instanceof vscode.CancellationError) {
+							logger.error(`Exception in constructor(Model=${Model}): (no error binding)`);
+							logger.debug(`<<< Exiting constructor(Model=${Model})`);
 							throw err;
 						}
 					})
@@ -28,7 +32,9 @@ export class GitEditSessionIdentityProvider implements vscode.EditSessionIdentit
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.providerRegistration.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	async provideEditSessionIdentity(workspaceFolder: vscode.WorkspaceFolder, token: vscode.CancellationToken): Promise<string | undefined> {
@@ -54,12 +60,16 @@ export class GitEditSessionIdentityProvider implements vscode.EditSessionIdentit
 	provideEditSessionIdentityMatch(identity1: string, identity2: string): vscode.EditSessionIdentityMatch {
 		try {
 			const normalizedIdentity1 = normalizeEditSessionIdentity(identity1);
+			logger.debug(`provideEditSessionIdentityMatch(identity1=${identity1},identity2=${identity2}): normalizedIdentity1 → ${normalizedIdentity1}`);
 			const normalizedIdentity2 = normalizeEditSessionIdentity(identity2);
+			logger.debug(`provideEditSessionIdentityMatch(identity1=${identity1},identity2=${identity2}): normalizedIdentity2 → ${normalizedIdentity2}`);
 
 			if (normalizedIdentity1.remote === normalizedIdentity2.remote &&
 				normalizedIdentity1.ref === normalizedIdentity2.ref &&
 				normalizedIdentity1.sha === normalizedIdentity2.sha) {
+				logger.debug(`>>> Entering provideEditSessionIdentityMatch(identity1=${identity1},identity2=${identity2})`);
 				// This is a perfect match
+				logger.debug(`<<< Exiting provideEditSessionIdentityMatch(identity1=${identity1},identity2=${identity2})`);
 				return vscode.EditSessionIdentityMatch.Complete;
 			} else if (normalizedIdentity1.remote === normalizedIdentity2.remote &&
 				normalizedIdentity1.ref === normalizedIdentity2.ref &&
@@ -75,18 +85,24 @@ export class GitEditSessionIdentityProvider implements vscode.EditSessionIdentit
 	}
 
 	private async _onWillCreateEditSessionIdentity(workspaceFolder: vscode.WorkspaceFolder): Promise<void> {
+		logger.debug(`>>> Entering _onWillCreateEditSessionIdentity(workspaceFolder=${workspaceFolder})`);
 		await this._doPublish(workspaceFolder);
+		logger.debug(`<<< Exiting _onWillCreateEditSessionIdentity(workspaceFolder=${workspaceFolder})`);
 	}
 
 	private async _doPublish(workspaceFolder: vscode.WorkspaceFolder) {
+		logger.debug(`>>> Entering _doPublish(workspaceFolder=${workspaceFolder})`);
 		await this.model.openRepository(path.dirname(workspaceFolder.uri.fsPath));
 
 		const repository = this.model.getRepository(workspaceFolder.uri);
+		logger.debug(`_doPublish(workspaceFolder=${workspaceFolder}): repository → ${repository}`);
 		if (!repository) {
 			return;
 		}
+		const startTime: number = Date.now();
 
 		await repository.status();
+		logger.info(`_doPublish(workspaceFolder)=${workspaceFolder}: database operation took ${Date.now() - startTime} ms`);
 
 		if (!repository.HEAD?.commit) {
 			// Handle publishing empty repository with no commits
@@ -98,6 +114,7 @@ export class GitEditSessionIdentityProvider implements vscode.EditSessionIdentit
 				yes
 			);
 			if (selection !== yes) {
+				logger.debug(`_doPublish(workspaceFolder=${workspaceFolder}): yes → ${yes}`);
 				throw new vscode.CancellationError();
 			}
 			await repository.commit('Initial commit', { all: true });
@@ -113,21 +130,25 @@ export class GitEditSessionIdentityProvider implements vscode.EditSessionIdentit
 				publishBranch
 			);
 			if (selection !== publishBranch) {
+				logger.debug(`_doPublish(workspaceFolder=${workspaceFolder}): publishBranch → ${publishBranch}`);
 				throw new vscode.CancellationError();
 			}
 
 			await vscode.commands.executeCommand('git.publish');
 		}
+		logger.debug(`<<< Exiting _doPublish(workspaceFolder=${workspaceFolder})`);
 	}
 }
 
 function normalizeEditSessionIdentity(identity: string) {
+	logger.debug(`>>> Entering normalizeEditSessionIdentity(identity=${identity})`);
 	let { remote, ref, sha } = JSON.parse(identity);
 
 	if (typeof remote === 'string' && remote.endsWith('.git')) {
 		remote = remote.slice(0, remote.length - 4);
 	}
 
+	logger.debug(`<<< Exiting normalizeEditSessionIdentity(identity=${identity})`);
 	return {
 		remote,
 		ref,

@@ -13,10 +13,13 @@ import { LogService } from '../../../../platform/log/common/logService.js';
 export class NativeLogService extends LogService {
 
 	constructor(loggerService: LoggerChannelClient, environmentService: INativeWorkbenchEnvironmentService) {
+	fileLogger.debug(`>>> Entering constructor(loggerService=${loggerService},environmentService=${environmentService})`);
 
 		const disposables = new DisposableStore();
+		fileLogger.debug(`constructor(loggerService=${loggerService},environmentService=${environmentService}): disposables → ${disposables}`);
 
 		const fileLogger = disposables.add(loggerService.createLogger(environmentService.logFile, { id: windowLogId, name: windowLogGroup.name, group: windowLogGroup }));
+		fileLogger.debug(`constructor(loggerService=${loggerService},environmentService=${environmentService}): fileLogger → ${fileLogger}`);
 
 		let consoleLogger: ILogger;
 		if (environmentService.isExtensionDevelopment && !!environmentService.extensionTestsLocationURI) {
@@ -34,5 +37,6 @@ export class NativeLogService extends LogService {
 		}
 
 		this._register(disposables);
+		fileLogger.debug(`<<< Exiting constructor(loggerService=${loggerService},environmentService=${environmentService})`);
 	}
 }

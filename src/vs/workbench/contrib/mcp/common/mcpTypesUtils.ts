@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,7 @@ import { MCP } from './modelContextProtocol.js';
 export function startServerByFilter(mcpService: IMcpService, filter: (s: IMcpServer) => boolean, timeout = 5000) {
 	return new Promise<void>((resolve, reject) => {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`startServerByFilter(mcpService=${mcpService},filter=${filter},timeout=${timeout}): store → ${store}`);
 		store.add(autorun(reader => {
 			const servers = mcpService.servers.read(reader);
 			const server = servers.find(filter);
@@ -85,7 +87,9 @@ export async function startServerAndWaitForLiveTools(server: IMcpServer, opts?: 
 }
 
 export function mcpServerToSourceData(server: IMcpServer, reader?: IReader): ToolDataSource {
+	consoleObservableLogger.debug(`>>> Entering mcpServerToSourceData(server=${server},reader=${reader})`);
 	const metadata = server.serverMetadata.read(reader);
+	consoleObservableLogger.debug(`<<< Exiting mcpServerToSourceData(server=${server},reader=${reader})`);
 	return {
 		type: 'mcp',
 		serverLabel: metadata?.serverName,
@@ -105,19 +109,24 @@ export function mcpServerToSourceData(server: IMcpServer, reader?: IReader): Too
  * @returns True if the resource request is valid for the server, false otherwise.
  */
 export function canLoadMcpNetworkResourceDirectly(resource: URL, server: IMcpServer | undefined) {
+	consoleObservableLogger.debug(`>>> Entering canLoadMcpNetworkResourceDirectly(resource=${resource},server=${server})`);
 	let isResourceRequestValid = false;
 	if (resource.protocol === 'http:') {
 		const launch = server?.connection.get()?.launchDefinition;
+		consoleObservableLogger.debug(`canLoadMcpNetworkResourceDirectly(resource=${resource},server=${server}): launch → ${launch}`);
 		if (launch && launch.type === McpServerTransportType.HTTP && launch.uri.authority.toLowerCase() === resource.host.toLowerCase()) {
 			isResourceRequestValid = true;
 		}
 	} else if (resource.protocol === 'https:') {
 		isResourceRequestValid = true;
 	}
+	consoleObservableLogger.debug(`canLoadMcpNetworkResourceDirectly(resource=${resource},server=${server}): isResourceRequestValid → ${isResourceRequestValid}`);
 	return isResourceRequestValid;
 }
 
 export function isTaskResult(obj: MCP.Result | MCP.CreateTaskResult): obj is MCP.CreateTaskResult {
+	consoleObservableLogger.debug(`>>> Entering isTaskResult(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isTaskResult(obj=${obj})`);
 	return (obj as MCP.CreateTaskResult).task !== undefined;
 }
 
@@ -148,6 +157,7 @@ export function findMcpServer(mcpService: IMcpService, filter: (s: IMcpServer) =
 }
 
 export function translateMcpLogMessage(logger: ILogger, params: MCP.LoggingMessageNotificationParams, prefix = '') {
+	consoleObservableLogger.debug(`>>> Entering translateMcpLogMessage(logger=${logger},params=${params},prefix=${prefix})`);
 	let contents = typeof params.data === 'string' ? params.data : JSON.stringify(params.data);
 	if (params.logger) {
 		contents = `${params.logger}: ${contents}`;
@@ -175,6 +185,7 @@ export function translateMcpLogMessage(logger: ILogger, params: MCP.LoggingMessa
 			break;
 		default:
 			logger.info(contents);
+			consoleObservableLogger.debug(`<<< Exiting translateMcpLogMessage(logger=${logger},params=${params},prefix=${prefix})`);
 			break;
 	}
 }

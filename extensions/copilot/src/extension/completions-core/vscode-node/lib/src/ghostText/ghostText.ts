@@ -104,13 +104,16 @@ const defaultOptions: GetGhostTextOptions = {
 };
 
 function getRemainingDebounceMs(accessor: ServicesAccessor, opts: GetGhostTextOptions, telemetry: TelemetryWithExp): number {
+	logger.debug(`>>> Entering getRemainingDebounceMs(accessor=${accessor},opts=${opts},telemetry=${telemetry})`);
 	const featuresService = accessor.get(ICompletionsFeaturesService);
+	logger.debug(`getRemainingDebounceMs(accessor=${accessor},opts=${opts},telemetry=${telemetry}): featuresService → ${featuresService}`);
 	const debounce =
 		getConfig<number | undefined>(accessor, ConfigKey.CompletionsDebounce) ??
 		featuresService.completionsDebounce(telemetry) ??
 		opts.debounceMs;
 	if (debounce === undefined) { return 0; }
 	const elapsed = now() - telemetry.issuedTime;
+	logger.debug(`getRemainingDebounceMs(accessor=${accessor},opts=${opts},telemetry=${telemetry}): elapsed → ${elapsed}`);
 	return Math.max(0, debounce - elapsed);
 }
 
@@ -211,6 +214,7 @@ export class GhostTextComputer {
 					}),
 				};
 			}
+			logger.debug(`<<< Exiting getGhostText(completionState=${completionState},token=<redacted>,options=${options},logContext=${logContext},telemetryBuilder=${telemetryBuilder},parentLogger=${parentLogger})`);
 			throw e;
 		}
 	}
@@ -230,9 +234,12 @@ export class GhostTextComputer {
 		const performanceMetrics: [string, number][] = [];
 		/** Internal helper to record performance measurements. Mutates performanceMetrics and start. */
 		function recordPerformance(name: string) {
+			logger.debug(`>>> Entering recordPerformance(name=${name})`);
 			const next = now();
 			performanceMetrics.push([name, next - start]);
+			logger.debug(`recordPerformance(name=${name}): next → ${next}`);
 			start = next;
+			logger.debug(`<<< Exiting recordPerformance(name=${name})`);
 		}
 		recordPerformance('telemetry');
 		if (isCompletionRequestCancelled(this.currentGhostText, ourRequestId, cancellationToken)) {
@@ -518,7 +525,9 @@ export class GhostTextComputer {
 					// Wrap an observer around the finished callback to update the
 					// async manager as the request streams in.
 					const finishedCb: FinishedCallback = (text, delta) => {
+						logger.debug(`>>> Entering finishedCb(text=${text},delta=${delta})`);
 						this.asyncCompletionManager.updateCompletion(ourRequestId, text);
+						logger.debug(`<<< Exiting finishedCb(text=${text},delta=${delta})`);
 						return ghostTextStrategy.finishedCb(text, delta);
 					};
 
@@ -712,8 +721,11 @@ function getLocalInlineSuggestion(
 
 /** Checks if the position is valid inline suggestion position. Returns `undefined` if it's position where ghost text shouldn't be displayed */
 function isInlineSuggestion(document: TextDocumentContents, position: IPosition) {
+	logger.debug(`>>> Entering isInlineSuggestion(document=${document},position=${position})`);
 	const line = document.lineAt(position);
 	const textAfterCursor = line.text.substring(position.character);
+	logger.debug(`isInlineSuggestion(document=${document},position=${position}): line → ${line}`);
+	logger.debug(`isInlineSuggestion(document=${document},position=${position}): textAfterCursor → ${textAfterCursor}`);
 	return isInlineSuggestionFromTextAfterCursor(textAfterCursor);
 }
 
@@ -726,6 +738,7 @@ export class ForceMultiLine {
 
 function adjustLeadingWhitespace(index: number, text: string, ws: string): GhostCompletion {
 	if (ws.length > 0) {
+		logger.debug(`>>> Entering adjustLeadingWhitespace(index=${index},text=${text},ws=${ws})`);
 		if (text.startsWith(ws)) {
 			// Remove common prefix so that it can display in the correct position
 			return {
@@ -737,6 +750,7 @@ function adjustLeadingWhitespace(index: number, text: string, ws: string): Ghost
 		} else {
 			// The idea here is that we do want the display to be as close to the final position as possible
 			const textLeftWs = text.substring(0, text.length - text.trimStart().length);
+			logger.debug(`adjustLeadingWhitespace(index=${index},text=${text},ws=${ws}): textLeftWs → ${textLeftWs}`);
 			if (ws.startsWith(textLeftWs)) {
 				// NOTE: It's possible that `ws` is a bit too over-indented. Example:
 				// def foo(n):
@@ -755,6 +769,7 @@ function adjustLeadingWhitespace(index: number, text: string, ws: string): Ghost
 				// We don't know any better so just send `text` back
 				return { completionIndex: index, completionText: text, displayText: text, displayNeedsWsOffset: false };
 			}
+		logger.debug(`<<< Exiting adjustLeadingWhitespace(index=${index},text=${text},ws=${ws})`);
 		}
 	} else {
 		// If we do not know leading whitespace or if it is an empty string, just return input text
@@ -923,6 +938,8 @@ function telemetryIssued(
 }
 
 function addDocumentTelemetry(telemetry: TelemetryWithExp, document: TextDocumentContents): void {
+	logger.debug(`>>> Entering addDocumentTelemetry(telemetry=${telemetry},document=${document})`);
 	telemetry.measurements.documentLength = document.getText().length;
 	telemetry.measurements.documentLineCount = document.lineCount;
+	logger.debug(`<<< Exiting addDocumentTelemetry(telemetry=${telemetry},document=${document})`);
 }

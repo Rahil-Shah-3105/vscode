@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MainContext, ExtHostUrlsShape, MainThreadUrlsShape } from './extHost.protocol.js';
 import { URI, UriComponents } from '../../../base/common/uri.js';
 import { toDisposable } from '../../../base/common/lifecycle.js';
@@ -31,6 +32,8 @@ export class ExtHostUrls implements ExtHostUrlsShape {
 	registerUriHandler(extension: IExtensionDescription, handler: vscode.UriHandler): vscode.Disposable {
 		const extensionId = extension.identifier;
 		if (this.handles.has(extensionId)) {
+			consoleObservableLogger.debug(`>>> Entering registerUriHandler(extension=${extension},handler=${handler})`);
+			consoleObservableLogger.debug(`<<< Exiting registerUriHandler(extension=${extension},handler=${handler})`);
 			throw new Error(`Protocol handler already registered for extension ${extensionId}`);
 		}
 
@@ -62,6 +65,8 @@ export class ExtHostUrls implements ExtHostUrlsShape {
 	}
 
 	async createAppUri(uri: URI): Promise<vscode.Uri> {
+		consoleObservableLogger.debug(`>>> Entering createAppUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting createAppUri(uri=${uri})`);
 		return URI.revive(await this._proxy.$createAppUri(uri));
 	}
 }

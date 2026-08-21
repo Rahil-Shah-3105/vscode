@@ -83,17 +83,23 @@ export class TunnelHostMainService extends Disposable implements ITunnelAgentHos
 	}
 
 	async stopHosting(): Promise<void> {
+		_logger.debug('>>> Entering stopHosting()');
 		this._request = undefined;
 		await this.tunnelProcessCoordinator.setAgentHostSharing(undefined);
 		this._emitStatus(this.tunnelProcessCoordinator.getStatus());
+		_logger.debug(`stopHosting(): this._request → ${this._request}`);
 	}
 
 	getStatus(): Promise<TunnelHostStatus> {
+		_logger.debug('>>> Entering getStatus()');
+		_logger.debug('<<< Exiting getStatus()');
 		return Promise.resolve(this._getStatus(this.tunnelProcessCoordinator.getStatus()));
 	}
 
 	private _handleOutput(output: ITunnelProcessOutput): void {
 		if (output.mode !== 'agentHost') {
+			_logger.debug(`>>> Entering _handleOutput(output=${output})`);
+			_logger.debug(`<<< Exiting _handleOutput(output=${output})`);
 			return;
 		}
 		if (output.isError) {
@@ -105,11 +111,14 @@ export class TunnelHostMainService extends Disposable implements ITunnelAgentHos
 
 	private async _waitForActiveStatus(store: DisposableStore): Promise<TunnelHostStatus & { active: true; info: ITunnelHostInfo }> {
 		const current = this._getStatus(this.tunnelProcessCoordinator.getStatus());
+		_logger.debug(`_waitForActiveStatus(store=${store}): current → ${current}`);
 		if (current.active) {
+			_logger.debug(`>>> Entering _waitForActiveStatus(store=${store})`);
 			return current;
 		}
 
 		const settled = new DeferredPromise<TunnelHostStatus & { active: true; info: ITunnelHostInfo }>();
+		_logger.debug(`_waitForActiveStatus(store=${store}): settled → ${settled}`);
 		store.add(this.tunnelProcessCoordinator.onDidChangeStatus(coordinatorStatus => {
 			const status = this._getStatus(coordinatorStatus);
 			if (status.active) {
@@ -124,6 +133,7 @@ export class TunnelHostMainService extends Disposable implements ITunnelAgentHos
 
 		const status = await raceTimeout(settled.p, AGENT_HOST_START_TIMEOUT_MS);
 		if (!status) {
+		_logger.debug(`_waitForActiveStatus(store=${store}): status → ${status}`);
 			throw new Error(localize('tunnelHost.startTimeout', "Timed out waiting for the agent host tunnel to start."));
 		}
 		return status;
@@ -131,6 +141,8 @@ export class TunnelHostMainService extends Disposable implements ITunnelAgentHos
 
 	private _getStatus(status: ITunnelProcessStatus): TunnelHostStatus {
 		if (!this._request || status.connectionState !== 'connected' || !status.tunnelName) {
+			_logger.debug(`>>> Entering _getStatus(status=${status})`);
+			_logger.debug(`<<< Exiting _getStatus(status=${status})`);
 			return { active: false };
 		}
 		const info = {
@@ -148,7 +160,9 @@ export class TunnelHostMainService extends Disposable implements ITunnelAgentHos
 
 	private _emitStatus(coordinatorStatus: ITunnelProcessStatus): void {
 		const status = this._getStatus(coordinatorStatus);
+		_logger.debug(`_emitStatus(coordinatorStatus=${coordinatorStatus}): status → ${status}`);
 		if (!status.active && !this._lastStatus.active) {
+			_logger.debug(`>>> Entering _emitStatus(coordinatorStatus=${coordinatorStatus})`);
 			return;
 		}
 		if (status.active && this._lastStatus.active
@@ -162,8 +176,10 @@ export class TunnelHostMainService extends Disposable implements ITunnelAgentHos
 	}
 
 	override dispose(): void {
+		_logger.debug('>>> Entering dispose()');
 		this._request = undefined;
 		void this.tunnelProcessCoordinator.setAgentHostSharing(undefined);
 		super.dispose();
+		_logger.debug('<<< Exiting dispose()');
 	}
 }

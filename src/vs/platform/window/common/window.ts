@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -99,6 +100,8 @@ export interface IOpenedAuxiliaryWindow extends IOpenedWindow {
 }
 
 export function isOpenedAuxiliaryWindow(candidate: IOpenedMainWindow | IOpenedAuxiliaryWindow): candidate is IOpenedAuxiliaryWindow {
+	consoleObservableLogger.debug(`>>> Entering isOpenedAuxiliaryWindow(candidate=${candidate})`);
+	consoleObservableLogger.debug(`<<< Exiting isOpenedAuxiliaryWindow(candidate=${candidate})`);
 	return typeof (candidate as IOpenedAuxiliaryWindow).parentId === 'number';
 }
 
@@ -127,6 +130,7 @@ export function isAgentsWindowOpenSource(value: unknown): value is AgentsWindowO
 		case AgentsWindowOpenSource.Unknown:
 			return true;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting isAgentsWindowOpenSource(value=${value})`);
 			return false;
 	}
 }
@@ -150,14 +154,20 @@ export interface IFileToOpen extends IBaseWindowOpenable {
 }
 
 export function isWorkspaceToOpen(uriToOpen: IWindowOpenable): uriToOpen is IWorkspaceToOpen {
+	consoleObservableLogger.debug(`>>> Entering isWorkspaceToOpen(uriToOpen=${uriToOpen})`);
+	consoleObservableLogger.debug(`<<< Exiting isWorkspaceToOpen(uriToOpen=${uriToOpen})`);
 	return !!(uriToOpen as IWorkspaceToOpen).workspaceUri;
 }
 
 export function isFolderToOpen(uriToOpen: IWindowOpenable): uriToOpen is IFolderToOpen {
+	consoleObservableLogger.debug(`>>> Entering isFolderToOpen(uriToOpen=${uriToOpen})`);
+	consoleObservableLogger.debug(`<<< Exiting isFolderToOpen(uriToOpen=${uriToOpen})`);
 	return !!(uriToOpen as IFolderToOpen).folderUri;
 }
 
 export function isFileToOpen(uriToOpen: IWindowOpenable): uriToOpen is IFileToOpen {
+	consoleObservableLogger.debug(`>>> Entering isFileToOpen(uriToOpen=${uriToOpen})`);
+	consoleObservableLogger.debug(`<<< Exiting isFileToOpen(uriToOpen=${uriToOpen})`);
 	return !!(uriToOpen as IFileToOpen).fileUri;
 }
 
@@ -174,11 +184,15 @@ export const enum MenuStyleConfiguration {
 
 export function hasNativeContextMenu(configurationService: IConfigurationService, titleBarStyle?: TitlebarStyle): boolean {
 	if (isWeb) {
+		consoleObservableLogger.debug(`>>> Entering hasNativeContextMenu(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
+		consoleObservableLogger.debug(`<<< Exiting hasNativeContextMenu(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
 		return false;
 	}
 
 	const nativeTitle = hasNativeTitlebar(configurationService, titleBarStyle);
+	consoleObservableLogger.debug(`hasNativeContextMenu(configurationService=${configurationService},titleBarStyle=${titleBarStyle}): nativeTitle → ${nativeTitle}`);
 	const windowConfigurations = configurationService.getValue<IWindowSettings | undefined>('window');
+	consoleObservableLogger.debug(`hasNativeContextMenu(configurationService=${configurationService},titleBarStyle=${titleBarStyle}): windowConfigurations → ${windowConfigurations}`);
 
 	if (windowConfigurations?.menuStyle === MenuStyleConfiguration.NATIVE) {
 		// Do not support native menu with custom title bar
@@ -197,6 +211,8 @@ export function hasNativeContextMenu(configurationService: IConfigurationService
 
 export function hasNativeMenu(configurationService: IConfigurationService, titleBarStyle?: TitlebarStyle): boolean {
 	if (isWeb) {
+		consoleObservableLogger.debug(`>>> Entering hasNativeMenu(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
+		consoleObservableLogger.debug(`<<< Exiting hasNativeMenu(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
 		return false;
 	}
 
@@ -211,8 +227,11 @@ export type MenuBarVisibility = 'classic' | 'visible' | 'toggle' | 'hidden' | 'c
 
 export function getMenuBarVisibility(configurationService: IConfigurationService): MenuBarVisibility {
 	const menuBarVisibility = configurationService.getValue<MenuBarVisibility | 'default'>(MenuSettings.MenuBarVisibility);
+	consoleObservableLogger.debug(`getMenuBarVisibility(configurationService=${configurationService}): menuBarVisibility → ${menuBarVisibility}`);
 
 	if (menuBarVisibility === 'default' || (menuBarVisibility === 'compact' && hasNativeMenu(configurationService)) || (isMacintosh && isNative)) {
+		consoleObservableLogger.debug(`>>> Entering getMenuBarVisibility(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting getMenuBarVisibility(configurationService=${configurationService})`);
 		return 'classic';
 	} else {
 		return menuBarVisibility;
@@ -274,25 +293,33 @@ export const enum CustomTitleBarVisibility {
 }
 
 export function hasCustomTitlebar(configurationService: IConfigurationService, titleBarStyle?: TitlebarStyle): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasCustomTitlebar(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
 	// Returns if it possible to have a custom title bar in the curren session
 	// Does not imply that the title bar is visible
+	consoleObservableLogger.debug(`<<< Exiting hasCustomTitlebar(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
 	return true;
 }
 
 export function hasNativeTitlebar(configurationService: IConfigurationService, titleBarStyle?: TitlebarStyle): boolean {
 	if (!titleBarStyle) {
+		consoleObservableLogger.debug(`>>> Entering hasNativeTitlebar(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
+		consoleObservableLogger.debug(`<<< Exiting hasNativeTitlebar(configurationService=${configurationService},titleBarStyle=${titleBarStyle})`);
 		titleBarStyle = getTitleBarStyle(configurationService);
 	}
 
+	consoleObservableLogger.debug(`hasNativeTitlebar(configurationService=${configurationService},titleBarStyle=${titleBarStyle}): titleBarStyle → ${titleBarStyle}`);
 	return titleBarStyle === TitlebarStyle.NATIVE;
 }
 
 export function getTitleBarStyle(configurationService: IConfigurationService): TitlebarStyle {
 	if (isWeb) {
+		consoleObservableLogger.debug(`>>> Entering getTitleBarStyle(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting getTitleBarStyle(configurationService=${configurationService})`);
 		return TitlebarStyle.CUSTOM;
 	}
 
 	const configuration = configurationService.getValue<IWindowSettings | undefined>('window');
+	consoleObservableLogger.debug(`getTitleBarStyle(configurationService=${configurationService}): configuration → ${configuration}`);
 	if (configuration) {
 		const useNativeTabs = isMacintosh && configuration.nativeTabs === true;
 		if (useNativeTabs) {
@@ -315,10 +342,13 @@ export function getTitleBarStyle(configurationService: IConfigurationService): T
 
 export function getWindowControlsStyle(configurationService: IConfigurationService): WindowControlsStyle {
 	if (isWeb || isMacintosh || getTitleBarStyle(configurationService) === TitlebarStyle.NATIVE) {
+		consoleObservableLogger.debug(`>>> Entering getWindowControlsStyle(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting getWindowControlsStyle(configurationService=${configurationService})`);
 		return WindowControlsStyle.NATIVE; // only supported on Windows/Linux desktop with custom titlebar
 	}
 
 	const configuration = configurationService.getValue<IWindowSettings | undefined>('window');
+	consoleObservableLogger.debug(`getWindowControlsStyle(configurationService=${configurationService}): configuration → ${configuration}`);
 	const style = configuration?.controlsStyle;
 	if (style === WindowControlsStyle.CUSTOM || style === WindowControlsStyle.HIDDEN) {
 		return style;
@@ -331,6 +361,8 @@ export const DEFAULT_CUSTOM_TITLEBAR_HEIGHT = 35; // includes space for command 
 
 export function useWindowControlsOverlay(configurationService: IConfigurationService): boolean {
 	if (isWeb) {
+		consoleObservableLogger.debug(`>>> Entering useWindowControlsOverlay(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting useWindowControlsOverlay(configurationService=${configurationService})`);
 		return false; // only supported on desktop instances
 	}
 
@@ -340,6 +372,7 @@ export function useWindowControlsOverlay(configurationService: IConfigurationSer
 
 	if (!isMacintosh) {
 		const setting = getWindowControlsStyle(configurationService);
+		consoleObservableLogger.debug(`useWindowControlsOverlay(configurationService=${configurationService}): setting → ${setting}`);
 		if (setting === WindowControlsStyle.CUSTOM || setting === WindowControlsStyle.HIDDEN) {
 			return false; // explicitly disabled by choice
 		}
@@ -350,7 +383,10 @@ export function useWindowControlsOverlay(configurationService: IConfigurationSer
 
 export function useNativeFullScreen(configurationService: IConfigurationService): boolean {
 	const windowConfig = configurationService.getValue<IWindowSettings | undefined>('window');
+	consoleObservableLogger.debug(`useNativeFullScreen(configurationService=${configurationService}): windowConfig → ${windowConfig}`);
 	if (!windowConfig || typeof windowConfig.nativeFullScreen !== 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering useNativeFullScreen(configurationService=${configurationService})`);
+		consoleObservableLogger.debug(`<<< Exiting useNativeFullScreen(configurationService=${configurationService})`);
 		return true; // default
 	}
 
@@ -508,6 +544,8 @@ export interface INativeWindowConfiguration extends IWindowConfiguration, Native
  * https://github.com/electron/electron/blob/master/docs/api/web-contents.md#contentssetzoomlevellevel
  */
 export function zoomLevelToZoomFactor(zoomLevel = 0): number {
+	consoleObservableLogger.debug(`>>> Entering zoomLevelToZoomFactor(zoomLevel=${zoomLevel})`);
+	consoleObservableLogger.debug(`<<< Exiting zoomLevelToZoomFactor(zoomLevel=${zoomLevel})`);
 	return 1.2 ** zoomLevel;
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,20 +45,26 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this._register(this.onDidWatchFail(request => this.suspendWatchRequest({
 			id: this.computeId(request),
 			correlationId: this.isCorrelated(request) ? request.correlationId : undefined,
 			path: request.path
 		})));
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	protected isCorrelated(request: IUniversalWatchRequest): request is IWatchRequestWithCorrelation {
+		consoleObservableLogger.debug(`>>> Entering isCorrelated(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting isCorrelated(request=${request})`);
 		return isWatchRequestWithCorrelation(request);
 	}
 
 	private computeId(request: IUniversalWatchRequest): number {
 		if (this.isCorrelated(request)) {
+			consoleObservableLogger.debug(`>>> Entering computeId(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting computeId(request=${request})`);
 			return request.correlationId;
 		} else {
 			// Requests without correlation do not carry any unique identifier, so we have to
@@ -69,6 +76,8 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 
 	async watch(requests: IUniversalWatchRequest[]): Promise<void> {
 		if (!this.joinWatch.isSettled) {
+			consoleObservableLogger.debug(`>>> Entering watch(requests=${requests})`);
+			consoleObservableLogger.debug(`<<< Exiting watch(requests=${requests})`);
 			this.joinWatch.complete();
 		}
 		this.joinWatch = new DeferredPromise<void>();
@@ -103,8 +112,10 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 	private updateWatchers(delayed: boolean): Promise<void> {
 		const nonSuspendedRequests: IUniversalWatchRequest[] = [];
 		for (const [id, request] of [...this.nonCorrelatedWatchRequests, ...this.correlatedWatchRequests]) {
+			consoleObservableLogger.debug(`>>> Entering updateWatchers(delayed=${delayed})`);
 			if (!this.suspendedWatchRequests.has(id)) {
 				nonSuspendedRequests.push(request);
+			consoleObservableLogger.debug(`<<< Exiting updateWatchers(delayed=${delayed})`);
 			}
 		}
 
@@ -112,6 +123,8 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 	}
 
 	protected getUpdateWatchersDelay(): number {
+		consoleObservableLogger.debug('>>> Entering getUpdateWatchersDelay()');
+		consoleObservableLogger.debug('<<< Exiting getUpdateWatchersDelay()');
 		return 800;
 	}
 
@@ -122,10 +135,13 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 
 	private async suspendWatchRequest(request: ISuspendedWatchRequest): Promise<void> {
 		if (this.suspendedWatchRequests.has(request.id)) {
+			consoleObservableLogger.debug(`>>> Entering suspendWatchRequest(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting suspendWatchRequest(request=${request})`);
 			return; // already suspended
 		}
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`suspendWatchRequest(request=${request}): disposables → ${disposables}`);
 		this.suspendedWatchRequests.set(request.id, disposables);
 
 		// It is possible that a watch request fails right during watch()
@@ -145,15 +161,19 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 	}
 
 	private resumeWatchRequest(request: ISuspendedWatchRequest): void {
+		consoleObservableLogger.debug(`>>> Entering resumeWatchRequest(request=${request})`);
 		this.suspendedWatchRequests.deleteAndDispose(request.id);
 		this.suspendedWatchRequestsWithPolling.delete(request.id);
 
 		this.updateWatchers(false);
+		consoleObservableLogger.debug(`<<< Exiting resumeWatchRequest(request=${request})`);
 	}
 
 	private monitorSuspendedWatchRequest(request: ISuspendedWatchRequest, disposables: DisposableStore): void {
 		if (this.doMonitorWithExistingWatcher(request, disposables)) {
+			consoleObservableLogger.debug(`>>> Entering monitorSuspendedWatchRequest(request=${request},disposables=${disposables})`);
 			this.trace(`reusing an existing recursive watcher to monitor ${request.path}`);
+			consoleObservableLogger.debug(`<<< Exiting monitorSuspendedWatchRequest(request=${request},disposables=${disposables})`);
 			this.suspendedWatchRequestsWithPolling.delete(request.id);
 		} else {
 			this.doMonitorWithNodeJS(request, disposables);
@@ -163,6 +183,7 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 
 	private doMonitorWithExistingWatcher(request: ISuspendedWatchRequest, disposables: DisposableStore): boolean {
 		const subscription = this.recursiveWatcher?.subscribe(request.path, (error, change) => {
+			consoleObservableLogger.debug(`>>> Entering doMonitorWithExistingWatcher(request=${request},disposables=${disposables})`);
 			if (disposables.isDisposed) {
 				return; // return early if already disposed
 			}
@@ -171,6 +192,7 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 				this.monitorSuspendedWatchRequest(request, disposables);
 			} else if (change?.type === FileChangeType.ADDED) {
 				this.onMonitoredPathAdded(request);
+			consoleObservableLogger.debug(`<<< Exiting doMonitorWithExistingWatcher(request=${request},disposables=${disposables})`);
 			}
 		});
 
@@ -185,20 +207,26 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 
 	private doMonitorWithNodeJS(request: ISuspendedWatchRequest, disposables: DisposableStore): void {
 		let pathNotFound = false;
+		consoleObservableLogger.debug(`doMonitorWithNodeJS(request=${request},disposables=${disposables}): pathNotFound → ${pathNotFound}`);
 
 		const watchFileCallback: (curr: Stats, prev: Stats) => void = (curr, prev) => {
+			consoleObservableLogger.debug(`>>> Entering doMonitorWithNodeJS(request=${request},disposables=${disposables})`);
 			if (disposables.isDisposed) {
 				return; // return early if already disposed
 			}
 
 			const currentPathNotFound = this.isPathNotFound(curr);
+			consoleObservableLogger.debug(`doMonitorWithNodeJS(request=${request},disposables=${disposables}): currentPathNotFound → ${currentPathNotFound}`);
 			const previousPathNotFound = this.isPathNotFound(prev);
+			consoleObservableLogger.debug(`doMonitorWithNodeJS(request=${request},disposables=${disposables}): previousPathNotFound → ${previousPathNotFound}`);
 			const oldPathNotFound = pathNotFound;
 			pathNotFound = currentPathNotFound;
 
 			// Watch path created: resume watching request
 			if (!currentPathNotFound && (previousPathNotFound || oldPathNotFound)) {
 				this.onMonitoredPathAdded(request);
+			consoleObservableLogger.error(`Exception in doMonitorWithNodeJS(request=${request},disposables=${disposables}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doMonitorWithNodeJS(request=${request},disposables=${disposables})`);
 			}
 		};
 
@@ -221,6 +249,7 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 	}
 
 	private onMonitoredPathAdded(request: ISuspendedWatchRequest): void {
+		consoleObservableLogger.debug(`>>> Entering onMonitoredPathAdded(request=${request})`);
 		this.trace(`detected ${request.path} exists again, resuming watcher (correlationId: ${request.correlationId})`);
 
 		// Emit as event
@@ -230,31 +259,42 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 
 		// Resume watching
 		this.resumeWatchRequest(request);
+		consoleObservableLogger.debug(`<<< Exiting onMonitoredPathAdded(request=${request})`);
 	}
 
 	private isPathNotFound(stats: Stats): boolean {
+		consoleObservableLogger.debug(`>>> Entering isPathNotFound(stats=${stats})`);
+		consoleObservableLogger.debug(`<<< Exiting isPathNotFound(stats=${stats})`);
 		return stats.ctimeMs === 0 && stats.ino === 0;
 	}
 
 	async stop(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		this.suspendedWatchRequests.clearAndDisposeAll();
 		this.suspendedWatchRequestsWithPolling.clear();
+		consoleObservableLogger.debug('<<< Exiting stop()');
 	}
 
 	protected traceEvent(event: IFileChange, request: IUniversalWatchRequest | ISuspendedWatchRequest): void {
 		if (this.verboseLogging) {
+			consoleObservableLogger.debug(`>>> Entering traceEvent(event=${event},request=${request})`);
 			const traceMsg = ` >> normalized ${event.type === FileChangeType.ADDED ? '[ADDED]' : event.type === FileChangeType.DELETED ? '[DELETED]' : '[CHANGED]'} ${event.resource.fsPath}`;
 			this.traceWithCorrelation(traceMsg, request);
+			consoleObservableLogger.debug(`traceEvent(event=${event},request=${request}): traceMsg → ${traceMsg}`);
 		}
 	}
 
 	protected traceWithCorrelation(message: string, request: IUniversalWatchRequest | ISuspendedWatchRequest): void {
 		if (this.verboseLogging) {
+			consoleObservableLogger.debug(`>>> Entering traceWithCorrelation(message=${message},request=${request})`);
 			this.trace(`${message}${typeof request.correlationId === 'number' ? ` <${request.correlationId}> ` : ``}`);
+			consoleObservableLogger.debug(`<<< Exiting traceWithCorrelation(message=${message},request=${request})`);
 		}
 	}
 
 	protected requestToString(request: IUniversalWatchRequest): string {
+		consoleObservableLogger.debug(`>>> Entering requestToString(request=${request})`);
+		consoleObservableLogger.debug(`<<< Exiting requestToString(request=${request})`);
 		return `${request.path} (excludes: ${request.excludes.length > 0 ? request.excludes : '<none>'}, includes: ${request.includes && request.includes.length > 0 ? JSON.stringify(request.includes) : '<all>'}, filter: ${requestFilterToString(request.filter)}, correlationId: ${typeof request.correlationId === 'number' ? request.correlationId : '<none>'})`;
 	}
 
@@ -270,6 +310,8 @@ export abstract class BaseWatcher extends Disposable implements IWatcher {
 	protected verboseLogging = false;
 
 	async setVerboseLogging(enabled: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setVerboseLogging(enabled=${enabled})`);
 		this.verboseLogging = enabled;
+		consoleObservableLogger.debug(`<<< Exiting setVerboseLogging(enabled=${enabled})`);
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -74,6 +75,8 @@ export const CommandsRegistry: ICommandRegistry = new class implements ICommandR
 	registerCommand(idOrCommand: string | ICommand, handler?: ICommandHandler): IDisposable {
 
 		if (!idOrCommand) {
+			consoleObservableLogger.debug(`>>> Entering registerCommand(idOrCommand=${idOrCommand},handler=${handler})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCommand(idOrCommand=${idOrCommand},handler=${handler})`);
 			throw new Error(`invalid command`);
 		}
 
@@ -92,7 +95,9 @@ export const CommandsRegistry: ICommandRegistry = new class implements ICommandR
 			}
 			const actualHandler = idOrCommand.handler;
 			idOrCommand.handler = function (accessor, ...args: unknown[]) {
+				consoleObservableLogger.debug(`>>> Entering function(accessor=${accessor},args=${args})`);
 				validateConstraints(args, constraints);
+				consoleObservableLogger.debug(`<<< Exiting function(accessor=${accessor},args=${args})`);
 				return actualHandler(accessor, ...args);
 			};
 		}
@@ -101,21 +106,25 @@ export const CommandsRegistry: ICommandRegistry = new class implements ICommandR
 		const { id } = idOrCommand;
 
 		let commands = this._commands.get(id);
+		consoleObservableLogger.debug(`registerCommand(idOrCommand=${idOrCommand},handler=${handler}): commands → ${commands}`);
 		if (!commands) {
 			commands = new LinkedList<ICommand>();
 			this._commands.set(id, commands);
 		}
 
 		const removeFn = commands.unshift(idOrCommand);
+		consoleObservableLogger.debug(`registerCommand(idOrCommand=${idOrCommand},handler=${handler}): removeFn → ${removeFn}`);
 
 		const ret = toDisposable(() => {
 			removeFn();
 			const command = this._commands.get(id);
+			consoleObservableLogger.debug(`registerCommand(idOrCommand=${idOrCommand},handler=${handler}): command → ${command}`);
 			if (command?.isEmpty()) {
 				this._commands.delete(id);
 			}
 		});
 
+		consoleObservableLogger.debug(`registerCommand(idOrCommand=${idOrCommand},handler=${handler}): ret → ${ret}`);
 		// tell the world about this command
 		this._onDidRegisterCommand.fire(id);
 
@@ -123,12 +132,17 @@ export const CommandsRegistry: ICommandRegistry = new class implements ICommandR
 	}
 
 	registerCommandAlias(oldId: string, newId: string): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerCommandAlias(oldId=${oldId},newId=${newId})`);
+		consoleObservableLogger.debug(`<<< Exiting registerCommandAlias(oldId=${oldId},newId=${newId})`);
 		return CommandsRegistry.registerCommand(oldId, (accessor, ...args) => accessor.get(ICommandService).executeCommand(newId, ...args));
 	}
 
 	getCommand(id: string): ICommand | undefined {
 		const list = this._commands.get(id);
+		consoleObservableLogger.debug(`getCommand(id=${id}): list → ${list}`);
 		if (!list || list.isEmpty()) {
+			consoleObservableLogger.debug(`>>> Entering getCommand(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getCommand(id=${id})`);
 			return undefined;
 		}
 		return Iterable.first(list);
@@ -136,12 +150,16 @@ export const CommandsRegistry: ICommandRegistry = new class implements ICommandR
 
 	getCommands(): ICommandsMap {
 		const result = new Map<string, ICommand>();
+		consoleObservableLogger.debug(`getCommands(): result → ${result}`);
+		consoleObservableLogger.debug('>>> Entering getCommands()');
 		for (const key of this._commands.keys()) {
 			const command = this.getCommand(key);
 			if (command) {
+				consoleObservableLogger.debug(`getCommands(): command → ${command}`);
 				result.set(key, command);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting getCommands()');
 		return result;
 	}
 };

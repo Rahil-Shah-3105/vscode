@@ -18,6 +18,7 @@ import { IConfigurationService } from '../../../../platform/configuration/common
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import './registrations.contribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { DiffEditorSelectionHunkToolbarContext } from './features/gutterFeature.js';
 import { URI } from '../../../../base/common/uri.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
@@ -37,12 +38,17 @@ export class ToggleCollapseUnchangedRegions extends Action2 {
 				group: 'navigation',
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configurationService → ${configurationService}`);
 		const newValue = !configurationService.getValue<boolean>('diffEditor.hideUnchangedRegions.enabled');
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): newValue → ${newValue}`);
 		configurationService.updateValue('diffEditor.hideUnchangedRegions.enabled', newValue);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 }
 
@@ -95,10 +101,13 @@ export class SwitchSide extends EditorAction2 {
 	runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, arg?: { dryRun: boolean }): unknown {
 		const diffEditor = findFocusedDiffEditor(accessor);
 		if (diffEditor instanceof DiffEditorWidget) {
+			consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg})`);
 			if (arg && arg.dryRun) {
 				return { destinationSelection: diffEditor.mapToOtherSide().destinationSelection };
 			} else {
 				diffEditor.switchSide();
+			consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor},args=${args})`);
 			}
 		}
 		return undefined;
@@ -145,6 +154,7 @@ export class CollapseAllUnchangedRegions extends EditorAction2 {
 		if (diffEditor instanceof DiffEditorWidget) {
 			diffEditor.collapseAllUnchangedRegions();
 		}
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg}): diffEditor → ${diffEditor}`);
 	}
 }
 
@@ -180,12 +190,17 @@ export class RevertHunkOrSelection extends Action2 {
 	}
 
 	run(accessor: ServicesAccessor, arg?: DiffEditorSelectionHunkToolbarContext): unknown {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},arg=${arg})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},arg=${arg})`);
 		return arg ? this.runViaToolbarContext(accessor, arg) : this.runViaCursorOrSelection(accessor);
 	}
 
 	runViaCursorOrSelection(accessor: ServicesAccessor): unknown {
 		const diffEditor = findFocusedDiffEditor(accessor);
+		consoleObservableLogger.debug(`runViaCursorOrSelection(accessor=${accessor}): diffEditor → ${diffEditor}`);
 		if (diffEditor instanceof DiffEditorWidget) {
+			consoleObservableLogger.debug(`>>> Entering runViaCursorOrSelection(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting runViaCursorOrSelection(accessor=${accessor})`);
 			diffEditor.revertFocusedRangeMappings();
 		}
 		return undefined;
@@ -193,7 +208,10 @@ export class RevertHunkOrSelection extends Action2 {
 
 	runViaToolbarContext(accessor: ServicesAccessor, arg: DiffEditorSelectionHunkToolbarContext): unknown {
 		const diffEditor = findDiffEditor(accessor, arg.originalUri, arg.modifiedUri);
+		consoleObservableLogger.debug(`runViaToolbarContext(accessor=${accessor},arg=${arg}): diffEditor → ${diffEditor}`);
 		if (diffEditor instanceof DiffEditorWidget) {
+			consoleObservableLogger.debug(`>>> Entering runViaToolbarContext(accessor=${accessor},arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting runViaToolbarContext(accessor=${accessor},arg=${arg})`);
 			diffEditor.revertRangeMappings(arg.mapping.innerChanges ?? []);
 		}
 		return undefined;
@@ -222,6 +240,7 @@ export class AccessibleDiffViewerNext extends Action2 {
 	public override run(accessor: ServicesAccessor): void {
 		const diffEditor = findFocusedDiffEditor(accessor);
 		diffEditor?.accessibleDiffViewerNext();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): diffEditor → ${diffEditor}`);
 	}
 }
 
@@ -250,8 +269,11 @@ export class AccessibleDiffViewerPrev extends Action2 {
 
 export function findDiffEditor(accessor: ServicesAccessor, originalUri: URI, modifiedUri: URI): IDiffEditor | null {
 	const codeEditorService = accessor.get(ICodeEditorService);
+	consoleObservableLogger.debug(`findDiffEditor(accessor=${accessor},originalUri=${originalUri},modifiedUri=${modifiedUri}): codeEditorService → ${codeEditorService}`);
 	const diffEditors = codeEditorService.listDiffEditors();
+	consoleObservableLogger.debug(`findDiffEditor(accessor=${accessor},originalUri=${originalUri},modifiedUri=${modifiedUri}): diffEditors → ${diffEditors}`);
 
+	consoleObservableLogger.debug(`>>> Entering findDiffEditor(accessor=${accessor},originalUri=${originalUri},modifiedUri=${modifiedUri})`);
 	return diffEditors.find(diffEditor => {
 		const modified = diffEditor.getModifiedEditor();
 		const original = diffEditor.getOriginalEditor();
@@ -263,15 +285,21 @@ export function findDiffEditor(accessor: ServicesAccessor, originalUri: URI, mod
 
 export function findFocusedDiffEditor(accessor: ServicesAccessor): IDiffEditor | null {
 	const codeEditorService = accessor.get(ICodeEditorService);
+	consoleObservableLogger.debug(`findFocusedDiffEditor(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 	const diffEditors = codeEditorService.listDiffEditors();
+	consoleObservableLogger.debug(`findFocusedDiffEditor(accessor=${accessor}): diffEditors → ${diffEditors}`);
 
 	const activeElement = getActiveElement();
+	consoleObservableLogger.debug(`findFocusedDiffEditor(accessor=${accessor}): activeElement → ${activeElement}`);
 	if (activeElement) {
+		consoleObservableLogger.debug(`>>> Entering findFocusedDiffEditor(accessor=${accessor})`);
 		for (const d of diffEditors) {
 			const container = d.getContainerDomNode();
+			consoleObservableLogger.debug(`findFocusedDiffEditor(accessor=${accessor}): container → ${container}`);
 			if (container.contains(activeElement)) {
 				return d;
 			}
+		consoleObservableLogger.debug(`<<< Exiting findFocusedDiffEditor(accessor=${accessor})`);
 		}
 	}
 
@@ -285,13 +313,16 @@ export function findFocusedDiffEditor(accessor: ServicesAccessor): IDiffEditor |
  */
 export function findDiffEditorContainingCodeEditor(accessor: ServicesAccessor, editor: ICodeEditor): IDiffEditor | null {
 	if (!editor.getOption(EditorOption.inDiffEditor)) {
+		consoleObservableLogger.debug(`>>> Entering findDiffEditorContainingCodeEditor(accessor=${accessor},editor=${editor})`);
 		return null;
 	}
 
 	const codeEditorService = accessor.get(ICodeEditorService);
+	consoleObservableLogger.debug(`findDiffEditorContainingCodeEditor(accessor=${accessor},editor=${editor}): codeEditorService → ${codeEditorService}`);
 
 	for (const diffEditor of codeEditorService.listDiffEditors()) {
 		const originalEditor = diffEditor.getOriginalEditor();
+		consoleObservableLogger.debug(`findDiffEditorContainingCodeEditor(accessor=${accessor},editor=${editor}): originalEditor → ${originalEditor}`);
 		const modifiedEditor = diffEditor.getModifiedEditor();
 		if (originalEditor === editor || modifiedEditor === editor) {
 			return diffEditor;

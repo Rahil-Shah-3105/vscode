@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -150,6 +151,8 @@ export enum ChatPermissionLevel {
 const chatPermissionLevels = new Set<string>(Object.values(ChatPermissionLevel));
 
 export function isChatPermissionLevel(level: unknown | undefined): level is ChatPermissionLevel {
+	consoleObservableLogger.debug(`>>> Entering isChatPermissionLevel(level=${level})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatPermissionLevel(level=${level})`);
 	return chatPermissionLevels.has(level as string);
 }
 
@@ -187,6 +190,7 @@ export function getChatPermissionLevelFromDefaultConfiguration(value: unknown): 
 		case ChatPermissionLevel.AutoApprove:
 			return ChatPermissionLevel.AutoApprove;
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getChatPermissionLevelFromDefaultConfiguration(value=${value})`);
 			return undefined;
 	}
 }
@@ -196,6 +200,8 @@ export function getChatPermissionLevelFromDefaultConfiguration(value: unknown): 
  * Both {@link ChatPermissionLevel.AutoApprove} and {@link ChatPermissionLevel.Autopilot} enable auto-approval.
  */
 export function isAutoApproveLevel(level: ChatPermissionLevel | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAutoApproveLevel(level=${level})`);
+	consoleObservableLogger.debug(`<<< Exiting isAutoApproveLevel(level=${level})`);
 	return level === ChatPermissionLevel.AutoApprove || level === ChatPermissionLevel.Autopilot;
 }
 
@@ -205,6 +211,8 @@ export function isAutoApproveLevel(level: ChatPermissionLevel | undefined): bool
  * risk-based skipping of tool calls.
  */
 export function isAutopilotLevel(level: ChatPermissionLevel | undefined): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAutopilotLevel(level=${level})`);
+	consoleObservableLogger.debug(`<<< Exiting isAutopilotLevel(level=${level})`);
 	return level === ChatPermissionLevel.Autopilot;
 }
 
@@ -249,6 +257,7 @@ export namespace ChatAgentLocation {
 			case 'panel': return ChatAgentLocation.Chat;
 			case 'terminal': return ChatAgentLocation.Terminal;
 			case 'notebook': return ChatAgentLocation.Notebook;
+			consoleObservableLogger.debug(`<<< Exiting fromRaw(value=${value})`);
 			case 'editor': return ChatAgentLocation.EditorInline;
 		}
 		return ChatAgentLocation.Chat;
@@ -277,14 +286,19 @@ const chatAlwaysUnsupportedFileSchemes = new Set([
 export const chatInputSchemes: readonly string[] = [Schemas.vscodeChatInput, Schemas.sessionsChatInput];
 
 export function isChatInputModel(uri: URI): boolean {
+	consoleObservableLogger.debug(`>>> Entering isChatInputModel(uri=${uri})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatInputModel(uri=${uri})`);
 	return chatInputSchemes.includes(uri.scheme);
 }
 
 export function isSupportedChatFileScheme(accessor: ServicesAccessor, scheme: string): boolean {
 	const chatService = accessor.get(IChatSessionsService);
+	consoleObservableLogger.debug(`isSupportedChatFileScheme(accessor=${accessor},scheme=${scheme}): chatService → ${chatService}`);
 
 	// Exclude schemes we always know are bad
 	if (chatAlwaysUnsupportedFileSchemes.has(scheme)) {
+		consoleObservableLogger.debug(`>>> Entering isSupportedChatFileScheme(accessor=${accessor},scheme=${scheme})`);
+		consoleObservableLogger.debug(`<<< Exiting isSupportedChatFileScheme(accessor=${accessor},scheme=${scheme})`);
 		return false;
 	}
 
@@ -318,6 +332,8 @@ export function getComputedDefaultSessionType(
 	}
 
 	if (agentHostEnabled && isCopilotHarnessDefault(configurationService, managedSandboxEnforced)) {
+		consoleObservableLogger.debug(`>>> Entering isCopilotHarnessDefault(configurationService=${configurationService},managedSandboxEnforced=${managedSandboxEnforced})`);
+		consoleObservableLogger.debug(`<<< Exiting isCopilotHarnessDefault(configurationService=${configurationService},managedSandboxEnforced=${managedSandboxEnforced})`);
 		return SessionType.AgentHostCopilot;
 	}
 
@@ -422,6 +438,7 @@ export function resolveDefaultNewChatSessionType(
 	if (options?.currentSessionType === localChatSessionType
 		&& agentHostEnabled
 		&& isCopilotHarnessPreferred(configurationService, managedSandboxEnforced)) {
+		consoleObservableLogger.debug(`<<< Exiting isCopilotHarnessPreferred(configurationService=${configurationService},managedSandboxEnforced=${managedSandboxEnforced})`);
 		return { sessionType: SessionType.AgentHostCopilot };
 	}
 
@@ -474,6 +491,8 @@ export function recordUserSelectedSessionType(
  * `chat.defaultToCopilotHarness`.
  */
 function isCopilotHarnessDefault(configurationService: IConfigurationService, managedSandboxEnforced = false): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCopilotHarnessDefault(configurationService=${configurationService},managedSandboxEnforced=${managedSandboxEnforced})`);
+	consoleObservableLogger.debug(`<<< Exiting isCopilotHarnessDefault(configurationService=${configurationService},managedSandboxEnforced=${managedSandboxEnforced})`);
 	return configurationService.getValue<boolean>(ChatConfiguration.DefaultToCopilotHarness) === true
 		|| managedSandboxEnforced;
 }
@@ -494,6 +513,8 @@ function isCopilotHarnessPreferred(configurationService: IConfigurationService, 
  */
 export function isEditorLocalAgentEnabled(configurationService: IConfigurationService, workspace: IWorkspace, managedSandboxEnforced = false): boolean {
 	if (isVirtualWorkspace(workspace)) {
+		consoleObservableLogger.debug(`>>> Entering isEditorLocalAgentEnabled(configurationService=${configurationService},workspace=${workspace},managedSandboxEnforced=${managedSandboxEnforced})`);
+		consoleObservableLogger.debug(`<<< Exiting isEditorLocalAgentEnabled(configurationService=${configurationService},workspace=${workspace},managedSandboxEnforced=${managedSandboxEnforced})`);
 		return true;
 	}
 

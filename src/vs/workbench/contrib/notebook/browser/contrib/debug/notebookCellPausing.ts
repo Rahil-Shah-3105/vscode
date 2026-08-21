@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,21 +38,26 @@ class NotebookCellPausing extends Disposable implements IWorkbenchContribution {
 
 	private async onDidChangeCallStack(fallBackOnStaleCallstack: boolean): Promise<void> {
 		const newPausedCells = new Set<string>();
+		consoleObservableLogger.debug(`onDidChangeCallStack(fallBackOnStaleCallstack=${fallBackOnStaleCallstack}): newPausedCells → ${newPausedCells}`);
 
 		for (const session of this._debugService.getModel().getSessions()) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeCallStack(fallBackOnStaleCallstack=${fallBackOnStaleCallstack})`);
 			for (const thread of session.getAllThreads()) {
 				let callStack = thread.getCallStack();
+				consoleObservableLogger.debug(`onDidChangeCallStack(fallBackOnStaleCallstack=${fallBackOnStaleCallstack}): callStack → ${callStack}`);
 				if (fallBackOnStaleCallstack && !callStack.length) {
 					callStack = (thread as Thread).getStaleCallStack();
 				}
 
 				callStack.forEach(sf => {
 					const parsed = CellUri.parse(sf.source.uri);
+					consoleObservableLogger.debug(`onDidChangeCallStack(fallBackOnStaleCallstack=${fallBackOnStaleCallstack}): parsed → ${parsed}`);
 					if (parsed) {
 						newPausedCells.add(sf.source.uri.toString());
 						this.editIsPaused(sf.source.uri, true);
 					}
 				});
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeCallStack(fallBackOnStaleCallstack=${fallBackOnStaleCallstack})`);
 			}
 		}
 
@@ -66,9 +72,12 @@ class NotebookCellPausing extends Disposable implements IWorkbenchContribution {
 	}
 
 	private editIsPaused(cellUri: URI, isPaused: boolean) {
+		consoleObservableLogger.debug(`>>> Entering editIsPaused(cellUri=${cellUri},isPaused=${isPaused})`);
 		const parsed = CellUri.parse(cellUri);
 		if (parsed) {
+			consoleObservableLogger.debug(`editIsPaused(cellUri=${cellUri},isPaused=${isPaused}): parsed → ${parsed}`);
 			const exeState = this._notebookExecutionStateService.getCellExecution(cellUri);
+			consoleObservableLogger.debug(`editIsPaused(cellUri=${cellUri},isPaused=${isPaused}): exeState → ${exeState}`);
 			if (exeState && (exeState.isPaused !== isPaused || !exeState.didPause)) {
 				exeState.update([{
 					editType: CellExecutionUpdateType.ExecutionState,

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -148,9 +149,11 @@ export class UnmanagedProgress extends Disposable {
 		@IProgressService progressService: IProgressService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},progressService=${progressService})`);
 		progressService.withProgress(options, reporter => {
 			this.reporter = reporter;
 			if (this.lastStep) {
+				consoleObservableLogger.debug(`constructor(options=${options},progressService=${progressService}): this.reporter → ${this.reporter}`);
 				reporter.report(this.lastStep);
 			}
 
@@ -161,10 +164,12 @@ export class UnmanagedProgress extends Disposable {
 	}
 
 	report(step: IProgressStep) {
+		consoleObservableLogger.debug(`>>> Entering report(step=${step})`);
 		if (this.reporter) {
 			this.reporter.report(step);
 		} else {
 			this.lastStep = step;
+			consoleObservableLogger.debug(`report(step=${step}): this.lastStep → ${this.lastStep}`);
 		}
 	}
 }
@@ -179,6 +184,7 @@ export class LongRunningOperation extends Disposable {
 		private progressIndicator: IProgressIndicator
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(progressIndicator=${progressIndicator})`);
 	}
 
 	start(progressDelay: number): IOperation {
@@ -190,8 +196,10 @@ export class LongRunningOperation extends Disposable {
 		const newOperationId = ++this.currentOperationId;
 		const newOperationToken = new CancellationTokenSource();
 		this.currentProgressTimeout = setTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering start(progressDelay=${progressDelay})`);
 			if (newOperationId === this.currentOperationId) {
 				this.currentProgressRunner = this.progressIndicator.show(true);
+			consoleObservableLogger.debug(`<<< Exiting start(progressDelay=${progressDelay})`);
 			}
 		}, progressDelay);
 
@@ -208,12 +216,16 @@ export class LongRunningOperation extends Disposable {
 	}
 
 	stop(): void {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		this.doStop(this.currentOperationId);
+		consoleObservableLogger.debug('<<< Exiting stop()');
 	}
 
 	private doStop(operationId: number): void {
 		if (this.currentOperationId === operationId) {
+			consoleObservableLogger.debug(`>>> Entering doStop(operationId=${operationId})`);
 			this.currentOperationDisposables.clear();
+			consoleObservableLogger.debug(`<<< Exiting doStop(operationId=${operationId})`);
 		}
 	}
 }

@@ -21,6 +21,7 @@ import { ILanguageFeaturesService } from '../../../common/services/languageFeatu
 import { formatDocumentRangesWithSelectedProvider, formatDocumentWithSelectedProvider, FormattingMode, getOnTypeFormattingEdits } from './format.js';
 import { FormattingEdit } from './formattingEdit.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibilitySignal, IAccessibilitySignalService } from '../../../../platform/accessibilitySignal/browser/accessibilitySignalService.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
@@ -42,6 +43,7 @@ export class FormatOnType implements IEditorContribution {
 		@IEditorWorkerService private readonly _workerService: IEditorWorkerService,
 		@IAccessibilitySignalService private readonly _accessibilitySignalService: IAccessibilitySignalService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_languageFeaturesService=${_languageFeaturesService},_workerService=${_workerService},_accessibilitySignalService=${_accessibilitySignalService})`);
 		this._disposables.add(_languageFeaturesService.onTypeFormattingEditProvider.onDidChange(this._update, this));
 		this._disposables.add(_editor.onDidChangeModel(() => this._update()));
 		this._disposables.add(_editor.onDidChangeModelLanguage(() => this._update()));
@@ -54,8 +56,10 @@ export class FormatOnType implements IEditorContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._sessionDisposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _update(): void {
@@ -65,6 +69,8 @@ export class FormatOnType implements IEditorContribution {
 
 		// we are disabled
 		if (!this._editor.getOption(EditorOption.formatOnType)) {
+			consoleObservableLogger.debug('>>> Entering _update()');
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			return;
 		}
 
@@ -74,6 +80,7 @@ export class FormatOnType implements IEditorContribution {
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_update(): model → ${model}`);
 
 		// no support
 		const [support] = this._languageFeaturesService.onTypeFormattingEditProvider.ordered(model);
@@ -83,11 +90,13 @@ export class FormatOnType implements IEditorContribution {
 
 		// register typing listeners that will trigger the format
 		const triggerChars = new CharacterSet();
+		consoleObservableLogger.debug(`_update(): triggerChars → ${triggerChars}`);
 		for (const ch of support.autoFormatTriggerCharacters) {
 			triggerChars.add(ch.charCodeAt(0));
 		}
 		this._sessionDisposables.add(this._editor.onDidType((text: string) => {
 			const lastCharCode = text.charCodeAt(text.length - 1);
+			consoleObservableLogger.debug(`_update(): lastCharCode → ${lastCharCode}`);
 			if (triggerChars.has(lastCharCode)) {
 				this._trigger(String.fromCharCode(lastCharCode));
 			}
@@ -96,6 +105,7 @@ export class FormatOnType implements IEditorContribution {
 
 	private _trigger(ch: string): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering _trigger(ch=${ch})`);
 			return;
 		}
 
@@ -104,8 +114,11 @@ export class FormatOnType implements IEditorContribution {
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_trigger(ch=${ch}): model → ${model}`);
 		const position = this._editor.getPosition();
+		consoleObservableLogger.debug(`_trigger(ch=${ch}): position → ${position}`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_trigger(ch=${ch}): cts → ${cts}`);
 
 		// install a listener that checks if edits happens before the
 		// position on which we format right now. If so, we won't
@@ -139,6 +152,7 @@ export class FormatOnType implements IEditorContribution {
 			model.getFormattingOptions(),
 			cts.token
 		).then(edits => {
+			consoleObservableLogger.debug(`_trigger(ch=${ch}): unbind → ${unbind}`);
 			if (cts.token.isCancellationRequested) {
 				return;
 			}
@@ -149,6 +163,8 @@ export class FormatOnType implements IEditorContribution {
 		}).finally(() => {
 			unbind.dispose();
 		});
+		consoleObservableLogger.debug(`>>> Entering _trigger(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting _trigger(ch=${ch})`);
 	}
 }
 
@@ -231,7 +247,9 @@ class FormatDocumentAction extends EditorAction {
 
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		if (editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 			const instaService = accessor.get(IInstantiationService);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			const progressService = accessor.get(IEditorProgressService);
 			await progressService.showWhile(
 				instaService.invokeFunction(formatDocumentWithSelectedProvider, editor, FormattingMode.Explicit, Progress.None, CancellationToken.None, true),
@@ -266,7 +284,9 @@ class FormatSelectionAction extends EditorAction {
 			return;
 		}
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): instaService → ${instaService}`);
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): model → ${model}`);
 
 		const ranges = editor.getSelections().map(range => {
 			return range.isEmpty()
@@ -274,6 +294,7 @@ class FormatSelectionAction extends EditorAction {
 				: range;
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): ranges → ${ranges}`);
 		const progressService = accessor.get(IEditorProgressService);
 		await progressService.showWhile(
 			instaService.invokeFunction(formatDocumentRangesWithSelectedProvider, editor, ranges, FormattingMode.Explicit, Progress.None, CancellationToken.None, true),

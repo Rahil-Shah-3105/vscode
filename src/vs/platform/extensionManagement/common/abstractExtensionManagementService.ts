@@ -13,6 +13,7 @@ import { ResourceMap } from '../../../base/common/map.js';
 import { isWeb } from '../../../base/common/platform.js';
 import { URI } from '../../../base/common/uri.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	ExtensionManagementError, IExtensionGalleryService, IExtensionIdentifier, IExtensionManagementParticipant, IGalleryExtension, ILocalExtension, InstallOperation,
 	IExtensionsControlManifest, StatisticType, isTargetPlatformCompatible, TargetPlatformToString, ExtensionManagementErrorCode,
@@ -68,17 +69,22 @@ export abstract class CommontExtensionManagementService extends Disposable imple
 		@IAllowedExtensionsService protected readonly allowedExtensionsService: IAllowedExtensionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(productService=${productService},allowedExtensionsService=${allowedExtensionsService})`);
 		this.preferPreReleases = this.productService.quality !== 'stable';
 	}
 
 	async canInstall(extension: IGalleryExtension): Promise<true | IMarkdownString> {
 		const allowedToInstall = this.allowedExtensionsService.isAllowed({ id: extension.identifier.id, publisherDisplayName: extension.publisherDisplayName });
+		consoleObservableLogger.debug(`canInstall(extension=${extension}): allowedToInstall → ${allowedToInstall}`);
 		if (allowedToInstall !== true) {
+			consoleObservableLogger.debug(`>>> Entering canInstall(extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting canInstall(extension=${extension})`);
 			return new MarkdownString(nls.localize('not allowed to install', "This extension cannot be installed because {0}", allowedToInstall.value));
 		}
 
 		if (!(await this.isExtensionPlatformCompatible(extension))) {
 			const learnLink = isWeb ? 'https://aka.ms/vscode-web-extensions-guide' : 'https://aka.ms/vscode-platform-specific-extensions';
+			consoleObservableLogger.debug(`canInstall(extension=${extension}): learnLink → ${learnLink}`);
 			return new MarkdownString(`${nls.localize('incompatible platform', "The '{0}' extension is not available in {1} for the {2} platform.",
 				extension.displayName ?? extension.identifier.id, this.productService.nameLong, TargetPlatformToString(await this.getTargetPlatform()))} [${nls.localize('learn why', "Learn Why")}](${learnLink})`);
 		}
@@ -87,7 +93,9 @@ export abstract class CommontExtensionManagementService extends Disposable imple
 	}
 
 	protected async isExtensionPlatformCompatible(extension: IGalleryExtension): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isExtensionPlatformCompatible(extension=${extension})`);
 		const currentTargetPlatform = await this.getTargetPlatform();
+		consoleObservableLogger.debug(`isExtensionPlatformCompatible(extension=${extension}): currentTargetPlatform → ${currentTargetPlatform}`);
 		return extension.allTargetPlatforms.some(targetPlatform => isTargetPlatformCompatible(targetPlatform, extension.allTargetPlatforms, currentTargetPlatform));
 	}
 
@@ -153,19 +161,25 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		@IUserDataProfilesService protected readonly userDataProfilesService: IUserDataProfilesService,
 	) {
 		super(productService, allowedExtensionsService);
+		consoleObservableLogger.debug(`>>> Entering constructor(galleryService=${galleryService},telemetryService=${telemetryService},uriIdentityService=${uriIdentityService},logService=${logService},productService=${productService},allowedExtensionsService=${allowedExtensionsService},userDataProfilesService=${userDataProfilesService})`);
 		this._register(toDisposable(() => {
 			this.installingExtensions.forEach(({ task }) => task.cancel());
 			this.uninstallingExtensions.forEach(promise => promise.cancel());
 			this.installingExtensions.clear();
 			this.uninstallingExtensions.clear();
+			consoleObservableLogger.debug(`<<< Exiting constructor(galleryService=${galleryService},telemetryService=${telemetryService},uriIdentityService=${uriIdentityService},logService=${logService},productService=${productService},allowedExtensionsService=${allowedExtensionsService},userDataProfilesService=${userDataProfilesService})`);
 		}));
 	}
 
 	async installFromGallery(extension: IGalleryExtension, options: InstallOptions = {}): Promise<ILocalExtension> {
 		try {
 			const results = await this.installGalleryExtensions([{ extension, options }]);
+			consoleObservableLogger.debug(`installFromGallery(extension=${extension},options=${options}): results → ${results}`);
 			const result = results.find(({ identifier }) => areSameExtensions(identifier, extension.identifier));
+			consoleObservableLogger.debug(`installFromGallery(extension=${extension},options=${options}): result → ${result}`);
 			if (result?.local) {
+				consoleObservableLogger.debug(`>>> Entering installFromGallery(extension=${extension},options=${options})`);
+				consoleObservableLogger.debug(`<<< Exiting installFromGallery(extension=${extension},options=${options})`);
 				return result.local;
 			}
 			if (result?.error) {
@@ -188,6 +202,8 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	async installGalleryExtensions(extensions: InstallExtensionInfo[]): Promise<InstallExtensionResult[]> {
 		if (!this.galleryService.isEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering installGalleryExtensions(extensions=${extensions})`);
+			consoleObservableLogger.debug(`<<< Exiting installGalleryExtensions(extensions=${extensions})`);
 			throw new ExtensionManagementError(nls.localize('MarketPlaceDisabled', "Marketplace is not enabled"), ExtensionManagementErrorCode.NotAllowed);
 		}
 
@@ -197,6 +213,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		await Promise.allSettled(extensions.map(async ({ extension, options }) => {
 			try {
 				const compatible = await this.checkAndGetCompatibleVersion(extension, !!options?.installGivenVersion, !!options?.installPreReleaseVersion, options.productVersion ?? { version: this.productService.version, date: this.productService.date });
+				consoleObservableLogger.debug(`installGalleryExtensions(extensions=${extensions}): compatible → ${compatible}`);
 				installableExtensions.push({ ...compatible, options });
 			} catch (error) {
 				results.push({ identifier: extension.identifier, operation: InstallOperation.Install, source: extension, error, profileLocation: options.profileLocation ?? this.getCurrentExtensionsManifestLocation() });
@@ -207,16 +224,23 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			results.push(...await this.installExtensions(installableExtensions));
 		}
 
+		consoleObservableLogger.debug(`>>> Entering toExtensionManagementError(error=${error},code=${code})`);
+		consoleObservableLogger.debug(`toExtensionManagementError(error=${error},code=${code}): extensionManagementError.stack → ${extensionManagementError.stack}`);
+		consoleObservableLogger.debug(`<<< Exiting toExtensionManagementError(error=${error},code=${code})`);
 		return results;
 	}
 
 	async uninstall(extension: ILocalExtension, options?: UninstallOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering uninstall(extension=${extension},options=${options})`);
 		this.logService.trace('ExtensionManagementService#uninstall', extension.identifier.id);
+		consoleObservableLogger.debug(`<<< Exiting uninstall(extension=${extension},options=${options})`);
 		return this.uninstallExtensions([{ extension, options }]);
 	}
 
 	async toggleApplicationScope(extension: ILocalExtension, fromProfileLocation: URI): Promise<ILocalExtension> {
 		if (isApplicationScopedExtension(extension.manifest) || extension.isBuiltin) {
+			consoleObservableLogger.debug(`>>> Entering toggleApplicationScope(extension=${extension},fromProfileLocation=${fromProfileLocation})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleApplicationScope(extension=${extension},fromProfileLocation=${fromProfileLocation})`);
 			return extension;
 		}
 
@@ -230,6 +254,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				const existing = (await this.getInstalled(ExtensionType.User, profile.extensionsResource))
 					.find(e => areSameExtensions(e.identifier, extension.identifier));
 				if (existing) {
+					consoleObservableLogger.debug(`toggleApplicationScope(extension=${extension},fromProfileLocation=${fromProfileLocation}): existing → ${existing}`);
 					this._onDidUpdateExtensionMetadata.fire({ local: existing, profileLocation: profile.extensionsResource });
 				} else {
 					this._onDidUninstallExtension.fire({ identifier: extension.identifier, profileLocation: profile.extensionsResource });
@@ -243,6 +268,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				? await this.updateMetadata(extension, { isApplicationScoped: true }, this.userDataProfilesService.defaultProfile.extensionsResource)
 				: await this.copyExtension(extension, fromProfileLocation, this.userDataProfilesService.defaultProfile.extensionsResource, { isApplicationScoped: true });
 
+			consoleObservableLogger.debug(`toggleApplicationScope(extension=${extension},fromProfileLocation=${fromProfileLocation}): local → ${local}`);
 			this._onDidInstallExtensions.fire([{ identifier: local.identifier, operation: InstallOperation.Install, local, profileLocation: this.userDataProfilesService.defaultProfile.extensionsResource, applicationScoped: true }]);
 			return local;
 		}
@@ -250,18 +276,24 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 	}
 
 	getExtensionsControlManifest(): Promise<IExtensionsControlManifest> {
+		consoleObservableLogger.debug('>>> Entering getExtensionsControlManifest()');
 		const now = new Date().getTime();
+		consoleObservableLogger.debug(`getExtensionsControlManifest(): now → ${now}`);
 
 		if (!this.extensionsControlManifest || now - this.lastReportTimestamp > 1000 * 60 * 5) { // 5 minute cache freshness
 			this.extensionsControlManifest = this.updateControlCache();
 			this.lastReportTimestamp = now;
 		}
 
+		consoleObservableLogger.debug(`getExtensionsControlManifest(): this.lastReportTimestamp → ${this.lastReportTimestamp}`);
+		consoleObservableLogger.debug('<<< Exiting getExtensionsControlManifest()');
 		return this.extensionsControlManifest;
 	}
 
 	registerParticipant(participant: IExtensionManagementParticipant): void {
+		consoleObservableLogger.debug(`>>> Entering registerParticipant(participant=${participant})`);
 		this.participants.push(participant);
+		consoleObservableLogger.debug(`<<< Exiting registerParticipant(participant=${participant})`);
 	}
 
 	async resetPinnedStateForAllUserExtensions(pinned: boolean): Promise<void> {
@@ -278,23 +310,29 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				}));
 		} catch (error) {
 			this.logService.error('Error while resetting pinned state for all user extensions', getErrorMessage(error));
+			consoleObservableLogger.debug(`<<< Exiting resetPinnedStateForAllUserExtensions(pinned=<redacted>)`);
 			throw error;
 		}
 	}
 
 	protected async installExtensions(extensions: InstallableExtension[]): Promise<InstallExtensionResult[]> {
 		const installExtensionResultsMap = new Map<string, InstallExtensionResult & { profileLocation: URI }>();
+		consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): installExtensionResultsMap → ${installExtensionResultsMap}`);
 		const installingExtensionsMap = new Map<string, { task: IInstallExtensionTask; root: IInstallExtensionTask | undefined; uninstallTaskToWaitFor?: IUninstallExtensionTask }>();
+		consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): installingExtensionsMap → ${installingExtensionsMap}`);
 		const alreadyRequestedInstallations: Promise<ILocalExtension>[] = [];
 
 		const getInstallExtensionTaskKey = (extension: IGalleryExtension, profileLocation: URI) => `${ExtensionKey.create(extension).toString()}-${profileLocation.toString()}`;
 		const createInstallExtensionTask = (manifest: IExtensionManifest, extension: IGalleryExtension | URI, options: InstallExtensionTaskOptions, root: IInstallExtensionTask | undefined): void => {
+			consoleObservableLogger.debug(`>>> Entering installExtensions(extensions=${extensions})`);
 			let uninstallTaskToWaitFor;
+			consoleObservableLogger.debug(`>>> Entering createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options},root=${root})`);
 			if (!URI.isUri(extension)) {
 				if (installingExtensionsMap.has(`${extension.identifier.id.toLowerCase()}-${options.profileLocation.toString()}`)) {
 					return;
 				}
 				const existingInstallingExtension = this.installingExtensions.get(getInstallExtensionTaskKey(extension, options.profileLocation));
+				consoleObservableLogger.debug(`createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options},root=${root}): existingInstallingExtension → ${existingInstallingExtension}`);
 				if (existingInstallingExtension) {
 					if (root && this.canWaitForTask(root, existingInstallingExtension.task)) {
 						const identifier = existingInstallingExtension.task.identifier;
@@ -322,26 +360,36 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					return;
 				}
 				uninstallTaskToWaitFor = this.uninstallingExtensions.get(this.getUninstallExtensionTaskKey(extension.identifier, options.profileLocation));
+				consoleObservableLogger.error(`Exception in getInstallExtensionTaskKey(extension=${extension},profileLocation=${profileLocation}): (no error binding)`);
 			}
 			const installExtensionTask = this.createInstallExtensionTask(manifest, extension, options);
+			consoleObservableLogger.error(`Exception in createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options},root=${root}): (no error binding)`);
 			const key = `${getGalleryExtensionId(manifest.publisher, manifest.name)}-${options.profileLocation.toString()}`;
 			installingExtensionsMap.set(key, { task: installExtensionTask, root, uninstallTaskToWaitFor });
+			consoleObservableLogger.debug(`createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options},root=${root}): installExtensionTask → ${installExtensionTask}`);
+			consoleObservableLogger.warn(`createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options},root=${root}): key → ${key}`);
+			consoleObservableLogger.debug(`createInstallExtensionTask(manifest=${manifest},extension=${extension},options=${options},root=${root}): uninstallTaskToWaitFor → ${uninstallTaskToWaitFor}`);
 			this._onInstallExtension.fire({ identifier: installExtensionTask.identifier, source: extension, profileLocation: options.profileLocation });
 			this.logService.info('Installing extension:', installExtensionTask.identifier.id, options);
 			// only cache gallery extensions tasks
 			if (!URI.isUri(extension)) {
 				this.installingExtensions.set(getInstallExtensionTaskKey(extension, options.profileLocation), { task: installExtensionTask, waitingTasks: [] });
+			consoleObservableLogger.debug(`<<< Exiting installExtensions(extensions=${extensions})`);
 			}
 		};
 
 		try {
 			const systemExtensions = await this.getInstalled(ExtensionType.System);
+			consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): systemExtensions → ${systemExtensions}`);
 			// Start installing extensions
 			for (const { manifest, extension, options } of extensions) {
 				const extensionId = getGalleryExtensionId(manifest.publisher, manifest.name);
+				consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): extensionId → ${extensionId}`);
 				const isSystemExtension = systemExtensions.some(e => areSameExtensions(e.identifier, { id: extensionId }));
+				consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): isSystemExtension → ${isSystemExtension}`);
 				const isBuiltin = options.isBuiltin || isSystemExtension;
 				const isApplicationScoped = options.isApplicationScoped || isBuiltin || isApplicationScopedExtension(manifest);
+				consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): isApplicationScoped → ${isApplicationScoped}`);
 				const installExtensionTaskOptions: InstallExtensionTaskOptions = {
 					...options,
 					isBuiltin,
@@ -351,6 +399,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				};
 
 				const existingInstallExtensionTask = !URI.isUri(extension) ? this.installingExtensions.get(getInstallExtensionTaskKey(extension, installExtensionTaskOptions.profileLocation)) : undefined;
+				consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): existingInstallExtensionTask → ${existingInstallExtensionTask}`);
 				if (existingInstallExtensionTask) {
 					const existingTask = existingInstallExtensionTask.task;
 					this.logService.info('Extension is already requested to install', existingTask.identifier.id, installExtensionTaskOptions.profileLocation.toString());
@@ -358,6 +407,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					// (e.g. installFromGallery) can find the actual local extension or real error
 					// instead of falling through to a generic "Unknown error".
 					const resultKey = `${existingTask.identifier.id.toLowerCase()}-${installExtensionTaskOptions.profileLocation.toString()}`;
+					consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): resultKey → ${resultKey}`);
 					const waitForInstallation = existingTask.waitUntilTaskIsFinished().then(local => {
 						installExtensionResultsMap.set(resultKey, {
 							local,
@@ -381,6 +431,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 						throw error;
 					});
 					alreadyRequestedInstallations.push(waitForInstallation);
+					consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): waitForInstallation → ${waitForInstallation}`);
 					// Attach a no-op rejection handler to prevent an unhandledRejection if the
 					// outer try throws before `alreadyRequestedInstallations` is awaited below.
 					// The original promise is still observed via `joinAllSettled` on the happy path.
@@ -397,6 +448,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				} else {
 					try {
 						let preferPreRelease = this.preferPreReleases;
+						consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): preferPreRelease → ${preferPreRelease}`);
 						if (task.options.installPreReleaseVersion) {
 							preferPreRelease = true;
 						} else if (!URI.isUri(task.source) && task.source.hasPreReleaseVersion) {
@@ -405,9 +457,11 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 						}
 						const installed = await this.getInstalled(undefined, task.options.profileLocation, task.options.productVersion);
 						const allDepsAndPackExtensionsToInstall = await this.getAllDepsAndPackExtensions(task.identifier, task.manifest, preferPreRelease, task.options.productVersion, installed);
+						consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): allDepsAndPackExtensionsToInstall → ${allDepsAndPackExtensionsToInstall}`);
 						const options: InstallExtensionTaskOptions = { ...task.options, pinned: false, installGivenVersion: false, context: { ...task.options.context, [EXTENSION_INSTALL_DEP_PACK_CONTEXT]: true } };
 						for (const { gallery, manifest } of distinct(allDepsAndPackExtensionsToInstall, ({ gallery }) => gallery.identifier.id)) {
 							const existing = installed.find(e => areSameExtensions(e.identifier, gallery.identifier));
+							consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): existing → ${existing}`);
 							// Skip if the extension is already installed and has the same application scope
 							if (existing && existing.isApplicationScoped === !!options.isApplicationScoped) {
 								continue;
@@ -433,6 +487,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}));
 
 			const otherProfilesToUpdate = await this.getOtherProfilesToUpdateExtension([...installingExtensionsMap.values()].map(({ task }) => task));
+			consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): otherProfilesToUpdate → ${otherProfilesToUpdate}`);
 			for (const [profileLocation, task] of otherProfilesToUpdate) {
 				createInstallExtensionTask(task.manifest, task.source, { ...task.options, profileLocation }, undefined);
 			}
@@ -456,6 +511,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					await this.joinAllSettled(this.participants.map(participant => participant.postInstall(local, task.source, task.options, CancellationToken.None)), ExtensionManagementErrorCode.PostInstall);
 				} catch (e) {
 					const error = toExtensionManagementError(e);
+					consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): error → ${error}`);
 					if (!URI.isUri(task.source)) {
 						reportTelemetry(this.telemetryService, task.operation === InstallOperation.Update ? 'extensionGallery:update' : 'extensionGallery:install', {
 							extensionData: getGalleryExtensionTelemetryData(task.source),
@@ -522,6 +578,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 			for (const [key, { task }] of installingExtensionsMap) {
 				const result = installExtensionResultsMap.get(key);
+				consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): result → ${result}`);
 				if (!result?.local) {
 					continue;
 				}
@@ -529,6 +586,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					continue;
 				}
 				const depsOrPacks = getAllDepsAndPacks(result.local, task.options.profileLocation, [result.local.identifier.id.toLowerCase()]).slice(1);
+				consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): depsOrPacks → ${depsOrPacks}`);
 				if (depsOrPacks.some(depOrPack => installingExtensionsMap.has(`${depOrPack.toLowerCase()}-${task.options.profileLocation.toString()}`) && !installExtensionResultsMap.get(`${depOrPack.toLowerCase()}-${task.options.profileLocation.toString()}`)?.local)) {
 					rollbackTasks.push(this.createUninstallExtensionTask(result.local, { versionOnly: true, profileLocation: task.options.profileLocation }));
 					installExtensionResultsMap.set(key, getErrorResult(task));
@@ -554,6 +612,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 		}
 		const results = [...installExtensionResultsMap.values()];
+		consoleObservableLogger.debug(`installExtensions(extensions=${extensions}): results → ${results}`);
 		for (const result of results) {
 			if (result.local) {
 				this.logService.info(`Extension installed successfully:`, result.identifier.id, result.profileLocation.toString());
@@ -567,6 +626,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		const otherProfilesToUpdate: [URI, IInstallExtensionTask][] = [];
 		const profileExtensionsCache = new ResourceMap<ILocalExtension[]>();
 		for (const task of tasks) {
+			consoleObservableLogger.debug(`>>> Entering getOtherProfilesToUpdateExtension(tasks=${tasks})`);
 			if (task.operation !== InstallOperation.Update
 				|| task.options.isApplicationScoped
 				|| task.options.pinned
@@ -580,6 +640,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					continue;
 				}
 				let installedExtensions = profileExtensionsCache.get(profile.extensionsResource);
+				consoleObservableLogger.debug(`getOtherProfilesToUpdateExtension(tasks=${tasks}): installedExtensions → ${installedExtensions}`);
 				if (!installedExtensions) {
 					installedExtensions = await this.getInstalled(ExtensionType.User, profile.extensionsResource);
 					profileExtensionsCache.set(profile.extensionsResource, installedExtensions);
@@ -595,6 +656,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	private canWaitForTask(taskToWait: IInstallExtensionTask, taskToWaitFor: IInstallExtensionTask): boolean {
 		for (const [, { task, waitingTasks }] of this.installingExtensions.entries()) {
+			consoleObservableLogger.debug(`>>> Entering canWaitForTask(taskToWait=${taskToWait},taskToWaitFor=${taskToWaitFor})`);
 			if (task === taskToWait) {
 				// Cannot be waited, If taskToWaitFor is waiting for taskToWait
 				if (waitingTasks.includes(taskToWaitFor)) {
@@ -609,6 +671,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			// Because, the task waits for the tasks it created
 			if (task === taskToWaitFor && waitingTasks[0] && !this.canWaitForTask(taskToWait, waitingTasks[0])) {
 				return false;
+			consoleObservableLogger.debug(`<<< Exiting canWaitForTask(taskToWait=${taskToWait},taskToWaitFor=${taskToWaitFor})`);
 			}
 		}
 		return true;
@@ -618,7 +681,9 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		const results: T[] = [];
 		const errors: ExtensionManagementError[] = [];
 		const promiseResults = await Promise.allSettled(promises);
+		consoleObservableLogger.debug(`joinAllSettled(promises=${promises},errorCode=${errorCode}): promiseResults → ${promiseResults}`);
 		for (const r of promiseResults) {
+			consoleObservableLogger.debug(`>>> Entering joinAllSettled(promises=${promises},errorCode=${errorCode})`);
 			if (r.status === 'fulfilled') {
 				results.push(r.value);
 			} else {
@@ -642,11 +707,14 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				current.code !== ExtensionManagementErrorCode.Unknown && current.code !== ExtensionManagementErrorCode.Internal ? current.code : error.code
 			);
 		}
+		consoleObservableLogger.debug(`joinAllSettled(promises=${promises},errorCode=${errorCode}): error → ${error}`);
 		throw error;
 	}
 
 	private async getAllDepsAndPackExtensions(extensionIdentifier: IExtensionIdentifier, manifest: IExtensionManifest, preferPreRelease: boolean, productVersion: IProductVersion, installed: ILocalExtension[]): Promise<{ gallery: IGalleryExtension; manifest: IExtensionManifest }[]> {
 		if (!this.galleryService.isEnabled()) {
+			consoleObservableLogger.debug(`>>> Entering getAllDepsAndPackExtensions(extensionIdentifier=${extensionIdentifier},manifest=${manifest},preferPreRelease=${preferPreRelease},productVersion=${productVersion},installed=${installed})`);
+			consoleObservableLogger.debug(`<<< Exiting getAllDepsAndPackExtensions(extensionIdentifier=${extensionIdentifier},manifest=${manifest},preferPreRelease=${preferPreRelease},productVersion=${productVersion},installed=${installed})`);
 			return [];
 		}
 
@@ -654,11 +722,13 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 		const allDependenciesAndPacks: { gallery: IGalleryExtension; manifest: IExtensionManifest }[] = [];
 		const collectDependenciesAndPackExtensionsToInstall = async (extensionIdentifier: IExtensionIdentifier, manifest: IExtensionManifest): Promise<void> => {
+			consoleObservableLogger.debug(`>>> Entering collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest})`);
 			knownIdentifiers.push(extensionIdentifier);
 			const dependecies: string[] = manifest.extensionDependencies ? manifest.extensionDependencies.filter(dep => !installed.some(e => areSameExtensions(e.identifier, { id: dep }))) : [];
 			const dependenciesAndPackExtensions = [...dependecies];
 			if (manifest.extensionPack) {
 				const existing = installed.find(e => areSameExtensions(e.identifier, extensionIdentifier));
+				consoleObservableLogger.debug(`collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest}): existing → ${existing}`);
 				for (const extension of manifest.extensionPack) {
 					// add only those extensions which are new in currently installed extension
 					if (!(existing && existing.manifest.extensionPack && existing.manifest.extensionPack.some(old => areSameExtensions({ id: old }, { id: extension })))) {
@@ -672,18 +742,22 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			if (dependenciesAndPackExtensions.length) {
 				// filter out known extensions
 				const ids = dependenciesAndPackExtensions.filter(id => knownIdentifiers.every(galleryIdentifier => !areSameExtensions(galleryIdentifier, { id })));
+				consoleObservableLogger.debug(`collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest}): ids → ${ids}`);
 				if (ids.length) {
 					const galleryExtensions = await this.galleryService.getExtensions(ids.map(id => ({ id, preRelease: preferPreRelease })), CancellationToken.None);
+					consoleObservableLogger.debug(`collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest}): galleryExtensions → ${galleryExtensions}`);
 					for (const galleryExtension of galleryExtensions) {
 						if (knownIdentifiers.find(identifier => areSameExtensions(identifier, galleryExtension.identifier))) {
 							continue;
 						}
 						const isDependency = dependecies.some(id => areSameExtensions({ id }, galleryExtension.identifier));
+						consoleObservableLogger.debug(`collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest}): isDependency → ${isDependency}`);
 						let compatible;
 						try {
 							compatible = await this.checkAndGetCompatibleVersion(galleryExtension, false, preferPreRelease, productVersion);
 						} catch (error) {
 							if (!isDependency) {
+								consoleObservableLogger.debug(`collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest}): compatible → ${compatible}`);
 								this.logService.info('Skipping the packed extension as it cannot be installed', galleryExtension.identifier.id, getErrorMessage(error));
 								continue;
 							} else {
@@ -692,6 +766,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 						}
 						allDependenciesAndPacks.push({ gallery: compatible.extension, manifest: compatible.manifest });
 						await collectDependenciesAndPackExtensionsToInstall(compatible.extension.identifier, compatible.manifest);
+						consoleObservableLogger.debug(`<<< Exiting collectDependenciesAndPackExtensionsToInstall(extensionIdentifier=${extensionIdentifier},manifest=${manifest})`);
 					}
 				}
 			}
@@ -705,11 +780,15 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		let compatibleExtension: IGalleryExtension | null;
 
 		const extensionsControlManifest = await this.getExtensionsControlManifest();
+		consoleObservableLogger.debug(`checkAndGetCompatibleVersion(extension=${extension},sameVersion=${sameVersion},installPreRelease=${installPreRelease},productVersion=${productVersion}): extensionsControlManifest → ${extensionsControlManifest}`);
 		if (isMalicious(extension.identifier, extensionsControlManifest.malicious)) {
+			consoleObservableLogger.debug(`>>> Entering checkAndGetCompatibleVersion(extension=${extension},sameVersion=${sameVersion},installPreRelease=${installPreRelease},productVersion=${productVersion})`);
+			consoleObservableLogger.debug(`<<< Exiting checkAndGetCompatibleVersion(extension=${extension},sameVersion=${sameVersion},installPreRelease=${installPreRelease},productVersion=${productVersion})`);
 			throw new ExtensionManagementError(nls.localize('malicious extension', "Can't install '{0}' extension since it was reported to be problematic.", extension.identifier.id), ExtensionManagementErrorCode.Malicious);
 		}
 
 		const deprecationInfo = extensionsControlManifest.deprecated[extension.identifier.id.toLowerCase()];
+		consoleObservableLogger.debug(`checkAndGetCompatibleVersion(extension=${extension},sameVersion=${sameVersion},installPreRelease=${installPreRelease},productVersion=${productVersion}): deprecationInfo → ${deprecationInfo}`);
 		if (deprecationInfo?.extension?.autoMigrate) {
 			this.logService.info(`The '${extension.identifier.id}' extension is deprecated, fetching the compatible '${deprecationInfo.extension.id}' extension instead.`);
 			compatibleExtension = (await this.galleryService.getExtensions([{ id: deprecationInfo.extension.id, preRelease: deprecationInfo.extension.preRelease }], { targetPlatform: await this.getTargetPlatform(), compatible: true, productVersion }, CancellationToken.None))[0];
@@ -721,6 +800,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		else {
 			if (await this.canInstall(extension) !== true) {
 				const targetPlatform = await this.getTargetPlatform();
+				consoleObservableLogger.debug(`checkAndGetCompatibleVersion(extension=${extension},sameVersion=${sameVersion},installPreRelease=${installPreRelease},productVersion=${productVersion}): targetPlatform → ${targetPlatform}`);
 				throw new ExtensionManagementError(nls.localize('incompatible platform', "The '{0}' extension is not available in {1} for the {2} platform.", extension.identifier.id, this.productService.nameLong, TargetPlatformToString(targetPlatform)), ExtensionManagementErrorCode.IncompatibleTargetPlatform);
 			}
 
@@ -736,6 +816,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 		this.logService.info('Getting Manifest...', compatibleExtension.identifier.id);
 		const manifest = await this.galleryService.getManifest(compatibleExtension, CancellationToken.None);
+		consoleObservableLogger.debug(`checkAndGetCompatibleVersion(extension=${extension},sameVersion=${sameVersion},installPreRelease=${installPreRelease},productVersion=${productVersion}): manifest → ${manifest}`);
 		if (manifest === null) {
 			throw new ExtensionManagementError(`Missing manifest for extension ${compatibleExtension.identifier.id}`, ExtensionManagementErrorCode.Invalid);
 		}
@@ -749,9 +830,12 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	protected async getCompatibleVersion(extension: IGalleryExtension, sameVersion: boolean, includePreRelease: boolean, productVersion: IProductVersion): Promise<IGalleryExtension | null> {
 		const targetPlatform = await this.getTargetPlatform();
+		consoleObservableLogger.debug(`getCompatibleVersion(extension=${extension},sameVersion=${sameVersion},includePreRelease=${includePreRelease},productVersion=${productVersion}): targetPlatform → ${targetPlatform}`);
 		let compatibleExtension: IGalleryExtension | null = null;
 
 		if (!sameVersion && extension.hasPreReleaseVersion && extension.properties.isPreReleaseVersion !== includePreRelease) {
+			consoleObservableLogger.debug(`>>> Entering getCompatibleVersion(extension=${extension},sameVersion=${sameVersion},includePreRelease=${includePreRelease},productVersion=${productVersion})`);
+			consoleObservableLogger.debug(`<<< Exiting getCompatibleVersion(extension=${extension},sameVersion=${sameVersion},includePreRelease=${includePreRelease},productVersion=${productVersion})`);
 			compatibleExtension = (await this.galleryService.getExtensions([{ ...extension.identifier, preRelease: includePreRelease }], { targetPlatform, compatible: true, productVersion }, CancellationToken.None))[0] || null;
 		}
 
@@ -771,6 +855,8 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 	}
 
 	private getUninstallExtensionTaskKey(identifier: IExtensionIdentifier, profileLocation: URI, version?: string): string {
+		consoleObservableLogger.debug(`>>> Entering getUninstallExtensionTaskKey(identifier=${identifier},profileLocation=${profileLocation},version=${version})`);
+		consoleObservableLogger.debug(`<<< Exiting getUninstallExtensionTaskKey(identifier=${identifier},profileLocation=${profileLocation},version=${version})`);
 		return `${identifier.id.toLowerCase()}${version ? `-${version}` : ''}@${profileLocation.toString()}`;
 	}
 
@@ -779,7 +865,9 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		const getUninstallExtensionTaskKey = (extension: ILocalExtension, uninstallOptions: UninstallExtensionTaskOptions) => this.getUninstallExtensionTaskKey(extension.identifier, uninstallOptions.profileLocation, uninstallOptions.versionOnly ? extension.manifest.version : undefined);
 
 		const createUninstallExtensionTask = (extension: ILocalExtension, uninstallOptions: UninstallExtensionTaskOptions): void => {
+			consoleObservableLogger.debug(`>>> Entering uninstallExtensions(extensions=${extensions})`);
 			let installTaskToWaitFor: IInstallExtensionTask | undefined;
+			consoleObservableLogger.debug(`>>> Entering createUninstallExtensionTask(extension=${extension},uninstallOptions=${uninstallOptions})`);
 			for (const { task } of this.installingExtensions.values()) {
 				if (!(task.source instanceof URI) && areSameExtensions(task.identifier, extension.identifier) && this.uriIdentityService.extUri.isEqual(task.options.profileLocation, uninstallOptions.profileLocation)) {
 					installTaskToWaitFor = task;
@@ -787,13 +875,17 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 				}
 			}
 			const task = this.createUninstallExtensionTask(extension, uninstallOptions);
+			consoleObservableLogger.debug(`createUninstallExtensionTask(extension=${extension},uninstallOptions=${uninstallOptions}): task → ${task}`);
 			this.uninstallingExtensions.set(getUninstallExtensionTaskKey(task.extension, uninstallOptions), task);
 			this.logService.info('Uninstalling extension from the profile:', `${extension.identifier.id}@${extension.manifest.version}`, uninstallOptions.profileLocation.toString());
 			this._onUninstallExtension.fire({ identifier: extension.identifier, profileLocation: uninstallOptions.profileLocation, applicationScoped: extension.isApplicationScoped });
 			allTasks.push({ task, installTaskToWaitFor });
+			consoleObservableLogger.debug(`<<< Exiting uninstallExtensions(extensions=${extensions})`);
+			consoleObservableLogger.debug(`<<< Exiting createUninstallExtensionTask(extension=${extension},uninstallOptions=${uninstallOptions})`);
 		};
 
 		const postUninstallExtension = (extension: ILocalExtension, uninstallOptions: UninstallExtensionTaskOptions, error?: ExtensionManagementError): void => {
+			consoleObservableLogger.debug(`>>> Entering postUninstallExtension(extension=${extension},uninstallOptions=${uninstallOptions},error=${error})`);
 			if (error) {
 				this.logService.error('Failed to uninstall extension from the profile:', `${extension.identifier.id}@${extension.manifest.version}`, uninstallOptions.profileLocation.toString(), error.message);
 			} else {
@@ -801,6 +893,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 			reportTelemetry(this.telemetryService, 'extensionGallery:uninstall', { extensionData: getLocalExtensionTelemetryData(extension), error });
 			this._onDidUninstallExtension.fire({ identifier: extension.identifier, error: error?.code, profileLocation: uninstallOptions.profileLocation, applicationScoped: extension.isApplicationScoped });
+			consoleObservableLogger.debug(`<<< Exiting postUninstallExtension(extension=${extension},uninstallOptions=${uninstallOptions},error=${error})`);
 		};
 
 		const allTasks: { task: IUninstallExtensionTask; installTaskToWaitFor?: IInstallExtensionTask }[] = [];
@@ -809,11 +902,14 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		const extensionsToRemove: ILocalExtension[] = [];
 
 		const installedExtensionsMap = new ResourceMap<ILocalExtension[]>();
+		consoleObservableLogger.debug(`uninstallExtensions(extensions=${extensions}): installedExtensionsMap → ${installedExtensionsMap}`);
 		const getInstalledExtensions = async (profileLocation: URI) => {
+			consoleObservableLogger.debug(`>>> Entering getInstalledExtensions(profileLocation=${profileLocation})`);
 			let installed = installedExtensionsMap.get(profileLocation);
 			if (!installed) {
 				installedExtensionsMap.set(profileLocation, installed = await this.getInstalled(ExtensionType.User, profileLocation));
 			}
+			consoleObservableLogger.debug(`getInstalledExtensions(profileLocation=${profileLocation}): installed → ${installed}`);
 			return installed;
 		};
 
@@ -840,9 +936,11 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 					}
 					const installed = await getInstalledExtensions(profile.extensionsResource);
 					const profileExtension = installed.find(e => areSameExtensions(e.identifier, extension.identifier));
+					consoleObservableLogger.debug(`uninstallExtensions(extensions=${extensions}): profileExtension → ${profileExtension}`);
 					if (profileExtension) {
 						const uninstallOptionsWithProfile = { ...uninstallOptions, profileLocation: profile.extensionsResource };
 						const uninstallExtensionTask = this.uninstallingExtensions.get(getUninstallExtensionTaskKey(profileExtension, uninstallOptionsWithProfile));
+						consoleObservableLogger.debug(`uninstallExtensions(extensions=${extensions}): uninstallExtensionTask → ${uninstallExtensionTask}`);
 						if (uninstallExtensionTask) {
 							this.logService.info('Extensions is already requested to uninstall', profileExtension.identifier.id);
 							alreadyRequestedUninstalls.push(uninstallExtensionTask.waitUntilTaskIsFinished());
@@ -857,11 +955,13 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		try {
 			for (const { task } of allTasks.slice(0)) {
 				const installed = await getInstalledExtensions(task.options.profileLocation);
+				consoleObservableLogger.debug(`uninstallExtensions(extensions=${extensions}): installed → ${installed}`);
 
 				if (task.options.donotIncludePack) {
 					this.logService.info('Uninstalling the extension without including packed extension', `${task.extension.identifier.id}@${task.extension.manifest.version}`);
 				} else {
 					const packedExtensions = this.getAllPackExtensionsToUninstall(task.extension, installed);
+					consoleObservableLogger.debug(`uninstallExtensions(extensions=${extensions}): packedExtensions → ${packedExtensions}`);
 					for (const packedExtension of packedExtensions) {
 						if (this.uninstallingExtensions.has(getUninstallExtensionTaskKey(packedExtension, task.options))) {
 							this.logService.info('Extensions is already requested to uninstall', packedExtension.identifier.id);
@@ -921,6 +1021,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			}
 		} catch (e) {
 			const error = toExtensionManagementError(e);
+			consoleObservableLogger.debug(`uninstallExtensions(extensions=${extensions}): error → ${error}`);
 			for (const { task } of allTasks) {
 				// cancel the tasks
 				try { task.cancel(); } catch (error) { /* ignore */ }
@@ -941,10 +1042,14 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	private checkForDependents(extensionsToUninstall: ILocalExtension[], installed: ILocalExtension[], extensionToUninstall: ILocalExtension): void {
 		for (const extension of extensionsToUninstall) {
+			consoleObservableLogger.debug(`>>> Entering checkForDependents(extensionsToUninstall=${extensionsToUninstall},installed=${installed},extensionToUninstall=${extensionToUninstall})`);
 			const dependents = this.getDependents(extension, installed);
 			if (dependents.length) {
+				consoleObservableLogger.debug(`checkForDependents(extensionsToUninstall=${extensionsToUninstall},installed=${installed},extensionToUninstall=${extensionToUninstall}): dependents → ${dependents}`);
 				const remainingDependents = dependents.filter(dependent => !extensionsToUninstall.some(e => areSameExtensions(e.identifier, dependent.identifier)));
+				consoleObservableLogger.debug(`checkForDependents(extensionsToUninstall=${extensionsToUninstall},installed=${installed},extensionToUninstall=${extensionToUninstall}): remainingDependents → ${remainingDependents}`);
 				if (remainingDependents.length) {
+					consoleObservableLogger.debug(`<<< Exiting checkForDependents(extensionsToUninstall=${extensionsToUninstall},installed=${installed},extensionToUninstall=${extensionToUninstall})`);
 					throw new Error(this.getDependentsErrorMessage(extension, remainingDependents, extensionToUninstall));
 				}
 			}
@@ -953,6 +1058,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	private getDependentsErrorMessage(dependingExtension: ILocalExtension, dependents: ILocalExtension[], extensionToUninstall: ILocalExtension): string {
 		if (extensionToUninstall === dependingExtension) {
+			consoleObservableLogger.debug(`>>> Entering getDependentsErrorMessage(dependingExtension=${dependingExtension},dependents=${dependents},extensionToUninstall=${extensionToUninstall})`);
 			if (dependents.length === 1) {
 				return nls.localize('singleDependentError', "Cannot uninstall '{0}' extension. '{1}' extension depends on this.",
 					extensionToUninstall.manifest.displayName || extensionToUninstall.manifest.name, dependents[0].manifest.displayName || dependents[0].manifest.name);
@@ -982,6 +1088,8 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 
 	private getAllPackExtensionsToUninstall(extension: ILocalExtension, installed: ILocalExtension[], checked: ILocalExtension[] = []): ILocalExtension[] {
 		if (checked.indexOf(extension) !== -1) {
+			consoleObservableLogger.debug(`>>> Entering getAllPackExtensionsToUninstall(extension=${extension},installed=${installed},checked=${checked})`);
+			consoleObservableLogger.debug(`<<< Exiting getAllPackExtensionsToUninstall(extension=${extension},installed=${installed},checked=${checked})`);
 			return [];
 		}
 		if (areSameExtensions(extension.identifier, { id: this.productService.defaultChatAgent.extensionId })) {
@@ -991,6 +1099,7 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 		const extensionsPack = extension.manifest.extensionPack ? extension.manifest.extensionPack : [];
 		if (extensionsPack.length) {
 			const packedExtensions = installed.filter(i => !i.isBuiltin && extensionsPack.some(id => areSameExtensions({ id }, i.identifier)));
+			consoleObservableLogger.debug(`getAllPackExtensionsToUninstall(extension=${extension},installed=${installed},checked=${checked}): packedExtensions → ${packedExtensions}`);
 			const packOfPackedExtensions: ILocalExtension[] = [];
 			for (const packedExtension of packedExtensions) {
 				packOfPackedExtensions.push(...this.getAllPackExtensionsToUninstall(packedExtension, installed, checked));
@@ -1001,6 +1110,8 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 	}
 
 	private getDependents(extension: ILocalExtension, installed: ILocalExtension[]): ILocalExtension[] {
+		consoleObservableLogger.debug(`>>> Entering getDependents(extension=${extension},installed=${installed})`);
+		consoleObservableLogger.debug(`<<< Exiting getDependents(extension=${extension},installed=${installed})`);
 		return installed.filter(e => e.manifest.extensionDependencies && e.manifest.extensionDependencies.some(id => areSameExtensions({ id }, extension.identifier)));
 	}
 
@@ -1009,7 +1120,10 @@ export abstract class AbstractExtensionManagementService extends CommontExtensio
 			this.logService.trace('ExtensionManagementService.updateControlCache');
 			return await this.galleryService.getExtensionsControlManifest();
 		} catch (err) {
+			consoleObservableLogger.debug('>>> Entering updateControlCache()');
 			this.logService.trace('ExtensionManagementService.refreshControlCache - failed to get extension control manifest', getErrorMessage(err));
+			consoleObservableLogger.error('Exception in updateControlCache():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting updateControlCache()');
 			return { malicious: [], deprecated: {}, search: [] };
 		}
 	}
@@ -1110,12 +1224,16 @@ export abstract class AbstractExtensionTask<T> {
 	private cancellablePromise: CancelablePromise<T> | undefined;
 
 	async waitUntilTaskIsFinished(): Promise<T> {
+		consoleObservableLogger.debug('>>> Entering waitUntilTaskIsFinished()');
 		await this.barrier.wait();
+		consoleObservableLogger.debug('<<< Exiting waitUntilTaskIsFinished()');
 		return this.cancellablePromise!;
 	}
 
 	run(): Promise<T> {
 		if (!this.cancellablePromise) {
+			consoleObservableLogger.debug('>>> Entering run()');
+			consoleObservableLogger.debug('<<< Exiting run()');
 			this.cancellablePromise = createCancelablePromise(token => this.doRun(token));
 		}
 		this.barrier.open();
@@ -1124,6 +1242,7 @@ export abstract class AbstractExtensionTask<T> {
 
 	cancel(): void {
 		if (!this.cancellablePromise) {
+			consoleObservableLogger.debug('>>> Entering cancel()');
 			this.cancellablePromise = createCancelablePromise(token => {
 				return new Promise((c, e) => {
 					const disposable = token.onCancellationRequested(() => {
@@ -1132,6 +1251,7 @@ export abstract class AbstractExtensionTask<T> {
 					});
 				});
 			});
+			consoleObservableLogger.debug('<<< Exiting cancel()');
 			this.barrier.open();
 		}
 		this.cancellablePromise.cancel();

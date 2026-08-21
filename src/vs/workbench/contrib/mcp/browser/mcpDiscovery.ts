@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,16 +23,20 @@ export class McpDiscovery extends Disposable implements IWorkbenchContribution {
 		super();
 
 		const mcpAccessValue = observableConfigValue(mcpAccessConfig, McpAccessValue.All, configurationService);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService}): mcpAccessValue → ${mcpAccessValue}`);
 		const store = this._register(new DisposableStore());
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService}): store → ${store}`);
 
 		this._register(autorun(reader => {
 			store.clear();
 			const value = mcpAccessValue.read(reader);
+			consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService}): value → ${value}`);
 			if (value === McpAccessValue.None) {
 				return;
 			}
 			for (const descriptor of mcpDiscoveryRegistry.getAll()) {
 				const mcpDiscovery = instantiationService.createInstance(descriptor);
+				consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},configurationService=${configurationService}): mcpDiscovery → ${mcpDiscovery}`);
 				if (value === McpAccessValue.Registry && !mcpDiscovery.fromGallery) {
 					mcpDiscovery.dispose();
 					continue;

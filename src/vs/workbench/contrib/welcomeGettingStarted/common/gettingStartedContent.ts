@@ -14,6 +14,7 @@ import { NotebookSetting } from '../../notebook/common/notebookCommon.js';
 import { CONTEXT_ACCESSIBILITY_MODE_ENABLED } from '../../../../platform/accessibility/common/accessibility.js';
 import { URI } from '../../../../base/common/uri.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 interface IGettingStartedContentProvider {
 	(): string;
@@ -28,6 +29,8 @@ const defaultChat = {
 };
 
 export function copilotSettingsMessage(manageSettingsUrl: string): string {
+	consoleObservableLogger.debug(`>>> Entering copilotSettingsMessage(manageSettingsUrl=${manageSettingsUrl})`);
+	consoleObservableLogger.debug(`<<< Exiting copilotSettingsMessage(manageSettingsUrl=${manageSettingsUrl})`);
 	return localize({ key: 'settings', comment: ['{Locked="["}', '{Locked="]({0})"}', '{Locked="]({1})"}'] }, "{0} Copilot may show [public code]({1}) suggestions and use your data to improve the product. You can change these [settings]({2}) anytime.", defaultChat.provider.default.name, defaultChat.publicCodeMatchesUrl, manageSettingsUrl);
 }
 
@@ -36,10 +39,14 @@ class GettingStartedContentProviderRegistry {
 	private readonly providers = new Map<string, IGettingStartedContentProvider>();
 
 	registerProvider(moduleId: string, provider: IGettingStartedContentProvider): void {
+		consoleObservableLogger.debug(`>>> Entering registerProvider(moduleId=${moduleId},provider=${provider})`);
 		this.providers.set(moduleId, provider);
+		consoleObservableLogger.debug(`<<< Exiting registerProvider(moduleId=${moduleId},provider=${provider})`);
 	}
 
 	getProvider(moduleId: string): IGettingStartedContentProvider | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProvider(moduleId=${moduleId})`);
+		consoleObservableLogger.debug(`<<< Exiting getProvider(moduleId=${moduleId})`);
 		return this.providers.get(moduleId);
 	}
 }
@@ -47,15 +54,19 @@ export const gettingStartedContentRegistry = new GettingStartedContentProviderRe
 
 export async function moduleToContent(resource: URI): Promise<string> {
 	if (!resource.query) {
+		consoleObservableLogger.debug(`>>> Entering moduleToContent(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting moduleToContent(resource=${resource})`);
 		throw new Error('Getting Started: invalid resource');
 	}
 
 	const query = JSON.parse(resource.query);
+	consoleObservableLogger.debug(`moduleToContent(resource=${resource}): query → ${query}`);
 	if (!query.moduleId) {
 		throw new Error('Getting Started: invalid resource');
 	}
 
 	const provider = gettingStartedContentRegistry.getProvider(query.moduleId);
+	consoleObservableLogger.debug(`moduleToContent(resource=${resource}): provider → ${provider}`);
 	if (!provider) {
 		throw new Error(`Getting Started: no provider registered for ${query.moduleId}`);
 	}
@@ -226,7 +237,9 @@ export const startEntries: GettingStartedStartEntryContent = [
 const Button = (title: string, href: string) => `[${title}](${href})`;
 
 const CopilotStepTitle = localize('gettingStarted.copilotSetup.title', "Use AI features with Copilot for free");
+consoleObservableLogger.debug(`Button(title=${title},href=${href}): CopilotStepTitle → ${CopilotStepTitle}`);
 const CopilotDescription = localize({ key: 'gettingStarted.copilotSetup.description', comment: ['{Locked="["}', '{Locked="]({0})"}'] }, "You can use [Copilot]({0}) to generate code across multiple files, fix errors, ask questions about your code, and much more using natural language.", defaultChat.documentationUrl ?? '');
+consoleObservableLogger.debug(`Button(title=${title},href=${href}): CopilotDescription → ${CopilotDescription}`);
 const CopilotTermsString = localize({ key: 'gettingStarted.copilotSetup.terms', comment: ['{Locked="]({2})"}', '{Locked="]({3})"}'] }, "By continuing with {0} Copilot, you agree to {1}'s [Terms]({2}) and [Privacy Statement]({3})", defaultChat.provider.default.name, defaultChat.provider.default.name, defaultChat.termsStatementUrl, defaultChat.privacyStatementUrl);
 const CopilotAnonymousButton = Button(localize('setupCopilotButton.setup', "Use AI Features"), `command:workbench.action.chat.triggerSetupAnonymousWithoutDialog`);
 const CopilotSignedOutButton = Button(localize('setupCopilotButton.setup', "Use AI Features"), `command:workbench.action.chat.triggerSetup`);
@@ -234,10 +247,12 @@ const CopilotSignedInButton = Button(localize('setupCopilotButton.setup', "Use A
 const CopilotCompleteButton = Button(localize('setupCopilotButton.chatWithCopilot', "Start to Chat"), 'command:workbench.action.chat.open');
 
 function createCopilotSetupStep(id: string, button: string, when: string, includeTerms: boolean): BuiltinGettingStartedStep {
+	consoleObservableLogger.debug(`>>> Entering createCopilotSetupStep(id=${id},button=${button},when=${when},includeTerms=${includeTerms})`);
 	const description = includeTerms ?
 		`${CopilotDescription}\n${CopilotTermsString}\n${button}` :
 		`${CopilotDescription}\n${button}`;
 
+	consoleObservableLogger.debug(`<<< Exiting createCopilotSetupStep(id=${id},button=${button},when=${when},includeTerms=${includeTerms})`);
 	return {
 		id,
 		title: CopilotStepTitle,

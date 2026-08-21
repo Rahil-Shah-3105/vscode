@@ -1,6 +1,9 @@
+this.logger = projectService?.logger ?? new NullLogger();
 export class Name {
 	constructor(private _value: string) {
+		logger.debug(`>>> Entering constructor(string=${string})`);
 		if (_value.trim().length === 0) {
+			logger.debug(`<<< Exiting constructor(string=${string})`);
 			throw new Error('Name cannot be empty.');
 		}
 	}
@@ -15,6 +18,8 @@ export class Entity {
 	}
 
 	getName(): Name {
+		logger.debug('>>> Entering getName()');
+		logger.debug('<<< Exiting getName()');
 		return this.name;
 	}
 }

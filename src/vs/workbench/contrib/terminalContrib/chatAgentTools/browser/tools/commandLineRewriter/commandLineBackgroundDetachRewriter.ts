@@ -9,6 +9,7 @@ import { IConfigurationService } from '../../../../../../../platform/configurati
 import { TerminalChatAgentToolsSettingId } from '../../../common/terminalChatAgentToolsConfiguration.js';
 import { isBash, isFish, isPowerShell, isZsh } from '../../runInTerminalHelpers.js';
 import type { ICommandLineRewriter, ICommandLineRewriterOptions, ICommandLineRewriterResult } from './commandLineRewriter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Wraps background terminal commands so their processes survive VS Code shutdown.
@@ -31,6 +32,8 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 
 	rewrite(options: ICommandLineRewriterOptions): ICommandLineRewriterResult | undefined {
 		if (!this._configurationService.getValue(TerminalChatAgentToolsSettingId.DetachBackgroundProcesses)) {
+			consoleObservableLogger.debug(`>>> Entering rewrite(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting rewrite(options=${options})`);
 			return undefined;
 		}
 
@@ -41,7 +44,9 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 		// in mode='sync' — without this, the trailing `&` silently produces a SIGHUP'd
 		// process that dies as soon as the tool's shell tears down.
 		const trimmedForCheck = options.commandLine.trimEnd();
+		consoleObservableLogger.debug(`rewrite(options=${options}): trimmedForCheck → ${trimmedForCheck}`);
 		const endsWithBareBackgroundAmp = /(?:^|[^&])&$/.test(trimmedForCheck);
+		consoleObservableLogger.debug(`rewrite(options=${options}): endsWithBareBackgroundAmp → ${endsWithBareBackgroundAmp}`);
 		if (!options.isBackground && !endsWithBareBackgroundAmp) {
 			return undefined;
 		}
@@ -87,6 +92,8 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 		// `nano`, `less`, `more`, `top`, `htop`, `ssh` without `-T`, `mysql`
 		// without `-e`, `sftp`, `ftp`, `telnet`.
 		if (/^(expect|passwd|vi|vim|nano|less|more|top|htop|sftp|ftp|telnet|gdb|lldb)\b/.test(trimmed)) {
+			consoleObservableLogger.debug(`>>> Entering _readsFromStdin(commandLine=${commandLine})`);
+			consoleObservableLogger.debug(`<<< Exiting _readsFromStdin(commandLine=${commandLine})`);
 			return true;
 		}
 		if (/^psql\b/.test(trimmed) && !/\s(-c|-f|--command|--file)\b/.test(trimmed)) {
@@ -108,19 +115,24 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 
 	private _rewriteForPosix(options: ICommandLineRewriterOptions): ICommandLineRewriterResult {
 		const trimmed = options.commandLine.trimEnd();
+		consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): trimmed → ${trimmed}`);
 
 		// Check for a trailing background `&` (not `&&`) on the original command.
 		// When wrapping in `shell -c`, we strip the trailing `&` from the inner
 		// command and always place it outside the quotes to avoid double-backgrounding.
 		const endsWithBackgroundAmp = /(?:^|[^&])&$/.test(trimmed);
+		consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): endsWithBackgroundAmp → ${endsWithBackgroundAmp}`);
 
 		// nohup only accepts a simple external command as its argument — it cannot exec
 		// compound statements (for/while/if/case) or shell builtins (eval/set/export/source).
 		// Wrap those in `<shell> -c '...'` so the whole construct runs as a single executable.
 		let commandToWrap = trimmed;
+		consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): commandToWrap → ${commandToWrap}`);
 		if (this._needsShellCWrapper(trimmed)) {
+			consoleObservableLogger.debug(`>>> Entering _rewriteForPosix(options=${options})`);
 			// Strip trailing `&` before quoting — we'll add the outer `&` below.
 			const innerCommand = endsWithBackgroundAmp ? trimmed.replace(/\s*&$/, '') : trimmed;
+			consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): innerCommand → ${innerCommand}`);
 			if (isFish(options.shell, options.os)) {
 				// Fish does not support the POSIX '\'' escape inside single-quoted strings.
 				// Use a double-quoted string and escape backslash and double-quote instead.
@@ -130,20 +142,24 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 				// bash/zsh: escape single quotes for use inside a single-quoted shell -c '...' string.
 				const escaped = innerCommand.replace(/'/g, `'\\''`);
 				commandToWrap = `${options.shell} -c '${escaped}'`;
+			consoleObservableLogger.debug(`<<< Exiting _rewriteForPosix(options=${options})`);
 			}
 		}
 
 		// Always append `&` unless the (unwrapped) command already has a trailing `&`
 		// and we didn't wrap it in shell -c (in which case the `&` is still present).
 		const needsTrailingAmp = !(/(?:^|[^&])&$/.test(commandToWrap));
+		consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): needsTrailingAmp → ${needsTrailingAmp}`);
 
 		// `disown` removes the job from the shell's job table so it won't print
 		// `[1]+  Done  nohup ...` notifications that contaminate subsequent command
 		// output and can cause spurious SIGINT (exit 130). Only bash/zsh support
 		// `disown`; fish handles it differently (no contamination observed).
 		const supportsDisown = isBash(options.shell, options.os) || isZsh(options.shell, options.os);
+		consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): supportsDisown → ${supportsDisown}`);
 		const disownSuffix = supportsDisown ? ' disown' : '';
 
+		consoleObservableLogger.debug(`_rewriteForPosix(options=${options}): disownSuffix → ${disownSuffix}`);
 		const rewritten = needsTrailingAmp
 			? `nohup ${commandToWrap} &${disownSuffix}`
 			: `nohup ${commandToWrap}${disownSuffix}`;
@@ -164,7 +180,9 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 	 * operators, or inline variable assignments — must go through a shell wrapper.
 	 */
 	private _needsShellCWrapper(commandLine: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _needsShellCWrapper(commandLine=${commandLine})`);
 		const trimmed = commandLine.trimStart();
+		consoleObservableLogger.debug(`_needsShellCWrapper(commandLine=${commandLine}): trimmed → ${trimmed}`);
 		return (
 			// Bash compound command keywords — syntax constructs that are not executables.
 			/^(for|while|until|if|case|select|function)\b/.test(trimmed) ||
@@ -190,6 +208,8 @@ export class CommandLineBackgroundDetachRewriter extends Disposable implements I
 
 	private _rewriteForPowerShell(options: ICommandLineRewriterOptions): ICommandLineRewriterResult | undefined {
 		if (!isPowerShell(options.shell, options.os)) {
+			consoleObservableLogger.debug(`>>> Entering _rewriteForPowerShell(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting _rewriteForPowerShell(options=${options})`);
 			return undefined;
 		}
 

@@ -5,6 +5,7 @@
 
 import { isSigPipeError, onUnexpectedError, setUnexpectedErrorHandler } from '../../../base/common/errors.js';
 import BaseErrorTelemetry from '../common/errorTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService } from '../common/telemetry.js';
 import { ILogService } from '../../../platform/log/common/log.js';
 
@@ -21,8 +22,10 @@ export default class ErrorTelemetry extends BaseErrorTelemetry {
 		setUnexpectedErrorHandler(error => this.onUnexpectedError(error));
 
 		process.on('uncaughtException', error => {
+			consoleObservableLogger.debug('>>> Entering installErrorListeners()');
 			if (!isSigPipeError(error)) {
 				onUnexpectedError(error);
+			consoleObservableLogger.debug('<<< Exiting installErrorListeners()');
 			}
 		});
 
@@ -32,7 +35,9 @@ export default class ErrorTelemetry extends BaseErrorTelemetry {
 	private onUnexpectedError(error: Error): void {
 		this.logService.error(`[uncaught exception in main]: ${error}`);
 		if (error.stack) {
+			consoleObservableLogger.debug(`>>> Entering onUnexpectedError(error=${error})`);
 			this.logService.error(error.stack);
+			consoleObservableLogger.debug(`<<< Exiting onUnexpectedError(error=${error})`);
 		}
 	}
 }

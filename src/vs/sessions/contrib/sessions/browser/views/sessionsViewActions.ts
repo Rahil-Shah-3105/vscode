@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,10 +52,13 @@ registerAction2(class CloseSessionAction extends Action2 {
 			precondition: ContextKeyExpr.and(IsNewChatSessionContext.negate(), EditorsVisibleContext.negate()),
 			category: SessionsCategories.Sessions,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	override async run(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const sessionsService = accessor.get(ISessionsService);
 		sessionsService.openNewSession();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });
 
@@ -82,17 +86,23 @@ function digitToKeyCode(digit: number): KeyCode {
 		case 8: return KeyCode.Digit8;
 		case 9: return KeyCode.Digit9;
 		default: return KeyCode.Unknown;
+		consoleObservableLogger.debug(`<<< Exiting digitToKeyCode(digit=${digit})`);
 	}
 }
 
 const openSessionAtIndex = (accessor: ServicesAccessor, sessionIndex: unknown): void => {
+	consoleObservableLogger.debug(`>>> Entering openSessionAtIndex(accessor=${accessor},sessionIndex=${sessionIndex})`);
 	if (typeof sessionIndex !== 'number') {
 		return;
 	}
 	const viewsService = accessor.get(IViewsService);
+	consoleObservableLogger.debug(`openSessionAtIndex(accessor=${accessor},sessionIndex=${sessionIndex}): viewsService → ${viewsService}`);
 	const sessionsService = accessor.get(ISessionsService);
+	consoleObservableLogger.debug(`openSessionAtIndex(accessor=${accessor},sessionIndex=${sessionIndex}): sessionsService → ${sessionsService}`);
 	const view = viewsService.getViewWithId<SessionsView>(SessionsViewId);
+	consoleObservableLogger.debug(`openSessionAtIndex(accessor=${accessor},sessionIndex=${sessionIndex}): view → ${view}`);
 	const visible = view?.sessionsControl?.getVisibleSessions() ?? [];
+	consoleObservableLogger.debug(`openSessionAtIndex(accessor=${accessor},sessionIndex=${sessionIndex}): visible → ${visible}`);
 	if (visible.length === 0) {
 		return;
 	}
@@ -104,6 +114,7 @@ const openSessionAtIndex = (accessor: ServicesAccessor, sessionIndex: unknown): 
 		return;
 	}
 	sessionsService.openSession(target.resource);
+	consoleObservableLogger.debug(`<<< Exiting openSessionAtIndex(accessor=${accessor},sessionIndex=${sessionIndex})`);
 };
 
 CommandsRegistry.registerCommand({
@@ -130,10 +141,15 @@ for (let visibleIndex = 1; visibleIndex <= 9; visibleIndex++) {
 //  Navigate Previous / Next Session (list order)
 
 const navigateSessionInList = async (accessor: ServicesAccessor, direction: 'previous' | 'next'): Promise<void> => {
+	consoleObservableLogger.debug(`>>> Entering navigateSessionInList(accessor=${accessor},direction=${direction})`);
 	const viewsService = accessor.get(IViewsService);
 	const sessionsService = accessor.get(ISessionsService);
+	consoleObservableLogger.debug(`navigateSessionInList(accessor=${accessor},direction=${direction}): viewsService → ${viewsService}`);
+	consoleObservableLogger.debug(`navigateSessionInList(accessor=${accessor},direction=${direction}): sessionsService → ${sessionsService}`);
 	const view = viewsService.getViewWithId<SessionsView>(SessionsViewId);
 	const visible = view?.sessionsControl?.getVisibleSessions() ?? [];
+	consoleObservableLogger.debug(`navigateSessionInList(accessor=${accessor},direction=${direction}): view → ${view}`);
+	consoleObservableLogger.debug(`navigateSessionInList(accessor=${accessor},direction=${direction}): visible → ${visible}`);
 	if (visible.length === 0) {
 		return;
 	}
@@ -141,6 +157,7 @@ const navigateSessionInList = async (accessor: ServicesAccessor, direction: 'pre
 	// Locate the active session within the visible list so navigation follows
 	// what the user sees (respecting grouping, filtering, and collapsed sections).
 	const activeResource = sessionsService.activeSession.get()?.resource.toString();
+	consoleObservableLogger.debug(`navigateSessionInList(accessor=${accessor},direction=${direction}): activeResource → ${activeResource}`);
 	const currentIndex = activeResource === undefined
 		? -1
 		: visible.findIndex(session => session.resource.toString() === activeResource);
@@ -155,6 +172,7 @@ const navigateSessionInList = async (accessor: ServicesAccessor, direction: 'pre
 			: Math.max(currentIndex - 1, 0);
 	}
 
+	consoleObservableLogger.debug(`navigateSessionInList(accessor=${accessor},direction=${direction}): targetIndex → ${targetIndex}`);
 	// At the list edges the target clamps to the active session; don't re-open it.
 	if (targetIndex === currentIndex) {
 		return;
@@ -164,6 +182,7 @@ const navigateSessionInList = async (accessor: ServicesAccessor, direction: 'pre
 	if (target) {
 		await sessionsService.openSession(target.resource);
 	}
+	consoleObservableLogger.debug(`<<< Exiting navigateSessionInList(accessor=${accessor},direction=${direction})`);
 };
 
 registerAction2(class NavigatePreviousSessionAction extends Action2 {
@@ -396,6 +415,7 @@ registerAction2(class CollapseAllGroupsAction extends Action2 {
 		const viewsService = accessor.get(IViewsService);
 		const view = viewsService.getViewWithId<SessionsView>(SessionsViewId);
 		view?.sessionsControl?.collapseAllSections();
+		const startTime: number = Date.now();
 	}
 });
 
@@ -468,20 +488,26 @@ registerAction2(class NewSessionForWorkspaceAction extends Action2 {
 	}
 	async run(accessor: ServicesAccessor, context?: ISessionSection): Promise<void> {
 		if (!context || !context.sessions || context.sessions.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 			return;
 		}
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): sessionsService → ${sessionsService}`);
 		const sessionsPartService = accessor.get(ISessionsPartService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): sessionsPartService → ${sessionsPartService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): commandService → ${commandService}`);
 
 		sessionsService.openNewSession();
 
 		const session = context.sessions[0];
 		const workspace = session.workspace.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): workspace → ${workspace}`);
 		const folderUri = workspace?.folders[0]?.root;
 		const providerId = session.providerId;
 
 		const newSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): newSession → ${newSession}`);
 		if (folderUri) {
 			sessionsPartService.getSessionView(newSession?.sessionId)?.selectWorkspace(folderUri, providerId);
 		}
@@ -494,6 +520,7 @@ registerAction2(class NewSessionForWorkspaceAction extends Action2 {
 		}
 
 		sessionsPartService.focusSession(newSession);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},context=${context})`);
 	}
 });
 
@@ -538,6 +565,7 @@ registerAction2(class NewQuickChatAction extends Action2 {
 		// session type; the user changes it via the inline composer picker.
 		const sessionsService = accessor.get(ISessionsService);
 		const activeQuickChat = sessionsService.openQuickChat();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeQuickChat → ${activeQuickChat}`);
 
 		// On mobile web, the sidebar drawer covers the viewport; close it so the
 		// new quick chat composer becomes visible after creation.
@@ -553,6 +581,7 @@ const ConfirmArchiveStorageKey = 'sessions.confirmArchive';
 
 function getArchiveSectionConfirmationMessage(context: ISessionSection, wording: ChatSessionArchiveActionWording): string {
 	if (context.id === 'pinned') {
+		consoleObservableLogger.debug(`>>> Entering getArchiveSectionConfirmationMessage(context=${context},wording=${wording})`);
 		if (context.sessions.length === 1) {
 			return wording === ChatSessionArchiveActionWording.MarkAsDone
 				? localize('markPinnedSectionSessionDone.confirmSingle', "Are you sure you want to mark 1 pinned session as done?")
@@ -577,6 +606,7 @@ function getArchiveSectionConfirmationMessage(context: ISessionSection, wording:
 
 abstract class BaseArchiveSectionAction extends Action2 {
 	constructor(private readonly wording: ChatSessionArchiveActionWording) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ChatSessionArchiveActionWording=${ChatSessionArchiveActionWording})`);
 		const action = getChatSessionArchiveActionPresentation(wording).archiveAll;
 		super({
 			id: 'sessionsView.sectionArchive',
@@ -595,6 +625,7 @@ abstract class BaseArchiveSectionAction extends Action2 {
 				),
 			}]
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(ChatSessionArchiveActionWording=${ChatSessionArchiveActionWording})`);
 	}
 	async run(accessor: ServicesAccessor, context?: ISessionSection): Promise<void> {
 		if (!context || !context.sessions || context.sessions.length === 0) {
@@ -603,9 +634,12 @@ abstract class BaseArchiveSectionAction extends Action2 {
 
 		const sessionsManagementService = accessor.get(ISessionsManagementService);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): dialogService → ${dialogService}`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): storageService → ${storageService}`);
 
 		const skipConfirmation = storageService.getBoolean(ConfirmArchiveStorageKey, StorageScope.PROFILE, false);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): skipConfirmation → ${skipConfirmation}`);
 		if (!skipConfirmation) {
 			const confirmed = await dialogService.confirm({
 				message: getArchiveSectionConfirmationMessage(context, this.wording),
@@ -618,6 +652,7 @@ abstract class BaseArchiveSectionAction extends Action2 {
 				}
 			});
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): confirmed → ${confirmed}`);
 			if (!confirmed.confirmed) {
 				return;
 			}
@@ -649,6 +684,7 @@ class MarkSectionSessionsDoneAction extends BaseArchiveSectionAction {
 
 function getArchiveGroupConfirmationMessage(context: ISessionGroupItem, wording: ChatSessionArchiveActionWording): string {
 	if (context.sessions.length === 1) {
+		consoleObservableLogger.debug(`>>> Entering getArchiveGroupConfirmationMessage(context=${context},wording=${wording})`);
 		return wording === ChatSessionArchiveActionWording.MarkAsDone
 			? localize('markGroupSessionDone.confirmSingle', "Are you sure you want to mark 1 session from '{0}' as done?", context.group.name)
 			: localize('archiveGroupSession.confirmSingle', "Are you sure you want to archive 1 session from '{0}'?", context.group.name);
@@ -742,6 +778,7 @@ registerAction2(class DeleteEmptySessionGroupAction extends Action2 {
 			return;
 		}
 		const sessionGroupsService = accessor.get(ISessionGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): sessionGroupsService → ${sessionGroupsService}`);
 		if (sessionGroupsService.getSessionIdsInGroup(context.group.id).length === 0) {
 			sessionGroupsService.deleteGroup(context.group.id);
 		}
@@ -816,7 +853,9 @@ registerAction2(class PinSessionAction extends Action2 {
 		}
 		const sessions = Array.isArray(context) ? context : [context];
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): viewsService → ${viewsService}`);
 		const view = viewsService.getViewWithId<SessionsView>(SessionsViewId);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): view → ${view}`);
 		for (const session of sessions) {
 			view?.sessionsControl?.pinSession(session);
 		}
@@ -863,6 +902,7 @@ registerAction2(class UnpinSessionAction extends Action2 {
 
 abstract class BaseArchiveSessionAction extends Action2 {
 	constructor(wording: ChatSessionArchiveActionWording) {
+		consoleObservableLogger.debug(`>>> Entering constructor(wording=${wording})`);
 		const action = getChatSessionArchiveActionPresentation(wording).archive;
 		super({
 			id: 'sessionsViewPane.archiveSession',
@@ -885,6 +925,7 @@ abstract class BaseArchiveSessionAction extends Action2 {
 				when: ContextKeyExpr.and(SessionIsCreatedContext, ContextKeyExpr.equals(SessionIsArchivedContext.key, false)),
 			}]
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(wording=${wording})`);
 	}
 	async run(accessor: ServicesAccessor, context?: ISession | ISession[]): Promise<void> {
 		if (!context) {
@@ -941,6 +982,7 @@ abstract class BaseUnarchiveSessionAction extends Action2 {
 		if (!context) {
 			const activeSession = sessionsService.activeSession.get();
 			if (activeSession) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): activeSession → ${activeSession}`);
 				await sessionsManagementService.unarchiveSession(activeSession);
 			}
 			return;
@@ -983,6 +1025,7 @@ registerAction2(class RenameSessionAction extends Action2 {
 			return;
 		}
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): quickInputService → ${quickInputService}`);
 		const sessionsManagementService = accessor.get(ISessionsManagementService);
 		const newTitle = await quickInputService.input({
 			value: session.title.get(),
@@ -995,7 +1038,9 @@ registerAction2(class RenameSessionAction extends Action2 {
 			}
 		});
 		if (newTitle) {
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): newTitle → ${newTitle}`);
 			const trimmedTitle = newTitle.trim();
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): trimmedTitle → ${trimmedTitle}`);
 			if (trimmedTitle && trimmedTitle !== session.title.get().trim()) {
 				await sessionsManagementService.renameSession(session, trimmedTitle);
 			}
@@ -1143,6 +1188,7 @@ registerAction2(class OpenSessionToTheSideAction extends Action2 {
 		for (let i = 0; i < sessions.length - 1; i++) {
 			const session = sessions[i];
 			const visible = sessionsService.visibleSessions.get();
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): visible → ${visible}`);
 			const lastVisible = visible[visible.length - 1];
 			if (lastVisible && lastVisible.sessionId !== session.sessionId) {
 				sessionsService.insertAt(session, lastVisible.sessionId, 'right');
@@ -1153,7 +1199,9 @@ registerAction2(class OpenSessionToTheSideAction extends Action2 {
 		await openSessionToTheSide(sessionsService, lastRequested);
 
 		const visibleAfterOpen = sessionsService.visibleSessions.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): visibleAfterOpen → ${visibleAfterOpen}`);
 		const opened = visibleAfterOpen.find(s => s?.sessionId === lastRequested.sessionId);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): opened → ${opened}`);
 		if (opened) {
 			sessionsPartService.focusSession(opened);
 		}
@@ -1204,6 +1252,7 @@ abstract class BaseUnarchiveActiveSessionAction extends Action2 {
 		const sessionsManagementService = accessor.get(ISessionsManagementService);
 		const sessionsService = accessor.get(ISessionsService);
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		if (!activeSession || activeSession.status.get() === SessionStatus.Untitled) {
 			return;
 		}
@@ -1225,6 +1274,8 @@ class RestoreActiveSessionAction extends BaseUnarchiveActiveSessionAction {
 }
 
 function getSessionsArchiveActionConstructors(wording: ChatSessionArchiveActionWording): readonly { new(): Action2 }[] {
+	consoleObservableLogger.debug(`>>> Entering getSessionsArchiveActionConstructors(wording=${wording})`);
+	consoleObservableLogger.debug(`<<< Exiting getSessionsArchiveActionConstructors(wording=${wording})`);
 	return wording === ChatSessionArchiveActionWording.MarkAsDone
 		? [
 			MarkSectionSessionsDoneAction,
@@ -1252,10 +1303,12 @@ class SessionsArchiveActionsContribution extends Disposable implements IWorkbenc
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService})`);
 		this.registerActions();
 		this._register(this.configurationService.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration(ChatSessionArchiveActionWordingSettingId)) {
 				this.registerActions();
+				consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService})`);
 			}
 		}));
 	}
@@ -1263,8 +1316,11 @@ class SessionsArchiveActionsContribution extends Disposable implements IWorkbenc
 	private registerActions(): void {
 		this.actionRegistrations.clear();
 		const wording = getChatSessionArchiveActionWording(this.configurationService);
+		consoleObservableLogger.debug(`registerActions(): wording → ${wording}`);
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		for (const action of getSessionsArchiveActionConstructors(wording)) {
 			this.actionRegistrations.add(registerAction2(action));
+			consoleObservableLogger.debug('<<< Exiting registerActions()');
 		}
 	}
 }
@@ -1295,9 +1351,13 @@ registerAction2(class MarkAllAutomationRunsReadAction extends Action2 {
 	}
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const automationService = accessor.get(IAutomationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): automationService → ${automationService}`);
 		const sessionsManagementService = accessor.get(ISessionsManagementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): sessionsManagementService → ${sessionsManagementService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsManagementService → ${sessionsManagementService}`);
 
 		const runs = automationService.runs.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): runs → ${runs}`);
 		const sessions = new Map<string, ISession>();
 		for (const run of runs) {
 			if ((run.status === 'completed' || run.status === 'failed') && run.sessionResource) {

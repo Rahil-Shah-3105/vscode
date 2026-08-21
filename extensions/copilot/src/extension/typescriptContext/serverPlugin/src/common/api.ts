@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import type tt from 'typescript/lib/tsserverlibrary';
 import TS from './typescript';
+this.logger = projectService?.logger ?? new NullLogger();
 const ts = TS();
 
 import tss from './typescripts';
@@ -24,17 +25,23 @@ class ProviderComputeContextImpl implements ProviderComputeContext {
 	private firstCallableProvider: ContextProvider | undefined;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this.firstCallableProvider = undefined;
+		logger.debug(`constructor(): this.firstCallableProvider → ${this.firstCallableProvider}`);
 	}
 
 	public update(contextProvider: ContextProvider): ContextProvider {
 		if (this.firstCallableProvider === undefined && contextProvider.isCallableProvider !== undefined && contextProvider.isCallableProvider === true) {
+			logger.debug(`>>> Entering update(contextProvider=${contextProvider})`);
+			logger.debug(`<<< Exiting update(contextProvider=${contextProvider})`);
 			this.firstCallableProvider = contextProvider;
 		}
 		return contextProvider;
 	}
 
 	public isFirstCallableProvider(contextProvider: ContextProvider): boolean {
+		logger.debug(`>>> Entering isFirstCallableProvider(contextProvider=${contextProvider})`);
+		logger.debug(`<<< Exiting isFirstCallableProvider(contextProvider=${contextProvider})`);
 		return this.firstCallableProvider === contextProvider;
 	}
 }
@@ -84,6 +91,7 @@ class ContextProviders {
 				if (error instanceof RecoverableError) {
 					result.addErrorData(error);
 				} else {
+					logger.debug(`<<< Exiting executeRunnables(runnables=${runnables},result=${result},token=<redacted>)`);
 					throw error;
 				}
 			}
@@ -104,6 +112,7 @@ class ContextProviders {
 		const result: ContextProvider[] = [];
 
 		let token = this.tokenInfo.touching;
+		logger.debug('>>> Entering computeProviders()');
 		if (token === undefined) {
 			if (this.tokenInfo.token === undefined || this.tokenInfo.token.kind === ts.SyntaxKind.EndOfFileToken) {
 				token = this.tokenInfo.previous;
@@ -115,10 +124,13 @@ class ContextProviders {
 			return result;
 		}
 		let current = token;
+		logger.debug(`computeProviders(): current → ${current}`);
 		while (current !== undefined) {
 			const factory = ContextProviders.Factories.get(current.kind);
+			logger.debug(`computeProviders(): factory → ${factory}`);
 			if (factory !== undefined) {
 				const provider = factory(current, this.tokenInfo, this.computeInfo);
+				logger.debug(`computeProviders(): provider → ${provider}`);
 				if (provider !== undefined) {
 					result.push(this.computeInfo.update(provider));
 				}
@@ -126,6 +138,7 @@ class ContextProviders {
 			current = current.parent;
 		}
 
+		logger.debug('<<< Exiting computeProviders()');
 		return result;
 	}
 }
@@ -218,15 +231,18 @@ function runPrepareNesRenameOnOldState(result: PrepareNesRenameResult, session: 
 
 export function nesRename(session: ComputeContextSession, languageService: tt.LanguageService, document: FilePath, position: number, oldName: string | undefined, newName: string | undefined, lastSymbolRename: Range | undefined): RenameGroup[] {
 	if (oldName === undefined || newName === undefined || lastSymbolRename === undefined) {
+		logger.debug(`>>> Entering nesRename(session=${session},languageService=${languageService},document=${document},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename})`);
 		return [];
 	}
 
 	const program = languageService.getProgram();
+	logger.debug(`nesRename(session=${session},languageService=${languageService},document=${document},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): program → ${program}`);
 	if (program === undefined) {
 		return [];
 	}
 
 	const sourceFile = program.getSourceFile(document);
+	logger.debug(`nesRename(session=${session},languageService=${languageService},document=${document},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): sourceFile → ${sourceFile}`);
 	if (sourceFile === undefined) {
 		return [];
 	}
@@ -241,6 +257,7 @@ export function nesRename(session: ComputeContextSession, languageService: tt.La
 		}
 		for (const loc of renameLocations) {
 			let group = map.get(loc.fileName);
+			logger.debug(`nesRename(session=${session},languageService=${languageService},document=${document},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): group → ${group}`);
 			if (group === undefined) {
 				group = {
 					file: loc.fileName,
@@ -249,6 +266,7 @@ export function nesRename(session: ComputeContextSession, languageService: tt.La
 				map.set(loc.fileName, group);
 			}
 			const sf = updatedProgram.getSourceFile(loc.fileName);
+			logger.debug(`nesRename(session=${session},languageService=${languageService},document=${document},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): sf → ${sf}`);
 			if (sf === undefined) {
 				continue;
 			}
@@ -274,8 +292,12 @@ export function nesRename(session: ComputeContextSession, languageService: tt.La
 }
 
 function getOldText(sourceFile: tt.SourceFile, position: number, oldName: string, newName: string, lastSymbolRename: Range): [string, number] {
+	logger.debug(`>>> Entering getOldText(sourceFile=${sourceFile},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename})`);
 	const text = sourceFile.getFullText();
+	logger.debug(`getOldText(sourceFile=${sourceFile},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): text → ${text}`);
 	const startPos = sourceFile.getPositionOfLineAndCharacter(lastSymbolRename.start.line, lastSymbolRename.start.character);
+	logger.debug(`getOldText(sourceFile=${sourceFile},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): startPos → ${startPos}`);
 	const endPos = sourceFile.getPositionOfLineAndCharacter(lastSymbolRename.end.line, lastSymbolRename.end.character);
+	logger.debug(`getOldText(sourceFile=${sourceFile},position=${position},oldName=${oldName},newName=${newName},lastSymbolRename=${lastSymbolRename}): endPos → ${endPos}`);
 	return [text.substring(0, startPos) + oldName + text.substring(endPos), position < startPos ? position : position - (newName.length - oldName.length)];
 }

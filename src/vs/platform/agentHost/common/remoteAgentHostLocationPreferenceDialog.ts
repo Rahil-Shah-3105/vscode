@@ -7,6 +7,7 @@ import { CancellationToken } from '../../../base/common/cancellation.js';
 import { Codicon } from '../../../base/common/codicons.js';
 import { createMarkdownCommandLink, MarkdownString } from '../../../base/common/htmlContent.js';
 import Severity from '../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../nls.js';
 import { IDialogService } from '../../dialogs/common/dialogs.js';
 import { RemoteAgentHostLocationPreference } from './remoteAgentHostLocationPreference.js';
@@ -35,12 +36,16 @@ interface IRemoteAgentHostLocationOption {
  * semantics). No marker is added when there is no current preference.
  */
 function withCurrentPreferenceMarker(detail: string, preference: RemoteAgentHostLocationPreference, currentPreference: RemoteAgentHostLocationPreference | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering withCurrentPreferenceMarker(detail=${detail},preference=${preference},currentPreference=${currentPreference})`);
+	consoleObservableLogger.debug(`<<< Exiting withCurrentPreferenceMarker(detail=${detail},preference=${preference},currentPreference=${currentPreference})`);
 	return preference === currentPreference
 		? detail + localize('remoteAgentHostLocation.current', " (Current)")
 		: detail;
 }
 
 function remoteAgentHostLocationOptions(productName: string, currentPreference: RemoteAgentHostLocationPreference | undefined): IRemoteAgentHostLocationOption[] {
+	consoleObservableLogger.debug(`>>> Entering remoteAgentHostLocationOptions(productName=${productName},currentPreference=${currentPreference})`);
+	consoleObservableLogger.debug(`<<< Exiting remoteAgentHostLocationOptions(productName=${productName},currentPreference=${currentPreference})`);
 	return [
 		{
 			preference: 'dedicated',
@@ -63,8 +68,10 @@ function remoteAgentHostLocationOptions(productName: string, currentPreference: 
  */
 export function orderRemoteAgentHostLocationOptions(productName: string, currentPreference: RemoteAgentHostLocationPreference | undefined): IRemoteAgentHostLocationOption[] {
 	const options = remoteAgentHostLocationOptions(productName, currentPreference);
+	consoleObservableLogger.debug(`orderRemoteAgentHostLocationOptions(productName=${productName},currentPreference=${currentPreference}): options → ${options}`);
 	const current = options.find(option => option.preference === currentPreference);
 	if (!current) {
+		consoleObservableLogger.debug(`>>> Entering orderRemoteAgentHostLocationOptions(productName=${productName},currentPreference=${currentPreference})`);
 		return options;
 	}
 	return [current, ...options.filter(option => option !== current)];

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -69,6 +70,7 @@ export class ChatEditingNotebookCellEntry extends Disposable {
 
 		this._register(this._textModelChangeService.onDidUserEditModel(() => {
 			const didResetToOriginalContent = this.modifiedModel.getValue() === this.initialContent;
+			consoleObservableLogger.debug(`constructor(notebookUri=${notebookUri},cell=${cell},modifiedModel=${modifiedModel},originalModel=${originalModel},isExternalEditInProgress=${isExternalEditInProgress},disposables=${disposables},notebookEditorService=${notebookEditorService},instantiationService=${instantiationService}): didResetToOriginalContent → ${didResetToOriginalContent}`);
 			if (this._stateObs.get() === ModifiedFileEntryState.Modified && didResetToOriginalContent) {
 				this._stateObs.set(ModifiedFileEntryState.Rejected, undefined);
 			}
@@ -76,46 +78,58 @@ export class ChatEditingNotebookCellEntry extends Disposable {
 	}
 
 	public clearCurrentEditLineDecoration() {
+		consoleObservableLogger.debug('>>> Entering clearCurrentEditLineDecoration()');
 		if (this.modifiedModel.isDisposed()) {
 			return;
 		}
 		this._textModelChangeService.clearCurrentEditLineDecoration();
+		consoleObservableLogger.debug('<<< Exiting clearCurrentEditLineDecoration()');
 	}
 
 	async acceptAgentEdits(textEdits: TextEdit[], isLastEdits: boolean, responseModel: IChatResponseModel | undefined): Promise<void> {
 		const { maxLineNumber } = await this._textModelChangeService.acceptAgentEdits(this.modifiedModel.uri, textEdits, isLastEdits, responseModel);
 
 		transaction((tx) => {
+			consoleObservableLogger.debug(`>>> Entering acceptAgentEdits(textEdits=${textEdits},isLastEdits=${isLastEdits},responseModel=${responseModel})`);
 			if (!isLastEdits) {
 				this._stateObs.set(ModifiedFileEntryState.Modified, tx);
 				this._maxModifiedLineNumber.set(maxLineNumber, tx);
 
 			} else {
 				this._maxModifiedLineNumber.set(0, tx);
+				consoleObservableLogger.debug(`<<< Exiting acceptAgentEdits(textEdits=${textEdits},isLastEdits=${isLastEdits},responseModel=${responseModel})`);
 			}
 		});
 	}
 
 	revertMarkdownPreviewState(): void {
 		if (this.cell.cellKind !== CellKind.Markup) {
+			consoleObservableLogger.debug('>>> Entering revertMarkdownPreviewState()');
+			consoleObservableLogger.debug('<<< Exiting revertMarkdownPreviewState()');
 			return;
 		}
 
 		const notebookEditor = this.notebookEditorService.retrieveExistingWidgetFromURI(this.notebookUri)?.value;
+		consoleObservableLogger.debug(`revertMarkdownPreviewState(): notebookEditor → ${notebookEditor}`);
 		if (notebookEditor) {
 			const vm = notebookEditor.getCellByHandle(this.cell.handle);
 			if (vm?.getEditState() === CellEditState.Editing &&
 				(vm.editStateSource === 'chatEdit' || vm.editStateSource === 'chatEditNavigation')) {
+				consoleObservableLogger.debug(`revertMarkdownPreviewState(): vm → ${vm}`);
 				vm?.updateEditState(CellEditState.Preview, 'chatEdit');
 			}
 		}
 	}
 
 	public async keep(change: DetailedLineRangeMapping): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering keep(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting keep(change=${change})`);
 		return this._textModelChangeService.diffInfo.get().keep(change);
 	}
 
 	public async undo(change: DetailedLineRangeMapping): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering undo(change=${change})`);
+		consoleObservableLogger.debug(`<<< Exiting undo(change=${change})`);
 		return this._textModelChangeService.diffInfo.get().undo(change);
 	}
 }

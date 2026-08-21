@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { Node, HtmlNode, Rule, Property, Stylesheet } from 'EmmetFlatNode';
 import { getEmmetHelper, getFlatNode, getHtmlFlatNode, getMappingForIncludedLanguages, validate, getEmmetConfiguration, isStyleSheet, getEmmetMode, parsePartialStylesheet, isStyleAttribute, getEmbeddedCssNodeIfAny, allowedMimeTypesInScriptTag, toLSTextDocument, isOffsetInsideOpenOrCloseTag } from './util';
 import { getRootNode as parseDocument } from './parseDocument';
@@ -31,6 +32,7 @@ interface PreviewRangesWithContent {
 
 export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 	if (!validate(false)) {
+		logger.debug(`>>> Entering wrapWithAbbreviation(args=${args})`);
 		return false;
 	}
 
@@ -43,9 +45,12 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 	}
 	// we know it's not stylesheet due to the validate(false) call above
 	const syntax = getSyntaxFromArgs(args) || 'html';
+	logger.debug(`wrapWithAbbreviation(args=${args}): syntax → ${syntax}`);
 	const rootNode = parseDocument(document, true);
+	logger.debug(`wrapWithAbbreviation(args=${args}): rootNode → ${rootNode}`);
 
 	const helper = getEmmetHelper();
+	logger.debug(`wrapWithAbbreviation(args=${args}): helper → ${helper}`);
 
 	const operationRanges = Array.from(editor.selections).sort((a, b) => a.start.compareTo(b.start)).map(selection => {
 		let rangeToReplace: vscode.Range = selection;
@@ -54,8 +59,11 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 			let { start, end } = rangeToReplace;
 
 			const startOffset = document.offsetAt(start);
+			logger.debug(`wrapWithAbbreviation(args=${args}): startOffset → ${startOffset}`);
 			const documentText = document.getText();
+			logger.debug(`wrapWithAbbreviation(args=${args}): documentText → ${documentText}`);
 			const startNode = getHtmlFlatNode(documentText, rootNode, startOffset, true);
+			logger.debug(`wrapWithAbbreviation(args=${args}): startNode → ${startNode}`);
 			if (startNode && isOffsetInsideOpenOrCloseTag(startNode, startOffset)) {
 				start = document.positionAt(startNode.start);
 				const nodeEndPosition = document.positionAt(startNode.end);
@@ -63,11 +71,15 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 			}
 
 			const endOffset = document.offsetAt(end);
+			logger.debug(`wrapWithAbbreviation(args=${args}): endOffset → ${endOffset}`);
 			const endNode = getHtmlFlatNode(documentText, rootNode, endOffset, true);
+			logger.debug(`wrapWithAbbreviation(args=${args}): endNode → ${endNode}`);
 			if (endNode && isOffsetInsideOpenOrCloseTag(endNode, endOffset)) {
 				const nodeStartPosition = document.positionAt(endNode.start);
+				logger.debug(`wrapWithAbbreviation(args=${args}): nodeStartPosition → ${nodeStartPosition}`);
 				start = nodeStartPosition.isBefore(start) ? nodeStartPosition : start;
 				const nodeEndPosition = document.positionAt(endNode.end);
+				logger.debug(`wrapWithAbbreviation(args=${args}): nodeEndPosition → ${nodeEndPosition}`);
 				end = nodeEndPosition.isAfter(end) ? nodeEndPosition : end;
 			}
 
@@ -85,6 +97,7 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 
 		// ignore whitespace on the first line
 		const firstLineOfRange = document.lineAt(rangeToReplace.start);
+		logger.debug(`wrapWithAbbreviation(args=${args}): firstLineOfRange → ${firstLineOfRange}`);
 		if (!firstLineOfRange.isEmptyOrWhitespace && firstLineOfRange.firstNonWhitespaceCharacterIndex > rangeToReplace.start.character) {
 			rangeToReplace = rangeToReplace.with(new vscode.Position(rangeToReplace.start.line, firstLineOfRange.firstNonWhitespaceCharacterIndex));
 		}
@@ -97,6 +110,7 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 		} else {
 			mergedRanges.push(range);
 		}
+	logger.debug(`wrapWithAbbreviation(args=${args}): operationRanges → ${operationRanges}`);
 		return mergedRanges;
 	}, [] as vscode.Range[]);
 
@@ -134,25 +148,33 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 
 	const { tabSize, insertSpaces } = editor.options;
 	const indent = insertSpaces ? ' '.repeat(tabSize as number) : '\t';
+	logger.debug(`wrapWithAbbreviation(args=${args}): indent → ${indent}`);
 
 	function revertPreview(): Thenable<boolean> {
 		return editor.edit(builder => {
+		logger.debug('>>> Entering revertPreview()');
 			for (const rangeToReplace of rangesToReplace) {
+				logger.debug('<<< Exiting revertPreview()');
 				builder.replace(rangeToReplace.previewRange, rangeToReplace.originalContent);
 				rangeToReplace.previewRange = rangeToReplace.originalRange;
+				logger.debug(`revertPreview(): rangeToReplace.previewRange → ${rangeToReplace.previewRange}`);
 			}
 		}, { undoStopBefore: false, undoStopAfter: false });
 	}
 
 	function applyPreview(expandAbbrList: ExpandAbbreviationInput[]): Thenable<boolean> {
 		let lastOldPreviewRange = new vscode.Range(0, 0, 0, 0);
+		logger.debug(`applyPreview(expandAbbrList=${expandAbbrList}): lastOldPreviewRange → ${lastOldPreviewRange}`);
 		let lastNewPreviewRange = new vscode.Range(0, 0, 0, 0);
+		logger.debug(`applyPreview(expandAbbrList=${expandAbbrList}): lastNewPreviewRange → ${lastNewPreviewRange}`);
 		let totalNewLinesInserted = 0;
 
+		logger.debug(`>>> Entering applyPreview(expandAbbrList=${expandAbbrList})`);
 		return editor.edit(builder => {
 			// the edits are applied in order top-down
 			for (let i = 0; i < rangesToReplace.length; i++) {
 				const expandedText = expandAbbr(expandAbbrList[i]) || '';
+				logger.debug(`applyPreview(expandAbbrList=${expandAbbrList}): expandedText → ${expandedText}`);
 				if (!expandedText) {
 					// Failed to expand text. We already showed an error inside expandAbbr.
 					break;
@@ -180,6 +202,8 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 				const newPreviewLineEnd = oldPreviewRange.end.line + totalNewLinesInserted + newLinesInserted;
 				let newPreviewEnd = expandedTextLines[expandedTextLines.length - 1].length;
 				if (i > 0 && newPreviewLineEnd === lastNewPreviewRange.end.line) {
+					logger.debug(`applyPreview(expandAbbrList=${expandAbbrList}): newPreviewStart → ${newPreviewStart}`);
+					logger.debug(`applyPreview(expandAbbrList=${expandAbbrList}): expandedTextLines → ${expandedTextLines}`);
 					// If newPreviewLineEnd is equal to the previous expandedText lineEnd,
 					// set newPreviewStart to the length of the previous expandedText in that line
 					// plus the number of characters between both selections.
@@ -204,12 +228,16 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 	let inPreviewMode = false;
 	async function makeChanges(inputAbbreviation: string | undefined, previewChanges: boolean): Promise<boolean> {
 		const isAbbreviationValid = !!inputAbbreviation && !!inputAbbreviation.trim() && helper.isAbbreviationValid(syntax, inputAbbreviation);
+		logger.debug(`makeChanges(inputAbbreviation=${inputAbbreviation},previewChanges=${previewChanges}): isAbbreviationValid → ${isAbbreviationValid}`);
 		const extractedResults = isAbbreviationValid ? helper.extractAbbreviationFromText(inputAbbreviation!, syntax) : undefined;
+		logger.debug(`makeChanges(inputAbbreviation=${inputAbbreviation},previewChanges=${previewChanges}): extractedResults → ${extractedResults}`);
 		if (!extractedResults) {
+			logger.debug(`>>> Entering makeChanges(inputAbbreviation=${inputAbbreviation},previewChanges=${previewChanges})`);
 			if (inPreviewMode) {
 				inPreviewMode = false;
 				await revertPreview();
 			}
+			logger.debug(`<<< Exiting makeChanges(inputAbbreviation=${inputAbbreviation},previewChanges=${previewChanges})`);
 			return false;
 		}
 
@@ -242,7 +270,9 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 	let currentValue = '';
 	async function inputChanged(value: string): Promise<string> {
 		if (value !== currentValue) {
+			logger.debug(`>>> Entering inputChanged(value=${value})`);
 			currentValue = value;
+			logger.debug(`<<< Exiting inputChanged(value=${value})`);
 			await makeChanges(value, true);
 		}
 		return '';
@@ -263,6 +293,8 @@ export async function wrapWithAbbreviation(args: any): Promise<boolean> {
 
 export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined> {
 	if (!validate() || !vscode.window.activeTextEditor) {
+		logger.debug(`>>> Entering expandEmmetAbbreviation(args=${args})`);
+		logger.debug(`<<< Exiting expandEmmetAbbreviation(args=${args})`);
 		return fallbackTab();
 	}
 
@@ -278,7 +310,9 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 		}
 
 		const prevPositionAnchor = anchor.translate(0, -1);
+		logger.debug(`expandEmmetAbbreviation(args=${args}): prevPositionAnchor → ${prevPositionAnchor}`);
 		const prevText = vscode.window.activeTextEditor.document.getText(new vscode.Range(prevPositionAnchor, anchor));
+		logger.debug(`expandEmmetAbbreviation(args=${args}): prevText → ${prevText}`);
 		if (prevText === ' ' || prevText === '\t') {
 			return fallbackTab();
 		}
@@ -289,11 +323,13 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 		args['language'] = vscode.window.activeTextEditor.document.languageId;
 	} else {
 		const excludedLanguages = vscode.workspace.getConfiguration('emmet')['excludeLanguages'] ? vscode.workspace.getConfiguration('emmet')['excludeLanguages'] : [];
+		logger.debug(`expandEmmetAbbreviation(args=${args}): excludedLanguages → ${excludedLanguages}`);
 		if (excludedLanguages.includes(vscode.window.activeTextEditor.document.languageId)) {
 			return fallbackTab();
 		}
 	}
 	const syntax = getSyntaxFromArgs(args);
+	logger.debug(`expandEmmetAbbreviation(args=${args}): syntax → ${syntax}`);
 	if (!syntax) {
 		return fallbackTab();
 	}
@@ -311,9 +347,12 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 	const helper = getEmmetHelper();
 
 	const getAbbreviation = (document: vscode.TextDocument, selection: vscode.Selection, position: vscode.Position, syntax: string): [vscode.Range | null, string, string | undefined] => {
+		logger.debug(`>>> Entering getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax})`);
 		position = document.validatePosition(position);
 		let rangeToReplace: vscode.Range = selection;
+		logger.debug(`getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax}): position → ${position}`);
 		let abbr = document.getText(rangeToReplace);
+		logger.debug(`getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax}): abbr → ${abbr}`);
 		if (!rangeToReplace.isEmpty) {
 			const extractedResults = helper.extractAbbreviationFromText(abbr, syntax);
 			if (extractedResults) {
@@ -323,12 +362,15 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 		}
 
 		const currentLine = editor.document.lineAt(position.line).text;
+		logger.debug(`getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax}): currentLine → ${currentLine}`);
 		const textTillPosition = currentLine.substr(0, position.character);
+		logger.debug(`getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax}): textTillPosition → ${textTillPosition}`);
 
 		// Expand cases like <div to <div></div> explicitly
 		// else we will end up with <<div></div>
 		if (syntax === 'html') {
 			const matches = textTillPosition.match(/<(\w+)$/);
+			logger.debug(`getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax}): matches → ${matches}`);
 			if (matches) {
 				abbr = matches[1];
 				rangeToReplace = new vscode.Range(position.translate(0, -(abbr.length + 1)), position);
@@ -336,6 +378,7 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 			}
 		}
 		const extractedResults = helper.extractAbbreviation(toLSTextDocument(editor.document), position, { lookAhead: false });
+		logger.debug(`getAbbreviation(document=${document},selection=${selection},position=${position},syntax=${syntax}): extractedResults → ${extractedResults}`);
 		if (!extractedResults) {
 			return [null, '', ''];
 		}
@@ -345,6 +388,7 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 	};
 
 	const selectionsInReverseOrder = editor.selections.slice(0);
+	logger.debug(`expandEmmetAbbreviation(args=${args}): selectionsInReverseOrder → ${selectionsInReverseOrder}`);
 	selectionsInReverseOrder.sort((a, b) => {
 		const posA = a.isReversed ? a.anchor : a.active;
 		const posB = b.isReversed ? b.anchor : b.active;
@@ -353,17 +397,20 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 
 	let rootNode: Node | undefined;
 	function getRootNode() {
+		logger.debug('>>> Entering getRootNode()');
 		if (rootNode) {
 			return rootNode;
 		}
 
 		const usePartialParsing = vscode.workspace.getConfiguration('emmet')['optimizeStylesheetParsing'] === true;
+		logger.debug(`getRootNode(): usePartialParsing → ${usePartialParsing}`);
 		if (editor.selections.length === 1 && isStyleSheet(editor.document.languageId) && usePartialParsing && editor.document.lineCount > 1000) {
 			rootNode = parsePartialStylesheet(editor.document, editor.selection.isReversed ? editor.selection.anchor : editor.selection.active);
 		} else {
 			rootNode = parseDocument(editor.document, true);
 		}
 
+		logger.debug('<<< Exiting getRootNode()');
 		return rootNode;
 	}
 
@@ -419,6 +466,8 @@ export function expandEmmetAbbreviation(args: any): Thenable<boolean | undefined
 
 function fallbackTab(): Thenable<boolean | undefined> {
 	if (vscode.workspace.getConfiguration('emmet')['triggerExpansionOnTab'] === true) {
+		logger.debug('>>> Entering fallbackTab()');
+	logger.debug('<<< Exiting fallbackTab()');
 		return vscode.commands.executeCommand('tab');
 	}
 	return Promise.resolve(true);
@@ -624,6 +673,7 @@ export function isValidLocationForEmmetAbbreviation(document: vscode.TextDocumen
  */
 async function expandAbbreviationInRange(editor: vscode.TextEditor, expandAbbrList: ExpandAbbreviationInput[], insertSameSnippet: boolean): Promise<boolean> {
 	if (!expandAbbrList || expandAbbrList.length === 0) {
+		logger.debug(`>>> Entering expandAbbreviationInRange(editor=${editor},expandAbbrList=${expandAbbrList},insertSameSnippet=${insertSameSnippet})`);
 		return false;
 	}
 
@@ -648,10 +698,12 @@ async function expandAbbreviationInRange(editor: vscode.TextEditor, expandAbbrLi
 	// all cursors are maintained after snippet insertion
 	const anyExpandAbbrInput = expandAbbrList[0];
 	const expandedText = expandAbbr(anyExpandAbbrInput);
+	logger.debug(`expandAbbreviationInRange(editor=${editor},expandAbbrList=${expandAbbrList},insertSameSnippet=${insertSameSnippet}): expandedText → ${expandedText}`);
 	const allRanges = expandAbbrList.map(value => value.rangeToReplace);
 	if (expandedText) {
 		return editor.insertSnippet(new vscode.SnippetString(expandedText), allRanges);
 	}
+	logger.debug(`expandAbbreviationInRange(editor=${editor},expandAbbrList=${expandAbbrList},insertSameSnippet=${insertSameSnippet}): allRanges → ${allRanges}`);
 	return false;
 }
 
@@ -660,9 +712,12 @@ async function expandAbbreviationInRange(editor: vscode.TextEditor, expandAbbrLi
  */
 function expandAbbr(input: ExpandAbbreviationInput): string | undefined {
 	const helper = getEmmetHelper();
+	logger.debug(`expandAbbr(input=${input}): helper → ${helper}`);
 	const expandOptions = helper.getExpandOptions(input.syntax, getEmmetConfiguration(input.syntax), input.filter);
+	logger.debug(`expandAbbr(input=${input}): expandOptions → ${expandOptions}`);
 
 	if (input.textToWrap) {
+		logger.debug(`>>> Entering expandAbbr(input=${input})`);
 		// escape ${ sections, fixes #122231
 		input.textToWrap = input.textToWrap.map(e => e.replace(/\$\{/g, '\\\$\{'));
 		if (input.filter && input.filter.includes('t')) {
@@ -686,6 +741,8 @@ function expandAbbr(input: ExpandAbbreviationInput): string | undefined {
 			if (input.baseIndent) {
 				expandOptions.options['output.baseIndent'] = input.baseIndent;
 			}
+		logger.error(`Exception in expandAbbr(input=${input}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting expandAbbr(input=${input})`);
 		}
 	}
 
@@ -701,14 +758,19 @@ function expandAbbr(input: ExpandAbbreviationInput): string | undefined {
 
 export function getSyntaxFromArgs(args: { [x: string]: string }): string | undefined {
 	const mappedModes = getMappingForIncludedLanguages();
+	logger.debug(`getSyntaxFromArgs(args=${args}): mappedModes → ${mappedModes}`);
 	const language: string = args['language'];
 	const parentMode: string = args['parentMode'];
 	const excludedLanguages = vscode.workspace.getConfiguration('emmet')['excludeLanguages'] ? vscode.workspace.getConfiguration('emmet')['excludeLanguages'] : [];
+	logger.debug(`getSyntaxFromArgs(args=${args}): excludedLanguages → ${excludedLanguages}`);
 	if (excludedLanguages.includes(language)) {
+		logger.debug(`>>> Entering getSyntaxFromArgs(args=${args})`);
+		logger.debug(`<<< Exiting getSyntaxFromArgs(args=${args})`);
 		return;
 	}
 
 	let syntax = getEmmetMode(mappedModes[language] ?? language, mappedModes, excludedLanguages);
+	logger.debug(`getSyntaxFromArgs(args=${args}): syntax → ${syntax}`);
 	if (!syntax) {
 		syntax = getEmmetMode(mappedModes[parentMode] ?? parentMode, mappedModes, excludedLanguages);
 	}

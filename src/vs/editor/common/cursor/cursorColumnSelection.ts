@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,7 @@ import { Range } from '../core/range.js';
 export class ColumnSelection {
 
 	public static columnSelect(config: CursorConfiguration, model: ICursorSimpleModel, fromLineNumber: number, fromVisibleColumn: number, toLineNumber: number, toVisibleColumn: number): IColumnSelectResult {
+		consoleObservableLogger.debug(`>>> Entering columnSelect(config=${config},model=${model},fromLineNumber=${fromLineNumber},fromVisibleColumn=${fromVisibleColumn},toLineNumber=${toLineNumber},toVisibleColumn=${toVisibleColumn})`);
 		const lineCount = Math.abs(toLineNumber - fromLineNumber) + 1;
 		const reversed = (fromLineNumber > toLineNumber);
 		const isRTL = (fromVisibleColumn > toVisibleColumn);
@@ -66,6 +68,7 @@ export class ColumnSelection {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting columnSelect(config=${config},model=${model},fromLineNumber=${fromLineNumber},fromVisibleColumn=${fromVisibleColumn},toLineNumber=${toLineNumber},toVisibleColumn=${toVisibleColumn})`);
 		return {
 			viewStates: result,
 			reversed: reversed,
@@ -79,6 +82,8 @@ export class ColumnSelection {
 	public static columnSelectLeft(config: CursorConfiguration, model: ICursorSimpleModel, prevColumnSelectData: IColumnSelectData): IColumnSelectResult {
 		let toViewVisualColumn = prevColumnSelectData.toViewVisualColumn;
 		if (toViewVisualColumn > 0) {
+			consoleObservableLogger.debug(`>>> Entering columnSelectLeft(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData})`);
+			consoleObservableLogger.debug(`<<< Exiting columnSelectLeft(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData})`);
 			toViewVisualColumn--;
 		}
 
@@ -87,11 +92,18 @@ export class ColumnSelection {
 
 	public static columnSelectRight(config: CursorConfiguration, model: ICursorSimpleModel, prevColumnSelectData: IColumnSelectData): IColumnSelectResult {
 		let maxVisualViewColumn = 0;
+		consoleObservableLogger.debug(`columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData}): maxVisualViewColumn → ${maxVisualViewColumn}`);
 		const minViewLineNumber = Math.min(prevColumnSelectData.fromViewLineNumber, prevColumnSelectData.toViewLineNumber);
+		consoleObservableLogger.debug(`columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData}): minViewLineNumber → ${minViewLineNumber}`);
 		const maxViewLineNumber = Math.max(prevColumnSelectData.fromViewLineNumber, prevColumnSelectData.toViewLineNumber);
+		consoleObservableLogger.debug(`columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData}): maxViewLineNumber → ${maxViewLineNumber}`);
 		for (let lineNumber = minViewLineNumber; lineNumber <= maxViewLineNumber; lineNumber++) {
+			consoleObservableLogger.debug(`>>> Entering columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData})`);
 			const lineMaxViewColumn = model.getLineMaxColumn(lineNumber);
 			const lineMaxVisualViewColumn = config.visibleColumnFromColumn(model, new Position(lineNumber, lineMaxViewColumn));
+			consoleObservableLogger.debug(`columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData}): lineMaxViewColumn → ${lineMaxViewColumn}`);
+			consoleObservableLogger.debug(`columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData}): lineMaxVisualViewColumn → ${lineMaxVisualViewColumn}`);
+			consoleObservableLogger.debug(`<<< Exiting columnSelectRight(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData})`);
 			maxVisualViewColumn = Math.max(maxVisualViewColumn, lineMaxVisualViewColumn);
 		}
 
@@ -104,14 +116,20 @@ export class ColumnSelection {
 	}
 
 	public static columnSelectUp(config: CursorConfiguration, model: ICursorSimpleModel, prevColumnSelectData: IColumnSelectData, isPaged: boolean): IColumnSelectResult {
+		consoleObservableLogger.debug(`>>> Entering columnSelectUp(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData},isPaged=${isPaged})`);
 		const linesCount = isPaged ? config.pageSize : 1;
 		const toViewLineNumber = Math.max(1, prevColumnSelectData.toViewLineNumber - linesCount);
+		consoleObservableLogger.debug(`columnSelectUp(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData},isPaged=${isPaged}): toViewLineNumber → ${toViewLineNumber}`);
+		consoleObservableLogger.debug(`<<< Exiting columnSelectUp(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData},isPaged=${isPaged})`);
 		return this.columnSelect(config, model, prevColumnSelectData.fromViewLineNumber, prevColumnSelectData.fromViewVisualColumn, toViewLineNumber, prevColumnSelectData.toViewVisualColumn);
 	}
 
 	public static columnSelectDown(config: CursorConfiguration, model: ICursorSimpleModel, prevColumnSelectData: IColumnSelectData, isPaged: boolean): IColumnSelectResult {
+		consoleObservableLogger.debug(`>>> Entering columnSelectDown(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData},isPaged=${isPaged})`);
 		const linesCount = isPaged ? config.pageSize : 1;
 		const toViewLineNumber = Math.min(model.getLineCount(), prevColumnSelectData.toViewLineNumber + linesCount);
+		consoleObservableLogger.debug(`columnSelectDown(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData},isPaged=${isPaged}): toViewLineNumber → ${toViewLineNumber}`);
+		consoleObservableLogger.debug(`<<< Exiting columnSelectDown(config=${config},model=${model},prevColumnSelectData=${prevColumnSelectData},isPaged=${isPaged})`);
 		return this.columnSelect(config, model, prevColumnSelectData.fromViewLineNumber, prevColumnSelectData.fromViewVisualColumn, toViewLineNumber, prevColumnSelectData.toViewVisualColumn);
 	}
 }

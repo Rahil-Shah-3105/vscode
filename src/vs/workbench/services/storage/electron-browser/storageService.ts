@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,16 +29,23 @@ export class NativeWorkbenchStorageService extends RemoteStorageService {
 	}
 
 	protected override createApplicationSharedStorage(): IStorage {
+		consoleObservableLogger.debug('>>> Entering createApplicationSharedStorage()');
 		const channel = this.remoteService.getChannel('storage');
+		consoleObservableLogger.debug(`createApplicationSharedStorage(): channel → ${channel}`);
 		const storageDataBaseClient = this._register(new ApplicationSharedStorageDatabaseClient(channel));
+		consoleObservableLogger.debug(`createApplicationSharedStorage(): storageDataBaseClient → ${storageDataBaseClient}`);
 		const applicationSharedStorage = this._register(new MigratingStorage(storageDataBaseClient));
+		consoleObservableLogger.debug(`createApplicationSharedStorage(): applicationSharedStorage → ${applicationSharedStorage}`);
 		this._register(applicationSharedStorage.onDidChangeStorage(e => this.emitDidChangeValue(StorageScope.APPLICATION_SHARED, e)));
+		consoleObservableLogger.debug('<<< Exiting createApplicationSharedStorage()');
 		return applicationSharedStorage;
 	}
 
 	protected override async doInitialize(): Promise<void> {
 		await super.doInitialize();
 		const applicationSharedStorage = this.getStorage(StorageScope.APPLICATION_SHARED);
+		consoleObservableLogger.debug(`doInitialize(): applicationSharedStorage → ${applicationSharedStorage}`);
+		consoleObservableLogger.debug('>>> Entering doInitialize()');
 		if (applicationSharedStorage instanceof MigratingStorage) {
 			// Fall back to APPLICATION storage for transparent
 			// migration of keys moved to APPLICATION_SHARED scope. On hit, values
@@ -45,19 +53,24 @@ export class NativeWorkbenchStorageService extends RemoteStorageService {
 			let applicationSharedFallbackStorage;
 			if (this.workbenchEnvironmentService.isSessionsWindow) {
 				const channel = this.remoteService.getChannel('storage');
+				consoleObservableLogger.debug(`doInitialize(): channel → ${channel}`);
 				applicationSharedFallbackStorage = this._register(new Storage(this._register(new FallbackApplicationStorageDatabaseClient(channel))));
 				await applicationSharedFallbackStorage.init();
 			} else {
 				applicationSharedFallbackStorage = this.getStorage(StorageScope.APPLICATION);
 			}
 			if (applicationSharedFallbackStorage) {
+				consoleObservableLogger.debug(`doInitialize(): applicationSharedFallbackStorage → ${applicationSharedFallbackStorage}`);
 				applicationSharedStorage.setFallbackStorage(applicationSharedFallbackStorage, this.workbenchEnvironmentService.isSessionsWindow);
+				consoleObservableLogger.debug('<<< Exiting doInitialize()');
 			}
 		}
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.userDataProfileService.onDidChangeCurrentProfile(e => e.join(this.switchToProfile(e.profile))));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 }
 

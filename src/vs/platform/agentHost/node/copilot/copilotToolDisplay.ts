@@ -11,6 +11,7 @@ import { hash } from '../../../../base/common/hash.js';
 import { localize } from '../../../../nls.js';
 import type { IAgentToolPendingConfirmationSignal } from '../../common/agent.js';
 import type { ToolKind } from '../../common/meta/agentToolCallMeta.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { stripRedundantCdPrefix } from '../../common/commandLineHelpers.js';
 import { parsePartialToolInput } from '../../common/partialToolInput.js';
 import { StringOrMarkdown } from '../../common/state/protocol/state.js';
@@ -142,6 +143,8 @@ interface ICopilotViewToolArgs extends ICopilotFileToolArgs {
  */
 function formatViewRange(view_range: number[] | undefined): { startLine: number; endLine: number } | undefined {
 	if (!Array.isArray(view_range) || view_range.length !== 2) {
+		consoleObservableLogger.debug(`>>> Entering formatViewRange(view_range=${view_range})`);
+		consoleObservableLogger.debug(`<<< Exiting formatViewRange(view_range=${view_range})`);
 		return undefined;
 	}
 	const [startLine, endLine] = view_range;
@@ -235,7 +238,9 @@ interface ICopilotAgentToolArgs {
  * markdown code.
  */
 function getAgentId(parameters: Record<string, unknown> | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getAgentId(parameters=${parameters})`);
 	const agentId = (parameters as ICopilotAgentToolArgs | undefined)?.agent_id;
+	consoleObservableLogger.debug(`getAgentId(parameters=${parameters}): agentId → ${agentId}`);
 	return typeof agentId === 'string' && agentId.length > 0 ? agentId : undefined;
 }
 
@@ -276,10 +281,13 @@ const APPLY_PATCH_FILE_HEADERS = [
  */
 function getApplyPatchFiles(args: string | ICopilotApplyPatchToolArgs | undefined): string[] {
 	const text = typeof args === 'string' ? args : (args?.input ?? args?.patch);
+	consoleObservableLogger.debug(`getApplyPatchFiles(args=${args}): text → ${text}`);
 	if (typeof text !== 'string' || text.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getApplyPatchFiles(args=${args})`);
 		return [];
 	}
 	const seen = new Set<string>();
+	consoleObservableLogger.debug(`getApplyPatchFiles(args=${args}): seen → ${seen}`);
 	const out: string[] = [];
 	for (const line of text.split('\n')) {
 		for (const re of APPLY_PATCH_FILE_HEADERS) {
@@ -319,6 +327,8 @@ const STR_REPLACE_EDITOR_EDIT_COMMANDS: ReadonlySet<string> = new Set([
  */
 export function isEditTool(toolName: string, command?: string): boolean {
 	if (EDIT_TOOL_NAMES.has(toolName)) {
+		consoleObservableLogger.debug(`>>> Entering isEditTool(toolName=${toolName},command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting isEditTool(toolName=${toolName},command=${command})`);
 		return true;
 	}
 	if (toolName === CopilotToolName.StrReplaceEditor) {
@@ -334,6 +344,8 @@ export function isEditTool(toolName: string, command?: string): boolean {
  * edits in a multi-file patch) should use {@link getEditFilePaths} instead.
  */
 export function getEditFilePath(parameters: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getEditFilePath(parameters=${parameters})`);
+	consoleObservableLogger.debug(`<<< Exiting getEditFilePath(parameters=${parameters})`);
 	return getEditFilePaths(parameters)[0];
 }
 
@@ -345,6 +357,7 @@ export function getEditFilePath(parameters: unknown): string | undefined {
  */
 export function getEditFilePaths(parameters: unknown): string[] {
 	if (typeof parameters === 'string') {
+		consoleObservableLogger.debug(`>>> Entering getEditFilePaths(parameters=${parameters})`);
 		// Could be either a JSON-encoded args object or a raw V4A patch
 		// string. Copilot SDK delivers `apply_patch` arguments as a bare
 		// patch string (custom tool format), so when JSON parsing fails
@@ -352,15 +365,18 @@ export function getEditFilePaths(parameters: unknown): string[] {
 		try {
 			parameters = JSON.parse(parameters);
 		} catch {
+			consoleObservableLogger.error(`Exception in getEditFilePaths(parameters=${parameters}): (no error binding)`);
 			return getApplyPatchFiles(parameters as string);
 		}
 		// JSON.parse may have returned a string (e.g. a JSON-encoded patch
 		// body that round-trips through tryStringify on the call site).
 		if (typeof parameters === 'string') {
 			return getApplyPatchFiles(parameters);
+		consoleObservableLogger.debug(`<<< Exiting getEditFilePaths(parameters=${parameters})`);
 		}
 	}
 
+	consoleObservableLogger.debug(`getEditFilePaths(parameters=${parameters}): parameters → ${parameters}`);
 	if (!parameters || typeof parameters !== 'object') {
 		return [];
 	}
@@ -423,6 +439,8 @@ const HIDDEN_TOOL_NAMES: ReadonlySet<string> = new Set([
  * Returns true if the tool should be hidden from the UI.
  */
 export function isHiddenTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isHiddenTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isHiddenTool(toolName=${toolName})`);
 	return HIDDEN_TOOL_NAMES.has(toolName);
 }
 
@@ -433,6 +451,8 @@ export function isHiddenTool(toolName: string): boolean {
  * tailored invocation message instead of the generic fallback.
  */
 export function isAgentCoordinationTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAgentCoordinationTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isAgentCoordinationTool(toolName=${toolName})`);
 	return toolName === CopilotToolName.ListAgents
 		|| toolName === CopilotToolName.ReadAgent
 		|| toolName === CopilotToolName.WriteAgent;
@@ -442,6 +462,8 @@ export function isAgentCoordinationTool(toolName: string): boolean {
  * Returns true when the tool is Copilot's internal Autopilot completion signal.
  */
 export function isTaskCompleteTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isTaskCompleteTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isTaskCompleteTool(toolName=${toolName})`);
 	return toolName === CopilotToolName.TaskComplete;
 }
 
@@ -451,6 +473,8 @@ export function isTaskCompleteTool(toolName: string): boolean {
  */
 export function getTaskCompleteSummary(parameters: Record<string, unknown> | undefined, toolOutput: string | undefined): string | undefined {
 	if (toolOutput && toolOutput.trim().length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getTaskCompleteSummary(parameters=${parameters},toolOutput=${toolOutput})`);
+		consoleObservableLogger.debug(`<<< Exiting getTaskCompleteSummary(parameters=${parameters},toolOutput=${toolOutput})`);
 		return toolOutput;
 	}
 	const summary = parameters?.summary;
@@ -464,6 +488,7 @@ export function getTaskCompleteSummary(parameters: Record<string, unknown> | und
 export function getTaskCompleteMarkdown(parameters: Record<string, unknown> | undefined, toolOutput: string | undefined): string | undefined {
 	const summary = getTaskCompleteSummary(parameters, toolOutput);
 	if (!summary) {
+		consoleObservableLogger.debug(`>>> Entering getTaskCompleteMarkdown(parameters=${parameters},toolOutput=${toolOutput})`);
 		return undefined;
 	}
 	return '\n\n' + localize('toolMarkdown.taskComplete', "**Task completed:** {0}", summary);
@@ -474,6 +499,8 @@ export function getTaskCompleteMarkdown(parameters: Record<string, unknown> | un
  * of a tool-call entry.
  */
 export function isMarkdownRenderedTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMarkdownRenderedTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isMarkdownRenderedTool(toolName=${toolName})`);
 	return isTaskCompleteTool(toolName);
 }
 
@@ -483,10 +510,12 @@ export function isMarkdownRenderedTool(toolName: string): boolean {
  */
 export function getToolMarkdownContent(toolName: string, parameters: Record<string, unknown> | undefined): string | undefined {
 	if (!isMarkdownRenderedTool(toolName)) {
+		consoleObservableLogger.debug(`>>> Entering getToolMarkdownContent(toolName=${toolName},parameters=${parameters})`);
 		return undefined;
 	}
 	const summary = getTaskCompleteSummary(parameters, undefined);
 	if (!summary) {
+	consoleObservableLogger.debug(`getToolMarkdownContent(toolName=${toolName},parameters=${parameters}): summary → ${summary}`);
 		return undefined;
 	}
 	return getTaskCompleteMarkdown(parameters, undefined);
@@ -496,6 +525,8 @@ export function getToolMarkdownContent(toolName: string, parameters: Record<stri
  * Returns true if the tool executes shell commands.
  */
 export function isShellTool(toolName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isShellTool(toolName=${toolName})`);
+	consoleObservableLogger.debug(`<<< Exiting isShellTool(toolName=${toolName})`);
 	return SHELL_TOOL_NAMES.has(toolName);
 }
 
@@ -508,6 +539,8 @@ export function isShellTool(toolName: string): boolean {
  */
 export function getShellIntention(toolName: string, parameters: Record<string, unknown> | undefined): string | undefined {
 	if (isShellTool(toolName) && typeof parameters?.description === 'string' && parameters.description.length > 0) {
+		consoleObservableLogger.debug(`>>> Entering getShellIntention(toolName=${toolName},parameters=${parameters})`);
+	consoleObservableLogger.debug(`<<< Exiting getShellIntention(toolName=${toolName},parameters=${parameters})`);
 		return parameters.description;
 	}
 	return undefined;
@@ -523,6 +556,8 @@ export function getShellIntention(toolName: string, parameters: Record<string, u
 // =============================================================================
 
 function truncate(text: string, maxLength: number): string {
+	consoleObservableLogger.debug(`>>> Entering truncate(text=${text},maxLength=${maxLength})`);
+	consoleObservableLogger.debug(`<<< Exiting truncate(text=${text},maxLength=${maxLength})`);
 	return text.length > maxLength ? text.substring(0, maxLength - 3) + '...' : text;
 }
 
@@ -533,8 +568,11 @@ const COPILOT_SDK_TOOL_OUTPUT_BASENAME_RE = /^(?:\d{10,}-copilot-tool-output-(?:
  * Callers making trust decisions must separately verify the parent directory.
  */
 export function isCopilotSdkToolOutputFile(filePath: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isCopilotSdkToolOutputFile(filePath=${filePath})`);
 	const lastSlash = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
+	consoleObservableLogger.debug(`isCopilotSdkToolOutputFile(filePath=${filePath}): lastSlash → ${lastSlash}`);
 	const fileName = lastSlash >= 0 ? filePath.substring(lastSlash + 1) : filePath;
+	consoleObservableLogger.debug(`isCopilotSdkToolOutputFile(filePath=${filePath}): fileName → ${fileName}`);
 	return COPILOT_SDK_TOOL_OUTPUT_BASENAME_RE.test(fileName);
 }
 
@@ -543,11 +581,15 @@ export function isCopilotSdkToolOutputFile(filePath: string): boolean {
  * as a clickable file widget in the chat UI.
  */
 function formatPathAsMarkdownLink(path: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatPathAsMarkdownLink(path=${path})`);
 	const uri = URI.file(path);
+	consoleObservableLogger.debug(`formatPathAsMarkdownLink(path=${path}): uri → ${uri}`);
 	return `[${escapeMarkdownLinkLabel(basename(uri))}](${uri})`;
 }
 
 function formatUrlAsMarkdownLink(url: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatUrlAsMarkdownLink(url=${url})`);
+	consoleObservableLogger.debug(`<<< Exiting formatUrlAsMarkdownLink(url=${url})`);
 	return new MarkdownString().appendLink(url, truncate(url, 80)).value;
 }
 
@@ -556,18 +598,25 @@ function formatUrlAsMarkdownLink(url: string): string {
  * `StringOrMarkdown` object so the renderer treats it as markdown.
  */
 function md(value: string): StringOrMarkdown {
+	consoleObservableLogger.debug(`>>> Entering md(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting md(value=${value})`);
 	return { markdown: value };
 }
 
 const identityPathResolver: ToolPathResolver = path => path;
 
 export function parseCopilotStreamingToolInput(raw: string): unknown {
+	consoleObservableLogger.debug(`>>> Entering parseCopilotStreamingToolInput(raw=${raw})`);
+	consoleObservableLogger.debug(`<<< Exiting parseCopilotStreamingToolInput(raw=${raw})`);
 	return parsePartialToolInput(raw) ?? raw;
 }
 
 export function getToolDisplayName(toolName: string): string {
 	const serverDisplay = getServerToolDisplay(toolName, undefined)?.displayName;
+	consoleObservableLogger.debug(`getToolDisplayName(toolName=${toolName}): serverDisplay → ${serverDisplay}`);
 	if (serverDisplay !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getToolDisplayName(toolName=${toolName})`);
+		consoleObservableLogger.debug(`<<< Exiting getToolDisplayName(toolName=${toolName})`);
 		return serverDisplay;
 	}
 	switch (toolName) {
@@ -630,7 +679,10 @@ export function getToolDisplayName(toolName: string): string {
 
 export function getInvocationMessage(toolName: string, displayName: string, parameters: Record<string, unknown> | undefined, resolvePath: ToolPathResolver = identityPathResolver): StringOrMarkdown {
 	const serverDisplay = getServerToolDisplay(toolName, parameters)?.invocationMessage;
+	consoleObservableLogger.debug(`getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath}): serverDisplay → ${serverDisplay}`);
 	if (serverDisplay !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath})`);
+		consoleObservableLogger.debug(`<<< Exiting getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath})`);
 		return serverDisplay;
 	}
 
@@ -647,6 +699,7 @@ export function getInvocationMessage(toolName: string, displayName: string, para
 		const args = parameters as ICopilotShellToolArgs | undefined;
 		if (args?.command) {
 			const firstLine = args.command.split('\n')[0];
+			consoleObservableLogger.debug(`getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath}): firstLine → ${firstLine}`);
 			return md(localize('toolInvoke.writeShellCmd', "Send {0} to shell", appendEscapedMarkdownInlineCode(truncate(firstLine, 80))));
 		}
 		return localize('toolInvoke.writeShell', "Send input to shell");
@@ -664,7 +717,9 @@ export function getInvocationMessage(toolName: string, displayName: string, para
 					return localize('toolInvoke.viewToolOutput', "Read tool output");
 				}
 				const link = formatPathAsMarkdownLink(resolvePath(args.path));
+				consoleObservableLogger.debug(`getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath}): link → ${link}`);
 				const range = formatViewRange(args.view_range);
+				consoleObservableLogger.debug(`getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath}): range → ${range}`);
 				if (range) {
 					if (range.endLine === -1) {
 						return md(localize('toolInvoke.viewFileFromLine', "Read {0}, line {1} to the end", link, range.startLine));
@@ -740,6 +795,7 @@ export function getInvocationMessage(toolName: string, displayName: string, para
 		case CopilotToolName.GitApplyPatch: {
 			const files = getEditFilePaths(parameters).map(resolvePath);
 			if (files.length === 1) {
+				consoleObservableLogger.debug(`getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath}): files → ${files}`);
 				return md(localize('toolInvoke.patchFile', "Edit {0}", formatPathAsMarkdownLink(files[0])));
 			}
 			if (files.length > 1) {
@@ -788,6 +844,7 @@ export function getInvocationMessage(toolName: string, displayName: string, para
 		case CopilotToolName.WriteAgent: {
 			const agentId = getAgentId(parameters);
 			if (agentId) {
+				consoleObservableLogger.debug(`getInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath}): agentId → ${agentId}`);
 				return md(localize('toolInvoke.writeAgent', "Write to agent {0}", appendEscapedMarkdownInlineCode(agentId)));
 			}
 			return localize('toolInvoke.writeAgentGeneric', "Write to agent");
@@ -841,16 +898,20 @@ export function getStreamingInvocationMessage(toolName: string, displayName: str
 			return getStreamingPatchMessage(getEditFilePaths(parameters), streamingToolTextLineCount(patch), resolvePath);
 		}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getStreamingInvocationMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},resolvePath=${resolvePath})`);
 			return getInvocationMessage(toolName, displayName, objectParameters, resolvePath);
 	}
 }
 
 export function getPastTenseMessage(toolName: string, displayName: string, parameters: Record<string, unknown> | undefined, success: boolean, resultText?: string, resolvePath: ToolPathResolver = identityPathResolver): StringOrMarkdown {
 	if (!success) {
+		consoleObservableLogger.debug(`>>> Entering getPastTenseMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},success=${success},resultText=${resultText},resolvePath=${resolvePath})`);
+		consoleObservableLogger.debug(`<<< Exiting getPastTenseMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},success=${success},resultText=${resultText},resolvePath=${resolvePath})`);
 		return localize('toolComplete.failed', "\"{0}\" failed", displayName);
 	}
 
 	const serverDisplay = getServerToolDisplay(toolName, parameters, { text: resultText, success })?.pastTenseMessage;
+	consoleObservableLogger.debug(`getPastTenseMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},success=${success},resultText=${resultText},resolvePath=${resolvePath}): serverDisplay → ${serverDisplay}`);
 	if (serverDisplay !== undefined) {
 		return serverDisplay;
 	}
@@ -859,6 +920,7 @@ export function getPastTenseMessage(toolName: string, displayName: string, param
 		const args = parameters as ICopilotShellToolArgs | undefined;
 		if (args?.command) {
 			const firstLine = args.command.split('\n')[0];
+			consoleObservableLogger.debug(`getPastTenseMessage(toolName=${toolName},displayName=${displayName},parameters=${parameters},success=${success},resultText=${resultText},resolvePath=${resolvePath}): firstLine → ${firstLine}`);
 			return md(localize('toolComplete.shellCmd', "Ran {0}", appendEscapedMarkdownInlineCode(truncate(firstLine, 80))));
 		}
 		return localize('toolComplete.shell', "Ran {0} command", displayName);
@@ -911,6 +973,8 @@ export function getPastTenseMessage(toolName: string, displayName: string, param
  */
 export function getSkillSyntheticToolCallId(eventId: string | undefined, data: SkillInvokedData): string {
 	if (eventId) {
+		consoleObservableLogger.debug(`>>> Entering getSkillSyntheticToolCallId(eventId=${eventId},data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting getSkillSyntheticToolCallId(eventId=${eventId},data=${data})`);
 		return `synth-skill-${eventId}`;
 	}
 	return `synth-skill-${hash(data.path).toString(16)}`;
@@ -966,6 +1030,8 @@ export function synthesizeSkillToolCall(
 
 export function getToolInputString(toolName: string, parameters: Record<string, unknown> | undefined, rawArguments: string | undefined): string | undefined {
 	if (!parameters && !rawArguments) {
+		consoleObservableLogger.debug(`>>> Entering getToolInputString(toolName=${toolName},parameters=${parameters},rawArguments=${rawArguments})`);
+		consoleObservableLogger.debug(`<<< Exiting getToolInputString(toolName=${toolName},parameters=${parameters},rawArguments=${rawArguments})`);
 		return undefined;
 	}
 
@@ -1013,6 +1079,8 @@ export function getToolInputString(toolName: string, parameters: Record<string, 
  */
 export function getToolKind(toolName: string, parameters?: Record<string, unknown>): ToolKind | undefined {
 	if (SHELL_TOOL_NAMES.has(toolName)) {
+		consoleObservableLogger.debug(`>>> Entering getToolKind(toolName=${toolName},parameters=${parameters})`);
+		consoleObservableLogger.debug(`<<< Exiting getToolKind(toolName=${toolName},parameters=${parameters})`);
 		return 'terminal';
 	}
 	if (SUBAGENT_TOOL_NAMES.has(toolName)) {
@@ -1039,6 +1107,8 @@ export function getToolKind(toolName: string, parameters?: Record<string, unknow
  */
 export function getSubagentMetadata(parameters: Record<string, unknown> | undefined): { agentName?: string; description?: string } {
 	if (!parameters) {
+		consoleObservableLogger.debug(`>>> Entering getSubagentMetadata(parameters=${parameters})`);
+		consoleObservableLogger.debug(`<<< Exiting getSubagentMetadata(parameters=${parameters})`);
 		return {};
 	}
 	const agentName = typeof parameters.agent_type === 'string' && parameters.agent_type.length > 0
@@ -1060,6 +1130,7 @@ export function getShellLanguage(toolName: string): string {
 		case CopilotToolName.WritePowerShell:
 		case CopilotToolName.ReadPowerShell: return 'powershell';
 		default: return 'shellscript';
+		consoleObservableLogger.debug(`<<< Exiting getShellLanguage(toolName=${toolName})`);
 	}
 }
 
@@ -1072,15 +1143,19 @@ export function getShellLanguage(toolName: string): string {
 // =============================================================================
 
 export function tryStringify(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering tryStringify(value=${value})`);
 	try {
 		return JSON.stringify(value);
 	} catch {
+		consoleObservableLogger.debug(`<<< Exiting tryStringify(value=${value})`);
 		return undefined;
 	}
 }
 
 /** Safely extract a string value from an SDK field that may be `unknown` at runtime. */
 function str(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering str(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting str(value=${value})`);
 	return typeof value === 'string' ? value : undefined;
 }
 
@@ -1195,6 +1270,7 @@ export function getPermissionDisplay(request: PermissionRequest, workingDirector
 			};
 		}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getPermissionDisplay(request=${request},workingDirectory=${workingDirectory},isNewFile=${isNewFile})`);
 			return {
 				confirmationTitle: localize('copilot.permission.default.title', "Allow tool call?"),
 				invocationMessage: md(localize('copilot.permission.default.message', "Allow the model to call {0}?", appendEscapedMarkdownInlineCode(toolName ?? request.kind))),

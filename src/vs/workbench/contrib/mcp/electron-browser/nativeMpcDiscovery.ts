@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export class NativeMcpDiscovery extends NativeFilesystemMcpDiscovery {
 		const service = ProxyChannel.toService<INativeMcpDiscoveryHelperService>(
 			this.mainProcess.getChannel(NativeMcpDiscoveryHelperChannelName));
 
+		consoleObservableLogger.debug('>>> Entering start()');
 		service.load().then(
 			data => this.setDetails(data),
 			err => {
@@ -38,5 +40,6 @@ export class NativeMcpDiscovery extends NativeFilesystemMcpDiscovery {
 				this.setDetails(undefined);
 			}
 		);
+		consoleObservableLogger.debug('<<< Exiting start()');
 	}
 }

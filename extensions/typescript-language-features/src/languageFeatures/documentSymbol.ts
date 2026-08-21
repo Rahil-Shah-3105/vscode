@@ -10,9 +10,11 @@ import { parseKindModifier } from '../tsServer/protocol/modifiers';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as PConst from '../tsServer/protocol/protocol.const';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 
 const getSymbolKind = (kind: string): vscode.SymbolKind => {
+	logger.debug(`>>> Entering getSymbolKind(kind=${kind})`);
 	switch (kind) {
 		case PConst.Kind.module: return vscode.SymbolKind.Module;
 		case PConst.Kind.class: return vscode.SymbolKind.Class;
@@ -30,6 +32,7 @@ const getSymbolKind = (kind: string): vscode.SymbolKind => {
 		case PConst.Kind.constructSignature: return vscode.SymbolKind.Constructor;
 		case PConst.Kind.constructorImplementation: return vscode.SymbolKind.Constructor;
 	}
+	logger.debug(`<<< Exiting getSymbolKind(kind=${kind})`);
 	return vscode.SymbolKind.Variable;
 };
 
@@ -66,18 +69,24 @@ class TypeScriptDocumentSymbolProvider implements vscode.DocumentSymbolProvider 
 		item: Proto.NavigationTree,
 	): boolean {
 		let shouldInclude = TypeScriptDocumentSymbolProvider.shouldInclueEntry(item);
+		logger.debug(`convertNavTree(resource=${resource},output=${output},item=${item}): shouldInclude → ${shouldInclude}`);
 		if (!shouldInclude && !item.childItems?.length) {
+			logger.debug(`>>> Entering convertNavTree(resource=${resource},output=${output},item=${item})`);
+			logger.debug(`<<< Exiting convertNavTree(resource=${resource},output=${output},item=${item})`);
 			return false;
 		}
 
 		const children = new Set(item.childItems || []);
 		for (const span of item.spans) {
 			const range = typeConverters.Range.fromTextSpan(span);
+			logger.debug(`convertNavTree(resource=${resource},output=${output},item=${item}): range → ${range}`);
 			const symbolInfo = TypeScriptDocumentSymbolProvider.convertSymbol(item, range);
+			logger.debug(`convertNavTree(resource=${resource},output=${output},item=${item}): symbolInfo → ${symbolInfo}`);
 
 			for (const child of children) {
 				if (child.spans.some(span => !!range.intersection(typeConverters.Range.fromTextSpan(span)))) {
 					const includedChild = TypeScriptDocumentSymbolProvider.convertNavTree(resource, symbolInfo.children, child);
+					logger.debug(`convertNavTree(resource=${resource},output=${output},item=${item}): includedChild → ${includedChild}`);
 					shouldInclude = shouldInclude || includedChild;
 					children.delete(child);
 				}
@@ -88,15 +97,18 @@ class TypeScriptDocumentSymbolProvider implements vscode.DocumentSymbolProvider 
 			}
 		}
 
+		logger.debug(`convertNavTree(resource=${resource},output=${output},item=${item}): children → ${children}`);
 		return shouldInclude;
 	}
 
 	private static convertSymbol(item: Proto.NavigationTree, range: vscode.Range): vscode.DocumentSymbol {
 		const selectionRange = item.nameSpan ? typeConverters.Range.fromTextSpan(item.nameSpan) : range;
+		logger.debug(`convertSymbol(item=${item},range=${range}): selectionRange → ${selectionRange}`);
 		let label = item.text;
 
 		switch (item.kind) {
 			case PConst.Kind.memberGetAccessor: label = `(get) ${label}`; break;
+			logger.debug(`<<< Exiting convertSymbol(item=${item},range=${range})`);
 			case PConst.Kind.memberSetAccessor: label = `(set) ${label}`; break;
 		}
 
@@ -107,17 +119,22 @@ class TypeScriptDocumentSymbolProvider implements vscode.DocumentSymbolProvider 
 			range,
 			range.contains(selectionRange) ? selectionRange : range);
 
+logger.debug(`convertSymbol(item=${item},range=${range}): symbolInfo → ${symbolInfo}`);
 
 		const kindModifiers = parseKindModifier(item.kindModifiers);
 		if (kindModifiers.has(PConst.KindModifiers.deprecated)) {
 			symbolInfo.tags = [vscode.SymbolTag.Deprecated];
+			logger.debug(`convertSymbol(item=${item},range=${range}): symbolInfo.tags → ${symbolInfo.tags}`);
 		}
 
+		logger.debug(`convertSymbol(item=${item},range=${range}): kindModifiers → ${kindModifiers}`);
 		return symbolInfo;
 	}
 
 	private static shouldInclueEntry(item: Proto.NavigationTree | Proto.NavigationBarItem): boolean {
 		if (item.kind === PConst.Kind.alias) {
+			logger.debug(`>>> Entering shouldInclueEntry(item=${item})`);
+		logger.debug(`<<< Exiting shouldInclueEntry(item=${item})`);
 			return false;
 		}
 		return !!(item.text && item.text !== '<function>' && item.text !== '<class>');

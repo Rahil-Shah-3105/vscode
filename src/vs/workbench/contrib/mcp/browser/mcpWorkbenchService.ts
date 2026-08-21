@@ -44,6 +44,7 @@ import { IIterativePager, IIterativePage } from '../../../../base/common/paging.
 import { IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { autorun, runOnChange } from '../../../../base/common/observable.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ThrottledDelayer } from '../../../../base/common/async.js';
 
 interface IMcpServerStateProvider<T> {
@@ -242,6 +243,7 @@ export class McpWorkbenchService extends Disposable implements IMcpWorkbenchServ
 	}
 
 	private async onDidChangeProfile() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeProfile()');
 		const profileChangeGeneration = ++this.profileChangeGeneration;
 		const generation = ++this.localQueryGeneration;
 		this.invalidateRegistryVerification();
@@ -251,6 +253,7 @@ export class McpWorkbenchService extends Disposable implements IMcpWorkbenchServ
 		}
 		this._onReset.fire();
 		this.scheduleRegistrySync();
+		consoleObservableLogger.debug('<<< Exiting onDidChangeProfile()');
 	}
 
 	private invalidateRegistryVerification(): void {
@@ -273,6 +276,7 @@ export class McpWorkbenchService extends Disposable implements IMcpWorkbenchServ
 	}
 
 	private onDidUninstallMcpServer(e: DidUninstallWorkbenchMcpServerEvent) {
+		consoleObservableLogger.debug(`>>> Entering onDidUninstallMcpServer(e=${e})`);
 		if (e.error) {
 			return;
 		}
@@ -284,12 +288,16 @@ export class McpWorkbenchService extends Disposable implements IMcpWorkbenchServ
 	}
 
 	private onDidInstallMcpServers(e: readonly IWorkbenchMcpServerInstallResult[]) {
+		consoleObservableLogger.debug(`>>> Entering onDidInstallMcpServers(e=${e})`);
 		let needsRegistrySync = false;
 		for (const { local, name, source } of e) {
+			consoleObservableLogger.debug(`onDidInstallMcpServers(e=${e}): needsRegistrySync → ${needsRegistrySync}`);
 			let server = this.installing.find(server => server.local && local ? this.areSameMcpServers(server.local, local) : server.name === name);
+			consoleObservableLogger.debug(`onDidInstallMcpServers(e=${e}): server → ${server}`);
 			this.installing = server ? this.installing.filter(e => e !== server) : this.installing;
 			if (local) {
 				const trustedGallery = this.getTrustedGallerySource(source) ?? this.getTrustedGallerySource(server?.gallery);
+				consoleObservableLogger.debug(`onDidInstallMcpServers(e=${e}): trustedGallery → ${trustedGallery}`);
 				if (server) {
 					server.local = local;
 				} else {
@@ -304,16 +312,20 @@ export class McpWorkbenchService extends Disposable implements IMcpWorkbenchServ
 		}
 		if (needsRegistrySync) {
 			this.scheduleRegistrySync();
+			consoleObservableLogger.debug(`<<< Exiting onDidInstallMcpServers(e=${e})`);
 		}
 	}
 
 	private onDidUpdateMcpServers(e: readonly IWorkbenchMcpServerInstallResult[]) {
+		consoleObservableLogger.debug(`>>> Entering onDidUpdateMcpServers(e=${e})`);
 		let needsRegistrySync = false;
 		for (const result of e) {
+			consoleObservableLogger.debug(`onDidUpdateMcpServers(e=${e}): needsRegistrySync → ${needsRegistrySync}`);
 			if (!result.local) {
 				continue;
 			}
 			const serverIndex = this._local.findIndex(server => this.areSameMcpServers(server.local, result.local));
+			consoleObservableLogger.debug(`onDidUpdateMcpServers(e=${e}): serverIndex → ${serverIndex}`);
 			let server: McpWorkbenchServer;
 			if (serverIndex !== -1) {
 				this._local[serverIndex].local = result.local;
@@ -323,12 +335,14 @@ export class McpWorkbenchService extends Disposable implements IMcpWorkbenchServ
 				this.addServer(server);
 			}
 			const trustedGallery = this.getTrustedGallerySource(result.source) ?? this.getTrustedGallerySource(server.gallery);
+			consoleObservableLogger.debug(`onDidUpdateMcpServers(e=${e}): trustedGallery → ${trustedGallery}`);
 			server.gallery = trustedGallery?.name === result.local.name ? trustedGallery : undefined;
 			needsRegistrySync = true;
 			this._onChange.fire(server);
 		}
 		if (needsRegistrySync) {
 			this.scheduleRegistrySync();
+			consoleObservableLogger.debug(`<<< Exiting onDidUpdateMcpServers(e=${e})`);
 		}
 	}
 

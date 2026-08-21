@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,18 +13,23 @@ import { Extensions, IExtensionFeaturesRegistry } from '../../../services/extens
 export class Query {
 
 	constructor(public value: string, public sortBy: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(string=${string},string=${string})`);
 		this.value = value.trim();
+		consoleObservableLogger.debug(`<<< Exiting constructor(string=${string},string=${string})`);
 	}
 
 	static suggestions(query: string, galleryManifest: IExtensionGalleryManifest | null): string[] {
 
 		const commands = ['installed', 'updates', 'enabled', 'disabled', 'builtin', 'contribute'];
+		consoleObservableLogger.debug(`suggestions(query=${query},galleryManifest=${galleryManifest}): commands → ${commands}`);
 		if (galleryManifest?.capabilities.extensionQuery?.filtering?.some(c => c.name === FilterType.Featured)) {
+			consoleObservableLogger.debug(`>>> Entering suggestions(query=${query},galleryManifest=${galleryManifest})`);
 			commands.push('featured');
 		}
 
 		commands.push(...['mcp', 'agentPlugins', 'popular', 'recommended', 'recentlyPublished', 'workspaceUnsupported', 'deprecated', 'sort']);
 		const isCategoriesEnabled = galleryManifest?.capabilities.extensionQuery?.filtering?.some(c => c.name === FilterType.Category);
+		consoleObservableLogger.debug(`suggestions(query=${query},galleryManifest=${galleryManifest}): isCategoriesEnabled → ${isCategoriesEnabled}`);
 		if (isCategoriesEnabled) {
 			commands.push('category');
 		}
@@ -58,6 +64,8 @@ export class Query {
 
 		return commands.flatMap(command => {
 			if (hasSort && command === 'sort' || hasCategory && command === 'category') {
+				consoleObservableLogger.debug(`suggestions(query=${query},galleryManifest=${galleryManifest}): hasSort → ${hasSort}`);
+				consoleObservableLogger.debug(`suggestions(query=${query},galleryManifest=${galleryManifest}): hasCategory → ${hasCategory}`);
 				return [];
 			}
 			if (command in subcommands) {
@@ -73,8 +81,10 @@ export class Query {
 	static parse(value: string): Query {
 		let sortBy = '';
 		value = value.replace(/@sort:(\w+)(-\w*)?/g, (match, by: string, order: string) => {
+			consoleObservableLogger.debug(`>>> Entering parse(value=${value})`);
 			sortBy = by;
 
+			consoleObservableLogger.debug(`parse(value=${value}): sortBy → ${sortBy}`);
 			return '';
 		});
 		return new Query(value, sortBy);
@@ -82,8 +92,11 @@ export class Query {
 
 	toString(): string {
 		let result = this.value;
+		consoleObservableLogger.debug(`toString(): result → ${result}`);
 
 		if (this.sortBy) {
+			consoleObservableLogger.debug('>>> Entering toString()');
+			consoleObservableLogger.debug('<<< Exiting toString()');
 			result = `${result}${result ? ' ' : ''}@sort:${this.sortBy}`;
 		}
 		return result;
@@ -94,6 +107,8 @@ export class Query {
 	}
 
 	equals(other: Query): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(other=${other})`);
 		return this.value === other.value && this.sortBy === other.sortBy;
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,8 @@ export interface IAgentHostForwardedTelemetryIds {
 export function buildAgentHostTelemetryIdEnv(ids: IAgentHostForwardedTelemetryIds): Record<string, string> {
 	const env: Record<string, string> = {};
 	if (ids.machineId) {
+		consoleObservableLogger.debug(`>>> Entering buildAgentHostTelemetryIdEnv(ids=${ids})`);
+		consoleObservableLogger.debug(`<<< Exiting buildAgentHostTelemetryIdEnv(ids=${ids})`);
 		env[AgentHostMachineIdEnvKey] = ids.machineId;
 	}
 	if (ids.sqmId) {

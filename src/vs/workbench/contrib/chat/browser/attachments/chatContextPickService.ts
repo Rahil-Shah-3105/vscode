@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,8 @@ export interface IChatContextPickerPickItem extends Partial<IQuickItem> {
 export type ChatContextPickAttachment = IChatRequestVariableEntry | IChatRequestVariableEntry[] | 'noop';
 
 export function isChatContextPickerPickItem(item: unknown): item is IChatContextPickerPickItem {
+	consoleObservableLogger.debug(`>>> Entering isChatContextPickerPickItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatContextPickerPickItem(item=${item})`);
 	return isObject(item) && typeof (item as IChatContextPickerPickItem).asAttachment === 'function';
 }
 
@@ -119,6 +122,7 @@ export class ChatContextPickService implements IChatContextPickService {
 		this._picks.push(pick);
 
 		this._picks.sort((a, b) => {
+			consoleObservableLogger.debug(`>>> Entering registerChatContextItem(pick=${pick})`);
 			const valueA = a.ordinal ?? 0;
 			const valueB = b.ordinal ?? 0;
 			if (valueA === valueB) {
@@ -127,6 +131,7 @@ export class ChatContextPickService implements IChatContextPickService {
 				return 1;
 			} else {
 				return -1;
+			consoleObservableLogger.debug(`<<< Exiting registerChatContextItem(pick=${pick})`);
 			}
 		});
 

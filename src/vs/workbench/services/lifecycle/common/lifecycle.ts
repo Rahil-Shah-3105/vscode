@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -182,6 +183,7 @@ export function StartupKindToString(startupKind: StartupKind): string {
 		case StartupKind.NewWindow: return 'NewWindow';
 		case StartupKind.ReloadedWindow: return 'ReloadedWindow';
 		case StartupKind.ReopenedWindow: return 'ReopenedWindow';
+		consoleObservableLogger.debug(`<<< Exiting StartupKindToString(startupKind=${startupKind})`);
 	}
 }
 
@@ -222,6 +224,7 @@ export function LifecyclePhaseToString(phase: LifecyclePhase): string {
 		case LifecyclePhase.Ready: return 'Ready';
 		case LifecyclePhase.Restored: return 'Restored';
 		case LifecyclePhase.Eventually: return 'Eventually';
+		consoleObservableLogger.debug(`<<< Exiting LifecyclePhaseToString(phase=${phase})`);
 	}
 }
 

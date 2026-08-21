@@ -7,6 +7,7 @@ import { Emitter } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { IBufferMarkCapability, TerminalCapability, IMarkProperties } from './capabilities.js';
 import type { IMarker, Terminal } from '@xterm/headless';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Manages "marks" in the buffer which are lines that are tracked when lines are added to or removed
@@ -30,6 +31,8 @@ export class BufferMarkCapability extends Disposable implements IBufferMarkCapab
 
 	*markers(): IterableIterator<IMarker> {
 		for (const m of this._idToMarkerMap.values()) {
+			consoleObservableLogger.debug('>>> Entering markers()');
+			consoleObservableLogger.debug('<<< Exiting markers()');
 			yield m;
 		}
 		for (const m of this._anonymousMarkers.values()) {
@@ -39,8 +42,10 @@ export class BufferMarkCapability extends Disposable implements IBufferMarkCapab
 
 	addMark(properties?: IMarkProperties): void {
 		const marker = properties?.marker || this._terminal.registerMarker();
+		consoleObservableLogger.debug(`addMark(properties=${properties}): marker → ${marker}`);
 		const id = properties?.id;
 		if (!marker) {
+			consoleObservableLogger.debug(`>>> Entering addMark(properties=${properties})`);
 			return;
 		}
 		if (id) {
@@ -54,6 +59,8 @@ export class BufferMarkCapability extends Disposable implements IBufferMarkCapab
 	}
 
 	getMark(id: string): IMarker | undefined {
+		consoleObservableLogger.debug(`>>> Entering getMark(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getMark(id=${id})`);
 		return this._idToMarkerMap.get(id);
 	}
 }

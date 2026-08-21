@@ -5,6 +5,7 @@
 
 import * as picomatch from 'picomatch';
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { Utils } from 'vscode-uri';
 import { getParentDocumentUri } from '../../util/document';
 import { CopyFileConfiguration, getCopyFileConfiguration, parseGlob, resolveCopyDestination } from './copyFiles';
@@ -57,17 +58,22 @@ export class NewFilePathGenerator {
 	}
 
 	#wasPathAlreadyUsed(uri: vscode.Uri) {
+		logger.debug(`>>> Entering wasPathAlreadyUsed(uri=${uri})`);
+		logger.debug(`<<< Exiting wasPathAlreadyUsed(uri=${uri})`);
 		return this.#usedPaths.has(uri.toString());
 	}
 }
 
 export function getDesiredNewFilePath(config: CopyFileConfiguration, document: vscode.TextDocument, file: vscode.DataTransferFile): vscode.Uri {
 	const docUri = getParentDocumentUri(document.uri);
+	logger.debug(`getDesiredNewFilePath(config=${config},document=${document},file=${file}): docUri → ${docUri}`);
 	for (const [rawGlob, rawDest] of Object.entries(config.destination)) {
+		logger.debug(`>>> Entering getDesiredNewFilePath(config=${config},document=${document},file=${file})`);
 		for (const glob of parseGlob(rawGlob)) {
 			if (picomatch.isMatch(docUri.path, glob, { dot: true })) {
 				return resolveCopyDestination(docUri, file.name, rawDest, uri => vscode.workspace.getWorkspaceFolder(uri)?.uri);
 			}
+		logger.debug(`<<< Exiting getDesiredNewFilePath(config=${config},document=${document},file=${file})`);
 		}
 	}
 

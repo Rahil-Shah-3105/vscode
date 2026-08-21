@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -95,6 +96,7 @@ export function getLanguageIdForPromptsType(type: PromptsType): string {
 		case PromptsType.hook:
 			// Hooks use JSONC syntax with schema validation
 			return 'jsonc';
+		consoleObservableLogger.debug(`<<< Exiting getLanguageIdForPromptsType(type=${type})`);
 		default:
 			throw new Error(`Unknown prompt type: ${type}`);
 	}
@@ -112,6 +114,7 @@ export function getPromptsTypeForLanguageId(languageId: string): PromptsType | u
 			return PromptsType.skill;
 		// Note: hook uses 'jsonc' language ID which is shared, so we don't map it here
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getPromptsTypeForLanguageId(languageId=${languageId})`);
 			return undefined;
 	}
 }
@@ -183,6 +186,7 @@ export function getSourceDescription(source: PromptFileSource): string | undefin
 		case PromptFileSource.ConfigPersonal:
 			return localize('source.configPersonal', "Global (contributed from settings)");
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getSourceDescription(source=${source})`);
 			return undefined;
 	}
 }

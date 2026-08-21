@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import 'mocha';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, closeAllEditors, createRandomFile } from '../utils';
 
 const ipynbContent = JSON.stringify({
@@ -32,7 +33,9 @@ const ipynbContent = JSON.stringify({
 });
 
 suite('ipynb NotebookSerializer', function () {
+	logger.debug('>>> Entering suite()');
 	teardown(async function () {
+		logger.debug('>>> Entering teardown()');
 		assertNoRpc();
 		await closeAllEditors();
 	});

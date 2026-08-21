@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class DiagnosticCellStatusBarContrib extends Disposable implements INoteb
 		@IInstantiationService instantiationService: IInstantiationService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(notebookEditor=${notebookEditor},instantiationService=${instantiationService})`);
 		this._register(new NotebookStatusBarController(notebookEditor, (vm, cell) =>
 			cell instanceof CodeCellViewModel ?
 				instantiationService.createInstance(DiagnosticCellStatusBarItem, vm, cell) :
@@ -46,15 +48,21 @@ class DiagnosticCellStatusBarItem extends Disposable {
 		@IChatAgentService private readonly chatAgentService: IChatAgentService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookViewModel=${_notebookViewModel},cell=${cell},keybindingService=${keybindingService},chatAgentService=${chatAgentService})`);
 		this._register(autorun((reader) => this.updateSparkleItem(reader.readObservable(cell.executionErrorDiagnostic))));
+		consoleObservableLogger.debug(`<<< Exiting constructor(_notebookViewModel=${_notebookViewModel},cell=${cell},keybindingService=${keybindingService},chatAgentService=${chatAgentService})`);
 	}
 
 	private hasNotebookAgent(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasNotebookAgent()');
 		const agents = this.chatAgentService.getAgents();
+		consoleObservableLogger.debug(`hasNotebookAgent(): agents → ${agents}`);
+		consoleObservableLogger.debug('<<< Exiting hasNotebookAgent()');
 		return !!agents.find(agent => agent.locations.includes(ChatAgentLocation.Notebook));
 	}
 
 	private async updateSparkleItem(error: ICellExecutionError | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateSparkleItem(error=${error})`);
 		let item: INotebookCellStatusBarItem | undefined;
 
 		if (error?.location && this.hasNotebookAgent()) {
@@ -62,6 +70,7 @@ class DiagnosticCellStatusBarItem extends Disposable {
 				localize('notebook.cell.status.diagnostic', "Quick Actions"),
 				OPEN_CELL_FAILURE_ACTIONS_COMMAND_ID);
 
+			consoleObservableLogger.debug(`updateSparkleItem(error=${error}): tooltip → ${tooltip}`);
 			item = {
 				text: `$(sparkle)`,
 				tooltip,
@@ -73,10 +82,13 @@ class DiagnosticCellStatusBarItem extends Disposable {
 
 		const items = item ? [item] : [];
 		this._currentItemIds = this._notebookViewModel.deltaCellStatusBarItems(this._currentItemIds, [{ handle: this.cell.handle, items }]);
+		consoleObservableLogger.debug(`<<< Exiting updateSparkleItem(error=${error})`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this._notebookViewModel.deltaCellStatusBarItems(this._currentItemIds, [{ handle: this.cell.handle, items: [] }]);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

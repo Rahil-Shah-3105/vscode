@@ -5,6 +5,7 @@
 import * as vscode from 'vscode';
 
 import type MarkdownIt from 'markdown-it';
+import logger from "../utils/logger.js";
 
 export const configSection = 'markdown-mermaid';
 
@@ -31,7 +32,9 @@ function sanitizeMermaidTheme(theme: string | undefined): string {
 }
 
 export function buildMermaidConfigData() {
+	logger.debug('>>> Entering buildMermaidConfigData()');
 	const config = vscode.workspace.getConfiguration(configSection);
+	logger.debug('<<< Exiting buildMermaidConfigData()');
 	return {
 		darkModeTheme: sanitizeMermaidTheme(config.get('darkModeTheme')),
 		lightModeTheme: sanitizeMermaidTheme(config.get('lightModeTheme')),
@@ -46,8 +49,10 @@ export function buildMermaidConfigData() {
 export function injectMermaidConfig(md: MarkdownIt): MarkdownIt {
 	const render = md.renderer.render;
 	md.renderer.render = function (...args) {
+		logger.debug(`>>> Entering function(args=${args})`);
 		return `${renderMermaidConfigSpan()}
 				${render.apply(md.renderer, args)}`;
+				logger.debug(`<<< Exiting function(args=${args})`);
 	};
 	return md;
 }

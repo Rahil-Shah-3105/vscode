@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { sep } from '../../../../base/common/path.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IConfigurationRegistry, Extensions as ConfigurationExtensions, ConfigurationScope, IConfigurationPropertySchema } from '../../../../platform/configuration/common/configurationRegistry.js';
@@ -41,6 +42,7 @@ class FileUriLabelContribution implements IWorkbenchContribution {
 	static readonly ID = 'workbench.contrib.fileUriLabel';
 
 	constructor(@ILabelService labelService: ILabelService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ILabelService=${ILabelService})`);
 		labelService.registerFormatter({
 			scheme: Schemas.file,
 			formatting: {
@@ -52,6 +54,7 @@ class FileUriLabelContribution implements IWorkbenchContribution {
 				workspaceSuffix: ''
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(ILabelService=${ILabelService})`);
 	}
 }
 

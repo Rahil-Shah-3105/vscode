@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,10 +21,12 @@ export interface IExtensionRecommendations {
 }
 
 export function RecommendationSourceToString(source: RecommendationSource) {
+	consoleObservableLogger.debug(`>>> Entering RecommendationSourceToString(source=${source})`);
 	switch (source) {
 		case RecommendationSource.FILE: return 'file';
 		case RecommendationSource.WORKSPACE: return 'workspace';
 		case RecommendationSource.EXE: return 'exe';
+		consoleObservableLogger.debug(`<<< Exiting RecommendationSourceToString(source=${source})`);
 	}
 }
 

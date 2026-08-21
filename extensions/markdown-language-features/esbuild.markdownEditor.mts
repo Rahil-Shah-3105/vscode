@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import { stat } from 'node:fs/promises';
 import path from 'path';
+const logger = new VsCodeOutputLogger();
 import { fileURLToPath } from 'url';
 import { run } from '../esbuild-webview-common.mts';
 
@@ -13,8 +14,11 @@ const updatePackageJsonModuleUrl = new URL('./scripts/updateMarkdownEditorPackag
 const updatePackageJsonModulePath = fileURLToPath(updatePackageJsonModuleUrl);
 
 async function updateMarkdownEditorPackageJsonFile(): Promise<unknown> {
+	logger.debug('>>> Entering updateMarkdownEditorPackageJsonFile()');
 	const version = (await stat(updatePackageJsonModulePath)).mtimeMs;
 	const module = await import(`${updatePackageJsonModuleUrl.href}?version=${version}`) as typeof import('./scripts/updateMarkdownEditorPackageJson.mts');
+	logger.debug(`updateMarkdownEditorPackageJsonFile(): version → ${version}`);
+	logger.debug(`updateMarkdownEditorPackageJsonFile(): module → ${module}`);
 	return module.updateMarkdownEditorManifestFiles('write');
 }
 

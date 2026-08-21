@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -62,17 +63,22 @@ export class PromptUrlHandler extends Disposable implements IWorkbenchContributi
 				promptType = PromptsType.agent;
 				break;
 			default:
+			consoleObservableLogger.error(`Exception in handleURL(uri=${uri}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting handleURL(uri=${uri})`);
 				return false;
 		}
 
 		try {
 			const query = decodeURIComponent(uri.query);
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): query → ${query}`);
 			if (!query || !query.startsWith('url=')) {
 				return true;
 			}
 
 			const urlString = query.substring(4);
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): urlString → ${urlString}`);
 			const url = URI.parse(urlString);
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): url → ${url}`);
 			if (url.scheme !== Schemas.https && url.scheme !== Schemas.http) {
 				this.logService.error(`[PromptUrlHandler] Invalid URL: ${urlString}`);
 				return true;
@@ -85,6 +91,7 @@ export class PromptUrlHandler extends Disposable implements IWorkbenchContributi
 			}
 
 			const result = await this.requestService.request({ type: 'GET', url: urlString, callSite: 'promptUrlHandler.resolveUrl' }, CancellationToken.None);
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): result → ${result}`);
 			if (result.res.statusCode !== 200) {
 				this.logService.error(`[PromptUrlHandler] Failed to fetch URL: ${urlString}`);
 				this.notificationService.error(localize('failed', 'Failed to fetch URL: {0}', urlString));
@@ -92,18 +99,22 @@ export class PromptUrlHandler extends Disposable implements IWorkbenchContributi
 			}
 
 			const responseData = (await streamToBuffer(result.stream)).toString();
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): responseData → ${responseData}`);
 
 			const newFolder = await this.instantiationService.invokeFunction(askForPromptSourceFolder, promptType);
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): newFolder → ${newFolder}`);
 			if (!newFolder) {
 				return true;
 			}
 
 			const newName = await this.instantiationService.invokeFunction(askForPromptFileName, promptType, newFolder.uri, getCleanPromptName(url));
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): newName → ${newName}`);
 			if (!newName) {
 				return true;
 			}
 
 			const promptUri = URI.joinPath(newFolder.uri, newName);
+			consoleObservableLogger.debug(`handleURL(uri=${uri}): promptUri → ${promptUri}`);
 
 			await this.fileService.createFolder(newFolder.uri);
 			await this.fileService.createFile(promptUri, VSBuffer.fromString(responseData));
@@ -112,6 +123,7 @@ export class PromptUrlHandler extends Disposable implements IWorkbenchContributi
 			return true;
 
 		} catch (error) {
+			consoleObservableLogger.info(`handleURL(uri=${uri}): API call took ${Date.now() - _start} ms`);
 			this.logService.error(`Error handling prompt URL ${uri.toString()}`, error);
 			return true;
 		}
@@ -119,11 +131,15 @@ export class PromptUrlHandler extends Disposable implements IWorkbenchContributi
 
 	private async shouldBlockInstall(promptType: PromptsType, url: URI): Promise<boolean> {
 		let uriLabel = url.toString();
+		consoleObservableLogger.debug(`shouldBlockInstall(promptType=${promptType},url=${url}): uriLabel → ${uriLabel}`);
 		if (uriLabel.length > 50) {
+			consoleObservableLogger.debug(`>>> Entering shouldBlockInstall(promptType=${promptType},url=${url})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldBlockInstall(promptType=${promptType},url=${url})`);
 			uriLabel = `${uriLabel.substring(0, 35)}...${uriLabel.substring(uriLabel.length - 15)}`;
 		}
 
 		const detail = new MarkdownString('', { supportHtml: true });
+		consoleObservableLogger.debug(`shouldBlockInstall(promptType=${promptType},url=${url}): detail → ${detail}`);
 		detail.appendMarkdown(localize('confirmOpenDetail2', "This will access {0}.\n\n", `[${uriLabel}](${url.toString()})`));
 		detail.appendMarkdown(localize('confirmOpenDetail3', "If you did not initiate this request, it may represent an attempted attack on your system. Unless you took an explicit action to initiate this request, you should press 'No'"));
 
@@ -139,6 +155,7 @@ export class PromptUrlHandler extends Disposable implements IWorkbenchContributi
 				message = localize('confirmInstallAgent', "An external application wants to create a custom agent with content from a URL. Do you want to continue by selecting a destination folder and name?");
 				break;
 		}
+		const startTime: number = Date.now();
 
 		const { confirmed } = await this.dialogService.confirm({
 			type: 'warning',

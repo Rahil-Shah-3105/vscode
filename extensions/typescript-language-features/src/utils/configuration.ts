@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { Disposable } from './dispose';
 
 export type UnifiedConfigurationScope = vscode.ConfigurationScope | null | undefined;
@@ -42,6 +43,8 @@ export function readUnifiedConfig<T>(
  */
 function hasModifiedValue(inspect: ReturnType<vscode.WorkspaceConfiguration['inspect']>): boolean {
 	if (!inspect) {
+		logger.debug(`>>> Entering hasModifiedValue(inspect=${inspect})`);
+	logger.debug(`<<< Exiting hasModifiedValue(inspect=${inspect})`);
 		return false;
 	}
 
@@ -93,6 +96,7 @@ export class UnifiedConfigValue<T> extends Disposable {
 		private readonly options: ReadUnifiedConfigOptions<{ languageId: string }>,
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(subSectionName=${subSectionName},defaultValue=${defaultValue},options=${options})`);
 
 		this._value = this.read();
 
@@ -101,19 +105,26 @@ export class UnifiedConfigValue<T> extends Disposable {
 				e.affectsConfiguration(`${options.fallbackSection}.${options.fallbackSubSectionNameOverride ?? subSectionName}`, options.scope ?? undefined)
 			) {
 				const newValue = this.read();
+				logger.debug(`constructor(subSectionName=${subSectionName},defaultValue=${defaultValue},options=${options}): newValue → ${newValue}`);
 				if (newValue !== this._value) {
 					this._value = newValue;
 					this._onDidChange.fire(newValue);
+					logger.debug(`constructor(subSectionName=${subSectionName},defaultValue=${defaultValue},options=${options}): this._value → ${this._value}`);
 				}
 			}
 		}));
 	}
 
 	private read(): T {
+		logger.debug('>>> Entering read()');
+		logger.debug('<<< Exiting read()');
 		return readUnifiedConfig<T>(this.subSectionName, this.defaultValue, this.options);
 	}
 
 	public getValue(): T {
+		logger.debug('>>> Entering getValue()');
+		logger.debug('<<< Exiting getValue()');
+		logger.debug(`<<< Exiting getValue(scope=${scope})`);
 		return this._value;
 	}
 }
@@ -186,12 +197,16 @@ export class ResourceUnifiedConfigValue<T> extends Disposable {
 			case 'javascriptreact':
 				return 'javascript';
 			default:
+				logger.debug(`<<< Exiting fallbackSectionFor(languageId=${languageId})`);
 				return 'typescript';
 		}
 	}
 
 	private keyFor(scope: ResourceUnifiedConfigScope): string {
+		logger.debug(`>>> Entering keyFor(scope=${scope})`);
 		const folder = vscode.workspace.getWorkspaceFolder(scope.uri);
+		logger.debug(`keyFor(scope=${scope}): folder → ${folder}`);
+		logger.debug(`<<< Exiting keyFor(scope=${scope})`);
 		return folder ? folder.uri.toString() : '';
 	}
 }

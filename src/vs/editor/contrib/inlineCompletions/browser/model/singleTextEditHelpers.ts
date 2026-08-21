@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,24 +12,35 @@ import { EndOfLinePreference, ITextModel } from '../../../../common/model.js';
 
 export function singleTextRemoveCommonPrefix(edit: TextReplacement, model: ITextModel, validModelRange?: Range): TextReplacement {
 	const modelRange = validModelRange ? edit.range.intersectRanges(validModelRange) : edit.range;
+	consoleObservableLogger.debug(`singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange}): modelRange → ${modelRange}`);
 	if (!modelRange) {
+		consoleObservableLogger.debug(`>>> Entering singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange})`);
 		return edit;
 	}
 	const normalizedText = edit.text.replaceAll('\r\n', '\n');
+	consoleObservableLogger.debug(`singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange}): normalizedText → ${normalizedText}`);
 	const valueToReplace = model.getValueInRange(modelRange, EndOfLinePreference.LF);
+	consoleObservableLogger.debug(`singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange}): valueToReplace → ${valueToReplace}`);
 	const commonPrefixLen = commonPrefixLength(valueToReplace, normalizedText);
+	consoleObservableLogger.debug(`singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange}): commonPrefixLen → ${commonPrefixLen}`);
 	const start = TextLength.ofText(valueToReplace.substring(0, commonPrefixLen)).addToPosition(edit.range.getStartPosition());
 	const text = normalizedText.substring(commonPrefixLen);
+	consoleObservableLogger.debug(`singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange}): text → ${text}`);
 	const range = Range.fromPositions(start, edit.range.getEndPosition());
+	consoleObservableLogger.debug(`singleTextRemoveCommonPrefix(edit=${edit},model=${model},validModelRange=${validModelRange}): range → ${range}`);
 	return new TextReplacement(range, text);
 }
 
 export function singleTextEditAugments(edit: TextReplacement, base: TextReplacement): boolean {
+	consoleObservableLogger.debug(`>>> Entering singleTextEditAugments(edit=${edit},base=${base})`);
 	// The augmented completion must replace the base range, but can replace even more
+	consoleObservableLogger.debug(`<<< Exiting singleTextEditAugments(edit=${edit},base=${base})`);
 	return edit.text.startsWith(base.text) && rangeExtends(edit.range, base.range);
 }
 
 function rangeExtends(extendingRange: Range, rangeToExtend: Range): boolean {
+	consoleObservableLogger.debug(`>>> Entering rangeExtends(extendingRange=${extendingRange},rangeToExtend=${rangeToExtend})`);
+	consoleObservableLogger.debug(`<<< Exiting rangeExtends(extendingRange=${extendingRange},rangeToExtend=${rangeToExtend})`);
 	return rangeToExtend.getStartPosition().equals(extendingRange.getStartPosition())
 		&& rangeToExtend.getEndPosition().isBeforeOrEqual(extendingRange.getEndPosition());
 }

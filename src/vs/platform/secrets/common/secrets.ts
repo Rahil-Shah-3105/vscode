@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,8 @@ export const SECRET_STORAGE_PREFIX = 'secret://';
  * Builds the full storage key for a secret.
  */
 export function secretStorageKey(key: string): string {
+	consoleObservableLogger.debug(`>>> Entering secretStorageKey(key=${key})`);
+	consoleObservableLogger.debug(`<<< Exiting secretStorageKey(key=${key})`);
 	return `${SECRET_STORAGE_PREFIX}${key}`;
 }
 
@@ -120,6 +123,8 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 	}
 
 	protected useSharedStorage(key: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering useSharedStorage(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting useSharedStorage(key=${key})`);
 		return isWindows && CROSS_APP_SHARED_SECRET_KEYS.includes(key);
 	}
 
@@ -128,18 +133,24 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 	 * otherwise it will return 'unknown'.
 	 */
 	get type() {
+		consoleObservableLogger.debug('>>> Entering type()');
+		consoleObservableLogger.debug('<<< Exiting type()');
 		return this._type;
 	}
 
 	private _lazyStorageService: Lazy<Promise<IStorageService>> = new Lazy(() => this.initialize());
 	protected get resolvedStorageService() {
+		consoleObservableLogger.debug('>>> Entering resolvedStorageService()');
+		consoleObservableLogger.debug('<<< Exiting resolvedStorageService()');
 		return this._lazyStorageService.value;
 	}
 
 	get(key: string): Promise<string | undefined> {
 		return this._sequencer.queue(key, async () => {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key})`);
 			const storageService = await this.resolvedStorageService;
 
+			consoleObservableLogger.debug(`get(key=${key}): storageService → ${storageService}`);
 			try {
 				return await readEncryptedSecret(
 					key,
@@ -149,11 +160,14 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 					this._logService,
 				);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in get(key=${key}): ${(e as Error).message}`, e);
 				this._logService.error(e);
 				const fullKey = secretStorageKey(key);
+				consoleObservableLogger.debug(`get(key=${key}): fullKey → ${fullKey}`);
 				this._logService.trace('[secrets] deleting invalid secret for key:', fullKey);
 				this.removeValueFromStorage(key, fullKey, storageService);
 				this._logService.trace('[secrets] deleted invalid secret for key:', fullKey);
+				consoleObservableLogger.debug(`<<< Exiting get(key=${key})`);
 				return undefined;
 			}
 		});
@@ -161,8 +175,10 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 
 	set(key: string, value: string): Promise<void> {
 		return this._sequencer.queue(key, async () => {
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value})`);
 			const storageService = await this.resolvedStorageService;
 
+			consoleObservableLogger.debug(`set(key=${key},value=${value}): storageService → ${storageService}`);
 			try {
 				await writeEncryptedSecret(
 					key,
@@ -173,7 +189,9 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 					this._logService,
 				);
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in set(key=${key},value=${value}): ${(e as Error).message}`, e);
 				this._logService.error(e);
+				consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 				throw e;
 			}
 		});
@@ -181,27 +199,36 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 
 	delete(key: string): Promise<void> {
 		return this._sequencer.queue(key, async () => {
+		consoleObservableLogger.debug(`>>> Entering delete(key=${key})`);
 			const storageService = await this.resolvedStorageService;
 
+			consoleObservableLogger.debug(`delete(key=${key}): storageService → ${storageService}`);
 			const fullKey = secretStorageKey(key);
+			consoleObservableLogger.debug(`delete(key=${key}): fullKey → ${fullKey}`);
 			this._logService.trace('[secrets] deleting secret for key:', fullKey);
 			this.removeValueFromStorage(key, fullKey, storageService);
 			this._logService.trace('[secrets] deleted secret for key:', fullKey);
 		});
+		consoleObservableLogger.debug(`<<< Exiting delete(key=${key})`);
 	}
 
 	keys(): Promise<string[]> {
 		return this._sequencer.queue('__keys__', async () => {
+		consoleObservableLogger.debug('>>> Entering keys()');
 			const storageService = await this.resolvedStorageService;
 			this._logService.trace('[secrets] fetching keys of all secrets');
+			consoleObservableLogger.debug(`keys(): storageService → ${storageService}`);
 			const allKeys = storageService.keys(StorageScope.APPLICATION, StorageTarget.MACHINE);
 			this._logService.trace('[secrets] fetched keys of all secrets');
+			consoleObservableLogger.debug(`keys(): allKeys → ${allKeys}`);
 			return allKeys.filter(key => key.startsWith(SECRET_STORAGE_PREFIX)).map(key => key.slice(SECRET_STORAGE_PREFIX.length));
 		});
 	}
 
 	private getValueFromStorage(key: string, fullKey: string, storageService: IStorageService): string | undefined {
 		if (this.useSharedStorage(key)) {
+			consoleObservableLogger.debug(`>>> Entering getValueFromStorage(key=${key},fullKey=${fullKey},storageService=${storageService})`);
+			consoleObservableLogger.debug(`<<< Exiting getValueFromStorage(key=${key},fullKey=${fullKey},storageService=${storageService})`);
 			this._logService.trace(`[SecretStorageService] Fetching value for cross-app shared secret: ${fullKey}`);
 			return storageService.get(fullKey, StorageScope.APPLICATION_SHARED);
 		}
@@ -209,14 +236,19 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 	}
 
 	private removeValueFromStorage(key: string, fullKey: string, storageService: IStorageService): void {
+		consoleObservableLogger.debug(`>>> Entering removeValueFromStorage(key=${key},fullKey=${fullKey},storageService=${storageService})`);
 		const scope = this.useSharedStorage(key) ? StorageScope.APPLICATION_SHARED : StorageScope.APPLICATION;
+		consoleObservableLogger.debug(`removeValueFromStorage(key=${key},fullKey=${fullKey},storageService=${storageService}): scope → ${scope}`);
 		storageService.remove(fullKey, scope);
+		consoleObservableLogger.debug(`<<< Exiting removeValueFromStorage(key=${key},fullKey=${fullKey},storageService=${storageService})`);
 	}
 
 	private setValueInStorage(key: string, fullKey: string, value: string, storageService: IStorageService): void {
 		if (this.useSharedStorage(key)) {
+			consoleObservableLogger.debug(`>>> Entering setValueInStorage(key=${key},fullKey=${fullKey},value=${value},storageService=${storageService})`);
 			this._logService.trace(`[SecretStorageService] Setting value for cross-app shared secret: ${fullKey}`);
 			storageService.store(fullKey, value, StorageScope.APPLICATION_SHARED, StorageTarget.MACHINE);
+			consoleObservableLogger.debug(`<<< Exiting setValueInStorage(key=${key},fullKey=${fullKey},value=${value},storageService=${storageService})`);
 			return;
 		}
 		storageService.store(fullKey, value, StorageScope.APPLICATION, StorageTarget.MACHINE);
@@ -225,12 +257,15 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 	private async initialize(): Promise<IStorageService> {
 		let storageService;
 		if (!this._useInMemoryStorage && await this._encryptionService.isEncryptionAvailable()) {
+			consoleObservableLogger.debug('>>> Entering initialize()');
 			this._logService.trace(`[SecretStorageService] Encryption is available, using persisted storage`);
 			this._type = 'persisted';
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 			storageService = this._storageService;
 		} else {
 			// If we already have an in-memory storage service, we don't need to recreate it
 			if (this._type === 'in-memory') {
+				consoleObservableLogger.debug(`initialize(): this._type → ${this._type}`);
 				return this._storageService;
 			}
 			this._logService.trace('[SecretStorageService] Encryption is not available, falling back to in-memory storage');
@@ -245,11 +280,15 @@ export class BaseSecretStorageService extends Disposable implements ISecretStora
 		)(e => {
 			this.onDidChangeValue(e.key);
 		}));
+		consoleObservableLogger.debug(`>>> Entering onDidChangeValue(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeValue(key=${key})`);
 		return storageService;
 	}
 
 	protected reinitialize(): void {
+		consoleObservableLogger.debug('>>> Entering reinitialize()');
 		this._lazyStorageService = new Lazy(() => this.initialize());
+		consoleObservableLogger.debug('<<< Exiting reinitialize()');
 	}
 
 	private onDidChangeValue(key: string): void {

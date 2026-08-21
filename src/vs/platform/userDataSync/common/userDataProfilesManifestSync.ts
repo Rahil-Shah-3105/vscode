@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -52,24 +53,35 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 		@IUriIdentityService uriIdentityService: IUriIdentityService,
 	) {
 		super({ syncResource: SyncResource.Profiles, profile }, collection, fileService, environmentService, storageService, userDataSyncStoreService, userDataSyncLocalStoreService, userDataSyncEnablementService, telemetryService, logService, configurationService, uriIdentityService);
+		consoleObservableLogger.debug(`>>> Entering constructor(profile=${profile},collection=${collection},userDataProfilesService=${userDataProfilesService},fileService=${fileService},environmentService=${environmentService},storageService=${storageService},userDataSyncStoreService=${userDataSyncStoreService},userDataSyncLocalStoreService=${userDataSyncLocalStoreService},logService=${logService},configurationService=${configurationService},userDataSyncEnablementService=${userDataSyncEnablementService},telemetryService=${telemetryService},uriIdentityService=${uriIdentityService})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(profile=${profile},collection=${collection},userDataProfilesService=${userDataProfilesService},fileService=${fileService},environmentService=${environmentService},storageService=${storageService},userDataSyncStoreService=${userDataSyncStoreService},userDataSyncLocalStoreService=${userDataSyncLocalStoreService},logService=${logService},configurationService=${configurationService},userDataSyncEnablementService=${userDataSyncEnablementService},telemetryService=${telemetryService},uriIdentityService=${uriIdentityService})`);
 		this._register(userDataProfilesService.onDidChangeProfiles(() => this.triggerLocalChange()));
 	}
 
 	async getLastSyncedProfiles(): Promise<ISyncUserDataProfile[] | null> {
+		consoleObservableLogger.debug('>>> Entering getLastSyncedProfiles()');
 		const lastSyncUserData = await this.getLastSyncUserData();
+		consoleObservableLogger.debug(`getLastSyncedProfiles(): lastSyncUserData → ${lastSyncUserData}`);
 		return lastSyncUserData?.syncData ? parseUserDataProfilesManifest(lastSyncUserData.syncData) : null;
 	}
 
 	async getRemoteSyncedProfiles(refOrLatestData: string | IUserData | null): Promise<ISyncUserDataProfile[] | null> {
+		consoleObservableLogger.debug(`>>> Entering getRemoteSyncedProfiles(refOrLatestData=${refOrLatestData})`);
 		const lastSyncUserData = await this.getLastSyncUserData();
+		consoleObservableLogger.debug(`getRemoteSyncedProfiles(refOrLatestData=${refOrLatestData}): lastSyncUserData → ${lastSyncUserData}`);
 		const remoteUserData = await this.getLatestRemoteUserData(refOrLatestData, lastSyncUserData);
+		consoleObservableLogger.debug(`getRemoteSyncedProfiles(refOrLatestData=${refOrLatestData}): remoteUserData → ${remoteUserData}`);
+		consoleObservableLogger.debug(`>>> Entering parseUserDataProfilesManifest(syncData=${syncData})`);
+		consoleObservableLogger.debug(`<<< Exiting parseUserDataProfilesManifest(syncData=${syncData})`);
 		return remoteUserData?.syncData ? parseUserDataProfilesManifest(remoteUserData.syncData) : null;
 	}
 
 	protected async generateSyncPreview(remoteUserData: IRemoteUserData, lastSyncUserData: IRemoteUserData | null, isRemoteDataFromCurrentMachine: boolean): Promise<IUserDataProfilesManifestResourcePreview[]> {
+		consoleObservableLogger.debug(`>>> Entering generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},isRemoteDataFromCurrentMachine=${isRemoteDataFromCurrentMachine})`);
 		const remoteProfiles: ISyncUserDataProfile[] | null = remoteUserData.syncData ? parseUserDataProfilesManifest(remoteUserData.syncData) : null;
 		const lastSyncProfiles: ISyncUserDataProfile[] | null = lastSyncUserData?.syncData ? parseUserDataProfilesManifest(lastSyncUserData.syncData) : null;
 		const localProfiles = this.getLocalUserDataProfiles();
+		consoleObservableLogger.debug(`generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},isRemoteDataFromCurrentMachine=${isRemoteDataFromCurrentMachine}): localProfiles → ${localProfiles}`);
 
 		const { local, remote } = merge(localProfiles, remoteProfiles, lastSyncProfiles, []);
 		const previewResult: IUserDataProfileManifestResourceMergeResult = {
@@ -80,6 +92,7 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 		};
 
 		const localContent = stringifyLocalProfiles(localProfiles, false);
+		consoleObservableLogger.debug(`<<< Exiting generateSyncPreview(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},isRemoteDataFromCurrentMachine=${isRemoteDataFromCurrentMachine})`);
 		return [{
 			baseResource: this.baseResource,
 			baseContent: lastSyncProfiles ? this.stringifyRemoteProfiles(lastSyncProfiles) : null,
@@ -97,9 +110,12 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 	}
 
 	protected async hasRemoteChanged(lastSyncUserData: IRemoteUserData): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering hasRemoteChanged(lastSyncUserData=${lastSyncUserData})`);
 		const lastSyncProfiles: ISyncUserDataProfile[] | null = lastSyncUserData?.syncData ? parseUserDataProfilesManifest(lastSyncUserData.syncData) : null;
 		const localProfiles = this.getLocalUserDataProfiles();
+		consoleObservableLogger.debug(`hasRemoteChanged(lastSyncUserData=${lastSyncUserData}): localProfiles → ${localProfiles}`);
 		const { remote } = merge(localProfiles, lastSyncProfiles, lastSyncProfiles, []);
+		consoleObservableLogger.debug(`<<< Exiting hasRemoteChanged(lastSyncUserData=${lastSyncUserData})`);
 		return !!remote?.added.length || !!remote?.removed.length || !!remote?.updated.length;
 	}
 
@@ -123,13 +139,18 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 			return resourcePreview.previewResult;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getAcceptResult(resourcePreview=${resourcePreview},resource=${resource},content=${content},token=<redacted>)`);
 		throw new Error(`Invalid Resource: ${resource.toString()}`);
 	}
 
 	private async acceptLocal(resourcePreview: IUserDataProfilesManifestResourcePreview): Promise<IUserDataProfileManifestResourceMergeResult> {
+		consoleObservableLogger.debug(`>>> Entering acceptLocal(resourcePreview=${resourcePreview})`);
 		const localProfiles = this.getLocalUserDataProfiles();
+		consoleObservableLogger.debug(`acceptLocal(resourcePreview=${resourcePreview}): localProfiles → ${localProfiles}`);
 		const mergeResult = merge(localProfiles, null, null, []);
+		consoleObservableLogger.debug(`acceptLocal(resourcePreview=${resourcePreview}): mergeResult → ${mergeResult}`);
 		const { local, remote } = mergeResult;
+		consoleObservableLogger.debug(`<<< Exiting acceptLocal(resourcePreview=${resourcePreview})`);
 		return {
 			content: resourcePreview.localContent,
 			local,
@@ -144,14 +165,18 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 		const lastSyncProfiles: ISyncUserDataProfile[] = [];
 		const localProfiles: IUserDataProfile[] = [];
 		for (const profile of this.getLocalUserDataProfiles()) {
+			consoleObservableLogger.debug(`>>> Entering acceptRemote(resourcePreview=${resourcePreview})`);
 			const remoteProfile = remoteProfiles?.find(remoteProfile => remoteProfile.id === profile.id);
 			if (remoteProfile) {
+				consoleObservableLogger.debug(`acceptRemote(resourcePreview=${resourcePreview}): remoteProfile → ${remoteProfile}`);
 				lastSyncProfiles.push({ id: profile.id, name: profile.name, collection: remoteProfile.collection });
 				localProfiles.push(profile);
+			consoleObservableLogger.debug(`<<< Exiting acceptRemote(resourcePreview=${resourcePreview})`);
 			}
 		}
 		if (remoteProfiles !== null) {
 			const mergeResult = merge(localProfiles, remoteProfiles, lastSyncProfiles, []);
+			consoleObservableLogger.debug(`acceptRemote(resourcePreview=${resourcePreview}): mergeResult → ${mergeResult}`);
 			const { local, remote } = mergeResult;
 			return {
 				content: resourcePreview.remoteContent,
@@ -174,6 +199,9 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 	protected async applyResult(remoteUserData: IRemoteUserData, lastSyncUserData: IRemoteUserData | null, resourcePreviews: [IUserDataProfilesManifestResourcePreview, IUserDataProfileManifestResourceMergeResult][], force: boolean): Promise<void> {
 		const { local, remote, localChange, remoteChange } = resourcePreviews[0][1];
 		if (localChange === Change.None && remoteChange === Change.None) {
+			consoleObservableLogger.debug(`>>> Entering applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force})`);
+			consoleObservableLogger.error(`Exception in applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force})`);
 			this.logService.info(`${this.syncResourceLogLabel}: No changes found during synchronizing profiles.`);
 		}
 
@@ -196,6 +224,7 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 			}));
 			await Promise.all(local.updated.map(async profile => {
 				const localProfile = this.userDataProfilesService.profiles.find(p => p.id === profile.id);
+				consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): localProfile → ${localProfile}`);
 				if (localProfile) {
 					this.logService.trace(`${this.syncResourceLogLabel}: Updating '${profile.name}' profile...`);
 					await this.userDataProfilesService.updateProfile(localProfile, { name: profile.name, icon: profile.icon, useDefaultFlags: profile.useDefaultFlags });
@@ -210,9 +239,11 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 			this.logService.trace(`${this.syncResourceLogLabel}: Updating remote profiles...`);
 			const addedCollections: string[] = [];
 			const canAddRemoteProfiles = remoteProfiles.length + (remote?.added.length ?? 0) <= 20;
+			consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): canAddRemoteProfiles → ${canAddRemoteProfiles}`);
 			if (canAddRemoteProfiles) {
 				for (const profile of remote?.added || []) {
 					const collection = await this.userDataSyncStoreService.createCollection(this.syncHeaders);
+					consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): collection → ${collection}`);
 					this.logService.trace(`${this.syncResourceLogLabel}: Created collection "${collection}" for "${profile.name}".`);
 					addedCollections.push(collection);
 					remoteProfiles.push({ id: profile.id, name: profile.name, collection, icon: profile.icon, useDefaultFlags: profile.useDefaultFlags });
@@ -225,6 +256,7 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 			}
 			for (const profile of remote?.updated || []) {
 				const profileToBeUpdated = remoteProfiles.find(({ id }) => profile.id === id);
+				consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): profileToBeUpdated → ${profileToBeUpdated}`);
 				if (profileToBeUpdated) {
 					remoteProfiles.splice(remoteProfiles.indexOf(profileToBeUpdated), 1, { ...profileToBeUpdated, id: profile.id, name: profile.name, icon: profile.icon, useDefaultFlags: profile.useDefaultFlags });
 				}
@@ -233,6 +265,7 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 			try {
 				remoteUserData = await this.updateRemoteProfiles(remoteProfiles, force ? null : remoteUserData.ref);
 				this.logService.info(`${this.syncResourceLogLabel}: Updated remote profiles.${canAddRemoteProfiles && remote?.added.length ? ` Added: ${JSON.stringify(remote.added.map(e => e.name))}.` : ''}${remote?.updated.length ? ` Updated: ${JSON.stringify(remote.updated.map(e => e.name))}.` : ''}${remote?.removed.length ? ` Removed: ${JSON.stringify(remote.removed.map(e => e.name))}.` : ''}`);
+				consoleObservableLogger.debug(`applyResult(remoteUserData=${remoteUserData},lastSyncUserData=${lastSyncUserData},resourcePreviews=${resourcePreviews},force=${force}): remoteUserData → ${remoteUserData}`);
 			} catch (error) {
 				if (addedCollections.length) {
 					this.logService.info(`${this.syncResourceLogLabel}: Failed to update remote profiles. Cleaning up added collections...`);
@@ -257,10 +290,14 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 	}
 
 	async updateRemoteProfiles(profiles: ISyncUserDataProfile[], ref: string | null): Promise<IRemoteUserData> {
+		consoleObservableLogger.debug(`>>> Entering updateRemoteProfiles(profiles=${profiles},ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting updateRemoteProfiles(profiles=${profiles},ref=${ref})`);
 		return this.updateRemoteUserData(this.stringifyRemoteProfiles(profiles), ref);
 	}
 
 	async hasLocalData(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering hasLocalData()');
+		consoleObservableLogger.debug('<<< Exiting hasLocalData()');
 		return this.getLocalUserDataProfiles().length > 0;
 	}
 
@@ -270,28 +307,39 @@ export class UserDataProfilesManifestSynchroniser extends AbstractSynchroniser i
 			|| this.extUri.isEqual(this.localResource, uri)
 			|| this.extUri.isEqual(this.acceptedResource, uri)
 		) {
+			consoleObservableLogger.debug(`>>> Entering resolveContent(uri=${uri})`);
 			const content = await this.resolvePreviewContent(uri);
+			consoleObservableLogger.debug(`<<< Exiting resolveContent(uri=${uri})`);
+			consoleObservableLogger.debug(`resolveContent(uri=${uri}): content → ${content}`);
 			return content ? toFormattedString(JSON.parse(content), {}) : content;
 		}
 		return null;
 	}
 
 	private getLocalUserDataProfiles(): IUserDataProfile[] {
+		consoleObservableLogger.debug('>>> Entering getLocalUserDataProfiles()');
+		consoleObservableLogger.debug('<<< Exiting getLocalUserDataProfiles()');
 		return this.userDataProfilesService.profiles.filter(p => !p.isDefault && !p.isTransient);
 	}
 
 	private stringifyRemoteProfiles(profiles: ISyncUserDataProfile[]): string {
+		consoleObservableLogger.debug(`>>> Entering stringifyRemoteProfiles(profiles=${profiles})`);
+		consoleObservableLogger.debug(`<<< Exiting stringifyRemoteProfiles(profiles=${profiles})`);
 		return JSON.stringify([...profiles].sort((a, b) => a.name.localeCompare(b.name)));
 	}
 
 }
 
 export function stringifyLocalProfiles(profiles: IUserDataProfile[], format: boolean): string {
+	consoleObservableLogger.debug(`>>> Entering stringifyLocalProfiles(profiles=${profiles},format=${format})`);
 	const result = [...profiles].sort((a, b) => a.name.localeCompare(b.name)).map(p => ({ id: p.id, name: p.name }));
+	consoleObservableLogger.debug(`stringifyLocalProfiles(profiles=${profiles},format=${format}): result → ${result}`);
 	return format ? toFormattedString(result, {}) : JSON.stringify(result);
 }
 
 export function parseUserDataProfilesManifest(syncData: ISyncData): ISyncUserDataProfile[] {
+	consoleObservableLogger.debug(`>>> Entering parseUserDataProfilesManifest(syncData=${syncData})`);
+	consoleObservableLogger.debug(`<<< Exiting parseUserDataProfilesManifest(syncData=${syncData})`);
 	return JSON.parse(syncData.content);
 }
 

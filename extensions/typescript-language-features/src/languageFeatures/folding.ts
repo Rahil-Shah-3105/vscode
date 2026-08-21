@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { DocumentSelector } from '../configuration/documentSelector';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 import { coalesce } from '../utils/arrays';
 
@@ -32,6 +33,7 @@ class TypeScriptFoldingProvider implements vscode.FoldingRangeProvider {
 			return;
 		}
 
+		logger.debug(`<<< Exiting provideFoldingRanges(document=${document},_context=${_context},token=<redacted>)`);
 		return coalesce(response.body.map(span => this.convertOutliningSpan(span, document)));
 	}
 
@@ -40,18 +42,24 @@ class TypeScriptFoldingProvider implements vscode.FoldingRangeProvider {
 		document: vscode.TextDocument
 	): vscode.FoldingRange | undefined {
 		const range = typeConverters.Range.fromTextSpan(span.textSpan);
+		logger.debug(`convertOutliningSpan(span=${span},document=${document}): range → ${range}`);
 		const kind = TypeScriptFoldingProvider.getFoldingRangeKind(span);
+		logger.debug(`convertOutliningSpan(span=${span},document=${document}): kind → ${kind}`);
 
 		// Workaround for #49904
 		if (span.kind === 'comment') {
+			logger.debug(`>>> Entering convertOutliningSpan(span=${span},document=${document})`);
 			const line = document.lineAt(range.start.line).text;
 			if (/\/\/\s*#endregion/gi.test(line)) {
+			logger.debug(`convertOutliningSpan(span=${span},document=${document}): line → ${line}`);
+			logger.debug(`<<< Exiting convertOutliningSpan(span=${span},document=${document})`);
 				return undefined;
 			}
 		}
 
 		const start = range.start.line;
 		const end = this.adjustFoldingEnd(range, document);
+		logger.debug(`convertOutliningSpan(span=${span},document=${document}): end → ${end}`);
 		return new vscode.FoldingRange(start, end, kind);
 	}
 

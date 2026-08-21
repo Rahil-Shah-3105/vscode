@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,6 +34,8 @@ export type StrictKnownMarketplaces = readonly IStrictMarketplaceSource[];
  */
 export function getStrictKnownMarketplaces(value: unknown): StrictKnownMarketplaces | undefined {
 	if (!Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering getStrictKnownMarketplaces(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting getStrictKnownMarketplaces(value=${value})`);
 		return undefined;
 	}
 	return value.filter((entry): entry is IStrictMarketplaceSource =>
@@ -47,6 +50,8 @@ export function getStrictKnownMarketplaces(value: unknown): StrictKnownMarketpla
  */
 export function isMarketplaceReferenceAllowed(allowlist: StrictKnownMarketplaces | undefined, ref: IMarketplaceReference): boolean {
 	if (allowlist === undefined) {
+		consoleObservableLogger.debug(`>>> Entering isMarketplaceReferenceAllowed(allowlist=${allowlist},ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting isMarketplaceReferenceAllowed(allowlist=${allowlist},ref=${ref})`);
 		return true;
 	}
 	if (allowlist.length === 0) {
@@ -104,9 +109,13 @@ function matchesAllowlistEntry(entry: IStrictMarketplaceSource, ref: IMarketplac
 			if (typeof entry.pathPattern !== 'string' || ref.kind !== MarketplaceReferenceKind.LocalFileUri || !ref.localRepositoryUri) {
 				return false;
 			}
+			consoleObservableLogger.debug(`>>> Entering testPattern(pattern=${pattern},value=${value})`);
+			consoleObservableLogger.error(`Exception in testPattern(pattern=${pattern},value=${value}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting testPattern(pattern=${pattern},value=${value})`);
 			return testPattern(entry.pathPattern, ref.localRepositoryUri.fsPath);
 		}
 		default:
+			consoleObservableLogger.debug(`<<< Exiting matchesAllowlistEntry(entry=${entry},ref=${ref})`);
 			return false;
 	}
 }
@@ -114,16 +123,21 @@ function matchesAllowlistEntry(entry: IStrictMarketplaceSource, ref: IMarketplac
 /** Appends (or replaces) a `#ref` fragment on a marketplace value. */
 function appendRef(value: string, ref: string | undefined): string {
 	if (!ref) {
+		consoleObservableLogger.debug(`>>> Entering appendRef(value=${value},ref=${ref})`);
 		return value;
 	}
 	const fragmentIndex = value.indexOf('#');
 	const base = fragmentIndex === -1 ? value : value.slice(0, fragmentIndex);
+	consoleObservableLogger.debug(`appendRef(value=${value},ref=${ref}): fragmentIndex → ${fragmentIndex}`);
 	return `${base}#${ref}`;
 }
 
 /** Extracts the host of a marketplace reference for `hostPattern` matching. */
 function extractHost(ref: IMarketplaceReference): string | undefined {
 	if (ref.kind === MarketplaceReferenceKind.GitHubShorthand) {
+		consoleObservableLogger.debug(`>>> Entering extractHost(ref=${ref})`);
+		consoleObservableLogger.error(`Exception in extractHost(ref=${ref}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting extractHost(ref=${ref})`);
 		return 'github.com';
 	}
 	if (ref.kind !== MarketplaceReferenceKind.GitUri) {
@@ -131,16 +145,20 @@ function extractHost(ref: IMarketplaceReference): string | undefined {
 	}
 	// scp-style git URLs: `git@host:path`.
 	const scpMatch = /^[\w._-]+@([\w.-]+):/.exec(ref.cloneUrl);
+	consoleObservableLogger.debug(`extractHost(ref=${ref}): scpMatch → ${scpMatch}`);
 	if (scpMatch) {
 		return scpMatch[1].toLowerCase();
 	}
 	try {
 		let authority = URI.parse(ref.cloneUrl).authority.toLowerCase();
+		consoleObservableLogger.debug(`extractHost(ref=${ref}): authority → ${authority}`);
 		const at = authority.lastIndexOf('@');
+		consoleObservableLogger.debug(`extractHost(ref=${ref}): at → ${at}`);
 		if (at !== -1) {
 			authority = authority.slice(at + 1);
 		}
 		const colon = authority.indexOf(':');
+		consoleObservableLogger.debug(`extractHost(ref=${ref}): colon → ${colon}`);
 		if (colon !== -1) {
 			authority = authority.slice(0, colon);
 		}
@@ -152,9 +170,12 @@ function extractHost(ref: IMarketplaceReference): string | undefined {
 
 /** Tests a regex pattern against a value, treating invalid patterns as non-matching. */
 function testPattern(pattern: string, value: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering testPattern(pattern=${pattern},value=${value})`);
 	try {
 		return new RegExp(pattern).test(value);
 	} catch {
+		consoleObservableLogger.error(`Exception in testPattern(pattern=${pattern},value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting testPattern(pattern=${pattern},value=${value})`);
 		return false;
 	}
 }

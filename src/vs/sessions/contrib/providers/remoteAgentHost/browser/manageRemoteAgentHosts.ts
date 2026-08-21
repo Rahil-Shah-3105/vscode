@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,16 +44,24 @@ registerAction2(class extends Action2 {
 			f1: true,
 			precondition: ContextKeyExpr.equals(`config.${RemoteAgentHostsEnabledSettingId}`, true),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const sessionsProvidersService = accessor.get(ISessionsProvidersService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsProvidersService → ${sessionsProvidersService}`);
 		const remoteAgentHostService = accessor.get(IRemoteAgentHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): remoteAgentHostService → ${remoteAgentHostService}`);
 		const menuService = accessor.get(IMenuService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): menuService → ${menuService}`);
 		const contextKeyService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextKeyService → ${contextKeyService}`);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 
 		const removeButton: IQuickInputButton = {
 			iconClass: ThemeIcon.asClassName(Codicon.close),
@@ -60,9 +69,11 @@ registerAction2(class extends Action2 {
 		};
 
 		const buildItems = (): (ManageHostsPickItem | IQuickPickSeparator)[] => {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const remoteProviders: IAgentHostSessionsProvider[] = sessionsProvidersService.getProviders()
 				.filter(isAgentHostProvider)
 				.filter((p: IAgentHostSessionsProvider) => !!p.remoteAddress);
+				consoleObservableLogger.debug('>>> Entering buildItems()');
 
 			const remoteItems: IRemoteHostQuickPickItem[] = remoteProviders.map((p: IAgentHostSessionsProvider) => {
 				const isTunnel = p.remoteAddress?.startsWith(TUNNEL_ADDRESS_PREFIX);
@@ -80,6 +91,7 @@ registerAction2(class extends Action2 {
 
 			const menuActionItems: IMenuActionQuickPickItem[] = [];
 			const menuActions = menuService.getMenuActions(Menus.SessionWorkspaceManage, contextKeyService, { renderShortTitle: true });
+			consoleObservableLogger.debug(`buildItems(): menuActions → ${menuActions}`);
 			for (const [, actions] of menuActions) {
 				for (const action of actions) {
 					if (action instanceof MenuItemAction) {
@@ -103,36 +115,52 @@ registerAction2(class extends Action2 {
 				items.push({ type: 'separator', label: localize('manageHosts.actionsHeader', "Add or Manage") });
 				items.push(...menuActionItems);
 			}
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return items;
 		};
 
 		const showManagePicker = () => {
+			consoleObservableLogger.debug('>>> Entering showManagePicker()');
 			const store = new DisposableStore();
 			const picker = quickInputService.createQuickPick<ManageHostsPickItem>({ useSeparators: true });
+			consoleObservableLogger.debug(`showManagePicker(): store → ${store}`);
+			consoleObservableLogger.debug(`showManagePicker(): picker → ${picker}`);
 			store.add(picker);
 			picker.title = localize('manageHosts.title', "Manage Remote Agent Hosts");
 			picker.placeholder = localize('manageHosts.placeholder', "Select a remote to manage or pick an action");
 			picker.matchOnDescription = true;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): picker.matchOnDescription → ${picker.matchOnDescription}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): picker.matchOnDetail → ${picker.matchOnDetail}`);
 			picker.matchOnDetail = true;
 
+			consoleObservableLogger.debug(`showManagePicker(): picker.matchOnDescription → ${picker.matchOnDescription}`);
 			let lastFilter = '';
+			consoleObservableLogger.debug(`showManagePicker(): lastFilter → ${lastFilter}`);
 			const refresh = () => {
+				consoleObservableLogger.debug('>>> Entering refresh()');
 				lastFilter = picker.value;
+				consoleObservableLogger.debug(`showManagePicker(): picker.matchOnDetail → ${picker.matchOnDetail}`);
 				picker.items = buildItems();
 				picker.value = lastFilter;
+				consoleObservableLogger.debug('<<< Exiting refresh()');
 			};
 			refresh();
+			consoleObservableLogger.debug(`run(accessor=${accessor}): picker.value → ${picker.value}`);
 
+			consoleObservableLogger.debug(`showManagePicker(): picker.value → ${picker.value}`);
 			// Refresh when providers/connection status change
 			store.add(sessionsProvidersService.onDidChangeProviders(() => refresh()));
 			const observerStore = store.add(new DisposableStore());
+			consoleObservableLogger.debug(`showManagePicker(): observerStore → ${observerStore}`);
 			const subscribeToProviders = () => {
+				consoleObservableLogger.debug('>>> Entering subscribeToProviders()');
 				observerStore.clear();
 				for (const p of sessionsProvidersService.getProviders()) {
 					if (isAgentHostProvider(p) && p.connectionStatus) {
 						observerStore.add(autorun(reader => {
 							p.connectionStatus!.read(reader);
 							refresh();
+							consoleObservableLogger.debug('<<< Exiting subscribeToProviders()');
 						}));
 					}
 				}
@@ -166,6 +194,7 @@ registerAction2(class extends Action2 {
 
 			store.add(picker.onDidHide(() => store.dispose()));
 			picker.show();
+			consoleObservableLogger.debug('<<< Exiting showManagePicker()');
 		};
 
 		showManagePicker();

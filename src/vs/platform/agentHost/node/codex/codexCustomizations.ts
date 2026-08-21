@@ -17,6 +17,7 @@ import type { SelectedCapabilityRoot } from './protocol/generated/v2/SelectedCap
 import type { SkillMetadata } from './protocol/generated/v2/SkillMetadata.js';
 import type { SkillScope } from './protocol/generated/v2/SkillScope.js';
 import type { SkillsListResponse } from './protocol/generated/v2/SkillsListResponse.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Codex reports its *effective* skills and hooks through the cwd-scoped
@@ -111,6 +112,8 @@ export async function discoverCodexWorkspaceAgents(
 
 function localFileComparisonKey(resource: URI): { readonly key: string; readonly resource: URI } | undefined {
 	if (resource.scheme !== Schemas.file || !resource.path.startsWith('/') || !isAbsolute(resource.fsPath)) {
+		consoleObservableLogger.debug(`>>> Entering localFileComparisonKey(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting localFileComparisonKey(resource=${resource})`);
 		return undefined;
 	}
 	const normalized = extUriBiasedIgnorePathCase.removeTrailingPathSeparator(URI.file(normalize(resource.fsPath)));
@@ -121,10 +124,12 @@ function localFileComparisonKey(resource: URI): { readonly key: string; readonly
 }
 
 function capabilityRootId(comparisonKey: string): string {
+	consoleObservableLogger.debug(`>>> Entering capabilityRootId(comparisonKey=${comparisonKey})`);
 	const digest = createHash('sha256')
 		.update('codex-selected-capability-root-v1\0')
 		.update(comparisonKey)
 		.digest('hex');
+	consoleObservableLogger.debug(`<<< Exiting capabilityRootId(comparisonKey=${comparisonKey})`);
 	return `codex-selected-capability-root-v1-${digest}`;
 }
 
@@ -133,19 +138,25 @@ function capabilityRootId(comparisonKey: string): string {
  */
 export function codexSelectedCapabilityRootCandidates(workingDirectories: readonly URI[]): SelectedCapabilityRoot[] {
 	const primaryKey = workingDirectories.length > 0 ? localFileComparisonKey(workingDirectories[0])?.key : undefined;
+	consoleObservableLogger.debug(`codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories}): primaryKey → ${primaryKey}`);
 	const seenRoots = new Set<string>();
+	consoleObservableLogger.debug(`codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories}): seenRoots → ${seenRoots}`);
 	const seenCandidates = new Set<string>();
+	consoleObservableLogger.debug(`codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories}): seenCandidates → ${seenCandidates}`);
 	const result: SelectedCapabilityRoot[] = [];
 
 	for (const workingDirectory of workingDirectories.slice(1)) {
+		consoleObservableLogger.debug(`>>> Entering codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories})`);
 		const root = localFileComparisonKey(workingDirectory);
 		if (!root || root.key === primaryKey || seenRoots.has(root.key)) {
+			consoleObservableLogger.warn(`codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories}): root → ${root}`);
 			continue;
 		}
 		seenRoots.add(root.key);
 
 		for (const segments of [['.agents', 'skills'], ['.codex', 'skills']] as const) {
 			const candidate = localFileComparisonKey(URI.joinPath(root.resource, ...segments));
+			consoleObservableLogger.debug(`codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories}): candidate → ${candidate}`);
 			if (!candidate || seenCandidates.has(candidate.key)) {
 				continue;
 			}
@@ -158,6 +169,7 @@ export function codexSelectedCapabilityRootCandidates(workingDirectories: readon
 					path: candidate.resource.fsPath,
 				},
 			});
+		consoleObservableLogger.debug(`<<< Exiting codexSelectedCapabilityRootCandidates(workingDirectories=${workingDirectories})`);
 		}
 	}
 
@@ -172,6 +184,7 @@ function skillScopeContainerName(scope: SkillScope): string {
 		case 'system': return 'Built-in';
 		case 'admin': return 'Admin';
 		default: return scope;
+		consoleObservableLogger.debug(`<<< Exiting skillScopeContainerName(scope=${scope})`);
 	}
 }
 
@@ -179,7 +192,9 @@ function skillScopeContainerName(scope: SkillScope): string {
 const SKILL_SCOPE_ORDER: readonly SkillScope[] = ['repo', 'user', 'system', 'admin'];
 
 function skillToCustomization(skill: SkillMetadata): SkillCustomization {
+	consoleObservableLogger.debug(`>>> Entering skillToCustomization(skill=${skill})`);
 	const uri = URI.file(skill.path).toString();
+	consoleObservableLogger.debug(`<<< Exiting skillToCustomization(skill=${skill})`);
 	return {
 		type: CustomizationType.Skill,
 		id: customizationId(uri),
@@ -200,7 +215,9 @@ function skillToCustomization(skill: SkillMetadata): SkillCustomization {
  */
 export function codexSkillsToContainers(response: SkillsListResponse | undefined): DirectoryCustomization[] {
 	const byScope = new Map<SkillScope, Map<string, SkillMetadata>>();
+	consoleObservableLogger.debug(`codexSkillsToContainers(response=${response}): byScope → ${byScope}`);
 	for (const entry of response?.data ?? []) {
+		consoleObservableLogger.debug(`>>> Entering codexSkillsToContainers(response=${response})`);
 		for (const skill of entry.skills ?? []) {
 			let scoped = byScope.get(skill.scope);
 			if (!scoped) {
@@ -215,6 +232,7 @@ export function codexSkillsToContainers(response: SkillsListResponse | undefined
 	const containers: DirectoryCustomization[] = [];
 	for (const scope of SKILL_SCOPE_ORDER) {
 		const scoped = byScope.get(scope);
+		consoleObservableLogger.debug(`codexSkillsToContainers(response=${response}): scoped → ${scoped}`);
 		if (!scoped || scoped.size === 0) {
 			continue;
 		}
@@ -238,9 +256,11 @@ export function codexSkillsToContainers(response: SkillsListResponse | undefined
 }
 
 function hookToCustomization(hook: HookMetadata): HookCustomization {
+	consoleObservableLogger.debug(`>>> Entering hookToCustomization(hook=${hook})`);
 	// A single source file can declare several hooks, so disambiguate with the
 	// codex hook `key` in the fragment to keep customization ids unique.
 	const uri = URI.file(hook.sourcePath).with({ fragment: hook.key }).toString();
+	consoleObservableLogger.debug(`<<< Exiting hookToCustomization(hook=${hook})`);
 	return {
 		type: CustomizationType.Hook,
 		id: customizationId(uri),
@@ -258,11 +278,14 @@ function hookToCustomization(hook: HookMetadata): HookCustomization {
  */
 export function codexHooksToContainers(response: HooksListResponse | undefined): DirectoryCustomization[] {
 	const byKey = new Map<string, HookMetadata>();
+	consoleObservableLogger.debug(`codexHooksToContainers(response=${response}): byKey → ${byKey}`);
 	for (const entry of response?.data ?? []) {
+		consoleObservableLogger.debug(`>>> Entering codexHooksToContainers(response=${response})`);
 		for (const hook of entry.hooks ?? []) {
 			if (!byKey.has(hook.key)) {
 				byKey.set(hook.key, hook);
 			}
+		consoleObservableLogger.debug(`<<< Exiting codexHooksToContainers(response=${response})`);
 		}
 	}
 	if (byKey.size === 0) {

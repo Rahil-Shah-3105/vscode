@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -27,6 +28,7 @@ export class GitHubIssueFetcher {
 	) { }
 
 	async getIssue(owner: string, repo: string, issueNumber: number, etag?: string): Promise<IGitHubApiResponse<IGitHubIssue>> {
+		consoleObservableLogger.debug(`>>> Entering getIssue(owner=${owner},repo=${repo},issueNumber=${issueNumber},etag=${etag})`);
 		const response = await this._apiClient.request<IGitHubIssueResponse>(
 			'GET',
 			`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${issueNumber}`,
@@ -34,6 +36,7 @@ export class GitHubIssueFetcher {
 			{ etag }
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting getIssue(owner=${owner},repo=${repo},issueNumber=${issueNumber},etag=${etag})`);
 		return {
 			...response,
 			data: response.data ? mapIssue(response.data) : undefined
@@ -42,6 +45,8 @@ export class GitHubIssueFetcher {
 }
 
 function mapIssue(data: IGitHubIssueResponse): IGitHubIssue {
+	consoleObservableLogger.debug(`>>> Entering mapIssue(data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting mapIssue(data=${data})`);
 	return {
 		number: data.number,
 		title: data.title,
@@ -62,5 +67,6 @@ function mapStateReason(value: string | null): GitHubIssueStateReason | undefine
 		case 'duplicate': return GitHubIssueStateReason.Duplicate;
 		case 'reopened': return GitHubIssueStateReason.Reopened;
 		default: return undefined;
+		consoleObservableLogger.debug(`<<< Exiting mapStateReason(value=${value})`);
 	}
 }

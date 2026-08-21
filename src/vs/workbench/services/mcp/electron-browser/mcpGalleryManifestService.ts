@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class McpGalleryManifestService extends WorkbenchMcpGalleryManifestServic
 		super(productService, remoteAgentService, requestService, logService, configurationService);
 
 		const channel = sharedProcessService.getChannel('mcpGalleryManifest');
+		consoleObservableLogger.debug(`constructor(productService=${productService},remoteAgentService=${remoteAgentService},requestService=${requestService},logService=${logService},sharedProcessService=${sharedProcessService},configurationService=${configurationService}): channel → ${channel}`);
 		this.getMcpGalleryManifest().then(manifest => {
 			channel.call('setMcpGalleryManifest', [manifest]);
 			this._register(this.onDidChangeMcpGalleryManifest(manifest => channel.call('setMcpGalleryManifest', [manifest])));

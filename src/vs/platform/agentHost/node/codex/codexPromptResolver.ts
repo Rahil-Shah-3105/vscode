@@ -11,6 +11,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { MessageAttachmentKind, type MessageAttachment, type MessageEmbeddedResourceAttachment } from '../../common/state/sessionState.js';
 import type { UserInput } from './protocol/generated/v2/UserInput.js';
 import type { TextElement } from './protocol/generated/v2/TextElement.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Translate the agent host's `(prompt, attachments)` shape into codex's
@@ -137,6 +138,7 @@ function guessImageExtension(contentType: string): string {
 		case 'bmp':
 			return '.bmp';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting guessImageExtension(contentType=${contentType})`);
 			return '';
 	}
 }
@@ -149,7 +151,10 @@ function guessImageExtension(contentType: string): string {
  */
 function isTextualContentType(contentType: string): boolean {
 	const type = contentType.toLowerCase().split(';', 1)[0].trim();
+	consoleObservableLogger.debug(`isTextualContentType(contentType=${contentType}): type → ${type}`);
 	if (type.startsWith('text/')) {
+		consoleObservableLogger.debug(`>>> Entering isTextualContentType(contentType=${contentType})`);
+	consoleObservableLogger.debug(`<<< Exiting isTextualContentType(contentType=${contentType})`);
 		return true;
 	}
 	// Structured-text application subtypes and the `+json` / `+xml` suffixes.
@@ -175,9 +180,13 @@ function renderTextualEmbeddedResource(att: MessageEmbeddedResourceAttachment): 
 		return undefined;
 	}
 	if (content.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering renderTextualEmbeddedResource(att=${att})`);
+		consoleObservableLogger.error(`Exception in renderTextualEmbeddedResource(att=${att}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting renderTextualEmbeddedResource(att=${att})`);
 		return undefined;
 	}
 	const label = att.label || 'attachment';
+	consoleObservableLogger.debug(`renderTextualEmbeddedResource(att=${att}): label → ${label}`);
 	const range = att.selection?.range;
 	// Positions on the wire are zero-based; render them one-based for humans.
 	const suffix = range

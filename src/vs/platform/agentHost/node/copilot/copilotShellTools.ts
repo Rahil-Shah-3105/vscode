@@ -14,6 +14,7 @@ import { ILogService } from '../../../log/common/log.js';
 import { IProductService } from '../../../product/common/productService.js';
 import { ISandboxHelperService } from '../../../sandbox/common/sandboxHelperService.js';
 import type { ITerminalSandboxResolvedNetworkDomains } from '../../../sandbox/common/terminalSandboxService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { TerminalSandboxEngine } from '../../../sandbox/common/terminalSandboxEngine.js';
 import { TerminalClaimKind, type TerminalSessionClaim } from '../../common/state/protocol/state.js';
 import { isZsh } from '../agentHostShellUtils.js';
@@ -107,12 +108,16 @@ export class ShellManager extends Disposable {
 	 */
 	getResolvedExecutable(): Promise<string> {
 		if (!this._resolvedExecutable) {
+			consoleObservableLogger.debug('>>> Entering getResolvedExecutable()');
+			consoleObservableLogger.debug('<<< Exiting getResolvedExecutable()');
 			this._resolvedExecutable = this._terminalManager.getDefaultShell();
 		}
 		return this._resolvedExecutable;
 	}
 
 	setManagedSandboxEnabled(enabled: boolean | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setManagedSandboxEnabled(enabled=${enabled})`);
+		consoleObservableLogger.debug(`setManagedSandboxEnabled(enabled=${enabled}): this._managedSandboxEnabled → ${this._managedSandboxEnabled}`);
 		this._managedSandboxEnabled = enabled;
 	}
 
@@ -123,6 +128,7 @@ export class ShellManager extends Disposable {
 	 */
 	getOrCreateSandboxEngine(): TerminalSandboxEngine {
 		if (!this._sandboxEngine) {
+			consoleObservableLogger.debug('>>> Entering getOrCreateSandboxEngine()');
 			const sessionId = this._sessionUri.path.split('/').pop() ?? generateUuid();
 			const engine = createAgentHostSandboxEngine(
 				this._instantiationService,
@@ -137,9 +143,12 @@ export class ShellManager extends Disposable {
 			this._register(engine);
 			this._register(toDisposable(() => {
 				void engine.cleanupTempDir().catch(err => this._logService.warn('[ShellManager] Sandbox temp dir cleanup failed', err));
+				consoleObservableLogger.error('Exception in getOrCreateSandboxEngine()');
 			}));
+			consoleObservableLogger.debug('<<< Exiting getOrCreateSandboxEngine()');
 			this._sandboxEngine = engine;
 		}
+		consoleObservableLogger.debug(`getOrCreateSandboxEngine(): this._sandboxEngine → ${this._sandboxEngine}`);
 		return this._sandboxEngine;
 	}
 
@@ -186,6 +195,7 @@ export class ShellManager extends Disposable {
 		};
 
 		const shellDisplayName = shellType === 'bash' ? 'Bash' : 'PowerShell';
+		consoleObservableLogger.debug(`<<< Exiting getOrCreateShell(shellType=${shellType},turnId=${turnId},toolCallId=${toolCallId},cwd=${cwd})`);
 		const executable = await this.getResolvedExecutable();
 
 		await this._terminalManager.createTerminal({
@@ -209,10 +219,13 @@ export class ShellManager extends Disposable {
 		return {
 			object: shell,
 			dispose: () => {
+				consoleObservableLogger.debug(`>>> Entering _makeReference(shell=${shell})`);
 				if (disposed) {
 					return;
 				}
 				disposed = true;
+				consoleObservableLogger.debug(`_makeReference(shell=${shell}): disposed → ${disposed}`);
+				consoleObservableLogger.debug(`<<< Exiting _makeReference(shell=${shell})`);
 				this._busyShellIds.delete(shell.id);
 			},
 		};
@@ -220,14 +233,19 @@ export class ShellManager extends Disposable {
 
 	holdShellUntilCommandFinishes(shell: IManagedShell): void {
 		if (this._heldShellReleaseListeners.has(shell.id)) {
+			consoleObservableLogger.debug(`>>> Entering holdShellUntilCommandFinishes(shell=${shell})`);
+			consoleObservableLogger.debug(`<<< Exiting holdShellUntilCommandFinishes(shell=${shell})`);
 			return;
 		}
 
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`holdShellUntilCommandFinishes(shell=${shell}): store → ${store}`);
 		const release = () => {
+			consoleObservableLogger.debug('>>> Entering release()');
 			this._busyShellIds.delete(shell.id);
 			this._heldShellReleaseListeners.delete(shell.id);
 			store.dispose();
+			consoleObservableLogger.debug('<<< Exiting release()');
 		};
 		store.add(this._terminalManager.onCommandFinished(shell.terminalUri, release));
 		store.add(this._terminalManager.onExit(shell.terminalUri, release));
@@ -237,29 +255,39 @@ export class ShellManager extends Disposable {
 	private _trackToolCall(toolCallId: string, shellId: string): void {
 		this._toolCallShells.set(toolCallId, shellId);
 		const shell = this._shells.get(shellId);
+		consoleObservableLogger.debug(`_trackToolCall(toolCallId=${toolCallId},shellId=${shellId}): shell → ${shell}`);
 		if (shell) {
+			consoleObservableLogger.debug(`>>> Entering _trackToolCall(toolCallId=${toolCallId},shellId=${shellId})`);
 			const displayName = shell.shellType === 'bash' ? 'Bash' : 'PowerShell';
 			this._onDidAssociateTerminal.fire({ toolCallId, terminalUri: shell.terminalUri, displayName });
+			consoleObservableLogger.debug(`_trackToolCall(toolCallId=${toolCallId},shellId=${shellId}): displayName → ${displayName}`);
 		}
 	}
 
 	getTerminalUriForToolCall(toolCallId: string): string | undefined {
 		const shellId = this._toolCallShells.get(toolCallId);
+		consoleObservableLogger.debug(`getTerminalUriForToolCall(toolCallId=${toolCallId}): shellId → ${shellId}`);
 		if (!shellId) {
+			consoleObservableLogger.debug(`>>> Entering getTerminalUriForToolCall(toolCallId=${toolCallId})`);
+		consoleObservableLogger.debug(`<<< Exiting getTerminalUriForToolCall(toolCallId=${toolCallId})`);
 			return undefined;
 		}
 		return this._shells.get(shellId)?.terminalUri;
 	}
 
 	getShell(id: string): IManagedShell | undefined {
+		consoleObservableLogger.debug(`>>> Entering getShell(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting getShell(id=${id})`);
 		return this._shells.get(id);
 	}
 
 	listShells(): IManagedShell[] {
 		const result: IManagedShell[] = [];
 		for (const shell of this._shells.values()) {
+			consoleObservableLogger.debug('>>> Entering listShells()');
 			if (this._terminalManager.hasTerminal(shell.terminalUri)) {
 				result.push(shell);
+			consoleObservableLogger.debug('<<< Exiting listShells()');
 			}
 		}
 		return result;
@@ -267,7 +295,10 @@ export class ShellManager extends Disposable {
 
 	shutdownShell(id: string): boolean {
 		const shell = this._shells.get(id);
+		consoleObservableLogger.debug(`shutdownShell(id=${id}): shell → ${shell}`);
 		if (!shell) {
+			consoleObservableLogger.debug(`>>> Entering shutdownShell(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting shutdownShell(id=${id})`);
 			return false;
 		}
 		this._heldShellReleaseListeners.get(id)?.dispose();
@@ -290,14 +321,20 @@ interface IShellExecutionResult {
 }
 
 function makeSuccessResult(text: string): ToolResultObject {
+	consoleObservableLogger.debug(`>>> Entering makeSuccessResult(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting makeSuccessResult(text=${text})`);
 	return { textResultForLlm: text, resultType: 'success' };
 }
 
 function makeFailureResult(text: string, error?: string): ToolResultObject {
+	consoleObservableLogger.debug(`>>> Entering makeFailureResult(text=${text},error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting makeFailureResult(text=${text},error=${error})`);
 	return { textResultForLlm: text, resultType: 'failure', error };
 }
 
 function makeExecutionResult(toolResult: ToolResultObject, options?: { keepShellBusy?: boolean }): IShellExecutionResult {
+	consoleObservableLogger.debug(`>>> Entering makeExecutionResult(toolResult=${toolResult},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting makeExecutionResult(toolResult=${toolResult},options=${options})`);
 	return { toolResult, keepShellBusy: options?.keepShellBusy };
 }
 
@@ -326,6 +363,7 @@ function shellCommandResultToExecutionResult(result: IShellCommandResult, timeou
 				{ keepShellBusy: true },
 			);
 		case 'altBuffer':
+			consoleObservableLogger.debug(`<<< Exiting shellCommandResultToExecutionResult(result=${result},timeoutMs=${timeoutMs})`);
 			return makeExecutionResult(makeFailureResult(ALT_BUFFER_MESSAGE, 'alternateBuffer'), { keepShellBusy: true });
 	}
 }
@@ -445,8 +483,10 @@ export async function createShellTools(
 					}
 
 					const requestUnsandboxedConfirmation = async (blockedDomains?: readonly string[]): Promise<boolean | ToolResultObject> => {
+						consoleObservableLogger.debug(`>>> Entering requestUnsandboxedConfirmation(blockedDomains=${blockedDomains})`);
 						if (!confirmUnsandboxedExecution) {
 							const blocked = blockedDomains?.join(', ') ?? '(unknown)';
+							consoleObservableLogger.debug(`requestUnsandboxedConfirmation(blockedDomains=${blockedDomains}): blocked → ${blocked}`);
 							return makeFailureResult(
 								`Command requires approval to run outside the sandbox. Blocked domains: ${blocked}. Re-run with requestUnsandboxedExecution=true and requestUnsandboxedExecutionReason explaining why unsandboxed access is required.`,
 								'sandbox_blocked'
@@ -461,6 +501,7 @@ export async function createShellTools(
 							reason: args.requestUnsandboxedExecutionReason,
 							blockedDomains,
 						});
+						consoleObservableLogger.debug(`<<< Exiting requestUnsandboxedConfirmation(blockedDomains=${blockedDomains})`);
 						return approved;
 					};
 
@@ -645,11 +686,14 @@ export async function createShellTools(
 }
 
 function isWindowsPowerShell(envShell: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isWindowsPowerShell(envShell=${envShell})`);
+	consoleObservableLogger.debug(`<<< Exiting isWindowsPowerShell(envShell=${envShell})`);
 	return envShell.endsWith('System32\\WindowsPowerShell\\v1.0\\powershell.exe');
 }
 
 function createPowerShellModelDescription(shellType: string, shellPath: string, isSandboxEnabled: boolean, networkDomains?: ITerminalSandboxResolvedNetworkDomains): string {
 	const isWinPwsh = isWindowsPowerShell(shellPath);
+	consoleObservableLogger.debug(`createPowerShellModelDescription(shellType=${shellType},shellPath=${shellPath},isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains}): isWinPwsh → ${isWinPwsh}`);
 	const parts = [
 		`This tool allows you to execute ${isWinPwsh ? 'Windows PowerShell 5.1' : 'PowerShell'} commands in a persistent terminal session, preserving environment variables, working directory, and other context across multiple commands.`,
 		'',
@@ -680,6 +724,7 @@ function createPowerShellModelDescription(shellType: string, shellPath: string, 
 	];
 
 	if (isSandboxEnabled) {
+		consoleObservableLogger.debug(`>>> Entering createPowerShellModelDescription(shellType=${shellType},shellPath=${shellPath},isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains})`);
 		parts.push(...createSandboxLines(networkDomains));
 	}
 
@@ -706,7 +751,9 @@ function createPowerShellModelDescription(shellType: string, shellPath: string, 
 		`- After each send, call read_${shellType} to read the next prompt before sending the next answer.`,
 		'- Continue one prompt at a time until the command finishes.',
 	);
+	const startTime: number = Date.now();
 
+	consoleObservableLogger.info(`createPowerShellModelDescription(shellType,shellPath,isSandboxEnabled,networkDomains)=${shellType},${shellPath},${isSandboxEnabled},${networkDomains}: find operation took ${Date.now() - startTime} ms`);
 	return parts.join('\n');
 }
 
@@ -723,8 +770,10 @@ function createSandboxLines(networkDomains?: ITerminalSandboxResolvedNetworkDoma
 		'- When setting requestUnsandboxedExecution=true, also provide requestUnsandboxedExecutionReason explaining why the command needs unsandboxed access',
 	];
 	if (networkDomains) {
+		consoleObservableLogger.debug(`>>> Entering createSandboxLines(networkDomains=${networkDomains})`);
 		const deniedSet = new Set(networkDomains.deniedDomains);
 		const effectiveAllowed = networkDomains.allowedDomains.filter(d => !deniedSet.has(d));
+		consoleObservableLogger.debug(`createSandboxLines(networkDomains=${networkDomains}): deniedSet → ${deniedSet}`);
 		if (effectiveAllowed.length === 0) {
 			lines.push('- All network access is blocked in the sandbox');
 		} else {
@@ -763,6 +812,7 @@ Async Mode:
 Use write_${shellType} to send commands or input to a terminal session.`];
 
 	if (isSandboxEnabled) {
+		consoleObservableLogger.debug(`>>> Entering createGenericDescription(shellType=${shellType},isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains})`);
 		parts.push(createSandboxLines(networkDomains).join('\n'));
 	}
 
@@ -791,6 +841,8 @@ Interactive Input Handling:
 }
 
 function createBashModelDescription(isSandboxEnabled: boolean, networkDomains?: ITerminalSandboxResolvedNetworkDomains): string {
+	consoleObservableLogger.debug(`>>> Entering createBashModelDescription(isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains})`);
+	consoleObservableLogger.debug(`<<< Exiting createBashModelDescription(isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains})`);
 	return [
 		'This tool allows you to execute shell commands in a persistent bash terminal session, preserving environment variables, working directory, and other context across multiple commands.',
 		createGenericDescription('bash', isSandboxEnabled, networkDomains),
@@ -801,6 +853,8 @@ function createBashModelDescription(isSandboxEnabled: boolean, networkDomains?: 
 }
 
 function createZshModelDescription(isSandboxEnabled: boolean, networkDomains?: ITerminalSandboxResolvedNetworkDomains): string {
+	consoleObservableLogger.debug(`>>> Entering createZshModelDescription(isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains})`);
+	consoleObservableLogger.debug(`<<< Exiting createZshModelDescription(isSandboxEnabled=${isSandboxEnabled},networkDomains=${networkDomains})`);
 	return [
 		'This tool allows you to execute shell commands in a persistent zsh terminal session, preserving environment variables, working directory, and other context across multiple commands.',
 		createGenericDescription('bash', isSandboxEnabled, networkDomains),

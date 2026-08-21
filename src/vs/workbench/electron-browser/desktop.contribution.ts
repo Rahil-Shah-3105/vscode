@@ -29,6 +29,7 @@ import { ModifierKeyEmitter } from '../../base/browser/dom.js';
 import { applicationConfigurationNodeBase, securityConfigurationNodeBase } from '../common/configuration.js';
 import { MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL } from '../../platform/window/electron-browser/window.js';
 import product from '../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // Actions
 (function registerActions(): void {
@@ -50,6 +51,7 @@ import product from '../../platform/product/common/product.js';
 	registerAction2(DisableWindowAlwaysOnTopAction);
 
 	if (isMacintosh) {
+		consoleObservableLogger.debug('>>> Entering registerActions()');
 		// macOS: behave like other native apps that have documents
 		// but can run without a document opened and allow to close
 		// the window when the last document is closed
@@ -73,18 +75,24 @@ import product from '../../platform/product/common/product.js';
 		id: 'workbench.action.quit',
 		weight: KeybindingWeight.WorkbenchContrib,
 		async handler(accessor: ServicesAccessor) {
+			consoleObservableLogger.debug(`>>> Entering handler(accessor=${accessor})`);
 			const nativeHostService = accessor.get(INativeHostService);
 			const configurationService = accessor.get(IConfigurationService);
+			consoleObservableLogger.debug(`handler(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
+			consoleObservableLogger.debug(`handler(accessor=${accessor}): configurationService → ${configurationService}`);
 
 			const confirmBeforeClose = configurationService.getValue<'always' | 'never' | 'keyboardOnly'>('window.confirmBeforeClose');
+			consoleObservableLogger.debug(`handler(accessor=${accessor}): confirmBeforeClose → ${confirmBeforeClose}`);
 			if (confirmBeforeClose === 'always' || (confirmBeforeClose === 'keyboardOnly' && ModifierKeyEmitter.getInstance().isModifierPressed)) {
 				const confirmed = await NativeWindow.confirmOnShutdown(accessor, ShutdownReason.QUIT);
+				consoleObservableLogger.debug(`handler(accessor=${accessor}): confirmed → ${confirmed}`);
 				if (!confirmed) {
 					return; // quit prevented by user
 				}
 			}
 
 			nativeHostService.quit();
+			consoleObservableLogger.debug(`<<< Exiting handler(accessor=${accessor})`);
 		},
 		when: undefined,
 		mac: { primary: KeyMod.CtrlCmd | KeyCode.KeyQ },
@@ -124,6 +132,7 @@ import product from '../../platform/product/common/product.js';
 
 // Menu
 (function registerMenu(): void {
+consoleObservableLogger.debug('>>> Entering registerMenu()');
 
 	// Quit
 	MenuRegistry.appendMenuItem(MenuId.MenubarFileMenu, {
@@ -135,11 +144,14 @@ import product from '../../platform/product/common/product.js';
 		order: 1,
 		when: IsMacContext.toNegated()
 	});
+	consoleObservableLogger.debug('<<< Exiting registerMenu()');
 })();
 
 // Configuration
 (function registerConfiguration(): void {
+	consoleObservableLogger.debug('>>> Entering registerConfiguration()');
 	const registry = Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration);
+	consoleObservableLogger.debug(`registerConfiguration(): registry → ${registry}`);
 
 	// Application
 	registry.registerConfiguration({
@@ -322,6 +334,7 @@ import product from '../../platform/product/common/product.js';
 				'default': 'default',
 				'markdownDescription': (() => {
 					let windowBorderDescription = localize('window.border.prefix', "Controls the border color of the window:");
+					consoleObservableLogger.debug(`registerConfiguration(): windowBorderDescription → ${windowBorderDescription}`);
 					windowBorderDescription += '\n- ' + [
 						localize('window.border.default', "{0}: respect color theme settings, fallback to Windows settings", '`default`'),
 						localize('window.border.system', "{0}: respect Windows settings only", '`system`'),
@@ -397,12 +410,15 @@ import product from '../../platform/product/common/product.js';
 			}
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerConfiguration()');
 })();
 
 // JSON Schemas
 (function registerJSONSchemas(): void {
 	const argvDefinitionFileSchemaId = 'vscode://schemas/argv';
+	consoleObservableLogger.debug(`registerJSONSchemas(): argvDefinitionFileSchemaId → ${argvDefinitionFileSchemaId}`);
 	const jsonRegistry = Registry.as<IJSONContributionRegistry>(JSONExtensions.JSONContribution);
+	consoleObservableLogger.debug(`registerJSONSchemas(): jsonRegistry → ${jsonRegistry}`);
 	const schema: IJSONSchema = {
 		id: argvDefinitionFileSchemaId,
 		allowComments: true,
@@ -469,6 +485,7 @@ import product from '../../platform/product/common/product.js';
 		}
 	};
 	if (isLinux) {
+		consoleObservableLogger.debug('>>> Entering registerJSONSchemas()');
 		schema.properties!['force-renderer-accessibility'] = {
 			type: 'boolean',
 			description: localize('argv.force-renderer-accessibility', 'Forces the renderer to be accessible. ONLY change this if you are using a screen reader on Linux. On other platforms the renderer will automatically be accessible. This flag is automatically set if you have editor.accessibilitySupport: on.'),

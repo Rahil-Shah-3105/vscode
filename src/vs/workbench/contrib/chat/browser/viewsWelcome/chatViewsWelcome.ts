@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,11 +34,15 @@ class ChatViewsWelcomeContributionRegistry extends Disposable implements IChatVi
 	public readonly onDidChange: Event<void> = this._onDidChange.event;
 
 	public register(descriptor: IChatViewsWelcomeDescriptor): void {
+		consoleObservableLogger.debug(`>>> Entering register(descriptor=${descriptor})`);
 		this.descriptors.push(descriptor);
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting register(descriptor=${descriptor})`);
 	}
 
 	public get(): ReadonlyArray<IChatViewsWelcomeDescriptor> {
+		consoleObservableLogger.debug('>>> Entering get()');
+		consoleObservableLogger.debug('<<< Exiting get()');
 		return this.descriptors;
 	}
 }

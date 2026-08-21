@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -610,6 +611,8 @@ export interface IDiffEditorContribution {
  * @internal
  */
 export function isThemeColor(o: unknown): o is ThemeColor {
+	consoleObservableLogger.debug(`>>> Entering isThemeColor(o=${o})`);
+	consoleObservableLogger.debug(`<<< Exiting isThemeColor(o=${o})`);
 	return !!o && typeof (o as ThemeColor).id === 'string';
 }
 

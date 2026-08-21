@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,11 +18,13 @@ export class PolicyChannel implements IServerChannel {
 	private readonly disposables = new DisposableStore();
 
 	constructor(private service: IPolicyService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IPolicyService=${IPolicyService})`);
 		this.onDidChangeEvent = Event.map(
 			this.service.onDidChange,
 			names => names.reduce<IStringDictionary<PolicyValue | null>>((r, name) => ({ ...r, [name]: this.service.getPolicyValue(name) ?? null }), {}),
 			this.disposables
 		);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IPolicyService=${IPolicyService})`);
 	}
 
 	listen(_: unknown, event: string): Event<any> {
@@ -41,7 +44,9 @@ export class PolicyChannel implements IServerChannel {
 	}
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -49,6 +54,7 @@ export class PolicyChannelClient extends AbstractPolicyService implements IPolic
 
 	constructor(policiesData: IStringDictionary<{ definition: PolicyDefinition; value: PolicyValue }>, private readonly channel: IChannel) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(policiesData=${policiesData},IChannel=${IChannel})`);
 		for (const name in policiesData) {
 			const { definition, value } = policiesData[name];
 			this.policyDefinitions[name] = definition;
@@ -69,12 +75,16 @@ export class PolicyChannelClient extends AbstractPolicyService implements IPolic
 
 			this._onDidChange.fire(Object.keys(policies));
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(policiesData=${policiesData},IChannel=${IChannel})`);
 	}
 
 	protected async _updatePolicyDefinitions(policyDefinitions: IStringDictionary<PolicyDefinition>): Promise<void> {
 		const result = await this.channel.call<{ [name: PolicyName]: PolicyValue }>('updatePolicyDefinitions', policyDefinitions);
+		consoleObservableLogger.debug(`_updatePolicyDefinitions(policyDefinitions=${policyDefinitions}): result → ${result}`);
 		for (const name in result) {
+			consoleObservableLogger.debug(`>>> Entering _updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 			this.policies.set(name, result[name]);
+			consoleObservableLogger.debug(`<<< Exiting _updatePolicyDefinitions(policyDefinitions=${policyDefinitions})`);
 		}
 	}
 }

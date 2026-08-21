@@ -14,6 +14,7 @@ import * as typeConverters from '../typeConverters';
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import { nulToken } from '../utils/cancellation';
 import FileConfigurationManager from './fileConfigurationManager';
+const logger = new Logger();
 import { conditionalRegistration, requireMinVersion, requireSomeCapability } from './util/dependentRegistration';
 
 
@@ -58,6 +59,7 @@ class DidOrganizeImportsCommand implements Command {
 	) { }
 
 	public async execute(): Promise<void> {
+		logger.debug('>>> Entering execute()');
 		/* __GDPR__
 			"organizeImports.execute" : {
 				"owner": "mjbvz",
@@ -67,6 +69,7 @@ class DidOrganizeImportsCommand implements Command {
 			}
 		*/
 		this.telemetryReporter.logTelemetry('organizeImports.execute', {});
+		logger.debug('<<< Exiting execute()');
 	}
 }
 
@@ -77,6 +80,7 @@ class ImportCodeAction extends vscode.CodeAction {
 		public readonly document: vscode.TextDocument,
 	) {
 		super(title, kind);
+		logger.debug(`>>> Entering constructor(title=${title},kind=${kind},document=${document})`);
 	}
 }
 
@@ -89,7 +93,9 @@ class ImportsCodeActionProvider implements vscode.CodeActionProvider<ImportCodeA
 		private readonly fileConfigManager: FileConfigurationManager,
 		telemetryReporter: TelemetryReporter,
 	) {
+		logger.debug(`>>> Entering constructor(client=${client},commandMetadata=${commandMetadata},commandManager=${commandManager},fileConfigManager=${fileConfigManager},telemetryReporter=${telemetryReporter})`);
 		commandManager.register(new DidOrganizeImportsCommand(telemetryReporter));
+		logger.debug(`<<< Exiting constructor(client=${client},commandMetadata=${commandMetadata},commandManager=${commandManager},fileConfigManager=${fileConfigManager},telemetryReporter=${telemetryReporter})`);
 	}
 
 	public provideCodeActions(
@@ -107,6 +113,7 @@ class ImportsCodeActionProvider implements vscode.CodeActionProvider<ImportCodeA
 			return [];
 		}
 
+		logger.debug(`<<< Exiting provideCodeActions(document=${document},_range=${_range},context=${context},_token=<redacted>)`);
 		return [new ImportCodeAction(this.commandMetadata.title, this.commandMetadata.kind, document)];
 	}
 

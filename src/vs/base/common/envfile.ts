@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -12,11 +13,15 @@
  * extension host crash.
  */
 export function parseEnvFile(src: string) {
+	consoleObservableLogger.debug(`>>> Entering parseEnvFile(src=${src})`);
 	const result = new Map<string, string>();
 
+	consoleObservableLogger.debug(`parseEnvFile(src=${src}): result → ${result}`);
 	// Normalize line breaks
 	const normalizedSrc = src.replace(/\r\n?/g, '\n');
+	consoleObservableLogger.debug(`parseEnvFile(src=${src}): normalizedSrc → ${normalizedSrc}`);
 	const lines = normalizedSrc.split('\n');
+	consoleObservableLogger.debug(`parseEnvFile(src=${src}): lines → ${lines}`);
 
 	for (let line of lines) {
 		// Skip empty lines and comments
@@ -32,25 +37,33 @@ export function parseEnvFile(src: string) {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting parseEnvFile(src=${src})`);
 	return result;
 
 	function parseLine(line: string): [string, string] | [null, null] {
 		// Handle export prefix
 		if (line.startsWith('export ')) {
+			consoleObservableLogger.debug(`>>> Entering parseLine(line=${line})`);
+			consoleObservableLogger.debug(`<<< Exiting parseLine(line=${line})`);
 			line = line.substring(7).trim();
 		}
 
+		consoleObservableLogger.debug(`parseLine(line=${line}): line → ${line}`);
 		// Find the key-value separator
 		const separatorIndex = findIndexOutsideQuotes(line, c => c === '=' || c === ':');
+		consoleObservableLogger.debug(`parseLine(line=${line}): separatorIndex → ${separatorIndex}`);
 		if (separatorIndex === -1) {
 			return [null, null];
 		}
 
 		const key = line.substring(0, separatorIndex).trim();
+		consoleObservableLogger.warn(`parseLine(line=${line}): key → ${key}`);
 		let value = line.substring(separatorIndex + 1).trim();
+		consoleObservableLogger.debug(`parseLine(line=${line}): value → ${value}`);
 
 		// Handle comments and remove them
 		const commentIndex = findIndexOutsideQuotes(value, c => c === '#');
+		consoleObservableLogger.debug(`parseLine(line=${line}): commentIndex → ${commentIndex}`);
 		if (commentIndex !== -1) {
 			value = value.substring(0, commentIndex).trim();
 		}
@@ -78,7 +91,9 @@ export function parseEnvFile(src: string) {
 
 	function findIndexOutsideQuotes(text: string, predicate: (char: string) => boolean): number {
 		let inQuote = false;
+		consoleObservableLogger.debug(`findIndexOutsideQuotes(text=${text},predicate=${predicate}): inQuote → ${inQuote}`);
 		let quoteChar = '';
+		consoleObservableLogger.debug(`findIndexOutsideQuotes(text=${text},predicate=${predicate}): quoteChar → ${quoteChar}`);
 
 		for (let i = 0; i < text.length; i++) {
 			const char = text[i];

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class InlineCompletionSchemaContribution extends Disposable implements IW
 		super();
 
 		const registry = Registry.as<IJSONContributionRegistry>(Extensions.JSONContribution);
+		consoleObservableLogger.debug(`constructor(_languageFeaturesService=${_languageFeaturesService}): registry → ${registry}`);
 		const inlineCompletionsProvider = observableFromEvent(this,
 			this._languageFeaturesService.inlineCompletionsProvider.onDidChange,
 			() => this._languageFeaturesService.inlineCompletionsProvider.allNoModel()

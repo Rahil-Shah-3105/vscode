@@ -113,16 +113,21 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 		@ITelemetryService private readonly _telemetryService: ITelemetryService,
 	) {
 		super();
+		LOG.debug(`>>> Entering constructor(_instantiationService=${_instantiationService},_authenticationService=${_authenticationService},_availableEmbeddingTypes=${_availableEmbeddingTypes},_logService=${_logService},_telemetryService=${_telemetryService})`);
 
 		this.tryInit(true);
 
 		this._register(this._authenticationService.onDidAuthenticationChange(() => {
 			this.tryInit(true);
+			LOG.debug(`<<< Exiting constructor(_instantiationService=${_instantiationService},_authenticationService=${_authenticationService},_availableEmbeddingTypes=${_availableEmbeddingTypes},_logService=${_logService},_telemetryService=${_telemetryService})`);
 		}));
 	}
 
 	private async tryInit(silent: boolean): Promise<WorkspaceChunkSearchServiceImpl | undefined> {
 		if (!this._authenticationService.copilotToken || this._authenticationService.copilotToken.isNoAuthUser) {
+			LOG.debug(`>>> Entering tryInit(silent=${silent})`);
+			LOG.error(`Exception in tryInit(silent=${silent}): (no error binding)`);
+			LOG.debug(`<<< Exiting tryInit(silent=${silent})`);
 			return undefined;
 		}
 
@@ -135,6 +140,7 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 		let outcome: TryInitOutcome = 'noEmbeddingType';
 		try {
 			const best = await this._availableEmbeddingTypes.getPreferredType(silent);
+			LOG.debug(`tryInit(silent=${silent}): best → ${best}`);
 			// Double check that we haven't initialized in the meantime
 			if (this._impl) {
 				outcome = 'alreadyInitialized';
@@ -174,6 +180,8 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 
 	async getIndexState(): Promise<WorkspaceIndexState> {
 		const impl = await this.tryInit(true);
+		LOG.debug(`getIndexState(): impl → ${impl}`);
+		LOG.debug('>>> Entering getIndexState()');
 		if (!impl) {
 			return {
 				remoteIndexState: {
@@ -183,11 +191,14 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 			};
 		}
 
+		LOG.debug('<<< Exiting getIndexState()');
 		return impl.getIndexState();
 	}
 
 	async isAvailable(): Promise<boolean> {
 		if (!this._impl) {
+			LOG.debug('>>> Entering isAvailable()');
+		LOG.debug('<<< Exiting isAvailable()');
 			return false;
 		}
 
@@ -212,7 +223,10 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 
 	async enableExternalIngest(): Promise<boolean> {
 		const impl = await this.tryInit(false);
+		LOG.debug(`enableExternalIngest(): impl → ${impl}`);
+		LOG.debug('>>> Entering enableExternalIngest()');
 		if (!impl) {
+		LOG.debug('<<< Exiting enableExternalIngest()');
 			return false;
 		}
 
@@ -221,7 +235,10 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 
 	async deleteExternalIngestWorkspaceIndex(): Promise<void> {
 		const impl = await this.tryInit(false);
+		LOG.debug(`deleteExternalIngestWorkspaceIndex(): impl → ${impl}`);
+		LOG.debug('>>> Entering deleteExternalIngestWorkspaceIndex()');
 		if (!impl) {
+		LOG.debug('<<< Exiting deleteExternalIngestWorkspaceIndex()');
 			throw new Error('Workspace chunk search service not available');
 		}
 		return impl.deleteExternalIngestWorkspaceIndex();
@@ -229,11 +246,14 @@ export class WorkspaceChunkSearchService extends Disposable implements IWorkspac
 
 	async *getDiagnosticsDump(): AsyncIterable<string> {
 		const impl = await this.tryInit(true);
+		LOG.debug(`getDiagnosticsDump(): impl → ${impl}`);
+		LOG.debug('>>> Entering getDiagnosticsDump()');
 		if (!impl) {
 			yield 'Workspace chunk search service not available.';
 			return;
 		}
 		yield* impl.getDiagnosticsDump();
+		LOG.debug('<<< Exiting getDiagnosticsDump()');
 	}
 }
 
@@ -264,6 +284,7 @@ class WorkspaceChunkSearchServiceImpl extends Disposable implements IWorkspaceCh
 		@IWorkspaceFileIndex private readonly _workspaceFileIndex: IWorkspaceFileIndex,
 	) {
 		super();
+		LOG.debug(`>>> Entering constructor(_embeddingType=${_embeddingType},instantiationService=${instantiationService},_embeddingsComputer=${_embeddingsComputer},_ignoreService=${_ignoreService},_logService=${_logService},_notificationService=${_notificationService},_rerankerService=${_rerankerService},_simulationTestContext=${_simulationTestContext},_telemetryService=${_telemetryService},_extensionContext=${_extensionContext},_workspaceService=${_workspaceService},_workspaceFileIndex=${_workspaceFileIndex})`);
 
 		this._codeSearchChunkSearch = this._register(instantiationService.createInstance(CodeSearchChunkSearch, this._embeddingType));
 
@@ -446,8 +467,10 @@ class WorkspaceChunkSearchServiceImpl extends Disposable implements IWorkspaceCh
 	}
 
 	private async setHasPromptedForExternalIngest(): Promise<void> {
+		LOG.debug('>>> Entering setHasPromptedForExternalIngest()');
 		await this._extensionContext.workspaceState.update(this.hasPromptedForExternalIngestKey, true);
 		this._onDidChangeIndexState.fire();
+		LOG.debug('<<< Exiting setHasPromptedForExternalIngest()');
 	}
 
 	private async promptForExternalIngestIfNeeded(token: CancellationToken): Promise<void> {
@@ -516,6 +539,8 @@ class WorkspaceChunkSearchServiceImpl extends Disposable implements IWorkspaceCh
 	private getMaxChunks(sizing: WorkspaceChunkSearchSizing): number {
 		let maxResults: number | undefined;
 		if (typeof sizing.tokenBudget === 'number') {
+			LOG.debug(`>>> Entering getMaxChunks(sizing=${sizing})`);
+			LOG.debug(`<<< Exiting getMaxChunks(sizing=${sizing})`);
 			maxResults = Math.floor(sizing.tokenBudget / MAX_CHUNK_SIZE_TOKENS);
 		}
 
@@ -532,7 +557,9 @@ class WorkspaceChunkSearchServiceImpl extends Disposable implements IWorkspaceCh
 
 	private async filterIgnoredChunks(chunks: readonly FileChunkAndScore[]): Promise<FileChunkAndScore[]> {
 		return coalesce(await Promise.all(chunks.map(async (entry) => {
+		LOG.debug(`>>> Entering filterIgnoredChunks(chunks=${chunks})`);
 			const isIgnored = await this._ignoreService.isCopilotIgnored(entry.chunk.file);
+			LOG.debug(`filterIgnoredChunks(chunks=${chunks}): isIgnored → ${isIgnored}`);
 			return isIgnored ? null : entry;
 		})));
 	}
@@ -672,12 +699,17 @@ class WorkspaceChunkSearchServiceImpl extends Disposable implements IWorkspaceCh
 	 * Get the string used to used to calculate embeddings for a chunk.
 	 */
 	private chunkToIndexString(chunk: FileChunk): string {
+		LOG.debug(`>>> Entering chunkToIndexString(chunk=${chunk})`);
 		// TODO: could performance be improved here if we process chunks per file first?
 		const displayPath = getWorkspaceFileDisplayPath(this._workspaceService, chunk.file);
+		LOG.debug(`chunkToIndexString(chunk=${chunk}): displayPath → ${displayPath}`);
+		LOG.debug(`<<< Exiting chunkToIndexString(chunk=${chunk})`);
 		return this.toStringForEmbeddingsComputer(chunk, displayPath);
 	}
 
 	private toStringForEmbeddingsComputer(chunk: FileChunk, displayPath: string) {
+		LOG.debug(`>>> Entering toStringForEmbeddingsComputer(chunk=${chunk},displayPath=${displayPath})`);
+		LOG.debug(`<<< Exiting toStringForEmbeddingsComputer(chunk=${chunk},displayPath=${displayPath})`);
 		return `File: \`${displayPath}\`\n${createFencedCodeBlock(getLanguageId(chunk.file), chunk.text)}`;
 	}
 }
@@ -707,7 +739,9 @@ export class NullWorkspaceChunkSearchService implements IWorkspaceChunkSearchSer
 		yield 'Workspace chunk search service not available.';
 	}
 	dispose(): void {
+		LOG.debug('>>> Entering dispose()');
 		// noop
+		LOG.debug('<<< Exiting dispose()');
 	}
 }
 

@@ -9,6 +9,7 @@ import { IDisposable, toDisposable } from '../../../base/common/lifecycle.js';
 import { IExtensionDescription } from '../../../platform/extensions/common/extensions.js';
 import { ExtHostEmbeddingsShape, IMainContext, MainContext, MainThreadEmbeddingsShape } from './extHost.protocol.js';
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 export class ExtHostEmbeddings implements ExtHostEmbeddingsShape {
@@ -31,6 +32,8 @@ export class ExtHostEmbeddings implements ExtHostEmbeddingsShape {
 
 	registerEmbeddingsProvider(_extension: IExtensionDescription, embeddingsModel: string, provider: vscode.EmbeddingsProvider): IDisposable {
 		if (this._registeredModels.has(embeddingsModel)) {
+			consoleObservableLogger.debug(`>>> Entering registerEmbeddingsProvider(_extension=${_extension},embeddingsModel=${embeddingsModel},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerEmbeddingsProvider(_extension=${_extension},embeddingsModel=${embeddingsModel},provider=${provider})`);
 			throw new Error(`An embeddings provider for model '${embeddingsModel}' is already registered`);
 		}
 
@@ -89,7 +92,9 @@ export class ExtHostEmbeddings implements ExtHostEmbeddingsShape {
 	}
 
 	$acceptEmbeddingModels(models: string[]): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptEmbeddingModels(models=${models})`);
 		this._allKnownModels = new Set(models);
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`<<< Exiting $acceptEmbeddingModels(models=${models})`);
 	}
 }

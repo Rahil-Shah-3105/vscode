@@ -24,6 +24,7 @@ import { IListEvent, IListRenderer, IListVirtualDelegate } from '../list/list.js
 import { List } from '../list/listWidget.js';
 import { ISelectBoxDelegate, ISelectBoxOptions, ISelectBoxStyles, ISelectData, ISelectOptionItem } from './selectBox.js';
 import './selectBoxCustom.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 
 const $ = dom.$;
@@ -119,10 +120,13 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 	private _sticky: boolean = false; // for dev purposes only
 
 	constructor(options: ISelectOptionItem[], selected: number, contextViewProvider: IContextViewProvider, styles: ISelectBoxStyles, selectBoxOptions?: ISelectBoxOptions) {
+	consoleObservableLogger.debug(`>>> Entering constructor(options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions})`);
 
 		super();
 		this._isVisible = false;
 		this.styles = styles;
+		consoleObservableLogger.debug(`constructor(options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions}): this._isVisible → ${this._isVisible}`);
+		consoleObservableLogger.debug(`constructor(options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions}): this.styles → ${this.styles}`);
 
 		this.selectBoxOptions = selectBoxOptions || Object.create(null);
 
@@ -151,12 +155,14 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 
 		this.selected = selected || 0;
 
+		consoleObservableLogger.debug(`constructor(options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions}): this.selected → ${this.selected}`);
 		if (options) {
 			this.setOptions(options, selected);
 		}
 
 		this.initStyleSheet();
 
+	consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},selected=${selected},contextViewProvider=${contextViewProvider},styles=${styles},selectBoxOptions=${selectBoxOptions})`);
 	}
 
 	private setTitle(title: string): void {
@@ -178,17 +184,21 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 	}
 
 	private constructSelectDropDown(contextViewProvider: IContextViewProvider) {
+	consoleObservableLogger.debug(`>>> Entering constructSelectDropDown(contextViewProvider=${contextViewProvider})`);
 
 		// SetUp ContextView container to hold select Dropdown
 		this.contextViewProvider = contextViewProvider;
 		this.selectDropDownContainer = dom.$('.monaco-select-box-dropdown-container');
+		consoleObservableLogger.debug(`constructSelectDropDown(contextViewProvider=${contextViewProvider}): this.contextViewProvider → ${this.contextViewProvider}`);
 
 		// Setup container for select option details
 		this.selectionDetailsPane = dom.append(this.selectDropDownContainer, $('.select-box-details-pane'));
 
 		// Create span flex box item/div we can measure and control
 		const widthControlOuterDiv = dom.append(this.selectDropDownContainer, $('.select-box-dropdown-container-width-control'));
+		consoleObservableLogger.debug(`constructSelectDropDown(contextViewProvider=${contextViewProvider}): widthControlOuterDiv → ${widthControlOuterDiv}`);
 		const widthControlInnerDiv = dom.append(widthControlOuterDiv, $('.width-control-div'));
+		consoleObservableLogger.debug(`constructSelectDropDown(contextViewProvider=${contextViewProvider}): widthControlInnerDiv → ${widthControlInnerDiv}`);
 		this.widthControlElement = document.createElement('span');
 		this.widthControlElement.className = 'option-text-width-control';
 		dom.append(widthControlInnerDiv, this.widthControlElement);
@@ -196,6 +206,7 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 		// Always default to below position
 		this._dropDownPosition = AnchorPosition.BELOW;
 
+		consoleObservableLogger.debug(`constructSelectDropDown(contextViewProvider=${contextViewProvider}): this._dropDownPosition → ${this._dropDownPosition}`);
 		// Inline stylesheet for themes
 		this.styleElement = domStylesheetsJs.createStyleSheet(this.selectDropDownContainer);
 
@@ -203,10 +214,12 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 		this.selectDropDownContainer.setAttribute('draggable', 'true');
 		this._register(dom.addDisposableListener(this.selectDropDownContainer, dom.EventType.DRAG_START, (e) => {
 			dom.EventHelper.stop(e, true);
+			consoleObservableLogger.debug(`<<< Exiting constructSelectDropDown(contextViewProvider=${contextViewProvider})`);
 		}));
 	}
 
 	private registerListeners() {
+	consoleObservableLogger.debug('>>> Entering registerListeners()');
 
 		// Parent native select keyboard listeners
 
@@ -217,6 +230,7 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 				selected: e.target.value
 			});
 			if (!!this.options[this.selected] && !!this.options[this.selected].text) {
+				consoleObservableLogger.debug(`registerListeners(): this.selected → ${this.selected}`);
 				this.setTitle(this.options[this.selected].text);
 			}
 		}));
@@ -259,7 +273,9 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 
 		this._register(dom.addDisposableListener(this.selectElement, dom.EventType.KEY_DOWN, (e: KeyboardEvent) => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`registerListeners(): event → ${event}`);
 			let showDropDown = false;
+			consoleObservableLogger.debug(`registerListeners(): showDropDown → ${showDropDown}`);
 
 			// Create and drop down select list on keyboard select
 			if (isMacintosh) {
@@ -275,6 +291,7 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 			if (showDropDown) {
 				this.showSelectDropDown();
 				dom.EventHelper.stop(e, true);
+				consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			}
 		}));
 	}
@@ -310,10 +327,12 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 	}
 
 	private setOptionsList() {
+	consoleObservableLogger.debug('>>> Entering setOptionsList()');
 
 		// Mirror options in drop-down
 		// Populate select list for non-native select mode
 		this.selectList?.splice(0, this.selectList.length, this.options);
+		consoleObservableLogger.debug('<<< Exiting setOptionsList()');
 	}
 
 	public select(index: number): void {
@@ -430,14 +449,18 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 	}
 
 	private styleList() {
+		consoleObservableLogger.debug('>>> Entering styleList()');
 		const background = this.styles.selectBackground ?? '';
 
+		consoleObservableLogger.debug(`styleList(): background → ${background}`);
 		const listBackground = cssJs.asCssValueWithDefault(this.styles.selectListBackground, background);
+		consoleObservableLogger.debug(`styleList(): listBackground → ${listBackground}`);
 		this.selectDropDownContainer.style.backgroundColor = listBackground;
 		this.selectDropDownListContainer.style.backgroundColor = listBackground;
 		this.selectionDetailsPane.style.backgroundColor = listBackground;
 
 		this.selectList.style(this.styles);
+		consoleObservableLogger.debug('<<< Exiting styleList()');
 	}
 
 	private createOption(value: string, index: number, disabled?: boolean): HTMLOptionElement {
@@ -452,6 +475,7 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 	// ContextView dropdown methods
 
 	private showSelectDropDown() {
+		consoleObservableLogger.debug('>>> Entering showSelectDropDown()');
 		this.selectionDetailsPane.textContent = '';
 
 		if (!this.contextViewProvider || this._isVisible) {
@@ -488,6 +512,7 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 			layout: () => this.layoutSelectDropDown(),
 			onHide: () => {
 				this.selectDropDownContainer.classList.remove('visible');
+				consoleObservableLogger.debug(`showSelectDropDown(): this._isVisible → ${this._isVisible}`);
 			},
 			anchorPosition: this._dropDownPosition
 		}, this.selectBoxOptions.optionsAsChildren ? this.container : undefined);
@@ -495,22 +520,26 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 		// Track initial selection the case user escape, blur
 		this._currentSelection = this.selected;
 		this._isVisible = true;
+		consoleObservableLogger.debug(`showSelectDropDown(): this._currentSelection → ${this._currentSelection}`);
 		this.selectElement.setAttribute('aria-expanded', 'true');
 	}
 
 	private hideSelectDropDown(focusSelect: boolean) {
+		consoleObservableLogger.debug(`>>> Entering hideSelectDropDown(focusSelect=${focusSelect})`);
 		if (!this.contextViewProvider || !this._isVisible) {
 			return;
 		}
 
 		this._isVisible = false;
 		this.selectElement.setAttribute('aria-expanded', 'false');
+		consoleObservableLogger.debug(`hideSelectDropDown(focusSelect=${focusSelect}): this._isVisible → ${this._isVisible}`);
 
 		if (focusSelect) {
 			this.selectElement.focus();
 		}
 
 		this.contextViewProvider.hideContextView();
+		consoleObservableLogger.debug(`<<< Exiting hideSelectDropDown(focusSelect=${focusSelect})`);
 	}
 
 	private renderSelectDropDown(container: HTMLElement, preLayoutPosition?: boolean): IDisposable {
@@ -875,14 +904,18 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 
 	private renderDescriptionMarkdown(text: string, actionHandler?: MarkdownActionHandler): IRenderedMarkdown {
 		const cleanRenderedMarkdown = (element: Node) => {
+			consoleObservableLogger.debug(`>>> Entering cleanRenderedMarkdown(element=${element})`);
 			for (let i = 0; i < element.childNodes.length; i++) {
 				const child = <Element>element.childNodes.item(i);
+				consoleObservableLogger.debug(`cleanRenderedMarkdown(element=${element}): child → ${child}`);
 
 				const tagName = child.tagName && child.tagName.toLowerCase();
+				consoleObservableLogger.debug(`cleanRenderedMarkdown(element=${element}): tagName → ${tagName}`);
 				if (tagName === 'img') {
 					child.remove();
 				} else {
 					cleanRenderedMarkdown(child);
+					consoleObservableLogger.debug(`<<< Exiting cleanRenderedMarkdown(element=${element})`);
 				}
 			}
 		};
@@ -897,12 +930,14 @@ export class SelectBoxList extends Disposable implements ISelectBoxDelegate, ILi
 
 	// List Focus Change - passive - update details pane with newly focused element's data
 	private onListFocus(e: IListEvent<ISelectOptionItem>) {
+		consoleObservableLogger.debug(`>>> Entering onListFocus(e=${e})`);
 		// Skip during initial layout
 		if (!this._isVisible || !this._hasDetails) {
 			return;
 		}
 
 		this.updateDetail(e.indexes[0]);
+		consoleObservableLogger.debug(`<<< Exiting onListFocus(e=${e})`);
 	}
 
 	private updateDetail(selectedIndex: number): void {

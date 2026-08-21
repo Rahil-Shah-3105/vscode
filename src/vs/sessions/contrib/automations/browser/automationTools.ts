@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,6 +86,8 @@ class AutomationToolInputError extends Error { }
 class AutomationToolMutationBlockedError extends Error {
 	constructor(readonly result: IToolResult) {
 		super('Automation mutation blocked');
+		consoleObservableLogger.debug(`>>> Entering constructor(IToolResult=${IToolResult})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(IToolResult=${IToolResult})`);
 	}
 }
 
@@ -96,6 +99,8 @@ export class ListAutomationsTool implements IToolImpl {
 	) { }
 
 	getToolData(): IToolData {
+		consoleObservableLogger.debug('>>> Entering getToolData()');
+		consoleObservableLogger.debug('<<< Exiting getToolData()');
 		return {
 			id: ListAutomationsToolId,
 			toolReferenceName: 'listAutomations',
@@ -241,6 +246,8 @@ export class RunAutomationTool implements IToolImpl {
 			},
 		}, undefined, 2));
 		result.toolResultMessage = localize('automation.tool.run.started', "Started automation {0}", automation.name);
+		consoleObservableLogger.debug(`>>> Entering automationToolResult(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting automationToolResult(value=${value})`);
 		return result;
 	}
 }
@@ -346,6 +353,7 @@ export class DeleteAutomationTool implements IToolImpl {
 				throw new AutomationToolMutationBlockedError(automationToolError('Automations are disabled.'));
 			}
 			if (token.isCancellationRequested) {
+				consoleObservableLogger.debug(`<<< Exiting createMutationGuard(token=<redacted>)`);
 				throw new AutomationToolMutationBlockedError(automationDeleteCancelled());
 			}
 		};
@@ -622,7 +630,10 @@ The change uses the current tool-approval policy. When approval is required, the
 			? this.sessionsManagementService.getQuickChatSessionTypes()
 			: this.sessionsManagementService.getSessionTypesForFolder(target.folderUri);
 		const candidate = findSessionType(candidates, target.providerId, target.sessionTypeId);
+		consoleObservableLogger.debug(`resolveAvailableTarget(target=${target}): candidates → ${candidates}`);
+		consoleObservableLogger.debug(`resolveAvailableTarget(target=${target}): candidate → ${candidate}`);
 		if (!candidate) {
+			consoleObservableLogger.debug(`>>> Entering resolveAvailableTarget(target=${target})`);
 			throw new AutomationToolInputError(target.kind === 'quickChat'
 				? `The quick-chat target "${target.providerId}/${target.sessionTypeId}" is not available.`
 				: 'The proposed workspace target is not available for the selected provider and session type.');
@@ -640,19 +651,25 @@ The change uses the current tool-approval policy. When approval is required, the
 	private parseProposal(parameters: unknown, sessionResource: URI | undefined): IAutomationProposal {
 		const rawInput = parameters;
 		if (!isRecord(rawInput)) {
+			consoleObservableLogger.debug(`>>> Entering parseProposal(parameters=${parameters},sessionResource=${sessionResource})`);
+			consoleObservableLogger.debug(`<<< Exiting parseProposal(parameters=${parameters},sessionResource=${sessionResource})`);
 			throw new AutomationToolInputError('configureAutomation input must be an object.');
 		}
 		const input = rawInput;
 		assertKnownProperties(input, ['automationId', 'name', 'prompt', 'schedule', 'target', 'modelId', 'mode', 'permissionLevel', 'enabled'], 'configureAutomation input');
 
 		const automationId = readOptionalNonEmptyString(input, 'automationId');
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): automationId → ${automationId}`);
 		const existing = automationId ? this.automationService.getAutomation(automationId) : undefined;
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): existing → ${existing}`);
 		if (automationId && !existing) {
 			throw new AutomationToolInputError(`Automation "${automationId}" does not exist. Call listAutomations to refresh the available IDs.`);
 		}
 
 		const name = readOptionalRequiredText(input, 'name');
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): name → ${name}`);
 		const prompt = readOptionalRequiredText(input, 'prompt');
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): prompt → ${prompt}`);
 		if (!existing && name === undefined) {
 			throw new AutomationToolInputError('"name" is required when creating an automation.');
 		}
@@ -661,12 +678,19 @@ The change uses the current tool-approval policy. When approval is required, the
 		}
 
 		const schedule = parseSchedule(input, existing?.schedule, !existing);
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): schedule → ${schedule}`);
 		const currentTarget = this.getCurrentSessionTarget(sessionResource);
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): currentTarget → ${currentTarget}`);
 		const target = parseTarget(input, existing, currentTarget);
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): target → ${target}`);
 		const modelId = readOptionalNullableNonEmptyString(input, 'modelId');
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): modelId → ${modelId}`);
 		const mode = readOptionalNullableEnum(input, 'mode', chatModes);
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): mode → ${mode}`);
 		const permissionLevel = readOptionalNullableEnum(input, 'permissionLevel', chatPermissionLevels);
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): permissionLevel → ${permissionLevel}`);
 		const enabled = readOptionalBoolean(input, 'enabled');
+		consoleObservableLogger.debug(`parseProposal(parameters=${parameters},sessionResource=${sessionResource}): enabled → ${enabled}`);
 
 		const proposedValues: IUpdateAutomationOptions = {
 			...(name !== undefined ? { name } : {}),
@@ -689,6 +713,7 @@ The change uses the current tool-approval policy. When approval is required, the
 		if (!target) {
 			throw new AutomationToolInputError('A target could not be derived from the current session. Provide an explicit "target".');
 		}
+		const startTime: number = Date.now();
 		if (name === undefined || prompt === undefined) {
 			throw new Error('Automation create proposal is missing required values.');
 		}
@@ -711,10 +736,13 @@ The change uses the current tool-approval policy. When approval is required, the
 
 	private getCurrentSessionTarget(resource: URI | undefined): AutomationTarget | undefined {
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering getCurrentSessionTarget(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting getCurrentSessionTarget(resource=${resource})`);
 			return undefined;
 		}
 		const session = this.sessionsManagementService.getSession(resource)
 			?? this.sessionsManagementService.getSessionForChatResource(resource)?.session;
+		consoleObservableLogger.debug(`getCurrentSessionTarget(resource=${resource}): session → ${session}`);
 		return session ? automationTargetFromSession(session) : undefined;
 	}
 }
@@ -728,23 +756,33 @@ export class AutomationToolsContribution extends Disposable implements IWorkbenc
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(toolsService=${toolsService},instantiationService=${instantiationService})`);
 
 		const listTool = instantiationService.createInstance(ListAutomationsTool);
+		consoleObservableLogger.debug(`constructor(toolsService=${toolsService},instantiationService=${instantiationService}): listTool → ${listTool}`);
 		const configureTool = instantiationService.createInstance(ConfigureAutomationTool);
+		consoleObservableLogger.debug(`constructor(toolsService=${toolsService},instantiationService=${instantiationService}): configureTool → ${configureTool}`);
 		const runTool = instantiationService.createInstance(RunAutomationTool);
+		consoleObservableLogger.debug(`constructor(toolsService=${toolsService},instantiationService=${instantiationService}): runTool → ${runTool}`);
 		const deleteTool = instantiationService.createInstance(DeleteAutomationTool);
+		consoleObservableLogger.debug(`constructor(toolsService=${toolsService},instantiationService=${instantiationService}): deleteTool → ${deleteTool}`);
 		this._register(toolsService.registerTool(listTool.getToolData(), listTool));
 		this._register(toolsService.registerTool(configureTool.getToolData(), configureTool));
 		this._register(toolsService.registerTool(runTool.getToolData(), runTool));
 		this._register(toolsService.registerTool(deleteTool.getToolData(), deleteTool));
+		consoleObservableLogger.debug(`<<< Exiting constructor(toolsService=${toolsService},instantiationService=${instantiationService})`);
 	}
 }
 
 function isAutomationsEnabled(configurationService: IConfigurationService): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAutomationsEnabled(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting isAutomationsEnabled(configurationService=${configurationService})`);
 	return configurationService.getValue<boolean>(CHAT_AUTOMATIONS_ENABLED_SETTING) === true;
 }
 
 function findSessionType(candidates: readonly IProviderSessionType[], providerId: string | undefined, sessionTypeId: string | undefined): IProviderSessionType | undefined {
+	consoleObservableLogger.debug(`>>> Entering findSessionType(candidates=${candidates},providerId=${providerId},sessionTypeId=${sessionTypeId})`);
+	consoleObservableLogger.debug(`<<< Exiting findSessionType(candidates=${candidates},providerId=${providerId},sessionTypeId=${sessionTypeId})`);
 	return candidates.find(candidate =>
 		(providerId === undefined || candidate.providerId === providerId)
 		&& (sessionTypeId === undefined || candidate.sessionType.id === sessionTypeId));
@@ -752,6 +790,7 @@ function findSessionType(candidates: readonly IProviderSessionType[], providerId
 
 function automationTargetFromSession(session: ISession): AutomationTarget | undefined {
 	if (session.isQuickChat?.get() === true) {
+		consoleObservableLogger.debug(`>>> Entering automationTargetFromSession(session=${session})`);
 		return {
 			kind: 'quickChat',
 			providerId: session.providerId,
@@ -759,6 +798,7 @@ function automationTargetFromSession(session: ISession): AutomationTarget | unde
 		};
 	}
 	const workspace = session.workspace.get();
+	consoleObservableLogger.debug(`automationTargetFromSession(session=${session}): workspace → ${workspace}`);
 	return workspace ? {
 		kind: 'workspace',
 		folderUri: workspace.uri,
@@ -770,33 +810,43 @@ function automationTargetFromSession(session: ISession): AutomationTarget | unde
 
 function parseSchedule(input: Record<string, unknown>, existing: IAutomationSchedule | undefined, required: boolean): IAutomationSchedule | undefined {
 	const value = readOptionalObject(input, 'schedule');
+	consoleObservableLogger.debug(`parseSchedule(input=${input},existing=${existing},required=${required}): value → ${value}`);
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering parseSchedule(input=${input},existing=${existing},required=${required})`);
 		if (required) {
 			throw new AutomationToolInputError('"schedule" is required when creating an automation.');
 		}
+		consoleObservableLogger.debug(`<<< Exiting parseSchedule(input=${input},existing=${existing},required=${required})`);
 		return undefined;
 	}
 
 	assertKnownProperties(value, ['interval', 'scheduleHour', 'scheduleMinute', 'scheduleDay'], '"schedule"');
 	const interval = readOptionalEnum(value, 'interval', automationIntervals) ?? existing?.interval;
+	consoleObservableLogger.debug(`parseSchedule(input=${input},existing=${existing},required=${required}): interval → ${interval}`);
 	if (!interval) {
 		throw new AutomationToolInputError('"schedule.interval" is required when creating an automation.');
 	}
 	const scheduleHour = readOptionalInteger(value, 'scheduleHour', 0, 23) ?? existing?.scheduleHour ?? 9;
+	consoleObservableLogger.debug(`parseSchedule(input=${input},existing=${existing},required=${required}): scheduleHour → ${scheduleHour}`);
 	const scheduleMinute = readOptionalInteger(value, 'scheduleMinute', 0, 59) ?? existing?.scheduleMinute ?? 0;
+	consoleObservableLogger.debug(`parseSchedule(input=${input},existing=${existing},required=${required}): scheduleMinute → ${scheduleMinute}`);
 	const scheduleDay = readOptionalInteger(value, 'scheduleDay', 0, 6) ?? existing?.scheduleDay ?? 1;
+	consoleObservableLogger.debug(`parseSchedule(input=${input},existing=${existing},required=${required}): scheduleDay → ${scheduleDay}`);
 
 	return { interval, scheduleHour, scheduleMinute, scheduleDay };
 }
 
 function parseTarget(input: Record<string, unknown>, existing: IAutomationDescriptor | undefined, currentTarget: AutomationTarget | undefined): AutomationTarget | undefined {
 	const value = readOptionalObject(input, 'target');
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): value → ${value}`);
 	if (!value) {
+		consoleObservableLogger.debug(`>>> Entering parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget})`);
 		return existing ? undefined : currentTarget;
 	}
 
 	assertKnownProperties(value, ['kind', 'folderUri', 'providerId', 'sessionTypeId', 'isolation', 'branch'], '"target"');
 	const kind = readRequiredEnum(value, 'kind', ['currentSession', 'workspace', 'quickChat'] as const);
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): kind → ${kind}`);
 	if (kind === 'currentSession') {
 		assertPropertiesAbsent(value, ['folderUri', 'providerId', 'sessionTypeId', 'isolation', 'branch'], 'A currentSession target');
 		if (!currentTarget) {
@@ -817,19 +867,28 @@ function parseTarget(input: Record<string, unknown>, existing: IAutomationDescri
 	}
 
 	const existingTarget = existing?.target.kind === 'workspace' ? existing.target : undefined;
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): existingTarget → ${existingTarget}`);
 	const sessionTarget = currentTarget?.kind === 'workspace' ? currentTarget : undefined;
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): sessionTarget → ${sessionTarget}`);
 	const baseTarget = existingTarget ?? sessionTarget;
 	const folderUriValue = readOptionalNonEmptyString(value, 'folderUri');
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): folderUriValue → ${folderUriValue}`);
 	const folderUri = folderUriValue ? parseUri(folderUriValue, 'target.folderUri') : baseTarget?.folderUri;
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): folderUri → ${folderUri}`);
 	if (!folderUri) {
 		throw new AutomationToolInputError('A workspace target requires "folderUri".');
 	}
 	const providerId = readOptionalNonEmptyString(value, 'providerId') ?? baseTarget?.providerId;
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): providerId → ${providerId}`);
 	const sessionTypeId = readOptionalNonEmptyString(value, 'sessionTypeId') ?? baseTarget?.sessionTypeId;
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): sessionTypeId → ${sessionTypeId}`);
 	const isolationKind = readOptionalEnum(value, 'isolation', automationIsolationKinds) ?? baseTarget?.isolation.kind ?? 'default';
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): isolationKind → ${isolationKind}`);
 	const branch = readOptionalNonEmptyString(value, 'branch')
 		?? (baseTarget?.isolation.kind === 'worktree' ? baseTarget.isolation.branch : undefined);
 	if (isolationKind !== 'worktree' && readOptionalNonEmptyString(value, 'branch') !== undefined) {
+		consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): branch → ${branch}`);
+		consoleObservableLogger.debug(`>>> Entering readOptionalNonEmptyString(value=${value},property=${property})`);
 		throw new AutomationToolInputError('"target.branch" is only valid with worktree isolation.');
 	}
 	let isolation: AutomationWorkspaceIsolation;
@@ -841,6 +900,7 @@ function parseTarget(input: Record<string, unknown>, existing: IAutomationDescri
 	} else {
 		isolation = { kind: isolationKind };
 	}
+	consoleObservableLogger.debug(`parseTarget(input=${input},existing=${existing},currentTarget=${currentTarget}): isolation → ${isolation}`);
 	return { kind: 'workspace', folderUri, providerId, sessionTypeId, isolation };
 }
 
@@ -848,6 +908,8 @@ function parseUri(value: string, field: string): URI {
 	try {
 		const uri = URI.parse(value, true);
 		if (!uri.scheme) {
+			consoleObservableLogger.debug(`>>> Entering parseUri(value=${value},field=${field})`);
+		consoleObservableLogger.debug(`<<< Exiting parseUri(value=${value},field=${field})`);
 			throw new Error('URI has no scheme.');
 		}
 		return uri;
@@ -857,6 +919,7 @@ function parseUri(value: string, field: string): URI {
 }
 
 function toAutomationToolOutput(automation: IAutomationDescriptor): IAutomationToolOutput {
+	consoleObservableLogger.debug(`>>> Entering toAutomationToolOutput(automation=${automation})`);
 	const target: IAutomationToolOutput['target'] = automation.target.kind === 'workspace'
 		? {
 			kind: 'workspace',
@@ -870,6 +933,7 @@ function toAutomationToolOutput(automation: IAutomationDescriptor): IAutomationT
 			providerId: automation.target.providerId,
 			sessionTypeId: automation.target.sessionTypeId,
 		};
+	consoleObservableLogger.debug(`<<< Exiting toAutomationToolOutput(automation=${automation})`);
 	return {
 		id: automation.id,
 		name: automation.name,
@@ -888,6 +952,8 @@ function toAutomationToolOutput(automation: IAutomationDescriptor): IAutomationT
 }
 
 function toAutomationConfiguredData(automation: IAutomationDescriptor, operation: IChatAutomationConfiguredData['operation']): IChatAutomationConfiguredData {
+	consoleObservableLogger.debug(`>>> Entering toAutomationConfiguredData(automation=${automation},operation=${operation})`);
+	consoleObservableLogger.debug(`<<< Exiting toAutomationConfiguredData(automation=${automation},operation=${operation})`);
 	return {
 		kind: 'automationConfigured',
 		automationId: automation.id,
@@ -901,6 +967,8 @@ function automationToolResult(value: string): IToolResult {
 }
 
 function automationToolError(message: string): IToolResult {
+	consoleObservableLogger.debug(`>>> Entering automationToolError(message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting automationToolError(message=${message})`);
 	return {
 		content: [{ kind: 'text', value: message }],
 		toolResultError: message,
@@ -909,33 +977,43 @@ function automationToolError(message: string): IToolResult {
 }
 
 function automationToolCancelled(): IToolResult {
+	consoleObservableLogger.debug('>>> Entering automationToolCancelled()');
 	const result = automationToolResult(JSON.stringify({
 		status: 'cancelled',
 		message: 'The automation change was cancelled. No changes were made.',
 	}));
 	result.toolResultMessage = localize('automation.tool.cancelled', "Automation change cancelled");
+	consoleObservableLogger.debug(`automationToolCancelled(): result → ${result}`);
+	consoleObservableLogger.debug('<<< Exiting automationToolCancelled()');
 	return result;
 }
 
 function automationDeleteCancelled(): IToolResult {
+	consoleObservableLogger.debug('>>> Entering automationDeleteCancelled()');
 	const result = automationToolResult(JSON.stringify({
 		status: 'cancelled',
 		message: 'The automation was not deleted.',
 	}));
 	result.toolResultMessage = localize('automation.tool.delete.cancelled', "Automation deletion cancelled");
+	consoleObservableLogger.debug(`automationDeleteCancelled(): result → ${result}`);
+	consoleObservableLogger.debug('<<< Exiting automationDeleteCancelled()');
 	return result;
 }
 
 function automationRunCancelled(): IToolResult {
+	consoleObservableLogger.debug('>>> Entering automationRunCancelled()');
 	const result = automationToolResult(JSON.stringify({
 		status: 'cancelled',
 		message: 'The automation was not started.',
 	}));
 	result.toolResultMessage = localize('automation.tool.run.cancelled', "Automation run cancelled");
+	consoleObservableLogger.debug(`automationRunCancelled(): result → ${result}`);
+	consoleObservableLogger.debug('<<< Exiting automationRunCancelled()');
 	return result;
 }
 
 function automationAlreadyRunning(automation: IAutomationDescriptor, run: IAutomationRun): IToolResult {
+	consoleObservableLogger.debug(`>>> Entering automationAlreadyRunning(automation=${automation},run=${run})`);
 	const result = automationToolResult(JSON.stringify({
 		status: 'already_running',
 		automation: { id: automation.id, name: automation.name },
@@ -946,12 +1024,15 @@ function automationAlreadyRunning(automation: IAutomationDescriptor, run: IAutom
 		},
 	}, undefined, 2));
 	result.toolResultMessage = localize('automation.tool.run.alreadyRunningResult', "Automation {0} is already running", automation.name);
+	consoleObservableLogger.debug(`<<< Exiting automationAlreadyRunning(automation=${automation},run=${run})`);
 	return result;
 }
 
 /** Turns a dispatch that never produced a session into an actionable agent-facing message. */
 function automationNotStarted(automation: IAutomationDescriptor, dispatch: IAutomationRunDispatch & { kind: 'notStarted' }): IToolResult {
 	if (dispatch.reason === 'cancelled') {
+		consoleObservableLogger.debug(`>>> Entering automationNotStarted(automation=${automation},dispatch=${dispatch})`);
+		consoleObservableLogger.debug(`<<< Exiting automationNotStarted(automation=${automation},dispatch=${dispatch})`);
 		return automationRunCancelled();
 	}
 	if (dispatch.reason === 'deleted') {
@@ -967,15 +1048,18 @@ function automationNotStarted(automation: IAutomationDescriptor, dispatch: IAuto
 
 function resolveAutomationInput(automationService: IAutomationService, rawInput: unknown, toolName: 'runAutomation' | 'deleteAutomation'): IAutomationDescriptor {
 	if (!isRecord(rawInput)) {
+		consoleObservableLogger.debug(`>>> Entering resolveAutomationInput(automationService=${automationService},rawInput=${rawInput},toolName=${toolName})`);
 		throw new AutomationToolInputError(`${toolName} input must be an object.`);
 	}
 	assertKnownProperties(rawInput, ['automationId'], `${toolName} input`);
 	const automationId = readOptionalNonEmptyString(rawInput, 'automationId');
+	consoleObservableLogger.debug(`resolveAutomationInput(automationService=${automationService},rawInput=${rawInput},toolName=${toolName}): automationId → ${automationId}`);
 	if (!automationId) {
 		throw new AutomationToolInputError('"automationId" is required.');
 	}
 	const automation = automationService.getAutomation(automationId);
 	if (!automation) {
+	consoleObservableLogger.debug(`resolveAutomationInput(automationService=${automationService},rawInput=${rawInput},toolName=${toolName}): automation → ${automation}`);
 		throw new AutomationToolInputError(`Automation "${automationId}" does not exist. Call listAutomations to refresh the available IDs.`);
 	}
 	return automation;
@@ -983,15 +1067,22 @@ function resolveAutomationInput(automationService: IAutomationService, rawInput:
 
 function assertKnownProperties(value: Record<string, unknown>, properties: readonly string[], field: string): void {
 	const known = new Set(properties);
+	consoleObservableLogger.debug(`assertKnownProperties(value=${value},properties=${properties},field=${field}): known → ${known}`);
 	const unexpected = Object.keys(value).find(key => !known.has(key));
+	consoleObservableLogger.debug(`assertKnownProperties(value=${value},properties=${properties},field=${field}): unexpected → ${unexpected}`);
 	if (unexpected) {
+		consoleObservableLogger.debug(`>>> Entering assertKnownProperties(value=${value},properties=${properties},field=${field})`);
+		consoleObservableLogger.debug(`<<< Exiting assertKnownProperties(value=${value},properties=${properties},field=${field})`);
 		throw new AutomationToolInputError(`${field} has an unsupported "${unexpected}" property.`);
 	}
 }
 
 function assertPropertiesAbsent(value: Record<string, unknown>, properties: readonly string[], field: string): void {
 	const present = properties.find(property => value[property] !== undefined);
+	consoleObservableLogger.debug(`assertPropertiesAbsent(value=${value},properties=${properties},field=${field}): present → ${present}`);
 	if (present) {
+		consoleObservableLogger.debug(`>>> Entering assertPropertiesAbsent(value=${value},properties=${properties},field=${field})`);
+		consoleObservableLogger.debug(`<<< Exiting assertPropertiesAbsent(value=${value},properties=${properties},field=${field})`);
 		throw new AutomationToolInputError(`${field} cannot include "${present}".`);
 	}
 }
@@ -999,6 +1090,8 @@ function assertPropertiesAbsent(value: Record<string, unknown>, properties: read
 function readOptionalObject(value: Record<string, unknown>, property: string): Record<string, unknown> | undefined {
 	const candidate = value[property];
 	if (candidate === undefined) {
+		consoleObservableLogger.debug(`>>> Entering readOptionalObject(value=${value},property=${property})`);
+		consoleObservableLogger.debug(`<<< Exiting readOptionalObject(value=${value},property=${property})`);
 		return undefined;
 	}
 	if (!isRecord(candidate)) {
@@ -1010,6 +1103,8 @@ function readOptionalObject(value: Record<string, unknown>, property: string): R
 function readOptionalRequiredText(value: Record<string, unknown>, property: string): string | undefined {
 	const candidate = value[property];
 	if (candidate === undefined) {
+		consoleObservableLogger.debug(`>>> Entering readOptionalRequiredText(value=${value},property=${property})`);
+		consoleObservableLogger.debug(`<<< Exiting readOptionalRequiredText(value=${value},property=${property})`);
 		return undefined;
 	}
 	if (typeof candidate !== 'string' || candidate.trim() === '') {
@@ -1019,13 +1114,17 @@ function readOptionalRequiredText(value: Record<string, unknown>, property: stri
 }
 
 function readOptionalNonEmptyString(value: Record<string, unknown>, property: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering readOptionalNonEmptyString(value=${value},property=${property})`);
 	const candidate = readOptionalRequiredText(value, property);
+	consoleObservableLogger.debug(`readOptionalNonEmptyString(value=${value},property=${property}): candidate → ${candidate}`);
 	return candidate?.trim();
 }
 
 function readOptionalNullableNonEmptyString(value: Record<string, unknown>, property: string): string | null | undefined {
 	const candidate = value[property];
 	if (candidate === undefined || candidate === null) {
+		consoleObservableLogger.debug(`>>> Entering readOptionalNullableNonEmptyString(value=${value},property=${property})`);
+		consoleObservableLogger.debug(`<<< Exiting readOptionalNullableNonEmptyString(value=${value},property=${property})`);
 		return candidate;
 	}
 	if (typeof candidate !== 'string' || candidate.trim() === '') {
@@ -1037,6 +1136,8 @@ function readOptionalNullableNonEmptyString(value: Record<string, unknown>, prop
 function readOptionalBoolean(value: Record<string, unknown>, property: string): boolean | undefined {
 	const candidate = value[property];
 	if (candidate === undefined) {
+		consoleObservableLogger.debug(`>>> Entering readOptionalBoolean(value=${value},property=${property})`);
+		consoleObservableLogger.debug(`<<< Exiting readOptionalBoolean(value=${value},property=${property})`);
 		return undefined;
 	}
 	if (typeof candidate !== 'boolean') {
@@ -1048,6 +1149,8 @@ function readOptionalBoolean(value: Record<string, unknown>, property: string): 
 function readOptionalInteger(value: Record<string, unknown>, property: string, minimum: number, maximum: number): number | undefined {
 	const candidate = value[property];
 	if (candidate === undefined) {
+		consoleObservableLogger.debug(`>>> Entering readOptionalInteger(value=${value},property=${property},minimum=${minimum},maximum=${maximum})`);
+		consoleObservableLogger.debug(`<<< Exiting readOptionalInteger(value=${value},property=${property},minimum=${minimum},maximum=${maximum})`);
 		return undefined;
 	}
 	if (typeof candidate !== 'number' || !Number.isInteger(candidate) || candidate < minimum || candidate > maximum) {
@@ -1087,6 +1190,8 @@ function readOptionalNullableEnum<const T extends string>(value: Record<string, 
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
+	consoleObservableLogger.debug(`>>> Entering isRecord(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isRecord(value=${value})`);
 	return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 

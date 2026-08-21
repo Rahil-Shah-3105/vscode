@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IWorkbenchEnvironmentService } from '../../environment/common/environmentService.js';
 import { IRemoteAgentService } from '../common/remoteAgentService.js';
 import { IRemoteAuthorityResolverService, RemoteAuthorityResolverError } from '../../../../platform/remote/common/remoteAuthorityResolver.js';
@@ -42,16 +43,19 @@ class RemoteConnectionFailureNotificationContribution implements IWorkbenchContr
 		@IDialogService private readonly _dialogService: IDialogService,
 		@IHostService private readonly _hostService: IHostService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(remoteAgentService=${remoteAgentService},_dialogService=${_dialogService},_hostService=${_hostService})`);
 		// Let's cover the case where connecting to fetch the remote extension info fails
 		remoteAgentService.getRawEnvironment()
 			.then(undefined, (err) => {
 				if (!RemoteAuthorityResolverError.isHandled(err)) {
 					this._presentConnectionError(err);
+					consoleObservableLogger.debug(`<<< Exiting constructor(remoteAgentService=${remoteAgentService},_dialogService=${_dialogService},_hostService=${_hostService})`);
 				}
 			});
 	}
 
 	private async _presentConnectionError(err: Error): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering _presentConnectionError(err=${err})`);
 		await this._dialogService.prompt({
 			type: Severity.Error,
 			message: nls.localize('connectionError', "An unexpected error occurred that requires a reload of this page."),
@@ -63,6 +67,7 @@ class RemoteConnectionFailureNotificationContribution implements IWorkbenchContr
 				}
 			]
 		});
+		consoleObservableLogger.debug(`<<< Exiting _presentConnectionError(err=${err})`);
 	}
 
 }

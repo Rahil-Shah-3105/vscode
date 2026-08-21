@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,12 +41,14 @@ class WorkbenchAgentHostService {
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},environmentService=${environmentService})`);
 		const inner = environmentService.remoteAuthority
 			? instantiationService.createInstance(EditorRemoteAgentHostServiceClient)
 			: instantiationService.createInstance(
 				LocalAgentHostServiceClient,
 				environmentService.isSessionsWindow ? agentsWindowAgentHostClientInfo : editorWindowAgentHostClientInfo,
 			);
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},environmentService=${environmentService}): inner → ${inner}`);
 		return inner as unknown as WorkbenchAgentHostService;
 	}
 }
@@ -60,20 +63,27 @@ class AgentHostPrewarmer extends Disposable {
 		@ILogService private readonly logService: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(agentHostService=${agentHostService},assignmentService=${assignmentService},logService=${logService})`);
 		this._register(this.agentHostService.onAgentHostStart(() => this.updateAssignmentContext()));
 		this._register(this.assignmentService.onDidRefetchAssignments(() => this.updateAssignmentContext()));
 		this.agentHostService.startAgentHost();
 		this.updateAssignmentContext();
+		consoleObservableLogger.debug(`<<< Exiting constructor(agentHostService=${agentHostService},assignmentService=${assignmentService},logService=${logService})`);
 	}
 
 	private updateAssignmentContext(): void {
+		consoleObservableLogger.debug('>>> Entering updateAssignmentContext()');
 		void this.doUpdateAssignmentContext().catch(error => this.logService.error('Failed to forward Agent Host assignment context', error));
+		consoleObservableLogger.error('Exception in updateAssignmentContext()');
 	}
 
 	private async doUpdateAssignmentContext(): Promise<void> {
 		const request = ++this._assignmentContextRequest;
 		const context = (await this.assignmentService.getCurrentExperiments())?.join(';') ?? '';
+		consoleObservableLogger.debug(`doUpdateAssignmentContext(): context → ${context}`);
+		consoleObservableLogger.debug('>>> Entering doUpdateAssignmentContext()');
 		if (request !== this._assignmentContextRequest) {
+			consoleObservableLogger.debug('<<< Exiting doUpdateAssignmentContext()');
 			return;
 		}
 		this.agentHostService.dispatch(ROOT_STATE_URI, {
@@ -94,18 +104,22 @@ export class AgentHostPrewarmContribution extends Disposable implements IWorkben
 		@IWorkbenchEnvironmentService environmentService: IWorkbenchEnvironmentService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(agentHostEnablementService=${agentHostEnablementService},instantiationService=${instantiationService},environmentService=${environmentService})`);
 		if (environmentService.remoteAuthority) {
 			return;
 		}
 		this._register(autorun(reader => {
 			if (agentHostEnablementService.enabled.read(reader)) {
 				this.start();
+				consoleObservableLogger.debug(`<<< Exiting constructor(agentHostEnablementService=${agentHostEnablementService},instantiationService=${instantiationService},environmentService=${environmentService})`);
 			}
 		}));
 	}
 
 	private start(): void {
+		consoleObservableLogger.debug('>>> Entering start()');
 		this.prewarmer ??= this._register(this.instantiationService.createInstance(AgentHostPrewarmer));
+		consoleObservableLogger.debug('<<< Exiting start()');
 	}
 }
 

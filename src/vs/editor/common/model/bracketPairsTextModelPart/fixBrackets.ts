@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,6 +29,7 @@ export function fixBracketsInLine(tokens: IViewLineTokens, languageConfiguration
 
 	function processNode(node: AstNode, offset: Length) {
 		if (node.kind === AstNodeKind.Pair) {
+			consoleObservableLogger.debug(`>>> Entering processNode(node=${node},offset=${offset})`);
 			processNode(node.openingBracket, offset);
 			offset = lengthAdd(offset, node.openingBracket.length);
 
@@ -43,6 +45,7 @@ export function fixBracketsInLine(tokens: IViewLineTokens, languageConfiguration
 
 				const closingTokenText = singleLangBracketTokens.findClosingTokenText(node.openingBracket.bracketIds);
 				str += closingTokenText;
+			consoleObservableLogger.debug(`<<< Exiting processNode(node=${node},offset=${offset})`);
 			}
 		} else if (node.kind === AstNodeKind.UnexpectedClosingBracket) {
 			// remove the bracket
@@ -57,6 +60,7 @@ export function fixBracketsInLine(tokens: IViewLineTokens, languageConfiguration
 				offset = lengthAdd(offset, child.length);
 			}
 		}
+		consoleObservableLogger.debug(`processNode(node=${node},offset=${offset}): offset → ${offset}`);
 	}
 
 	processNode(node, lengthZero);
@@ -68,12 +72,18 @@ class StaticTokenizerSource implements ITokenizerSource {
 	constructor(private readonly lines: IViewLineTokens[]) { }
 
 	getValue(): string {
+		consoleObservableLogger.debug('>>> Entering getValue()');
+		consoleObservableLogger.debug('<<< Exiting getValue()');
 		return this.lines.map(l => l.getLineContent()).join('\n');
 	}
 	getLineCount(): number {
+		consoleObservableLogger.debug('>>> Entering getLineCount()');
+		consoleObservableLogger.debug('<<< Exiting getLineCount()');
 		return this.lines.length;
 	}
 	getLineLength(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering getLineLength(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineLength(lineNumber=${lineNumber})`);
 		return this.lines[lineNumber - 1].getLineContent().length;
 	}
 

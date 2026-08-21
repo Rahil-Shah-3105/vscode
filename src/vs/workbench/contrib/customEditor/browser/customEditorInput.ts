@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 		group: GroupIdentifier | undefined,
 		options?: { readonly customClasses?: string; readonly oldResource?: URI },
 	): EditorInput {
+		consoleObservableLogger.debug(`>>> Entering create(instantiationService=${instantiationService},init=${init},group=${group},options=${options})`);
 		return instantiationService.invokeFunction(accessor => {
 			// If it's an untitled file we must populate the untitledDocumentData
 			const untitledTextEditorService = accessor.get(IUntitledTextEditorService);
@@ -67,6 +69,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 			});
 			const input = instantiationService.createInstance(CustomEditorInput, init, webview, { untitledDocumentData: untitledDocumentData, oldResource: options?.oldResource });
 			if (typeof group !== 'undefined') {
+				consoleObservableLogger.debug(`create(instantiationService=${instantiationService},init=${init},group=${group},options=${options}): webview → ${webview}`);
+				consoleObservableLogger.debug(`create(instantiationService=${instantiationService},init=${init},group=${group},options=${options}): untitledTextModel → ${untitledTextModel}`);
 				input.updateGroup(group);
 			}
 			return input;
@@ -117,33 +121,43 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		// Clear our labels on certain label related events
 		this._register(this.labelService.onDidChangeFormatters(e => this.onLabelEvent(e.scheme)));
 		this._register(this.fileService.onDidChangeFileSystemProviderRegistrations(e => this.onLabelEvent(e.scheme)));
 		this._register(this.fileService.onDidChangeFileSystemProviderCapabilities(e => this.onLabelEvent(e.scheme)));
 		this._register(this.customEditorLabelService.onDidChange(() => this.updateLabel()));
 		this._register(this.filesConfigurationService.onDidChangeReadonly(() => this._onDidChangeCapabilities.fire()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onLabelEvent(scheme: string): void {
 		if (scheme === this.resource.scheme) {
+			consoleObservableLogger.debug(`>>> Entering onLabelEvent(scheme=${scheme})`);
 			this.updateLabel();
+			consoleObservableLogger.debug(`<<< Exiting onLabelEvent(scheme=${scheme})`);
 		}
 	}
 
 	private updateLabel(): void {
+	consoleObservableLogger.debug('>>> Entering updateLabel()');
 
 		// Clear any cached labels from before
 		this._editorName = undefined;
 		this._shortDescription = undefined;
+		consoleObservableLogger.debug(`updateLabel(): this._editorName → ${this._editorName}`);
 		this._mediumDescription = undefined;
 		this._longDescription = undefined;
+		consoleObservableLogger.debug(`updateLabel(): this._shortDescription → ${this._shortDescription}`);
 		this._shortTitle = undefined;
 		this._mediumTitle = undefined;
+		consoleObservableLogger.debug(`updateLabel(): this._mediumDescription → ${this._mediumDescription}`);
 		this._longTitle = undefined;
 
+		consoleObservableLogger.debug(`updateLabel(): this._longDescription → ${this._longDescription}`);
 		// Trigger recompute of label
 		this._onDidChangeLabel.fire();
+		consoleObservableLogger.debug(`updateLabel(): this._shortTitle → ${this._shortTitle}`);
 	}
 
 	public override get typeId(): string {
@@ -151,6 +165,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 	}
 
 	public override get editorId() {
+		consoleObservableLogger.debug('>>> Entering editorId()');
+		consoleObservableLogger.debug('<<< Exiting editorId()');
 		return this.viewType;
 	}
 
@@ -176,11 +192,14 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	override getName(): string {
 		const customTitle = this.getWebviewTitle();
+		consoleObservableLogger.debug(`getName(): customTitle → ${customTitle}`);
+		consoleObservableLogger.debug('>>> Entering getName()');
 		if (customTitle) {
 			return customTitle;
 		}
 
 		this._editorName ??= this.customEditorLabelService.getName(this.resource) ?? basename(this.labelService.getUriLabel(this.resource));
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this._editorName;
 	}
 
@@ -192,6 +211,7 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 				return this.longDescription;
 			case Verbosity.MEDIUM:
 			default:
+				consoleObservableLogger.debug(`<<< Exiting getDescription(verbosity=${verbosity})`);
 				return this.mediumDescription;
 		}
 	}
@@ -234,7 +254,10 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	override getTitle(verbosity?: Verbosity): string {
 		const customTitle = this.getWebviewTitle();
+		consoleObservableLogger.debug(`getTitle(verbosity=${verbosity}): customTitle → ${customTitle}`);
 		if (customTitle) {
+			consoleObservableLogger.debug(`>>> Entering getTitle(verbosity=${verbosity})`);
+			consoleObservableLogger.debug(`<<< Exiting getTitle(verbosity=${verbosity})`);
 			return customTitle;
 		}
 
@@ -251,6 +274,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 		return this === other || (other instanceof CustomEditorInput
@@ -259,6 +284,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 	}
 
 	public override copy(): EditorInput {
+		consoleObservableLogger.debug('>>> Entering copy()');
+		consoleObservableLogger.debug('<<< Exiting copy()');
 		return CustomEditorInput.create(this.instantiationService,
 			{ resource: this.resource, viewType: this.viewType, webviewTitle: this.getWebviewTitle(), preferredName: undefined, iconPath: this.iconPath, },
 			this.group,
@@ -267,6 +294,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override isReadonly(): boolean | IMarkdownString {
 		if (!this._modelRef) {
+			consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 			return this.filesConfigurationService.isReadonly(this.resource);
 		}
 		return this._modelRef.object.isReadonly();
@@ -274,6 +303,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override isDirty(): boolean {
 		if (!this._modelRef) {
+			consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 			return !!this._defaultDirtyState;
 		}
 		return this._modelRef.object.isDirty();
@@ -281,10 +312,13 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override async save(groupId: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
 		if (!this._modelRef) {
+			consoleObservableLogger.debug(`>>> Entering save(groupId=${groupId},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting save(groupId=${groupId},options=${options})`);
 			return undefined;
 		}
 
 		const target = await this._modelRef.object.saveCustomEditor(options);
+		consoleObservableLogger.debug(`save(groupId=${groupId},options=${options}): target → ${target}`);
 		if (!target) {
 			return undefined; // save cancelled
 		}
@@ -299,11 +333,14 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override async saveAs(groupId: GroupIdentifier, options?: ISaveOptions): Promise<EditorInput | IUntypedEditorInput | undefined> {
 		if (!this._modelRef) {
+			consoleObservableLogger.debug(`>>> Entering saveAs(groupId=${groupId},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting saveAs(groupId=${groupId},options=${options})`);
 			return undefined;
 		}
 
 		const dialogPath = this._editorResource;
 		const target = await this.fileDialogService.pickFileToSave(dialogPath, options?.availableFileSystems);
+		consoleObservableLogger.debug(`saveAs(groupId=${groupId},options=${options}): target → ${target}`);
 		if (!target) {
 			return undefined; // save cancelled
 		}
@@ -317,16 +354,20 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override async revert(group: GroupIdentifier, options?: IRevertOptions): Promise<void> {
 		if (this._modelRef) {
+			consoleObservableLogger.debug(`>>> Entering revert(group=${group},options=${options})`);
 			return this._modelRef.object.revert(options);
 		}
 		this._defaultDirtyState = false;
 		this._onDidChangeDirty.fire();
+		consoleObservableLogger.debug(`revert(group=${group},options=${options}): this._defaultDirtyState → ${this._defaultDirtyState}`);
 	}
 
 	public override async resolve(): Promise<null> {
 		await super.resolve();
 
 		if (this.isDisposed()) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
+			consoleObservableLogger.debug('<<< Exiting resolve()');
 			return null;
 		}
 
@@ -340,6 +381,7 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 				this._defaultDirtyState = true;
 			}
 			if (this.isDirty()) {
+				consoleObservableLogger.debug(`resolve(): this._defaultDirtyState → ${this._defaultDirtyState}`);
 				this._onDidChangeDirty.fire();
 			}
 			if (this.capabilities !== oldCapabilities) {
@@ -351,17 +393,23 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 	}
 
 	public override async rename(group: GroupIdentifier, newResource: URI): Promise<IMoveResult | undefined> {
+		consoleObservableLogger.debug(`>>> Entering rename(group=${group},newResource=${newResource})`);
 		// We return an untyped editor input which can then be resolved in the editor service
+		consoleObservableLogger.debug(`<<< Exiting rename(group=${group},newResource=${newResource})`);
 		return { editor: { resource: newResource } };
 	}
 
 	public undo(): void | Promise<void> {
+		consoleObservableLogger.debug('>>> Entering undo()');
 		assertReturnsDefined(this._modelRef);
+		consoleObservableLogger.debug('<<< Exiting undo()');
 		return this.undoRedoService.undo(this.resource);
 	}
 
 	public redo(): void | Promise<void> {
+		consoleObservableLogger.debug('>>> Entering redo()');
 		assertReturnsDefined(this._modelRef);
+		consoleObservableLogger.debug('<<< Exiting redo()');
 		return this.undoRedoService.redo(this.resource);
 	}
 
@@ -370,15 +418,20 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 	public onMove(handler: (newResource: URI) => void): void {
 		// TODO: Move this to the service
 		this._moveHandler = handler;
+		consoleObservableLogger.debug(`onMove(handler=${handler}): this._moveHandler → ${this._moveHandler}`);
 	}
 
 	protected override transfer(other: CustomEditorInput): CustomEditorInput | undefined {
 		if (!super.transfer(other)) {
+			consoleObservableLogger.debug(`>>> Entering transfer(other=${other})`);
+			consoleObservableLogger.debug(`<<< Exiting transfer(other=${other})`);
 			return;
 		}
 
 		other._moveHandler = this._moveHandler;
+		consoleObservableLogger.debug(`transfer(other=${other}): other._moveHandler → ${other._moveHandler}`);
 		this._moveHandler = undefined;
+		consoleObservableLogger.debug(`transfer(other=${other}): this._moveHandler → ${this._moveHandler}`);
 		return other;
 	}
 
@@ -394,6 +447,8 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 	}
 
 	public override toUntyped(): IResourceEditorInput {
+		consoleObservableLogger.debug('>>> Entering toUntyped()');
+		consoleObservableLogger.debug('<<< Exiting toUntyped()');
 		return {
 			resource: this.resource,
 			options: {
@@ -404,13 +459,16 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override claim(claimant: unknown, targetWindow: CodeWindow, scopedContextKeyService: IContextKeyService | undefined): void {
 		if (this.doCanMove(targetWindow.vscodeWindowId) !== true) {
+			consoleObservableLogger.debug(`>>> Entering claim(claimant=${claimant},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService})`);
 			throw createEditorOpenError(localize('editorUnsupportedInWindow', "Unable to open the editor in this window, it contains modifications that can only be saved in the original window."), [
 				toAction({
 					id: 'openInOriginalWindow',
 					label: localize('reopenInOriginalWindow', "Open in Original Window"),
 					run: async () => {
 						const originalPart = this.editorGroupsService.getPart(this.layoutService.getContainer(getWindow(this.webview.container).window));
+						consoleObservableLogger.debug(`claim(claimant=${claimant},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): originalPart → ${originalPart}`);
 						const currentPart = this.editorGroupsService.getPart(this.layoutService.getContainer(targetWindow.window));
+						consoleObservableLogger.debug(`claim(claimant=${claimant},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): currentPart → ${currentPart}`);
 						currentPart.activeGroup.moveEditor(this, originalPart.activeGroup);
 					}
 				})
@@ -421,10 +479,13 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	public override canMove(sourceGroup: GroupIdentifier, targetGroup: GroupIdentifier): true | string {
 		const resolvedTargetGroup = this.editorGroupsService.getGroup(targetGroup);
+		consoleObservableLogger.debug(`canMove(sourceGroup=${sourceGroup},targetGroup=${targetGroup}): resolvedTargetGroup → ${resolvedTargetGroup}`);
 		if (resolvedTargetGroup) {
+			consoleObservableLogger.debug(`>>> Entering canMove(sourceGroup=${sourceGroup},targetGroup=${targetGroup})`);
 			const canMove = this.doCanMove(resolvedTargetGroup.windowId);
 			if (typeof canMove === 'string') {
 				return canMove;
+			consoleObservableLogger.debug(`<<< Exiting canMove(sourceGroup=${sourceGroup},targetGroup=${targetGroup})`);
 			}
 		}
 
@@ -433,6 +494,7 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 
 	private doCanMove(targetWindowId: number): true | string {
 		if (this.isModified() && this._modelRef?.object.canHotExit === false) {
+			consoleObservableLogger.debug(`>>> Entering doCanMove(targetWindowId=${targetWindowId})`);
 			const sourceWindowId = getWindow(this.webview.container).vscodeWindowId;
 			if (sourceWindowId !== targetWindowId) {
 
@@ -443,6 +505,7 @@ export class CustomEditorInput extends LazilyResolvedWebviewEditorInput {
 				// state and thus trigger data loss.
 
 				return localize('editorCannotMove', "Unable to move '{0}': The editor contains changes that can only be saved in its current window.", this.getName());
+			consoleObservableLogger.debug(`<<< Exiting doCanMove(targetWindowId=${targetWindowId})`);
 			}
 		}
 

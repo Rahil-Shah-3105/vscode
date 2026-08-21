@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,6 +77,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 			let permissions: FilePermission | undefined = undefined;
 			if ((stat.mode & 0o200) === 0) {
+				consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+				consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 				permissions = FilePermission.Locked;
 			}
 			if (
@@ -102,22 +105,29 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		try {
 			return await this.stat(resource);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering statIgnoreError(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting statIgnoreError(resource=${resource})`);
 			return undefined;
 		}
 	}
 
 	async realpath(resource: URI): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering realpath(resource=${resource})`);
 		const filePath = this.toFilePath(resource);
+		consoleObservableLogger.debug(`realpath(resource=${resource}): filePath → ${filePath}`);
 
+		consoleObservableLogger.debug(`<<< Exiting realpath(resource=${resource})`);
 		return Promises.realpath(filePath);
 	}
 
 	async readdir(resource: URI): Promise<[string, FileType][]> {
 		try {
 			const children = await Promises.readdir(this.toFilePath(resource), { withFileTypes: true });
+			consoleObservableLogger.debug(`readdir(resource=${resource}): children → ${children}`);
 
 			const result: [string, FileType][] = [];
 			await Promise.all(children.map(async child => {
+				consoleObservableLogger.debug(`>>> Entering readdir(resource=${resource})`);
 				try {
 					let type: FileType;
 					if (child.isSymbolicLink()) {
@@ -128,7 +138,9 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 					result.push([child.name, type]);
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in readdir(resource=${resource}): ${(error as Error).message}`, error);
 					this.logService.trace(error); // ignore errors for individual entries that can arise from permission denied
+				consoleObservableLogger.debug(`<<< Exiting readdir(resource=${resource})`);
 				}
 			}));
 
@@ -145,6 +157,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// - files that are neither file nor directory are FileType.Unknown
 		let type: FileType;
 		if (symbolicLink?.dangling) {
+			consoleObservableLogger.debug(`>>> Entering toType(entry=${entry},symbolicLink=${symbolicLink})`);
+			consoleObservableLogger.debug(`<<< Exiting toType(entry=${entry},symbolicLink=${symbolicLink})`);
 			type = FileType.Unknown;
 		} else if (entry.isFile()) {
 			type = FileType.File;
@@ -170,6 +184,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	private async createResourceLock(resource: URI): Promise<IDisposable> {
 		const filePath = this.toFilePath(resource);
+		consoleObservableLogger.debug(`createResourceLock(resource=${resource}): filePath → ${filePath}`);
 		this.traceLock(`[Disk FileSystemProvider]: createResourceLock() - request to acquire resource lock (${filePath})`);
 
 		// Await pending locks for resource. It is possible for a new lock being
@@ -177,12 +192,15 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// remains.
 		let existingLock: Barrier | undefined = undefined;
 		while (existingLock = this.resourceLocks.get(resource)) {
+			consoleObservableLogger.debug(`>>> Entering createResourceLock(resource=${resource})`);
 			this.traceLock(`[Disk FileSystemProvider]: createResourceLock() - waiting for resource lock to be released (${filePath})`);
+			consoleObservableLogger.debug(`<<< Exiting createResourceLock(resource=${resource})`);
 			await existingLock.wait();
 		}
 
 		// Store new
 		const newLock = new Barrier();
+		consoleObservableLogger.debug(`createResourceLock(resource=${resource}): newLock → ${newLock}`);
 		this.resourceLocks.set(resource, newLock);
 
 		this.traceLock(`[Disk FileSystemProvider]: createResourceLock() - new resource lock created (${filePath})`);
@@ -200,21 +218,28 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 			this.traceLock(`[Disk FileSystemProvider]: createResourceLock() - resource lock barrier open() (${filePath})`);
 			newLock.open();
 		});
+		consoleObservableLogger.debug(`open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock}): filePath → ${filePath}`);
+		consoleObservableLogger.debug(`>>> Entering open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock})`);
+		consoleObservableLogger.error(`Exception in open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock})`);
 	}
 
 	async readFile(resource: URI, options?: IFileAtomicReadOptions): Promise<Uint8Array> {
 		let lock: IDisposable | undefined = undefined;
 		try {
 			if (options?.atomic) {
+				consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource},options=${options})`);
 				this.traceLock(`[Disk FileSystemProvider]: atomic read operation started (${this.toFilePath(resource)})`);
 
 				// When the read should be atomic, make sure
 				// to await any pending locks for the resource
 				// and lock for the duration of the read.
+				consoleObservableLogger.debug(`<<< Exiting readFile(resource=${resource},options=${options})`);
 				lock = await this.createResourceLock(resource);
 			}
 
 			const filePath = this.toFilePath(resource);
+			consoleObservableLogger.debug(`readFile(resource=${resource},options=${options}): filePath → ${filePath}`);
 
 			return await promises.readFile(filePath);
 		} catch (error) {
@@ -226,7 +251,9 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	private traceLock(msg: string): void {
 		if (DiskFileSystemProvider.TRACE_LOG_RESOURCE_LOCKS) {
+			consoleObservableLogger.debug(`>>> Entering traceLock(msg=${msg})`);
 			this.logService.trace(msg);
+			consoleObservableLogger.debug(`<<< Exiting traceLock(msg=${msg})`);
 		}
 	}
 
@@ -243,6 +270,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	async writeFile(resource: URI, content: Uint8Array, opts: IFileWriteOptions): Promise<void> {
 		if (opts?.atomic !== false && opts?.atomic?.postfix && await this.canWriteFileAtomic(resource)) {
+			consoleObservableLogger.debug(`>>> Entering writeFile(resource=${resource},content=${content},opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting writeFile(resource=${resource},content=${content},opts=${opts})`);
 			return this.doWriteFileAtomic(resource, joinPath(resourcesDirname(resource), `${resourcesBasename(resource)}${opts.atomic.postfix}`), content, opts);
 		} else {
 			return this.doWriteFile(resource, content, opts);
@@ -252,13 +281,17 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	private async canWriteFileAtomic(resource: URI): Promise<boolean> {
 		try {
 			const filePath = this.toFilePath(resource);
+			consoleObservableLogger.debug(`canWriteFileAtomic(resource=${resource}): filePath → ${filePath}`);
 			const { symbolicLink } = await SymlinkSupport.stat(filePath);
 			if (symbolicLink) {
+				consoleObservableLogger.debug(`>>> Entering canWriteFileAtomic(resource=${resource})`);
 				// atomic writes are unsupported for symbolic links because
 				// we need to ensure that the `rename` operation is atomic
 				// and that only works if the link is on the same disk.
 				// Since we do not know where the symbolic link points to
 				// we refuse to write atomically.
+				consoleObservableLogger.error(`Exception in canWriteFileAtomic(resource=${resource}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting canWriteFileAtomic(resource=${resource})`);
 				return false;
 			}
 		} catch (error) {
@@ -275,6 +308,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// and resources.
 
 		const locks = new DisposableStore();
+		consoleObservableLogger.debug(`doWriteFileAtomic(resource=${resource},tempResource=${tempResource},content=${content},opts=${opts}): locks → ${locks}`);
 
 		try {
 			locks.add(await this.createResourceLock(resource));
@@ -289,15 +323,19 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 				await this.rename(tempResource, resource, { overwrite: true });
 
 			} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering doWriteFileAtomic(resource=${resource},tempResource=${tempResource},content=${content},opts=${opts})`); const _start = Date.now();
 
+				consoleObservableLogger.error(`Exception in doWriteFileAtomic(resource=${resource},tempResource=${tempResource},content=${content},opts=${opts}): ${(error as Error).message}`, error);
 				// Cleanup in case of rename error
 				try {
 					await this.delete(tempResource, { recursive: false, useTrash: false, atomic: false });
 				} catch (error) {
+					consoleObservableLogger.info(`doWriteFileAtomic(resource=${resource}, tempResource=${tempResource}, content=${content}, opts=${opts}): API call took ${Date.now() - _start} ms`);
 					// ignore - we want the outer error to bubble up
 				}
 
 				throw error;
+			consoleObservableLogger.debug(`<<< Exiting doWriteFileAtomic(resource=${resource},tempResource=${tempResource},content=${content},opts=${opts})`);
 			}
 		} finally {
 			locks.dispose();
@@ -308,11 +346,14 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		let handle: number | undefined = undefined;
 		try {
 			const filePath = this.toFilePath(resource);
+			consoleObservableLogger.debug(`doWriteFile(resource=${resource},content=${content},opts=${opts},disableWriteLock=${disableWriteLock}): filePath → ${filePath}`);
 
 			// Validate target unless { create: true, overwrite: true }
 			if (!opts.create || !opts.overwrite) {
+				consoleObservableLogger.debug(`>>> Entering doWriteFile(resource=${resource},content=${content},opts=${opts},disableWriteLock=${disableWriteLock})`);
 				const fileExists = await Promises.exists(filePath);
 				if (fileExists) {
+					consoleObservableLogger.debug(`doWriteFile(resource=${resource},content=${content},opts=${opts},disableWriteLock=${disableWriteLock}): fileExists → ${fileExists}`);
 					if (!opts.overwrite) {
 						throw createFileSystemProviderError(localize('fileExists', "File already exists"), FileSystemProviderErrorCode.FileExists);
 					}
@@ -320,6 +361,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 					if (!opts.create) {
 						throw createFileSystemProviderError(localize('fileNotExists', "File does not exist"), FileSystemProviderErrorCode.FileNotFound);
 					}
+				consoleObservableLogger.error(`Exception in doWriteFile(resource=${resource},content=${content},opts=${opts},disableWriteLock=${disableWriteLock}): ${(error as Error).message}`, error);
+				consoleObservableLogger.debug(`<<< Exiting doWriteFile(resource=${resource},content=${content},opts=${opts},disableWriteLock=${disableWriteLock})`);
 				}
 			}
 
@@ -345,6 +388,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	private static canFlush = true;
 
 	static configureFlushOnWrite(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering configureFlushOnWrite(enabled=${enabled})`);
+		consoleObservableLogger.debug(`configureFlushOnWrite(enabled=${enabled}): DiskFileSystemProvider.canFlush → ${DiskFileSystemProvider.canFlush}`);
 		DiskFileSystemProvider.canFlush = enabled;
 	}
 
@@ -356,6 +401,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// from multiple places at the same time to the same file
 		let lock: IDisposable | undefined = undefined;
 		if (isFileOpenForWriteOptions(opts) && !disableWriteLock) {
+			consoleObservableLogger.debug(`>>> Entering open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock})`);
 			lock = await this.createResourceLock(resource);
 		}
 
@@ -370,6 +416,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 						await promises.chmod(filePath, stat.mode | 0o200);
 					}
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock}): ${(error as Error).message}`, error);
 					if (error.code !== 'ENOENT') {
 						this.logService.trace(error); // log errors but do not give up writing
 					}
@@ -421,6 +468,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 					// the file.
 					'r'
 				);
+				consoleObservableLogger.debug(`open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock}): fd → ${fd}`);
 			}
 
 		} catch (error) {
@@ -451,6 +499,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 		if (lock) {
 			const previousLock = this.mapHandleToLock.get(fd);
+			consoleObservableLogger.debug(`open(resource=${resource},opts=${opts},disableWriteLock=${disableWriteLock}): previousLock → ${previousLock}`);
 
 			// Remember that this handle has an associated lock
 			this.traceLock(`[Disk FileSystemProvider]: open() - storing lock for handle ${fd} (${filePath})`);
@@ -480,6 +529,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// the next `fs.open` call and as such it is possible that our
 		// lock is getting overwritten
 		const lockForHandle = this.mapHandleToLock.get(fd);
+		consoleObservableLogger.debug(`close(fd=${fd}): lockForHandle → ${lockForHandle}`);
 
 		try {
 
@@ -489,13 +539,16 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 			// If a handle is closed that was used for writing, ensure
 			// to flush the contents to disk if possible.
 			if (this.writeHandles.delete(fd) && DiskFileSystemProvider.canFlush) {
+				consoleObservableLogger.debug(`>>> Entering close(fd=${fd})`);
 				try {
 					await Promises.fdatasync(fd); // https://github.com/microsoft/vscode/issues/9589
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in close(fd=${fd}): ${(error as Error).message}`, error);
 					// In some exotic setups it is well possible that node fails to sync
 					// In that case we disable flushing and log the error to our logger
 					DiskFileSystemProvider.configureFlushOnWrite(false);
 					this.logService.error(error);
+				consoleObservableLogger.debug(`<<< Exiting close(fd=${fd})`);
 				}
 			}
 
@@ -517,11 +570,15 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	async read(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
 		const normalizedPos = this.normalizePos(fd, pos);
+		consoleObservableLogger.debug(`read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length}): normalizedPos → ${normalizedPos}`);
 
 		let bytesRead: number | null = null;
 		try {
 			bytesRead = (await Promises.read(fd, data, offset, length, normalizedPos)).bytesRead;
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
+			consoleObservableLogger.error(`Exception in read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting read(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 			throw this.toFileSystemProviderError(error);
 		} finally {
 			this.updatePos(fd, normalizedPos, bytesRead);
@@ -540,6 +597,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// as such, we compare the passed in position argument with our last known
 		// position for the file descriptor and use "null" if they match.
 		if (pos === this.mapHandleToPos.get(fd)) {
+			consoleObservableLogger.debug(`>>> Entering normalizePos(fd=${fd},pos=${pos})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizePos(fd=${fd},pos=${pos})`);
 			return null;
 		}
 
@@ -548,7 +607,9 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	private updatePos(fd: number, pos: number | null, bytesLength: number | null): void {
 		const lastKnownPos = this.mapHandleToPos.get(fd);
+		consoleObservableLogger.debug(`updatePos(fd=${fd},pos=${pos},bytesLength=${bytesLength}): lastKnownPos → ${lastKnownPos}`);
 		if (typeof lastKnownPos === 'number') {
+		consoleObservableLogger.debug(`>>> Entering updatePos(fd=${fd},pos=${pos},bytesLength=${bytesLength})`);
 
 			// pos !== null signals that previously a position was used that is
 			// not null. node.js documentation explains, that in this case
@@ -584,25 +645,32 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 			// is unspecificed at this point.
 			else {
 				this.mapHandleToPos.delete(fd);
+				consoleObservableLogger.debug(`<<< Exiting updatePos(fd=${fd},pos=${pos},bytesLength=${bytesLength})`);
 			}
 		}
 	}
 
 	async write(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
+	consoleObservableLogger.debug(`>>> Entering write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 
 		// We know at this point that the file to write to is truncated and thus empty
 		// if the write now fails, the file remains empty. as such we really try hard
 		// to ensure the write succeeds by retrying up to three times.
+		consoleObservableLogger.debug(`<<< Exiting write(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 		return retry(() => this.doWrite(fd, pos, data, offset, length), 100 /* ms delay */, 3 /* retries */);
 	}
 
 	private async doWrite(fd: number, pos: number, data: Uint8Array, offset: number, length: number): Promise<number> {
 		const normalizedPos = this.normalizePos(fd, pos);
+		consoleObservableLogger.debug(`doWrite(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length}): normalizedPos → ${normalizedPos}`);
 
 		let bytesWritten: number | null = null;
 		try {
 			bytesWritten = (await Promises.write(fd, data, offset, length, normalizedPos)).bytesWritten;
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering doWrite(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
+			consoleObservableLogger.error(`Exception in doWrite(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doWrite(fd=${fd},pos=${pos},data=${data},offset=${offset},length=${length})`);
 			throw await this.toFileSystemProviderWriteError(this.writeHandles.get(fd), error);
 		} finally {
 			this.updatePos(fd, normalizedPos, bytesWritten);
@@ -619,6 +687,9 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		try {
 			await promises.mkdir(this.toFilePath(resource));
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering mkdir(resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting mkdir(resource=${resource})`);
+			consoleObservableLogger.error(`Exception in mkdir(resource=${resource}): ${(error as Error).message}`, error);
 			throw this.toFileSystemProviderError(error);
 		}
 	}
@@ -626,12 +697,16 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	async delete(resource: URI, opts: IFileDeleteOptions): Promise<void> {
 		try {
 			const filePath = this.toFilePath(resource);
+			consoleObservableLogger.debug(`delete(resource=${resource},opts=${opts}): filePath → ${filePath}`);
 			if (opts.recursive) {
+				consoleObservableLogger.debug(`>>> Entering delete(resource=${resource},opts=${opts})`);
 				let rmMoveToPath: string | undefined = undefined;
 				if (opts?.atomic !== false && opts.atomic.postfix) {
 					rmMoveToPath = join(dirname(filePath), `${basename(filePath)}${opts.atomic.postfix}`);
 				}
 
+				consoleObservableLogger.error(`Exception in delete(resource=${resource},opts=${opts}): ${(unlinkError as Error).message}`, unlinkError);
+				consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource},opts=${opts})`);
 				await Promises.rm(filePath, RimRafMode.MOVE, rmMoveToPath);
 			} else {
 				try {
@@ -645,6 +720,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 					if (unlinkError.code === 'EPERM' || unlinkError.code === 'EISDIR') {
 						let isDirectory = false;
+						consoleObservableLogger.debug(`delete(resource=${resource},opts=${opts}): isDirectory → ${isDirectory}`);
 						try {
 							const { stat, symbolicLink } = await SymlinkSupport.stat(filePath);
 							isDirectory = stat.isDirectory() && !symbolicLink;
@@ -669,9 +745,14 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	async rename(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
 		const fromFilePath = this.toFilePath(from);
+		consoleObservableLogger.debug(`rename(from=${from},to=${to},opts=${opts}): fromFilePath → ${fromFilePath}`);
 		const toFilePath = this.toFilePath(to);
+		consoleObservableLogger.debug(`rename(from=${from},to=${to},opts=${opts}): toFilePath → ${toFilePath}`);
 
 		if (fromFilePath === toFilePath) {
+			consoleObservableLogger.debug(`>>> Entering rename(from=${from},to=${to},opts=${opts})`);
+			consoleObservableLogger.error(`Exception in rename(from=${from},to=${to},opts=${opts}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting rename(from=${from},to=${to},opts=${opts})`);
 			return; // simulate node.js behaviour here and do a no-op if paths match
 		}
 
@@ -696,9 +777,14 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	async copy(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
 		const fromFilePath = this.toFilePath(from);
+		consoleObservableLogger.debug(`copy(from=${from},to=${to},opts=${opts}): fromFilePath → ${fromFilePath}`);
 		const toFilePath = this.toFilePath(to);
+		consoleObservableLogger.debug(`copy(from=${from},to=${to},opts=${opts}): toFilePath → ${toFilePath}`);
 
 		if (fromFilePath === toFilePath) {
+			consoleObservableLogger.debug(`>>> Entering copy(from=${from},to=${to},opts=${opts})`);
+			consoleObservableLogger.error(`Exception in copy(from=${from},to=${to},opts=${opts}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting copy(from=${from},to=${to},opts=${opts})`);
 			return; // simulate node.js behaviour here and do a no-op if paths match
 		}
 
@@ -723,11 +809,17 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	private async validateMoveCopy(from: URI, to: URI, mode: 'move' | 'copy', overwrite?: boolean): Promise<void> {
 		const fromFilePath = this.toFilePath(from);
+		consoleObservableLogger.debug(`validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite}): fromFilePath → ${fromFilePath}`);
 		const toFilePath = this.toFilePath(to);
+		consoleObservableLogger.debug(`validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite}): toFilePath → ${toFilePath}`);
 
 		let isSameResourceWithDifferentPathCase = false;
+		consoleObservableLogger.debug(`validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite}): isSameResourceWithDifferentPathCase → ${isSameResourceWithDifferentPathCase}`);
 		const isPathCaseSensitive = !!(this.capabilities & FileSystemProviderCapabilities.PathCaseSensitive);
+		consoleObservableLogger.debug(`validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite}): isPathCaseSensitive → ${isPathCaseSensitive}`);
 		if (!isPathCaseSensitive) {
+			consoleObservableLogger.debug(`>>> Entering validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite})`);
 			isSameResourceWithDifferentPathCase = isEqual(fromFilePath, toFilePath, true /* ignore case */);
 		}
 
@@ -742,6 +834,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 			// You can move the same file to the same location with different
 			// path case on case insensitive file systems
 			else if (mode === 'move') {
+				consoleObservableLogger.info(`validateMoveCopy(from=${from}, to=${to}, mode=${mode}, overwrite=${overwrite}): API call took ${Date.now() - _start} ms`);
 				return;
 			}
 		}
@@ -751,11 +844,13 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// target exists.
 
 		const fromStat = await this.statIgnoreError(from);
+		consoleObservableLogger.debug(`validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite}): fromStat → ${fromStat}`);
 		if (!fromStat) {
 			throw createFileSystemProviderError(localize('fileMoveCopyErrorNotFound', "File to move/copy does not exist"), FileSystemProviderErrorCode.FileNotFound);
 		}
 
 		const toStat = await this.statIgnoreError(to);
+		consoleObservableLogger.debug(`validateMoveCopy(from=${from},to=${to},mode=${mode},overwrite=${overwrite}): toStat → ${toStat}`);
 		if (!toStat) {
 			return; // target does not exist so we are good
 		}
@@ -777,15 +872,23 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 	//#region Clone File
 
 	async cloneFile(from: URI, to: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering cloneFile(from=${from},to=${to})`);
+		consoleObservableLogger.debug(`<<< Exiting cloneFile(from=${from},to=${to})`);
 		return this.doCloneFile(from, to, false /* optimistically assume parent folders exist */);
 	}
 
 	private async doCloneFile(from: URI, to: URI, mkdir: boolean): Promise<void> {
 		const fromFilePath = this.toFilePath(from);
+		consoleObservableLogger.debug(`doCloneFile(from=${from},to=${to},mkdir=${mkdir}): fromFilePath → ${fromFilePath}`);
 		const toFilePath = this.toFilePath(to);
+		consoleObservableLogger.debug(`doCloneFile(from=${from},to=${to},mkdir=${mkdir}): toFilePath → ${toFilePath}`);
 
 		const isPathCaseSensitive = !!(this.capabilities & FileSystemProviderCapabilities.PathCaseSensitive);
+		consoleObservableLogger.debug(`doCloneFile(from=${from},to=${to},mkdir=${mkdir}): isPathCaseSensitive → ${isPathCaseSensitive}`);
 		if (isEqual(fromFilePath, toFilePath, !isPathCaseSensitive)) {
+			consoleObservableLogger.debug(`>>> Entering doCloneFile(from=${from},to=${to},mkdir=${mkdir})`);
+			consoleObservableLogger.error(`Exception in doCloneFile(from=${from},to=${to},mkdir=${mkdir}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting doCloneFile(from=${from},to=${to},mkdir=${mkdir})`);
 			return; // cloning is only supported `from` and `to` are different files
 		}
 
@@ -794,6 +897,7 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		// this to be an atomic operation
 
 		const locks = new DisposableStore();
+		consoleObservableLogger.debug(`doCloneFile(from=${from},to=${to},mkdir=${mkdir}): locks → ${locks}`);
 
 		try {
 			locks.add(await this.createResourceLock(from));
@@ -824,6 +928,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		onLogMessage: (msg: ILogMessage) => void,
 		verboseLogging: boolean
 	): AbstractUniversalWatcherClient {
+		consoleObservableLogger.debug(`>>> Entering createUniversalWatcher(onChange=${onChange},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging})`);
+		consoleObservableLogger.debug(`<<< Exiting createUniversalWatcher(onChange=${onChange},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging})`);
 		return new UniversalWatcherClient(changes => onChange(changes), msg => onLogMessage(msg), verboseLogging);
 	}
 
@@ -832,6 +938,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 		onLogMessage: (msg: ILogMessage) => void,
 		verboseLogging: boolean
 	): AbstractNonRecursiveWatcherClient {
+		consoleObservableLogger.debug(`>>> Entering createNonRecursiveWatcher(onChange=${onChange},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging})`);
+		consoleObservableLogger.debug(`<<< Exiting createNonRecursiveWatcher(onChange=${onChange},onLogMessage=${onLogMessage},verboseLogging=${verboseLogging})`);
 		return new NodeJSWatcherClient(changes => onChange(changes), msg => onLogMessage(msg), verboseLogging);
 	}
 
@@ -841,6 +949,8 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 
 	private toFileSystemProviderError(error: NodeJS.ErrnoException): FileSystemProviderError {
 		if (error instanceof FileSystemProviderError) {
+			consoleObservableLogger.debug(`>>> Entering toFileSystemProviderError(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting toFileSystemProviderError(error=${error})`);
 			return error; // avoid double conversion
 		}
 
@@ -871,23 +981,28 @@ export class DiskFileSystemProvider extends AbstractDiskFileSystemProvider imple
 				code = FileSystemProviderErrorCode.Unknown;
 		}
 
+		consoleObservableLogger.debug(`toFileSystemProviderError(error=${error}): code → ${code}`);
 		return createFileSystemProviderError(resultError, code);
 	}
 
 	private async toFileSystemProviderWriteError(resource: URI | undefined, error: NodeJS.ErrnoException): Promise<FileSystemProviderError> {
 		let fileSystemProviderWriteError = this.toFileSystemProviderError(error);
+		consoleObservableLogger.debug(`toFileSystemProviderWriteError(resource=${resource},error=${error}): fileSystemProviderWriteError → ${fileSystemProviderWriteError}`);
 
 		// If the write error signals permission issues, we try
 		// to read the file's mode to see if the file is write
 		// locked.
 		if (resource && fileSystemProviderWriteError.code === FileSystemProviderErrorCode.NoPermissions) {
+			consoleObservableLogger.debug(`>>> Entering toFileSystemProviderWriteError(resource=${resource},error=${error})`);
 			try {
 				const { stat } = await SymlinkSupport.stat(this.toFilePath(resource));
 				if (!(stat.mode & 0o200 /* File mode indicating writable by owner */)) {
 					fileSystemProviderWriteError = createFileSystemProviderError(error, FileSystemProviderErrorCode.FileWriteLocked);
 				}
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in toFileSystemProviderWriteError(resource=${resource},error=${error}): ${(error as Error).message}`, error);
 				this.logService.trace(error); // ignore - return original error
+			consoleObservableLogger.debug(`<<< Exiting toFileSystemProviderWriteError(resource=${resource},error=${error})`);
 			}
 		}
 

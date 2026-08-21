@@ -17,6 +17,7 @@ import { TerminalSuggestSettingId } from '../common/terminalSuggestConfiguration
 import { TerminalCompletionItemKind, type ITerminalCompletion } from './terminalCompletionItem.js';
 import { env as processEnv } from '../../../../../base/common/process.js';
 import type { IProcessEnvironment } from '../../../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { timeout } from '../../../../../base/common/async.js';
 import { gitBashToWindowsPath, windowsToGitBashPath } from './terminalGitBashHelpers.js';
 import { isEqual } from '../../../../../base/common/resources.js';
@@ -49,8 +50,10 @@ export class TerminalCompletionList<ITerminalCompletion> {
 	 * @param isIncomplete The list is not complete.
 	 */
 	constructor(items?: ITerminalCompletion[], resourceOptions?: TerminalCompletionResourceOptions) {
+		consoleObservableLogger.debug(`>>> Entering constructor(items=${items},resourceOptions=${resourceOptions})`);
 		this.items = items;
 		this.resourceOptions = resourceOptions;
+		consoleObservableLogger.debug(`constructor(items=${items},resourceOptions=${resourceOptions}): this.resourceOptions → ${this.resourceOptions}`);
 	}
 }
 
@@ -114,15 +117,20 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
 	registerTerminalCompletionProvider(extensionIdentifier: string, id: string, provider: ITerminalCompletionProvider, ...triggerCharacters: string[]): IDisposable {
 		let extMap = this._providers.get(extensionIdentifier);
 		if (!extMap) {
+			consoleObservableLogger.debug(`>>> Entering registerTerminalCompletionProvider(extensionIdentifier=${extensionIdentifier},id=${id},provider=${provider},triggerCharacters=${triggerCharacters})`);
 			extMap = new Map();
+			consoleObservableLogger.debug(`<<< Exiting registerTerminalCompletionProvider(extensionIdentifier=${extensionIdentifier},id=${id},provider=${provider},triggerCharacters=${triggerCharacters})`);
 			this._providers.set(extensionIdentifier, extMap);
 		}
 		provider.triggerCharacters = triggerCharacters;
+		consoleObservableLogger.debug(`registerTerminalCompletionProvider(extensionIdentifier=${extensionIdentifier},id=${id},provider=${provider},triggerCharacters=${triggerCharacters}): provider.triggerCharacters → ${provider.triggerCharacters}`);
+		consoleObservableLogger.debug(`registerTerminalCompletionProvider(extensionIdentifier=${extensionIdentifier},id=${id},provider=${provider},triggerCharacters=${triggerCharacters}): provider.id → ${provider.id}`);
 		provider.id = id;
 		extMap.set(id, provider);
 		this._onDidChangeProviders.fire();
 		return toDisposable(() => {
 			const extMap = this._providers.get(extensionIdentifier);
+			consoleObservableLogger.debug(`registerTerminalCompletionProvider(extensionIdentifier=${extensionIdentifier},id=${id},provider=${provider},triggerCharacters=${triggerCharacters}): extMap → ${extMap}`);
 			if (extMap) {
 				extMap.delete(id);
 				if (extMap.size === 0) {
@@ -174,8 +182,10 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
 
 	protected _getEnabledProviders(providers: ITerminalCompletionProvider[]): ITerminalCompletionProvider[] {
 		const providerConfig: { [key: string]: boolean } = this._configurationService.getValue(TerminalSuggestSettingId.Providers);
+		consoleObservableLogger.debug(`>>> Entering _getEnabledProviders(providers=${providers})`);
 		return providers.filter(p => {
 			const providerId = p.id;
+		consoleObservableLogger.debug(`<<< Exiting _getEnabledProviders(providers=${providers})`);
 			return providerId && (!Object.prototype.hasOwnProperty.call(providerConfig, providerId) || providerConfig[providerId] !== false);
 		});
 	}
@@ -251,14 +261,19 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
 		this._logService.trace(`TerminalCompletionService#resolveResources`);
 
 		const useWindowsStylePath = resourceOptions.pathSeparator === '\\';
+		consoleObservableLogger.debug(`resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType}): useWindowsStylePath → ${useWindowsStylePath}`);
 		if (useWindowsStylePath) {
+			consoleObservableLogger.debug(`>>> Entering resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType})`);
 			// for tests, make sure the right path separator is used
+			consoleObservableLogger.debug(`<<< Exiting resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType})`);
 			promptValue = promptValue.replaceAll(/[\\/]/g, resourceOptions.pathSeparator);
 		}
 
+		consoleObservableLogger.debug(`resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType}): promptValue → ${promptValue}`);
 		// Files requested implies folders requested since the file could be in any folder. We could
 		// provide diagnostics when a folder is provided where a file is expected.
 		const showDirectories = (resourceOptions.showDirectories || resourceOptions.showFiles) ?? false;
+		consoleObservableLogger.debug(`resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType}): showDirectories → ${showDirectories}`);
 		const showFiles = resourceOptions.showFiles ?? false;
 		const globPattern = resourceOptions.globPattern ?? undefined;
 
@@ -268,11 +283,14 @@ export class TerminalCompletionService extends Disposable implements ITerminalCo
 
 		const resourceCompletions: ITerminalCompletion[] = [];
 		const cursorPrefix = promptValue.substring(0, cursorPosition);
+		consoleObservableLogger.debug(`resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType}): cursorPrefix → ${cursorPrefix}`);
 
 		// Determine if we're completing the command (first word) vs an argument
 		// We're in command position if there are no unescaped spaces before cursor
 		const wordsBeforeCursor = cursorPrefix.split(/(?<!\\) /);
+		consoleObservableLogger.debug(`resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType}): wordsBeforeCursor → ${wordsBeforeCursor}`);
 		const isCommandPosition = wordsBeforeCursor.length <= 1 && !cursorPrefix.endsWith(' ');
+		consoleObservableLogger.debug(`resolveResources(resourceOptions=${resourceOptions},promptValue=${promptValue},cursorPosition=${cursorPosition},provider=${provider},capabilities=${capabilities},shellType=${shellType}): isCommandPosition → ${isCommandPosition}`);
 
 		// TODO: Leverage Fig's tokens array here?
 		// The last word (or argument). When the cursor is following a space it will be the empty

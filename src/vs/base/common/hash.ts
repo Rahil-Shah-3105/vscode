@@ -6,6 +6,7 @@
 import { encodeHex, VSBuffer } from './buffer.js';
 import { assert } from './assert.js';
 import * as strings from './strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 type NotSyncHashable = ArrayBufferLike | ArrayBufferView;
 
@@ -61,7 +62,9 @@ export function stringHash(s: string, hashVal: number) {
  * Returns whether a string belongs to a stable percentage sample.
  */
 export function isStringInSample(value: string, samplePercentage: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isStringInSample(value=${value},samplePercentage=${samplePercentage})`);
 	assert(Number.isInteger(samplePercentage) && samplePercentage >= 0 && samplePercentage <= 100, 'samplePercentage must be an integer between 0 and 100');
+	consoleObservableLogger.debug(`<<< Exiting isStringInSample(value=${value},samplePercentage=${samplePercentage})`);
 	return (stringHash(value, 0) >>> 0) % 100 < samplePercentage;
 }
 
@@ -82,6 +85,7 @@ function objectHash(obj: object, initialHashVal: number): number {
 
 /** Hashes the input as SHA-1, returning a hex-encoded string. */
 export const hashAsync = (input: string | ArrayBufferView | VSBuffer) => {
+	consoleObservableLogger.debug(`>>> Entering hashAsync(input=${input})`);
 	// Note: I would very much like to expose a streaming interface for hashing
 	// generally, but this is not available in web crypto yet, see
 	// https://github.com/w3c/webcrypto/issues/73
@@ -89,6 +93,7 @@ export const hashAsync = (input: string | ArrayBufferView | VSBuffer) => {
 	// StringSHA1 is faster for small string input, use it since we have it:
 	if (typeof input === 'string' && input.length < 250) {
 		const sha = new StringSHA1();
+		consoleObservableLogger.debug(`hashAsync(input=${input}): sha → ${sha}`);
 		sha.update(input);
 		return Promise.resolve(sha.digest());
 	}
@@ -102,6 +107,7 @@ export const hashAsync = (input: string | ArrayBufferView | VSBuffer) => {
 		buff = input;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting hashAsync(input=${input})`);
 	return crypto.subtle.digest('sha-1', buff as ArrayBufferView<ArrayBuffer>).then(toHexString); // CodeQL [SM04514] we use sha1 here for validating old stored client state, not for security
 };
 
@@ -111,13 +117,16 @@ const enum SHA1Constant {
 }
 
 function leftRotate(value: number, bits: number, totalBits: number = 32): number {
+	consoleObservableLogger.debug(`>>> Entering leftRotate(value=${value},bits=${bits},totalBits=${totalBits})`);
 	// delta + bits = totalBits
 	const delta = totalBits - bits;
 
 	// All ones, expect `delta` zeros aligned to the right
 	const mask = ~((1 << delta) - 1);
+	consoleObservableLogger.debug(`leftRotate(value=${value},bits=${bits},totalBits=${totalBits}): mask → ${mask}`);
 
 	// Join (value left-shifted `bits` bits) with (masked value right-shifted `delta` bits)
+	consoleObservableLogger.debug(`<<< Exiting leftRotate(value=${value},bits=${bits},totalBits=${totalBits})`);
 	return ((value << bits) | ((mask & value) >>> delta)) >>> 0;
 }
 
@@ -125,6 +134,8 @@ function toHexString(buffer: ArrayBuffer): string;
 function toHexString(value: number, bitsize?: number): string;
 function toHexString(bufferOrValue: ArrayBuffer | number, bitsize: number = 32): string {
 	if (bufferOrValue instanceof ArrayBuffer) {
+		consoleObservableLogger.debug(`>>> Entering toHexString(bufferOrValue=${bufferOrValue},bitsize=${bitsize})`);
+	consoleObservableLogger.debug(`<<< Exiting toHexString(bufferOrValue=${bufferOrValue},bitsize=${bitsize})`);
 		return encodeHex(VSBuffer.wrap(new Uint8Array(bufferOrValue)));
 	}
 
@@ -153,23 +164,28 @@ export class StringSHA1 {
 	private _finished: boolean;
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._buff = new Uint8Array(SHA1Constant.BLOCK_SIZE + 3 /* to fit any utf-8 */);
 		this._buffDV = new DataView(this._buff.buffer);
 		this._buffLen = 0;
 		this._totalLen = 0;
 		this._leftoverHighSurrogate = 0;
 		this._finished = false;
+		consoleObservableLogger.debug(`constructor(): this._finished → ${this._finished}`);
 	}
 
 	public update(str: string): void {
 		const strLen = str.length;
 		if (strLen === 0) {
+			consoleObservableLogger.debug(`>>> Entering update(str=${str})`);
 			return;
 		}
 
 		const buff = this._buff;
 		let buffLen = this._buffLen;
+		consoleObservableLogger.debug(`update(str=${str}): buffLen → ${buffLen}`);
 		let leftoverHighSurrogate = this._leftoverHighSurrogate;
+		consoleObservableLogger.debug(`update(str=${str}): leftoverHighSurrogate → ${leftoverHighSurrogate}`);
 		let charCode: number;
 		let offset: number;
 
@@ -184,9 +200,11 @@ export class StringSHA1 {
 
 		while (true) {
 			let codePoint = charCode;
+			consoleObservableLogger.debug(`update(str=${str}): codePoint → ${codePoint}`);
 			if (strings.isHighSurrogate(charCode)) {
 				if (offset + 1 < strLen) {
 					const nextCharCode = str.charCodeAt(offset + 1);
+					consoleObservableLogger.debug(`update(str=${str}): nextCharCode → ${nextCharCode}`);
 					if (strings.isLowSurrogate(nextCharCode)) {
 						offset++;
 						codePoint = strings.computeCodePoint(charCode, nextCharCode);
@@ -215,10 +233,13 @@ export class StringSHA1 {
 
 		this._buffLen = buffLen;
 		this._leftoverHighSurrogate = leftoverHighSurrogate;
+		consoleObservableLogger.debug(`update(str=${str}): this._buffLen → ${this._buffLen}`);
 	}
 
 	private _push(buff: Uint8Array, buffLen: number, codePoint: number): number {
 		if (codePoint < 0x0080) {
+			consoleObservableLogger.debug(`>>> Entering _push(buff=${buff},buffLen=${buffLen},codePoint=${codePoint})`);
+			consoleObservableLogger.debug(`<<< Exiting _push(buff=${buff},buffLen=${buffLen},codePoint=${codePoint})`);
 			buff[buffLen++] = codePoint;
 		} else if (codePoint < 0x0800) {
 			buff[buffLen++] = 0b11000000 | ((codePoint & 0b00000000000000000000011111000000) >>> 6);
@@ -249,13 +270,17 @@ export class StringSHA1 {
 
 	public digest(): string {
 		if (!this._finished) {
+			consoleObservableLogger.debug('>>> Entering digest()');
 			this._finished = true;
 			if (this._leftoverHighSurrogate) {
+				consoleObservableLogger.debug(`digest(): this._finished → ${this._finished}`);
 				// illegal => unicode replacement character
 				this._leftoverHighSurrogate = 0;
 				this._buffLen = this._push(this._buff, this._buffLen, SHA1Constant.UNICODE_REPLACEMENT);
+				consoleObservableLogger.debug(`digest(): this._leftoverHighSurrogate → ${this._leftoverHighSurrogate}`);
 			}
 			this._totalLen += this._buffLen;
+			consoleObservableLogger.debug('<<< Exiting digest()');
 			this._wrapUp();
 		}
 
@@ -267,7 +292,9 @@ export class StringSHA1 {
 		this._buff.subarray(this._buffLen).fill(0);
 
 		if (this._buffLen > 56) {
+			consoleObservableLogger.debug('>>> Entering _wrapUp()');
 			this._step();
+			consoleObservableLogger.debug('<<< Exiting _wrapUp()');
 			this._buff.fill(0);
 		}
 
@@ -282,9 +309,12 @@ export class StringSHA1 {
 
 	private _step(): void {
 		const bigBlock32 = StringSHA1._bigBlock32;
+		consoleObservableLogger.debug(`_step(): bigBlock32 → ${bigBlock32}`);
 		const data = this._buffDV;
+		consoleObservableLogger.debug(`_step(): data → ${data}`);
 
 		for (let j = 0; j < 64 /* 16*4 */; j += 4) {
+			consoleObservableLogger.debug('>>> Entering _step()');
 			bigBlock32.setUint32(j, data.getUint32(j, false), false);
 		}
 
@@ -293,10 +323,15 @@ export class StringSHA1 {
 		}
 
 		let a = this._h0;
+		consoleObservableLogger.debug(`_step(): a → ${a}`);
 		let b = this._h1;
+		consoleObservableLogger.debug(`_step(): b → ${b}`);
 		let c = this._h2;
+		consoleObservableLogger.debug(`_step(): c → ${c}`);
 		let d = this._h3;
+		consoleObservableLogger.debug(`_step(): d → ${d}`);
 		let e = this._h4;
+		consoleObservableLogger.debug(`_step(): e → ${e}`);
 
 		let f: number, k: number;
 		let temp: number;

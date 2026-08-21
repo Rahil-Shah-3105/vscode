@@ -16,6 +16,7 @@ import { ChatEditorHoverWrapper } from './editorHoverWrapper.js';
 import { IChatAgentData } from '../../../../common/participants/chatAgents.js';
 import { ChatRequestDynamicVariablePart, extractAgentAndCommand } from '../../../../common/requestParser/chatParserTypes.js';
 import * as nls from '../../../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isImageVariableEntry, type IImageVariableEntry } from '../../../../common/attachments/chatVariableEntries.js';
 import { coerceImageBuffer } from '../../../../common/chatImageExtraction.js';
 import { createImageHoverContent } from '../../../attachments/chatAttachmentWidgets.js';
@@ -34,6 +35,8 @@ export class ChatAgentHoverParticipant implements IEditorHoverParticipant<ChatAg
 
 	public computeSync(anchor: HoverAnchor, _lineDecorations: IModelDecoration[]): ChatAgentHoverPart[] {
 		if (!this.editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering computeSync(anchor=${anchor},_lineDecorations=${_lineDecorations})`);
+			consoleObservableLogger.debug(`<<< Exiting computeSync(anchor=${anchor},_lineDecorations=${_lineDecorations})`);
 			return [];
 		}
 
@@ -56,10 +59,13 @@ export class ChatAgentHoverParticipant implements IEditorHoverParticipant<ChatAg
 
 	public renderHoverParts(context: IEditorHoverRenderContext, hoverParts: ChatAgentHoverPart[]): IRenderedHoverParts<ChatAgentHoverPart> {
 		if (!hoverParts.length) {
+			consoleObservableLogger.debug(`>>> Entering renderHoverParts(context=${context},hoverParts=${hoverParts})`);
+			consoleObservableLogger.debug(`<<< Exiting renderHoverParts(context=${context},hoverParts=${hoverParts})`);
 			return new RenderedHoverParts([]);
 		}
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderHoverParts(context=${context},hoverParts=${hoverParts}): disposables → ${disposables}`);
 		const hover = disposables.add(this.instantiationService.createInstance(ChatAgentHover));
 		disposables.add(hover.onDidChangeContents(() => context.onContentsChanged()));
 		const hoverPart = hoverParts[0];
@@ -67,7 +73,9 @@ export class ChatAgentHoverParticipant implements IEditorHoverParticipant<ChatAg
 		hover.setAgent(agent.id);
 
 		const actions = getChatAgentHoverOptions(() => agent, this.commandService).actions;
+		consoleObservableLogger.debug(`renderHoverParts(context=${context},hoverParts=${hoverParts}): actions → ${actions}`);
 		const wrapper = this.instantiationService.createInstance(ChatEditorHoverWrapper, hover.domNode, actions);
+		consoleObservableLogger.debug(`renderHoverParts(context=${context},hoverParts=${hoverParts}): wrapper → ${wrapper}`);
 		const wrapperNode = wrapper.domNode;
 		context.fragment.appendChild(wrapperNode);
 		const renderedHoverPart: IRenderedHoverPart<ChatAgentHoverPart> = {
@@ -79,6 +87,8 @@ export class ChatAgentHoverParticipant implements IEditorHoverParticipant<ChatAg
 	}
 
 	public getAccessibleContent(hoverPart: ChatAgentHoverPart): string {
+		consoleObservableLogger.debug(`>>> Entering getAccessibleContent(hoverPart=${hoverPart})`);
+		consoleObservableLogger.debug(`<<< Exiting getAccessibleContent(hoverPart=${hoverPart})`);
 		return nls.localize('hoverAccessibilityChatAgent', 'There is a chat agent hover part here.');
 
 	}
@@ -136,6 +146,7 @@ export class ChatAttachmentReferenceHoverParticipant implements IEditorHoverPart
 		}
 
 		const buffer = coerceImageBuffer(attachment.value);
+		consoleObservableLogger.debug(`computeSync(anchor=${anchor},_lineDecorations=${_lineDecorations}): buffer → ${buffer}`);
 		return buffer ? [new ChatAttachmentReferenceHoverPart(this, Range.lift(part.editorRange), attachment, buffer)] : [];
 	}
 

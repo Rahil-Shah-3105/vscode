@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,7 @@ export class SharedProcessService extends Disposable implements ISharedProcessSe
 	}
 
 	private async connect(): Promise<MessagePortClient> {
+		consoleObservableLogger.debug('>>> Entering connect()');
 		this.logService.trace('Renderer->SharedProcess#connect');
 
 		// Our performance tests show that a connection to the shared
@@ -46,27 +48,36 @@ export class SharedProcessService extends Disposable implements ISharedProcessSe
 		mark('code/willConnectSharedProcess');
 		this.logService.trace('Renderer->SharedProcess#connect: before acquirePort');
 		const port = await acquirePort(SharedProcessChannelConnection.request, SharedProcessChannelConnection.response);
+		consoleObservableLogger.debug(`connect(): port → ${port}`);
 		mark('code/didConnectSharedProcess');
 		this.logService.trace('Renderer->SharedProcess#connect: connection established');
 
+		consoleObservableLogger.debug('<<< Exiting connect()');
 		return this._register(new MessagePortClient(port, `window:${this.windowId}`));
 	}
 
 	notifyRestored(): void {
 		if (!this.restoredBarrier.isOpen()) {
+			consoleObservableLogger.debug('>>> Entering notifyRestored()');
 			this.restoredBarrier.open();
+			consoleObservableLogger.debug('<<< Exiting notifyRestored()');
 		}
 	}
 
 	getChannel(channelName: string): IChannel {
+		consoleObservableLogger.debug(`>>> Entering getChannel(channelName=${channelName})`);
+		consoleObservableLogger.debug(`<<< Exiting getChannel(channelName=${channelName})`);
 		return getDelayedChannel(this.withSharedProcessConnection.then(connection => connection.getChannel(channelName)));
 	}
 
 	registerChannel(channelName: string, channel: IServerChannel<string>): void {
+		consoleObservableLogger.debug(`>>> Entering registerChannel(channelName=${channelName},channel=${channel})`);
 		this.withSharedProcessConnection.then(connection => connection.registerChannel(channelName, channel));
+		consoleObservableLogger.debug(`<<< Exiting registerChannel(channelName=${channelName},channel=${channel})`);
 	}
 
 	async createRawConnection(): Promise<MessagePort> {
+	consoleObservableLogger.debug('>>> Entering createRawConnection()');
 
 		// Await initialization of the shared process
 		await this.withSharedProcessConnection;
@@ -74,8 +85,10 @@ export class SharedProcessService extends Disposable implements ISharedProcessSe
 		// Create a new port to the shared process
 		this.logService.trace('Renderer->SharedProcess#createRawConnection: before acquirePort');
 		const port = await acquirePort(SharedProcessRawConnection.request, SharedProcessRawConnection.response);
+		consoleObservableLogger.debug(`createRawConnection(): port → ${port}`);
 		this.logService.trace('Renderer->SharedProcess#createRawConnection: connection established');
 
+		consoleObservableLogger.debug('<<< Exiting createRawConnection()');
 		return port;
 	}
 }

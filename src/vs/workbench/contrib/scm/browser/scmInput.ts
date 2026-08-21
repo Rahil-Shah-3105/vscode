@@ -70,6 +70,7 @@ import { IAccessibilityService } from '../../../../platform/accessibility/common
 import { AccessibilityCommandId } from '../../accessibility/common/accessibilityCommands.js';
 import { ChatContextKeys } from '../../chat/common/actions/chatContextKeys.js';
 import product from '../../../../platform/product/common/product.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CHAT_SETUP_SUPPORT_ANONYMOUS_ACTION_ID } from '../../chat/browser/actions/chatActions.js';
 
 export const SCMInputContextKeys = {
@@ -97,16 +98,19 @@ class SCMInputWidgetActionRunner extends ActionRunner {
 		@IStorageService private readonly storageService: IStorageService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(input=${input},storageService=${storageService})`);
 	}
 
 	protected override async runAction(action: IAction): Promise<void> {
 		try {
 			// Cancel previous action
 			if (this.runningActions.size !== 0) {
+				consoleObservableLogger.debug(`>>> Entering runAction(action=${action})`);
 				this._cts?.cancel();
 
 				if (action.id === SCMInputWidgetCommandId.CancelAction) {
 					return;
+				consoleObservableLogger.debug(`<<< Exiting runAction(action=${action})`);
 				}
 			}
 
@@ -190,12 +194,16 @@ class SCMInputWidgetToolbar extends WorkbenchToolBar {
 		const menu = this._disposables.value.add(this.menuService.createMenu(MenuId.SCMInputBox, contextKeyService, { emitEventsForSubmenuChanges: true }));
 
 		const isEnabled = (): boolean => {
+			consoleObservableLogger.debug('>>> Entering isEnabled()');
+			consoleObservableLogger.debug('<<< Exiting isEnabled()');
 			return input.repository.provider.groups.some(g => g.resources.length > 0);
 		};
 
 		const updateToolbar = () => {
+			consoleObservableLogger.debug('>>> Entering updateToolbar()');
 			const actions = getFlatActionBarActions(menu.getActions({ shouldForwardArgs: true }));
 
+			consoleObservableLogger.debug(`updateToolbar(): actions → ${actions}`);
 			for (const action of actions) {
 				action.enabled = isEnabled();
 			}
@@ -209,6 +217,8 @@ class SCMInputWidgetToolbar extends WorkbenchToolBar {
 				primaryAction = actions[0];
 			} else if (actions.length > 1) {
 				const lastActionId = this.storageService.get(SCMInputWidgetStorageKey.LastActionId, StorageScope.PROFILE, '');
+				const _startApi = Date.now();
+				consoleObservableLogger.info(`updateToolbar(): API call took ${Date.now() - _startApi} ms`);
 				primaryAction = actions.find(a => a.id === lastActionId) ?? actions[0];
 			}
 
@@ -216,6 +226,7 @@ class SCMInputWidgetToolbar extends WorkbenchToolBar {
 			super.setActions(primaryAction ? [primaryAction] : [], []);
 
 			this._onDidChange.fire();
+			consoleObservableLogger.debug('<<< Exiting updateToolbar()');
 		};
 
 		this._disposables.value.add(menu.onDidChange(() => updateToolbar()));
@@ -251,6 +262,7 @@ class SCMInputWidgetEditorOptions {
 	constructor(
 		private readonly overflowWidgetsDomNode: HTMLElement,
 		private readonly configurationService: IConfigurationService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(overflowWidgetsDomNode=${overflowWidgetsDomNode},configurationService=${configurationService})`);
 
 		const onDidChangeConfiguration = Event.filter(
 			this.configurationService.onDidChangeConfiguration,
@@ -271,10 +283,13 @@ class SCMInputWidgetEditorOptions {
 			this._disposables
 		);
 
+		consoleObservableLogger.debug(`<<< Exiting constructor(overflowWidgetsDomNode=${overflowWidgetsDomNode},configurationService=${configurationService})`);
 		this._disposables.add(onDidChangeConfiguration(() => this._onDidChange.fire()));
 	}
 
 	getEditorConstructionOptions(): IEditorConstructionOptions {
+		consoleObservableLogger.debug('>>> Entering getEditorConstructionOptions()');
+		consoleObservableLogger.debug('<<< Exiting getEditorConstructionOptions()');
 		return {
 			...getSimpleEditorOptions(this.configurationService),
 			...this.getEditorOptions(),
@@ -296,24 +311,39 @@ class SCMInputWidgetEditorOptions {
 	}
 
 	getEditorOptions(): IEditorOptions {
+		consoleObservableLogger.debug('>>> Entering getEditorOptions()');
 		const fontFamily = this._getEditorFontFamily();
+		consoleObservableLogger.debug(`getEditorOptions(): fontFamily → ${fontFamily}`);
 		const fontSize = this._getEditorFontSize();
+		consoleObservableLogger.debug(`getEditorOptions(): fontSize → ${fontSize}`);
 		const lineHeight = this._getEditorLineHeight(fontSize);
+		consoleObservableLogger.debug(`getEditorOptions(): lineHeight → ${lineHeight}`);
 		const wordSegmenterLocales = this.configurationService.getValue<string | string[]>('editor.wordSegmenterLocales');
+		consoleObservableLogger.debug(`getEditorOptions(): wordSegmenterLocales → ${wordSegmenterLocales}`);
 		const accessibilitySupport = this.configurationService.getValue<'auto' | 'off' | 'on'>('editor.accessibilitySupport');
+		consoleObservableLogger.debug(`getEditorOptions(): accessibilitySupport → ${accessibilitySupport}`);
 		const cursorBlinking = this.configurationService.getValue<'blink' | 'smooth' | 'phase' | 'expand' | 'solid'>('editor.cursorBlinking');
+		consoleObservableLogger.debug(`getEditorOptions(): cursorBlinking → ${cursorBlinking}`);
 		const cursorStyle = this.configurationService.getValue<IEditorOptions['cursorStyle']>('editor.cursorStyle');
+		consoleObservableLogger.debug(`getEditorOptions(): cursorStyle → ${cursorStyle}`);
 		const cursorWidth = this.configurationService.getValue<IEditorOptions['cursorWidth']>('editor.cursorWidth') ?? 1;
+		consoleObservableLogger.debug(`getEditorOptions(): cursorWidth → ${cursorWidth}`);
 		const emptySelectionClipboard = this.configurationService.getValue<boolean>('editor.emptySelectionClipboard') === true;
+		consoleObservableLogger.debug(`getEditorOptions(): emptySelectionClipboard → ${emptySelectionClipboard}`);
 		const roundedSelection = this.configurationService.getValue<boolean>('editor.roundedSelection') === true;
+		consoleObservableLogger.debug(`getEditorOptions(): roundedSelection → ${roundedSelection}`);
 
+		consoleObservableLogger.debug('<<< Exiting getEditorOptions()');
 		return { ...this._getEditorLanguageConfiguration(), accessibilitySupport, cursorBlinking, cursorStyle, cursorWidth, fontFamily, fontSize, lineHeight, emptySelectionClipboard, roundedSelection, wordSegmenterLocales };
 	}
 
 	private _getEditorFontFamily(): string {
 		const inputFontFamily = this.configurationService.getValue<string>('scm.inputFontFamily').trim();
+		consoleObservableLogger.debug(`_getEditorFontFamily(): inputFontFamily → ${inputFontFamily}`);
 
 		if (inputFontFamily.toLowerCase() === 'editor') {
+			consoleObservableLogger.debug('>>> Entering _getEditorFontFamily()');
+			consoleObservableLogger.debug('<<< Exiting _getEditorFontFamily()');
 			return this.configurationService.getValue<string>('editor.fontFamily').trim();
 		}
 
@@ -325,28 +355,41 @@ class SCMInputWidgetEditorOptions {
 	}
 
 	private _getEditorFontSize(): number {
+		consoleObservableLogger.debug('>>> Entering _getEditorFontSize()');
+		consoleObservableLogger.debug('<<< Exiting _getEditorFontSize()');
 		return this.configurationService.getValue<number>('scm.inputFontSize');
 	}
 
 	private _getEditorLanguageConfiguration(): IEditorOptions {
+		consoleObservableLogger.debug('>>> Entering _getEditorLanguageConfiguration()');
 		// editor.rulers
 		const rulersConfig = this.configurationService.inspect('editor.rulers', { overrideIdentifier: 'scminput' });
+		consoleObservableLogger.debug(`_getEditorLanguageConfiguration(): rulersConfig → ${rulersConfig}`);
 		const rulers = rulersConfig.overrideIdentifiers?.includes('scminput') ? EditorOptions.rulers.validate(rulersConfig.value) : [];
+		consoleObservableLogger.debug(`_getEditorLanguageConfiguration(): rulers → ${rulers}`);
 
 		// editor.wordWrap
 		const wordWrapConfig = this.configurationService.inspect('editor.wordWrap', { overrideIdentifier: 'scminput' });
+		consoleObservableLogger.debug(`_getEditorLanguageConfiguration(): wordWrapConfig → ${wordWrapConfig}`);
 		const wordWrap = wordWrapConfig.overrideIdentifiers?.includes('scminput') ? EditorOptions.wordWrap.validate(wordWrapConfig.value) : 'on';
+		consoleObservableLogger.debug(`_getEditorLanguageConfiguration(): wordWrap → ${wordWrap}`);
 
+		consoleObservableLogger.debug('<<< Exiting _getEditorLanguageConfiguration()');
 		return { rulers, wordWrap };
 	}
 
 	private _getEditorLineHeight(fontSize: number): number {
+		consoleObservableLogger.debug(`>>> Entering _getEditorLineHeight(fontSize=${fontSize})`);
+		consoleObservableLogger.debug(`<<< Exiting _getEditorLineHeight(fontSize=${fontSize})`);
 		return Math.round(fontSize * 1.5);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._onDidChange.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this.input → ${this.input}`);
 	}
 
 }
@@ -387,6 +430,7 @@ export class SCMInputWidget {
 	readonly onDidChangeContentHeight: Event<void>;
 
 	get input(): ISCMInput | undefined {
+		consoleObservableLogger.debug(`>>> Entering input(input=${input})`);
 		return this.model?.input;
 	}
 
@@ -466,29 +510,38 @@ export class SCMInputWidget {
 			AccessibilityVerbositySettingId.SourceControl, true, this.configurationService);
 
 		const getAriaLabel = (placeholder: string, verbosity?: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(placeholder=${placeholder},verbosity=${verbosity})`);
 			verbosity = verbosity ?? accessibilityVerbosityConfig.get();
 
+			consoleObservableLogger.debug(`getAriaLabel(placeholder=${placeholder},verbosity=${verbosity}): verbosity → ${verbosity}`);
 			if (!verbosity || !this.accessibilityService.isScreenReaderOptimized()) {
 				return placeholder;
 			}
 
 			const kbLabel = this.keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp)?.getLabel();
+			consoleObservableLogger.debug(`getAriaLabel(placeholder=${placeholder},verbosity=${verbosity}): kbLabel → ${kbLabel}`);
 			return kbLabel
 				? localize('scmInput.accessibilityHelp', "{0}, Use {1} to open Source Control Accessibility Help.", placeholder, kbLabel)
 				: localize('scmInput.accessibilityHelpNoKb', "{0}, Run the Open Accessibility Help command for more information.", placeholder);
 		};
 
 		const getPlaceholderText = (): string => {
+			consoleObservableLogger.debug('>>> Entering getPlaceholderText()');
 			const binding = this.keybindingService.lookupKeybinding('scm.acceptInput');
 			const label = binding ? binding.getLabel() : (platform.isMacintosh ? 'Cmd+Enter' : 'Ctrl+Enter');
+			consoleObservableLogger.debug(`getPlaceholderText(): binding → ${binding}`);
 			return format(input.placeholder, label);
 		};
 
 		const updatePlaceholderText = () => {
+			consoleObservableLogger.debug('>>> Entering updatePlaceholderText()');
 			const placeholder = getPlaceholderText();
 			const ariaLabel = getAriaLabel(placeholder);
+			consoleObservableLogger.debug(`updatePlaceholderText(): placeholder → ${placeholder}`);
+			consoleObservableLogger.debug(`updatePlaceholderText(): ariaLabel → ${ariaLabel}`);
 
 			this.inputEditor.updateOptions({ ariaLabel, placeholder });
+			consoleObservableLogger.debug('<<< Exiting updatePlaceholderText()');
 		};
 
 		this.repositoryDisposables.add(input.onDidChangePlaceholder(updatePlaceholderText));
@@ -523,7 +576,9 @@ export class SCMInputWidget {
 
 		// Update input enablement
 		const updateEnablement = (enabled: boolean) => {
+			consoleObservableLogger.debug(`>>> Entering updateEnablement(enabled=${enabled})`);
 			this.inputEditor.updateOptions({ readOnly: !enabled });
+			consoleObservableLogger.debug(`<<< Exiting updateEnablement(enabled=${enabled})`);
 		};
 		this.repositoryDisposables.add(input.onDidChangeEnablement(enabled => updateEnablement(enabled)));
 		updateEnablement(input.enabled);
@@ -536,6 +591,8 @@ export class SCMInputWidget {
 	}
 
 	get selections(): Selection[] | null {
+		consoleObservableLogger.debug(`>>> Entering selections(selections=${selections})`);
+		consoleObservableLogger.debug(`<<< Exiting selections(selections=${selections})`);
 		return this.inputEditor.getSelections();
 	}
 
@@ -546,13 +603,16 @@ export class SCMInputWidget {
 	}
 
 	private setValidation(validation: IInputValidation | undefined, options?: { focus?: boolean; timeout?: boolean }) {
+		consoleObservableLogger.debug(`>>> Entering setValidation(validation=${validation},options=${options})`);
 		if (this._validationTimer) {
 			clearTimeout(this._validationTimer);
 			this._validationTimer = undefined;
 		}
 
+		consoleObservableLogger.debug(`setValidation(validation=${validation},options=${options}): this._validationTimer → ${this._validationTimer}`);
 		this.validation = validation;
 		this.renderValidation();
+		consoleObservableLogger.debug(`setValidation(validation=${validation},options=${options}): this.validation → ${this.validation}`);
 
 		if (options?.focus && !this.hasFocus()) {
 			this.focus();
@@ -560,6 +620,7 @@ export class SCMInputWidget {
 
 		if (validation && options?.timeout) {
 			this._validationTimer = setTimeout(() => this.setValidation(undefined), SCMInputWidget.ValidationTimeouts[validation.type]);
+			consoleObservableLogger.debug(`<<< Exiting setValidation(validation=${validation},options=${options})`);
 		}
 	}
 
@@ -583,6 +644,7 @@ export class SCMInputWidget {
 
 		this.contextKeyService = this.disposables.add(contextKeyService.createScoped(this.element));
 		this.repositoryIdContextKey = this.contextKeyService.createKey('scmRepository', undefined);
+		consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): contextKeyService → ${contextKeyService}`);
 		this.validationMessageContextKey = SCMInputContextKeys.SCMInputHasValidationMessage.bindTo(this.contextKeyService);
 
 		this.inputEditorOptions = new SCMInputWidgetEditorOptions(overflowWidgetsDomNode, this.configurationService);
@@ -614,8 +676,11 @@ export class SCMInputWidget {
 		};
 
 		const services = new ServiceCollection([IContextKeyService, this.contextKeyService]);
+		consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): services → ${services}`);
 		const instantiationService2 = instantiationService.createChild(services, this.disposables);
+		consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): instantiationService2 → ${instantiationService2}`);
 		const editorConstructionOptions = this.inputEditorOptions.getEditorConstructionOptions();
+		consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): editorConstructionOptions → ${editorConstructionOptions}`);
 		this.inputEditor = instantiationService2.createInstance(CodeEditorWidget, this.editorContainer, editorConstructionOptions, codeEditorWidgetOptions);
 		this.disposables.add(this.inputEditor);
 
@@ -643,13 +708,19 @@ export class SCMInputWidget {
 		}));
 
 		const firstLineKey = this.contextKeyService.createKey<boolean>('scmInputIsInFirstPosition', false);
+		consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): firstLineKey → ${firstLineKey}`);
 		const lastLineKey = this.contextKeyService.createKey<boolean>('scmInputIsInLastPosition', false);
+		consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): lastLineKey → ${lastLineKey}`);
 
 		this.disposables.add(this.inputEditor.onDidChangeCursorPosition(({ position }) => {
 			const viewModel = this.inputEditor._getViewModel()!;
+			consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): viewModel → ${viewModel}`);
 			const lastLineNumber = viewModel.getLineCount();
+			consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): lastLineNumber → ${lastLineNumber}`);
 			const lastLineCol = viewModel.getLineLength(lastLineNumber) + 1;
+			consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): lastLineCol → ${lastLineCol}`);
 			const viewPosition = viewModel.coordinatesConverter.convertModelPositionToViewPosition(position);
+			consoleObservableLogger.debug(`constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService}): viewPosition → ${viewPosition}`);
 			firstLineKey.set(viewPosition.lineNumber === 1 && viewPosition.column === 1);
 			lastLineKey.set(viewPosition.lineNumber === lastLineNumber && viewPosition.column === lastLineCol);
 		}));
@@ -677,30 +748,43 @@ export class SCMInputWidget {
 		});
 		this.disposables.add(this.toolbar.onDidChange(() => this.layout()));
 		this.disposables.add(this.toolbar);
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},overflowWidgetsDomNode=${overflowWidgetsDomNode},contextKeyService=${contextKeyService},instantiationService=${instantiationService},modelService=${modelService},keybindingService=${keybindingService},configurationService=${configurationService},scmViewService=${scmViewService},contextViewService=${contextViewService},openerService=${openerService},accessibilityService=${accessibilityService},markdownRendererService=${markdownRendererService})`);
 	}
 
 	getContentHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getContentHeight()');
 		const lineHeight = this.inputEditor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`getContentHeight(): lineHeight → ${lineHeight}`);
 		const { top, bottom } = this.inputEditor.getOption(EditorOption.padding);
 
 		const inputMinLinesConfig = this.configurationService.getValue('scm.inputMinLineCount');
+		consoleObservableLogger.debug(`getContentHeight(): inputMinLinesConfig → ${inputMinLinesConfig}`);
 		const inputMinLines = typeof inputMinLinesConfig === 'number' ? clamp(inputMinLinesConfig, 1, 50) : 1;
+		consoleObservableLogger.debug(`getContentHeight(): inputMinLines → ${inputMinLines}`);
 		const editorMinHeight = inputMinLines * lineHeight + top + bottom;
 
 		const inputMaxLinesConfig = this.configurationService.getValue('scm.inputMaxLineCount');
+		consoleObservableLogger.debug(`getContentHeight(): inputMaxLinesConfig → ${inputMaxLinesConfig}`);
 		const inputMaxLines = typeof inputMaxLinesConfig === 'number' ? clamp(inputMaxLinesConfig, 1, 50) : 10;
+		consoleObservableLogger.debug(`getContentHeight(): inputMaxLines → ${inputMaxLines}`);
 		const editorMaxHeight = inputMaxLines * lineHeight + top + bottom;
 
+		consoleObservableLogger.debug('<<< Exiting getContentHeight()');
 		return clamp(this.inputEditor.getContentHeight(), editorMinHeight, editorMaxHeight);
 	}
 
 	layout(): void {
 		const editorHeight = this.getContentHeight();
+		consoleObservableLogger.debug(`layout(): editorHeight → ${editorHeight}`);
 		const toolbarWidth = this.getToolbarWidth();
+		consoleObservableLogger.debug(`layout(): toolbarWidth → ${toolbarWidth}`);
 		const dimension = new Dimension(this.element.clientWidth - toolbarWidth, editorHeight);
+		consoleObservableLogger.debug(`layout(): dimension → ${dimension}`);
 
 		if (dimension.width < 0) {
+			consoleObservableLogger.debug('>>> Entering layout()');
 			this.lastLayoutWasTrash = true;
+		consoleObservableLogger.debug(`layout(): this.lastLayoutWasTrash → ${this.lastLayoutWasTrash}`);
 			return;
 		}
 
@@ -709,18 +793,24 @@ export class SCMInputWidget {
 		this.renderValidation();
 
 		const showInputActionButton = this.configurationService.getValue<boolean>('scm.showInputActionButton') === true;
+		consoleObservableLogger.debug(`layout(): showInputActionButton → ${showInputActionButton}`);
 		this.toolbarContainer.classList.toggle('hidden', !showInputActionButton || this.toolbar?.isEmpty() === true);
 
 		if (this.shouldFocusAfterLayout) {
 			this.shouldFocusAfterLayout = false;
 			this.focus();
+			consoleObservableLogger.debug(`layout(): this.shouldFocusAfterLayout → ${this.shouldFocusAfterLayout}`);
 		}
 	}
 
 	focus(): void {
 		if (this.lastLayoutWasTrash) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this.lastLayoutWasTrash = false;
 			this.shouldFocusAfterLayout = true;
+			consoleObservableLogger.debug('<<< Exiting focus()');
+			consoleObservableLogger.debug(`focus(): this.lastLayoutWasTrash → ${this.lastLayoutWasTrash}`);
+		consoleObservableLogger.debug(`focus(): this.shouldFocusAfterLayout → ${this.shouldFocusAfterLayout}`);
 			return;
 		}
 
@@ -729,11 +819,15 @@ export class SCMInputWidget {
 	}
 
 	hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this.inputEditor.hasTextFocus();
 	}
 
 	private onDidChangeEditorOptions(): void {
+		consoleObservableLogger.debug('>>> Entering onDidChangeEditorOptions()');
 		this.inputEditor.updateOptions(this.inputEditorOptions.getEditorOptions());
+		consoleObservableLogger.debug('<<< Exiting onDidChangeEditorOptions()');
 	}
 
 	private renderValidation(): void {
@@ -744,6 +838,8 @@ export class SCMInputWidget {
 		this.element.classList.toggle('validation-error', this.validation?.type === InputValidationType.Error);
 
 		if (!this.validation || !this.inputEditor.hasTextFocus()) {
+			consoleObservableLogger.debug('>>> Entering renderValidation()');
+			consoleObservableLogger.debug('<<< Exiting renderValidation()');
 			return;
 		}
 
@@ -765,14 +861,20 @@ export class SCMInputWidget {
 
 				const message = this.validation!.message;
 				if (typeof message === 'string') {
+					consoleObservableLogger.debug(`renderValidation(): disposables → ${disposables}`);
+					consoleObservableLogger.debug(`renderValidation(): element → ${element}`);
+					consoleObservableLogger.debug(`renderValidation(): validationContainer → ${validationContainer}`);
+					consoleObservableLogger.debug(`renderValidation(): element.textContent → ${element.textContent}`);
 					element.textContent = message;
 				} else {
 					const tracker = trackFocus(element);
 					disposables.add(tracker);
+					consoleObservableLogger.debug(`renderValidation(): tracker → ${tracker}`);
 					disposables.add(tracker.onDidFocus(() => (this.validationHasFocus = true)));
 					disposables.add(tracker.onDidBlur(() => {
 						this.validationHasFocus = false;
 						this.element.style.borderBottomLeftRadius = '2px';
+						consoleObservableLogger.debug(`renderValidation(): this.validationHasFocus → ${this.validationHasFocus}`);
 						this.element.style.borderBottomRightRadius = '2px';
 						this.contextViewService.hideContextView();
 					}));
@@ -786,11 +888,14 @@ export class SCMInputWidget {
 						},
 					});
 					disposables.add(renderedMarkdown);
+					consoleObservableLogger.debug(`renderValidation(): renderedMarkdown → ${renderedMarkdown}`);
 					element.appendChild(renderedMarkdown.element);
 				}
 				const actionsContainer = append(validationContainer, $('.scm-editor-validation-actions'));
 				const actionbar = new ActionBar(actionsContainer);
 				const action = new Action('scmInputWidget.validationMessage.close', localize('label.close', "Close"), ThemeIcon.asClassName(Codicon.close), true, () => {
+					consoleObservableLogger.debug(`renderValidation(): actionsContainer → ${actionsContainer}`);
+					consoleObservableLogger.debug(`renderValidation(): actionbar → ${actionbar}`);
 					this.contextViewService.hideContextView();
 					this.element.style.borderBottomLeftRadius = '2px';
 					this.element.style.borderBottomRightRadius = '2px';
@@ -812,7 +917,10 @@ export class SCMInputWidget {
 
 	private getToolbarWidth(): number {
 		const showInputActionButton = this.configurationService.getValue<boolean>('scm.showInputActionButton');
+		consoleObservableLogger.debug(`getToolbarWidth(): showInputActionButton → ${showInputActionButton}`);
+		consoleObservableLogger.debug('>>> Entering getToolbarWidth()');
 		if (!this.toolbar || !showInputActionButton || this.toolbar?.isEmpty() === true) {
+		consoleObservableLogger.debug('<<< Exiting getToolbarWidth()');
 			return 0;
 		}
 
@@ -822,9 +930,12 @@ export class SCMInputWidget {
 	}
 
 	clearValidation(): void {
+		consoleObservableLogger.debug('>>> Entering clearValidation()');
 		this.validationContextView?.close();
 		this.validationContextView = undefined;
 		this.validationHasFocus = false;
+		consoleObservableLogger.debug(`clearValidation(): this.validationContextView → ${this.validationContextView}`);
+		consoleObservableLogger.debug(`clearValidation(): this.validationHasFocus → ${this.validationHasFocus}`);
 		this.validationMessageContextKey.set(false);
 	}
 
@@ -858,9 +969,12 @@ registerAction2(class extends Action2 {
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): commandService → ${commandService}`);
 
 		const result = await commandService.executeCommand(CHAT_SETUP_SUPPORT_ANONYMOUS_ACTION_ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 

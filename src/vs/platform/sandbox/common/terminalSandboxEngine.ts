@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -170,56 +171,84 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	async isEnabled(precheckInputs?: ITerminalSandboxPrecheckInputs): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(precheckInputs=${precheckInputs})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(precheckInputs=${precheckInputs})`);
 		return this._isSandboxConfiguredEnabled(precheckInputs);
 	}
 
 	async isSandboxAllowNetworkEnabled(precheckInputs?: ITerminalSandboxPrecheckInputs): Promise<boolean> {
 		if (!(await this._isSandboxConfiguredEnabled(precheckInputs))) {
+			consoleObservableLogger.debug(`>>> Entering isSandboxAllowNetworkEnabled(precheckInputs=${precheckInputs})`);
+		consoleObservableLogger.debug(`<<< Exiting isSandboxAllowNetworkEnabled(precheckInputs=${precheckInputs})`);
 			return false;
 		}
 		return this._isSandboxAllowNetworkConfigured();
 	}
 
 	areUnsandboxedCommandsAllowed(): boolean {
+		consoleObservableLogger.debug('>>> Entering areUnsandboxedCommandsAllowed()');
+		consoleObservableLogger.debug('<<< Exiting areUnsandboxedCommandsAllowed()');
 		return this._areUnsandboxedCommandsAllowed();
 	}
 
 	areRetryWithAllowNetworkRequestsAllowed(): boolean {
+		consoleObservableLogger.debug('>>> Entering areRetryWithAllowNetworkRequestsAllowed()');
+		consoleObservableLogger.debug('<<< Exiting areRetryWithAllowNetworkRequestsAllowed()');
 		return this._areRetryWithAllowNetworkRequestsAllowed();
 	}
 
 	async getOS(): Promise<OperatingSystem> {
+		consoleObservableLogger.debug('>>> Entering getOS()');
 		this._os = await this._host.getOS();
 		return this._os;
 	}
 
 	getTempDir(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering getTempDir()');
+		consoleObservableLogger.debug('<<< Exiting getTempDir()');
 		return this._tempDir;
 	}
 
 	setNeedsForceUpdateConfigFile(): void {
+		consoleObservableLogger.debug('>>> Entering setNeedsForceUpdateConfigFile()');
+		consoleObservableLogger.debug(`setNeedsForceUpdateConfigFile(): this._needsForceUpdateConfigFile → ${this._needsForceUpdateConfigFile}`);
 		this._needsForceUpdateConfigFile = true;
 	}
 
 	getResolvedNetworkDomains(): ITerminalSandboxResolvedNetworkDomains {
+		consoleObservableLogger.debug('>>> Entering getResolvedNetworkDomains()');
 		const allowedDomains = this._host.getSandboxSetting<string[]>(AgentNetworkDomainSettingId.AllowedNetworkDomains) ?? [];
+		consoleObservableLogger.debug(`getResolvedNetworkDomains(): allowedDomains → ${allowedDomains}`);
 		const deniedDomains = this._host.getSandboxSetting<string[]>(AgentNetworkDomainSettingId.DeniedNetworkDomains) ?? [];
+		consoleObservableLogger.debug(`getResolvedNetworkDomains(): deniedDomains → ${deniedDomains}`);
+		consoleObservableLogger.debug('<<< Exiting getResolvedNetworkDomains()');
 		return { allowedDomains, deniedDomains };
 	}
 
 	async wrapCommand(command: string, requestUnsandboxedExecution?: boolean, shell?: string, cwd?: URI, commandDetails?: readonly ITerminalSandboxCommand[], requestAllowNetwork?: boolean): Promise<ITerminalSandboxWrapResult> {
 		const allowUnsandboxedCommands = this._areUnsandboxedCommandsAllowed();
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): allowUnsandboxedCommands → ${allowUnsandboxedCommands}`);
 		const retryWithAllowNetworkRequests = this._areRetryWithAllowNetworkRequestsAllowed();
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): retryWithAllowNetworkRequests → ${retryWithAllowNetworkRequests}`);
 		const shouldInspectBlockedDomains = requestUnsandboxedExecution !== true && requestAllowNetwork !== true && (retryWithAllowNetworkRequests || allowUnsandboxedCommands);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): shouldInspectBlockedDomains → ${shouldInspectBlockedDomains}`);
 		const blockedDomainResult = shouldInspectBlockedDomains ? this._getBlockedDomains(command) : { blockedDomains: [], deniedDomains: [] };
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): blockedDomainResult → ${blockedDomainResult}`);
 		const requiresPreflightAllowNetwork = retryWithAllowNetworkRequests && blockedDomainResult.blockedDomains.length > 0;
 		const allowNetworkForCommand = requestUnsandboxedExecution !== true && ((requestAllowNetwork === true && retryWithAllowNetworkRequests) || requiresPreflightAllowNetwork);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): allowNetworkForCommand → ${allowNetworkForCommand}`);
 		const normalizedCommandDetails = this._normalizeCommandDetails(commandDetails ?? []);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): normalizedCommandDetails → ${normalizedCommandDetails}`);
 		const normalizedCommandKeywords = this._normalizeCommandKeywords(normalizedCommandDetails.map(c => c.keyword));
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): normalizedCommandKeywords → ${normalizedCommandKeywords}`);
 		const currentReadAllowListPaths = getTerminalSandboxReadAllowListForCommands(this._os, this._commandAllowListKeywords, this._commandAllowListCommandDetails);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): currentReadAllowListPaths → ${currentReadAllowListPaths}`);
 		const nextReadAllowListPaths = getTerminalSandboxReadAllowListForCommands(this._os, normalizedCommandKeywords, normalizedCommandDetails);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): nextReadAllowListPaths → ${nextReadAllowListPaths}`);
 		const currentRuntimeConfiguration = getTerminalSandboxRuntimeConfigurationForCommands(this._os, this._commandAllowListCommandDetails);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): currentRuntimeConfiguration → ${currentRuntimeConfiguration}`);
 		const nextRuntimeConfiguration = getTerminalSandboxRuntimeConfigurationForCommands(this._os, normalizedCommandDetails);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): nextRuntimeConfiguration → ${nextRuntimeConfiguration}`);
 		const shouldRefreshConfig = this._commandAllowListKeywords.length === 0
 			|| this._needsForceUpdateConfigFile
 			|| !this._areStringArraysEqual(this._commandAllowListKeywords, normalizedCommandKeywords)
@@ -229,16 +258,24 @@ export class TerminalSandboxEngine extends Disposable {
 			|| this._commandAllowNetwork !== allowNetworkForCommand
 			|| (this._os === OperatingSystem.Windows && (this._commandLine !== command || this._commandShell !== shell));
 		if (shouldRefreshConfig) {
+			consoleObservableLogger.debug(`>>> Entering wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork})`);
 			this._commandAllowListKeywords = normalizedCommandKeywords;
 			this._commandAllowListCommandDetails = normalizedCommandDetails;
+			consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): this._commandAllowListKeywords → ${this._commandAllowListKeywords}`);
 			this._commandCwd = cwd;
 			this._commandLine = command;
+			consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): this._commandAllowListCommandDetails → ${this._commandAllowListCommandDetails}`);
 			this._commandShell = shell;
 			this._commandAllowNetwork = allowNetworkForCommand;
+			consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): this._commandCwd → ${this._commandCwd}`);
+			consoleObservableLogger.debug(`<<< Exiting wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork})`);
 			await this.getSandboxConfigPath(true);
 		}
 
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): this._commandLine → ${this._commandLine}`);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): this._commandShell → ${this._commandShell}`);
 		if (!this._sandboxConfigPath || !this._tempDir) {
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): this._commandAllowNetwork → ${this._commandAllowNetwork}`);
 			throw new Error('Sandbox config path or temp dir not initialized');
 		}
 
@@ -267,6 +304,7 @@ export class TerminalSandboxEngine extends Disposable {
 			deniedDomains: blockedDomainResult.deniedDomains,
 		} : undefined;
 
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): allowNetworkConfirmationMetadata → ${allowNetworkConfirmationMetadata}`);
 		if (this._os === OperatingSystem.Windows) {
 			if (!this._mxcPath) {
 				throw new Error('MXC executable path not resolved');
@@ -292,7 +330,9 @@ export class TerminalSandboxEngine extends Disposable {
 		// TMPDIR must be set as environment variable before the command
 		// Quote shell arguments so the wrapped command cannot break out of the outer shell.
 		const commandToRunInSandbox = this._getSandboxCommandWithPreservedCwd(command, cwd);
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): commandToRunInSandbox → ${commandToRunInSandbox}`);
 		const sandboxRuntimeCommand = `PATH="$PATH:${this._pathDirname(this._rgPath)}" TMPDIR="${this._tempDir.path}" CLAUDE_TMPDIR="${this._tempDir.path}" "${this._execPath}" "${this._srtPath}" --settings "${this._sandboxConfigPath}" -c ${this._quoteShellArgument(commandToRunInSandbox)}`;
+		consoleObservableLogger.debug(`wrapCommand(command=${command},requestUnsandboxedExecution=${requestUnsandboxedExecution},shell=${shell},cwd=${cwd},commandDetails=${commandDetails},requestAllowNetwork=${requestAllowNetwork}): sandboxRuntimeCommand → ${sandboxRuntimeCommand}`);
 		// On workbench Electron builds the exec path points at the Electron binary, so we
 		// prefix `ELECTRON_RUN_AS_NODE=1` to make it behave as Node.js. Remote workbench and
 		// the agent host already resolve a real `node` binary and the host clears the flag.
@@ -315,6 +355,7 @@ export class TerminalSandboxEngine extends Disposable {
 
 	async checkForSandboxingPrereqs(forceRefresh: boolean = false, precheckInputs?: ITerminalSandboxPrecheckInputs): Promise<ITerminalSandboxPrerequisiteCheckResult> {
 		if (!(await this._isSandboxConfiguredEnabled(precheckInputs))) {
+			consoleObservableLogger.debug(`>>> Entering checkForSandboxingPrereqs(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs})`);
 			return {
 				enabled: false,
 				sandboxConfigPath: undefined,
@@ -323,6 +364,7 @@ export class TerminalSandboxEngine extends Disposable {
 		}
 
 		const sandboxConfigPath = await this.getSandboxConfigPath(forceRefresh, precheckInputs);
+		consoleObservableLogger.debug(`checkForSandboxingPrereqs(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs}): sandboxConfigPath → ${sandboxConfigPath}`);
 		if (!sandboxConfigPath) {
 			return {
 				enabled: true,
@@ -333,11 +375,13 @@ export class TerminalSandboxEngine extends Disposable {
 
 		if (!(await this._checkSandboxDependencies(forceRefresh))) {
 			const missingDependencies = await this.getMissingSandboxDependencies();
+			consoleObservableLogger.debug(`checkForSandboxingPrereqs(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs}): missingDependencies → ${missingDependencies}`);
 			if (missingDependencies.length === 0 && this._sandboxDependencyStatus?.bubblewrapUsable === false) {
 				if (this._sandboxDependencyStatus.apparmorRestrictsUnprivilegedUserNamespaces !== true || (forceRefresh && this._apparmorRemediationRequested)) {
 					if (!this._enableWeakerNestedSandbox) {
 						this._enableWeakerNestedSandbox = true;
 						await this.getSandboxConfigPath(true, precheckInputs);
+						consoleObservableLogger.debug(`checkForSandboxingPrereqs(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs}): this._enableWeakerNestedSandbox → ${this._enableWeakerNestedSandbox}`);
 					}
 					return {
 						enabled: true,
@@ -363,6 +407,7 @@ export class TerminalSandboxEngine extends Disposable {
 			};
 		}
 
+		consoleObservableLogger.debug(`checkForSandboxingPrereqs(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs}): this._apparmorRemediationRequested → ${this._apparmorRemediationRequested}`);
 		return {
 			enabled: true,
 			sandboxConfigPath,
@@ -372,6 +417,8 @@ export class TerminalSandboxEngine extends Disposable {
 
 	async checkFileAccess(permission: TerminalSandboxFileAccessPermission, paths: readonly string[], precheckInputs?: ITerminalSandboxPrecheckInputs): Promise<ITerminalSandboxFileAccessCheckResult> {
 		if (!(await this._isSandboxConfiguredEnabled(precheckInputs))) {
+			consoleObservableLogger.debug(`>>> Entering checkFileAccess(permission=${permission},paths=${paths},precheckInputs=${precheckInputs})`);
+			consoleObservableLogger.debug(`<<< Exiting checkFileAccess(permission=${permission},paths=${paths},precheckInputs=${precheckInputs})`);
 			return { allowed: true, denied: [] };
 		}
 
@@ -381,7 +428,9 @@ export class TerminalSandboxEngine extends Disposable {
 		}
 
 		const configFilePath = this._tempDir ? this._getUriPath(URI.joinPath(this._tempDir, `vscode-sandbox-settings-${this._sandboxSettingsId}.json`)) : undefined;
+		consoleObservableLogger.debug(`checkFileAccess(permission=${permission},paths=${paths},precheckInputs=${precheckInputs}): configFilePath → ${configFilePath}`);
 		const accessPaths = await this._getFileSystemAccessPaths(configFilePath);
+		consoleObservableLogger.debug(`checkFileAccess(permission=${permission},paths=${paths},precheckInputs=${precheckInputs}): accessPaths → ${accessPaths}`);
 		const denied: string[] = [];
 		for (const path of paths) {
 			if (!path || !await this._hasFileSystemAccess(permission, path, accessPaths)) {
@@ -394,6 +443,7 @@ export class TerminalSandboxEngine extends Disposable {
 
 	async getSandboxConfigPath(forceRefresh: boolean = false, precheckInputs?: ITerminalSandboxPrecheckInputs): Promise<string | undefined> {
 		if (!(await this._isSandboxConfiguredEnabled(precheckInputs))) {
+			consoleObservableLogger.debug(`>>> Entering getSandboxConfigPath(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs})`);
 			return undefined;
 		}
 		await this._resolveRuntimeInfo();
@@ -401,11 +451,14 @@ export class TerminalSandboxEngine extends Disposable {
 			this._sandboxConfigPath = await this._createSandboxConfig();
 			this._needsForceUpdateConfigFile = false;
 		}
+		consoleObservableLogger.debug(`getSandboxConfigPath(forceRefresh=${forceRefresh},precheckInputs=${precheckInputs}): this._needsForceUpdateConfigFile → ${this._needsForceUpdateConfigFile}`);
 		return this._sandboxConfigPath;
 	}
 
 	async getMissingSandboxDependencies(): Promise<string[]> {
 		const os = await this.getOS();
+		consoleObservableLogger.debug(`getMissingSandboxDependencies(): os → ${os}`);
+		consoleObservableLogger.debug('>>> Entering getMissingSandboxDependencies()');
 		if (os === OperatingSystem.Windows) {
 			return [];
 		}
@@ -421,6 +474,7 @@ export class TerminalSandboxEngine extends Disposable {
 		if (this._sandboxDependencyStatus && !this._sandboxDependencyStatus.socatInstalled) {
 			missing.push('socat');
 		}
+		consoleObservableLogger.debug('<<< Exiting getMissingSandboxDependencies()');
 		return missing;
 	}
 
@@ -432,6 +486,9 @@ export class TerminalSandboxEngine extends Disposable {
 	 */
 	async cleanupTempDir(): Promise<void> {
 		if (!this._tempDir) {
+			consoleObservableLogger.debug('>>> Entering cleanupTempDir()');
+			consoleObservableLogger.error('Exception in cleanupTempDir():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting cleanupTempDir()');
 			return;
 		}
 		try {
@@ -445,7 +502,10 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private async _checkSandboxDependencies(forceRefresh = false): Promise<boolean> {
 		const os = await this.getOS();
+		consoleObservableLogger.debug(`_checkSandboxDependencies(forceRefresh=${forceRefresh}): os → ${os}`);
 		if (os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering _checkSandboxDependencies(forceRefresh=${forceRefresh})`);
+			consoleObservableLogger.debug(`<<< Exiting _checkSandboxDependencies(forceRefresh=${forceRefresh})`);
 			return true;
 		}
 
@@ -454,9 +514,11 @@ export class TerminalSandboxEngine extends Disposable {
 		}
 
 		const status = await this._host.checkSandboxDependencies();
+		consoleObservableLogger.debug(`_checkSandboxDependencies(forceRefresh=${forceRefresh}): status → ${status}`);
 		this._sandboxDependencyStatus = status;
 
 		if (status && !status.bubblewrapInstalled) {
+			consoleObservableLogger.debug(`_checkSandboxDependencies(forceRefresh=${forceRefresh}): this._sandboxDependencyStatus → ${this._sandboxDependencyStatus}`);
 			this._logService.warn('TerminalSandboxEngine: bubblewrap (bwrap) is not installed');
 		} else if (status && !status.bubblewrapUsable) {
 			this._logService.warn('TerminalSandboxEngine: bubblewrap (bwrap) is installed but failed its capability check', status.bubblewrapError);
@@ -469,22 +531,30 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _getBubblewrapRemediations(): readonly TerminalSandboxPreCheckRemediation[] | undefined {
+		consoleObservableLogger.debug('>>> Entering _getBubblewrapRemediations()');
+		consoleObservableLogger.debug('<<< Exiting _getBubblewrapRemediations()');
 		return [TerminalSandboxPreCheckRemediation.DisableUnprivilagedusernamespaceRestriction];
 	}
 
 	private _quoteShellArgument(value: string): string {
+		consoleObservableLogger.debug(`>>> Entering _quoteShellArgument(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _quoteShellArgument(value=${value})`);
 		return `'${value.replace(/'/g, `'\\''`)}'`;
 	}
 
 	private _getSandboxCommandWithPreservedCwd(command: string, cwd: URI | undefined): string {
 		if (this._os !== OperatingSystem.Linux || !cwd?.path || cwd.path === this._tempDir?.path) {
+			consoleObservableLogger.debug(`>>> Entering _getSandboxCommandWithPreservedCwd(command=${command},cwd=${cwd})`);
+		consoleObservableLogger.debug(`<<< Exiting _getSandboxCommandWithPreservedCwd(command=${command},cwd=${cwd})`);
 			return command;
 		}
 		return `cd ${this._quoteShellArgument(cwd.path)} && ${command}`;
 	}
 
 	private _wrapSandboxRuntimeCommandForLaunch(sandboxRuntimeCommand: string, cwd: URI | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering _wrapSandboxRuntimeCommandForLaunch(sandboxRuntimeCommand=${sandboxRuntimeCommand},cwd=${cwd})`);
 		const tempDirPath = this._tempDir?.path;
+		consoleObservableLogger.debug(`<<< Exiting _wrapSandboxRuntimeCommandForLaunch(sandboxRuntimeCommand=${sandboxRuntimeCommand},cwd=${cwd})`);
 		return this._os === OperatingSystem.Linux && cwd?.path && tempDirPath && cwd.path !== tempDirPath
 			? `cd ${this._quoteShellArgument(tempDirPath)}; ${sandboxRuntimeCommand}`
 			: sandboxRuntimeCommand;
@@ -492,12 +562,15 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private _wrapUnsandboxedCommand(command: string, shell?: string, cwd?: URI): string {
 		if (this._os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering _wrapUnsandboxedCommand(command=${command},shell=${shell},cwd=${cwd})`);
+			consoleObservableLogger.debug(`<<< Exiting _wrapUnsandboxedCommand(command=${command},shell=${shell},cwd=${cwd})`);
 			return this._windowsMxcRuntime.wrapUnsandboxedCommand(command);
 		}
 		if (!this._tempDir?.path) {
 			return command;
 		}
 		const commandWithPreservedCwd = this._getSandboxCommandWithPreservedCwd(command, cwd);
+		consoleObservableLogger.debug(`_wrapUnsandboxedCommand(command=${command},shell=${shell},cwd=${cwd}): commandWithPreservedCwd → ${commandWithPreservedCwd}`);
 		if (!shell) {
 			return `(TMPDIR="${this._tempDir.path}"; export TMPDIR; ${commandWithPreservedCwd})`;
 		}
@@ -506,17 +579,22 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private _getBlockedDomains(command: string): { blockedDomains: string[]; deniedDomains: string[] } {
 		if (this._isSandboxAllowNetworkConfigured()) {
+			consoleObservableLogger.debug(`>>> Entering _getBlockedDomains(command=${command})`);
+			consoleObservableLogger.debug(`<<< Exiting _getBlockedDomains(command=${command})`);
 			return { blockedDomains: [], deniedDomains: [] };
 		}
 
 		const domains = this._extractDomains(command);
+		consoleObservableLogger.debug(`_getBlockedDomains(command=${command}): domains → ${domains}`);
 		if (domains.length === 0) {
 			return { blockedDomains: [], deniedDomains: [] };
 		}
 
 		const { allowedDomains, deniedDomains } = this.getResolvedNetworkDomains();
 		const blockedDomains = new Set<string>();
+		consoleObservableLogger.debug(`_getBlockedDomains(command=${command}): blockedDomains → ${blockedDomains}`);
 		const explicitlyDeniedDomains = new Set<string>();
+		consoleObservableLogger.debug(`_getBlockedDomains(command=${command}): explicitlyDeniedDomains → ${explicitlyDeniedDomains}`);
 		for (const domain of domains) {
 			if (deniedDomains.some(pattern => matchesDomainPattern(domain, pattern))) {
 				blockedDomains.add(domain);
@@ -535,13 +613,16 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private _extractDomains(command: string): string[] {
 		const domains = new Set<string>();
+		consoleObservableLogger.debug(`_extractDomains(command=${command}): domains → ${domains}`);
 		let match: RegExpExecArray | null;
 
 		TerminalSandboxEngine._urlRegex.lastIndex = 0;
 		while ((match = TerminalSandboxEngine._urlRegex.exec(command)) !== null) {
+			consoleObservableLogger.debug(`>>> Entering _extractDomains(command=${command})`);
 			const domain = this._extractDomainFromUrl(match[0]);
 			if (domain) {
 				domains.add(domain);
+			consoleObservableLogger.debug(`<<< Exiting _extractDomains(command=${command})`);
 			}
 		}
 
@@ -556,6 +637,7 @@ export class TerminalSandboxEngine extends Disposable {
 		TerminalSandboxEngine._hostRegex.lastIndex = 0;
 		while ((match = TerminalSandboxEngine._hostRegex.exec(command)) !== null) {
 			const domain = normalizeDomain(match[1]);
+			consoleObservableLogger.debug(`_extractDomains(command=${command}): domain → ${domain}`);
 			if (domain) {
 				domains.add(domain);
 			}
@@ -565,24 +647,33 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _extractDomainFromUrl(value: string): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering _extractDomainFromUrl(value=${value})`);
 		try {
 			const authority = URI.parse(value).authority;
+			consoleObservableLogger.debug(`_extractDomainFromUrl(value=${value}): authority → ${authority}`);
 			return normalizeDomain(authority, true);
 		} catch {
+			consoleObservableLogger.error(`Exception in _extractDomainFromUrl(value=${value}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _extractDomainFromUrl(value=${value})`);
 			return undefined;
 		}
 	}
 
 	private _normalizeCommandKeywords(commandKeywords: readonly string[]): string[] {
+		consoleObservableLogger.debug(`>>> Entering _normalizeCommandKeywords(commandKeywords=${commandKeywords})`);
+		consoleObservableLogger.debug(`<<< Exiting _normalizeCommandKeywords(commandKeywords=${commandKeywords})`);
 		return [...new Set(commandKeywords.map(keyword => keyword.toLowerCase()))].sort();
 	}
 
 	private _normalizeCommandDetails(commandDetails: readonly ITerminalSandboxCommand[]): ITerminalSandboxCommand[] {
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_normalizeCommandDetails(commandDetails=${commandDetails}): seen → ${seen}`);
 		const result: ITerminalSandboxCommand[] = [];
 		for (const command of commandDetails) {
+			consoleObservableLogger.debug(`>>> Entering _normalizeCommandDetails(commandDetails=${commandDetails})`);
 			const normalizedCommand = { keyword: command.keyword.toLowerCase(), args: [...command.args] };
 			const key = JSON.stringify(normalizedCommand);
+			consoleObservableLogger.debug(`_normalizeCommandDetails(commandDetails=${commandDetails}): normalizedCommand → ${normalizedCommand}`);
 			if (!seen.has(key)) {
 				seen.add(key);
 				result.push(normalizedCommand);
@@ -592,19 +683,26 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _areStringArraysEqual(a: readonly string[], b: readonly string[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering _areStringArraysEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _areStringArraysEqual(a=${a},b=${b})`);
 		return a.length === b.length && a.every((keyword, index) => keyword === b[index]);
 	}
 
 	private _areObjectsEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+		consoleObservableLogger.debug(`>>> Entering _areObjectsEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting _areObjectsEqual(a=${a},b=${b})`);
 		return JSON.stringify(a) === JSON.stringify(b);
 	}
 
 	private _isSandboxAllowedByPrecheckInputs(precheckInputs: ITerminalSandboxPrecheckInputs | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isSandboxAllowedByPrecheckInputs(precheckInputs=${precheckInputs})`);
+		consoleObservableLogger.debug(`<<< Exiting _isSandboxAllowedByPrecheckInputs(precheckInputs=${precheckInputs})`);
 		return precheckInputs?.isDefaultApprovalPermissionEnabled !== false;
 	}
 
 	private async _isSandboxConfiguredEnabled(precheckInputs?: ITerminalSandboxPrecheckInputs): Promise<boolean> {
 		if (!this._isSandboxAllowedByPrecheckInputs(precheckInputs)) {
+			consoleObservableLogger.debug(`>>> Entering _isSandboxConfiguredEnabled(precheckInputs=${precheckInputs})`);
 			return false;
 		}
 		await this.getOS();
@@ -613,22 +711,29 @@ export class TerminalSandboxEngine extends Disposable {
 			return isAgentSandboxEnabledValue(value);
 		}
 		const value = this._getSandboxConfiguredEnabledValue();
+		consoleObservableLogger.debug(`_isSandboxConfiguredEnabled(precheckInputs=${precheckInputs}): value → ${value}`);
 		return isAgentSandboxEnabledValue(value);
 	}
 
 	private async _resolveRuntimeInfo(): Promise<void> {
 		if (this._runtimeResolved) {
+			consoleObservableLogger.debug('>>> Entering _resolveRuntimeInfo()');
 			return;
 		}
 		this._runtimeResolved = true;
 		const runtimeInfo = await this._host.getRuntimeInfo();
+		consoleObservableLogger.debug(`_resolveRuntimeInfo(): this._runtimeResolved → ${this._runtimeResolved}`);
+		consoleObservableLogger.debug(`_resolveRuntimeInfo(): runtimeInfo → ${runtimeInfo}`);
 		this._appRoot = runtimeInfo.appRoot;
 		this._execPath = runtimeInfo.execPath;
 		this._runAsNode = runtimeInfo.runAsNode ?? false;
+		consoleObservableLogger.debug(`_resolveRuntimeInfo(): this._appRoot → ${this._appRoot}`);
 		this._userHome = await this._host.getUserHome();
 		this._srtPath = this._pathJoin(this._appRoot, 'node_modules', '@vscode', 'sandbox-runtime', 'dist', 'cli.js');
 		const nativeModulesDir = runtimeInfo.nativeModulesDir ?? 'node_modules';
 		const rgPlatform = this._os === OperatingSystem.Windows ? 'win32' : this._os === OperatingSystem.Macintosh ? 'darwin' : 'linux';
+		consoleObservableLogger.debug(`_resolveRuntimeInfo(): nativeModulesDir → ${nativeModulesDir}`);
+		consoleObservableLogger.debug(`_resolveRuntimeInfo(): rgPlatform → ${rgPlatform}`);
 		const rgBinary = this._os === OperatingSystem.Windows ? 'rg.exe' : 'rg';
 		this._rgPath = this._pathJoin(this._appRoot, nativeModulesDir, '@vscode', 'ripgrep-universal', 'bin', `${rgPlatform}-${arch}`, rgBinary);
 		this._mxcPath = this._windowsMxcRuntime.getExecutablePath(this._appRoot, nativeModulesDir, runtimeInfo.arch);
@@ -636,6 +741,8 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private async _createSandboxConfig(): Promise<string | undefined> {
 		if ((await this.isEnabled()) && !this._tempDir) {
+			consoleObservableLogger.debug('>>> Entering _createSandboxConfig()');
+			consoleObservableLogger.debug('<<< Exiting _createSandboxConfig()');
 			await this._initTempDir();
 		}
 		if (!this._tempDir) {
@@ -643,6 +750,7 @@ export class TerminalSandboxEngine extends Disposable {
 		}
 
 		const allowNetwork = this._commandAllowNetwork || await this.isSandboxAllowNetworkEnabled();
+		consoleObservableLogger.debug(`_createSandboxConfig(): allowNetwork → ${allowNetwork}`);
 		const linuxFileSystemSetting = this._os === OperatingSystem.Linux
 			? this._host.getSandboxSetting<ITerminalSandboxFileSystemSetting>(AgentSandboxSettingId.AgentSandboxLinuxFileSystem) ?? {}
 			: {};
@@ -660,17 +768,24 @@ export class TerminalSandboxEngine extends Disposable {
 			...(this._enableWeakerNestedSandbox ? { enableWeakerNestedSandbox: true } : undefined),
 		};
 		const commandRuntimeSetting = getTerminalSandboxRuntimeConfigurationForCommands(this._os, this._commandAllowListCommandDetails);
+		consoleObservableLogger.debug(`_createSandboxConfig(): commandRuntimeSetting → ${commandRuntimeSetting}`);
 		const commandRuntimeAllowReadPaths = this._getCommandRuntimeFileSystemPaths(commandRuntimeSetting, 'allowRead');
+		consoleObservableLogger.debug(`_createSandboxConfig(): commandRuntimeAllowReadPaths → ${commandRuntimeAllowReadPaths}`);
 		const commandRuntimeAllowWritePaths = this._getCommandRuntimeFileSystemPaths(commandRuntimeSetting, 'allowWrite');
+		consoleObservableLogger.debug(`_createSandboxConfig(): commandRuntimeAllowWritePaths → ${commandRuntimeAllowWritePaths}`);
 		const configFileUri = URI.joinPath(this._tempDir, `vscode-sandbox-settings-${this._sandboxSettingsId}.json`);
+		consoleObservableLogger.debug(`_createSandboxConfig(): configFileUri → ${configFileUri}`);
 		const configFilePath = this._getUriPath(configFileUri);
+		consoleObservableLogger.debug(`_createSandboxConfig(): configFilePath → ${configFilePath}`);
 		let allowWritePaths: string[] = [];
 		let allowReadPaths: string[] = [];
 		let denyReadPaths: string[] = [];
 		let denyWritePaths: string[] | undefined;
 		if (this._os === OperatingSystem.Windows) {
 			const filesystemPolicy = await this._getWindowsMxcFilesystemPolicy();
+			consoleObservableLogger.debug(`_createSandboxConfig(): filesystemPolicy → ${filesystemPolicy}`);
 			const env = await this._getWindowsMxcEnvironment();
+			consoleObservableLogger.debug(`_createSandboxConfig(): env → ${env}`);
 			allowWritePaths = await this._resolveFileSystemPaths([
 				...await this._updateAllowWritePathsWithWorkspaceFolders(windowsFileSystemSetting.allowWrite),
 				...filesystemPolicy.readwritePaths
@@ -685,6 +800,7 @@ export class TerminalSandboxEngine extends Disposable {
 			denyWritePaths = macFileSystemSetting.denyWrite ? await this._resolveFileSystemPaths(macFileSystemSetting.denyWrite) : undefined;
 		} else if (this._os === OperatingSystem.Linux) {
 			allowWritePaths = (await this._resolveFileSystemPaths(await this._updateAllowWritePathsWithWorkspaceFolders(linuxFileSystemSetting.allowWrite, commandRuntimeAllowWritePaths))).filter(path => path !== configFilePath);
+			consoleObservableLogger.debug(`_createSandboxConfig(): this._windowsMxcEnvironment → ${this._windowsMxcEnvironment}`);
 			allowReadPaths = await this._resolveFileSystemPaths(await this._updateAllowReadPathsWithAllowWrite(linuxFileSystemSetting.allowRead, allowWritePaths, commandRuntimeAllowReadPaths));
 			denyReadPaths = await this._resolveFileSystemPaths(this._updateDenyReadPathsWithHome([...(linuxFileSystemSetting.denyRead ?? []), configFilePath]));
 			denyWritePaths = await this._resolveFileSystemPaths(linuxFileSystemSetting.denyWrite);
@@ -719,6 +835,7 @@ export class TerminalSandboxEngine extends Disposable {
 		}
 		this._sandboxConfigPath = configFilePath;
 		await this._fileService.createFile(configFileUri, VSBuffer.fromString(JSON.stringify(sandboxSettings, null, '\t')), { overwrite: true });
+		consoleObservableLogger.debug(`_createSandboxConfig(): this._sandboxConfigPath → ${this._sandboxConfigPath}`);
 		return this._sandboxConfigPath;
 	}
 
@@ -733,19 +850,25 @@ export class TerminalSandboxEngine extends Disposable {
 			? this._host.getSandboxSetting<ITerminalSandboxFileSystemSetting>(AgentSandboxSettingId.AgentSandboxWindowsFileSystem) ?? {}
 			: {};
 		const commandRuntimeSetting = getTerminalSandboxRuntimeConfigurationForCommands(this._os, this._commandAllowListCommandDetails);
+		consoleObservableLogger.debug(`_getFileSystemAccessPaths(configFilePath=${configFilePath}): commandRuntimeSetting → ${commandRuntimeSetting}`);
 		const commandRuntimeAllowReadPaths = this._getCommandRuntimeFileSystemPaths(commandRuntimeSetting, 'allowRead');
+		consoleObservableLogger.debug(`_getFileSystemAccessPaths(configFilePath=${configFilePath}): commandRuntimeAllowReadPaths → ${commandRuntimeAllowReadPaths}`);
 		const commandRuntimeAllowWritePaths = this._getCommandRuntimeFileSystemPaths(commandRuntimeSetting, 'allowWrite');
+		consoleObservableLogger.debug(`_getFileSystemAccessPaths(configFilePath=${configFilePath}): commandRuntimeAllowWritePaths → ${commandRuntimeAllowWritePaths}`);
 		let allowWritePaths: string[] = [];
 		let allowReadPaths: string[] = [];
 		let denyReadPaths: string[] = [];
 		let denyWritePaths: string[] | undefined;
 		if (this._os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering _getFileSystemAccessPaths(configFilePath=${configFilePath})`);
 			const filesystemPolicy = await this._getWindowsMxcFilesystemPolicy();
 			allowWritePaths = await this._resolveFileSystemPaths([
 				...await this._updateAllowWritePathsWithWorkspaceFolders(windowsFileSystemSetting.allowWrite),
 				...filesystemPolicy.readwritePaths
 			]);
 			allowReadPaths = await this._resolveFileSystemPaths([...(windowsFileSystemSetting.allowRead ?? []), ...filesystemPolicy.readonlyPaths]);
+			consoleObservableLogger.debug(`_getFileSystemAccessPaths(configFilePath=${configFilePath}): filesystemPolicy → ${filesystemPolicy}`);
+			consoleObservableLogger.debug(`<<< Exiting _getFileSystemAccessPaths(configFilePath=${configFilePath})`);
 			denyReadPaths = await this._resolveFileSystemPaths(windowsFileSystemSetting.denyRead ?? []);
 		} else if (this._os === OperatingSystem.Macintosh) {
 			allowWritePaths = (await this._resolveFileSystemPaths(await this._updateAllowWritePathsWithWorkspaceFolders(macFileSystemSetting.allowWrite, commandRuntimeAllowWritePaths))).filter(path => path !== configFilePath);
@@ -764,13 +887,16 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private async _hasFileSystemAccess(permission: TerminalSandboxFileAccessPermission, path: string, accessPaths: ITerminalSandboxFileSystemAccessPaths): Promise<boolean> {
 		const resolvedPaths = await this._resolveFileSystemPath(path);
+		consoleObservableLogger.debug(`_hasFileSystemAccess(permission=${permission},path=${path},accessPaths=${accessPaths}): resolvedPaths → ${resolvedPaths}`);
 		if (permission === 'write') {
+			consoleObservableLogger.debug(`>>> Entering _hasFileSystemAccess(permission=${permission},path=${path},accessPaths=${accessPaths})`);
 			if (this._os === OperatingSystem.Windows && this._matchesAnyFileSystemPath(resolvedPaths, accessPaths.denyReadPaths)) {
 				return false;
 			}
 			if (this._matchesAnyFileSystemPath(resolvedPaths, accessPaths.denyWritePaths ?? [])) {
 				return false;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _hasFileSystemAccess(permission=${permission},path=${path},accessPaths=${accessPaths})`);
 			return this._matchesAnyFileSystemPath(resolvedPaths, accessPaths.allowWritePaths);
 		}
 
@@ -781,6 +907,8 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _matchesAnyFileSystemPath(paths: readonly string[], matchers: readonly string[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering _matchesAnyFileSystemPath(paths=${paths},matchers=${matchers})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesAnyFileSystemPath(paths=${paths},matchers=${matchers})`);
 		return paths.some(path => matchers.some(matcher => this._matchesFileSystemPath(path, matcher)));
 	}
 
@@ -799,9 +927,13 @@ export class TerminalSandboxEngine extends Disposable {
 	 */
 	private _matchesFileSystemPath(path: string, matcher: string): boolean {
 		const normalizedPath = this._normalizeFileSystemAccessPath(path);
+		consoleObservableLogger.debug(`_matchesFileSystemPath(path=${path},matcher=${matcher}): normalizedPath → ${normalizedPath}`);
 		const normalizedMatcher = this._normalizeFileSystemAccessPath(matcher, true);
+		consoleObservableLogger.debug(`_matchesFileSystemPath(path=${path},matcher=${matcher}): normalizedMatcher → ${normalizedMatcher}`);
 		const ignoreCase = this._os === OperatingSystem.Windows;
 		if (this._containsGlobPattern(normalizedMatcher)) {
+			consoleObservableLogger.debug(`>>> Entering _matchesFileSystemPath(path=${path},matcher=${matcher})`);
+		consoleObservableLogger.debug(`<<< Exiting _matchesFileSystemPath(path=${path},matcher=${matcher})`);
 			return globMatch(normalizedMatcher, normalizedPath, { ignoreCase });
 		}
 		return this._fileSystemPathExtUri.isEqualOrParent(this._toFileSystemAccessUri(normalizedPath), this._toFileSystemAccessUri(normalizedMatcher));
@@ -820,6 +952,8 @@ export class TerminalSandboxEngine extends Disposable {
 	 *   are still valid URI paths for comparison.
 	 */
 	private _toFileSystemAccessUri(path: string): URI {
+		consoleObservableLogger.debug(`>>> Entering _toFileSystemAccessUri(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting _toFileSystemAccessUri(path=${path})`);
 		return URI.from({ scheme: 'terminal-sandbox-path', path: path.startsWith('/') ? path : `/${path}` });
 	}
 
@@ -840,6 +974,7 @@ export class TerminalSandboxEngine extends Disposable {
 	private _normalizeFileSystemAccessPath(path: string, preserveGlob: boolean = false): string {
 		let normalizedPath = this._os === OperatingSystem.Windows ? path.replace(/\\/g, '/') : path;
 		if (this._os === OperatingSystem.Windows && /^\/[a-zA-Z]:($|\/)/.test(normalizedPath)) {
+			consoleObservableLogger.debug(`>>> Entering _normalizeFileSystemAccessPath(path=${path},preserveGlob=${preserveGlob})`);
 			normalizedPath = normalizedPath.slice(1);
 		}
 		if (!preserveGlob || !this._containsGlobPattern(normalizedPath)) {
@@ -852,6 +987,7 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _containsGlobPattern(path: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _containsGlobPattern(path=${path})`);
 		return /[*?{\[]/.test(path);
 	}
 
@@ -862,6 +998,8 @@ export class TerminalSandboxEngine extends Disposable {
 	private _getCommandRuntimeFileSystemPaths(runtimeSetting: Record<string, unknown>, key: 'allowRead' | 'allowWrite'): string[] {
 		const filesystem = runtimeSetting.filesystem;
 		if (!this._isObjectForSandboxConfigMerge(filesystem)) {
+			consoleObservableLogger.debug(`>>> Entering _getCommandRuntimeFileSystemPaths(runtimeSetting=${runtimeSetting},key=${key})`);
+			consoleObservableLogger.debug(`<<< Exiting _getCommandRuntimeFileSystemPaths(runtimeSetting=${runtimeSetting},key=${key})`);
 			return [];
 		}
 
@@ -875,6 +1013,7 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private _mergeAdditionalSandboxConfigProperties(target: Record<string, unknown>, additional: Record<string, unknown>): void {
 		for (const [key, value] of Object.entries(additional)) {
+			consoleObservableLogger.debug(`>>> Entering _mergeAdditionalSandboxConfigProperties(target=${target},additional=${additional})`);
 			if (!Object.prototype.hasOwnProperty.call(target, key)) {
 				target[key] = value;
 				continue;
@@ -884,15 +1023,20 @@ export class TerminalSandboxEngine extends Disposable {
 			if (this._isObjectForSandboxConfigMerge(existingValue) && this._isObjectForSandboxConfigMerge(value)) {
 				this._mergeAdditionalSandboxConfigProperties(existingValue, value);
 			}
+			consoleObservableLogger.debug(`<<< Exiting _mergeAdditionalSandboxConfigProperties(target=${target},additional=${additional})`);
 		}
 	}
 
 	private _isObjectForSandboxConfigMerge(value: unknown): value is Record<string, unknown> {
+		consoleObservableLogger.debug(`>>> Entering _isObjectForSandboxConfigMerge(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting _isObjectForSandboxConfigMerge(value=${value})`);
 		return typeof value === 'object' && value !== null && !Array.isArray(value);
 	}
 
 	private async _getWindowsMxcFilesystemPolicy(): Promise<IWindowsMxcFilesystemPolicy> {
 		if (!this._windowsMxcFilesystemPolicy) {
+			consoleObservableLogger.debug('>>> Entering _getWindowsMxcFilesystemPolicy()');
+			consoleObservableLogger.debug('<<< Exiting _getWindowsMxcFilesystemPolicy()');
 			this._windowsMxcFilesystemPolicy = await this._host.getWindowsMxcFilesystemPolicy() ?? { readonlyPaths: [], readwritePaths: [] };
 		}
 		return this._windowsMxcFilesystemPolicy;
@@ -900,6 +1044,8 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private async _getWindowsMxcEnvironment(): Promise<string[]> {
 		if (!this._windowsMxcEnvironment) {
+			consoleObservableLogger.debug('>>> Entering _getWindowsMxcEnvironment()');
+			consoleObservableLogger.debug('<<< Exiting _getWindowsMxcEnvironment()');
 			this._windowsMxcEnvironment = await this._host.getWindowsMxcEnvironment() ?? [];
 		}
 		return this._windowsMxcEnvironment;
@@ -911,15 +1057,21 @@ export class TerminalSandboxEngine extends Disposable {
 	};
 
 	private _pathDirname(path: string): string {
+		consoleObservableLogger.debug(`>>> Entering _pathDirname(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting _pathDirname(path=${path})`);
 		return (this._os === OperatingSystem.Windows ? win32 : posix).dirname(path);
 	}
 
 	private _getUriPath(uri: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _getUriPath(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _getUriPath(uri=${uri})`);
 		return this._os === OperatingSystem.Windows ? this._windowsMxcRuntime.toWindowsPath(uri) : uri.path;
 	}
 
 	private async _initTempDir(): Promise<void> {
 		if (!(await this.isEnabled())) {
+			consoleObservableLogger.debug('>>> Entering _initTempDir()');
+			consoleObservableLogger.debug('<<< Exiting _initTempDir()');
 			return;
 		}
 		this._needsForceUpdateConfigFile = true;
@@ -933,6 +1085,7 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private async _updateAllowWritePathsWithWorkspaceFolders(configuredAllowWrite: string[] | undefined, commandRuntimeAllowWrite: string[] = []): Promise<string[]> {
+		consoleObservableLogger.debug(`>>> Entering _updateAllowWritePathsWithWorkspaceFolders(configuredAllowWrite=${configuredAllowWrite},commandRuntimeAllowWrite=${commandRuntimeAllowWrite})`);
 		const writeRootPaths = this._host.getWriteRoots().map(folder => this._getUriPath(folder));
 		return [...new Set([...writeRootPaths, ...this._defaultWritePaths, ...await this._getWorkspaceStorageReadPaths(), ...(configuredAllowWrite ?? []), ...commandRuntimeAllowWrite])];
 	}
@@ -940,14 +1093,18 @@ export class TerminalSandboxEngine extends Disposable {
 	private _updateDenyReadPathsWithHome(configuredDenyRead: string[] | undefined): string[] {
 		// TODO: On Windows, deny read on home directory.
 		if (this._os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering _updateDenyReadPathsWithHome(configuredDenyRead=${configuredDenyRead})`);
 			return [...new Set(configuredDenyRead ?? [])];
 		}
 		const userHome = this._userHome ? this._getUriPath(this._userHome) : undefined;
+		consoleObservableLogger.debug(`_updateDenyReadPathsWithHome(configuredDenyRead=${configuredDenyRead}): userHome → ${userHome}`);
 		return [...new Set([...(configuredDenyRead ?? []), ...(userHome ? [userHome] : [])])];
 	}
 
 	private async _updateAllowReadPathsWithAllowWrite(configuredAllowRead: string[] | undefined, allowWrite: string[], commandRuntimeAllowRead: string[] = []): Promise<string[]> {
+		consoleObservableLogger.debug(`>>> Entering _updateAllowReadPathsWithAllowWrite(configuredAllowRead=${configuredAllowRead},allowWrite=${allowWrite},commandRuntimeAllowRead=${commandRuntimeAllowRead})`);
 		const hostReadPaths = this._host.getReadRoots?.().map(root => this._getUriPath(root)) ?? [];
+		consoleObservableLogger.debug(`_updateAllowReadPathsWithAllowWrite(configuredAllowRead=${configuredAllowRead},allowWrite=${allowWrite},commandRuntimeAllowRead=${commandRuntimeAllowRead}): hostReadPaths → ${hostReadPaths}`);
 		return [...new Set([...(configuredAllowRead ?? []), ...getTerminalSandboxReadAllowListForCommands(this._os, this._commandAllowListKeywords, this._commandAllowListCommandDetails), ...commandRuntimeAllowRead, ...this._getSandboxRuntimeReadPaths(), ...await this._getWorkspaceStorageReadPaths(), ...hostReadPaths, ...allowWrite])];
 	}
 
@@ -955,7 +1112,9 @@ export class TerminalSandboxEngine extends Disposable {
 		const resolvedPaths = await Promise.all((paths ?? []).map(path => this._resolveFileSystemPath(path)));
 		const seenPaths = new Set<string>();
 		return resolvedPaths.flat().filter(path => {
+		consoleObservableLogger.debug(`>>> Entering _resolveFileSystemPaths(paths=${paths})`);
 			const comparisonKey = this._getFileSystemPathComparisonKey(path);
+			consoleObservableLogger.debug(`<<< Exiting _resolveFileSystemPaths(paths=${paths})`);
 			if (seenPaths.has(comparisonKey)) {
 				return false;
 			}
@@ -965,12 +1124,16 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _getFileSystemPathComparisonKey(path: string): string {
+		consoleObservableLogger.debug(`>>> Entering _getFileSystemPathComparisonKey(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting _getFileSystemPathComparisonKey(path=${path})`);
 		return this._os === OperatingSystem.Windows ? path.replace(/\//g, '\\').toLowerCase() : path;
 	}
 
 	private async _resolveFileSystemPath(path: string): Promise<string[]> {
 		const expandedPath = this._os === OperatingSystem.Linux ? this._expandHomePath(path) : path;
 		if (!this._isAbsoluteFileSystemPath(expandedPath)) {
+			consoleObservableLogger.debug(`>>> Entering _resolveFileSystemPath(path=${path})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveFileSystemPath(path=${path})`);
 			return [expandedPath];
 		}
 
@@ -986,11 +1149,15 @@ export class TerminalSandboxEngine extends Disposable {
 	}
 
 	private _isAbsoluteFileSystemPath(path: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isAbsoluteFileSystemPath(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting _isAbsoluteFileSystemPath(path=${path})`);
 		return (this._os === OperatingSystem.Windows ? win32 : posix).isAbsolute(path);
 	}
 
 	private _toFileSystemResource(path: string): URI {
 		if (this._os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering _toFileSystemResource(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting _toFileSystemResource(path=${path})`);
 			return this._toWindowsFileSystemResource(path);
 		}
 		return this._userHome?.with({ path }) ?? this._tempDir?.with({ path }) ?? this._host.getWriteRoots()[0]?.with({ path }) ?? URI.file(path);
@@ -1001,10 +1168,12 @@ export class TerminalSandboxEngine extends Disposable {
 		const normalizedPath = path.replace(/\\/g, '/');
 		// Match UNC paths, e.g. `//server/share/folder` becomes `file://server/share/folder`.
 		if (/^\/\/[^/]/.test(normalizedPath)) {
+			consoleObservableLogger.debug(`>>> Entering _toWindowsFileSystemResource(path=${path})`);
 			const firstPathSeparator = normalizedPath.indexOf('/', 2);
 			if (firstPathSeparator === -1) {
 				return URI.from({ scheme: 'file', authority: normalizedPath.slice(2), path: '/' });
 			}
+			consoleObservableLogger.debug(`<<< Exiting _toWindowsFileSystemResource(path=${path})`);
 			return URI.from({ scheme: 'file', authority: normalizedPath.slice(2, firstPathSeparator), path: normalizedPath.slice(firstPathSeparator) || '/' });
 		}
 		// Match drive-letter paths, e.g. `C:/Users/me` becomes `file:///c:/Users/me`.
@@ -1021,6 +1190,8 @@ export class TerminalSandboxEngine extends Disposable {
 	private _expandHomePath(path: string): string {
 		const userHome = this._userHome?.path;
 		if (!userHome) {
+			consoleObservableLogger.debug(`>>> Entering _expandHomePath(path=${path})`);
+			consoleObservableLogger.debug(`<<< Exiting _expandHomePath(path=${path})`);
 			return path;
 		}
 		if (path === '~') {
@@ -1034,6 +1205,8 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private _getSandboxRuntimeReadPaths(): string[] {
 		if (!this._appRoot) {
+			consoleObservableLogger.debug('>>> Entering _getSandboxRuntimeReadPaths()');
+			consoleObservableLogger.debug('<<< Exiting _getSandboxRuntimeReadPaths()');
 			return [];
 		}
 		if (this._os === OperatingSystem.Windows) {
@@ -1052,37 +1225,53 @@ export class TerminalSandboxEngine extends Disposable {
 
 	private _isPathUnderAppRoot(path: string): boolean {
 		if (!this._appRoot) {
+			consoleObservableLogger.debug(`>>> Entering _isPathUnderAppRoot(path=${path})`);
+		consoleObservableLogger.debug(`<<< Exiting _isPathUnderAppRoot(path=${path})`);
 			return false;
 		}
 		return path === this._appRoot || path.startsWith(`${this._appRoot}${this._os === OperatingSystem.Windows ? win32.sep : posix.sep}`);
 	}
 
 	private async _getWorkspaceStorageReadPaths(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering _getWorkspaceStorageReadPaths()');
 		const root = await this._host.getWorkspaceStorageReadRoot();
+		consoleObservableLogger.debug('<<< Exiting _getWorkspaceStorageReadPaths()');
 		return root ? [this._getUriPath(root)] : [];
 	}
 
 	private _getDefaultWindowsMxcCwd(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering _getDefaultWindowsMxcCwd()');
+		consoleObservableLogger.debug('<<< Exiting _getDefaultWindowsMxcCwd()');
 		return this._host.getWriteRoots()[0];
 	}
 
 	private _getSandboxConfiguredEnabledValue(): AgentSandboxEnabledValue {
+		consoleObservableLogger.debug('>>> Entering _getSandboxConfiguredEnabledValue()');
+		consoleObservableLogger.debug('<<< Exiting _getSandboxConfiguredEnabledValue()');
 		return this._host.getSandboxSetting<AgentSandboxEnabledValue>(AgentSandboxSettingId.AgentSandboxEnabled) ?? AgentSandboxEnabledValue.Off;
 	}
 
 	private _getSandboxConfiguredWindowsEnabledValue(): AgentSandboxEnabledValue {
+		consoleObservableLogger.debug('>>> Entering _getSandboxConfiguredWindowsEnabledValue()');
+		consoleObservableLogger.debug('<<< Exiting _getSandboxConfiguredWindowsEnabledValue()');
 		return this._host.getSandboxSetting<AgentSandboxEnabledValue>(AgentSandboxSettingId.AgentSandboxWindowsEnabled) ?? AgentSandboxEnabledValue.Off;
 	}
 
 	private _isSandboxAllowNetworkConfigured(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isSandboxAllowNetworkConfigured()');
+		consoleObservableLogger.debug('<<< Exiting _isSandboxAllowNetworkConfigured()');
 		return this._host.getSandboxSetting<boolean>(AgentSandboxSettingId.AgentSandboxAllowNetwork) === true;
 	}
 
 	private _areUnsandboxedCommandsAllowed(): boolean {
+		consoleObservableLogger.debug('>>> Entering _areUnsandboxedCommandsAllowed()');
+		consoleObservableLogger.debug('<<< Exiting _areUnsandboxedCommandsAllowed()');
 		return this._host.getSandboxSetting<boolean>(AgentSandboxSettingId.AgentSandboxAllowUnsandboxedCommands) === true;
 	}
 
 	private _areRetryWithAllowNetworkRequestsAllowed(): boolean {
+		consoleObservableLogger.debug('>>> Entering _areRetryWithAllowNetworkRequestsAllowed()');
+		consoleObservableLogger.debug('<<< Exiting _areRetryWithAllowNetworkRequestsAllowed()');
 		return this._host.getSandboxSetting<boolean>(AgentSandboxSettingId.AgentSandboxRetryWithAllowNetworkRequests) === true;
 	}
 }

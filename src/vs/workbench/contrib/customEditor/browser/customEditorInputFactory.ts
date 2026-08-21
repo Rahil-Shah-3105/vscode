@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,10 +67,13 @@ export class CustomEditorInputSerializer extends WebviewEditorInputSerializer {
 		@IWebviewService private readonly _webviewService: IWebviewService,
 	) {
 		super(webviewWorkbenchService);
+		consoleObservableLogger.debug(`>>> Entering constructor(webviewWorkbenchService=${webviewWorkbenchService},_instantiationService=${_instantiationService},_webviewService=${_webviewService})`);
 	}
 
 	public override serialize(input: CustomEditorInput): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering serialize(input=${input})`);
 		const dirty = input.isDirty();
+		consoleObservableLogger.debug(`serialize(input=${input}): dirty → ${dirty}`);
 		const data: SerializedCustomEditor = {
 			...this.toJson(input),
 			editorResource: input.resource.toJSON(),
@@ -80,11 +84,15 @@ export class CustomEditorInputSerializer extends WebviewEditorInputSerializer {
 		try {
 			return JSON.stringify(data);
 		} catch {
+			consoleObservableLogger.error(`Exception in serialize(input=${input}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting serialize(input=${input})`);
 			return undefined;
 		}
 	}
 
 	protected override fromJson(data: SerializedCustomEditor): DeserializedCustomEditor {
+		consoleObservableLogger.debug(`>>> Entering fromJson(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting fromJson(data=${data})`);
 		return {
 			...super.fromJson(data),
 			editorResource: URI.from(data.editorResource),
@@ -97,6 +105,7 @@ export class CustomEditorInputSerializer extends WebviewEditorInputSerializer {
 		serializedEditorInput: string
 	): CustomEditorInput {
 		const data = this.fromJson(JSON.parse(serializedEditorInput));
+		consoleObservableLogger.debug(`deserialize(_instantiationService=${_instantiationService},serializedEditorInput=${serializedEditorInput}): data → ${data}`);
 
 		const webview = reviveWebview(this._webviewService, data);
 		const customInput = this._instantiationService.createInstance(CustomEditorInput, {
@@ -107,6 +116,8 @@ export class CustomEditorInputSerializer extends WebviewEditorInputSerializer {
 			iconPath: data.iconPath,
 		}, webview, { startsDirty: data.dirty, backupId: data.backupId });
 		if (typeof data.group === 'number') {
+			consoleObservableLogger.debug(`>>> Entering deserialize(_instantiationService=${_instantiationService},serializedEditorInput=${serializedEditorInput})`);
+			consoleObservableLogger.debug(`<<< Exiting deserialize(_instantiationService=${_instantiationService},serializedEditorInput=${serializedEditorInput})`);
 			customInput.updateGroup(data.group);
 		}
 		return customInput;
@@ -131,6 +142,8 @@ export class CustomEditorDiffInputSerializer implements IEditorSerializer {
 	) { }
 
 	canSerialize(input: EditorInput): boolean {
+		consoleObservableLogger.debug(`>>> Entering canSerialize(input=${input})`);
+		consoleObservableLogger.debug(`<<< Exiting canSerialize(input=${input})`);
 		return input instanceof CustomEditorDiffInput;
 	}
 
@@ -214,6 +227,7 @@ export class CustomEditorSideBySideDiffInputSerializer implements IEditorSeriali
 }
 
 function reviveWebview(webviewService: IWebviewService, data: { origin: string | undefined; viewType: string; state: any; webviewOptions: WebviewOptions; contentOptions: WebviewContentOptions; extension?: WebviewExtensionDescription; title: string | undefined }) {
+	consoleObservableLogger.debug(`>>> Entering reviveWebview(webviewService=${webviewService},data=${data})`);
 	const webview = webviewService.createWebviewOverlay({
 		providedViewType: data.viewType,
 		origin: data.origin,
@@ -227,6 +241,8 @@ function reviveWebview(webviewService: IWebviewService, data: { origin: string |
 		extension: data.extension,
 	});
 	webview.state = data.state;
+	consoleObservableLogger.debug(`reviveWebview(webviewService=${webviewService},data=${data}): webview → ${webview}`);
+	consoleObservableLogger.debug(`reviveWebview(webviewService=${webviewService},data=${data}): webview.state → ${webview.state}`);
 	return webview;
 }
 
@@ -247,11 +263,16 @@ export class ComplexCustomWorkingCopyEditorHandler extends Disposable implements
 	}
 
 	handles(workingCopy: IWorkingCopyIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering handles(workingCopy=${workingCopy})`);
+		consoleObservableLogger.debug(`<<< Exiting handles(workingCopy=${workingCopy})`);
 		return workingCopy.resource.scheme === Schemas.vscodeCustomEditor;
 	}
 
 	isOpen(workingCopy: IWorkingCopyIdentifier, editor: EditorInput): boolean {
 		if (!this.handles(workingCopy)) {
+			consoleObservableLogger.debug(`>>> Entering isOpen(workingCopy=${workingCopy},editor=${editor})`);
+			consoleObservableLogger.error(`Exception in isOpen(workingCopy=${workingCopy},editor=${editor}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting isOpen(workingCopy=${workingCopy},editor=${editor})`);
 			return false;
 		}
 
@@ -276,7 +297,9 @@ export class ComplexCustomWorkingCopyEditorHandler extends Disposable implements
 		// The working copy stores the uri of the original resource as its query param
 		try {
 			const data = JSON.parse(workingCopy.resource.query);
+			consoleObservableLogger.debug(`isOpen(workingCopy=${workingCopy},editor=${editor}): data → ${data}`);
 			const workingCopyResource = URI.from(data);
+			consoleObservableLogger.debug(`isOpen(workingCopy=${workingCopy},editor=${editor}): workingCopyResource → ${workingCopyResource}`);
 			return isEqual(workingCopyResource, editor.resource);
 		} catch {
 			return false;
@@ -285,7 +308,10 @@ export class ComplexCustomWorkingCopyEditorHandler extends Disposable implements
 
 	async createEditor(workingCopy: IWorkingCopyIdentifier): Promise<EditorInput> {
 		const backup = await this._workingCopyBackupService.resolve<CustomDocumentBackupData>(workingCopy);
+		consoleObservableLogger.debug(`createEditor(workingCopy=${workingCopy}): backup → ${backup}`);
 		if (!backup?.meta) {
+			consoleObservableLogger.debug(`>>> Entering createEditor(workingCopy=${workingCopy})`);
+			consoleObservableLogger.debug(`<<< Exiting createEditor(workingCopy=${workingCopy})`);
 			throw new Error(`No backup found for custom editor: ${workingCopy.resource}`);
 		}
 

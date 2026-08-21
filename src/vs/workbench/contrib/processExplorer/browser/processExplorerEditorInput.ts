@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,10 +25,12 @@ export class ProcessExplorerEditorInput extends EditorInput {
 
 	private static _instance: ProcessExplorerEditorInput;
 	static get instance() {
+		consoleObservableLogger.debug('>>> Entering instance()');
 		if (!ProcessExplorerEditorInput._instance || ProcessExplorerEditorInput._instance.isDisposed()) {
 			ProcessExplorerEditorInput._instance = new ProcessExplorerEditorInput();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting instance()');
 		return ProcessExplorerEditorInput._instance;
 	}
 
@@ -40,15 +43,21 @@ export class ProcessExplorerEditorInput extends EditorInput {
 	readonly resource = ProcessExplorerEditorInput.RESOURCE;
 
 	override getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return localize('processExplorerInputName', "Process Explorer");
 	}
 
 	override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return processExplorerEditorIcon;
 	}
 
 	override matches(other: EditorInput | IUntypedEditorInput): boolean {
 		if (super.matches(other)) {
+			consoleObservableLogger.debug(`>>> Entering matches(other=${other})`);
+		consoleObservableLogger.debug(`<<< Exiting matches(other=${other})`);
 			return true;
 		}
 

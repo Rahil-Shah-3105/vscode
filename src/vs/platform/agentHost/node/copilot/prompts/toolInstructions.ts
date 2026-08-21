@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { SectionOverride } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { coalesce } from '../../../../../base/common/arrays.js';
 import { BrowserChatToolReferenceName, browserChatToolReferenceNames } from '../../../../browserView/common/browserChatToolReferenceNames.js';
 import { CLIENT_TOOL_SEARCH_REFERENCE_NAME } from '../../../common/toolSearchConstants.js';
@@ -74,6 +75,8 @@ const toolSearchToolInstructions: ToolInstructionLine = hasTool =>
 		: undefined;
 
 export function toolSearchInstructionLines(toolSearchActive: boolean): readonly ToolInstructionLine[] {
+	consoleObservableLogger.debug(`>>> Entering toolSearchInstructionLines(toolSearchActive=${toolSearchActive})`);
+	consoleObservableLogger.debug(`<<< Exiting toolSearchInstructionLines(toolSearchActive=${toolSearchActive})`);
 	return toolSearchActive ? [...TOOL_INSTRUCTION_LINES, toolSearchToolInstructions] : TOOL_INSTRUCTION_LINES;
 }
 
@@ -86,6 +89,7 @@ export function toolSearchInstructionLines(toolSearchActive: boolean): readonly 
  */
 export function universalToolInstructions(hasTool: (name: string) => boolean, lines: readonly ToolInstructionLine[] = TOOL_INSTRUCTION_LINES): string | undefined {
 	const rendered = coalesce(lines.map(line => line(hasTool)));
+	consoleObservableLogger.debug(`universalToolInstructions(hasTool=${hasTool},lines=${lines}): rendered → ${rendered}`);
 	return rendered.length > 0 ? rendered.join('\n') : undefined;
 }
 
@@ -100,6 +104,8 @@ function composeToolInstructions(existing: SectionOverride | undefined, content:
 	// No per-model override: append after the SDK foundation section, led by a
 	// newline so it doesn't run on from the foundation content.
 	if (!existing) {
+		consoleObservableLogger.debug(`>>> Entering composeToolInstructions(existing=${existing},content=${content})`);
+		consoleObservableLogger.debug(`<<< Exiting composeToolInstructions(existing=${existing},content=${content})`);
 		return { action: 'append', content: `\n${content}` };
 	}
 	// A `remove` or transform-function override is a deliberate, non-composable
@@ -113,6 +119,7 @@ function composeToolInstructions(existing: SectionOverride | undefined, content:
 	// with a newline), `replace` owns the section (no foundation adjacency, so no
 	// padding — and no leading newline even when the contributor's content is empty).
 	const base = existing.content ?? '';
+	consoleObservableLogger.debug(`composeToolInstructions(existing=${existing},content=${content}): base → ${base}`);
 	const merged = base ? `${base}\n${content}` : content;
 	switch (existing.action) {
 		case 'append': return { action: 'append', content: `\n${merged}` };
@@ -134,5 +141,6 @@ function composeToolInstructions(existing: SectionOverride | undefined, content:
  */
 export function resolveToolInstructionsOverride(hasTool: (name: string) => boolean, existing: SectionOverride | undefined, lines: readonly ToolInstructionLine[] = TOOL_INSTRUCTION_LINES): SectionOverride | undefined {
 	const content = universalToolInstructions(hasTool, lines);
+	consoleObservableLogger.debug(`resolveToolInstructionsOverride(hasTool=${hasTool},existing=${existing},lines=${lines}): content → ${content}`);
 	return content === undefined ? undefined : composeToolInstructions(existing, content);
 }

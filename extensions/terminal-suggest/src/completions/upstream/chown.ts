@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 export const existingUsersandGroups: Fig.Generator = {
 	custom: async function (tokens, executeShellCommand) {
 		const colonAdded = tokens.find((token) => token.includes(":"));

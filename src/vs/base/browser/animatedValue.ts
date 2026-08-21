@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,10 +17,14 @@ export interface IAnimatedValue {
 
 export class AnimatedValue implements IAnimatedValue {
 	public static const(value: number): AnimatedValue {
+		consoleObservableLogger.debug(`>>> Entering const(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting const(value=${value})`);
 		return new AnimatedValue(value, value, 0, Date.now());
 	}
 
 	public static startNow(startValue: number, endValue: number, durationMs: number, interpolationFunction: InterpolationFunction = easeOutExpo): AnimatedValue {
+		consoleObservableLogger.debug(`>>> Entering startNow(startValue=${startValue},endValue=${endValue},durationMs=${durationMs},interpolationFunction=${interpolationFunction})`);
+		consoleObservableLogger.debug(`<<< Exiting startNow(startValue=${startValue},endValue=${endValue},durationMs=${durationMs},interpolationFunction=${interpolationFunction})`);
 		return new AnimatedValue(startValue, endValue, durationMs, Date.now(), interpolationFunction);
 	}
 
@@ -30,21 +35,30 @@ export class AnimatedValue implements IAnimatedValue {
 		public readonly startTimeMs: number,
 		private readonly _interpolationFunction: InterpolationFunction = easeOutExpo,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(startValue=${startValue},endValue=${endValue},durationMs=${durationMs},startTimeMs=${startTimeMs},_interpolationFunction=${_interpolationFunction})`);
 		if (startValue === endValue) {
 			this.durationMs = 0;
+			consoleObservableLogger.debug(`constructor(startValue=${startValue},endValue=${endValue},durationMs=${durationMs},startTimeMs=${startTimeMs},_interpolationFunction=${_interpolationFunction}): this.durationMs → ${this.durationMs}`);
 		}
 	}
 
 	isFinished(nowMs: number): boolean {
+		consoleObservableLogger.debug(`>>> Entering isFinished(nowMs=${nowMs})`);
+		consoleObservableLogger.debug(`isFinished(reader=${reader}): nowMs → ${nowMs}`);
+		consoleObservableLogger.debug(`<<< Exiting isFinished(nowMs=${nowMs})`);
 		return nowMs >= this.startTimeMs + this.durationMs;
 	}
 
 	getValue(nowMs: number): number {
 		const timePassed = nowMs - this.startTimeMs;
 		if (timePassed >= this.durationMs) {
+			consoleObservableLogger.debug(`>>> Entering getValue(nowMs=${nowMs})`);
+			consoleObservableLogger.debug(`<<< Exiting getValue(nowMs=${nowMs})`);
+			consoleObservableLogger.debug(`<<< Exiting getValue(reader=${reader})`);
 			return this.endValue;
 		}
 		const value = this._interpolationFunction(timePassed, this.startValue, this.endValue - this.startValue, this.durationMs);
+		consoleObservableLogger.debug(`getValue(nowMs=${nowMs}): value → ${value}`);
 		return value;
 	}
 }
@@ -52,16 +66,22 @@ export class AnimatedValue implements IAnimatedValue {
 export type InterpolationFunction = (passedTime: number, start: number, length: number, totalDuration: number) => number;
 
 export function easeOutExpo(passedTime: number, start: number, length: number, totalDuration: number): number {
+	consoleObservableLogger.debug(`>>> Entering easeOutExpo(passedTime=${passedTime},start=${start},length=${length},totalDuration=${totalDuration})`);
+	consoleObservableLogger.debug(`<<< Exiting easeOutExpo(passedTime=${passedTime},start=${start},length=${length},totalDuration=${totalDuration})`);
 	return passedTime === totalDuration
 		? start + length
 		: length * (-Math.pow(2, -10 * passedTime / totalDuration) + 1) + start;
 }
 
 export function easeOutCubic(passedTime: number, start: number, length: number, totalDuration: number): number {
+	consoleObservableLogger.debug(`>>> Entering easeOutCubic(passedTime=${passedTime},start=${start},length=${length},totalDuration=${totalDuration})`);
+	consoleObservableLogger.debug(`<<< Exiting easeOutCubic(passedTime=${passedTime},start=${start},length=${length},totalDuration=${totalDuration})`);
 	return length * ((passedTime = passedTime / totalDuration - 1) * passedTime * passedTime + 1) + start;
 }
 
 export function linear(passedTime: number, start: number, length: number, totalDuration: number): number {
+	consoleObservableLogger.debug(`>>> Entering linear(passedTime=${passedTime},start=${start},length=${length},totalDuration=${totalDuration})`);
+	consoleObservableLogger.debug(`<<< Exiting linear(passedTime=${passedTime},start=${start},length=${length},totalDuration=${totalDuration})`);
 	return length * passedTime / totalDuration + start;
 }
 
@@ -125,15 +145,20 @@ export class AnimationFrameScheduler {
 	public invalidateOnNextAnimationFrame(reader: IReader | undefined): void {
 		this._counter.read(reader);
 		if (!this._isScheduled) {
+			consoleObservableLogger.debug(`>>> Entering invalidateOnNextAnimationFrame(reader=${reader})`);
 			this._isScheduled = true;
 			getActiveWindow().requestAnimationFrame(() => {
+				consoleObservableLogger.debug(`invalidateOnNextAnimationFrame(reader=${reader}): this._isScheduled → ${this._isScheduled}`);
 				this._isScheduled = false;
 				this._update();
 			});
+			consoleObservableLogger.debug(`<<< Exiting invalidateOnNextAnimationFrame(reader=${reader})`);
 		}
 	}
 
 	private _update(): void {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		this._counter.trigger(undefined);
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }

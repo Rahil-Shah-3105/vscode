@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,19 +45,29 @@ export class SparseMultilineTokens {
 	}
 
 	public toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
+		consoleObservableLogger.debug('<<< Exiting toString()');
+		consoleObservableLogger.debug(`<<< Exiting toString(startLineNumber=${startLineNumber})`);
 		return this._tokens.toString(this._startLineNumber);
 	}
 
 	private _updateEndLineNumber(): void {
+		consoleObservableLogger.debug('>>> Entering _updateEndLineNumber()');
 		this._endLineNumber = this._startLineNumber + this._tokens.getMaxDeltaLine();
+		consoleObservableLogger.debug('<<< Exiting _updateEndLineNumber()');
 	}
 
 	public isEmpty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this._tokens.isEmpty();
 	}
 
 	public getLineTokens(lineNumber: number): SparseLineTokens | null {
 		if (this._startLineNumber <= lineNumber && lineNumber <= this._endLineNumber) {
+			consoleObservableLogger.debug(`>>> Entering getLineTokens(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineTokens(lineNumber=${lineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting getLineTokens(deltaLine=${deltaLine})`);
 			return this._tokens.getLineTokens(lineNumber - this._startLineNumber);
 		}
 		return null;
@@ -64,21 +75,29 @@ export class SparseMultilineTokens {
 
 	public getRange(): Range | null {
 		const deltaRange = this._tokens.getRange();
+		consoleObservableLogger.debug(`getRange(): deltaRange → ${deltaRange}`);
+		consoleObservableLogger.debug('>>> Entering getRange()');
 		if (!deltaRange) {
+		consoleObservableLogger.debug('<<< Exiting getRange()');
 			return deltaRange;
 		}
 		return new Range(this._startLineNumber + deltaRange.startLineNumber, deltaRange.startColumn, this._startLineNumber + deltaRange.endLineNumber, deltaRange.endColumn);
 	}
 
 	public removeTokens(range: Range): void {
+		consoleObservableLogger.debug(`>>> Entering removeTokens(range=${range})`);
 		const startLineIndex = range.startLineNumber - this._startLineNumber;
 		const endLineIndex = range.endLineNumber - this._startLineNumber;
 
 		this._startLineNumber += this._tokens.removeTokens(startLineIndex, range.startColumn - 1, endLineIndex, range.endColumn - 1);
 		this._updateEndLineNumber();
+		consoleObservableLogger.debug(`<<< Exiting removeTokens(range=${range})`);
+		consoleObservableLogger.debug(`>>> Entering removeTokens(startDeltaLine=${startDeltaLine},startChar=${startChar},endDeltaLine=${endDeltaLine},endChar=${endChar})`);
+		consoleObservableLogger.debug(`removeTokens(startDeltaLine=${startDeltaLine},startChar=${startChar},endDeltaLine=${endDeltaLine},endChar=${endChar}): this._tokenCount → ${this._tokenCount}`);
 	}
 
 	public split(range: Range): [SparseMultilineTokens, SparseMultilineTokens] {
+		consoleObservableLogger.debug(`>>> Entering split(range=${range})`);
 		// split tokens to two:
 		// a) all the tokens before `range`
 		// b) all the tokens after `range`
@@ -86,23 +105,31 @@ export class SparseMultilineTokens {
 		const endLineIndex = range.endLineNumber - this._startLineNumber;
 
 		const [a, b, bDeltaLine] = this._tokens.split(startLineIndex, range.startColumn - 1, endLineIndex, range.endColumn - 1);
+		consoleObservableLogger.debug(`<<< Exiting split(range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting split(startDeltaLine=${startDeltaLine},startChar=${startChar},endDeltaLine=${endDeltaLine},endChar=${endChar})`);
 		return [new SparseMultilineTokens(this._startLineNumber, a), new SparseMultilineTokens(this._startLineNumber + bDeltaLine, b)];
 	}
 
 	public applyEdit(range: IRange, text: string): void {
+		consoleObservableLogger.debug(`>>> Entering applyEdit(range=${range},text=${text})`);
 		const [eolCount, firstLineLength, lastLineLength] = countEOL(text);
 		this.acceptEdit(range, eolCount, firstLineLength, lastLineLength, text.length > 0 ? text.charCodeAt(0) : CharCode.Null);
+		consoleObservableLogger.debug(`<<< Exiting applyEdit(range=${range},text=${text})`);
 	}
 
 	public acceptEdit(range: IRange, eolCount: number, firstLineLength: number, lastLineLength: number, firstCharCode: number): void {
+		consoleObservableLogger.debug(`>>> Entering acceptEdit(range=${range},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 		this._acceptDeleteRange(range);
 		this._acceptInsertText(new Position(range.startLineNumber, range.startColumn), eolCount, firstLineLength, lastLineLength, firstCharCode);
 		this._updateEndLineNumber();
+		consoleObservableLogger.debug(`<<< Exiting acceptEdit(range=${range},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 	}
 
 	private _acceptDeleteRange(range: IRange): void {
 		if (range.startLineNumber === range.endLineNumber && range.startColumn === range.endColumn) {
+			consoleObservableLogger.debug(`>>> Entering _acceptDeleteRange(range=${range})`);
 			// Nothing to delete
+			consoleObservableLogger.debug(`<<< Exiting _acceptDeleteRange(range=${range})`);
 			return;
 		}
 
@@ -127,6 +154,7 @@ export class SparseMultilineTokens {
 			// this deletion completely encompasses this block
 			this._startLineNumber = 0;
 			this._tokens.clear();
+			consoleObservableLogger.debug(`_acceptDeleteRange(range=${range}): this._startLineNumber → ${this._startLineNumber}`);
 			return;
 		}
 
@@ -143,7 +171,9 @@ export class SparseMultilineTokens {
 	private _acceptInsertText(position: Position, eolCount: number, firstLineLength: number, lastLineLength: number, firstCharCode: number): void {
 
 		if (eolCount === 0 && firstLineLength === 0) {
+			consoleObservableLogger.debug(`>>> Entering _acceptInsertText(position=${position},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 			// Nothing to insert
+			consoleObservableLogger.debug(`<<< Exiting _acceptInsertText(position=${position},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 			return;
 		}
 
@@ -166,7 +196,11 @@ export class SparseMultilineTokens {
 	}
 
 	public reportIfInvalid(model: ITextModel): void {
+		consoleObservableLogger.debug(`>>> Entering reportIfInvalid(model=${model})`);
 		this._tokens.reportIfInvalid(model, this._startLineNumber);
+		consoleObservableLogger.debug(`<<< Exiting reportIfInvalid(model=${model})`);
+		consoleObservableLogger.debug(`>>> Entering reportIfInvalid(model=${model},startLineNumber=${startLineNumber})`);
+		consoleObservableLogger.debug(`<<< Exiting reportIfInvalid(model=${model},startLineNumber=${startLineNumber})`);
 	}
 }
 
@@ -196,7 +230,9 @@ class SparseMultilineTokensStorage {
 
 	public getMaxDeltaLine(): number {
 		const tokenCount = this._getTokenCount();
+		consoleObservableLogger.debug('>>> Entering getMaxDeltaLine()');
 		if (tokenCount === 0) {
+		consoleObservableLogger.debug('<<< Exiting getMaxDeltaLine()');
 			return -1;
 		}
 		return this._getDeltaLine(tokenCount - 1);
@@ -210,10 +246,13 @@ class SparseMultilineTokensStorage {
 		const startChar = this._getStartCharacter(0);
 		const maxDeltaLine = this._getDeltaLine(tokenCount - 1);
 		const endChar = this._getEndCharacter(tokenCount - 1);
+		consoleObservableLogger.debug(`getRange(): endChar → ${endChar}`);
 		return new Range(0, startChar + 1, maxDeltaLine, endChar + 1);
 	}
 
 	private _getTokenCount(): number {
+		consoleObservableLogger.debug('>>> Entering _getTokenCount()');
+		consoleObservableLogger.debug('<<< Exiting _getTokenCount()');
 		return this._tokenCount;
 	}
 
@@ -266,6 +305,8 @@ class SparseMultilineTokensStorage {
 	}
 
 	public clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
+		consoleObservableLogger.debug(`clear(): this._tokenCount → ${this._tokenCount}`);
 		this._tokenCount = 0;
 	}
 
@@ -275,6 +316,7 @@ class SparseMultilineTokensStorage {
 		let newTokenCount = 0;
 		let hasDeletedTokens = false;
 		let firstDeltaLine = 0;
+		consoleObservableLogger.debug(`removeTokens(startDeltaLine=${startDeltaLine},startChar=${startChar},endDeltaLine=${endDeltaLine},endChar=${endChar}): firstDeltaLine → ${firstDeltaLine}`);
 		for (let i = 0; i < tokenCount; i++) {
 			const srcOffset = 4 * i;
 			const tokenDeltaLine = tokens[srcOffset];
@@ -308,6 +350,7 @@ class SparseMultilineTokensStorage {
 
 		this._tokenCount = newTokenCount;
 
+		consoleObservableLogger.debug(`removeTokens(startDeltaLine=${startDeltaLine},startChar=${startChar},endDeltaLine=${endDeltaLine},endChar=${endChar}): _tokenCount → <redacted>`);
 		return firstDeltaLine;
 	}
 
@@ -509,6 +552,7 @@ class SparseMultilineTokensStorage {
 		const tokens = this._tokens;
 		const tokenCount = this._tokenCount;
 		for (let i = 0; i < tokenCount; i++) {
+			consoleObservableLogger.debug(`>>> Entering acceptInsertText(deltaLine=${deltaLine},character=${character},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 			const offset = 4 * i;
 			let tokenDeltaLine = tokens[offset];
 			let tokenStartCharacter = tokens[offset + 1];
@@ -564,6 +608,7 @@ class SparseMultilineTokensStorage {
 
 			tokens[offset] = tokenDeltaLine;
 			tokens[offset + 1] = tokenStartCharacter;
+			consoleObservableLogger.debug(`<<< Exiting acceptInsertText(deltaLine=${deltaLine},character=${character},eolCount=${eolCount},firstLineLength=${firstLineLength},lastLineLength=${lastLineLength},firstCharCode=${firstCharCode})`);
 			tokens[offset + 2] = tokenEndCharacter;
 		}
 	}
@@ -600,6 +645,8 @@ export class SparseLineTokens {
 	}
 
 	public getCount(): number {
+		consoleObservableLogger.debug('>>> Entering getCount()');
+		consoleObservableLogger.debug('<<< Exiting getCount()');
 		return this._tokens.length / 4;
 	}
 

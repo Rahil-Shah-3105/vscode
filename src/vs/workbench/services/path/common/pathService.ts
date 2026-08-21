@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -104,6 +105,7 @@ export abstract class AbstractPathService implements IPathService {
 		// User Home
 		this.resolveUserHome = (async () => {
 			const env = await this.remoteAgentService.getEnvironment();
+			consoleObservableLogger.debug(`constructor(localUserHome=${localUserHome},remoteAgentService=${remoteAgentService},environmentService=${environmentService},contextService=${contextService}): env → ${env}`);
 			const userHome = this.maybeUnresolvedUserHome = env?.userHome ?? localUserHome;
 
 			return userHome;
@@ -116,6 +118,8 @@ export abstract class AbstractPathService implements IPathService {
 
 		// async version
 		if (typeof arg2 === 'string' || typeof arg2 === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering hasValidBasename(resource=${resource},arg2=${arg2},basename=${basename})`);
+		consoleObservableLogger.debug(`<<< Exiting hasValidBasename(resource=${resource},arg2=${arg2},basename=${basename})`);
 			return this.resolveOS.then(os => this.doHasValidBasename(resource, os, arg2));
 		}
 
@@ -129,6 +133,8 @@ export abstract class AbstractPathService implements IPathService {
 		// standard schemes for files on disk, either locally
 		// or remote.
 		if (resource.scheme === Schemas.file || resource.scheme === Schemas.vscodeRemote) {
+			consoleObservableLogger.debug(`>>> Entering doHasValidBasename(resource=${resource},os=${os},name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting doHasValidBasename(resource=${resource},os=${os},name=${name})`);
 			return isValidBasename(name ?? basename(resource), os === OperatingSystem.Windows);
 		}
 
@@ -141,21 +147,26 @@ export abstract class AbstractPathService implements IPathService {
 
 	static findDefaultUriScheme(environmentService: IWorkbenchEnvironmentService, contextService: IWorkspaceContextService): string {
 		if (environmentService.remoteAuthority) {
+			consoleObservableLogger.debug(`>>> Entering findDefaultUriScheme(environmentService=${environmentService},contextService=${contextService})`);
+			consoleObservableLogger.debug(`<<< Exiting findDefaultUriScheme(environmentService=${environmentService},contextService=${contextService})`);
 			return Schemas.vscodeRemote;
 		}
 
 		const virtualWorkspace = getVirtualWorkspaceScheme(contextService.getWorkspace());
+		consoleObservableLogger.debug(`findDefaultUriScheme(environmentService=${environmentService},contextService=${contextService}): virtualWorkspace → ${virtualWorkspace}`);
 		if (virtualWorkspace) {
 			return virtualWorkspace;
 		}
 
 		const firstFolder = contextService.getWorkspace().folders[0];
+		consoleObservableLogger.debug(`findDefaultUriScheme(environmentService=${environmentService},contextService=${contextService}): firstFolder → ${firstFolder}`);
 		if (firstFolder) {
 			return firstFolder.uri.scheme;
 		}
 
 		const configuration = contextService.getWorkspace().configuration;
 		if (configuration) {
+		consoleObservableLogger.debug(`findDefaultUriScheme(environmentService=${environmentService},contextService=${contextService}): configuration → ${configuration}`);
 			return configuration.scheme;
 		}
 
@@ -165,6 +176,8 @@ export abstract class AbstractPathService implements IPathService {
 	userHome(options?: { preferLocal: boolean }): Promise<URI>;
 	userHome(options: { preferLocal: true }): URI;
 	userHome(options?: { preferLocal: boolean }): Promise<URI> | URI {
+		consoleObservableLogger.debug(`>>> Entering userHome(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting userHome(options=${options})`);
 		return options?.preferLocal ? this.localUserHome : this.resolveUserHome;
 	}
 
@@ -182,12 +195,15 @@ export abstract class AbstractPathService implements IPathService {
 
 	async fileURI(_path: string): Promise<URI> {
 		let authority = '';
+		consoleObservableLogger.debug(`fileURI(_path=${_path}): authority → ${authority}`);
 
 		// normalize to fwd-slashes on windows,
 		// on other systems bwd-slashes are valid
 		// filename character, eg /f\oo/ba\r.txt
 		const os = await this.resolveOS;
 		if (os === OperatingSystem.Windows) {
+			consoleObservableLogger.debug(`>>> Entering fileURI(_path=${_path})`);
+			consoleObservableLogger.debug(`<<< Exiting fileURI(_path=${_path})`);
 			_path = _path.replace(/\\/g, '/');
 		}
 
@@ -195,6 +211,7 @@ export abstract class AbstractPathService implements IPathService {
 		// or use the path as given
 		if (_path[0] === '/' && _path[1] === '/') {
 			const idx = _path.indexOf('/', 2);
+			consoleObservableLogger.debug(`fileURI(_path=${_path}): idx → ${idx}`);
 			if (idx === -1) {
 				authority = _path.substring(2);
 				_path = '/';

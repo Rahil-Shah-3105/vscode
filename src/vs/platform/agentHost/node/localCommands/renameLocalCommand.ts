@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,11 +25,16 @@ export class RenameLocalCommand extends Disposable implements ILocalChatCommand 
 
 	constructor(private readonly _context: ILocalChatCommandContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ILocalChatCommandContext=${ILocalChatCommandContext})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ILocalChatCommandContext=${ILocalChatCommandContext})`);
 	}
 
 	tryHandle(request: ILocalChatCommandRequest): ILocalChatCommandHandling | undefined {
 		const title = parseRenameCommand(request.text);
+		consoleObservableLogger.debug(`tryHandle(request=${request}): title → ${title}`);
 		if (title === undefined) {
+			consoleObservableLogger.debug(`>>> Entering tryHandle(request=${request})`);
+			consoleObservableLogger.debug(`<<< Exiting tryHandle(request=${request})`);
 			return undefined;
 		}
 		return { run: async () => this._run(request.turnChannel, request.turnId, title), suggestedTitle: title };
@@ -36,13 +42,17 @@ export class RenameLocalCommand extends Disposable implements ILocalChatCommand 
 
 	private _run(channel: ProtocolURI, turnId: string, title: string): void {
 		if (title.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _run(channel=${channel},turnId=${turnId},title=${title})`);
 			// `/rename` with no title: nothing to change; the dispatcher still
 			// completes the turn.
+			consoleObservableLogger.debug(`<<< Exiting _run(channel=${channel},turnId=${turnId},title=${title})`);
 			return;
 		}
 		const isAdditional = (uri: ProtocolURI): boolean => isAhpChatChannel(uri) && !isDefaultChatUri(uri);
 		const chatTarget = isAdditional(channel) ? channel : undefined;
+		consoleObservableLogger.debug(`_run(channel=${channel},turnId=${turnId},title=${title}): chatTarget → ${chatTarget}`);
 		const sessionChannel = isAhpChatChannel(channel) ? parseRequiredSessionUriFromChatUri(channel) : channel;
+		consoleObservableLogger.debug(`_run(channel=${channel},turnId=${turnId},title=${title}): sessionChannel → ${sessionChannel}`);
 		if (chatTarget) {
 			// Rename only this chat, independently of the session title.
 			this._context.updateChatTitle(sessionChannel, chatTarget, title);

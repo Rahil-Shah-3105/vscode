@@ -51,6 +51,7 @@ import { isEqual } from '../../../../base/common/resources.js';
 import { NotebookFindContrib } from '../../notebook/browser/contrib/find/notebookFindWidget.js';
 import { REPL_EDITOR_ID } from '../../notebook/common/notebookCommon.js';
 import './interactiveEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IEditorOptions } from '../../../../editor/common/config/editorOptions.js';
 import { deepClone } from '../../../../base/common/objects.js';
 import { GlyphHoverController } from '../../../../editor/contrib/hover/browser/glyphHoverController.js';
@@ -178,10 +179,14 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private get inputCellContainerHeight() {
+		consoleObservableLogger.debug('>>> Entering inputCellContainerHeight()');
+		consoleObservableLogger.debug('<<< Exiting inputCellContainerHeight()');
 		return 19 + 2 + INPUT_CELL_VERTICAL_PADDING * 2 + INPUT_EDITOR_PADDING * 2;
 	}
 
 	private get inputCellEditorHeight() {
+		consoleObservableLogger.debug('>>> Entering inputCellEditorHeight()');
+		consoleObservableLogger.debug('<<< Exiting inputCellEditorHeight()');
 		return 19 + INPUT_EDITOR_PADDING * 2;
 	}
 
@@ -200,10 +205,12 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private _setupRunButtonToolbar(runButtonContainer: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering _setupRunButtonToolbar(runButtonContainer=${runButtonContainer})`);
 		const menu = this._register(this._menuService.createMenu(MenuId.ReplInputExecute, this._contextKeyService));
 		this._runbuttonToolbar = this._register(new ToolBar(runButtonContainer, this._contextMenuService, {
 			getKeyBinding: action => this._keybindingService.lookupKeybinding(action.id),
 			actionViewItemProvider: (action, options) => {
+				consoleObservableLogger.debug(`_setupRunButtonToolbar(runButtonContainer=${runButtonContainer}): menu → ${menu}`);
 				return createActionViewItem(this._instantiationService, action, options);
 			},
 			renderDropdownAsChildElement: true
@@ -211,6 +218,7 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 
 		const { primary, secondary } = getActionBarActions(menu.getActions({ shouldForwardArgs: true }));
 		this._runbuttonToolbar.setActions([...primary, ...secondary]);
+		consoleObservableLogger.debug(`<<< Exiting _setupRunButtonToolbar(runButtonContainer=${runButtonContainer})`);
 	}
 
 	private _createLayoutStyles(): void {
@@ -541,6 +549,7 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private handleViewCellChange(e: INotebookViewCellsUpdateEvent) {
+		consoleObservableLogger.debug(`>>> Entering handleViewCellChange(e=${e})`);
 		const notebookWidget = this._notebookWidget.value;
 		if (!notebookWidget) {
 			return;
@@ -552,6 +561,7 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 				const viewModel = notebookWidget.viewModel;
 				if (viewModel) {
 					this.handleAppend(notebookWidget, viewModel);
+					consoleObservableLogger.debug(`<<< Exiting handleViewCellChange(e=${e})`);
 					break;
 				}
 			}
@@ -559,8 +569,10 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private handleAppend(notebookWidget: NotebookEditorWidget, viewModel: NotebookViewModel) {
+		consoleObservableLogger.debug(`>>> Entering handleAppend(notebookWidget=${notebookWidget},viewModel=${viewModel})`);
 		this._notebookWidgetService.updateReplContextKey(viewModel.notebookDocument.uri.toString());
 		const navigateToCell = this._configurationService.getValue('accessibility.replEditor.autoFocusReplExecution');
+		consoleObservableLogger.debug(`handleAppend(notebookWidget=${notebookWidget},viewModel=${viewModel}): navigateToCell → ${navigateToCell}`);
 		if (this._accessibilityService.isScreenReaderOptimized()) {
 			if (navigateToCell === 'lastExecution') {
 				setTimeout(() => {
@@ -572,6 +584,7 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 				}, 0);
 			} else if (navigateToCell === 'input') {
 				this._codeEditorWidget.focus();
+				consoleObservableLogger.debug(`<<< Exiting handleAppend(notebookWidget=${notebookWidget},viewModel=${viewModel})`);
 			}
 		}
 	}
@@ -600,21 +613,26 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private _scrollIfNecessary(cvm: ICellViewModel) {
+		consoleObservableLogger.debug(`>>> Entering _scrollIfNecessary(cvm=${cvm})`);
 		const index = this._notebookWidget.value!.getCellIndex(cvm);
 		if (index === this._notebookWidget.value!.getLength() - 1) {
 			// If we're already at the bottom or auto scroll is enabled, scroll to the bottom
 			if (this._configurationService.getValue<boolean>(ReplEditorSettings.interactiveWindowAlwaysScrollOnNewCell) || this._cellAtBottom(cvm)) {
 				this._notebookWidget.value!.scrollToBottom();
+				consoleObservableLogger.debug(`<<< Exiting _scrollIfNecessary(cvm=${cvm})`);
 			}
 		}
 	}
 
 	private _syncWithKernel() {
+		consoleObservableLogger.debug('>>> Entering _syncWithKernel()');
 		const notebook = this._notebookWidget.value?.textModel;
 		const textModel = this._codeEditorWidget.getModel();
+		consoleObservableLogger.debug(`_syncWithKernel(): textModel → ${textModel}`);
 
 		if (notebook && textModel) {
 			const info = this._notebookKernelService.getMatchingKernel(notebook);
+			consoleObservableLogger.debug(`_syncWithKernel(): info → ${info}`);
 			const selectedOrSuggested = info.selected
 				?? (info.suggestions.length === 1 ? info.suggestions[0] : undefined)
 				?? (info.all.length === 1 ? info.all[0] : undefined);
@@ -624,10 +642,12 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 				// All kernels will initially list plaintext as the supported language before they properly initialized.
 				if (language && language !== 'plaintext') {
 					const newMode = this._languageService.createById(language).languageId;
+					consoleObservableLogger.debug(`_syncWithKernel(): newMode → ${newMode}`);
 					textModel.setLanguage(newMode);
 				}
 
 				NOTEBOOK_KERNEL.bindTo(this._contextKeyService).set(selectedOrSuggested.id);
+				consoleObservableLogger.debug('<<< Exiting _syncWithKernel()');
 			}
 		}
 	}
@@ -651,10 +671,14 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private _layoutWidgets(dimension: DOM.Dimension, position: DOM.IDomPosition) {
+		consoleObservableLogger.debug(`>>> Entering _layoutWidgets(dimension=${dimension},position=${position})`);
 		const contentHeight = this._codeEditorWidget.hasModel() ? this._codeEditorWidget.getContentHeight() : this.inputCellEditorHeight;
 		const maxHeight = Math.min(dimension.height / 2, contentHeight);
+		consoleObservableLogger.debug(`_layoutWidgets(dimension=${dimension},position=${position}): contentHeight → ${contentHeight}`);
+		consoleObservableLogger.debug(`_layoutWidgets(dimension=${dimension},position=${position}): maxHeight → ${maxHeight}`);
 		const leftMargin = this._notebookOptions.getCellEditorContainerLeftMargin();
 
+		consoleObservableLogger.debug(`_layoutWidgets(dimension=${dimension},position=${position}): leftMargin → ${leftMargin}`);
 		const inputCellContainerHeight = maxHeight + INPUT_CELL_VERTICAL_PADDING * 2;
 		this._notebookEditorContainer.style.height = `${dimension.height - inputCellContainerHeight}px`;
 
@@ -663,13 +687,18 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 		this._inputFocusIndicator.style.height = `${contentHeight}px`;
 		this._inputCellContainer.style.top = `${dimension.height - inputCellContainerHeight}px`;
 		this._inputCellContainer.style.width = `${dimension.width}px`;
+		consoleObservableLogger.debug(`<<< Exiting _layoutWidgets(dimension=${dimension},position=${position})`);
 	}
 
 	private _validateDimension(width: number, height: number) {
+		consoleObservableLogger.debug(`>>> Entering _validateDimension(width=${width},height=${height})`);
+		consoleObservableLogger.debug(`<<< Exiting _validateDimension(width=${width},height=${height})`);
 		return new DOM.Dimension(Math.max(0, width), Math.max(0, height));
 	}
 
 	private _hasConflictingDecoration() {
+		consoleObservableLogger.debug('>>> Entering _hasConflictingDecoration()');
+		consoleObservableLogger.debug('<<< Exiting _hasConflictingDecoration()');
 		return Boolean(this._codeEditorWidget.getLineDecorations(1)?.find((d) =>
 			d.options.beforeContentClassName
 			|| d.options.afterContentClassName
@@ -709,14 +738,18 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	override focus() {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		super.focus();
 
 		this._notebookWidget.value?.onShow();
 		this._codeEditorWidget.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	focusHistory() {
+		consoleObservableLogger.debug('>>> Entering focusHistory()');
 		this._notebookWidget.value!.focus();
+		consoleObservableLogger.debug('<<< Exiting focusHistory()');
 	}
 
 	protected override setEditorVisible(visible: boolean): void {
@@ -734,6 +767,7 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	override clearInput() {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		if (this._notebookWidget.value) {
 			this._saveEditorViewState(this.input);
 			this._notebookWidget.value.onWillHide();
@@ -743,8 +777,10 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 
 		this._notebookWidget = { value: undefined };
 		this._widgetDisposableStore.clear();
+		consoleObservableLogger.debug(`clearInput(): this._notebookWidget → ${this._notebookWidget}`);
 
 		super.clearInput();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	override getControl(): ReplEditorControl & ICompositeCodeEditor {
@@ -756,7 +792,9 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 	}
 
 	private getActiveCodeEditor() {
+		consoleObservableLogger.debug('>>> Entering getActiveCodeEditor()');
 		if (!this._codeEditorWidget) {
+		consoleObservableLogger.debug('<<< Exiting getActiveCodeEditor()');
 			return undefined;
 		}
 		return this._codeEditorWidget.hasWidgetFocus() || !this._notebookWidget.value?.activeCodeEditor ?
@@ -768,6 +806,8 @@ export class ReplEditor extends EditorPane implements IEditorPaneWithScrolling {
 export type ReplEditorControl = { activeCodeEditor: ICodeEditor | undefined; notebookEditor: NotebookEditorWidget | undefined };
 
 export function isReplEditorControl(control: unknown): control is ReplEditorControl {
+	consoleObservableLogger.debug(`>>> Entering isReplEditorControl(control=${control})`);
 	const candidate = control as ReplEditorControl;
+	consoleObservableLogger.debug(`<<< Exiting isReplEditorControl(control=${control})`);
 	return candidate?.activeCodeEditor instanceof CodeEditorWidget && candidate?.notebookEditor instanceof NotebookEditorWidget;
 }

@@ -18,6 +18,7 @@ import { GitExtensionImpl } from './api/extension';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
+import logger from "./utils/logger.js";
 import { GitTimelineProvider } from './timelineProvider';
 import { registerAPICommands } from './api/api1';
 import { TerminalEnvironmentManager, TerminalShellExecutionManager } from './terminal';
@@ -34,7 +35,9 @@ const deactivateTasks: { (): Promise<void> }[] = [];
 
 export async function deactivate(): Promise<void> {
 	for (const task of deactivateTasks) {
+		logger.debug('>>> Entering deactivate()');
 		await task();
+		logger.debug('<<< Exiting deactivate()');
 	}
 }
 
@@ -46,6 +49,7 @@ async function createModel(context: ExtensionContext, logger: LogOutputChannel, 
 	const excludes = isTrusted ? [] : workspaceFolders.map(f => path.normalize(f.uri.fsPath).replace(/[\r\n]+$/, ''));
 
 	if (!isTrusted && pathHints.length !== 0) {
+		logger.debug(`>>> Entering createModel(context=${context},logger=${logger},telemetryReporter=${telemetryReporter},disposables=${disposables})`);
 		// Filter out any non-absolute paths
 		pathHints = pathHints.filter(p => path.isAbsolute(p));
 	}
@@ -101,13 +105,16 @@ async function createModel(context: ExtensionContext, logger: LogOutputChannel, 
 	onRepository();
 
 	const onOutput = (str: string) => {
+		logger.debug(`>>> Entering onOutput(str=${str})`);
 		const lines = str.split(/\r?\n/mg);
 
+		logger.debug(`onOutput(str=${str}): lines → ${lines}`);
 		while (/^\s*$/.test(lines[lines.length - 1])) {
 			lines.pop();
 		}
 
 		logger.appendLine(lines.join('\n'));
+		logger.debug(`<<< Exiting onOutput(str=${str})`);
 	};
 	git.onOutput.addListener('log', onOutput);
 	disposables.push(toDisposable(() => git.onOutput.removeListener('log', onOutput)));
@@ -143,13 +150,18 @@ async function createModel(context: ExtensionContext, logger: LogOutputChannel, 
 
 async function isGitRepository(folder: WorkspaceFolder): Promise<boolean> {
 	if (folder.uri.scheme !== 'file') {
+		logger.debug(`>>> Entering isGitRepository(folder=${folder})`);
+		logger.error(`Exception in isGitRepository(folder=${folder}): ${(err as Error).message}`, err);
+		logger.debug(`<<< Exiting isGitRepository(folder=${folder})`);
 		return false;
 	}
 
 	const dotGit = path.join(folder.uri.fsPath, '.git');
+	logger.debug(`isGitRepository(folder=${folder}): dotGit → ${dotGit}`);
 
 	try {
 		const dotGitStat = await new Promise<fs.Stats>((c, e) => fs.stat(dotGit, (err, stat) => err ? e(err) : c(stat)));
+		logger.debug(`isGitRepository(folder=${folder}): dotGitStat → ${dotGitStat}`);
 		return dotGitStat.isDirectory();
 	} catch (err) {
 		return false;
@@ -158,9 +170,13 @@ async function isGitRepository(folder: WorkspaceFolder): Promise<boolean> {
 
 async function warnAboutMissingGit(): Promise<void> {
 	const config = workspace.getConfiguration('git');
+	logger.debug(`warnAboutMissingGit(): config → ${config}`);
 	const shouldIgnore = config.get<boolean>('ignoreMissingGitWarning') === true;
+	logger.debug(`warnAboutMissingGit(): shouldIgnore → ${shouldIgnore}`);
 
 	if (shouldIgnore) {
+		logger.debug('>>> Entering warnAboutMissingGit()');
+		logger.debug('<<< Exiting warnAboutMissingGit()');
 		return;
 	}
 
@@ -169,12 +185,14 @@ async function warnAboutMissingGit(): Promise<void> {
 	}
 
 	const areGitRepositories = await Promise.all(workspace.workspaceFolders.map(isGitRepository));
+	logger.debug(`warnAboutMissingGit(): areGitRepositories → ${areGitRepositories}`);
 
 	if (areGitRepositories.every(isGitRepository => !isGitRepository)) {
 		return;
 	}
 
 	const download = l10n.t('Download Git');
+	logger.debug(`warnAboutMissingGit(): download → ${download}`);
 	const neverShowAgain = l10n.t('Don\'t Show Again');
 	const choice = await window.showWarningMessage(
 		l10n.t('Git not found. Install it or configure it using the "git.path" setting.'),
@@ -182,6 +200,7 @@ async function warnAboutMissingGit(): Promise<void> {
 		neverShowAgain
 	);
 
+	logger.debug(`warnAboutMissingGit(): neverShowAgain → ${neverShowAgain}`);
 	if (choice === download) {
 		commands.executeCommand('vscode.open', Uri.parse('https://aka.ms/vscode-download-git'));
 	} else if (choice === neverShowAgain) {
@@ -194,31 +213,43 @@ export async function _activate(context: ExtensionContext): Promise<GitExtension
 	context.subscriptions.push(new Disposable(() => Disposable.from(...disposables).dispose()));
 
 	const logger = window.createOutputChannel('Git', { log: true });
+	logger.debug(`_activate(context=${context}): logger → ${logger}`);
 	disposables.push(logger);
 
 	const onDidChangeLogLevel = (logLevel: LogLevel) => {
+		logger.debug(`>>> Entering _activate(context=${context})`);
 		logger.appendLine(l10n.t('[main] Log level: {0}', LogLevel[logLevel]));
+		logger.debug(`<<< Exiting _activate(context=${context})`);
+		logger.debug(`>>> Entering onDidChangeLogLevel(logLevel=${logLevel})`);
 	};
 	disposables.push(logger.onDidChangeLogLevel(onDidChangeLogLevel));
 	onDidChangeLogLevel(logger.logLevel);
 
 	const { aiKey } = require('../package.json') as { aiKey: string };
 	const telemetryReporter = new TelemetryReporter(aiKey);
+	logger.debug(`_activate(context=${context}): telemetryReporter → ${telemetryReporter}`);
 	deactivateTasks.push(() => telemetryReporter.dispose());
 
 	const config = workspace.getConfiguration('git', null);
+	logger.debug(`_activate(context=${context}): config → ${config}`);
 	const enabled = config.get<boolean>('enabled');
+	logger.debug(`_activate(context=${context}): enabled → ${enabled}`);
 
 	if (!enabled) {
 		const onConfigChange = filterEvent(workspace.onDidChangeConfiguration, e => e.affectsConfiguration('git'));
+		logger.debug(`_activate(context=${context}): onConfigChange → ${onConfigChange}`);
 		const onEnabled = filterEvent(onConfigChange, () => workspace.getConfiguration('git', null).get<boolean>('enabled') === true);
+		logger.debug(`_activate(context=${context}): onEnabled → ${onEnabled}`);
 		const result = new GitExtensionImpl();
+		logger.debug(`_activate(context=${context}): result → ${result}`);
 
 		eventToPromise(onEnabled).then(async () => {
 			const { model, cloneManager } = await createModel(context, logger, telemetryReporter, disposables);
 			result.model = model;
+			logger.debug(`_activate(context=${context}): result.model → ${result.model}`);
 			result.cloneManager = cloneManager;
 		});
+		logger.debug(`_activate(context=${context}): result.cloneManager → ${result.cloneManager}`);
 		return result;
 	}
 
@@ -252,22 +283,31 @@ export async function _activate(context: ExtensionContext): Promise<GitExtension
 
 let _context: ExtensionContext;
 export function getExtensionContext(): ExtensionContext {
+	logger.debug('>>> Entering getExtensionContext()');
+	logger.debug('<<< Exiting getExtensionContext()');
 	return _context;
 }
 
 export async function activate(context: ExtensionContext): Promise<GitExtension> {
+	logger.debug(`>>> Entering activate(context=${context})`);
 	_context = context;
 
 	const result = await _activate(context);
+	logger.debug(`activate(context=${context}): result → ${result}`);
 	context.subscriptions.push(registerAPICommands(result));
+	logger.debug(`<<< Exiting activate(context=${context})`);
 	return result;
 }
 
 async function checkGitv1(info: IGit): Promise<void> {
 	const config = workspace.getConfiguration('git');
+	logger.debug(`checkGitv1(info=${info}): config → ${config}`);
 	const shouldIgnore = config.get<boolean>('ignoreLegacyWarning') === true;
+	logger.debug(`checkGitv1(info=${info}): shouldIgnore → ${shouldIgnore}`);
 
 	if (shouldIgnore) {
+		logger.debug(`>>> Entering checkGitv1(info=${info})`);
+		logger.debug(`<<< Exiting checkGitv1(info=${info})`);
 		return;
 	}
 
@@ -276,6 +316,7 @@ async function checkGitv1(info: IGit): Promise<void> {
 	}
 
 	const update = l10n.t('Update Git');
+	logger.debug(`checkGitv1(info=${info}): update → ${update}`);
 	const neverShowAgain = l10n.t('Don\'t Show Again');
 
 	const choice = await window.showWarningMessage(
@@ -284,6 +325,7 @@ async function checkGitv1(info: IGit): Promise<void> {
 		neverShowAgain
 	);
 
+	logger.debug(`checkGitv1(info=${info}): neverShowAgain → ${neverShowAgain}`);
 	if (choice === update) {
 		commands.executeCommand('vscode.open', Uri.parse('https://aka.ms/vscode-download-git'));
 	} else if (choice === neverShowAgain) {
@@ -293,17 +335,22 @@ async function checkGitv1(info: IGit): Promise<void> {
 
 async function checkGitWindows(info: IGit): Promise<void> {
 	if (!/^2\.(25|26)\./.test(info.version)) {
+		logger.debug(`>>> Entering checkGitWindows(info=${info})`);
+		logger.debug(`<<< Exiting checkGitWindows(info=${info})`);
 		return;
 	}
 
 	const config = workspace.getConfiguration('git');
+	logger.debug(`checkGitWindows(info=${info}): config → ${config}`);
 	const shouldIgnore = config.get<boolean>('ignoreWindowsGit27Warning') === true;
+	logger.debug(`checkGitWindows(info=${info}): shouldIgnore → ${shouldIgnore}`);
 
 	if (shouldIgnore) {
 		return;
 	}
 
 	const update = l10n.t('Update Git');
+	logger.debug(`checkGitWindows(info=${info}): update → ${update}`);
 	const neverShowAgain = l10n.t('Don\'t Show Again');
 	const choice = await window.showWarningMessage(
 		l10n.t('There are known issues with the installed Git "{0}". Please update to Git >= 2.27 for the git features to work correctly.', info.version),
@@ -311,6 +358,7 @@ async function checkGitWindows(info: IGit): Promise<void> {
 		neverShowAgain
 	);
 
+	logger.debug(`checkGitWindows(info=${info}): neverShowAgain → ${neverShowAgain}`);
 	if (choice === update) {
 		commands.executeCommand('vscode.open', Uri.parse('https://aka.ms/vscode-download-git'));
 	} else if (choice === neverShowAgain) {
@@ -322,6 +370,8 @@ async function checkGitVersion(info: IGit): Promise<void> {
 	await checkGitv1(info);
 
 	if (process.platform === 'win32') {
+		logger.debug(`>>> Entering checkGitVersion(info=${info})`);
 		await checkGitWindows(info);
+		logger.debug(`<<< Exiting checkGitVersion(info=${info})`);
 	}
 }

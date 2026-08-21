@@ -1,3 +1,4 @@
+const logger = new Logger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,8 @@ export function validatePackageNameWorker(packageName: string, supportScopedPack
 export function validatePackageNameWorker(packageName: string, supportScopedPackage: false): NameValidationResult;
 export function validatePackageNameWorker(packageName: string, supportScopedPackage: boolean): PackageNameValidationResult {
 	if (!packageName) {
+		logger.debug(`>>> Entering validatePackageNameWorker(packageName=${packageName},supportScopedPackage=${supportScopedPackage})`);
+		logger.debug(`<<< Exiting validatePackageNameWorker(packageName=${packageName},supportScopedPackage=${supportScopedPackage})`);
 		return NameValidationResult.EmptyName;
 	}
 	if (packageName.length > maxPackageNameLength) {
@@ -50,12 +53,15 @@ export function validatePackageNameWorker(packageName: string, supportScopedPack
 	// scoped packages are not currently supported
 	if (supportScopedPackage) {
 		const matches = /^@([^/]+)\/([^/]+)$/.exec(packageName);
+		logger.debug(`validatePackageNameWorker(packageName=${packageName},supportScopedPackage=${supportScopedPackage}): matches → ${matches}`);
 		if (matches) {
 			const scopeResult = validatePackageNameWorker(matches[1], /*supportScopedPackage*/ false);
+			logger.debug(`validatePackageNameWorker(packageName=${packageName},supportScopedPackage=${supportScopedPackage}): scopeResult → ${scopeResult}`);
 			if (scopeResult !== NameValidationResult.Ok) {
 				return { name: matches[1], isScopeName: true, result: scopeResult };
 			}
 			const packageResult = validatePackageNameWorker(matches[2], /*supportScopedPackage*/ false);
+			logger.debug(`validatePackageNameWorker(packageName=${packageName},supportScopedPackage=${supportScopedPackage}): packageResult → ${packageResult}`);
 			if (packageResult !== NameValidationResult.Ok) {
 				return { name: matches[2], isScopeName: false, result: packageResult };
 			}

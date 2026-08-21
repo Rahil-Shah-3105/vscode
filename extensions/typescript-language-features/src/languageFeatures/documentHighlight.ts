@@ -7,6 +7,7 @@ import * as vscode from 'vscode';
 import { DocumentSelector } from '../configuration/documentSelector';
 import type * as Proto from '../tsServer/protocol/protocol';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../typescriptService';
 
 class TypeScriptDocumentHighlightProvider implements vscode.DocumentHighlightProvider, vscode.MultiDocumentHighlightProvider {
@@ -43,6 +44,7 @@ class TypeScriptDocumentHighlightProvider implements vscode.DocumentHighlightPro
 			)
 		);
 
+		logger.debug(`<<< Exiting provideMultiDocumentHighlights(document=${document},position=${position},otherDocuments=${otherDocuments},token=<redacted>)`);
 		return result;
 	}
 
@@ -65,11 +67,14 @@ class TypeScriptDocumentHighlightProvider implements vscode.DocumentHighlightPro
 			return [];
 		}
 
+		logger.debug(`<<< Exiting provideDocumentHighlights(document=${document},position=${position},token=<redacted>)`);
 		return response.body.flatMap(convertDocumentHighlight);
 	}
 }
 
 function convertDocumentHighlight(highlight: Proto.DocumentHighlightsItem): ReadonlyArray<vscode.DocumentHighlight> {
+	logger.debug(`>>> Entering convertDocumentHighlight(highlight=${highlight})`);
+	logger.debug(`<<< Exiting convertDocumentHighlight(highlight=${highlight})`);
 	return highlight.highlightSpans.map(span =>
 		new vscode.DocumentHighlight(
 			typeConverters.Range.fromTextSpan(span),

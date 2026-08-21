@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionBar } from '../../../../../base/browser/ui/actionbar/actionbar.js';
 import { Button } from '../../../../../base/browser/ui/button/button.js';
 import { IListVirtualDelegate } from '../../../../../base/browser/ui/list/list.js';
@@ -61,10 +62,14 @@ interface IArtifactLeafNode {
 type ArtifactTreeElement = IArtifactGroupNode | IArtifactLeafNode;
 
 function isGroupNode(element: ArtifactTreeElement): element is IArtifactGroupNode {
+	consoleObservableLogger.debug(`>>> Entering isGroupNode(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isGroupNode(element=${element})`);
 	return element.kind === 'group';
 }
 
 function isLeafNode(element: ArtifactTreeElement): element is IArtifactLeafNode {
+	consoleObservableLogger.debug(`>>> Entering isLeafNode(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isLeafNode(element=${element})`);
 	return element.kind === 'leaf';
 }
 
@@ -121,6 +126,7 @@ export class ChatArtifactsWidget extends Disposable {
 
 		this._register(autorun(reader => {
 			const artifacts = this._currentArtifacts.read(reader);
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): artifacts → ${artifacts}`);
 
 			dom.clearNode(this.domNode);
 
@@ -132,12 +138,17 @@ export class ChatArtifactsWidget extends Disposable {
 			const store = reader.store;
 
 			const expandoContainer = dom.$('.chat-artifacts-expand');
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): expandoContainer → ${expandoContainer}`);
 			const headerButton = store.add(new Button(expandoContainer, { supportIcons: true }));
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): headerButton → ${headerButton}`);
 
 			const titleSection = dom.$('.chat-artifacts-title-section');
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): titleSection → ${titleSection}`);
 			const expandIcon = dom.$('.expand-icon.codicon');
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): expandIcon → ${expandIcon}`);
 			expandIcon.setAttribute('aria-hidden', 'true');
 			const titleElement = dom.$('.chat-artifacts-title');
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): titleElement → ${titleElement}`);
 
 			titleSection.appendChild(expandIcon);
 			titleSection.appendChild(titleElement);
@@ -146,6 +157,7 @@ export class ChatArtifactsWidget extends Disposable {
 			this.domNode.appendChild(expandoContainer);
 
 			const listContainer = dom.$('.chat-artifacts-list');
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): listContainer → ${listContainer}`);
 			this.domNode.appendChild(listContainer);
 
 			const tree = store.add(this._instantiationService.createInstance(
@@ -163,6 +175,7 @@ export class ChatArtifactsWidget extends Disposable {
 				},
 			));
 
+			consoleObservableLogger.debug(`constructor(_chatArtifactsService=${_chatArtifactsService},_instantiationService=${_instantiationService},_openerService=${_openerService},_configurationService=${_configurationService},_commandService=${_commandService},_fileService=${_fileService},_fileDialogService=${_fileDialogService},_chatImageCarouselService=${_chatImageCarouselService}): tree → ${tree}`);
 			store.add(tree.onDidOpen(e => {
 				if (!e.element) {
 					return;
@@ -208,21 +221,27 @@ export class ChatArtifactsWidget extends Disposable {
 	}
 
 	setSessionResource(sessionResource: URI | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setSessionResource(sessionResource=${sessionResource})`);
 		this._sessionResource.set(sessionResource, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setSessionResource(sessionResource=${sessionResource})`);
 	}
 
 	/** Add the list to its slot in the chat input stack. */
 	attachTo(slot: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering attachTo(slot=${slot})`);
 		this._slot = slot;
 		slot.appendChild(this.domNode);
 		setChatInputStackSlot(slot, this._visible ? ChatInputStackSlot.Docked : ChatInputStackSlot.Empty);
+		consoleObservableLogger.debug(`attachTo(slot=${slot}): this._slot → ${this._slot}`);
 	}
 
 	/** Show or hide the list, and report the same to the stack. */
 	private _setVisible(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _setVisible(visible=${visible})`);
 		this._visible = visible;
 		this.domNode.style.display = visible ? '' : 'none';
 		setChatInputStackSlot(this._slot, visible ? ChatInputStackSlot.Docked : ChatInputStackSlot.Empty);
+		consoleObservableLogger.debug(`_setVisible(visible=${visible}): this._visible → ${this._visible}`);
 	}
 
 	private async _openGroupInCarousel(group: IArtifactGroupNode): Promise<void> {
@@ -230,15 +249,20 @@ export class ChatArtifactsWidget extends Disposable {
 		// all images from the chat widget session automatically.
 		const first = group.artifacts[0];
 		if (first?.uri) {
+			consoleObservableLogger.debug(`>>> Entering _openGroupInCarousel(group=${group})`);
 			await this._chatImageCarouselService.openCarouselAtResource(URI.parse(first.uri));
+			consoleObservableLogger.debug(`<<< Exiting _openGroupInCarousel(group=${group})`);
 		}
 	}
 
 	private _openLeafArtifact(artifact: IChatArtifact): void {
 		if (artifact.type === 'screenshot' && this._configurationService.getValue<boolean>(ChatConfiguration.ImageCarouselEnabled)) {
+			consoleObservableLogger.debug(`>>> Entering _openLeafArtifact(artifact=${artifact})`);
+			consoleObservableLogger.debug(`<<< Exiting _openLeafArtifact(artifact=${artifact})`);
 			this._openScreenshotInCarousel(artifact);
 		} else if (artifact.uri) {
 			const uri = URI.parse(artifact.uri);
+			consoleObservableLogger.debug(`_openLeafArtifact(artifact=${artifact}): uri → ${uri}`);
 			if (ChatMemoryFileResource.isChatMemoryFileUri(uri)) {
 				this._openMemoryFileArtifact(uri);
 			} else {
@@ -253,7 +277,9 @@ export class ChatArtifactsWidget extends Disposable {
 
 	private async _openScreenshotInCarousel(clicked: IChatArtifact): Promise<void> {
 		if (clicked.uri) {
+			consoleObservableLogger.debug(`>>> Entering _openScreenshotInCarousel(clicked=${clicked})`);
 			await this._chatImageCarouselService.openCarouselAtResource(URI.parse(clicked.uri));
+			consoleObservableLogger.debug(`<<< Exiting _openScreenshotInCarousel(clicked=${clicked})`);
 		}
 	}
 
@@ -265,7 +291,9 @@ export class ChatArtifactsWidget extends Disposable {
 			sessionResource,
 		);
 		if (resolvedUriStr) {
+			consoleObservableLogger.debug(`>>> Entering _openMemoryFileArtifact(uri=${uri})`);
 			const resolvedUri = URI.parse(resolvedUriStr);
+			consoleObservableLogger.debug(`<<< Exiting _openMemoryFileArtifact(uri=${uri})`);
 			const editorOverride = getEditorOverrideForChatResource(resolvedUri, this._configurationService);
 			this._openerService.open(resolvedUri, {
 				fromUserGesture: true,
@@ -276,7 +304,10 @@ export class ChatArtifactsWidget extends Disposable {
 
 	private _clearSource(source: ArtifactSource): void {
 		const artifacts = this._currentArtifacts.get();
+		consoleObservableLogger.debug(`_clearSource(source=${source}): artifacts → ${artifacts}`);
 		if (!artifacts) {
+			consoleObservableLogger.debug(`>>> Entering _clearSource(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting _clearSource(source=${source})`);
 			return;
 		}
 		switch (source.kind) {
@@ -291,8 +322,11 @@ export class ChatArtifactsWidget extends Disposable {
 
 	private async _saveArtifact(artifact: IChatArtifact): Promise<void> {
 		const sourceUri = URI.parse(artifact.uri);
+		consoleObservableLogger.debug(`_saveArtifact(artifact=${artifact}): sourceUri → ${sourceUri}`);
 		const defaultFileName = sourceUri.path.split('/').pop() ?? artifact.label;
+		consoleObservableLogger.debug(`_saveArtifact(artifact=${artifact}): defaultFileName → ${defaultFileName}`);
 		const defaultPath = await this._fileDialogService.defaultFilePath();
+		consoleObservableLogger.debug(`_saveArtifact(artifact=${artifact}): defaultPath → ${defaultPath}`);
 		const defaultUri = URI.joinPath(defaultPath, defaultFileName);
 
 		const targetUri = await this._fileDialogService.showSaveDialog({
@@ -300,9 +334,13 @@ export class ChatArtifactsWidget extends Disposable {
 			title: localize('chat.artifacts.saveDialog.title', "Save Artifact"),
 		});
 
+		consoleObservableLogger.debug(`_saveArtifact(artifact=${artifact}): defaultUri → ${defaultUri}`);
+		consoleObservableLogger.debug(`_saveArtifact(artifact=${artifact}): targetUri → ${targetUri}`);
 		if (targetUri) {
+			consoleObservableLogger.debug(`>>> Entering _saveArtifact(artifact=${artifact})`);
 			const content = await this._fileService.readFile(sourceUri);
 			await this._fileService.writeFile(targetUri, content.value);
+			consoleObservableLogger.debug(`_saveArtifact(artifact=${artifact}): content → ${content}`);
 		}
 	}
 }
@@ -314,6 +352,7 @@ function sourceDisplayName(source: ArtifactSource): string {
 		case 'rules': return localize('chat.artifacts.source.rules', "Rules");
 		case 'agent': return localize('chat.artifacts.source.agent', "Agent");
 		case 'subagent': return source.name ?? localize('chat.artifacts.source.subagent', "Subagent");
+		consoleObservableLogger.debug(`<<< Exiting sourceDisplayName(source=${source})`);
 	}
 }
 
@@ -322,14 +361,19 @@ function buildTreeElementsFromGroups(sourceGroups: readonly IArtifactSourceGroup
 
 	for (const sourceGroup of sourceGroups) {
 		const prefix = multiSource ? sourceDisplayName(sourceGroup.source) : undefined;
+		consoleObservableLogger.debug(`buildTreeElementsFromGroups(sourceGroups=${sourceGroups},multiSource=${multiSource},onClearSource=${onClearSource}): prefix → ${prefix}`);
 		const clearable = sourceGroup.source.kind !== 'rules';
+		consoleObservableLogger.debug(`buildTreeElementsFromGroups(sourceGroups=${sourceGroups},multiSource=${multiSource},onClearSource=${onClearSource}): clearable → ${clearable}`);
 		const onClear = clearable ? () => onClearSource(sourceGroup.source) : undefined;
+		consoleObservableLogger.debug(`buildTreeElementsFromGroups(sourceGroups=${sourceGroups},multiSource=${multiSource},onClearSource=${onClearSource}): onClear → ${onClear}`);
 		const groups = new Map<string, { config: { groupName: string; onlyShowGroup: boolean }; artifacts: IChatArtifact[] }>();
+		consoleObservableLogger.debug(`buildTreeElementsFromGroups(sourceGroups=${sourceGroups},multiSource=${multiSource},onClearSource=${onClearSource}): groups → ${groups}`);
 		const ungrouped: IChatArtifact[] = [];
 
 		for (const artifact of sourceGroup.artifacts) {
 			if (artifact.groupName) {
 				let group = groups.get(artifact.groupName);
+				consoleObservableLogger.debug(`buildTreeElementsFromGroups(sourceGroups=${sourceGroups},multiSource=${multiSource},onClearSource=${onClearSource}): group → ${group}`);
 				if (!group) {
 					group = { config: { groupName: artifact.groupName, onlyShowGroup: artifact.onlyShowGroup ?? false }, artifacts: [] };
 					groups.set(artifact.groupName, group);
@@ -401,6 +445,7 @@ function buildTreeElementsFromGroups(sourceGroups: readonly IArtifactSourceGroup
 function countVisibleRows(elements: IObjectTreeElement<ArtifactTreeElement>[]): number {
 	let count = 0;
 	for (const el of elements) {
+		consoleObservableLogger.debug(`>>> Entering countVisibleRows(elements=${elements})`);
 		count++; // The element itself
 		if (el.children && !el.collapsed) {
 			count += countVisibleRows([...el.children]);
@@ -411,9 +456,13 @@ function countVisibleRows(elements: IObjectTreeElement<ArtifactTreeElement>[]): 
 
 class ChatArtifactsTreeDelegate implements IListVirtualDelegate<ArtifactTreeElement> {
 	getHeight(): number {
+		consoleObservableLogger.debug('>>> Entering getHeight()');
+		consoleObservableLogger.debug('<<< Exiting getHeight()');
 		return ChatArtifactsWidget.ELEMENT_HEIGHT;
 	}
 	getTemplateId(element: ArtifactTreeElement): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return isGroupNode(element)
 			? ChatArtifactGroupRenderer.TEMPLATE_ID
 			: ChatArtifactLeafRenderer.TEMPLATE_ID;
@@ -423,11 +472,15 @@ class ChatArtifactsTreeDelegate implements IListVirtualDelegate<ArtifactTreeElem
 class ChatArtifactsAccessibilityProvider implements IListAccessibilityProvider<ArtifactTreeElement> {
 	getAriaLabel(element: ArtifactTreeElement): string | null {
 		if (isGroupNode(element)) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
 			return localize('chat.artifacts.group.aria', "{0} ({1} items)", element.groupName, element.artifacts.length);
 		}
 		return element.artifact.label;
 	}
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('chat.artifacts.widget.aria', "Chat Artifacts");
 	}
 }
@@ -447,18 +500,22 @@ class ChatArtifactGroupRenderer implements ITreeRenderer<ArtifactTreeElement, vo
 	readonly templateId = ChatArtifactGroupRenderer.TEMPLATE_ID;
 
 	renderTemplate(container: HTMLElement): IArtifactGroupTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const row = dom.append(container, dom.$('.chat-artifacts-list-row'));
 		const iconElement = dom.append(row, dom.$('.chat-artifacts-list-icon'));
 		const labelElement = dom.append(row, dom.$('.chat-artifacts-list-label'));
 		const actionsContainer = dom.append(row, dom.$('.chat-artifacts-list-actions'));
 		const elementDisposables = new DisposableStore();
 		const actionBar = new ActionBar(actionsContainer);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { container: row, iconElement, labelElement, actionBar, elementDisposables };
 	}
 
 	renderElement(node: ITreeNode<ArtifactTreeElement>, _index: number, templateData: IArtifactGroupTemplate): void {
 		const group = node.element;
 		if (!isGroupNode(group)) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},templateData=${templateData})`);
+			consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},templateData=${templateData})`);
 			return;
 		}
 
@@ -480,15 +537,20 @@ class ChatArtifactGroupRenderer implements ITreeRenderer<ArtifactTreeElement, vo
 				run: () => clearFn(),
 			}), { icon: true, label: false });
 		}
+		consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},templateData=${templateData}): icon → ${icon}`);
 	}
 
 	disposeElement(_element: ITreeNode<ArtifactTreeElement>, _index: number, templateData: IArtifactGroupTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(_element=${_element},_index=${_index},templateData=${templateData})`);
 		templateData.elementDisposables.clear();
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(_element=${_element},_index=${_index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(templateData: IArtifactGroupTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.elementDisposables.dispose();
 		templateData.actionBar.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 

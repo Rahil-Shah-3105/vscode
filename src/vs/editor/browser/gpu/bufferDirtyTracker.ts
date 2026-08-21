@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,22 +52,29 @@ export class BufferDirtyTracker implements IBufferDirtyTrackerReader {
 	flag(index: number, length: number = 1): number {
 		this._flag(index);
 		if (length > 1) {
+			consoleObservableLogger.debug(`>>> Entering flag(index=${index},length=${length})`);
+			consoleObservableLogger.debug(`<<< Exiting flag(index=${index},length=${length})`);
 			this._flag(index + length - 1);
 		}
 		return index;
 	}
 
 	private _flag(index: number) {
+		consoleObservableLogger.debug(`>>> Entering _flag(index=${index})`);
 		if (this._startIndex === undefined || index < this._startIndex) {
 			this._startIndex = index;
 		}
 		if (this._endIndex === undefined || index > this._endIndex) {
+			consoleObservableLogger.debug(`_flag(index=${index}): this._startIndex → ${this._startIndex}`);
+			consoleObservableLogger.debug(`_flag(index=${index}): this._endIndex → ${this._endIndex}`);
 			this._endIndex = index;
 		}
 	}
 
 	clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._startIndex = undefined;
 		this._endIndex = undefined;
+		consoleObservableLogger.debug(`clear(): this._endIndex → ${this._endIndex}`);
 	}
 }

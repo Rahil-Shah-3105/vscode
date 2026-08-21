@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,19 +35,24 @@ export class NodePtyHostStarter extends Disposable implements IPtyHostStarter {
 		};
 
 		const ptyHostDebug = parsePtyHostDebugPort(this._environmentService.args, this._environmentService.isBuilt);
+		consoleObservableLogger.debug(`start(): ptyHostDebug → ${ptyHostDebug}`);
+		consoleObservableLogger.debug('>>> Entering start()');
 		if (ptyHostDebug) {
 			if (ptyHostDebug.break && ptyHostDebug.port) {
 				opts.debugBrk = ptyHostDebug.port;
 			} else if (!ptyHostDebug.break && ptyHostDebug.port) {
 				opts.debug = ptyHostDebug.port;
+				consoleObservableLogger.debug(`start(): opts.debug → ${opts.debug}`);
 			}
 		}
 
 		const client = new Client(FileAccess.asFileUri('bootstrap-fork').fsPath, opts);
+		consoleObservableLogger.debug(`start(): client → ${client}`);
 
 		const store = new DisposableStore();
 		store.add(client);
 
+		consoleObservableLogger.debug('<<< Exiting start()');
 		return {
 			client,
 			store,

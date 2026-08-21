@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,15 +30,19 @@ import { observableConfigValue } from '../../../../platform/observable/common/pl
 import { getSCMRepositoryIcon } from './util.js';
 
 function getProviderStorageKey(provider: ISCMProvider): string {
+	consoleObservableLogger.debug(`>>> Entering getProviderStorageKey(provider=${provider})`);
+	consoleObservableLogger.debug(`<<< Exiting getProviderStorageKey(provider=${provider})`);
 	return `${provider.providerId}:${provider.label}${provider.rootUri ? `:${provider.rootUri.toString()}` : ''}`;
 }
 
 function getRepositoryName(workspaceContextService: IWorkspaceContextService, repository: ISCMRepository): string {
 	if (!repository.provider.rootUri) {
+		consoleObservableLogger.debug(`>>> Entering getRepositoryName(workspaceContextService=${workspaceContextService},repository=${repository})`);
 		return repository.provider.label;
 	}
 
 	const folder = workspaceContextService.getWorkspaceFolder(repository.provider.rootUri);
+	consoleObservableLogger.debug(`getRepositoryName(workspaceContextService=${workspaceContextService},repository=${repository}): folder → ${folder}`);
 	return folder?.uri.toString() === repository.provider.rootUri.toString() ? folder.name : basename(repository.provider.rootUri);
 }
 
@@ -57,11 +62,13 @@ export class RepositoryPicker {
 		@IQuickInputService private readonly _quickInputService: IQuickInputService,
 		@ISCMViewService private readonly _scmViewService: ISCMViewService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_placeHolder=${_placeHolder},_autoQuickItemDescription=${_autoQuickItemDescription},_quickInputService=${_quickInputService},_scmViewService=${_scmViewService})`);
 		this._autoQuickPickItem = {
 			label: localize('auto', "Auto"),
 			description: this._autoQuickItemDescription,
 			repository: 'auto'
 		} satisfies RepositoryQuickPickItem;
+		consoleObservableLogger.debug(`constructor(_placeHolder=${_placeHolder},_autoQuickItemDescription=${_autoQuickItemDescription},_quickInputService=${_quickInputService},_scmViewService=${_scmViewService}): this._autoQuickPickItem → ${this._autoQuickPickItem}`);
 	}
 
 	async pickRepository(): Promise<RepositoryQuickPickItem | undefined> {
@@ -69,10 +76,14 @@ export class RepositoryPicker {
 			this._autoQuickPickItem,
 			{ type: 'separator' }
 		];
+		const startTime: number = Date.now();
 
 		const activeRepository = this._scmViewService.activeRepository.get();
+		consoleObservableLogger.debug(`pickRepository(): activeRepository → ${activeRepository}`);
+		consoleObservableLogger.debug('>>> Entering pickRepository()');
 		const repository = activeRepository?.repository;
 		const pinned = activeRepository?.pinned === true;
+		consoleObservableLogger.debug(`pickRepository(): repository → ${repository}`);
 
 		picks.push(...this._scmViewService.repositories.map(r => {
 			const icon = getSCMRepositoryIcon(activeRepository, r);
@@ -89,6 +100,7 @@ export class RepositoryPicker {
 			? picks.find(p => p.type !== 'separator' && p.repository === repository) as RepositoryQuickPickItem | undefined
 			: this._autoQuickPickItem;
 
+		consoleObservableLogger.debug('<<< Exiting pickRepository()');
 		return this._quickInputService.pick(picks, { placeHolder: this._placeHolder, activeItem });
 	}
 }
@@ -140,6 +152,7 @@ export class SCMViewService implements ISCMViewService {
 				.map(r => r.repository);
 		}
 
+		consoleObservableLogger.debug(`>>> Entering visibleRepositories(visibleRepositories=${visibleRepositories})`);
 		return this._repositories
 			.filter(r => r.repository.provider.isHidden !== true && r.selectionIndex !== -1)
 			.map(r => r.repository);
@@ -242,9 +255,11 @@ export class SCMViewService implements ISCMViewService {
 		@IStorageService private readonly storageService: IStorageService,
 		@IWorkspaceContextService private readonly workspaceContextService: IWorkspaceContextService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService})`);
 		this.menus = instantiationService.createInstance(SCMMenus);
 
 		const explorerEnabledConfig = observableConfigValue<boolean>('scm.repositories.explorer', false, this.configurationService);
+		consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): explorerEnabledConfig → ${explorerEnabledConfig}`);
 		this.graphShowIncomingChangesConfig = observableConfigValue<boolean>('scm.graph.showIncomingChanges', true, this.configurationService);
 		this.graphShowOutgoingChangesConfig = observableConfigValue<boolean>('scm.graph.showOutgoingChanges', true, this.configurationService);
 		this.selectionModeConfig = observableConfigValue<ISCMRepositorySelectionMode>('scm.repositories.selectionMode', ISCMRepositorySelectionMode.Multiple, this.configurationService);
@@ -264,6 +279,7 @@ export class SCMViewService implements ISCMViewService {
 				};
 			}
 		} catch {
+			consoleObservableLogger.error(`Exception in constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): (no error binding)`);
 			// noop
 		}
 
@@ -281,7 +297,10 @@ export class SCMViewService implements ISCMViewService {
 		this._activeEditorRepositoryObs = derivedObservableWithCache<ISCMRepository | undefined>(this,
 			(reader, lastValue) => {
 				const activeEditor = this._activeEditorObs.read(reader);
+				consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): activeEditor → ${activeEditor}`);
+				consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): this.previousState → ${this.previousState}`);
 				const activeResource = EditorResourceAccessor.getOriginalUri(activeEditor);
+				consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): activeResource → ${activeResource}`);
 				if (!activeResource) {
 					return lastValue;
 				}
@@ -307,6 +326,7 @@ export class SCMViewService implements ISCMViewService {
 			const repository = activeRepositoryPinned ?? activeRepository;
 			const pinned = !!activeRepositoryPinned;
 
+		consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): activeRepository → ${activeRepository}`);
 			return repository ? { repository, pinned } : undefined;
 		});
 
@@ -315,6 +335,7 @@ export class SCMViewService implements ISCMViewService {
 				const repository = this.visibleRepositories[0];
 				this.visibleRepositories = [repository];
 			} else if (selectionMode === ISCMRepositorySelectionMode.Multiple && this.repositories.length > 1) {
+				consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): this.visibleRepositories → ${this.visibleRepositories}`);
 				this.visibleRepositories = this.repositories;
 			}
 		}));
@@ -326,6 +347,7 @@ export class SCMViewService implements ISCMViewService {
 		this._selectionModelContextKey = RepositoryContextKeys.RepositorySelectionMode.bindTo(contextKeyService);
 		this.disposables.add(autorun(reader => {
 			const selectionMode = this.selectionModeConfig.read(reader);
+			consoleObservableLogger.debug(`constructor(scmService=${scmService},contextKeyService=${contextKeyService},editorService=${editorService},extensionService=${extensionService},instantiationService=${instantiationService},configurationService=${configurationService},storageService=${storageService},workspaceContextService=${workspaceContextService}): selectionMode → ${selectionMode}`);
 			this._selectionModelContextKey.set(selectionMode);
 		}));
 
@@ -349,6 +371,8 @@ export class SCMViewService implements ISCMViewService {
 
 	private onDidAddRepository(repository: ISCMRepository): void {
 		if (!this.didFinishLoadingRepositories.get()) {
+			consoleObservableLogger.debug(`>>> Entering onDidAddRepository(repository=${repository})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidAddRepository(repository=${repository})`);
 			this.eventuallyFinishLoading();
 		}
 
@@ -383,6 +407,7 @@ export class SCMViewService implements ISCMViewService {
 				}
 
 				this.didSelectRepository = false;
+			consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): this.didSelectRepository → ${this.didSelectRepository}`);
 				return;
 			}
 
@@ -399,6 +424,7 @@ export class SCMViewService implements ISCMViewService {
 					removed = [...this.visibleRepositories];
 					this._repositories.forEach(r => {
 						r.focused = false;
+						consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): r.focused → ${r.focused}`);
 						r.selectionIndex = -1;
 					});
 
@@ -410,6 +436,7 @@ export class SCMViewService implements ISCMViewService {
 		if (this.selectionModeConfig.get() === ISCMRepositorySelectionMode.Multiple || !this._repositories.find(r => r.selectionIndex !== -1)) {
 			// Multiple selection mode or single selection mode (select first repository)
 			const maxSelectionIndex = this.getMaxSelectionIndex();
+			consoleObservableLogger.debug(`onDidAddRepository(repository=${repository}): maxSelectionIndex → ${maxSelectionIndex}`);
 			this.insertRepositoryView(this._repositories, { ...repositoryView, selectionIndex: maxSelectionIndex + 1 });
 			this._onDidChangeRepositories.fire({ added: [repositoryView.repository], removed });
 		} else {
@@ -426,10 +453,13 @@ export class SCMViewService implements ISCMViewService {
 
 	private onDidRemoveRepository(repository: ISCMRepository): void {
 		if (!this.didFinishLoadingRepositories.get()) {
+			consoleObservableLogger.debug(`>>> Entering onDidRemoveRepository(repository=${repository})`);
+			consoleObservableLogger.debug(`<<< Exiting onDidRemoveRepository(repository=${repository})`);
 			this.eventuallyFinishLoading();
 		}
 
 		const repositoriesIndex = this._repositories.findIndex(r => r.repository === repository);
+		consoleObservableLogger.debug(`onDidRemoveRepository(repository=${repository}): repositoriesIndex → ${repositoriesIndex}`);
 
 		if (repositoriesIndex === -1) {
 			return;
@@ -437,6 +467,7 @@ export class SCMViewService implements ISCMViewService {
 
 		let added: Iterable<ISCMRepository> = Iterable.empty();
 		const removed = this._repositories.splice(repositoriesIndex, 1);
+		consoleObservableLogger.debug(`onDidRemoveRepository(repository=${repository}): removed → ${removed}`);
 
 		if (this._repositories.length > 0 && this.visibleRepositories.length === 0) {
 			this._repositories[0].selectionIndex = 0;
@@ -454,6 +485,7 @@ export class SCMViewService implements ISCMViewService {
 		if (removed.length === 1 && this._repositories.length === 0) {
 			this._onDidFocusRepository.fire(undefined);
 		}
+		consoleObservableLogger.info(`onDidRemoveRepository(repository)=${repository}: database operation took ${Date.now() - startTime} ms`);
 
 		// Check if the pinned repository was removed
 		if (removed.length === 1 && removed[0].repository === this._activeRepositoryPinnedObs.get()) {
@@ -462,13 +494,18 @@ export class SCMViewService implements ISCMViewService {
 	}
 
 	isVisible(repository: ISCMRepository): boolean {
+		consoleObservableLogger.debug(`>>> Entering isVisible(repository=${repository})`);
+		consoleObservableLogger.debug(`<<< Exiting isVisible(repository=${repository})`);
 		return this._repositories.find(r => r.repository === repository)?.selectionIndex !== -1;
 	}
 
 	toggleVisibility(repository: ISCMRepository, visible?: boolean): void {
 		if (typeof visible === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering toggleVisibility(repository=${repository},visible=${visible})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleVisibility(repository=${repository},visible=${visible})`);
 			visible = !this.isVisible(repository);
 		} else if (this.isVisible(repository) === visible) {
+			consoleObservableLogger.debug(`toggleVisibility(repository=${repository},visible=${visible}): visible → ${visible}`);
 			return;
 		}
 
@@ -476,6 +513,7 @@ export class SCMViewService implements ISCMViewService {
 			if (this.selectionModeConfig.get() === ISCMRepositorySelectionMode.Single) {
 				this.visibleRepositories = [repository];
 			} else if (this.selectionModeConfig.get() === ISCMRepositorySelectionMode.Multiple) {
+				consoleObservableLogger.debug(`toggleVisibility(repository=${repository},visible=${visible}): this.visibleRepositories → ${this.visibleRepositories}`);
 				this.visibleRepositories = [...this.visibleRepositories, repository];
 			}
 		} else {
@@ -491,19 +529,26 @@ export class SCMViewService implements ISCMViewService {
 	}
 
 	toggleSortKey(sortKey: ISCMRepositorySortKey): void {
+		consoleObservableLogger.debug(`>>> Entering toggleSortKey(sortKey=${sortKey})`);
 		this._repositoriesSortKey = sortKey;
 		this._sortKeyContextKey.set(this._repositoriesSortKey);
 		this._repositories.sort(this.compareRepositories.bind(this));
+		consoleObservableLogger.debug(`toggleSortKey(sortKey=${sortKey}): this._repositoriesSortKey → ${this._repositoriesSortKey}`);
 
 		this._onDidChangeRepositories.fire({ added: Iterable.empty(), removed: Iterable.empty() });
+		consoleObservableLogger.debug(`<<< Exiting toggleSortKey(sortKey=${sortKey})`);
 	}
 
 	toggleSelectionMode(selectionMode: 'multiple' | 'single'): void {
+		consoleObservableLogger.debug(`>>> Entering toggleSelectionMode(selectionMode=${selectionMode})`);
 		this.configurationService.updateValue('scm.repositories.selectionMode', selectionMode);
+		consoleObservableLogger.debug(`<<< Exiting toggleSelectionMode(selectionMode=${selectionMode})`);
 	}
 
 	focus(repository: ISCMRepository | undefined): void {
 		if (repository && !this.isVisible(repository)) {
+			consoleObservableLogger.debug(`>>> Entering focus(repository=${repository})`);
+			consoleObservableLogger.debug(`<<< Exiting focus(repository=${repository})`);
 			return;
 		}
 
@@ -515,12 +560,16 @@ export class SCMViewService implements ISCMViewService {
 	}
 
 	pinActiveRepository(repository: ISCMRepository | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering pinActiveRepository(repository=${repository})`);
 		this._activeRepositoryPinnedObs.set(repository, undefined);
+		consoleObservableLogger.debug(`<<< Exiting pinActiveRepository(repository=${repository})`);
 	}
 
 	private compareRepositories(op1: ISCMRepositoryView, op2: ISCMRepositoryView): number {
 		// Sort by discovery time
 		if (this._repositoriesSortKey === ISCMRepositorySortKey.DiscoveryTime) {
+			consoleObservableLogger.debug(`>>> Entering compareRepositories(op1=${op1},op2=${op2})`);
+			consoleObservableLogger.debug(`<<< Exiting compareRepositories(op1=${op1},op2=${op2})`);
 			return op1.discoveryTime - op2.discoveryTime;
 		}
 
@@ -531,10 +580,13 @@ export class SCMViewService implements ISCMViewService {
 
 		// Sort by name, path
 		const name1 = getRepositoryName(this.workspaceContextService, op1.repository);
+		consoleObservableLogger.debug(`compareRepositories(op1=${op1},op2=${op2}): name1 → ${name1}`);
 		const name2 = getRepositoryName(this.workspaceContextService, op2.repository);
+		consoleObservableLogger.debug(`compareRepositories(op1=${op1},op2=${op2}): name2 → ${name2}`);
 
 		const nameComparison = compareFileNames(name1, name2);
 		if (nameComparison === 0 && op1.repository.provider.rootUri && op2.repository.provider.rootUri) {
+		consoleObservableLogger.debug(`compareRepositories(op1=${op1},op2=${op2}): nameComparison → ${nameComparison}`);
 			return comparePaths(op1.repository.provider.rootUri.fsPath, op2.repository.provider.rootUri.fsPath);
 		}
 
@@ -542,6 +594,8 @@ export class SCMViewService implements ISCMViewService {
 	}
 
 	private getMaxSelectionIndex(): number {
+		consoleObservableLogger.debug('>>> Entering getMaxSelectionIndex()');
+		consoleObservableLogger.debug('<<< Exiting getMaxSelectionIndex()');
 		return this._repositories.length === 0 ? -1 :
 			Math.max(...this._repositories.map(r => r.selectionIndex));
 	}
@@ -556,35 +610,46 @@ export class SCMViewService implements ISCMViewService {
 			case 'path':
 				return ISCMRepositorySortKey.Path;
 			default:
+				consoleObservableLogger.debug('<<< Exiting getViewSortOrder()');
 				return ISCMRepositorySortKey.DiscoveryTime;
 		}
 	}
 
 	private insertRepositoryView(repositories: ISCMRepositoryView[], repositoryView: ISCMRepositoryView): void {
+		consoleObservableLogger.debug(`>>> Entering insertRepositoryView(repositories=${repositories},repositoryView=${repositoryView})`);
 		const index = binarySearch(repositories, repositoryView, this.compareRepositories.bind(this));
 		repositories.splice(index < 0 ? ~index : index, 0, repositoryView);
+		consoleObservableLogger.debug(`<<< Exiting insertRepositoryView(repositories=${repositories},repositoryView=${repositoryView})`);
 	}
 
 	private onWillSaveState(): void {
 		if (!this.didFinishLoadingRepositories.get()) {
+			consoleObservableLogger.debug('>>> Entering onWillSaveState()');
 			// Don't remember state, if the workbench didn't really finish loading
 			return;
 		}
 
 		const all = this.repositories.map(r => getProviderStorageKey(r.provider));
+		consoleObservableLogger.debug(`onWillSaveState(): all → ${all}`);
 		const visible = this.visibleRepositories.map(r => all.indexOf(getProviderStorageKey(r.provider)));
+		consoleObservableLogger.debug(`onWillSaveState(): visible → ${visible}`);
 		this.previousState = { all, visible, sortKey: this._repositoriesSortKey } satisfies ISCMViewServiceState;
 
 		this.storageService.store('scm:view:visibleRepositories', JSON.stringify(this.previousState), StorageScope.WORKSPACE, StorageTarget.MACHINE);
+		consoleObservableLogger.debug(`onWillSaveState(): this.previousState → ${this.previousState}`);
 	}
 
 	@debounce(5000)
 	private eventuallyFinishLoading(): void {
+		consoleObservableLogger.debug('>>> Entering eventuallyFinishLoading()');
 		this.finishLoading();
+		consoleObservableLogger.debug('<<< Exiting eventuallyFinishLoading()');
 	}
 
 	private finishLoading(): void {
 		if (this.didFinishLoadingRepositories.get()) {
+			consoleObservableLogger.debug('>>> Entering finishLoading()');
+			consoleObservableLogger.debug('<<< Exiting finishLoading()');
 			return;
 		}
 
@@ -592,9 +657,11 @@ export class SCMViewService implements ISCMViewService {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disposables.dispose();
 		this._onDidFocusRepository.dispose();
 		this._onDidChangeRepositories.dispose();
 		this._onDidSetVisibleRepositories.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

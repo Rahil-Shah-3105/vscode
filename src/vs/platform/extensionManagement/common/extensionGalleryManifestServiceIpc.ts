@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,16 +48,21 @@ export class ExtensionGalleryManifestIPCService extends ExtensionGalleryManifest
 	}
 
 	override async getExtensionGalleryManifest(): Promise<IExtensionGalleryManifest | null> {
+		consoleObservableLogger.debug('>>> Entering getExtensionGalleryManifest()');
 		await this.barrier.wait();
+		consoleObservableLogger.debug('<<< Exiting getExtensionGalleryManifest()');
 		return this._extensionGalleryManifest ?? null;
 	}
 
 	private setExtensionGalleryManifest(manifest: IExtensionGalleryManifest | null): void {
+		consoleObservableLogger.debug(`>>> Entering setExtensionGalleryManifest(manifest=${manifest})`);
 		this.logService.trace(`[Marketplace] Setting manifest ${manifest ? 'available' : 'unavailable'}`);
 		this._extensionGalleryManifest = manifest;
 		this._onDidChangeExtensionGalleryManifest.fire(manifest);
+		consoleObservableLogger.debug(`setExtensionGalleryManifest(manifest=${manifest}): this._extensionGalleryManifest → ${this._extensionGalleryManifest}`);
 		this._onDidChangeExtensionGalleryManifestStatus.fire(this.extensionGalleryManifestStatus);
 		this.barrier.open();
+		consoleObservableLogger.debug(`<<< Exiting setExtensionGalleryManifest(manifest=${manifest})`);
 	}
 
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -23,15 +24,18 @@ export class ChatEditingEditorAccessibility implements IWorkbenchContribution {
 	) {
 
 		const activeUri = observableFromEvent(this, editorService.onDidActiveEditorChange, () => editorService.activeEditorPane?.input?.resource);
+		consoleObservableLogger.debug(`constructor(chatEditingService=${chatEditingService},editorService=${editorService},accessibilityService=${accessibilityService}): activeUri → ${activeUri}`);
 
 		this._store.add(autorun(r => {
 
 			const editor = activeUri.read(r);
+			consoleObservableLogger.debug(`constructor(chatEditingService=${chatEditingService},editorService=${editorService},accessibilityService=${accessibilityService}): editor → ${editor}`);
 			if (!editor) {
 				return;
 			}
 
 			const entry = chatEditingService.editingSessionsObs.read(r).find(session => session.readEntry(editor, r));
+			consoleObservableLogger.debug(`constructor(chatEditingService=${chatEditingService},editorService=${editorService},accessibilityService=${accessibilityService}): entry → ${entry}`);
 			if (entry) {
 				accessibilityService.playSignal(AccessibilitySignal.chatEditModifiedFile);
 			}
@@ -39,6 +43,8 @@ export class ChatEditingEditorAccessibility implements IWorkbenchContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

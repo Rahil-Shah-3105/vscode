@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,10 +27,13 @@ export class MobileAuxiliaryBarPart extends AuxiliaryBarPart {
 		super.updateStyles();
 
 		if (!isPhoneLayout(this.layoutService)) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
+			consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			return;
 		}
 
 		const container = this.getContainer();
+		consoleObservableLogger.debug(`updateStyles(): container → ${container}`);
 		if (container) {
 			container.style.backgroundColor = '';
 			container.style.removeProperty('--part-background');
@@ -39,7 +43,9 @@ export class MobileAuxiliaryBarPart extends AuxiliaryBarPart {
 
 	override layout(width: number, height: number, top: number, left: number): void {
 		if (!isPhoneLayout(this.layoutService)) {
+			consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 			super.layout(width, height, top, left);
+			consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 			return;
 		}
 

@@ -71,6 +71,7 @@ export class ConsoleLog implements ILogTarget {
 	constructor(private readonly prefix?: string, private readonly minLogLevel: LogLevel = LogLevel.Warning) { }
 
 	logIt(level: LogLevel, metadataStr: string, ...extra: any[]) {
+		logger.debug(`>>> Entering logIt(level=${level},metadataStr=${metadataStr})`);
 		if (this.prefix) {
 			metadataStr = `${this.prefix}${metadataStr}`;
 		}
@@ -83,6 +84,7 @@ export class ConsoleLog implements ILogTarget {
 			console.warn(metadataStr, ...extra);
 		} else if (level >= this.minLogLevel) {
 			console.log(metadataStr, ...extra);
+			logger.debug(`<<< Exiting logIt(level=${level},metadataStr=${metadataStr})`);
 		}
 	}
 }
@@ -153,39 +155,56 @@ export class LogServiceImpl extends Disposable implements ILogService {
 		logTargets: ILogTarget[],
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(logTargets=${logTargets})`);
 		this.logger = new LoggerImpl(logTargets);
 	}
 
 	// Delegate logging methods directly to the internal logger
 	trace(message: string): void {
+		logger.debug(`>>> Entering trace(message=${message})`);
 		this.logger.trace(message);
+		logger.debug(`<<< Exiting trace(message=${message})`);
 	}
 
 	debug(message: string): void {
+		logger.debug(`>>> Entering debug(message=${message})`);
 		this.logger.debug(message);
+		logger.debug(`<<< Exiting debug(message=${message})`);
 	}
 
 	info(message: string): void {
+		logger.debug(`>>> Entering info(message=${message})`);
 		this.logger.info(message);
+		logger.debug(`<<< Exiting info(message=${message})`);
 	}
 
 	warn(message: string): void {
+		logger.debug(`>>> Entering warn(message=${message})`);
 		this.logger.warn(message);
+		logger.debug(`<<< Exiting warn(message=${message})`);
 	}
 
 	error(error: string | Error, message?: string): void {
+		logger.debug(`>>> Entering error(error=${error},message=${message})`);
 		this.logger.error(error, message);
+		logger.debug(`<<< Exiting error(error=${error},message=${message})`);
 	}
 
 	show(preserveFocus?: boolean): void {
+		logger.debug(`>>> Entering show(preserveFocus=${preserveFocus})`);
 		this.logger.show(preserveFocus);
+		logger.error(`Exception in show(preserveFocus=${preserveFocus}): (no error binding)`);
 	}
 
 	createSubLogger(topic: string | readonly string[]): ILogger {
+		logger.debug(`>>> Entering createSubLogger(topic=${topic})`);
+		logger.debug(`<<< Exiting createSubLogger(topic=${topic})`);
 		return this.logger.createSubLogger(topic);
 	}
 
 	withExtraTarget(target: ILogTarget): ILogger {
+		logger.debug(`>>> Entering withExtraTarget(target=${target})`);
+		logger.debug(`<<< Exiting withExtraTarget(target=${target})`);
 		return this.logger.withExtraTarget(target);
 	}
 }
@@ -196,8 +215,10 @@ class LoggerImpl implements ILogger {
 	) { }
 
 	private _logIt(level: LogLevel, message: string): void {
+		logger.debug(`>>> Entering _logIt(level=${level},message=${message})`);
 		LogMemory.addLog(LogLevel[level], message);
 		this._logTargets.forEach(t => t.logIt(level, message));
+		logger.debug(`<<< Exiting _logIt(level=${level},message=${message})`);
 	}
 
 	trace(message: string): void {
@@ -241,12 +262,17 @@ class SubLogger implements ILogger {
 		topic: string | readonly string[],
 		existingPrefix?: string,
 	) {
+		logger.debug(`>>> Entering constructor(_parent=${_parent},topic=${topic},existingPrefix=${existingPrefix})`);
 		const topics = Array.isArray(topic) ? topic : [topic];
 		const newPrefix = topics.map(t => `[${t}]`).join('');
+		logger.debug(`constructor(_parent=${_parent},topic=${topic},existingPrefix=${existingPrefix}): topics → ${topics}`);
 		this._prefix = existingPrefix ? existingPrefix + newPrefix : newPrefix;
+		logger.debug(`constructor(_parent=${_parent},topic=${topic},existingPrefix=${existingPrefix}): this._prefix → ${this._prefix}`);
 	}
 
 	private _prefixMessage(message: string): string {
+		logger.debug(`>>> Entering _prefixMessage(message=${message})`);
+		logger.debug(`<<< Exiting _prefixMessage(message=${message})`);
 		return `${this._prefix} ${message}`;
 	}
 
@@ -268,6 +294,7 @@ class SubLogger implements ILogger {
 
 	error(error: string | Error, message?: string): void {
 		const prefixedMessage = message ? this._prefixMessage(message) : this._prefix;
+		logger.debug(`error(error=${error},message=${message}): prefixedMessage → ${prefixedMessage}`);
 		this._parent.error(error, prefixedMessage);
 	}
 
@@ -294,10 +321,13 @@ class LoggerWithExtraTargets implements ILogger {
 	private _notifyExtraTargets(level: LogLevel, message: string): void {
 		const prefixedMessage = this._prefix ? `${this._prefix} ${message}` : message;
 		for (const target of this._extraTargets) {
+			logger.debug(`>>> Entering _notifyExtraTargets(level=${level},message=${message})`);
 			try {
 				target.logIt(level, prefixedMessage);
 			} catch {
+				logger.debug(`<<< Exiting _notifyExtraTargets(level=${level},message=${message})`);
 				// Silent catch - extra targets must not affect primary logging
+			logger.error(`Exception in _notifyExtraTargets(level=${level},message=${message}): (no error binding)`);
 			}
 		}
 	}
@@ -325,6 +355,7 @@ class LoggerWithExtraTargets implements ILogger {
 	error(error: string | Error, message?: string): void {
 		// For extra targets, format a simple message
 		const errorStr = typeof error === 'string' ? error : (error.message || 'Error');
+		logger.debug(`error(error=${error},message=${message}): errorStr → ${errorStr}`);
 		const fullMessage = message ? `${errorStr}: ${message}` : errorStr;
 		this._notifyExtraTargets(LogLevel.Error, fullMessage);
 		this._parent.error(error, message);
@@ -344,7 +375,9 @@ class LoggerWithExtraTargets implements ILogger {
 	createSubLogger(topic: string | readonly string[]): ILogger {
 		// Sub-logger inherits extra targets with updated prefix
 		const topics = Array.isArray(topic) ? topic : [topic];
+		logger.debug(`createSubLogger(topic=${topic}): topics → ${topics}`);
 		const newPrefix = this._prefix + topics.map(t => `[${t}]`).join('');
+		logger.debug(`createSubLogger(topic=${topic}): newPrefix → ${newPrefix}`);
 		return new LoggerWithExtraTargets(
 			this._parent.createSubLogger(topic),
 			this._extraTargets,
@@ -362,15 +395,21 @@ class LoggerWithExtraTargets implements ILogger {
 }
 
 export function collectErrorMessages(e: any): string {
+	logger.debug(`>>> Entering collectErrorMessages(e=${e})`);
 	// Collect error messages from nested errors as seen with Node's `fetch`.
 	const seen = new Set<any>();
 	function collect(e: any, indent: string): string {
 		if (!e || !['object', 'string'].includes(typeof e) || seen.has(e)) {
+			logger.debug(`>>> Entering collect(e=${e},indent=${indent})`);
 			return '';
 		}
+		logger.debug(`>>> Entering collect(e=${e})`);
 		seen.add(e);
 		const message = typeof e === 'string' ? e : (e.stack || e.message || e.code || '');
 		const messageStr = message.toString?.() as (string | undefined) || '';
+		logger.debug(`<<< Exiting collect(e=${e},indent=${indent})`);
+		logger.debug(`<<< Exiting collect(e=${e})`);
+	logger.debug(`<<< Exiting collectErrorMessages(e=${e})`);
 		return [
 			messageStr ? `${messageStr.split('\n').map(line => `${indent}${line}`).join('\n')}\n` : '',
 			e.chromiumDetails ? `${indent}${JSON.stringify(extractChromiumDetails(e.chromiumDetails))}\n` : '',
@@ -383,6 +422,7 @@ export function collectErrorMessages(e: any): string {
 }
 
 export function collectSingleLineErrorMessage(e: any, includeDetails = false): string {
+	logger.debug(`>>> Entering collectSingleLineErrorMessage(e=${e},includeDetails=${includeDetails})`);
 	// Collect error messages from nested errors as seen with Node's `fetch`.
 	const seen = new Set<any>();
 	function collect(e: any): string {
@@ -398,6 +438,7 @@ export function collectSingleLineErrorMessage(e: any, includeDetails = false): s
 			...(e.cause ? [collect(e.cause)] : []),
 			...(Array.isArray(e.errors) ? e.errors.map((e: any) => collect(e)) : []),
 		].join(', ');
+	logger.debug(`<<< Exiting collectSingleLineErrorMessage(e=${e},includeDetails=${includeDetails})`);
 		return details ? `${messageLine}: ${details}` : messageLine;
 	}
 	return collect(e);
@@ -408,6 +449,7 @@ export function collectSingleLineErrorMessage(e: any, includeDetails = false): s
  * IP addresses, and credentials with placeholders.
  */
 export function sanitizeNetworkErrorForTelemetry(message: string): string {
+	logger.debug(`>>> Entering sanitizeNetworkErrorForTelemetry(message=${message})`);
 	// Strip credentials and host from proxy result strings (e.g., "PROXY user:pass@host" → "PROXY <credentials>@<host>")
 	message = message.replace(/(\b(?:PROXY|HTTPS?|SOCKS[45]?)\s+)[^\s]+@([^\s:\/]+)/gi, '$1<credentials>@<host>');
 	// Strip host from proxy result strings without credentials (e.g., "PROXY host:8080" → "PROXY <host>:8080")
@@ -422,6 +464,7 @@ export function sanitizeNetworkErrorForTelemetry(message: string): string {
 	message = message.replace(/(?<![a-zA-Z_:])(?:(?:[0-9a-fA-F]{1,4}:){1,7}|:):[0-9a-fA-F:]*[0-9a-fA-F](?![a-zA-Z_])/g, '<ip>');
 	// Replace FQDNs (at least one dot, TLD of 2+ alpha chars), preserving the port if present
 	message = message.replace(/\b([a-zA-Z0-9][-a-zA-Z0-9]*\.)+[a-zA-Z]{2,}\b/g, '<host>');
+	logger.debug(`sanitizeNetworkErrorForTelemetry(message=${message}): message → ${message}`);
 	return message;
 }
 
@@ -458,6 +501,8 @@ export interface ElectronFetchErrorChromiumDetails {
 
 function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any {
 	if (!details || typeof details !== 'object') {
+		logger.debug(`>>> Entering extractChromiumDetails(details=${details})`);
+		logger.debug(`<<< Exiting extractChromiumDetails(details=${details})`);
 		return {};
 	}
 
@@ -485,9 +530,12 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 
 	if (details.proxy) {
 		const proxyString = String(details.proxy);
+		logger.debug(`extractChromiumDetails(details=${details}): proxyString → ${proxyString}`);
 		const proxySchemes = [...proxyString.matchAll(/([a-z][a-z0-9+.-]*):\/\//gi)].map(match => match[1]);
 		if (proxySchemes.length > 0) {
+			logger.debug(`extractChromiumDetails(details=${details}): proxySchemes → ${proxySchemes}`);
 			extracted.proxy_schemes = proxySchemes;
+			logger.debug(`extractChromiumDetails(details=${details}): extracted.proxy_schemes → ${extracted.proxy_schemes}`);
 		}
 	}
 
@@ -500,6 +548,7 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 	}
 
 	if (details.buffered_spdy_framer && typeof details.buffered_spdy_framer === 'object') {
+		logger.debug(`extractChromiumDetails(details=${details}): extracted.in_flight_write → ${extracted.in_flight_write}`);
 		extracted.buffered_spdy_framer = {
 			frames_received: details.buffered_spdy_framer.frames_received,
 			has_error: details.buffered_spdy_framer.has_error,
@@ -508,6 +557,7 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 	}
 
 	if (details.session_state && typeof details.session_state === 'object') {
+		logger.debug(`extractChromiumDetails(details=${details}): extracted.buffered_spdy_framer → ${extracted.buffered_spdy_framer}`);
 		const state = details.session_state;
 		extracted.session_state = {
 			availability_state: state.availability_state,
@@ -555,6 +605,7 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 	}
 
 	if (details.tls_info && typeof details.tls_info === 'object') {
+		logger.debug(`extractChromiumDetails(details=${details}): extracted.session_state → ${extracted.session_state}`);
 		const tls = details.tls_info;
 		extracted.tls_info = {
 			is_secure_connection: tls.is_secure_connection,
@@ -572,6 +623,7 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 	}
 
 	if (details.socket_info && typeof details.socket_info === 'object') {
+		logger.debug(`extractChromiumDetails(details=${details}): extracted.tls_info → ${extracted.tls_info}`);
 		const socket = details.socket_info;
 		extracted.socket_info = {
 			is_connected: socket.is_connected,
@@ -585,6 +637,7 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 	}
 
 	if (details.url_loader_error && typeof details.url_loader_error === 'object') {
+		logger.debug(`extractChromiumDetails(details=${details}): extracted.socket_info → ${extracted.socket_info}`);
 		extracted.url_loader_error = {
 			is_request_error: details.url_loader_error.is_request_error,
 			network_process_crashed: details.url_loader_error.network_process_crashed,
@@ -592,6 +645,7 @@ function extractChromiumDetails(details: ElectronFetchErrorChromiumDetails): any
 	}
 
 	if (Array.isArray(details.active_stream_details)) {
+		logger.debug(`extractChromiumDetails(details=${details}): extracted.url_loader_error → ${extracted.url_loader_error}`);
 		extracted.active_stream_details = details.active_stream_details.map((stream: any) => ({
 			stream_id: stream.stream_id,
 			io_state: stream.io_state,
@@ -650,8 +704,10 @@ export class LogMemory {
 	private static extractRequestIdFromMessage(message: string): string | undefined {
 		const match = message.match(/request done: requestId: \[([0-9a-fA-F-]+)\] model deployment ID: \[/);
 		if (match) {
+			logger.debug(`>>> Entering extractRequestIdFromMessage(message=${message})`);
 			const requestId = match[1];
 			if (!this._requestIds.includes(requestId)) {
+			logger.debug(`<<< Exiting extractRequestIdFromMessage(message=${message})`);
 				return requestId;
 			}
 		}
@@ -660,6 +716,8 @@ export class LogMemory {
 
 	static addLog(level: string, message: string): void {
 		if (this._logs.length >= this.MAX_LOGS) {
+			logger.debug(`>>> Entering addLog(level=${level},message=${message})`);
+			logger.debug(`<<< Exiting addLog(level=${level},message=${message})`);
 			this._logs.shift();
 		}
 		this._logs.push(`${level}: ${message}`);
@@ -669,16 +727,21 @@ export class LogMemory {
 			this._requestIds.shift();
 		}
 		const requestId = this.extractRequestIdFromMessage(message);
+		logger.debug(`addLog(level=${level},message=${message}): requestId → ${requestId}`);
 		if (requestId) {
 			this._requestIds.push(requestId);
 		}
 	}
 
 	static getLogs(): string[] {
+		logger.debug('>>> Entering getLogs()');
+		logger.debug('<<< Exiting getLogs()');
 		return this._logs;
 	}
 
 	static getRequestIds(): string[] {
+		logger.debug('>>> Entering getRequestIds()');
+		logger.debug('<<< Exiting getRequestIds()');
 		return this._requestIds;
 	}
 }

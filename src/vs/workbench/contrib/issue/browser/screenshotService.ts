@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,7 +26,9 @@ export class BrowserScreenshotService implements IScreenshotService {
 	readonly _serviceBrand: undefined;
 
 	async captureScreenshot(_rect?: IRectangle): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering captureScreenshot(_rect=${_rect})`);
 		// Screen capture is not available in web browsers without permission APIs.
+		consoleObservableLogger.debug(`<<< Exiting captureScreenshot(_rect=${_rect})`);
 		return undefined;
 	}
 }

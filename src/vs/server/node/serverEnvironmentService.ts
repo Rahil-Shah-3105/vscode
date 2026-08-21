@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { NativeEnvironmentService } from '../../platform/environment/node/environmentService.js';
 import { OPTIONS, OptionDescriptions } from '../../platform/environment/node/argv.js';
@@ -266,7 +267,9 @@ export class ServerEnvironmentService extends NativeEnvironmentService implement
 
 function parseGraceTime(rawValue: string | undefined, fallback: number): number {
 	if (typeof rawValue !== 'string' || rawValue.trim().length === 0) {
+		consoleObservableLogger.debug(`>>> Entering parseGraceTime(rawValue=${rawValue},fallback=${fallback})`);
 		console.log(`[reconnection-grace-time] No CLI argument provided, using default: ${fallback}ms (${Math.floor(fallback / 1000)}s)`);
+		consoleObservableLogger.debug(`<<< Exiting parseGraceTime(rawValue=${rawValue},fallback=${fallback})`);
 		return fallback;
 	}
 	const parsedSeconds = Number(rawValue);

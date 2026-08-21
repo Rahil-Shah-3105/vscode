@@ -14,6 +14,7 @@ import { EditorContextKeys } from '../../../../editor/common/editorContextKeys.j
 import { ILanguageFeaturesService } from '../../../../editor/common/services/languageFeatures.js';
 import { MessageController } from '../../../../editor/contrib/message/browser/messageController.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ILocalizedString } from '../../../../platform/action/common/action.js';
 import { Action2, MenuId, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -57,18 +58,25 @@ class ToggleBreakpointAction extends Action2 {
 				order: 1
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, entry?: IDisassembledInstructionEntry): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): editorService → ${editorService}`);
 		const debugService = accessor.get(IDebugService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): debugService → ${debugService}`);
 
 		const activePane = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): activePane → ${activePane}`);
 		if (activePane instanceof DisassemblyView) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},entry=${entry})`);
 			const location = entry ? activePane.getAddressAndOffset(entry) : activePane.focusedAddressAndOffset;
 			if (location) {
 				const bps = debugService.getModel().getInstructionBreakpoints();
+				consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): bps → ${bps}`);
 				const toRemove = bps.find(bp => bp.address === location.address);
+				consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): toRemove → ${toRemove}`);
 				if (toRemove) {
 					debugService.removeInstructionBreakpoints(toRemove.instructionReference, toRemove.offset);
 				} else {
@@ -79,12 +87,17 @@ class ToggleBreakpointAction extends Action2 {
 		}
 
 		const codeEditorService = accessor.get(ICodeEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): codeEditorService → ${codeEditorService}`);
 		const editor = codeEditorService.getFocusedCodeEditor() || codeEditorService.getActiveCodeEditor();
+		consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): editor → ${editor}`);
 		if (editor?.hasModel()) {
 			const modelUri = editor.getModel().uri;
+			consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): modelUri → ${modelUri}`);
 			const canSet = debugService.canSetBreakpointsIn(editor.getModel());
+			consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): canSet → ${canSet}`);
 			// Does not account for multi line selections, Set to remove multiple cursor on the same line
 			const lineNumbers = [...new Set(editor.getSelections().map(s => s.getPosition().lineNumber))];
+			consoleObservableLogger.debug(`run(accessor=${accessor},entry=${entry}): lineNumbers → ${lineNumbers}`);
 
 			await Promise.all(lineNumbers.map(async line => {
 				const bps = debugService.getModel().getBreakpoints({ lineNumber: line, uri: modelUri });
@@ -95,6 +108,8 @@ class ToggleBreakpointAction extends Action2 {
 				}
 			}));
 		}
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},entry=${entry})`);
 	}
 }
 
@@ -116,9 +131,12 @@ class ConditionalBreakpointAction extends EditorAction {
 
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const debugService = accessor.get(IDebugService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): debugService → ${debugService}`);
 
 		const position = editor.getPosition();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): position → ${position}`);
 		if (position && editor.hasModel() && debugService.canSetBreakpointsIn(editor.getModel())) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 			editor.getContribution<IBreakpointEditorContribution>(BREAKPOINT_EDITOR_CONTRIBUTION_ID)?.showBreakpointWidget(position.lineNumber, undefined, BreakpointWidgetContext.CONDITION);
 		}
 	}
@@ -205,11 +223,13 @@ class EditBreakpointAction extends EditorAction {
 
 		const position = editor.getPosition();
 		const debugModel = debugService.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): debugModel → ${debugModel}`);
 		if (!(editor.hasModel() && position)) {
 			return;
 		}
 
 		const lineBreakpoints = debugModel.getBreakpoints({ lineNumber: position.lineNumber });
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): lineBreakpoints → ${lineBreakpoints}`);
 		if (lineBreakpoints.length === 0) {
 			return;
 		}
@@ -222,9 +242,12 @@ class EditBreakpointAction extends EditorAction {
 			return Math.abs(b.column - position.column);
 		});
 		const closestBreakpointIndex = breakpointDistances.indexOf(Math.min(...breakpointDistances));
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): closestBreakpointIndex → ${closestBreakpointIndex}`);
 		const closestBreakpoint = lineBreakpoints[closestBreakpointIndex];
 
 		editor.getContribution<IBreakpointEditorContribution>(BREAKPOINT_EDITOR_CONTRIBUTION_ID)?.showBreakpointWidget(closestBreakpoint.lineNumber, closestBreakpoint.column);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 	}
 }
 
@@ -263,6 +286,7 @@ class OpenDisassemblyViewAction extends Action2 {
 
 	run(accessor: ServicesAccessor): void {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		editorService.openEditor(DisassemblyViewInput.instance, { pinned: true, revealIfOpened: true });
 	}
 }
@@ -288,7 +312,9 @@ class ToggleDisassemblyViewSourceCodeAction extends Action2 {
 
 	run(accessor: ServicesAccessor, editor: ICodeEditor, ...args: unknown[]): void {
 		const configService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor},args=${args}): configService → ${configService}`);
 		if (configService) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor},args=${args})`);
 			const value = configService.getValue<IDebugConfiguration>('debug').disassemblyView.showSourceCode;
 			configService.updateValue(ToggleDisassemblyViewSourceCodeAction.configID, !value);
 		}
@@ -325,10 +351,13 @@ export class RunToCursorAction extends EditorAction {
 			return;
 		}
 		const uri = editor.getModel().uri;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): uri → ${uri}`);
 
 		const debugService = accessor.get(IDebugService);
 		const viewModel = debugService.getViewModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): viewModel → ${viewModel}`);
 		const uriIdentityService = accessor.get(IUriIdentityService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): uriIdentityService → ${uriIdentityService}`);
 
 		let column: number | undefined = undefined;
 		const focusedStackFrame = viewModel.focusedStackFrame;
@@ -365,6 +394,7 @@ export class SelectionToReplAction extends EditorAction {
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const debugService = accessor.get(IDebugService);
 		const viewsService = accessor.get(IViewsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): viewsService → ${viewsService}`);
 		const viewModel = debugService.getViewModel();
 		const session = viewModel.focusedSession;
 		if (!editor.hasModel() || !session) {
@@ -372,14 +402,17 @@ export class SelectionToReplAction extends EditorAction {
 		}
 
 		const selection = editor.getSelection();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): selection → ${selection}`);
 		let text: string;
 		if (selection.isEmpty()) {
 			text = editor.getModel().getLineContent(selection.selectionStartLineNumber).trim();
 		} else {
 			text = editor.getModel().getValueInRange(selection);
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): text → ${text}`);
 		}
 
 		const replView = await viewsService.openView(REPL_VIEW_ID, false) as Repl | undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): replView → ${replView}`);
 		replView?.sendReplInput(text);
 	}
 }
@@ -409,6 +442,7 @@ export class SelectionToWatchExpressionsAction extends EditorAction {
 		const debugService = accessor.get(IDebugService);
 		const viewsService = accessor.get(IViewsService);
 		const languageFeaturesService = accessor.get(ILanguageFeaturesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): languageFeaturesService → ${languageFeaturesService}`);
 		if (!editor.hasModel()) {
 			return;
 		}
@@ -416,6 +450,7 @@ export class SelectionToWatchExpressionsAction extends EditorAction {
 		let expression: string | undefined = undefined;
 
 		const model = editor.getModel();
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): model → ${model}`);
 		const selection = editor.getSelection();
 
 		if (!selection.isEmpty()) {
@@ -423,10 +458,12 @@ export class SelectionToWatchExpressionsAction extends EditorAction {
 		} else {
 			const position = editor.getPosition();
 			const evaluatableExpression = await getEvaluatableExpressionAtPosition(languageFeaturesService, model, position);
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): evaluatableExpression → ${evaluatableExpression}`);
 			if (!evaluatableExpression) {
 				return;
 			}
 			expression = evaluatableExpression.matchingExpression;
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): expression → ${expression}`);
 		}
 
 		if (!expression) {
@@ -486,12 +523,16 @@ class StepIntoTargetsAction extends EditorAction {
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const debugService = accessor.get(IDebugService);
 		const contextMenuService = accessor.get(IContextMenuService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): contextMenuService → ${contextMenuService}`);
 		const uriIdentityService = accessor.get(IUriIdentityService);
 		const session = debugService.getViewModel().focusedSession;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): session → ${session}`);
 		const frame = debugService.getViewModel().focusedStackFrame;
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): frame → ${frame}`);
 		const selection = editor.getSelection();
 
 		const targetPosition = selection?.getPosition() || (frame && { lineNumber: frame.range.startLineNumber, column: frame.range.startColumn });
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): targetPosition → ${targetPosition}`);
 
 		if (!session || !frame || !editor.hasModel() || !uriIdentityService.extUri.isEqual(editor.getModel().uri, frame.source.uri)) {
 			if (targetPosition) {
@@ -502,6 +543,7 @@ class StepIntoTargetsAction extends EditorAction {
 
 
 		const targets = await session.stepInTargets(frame.frameId);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): targets → ${targets}`);
 		if (!targets?.length) {
 			MessageController.get(editor)?.showMessage(NO_TARGETS_MESSAGE, targetPosition!);
 			return;
@@ -523,10 +565,12 @@ class StepIntoTargetsAction extends EditorAction {
 			positionalTargets.sort((a, b) => b.start.lineNumber - a.start.lineNumber || b.start.column - a.start.column);
 
 			const needle = selection.getPosition();
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): needle → ${needle}`);
 
 			// Try to find a target with a start and end that is around the cursor
 			// position. Or, if none, whatever is before the cursor.
 			const best = positionalTargets.find(t => t.end && needle.isBefore(t.end) && t.start.isBeforeOrEqual(needle)) || positionalTargets.find(t => t.end === undefined && t.start.isBeforeOrEqual(needle));
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): best → ${best}`);
 			if (best) {
 				session.stepIn(frame.thread.threadId, best.target.id);
 				return;
@@ -536,7 +580,9 @@ class StepIntoTargetsAction extends EditorAction {
 		// Otherwise, show a context menu and have the user pick a target
 		editor.revealLineInCenterIfOutsideViewport(frame.range.startLineNumber);
 		const cursorCoords = editor.getScrolledVisiblePosition(targetPosition!);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): cursorCoords → ${cursorCoords}`);
 		const editorCoords = getDomNodePagePosition(editor.getDomNode());
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): editorCoords → ${editorCoords}`);
 		const x = editorCoords.left + cursorCoords.left;
 		const y = editorCoords.top + cursorCoords.top + cursorCoords.height;
 
@@ -552,18 +598,23 @@ class StepIntoTargetsAction extends EditorAction {
 class GoToBreakpointAction extends EditorAction {
 	constructor(private isNext: boolean, opts: IActionOptions) {
 		super(opts);
+		consoleObservableLogger.debug(`>>> Entering constructor(boolean=${boolean},opts=${opts})`);
 	}
 
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<any> {
 		const debugService = accessor.get(IDebugService);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): editorService → ${editorService}`);
 		const uriIdentityService = accessor.get(IUriIdentityService);
 
 		if (editor.hasModel()) {
 			const currentUri = editor.getModel().uri;
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): currentUri → ${currentUri}`);
 			const currentLine = editor.getPosition().lineNumber;
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): currentLine → ${currentLine}`);
 			//Breakpoints returned from `getBreakpoints` are already sorted.
 			const allEnabledBreakpoints = debugService.getModel().getBreakpoints({ enabledOnly: true });
+			consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): allEnabledBreakpoints → ${allEnabledBreakpoints}`);
 
 			//Try to find breakpoint in current file
 			let moveBreakpoint =
@@ -588,6 +639,7 @@ class GoToBreakpointAction extends EditorAction {
 				return openBreakpointSource(moveBreakpoint, false, true, false, debugService, editorService);
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},editor=${editor})`);
 	}
 }
 
@@ -627,6 +679,7 @@ class CloseExceptionWidgetAction extends EditorAction {
 
 	async run(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const contribution = editor.getContribution<IDebugEditorContribution>(EDITOR_CONTRIBUTION_ID);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},editor=${editor}): contribution → ${contribution}`);
 		contribution?.closeExceptionWidget();
 	}
 }

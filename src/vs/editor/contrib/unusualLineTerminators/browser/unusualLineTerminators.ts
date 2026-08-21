@@ -12,15 +12,20 @@ import { EditorOption } from '../../../common/config/editorOptions.js';
 import { IEditorContribution } from '../../../common/editorCommon.js';
 import { ITextModel } from '../../../common/model.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IConfirmationResult, IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
 
 const ignoreUnusualLineTerminators = 'ignoreUnusualLineTerminators';
 
 function writeIgnoreState(codeEditorService: ICodeEditorService, model: ITextModel, state: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering writeIgnoreState(codeEditorService=${codeEditorService},model=${model},state=${state})`);
 	codeEditorService.setModelProperty(model.uri, ignoreUnusualLineTerminators, state);
+	consoleObservableLogger.debug(`<<< Exiting writeIgnoreState(codeEditorService=${codeEditorService},model=${model},state=${state})`);
 }
 
 function readIgnoreState(codeEditorService: ICodeEditorService, model: ITextModel): boolean | undefined {
+	consoleObservableLogger.debug(`>>> Entering readIgnoreState(codeEditorService=${codeEditorService},model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting readIgnoreState(codeEditorService=${codeEditorService},model=${model})`);
 	return codeEditorService.getModelProperty(model.uri, ignoreUnusualLineTerminators) as boolean | undefined;
 }
 
@@ -63,16 +68,20 @@ export class UnusualLineTerminatorsDetector extends Disposable implements IEdito
 
 	private async _checkForUnusualLineTerminators(): Promise<void> {
 		if (this._config === 'off') {
+			consoleObservableLogger.debug('>>> Entering _checkForUnusualLineTerminators()');
+			consoleObservableLogger.debug('<<< Exiting _checkForUnusualLineTerminators()');
 			return;
 		}
 		if (!this._editor.hasModel()) {
 			return;
 		}
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_checkForUnusualLineTerminators(): model → ${model}`);
 		if (!model.mightContainUnusualLineTerminators()) {
 			return;
 		}
 		const ignoreState = readIgnoreState(this._codeEditorService, model);
+		consoleObservableLogger.debug(`_checkForUnusualLineTerminators(): ignoreState → ${ignoreState}`);
 		if (ignoreState === true) {
 			// this model should be ignored
 			return;
@@ -105,6 +114,7 @@ export class UnusualLineTerminatorsDetector extends Disposable implements IEdito
 				cancelButton: nls.localize('unusualLineTerminators.ignore', "Ignore")
 			});
 		} finally {
+			consoleObservableLogger.debug(`_checkForUnusualLineTerminators(): this._isPresentingDialog → ${this._isPresentingDialog}`);
 			this._isPresentingDialog = false;
 		}
 

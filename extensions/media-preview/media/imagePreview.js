@@ -1,3 +1,4 @@
+const logger = require('../../microsoft-authentication/src/logger');
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,21 +7,29 @@
 "use strict";
 
 (function () {
+	logger.debug('>>> Entering function()');
 	/**
 	 * @param {number} value
 	 * @param {number} min
 	 * @param {number} max
 	 * @return {number}
+	logger.debug('<<< Exiting function()');
 	 */
 	function clamp(value, min, max) {
+		logger.debug(`>>> Entering clamp(value=${value},min=${min},max=${max})`);
+		logger.debug(`<<< Exiting clamp(value=${value},min=${min},max=${max})`);
 		return Math.min(Math.max(value, min), max);
 	}
 
 	function getSettings() {
+		logger.debug('>>> Entering getSettings()');
 		const element = document.getElementById('image-preview-settings');
 		if (element) {
+			logger.debug(`getSettings(): element → ${element}`);
 			const data = element.getAttribute('data-settings');
+			logger.debug(`getSettings(): data → ${data}`);
 			if (data) {
+				logger.debug('<<< Exiting getSettings()');
 				return JSON.parse(data);
 			}
 		}
@@ -79,6 +88,7 @@
 	const image = document.createElement('img');
 
 	function updateScale(newScale) {
+		logger.debug(`>>> Entering updateScale(newScale=${newScale})`);
 		if (!image || !hasLoadedImage || !image.parentElement) {
 			return;
 		}
@@ -102,7 +112,9 @@
 			}
 
 			const dx = (window.scrollX + container.clientWidth / 2) / container.scrollWidth;
+			logger.debug(`updateScale(newScale=${newScale}): dx → ${dx}`);
 			const dy = (window.scrollY + container.clientHeight / 2) / container.scrollHeight;
+			logger.debug(`updateScale(newScale=${newScale}): dy → ${dy}`);
 
 			image.classList.remove('scale-to-fit');
 
@@ -131,9 +143,11 @@
 			type: 'zoom',
 			value: scale
 		});
+		logger.debug(`<<< Exiting updateScale(newScale=${newScale})`);
 	}
 
 	function setActive(value) {
+		logger.debug(`>>> Entering setActive(value=${value})`);
 		isActive = value;
 		if (value) {
 			if (isMac ? altPressed : ctrlPressed) {
@@ -148,10 +162,12 @@
 			altPressed = false;
 			container.classList.remove('zoom-out');
 			container.classList.remove('zoom-in');
+			logger.debug(`<<< Exiting setActive(value=${value})`);
 		}
 	}
 
 	function firstZoom() {
+		logger.debug('>>> Entering firstZoom()');
 		if (!image || !hasLoadedImage) {
 			return;
 		}
@@ -168,6 +184,7 @@
 	}
 
 	function zoomIn() {
+		logger.debug('>>> Entering zoomIn()');
 		if (scale === 'fit') {
 			firstZoom();
 		}
@@ -179,9 +196,11 @@
 			}
 		}
 		updateScale(zoomLevels[i] || MAX_SCALE);
+		logger.debug('<<< Exiting zoomIn()');
 	}
 
 	function zoomOut() {
+		logger.debug('>>> Entering zoomOut()');
 		if (scale === 'fit') {
 			firstZoom();
 		}
@@ -193,6 +212,7 @@
 			}
 		}
 		updateScale(zoomLevels[i] || MIN_SCALE);
+		logger.debug('<<< Exiting zoomOut()');
 	}
 
 	window.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
@@ -388,6 +408,7 @@
 	});
 
 	async function copyImage(retries = 5) {
+		logger.debug(`>>> Entering copyImage(retries=${retries})`);
 		if (!document.hasFocus() && retries > 0) {
 			// copyImage is called at the same time as webview.reveal, which means this function is running whilst the webview is gaining focus.
 			// Since navigator.clipboard.write requires the document to be focused, we need to wait for focus.
@@ -401,7 +422,9 @@
 				'image/png': new Promise((resolve, reject) => {
 					const canvas = document.createElement('canvas');
 					canvas.width = image.naturalWidth;
+					logger.debug(`copyImage(retries=${retries}): canvas.width → ${canvas.width}`);
 					canvas.height = image.naturalHeight;
+					logger.debug(`copyImage(retries=${retries}): canvas.height → ${canvas.height}`);
 					canvas.getContext('2d').drawImage(image, 0, 0);
 					canvas.toBlob((blob) => {
 						resolve(blob);
@@ -412,5 +435,6 @@
 		} catch (e) {
 			console.error(e);
 		}
+		logger.debug(`<<< Exiting copyImage(retries=${retries})`);
 	}
 }());

@@ -7,6 +7,7 @@ import { MarkdownString } from '../../../base/common/htmlContent.js';
 import { IJSONSchema } from '../../../base/common/jsonSchema.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import * as resources from '../../../base/common/resources.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isFalsyOrWhitespace } from '../../../base/common/strings.js';
 import { ThemeIcon } from '../../../base/common/themables.js';
 import { URI } from '../../../base/common/uri.js';
@@ -292,12 +293,14 @@ class ViewsExtensionHandler implements IWorkbenchContribution {
 	}
 
 	private handleAndRegisterCustomViewContainers() {
+		consoleObservableLogger.debug('>>> Entering handleAndRegisterCustomViewContainers()');
 		viewsContainersExtensionPoint.setHandler((extensions, { added, removed }) => {
 			if (removed.length) {
 				this.removeCustomViewContainers(removed);
 			}
 			if (added.length) {
 				this.addCustomViewContainers(added, this.viewContainersRegistry.all);
+				consoleObservableLogger.debug('<<< Exiting handleAndRegisterCustomViewContainers()');
 			}
 		});
 	}
@@ -429,12 +432,14 @@ class ViewsExtensionHandler implements IWorkbenchContribution {
 	}
 
 	private handleAndRegisterCustomViews() {
+		consoleObservableLogger.debug('>>> Entering handleAndRegisterCustomViews()');
 		viewsExtensionPoint.setHandler((extensions, { added, removed }) => {
 			if (removed.length) {
 				this.removeViews(removed);
 			}
 			if (added.length) {
 				this.addViews(added);
+				consoleObservableLogger.debug('<<< Exiting handleAndRegisterCustomViews()');
 			}
 		});
 	}

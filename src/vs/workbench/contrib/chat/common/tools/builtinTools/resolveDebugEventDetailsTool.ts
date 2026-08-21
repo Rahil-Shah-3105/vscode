@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,6 +48,7 @@ function formatResolvedContent(content: IChatDebugResolvedEventContent): string 
 						? localize('formatResolvedContent.skippedWithReason', "skipped: {0}", file.skipReason)
 						: localize('formatResolvedContent.skipped', "skipped");
 				lines.push(`  ${file.uri.toString()} [${status}]`);
+				consoleObservableLogger.debug(`formatResolvedContent(content=${content}): status → ${status}`);
 			}
 			return lines.join('\n');
 		}
@@ -57,6 +59,7 @@ function formatResolvedContent(content: IChatDebugResolvedEventContent): string 
 			const lines: string[] = [messageType];
 			for (const section of content.sections) {
 				lines.push(`--- ${section.name} ---`);
+				consoleObservableLogger.debug(`formatResolvedContent(content=${content}): messageType → ${messageType}`);
 				lines.push(section.content);
 			}
 			return lines.join('\n');
@@ -114,6 +117,7 @@ function formatResolvedContent(content: IChatDebugResolvedEventContent): string 
 						? localize('formatResolvedContent.hookResult.error', "Error")
 						: localize('formatResolvedContent.hookResult.nonBlockingError', "Non-blocking Error");
 				lines.push(localize('formatResolvedContent.result', "Result: {0}", resultText));
+				consoleObservableLogger.debug(`formatResolvedContent(content=${content}): resultText → ${resultText}`);
 			}
 			if (content.exitCode !== undefined) {
 				lines.push(localize('formatResolvedContent.exitCode', "Exit Code: {0}", content.exitCode));
@@ -148,6 +152,7 @@ function formatResolvedContent(content: IChatDebugResolvedEventContent): string 
 		}
 		default: {
 			const _: never = content;
+			consoleObservableLogger.debug(`<<< Exiting formatResolvedContent(content=${content})`);
 			return JSON.stringify(_);
 		}
 	}
@@ -155,9 +160,12 @@ function formatResolvedContent(content: IChatDebugResolvedEventContent): string 
 
 function truncate(text: string, maxLength = 30): string {
 	if (text.length <= maxLength) {
+		consoleObservableLogger.debug(`>>> Entering truncate(text=${text},maxLength=${maxLength})`);
+		consoleObservableLogger.debug(`<<< Exiting truncate(text=${text},maxLength=${maxLength})`);
 		return text;
 	}
 	const lastSpace = text.lastIndexOf(' ', maxLength);
+	consoleObservableLogger.debug(`truncate(text=${text},maxLength=${maxLength}): lastSpace → ${lastSpace}`);
 	const cutoff = lastSpace > maxLength / 2 ? lastSpace : maxLength;
 	return text.substring(0, cutoff) + '\u2026';
 }
@@ -170,6 +178,7 @@ function getEventLabel(event: IChatDebugEvent): string {
 		case 'userMessage': return localize('debugEvent.userMessage', "User Message: {0}", truncate(event.message));
 		case 'agentResponse': return localize('debugEvent.agentResponse', "Agent Response: {0}", truncate(event.message));
 		case 'subagentInvocation': return event.agentName;
+		consoleObservableLogger.debug(`<<< Exiting getEventLabel(event=${event})`);
 	}
 }
 

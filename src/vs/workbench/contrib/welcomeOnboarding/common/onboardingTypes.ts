@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export function getOnboardingStepTitle(stepId: OnboardingStepId): string {
 		case OnboardingStepId.Personalize:
 			return localize('onboarding.step.personalize', "Make It Yours");
 		case OnboardingStepId.AiPreference:
+			consoleObservableLogger.debug(`<<< Exiting getOnboardingStepTitle(stepId=${stepId})`);
 			return localize('onboarding.step.aiPreference', "Your AI Style");
 	}
 }
@@ -39,6 +41,7 @@ export function getOnboardingStepSubtitle(stepId: OnboardingStepId): string {
 		case OnboardingStepId.Personalize:
 			return localize('onboarding.step.personalize.subtitle', "Choose your theme and keyboard mapping");
 		case OnboardingStepId.AiPreference:
+			consoleObservableLogger.debug(`<<< Exiting getOnboardingStepSubtitle(stepId=${stepId})`);
 			return localize('onboarding.step.aiPreference.subtitle', "Choose how much AI collaboration fits your workflow");
 	}
 }
@@ -134,7 +137,10 @@ export type GheParseResult =
  */
 export function parseGheInstanceInput(value: string): GheParseResult {
 	const trimmed = value.trim();
+	consoleObservableLogger.debug(`parseGheInstanceInput(value=${value}): trimmed → ${trimmed}`);
 	if (!trimmed) {
+		consoleObservableLogger.debug(`>>> Entering parseGheInstanceInput(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting parseGheInstanceInput(value=${value})`);
 		return { kind: GheParseResultKind.Empty };
 	}
 
@@ -144,6 +150,7 @@ export function parseGheInstanceInput(value: string): GheParseResult {
 
 	if (GHE_FULL_URI_REGEX.test(trimmed)) {
 		const resolvedUri = trimmed.toLowerCase().startsWith('https://') ? trimmed : `https://${trimmed}`;
+		consoleObservableLogger.debug(`parseGheInstanceInput(value=${value}): resolvedUri → ${resolvedUri}`);
 		return { kind: GheParseResultKind.FullUri, resolvedUri };
 	}
 

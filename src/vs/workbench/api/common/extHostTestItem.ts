@@ -12,6 +12,7 @@ import { denamespaceTestTag, ITestItem, ITestItemContext } from '../../contrib/t
 import { ExtHostDocumentsAndEditors } from './extHostDocumentsAndEditors.js';
 import { createPrivateApiFor, getPrivateApiFor, IExtHostTestItemApi } from './extHostTestingPrivateApi.js';
 import * as Convert from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const testItemPropAccessor = <K extends keyof vscode.TestItem>(
 	api: IExtHostTestItemApi,
@@ -24,13 +25,17 @@ const testItemPropAccessor = <K extends keyof vscode.TestItem>(
 		enumerable: true,
 		configurable: false,
 		get() {
+			consoleObservableLogger.debug('>>> Entering get()');
+			consoleObservableLogger.debug('<<< Exiting get()');
 			return value;
 		},
 		set(newValue: vscode.TestItem[K]) {
+			consoleObservableLogger.debug(`>>> Entering set(newValue=${newValue})`);
 			if (!equals(value, newValue)) {
 				const oldValue = value;
 				value = newValue;
 				api.listener?.(toUpdate(newValue, oldValue));
+				consoleObservableLogger.debug(`<<< Exiting set(newValue=${newValue})`);
 			}
 		},
 	};
@@ -83,6 +88,7 @@ const makePropDescriptors = (api: IExtHostTestItemApi, label: string): { [K in k
 				if (!propComparators.range(value, newValue)) {
 					value = newValue;
 					api.listener?.(updateProps(newValue));
+					consoleObservableLogger.debug(`set(newValue=${newValue}): value → ${value}`);
 				}
 			},
 		};
@@ -104,23 +110,32 @@ const makePropDescriptors = (api: IExtHostTestItemApi, label: string): { [K in k
 });
 
 const toItemFromPlain = (item: ITestItem.Serialized): TestItemImpl => {
+	consoleObservableLogger.debug(`>>> Entering toItemFromPlain(item=${item})`);
 	const testId = TestId.fromString(item.extId);
 	const testItem = new TestItemImpl(testId.controllerId, testId.localId, item.label, URI.revive(item.uri) || undefined);
+	consoleObservableLogger.debug(`toItemFromPlain(item=${item}): testId → ${testId}`);
+	consoleObservableLogger.debug(`toItemFromPlain(item=${item}): testItem → ${testItem}`);
+	consoleObservableLogger.debug(`toItemFromPlain(item=${item}): testItem.description → ${testItem.description}`);
+	consoleObservableLogger.debug(`toItemFromPlain(item=${item}): testItem.sortText → ${testItem.sortText}`);
 	testItem.range = Convert.Range.to(item.range || undefined);
 	testItem.description = item.description || undefined;
 	testItem.sortText = item.sortText || undefined;
 	testItem.tags = item.tags.map(t => Convert.TestTag.to({ id: denamespaceTestTag(t).tagId }));
+	consoleObservableLogger.debug(`<<< Exiting toItemFromPlain(item=${item})`);
 	return testItem;
 };
 
 export const toItemFromContext = (context: ITestItemContext): TestItemImpl => {
+	consoleObservableLogger.debug(`>>> Entering toItemFromContext(context=${context})`);
 	let node: TestItemImpl | undefined;
 	for (const test of context.tests) {
 		const next = toItemFromPlain(test.item);
+		consoleObservableLogger.debug(`toItemFromContext(context=${context}): next → ${next}`);
 		getPrivateApiFor(next).parent = node;
 		node = next;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting toItemFromContext(context=${context})`);
 	return node!;
 };
 
@@ -143,11 +158,13 @@ export class TestItemImpl implements vscode.TestItem {
 	 * Note that data is deprecated and here for back-compat only
 	 */
 	constructor(controllerId: string, id: string, label: string, uri: vscode.Uri | undefined) {
+		consoleObservableLogger.debug(`>>> Entering constructor(controllerId=${controllerId},id=${id},label=${label},uri=${uri})`);
 		if (id.includes(TestIdPathParts.Delimiter)) {
 			throw new Error(`Test IDs may not include the ${JSON.stringify(id)} symbol`);
 		}
 
 		const api = createPrivateApiFor(this, controllerId);
+		consoleObservableLogger.debug(`>>> Entering constructor(controllerId=${controllerId},controllerLabel=${controllerLabel},editors=${editors})`);
 		Object.defineProperties(this, {
 			id: {
 				value: id,
@@ -172,6 +189,7 @@ export class TestItemImpl implements vscode.TestItem {
 			},
 			...makePropDescriptors(api, label),
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(controllerId=${controllerId},id=${id},label=${label},uri=${uri})`);
 	}
 }
 
@@ -180,6 +198,7 @@ export class TestItemRootImpl extends TestItemImpl {
 
 	constructor(controllerId: string, label: string) {
 		super(controllerId, controllerId, label, undefined);
+		consoleObservableLogger.debug(`>>> Entering constructor(controllerId=${controllerId},label=${label})`);
 	}
 }
 

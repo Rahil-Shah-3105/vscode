@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -100,6 +101,7 @@ function newHelpButton(type: PromptsType): IQuickInputButton & { helpURI: URI } 
 				iconClass
 			};
 		case PromptsType.hook:
+			consoleObservableLogger.debug(`<<< Exiting newHelpButton(type=${type})`);
 			return {
 				tooltip: localize('help.hook', "Show help on hook files"),
 				helpURI: URI.parse(HOOK_DOCUMENTATION_URL),
@@ -109,6 +111,8 @@ function newHelpButton(type: PromptsType): IQuickInputButton & { helpURI: URI } 
 }
 
 function isHelpButton(button: IQuickInputButton): button is IQuickInputButton & { helpURI: URI } {
+	consoleObservableLogger.debug(`>>> Entering isHelpButton(button=${button})`);
+	consoleObservableLogger.debug(`<<< Exiting isHelpButton(button=${button})`);
 	return (<{ helpURI: URI }>button).helpURI !== undefined;
 }
 
@@ -128,6 +132,8 @@ interface IPromptPickerQuickPickItem extends IQuickPickItem {
 }
 
 function isPromptFileItem(item: IPromptPickerQuickPickItem | IQuickPickSeparator): item is IPromptPickerQuickPickItem & { promptFileUri: URI } {
+	consoleObservableLogger.debug(`>>> Entering isPromptFileItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isPromptFileItem(item=${item})`);
 	return item.type === 'item' && !!item.promptFileUri;
 }
 
@@ -135,6 +141,8 @@ function isPromptFileItem(item: IPromptPickerQuickPickItem | IQuickPickSeparator
  * Type guard for extension prompt paths.
  */
 function isExtensionPromptPath(prompt: IPromptPath): prompt is IExtensionPromptPath {
+	consoleObservableLogger.debug(`>>> Entering isExtensionPromptPath(prompt=${prompt})`);
+	consoleObservableLogger.debug(`<<< Exiting isExtensionPromptPath(prompt=${prompt})`);
 	return prompt.storage === PromptsStorage.extension && !!prompt.extension;
 }
 
@@ -379,10 +387,12 @@ export class PromptFilePickers {
 			disposables.add(cts);
 
 			const refreshItems = async () => {
+				consoleObservableLogger.debug('>>> Entering refreshItems()');
 				const active = quickPick.activeItems;
 				const newItems = await this._createPromptPickItems(options, CancellationToken.None);
 				quickPick.items = newItems;
 				quickPick.activeItems = active;
+				consoleObservableLogger.debug(`refreshItems(): quickPick.activeItems → ${quickPick.activeItems}`);
 			};
 
 			// handle the prompt `accept` event
@@ -757,6 +767,7 @@ export class PromptFilePickers {
 			const refreshItems = async () => {
 				const active = quickPick.activeItems;
 				const newItems = await this._createPromptPickItems(options, CancellationToken.None);
+				consoleObservableLogger.debug(`refreshItems(): newItems → ${newItems}`);
 				quickPick.items = newItems;
 				quickPick.activeItems = active;
 			};

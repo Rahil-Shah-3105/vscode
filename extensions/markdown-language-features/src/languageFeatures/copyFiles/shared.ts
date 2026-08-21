@@ -6,6 +6,7 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as URI from 'vscode-uri';
+const logger = new VsCodeOutputLogger();
 import { ITextDocument } from '../../types/textDocument';
 import { getDocumentDir } from '../../util/document';
 import { Schemes } from '../../util/schemes';
@@ -28,6 +29,7 @@ export function getSnippetLabelAndKind(counter: { readonly insertedAudioCount: n
 	kind: vscode.DocumentDropOrPasteEditKind;
 } {
 	if (counter.insertedVideoCount > 0 || counter.insertedAudioCount > 0) {
+		logger.debug(`>>> Entering getSnippetLabelAndKind(counter=${counter})`);
 		// Any media plus links
 		if (counter.insertedLinkCount > 0) {
 			return {
@@ -228,6 +230,8 @@ export function createUriListSnippet(
 				snippet.appendPlaceholder(placeholderText, placeholderIndex);
 				snippet.appendText(`](${escapeMarkdownLinkPath(mdPath)})`);
 			}
+			logger.debug(`>>> Entering getRelativeMdPath(dir=${dir},file=${file})`);
+			logger.debug(`<<< Exiting getRelativeMdPath(dir=${dir},file=${file})`);
 		}
 
 		if (i < uris.length - 1 && uris.length > 1) {
@@ -247,6 +251,7 @@ enum DesiredLinkKind {
 
 function getDesiredLinkKind(uri: vscode.Uri, uriFileKind: MediaKind | undefined, options: UriListSnippetOptions | undefined): DesiredLinkKind {
 	if (options?.linkKindHint instanceof vscode.DocumentDropOrPasteEditKind) {
+		logger.debug(`>>> Entering getDesiredLinkKind(uri=${uri},uriFileKind=${uriFileKind},options=${options})`);
 		if (linkEditKind.contains(options.linkKindHint)) {
 			return DesiredLinkKind.Link;
 		} else if (imageEditKind.contains(options.linkKindHint)) {
@@ -254,6 +259,7 @@ function getDesiredLinkKind(uri: vscode.Uri, uriFileKind: MediaKind | undefined,
 		} else if (audioEditKind.contains(options.linkKindHint)) {
 			return DesiredLinkKind.Audio;
 		} else if (videoEditKind.contains(options.linkKindHint)) {
+		logger.debug(`<<< Exiting getDesiredLinkKind(uri=${uri},uriFileKind=${uriFileKind},options=${options})`);
 			return DesiredLinkKind.Video;
 		}
 	}
@@ -267,6 +273,7 @@ function getDesiredLinkKind(uri: vscode.Uri, uriFileKind: MediaKind | undefined,
 	}
 
 	const normalizedExt = URI.Utils.extname(uri).toLowerCase().replace('.', '');
+	logger.debug(`getDesiredLinkKind(uri=${uri},uriFileKind=${uriFileKind},options=${options}): normalizedExt → ${normalizedExt}`);
 	if (options?.linkKindHint === 'media' || mediaFileExtensions.has(normalizedExt)) {
 		switch (mediaFileExtensions.get(normalizedExt)) {
 			case MediaKind.Video: return DesiredLinkKind.Video;
@@ -280,14 +287,17 @@ function getDesiredLinkKind(uri: vscode.Uri, uriFileKind: MediaKind | undefined,
 
 function getRelativeMdPath(dir: vscode.Uri | undefined, file: vscode.Uri): string | undefined {
 	if (dir?.scheme === file.scheme && dir.authority === file.authority) {
+		logger.debug(`>>> Entering getRelativeMdPath(dir=${dir},file=${file})`);
 		if (file.scheme === Schemes.file) {
 			// On windows, we must use the native `path.relative` to generate the relative path
 			// so that drive-letters are resolved cast insensitively. However we then want to
 			// convert back to a posix path to insert in to the document.
 			const relativePath = path.relative(dir.fsPath, file.fsPath);
+			logger.debug(`getRelativeMdPath(dir=${dir},file=${file}): relativePath → ${relativePath}`);
 			return path.posix.normalize(relativePath.split(path.sep).join(path.posix.sep));
 		}
 
+	logger.debug(`<<< Exiting getRelativeMdPath(dir=${dir},file=${file})`);
 		return path.posix.relative(dir.path, file.path);
 	}
 	return undefined;
@@ -295,6 +305,8 @@ function getRelativeMdPath(dir: vscode.Uri | undefined, file: vscode.Uri): strin
 
 function escapeMarkdownLinkPath(mdPath: string): string {
 	if (needsBracketLink(mdPath)) {
+		logger.debug(`>>> Entering escapeMarkdownLinkPath(mdPath=${mdPath})`);
+	logger.debug(`<<< Exiting escapeMarkdownLinkPath(mdPath=${mdPath})`);
 		return '<' + mdPath.replaceAll('<', '\\<').replaceAll('>', '\\>') + '>';
 	}
 
@@ -302,13 +314,17 @@ function escapeMarkdownLinkPath(mdPath: string): string {
 }
 
 function escapeBrackets(value: string): string {
+	logger.debug(`>>> Entering escapeBrackets(value=${value})`);
 	value = value.replace(/[\[\]]/g, '\\$&'); // CodeQL [SM02383] The Markdown is fully sanitized after being rendered.
+	logger.debug(`escapeBrackets(value=${value}): value → ${value}`);
 	return value;
 }
 
 function needsBracketLink(mdPath: string): boolean {
 	// Links with whitespace or control characters must be enclosed in brackets
 	if (mdPath.startsWith('<') || /\s|[\u007F\u0000-\u001f]/.test(mdPath)) {
+		logger.debug(`>>> Entering needsBracketLink(mdPath=${mdPath})`);
+		logger.debug(`<<< Exiting needsBracketLink(mdPath=${mdPath})`);
 		return true;
 	}
 
@@ -318,6 +334,7 @@ function needsBracketLink(mdPath: string): boolean {
 	}
 
 	let previousChar = '';
+	logger.debug(`needsBracketLink(mdPath=${mdPath}): previousChar → ${previousChar}`);
 	let nestingCount = 0;
 	for (const char of mdPath) {
 		if (char === '(' && previousChar !== '\\') {

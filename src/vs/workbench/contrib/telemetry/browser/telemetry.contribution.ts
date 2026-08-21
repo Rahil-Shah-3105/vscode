@@ -16,6 +16,7 @@ import { language } from '../../../../base/common/platform.js';
 import { Event } from '../../../../base/common/event.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import ErrorTelemetry from '../../../../platform/telemetry/browser/errorTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { supportsTelemetry, TelemetryLogGroup, telemetryLogId, TelemetryTrustedValue } from '../../../../platform/telemetry/common/telemetryUtils.js';
 import { ConfigurationTarget, ConfigurationTargetToString, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { ITextFileService, ITextFileSaveEvent, ITextFileResolveEvent } from '../../../services/textfile/common/textfiles.js';
@@ -82,6 +83,7 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 
 		const { filesToOpenOrCreate, filesToDiff, filesToMerge } = environmentService;
 		const activeViewlet = paneCompositeService.getActivePaneComposite(ViewContainerLocation.Sidebar);
+		consoleObservableLogger.debug(`constructor(telemetryService=${telemetryService},contextService=${contextService},lifecycleService=${lifecycleService},editorService=${editorService},keybindingsService=${keybindingsService},themeService=${themeService},environmentService=${environmentService},userDataProfileService=${userDataProfileService},paneCompositeService=${paneCompositeService},productService=${productService},loggerService=${loggerService},outputService=${outputService},textFileService=${textFileService}): activeViewlet → ${activeViewlet}`);
 
 		type WindowSizeFragment = {
 			innerHeight: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'The height of the current window.' };
@@ -151,12 +153,15 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 
 		if (supportsTelemetry(productService, environmentService)) {
 			this.handleTelemetryOutputVisibility();
+			consoleObservableLogger.debug(`<<< Exiting constructor(telemetryService=${telemetryService},contextService=${contextService},lifecycleService=${lifecycleService},editorService=${editorService},keybindingsService=${keybindingsService},themeService=${themeService},environmentService=${environmentService},userDataProfileService=${userDataProfileService},paneCompositeService=${paneCompositeService},productService=${productService},loggerService=${loggerService},outputService=${outputService},textFileService=${textFileService})`);
 		}
 	}
 
 	private onTextFileModelResolved(e: ITextFileResolveEvent): void {
 		const settingsType = this.getTypeIfSettings(e.model.resource);
+		consoleObservableLogger.debug(`onTextFileModelResolved(e=${e}): settingsType → ${settingsType}`);
 		if (!settingsType) {
+			consoleObservableLogger.debug(`>>> Entering onTextFileModelResolved(e=${e})`);
 			type FileGetClassification = {
 				owner: 'isidorn';
 				comment: 'Track when a file was read, for example from an editor.';
@@ -168,7 +173,9 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 
 	private onTextFileModelSaved(e: ITextFileSaveEvent): void {
 		const settingsType = this.getTypeIfSettings(e.model.resource);
+		consoleObservableLogger.debug(`onTextFileModelSaved(e=${e}): settingsType → ${settingsType}`);
 		if (!settingsType) {
+			consoleObservableLogger.debug(`>>> Entering onTextFileModelSaved(e=${e})`);
 			type FilePutClassfication = {
 				owner: 'isidorn';
 				comment: 'Track when a file was written to, for example from an editor.';
@@ -179,6 +186,7 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 
 	private getTypeIfSettings(resource: URI): string {
 		if (extname(resource) !== '.json') {
+			consoleObservableLogger.debug(`>>> Entering getTypeIfSettings(resource=${resource})`);
 			return '';
 		}
 
@@ -208,15 +216,19 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 			}
 		}
 
+		consoleObservableLogger.debug(`getTypeIfSettings(resource=${resource}): folders → ${folders}`);
 		return '';
 	}
 
 	private getTelemetryData(resource: URI, reason?: number): TelemetryData {
 		let ext = extname(resource);
+		consoleObservableLogger.debug(`getTelemetryData(resource=${resource},reason=${reason}): ext → ${ext}`);
 		// Remove query parameters from the resource extension
 		const queryStringLocation = ext.indexOf('?');
+		consoleObservableLogger.debug(`getTelemetryData(resource=${resource},reason=${reason}): queryStringLocation → ${queryStringLocation}`);
 		ext = queryStringLocation !== -1 ? ext.substr(0, queryStringLocation) : ext;
 		const fileName = basename(resource);
+		consoleObservableLogger.debug(`getTelemetryData(resource=${resource},reason=${reason}): fileName → ${fileName}`);
 		const path = resource.scheme === Schemas.file ? resource.fsPath : resource.path;
 		const telemetryData = {
 			mimeType: new TelemetryTrustedValue(getMimeTypes(resource).join(', ')),
@@ -227,6 +239,8 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 		};
 
 		if (ext === '.json' && TelemetryContribution.ALLOWLIST_JSON.indexOf(fileName) > -1) {
+			consoleObservableLogger.debug(`>>> Entering getTelemetryData(resource=${resource},reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting getTelemetryData(resource=${resource},reason=${reason})`);
 			telemetryData['allowlistedjson'] = fileName;
 		}
 
@@ -244,12 +258,16 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 					category: Categories.Developer,
 					f1: true
 				});
+				consoleObservableLogger.debug('<<< Exiting handleTelemetryOutputVisibility()');
+				consoleObservableLogger.debug('>>> Entering constructor()');
 			}
 			async run(): Promise<void> {
 				for (const logger of that.loggerService.getRegisteredLoggers()) {
+					consoleObservableLogger.debug('>>> Entering run()');
 					if (logger.group?.id === TelemetryLogGroup.id) {
 						that.loggerService.setLogLevel(logger.resource, LogLevel.Trace);
 						that.loggerService.setVisibility(logger.resource, true);
+					consoleObservableLogger.debug('<<< Exiting run()');
 					}
 				}
 				that.outputService.showChannel(TelemetryLogGroup.id);
@@ -261,6 +279,7 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 		}
 
 		let showTelemetry = false;
+		consoleObservableLogger.debug(`handleTelemetryOutputVisibility(): showTelemetry → ${showTelemetry}`);
 		for (const logger of this.loggerService.getRegisteredLoggers()) {
 			if (logger.id === telemetryLogId) {
 				showTelemetry = this.loggerService.getLogLevel() === LogLevel.Trace || !logger.hidden;
@@ -272,10 +291,12 @@ export class TelemetryContribution extends Disposable implements IWorkbenchContr
 		}
 		if (showTelemetry) {
 			const showExtensionTelemetry = (loggers: Iterable<ILoggerResource>) => {
+				consoleObservableLogger.debug(`>>> Entering showExtensionTelemetry(loggers=${loggers})`);
 				for (const logger of loggers) {
 					if (logger.group?.id === TelemetryLogGroup.id) {
 						that.loggerService.setLogLevel(logger.resource, LogLevel.Trace);
 						this.loggerService.setVisibility(logger.id, true);
+						consoleObservableLogger.debug(`<<< Exiting showExtensionTelemetry(loggers=${loggers})`);
 					}
 				}
 			};
@@ -302,6 +323,7 @@ class ConfigurationTelemetryContribution extends Disposable implements IWorkbenc
 		}
 		for (const setting of workspace) {
 			this.reportTelemetry(setting, ConfigurationTarget.WORKSPACE);
+			consoleObservableLogger.debug(`<<< Exiting constructor(configurationService=${configurationService},userDataProfilesService=${userDataProfilesService},telemetryService=${telemetryService})`);
 		}
 	}
 
@@ -310,12 +332,16 @@ class ConfigurationTelemetryContribution extends Disposable implements IWorkbenc
 	 */
 	private getValueToReport(key: string, target: ConfigurationTarget.USER_LOCAL | ConfigurationTarget.WORKSPACE): string | undefined {
 		const inpsectData = this.configurationService.inspect(key);
+		consoleObservableLogger.debug(`getValueToReport(key=${key},target=${target}): inpsectData → ${inpsectData}`);
 		const value = target === ConfigurationTarget.USER_LOCAL ? inpsectData.user?.value : inpsectData.workspace?.value;
 		if (isNumber(value) || isBoolean(value)) {
+			consoleObservableLogger.debug(`>>> Entering getValueToReport(key=${key},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting getValueToReport(key=${key},target=${target})`);
 			return value.toString();
 		}
 
 		const schema = this.configurationRegistry.getConfigurationProperties()[key];
+		consoleObservableLogger.debug(`getValueToReport(key=${key},target=${target}): schema → ${schema}`);
 		if (isString(value)) {
 			if (schema?.enum?.includes(value)) {
 				return value;
@@ -460,6 +486,7 @@ class ConfigurationTelemetryContribution extends Disposable implements IWorkbenc
 					settingValue: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'value of the setting' };
 					source: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'source of the setting' };
 				}>('chat.agent.sandbox', { settingValue: this.getValueToReport(key, target), source });
+				consoleObservableLogger.debug(`<<< Exiting reportTelemetry(key=${key},target=${target})`);
 				return;
 		}
 	}

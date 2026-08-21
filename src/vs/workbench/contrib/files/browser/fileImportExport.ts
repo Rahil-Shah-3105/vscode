@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,10 +81,13 @@ export class BrowserFileUpload {
 		@IEditorService private readonly editorService: IEditorService,
 		@IFileService private readonly fileService: IFileService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(progressService=${progressService},dialogService=${dialogService},explorerService=${explorerService},editorService=${editorService},fileService=${fileService})`);
 	}
 
 	upload(target: ExplorerItem, source: DragEvent | FileList): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering upload(target=${target},source=${source})`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`upload(target=${target},source=${source}): cts → ${cts}`);
 
 		// Indicate progress globally
 		const uploadPromise = this.progressService.withProgress(
@@ -97,14 +101,18 @@ export class BrowserFileUpload {
 			() => cts.dispose(true)
 		);
 
+		consoleObservableLogger.debug(`upload(target=${target},source=${source}): uploadPromise → ${uploadPromise}`);
 		// Also indicate progress in the files view
 		this.progressService.withProgress({ location: VIEW_ID, delay: 500 }, () => uploadPromise);
 
+		consoleObservableLogger.debug(`<<< Exiting upload(target=${target},source=${source})`);
 		return uploadPromise;
 	}
 
 	private toTransfer(source: DragEvent | FileList): IWebkitDataTransfer {
 		if (isDragEvent(source)) {
+			consoleObservableLogger.debug(`>>> Entering toTransfer(source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting toTransfer(source=${source})`);
 			return source.dataTransfer as unknown as IWebkitDataTransfer;
 		}
 
@@ -210,10 +218,12 @@ export class BrowserFileUpload {
 		// Report progress
 		let fileBytesUploaded = 0;
 		const reportProgress = (fileSize: number, bytesUploaded: number): void => {
+			consoleObservableLogger.debug(`>>> Entering reportProgress(fileSize=${fileSize},bytesUploaded=${bytesUploaded})`);
 			fileBytesUploaded += bytesUploaded;
 			operation.totalBytesUploaded += bytesUploaded;
 
 			const bytesUploadedPerSecond = operation.totalBytesUploaded / ((Date.now() - operation.startTime) / 1000);
+			consoleObservableLogger.debug(`reportProgress(fileSize=${fileSize},bytesUploaded=${bytesUploaded}): bytesUploadedPerSecond → ${bytesUploadedPerSecond}`);
 
 			// Small file
 			let message: string;
@@ -232,6 +242,9 @@ export class BrowserFileUpload {
 
 			// Report progress but limit to update only once per second
 			operation.progressScheduler.work({ message });
+			consoleObservableLogger.debug(`<<< Exiting reportProgress(fileSize=${fileSize},bytesUploaded=${bytesUploaded})`);
+			consoleObservableLogger.debug(`>>> Entering reportProgress(name=${name},fileSize=${fileSize},bytesDownloaded=${bytesDownloaded},operation=${operation})`);
+			consoleObservableLogger.debug(`<<< Exiting reportProgress(name=${name},fileSize=${fileSize},bytesDownloaded=${bytesDownloaded},operation=${operation})`);
 		};
 		operation.filesUploaded++;
 		reportProgress(0, 0);
@@ -362,8 +375,10 @@ export class BrowserFileUpload {
 	private doUploadFileUnbuffered(resource: URI, file: File, progressReporter: (fileSize: number, bytesUploaded: number) => void): Promise<void> {
 		return new Promise<void>((resolve, reject) => {
 			const reader = new FileReader();
+			consoleObservableLogger.debug(`doUploadFileUnbuffered(resource=${resource},file=${file},progressReporter=${progressReporter}): reader → ${reader}`);
 			reader.onload = async event => {
 				try {
+					consoleObservableLogger.debug(`doUploadFileUnbuffered(resource=${resource},file=${file},progressReporter=${progressReporter}): reader.onload → ${reader.onload}`);
 					if (event.target?.result instanceof ArrayBuffer) {
 						const buffer = VSBuffer.wrap(new Uint8Array(event.target.result));
 						await this.fileService.writeFile(resource, buffer);
@@ -405,10 +420,13 @@ export class ExternalFileImport {
 		@INotificationService private readonly notificationService: INotificationService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},hostService=${hostService},contextService=${contextService},configurationService=${configurationService},dialogService=${dialogService},workspaceEditingService=${workspaceEditingService},explorerService=${explorerService},editorService=${editorService},progressService=${progressService},notificationService=${notificationService},instantiationService=${instantiationService})`);
 	}
 
 	async import(target: ExplorerItem, source: DragEvent, targetWindow: Window): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering import(target=${target},source=${source},targetWindow=${targetWindow})`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`import(target=${target},source=${source},targetWindow=${targetWindow}): cts → ${cts}`);
 
 		// Indicate progress globally
 		const importPromise = this.progressService.withProgress(
@@ -422,9 +440,11 @@ export class ExternalFileImport {
 			() => cts.dispose(true)
 		);
 
+		consoleObservableLogger.debug(`import(target=${target},source=${source},targetWindow=${targetWindow}): importPromise → ${importPromise}`);
 		// Also indicate progress in the files view
 		this.progressService.withProgress({ location: VIEW_ID, delay: 500 }, () => importPromise);
 
+		consoleObservableLogger.debug(`<<< Exiting import(target=${target},source=${source},targetWindow=${targetWindow})`);
 		return importPromise;
 	}
 
@@ -607,10 +627,13 @@ export class FileDownload {
 		@IFileDialogService private readonly fileDialogService: IFileDialogService,
 		@IStorageService private readonly storageService: IStorageService
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(fileService=${fileService},explorerService=${explorerService},progressService=${progressService},logService=${logService},fileDialogService=${fileDialogService},storageService=${storageService})`);
 	}
 
 	download(source: ExplorerItem[]): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering download(source=${source})`);
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`download(source=${source}): cts → ${cts}`);
 
 		// Indicate progress globally
 		const downloadPromise = this.progressService.withProgress(
@@ -624,14 +647,17 @@ export class FileDownload {
 			() => cts.dispose(true)
 		);
 
+		consoleObservableLogger.debug(`download(source=${source}): downloadPromise → ${downloadPromise}`);
 		// Also indicate progress in the files view
 		this.progressService.withProgress({ location: VIEW_ID, delay: 500 }, () => downloadPromise);
 
+		consoleObservableLogger.debug(`<<< Exiting download(source=${source})`);
 		return downloadPromise;
 	}
 
 	private async doDownload(sources: ExplorerItem[], progress: IProgress<IProgressStep>, cts: CancellationTokenSource): Promise<void> {
 		for (const source of sources) {
+			consoleObservableLogger.debug(`>>> Entering doDownload(sources=${sources},progress=${progress},cts=${cts})`);
 			if (cts.token.isCancellationRequested) {
 				return;
 			}
@@ -645,14 +671,18 @@ export class FileDownload {
 			// Native: use working copy file service to get at the contents
 			else {
 				await this.doDownloadNative(source, progress, cts);
+			consoleObservableLogger.debug(`<<< Exiting doDownload(sources=${sources},progress=${progress},cts=${cts})`);
 			}
 		}
 	}
 
 	private async doDownloadBrowser(resource: URI, progress: IProgress<IProgressStep>, cts: CancellationTokenSource): Promise<void> {
 		const stat = await this.fileService.resolve(resource, { resolveMetadata: true });
+		consoleObservableLogger.debug(`doDownloadBrowser(resource=${resource},progress=${progress},cts=${cts}): stat → ${stat}`);
 
 		if (cts.token.isCancellationRequested) {
+			consoleObservableLogger.debug(`>>> Entering doDownloadBrowser(resource=${resource},progress=${progress},cts=${cts})`);
+			consoleObservableLogger.debug(`<<< Exiting doDownloadBrowser(resource=${resource},progress=${progress},cts=${cts})`);
 			return;
 		}
 
@@ -661,6 +691,7 @@ export class FileDownload {
 
 		// Folder: use FS APIs to download files and folders if available and preferred
 		const activeWindow = getActiveWindow();
+		consoleObservableLogger.debug(`doDownloadBrowser(resource=${resource},progress=${progress},cts=${cts}): activeWindow → ${activeWindow}`);
 		if (preferFileSystemAccessWebApis && WebFileSystemAccess.supported(activeWindow)) {
 			try {
 				const parentFolder: FileSystemDirectoryHandle = await activeWindow.showDirectoryPicker();
@@ -677,6 +708,7 @@ export class FileDownload {
 
 				if (stat.isDirectory) {
 					const targetFolder = await parentFolder.getDirectoryHandle(stat.name, { create: true });
+					consoleObservableLogger.debug(`doDownloadBrowser(resource=${resource},progress=${progress},cts=${cts}): targetFolder → ${targetFolder}`);
 					await this.downloadFolderBrowser(stat, targetFolder, operation, cts.token);
 				} else {
 					await this.downloadFileBrowser(parentFolder, stat, operation, cts.token);
@@ -795,6 +827,7 @@ export class FileDownload {
 		operation.totalBytesDownloaded += bytesDownloaded;
 
 		const bytesDownloadedPerSecond = operation.totalBytesDownloaded / ((Date.now() - operation.startTime) / 1000);
+		consoleObservableLogger.debug(`reportProgress(name=${name},fileSize=${fileSize},bytesDownloaded=${bytesDownloaded},operation=${operation}): bytesDownloadedPerSecond → ${bytesDownloadedPerSecond}`);
 
 		// Small file
 		let message: string;
@@ -820,7 +853,11 @@ export class FileDownload {
 
 		let defaultUri: URI;
 		const lastUsedDownloadPath = this.storageService.get(FileDownload.LAST_USED_DOWNLOAD_PATH_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`doDownloadNative(explorerItem=${explorerItem},progress=${progress},cts=${cts}): lastUsedDownloadPath → ${lastUsedDownloadPath}`);
+		consoleObservableLogger.info(`doDownloadNative(explorerItem=${explorerItem}, progress=${progress}, cts=${cts}): API call took ${Date.now() - _start} ms`);
 		if (lastUsedDownloadPath) {
+			consoleObservableLogger.debug(`>>> Entering doDownloadNative(explorerItem=${explorerItem},progress=${progress},cts=${cts})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting doDownloadNative(explorerItem=${explorerItem},progress=${progress},cts=${cts})`);
 			defaultUri = joinPath(URI.file(lastUsedDownloadPath), explorerItem.name);
 		} else {
 			defaultUri = joinPath(
@@ -829,6 +866,7 @@ export class FileDownload {
 					await this.fileDialogService.defaultFilePath(Schemas.file),
 				explorerItem.name
 			);
+			consoleObservableLogger.debug(`doDownloadNative(explorerItem=${explorerItem},progress=${progress},cts=${cts}): defaultUri → ${defaultUri}`);
 		}
 
 		const destination = await this.fileDialogService.showSaveDialog({
@@ -838,6 +876,7 @@ export class FileDownload {
 			defaultUri
 		});
 
+		consoleObservableLogger.debug(`doDownloadNative(explorerItem=${explorerItem},progress=${progress},cts=${cts}): destination → ${destination}`);
 		if (destination) {
 
 			// Remember as last used download folder
@@ -860,6 +899,8 @@ export class FileDownload {
 //#region Helpers
 
 export function getFileOverwriteConfirm(name: string): IConfirmation {
+	consoleObservableLogger.debug(`>>> Entering getFileOverwriteConfirm(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting getFileOverwriteConfirm(name=${name})`);
 	return {
 		message: localize('confirmOverwrite', "A file or folder with the name '{0}' already exists in the destination folder. Do you want to replace it?", name),
 		detail: localize('irreversible', "This action is irreversible!"),
@@ -870,6 +911,7 @@ export function getFileOverwriteConfirm(name: string): IConfirmation {
 
 export function getMultipleFilesOverwriteConfirm(files: URI[]): IConfirmation {
 	if (files.length > 1) {
+		consoleObservableLogger.debug(`>>> Entering getMultipleFilesOverwriteConfirm(files=${files})`);
 		return {
 			message: localize('confirmManyOverwrites', "The following {0} files and/or folders already exist in the destination folder. Do you want to replace them?", files.length),
 			detail: getFileNamesMessage(files) + '\n' + localize('irreversible', "This action is irreversible!"),

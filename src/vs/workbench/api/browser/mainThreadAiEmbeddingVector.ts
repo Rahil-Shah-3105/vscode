@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class MainThreadAiEmbeddingVector extends Disposable implements MainThrea
 	$registerAiEmbeddingVectorProvider(model: string, handle: number): void {
 		const provider: IAiEmbeddingVectorProvider = {
 			provideAiEmbeddingVector: (strings: string[], token: CancellationToken) => {
+				consoleObservableLogger.debug(`>>> Entering $registerAiEmbeddingVectorProvider(model=${model},handle=${handle})`);
 				return this._proxy.$provideAiEmbeddingVector(
 					handle,
 					strings,
@@ -36,6 +38,8 @@ export class MainThreadAiEmbeddingVector extends Disposable implements MainThrea
 	}
 
 	$unregisterAiEmbeddingVectorProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterAiEmbeddingVectorProvider(handle=${handle})`);
 		this._registrations.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterAiEmbeddingVectorProvider(handle=${handle})`);
 	}
 }

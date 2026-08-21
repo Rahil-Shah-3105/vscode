@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { generateUuid } from './util/uuid';
 import { MermaidWebviewManager } from './webviewManager';
 import { escapeHtmlText } from './util/html';
@@ -28,8 +29,10 @@ export class MermaidEditorManager extends Disposable implements vscode.WebviewPa
 		private readonly _webviewManager: MermaidWebviewManager
 	) {
 		super();
+		logger.debug(`>>> Entering constructor(_extensionUri=${_extensionUri},_webviewManager=${_webviewManager})`);
 
 		this._register(vscode.window.registerWebviewPanelSerializer(mermaidEditorViewType, this));
+		logger.debug(`<<< Exiting constructor(_extensionUri=${_extensionUri},_webviewManager=${_webviewManager})`);
 	}
 
 	/**
@@ -39,9 +42,13 @@ export class MermaidEditorManager extends Disposable implements vscode.WebviewPa
 	 */
 	public openPreview(mermaidSource: string, title?: string): void {
 		const webviewId = getWebviewId(mermaidSource);
+		logger.debug(`openPreview(mermaidSource=${mermaidSource},title=${title}): webviewId → ${webviewId}`);
 		const existingPreview = this._previews.get(webviewId);
+		logger.debug(`openPreview(mermaidSource=${mermaidSource},title=${title}): existingPreview → ${existingPreview}`);
 		if (existingPreview) {
+			logger.debug(`>>> Entering openPreview(mermaidSource=${mermaidSource},title=${title})`);
 			existingPreview.reveal();
+			logger.debug(`<<< Exiting openPreview(mermaidSource=${mermaidSource},title=${title})`);
 			return;
 		}
 
@@ -76,17 +83,20 @@ export class MermaidEditorManager extends Disposable implements vscode.WebviewPa
 		);
 
 		this._registerPreview(preview);
+		logger.debug(`<<< Exiting deserializeWebviewPanel(webviewPanel=${webviewPanel},state=${state})`);
 	}
 
 	private _registerPreview(preview: MermaidPreview): void {
 		this._previews.set(preview.diagramId, preview);
 
 		preview.onDispose(() => {
+			logger.debug(`>>> Entering _registerPreview(preview=${preview})`);
 			this._previews.delete(preview.diagramId);
 		});
 	}
 
 	private _getErrorHtml(): string {
+		logger.debug('>>> Entering _getErrorHtml()');
 		return /* html */`<!DOCTYPE html>
 			<html lang="en">
 			<head>
@@ -108,12 +118,15 @@ export class MermaidEditorManager extends Disposable implements vscode.WebviewPa
 				<p>An unexpected error occurred while restoring the Mermaid preview.</p>
 			</body>
 			</html>`;
+			logger.debug('<<< Exiting _getErrorHtml()');
 	}
 
 	public override dispose(): void {
 		super.dispose();
 
 		for (const preview of this._previews.values()) {
+			logger.debug('>>> Entering dispose()');
+			logger.debug('<<< Exiting dispose()');
 			preview.dispose();
 		}
 		this._previews.clear();
@@ -133,6 +146,7 @@ class MermaidPreview extends Disposable {
 		webviewManager: MermaidWebviewManager,
 		viewColumn: vscode.ViewColumn
 	): MermaidPreview {
+		logger.debug(`>>> Entering create(diagramId=${diagramId},mermaidSource=${mermaidSource},title=${title},extensionUri=${extensionUri},webviewManager=${webviewManager},viewColumn=${viewColumn})`);
 		const webviewPanel = vscode.window.createWebviewPanel(
 			mermaidEditorViewType,
 			title ?? vscode.l10n.t('Mermaid Diagram'),
@@ -142,6 +156,7 @@ class MermaidPreview extends Disposable {
 			}
 		);
 
+		logger.debug(`<<< Exiting create(diagramId=${diagramId},mermaidSource=${mermaidSource},title=${title},extensionUri=${extensionUri},webviewManager=${webviewManager},viewColumn=${viewColumn})`);
 		return new MermaidPreview(webviewPanel, diagramId, mermaidSource, extensionUri, webviewManager);
 	}
 
@@ -152,6 +167,7 @@ class MermaidPreview extends Disposable {
 		extensionUri: vscode.Uri,
 		webviewManager: MermaidWebviewManager
 	): MermaidPreview {
+		logger.debug(`<<< Exiting revive(webviewPanel=${webviewPanel},diagramId=${diagramId},mermaidSource=${mermaidSource},extensionUri=${extensionUri},webviewManager=${webviewManager})`);
 		return new MermaidPreview(webviewPanel, diagramId, mermaidSource, extensionUri, webviewManager);
 	}
 
@@ -191,7 +207,9 @@ class MermaidPreview extends Disposable {
 	}
 
 	public reveal(): void {
+		logger.debug('>>> Entering reveal()');
 		this._webviewPanel.reveal();
+		logger.debug('<<< Exiting reveal()');
 	}
 
 	public override dispose() {
@@ -203,6 +221,7 @@ class MermaidPreview extends Disposable {
 	}
 
 	private _getHtml(): string {
+		logger.debug('>>> Entering _getHtml()');
 		const nonce = generateUuid();
 
 		const mediaRoot = vscode.Uri.joinPath(this._extensionUri, 'chat-webview-out');
@@ -213,10 +232,15 @@ class MermaidPreview extends Disposable {
 			vscode.Uri.joinPath(mediaRoot, 'codicon.css')
 		);
 		const togglePanModeLabel = vscode.l10n.t('Toggle Pan Mode');
+		logger.debug(`_getHtml(): mediaRoot → ${mediaRoot}`);
+		logger.debug(`_getHtml(): togglePanModeLabel → ${togglePanModeLabel}`);
 		const zoomOutLabel = vscode.l10n.t('Zoom Out');
 		const zoomInLabel = vscode.l10n.t('Zoom In');
+		logger.debug(`_getHtml(): zoomOutLabel → ${zoomOutLabel}`);
+		logger.debug(`_getHtml(): zoomInLabel → ${zoomInLabel}`);
 		const resetPanZoomLabel = vscode.l10n.t('Reset Pan and Zoom');
 
+		logger.debug(`_getHtml(): resetPanZoomLabel → ${resetPanZoomLabel}`);
 		return /* html */`<!DOCTYPE html>
 			<html lang="en">
 			<head>
@@ -290,6 +314,7 @@ class MermaidPreview extends Disposable {
 				<script type="module" nonce="${nonce}" src="${scriptUri}"></script>
 			</body>
 			</html>`;
+			logger.debug('<<< Exiting _getHtml()');
 	}
 }
 
@@ -302,8 +327,10 @@ function getWebviewId(source: string): string {
 	// Simple hash function for generating a content-based ID
 	let hash = 0;
 	for (let i = 0; i < source.length; i++) {
+		logger.debug(`>>> Entering getWebviewId(source=${source})`);
 		const char = source.charCodeAt(i);
 		hash = ((hash << 5) - hash) + char;
+		logger.debug(`getWebviewId(source=${source}): char → ${char}`);
 		hash = hash & hash; // Convert to 32-bit integer
 	}
 	return Math.abs(hash).toString(16);

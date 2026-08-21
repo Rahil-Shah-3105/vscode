@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,10 +11,14 @@ import { URI } from '../../../../base/common/uri.js';
 const GENERATED_WORKTREE_BRANCH_MARKER = 'copilot-worktree-';
 
 function isSelectableAutomationBranch(name: string | undefined): name is string {
+	consoleObservableLogger.debug(`>>> Entering isSelectableAutomationBranch(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting isSelectableAutomationBranch(name=${name})`);
 	return !!name && !name.includes(GENERATED_WORKTREE_BRANCH_MARKER);
 }
 
 export function normalizeAutomationBranchNames(names: Iterable<string | undefined>): readonly string[] {
+	consoleObservableLogger.debug(`>>> Entering normalizeAutomationBranchNames(names=${names})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeAutomationBranchNames(names=${names})`);
 	return [...new Set([...names].filter(isSelectableAutomationBranch))].sort((a, b) => a.localeCompare(b));
 }
 
@@ -37,18 +42,24 @@ export class AutomationIsolationModel {
 	readonly folderUriObs: IObservable<URI | undefined>;
 
 	constructor(private readonly _state: IAutomationIsolationFormState) {
+		consoleObservableLogger.debug(`>>> Entering constructor(IAutomationIsolationFormState=${IAutomationIsolationFormState})`);
 		if (_state.isQuickChat) {
 			_state.folderUri = undefined;
+			consoleObservableLogger.debug(`constructor(IAutomationIsolationFormState=${IAutomationIsolationFormState}): _state.folderUri → ${_state.folderUri}`);
+			consoleObservableLogger.debug(`constructor(IAutomationIsolationFormState=${IAutomationIsolationFormState}): _state.isolationMode → ${_state.isolationMode}`);
+			consoleObservableLogger.debug(`constructor(IAutomationIsolationFormState=${IAutomationIsolationFormState}): _state.branch → ${_state.branch}`);
 			_state.isolationMode = undefined;
 			_state.branch = undefined;
 		}
 		const branch = _state.isolationMode === 'worktree' ? _state.branch : undefined;
+		consoleObservableLogger.debug(`constructor(IAutomationIsolationFormState=${IAutomationIsolationFormState}): branch → ${branch}`);
 		this._selectedBranch = isSelectableAutomationBranch(branch) ? branch : undefined;
 		this._state.branch = this._selectedBranch;
 		this._isQuickChat = observableValue(this, _state.isQuickChat);
 		this.isQuickChatObs = this._isQuickChat;
 		this._folderUri = observableValue(this, _state.folderUri);
 		this.folderUriObs = this._folderUri;
+		consoleObservableLogger.debug(`constructor(IAutomationIsolationFormState=${IAutomationIsolationFormState}): this.folderUriObs → ${this.folderUriObs}`);
 	}
 
 	get isQuickChat(): boolean {
@@ -93,11 +104,15 @@ export class AutomationIsolationModel {
 	}
 
 	setSupportsWorktreeConfiguration(supported: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setSupportsWorktreeConfiguration(supported=${supported})`);
+		consoleObservableLogger.debug(`setSupportsWorktreeConfiguration(supported=${supported}): this._supportsWorktreeConfiguration → ${this._supportsWorktreeConfiguration}`);
 		this._supportsWorktreeConfiguration = supported;
 	}
 
 	selectIsolationMode(mode: 'workspace' | 'worktree'): boolean {
 		if (this._state.isQuickChat || (mode === 'worktree' && (!this._state.folderUri || !this._supportsWorktreeConfiguration))) {
+			consoleObservableLogger.debug(`>>> Entering selectIsolationMode(mode=${mode})`);
+			consoleObservableLogger.debug(`<<< Exiting selectIsolationMode(mode=${mode})`);
 			return false;
 		}
 		this._state.isolationMode = mode;
@@ -106,9 +121,11 @@ export class AutomationIsolationModel {
 
 	setQuickChat(isQuickChat: boolean, workspaceFolderUri?: URI): void {
 		if (this._state.isQuickChat === isQuickChat) {
+			consoleObservableLogger.debug(`>>> Entering setQuickChat(isQuickChat=${isQuickChat},workspaceFolderUri=${workspaceFolderUri})`);
 			if (!isQuickChat) {
 				this.setWorkspace(workspaceFolderUri);
 			}
+			consoleObservableLogger.debug(`<<< Exiting setQuickChat(isQuickChat=${isQuickChat},workspaceFolderUri=${workspaceFolderUri})`);
 			return;
 		}
 		this._state.isQuickChat = isQuickChat;
@@ -117,8 +134,10 @@ export class AutomationIsolationModel {
 			this._state.isolationMode = undefined;
 			this._headBranch = undefined;
 			this._selectedBranch = undefined;
+			consoleObservableLogger.debug(`setQuickChat(isQuickChat=${isQuickChat},workspaceFolderUri=${workspaceFolderUri}): this._headBranch → ${this._headBranch}`);
 			this._state.branch = undefined;
 		} else {
+			consoleObservableLogger.debug(`setQuickChat(isQuickChat=${isQuickChat},workspaceFolderUri=${workspaceFolderUri}): this._selectedBranch → ${this._selectedBranch}`);
 			this._state.isolationMode = 'workspace';
 			this._state.folderUri = workspaceFolderUri;
 		}
@@ -130,6 +149,8 @@ export class AutomationIsolationModel {
 
 	setWorkspace(folderUri: URI | undefined): boolean {
 		if (this._state.isQuickChat) {
+			consoleObservableLogger.debug(`>>> Entering setWorkspace(folderUri=${folderUri})`);
+			consoleObservableLogger.debug(`<<< Exiting setWorkspace(folderUri=${folderUri})`);
 			return false;
 		}
 		if (isEqual(this._state.folderUri, folderUri)) {
@@ -138,8 +159,10 @@ export class AutomationIsolationModel {
 		this._state.folderUri = folderUri;
 		this._headBranch = undefined;
 		this._selectedBranch = undefined;
+		consoleObservableLogger.debug(`setWorkspace(folderUri=${folderUri}): this._headBranch → ${this._headBranch}`);
 		this._state.branch = undefined;
 		if (!folderUri) {
+			consoleObservableLogger.debug(`setWorkspace(folderUri=${folderUri}): this._selectedBranch → ${this._selectedBranch}`);
 			this._state.isolationMode = 'workspace';
 		}
 		this._folderUri.set(folderUri, undefined);
@@ -147,11 +170,14 @@ export class AutomationIsolationModel {
 	}
 
 	setHeadBranch(branch: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setHeadBranch(branch=${branch})`);
 		this._headBranch = isSelectableAutomationBranch(branch) ? branch : undefined;
+		consoleObservableLogger.debug(`<<< Exiting setHeadBranch(branch=${branch})`);
 	}
 
 	selectBranch(branch: string): void {
 		if (!isSelectableAutomationBranch(branch)) {
+			consoleObservableLogger.debug(`>>> Entering selectBranch(branch=${branch})`);
 			return;
 		}
 		this._selectedBranch = branch;

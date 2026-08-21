@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -103,7 +104,9 @@ export interface ProcessItem {
  */
 export function sanitizeProcessEnvironment(env: IProcessEnvironment, ...preserve: string[]): void {
 	const set = preserve.reduce<Record<string, boolean>>((set, key) => {
+		consoleObservableLogger.debug(`>>> Entering sanitizeProcessEnvironment(env=${env})`);
 		set[key] = true;
+		consoleObservableLogger.debug(`<<< Exiting sanitizeProcessEnvironment(env=${env})`);
 		return set;
 	}, {});
 	const keysToRemove = [
@@ -117,6 +120,7 @@ export function sanitizeProcessEnvironment(env: IProcessEnvironment, ...preserve
 		.filter(key => !set[key])
 		.forEach(envKey => {
 			for (let i = 0; i < keysToRemove.length; i++) {
+				consoleObservableLogger.debug(`sanitizeProcessEnvironment(env=${env}): envKeys → ${envKeys}`);
 				if (envKey.search(keysToRemove[i]) !== -1) {
 					delete env[envKey];
 					break;
@@ -133,6 +137,8 @@ export function sanitizeProcessEnvironment(env: IProcessEnvironment, ...preserve
  */
 export function removeDangerousEnvVariables(env: IProcessEnvironment | undefined): void {
 	if (!env) {
+		consoleObservableLogger.debug(`>>> Entering removeDangerousEnvVariables(env=${env})`);
+		consoleObservableLogger.debug(`<<< Exiting removeDangerousEnvVariables(env=${env})`);
 		return;
 	}
 
@@ -144,6 +150,7 @@ export function removeDangerousEnvVariables(env: IProcessEnvironment | undefined
 		'DYLD_INSERT_LIBRARIES'
 	]);
 	for (const key of Object.keys(env)) {
+		consoleObservableLogger.debug(`removeDangerousEnvVariables(env=${env}): dangerousEnvVariables → ${dangerousEnvVariables}`);
 		if (dangerousEnvVariables.has(key.toUpperCase())) {
 			delete env[key];
 		}

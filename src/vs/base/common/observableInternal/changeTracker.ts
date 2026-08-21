@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,11 +47,13 @@ export function recordChanges<TObs extends Record<any, IObservableWithChange<any
 			return true;
 		},
 		beforeUpdate(reader, changeSummary) {
+			consoleObservableLogger.debug(`>>> Entering beforeUpdate(reader=${reader},changeSummary=${changeSummary})`);
 			for (const key in obs) {
 				if (key === 'changes') {
 					throw new BugIndicatingError('property name "changes" is reserved for change tracking');
 				}
 				changeSummary[key] = obs[key].read(reader);
+				consoleObservableLogger.debug(`<<< Exiting beforeUpdate(reader=${reader},changeSummary=${changeSummary})`);
 			}
 		}
 	};

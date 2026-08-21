@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -28,22 +29,30 @@ class LinkedMap<K, V> implements Map<K, V> {
 	private _state: number;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this._map = new Map<K, Item<K, V>>();
 		this._head = undefined;
 		this._tail = undefined;
 		this._size = 0;
 		this._state = 0;
+		logger.debug(`constructor(): this._head → ${this._head}`);
+		logger.debug(`<<< Exiting constructor(limit=${limit},ratio=${ratio})`);
 	}
 
 	clear(): void {
+		logger.debug('>>> Entering clear()');
 		this._map.clear();
 		this._head = undefined;
 		this._tail = undefined;
+		logger.debug(`clear(): this._head → ${this._head}`);
 		this._size = 0;
 		this._state++;
+		logger.debug(`clear(): this._tail → ${this._tail}`);
 	}
 
 	isEmpty(): boolean {
+		logger.debug('>>> Entering isEmpty()');
+		logger.debug('<<< Exiting isEmpty()');
 		return !this._head && !this._tail;
 	}
 
@@ -60,12 +69,17 @@ class LinkedMap<K, V> implements Map<K, V> {
 	}
 
 	has(key: K): boolean {
+		logger.debug(`>>> Entering has(key=${key})`);
+		logger.debug(`<<< Exiting has(key=${key})`);
 		return this._map.has(key);
 	}
 
 	get(key: K, touch: Touch = Touch.None): V | undefined {
 		const item = this._map.get(key);
+		logger.debug(`get(key=${key},touch=${touch}): item → ${item}`);
 		if (!item) {
+			logger.debug(`>>> Entering get(key=${key},touch=${touch})`);
+			logger.debug(`<<< Exiting get(key=${key},touch=${touch})`);
 			return undefined;
 		}
 		if (touch !== Touch.None) {
@@ -76,9 +90,12 @@ class LinkedMap<K, V> implements Map<K, V> {
 
 	set(key: K, value: V, touch: Touch = Touch.None): this {
 		let item = this._map.get(key);
+		logger.debug(`set(key=${key},value=${value},touch=${touch}): item → ${item}`);
 		if (item) {
+			logger.debug(`>>> Entering set(key=${key},value=${value},touch=${touch})`);
 			item.value = value;
 			if (touch !== Touch.None) {
+				logger.debug(`set(key=${key},value=${value},touch=${touch}): item.value → ${item.value}`);
 				this.touch(item, touch);
 			}
 		} else {
@@ -100,16 +117,24 @@ class LinkedMap<K, V> implements Map<K, V> {
 			this._map.set(key, item);
 			this._size++;
 		}
+		logger.debug(`>>> Entering set(key=${key},value=${value})`);
+		logger.debug(`<<< Exiting set(key=${key},value=${value},touch=${touch})`);
+		logger.debug(`<<< Exiting set(key=${key},value=${value})`);
 		return this;
 	}
 
 	delete(key: K): boolean {
+		logger.debug(`>>> Entering delete(key=${key})`);
+		logger.debug(`<<< Exiting delete(key=${key})`);
 		return !!this.remove(key);
 	}
 
 	remove(key: K): V | undefined {
 		const item = this._map.get(key);
+		logger.debug(`remove(key=${key}): item → ${item}`);
 		if (!item) {
+			logger.debug(`>>> Entering remove(key=${key})`);
+			logger.debug(`<<< Exiting remove(key=${key})`);
 			return undefined;
 		}
 		this._map.delete(key);
@@ -120,6 +145,8 @@ class LinkedMap<K, V> implements Map<K, V> {
 
 	shift(): V | undefined {
 		if (!this._head && !this._tail) {
+			logger.debug('>>> Entering shift()');
+			logger.debug('<<< Exiting shift()');
 			return undefined;
 		}
 		if (!this._head || !this._tail) {
@@ -135,6 +162,7 @@ class LinkedMap<K, V> implements Map<K, V> {
 	forEach(callbackfn: (value: V, key: K, map: Map<K, V>) => void, thisArg?: unknown): void {
 		const state = this._state;
 		let current = this._head;
+		logger.debug(`forEach(callbackfn=${callbackfn},thisArg=${thisArg}): current → ${current}`);
 		while (current) {
 			if (thisArg) {
 				callbackfn.bind(thisArg)(current.value, current.key, this);
@@ -154,18 +182,24 @@ class LinkedMap<K, V> implements Map<K, V> {
 		let current = this._head;
 		const iterator: MapIterator<K> = {
 			[Symbol.iterator]() {
+				logger.debug('>>> Entering keys()');
+				logger.debug('<<< Exiting keys()');
 				return iterator;
 			},
 			[Symbol.dispose]() { /* no-op */ },
 			next(): IteratorResult<K> {
 				if (map._state !== state) {
+					logger.debug('>>> Entering next()');
+					logger.debug('<<< Exiting next()');
 					throw new Error(`LinkedMap got modified during iteration.`);
 				}
 				if (current) {
 					const result = { value: current.key, done: false };
+					logger.debug(`next(): result → ${result}`);
 					current = current.next;
 					return result;
 				} else {
+					logger.debug(`next(): current → ${current}`);
 					return { value: undefined, done: true };
 				}
 			}
@@ -179,6 +213,8 @@ class LinkedMap<K, V> implements Map<K, V> {
 		let current = this._head;
 		const iterator: MapIterator<V> = {
 			[Symbol.iterator]() {
+				logger.debug('>>> Entering values()');
+				logger.debug('<<< Exiting values()');
 				return iterator;
 			},
 			[Symbol.dispose]() { /* no-op */ },
@@ -204,6 +240,8 @@ class LinkedMap<K, V> implements Map<K, V> {
 		let current = this._head;
 		const iterator: MapIterator<[K, V]> = {
 			[Symbol.iterator]() {
+				logger.debug('>>> Entering entries()');
+				logger.debug('<<< Exiting entries()');
 				return iterator;
 			},
 			[Symbol.dispose]() { /* no-op */ },
@@ -228,6 +266,7 @@ class LinkedMap<K, V> implements Map<K, V> {
 	}
 
 	protected trimOld(newSize: number) {
+		logger.debug(`>>> Entering trimOld(newSize=${newSize})`);
 		if (newSize >= this.size) {
 			return;
 		}
@@ -236,6 +275,7 @@ class LinkedMap<K, V> implements Map<K, V> {
 			return;
 		}
 		let current = this._head;
+		logger.debug(`trimOld(newSize=${newSize}): current → ${current}`);
 		let currentSize = this.size;
 		while (current && currentSize > newSize) {
 			this._map.delete(current.key);
@@ -244,13 +284,17 @@ class LinkedMap<K, V> implements Map<K, V> {
 		}
 		this._head = current;
 		this._size = currentSize;
+		logger.debug(`trimOld(newSize=${newSize}): this._head → ${this._head}`);
 		if (current) {
 			current.previous = undefined;
+			logger.debug(`trimOld(newSize=${newSize}): this._size → ${this._size}`);
 		}
 		this._state++;
+		logger.debug(`trimOld(newSize=${newSize}): current.previous → ${current.previous}`);
 	}
 
 	protected trimNew(newSize: number) {
+		logger.debug(`>>> Entering trimNew(newSize=${newSize})`);
 		if (newSize >= this.size) {
 			return;
 		}
@@ -259,6 +303,7 @@ class LinkedMap<K, V> implements Map<K, V> {
 			return;
 		}
 		let current = this._tail;
+		logger.debug(`trimNew(newSize=${newSize}): current → ${current}`);
 		let currentSize = this.size;
 		while (current && currentSize > newSize) {
 			this._map.delete(current.key);
@@ -267,20 +312,26 @@ class LinkedMap<K, V> implements Map<K, V> {
 		}
 		this._tail = current;
 		this._size = currentSize;
+		logger.debug(`trimNew(newSize=${newSize}): this._tail → ${this._tail}`);
 		if (current) {
 			current.next = undefined;
+			logger.debug(`trimNew(newSize=${newSize}): this._size → ${this._size}`);
 		}
 		this._state++;
+		logger.debug(`trimNew(newSize=${newSize}): current.next → ${current.next}`);
 	}
 
 	private addItemFirst(item: Item<K, V>): void {
 		// First time Insert
 		if (!this._head && !this._tail) {
+			logger.debug(`>>> Entering addItemFirst(item=${item})`);
 			this._tail = item;
 		} else if (!this._head) {
+			logger.debug(`addItemFirst(item=${item}): this._tail → ${this._tail}`);
 			throw new Error('Invalid list');
 		} else {
 			item.next = this._head;
+			logger.debug(`addItemFirst(item=${item}): item.next → ${item.next}`);
 			this._head.previous = item;
 		}
 		this._head = item;
@@ -290,11 +341,14 @@ class LinkedMap<K, V> implements Map<K, V> {
 	private addItemLast(item: Item<K, V>): void {
 		// First time Insert
 		if (!this._head && !this._tail) {
+			logger.debug(`>>> Entering addItemLast(item=${item})`);
 			this._head = item;
 		} else if (!this._tail) {
+			logger.debug(`addItemLast(item=${item}): this._head → ${this._head}`);
 			throw new Error('Invalid list');
 		} else {
 			item.previous = this._tail;
+			logger.debug(`addItemLast(item=${item}): item.previous → ${item.previous}`);
 			this._tail.next = item;
 		}
 		this._tail = item;
@@ -303,10 +357,14 @@ class LinkedMap<K, V> implements Map<K, V> {
 
 	private removeItem(item: Item<K, V>): void {
 		if (item === this._head && item === this._tail) {
+			logger.debug(`>>> Entering removeItem(item=${item})`);
 			this._head = undefined;
 			this._tail = undefined;
+			logger.debug(`<<< Exiting removeItem(item=${item})`);
+			logger.debug(`removeItem(item=${item}): this._head → ${this._head}`);
 		}
 		else if (item === this._head) {
+			logger.debug(`removeItem(item=${item}): this._tail → ${this._tail}`);
 			// This can only happen if size === 1 which is handled
 			// by the case above.
 			if (!item.next) {
@@ -331,15 +389,20 @@ class LinkedMap<K, V> implements Map<K, V> {
 				throw new Error('Invalid list');
 			}
 			next.previous = previous;
+			logger.debug(`removeItem(item=${item}): next.previous → ${next.previous}`);
 			previous.next = next;
+			logger.debug(`removeItem(item=${item}): previous.next → ${previous.next}`);
 		}
 		item.next = undefined;
+		logger.debug(`removeItem(item=${item}): item.next → ${item.next}`);
 		item.previous = undefined;
+		logger.debug(`removeItem(item=${item}): item.previous → ${item.previous}`);
 		this._state++;
 	}
 
 	private touch(item: Item<K, V>, touch: Touch): void {
 		if (!this._head || !this._tail) {
+			logger.debug(`>>> Entering touch(item=${item},touch=${touch})`);
 			throw new Error('Invalid list');
 		}
 		if ((touch !== Touch.AsOld && touch !== Touch.AsNew)) {
@@ -362,6 +425,7 @@ class LinkedMap<K, V> implements Map<K, V> {
 				this._tail = previous;
 			}
 			else {
+				logger.debug(`touch(item=${item},touch=${touch}): this._tail → ${this._tail}`);
 				// Both next and previous are not undefined since item was neither head nor tail.
 				next!.previous = previous;
 				previous!.next = next;
@@ -369,7 +433,9 @@ class LinkedMap<K, V> implements Map<K, V> {
 
 			// Insert the node at head
 			item.previous = undefined;
+			logger.debug(`touch(item=${item},touch=${touch}): item.previous → ${item.previous}`);
 			item.next = this._head;
+			logger.debug(`touch(item=${item},touch=${touch}): item.next → ${item.next}`);
 			this._head.previous = item;
 			this._head = item;
 			this._state++;
@@ -404,6 +470,8 @@ class LinkedMap<K, V> implements Map<K, V> {
 		const data: [K, V][] = [];
 
 		this.forEach((value, key) => {
+			logger.debug('>>> Entering toJSON()');
+			logger.debug('<<< Exiting toJSON()');
 			data.push([key, value]);
 		});
 
@@ -414,7 +482,9 @@ class LinkedMap<K, V> implements Map<K, V> {
 		this.clear();
 
 		for (const [key, value] of data) {
+			logger.debug(`>>> Entering fromJSON(data=${data})`);
 			this.set(key, value);
+			logger.debug(`<<< Exiting fromJSON(data=${data})`);
 		}
 	}
 }
@@ -426,11 +496,13 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 
 	constructor(limit: number, ratio: number = 1) {
 		super();
+		logger.debug(`>>> Entering constructor(limit=${limit},ratio=${ratio})`);
 		this._limit = limit;
 		this._ratio = Math.min(Math.max(0, ratio), 1);
 	}
 
 	get limit(): number {
+		logger.debug(`>>> Entering limit(limit=${limit})`);
 		return this._limit;
 	}
 
@@ -440,6 +512,7 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 	}
 
 	get ratio(): number {
+		logger.debug(`>>> Entering ratio(ratio=${ratio})`);
 		return this._ratio;
 	}
 
@@ -453,6 +526,8 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 	}
 
 	peek(key: K): V | undefined {
+		logger.debug(`>>> Entering peek(key=${key})`);
+		logger.debug(`<<< Exiting peek(key=${key})`);
 		return super.get(key, Touch.None);
 	}
 
@@ -462,8 +537,10 @@ abstract class Cache<K, V> extends LinkedMap<K, V> {
 	}
 
 	protected checkTrim() {
+		logger.debug('>>> Entering checkTrim()');
 		if (this.size > this._limit) {
 			this.trim(Math.round(this._limit * this._ratio));
+			logger.debug('<<< Exiting checkTrim()');
 		}
 	}
 
@@ -477,7 +554,9 @@ export class LRUCache<K, V> extends Cache<K, V> {
 	}
 
 	protected override trim(newSize: number) {
+		logger.debug(`>>> Entering trim(newSize=${newSize})`);
 		this.trimOld(newSize);
+		logger.debug(`<<< Exiting trim(newSize=${newSize})`);
 	}
 
 	override set(key: K, value: V): this {

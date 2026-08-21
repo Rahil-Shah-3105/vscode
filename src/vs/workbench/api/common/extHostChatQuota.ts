@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ export class ExtHostChatQuota extends Disposable implements ExtHostChatQuotaShap
 	}
 
 	updateQuotas(quotas: IQuotaSnapshotsDto): void {
+		consoleObservableLogger.debug(`>>> Entering updateQuotas(quotas=${quotas})`);
 		this._proxy.$updateQuotas(quotas);
+		consoleObservableLogger.debug(`<<< Exiting updateQuotas(quotas=${quotas})`);
 	}
 }

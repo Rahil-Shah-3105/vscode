@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -179,10 +180,12 @@ export abstract class AbstractGotoSymbolQuickAccessProvider extends AbstractEdit
 		// Set initial picks and update on type
 		const picksCts = disposables.add(new MutableDisposable<CancellationTokenSource>());
 		const updatePickerItems = async (positionToEnclose: Position | undefined) => {
+		consoleObservableLogger.debug(`>>> Entering updatePickerItems(positionToEnclose=${positionToEnclose})`);
 
 			// Cancel any previous ask for picks and busy
 			picksCts?.value?.cancel();
 			picker.busy = false;
+			consoleObservableLogger.debug(`updatePickerItems(positionToEnclose=${positionToEnclose}): picker.busy → ${picker.busy}`);
 
 			// Create new cancellation source for this run
 			picksCts.value = new CancellationTokenSource();
@@ -191,17 +194,22 @@ export abstract class AbstractGotoSymbolQuickAccessProvider extends AbstractEdit
 			picker.busy = true;
 			try {
 				const query = prepareQuery(picker.value.substr(AbstractGotoSymbolQuickAccessProvider.PREFIX.length).trim());
+				consoleObservableLogger.debug(`updatePickerItems(positionToEnclose=${positionToEnclose}): query → ${query}`);
 				const items = await this.doGetSymbolPicks(symbolsPromise, query, undefined, picksCts.value.token, model);
+				consoleObservableLogger.debug(`updatePickerItems(positionToEnclose=${positionToEnclose}): items → ${items}`);
 				if (token.isCancellationRequested) {
 					return;
 				}
 
 				if (items.length > 0) {
 					picker.items = items;
+					consoleObservableLogger.debug(`updatePickerItems(positionToEnclose=${positionToEnclose}): picker.items → ${picker.items}`);
 					if (positionToEnclose && query.original.length === 0) {
 						const candidate = <IGotoSymbolQuickPickItem>findLast(items, item => Boolean(item.type !== 'separator' && item.range && Range.containsPosition(item.range.decoration, positionToEnclose)));
+						consoleObservableLogger.debug(`updatePickerItems(positionToEnclose=${positionToEnclose}): candidate → ${candidate}`);
 						if (candidate) {
 							picker.activeItems = [candidate];
+							consoleObservableLogger.debug(`updatePickerItems(positionToEnclose=${positionToEnclose}): picker.activeItems → ${picker.activeItems}`);
 						}
 					}
 
@@ -217,6 +225,7 @@ export abstract class AbstractGotoSymbolQuickAccessProvider extends AbstractEdit
 					picker.busy = false;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting updatePickerItems(positionToEnclose=${positionToEnclose})`);
 		};
 		disposables.add(picker.onDidChangeValue(() => updatePickerItems(undefined)));
 		updatePickerItems(editor.getSelection()?.getPosition());
@@ -370,7 +379,9 @@ export abstract class AbstractGotoSymbolQuickAccessProvider extends AbstractEdit
 
 			function updateLastSeparatorLabel(): void {
 				if (lastSeparator && typeof lastSymbolKind === 'number' && lastSymbolKindCounter > 0) {
+					consoleObservableLogger.debug('>>> Entering updateLastSeparatorLabel()');
 					lastSeparator.label = format(NLS_SYMBOL_KIND_CACHE[lastSymbolKind] || FALLBACK_NLS_SYMBOL_KIND, lastSymbolKindCounter);
+					consoleObservableLogger.debug('<<< Exiting updateLastSeparatorLabel()');
 				}
 			}
 

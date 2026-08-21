@@ -5,6 +5,7 @@
 
 import { z, type ZodTypeAny } from 'zod';
 import type { ToolDefinition } from '../../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Converts the narrow JSON Schema subset that
@@ -54,6 +55,7 @@ interface JsonSchemaProperty {
 
 function jsonPropertyToZod(prop: JsonSchemaProperty): ZodTypeAny {
 	if (!prop || typeof prop !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering jsonPropertyToZod(prop=${prop})`);
 		return z.any();
 	}
 
@@ -79,6 +81,7 @@ function jsonPropertyToZod(prop: JsonSchemaProperty): ZodTypeAny {
 		switch (type) {
 			case 'string':
 				base = z.string();
+				consoleObservableLogger.debug(`jsonPropertyToZod(prop=${prop}): type → ${type}`);
 				break;
 			case 'number':
 				base = z.number();
@@ -97,6 +100,7 @@ function jsonPropertyToZod(prop: JsonSchemaProperty): ZodTypeAny {
 				const subRequired = new Set(prop.required ?? []);
 				for (const [n, p] of Object.entries(prop.properties ?? {})) {
 					let t: ZodTypeAny;
+					consoleObservableLogger.debug(`jsonPropertyToZod(prop=${prop}): subRequired → ${subRequired}`);
 					try { t = jsonPropertyToZod(p); } catch { t = z.any(); }
 					if (!subRequired.has(n)) { t = t.optional(); }
 					sub[n] = t;
@@ -121,14 +125,17 @@ function jsonPropertyToZod(prop: JsonSchemaProperty): ZodTypeAny {
 	if (prop.default !== undefined) {
 		base = base.default(prop.default as never);
 	}
+	consoleObservableLogger.debug(`jsonPropertyToZod(prop=${prop}): base → ${base}`);
 	return base;
 }
 
 function unionOf(schemas: JsonSchemaProperty[]): ZodTypeAny {
+	consoleObservableLogger.debug(`>>> Entering unionOf(schemas=${schemas})`);
 	const variants = schemas.map(s => {
 		try { return jsonPropertyToZod(s); } catch { return z.any(); }
 	});
 	if (variants.length === 1) {
+	consoleObservableLogger.debug(`<<< Exiting unionOf(schemas=${schemas})`);
 		return variants[0];
 	}
 	return z.union(variants as [ZodTypeAny, ZodTypeAny, ...ZodTypeAny[]]);

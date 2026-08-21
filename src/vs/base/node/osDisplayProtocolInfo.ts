@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,6 +42,7 @@ export async function getDisplayProtocol(errorLogger: (error: string | Error) =>
 			} else {
 				// Check for the presence of the file $XDG_RUNTIME_DIR/wayland-0.
 				const waylandServerPipe = join(xdgRuntimeDir, 'wayland-0');
+				consoleObservableLogger.debug(`getDisplayProtocol(errorLogger=${errorLogger}): waylandServerPipe → ${waylandServerPipe}`);
 
 				try {
 					await FSPromises.access(waylandServerPipe, FSConstants.R_OK);
@@ -61,6 +63,8 @@ export async function getDisplayProtocol(errorLogger: (error: string | Error) =>
 
 export function getCodeDisplayProtocol(displayProtocol: DisplayProtocolType, ozonePlatform: string | undefined): DisplayProtocolType {
 	if (!ozonePlatform) {
+		consoleObservableLogger.debug(`>>> Entering getCodeDisplayProtocol(displayProtocol=${displayProtocol},ozonePlatform=${ozonePlatform})`);
+		consoleObservableLogger.debug(`<<< Exiting getCodeDisplayProtocol(displayProtocol=${displayProtocol},ozonePlatform=${ozonePlatform})`);
 		return displayProtocol === DisplayProtocolType.Wayland ? DisplayProtocolType.XWayland : DisplayProtocolType.X11;
 	} else {
 		switch (ozonePlatform) {

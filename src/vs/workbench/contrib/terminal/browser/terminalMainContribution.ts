@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -61,6 +62,7 @@ export class TerminalMainContribution extends Disposable implements IWorkbenchCo
 		terminalGroupService: ITerminalGroupService,
 		terminalInstanceService: ITerminalInstanceService
 	) {
+		consoleObservableLogger.debug(`>>> Entering _init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService})`);
 		// IMPORTANT: This listener needs to be set up before the workbench is ready to support
 		// embedder terminals.
 		this._register(embedderTerminalService.onDidCreateTerminal(async embedderTerminal => {
@@ -70,6 +72,7 @@ export class TerminalMainContribution extends Disposable implements IWorkbenchCo
 				skipContributedProfileCheck: true,
 			});
 			terminalService.setActiveInstance(terminal);
+			consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): terminal → ${terminal}`);
 			await terminalService.revealActiveTerminal();
 		}));
 
@@ -90,21 +93,26 @@ export class TerminalMainContribution extends Disposable implements IWorkbenchCo
 			{
 				createEditorInput: async ({ resource, options }) => {
 					let instance = terminalService.getInstanceFromResource(resource);
+					consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): instance → ${instance}`);
 					if (instance) {
 						const sourceGroup = terminalGroupService.getGroupForInstance(instance);
+						consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): sourceGroup → ${sourceGroup}`);
 						sourceGroup?.removeInstance(instance);
 					} else { // Terminal from a different window
 						const terminalIdentifier = parseTerminalUri(resource);
+						consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): terminalIdentifier → ${terminalIdentifier}`);
 						if (!terminalIdentifier.instanceId) {
 							throw new Error('Terminal identifier without instanceId');
 						}
 
 						const primaryBackend = terminalService.getPrimaryBackend();
+						consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): primaryBackend → ${primaryBackend}`);
 						if (!primaryBackend) {
 							throw new Error('No terminal primary backend');
 						}
 
 						const attachPersistentProcess = await primaryBackend.requestDetachInstance(terminalIdentifier.workspaceId, terminalIdentifier.instanceId);
+						consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): attachPersistentProcess → ${attachPersistentProcess}`);
 						if (!attachPersistentProcess) {
 							throw new Error('No terminal persistent process to attach');
 						}
@@ -112,6 +120,7 @@ export class TerminalMainContribution extends Disposable implements IWorkbenchCo
 					}
 
 					const resolvedResource = terminalEditorService.resolveResource(instance);
+					consoleObservableLogger.debug(`_init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService}): resolvedResource → ${resolvedResource}`);
 					const editor = terminalEditorService.getInputFromResource(resolvedResource);
 					return {
 						editor,
@@ -127,6 +136,7 @@ export class TerminalMainContribution extends Disposable implements IWorkbenchCo
 		));
 
 		// Register a resource formatter for terminal URIs
+		consoleObservableLogger.debug(`<<< Exiting _init(editorResolverService=${editorResolverService},embedderTerminalService=${embedderTerminalService},workbenchEnvironmentService=${workbenchEnvironmentService},labelService=${labelService},lifecycleService=${lifecycleService},terminalService=${terminalService},terminalEditorService=${terminalEditorService},terminalGroupService=${terminalGroupService},terminalInstanceService=${terminalInstanceService})`);
 		this._register(labelService.registerFormatter({
 			scheme: Schemas.vscodeTerminal,
 			formatting: {

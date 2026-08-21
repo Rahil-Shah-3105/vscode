@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,6 +58,8 @@ export function findFirstIdx<T>(array: readonly T[], predicate: (item: T, index:
  */
 export function findLastMonotonous<T>(array: readonly T[], predicate: (item: T) => boolean): T | undefined {
 	const idx = findLastIdxMonotonous(array, predicate);
+	consoleObservableLogger.debug(`findLastMonotonous(predicate=${predicate}): this._prevFindLastPredicate → ${this._prevFindLastPredicate}`);
+	consoleObservableLogger.debug(`findLastMonotonous(predicate=${predicate}): idx → ${idx}`);
 	return idx === -1 ? undefined : array[idx];
 }
 
@@ -129,6 +132,7 @@ export class MonotonousArray<T> {
 	private _prevFindLastPredicate: ((item: T) => boolean) | undefined;
 
 	constructor(private readonly _array: readonly T[]) {
+	consoleObservableLogger.debug(`>>> Entering constructor(T=${T})`);
 	}
 
 	/**

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,10 +17,13 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 
 	constructor(chords: KeyCodeChord[], os: OperatingSystem) {
 		super(os, chords);
+		consoleObservableLogger.debug(`>>> Entering constructor(chords=${chords},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(chords=${chords},os=${os})`);
 	}
 
 	private _keyCodeToUILabel(keyCode: KeyCode): string {
 		if (this._os === OperatingSystem.Macintosh) {
+			consoleObservableLogger.debug(`>>> Entering _keyCodeToUILabel(keyCode=${keyCode})`);
 			switch (keyCode) {
 				case KeyCode.LeftArrow:
 					return '←';
@@ -29,6 +33,7 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 					return '→';
 				case KeyCode.DownArrow:
 					return '↓';
+			consoleObservableLogger.debug(`<<< Exiting _keyCodeToUILabel(keyCode=${keyCode})`);
 			}
 		}
 		return KeyCodeUtils.toString(keyCode);
@@ -36,6 +41,8 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 
 	protected _getLabel(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getLabel(chord=${chord})`);
 			return '';
 		}
 		return this._keyCodeToUILabel(chord.keyCode);
@@ -43,17 +50,23 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 
 	protected _getAriaLabel(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getAriaLabel(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getAriaLabel(chord=${chord})`);
 			return '';
 		}
 		return KeyCodeUtils.toString(chord.keyCode);
 	}
 
 	protected _getElectronAccelerator(chord: KeyCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getElectronAccelerator(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getElectronAccelerator(chord=${chord})`);
 		return KeyCodeUtils.toElectronAccelerator(chord.keyCode);
 	}
 
 	protected _getUserSettingsLabel(chord: KeyCodeChord): string | null {
 		if (chord.isDuplicateModifierCase()) {
+			consoleObservableLogger.debug(`>>> Entering _getUserSettingsLabel(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting _getUserSettingsLabel(chord=${chord})`);
 			return '';
 		}
 		const result = KeyCodeUtils.toUserSettingsUS(chord.keyCode);
@@ -61,18 +74,25 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 	}
 
 	protected _isWYSIWYG(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isWYSIWYG()');
+		consoleObservableLogger.debug('<<< Exiting _isWYSIWYG()');
 		return true;
 	}
 
 	protected _getChordDispatch(chord: KeyCodeChord): string | null {
+		consoleObservableLogger.debug(`>>> Entering _getChordDispatch(chord=${chord})`);
+		consoleObservableLogger.debug(`<<< Exiting _getChordDispatch(chord=${chord})`);
 		return USLayoutResolvedKeybinding.getDispatchStr(chord);
 	}
 
 	public static getDispatchStr(chord: KeyCodeChord): string | null {
 		if (chord.isModifierKey()) {
+			consoleObservableLogger.debug(`>>> Entering getDispatchStr(chord=${chord})`);
+			consoleObservableLogger.debug(`<<< Exiting getDispatchStr(chord=${chord})`);
 			return null;
 		}
 		let result = '';
+		consoleObservableLogger.debug(`getDispatchStr(chord=${chord}): result → ${result}`);
 
 		if (chord.ctrlKey) {
 			result += 'ctrl+';
@@ -93,6 +113,8 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 
 	protected _getSingleModifierChordDispatch(keybinding: KeyCodeChord): SingleModifierChord | null {
 		if (keybinding.keyCode === KeyCode.Ctrl && !keybinding.shiftKey && !keybinding.altKey && !keybinding.metaKey) {
+			consoleObservableLogger.debug(`>>> Entering _getSingleModifierChordDispatch(keybinding=${keybinding})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSingleModifierChordDispatch(keybinding=${keybinding})`);
 			return 'ctrl';
 		}
 		if (keybinding.keyCode === KeyCode.Shift && !keybinding.ctrlKey && !keybinding.altKey && !keybinding.metaKey) {
@@ -113,6 +135,8 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 	private static _scanCodeToKeyCode(scanCode: ScanCode): KeyCode {
 		const immutableKeyCode = IMMUTABLE_CODE_TO_KEY_CODE[scanCode];
 		if (immutableKeyCode !== KeyCode.DependsOnKbLayout) {
+			consoleObservableLogger.debug(`>>> Entering _scanCodeToKeyCode(scanCode=${scanCode})`);
+			consoleObservableLogger.debug(`<<< Exiting _scanCodeToKeyCode(scanCode=${scanCode})`);
 			return immutableKeyCode;
 		}
 
@@ -172,6 +196,7 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 
 	private static _toKeyCodeChord(chord: Chord | null): KeyCodeChord | null {
 		if (!chord) {
+			consoleObservableLogger.debug(`>>> Entering _toKeyCodeChord(chord=${chord})`);
 			return null;
 		}
 		if (chord instanceof KeyCodeChord) {
@@ -179,6 +204,7 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 		}
 		const keyCode = this._scanCodeToKeyCode(chord.scanCode);
 		if (keyCode === KeyCode.Unknown) {
+		consoleObservableLogger.debug(`_toKeyCodeChord(chord=${chord}): keyCode → ${keyCode}`);
 			return null;
 		}
 		return new KeyCodeChord(chord.ctrlKey, chord.shiftKey, chord.altKey, chord.metaKey, keyCode);
@@ -187,6 +213,8 @@ export class USLayoutResolvedKeybinding extends BaseResolvedKeybinding<KeyCodeCh
 	public static resolveKeybinding(keybinding: Keybinding, os: OperatingSystem): USLayoutResolvedKeybinding[] {
 		const chords: KeyCodeChord[] = toEmptyArrayIfContainsNull(keybinding.chords.map(chord => this._toKeyCodeChord(chord)));
 		if (chords.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering resolveKeybinding(keybinding=${keybinding},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveKeybinding(keybinding=${keybinding},os=${os})`);
 			return [new USLayoutResolvedKeybinding(chords, os)];
 		}
 		return [];

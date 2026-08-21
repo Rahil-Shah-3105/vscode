@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -50,6 +51,7 @@ const CONFIG_PLACEHOLDER_TEXT = `[
 ]`;
 
 function computeTrustedDomainContent(defaultTrustedDomains: string[], trustedDomains: string[], configuring?: string) {
+	consoleObservableLogger.debug(`>>> Entering computeTrustedDomainContent(defaultTrustedDomains=${defaultTrustedDomains},trustedDomains=${trustedDomains},configuring=${configuring})`);
 	let content = CONFIG_HELP_TEXT_PRE;
 
 	if (defaultTrustedDomains.length > 0) {
@@ -71,6 +73,7 @@ function computeTrustedDomainContent(defaultTrustedDomains: string[], trustedDom
 		content += JSON.stringify(trustedDomains, null, 2);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting computeTrustedDomainContent(defaultTrustedDomains=${defaultTrustedDomains},trustedDomains=${trustedDomains},configuring=${configuring})`);
 	return content;
 }
 
@@ -92,6 +95,8 @@ export class TrustedDomainsFileSystemProvider implements IFileSystemProviderWith
 	}
 
 	stat(resource: URI): Promise<IStat> {
+		consoleObservableLogger.debug(`>>> Entering stat(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting stat(resource=${resource})`);
 		return Promise.resolve(TRUSTED_DOMAINS_STAT);
 	}
 
@@ -101,6 +106,7 @@ export class TrustedDomainsFileSystemProvider implements IFileSystemProviderWith
 			StorageScope.APPLICATION
 		);
 
+		consoleObservableLogger.debug(`readFile(resource=${resource}): trustedDomainsContent → ${trustedDomainsContent}`);
 		const configuring: string | undefined = resource.fragment;
 
 		const { defaultTrustedDomains, trustedDomains } = await this.instantiationService.invokeFunction(readTrustedDomains);
@@ -111,17 +117,23 @@ export class TrustedDomainsFileSystemProvider implements IFileSystemProviderWith
 			trustedDomainsContent.indexOf(configuring ?? '') === -1 ||
 			[...defaultTrustedDomains, ...trustedDomains].some(d => !assertReturnsDefined(trustedDomainsContent).includes(d))
 		) {
+			consoleObservableLogger.debug(`>>> Entering readFile(resource=${resource})`); const _start = Date.now();
 			trustedDomainsContent = computeTrustedDomainContent(defaultTrustedDomains, trustedDomains, configuring);
 		}
 
 		const buffer = VSBuffer.fromString(trustedDomainsContent).buffer;
+		consoleObservableLogger.info(`readFile(resource=${resource}): API call took ${Date.now() - _start} ms`);
+		consoleObservableLogger.debug(`readFile(resource=${resource}): buffer → ${buffer}`);
 		return buffer;
 	}
 
 	writeFile(resource: URI, content: Uint8Array, opts: IFileWriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering writeFile(resource=${resource},content=${content},opts=${opts})`);
 		try {
 			const trustedDomainsContent = VSBuffer.wrap(content).toString();
+			consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},opts=${opts}): trustedDomainsContent → ${trustedDomainsContent}`);
 			const trustedDomains = parse(trustedDomainsContent);
+			consoleObservableLogger.debug(`writeFile(resource=${resource},content=${content},opts=${opts}): trustedDomains → ${trustedDomains}`);
 
 			this.storageService.store(TRUSTED_DOMAINS_CONTENT_STORAGE_KEY, trustedDomainsContent, StorageScope.APPLICATION, StorageTarget.USER);
 			this.storageService.store(
@@ -131,27 +143,40 @@ export class TrustedDomainsFileSystemProvider implements IFileSystemProviderWith
 				StorageTarget.USER
 			);
 		} catch (err) { }
+		consoleObservableLogger.error(`Exception in writeFile(resource=${resource},content=${content},opts=${opts}): ${(err as Error).message}`, err);
 
+		consoleObservableLogger.debug(`<<< Exiting writeFile(resource=${resource},content=${content},opts=${opts})`);
 		return Promise.resolve();
 	}
 
 	watch(resource: URI, opts: IWatchOptions): IDisposable {
 		return {
 			dispose() {
+				consoleObservableLogger.debug(`>>> Entering watch(resource=${resource},opts=${opts})`);
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug(`<<< Exiting watch(resource=${resource},opts=${opts})`);
 				return;
 			}
 		};
 	}
 	mkdir(resource: URI): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering mkdir(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting mkdir(resource=${resource})`);
 		return Promise.resolve(undefined!);
 	}
 	readdir(resource: URI): Promise<[string, FileType][]> {
+		consoleObservableLogger.debug(`>>> Entering readdir(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting readdir(resource=${resource})`);
 		return Promise.resolve(undefined!);
 	}
 	delete(resource: URI, opts: IFileDeleteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering delete(resource=${resource},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource},opts=${opts})`);
 		return Promise.resolve(undefined!);
 	}
 	rename(from: URI, to: URI, opts: IFileOverwriteOptions): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering rename(from=${from},to=${to},opts=${opts})`);
+		consoleObservableLogger.debug(`<<< Exiting rename(from=${from},to=${to},opts=${opts})`);
 		return Promise.resolve(undefined!);
 	}
 }

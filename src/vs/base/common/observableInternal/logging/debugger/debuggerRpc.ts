@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,7 @@ interface IHost {
 function createChannelFactoryFromDebugChannel(host: IHost): { channel: ChannelFactory; handler: { handleRequest: (data: unknown) => unknown } } {
 	let h: IChannelHandler | undefined;
 	const channel: ChannelFactory = (handler) => {
+		consoleObservableLogger.debug(`>>> Entering channel(handler=${handler})`);
 		h = handler;
 		return {
 			sendNotification: data => {
@@ -63,6 +65,7 @@ function createChannelFactoryFromDebugChannel(host: IHost): { channel: ChannelFa
 				throw new Error('not supported');
 			},
 		};
+		consoleObservableLogger.debug(`<<< Exiting channel(handler=${handler})`);
 	};
 	return {
 		channel: channel,

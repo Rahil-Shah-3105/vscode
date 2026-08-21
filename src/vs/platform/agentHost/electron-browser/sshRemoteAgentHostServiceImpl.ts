@@ -24,6 +24,7 @@ import { IQuickInputService } from '../../quickinput/common/quickInput.js';
 import { AhpJsonlLogger } from '../common/ahpJsonlLogger.js';
 import { AgentHostAhpJsonlLoggingSettingId } from '../common/agentService.js';
 import type { AgentHostServerType } from '../common/agentHostEndpointRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IRemoteAgentHostLocationPreferenceService } from '../common/remoteAgentHostLocationPreference.js';
 import { promptRemoteAgentHostLocationPreference } from '../common/remoteAgentHostLocationPreferenceDialog.js';
 import { SSHRelayTransport } from './sshRelayTransport.js';
@@ -65,6 +66,7 @@ export function describeHostKeyType(keyType: string): string {
 		case 'ecdsa-sha2-nistp384':
 		case 'ecdsa-sha2-nistp521': return 'ECDSA';
 		default: return keyType;
+		consoleObservableLogger.debug(`<<< Exiting describeHostKeyType(keyType=${keyType})`);
 	}
 }
 
@@ -85,12 +87,16 @@ export class SSHRelayClientFactory implements ISSHRelayClientFactory {
 	) { }
 
 	createClient(mainService: ISSHRemoteAgentHostMainService, connectionId: string, address: string): RemoteAgentHostProtocolClient {
+		consoleObservableLogger.debug(`>>> Entering createClient(mainService=${mainService},connectionId=${connectionId},address=${address})`);
 		const ahpLoggingEnabled = !!this._configurationService.getValue<boolean>(AgentHostAhpJsonlLoggingSettingId);
 		const logger = ahpLoggingEnabled ? this._instantiationService.createInstance(
 			AhpJsonlLogger,
 			{ logsHome: this._environmentService.logsHome, connectionId, transport: 'ssh' },
 		) : undefined;
+		consoleObservableLogger.debug(`createClient(mainService=${mainService},connectionId=${connectionId},address=${address}): ahpLoggingEnabled → ${ahpLoggingEnabled}`);
+		consoleObservableLogger.debug(`createClient(mainService=${mainService},connectionId=${connectionId},address=${address}): logger → ${logger}`);
 		const transport = this._instantiationService.createInstance(SSHRelayTransport, connectionId, mainService, logger);
+		consoleObservableLogger.debug(`createClient(mainService=${mainService},connectionId=${connectionId},address=${address}): transport → ${transport}`);
 		return this._instantiationService.createInstance(RemoteAgentHostProtocolClient, address, transport, undefined, undefined, agentsWindowAgentHostClientInfo);
 	}
 }
@@ -145,6 +151,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		@ISSHHostKeyTrustService private readonly _hostKeyTrustService: ISSHHostKeyTrustService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_locationPreferenceService=${_locationPreferenceService},_dialogService=${_dialogService},_productService=${_productService},_hostKeyTrustService=${_hostKeyTrustService})`);
 
 		this._mainService = ProxyChannel.toService<ISSHRemoteAgentHostMainService>(
 			sharedProcessService.getChannel(SSH_REMOTE_AGENT_HOST_CHANNEL),
@@ -156,8 +163,10 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		// Do NOT remove the configured entry — it stays persisted so startup reconnect
 		// can re-establish the SSH tunnel on next launch.
 		this._register(this._mainService.onDidCloseConnection(connectionId => {
+			consoleObservableLogger.debug(`constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_locationPreferenceService=${_locationPreferenceService},_dialogService=${_dialogService},_productService=${_productService},_hostKeyTrustService=${_hostKeyTrustService}): this.onDidReportConnectProgress → ${this.onDidReportConnectProgress}`);
 			this._logService.info(`[SSHRemoteAgentHost] onDidCloseConnection: connectionId=${connectionId}`);
 			const handle = this._connections.get(connectionId);
+			consoleObservableLogger.debug(`constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_locationPreferenceService=${_locationPreferenceService},_dialogService=${_dialogService},_productService=${_productService},_hostKeyTrustService=${_hostKeyTrustService}): handle → ${handle}`);
 			if (handle) {
 				this._logService.info(`[SSHRemoteAgentHost] onDidCloseConnection: found handle for ${connectionId}, cleaning up`);
 				this._connections.delete(connectionId);
@@ -208,6 +217,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		// is picked up silently rather than becoming a hard failure later.
 		this._register(this._mainService.onDidAnnounceHostKeys(announcement => {
 			this._handleAnnouncedHostKeys(announcement);
+			consoleObservableLogger.debug(`<<< Exiting constructor(sharedProcessService=${sharedProcessService},_remoteAgentHostService=${_remoteAgentHostService},_logService=${_logService},_configurationService=${_configurationService},_relayClientFactory=${_relayClientFactory},_quickInputService=${_quickInputService},_notificationService=${_notificationService},_locationPreferenceService=${_locationPreferenceService},_dialogService=${_dialogService},_productService=${_productService},_hostKeyTrustService=${_hostKeyTrustService})`);
 		}));
 	}
 
@@ -217,46 +227,66 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 
 	async connect(config: ISSHAgentHostConfig): Promise<ISSHAgentHostConnection> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering connect(config=${config})`);
+			consoleObservableLogger.debug(`<<< Exiting connect(config=${config})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
 		const augmentedConfig = this._augmentConfig(config);
+		consoleObservableLogger.debug(`connect(config=${config}): augmentedConfig → ${augmentedConfig}`);
 		this._logService.info(`[SSHRemoteAgentHost] Connecting to ${config.host}`);
 		const result = await this._mainService.connect(augmentedConfig);
 		this._logService.trace(`[SSHRemoteAgentHost] SSH tunnel established, connectionId=${result.connectionId}`);
+		consoleObservableLogger.debug(`connect(config=${config}): result → ${result}`);
 		return this._setupConnection(result, config.userInitiated ?? true);
 	}
 
 	async disconnect(host: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering disconnect(host=${host})`);
 		await this._mainService.disconnect(host);
+		consoleObservableLogger.debug(`<<< Exiting disconnect(host=${host})`);
 	}
 
 	async listSSHConfigHosts(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering listSSHConfigHosts()');
+		consoleObservableLogger.debug('<<< Exiting listSSHConfigHosts()');
 		return this._mainService.listSSHConfigHosts();
 	}
 
 	async ensureUserSSHConfig(): Promise<URI> {
+		consoleObservableLogger.debug('>>> Entering ensureUserSSHConfig()');
+		consoleObservableLogger.debug('<<< Exiting ensureUserSSHConfig()');
 		return this._mainService.ensureUserSSHConfig();
 	}
 
 	async listSSHConfigFiles(): Promise<URI[]> {
+		consoleObservableLogger.debug('>>> Entering listSSHConfigFiles()');
+		consoleObservableLogger.debug('<<< Exiting listSSHConfigFiles()');
 		return this._mainService.listSSHConfigFiles();
 	}
 
 	async resolveSSHConfig(host: string): Promise<ISSHResolvedConfig> {
+		consoleObservableLogger.debug(`>>> Entering resolveSSHConfig(host=${host})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSSHConfig(host=${host})`);
 		return this._mainService.resolveSSHConfig(host);
 	}
 
 	async reconnect(sshConfigHost: string, name: string, userInitiated?: boolean): Promise<ISSHAgentHostConnection> {
 		if (!this._configurationService.getValue<boolean>(RemoteAgentHostsEnabledSettingId)) {
+			consoleObservableLogger.debug(`>>> Entering reconnect(sshConfigHost=${sshConfigHost},name=${name},userInitiated=${userInitiated})`);
+			consoleObservableLogger.debug(`<<< Exiting reconnect(sshConfigHost=${sshConfigHost},name=${name},userInitiated=${userInitiated})`);
 			throw new Error('Remote agent host connections are not enabled.');
 		}
 
 		const commandOverride = this._getRemoteAgentHostCommand();
+		consoleObservableLogger.debug(`reconnect(sshConfigHost=${sshConfigHost},name=${name},userInitiated=${userInitiated}): commandOverride → ${commandOverride}`);
 		const agentForward = this._isSSHAgentForwardingEnabled();
+		consoleObservableLogger.debug(`reconnect(sshConfigHost=${sshConfigHost},name=${name},userInitiated=${userInitiated}): agentForward → ${agentForward}`);
 		const preferredAgentLocation = this._locationPreferenceService.getPreference(computeSSHConnectionKey({ sshConfigHost }));
+		consoleObservableLogger.debug(`reconnect(sshConfigHost=${sshConfigHost},name=${name},userInitiated=${userInitiated}): preferredAgentLocation → ${preferredAgentLocation}`);
 		this._logService.info(`[SSHRemoteAgentHost] Reconnecting to ${sshConfigHost} (userInitiated=${userInitiated ?? true})`);
 		const result = await this._mainService.reconnect(sshConfigHost, name, commandOverride, agentForward, userInitiated, preferredAgentLocation);
+		consoleObservableLogger.debug(`reconnect(sshConfigHost=${sshConfigHost},name=${name},userInitiated=${userInitiated}): result → ${result}`);
 		return this._setupConnection(result, userInitiated ?? true);
 	}
 
@@ -267,7 +297,9 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	 */
 	private async _setupConnection(result: ISSHConnectResult, userInitiated: boolean): Promise<ISSHAgentHostConnection> {
 		const existing = this._connections.get(result.connectionId);
+		consoleObservableLogger.debug(`_setupConnection(result=${result},userInitiated=${userInitiated}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering _setupConnection(result=${result},userInitiated=${userInitiated})`);
 			// Reuse the existing handle only if the managed entry is still
 			// in a usable state. After a `reconnect` that replaced the
 			// underlying SSH relay (e.g. following a CLI-driven server
@@ -289,17 +321,23 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 			// otherwise.
 			existing.fireClose();
 			existing.dispose();
+			consoleObservableLogger.error(`Exception in _setupConnection(result=${result},userInitiated=${userInitiated}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _setupConnection(result=${result},userInitiated=${userInitiated})`);
 			this._onDidChangeConnections.fire();
 		}
 		let registeredHandle = false;
+		consoleObservableLogger.debug(`_setupConnection(result=${result},userInitiated=${userInitiated}): registeredHandle → ${registeredHandle}`);
 		const protocolClient = this._createRelayClient(result);
+		consoleObservableLogger.debug(`_setupConnection(result=${result},userInitiated=${userInitiated}): protocolClient → ${protocolClient}`);
 		let status = RemoteAgentHostConnectionStatus.connected;
+		consoleObservableLogger.debug(`_setupConnection(result=${result},userInitiated=${userInitiated}): status → ${status}`);
 		let connectError: unknown;
 		try {
 			await protocolClient.connect();
 			this._logService.trace('[SSHRemoteAgentHost] Protocol handshake completed');
 		} catch (err) {
 			const incompatible = RemoteAgentHostConnectionStatus.fromConnectError(err, [PROTOCOL_VERSION]);
+			consoleObservableLogger.debug(`_setupConnection(result=${result},userInitiated=${userInitiated}): incompatible → ${incompatible}`);
 			if (!RemoteAgentHostConnectionStatus.isIncompatible(incompatible)) {
 				this._logService.error('[SSHRemoteAgentHost] Connection setup failed', err);
 				protocolClient.dispose();
@@ -323,6 +361,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		);
 
 		try {
+			consoleObservableLogger.debug(`_setupConnection(result=${result},userInitiated=${userInitiated}): handle → ${handle}`);
 			this._connections.set(result.connectionId, handle);
 			registeredHandle = true;
 			this._onDidChangeConnections.fire();
@@ -376,9 +415,12 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	 */
 	private _recordEndpointSelection(result: ISSHConnectResult, userInitiated: boolean): void {
 		if (!result.serverType) {
+			consoleObservableLogger.debug(`>>> Entering _recordEndpointSelection(result=${result},userInitiated=${userInitiated})`);
+			consoleObservableLogger.debug(`<<< Exiting _recordEndpointSelection(result=${result},userInitiated=${userInitiated})`);
 			return;
 		}
 		const previousServerType = this._lastConnectedServerTypeByAddress.get(result.address);
+		consoleObservableLogger.debug(`_recordEndpointSelection(result=${result},userInitiated=${userInitiated}): previousServerType → ${previousServerType}`);
 		const isUnattendedFailoverFromEditor = userInitiated === false
 			&& previousServerType === 'editor'
 			&& result.serverType === 'standalone';
@@ -401,6 +443,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	 */
 	private _createTransportDisposable(connectionId: string, handle: SSHAgentHostConnectionHandle): IDisposable {
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering _createTransportDisposable(connectionId=${connectionId},handle=${handle})`);
 			// Drop the renderer-side handle map entry first so a concurrent
 			// `connect()` for the same key doesn't latch onto a being-torn-down
 			// connection.
@@ -415,16 +458,22 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 			handle.dispose();
 			this._mainService.disconnect(connectionId).catch(() => { /* best effort */ });
 		});
+		consoleObservableLogger.error(`Exception in _createTransportDisposable(connectionId=${connectionId},handle=${handle}): (no error binding)`);
 	}
 
 	private _createRelayClient(result: { connectionId: string; address: string }): RemoteAgentHostProtocolClient {
+		consoleObservableLogger.debug(`>>> Entering _createRelayClient(result=${result})`);
+		consoleObservableLogger.debug(`<<< Exiting _createRelayClient(result=${result})`);
 		return this._relayClientFactory.createClient(this._mainService, result.connectionId, result.address);
 	}
 
 	private _augmentConfig(config: ISSHAgentHostConfig): ISSHAgentHostConfig {
 		const result = { ...config };
+		consoleObservableLogger.debug(`_augmentConfig(config=${config}): result → ${result}`);
 		const commandOverride = this._getRemoteAgentHostCommand();
+		consoleObservableLogger.debug(`_augmentConfig(config=${config}): commandOverride → ${commandOverride}`);
 		if (commandOverride) {
+			consoleObservableLogger.debug(`>>> Entering _augmentConfig(config=${config})`);
 			result.remoteAgentHostCommand = commandOverride;
 		}
 		// Agent forwarding requires both the global setting (security opt-in)
@@ -437,6 +486,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		// emitting an endpoint-selection request — for both user-initiated
 		// and silent/background connects (see `ISSHAgentHostConfig.preferredAgentLocation`).
 		const preferredAgentLocation = this._locationPreferenceService.getPreference(computeSSHConnectionKey(config));
+		consoleObservableLogger.debug(`_augmentConfig(config=${config}): preferredAgentLocation → ${preferredAgentLocation}`);
 		if (preferredAgentLocation) {
 			result.preferredAgentLocation = preferredAgentLocation;
 		}
@@ -444,10 +494,14 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	}
 
 	private _getRemoteAgentHostCommand(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering _getRemoteAgentHostCommand()');
+		consoleObservableLogger.debug('<<< Exiting _getRemoteAgentHostCommand()');
 		return this._configurationService.getValue<string>('chat.sshRemoteAgentHostCommand') || undefined;
 	}
 
 	private _isSSHAgentForwardingEnabled(): boolean | undefined {
+		consoleObservableLogger.debug('>>> Entering _isSSHAgentForwardingEnabled()');
+		consoleObservableLogger.debug('<<< Exiting _isSSHAgentForwardingEnabled()');
 		return this._configurationService.getValue<boolean>('chat.agentHost.forwardSSHAgent') || undefined;
 	}
 
@@ -467,12 +521,14 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		// CancellationToken into quickInput so an in-flight prompt is
 		// dismissed immediately rather than lingering on screen.
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`>>> Entering _handleKeyboardInteractiveRequest(request=${request})`);
 		const cancelListener = this._mainService.onDidCancelKeyboardInteractive(requestId => {
 			if (requestId === request.requestId) {
 				cts.cancel();
 			}
 		});
 
+		consoleObservableLogger.debug(`_handleKeyboardInteractiveRequest(request=${request}): cancelListener → ${cancelListener}`);
 		try {
 			if (request.prompts.length === 0) {
 				await this._mainService.respondKeyboardInteractive(request.requestId, []);
@@ -488,6 +544,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 				// Trim trailing whitespace/colons from the server-supplied
 				// prompt for a cleaner title (e.g. "Password: " -> "Password").
 				const cleanedPrompt = prompt.prompt.replace(/[\s:]+$/, '');
+				consoleObservableLogger.debug(`_handleKeyboardInteractiveRequest(request=${request}): cleanedPrompt → ${cleanedPrompt}`);
 				const title = request.prompts.length > 1
 					? `${request.displayHost} (${i + 1}/${request.prompts.length})`
 					: request.displayHost;
@@ -501,6 +558,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 					return;
 				}
 				if (value === undefined) {
+					consoleObservableLogger.debug(`_handleKeyboardInteractiveRequest(request=${request}): value → ${value}`);
 					// User cancelled — abort the owning connection attempt.
 					await this._mainService.respondKeyboardInteractive(request.requestId, undefined);
 					return;
@@ -513,6 +571,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 			}
 			await this._mainService.respondKeyboardInteractive(request.requestId, responses);
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in _handleKeyboardInteractiveRequest(request=${request}): ${(err as Error).message}`, err);
 			this._logService.error('[SSHRemoteAgentHost] Failed handling keyboard-interactive prompt', err);
 			// Best effort: tell the main service to give up on this attempt
 			// so the SSH connect promise rejects rather than hanging.
@@ -523,6 +582,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 			cancelListener.dispose();
 			cts.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _handleKeyboardInteractiveRequest(request=${request})`);
 	}
 
 	/**
@@ -539,21 +599,26 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	 * particularly for the cases that assert *nothing* happened.
 	 */
 	protected _trackHostKeyVerification(handled: Promise<void>): void {
+		consoleObservableLogger.debug(`>>> Entering _trackHostKeyVerification(handled=${handled})`);
 		void handled;
+		consoleObservableLogger.debug(`<<< Exiting _trackHostKeyVerification(handled=${handled})`);
 	}
 
 	private async _handleHostKeyVerificationRequest(request: ISSHHostKeyVerificationRequest): Promise<void> {
 		this._logService.info(`[SSHRemoteAgentHost] Host key verification for ${request.displayHost}: ${request.keyType} ${request.fingerprint} (known_hosts: ${request.knownHostsMatch})`);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`>>> Entering _handleHostKeyVerificationRequest(request=${request})`);
 		const cancelListener = this._mainService.onDidCancelHostKeyVerification(requestId => {
 			if (requestId === request.requestId) {
 				cts.cancel();
 			}
 		});
 
+		consoleObservableLogger.debug(`_handleHostKeyVerificationRequest(request=${request}): cancelListener → ${cancelListener}`);
 		try {
 			const decision = decideHostKeyTrust(request, this._hostKeyTrustService.getTrustedKeys(request.host, request.port));
+			consoleObservableLogger.debug(`_handleHostKeyVerificationRequest(request=${request}): decision → ${decision}`);
 			this._logService.info(`[SSHRemoteAgentHost] Host key decision for ${request.displayHost}: ${decision.kind} (${decision.reason})`);
 
 			let trusted: boolean;
@@ -588,6 +653,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 			this._sessionHostKeys.set(request.connectionKey, { keyType: request.keyType, fingerprint: request.fingerprint });
 			await this._mainService.respondHostKeyVerification(request.requestId, trusted);
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in _handleHostKeyVerificationRequest(request=${request}): ${(err as Error).message}`, err);
 			this._logService.error('[SSHRemoteAgentHost] Failed handling host key verification', err);
 			// Fail closed: an error here must never become a way to connect to
 			// an unverified server.
@@ -598,15 +664,18 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 			cancelListener.dispose();
 			cts.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting _handleHostKeyVerificationRequest(request=${request})`);
 	}
 
 	private _trustHostKey(request: ISSHHostKeyVerificationRequest): void {
+		consoleObservableLogger.debug(`>>> Entering _trustHostKey(request=${request})`);
 		this._hostKeyTrustService.trustHostKey(request.host, request.port, {
 			keyType: request.keyType,
 			fingerprint: request.fingerprint,
 			addedAt: Date.now(),
 			...(request.displayHost !== request.host ? { alias: request.displayHost } : undefined),
 		});
+		consoleObservableLogger.debug(`<<< Exiting _trustHostKey(request=${request})`);
 	}
 
 	/**
@@ -657,9 +726,11 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	 */
 	private _reportHostKeyDenied(request: ISSHHostKeyVerificationRequest, denial: SSHHostKeyDenial): void {
 		if (denial.reason === 'not-user-initiated') {
+			consoleObservableLogger.debug(`>>> Entering _reportHostKeyDenied(request=${request},denial=${denial})`);
 			// A background reconnect: log it, but do not interrupt with UI the
 			// user did not ask for. Connecting manually surfaces the prompt.
 			this._logService.warn(`[SSHRemoteAgentHost] Declining unknown host key for ${request.displayHost} during a background reconnect; connect manually to review it.`);
+			consoleObservableLogger.debug(`<<< Exiting _reportHostKeyDenied(request=${request},denial=${denial})`);
 			return;
 		}
 
@@ -728,10 +799,13 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	 */
 	private _handleAnnouncedHostKeys(announcement: ISSHHostKeysAnnouncement): void {
 		const existing = this._hostKeyTrustService.getTrustedKeys(announcement.host, announcement.port);
+		consoleObservableLogger.debug(`_handleAnnouncedHostKeys(announcement=${announcement}): existing → ${existing}`);
 		if (!existing.length) {
+			consoleObservableLogger.debug(`>>> Entering _handleAnnouncedHostKeys(announcement=${announcement})`);
 			// Only extend trust we already have. Recording keys for a host the
 			// user has never accepted would turn an announcement into a way to
 			// establish trust without any verification at all.
+			consoleObservableLogger.debug(`<<< Exiting _handleAnnouncedHostKeys(announcement=${announcement})`);
 			return;
 		}
 
@@ -766,16 +840,20 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		this._logService.info(`[SSHRemoteAgentHost] Endpoint selection requested for ${request.displayHost} (${request.candidates.length} candidate(s))`);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`>>> Entering _handleEndpointSelectionRequest(request=${request})`);
 		const cancelListener = this._mainService.onDidCancelEndpointSelection(requestId => {
 			if (requestId === request.requestId) {
 				cts.cancel();
 			}
 		});
 
+		consoleObservableLogger.debug(`_handleEndpointSelectionRequest(request=${request}): cancelListener → ${cancelListener}`);
 		try {
 			const selection = await this._resolveEndpointSelection(request, cts.token);
+			consoleObservableLogger.debug(`_handleEndpointSelectionRequest(request=${request}): selection → ${selection}`);
 			await this._mainService.respondEndpointSelection(request.requestId, selection);
 		} catch (err) {
+			consoleObservableLogger.error(`Exception in _handleEndpointSelectionRequest(request=${request}): ${(err as Error).message}`, err);
 			this._logService.error('[SSHRemoteAgentHost] Failed handling endpoint selection prompt', err);
 			try {
 				await this._mainService.respondEndpointSelection(request.requestId, undefined);
@@ -783,6 +861,7 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 		} finally {
 			cancelListener.dispose();
 			cts.dispose();
+			consoleObservableLogger.debug(`<<< Exiting _handleEndpointSelectionRequest(request=${request})`);
 		}
 	}
 
@@ -825,6 +904,8 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 
 	/** Reuse a live standalone endpoint if one exists, or spawn a new dedicated one. */
 	private _dedicatedSelection(candidates: readonly ISSHEndpointCandidate[]): ISSHEndpointSelection {
+		consoleObservableLogger.debug(`>>> Entering _dedicatedSelection(candidates=${candidates})`);
+		consoleObservableLogger.debug(`<<< Exiting _dedicatedSelection(candidates=${candidates})`);
 		return this._deterministicSelection(candidates, 'standalone') ?? { kind: 'spawn' };
 	}
 
@@ -837,6 +918,8 @@ export class SSHRemoteAgentHostService extends Disposable implements ISSHRemoteA
 	private _deterministicSelection(candidates: readonly ISSHEndpointCandidate[], type: AgentHostServerType): ISSHEndpointSelection | undefined {
 		const matching = candidates.filter(candidate => candidate.type === type);
 		if (matching.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _deterministicSelection(candidates=${candidates},type=${type})`);
+			consoleObservableLogger.debug(`<<< Exiting _deterministicSelection(candidates=${candidates},type=${type})`);
 			return undefined;
 		}
 		const [chosen] = matching.slice().sort((a, b) => a.instanceId < b.instanceId ? -1 : a.instanceId > b.instanceId ? 1 : 0);
@@ -865,19 +948,23 @@ class SSHAgentHostConnectionHandle extends Disposable implements ISSHAgentHostCo
 		disconnectFn: () => Promise<void>,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(config=${config},localAddress=${localAddress},name=${name},serverType=${serverType},instanceId=${instanceId},primary=${primary},lifecycle=${lifecycle},disconnectFn=${disconnectFn})`);
 
 		// When this handle is disposed, tear down the main-process tunnel
 		// (skip if already closed from the main process side)
 		this._register(toDisposable(() => {
 			if (!this._closedByMain) {
 				disconnectFn().catch(() => { /* best effort */ });
+				consoleObservableLogger.debug(`<<< Exiting constructor(config=${config},localAddress=${localAddress},name=${name},serverType=${serverType},instanceId=${instanceId},primary=${primary},lifecycle=${lifecycle},disconnectFn=${disconnectFn})`);
 			}
 		}));
 	}
 
 	/** Called by the service when the main process signals connection closure. */
 	fireClose(): void {
+		consoleObservableLogger.debug('>>> Entering fireClose()');
 		this._closedByMain = true;
 		this._onDidClose.fire();
+		consoleObservableLogger.debug('<<< Exiting fireClose()');
 	}
 }

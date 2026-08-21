@@ -31,6 +31,7 @@ import { IThemeService } from '../../../../../platform/theme/common/themeService
 import { fillEditorsDragData } from '../../../../browser/dnd.js';
 import { IOutlineComparator, OutlineConfigKeys, OutlineTarget } from '../../../../services/outline/browser/outline.js';
 import './documentSymbolsTree.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export type DocumentSymbolItem = OutlineGroup | OutlineElement;
 
@@ -38,6 +39,8 @@ export class DocumentSymbolNavigationLabelProvider implements IKeyboardNavigatio
 
 	getKeyboardNavigationLabel(element: DocumentSymbolItem): { toString(): string } {
 		if (element instanceof OutlineGroup) {
+			consoleObservableLogger.debug(`>>> Entering getKeyboardNavigationLabel(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getKeyboardNavigationLabel(element=${element})`);
 			return element.label;
 		} else {
 			return element.symbol.name;
@@ -50,6 +53,10 @@ export class DocumentSymbolAccessibilityProvider implements IListAccessibilityPr
 	constructor(private readonly _ariaLabel: string) { }
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return this._ariaLabel;
 	}
 	getAriaLabel(element: DocumentSymbolItem): string | null {
@@ -63,6 +70,8 @@ export class DocumentSymbolAccessibilityProvider implements IListAccessibilityPr
 
 export class DocumentSymbolIdentityProvider implements IIdentityProvider<DocumentSymbolItem> {
 	getId(element: DocumentSymbolItem): { toString(): string } {
+		consoleObservableLogger.debug(`>>> Entering getId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getId(element=${element})`);
 		return element.id;
 	}
 }
@@ -75,12 +84,16 @@ export class DocumentSymbolDragAndDrop implements ITreeDragAndDrop<DocumentSymbo
 
 	getDragURI(element: DocumentSymbolItem): string | null {
 		const resource = OutlineModel.get(element)?.uri;
+		consoleObservableLogger.debug(`getDragURI(element=${element}): resource → ${resource}`);
 		if (!resource) {
+			consoleObservableLogger.debug(`>>> Entering getDragURI(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting getDragURI(element=${element})`);
 			return null;
 		}
 
 		if (element instanceof OutlineElement) {
 			const symbolUri = symbolRangeUri(resource, element.symbol);
+			consoleObservableLogger.debug(`getDragURI(element=${element}): symbolUri → ${symbolUri}`);
 			return symbolUri.fsPath + (symbolUri.fragment ? '#' + symbolUri.fragment : '');
 		} else {
 			return resource.fsPath;
@@ -90,6 +103,8 @@ export class DocumentSymbolDragAndDrop implements ITreeDragAndDrop<DocumentSymbo
 	getDragLabel(elements: DocumentSymbolItem[], originalEvent: DragEvent): string | undefined {
 		// Multi select not supported
 		if (elements.length !== 1) {
+			consoleObservableLogger.debug(`>>> Entering getDragLabel(elements=${elements},originalEvent=${originalEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting getDragLabel(elements=${elements},originalEvent=${originalEvent})`);
 			return undefined;
 		}
 
@@ -99,13 +114,17 @@ export class DocumentSymbolDragAndDrop implements ITreeDragAndDrop<DocumentSymbo
 
 	onDragStart(data: IDragAndDropData, originalEvent: DragEvent): void {
 		const elements = (data as ElementsDragAndDropData<DocumentSymbolItem, DocumentSymbolItem[]>).elements;
+		consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): elements → ${elements}`);
 		const item = elements[0];
 		if (!item || !originalEvent.dataTransfer) {
+			consoleObservableLogger.debug(`>>> Entering onDragStart(data=${data},originalEvent=${originalEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting onDragStart(data=${data},originalEvent=${originalEvent})`);
 			return;
 		}
 
 		const resource = OutlineModel.get(item)?.uri;
 		if (!resource) {
+		consoleObservableLogger.debug(`onDragStart(data=${data},originalEvent=${originalEvent}): resource → ${resource}`);
 			return;
 		}
 
@@ -130,6 +149,8 @@ export class DocumentSymbolDragAndDrop implements ITreeDragAndDrop<DocumentSymbo
 }
 
 function symbolRangeUri(resource: URI, symbol: DocumentSymbol): URI {
+	consoleObservableLogger.debug(`>>> Entering symbolRangeUri(resource=${resource},symbol=${symbol})`);
+	consoleObservableLogger.debug(`<<< Exiting symbolRangeUri(resource=${resource},symbol=${symbol})`);
 	return withSelection(resource, symbol.range);
 }
 
@@ -141,7 +162,9 @@ class DocumentSymbolGroupTemplate {
 	) { }
 
 	dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.label.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -158,10 +181,14 @@ class DocumentSymbolTemplate {
 export class DocumentSymbolVirtualDelegate implements IListVirtualDelegate<DocumentSymbolItem> {
 
 	getHeight(_element: DocumentSymbolItem): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(_element=${_element})`);
 		return 22;
 	}
 
 	getTemplateId(element: DocumentSymbolItem): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return element instanceof OutlineGroup
 			? DocumentSymbolGroupTemplate.id
 			: DocumentSymbolTemplate.id;
@@ -173,18 +200,26 @@ export class DocumentSymbolGroupRenderer implements ITreeRenderer<OutlineGroup, 
 	readonly templateId: string = DocumentSymbolGroupTemplate.id;
 
 	renderTemplate(container: HTMLElement): DocumentSymbolGroupTemplate {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		const labelContainer = dom.$('.outline-element-label');
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): labelContainer → ${labelContainer}`);
 		container.classList.add('outline-element');
 		dom.append(container, labelContainer);
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return new DocumentSymbolGroupTemplate(labelContainer, new HighlightedLabel(labelContainer));
 	}
 
 	renderElement(node: ITreeNode<OutlineGroup, FuzzyScore>, _index: number, template: DocumentSymbolGroupTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(node=${node},_index=${_index},template=${template})`);
 		template.label.set(node.element.label, createMatches(node.filterData));
+		consoleObservableLogger.debug(`<<< Exiting renderElement(node=${node},_index=${_index},template=${template})`);
+		consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): options.matches → ${options.matches}`);
 	}
 
 	disposeTemplate(_template: DocumentSymbolGroupTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(_template=${_template})`);
 		_template.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(_template=${_template})`);
 	}
 }
 
@@ -212,6 +247,7 @@ export class DocumentSymbolRenderer implements ITreeRenderer<OutlineElement, Fuz
 	renderElement(node: ITreeNode<OutlineElement, FuzzyScore>, _index: number, template: DocumentSymbolTemplate): void {
 		const { element } = node;
 		const extraClasses = ['nowrap'];
+		consoleObservableLogger.debug(`renderElement(node=${node},_index=${_index},template=${template}): extraClasses → ${extraClasses}`);
 		const options: IIconLabelValueOptions = {
 			matches: createMatches(node.filterData),
 			labelEscapeNewLines: true,
@@ -237,18 +273,24 @@ export class DocumentSymbolRenderer implements ITreeRenderer<OutlineElement, Fuz
 	private _renderMarkerInfo(element: OutlineElement, template: DocumentSymbolTemplate): void {
 
 		if (!element.marker) {
+			consoleObservableLogger.debug(`>>> Entering _renderMarkerInfo(element=${element},template=${template})`);
 			dom.hide(template.decoration);
 			template.container.style.removeProperty('--outline-element-color');
+			consoleObservableLogger.debug(`<<< Exiting _renderMarkerInfo(element=${element},template=${template})`);
 			return;
 		}
 
 		const { count, topSev } = element.marker;
 		const color = this._themeService.getColorTheme().getColor(topSev === MarkerSeverity.Error ? listErrorForeground : listWarningForeground);
+		consoleObservableLogger.debug(`_renderMarkerInfo(element=${element},template=${template}): color → ${color}`);
 		const cssColor = color ? color.toString() : 'inherit';
+		consoleObservableLogger.debug(`_renderMarkerInfo(element=${element},template=${template}): cssColor → ${cssColor}`);
 
 		// color of the label
 		const problem = this._configurationService.getValue('problems.visibility');
+		consoleObservableLogger.debug(`_renderMarkerInfo(element=${element},template=${template}): problem → ${problem}`);
 		const configProblems = this._configurationService.getValue(OutlineConfigKeys.problemsColors);
+		consoleObservableLogger.debug(`_renderMarkerInfo(element=${element},template=${template}): configProblems → ${configProblems}`);
 
 		if (!problem || !configProblems) {
 			template.container.style.removeProperty('--outline-element-color');
@@ -262,6 +304,7 @@ export class DocumentSymbolRenderer implements ITreeRenderer<OutlineElement, Fuz
 		}
 
 		const configBadges = this._configurationService.getValue(OutlineConfigKeys.problemsBadges);
+		consoleObservableLogger.debug(`_renderMarkerInfo(element=${element},template=${template}): configBadges → ${configBadges}`);
 		if (!configBadges || !problem) {
 			dom.hide(template.decoration);
 		} else if (count > 0) {
@@ -323,7 +366,10 @@ export class DocumentSymbolFilter implements ITreeFilter<DocumentSymbolItem> {
 
 	filter(element: DocumentSymbolItem): boolean {
 		const outline = OutlineModel.get(element);
+		consoleObservableLogger.debug(`filter(element=${element}): outline → ${outline}`);
 		if (!(element instanceof OutlineElement)) {
+			consoleObservableLogger.debug(`>>> Entering filter(element=${element})`);
+			consoleObservableLogger.debug(`<<< Exiting filter(element=${element})`);
 			return true;
 		}
 		const configName = DocumentSymbolFilter.kindToConfigName[element.symbol.kind];
@@ -338,6 +384,8 @@ export class DocumentSymbolComparator implements IOutlineComparator<DocumentSymb
 
 	compareByPosition(a: DocumentSymbolItem, b: DocumentSymbolItem): number {
 		if (a instanceof OutlineGroup && b instanceof OutlineGroup) {
+			consoleObservableLogger.debug(`>>> Entering compareByPosition(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compareByPosition(a=${a},b=${b})`);
 			return a.order - b.order;
 		} else if (a instanceof OutlineElement && b instanceof OutlineElement) {
 			return Range.compareRangesUsingStarts(a.symbol.range, b.symbol.range) || this._collator.value.compare(a.symbol.name, b.symbol.name);
@@ -346,6 +394,8 @@ export class DocumentSymbolComparator implements IOutlineComparator<DocumentSymb
 	}
 	compareByType(a: DocumentSymbolItem, b: DocumentSymbolItem): number {
 		if (a instanceof OutlineGroup && b instanceof OutlineGroup) {
+			consoleObservableLogger.debug(`>>> Entering compareByType(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compareByType(a=${a},b=${b})`);
 			return a.order - b.order;
 		} else if (a instanceof OutlineElement && b instanceof OutlineElement) {
 			return a.symbol.kind - b.symbol.kind || this._collator.value.compare(a.symbol.name, b.symbol.name);
@@ -354,6 +404,8 @@ export class DocumentSymbolComparator implements IOutlineComparator<DocumentSymb
 	}
 	compareByName(a: DocumentSymbolItem, b: DocumentSymbolItem): number {
 		if (a instanceof OutlineGroup && b instanceof OutlineGroup) {
+			consoleObservableLogger.debug(`>>> Entering compareByName(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compareByName(a=${a},b=${b})`);
 			return a.order - b.order;
 		} else if (a instanceof OutlineElement && b instanceof OutlineElement) {
 			return this._collator.value.compare(a.symbol.name, b.symbol.name) || Range.compareRangesUsingStarts(a.symbol.range, b.symbol.range);

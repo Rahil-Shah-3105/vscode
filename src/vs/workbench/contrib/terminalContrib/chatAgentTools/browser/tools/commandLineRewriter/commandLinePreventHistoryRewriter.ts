@@ -8,6 +8,7 @@ import { IConfigurationService } from '../../../../../../../platform/configurati
 import { isBash, isZsh } from '../../runInTerminalHelpers.js';
 import { TerminalChatAgentToolsSettingId } from '../../../common/terminalChatAgentToolsConfiguration.js';
 import type { ICommandLineRewriter, ICommandLineRewriterOptions, ICommandLineRewriterResult } from './commandLineRewriter.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Rewriter that prepends a space to commands to prevent them from being added to shell history for
@@ -24,7 +25,10 @@ export class CommandLinePreventHistoryRewriter extends Disposable implements ICo
 
 	rewrite(options: ICommandLineRewriterOptions): ICommandLineRewriterResult | undefined {
 		const preventShellHistory = this._configurationService.getValue(TerminalChatAgentToolsSettingId.PreventShellHistory) === true;
+		consoleObservableLogger.debug(`rewrite(options=${options}): preventShellHistory → ${preventShellHistory}`);
 		if (!preventShellHistory) {
+			consoleObservableLogger.debug(`>>> Entering rewrite(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting rewrite(options=${options})`);
 			return undefined;
 		}
 		// Only bash and zsh use space prefix to exclude from history

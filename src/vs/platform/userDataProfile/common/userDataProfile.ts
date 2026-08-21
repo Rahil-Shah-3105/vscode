@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,8 +80,10 @@ export interface IUserDataProfile {
 }
 
 export function isUserDataProfile(thing: unknown): thing is IUserDataProfile {
+	consoleObservableLogger.debug(`>>> Entering isUserDataProfile(thing=${thing})`);
 	const candidate = thing as IUserDataProfile | undefined;
 
+	consoleObservableLogger.debug(`<<< Exiting isUserDataProfile(thing=${thing})`);
 	return !!(candidate && typeof candidate === 'object'
 		&& typeof candidate.id === 'string'
 		&& typeof candidate.isDefault === 'boolean'
@@ -160,6 +163,8 @@ export interface IUserDataProfilesService {
 }
 
 export function reviveProfile(profile: UriDto<IUserDataProfile>, scheme: string): IUserDataProfile {
+	consoleObservableLogger.debug(`>>> Entering reviveProfile(profile=${profile},scheme=${scheme})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveProfile(profile=${profile},scheme=${scheme})`);
 	return {
 		id: profile.id,
 		isDefault: profile.isDefault,
@@ -186,7 +191,9 @@ export function reviveProfile(profile: UriDto<IUserDataProfile>, scheme: string)
 }
 
 export function toUserDataProfile(id: string, name: string, location: URI, profilesCacheHome: URI, options?: IUserDataProfileOptions, defaultProfile?: IUserDataProfile): IUserDataProfile {
+	consoleObservableLogger.debug(`>>> Entering toUserDataProfile(id=${id},name=${name},location=${location},profilesCacheHome=${profilesCacheHome},options=${options},defaultProfile=${defaultProfile})`);
 	const isAgentsWindowProfile = id === AGENTS_WINDOW_PROFILE_ID;
+	consoleObservableLogger.debug(`<<< Exiting toUserDataProfile(id=${id},name=${name},location=${location},profilesCacheHome=${profilesCacheHome},options=${options},defaultProfile=${defaultProfile})`);
 	return {
 		id,
 		name,
@@ -350,7 +357,9 @@ export class UserDataProfilesService extends Disposable implements IUserDataProf
 	}
 
 	protected createDefaultProfile() {
+		consoleObservableLogger.debug('>>> Entering createDefaultProfile()');
 		const defaultProfile = toUserDataProfile('__default__profile__', localize('defaultProfile', "Default"), this.environmentService.userRoamingDataHome, this.profilesCacheHome);
+		consoleObservableLogger.debug(`createDefaultProfile(): defaultProfile → ${defaultProfile}`);
 		return { ...defaultProfile, extensionsResource: this.getDefaultProfileExtensionsLocation() ?? defaultProfile.extensionsResource, isDefault: true };
 	}
 
@@ -409,7 +418,9 @@ export class UserDataProfilesService extends Disposable implements IUserDataProf
 					this._onWillCreateProfile.fire({
 						profile,
 						join(promise) {
+							consoleObservableLogger.debug(`>>> Entering join(promise=${promise})`);
 							joiners.push(promise);
+							consoleObservableLogger.debug(`<<< Exiting join(promise=${promise})`);
 						}
 					});
 					await Promises.settled(joiners);
@@ -680,7 +691,9 @@ export class UserDataProfilesService extends Disposable implements IUserDataProf
 	}
 
 	protected triggerProfilesChanges(added: IUserDataProfile[], removed: IUserDataProfile[], updated: IUserDataProfile[]) {
+		consoleObservableLogger.debug(`>>> Entering triggerProfilesChanges(added=${added},removed=${removed},updated=${updated})`);
 		this._onDidChangeProfiles.fire({ added, removed, updated, all: this.profiles });
+		consoleObservableLogger.debug(`<<< Exiting triggerProfilesChanges(added=${added},removed=${removed},updated=${updated})`);
 	}
 
 	private updateEmptyWindowAssociation(windowId: string, newProfile: IUserDataProfile | undefined, transient: boolean): void {

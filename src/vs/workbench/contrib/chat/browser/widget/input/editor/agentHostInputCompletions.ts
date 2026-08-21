@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,6 +65,7 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 		@IConfigurationService private readonly _configurationService: IConfigurationService,
 	) {
 		super(languageFeaturesService, chatSessionsService);
+		consoleObservableLogger.debug(`>>> Entering constructor(languageFeaturesService=${languageFeaturesService},_chatWidgetService=${_chatWidgetService},chatSessionsService=${chatSessionsService},_configurationService=${_configurationService})`);
 
 		this._register(CommandsRegistry.registerCommand(AgentHostInputCompletions.addReferenceCommand, (_services, arg) => {
 			assertType(arg instanceof AgentHostReferenceArgument);
@@ -89,7 +91,9 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 				return;
 			}
 			const dialogService = accessor.get(IDialogService);
+			consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},_chatWidgetService=${_chatWidgetService},chatSessionsService=${chatSessionsService},_configurationService=${_configurationService}): dialogService → ${dialogService}`);
 			const storageService = accessor.get(IStorageService);
+			consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},_chatWidgetService=${_chatWidgetService},chatSessionsService=${chatSessionsService},_configurationService=${_configurationService}): storageService → ${storageService}`);
 			const services = {
 				agentHostService: accessor.get(IAgentHostService),
 				provisionalService: accessor.get(IAgentHostUntitledProvisionalSessionService),
@@ -98,6 +102,7 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 				configurationService: accessor.get(IConfigurationService),
 			};
 			const applied = await applyAgentHostCompletionAction(arg.action, dialogService, storageService, async config => { await applyAgentHostSessionConfigChange(sessionResource, config, services); });
+			consoleObservableLogger.debug(`constructor(languageFeaturesService=${languageFeaturesService},_chatWidgetService=${_chatWidgetService},chatSessionsService=${chatSessionsService},_configurationService=${_configurationService}): applied → ${applied}`);
 			if (applied && arg.reference) {
 				arg.widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID)?.addReference({
 					id: arg.reference.id,
@@ -121,15 +126,19 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 			}
 			for (const scheme of added) {
 				void this._registerForScheme(scheme);
+				consoleObservableLogger.debug(`<<< Exiting constructor(languageFeaturesService=${languageFeaturesService},_chatWidgetService=${_chatWidgetService},chatSessionsService=${chatSessionsService},_configurationService=${_configurationService})`);
 			}
 		}));
 	}
 
 	private async _registerForScheme(scheme: string): Promise<void> {
 		if (!isAgentHostTarget(scheme)) {
+			consoleObservableLogger.debug(`>>> Entering _registerForScheme(scheme=${scheme})`);
+			consoleObservableLogger.debug(`<<< Exiting _registerForScheme(scheme=${scheme})`);
 			return;
 		}
 		const triggerCharacters = await this._chatSessionsService.getChatInputCompletionTriggerCharacters(scheme);
+		consoleObservableLogger.debug(`_registerForScheme(scheme=${scheme}): triggerCharacters → ${triggerCharacters}`);
 		if (!triggerCharacters || triggerCharacters.length === 0) {
 			return;
 		}
@@ -150,7 +159,10 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 
 	protected override _resolveContext(model: ITextModel, scheme: string): { sessionResource: URI; context: IChatWidget } | undefined {
 		const widget = this._chatWidgetService.getWidgetByInputUri(model.uri);
+		consoleObservableLogger.debug(`_resolveContext(model=${model},scheme=${scheme}): widget → ${widget}`);
 		if (!widget?.viewModel) {
+			consoleObservableLogger.debug(`>>> Entering _resolveContext(model=${model},scheme=${scheme})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveContext(model=${model},scheme=${scheme})`);
 			return undefined;
 		}
 		const sessionResource = widget.viewModel.model.sessionResource;
@@ -167,6 +179,7 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 
 	protected override _buildItem(position: Position, item: IChatInputCompletionItem, widget: IChatWidget): CompletionItem | undefined {
 		const replaceRange = AgentHostInputCompletions.computeRange(position, item);
+		consoleObservableLogger.debug(`_buildItem(position=${position},item=${item},widget=${widget}): replaceRange → ${replaceRange}`);
 		const attachment = item.attachment;
 		switch (attachment.kind) {
 			case 'command': {
@@ -176,6 +189,7 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 					// when enterprise policy disables global auto-approval, rather
 					// than offering an item that would warn then clamp to Default.
 					if (isPolicyBlockedCompletionAction(action, this._configurationService)) {
+						consoleObservableLogger.debug(`_buildItem(position=${position},item=${item},widget=${widget}): action → ${action}`);
 						return undefined;
 					}
 					// Config-action completion (permission/mode toggle). Keep-text
@@ -183,6 +197,7 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 					// add the argument-hint reference; toggle items insert nothing.
 					const keep = item.insertText !== '';
 					const label = item.label ?? item.insertText;
+					consoleObservableLogger.debug(`_buildItem(position=${position},item=${item},widget=${widget}): keep → ${keep}`);
 					const reference = keep
 						? AgentHostReferenceArgument.forCommand(widget, attachment.command, attachment.description, AgentHostInputCompletions._insertedTokenRange(replaceRange, item.insertText), attachment._meta)
 						: undefined;
@@ -248,6 +263,7 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 			default: {
 				const label = attachment.displayName ?? item.insertText;
 				const description = attachment.uri.path;
+				consoleObservableLogger.debug(`<<< Exiting _buildItem(position=${position},item=${item},widget=${widget})`);
 				return {
 					label: { label, description },
 					insertText: item.insertText,
@@ -265,10 +281,14 @@ export class AgentHostInputCompletions extends AgentHostInputCompletionsBase<ICh
 	}
 
 	private static _insertedRange(replaceRange: { replace: Range }, insertText: string): Range {
+		consoleObservableLogger.debug(`>>> Entering _insertedRange(replaceRange=${replaceRange},insertText=${insertText})`);
+		consoleObservableLogger.debug(`<<< Exiting _insertedRange(replaceRange=${replaceRange},insertText=${insertText})`);
 		return replaceRange.replace.setEndPosition(replaceRange.replace.startLineNumber, replaceRange.replace.startColumn + insertText.length);
 	}
 
 	private static _insertedTokenRange(replaceRange: { replace: Range }, insertText: string): Range {
+		consoleObservableLogger.debug(`>>> Entering _insertedTokenRange(replaceRange=${replaceRange},insertText=${insertText})`);
+		consoleObservableLogger.debug(`<<< Exiting _insertedTokenRange(replaceRange=${replaceRange},insertText=${insertText})`);
 		return this._insertedRange(replaceRange, insertText.trimEnd());
 	}
 }
@@ -286,25 +306,35 @@ class AgentHostReferenceArgument {
 	) { }
 
 	static forResource(widget: IChatWidget, uri: URI, displayName: string | undefined, isDirectory: boolean, range: Range, _meta: Record<string, unknown> | undefined): AgentHostReferenceArgument {
+		consoleObservableLogger.debug(`>>> Entering forResource(widget=${widget},uri=${uri},displayName=${displayName},isDirectory=${isDirectory},range=${range},_meta=${_meta})`);
+		consoleObservableLogger.debug(`<<< Exiting forResource(widget=${widget},uri=${uri},displayName=${displayName},isDirectory=${isDirectory},range=${range},_meta=${_meta})`);
 		return new AgentHostReferenceArgument(widget, uri.toString(), uri, displayName, !isDirectory, isDirectory, range, _meta);
 	}
 
 	static forSkill(widget: IChatWidget, uri: URI, displayName: string | undefined, range: Range, _meta: Record<string, unknown> | undefined): AgentHostReferenceArgument {
+		consoleObservableLogger.debug(`>>> Entering forSkill(widget=${widget},uri=${uri},displayName=${displayName},range=${range},_meta=${_meta})`);
 		const entry = toAgentHostCompletionVariableEntry(AgentHostCompletionReferenceKind.Skill, displayName ?? uri.toString(), uri, _meta);
+		consoleObservableLogger.debug(`forSkill(widget=${widget},uri=${uri},displayName=${displayName},range=${range},_meta=${_meta}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting forSkill(widget=${widget},uri=${uri},displayName=${displayName},range=${range},_meta=${_meta})`);
 		return new AgentHostReferenceArgument(widget, entry.id, entry.value, displayName, false, false, range, _meta);
 	}
 
 	static forCommand(widget: IChatWidget, command: string, description: string | undefined, range: Range, _meta: Record<string, unknown> | undefined): AgentHostReferenceArgument {
+		consoleObservableLogger.debug(`>>> Entering forCommand(widget=${widget},command=${command},description=${description},range=${range},_meta=${_meta})`);
 		const entry = toAgentHostCompletionVariableEntry(AgentHostCompletionReferenceKind.Command, description ?? command, command, _meta);
+		consoleObservableLogger.debug(`forCommand(widget=${widget},command=${command},description=${description},range=${range},_meta=${_meta}): entry → ${entry}`);
+		consoleObservableLogger.debug(`<<< Exiting forCommand(widget=${widget},command=${command},description=${description},range=${range},_meta=${_meta})`);
 		return new AgentHostReferenceArgument(widget, entry.id, entry.value, description, false, false, range, _meta);
 	}
 
 	static forChat(widget: IChatWidget, uri: URI, endTurn: string | undefined, title: string, displayName: string | undefined, range: Range, _meta: Record<string, unknown> | undefined): AgentHostReferenceArgument {
+		consoleObservableLogger.debug(`>>> Entering forChat(widget=${widget},uri=${uri},endTurn=${endTurn},title=${title},displayName=${displayName},range=${range},_meta=${_meta})`);
 		// The referenced chat resource and `endTurn` ride through the dynamic
 		// variable's `data` channel (not an out-of-band `_meta` bag), so the
 		// request parser can rebuild the first-class `chatReference` entry via
 		// `ChatRequestDynamicVariablePart.toVariableEntry()`. The stable id
 		// dedupes re-accepting the same reference.
+		consoleObservableLogger.debug(`<<< Exiting forChat(widget=${widget},uri=${uri},endTurn=${endTurn},title=${title},displayName=${displayName},range=${range},_meta=${_meta})`);
 		return new AgentHostReferenceArgument(widget, chatReferenceVariableEntryId(uri, endTurn), toChatReferenceDynamicVariableValue(uri, endTurn), displayName ?? title, false, false, range, _meta);
 	}
 }

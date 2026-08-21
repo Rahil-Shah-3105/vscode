@@ -8,6 +8,7 @@ import { Command } from '../../commands/commandManager';
 import { nulToken } from '../../utils/cancellation';
 import type * as Proto from '../../tsServer/protocol/protocol';
 import * as typeConverters from '../../typeConverters';
+const logger = new Logger();
 import { ITypeScriptServiceClient } from '../../typescriptService';
 import { TelemetryReporter } from '../../logging/telemetry';
 
@@ -21,6 +22,7 @@ export class EditorChatFollowUp implements Command {
 	) { }
 
 	async execute({ message, document, expand, action }: EditorChatFollowUp_Args) {
+		logger.debug(`>>> Entering execute(message=${message},document=${document},expand=${expand},action=${action})`);
 		if (action.type === 'quickfix') {
 			/* __GDPR__
 				"aiQuickfix.execute" : {
@@ -97,10 +99,12 @@ export class CompositeCommand implements Command {
 
 	public async execute(...commands: vscode.Command[]): Promise<void> {
 		for (const command of commands) {
+			logger.debug(`>>> Entering execute(commands=${commands})`);
 			await vscode.commands.executeCommand(
 				command.command,
 				...(command.arguments ?? [])
 			);
+				logger.debug(`<<< Exiting execute(commands=${commands})`);
 		}
 	}
 }

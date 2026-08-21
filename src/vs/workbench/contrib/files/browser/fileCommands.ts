@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../../base/common/uri.js';
 import { EditorResourceAccessor, IEditorCommandsContext, isEditorCommandsContext, SideBySideEditor, IEditorIdentifier, SaveReason, EditorsOrder, EditorInputCapabilities } from '../../../common/editor.js';
 import { SideBySideEditorInput } from '../../../common/editor/sideBySideEditorInput.js';
@@ -71,6 +72,7 @@ export const openWindowCommand = (accessor: ServicesAccessor, toOpen: IWindowOpe
 
 		hostService.openWindow(toOpen, options);
 	}
+	consoleObservableLogger.debug(`<<< Exiting openWindowCommand(accessor=${accessor},toOpen=${toOpen},options=${options})`);
 };
 
 export const newWindowCommand = (accessor: ServicesAccessor, options?: IOpenEmptyWindowOptions) => {
@@ -231,10 +233,13 @@ CommandsRegistry.registerCommand({
 
 async function resourcesToClipboard(resources: URI[], relative: boolean, clipboardService: IClipboardService, labelService: ILabelService, configurationService: IConfigurationService): Promise<void> {
 	if (resources.length) {
+		consoleObservableLogger.debug(`>>> Entering resourcesToClipboard(resources=${resources},relative=${relative},clipboardService=${clipboardService},labelService=${labelService},configurationService=${configurationService})`);
 		const lineDelimiter = isWindows ? '\r\n' : '\n';
 
+		consoleObservableLogger.debug(`resourcesToClipboard(resources=${resources},relative=${relative},clipboardService=${clipboardService},labelService=${labelService},configurationService=${configurationService}): lineDelimiter → ${lineDelimiter}`);
 		let separator: '/' | '\\' | undefined = undefined;
 		const copyRelativeOrFullPathSeparatorSection = relative ? 'explorer.copyRelativePathSeparator' : 'explorer.copyPathSeparator';
+		consoleObservableLogger.debug(`resourcesToClipboard(resources=${resources},relative=${relative},clipboardService=${clipboardService},labelService=${labelService},configurationService=${configurationService}): copyRelativeOrFullPathSeparatorSection → ${copyRelativeOrFullPathSeparatorSection}`);
 		const copyRelativeOrFullPathSeparator: '/' | '\\' | undefined = configurationService.getValue(copyRelativeOrFullPathSeparatorSection);
 		if (copyRelativeOrFullPathSeparator === '/' || copyRelativeOrFullPathSeparator === '\\') {
 			separator = copyRelativeOrFullPathSeparator;
@@ -242,6 +247,7 @@ async function resourcesToClipboard(resources: URI[], relative: boolean, clipboa
 
 		const text = resources.map(resource => labelService.getUriLabel(resource, { relative, noPrefix: true, separator })).join(lineDelimiter);
 		await clipboardService.writeText(text);
+		consoleObservableLogger.debug(`resourcesToClipboard(resources=${resources},relative=${relative},clipboardService=${clipboardService},labelService=${labelService},configurationService=${configurationService}): text → ${text}`);
 	}
 }
 
@@ -380,6 +386,8 @@ function expandSideBySideEditor({ groupId, editor }: IEditorIdentifier, options?
 		!options?.saveAs && !(editor.primary.hasCapability(EditorInputCapabilities.Untitled) || editor.secondary.hasCapability(EditorInputCapabilities.Untitled)) &&
 		editor.secondary.isModified()
 	) {
+		consoleObservableLogger.debug(`>>> Entering expandSideBySideEditor(groupId=${groupId},editor=${editor},options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting expandSideBySideEditor(groupId=${groupId},editor=${editor},options=${options})`);
 		return [{ groupId, editor: editor.primary }, { groupId, editor: editor.secondary }];
 	}
 
@@ -388,10 +396,13 @@ function expandSideBySideEditor({ groupId, editor }: IEditorIdentifier, options?
 
 function getEditorsFromCommandArgs(accessor: ServicesAccessor, commandArgs: unknown[] | undefined, options?: ISaveEditorsOptions): IEditorIdentifier[] | undefined {
 	if (!commandArgs?.some(arg => isEditorCommandsContext(arg))) {
+		consoleObservableLogger.debug(`>>> Entering getEditorsFromCommandArgs(accessor=${accessor},commandArgs=${commandArgs},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting getEditorsFromCommandArgs(accessor=${accessor},commandArgs=${commandArgs},options=${options})`);
 		return undefined; // only respect the arguments if they contain an explicit editor context
 	}
 
 	const resolvedContext = resolveCommandsContext(commandArgs, accessor.get(IEditorService), accessor.get(IEditorGroupsService), accessor.get(IListService));
+	consoleObservableLogger.debug(`getEditorsFromCommandArgs(accessor=${accessor},commandArgs=${commandArgs},options=${options}): resolvedContext → ${resolvedContext}`);
 
 	const editors: IEditorIdentifier[] = [];
 	for (const { group, editors: groupEditors } of resolvedContext.groupedEditors) {
@@ -408,20 +419,27 @@ function getEditorsFromCommandArgs(accessor: ServicesAccessor, commandArgs: unkn
 
 async function saveSelectedEditors(accessor: ServicesAccessor, options?: ISaveEditorsOptions, commandArgs?: unknown[]): Promise<void> {
 	const editorGroupService = accessor.get(IEditorGroupsService);
+	consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): editorGroupService → ${editorGroupService}`);
 	const codeEditorService = accessor.get(ICodeEditorService);
+	consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): codeEditorService → ${codeEditorService}`);
 	const textFileService = accessor.get(ITextFileService);
+	consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): textFileService → ${textFileService}`);
 
 	// Retrieve the editors from the command arguments if they contain an explicit
 	// editor context (e.g. when invoked from the editor tab context menu) because
 	// the editor the command was triggered for may not be the active editor
 	let editors = getEditorsFromCommandArgs(accessor, commandArgs, options);
+	consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): editors → ${editors}`);
 
 	// Retrieve selected or active editor
 	if (!editors) {
+		consoleObservableLogger.debug(`>>> Entering saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs})`);
+		consoleObservableLogger.debug(`<<< Exiting saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs})`);
 		editors = getOpenEditorsViewMultiSelection(accessor);
 	}
 	if (!editors) {
 		const activeGroup = editorGroupService.activeGroup;
+		consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): activeGroup → ${activeGroup}`);
 		if (activeGroup.activeEditor) {
 			editors = expandSideBySideEditor({ groupId: activeGroup.id, editor: activeGroup.activeEditor }, options);
 		}
@@ -439,26 +457,34 @@ async function saveSelectedEditors(accessor: ServicesAccessor, options?: ISaveEd
 	// find it in our text file models. Currently, only textual editors
 	// support embedded editors.
 	const focusedCodeEditor = codeEditorService.getFocusedCodeEditor();
+	consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): focusedCodeEditor → ${focusedCodeEditor}`);
 	if (focusedCodeEditor instanceof EmbeddedCodeEditorWidget && !focusedCodeEditor.isSimpleWidget) {
 		const resource = focusedCodeEditor.getModel()?.uri;
+		consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): resource → ${resource}`);
 
 		// Check that the resource of the model was not saved already
 		if (resource && !editors.some(({ editor }) => isEqual(EditorResourceAccessor.getCanonicalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY }), resource))) {
 			const model = textFileService.files.get(resource);
+			consoleObservableLogger.debug(`saveSelectedEditors(accessor=${accessor},options=${options},commandArgs=${commandArgs}): model → ${model}`);
 			if (!model?.isReadonly()) {
 				await textFileService.save(resource, options);
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering doSaveEditors(accessor=${accessor},editors=${editors},options=${options})`);
+		consoleObservableLogger.error(`Exception in doSaveEditors(accessor=${accessor},editors=${editors},options=${options}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting doSaveEditors(accessor=${accessor},editors=${editors},options=${options})`);
 	}
 }
 
 function saveDirtyEditorsOfGroups(accessor: ServicesAccessor, groups: readonly IEditorGroup[], options?: ISaveEditorsOptions): Promise<void> {
 	const dirtyEditors: IEditorIdentifier[] = [];
 	for (const group of groups) {
+		consoleObservableLogger.debug(`>>> Entering saveDirtyEditorsOfGroups(accessor=${accessor},groups=${groups},options=${options})`);
 		for (const editor of group.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE)) {
 			if (editor.isDirty()) {
 				dirtyEditors.push({ groupId: group.id, editor });
 			}
+		consoleObservableLogger.debug(`<<< Exiting saveDirtyEditorsOfGroups(accessor=${accessor},groups=${groups},options=${options})`);
 		}
 	}
 
@@ -467,8 +493,11 @@ function saveDirtyEditorsOfGroups(accessor: ServicesAccessor, groups: readonly I
 
 async function doSaveEditors(accessor: ServicesAccessor, editors: IEditorIdentifier[], options?: ISaveEditorsOptions): Promise<void> {
 	const editorService = accessor.get(IEditorService);
+	consoleObservableLogger.debug(`doSaveEditors(accessor=${accessor},editors=${editors},options=${options}): editorService → ${editorService}`);
 	const notificationService = accessor.get(INotificationService);
+	consoleObservableLogger.debug(`doSaveEditors(accessor=${accessor},editors=${editors},options=${options}): notificationService → ${notificationService}`);
 	const instantiationService = accessor.get(IInstantiationService);
+	consoleObservableLogger.debug(`doSaveEditors(accessor=${accessor},editors=${editors},options=${options}): instantiationService → ${instantiationService}`);
 
 	try {
 		await editorService.save(editors, options);
@@ -476,6 +505,7 @@ async function doSaveEditors(accessor: ServicesAccessor, editors: IEditorIdentif
 		if (!isCancellationError(error)) {
 			const actions: IAction[] = [toAction({ id: 'workbench.action.files.saveEditors', label: nls.localize('retry', "Retry"), run: () => instantiationService.invokeFunction(accessor => doSaveEditors(accessor, editors, options)) })];
 			const editorsToRevert = editors.filter(({ editor }) => !editor.hasCapability(EditorInputCapabilities.Untitled) /* all except untitled to prevent unexpected data-loss */);
+			consoleObservableLogger.debug(`doSaveEditors(accessor=${accessor},editors=${editors},options=${options}): editorsToRevert → ${editorsToRevert}`);
 			if (editorsToRevert.length > 0) {
 				actions.push(toAction({ id: 'workbench.action.files.revertEditors', label: editorsToRevert.length > 1 ? nls.localize('revertAll', "Revert All") : nls.localize('revert', "Revert"), run: () => editorService.revert(editorsToRevert) }));
 			}

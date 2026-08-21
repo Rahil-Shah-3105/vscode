@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export class NotebookCellOverlays extends Disposable {
 
 	changeCellOverlays(callback: (changeAccessor: INotebookCellOverlayChangeAccessor) => void): boolean {
 		let overlaysHaveChanged = false;
+		consoleObservableLogger.debug(`changeCellOverlays(callback=${callback}): overlaysHaveChanged → ${overlaysHaveChanged}`);
 		const changeAccessor: INotebookCellOverlayChangeAccessor = {
 			addOverlay: (overlay: INotebookCellOverlay): string => {
 				overlaysHaveChanged = true;
@@ -57,20 +59,27 @@ export class NotebookCellOverlays extends Disposable {
 	}
 
 	onCellsChanged(e: INotebookViewCellsUpdateEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onCellsChanged(e=${e})`);
 		this.layout();
+		consoleObservableLogger.debug(`<<< Exiting onCellsChanged(e=${e})`);
 	}
 
 	onHiddenRangesChange() {
+		consoleObservableLogger.debug('>>> Entering onHiddenRangesChange()');
 		this.layout();
+		consoleObservableLogger.debug('<<< Exiting onHiddenRangesChange()');
 	}
 
 	layout() {
+		consoleObservableLogger.debug('>>> Entering layout()');
 		for (const id in this._overlays) {
 			this._layoutOverlay(id);
+			consoleObservableLogger.debug('<<< Exiting layout()');
 		}
 	}
 
 	private _addOverlay(overlay: INotebookCellOverlay): string {
+		consoleObservableLogger.debug(`>>> Entering _addOverlay(overlay=${overlay})`);
 		const overlayId = `${++this._lastOverlayId}`;
 
 		const overlayWidget = {
@@ -84,30 +93,36 @@ export class NotebookCellOverlays extends Disposable {
 		overlayWidget.domNode.setPosition('absolute');
 		this.domNode.appendChild(overlayWidget.domNode);
 
+		consoleObservableLogger.debug(`<<< Exiting _addOverlay(overlay=${overlay})`);
 		return overlayId;
 	}
 
 	private _removeOverlay(id: string): void {
 		const overlay = this._overlays[id];
 		if (overlay) {
+			consoleObservableLogger.debug(`>>> Entering _removeOverlay(id=${id})`);
 			// overlay.overlay.dispose();
 			try {
 				this.domNode.removeChild(overlay.domNode);
 			} catch {
+				consoleObservableLogger.error(`Exception in _removeOverlay(id=${id}): (no error binding)`);
 				// no op
 			}
 
 			delete this._overlays[id];
+			consoleObservableLogger.debug(`<<< Exiting _removeOverlay(id=${id})`);
 		}
 	}
 
 	private _layoutOverlay(id: string): void {
 		const overlay = this._overlays[id];
 		if (!overlay) {
+			consoleObservableLogger.debug(`>>> Entering _layoutOverlay(id=${id})`);
 			return;
 		}
 
 		const isInHiddenRanges = this._isInHiddenRanges(overlay);
+		consoleObservableLogger.debug(`_layoutOverlay(id=${id}): isInHiddenRanges → ${isInHiddenRanges}`);
 		if (isInHiddenRanges) {
 			overlay.domNode.setDisplay('none');
 			return;
@@ -122,11 +137,14 @@ export class NotebookCellOverlays extends Disposable {
 
 		const top = this.listView.elementTop(index);
 		overlay.domNode.setTop(top);
+		consoleObservableLogger.debug(`_layoutOverlay(id=${id}): top → ${top}`);
 	}
 
 	private _isInHiddenRanges(zone: INotebookCellOverlayWidget) {
+		consoleObservableLogger.debug(`>>> Entering _isInHiddenRanges(zone=${zone})`);
 		const index = this.listView.indexOf(zone.overlay.cell as CellViewModel);
 		if (index === -1) {
+		consoleObservableLogger.debug(`<<< Exiting _isInHiddenRanges(zone=${zone})`);
 			return true;
 		}
 

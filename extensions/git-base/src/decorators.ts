@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -7,10 +8,14 @@ import { done } from './util';
 
 export function debounce(delay: number): Function {
 	return decorate((fn, key) => {
+	logger.debug(`>>> Entering debounce(delay=${delay})`);
 		const timerKey = `$debounce$${key}`;
+		logger.debug(`<<< Exiting debounce(delay=${delay})`);
 
 		return function (this: any, ...args: any[]) {
+		logger.debug(`>>> Entering function(this=${this},args=${args})`);
 			clearTimeout(this[timerKey]);
+			logger.debug(`<<< Exiting function(this=${this},args=${args})`);
 			this[timerKey] = setTimeout(() => fn.apply(this, args), delay);
 		};
 	});
@@ -23,6 +28,7 @@ function _throttle<T>(fn: Function, key: string): Function {
 	const nextKey = `$throttle$next$${key}`;
 
 	const trigger = function (this: any, ...args: any[]) {
+		logger.debug(`>>> Entering trigger(this=${this},args=${args})`);
 		if (this[nextKey]) {
 			return this[nextKey];
 		}
@@ -41,6 +47,7 @@ function _throttle<T>(fn: Function, key: string): Function {
 		const clear = () => this[currentKey] = undefined;
 		done(this[currentKey]).then(clear, clear);
 
+		logger.debug(`<<< Exiting trigger(this=${this},args=${args})`);
 		return this[currentKey];
 	};
 

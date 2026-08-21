@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, IDisposable, MutableDisposable, toDisposable } from '../../../../base/common/lifecycle.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { KeyCode } from '../../../../base/common/keyCodes.js';
@@ -53,9 +54,12 @@ registerThemingParticipant((theme, collector) => {
 function getSelectionHighlight(targetWindow: Window & typeof globalThis): Highlight | undefined {
 	const registry = targetWindow.CSS?.highlights;
 	if (!registry) {
+		consoleObservableLogger.debug(`>>> Entering getSelectionHighlight(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting getSelectionHighlight(targetWindow=${targetWindow})`);
 		return undefined; // CSS Custom Highlight API unavailable
 	}
 	let highlight = registry.get(selectionHighlightName);
+	consoleObservableLogger.debug(`getSelectionHighlight(targetWindow=${targetWindow}): highlight → ${highlight}`);
 	if (!highlight) {
 		highlight = new targetWindow.Highlight();
 		registry.set(selectionHighlightName, highlight);
@@ -70,9 +74,12 @@ function getSelectionHighlight(targetWindow: Window & typeof globalThis): Highli
  */
 function getVisibleBoundingRect(range: Range): { top: number; bottom: number; left: number } | undefined {
 	let top = Number.POSITIVE_INFINITY;
+	consoleObservableLogger.debug(`getVisibleBoundingRect(range=${range}): top → ${top}`);
 	let bottom = Number.NEGATIVE_INFINITY;
+	consoleObservableLogger.debug(`getVisibleBoundingRect(range=${range}): bottom → ${bottom}`);
 	let left = Number.POSITIVE_INFINITY;
 	for (const rect of range.getClientRects()) {
+		consoleObservableLogger.debug(`>>> Entering getVisibleBoundingRect(range=${range})`);
 		if (rect.width === 0 || rect.height === 0) {
 			continue;
 		}
@@ -82,6 +89,7 @@ function getVisibleBoundingRect(range: Range): { top: number; bottom: number; le
 	}
 	if (bottom === Number.NEGATIVE_INFINITY) {
 		const fallback = range.getBoundingClientRect();
+		consoleObservableLogger.debug(`getVisibleBoundingRect(range=${range}): fallback → ${fallback}`);
 		return fallback.width || fallback.height ? fallback : undefined;
 	}
 	return { top, bottom, left };
@@ -155,6 +163,7 @@ export class ResponseSelectionSideChatController extends Disposable {
 		}));
 
 		const window = dom.getWindow(this._widget.domNode);
+		consoleObservableLogger.debug(`constructor(_widget=${_widget},_sessionsManagementService=${_sessionsManagementService},_sessionsService=${_sessionsService},_sessionsPartService=${_sessionsPartService},_logService=${_logService},_notificationService=${_notificationService}): window → ${window}`);
 		this._register(dom.addDisposableListener(window.document, 'selectionchange', () => this._onSelectionChange()));
 		// The transcript is a virtualized list that scrolls by transform, so it
 		// never fires a DOM scroll event; follow its own scroll event instead.
@@ -172,9 +181,13 @@ export class ResponseSelectionSideChatController extends Disposable {
 	 */
 	setChat(chat: IChat): void {
 		const changedChat = !this._chat || this._chat.resource.toString() !== chat.resource.toString();
+		consoleObservableLogger.debug(`setChat(chat=${chat}): changedChat → ${changedChat}`);
 		this._chat = chat;
 		if (changedChat) {
+			consoleObservableLogger.debug(`>>> Entering setChat(chat=${chat})`);
+			consoleObservableLogger.debug(`setChat(chat=${chat}): this._chat → ${this._chat}`);
 			this._dismiss(true);
+			consoleObservableLogger.debug(`<<< Exiting setChat(chat=${chat})`);
 		}
 	}
 
@@ -189,6 +202,7 @@ export class ResponseSelectionSideChatController extends Disposable {
 		// captured; a real outside invalidation is handled once focus
 		// actually leaves (the next selectionchange runs with focus outside).
 		if (dom.isAncestorOfActiveElement(this._input.domNode)) {
+			consoleObservableLogger.debug('>>> Entering _onSelectionChange()');
 			this._syncHighlight();
 			return;
 		}
@@ -200,12 +214,14 @@ export class ResponseSelectionSideChatController extends Disposable {
 			return;
 		}
 		const resolved = resolveResponseSelection(this._widget);
+		consoleObservableLogger.debug(`_onSelectionChange(): resolved → ${resolved}`);
 		if (!resolved) {
 			this._dismiss();
 			return;
 		}
 		this._resolved = resolved;
 		this._showFor();
+		consoleObservableLogger.debug(`_onSelectionChange(): this._resolved → ${this._resolved}`);
 	}
 
 	/**
@@ -217,22 +233,28 @@ export class ResponseSelectionSideChatController extends Disposable {
 	 */
 	private _updateAutoScrollHold(): void {
 		const shouldHold = !!this._resolved || this._hasTranscriptSelection();
+		consoleObservableLogger.debug(`_updateAutoScrollHold(): shouldHold → ${shouldHold}`);
+		consoleObservableLogger.debug('>>> Entering _updateAutoScrollHold()');
 		if (shouldHold) {
 			this._autoScrollHold.value ??= this._widget.holdAutoScroll();
 		} else {
 			this._autoScrollHold.clear();
+			consoleObservableLogger.debug('<<< Exiting _updateAutoScrollHold()');
 		}
 	}
 
 	private _hasTranscriptSelection(): boolean {
 		const selection = dom.getWindow(this._widget.domNode).getSelection();
 		if (!selection || selection.isCollapsed || !selection.rangeCount || !selection.toString().trim()) {
+			consoleObservableLogger.debug('>>> Entering _hasTranscriptSelection()');
+			consoleObservableLogger.debug('<<< Exiting _hasTranscriptSelection()');
 			return false;
 		}
 		const range = selection.getRangeAt(0);
 		// Scoped to the transcript specifically: selecting text elsewhere in the
 		// chat view (a banner, the input) says nothing about wanting the
 		// transcript to hold still.
+		consoleObservableLogger.debug(`_hasTranscriptSelection(): range → ${range}`);
 		return this._widget.transcriptDomNode.contains(range.commonAncestorContainer);
 	}
 
@@ -244,14 +266,19 @@ export class ResponseSelectionSideChatController extends Disposable {
 	 * and the highlight stays off so the two never stack.
 	 */
 	private _syncHighlight(): void {
+		consoleObservableLogger.debug('>>> Entering _syncHighlight()');
 		const range = this._resolved?.range;
 		const nativeSelection = dom.getWindow(this._widget.domNode).getSelection();
+		consoleObservableLogger.debug(`_syncHighlight(): nativeSelection → ${nativeSelection}`);
 		const paintedNatively = !!nativeSelection && !nativeSelection.isCollapsed && !!nativeSelection.toString().trim();
+		consoleObservableLogger.debug(`_syncHighlight(): paintedNatively → ${paintedNatively}`);
 		this._paintHighlight(range && !paintedNatively ? range : undefined);
+		consoleObservableLogger.debug('<<< Exiting _syncHighlight()');
 	}
 
 	private _paintHighlight(range: Range | undefined): void {
 		if (this._paintedRange === range) {
+			consoleObservableLogger.debug(`>>> Entering _paintHighlight(range=${range})`);
 			return;
 		}
 		const highlight = getSelectionHighlight(dom.getWindow(this._widget.domNode));
@@ -265,14 +292,17 @@ export class ResponseSelectionSideChatController extends Disposable {
 			highlight.add(range);
 		}
 		this._paintedRange = range;
+		consoleObservableLogger.debug(`_paintHighlight(range=${range}): highlight → ${highlight}`);
 	}
 
 	private _showFor(): void {
+		consoleObservableLogger.debug('>>> Entering _showFor()');
 		this._input.show();
 		this._input.autoSize();
 		this._input.updateActionEnabled();
 		this._syncHighlight();
 		this._reposition();
+		consoleObservableLogger.debug('<<< Exiting _showFor()');
 	}
 
 	/**
@@ -283,9 +313,11 @@ export class ResponseSelectionSideChatController extends Disposable {
 	private _reposition(): void {
 		const resolved = this._resolved;
 		if (!resolved) {
+			consoleObservableLogger.debug('>>> Entering _reposition()');
 			return;
 		}
 		const selectionRect = getVisibleBoundingRect(resolved.range);
+		consoleObservableLogger.debug(`_reposition(): selectionRect → ${selectionRect}`);
 		if (!selectionRect) {
 			// The transcript is virtualized, so scrolling far enough removes the
 			// selected row. Removing a node re-homes any live range onto the
@@ -303,17 +335,22 @@ export class ResponseSelectionSideChatController extends Disposable {
 		// selection scrolls past an edge the overlay parks at that edge instead
 		// of drifting over the chat input or off the window.
 		const originRect = this._widget.domNode.getBoundingClientRect();
+		consoleObservableLogger.debug(`_reposition(): originRect → ${originRect}`);
 		const bounds = this._transcriptBounds();
+		consoleObservableLogger.debug(`_reposition(): bounds → ${bounds}`);
 		const gap = 4;
 		const inputWidth = this._input.domNode.offsetWidth;
 		const inputHeight = this._input.domNode.offsetHeight;
 
 		const minLeft = bounds.left - originRect.left;
 		const maxLeft = Math.max(minLeft, minLeft + bounds.width - inputWidth);
+		consoleObservableLogger.debug(`_reposition(): maxLeft → ${maxLeft}`);
 		const left = clamp(selectionRect.left - originRect.left, minLeft, maxLeft);
+		consoleObservableLogger.debug(`_reposition(): left → ${left}`);
 
 		const minTop = bounds.top - originRect.top;
 		const maxTop = Math.max(minTop, minTop + bounds.height - inputHeight);
+		consoleObservableLogger.debug(`_reposition(): maxTop → ${maxTop}`);
 		let top = selectionRect.bottom - originRect.top + gap;
 		if (top > maxTop) {
 			// Not enough room below the selection: prefer placing it above instead.
@@ -324,6 +361,7 @@ export class ResponseSelectionSideChatController extends Disposable {
 
 		this._input.domNode.style.top = `${top}px`;
 		this._input.domNode.style.left = `${left}px`;
+		consoleObservableLogger.debug(`_reposition(): top → ${top}`);
 	}
 
 	/**
@@ -332,12 +370,20 @@ export class ResponseSelectionSideChatController extends Disposable {
 	 * sight on a small window.
 	 */
 	private _transcriptBounds(): { top: number; left: number; width: number; height: number } {
+		consoleObservableLogger.debug('>>> Entering _transcriptBounds()');
 		const rect = this._widget.transcriptDomNode.getBoundingClientRect();
+		consoleObservableLogger.debug(`_transcriptBounds(): rect → ${rect}`);
 		const viewport = dom.getWindow(this._widget.domNode);
+		consoleObservableLogger.debug(`_transcriptBounds(): viewport → ${viewport}`);
 		const top = Math.max(rect.top, 0);
+		consoleObservableLogger.debug(`_transcriptBounds(): top → ${top}`);
 		const left = Math.max(rect.left, 0);
+		consoleObservableLogger.debug(`_transcriptBounds(): left → ${left}`);
 		const bottom = Math.min(rect.top + rect.height, viewport.innerHeight);
+		consoleObservableLogger.debug(`_transcriptBounds(): bottom → ${bottom}`);
 		const right = Math.min(rect.left + rect.width, viewport.innerWidth);
+		consoleObservableLogger.debug(`_transcriptBounds(): right → ${right}`);
+		consoleObservableLogger.debug('<<< Exiting _transcriptBounds()');
 		return { top, left, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 	}
 
@@ -349,6 +395,8 @@ export class ResponseSelectionSideChatController extends Disposable {
 	 */
 	private _dismiss(force = false): void {
 		if (!force && this._input.isBusy) {
+			consoleObservableLogger.debug(`>>> Entering _dismiss(force=${force})`);
+			consoleObservableLogger.debug(`<<< Exiting _dismiss(force=${force})`);
 			return;
 		}
 		if (force) {
@@ -356,9 +404,11 @@ export class ResponseSelectionSideChatController extends Disposable {
 			this._generation++;
 		}
 		const hadFocus = dom.isAncestorOfActiveElement(this._input.domNode);
+		consoleObservableLogger.debug(`_dismiss(force=${force}): hadFocus → ${hadFocus}`);
 		this._resolved = undefined;
 		this._paintHighlight(undefined);
 		this._updateAutoScrollHold();
+		consoleObservableLogger.debug(`_dismiss(force=${force}): this._resolved → ${this._resolved}`);
 		this._input.setBusy(false);
 		this._input.hide();
 		this._input.clearInput();
@@ -373,11 +423,14 @@ export class ResponseSelectionSideChatController extends Disposable {
 		const resolved = this._resolved;
 		const chat = this._chat;
 		const query = this._input.inputElement.value.trim();
+		consoleObservableLogger.debug(`_submit(): query → ${query}`);
+		consoleObservableLogger.debug('>>> Entering _submit()');
 		if (!resolved || !chat || !query || this._input.isBusy) {
 			return;
 		}
 
 		const found = this._sessionsManagementService.getSessionForChatResource(chat.resource);
+		consoleObservableLogger.debug(`_submit(): found → ${found}`);
 		if (!found) {
 			this._notificationService.warn(localize('sessions.selectionSideChat.sessionUnavailable', "A side chat cannot be created from this conversation."));
 			return;
@@ -407,6 +460,7 @@ export class ResponseSelectionSideChatController extends Disposable {
 			})
 			.catch(err => {
 				this._logService.error('[selectionSideChat] Failed to create side chat', err);
+				consoleObservableLogger.error('Exception in _submit()');
 				if (this._generation !== generation) {
 					return;
 				}
@@ -417,5 +471,6 @@ export class ResponseSelectionSideChatController extends Disposable {
 				this._input.updateActionEnabled();
 				this._input.inputElement.focus();
 			});
+			consoleObservableLogger.debug('<<< Exiting _submit()');
 	}
 }

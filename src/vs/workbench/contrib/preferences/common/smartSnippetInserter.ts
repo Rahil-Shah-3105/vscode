@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,10 +20,13 @@ export class SmartSnippetInserter {
 	private static hasOpenBrace(scanner: JSONScanner): boolean {
 
 		while (scanner.scan() !== JSONSyntaxKind.EOF) {
+			consoleObservableLogger.debug(`>>> Entering hasOpenBrace(scanner=${scanner})`);
 			const kind = scanner.getToken();
 
+			consoleObservableLogger.debug(`hasOpenBrace(scanner=${scanner}): kind → ${kind}`);
 			if (kind === JSONSyntaxKind.OpenBraceToken) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting hasOpenBrace(scanner=${scanner})`);
 			}
 		}
 
@@ -31,11 +35,16 @@ export class SmartSnippetInserter {
 
 	private static offsetToPosition(model: ITextModel, offset: number): Position {
 		let offsetBeforeLine = 0;
+		consoleObservableLogger.debug(`offsetToPosition(model=${model},offset=${offset}): offsetBeforeLine → ${offsetBeforeLine}`);
 		const eolLength = model.getEOL().length;
+		consoleObservableLogger.debug(`offsetToPosition(model=${model},offset=${offset}): eolLength → ${eolLength}`);
 		const lineCount = model.getLineCount();
+		consoleObservableLogger.debug(`offsetToPosition(model=${model},offset=${offset}): lineCount → ${lineCount}`);
 		for (let lineNumber = 1; lineNumber <= lineCount; lineNumber++) {
+			consoleObservableLogger.debug(`>>> Entering offsetToPosition(model=${model},offset=${offset})`);
 			const lineTotalLength = model.getLineLength(lineNumber) + eolLength;
 			const offsetAfterLine = offsetBeforeLine + lineTotalLength;
+			consoleObservableLogger.debug(`offsetToPosition(model=${model},offset=${offset}): lineTotalLength → ${lineTotalLength}`);
 
 			if (offsetAfterLine > offset) {
 				return new Position(
@@ -43,6 +52,7 @@ export class SmartSnippetInserter {
 					offset - offsetBeforeLine + 1
 				);
 			}
+			consoleObservableLogger.debug(`<<< Exiting offsetToPosition(model=${model},offset=${offset})`);
 			offsetBeforeLine = offsetAfterLine;
 		}
 		return new Position(
@@ -54,6 +64,7 @@ export class SmartSnippetInserter {
 	static insertSnippet(model: ITextModel, _position: Position): InsertSnippetResult {
 
 		const desiredPosition = model.getValueLengthInRange(new Range(1, 1, _position.lineNumber, _position.column));
+		consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): desiredPosition → ${desiredPosition}`);
 
 		// <INVALID> [ <BEFORE_OBJECT> { <INVALID> } <AFTER_OBJECT>, <BEFORE_OBJECT> { <INVALID> } <AFTER_OBJECT> ] <INVALID>
 		enum State {
@@ -62,15 +73,21 @@ export class SmartSnippetInserter {
 			BEFORE_OBJECT = 2,
 		}
 		let currentState = State.INVALID;
+		consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): currentState → ${currentState}`);
 		let lastValidPos = -1;
+		consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): lastValidPos → ${lastValidPos}`);
 		let lastValidState = State.INVALID;
+		consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): lastValidState → ${lastValidState}`);
 
 		const scanner = createJSONScanner(model.getValue());
+		consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): scanner → ${scanner}`);
 		let arrayLevel = 0;
 		let objLevel = 0;
 
 		const checkRangeStatus = (pos: number, state: State) => {
+			consoleObservableLogger.debug(`>>> Entering insertSnippet(model=${model},_position=${_position})`);
 			if (state !== State.INVALID && arrayLevel === 1 && objLevel === 0) {
+				consoleObservableLogger.debug(`>>> Entering checkRangeStatus(pos=${pos},state=${state})`);
 				currentState = state;
 				lastValidPos = pos;
 				lastValidState = state;
@@ -78,18 +95,23 @@ export class SmartSnippetInserter {
 				if (currentState !== State.INVALID) {
 					currentState = State.INVALID;
 					lastValidPos = scanner.getTokenOffset();
+					consoleObservableLogger.debug(`checkRangeStatus(pos=${pos},state=${state}): currentState → ${currentState}`);
 				}
+			consoleObservableLogger.debug(`<<< Exiting insertSnippet(model=${model},_position=${_position})`);
 			}
 		};
 
 		while (scanner.scan() !== JSONSyntaxKind.EOF) {
 			const currentPos = scanner.getPosition();
+			consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): currentPos → ${currentPos}`);
 			const kind = scanner.getToken();
+			consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): kind → ${kind}`);
 
 			let goodKind = false;
 			switch (kind) {
 				case JSONSyntaxKind.OpenBracketToken:
 					goodKind = true;
+					consoleObservableLogger.debug(`insertSnippet(model=${model},_position=${_position}): goodKind → ${goodKind}`);
 					arrayLevel++;
 					checkRangeStatus(currentPos, State.BEFORE_OBJECT);
 					break;

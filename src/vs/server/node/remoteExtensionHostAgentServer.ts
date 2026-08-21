@@ -17,6 +17,7 @@ import { connectionTokenQueryName, FileAccess, getServerProductSegment, Schemas 
 import { dirname, join } from '../../base/common/path.js';
 import * as perf from '../../base/common/performance.js';
 import * as platform from '../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createRegExp, escapeRegExpCharacters } from '../../base/common/strings.js';
 import { URI } from '../../base/common/uri.js';
 import { generateUuid } from '../../base/common/uuid.js';
@@ -203,12 +204,16 @@ class RemoteExtensionHostAgentServer extends Disposable implements IServerAPI {
 	}
 
 	public handleUpgrade(req: http.IncomingMessage, socket: net.Socket) {
+		consoleObservableLogger.debug(`>>> Entering handleUpgrade(req=${req},socket=${socket})`);
 		let reconnectionToken = generateUuid();
 		let isReconnection = false;
+		consoleObservableLogger.debug(`handleUpgrade(req=${req},socket=${socket}): isReconnection → ${isReconnection}`);
 		let skipWebSocketFrames = false;
 
+		consoleObservableLogger.debug(`handleUpgrade(req=${req},socket=${socket}): skipWebSocketFrames → ${skipWebSocketFrames}`);
 		if (req.url) {
 			const parsedUrl = parseRequestUrl(req.url);
+			consoleObservableLogger.debug(`handleUpgrade(req=${req},socket=${socket}): parsedUrl → ${parsedUrl}`);
 			if (!parsedUrl) {
 				this._logService.warn('WebSocket connection rejected: invalid request URL');
 				socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
@@ -238,6 +243,7 @@ class RemoteExtensionHostAgentServer extends Disposable implements IServerAPI {
 		}
 
 		this._handleWebSocketConnection(upgraded, isReconnection, reconnectionToken);
+		consoleObservableLogger.debug(`<<< Exiting handleUpgrade(req=${req},socket=${socket})`);
 	}
 
 	public handleServerError(err: Error): void {
@@ -292,9 +298,11 @@ class RemoteExtensionHostAgentServer extends Disposable implements IServerAPI {
 		let state = State.WaitingForAuth;
 
 		const rejectWebSocketConnection = (msg: string) => {
+			consoleObservableLogger.debug(`>>> Entering rejectWebSocketConnection(msg=${msg})`);
 			state = State.Error;
 			listener.dispose();
 			this._rejectWebSocketConnection(logPrefix, protocol, msg);
+			consoleObservableLogger.debug(`<<< Exiting rejectWebSocketConnection(msg=${msg})`);
 		};
 
 		const listener = protocol.onControlMessage((raw) => {

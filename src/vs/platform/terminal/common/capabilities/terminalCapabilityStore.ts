@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ export class TerminalCapabilityStore extends Disposable implements ITerminalCapa
 
 	@memoize
 	get onDidChangeCapabilities() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeCapabilities()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeCapabilities()');
 		return Event.map(Event.any(
 			this._onDidAddCapability.event,
 			this._onDidRemoveCapability.event
@@ -25,18 +28,26 @@ export class TerminalCapabilityStore extends Disposable implements ITerminalCapa
 	}
 	@memoize
 	get onDidAddCommandDetectionCapability() {
+		consoleObservableLogger.debug('>>> Entering onDidAddCommandDetectionCapability()');
+		consoleObservableLogger.debug('<<< Exiting onDidAddCommandDetectionCapability()');
 		return Event.map(Event.filter(this.onDidAddCapability, e => e.id === TerminalCapability.CommandDetection, this._store), e => e.capability as ICommandDetectionCapability, this._store);
 	}
 	@memoize
 	get onDidRemoveCommandDetectionCapability() {
+		consoleObservableLogger.debug('>>> Entering onDidRemoveCommandDetectionCapability()');
+		consoleObservableLogger.debug('<<< Exiting onDidRemoveCommandDetectionCapability()');
 		return Event.map(Event.filter(this.onDidRemoveCapability, e => e.id === TerminalCapability.CommandDetection, this._store), () => void 0, this._store);
 	}
 	@memoize
 	get onDidAddCwdDetectionCapability() {
+		consoleObservableLogger.debug('>>> Entering onDidAddCwdDetectionCapability()');
+		consoleObservableLogger.debug('<<< Exiting onDidAddCwdDetectionCapability()');
 		return Event.map(Event.filter(this.onDidAddCapability, e => e.id === TerminalCapability.CwdDetection, this._store), e => e.capability as ICwdDetectionCapability, this._store);
 	}
 	@memoize
 	get onDidRemoveCwdDetectionCapability() {
+		consoleObservableLogger.debug('>>> Entering onDidRemoveCwdDetectionCapability()');
+		consoleObservableLogger.debug('<<< Exiting onDidRemoveCwdDetectionCapability()');
 		return Event.map(Event.filter(this.onDidRemoveCapability, e => e.id === TerminalCapability.CwdDetection, this._store), () => void 0, this._store);
 	}
 
@@ -45,9 +56,13 @@ export class TerminalCapabilityStore extends Disposable implements ITerminalCapa
 	}
 
 	createOnDidRemoveCapabilityOfTypeEvent<T extends TerminalCapability>(type: T): Event<ITerminalCapabilityImplMap[T]> {
+		consoleObservableLogger.debug(`>>> Entering createOnDidRemoveCapabilityOfTypeEvent(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting createOnDidRemoveCapabilityOfTypeEvent(type=${type})`);
 		return Event.map(Event.filter(this.onDidRemoveCapability, e => e.id === type), e => e.capability as ITerminalCapabilityImplMap[T]);
 	}
 	createOnDidAddCapabilityOfTypeEvent<T extends TerminalCapability>(type: T): Event<ITerminalCapabilityImplMap[T]> {
+		consoleObservableLogger.debug(`>>> Entering createOnDidAddCapabilityOfTypeEvent(type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting createOnDidAddCapabilityOfTypeEvent(type=${type})`);
 		return Event.map(Event.filter(this.onDidAddCapability, e => e.id === type), e => e.capability as ITerminalCapabilityImplMap[T]);
 	}
 
@@ -57,20 +72,26 @@ export class TerminalCapabilityStore extends Disposable implements ITerminalCapa
 	}
 
 	get<T extends TerminalCapability>(capability: T): ITerminalCapabilityImplMap[T] | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(capability=${capability})`);
 		// HACK: This isn't totally safe since the Map key and value are not connected
+		consoleObservableLogger.debug(`<<< Exiting get(capability=${capability})`);
 		return this._map.get(capability) as ITerminalCapabilityImplMap[T] | undefined;
 	}
 
 	remove(capability: TerminalCapability) {
+		consoleObservableLogger.debug(`>>> Entering remove(capability=${capability})`);
 		const impl = this._map.get(capability);
 		if (!impl) {
+			consoleObservableLogger.debug(`remove(capability=${capability}): impl → ${impl}`);
 			return;
 		}
 		this._map.delete(capability);
 		this._onDidRemoveCapability.fire(createCapabilityEvent(capability, impl));
+		consoleObservableLogger.debug(`<<< Exiting remove(capability=${capability})`);
 	}
 
 	has(capability: TerminalCapability) {
+		consoleObservableLogger.debug(`>>> Entering has(capability=${capability})`);
 		return this._map.has(capability);
 	}
 }
@@ -120,8 +141,10 @@ export class TerminalCapabilityStoreMultiplexer extends Disposable implements IT
 
 	private *_items(): IterableIterator<TerminalCapability> {
 		for (const store of this._stores) {
+			consoleObservableLogger.debug('>>> Entering _items()');
 			for (const c of store.items) {
 				yield c;
+				consoleObservableLogger.debug('<<< Exiting _items()');
 			}
 		}
 	}
@@ -141,6 +164,7 @@ export class TerminalCapabilityStoreMultiplexer extends Disposable implements IT
 		for (const store of this._stores) {
 			const c = store.get(capability);
 			if (c) {
+				consoleObservableLogger.debug(`get(capability=${capability}): c → ${c}`);
 				return c;
 			}
 		}
@@ -148,12 +172,14 @@ export class TerminalCapabilityStoreMultiplexer extends Disposable implements IT
 	}
 
 	add(store: ITerminalCapabilityStore) {
+		consoleObservableLogger.debug(`>>> Entering add(store=${store})`);
 		this._stores.push(store);
 		for (const capability of store.items) {
 			this._onDidAddCapability.fire(createCapabilityEvent(capability, store.get(capability)!));
 		}
 		this._register(store.onDidAddCapability(e => this._onDidAddCapability.fire(e)));
 		this._register(store.onDidRemoveCapability(e => this._onDidRemoveCapability.fire(e)));
+		consoleObservableLogger.debug(`<<< Exiting add(store=${store})`);
 	}
 }
 

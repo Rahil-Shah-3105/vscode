@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -47,18 +48,25 @@ export class RemoteCodingAgentsService extends Disposable implements IRemoteCodi
 	}
 
 	getRegisteredAgents(): IRemoteCodingAgent[] {
+		consoleObservableLogger.debug('>>> Entering getRegisteredAgents()');
+		consoleObservableLogger.debug('<<< Exiting getRegisteredAgents()');
 		return [...this.agents];
 	}
 
 	getAvailableAgents(): IRemoteCodingAgent[] {
+		consoleObservableLogger.debug('>>> Entering getAvailableAgents()');
+		consoleObservableLogger.debug('<<< Exiting getAvailableAgents()');
 		return this.agents.filter(agent => this.isAgentAvailable(agent));
 	}
 
 	registerAgent(agent: IRemoteCodingAgent): void {
 		// Check if agent already exists
 		const existingIndex = this.agents.findIndex(a => a.id === agent.id);
+		consoleObservableLogger.debug(`registerAgent(agent=${agent}): existingIndex → ${existingIndex}`);
 		if (existingIndex >= 0) {
+			consoleObservableLogger.debug(`>>> Entering registerAgent(agent=${agent})`);
 			// Update existing agent
+			consoleObservableLogger.debug(`<<< Exiting registerAgent(agent=${agent})`);
 			this.agents[existingIndex] = agent;
 		} else {
 			// Add new agent
@@ -68,6 +76,7 @@ export class RemoteCodingAgentsService extends Disposable implements IRemoteCodi
 		// Track context keys from the when condition
 		if (agent.when) {
 			const whenExpr = ContextKeyExpr.deserialize(agent.when);
+			consoleObservableLogger.debug(`registerAgent(agent=${agent}): whenExpr → ${whenExpr}`);
 			if (whenExpr) {
 				for (const key of whenExpr.keys()) {
 					this.contextKeys.add(key);
@@ -80,16 +89,22 @@ export class RemoteCodingAgentsService extends Disposable implements IRemoteCodi
 
 	private isAgentAvailable(agent: IRemoteCodingAgent): boolean {
 		if (!agent.when) {
+			consoleObservableLogger.debug(`>>> Entering isAgentAvailable(agent=${agent})`);
+			consoleObservableLogger.debug(`<<< Exiting isAgentAvailable(agent=${agent})`);
 			return true;
 		}
 
 		const whenExpr = ContextKeyExpr.deserialize(agent.when);
+		consoleObservableLogger.debug(`isAgentAvailable(agent=${agent}): whenExpr → ${whenExpr}`);
 		return !whenExpr || this.contextKeyService.contextMatchesRules(whenExpr);
 	}
 
 	private updateContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering updateContextKeys()');
 		const hasAvailableAgent = this.getAvailableAgents().length > 0;
+		consoleObservableLogger.debug(`updateContextKeys(): hasAvailableAgent → ${hasAvailableAgent}`);
 		this._ctxHasRemoteCodingAgent.set(hasAvailableAgent);
+		consoleObservableLogger.debug('<<< Exiting updateContextKeys()');
 	}
 }
 

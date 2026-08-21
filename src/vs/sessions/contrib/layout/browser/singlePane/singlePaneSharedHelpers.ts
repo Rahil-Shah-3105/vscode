@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,8 +25,10 @@ const ISSUE_OVERVIEW_VIEW_TYPE = 'IssueOverview';
 /** Whether every group in the main editor part is empty (used by both the detail-panel and side-pane-visibility logic to detect an empty side pane). */
 export function isMainPartEmpty(editorGroupsService: IEditorGroupsService): boolean {
 	for (const group of editorGroupsService.mainPart.groups) {
+		consoleObservableLogger.debug(`>>> Entering isMainPartEmpty(editorGroupsService=${editorGroupsService})`);
 		if (!group.isEmpty) {
 			return false;
+		consoleObservableLogger.debug(`<<< Exiting isMainPartEmpty(editorGroupsService=${editorGroupsService})`);
 		}
 	}
 	return true;
@@ -34,6 +37,8 @@ export function isMainPartEmpty(editorGroupsService: IEditorGroupsService): bool
 /** Whether `editor` is (or shows) a managed Changes multi-diff for some session. Shared by the New/Existing detail-panel mapping. */
 export function isChangesEditorInput(editor: EditorInput, sessionChangesService: ISessionChangesService): boolean {
 	if (editor instanceof DiffEditorInput || editor instanceof MultiDiffEditorInput) {
+		consoleObservableLogger.debug(`>>> Entering isChangesEditorInput(editor=${editor},sessionChangesService=${sessionChangesService})`);
+		consoleObservableLogger.debug(`<<< Exiting isChangesEditorInput(editor=${editor},sessionChangesService=${sessionChangesService})`);
 		return true;
 	}
 	const resource = editor.resource;
@@ -43,6 +48,8 @@ export function isChangesEditorInput(editor: EditorInput, sessionChangesService:
 /** Whether `editor` is a file-like editor (the empty Files placeholder, a real file, or a markdown preview). Shared by the New/Existing detail-panel mapping. */
 export function isFileEditorInput(editor: EditorInput): boolean {
 	if (editor instanceof WebviewInput) {
+		consoleObservableLogger.debug(`>>> Entering isFileEditorInput(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isFileEditorInput(editor=${editor})`);
 		return MARKDOWN_EDITOR_VIEW_TYPES.has(editor.viewType) || MARKDOWN_EDITOR_VIEW_TYPES.has(editor.providerId ?? '');
 	}
 	return editor instanceof EmptyFileEditorInput || editor instanceof FileEditorInput;
@@ -50,6 +57,8 @@ export function isFileEditorInput(editor: EditorInput): boolean {
 
 /** Whether `editor` owns its full presentation and must hide the docked Details panel. */
 export function isEditorWithoutDockedDetails(editor: EditorInput): boolean {
+	consoleObservableLogger.debug(`>>> Entering isEditorWithoutDockedDetails(editor=${editor})`);
+	consoleObservableLogger.debug(`<<< Exiting isEditorWithoutDockedDetails(editor=${editor})`);
 	return editor instanceof BrowserEditorInput
 		|| (editor instanceof WebviewInput
 			&& (editor.viewType === PULL_REQUEST_OVERVIEW_VIEW_TYPE

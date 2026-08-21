@@ -7,6 +7,7 @@ import { URI } from '../../../../base/common/uri.js';
 import { ILogService } from '../../../log/common/log.js';
 import { ISessionDataService } from '../../common/sessionDataService.js';
 import type { AgentSelection } from '../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AH_META_WORKSPACELESS_DB_KEY } from '../../common/state/sessionState.js';
 
 /**
@@ -91,6 +92,8 @@ export class CodexSessionMetadataStore {
 	async hasKnownSession(session: URI): Promise<boolean> {
 		const ref = await this._sessionDataService.tryOpenDatabase(session);
 		if (!ref) {
+			consoleObservableLogger.debug(`>>> Entering hasKnownSession(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting hasKnownSession(session=${session})`);
 			return false;
 		}
 		try {
@@ -104,6 +107,7 @@ export class CodexSessionMetadataStore {
 				[CodexSessionMetadataStore.KEY_OWNS_MANAGED_WORKING_DIRECTORY]: true,
 				[CodexSessionMetadataStore.KEY_MANAGED_WORKING_DIRECTORY]: true,
 			});
+			consoleObservableLogger.debug(`hasKnownSession(session=${session}): metadata → ${metadata}`);
 			return Object.values(metadata).some(value => value !== undefined);
 		} finally {
 			ref.dispose();
@@ -120,9 +124,13 @@ export class CodexSessionMetadataStore {
 		try {
 			const ref = this._sessionDataService.openDatabase(session);
 			const db = ref.object;
+			consoleObservableLogger.debug(`write(session=${session},fields=${fields}): db → ${db}`);
 			try {
 				const work: Promise<void>[] = [];
 				if (fields.threadId !== undefined) {
+					consoleObservableLogger.debug(`>>> Entering write(session=${session},fields=${fields})`);
+					consoleObservableLogger.error(`Exception in write(session=${session},fields=${fields}): ${(err as Error).message}`, err);
+					consoleObservableLogger.debug(`<<< Exiting write(session=${session},fields=${fields})`);
 					work.push(db.setMetadata(CodexSessionMetadataStore.KEY_THREAD_ID, fields.threadId));
 				}
 				if (fields.cwd !== undefined) {
@@ -170,6 +178,9 @@ export class CodexSessionMetadataStore {
 		try {
 			const ref = await this._sessionDataService.tryOpenDatabase(session);
 			if (!ref) {
+				consoleObservableLogger.debug(`>>> Entering read(session=${session})`);
+				consoleObservableLogger.error(`Exception in read(session=${session}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting read(session=${session})`);
 				return {};
 			}
 			try {
@@ -196,6 +207,7 @@ export class CodexSessionMetadataStore {
 					...(managedWorkingDirectoryRaw ? { managedWorkingDirectory: URI.parse(managedWorkingDirectoryRaw) } : {}),
 				};
 			} finally {
+				consoleObservableLogger.debug(`read(session=${session}): cwd → ${cwd}`);
 				ref.dispose();
 			}
 
@@ -209,6 +221,9 @@ export class CodexSessionMetadataStore {
 
 function parseAgentSelection(raw: string | undefined): AgentSelection | undefined {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseAgentSelection(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseAgentSelection(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseAgentSelection(raw=${raw})`);
 		return undefined;
 	}
 	try {
@@ -221,6 +236,8 @@ function parseAgentSelection(raw: string | undefined): AgentSelection | undefine
 
 function serializeCwd(cwd: URI, workingDirectories: readonly URI[] | undefined): string {
 	if (!workingDirectories || workingDirectories.length <= 1) {
+		consoleObservableLogger.debug(`>>> Entering serializeCwd(cwd=${cwd},workingDirectories=${workingDirectories})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeCwd(cwd=${cwd},workingDirectories=${workingDirectories})`);
 		return cwd.toString();
 	}
 	return JSON.stringify({
@@ -231,6 +248,9 @@ function serializeCwd(cwd: URI, workingDirectories: readonly URI[] | undefined):
 
 function parseCwd(raw: string | undefined): { readonly cwd?: URI; readonly workingDirectories?: readonly URI[] } {
 	if (!raw) {
+		consoleObservableLogger.debug(`>>> Entering parseCwd(raw=${raw})`);
+		consoleObservableLogger.error(`Exception in parseCwd(raw=${raw}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseCwd(raw=${raw})`);
 		return {};
 	}
 	if (!raw.startsWith('{')) {

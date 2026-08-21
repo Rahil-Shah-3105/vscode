@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,41 +40,52 @@ export class StatusbarViewModel extends Disposable {
 
 	constructor(private readonly storageService: IStorageService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 
 		this.restoreState();
 		this.registerListeners();
+		consoleObservableLogger.debug(`<<< Exiting constructor(IStorageService=${IStorageService})`);
 	}
 
 	private restoreState(): void {
 		const hiddenRaw = this.storageService.get(StatusbarViewModel.HIDDEN_ENTRIES_KEY, StorageScope.PROFILE);
 		if (hiddenRaw) {
+			consoleObservableLogger.debug('>>> Entering restoreState()'); const _start = Date.now();
+			consoleObservableLogger.info(`restoreState(): API call took ${Date.now() - _start} ms`);
 			try {
 				this.hidden = new Set(JSON.parse(hiddenRaw));
 			} catch (error) {
 				// ignore parsing errors
+				consoleObservableLogger.debug('<<< Exiting restoreState()');
 			}
 		}
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.storageService.onDidChangeValue(StorageScope.PROFILE, StatusbarViewModel.HIDDEN_ENTRIES_KEY, this._store)(() => this.onDidStorageValueChange()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onDidStorageValueChange(): void {
 
 		// Keep current hidden entries
 		const currentlyHidden = new Set(this.hidden);
+		consoleObservableLogger.debug(`onDidStorageValueChange(): currentlyHidden → ${currentlyHidden}`);
 
 		// Load latest state of hidden entries
 		this.hidden.clear();
 		this.restoreState();
 
 		const changed = new Set<string>();
+		consoleObservableLogger.debug(`onDidStorageValueChange(): changed → ${changed}`);
 
 		// Check for each entry that is now visible
 		for (const id of currentlyHidden) {
+			consoleObservableLogger.debug('>>> Entering onDidStorageValueChange()');
 			if (!this.hidden.has(id)) {
 				changed.add(id);
+			consoleObservableLogger.debug('<<< Exiting onDidStorageValueChange()');
 			}
 		}
 
@@ -97,6 +109,7 @@ export class StatusbarViewModel extends Disposable {
 	}
 
 	add(entry: IStatusbarViewModelEntry): void {
+	consoleObservableLogger.debug(`>>> Entering add(entry=${entry})`);
 
 		// Add to set of entries
 		this._entries.push(entry);
@@ -109,11 +122,13 @@ export class StatusbarViewModel extends Disposable {
 
 		// Mark first/last visible entry
 		this.markFirstLastVisibleEntry();
+		consoleObservableLogger.debug(`<<< Exiting add(entry=${entry})`);
 	}
 
 	remove(entry: IStatusbarViewModelEntry): void {
 		const index = this._entries.indexOf(entry);
 		if (index >= 0) {
+		consoleObservableLogger.debug(`>>> Entering remove(entry=${entry})`);
 
 			// Remove from entries
 			this._entries.splice(index, 1);
@@ -126,69 +141,93 @@ export class StatusbarViewModel extends Disposable {
 
 			// Mark first/last visible entry
 			this.markFirstLastVisibleEntry();
+			consoleObservableLogger.debug(`<<< Exiting remove(entry=${entry})`);
 		}
 	}
 
 	isHidden(id: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isHidden(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting isHidden(id=${id})`);
 		return this.hidden.has(id);
 	}
 
 	hide(id: string): void {
 		if (!this.hidden.has(id)) {
+			consoleObservableLogger.debug(`>>> Entering hide(id=${id})`);
 			this.hidden.add(id);
 
 			this.updateVisibility(id, true);
 
 			this.saveState();
+			consoleObservableLogger.debug(`<<< Exiting hide(id=${id})`);
 		}
 	}
 
 	show(id: string): void {
 		if (this.hidden.delete(id)) {
+			consoleObservableLogger.debug(`>>> Entering show(id=${id})`);
 			this.updateVisibility(id, true);
 
 			this.saveState();
+			consoleObservableLogger.debug(`<<< Exiting show(id=${id})`);
 		}
 	}
 
 	findEntry(container: HTMLElement): IStatusbarViewModelEntry | undefined {
+		consoleObservableLogger.debug(`>>> Entering findEntry(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting findEntry(container=${container})`);
 		return this._entries.find(entry => entry.container === container);
 	}
 
 	getEntries(alignment: StatusbarAlignment): IStatusbarViewModelEntry[] {
+		consoleObservableLogger.debug(`>>> Entering getEntries(alignment=${alignment})`);
+		consoleObservableLogger.debug(`<<< Exiting getEntries(alignment=${alignment})`);
 		return this._entries.filter(entry => entry.alignment === alignment);
 	}
 
 	focusNextEntry(): void {
+		consoleObservableLogger.debug('>>> Entering focusNextEntry()');
 		this.focusEntry(+1, 0);
+		consoleObservableLogger.debug('<<< Exiting focusNextEntry()');
 	}
 
 	focusPreviousEntry(): void {
+		consoleObservableLogger.debug('>>> Entering focusPreviousEntry()');
 		this.focusEntry(-1, this.entries.length - 1);
+		consoleObservableLogger.debug('<<< Exiting focusPreviousEntry()');
 	}
 
 	isEntryFocused(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEntryFocused()');
+		consoleObservableLogger.debug('<<< Exiting isEntryFocused()');
 		return !!this.getFocusedEntry();
 	}
 
 	private getFocusedEntry(): IStatusbarViewModelEntry | undefined {
+		consoleObservableLogger.debug('>>> Entering getFocusedEntry()');
+		consoleObservableLogger.debug('<<< Exiting getFocusedEntry()');
 		return this._entries.find(entry => isAncestorOfActiveElement(entry.container));
 	}
 
 	private focusEntry(delta: number, restartPosition: number): void {
 
 		const getVisibleEntry = (start: number) => {
+			consoleObservableLogger.debug(`>>> Entering focusEntry(delta=${delta},restartPosition=${restartPosition})`);
 			let indexToFocus = start;
+			consoleObservableLogger.debug(`>>> Entering getVisibleEntry(start=${start})`);
 			let entry = (indexToFocus >= 0 && indexToFocus < this._entries.length) ? this._entries[indexToFocus] : undefined;
 			while (entry && this.isHidden(entry.id)) {
+				consoleObservableLogger.debug(`getVisibleEntry(start=${start}): entry → ${entry}`);
 				indexToFocus += delta;
 				entry = (indexToFocus >= 0 && indexToFocus < this._entries.length) ? this._entries[indexToFocus] : undefined;
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting getVisibleEntry(start=${start})`);
 			return entry;
 		};
 
 		const focused = this.getFocusedEntry();
+		consoleObservableLogger.debug(`focusEntry(delta=${delta},restartPosition=${restartPosition}): focused → ${focused}`);
 		if (focused) {
 			const entry = getVisibleEntry(this._entries.indexOf(focused) + delta);
 			if (entry) {
@@ -200,6 +239,7 @@ export class StatusbarViewModel extends Disposable {
 			}
 		}
 
+		consoleObservableLogger.debug(`focusEntry(delta=${delta},restartPosition=${restartPosition}): this._lastFocusedEntry → ${this._lastFocusedEntry}`);
 		const entry = getVisibleEntry(restartPosition);
 		if (entry) {
 			this._lastFocusedEntry = entry;
@@ -213,12 +253,15 @@ export class StatusbarViewModel extends Disposable {
 
 		// By identifier
 		if (typeof arg1 === 'string') {
+			consoleObservableLogger.debug(`>>> Entering updateVisibility(arg1=${arg1},trigger=${trigger})`);
 			const id = arg1;
 
+			consoleObservableLogger.debug(`updateVisibility(arg1=${arg1},trigger=${trigger}): id → ${id}`);
 			for (const entry of this._entries) {
 				if (entry.id === id) {
 					this.updateVisibility(entry, trigger);
 				}
+			consoleObservableLogger.debug(`<<< Exiting updateVisibility(arg1=${arg1},trigger=${trigger})`);
 			}
 		}
 
@@ -245,6 +288,8 @@ export class StatusbarViewModel extends Disposable {
 
 	private saveState(): void {
 		if (this.hidden.size > 0) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			this.storageService.store(StatusbarViewModel.HIDDEN_ENTRIES_KEY, JSON.stringify(Array.from(this.hidden.values())), StorageScope.PROFILE, StorageTarget.USER);
 		} else {
 			this.storageService.remove(StatusbarViewModel.HIDDEN_ENTRIES_KEY, StorageScope.PROFILE);
@@ -253,12 +298,16 @@ export class StatusbarViewModel extends Disposable {
 
 	private sort(): void {
 		const allEntryIds = new Set(this._entries.map(entry => entry.id));
+		consoleObservableLogger.debug(`sort(): allEntryIds → ${allEntryIds}`);
 
 		// Split up entries into 2 buckets:
 		// - those with priority as number that can be compared or with a missing relative entry
 		// - those with a relative priority that must be sorted relative to another entry that exists
 		const mapEntryWithNumberedPriorityToIndex = new Map<IStatusbarViewModelEntry, number /* priority of entry as number */>();
+		consoleObservableLogger.debug(`sort(): mapEntryWithNumberedPriorityToIndex → ${mapEntryWithNumberedPriorityToIndex}`);
+		consoleObservableLogger.debug('>>> Entering sort()');
 		const mapEntryWithRelativePriority = new Map<string /* id of entry to position after */, Map<string, IStatusbarViewModelEntry>>();
+		consoleObservableLogger.debug(`sort(): mapEntryWithRelativePriority → ${mapEntryWithRelativePriority}`);
 		for (let i = 0; i < this._entries.length; i++) {
 			const entry = this._entries[i];
 			if (typeof entry.priority.primary === 'number' || !allEntryIds.has(entry.priority.primary.location.id)) {
@@ -266,6 +315,7 @@ export class StatusbarViewModel extends Disposable {
 			} else {
 				const referenceEntryId = entry.priority.primary.location.id;
 				let entries = mapEntryWithRelativePriority.get(referenceEntryId);
+				consoleObservableLogger.debug(`sort(): entries → ${entries}`);
 				if (!entries) {
 
 					// It is possible that this entry references another entry
@@ -290,13 +340,16 @@ export class StatusbarViewModel extends Disposable {
 
 		// Sort the entries with `priority: number` or referencing a missing entry accordingly
 		const sortedEntriesWithNumberedPriority = Array.from(mapEntryWithNumberedPriorityToIndex.keys());
+		consoleObservableLogger.debug(`sort(): sortedEntriesWithNumberedPriority → ${sortedEntriesWithNumberedPriority}`);
 		sortedEntriesWithNumberedPriority.sort((entryA, entryB) => {
 			if (entryA.alignment === entryB.alignment) {
 
 				// Sort by primary/secondary priority: higher values move towards the left
 
 				const entryAPrimaryPriority = typeof entryA.priority.primary === 'number' ? entryA.priority.primary : entryA.priority.primary.location.priority;
+				consoleObservableLogger.debug(`sort(): entryAPrimaryPriority → ${entryAPrimaryPriority}`);
 				const entryBPrimaryPriority = typeof entryB.priority.primary === 'number' ? entryB.priority.primary : entryB.priority.primary.location.priority;
+				consoleObservableLogger.debug(`sort(): entryBPrimaryPriority → ${entryBPrimaryPriority}`);
 
 				if (entryAPrimaryPriority !== entryBPrimaryPriority) {
 					return entryBPrimaryPriority - entryAPrimaryPriority;
@@ -329,7 +382,9 @@ export class StatusbarViewModel extends Disposable {
 
 			for (const entry of sortedEntriesWithNumberedPriority) {
 				const relativeEntriesMap = mapEntryWithRelativePriority.get(entry.id);
+				consoleObservableLogger.debug(`sort(): relativeEntriesMap → ${relativeEntriesMap}`);
 				const relativeEntries = relativeEntriesMap ? Array.from(relativeEntriesMap.values()) : undefined;
+				consoleObservableLogger.debug(`sort(): relativeEntries → ${relativeEntries}`);
 
 				// Fill relative entries to LEFT
 				if (relativeEntries) {
@@ -371,11 +426,14 @@ export class StatusbarViewModel extends Disposable {
 
 		// Take over as new truth of entries
 		this._entries = sortedEntries;
+		consoleObservableLogger.debug(`sort(): this._entries → ${this._entries}`);
 	}
 
 	private markFirstLastVisibleEntry(): void {
+		consoleObservableLogger.debug('>>> Entering markFirstLastVisibleEntry()');
 		this.doMarkFirstLastVisibleStatusbarItem(this.getEntries(StatusbarAlignment.LEFT));
 		this.doMarkFirstLastVisibleStatusbarItem(this.getEntries(StatusbarAlignment.RIGHT));
+		consoleObservableLogger.debug('<<< Exiting markFirstLastVisibleEntry()');
 	}
 
 	private doMarkFirstLastVisibleStatusbarItem(entries: IStatusbarViewModelEntry[]): void {
@@ -383,11 +441,13 @@ export class StatusbarViewModel extends Disposable {
 		let lastVisibleItem: IStatusbarViewModelEntry | undefined;
 
 		for (const entry of entries) {
+		consoleObservableLogger.debug(`>>> Entering doMarkFirstLastVisibleStatusbarItem(entries=${entries})`);
 
 			// Clear previous first
 			entry.container.classList.remove('first-visible-item', 'last-visible-item');
 
 			const isVisible = !this.isHidden(entry.id);
+			consoleObservableLogger.debug(`doMarkFirstLastVisibleStatusbarItem(entries=${entries}): isVisible → ${isVisible}`);
 			if (isVisible) {
 				if (!firstVisibleItem) {
 					firstVisibleItem = entry;
@@ -402,5 +462,6 @@ export class StatusbarViewModel extends Disposable {
 
 		// Mark: last visible item
 		lastVisibleItem?.container.classList.add('last-visible-item');
+		consoleObservableLogger.debug(`<<< Exiting doMarkFirstLastVisibleStatusbarItem(entries=${entries})`);
 	}
 }

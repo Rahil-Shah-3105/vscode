@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,17 +41,21 @@ export class ChatSubmitRequestHandlerService implements IChatSubmitRequestHandle
 	register(handler: IChatSubmitRequestHandler): IDisposable {
 		this._handlers.push(handler);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering register(handler=${handler})`);
 			const index = this._handlers.indexOf(handler);
 			if (index >= 0) {
 				this._handlers.splice(index, 1);
+				consoleObservableLogger.debug(`<<< Exiting register(handler=${handler})`);
 			}
 		});
 	}
 
 	async tryHandle(request: IChatSubmitRequest): Promise<boolean> {
 		for (const handler of this._handlers) {
+			consoleObservableLogger.debug(`>>> Entering tryHandle(request=${request})`);
 			if (await handler.tryHandle(request)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting tryHandle(request=${request})`);
 			}
 		}
 		return false;

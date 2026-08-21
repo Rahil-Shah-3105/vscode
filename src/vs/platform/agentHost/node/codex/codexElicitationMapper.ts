@@ -9,6 +9,7 @@ import type { JsonValue } from './protocol/generated/serde_json/JsonValue.js';
 import type { McpElicitationPrimitiveSchema } from './protocol/generated/v2/McpElicitationPrimitiveSchema.js';
 import type { McpServerElicitationRequestParams } from './protocol/generated/v2/McpServerElicitationRequestParams.js';
 import type { McpServerElicitationRequestResponse } from './protocol/generated/v2/McpServerElicitationRequestResponse.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Translate a codex `mcpServer/elicitation/request` into an agent-host
@@ -30,10 +31,13 @@ import type { McpServerElicitationRequestResponse } from './protocol/generated/v
  */
 export function buildElicitationRequest(requestId: string, params: McpServerElicitationRequestParams): ChatInputRequest {
 	if (params.mode === 'url') {
+		consoleObservableLogger.debug(`>>> Entering buildElicitationRequest(requestId=${requestId},params=${params})`);
 		const request: ChatInputRequest = { id: requestId, purpose: ChatInputRequestPurpose.Elicitation, message: params.message };
 		if (params.url) {
 			request.url = params.url;
+			consoleObservableLogger.debug(`buildElicitationRequest(requestId=${requestId},params=${params}): request.url → ${request.url}`);
 		}
+		consoleObservableLogger.debug(`<<< Exiting buildElicitationRequest(requestId=${requestId},params=${params})`);
 		return request;
 	}
 	if (params.mode !== 'form') {
@@ -43,6 +47,7 @@ export function buildElicitationRequest(requestId: string, params: McpServerElic
 		return { id: requestId, purpose: ChatInputRequestPurpose.Elicitation, message: params.message };
 	}
 	const required = new Set(params.requestedSchema.required ?? []);
+	consoleObservableLogger.debug(`buildElicitationRequest(requestId=${requestId},params=${params}): required → ${required}`);
 	const questions: ChatInputQuestion[] = [];
 	for (const [name, field] of Object.entries(params.requestedSchema.properties)) {
 		if (field) {
@@ -91,11 +96,15 @@ export function elicitationResponseFromAnswers(
 
 /** Decline response used when there is no session to route the elicitation to. */
 export function declinedElicitationResponse(): McpServerElicitationRequestResponse {
+	consoleObservableLogger.debug('>>> Entering declinedElicitationResponse()');
+	consoleObservableLogger.debug('<<< Exiting declinedElicitationResponse()');
 	return { action: 'decline', content: null, _meta: null };
 }
 
 /** Cancel response used when the session is torn down mid-elicitation. */
 export function cancelledElicitationResponse(): McpServerElicitationRequestResponse {
+	consoleObservableLogger.debug('>>> Entering cancelledElicitationResponse()');
+	consoleObservableLogger.debug('<<< Exiting cancelledElicitationResponse()');
 	return { action: 'cancel', content: null, _meta: null };
 }
 
@@ -142,6 +151,7 @@ function elicitationFieldToQuestion(id: string, field: McpElicitationPrimitiveSc
 					options: field.enum.map((v, i): ChatInputOption => ({ id: v, label: names?.[i] || v })),
 				};
 			}
+			consoleObservableLogger.debug(`<<< Exiting elicitationFieldToQuestion(id=${id},field=${field},required=${required})`);
 			return {
 				...base,
 				kind: ChatInputQuestionKind.Text,
@@ -155,6 +165,8 @@ function elicitationFieldToQuestion(id: string, field: McpElicitationPrimitiveSc
 
 function elicitationAnswerToValue(answer: ChatInputAnswer | undefined): JsonValue | undefined {
 	if (!answer || answer.state === ChatInputAnswerState.Skipped) {
+		consoleObservableLogger.debug(`>>> Entering elicitationAnswerToValue(answer=${answer})`);
+		consoleObservableLogger.debug(`<<< Exiting elicitationAnswerToValue(answer=${answer})`);
 		return undefined;
 	}
 	const { value } = answer;
@@ -173,5 +185,7 @@ function elicitationAnswerToValue(answer: ChatInputAnswer | undefined): JsonValu
 }
 
 function bigintToNumber(value: bigint | null | undefined): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering bigintToNumber(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting bigintToNumber(value=${value})`);
 	return value === null || value === undefined ? undefined : Number(value);
 }

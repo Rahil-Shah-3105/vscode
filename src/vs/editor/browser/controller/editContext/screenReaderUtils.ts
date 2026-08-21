@@ -11,6 +11,7 @@ import { EditorOption, IComputedEditorOptions } from '../../../common/config/edi
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { AccessibilitySupport } from '../../../../platform/accessibility/common/accessibility.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISimpleModel } from '../../../common/viewModel/screenReaderSimpleModel.js';
 
 export interface IPagedScreenReaderStrategy<T> {
@@ -38,13 +39,17 @@ export interface ISimpleScreenReaderContentState {
 
 export class SimplePagedScreenReaderStrategy implements IPagedScreenReaderStrategy<ISimpleScreenReaderContentState> {
 	private _getPageOfLine(lineNumber: number, linesPerPage: number): number {
+		consoleObservableLogger.debug(`>>> Entering _getPageOfLine(lineNumber=${lineNumber},linesPerPage=${linesPerPage})`);
+		consoleObservableLogger.debug(`<<< Exiting _getPageOfLine(lineNumber=${lineNumber},linesPerPage=${linesPerPage})`);
 		return Math.floor((lineNumber - 1) / linesPerPage);
 	}
 
 	private _getRangeForPage(page: number, linesPerPage: number): Range {
+		consoleObservableLogger.debug(`>>> Entering _getRangeForPage(page=${page},linesPerPage=${linesPerPage})`);
 		const offset = page * linesPerPage;
 		const startLineNumber = offset + 1;
 		const endLineNumber = offset + linesPerPage;
+		consoleObservableLogger.debug(`<<< Exiting _getRangeForPage(page=${page},linesPerPage=${linesPerPage})`);
 		return new Range(startLineNumber, 1, endLineNumber + 1, 1);
 	}
 
@@ -54,26 +59,39 @@ export class SimplePagedScreenReaderStrategy implements IPagedScreenReaderStrate
 		const LIMIT_CHARS = 500;
 
 		const selectionStartPage = this._getPageOfLine(selection.startLineNumber, linesPerPage);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): selectionStartPage → ${selectionStartPage}`);
 		const selectionStartPageRange = this._getRangeForPage(selectionStartPage, linesPerPage);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): selectionStartPageRange → ${selectionStartPageRange}`);
 
 		const selectionEndPage = this._getPageOfLine(selection.endLineNumber, linesPerPage);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): selectionEndPage → ${selectionEndPage}`);
 		const selectionEndPageRange = this._getRangeForPage(selectionEndPage, linesPerPage);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): selectionEndPageRange → ${selectionEndPageRange}`);
 
 		let pretextRange = selectionStartPageRange.intersectRanges(new Range(1, 1, selection.startLineNumber, selection.startColumn))!;
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): pretextRange → ${pretextRange}`);
 		if (trimLongText && model.getValueLengthInRange(pretextRange, EndOfLinePreference.LF) > LIMIT_CHARS) {
+			consoleObservableLogger.debug(`>>> Entering fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText})`);
 			const pretextStart = model.modifyPosition(pretextRange.getEndPosition(), -LIMIT_CHARS);
 			pretextRange = Range.fromPositions(pretextStart, pretextRange.getEndPosition());
+			consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): pretextStart → ${pretextStart}`);
 		}
 		const pretext = model.getValueInRange(pretextRange, EndOfLinePreference.LF);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): pretext → ${pretext}`);
 
 		const lastLine = model.getLineCount();
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): lastLine → ${lastLine}`);
 		const lastLineMaxColumn = model.getLineMaxColumn(lastLine);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): lastLineMaxColumn → ${lastLineMaxColumn}`);
 		let posttextRange = selectionEndPageRange.intersectRanges(new Range(selection.endLineNumber, selection.endColumn, lastLine, lastLineMaxColumn))!;
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): posttextRange → ${posttextRange}`);
 		if (trimLongText && model.getValueLengthInRange(posttextRange, EndOfLinePreference.LF) > LIMIT_CHARS) {
 			const posttextEnd = model.modifyPosition(posttextRange.getStartPosition(), LIMIT_CHARS);
+			consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): posttextEnd → ${posttextEnd}`);
 			posttextRange = Range.fromPositions(posttextRange.getStartPosition(), posttextEnd);
 		}
 		const posttext = model.getValueInRange(posttextRange, EndOfLinePreference.LF);
+		consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): posttext → ${posttext}`);
 
 
 		let text: string;
@@ -82,6 +100,7 @@ export class SimplePagedScreenReaderStrategy implements IPagedScreenReaderStrate
 			text = model.getValueInRange(selection, EndOfLinePreference.LF);
 		} else {
 			const selectionRange1 = selectionStartPageRange.intersectRanges(selection)!;
+			consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): selectionRange1 → ${selectionRange1}`);
 			const selectionRange2 = selectionEndPageRange.intersectRanges(selection)!;
 			text = (
 				model.getValueInRange(selectionRange1, EndOfLinePreference.LF)
@@ -101,6 +120,7 @@ export class SimplePagedScreenReaderStrategy implements IPagedScreenReaderStrate
 		} else {
 			selectionEnd = pretext.length;
 			selectionStart = pretext.length + text.length;
+			consoleObservableLogger.debug(`fromEditorSelection(model=${model},selection=${selection},linesPerPage=${linesPerPage},trimLongText=${trimLongText}): selectionEnd → ${selectionEnd}`);
 		}
 		return {
 			value: pretext + text + posttext,
@@ -114,12 +134,16 @@ export class SimplePagedScreenReaderStrategy implements IPagedScreenReaderStrate
 }
 
 export function ariaLabelForScreenReaderContent(options: IComputedEditorOptions, keybindingService: IKeybindingService) {
+	consoleObservableLogger.debug(`>>> Entering ariaLabelForScreenReaderContent(options=${options},keybindingService=${keybindingService})`);
 	const accessibilitySupport = options.get(EditorOption.accessibilitySupport);
 	if (accessibilitySupport === AccessibilitySupport.Disabled) {
 
 		const toggleKeybindingLabel = keybindingService.lookupKeybinding('editor.action.toggleScreenReaderAccessibilityMode')?.getAriaLabel();
+		consoleObservableLogger.debug(`ariaLabelForScreenReaderContent(options=${options},keybindingService=${keybindingService}): toggleKeybindingLabel → ${toggleKeybindingLabel}`);
 		const runCommandKeybindingLabel = keybindingService.lookupKeybinding('workbench.action.showCommands')?.getAriaLabel();
+		consoleObservableLogger.debug(`ariaLabelForScreenReaderContent(options=${options},keybindingService=${keybindingService}): runCommandKeybindingLabel → ${runCommandKeybindingLabel}`);
 		const keybindingEditorKeybindingLabel = keybindingService.lookupKeybinding('workbench.action.openGlobalKeybindings')?.getAriaLabel();
+		consoleObservableLogger.debug(`ariaLabelForScreenReaderContent(options=${options},keybindingService=${keybindingService}): keybindingEditorKeybindingLabel → ${keybindingEditorKeybindingLabel}`);
 		const editorNotAccessibleMessage = nls.localize('accessibilityModeOff', "The editor is not accessible at this time.");
 		if (toggleKeybindingLabel) {
 			return nls.localize('accessibilityOffAriaLabel', "{0} To enable screen reader optimized mode, use {1}", editorNotAccessibleMessage, toggleKeybindingLabel);
@@ -132,15 +156,20 @@ export function ariaLabelForScreenReaderContent(options: IComputedEditorOptions,
 			return editorNotAccessibleMessage;
 		}
 	}
+	consoleObservableLogger.debug(`ariaLabelForScreenReaderContent(options=${options},keybindingService=${keybindingService}): accessibilitySupport → ${accessibilitySupport}`);
 	return options.get(EditorOption.ariaLabel);
 }
 
 export function newlinecount(text: string): number {
 	let result = 0;
+	consoleObservableLogger.debug(`newlinecount(text=${text}): result → ${result}`);
 	let startIndex = -1;
+	consoleObservableLogger.debug(`newlinecount(text=${text}): startIndex → ${startIndex}`);
 	do {
 		startIndex = text.indexOf('\n', startIndex + 1);
 		if (startIndex === -1) {
+			consoleObservableLogger.debug(`>>> Entering newlinecount(text=${text})`);
+			consoleObservableLogger.debug(`<<< Exiting newlinecount(text=${text})`);
 			break;
 		}
 		result++;

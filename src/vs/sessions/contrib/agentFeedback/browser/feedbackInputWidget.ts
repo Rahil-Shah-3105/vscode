@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/agentFeedbackEditorInput.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IContextMenuProvider } from '../../../../base/browser/contextmenu.js';
 import { addStandardDisposableListener, ModifierKeyEmitter } from '../../../../base/browser/dom.js';
 import { status as announceStatus } from '../../../../base/browser/ui/aria/aria.js';
@@ -81,6 +82,7 @@ export class FeedbackInputWidget extends Disposable {
 
 	constructor(private readonly _options: IFeedbackInputWidgetOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IFeedbackInputWidgetOptions=${IFeedbackInputWidgetOptions})`);
 		this._hasExplicitAriaLabel = _options.ariaLabel !== undefined;
 		this.domNode = document.createElement('div');
 		this.domNode.classList.add('agent-feedback-input-widget');
@@ -99,11 +101,13 @@ export class FeedbackInputWidget extends Disposable {
 		this.domNode.appendChild(this._measureElement);
 
 		const actionsContainer = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(IFeedbackInputWidgetOptions=${IFeedbackInputWidgetOptions}): actionsContainer → ${actionsContainer}`);
 		actionsContainer.classList.add('agent-feedback-input-actions');
 		actionsContainer.style.height = `${FeedbackInputWidget._LINE_HEIGHT}px`;
 		this.domNode.appendChild(actionsContainer);
 		this._actionsContainer = actionsContainer;
 
+		consoleObservableLogger.debug(`constructor(IFeedbackInputWidgetOptions=${IFeedbackInputWidgetOptions}): this._actionsContainer → ${this._actionsContainer}`);
 		this._busyIndicator = document.createElement('div');
 		this._busyIndicator.classList.add('agent-feedback-input-busy-indicator', ...ThemeIcon.asClassNameArray(Codicon.loading), 'codicon-modifier-spin');
 		this._busyIndicator.setAttribute('aria-hidden', 'true');
@@ -150,6 +154,7 @@ export class FeedbackInputWidget extends Disposable {
 
 		if (this._secondaryAction) {
 			const modifierKeyEmitter = ModifierKeyEmitter.getInstance();
+			consoleObservableLogger.debug(`constructor(IFeedbackInputWidgetOptions=${IFeedbackInputWidgetOptions}): modifierKeyEmitter → ${modifierKeyEmitter}`);
 			this._register(modifierKeyEmitter.event(status => this._updateActionForAlt(status.altKey)));
 		}
 
@@ -162,6 +167,7 @@ export class FeedbackInputWidget extends Disposable {
 			}
 			e.preventDefault();
 			this.inputElement.focus();
+			consoleObservableLogger.debug(`<<< Exiting constructor(IFeedbackInputWidgetOptions=${IFeedbackInputWidgetOptions})`);
 		}));
 	}
 
@@ -169,11 +175,14 @@ export class FeedbackInputWidget extends Disposable {
 		const secondaryAction = this._secondaryAction;
 		const secondaryActionOptions = this._options.secondaryAction;
 		if (!secondaryAction || !secondaryActionOptions) {
+			consoleObservableLogger.debug(`>>> Entering _updateActionForAlt(altKey=${altKey})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateActionForAlt(altKey=${altKey})`);
 			return;
 		}
 		if (altKey && !this._isShowingSecondary) {
 			this._isShowingSecondary = true;
 			this._actionBar.clear();
+			consoleObservableLogger.debug(`_updateActionForAlt(altKey=${altKey}): this._isShowingSecondary → ${this._isShowingSecondary}`);
 			this._actionBar.push(secondaryAction, { icon: true, label: false, keybinding: secondaryActionOptions.keybindingLabel });
 		} else if (!altKey && this._isShowingSecondary) {
 			this._isShowingSecondary = false;
@@ -183,21 +192,29 @@ export class FeedbackInputWidget extends Disposable {
 	}
 
 	show(): void {
+		consoleObservableLogger.debug('>>> Entering show()');
 		this.domNode.style.display = '';
+		consoleObservableLogger.debug('<<< Exiting show()');
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this.domNode.style.display = 'none';
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this.inputElement.value = '';
 		this.updateActionEnabled();
 		this.autoSize();
+		consoleObservableLogger.debug('<<< Exiting clearInput()');
 	}
 
 	setPlaceholder(placeholder: string): void {
 		if (this.inputElement.placeholder === placeholder) {
+			consoleObservableLogger.debug(`>>> Entering setPlaceholder(placeholder=${placeholder})`);
+			consoleObservableLogger.debug(`<<< Exiting setPlaceholder(placeholder=${placeholder})`);
 			return;
 		}
 		this.inputElement.placeholder = placeholder;
@@ -209,9 +226,12 @@ export class FeedbackInputWidget extends Disposable {
 
 	updateActionEnabled(): void {
 		const hasText = this.inputElement.value.trim().length > 0 && !this._busy;
+		consoleObservableLogger.debug(`updateActionEnabled(): hasText → ${hasText}`);
 		this._primaryAction.enabled = hasText;
 		if (this._secondaryAction) {
+			consoleObservableLogger.debug('>>> Entering updateActionEnabled()');
 			this._secondaryAction.enabled = hasText;
+			consoleObservableLogger.debug('<<< Exiting updateActionEnabled()');
 		}
 	}
 
@@ -223,10 +243,13 @@ export class FeedbackInputWidget extends Disposable {
 	 */
 	setBusy(busy: boolean, statusLabel?: string): void {
 		if (this._busy === busy) {
+			consoleObservableLogger.debug(`>>> Entering setBusy(busy=${busy},statusLabel=${statusLabel})`);
+			consoleObservableLogger.debug(`<<< Exiting setBusy(busy=${busy},statusLabel=${statusLabel})`);
 			return;
 		}
 		this._busy = busy;
 		this.inputElement.disabled = busy;
+		consoleObservableLogger.debug(`setBusy(busy=${busy},statusLabel=${statusLabel}): this._busy → ${this._busy}`);
 		this.inputElement.setAttribute('aria-busy', busy ? 'true' : 'false');
 		this._actionsContainer.style.display = busy ? 'none' : '';
 		this._busyIndicator.style.display = busy ? '' : 'none';
@@ -237,6 +260,7 @@ export class FeedbackInputWidget extends Disposable {
 	}
 
 	autoSize(): void {
+		consoleObservableLogger.debug('>>> Entering autoSize()');
 		const text = this.inputElement.value || this.inputElement.placeholder;
 
 		// Measure the text width using the hidden span
@@ -249,19 +273,27 @@ export class FeedbackInputWidget extends Disposable {
 		// inline to override the CSS `min-width` (otherwise the textarea would be
 		// forced back up to its CSS minimum and overflow the host).
 		const maxWidth = this._computeMaxWidth();
+		consoleObservableLogger.debug(`autoSize(): maxWidth → ${maxWidth}`);
 		const minWidth = Math.min(FeedbackInputWidget._MIN_WIDTH, maxWidth);
+		consoleObservableLogger.debug(`autoSize(): minWidth → ${minWidth}`);
 		const desiredWidth = Math.max(minWidth, textWidth + 10);
+		consoleObservableLogger.debug(`autoSize(): desiredWidth → ${desiredWidth}`);
 		const width = Math.min(desiredWidth, maxWidth);
+		consoleObservableLogger.debug(`autoSize(): width → ${width}`);
 		this.inputElement.style.minWidth = `${minWidth}px`;
 		this.inputElement.style.width = `${width}px`;
 
 		// Reset height to auto then expand to fit all content, with a minimum of 1 line
 		this.inputElement.style.height = 'auto';
 		const newHeight = Math.max(this.inputElement.scrollHeight, FeedbackInputWidget._LINE_HEIGHT);
+		consoleObservableLogger.debug(`autoSize(): newHeight → ${newHeight}`);
 		this.inputElement.style.height = `${newHeight}px`;
+		consoleObservableLogger.debug('<<< Exiting autoSize()');
 	}
 
 	private _computeMaxWidth(): number {
+		consoleObservableLogger.debug('>>> Entering _computeMaxWidth()');
+		consoleObservableLogger.debug('<<< Exiting _computeMaxWidth()');
 		return Math.min(FeedbackInputWidget._MAX_WIDTH, this._options.getMaxContentWidth() * FeedbackInputWidget._MAX_WIDTH_HOST_FRACTION);
 	}
 }

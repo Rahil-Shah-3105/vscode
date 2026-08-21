@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,10 +14,12 @@ export class HeartbeatService extends Disposable implements IHeartbeatService {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 
 		const interval = setInterval(() => {
 			this._onBeat.fire();
 		}, HeartbeatConstants.BeatInterval);
 		this._register(toDisposable(() => clearInterval(interval)));
+		consoleObservableLogger.debug(`constructor(): interval → ${interval}`);
 	}
 }

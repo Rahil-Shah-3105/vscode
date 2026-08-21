@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,8 @@ export interface IParsedHookCommand {
 export namespace IParsedHookCommand {
 	export function isEquals(a: IParsedHookCommand | undefined, b: IParsedHookCommand | undefined): boolean {
 		if (a === b) {
+			consoleObservableLogger.debug(`>>> Entering isEquals(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting isEquals(a=${a},b=${b})`);
 			return true;
 		}
 		if (!a || !b) {
@@ -165,6 +168,7 @@ const COPILOT_FORMAT: IPluginFormatConfig = {
 	pluginRootTokens: ['${PLUGIN_ROOT}', '${CLAUDE_PLUGIN_ROOT}'],
 	pluginRootEnvVars: ['PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT'],
 	parseHooks(hookUri, json, _pluginUri, workspaceRoot, userHome) {
+		consoleObservableLogger.debug(`>>> Entering parseHooks(hookUri=${hookUri},json=${json},_pluginUri=${_pluginUri},workspaceRoot=${workspaceRoot},userHome=${userHome})`);
 		return parseHooksJson(hookUri, json, workspaceRoot, userHome);
 	},
 };
@@ -216,6 +220,8 @@ const AGENT_PLUGIN_FORMAT: IPluginFormatConfig = {
 
 export async function detectPluginFormat(pluginUri: URI, fileService: IFileService): Promise<IPluginFormatConfig> {
 	if (await readAgentPluginManifest(pluginUri, fileService)) {
+		consoleObservableLogger.debug(`>>> Entering detectPluginFormat(pluginUri=${pluginUri},fileService=${fileService})`);
+		consoleObservableLogger.debug(`<<< Exiting detectPluginFormat(pluginUri=${pluginUri},fileService=${fileService})`);
 		return AGENT_PLUGIN_FORMAT;
 	}
 	if (await pathExists(joinPath(pluginUri, '.plugin', 'plugin.json'), fileService)) {
@@ -223,6 +229,7 @@ export async function detectPluginFormat(pluginUri: URI, fileService: IFileServi
 	}
 
 	const isInClaudeDirectory = pluginUri.path.split('/').includes('.claude');
+	consoleObservableLogger.debug(`detectPluginFormat(pluginUri=${pluginUri},fileService=${fileService}): isInClaudeDirectory → ${isInClaudeDirectory}`);
 	if (isInClaudeDirectory || await pathExists(joinPath(pluginUri, '.claude-plugin', 'plugin.json'), fileService)) {
 		return CLAUDE_FORMAT;
 	}
@@ -232,20 +239,26 @@ export async function detectPluginFormat(pluginUri: URI, fileService: IFileServi
 
 export async function readPluginManifest(pluginUri: URI, format: IPluginFormatConfig, fileService: IFileService): Promise<Record<string, unknown> | undefined> {
 	if (format.format === PluginFormat.AgentPlugin) {
+		consoleObservableLogger.debug(`>>> Entering readPluginManifest(pluginUri=${pluginUri},format=${format},fileService=${fileService})`);
 		const manifest = await readAgentPluginManifest(pluginUri, fileService);
+		consoleObservableLogger.debug(`readPluginManifest(pluginUri=${pluginUri},format=${format},fileService=${fileService}): manifest → ${manifest}`);
 		return manifest ? { ...manifest } : undefined;
 	}
 	const json = await readJsonFile(joinPath(pluginUri, format.manifestPath), fileService);
+	consoleObservableLogger.debug(`readPluginManifest(pluginUri=${pluginUri},format=${format},fileService=${fileService}): json → ${json}`);
 	return json && typeof json === 'object' && !Array.isArray(json) ? json as Record<string, unknown> : undefined;
 }
 
 export function getPluginManifestComponent(format: IPluginFormatConfig, component: PluginComponent, manifest: Record<string, unknown> | undefined): unknown {
 	if (format.manifestExtensionNamespace) {
+		consoleObservableLogger.debug(`>>> Entering getPluginManifestComponent(format=${format},component=${component},manifest=${manifest})`);
 		const extensions = manifest?.['extensions'];
 		if (!extensions || typeof extensions !== 'object' || Array.isArray(extensions)) {
+			consoleObservableLogger.debug(`getPluginManifestComponent(format=${format},component=${component},manifest=${manifest}): extensions → ${extensions}`);
 			return undefined;
 		}
 		const extension = (extensions as Record<string, unknown>)[format.manifestExtensionNamespace];
+		consoleObservableLogger.debug(`getPluginManifestComponent(format=${format},component=${component},manifest=${manifest}): extension → ${extension}`);
 		return extension && typeof extension === 'object' && !Array.isArray(extension)
 			? (extension as Record<string, unknown>)[component]
 			: undefined;
@@ -303,13 +316,16 @@ export function resolvePluginComponentDirs(
 function buildChildId(uri: URI, disambiguator?: string): string {
 	const base = customizationId(uri.toString());
 	if (!disambiguator) {
+		consoleObservableLogger.debug(`>>> Entering buildChildId(uri=${uri},disambiguator=${disambiguator})`);
 		return base;
 	}
 	return `${base.replace(/#/g, '%23')}#${disambiguator}`;
 }
 
 function makeAgentCustomization(resource: IAgentPluginResource): AgentCustomization {
+	consoleObservableLogger.debug(`>>> Entering makeAgentCustomization(resource=${resource})`);
 	const uri = resource.uri.toString();
+	consoleObservableLogger.debug(`<<< Exiting makeAgentCustomization(resource=${resource})`);
 	return {
 		type: CustomizationType.Agent,
 		id: buildChildId(resource.uri),
@@ -324,7 +340,9 @@ function makeAgentCustomization(resource: IAgentPluginResource): AgentCustomizat
 }
 
 function makeSkillCustomization(resource: INamedPluginResource): SkillCustomization {
+	consoleObservableLogger.debug(`>>> Entering makeSkillCustomization(resource=${resource})`);
 	const uri = resource.uri.toString();
+	consoleObservableLogger.debug(`<<< Exiting makeSkillCustomization(resource=${resource})`);
 	return {
 		type: CustomizationType.Skill,
 		id: buildChildId(resource.uri),
@@ -335,7 +353,9 @@ function makeSkillCustomization(resource: INamedPluginResource): SkillCustomizat
 }
 
 function makeRuleCustomization(resource: INamedPluginResource): RuleCustomization {
+	consoleObservableLogger.debug(`>>> Entering makeRuleCustomization(resource=${resource})`);
 	const uri = resource.uri.toString();
+	consoleObservableLogger.debug(`<<< Exiting makeRuleCustomization(resource=${resource})`);
 	return {
 		type: CustomizationType.Rule,
 		id: buildChildId(resource.uri),
@@ -346,6 +366,8 @@ function makeRuleCustomization(resource: INamedPluginResource): RuleCustomizatio
 }
 
 function makeHookCustomization(hookUri: URI): HookCustomization {
+	consoleObservableLogger.debug(`>>> Entering makeHookCustomization(hookUri=${hookUri})`);
+	consoleObservableLogger.debug(`<<< Exiting makeHookCustomization(hookUri=${hookUri})`);
 	return {
 		type: CustomizationType.Hook,
 		id: buildChildId(hookUri),
@@ -368,6 +390,8 @@ function makeHookCustomization(hookUri: URI): HookCustomization {
  * SDK's reported status once a session materializes.
  */
 export function makeMcpServerCustomization(definitionUri: URI, name: string): McpServerCustomization {
+	consoleObservableLogger.debug(`>>> Entering makeMcpServerCustomization(definitionUri=${definitionUri},name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting makeMcpServerCustomization(definitionUri=${definitionUri},name=${name})`);
 	return {
 		type: CustomizationType.McpServer,
 		id: buildChildId(definitionUri, `mcp=${encodeURIComponent(name)}`),
@@ -395,11 +419,14 @@ const emptyComponentPathConfig: IComponentPathConfig = { paths: [], exclusive: f
  */
 export function parseComponentPathConfig(raw: unknown): IComponentPathConfig {
 	if (raw === undefined || raw === null) {
+		consoleObservableLogger.debug(`>>> Entering parseComponentPathConfig(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting parseComponentPathConfig(raw=${raw})`);
 		return emptyComponentPathConfig;
 	}
 
 	if (typeof raw === 'string') {
 		const trimmed = raw.trim();
+		consoleObservableLogger.debug(`parseComponentPathConfig(raw=${raw}): trimmed → ${trimmed}`);
 		return trimmed ? { paths: [trimmed], exclusive: false } : emptyComponentPathConfig;
 	}
 
@@ -419,6 +446,8 @@ export function parseComponentPathConfig(raw: unknown): IComponentPathConfig {
 				.map(v => v.trim())
 				.filter(v => v.length > 0);
 			const exclusive = obj['exclusive'] === true;
+			consoleObservableLogger.debug(`parseComponentPathConfig(raw=${raw}): paths → ${paths}`);
+			consoleObservableLogger.debug(`parseComponentPathConfig(raw=${raw}): exclusive → ${exclusive}`);
 			return { paths, exclusive };
 		}
 	}
@@ -434,8 +463,10 @@ export function parseComponentPathConfig(raw: unknown): IComponentPathConfig {
  */
 export function resolveComponentDirs(pluginUri: URI, defaultDir: string, config: IComponentPathConfig, boundaryUri?: URI): readonly URI[] {
 	const boundary = (boundaryUri && isEqualOrParent(pluginUri, boundaryUri)) ? boundaryUri : pluginUri;
+	consoleObservableLogger.debug(`resolveComponentDirs(pluginUri=${pluginUri},defaultDir=${defaultDir},config=${config},boundaryUri=${boundaryUri}): boundary → ${boundary}`);
 	const dirs: URI[] = [];
 	if (!config.exclusive) {
+		consoleObservableLogger.debug(`>>> Entering resolveComponentDirs(pluginUri=${pluginUri},defaultDir=${defaultDir},config=${config},boundaryUri=${boundaryUri})`);
 		dirs.push(joinPath(pluginUri, defaultDir));
 	}
 	for (const p of config.paths) {
@@ -457,6 +488,8 @@ export function resolveComponentDirs(pluginUri: URI, defaultDir: string, config:
  */
 export function resolveMcpServersMap(raw: unknown): Record<string, unknown> | undefined {
 	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+		consoleObservableLogger.debug(`>>> Entering resolveMcpServersMap(raw=${raw})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveMcpServersMap(raw=${raw})`);
 		return undefined;
 	}
 	const obj = raw as Record<string, unknown>;
@@ -470,22 +503,31 @@ export function resolveMcpServersMap(raw: unknown): Record<string, unknown> | un
  */
 export function normalizeMcpServerConfiguration(rawConfig: unknown): IMcpServerConfiguration | undefined {
 	if (!rawConfig || typeof rawConfig !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering normalizeMcpServerConfiguration(rawConfig=${rawConfig})`);
+		consoleObservableLogger.debug(`<<< Exiting normalizeMcpServerConfiguration(rawConfig=${rawConfig})`);
 		return undefined;
 	}
 
 	const candidate = rawConfig as Record<string, unknown>;
 	const type = typeof candidate['type'] === 'string' ? candidate['type'] : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): type → ${type}`);
 	const transport = candidate['transport'] === 'sse' || candidate['transport'] === 'http' ? candidate['transport'] : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): transport → ${transport}`);
 
 	const command = typeof candidate['command'] === 'string' ? candidate['command'] : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): command → ${command}`);
 	const url = typeof candidate['url'] === 'string' ? candidate['url'] : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): url → ${url}`);
 	const args = Array.isArray(candidate['args']) ? candidate['args'].filter((value): value is string => typeof value === 'string') : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): args → ${args}`);
 	const env = candidate['env'] && typeof candidate['env'] === 'object'
 		? Object.fromEntries(Object.entries(candidate['env'] as Record<string, unknown>)
 			.filter(([, value]) => typeof value === 'string' || typeof value === 'number' || value === null)
 			.map(([key, value]) => [key, value as string | number | null]))
 		: undefined;
 	const envFile = typeof candidate['envFile'] === 'string' ? candidate['envFile'] : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): env → ${env}`);
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): envFile → ${envFile}`);
 	const cwd = typeof candidate['cwd'] === 'string' ? candidate['cwd'] : undefined;
 	const headers = candidate['headers'] && typeof candidate['headers'] === 'object'
 		? Object.fromEntries(Object.entries(candidate['headers'] as Record<string, unknown>)
@@ -493,6 +535,9 @@ export function normalizeMcpServerConfiguration(rawConfig: unknown): IMcpServerC
 			.map(([key, value]) => [key, value as string]))
 		: undefined;
 	const dev = candidate['dev'] && typeof candidate['dev'] === 'object' ? candidate['dev'] as IMcpStdioServerConfiguration['dev'] : undefined;
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): cwd → ${cwd}`);
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): headers → ${headers}`);
+	consoleObservableLogger.debug(`normalizeMcpServerConfiguration(rawConfig=${rawConfig}): dev → ${dev}`);
 
 	if (type === 'ws') {
 		return undefined;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,8 +22,11 @@ export class DynamicProgrammingDiffing implements IDiffAlgorithm {
 		 * lcsLengths.get(i, j): Length of the longest common subsequence of sequence1.substring(0, i + 1) and sequence2.substring(0, j + 1).
 		 */
 		const lcsLengths = new Array2D<number>(sequence1.length, sequence2.length);
+		consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): lcsLengths → ${lcsLengths}`);
 		const directions = new Array2D<number>(sequence1.length, sequence2.length);
+		consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): directions → ${directions}`);
 		const lengths = new Array2D<number>(sequence1.length, sequence2.length);
+		consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): lengths → ${lengths}`);
 
 		// ==== Initializing lcsLengths ====
 		for (let s1 = 0; s1 < sequence1.length; s1++) {
@@ -32,7 +36,9 @@ export class DynamicProgrammingDiffing implements IDiffAlgorithm {
 				}
 
 				const horizontalLen = s1 === 0 ? 0 : lcsLengths.get(s1 - 1, s2);
+				consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): horizontalLen → ${horizontalLen}`);
 				const verticalLen = s2 === 0 ? 0 : lcsLengths.get(s1, s2 - 1);
+				consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): verticalLen → ${verticalLen}`);
 
 				let extendedSeqScore: number;
 				if (sequence1.getElement(s1) === sequence2.getElement(s2)) {
@@ -51,10 +57,12 @@ export class DynamicProgrammingDiffing implements IDiffAlgorithm {
 				}
 
 				const newValue = Math.max(horizontalLen, verticalLen, extendedSeqScore);
+				consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): newValue → ${newValue}`);
 
 				if (newValue === extendedSeqScore) {
 					// Prefer diagonals
 					const prevLen = s1 > 0 && s2 > 0 ? lengths.get(s1 - 1, s2 - 1) : 0;
+					consoleObservableLogger.debug(`compute(sequence1=${sequence1},sequence2=${sequence2},timeout=${timeout},equalityScore=${equalityScore}): prevLen → ${prevLen}`);
 					lengths.set(s1, s2, prevLen + 1);
 					directions.set(s1, s2, 3);
 				} else if (newValue === horizontalLen) {
@@ -76,6 +84,7 @@ export class DynamicProgrammingDiffing implements IDiffAlgorithm {
 
 		function reportDecreasingAligningPositions(s1: number, s2: number): void {
 			if (s1 + 1 !== lastAligningPosS1 || s2 + 1 !== lastAligningPosS2) {
+				consoleObservableLogger.debug(`>>> Entering reportDecreasingAligningPositions(s1=${s1},s2=${s2})`);
 				result.push(new SequenceDiff(
 					new OffsetRange(s1 + 1, lastAligningPosS1),
 					new OffsetRange(s2 + 1, lastAligningPosS2),
@@ -83,6 +92,7 @@ export class DynamicProgrammingDiffing implements IDiffAlgorithm {
 			}
 			lastAligningPosS1 = s1;
 			lastAligningPosS2 = s2;
+			consoleObservableLogger.debug(`reportDecreasingAligningPositions(s1=${s1},s2=${s2}): lastAligningPosS1 → ${lastAligningPosS1}`);
 		}
 
 		let s1 = sequence1.length - 1;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -80,6 +81,8 @@ export const DEFAULT_EDITOR_PART_OPTIONS: IEditorPartOptions = {
 };
 
 export function impactsEditorPartOptions(event: IConfigurationChangeEvent): boolean {
+	consoleObservableLogger.debug(`>>> Entering impactsEditorPartOptions(event=${event})`);
+	consoleObservableLogger.debug(`<<< Exiting impactsEditorPartOptions(event=${event})`);
 	return event.affectsConfiguration('workbench.editor') || event.affectsConfiguration('workbench.iconTheme') || event.affectsConfiguration('window.density');
 }
 
@@ -90,7 +93,9 @@ export function getEditorPartOptions(configurationService: IConfigurationService
 	};
 
 	const config = configurationService.getValue<IWorkbenchEditorConfiguration>();
+	consoleObservableLogger.debug(`getEditorPartOptions(configurationService=${configurationService},themeService=${themeService}): config → ${config}`);
 	if (config?.workbench?.editor) {
+	consoleObservableLogger.debug(`>>> Entering getEditorPartOptions(configurationService=${configurationService},themeService=${themeService})`);
 
 		// Assign all primitive configuration over
 		Object.assign(options, config.workbench.editor);
@@ -110,10 +115,12 @@ export function getEditorPartOptions(configurationService: IConfigurationService
 	}
 
 	const windowConfig = configurationService.getValue<IWindowsConfiguration>();
+	consoleObservableLogger.debug(`getEditorPartOptions(configurationService=${configurationService},themeService=${themeService}): windowConfig → ${windowConfig}`);
 	if (windowConfig?.window?.density?.editorTabHeight) {
 		options.tabHeight = windowConfig.window.density.editorTabHeight;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getEditorPartOptions(configurationService=${configurationService},themeService=${themeService})`);
 	return validateEditorPartOptions(options);
 }
 
@@ -121,9 +128,11 @@ function validateEditorPartOptions(options: IEditorPartOptions): IEditorPartOpti
 
 	// Migrate: Show tabs (config migration kicks in very late and can cause flicker otherwise)
 	if (typeof options.showTabs === 'boolean') {
+		consoleObservableLogger.debug(`>>> Entering validateEditorPartOptions(options=${options})`);
 		options.showTabs = options.showTabs ? 'multiple' : 'single';
 	}
 
+	consoleObservableLogger.debug(`validateEditorPartOptions(options=${options}): options.showTabs → ${options.showTabs}`);
 	return verifyObject<IEditorPartOptions>({
 		'wrapTabs': new BooleanVerifier(DEFAULT_EDITOR_PART_OPTIONS['wrapTabs']),
 		'scrollToSwitchTabs': new BooleanVerifier(DEFAULT_EDITOR_PART_OPTIONS['scrollToSwitchTabs']),
@@ -326,6 +335,7 @@ export interface IEditorGroupView extends IDisposable, ISerializableView, IEdito
 
 export function fillActiveEditorViewState(group: IEditorGroup, expectedActiveEditor?: EditorInput, presetOptions?: IEditorOptions): IEditorOptions {
 	if (!expectedActiveEditor || !group.activeEditor || expectedActiveEditor.matches(group.activeEditor)) {
+		consoleObservableLogger.debug(`>>> Entering fillActiveEditorViewState(group=${group},expectedActiveEditor=${expectedActiveEditor},presetOptions=${presetOptions})`);
 		const options: IEditorOptions = {
 			...presetOptions,
 			viewState: group.activeEditorPane?.getViewState()
@@ -339,6 +349,8 @@ export function fillActiveEditorViewState(group: IEditorGroup, expectedActiveEdi
 
 export function prepareMoveCopyEditors(sourceGroup: IEditorGroup, editors: EditorInput[], preserveFocus?: boolean): EditorInputWithOptions[] {
 	if (editors.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering prepareMoveCopyEditors(sourceGroup=${sourceGroup},editors=${editors},preserveFocus=${preserveFocus})`);
+		consoleObservableLogger.debug(`<<< Exiting prepareMoveCopyEditors(sourceGroup=${sourceGroup},editors=${editors},preserveFocus=${preserveFocus})`);
 		return [];
 	}
 
@@ -365,6 +377,7 @@ export function prepareMoveCopyEditors(sourceGroup: IEditorGroup, editors: Edito
 	inactiveEditors.sort((a, b) => sourceGroup.getIndexOfEditor(b) - sourceGroup.getIndexOfEditor(a));
 
 	const sortedEditors = coalesce([activeEditor, ...inactiveEditors]);
+	consoleObservableLogger.debug(`prepareMoveCopyEditors(sourceGroup=${sourceGroup},editors=${editors},preserveFocus=${preserveFocus}): sortedEditors → ${sortedEditors}`);
 	for (let i = 0; i < sortedEditors.length; i++) {
 		const editor = sortedEditors[i];
 		editorsWithOptions.push({

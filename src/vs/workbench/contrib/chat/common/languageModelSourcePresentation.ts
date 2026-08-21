@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,7 +26,10 @@ class LanguageModelSourcePresentationRegistry implements ILanguageModelSourcePre
 
 	register(presentation: ILanguageModelSourcePresentation): IDisposable {
 		const key = this._key(presentation.ownerVendor, presentation.sourceId);
+		consoleObservableLogger.warn(`register(presentation=${presentation}): key → ${key}`);
 		if (this._presentations.has(key)) {
+			consoleObservableLogger.debug(`>>> Entering register(presentation=${presentation})`);
+			consoleObservableLogger.debug(`<<< Exiting register(presentation=${presentation})`);
 			throw new Error(`A language model source presentation is already registered for ${presentation.ownerVendor}/${presentation.sourceId}`);
 		}
 		this._presentations.set(key, presentation);
@@ -37,10 +41,14 @@ class LanguageModelSourcePresentationRegistry implements ILanguageModelSourcePre
 	}
 
 	get(ownerVendor: string, sourceId: string): ILanguageModelSourcePresentation | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(ownerVendor=${ownerVendor},sourceId=${sourceId})`);
+		consoleObservableLogger.debug(`<<< Exiting get(ownerVendor=${ownerVendor},sourceId=${sourceId})`);
 		return this._presentations.get(this._key(ownerVendor, sourceId));
 	}
 
 	private _key(ownerVendor: string, sourceId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _key(ownerVendor=${ownerVendor},sourceId=${sourceId})`);
+		consoleObservableLogger.debug(`<<< Exiting _key(ownerVendor=${ownerVendor},sourceId=${sourceId})`);
 		return `${ownerVendor}\u0000${sourceId}`;
 	}
 }

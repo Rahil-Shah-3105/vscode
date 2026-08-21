@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -81,9 +82,12 @@ export class AgentHostRootConfigForwarder extends Disposable {
 	 */
 	start(): void {
 		if (this._listeners.value) {
+			consoleObservableLogger.debug('>>> Entering start()');
+			consoleObservableLogger.debug('<<< Exiting start()');
 			return;
 		}
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`start(): store → ${store}`);
 		store.add(this._agentHostService.onAgentHostStart(() => this.reconcile()));
 		for (const entry of this._keys) {
 			entry.registerTriggers(store, () => this._push(entry));
@@ -103,14 +107,18 @@ export class AgentHostRootConfigForwarder extends Disposable {
 
 	/** Stop listening and forget advertised-schema state. Idempotent. */
 	stop(): void {
+		consoleObservableLogger.debug('>>> Entering stop()');
 		this._schemaSeen.clear();
 		this._listeners.value = undefined;
+		consoleObservableLogger.debug('<<< Exiting stop()');
 	}
 
 	/** Push every managed key (e.g. on start and after an agent-host restart). */
 	reconcile(): void {
 		for (const entry of this._keys) {
+			consoleObservableLogger.debug('>>> Entering reconcile()');
 			this._push(entry);
+			consoleObservableLogger.debug('<<< Exiting reconcile()');
 		}
 	}
 
@@ -122,6 +130,7 @@ export class AgentHostRootConfigForwarder extends Disposable {
 	 */
 	private _onRootStateChanged(): void {
 		for (const entry of this._keys) {
+			consoleObservableLogger.debug('>>> Entering _onRootStateChanged()');
 			if (this._schemaHasKey(entry.key)) {
 				if (!this._schemaSeen.has(entry.key)) {
 					this._schemaSeen.add(entry.key);
@@ -129,13 +138,17 @@ export class AgentHostRootConfigForwarder extends Disposable {
 				}
 			} else {
 				this._schemaSeen.delete(entry.key);
+				consoleObservableLogger.debug('<<< Exiting _onRootStateChanged()');
 			}
 		}
 	}
 
 	private _schemaHasKey(key: AgentHostConfigKey | CopilotCliConfigKey): boolean {
 		const rootState = this._agentHostService.rootState.value;
+		consoleObservableLogger.debug(`_schemaHasKey(key=${key}): rootState → ${rootState}`);
 		if (!rootState || rootState instanceof Error) {
+			consoleObservableLogger.debug(`>>> Entering _schemaHasKey(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting _schemaHasKey(key=${key})`);
 			return false;
 		}
 		return !!rootState.config?.schema.properties[key];
@@ -150,6 +163,9 @@ export class AgentHostRootConfigForwarder extends Disposable {
 	 */
 	private async _push(entry: IForwardedRootConfigKey): Promise<void> {
 		if (!this._schemaHasKey(entry.key)) {
+			consoleObservableLogger.debug(`>>> Entering _push(entry=${entry})`);
+			consoleObservableLogger.error(`Exception in _push(entry=${entry}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _push(entry=${entry})`);
 			return;
 		}
 
@@ -169,6 +185,7 @@ export class AgentHostRootConfigForwarder extends Disposable {
 			return;
 		}
 		const rootState = this._agentHostService.rootState.value;
+		consoleObservableLogger.debug(`_push(entry=${entry}): rootState → ${rootState}`);
 		if (!rootState || rootState instanceof Error || !rootState.config) {
 			return;
 		}

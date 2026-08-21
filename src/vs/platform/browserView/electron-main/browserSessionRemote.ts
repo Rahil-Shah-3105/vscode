@@ -7,6 +7,7 @@ import { Emitter, Event } from '../../../base/common/event.js';
 import { ITunnelProxyInfo } from '../../tunnel/common/tunnelProxy.js';
 import { BrowserViewStorageScope } from '../common/browserView.js';
 import type { BrowserSession } from './browserSession.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Public subset of {@link BrowserSessionRemote} exposed to consumers
@@ -98,7 +99,9 @@ export class BrowserSessionRemote implements IBrowserSessionRemote {
 
 	acquire(viewId: string, proxyInfo: ITunnelProxyInfo | undefined): void {
 		if (!proxyInfo || this._session.storageScope === BrowserViewStorageScope.Global) {
+			consoleObservableLogger.debug(`>>> Entering acquire(viewId=${viewId},proxyInfo=${proxyInfo})`);
 			this.release(viewId);
+			consoleObservableLogger.debug(`<<< Exiting acquire(viewId=${viewId},proxyInfo=${proxyInfo})`);
 			return;
 		}
 		this._viewIds.add(viewId);
@@ -107,6 +110,8 @@ export class BrowserSessionRemote implements IBrowserSessionRemote {
 
 	release(viewId: string): void {
 		if (!this._viewIds.delete(viewId)) {
+			consoleObservableLogger.debug(`>>> Entering release(viewId=${viewId})`);
+			consoleObservableLogger.debug(`<<< Exiting release(viewId=${viewId})`);
 			return;
 		}
 		if (this._viewIds.size === 0) {
@@ -116,11 +121,14 @@ export class BrowserSessionRemote implements IBrowserSessionRemote {
 
 	private _setProxy(info: ITunnelProxyInfo | undefined): void {
 		if (sameProxyInfo(this._proxy, info)) {
+			consoleObservableLogger.debug(`>>> Entering _setProxy(info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting _setProxy(info=${info})`);
 			return;
 		}
 		const wasRemote = this._proxy !== undefined;
 		this._proxy = info;
 		this._readyPromise = this._applyProxy();
+		consoleObservableLogger.debug(`_setProxy(info=${info}): this._proxy → ${this._proxy}`);
 		if (info) {
 			this._onDidStart.fire();
 		} else if (wasRemote) {
@@ -130,6 +138,8 @@ export class BrowserSessionRemote implements IBrowserSessionRemote {
 
 	private _applyProxy(): Promise<void> {
 		if (this._proxy) {
+			consoleObservableLogger.debug('>>> Entering _applyProxy()');
+		consoleObservableLogger.debug('<<< Exiting _applyProxy()');
 			return this._session.electronSession.setProxy({
 				proxyRules: this._proxy.url,
 				proxyBypassRules: '<-loopback>'
@@ -141,6 +151,8 @@ export class BrowserSessionRemote implements IBrowserSessionRemote {
 
 function sameProxyInfo(a: ITunnelProxyInfo | undefined, b: ITunnelProxyInfo | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering sameProxyInfo(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting sameProxyInfo(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b) {

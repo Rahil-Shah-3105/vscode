@@ -6,6 +6,7 @@
 import './agentFeedbackEditorInputContribution.js';
 import './agentFeedbackEditorWidgetContribution.js';
 import './agentFeedbackOverviewRulerContribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Event } from '../../../../base/common/event.js';
 import { Disposable, MutableDisposable } from '../../../../base/common/lifecycle.js';
 import { autorun, observableFromEvent } from '../../../../base/common/observable.js';
@@ -43,8 +44,10 @@ class ActiveSessionFeedbackContextContribution extends Disposable implements IWo
 		@ISessionsService sessionsService: ISessionsService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService})`);
 
 		const contextKey = hasActiveSessionAgentFeedback.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService}): contextKey → ${contextKey}`);
 		const menuRegistration = this._register(new MutableDisposable());
 
 		const feedbackChanged = observableFromEvent(
@@ -53,15 +56,20 @@ class ActiveSessionFeedbackContextContribution extends Disposable implements IWo
 			e => e,
 		);
 
+		consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService}): menuRegistration → ${menuRegistration}`);
 		this._register(autorun(reader => {
 			feedbackChanged.read(reader);
 			menuRegistration.clear();
 			const sessionResource = agentFeedbackService.activeFeedbackSessionResource.read(reader);
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService}): sessionResource → ${sessionResource}`);
 			const feedback = agentFeedbackService.getFeedback(sessionResource);
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService}): feedback → ${feedback}`);
 			const count = feedback.filter(item => item.state === AgentFeedbackState.Accepted).length;
+			consoleObservableLogger.debug(`constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService}): count → ${count}`);
 			contextKey.set(count > 0);
 
 			if (count > 0) {
+				consoleObservableLogger.debug(`<<< Exiting constructor(contextKeyService=${contextKeyService},agentFeedbackService=${agentFeedbackService},sessionsService=${sessionsService})`);
 				menuRegistration.value = MenuRegistry.appendMenuItem(MenuId.AgentsChangesPrimaryActionSubMenu, {
 					command: {
 						id: submitActiveSessionFeedbackActionId,
@@ -97,6 +105,7 @@ class AgentFeedbackAttachmentWidgetContribution {
 		@IChatAttachmentWidgetRegistry registry: IChatAttachmentWidgetRegistry,
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(registry=${registry},instantiationService=${instantiationService})`);
 		registry.registerFactory('agentFeedback', (attachment, options, container) => {
 			return instantiationService.createInstance(AgentFeedbackAttachmentWidget, attachment as IAgentFeedbackVariableEntry, options, container);
 		});

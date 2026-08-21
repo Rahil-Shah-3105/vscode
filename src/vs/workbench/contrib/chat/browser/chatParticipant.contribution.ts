@@ -24,6 +24,7 @@ import { IViewContainersRegistry, IViewDescriptor, IViewsRegistry, ViewContainer
 import { Extensions, IExtensionFeaturesRegistry, IExtensionFeatureTableRenderer, IRenderedData, IRowData, ITableData } from '../../../services/extensionManagement/common/extensionFeatures.js';
 import { isProposedApiEnabled } from '../../../services/extensions/common/extensions.js';
 import * as extensionsRegistry from '../../../services/extensions/common/extensionsRegistry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { showExtensionsWithIdsCommandId } from '../../extensions/browser/extensionsActions.js';
 import { IExtension, IExtensionsWorkbenchService } from '../../extensions/common/extensions.js';
 import { IChatAgentData, IChatAgentService } from '../common/participants/chatAgents.js';
@@ -221,11 +222,13 @@ export class ChatExtensionPointHandler implements IWorkbenchContribution {
 	constructor(
 		@IChatAgentService private readonly _chatAgentService: IChatAgentService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_chatAgentService=${_chatAgentService})`);
 		this.handleAndRegisterChatExtensions();
 	}
 
 	private handleAndRegisterChatExtensions(): void {
 		chatParticipantExtensionPoint.setHandler((extensions, delta) => {
+			consoleObservableLogger.debug('>>> Entering handleAndRegisterChatExtensions()');
 			for (const extension of delta.added) {
 				for (const providerDescriptor of extension.value) {
 					if (!providerDescriptor.name?.match(/^[\w-]+$/)) {
@@ -305,6 +308,7 @@ export class ChatExtensionPointHandler implements IWorkbenchContribution {
 						);
 					} catch (e) {
 						extension.collector.error(`Failed to register participant ${providerDescriptor.id}: ${toErrorMessage(e, true)}`);
+						consoleObservableLogger.error('Exception in handleAndRegisterChatExtensions():', (e as Error).message, e);
 					}
 				}
 			}
@@ -312,6 +316,7 @@ export class ChatExtensionPointHandler implements IWorkbenchContribution {
 			for (const extension of delta.removed) {
 				for (const providerDescriptor of extension.value) {
 					this._participantRegistrationDisposables.deleteAndDispose(getParticipantKey(extension.description.identifier, providerDescriptor.id));
+					consoleObservableLogger.debug('<<< Exiting handleAndRegisterChatExtensions()');
 				}
 			}
 		});
@@ -319,6 +324,8 @@ export class ChatExtensionPointHandler implements IWorkbenchContribution {
 }
 
 function getParticipantKey(extensionId: ExtensionIdentifier, participantName: string): string {
+	consoleObservableLogger.debug('>>> Entering getParticipantKey()');
+	consoleObservableLogger.debug('<<< Exiting getParticipantKey()');
 	return `${extensionId.value}_${participantName}`;
 }
 
@@ -333,6 +340,7 @@ export class ChatCompatibilityNotifier extends Disposable implements IWorkbenchC
 		@IProductService private readonly productService: IProductService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionsWorkbenchService=${extensionsWorkbenchService},contextKeyService=${contextKeyService},productService=${productService})`);
 
 		// It may be better to have some generic UI for this, for any extension that is incompatible,
 		// but this is only enabled for Chat now and it needs to be obvious.
@@ -341,32 +349,42 @@ export class ChatCompatibilityNotifier extends Disposable implements IWorkbenchC
 			extensionsWorkbenchService.onDidChangeExtensionsNotification,
 			() => {
 				const notification = extensionsWorkbenchService.getExtensionsNotification();
+				consoleObservableLogger.debug(`constructor(extensionsWorkbenchService=${extensionsWorkbenchService},contextKeyService=${contextKeyService},productService=${productService}): isInvalid → ${isInvalid}`);
+				consoleObservableLogger.debug(`constructor(extensionsWorkbenchService=${extensionsWorkbenchService},contextKeyService=${contextKeyService},productService=${productService}): notification → ${notification}`);
 				const chatExtension = notification?.extensions.find(ext => ExtensionIdentifier.equals(ext.identifier.id, this.productService.defaultChatAgent?.chatExtensionId));
 				if (chatExtension) {
+					consoleObservableLogger.debug(`constructor(extensionsWorkbenchService=${extensionsWorkbenchService},contextKeyService=${contextKeyService},productService=${productService}): chatExtension → ${chatExtension}`);
 					isInvalid.set(true);
 					this.registerWelcomeView(chatExtension);
 				} else {
 					isInvalid.set(false);
+					consoleObservableLogger.debug(`<<< Exiting constructor(extensionsWorkbenchService=${extensionsWorkbenchService},contextKeyService=${contextKeyService},productService=${productService})`);
 				}
 			}
 		));
 	}
 
 	private registerWelcomeView(chatExtension: IExtension) {
+		consoleObservableLogger.debug('>>> Entering registerWelcomeView()');
 		if (this.registeredWelcomeView) {
 			return;
 		}
 
 		this.registeredWelcomeView = true;
 		const showExtensionLabel = localize('showExtension', "Show Extension");
+		consoleObservableLogger.debug(`registerWelcomeView(): this.registeredWelcomeView → ${this.registeredWelcomeView}`);
+		consoleObservableLogger.debug(`registerWelcomeView(): showExtensionLabel → ${showExtensionLabel}`);
 		const mainMessage = localize('chatFailErrorMessage', "Chat failed to load because the installed version of the Copilot Chat extension is not compatible with this version of {0}. Please ensure that the Copilot Chat extension is up to date.", this.productService.nameLong);
 		const commandButton = `[${showExtensionLabel}](${createCommandUri(showExtensionsWithIdsCommandId, [this.productService.defaultChatAgent?.chatExtensionId])})`;
+		consoleObservableLogger.debug(`registerWelcomeView(): mainMessage → ${mainMessage}`);
+		consoleObservableLogger.debug(`registerWelcomeView(): commandButton → ${commandButton}`);
 		const versionMessage = `Copilot Chat version: ${chatExtension.version}`;
 		const viewsRegistry = Registry.as<IViewsRegistry>(ViewExtensions.ViewsRegistry);
 		this._register(viewsRegistry.registerViewWelcomeContent(ChatViewId, {
 			content: [mainMessage, commandButton, versionMessage].join('\n\n'),
 			when: ChatContextKeys.extensionInvalid,
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerWelcomeView()');
 	}
 }
 
@@ -374,12 +392,17 @@ class ChatParticipantDataRenderer extends Disposable implements IExtensionFeatur
 	readonly type = 'table';
 
 	shouldRender(manifest: IExtensionManifest): boolean {
+		consoleObservableLogger.debug(`>>> Entering shouldRender(manifest=${manifest})`);
+		consoleObservableLogger.debug(`<<< Exiting shouldRender(manifest=${manifest})`);
 		return !!manifest.contributes?.chatParticipants;
 	}
 
 	render(manifest: IExtensionManifest): IRenderedData<ITableData> {
 		const nonDefaultContributions = manifest.contributes?.chatParticipants?.filter(c => !c.isDefault) ?? [];
+		consoleObservableLogger.debug(`render(manifest=${manifest}): nonDefaultContributions → ${nonDefaultContributions}`);
 		if (!nonDefaultContributions.length) {
+			consoleObservableLogger.debug(`>>> Entering render(manifest=${manifest})`);
+			consoleObservableLogger.debug(`<<< Exiting render(manifest=${manifest})`);
 			return { data: { headers: [], rows: [] }, dispose: () => { } };
 		}
 

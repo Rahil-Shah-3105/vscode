@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { status } from '../../../../base/browser/ui/aria/aria.js';
 import { KeybindingLabel } from '../../../../base/browser/ui/keybindingLabel/keybindingLabel.js';
 import { Event } from '../../../../base/common/event.js';
@@ -53,13 +54,18 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 			}
 		}));
 		this.editor.addContentWidget(this);
+		consoleObservableLogger.debug(`constructor(editor=${editor},configurationService=${configurationService},keybindingService=${keybindingService}): onDidFocusEditorText → ${onDidFocusEditorText}`);
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return ReplInputHintContentWidget.ID;
 	}
 
 	getPosition(): IContentWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return {
 			position: { lineNumber: 1, column: 1 },
 			preference: [ContentWidgetPositionPreference.EXACT]
@@ -68,6 +74,7 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 
 	getDomNode(): HTMLElement {
 		if (!this.domNode) {
+			consoleObservableLogger.debug('>>> Entering getDomNode()');
 			this.domNode = dom.$('.empty-editor-hint');
 			this.domNode.style.width = 'max-content';
 			this.domNode.style.paddingLeft = '4px';
@@ -80,6 +87,7 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 
 			this.editor.applyFontInfo(this.domNode);
 			const lineHeight = this.editor.getLineHeightForPosition(new Position(1, 1));
+			consoleObservableLogger.debug('<<< Exiting getDomNode()');
 			this.domNode.style.lineHeight = lineHeight + 'px';
 		}
 
@@ -87,6 +95,7 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 	}
 
 	private setHint() {
+		consoleObservableLogger.debug('>>> Entering setHint()');
 		if (!this.domNode) {
 			return;
 		}
@@ -95,17 +104,22 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 		}
 
 		const hintElement = dom.$('div.empty-hint-text');
+		consoleObservableLogger.debug(`setHint(): hintElement → ${hintElement}`);
 		hintElement.style.cursor = 'text';
 		hintElement.style.whiteSpace = 'nowrap';
 
 		const keybinding = this.getKeybinding();
+		consoleObservableLogger.debug(`setHint(): keybinding → ${keybinding}`);
 		const keybindingHintLabel = keybinding?.getLabel();
+		consoleObservableLogger.debug(`setHint(): keybindingHintLabel → ${keybindingHintLabel}`);
 
 		if (keybinding && keybindingHintLabel) {
 			const actionPart = localize('emptyHintText', 'Press {0} to execute. ', keybindingHintLabel);
+			consoleObservableLogger.debug(`setHint(): actionPart → ${actionPart}`);
 
 			const [before, after] = actionPart.split(keybindingHintLabel).map((fragment) => {
 				const hintPart = dom.$('span', undefined, fragment);
+				consoleObservableLogger.debug(`setHint(): hintPart → ${hintPart}`);
 				hintPart.style.fontStyle = 'italic';
 				return hintPart;
 			});
@@ -124,21 +138,29 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 			this.domNode.append(hintElement);
 
 			const helpKeybinding = this.keybindingService.lookupKeybinding(AccessibilityCommandId.OpenAccessibilityHelp)?.getLabel();
+			consoleObservableLogger.debug(`setHint(): helpKeybinding → ${helpKeybinding}`);
 			const helpInfo = helpKeybinding
 				? localize('ReplInputAriaLabelHelp', "Use {0} for accessibility help. ", helpKeybinding)
 				: localize('ReplInputAriaLabelHelpNoKb', "Run the Open Accessibility Help command for more information. ");
 
 			this.ariaLabel = actionPart.concat(helpInfo, localize('disableHint', ' Toggle {0} in settings to disable this hint.', AccessibilityVerbositySettingId.ReplEditor));
 		}
+		consoleObservableLogger.debug('<<< Exiting setHint()');
 	}
 
 	private getKeybinding() {
+		consoleObservableLogger.debug('>>> Entering getKeybinding()');
 		const keybindings = this.keybindingService.lookupKeybindings('interactive.execute');
 		const shiftEnterConfig = this.configurationService.getValue(ReplEditorSettings.executeWithShiftEnter);
+		consoleObservableLogger.debug(`getKeybinding(): keybindings → ${keybindings}`);
 		const hasEnterChord = (kb: ResolvedKeybinding, modifier: string = '') => {
+			consoleObservableLogger.debug(`>>> Entering hasEnterChord(kb=${kb},modifier=${modifier})`);
 			const chords = kb.getDispatchChords();
 			const chord = modifier + 'Enter';
+			consoleObservableLogger.debug(`hasEnterChord(kb=${kb},modifier=${modifier}): chords → ${chords}`);
+			consoleObservableLogger.debug(`hasEnterChord(kb=${kb},modifier=${modifier}): chord → ${chord}`);
 			const chordAlt = modifier + '[Enter]';
+			consoleObservableLogger.debug(`hasEnterChord(kb=${kb},modifier=${modifier}): chordAlt → ${chordAlt}`);
 			return chords.length === 1 && (chords[0] === chord || chords[0] === chordAlt);
 		};
 
@@ -149,6 +171,7 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 			}
 		} else {
 			let keybinding = keybindings.find(kb => hasEnterChord(kb));
+			consoleObservableLogger.debug(`getKeybinding(): keybinding → ${keybinding}`);
 			if (keybinding) {
 				return keybinding;
 			}
@@ -159,12 +182,15 @@ export class ReplInputHintContentWidget extends Disposable implements IContentWi
 			}
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getKeybinding()');
 		return keybindings?.[0];
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		this.editor.removeContentWidget(this);
 		this.label?.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

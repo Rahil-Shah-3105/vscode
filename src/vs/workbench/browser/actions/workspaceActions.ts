@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,11 +43,16 @@ export class OpenFileAction extends Action2 {
 				primary: KeyMod.CtrlCmd | KeyCode.KeyO
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, data?: ITelemetryData): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},data=${data})`);
 		const fileDialogService = accessor.get(IFileDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},data=${data}): fileDialogService → ${fileDialogService}`);
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return fileDialogService.pickFileAndOpen({ forceNewWindow: false, telemetryExtraData: data });
 	}
 }
@@ -286,6 +292,7 @@ class SaveWorkspaceAsAction extends Action2 {
 					return workspaceEditingService.saveAndEnterWorkspace(configPathUri);
 			}
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspaceEditingService → ${workspaceEditingService}`);
 	}
 }
 

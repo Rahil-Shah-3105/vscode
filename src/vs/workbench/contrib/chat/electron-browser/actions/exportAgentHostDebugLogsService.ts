@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,7 +39,12 @@ class NativeAgentHostDebugLogsExportService implements IAgentHostDebugLogsExport
 			availableFileSystems: [Schemas.file],
 		});
 
+		consoleObservableLogger.debug(`save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact}): defaultUri → ${defaultUri}`);
+		consoleObservableLogger.debug(`save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact}): saveUri → ${saveUri}`);
 		if (!saveUri) {
+			consoleObservableLogger.debug(`>>> Entering save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact})`);
+			consoleObservableLogger.error(`Exception in save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact})`);
 			return false;
 		}
 
@@ -54,6 +60,7 @@ class NativeAgentHostDebugLogsExportService implements IAgentHostDebugLogsExport
 				throw new Error(`Expected an Agent Host debug-log archive, got ${artifact.kind}`);
 			}
 			let localHostArchive = artifact.resource;
+			consoleObservableLogger.debug(`save(exportName=${exportName},files=${files},hostArtifact=${hostArtifact}): localHostArchive → ${localHostArchive}`);
 			if (artifact.resource.scheme !== Schemas.file) {
 				// The archive lives on a remote agent host. Stream it down in
 				// bounded chunks rather than pulling the whole thing over in a

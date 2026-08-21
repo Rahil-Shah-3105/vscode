@@ -5,6 +5,7 @@
 
 
 import type { Parser, Language, Query } from '@vscode/tree-sitter-wasm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IReader, ObservablePromise } from '../../../../base/common/observable.js';
 import { ITreeSitterLibraryService } from '../../../../editor/common/services/treeSitter/treeSitterLibraryService.js';
 import { importAMDNodeModule } from '../../../../amdX.js';
@@ -26,7 +27,9 @@ const MODULE_LOCATION_SUBPATH = `@vscode/tree-sitter-wasm/wasm`;
 const FILENAME_TREESITTER_WASM = `tree-sitter.wasm`;
 
 export function getModuleLocation(environmentService: IEnvironmentService): AppResourcePath {
+	consoleObservableLogger.debug(`>>> Entering getModuleLocation(environmentService=${environmentService})`);
 	const useAsarUnpacked = environmentService.isBuilt && !isWeb;
+	consoleObservableLogger.debug(`getModuleLocation(environmentService=${environmentService}): useAsarUnpacked → ${useAsarUnpacked}`);
 	return `${useAsarUnpacked ? nodeModulesAsarUnpackedPath : nodeModulesPath}/${MODULE_LOCATION_SUBPATH}`;
 }
 
@@ -40,10 +43,12 @@ export class TreeSitterLibraryService extends Disposable implements ITreeSitterL
 		const isTest = this.isTest;
 		await TreeSitter.Parser.init({
 			locateFile(_file: string, _folder: string) {
+				consoleObservableLogger.debug(`>>> Entering locateFile(_file=${_file},_folder=${_folder})`);
 				const location: AppResourcePath = `${getModuleLocation(environmentService)}/${FILENAME_TREESITTER_WASM}`;
 				if (isTest) {
 					return FileAccess.asFileUri(location).toString(true);
 				} else {
+					consoleObservableLogger.debug(`<<< Exiting locateFile(_file=${_file},_folder=${_folder})`);
 					return FileAccess.asBrowserUri(location).toString(true);
 				}
 			}
@@ -74,13 +79,19 @@ export class TreeSitterLibraryService extends Disposable implements ITreeSitterL
 
 	private readonly _injectionQueries = new CachedFunction({ getCacheKey: JSON.stringify }, (arg: { languageId: string; kind: 'injections' | 'highlights' }) => {
 		const loadQuerySource = async () => {
+			consoleObservableLogger.debug('>>> Entering loadQuerySource()');
 			const injectionsQueriesLocation: AppResourcePath = `vs/editor/common/languages/${arg.kind}/${arg.languageId}.scm`;
 			const uri = FileAccess.asFileUri(injectionsQueriesLocation);
+			consoleObservableLogger.debug(`loadQuerySource(): uri → ${uri}`);
 			if (!this._fileService.hasProvider(uri)) {
 				return undefined;
 			}
 			const query = await tryReadFile(this._fileService, uri);
 			if (query === undefined) {
+				consoleObservableLogger.debug(`>>> Entering tryReadFile(fileService=${fileService},uri=${uri})`);
+				consoleObservableLogger.error(`Exception in tryReadFile(fileService=${fileService},uri=${uri}): ${(e as Error).message}`, e);
+				consoleObservableLogger.debug(`<<< Exiting tryReadFile(fileService=${fileService},uri=${uri})`);
+			consoleObservableLogger.debug(`loadQuerySource(): query → ${query}`);
 				return undefined;
 			}
 			return query.value.toString();
@@ -115,44 +126,61 @@ export class TreeSitterLibraryService extends Disposable implements ITreeSitterL
 	}
 
 	supportsLanguage(languageId: string, reader: IReader | undefined): boolean {
+		consoleObservableLogger.debug(`>>> Entering supportsLanguage(languageId=${languageId},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting supportsLanguage(languageId=${languageId},reader=${reader})`);
 		return this._supportsLanguage.get(languageId).read(reader);
 	}
 
 	async getParserClass(): Promise<typeof Parser> {
+		consoleObservableLogger.debug('>>> Entering getParserClass()');
 		const treeSitter = await this._treeSitterImport.value;
+		consoleObservableLogger.debug('<<< Exiting getParserClass()');
 		return treeSitter.Parser;
 	}
 
 	getLanguage(languageId: string, ignoreSupportsCheck: boolean, reader: IReader | undefined): Language | undefined {
 		if (!ignoreSupportsCheck && !this.supportsLanguage(languageId, reader)) {
+			consoleObservableLogger.debug(`>>> Entering getLanguage(languageId=${languageId},ignoreSupportsCheck=${ignoreSupportsCheck},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting getLanguage(languageId=${languageId},ignoreSupportsCheck=${ignoreSupportsCheck},reader=${reader})`);
 			return undefined;
 		}
 		const lang = this._languagesCache.get(languageId).resolvedValue.read(reader);
+		consoleObservableLogger.debug(`getLanguage(languageId=${languageId},ignoreSupportsCheck=${ignoreSupportsCheck},reader=${reader}): lang → ${lang}`);
 		return lang;
 	}
 
 	async getLanguagePromise(languageId: string): Promise<Language | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getLanguagePromise(languageId=${languageId})`);
+		consoleObservableLogger.debug(`<<< Exiting getLanguagePromise(languageId=${languageId})`);
 		return this._languagesCache.get(languageId).promise;
 	}
 
 	getInjectionQueries(languageId: string, reader: IReader | undefined): Query | null | undefined {
 		if (!this.supportsLanguage(languageId, reader)) {
+			consoleObservableLogger.debug(`>>> Entering getInjectionQueries(languageId=${languageId},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting getInjectionQueries(languageId=${languageId},reader=${reader})`);
 			return undefined;
 		}
 		const query = this._injectionQueries.get({ languageId, kind: 'injections' }).read(reader);
+		consoleObservableLogger.debug(`getInjectionQueries(languageId=${languageId},reader=${reader}): query → ${query}`);
 		return query;
 	}
 
 	getHighlightingQueries(languageId: string, reader: IReader | undefined): Query | null | undefined {
 		if (!this.supportsLanguage(languageId, reader)) {
+			consoleObservableLogger.debug(`>>> Entering getHighlightingQueries(languageId=${languageId},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting getHighlightingQueries(languageId=${languageId},reader=${reader})`);
 			return undefined;
 		}
 		const query = this._injectionQueries.get({ languageId, kind: 'highlights' }).read(reader);
+		consoleObservableLogger.debug(`getHighlightingQueries(languageId=${languageId},reader=${reader}): query → ${query}`);
 		return query;
 	}
 
 	async createQuery(language: Language, querySource: string): Promise<Query> {
+		consoleObservableLogger.debug(`>>> Entering createQuery(language=${language},querySource=${querySource})`);
 		const treeSitter = await this._treeSitterImport.value;
+		consoleObservableLogger.debug(`<<< Exiting createQuery(language=${language},querySource=${querySource})`);
 		return new treeSitter.Query(language, querySource);
 	}
 }
@@ -160,9 +188,12 @@ export class TreeSitterLibraryService extends Disposable implements ITreeSitterL
 async function tryReadFile(fileService: IFileService, uri: URI): Promise<IFileContent | undefined> {
 	try {
 		const result = await fileService.readFile(uri);
+		consoleObservableLogger.debug(`tryReadFile(fileService=${fileService},uri=${uri}): result → ${result}`);
 		return result;
 	} catch (e) {
+		consoleObservableLogger.debug(`>>> Entering tryReadFile(fileService=${fileService},uri=${uri})`);
 		if (toFileOperationResult(e) === FileOperationResult.FILE_NOT_FOUND) {
+			consoleObservableLogger.error(`Exception in tryReadFile(fileService=${fileService},uri=${uri}): ${(e as Error).message}`, e);
 			return undefined;
 		}
 		throw e;

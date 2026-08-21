@@ -14,6 +14,7 @@ import { IEditorModel } from '../../../../editor/common/editorCommon.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import { ITextModel } from '../../../../editor/common/model.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IMenuService, MenuId, MenuItemAction } from '../../../../platform/actions/common/actions.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -155,13 +156,16 @@ export class AdapterManager extends Disposable implements IAdapterManager {
 	}
 
 	private updateTaskLabels() {
+		consoleObservableLogger.debug('>>> Entering updateTaskLabels()');
 		this.tasksService.getKnownTasks().then(tasks => {
 			this.taskLabels = tasks.map(task => task._label);
 			this.updateDebugAdapterSchema();
 		});
+		consoleObservableLogger.debug('<<< Exiting updateTaskLabels()');
 	}
 
 	private updateDebugAdapterSchema() {
+		consoleObservableLogger.debug('>>> Entering updateDebugAdapterSchema()');
 		// update the schema to include all attributes, snippets and types from extensions.
 		const items = (<IJSONSchema>launchSchema.properties!['configurations'].items);
 		const taskSchema = TaskDefinitionRegistry.getJsonSchema();
@@ -220,6 +224,7 @@ export class AdapterManager extends Disposable implements IAdapterManager {
 			}
 		});
 		jsonRegistry.registerSchema(launchSchemaId, launchSchema);
+		consoleObservableLogger.debug('<<< Exiting updateDebugAdapterSchema()');
 	}
 
 	registerDebugAdapterFactory(debugTypes: string[], debugAdapterLauncher: IDebugAdapterFactory): IDisposable {

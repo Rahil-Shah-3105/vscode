@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,7 +37,9 @@ export class LanguageModelIgnoredFilesService implements ILanguageModelIgnoredFi
 	registerIgnoredFileProvider(provider: ILanguageModelIgnoredFileProvider): IDisposable {
 		this._providers.add(provider);
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerIgnoredFileProvider(provider=${provider})`);
 			this._providers.delete(provider);
+		consoleObservableLogger.debug(`<<< Exiting registerIgnoredFileProvider(provider=${provider})`);
 		});
 	}
 }

@@ -7,6 +7,7 @@ import { Disposable, Command, EventEmitter, Event, workspace, Uri, l10n } from '
 import { Repository } from './repository';
 import { anyEvent, dispose, filterEvent } from './util';
 import type { Branch, RemoteSourcePublisher } from './api/git';
+import logger from "./utils/logger.js";
 import { RefType } from './api/git.constants';
 import { IRemoteSourcePublisherRegistry } from './remotePublisher';
 import { CheckoutOperation, CheckoutTrackingOperation, OperationKind } from './operation';
@@ -26,20 +27,26 @@ class CheckoutStatusBar {
 	private _state: CheckoutStatusBarState;
 	private get state() { return this._state; }
 	private set state(state: CheckoutStatusBarState) {
+		logger.debug(`>>> Entering state(state=${state})`);
 		this._state = state;
 		this._onDidChange.fire();
+		logger.debug(`state(state=${state}): this._state → ${this._state}`);
 	}
 
 	constructor(private repository: Repository) {
+		logger.debug(`>>> Entering constructor(Repository=${Repository})`);
 		this._state = {
 			isCheckoutRunning: false,
 			isCommitRunning: false,
 			isSyncRunning: false
 		};
+		const startTime: number = Date.now();
 
 		repository.onDidChangeOperations(this.onDidChangeOperations, this, this.disposables);
+		logger.debug(`constructor(Repository=${Repository}): this._state → ${this._state}`);
 		repository.onDidRunGitStatus(this._onDidChange.fire, this._onDidChange, this.disposables);
 		repository.onDidChangeBranchProtection(this._onDidChange.fire, this._onDidChange, this.disposables);
+		logger.debug(`<<< Exiting constructor(Repository=${Repository})`);
 	}
 
 	get command(): Command | undefined {
@@ -62,6 +69,8 @@ class CheckoutStatusBar {
 
 	private getIcon(): string {
 		if (!this.repository.HEAD) {
+			logger.debug('>>> Entering getIcon()');
+			logger.debug('<<< Exiting getIcon()');
 			return '';
 		}
 
@@ -85,6 +94,7 @@ class CheckoutStatusBar {
 					return '$(git-branch)';
 			}
 		}
+		logger.info(`getIcon()=: database operation took ${Date.now() - startTime} ms`);
 
 		// Tag
 		if (this.repository.HEAD.type === RefType.Tag) {
@@ -97,6 +107,8 @@ class CheckoutStatusBar {
 
 	private getTooltip(): string {
 		if (this.state.isCheckoutRunning) {
+			logger.debug('>>> Entering getTooltip()');
+			logger.debug('<<< Exiting getTooltip()');
 			return l10n.t('Checking Out Branch/Tag...');
 		}
 
@@ -113,6 +125,7 @@ class CheckoutStatusBar {
 	}
 
 	private onDidChangeOperations(): void {
+		logger.debug('>>> Entering onDidChangeOperations()');
 		const isCommitRunning = this.repository.operations.isRunning(OperationKind.Commit);
 		const isCheckoutRunning = this.repository.operations.isRunning(OperationKind.Checkout) ||
 			this.repository.operations.isRunning(OperationKind.CheckoutTracking);
@@ -121,10 +134,16 @@ class CheckoutStatusBar {
 			this.repository.operations.isRunning(OperationKind.Pull);
 
 		this.state = { ...this.state, isCheckoutRunning, isCommitRunning, isSyncRunning };
+		logger.debug(`onDidChangeOperations(): this.state → ${this.state}`);
+		logger.debug(`onDidChangeOperations(): isCommitRunning → ${isCommitRunning}`);
+		logger.debug(`onDidChangeOperations(): isCheckoutRunning → ${isCheckoutRunning}`);
+		logger.debug(`onDidChangeOperations(): isSyncRunning → ${isSyncRunning}`);
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this.disposables.forEach(d => d.dispose());
+		logger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -152,6 +171,7 @@ class SyncStatusBar {
 	}
 
 	constructor(private repository: Repository, private remoteSourcePublisherRegistry: IRemoteSourcePublisherRegistry) {
+		logger.debug(`>>> Entering constructor(Repository=${Repository},IRemoteSourcePublisherRegistry=${IRemoteSourcePublisherRegistry})`);
 		this._state = {
 			enabled: true,
 			isCheckoutRunning: false,
@@ -163,21 +183,28 @@ class SyncStatusBar {
 		};
 
 		repository.onDidRunGitStatus(this.onDidRunGitStatus, this, this.disposables);
+		logger.debug(`constructor(Repository=${Repository},IRemoteSourcePublisherRegistry=${IRemoteSourcePublisherRegistry}): this._state → ${this._state}`);
 		repository.onDidChangeOperations(this.onDidChangeOperations, this, this.disposables);
 
 		anyEvent(remoteSourcePublisherRegistry.onDidAddRemoteSourcePublisher, remoteSourcePublisherRegistry.onDidRemoveRemoteSourcePublisher)
 			(this.onDidChangeRemoteSourcePublishers, this, this.disposables);
 
 		const onEnablementChange = filterEvent(workspace.onDidChangeConfiguration, e => e.affectsConfiguration('git.enableStatusBarSync'));
+		logger.debug(`constructor(Repository=${Repository},IRemoteSourcePublisherRegistry=${IRemoteSourcePublisherRegistry}): onEnablementChange → ${onEnablementChange}`);
 		onEnablementChange(this.updateEnablement, this, this.disposables);
 		this.updateEnablement();
+		logger.debug(`<<< Exiting constructor(Repository=${Repository},IRemoteSourcePublisherRegistry=${IRemoteSourcePublisherRegistry})`);
 	}
 
 	private updateEnablement(): void {
+		logger.debug('>>> Entering updateEnablement()');
 		const config = workspace.getConfiguration('git', Uri.file(this.repository.root));
+		logger.debug(`updateEnablement(): config → ${config}`);
 		const enabled = config.get<boolean>('enableStatusBarSync', true);
+		logger.debug(`updateEnablement(): enabled → ${enabled}`);
 
 		this.state = { ... this.state, enabled };
+		logger.debug(`updateEnablement(): this.state → ${this.state}`);
 	}
 
 	private onDidChangeOperations(): void {
@@ -192,18 +219,22 @@ class SyncStatusBar {
 	}
 
 	private onDidRunGitStatus(): void {
+		logger.debug('>>> Entering onDidRunGitStatus()');
 		this.state = {
 			...this.state,
 			hasRemotes: this.repository.remotes.length > 0,
 			HEAD: this.repository.HEAD
 		};
+		logger.debug(`onDidRunGitStatus(): this.state → ${this.state}`);
 	}
 
 	private onDidChangeRemoteSourcePublishers(): void {
+		logger.debug('>>> Entering onDidChangeRemoteSourcePublishers()');
 		this.state = {
 			...this.state,
 			remoteSourcePublishers: this.remoteSourcePublisherRegistry.getRemoteSourcePublishers()
 		};
+		logger.debug(`onDidChangeRemoteSourcePublishers(): this.state → ${this.state}`);
 	}
 
 	get command(): Command | undefined {
@@ -294,6 +325,7 @@ export class StatusBarCommands {
 	private disposables: Disposable[] = [];
 
 	constructor(private readonly repository: Repository, remoteSourcePublisherRegistry: IRemoteSourcePublisherRegistry) {
+		logger.debug(`>>> Entering constructor(Repository=${Repository},remoteSourcePublisherRegistry=${remoteSourcePublisherRegistry})`);
 		this.syncStatusBar = new SyncStatusBar(repository, remoteSourcePublisherRegistry);
 		this.checkoutStatusBar = new CheckoutStatusBar(repository);
 		this.onDidChange = anyEvent(this.syncStatusBar.onDidChange, this.checkoutStatusBar.onDidChange);

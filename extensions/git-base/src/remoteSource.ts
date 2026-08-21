@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,13 +34,17 @@ class RemoteSourceProviderQuickPick implements Disposable {
 	constructor(private provider: RemoteSourceProvider) { }
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.disposables.forEach(d => d.dispose());
 		this.disposables = [];
 		this.quickpick = undefined;
+		logger.debug(`dispose(): this.disposables → ${this.disposables}`);
+		logger.debug(`dispose(): quickpick → ${quickpick}`);
 		this.isDisposed = true;
 	}
 
 	private ensureQuickPick() {
+		logger.debug('>>> Entering ensureQuickPick()');
 		if (!this.quickpick) {
 			this.quickpick = window.createQuickPick();
 			this.disposables.push(this.quickpick);
@@ -50,19 +55,24 @@ class RemoteSourceProviderQuickPick implements Disposable {
 				this.disposables.push(this.quickpick.onDidChangeValue(this.onDidChangeValue, this));
 			} else {
 				this.quickpick.placeholder = this.provider.placeholder ?? l10n.t('Repository name');
+				logger.debug('<<< Exiting ensureQuickPick()');
 			}
 		}
 	}
 
 	@debounce(300)
 	private onDidChangeValue(): void {
+		logger.debug('>>> Entering onDidChangeValue()');
 		this.query();
+		logger.debug('<<< Exiting onDidChangeValue()');
 	}
 
 	@throttle
 	private async query(): Promise<void> {
 		try {
 			if (this.isDisposed) {
+				logger.debug('>>> Entering query()');
+				logger.debug('<<< Exiting query()');
 				return;
 			}
 			this.ensureQuickPick();
@@ -70,6 +80,7 @@ class RemoteSourceProviderQuickPick implements Disposable {
 			this.quickpick!.show();
 
 			const remoteSources = await this.provider.getRemoteSources(this.quickpick?.value) || [];
+			logger.debug(`query(): remoteSources → ${remoteSources}`);
 			// The user may have cancelled the picker in the meantime
 			if (this.isDisposed) {
 				return;
@@ -102,21 +113,27 @@ class RemoteSourceProviderQuickPick implements Disposable {
 	async pick(): Promise<RemoteSource | undefined> {
 		await this.query();
 		if (this.isDisposed) {
+			logger.debug('>>> Entering pick()');
 			return;
 		}
 		const result = await getQuickPickResult(this.quickpick!);
+		logger.debug(`pick(): result → ${result}`);
 		return result?.remoteSource;
 	}
 }
 
 export async function getRemoteSourceActions(model: Model, url: string): Promise<RemoteSourceAction[]> {
 	const providers = model.getRemoteProviders();
+	logger.debug(`getRemoteSourceActions(model=${model},url=${url}): providers → ${providers}`);
 
 	const remoteSourceActions = [];
 	for (const provider of providers) {
+		logger.debug(`>>> Entering getRemoteSourceActions(model=${model},url=${url})`);
 		const providerActions = await provider.getRemoteSourceActions?.(url);
 		if (providerActions?.length) {
+			logger.debug(`getRemoteSourceActions(model=${model},url=${url}): providerActions → ${providerActions}`);
 			remoteSourceActions.push(...providerActions);
+		logger.debug(`<<< Exiting getRemoteSourceActions(model=${model},url=${url})`);
 		}
 	}
 
@@ -128,12 +145,14 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 export async function pickRemoteSource(model: Model, options: PickRemoteSourceOptions & { branch: true }): Promise<PickRemoteSourceResult | undefined>;
 export async function pickRemoteSource(model: Model, options: PickRemoteSourceOptions = {}): Promise<string | PickRemoteSourceResult | undefined> {
 	const quickpick = window.createQuickPick<(QuickPickItem & { provider?: RemoteSourceProvider; url?: string })>();
+	logger.debug(`>>> Entering pickRemoteSource(model=${model},options=${options})`);
 	quickpick.title = options.title;
 
 	if (options.providerName) {
 		const provider = model.getRemoteProviders()
 			.filter(provider => provider.name === options.providerName)[0];
 
+		logger.debug(`pickRemoteSource(model=${model},options=${options}): provider → ${provider}`);
 		if (provider) {
 			return await pickProviderSource(provider, options);
 		}
@@ -142,6 +161,7 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 	const remoteProviders = model.getRemoteProviders()
 		.map(provider => ({ label: (provider.icon ? `$(${provider.icon}) ` : '') + (options.providerLabel ? options.providerLabel(provider) : provider.name), alwaysShow: true, provider }));
 
+	logger.debug(`pickRemoteSource(model=${model},options=${options}): remoteProviders → ${remoteProviders}`);
 	const recentSources: (QuickPickItem & { url?: string; timestamp: number })[] = [];
 	if (options.showRecentSources) {
 		for (const { provider } of remoteProviders) {
@@ -153,6 +173,7 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 				};
 			});
 			recentSources.push(...sources);
+			logger.debug(`pickRemoteSource(model=${model},options=${options}): sources → ${sources}`);
 		}
 	}
 
@@ -168,6 +189,7 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 		: l10n.t('Provide repository URL or pick a repository source.'));
 
 	const updatePicks = (value?: string) => {
+		logger.debug(`>>> Entering updatePicks(value=${value})`);
 		if (value) {
 			const label = (typeof options.urlLabel === 'string' ? options.urlLabel : options.urlLabel?.(value)) ?? l10n.t('URL');
 			quickpick.items = [{
@@ -180,6 +202,7 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 			];
 		} else {
 			quickpick.items = items;
+			logger.debug(`<<< Exiting updatePicks(value=${value})`);
 		}
 	};
 
@@ -187,6 +210,7 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 	updatePicks();
 
 	const result = await getQuickPickResult(quickpick);
+	logger.debug(`pickRemoteSource(model=${model},options=${options}): result → ${result}`);
 
 	if (result) {
 		if (result.url) {
@@ -196,17 +220,23 @@ export async function pickRemoteSource(model: Model, options: PickRemoteSourceOp
 		}
 	}
 
+	logger.debug(`<<< Exiting pickRemoteSource(model=${model},options=${options})`);
+	logger.debug(`>>> Entering pickProviderSource(provider=${provider},options=${options})`);
+	logger.debug(`<<< Exiting pickProviderSource(provider=${provider},options=${options})`);
 	return undefined;
 }
 
 async function pickProviderSource(provider: RemoteSourceProvider, options: PickRemoteSourceOptions = {}): Promise<string | PickRemoteSourceResult | undefined> {
 	const quickpick = new RemoteSourceProviderQuickPick(provider);
+	logger.debug(`pickProviderSource(provider=${provider},options=${options}): quickpick → ${quickpick}`);
 	const remote = await quickpick.pick();
+	logger.debug(`pickProviderSource(provider=${provider},options=${options}): remote → ${remote}`);
 	quickpick.dispose();
 
 	let url: string | undefined;
 
 	if (remote) {
+		logger.debug(`>>> Entering pickProviderSource(provider=${provider},options=${options})`);
 		if (typeof remote.url === 'string') {
 			url = remote.url;
 		} else if (remote.url.length > 0) {
@@ -223,6 +253,7 @@ async function pickProviderSource(provider: RemoteSourceProvider, options: PickR
 	}
 
 	const branches = await provider.getBranches(url);
+	logger.debug(`pickProviderSource(provider=${provider},options=${options}): branches → ${branches}`);
 
 	if (!branches) {
 		return { url };

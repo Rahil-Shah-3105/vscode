@@ -17,6 +17,7 @@ import { LineTokens } from '../../../../../../editor/common/tokens/lineTokens.js
 import { TextMateTokenizationSupport } from '../../tokenizationSupport/textMateTokenizationSupport.js';
 import { TokenizationSupportWithLineLimit } from '../../tokenizationSupport/tokenizationSupportWithLineLimit.js';
 import type { StackDiff, StateStack, diffStateStacksRefEq } from 'vscode-textmate';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICreateGrammarResult } from '../../../common/TMGrammarFactory.js';
 import { StateDeltas } from './textMateTokenizationWorker.worker.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
@@ -54,22 +55,28 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 		this._tokenizeDebouncer.dispose();
 		super.dispose();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 	}
 
 	public onLanguageId(languageId: string, encodedLanguageId: LanguageId): void {
+		consoleObservableLogger.debug(`>>> Entering onLanguageId(languageId=${languageId},encodedLanguageId=${encodedLanguageId})`);
 		this._languageId = languageId;
 		this._encodedLanguageId = encodedLanguageId;
 		this._resetTokenization();
+		consoleObservableLogger.debug(`onLanguageId(languageId=${languageId},encodedLanguageId=${encodedLanguageId}): this._languageId → ${this._languageId}`);
 	}
 
 	override onEvents(e: IModelChangedEvent): void {
+		consoleObservableLogger.debug(`>>> Entering onEvents(e=${e})`);
 		super.onEvents(e);
 
 		this._tokenizerWithStateStore?.store.acceptChanges(e.changes);
 		this._tokenizeDebouncer.schedule();
+		consoleObservableLogger.debug(`<<< Exiting onEvents(e=${e})`);
 	}
 
 	public acceptMaxTokenizationLineLength(maxTokenizationLineLength: number): void {
@@ -77,19 +84,24 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 	}
 
 	public retokenize(startLineNumber: number, endLineNumberExclusive: number) {
+		consoleObservableLogger.debug(`>>> Entering retokenize(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 		if (this._tokenizerWithStateStore) {
 			this._tokenizerWithStateStore.store.invalidateEndStateRange(new LineRange(startLineNumber, endLineNumberExclusive));
 			this._tokenizeDebouncer.schedule();
+			consoleObservableLogger.debug(`<<< Exiting retokenize(startLineNumber=${startLineNumber},endLineNumberExclusive=${endLineNumberExclusive})`);
 		}
 	}
 
 	private async _resetTokenization() {
+		consoleObservableLogger.debug('>>> Entering _resetTokenization()');
 		this._tokenizerWithStateStore = null;
 
 		const languageId = this._languageId;
+		consoleObservableLogger.debug(`_resetTokenization(): this._tokenizerWithStateStore → ${this._tokenizerWithStateStore}`);
 		const encodedLanguageId = this._encodedLanguageId;
 
 		const r = await this._host.getOrCreateGrammar(languageId, encodedLanguageId);
+		consoleObservableLogger.debug(`_resetTokenization(): r → ${r}`);
 
 		if (this._isDisposed || languageId !== this._languageId || encodedLanguageId !== this._encodedLanguageId || !r) {
 			return;
@@ -116,6 +128,8 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 
 	private async _tokenize(): Promise<void> {
 		if (this._isDisposed || !this._tokenizerWithStateStore) {
+			consoleObservableLogger.debug('>>> Entering _tokenize()');
+			consoleObservableLogger.debug('<<< Exiting _tokenize()');
 			return;
 		}
 
@@ -124,12 +138,14 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 			this._diffStateStacksRefEqFn = diffStateStacksRefEq;
 		}
 
+		consoleObservableLogger.debug(`_tokenize(): this._diffStateStacksRefEqFn → ${this._diffStateStacksRefEqFn}`);
 		const startTime = new Date().getTime();
 
 		while (true) {
 			let tokenizedLines = 0;
 			const tokenBuilder = new ContiguousMultilineTokensBuilder();
 			const stateDeltaBuilder = new StateDeltaBuilder();
+			consoleObservableLogger.debug(`_tokenize(): stateDeltaBuilder → ${stateDeltaBuilder}`);
 			const fontTokensUpdate: IAnnotationUpdate<IFontTokenOption>[] = [];
 
 			while (true) {
@@ -142,8 +158,10 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 
 				const text = this._lines[lineToTokenize.lineNumber - 1];
 				const r = this._tokenizerWithStateStore.tokenizationSupport.tokenizeEncoded(text, true, lineToTokenize.startState);
+				consoleObservableLogger.debug(`_tokenize(): r → ${r}`);
 				if (this._tokenizerWithStateStore.store.setEndState(lineToTokenize.lineNumber, r.endState as StateStack)) {
 					const delta = this._diffStateStacksRefEqFn(lineToTokenize.startState, r.endState as StateStack);
+					consoleObservableLogger.debug(`_tokenize(): delta → ${delta}`);
 					stateDeltaBuilder.setState(lineToTokenize.lineNumber, delta);
 				} else {
 					stateDeltaBuilder.setState(lineToTokenize.lineNumber, null);
@@ -165,7 +183,9 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 			}
 
 			const fontUpdate = AnnotationsUpdate.create<IFontTokenOption>(fontTokensUpdate);
+			consoleObservableLogger.debug(`_tokenize(): fontUpdate → ${fontUpdate}`);
 			const serializedFontUpdate = fontUpdate.serialize<IFontTokenOption>(serializeFontTokenOptions());
+			consoleObservableLogger.debug(`_tokenize(): serializedFontUpdate → ${serializedFontUpdate}`);
 			const stateDeltas = stateDeltaBuilder.getStateDeltas();
 			this._host.setTokensAndStates(
 				this._versionId,
@@ -174,7 +194,9 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 				stateDeltas
 			);
 
+			consoleObservableLogger.debug(`_tokenize(): stateDeltas → ${stateDeltas}`);
 			const deltaMs = new Date().getTime() - startTime;
+			consoleObservableLogger.debug(`_tokenize(): deltaMs → ${deltaMs}`);
 			if (deltaMs > 20) {
 				// yield to check for changes
 				setTimeout0(() => this._tokenize());
@@ -187,12 +209,14 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 		const fontTokens: IAnnotationUpdate<IFontTokenOption>[] = [];
 		const offsetAtLineStart = this._getOffsetAtLineStart(lineNumber);
 		const offsetAtNextLineStart = this._getOffsetAtLineStart(lineNumber + 1);
+		consoleObservableLogger.debug(`_getFontTokensUpdate(lineNumber=${lineNumber},r=${r}): offsetAtNextLineStart → ${offsetAtNextLineStart}`);
 		const offsetAtLineEnd = offsetAtNextLineStart > 0 ? offsetAtNextLineStart - 1 : 0;
 		fontTokens.push({
 			range: new OffsetRange(offsetAtLineStart, offsetAtLineEnd),
 			annotation: undefined
 		});
 		if (r.fontInfo.length) {
+			consoleObservableLogger.debug(`>>> Entering _getFontTokensUpdate(lineNumber=${lineNumber},r=${r})`);
 			for (const fontInfo of r.fontInfo) {
 				const offsetAtLineStart = this._getOffsetAtLineStart(lineNumber);
 				fontTokens.push({
@@ -209,7 +233,9 @@ export class TextMateWorkerTokenizer extends MirrorTextModel {
 	}
 
 	private _getOffsetAtLineStart(lineNumber: number): number {
+		consoleObservableLogger.debug(`>>> Entering _getOffsetAtLineStart(lineNumber=${lineNumber})`);
 		this._ensureLineStarts();
+		consoleObservableLogger.debug(`<<< Exiting _getOffsetAtLineStart(lineNumber=${lineNumber})`);
 		return lineNumber - 1 > 0 ? this._lineStarts!.getPrefixSum(lineNumber - 2) : 0;
 	}
 }
@@ -220,14 +246,18 @@ class StateDeltaBuilder {
 
 	public setState(lineNumber: number, stackDiff: StackDiff | null): void {
 		if (lineNumber === this._lastStartLineNumber + 1) {
+			consoleObservableLogger.debug(`>>> Entering setState(lineNumber=${lineNumber},stackDiff=${stackDiff})`);
 			this._stateDeltas[this._stateDeltas.length - 1].stateDeltas.push(stackDiff);
 		} else {
 			this._stateDeltas.push({ startLineNumber: lineNumber, stateDeltas: [stackDiff] });
 		}
 		this._lastStartLineNumber = lineNumber;
+		consoleObservableLogger.debug(`setState(lineNumber=${lineNumber},stackDiff=${stackDiff}): this._lastStartLineNumber → ${this._lastStartLineNumber}`);
 	}
 
 	public getStateDeltas(): StateDeltas[] {
+		consoleObservableLogger.debug('>>> Entering getStateDeltas()');
+		consoleObservableLogger.debug('<<< Exiting getStateDeltas()');
 		return this._stateDeltas;
 	}
 }

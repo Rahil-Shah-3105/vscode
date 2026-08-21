@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -123,10 +124,14 @@ export function registerConfiguration(): IDisposable {
 	});
 	const jsonRegistry = Registry.as<IJSONContributionRegistry>(JSONExtensions.JSONContribution);
 	const registerIgnoredSettingsSchema = () => {
+		consoleObservableLogger.debug('>>> Entering registerIgnoredSettingsSchema()');
 		const disallowedIgnoredSettings = getDisallowedIgnoredSettings();
 		const defaultIgnoredSettings = getDefaultIgnoredSettings();
+		consoleObservableLogger.debug(`registerIgnoredSettingsSchema(): disallowedIgnoredSettings → ${disallowedIgnoredSettings}`);
+		consoleObservableLogger.debug(`registerIgnoredSettingsSchema(): defaultIgnoredSettings → ${defaultIgnoredSettings}`);
 		const settings = Object.keys(allSettings.properties).filter(setting => !defaultIgnoredSettings.includes(setting));
 		const ignoredSettings = defaultIgnoredSettings.filter(setting => !disallowedIgnoredSettings.includes(setting));
+		consoleObservableLogger.debug(`registerIgnoredSettingsSchema(): settings → ${settings}`);
 		const ignoredSettingsSchema: IJSONSchema = {
 			items: {
 				type: 'string',
@@ -134,6 +139,7 @@ export function registerConfiguration(): IDisposable {
 			},
 		};
 		jsonRegistry.registerSchema(ignoredSettingsSchemaId, ignoredSettingsSchema);
+		consoleObservableLogger.debug(`registerIgnoredSettingsSchema(): ignoredSettings → ${ignoredSettings}`);
 	};
 	return configurationRegistry.onDidUpdateConfiguration(() => registerIgnoredSettingsSchema());
 }
@@ -359,12 +365,14 @@ export class UserDataSyncError extends Error {
 export class UserDataSyncStoreError extends UserDataSyncError {
 	constructor(message: string, readonly url: string, code: UserDataSyncErrorCode, readonly serverCode: number | undefined, operationId: string | undefined) {
 		super(message, code, undefined, operationId);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},string=${string},code=${code},undefined=${undefined},operationId=${operationId})`);
 	}
 }
 
 export class UserDataAutoSyncError extends UserDataSyncError {
 	constructor(message: string, code: UserDataSyncErrorCode) {
 		super(message, code);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},code=${code})`);
 	}
 }
 

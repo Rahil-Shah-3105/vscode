@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -32,6 +33,8 @@ const _ctxCallHierarchyVisible = new RawContextKey<boolean>('callHierarchyVisibl
 const _ctxCallHierarchyDirection = new RawContextKey<string>('callHierarchyDirection', undefined, { type: 'string', description: localize('callHierarchyDirection', 'Whether call hierarchy shows incoming or outgoing calls') });
 
 function sanitizedDirection(candidate: string): CallHierarchyDirection {
+	consoleObservableLogger.debug(`>>> Entering sanitizedDirection(candidate=${candidate})`);
+	consoleObservableLogger.debug(`<<< Exiting sanitizedDirection(candidate=${candidate})`);
 	return candidate === CallHierarchyDirection.CallsFrom || candidate === CallHierarchyDirection.CallsTo
 		? candidate
 		: CallHierarchyDirection.CallsTo;
@@ -42,6 +45,8 @@ class CallHierarchyController implements IEditorContribution {
 	static readonly Id = 'callHierarchy';
 
 	static get(editor: ICodeEditor): CallHierarchyController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<CallHierarchyController>(CallHierarchyController.Id);
 	}
 
@@ -62,6 +67,7 @@ class CallHierarchyController implements IEditorContribution {
 		@ICodeEditorService private readonly _editorService: ICodeEditorService,
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_contextKeyService=${_contextKeyService},_storageService=${_storageService},_editorService=${_editorService},_instantiationService=${_instantiationService})`);
 		this._ctxIsVisible = _ctxCallHierarchyVisible.bindTo(this._contextKeyService);
 		this._ctxHasProvider = _ctxHasCallHierarchyProvider.bindTo(this._contextKeyService);
 		this._ctxDirection = _ctxCallHierarchyDirection.bindTo(this._contextKeyService);
@@ -72,7 +78,9 @@ class CallHierarchyController implements IEditorContribution {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._ctxHasProvider.reset();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		this._ctxIsVisible.reset();
 		this._dispoables.dispose();
 	}
@@ -81,17 +89,25 @@ class CallHierarchyController implements IEditorContribution {
 		this._sessionDisposables.clear();
 
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering startCallHierarchyFromEditor()');
+			consoleObservableLogger.debug('<<< Exiting startCallHierarchyFromEditor()');
 			return;
 		}
 
 		const document = this._editor.getModel();
+		consoleObservableLogger.debug(`startCallHierarchyFromEditor(): document → ${document}`);
 		const position = this._editor.getPosition();
+		consoleObservableLogger.debug(`startCallHierarchyFromEditor(): position → ${position}`);
 		if (!CallHierarchyProviderRegistry.has(document)) {
 			return;
 		}
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`startCallHierarchyFromEditor(): cts → ${cts}`);
+		const _startApi = Date.now();
+		consoleObservableLogger.info(`startCallHierarchyFromEditor(): API call took ${Date.now() - _startApi} ms`);
 		const model = CallHierarchyModel.create(document, position, cts.token);
+		consoleObservableLogger.debug(`startCallHierarchyFromEditor(): model → ${model}`);
 		const direction = sanitizedDirection(this._storageService.get(CallHierarchyController._StorageDirection, StorageScope.PROFILE, CallHierarchyDirection.CallsTo));
 
 		this._showCallHierarchyWidget(position, direction, model, cts);
@@ -99,10 +115,14 @@ class CallHierarchyController implements IEditorContribution {
 
 	async startCallHierarchyFromCallHierarchy(): Promise<void> {
 		if (!this._widget) {
+			consoleObservableLogger.debug('>>> Entering startCallHierarchyFromCallHierarchy()');
+			consoleObservableLogger.debug('<<< Exiting startCallHierarchyFromCallHierarchy()');
 			return;
 		}
 		const model = this._widget.getModel();
+		consoleObservableLogger.debug(`startCallHierarchyFromCallHierarchy(): model → ${model}`);
 		const call = this._widget.getFocused();
+		consoleObservableLogger.debug(`startCallHierarchyFromCallHierarchy(): call → ${call}`);
 		if (!call || !model) {
 			return;
 		}
@@ -111,6 +131,7 @@ class CallHierarchyController implements IEditorContribution {
 			return;
 		}
 		const newModel = model.fork(call.item);
+		consoleObservableLogger.debug(`startCallHierarchyFromCallHierarchy(): newEditor → ${newEditor}`);
 		this._sessionDisposables.clear();
 
 		CallHierarchyController.get(newEditor)?._showCallHierarchyWidget(
@@ -122,6 +143,7 @@ class CallHierarchyController implements IEditorContribution {
 	}
 
 	private _showCallHierarchyWidget(position: IPosition, direction: CallHierarchyDirection, model: Promise<CallHierarchyModel | undefined>, cts: CancellationTokenSource) {
+	consoleObservableLogger.debug(`>>> Entering _showCallHierarchyWidget(position=${position},direction=${direction},model=${model},cts=${cts})`);
 
 		this._ctxIsVisible.set(true);
 		this._ctxDirection.set(direction);
@@ -147,28 +169,36 @@ class CallHierarchyController implements IEditorContribution {
 				this._widget!.showMessage(localize('no.item', "No results"));
 			}
 		}).catch(err => {
+			consoleObservableLogger.error(`Exception in _showCallHierarchyWidget(position=${position},direction=${direction},model=${model},cts=${cts}): (no error binding)`);
 			if (isCancellationError(err)) {
 				this.endCallHierarchy();
 				return;
 			}
 			this._widget!.showMessage(localize('error', "Failed to show call hierarchy"));
 		});
+		consoleObservableLogger.debug(`<<< Exiting _showCallHierarchyWidget(position=${position},direction=${direction},model=${model},cts=${cts})`);
 	}
 
 	showOutgoingCalls(): void {
+		consoleObservableLogger.debug('>>> Entering showOutgoingCalls()');
 		this._widget?.updateDirection(CallHierarchyDirection.CallsFrom);
 		this._ctxDirection.set(CallHierarchyDirection.CallsFrom);
+		consoleObservableLogger.debug('<<< Exiting showOutgoingCalls()');
 	}
 
 	showIncomingCalls(): void {
+		consoleObservableLogger.debug('>>> Entering showIncomingCalls()');
 		this._widget?.updateDirection(CallHierarchyDirection.CallsTo);
 		this._ctxDirection.set(CallHierarchyDirection.CallsTo);
+		consoleObservableLogger.debug('<<< Exiting showIncomingCalls()');
 	}
 
 	endCallHierarchy(): void {
+		consoleObservableLogger.debug('>>> Entering endCallHierarchy()');
 		this._sessionDisposables.clear();
 		this._ctxIsVisible.set(false);
 		this._editor.focus();
+		consoleObservableLogger.debug('<<< Exiting endCallHierarchy()');
 	}
 }
 
@@ -201,9 +231,12 @@ registerAction2(class PeekCallHierarchyAction extends EditorAction2 {
 			),
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async runEditorCommand(_accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 		return CallHierarchyController.get(editor)?.startCallHierarchyFromEditor();
 	}
 });

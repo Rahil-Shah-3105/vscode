@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,17 +31,21 @@ export const IAgentHostNewSessionFolderService = createDecorator<IAgentHostNewSe
  */
 export function computeWorkingDirectories(primary: URI | undefined, workspaceFolders: readonly URI[], rootState: RootState | Error | undefined, provider: string): readonly URI[] | undefined {
 	if (!primary) {
+		consoleObservableLogger.debug(`>>> Entering computeWorkingDirectories(primary=${primary},workspaceFolders=${workspaceFolders},rootState=${rootState},provider=${provider})`);
 		return undefined;
 	}
 	const supportsMultiple = supportsMultipleWorkingDirectories(rootState, provider);
 	if (!supportsMultiple || !workspaceFolders.some(folder => extUriBiasedIgnorePathCase.isEqual(folder, primary))) {
+	consoleObservableLogger.debug(`computeWorkingDirectories(primary=${primary},workspaceFolders=${workspaceFolders},rootState=${rootState},provider=${provider}): supportsMultiple → ${supportsMultiple}`);
 		return [primary];
 	}
 	return computeDesiredWorkingDirectories(primary, [primary], workspaceFolders);
 }
 
 export function supportsMultipleWorkingDirectories(rootState: RootState | Error | undefined, provider: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering supportsMultipleWorkingDirectories(rootState=${rootState},provider=${provider})`);
 	const agent = (rootState && !(rootState instanceof Error)) ? rootState.agents.find(a => a.provider === provider) : undefined;
+	consoleObservableLogger.debug(`supportsMultipleWorkingDirectories(rootState=${rootState},provider=${provider}): agent → ${agent}`);
 	return !!agent?.capabilities?.multipleWorkingDirectories;
 }
 
@@ -50,7 +55,9 @@ export function supportsMultipleWorkingDirectories(rootState: RootState | Error 
  * working directory as an equal peer.
  */
 export function hasImmutablePrimaryWorkingDirectory(rootState: RootState | Error | undefined, provider: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering hasImmutablePrimaryWorkingDirectory(rootState=${rootState},provider=${provider})`);
 	const agent = (rootState && !(rootState instanceof Error)) ? rootState.agents.find(a => a.provider === provider) : undefined;
+	consoleObservableLogger.debug(`hasImmutablePrimaryWorkingDirectory(rootState=${rootState},provider=${provider}): agent → ${agent}`);
 	return agent?.capabilities?.multipleWorkingDirectories?.immutablePrimary === true;
 }
 
@@ -150,11 +157,13 @@ export function computeDesiredWorkingDirectories(
 ): readonly URI[] {
 	const desired: URI[] = [primary];
 	const addIfWorkspaceSecondary = (candidate: URI) => {
+		consoleObservableLogger.debug(`>>> Entering addIfWorkspaceSecondary(candidate=${candidate})`);
 		const alreadyIncluded = desired.some(existing => extUri.isEqual(existing, candidate));
 		if (alreadyIncluded || !workspaceFolders.some(folder => extUri.isEqual(folder, candidate))) {
 			return;
 		}
 		desired.push(candidate);
+		consoleObservableLogger.debug(`addIfWorkspaceSecondary(candidate=${candidate}): alreadyIncluded → ${alreadyIncluded}`);
 	};
 
 	// Retained secondaries first so their existing order survives, then any
@@ -266,11 +275,15 @@ export class AgentHostNewSessionFolderService extends Disposable implements IAge
 				return;
 			}
 			const extUri = this._uriIdentityService.extUri;
+			consoleObservableLogger.debug(`constructor(chatService=${chatService},_workspaceContextService=${_workspaceContextService},_uriIdentityService=${_uriIdentityService}): extUri → ${extUri}`);
 			const currentFolders = this._workspaceContextService.getWorkspace().folders;
+			consoleObservableLogger.debug(`constructor(chatService=${chatService},_workspaceContextService=${_workspaceContextService},_uriIdentityService=${_uriIdentityService}): currentFolders → ${currentFolders}`);
 			const staleSessions: URI[] = [];
 			for (const [sessionResource, folder] of this._folders) {
 				const wasRemoved = e.removed.some(removed => extUri.isEqual(removed.uri, folder));
+				consoleObservableLogger.debug(`constructor(chatService=${chatService},_workspaceContextService=${_workspaceContextService},_uriIdentityService=${_uriIdentityService}): wasRemoved → ${wasRemoved}`);
 				const stillPresent = currentFolders.some(current => extUri.isEqual(current.uri, folder));
+				consoleObservableLogger.debug(`constructor(chatService=${chatService},_workspaceContextService=${_workspaceContextService},_uriIdentityService=${_uriIdentityService}): stillPresent → ${stillPresent}`);
 				if (wasRemoved && !stillPresent) {
 					staleSessions.push(sessionResource);
 				}
@@ -282,6 +295,8 @@ export class AgentHostNewSessionFolderService extends Disposable implements IAge
 	}
 
 	getFolder(sessionResource: URI): URI | undefined {
+		consoleObservableLogger.debug(`>>> Entering getFolder(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getFolder(sessionResource=${sessionResource})`);
 		return this._folders.get(sessionResource);
 	}
 
@@ -289,21 +304,28 @@ export class AgentHostNewSessionFolderService extends Disposable implements IAge
 		this._defaultFolder = folder;
 		const existing = this._folders.get(sessionResource);
 		if (existing?.toString() === folder.toString()) {
+			consoleObservableLogger.debug(`>>> Entering setFolder(sessionResource=${sessionResource},folder=${folder})`);
+			consoleObservableLogger.debug(`<<< Exiting setFolder(sessionResource=${sessionResource},folder=${folder})`);
 			return;
 		}
 		this._folders.set(sessionResource, folder);
+		consoleObservableLogger.debug(`setFolder(sessionResource=${sessionResource},folder=${folder}): this._defaultFolder → ${this._defaultFolder}`);
 		this._onDidChangeFolder.fire(sessionResource);
 	}
 
 	clear(sessionResource: URI): void {
 		if (this._folders.delete(sessionResource)) {
+			consoleObservableLogger.debug(`>>> Entering clear(sessionResource=${sessionResource})`);
 			this._onDidChangeFolder.fire(sessionResource);
+			consoleObservableLogger.debug(`<<< Exiting clear(sessionResource=${sessionResource})`);
 		}
 	}
 
 	getDefaultFolder(): URI | undefined {
 		const stored = this._defaultFolder;
 		if (stored && this._workspaceContextService.getWorkspace().folders.some(folder => this._uriIdentityService.extUri.isEqual(folder.uri, stored))) {
+			consoleObservableLogger.debug('>>> Entering getDefaultFolder()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultFolder()');
 			return stored;
 		}
 		return undefined;
@@ -311,13 +333,17 @@ export class AgentHostNewSessionFolderService extends Disposable implements IAge
 
 	resolveNewSessionPrimary(sessionResource: URI): URI | undefined {
 		const folders = this._workspaceContextService.getWorkspace().folders;
+		consoleObservableLogger.debug(`resolveNewSessionPrimary(sessionResource=${sessionResource}): folders → ${folders}`);
 		// An explicit choice is honored only while it is still a workspace folder;
 		// the chip records only workspace folders, so a removed one is skipped here
 		// even before the workspace-change listener clears it (order-independent).
 		// Uses the same provider-aware comparator as removal detection so both
 		// checks agree on case-sensitive remotes.
 		const explicit = this._folders.get(sessionResource);
+		consoleObservableLogger.debug(`resolveNewSessionPrimary(sessionResource=${sessionResource}): explicit → ${explicit}`);
 		if (explicit && folders.some(folder => this._uriIdentityService.extUri.isEqual(folder.uri, explicit))) {
+			consoleObservableLogger.debug(`>>> Entering resolveNewSessionPrimary(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveNewSessionPrimary(sessionResource=${sessionResource})`);
 			return explicit;
 		}
 		return this.getDefaultFolder() ?? folders[0]?.uri;

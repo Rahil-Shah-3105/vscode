@@ -15,6 +15,7 @@ import { IInstantiationService, ServicesAccessor } from '../../../../../platform
 import { ChatContextKeyExprs, ChatContextKeys } from '../../common/actions/chatContextKeys.js';
 import { IChatService, ResponseModelState } from '../../common/chatService/chatService.js';
 import type { ISerializableChatData } from '../../common/model/chatModel.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isChatTreeItem, isRequestVM, isResponseVM } from '../../common/model/chatViewModel.js';
 import { IChatSessionRequestHistoryItem, IChatSessionsService } from '../../common/chatSessionsService.js';
 import { getChatSessionType } from '../../common/model/chatUri.js';
@@ -50,15 +51,22 @@ export class ForkConversationAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const chatWidgetService = accessor.get(IChatWidgetService);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatWidgetService → ${chatWidgetService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): instantiationService → ${instantiationService}`);
 		const chatService = accessor.get(IChatService);
 		const chatSessionsService = accessor.get(IChatSessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatService → ${chatService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatSessionsService → ${chatSessionsService}`);
 		const forkedTitlePrefix = localize('chat.forked.titlePrefix', "Forked: ");
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): forkedTitlePrefix → ${forkedTitlePrefix}`);
 		// When invoked via /fork slash command, args[0] is a URI (sessionResource).
 		// Fork at the last request in that session.
 		if (URI.isUri(args[0])) {
@@ -84,21 +92,28 @@ export class ForkConversationAction extends Action2 {
 			}
 
 			const cleanData = revive(JSON.parse(JSON.stringify(serializedData))) as ISerializableChatData;
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): cleanData → ${cleanData}`);
 			cleanData.sessionId = generateUuid();
 			const forkTimestamp = Date.now();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): forkTimestamp → ${forkTimestamp}`);
 			cleanData.creationDate = forkTimestamp;
 			cleanData.customTitle = chatModel.title.startsWith(forkedTitlePrefix)
 				? chatModel.title
 				: localize('chat.forked.title', "Forked: {0}", chatModel.title);
 			for (const [index, req] of cleanData.requests.entries()) {
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): cleanData.creationDate → ${cleanData.creationDate}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): req.shouldBeRemovedOnSend → ${req.shouldBeRemovedOnSend}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): req.isHidden → ${req.isHidden}`);
 				req.shouldBeRemovedOnSend = undefined;
 				req.isHidden = undefined;
 				// Generate fresh IDs so the tree doesn't reuse stale DOM from the source session
 				req.requestId = generateUuid();
 				req.responseId = req.responseId ? generateUuid() : undefined;
 				req.timestamp = forkTimestamp + index;
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): req.timestamp → ${req.timestamp}`);
 				if (req.response) {
 					req.modelState = { value: ResponseModelState.Complete, completedAt: forkTimestamp + index };
+					consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): req.modelState → ${req.modelState}`);
 				}
 			}
 
@@ -128,6 +143,7 @@ export class ForkConversationAction extends Action2 {
 						? arg.item
 						: undefined;
 		const widget = (item && chatWidgetService.getWidgetBySessionResource(item.sessionResource)) || chatWidgetService.lastFocusedWidget;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widget → ${widget}`);
 		if (!isResponseVM(item) && !isRequestVM(item)) {
 			item = widget?.getFocus();
 		}
@@ -137,20 +153,24 @@ export class ForkConversationAction extends Action2 {
 		}
 
 		const sessionResource = widget?.viewModel?.sessionResource ?? (isChatTreeItem(item) ? item.sessionResource : undefined);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): sessionResource → ${sessionResource}`);
 		if (!sessionResource) {
 			return;
 		}
 
 		// Get all requests and find the target request index
 		const targetRequestId = isRequestVM(item) ? item.id : isResponseVM(item) ? item.requestId : undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): targetRequestId → ${targetRequestId}`);
 		if (!targetRequestId) {
 			return;
 		}
 
 		// Check if this is a contributed session that supports forking
 		const contentProviderSchemes = chatSessionsService.getContentProviderSchemes();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): contentProviderSchemes → ${contentProviderSchemes}`);
 		if (contentProviderSchemes.includes(getChatSessionType(sessionResource))) {
 			const contributedSession = await chatSessionsService.getOrCreateChatSession(sessionResource, CancellationToken.None);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): contributedSession → ${contributedSession}`);
 			let request = contributedSession.history.find((entry): entry is IChatSessionRequestHistoryItem => entry.type === 'request' && entry.id === targetRequestId);
 			if (!request) {
 				const chatModel = chatService.getSession(sessionResource);
@@ -172,18 +192,23 @@ export class ForkConversationAction extends Action2 {
 			if (await this._tryForkAsChat(instantiationService, sessionResource, request)) {
 				return;
 			}
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): request → ${request}`);
 			return await this.forkContributedChatSession(sessionResource, request, true, chatSessionsService, instantiationService);
 		}
 
 		const chatModel = chatService.getSession(sessionResource);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatModel → ${chatModel}`);
 		if (!chatModel) {
 			return;
 		}
 
 		// Export the full session data and truncate to include only requests up to and including the target
 		const serializedData = chatModel.toJSON();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): serializedData → ${serializedData}`);
 		const isRequestItem = isRequestVM(item);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): isRequestItem → ${isRequestItem}`);
 		let targetIndex = -1;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): targetIndex → ${targetIndex}`);
 		if (widget?.viewModel) {
 			let requestIndex = -1;
 			for (const entry of widget.viewModel.getItems()) {
@@ -198,6 +223,7 @@ export class ForkConversationAction extends Action2 {
 		}
 		if (targetIndex < 0) {
 			const requestIndex = chatModel.getRequests().findIndex(r => r.id === targetRequestId);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): requestIndex → ${requestIndex}`);
 			targetIndex = isRequestItem ? Math.max(0, requestIndex - 1) : requestIndex;
 		}
 		if (targetIndex < 0) {
@@ -216,6 +242,8 @@ export class ForkConversationAction extends Action2 {
 			: localize('chat.forked.title', "Forked: {0}", chatModel.title);
 		for (const [index, req] of forkedData.requests.entries()) {
 			req.shouldBeRemovedOnSend = undefined;
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): forkedTimestamp → ${forkedTimestamp}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): forkedData.creationDate → ${forkedData.creationDate}`);
 			req.isHidden = undefined;
 			// Generate fresh IDs so the tree doesn't reuse stale DOM from the source session
 			req.requestId = generateUuid();
@@ -227,6 +255,7 @@ export class ForkConversationAction extends Action2 {
 		}
 
 		const modelRef = chatService.loadSessionFromData(forkedData, 'ChatForkActions#forkSession');
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modelRef → ${modelRef}`);
 
 		if (!modelRef) {
 			return;
@@ -243,7 +272,9 @@ export class ForkConversationAction extends Action2 {
 
 	protected async _openForkedSession(instantiationService: IInstantiationService, parentSessionResource: URI, forkedSessionResource: URI): Promise<void> {
 		await instantiationService.invokeFunction(async accessor => {
+			consoleObservableLogger.debug(`>>> Entering _openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource})`);
 			const chatWidgetService = accessor.get(IChatWidgetService);
+			consoleObservableLogger.debug(`<<< Exiting _openForkedSession(instantiationService=${instantiationService},parentSessionResource=${parentSessionResource},forkedSessionResource=${forkedSessionResource})`);
 			await chatWidgetService.openSession(forkedSessionResource, ChatViewPaneTarget);
 		});
 	}
@@ -256,22 +287,30 @@ export class ForkConversationAction extends Action2 {
 	 * session-creating fork path runs.
 	 */
 	protected async _tryForkAsChat(_instantiationService: IInstantiationService, _sourceSessionResource: URI, _request: IChatSessionRequestHistoryItem | undefined): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering _tryForkAsChat(_instantiationService=${_instantiationService},_sourceSessionResource=${_sourceSessionResource},_request=${_request})`);
+		consoleObservableLogger.debug(`<<< Exiting _tryForkAsChat(_instantiationService=${_instantiationService},_sourceSessionResource=${_sourceSessionResource},_request=${_request})`);
 		return false;
 	}
 
 	private pendingFork = new Map<string, Promise<void>>();
 
 	private async forkContributedChatSession(sourceSessionResource: URI, request: IChatSessionRequestHistoryItem | undefined, openForkedSessionImmediately: boolean, chatSessionsService: IChatSessionsService, instantiationService: IInstantiationService) {
+		consoleObservableLogger.debug(`>>> Entering forkContributedChatSession(sourceSessionResource=${sourceSessionResource},request=${request},openForkedSessionImmediately=${openForkedSessionImmediately},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService})`);
 		const pendingKey = `${sourceSessionResource.toString()}@${request?.id ?? 'full'}`;
 		const pending = this.pendingFork.get(pendingKey);
+		consoleObservableLogger.debug(`forkContributedChatSession(sourceSessionResource=${sourceSessionResource},request=${request},openForkedSessionImmediately=${openForkedSessionImmediately},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService}): pendingKey → ${pendingKey}`);
+		consoleObservableLogger.debug(`forkContributedChatSession(sourceSessionResource=${sourceSessionResource},request=${request},openForkedSessionImmediately=${openForkedSessionImmediately},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService}): pending → ${pending}`);
 		if (pending) {
+			consoleObservableLogger.debug(`<<< Exiting forkContributedChatSession(sourceSessionResource=${sourceSessionResource},request=${request},openForkedSessionImmediately=${openForkedSessionImmediately},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService})`);
 			return pending;
 		}
 
 		const forkPromise = (async () => {
 			const cts = new CancellationTokenSource();
+			consoleObservableLogger.debug(`forkContributedChatSession(sourceSessionResource=${sourceSessionResource},request=${request},openForkedSessionImmediately=${openForkedSessionImmediately},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService}): cts → ${cts}`);
 			try {
 				const forkedItem = await chatSessionsService.forkChatSession(sourceSessionResource, request, cts.token);
+				consoleObservableLogger.debug(`forkContributedChatSession(sourceSessionResource=${sourceSessionResource},request=${request},openForkedSessionImmediately=${openForkedSessionImmediately},chatSessionsService=${chatSessionsService},instantiationService=${instantiationService}): forkedItem → ${forkedItem}`);
 				const open = () => this._openForkedSession(instantiationService, sourceSessionResource, forkedItem.resource);
 				if (openForkedSessionImmediately) {
 					await open();

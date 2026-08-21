@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { TypeScriptServiceConfiguration } from '../configuration/configuration';
 import { API } from './api';
 
@@ -39,6 +40,8 @@ export class TypeScriptVersion {
 
 	public eq(other: TypeScriptVersion): boolean {
 		if (this.path !== other.path) {
+			logger.debug(`>>> Entering eq(other=${other})`);
+			logger.debug(`<<< Exiting eq(other=${other})`);
 			return false;
 		}
 

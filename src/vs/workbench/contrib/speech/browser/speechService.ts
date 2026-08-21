@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -79,6 +80,7 @@ export class SpeechService extends Disposable implements ISpeechService {
 
 	private handleAndRegisterSpeechExtensions(): void {
 		speechProvidersExtensionPoint.setHandler((extensions, delta) => {
+			consoleObservableLogger.debug('>>> Entering handleAndRegisterSpeechExtensions()');
 			const oldHasSpeechProvider = this.hasSpeechProvider;
 
 			for (const extension of delta.removed) {
@@ -95,12 +97,15 @@ export class SpeechService extends Disposable implements ISpeechService {
 
 			if (oldHasSpeechProvider !== this.hasSpeechProvider) {
 				this.handleHasSpeechProviderChange();
+				consoleObservableLogger.debug('<<< Exiting handleAndRegisterSpeechExtensions()');
 			}
 		});
 	}
 
 	registerSpeechProvider(identifier: string, provider: ISpeechProvider): IDisposable {
 		if (this.providers.has(identifier)) {
+			consoleObservableLogger.debug(`>>> Entering registerSpeechProvider(identifier=${identifier},provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerSpeechProvider(identifier=${identifier},provider=${provider})`);
 			throw new Error(`Speech provider with identifier ${identifier} is already registered.`);
 		}
 
@@ -124,9 +129,11 @@ export class SpeechService extends Disposable implements ISpeechService {
 	}
 
 	private handleHasSpeechProviderChange(): void {
+		consoleObservableLogger.debug('>>> Entering handleHasSpeechProviderChange()');
 		this.hasSpeechProviderContext.set(this.hasSpeechProvider);
 
 		this._onDidChangeHasSpeechProvider.fire();
+		consoleObservableLogger.debug('<<< Exiting handleHasSpeechProviderChange()');
 	}
 
 	//#region Speech to Text
@@ -157,6 +164,7 @@ export class SpeechService extends Disposable implements ISpeechService {
 
 		const onSessionStoppedOrCanceled = () => {
 			this.activeSpeechToTextSessions = Math.max(0, this.activeSpeechToTextSessions - 1);
+			consoleObservableLogger.debug('>>> Entering onSessionStoppedOrCanceled()');
 			if (!this.hasActiveSpeechToTextSession) {
 				this.speechToTextInProgress.reset();
 			}
@@ -190,6 +198,9 @@ export class SpeechService extends Disposable implements ISpeechService {
 			});
 
 			disposables.dispose();
+			consoleObservableLogger.debug('<<< Exiting onSessionStoppedOrCanceled()');
+			consoleObservableLogger.debug(`>>> Entering onSessionStoppedOrCanceled(dispose=${dispose})`);
+			consoleObservableLogger.debug(`<<< Exiting onSessionStoppedOrCanceled(dispose=${dispose})`);
 		};
 
 		disposables.add(token.onCancellationRequested(() => onSessionStoppedOrCanceled()));
@@ -231,12 +242,15 @@ export class SpeechService extends Disposable implements ISpeechService {
 		await this.extensionService.activateByEvent('onSpeech');
 
 		const provider = Array.from(this.providers.values()).at(0);
+		consoleObservableLogger.debug(`getProvider(): provider → ${provider}`);
+		consoleObservableLogger.debug('>>> Entering getProvider()');
 		if (!provider) {
 			throw new Error(`No Speech provider is registered.`);
 		} else if (this.providers.size > 1) {
 			this.logService.warn(`Multiple speech providers registered. Picking first one: ${provider.metadata.displayName}`);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getProvider()');
 		return provider;
 	}
 
@@ -296,6 +310,7 @@ export class SpeechService extends Disposable implements ISpeechService {
 
 			if (dispose) {
 				disposables.dispose();
+				consoleObservableLogger.debug(`<<< Exiting onSessionStoppedOrCanceled(dispose=${dispose})`);
 			}
 		};
 
@@ -341,6 +356,7 @@ export class SpeechService extends Disposable implements ISpeechService {
 		const result = new DeferredPromise<KeywordRecognitionStatus>();
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug('>>> Entering recognizeKeyword()');
 		disposables.add(token.onCancellationRequested(() => {
 			disposables.dispose();
 			result.complete(KeywordRecognitionStatus.Canceled);
@@ -352,6 +368,7 @@ export class SpeechService extends Disposable implements ISpeechService {
 			recognizeKeywordDisposables.clear();
 
 			const cts = new CancellationTokenSource(token);
+			consoleObservableLogger.debug(`recognizeKeyword(): cts → ${cts}`);
 			recognizeKeywordDisposables.add(toDisposable(() => cts.dispose(true)));
 			const currentRecognizeKeywordSession = activeRecognizeKeywordSession = this.doRecognizeKeyword(cts.token).then(status => {
 				if (currentRecognizeKeywordSession === activeRecognizeKeywordSession) {
@@ -396,6 +413,7 @@ export class SpeechService extends Disposable implements ISpeechService {
 			keywordRecognized: status === KeywordRecognitionStatus.Recognized
 		});
 
+		consoleObservableLogger.debug('<<< Exiting recognizeKeyword()');
 		return status;
 	}
 

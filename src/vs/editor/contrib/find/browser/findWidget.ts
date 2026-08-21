@@ -28,6 +28,7 @@ import { Range } from '../../../common/core/range.js';
 import { CONTEXT_FIND_INPUT_FOCUSED, CONTEXT_FIND_WIDGET_FOCUSED, CONTEXT_REPLACE_INPUT_FOCUSED, FIND_IDS, MATCHES_LIMIT } from './findModel.js';
 import { FindReplaceState, FindReplaceStateChangedEvent } from './findState.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibilitySupport, IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
 import { ContextScopedFindInput, ContextScopedReplaceInput } from '../../../../platform/history/browser/contextScopedHistoryWidget.js';
 import { showHistoryKeybindingHint } from '../../../../platform/history/browser/historyWidgetKeybindingHint.js';
@@ -94,27 +95,37 @@ export class FindWidgetViewZone implements IViewZone {
 	public readonly domNode: HTMLElement;
 
 	constructor(afterLineNumber: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(afterLineNumber=${afterLineNumber})`);
 		this.afterLineNumber = afterLineNumber;
 
 		this.heightInPx = FIND_INPUT_AREA_HEIGHT;
+		consoleObservableLogger.debug(`constructor(afterLineNumber=${afterLineNumber}): this.afterLineNumber → ${this.afterLineNumber}`);
 		this.suppressMouseDown = false;
 		this.domNode = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(afterLineNumber=${afterLineNumber}): this.heightInPx → ${this.heightInPx}`);
 		this.domNode.className = 'dock-find-viewzone';
+		consoleObservableLogger.debug(`<<< Exiting constructor(afterLineNumber=${afterLineNumber})`);
 	}
 }
 
 function stopPropagationForMultiLineUpwards(event: IKeyboardEvent, value: string, textarea: HTMLTextAreaElement | null) {
+	consoleObservableLogger.debug(`>>> Entering stopPropagationForMultiLineUpwards(event=${event},value=${value},textarea=${textarea})`);
 	const isMultiline = !!value.match(/\n/);
 	if (textarea && isMultiline && textarea.selectionStart > 0) {
+		consoleObservableLogger.debug(`stopPropagationForMultiLineUpwards(event=${event},value=${value},textarea=${textarea}): isMultiline → ${isMultiline}`);
 		event.stopPropagation();
+		consoleObservableLogger.debug(`<<< Exiting stopPropagationForMultiLineUpwards(event=${event},value=${value},textarea=${textarea})`);
 		return;
 	}
 }
 
 function stopPropagationForMultiLineDownwards(event: IKeyboardEvent, value: string, textarea: HTMLTextAreaElement | null) {
+	consoleObservableLogger.debug(`>>> Entering stopPropagationForMultiLineDownwards(event=${event},value=${value},textarea=${textarea})`);
 	const isMultiline = !!value.match(/\n/);
 	if (textarea && isMultiline && textarea.selectionEnd < textarea.value.length) {
+		consoleObservableLogger.debug(`stopPropagationForMultiLineDownwards(event=${event},value=${value},textarea=${textarea}): isMultiline → ${isMultiline}`);
 		event.stopPropagation();
+		consoleObservableLogger.debug(`<<< Exiting stopPropagationForMultiLineDownwards(event=${event},value=${value},textarea=${textarea})`);
 		return;
 	}
 }
@@ -177,27 +188,38 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		private readonly _accessibilityService: IAccessibilityService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService})`);
 		this._codeEditor = codeEditor;
 		this._controller = controller;
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._codeEditor → ${this._codeEditor}`);
 		this._state = state;
 		this._contextViewProvider = contextViewProvider;
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._controller → ${this._controller}`);
 		this._keybindingService = keybindingService;
 		this._contextKeyService = contextKeyService;
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._state → ${this._state}`);
 
 		this._isVisible = false;
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._contextViewProvider → ${this._contextViewProvider}`);
 		this._isReplaceVisible = false;
 		this._ignoreChangeEvent = false;
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._keybindingService → ${this._keybindingService}`);
 		this._accessibilityHelpHintAnnounced = false;
 
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._contextKeyService → ${this._contextKeyService}`);
 		this._updateHistoryDelayer = new Delayer<void>(500);
 		this._register(toDisposable(() => this._updateHistoryDelayer.cancel()));
 		this._register(this._state.onFindReplaceStateChange((e) => this._onStateChanged(e)));
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._isVisible → ${this._isVisible}`);
 		this._buildDomNode();
 		this._updateButtons();
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._isReplaceVisible → ${this._isReplaceVisible}`);
 		this._tryUpdateWidgetWidth();
 		this._findInput.inputBox.layout();
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._ignoreChangeEvent → ${this._ignoreChangeEvent}`);
 
 		this._register(this._codeEditor.onDidChangeConfiguration((e: ConfigurationChangedEvent) => {
+			consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._accessibilityHelpHintAnnounced → ${this._accessibilityHelpHintAnnounced}`);
 			if (e.hasChanged(EditorOption.readOnly)) {
 				if (this._codeEditor.getOption(EditorOption.readOnly)) {
 					// Hide replace part if editor becomes read only
@@ -215,8 +237,10 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 
 			if (e.hasChanged(EditorOption.find)) {
 				const supportLoop = this._codeEditor.getOption(EditorOption.find).loop;
+				consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): supportLoop → ${supportLoop}`);
 				this._state.change({ loop: supportLoop }, false);
 				const addExtraSpaceOnTop = this._codeEditor.getOption(EditorOption.find).addExtraSpaceOnTop;
+				consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): addExtraSpaceOnTop → ${addExtraSpaceOnTop}`);
 				if (addExtraSpaceOnTop && !this._viewZone) {
 					this._viewZone = new FindWidgetViewZone(0);
 					this._showViewZone();
@@ -235,6 +259,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		this._register(this._codeEditor.onDidFocusEditorWidget(async () => {
 			if (this._isVisible) {
 				const globalBufferTerm = await this._controller.getGlobalBufferTerm();
+				consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): globalBufferTerm → ${globalBufferTerm}`);
 				if (globalBufferTerm && globalBufferTerm !== this._state.searchString) {
 					this._state.change({ searchString: globalBufferTerm }, false);
 					this._findInput.select();
@@ -247,6 +272,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			this._findInputFocused.set(true);
 			this._lastFocusedInputWasReplace = false;
 			this._updateSearchScope();
+			consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._lastFocusedInputWasReplace → ${this._lastFocusedInputWasReplace}`);
 		}));
 		this._register(this._findFocusTracker.onDidBlur(() => {
 			this._findInputFocused.set(false);
@@ -280,6 +306,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			}
 		}));
 
+		consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._lastFocusedElement → ${this._lastFocusedElement}`);
 		this._codeEditor.addOverlayWidget(this);
 		if (this._codeEditor.getOption(EditorOption.find).addExtraSpaceOnTop) {
 			this._viewZone = new FindWidgetViewZone(0); // Put it before the first line then users can scroll beyond the first line.
@@ -292,6 +319,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			this._viewZoneId = undefined;
 		}));
 
+consoleObservableLogger.debug(`constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService}): this._viewZoneId → ${this._viewZoneId}`);
 
 		this._register(this._codeEditor.onDidScrollChange((e) => {
 			if (e.scrollTopChanged) {
@@ -303,16 +331,21 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			setTimeout(() => {
 				this._layoutViewZone();
 			}, 0);
+			consoleObservableLogger.debug(`<<< Exiting constructor(codeEditor=${codeEditor},controller=${controller},state=${state},contextViewProvider=${contextViewProvider},keybindingService=${keybindingService},contextKeyService=${contextKeyService},_hoverService=${_hoverService},_findWidgetSearchHistory=${_findWidgetSearchHistory},_replaceWidgetHistory=${_replaceWidgetHistory},_configurationService=${_configurationService},_accessibilityService=${_accessibilityService})`);
 		}));
 	}
 
 	// ----- IOverlayWidget API
 
 	public getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return FindWidget.ID;
 	}
 
 	public getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
@@ -340,6 +373,8 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	 */
 	public focusLastElement(): void {
 		if (!this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering focusLastElement()');
+			consoleObservableLogger.debug('<<< Exiting focusLastElement()');
 			return;
 		}
 		if (this._lastFocusedElement && this._domNode.contains(this._lastFocusedElement) && dom.getWindow(this._lastFocusedElement).document.body.contains(this._lastFocusedElement)) {
@@ -353,6 +388,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 
 	public getPosition(): IOverlayWidgetPosition | null {
 		if (this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering getPosition()');
 			return {
 				preference: OverlayWidgetPositionPreference.TOP_RIGHT_CORNER
 			};
@@ -364,12 +400,15 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 
 	private _onStateChanged(e: FindReplaceStateChangedEvent): void {
 		if (e.searchString) {
+			consoleObservableLogger.debug(`>>> Entering _onStateChanged(e=${e})`);
 			try {
 				this._ignoreChangeEvent = true;
 				this._findInput.setValue(this._state.searchString);
+				consoleObservableLogger.debug(`_onStateChanged(e=${e}): this._ignoreChangeEvent → ${this._ignoreChangeEvent}`);
 			} finally {
 				this._ignoreChangeEvent = false;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _onStateChanged(e=${e})`);
 			this._updateButtons();
 		}
 		if (e.replaceString) {
@@ -387,6 +426,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				if (!this._codeEditor.getOption(EditorOption.readOnly) && !this._isReplaceVisible) {
 					this._isReplaceVisible = true;
 					this._replaceInput.width = dom.getTotalWidth(this._findInput.domNode);
+					consoleObservableLogger.debug(`_onStateChanged(e=${e}): this._isReplaceVisible → ${this._isReplaceVisible}`);
 					this._updateButtons();
 					this._replaceInput.inputBox.layout();
 				}
@@ -425,6 +465,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		}
 		if (e.searchString || e.matchesCount || e.matchesPosition) {
 			const showRedOutline = (this._state.searchString.length > 0 && this._state.matchesCount === 0);
+			consoleObservableLogger.debug(`_onStateChanged(e=${e}): showRedOutline → ${showRedOutline}`);
 			this._domNode.classList.toggle('no-results', showRedOutline);
 
 			this._updateMatchesCount();
@@ -442,21 +483,27 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	}
 
 	private _delayedUpdateHistory() {
+		consoleObservableLogger.debug('>>> Entering _delayedUpdateHistory()');
 		this._updateHistoryDelayer.trigger(this._updateHistory.bind(this)).then(undefined, onUnexpectedError);
+		consoleObservableLogger.debug('<<< Exiting _delayedUpdateHistory()');
 	}
 
 	private _updateHistory() {
+		consoleObservableLogger.debug('>>> Entering _updateHistory()');
 		if (this._state.searchString) {
 			this._findInput.inputBox.addToHistory();
 		}
 		if (this._state.replaceString) {
 			this._replaceInput.inputBox.addToHistory();
+			consoleObservableLogger.debug('<<< Exiting _updateHistory()');
 		}
 	}
 
 	private _updateMatchesCount(): void {
 		this._matchesCount.style.minWidth = MAX_MATCHES_COUNT_WIDTH + 'px';
 		if (this._state.matchesCount >= MATCHES_LIMIT) {
+			consoleObservableLogger.debug('>>> Entering _updateMatchesCount()');
+			consoleObservableLogger.debug('<<< Exiting _updateMatchesCount()');
 			this._matchesCount.title = NLS_MATCHES_COUNT_LIMIT_TITLE;
 		} else {
 			this._matchesCount.title = '';
@@ -491,14 +538,18 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	private _getAriaLabel(label: string, currentMatch: Range | null, searchString: string): string {
 		let result: string;
 		if (label === NLS_NO_RESULTS) {
+			consoleObservableLogger.debug(`>>> Entering _getAriaLabel(label=${label},currentMatch=${currentMatch},searchString=${searchString})`);
 			result = searchString === ''
 				? nls.localize('ariaSearchNoResultEmpty', "{0} found", label)
 				: nls.localize('ariaSearchNoResult', "{0} found for '{1}'", label, searchString);
 		} else if (currentMatch) {
 			const ariaLabel = nls.localize('ariaSearchNoResultWithLineNum', "{0} found for '{1}', at {2}", label, searchString, currentMatch.startLineNumber + ':' + currentMatch.startColumn);
+			consoleObservableLogger.debug(`_getAriaLabel(label=${label},currentMatch=${currentMatch},searchString=${searchString}): ariaLabel → ${ariaLabel}`);
 			const model = this._codeEditor.getModel();
+			consoleObservableLogger.debug(`_getAriaLabel(label=${label},currentMatch=${currentMatch},searchString=${searchString}): model → ${model}`);
 			if (model && (currentMatch.startLineNumber <= model.getLineCount()) && (currentMatch.startLineNumber >= 1)) {
 				const lineContent = model.getLineContent(currentMatch.startLineNumber);
+				consoleObservableLogger.debug(`_getAriaLabel(label=${label},currentMatch=${currentMatch},searchString=${searchString}): lineContent → ${lineContent}`);
 				result = `${lineContent}, ${ariaLabel}`;
 			} else {
 				result = ariaLabel;
@@ -507,6 +558,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			result = nls.localize('ariaSearchNoResultWithLineNumNoCurrentMatch', "{0} found for '{1}'", label, searchString);
 		}
 
+		consoleObservableLogger.debug(`_getAriaLabel(label=${label},currentMatch=${currentMatch},searchString=${searchString}): result → ${result}`);
 		return result;
 	}
 
@@ -516,10 +568,14 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	 */
 	private _updateToggleSelectionFindButton(): void {
 		const selection = this._codeEditor.getSelection();
+		consoleObservableLogger.debug(`_updateToggleSelectionFindButton(): selection → ${selection}`);
 		const isSelection = selection ? (selection.startLineNumber !== selection.endLineNumber || selection.startColumn !== selection.endColumn) : false;
+		consoleObservableLogger.debug(`_updateToggleSelectionFindButton(): isSelection → ${isSelection}`);
 		const isChecked = this._toggleSelectionFind.checked;
 
 		if (this._isVisible && (isChecked || isSelection)) {
+			consoleObservableLogger.debug('>>> Entering _updateToggleSelectionFindButton()');
+			consoleObservableLogger.debug('<<< Exiting _updateToggleSelectionFindButton()');
 			this._toggleSelectionFind.enable();
 		} else {
 			this._toggleSelectionFind.disable();
@@ -527,12 +583,14 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	}
 
 	private _updateButtons(): void {
+		consoleObservableLogger.debug('>>> Entering _updateButtons()');
 		this._findInput.setEnabled(this._isVisible);
 		this._replaceInput.setEnabled(this._isVisible && this._isReplaceVisible);
 		this._updateToggleSelectionFindButton();
 		this._closeBtn.setEnabled(this._isVisible);
 
 		const findInputIsNonEmpty = (this._state.searchString.length > 0);
+		consoleObservableLogger.debug(`_updateButtons(): findInputIsNonEmpty → ${findInputIsNonEmpty}`);
 		const matchesCount = this._state.matchesCount ? true : false;
 		this._prevBtn.setEnabled(this._isVisible && findInputIsNonEmpty && matchesCount && this._state.canNavigateBack());
 		this._nextBtn.setEnabled(this._isVisible && findInputIsNonEmpty && matchesCount && this._state.canNavigateForward());
@@ -543,26 +601,32 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		this._toggleReplaceBtn.setExpanded(this._isReplaceVisible);
 
 		const canReplace = !this._codeEditor.getOption(EditorOption.readOnly);
+		consoleObservableLogger.debug(`_updateButtons(): canReplace → ${canReplace}`);
 		this._toggleReplaceBtn.setEnabled(this._isVisible && canReplace);
+		consoleObservableLogger.debug('<<< Exiting _updateButtons()');
 	}
 
 	private _revealTimeouts: Timeout[] = [];
 
 	private _reveal(): void {
 		this._revealTimeouts.forEach(e => {
+			consoleObservableLogger.debug('>>> Entering _reveal()');
 			clearTimeout(e);
 		});
 
 		this._revealTimeouts = [];
 
+		consoleObservableLogger.debug(`_reveal(): this._revealTimeouts → ${this._revealTimeouts}`);
 		if (!this._isVisible) {
 			this._isVisible = true;
 
+			consoleObservableLogger.debug(`_reveal(): this._isVisible → ${this._isVisible}`);
 			const selection = this._codeEditor.getSelection();
 
 			switch (this._codeEditor.getOption(EditorOption.find).autoFindInSelection) {
 				case 'always':
 					this._toggleSelectionFind.checked = true;
+					consoleObservableLogger.debug(`_reveal(): selection → ${selection}`);
 					break;
 				case 'never':
 					this._toggleSelectionFind.checked = false;
@@ -597,8 +661,11 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				const domNode = this._codeEditor.getDomNode();
 				if (domNode) {
 					const editorCoords = dom.getDomNodePagePosition(domNode);
+					consoleObservableLogger.debug(`_reveal(): editorCoords → ${editorCoords}`);
 					const startCoords = this._codeEditor.getScrolledVisiblePosition(selection.getStartPosition());
+					consoleObservableLogger.debug(`_reveal(): startCoords → ${startCoords}`);
 					const startLeft = editorCoords.left + (startCoords ? startCoords.left : 0);
+					consoleObservableLogger.debug(`_reveal(): startLeft → ${startLeft}`);
 					const startTop = startCoords ? startCoords.top : 0;
 
 					if (this._viewZone && startTop < this._viewZone.heightInPx) {
@@ -607,10 +674,12 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 						}
 
 						const leftOfFindWidget = dom.getTopLeftOffset(this._domNode).left;
+						consoleObservableLogger.debug(`_reveal(): leftOfFindWidget → ${leftOfFindWidget}`);
 						if (startLeft > leftOfFindWidget) {
 							adjustEditorScrollTop = false;
 						}
 						const endCoords = this._codeEditor.getScrolledVisiblePosition(selection.getEndPosition());
+						consoleObservableLogger.debug(`_reveal(): endCoords → ${endCoords}`);
 						const endLeft = editorCoords.left + (endCoords ? endCoords.left : 0);
 						if (endLeft > leftOfFindWidget) {
 							adjustEditorScrollTop = false;
@@ -619,21 +688,27 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				}
 			}
 			this._showViewZone(adjustEditorScrollTop);
+			consoleObservableLogger.debug(`_reveal(): adjustEditorScrollTop → ${adjustEditorScrollTop}`);
 		}
 	}
 
 	private _hide(focusTheEditor: boolean): void {
 		this._revealTimeouts.forEach(e => {
+			consoleObservableLogger.debug(`>>> Entering _hide(focusTheEditor=${focusTheEditor})`);
+			consoleObservableLogger.debug(`<<< Exiting _hide(focusTheEditor=${focusTheEditor})`);
 			clearTimeout(e);
 		});
 
 		this._revealTimeouts = [];
 
+		consoleObservableLogger.debug(`_hide(focusTheEditor=${focusTheEditor}): this._revealTimeouts → ${this._revealTimeouts}`);
 		if (this._isVisible) {
 			this._isVisible = false;
 			this._accessibilityHelpHintAnnounced = false;
+			consoleObservableLogger.debug(`_hide(focusTheEditor=${focusTheEditor}): this._isVisible → ${this._isVisible}`);
 
 			this._updateButtons();
+			consoleObservableLogger.debug(`_hide(focusTheEditor=${focusTheEditor}): this._accessibilityHelpHintAnnounced → ${this._accessibilityHelpHintAnnounced}`);
 
 			this._domNode.classList.remove('visible');
 			this._domNode.setAttribute('aria-hidden', 'true');
@@ -647,8 +722,10 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	}
 
 	private _layoutViewZone(targetScrollTop?: number) {
+		consoleObservableLogger.debug(`>>> Entering _layoutViewZone(targetScrollTop=${targetScrollTop})`);
 		const addExtraSpaceOnTop = this._codeEditor.getOption(EditorOption.find).addExtraSpaceOnTop;
 
+		consoleObservableLogger.debug(`_layoutViewZone(targetScrollTop=${targetScrollTop}): addExtraSpaceOnTop → ${addExtraSpaceOnTop}`);
 		if (!addExtraSpaceOnTop) {
 			this._removeViewZone();
 			return;
@@ -668,14 +745,17 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			// scroll top adjust to make sure the editor doesn't scroll when adding viewzone at the beginning.
 			this._codeEditor.setScrollTop(targetScrollTop || this._codeEditor.getScrollTop() + viewZone.heightInPx);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _layoutViewZone(targetScrollTop=${targetScrollTop})`);
 	}
 
 	private _showViewZone(adjustScroll: boolean = true) {
+		consoleObservableLogger.debug(`>>> Entering _showViewZone(adjustScroll=${adjustScroll})`);
 		if (!this._isVisible) {
 			return;
 		}
 
 		const addExtraSpaceOnTop = this._codeEditor.getOption(EditorOption.find).addExtraSpaceOnTop;
+		consoleObservableLogger.debug(`_showViewZone(adjustScroll=${adjustScroll}): addExtraSpaceOnTop → ${addExtraSpaceOnTop}`);
 
 		if (!addExtraSpaceOnTop) {
 			return;
@@ -691,6 +771,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			if (this._viewZoneId !== undefined) {
 				// the view zone already exists, we need to update the height
 				const newHeight = this._getHeight();
+				consoleObservableLogger.debug(`_showViewZone(adjustScroll=${adjustScroll}): newHeight → ${newHeight}`);
 				if (newHeight === viewZone.heightInPx) {
 					return;
 				}
@@ -698,6 +779,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				const scrollAdjustment = newHeight - viewZone.heightInPx;
 				viewZone.heightInPx = newHeight;
 				accessor.layoutZone(this._viewZoneId);
+				consoleObservableLogger.debug(`_showViewZone(adjustScroll=${adjustScroll}): viewZone.heightInPx → ${viewZone.heightInPx}`);
 
 				if (adjustScroll) {
 					this._codeEditor.setScrollTop(this._codeEditor.getScrollTop() + scrollAdjustment);
@@ -706,6 +788,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				return;
 			} else {
 				let scrollAdjustment = this._getHeight();
+				consoleObservableLogger.debug(`_showViewZone(adjustScroll=${adjustScroll}): scrollAdjustment → ${scrollAdjustment}`);
 
 				// if the editor has top padding, factor that into the zone height
 				scrollAdjustment -= this._codeEditor.getOption(EditorOption.padding).top;
@@ -721,22 +804,28 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				}
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting _showViewZone(adjustScroll=${adjustScroll})`);
 	}
 
 	private _removeViewZone() {
+		consoleObservableLogger.debug('>>> Entering _removeViewZone()');
 		this._codeEditor.changeViewZones((accessor) => {
 			if (this._viewZoneId !== undefined) {
 				accessor.removeZone(this._viewZoneId);
 				this._viewZoneId = undefined;
 				if (this._viewZone) {
+					consoleObservableLogger.debug(`_removeViewZone(): this._viewZoneId → ${this._viewZoneId}`);
 					this._codeEditor.setScrollTop(this._codeEditor.getScrollTop() - this._viewZone.heightInPx);
 					this._viewZone = undefined;
+					consoleObservableLogger.debug('<<< Exiting _removeViewZone()');
 				}
 			}
 		});
+		consoleObservableLogger.debug(`_removeViewZone(): this._viewZone → ${this._viewZone}`);
 	}
 
 	private _tryUpdateWidgetWidth() {
+		consoleObservableLogger.debug('>>> Entering _tryUpdateWidgetWidth()');
 		if (!this._isVisible) {
 			return;
 		}
@@ -746,6 +835,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		}
 
 		const layoutInfo = this._codeEditor.getLayoutInfo();
+		consoleObservableLogger.debug(`_tryUpdateWidgetWidth(): layoutInfo → ${layoutInfo}`);
 		const editorContentWidth = layoutInfo.contentWidth;
 
 		if (editorContentWidth <= 0) {
@@ -759,11 +849,15 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		const editorWidth = layoutInfo.width;
 		const minimapWidth = layoutInfo.minimap.minimapWidth;
 		let collapsedFindWidget = false;
+		consoleObservableLogger.debug(`_tryUpdateWidgetWidth(): collapsedFindWidget → ${collapsedFindWidget}`);
 		let reducedFindWidget = false;
+		consoleObservableLogger.debug(`_tryUpdateWidgetWidth(): reducedFindWidget → ${reducedFindWidget}`);
 		let narrowFindWidget = false;
+		consoleObservableLogger.debug(`_tryUpdateWidgetWidth(): narrowFindWidget → ${narrowFindWidget}`);
 
 		if (this._resized) {
 			const widgetWidth = dom.getTotalWidth(this._domNode);
+			consoleObservableLogger.debug(`_tryUpdateWidgetWidth(): widgetWidth → ${widgetWidth}`);
 
 			if (widgetWidth > FIND_WIDGET_INITIAL_WIDTH) {
 				// as the widget is resized by users, we may need to change the max width of the widget as the editor width changes.
@@ -800,6 +894,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		} else if (this._isReplaceVisible) {
 			this._replaceInput.width = dom.getTotalWidth(this._findInput.domNode);
 		}
+		consoleObservableLogger.debug('<<< Exiting _tryUpdateWidgetWidth()');
 	}
 
 	private _getHeight(): number {
@@ -812,9 +907,11 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		totalheight += this._findInput.inputBox.height + 2 /** input box border */;
 
 		if (this._isReplaceVisible) {
+			consoleObservableLogger.debug('>>> Entering _getHeight()');
 			// replace input margin
 			totalheight += 4;
 
+			consoleObservableLogger.debug('<<< Exiting _getHeight()');
 			totalheight += this._replaceInput.inputBox.height + 2 /** input box border */;
 		}
 
@@ -825,41 +922,54 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 
 	private _tryUpdateHeight(): boolean {
 		const totalHeight = this._getHeight();
+		consoleObservableLogger.debug(`_tryUpdateHeight(): totalHeight → ${totalHeight}`);
+		consoleObservableLogger.debug('>>> Entering _tryUpdateHeight()');
 		if (this._cachedHeight !== null && this._cachedHeight === totalHeight) {
 			return false;
 		}
 
 		this._cachedHeight = totalHeight;
 		this._domNode.style.height = `${totalHeight}px`;
+		consoleObservableLogger.debug(`_tryUpdateHeight(): this._cachedHeight → ${this._cachedHeight}`);
 
+		consoleObservableLogger.debug('<<< Exiting _tryUpdateHeight()');
 		return true;
 	}
 
 	// ----- Public
 
 	public focusFindInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusFindInput()');
 		this._findInput.select();
 		// Edge browser requires focus() in addition to select()
 		this._findInput.focus();
+		consoleObservableLogger.debug('<<< Exiting focusFindInput()');
 	}
 
 	public focusReplaceInput(): void {
+		consoleObservableLogger.debug('>>> Entering focusReplaceInput()');
 		this._replaceInput.select();
 		// Edge browser requires focus() in addition to select()
 		this._replaceInput.focus();
+		consoleObservableLogger.debug('<<< Exiting focusReplaceInput()');
 	}
 
 	public highlightFindOptions(): void {
+		consoleObservableLogger.debug('>>> Entering highlightFindOptions()');
 		this._findInput.highlightFindOptions();
+		consoleObservableLogger.debug('<<< Exiting highlightFindOptions()');
 	}
 
 	private _updateSearchScope(): void {
 		if (!this._codeEditor.hasModel()) {
+			consoleObservableLogger.debug('>>> Entering _updateSearchScope()');
+			consoleObservableLogger.debug('<<< Exiting _updateSearchScope()');
 			return;
 		}
 
 		if (this._toggleSelectionFind.checked) {
 			const selections = this._codeEditor.getSelections();
+			consoleObservableLogger.debug(`_updateSearchScope(): selections → ${selections}`);
 
 			selections.map(selection => {
 				if (selection.endColumn === 1 && selection.endLineNumber > selection.startLineNumber) {
@@ -886,12 +996,15 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	private _onFindInputMouseDown(e: IMouseEvent): void {
 		// on linux, middle key does pasting.
 		if (e.middleButton) {
+			consoleObservableLogger.debug(`>>> Entering _onFindInputMouseDown(e=${e})`);
 			e.stopPropagation();
+			consoleObservableLogger.debug(`<<< Exiting _onFindInputMouseDown(e=${e})`);
 		}
 	}
 
 	private _onFindInputKeyDown(e: IKeyboardEvent): void {
 		if (e.equals(ctrlKeyMod | KeyCode.Enter)) {
+			consoleObservableLogger.debug(`>>> Entering _onFindInputKeyDown(e=${e})`);
 			if (this._keybindingService.dispatchEvent(e, e.target)) {
 				e.preventDefault();
 				return;
@@ -899,6 +1012,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				this._findInput.inputBox.insertAtCursor('\n');
 				e.preventDefault();
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _onFindInputKeyDown(e=${e})`);
 			}
 		}
 
@@ -931,6 +1045,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 
 	private _onReplaceInputKeyDown(e: IKeyboardEvent): void {
 		if (e.equals(ctrlKeyMod | KeyCode.Enter)) {
+			consoleObservableLogger.debug(`>>> Entering _onReplaceInputKeyDown(e=${e})`);
 			if (this._keybindingService.dispatchEvent(e, e.target)) {
 				e.preventDefault();
 				return;
@@ -938,6 +1053,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 				this._replaceInput.inputBox.insertAtCursor('\n');
 				e.preventDefault();
 				return;
+			consoleObservableLogger.debug(`<<< Exiting _onReplaceInputKeyDown(e=${e})`);
 			}
 
 		}
@@ -973,11 +1089,15 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 
 	// ----- sash
 	public getVerticalSashLeft(_sash: Sash): number {
+		consoleObservableLogger.debug(`>>> Entering getVerticalSashLeft(_sash=${_sash})`);
+		consoleObservableLogger.debug(`<<< Exiting getVerticalSashLeft(_sash=${_sash})`);
 		return 0;
 	}
 	// ----- initialization
 
 	private _keybindingLabelFor(actionId: string): string {
+		consoleObservableLogger.debug(`>>> Entering _keybindingLabelFor(actionId=${actionId})`);
+		consoleObservableLogger.debug(`<<< Exiting _keybindingLabelFor(actionId=${actionId})`);
 		return this._keybindingService.appendKeybinding('', actionId);
 	}
 
@@ -986,6 +1106,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		const flexibleWidth = true;
 		// Find input
 		const findSearchHistoryConfig = this._codeEditor.getOption(EditorOption.find).history;
+		consoleObservableLogger.debug(`_buildDomNode(): findSearchHistoryConfig → ${findSearchHistoryConfig}`);
 		const replaceHistoryConfig = this._codeEditor.getOption(EditorOption.find).replaceHistory;
 		this._findInput = this._register(new ContextScopedFindInput(null, this._contextViewProvider, {
 			width: FIND_INPUT_AREA_WIDTH,
@@ -995,6 +1116,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			appendWholeWordsLabel: this._keybindingLabelFor(FIND_IDS.ToggleWholeWordCommand),
 			appendRegexLabel: this._keybindingLabelFor(FIND_IDS.ToggleRegexCommand),
 			validation: (value: string): InputBoxMessage | null => {
+				consoleObservableLogger.debug('>>> Entering _buildDomNode()');
 				if (value.length === 0 || !this._findInput.getRegex()) {
 					return null;
 				}
@@ -1003,7 +1125,9 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 					new RegExp(value, 'gu');
 					return null;
 				} catch (e) {
+					consoleObservableLogger.error('Exception in _buildDomNode():', (e as Error).message, e);
 					return { content: e.message };
+				consoleObservableLogger.debug('<<< Exiting _buildDomNode()');
 				}
 			},
 			flexibleHeight,
@@ -1089,11 +1213,15 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		}, this._hoverService));
 
 		const findPart = document.createElement('div');
+		consoleObservableLogger.debug(`_buildDomNode(): findPart → ${findPart}`);
 		findPart.className = 'find-part';
 		findPart.appendChild(this._findInput.domNode);
+		consoleObservableLogger.debug(`_buildDomNode(): findPart.className → ${findPart.className}`);
 		const actionsContainer = document.createElement('div');
+		consoleObservableLogger.debug(`_buildDomNode(): actionsContainer → ${actionsContainer}`);
 		actionsContainer.className = 'find-actions';
 		findPart.appendChild(actionsContainer);
+		consoleObservableLogger.debug(`_buildDomNode(): actionsContainer.className → ${actionsContainer.className}`);
 		actionsContainer.appendChild(this._matchesCount);
 		actionsContainer.appendChild(this._prevBtn.domNode);
 		actionsContainer.appendChild(this._nextBtn.domNode);
@@ -1113,6 +1241,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			if (this._toggleSelectionFind.checked) {
 				if (this._codeEditor.hasModel()) {
 					let selections = this._codeEditor.getSelections();
+					consoleObservableLogger.debug(`_buildDomNode(): selections → ${selections}`);
 					selections = selections.map(selection => {
 						if (selection.endColumn === 1 && selection.endLineNumber > selection.startLineNumber) {
 							selection = selection.setEndPosition(selection.endLineNumber - 1, this._codeEditor.getModel()!.getLineMaxColumn(selection.endLineNumber - 1));
@@ -1228,12 +1357,16 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		}, this._hoverService));
 
 		const replacePart = document.createElement('div');
+		consoleObservableLogger.debug(`_buildDomNode(): replacePart → ${replacePart}`);
 		replacePart.className = 'replace-part';
 		replacePart.appendChild(this._replaceInput.domNode);
+		consoleObservableLogger.debug(`_buildDomNode(): replacePart.className → ${replacePart.className}`);
 
 		const replaceActionsContainer = document.createElement('div');
+		consoleObservableLogger.debug(`_buildDomNode(): replaceActionsContainer → ${replaceActionsContainer}`);
 		replaceActionsContainer.className = 'replace-actions';
 		replacePart.appendChild(replaceActionsContainer);
+		consoleObservableLogger.debug(`_buildDomNode(): replaceActionsContainer.className → ${replaceActionsContainer.className}`);
 
 		replaceActionsContainer.appendChild(this._replaceBtn.domNode);
 		replaceActionsContainer.appendChild(this._replaceAllBtn.domNode);
@@ -1271,8 +1404,10 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		this._resizeSash = this._register(new Sash(this._domNode, this, { orientation: Orientation.VERTICAL, size: 2 }));
 		this._resized = false;
 		let originalWidth = FIND_WIDGET_INITIAL_WIDTH;
+		consoleObservableLogger.debug(`_buildDomNode(): originalWidth → ${originalWidth}`);
 
 		this._register(this._resizeSash.onDidStart(() => {
+			consoleObservableLogger.debug(`_buildDomNode(): this._resized → ${this._resized}`);
 			originalWidth = dom.getTotalWidth(this._domNode);
 		}));
 
@@ -1286,6 +1421,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			}
 
 			const maxWidth = parseFloat(dom.getComputedStyle(this._domNode).maxWidth) || 0;
+			consoleObservableLogger.debug(`_buildDomNode(): maxWidth → ${maxWidth}`);
 			if (width > maxWidth) {
 				return;
 			}
@@ -1301,6 +1437,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		this._register(this._resizeSash.onDidReset(() => {
 			// users double click on the sash
 			const currentWidth = dom.getTotalWidth(this._domNode);
+			consoleObservableLogger.debug(`_buildDomNode(): currentWidth → ${currentWidth}`);
 
 			if (currentWidth < FIND_WIDGET_INITIAL_WIDTH) {
 				// The editor is narrow and the width of the find widget is controlled fully by CSS.
@@ -1308,11 +1445,13 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			}
 
 			let width = FIND_WIDGET_INITIAL_WIDTH;
+			consoleObservableLogger.debug(`_buildDomNode(): width → ${width}`);
 
 			if (!this._resized || currentWidth === FIND_WIDGET_INITIAL_WIDTH) {
 				// 1. never resized before, double click should maximizes it
 				// 2. users resized it already but its width is the same as default
 				const layoutInfo = this._codeEditor.getLayoutInfo();
+				consoleObservableLogger.debug(`_buildDomNode(): layoutInfo → ${layoutInfo}`);
 				width = layoutInfo.width - 28 - layoutInfo.minimap.minimapWidth - 15;
 				this._resized = true;
 			} else {
@@ -1332,24 +1471,33 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	}
 
 	private updateAccessibilitySupport(): void {
+		consoleObservableLogger.debug('>>> Entering updateAccessibilitySupport()');
 		const value = this._codeEditor.getOption(EditorOption.accessibilitySupport);
+		consoleObservableLogger.debug(`updateAccessibilitySupport(): value → ${value}`);
 		this._findInput.setFocusInputOnOptionClick(value !== AccessibilitySupport.Enabled);
 		this._updateFindInputAriaLabel();
+		consoleObservableLogger.debug('<<< Exiting updateAccessibilitySupport()');
 	}
 
 	private _updateFindInputAriaLabel(): void {
 		let findLabel = NLS_FIND_INPUT_LABEL;
+		consoleObservableLogger.debug(`_updateFindInputAriaLabel(): findLabel → ${findLabel}`);
+		consoleObservableLogger.debug('>>> Entering _updateFindInputAriaLabel()');
 		let replaceLabel = NLS_REPLACE_INPUT_LABEL;
+		consoleObservableLogger.debug(`_updateFindInputAriaLabel(): replaceLabel → ${replaceLabel}`);
 		if (!this._accessibilityHelpHintAnnounced && this._configurationService.getValue('accessibility.verbosity.find') && this._accessibilityService.isScreenReaderOptimized()) {
 			const accessibilityHelpKeybinding = this._keybindingService.lookupKeybinding('editor.action.accessibilityHelp')?.getAriaLabel();
 			if (accessibilityHelpKeybinding) {
+				consoleObservableLogger.debug(`_updateFindInputAriaLabel(): accessibilityHelpKeybinding → ${accessibilityHelpKeybinding}`);
 				const hint = nls.localize('accessibilityHelpHintInLabel', "Press {0} for accessibility help", accessibilityHelpKeybinding);
+				consoleObservableLogger.debug(`_updateFindInputAriaLabel(): hint → ${hint}`);
 				findLabel = nls.localize('findInputAriaLabelWithHint', "{0}, {1}", findLabel, hint);
 				replaceLabel = nls.localize('replaceInputAriaLabelWithHint', "{0}, {1}", replaceLabel, hint);
 			}
 			this._accessibilityHelpHintAnnounced = true;
 			// Schedule reset to plain labels after initial announcement
 			this._labelResetTimeout?.dispose();
+			consoleObservableLogger.debug(`_updateFindInputAriaLabel(): this._accessibilityHelpHintAnnounced → ${this._accessibilityHelpHintAnnounced}`);
 			this._labelResetTimeout = disposableTimeout(() => {
 				if (this._isVisible) {
 					this._findInput.inputBox.setAriaLabel(NLS_FIND_INPUT_LABEL);
@@ -1359,14 +1507,18 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 		}
 		this._findInput.inputBox.setAriaLabel(findLabel);
 		this._replaceInput.inputBox.setAriaLabel(replaceLabel);
+		consoleObservableLogger.debug('<<< Exiting _updateFindInputAriaLabel()');
 	}
 
 	getViewState() {
+		consoleObservableLogger.debug('>>> Entering getViewState()');
 		let widgetViewZoneVisible = false;
 		if (this._viewZone && this._viewZoneId) {
+			consoleObservableLogger.debug(`getViewState(): widgetViewZoneVisible → ${widgetViewZoneVisible}`);
 			widgetViewZoneVisible = this._viewZone.heightInPx > this._codeEditor.getScrollTop();
 		}
 
+		consoleObservableLogger.debug('<<< Exiting getViewState()');
 		return {
 			widgetViewZoneVisible,
 			scrollTop: this._codeEditor.getScrollTop()
@@ -1374,6 +1526,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 	}
 
 	setViewState(state?: { widgetViewZoneVisible: boolean; scrollTop: number }) {
+		consoleObservableLogger.debug(`>>> Entering setViewState(state=${state})`);
 		if (!state) {
 			return;
 		}
@@ -1382,6 +1535,7 @@ export class FindWidget extends Widget implements IOverlayWidget, IVerticalSashL
 			// we should add the view zone
 			this._layoutViewZone(state.scrollTop);
 		}
+		consoleObservableLogger.debug(`<<< Exiting setViewState(state=${state})`);
 	}
 }
 
@@ -1404,8 +1558,10 @@ export class SimpleButton extends Widget {
 		hoverService: IHoverService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(opts=${opts},hoverService=${hoverService})`);
 		this._opts = opts;
 
+		consoleObservableLogger.debug(`constructor(opts=${opts},hoverService=${hoverService}): this._opts → ${this._opts}`);
 		let className = 'button';
 		if (this._opts.className) {
 			className = className + ' ' + this._opts.className;
@@ -1437,6 +1593,7 @@ export class SimpleButton extends Widget {
 			}
 			this._opts.onKeyDown?.(e);
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(opts=${opts},hoverService=${hoverService})`);
 	}
 
 	public get domNode(): HTMLElement {
@@ -1444,23 +1601,31 @@ export class SimpleButton extends Widget {
 	}
 
 	public isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return (this._domNode.tabIndex >= 0);
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this._domNode.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	public setEnabled(enabled: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
 		this._domNode.classList.toggle('disabled', !enabled);
 		this._domNode.setAttribute('aria-disabled', String(!enabled));
 		this._domNode.tabIndex = enabled ? 0 : -1;
+		consoleObservableLogger.debug(`<<< Exiting setEnabled(enabled=${enabled})`);
 	}
 
 	public setExpanded(expanded: boolean): void {
 		this._domNode.setAttribute('aria-expanded', String(!!expanded));
 		if (expanded) {
+			consoleObservableLogger.debug(`>>> Entering setExpanded(expanded=${expanded})`);
 			this._domNode.classList.remove(...ThemeIcon.asClassNameArray(findCollapsedIcon));
+			consoleObservableLogger.debug(`<<< Exiting setExpanded(expanded=${expanded})`);
 			this._domNode.classList.add(...ThemeIcon.asClassNameArray(findExpandedIcon));
 		} else {
 			this._domNode.classList.remove(...ThemeIcon.asClassNameArray(findExpandedIcon));

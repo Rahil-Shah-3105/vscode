@@ -17,6 +17,7 @@ import { combinedDisposable, DisposableStore, IDisposable, toDisposable } from '
 import { assertReturnsDefined } from '../../../../base/common/types.js';
 import './media/paneviewlet.css';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createActionViewItem } from '../../../../platform/actions/browser/menuEntryActionViewItem.js';
 import { Action2, IAction2Options, ISubmenuItem, MenuId, MenuRegistry, registerAction2 } from '../../../../platform/actions/common/actions.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -415,6 +416,8 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 		};
 
 		const inBounds = (bounds: BoundingRect, pos: { x: number; y: number }) => {
+			consoleObservableLogger.debug(`>>> Entering inBounds(bounds=${bounds},pos=${pos})`);
+			consoleObservableLogger.debug(`<<< Exiting inBounds(bounds=${bounds},pos=${pos})`);
 			return pos.x >= bounds.left && pos.x <= bounds.right && pos.y >= bounds.top && pos.y <= bounds.bottom;
 		};
 
@@ -1127,14 +1130,19 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 	}
 
 	private onDidScrollPane() {
+		consoleObservableLogger.debug('>>> Entering onDidScrollPane()');
 		for (const pane of this.panes) {
 			pane.onDidScrollRoot();
+			consoleObservableLogger.debug('<<< Exiting onDidScrollPane()');
 		}
 	}
 
 	private onDidSashReset(index: number) {
+		consoleObservableLogger.debug(`>>> Entering onDidSashReset(index=${index})`);
 		let firstPane = undefined;
 		let secondPane = undefined;
+		consoleObservableLogger.debug(`onDidSashReset(index=${index}): firstPane → ${firstPane}`);
+		consoleObservableLogger.debug(`onDidSashReset(index=${index}): secondPane → ${secondPane}`);
 
 		// Deal with collapsed views: to be clever, we split the space taken by the nearest uncollapsed views
 		for (let i = index; i >= 0; i--) {
@@ -1153,12 +1161,16 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 
 		if (firstPane && secondPane) {
 			const firstPaneSize = this.getPaneSize(firstPane);
+			consoleObservableLogger.debug(`onDidSashReset(index=${index}): firstPaneSize → ${firstPaneSize}`);
 			const secondPaneSize = this.getPaneSize(secondPane);
+			consoleObservableLogger.debug(`onDidSashReset(index=${index}): secondPaneSize → ${secondPaneSize}`);
 
 			// Avoid rounding errors and be consistent when resizing
 			// The first pane always get half rounded up and the second is half rounded down
 			const newFirstPaneSize = Math.ceil((firstPaneSize + secondPaneSize) / 2);
+			consoleObservableLogger.debug(`onDidSashReset(index=${index}): newFirstPaneSize → ${newFirstPaneSize}`);
 			const newSecondPaneSize = Math.floor((firstPaneSize + secondPaneSize) / 2);
+			consoleObservableLogger.debug(`onDidSashReset(index=${index}): newSecondPaneSize → ${newSecondPaneSize}`);
 
 			// Shrink the larger pane first, then grow the smaller pane
 			// This prevents interfering with other view sizes
@@ -1168,6 +1180,7 @@ export class ViewPaneContainer<MementoType extends object = object> extends Comp
 			} else {
 				this.resizePane(secondPane, newSecondPaneSize);
 				this.resizePane(firstPane, newFirstPaneSize);
+				consoleObservableLogger.debug(`<<< Exiting onDidSashReset(index=${index})`);
 			}
 		}
 	}
@@ -1185,7 +1198,9 @@ export abstract class ViewPaneContainerAction<T extends IViewPaneContainer> exte
 	override readonly desc: Readonly<IAction2Options> & { viewPaneContainerId: string };
 	constructor(desc: Readonly<IAction2Options> & { viewPaneContainerId: string }) {
 		super(desc);
+		consoleObservableLogger.debug(`>>> Entering constructor(desc=${desc})`);
 		this.desc = desc;
+		consoleObservableLogger.debug(`constructor(desc=${desc}): this.desc → ${this.desc}`);
 	}
 
 	run(accessor: ServicesAccessor, ...args: unknown[]): unknown {

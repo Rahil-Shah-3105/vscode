@@ -5,6 +5,7 @@
 
 import { editorOverviewRulerBorder } from '../../../../editor/common/core/editorColorRegistry.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 import { registerColor, ColorIdentifier, ColorDefaults, editorFindMatch, editorFindMatchHighlight, overviewRulerFindMatchForeground, editorSelectionBackground, transparent, editorHoverHighlight } from '../../../../platform/theme/common/colorRegistry.js';
 import { EDITOR_DRAG_AND_DROP_BACKGROUND, PANEL_BORDER, TAB_ACTIVE_BORDER } from '../../../common/theme.js';
@@ -248,8 +249,10 @@ export const ansiColorMap: { [key: string]: { index: number; defaults: ColorDefa
 
 export function registerColors(): void {
 	for (const id in ansiColorMap) {
+		consoleObservableLogger.debug('>>> Entering registerColors()');
 		const entry = ansiColorMap[id];
 		const colorName = id.substring(13);
 		ansiColorIdentifiers[entry.index] = registerColor(id, entry.defaults, nls.localize('terminal.ansiColor', '\'{0}\' ANSI color in the terminal.', colorName));
+		consoleObservableLogger.debug(`registerColors(): colorName → ${colorName}`);
 	}
 }

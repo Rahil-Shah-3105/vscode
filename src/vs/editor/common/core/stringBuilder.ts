@@ -6,34 +6,42 @@
 import * as strings from '../../../base/common/strings.js';
 import * as platform from '../../../base/common/platform.js';
 import * as buffer from '../../../base/common/buffer.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 let _utf16LE_TextDecoder: TextDecoder | null;
 function getUTF16LE_TextDecoder(): TextDecoder {
 	if (!_utf16LE_TextDecoder) {
+		consoleObservableLogger.debug('>>> Entering getUTF16LE_TextDecoder()');
 		_utf16LE_TextDecoder = new TextDecoder('UTF-16LE');
 	}
+	consoleObservableLogger.debug(`getUTF16LE_TextDecoder(): _utf16LE_TextDecoder → ${_utf16LE_TextDecoder}`);
 	return _utf16LE_TextDecoder;
 }
 
 let _utf16BE_TextDecoder: TextDecoder | null;
 function getUTF16BE_TextDecoder(): TextDecoder {
 	if (!_utf16BE_TextDecoder) {
+		consoleObservableLogger.debug('>>> Entering getUTF16BE_TextDecoder()');
 		_utf16BE_TextDecoder = new TextDecoder('UTF-16BE');
 	}
+	consoleObservableLogger.debug(`getUTF16BE_TextDecoder(): _utf16BE_TextDecoder → ${_utf16BE_TextDecoder}`);
 	return _utf16BE_TextDecoder;
 }
 
 let _platformTextDecoder: TextDecoder | null;
 export function getPlatformTextDecoder(): TextDecoder {
 	if (!_platformTextDecoder) {
+		consoleObservableLogger.debug('>>> Entering getPlatformTextDecoder()');
 		_platformTextDecoder = platform.isLittleEndian() ? getUTF16LE_TextDecoder() : getUTF16BE_TextDecoder();
 	}
+	consoleObservableLogger.debug(`getPlatformTextDecoder(): _platformTextDecoder → ${_platformTextDecoder}`);
 	return _platformTextDecoder;
 }
 
 export function decodeUTF16LE(source: Uint8Array, offset: number, len: number): string {
 	const view = new Uint16Array(source.buffer, offset, len);
 	if (len > 0 && (view[0] === 0xFEFF || view[0] === 0xFFFE)) {
+		consoleObservableLogger.debug(`>>> Entering decodeUTF16LE(source=${source},offset=${offset},len=${len})`);
 		// UTF16 sometimes starts with a BOM https://de.wikipedia.org/wiki/Byte_Order_Mark
 		// It looks like TextDecoder.decode will eat up a leading BOM (0xFEFF or 0xFFFE)
 		// We don't want that behavior because we know the string is UTF16LE and the BOM should be maintained
@@ -47,8 +55,10 @@ function compatDecodeUTF16LE(source: Uint8Array, offset: number, len: number): s
 	const result: string[] = [];
 	let resultLen = 0;
 	for (let i = 0; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering compatDecodeUTF16LE(source=${source},offset=${offset},len=${len})`);
 		const charCode = buffer.readUInt16LE(source, offset); offset += 2;
 		result[resultLen++] = String.fromCharCode(charCode);
+		consoleObservableLogger.debug(`compatDecodeUTF16LE(source=${source},offset=${offset},len=${len}): charCode → ${charCode}`);
 	}
 	return result.join('');
 }
@@ -62,20 +72,27 @@ export class StringBuilder {
 	private _bufferLength: number;
 
 	constructor(capacity: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(capacity=${capacity})`);
 		this._capacity = capacity | 0;
 		this._buffer = new Uint16Array(this._capacity);
 
 		this._completedStrings = null;
+		consoleObservableLogger.debug(`constructor(capacity=${capacity}): this._capacity → ${this._capacity}`);
+		consoleObservableLogger.debug(`constructor(capacity=${capacity}): this._bufferLength → ${this._bufferLength}`);
 		this._bufferLength = 0;
 	}
 
 	public reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._completedStrings = null;
 		this._bufferLength = 0;
+		consoleObservableLogger.debug(`reset(): this._completedStrings → ${this._completedStrings}`);
 	}
 
 	public build(): string {
 		if (this._completedStrings !== null) {
+			consoleObservableLogger.debug('>>> Entering build()');
+			consoleObservableLogger.debug('<<< Exiting build()');
 			this._flushBuffer();
 			return this._completedStrings.join('');
 		}
@@ -84,18 +101,26 @@ export class StringBuilder {
 
 	private _buildBuffer(): string {
 		if (this._bufferLength === 0) {
+			consoleObservableLogger.debug('>>> Entering _buildBuffer()');
+			consoleObservableLogger.debug('<<< Exiting _buildBuffer()');
 			return '';
 		}
 
 		const view = new Uint16Array(this._buffer.buffer, 0, this._bufferLength);
+		consoleObservableLogger.debug(`_buildBuffer(): view → ${view}`);
 		return getPlatformTextDecoder().decode(view);
 	}
 
 	private _flushBuffer(): void {
 		const bufferString = this._buildBuffer();
+		consoleObservableLogger.debug(`_flushBuffer(): bufferString → ${bufferString}`);
 		this._bufferLength = 0;
 
 		if (this._completedStrings === null) {
+			consoleObservableLogger.debug('>>> Entering _flushBuffer()');
+			consoleObservableLogger.debug(`_flushBuffer(): this._bufferLength → ${this._bufferLength}`);
+			consoleObservableLogger.debug(`_flushBuffer(): this._completedStrings → ${this._completedStrings}`);
+			consoleObservableLogger.debug('<<< Exiting _flushBuffer()');
 			this._completedStrings = [bufferString];
 		} else {
 			this._completedStrings[this._completedStrings.length] = bufferString;
@@ -109,8 +134,10 @@ export class StringBuilder {
 		const remainingSpace = this._capacity - this._bufferLength;
 
 		if (remainingSpace <= 1) {
+			consoleObservableLogger.debug(`>>> Entering appendCharCode(charCode=${charCode})`);
 			if (remainingSpace === 0 || strings.isHighSurrogate(charCode)) {
 				this._flushBuffer();
+			consoleObservableLogger.debug(`<<< Exiting appendCharCode(charCode=${charCode})`);
 			}
 		}
 
@@ -122,7 +149,9 @@ export class StringBuilder {
 	 */
 	public appendASCIICharCode(charCode: number): void {
 		if (this._bufferLength === this._capacity) {
+			consoleObservableLogger.debug(`>>> Entering appendASCIICharCode(charCode=${charCode})`);
 			// buffer is full
+			consoleObservableLogger.debug(`<<< Exiting appendASCIICharCode(charCode=${charCode})`);
 			this._flushBuffer();
 		}
 		this._buffer[this._bufferLength++] = charCode;
@@ -132,10 +161,12 @@ export class StringBuilder {
 		const strLen = str.length;
 
 		if (this._bufferLength + strLen >= this._capacity) {
+			consoleObservableLogger.debug(`>>> Entering appendString(str=${str})`);
 			// This string does not fit in the remaining buffer space
 
 			this._flushBuffer();
 			this._completedStrings![this._completedStrings!.length] = str;
+			consoleObservableLogger.debug(`<<< Exiting appendString(str=${str})`);
 			return;
 		}
 

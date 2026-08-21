@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { SimpleMessageAttachment } from '../state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Well-known typed views over a `SimpleMessageAttachment`'s `_meta` bag as
@@ -89,6 +90,7 @@ export type CompletionAttachmentMeta =
 export function readCompletionAttachmentMeta(attachment: SimpleMessageAttachment): CompletionAttachmentMeta | undefined {
 	const meta = attachment._meta;
 	if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+		consoleObservableLogger.debug(`>>> Entering readCompletionAttachmentMeta(attachment=${attachment})`);
 		return undefined;
 	}
 	if (typeof meta['command'] === 'string') {
@@ -122,6 +124,7 @@ export function readCompletionAttachmentMeta(attachment: SimpleMessageAttachment
 export function toCommandCompletionAttachmentMeta(meta: ICommandCompletionAttachmentMeta): Record<string, unknown> {
 	const result: Record<string, unknown> = { command: meta.command };
 	if (meta.description !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering toCommandCompletionAttachmentMeta(meta=${meta})`);
 		result['description'] = meta.description;
 	}
 	if (meta.argumentHint !== undefined) {
@@ -131,6 +134,7 @@ export function toCommandCompletionAttachmentMeta(meta: ICommandCompletionAttach
 	if (action !== undefined) {
 		result['action'] = action;
 	}
+	consoleObservableLogger.debug(`toCommandCompletionAttachmentMeta(meta=${meta}): action → ${action}`);
 	return result;
 }
 
@@ -142,6 +146,8 @@ export function toCommandCompletionAttachmentMeta(meta: ICommandCompletionAttach
  */
 export function getCompletionAction(meta: Record<string, unknown> | undefined): IAgentHostCompletionAction | undefined {
 	if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+		consoleObservableLogger.debug(`>>> Entering getCompletionAction(meta=${meta})`);
+	consoleObservableLogger.debug(`<<< Exiting getCompletionAction(meta=${meta})`);
 		return undefined;
 	}
 	return readCompletionActionMeta(meta['action']);
@@ -154,6 +160,7 @@ export function getCompletionAction(meta: Record<string, unknown> | undefined): 
  */
 function readCompletionActionMeta(value: unknown): IAgentHostCompletionAction | undefined {
 	if (!value || typeof value !== 'object' || Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering readCompletionActionMeta(value=${value})`);
 		return undefined;
 	}
 	const raw = value as Record<string, unknown>;
@@ -168,6 +175,7 @@ function readCompletionActionMeta(value: unknown): IAgentHostCompletionAction | 
 		}
 	}
 	if (applyConfig === undefined) {
+	consoleObservableLogger.debug(`readCompletionActionMeta(value=${value}): rawApplyConfig → ${rawApplyConfig}`);
 		return undefined;
 	}
 	return { applyConfig };
@@ -180,6 +188,8 @@ function readCompletionActionMeta(value: unknown): IAgentHostCompletionAction | 
  */
 function toCompletionActionMeta(action: IAgentHostCompletionAction | undefined): Record<string, unknown> | undefined {
 	if (!action?.applyConfig || Object.keys(action.applyConfig).length === 0) {
+		consoleObservableLogger.debug(`>>> Entering toCompletionActionMeta(action=${action})`);
+	consoleObservableLogger.debug(`<<< Exiting toCompletionActionMeta(action=${action})`);
 		return undefined;
 	}
 	return { applyConfig: { ...action.applyConfig } };
@@ -193,6 +203,8 @@ function toCompletionActionMeta(action: IAgentHostCompletionAction | undefined):
  */
 export function getCommandArgumentHint(meta: Record<string, unknown> | undefined): string | undefined {
 	if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+		consoleObservableLogger.debug(`>>> Entering getCommandArgumentHint(meta=${meta})`);
+	consoleObservableLogger.debug(`<<< Exiting getCommandArgumentHint(meta=${meta})`);
 		return undefined;
 	}
 	return typeof meta['argumentHint'] === 'string' ? meta['argumentHint'] : undefined;
@@ -207,6 +219,8 @@ export function getCommandArgumentHint(meta: Record<string, unknown> | undefined
 export function toSkillCompletionAttachmentMeta(meta: ISkillCompletionAttachmentMeta): Record<string, unknown> {
 	const result: Record<string, unknown> = { uri: meta.uri };
 	if (meta.name !== undefined) {
+		consoleObservableLogger.debug(`>>> Entering toSkillCompletionAttachmentMeta(meta=${meta})`);
+		consoleObservableLogger.debug(`<<< Exiting toSkillCompletionAttachmentMeta(meta=${meta})`);
 		result['name'] = meta.name;
 	}
 	if (meta.displayName !== undefined) {

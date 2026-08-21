@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -70,9 +71,14 @@ export class BaseIssueContribution extends Disposable implements IWorkbenchContr
 			this._register(CommandsRegistry.registerCommand({
 				id: 'workbench.action.openIssueReporter',
 				handler: function (accessor) {
+					consoleObservableLogger.debug(`>>> Entering handler(accessor=${accessor})`);
 					const data = accessor.get(INotificationService);
 					data.info('Feedback is disabled.');
+					consoleObservableLogger.debug(`handler(accessor=${accessor}): data → ${data}`);
 
+				consoleObservableLogger.debug(`<<< Exiting handler(accessor=${accessor})`);
+				consoleObservableLogger.debug(`>>> Entering handler(accessor=${accessor},args=${args})`);
+				consoleObservableLogger.debug(`<<< Exiting handler(accessor=${accessor},args=${args})`);
 				},
 			}));
 			return;

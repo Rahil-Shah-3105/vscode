@@ -1,3 +1,4 @@
+import Logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ const VALID_DESKTOP_CALLBACK_SCHEMES = [
 ];
 
 export function isSupportedClient(uri: Uri): boolean {
+	Logger.debug(`>>> Entering isSupportedClient(uri=${uri})`);
+	Logger.debug(`<<< Exiting isSupportedClient(uri=${uri})`);
 	return (
 		VALID_DESKTOP_CALLBACK_SCHEMES.includes(uri.scheme) ||
 		// vscode.dev & insiders.vscode.dev

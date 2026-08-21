@@ -15,6 +15,7 @@ import { IProductService } from '../../product/common/productService.js';
 import { ITelemetryService } from '../../telemetry/common/telemetry.js';
 import { telemetryLevelToAgentHostValue } from '../common/agentHostTelemetry.js';
 import type { IRelayMessage } from '../common/relayTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	IWSLRemoteAgentHostMainService,
 	type IWSLAgentHostConfig,
@@ -111,13 +112,17 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 	/** Lazily load `require` so the `ws` native module is only resolved at runtime. */
 	private async _getNativeRequire(): Promise<NodeJS.Require> {
 		if (!this._nativeRequire) {
+			consoleObservableLogger.debug('>>> Entering _getNativeRequire()');
 			const nodeModule = await import('node:module');
 			this._nativeRequire = nodeModule.createRequire(import.meta.url);
+			consoleObservableLogger.debug(`_getNativeRequire(): nodeModule → ${nodeModule}`);
 		}
 		return this._nativeRequire;
 	}
 
 	async isWSLAvailable(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isWSLAvailable()');
+		consoleObservableLogger.debug('<<< Exiting isWSLAvailable()');
 		return isWSLSupported();
 	}
 
@@ -132,14 +137,19 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 				runWslCommand(['--list', '--running', '--quiet']),
 			]);
 			if (verbose.exitCode !== 0) {
+				consoleObservableLogger.debug('>>> Entering listDistros()');
 				this._logService.info(`${LOG_PREFIX} wsl --list --verbose exited ${verbose.exitCode}: ${verbose.stderr.trim()}`);
+				consoleObservableLogger.error('Exception in listDistros():', (err as Error).message, err);
+				consoleObservableLogger.debug('<<< Exiting listDistros()');
 				return [];
 			}
 			const parsed = parseWslListVerbose(verbose.stdout);
+			consoleObservableLogger.debug(`listDistros(): parsed → ${parsed}`);
 			if (running.exitCode !== 0) {
 				return parsed;
 			}
 			const runningSet = new Set(parseRunningDistros(running.stdout));
+			consoleObservableLogger.debug(`listDistros(): runningSet → ${runningSet}`);
 			return parsed.map(d => ({ ...d, isRunning: runningSet.has(d.name) }));
 		} catch (err) {
 			this._logService.warn(`${LOG_PREFIX} listDistros failed`, err);
@@ -150,9 +160,13 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 	async listRunningDistros(): Promise<string[]> {
 		try {
 			const result = await runWslCommand(['--list', '--running', '--quiet']);
+			consoleObservableLogger.debug(`listRunningDistros(): result → ${result}`);
+			consoleObservableLogger.debug('>>> Entering listRunningDistros()');
 			if (result.exitCode !== 0) {
 				return [];
 			}
+			consoleObservableLogger.error('Exception in listRunningDistros():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting listRunningDistros()');
 			return parseRunningDistros(result.stdout);
 		} catch (err) {
 			this._logService.warn(`${LOG_PREFIX} listRunningDistros failed`, err);
@@ -162,15 +176,19 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	async connect(config: IWSLAgentHostConfig): Promise<IWSLConnectResult> {
 		const distro = validateDistroName(config.distro);
+		consoleObservableLogger.debug(`connect(config=${config}): distro → ${distro}`);
 
 		// Idempotent: a second `connect` for an already-live distro returns
 		// the existing connection so the renderer-side `_setupConnection`
 		// reuses its handle (it dedupes by `connectionId`). Picking
 		// "WSL..." → same distro should be a no-op, not an error.
 		const existingId = this._distroToConnectionId.get(distro);
+		consoleObservableLogger.debug(`connect(config=${config}): existingId → ${existingId}`);
 		if (existingId) {
+			consoleObservableLogger.debug(`>>> Entering connect(config=${config})`);
 			const existing = this._connections.get(existingId);
 			if (existing) {
+				consoleObservableLogger.debug(`connect(config=${config}): existing → ${existing}`);
 				return {
 					connectionId: existing.connectionId,
 					address: existing.address,
@@ -178,12 +196,16 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 					name: existing.name,
 					connectionToken: existing.connectionToken,
 				};
+			consoleObservableLogger.error(`Exception in connect(config=${config}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting connect(config=${config})`);
 			}
 		}
 
 		const connectionKey = `wsl:${distro}`;
 		const reportProgress = (message: string) => {
+			consoleObservableLogger.debug(`>>> Entering reportProgress(message=${message})`);
 			this._onDidReportConnectProgress.fire({ connectionKey, message });
+			consoleObservableLogger.debug(`<<< Exiting reportProgress(message=${message})`);
 		};
 
 		reportProgress(localize('wslProgressDetectingPlatform', "Detecting platform in {0}...", distro));
@@ -214,6 +236,7 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 			stdio: ['ignore', 'pipe', 'pipe'],
 		});
 
+		consoleObservableLogger.debug(`connect(config=${config}): child → ${child}`);
 		let url: string | undefined;
 		let urlResolve: ((value: { url: string; token: string | undefined }) => void) | undefined;
 		let urlReject: ((err: Error) => void) | undefined;
@@ -225,22 +248,28 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 		// Buffer holds already-redacted lines: connection tokens never sit
 		// in shared-process memory unredacted, even on the diagnostic path.
 		const outputLines: string[] = [];
+		consoleObservableLogger.debug(`connect(config=${config}): urlPromise → ${urlPromise}`);
 		const appendLine = (line: string) => {
+			consoleObservableLogger.debug(`>>> Entering appendLine(line=${line})`);
 			outputLines.push(redactToken(line));
 			if (outputLines.length > OUTPUT_BUFFER_LINES) {
 				outputLines.shift();
+				consoleObservableLogger.debug(`<<< Exiting appendLine(line=${line})`);
 			}
 		};
 
 		const onStreamData = (data: Buffer) => {
+			consoleObservableLogger.debug(`>>> Entering onStreamData(data=${data})`);
 			// `decodeWslOutput` handles both UTF-8 (the agent host's own
 			// stdout when running with `WSL_UTF8` unset, which is what we
 			// spawn with) and UTF-16LE (which is how `wsl.exe`'s own error
 			// messages — "There is no distribution with the supplied name"
 			// etc. — arrive on stderr without `WSL_UTF8=1`).
 			const cleanText = removeAnsiEscapeCodes(decodeWslOutput(data));
+			consoleObservableLogger.debug(`onStreamData(data=${data}): cleanText → ${cleanText}`);
 			for (const rawLine of cleanText.split(/\r\n|\r|\n/)) {
 				const line = rawLine.trimEnd();
+				consoleObservableLogger.debug(`onStreamData(data=${data}): line → ${line}`);
 				if (!line) {
 					continue;
 				}
@@ -248,9 +277,11 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 				this._logService.trace(`${LOG_PREFIX} [${distro}] ${redactToken(line)}`);
 				if (!url) {
 					const match = extractAgentHostWebSocketURL(line);
+					consoleObservableLogger.debug(`onStreamData(data=${data}): match → ${match}`);
 					if (match) {
 						url = match.url;
 						urlResolve?.({ url: match.url, token: match.token });
+						consoleObservableLogger.info(`onStreamData(data=${data}): url → ${url}`);
 					}
 				}
 			}
@@ -263,18 +294,21 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 			child.once('exit', (code, signal) => res({ code, signal }));
 		});
 
+		consoleObservableLogger.debug(`connect(config=${config}): childExited → ${childExited}`);
 		// Race the URL parse against the child dying and the global timeout.
 		// `outputLines` is already redacted in `appendLine` — no extra wrap needed.
 		const readyTimeoutHandle = setTimeout(() => {
 			urlReject?.(new Error(`${LOG_PREFIX} Timed out waiting for agent host in '${distro}' to print its WebSocket URL after ${AGENT_HOST_READY_TIMEOUT_MS}ms.\nOutput: ${outputLines.join('\n')}`));
 		}, AGENT_HOST_READY_TIMEOUT_MS);
 
+		consoleObservableLogger.debug(`connect(config=${config}): readyTimeoutHandle → ${readyTimeoutHandle}`);
 		const earlyExitGuard = childExited.then(({ code, signal }) => {
 			if (!url) {
 				urlReject?.(new Error(`${LOG_PREFIX} Agent host in '${distro}' exited (code=${code}, signal=${signal}) before printing its WebSocket URL.\nOutput: ${outputLines.join('\n')}`));
 			}
 		});
 
+		consoleObservableLogger.debug(`connect(config=${config}): earlyExitGuard → ${earlyExitGuard}`);
 		let resolvedUrl: { url: string; token: string | undefined };
 		try {
 			resolvedUrl = await urlPromise;
@@ -296,6 +330,7 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 		}
 
 		const connectionId = generateUuid();
+		consoleObservableLogger.debug(`connect(config=${config}): connectionId → ${connectionId}`);
 		const connection: IWSLConnection = {
 			connectionId,
 			distro,
@@ -344,14 +379,18 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	async disconnect(distro: string): Promise<void> {
 		const id = this._distroToConnectionId.get(distro);
+		consoleObservableLogger.debug(`disconnect(distro=${distro}): id → ${id}`);
 		if (id) {
+			consoleObservableLogger.debug(`>>> Entering disconnect(distro=${distro})`);
 			this._closeConnection(id);
+			consoleObservableLogger.debug(`<<< Exiting disconnect(distro=${distro})`);
 		}
 	}
 
 	async reconnect(distro: string, name: string, remoteAgentHostCommand?: string): Promise<IWSLConnectResult> {
 		const existingId = this._distroToConnectionId.get(distro);
 		if (existingId) {
+			consoleObservableLogger.debug(`>>> Entering reconnect(distro=${distro},name=${name},remoteAgentHostCommand=${remoteAgentHostCommand})`);
 			this._closeConnection(existingId);
 		}
 		return this.connect({ distro, name, remoteAgentHostCommand });
@@ -359,8 +398,12 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	async relaySend(connectionId: string, message: string): Promise<void> {
 		const conn = this._connections.get(connectionId);
+		consoleObservableLogger.debug(`relaySend(connectionId=${connectionId},message=${message}): conn → ${conn}`);
 		if (!conn) {
+			consoleObservableLogger.debug(`>>> Entering relaySend(connectionId=${connectionId},message=${message})`);
 			this._logService.debug(`${LOG_PREFIX} relaySend: no connection ${connectionId}`);
+			consoleObservableLogger.error(`Exception in relaySend(connectionId=${connectionId},message=${message}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting relaySend(connectionId=${connectionId},message=${message})`);
 			return;
 		}
 		try {
@@ -372,7 +415,11 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	private _closeConnection(connectionId: string): void {
 		const conn = this._connections.get(connectionId);
+		consoleObservableLogger.debug(`_closeConnection(connectionId=${connectionId}): conn → ${conn}`);
 		if (!conn) {
+			consoleObservableLogger.debug(`>>> Entering _closeConnection(connectionId=${connectionId})`);
+			consoleObservableLogger.error(`Exception in _closeConnection(connectionId=${connectionId}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _closeConnection(connectionId=${connectionId})`);
 			return;
 		}
 		this._connections.delete(connectionId);
@@ -390,6 +437,9 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	private _killChild(child: cp.ChildProcess): void {
 		if (child.exitCode !== null || child.signalCode !== null) {
+			consoleObservableLogger.debug(`>>> Entering _killChild(child=${child})`);
+			consoleObservableLogger.error(`Exception in _killChild(child=${child}): (no error binding)`);
+			consoleObservableLogger.debug(`<<< Exiting _killChild(child=${child})`);
 			return;
 		}
 		try {
@@ -406,12 +456,15 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 			}
 		}, 2_000) as unknown as NodeJS.Timeout;
 		escalate.unref();
+		consoleObservableLogger.debug(`_killChild(child=${child}): escalate → ${escalate}`);
 		child.once('exit', () => clearTimeout(escalate));
 	}
 
 	private async _resolvePlatform(distro: string): Promise<{ os: string; arch: string }> {
 		const result = await runWslCommand(['-e', 'uname', '-s', '-m'], { distro, timeout: 10_000 });
+		consoleObservableLogger.debug(`_resolvePlatform(distro=${distro}): result → ${result}`);
 		if (result.exitCode !== 0) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePlatform(distro=${distro})`);
 			throw new Error(`${LOG_PREFIX} Failed to detect platform in '${distro}' (exit ${result.exitCode}): ${result.stderr.trim() || result.stdout.trim()}`);
 		}
 		const tokens = result.stdout.trim().split(/\s+/);
@@ -420,6 +473,7 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 		}
 		const resolved = resolveRemotePlatform(tokens[0], tokens.slice(1).join(' '));
 		if (!resolved) {
+		consoleObservableLogger.debug(`_resolvePlatform(distro=${distro}): resolved → ${resolved}`);
 			throw new Error(localize('wslUnsupportedPlatform', "Unsupported WSL distro platform: {0}", result.stdout.trim()));
 		}
 		return resolved;
@@ -427,8 +481,11 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	private async _openWebSocket(url: string): Promise<WebSocket> {
 		const nativeRequire = await this._getNativeRequire();
+		consoleObservableLogger.debug(`_openWebSocket(url=${url}): nativeRequire → ${nativeRequire}`);
 		const WS = nativeRequire('ws') as typeof WebSocket;
+		consoleObservableLogger.debug(`_openWebSocket(url=${url}): WS → ${WS}`);
 		const deadline = Date.now() + WEBSOCKET_OPEN_TIMEOUT_MS;
+		consoleObservableLogger.debug(`_openWebSocket(url=${url}): deadline → ${deadline}`);
 		let lastError: unknown;
 		// On the first connect to a freshly-booted distro, the agent host
 		// prints its `ws://127.0.0.1:PORT` URL the moment it binds inside
@@ -439,8 +496,10 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 		// deadline elapses; once the forward is up the first successful
 		// `open` returns immediately.
 		for (let attempt = 0; ; attempt++) {
+			consoleObservableLogger.debug(`>>> Entering _openWebSocket(url=${url})`);
 			const remaining = deadline - Date.now();
 			if (remaining <= 0) {
+				consoleObservableLogger.debug(`_openWebSocket(url=${url}): remaining → ${remaining}`);
 				throw new Error(`${LOG_PREFIX} Timed out opening WebSocket to ${redactToken(url)} after ${WEBSOCKET_OPEN_TIMEOUT_MS}ms${lastError ? `: ${lastError instanceof Error ? lastError.message : String(lastError)}` : ''}`);
 			}
 			try {
@@ -460,13 +519,16 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
 
 	private _tryOpenWebSocket(ws: WebSocket, url: string, timeoutMs: number): Promise<WebSocket> {
 		return new Promise<WebSocket>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering _tryOpenWebSocket(ws=${ws},url=${url},timeoutMs=${timeoutMs})`);
 			const timeoutHandle = setTimeout(() => {
 				try {
 					ws.close();
 				} catch { /* ignore */ }
+				consoleObservableLogger.error(`Exception in _tryOpenWebSocket(ws=${ws},url=${url},timeoutMs=${timeoutMs}): (no error binding)`);
 				reject(new Error(`${LOG_PREFIX} Timed out opening WebSocket to ${redactToken(url)} after ${timeoutMs}ms`));
 			}, timeoutMs);
 			ws.once('open', () => {
+				consoleObservableLogger.debug(`_tryOpenWebSocket(ws=${ws},url=${url},timeoutMs=${timeoutMs}): timeoutHandle → ${timeoutHandle}`);
 				clearTimeout(timeoutHandle);
 				resolve(ws);
 			});
@@ -489,14 +551,17 @@ export class WSLRemoteAgentHostMainService extends Disposable implements IWSLRem
  */
 function isConnectionRefused(err: unknown): boolean {
 	if (!err || typeof err !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isConnectionRefused(err=${err})`);
 		return false;
 	}
 	const code = (err as { code?: string }).code;
+	consoleObservableLogger.debug(`isConnectionRefused(err=${err}): code → ${code}`);
 	if (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'EADDRNOTAVAIL') {
 		return true;
 	}
 	const errors = (err as { errors?: unknown[] }).errors;
 	if (Array.isArray(errors)) {
+	consoleObservableLogger.debug(`isConnectionRefused(err=${err}): errors → ${errors}`);
 		return errors.some(isConnectionRefused);
 	}
 	return false;

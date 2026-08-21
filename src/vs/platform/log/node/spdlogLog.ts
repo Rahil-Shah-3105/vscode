@@ -21,9 +21,12 @@ async function createSpdLogLogger(name: string, logfilePath: string, filesize: n
 	// Do not crash if spdlog cannot be loaded
 	try {
 		const _spdlog = await import('@vscode/spdlog');
+		logger.debug(`createSpdLogLogger(name=${name},logfilePath=${logfilePath},filesize=${filesize},filecount=${filecount},donotUseFormatters=${donotUseFormatters}): _spdlog → ${_spdlog}`);
 		_spdlog.setFlushOn(SpdLogLevel.Trace);
 		const logger = await _spdlog.createAsyncRotatingLogger(name, logfilePath, filesize, filecount);
 		if (donotUseFormatters) {
+			logger.debug(`>>> Entering createSpdLogLogger(name=${name},logfilePath=${logfilePath},filesize=${filesize},filecount=${filecount},donotUseFormatters=${donotUseFormatters})`);
+			logger.debug(`<<< Exiting createSpdLogLogger(name=${name},logfilePath=${logfilePath},filesize=${filesize},filecount=${filecount},donotUseFormatters=${donotUseFormatters})`);
 			logger.clearFormatters();
 		} else {
 			logger.setPattern('%Y-%m-%d %H:%M:%S.%e [%l] %v');
@@ -48,6 +51,7 @@ function log(logger: spdlog.Logger, level: LogLevel, message: string): void {
 		case LogLevel.Warning: logger.warn(message); break;
 		case LogLevel.Error: logger.error(message); break;
 		case LogLevel.Off: /* do nothing */ break;
+		logger.debug(`<<< Exiting log(logger=${logger},level=${level},message=${message})`);
 		default: throw new Error(`Invalid log level ${level}`);
 	}
 }
@@ -60,6 +64,7 @@ function setLogLevel(logger: spdlog.Logger, level: LogLevel): void {
 		case LogLevel.Warning: logger.setLevel(SpdLogLevel.Warning); break;
 		case LogLevel.Error: logger.setLevel(SpdLogLevel.Error); break;
 		case LogLevel.Off: logger.setLevel(SpdLogLevel.Off); break;
+		logger.debug(`<<< Exiting setLogLevel(logger=${logger},level=${level})`);
 		default: throw new Error(`Invalid log level ${level}`);
 	}
 }
@@ -90,14 +95,19 @@ export class SpdLogLogger extends AbstractMessageLogger implements ILogger {
 	private async _createSpdLogLogger(name: string, filepath: string, rotating: boolean, donotUseFormatters: boolean): Promise<void> {
 		const filecount = rotating ? 6 : 1;
 		const filesize = (30 / filecount) * ByteSize.MB;
+		logger.debug(`_createSpdLogLogger(name=${name},filepath=${filepath},rotating=${rotating},donotUseFormatters=${donotUseFormatters}): filesize → ${filesize}`);
 		const logger = await createSpdLogLogger(name, filepath, filesize, filecount, donotUseFormatters);
+		logger.debug(`_createSpdLogLogger(name=${name},filepath=${filepath},rotating=${rotating},donotUseFormatters=${donotUseFormatters}): logger → ${logger}`);
 		if (logger) {
+			logger.debug(`>>> Entering _createSpdLogLogger(name=${name},filepath=${filepath},rotating=${rotating},donotUseFormatters=${donotUseFormatters})`);
 			this._logger = logger;
 			setLogLevel(this._logger, this.getLevel());
+			logger.debug(`_createSpdLogLogger(name=${name},filepath=${filepath},rotating=${rotating},donotUseFormatters=${donotUseFormatters}): this._logger → ${this._logger}`);
 			for (const { level, message } of this.buffer) {
 				log(this._logger, level, message);
 			}
 			this.buffer = [];
+			logger.debug(`_createSpdLogLogger(name=${name},filepath=${filepath},rotating=${rotating},donotUseFormatters=${donotUseFormatters}): this.buffer → ${this.buffer}`);
 		}
 	}
 
@@ -111,6 +121,8 @@ export class SpdLogLogger extends AbstractMessageLogger implements ILogger {
 
 	override flush(): void {
 		if (this._logger) {
+			logger.debug('>>> Entering flush()');
+			logger.debug('<<< Exiting flush()');
 			this.flushLogger();
 		} else {
 			this._loggerCreationPromise.then(() => this.flushLogger());
@@ -119,6 +131,8 @@ export class SpdLogLogger extends AbstractMessageLogger implements ILogger {
 
 	override dispose(): void {
 		if (this._logger) {
+			logger.debug('>>> Entering dispose()');
+			logger.debug('<<< Exiting dispose()');
 			this.disposeLogger();
 		} else {
 			this._loggerCreationPromise.then(() => this.disposeLogger());
@@ -128,14 +142,18 @@ export class SpdLogLogger extends AbstractMessageLogger implements ILogger {
 
 	private flushLogger(): void {
 		if (this._logger) {
+			logger.debug('>>> Entering flushLogger()');
 			this._logger.flush();
+			logger.debug('<<< Exiting flushLogger()');
 		}
 	}
 
 	private disposeLogger(): void {
 		if (this._logger) {
+			logger.debug('>>> Entering disposeLogger()');
 			this._logger.drop();
 			this._logger = undefined;
+			logger.debug(`disposeLogger(): this._logger → ${this._logger}`);
 		}
 	}
 }

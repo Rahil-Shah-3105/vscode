@@ -8,6 +8,7 @@ import { IInstantiationService } from '../../../../../platform/instantiation/com
 import { Disposable } from '../../../../../base/common/lifecycle.js';
 import { CopilotChatSessionsProvider, COPILOT_MULTI_CHAT_SETTING } from '../../copilotChatSessions/browser/copilotChatSessionsProvider.js';
 import '../../copilotChatSessions/browser/copilotChatSessionsActions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ISessionsProvidersService } from '../../../../services/sessions/browser/sessionsProvidersService.js';
 import { Registry } from '../../../../../platform/registry/common/platform.js';
 import { IConfigurationRegistry, Extensions as ConfigurationExtensions } from '../../../../../platform/configuration/common/configurationRegistry.js';
@@ -45,6 +46,7 @@ class DefaultSessionsProviderContribution extends Disposable implements IWorkben
 
 		const provider = this._register(instantiationService.createInstance(CopilotChatSessionsProvider));
 		this._register(sessionsProvidersService.registerProvider(provider));
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},sessionsProvidersService=${sessionsProvidersService}): provider → ${provider}`);
 	}
 }
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MarkdownString } from '../../../../../../../base/common/htmlContent.js';
 import { localize } from '../../../../../../../nls.js';
 import { IContextKeyService } from '../../../../../../../platform/contextkey/common/contextkey.js';
@@ -54,18 +55,24 @@ export class ChatSandboxPrerequisiteConfirmationSubPart extends AbstractToolConf
 			: undefined;
 
 		const container = dom.$('.chat-sandbox-prerequisite-confirmation');
+		consoleObservableLogger.debug(`createContentElement(): container → ${container}`);
+		consoleObservableLogger.debug('>>> Entering createContentElement()');
 		if (message) {
 			const mdMessage = typeof message === 'string' ? new MarkdownString(message) : message;
 			const rendered = this.renderer.render(mdMessage);
+			consoleObservableLogger.debug(`createContentElement(): mdMessage → ${mdMessage}`);
+			consoleObservableLogger.debug(`createContentElement(): rendered → ${rendered}`);
 			this._register(rendered);
 			container.appendChild(rendered.element);
 		}
+		consoleObservableLogger.debug('<<< Exiting createContentElement()');
 		return container;
 	}
 
 	protected override getTitle(): string {
 		const state = this.toolInvocation.state.get();
 		if (state.type === IChatToolInvocation.StateKind.WaitingForConfirmation && state.confirmationMessages?.title) {
+			consoleObservableLogger.debug('>>> Entering getTitle()');
 			return typeof state.confirmationMessages.title === 'string'
 				? state.confirmationMessages.title
 				: state.confirmationMessages.title.value;

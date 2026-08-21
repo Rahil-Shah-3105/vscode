@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,18 +54,23 @@ export class ChatAttachmentModel extends Disposable {
 	}
 
 	getAttachmentIDs() {
+		consoleObservableLogger.debug('>>> Entering getAttachmentIDs()');
+		consoleObservableLogger.debug('<<< Exiting getAttachmentIDs()');
 		return new Set(this._attachments.keys());
 	}
 
 	async addFile(uri: URI, range?: IRange) {
+		consoleObservableLogger.debug(`>>> Entering addFile(uri=${uri},range=${range})`);
 		if (/\.(png|jpe?g|gif|bmp|webp)$/i.test(uri.path)) {
 			const context = await this.asImageVariableEntry(uri);
+			consoleObservableLogger.debug(`addFile(uri=${uri},range=${range}): context → ${context}`);
 			if (context) {
 				this.addContext(context);
 			}
 			return;
 		} else if (uri.scheme === Schemas.vscodeBrowser) {
 			const entry = await this.chatAttachmentResolveService.resolveEditorAttachContext({ resource: uri });
+			consoleObservableLogger.debug(`addFile(uri=${uri},range=${range}): entry → ${entry}`);
 			if (entry) {
 				this.addContext(entry);
 			}
@@ -72,9 +78,11 @@ export class ChatAttachmentModel extends Disposable {
 		} else {
 			this.addContext(this.asFileVariableEntry(uri, range));
 		}
+		consoleObservableLogger.debug(`<<< Exiting addFile(uri=${uri},range=${range})`);
 	}
 
 	addFolder(uri: URI) {
+		consoleObservableLogger.debug(`>>> Entering addFolder(uri=${uri})`);
 		const entry: IChatRequestVariableEntry = {
 			kind: 'directory',
 			value: uri,
@@ -82,10 +90,12 @@ export class ChatAttachmentModel extends Disposable {
 			name: basename(uri),
 		};
 		this.addContext(entry);
+		consoleObservableLogger.debug(`<<< Exiting addFolder(uri=${uri})`);
 	}
 
 	clear(clearStickyAttachments: boolean = false): void {
 		if (clearStickyAttachments) {
+			consoleObservableLogger.debug(`>>> Entering clear(clearStickyAttachments=${clearStickyAttachments})`);
 			const deleted = Array.from(this._attachments.keys());
 			this._attachments.clear();
 			this._fileWatchers.clearAndDisposeAll();
@@ -102,29 +112,37 @@ export class ChatAttachmentModel extends Disposable {
 				}
 			}
 			this._onDidChange.fire({ deleted, added: [], updated: [] });
+			consoleObservableLogger.debug(`clear(clearStickyAttachments=${clearStickyAttachments}): allIds → ${allIds}`);
 		}
 	}
 
 	addContext(...attachments: IChatRequestVariableEntry[]) {
+		consoleObservableLogger.debug(`>>> Entering addContext(attachments=${attachments})`);
 		attachments = attachments.filter(attachment => !this._attachments.has(attachment.id));
 		this.updateContext(Iterable.empty(), attachments);
 	}
 
 	clearAndSetContext(...attachments: IChatRequestVariableEntry[]) {
+		consoleObservableLogger.debug(`>>> Entering clearAndSetContext(attachments=${attachments})`);
 		this.updateContext(Array.from(this._attachments.keys()), attachments);
+		consoleObservableLogger.debug(`<<< Exiting clearAndSetContext(attachments=${attachments})`);
 	}
 
 	delete(...variableEntryIds: string[]) {
+		consoleObservableLogger.debug(`>>> Entering delete(variableEntryIds=${variableEntryIds})`);
 		this.updateContext(variableEntryIds, Iterable.empty());
+		consoleObservableLogger.debug(`<<< Exiting delete(variableEntryIds=${variableEntryIds})`);
 	}
 
 	updateContext(toDelete: Iterable<string>, upsert: Iterable<IChatRequestVariableEntry>) {
+		consoleObservableLogger.debug(`>>> Entering updateContext(toDelete=${toDelete},upsert=${upsert})`);
 		const deleted: string[] = [];
 		const added: IChatRequestVariableEntry[] = [];
 		const updated: IChatRequestVariableEntry[] = [];
 
 		for (const id of toDelete) {
 			const item = this._attachments.get(id);
+			consoleObservableLogger.debug(`updateContext(toDelete=${toDelete},upsert=${upsert}): item → ${item}`);
 			if (item) {
 				this._attachments.delete(id);
 				deleted.push(id);
@@ -134,6 +152,7 @@ export class ChatAttachmentModel extends Disposable {
 
 		for (const item of upsert) {
 			const oldItem = this._attachments.get(item.id);
+			consoleObservableLogger.debug(`updateContext(toDelete=${toDelete},upsert=${upsert}): oldItem → ${oldItem}`);
 			if (!oldItem) {
 				this._attachments.set(item.id, item);
 				added.push(item);
@@ -150,6 +169,7 @@ export class ChatAttachmentModel extends Disposable {
 
 		if (deleted.length > 0 || added.length > 0 || updated.length > 0) {
 			this._onDidChange.fire({ deleted, added, updated });
+			consoleObservableLogger.debug(`<<< Exiting updateContext(toDelete=${toDelete},upsert=${upsert})`);
 		}
 	}
 
@@ -157,6 +177,7 @@ export class ChatAttachmentModel extends Disposable {
 		// Resolve the folder's image count asynchronously so the UI can warn when
 		// it exceeds the model's per-request image limit. Skip if already resolved.
 		if (attachment.kind !== 'directory' || typeof attachment.imageCount === 'number' || !URI.isUri(attachment.value)) {
+			consoleObservableLogger.debug(`>>> Entering _maybeResolveDirectoryImageCount(attachment=${attachment})`);
 			return;
 		}
 		const uri = attachment.value;
@@ -170,11 +191,15 @@ export class ChatAttachmentModel extends Disposable {
 
 	private _watchAttachment(attachment: IChatRequestVariableEntry): void {
 		const uri = IChatRequestVariableEntry.toUri(attachment);
+		consoleObservableLogger.debug(`_watchAttachment(attachment=${attachment}): uri → ${uri}`);
 		if (!uri || uri.scheme !== Schemas.file) {
+			consoleObservableLogger.debug(`>>> Entering _watchAttachment(attachment=${attachment})`);
+			consoleObservableLogger.debug(`<<< Exiting _watchAttachment(attachment=${attachment})`);
 			return;
 		}
 
 		const watcher = this.fileService.createWatcher(uri, { recursive: false, excludes: [] });
+		consoleObservableLogger.debug(`_watchAttachment(attachment=${attachment}): watcher → ${watcher}`);
 		const onDidChangeListener = watcher.onDidChange(e => {
 			if (e.contains(uri, FileChangeType.DELETED)) {
 				this.updateContext([attachment.id], Iterable.empty());
@@ -187,6 +212,8 @@ export class ChatAttachmentModel extends Disposable {
 	// ---- create utils
 
 	asFileVariableEntry(uri: URI, range?: IRange): IChatRequestFileEntry {
+		consoleObservableLogger.debug(`>>> Entering asFileVariableEntry(uri=${uri},range=${range})`);
+		consoleObservableLogger.debug(`<<< Exiting asFileVariableEntry(uri=${uri},range=${range})`);
 		return {
 			kind: 'file',
 			value: range ? { uri, range } : uri,
@@ -198,9 +225,12 @@ export class ChatAttachmentModel extends Disposable {
 	// Gets an image variable for a given URI, which may be a file or a web URL
 	async asImageVariableEntry(uri: URI): Promise<IChatRequestVariableEntry | undefined> {
 		if (uri.scheme === Schemas.file && await this.fileService.canHandleResource(uri)) {
+			consoleObservableLogger.debug(`>>> Entering asImageVariableEntry(uri=${uri})`);
+			consoleObservableLogger.debug(`<<< Exiting asImageVariableEntry(uri=${uri})`);
 			return await this.chatAttachmentResolveService.resolveImageEditorAttachContext(uri);
 		} else if (uri.scheme === Schemas.http || uri.scheme === Schemas.https) {
 			const extractedImages = await this.webContentExtractorService.readImage(uri, CancellationToken.None);
+			consoleObservableLogger.debug(`asImageVariableEntry(uri=${uri}): extractedImages → ${extractedImages}`);
 			if (extractedImages) {
 				return await this.chatAttachmentResolveService.resolveImageEditorAttachContext(uri, extractedImages);
 			}

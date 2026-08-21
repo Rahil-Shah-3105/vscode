@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class NativePluginGitCommandService implements IPluginGitService {
 		const listener = token?.onCancellationRequested(() => {
 			this._localGitService.cancel(operationId).catch(() => { /* ignore */ });
 		});
+		consoleObservableLogger.debug(`_withCancel(token=<redacted>,fn=${fn}): listener → ${listener}`);
 		return fn(operationId).finally(() => listener?.dispose());
 	}
 
@@ -37,6 +39,7 @@ export class NativePluginGitCommandService implements IPluginGitService {
 	}
 
 	async pull(repoDir: URI, token?: CancellationToken): Promise<boolean> {
+		consoleObservableLogger.debug(`<<< Exiting pull(repoDir=${repoDir},token=<redacted>)`);
 		return this._withCancel(token, id => this._localGitService.pull(id, repoDir.fsPath, { allowHardResetOnDivergence: true }));
 	}
 
@@ -45,6 +48,8 @@ export class NativePluginGitCommandService implements IPluginGitService {
 	}
 
 	async revParse(repoDir: URI, ref: string): Promise<string> {
+		consoleObservableLogger.debug(`>>> Entering revParse(repoDir=${repoDir},ref=${ref})`);
+		consoleObservableLogger.debug(`<<< Exiting revParse(repoDir=${repoDir},ref=${ref})`);
 		return this._localGitService.revParse(repoDir.fsPath, ref);
 	}
 
@@ -57,6 +62,8 @@ export class NativePluginGitCommandService implements IPluginGitService {
 	}
 
 	async revListCount(repoDir: URI, fromRef: string, toRef: string): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering revListCount(repoDir=${repoDir},fromRef=${fromRef},toRef=${toRef})`);
+		consoleObservableLogger.debug(`<<< Exiting revListCount(repoDir=${repoDir},fromRef=${fromRef},toRef=${toRef})`);
 		return this._localGitService.revListCount(repoDir.fsPath, fromRef, toRef);
 	}
 }

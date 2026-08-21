@@ -7,6 +7,7 @@ import { TSESTree } from '@typescript-eslint/typescript-estree';
 import * as eslint from 'eslint';
 import { normalize } from 'path';
 import minimatch from 'minimatch';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createImportRuleListener } from './utils.ts';
 
 const restrictedModules = new Set(['http', 'https']);
@@ -37,11 +38,16 @@ export default new class implements eslint.Rule.RuleModule {
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		const targets = (context.options as { target: string }[]).map(o => o.target);
+		consoleObservableLogger.debug(`create(context=${context}): targets → ${targets}`);
 		if (targets.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
 			const relativeFilename = normalize(context.filename).substring(REPO_ROOT.length + 1).replace(/\\/g, '/');
 			const matched = targets.some(pattern => minimatch(relativeFilename, pattern));
+			consoleObservableLogger.debug(`create(context=${context}): relativeFilename → ${relativeFilename}`);
+			consoleObservableLogger.debug(`create(context=${context}): matched → ${matched}`);
 			if (!matched) {
 				return {}; // file is not covered by any target pattern
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			}
 		}
 

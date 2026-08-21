@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,26 +27,37 @@ export class ApplyFileSnippetAction extends SnippetsAction {
 			title: localize2('label', "Fill File with Snippet"),
 			f1: true,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const snippetService = accessor.get(ISnippetsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): snippetService → ${snippetService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const langService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): langService → ${langService}`);
 
 		const editor = getCodeEditor(editorService.activeTextEditorControl);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editor → ${editor}`);
 		if (!editor || !editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			return;
 		}
 
 		const resourceUri = editor.getModel().uri;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): resourceUri → ${resourceUri}`);
 		const snippets = await snippetService.getSnippets(undefined, resourceUri, { fileTemplateSnippets: true, noRecencySort: true, includeNoPrefixSnippets: true });
+		consoleObservableLogger.debug(`run(accessor=${accessor}): snippets → ${snippets}`);
 		if (snippets.length === 0) {
 			return;
 		}
 
 		const selection = await this._pick(quickInputService, langService, snippets);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): selection → ${selection}`);
 		if (!selection) {
 			return;
 		}
@@ -65,6 +77,7 @@ export class ApplyFileSnippetAction extends SnippetsAction {
 	}
 
 	private async _pick(quickInputService: IQuickInputService, langService: ILanguageService, snippets: Snippet[]) {
+	consoleObservableLogger.debug(`>>> Entering _pick(quickInputService=${quickInputService},langService=${langService},snippets=${snippets})`);
 
 		// spread snippet onto each language it supports
 		type SnippetAndLanguage = { langId: string; snippet: Snippet };
@@ -83,9 +96,11 @@ export class ApplyFileSnippetAction extends SnippetsAction {
 		const picks: (SnippetAndLanguagePick | IQuickPickSeparator)[] = [];
 
 		const groups = groupBy(all, (a, b) => compare(a.langId, b.langId));
+		consoleObservableLogger.debug(`_pick(quickInputService=${quickInputService},langService=${langService},snippets=${snippets}): groups → ${groups}`);
 
 		for (const group of groups) {
 			let first = true;
+			consoleObservableLogger.debug(`_pick(quickInputService=${quickInputService},langService=${langService},snippets=${snippets}): first → ${first}`);
 			for (const item of group) {
 
 				if (first) {
@@ -109,6 +124,8 @@ export class ApplyFileSnippetAction extends SnippetsAction {
 			matchOnDetail: true,
 		});
 
+		consoleObservableLogger.debug(`_pick(quickInputService=${quickInputService},langService=${langService},snippets=${snippets}): pick → ${pick}`);
+		consoleObservableLogger.debug(`<<< Exiting _pick(quickInputService=${quickInputService},langService=${langService},snippets=${snippets})`);
 		return pick?.snippet;
 	}
 }

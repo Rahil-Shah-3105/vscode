@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new VsCodeOutputLogger();
 import { IMdParser } from '../../markdownEngine';
 import { Mime } from '../../util/mimes';
 import { UriList } from '../../util/uriList';
@@ -39,6 +40,7 @@ class PasteUrlEditProvider implements vscode.DocumentPasteEditProvider {
 		const pasteUrlSetting = vscode.workspace.getConfiguration('markdown', document)
 			.get<InsertMarkdownLink>('editor.pasteUrlAsFormattedLink.enabled', InsertMarkdownLink.SmartWithSelection);
 		if (pasteUrlSetting === InsertMarkdownLink.Never) {
+			logger.debug(`provideDocumentPasteEdits(document=${document},ranges=${ranges},dataTransfer=${dataTransfer},context=${context},token=<redacted>): pasteUrlSetting → ${pasteUrlSetting}`);
 			return;
 		}
 
@@ -75,11 +77,14 @@ class PasteUrlEditProvider implements vscode.DocumentPasteEditProvider {
 			];
 		}
 
+		logger.debug(`<<< Exiting provideDocumentPasteEdits(document=${document},ranges=${ranges},dataTransfer=${dataTransfer},context=${context},token=<redacted>)`);
 		return [pasteEdit];
 	}
 }
 
 export function registerPasteUrlSupport(selector: vscode.DocumentSelector, parser: IMdParser) {
+	logger.debug(`>>> Entering registerPasteUrlSupport(selector=${selector},parser=${parser})`);
+	logger.debug(`<<< Exiting registerPasteUrlSupport(selector=${selector},parser=${parser})`);
 	return vscode.languages.registerDocumentPasteEditProvider(selector, new PasteUrlEditProvider(parser), {
 		providedPasteEditKinds: [PasteUrlEditProvider.kind],
 		pasteMimeTypes: PasteUrlEditProvider.pasteMimeTypes,

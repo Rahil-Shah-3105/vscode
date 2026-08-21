@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,6 +50,8 @@ export interface IAgentHostChangeset extends Changeset {
  * snapshot rather than the workspace path.
  */
 function sessionFileChangeUri(change: ISessionFileChange): URI {
+	consoleObservableLogger.debug(`>>> Entering sessionFileChangeUri(change=${change})`);
+	consoleObservableLogger.debug(`<<< Exiting sessionFileChangeUri(change=${change})`);
 	return isIChatSessionFileChange2(change) ? change.uri : change.modifiedUri;
 }
 
@@ -158,6 +161,8 @@ export function createActiveSessionSubscriptionObs<T>(
  */
 export function selectMostRecentChatUri(sessionState: SessionState | Error | undefined | null, sessionUri: URI): URI {
 	if (!sessionState || sessionState instanceof Error) {
+		consoleObservableLogger.debug(`>>> Entering selectMostRecentChatUri(sessionState=${sessionState},sessionUri=${sessionUri})`);
+		consoleObservableLogger.debug(`<<< Exiting selectMostRecentChatUri(sessionState=${sessionState},sessionUri=${sessionUri})`);
 		return URI.parse(buildDefaultChatUri(sessionUri));
 	}
 
@@ -175,6 +180,7 @@ function toSessionChangesetOperationScope(scope: ChangesetOperationScope): Sessi
 		case ChangesetOperationScope.Resource: return SessionChangesetOperationScope.Resource;
 		case ChangesetOperationScope.Range: return SessionChangesetOperationScope.Range;
 		default: throw new Error(`Unknown ChangesetOperationScope: ${scope}`);
+		consoleObservableLogger.debug(`<<< Exiting toSessionChangesetOperationScope(scope=${scope})`);
 	}
 }
 
@@ -185,10 +191,13 @@ function toSessionChangesetOperationStatus(status: ChangesetOperationStatus): Se
 		case ChangesetOperationStatus.Error: return SessionChangesetOperationStatus.Error;
 		case ChangesetOperationStatus.Disabled: return SessionChangesetOperationStatus.Disabled;
 		default: throw new Error(`Unknown ChangesetOperationStatus: ${status}`);
+		consoleObservableLogger.debug(`<<< Exiting toSessionChangesetOperationStatus(status=${status})`);
 	}
 }
 
 function toSessionChangesetOperation(operation: ChangesetOperation): ISessionChangesetOperation {
+	consoleObservableLogger.debug(`>>> Entering toSessionChangesetOperation(operation=${operation})`);
+	consoleObservableLogger.debug(`<<< Exiting toSessionChangesetOperation(operation=${operation})`);
 	return {
 		id: operation.id,
 		label: operation.label,
@@ -235,12 +244,15 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 		private readonly _options: IAgentHostAdapterOptions,
 		private readonly _dialogService: IDialogService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService})`);
 		this.capabilities = {
 			review: changeset.capabilities?.review !== undefined
 		} satisfies ISessionChangesetCapabilities;
 
 		const providedChangesObs = derivedObservableWithCache<readonly ISessionFileChange[] | undefined>(this, (reader, lastValue) => {
 			const providedChanges = changeset.changes?.read(reader);
+			consoleObservableLogger.debug(`constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService}): providedChanges → ${providedChanges}`);
+			consoleObservableLogger.debug(`constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService}): this.capabilities → ${this.capabilities}`);
 			if (providedChanges !== undefined) {
 				return providedChanges;
 			}
@@ -248,11 +260,13 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 				return undefined;
 			}
 			const changesetState = this.changesetStateObs.read(reader).read(reader);
+			consoleObservableLogger.debug(`constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService}): changesetState → ${changesetState}`);
 			return changesetState && !(changesetState instanceof Error) && changesetState.status === ChangesetStatus.Ready
 				? undefined
 				: lastValue;
 		});
 
+		consoleObservableLogger.debug(`constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService}): providedChangesObs → ${providedChangesObs}`);
 		this.isLoadingChanges = derived(reader => {
 			if (providedChangesObs.read(reader) !== undefined) {
 				return false;
@@ -315,6 +329,7 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 
 		this.changes = derivedOpts({ equalsFn: sessionFileChangesEqual }, reader => {
 			const changes = providedChangesObs.read(reader) ?? changesObs.read(reader) ?? [];
+		consoleObservableLogger.debug(`constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService}): changes → ${changes}`);
 			return this._filterChanges(changes, reader);
 		});
 
@@ -328,10 +343,12 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 				return lastValue ?? [];
 			}
 
+		consoleObservableLogger.debug(`constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService}): operationsObs → ${operationsObs}`);
 			return changesetState.operations?.map(toSessionChangesetOperation) ?? [];
 		});
 
 		this.operations = derivedOpts({ equalsFn: arrayEqualsC(structuralEquals) }, reader => {
+			consoleObservableLogger.debug(`<<< Exiting constructor(changeset=${changeset},_options=${_options},_dialogService=${_dialogService})`);
 			return operationsObs.read(reader) ?? [];
 		});
 	}
@@ -344,21 +361,28 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 	 * the {@link changes} derived, so overrides may read observables via `reader`.
 	 */
 	protected _filterChanges(changes: readonly ISessionFileChange[], reader: IReader): readonly ISessionFileChange[] {
+		consoleObservableLogger.debug(`>>> Entering _filterChanges(changes=${changes},reader=${reader})`);
+		consoleObservableLogger.debug(`<<< Exiting _filterChanges(changes=${changes},reader=${reader})`);
 		return changes;
 	}
 
 	async invokeOperation(operationId: string, target?: ISessionChangesetOperationTarget): Promise<void> {
 		const connection = this._options.getConnection();
+		consoleObservableLogger.debug(`invokeOperation(operationId=${operationId},target=${target}): connection → ${connection}`);
 		if (!connection) {
+			consoleObservableLogger.debug(`>>> Entering invokeOperation(operationId=${operationId},target=${target})`);
+			consoleObservableLogger.debug(`<<< Exiting invokeOperation(operationId=${operationId},target=${target})`);
 			return;
 		}
 
 		const channel = this.channelUriObs.get();
+		consoleObservableLogger.debug(`invokeOperation(operationId=${operationId},target=${target}): channel → ${channel}`);
 		if (!channel) {
 			return;
 		}
 
 		const operation = this.operations.get().find(o => o.id === operationId);
+		consoleObservableLogger.debug(`invokeOperation(operationId=${operationId},target=${target}): operation → ${operation}`);
 		if (operation?.confirmation) {
 			const message = typeof operation.confirmation === 'string'
 				? operation.confirmation
@@ -371,6 +395,7 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 				primaryButton: operation.label,
 			});
 			if (!confirmed) {
+				consoleObservableLogger.debug(`invokeOperation(operationId=${operationId},target=${target}): message → ${message}`);
 				return;
 			}
 		}
@@ -389,11 +414,15 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 
 	setReviewState(resources: readonly URI[], reviewed: boolean): void {
 		if (!this.capabilities.review) {
+			consoleObservableLogger.debug(`>>> Entering setReviewState(resources=${resources},reviewed=${reviewed})`);
+			consoleObservableLogger.debug(`<<< Exiting setReviewState(resources=${resources},reviewed=${reviewed})`);
 			return;
 		}
 
 		const connection = this._options.getConnection();
+		consoleObservableLogger.debug(`setReviewState(resources=${resources},reviewed=${reviewed}): connection → ${connection}`);
 		const channel = this.channelUriObs.get();
+		consoleObservableLogger.debug(`setReviewState(resources=${resources},reviewed=${reviewed}): channel → ${channel}`);
 		if (!connection || !channel) {
 			return;
 		}
@@ -404,6 +433,7 @@ abstract class AbstractAgentHostChangeset implements ISessionChangeset {
 				return isEqual(change?.modifiedUri, resource) || isEqual(change?.originalUri, resource);
 			});
 			if (!file) {
+				consoleObservableLogger.debug(`setReviewState(resources=${resources},reviewed=${reviewed}): file → ${file}`);
 				throw new Error(`Resource '${resource.toString()}' is not part of changeset '${this.id}'`);
 			}
 			return file.id;
@@ -443,6 +473,7 @@ class AgentHostChangeset extends AbstractAgentHostChangeset {
 		@IDialogService dialogService: IDialogService,
 	) {
 		super(changesetSummary, options, dialogService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService})`);
 
 		this.channelUriObs = constObservable(URI.parse(changesetSummary.uriTemplate));
 
@@ -456,8 +487,10 @@ class AgentHostChangeset extends AbstractAgentHostChangeset {
 		this.id = changesetSummary.changeKind;
 		this._label = changesetSummary.label;
 		this._description = changesetSummary.description;
+		consoleObservableLogger.debug(`constructor(options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService}): this.id → ${this.id}`);
 
 		this.isDefault = constObservable(changesetSummary.isDefault);
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService})`);
 	}
 }
 
@@ -487,6 +520,7 @@ class AgentHostLastTurnChangeset extends AbstractAgentHostChangeset {
 		@IDialogService dialogService: IDialogService,
 	) {
 		super(changesetSummary, options, dialogService);
+		consoleObservableLogger.debug(`>>> Entering constructor(sessionUri=${sessionUri},options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService})`);
 
 		this.id = changesetSummary.changeKind;
 
@@ -502,6 +536,7 @@ class AgentHostLastTurnChangeset extends AbstractAgentHostChangeset {
 			constObservable(sessionUri),
 		);
 
+		consoleObservableLogger.debug(`constructor(sessionUri=${sessionUri},options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService}): this.id → ${this.id}`);
 		// Reuse the session-state subscription above to expose the session's
 		// working directories for the primary-directory filter.
 		this._workingDirectoriesObs = derived(reader => {
@@ -527,6 +562,7 @@ class AgentHostLastTurnChangeset extends AbstractAgentHostChangeset {
 		const lastTurnIdObs = derived(reader => {
 			const chatState = chatStateObs.read(reader).read(reader);
 			if (!chatState || chatState instanceof Error) {
+				consoleObservableLogger.debug(`constructor(sessionUri=${sessionUri},options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService}): chatState → ${chatState}`);
 				return undefined;
 			}
 			// Prefer the in-progress turn so the "last turn" reflects streaming
@@ -539,6 +575,7 @@ class AgentHostLastTurnChangeset extends AbstractAgentHostChangeset {
 		this.channelUriObs = derivedOpts({ equalsFn: isEqual }, reader => {
 			const lastTurnId = lastTurnIdObs.read(reader);
 			if (!lastTurnId) {
+				consoleObservableLogger.debug(`constructor(sessionUri=${sessionUri},options=${options},isActiveSessionObs=${isActiveSessionObs},changesetSummary=${changesetSummary},dialogService=${dialogService}): lastTurnId → ${lastTurnId}`);
 				return undefined;
 			}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionBar, IActionViewItemProvider } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { IAction } from '../../../../base/common/actions.js';
 import { DisposableStore } from '../../../../base/common/lifecycle.js';
@@ -62,6 +63,7 @@ export class SuggestWidgetStatus {
 	show(): void {
 		const menu = this._menuService.createMenu(this._menuId, this._contextKeyService);
 		const renderMenu = () => {
+			consoleObservableLogger.debug('>>> Entering renderMenu()');
 			const left: IAction[] = [];
 			const right: IAction[] = [];
 			for (const [group, actions] of menu.getActions()) {
@@ -75,6 +77,7 @@ export class SuggestWidgetStatus {
 			this._leftActions.push(left);
 			this._rightActions.clear();
 			this._rightActions.push(right);
+			consoleObservableLogger.debug('<<< Exiting renderMenu()');
 		};
 		this._menuDisposables.add(menu.onDidChange(() => renderMenu()));
 		this._menuDisposables.add(menu);

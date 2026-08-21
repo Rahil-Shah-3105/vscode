@@ -6,6 +6,7 @@
 import { Emitter } from '../../../base/common/event.js';
 import { Disposable } from '../../../base/common/lifecycle.js';
 import type { IProtocolServer, IProtocolTransport } from '../common/state/sessionTransport.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Presents multiple protocol listeners as one server.
@@ -19,10 +20,12 @@ export class CompositeProtocolServer extends Disposable implements IProtocolServ
 
 	constructor(servers: readonly IProtocolServer[]) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(servers=${servers})`);
 
 		for (const server of servers) {
 			this._register(server);
 			this._register(server.onConnection(transport => this._onConnection.fire(transport)));
+			consoleObservableLogger.debug(`<<< Exiting constructor(servers=${servers})`);
 		}
 	}
 }

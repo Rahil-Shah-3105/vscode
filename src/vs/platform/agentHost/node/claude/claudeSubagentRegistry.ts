@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,20 +77,28 @@ export class SubagentSpawn {
 	 */
 	setAgentId(agentId: string): void {
 		if (this._agentId === undefined) {
+			consoleObservableLogger.debug(`>>> Entering setAgentId(agentId=${agentId})`);
+			consoleObservableLogger.debug(`setAgentId(agentId=${agentId}): this._agentId → ${this._agentId}`);
 			this._agentId = agentId;
+			consoleObservableLogger.debug(`<<< Exiting setAgentId(agentId=${agentId})`);
 		}
 	}
 
 	markAnnounced(): boolean {
 		if (this._announced) {
+			consoleObservableLogger.debug('>>> Entering markAnnounced()');
+			consoleObservableLogger.debug('<<< Exiting markAnnounced()');
 			return false;
 		}
 		this._announced = true;
+		consoleObservableLogger.debug(`markAnnounced(): this._announced → ${this._announced}`);
 		return true;
 	}
 
 	markCompleted(): boolean {
 		if (this._completed) {
+			consoleObservableLogger.debug('>>> Entering markCompleted()');
+			consoleObservableLogger.debug('<<< Exiting markCompleted()');
 			return false;
 		}
 		this._completed = true;
@@ -128,9 +137,11 @@ export class SubagentRegistry extends Disposable {
 	private readonly _innerToParent = new Map<string, string>();
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._spawns.clear();
 		this._innerToParent.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	/**
@@ -143,7 +154,9 @@ export class SubagentRegistry extends Disposable {
 	 */
 	recordSpawn(toolUseId: string, init?: ISubagentSpawnInit): SubagentSpawn {
 		let spawn = this._spawns.get(toolUseId);
+		consoleObservableLogger.debug(`recordSpawn(toolUseId=${toolUseId},init=${init}): spawn → ${spawn}`);
 		if (!spawn) {
+			consoleObservableLogger.debug(`>>> Entering recordSpawn(toolUseId=${toolUseId},init=${init})`);
 			spawn = new SubagentSpawn(toolUseId);
 			this._spawns.set(toolUseId, spawn);
 		}
@@ -163,22 +176,31 @@ export class SubagentRegistry extends Disposable {
 	}
 
 	getSpawn(toolUseId: string): SubagentSpawn | undefined {
+		consoleObservableLogger.debug(`>>> Entering getSpawn(toolUseId=${toolUseId})`);
+		consoleObservableLogger.debug(`<<< Exiting getSpawn(toolUseId=${toolUseId})`);
 		return this._spawns.get(toolUseId);
 	}
 
 	removeSpawn(toolUseId: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeSpawn(toolUseId=${toolUseId})`);
 		this._spawns.delete(toolUseId);
 		this._evictInnerEdgesFor(toolUseId);
+		consoleObservableLogger.debug(`<<< Exiting removeSpawn(toolUseId=${toolUseId})`);
 	}
 
 	/** Mapper records the parent of an inner `tool_use` block when an inner subagent message arrives. */
 	noteInnerTool(innerToolUseId: string, parentToolUseId: string): void {
+		consoleObservableLogger.debug(`>>> Entering noteInnerTool(innerToolUseId=${innerToolUseId},parentToolUseId=${parentToolUseId})`);
 		this._innerToParent.set(innerToolUseId, parentToolUseId);
+		consoleObservableLogger.debug(`<<< Exiting noteInnerTool(innerToolUseId=${innerToolUseId},parentToolUseId=${parentToolUseId})`);
 	}
 
 	/** canUseTool reads this to attach `parentToolCallId` onto a `pending_confirmation` / `ChatInputRequested`. */
 	getParentSpawn(innerToolUseId: string): SubagentSpawn | undefined {
+		consoleObservableLogger.debug(`>>> Entering getParentSpawn(innerToolUseId=${innerToolUseId})`);
 		const parentId = this._innerToParent.get(innerToolUseId);
+		consoleObservableLogger.debug(`getParentSpawn(innerToolUseId=${innerToolUseId}): parentId → ${parentId}`);
+		consoleObservableLogger.debug(`<<< Exiting getParentSpawn(innerToolUseId=${innerToolUseId})`);
 		return parentId !== undefined ? this._spawns.get(parentId) : undefined;
 	}
 
@@ -192,8 +214,10 @@ export class SubagentRegistry extends Disposable {
 	drainForegroundSpawns(): readonly SubagentSpawn[] {
 		const drained: SubagentSpawn[] = [];
 		for (const spawn of this._spawns.values()) {
+			consoleObservableLogger.debug('>>> Entering drainForegroundSpawns()');
 			if (!spawn.background) {
 				drained.push(spawn);
+			consoleObservableLogger.debug('<<< Exiting drainForegroundSpawns()');
 			}
 		}
 		for (const spawn of drained) {
@@ -210,14 +234,19 @@ export class SubagentRegistry extends Disposable {
 	 */
 	primeFromTranscript(transcript: readonly Turn[]): void {
 		for (const [toolCallId, agentId] of scanTranscriptForAgentIds(transcript)) {
+			consoleObservableLogger.debug(`>>> Entering primeFromTranscript(transcript=${transcript})`);
 			this.recordSpawn(toolCallId, { agentId });
+			consoleObservableLogger.debug(`<<< Exiting primeFromTranscript(transcript=${transcript})`);
+			consoleObservableLogger.debug(`>>> Entering scanTranscriptForAgentIds(transcript=${transcript})`);
 		}
 	}
 
 	private _evictInnerEdgesFor(parentToolUseId: string): void {
 		for (const [innerId, parentId] of this._innerToParent) {
+			consoleObservableLogger.debug(`>>> Entering _evictInnerEdgesFor(parentToolUseId=${parentToolUseId})`);
 			if (parentId === parentToolUseId) {
 				this._innerToParent.delete(innerId);
+				consoleObservableLogger.debug(`<<< Exiting _evictInnerEdgesFor(parentToolUseId=${parentToolUseId})`);
 			}
 		}
 	}
@@ -232,6 +261,7 @@ export class SubagentRegistry extends Disposable {
 export function scanTranscriptForAgentIds(transcript: readonly Turn[]): ReadonlyMap<string, string> {
 	const out = new Map<string, string>();
 	for (const turn of transcript) {
+		consoleObservableLogger.debug(`>>> Entering scanTranscriptForAgentIds(transcript=${transcript})`);
 		for (const part of turn.responseParts) {
 			const pair = extractAgentIdPair(part);
 			if (pair) {
@@ -244,6 +274,7 @@ export function scanTranscriptForAgentIds(transcript: readonly Turn[]): Readonly
 
 function extractAgentIdPair(part: ResponsePart): { toolCallId: string; agentId: string } | undefined {
 	if (part.kind !== ResponsePartKind.ToolCall) {
+		consoleObservableLogger.debug(`>>> Entering extractAgentIdPair(part=${part})`);
 		return undefined;
 	}
 	const state = part.toolCall;

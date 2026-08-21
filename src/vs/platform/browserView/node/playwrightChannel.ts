@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,19 +45,23 @@ export class PlaywrightChannel extends Disposable implements IServerChannel<stri
 
 	listen<T>(ctx: string, event: string): Event<T> {
 		const instance = this._instances.get(ctx);
+		consoleObservableLogger.debug(`listen(ctx=${ctx},event=${event}): instance → ${instance}`);
 		if (!instance) {
+			consoleObservableLogger.debug(`>>> Entering listen(ctx=${ctx},event=${event})`);
 			throw new Error(`Window not initialized for context: ${ctx}`);
 		}
 		const source = (instance as unknown as Record<string, Event<unknown>>)[event];
 		if (typeof source !== 'function') {
 			throw new Error(`Event not found: ${event}`);
 		}
+		consoleObservableLogger.debug(`listen(ctx=${ctx},event=${event}): source → ${source}`);
 		return source as Event<T>;
 	}
 
 	call<T>(ctx: string, command: string, arg?: unknown): Promise<T> {
 		// Handle the one-time initialization call that creates the instance
 		if (command === '__initialize') {
+			consoleObservableLogger.debug(`>>> Entering call(ctx=${ctx},command=${command},arg=${arg})`);
 			if (!isPlaywrightServiceInitializeOptions(arg)) {
 				throw new Error('Invalid argument for __initialize: expected a window ID');
 			}
@@ -67,26 +72,32 @@ export class PlaywrightChannel extends Disposable implements IServerChannel<stri
 		}
 
 		const instance = this._instances.get(ctx);
+		consoleObservableLogger.debug(`call(ctx=${ctx},command=${command},arg=${arg}): instance → ${instance}`);
 		if (!instance) {
 			throw new Error(`Window not initialized for context: ${ctx}`);
 		}
 
 		const target = (instance as unknown as Record<string, unknown>)[command];
+		consoleObservableLogger.debug(`call(ctx=${ctx},command=${command},arg=${arg}): target → ${target}`);
 		if (typeof target !== 'function') {
 			throw new Error(`Method not found: ${command}`);
 		}
 
 		const methodArgs = Array.isArray(arg) ? arg : [];
+		consoleObservableLogger.debug(`call(ctx=${ctx},command=${command},arg=${arg}): methodArgs → ${methodArgs}`);
 		let res = target.apply(instance, methodArgs);
 		if (!(res instanceof Promise)) {
 			res = Promise.resolve(res);
 		}
+		consoleObservableLogger.debug(`call(ctx=${ctx},command=${command},arg=${arg}): res → ${res}`);
 		return res;
 	}
 }
 
 function isPlaywrightServiceInitializeOptions(value: unknown): value is IPlaywrightServiceInitializeOptions {
 	if (!value || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering isPlaywrightServiceInitializeOptions(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting isPlaywrightServiceInitializeOptions(value=${value})`);
 		return false;
 	}
 

@@ -6,6 +6,7 @@
 import * as nls from '../../../../nls.js';
 import * as dom from '../../../../base/browser/dom.js';
 import * as languages from '../../../../editor/common/languages.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionsOrientation, ActionBar } from '../../../../base/browser/ui/actionbar/actionbar.js';
 import { Action, IAction, Separator, ActionRunner } from '../../../../base/common/actions.js';
 import { Disposable, DisposableStore, IReference, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -164,12 +165,15 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	private activeCommentListeners() {
+		consoleObservableLogger.debug('>>> Entering activeCommentListeners()');
 		this._register(dom.addDisposableListener(this._domNode, dom.EventType.FOCUS_IN, () => {
 			this.commentService.setActiveCommentAndThread(this.owner, { thread: this.commentThread, comment: this.comment });
 		}, true));
+		consoleObservableLogger.debug('<<< Exiting activeCommentListeners()');
 	}
 
 	private createScroll(container: HTMLElement, body: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createScroll(container=${container},body=${body})`);
 		this._scrollable = this._register(new Scrollable({
 			forceIntegerValues: true,
 			smoothScrollDuration: 125,
@@ -189,11 +193,17 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 			}
 		}));
 
+		consoleObservableLogger.debug(`createScroll(container=${container},body=${body}): body.scrollLeft → ${body.scrollLeft}`);
+		consoleObservableLogger.debug(`createScroll(container=${container},body=${body}): body.scrollTop → ${body.scrollTop}`);
 		const onDidScrollViewContainer = this._register(new DomEmitter(body, 'scroll')).event;
+		consoleObservableLogger.debug(`createScroll(container=${container},body=${body}): onDidScrollViewContainer → ${onDidScrollViewContainer}`);
 		this._register(onDidScrollViewContainer(_ => {
 			const position = this._scrollableElement.getScrollPosition();
+			consoleObservableLogger.debug(`createScroll(container=${container},body=${body}): position → ${position}`);
 			const scrollLeft = Math.abs(body.scrollLeft - position.scrollLeft) <= 1 ? undefined : body.scrollLeft;
+			consoleObservableLogger.debug(`createScroll(container=${container},body=${body}): scrollLeft → ${scrollLeft}`);
 			const scrollTop = Math.abs(body.scrollTop - position.scrollTop) <= 1 ? undefined : body.scrollTop;
+			consoleObservableLogger.debug(`createScroll(container=${container},body=${body}): scrollTop → ${scrollTop}`);
 
 			if (scrollLeft !== undefined || scrollTop !== undefined) {
 				this._scrollableElement.setScrollPosition({ scrollLeft, scrollTop });
@@ -201,9 +211,11 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 		}));
 
 		container.appendChild(this._scrollableElement.getDomNode());
+		consoleObservableLogger.debug(`<<< Exiting createScroll(container=${container},body=${body})`);
 	}
 
 	private updateCommentBody(body: string | IMarkdownString) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentBody(body=${body})`);
 		this._body.innerText = '';
 		this._md.clear();
 		this._plainText = undefined;
@@ -213,15 +225,19 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 		} else {
 			this._md.value = this.markdownRendererService.render(body, this.markdownRendererOptions);
 			this._body.appendChild(this._md.value.element);
+			consoleObservableLogger.debug(`<<< Exiting updateCommentBody(body=${body})`);
 		}
 	}
 
 	private updateCommentUserIcon(userIconPath: UriComponents | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateCommentUserIcon(userIconPath=${userIconPath})`);
 		this._avatar.textContent = '';
 		if (userIconPath) {
 			const img = dom.append(this._avatar, dom.$('img.avatar')) as HTMLImageElement;
+			consoleObservableLogger.debug(`updateCommentUserIcon(userIconPath=${userIconPath}): img → ${img}`);
 			img.src = FileAccess.uriToBrowserUri(URI.revive(userIconPath)).toString(true);
 			img.onerror = _ => img.remove();
+			consoleObservableLogger.debug(`<<< Exiting updateCommentUserIcon(userIconPath=${userIconPath})`);
 		}
 	}
 
@@ -230,11 +246,13 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	private createTimestamp(container: HTMLElement) {
+		consoleObservableLogger.debug(`>>> Entering createTimestamp(container=${container})`);
 		this._timestamp = dom.append(container, dom.$('span.timestamp-container'));
 		this.updateTimestamp(this.comment.timestamp);
 	}
 
 	private updateTimestamp(raw?: string) {
+		consoleObservableLogger.debug(`>>> Entering updateTimestamp(raw=${raw})`);
 		if (!this._timestamp) {
 			return;
 		}
@@ -250,6 +268,7 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 				this._timestampWidget.setTimestamp(timestamp);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateTimestamp(raw=${raw})`);
 	}
 
 	private createHeader(commentDetailsContainer: HTMLElement): void {
@@ -293,6 +312,7 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 	}
 
 	private createToolbar() {
+		consoleObservableLogger.debug('>>> Entering createToolbar()');
 		this.toolbar.value = new ToolBar(this._actionsToolbarContainer, this.contextMenuService, {
 			actionViewItemProvider: (action, options) => {
 				if (action.id === ToggleReactionsAction.ID) {
@@ -308,6 +328,7 @@ export class CommentNode<T extends IRange | ICellRange> extends Disposable {
 						}
 					);
 				}
+				consoleObservableLogger.debug('<<< Exiting createToolbar()');
 				return this.actionViewItemProvider(action as Action, options);
 			},
 			orientation: ActionsOrientation.HORIZONTAL

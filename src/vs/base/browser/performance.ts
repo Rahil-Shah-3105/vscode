@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57,6 +58,7 @@ export namespace inputLatency {
 	 * Mark the end of the keydown event.
 	 */
 	function markKeyDownEnd() {
+		consoleObservableLogger.debug('>>> Entering markKeyDownEnd()');
 		if (state.keydown === EventPhase.InProgress) {
 			performance.mark('keydown/end');
 			state.keydown = EventPhase.Finished;
@@ -67,10 +69,12 @@ export namespace inputLatency {
 	 * Record the start of the beforeinput event.
 	 */
 	export function onBeforeInput() {
+		consoleObservableLogger.debug('>>> Entering onBeforeInput()');
 		performance.mark('input/start');
 		state.input = EventPhase.InProgress;
 		/** Schedule Task A. See explanation in {@link recordIfFinished} */
 		scheduleRecordIfFinishedTask();
+		consoleObservableLogger.debug('<<< Exiting onBeforeInput()');
 	}
 
 	/**
@@ -85,6 +89,7 @@ export namespace inputLatency {
 	}
 
 	function markInputEnd() {
+		consoleObservableLogger.debug('>>> Entering markInputEnd()');
 		if (state.input === EventPhase.InProgress) {
 			performance.mark('input/end');
 			state.input = EventPhase.Finished;
@@ -103,14 +108,17 @@ export namespace inputLatency {
 	 * Record the start of the selectionchange event.
 	 */
 	export function onSelectionChange() {
+		consoleObservableLogger.debug('>>> Entering onSelectionChange()');
 		/** Direct Check E. See explanation in {@link recordIfFinished} */
 		recordIfFinished();
+		consoleObservableLogger.debug('<<< Exiting onSelectionChange()');
 	}
 
 	/**
 	 * Record the start of the animation frame performing the rendering.
 	 */
 	export function onRenderStart() {
+		consoleObservableLogger.debug('>>> Entering onRenderStart()');
 		// Render may be triggered during input, but we only measure the following animation frame
 		if (state.keydown === EventPhase.Finished && state.input === EventPhase.Finished && state.render === EventPhase.Before) {
 			// Only measure the first render after keyboard input
@@ -119,6 +127,7 @@ export namespace inputLatency {
 			queueMicrotask(markRenderEnd);
 			/** Schedule Task B. See explanation in {@link recordIfFinished} */
 			scheduleRecordIfFinishedTask();
+			consoleObservableLogger.debug('<<< Exiting onRenderStart()');
 		}
 	}
 
@@ -126,6 +135,7 @@ export namespace inputLatency {
 	 * Mark the end of the animation frame performing the rendering.
 	 */
 	function markRenderEnd() {
+		consoleObservableLogger.debug('>>> Entering markRenderEnd()');
 		if (state.render === EventPhase.InProgress) {
 			performance.mark('render/end');
 			state.render = EventPhase.Finished;
@@ -133,10 +143,12 @@ export namespace inputLatency {
 	}
 
 	function scheduleRecordIfFinishedTask() {
+		consoleObservableLogger.debug('>>> Entering scheduleRecordIfFinishedTask()');
 		// Here we can safely assume that the `setTimeout` will not be
 		// artificially delayed by 4ms because we schedule it from
 		// event handlers
 		setTimeout(recordIfFinished);
+		consoleObservableLogger.debug('<<< Exiting scheduleRecordIfFinishedTask()');
 	}
 
 	/**
@@ -164,6 +176,7 @@ export namespace inputLatency {
 	 *    - the browser oftentimes emits a `selectionchange` event after an `input`, so we do a direct check there (D).
 	 */
 	function recordIfFinished() {
+		consoleObservableLogger.debug('>>> Entering recordIfFinished()');
 		if (state.keydown === EventPhase.Finished && state.input === EventPhase.Finished && state.render === EventPhase.Finished) {
 			performance.mark('inputlatency/end');
 
@@ -189,20 +202,25 @@ export namespace inputLatency {
 			sampleCount.set(sampleCount.get() + 1, undefined);
 
 			reset();
+			consoleObservableLogger.debug('<<< Exiting recordIfFinished()');
 		}
 	}
 
 	function addMeasure(entryName: string, cumulativeMeasurement: ICumulativeMeasurement): void {
+		consoleObservableLogger.debug(`>>> Entering addMeasure(entryName=${entryName},cumulativeMeasurement=${cumulativeMeasurement})`);
 		const duration = performance.getEntriesByName(entryName)[0].duration;
+		consoleObservableLogger.debug(`addMeasure(entryName=${entryName},cumulativeMeasurement=${cumulativeMeasurement}): duration → ${duration}`);
 		cumulativeMeasurement.total += duration;
 		cumulativeMeasurement.min = Math.min(cumulativeMeasurement.min, duration);
 		cumulativeMeasurement.max = Math.max(cumulativeMeasurement.max, duration);
+		consoleObservableLogger.debug(`<<< Exiting addMeasure(entryName=${entryName},cumulativeMeasurement=${cumulativeMeasurement})`);
 	}
 
 	/**
 	 * Clear the current sample.
 	 */
 	function reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		performance.clearMarks('keydown/start');
 		performance.clearMarks('keydown/end');
 		performance.clearMarks('input/start');
@@ -242,6 +260,8 @@ export namespace inputLatency {
 	 */
 	export function getAndClearMeasurements(): IInputLatencyMeasurements | undefined {
 		if (measurementsCount === 0) {
+			consoleObservableLogger.debug('>>> Entering getAndClearMeasurements()');
+			consoleObservableLogger.debug('<<< Exiting getAndClearMeasurements()');
 			return undefined;
 		}
 
@@ -254,6 +274,7 @@ export namespace inputLatency {
 			sampleCount: measurementsCount
 		};
 
+		consoleObservableLogger.debug(`getAndClearMeasurements(): result → ${result}`);
 		// Clear the cumulative measurements
 		clearCumulativeMeasurement(totalKeydownTime);
 		clearCumulativeMeasurement(totalInputTime);
@@ -265,6 +286,8 @@ export namespace inputLatency {
 	}
 
 	function cumulativeToFinalMeasurement(cumulative: ICumulativeMeasurement): IInputLatencySingleMeasurement {
+		consoleObservableLogger.debug(`>>> Entering cumulativeToFinalMeasurement(cumulative=${cumulative})`);
+		consoleObservableLogger.debug(`<<< Exiting cumulativeToFinalMeasurement(cumulative=${cumulative})`);
 		return {
 			average: cumulative.total / measurementsCount,
 			max: cumulative.max,
@@ -273,8 +296,11 @@ export namespace inputLatency {
 	}
 
 	function clearCumulativeMeasurement(cumulative: ICumulativeMeasurement): void {
+		consoleObservableLogger.debug(`>>> Entering clearCumulativeMeasurement(cumulative=${cumulative})`);
 		cumulative.total = 0;
 		cumulative.min = Number.MAX_VALUE;
+		consoleObservableLogger.debug(`clearCumulativeMeasurement(cumulative=${cumulative}): cumulative.total → ${cumulative.total}`);
+		consoleObservableLogger.debug(`clearCumulativeMeasurement(cumulative=${cumulative}): cumulative.max → ${cumulative.max}`);
 		cumulative.max = 0;
 	}
 

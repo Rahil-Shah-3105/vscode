@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export class DropOrPasteIntoCommands implements IWorkbenchContribution {
 	}
 
 	private configurePreferredPasteAction() {
+		consoleObservableLogger.debug('>>> Entering configurePreferredPasteAction()');
+		consoleObservableLogger.debug('<<< Exiting configurePreferredPasteAction()');
 		return this._preferencesService.openUserSettings({
 			jsonEditor: true,
 			revealSetting: { key: pasteAsPreferenceConfig, edit: true }
@@ -37,6 +40,8 @@ export class DropOrPasteIntoCommands implements IWorkbenchContribution {
 	}
 
 	private configurePreferredDropAction() {
+		consoleObservableLogger.debug('>>> Entering configurePreferredDropAction()');
+		consoleObservableLogger.debug('<<< Exiting configurePreferredDropAction()');
 		return this._preferencesService.openUserSettings({
 			jsonEditor: true,
 			revealSetting: { key: dropAsPreferenceConfig, edit: true }

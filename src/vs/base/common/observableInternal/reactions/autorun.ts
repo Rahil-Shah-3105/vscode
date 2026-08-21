@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -110,6 +111,7 @@ export function autorunWithStore(fn: (reader: IReader, store: DisposableStore) =
 			fn(reader, store);
 		}
 	);
+	consoleObservableLogger.debug(`autorunWithStore(fn=${fn}): store → ${store}`);
 	return toDisposable(() => {
 		disposable.dispose();
 		store.dispose();
@@ -237,6 +239,7 @@ export interface IReaderWithDispose extends IReaderWithStore, IDisposable { }
 export function autorunSelfDisposable(fn: (reader: IReaderWithDispose) => void, debugLocation = DebugLocation.ofCaller()): IDisposable {
 	let ar: IDisposable | undefined;
 	let disposed = false;
+	consoleObservableLogger.debug(`autorunSelfDisposable(fn=${fn},debugLocation=${debugLocation}): disposed → ${disposed}`);
 
 	// eslint-disable-next-line prefer-const
 	ar = autorun(reader => {
@@ -267,6 +270,7 @@ export function autorunSelfDisposable(fn: (reader: IReaderWithDispose) => void, 
 export function registerAutorunSelfDisposable(store: DisposableStore, fn: (reader: IReaderWithDispose) => void, debugLocation = DebugLocation.ofCaller()): void {
 	let ar: IDisposable | undefined;
 	let disposeSync = false;
+	consoleObservableLogger.debug(`registerAutorunSelfDisposable(store=${store},fn=${fn},debugLocation=${debugLocation}): disposeSync → ${disposeSync}`);
 
 	// eslint-disable-next-line prefer-const
 	ar = autorun(reader => {

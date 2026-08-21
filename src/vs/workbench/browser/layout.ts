@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -209,6 +210,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			containers.push(this.getContainerFromDocument(window.document));
 		}
 
+		consoleObservableLogger.debug(`>>> Entering getContainerFromDocument(targetDocument=${targetDocument})`);
+		consoleObservableLogger.debug(`<<< Exiting getContainerFromDocument(targetDocument=${targetDocument})`);
 		return containers;
 	}
 
@@ -223,6 +226,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private readonly containerStylesLoaded = new Map<number /* window ID */, Promise<void>>();
 	whenContainerStylesLoaded(window: CodeWindow): Promise<void> | undefined {
+		consoleObservableLogger.debug(`>>> Entering whenContainerStylesLoaded(window=${window})`);
+		consoleObservableLogger.debug(`<<< Exiting whenContainerStylesLoaded(window=${window})`);
 		return this.containerStylesLoaded.get(window.vscodeWindowId);
 	}
 
@@ -235,6 +240,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private getContainerDimension(container: HTMLElement): IDimension {
 		if (container === this.mainContainer) {
+			consoleObservableLogger.debug(`>>> Entering getContainerDimension(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting getContainerDimension(container=${container})`);
 			return this.mainContainerDimension; // main window
 		} else {
 			return getClientArea(container); 	// auxiliary window
@@ -242,16 +249,23 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	get mainContainerOffset() {
+		consoleObservableLogger.debug('>>> Entering mainContainerOffset()');
+		consoleObservableLogger.debug('<<< Exiting mainContainerOffset()');
 		return this.computeContainerOffset(mainWindow);
 	}
 
 	get activeContainerOffset() {
+		consoleObservableLogger.debug('>>> Entering activeContainerOffset()');
+		consoleObservableLogger.debug('<<< Exiting activeContainerOffset()');
 		return this.computeContainerOffset(getWindow(this.activeContainer));
 	}
 
 	private computeContainerOffset(targetWindow: Window) {
+		consoleObservableLogger.debug(`>>> Entering computeContainerOffset(targetWindow=${targetWindow})`);
 		let top = 0;
 		let quickPickTop = 0;
+		consoleObservableLogger.debug(`computeContainerOffset(targetWindow=${targetWindow}): top → ${top}`);
+		consoleObservableLogger.debug(`computeContainerOffset(targetWindow=${targetWindow}): quickPickTop → ${quickPickTop}`);
 
 		if (this.isVisible(Parts.BANNER_PART)) {
 			top = this.getPart(Parts.BANNER_PART).maximumHeight;
@@ -259,18 +273,21 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		const titlebarVisible = this.isVisible(Parts.TITLEBAR_PART, targetWindow);
+		consoleObservableLogger.debug(`computeContainerOffset(targetWindow=${targetWindow}): titlebarVisible → ${titlebarVisible}`);
 		if (titlebarVisible) {
 			top += this.getPart(Parts.TITLEBAR_PART).maximumHeight;
 			quickPickTop = top;
 		}
 
 		const isCommandCenterVisible = titlebarVisible && this.configurationService.getValue<boolean>(LayoutSettings.COMMAND_CENTER) !== false;
+		consoleObservableLogger.debug(`computeContainerOffset(targetWindow=${targetWindow}): isCommandCenterVisible → ${isCommandCenterVisible}`);
 		if (isCommandCenterVisible) {
 			// If the command center is visible then the quickinput
 			// should go over the title bar and the banner
 			quickPickTop = 6;
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting computeContainerOffset(targetWindow=${targetWindow})`);
 		return { top, quickPickTop };
 	}
 
@@ -319,9 +336,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		private readonly layoutOptions?: { resetLayout: boolean }
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},layoutOptions=${layoutOptions})`);
 	}
 
 	protected initLayout(accessor: ServicesAccessor): void {
+	consoleObservableLogger.debug(`>>> Entering initLayout(accessor=${accessor})`);
 
 		// Services
 		this.environmentService = accessor.get(IBrowserWorkbenchEnvironmentService);
@@ -351,16 +370,20 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// State
 		this.initLayoutState(accessor.get(ILifecycleService), accessor.get(IFileService));
+		consoleObservableLogger.debug(`<<< Exiting initLayout(accessor=${accessor})`);
 	}
 
 	private registerLayoutListeners(): void {
 
 		// Restore editor if hidden and an editor is to show
 		const showEditorIfHidden = (explicitUserAction?: boolean) => {
+			consoleObservableLogger.debug('>>> Entering registerLayoutListeners()');
 			if (
 				this.isVisible(Parts.EDITOR_PART, mainWindow) ||		// already visible
 				this.mainPartEditorService.visibleEditors.length === 0	// no editor to show
 			) {
+				consoleObservableLogger.debug(`>>> Entering isVisible(part=${part},targetWindow=${targetWindow})`);
+				consoleObservableLogger.debug(`<<< Exiting isVisible(part=${part},targetWindow=${targetWindow})`);
 				return;
 			}
 
@@ -374,16 +397,19 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			} else {
 				this.toggleMaximizedPanel();
 			}
+			consoleObservableLogger.debug('<<< Exiting registerLayoutListeners()');
 		};
 
 		// Maybe maximize auxiliary bar when no editors are visible
 		const maybeMaximizeAuxiliaryBar = () => {
+			consoleObservableLogger.debug('>>> Entering maybeMaximizeAuxiliaryBar()');
 			if (
 				this.mainPartEditorService.visibleEditors.length === 0 &&
 				this.configurationService.getValue(WorkbenchLayoutSettings.AUXILIARYBAR_FORCE_MAXIMIZED) === true
 			) {
 				this.setAuxiliaryBarMaximized(true);
 
+			consoleObservableLogger.debug('<<< Exiting maybeMaximizeAuxiliaryBar()');
 				return true;
 			}
 
@@ -423,6 +449,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 				// Show Command Center if command center actions enabled
 				const enabledCommandCenterAction = COMMAND_CENTER_SETTINGS.some(setting => e.affectsConfiguration(setting) && this.configurationService.getValue<boolean>(setting) === true);
+				consoleObservableLogger.debug(`registerLayoutListeners(): enabledCommandCenterAction → ${enabledCommandCenterAction}`);
 
 				if (enabledCommandCenterAction) {
 					if (this.configurationService.getValue<boolean>(LayoutSettings.COMMAND_CENTER) === false) {
@@ -433,9 +460,13 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 				// Show Custom TitleBar if actions enabled in (or moved to) the titlebar
 				const editorActionsMovedToTitlebar = e.affectsConfiguration(LayoutSettings.EDITOR_ACTIONS_LOCATION) && this.configurationService.getValue<EditorActionsLocation>(LayoutSettings.EDITOR_ACTIONS_LOCATION) === EditorActionsLocation.TITLEBAR;
+				consoleObservableLogger.debug(`registerLayoutListeners(): editorActionsMovedToTitlebar → ${editorActionsMovedToTitlebar}`);
 				const commandCenterEnabled = e.affectsConfiguration(LayoutSettings.COMMAND_CENTER) && this.configurationService.getValue<boolean>(LayoutSettings.COMMAND_CENTER);
+				consoleObservableLogger.debug(`registerLayoutListeners(): commandCenterEnabled → ${commandCenterEnabled}`);
 				const layoutControlsEnabled = e.affectsConfiguration(LayoutSettings.LAYOUT_ACTIONS) && this.configurationService.getValue<boolean>(LayoutSettings.LAYOUT_ACTIONS);
+				consoleObservableLogger.debug(`registerLayoutListeners(): layoutControlsEnabled → ${layoutControlsEnabled}`);
 				const activityBarMovedToTopOrBottom = e.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_LOCATION) && [ActivityBarPosition.TOP, ActivityBarPosition.BOTTOM].includes(this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION));
+				consoleObservableLogger.debug(`registerLayoutListeners(): activityBarMovedToTopOrBottom → ${activityBarMovedToTopOrBottom}`);
 
 				if (activityBarMovedToTopOrBottom || editorActionsMovedToTitlebar || commandCenterEnabled || layoutControlsEnabled) {
 					if (this.configurationService.getValue<CustomTitleBarVisibility>(TitleBarSetting.CUSTOM_TITLE_BAR_VISIBILITY) === CustomTitleBarVisibility.NEVER) {
@@ -460,6 +491,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			// Auxiliary Sidebar
 			if (e.affectsConfiguration(WorkbenchLayoutSettings.AUXILIARYBAR_FORCE_MAXIMIZED)) {
 				const forceMaximized = this.configurationService.getValue(WorkbenchLayoutSettings.AUXILIARYBAR_FORCE_MAXIMIZED);
+				consoleObservableLogger.debug(`registerLayoutListeners(): forceMaximized → ${forceMaximized}`);
 				if (forceMaximized === true && this.mainPartEditorService.visibleEditors.length === 0) {
 					this.setAuxiliaryBarMaximized(true);
 				} else if (forceMaximized === false && this.isAuxiliaryBarMaximized()) {
@@ -481,6 +513,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Menubar visibility changes
 		const showingCustomMenu = (isWindows || isLinux || isWeb) && !hasNativeTitlebar(this.configurationService);
+		consoleObservableLogger.debug(`registerLayoutListeners(): showingCustomMenu → ${showingCustomMenu}`);
 		if (showingCustomMenu) {
 			this._register(this.titleService.onMenubarVisibilityChange(visible => this.onMenubarToggled(visible)));
 		}
@@ -505,6 +538,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			disposables.add(toDisposable(() => this.containerStylesLoaded.delete(windowId)));
 
 			const eventDisposables = disposables.add(new DisposableStore());
+			consoleObservableLogger.debug(`registerLayoutListeners(): eventDisposables → ${eventDisposables}`);
 			this._onDidAddContainer.fire({ container: window.container, disposables: eventDisposables });
 
 			disposables.add(window.onDidLayout(dimension => this.handleContainerDidLayout(window.container, dimension)));
@@ -513,9 +547,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private onMenubarToggled(visible: boolean): void {
 		if (visible !== this.state.runtime.menuBar.toggled) {
+			consoleObservableLogger.debug(`>>> Entering onMenubarToggled(visible=${visible})`);
 			this.state.runtime.menuBar.toggled = visible;
 
 			const menuBarVisibility = getMenuBarVisibility(this.configurationService);
+			consoleObservableLogger.debug(`onMenubarToggled(visible=${visible}): menuBarVisibility → ${menuBarVisibility}`);
 
 			// The menu bar toggles the title bar in web because it does not need to be shown for window controls only
 			if (isWeb && menuBarVisibility === 'toggle') {
@@ -531,11 +567,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			// is toggled to update consumers of offset
 			// see issue #115267
 			this.handleContainerDidLayout(this.mainContainer, this._mainContainerDimension);
+			consoleObservableLogger.debug(`<<< Exiting onMenubarToggled(visible=${visible})`);
 		}
 	}
 
 	private handleContainerDidLayout(container: HTMLElement, dimension: IDimension): void {
 		if (container === this.mainContainer) {
+			consoleObservableLogger.debug(`>>> Entering handleContainerDidLayout(container=${container},dimension=${dimension})`);
+			consoleObservableLogger.debug(`<<< Exiting handleContainerDidLayout(container=${container},dimension=${dimension})`);
 			this._onDidLayoutMainContainer.fire(dimension);
 		}
 
@@ -548,6 +587,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private onFullscreenChanged(windowId: number): void {
 		if (windowId !== mainWindow.vscodeWindowId) {
+			consoleObservableLogger.debug(`>>> Entering onFullscreenChanged(windowId=${windowId})`);
+			consoleObservableLogger.debug(`<<< Exiting onFullscreenChanged(windowId=${windowId})`);
 			return; // ignore all but main window
 		}
 
@@ -560,6 +601,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.mainContainer.classList.remove(LayoutClasses.FULLSCREEN);
 
 			const zenModeExitInfo = this.stateModel.getRuntimeValue(LayoutStateKeys.ZEN_MODE_EXIT_INFO);
+			consoleObservableLogger.debug(`onFullscreenChanged(windowId=${windowId}): zenModeExitInfo → ${zenModeExitInfo}`);
 			if (zenModeExitInfo.transitionedToFullScreen && this.isZenModeActive()) {
 				this.toggleZenMode();
 			}
@@ -582,6 +624,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private onActiveWindowChanged(): void {
 		const activeContainerId = this.getActiveContainerId();
+		consoleObservableLogger.debug(`onActiveWindowChanged(): activeContainerId → ${activeContainerId}`);
+		consoleObservableLogger.debug('>>> Entering onActiveWindowChanged()');
 		if (this.state.runtime.activeContainerId !== activeContainerId) {
 			this.state.runtime.activeContainerId = activeContainerId;
 
@@ -589,25 +633,31 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.updateWindowBorder();
 
 			this._onDidChangeActiveContainer.fire();
+			consoleObservableLogger.debug('<<< Exiting onActiveWindowChanged()');
 		}
 	}
 
 	private onWindowFocusChanged(hasFocus: boolean): void {
 		if (this.state.runtime.hasFocus !== hasFocus) {
+			consoleObservableLogger.debug(`>>> Entering onWindowFocusChanged(hasFocus=${hasFocus})`);
 			this.state.runtime.hasFocus = hasFocus;
 
 			// Indicate active window border
 			this.updateWindowBorder();
+			consoleObservableLogger.debug(`<<< Exiting onWindowFocusChanged(hasFocus=${hasFocus})`);
 		}
 	}
 
 	private getActiveContainerId(): number {
+		consoleObservableLogger.debug('>>> Entering getActiveContainerId()');
 		const activeContainer = this.activeContainer;
 
+		consoleObservableLogger.debug('<<< Exiting getActiveContainerId()');
 		return getWindow(activeContainer).vscodeWindowId;
 	}
 
 	private doUpdateLayoutConfiguration(skipLayout?: boolean): void {
+	consoleObservableLogger.debug(`>>> Entering doUpdateLayoutConfiguration(skipLayout=${skipLayout})`);
 
 		// Custom Titlebar visibility with native titlebar
 		this.updateCustomTitleBarVisibility();
@@ -617,48 +667,69 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Centered Layout
 		this.editorGroupService.whenRestored.then(() => this.centerMainEditorLayout(this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED), skipLayout));
+		consoleObservableLogger.debug(`<<< Exiting doUpdateLayoutConfiguration(skipLayout=${skipLayout})`);
 	}
 
 	private isShadowsDisabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isShadowsDisabled()');
+		consoleObservableLogger.debug('<<< Exiting isShadowsDisabled()');
 		return this.configurationService.getValue<boolean>(LayoutSettings.SHADOWS) === false;
 	}
 
 	private updateShadows(): void {
 		const noShadows = this.isShadowsDisabled();
+		consoleObservableLogger.debug(`updateShadows(): noShadows → ${noShadows}`);
 
 		for (const container of Array.from(this.containers)) {
+			consoleObservableLogger.debug('>>> Entering updateShadows()');
 			container.classList.toggle(LayoutClasses.NO_SHADOWS, noShadows);
+			consoleObservableLogger.debug('<<< Exiting updateShadows()');
 		}
 	}
 
 	isFloatingPanelsEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isFloatingPanelsEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isFloatingPanelsEnabled()');
 		return this.configurationService.getValue<boolean>(LayoutSettings.MODERN_UI) === true;
 	}
 
 	private updateFloatingPanels(): void {
+		consoleObservableLogger.debug('>>> Entering updateFloatingPanels()');
 		// Floating panels is a main-window concept: only the main container hosts
 		// the side bars and bottom panel. Scope the class (and therefore the CSS
 		// card margins) to the main container so auxiliary windows — whose parts do
 		// not apply the matching content insets in code — are left untouched.
 		this.mainContainer.classList.toggle(LayoutClasses.FLOATING_PANELS, this.isFloatingPanelsEnabled());
 		this.updateWindowBorder();
+		consoleObservableLogger.debug('<<< Exiting updateFloatingPanels()');
 	}
 
 	private setSideBarPosition(position: Position): void {
+		consoleObservableLogger.debug(`>>> Entering setSideBarPosition(position=${position})`);
 		const activityBar = this.getPart(Parts.ACTIVITYBAR_PART);
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): activityBar → ${activityBar}`);
 		const sideBar = this.getPart(Parts.SIDEBAR_PART);
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): sideBar → ${sideBar}`);
 		const auxiliaryBar = this.getPart(Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): auxiliaryBar → ${auxiliaryBar}`);
 		const newPositionValue = (position === Position.LEFT) ? 'left' : 'right';
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): newPositionValue → ${newPositionValue}`);
 		const oldPositionValue = (position === Position.RIGHT) ? 'left' : 'right';
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): oldPositionValue → ${oldPositionValue}`);
 		const panelAlignment = this.getPanelAlignment();
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): panelAlignment → ${panelAlignment}`);
 		const panelPosition = this.getPanelPosition();
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): panelPosition → ${panelPosition}`);
 
 		this.stateModel.setRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON, position);
 
 		// Adjust CSS
 		const activityBarContainer = assertReturnsDefined(activityBar.getContainer());
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): activityBarContainer → ${activityBarContainer}`);
 		const sideBarContainer = assertReturnsDefined(sideBar.getContainer());
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): sideBarContainer → ${sideBarContainer}`);
 		const auxiliaryBarContainer = assertReturnsDefined(auxiliaryBar.getContainer());
+		consoleObservableLogger.debug(`setSideBarPosition(position=${position}): auxiliaryBarContainer → ${auxiliaryBarContainer}`);
 		activityBarContainer.classList.remove(oldPositionValue);
 		sideBarContainer.classList.remove(oldPositionValue);
 		activityBarContainer.classList.add(newPositionValue);
@@ -675,11 +746,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Move activity bar and side bars
 		this.adjustPartPositions(position, panelAlignment, panelPosition);
+		consoleObservableLogger.debug(`<<< Exiting setSideBarPosition(position=${position})`);
 	}
 
 	private updateWindowBorder(skipLayout = false) {
+		consoleObservableLogger.debug(`>>> Entering updateWindowBorder(skipLayout=${skipLayout})`);
 		const theme = this.themeService.getColorTheme();
 		const didHaveMainWindowBorder = this.hasMainWindowBorder();
+		consoleObservableLogger.debug(`updateWindowBorder(skipLayout=${skipLayout}): theme → ${theme}`);
 		const suppressMainWindowBorder = this.isFloatingPanelsEnabled() && !isHighContrast(theme.type);
 
 		if (
@@ -691,17 +765,22 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			) ||
 			hasNativeTitlebar(this.configurationService)
 		) {
+			consoleObservableLogger.debug(`updateWindowBorder(skipLayout=${skipLayout}): didHaveMainWindowBorder → ${didHaveMainWindowBorder}`);
+		consoleObservableLogger.debug(`updateWindowBorder(skipLayout=${skipLayout}): suppressMainWindowBorder → ${suppressMainWindowBorder}`);
 			return;
 		}
 
 		const activeBorder = theme.getColor(WINDOW_ACTIVE_BORDER);
+		consoleObservableLogger.debug(`updateWindowBorder(skipLayout=${skipLayout}): activeBorder → ${activeBorder}`);
 		const inactiveBorder = theme.getColor(WINDOW_INACTIVE_BORDER);
+		consoleObservableLogger.debug(`updateWindowBorder(skipLayout=${skipLayout}): inactiveBorder → ${inactiveBorder}`);
 
 		for (const container of this.containers) {
 			const isMainContainer = container === this.mainContainer;
 			const isActiveContainer = this.activeContainer === container;
 
 			let windowBorder = false;
+			consoleObservableLogger.debug(`updateWindowBorder(skipLayout=${skipLayout}): windowBorder → ${windowBorder}`);
 			if (!(isMainContainer && suppressMainWindowBorder) && !this.state.runtime.mainWindowFullscreen && (activeBorder || inactiveBorder)) {
 				windowBorder = true;
 
@@ -722,6 +801,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		if (!skipLayout && didHaveMainWindowBorder !== this.hasMainWindowBorder()) {
 			this.layout();
 		}
+		consoleObservableLogger.debug(`<<< Exiting updateWindowBorder(skipLayout=${skipLayout})`);
 	}
 
 	private initLayoutState(lifecycleService: ILifecycleService, fileService: IFileService): void {
@@ -734,6 +814,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		});
 
 		this._register(this.stateModel.onDidChangeState(change => {
+			consoleObservableLogger.debug(`>>> Entering initLayoutState(lifecycleService=${lifecycleService},fileService=${fileService})`); const _start = Date.now();
 			if (change.key === LayoutStateKeys.ACTIVITYBAR_HIDDEN) {
 				this.setActivityBarHidden(change.value as boolean);
 			}
@@ -754,11 +835,13 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				this.setPanelAlignment(change.value as PanelAlignment);
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting initLayoutState(lifecycleService=${lifecycleService},fileService=${fileService})`);
 			this.doUpdateLayoutConfiguration();
 		}));
 
 		// Layout Initialization State
 		const initialEditorsState = this.getInitialEditorsState();
+		consoleObservableLogger.debug(`initLayoutState(lifecycleService=${lifecycleService},fileService=${fileService}): initialEditorsState → ${initialEditorsState}`);
 		if (initialEditorsState) {
 			this.logService.trace('Initial editor state', initialEditorsState);
 		}
@@ -796,6 +879,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			runtime: layoutRuntimeState,
 		};
 
+		consoleObservableLogger.debug(`initLayoutState(lifecycleService=${lifecycleService},fileService=${fileService}): this.state → ${this.state}`);
 		// Sidebar View Container To Restore
 		if (this.isVisible(Parts.SIDEBAR_PART)) {
 			let viewContainerToRestore = this.storageService.get(SidebarPart.activeViewletSettingsKey, StorageScope.WORKSPACE, this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id);
@@ -804,6 +888,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				lifecycleService.startupKind === StartupKind.ReloadedWindow ||
 				this.environmentService.isExtensionDevelopment && !this.environmentService.extensionTestsLocationURI
 			) {
+				consoleObservableLogger.info(`initLayoutState(lifecycleService=${lifecycleService}, fileService=${fileService}): API call took ${Date.now() - _start} ms`);
 				// allow to restore a non-default viewlet in development mode or when window reloads
 			} else if (
 				viewContainerToRestore !== this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.Sidebar)?.id &&
@@ -834,6 +919,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// Auxiliary View to restore
 		if (this.isVisible(Parts.AUXILIARYBAR_PART)) {
 			const viewContainerToRestore = this.storageService.get(AuxiliaryBarPart.activeViewSettingsKey, StorageScope.WORKSPACE, this.viewDescriptorService.getDefaultViewContainer(ViewContainerLocation.AuxiliaryBar)?.id);
+			consoleObservableLogger.debug(`initLayoutState(lifecycleService=${lifecycleService},fileService=${fileService}): viewContainerToRestore → ${viewContainerToRestore}`);
 			if (viewContainerToRestore) {
 				this.state.initialization.views.containerToRestore.auxiliaryBar = viewContainerToRestore;
 			} else {
@@ -847,7 +933,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private getDefaultLayoutViews(environmentService: IBrowserWorkbenchEnvironmentService, storageService: IStorageService): string[] | undefined {
 		const defaultLayout = environmentService.options?.defaultLayout;
+		consoleObservableLogger.debug(`getDefaultLayoutViews(environmentService=${environmentService},storageService=${storageService}): defaultLayout → ${defaultLayout}`);
 		if (!defaultLayout) {
+			consoleObservableLogger.debug(`>>> Entering getDefaultLayoutViews(environmentService=${environmentService},storageService=${storageService})`);
+			consoleObservableLogger.debug(`<<< Exiting getDefaultLayoutViews(environmentService=${environmentService},storageService=${storageService})`);
 			return undefined;
 		}
 
@@ -872,6 +961,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// - always when `window.restoreWindows: preserve`
 
 		if (isTemporaryWorkspace(contextService.getWorkspace())) {
+			consoleObservableLogger.debug(`>>> Entering shouldRestoreEditors(contextService=${contextService},initialEditorsState=${initialEditorsState})`);
+			consoleObservableLogger.debug(`<<< Exiting shouldRestoreEditors(contextService=${contextService},initialEditorsState=${initialEditorsState})`);
 			return false;
 		}
 
@@ -880,18 +971,23 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		const forceRestoreEditors = this.configurationService.getValue<string>('window.restoreWindows') === 'preserve';
+		consoleObservableLogger.debug(`shouldRestoreEditors(contextService=${contextService},initialEditorsState=${initialEditorsState}): forceRestoreEditors → ${forceRestoreEditors}`);
 		return !!forceRestoreEditors || initialEditorsState === undefined;
 	}
 
 	protected willRestoreEditors(): boolean {
+		consoleObservableLogger.debug('>>> Entering willRestoreEditors()');
+		consoleObservableLogger.debug('<<< Exiting willRestoreEditors()');
 		return this.state.initialization.editor.restoreEditors;
 	}
 
 	private async resolveEditorsToOpen(fileService: IFileService, initialEditorsState: IInitialEditorsState | undefined): Promise<IEditorToOpen[]> {
 		if (initialEditorsState) {
+		consoleObservableLogger.debug(`>>> Entering resolveEditorsToOpen(fileService=${fileService},initialEditorsState=${initialEditorsState})`);
 
 			// Merge editor (single)
 			const filesToMerge = coalesce(await pathsToEditors(initialEditorsState.filesToMerge, fileService, this.logService));
+			consoleObservableLogger.debug(`resolveEditorsToOpen(fileService=${fileService},initialEditorsState=${initialEditorsState}): filesToMerge → ${filesToMerge}`);
 			if (filesToMerge.length === 4 && isResourceEditorInput(filesToMerge[0]) && isResourceEditorInput(filesToMerge[1]) && isResourceEditorInput(filesToMerge[2]) && isResourceEditorInput(filesToMerge[3])) {
 				return [{
 					editor: {
@@ -906,6 +1002,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 			// Diff editor (single)
 			const filesToDiff = coalesce(await pathsToEditors(initialEditorsState.filesToDiff, fileService, this.logService));
+			consoleObservableLogger.debug(`resolveEditorsToOpen(fileService=${fileService},initialEditorsState=${initialEditorsState}): filesToDiff → ${filesToDiff}`);
 			if (filesToDiff.length === 2) {
 				return [{
 					editor: {
@@ -919,6 +1016,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			// Normal editor (multiple)
 			const filesToOpenOrCreate: IEditorToOpen[] = [];
 			const resolvedFilesToOpenOrCreate = await pathsToEditors(initialEditorsState.filesToOpenOrCreate, fileService, this.logService);
+			consoleObservableLogger.debug(`resolveEditorsToOpen(fileService=${fileService},initialEditorsState=${initialEditorsState}): resolvedFilesToOpenOrCreate → ${resolvedFilesToOpenOrCreate}`);
 			for (let i = 0; i < resolvedFilesToOpenOrCreate.length; i++) {
 				const resolvedFileToOpenOrCreate = resolvedFilesToOpenOrCreate[i];
 				if (resolvedFileToOpenOrCreate) {
@@ -943,6 +1041,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			}];
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting resolveEditorsToOpen(fileService=${fileService},initialEditorsState=${initialEditorsState})`);
 		return [];
 	}
 
@@ -953,6 +1052,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Check for editors / editor layout from `defaultLayout` options first
 		const defaultLayout = this.environmentService.options?.defaultLayout;
+		consoleObservableLogger.debug(`getInitialEditorsState(): defaultLayout → ${defaultLayout}`);
+		consoleObservableLogger.debug('>>> Entering getInitialEditorsState()');
 		if ((defaultLayout?.editors?.length || defaultLayout?.layout?.editors) && (defaultLayout.force || this.storageService.isNew(StorageScope.WORKSPACE))) {
 			this._openedDefaultEditors = true;
 
@@ -969,9 +1070,11 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			};
 		}
 
+		consoleObservableLogger.debug(`getInitialEditorsState(): this._openedDefaultEditors → ${this._openedDefaultEditors}`);
 		// Then check for files to open, create or diff/merge from main side
 		const { filesToOpenOrCreate, filesToDiff, filesToMerge } = this.environmentService;
 		if (filesToOpenOrCreate || filesToDiff || filesToMerge) {
+		consoleObservableLogger.debug('<<< Exiting getInitialEditorsState()');
 			return { filesToOpenOrCreate, filesToDiff, filesToMerge };
 		}
 
@@ -986,6 +1089,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private restored = false;
 
 	isRestored(): boolean {
+		consoleObservableLogger.debug('>>> Entering isRestored()');
+		consoleObservableLogger.debug('<<< Exiting isRestored()');
 		return this.restored;
 	}
 
@@ -999,6 +1104,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Restore editors
 		layoutReadyPromises.push((async () => {
+			consoleObservableLogger.debug('>>> Entering restoreParts()');
 			mark('code/willRestoreEditors');
 
 			// first ensure the editor part is ready
@@ -1030,12 +1136,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				// the editors in the groups they belong to.
 
 				const editorGroupsInVisualOrder = this.editorGroupService.mainPart.getGroups(GroupsOrder.GRID_APPEARANCE);
+				consoleObservableLogger.debug(`restoreParts(): editorGroupsInVisualOrder → ${editorGroupsInVisualOrder}`);
 				const mapEditorsToGroup = new Map<GroupIdentifier, Set<IUntypedEditorInput>>();
+				consoleObservableLogger.debug(`restoreParts(): mapEditorsToGroup → ${mapEditorsToGroup}`);
 
 				for (const editor of editors) {
 					const group = editorGroupsInVisualOrder[(editor.viewColumn ?? 1) - 1]; // viewColumn is index+1 based
+					consoleObservableLogger.debug(`restoreParts(): group → ${group}`);
 
 					let editorsByGroup = mapEditorsToGroup.get(group.id);
+					consoleObservableLogger.debug(`restoreParts(): editorsByGroup → ${editorsByGroup}`);
 					if (!editorsByGroup) {
 						editorsByGroup = new Set<IUntypedEditorInput>();
 						mapEditorsToGroup.set(group.id, editorsByGroup);
@@ -1048,6 +1158,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					try {
 						await this.editorService.openEditors(Array.from(editors), groupId, { validateTrust: true });
 					} catch (error) {
+						consoleObservableLogger.error('Exception in restoreParts():', (error as Error).message, error);
 						this.logService.error(error);
 					}
 				}));
@@ -1076,15 +1187,18 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				const locationsRestored: { id: string; order: number }[] = [];
 
 				const tryOpenView = (view: { id: string; order: number }): boolean => {
+					consoleObservableLogger.debug(`>>> Entering tryOpenView(view=${view})`);
 					const location = this.viewDescriptorService.getViewLocationById(view.id);
 					if (location !== null) {
 						const container = this.viewDescriptorService.getViewContainerByViewId(view.id);
+						consoleObservableLogger.debug(`tryOpenView(view=${view}): container → ${container}`);
 						if (container) {
 							if (view.order >= (locationsRestored?.[location]?.order ?? 0)) {
 								locationsRestored[location] = { id: container.id, order: view.order };
 							}
 
 							const containerModel = this.viewDescriptorService.getViewContainerModel(container);
+							consoleObservableLogger.debug(`tryOpenView(view=${view}): containerModel → ${containerModel}`);
 							containerModel.setCollapsed(view.id, false);
 							containerModel.setVisible(view.id, true);
 
@@ -1092,10 +1206,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 						}
 					}
 
+					consoleObservableLogger.debug(`<<< Exiting tryOpenView(view=${view})`);
 					return false;
 				};
 
 				const defaultViews = [...this.state.initialization.views.defaults].reverse().map((v, index) => ({ id: v, order: index }));
+				consoleObservableLogger.debug(`restoreParts(): defaultViews → ${defaultViews}`);
 
 				let i = defaultViews.length;
 				while (i) {
@@ -1191,7 +1307,9 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Restore Zen Mode
 		const zenModeWasActive = this.isZenModeActive();
+		consoleObservableLogger.debug(`restoreParts(): zenModeWasActive → ${zenModeWasActive}`);
 		const restoreZenMode = getZenModeConfiguration(this.configurationService).restore;
+		consoleObservableLogger.debug(`restoreParts(): restoreZenMode → ${restoreZenMode}`);
 
 		if (zenModeWasActive) {
 			this.setZenModeActive(!restoreZenMode);
@@ -1234,7 +1352,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private async openViewContainer(location: ViewContainerLocation, id: string, focus?: boolean): Promise<void> {
 		let viewContainer = await this.paneCompositeService.openPaneComposite(id, location, focus);
+		consoleObservableLogger.debug(`openViewContainer(location=${location},id=${id},focus=${focus}): viewContainer → ${viewContainer}`);
 		if (viewContainer) {
+			consoleObservableLogger.debug(`>>> Entering openViewContainer(location=${location},id=${id},focus=${focus})`);
+			consoleObservableLogger.debug(`<<< Exiting openViewContainer(location=${location},id=${id},focus=${focus})`);
 			return;
 		}
 
@@ -1249,15 +1370,21 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	registerPart(part: Part): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerPart(part=${part})`);
 		const id = part.getId();
+		consoleObservableLogger.debug(`registerPart(part=${part}): id → ${id}`);
 		this.parts.set(id, part);
 
+		consoleObservableLogger.debug(`<<< Exiting registerPart(part=${part})`);
 		return toDisposable(() => this.parts.delete(id));
 	}
 
 	protected getPart(key: Parts): Part {
 		const part = this.parts.get(key);
 		if (!part) {
+			consoleObservableLogger.debug(`>>> Entering getPart(key=${key})`);
+		consoleObservableLogger.debug(`getPart(key=${key}): part → ${part}`);
+		consoleObservableLogger.debug(`<<< Exiting getPart(key=${key})`);
 			throw new Error(`Unknown part ${key}`);
 		}
 
@@ -1265,17 +1392,23 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	registerNotifications(delegate: { onDidChangeNotificationsVisibility: Event<boolean> }): void {
+		consoleObservableLogger.debug(`>>> Entering registerNotifications(delegate=${delegate})`);
 		this._register(delegate.onDidChangeNotificationsVisibility(visible => this._onDidChangeNotificationsVisibility.fire(visible)));
+		consoleObservableLogger.debug(`<<< Exiting registerNotifications(delegate=${delegate})`);
 	}
 
 	hasFocus(part: Parts): boolean {
 		const container = this.getContainer(getActiveWindow(), part);
+		consoleObservableLogger.debug(`hasFocus(part=${part}): container → ${container}`);
 		if (!container) {
+			consoleObservableLogger.debug(`>>> Entering hasFocus(part=${part})`);
+			consoleObservableLogger.debug(`<<< Exiting hasFocus(part=${part})`);
 			return false;
 		}
 
 		const activeElement = getActiveElement();
 		if (!activeElement) {
+		consoleObservableLogger.debug(`hasFocus(part=${part}): activeElement → ${activeElement}`);
 			return false;
 		}
 
@@ -1284,8 +1417,10 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private _getFocusedPart(): Parts | undefined {
 		for (const part of this.parts.keys()) {
+			consoleObservableLogger.debug('>>> Entering _getFocusedPart()');
 			if (this.hasFocus(part as Parts)) {
 				return part as Parts;
+			consoleObservableLogger.debug('<<< Exiting _getFocusedPart()');
 			}
 		}
 
@@ -1320,6 +1455,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				this.statusBarService.getPart(container).focus();
 				break;
 			default: {
+				consoleObservableLogger.debug(`<<< Exiting focusPart(part=${part},targetWindow=${targetWindow})`);
 				container?.focus();
 			}
 		}
@@ -1329,6 +1465,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	getContainer(targetWindow: Window, part: Parts): HTMLElement | undefined;
 	getContainer(targetWindow: Window, part?: Parts): HTMLElement | undefined {
 		if (typeof part === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering getContainer(targetWindow=${targetWindow},part=${part})`);
+			consoleObservableLogger.debug(`<<< Exiting getContainer(targetWindow=${targetWindow},part=${part})`);
 			return this.getContainerFromDocument(targetWindow.document);
 		}
 
@@ -1386,11 +1524,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private shouldShowBannerFirst(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldShowBannerFirst()');
+		consoleObservableLogger.debug('<<< Exiting shouldShowBannerFirst()');
 		return isWeb && !isWCOEnabled();
 	}
 
 	focus(): void {
 		if (this.isPanelMaximized() && this.mainContainer === this.activeContainer) {
+			consoleObservableLogger.debug('>>> Entering focus()');
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			this.focusPart(Parts.PANEL_PART);
 		} else if (this.isAuxiliaryBarMaximized() && this.mainContainer === this.activeContainer) {
 			this.focusPart(Parts.AUXILIARYBAR_PART);
@@ -1401,24 +1543,31 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private focusPanelOrEditor(): void {
 		const activePanel = this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.Panel);
+		consoleObservableLogger.debug(`focusPanelOrEditor(): activePanel → ${activePanel}`);
+		consoleObservableLogger.debug('>>> Entering focusPanelOrEditor()');
 		if ((this.hasFocus(Parts.PANEL_PART) || !this.isVisible(Parts.EDITOR_PART)) && activePanel) {
 			activePanel.focus(); // prefer panel if it has focus or editor is hidden
 		} else {
 			this.focus(); // otherwise focus editor
+			consoleObservableLogger.debug('<<< Exiting focusPanelOrEditor()');
 		}
 	}
 
 	getMaximumEditorDimensions(container: HTMLElement): IDimension {
 		const targetWindow = getWindow(container);
+		consoleObservableLogger.debug(`getMaximumEditorDimensions(container=${container}): targetWindow → ${targetWindow}`);
 		const containerDimension = this.getContainerDimension(container);
+		consoleObservableLogger.debug(`getMaximumEditorDimensions(container=${container}): containerDimension → ${containerDimension}`);
 
 		if (container === this.mainContainer) {
+			consoleObservableLogger.debug(`>>> Entering getMaximumEditorDimensions(container=${container})`);
 			const isPanelHorizontal = isHorizontal(this.getPanelPosition());
 			const takenWidth =
 				(this.isVisible(Parts.ACTIVITYBAR_PART) ? this.activityBarPartView.minimumWidth : 0) +
 				(this.isVisible(Parts.SIDEBAR_PART) ? this.sideBarPartView.minimumWidth : 0) +
 				(this.isVisible(Parts.PANEL_PART) && !isPanelHorizontal ? this.panelPartView.minimumWidth : 0) +
 				(this.isVisible(Parts.AUXILIARYBAR_PART) ? this.auxiliaryBarPartView.minimumWidth : 0);
+				consoleObservableLogger.debug(`getMaximumEditorDimensions(container=${container}): isPanelHorizontal → ${isPanelHorizontal}`);
 
 			const takenHeight =
 				(this.isVisible(Parts.TITLEBAR_PART, targetWindow) ? this.titleBarPartView.minimumHeight : 0) +
@@ -1428,6 +1577,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			const availableWidth = containerDimension.width - takenWidth;
 			const availableHeight = containerDimension.height - takenHeight;
 
+			consoleObservableLogger.debug(`<<< Exiting getMaximumEditorDimensions(container=${container})`);
 			return { width: availableWidth, height: availableHeight };
 		} else {
 			const takenHeight =
@@ -1439,40 +1589,54 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private isZenModeActive(): boolean {
+		consoleObservableLogger.debug('>>> Entering isZenModeActive()');
+		consoleObservableLogger.debug('<<< Exiting isZenModeActive()');
 		return this.stateModel.getRuntimeValue(LayoutStateKeys.ZEN_MODE_ACTIVE);
 	}
 
 	private setZenModeActive(active: boolean) {
+		consoleObservableLogger.debug(`>>> Entering setZenModeActive(active=${active})`);
 		this.stateModel.setRuntimeValue(LayoutStateKeys.ZEN_MODE_ACTIVE, active);
+		consoleObservableLogger.debug(`<<< Exiting setZenModeActive(active=${active})`);
 	}
 
 	toggleZenMode(skipLayout?: boolean, restoring = false): void {
 		const focusedPartPreTransition = this._getFocusedPart();
+		consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): focusedPartPreTransition → ${focusedPartPreTransition}`);
 
 		this.setZenModeActive(!this.isZenModeActive());
 		this.state.runtime.zenMode.transitionDisposables.clearAndDisposeAll();
 
 		const setLineNumbers = (lineNumbers?: LineNumbersType) => {
+			consoleObservableLogger.debug(`>>> Entering toggleZenMode(skipLayout=${skipLayout},restoring=${restoring})`);
 			for (const editor of this.mainPartEditorService.visibleTextEditorControls) {
+			consoleObservableLogger.debug(`>>> Entering setLineNumbers(lineNumbers=${lineNumbers})`);
 
 				// To properly reset line numbers we need to read the configuration for each editor respecting it's uri.
 				if (!lineNumbers && isCodeEditor(editor) && editor.hasModel()) {
 					const model = editor.getModel();
+					consoleObservableLogger.debug(`setLineNumbers(lineNumbers=${lineNumbers}): model → ${model}`);
 					lineNumbers = this.configurationService.getValue('editor.lineNumbers', { resource: model.uri, overrideIdentifier: model.getLanguageId() });
 				}
 				if (!lineNumbers) {
 					lineNumbers = this.configurationService.getValue('editor.lineNumbers');
 				}
 
+				consoleObservableLogger.debug(`setLineNumbers(lineNumbers=${lineNumbers}): lineNumbers → ${lineNumbers}`);
 				editor.updateOptions({ lineNumbers });
+				consoleObservableLogger.debug(`<<< Exiting setLineNumbers(lineNumbers=${lineNumbers})`);
+			consoleObservableLogger.debug(`<<< Exiting toggleZenMode(skipLayout=${skipLayout},restoring=${restoring})`);
 			}
 		};
 
 		// Check if zen mode transitioned to full screen and if now we are out of zen mode
 		// -> we need to go out of full screen (same goes for the centered editor layout)
 		let toggleMainWindowFullScreen = false;
+		consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): toggleMainWindowFullScreen → ${toggleMainWindowFullScreen}`);
 		const config = getZenModeConfiguration(this.configurationService);
+		consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): config → ${config}`);
 		const zenModeExitInfo = this.stateModel.getRuntimeValue(LayoutStateKeys.ZEN_MODE_EXIT_INFO);
+		consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeExitInfo → ${zenModeExitInfo}`);
 
 		// Zen Mode Active
 		if (this.isZenModeActive()) {
@@ -1481,6 +1645,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 			if (!restoring) {
 				zenModeExitInfo.transitionedToFullScreen = toggleMainWindowFullScreen;
+				consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeExitInfo.transitionedToFullScreen → ${zenModeExitInfo.transitionedToFullScreen}`);
 				zenModeExitInfo.transitionedToCenteredEditorLayout = !this.isMainEditorLayoutCentered() && config.centerLayout;
 				zenModeExitInfo.handleNotificationsDoNotDisturbMode = this.notificationService.getFilter() === NotificationsFilter.OFF;
 				zenModeExitInfo.wasVisible.sideBar = this.isVisible(Parts.SIDEBAR_PART);
@@ -1524,31 +1689,37 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				// Activity Bar
 				if (e.affectsConfiguration(ZenModeSettings.HIDE_ACTIVITYBAR) || e.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_LOCATION)) {
 					const zenModeHideActivityBar = this.configurationService.getValue<boolean>(ZenModeSettings.HIDE_ACTIVITYBAR);
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeHideActivityBar → ${zenModeHideActivityBar}`);
 					const activityBarLocation = this.configurationService.getValue<ActivityBarPosition>(LayoutSettings.ACTIVITY_BAR_LOCATION);
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): activityBarLocation → ${activityBarLocation}`);
 					this.setActivityBarHidden(zenModeHideActivityBar ? true : (activityBarLocation === ActivityBarPosition.TOP || activityBarLocation === ActivityBarPosition.BOTTOM));
 				}
 
 				// Status Bar
 				if (e.affectsConfiguration(ZenModeSettings.HIDE_STATUSBAR)) {
 					const zenModeHideStatusBar = this.configurationService.getValue<boolean>(ZenModeSettings.HIDE_STATUSBAR);
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeHideStatusBar → ${zenModeHideStatusBar}`);
 					this.setStatusBarHidden(zenModeHideStatusBar);
 				}
 
 				// Center Layout
 				if (e.affectsConfiguration(ZenModeSettings.CENTER_LAYOUT)) {
 					const zenModeCenterLayout = this.configurationService.getValue<boolean>(ZenModeSettings.CENTER_LAYOUT);
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeCenterLayout → ${zenModeCenterLayout}`);
 					this.centerMainEditorLayout(zenModeCenterLayout, true);
 				}
 
 				// Show Tabs
 				if (e.affectsConfiguration(ZenModeSettings.SHOW_TABS)) {
 					const zenModeShowTabs = this.configurationService.getValue<EditorTabsMode | undefined>(ZenModeSettings.SHOW_TABS) ?? 'multiple';
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeShowTabs → ${zenModeShowTabs}`);
 					this.state.runtime.zenMode.transitionDisposables.set(ZenModeSettings.SHOW_TABS, this.editorGroupService.mainPart.enforcePartOptions({ showTabs: zenModeShowTabs }));
 				}
 
 				// Notifications
 				if (e.affectsConfiguration(ZenModeSettings.SILENT_NOTIFICATIONS)) {
 					const zenModeSilentNotifications = !!this.configurationService.getValue(ZenModeSettings.SILENT_NOTIFICATIONS);
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): zenModeSilentNotifications → ${zenModeSilentNotifications}`);
 					if (zenModeExitInfo.handleNotificationsDoNotDisturbMode) {
 						this.notificationService.setFilter(zenModeSilentNotifications ? NotificationsFilter.ERROR : NotificationsFilter.OFF);
 					}
@@ -1557,6 +1728,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				// Center Layout
 				if (e.affectsConfiguration(ZenModeSettings.HIDE_LINENUMBERS)) {
 					const lineNumbersType = this.configurationService.getValue<boolean>(ZenModeSettings.HIDE_LINENUMBERS) ? 'off' : undefined;
+					consoleObservableLogger.debug(`toggleZenMode(skipLayout=${skipLayout},restoring=${restoring}): lineNumbersType → ${lineNumbersType}`);
 					setLineNumbers(lineNumbersType);
 					this.state.runtime.zenMode.transitionDisposables.set(ZenModeSettings.HIDE_LINENUMBERS, this.mainPartEditorService.onDidVisibleEditorsChange(() => setLineNumbers(lineNumbersType)));
 				}
@@ -1626,6 +1798,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Adjust CSS
 		if (hidden) {
+			consoleObservableLogger.debug(`>>> Entering setStatusBarHidden(hidden=${hidden})`);
+			consoleObservableLogger.debug(`<<< Exiting setStatusBarHidden(hidden=${hidden})`);
 			this.mainContainer.classList.add(LayoutClasses.STATUSBAR_HIDDEN);
 		} else {
 			this.mainContainer.classList.remove(LayoutClasses.STATUSBAR_HIDDEN);
@@ -1637,23 +1811,35 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	protected createWorkbenchLayout(): void {
 		const titleBar = this.getPart(Parts.TITLEBAR_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): titleBar → ${titleBar}`);
 		const bannerPart = this.getPart(Parts.BANNER_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): bannerPart → ${bannerPart}`);
 		const editorPart = this.getPart(Parts.EDITOR_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): editorPart → ${editorPart}`);
 		const activityBar = this.getPart(Parts.ACTIVITYBAR_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): activityBar → ${activityBar}`);
 		const panelPart = this.getPart(Parts.PANEL_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): panelPart → ${panelPart}`);
 		const auxiliaryBarPart = this.getPart(Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): auxiliaryBarPart → ${auxiliaryBarPart}`);
 		const sideBar = this.getPart(Parts.SIDEBAR_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): sideBar → ${sideBar}`);
 		const statusBar = this.getPart(Parts.STATUSBAR_PART);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): statusBar → ${statusBar}`);
 
 		// View references for all parts
 		this.titleBarPartView = titleBar;
 		this.bannerPartView = bannerPart;
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.titleBarPartView → ${this.titleBarPartView}`);
 		this.sideBarPartView = sideBar;
 		this.activityBarPartView = activityBar;
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.bannerPartView → ${this.bannerPartView}`);
 		this.editorPartView = editorPart;
 		this.panelPartView = panelPart;
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.sideBarPartView → ${this.sideBarPartView}`);
 		this.auxiliaryBarPartView = auxiliaryBarPart;
 		this.statusBarPartView = statusBar;
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.activityBarPartView → ${this.activityBarPartView}`);
 
 		const viewMap: Record<string, ISerializableView> = {
 			[Parts.ACTIVITYBAR_PART]: this.activityBarPartView,
@@ -1666,6 +1852,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			[Parts.AUXILIARYBAR_PART]: this.auxiliaryBarPartView
 		};
 
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.editorPartView → ${this.editorPartView}`);
 		const fromJSON = ({ type }: { type: Parts }) => viewMap[type];
 		const workbenchGrid = SerializableGrid.deserialize(
 			this.createGridDescriptor(),
@@ -1673,12 +1860,18 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			{ proportionalLayout: false }
 		);
 
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.panelPartView → ${this.panelPartView}`);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.auxiliaryBarPartView → ${this.auxiliaryBarPartView}`);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.statusBarPartView → ${this.statusBarPartView}`);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): workbenchGrid → ${workbenchGrid}`);
+		consoleObservableLogger.debug(`createWorkbenchLayout(): this.workbenchGrid → ${this.workbenchGrid}`);
 		this.mainContainer.prepend(workbenchGrid.element);
 		this.mainContainer.setAttribute('role', 'application');
 		this.workbenchGrid = workbenchGrid;
 		this.workbenchGrid.edgeSnapping = this.state.runtime.mainWindowFullscreen;
 
 		for (const part of [titleBar, editorPart, activityBar, panelPart, sideBar, statusBar, auxiliaryBarPart, bannerPart]) {
+			consoleObservableLogger.debug('>>> Entering createWorkbenchLayout()');
 			this._register(part.onDidVisibilityChange(visible => {
 				if (!this.inMaximizedAuxiliaryBarTransition) {
 
@@ -1701,6 +1894,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 				this._onDidChangePartVisibility.fire({ partId: part.getId(), visible });
 				this.handleContainerDidLayout(this.mainContainer, this._mainContainerDimension);
+			consoleObservableLogger.debug('<<< Exiting createWorkbenchLayout()');
 			}));
 		}
 
@@ -1719,6 +1913,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				? this.workbenchGrid.getViewCachedVisibleSize(this.sideBarPartView)
 				: this.workbenchGrid.getViewSize(this.sideBarPartView).width;
 			this.stateModel.setInitializationValue(LayoutStateKeys.SIDEBAR_SIZE, sideBarSize as number);
+			consoleObservableLogger.debug(`createWorkbenchLayout(): sideBarSize → ${sideBarSize}`);
 
 			// Panel Size
 			const panelSize = this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN)
@@ -1727,12 +1922,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					? this.workbenchGrid.getViewSize(this.panelPartView).height
 					: this.workbenchGrid.getViewSize(this.panelPartView).width;
 			this.stateModel.setInitializationValue(LayoutStateKeys.PANEL_SIZE, panelSize as number);
+			consoleObservableLogger.debug(`createWorkbenchLayout(): panelSize → ${panelSize}`);
 
 			// Auxiliary Bar Size
 			const auxiliaryBarSize = this.stateModel.getRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN)
 				? this.workbenchGrid.getViewCachedVisibleSize(this.auxiliaryBarPartView)
 				: this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
 			this.stateModel.setInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE, auxiliaryBarSize as number);
+			consoleObservableLogger.debug(`createWorkbenchLayout(): auxiliaryBarSize → ${auxiliaryBarSize}`);
 
 			this.stateModel.save(true, true);
 		}));
@@ -1746,6 +1943,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	layout(): void {
 		if (!this.disposed) {
+			consoleObservableLogger.debug('>>> Entering layout()');
 			this._mainContainerDimension = getClientArea(this.state.runtime.mainWindowFullscreen ?
 				mainWindow.document.body : 	// in fullscreen mode, make sure to use <body> element because
 				this.parent,				// in that case the workbench will span the entire site
@@ -1760,12 +1958,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.workbenchGrid.layout(this._mainContainerDimension.width, this._mainContainerDimension.height);
 			this.initialized = true;
 
+			consoleObservableLogger.debug(`layout(): this.initialized → ${this.initialized}`);
 			// Emit as event
 			this.handleContainerDidLayout(this.mainContainer, this._mainContainerDimension);
+			consoleObservableLogger.debug('<<< Exiting layout()');
 		}
 	}
 
 	isMainEditorLayoutCentered(): boolean {
+		consoleObservableLogger.debug('>>> Entering isMainEditorLayoutCentered()');
+		consoleObservableLogger.debug('<<< Exiting isMainEditorLayoutCentered()');
 		return this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED);
 	}
 
@@ -1773,6 +1975,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.stateModel.setRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED, active);
 
 		const mainVisibleEditors = coalesce(this.editorGroupService.mainPart.groups.map(group => group.activeEditor));
+		consoleObservableLogger.debug(`>>> Entering centerMainEditorLayout(active=${active},skipLayout=${skipLayout})`);
 		const isEditorComplex = mainVisibleEditors.some(editor => {
 			if (editor instanceof DiffEditorInput) {
 				return this.configurationService.getValue('diffEditor.renderSideBySide');
@@ -1787,6 +1990,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		const layout = this.editorGroupService.getLayout();
 		let hasMoreThanOneColumn = false;
+		consoleObservableLogger.debug(`centerMainEditorLayout(active=${active},skipLayout=${skipLayout}): hasMoreThanOneColumn → ${hasMoreThanOneColumn}`);
 		if (layout.orientation === GroupOrientation.HORIZONTAL) {
 			hasMoreThanOneColumn = layout.groups.length > 1;
 		} else {
@@ -1798,6 +2002,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			isCenteredLayoutAutoResizing &&
 			((hasMoreThanOneColumn && !this.editorGroupService.mainPart.hasMaximizedGroup()) || isEditorComplex)
 		) {
+			consoleObservableLogger.debug(`centerMainEditorLayout(active=${active},skipLayout=${skipLayout}): isCenteredLayoutAutoResizing → ${isCenteredLayoutAutoResizing}`);
 			active = false; // disable centered layout for complex editors or when there is more than one group
 		}
 
@@ -1810,19 +2015,26 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		this._onDidChangeMainEditorCenteredLayout.fire(this.stateModel.getRuntimeValue(LayoutStateKeys.MAIN_EDITOR_CENTERED));
+		consoleObservableLogger.debug(`<<< Exiting centerMainEditorLayout(active=${active},skipLayout=${skipLayout})`);
 	}
 
 	getSize(part: Parts): IViewSize {
+		consoleObservableLogger.debug(`>>> Entering getSize(part=${part})`);
+		consoleObservableLogger.debug(`<<< Exiting getSize(part=${part})`);
 		return this.workbenchGrid.getViewSize(this.getPart(part));
 	}
 
 	setSize(part: Parts, size: IViewSize): void {
+		consoleObservableLogger.debug(`>>> Entering setSize(part=${part},size=${size})`);
 		this.workbenchGrid.resizeView(this.getPart(part), size);
+		consoleObservableLogger.debug(`<<< Exiting setSize(part=${part},size=${size})`);
 	}
 
 	resizePart(part: Parts, sizeChangeWidth: number, sizeChangeHeight: number): void {
 		const sizeChangePxWidth = Math.sign(sizeChangeWidth) * computeScreenAwareSize(getActiveWindow(), Math.abs(sizeChangeWidth));
+		consoleObservableLogger.debug(`resizePart(part=${part},sizeChangeWidth=${sizeChangeWidth},sizeChangeHeight=${sizeChangeHeight}): sizeChangePxWidth → ${sizeChangePxWidth}`);
 		const sizeChangePxHeight = Math.sign(sizeChangeHeight) * computeScreenAwareSize(getActiveWindow(), Math.abs(sizeChangeHeight));
+		consoleObservableLogger.debug(`resizePart(part=${part},sizeChangeWidth=${sizeChangeWidth},sizeChangeHeight=${sizeChangeHeight}): sizeChangePxHeight → ${sizeChangePxHeight}`);
 
 		let viewSize: IViewSize;
 
@@ -1862,6 +2074,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					});
 				} else {
 					const activeGroup = this.editorGroupService.mainPart.activeGroup;
+					consoleObservableLogger.debug(`resizePart(part=${part},sizeChangeWidth=${sizeChangeWidth},sizeChangeHeight=${sizeChangeHeight}): activeGroup → ${activeGroup}`);
 
 					const { width, height } = this.editorGroupService.mainPart.getSize(activeGroup);
 					this.editorGroupService.mainPart.setSize(activeGroup, { width: width + sizeChangePxWidth, height: height + sizeChangePxHeight });
@@ -1880,22 +2093,29 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 				break;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting resizePart(part=${part},sizeChangeWidth=${sizeChangeWidth},sizeChangeHeight=${sizeChangeHeight})`);
 				return; // Cannot resize other parts
 		}
 	}
 
 	private setActivityBarHidden(hidden: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setActivityBarHidden(hidden=${hidden})`);
 		this.stateModel.setRuntimeValue(LayoutStateKeys.ACTIVITYBAR_HIDDEN, hidden);
 		this.mainContainer.classList.toggle(LayoutClasses.ACTIVITYBAR_HIDDEN, hidden);
 		this.workbenchGrid.setViewVisible(this.activityBarPartView, !hidden);
+		consoleObservableLogger.debug(`<<< Exiting setActivityBarHidden(hidden=${hidden})`);
 	}
 
 	private setBannerHidden(hidden: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setBannerHidden(hidden=${hidden})`);
 		this.workbenchGrid.setViewVisible(this.bannerPartView, !hidden);
+		consoleObservableLogger.debug(`<<< Exiting setBannerHidden(hidden=${hidden})`);
 	}
 
 	private setEditorHidden(hidden: boolean): void {
 		if (!hidden && this.setAuxiliaryBarMaximized(false) && this.isVisible(Parts.EDITOR_PART)) {
+			consoleObservableLogger.debug(`>>> Entering setEditorHidden(hidden=${hidden})`);
+			consoleObservableLogger.debug(`<<< Exiting setEditorHidden(hidden=${hidden})`);
 			return; // return: leaving maximised auxiliary bar made this part visible
 		}
 
@@ -1919,6 +2139,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	getLayoutClasses(): string[] {
+		consoleObservableLogger.debug('>>> Entering getLayoutClasses()');
+		consoleObservableLogger.debug('<<< Exiting getLayoutClasses()');
 		return coalesce([
 			!this.isVisible(Parts.SIDEBAR_PART) ? LayoutClasses.SIDEBAR_HIDDEN : undefined,
 			!this.isVisible(Parts.EDITOR_PART, mainWindow) ? LayoutClasses.MAIN_EDITOR_AREA_HIDDEN : undefined,
@@ -1940,6 +2162,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private setSideBarHidden(hidden: boolean): void {
 		if (!hidden && this.setAuxiliaryBarMaximized(false) && this.isVisible(Parts.SIDEBAR_PART)) {
+			consoleObservableLogger.debug(`>>> Entering setSideBarHidden(hidden=${hidden})`);
+			consoleObservableLogger.debug(`<<< Exiting setSideBarHidden(hidden=${hidden})`);
 			return; // return: leaving maximised auxiliary bar made this part visible
 		}
 
@@ -1967,6 +2191,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// If sidebar becomes visible, show last active Viewlet or default viewlet
 		else if (!hidden && !this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.Sidebar)) {
 			const viewletToOpen = this.paneCompositeService.getLastActivePaneCompositeId(ViewContainerLocation.Sidebar);
+			consoleObservableLogger.debug(`setSideBarHidden(hidden=${hidden}): viewletToOpen → ${viewletToOpen}`);
 			if (viewletToOpen) {
 				this.openViewContainer(ViewContainerLocation.Sidebar, viewletToOpen);
 			}
@@ -1975,12 +2200,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private hasViews(id: string): boolean {
 		const viewContainer = this.viewDescriptorService.getViewContainerById(id);
+		consoleObservableLogger.debug(`hasViews(id=${id}): viewContainer → ${viewContainer}`);
 		if (!viewContainer) {
+			consoleObservableLogger.debug(`>>> Entering hasViews(id=${id})`);
+			consoleObservableLogger.debug(`<<< Exiting hasViews(id=${id})`);
 			return false;
 		}
 
 		const viewContainerModel = this.viewDescriptorService.getViewContainerModel(viewContainer);
 		if (!viewContainerModel) {
+		consoleObservableLogger.debug(`hasViews(id=${id}): viewContainerModel → ${viewContainerModel}`);
 			return false;
 		}
 
@@ -1991,22 +2220,32 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Move activity bar and side bars
 		const isPanelVertical = !isHorizontal(panelPosition);
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): isPanelVertical → ${isPanelVertical}`);
 		const sideBarSiblingToEditor = isPanelVertical || !(panelAlignment === 'center' || (sideBarPosition === Position.LEFT && panelAlignment === 'right') || (sideBarPosition === Position.RIGHT && panelAlignment === 'left'));
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): sideBarSiblingToEditor → ${sideBarSiblingToEditor}`);
 		const auxiliaryBarSiblingToEditor = isPanelVertical || !(panelAlignment === 'center' || (sideBarPosition === Position.RIGHT && panelAlignment === 'right') || (sideBarPosition === Position.LEFT && panelAlignment === 'left'));
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): auxiliaryBarSiblingToEditor → ${auxiliaryBarSiblingToEditor}`);
 		const preMovePanelWidth = !this.isVisible(Parts.PANEL_PART) ? Sizing.Invisible(this.workbenchGrid.getViewCachedVisibleSize(this.panelPartView) ?? this.panelPartView.minimumWidth) : this.workbenchGrid.getViewSize(this.panelPartView).width;
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): preMovePanelWidth → ${preMovePanelWidth}`);
 		const preMovePanelHeight = !this.isVisible(Parts.PANEL_PART) ? Sizing.Invisible(this.workbenchGrid.getViewCachedVisibleSize(this.panelPartView) ?? this.panelPartView.minimumHeight) : this.workbenchGrid.getViewSize(this.panelPartView).height;
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): preMovePanelHeight → ${preMovePanelHeight}`);
 		const preMoveSideBarSize = !this.isVisible(Parts.SIDEBAR_PART) ? Sizing.Invisible(this.workbenchGrid.getViewCachedVisibleSize(this.sideBarPartView) ?? this.sideBarPartView.minimumWidth) : this.workbenchGrid.getViewSize(this.sideBarPartView).width;
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): preMoveSideBarSize → ${preMoveSideBarSize}`);
 		const preMoveAuxiliaryBarSize = !this.isVisible(Parts.AUXILIARYBAR_PART) ? Sizing.Invisible(this.workbenchGrid.getViewCachedVisibleSize(this.auxiliaryBarPartView) ?? this.auxiliaryBarPartView.minimumWidth) : this.workbenchGrid.getViewSize(this.auxiliaryBarPartView).width;
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): preMoveAuxiliaryBarSize → ${preMoveAuxiliaryBarSize}`);
 
 		const focusedPart = [Parts.PANEL_PART, Parts.SIDEBAR_PART, Parts.AUXILIARYBAR_PART].find(part => this.hasFocus(part)) as SINGLE_WINDOW_PARTS | undefined;
+		consoleObservableLogger.debug(`adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition}): focusedPart → ${focusedPart}`);
 
 		if (sideBarPosition === Position.LEFT) {
+			consoleObservableLogger.debug(`>>> Entering adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition})`);
 			this.workbenchGrid.moveViewTo(this.activityBarPartView, [2, 0]);
 			this.workbenchGrid.moveView(this.sideBarPartView, preMoveSideBarSize, sideBarSiblingToEditor ? this.editorPartView : this.activityBarPartView, sideBarSiblingToEditor ? Direction.Left : Direction.Right);
 			if (auxiliaryBarSiblingToEditor) {
 				this.workbenchGrid.moveView(this.auxiliaryBarPartView, preMoveAuxiliaryBarSize, this.editorPartView, Direction.Right);
 			} else {
 				this.workbenchGrid.moveViewTo(this.auxiliaryBarPartView, [2, -1]);
+			consoleObservableLogger.debug(`<<< Exiting adjustPartPositions(sideBarPosition=${sideBarPosition},panelAlignment=${panelAlignment},panelPosition=${panelPosition})`);
 			}
 		} else {
 			this.workbenchGrid.moveViewTo(this.activityBarPartView, [2, -1]);
@@ -2054,6 +2293,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Panel alignment only applies to a panel in the top/bottom position
 		if (!isHorizontal(this.getPanelPosition())) {
+			consoleObservableLogger.debug(`>>> Entering setPanelAlignment(alignment=${alignment})`);
+			consoleObservableLogger.debug(`<<< Exiting setPanelAlignment(alignment=${alignment})`);
 			this.setPanelPosition(Position.BOTTOM);
 		}
 
@@ -2068,6 +2309,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Adjust CSS — capture old value before updating state model
 		const oldAlignmentValue = this.getPanelAlignment();
+		consoleObservableLogger.debug(`setPanelAlignment(alignment=${alignment}): oldAlignmentValue → ${oldAlignmentValue}`);
 		this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_ALIGNMENT, alignment);
 		this.mainContainer.classList.remove(`panel-alignment-${oldAlignmentValue}`);
 		this.mainContainer.classList.add(`panel-alignment-${alignment}`);
@@ -2079,6 +2321,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private setPanelHidden(hidden: boolean, skipLayout?: boolean): void {
 		if (!this.workbenchGrid) {
+			consoleObservableLogger.debug(`>>> Entering setPanelHidden(hidden=${hidden},skipLayout=${skipLayout})`);
+			consoleObservableLogger.debug(`<<< Exiting setPanelHidden(hidden=${hidden},skipLayout=${skipLayout})`);
 			return; // Return if not initialized fully (https://github.com/microsoft/vscode/issues/105480)
 		}
 
@@ -2087,6 +2331,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		const wasHidden = !this.isVisible(Parts.PANEL_PART);
+		consoleObservableLogger.debug(`setPanelHidden(hidden=${hidden},skipLayout=${skipLayout}): wasHidden → ${wasHidden}`);
 		const isPanelMaximized = this.isPanelMaximized();
 
 		this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_HIDDEN, hidden);
@@ -2112,6 +2357,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// If panel part becomes hidden, also hide the current active panel if any
 		let focusEditor = false;
+		consoleObservableLogger.debug(`setPanelHidden(hidden=${hidden},skipLayout=${skipLayout}): focusEditor → ${focusEditor}`);
 		if (hidden && this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.Panel)) {
 			this.paneCompositeService.hideActivePaneComposite(ViewContainerLocation.Panel);
 			if (
@@ -2162,11 +2408,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	private inMaximizedAuxiliaryBarTransition = false;
 
 	isAuxiliaryBarMaximized(): boolean {
+		consoleObservableLogger.debug('>>> Entering isAuxiliaryBarMaximized()');
+		consoleObservableLogger.debug('<<< Exiting isAuxiliaryBarMaximized()');
 		return this.stateModel.getRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED);
 	}
 
 	toggleMaximizedAuxiliaryBar(): void {
+		consoleObservableLogger.debug('>>> Entering toggleMaximizedAuxiliaryBar()');
 		this.setAuxiliaryBarMaximized(!this.isAuxiliaryBarMaximized());
+		consoleObservableLogger.debug('<<< Exiting toggleMaximizedAuxiliaryBar()');
 	}
 
 	setAuxiliaryBarMaximized(maximized: boolean): boolean {
@@ -2174,6 +2424,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			this.inMaximizedAuxiliaryBarTransition ||		// prevent re-entrance
 			(maximized === this.isAuxiliaryBarMaximized())	// return early if state is already present
 		) {
+			consoleObservableLogger.debug(`>>> Entering setAuxiliaryBarMaximized(maximized=${maximized})`);
+			consoleObservableLogger.debug(`<<< Exiting setAuxiliaryBarMaximized(maximized=${maximized})`);
 			return false;
 		}
 
@@ -2188,6 +2440,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 			this.inMaximizedAuxiliaryBarTransition = true;
 			try {
+				consoleObservableLogger.debug(`setAuxiliaryBarMaximized(maximized=${maximized}): this.inMaximizedAuxiliaryBarTransition → ${this.inMaximizedAuxiliaryBarTransition}`);
 				if (!state.auxiliaryBarVisible) {
 					this.setAuxiliaryBarHidden(false);
 				}
@@ -2225,6 +2478,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 					height: size.height
 				});
 			} finally {
+				consoleObservableLogger.debug(`setAuxiliaryBarMaximized(maximized=${maximized}): size → ${size}`);
 				this.inMaximizedAuxiliaryBarTransition = false;
 			}
 		}
@@ -2237,6 +2491,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	isPanelMaximized(): boolean {
+		consoleObservableLogger.debug('>>> Entering isPanelMaximized()');
+		consoleObservableLogger.debug('<<< Exiting isPanelMaximized()');
 		return (
 			this.getPanelAlignment() === 'center' || 	// the workbench grid currently prevents us from supporting panel
 			!isHorizontal(this.getPanelPosition())		// maximization with non-center panel alignment
@@ -2245,8 +2501,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	toggleMaximizedPanel(): void {
 		const size = this.workbenchGrid.getViewSize(this.panelPartView);
+		consoleObservableLogger.debug(`toggleMaximizedPanel(): size → ${size}`);
+		consoleObservableLogger.debug('>>> Entering toggleMaximizedPanel()');
 		const panelPosition = this.getPanelPosition();
+		consoleObservableLogger.debug(`toggleMaximizedPanel(): panelPosition → ${panelPosition}`);
 		const maximize = !this.isPanelMaximized();
+		consoleObservableLogger.debug(`toggleMaximizedPanel(): maximize → ${maximize}`);
 		if (maximize) {
 			if (this.isVisible(Parts.PANEL_PART)) {
 				if (isHorizontal(panelPosition)) {
@@ -2267,21 +2527,27 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED, maximize);
+		consoleObservableLogger.debug('<<< Exiting toggleMaximizedPanel()');
 	}
 
 	private panelOpensMaximized(): boolean {
 		if (this.getPanelAlignment() !== 'center' && isHorizontal(this.getPanelPosition())) {
+			consoleObservableLogger.debug('>>> Entering panelOpensMaximized()');
+			consoleObservableLogger.debug('<<< Exiting panelOpensMaximized()');
 			return false; // The workbench grid currently prevents us from supporting panel maximization with non-center panel alignment
 		}
 
 		const panelOpensMaximized = partOpensMaximizedFromString(this.configurationService.getValue<string>(WorkbenchLayoutSettings.PANEL_OPENS_MAXIMIZED));
 		const panelLastIsMaximized = this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_WAS_LAST_MAXIMIZED);
 
+		consoleObservableLogger.debug(`panelOpensMaximized(): panelLastIsMaximized → ${panelLastIsMaximized}`);
 		return panelOpensMaximized === PartOpensMaximizedOptions.ALWAYS || (panelOpensMaximized === PartOpensMaximizedOptions.REMEMBER_LAST && panelLastIsMaximized);
 	}
 
 	private setAuxiliaryBarHidden(hidden: boolean, skipLayout?: boolean): void {
 		if (hidden && this.setAuxiliaryBarMaximized(false) && !this.isVisible(Parts.AUXILIARYBAR_PART)) {
+			consoleObservableLogger.debug(`>>> Entering setAuxiliaryBarHidden(hidden=${hidden},skipLayout=${skipLayout})`);
+			consoleObservableLogger.debug(`<<< Exiting setAuxiliaryBarHidden(hidden=${hidden},skipLayout=${skipLayout})`);
 			return; // return: leaving maximised auxiliary bar made this part hidden
 		}
 
@@ -2334,59 +2600,84 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 			case Parts.AUXILIARYBAR_PART:
 				return this.setAuxiliaryBarHidden(hidden);
 			case Parts.PANEL_PART:
+				consoleObservableLogger.debug(`<<< Exiting setPartHidden(hidden=${hidden},part=${part})`);
 				return this.setPanelHidden(hidden);
 		}
 	}
 
 	toggleSecondarySideBar(): void {
+		consoleObservableLogger.debug('>>> Entering toggleSecondarySideBar()');
 		const visible = !this.isSecondarySideBarVisible();
+		consoleObservableLogger.debug(`toggleSecondarySideBar(): visible → ${visible}`);
 		this.setPartHidden(!visible, Parts.AUXILIARYBAR_PART);
 		alert(visible
 			? localize('auxiliaryBarVisible', "Secondary Side Bar shown")
 			: localize('auxiliaryBarHidden', "Secondary Side Bar hidden"));
+			consoleObservableLogger.debug('<<< Exiting toggleSecondarySideBar()');
 	}
 
 	isSecondarySideBarVisible(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSecondarySideBarVisible()');
+		consoleObservableLogger.debug('<<< Exiting isSecondarySideBarVisible()');
 		return this.isVisible(Parts.AUXILIARYBAR_PART);
 	}
 
 	hasMainWindowBorder(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasMainWindowBorder()');
+		consoleObservableLogger.debug('<<< Exiting hasMainWindowBorder()');
 		return this.state.runtime.mainWindowBorder;
 	}
 
 	getMainWindowBorderRadius(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getMainWindowBorderRadius()');
+		consoleObservableLogger.debug('<<< Exiting getMainWindowBorderRadius()');
 		return this.state.runtime.mainWindowBorder && isMacintosh ? '10px' : undefined;
 	}
 
 	getSideBarPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getSideBarPosition()');
+		consoleObservableLogger.debug('<<< Exiting getSideBarPosition()');
 		return this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
 	}
 
 	getPanelAlignment(): PanelAlignment {
+		consoleObservableLogger.debug('>>> Entering getPanelAlignment()');
+		consoleObservableLogger.debug('<<< Exiting getPanelAlignment()');
 		return this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_ALIGNMENT);
 	}
 
 	updateMenubarVisibility(skipLayout: boolean): void {
 		const shouldShowTitleBar = shouldShowCustomTitleBar(this.configurationService, mainWindow, this.state.runtime.menuBar.toggled);
+		consoleObservableLogger.debug(`updateMenubarVisibility(skipLayout=${skipLayout}): shouldShowTitleBar → ${shouldShowTitleBar}`);
 		if (!skipLayout && this.workbenchGrid && shouldShowTitleBar !== this.isVisible(Parts.TITLEBAR_PART, mainWindow)) {
+			consoleObservableLogger.debug(`>>> Entering updateMenubarVisibility(skipLayout=${skipLayout})`);
 			this.workbenchGrid.setViewVisible(this.titleBarPartView, shouldShowTitleBar);
+			consoleObservableLogger.debug(`<<< Exiting updateMenubarVisibility(skipLayout=${skipLayout})`);
 		}
 	}
 
 	updateCustomTitleBarVisibility(): void {
 		const shouldShowTitleBar = shouldShowCustomTitleBar(this.configurationService, mainWindow, this.state.runtime.menuBar.toggled);
+		consoleObservableLogger.debug(`updateCustomTitleBarVisibility(): shouldShowTitleBar → ${shouldShowTitleBar}`);
+		consoleObservableLogger.debug('>>> Entering updateCustomTitleBarVisibility()');
 		const titlebarVisible = this.isVisible(Parts.TITLEBAR_PART);
+		consoleObservableLogger.debug(`updateCustomTitleBarVisibility(): titlebarVisible → ${titlebarVisible}`);
 		if (shouldShowTitleBar !== titlebarVisible) {
 			this.workbenchGrid.setViewVisible(this.titleBarPartView, shouldShowTitleBar);
+			consoleObservableLogger.debug('<<< Exiting updateCustomTitleBarVisibility()');
 		}
 	}
 
 	private updateTopWindowEdgeClass(): void {
+		consoleObservableLogger.debug('>>> Entering updateTopWindowEdgeClass()');
 		this.mainContainer.classList.toggle(LayoutClasses.TOP_WINDOW_EDGE, isFloatingTopEdgeExposed(this, mainWindow));
+		consoleObservableLogger.debug('<<< Exiting updateTopWindowEdgeClass()');
 	}
 
 	toggleMenuBar(): void {
 		let currentVisibilityValue = getMenuBarVisibility(this.configurationService);
+		consoleObservableLogger.debug(`toggleMenuBar(): currentVisibilityValue → ${currentVisibilityValue}`);
+		consoleObservableLogger.debug('>>> Entering toggleMenuBar()');
 		if (typeof currentVisibilityValue !== 'string') {
 			currentVisibilityValue = 'classic';
 		}
@@ -2399,23 +2690,32 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		this.configurationService.updateValue(MenuSettings.MenuBarVisibility, newVisibilityValue);
+		consoleObservableLogger.debug('<<< Exiting toggleMenuBar()');
 	}
 
 	getPanelPosition(): Position {
+		consoleObservableLogger.debug('>>> Entering getPanelPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPanelPosition()');
 		return this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_POSITION);
 	}
 
 	setPanelPosition(position: Position): void {
 		if (!this.isVisible(Parts.PANEL_PART)) {
+			consoleObservableLogger.debug(`>>> Entering setPanelPosition(position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting setPanelPosition(position=${position})`);
 			this.setPanelHidden(false);
 		}
 
 		const panelPart = this.getPart(Parts.PANEL_PART);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): panelPart → ${panelPart}`);
 		const oldPositionValue = positionToString(this.getPanelPosition());
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): oldPositionValue → ${oldPositionValue}`);
 		const newPositionValue = positionToString(position);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): newPositionValue → ${newPositionValue}`);
 
 		// Adjust CSS
 		const panelContainer = assertReturnsDefined(panelPart.getContainer());
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): panelContainer → ${panelContainer}`);
 		panelContainer.classList.remove(oldPositionValue);
 		panelContainer.classList.add(newPositionValue);
 		this.mainContainer.classList.remove(`panel-position-${oldPositionValue}`);
@@ -2426,10 +2726,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		// Layout
 		const size = this.workbenchGrid.getViewSize(this.panelPartView);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): size → ${size}`);
 		const sideBarSize = this.workbenchGrid.getViewSize(this.sideBarPartView);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): sideBarSize → ${sideBarSize}`);
 		const auxiliaryBarSize = this.workbenchGrid.getViewSize(this.auxiliaryBarPartView);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): auxiliaryBarSize → ${auxiliaryBarSize}`);
 
 		let editorHidden = !this.isVisible(Parts.EDITOR_PART, mainWindow);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): editorHidden → ${editorHidden}`);
 
 		// Save last non-maximized size for panel before move
 		if (newPositionValue !== oldPositionValue && !editorHidden) {
@@ -2452,9 +2756,12 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		this.stateModel.setRuntimeValue(LayoutStateKeys.PANEL_POSITION, position);
 
 		const sideBarVisible = this.isVisible(Parts.SIDEBAR_PART);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): sideBarVisible → ${sideBarVisible}`);
 		const auxiliaryBarVisible = this.isVisible(Parts.AUXILIARYBAR_PART);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): auxiliaryBarVisible → ${auxiliaryBarVisible}`);
 
 		const hadFocus = this.hasFocus(Parts.PANEL_PART);
+		consoleObservableLogger.debug(`setPanelPosition(position=${position}): hadFocus → ${hadFocus}`);
 
 		if (position === Position.BOTTOM) {
 			this.workbenchGrid.moveView(this.panelPartView, editorHidden ? size.height : this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_LAST_NON_MAXIMIZED_HEIGHT), this.editorPartView, Direction.Down);
@@ -2489,13 +2796,17 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	isWindowMaximized(targetWindow: Window): boolean {
+		consoleObservableLogger.debug(`>>> Entering isWindowMaximized(targetWindow=${targetWindow})`);
+		consoleObservableLogger.debug(`<<< Exiting isWindowMaximized(targetWindow=${targetWindow})`);
 		return this.state.runtime.maximized.has(getWindowId(targetWindow));
 	}
 
 	updateWindowMaximizedState(targetWindow: Window, maximized: boolean) {
+		consoleObservableLogger.debug(`>>> Entering updateWindowMaximizedState(targetWindow=${targetWindow},maximized=${maximized})`);
 		this.mainContainer.classList.toggle(LayoutClasses.MAXIMIZED, maximized);
 
 		const targetWindowId = getWindowId(targetWindow);
+		consoleObservableLogger.debug(`updateWindowMaximizedState(targetWindow=${targetWindow},maximized=${maximized}): targetWindowId → ${targetWindowId}`);
 		if (maximized === this.state.runtime.maximized.has(targetWindowId)) {
 			return;
 		}
@@ -2508,10 +2819,13 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 		this.updateWindowBorder();
 		this._onDidChangeWindowMaximized.fire({ windowId: targetWindowId, maximized });
+		consoleObservableLogger.debug(`<<< Exiting updateWindowMaximizedState(targetWindow=${targetWindow},maximized=${maximized})`);
 	}
 
 	getVisibleNeighborPart(part: Parts, direction: Direction): Parts | undefined {
 		if (!this.workbenchGrid) {
+			consoleObservableLogger.debug(`>>> Entering getVisibleNeighborPart(part=${part},direction=${direction})`);
+			consoleObservableLogger.debug(`<<< Exiting getVisibleNeighborPart(part=${part},direction=${direction})`);
 			return undefined;
 		}
 
@@ -2520,6 +2834,7 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		}
 
 		const neighborViews = this.workbenchGrid.getNeighborViews(this.getPart(part), direction, false);
+		consoleObservableLogger.debug(`getVisibleNeighborPart(part=${part},direction=${direction}): neighborViews → ${neighborViews}`);
 
 		if (!neighborViews) {
 			return undefined;
@@ -2540,9 +2855,13 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private onDidChangeWCO(): void {
 		const bannerFirst = this.workbenchGrid.getNeighborViews(this.titleBarPartView, Direction.Up, false).length > 0;
+		consoleObservableLogger.debug(`onDidChangeWCO(): bannerFirst → ${bannerFirst}`);
 		const shouldBannerBeFirst = this.shouldShowBannerFirst();
+		consoleObservableLogger.debug(`onDidChangeWCO(): shouldBannerBeFirst → ${shouldBannerBeFirst}`);
 
 		if (bannerFirst !== shouldBannerBeFirst) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeWCO()');
+			consoleObservableLogger.debug('<<< Exiting onDidChangeWCO()');
 			this.workbenchGrid.moveView(this.bannerPartView, Sizing.Distribute, this.titleBarPartView, shouldBannerBeFirst ? Direction.Up : Direction.Down);
 		}
 
@@ -2551,11 +2870,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private arrangeEditorNodes(nodes: { editor: ISerializedNode; sideBar?: ISerializedNode; auxiliaryBar?: ISerializedNode }, availableHeight: number, availableWidth: number): ISerializedNode {
 		if (!nodes.sideBar && !nodes.auxiliaryBar) {
+			consoleObservableLogger.debug(`>>> Entering arrangeEditorNodes(nodes=${nodes},availableHeight=${availableHeight},availableWidth=${availableWidth})`);
 			nodes.editor.size = availableHeight;
+			consoleObservableLogger.debug(`<<< Exiting arrangeEditorNodes(nodes=${nodes},availableHeight=${availableHeight},availableWidth=${availableWidth})`);
 			return nodes.editor;
 		}
 
 		const result = [nodes.editor];
+		consoleObservableLogger.debug(`arrangeEditorNodes(nodes=${nodes},availableHeight=${availableHeight},availableWidth=${availableWidth}): result → ${result}`);
 		nodes.editor.size = availableWidth;
 		if (nodes.sideBar) {
 			if (this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON) === Position.LEFT) {
@@ -2587,15 +2909,23 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 	private arrangeMiddleSectionNodes(nodes: { editor: ISerializedNode; panel: ISerializedNode; activityBar: ISerializedNode; sideBar: ISerializedNode; auxiliaryBar: ISerializedNode }, availableWidth: number, availableHeight: number): ISerializedNode[] {
 		const activityBarSize = this.stateModel.getRuntimeValue(LayoutStateKeys.ACTIVITYBAR_HIDDEN) ? 0 : nodes.activityBar.size;
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): activityBarSize → ${activityBarSize}`);
 		const sideBarSize = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN) ? 0 : nodes.sideBar.size;
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): sideBarSize → ${sideBarSize}`);
 		const auxiliaryBarSize = this.stateModel.getRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN) ? 0 : nodes.auxiliaryBar.size;
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): auxiliaryBarSize → ${auxiliaryBarSize}`);
 		const panelSize = this.stateModel.getInitializationValue(LayoutStateKeys.PANEL_SIZE) ? 0 : nodes.panel.size;
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): panelSize → ${panelSize}`);
 
 		const panelPostion = this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_POSITION);
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): panelPostion → ${panelPostion}`);
 		const sideBarPosition = this.stateModel.getRuntimeValue(LayoutStateKeys.SIDEBAR_POSITON);
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): sideBarPosition → ${sideBarPosition}`);
 
 		const result = [] as ISerializedNode[];
+		consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): result → ${result}`);
 		if (!isHorizontal(panelPostion)) {
+			consoleObservableLogger.debug(`>>> Entering arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight})`);
 			result.push(nodes.editor);
 			nodes.editor.size = availableWidth - activityBarSize - sideBarSize - panelSize - auxiliaryBarSize;
 			if (panelPostion === Position.RIGHT) {
@@ -2612,11 +2942,15 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 				result.splice(0, 0, nodes.auxiliaryBar);
 				result.push(nodes.sideBar);
 				result.push(nodes.activityBar);
+			consoleObservableLogger.debug(`<<< Exiting arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight})`);
 			}
 		} else {
 			const panelAlignment = this.stateModel.getRuntimeValue(LayoutStateKeys.PANEL_ALIGNMENT);
+			consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): panelAlignment → ${panelAlignment}`);
 			const sideBarNextToEditor = !(panelAlignment === 'center' || (sideBarPosition === Position.LEFT && panelAlignment === 'right') || (sideBarPosition === Position.RIGHT && panelAlignment === 'left'));
+			consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): sideBarNextToEditor → ${sideBarNextToEditor}`);
 			const auxiliaryBarNextToEditor = !(panelAlignment === 'center' || (sideBarPosition === Position.RIGHT && panelAlignment === 'right') || (sideBarPosition === Position.LEFT && panelAlignment === 'left'));
+			consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): auxiliaryBarNextToEditor → ${auxiliaryBarNextToEditor}`);
 
 			const editorSectionWidth = availableWidth - activityBarSize - (sideBarNextToEditor ? 0 : sideBarSize) - (auxiliaryBarNextToEditor ? 0 : auxiliaryBarSize);
 
@@ -2636,6 +2970,8 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 
 			if (!sideBarNextToEditor) {
 				if (sideBarPosition === Position.LEFT) {
+					consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): editorSectionWidth → ${editorSectionWidth}`);
+					consoleObservableLogger.debug(`arrangeMiddleSectionNodes(nodes=${nodes},availableWidth=${availableWidth},availableHeight=${availableHeight}): data → ${data}`);
 					result.splice(0, 0, nodes.sideBar);
 				} else {
 					result.push(nodes.sideBar);
@@ -2661,10 +2997,14 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 	}
 
 	private createGridDescriptor(): ISerializedGrid {
+		consoleObservableLogger.debug('>>> Entering createGridDescriptor()');
 		const { width, height } = this._mainContainerDimension;
 		const sideBarSize = this.stateModel.getInitializationValue(LayoutStateKeys.SIDEBAR_SIZE);
+		consoleObservableLogger.debug(`createGridDescriptor(): sideBarSize → ${sideBarSize}`);
 		const auxiliaryBarSize = this.stateModel.getInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE);
+		consoleObservableLogger.debug(`createGridDescriptor(): auxiliaryBarSize → ${auxiliaryBarSize}`);
 		const panelSize = this.stateModel.getInitializationValue(LayoutStateKeys.PANEL_SIZE);
+		consoleObservableLogger.debug(`createGridDescriptor(): panelSize → ${panelSize}`);
 
 		const titleBarHeight = this.titleBarPartView.minimumHeight;
 		const bannerHeight = this.bannerPartView.minimumHeight;
@@ -2790,13 +3130,16 @@ export abstract class Layout extends Disposable implements IWorkbenchLayoutServi
 		// Talk to @joaomoreno, @lszomoru or @jruales before doing so
 		this.telemetryService.publicLog2<StartupLayoutEvent, StartupLayoutEventClassification>('startupLayout', layoutDescriptor);
 
+		consoleObservableLogger.debug('<<< Exiting createGridDescriptor()');
 		return result;
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.disposed = true;
+		consoleObservableLogger.debug(`dispose(): this.disposed → ${this.disposed}`);
 	}
 }
 
@@ -2812,6 +3155,8 @@ type ZenModeConfiguration = {
 };
 
 function getZenModeConfiguration(configurationService: IConfigurationService): ZenModeConfiguration {
+	consoleObservableLogger.debug(`>>> Entering getZenModeConfiguration(configurationService=${configurationService})`);
+	consoleObservableLogger.debug(`<<< Exiting getZenModeConfiguration(configurationService=${configurationService})`);
 	return configurationService.getValue<ZenModeConfiguration>(WorkbenchLayoutSettings.ZEN_MODE_CONFIG);
 }
 
@@ -2952,6 +3297,7 @@ class LayoutStateModel extends Disposable {
 		private readonly environmentService: IBrowserWorkbenchEnvironmentService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(storageService=${storageService},configurationService=${configurationService},contextService=${contextService},environmentService=${environmentService})`);
 
 		this.isNew = {
 			[StorageScope.WORKSPACE]: this.storageService.isNew(StorageScope.WORKSPACE),
@@ -2960,11 +3306,14 @@ class LayoutStateModel extends Disposable {
 			[StorageScope.APPLICATION_SHARED]: this.storageService.isNew(StorageScope.APPLICATION_SHARED)
 		};
 
+		consoleObservableLogger.debug(`constructor(storageService=${storageService},configurationService=${configurationService},contextService=${contextService},environmentService=${environmentService}): this.isNew → ${this.isNew}`);
 		this._register(this.configurationService.onDidChangeConfiguration(configurationChange => this.updateStateFromLegacySettings(configurationChange)));
 	}
 
 	private updateStateFromLegacySettings(configurationChangeEvent: IConfigurationChangeEvent): void {
 		if (configurationChangeEvent.affectsConfiguration(LayoutSettings.ACTIVITY_BAR_LOCATION)) {
+			consoleObservableLogger.debug(`>>> Entering updateStateFromLegacySettings(configurationChangeEvent=${configurationChangeEvent})`);
+			consoleObservableLogger.debug(`<<< Exiting updateStateFromLegacySettings(configurationChangeEvent=${configurationChangeEvent})`);
 			this.setRuntimeValueAndFire(LayoutStateKeys.ACTIVITYBAR_HIDDEN, this.isActivityBarHidden());
 		}
 
@@ -2979,7 +3328,10 @@ class LayoutStateModel extends Disposable {
 
 	private updateLegacySettingsFromState<T extends StorageKeyType>(key: RuntimeStateKey<T>, value: T): void {
 		const isZenMode = this.getRuntimeValue(LayoutStateKeys.ZEN_MODE_ACTIVE);
+		consoleObservableLogger.debug(`updateLegacySettingsFromState(key=${key},value=${value}): isZenMode → ${isZenMode}`);
 		if (key.zenModeIgnore && isZenMode) {
+			consoleObservableLogger.debug(`>>> Entering updateLegacySettingsFromState(key=${key},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting updateLegacySettingsFromState(key=${key},value=${value})`);
 			return;
 		}
 
@@ -2997,6 +3349,7 @@ class LayoutStateModel extends Disposable {
 
 		// Load stored values for all keys unless we explicitly set to reset
 		if (!configuration.resetLayout) {
+			consoleObservableLogger.debug(`>>> Entering load(configuration=${configuration})`);
 			for (key in LayoutStateKeys) {
 				const stateKey = LayoutStateKeys[key] as WorkbenchLayoutStateKey<StorageKeyType>;
 				const value = this.loadKeyFromStorage(stateKey);
@@ -3004,6 +3357,7 @@ class LayoutStateModel extends Disposable {
 				if (value !== undefined) {
 					this.stateCache.set(stateKey.name, value);
 				}
+			consoleObservableLogger.debug(`<<< Exiting load(configuration=${configuration})`);
 			}
 		}
 
@@ -3014,7 +3368,9 @@ class LayoutStateModel extends Disposable {
 
 		// Set dynamic defaults: part sizing and side bar visibility
 		const auxiliaryBarForceMaximized = this.configurationService.getValue(WorkbenchLayoutSettings.AUXILIARYBAR_FORCE_MAXIMIZED);
+		consoleObservableLogger.debug(`load(configuration=${configuration}): auxiliaryBarForceMaximized → ${auxiliaryBarForceMaximized}`);
 		const workbenchState = this.contextService.getWorkbenchState();
+		consoleObservableLogger.debug(`load(configuration=${configuration}): workbenchState → ${workbenchState}`);
 		const mainContainerDimension = configuration.mainContainerDimension;
 		LayoutStateKeys.SIDEBAR_SIZE.defaultValue = Math.min(300, mainContainerDimension.width / 4);
 		LayoutStateKeys.SIDEBAR_HIDDEN.defaultValue = workbenchState === WorkbenchState.EMPTY || auxiliaryBarForceMaximized === true;
@@ -3031,6 +3387,7 @@ class LayoutStateModel extends Disposable {
 			// Unless auxiliary bar visibility is explicitly configured, make
 			// sure to not force open it in case we know it was empty before.
 			const configuration = this.configurationService.inspect(WorkbenchLayoutSettings.AUXILIARYBAR_DEFAULT_VISIBILITY);
+			consoleObservableLogger.debug(`load(configuration=${configuration}): configuration → ${configuration}`);
 			if (configuration.defaultValue !== 'hidden' && !isConfigured(configuration) && this.stateCache.get(LayoutStateKeys.AUXILIARYBAR_EMPTY.name)) {
 				return true;
 			}
@@ -3078,6 +3435,7 @@ class LayoutStateModel extends Disposable {
 				if (stateKey instanceof RuntimeStateKey && stateKey.scope === StorageScope.PROFILE && stateKey.target === StorageTarget.USER) {
 					if (`${LayoutStateModel.STORAGE_PREFIX}${stateKey.name}` === storageChangeEvent.key) {
 						const value = this.loadKeyFromStorage(stateKey) ?? stateKey.defaultValue;
+						consoleObservableLogger.debug(`load(configuration=${configuration}): value → ${value}`);
 						if (this.stateCache.get(stateKey.name) !== value) {
 							this.stateCache.set(stateKey.name, value);
 							this._onDidChangeState.fire({ key: stateKey, value });
@@ -3092,15 +3450,19 @@ class LayoutStateModel extends Disposable {
 
 		// Auxiliary bar: Maximized settings
 		if (this.isNew[StorageScope.WORKSPACE]) {
+			consoleObservableLogger.debug(`>>> Entering applyOverrides(configuration=${configuration})`);
 			const defaultAuxiliaryBarVisibility = this.configurationService.getValue(WorkbenchLayoutSettings.AUXILIARYBAR_DEFAULT_VISIBILITY);
 			const startupEditor = this.configurationService.getValue<'none' | 'welcomePage' | 'readme' | 'newUntitledFile' | 'welcomePageInEmptyWorkbench' | 'terminal' | 'agentSessionsWelcomePage'>('workbench.startupEditor');
+			consoleObservableLogger.debug(`applyOverrides(configuration=${configuration}): defaultAuxiliaryBarVisibility → ${defaultAuxiliaryBarVisibility}`);
 			if (startupEditor === 'agentSessionsWelcomePage') {
+				consoleObservableLogger.debug(`applyOverrides(configuration=${configuration}): startupEditor → ${startupEditor}`);
 				this.applyAuxiliaryBarHiddenOverride(true);
 			} else if (
 				defaultAuxiliaryBarVisibility === 'maximized' ||
 				(defaultAuxiliaryBarVisibility === 'maximizedInWorkspace' && this.contextService.getWorkbenchState() !== WorkbenchState.EMPTY)
 			) {
 				this.applyAuxiliaryBarMaximizedOverride();
+			consoleObservableLogger.debug(`<<< Exiting applyOverrides(configuration=${configuration})`);
 			}
 		}
 
@@ -3121,6 +3483,7 @@ class LayoutStateModel extends Disposable {
 	}
 
 	private applyAuxiliaryBarMaximizedOverride(): void {
+		consoleObservableLogger.debug('>>> Entering applyAuxiliaryBarMaximizedOverride()');
 		this.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_LAST_NON_MAXIMIZED_VISIBILITY, {
 			sideBarVisible: !this.getRuntimeValue(LayoutStateKeys.SIDEBAR_HIDDEN),
 			panelVisible: !this.getRuntimeValue(LayoutStateKeys.PANEL_HIDDEN),
@@ -3135,18 +3498,23 @@ class LayoutStateModel extends Disposable {
 
 		this.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_LAST_NON_MAXIMIZED_SIZE, this.getInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE));
 		this.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_WAS_LAST_MAXIMIZED, true);
+		consoleObservableLogger.debug('<<< Exiting applyAuxiliaryBarMaximizedOverride()');
 	}
 
 	private applyAuxiliaryBarHiddenOverride(value: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering applyAuxiliaryBarHiddenOverride(value=${value})`);
 		this.setRuntimeValue(LayoutStateKeys.AUXILIARYBAR_HIDDEN, value);
+		consoleObservableLogger.debug(`<<< Exiting applyAuxiliaryBarHiddenOverride(value=${value})`);
 	}
 
 	save(workspace: boolean, global: boolean): void {
 		let key: keyof typeof LayoutStateKeys;
 
 		const isZenMode = this.getRuntimeValue(LayoutStateKeys.ZEN_MODE_ACTIVE);
+		consoleObservableLogger.debug(`save(workspace=${workspace},global=${global}): isZenMode → ${isZenMode}`);
 
 		for (key in LayoutStateKeys) {
+			consoleObservableLogger.debug(`>>> Entering save(workspace=${workspace},global=${global})`);
 			const stateKey = LayoutStateKeys[key] as WorkbenchLayoutStateKey<StorageKeyType>;
 			if ((workspace && stateKey.scope === StorageScope.WORKSPACE) ||
 				(global && stateKey.scope === StorageScope.PROFILE)) {
@@ -3155,11 +3523,14 @@ class LayoutStateModel extends Disposable {
 				}
 
 				this.saveKeyToStorage(stateKey);
+				consoleObservableLogger.debug(`<<< Exiting save(workspace=${workspace},global=${global})`);
 			}
 		}
 	}
 
 	getInitializationValue<T extends StorageKeyType>(key: InitializationStateKey<T>): T {
+		consoleObservableLogger.debug(`>>> Entering getInitializationValue(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getInitializationValue(key=${key})`);
 		return this.stateCache.get(key.name) as T;
 	}
 
@@ -3169,6 +3540,7 @@ class LayoutStateModel extends Disposable {
 
 	getRuntimeValue<T extends StorageKeyType>(key: RuntimeStateKey<T>, fallbackToSetting?: boolean): T {
 		if (fallbackToSetting) {
+			consoleObservableLogger.debug(`>>> Entering getRuntimeValue(key=${key},fallbackToSetting=${fallbackToSetting})`);
 			switch (key) {
 				case LayoutStateKeys.ACTIVITYBAR_HIDDEN:
 					this.stateCache.set(key.name, this.isActivityBarHidden());
@@ -3179,6 +3551,7 @@ class LayoutStateModel extends Disposable {
 				case LayoutStateKeys.SIDEBAR_POSITON:
 					this.stateCache.set(key.name, this.configurationService.getValue(LegacyWorkbenchLayoutSettings.SIDEBAR_POSITION) ?? 'left');
 					break;
+			consoleObservableLogger.debug(`<<< Exiting getRuntimeValue(key=${key},fallbackToSetting=${fallbackToSetting})`);
 			}
 		}
 
@@ -3188,11 +3561,14 @@ class LayoutStateModel extends Disposable {
 	setRuntimeValue<T extends StorageKeyType>(key: RuntimeStateKey<T>, value: T): void {
 		this.stateCache.set(key.name, value);
 		const isZenMode = this.getRuntimeValue(LayoutStateKeys.ZEN_MODE_ACTIVE);
+		consoleObservableLogger.debug(`setRuntimeValue(key=${key},value=${value}): isZenMode → ${isZenMode}`);
 
 		if (key.scope === StorageScope.PROFILE) {
+			consoleObservableLogger.debug(`>>> Entering setRuntimeValue(key=${key},value=${value})`);
 			if (!isZenMode || !key.zenModeIgnore) {
 				this.saveKeyToStorage<T>(key);
 				this.updateLegacySettingsFromState(key, value);
+				consoleObservableLogger.debug(`<<< Exiting setRuntimeValue(key=${key},value=${value})`);
 			}
 		}
 	}
@@ -3200,6 +3576,8 @@ class LayoutStateModel extends Disposable {
 	private isActivityBarHidden(): boolean {
 		const oldValue = this.configurationService.getValue<boolean | undefined>(WorkbenchLayoutSettings.ACTIVITY_BAR_VISIBLE);
 		if (oldValue !== undefined) {
+			consoleObservableLogger.debug('>>> Entering isActivityBarHidden()');
+		consoleObservableLogger.debug('<<< Exiting isActivityBarHidden()');
 			return !oldValue;
 		}
 
@@ -3217,22 +3595,29 @@ class LayoutStateModel extends Disposable {
 	}
 
 	private saveKeyToStorage<T extends StorageKeyType>(key: WorkbenchLayoutStateKey<T>): void {
+		consoleObservableLogger.debug(`>>> Entering saveKeyToStorage(key=${key})`);
 		const value = this.stateCache.get(key.name) as T;
+		consoleObservableLogger.debug(`saveKeyToStorage(key=${key}): value → ${value}`);
 		this.storageService.store(`${LayoutStateModel.STORAGE_PREFIX}${key.name}`, typeof value === 'object' ? JSON.stringify(value) : value, key.scope, key.target);
+		consoleObservableLogger.debug(`<<< Exiting saveKeyToStorage(key=${key})`);
 	}
 
 	private loadKeyFromStorage<T extends StorageKeyType>(key: WorkbenchLayoutStateKey<T>): T | undefined {
 		const value = this.storageService.get(`${LayoutStateModel.STORAGE_PREFIX}${key.name}`, key.scope);
+		consoleObservableLogger.debug(`loadKeyFromStorage(key=${key}): value → ${value}`);
 		if (value !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering loadKeyFromStorage(key=${key})`); const _start = Date.now();
 			this.isNew[key.scope] = false; // remember that we had previous state for this scope
 
 			switch (typeof key.defaultValue) {
 				case 'boolean': return (value === 'true') as T;
 				case 'number': return parseInt(value) as T;
 				case 'object': return JSON.parse(value) as T;
+			consoleObservableLogger.debug(`<<< Exiting loadKeyFromStorage(key=${key})`);
 			}
 		}
 
+		consoleObservableLogger.info(`loadKeyFromStorage(key=${key}): API call took ${Date.now() - _start} ms`);
 		return value as T | undefined;
 	}
 }

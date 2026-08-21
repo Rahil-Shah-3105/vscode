@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -200,6 +201,8 @@ export const ALWAYS_ALLOWED_PERMISSIONS: ReadonlySet<string> = new Set([
 
 /** Whether a raw Electron permission string is granted unconditionally. */
 export function isAlwaysAllowedPermission(permission: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAlwaysAllowedPermission(permission=${permission})`);
+	consoleObservableLogger.debug(`<<< Exiting isAlwaysAllowedPermission(permission=${permission})`);
 	return ALWAYS_ALLOWED_PERMISSIONS.has(permission);
 }
 
@@ -248,6 +251,8 @@ const PERMISSION_TO_CATEGORIES: ReadonlyMap<string, PermissionCategory[]> = (() 
  */
 export function electronPermissionToCategories(permission: string, mediaKinds?: ReadonlyArray<'video' | 'audio'>): PermissionCategory[] {
 	if (permission === 'media') {
+		consoleObservableLogger.debug(`>>> Entering electronPermissionToCategories(permission=${permission},mediaKinds=${mediaKinds})`);
+	consoleObservableLogger.debug(`<<< Exiting electronPermissionToCategories(permission=${permission},mediaKinds=${mediaKinds})`);
 		return resolveMediaCategories(mediaKinds);
 	}
 	return PERMISSION_TO_CATEGORIES.get(permission) ?? [];
@@ -255,7 +260,10 @@ export function electronPermissionToCategories(permission: string, mediaKinds?: 
 
 function resolveMediaCategories(mediaKinds?: ReadonlyArray<'video' | 'audio'>): PermissionCategory[] {
 	const categories = new Set<PermissionCategory>();
+	consoleObservableLogger.debug(`resolveMediaCategories(mediaKinds=${mediaKinds}): categories → ${categories}`);
 	for (const kind of mediaKinds ?? []) {
+		consoleObservableLogger.debug(`>>> Entering resolveMediaCategories(mediaKinds=${mediaKinds})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveMediaCategories(mediaKinds=${mediaKinds})`);
 		categories.add(kind === 'video' ? PermissionCategory.Camera : PermissionCategory.Microphone);
 	}
 	// No usable hint: assume both so callers apply the strictest decision.
@@ -281,11 +289,16 @@ export function toOriginKey(url: string | undefined | null): string {
 	// not a real host, so treat it as no origin to keep category defaults from
 	// applying to it.
 	const trimmed = url?.trim();
+	consoleObservableLogger.debug(`toOriginKey(url=${url}): trimmed → ${trimmed}`);
 	if (!trimmed || trimmed === 'null') {
+		consoleObservableLogger.debug(`>>> Entering toOriginKey(url=${url})`);
+		consoleObservableLogger.error(`Exception in toOriginKey(url=${url}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting toOriginKey(url=${url})`);
 		return '';
 	}
 	try {
 		const parsed = new URL(trimmed);
+		consoleObservableLogger.debug(`toOriginKey(url=${url}): parsed → ${parsed}`);
 		// Host-less schemes such as file: have no meaningful origin (it is
 		// reported as "null" in Node but "file://" in Chromium), so key off the
 		// scheme and full path instead -- query and fragment are dropped.
@@ -340,11 +353,15 @@ export class BrowserPermissionStore extends Disposable {
 	 * The default state assumed for a category when an origin has recorded no decision.
 	 */
 	defaultStateFor(category: PermissionCategory): PermissionState {
+		consoleObservableLogger.debug(`>>> Entering defaultStateFor(category=${category})`);
+		consoleObservableLogger.debug(`<<< Exiting defaultStateFor(category=${category})`);
 		return PERMISSION_CATEGORY_DESCRIPTORS[category].defaultState;
 	}
 
 	/** Get the recorded decision for a (origin, category) pair. */
 	getDecision(origin: string, category: PermissionCategory): PermissionDecision | undefined {
+		consoleObservableLogger.debug(`>>> Entering getDecision(origin=${origin},category=${category})`);
+		consoleObservableLogger.debug(`<<< Exiting getDecision(origin=${origin},category=${category})`);
 		return this._data.get(toOriginKey(origin))?.get(category);
 	}
 
@@ -353,13 +370,18 @@ export class BrowserPermissionStore extends Disposable {
 	 * applying {@link defaultStateFor} when the recorded state is 'ask'.
 	 */
 	isAllowed(origin: string, category: PermissionCategory): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAllowed(origin=${origin},category=${category})`);
+		consoleObservableLogger.debug(`<<< Exiting isAllowed(origin=${origin},category=${category})`);
 		return (this.getDecision(origin, category) ?? this.defaultStateFor(category)) === 'allow';
 	}
 
 	/** Set (or clear, via `null`) the decision for a (origin, category) pair. */
 	set(origin: string, category: PermissionCategory, decision: PermissionDecision | null): void {
 		const key = toOriginKey(origin);
+		consoleObservableLogger.warn(`set(origin=${origin},category=${category},decision=${decision}): key → ${key}`);
 		if (!key) {
+			consoleObservableLogger.debug(`>>> Entering set(origin=${origin},category=${category},decision=${decision})`);
+			consoleObservableLogger.debug(`<<< Exiting set(origin=${origin},category=${category},decision=${decision})`);
 			return;
 		}
 
@@ -373,6 +395,7 @@ export class BrowserPermissionStore extends Disposable {
 			}
 		} else {
 			let categories = this._data.get(key);
+			consoleObservableLogger.debug(`set(origin=${origin},category=${category},decision=${decision}): categories → ${categories}`);
 			if (categories?.get(category) === decision) {
 				return; // nothing changed
 			}
@@ -389,21 +412,27 @@ export class BrowserPermissionStore extends Disposable {
 	/** Set (or clear) the decision for several categories of one origin at once. */
 	setMany(origin: string, grants: Iterable<IPermissionCategoryState>): void {
 		for (const { category, state } of grants) {
+			consoleObservableLogger.debug(`>>> Entering setMany(origin=${origin},grants=${grants})`);
 			this.set(origin, category, state);
+			consoleObservableLogger.debug(`<<< Exiting setMany(origin=${origin},grants=${grants})`);
 		}
 	}
 
 	/** Remove all recorded state for an origin. */
 	clearOrigin(origin: string): void {
 		const key = toOriginKey(origin);
+		consoleObservableLogger.warn(`clearOrigin(origin=${origin}): key → ${key}`);
 		if (this._data.delete(key)) {
+			consoleObservableLogger.debug(`>>> Entering clearOrigin(origin=${origin})`);
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting clearOrigin(origin=${origin})`);
 		}
 	}
 
 	/** Remove all recorded state for every origin. */
 	clear(): void {
 		if (this._data.size === 0) {
+			consoleObservableLogger.debug('>>> Entering clear()');
 			return;
 		}
 		this._data.clear();
@@ -418,9 +447,12 @@ export class BrowserPermissionStore extends Disposable {
 	getOrigin(origin: string): Record<PermissionCategory, PermissionState> {
 		const result: Record<PermissionCategory, PermissionState> = { ...DEFAULT_PERMISSION_STATES };
 		const recorded = this._data.get(toOriginKey(origin));
+		consoleObservableLogger.debug(`getOrigin(origin=${origin}): recorded → ${recorded}`);
 		if (recorded) {
+			consoleObservableLogger.debug(`>>> Entering getOrigin(origin=${origin})`);
 			for (const [category, state] of recorded) {
 				result[category] = state;
+			consoleObservableLogger.debug(`<<< Exiting getOrigin(origin=${origin})`);
 			}
 		}
 		return result;
@@ -428,6 +460,8 @@ export class BrowserPermissionStore extends Disposable {
 
 	/** All origins that have at least one recorded decision. */
 	origins(): string[] {
+		consoleObservableLogger.debug('>>> Entering origins()');
+		consoleObservableLogger.debug('<<< Exiting origins()');
 		return [...this._data.keys()];
 	}
 
@@ -435,8 +469,10 @@ export class BrowserPermissionStore extends Disposable {
 	list(): IPermissionGrant[] {
 		const grants: IPermissionGrant[] = [];
 		for (const [origin, categories] of this._data) {
+			consoleObservableLogger.debug('>>> Entering list()');
 			for (const [category, state] of categories) {
 				grants.push({ origin, category, state });
+			consoleObservableLogger.debug('<<< Exiting list()');
 			}
 		}
 		return grants;
@@ -445,10 +481,12 @@ export class BrowserPermissionStore extends Disposable {
 	serialize(): ISerializedBrowserPermissionsSnapshot {
 		const origins: Record<string, Partial<Record<PermissionCategory, PermissionDecision>>> = {};
 		for (const [origin, categories] of this._data) {
+			consoleObservableLogger.debug('>>> Entering serialize()');
 			const entry: Partial<Record<PermissionCategory, PermissionDecision>> = {};
 			for (const [category, state] of categories) {
 				entry[category] = state;
 			}
+			consoleObservableLogger.debug('<<< Exiting serialize()');
 			origins[origin] = entry;
 		}
 		return { origins };
@@ -457,11 +495,13 @@ export class BrowserPermissionStore extends Disposable {
 	hydrate(snapshot: ISerializedBrowserPermissionsSnapshot | undefined): void {
 		this._data.clear();
 		if (snapshot?.origins && typeof snapshot.origins === 'object') {
+			consoleObservableLogger.debug(`>>> Entering hydrate(snapshot=${snapshot})`);
 			for (const [origin, categories] of Object.entries(snapshot.origins)) {
 				if (!categories || typeof categories !== 'object') {
 					continue;
 				}
 				const key = toOriginKey(origin);
+				consoleObservableLogger.warn(`hydrate(snapshot=${snapshot}): key → ${key}`);
 				if (!key) {
 					continue;
 				}
@@ -476,6 +516,7 @@ export class BrowserPermissionStore extends Disposable {
 					}
 					target.set(category as PermissionCategory, state);
 				}
+			consoleObservableLogger.debug(`<<< Exiting hydrate(snapshot=${snapshot})`);
 			}
 		}
 		this._onDidChange.fire();

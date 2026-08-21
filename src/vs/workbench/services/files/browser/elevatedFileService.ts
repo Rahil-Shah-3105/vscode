@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,13 +15,17 @@ export class BrowserElevatedFileService implements IElevatedFileService {
 	readonly _serviceBrand: undefined;
 
 	isSupported(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSupported(resource=${resource})`);
 		// Saving elevated is currently not supported in web for as
 		// long as we have no generic support from the file service
 		// (https://github.com/microsoft/vscode/issues/48659)
+		consoleObservableLogger.debug(`<<< Exiting isSupported(resource=${resource})`);
 		return false;
 	}
 
 	async writeFileElevated(resource: URI, value: VSBuffer | VSBufferReadable | VSBufferReadableStream, options?: IWriteFileOptions): Promise<IFileStatWithMetadata> {
+		consoleObservableLogger.debug(`>>> Entering writeFileElevated(resource=${resource},value=${value},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting writeFileElevated(resource=${resource},value=${value},options=${options})`);
 		throw new Error('Unsupported');
 	}
 }

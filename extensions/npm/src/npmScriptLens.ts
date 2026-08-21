@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as path from 'path';
+import logger from "./utils/logger.js";
 import {
 	CodeLens,
 	CodeLensProvider,
@@ -40,6 +41,7 @@ export class NpmScriptLensProvider implements CodeLensProvider, Disposable {
 	public readonly onDidChangeCodeLenses = this.changeEmitter.event;
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this.subscriptions.push(
 			this.changeEmitter,
 			workspace.onDidChangeConfiguration(evt => {
@@ -63,6 +65,8 @@ export class NpmScriptLensProvider implements CodeLensProvider, Disposable {
 	 */
 	public async provideCodeLenses(document: TextDocument): Promise<CodeLens[]> {
 		if (this.lensLocation === 'never') {
+			logger.debug(`>>> Entering provideCodeLenses(document=${document})`);
+			logger.debug(`<<< Exiting provideCodeLenses(document=${document})`);
 			return [];
 		}
 
@@ -72,7 +76,9 @@ export class NpmScriptLensProvider implements CodeLensProvider, Disposable {
 		}
 
 		const title = '$(debug-start) ' + l10n.t("Debug");
+		logger.debug(`provideCodeLenses(document=${document}): title → ${title}`);
 		const cwd = path.dirname(document.uri.fsPath);
+		logger.debug(`provideCodeLenses(document=${document}): cwd → ${cwd}`);
 		if (this.lensLocation === 'top') {
 			return [
 				new CodeLens(
@@ -88,9 +94,11 @@ export class NpmScriptLensProvider implements CodeLensProvider, Disposable {
 
 		if (this.lensLocation === 'all') {
 			const folder = Uri.joinPath(document.uri, '..');
+			logger.debug(`provideCodeLenses(document=${document}): folder → ${folder}`);
 			return Promise.all(tokens.scripts.map(
 				async ({ name, nameRange }) => {
 					const runScriptCommand = await getRunScriptCommand(name, folder);
+					logger.debug(`provideCodeLenses(document=${document}): runScriptCommand → ${runScriptCommand}`);
 					return new CodeLens(
 						nameRange,
 						{
@@ -110,6 +118,8 @@ export class NpmScriptLensProvider implements CodeLensProvider, Disposable {
 	 * @inheritdoc
 	 */
 	public dispose() {
+		logger.debug('>>> Entering dispose()');
 		this.subscriptions.forEach(s => s.dispose());
+		logger.debug('<<< Exiting dispose()');
 	}
 }

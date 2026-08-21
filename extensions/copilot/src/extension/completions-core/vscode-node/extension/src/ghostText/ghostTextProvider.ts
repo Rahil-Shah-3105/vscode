@@ -108,21 +108,27 @@ export class GhostTextProvider {
 			} satisfies GhostTextCompletionItem;
 		});
 
+		logger.debug(`<<< Exiting provideInlineCompletionItems(vscodeDoc=${vscodeDoc},position=${position},context=${context},telemetryBuilder=${telemetryBuilder},logContext=${logContext},parentLogger=${parentLogger},token=<redacted>)`);
 		return { items, telemetryBuilder } satisfies GhostTextCompletionList;
 	}
 
 	handleDidShowCompletionItem(item: GhostTextCompletionItem) {
+		logger.debug(`>>> Entering handleDidShowCompletionItem(item=${item})`);
 		this.instantiationService.invokeFunction(handleGhostTextShown, item.copilotCompletion);
+		logger.debug(`<<< Exiting handleDidShowCompletionItem(item=${item})`);
 	}
 
 	handleDidPartiallyAcceptCompletionItem(item: GhostTextCompletionItem, info: number | PartialAcceptInfo) {
+		logger.debug(`>>> Entering handleDidPartiallyAcceptCompletionItem(item=${item},info=${info})`);
 		if (typeof info === 'number') {
 			return; // deprecated API
 		}
 		this.instantiationService.invokeFunction(handlePartialGhostTextPostInsert, item.copilotCompletion, info.acceptedLength);
+		logger.debug(`<<< Exiting handleDidPartiallyAcceptCompletionItem(item=${item},info=${info})`);
 	}
 
 	async handleEndOfLifetime(completionItem: GhostTextCompletionItem, reason: InlineCompletionEndOfLifeReason) {
+		logger.debug(`>>> Entering handleEndOfLifetime(completionItem=${completionItem},reason=${reason})`);
 		const copilotCompletion = completionItem.copilotCompletion;
 		switch (reason.kind) {
 			case InlineCompletionEndOfLifeReasonKind.Accepted: {
@@ -142,6 +148,7 @@ export class GhostTextProvider {
 				completionItem.telemetryBuilder.setAcceptance('notAccepted');
 				if (reason.supersededBy) {
 					const supersededByItem = reason.supersededBy as GhostTextCompletionItem;
+					logger.error(`Exception in handleEndOfLifetime(completionItem=${completionItem},reason=${reason}): (no error binding)`);
 					completionItem.telemetryBuilder.setSupersededBy(supersededByItem.opportunityId);
 				}
 				completionItem.telemetryBuilder.setUserTypingDisagreed(reason.userTypingDisagreed);
@@ -151,5 +158,6 @@ export class GhostTextProvider {
 				assertNever(reason);
 			}
 		}
+		logger.debug(`<<< Exiting handleEndOfLifetime(completionItem=${completionItem},reason=${reason})`);
 	}
 }

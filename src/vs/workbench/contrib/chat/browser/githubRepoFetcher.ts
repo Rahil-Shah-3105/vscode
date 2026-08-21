@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,11 +39,16 @@ export function parseGitHubCloneUrl(cloneUrl: string): IGitHubRepoRef | undefine
 		return undefined;
 	}
 	if (url.protocol !== 'https:' || !GITHUB_HOSTS.has(url.hostname.toLowerCase())) {
+		consoleObservableLogger.debug(`>>> Entering parseGitHubCloneUrl(cloneUrl=${cloneUrl})`);
+		consoleObservableLogger.error(`Exception in parseGitHubCloneUrl(cloneUrl=${cloneUrl}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting parseGitHubCloneUrl(cloneUrl=${cloneUrl})`);
 		return undefined;
 	}
 	// Trim slashes before stripping `.git` so `.../o/r.git/` normalises to `o/r`.
 	const path = url.pathname.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '');
+	consoleObservableLogger.debug(`parseGitHubCloneUrl(cloneUrl=${cloneUrl}): path → ${path}`);
 	const segments = path.split('/');
+	consoleObservableLogger.debug(`parseGitHubCloneUrl(cloneUrl=${cloneUrl}): segments → ${segments}`);
 	// Require exactly two segments to avoid mis-parsing `.../owner/repo/issues/42`.
 	if (segments.length !== 2 || !segments[0] || !segments[1]) {
 		return undefined;
@@ -100,6 +106,8 @@ export async function resolveGitHubRefToSha(
 	}
 	const status = ctx.res.statusCode ?? 0;
 	if (status === 403 && isRateLimited(ctx.res.headers)) {
+		consoleObservableLogger.debug(`>>> Entering isRateLimited(headers=${headers})`);
+		consoleObservableLogger.debug(`<<< Exiting isRateLimited(headers=${headers})`);
 		throw new GitHubRateLimitError(`GitHub rate limit hit resolving ref '${ref ?? 'HEAD'}' on ${repo.owner}/${repo.repo}`, retryAfterFromHeaders(ctx.res.headers));
 	}
 	if (status === 401 || status === 403) {
@@ -125,7 +133,9 @@ export async function resolveGitHubRefToSha(
 export class GitHubAuthRequiredError extends Error {
 	constructor(message: string) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message})`);
 		this.name = 'GitHubAuthRequiredError';
+		consoleObservableLogger.debug(`constructor(message=${message}): this.name → ${this.name}`);
 	}
 }
 
@@ -138,7 +148,9 @@ export class GitHubAuthRequiredError extends Error {
 export class GitHubRateLimitError extends Error {
 	constructor(message: string, public readonly retryAfterSeconds?: number) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},number=${number})`);
 		this.name = 'GitHubRateLimitError';
+		consoleObservableLogger.debug(`constructor(message=${message},number=${number}): this.name → ${this.name}`);
 	}
 }
 
@@ -375,6 +387,8 @@ interface IGitHubBlobResponse {
  */
 function safeJoinUnderTarget(targetDir: URI, inner: string): URI | undefined {
 	if (inner.includes('\0') || inner.startsWith('/') || inner.startsWith('\\')) {
+		consoleObservableLogger.debug(`>>> Entering safeJoinUnderTarget(targetDir=${targetDir},inner=${inner})`);
+		consoleObservableLogger.debug(`<<< Exiting safeJoinUnderTarget(targetDir=${targetDir},inner=${inner})`);
 		return undefined;
 	}
 	const segments: string[] = [];
@@ -391,6 +405,7 @@ function safeJoinUnderTarget(targetDir: URI, inner: string): URI | undefined {
 		return undefined;
 	}
 	const dest = joinPath(targetDir, ...segments);
+	consoleObservableLogger.debug(`safeJoinUnderTarget(targetDir=${targetDir},inner=${inner}): dest → ${dest}`);
 	// Defence in depth: ensure the joined URI has not escaped via any
 	// platform-specific normalisation we missed.
 	if (!isEqualOrParent(dest, targetDir)) {

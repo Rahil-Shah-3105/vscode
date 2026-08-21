@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,10 +99,13 @@ export class ChatEditorOptions extends Disposable {
 	}
 
 	private update() {
+		consoleObservableLogger.debug('>>> Entering update()');
 		const editorConfig = this.configurationService.getValue<IEditorOptions>('editor');
 
+		consoleObservableLogger.debug(`update(): editorConfig → ${editorConfig}`);
 		// TODO shouldn't the setting keys be more specific?
 		const chatEditorConfig = this.configurationService.getValue<IChatConfiguration>('chat')?.editor;
+		consoleObservableLogger.debug(`update(): chatEditorConfig → ${chatEditorConfig}`);
 		const accessibilitySupport = this.configurationService.getValue<'auto' | 'off' | 'on'>('editor.accessibilitySupport');
 		this._config = {
 			foreground: this.themeService.getColorTheme().getColor(this.foreground),
@@ -125,11 +129,14 @@ export class ChatEditorOptions extends Disposable {
 
 		};
 		this._onDidChange.fire();
+		consoleObservableLogger.debug(`update(): accessibilitySupport → ${accessibilitySupport}`);
 	}
 
 	setColors(foreground: string, inputEditorBackgroundColor: string, resultEditorBackgroundColor: string): void {
+		consoleObservableLogger.debug(`>>> Entering setColors(foreground=${foreground},inputEditorBackgroundColor=${inputEditorBackgroundColor},resultEditorBackgroundColor=${resultEditorBackgroundColor})`);
 		this.foreground = foreground;
 		this.inputEditorBackgroundColor = inputEditorBackgroundColor;
+		consoleObservableLogger.debug(`setColors(foreground=${foreground},inputEditorBackgroundColor=${inputEditorBackgroundColor},resultEditorBackgroundColor=${resultEditorBackgroundColor}): this.foreground → ${this.foreground}`);
 		this.resultEditorBackgroundColor = resultEditorBackgroundColor;
 		this.update();
 	}

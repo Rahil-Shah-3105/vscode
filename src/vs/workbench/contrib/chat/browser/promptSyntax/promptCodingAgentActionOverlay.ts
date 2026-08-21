@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -64,15 +65,21 @@ export class PromptCodingAgentActionOverlayWidget extends Disposable implements 
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return PromptCodingAgentActionOverlayWidget.ID;
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	getPosition(): IOverlayWidgetPosition | null {
 		if (!this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering getPosition()');
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 			return null;
 		}
 
@@ -83,23 +90,33 @@ export class PromptCodingAgentActionOverlayWidget extends Disposable implements 
 
 	private _updateVisibility(): void {
 		const enableRemoteCodingAgentPromptFileOverlay = ChatContextKeys.enableRemoteCodingAgentPromptFileOverlay.getValue(this._contextKeyService);
+		consoleObservableLogger.debug(`_updateVisibility(): enableRemoteCodingAgentPromptFileOverlay → ${enableRemoteCodingAgentPromptFileOverlay}`);
 		const hasRemoteCodingAgent = ChatContextKeys.hasRemoteCodingAgent.getValue(this._contextKeyService);
+		consoleObservableLogger.debug(`_updateVisibility(): hasRemoteCodingAgent → ${hasRemoteCodingAgent}`);
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateVisibility(): model → ${model}`);
 		const isPromptFile = model?.getLanguageId() === PROMPT_LANGUAGE_ID;
+		consoleObservableLogger.debug(`_updateVisibility(): isPromptFile → ${isPromptFile}`);
 		const shouldBeVisible = !!(isPromptFile && enableRemoteCodingAgentPromptFileOverlay && hasRemoteCodingAgent);
+		consoleObservableLogger.debug(`_updateVisibility(): shouldBeVisible → ${shouldBeVisible}`);
 
 		if (shouldBeVisible !== this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering _updateVisibility()');
 			this._isVisible = shouldBeVisible;
 			if (this._isVisible) {
+				consoleObservableLogger.debug(`_updateVisibility(): this._isVisible → ${this._isVisible}`);
 				this._editor.addOverlayWidget(this);
 			} else {
 				this._editor.removeOverlayWidget(this);
+				consoleObservableLogger.debug('<<< Exiting _updateVisibility()');
 			}
 		}
 	}
 
 	private async _execute(): Promise<void> {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_execute(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering _execute()');
 		if (!model) {
 			return;
 		}
@@ -107,9 +124,12 @@ export class PromptCodingAgentActionOverlayWidget extends Disposable implements 
 		this._button.enabled = false;
 		try {
 			const promptContent = model.getValue();
+			consoleObservableLogger.debug(`_execute(): promptContent → ${promptContent}`);
 			const promptName = await this._promptsService.getPromptSlashCommandName(model.uri, CancellationToken.None);
+			consoleObservableLogger.debug(`_execute(): promptName → ${promptName}`);
 
 			const agents = this._remoteCodingAgentService.getAvailableAgents();
+			consoleObservableLogger.debug(`_execute(): agents → ${agents}`);
 			const agent = agents[0]; // Use the first available agent
 			if (!agent) {
 				return;
@@ -123,10 +143,13 @@ export class PromptCodingAgentActionOverlayWidget extends Disposable implements 
 		} finally {
 			this._button.enabled = true;
 		}
+		consoleObservableLogger.debug('<<< Exiting _execute()');
 	}
 
 	override dispose(): void {
 		if (this._isVisible) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._editor.removeOverlayWidget(this);
 		}
 		super.dispose();

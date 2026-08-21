@@ -16,6 +16,7 @@ import { IChatCodeBlockInfo } from '../../../chat.js';
 import { IChatContentPartRenderContext } from '../chatContentParts.js';
 import { BaseChatToolInvocationSubPart } from './chatToolInvocationSubPart.js';
 import '../media/chatSessionCreatedResult.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Renders the "Open Session" pill for a completed `create_session` /
@@ -51,11 +52,14 @@ export class ChatSessionCreatedResultSubPart extends BaseChatToolInvocationSubPa
 		button.element.classList.add('chat-open-session-button');
 		button.label = `$(${this.getIcon().id}) ${this.data.label}`;
 		this._register(button.onDidClick(() => {
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},data=${data},_context=${_context},_renderer=${_renderer},openerService=${openerService}): button → ${button}`);
 			this.openerService.open(URI.parse(this.data.openLink), { fromUserGesture: true, allowContributedOpeners: true });
 		}));
 	}
 
 	protected override getIcon(): ThemeIcon {
+		consoleObservableLogger.debug('>>> Entering getIcon()');
+		consoleObservableLogger.debug('<<< Exiting getIcon()');
 		return this.data.isChat ? Codicon.commentDiscussion : Codicon.agent;
 	}
 }

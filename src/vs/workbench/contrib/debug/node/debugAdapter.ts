@@ -12,6 +12,7 @@ import * as platform from '../../../../base/common/platform.js';
 import * as strings from '../../../../base/common/strings.js';
 import { Promises } from '../../../../base/node/pfs.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IExtensionDescription } from '../../../../platform/extensions/common/extensions.js';
 import { IDebugAdapterExecutable, IDebugAdapterNamedPipeServer, IDebugAdapterServer, IDebuggerContribution, IPlatformSpecificAdapterContribution } from '../common/debug.js';
 import { AbstractDebugAdapter } from '../common/abstractDebugAdapter.js';
@@ -32,6 +33,8 @@ export abstract class StreamDebugAdapter extends AbstractDebugAdapter {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	protected connect(readable: stream.Readable, writable: stream.Writable): void {
@@ -145,6 +148,7 @@ export class SocketDebugAdapter extends NetworkDebugAdapter {
 
 	constructor(private adapterServer: IDebugAdapterServer) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IDebugAdapterServer=${IDebugAdapterServer})`);
 	}
 
 	protected createConnection(connectionListener: () => void): net.Socket {
@@ -159,6 +163,7 @@ export class NamedPipeDebugAdapter extends NetworkDebugAdapter {
 
 	constructor(private adapterServer: IDebugAdapterNamedPipeServer) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IDebugAdapterNamedPipeServer=${IDebugAdapterNamedPipeServer})`);
 	}
 
 	protected createConnection(connectionListener: () => void): net.Socket {
@@ -175,6 +180,7 @@ export class ExecutableDebugAdapter extends StreamDebugAdapter {
 
 	constructor(private adapterExecutable: IDebugAdapterExecutable, private debugType: string) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IDebugAdapterExecutable=${IDebugAdapterExecutable},string=${string})`);
 	}
 
 	async startSession(): Promise<void> {

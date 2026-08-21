@@ -6,6 +6,7 @@
 import * as assert from 'assert';
 import { posix } from 'path';
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, createRandomFile } from '../utils';
 
 suite('vscode API - workspace-fs', () => {
@@ -13,14 +14,18 @@ suite('vscode API - workspace-fs', () => {
 	let root: vscode.Uri;
 
 	suiteSetup(function () {
+		logger.debug(`>>> Entering suiteSetup(root=${root})`);
 		root = vscode.workspace.workspaceFolders![0]!.uri;
 	});
 
 	teardown(assertNoRpc);
 
 	test('fs.stat', async function () {
+		logger.debug(`>>> Entering test(stat=${stat})`);
+		logger.debug('>>> Entering test()');
 		const stat = await vscode.workspace.fs.stat(root);
 		assert.strictEqual(stat.type, vscode.FileType.Directory);
+		logger.debug('<<< Exiting test()');
 
 		assert.strictEqual(typeof stat.size, 'number');
 		assert.strictEqual(typeof stat.mtime, 'number');
@@ -30,13 +35,16 @@ suite('vscode API - workspace-fs', () => {
 		assert.ok(stat.ctime > 0);
 
 		const entries = await vscode.workspace.fs.readDirectory(root);
+		logger.debug(`test(stat=${stat}): entries → ${entries}`);
 		assert.ok(entries.length > 0);
 
 		// find far.js
 		const tuple = entries.find(tuple => tuple[0] === 'far.js')!;
+		logger.debug(`test(stat=${stat}): tuple → ${tuple}`);
 		assert.ok(tuple);
 		assert.strictEqual(tuple[0], 'far.js');
 		assert.strictEqual(tuple[1], vscode.FileType.File);
+		logger.error('Exception in test()');
 	});
 
 	test('fs.stat - bad scheme', async function () {
@@ -44,8 +52,10 @@ suite('vscode API - workspace-fs', () => {
 			await vscode.workspace.fs.stat(vscode.Uri.parse('foo:/bar/baz/test.txt'));
 			assert.ok(false);
 		} catch {
+			logger.error('Exception in test()');
 			assert.ok(true);
 		}
+		logger.error('Exception in test():', (e as Error).message, e);
 	});
 
 	test('fs.stat - missing file', async function () {
@@ -53,6 +63,7 @@ suite('vscode API - workspace-fs', () => {
 			await vscode.workspace.fs.stat(root.with({ path: root.path + '.bad' }));
 			assert.ok(false);
 		} catch (e) {
+			logger.error('Exception in test():', (e as Error).message, e);
 			assert.ok(true);
 		}
 	});
@@ -60,12 +71,14 @@ suite('vscode API - workspace-fs', () => {
 	test('fs.write/stat/read/delete', async function () {
 
 		const uri = root.with({ path: posix.join(root.path, 'new.file') });
+		logger.debug(`test(uri=${uri}): uri → ${uri}`);
 		await vscode.workspace.fs.writeFile(uri, Buffer.from('HELLO'));
 
 		const stat = await vscode.workspace.fs.stat(uri);
 		assert.strictEqual(stat.type, vscode.FileType.File);
 
 		const contents = await vscode.workspace.fs.readFile(uri);
+		logger.debug(`test(uri=${uri}): contents → ${contents}`);
 		assert.strictEqual(Buffer.from(contents).toString(), 'HELLO');
 
 		await vscode.workspace.fs.delete(uri);
@@ -74,7 +87,9 @@ suite('vscode API - workspace-fs', () => {
 			await vscode.workspace.fs.stat(uri);
 			assert.ok(false);
 		} catch {
+			logger.error(`Exception in test(uri=${uri}): (no error binding)`);
 			assert.ok(true);
+			logger.debug(`<<< Exiting test(uri=${uri})`);
 		}
 	});
 
@@ -126,13 +141,16 @@ suite('vscode API - workspace-fs', () => {
 	});
 
 	test('throws FileSystemError (1)', async function () {
+	logger.debug('>>> Entering function()');
 
 		try {
 			await vscode.workspace.fs.stat(vscode.Uri.file(`/c468bf16-acfd-4591-825e-2bcebba508a3/71b1f274-91cb-4c19-af00-8495eaab4b73/4b60cb48-a6f2-40ea-9085-0936f4a8f59a.tx6`));
 			assert.ok(false);
 		} catch (e) {
+			logger.error('Exception in function():', (e as Error).message, e);
 			assert.ok(e instanceof vscode.FileSystemError);
 			assert.strictEqual(e.name, vscode.FileSystemError.FileNotFound().name);
+			logger.debug('<<< Exiting function()');
 		}
 	});
 
@@ -157,32 +175,42 @@ suite('vscode API - workspace-fs', () => {
 			await vscode.workspace.fs.delete(someFolder, { recursive: true });
 			assert.ok(false);
 		} catch (err) {
+			logger.error(`Exception in function(entries=${entries}): ${(err as Error).message}`, err);
 			assert.ok(true);
 		}
 	});
 
 	test('vscode.workspace.fs.remove() (and copy()) succeed unexpectedly. #84177 (2)', async function () {
 		const entries = await vscode.workspace.fs.readDirectory(root);
+		logger.debug(`function(entries=${entries}): entries → ${entries}`);
+		logger.debug(`function(): entries → ${entries}`);
 		assert.ok(entries.length > 0);
 
 		const folder = root.with({ path: posix.join(root.path, 'folder') });
+		logger.debug(`function(): folder → ${folder}`);
 		const file = root.with({ path: posix.join(root.path, 'folder/file') });
+		logger.debug(`function(): file → ${file}`);
 
 		await vscode.workspace.fs.createDirectory(folder);
 		await vscode.workspace.fs.writeFile(file, Buffer.from('FOO'));
 
 		const someFolder = root.with({ path: posix.join(root.path, '6b1f9d664a92/a564c52da70a') });
+		logger.debug(`function(entries=${entries}): someFolder → ${someFolder}`);
+		logger.debug(`function(): someFolder → ${someFolder}`);
 
 		try {
 			await vscode.workspace.fs.copy(folder, someFolder, { overwrite: true });
 			assert.ok(true);
 		} catch (err) {
+			logger.error('Exception in function():', (err as Error).message, err);
 			assert.ok(false, err);
 
 		} finally {
 			await vscode.workspace.fs.delete(folder, { recursive: true, useTrash: false });
 			await vscode.workspace.fs.delete(someFolder, { recursive: true, useTrash: false });
 		}
+		logger.debug(`>>> Entering test(folder=${folder})`);
+		logger.error('Exception in test():', (err as Error).message, err);
 	});
 
 	test('vscode.workspace.fs error reporting is weird #132981', async function () {
@@ -190,13 +218,17 @@ suite('vscode API - workspace-fs', () => {
 		const uri = await createRandomFile();
 
 		const source = vscode.Uri.joinPath(uri, `./${Math.random().toString(16).slice(2, 8)}`);
+		logger.debug(`test(): uri → ${uri}`);
+		logger.debug(`test(): source → ${source}`);
 		const target = vscode.Uri.joinPath(uri, `../${Math.random().toString(16).slice(2, 8)}`);
 
+		logger.debug(`test(): target → ${target}`);
 		// make sure that target and source don't accidentially exists
 		try {
 			await vscode.workspace.fs.stat(target);
 			this.skip();
 		} catch (err) {
+			logger.error('Exception in test():', (err as Error).message, err);
 			assert.strictEqual(err.code, vscode.FileSystemError.FileNotFound().code);
 		}
 
@@ -215,6 +247,7 @@ suite('vscode API - workspace-fs', () => {
 			assert.strictEqual(err.code, vscode.FileSystemError.FileNotFound().code);
 			assert.strictEqual(err.code, 'FileNotFound');
 		}
+		logger.error('Exception in test():', (error as Error).message, error);
 	});
 
 	test('fs.createFolder creates recursively', async function () {
@@ -232,20 +265,29 @@ suite('vscode API - workspace-fs', () => {
 		const file = root.with({ path: posix.join(folder.path, 'file.txt') });
 		await vscode.workspace.fs.writeFile(file, Buffer.from('Hello World'));
 		const folder2 = root.with({ path: posix.join(file.path, 'invalid') });
+		logger.debug(`test(): folder2 → ${folder2}`);
 		let e;
 		try {
 			await vscode.workspace.fs.createDirectory(folder2); // cannot create folder on file path
 		} catch (error) {
+			logger.error('Exception in test():', (error as Error).message, error);
 			e = error;
 		}
 		assert.ok(e);
 
 		const folder3 = root.with({ path: posix.join(root.path, 'DEEPLY', 'NESTED', 'FOLDER') });
+		logger.debug(`test(): folder3 → ${folder3}`);
 		await vscode.workspace.fs.createDirectory(folder3); // calling on different cased folder is ok!
 		stat = await vscode.workspace.fs.stat(folder3);
 		assert.strictEqual(stat.type, vscode.FileType.Directory);
 
 		await vscode.workspace.fs.delete(folder, { recursive: true, useTrash: false });
+		logger.debug(`test(): folder → ${folder}`);
+		logger.debug(`test(): file → ${file}`);
+		logger.debug(`test(folder=${folder}): folder → ${folder}`);
+		logger.debug(`test(folder=${folder}): file → ${file}`);
+		logger.debug(`test(stat=${stat}): stat → ${stat}`);
+		logger.debug(`test(): stat → ${stat}`);
 	});
 
 	test('fs.writeFile creates parents recursively', async function () {

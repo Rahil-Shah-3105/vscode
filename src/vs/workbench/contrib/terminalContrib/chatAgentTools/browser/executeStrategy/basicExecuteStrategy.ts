@@ -13,6 +13,7 @@ import type { ICommandDetectionCapability } from '../../../../../../platform/ter
 import { ITerminalLogService, type ITerminalLaunchError } from '../../../../../../platform/terminal/common/terminal.js';
 import { trackIdleOnPrompt, waitForIdle, type ITerminalExecuteStrategy, type ITerminalExecuteStrategyResult } from './executeStrategy.js';
 import type { IMarker as IXtermMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITerminalInstance } from '../../../../terminal/browser/terminal.js';
 import { createAltBufferPromise, setupRecreatingStartMarker, stripCommandEchoAndPrompt } from './strategyHelpers.js';
 import { TerminalChatAgentToolsSettingId } from '../../common/terminalChatAgentToolsConfiguration.js';
@@ -20,11 +21,15 @@ import { isMacintosh } from '../../../../../../base/common/platform.js';
 import { isMultilineCommand } from '../runInTerminalHelpers.js';
 
 function isTerminalLaunchError(value: unknown): value is ITerminalLaunchError {
+	consoleObservableLogger.debug(`>>> Entering isTerminalLaunchError(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isTerminalLaunchError(value=${value})`);
 	return typeof value === 'object' && value !== null && 'message' in value;
 }
 
 function formatExitCodeOrError(exitCodeOrError: number | ITerminalLaunchError | undefined): string {
 	if (isTerminalLaunchError(exitCodeOrError)) {
+		consoleObservableLogger.debug(`>>> Entering formatExitCodeOrError(exitCodeOrError=${exitCodeOrError})`);
+	consoleObservableLogger.debug(`<<< Exiting formatExitCodeOrError(exitCodeOrError=${exitCodeOrError})`);
 		return `launch error: ${exitCodeOrError.message}${exitCodeOrError.code !== undefined ? `, code=${exitCodeOrError.code}` : ''}`;
 	}
 	return `code=${exitCodeOrError}`;
@@ -32,6 +37,8 @@ function formatExitCodeOrError(exitCodeOrError: number | ITerminalLaunchError | 
 
 function extractExitCode(exitCodeOrError: number | ITerminalLaunchError | undefined): number | undefined {
 	if (isNumber(exitCodeOrError)) {
+		consoleObservableLogger.debug(`>>> Entering extractExitCode(exitCodeOrError=${exitCodeOrError})`);
+		consoleObservableLogger.debug(`<<< Exiting extractExitCode(exitCodeOrError=${exitCodeOrError})`);
 		return exitCodeOrError;
 	}
 	if (isTerminalLaunchError(exitCodeOrError)) {
@@ -312,6 +319,8 @@ export class BasicExecuteStrategy extends Disposable implements ITerminalExecute
 	}
 
 	private _log(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _log(message=${message})`);
 		this._logService.debug(`RunInTerminalTool#Basic: ${message}`);
+		consoleObservableLogger.debug(`<<< Exiting _log(message=${message})`);
 	}
 }

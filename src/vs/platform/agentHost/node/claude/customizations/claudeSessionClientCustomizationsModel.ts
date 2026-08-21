@@ -11,6 +11,7 @@ import { URI } from '../../../../../base/common/uri.js';
 import { autorun, IObservable, ISettableObservable, observableValueOpts } from '../../../../../base/common/observable.js';
 import type { ISyncedCustomization } from '../../../common/agentPluginManager.js';
 import type { ClientPluginCustomization } from '../../../common/state/sessionState.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Per-session **client-pushed** customization snapshot. Server-side
@@ -55,14 +56,17 @@ export class SessionClientCustomizationsModel {
 	 */
 	private _mergedSynced(): readonly ISyncedCustomization[] {
 		const seen = new Set<string>();
+		consoleObservableLogger.debug(`_mergedSynced(): seen → ${seen}`);
 		const result: ISyncedCustomization[] = [];
 		for (const synced of this._byClient.values()) {
+			consoleObservableLogger.debug('>>> Entering _mergedSynced()');
 			for (const item of synced) {
 				if (seen.has(item.customization.id)) {
 					continue;
 				}
 				seen.add(item.customization.id);
 				result.push(item);
+			consoleObservableLogger.debug('<<< Exiting _mergedSynced()');
 			}
 		}
 		return result;
@@ -70,13 +74,17 @@ export class SessionClientCustomizationsModel {
 
 	/** Replace a single client's pushed customization snapshot for this session. */
 	setSyncedCustomizations(clientId: string, synced: readonly ISyncedCustomization[]): void {
+		consoleObservableLogger.debug(`>>> Entering setSyncedCustomizations(clientId=${clientId},synced=${synced})`);
 		this._byClient.set(clientId, synced);
 		this._state.set({ synced: this._mergedSynced() }, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setSyncedCustomizations(clientId=${clientId},synced=${synced})`);
 	}
 
 	/** Remove a client's pushed customizations from this session. */
 	removeClient(clientId: string): void {
 		if (!this._byClient.delete(clientId)) {
+			consoleObservableLogger.debug(`>>> Entering removeClient(clientId=${clientId})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting removeClient(clientId=${clientId})`);
 			return;
 		}
 		this._state.set({ synced: this._mergedSynced() }, undefined);
@@ -127,6 +135,7 @@ export class SessionClientCustomizationsDiff extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this._register(autorun(reader => {
 			this.model.state.read(reader);
 			if (this._ignoreNextFire) {
@@ -134,6 +143,8 @@ export class SessionClientCustomizationsDiff extends Disposable {
 				return;
 			}
 			this._dirty = true;
+			consoleObservableLogger.debug(`constructor(): this._dirty → ${this._dirty}`);
+			consoleObservableLogger.debug(`constructor(): this._ignoreNextFire → ${this._ignoreNextFire}`);
 		}));
 	}
 
@@ -142,6 +153,8 @@ export class SessionClientCustomizationsDiff extends Disposable {
 	}
 
 	hasDifferenceFrom(pluginPaths: readonly URI[]): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasDifferenceFrom(pluginPaths=${pluginPaths})`);
+		consoleObservableLogger.debug(`<<< Exiting hasDifferenceFrom(pluginPaths=${pluginPaths})`);
 		return this._dirty || !pluginPathsEqual(this._appliedPluginPaths, pluginPaths);
 	}
 
@@ -153,6 +166,7 @@ export class SessionClientCustomizationsDiff extends Disposable {
 	 * to surface the stale state.
 	 */
 	consume(paths: readonly URI[]): readonly URI[] {
+		consoleObservableLogger.debug(`>>> Entering consume(paths=${paths})`);
 		this._appliedPluginPaths = paths;
 		this._dirty = false;
 		return paths;
@@ -164,16 +178,22 @@ export class SessionClientCustomizationsDiff extends Disposable {
 	 * previous plugin set.
 	 */
 	markDirty(): void {
+		consoleObservableLogger.debug('>>> Entering markDirty()');
 		this._dirty = true;
+		consoleObservableLogger.debug('<<< Exiting markDirty()');
 	}
 }
 
 function stateEqual(a: ISessionCustomizationsState, b: ISessionCustomizationsState): boolean {
+	consoleObservableLogger.debug(`>>> Entering stateEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting stateEqual(a=${a},b=${b})`);
 	return syncedListEqual(a.synced, b.synced);
 }
 
 function syncedListEqual(a: readonly ISyncedCustomization[], b: readonly ISyncedCustomization[]): boolean {
 	if (a.length !== b.length) {
+		consoleObservableLogger.debug(`>>> Entering syncedListEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting syncedListEqual(a=${a},b=${b})`);
 		return false;
 	}
 	for (let i = 0; i < a.length; i++) {
@@ -214,11 +234,15 @@ function syncedListEqual(a: readonly ISyncedCustomization[], b: readonly ISynced
 }
 
 function loadMessageOf(load: { kind: string; message?: string } | undefined): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering loadMessageOf(load=${load})`);
+	consoleObservableLogger.debug(`<<< Exiting loadMessageOf(load=${load})`);
 	return load && load.message ? load.message : undefined;
 }
 
 function childrenEqual(a: readonly { id: string; name: string }[] | undefined, b: readonly { id: string; name: string }[] | undefined): boolean {
 	if (a === b) {
+		consoleObservableLogger.debug(`>>> Entering childrenEqual(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting childrenEqual(a=${a},b=${b})`);
 		return true;
 	}
 	if (!a || !b || a.length !== b.length) {
@@ -233,5 +257,7 @@ function childrenEqual(a: readonly { id: string; name: string }[] | undefined, b
 }
 
 function pluginPathsEqual(a: readonly URI[], b: readonly URI[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering pluginPathsEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting pluginPathsEqual(a=${a},b=${b})`);
 	return arraysEqual(a, b, (x, y) => x.toString() === y.toString());
 }

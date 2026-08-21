@@ -3,6 +3,7 @@
 #---------------------------------------------------------------------------------------------
 
 function Show-Help {
+	Write-Host "[DEBUG] >>> Entering Show-Help()"
     Write-Host "Usage: copilot-debug [--print] [--no-cache] [--save] [--help] <args...>"
     Write-Host ""
     Write-Host "Options:"
@@ -39,6 +40,7 @@ $remoteCommand = "__REMOTE_COMMAND_PLACEHOLDER__"
 $listener = [System.IO.Pipes.NamedPipeServerStream]::new($pipeName, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, [System.IO.Pipes.PipeOptions]::Asynchronous)
 
 function Watch-Client {
+	Write-Host "[DEBUG] >>> Entering Watch-Client()"
     param (
         [System.IO.Pipes.NamedPipeServerStream]$pipe,
         [string[]]$cmdArgs
@@ -62,6 +64,15 @@ function Watch-Client {
           nonce = $nonce
       }
     }
+	Write-Host "[DEBUG] Watch-Client(): method → $method"
+	Write-Host "[DEBUG] Watch-Client(): params → $params"
+	Write-Host "[DEBUG] Watch-Client(): cwd → $cwd"
+	Write-Host "[DEBUG] Watch-Client(): args → $args"
+	Write-Host "[DEBUG] Watch-Client(): forceNew → $forceNew"
+	Write-Host "[DEBUG] Watch-Client(): printOnly → $printOnly"
+	Write-Host "[DEBUG] Watch-Client(): save → $save"
+	Write-Host "[DEBUG] Watch-Client(): once → $once"
+	Write-Host "[DEBUG] Watch-Client(): nonce → <redacted>"
     $writer.WriteLine((ConvertTo-Json -Compress $request))
 
     while ($true) {
@@ -133,6 +144,7 @@ function Watch-Client {
               Exit $code
             }
         }
+	Write-Host "[DEBUG] <<< Exiting Watch-Client()"
     }
 }
 

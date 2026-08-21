@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import { DocumentSelector } from '../configuration/documentSelector';
 import * as typeConverters from '../typeConverters';
+const logger = new Logger();
 import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 
@@ -39,6 +40,7 @@ class TypeScriptReferenceSupport implements vscode.ReferenceProvider {
 			const location = typeConverters.Location.fromTextSpan(url, ref);
 			result.push(location);
 		}
+		logger.debug(`<<< Exiting provideReferences(document=${document},position=${position},options=${options},token=<redacted>)`);
 		return result;
 	}
 }

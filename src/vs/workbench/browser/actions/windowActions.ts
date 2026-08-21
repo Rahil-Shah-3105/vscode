@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -90,15 +91,25 @@ abstract class BaseOpenRecentAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const workspacesService = accessor.get(IWorkspacesService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): workspacesService → ${workspacesService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const contextService = accessor.get(IWorkspaceContextService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextService → ${contextService}`);
 		const labelService = accessor.get(ILabelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): labelService → ${labelService}`);
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 		const modelService = accessor.get(IModelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): modelService → ${modelService}`);
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): languageService → ${languageService}`);
 		const hostService = accessor.get(IHostService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hostService → ${hostService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const environmentService = accessor.get(IWorkbenchEnvironmentService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): environmentService → ${environmentService}`);
 
 		const [mainWindows, recentlyOpened, dirtyWorkspacesAndFolders] = await Promise.all([
 			hostService.getWindows({ includeAuxiliaryWindows: false }),
@@ -107,22 +118,30 @@ abstract class BaseOpenRecentAction extends Action2 {
 		]);
 
 		let hasWorkspaces = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): hasWorkspaces → ${hasWorkspaces}`);
 
 		// Identify all folders and workspaces with unsaved files
 		const dirtyFolders = new ResourceMap<boolean>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dirtyFolders → ${dirtyFolders}`);
 		const dirtyWorkspaces = new ResourceMap<IWorkspaceIdentifier>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dirtyWorkspaces → ${dirtyWorkspaces}`);
 		for (const dirtyWorkspace of dirtyWorkspacesAndFolders) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			if (isFolderBackupInfo(dirtyWorkspace)) {
 				dirtyFolders.set(dirtyWorkspace.folderUri, true);
 			} else {
 				dirtyWorkspaces.set(dirtyWorkspace.workspace.configPath, dirtyWorkspace.workspace);
 				hasWorkspaces = true;
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+			consoleObservableLogger.debug('<<< Exiting run()');
 			}
 		}
 
 		// Identify all folders and workspaces opened in main windows
 		const activeWindowId = getActiveWindow().vscodeWindowId;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeWindowId → ${activeWindowId}`);
 		const openedInWindows = new ResourceMap<{ isActive: boolean }>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): openedInWindows → ${openedInWindows}`);
 		for (const window of mainWindows) {
 			const isActive = window.id === activeWindowId;
 			if (isSingleFolderWorkspaceIdentifier(window.workspace)) {
@@ -134,7 +153,9 @@ abstract class BaseOpenRecentAction extends Action2 {
 
 		// Identify all recently opened folders and workspaces
 		const recentFolders = new ResourceMap<boolean>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): recentFolders → ${recentFolders}`);
 		const recentWorkspaces = new ResourceMap<IWorkspaceIdentifier>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): recentWorkspaces → ${recentWorkspaces}`);
 		for (const recent of recentlyOpened.workspaces) {
 			if (isRecentFolder(recent)) {
 				recentFolders.set(recent.folderUri, true);
@@ -148,7 +169,9 @@ abstract class BaseOpenRecentAction extends Action2 {
 		const workspacePicks: IRecentlyOpenedPick[] = [];
 		for (const recent of recentlyOpened.workspaces) {
 			const isDirty = isRecentFolder(recent) ? dirtyFolders.has(recent.folderUri) : dirtyWorkspaces.has(recent.workspace.configPath);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): isDirty → ${isDirty}`);
 			const windowState = isRecentFolder(recent) ? openedInWindows.get(recent.folderUri) : openedInWindows.get(recent.workspace.configPath);
+			consoleObservableLogger.debug(`run(accessor=${accessor}): windowState → ${windowState}`);
 
 			workspacePicks.push(this.toQuickPick(modelService, languageService, labelService, environmentService, recent, { isDirty, windowState }));
 		}
@@ -163,6 +186,7 @@ abstract class BaseOpenRecentAction extends Action2 {
 		}
 
 		const filePicks = recentlyOpened.files.map(p => this.toQuickPick(modelService, languageService, labelService, environmentService, p, { isDirty: false, windowState: undefined }));
+		consoleObservableLogger.debug(`run(accessor=${accessor}): filePicks → ${filePicks}`);
 
 		// Focus the second entry when the first one represents the current workspace.
 		const firstEntry = recentlyOpened.workspaces[0];
@@ -214,6 +238,7 @@ abstract class BaseOpenRecentAction extends Action2 {
 			}
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): pick → ${pick}`);
 		if (pick) {
 			return hostService.openWindow([pick.openable], {
 				forceNewWindow: keyMods?.ctrlCmd,
@@ -229,12 +254,15 @@ abstract class BaseOpenRecentAction extends Action2 {
 		let fullLabel: string | undefined;
 		let resource: URI | undefined;
 		let isWorkspace = false;
+		consoleObservableLogger.debug(`toQuickPick(modelService=${modelService},languageService=${languageService},labelService=${labelService},environmentService=${environmentService},recent=${recent},kind=${kind}): isWorkspace → ${isWorkspace}`);
 
 		// Folder
 		if (isRecentFolder(recent)) {
+			consoleObservableLogger.debug(`>>> Entering toQuickPick(modelService=${modelService},languageService=${languageService},labelService=${labelService},environmentService=${environmentService},recent=${recent},kind=${kind})`);
 			resource = recent.folderUri;
 			iconClasses = getIconClasses(modelService, languageService, resource, FileKind.FOLDER);
 			openable = { folderUri: resource };
+			consoleObservableLogger.debug(`<<< Exiting toQuickPick(modelService=${modelService},languageService=${languageService},labelService=${labelService},environmentService=${environmentService},recent=${recent},kind=${kind})`);
 			fullLabel = recent.label || labelService.getWorkspaceLabel(resource, { verbose: Verbosity.LONG });
 		}
 
@@ -309,9 +337,12 @@ export class OpenRecentAction extends BaseOpenRecentAction {
 				order: 1
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	protected isQuickNavigate(): boolean {
+		consoleObservableLogger.debug('>>> Entering isQuickNavigate()');
+		consoleObservableLogger.debug('<<< Exiting isQuickNavigate()');
 		return false;
 	}
 }

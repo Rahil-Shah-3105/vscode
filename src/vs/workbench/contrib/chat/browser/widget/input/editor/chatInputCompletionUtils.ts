@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -14,11 +15,15 @@ export const attachedContextCompletionSortText = '\u0000';
 export const attachedContextCompletionAdditionalTriggerCharacters = [':', '-'] as const;
 
 export function getAttachedContextCompletionSortText(score: number): string {
+	consoleObservableLogger.debug(`>>> Entering getAttachedContextCompletionSortText(score=${score})`);
+	consoleObservableLogger.debug(`<<< Exiting getAttachedContextCompletionSortText(score=${score})`);
 	return `${attachedContextCompletionSortText}${(0x7FFFFFFF - score).toString(16).padStart(8, '0')}`;
 }
 
 export function getAttachedContextCompletionMatch(typedWord: string, leader: string, name: string, kind: string, suggestOptions: InternalSuggestOptions): { filterText: string; score: number } | undefined {
 	if (!typedWord) {
+		consoleObservableLogger.debug(`>>> Entering getAttachedContextCompletionMatch(typedWord=${typedWord},leader=${leader},name=${name},kind=${kind},suggestOptions=${suggestOptions})`);
+		consoleObservableLogger.debug(`<<< Exiting getAttachedContextCompletionMatch(typedWord=${typedWord},leader=${leader},name=${name},kind=${kind},suggestOptions=${suggestOptions})`);
 		return { filterText: typedWord, score: 0 };
 	}
 
@@ -37,6 +42,8 @@ export function getAttachedContextCompletionMatch(typedWord: string, leader: str
 }
 
 export function escapeForCharClass(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering escapeForCharClass(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting escapeForCharClass(text=${text})`);
 	return text.replace(/[-\\^\]]/g, '\\$&');
 }
 
@@ -47,18 +54,24 @@ export interface IChatCompletionRangeResult {
 }
 
 export function getCompletionRangeWord(rangeResult: IChatCompletionRangeResult): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering getCompletionRangeWord(rangeResult=${rangeResult})`);
+	consoleObservableLogger.debug(`<<< Exiting getCompletionRangeWord(rangeResult=${rangeResult})`);
 	return rangeResult.varWord?.word.slice(0, rangeResult.insert.endColumn - rangeResult.insert.startColumn);
 }
 
 export function computeCompletionRanges(model: ITextModel, position: Position, reg: RegExp, onlyOnWordStart = false): IChatCompletionRangeResult | undefined {
 	const varWord = getWordAtText(position.column, reg, model.getLineContent(position.lineNumber), 0);
+	consoleObservableLogger.debug(`computeCompletionRanges(model=${model},position=${position},reg=${reg},onlyOnWordStart=${onlyOnWordStart}): varWord → ${varWord}`);
 	if (!varWord && model.getWordUntilPosition(position).word) {
+		consoleObservableLogger.debug(`>>> Entering computeCompletionRanges(model=${model},position=${position},reg=${reg},onlyOnWordStart=${onlyOnWordStart})`);
 		// inside a "normal" word
+		consoleObservableLogger.debug(`<<< Exiting computeCompletionRanges(model=${model},position=${position},reg=${reg},onlyOnWordStart=${onlyOnWordStart})`);
 		return;
 	}
 
 	if (!varWord && position.column > 1) {
 		const textBefore = model.getValueInRange(new Range(position.lineNumber, position.column - 1, position.lineNumber, position.column));
+		consoleObservableLogger.debug(`computeCompletionRanges(model=${model},position=${position},reg=${reg},onlyOnWordStart=${onlyOnWordStart}): textBefore → ${textBefore}`);
 		if (textBefore !== ' ') {
 			return;
 		}
@@ -66,6 +79,7 @@ export function computeCompletionRanges(model: ITextModel, position: Position, r
 
 	if (varWord && onlyOnWordStart) {
 		const wordBefore = model.getWordUntilPosition({ lineNumber: position.lineNumber, column: varWord.startColumn });
+		consoleObservableLogger.debug(`computeCompletionRanges(model=${model},position=${position},reg=${reg},onlyOnWordStart=${onlyOnWordStart}): wordBefore → ${wordBefore}`);
 		if (wordBefore.word) {
 			// inside a word
 			return;
@@ -85,7 +99,9 @@ export function computeCompletionRanges(model: ITextModel, position: Position, r
 }
 
 export function isEmptyUpToCompletionWord(model: ITextModel, rangeResult: IChatCompletionRangeResult): boolean {
+	consoleObservableLogger.debug(`>>> Entering isEmptyUpToCompletionWord(model=${model},rangeResult=${rangeResult})`);
 	const startToCompletionWordStart = new Range(1, 1, rangeResult.replace.startLineNumber, rangeResult.replace.startColumn);
+	consoleObservableLogger.debug(`isEmptyUpToCompletionWord(model=${model},rangeResult=${rangeResult}): startToCompletionWordStart → ${startToCompletionWordStart}`);
 	return !!model.getValueInRange(startToCompletionWordStart).match(/^\s*$/);
 }
 
@@ -97,13 +113,17 @@ export function isEmptyUpToCompletionWord(model: ITextModel, rangeResult: IChatC
  */
 export function isAtTriggerCharacterToken(model: ITextModel, position: Position, triggerCharacters: readonly string[]): boolean {
 	if (triggerCharacters.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering isAtTriggerCharacterToken(model=${model},position=${position},triggerCharacters=${triggerCharacters})`);
 		return false;
 	}
 	const line = model.getLineContent(position.lineNumber);
+	consoleObservableLogger.debug(`isAtTriggerCharacterToken(model=${model},position=${position},triggerCharacters=${triggerCharacters}): line → ${line}`);
 	const beforeCursor = line.slice(0, position.column - 1);
+	consoleObservableLogger.debug(`isAtTriggerCharacterToken(model=${model},position=${position},triggerCharacters=${triggerCharacters}): beforeCursor → ${beforeCursor}`);
 	// The current token is everything from the last whitespace char (or
 	// start-of-line) up to the cursor.
 	const wsIdx = beforeCursor.search(/\s\S*$/);
+	consoleObservableLogger.debug(`isAtTriggerCharacterToken(model=${model},position=${position},triggerCharacters=${triggerCharacters}): wsIdx → ${wsIdx}`);
 	const token = wsIdx >= 0 ? beforeCursor.slice(wsIdx + 1) : beforeCursor;
 	if (token.length === 0) {
 		return false;

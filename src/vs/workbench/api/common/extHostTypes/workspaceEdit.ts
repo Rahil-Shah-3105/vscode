@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { coalesceInPlace } from '../../../../base/common/arrays.js';
 import { ResourceMap } from '../../../../base/common/map.js';
 import { URI } from '../../../../base/common/uri.js';
@@ -80,25 +81,35 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 
 
 	_allEntries(): ReadonlyArray<WorkspaceEditEntry> {
+		consoleObservableLogger.debug('>>> Entering _allEntries()');
+		consoleObservableLogger.debug('<<< Exiting _allEntries()');
 		return this._edits;
 	}
 
 	// --- file
 	renameFile(from: vscode.Uri, to: vscode.Uri, options?: { readonly overwrite?: boolean; readonly ignoreIfExists?: boolean }, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering renameFile(from=${from},to=${to},options=${options},metadata=${metadata})`);
 		this._edits.push({ _type: FileEditType.File, from, to, options, metadata });
+		consoleObservableLogger.debug(`<<< Exiting renameFile(from=${from},to=${to},options=${options},metadata=${metadata})`);
 	}
 
 	createFile(uri: vscode.Uri, options?: { readonly overwrite?: boolean; readonly ignoreIfExists?: boolean; readonly contents?: Uint8Array | vscode.DataTransferFile }, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering createFile(uri=${uri},options=${options},metadata=${metadata})`);
 		this._edits.push({ _type: FileEditType.File, from: undefined, to: uri, options, metadata });
+		consoleObservableLogger.debug(`<<< Exiting createFile(uri=${uri},options=${options},metadata=${metadata})`);
 	}
 
 	deleteFile(uri: vscode.Uri, options?: { readonly recursive?: boolean; readonly ignoreIfNotExists?: boolean }, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering deleteFile(uri=${uri},options=${options},metadata=${metadata})`);
 		this._edits.push({ _type: FileEditType.File, from: uri, to: undefined, options, metadata });
+		consoleObservableLogger.debug(`<<< Exiting deleteFile(uri=${uri},options=${options},metadata=${metadata})`);
 	}
 
 	// --- notebook
 	private replaceNotebookMetadata(uri: URI, value: Record<string, unknown>, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering replaceNotebookMetadata(uri=${uri},value=${value},metadata=${metadata})`);
 		this._edits.push({ _type: FileEditType.Cell, metadata, uri, edit: { editType: CellEditType.DocumentMetadata, metadata: value } });
+		consoleObservableLogger.debug(`<<< Exiting replaceNotebookMetadata(uri=${uri},value=${value},metadata=${metadata})`);
 	}
 
 	private replaceNotebookCells(uri: URI, startOrRange: vscode.NotebookRange, cellData: vscode.NotebookCellData[], metadata?: vscode.WorkspaceEditEntryMetadata): void {
@@ -106,29 +117,41 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 		const end = startOrRange.end;
 
 		if (start !== end || cellData.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering replaceNotebookCells(uri=${uri},startOrRange=${startOrRange},cellData=${cellData},metadata=${metadata})`);
 			this._edits.push({ _type: FileEditType.CellReplace, uri, index: start, count: end - start, cells: cellData, metadata });
+			consoleObservableLogger.debug(`<<< Exiting replaceNotebookCells(uri=${uri},startOrRange=${startOrRange},cellData=${cellData},metadata=${metadata})`);
 		}
 	}
 
 	private replaceNotebookCellMetadata(uri: URI, index: number, cellMetadata: Record<string, unknown>, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering replaceNotebookCellMetadata(uri=${uri},index=${index},cellMetadata=${cellMetadata},metadata=${metadata})`);
 		this._edits.push({ _type: FileEditType.Cell, metadata, uri, edit: { editType: CellEditType.Metadata, index, metadata: cellMetadata } });
+		consoleObservableLogger.debug(`<<< Exiting replaceNotebookCellMetadata(uri=${uri},index=${index},cellMetadata=${cellMetadata},metadata=${metadata})`);
 	}
 
 	// --- text
 	replace(uri: URI, range: Range, newText: string, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering replace(uri=${uri},range=${range},newText=${newText},metadata=${metadata})`);
 		this._edits.push({ _type: FileEditType.Text, uri, edit: new TextEdit(range, newText), metadata });
+		consoleObservableLogger.debug(`<<< Exiting replace(uri=${uri},range=${range},newText=${newText},metadata=${metadata})`);
 	}
 
 	insert(resource: URI, position: Position, newText: string, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering insert(resource=${resource},position=${position},newText=${newText},metadata=${metadata})`);
 		this.replace(resource, new Range(position, position), newText, metadata);
+		consoleObservableLogger.debug(`<<< Exiting insert(resource=${resource},position=${position},newText=${newText},metadata=${metadata})`);
 	}
 
 	delete(resource: URI, range: Range, metadata?: vscode.WorkspaceEditEntryMetadata): void {
+		consoleObservableLogger.debug(`>>> Entering delete(resource=${resource},range=${range},metadata=${metadata})`);
 		this.replace(resource, range, '', metadata);
+		consoleObservableLogger.debug(`<<< Exiting delete(resource=${resource},range=${range},metadata=${metadata})`);
 	}
 
 	// --- text (Maplike)
 	has(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting has(uri=${uri})`);
 		return this._edits.some(edit => edit._type === FileEditType.Text && edit.uri.toString() === uri.toString());
 	}
 
@@ -139,6 +162,7 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 
 	set(uri: URI, edits: null | undefined | ReadonlyArray<TextEdit | SnippetTextEdit | NotebookEdit | [NotebookEdit, vscode.WorkspaceEditEntryMetadata | undefined] | [TextEdit | SnippetTextEdit, vscode.WorkspaceEditEntryMetadata | undefined]>): void {
 		if (!edits) {
+			consoleObservableLogger.debug(`>>> Entering set(uri=${uri},edits=${edits})`);
 			// remove all text, snippet, or notebook edits for `uri`
 			for (let i = 0; i < this._edits.length; i++) {
 				const element = this._edits[i];
@@ -153,6 +177,7 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 						break;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting set(uri=${uri},edits=${edits})`);
 			coalesceInPlace(this._edits);
 		} else {
 			// append edit to the end
@@ -189,8 +214,10 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 	get(uri: URI): TextEdit[] {
 		const res: TextEdit[] = [];
 		for (const candidate of this._edits) {
+			consoleObservableLogger.debug(`>>> Entering get(uri=${uri})`);
 			if (candidate._type === FileEditType.Text && candidate.uri.toString() === uri.toString()) {
 				res.push(candidate.edit);
+			consoleObservableLogger.debug(`<<< Exiting get(uri=${uri})`);
 			}
 		}
 		return res;
@@ -198,9 +225,12 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 
 	entries(): [URI, TextEdit[]][] {
 		const textEdits = new ResourceMap<[URI, TextEdit[]]>();
+		consoleObservableLogger.debug(`entries(): textEdits → ${textEdits}`);
+		consoleObservableLogger.debug('>>> Entering entries()');
 		for (const candidate of this._edits) {
 			if (candidate._type === FileEditType.Text) {
 				let textEdit = textEdits.get(candidate.uri);
+				consoleObservableLogger.debug(`entries(): textEdit → ${textEdit}`);
 				if (!textEdit) {
 					textEdit = [candidate.uri, []];
 					textEdits.set(candidate.uri, textEdit);
@@ -208,6 +238,7 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 				textEdit[1].push(candidate.edit);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting entries()');
 		return [...textEdits.values()];
 	}
 
@@ -216,6 +247,8 @@ export class WorkspaceEdit implements vscode.WorkspaceEdit {
 	}
 
 	toJSON(): [URI, TextEdit[]][] {
+		consoleObservableLogger.debug('>>> Entering toJSON()');
+		consoleObservableLogger.debug('<<< Exiting toJSON()');
 		return this.entries();
 	}
 }

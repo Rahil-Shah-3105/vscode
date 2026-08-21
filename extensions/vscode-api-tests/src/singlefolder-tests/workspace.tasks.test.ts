@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as assert from 'assert';
+import logger from "../utils/logger.js";
 import { commands, ConfigurationTarget, CustomExecution, Disposable, env, Event, EventEmitter, Pseudoterminal, ShellExecution, Task, TaskDefinition, TaskProcessStartEvent, tasks, TaskScope, Terminal, UIKind, window, workspace } from 'vscode';
 import { assertNoRpc } from '../utils';
 
@@ -195,6 +196,8 @@ import { assertNoRpc } from '../utils';
 						},
 						resolveTask(_task: Task): Task | undefined {
 							assert.fail('resolveTask should not trigger during the test');
+							logger.debug('>>> Entering close()');
+							logger.debug('<<< Exiting close()');
 						}
 					}));
 					commands.executeCommand('workbench.action.tasks.runTask', `${taskType}: ${taskName}`);
@@ -306,6 +309,8 @@ import { assertNoRpc } from '../utils';
 					public open(): void {
 						this._onDidOpen.fire();
 						this.closeEmitter.fire();
+						logger.debug('>>> Entering open()');
+						logger.debug('<<< Exiting open()');
 					}
 				}
 
@@ -327,6 +332,7 @@ import { assertNoRpc } from '../utils';
 						'customTesting',
 						new CustomExecution(
 							async (): Promise<Pseudoterminal> => {
+								logger.debug('>>> Entering buildTask()');
 								return customTerminal;
 							}
 						)
@@ -393,8 +399,10 @@ import { assertNoRpc } from '../utils';
 					constructor(readonly num: number, readonly quick: boolean) { }
 
 					cleanup() {
+						logger.debug('>>> Entering cleanup()');
 						this.writer.dispose();
 						this.closer.dispose();
+						logger.debug('<<< Exiting cleanup()');
 					}
 
 					open() {
@@ -406,24 +414,30 @@ import { assertNoRpc } from '../utils';
 					}
 
 					close() {
+						logger.debug('>>> Entering close()');
 						this.closer.fire(undefined);
 						this.cleanup();
+						logger.debug('<<< Exiting close()');
 					}
 				}
 
 				async function runTask(num: number, quick: boolean) {
+					logger.debug(`>>> Entering runTask(num=${num},quick=${quick})`);
 					const pty = new Pty(num, quick);
 					const task = new Task(
 						{ type: 'task_bug', exampleProp: `hello world ${num}` },
 						TaskScope.Workspace, `task bug ${num}`, 'task bug',
 						new CustomExecution(
 							async () => {
+								logger.debug(`runTask(num=${num},quick=${quick}): pty → ${pty}`);
 								return pty;
 							},
 						));
 					tasks.executeTask(task);
+					logger.debug(`runTask(num=${num},quick=${quick}): task → ${task}`);
 					return new Promise<number | undefined>(resolve => {
 						pty.onDidClose(exitCode => {
+							logger.debug(`<<< Exiting runTask(num=${num},quick=${quick})`);
 							resolve(exitCode);
 						});
 					});

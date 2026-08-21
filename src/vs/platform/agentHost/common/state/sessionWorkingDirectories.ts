@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,9 +11,12 @@ import { URI } from '../../../../base/common/uri.js';
 import { ActionType, type SessionWorkingDirectoryAction } from './sessionActions.js';
 
 function areDirectorySetsEqual(first: readonly URI[], second: readonly URI[]): boolean {
+	consoleObservableLogger.debug(`>>> Entering areDirectorySetsEqual(first=${first},second=${second})`);
 	const toKey = (directory: URI) => extUri.getComparisonKey(directory);
 	const firstSet = new ResourceSet(first, toKey);
+	consoleObservableLogger.debug(`areDirectorySetsEqual(first=${first},second=${second}): firstSet → ${firstSet}`);
 	const secondSet = new ResourceSet(second, toKey);
+	consoleObservableLogger.debug(`areDirectorySetsEqual(first=${first},second=${second}): secondSet → ${secondSet}`);
 	return firstSet.size === secondSet.size && [...firstSet].every(directory => secondSet.has(directory));
 }
 
@@ -22,6 +26,8 @@ function areDirectorySetsEqual(first: readonly URI[], second: readonly URI[]): b
  */
 export function areAdditionalWorkingDirectoriesEqual(first: readonly URI[] | undefined, second: readonly URI[] | undefined): boolean {
 	if (!first || !second) {
+		consoleObservableLogger.debug(`>>> Entering areAdditionalWorkingDirectoriesEqual(first=${first},second=${second})`);
+	consoleObservableLogger.debug(`<<< Exiting areAdditionalWorkingDirectoriesEqual(first=${first},second=${second})`);
 		return first === second;
 	}
 	return areDirectorySetsEqual(first, second);
@@ -36,6 +42,8 @@ export function areAdditionalWorkingDirectoriesEqual(first: readonly URI[] | und
  */
 export function areSessionWorkingDirectoriesEqual(first: readonly URI[] | undefined, second: readonly URI[] | undefined, hasImmutablePrimary: boolean): boolean {
 	if (!first || !second) {
+		consoleObservableLogger.debug(`>>> Entering areSessionWorkingDirectoriesEqual(first=${first},second=${second},hasImmutablePrimary=${hasImmutablePrimary})`);
+		consoleObservableLogger.debug(`<<< Exiting areSessionWorkingDirectoriesEqual(first=${first},second=${second},hasImmutablePrimary=${hasImmutablePrimary})`);
 		return first === second;
 	}
 	if (!hasImmutablePrimary) {

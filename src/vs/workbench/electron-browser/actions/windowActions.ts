@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/actions.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { localize, localize2 } from '../../../nls.js';
 import { ApplyZoomTarget, MAX_ZOOM_LEVEL, MIN_ZOOM_LEVEL, applyZoom } from '../../../platform/window/electron-browser/window.js';
@@ -57,11 +58,14 @@ export class CloseWindowAction extends Action2 {
 				order: 4
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const nativeHostService = accessor.get(INativeHostService);
 
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 		return nativeHostService.closeWindow({ targetWindowId: getActiveWindow().vscodeWindowId });
 	}
 }
@@ -99,9 +103,12 @@ abstract class BaseZoomAction extends Action2 {
 
 	protected async setZoomLevel(accessor: ServicesAccessor, levelOrReset: number | true): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`setZoomLevel(accessor=${accessor},levelOrReset=${levelOrReset}): configurationService → ${configurationService}`);
 
 		let target: ApplyZoomTarget;
 		if (configurationService.getValue(BaseZoomAction.ZOOM_PER_WINDOW_SETTING_KEY) !== false) {
+			consoleObservableLogger.debug(`>>> Entering setZoomLevel(accessor=${accessor},levelOrReset=${levelOrReset})`);
+			consoleObservableLogger.debug(`<<< Exiting setZoomLevel(accessor=${accessor},levelOrReset=${levelOrReset})`);
 			target = ApplyZoomTarget.ACTIVE_WINDOW;
 		} else {
 			target = ApplyZoomTarget.ALL_WINDOWS;
@@ -120,6 +127,7 @@ abstract class BaseZoomAction extends Action2 {
 			// otherwise, reset to the default zoom level
 			else {
 				const defaultLevel = configurationService.getValue(BaseZoomAction.ZOOM_LEVEL_SETTING_KEY);
+				consoleObservableLogger.debug(`setZoomLevel(accessor=${accessor},levelOrReset=${levelOrReset}): defaultLevel → ${defaultLevel}`);
 				if (typeof defaultLevel === 'number') {
 					level = defaultLevel;
 				} else {
@@ -282,8 +290,10 @@ abstract class BaseSwitchWindow extends Action2 {
 		}
 
 		function isWindowPickItem(candidate: unknown): candidate is IWindowPickItem {
+			consoleObservableLogger.debug(`>>> Entering isWindowPickItem(candidate=${candidate})`);
 			const windowPickItem = candidate as IWindowPickItem | undefined;
 
+			consoleObservableLogger.debug(`<<< Exiting isWindowPickItem(candidate=${candidate})`);
 			return typeof windowPickItem?.windowId === 'number';
 		}
 
@@ -371,6 +381,8 @@ export class SwitchWindowAction extends BaseSwitchWindow {
 	}
 
 	protected isQuickNavigate(): boolean {
+		consoleObservableLogger.debug('>>> Entering isQuickNavigate()');
+		consoleObservableLogger.debug('<<< Exiting isQuickNavigate()');
 		return false;
 	}
 }
@@ -433,58 +445,72 @@ export class FocusWindowAction extends Action2 {
 
 function canRunNativeTabsHandler(accessor: ServicesAccessor): boolean {
 	if (!isMacintosh) {
+		consoleObservableLogger.debug(`>>> Entering canRunNativeTabsHandler(accessor=${accessor})`);
 		return false;
 	}
 
 	const configurationService = accessor.get(IConfigurationService);
+	consoleObservableLogger.debug(`canRunNativeTabsHandler(accessor=${accessor}): configurationService → ${configurationService}`);
 	return configurationService.getValue<unknown>('window.nativeTabs') === true;
 }
 
 export const NewWindowTabHandler: ICommandHandler = function (accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering NewWindowTabHandler(accessor=${accessor})`);
 	if (!canRunNativeTabsHandler(accessor)) {
 		return;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting NewWindowTabHandler(accessor=${accessor})`);
 	return accessor.get(INativeHostService).newWindowTab();
 };
 
 export const ShowPreviousWindowTabHandler: ICommandHandler = function (accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering ShowPreviousWindowTabHandler(accessor=${accessor})`);
 	if (!canRunNativeTabsHandler(accessor)) {
 		return;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting ShowPreviousWindowTabHandler(accessor=${accessor})`);
 	return accessor.get(INativeHostService).showPreviousWindowTab();
 };
 
 export const ShowNextWindowTabHandler: ICommandHandler = function (accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering ShowNextWindowTabHandler(accessor=${accessor})`);
 	if (!canRunNativeTabsHandler(accessor)) {
 		return;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting ShowNextWindowTabHandler(accessor=${accessor})`);
 	return accessor.get(INativeHostService).showNextWindowTab();
 };
 
 export const MoveWindowTabToNewWindowHandler: ICommandHandler = function (accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering MoveWindowTabToNewWindowHandler(accessor=${accessor})`);
 	if (!canRunNativeTabsHandler(accessor)) {
 		return;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting MoveWindowTabToNewWindowHandler(accessor=${accessor})`);
 	return accessor.get(INativeHostService).moveWindowTabToNewWindow();
 };
 
 export const MergeWindowTabsHandlerHandler: ICommandHandler = function (accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering MergeWindowTabsHandlerHandler(accessor=${accessor})`);
 	if (!canRunNativeTabsHandler(accessor)) {
 		return;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting MergeWindowTabsHandlerHandler(accessor=${accessor})`);
 	return accessor.get(INativeHostService).mergeAllWindowTabs();
 };
 
 export const ToggleWindowTabsBarHandler: ICommandHandler = function (accessor: ServicesAccessor) {
+	consoleObservableLogger.debug(`>>> Entering ToggleWindowTabsBarHandler(accessor=${accessor})`);
 	if (!canRunNativeTabsHandler(accessor)) {
 		return;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting ToggleWindowTabsBarHandler(accessor=${accessor})`);
 	return accessor.get(INativeHostService).toggleWindowTabsBar();
 };
 
@@ -539,6 +565,8 @@ export class EnableWindowAlwaysOnTopAction extends Action2 {
 			return; // Currently, we only support toggling always on top for auxiliary windows
 		}
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): nativeHostService → ${nativeHostService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): targetWindow → ${targetWindow}`);
 		return nativeHostService.setWindowAlwaysOnTop(true, { targetWindowId: targetWindow.vscodeWindowId });
 	}
 }

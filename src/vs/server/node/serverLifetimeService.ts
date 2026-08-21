@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -85,16 +86,20 @@ export class ServerLifetimeService extends Disposable implements IServerLifetime
 		this._shutdownGeneration++;
 		const wasEmpty = this._totalCount === 0;
 		const current = this._consumers.get(consumer) ?? 0;
+		consoleObservableLogger.debug(`active(consumer=${consumer}): current → ${current}`);
 		this._consumers.set(consumer, current + 1);
 		this._totalCount++;
 
 		this._logService.debug(`ServerLifetime: consumer '${consumer}' active (total: ${this._totalCount})`);
 
 		if (wasEmpty) {
+			consoleObservableLogger.debug(`>>> Entering active(consumer=${consumer})`);
+			consoleObservableLogger.debug(`<<< Exiting active(consumer=${consumer})`);
 			this._cancelShutdown();
 		}
 
 		let disposed = false;
+		consoleObservableLogger.debug(`active(consumer=${consumer}): disposed → ${disposed}`);
 		return toDisposable(() => {
 			if (disposed) {
 				return;
@@ -102,6 +107,7 @@ export class ServerLifetimeService extends Disposable implements IServerLifetime
 			disposed = true;
 
 			const count = this._consumers.get(consumer);
+			consoleObservableLogger.debug(`active(consumer=${consumer}): count → ${count}`);
 			if (count !== undefined) {
 				if (count <= 1) {
 					this._consumers.delete(consumer);
@@ -122,8 +128,10 @@ export class ServerLifetimeService extends Disposable implements IServerLifetime
 	delay(): void {
 		this._shutdownGeneration++;
 		if (this._shutdownTimer) {
+			consoleObservableLogger.debug('>>> Entering delay()');
 			this._logService.debug('ServerLifetime: delay requested, resetting shutdown timer');
 			this._cancelShutdown();
+			consoleObservableLogger.debug('<<< Exiting delay()');
 			this._scheduleShutdown(false);
 		} else if (this._shutdownPromise) {
 			this._logService.debug('ServerLifetime: delay requested during shutdown, aborting pending exit');
@@ -132,19 +140,25 @@ export class ServerLifetimeService extends Disposable implements IServerLifetime
 
 	private _scheduleShutdown(initial: boolean): void {
 		if (this._options.shutdownWithoutDelay && !initial) {
+			consoleObservableLogger.debug(`>>> Entering _scheduleShutdown(initial=${initial})`);
+			consoleObservableLogger.debug(`<<< Exiting _scheduleShutdown(initial=${initial})`);
 			this._tryShutdown();
 		} else {
 			this._logService.debug('ServerLifetime: scheduling shutdown timer');
 			this._shutdownTimer = setTimeout(() => {
 				this._shutdownTimer = undefined;
 				this._tryShutdown();
+				consoleObservableLogger.debug(`_scheduleShutdown(initial=${initial}): this._shutdownTimer → ${this._shutdownTimer}`);
 			}, SHUTDOWN_TIMEOUT);
 		}
 	}
 
 	private _tryShutdown(): void {
 		if (this._totalCount > 0) {
+			consoleObservableLogger.debug('>>> Entering _tryShutdown()');
 			this._logService.debug('ServerLifetime: consumer became active, aborting shutdown');
+			consoleObservableLogger.error('Exception in _tryShutdown()');
+			consoleObservableLogger.debug('<<< Exiting _tryShutdown()');
 			return;
 		}
 		if (this._shutdownPromise) {
@@ -159,6 +173,7 @@ export class ServerLifetimeService extends Disposable implements IServerLifetime
 		}))).then(() => {
 			this._shutdownPromise = undefined;
 			if (this._totalCount > 0 || generation !== this._shutdownGeneration) {
+				consoleObservableLogger.debug(`_tryShutdown(): this._shutdownPromise → ${this._shutdownPromise}`);
 				this._logService.info('ServerLifetime: consumer became active during shutdown, aborting exit');
 				this._onDidAbortShutdown.fire();
 				if (this._totalCount === 0 && this._options.enableAutoShutdown) {
@@ -173,9 +188,11 @@ export class ServerLifetimeService extends Disposable implements IServerLifetime
 
 	private _cancelShutdown(): void {
 		if (this._shutdownTimer) {
+			consoleObservableLogger.debug('>>> Entering _cancelShutdown()');
 			this._logService.debug('ServerLifetime: cancelling shutdown timer');
 			clearTimeout(this._shutdownTimer);
 			this._shutdownTimer = undefined;
+			consoleObservableLogger.debug(`_cancelShutdown(): this._shutdownTimer → ${this._shutdownTimer}`);
 		}
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ export namespace ClaudeHeaderAttributes {
 }
 
 export function isTarget(value: unknown): value is Target {
+	consoleObservableLogger.debug(`>>> Entering isTarget(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting isTarget(value=${value})`);
 	return value === Target.VSCode || value === Target.GitHubCopilot || value === Target.Claude || value === Target.Undefined;
 }
 
@@ -229,9 +232,11 @@ const recommendedAttributeNames: Record<PromptsType, string[]> = {
 
 export function getValidAttributeNames(promptType: PromptsType, includeNonRecommended: boolean, target: Target): string[] {
 	if (target === Target.Claude) {
+		consoleObservableLogger.debug(`>>> Entering getValidAttributeNames(promptType=${promptType},includeNonRecommended=${includeNonRecommended},target=${target})`);
 		if (promptType === PromptsType.instructions) {
 			return Object.keys(claudeRulesAttributes);
 		}
+		consoleObservableLogger.debug(`<<< Exiting getValidAttributeNames(promptType=${promptType},includeNonRecommended=${includeNonRecommended},target=${target})`);
 		return Object.keys(claudeAgentAttributes);
 	} else if (target === Target.GitHubCopilot) {
 		if (promptType === PromptsType.agent) {
@@ -242,6 +247,8 @@ export function getValidAttributeNames(promptType: PromptsType, includeNonRecomm
 }
 
 export function isNonRecommendedAttribute(attributeName: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering isNonRecommendedAttribute(attributeName=${attributeName})`);
+	consoleObservableLogger.debug(`<<< Exiting isNonRecommendedAttribute(attributeName=${attributeName})`);
 	return attributeName === PromptHeaderAttributes.advancedOptions || attributeName === PromptHeaderAttributes.excludeAgent || attributeName === PromptHeaderAttributes.mode || attributeName === PromptHeaderAttributes.infer;
 }
 
@@ -262,6 +269,7 @@ export function getAttributeDefinition(attributeName: string, promptType: Prompt
 		case PromptsType.prompt:
 			return promptFileAttributes[attributeName];
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getAttributeDefinition(attributeName=${attributeName},promptType=${promptType},target=${target})`);
 			return undefined;
 	}
 }
@@ -307,6 +315,7 @@ export const knownClaudeModels = [
 export function mapClaudeModels(claudeModelNames: readonly string[]): readonly string[] {
 	const result = [];
 	for (const name of claudeModelNames) {
+		consoleObservableLogger.debug(`>>> Entering mapClaudeModels(claudeModelNames=${claudeModelNames})`);
 		const claudeModel = knownClaudeModels.find(model => model.name === name);
 		if (claudeModel && claudeModel.modelEquivalent) {
 			result.push(claudeModel.modelEquivalent);
@@ -321,6 +330,7 @@ export function mapClaudeModels(claudeModelNames: readonly string[]): readonly s
 export function mapClaudeTools(claudeToolNames: readonly string[]): string[] {
 	const result: string[] = [];
 	for (const name of claudeToolNames) {
+		consoleObservableLogger.debug(`>>> Entering mapClaudeTools(claudeToolNames=${claudeToolNames})`);
 		const claudeTool = knownClaudeTools.find(tool => tool.name === name);
 		if (claudeTool) {
 			result.push(...claudeTool.toolEquivalent);
@@ -409,14 +419,18 @@ export const claudeRulesAttributes: Record<string, IAttributeDefinition> = {
 };
 
 export function isVSCodeOrDefaultTarget(target: Target): boolean {
+	consoleObservableLogger.debug(`>>> Entering isVSCodeOrDefaultTarget(target=${target})`);
+	consoleObservableLogger.debug(`<<< Exiting isVSCodeOrDefaultTarget(target=${target})`);
 	return target === Target.VSCode || target === Target.Undefined;
 }
 
 export function getTarget(promptType: PromptsType, header: PromptHeader | URI): Target {
 	const uri = header instanceof URI ? header : header.uri;
 	if (promptType === PromptsType.agent) {
+		consoleObservableLogger.debug(`>>> Entering getTarget(promptType=${promptType},header=${header})`);
 		const parentDir = dirname(uri);
 		if (parentDir.path.endsWith(`/${CLAUDE_AGENTS_SOURCE_FOLDER}`)) {
+			consoleObservableLogger.debug(`getTarget(promptType=${promptType},header=${header}): parentDir → ${parentDir}`);
 			return Target.Claude;
 		}
 		if (!(header instanceof URI)) {
@@ -425,6 +439,7 @@ export function getTarget(promptType: PromptsType, header: PromptHeader | URI): 
 				return target;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting getTarget(promptType=${promptType},header=${header})`);
 		return Target.Undefined;
 	} else if (promptType === PromptsType.instructions) {
 		if (isInClaudeRulesFolder(uri)) {

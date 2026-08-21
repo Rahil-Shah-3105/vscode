@@ -12,6 +12,7 @@ import { AGENT_HOST_MERGE_CHANGESET_OPERATION_ID, IChangesetOperationHandler } f
 import { IAgentHostGitService, tryResolvePrimaryWorktreeRoot } from '../common/agentHostGitService.js';
 import { parseChangesetUri } from '../common/changesetUri.js';
 import type { InvokeChangesetOperationParams, InvokeChangesetOperationResult } from '../common/state/protocol/channels-changeset/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AHP_SESSION_NOT_FOUND, JsonRpcErrorCodes, ProtocolError } from '../common/state/sessionProtocol.js';
 import { hasSessionPullRequestForBranch, readSessionGitHubState, readSessionGitState, type SessionState } from '../common/state/sessionState.js';
 
@@ -138,13 +139,17 @@ export class AgentHostMergeOperationHandler implements IChangesetOperationHandle
 
 	private _throwIfPullRequestExists(sessionUri: string, branchName: string): void {
 		const gitHubState = readSessionGitHubState(this._getSessionState(sessionUri)?._meta);
+		consoleObservableLogger.debug(`_throwIfPullRequestExists(sessionUri=${sessionUri},branchName=${branchName}): gitHubState → ${gitHubState}`);
 		if (hasSessionPullRequestForBranch(gitHubState, branchName)) {
+			consoleObservableLogger.debug(`>>> Entering _throwIfPullRequestExists(sessionUri=${sessionUri},branchName=${branchName})`);
+			consoleObservableLogger.debug(`<<< Exiting _throwIfPullRequestExists(sessionUri=${sessionUri},branchName=${branchName})`);
 			throw new ProtocolError(JsonRpcErrorCodes.InvalidParams, localize('agentHost.changeset.merge.pullRequestExists', "Merge Changes is no longer available because a pull request exists for branch '{0}'.", branchName));
 		}
 	}
 
 	private _throwIfCancelled(token: CancellationToken): void {
 		if (token.isCancellationRequested) {
+			consoleObservableLogger.debug(`<<< Exiting _throwIfCancelled(token=<redacted>)`);
 			throw new ProtocolError(JsonRpcErrorCodes.InternalError, localize('agentHost.changeset.merge.cancelled', "Merge operation was cancelled."));
 		}
 	}

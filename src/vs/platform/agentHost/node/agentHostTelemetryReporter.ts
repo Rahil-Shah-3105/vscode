@@ -15,6 +15,7 @@ import type { ErrorInfo, MessageAttachment, SessionInputRequestKind, ToolDefinit
 import { ActionType } from '../common/state/sessionActions.js';
 import { isAhpChatChannel, isSubagentChatUri, isSubagentSession, parseRequiredSessionUriFromChatUri, type ISessionWithDefaultChat } from '../common/state/sessionState.js';
 import type { ToolInvokedResult } from './agentHostToolCallTracker.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { multiplexProperties, type IAgentHostRestrictedTelemetry, type IAgentHostRestrictedTelemetryContext } from './agentHostRestrictedTelemetry.js';
 import { AgentHostClientType } from '../common/agentHostClientInfo.js';
 import { AgentHostClientConnectionKind, AgentHostLaunchKind, AgentHostTransportKind, type IAgentHostClientTelemetryContext } from '../common/agentHostTelemetry.js';
@@ -336,6 +337,8 @@ export type AgentHostTurnActivityTelemetryKind = 'none' | 'other' | typeof turnA
 
 function normalizeTurnActivityKind(activityKind: string): AgentHostTurnActivityTelemetryKind {
 	if (activityKind === 'none') {
+		consoleObservableLogger.debug(`>>> Entering normalizeTurnActivityKind(activityKind=${activityKind})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeTurnActivityKind(activityKind=${activityKind})`);
 		return 'none';
 	}
 
@@ -744,6 +747,8 @@ export interface IAgentHostStalledToolCallCompletedReport extends IAgentHostTurn
 
 function toTelemetryModel(model: string | undefined, modelTelemetryKind: AgentHostModelTelemetryKind | undefined): string | TelemetryTrustedValue<string> | undefined {
 	if (model === undefined) {
+		consoleObservableLogger.debug(`>>> Entering toTelemetryModel(model=${model},modelTelemetryKind=${modelTelemetryKind})`);
+		consoleObservableLogger.debug(`<<< Exiting toTelemetryModel(model=${model},modelTelemetryKind=${modelTelemetryKind})`);
 		return undefined;
 	}
 	if (modelTelemetryKind === 'trusted') {
@@ -753,6 +758,8 @@ function toTelemetryModel(model: string | undefined, modelTelemetryKind: AgentHo
 }
 
 export function toInitiatorTelemetry(clientContext: IAgentHostClientTelemetryContext | undefined): IAgentHostInitiatorTelemetry {
+	consoleObservableLogger.debug(`>>> Entering toInitiatorTelemetry(clientContext=${clientContext})`);
+	consoleObservableLogger.debug(`<<< Exiting toInitiatorTelemetry(clientContext=${clientContext})`);
 	return {
 		...(clientContext?.clientType !== undefined && clientContext.clientType !== AgentHostClientType.Unknown ? { initiatorClientType: clientContext.clientType } : {}),
 		...(clientContext?.connectionKind !== undefined && clientContext.connectionKind !== AgentHostClientConnectionKind.Unknown ? { initiatorConnectionKind: clientContext.connectionKind } : {}),
@@ -774,6 +781,7 @@ export class AgentHostTelemetryReporter {
 	}
 
 	executionModeChanged(provider: string, session: string, previousMode: SessionMode, newMode: SessionMode, turnCount: number, clientContext?: IAgentHostClientTelemetryContext): void {
+		consoleObservableLogger.debug(`>>> Entering executionModeChanged(provider=${provider},session=${session},previousMode=${previousMode},newMode=${newMode},turnCount=${turnCount},clientContext=${clientContext})`);
 		this._telemetryService.publicLog2<IAgentHostExecutionModeChangedEvent, IAgentHostExecutionModeChangedClassification>('agentHost.executionModeChanged', {
 			...toInitiatorTelemetry(clientContext),
 			provider,
@@ -783,9 +791,11 @@ export class AgentHostTelemetryReporter {
 			newMode,
 			turnCount,
 		});
+		consoleObservableLogger.debug(`<<< Exiting executionModeChanged(provider=${provider},session=${session},previousMode=${previousMode},newMode=${newMode},turnCount=${turnCount},clientContext=${clientContext})`);
 	}
 
 	userMessageSent(provider: string, clientId: string | undefined, clientContext: IAgentHostClientTelemetryContext, session: string, turnId: string, sessionState: ISessionWithDefaultChat | undefined, source: AgentHostUserMessageSentSource, attachments: readonly MessageAttachment[] | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering userMessageSent(provider=${provider},clientId=${clientId},clientContext=${clientContext},session=${session},turnId=${turnId},sessionState=${sessionState},source=${source},attachments=${attachments})`);
 		const attachmentCount = attachments?.length ?? 0;
 		const activeClients = sessionState?.activeClients ?? [];
 		const sessionUri = isAhpChatChannel(session) ? parseRequiredSessionUriFromChatUri(session) : session;
@@ -809,15 +819,18 @@ export class AgentHostTelemetryReporter {
 			} : {}),
 			attachmentCount,
 		});
+		consoleObservableLogger.debug(`userMessageSent(provider=${provider},clientId=${clientId},clientContext=${clientContext},session=${session},turnId=${turnId},sessionState=${sessionState},source=${source},attachments=${attachments}): sessionUri → ${sessionUri}`);
 		this._restricted?.sendGHTelemetryEvent('agentHost.userMessageSent', {
 			provider,
 			initiatorClientType: clientContext.clientType,
 			conversationId: AgentSession.id(sessionUri),
 			turnId,
 		});
+		consoleObservableLogger.debug(`<<< Exiting userMessageSent(provider=${provider},clientId=${clientId},clientContext=${clientContext},session=${session},turnId=${turnId},sessionState=${sessionState},source=${source},attachments=${attachments})`);
 	}
 
 	clientConnection(report: IAgentHostClientConnectionReport): void {
+		consoleObservableLogger.debug(`>>> Entering clientConnection(report=${report})`);
 		this._telemetryService.publicLog2<IAgentHostClientConnectionEvent, IAgentHostClientConnectionClassification>('agentHost.clientConnection', {
 			action: report.action,
 			hostLaunchKind: report.context.hostLaunchKind,
@@ -837,6 +850,7 @@ export class AgentHostTelemetryReporter {
 			connectionDurationMs: report.connectionDurationMs,
 			subscriptionCount: report.subscriptionCount,
 		});
+		consoleObservableLogger.debug(`<<< Exiting clientConnection(report=${report})`);
 	}
 
 	/**
@@ -854,6 +868,8 @@ export class AgentHostTelemetryReporter {
 	async assistantMessageReceived(session: string, clientType: AgentHostClientType, clientRequestId: string | undefined, tools: readonly ToolDefinition[]): Promise<void> {
 		const restricted = this._restricted;
 		if (!restricted || !clientRequestId || tools.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering assistantMessageReceived(session=${session},clientType=${clientType},clientRequestId=${clientRequestId},tools=${tools})`);
+			consoleObservableLogger.debug(`<<< Exiting assistantMessageReceived(session=${session},clientType=${clientType},clientRequestId=${clientRequestId},tools=${tools})`);
 			return;
 		}
 		restricted.sendEnhancedGHTelemetryEvent('request.options.tools', await multiplexProperties({
@@ -880,6 +896,8 @@ export class AgentHostTelemetryReporter {
 	async userMessageText(session: string, clientType: AgentHostClientType, content: string, turnIndex: number): Promise<void> {
 		const restricted = this._restricted;
 		if (!restricted || !content) {
+			consoleObservableLogger.debug(`>>> Entering userMessageText(session=${session},clientType=${clientType},content=${content},turnIndex=${turnIndex})`);
+			consoleObservableLogger.debug(`<<< Exiting userMessageText(session=${session},clientType=${clientType},content=${content},turnIndex=${turnIndex})`);
 			return;
 		}
 		const properties = await multiplexProperties({
@@ -908,6 +926,8 @@ export class AgentHostTelemetryReporter {
 	async modelMessageText(session: string, clientType: AgentHostClientType, content: string, turnIndex: number, clientRequestId: string | undefined): Promise<void> {
 		const restricted = this._restricted;
 		if (!restricted || !content) {
+			consoleObservableLogger.debug(`>>> Entering modelMessageText(session=${session},clientType=${clientType},content=${content},turnIndex=${turnIndex},clientRequestId=${clientRequestId})`);
+			consoleObservableLogger.debug(`<<< Exiting modelMessageText(session=${session},clientType=${clientType},content=${content},turnIndex=${turnIndex},clientRequestId=${clientRequestId})`);
 			return;
 		}
 		const properties = await multiplexProperties({
@@ -928,10 +948,14 @@ export class AgentHostTelemetryReporter {
 	 */
 	async toolCallDetails(report: IAgentHostToolCallDetailsReport): Promise<void> {
 		if (report.availableTools.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering toolCallDetails(report=${report})`);
+			consoleObservableLogger.debug(`<<< Exiting toolCallDetails(report=${report})`);
 			return;
 		}
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
+		consoleObservableLogger.debug(`toolCallDetails(report=${report}): session → ${session}`);
 		const conversationId = AgentSession.id(session);
+		consoleObservableLogger.debug(`toolCallDetails(report=${report}): conversationId → ${conversationId}`);
 		const toolCounts = JSON.stringify(report.toolCounts);
 		this._telemetryService.publicLog2<IAgentHostToolCallDetailsEvent, IAgentHostToolCallDetailsClassification>('toolCallDetails', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -953,6 +977,7 @@ export class AgentHostTelemetryReporter {
 			parallelToolCallsTotal: report.parallelToolCallsTotal,
 		});
 
+		consoleObservableLogger.debug(`toolCallDetails(report=${report}): toolCounts → ${toolCounts}`);
 		const restricted = this._restricted;
 		if (!restricted) {
 			return;
@@ -983,7 +1008,9 @@ export class AgentHostTelemetryReporter {
 
 	/** Emits the workbench-compatible tool-approval telemetry from the agent host on the standard telemetry channel. */
 	toolApproval(report: IAgentHostToolApprovalReport): void {
+		consoleObservableLogger.debug(`>>> Entering toolApproval(report=${report})`);
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
+		consoleObservableLogger.debug(`toolApproval(report=${report}): session → ${session}`);
 		const agentSessionId = AgentSession.id(session);
 		this._telemetryService.publicLog2<IAgentHostToolApprovalEvent, IAgentHostToolApprovalClassification>('chat.toolApproval', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1003,18 +1030,22 @@ export class AgentHostTelemetryReporter {
 			sandboxWrapped: undefined,
 			requestUnsandboxedExecution: report.requestUnsandboxedExecution,
 		});
+		consoleObservableLogger.debug(`<<< Exiting toolApproval(report=${report})`);
 	}
 
 	/** Emits the extension's restricted `automode.routerDecisionRestricted` event from authoritative SDK fields. */
 	autoModeRouterDecision(report: IAgentHostAutoModeRouterDecisionReport): void {
 		const restricted = this._restricted;
 		if (!restricted) {
+			consoleObservableLogger.debug(`>>> Entering autoModeRouterDecision(report=${report})`);
+			consoleObservableLogger.debug(`<<< Exiting autoModeRouterDecision(report=${report})`);
 			return;
 		}
 
 		const categoryScores = report.categoryScores ?? {};
 		const isBinary = categoryScores.needs_reasoning !== undefined || categoryScores.no_reasoning !== undefined;
 		const scoreKeys = Object.keys(categoryScores).filter(key => categoryScores[key] !== undefined);
+		consoleObservableLogger.debug(`autoModeRouterDecision(report=${report}): scoreKeys → ${scoreKeys}`);
 		const candidateModels = report.candidateModels ?? [];
 		const properties = {
 			conversationId: AgentSession.id(report.session),
@@ -1061,13 +1092,17 @@ export class AgentHostTelemetryReporter {
 	skillContentRead(report: IAgentHostSkillContentReadReport): void {
 		const restricted = this._restricted;
 		if (!restricted || !report.name) {
+			consoleObservableLogger.debug(`>>> Entering skillContentRead(report=${report})`);
+			consoleObservableLogger.debug(`<<< Exiting skillContentRead(report=${report})`);
 			return;
 		}
 		const contentHash = report.content ? String(hash(report.content)) : '';
 		const skillStorage = report.source ?? '';
+		consoleObservableLogger.debug(`skillContentRead(report=${report}): skillStorage → ${skillStorage}`);
 		// Match the extension: the version is only reported when the (plugin) id is known, so we
 		// never emit a `skillExtensionVersion` without a corresponding `skillExtensionId`.
 		const skillExtensionVersion = report.pluginName ? (report.pluginVersion ?? '') : '';
+		consoleObservableLogger.debug(`skillContentRead(report=${report}): skillExtensionVersion → ${skillExtensionVersion}`);
 		const plaintextProps = {
 			initiatorClientType: report.clientType,
 			skillName: report.name,
@@ -1092,6 +1127,8 @@ export class AgentHostTelemetryReporter {
 	async reportRepoInfo(context: IAgentHostRestrictedTelemetryContext, report: IAgentHostRepoInfoReport): Promise<void> {
 		const restricted = this._restricted;
 		if (!restricted) {
+			consoleObservableLogger.debug(`>>> Entering reportRepoInfo(context=${context},report=${report})`);
+			consoleObservableLogger.debug(`<<< Exiting reportRepoInfo(context=${context},report=${report})`);
 			return;
 		}
 		const properties = {
@@ -1126,8 +1163,10 @@ export class AgentHostTelemetryReporter {
 
 	turnCompleted(report: IAgentHostTurnCompletedReport): void {
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
+		consoleObservableLogger.debug(`turnCompleted(report=${report}): session → ${session}`);
 		const chatSessionId = getTelemetryChatSessionId(report.session);
 		const isSubagent = isSubagentChatUri(report.session) || isSubagentSession(session);
+		consoleObservableLogger.debug(`turnCompleted(report=${report}): isSubagent → ${isSubagent}`);
 		const model = toTelemetryModel(report.model, report.modelTelemetryKind);
 		this._telemetryService.publicLog2<IAgentHostTurnCompletedEvent, IAgentHostTurnCompletedClassification>('agentHost.turnCompleted', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1152,7 +1191,9 @@ export class AgentHostTelemetryReporter {
 			modelCallCount: report.modelCallCount,
 		});
 		if (report.failure) {
+			consoleObservableLogger.debug(`>>> Entering turnCompleted(report=${report})`);
 			const { providerCallId, serviceRequestId } = readAgentErrorTelemetryMeta(report.failure.error);
+			consoleObservableLogger.debug(`<<< Exiting turnCompleted(report=${report})`);
 			this._telemetryService.publicLogError2<IAgentHostTurnFailedEvent, IAgentHostTurnFailedClassification>('agentHost.turnFailed', {
 				...toInitiatorTelemetry(report.clientContext),
 				provider: report.provider,
@@ -1178,6 +1219,7 @@ export class AgentHostTelemetryReporter {
 	 * expected waits and which indicate a real hang.
 	 */
 	turnHung(report: IAgentHostTurnHungReport): void {
+		consoleObservableLogger.debug(`>>> Entering turnHung(report=${report})`);
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
 		this._telemetryService.publicLog2<IAgentHostTurnHungEvent, IAgentHostTurnHungClassification>('agentHost.turnHung', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1201,10 +1243,12 @@ export class AgentHostTelemetryReporter {
 			modelSelectionKind: report.modelSelectionKind,
 			permissionLevel: report.permissionLevel,
 		});
+		consoleObservableLogger.debug(`<<< Exiting turnHung(report=${report})`);
 	}
 
 	/** Paired recovery event for a turn previously reported by {@link turnHung}. */
 	hungTurnCompleted(report: IAgentHostHungTurnCompletedReport): void {
+		consoleObservableLogger.debug(`>>> Entering hungTurnCompleted(report=${report})`);
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
 		this._telemetryService.publicLog2<IAgentHostHungTurnCompletedEvent, IAgentHostHungTurnCompletedClassification>('agentHost.hungTurnCompleted', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1219,9 +1263,11 @@ export class AgentHostTelemetryReporter {
 			totalTimeMs: report.totalTimeMs,
 			timeAfterHangMs: report.timeAfterHangMs,
 		});
+		consoleObservableLogger.debug(`<<< Exiting hungTurnCompleted(report=${report})`);
 	}
 
 	toolInvoked(report: IAgentHostToolInvokedReport): void {
+		consoleObservableLogger.debug(`>>> Entering toolInvoked(report=${report})`);
 		// `chatSessionId` is the full session URI string (matching the value
 		// previously emitted by `CopilotAgentSession`). Action signals are keyed
 		// by their chat-channel URI, so normalize it back to the session URI.
@@ -1240,9 +1286,11 @@ export class AgentHostTelemetryReporter {
 			turnId: report.turnId,
 			model: toTelemetryModel(report.model, report.modelTelemetryKind),
 		});
+		consoleObservableLogger.debug(`<<< Exiting toolInvoked(report=${report})`);
 	}
 
 	askQuestionsToolInvoked(report: IAgentHostAskQuestionsToolInvokedReport): void {
+		consoleObservableLogger.debug(`>>> Entering askQuestionsToolInvoked(report=${report})`);
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
 		this._telemetryService.publicLog2<IAgentHostAskQuestionsToolInvokedEvent, IAgentHostAskQuestionsToolInvokedClassification>('askQuestionsToolInvoked', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1258,9 +1306,11 @@ export class AgentHostTelemetryReporter {
 			agentSessionId: AgentSession.id(session),
 			isSubagentSession: isSubagentChatUri(report.session) || isSubagentSession(session),
 		});
+		consoleObservableLogger.debug(`<<< Exiting askQuestionsToolInvoked(report=${report})`);
 	}
 
 	toolCallStalled(report: IAgentHostToolCallStalledReport): void {
+		consoleObservableLogger.debug(`>>> Entering toolCallStalled(report=${report})`);
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
 		this._telemetryService.publicLog2<IAgentHostToolCallStalledEvent, IAgentHostToolCallStalledClassification>('agentHost.toolCallStalled', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1272,9 +1322,11 @@ export class AgentHostTelemetryReporter {
 			toolSourceKind: report.toolSourceKind,
 			stalledTimeMs: report.stalledTimeMs,
 		});
+		consoleObservableLogger.debug(`<<< Exiting toolCallStalled(report=${report})`);
 	}
 
 	stalledToolCallCompleted(report: IAgentHostStalledToolCallCompletedReport): void {
+		consoleObservableLogger.debug(`>>> Entering stalledToolCallCompleted(report=${report})`);
 		const session = isAhpChatChannel(report.session) ? parseRequiredSessionUriFromChatUri(report.session) : report.session;
 		this._telemetryService.publicLog2<IAgentHostStalledToolCallCompletedEvent, IAgentHostStalledToolCallCompletedClassification>('agentHost.stalledToolCallCompleted', {
 			...toInitiatorTelemetry(report.clientContext),
@@ -1288,5 +1340,6 @@ export class AgentHostTelemetryReporter {
 			totalTimeMs: report.totalTimeMs,
 			timeAfterStallMs: report.timeAfterStallMs,
 		});
+		consoleObservableLogger.debug(`<<< Exiting stalledToolCallCompleted(report=${report})`);
 	}
 }

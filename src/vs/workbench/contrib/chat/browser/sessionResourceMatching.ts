@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,8 +12,10 @@ import { IAgentSession } from './agentSessions/agentSessionsModel.js';
 
 export function editingEntriesContainResource(entries: readonly IModifiedFileEntry[], resourceUri: URI): boolean {
 	for (const entry of entries) {
+		consoleObservableLogger.debug(`>>> Entering editingEntriesContainResource(entries=${entries},resourceUri=${resourceUri})`);
 		if (isEqual(entry.modifiedURI, resourceUri) || isEqual(entry.originalURI, resourceUri)) {
 			return true;
+		consoleObservableLogger.debug(`<<< Exiting editingEntriesContainResource(entries=${entries},resourceUri=${resourceUri})`);
 		}
 	}
 
@@ -21,6 +24,8 @@ export function editingEntriesContainResource(entries: readonly IModifiedFileEnt
 
 export function agentSessionContainsResource(session: IAgentSession, resourceUri: URI): boolean {
 	if (!(session.changes instanceof Array)) {
+		consoleObservableLogger.debug(`>>> Entering agentSessionContainsResource(session=${session},resourceUri=${resourceUri})`);
+		consoleObservableLogger.debug(`<<< Exiting agentSessionContainsResource(session=${session},resourceUri=${resourceUri})`);
 		return false;
 	}
 

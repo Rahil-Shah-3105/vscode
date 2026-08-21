@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,14 +22,20 @@ import { ChatStreamStatsTracker, IChatStreamStats } from './chatStreamStats.js';
 import { countWords } from './chatWordCounter.js';
 
 export function isRequestVM(item: unknown): item is IChatRequestViewModel {
+	consoleObservableLogger.debug(`>>> Entering isRequestVM(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isRequestVM(item=${item})`);
 	return !!item && typeof item === 'object' && 'message' in item;
 }
 
 export function isResponseVM(item: unknown): item is IChatResponseViewModel {
+	consoleObservableLogger.debug(`>>> Entering isResponseVM(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isResponseVM(item=${item})`);
 	return !!item && typeof (item as IChatResponseViewModel).setVote !== 'undefined';
 }
 
 export function isPendingDividerVM(item: unknown): item is IChatPendingDividerViewModel {
+	consoleObservableLogger.debug(`>>> Entering isPendingDividerVM(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isPendingDividerVM(item=${item})`);
 	return !!item && typeof item === 'object' && (item as IChatPendingDividerViewModel).kind === 'pendingDivider';
 }
 
@@ -39,6 +46,8 @@ interface IChatViewModelItemWithPendingState {
 }
 
 function isPendingChatViewModelItem(item: IChatViewModelItemWithPendingState): boolean {
+	consoleObservableLogger.debug(`>>> Entering isPendingChatViewModelItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isPendingChatViewModelItem(item=${item})`);
 	return item.kind === 'pendingDivider' || item.pendingKind !== undefined;
 }
 
@@ -58,11 +67,15 @@ export function getStickyScrollTargetItem<T extends IChatViewModelItemWithPendin
 }
 
 export function isChatTreeItem(item: unknown): item is IChatRequestViewModel | IChatResponseViewModel {
+	consoleObservableLogger.debug(`>>> Entering isChatTreeItem(item=${item})`);
+	consoleObservableLogger.debug(`<<< Exiting isChatTreeItem(item=${item})`);
 	return isRequestVM(item) || isResponseVM(item);
 }
 
 export function assertIsResponseVM(item: unknown): asserts item is IChatResponseViewModel {
 	if (!isResponseVM(item)) {
+		consoleObservableLogger.debug(`>>> Entering assertIsResponseVM(item=${item})`);
+		consoleObservableLogger.debug(`<<< Exiting assertIsResponseVM(item=${item})`);
 		throw new Error('Expected item to be IChatResponseViewModel');
 	}
 }
@@ -301,20 +314,26 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 	}
 
 	get model(): IChatModel {
+		consoleObservableLogger.debug('<<< Exiting model()');
 		return this._model;
 	}
 
 	setInputPlaceholder(text: string): void {
+		consoleObservableLogger.debug(`>>> Entering setInputPlaceholder(text=${text})`);
 		this._inputPlaceholder = text;
 		this._onDidChange.fire({ kind: 'changePlaceholder' });
+		consoleObservableLogger.debug(`setInputPlaceholder(text=${text}): this._inputPlaceholder → ${this._inputPlaceholder}`);
 	}
 
 	resetInputPlaceholder(): void {
+		consoleObservableLogger.debug('>>> Entering resetInputPlaceholder()');
 		this._inputPlaceholder = undefined;
 		this._onDidChange.fire({ kind: 'changePlaceholder' });
+		consoleObservableLogger.debug(`resetInputPlaceholder(): this._inputPlaceholder → ${this._inputPlaceholder}`);
 	}
 
 	get sessionResource(): URI {
+		consoleObservableLogger.debug('<<< Exiting sessionResource()');
 		return this._model.sessionResource;
 	}
 
@@ -324,9 +343,11 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_model=${_model},_options=${_options},instantiationService=${instantiationService})`);
 
 		_model.getRequests().forEach((request, i) => {
 			const requestModel = this.instantiationService.createInstance(ChatRequestViewModel, request);
+			consoleObservableLogger.debug(`constructor(_model=${_model},_options=${_options},instantiationService=${instantiationService}): requestModel → ${requestModel}`);
 			this._items.push(requestModel);
 
 			if (request.response) {
@@ -348,13 +369,16 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 				this.onAddResponse(e.response);
 			} else if (e.kind === 'removeRequest') {
 				const requestIdx = this._items.findIndex(item => isRequestVM(item) && item.id === e.requestId);
+				consoleObservableLogger.debug(`constructor(_model=${_model},_options=${_options},instantiationService=${instantiationService}): requestIdx → ${requestIdx}`);
 				if (requestIdx >= 0) {
 					this._items.splice(requestIdx, 1);
 				}
 
 				const responseIdx = e.responseId && this._items.findIndex(item => isResponseVM(item) && item.id === e.responseId);
+				consoleObservableLogger.debug(`constructor(_model=${_model},_options=${_options},instantiationService=${instantiationService}): responseIdx → ${responseIdx}`);
 				if (typeof responseIdx === 'number' && responseIdx >= 0) {
 					const items = this._items.splice(responseIdx, 1);
+					consoleObservableLogger.debug(`constructor(_model=${_model},_options=${_options},instantiationService=${instantiationService}): items → ${items}`);
 					const item = items[0];
 					if (item instanceof ChatResponseViewModel) {
 						item.dispose();
@@ -368,22 +392,27 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 						: e.kind === 'setHidden' ? { kind: 'setHidden' }
 							: null;
 			this._onDidChange.fire(modelEventToVmEvent);
+			consoleObservableLogger.debug(`<<< Exiting constructor(_model=${_model},_options=${_options},instantiationService=${instantiationService})`);
 		}));
 	}
 
 	private onAddResponse(responseModel: IChatResponseModel) {
+		consoleObservableLogger.debug(`>>> Entering onAddResponse(responseModel=${responseModel})`);
 		const response = this.instantiationService.createInstance(ChatResponseViewModel, responseModel, this);
 		this._register(response.onDidChange(() => {
 			return this._onDidChange.fire(null);
 		}));
 		this._items.push(response);
+		consoleObservableLogger.debug(`onAddResponse(responseModel=${responseModel}): response → ${response}`);
 	}
 
 	getItems(): (IChatRequestViewModel | IChatResponseViewModel | IChatPendingDividerViewModel)[] {
 		let items: (IChatRequestViewModel | IChatResponseViewModel | IChatPendingDividerViewModel)[] = this._items.filter((item) => {
+			consoleObservableLogger.debug('>>> Entering getItems()');
 			if (item.isHiddenFromTranscript || (item.shouldBeRemovedOnSend && !item.shouldBeRemovedOnSend.afterUndoStop)) {
 				return false;
 			}
+			consoleObservableLogger.debug('<<< Exiting getItems()');
 			return true;
 		});
 		if (this._options?.maxVisibleItems !== undefined && items.length > this._options.maxVisibleItems) {
@@ -391,10 +420,13 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 		}
 
 		const pendingRequests = this._model.getPendingRequests().filter(pending => !pending.request.isHiddenFromTranscript);
+		consoleObservableLogger.debug(`getItems(): pendingRequests → ${pendingRequests}`);
 		if (pendingRequests.length > 0) {
 			// Separate steering and queued requests
 			const steeringRequests = pendingRequests.filter(p => p.kind === ChatRequestQueueKind.Steering);
+			consoleObservableLogger.debug(`getItems(): steeringRequests → ${steeringRequests}`);
 			const queuedRequests = pendingRequests.filter(p => p.kind === ChatRequestQueueKind.Queued);
+			consoleObservableLogger.debug(`getItems(): queuedRequests → ${queuedRequests}`);
 
 			// Add steering requests with their divider first
 			if (steeringRequests.length > 0) {
@@ -403,6 +435,8 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 				for (const pending of steeringRequests) {
 					const requestVM = this.instantiationService.createInstance(ChatRequestViewModel, pending.request, pending.kind);
 					items.push(requestVM);
+					consoleObservableLogger.debug('>>> Entering isSystemInitiated()');
+					consoleObservableLogger.debug('<<< Exiting isSystemInitiated()');
 				}
 			}
 
@@ -411,6 +445,7 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 				items.push({ kind: 'pendingDivider', id: 'pending-divider-queued', sessionResource: this._model.sessionResource, isComplete: true, dividerKind: ChatRequestQueueKind.Queued, currentRenderedHeight: undefined });
 				for (const pending of queuedRequests) {
 					const requestVM = this.instantiationService.createInstance(ChatRequestViewModel, pending.request, pending.kind);
+					consoleObservableLogger.debug(`getItems(): requestVM → ${requestVM}`);
 					items.push(requestVM);
 				}
 			}
@@ -427,21 +462,27 @@ export class ChatViewModel extends Disposable implements IChatViewModel {
 
 	setEditing(editing: IChatRequestViewModel | undefined): void {
 		if (this.editing && editing && this.editing.id === editing.id) {
+			consoleObservableLogger.debug(`>>> Entering setEditing(editing=${editing})`);
 			return; // already editing this request
 		}
 
 		this._editing = editing;
+		consoleObservableLogger.debug(`setEditing(editing=${editing}): this._editing → ${this._editing}`);
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		dispose(this._items.filter((item): item is ChatResponseViewModel => item instanceof ChatResponseViewModel));
 		this._items.length = 0;
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 export class ChatRequestViewModel implements IChatRequestViewModel {
 	get id() {
+		consoleObservableLogger.debug('>>> Entering id()');
+		consoleObservableLogger.debug('<<< Exiting id()');
 		return this._model.id;
 	}
 
@@ -449,6 +490,8 @@ export class ChatRequestViewModel implements IChatRequestViewModel {
 	 * An ID that changes when the request should be re-rendered.
 	 */
 	get dataId() {
+		consoleObservableLogger.debug('>>> Entering dataId()');
+		consoleObservableLogger.debug('<<< Exiting dataId()');
 		return `${this.id}_${this._model.version + (this._model.response?.isComplete ? 1 : 0)}`;
 	}
 
@@ -457,6 +500,8 @@ export class ChatRequestViewModel implements IChatRequestViewModel {
 	}
 
 	get username() {
+		consoleObservableLogger.debug('>>> Entering username()');
+		consoleObservableLogger.debug('<<< Exiting username()');
 		return 'User';
 	}
 
@@ -465,97 +510,141 @@ export class ChatRequestViewModel implements IChatRequestViewModel {
 	}
 
 	get message() {
+		consoleObservableLogger.debug('>>> Entering message()');
+		consoleObservableLogger.debug('<<< Exiting message()');
 		return this._model.message;
 	}
 
 	get messageText() {
+		consoleObservableLogger.debug('>>> Entering messageText()');
+		consoleObservableLogger.debug('<<< Exiting messageText()');
 		return this.message.text;
 	}
 
 	get attempt() {
+		consoleObservableLogger.debug('>>> Entering attempt()');
+		consoleObservableLogger.debug('<<< Exiting attempt()');
 		return this._model.attempt;
 	}
 
 	get variables() {
+		consoleObservableLogger.debug('>>> Entering variables()');
+		consoleObservableLogger.debug('<<< Exiting variables()');
 		return this._model.variableData.variables;
 	}
 
 	get contentReferences() {
+		consoleObservableLogger.debug('>>> Entering contentReferences()');
+		consoleObservableLogger.debug('<<< Exiting contentReferences()');
 		return this._model.response?.contentReferences;
 	}
 
 	get confirmation() {
+		consoleObservableLogger.debug('>>> Entering confirmation()');
+		consoleObservableLogger.debug('<<< Exiting confirmation()');
 		return this._model.confirmation;
 	}
 
 	get isComplete() {
+		consoleObservableLogger.debug('>>> Entering isComplete()');
+		consoleObservableLogger.debug('<<< Exiting isComplete()');
 		return this._model.response?.isComplete ?? false;
 	}
 
 	get isCompleteAddedRequest() {
+		consoleObservableLogger.debug('>>> Entering isCompleteAddedRequest()');
+		consoleObservableLogger.debug('<<< Exiting isCompleteAddedRequest()');
 		return this._model.isCompleteAddedRequest;
 	}
 
 	get isTerminalCommand() {
+		consoleObservableLogger.debug('>>> Entering isTerminalCommand()');
+		consoleObservableLogger.debug('<<< Exiting isTerminalCommand()');
 		return this._model.isTerminalCommand;
 	}
 
 	get shouldBeRemovedOnSend() {
+		consoleObservableLogger.debug('>>> Entering shouldBeRemovedOnSend()');
+		consoleObservableLogger.debug('<<< Exiting shouldBeRemovedOnSend()');
 		return this._model.shouldBeRemovedOnSend;
 	}
 
 	get isHiddenFromTranscript() {
+		consoleObservableLogger.debug('>>> Entering isHiddenFromTranscript()');
+		consoleObservableLogger.debug('<<< Exiting isHiddenFromTranscript()');
 		return this._model.isHiddenFromTranscript;
 	}
 
 	get shouldBeBlocked() {
+		consoleObservableLogger.debug('>>> Entering shouldBeBlocked()');
+		consoleObservableLogger.debug('<<< Exiting shouldBeBlocked()');
 		return this._model.shouldBeBlocked;
 	}
 
 	get slashCommand(): IChatAgentCommand | undefined {
+		consoleObservableLogger.debug('<<< Exiting slashCommand()');
 		return this._model.response?.slashCommand;
 	}
 
 	get agentOrSlashCommandDetected(): boolean {
+		consoleObservableLogger.debug('<<< Exiting agentOrSlashCommandDetected()');
 		return this._model.response?.agentOrSlashCommandDetected ?? false;
 	}
 
 	currentRenderedHeight: number | undefined;
 
 	get attachedContext() {
+		consoleObservableLogger.debug('>>> Entering attachedContext()');
+		consoleObservableLogger.debug('<<< Exiting attachedContext()');
 		return this._model.attachedContext;
 	}
 
 	get modelId() {
+		consoleObservableLogger.debug('>>> Entering modelId()');
+		consoleObservableLogger.debug('<<< Exiting modelId()');
 		return this._model.modelId;
 	}
 
 	get resolvedModelId() {
+		consoleObservableLogger.debug('>>> Entering resolvedModelId()');
 		const resolvedModel = this._model.response?.result?.metadata?.resolvedModel;
+		consoleObservableLogger.debug('<<< Exiting resolvedModelId()');
 		return typeof resolvedModel === 'string' ? resolvedModel : undefined;
 	}
 
 	get timestamp() {
+		consoleObservableLogger.debug('>>> Entering timestamp()');
+		consoleObservableLogger.debug('<<< Exiting timestamp()');
 		return this._model.timestamp;
 	}
 
 	get requestTimestamp() {
+		consoleObservableLogger.debug('>>> Entering requestTimestamp()');
+		consoleObservableLogger.debug('<<< Exiting requestTimestamp()');
 		return this._model.requestTimestamp;
 	}
 
 	get origin() {
+		consoleObservableLogger.debug('>>> Entering origin()');
+		consoleObservableLogger.debug('<<< Exiting origin()');
 		return this._model.origin;
 	}
 
 	get pendingKind() {
+		consoleObservableLogger.debug('>>> Entering pendingKind()');
+		consoleObservableLogger.debug('<<< Exiting pendingKind()');
 		return this._pendingKind;
 	}
 
 	get isSystemInitiated() {
+		consoleObservableLogger.debug('>>> Entering isSystemInitiated()');
+		consoleObservableLogger.debug('<<< Exiting isSystemInitiated()');
 		return this._model.isSystemInitiated;
 	}
 
 	get systemInitiatedLabel() {
+		consoleObservableLogger.debug('>>> Entering systemInitiatedLabel()');
+		consoleObservableLogger.debug('<<< Exiting systemInitiatedLabel()');
 		return this._model.systemInitiatedLabel;
 	}
 
@@ -603,6 +692,8 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 	}
 
 	get agent() {
+		consoleObservableLogger.debug('>>> Entering agent()');
+		consoleObservableLogger.debug('<<< Exiting agent()');
 		return this._model.agent;
 	}
 
@@ -639,6 +730,8 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 	}
 
 	get isCanceled() {
+		consoleObservableLogger.debug('>>> Entering isCanceled()');
+		consoleObservableLogger.debug('<<< Exiting isCanceled()');
 		return this._model.isCanceled;
 	}
 
@@ -663,10 +756,14 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 	}
 
 	get replyFollowups() {
+		consoleObservableLogger.debug('>>> Entering replyFollowups()');
+		consoleObservableLogger.debug('<<< Exiting replyFollowups()');
 		return this._model.followups?.filter((f): f is IChatFollowup => f.kind === 'reply');
 	}
 
 	get result() {
+		consoleObservableLogger.debug('>>> Entering result()');
+		consoleObservableLogger.debug('<<< Exiting result()');
 		return this._model.result;
 	}
 
@@ -675,14 +772,20 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 	}
 
 	get vote() {
+		consoleObservableLogger.debug('>>> Entering vote()');
+		consoleObservableLogger.debug('<<< Exiting vote()');
 		return this._model.vote;
 	}
 
 	get requestId() {
+		consoleObservableLogger.debug('>>> Entering requestId()');
+		consoleObservableLogger.debug('<<< Exiting requestId()');
 		return this._model.requestId;
 	}
 
 	get isStale() {
+		consoleObservableLogger.debug('>>> Entering isStale()');
+		consoleObservableLogger.debug('<<< Exiting isStale()');
 		return this._model.isStale;
 	}
 
@@ -704,6 +807,7 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 			return this._usedReferencesExpanded;
 		}
 
+		consoleObservableLogger.debug(`>>> Entering usedReferencesExpanded(v=${v})`);
 		return undefined;
 	}
 
@@ -713,6 +817,7 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 
 	private _vulnerabilitiesListExpanded: boolean = false;
 	get vulnerabilitiesListExpanded(): boolean {
+		consoleObservableLogger.debug(`>>> Entering vulnerabilitiesListExpanded(v=${v})`);
 		return this._vulnerabilitiesListExpanded;
 	}
 
@@ -745,6 +850,7 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 		@IChatAgentNameService private readonly chatAgentNameService: IChatAgentNameService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_model=${_model},session=${session},instantiationService=${instantiationService},chatAgentNameService=${chatAgentNameService})`);
 
 		if (!_model.isComplete) {
 			this.liveUpdateTracker = this.instantiationService.createInstance(ChatStreamStatsTracker);
@@ -752,9 +858,11 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 
 		const wordCountScheduler = this.liveUpdateTracker ? this._register(new RunOnceScheduler(() => {
 			const wordCount = countWords(_model.entireResponse.getMarkdown());
+			consoleObservableLogger.debug(`constructor(_model=${_model},session=${session},instantiationService=${instantiationService},chatAgentNameService=${chatAgentNameService}): wordCount → ${wordCount}`);
 			this.liveUpdateTracker!.update({ totalWordCount: wordCount });
 		}, 0)) : undefined;
 
+		consoleObservableLogger.debug(`constructor(_model=${_model},session=${session},instantiationService=${instantiationService},chatAgentNameService=${chatAgentNameService}): wordCountScheduler → ${wordCountScheduler}`);
 		this._register(_model.onDidChange(() => {
 			wordCountScheduler?.schedule();
 
@@ -762,16 +870,21 @@ export class ChatResponseViewModel extends Disposable implements IChatResponseVi
 			this._modelChangeCount++;
 
 			this._onDidChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting constructor(_model=${_model},session=${session},instantiationService=${instantiationService},chatAgentNameService=${chatAgentNameService})`);
 		}));
 	}
 
 	setVote(vote: ChatAgentVoteDirection): void {
+		consoleObservableLogger.debug(`>>> Entering setVote(vote=${vote})`);
 		this._modelChangeCount++;
 		this._model.setVote(vote);
+		consoleObservableLogger.debug(`<<< Exiting setVote(vote=${vote})`);
 	}
 
 	setEditApplied(edit: IChatTextEditGroup, editCount: number) {
+		consoleObservableLogger.debug(`>>> Entering setEditApplied(edit=${edit},editCount=${editCount})`);
 		this._modelChangeCount++;
 		this._model.setEditApplied(edit, editCount);
+		consoleObservableLogger.debug(`<<< Exiting setEditApplied(edit=${edit},editCount=${editCount})`);
 	}
 }

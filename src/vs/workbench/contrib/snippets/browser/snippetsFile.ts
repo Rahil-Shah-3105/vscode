@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,35 +34,46 @@ class SnippetBodyInsights {
 	readonly usesSelectionVariable: boolean;
 
 	constructor(body: string) {
+	consoleObservableLogger.debug(`>>> Entering constructor(body=${body})`);
 
 		// init with defaults
 		this.isBogous = false;
 		this.isTrivial = false;
+		consoleObservableLogger.debug(`constructor(body=${body}): this.isBogous → ${this.isBogous}`);
 		this.usesClipboardVariable = false;
 		this.usesSelectionVariable = false;
+		consoleObservableLogger.debug(`constructor(body=${body}): this.isTrivial → ${this.isTrivial}`);
 		this.codeSnippet = body;
 
 		// check snippet...
 		const textmateSnippet = new SnippetParser().parse(body, false);
+		consoleObservableLogger.debug(`constructor(body=${body}): textmateSnippet → ${textmateSnippet}`);
+		consoleObservableLogger.debug(`constructor(body=${body}): this.usesClipboardVariable → ${this.usesClipboardVariable}`);
+		consoleObservableLogger.debug(`constructor(body=${body}): this.usesSelectionVariable → ${this.usesSelectionVariable}`);
 
 		const placeholders = new Map<string, number>();
+		consoleObservableLogger.debug(`constructor(body=${body}): placeholders → ${placeholders}`);
 		let placeholderMax = 0;
+		consoleObservableLogger.debug(`constructor(body=${body}): placeholderMax → ${placeholderMax}`);
 		for (const placeholder of textmateSnippet.placeholders) {
 			placeholderMax = Math.max(placeholderMax, placeholder.index);
 		}
 
+		consoleObservableLogger.debug(`constructor(body=${body}): this.codeSnippet → ${this.codeSnippet}`);
 		// mark snippet as trivial when there is no placeholders or when the only
 		// placeholder is the final tabstop and it is at the very end.
 		if (textmateSnippet.placeholders.length === 0) {
 			this.isTrivial = true;
 		} else if (placeholderMax === 0) {
 			const last = textmateSnippet.children.at(-1);
+			consoleObservableLogger.debug(`constructor(body=${body}): last → ${last}`);
 			this.isTrivial = last instanceof Placeholder && last.isFinalTabstop;
 		}
 
 		const stack = [...textmateSnippet.children];
 		while (stack.length > 0) {
 			const marker = stack.shift()!;
+			consoleObservableLogger.debug(`constructor(body=${body}): marker → ${marker}`);
 			if (marker instanceof Variable) {
 
 				if (marker.children.length === 0 && !KnownSnippetVariableNames[marker.name]) {
@@ -72,6 +84,7 @@ class SnippetBodyInsights {
 					placeholders.set(marker.name, index);
 
 					const synthetic = new Placeholder(index).appendChild(new Text(marker.name));
+					consoleObservableLogger.debug(`constructor(body=${body}): synthetic → ${synthetic}`);
 					textmateSnippet.replace(marker, [synthetic]);
 					this.isBogous = true;
 				}
@@ -148,6 +161,8 @@ export class Snippet {
 		const fileName = basename(uriPath);
 
 		const getMatchTarget = (pattern: string): string => {
+			consoleObservableLogger.debug(`>>> Entering getMatchTarget(pattern=${pattern})`);
+			consoleObservableLogger.debug(`<<< Exiting getMatchTarget(pattern=${pattern})`);
 			return pattern.includes('/') ? uriPath : fileName;
 		};
 

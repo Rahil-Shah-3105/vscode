@@ -1,3 +1,4 @@
+const logger = new VsCodeOutputLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,10 +16,14 @@ export class RenderDocument implements Command {
 	public constructor(
 		engine: MarkdownItEngine
 	) {
+		logger.debug(`>>> Entering constructor(engine=${engine})`);
 		this.#engine = engine;
+		logger.debug(`<<< Exiting constructor(engine=${engine})`);
 	}
 
 	public async execute(document: ITextDocument | string): Promise<string> {
+		logger.debug(`>>> Entering execute(document=${document})`);
+		logger.debug(`<<< Exiting execute(document=${document})`);
 		return (await (this.#engine.render(document))).html;
 	}
 }

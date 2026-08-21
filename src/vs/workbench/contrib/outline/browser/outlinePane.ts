@@ -5,6 +5,7 @@
 
 import './outlinePane.css';
 import * as dom from '../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ProgressBar } from '../../../../base/browser/ui/progressbar/progressbar.js';
 import { TimeoutTimer, timeout } from '../../../../base/common/async.js';
 import { IDisposable, toDisposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
@@ -46,6 +47,8 @@ class OutlineTreeSorter<E> implements ITreeSorter<E> {
 
 	compare(a: E, b: E): number {
 		if (this.order === OutlineSortOrder.ByKind) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			return this._comparator.compareByType(a, b);
 		} else if (this.order === OutlineSortOrder.ByName) {
 			return this._comparator.compareByName(a, b);
@@ -96,6 +99,7 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		@IHoverService hoverService: IHoverService,
 	) {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, _instantiationService, openerService, themeService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},_outlineService=${_outlineService},_instantiationService=${_instantiationService},viewDescriptorService=${viewDescriptorService},_storageService=${_storageService},_editorService=${_editorService},configurationService=${configurationService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService})`);
 		this._outlineViewState.restore(this._storageService);
 		this._disposables.add(this._outlineViewState);
 
@@ -107,25 +111,32 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		});
 
 		const updateContext = () => {
+			consoleObservableLogger.debug('>>> Entering updateContext()');
 			this._ctxFollowsCursor.set(this._outlineViewState.followCursor);
 			this._ctxFilterOnType.set(this._outlineViewState.filterOnType);
 			this._ctxSortMode.set(this._outlineViewState.sortBy);
+			consoleObservableLogger.debug('<<< Exiting updateContext()');
 		};
 		updateContext();
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},_outlineService=${_outlineService},_instantiationService=${_instantiationService},viewDescriptorService=${viewDescriptorService},_storageService=${_storageService},_editorService=${_editorService},configurationService=${configurationService},keybindingService=${keybindingService},contextKeyService=${contextKeyService},contextMenuService=${contextMenuService},openerService=${openerService},themeService=${themeService},hoverService=${hoverService})`);
 		this._disposables.add(this._outlineViewState.onDidChange(updateContext));
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._editorPaneDisposables.dispose();
 		this._editorControlDisposables.dispose();
 		this._editorListener.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	override focus(): void {
 		this._editorControlChangePromise.then(() => {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			super.focus();
+			consoleObservableLogger.debug('<<< Exiting focus()');
 			this._tree?.domFocus();
 		});
 	}
@@ -135,8 +146,10 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 
 		this._domNode = container;
 		container.classList.add('outline-pane');
+		consoleObservableLogger.debug(`renderBody(container=${container}): this._domNode → ${this._domNode}`);
 
 		const progressContainer = dom.$('.outline-progress');
+		consoleObservableLogger.debug(`renderBody(container=${container}): progressContainer → ${progressContainer}`);
 		this._message = dom.$('.outline-message');
 
 		this._progressBar = new ProgressBar(progressContainer, defaultProgressBarStyles);
@@ -145,6 +158,7 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		dom.append(container, progressContainer, this._message, this._treeContainer);
 
 		this._disposables.add(this.onDidChangeBodyVisibility(visible => {
+			consoleObservableLogger.debug(`>>> Entering renderBody(container=${container})`);
 			if (!visible) {
 				// stop everything when not visible
 				this._editorListener.clear();
@@ -153,45 +167,60 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 
 			} else if (!this._editorListener.value) {
 				const event = Event.any(this._editorService.onDidActiveEditorChange, this._outlineService.onDidChange);
+				consoleObservableLogger.debug(`renderBody(container=${container}): event → ${event}`);
 				this._editorListener.value = event(() => this._handleEditorChanged(this._editorService.activeEditorPane));
 				this._handleEditorChanged(this._editorService.activeEditorPane);
+				consoleObservableLogger.debug(`<<< Exiting renderBody(container=${container})`);
 			}
 		}));
 	}
 
 	protected override layoutBody(height: number, width: number): void {
+		consoleObservableLogger.debug(`>>> Entering layoutBody(height=${height},width=${width})`);
 		super.layoutBody(height, width);
 		this._tree?.layout(height, width);
 		this._treeDimensions = new dom.Dimension(width, height);
+		consoleObservableLogger.debug(`<<< Exiting layoutBody(height=${height},width=${width})`);
 	}
 
 	collapseAll(): void {
+		consoleObservableLogger.debug('>>> Entering collapseAll()');
 		this._tree?.collapseAll();
+		consoleObservableLogger.debug('<<< Exiting collapseAll()');
 	}
 
 	expandAll(): void {
+		consoleObservableLogger.debug('>>> Entering expandAll()');
 		this._tree?.expandAll();
+		consoleObservableLogger.debug('<<< Exiting expandAll()');
 	}
 
 	get outlineViewState() {
+		consoleObservableLogger.debug('>>> Entering outlineViewState()');
+		consoleObservableLogger.debug('<<< Exiting outlineViewState()');
 		return this._outlineViewState;
 	}
 
 	private _showMessage(message: string) {
+		consoleObservableLogger.debug(`>>> Entering _showMessage(message=${message})`);
 		this._domNode.classList.add('message');
 		this._progressBar.stop().hide();
 		this._message.textContent = message;
+		consoleObservableLogger.debug(`<<< Exiting _showMessage(message=${message})`);
 	}
 
 	private _captureViewState(uri?: URI): boolean {
 		if (this._tree) {
+			consoleObservableLogger.debug(`>>> Entering _captureViewState(uri=${uri})`);
 			const oldOutline = this._tree.getInput();
 			if (!uri) {
+				consoleObservableLogger.debug(`_captureViewState(uri=${uri}): oldOutline → ${oldOutline}`);
 				uri = oldOutline?.uri;
 			}
 			if (oldOutline && uri) {
 				this._treeStates.set(`${oldOutline.outlineKind}/${uri}`, this._tree.getViewState());
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting _captureViewState(uri=${uri})`);
 			}
 		}
 		return false;
@@ -202,9 +231,11 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		this._editorPaneDisposables.clear();
 
 		if (pane) {
+			consoleObservableLogger.debug(`>>> Entering _handleEditorChanged(pane=${pane})`);
 			// react to control changes from within pane (https://github.com/microsoft/vscode/issues/134008)
 			this._editorPaneDisposables.add(pane.onDidChangeControl(() => {
 				this._editorControlChangePromise = this._handleEditorControlChanged(pane);
+			consoleObservableLogger.debug(`<<< Exiting _handleEditorChanged(pane=${pane})`);
 			}));
 		}
 
@@ -215,11 +246,15 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 
 		// persist state
 		const resource = EditorResourceAccessor.getOriginalUri(pane?.input);
+		consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): resource → ${resource}`);
 		const didCapture = this._captureViewState();
+		consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): didCapture → ${didCapture}`);
 
 		this._editorControlDisposables.clear();
 
 		if (!pane || !this._outlineService.canCreateOutline(pane) || !resource) {
+			consoleObservableLogger.debug(`>>> Entering _handleEditorControlChanged(pane=${pane})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleEditorControlChanged(pane=${pane})`);
 			return this._showMessage(localize('no-editor', "The active editor cannot provide outline information."));
 		}
 
@@ -233,9 +268,11 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		this._progressBar.infinite().show(500);
 
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): cts → ${cts}`);
 		this._editorControlDisposables.add(toDisposable(() => cts.dispose(true)));
 
 		const newOutline = await this._outlineService.createOutline(pane, OutlineTarget.OutlinePane, cts.token);
+		consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): newOutline → ${newOutline}`);
 		loadingMessage?.dispose();
 
 		if (!newOutline) {
@@ -271,10 +308,13 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 			}
 		);
 
+		consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): sorter → ${sorter}`);
+		consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): tree → ${tree}`);
 		ctxFocused.bindTo(tree.contextKeyService);
 
 		// update tree, listen to changes
 		const updateTree = () => {
+			consoleObservableLogger.debug('>>> Entering updateTree()');
 			if (newOutline.isEmpty) {
 				// no more elements
 				this._showMessage(localize('no-symbols', "No symbols found in document '{0}'", basename(resource)));
@@ -291,6 +331,7 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 				// update: refresh tree
 				this._domNode.classList.remove('message');
 				tree.updateChildren();
+				consoleObservableLogger.debug('<<< Exiting updateTree()');
 			}
 		};
 		updateTree();
@@ -312,6 +353,7 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		this._editorControlDisposables.add(tree.onDidOpen(async e => {
 			const myId = ++idPool;
 			const isDoubleClick = e.browserEvent?.type === 'dblclick';
+			consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): isDoubleClick → ${isDoubleClick}`);
 			if (!isDoubleClick) {
 				// workaround for https://github.com/microsoft/vscode/issues/206424
 				await timeout(150);
@@ -323,12 +365,15 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		}));
 		// feature: reveal editor selection in outline
 		const revealActiveElement = () => {
+			consoleObservableLogger.debug('>>> Entering revealActiveElement()');
 			if (!this._outlineViewState.followCursor || !newOutline.activeElement) {
 				return;
 			}
 			let item = newOutline.activeElement;
+			consoleObservableLogger.debug(`revealActiveElement(): item → ${item}`);
 			while (item) {
 				const top = tree.getRelativeTop(item);
+				consoleObservableLogger.debug(`revealActiveElement(): top → ${top}`);
 				if (top === null) {
 					// not visible -> reveal
 					tree.reveal(item, 0.5);
@@ -341,6 +386,7 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 				// STILL not visible -> try parent
 				item = tree.getParentElement(item);
 			}
+			consoleObservableLogger.debug('<<< Exiting revealActiveElement()');
 		};
 		revealActiveElement();
 		this._editorControlDisposables.add(newOutline.onDidChange(revealActiveElement));
@@ -350,12 +396,14 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 			this._outlineViewState.persist(this._storageService);
 			if (e.filterOnType) {
 				tree.findMode = this._outlineViewState.filterOnType ? TreeFindMode.Filter : TreeFindMode.Highlight;
+				consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): tree.findMode → ${tree.findMode}`);
 			}
 			if (e.followCursor) {
 				revealActiveElement();
 			}
 			if (e.sortBy) {
 				sorter.order = this._outlineViewState.sortBy;
+				consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): sorter.order → ${sorter.order}`);
 				tree.resort();
 			}
 		}));
@@ -377,7 +425,9 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 
 		// feature: update all-collapsed context key
 		const updateAllCollapsedCtx = () => {
+			consoleObservableLogger.debug('>>> Entering updateAllCollapsedCtx()');
 			this._ctxAllCollapsed.set(tree.getNode(null).children.every(node => !node.collapsible || node.collapsed));
+			consoleObservableLogger.debug('<<< Exiting updateAllCollapsedCtx()');
 		};
 		this._editorControlDisposables.add(tree.onDidChangeCollapseState(updateAllCollapsedCtx));
 		this._editorControlDisposables.add(tree.onDidChangeModel(updateAllCollapsedCtx));
@@ -387,6 +437,7 @@ export class OutlinePane extends ViewPane implements IOutlinePane {
 		tree.layout(this._treeDimensions?.height, this._treeDimensions?.width);
 		this._tree = tree;
 		this._editorControlDisposables.add(toDisposable(() => {
+			consoleObservableLogger.debug(`_handleEditorControlChanged(pane=${pane}): this._tree → ${this._tree}`);
 			tree.dispose();
 			this._tree = undefined;
 		}));

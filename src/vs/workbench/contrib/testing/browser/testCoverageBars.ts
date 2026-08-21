@@ -18,6 +18,7 @@ import { IHoverService } from '../../../../platform/hover/browser/hover.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { ExplorerExtensions, IExplorerFileContribution, IExplorerFileContributionRegistry } from '../../files/browser/explorerFileContrib.js';
 import * as coverUtils from './codeCoverageDisplayUtils.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITestingCoverageBarThresholds, TestingConfigKeys, getTestingConfiguration, observeTestingConfiguration } from '../common/configuration.js';
 import { AbstractFileCoverage } from '../common/testCoverage.js';
 import { ITestCoverageService } from '../common/testCoverageService.js';
@@ -71,6 +72,8 @@ export class ManagedTestCoverageBars extends Disposable {
 
 	/** Gets whether coverage is currently visible for the resource. */
 	public get visible() {
+		consoleObservableLogger.debug('>>> Entering visible()');
+		consoleObservableLogger.debug('<<< Exiting visible()');
 		return !!this._coverage;
 	}
 
@@ -80,6 +83,7 @@ export class ManagedTestCoverageBars extends Disposable {
 		@IHoverService private readonly hoverService: IHoverService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},configurationService=${configurationService},hoverService=${hoverService})`);
 	}
 
 	private attachHover(target: HTMLElement, factory: (coverage: CoverageBarSource) => string | IManagedHoverTooltipMarkdownString | undefined) {
@@ -87,11 +91,13 @@ export class ManagedTestCoverageBars extends Disposable {
 	}
 
 	public setCoverageInfo(coverage: CoverageBarSource | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setCoverageInfo(coverage=${coverage})`);
 		const ds = this.visibleStore;
 		if (!coverage) {
 			if (this._coverage) {
 				this._coverage = undefined;
 				this.customHovers.forEach(c => c.hide());
+				consoleObservableLogger.debug(`setCoverageInfo(coverage=${coverage}): this._coverage → ${this._coverage}`);
 				ds.clear();
 			}
 			return;
@@ -114,14 +120,18 @@ export class ManagedTestCoverageBars extends Disposable {
 
 		this._coverage = coverage;
 		this.doRender(coverage);
+		consoleObservableLogger.debug(`<<< Exiting setCoverageInfo(coverage=${coverage})`);
 	}
 
 	private doRender(coverage: CoverageBarSource) {
+		consoleObservableLogger.debug(`>>> Entering doRender(coverage=${coverage})`);
 		const el = this.el.value;
 
 		const precision = this.options.compact ? 0 : 2;
 		const thresholds = getTestingConfiguration(this.configurationService, TestingConfigKeys.CoverageBarThresholds);
+		consoleObservableLogger.debug(`doRender(coverage=${coverage}): thresholds → ${thresholds}`);
 		const overallStat = coverUtils.calculateDisplayedStat(coverage, getTestingConfiguration(this.configurationService, TestingConfigKeys.CoveragePercent));
+		consoleObservableLogger.debug(`doRender(coverage=${coverage}): overallStat → ${overallStat}`);
 		if (this.options.overall !== false) {
 			el.overall.textContent = coverUtils.displayPercent(overallStat, precision);
 		} else {
@@ -133,6 +143,9 @@ export class ManagedTestCoverageBars extends Disposable {
 			renderBar(el.statement, coverUtils.percent(coverage.statement), coverage.statement.total === 0, thresholds);
 			renderBar(el.function, coverage.declaration && coverUtils.percent(coverage.declaration), coverage.declaration?.total === 0, thresholds);
 			renderBar(el.branch, coverage.branch && coverUtils.percent(coverage.branch), coverage.branch?.total === 0, thresholds);
+			consoleObservableLogger.debug(`<<< Exiting doRender(coverage=${coverage})`);
+			consoleObservableLogger.debug(`>>> Entering renderBar(bar=${bar},pct=${pct},isZero=${isZero},thresholds=${thresholds})`);
+			consoleObservableLogger.debug(`<<< Exiting renderBar(bar=${bar},pct=${pct},isZero=${isZero},thresholds=${thresholds})`);
 		}
 	}
 }
@@ -140,6 +153,7 @@ export class ManagedTestCoverageBars extends Disposable {
 const barWidth = 16;
 
 const renderBar = (bar: HTMLElement, pct: number | undefined, isZero: boolean, thresholds: ITestingCoverageBarThresholds) => {
+	consoleObservableLogger.debug(`>>> Entering renderBar(bar=${bar},pct=${pct},isZero=${isZero},thresholds=${thresholds})`);
 	if (pct === undefined) {
 		bar.style.display = 'none';
 		return;
@@ -186,6 +200,7 @@ export class ExplorerTestCoverageBars extends ManagedTestCoverageBars implements
 	private readonly resource = observableValue<URI | undefined>(this, undefined);
 	private static hasRegistered = false;
 	public static register() {
+		consoleObservableLogger.debug('>>> Entering register()');
 		if (this.hasRegistered) {
 			return;
 		}
@@ -193,12 +208,15 @@ export class ExplorerTestCoverageBars extends ManagedTestCoverageBars implements
 		this.hasRegistered = true;
 		Registry.as<IExplorerFileContributionRegistry>(ExplorerExtensions.FileContributionRegistry).register({
 			create(insta, container) {
+				consoleObservableLogger.debug(`>>> Entering create(insta=${insta},container=${container})`);
+				consoleObservableLogger.debug(`<<< Exiting create(insta=${insta},container=${container})`);
 				return insta.createInstance(
 					ExplorerTestCoverageBars,
 					{ compact: true, container }
 				);
 			},
 		});
+		consoleObservableLogger.debug('<<< Exiting register()');
 	}
 
 	constructor(
@@ -208,26 +226,33 @@ export class ExplorerTestCoverageBars extends ManagedTestCoverageBars implements
 		@ITestCoverageService testCoverageService: ITestCoverageService,
 	) {
 		super(options, configurationService, hoverService);
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},configurationService=${configurationService},hoverService=${hoverService},testCoverageService=${testCoverageService})`);
 
 		const isEnabled = observeTestingConfiguration(configurationService, TestingConfigKeys.ShowCoverageInExplorer);
+		consoleObservableLogger.debug(`constructor(options=${options},configurationService=${configurationService},hoverService=${hoverService},testCoverageService=${testCoverageService}): isEnabled → ${isEnabled}`);
 
 		this._register(autorun(async reader => {
 			let info: AbstractFileCoverage | undefined;
 			const coverage = testCoverageService.selected.read(reader);
+			consoleObservableLogger.debug(`constructor(options=${options},configurationService=${configurationService},hoverService=${hoverService},testCoverageService=${testCoverageService}): coverage → ${coverage}`);
 			if (coverage && isEnabled.read(reader)) {
 				const resource = this.resource.read(reader);
+				consoleObservableLogger.debug(`constructor(options=${options},configurationService=${configurationService},hoverService=${hoverService},testCoverageService=${testCoverageService}): resource → ${resource}`);
 				if (resource) {
 					info = coverage.getComputedForUri(resource);
 				}
 			}
 
 			this.setCoverageInfo(info);
+			consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},configurationService=${configurationService},hoverService=${hoverService},testCoverageService=${testCoverageService})`);
 		}));
 	}
 
 	/** @inheritdoc */
 	public setResource(resource: URI | undefined, transaction?: ITransaction) {
+		consoleObservableLogger.debug(`>>> Entering setResource(resource=${resource},transaction=${transaction})`);
 		this.resource.set(resource, transaction);
+		consoleObservableLogger.debug(`<<< Exiting setResource(resource=${resource},transaction=${transaction})`);
 	}
 
 	public override setCoverageInfo(coverage: AbstractFileCoverage | undefined) {

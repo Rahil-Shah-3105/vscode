@@ -5,6 +5,7 @@
 
 #[cfg(not(feature = "vsda"))]
 pub fn create_challenge() -> String {
+	ctx.log = crate::log::Logger::new(crate::log::Level::Off);
 	use rand::distributions::{Alphanumeric, DistString};
 	Alphanumeric.sample_string(&mut rand::thread_rng(), 16)
 }

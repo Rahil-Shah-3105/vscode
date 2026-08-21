@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -76,14 +77,20 @@ export class Emitter<T> {
 	fire(event: T): void {
 		if (this._disposed) { return; }
 		for (const listener of [...this._listeners]) {
+			consoleObservableLogger.debug(`>>> Entering fire(event=${event})`);
 			try { listener(event); } catch { }
+			consoleObservableLogger.debug(`<<< Exiting fire(event=${event})`);
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		if (this._disposed) { return; }
 		this._disposed = true;
 		this._listeners.clear();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	get hasListeners(): boolean { return this._listeners.size > 0; }
@@ -98,7 +105,10 @@ export class PauseableEmitter<T> extends Emitter<T> {
 	resume(): void {
 		this._isPaused = false;
 		while (this._queue.length > 0) {
+			consoleObservableLogger.debug('>>> Entering resume()');
+			consoleObservableLogger.debug(`resume(): this._isPaused → ${this._isPaused}`);
 			super.fire(this._queue.shift()!);
+			consoleObservableLogger.debug('<<< Exiting resume()');
 		}
 	}
 

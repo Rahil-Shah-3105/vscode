@@ -22,6 +22,7 @@ import { SessionBackgroundActivitiesControl } from './sessionBackgroundActivitie
 import { SessionBrowsersControl } from './sessionBrowsersControl.js';
 import type { ISessionChatPillsDebugData } from './sessionChatInputToolbarDebug.js';
 import './media/sessionChatInputToolbar.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /** The per-turn data both pills reflect. */
 interface ITurnData {
@@ -44,11 +45,13 @@ const EMPTY_TURN_DATA: ITurnData = { stats: EMPTY_DIFF_STATS, previewFiles: [] }
  */
 function computeTurnData(chat: IChat, reader: IReader): ITurnData {
 	const changes = chat.lastTurnChanges?.read(reader) ?? [];
+	consoleObservableLogger.debug(`computeTurnData(chat=${chat},reader=${reader}): changes → ${changes}`);
 
 	let files = 0, insertions = 0, deletions = 0;
 	const created: IPreviewFile[] = [];
 	const edited: IPreviewFile[] = [];
 	for (const change of changes) {
+		consoleObservableLogger.debug(`>>> Entering computeTurnData(chat=${chat},reader=${reader})`);
 		if (!change.isOutsideWorkspace) {
 			files++;
 			insertions += change.insertions;
@@ -60,11 +63,14 @@ function computeTurnData(chat: IChat, reader: IReader): ITurnData {
 			continue; // a deletion has nothing to preview
 		}
 		const uri = isIChatSessionFileChange2(change) ? change.uri : change.modifiedUri;
+		consoleObservableLogger.debug(`computeTurnData(chat=${chat},reader=${reader}): uri → ${uri}`);
 		const kind = previewKind(uri);
+		consoleObservableLogger.debug(`computeTurnData(chat=${chat},reader=${reader}): kind → ${kind}`);
 		if (!kind) {
 			continue;
 		}
 		const isCreated = change.originalUri === undefined;
+		consoleObservableLogger.debug(`<<< Exiting computeTurnData(chat=${chat},reader=${reader})`);
 		(isCreated ? created : edited).push({ uri, kind, created: isCreated });
 	}
 
@@ -75,6 +81,8 @@ function computeTurnData(chat: IChat, reader: IReader): ITurnData {
 }
 
 function turnDataEqual(a: ITurnData, b: ITurnData): boolean {
+	consoleObservableLogger.debug(`>>> Entering turnDataEqual(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting turnDataEqual(a=${a},b=${b})`);
 	return diffStatsEqual(a.stats, b.stats) && previewFilesEqual(a.previewFiles, b.previewFiles);
 }
 
@@ -133,6 +141,7 @@ export class SessionChatInputToolbar extends Disposable {
 		this._turnData = derivedOpts<ITurnData>({ owner: this, equalsFn: turnDataEqual }, reader => {
 			const debugData = this._debugData.read(reader);
 			if (debugData) {
+				consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_openerService=${_openerService},_sessionsService=${_sessionsService},_chatResponseFileChangesService=${_chatResponseFileChangesService},instantiationService=${instantiationService}): debugData → ${debugData}`);
 				return {
 					stats: debugData.stats,
 					previewFiles: debugData.markdownFiles.map(name => ({
@@ -149,6 +158,7 @@ export class SessionChatInputToolbar extends Disposable {
 		this._previewFiles = derivedOpts<readonly IPreviewFile[]>({ owner: this, equalsFn: previewFilesEqual }, reader => this._turnData.read(reader).previewFiles);
 
 		const turnStatusPillsEnabled = observeTurnStatusPillsEnabled(this._configurationService);
+		consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_openerService=${_openerService},_sessionsService=${_sessionsService},_chatResponseFileChangesService=${_chatResponseFileChangesService},instantiationService=${instantiationService}): turnStatusPillsEnabled → ${turnStatusPillsEnabled}`);
 		const model: IChatTurnPillsModel = {
 			stats: this._diffStats,
 			previewFiles: this._previewFiles,
@@ -159,6 +169,7 @@ export class SessionChatInputToolbar extends Disposable {
 		};
 
 		const pills = this._register(instantiationService.createInstance(ChatTurnPillsWidget, model));
+		consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_openerService=${_openerService},_sessionsService=${_sessionsService},_chatResponseFileChangesService=${_chatResponseFileChangesService},instantiationService=${instantiationService}): pills → ${pills}`);
 		this.element.appendChild(pills.element);
 
 		this._browsers = this._register(instantiationService.createInstance(SessionBrowsersControl, this._session, this._chat, turnStatusPillsEnabled));
@@ -170,6 +181,7 @@ export class SessionChatInputToolbar extends Disposable {
 		this._register(autorun(reader => {
 			const anyVisible = pills.isVisible.read(reader) || this._browsers.isVisible.read(reader) || this._backgroundActivities.isVisible.read(reader);
 			this.element.classList.toggle('hidden', !anyVisible);
+			consoleObservableLogger.debug(`constructor(_configurationService=${_configurationService},_openerService=${_openerService},_sessionsService=${_sessionsService},_chatResponseFileChangesService=${_chatResponseFileChangesService},instantiationService=${instantiationService}): anyVisible → ${anyVisible}`);
 		}));
 	}
 
@@ -179,9 +191,11 @@ export class SessionChatInputToolbar extends Disposable {
 	 * open-changes action. Clears any explicit {@link setSession} override.
 	 */
 	setChat(chat: IChat | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setChat(chat=${chat})`);
 		this.setDebugData(undefined);
 		this._sessionOverride.set('unset', undefined);
 		this._chat.set(chat, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setChat(chat=${chat})`);
 	}
 
 	/**
@@ -190,38 +204,50 @@ export class SessionChatInputToolbar extends Disposable {
 	 * both.
 	 */
 	setSession(session: IActiveSession | undefined, chat: IChat | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setSession(session=${session},chat=${chat})`);
 		this.setDebugData(undefined);
 		this._sessionOverride.set(session, undefined);
 		this._chat.set(chat, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setSession(session=${session},chat=${chat})`);
 	}
 
 	setDebugData(data: ISessionChatPillsDebugData | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setDebugData(data=${data})`);
 		this._debugData.set(data, undefined);
 		this._browsers.setDebugData(data);
 		this._backgroundActivities.setDebugData(data);
+		consoleObservableLogger.debug(`<<< Exiting setDebugData(data=${data})`);
 	}
 
 	getDebugData(): ISessionChatPillsDebugData | undefined {
+		consoleObservableLogger.debug('>>> Entering getDebugData()');
+		consoleObservableLogger.debug('<<< Exiting getDebugData()');
 		return this._debugData.get();
 	}
 
 	private _findOwningSession(chatResource: URI, reader: IReader): IActiveSession | undefined {
 		for (const session of this._sessionsService.visibleSessions.read(reader)) {
+			consoleObservableLogger.debug(`>>> Entering _findOwningSession(chatResource=${chatResource},reader=${reader})`);
 			if (session?.chats.read(reader).some(c => isEqual(c.resource, chatResource))) {
 				return session;
+			consoleObservableLogger.debug(`<<< Exiting _findOwningSession(chatResource=${chatResource},reader=${reader})`);
 			}
 		}
 		const active = this._sessionsService.activeSession.read(reader);
+		consoleObservableLogger.debug(`_findOwningSession(chatResource=${chatResource},reader=${reader}): active → ${active}`);
 		return active?.chats.read(reader).some(c => isEqual(c.resource, chatResource)) ? active : undefined;
 	}
 
 	private _openChanges(): void {
 		const chat = this._chat.get();
+		consoleObservableLogger.debug(`_openChanges(): chat → ${chat}`);
+		consoleObservableLogger.debug('>>> Entering _openChanges()');
 		if (!chat) {
 			return;
 		}
 
 		this._chatResponseFileChangesService.openChangesForRequest(chat.resource, undefined, { isLastTurn: true });
+		consoleObservableLogger.debug('<<< Exiting _openChanges()');
 	}
 
 }

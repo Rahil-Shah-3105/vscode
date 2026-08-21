@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,16 +9,22 @@ import { ILanguageModelChatMetadataAndIdentifier, isAutoLanguageModel } from '..
 import { ChatEntitlement } from '../../../../../../services/chat/common/chatEntitlementService.js';
 
 export function isAutoModel(model: ILanguageModelChatMetadataAndIdentifier): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAutoModel(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting isAutoModel(model=${model})`);
 	return isAutoLanguageModel(model);
 }
 
 export function isMultiplierPricing(model: ILanguageModelChatMetadataAndIdentifier): boolean {
+	consoleObservableLogger.debug(`>>> Entering isMultiplierPricing(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting isMultiplierPricing(model=${model})`);
 	return model.metadata.multiplierNumeric !== undefined;
 }
 
 export function getPriceCategoryLabel(priceCategory: string | undefined): string | undefined {
 	// The value originates from extension provided metadata, so it may not be a string at runtime
 	if (typeof priceCategory !== 'string' || priceCategory.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getPriceCategoryLabel(priceCategory=${priceCategory})`);
+		consoleObservableLogger.debug(`<<< Exiting getPriceCategoryLabel(priceCategory=${priceCategory})`);
 		return undefined;
 	}
 	switch (priceCategory) {

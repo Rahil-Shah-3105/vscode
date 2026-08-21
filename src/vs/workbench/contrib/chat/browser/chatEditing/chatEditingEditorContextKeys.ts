@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,7 @@ export class ChatEditingEditorContextKeys implements IWorkbenchContribution {
 		@IInstantiationService instaService: IInstantiationService,
 		@IEditorGroupsService editorGroupsService: IEditorGroupsService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(instaService=${instaService},editorGroupsService=${editorGroupsService})`);
 
 		const editorGroupCtx = this._store.add(new DisposableMap<IEditorGroup>());
 
@@ -42,10 +44,12 @@ export class ChatEditingEditorContextKeys implements IWorkbenchContribution {
 			Event.any(editorGroupsService.onDidAddGroup, editorGroupsService.onDidRemoveGroup),
 			() => editorGroupsService.groups);
 
+consoleObservableLogger.debug(`constructor(instaService=${instaService},editorGroupsService=${editorGroupsService}): editorGroupCtx → ${editorGroupCtx}`);
 
 		this._store.add(autorun(r => {
 
 			const toDispose = new Set(editorGroupCtx.keys());
+			consoleObservableLogger.debug(`constructor(instaService=${instaService},editorGroupsService=${editorGroupsService}): toDispose → ${toDispose}`);
 
 			for (const group of editorGroups.read(r)) {
 
@@ -60,12 +64,15 @@ export class ChatEditingEditorContextKeys implements IWorkbenchContribution {
 
 			for (const item of toDispose) {
 				editorGroupCtx.deleteAndDispose(item);
+				consoleObservableLogger.debug(`<<< Exiting constructor(instaService=${instaService},editorGroupsService=${editorGroupsService})`);
 			}
 		}));
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._store.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -87,6 +94,7 @@ class ContextKeyGroup {
 		@IChatEditingService chatEditingService: IChatEditingService,
 		@IChatService chatService: IChatService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService})`);
 		this._ctxIsGlobalEditingSession = ctxIsGlobalEditingSession.bindTo(group.scopedContextKeyService);
 		this._ctxHasEditorModification = ctxHasEditorModification.bindTo(group.scopedContextKeyService);
 		this._ctxIsCurrentlyBeingModified = ctxIsCurrentlyBeingModified.bindTo(group.scopedContextKeyService);
@@ -95,11 +103,14 @@ class ContextKeyGroup {
 		this._ctxRequestCount = ctxRequestCount.bindTo(group.scopedContextKeyService);
 
 		const editorObs = observableFromEvent(this, group.onDidModelChange, () => group.activeEditor);
+		consoleObservableLogger.debug(`constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService}): editorObs → ${editorObs}`);
 		const tupleObs = derived(r => {
 			const editor = editorObs.read(r);
 			const uri = EditorResourceAccessor.getOriginalUri(editor, { supportSideBySide: SideBySideEditor.PRIMARY });
 
 			if (!uri) {
+				consoleObservableLogger.debug(`constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService}): uri → ${uri}`);
+				consoleObservableLogger.debug(`constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService}): editor → ${editor}`);
 				this._reset();
 				return;
 			}
@@ -109,6 +120,7 @@ class ContextKeyGroup {
 
 		this._store.add(autorun(r => {
 			const tuple = tupleObs.read(r);
+			consoleObservableLogger.debug(`constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService}): tuple → ${tuple}`);
 			if (!tuple) {
 				this._reset();
 				return;
@@ -117,6 +129,7 @@ class ContextKeyGroup {
 			const { session, entry } = tuple;
 
 			const chatModel = chatService.getSession(session.chatSessionResource);
+			consoleObservableLogger.debug(`constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService}): chatModel → ${chatModel}`);
 
 			this._ctxHasEditorModification.set(entry?.state.read(r) === ModifiedFileEntryState.Modified);
 			this._ctxIsGlobalEditingSession.set(session.isGlobalEditingSession);
@@ -130,15 +143,18 @@ class ContextKeyGroup {
 				: constObservable(0);
 
 			this._ctxRequestCount.set(requestCount.read(r));
+			consoleObservableLogger.debug(`<<< Exiting constructor(group=${group},inlineChatSessionService=${inlineChatSessionService},chatEditingService=${chatEditingService},chatService=${chatService})`);
 		}));
 	}
 
 	private _reset(): void {
+		consoleObservableLogger.debug('>>> Entering _reset()');
 		this._ctxIsGlobalEditingSession.reset();
 		this._ctxHasEditorModification.reset();
 		this._ctxHasRequestInProgress.reset();
 		this._ctxReviewModeEnabled.reset();
 		this._ctxRequestCount.reset();
+		consoleObservableLogger.debug('<<< Exiting _reset()');
 	}
 
 	dispose(): void {

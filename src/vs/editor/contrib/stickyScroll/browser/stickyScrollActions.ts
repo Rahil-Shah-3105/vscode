@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -39,16 +40,24 @@ export class ToggleStickyScroll extends EditorAction2 {
 				{ id: MenuId.StickyScrollContext }
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): configurationService → ${configurationService}`);
 		const newValue = !configurationService.getValue('editor.stickyScroll.enabled');
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): newValue → ${newValue}`);
 		const isFocused = StickyScrollController.get(editor)?.isFocused();
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor}): isFocused → ${isFocused}`);
 		configurationService.updateValue('editor.stickyScroll.enabled', newValue);
 		if (isFocused) {
+			consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor})`);
 			editor.focus();
+			consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering runEditorCommand(_accessor=${_accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(_accessor=${_accessor},editor=${editor})`);
 	}
 }
 

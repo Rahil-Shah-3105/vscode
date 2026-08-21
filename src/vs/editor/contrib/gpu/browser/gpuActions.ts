@@ -15,6 +15,7 @@ import { ILogService } from '../../../../platform/log/common/log.js';
 import { IQuickInputService } from '../../../../platform/quickinput/common/quickInput.js';
 import { IWorkspaceContextService } from '../../../../platform/workspace/common/workspace.js';
 import type { ICodeEditor } from '../../../browser/editorBrowser.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { EditorAction, registerEditorAction, type ServicesAccessor } from '../../../browser/editorExtensions.js';
 import { ensureNonNullable } from '../../../browser/gpu/gpuUtils.js';
 import { GlyphRasterizer } from '../../../browser/gpu/raster/glyphRasterizer.js';
@@ -29,10 +30,12 @@ class DebugEditorGpuRendererAction extends EditorAction {
 			// TODO: Why doesn't `ContextKeyExpr.equals('config:editor.experimentalGpuAcceleration', 'on')` work?
 			precondition: ContextKeyExpr.true(),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): instantiationService → ${instantiationService}`);
 		const quickInputService = accessor.get(IQuickInputService);
 		const choice = await quickInputService.pick([
 			{
@@ -49,12 +52,15 @@ class DebugEditorGpuRendererAction extends EditorAction {
 			},
 		], { canPickMany: false });
 		if (!choice) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 		switch (choice.id) {
 			case 'logTextureAtlasStats':
 				instantiationService.invokeFunction(accessor => {
 					const logService = accessor.get(ILogService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): logService → ${logService}`);
 
 					const atlas = ViewGpuContext.atlas;
 					if (!ViewGpuContext.atlas) {
@@ -63,6 +69,7 @@ class DebugEditorGpuRendererAction extends EditorAction {
 					}
 
 					const stats = atlas.getStats();
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): stats → ${stats}`);
 					logService.info(['Texture atlas stats', ...stats].join('\n\n'));
 				});
 				break;
@@ -93,18 +100,25 @@ class DebugEditorGpuRendererAction extends EditorAction {
 			case 'drawGlyph':
 				instantiationService.invokeFunction(async accessor => {
 					const configurationService = accessor.get(IConfigurationService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): configurationService → ${configurationService}`);
 					const fileService = accessor.get(IFileService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): fileService → ${fileService}`);
 					const quickInputService = accessor.get(IQuickInputService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): quickInputService → ${quickInputService}`);
 					const workspaceContextService = accessor.get(IWorkspaceContextService);
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): workspaceContextService → ${workspaceContextService}`);
 
 					const folders = workspaceContextService.getWorkspace().folders;
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): folders → ${folders}`);
 					if (folders.length === 0) {
 						return;
 					}
 
 					const atlas = ViewGpuContext.atlas;
 					const fontFamily = configurationService.getValue<string>('editor.fontFamily');
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): fontFamily → ${fontFamily}`);
 					const fontSize = configurationService.getValue<number>('editor.fontSize');
+					consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): fontSize → ${fontSize}`);
 					const rasterizer = new GlyphRasterizer(fontSize, fontFamily, getActiveWindow().devicePixelRatio, ViewGpuContext.decorationStyleCache);
 					let chars = await quickInputService.input({
 						prompt: 'Enter a character to draw (prefix with 0x for code point))'

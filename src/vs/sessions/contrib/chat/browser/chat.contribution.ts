@@ -39,6 +39,7 @@ import { OpenSessionLinkOpenerContribution } from './openSessionLinkOpener.contr
 import { WorktreeCreatedTaskDispatcher, AGENT_HOST_RUN_WORKTREE_CREATED_TASKS_SETTING } from './worktreeCreatedTaskDispatcher.js';
 import { AGENT_SESSIONS_SCOPED_INPUT_HISTORY_SETTING } from './sessionsChatHistory.js';
 import '../../sessions/browser/mobile/mobileOverlayContribution.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { EditorAreaFocusContext, SideBarVisibleContext } from '../../../../workbench/common/contextkeys.js';
 import { NEW_SESSION_ACTION_ID } from '../common/constants.js';
@@ -87,17 +88,24 @@ class NewChatInSessionsWindowAction extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const sessionsService = accessor.get(ISessionsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsService → ${sessionsService}`);
 		const sessionsManagementService = accessor.get(ISessionsManagementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessionsManagementService → ${sessionsManagementService}`);
 		const activeSession = sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activeSession → ${activeSession}`);
 		// A quick chat never contributes its folder — it is workspace-less by
 		// intent (any scratch working directory must not seed the workspace
 		// composer), so it always falls to the New Session composer's folder picker.
 		const isQuickChat = activeSession?.isQuickChat?.get() ?? false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): isQuickChat → ${isQuickChat}`);
 		const folderUri = isQuickChat ? undefined : activeSession?.workspace.get()?.uri;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): folderUri → ${folderUri}`);
 		// Inherit the active session's harness so the new session defaults to
 		// the kind the user is working in — but only while the folder still
 		// offers it (see `inheritableSessionTarget`).
@@ -105,6 +113,7 @@ class NewChatInSessionsWindowAction extends Action2 {
 			folderUri,
 			...inheritableSessionTarget(sessionsManagementService, activeSession, folderUri),
 		});
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 

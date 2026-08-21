@@ -9,6 +9,7 @@ import { EditorContextKeys } from '../../../../../editor/common/editorContextKey
 import { ILanguageService } from '../../../../../editor/common/languages/language.js';
 import { SnippetController2 } from '../../../../../editor/contrib/snippet/browser/snippetController2.js';
 import * as nls from '../../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IClipboardService } from '../../../../../platform/clipboard/common/clipboardService.js';
 import { IInstantiationService } from '../../../../../platform/instantiation/common/instantiation.js';
 import { SnippetEditorAction } from './abstractSnippetsActions.js';
@@ -20,6 +21,8 @@ class Args {
 
 	static fromUser(arg: any): Args {
 		if (!arg || typeof arg !== 'object') {
+			consoleObservableLogger.debug(`>>> Entering fromUser(arg=${arg})`);
+			consoleObservableLogger.debug(`<<< Exiting fromUser(arg=${arg})`);
 			return Args._empty;
 		}
 		let { snippet, name, langId } = arg;
@@ -74,24 +77,31 @@ export class InsertSnippetAction extends SnippetEditorAction {
 				}]
 			}
 		});
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	async runEditorCommand(accessor: ServicesAccessor, editor: ICodeEditor, arg: any) {
+	consoleObservableLogger.debug(`>>> Entering runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg})`);
 
 		const languageService = accessor.get(ILanguageService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg}): languageService → ${languageService}`);
 		const snippetService = accessor.get(ISnippetsService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg}): snippetService → ${snippetService}`);
 
 		if (!editor.hasModel()) {
 			return;
 		}
 
 		const clipboardService = accessor.get(IClipboardService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg}): clipboardService → ${clipboardService}`);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg}): instaService → ${instaService}`);
 
 		const snippet = await new Promise<Snippet | undefined>((resolve, reject) => {
 
 			const { lineNumber, column } = editor.getPosition();
 			const { snippet, name, langId } = Args.fromUser(arg);
+			consoleObservableLogger.debug(`runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg}): snippet → ${snippet}`);
 
 			if (snippet) {
 				return resolve(new Snippet(
@@ -147,5 +157,6 @@ export class InsertSnippetAction extends SnippetEditorAction {
 		editor.focus();
 		SnippetController2.get(editor)?.insert(snippet.codeSnippet, { clipboardText });
 		snippetService.updateUsageTimestamp(snippet);
+		consoleObservableLogger.debug(`<<< Exiting runEditorCommand(accessor=${accessor},editor=${editor},arg=${arg})`);
 	}
 }

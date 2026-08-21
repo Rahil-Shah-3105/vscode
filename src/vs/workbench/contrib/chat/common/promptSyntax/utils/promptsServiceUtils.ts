@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,11 +21,15 @@ import { IAgentSource, PromptsStorage } from '../service/promptsService.js';
  */
 export function isOrganizationPromptFile(uri: URI, extensionId: ExtensionIdentifier, productService: IProductService): boolean {
 	const chatExtensionId = productService.defaultChatAgent?.chatExtensionId;
+	consoleObservableLogger.debug(`isOrganizationPromptFile(uri=${uri},extensionId=${extensionId},productService=${productService}): chatExtensionId → ${chatExtensionId}`);
 	if (!chatExtensionId) {
+		consoleObservableLogger.debug(`>>> Entering isOrganizationPromptFile(uri=${uri},extensionId=${extensionId},productService=${productService})`);
 		return false;
 	}
 	const isFromBuiltinChatExtension = ExtensionIdentifier.equals(extensionId, chatExtensionId);
+	consoleObservableLogger.debug(`isOrganizationPromptFile(uri=${uri},extensionId=${extensionId},productService=${productService}): isFromBuiltinChatExtension → ${isFromBuiltinChatExtension}`);
 	const pathContainsGithub = uri.path.includes('/github/');
+	consoleObservableLogger.debug(`isOrganizationPromptFile(uri=${uri},extensionId=${extensionId},productService=${productService}): pathContainsGithub → ${pathContainsGithub}`);
 	return isFromBuiltinChatExtension && pathContainsGithub;
 }
 
@@ -35,10 +40,12 @@ export function isOrganizationPromptFile(uri: URI, extensionId: ExtensionIdentif
  */
 export function isBuiltinAgent(source: IAgentSource, uri: URI, productService: IProductService): boolean {
 	if (source.storage !== PromptsStorage.extension) {
+		consoleObservableLogger.debug(`>>> Entering isBuiltinAgent(source=${source},uri=${uri},productService=${productService})`);
 		return false;
 	}
 	const chatExtensionId = productService.defaultChatAgent?.chatExtensionId;
 	if (!chatExtensionId || !ExtensionIdentifier.equals(source.extensionId, chatExtensionId)) {
+	consoleObservableLogger.debug(`isBuiltinAgent(source=${source},uri=${uri},productService=${productService}): chatExtensionId → ${chatExtensionId}`);
 		return false;
 	}
 	return !isOrganizationPromptFile(uri, source.extensionId, productService);

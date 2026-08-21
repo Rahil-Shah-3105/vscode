@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,10 +31,14 @@ export class NativeProcessExplorerControl extends ProcessExplorerControl {
 	}
 
 	protected override killProcess(pid: number, signal: string): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering killProcess(pid=${pid},signal=${signal})`);
+		consoleObservableLogger.debug(`<<< Exiting killProcess(pid=${pid},signal=${signal})`);
 		return this.nativeHostService.killProcess(pid, signal);
 	}
 
 	protected override resolveProcesses(): Promise<IResolvedProcessInformation> {
+		consoleObservableLogger.debug('>>> Entering resolveProcesses()');
+		consoleObservableLogger.debug('<<< Exiting resolveProcesses()');
 		return this.processService.resolveProcesses();
 	}
 }

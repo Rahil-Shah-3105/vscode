@@ -10,6 +10,7 @@ import { AgentHostClientConnectionKind } from '../common/agentHostTelemetry.js';
 import type { AhpServerNotification, JsonRpcNotification, JsonRpcRequest, JsonRpcResponse, ProtocolMessage } from '../common/state/sessionProtocol.js';
 import type { IProtocolTransport } from '../common/state/sessionTransport.js';
 import type { ITunnelAgentHostMainService, ITunnelRelayMessage } from '../common/tunnelAgentHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MALFORMED_FRAMES_FORCE_CLOSE_THRESHOLD, MALFORMED_FRAMES_LOG_CAP } from '../common/transportConstants.js';
 
 /**
@@ -76,15 +77,20 @@ export class TunnelRelayTransport extends Disposable implements IProtocolTranspo
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		// Tear down the shared-process relay connection
 		this._tunnelService.disconnect(this._connectionId).catch(() => { /* best effort */ });
+		consoleObservableLogger.error('Exception in dispose()');
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	send(message: ProtocolMessage | AhpServerNotification | JsonRpcNotification | JsonRpcResponse | JsonRpcRequest): void {
 		const text = JSON.stringify(message);
+		consoleObservableLogger.debug(`send(message=${message}): text → ${text}`);
 		this._ahpLogger?.log(message, 'c2s', getAhpLogByteLength(text));
 		this._tunnelService.relaySend(this._connectionId, text).catch(() => {
+			consoleObservableLogger.debug(`>>> Entering send(message=${message})`);
 			// Send failed — connection probably closed
 		});
 	}

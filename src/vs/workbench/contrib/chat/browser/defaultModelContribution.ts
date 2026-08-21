@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -54,6 +55,8 @@ export interface DefaultModelContributionOptions {
  *
  */
 export function createDefaultModelArrays(defaultEntryLabel?: string, defaultEntryDescription?: string): DefaultModelArrays {
+	consoleObservableLogger.debug(`>>> Entering createDefaultModelArrays(defaultEntryLabel=${defaultEntryLabel},defaultEntryDescription=${defaultEntryDescription})`);
+	consoleObservableLogger.debug(`<<< Exiting createDefaultModelArrays(defaultEntryLabel=${defaultEntryLabel},defaultEntryDescription=${defaultEntryDescription})`);
 	return {
 		modelIds: [''],
 		modelLabels: [defaultEntryLabel ?? localize('defaultModel', 'Auto (Vendor Default)')],
@@ -85,6 +88,9 @@ export abstract class DefaultModelContribution extends Disposable {
 		try {
 			// Clear arrays
 			modelIds.length = 0;
+			consoleObservableLogger.debug(`_updateModelValues(): modelIds.length → ${modelIds.length}`);
+			consoleObservableLogger.debug(`_updateModelValues(): modelLabels.length → ${modelLabels.length}`);
+			consoleObservableLogger.debug(`_updateModelValues(): modelDescriptions.length → ${modelDescriptions.length}`);
 			modelLabels.length = 0;
 			modelDescriptions.length = 0;
 
@@ -95,22 +101,29 @@ export abstract class DefaultModelContribution extends Disposable {
 
 			const models: { identifier: string; metadata: ILanguageModelChatMetadata }[] = [];
 			const allModelIds = this._languageModelsService.getLanguageModelIds();
+			consoleObservableLogger.debug(`_updateModelValues(): allModelIds → ${allModelIds}`);
 
 			for (const modelId of allModelIds) {
+				consoleObservableLogger.debug('>>> Entering _updateModelValues()');
 				try {
 					const metadata = this._languageModelsService.lookupLanguageModel(modelId);
+					consoleObservableLogger.debug(`_updateModelValues(): metadata → ${metadata}`);
 					if (metadata) {
 						models.push({ identifier: modelId, metadata });
 					} else {
 						this._logService.warn(`${logPrefix} No metadata found for model ID: ${modelId}`);
 					}
 				} catch (e) {
+					consoleObservableLogger.error('Exception in _updateModelValues():', (e as Error).message, e);
 					this._logService.error(`${logPrefix} Error looking up model ${modelId}:`, e);
+				consoleObservableLogger.debug('<<< Exiting _updateModelValues()');
 				}
 			}
 
 			const vendors = this._languageModelsService.getVendors();
+			consoleObservableLogger.debug(`_updateModelValues(): vendors → ${vendors}`);
 			const visibleVendors = new Set(vendors.map(vendor => vendor.vendor));
+			consoleObservableLogger.debug(`_updateModelValues(): visibleVendors → ${visibleVendors}`);
 			const supportedModels = models.filter(model => {
 				if (!visibleVendors.has(model.metadata.vendor)) {
 					return false;
@@ -135,6 +148,7 @@ export abstract class DefaultModelContribution extends Disposable {
 			// human-readable provider name (e.g. "Copilot") instead of the
 			// vendor id (e.g. "copilot") which is what gets stored.
 			const vendorDisplayNames = new Map<string, string>();
+			consoleObservableLogger.debug(`_updateModelValues(): vendorDisplayNames → ${vendorDisplayNames}`);
 			for (const vendor of vendors) {
 				vendorDisplayNames.set(vendor.vendor, vendor.displayName);
 			}
@@ -147,10 +161,13 @@ export abstract class DefaultModelContribution extends Disposable {
 			// across *all* models (not just `supportedModels`) so any such
 			// collision excludes the visible entry from the picker too.
 			const ambiguousVendorIds = new Set<string>();
+			consoleObservableLogger.debug(`_updateModelValues(): ambiguousVendorIds → ${ambiguousVendorIds}`);
 			if (storageFormat === 'vendorAndId') {
 				const counts = new Map<string, number>();
+				consoleObservableLogger.debug(`_updateModelValues(): counts → ${counts}`);
 				for (const model of models) {
 					const key = `${model.metadata.vendor}/${model.metadata.id}`;
+					consoleObservableLogger.warn(`_updateModelValues(): key → ${key}`);
 					counts.set(key, (counts.get(key) ?? 0) + 1);
 				}
 				for (const [key, count] of counts) {
@@ -166,10 +183,12 @@ export abstract class DefaultModelContribution extends Disposable {
 						? `${model.metadata.vendor}/${model.metadata.id}`
 						: ILanguageModelChatMetadata.asQualifiedName(model.metadata);
 					if (ambiguousVendorIds.has(storedId)) {
+						consoleObservableLogger.debug(`_updateModelValues(): storedId → ${storedId}`);
 						this._logService.trace(`${logPrefix} Skipping model '${model.metadata.name}' (${storedId}): key collides with another registered model.`);
 						continue;
 					}
 					const vendorDisplayName = vendorDisplayNames.get(model.metadata.vendor);
+					consoleObservableLogger.debug(`_updateModelValues(): vendorDisplayName → ${vendorDisplayName}`);
 					if (!vendorDisplayName) {
 						this._logService.trace(`${logPrefix} No vendor descriptor for '${model.metadata.vendor}' (model '${model.metadata.id}'); falling back to vendor id in label.`);
 					}

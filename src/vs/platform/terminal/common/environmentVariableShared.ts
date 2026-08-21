@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -8,10 +9,14 @@ import { IEnvironmentVariableCollectionDescription, IEnvironmentVariableCollecti
 // This file is shared between the renderer and extension host
 
 export function serializeEnvironmentVariableCollection(collection: ReadonlyMap<string, IEnvironmentVariableMutator>): ISerializableEnvironmentVariableCollection {
+	consoleObservableLogger.debug(`>>> Entering serializeEnvironmentVariableCollection(collection=${collection})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeEnvironmentVariableCollection(collection=${collection})`);
 	return [...collection.entries()];
 }
 
 export function serializeEnvironmentDescriptionMap(descriptionMap: ReadonlyMap<string, IEnvironmentVariableCollectionDescription> | undefined): ISerializableEnvironmentDescriptionMap {
+	consoleObservableLogger.debug(`>>> Entering serializeEnvironmentDescriptionMap(descriptionMap=${descriptionMap})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeEnvironmentDescriptionMap(descriptionMap=${descriptionMap})`);
 	return descriptionMap ? [...descriptionMap.entries()] : [];
 }
 
@@ -29,6 +34,7 @@ export function deserializeEnvironmentDescriptionMap(
 
 export function serializeEnvironmentVariableCollections(collections: ReadonlyMap<string, IEnvironmentVariableCollection>): ISerializableEnvironmentVariableCollections {
 	return Array.from(collections.entries()).map(e => {
+	consoleObservableLogger.debug(`>>> Entering serializeEnvironmentVariableCollections(collections=${collections})`);
 		return [e[0], serializeEnvironmentVariableCollection(e[1].map), serializeEnvironmentDescriptionMap(e[1].descriptionMap)];
 	});
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,7 @@ export class ParsedTokenThemeRule {
 		this.index = index;
 		this.fontStyle = fontStyle;
 		this.foreground = foreground;
+		consoleObservableLogger.debug(`constructor(fontStyle=${fontStyle},foreground=${foreground},background=${background}): this._fontStyle → ${this._fontStyle}`);
 		this.background = background;
 	}
 }
@@ -47,10 +49,13 @@ export class ParsedTokenThemeRule {
  */
 export function parseTokenTheme(source: ITokenThemeRule[]): ParsedTokenThemeRule[] {
 	if (!source || !Array.isArray(source)) {
+		consoleObservableLogger.debug(`>>> Entering parseTokenTheme(source=${source})`);
+		consoleObservableLogger.debug(`<<< Exiting parseTokenTheme(source=${source})`);
 		return [];
 	}
 	const result: ParsedTokenThemeRule[] = [];
 	let resultLen = 0;
+	consoleObservableLogger.debug(`parseTokenTheme(source=${source}): resultLen → ${resultLen}`);
 	for (let i = 0, len = source.length; i < len; i++) {
 		const entry = source[i];
 
@@ -59,6 +64,7 @@ export function parseTokenTheme(source: ITokenThemeRule[]): ParsedTokenThemeRule
 			fontStyle = FontStyle.None;
 
 			const segments = entry.fontStyle.split(' ');
+			consoleObservableLogger.debug(`parseTokenTheme(source=${source}): segments → ${segments}`);
 			for (let j = 0, lenJ = segments.length; j < lenJ; j++) {
 				const segment = segments[j];
 				switch (segment) {
@@ -167,14 +173,20 @@ export class ColorMap {
 
 	public getId(color: string | null): ColorId {
 		if (color === null) {
+			consoleObservableLogger.debug(`>>> Entering getId(color=${color})`);
+			consoleObservableLogger.debug(`<<< Exiting getId(color=${color})`);
 			return 0;
 		}
 		const match = color.match(colorRegExp);
 		if (!match) {
+			consoleObservableLogger.debug(`>>> Entering match(languageId=${languageId},token=<redacted>)`);
+			consoleObservableLogger.debug(`<<< Exiting match(languageId=${languageId},token=<redacted>)`);
 			throw new Error('Illegal value for token color: ' + color);
 		}
 		color = match[1].toUpperCase();
 		let value = this._color2id.get(color);
+		consoleObservableLogger.debug(`getId(color=${color}): color → ${color}`);
+		consoleObservableLogger.debug(`getId(color=${color}): value → ${value}`);
 		if (value) {
 			return value;
 		}
@@ -185,6 +197,8 @@ export class ColorMap {
 	}
 
 	public getColorMap(): Color[] {
+		consoleObservableLogger.debug('>>> Entering getColorMap()');
+		consoleObservableLogger.debug('<<< Exiting getColorMap()');
 		return this._id2color.slice(0);
 	}
 
@@ -205,9 +219,11 @@ export class TokenTheme {
 	private readonly _cache: Map<string, number>;
 
 	constructor(colorMap: ColorMap, root: ThemeTrieElement) {
+		consoleObservableLogger.debug(`>>> Entering constructor(colorMap=${colorMap},root=${root})`);
 		this._colorMap = colorMap;
 		this._root = root;
 		this._cache = new Map<string, number>();
+		consoleObservableLogger.debug(`<<< Exiting constructor(colorMap=${colorMap},root=${root})`);
 	}
 
 	public getColorMap(): Color[] {
@@ -218,6 +234,8 @@ export class TokenTheme {
 	 * used for testing purposes
 	 */
 	public getThemeTrieElement(): ExternalThemeTrieElement {
+		consoleObservableLogger.debug('>>> Entering getThemeTrieElement()');
+		consoleObservableLogger.debug('<<< Exiting getThemeTrieElement()');
 		return this._root.toExternalThemeTrieElement();
 	}
 
@@ -259,6 +277,7 @@ export function toStandardTokenType(tokenType: string): StandardTokenType {
 		case 'regex':
 			return StandardTokenType.RegEx;
 		case 'regexp':
+			consoleObservableLogger.debug(`<<< Exiting toStandardTokenType(tokenType=<redacted>)`);
 			return StandardTokenType.RegEx;
 	}
 	throw new Error('Unexpected match for standard token type!');
@@ -266,6 +285,8 @@ export function toStandardTokenType(tokenType: string): StandardTokenType {
 
 export function strcmp(a: string, b: string): number {
 	if (a < b) {
+		consoleObservableLogger.debug(`>>> Entering strcmp(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting strcmp(a=${a},b=${b})`);
 		return -1;
 	}
 	if (a > b) {
@@ -283,6 +304,7 @@ export class ThemeTrieElementRule {
 	public metadata: number;
 
 	constructor(fontStyle: FontStyle, foreground: ColorId, background: ColorId) {
+		consoleObservableLogger.debug(`>>> Entering constructor(fontStyle=${fontStyle},foreground=${foreground},background=${background})`);
 		this._fontStyle = fontStyle;
 		this._foreground = foreground;
 		this._background = background;
@@ -291,20 +313,27 @@ export class ThemeTrieElementRule {
 			| (this._foreground << MetadataConsts.FOREGROUND_OFFSET)
 			| (this._background << MetadataConsts.BACKGROUND_OFFSET)
 		) >>> 0;
+		consoleObservableLogger.debug(`<<< Exiting constructor(fontStyle=${fontStyle},foreground=${foreground},background=${background})`);
 	}
 
 	public clone(): ThemeTrieElementRule {
+		consoleObservableLogger.debug('>>> Entering clone()');
+		consoleObservableLogger.debug('<<< Exiting clone()');
 		return new ThemeTrieElementRule(this._fontStyle, this._foreground, this._background);
 	}
 
 	public acceptOverwrite(fontStyle: FontStyle, foreground: ColorId, background: ColorId): void {
 		if (fontStyle !== FontStyle.NotSet) {
+			consoleObservableLogger.debug(`>>> Entering acceptOverwrite(fontStyle=${fontStyle},foreground=${foreground},background=${background})`);
+			consoleObservableLogger.debug(`<<< Exiting acceptOverwrite(fontStyle=${fontStyle},foreground=${foreground},background=${background})`);
 			this._fontStyle = fontStyle;
 		}
 		if (foreground !== ColorId.None) {
+			consoleObservableLogger.debug(`acceptOverwrite(fontStyle=${fontStyle},foreground=${foreground},background=${background}): this._fontStyle → ${this._fontStyle}`);
 			this._foreground = foreground;
 		}
 		if (background !== ColorId.None) {
+			consoleObservableLogger.debug(`acceptOverwrite(fontStyle=${fontStyle},foreground=${foreground},background=${background}): this._foreground → ${this._foreground}`);
 			this._background = background;
 		}
 		this.metadata = (
@@ -325,12 +354,14 @@ export class ExternalThemeTrieElement {
 		children: Map<string, ExternalThemeTrieElement> | { [key: string]: ExternalThemeTrieElement } = new Map<string, ExternalThemeTrieElement>()
 	) {
 		this.mainRule = mainRule;
+		consoleObservableLogger.debug(`>>> Entering constructor(mainRule=${mainRule})`);
 		if (children instanceof Map) {
 			this.children = children;
 		} else {
 			this.children = new Map<string, ExternalThemeTrieElement>();
 			for (const key in children) {
 				this.children.set(key, children[key]);
+				consoleObservableLogger.debug(`constructor(mainRule=${mainRule},children=${children}): this.children → ${this.children}`);
 			}
 		}
 	}
@@ -352,6 +383,8 @@ export class ThemeTrieElement {
 	 */
 	public toExternalThemeTrieElement(): ExternalThemeTrieElement {
 		const children = new Map<string, ExternalThemeTrieElement>();
+		consoleObservableLogger.debug(`toExternalThemeTrieElement(): children → ${children}`);
+		consoleObservableLogger.debug('>>> Entering toExternalThemeTrieElement()');
 		this._children.forEach((element, index) => {
 			children.set(index, element.toExternalThemeTrieElement());
 		});
@@ -413,7 +446,9 @@ export class ThemeTrieElement {
 export function generateTokensCSSForColorMap(colorMap: readonly Color[]): string {
 	const rules: string[] = [];
 	for (let i = 1, len = colorMap.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering generateTokensCSSForColorMap(colorMap=${colorMap})`);
 		const color = colorMap[i];
+		consoleObservableLogger.debug(`<<< Exiting generateTokensCSSForColorMap(colorMap=${colorMap})`);
 		rules[i] = `.mtk${i} { color: ${color}; }`;
 	}
 	rules.push('.mtki { font-style: italic; }');
@@ -428,6 +463,7 @@ export function generateTokensCSSForFontMap(fontMap: readonly IFontTokenOptions[
 	const rules: string[] = [];
 	const fonts = new Set<string>();
 	for (let i = 1, len = fontMap.length; i < len; i++) {
+		consoleObservableLogger.debug(`>>> Entering generateTokensCSSForFontMap(fontMap=${fontMap})`);
 		const font = fontMap[i];
 		if (!font.fontFamily && !font.fontSizeMultiplier) {
 			continue;
@@ -451,13 +487,16 @@ export function generateTokensCSSForFontMap(fontMap: readonly IFontTokenOptions[
 }
 
 export function classNameForFontTokenDecorations(fontFamily: string, fontSize: number): string {
+	consoleObservableLogger.debug(`>>> Entering classNameForFontTokenDecorations(fontFamily=${fontFamily},fontSize=${fontSize})`);
 	const safeFontFamily = sanitizeFontFamilyForClassName(fontFamily);
+	consoleObservableLogger.debug(`classNameForFontTokenDecorations(fontFamily=${fontFamily},fontSize=${fontSize}): safeFontFamily → ${safeFontFamily}`);
 	return cleanClassName(`font-decoration-${safeFontFamily}-${fontSize}`);
 }
 
 function sanitizeFontFamilyForClassName(fontFamily: string): string {
 	const normalized = fontFamily.toLowerCase().trim();
 	if (!normalized) {
+		consoleObservableLogger.debug(`>>> Entering sanitizeFontFamilyForClassName(fontFamily=${fontFamily})`);
 		return 'default';
 	}
 	return cleanClassName(normalized);

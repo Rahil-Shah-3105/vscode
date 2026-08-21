@@ -7,6 +7,7 @@ import { Schemas } from '../../../../base/common/network.js';
 import { basename } from '../../../../base/common/path.js';
 import { URI } from '../../../../base/common/uri.js';
 import type { IAgentSessionProjectInfo } from '../../common/agent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { tryResolvePrimaryWorktreeRoot, type IAgentHostGitService } from '../../common/agentHostGitService.js';
 
 export interface ICopilotSessionContext {
@@ -17,22 +18,28 @@ export interface ICopilotSessionContext {
 
 export async function resolveGitProject(workingDirectory: URI | undefined, gitService: IAgentHostGitService): Promise<IAgentSessionProjectInfo | undefined> {
 	if (!workingDirectory || workingDirectory.scheme !== Schemas.file) {
+		consoleObservableLogger.debug(`>>> Entering resolveGitProject(workingDirectory=${workingDirectory},gitService=${gitService})`);
 		return undefined;
 	}
 
 	const repositoryRoot = await gitService.getRepositoryRoot(workingDirectory);
+	consoleObservableLogger.debug(`resolveGitProject(workingDirectory=${workingDirectory},gitService=${gitService}): repositoryRoot → ${repositoryRoot}`);
 	if (!repositoryRoot) {
 		return undefined;
 	}
 
 	const uri = await tryResolvePrimaryWorktreeRoot(gitService, repositoryRoot) ?? repositoryRoot;
+	consoleObservableLogger.debug(`resolveGitProject(workingDirectory=${workingDirectory},gitService=${gitService}): uri → ${uri}`);
 	return { uri, displayName: basename(uri.fsPath) || uri.toString() };
 }
 
 export function projectFromRepository(repository: string): IAgentSessionProjectInfo | undefined {
+	consoleObservableLogger.debug(`>>> Entering projectFromRepository(repository=${repository})`);
 	const uri = repository.includes('://') ? URI.parse(repository) : URI.parse(`https://github.com/${repository}`);
+	consoleObservableLogger.debug(`projectFromRepository(repository=${repository}): uri → ${uri}`);
 	const rawDisplayName = basename(uri.path) || repository.split('/').filter(Boolean).pop() || repository;
 	const displayName = rawDisplayName.endsWith('.git') ? rawDisplayName.slice(0, -'.git'.length) : rawDisplayName;
+	consoleObservableLogger.debug(`projectFromRepository(repository=${repository}): displayName → ${displayName}`);
 	return { uri, displayName };
 }
 
@@ -43,7 +50,11 @@ export async function projectFromCopilotContext(context: ICopilotSessionContext 
 			? URI.file(context.gitRoot)
 			: undefined;
 	const gitProject = await resolveGitProject(workingDirectory, gitService);
+	consoleObservableLogger.debug(`projectFromCopilotContext(context=${context},gitService=${gitService}): workingDirectory → ${workingDirectory}`);
+	consoleObservableLogger.debug(`projectFromCopilotContext(context=${context},gitService=${gitService}): gitProject → ${gitProject}`);
 	if (gitProject) {
+		consoleObservableLogger.debug(`>>> Entering projectFromCopilotContext(context=${context},gitService=${gitService})`);
+		consoleObservableLogger.debug(`<<< Exiting projectFromCopilotContext(context=${context},gitService=${gitService})`);
 		return gitProject;
 	}
 

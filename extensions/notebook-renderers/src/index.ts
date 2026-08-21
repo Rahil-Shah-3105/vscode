@@ -4,22 +4,29 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ActivationFunction, OutputItem, RendererContext } from 'vscode-notebook-renderer';
+import logger from "./utils/logger.js";
 import { createOutputContent, appendOutput, scrollableClass } from './textHelper';
 import { HtmlRenderingHook, IDisposable, IRichRenderContext, JavaScriptRenderingHook, OutputWithAppend, RenderOptions } from './rendererTypes';
 import { ttPolicy } from './htmlHelper';
 import { formatStackTrace } from './stackTraceHelper';
 
 function clearContainer(container: HTMLElement) {
+	logger.debug(`>>> Entering clearContainer(container=${container})`);
 	while (container.firstChild) {
 		container.firstChild.remove();
+		logger.debug(`<<< Exiting clearContainer(container=${container})`);
 	}
 }
 
 function renderImage(outputInfo: OutputItem, element: HTMLElement): IDisposable {
 	const blob = new Blob([outputInfo.data() as Uint8Array<ArrayBuffer>], { type: outputInfo.mime });
+	logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): blob → ${blob}`);
 	const src = URL.createObjectURL(blob);
+	logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): src → ${src}`);
 	const disposable = {
 		dispose: () => {
+			logger.debug(`>>> Entering renderImage(outputInfo=${outputInfo},element=${element})`);
+			logger.debug(`<<< Exiting renderImage(outputInfo=${outputInfo},element=${element})`);
 			URL.revokeObjectURL(src);
 		}
 	};
@@ -33,10 +40,13 @@ function renderImage(outputInfo: OutputItem, element: HTMLElement): IDisposable 
 	}
 
 	const image = document.createElement('img');
+	logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): image → ${image}`);
 	image.src = src;
 	const alt = getAltText(outputInfo);
+	logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): alt → ${alt}`);
 	if (alt) {
 		image.alt = alt;
+		logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): image.src → ${image.src}`);
 	}
 	image.setAttribute('data-vscode-context', JSON.stringify({
 		webviewSection: 'image',
@@ -44,6 +54,8 @@ function renderImage(outputInfo: OutputItem, element: HTMLElement): IDisposable 
 		'preventDefaultContextMenuItems': true
 	}));
 	const display = document.createElement('div');
+	logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): display → ${display}`);
+	logger.debug(`renderImage(outputInfo=${outputInfo},element=${element}): image.alt → ${image.alt}`);
 	display.classList.add('display');
 	display.appendChild(image);
 	element.appendChild(display);
@@ -56,14 +68,20 @@ const preservedScriptAttributes: (keyof HTMLScriptElement)[] = [
 ];
 
 const domEval = (container: Element) => {
+	logger.debug(`>>> Entering domEval(container=${container})`);
 	const arr = Array.from(container.getElementsByTagName('script'));
 	for (let n = 0; n < arr.length; n++) {
+		logger.debug(`domEval(container=${container}): arr → ${arr}`);
 		const node = arr[n];
 		const scriptTag = document.createElement('script');
+		logger.debug(`domEval(container=${container}): scriptTag → ${scriptTag}`);
 		const trustedScript = ttPolicy?.createScript(node.innerText) ?? node.innerText;
+		logger.debug(`domEval(container=${container}): trustedScript → ${trustedScript}`);
 		scriptTag.text = trustedScript as string;
 		for (const key of preservedScriptAttributes) {
+			logger.debug(`domEval(container=${container}): scriptTag.text → ${scriptTag.text}`);
 			const val = node[key] || node.getAttribute && node.getAttribute(key);
+			logger.debug(`domEval(container=${container}): val → ${val}`);
 			if (val) {
 				scriptTag.setAttribute(key, val as unknown as string);
 			}
@@ -71,28 +89,37 @@ const domEval = (container: Element) => {
 
 		// TODO@connor4312: should script with src not be removed?
 		container.appendChild(scriptTag).parentNode!.removeChild(scriptTag);
+		logger.debug(`<<< Exiting domEval(container=${container})`);
 	}
 };
 
 function getAltText(outputInfo: OutputItem) {
+	logger.debug(`>>> Entering getAltText(outputInfo=${outputInfo})`);
 	const metadata = outputInfo.metadata as Record<string, unknown> | undefined;
 	if (typeof metadata === 'object' && metadata && typeof metadata.vscode_altText === 'string') {
+	logger.debug(`getAltText(outputInfo=${outputInfo}): metadata → ${metadata}`);
 		return metadata.vscode_altText;
 	}
 	return undefined;
 }
 
 function fixUpSvgElement(outputInfo: OutputItem, element: HTMLElement) {
+	logger.debug(`>>> Entering fixUpSvgElement(outputInfo=${outputInfo},element=${element})`);
 	if (outputInfo.mime.indexOf('svg') > -1) {
 		const svgElement = element.querySelector('svg');
+		logger.debug(`fixUpSvgElement(outputInfo=${outputInfo},element=${element}): svgElement → ${svgElement}`);
 		const altText = getAltText(outputInfo);
+		logger.debug(`fixUpSvgElement(outputInfo=${outputInfo},element=${element}): altText → ${altText}`);
 		if (svgElement && altText) {
 			const title = document.createElement('title');
+			logger.debug(`fixUpSvgElement(outputInfo=${outputInfo},element=${element}): title → ${title}`);
 			title.innerText = altText;
 			svgElement.prepend(title);
+			logger.debug(`fixUpSvgElement(outputInfo=${outputInfo},element=${element}): title.innerText → ${title.innerText}`);
 		}
 
 		if (svgElement) {
+			logger.debug(`<<< Exiting fixUpSvgElement(outputInfo=${outputInfo},element=${element})`);
 			svgElement.classList.add('output-image');
 
 			svgElement.setAttribute('data-vscode-context', JSON.stringify({
@@ -108,13 +135,18 @@ async function renderHTML(outputInfo: OutputItem, container: HTMLElement, signal
 	clearContainer(container);
 	let element: HTMLElement = document.createElement('div');
 	const htmlContent = outputInfo.text();
+	logger.debug(`renderHTML(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): htmlContent → ${htmlContent}`);
 	const trustedHtml = ttPolicy?.createHTML(htmlContent) ?? htmlContent;
+	logger.debug(`renderHTML(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): trustedHtml → ${trustedHtml}`);
 	element.innerHTML = trustedHtml as string;
 	fixUpSvgElement(outputInfo, element);
+	logger.debug(`renderHTML(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): element.innerHTML → ${element.innerHTML}`);
 
 	for (const hook of hooks) {
+		logger.debug(`>>> Entering renderHTML(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks})`);
 		element = (await hook.postRender(outputInfo, element, signal)) ?? element;
 		if (signal.aborted) {
+		logger.debug(`<<< Exiting renderHTML(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks})`);
 			return;
 		}
 	}
@@ -125,22 +157,31 @@ async function renderHTML(outputInfo: OutputItem, container: HTMLElement, signal
 
 async function renderJavascript(outputInfo: OutputItem, container: HTMLElement, signal: AbortSignal, hooks: Iterable<JavaScriptRenderingHook>): Promise<void> {
 	let scriptText = outputInfo.text();
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): scriptText → ${scriptText}`);
 
 	for (const hook of hooks) {
+		logger.debug(`>>> Entering renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks})`);
 		scriptText = (await hook.preEvaluate(outputInfo, container, scriptText, signal)) ?? scriptText;
 		if (signal.aborted) {
+		logger.debug(`<<< Exiting renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks})`);
 			return;
 		}
 	}
 
 	const script = document.createElement('script');
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): script → ${script}`);
 	script.type = 'module';
 	script.textContent = scriptText;
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): script.type → ${script.type}`);
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): script.textContent → ${script.textContent}`);
 
 	const element = document.createElement('div');
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): element → ${element}`);
 	const trustedHtml = ttPolicy?.createHTML(script.outerHTML) ?? script.outerHTML;
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): trustedHtml → ${trustedHtml}`);
 	element.innerHTML = trustedHtml as string;
 	container.appendChild(element);
+	logger.debug(`renderJavascript(outputInfo=${outputInfo},container=${container},signal=${signal},hooks=${hooks}): element.innerHTML → ${element.innerHTML}`);
 	domEval(element);
 }
 
@@ -152,6 +193,8 @@ function createDisposableStore(): { push(...disposables: IDisposable[]): void; d
 	const localDisposables: IDisposable[] = [];
 	const disposable = {
 		push: (...disposables: IDisposable[]) => {
+			logger.debug('>>> Entering createDisposableStore()');
+			logger.debug('<<< Exiting createDisposableStore()');
 			localDisposables.push(...disposables);
 		},
 		dispose: () => {
@@ -224,29 +267,40 @@ function renderError(
 }
 
 function createMinimalError(errorLocation: string | undefined, headerMessage: string, stackTrace: HTMLDivElement, outputElement: HTMLElement) {
+	logger.debug(`>>> Entering createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement})`);
 	const outputDiv = document.createElement('div');
 	const headerSection = document.createElement('div');
+	logger.debug(`createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement}): outputDiv → ${outputDiv}`);
+	logger.debug(`createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement}): headerSection → ${headerSection}`);
 	headerSection.classList.add('error-output-header');
 
 	if (errorLocation && errorLocation.indexOf('<a') === 0) {
 		headerSection.innerHTML = errorLocation;
+		logger.debug(`createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement}): headerSection.innerHTML → ${headerSection.innerHTML}`);
 	}
 	const header = document.createElement('span');
+	logger.debug(`createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement}): header → ${header}`);
 	header.innerText = headerMessage;
 	headerSection.appendChild(header);
+	logger.debug(`createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement}): header.innerText → ${header.innerText}`);
 	outputDiv.appendChild(headerSection);
 
 	function addButton(linkElement: HTMLElement) {
+		logger.debug(`>>> Entering addButton(linkElement=${linkElement})`);
 		const button = document.createElement('li');
 		button.appendChild(linkElement);
+		logger.debug(`addButton(linkElement=${linkElement}): button → ${button}`);
 		// the :hover css selector doesn't work in the webview,
 		// so we need to add the hover class manually
 		button.onmouseover = function () {
+			logger.debug('>>> Entering function()');
 			button.classList.add('hover');
+			logger.debug('<<< Exiting function()');
 		};
 		button.onmouseout = function () {
 			button.classList.remove('hover');
 		};
+		logger.debug(`<<< Exiting addButton(linkElement=${linkElement})`);
 		return button;
 	}
 
@@ -269,15 +323,19 @@ function createMinimalError(errorLocation: string | undefined, headerMessage: st
 	outputDiv.appendChild(stackTrace);
 	stackTrace.style.display = 'none';
 	outputElement.appendChild(outputDiv);
+	logger.debug(`<<< Exiting createMinimalError(errorLocation=${errorLocation},headerMessage=${headerMessage},stackTrace=${stackTrace},outputElement=${outputElement})`);
 }
 
 function getPreviousMatchingContentGroup(outputElement: HTMLElement) {
+	logger.debug(`>>> Entering getPreviousMatchingContentGroup(outputElement=${outputElement})`);
 	const outputContainer = outputElement.parentElement;
 	let match: HTMLElement | undefined = undefined;
 
 	let previous = outputContainer?.previousSibling;
+	logger.debug(`getPreviousMatchingContentGroup(outputElement=${outputElement}): previous → ${previous}`);
 	while (previous) {
 		const outputElement = (previous.firstChild as HTMLElement | null);
+		logger.debug(`getPreviousMatchingContentGroup(outputElement=${outputElement}): outputElement → ${outputElement}`);
 		if (!outputElement || !outputElement.classList.contains('output-stream')) {
 			break;
 		}
@@ -286,19 +344,23 @@ function getPreviousMatchingContentGroup(outputElement: HTMLElement) {
 		previous = previous?.previousSibling;
 	}
 
+	logger.debug(`<<< Exiting getPreviousMatchingContentGroup(outputElement=${outputElement})`);
 	return match;
 }
 
 function onScrollHandler(e: globalThis.Event) {
+	logger.debug(`>>> Entering onScrollHandler(e=${e})`);
 	const target = e.target as HTMLElement;
 	if (target.scrollTop === 0) {
 		target.classList.remove('more-above');
 	} else {
 		target.classList.add('more-above');
+		logger.debug(`<<< Exiting onScrollHandler(e=${e})`);
 	}
 }
 
 function onKeypressHandler(e: KeyboardEvent) {
+	logger.debug(`>>> Entering onKeypressHandler(e=${e})`);
 	if (e.ctrlKey || e.shiftKey) {
 		return;
 	}
@@ -308,10 +370,12 @@ function onKeypressHandler(e: KeyboardEvent) {
 		// These should change the scroll position, not adjust the selected cell in the notebook
 		e.stopPropagation();
 	}
+	logger.debug(`<<< Exiting onKeypressHandler(e=${e})`);
 }
 
 // if there is a scrollable output, it will be scrolled to the given value if provided or the bottom of the element
 function initializeScroll(scrollableElement: HTMLElement, disposables: DisposableStore, scrollTop?: number) {
+	logger.debug(`>>> Entering initializeScroll(scrollableElement=${scrollableElement},disposables=${disposables},scrollTop=${scrollTop})`);
 	if (scrollableElement.classList.contains(scrollableClass)) {
 		const scrollbarVisible = scrollableElement.scrollHeight > scrollableElement.clientHeight;
 		scrollableElement.classList.toggle('scrollbar-visible', scrollbarVisible);
@@ -321,6 +385,7 @@ function initializeScroll(scrollableElement: HTMLElement, disposables: Disposabl
 			disposables.push({ dispose: () => scrollableElement.removeEventListener('scroll', onScrollHandler) });
 			scrollableElement.addEventListener('keydown', onKeypressHandler);
 			disposables.push({ dispose: () => scrollableElement.removeEventListener('keydown', onKeypressHandler) });
+			logger.debug(`<<< Exiting initializeScroll(scrollableElement=${scrollableElement},disposables=${disposables},scrollTop=${scrollTop})`);
 		}
 	}
 }
@@ -329,6 +394,7 @@ function initializeScroll(scrollableElement: HTMLElement, disposables: Disposabl
 function findScrolledHeight(container: HTMLElement): number | undefined {
 	const scrollableElement = container.querySelector('.' + scrollableClass);
 	if (scrollableElement && scrollableElement.scrollHeight - scrollableElement.scrollTop - scrollableElement.clientHeight > 2) {
+		logger.debug(`>>> Entering findScrolledHeight(container=${container})`);
 		// not scrolled to the bottom
 		return scrollableElement.scrollTop;
 	}
@@ -336,7 +402,10 @@ function findScrolledHeight(container: HTMLElement): number | undefined {
 }
 
 function scrollingEnabled(output: OutputItem, options: RenderOptions) {
+	logger.debug(`>>> Entering scrollingEnabled(output=${output},options=${options})`);
 	const metadata = output.metadata as Record<string, unknown> | undefined;
+	logger.debug(`scrollingEnabled(output=${output},options=${options}): metadata → ${metadata}`);
+	logger.debug(`<<< Exiting scrollingEnabled(output=${output},options=${options})`);
 	return (typeof metadata === 'object' && metadata
 		&& typeof metadata.scrollable === 'boolean') ?
 		metadata.scrollable : options.outputScrolling;
@@ -349,16 +418,21 @@ function scrollingEnabled(output: OutputItem, options: RenderOptions) {
 //          div output-item-id="{guid}"	<-- content from outputItem parameter
 function renderStream(outputInfo: OutputWithAppend, outputElement: HTMLElement, error: boolean, ctx: IRichRenderContext): IDisposable {
 	const disposableStore = createDisposableStore();
+	logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): disposableStore → ${disposableStore}`);
 	const outputScrolling = scrollingEnabled(outputInfo, ctx.settings);
+	logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): outputScrolling → ${outputScrolling}`);
 	const outputOptions = { linesLimit: ctx.settings.lineLimit, scrollable: outputScrolling, trustHtml: false, error, linkifyFilePaths: ctx.settings.linkifyFilePaths };
 
 	outputElement.classList.add('output-stream');
 
 	const scrollTop = outputScrolling ? findScrolledHeight(outputElement) : undefined;
+	logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): scrollTop → ${scrollTop}`);
 
 	const previousOutputParent = getPreviousMatchingContentGroup(outputElement);
+	logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): previousOutputParent → ${previousOutputParent}`);
 	// If the previous output item for the same cell was also a stream, append this output to the previous
 	if (previousOutputParent) {
+		logger.debug(`>>> Entering renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx})`);
 		const existingContent = previousOutputParent.querySelector(`[output-item-id="${outputInfo.id}"]`) as HTMLElement | null;
 		if (existingContent) {
 			appendOutput(outputInfo, existingContent, outputOptions);
@@ -367,14 +441,18 @@ function renderStream(outputInfo: OutputWithAppend, outputElement: HTMLElement, 
 			previousOutputParent.appendChild(newContent);
 		}
 		previousOutputParent.classList.toggle('scrollbar-visible', previousOutputParent.scrollHeight > previousOutputParent.clientHeight);
+		logger.debug(`<<< Exiting renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx})`);
 		previousOutputParent.scrollTop = scrollTop !== undefined ? scrollTop : previousOutputParent.scrollHeight;
 	} else {
 		const existingContent = outputElement.querySelector(`[output-item-id="${outputInfo.id}"]`) as HTMLElement | null;
+		logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): existingContent → ${existingContent}`);
 		let contentParent = existingContent?.parentElement;
+		logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): contentParent → ${contentParent}`);
 		if (existingContent && contentParent) {
 			appendOutput(outputInfo, existingContent, outputOptions);
 		} else {
 			const newContent = createOutputContent(outputInfo.id, outputInfo.text(), outputOptions);
+			logger.debug(`renderStream(outputInfo=${outputInfo},outputElement=${outputElement},error=${error},ctx=${ctx}): newContent → ${newContent}`);
 			contentParent = document.createElement('div');
 			contentParent.appendChild(newContent);
 			while (outputElement.firstChild) {
@@ -397,15 +475,21 @@ function renderStream(outputInfo: OutputWithAppend, outputElement: HTMLElement, 
 
 function renderText(outputInfo: OutputItem, outputElement: HTMLElement, ctx: IRichRenderContext): IDisposable {
 	const disposableStore = createDisposableStore();
+	logger.debug(`renderText(outputInfo=${outputInfo},outputElement=${outputElement},ctx=${ctx}): disposableStore → ${disposableStore}`);
 	clearContainer(outputElement);
 
 	const text = outputInfo.text();
+	logger.debug(`renderText(outputInfo=${outputInfo},outputElement=${outputElement},ctx=${ctx}): text → ${text}`);
 	const outputScrolling = scrollingEnabled(outputInfo, ctx.settings);
+	logger.debug(`renderText(outputInfo=${outputInfo},outputElement=${outputElement},ctx=${ctx}): outputScrolling → ${outputScrolling}`);
 	const outputOptions = { linesLimit: ctx.settings.lineLimit, scrollable: outputScrolling, trustHtml: false, linkifyFilePaths: ctx.settings.linkifyFilePaths };
 	const content = createOutputContent(outputInfo.id, text, outputOptions);
+	logger.debug(`renderText(outputInfo=${outputInfo},outputElement=${outputElement},ctx=${ctx}): content → ${content}`);
 	content.classList.add('output-plaintext');
 	content.classList.toggle('word-wrap', ctx.settings.outputWordWrap);
 	disposableStore.push(ctx.onDidChangeSettings(e => {
+		logger.debug(`>>> Entering renderText(outputInfo=${outputInfo},outputElement=${outputElement},ctx=${ctx})`);
+		logger.debug(`<<< Exiting renderText(outputInfo=${outputInfo},outputElement=${outputElement},ctx=${ctx})`);
 		content.classList.toggle('word-wrap', e.outputWordWrap);
 	}));
 
@@ -417,13 +501,19 @@ function renderText(outputInfo: OutputItem, outputElement: HTMLElement, ctx: IRi
 }
 
 export const activate: ActivationFunction<void> = (ctx) => {
+	logger.debug(`>>> Entering activate(ctx=${ctx})`);
 	const disposables = new Map<string, IDisposable>();
 	const htmlHooks = new Set<HtmlRenderingHook>();
+	logger.debug(`activate(ctx=${ctx}): disposables → ${disposables}`);
+	logger.debug(`activate(ctx=${ctx}): htmlHooks → ${htmlHooks}`);
 	const jsHooks = new Set<JavaScriptRenderingHook>();
 
+	logger.debug(`activate(ctx=${ctx}): jsHooks → ${jsHooks}`);
 	const latestContext = ctx as (RendererContext<void> & { readonly settings: RenderOptions; readonly onDidChangeSettings: Event<RenderOptions> });
+	logger.debug(`activate(ctx=${ctx}): latestContext → ${latestContext}`);
 
 	const style = document.createElement('style');
+	logger.debug(`activate(ctx=${ctx}): style → ${style}`);
 	style.textContent = `
 	#container div.output.remove-padding {
 		padding-left: 0;

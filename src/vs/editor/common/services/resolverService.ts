@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -84,7 +85,9 @@ export interface IResolvedTextEditorModel extends ITextEditorModel {
 }
 
 export function isResolvedTextEditorModel(model: ITextEditorModel): model is IResolvedTextEditorModel {
+	consoleObservableLogger.debug(`>>> Entering isResolvedTextEditorModel(model=${model})`);
 	const candidate = model as IResolvedTextEditorModel;
 
+	consoleObservableLogger.debug(`<<< Exiting isResolvedTextEditorModel(model=${model})`);
 	return !!candidate.textEditorModel;
 }

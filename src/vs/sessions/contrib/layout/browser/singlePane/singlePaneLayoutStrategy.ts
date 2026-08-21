@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,5 +52,7 @@ export interface ISinglePaneLayoutContext {
 export abstract class SinglePaneLayoutStrategy extends Disposable {
 	constructor(protected readonly _ctx: ISinglePaneLayoutContext) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ISinglePaneLayoutContext=${ISinglePaneLayoutContext})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ISinglePaneLayoutContext=${ISinglePaneLayoutContext})`);
 	}
 }

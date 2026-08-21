@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -132,54 +133,80 @@ export class NullTerminalSandboxService implements ITerminalSandboxService {
 	readonly _serviceBrand: undefined;
 
 	async isEnabled(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return false;
 	}
 
 	async isSandboxAllowNetworkEnabled(): Promise<boolean> {
+		consoleObservableLogger.debug('>>> Entering isSandboxAllowNetworkEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isSandboxAllowNetworkEnabled()');
 		return false;
 	}
 
 	async getOS(): Promise<OperatingSystem> {
+		consoleObservableLogger.debug('>>> Entering getOS()');
+		consoleObservableLogger.debug('<<< Exiting getOS()');
 		return OS;
 	}
 
 	async checkForSandboxingPrereqs(): Promise<ITerminalSandboxPrerequisiteCheckResult> {
+		consoleObservableLogger.debug('>>> Entering checkForSandboxingPrereqs()');
+		consoleObservableLogger.debug('<<< Exiting checkForSandboxingPrereqs()');
 		return { enabled: false, sandboxConfigPath: undefined, failedCheck: undefined };
 	}
 
 	async wrapCommand(command: string): Promise<ITerminalSandboxWrapResult> {
+		consoleObservableLogger.debug(`>>> Entering wrapCommand(command=${command})`);
+		consoleObservableLogger.debug(`<<< Exiting wrapCommand(command=${command})`);
 		return { command, isSandboxWrapped: false };
 	}
 
 	async checkFileAccess(): Promise<ITerminalSandboxFileAccessCheckResult> {
+		consoleObservableLogger.debug('>>> Entering checkFileAccess()');
+		consoleObservableLogger.debug('<<< Exiting checkFileAccess()');
 		return { allowed: true, denied: [] };
 	}
 
 	async getSandboxConfigPath(): Promise<string | undefined> {
+		consoleObservableLogger.debug('>>> Entering getSandboxConfigPath()');
+		consoleObservableLogger.debug('<<< Exiting getSandboxConfigPath()');
 		return undefined;
 	}
 
 	getTempDir(): URI | undefined {
+		consoleObservableLogger.debug('>>> Entering getTempDir()');
+		consoleObservableLogger.debug('<<< Exiting getTempDir()');
 		return undefined;
 	}
 
 	setNeedsForceUpdateConfigFile(): void {
+		consoleObservableLogger.debug('>>> Entering setNeedsForceUpdateConfigFile()');
 		// No-op.
+		consoleObservableLogger.debug('<<< Exiting setNeedsForceUpdateConfigFile()');
 	}
 
 	getResolvedNetworkDomains(): ITerminalSandboxResolvedNetworkDomains {
+		consoleObservableLogger.debug('>>> Entering getResolvedNetworkDomains()');
+		consoleObservableLogger.debug('<<< Exiting getResolvedNetworkDomains()');
 		return { allowedDomains: [], deniedDomains: [] };
 	}
 
 	async getMissingSandboxDependencies(): Promise<string[]> {
+		consoleObservableLogger.debug('>>> Entering getMissingSandboxDependencies()');
+		consoleObservableLogger.debug('<<< Exiting getMissingSandboxDependencies()');
 		return [];
 	}
 
 	async installMissingSandboxDependencies(): Promise<ISandboxDependencyInstallResult> {
+		consoleObservableLogger.debug('>>> Entering installMissingSandboxDependencies()');
+		consoleObservableLogger.debug('<<< Exiting installMissingSandboxDependencies()');
 		return { exitCode: undefined };
 	}
 
 	async runSandboxRemediation(): Promise<ISandboxDependencyInstallResult> {
+		consoleObservableLogger.debug('>>> Entering runSandboxRemediation()');
+		consoleObservableLogger.debug('<<< Exiting runSandboxRemediation()');
 		return { exitCode: undefined };
 	}
 }

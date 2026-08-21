@@ -6,6 +6,7 @@
 import { BreadcrumbsWidget } from '../../../../base/browser/ui/breadcrumbs/breadcrumbsWidget.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IDisposable } from '../../../../base/common/lifecycle.js';
 import { localize } from '../../../../nls.js';
 import { IConfigurationOverrides, IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -35,6 +36,8 @@ export class BreadcrumbsService implements IBreadcrumbsService {
 
 	register(group: number, widget: BreadcrumbsWidget): IDisposable {
 		if (this._map.has(group)) {
+			consoleObservableLogger.debug(`>>> Entering register(group=${group},widget=${widget})`);
+			consoleObservableLogger.debug(`<<< Exiting register(group=${group},widget=${widget})`);
 			throw new Error(`group (${group}) has already a widget`);
 		}
 		this._map.set(group, widget);
@@ -44,6 +47,9 @@ export class BreadcrumbsService implements IBreadcrumbsService {
 	}
 
 	getWidget(group: number): BreadcrumbsWidget | undefined {
+		consoleObservableLogger.debug(`>>> Entering getWidget(group=${group})`);
+		consoleObservableLogger.debug(`<<< Exiting getWidget(group=${group})`);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return this._map.get(group);
 	}
 }
@@ -63,7 +69,10 @@ export abstract class BreadcrumbsConfig<T> {
 	abstract dispose(): void;
 
 	private constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		// internal
+		consoleObservableLogger.debug('<<< Exiting constructor()');
+		consoleObservableLogger.debug('>>> Entering dispose()');
 	}
 
 	static readonly IsEnabled = BreadcrumbsConfig._stub<boolean>('breadcrumbs.enabled');
@@ -82,8 +91,11 @@ export abstract class BreadcrumbsConfig<T> {
 	private static _stub<T>(name: string): { bindTo(service: IConfigurationService): BreadcrumbsConfig<T> } {
 		return {
 			bindTo(service) {
+				consoleObservableLogger.debug(`>>> Entering _stub(name=${name})`);
 				const onDidChange = new Emitter<void>();
+				consoleObservableLogger.debug(`<<< Exiting _stub(name=${name})`);
 
+				consoleObservableLogger.debug(`>>> Entering bindTo(service=${service})`);
 				const listener = service.onDidChangeConfiguration(e => {
 					if (e.affectsConfiguration(name)) {
 						onDidChange.fire(undefined);
@@ -95,6 +107,8 @@ export abstract class BreadcrumbsConfig<T> {
 					readonly onDidChange = onDidChange.event;
 					getValue(overrides?: IConfigurationOverrides): T {
 						if (overrides) {
+							consoleObservableLogger.debug(`>>> Entering getValue(overrides=${overrides})`);
+							consoleObservableLogger.debug(`<<< Exiting getValue(overrides=${overrides})`);
 							return service.getValue(name, overrides);
 						} else {
 							return service.getValue(name);
@@ -108,10 +122,13 @@ export abstract class BreadcrumbsConfig<T> {
 						}
 					}
 					dispose(): void {
+						consoleObservableLogger.debug('>>> Entering dispose()');
 						listener.dispose();
 						onDidChange.dispose();
+						consoleObservableLogger.debug('<<< Exiting dispose()');
 					}
 				};
+				consoleObservableLogger.debug(`<<< Exiting bindTo(service=${service})`);
 			}
 		};
 	}

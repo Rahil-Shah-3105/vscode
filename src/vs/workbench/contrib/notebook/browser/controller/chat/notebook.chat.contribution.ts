@@ -37,6 +37,7 @@ import * as icons from '../../notebookIcons.js';
 import { getOutputViewModelFromId } from '../cellOutputActions.js';
 import { INotebookOutputActionContext, NOTEBOOK_ACTIONS_CATEGORY } from '../coreActions.js';
 import './cellChatActions.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CTX_NOTEBOOK_CHAT_HAS_AGENT } from './notebookChatContext.js';
 
 const NotebookKernelVariableKey = 'kernelVariable';
@@ -62,8 +63,10 @@ class NotebookChatContribution extends Disposable implements IWorkbenchContribut
 		this._ctxHasProvider = CTX_NOTEBOOK_CHAT_HAS_AGENT.bindTo(contextKeyService);
 
 		const updateNotebookAgentStatus = () => {
+			consoleObservableLogger.debug('>>> Entering updateNotebookAgentStatus()');
 			const hasNotebookAgent = Boolean(chatAgentService.getDefaultAgent(ChatAgentLocation.Notebook));
 			this._ctxHasProvider.set(hasNotebookAgent);
+			consoleObservableLogger.debug(`updateNotebookAgentStatus(): hasNotebookAgent → ${hasNotebookAgent}`);
 		};
 
 		updateNotebookAgentStatus();
@@ -133,7 +136,9 @@ class NotebookChatContribution extends Disposable implements IWorkbenchContribut
 		const variables = selectedKernel.provideVariables(notebook.uri, undefined, 'named', 0, CancellationToken.None);
 
 		for await (const variable of variables) {
+			consoleObservableLogger.debug(`>>> Entering await(variables=${variables})`);
 			if (pattern && !variable.name.toLowerCase().includes(pattern)) {
+				consoleObservableLogger.debug(`<<< Exiting await(variables=${variables})`);
 				continue;
 			}
 
@@ -164,12 +169,17 @@ export class SelectAndInsertKernelVariableAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): editorService → ${editorService}`);
 		const notebookKernelService = accessor.get(INotebookKernelService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notebookKernelService → ${notebookKernelService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): quickInputService → ${quickInputService}`);
 
 		const notebook = getNotebookEditorFromEditorPane(editorService.activeEditorPane)?.getViewModel()?.notebookDocument;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): notebook → ${notebook}`);
 
 		if (!notebook) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 			return;
 		}
 
@@ -188,6 +198,7 @@ export class SelectAndInsertKernelVariableAction extends Action2 {
 		}
 
 		const selectedKernel = notebookKernelService.getMatchingKernel(notebook).selected;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): selectedKernel → ${selectedKernel}`);
 		const hasVariableProvider = selectedKernel?.hasVariableProvider;
 
 		if (!hasVariableProvider) {
@@ -195,6 +206,7 @@ export class SelectAndInsertKernelVariableAction extends Action2 {
 		}
 
 		const variables = selectedKernel.provideVariables(notebook.uri, undefined, 'named', 0, CancellationToken.None);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): variables → ${variables}`);
 
 		const quickPickItems: IQuickPickItem[] = [];
 		for await (const variable of variables) {
@@ -210,20 +222,25 @@ export class SelectAndInsertKernelVariableAction extends Action2 {
 			: localize('noKernelVariables', "No kernel variables found");
 
 		const pickedVariable = await quickInputService.pick(quickPickItems, { placeHolder });
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): pickedVariable → ${pickedVariable}`);
 		if (!pickedVariable) {
 			return;
 		}
 
 		this.addVariableReference(widget, pickedVariable.label, range, true);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},outputContext=${outputContext})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 	}
 
 	private addVariableReference(widget: IChatWidget, variableName: string, range?: Range, updateText?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering addVariableReference(widget=${widget},variableName=${variableName},range=${range},updateText=${updateText})`);
 		if (range) {
 			const text = `#kernelVariable:${variableName}`;
 
 			if (updateText) {
 				const editor = widget.inputEditor;
 				const success = editor.executeEdits('chatInsertFile', [{ range, text: text + ' ' }]);
+				consoleObservableLogger.debug(`addVariableReference(widget=${widget},variableName=${variableName},range=${range},updateText=${updateText}): success → ${success}`);
 				if (!success) {
 					return;
 				}
@@ -245,6 +262,7 @@ export class SelectAndInsertKernelVariableAction extends Action2 {
 				kind: 'generic'
 			});
 		}
+		consoleObservableLogger.debug(`<<< Exiting addVariableReference(widget=${widget},variableName=${variableName},range=${range},updateText=${updateText})`);
 	}
 }
 
@@ -260,20 +278,25 @@ class KernelVariableContextPicker implements IChatContextPickerItem {
 	) { }
 
 	isEnabled(widget: IChatWidget): Promise<boolean> | boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabled(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabled(widget=${widget})`);
 		return widget.location === ChatAgentLocation.Notebook && Boolean(getNotebookEditorFromEditorPane(this.editorService.activeEditorPane)?.getViewModel()?.notebookDocument);
 	}
 
 	asPicker(): IChatContextPicker {
 
 		const picks = (async () => {
+		consoleObservableLogger.debug('>>> Entering asPicker()');
 
 			const notebook = getNotebookEditorFromEditorPane(this.editorService.activeEditorPane)?.getViewModel()?.notebookDocument;
+			consoleObservableLogger.debug(`asPicker(): notebook → ${notebook}`);
 
 			if (!notebook) {
 				return [];
 			}
 
 			const selectedKernel = this.notebookKernelService.getMatchingKernel(notebook).selected;
+			consoleObservableLogger.debug(`asPicker(): selectedKernel → ${selectedKernel}`);
 			const hasVariableProvider = selectedKernel?.hasVariableProvider;
 
 			if (!hasVariableProvider) {
@@ -281,6 +304,7 @@ class KernelVariableContextPicker implements IChatContextPickerItem {
 			}
 
 			const variables = selectedKernel.provideVariables(notebook.uri, undefined, 'named', 0, CancellationToken.None);
+			consoleObservableLogger.debug(`asPicker(): variables → ${variables}`);
 
 			const result: IChatContextPickerPickItem[] = [];
 			for await (const variable of variables) {
@@ -299,6 +323,7 @@ class KernelVariableContextPicker implements IChatContextPickerItem {
 				});
 			}
 
+		consoleObservableLogger.debug('<<< Exiting asPicker()');
 			return result;
 		})();
 
@@ -329,6 +354,8 @@ registerAction2(class AddCellOutputToChatAction extends Action2 {
 
 	private getNoteboookEditor(editorService: IEditorService, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): INotebookEditor | undefined {
 		if (outputContext && 'notebookEditor' in outputContext) {
+			consoleObservableLogger.debug(`>>> Entering getNoteboookEditor(editorService=${editorService},outputContext=${outputContext})`);
+		consoleObservableLogger.debug(`<<< Exiting getNoteboookEditor(editorService=${editorService},outputContext=${outputContext})`);
 			return outputContext.notebookEditor;
 		}
 		return getNotebookEditorFromEditorPane(editorService.activeEditorPane);
@@ -336,6 +363,7 @@ registerAction2(class AddCellOutputToChatAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, outputContext: INotebookOutputActionContext | { outputViewModel: ICellOutputViewModel } | undefined): Promise<void> {
 		const notebookEditor = this.getNoteboookEditor(accessor.get(IEditorService), outputContext);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): notebookEditor → ${notebookEditor}`);
 
 		if (!notebookEditor) {
 			return;
@@ -351,6 +379,7 @@ registerAction2(class AddCellOutputToChatAction extends Action2 {
 		if (!outputViewModel) {
 			// not able to find the output from the provided context, use the active cell
 			const activeCell = notebookEditor.getActiveCell();
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): activeCell → ${activeCell}`);
 			if (!activeCell) {
 				return;
 			}
@@ -371,10 +400,13 @@ registerAction2(class AddCellOutputToChatAction extends Action2 {
 		const mimeType = outputViewModel.pickedMimeType?.mimeType;
 
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): chatWidgetService → ${chatWidgetService}`);
 		const widget = await chatWidgetService.revealWidget();
+		consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): widget → ${widget}`);
 		if (widget && mimeType && NOTEBOOK_CELL_OUTPUT_MIME_TYPE_LIST_FOR_CHAT_CONST.includes(mimeType)) {
 
 			const entry = createNotebookOutputVariableEntry(outputViewModel, mimeType, notebookEditor);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputContext=${outputContext}): entry → ${entry}`);
 			if (!entry) {
 				return;
 			}

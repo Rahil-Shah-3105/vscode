@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,7 @@ import { observableFromEvent } from '../observables/observableFromEvent.js';
 
 export class ValueWithChangeEventFromObservable<T> implements IValueWithChangeEvent<T> {
 	constructor(public readonly observable: IObservable<T>) {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	get onDidChange(): Event<void> {

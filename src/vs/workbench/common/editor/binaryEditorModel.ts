@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,6 +31,8 @@ export class BinaryEditorModel extends EditorModel {
 	 * The name of the binary resource.
 	 */
 	getName(): string {
+		consoleObservableLogger.debug('>>> Entering getName()');
+		consoleObservableLogger.debug('<<< Exiting getName()');
 		return this.name;
 	}
 
@@ -37,6 +40,8 @@ export class BinaryEditorModel extends EditorModel {
 	 * The size of the binary resource if known.
 	 */
 	getSize(): number | undefined {
+		consoleObservableLogger.debug('>>> Entering getSize()');
+		consoleObservableLogger.debug('<<< Exiting getSize()');
 		return this.size;
 	}
 
@@ -44,6 +49,8 @@ export class BinaryEditorModel extends EditorModel {
 	 * The mime of the binary resource if known.
 	 */
 	getMime(): string {
+		consoleObservableLogger.debug('>>> Entering getMime()');
+		consoleObservableLogger.debug('<<< Exiting getMime()');
 		return this.mime;
 	}
 
@@ -51,6 +58,8 @@ export class BinaryEditorModel extends EditorModel {
 	 * The etag of the binary resource if known.
 	 */
 	getETag(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getETag()');
+		consoleObservableLogger.debug('<<< Exiting getETag()');
 		return this.etag;
 	}
 
@@ -58,10 +67,13 @@ export class BinaryEditorModel extends EditorModel {
 
 		// Make sure to resolve up to date stat for file resources
 		if (this.fileService.hasProvider(this.resource)) {
+			consoleObservableLogger.debug('>>> Entering resolve()');
 			const stat = await this.fileService.stat(this.resource);
 			this.etag = stat.etag;
+			consoleObservableLogger.debug(`resolve(): stat → ${stat}`);
 			if (typeof stat.size === 'number') {
 				this.size = stat.size;
+				consoleObservableLogger.debug(`resolve(): this.etag → ${this.etag}`);
 			}
 		}
 

@@ -21,6 +21,7 @@ import { equals } from '../../../common/objects.js';
 import { ScrollbarVisibility } from '../../../common/scrollable.js';
 import './inputBox.css';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MutableDisposable, type IDisposable } from '../../../common/lifecycle.js';
 
 
@@ -127,27 +128,36 @@ export class InputBox extends Widget {
 
 	constructor(container: HTMLElement, contextViewProvider: IContextViewProvider | undefined, options: IInputOptions) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options})`);
 
 		this.contextViewProvider = contextViewProvider;
 		this.options = options;
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): this.contextViewProvider → ${this.contextViewProvider}`);
 
 		this.message = null;
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): this.options → ${this.options}`);
 		this.placeholder = this.options.placeholder || '';
 		this.tooltip = this.options.tooltip ?? (this.placeholder || '');
 		this.ariaLabel = this.options.ariaLabel || '';
 
 		if (this.options.validationOptions) {
+			consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): this.message → ${this.message}`);
 			this.validation = this.options.validationOptions.validation;
 		}
 
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): this.placeholder → ${this.placeholder}`);
 		this.element = dom.append(container, $('.monaco-inputbox.idle'));
 
 		const tagName = this.options.flexibleHeight ? 'textarea' : 'input';
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): tagName → ${tagName}`);
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): this.ariaLabel → ${this.ariaLabel}`);
 
 		const wrapper = dom.append(this.element, $('.ibwrapper'));
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): wrapper → ${wrapper}`);
 		this.input = dom.append(wrapper, $(tagName + '.input.empty'));
 		this.input.setAttribute('autocorrect', 'off');
 		this.input.setAttribute('autocapitalize', 'off');
+		consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): this.validation → ${this.validation}`);
 		this.input.setAttribute('spellcheck', 'false');
 
 		this.onfocus(this.input, () => this.element.classList.add('synthetic-focus'));
@@ -174,8 +184,11 @@ export class InputBox extends Widget {
 			this._register(this.scrollableElement.onScroll(e => this.input.scrollTop = e.scrollTop));
 
 			const onSelectionChange = this._register(new DomEmitter(container.ownerDocument, 'selectionchange'));
+			consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): onSelectionChange → ${onSelectionChange}`);
 			const onAnchoredSelectionChange = Event.filter(onSelectionChange.event, () => {
 				const selection = container.ownerDocument.getSelection();
+				consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): selection → ${selection}`);
+			consoleObservableLogger.debug(`constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options}): onAnchoredSelectionChange → ${onAnchoredSelectionChange}`);
 				return selection?.anchorNode === wrapper;
 			});
 
@@ -216,13 +229,16 @@ export class InputBox extends Widget {
 		}
 
 		this.applyStyles();
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},contextViewProvider=${contextViewProvider},options=${options})`);
 	}
 
 	public setActions(actions: ReadonlyArray<IAction> | undefined, actionViewItemProvider?: IActionViewItemProvider): void {
 		if (this.actionbar) {
+			consoleObservableLogger.debug(`>>> Entering setActions(actions=${actions},actionViewItemProvider=${actionViewItemProvider})`);
 			this.actionbar.clear();
 			if (actions) {
 				this.actionbar.push(actions, { icon: true, label: false });
+			consoleObservableLogger.debug(`<<< Exiting setActions(actions=${actions},actionViewItemProvider=${actionViewItemProvider})`);
 			}
 		} else if (actions) {
 			this.actionbar = this._register(new ActionBar(this.element, {
@@ -251,13 +267,16 @@ export class InputBox extends Widget {
 	}
 
 	public setPlaceHolder(placeHolder: string): void {
+		consoleObservableLogger.debug(`>>> Entering setPlaceHolder(placeHolder=${placeHolder})`);
 		this.placeholder = placeHolder;
 		this.input.setAttribute('placeholder', placeHolder);
+		consoleObservableLogger.debug(`setPlaceHolder(placeHolder=${placeHolder}): this.placeholder → ${this.placeholder}`);
 	}
 
 	public setTooltip(tooltip: string): void {
 		this.tooltip = tooltip;
 		if (!this.hover.value) {
+			consoleObservableLogger.debug(`>>> Entering setTooltip(tooltip=${tooltip})`);
 			this.hover.value = this._register(getBaseLayerHoverDelegate().setupDelayedHoverAtMouse(this.input, () => ({
 				content: this.tooltip,
 				appearance: {
@@ -265,12 +284,16 @@ export class InputBox extends Widget {
 				}
 			})));
 		}
+		consoleObservableLogger.debug(`setTooltip(tooltip=${tooltip}): this.tooltip → ${this.tooltip}`);
 	}
 
 	public setAriaLabel(label: string): void {
 		this.ariaLabel = label;
 
 		if (label) {
+			consoleObservableLogger.debug(`>>> Entering setAriaLabel(label=${label})`);
+			consoleObservableLogger.debug(`setAriaLabel(label=${label}): this.ariaLabel → ${this.ariaLabel}`);
+			consoleObservableLogger.debug(`<<< Exiting setAriaLabel(label=${label})`);
 			this.input.setAttribute('aria-label', this.ariaLabel);
 		} else {
 			this.input.removeAttribute('aria-label');
@@ -278,6 +301,8 @@ export class InputBox extends Widget {
 	}
 
 	public getAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getAriaLabel()');
+		consoleObservableLogger.debug('<<< Exiting getAriaLabel()');
 		return this.ariaLabel;
 	}
 
@@ -290,6 +315,8 @@ export class InputBox extends Widget {
 	}
 
 	public get value(): string {
+		consoleObservableLogger.debug(`>>> Entering value(newValue=${newValue})`);
+		consoleObservableLogger.debug(`<<< Exiting value(newValue=${newValue})`);
 		return this.input.value;
 	}
 
@@ -301,6 +328,8 @@ export class InputBox extends Widget {
 	}
 
 	public get step(): string {
+		consoleObservableLogger.debug(`>>> Entering step(newValue=${newValue})`);
+		consoleObservableLogger.debug(`<<< Exiting step(newValue=${newValue})`);
 		return this.input.step;
 	}
 
@@ -313,14 +342,20 @@ export class InputBox extends Widget {
 	}
 
 	public focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		this.input.focus();
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	public blur(): void {
+		consoleObservableLogger.debug('>>> Entering blur()');
 		this.input.blur();
+		consoleObservableLogger.debug('<<< Exiting blur()');
 	}
 
 	public hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return dom.isActiveElement(this.input);
 	}
 
@@ -328,20 +363,26 @@ export class InputBox extends Widget {
 		this.input.select();
 
 		if (range) {
+			consoleObservableLogger.debug(`>>> Entering select(range=${range})`);
 			this.input.setSelectionRange(range.start, range.end);
 			if (range.end === this.input.value.length) {
 				this.input.scrollLeft = this.input.scrollWidth;
+				consoleObservableLogger.debug(`<<< Exiting select(range=${range})`);
 			}
 		}
 	}
 
 	public isSelectionAtEnd(): boolean {
+		consoleObservableLogger.debug('>>> Entering isSelectionAtEnd()');
+		consoleObservableLogger.debug('<<< Exiting isSelectionAtEnd()');
 		return this.input.selectionEnd === this.input.value.length && this.input.selectionStart === this.input.selectionEnd;
 	}
 
 	public getSelection(): IRange | null {
 		const selectionStart = this.input.selectionStart;
 		if (selectionStart === null) {
+			consoleObservableLogger.debug('>>> Entering getSelection()');
+			consoleObservableLogger.debug('<<< Exiting getSelection()');
 			return null;
 		}
 		const selectionEnd = this.input.selectionEnd ?? selectionStart;
@@ -352,17 +393,23 @@ export class InputBox extends Widget {
 	}
 
 	public enable(): void {
+		consoleObservableLogger.debug('>>> Entering enable()');
 		this.input.removeAttribute('disabled');
+		consoleObservableLogger.debug('<<< Exiting enable()');
 	}
 
 	public disable(): void {
+		consoleObservableLogger.debug('>>> Entering disable()');
 		this.blur();
 		this.input.disabled = true;
 		this._hideMessage();
+		consoleObservableLogger.debug('<<< Exiting disable()');
 	}
 
 	public setEnabled(enabled: boolean): void {
 		if (enabled) {
+			consoleObservableLogger.debug(`>>> Entering setEnabled(enabled=${enabled})`);
+			consoleObservableLogger.debug(`<<< Exiting setEnabled(enabled=${enabled})`);
 			this.enable();
 		} else {
 			this.disable();
@@ -370,6 +417,8 @@ export class InputBox extends Widget {
 	}
 
 	public get width(): number {
+		consoleObservableLogger.debug(`>>> Entering width(width=${width})`);
+		consoleObservableLogger.debug(`<<< Exiting width(width=${width})`);
 		return dom.getTotalWidth(this.input);
 	}
 
@@ -385,6 +434,8 @@ export class InputBox extends Widget {
 			this.input.style.width = (width - horizontalPadding) + 'px';
 		} else {
 			this.input.style.width = width + 'px';
+			consoleObservableLogger.debug(`>>> Entering paddingRight(paddingRight=${paddingRight})`);
+			consoleObservableLogger.debug(`<<< Exiting paddingRight(paddingRight=${paddingRight})`);
 		}
 
 		if (this.mirror) {
@@ -393,6 +444,7 @@ export class InputBox extends Widget {
 	}
 
 	public set paddingRight(paddingRight: number) {
+		consoleObservableLogger.debug(`>>> Entering paddingRight(paddingRight=${paddingRight})`);
 		// Set width to avoid hint text overlapping buttons
 		this.input.style.width = `calc(100% - ${paddingRight}px)`;
 
@@ -403,6 +455,8 @@ export class InputBox extends Widget {
 
 	private updateScrollDimensions(): void {
 		if (typeof this.cachedContentHeight !== 'number' || typeof this.cachedHeight !== 'number' || !this.scrollableElement) {
+			consoleObservableLogger.debug('>>> Entering updateScrollDimensions()');
+			consoleObservableLogger.debug('<<< Exiting updateScrollDimensions()');
 			return;
 		}
 
@@ -416,12 +470,15 @@ export class InputBox extends Widget {
 
 	public showMessage(message: IMessage, force?: boolean): void {
 		if (this.state === 'open' && equals(this.message, message)) {
+			consoleObservableLogger.debug(`>>> Entering showMessage(message=${message},force=${force})`);
 			// Already showing
+			consoleObservableLogger.debug(`<<< Exiting showMessage(message=${message},force=${force})`);
 			return;
 		}
 
 		this.message = message;
 
+		consoleObservableLogger.debug(`showMessage(message=${message},force=${force}): this.message → ${this.message}`);
 		this.element.classList.remove('idle');
 		this.element.classList.remove('info');
 		this.element.classList.remove('warning');
@@ -429,6 +486,7 @@ export class InputBox extends Widget {
 		this.element.classList.add(this.classForType(message.type));
 
 		const styles = this.stylesForType(this.message.type);
+		consoleObservableLogger.debug(`showMessage(message=${message},force=${force}): styles → ${styles}`);
 		this.element.style.border = `1px solid ${cssJs.asCssValueWithDefault(styles.border, 'transparent')}`;
 
 		if (this.message.content && (this.hasFocus() || force)) {
@@ -437,18 +495,23 @@ export class InputBox extends Widget {
 	}
 
 	public hideMessage(): void {
+		consoleObservableLogger.debug('>>> Entering hideMessage()');
 		this.message = null;
 
 		this.element.classList.remove('info');
+		consoleObservableLogger.debug(`hideMessage(): this.message → ${this.message}`);
 		this.element.classList.remove('warning');
 		this.element.classList.remove('error');
 		this.element.classList.add('idle');
 
 		this._hideMessage();
 		this.applyStyles();
+		consoleObservableLogger.debug('<<< Exiting hideMessage()');
 	}
 
 	public isInputValid(): boolean {
+		consoleObservableLogger.debug('>>> Entering isInputValid()');
+		consoleObservableLogger.debug('<<< Exiting isInputValid()');
 		return !!this.validation && !this.validation(this.value);
 	}
 
@@ -477,6 +540,7 @@ export class InputBox extends Widget {
 			case MessageType.INFO: return { border: styles.inputValidationInfoBorder, background: styles.inputValidationInfoBackground, foreground: styles.inputValidationInfoForeground };
 			case MessageType.WARNING: return { border: styles.inputValidationWarningBorder, background: styles.inputValidationWarningBackground, foreground: styles.inputValidationWarningForeground };
 			default: return { border: styles.inputValidationErrorBorder, background: styles.inputValidationErrorBackground, foreground: styles.inputValidationErrorForeground };
+			consoleObservableLogger.debug(`<<< Exiting stylesForType(type=${type})`);
 		}
 	}
 
@@ -485,11 +549,13 @@ export class InputBox extends Widget {
 			case MessageType.INFO: return 'info';
 			case MessageType.WARNING: return 'warning';
 			default: return 'error';
+			consoleObservableLogger.debug(`<<< Exiting classForType(type=${type})`);
 		}
 	}
 
 	private _showMessage(): void {
 		if (!this.contextViewProvider || !this.message) {
+			consoleObservableLogger.debug('>>> Entering _showMessage()');
 			return;
 		}
 
@@ -509,6 +575,7 @@ export class InputBox extends Widget {
 
 
 				const spanElement = $('span.monaco-inputbox-message');
+				consoleObservableLogger.debug(`_showMessage(): spanElement → ${spanElement}`);
 				if (this.message.formatContent) {
 					renderFormattedText(this.message.content!, undefined, spanElement);
 				} else {
@@ -518,6 +585,7 @@ export class InputBox extends Widget {
 				spanElement.classList.add(this.classForType(this.message.type));
 
 				const styles = this.stylesForType(this.message.type);
+				consoleObservableLogger.debug(`_showMessage(): styles → ${styles}`);
 				spanElement.style.backgroundColor = styles.background ?? '';
 				spanElement.style.color = styles.foreground ?? '';
 				spanElement.style.border = styles.border ? `1px solid ${styles.border}` : '';
@@ -528,6 +596,7 @@ export class InputBox extends Widget {
 			},
 			onHide: () => {
 				this.state = 'closed';
+				consoleObservableLogger.debug(`_showMessage(): this.state → ${this.state}`);
 				this.messageResizeObserver.clear();
 			},
 			layout: layout
@@ -548,10 +617,13 @@ export class InputBox extends Widget {
 		aria.alert(alertText);
 
 		this.state = 'open';
+		consoleObservableLogger.debug('>>> Entering layout()');
+		consoleObservableLogger.debug('<<< Exiting layout()');
 	}
 
 	private _hideMessage(): void {
 		if (!this.contextViewProvider) {
+			consoleObservableLogger.debug('>>> Entering _hideMessage()');
 			return;
 		}
 
@@ -561,6 +633,7 @@ export class InputBox extends Widget {
 
 		this.messageResizeObserver.clear();
 		this.state = 'idle';
+		consoleObservableLogger.debug(`_hideMessage(): this.state → ${this.state}`);
 	}
 
 	/**
@@ -570,10 +643,12 @@ export class InputBox extends Widget {
 	 */
 	private observeElementResize(): void {
 		const observer = new dom.DisposableResizeObserver('InputBox.validationMessage', () => {
+			consoleObservableLogger.debug('>>> Entering observeElementResize()');
 			// Ignore notifications for a hidden or detached input, laying out
 			// against a degenerate anchor would move the message to the corner.
 			if (this.element.isConnected && dom.getTotalWidth(this.element) > 0) {
 				this.layoutMessage();
+			consoleObservableLogger.debug('<<< Exiting observeElementResize()');
 			}
 		}, dom.getWindow(this.element));
 		observer.observe(this.element);
@@ -582,7 +657,9 @@ export class InputBox extends Widget {
 
 	private layoutMessage(): void {
 		if (this.state === 'open' && this.contextViewProvider) {
+			consoleObservableLogger.debug('>>> Entering layoutMessage()');
 			this.contextViewProvider.layout();
+			consoleObservableLogger.debug('<<< Exiting layoutMessage()');
 		}
 	}
 
@@ -604,15 +681,20 @@ export class InputBox extends Widget {
 
 	private updateMirror(): void {
 		if (!this.mirror) {
+			consoleObservableLogger.debug('>>> Entering updateMirror()');
+			consoleObservableLogger.debug('<<< Exiting updateMirror()');
 			return;
 		}
 
 		const value = this.value;
 		const lastCharCode = value.charCodeAt(value.length - 1);
+		consoleObservableLogger.debug(`updateMirror(): lastCharCode → ${lastCharCode}`);
 		const suffix = lastCharCode === 10 ? ' ' : '';
+		consoleObservableLogger.debug(`updateMirror(): suffix → ${suffix}`);
 		const mirrorTextContent = (value + suffix)
 			.replace(/\u000c/g, ''); // Don't measure with the form feed character, which messes up sizing
 
+		consoleObservableLogger.debug(`updateMirror(): mirrorTextContent → ${mirrorTextContent}`);
 		if (mirrorTextContent) {
 			this.mirror.textContent = value + suffix;
 		} else {
@@ -623,11 +705,15 @@ export class InputBox extends Widget {
 	}
 
 	protected applyStyles(): void {
+		consoleObservableLogger.debug('>>> Entering applyStyles()');
 		const styles = this.options.inputBoxStyles;
 
 		const background = styles.inputBackground ?? '';
+		consoleObservableLogger.debug(`applyStyles(): background → ${background}`);
 		const foreground = styles.inputForeground ?? '';
+		consoleObservableLogger.debug(`applyStyles(): foreground → ${foreground}`);
 		const border = styles.inputBorder ?? '';
+		consoleObservableLogger.debug(`applyStyles(): border → ${border}`);
 
 		this.element.style.backgroundColor = background;
 		this.element.style.color = foreground;
@@ -636,10 +722,12 @@ export class InputBox extends Widget {
 
 		// there's always a border, even if the color is not set.
 		this.element.style.border = `1px solid ${cssJs.asCssValueWithDefault(border, 'transparent')}`;
+		consoleObservableLogger.debug('<<< Exiting applyStyles()');
 	}
 
 	public layout(): void {
 		if (!this.mirror) {
+			consoleObservableLogger.debug('>>> Entering layout()');
 			this.layoutMessage();
 			return;
 		}
@@ -658,25 +746,32 @@ export class InputBox extends Widget {
 
 	public insertAtCursor(text: string): void {
 		const inputElement = this.inputElement;
+		consoleObservableLogger.debug(`insertAtCursor(text=${text}): inputElement → ${inputElement}`);
 		const start = inputElement.selectionStart;
 		const end = inputElement.selectionEnd;
 		const content = inputElement.value;
 
 		if (start !== null && end !== null) {
+			consoleObservableLogger.debug(`>>> Entering insertAtCursor(text=${text})`);
 			this.value = content.substr(0, start) + text + content.substr(end);
 			inputElement.setSelectionRange(start + 1, start + 1);
 			this.layout();
+			consoleObservableLogger.debug(`<<< Exiting insertAtCursor(text=${text})`);
 		}
 	}
 
 	public override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._hideMessage();
 
 		this.message = null;
 
+		consoleObservableLogger.debug(`dispose(): this.message → ${this.message}`);
 		this.actionbar?.dispose();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
+		consoleObservableLogger.debug(`dispose(): this.observer → ${this.observer}`);
 	}
 }
 
@@ -710,14 +805,17 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 
 		// Function to append the history suffix to the placeholder if necessary
 		const addSuffix = () => {
+			consoleObservableLogger.debug('>>> Entering addSuffix()');
 			if (options.showHistoryHint && options.showHistoryHint() && !this.placeholder.endsWith(NLS_PLACEHOLDER_HISTORY_HINT_SUFFIX_NO_PARENS) && !this.placeholder.endsWith(NLS_PLACEHOLDER_HISTORY_HINT_SUFFIX_IN_PARENS) && this.history.getHistory().length) {
 				const suffix = this.placeholder.endsWith(')') ? NLS_PLACEHOLDER_HISTORY_HINT_SUFFIX_NO_PARENS : NLS_PLACEHOLDER_HISTORY_HINT_SUFFIX_IN_PARENS;
 				const suffixedPlaceholder = this.placeholder + suffix;
 				if (options.showPlaceholderOnFocus && !dom.isActiveElement(this.input)) {
+					consoleObservableLogger.debug(`addSuffix(): suffix → ${suffix}`);
 					this.placeholder = suffixedPlaceholder;
 				}
 				else {
 					this.setPlaceHolder(suffixedPlaceholder);
+					consoleObservableLogger.debug(`addSuffix(): this.placeholder → ${this.placeholder}`);
 				}
 			}
 		};
@@ -736,6 +834,7 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 		this.onfocus(this.input, () => addSuffix());
 		this.onblur(this.input, () => {
 			const resetPlaceholder = (historyHint: string) => {
+				consoleObservableLogger.debug(`>>> Entering resetPlaceholder(historyHint=${historyHint})`);
 				if (!this.placeholder.endsWith(historyHint)) {
 					return false;
 				}
@@ -746,7 +845,9 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 					}
 					else {
 						this.setPlaceHolder(revertedPlaceholder);
+						consoleObservableLogger.debug(`resetPlaceholder(historyHint=${historyHint}): this.placeholder → ${this.placeholder}`);
 					}
+					consoleObservableLogger.debug(`resetPlaceholder(historyHint=${historyHint}): revertedPlaceholder → ${revertedPlaceholder}`);
 					return true;
 				}
 			};
@@ -766,15 +867,20 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 
 	public addToHistory(always?: boolean): void {
 		if (this.value && (always || this.value !== this.getCurrentValue())) {
+			consoleObservableLogger.debug(`>>> Entering addToHistory(always=${always})`);
 			this.history.add(this.value);
+			consoleObservableLogger.debug(`<<< Exiting addToHistory(always=${always})`);
 		}
 	}
 
 	public prependHistory(restoredHistory: string[]): void {
 		const newHistory = this.getHistory();
+		consoleObservableLogger.debug(`prependHistory(restoredHistory=${restoredHistory}): newHistory → ${newHistory}`);
 		this.clearHistory();
 
 		restoredHistory.forEach((item) => {
+			consoleObservableLogger.debug(`>>> Entering prependHistory(restoredHistory=${restoredHistory})`);
+			consoleObservableLogger.debug(`<<< Exiting prependHistory(restoredHistory=${restoredHistory})`);
 			this.history.add(item);
 		});
 
@@ -784,41 +890,55 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 	}
 
 	public getHistory(): string[] {
+		consoleObservableLogger.debug('>>> Entering getHistory()');
+		consoleObservableLogger.debug('<<< Exiting getHistory()');
 		return this.history.getHistory();
 	}
 
 	public isAtFirstInHistory(): boolean {
+		consoleObservableLogger.debug('>>> Entering isAtFirstInHistory()');
+		consoleObservableLogger.debug('<<< Exiting isAtFirstInHistory()');
 		return this.history.isFirst();
 	}
 
 	public isAtLastInHistory(): boolean {
+		consoleObservableLogger.debug('>>> Entering isAtLastInHistory()');
+		consoleObservableLogger.debug('<<< Exiting isAtLastInHistory()');
 		return this.history.isLast();
 	}
 
 	public isNowhereInHistory(): boolean {
+		consoleObservableLogger.debug('>>> Entering isNowhereInHistory()');
+		consoleObservableLogger.debug('<<< Exiting isNowhereInHistory()');
 		return this.history.isNowhere();
 	}
 
 	public showNextValue(): void {
 		if (!this.history.has(this.value)) {
+			consoleObservableLogger.debug('>>> Entering showNextValue()');
 			this.addToHistory();
 		}
 
 		let next = this.getNextValue();
+		consoleObservableLogger.debug(`showNextValue(): next → ${next}`);
 		if (next) {
 			next = next === this.value ? this.getNextValue() : next;
 		}
 
 		this.value = next ?? '';
 		aria.status(this.value ? this.value : nls.localize('clearedInput', "Cleared Input"));
+		consoleObservableLogger.debug(`showNextValue(): this.value → ${this.value}`);
 	}
 
 	public showPreviousValue(): void {
 		if (!this.history.has(this.value)) {
+			consoleObservableLogger.debug('>>> Entering showPreviousValue()');
+			consoleObservableLogger.debug('<<< Exiting showPreviousValue()');
 			this.addToHistory();
 		}
 
 		let previous = this.getPreviousValue();
+		consoleObservableLogger.debug(`showPreviousValue(): previous → ${previous}`);
 		if (previous) {
 			previous = previous === this.value ? this.getPreviousValue() : previous;
 		}
@@ -826,11 +946,14 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 		if (previous) {
 			this.value = previous;
 			aria.status(this.value);
+			consoleObservableLogger.debug(`showPreviousValue(): this.value → ${this.value}`);
 		}
 	}
 
 	public clearHistory(): void {
+		consoleObservableLogger.debug('>>> Entering clearHistory()');
 		this.history.clear();
+		consoleObservableLogger.debug('<<< Exiting clearHistory()');
 	}
 
 	public override setPlaceHolder(placeHolder: string): void {
@@ -851,17 +974,23 @@ export class HistoryInputBox extends InputBox implements IHistoryNavigationWidge
 	private getCurrentValue(): string | null {
 		let currentValue = this.history.current();
 		if (!currentValue) {
+			consoleObservableLogger.debug('>>> Entering getCurrentValue()');
 			currentValue = this.history.last();
 			this.history.next();
+			consoleObservableLogger.debug(`getCurrentValue(): currentValue → ${currentValue}`);
 		}
 		return currentValue;
 	}
 
 	private getPreviousValue(): string | null {
+		consoleObservableLogger.debug('>>> Entering getPreviousValue()');
+		consoleObservableLogger.debug('<<< Exiting getPreviousValue()');
 		return this.history.previous() || this.history.first();
 	}
 
 	private getNextValue(): string | null {
+		consoleObservableLogger.debug('>>> Entering getNextValue()');
+		consoleObservableLogger.debug('<<< Exiting getNextValue()');
 		return this.history.next();
 	}
 }

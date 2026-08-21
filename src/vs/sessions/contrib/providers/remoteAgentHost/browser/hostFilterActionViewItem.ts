@@ -5,6 +5,7 @@
 
 import './media/hostFilter.css';
 import * as dom from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Gesture, EventType as TouchEventType } from '../../../../../base/browser/touch.js';
 import { renderLabelWithIcons } from '../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { BaseActionViewItem } from '../../../../../base/browser/ui/actionbar/actionViewItems.js';
@@ -69,6 +70,8 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		super.render(container);
 
 		if (!this.element) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
+			consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			return;
 		}
 
@@ -89,6 +92,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 	 */
 	private _renderTitlebar(): void {
 		if (!this.element) {
+			consoleObservableLogger.debug('>>> Entering _renderTitlebar()');
 			return;
 		}
 
@@ -96,6 +100,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		this._dropdownElement = dom.append(this.element, dom.$('div.agent-host-filter-dropdown'));
 
 		const iconEl = dom.append(this._dropdownElement, dom.$('span.agent-host-filter-icon'));
+		consoleObservableLogger.debug(`_renderTitlebar(): iconEl → ${iconEl}`);
 		iconEl.append(...renderLabelWithIcons(`$(${Codicon.remote.id})`));
 
 		this._labelElement = dom.append(this._dropdownElement, dom.$('span.agent-host-filter-label'));
@@ -118,6 +123,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 				return;
 			}
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`_renderTitlebar(): event → ${event}`);
 			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
 				dom.EventHelper.stop(e, true);
 				this._showMenu(e);
@@ -140,6 +146,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 	 */
 	private _renderSidebar(): void {
 		if (!this.element) {
+			consoleObservableLogger.debug('>>> Entering _renderSidebar()');
 			return;
 		}
 
@@ -161,6 +168,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 			buttonSecondaryBorder: undefined,
 		}));
 		this._sidebarButton.element.classList.add('customization-link-button', 'sidebar-action-button', 'agent-host-filter-button', 'monaco-text-button');
+		consoleObservableLogger.debug(`_renderSidebar(): buttonContainer → ${buttonContainer}`);
 
 		this._dropdownElement = this._sidebarButton.element;
 		// Build the button content manually as three direct children so
@@ -168,6 +176,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		// chevron) without DOM querying. The label takes `flex: 1` so
 		// the trailing chevron is pushed to the right edge.
 		this._sidebarLeadingIcon = dom.append(this._sidebarButton.element, dom.$('span.agent-host-filter-leading-icon'));
+		consoleObservableLogger.debug(`_renderSidebar(): this._dropdownElement → ${this._dropdownElement}`);
 		this._sidebarLeadingIcon.classList.add('codicon', `codicon-${Codicon.remote.id}`);
 		this._labelElement = dom.append(this._sidebarButton.element, dom.$('span.agent-host-filter-label'));
 		// Trailing chevron is created up-front but only attached to the
@@ -199,15 +208,18 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 	private _wireConnectButton(connectElement: HTMLElement): void {
 		this._register(Gesture.addTarget(connectElement));
 		for (const eventType of [dom.EventType.CLICK, TouchEventType.Tap]) {
+			consoleObservableLogger.debug(`>>> Entering _wireConnectButton(connectElement=${connectElement})`);
 			this._register(dom.addDisposableListener(connectElement, eventType, e => {
 				// Stop propagation so the host menu (parent button click)
 				// doesn't open when toggling the connection.
 				dom.EventHelper.stop(e, true);
 				this._onConnectClick();
+			consoleObservableLogger.debug(`<<< Exiting _wireConnectButton(connectElement=${connectElement})`);
 			}));
 		}
 		this._register(dom.addDisposableListener(connectElement, dom.EventType.KEY_DOWN, e => {
 			const event = new StandardKeyboardEvent(e);
+			consoleObservableLogger.debug(`_wireConnectButton(connectElement=${connectElement}): event → ${event}`);
 			if (event.equals(KeyCode.Enter) || event.equals(KeyCode.Space)) {
 				dom.EventHelper.stop(e, true);
 				this._onConnectClick();
@@ -217,6 +229,8 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 
 	private _renderSidebarButtonAffordances(interactive: boolean, canRetry: boolean): void {
 		if (!this._sidebarButton || !this._sidebarTrailingIcon) {
+			consoleObservableLogger.debug(`>>> Entering _renderSidebarButtonAffordances(interactive=${interactive},canRetry=${canRetry})`);
+			consoleObservableLogger.debug(`<<< Exiting _renderSidebarButtonAffordances(interactive=${interactive},canRetry=${canRetry})`);
 			return;
 		}
 
@@ -236,15 +250,20 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 	}
 
 	protected _isInteractive(): boolean {
+		consoleObservableLogger.debug('>>> Entering _isInteractive()');
 		const hosts = this._filterService.hosts;
+		consoleObservableLogger.debug(`_isInteractive(): hosts → ${hosts}`);
 		// Interactive when there is something to do: pick from a menu (>1
 		// hosts) or trigger re-discovery (0 hosts). With exactly 1 host the
 		// pill is a static label.
+		consoleObservableLogger.debug('<<< Exiting _isInteractive()');
 		return hosts.length === 0 || hosts.length > 1;
 	}
 
 	private _update(): void {
 		if (!this.element || !this._dropdownElement || !this._labelElement || !this._connectElement) {
+			consoleObservableLogger.debug('>>> Entering _update()');
+			consoleObservableLogger.debug('<<< Exiting _update()');
 			return;
 		}
 
@@ -255,7 +274,9 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		}
 
 		const hosts = this._filterService.hosts;
+		consoleObservableLogger.debug(`_update(): hosts → ${hosts}`);
 		const selectedId = this._filterService.selectedProviderId;
+		consoleObservableLogger.debug(`_update(): selectedId → ${selectedId}`);
 		const selected = selectedId === undefined
 			? undefined
 			: hosts.find(h => h.providerId === selectedId);
@@ -264,6 +285,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		const canRetry = hosts.length === 0;
 		const interactive = hasMenu || canRetry;
 		const discovering = this._filterService.isDiscovering;
+		consoleObservableLogger.debug(`_update(): discovering → ${discovering}`);
 
 		// Dropdown label + aria
 		const text = selected
@@ -353,6 +375,8 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 
 	private _updateConnectButton(selected: IAgentHostFilterEntry | undefined, canRetry: boolean, discovering: boolean): void {
 		if (!this._connectElement) {
+			consoleObservableLogger.debug(`>>> Entering _updateConnectButton(selected=${selected},canRetry=${canRetry},discovering=${discovering})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateConnectButton(selected=${selected},canRetry=${canRetry},discovering=${discovering})`);
 			return;
 		}
 
@@ -430,17 +454,21 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		// re-discovery affordance (refresh icon). Trigger discovery when
 		// we recognise that mode.
 		if (this._connectElement?.classList.contains('rediscover')) {
+			consoleObservableLogger.debug('>>> Entering _onConnectClick()');
 			if (!this._filterService.isDiscovering) {
 				this._filterService.rediscover();
 			}
+			consoleObservableLogger.debug('<<< Exiting _onConnectClick()');
 			return;
 		}
 
 		const selectedId = this._filterService.selectedProviderId;
+		consoleObservableLogger.debug(`_onConnectClick(): selectedId → ${selectedId}`);
 		if (selectedId === undefined) {
 			return;
 		}
 		const selected = this._filterService.hosts.find(h => h.providerId === selectedId);
+		consoleObservableLogger.debug(`_onConnectClick(): selected → ${selected}`);
 		if (!selected) {
 			return;
 		}
@@ -455,10 +483,13 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 
 	protected _showMenu(e: Event): void {
 		if (!this._dropdownElement) {
+			consoleObservableLogger.debug(`>>> Entering _showMenu(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _showMenu(e=${e})`);
 			return;
 		}
 
 		const hosts = this._filterService.hosts;
+		consoleObservableLogger.debug(`_showMenu(e=${e}): hosts → ${hosts}`);
 		// Zero hosts: the pill is a re-discovery trigger, not a menu. Fire
 		// rediscover() unless one is already in flight.
 		if (hosts.length === 0) {
@@ -472,6 +503,7 @@ export class HostFilterActionViewItem extends BaseActionViewItem {
 		}
 
 		const selectedId = this._filterService.selectedProviderId;
+		consoleObservableLogger.debug(`_showMenu(e=${e}): selectedId → ${selectedId}`);
 
 		const actions: IAction[] = [];
 		for (const host of hosts) {

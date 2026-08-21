@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -171,6 +172,7 @@ export class MergeEditorTelemetry {
 	}
 
 	reportAcceptInvoked(inputNumber: InputNumber, otherAccepted: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering reportAcceptInvoked(inputNumber=${inputNumber},otherAccepted=${otherAccepted})`);
 		this.telemetryService.publicLog2<{
 			otherAccepted: boolean;
 			isInput1: boolean;
@@ -183,9 +185,11 @@ export class MergeEditorTelemetry {
 			otherAccepted: otherAccepted,
 			isInput1: inputNumber === 1,
 		});
+		consoleObservableLogger.debug(`<<< Exiting reportAcceptInvoked(inputNumber=${inputNumber},otherAccepted=${otherAccepted})`);
 	}
 
 	reportSmartCombinationInvoked(otherAccepted: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering reportSmartCombinationInvoked(otherAccepted=${otherAccepted})`);
 		this.telemetryService.publicLog2<{
 			otherAccepted: boolean;
 		}, {
@@ -195,9 +199,11 @@ export class MergeEditorTelemetry {
 		}>('mergeEditor.action.smartCombination', {
 			otherAccepted: otherAccepted,
 		});
+		consoleObservableLogger.debug(`<<< Exiting reportSmartCombinationInvoked(otherAccepted=${otherAccepted})`);
 	}
 
 	reportRemoveInvoked(inputNumber: InputNumber, otherAccepted: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering reportRemoveInvoked(inputNumber=${inputNumber},otherAccepted=${otherAccepted})`);
 		this.telemetryService.publicLog2<{
 			otherAccepted: boolean;
 			isInput1: boolean;
@@ -210,17 +216,21 @@ export class MergeEditorTelemetry {
 			otherAccepted: otherAccepted,
 			isInput1: inputNumber === 1,
 		});
+		consoleObservableLogger.debug(`<<< Exiting reportRemoveInvoked(inputNumber=${inputNumber},otherAccepted=${otherAccepted})`);
 	}
 
 	reportResetToBaseInvoked(): void {
+		consoleObservableLogger.debug('>>> Entering reportResetToBaseInvoked()');
 		this.telemetryService.publicLog2<{
 		}, {
 			owner: 'hediet';
 			comment: 'This event tracks when the user invokes "Reset To Base".';
 		}>('mergeEditor.action.resetToBase', {});
+		consoleObservableLogger.debug('<<< Exiting reportResetToBaseInvoked()');
 	}
 
 	reportNavigationToNextConflict(): void {
+		consoleObservableLogger.debug('>>> Entering reportNavigationToNextConflict()');
 		this.telemetryService.publicLog2<{
 		}, {
 			owner: 'hediet';
@@ -228,9 +238,11 @@ export class MergeEditorTelemetry {
 		}>('mergeEditor.action.goToNextConflict', {
 
 		});
+		consoleObservableLogger.debug('<<< Exiting reportNavigationToNextConflict()');
 	}
 
 	reportNavigationToPreviousConflict(): void {
+		consoleObservableLogger.debug('>>> Entering reportNavigationToPreviousConflict()');
 		this.telemetryService.publicLog2<{
 
 		}, {
@@ -239,13 +251,16 @@ export class MergeEditorTelemetry {
 		}>('mergeEditor.action.goToPreviousConflict', {
 
 		});
+		consoleObservableLogger.debug('<<< Exiting reportNavigationToPreviousConflict()');
 	}
 
 	reportConflictCounterClicked(): void {
+		consoleObservableLogger.debug('>>> Entering reportConflictCounterClicked()');
 		this.telemetryService.publicLog2<{
 		}, {
 			owner: 'hediet';
 			comment: 'This event tracks when the user clicks on the conflict counter to navigate to the next conflict.';
 		}>('mergeEditor.action.conflictCounterClicked', {});
+		consoleObservableLogger.debug('<<< Exiting reportConflictCounterClicked()');
 	}
 }

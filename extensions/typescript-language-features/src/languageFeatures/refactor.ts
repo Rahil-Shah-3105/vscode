@@ -21,15 +21,20 @@ import { ClientCapability, ITypeScriptServiceClient } from '../typescriptService
 import { coalesce } from '../utils/arrays';
 import { nulToken } from '../utils/cancellation';
 import FormattingOptionsManager from './fileConfigurationManager';
+const logger = new Logger();
 import { CompositeCommand, EditorChatFollowUp } from './util/copilot';
 import { conditionalRegistration, requireSomeCapability } from './util/dependentRegistration';
 
 function toWorkspaceEdit(client: ITypeScriptServiceClient, edits: readonly Proto.FileCodeEdits[]): vscode.WorkspaceEdit {
 	const workspaceEdit = new vscode.WorkspaceEdit();
+	logger.debug(`toWorkspaceEdit(client=${client},edits=${edits}): workspaceEdit → ${workspaceEdit}`);
 	for (const edit of edits) {
+		logger.debug(`>>> Entering toWorkspaceEdit(client=${client},edits=${edits})`);
 		const resource = client.toResource(edit.fileName);
 		if (resource.scheme === fileSchemes.file) {
+			logger.debug(`toWorkspaceEdit(client=${client},edits=${edits}): resource → ${resource}`);
 			workspaceEdit.createFile(resource, { ignoreIfExists: true });
+		logger.debug(`<<< Exiting toWorkspaceEdit(client=${client},edits=${edits})`);
 		}
 	}
 	typeConverters.WorkspaceEdit.withFileCodeEdits(workspaceEdit, client, edits);
@@ -53,6 +58,7 @@ class DidApplyRefactoringCommand implements Command {
 	) { }
 
 	public async execute(args: DidApplyRefactoringCommand.Args): Promise<void> {
+		logger.debug(`>>> Entering execute(args=${args})`);
 		/* __GDPR__
 			"refactor.execute" : {
 				"owner": "mjbvz",
@@ -67,6 +73,7 @@ class DidApplyRefactoringCommand implements Command {
 			action: args.action,
 			trigger: args.trigger,
 		});
+		logger.debug(`<<< Exiting execute(args=${args})`);
 	}
 }
 namespace SelectRefactorCommand {
@@ -98,10 +105,12 @@ class SelectRefactorCommand implements Command {
 			description: action.description,
 		})));
 		if (!selected) {
+			logger.debug(`execute(args=${args}): selected → ${selected}`);
 			return;
 		}
 
 		const tsAction = new InlinedCodeAction(this.client, args.document, args.refactor, selected.action, args.rangeOrSelection, args.trigger);
+		logger.debug(`execute(args=${args}): tsAction → ${tsAction}`);
 		await tsAction.resolve(nulToken);
 
 		if (tsAction.edit) {
@@ -114,6 +123,7 @@ class SelectRefactorCommand implements Command {
 		if (tsAction.command) {
 			await vscode.commands.executeCommand(tsAction.command.command, ...(tsAction.command.arguments ?? []));
 		}
+		logger.debug(`execute(args=${args}): file → ${file}`);
 	}
 }
 
@@ -142,6 +152,7 @@ class MoveToFileRefactorCommand implements Command {
 		}
 
 		const targetFile = await this.getTargetFile(args.document, file, args.range);
+		logger.debug(`execute(args=${args}): targetFile → ${targetFile}`);
 		if (!targetFile || targetFile.toString() === file.toString()) {
 			return;
 		}
@@ -154,10 +165,12 @@ class MoveToFileRefactorCommand implements Command {
 		};
 
 		const response = await this.client.execute('getEditsForRefactor', fileSuggestionArgs, nulToken);
+		logger.debug(`execute(args=${args}): response → ${response}`);
 		if (response.type !== 'response' || !response.body) {
 			return;
 		}
 		const edit = toWorkspaceEdit(this.client, response.body.edits);
+		logger.debug(`execute(args=${args}): edit → ${edit}`);
 		if (!(await vscode.workspace.applyEdit(edit, { isRefactoring: true }))) {
 			vscode.window.showErrorMessage(vscode.l10n.t("Could not apply refactoring"));
 			return;
@@ -168,8 +181,12 @@ class MoveToFileRefactorCommand implements Command {
 
 	private async getTargetFile(document: vscode.TextDocument, file: string, range: vscode.Range): Promise<string | undefined> {
 		const args = typeConverters.Range.toFileRangeRequestArgs(file, range);
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): args → ${args}`);
 		const response = await this.client.execute('getMoveToRefactoringFileSuggestions', args, nulToken);
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): response → ${response}`);
 		if (response.type !== 'response' || !response.body) {
+			logger.debug(`>>> Entering getTargetFile(document=${document},file=${file},range=${range})`);
+			logger.debug(`<<< Exiting getTargetFile(document=${document},file=${file},range=${range})`);
 			return;
 		}
 		const body = response.body;
@@ -179,14 +196,20 @@ class MoveToFileRefactorCommand implements Command {
 		const selectNewFileItem: vscode.QuickPickItem = { label: vscode.l10n.t("Enter new file path...") };
 
 		const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri);
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): workspaceFolder → ${workspaceFolder}`);
 		const quickPick = vscode.window.createQuickPick<DestinationItem>();
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): quickPick → ${quickPick}`);
 		quickPick.ignoreFocusOut = true;
 
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): quickPick.ignoreFocusOut → ${quickPick.ignoreFocusOut}`);
 		// true so we don't skip computing in the first call
 		let quickPickInRelativeMode = true;
 		const updateItems = () => {
+			logger.debug('>>> Entering updateItems()');
 			const relativeQuery = ['./', '../'].find(str => quickPick.value.startsWith(str));
+			logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): quickPickInRelativeMode → ${quickPickInRelativeMode}`);
 			if (quickPickInRelativeMode === false && !!relativeQuery === false) {
+				logger.debug(`updateItems(): relativeQuery → ${relativeQuery}`);
 				return;
 			}
 			quickPickInRelativeMode = !!relativeQuery;
@@ -204,6 +227,8 @@ class MoveToFileRefactorCommand implements Command {
 					}
 					if (relativeQuery) {
 						const convertRelativePath = (str: string) => {
+							logger.debug(`>>> Entering convertRelativePath(str=${str})`);
+							logger.debug(`<<< Exiting convertRelativePath(str=${str})`);
 							return !str.startsWith('../') ? `./${str}` : str;
 						};
 
@@ -229,10 +254,13 @@ class MoveToFileRefactorCommand implements Command {
 				{ label: vscode.l10n.t("destination files"), kind: vscode.QuickPickItemKind.Separator },
 				...coalesce(destinationItems)
 			];
+			logger.debug('<<< Exiting updateItems()');
 		};
 		quickPick.title = vscode.l10n.t("Move to File");
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): quickPick.items → ${quickPick.items}`);
 		quickPick.placeholder = vscode.l10n.t("Enter file path");
 		quickPick.matchOnDescription = true;
+		logger.debug(`getTargetFile(document=${document},file=${file},range=${range}): quickPick.matchOnDescription → ${quickPick.matchOnDescription}`);
 		quickPick.onDidChangeValue(updateItems);
 		updateItems();
 
@@ -354,6 +382,7 @@ class InlinedCodeAction extends vscode.CodeAction {
 		public readonly range: vscode.Range,
 		trigger: vscode.CodeActionTriggerKind,
 	) {
+		logger.debug(`>>> Entering constructor(client=${client},document=${document},refactor=${refactor},action=${action},range=${range},trigger=${trigger})`);
 		const title = action.description;
 		super(title, InlinedCodeAction.getKind(action));
 
@@ -413,10 +442,12 @@ class InlinedCodeAction extends vscode.CodeAction {
 	}
 
 	private static getKind(refactor: Proto.RefactorActionInfo) {
+		logger.debug(`>>> Entering getKind(refactor=${refactor})`);
 		if ((refactor as Proto.RefactorActionInfo & { kind?: string }).kind) {
 			return vscode.CodeActionKind.Empty.append((refactor as Proto.RefactorActionInfo & { kind?: string }).kind!);
 		}
 		const match = allKnownCodeActionKinds.find(kind => kind.matches(refactor));
+		logger.debug(`getKind(refactor=${refactor}): match → ${match}`);
 		return match ? match.kind : vscode.CodeActionKind.Refactor;
 	}
 }
@@ -429,11 +460,13 @@ class MoveToFileCodeAction extends vscode.CodeAction {
 		trigger: vscode.CodeActionTriggerKind,
 	) {
 		super(action.description, Move_File.kind);
+		logger.debug(`>>> Entering constructor(document=${document},action=${action},range=${range},trigger=${trigger})`);
 
 		if (action.notApplicableReason) {
 			this.disabled = { reason: action.notApplicableReason };
 		}
 
+		logger.debug(`<<< Exiting constructor(document=${document},action=${action},range=${range},trigger=${trigger})`);
 		this.command = {
 			title: action.description,
 			command: MoveToFileRefactorCommand.ID,
@@ -475,6 +508,7 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 
 	private static isOnSignatureName(node: Proto.NavigationTree, range: vscode.Range): boolean {
 		if (this._declarationKinds.has(node.kind)) {
+			logger.debug(`>>> Entering isOnSignatureName(node=${node},range=${range})`);
 			// Show when on the name span
 			if (node.nameSpan) {
 				const convertedSpan = typeConverters.Range.fromTextSpan(node.nameSpan);
@@ -489,6 +523,7 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 				if (range.intersection(new vscode.Range(convertedSpan.start.line, 0, convertedSpan.start.line, Number.MAX_SAFE_INTEGER))) {
 					return true;
 				}
+			logger.debug(`<<< Exiting isOnSignatureName(node=${node},range=${range})`);
 			}
 		}
 
@@ -503,13 +538,16 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 		commandManager: CommandManager,
 		telemetryReporter: TelemetryReporter
 	) {
+		logger.debug(`>>> Entering constructor(client=${client},cachedNavTree=${cachedNavTree},formattingOptionsManager=${formattingOptionsManager},commandManager=${commandManager},telemetryReporter=${telemetryReporter})`);
 		const didApplyRefactoringCommand = new DidApplyRefactoringCommand(telemetryReporter);
 		commandManager.register(didApplyRefactoringCommand);
+		logger.debug(`constructor(client=${client},cachedNavTree=${cachedNavTree},formattingOptionsManager=${formattingOptionsManager},commandManager=${commandManager},telemetryReporter=${telemetryReporter}): didApplyRefactoringCommand → ${didApplyRefactoringCommand}`);
 
 		commandManager.register(new CompositeCommand());
 		commandManager.register(new SelectRefactorCommand(this.client));
 		commandManager.register(new MoveToFileRefactorCommand(this.client, didApplyRefactoringCommand));
 		commandManager.register(new EditorChatFollowUp(this.client, telemetryReporter));
+		logger.debug(`<<< Exiting constructor(client=${client},cachedNavTree=${cachedNavTree},formattingOptionsManager=${formattingOptionsManager},commandManager=${commandManager},telemetryReporter=${telemetryReporter})`);
 	}
 
 	public static readonly metadata: vscode.CodeActionProviderMetadata = {
@@ -593,6 +631,7 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 			return actions;
 		}
 
+		logger.debug(`<<< Exiting provideCodeActions(document=${document},rangeOrSelection=${rangeOrSelection},context=${context},token=<redacted>)`);
 		return this.pruneInvalidActions(this.appendInvalidActions(actions), context.only, /* numberOfInvalid = */ 5);
 	}
 
@@ -618,6 +657,8 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 	}
 
 	private toTsTriggerReason(context: vscode.CodeActionContext): Proto.RefactorTriggerReason | undefined {
+		logger.debug(`>>> Entering toTsTriggerReason(context=${context})`);
+		logger.debug(`<<< Exiting toTsTriggerReason(context=${context})`);
 		return context.triggerKind === vscode.CodeActionTriggerKind.Invoke ? 'invoked' : 'implicit';
 	}
 
@@ -628,12 +669,14 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 		rangeOrSelection: vscode.Range | vscode.Selection
 	): Iterable<TsCodeAction> {
 		for (const refactor of refactors) {
+			logger.debug(`>>> Entering convertApplicableRefactors(document=${document},context=${context},refactors=${refactors},rangeOrSelection=${rangeOrSelection})`);
 			if (refactor.inlineable === false) {
 				yield new SelectCodeAction(refactor, document, rangeOrSelection, context.triggerKind);
 			} else {
 				for (const action of refactor.actions) {
 					for (const codeAction of this.refactorActionToCodeActions(document, context, refactor, action, rangeOrSelection, refactor.actions)) {
 						yield codeAction;
+						logger.debug(`<<< Exiting convertApplicableRefactors(document=${document},context=${context},refactors=${refactors},rangeOrSelection=${rangeOrSelection})`);
 					}
 				}
 			}
@@ -650,6 +693,8 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 	): TsCodeAction[] {
 		const codeActions: TsCodeAction[] = [];
 		if (action.name === 'Move to file') {
+			logger.debug(`>>> Entering refactorActionToCodeActions(document=${document},context=${context},refactor=${refactor},action=${action},rangeOrSelection=${rangeOrSelection},allActions=${allActions})`);
+			logger.debug(`<<< Exiting refactorActionToCodeActions(document=${document},context=${context},refactor=${refactor},action=${action},rangeOrSelection=${rangeOrSelection},allActions=${allActions})`);
 			codeActions.push(new MoveToFileCodeAction(document, action, rangeOrSelection, context.triggerKind));
 		} else {
 			codeActions.push(new InlinedCodeAction(this.client, document, refactor, action, rangeOrSelection, context.triggerKind));
@@ -661,10 +706,12 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 	}
 
 	private shouldTrigger(context: vscode.CodeActionContext, rangeOrSelection: vscode.Range | vscode.Selection) {
+		logger.debug(`>>> Entering shouldTrigger(context=${context},rangeOrSelection=${rangeOrSelection})`);
 		if (context.only && !vscode.CodeActionKind.Refactor.contains(context.only)) {
 			return false;
 		}
 		if (context.triggerKind === vscode.CodeActionTriggerKind.Invoke) {
+		logger.debug(`<<< Exiting shouldTrigger(context=${context},rangeOrSelection=${rangeOrSelection})`);
 			return true;
 		}
 		return rangeOrSelection instanceof vscode.Selection;
@@ -675,12 +722,16 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 		allActions: readonly Proto.RefactorActionInfo[],
 	): boolean {
 		if (Extract_Constant.matches(action)) {
+			logger.debug(`>>> Entering isPreferred(action=${action},allActions=${allActions})`);
 			// Only mark the action with the lowest scope as preferred
 			const getScope = (name: string) => {
+				logger.debug(`>>> Entering getScope(name=${name})`);
 				const scope = name.match(/scope_(\d)/)?.[1];
+				logger.debug(`getScope(name=${name}): scope → ${scope}`);
 				return scope ? +scope : undefined;
 			};
 			const scope = getScope(action.name);
+			logger.debug(`isPreferred(action=${action},allActions=${allActions}): scope → ${scope}`);
 			if (typeof scope !== 'number') {
 				return false;
 			}
@@ -689,6 +740,8 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 				.filter(otherAtion => otherAtion !== action && Extract_Constant.matches(otherAtion))
 				.every(otherAction => {
 					const otherScope = getScope(otherAction.name);
+					logger.debug(`isPreferred(action=${action},allActions=${allActions}): otherScope → ${otherScope}`);
+			logger.debug(`<<< Exiting isPreferred(action=${action},allActions=${allActions})`);
 					return typeof otherScope === 'number' ? scope < otherScope : true;
 				});
 		}
@@ -700,7 +753,9 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 
 	private appendInvalidActions(actions: vscode.CodeAction[]): vscode.CodeAction[] {
 		if (this.client.apiVersion.gte(API.v400)) {
+			logger.debug(`>>> Entering appendInvalidActions(actions=${actions})`);
 			// Invalid actions come from TS server instead
+			logger.debug(`<<< Exiting appendInvalidActions(actions=${actions})`);
 			return actions;
 		}
 
@@ -713,6 +768,8 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 				reason: vscode.l10n.t("The current selection cannot be extracted"),
 			};
 			disabledAction.isPreferred = true;
+			logger.debug(`appendInvalidActions(actions=${actions}): disabledAction.disabled → ${disabledAction.disabled}`);
+			logger.debug(`appendInvalidActions(actions=${actions}): disabledAction.isPreferred → ${disabledAction.isPreferred}`);
 
 			actions.push(disabledAction);
 		}
@@ -722,6 +779,7 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 				vscode.l10n.t("Extract to function"),
 				Extract_Function.kind);
 
+			logger.debug(`appendInvalidActions(actions=${actions}): disabledAction → ${disabledAction}`);
 			disabledAction.disabled = {
 				reason: vscode.l10n.t("The current selection cannot be extracted"),
 			};
@@ -732,7 +790,9 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 
 	private pruneInvalidActions(actions: vscode.CodeAction[], only?: vscode.CodeActionKind, numberOfInvalid?: number): vscode.CodeAction[] {
 		if (this.client.apiVersion.lt(API.v400)) {
+			logger.debug(`>>> Entering pruneInvalidActions(actions=${actions},only=${only},numberOfInvalid=${numberOfInvalid})`);
 			// Older TS version don't return extra actions
+			logger.debug(`<<< Exiting pruneInvalidActions(actions=${actions},only=${only},numberOfInvalid=${numberOfInvalid})`);
 			return actions;
 		}
 
@@ -760,6 +820,7 @@ class TypeScriptRefactorProvider implements vscode.CodeActionProvider<TsCodeActi
 		prioritizedActions.push(...invalidUncommonActions);
 		const topNInvalid = prioritizedActions.filter(action => !only || (action.kind && only.contains(action.kind))).slice(0, numberOfInvalid);
 		availableActions.push(...topNInvalid);
+		logger.debug(`pruneInvalidActions(actions=${actions},only=${only},numberOfInvalid=${numberOfInvalid}): topNInvalid → ${topNInvalid}`);
 		return availableActions;
 	}
 }

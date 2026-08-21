@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,7 @@ export class QuickInputTreeSorter extends Disposable implements ITreeSorter<IQui
 	private _sortByLabel: boolean = true;
 
 	get sortByLabel(): boolean {
+		consoleObservableLogger.debug(`>>> Entering sortByLabel(value=${value})`);
 		return this._sortByLabel;
 	}
 
@@ -21,6 +23,8 @@ export class QuickInputTreeSorter extends Disposable implements ITreeSorter<IQui
 	compare(a: IQuickTreeItem, b: IQuickTreeItem): number {
 		// No-op
 		if (!this._sortByLabel) {
+			consoleObservableLogger.debug(`>>> Entering compare(a=${a},b=${b})`);
+			consoleObservableLogger.debug(`<<< Exiting compare(a=${a},b=${b})`);
 			return 0;
 		}
 

@@ -6,6 +6,7 @@
 import * as nls from '../../../../nls.js';
 import * as dom from '../../../../base/browser/dom.js';
 import * as domStylesheetsJs from '../../../../base/browser/domStylesheets.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Action, ActionRunner, IAction } from '../../../../base/common/actions.js';
 import { Event } from '../../../../base/common/event.js';
 import { IContextViewService } from '../../../../platform/contextview/browser/contextView.js';
@@ -77,18 +78,24 @@ export class QuickDiffPickerViewItem extends SelectActionViewItem<IQuickDiffSele
 	}
 
 	public setSelection(quickDiffs: QuickDiff[], providerId: string) {
+		consoleObservableLogger.debug(`>>> Entering setSelection(quickDiffs=${quickDiffs},providerId=${providerId})`);
 		this.optionsItems = quickDiffs.map(quickDiff => ({ providerId: quickDiff.id, text: quickDiff.label }));
 		const index = this.optionsItems.findIndex(item => item.providerId === providerId);
 		this.setOptions(this.optionsItems, index);
+		consoleObservableLogger.debug(`<<< Exiting setSelection(quickDiffs=${quickDiffs},providerId=${providerId})`);
 	}
 
 	protected override getActionContext(_: string, index: number): IQuickDiffSelectItem {
+		consoleObservableLogger.debug(`>>> Entering getActionContext(_=${_},index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting getActionContext(_=${_},index=${index})`);
 		return this.optionsItems[index];
 	}
 
 	override render(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 		super.render(container);
 		this.setFocusable(true);
+		consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 	}
 }
 
@@ -102,6 +109,7 @@ export class QuickDiffPickerBaseAction extends Action {
 	}
 
 	override async run(event?: IQuickDiffSelectItem): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(event=${event})`);
 		return this.callback(event);
 	}
 }
@@ -110,6 +118,8 @@ class QuickDiffWidgetActionRunner extends ActionRunner {
 
 	protected override runAction(action: IAction, context: unknown[]): Promise<void> {
 		if (action instanceof MenuItemAction) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 			return action.run(...context);
 		}
 
@@ -136,6 +146,8 @@ class QuickDiffWidgetEditorAction extends Action {
 
 		this.instantiationService = instantiationService;
 		this.action = action;
+		consoleObservableLogger.debug(`constructor(editor=${editor},action=${action},cssClass=${cssClass},keybindingService=${keybindingService},instantiationService=${instantiationService}): this.instantiationService → ${this.instantiationService}`);
+		consoleObservableLogger.debug(`constructor(editor=${editor},action=${action},cssClass=${cssClass},keybindingService=${keybindingService},instantiationService=${instantiationService}): this.editor → ${this.editor}`);
 		this.editor = editor;
 	}
 
@@ -166,6 +178,7 @@ class QuickDiffWidget extends PeekViewWidget {
 		@IQuickDiffService private readonly quickDiffService: IQuickDiffService
 	) {
 		super(editor, { isResizeable: true, frameWidth: 1, keepEditorSelection: true, className: 'dirty-diff' }, instantiationService);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},model=${model},themeService=${themeService},instantiationService=${instantiationService},menuService=${menuService},contextKeyService=${contextKeyService},quickDiffService=${quickDiffService})`);
 
 		this._disposables.add(themeService.onDidColorThemeChange(this._applyTheme, this));
 		this._applyTheme(themeService.getColorTheme());
@@ -201,48 +214,63 @@ class QuickDiffWidget extends PeekViewWidget {
 	showChange(index: number, usePosition: boolean = true): void {
 		const labeledChange = this.model.changes[index];
 		const change = labeledChange.change;
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): change → ${change}`);
 		this._index = index;
 		this.contextKeyService.createKey('originalResource', this.model.changes[index].original.toString());
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): this._index → ${this._index}`);
 		this.contextKeyService.createKey('originalResourceScheme', this.model.changes[index].original.scheme);
 		this.updateActions();
 
 		this.change = change;
 		this._providerId = labeledChange.providerId;
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): this.change → ${this.change}`);
 
 		if (Iterable.isEmpty(this.model.originalTextModels)) {
+			consoleObservableLogger.debug(`>>> Entering showChange(index=${index},usePosition=${usePosition})`);
+			consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): this._providerId → ${this._providerId}`);
+			consoleObservableLogger.debug(`<<< Exiting showChange(index=${index},usePosition=${usePosition})`);
 			return;
 		}
 
 		const onFirstDiffUpdate = Event.once(this.diffEditor.onDidUpdateDiff);
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): onFirstDiffUpdate → ${onFirstDiffUpdate}`);
 
 		// TODO@joao TODO@alex need this setTimeout probably because the
 		// non-side-by-side diff still hasn't created the view zones
 		onFirstDiffUpdate(() => setTimeout(() => this.revealChange(change), 0));
 
 		const diffEditorModel = this.model.getDiffEditorModel(labeledChange.original);
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): diffEditorModel → ${diffEditorModel}`);
 		if (!diffEditorModel) {
 			return;
 		}
 		this.diffEditor.setModel(diffEditorModel);
 
 		const position = new Position(getModifiedEndLineNumber(change), 1);
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): position → ${position}`);
 
 		const lineHeight = this.editor.getOption(EditorOption.lineHeight);
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): lineHeight → ${lineHeight}`);
 		const editorHeight = this.editor.getLayoutInfo().height;
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): editorHeight → ${editorHeight}`);
 		const editorHeightInLines = Math.floor(editorHeight / lineHeight);
 		const height = Math.min(
 			getChangeHeight(change) + 2 /* arrow, frame, header */ + 6 /* 3 lines above/below the change */,
 			Math.floor(editorHeightInLines / 3));
 
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): editorHeightInLines → ${editorHeightInLines}`);
 		this.renderTitle();
 		this.updateDropdown();
 
 		const changeType = getChangeType(change);
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): changeType → ${changeType}`);
 		const changeTypeColor = getChangeTypeColor(this.themeService.getColorTheme(), changeType);
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): changeTypeColor → ${changeTypeColor}`);
 		this.style({ frameColor: changeTypeColor, arrowColor: changeTypeColor });
 
 		const providerSpecificChanges: IChange[] = [];
 		let contextIndex = index;
+		consoleObservableLogger.debug(`showChange(index=${index},usePosition=${usePosition}): contextIndex → ${contextIndex}`);
 		for (const change of this.model.changes) {
 			if (change.providerId === this.model.changes[this._index].providerId) {
 				providerSpecificChanges.push(change.change);
@@ -264,16 +292,20 @@ class QuickDiffWidget extends PeekViewWidget {
 
 	private renderTitle(): void {
 		const providerChanges = this.model.quickDiffChanges.get(this._providerId)!;
+		consoleObservableLogger.debug(`renderTitle(): providerChanges → ${providerChanges}`);
 		const providerIndex = providerChanges.indexOf(this._index);
+		consoleObservableLogger.debug(`renderTitle(): providerIndex → ${providerIndex}`);
 
 		let detail: string;
 		if (!this.shouldUseDropdown()) {
+			consoleObservableLogger.debug('>>> Entering renderTitle()');
 			const label = this.model.quickDiffs
 				.find(quickDiff => quickDiff.id === this._providerId)?.label ?? '';
 
 			detail = this.model.changes.length > 1
 				? nls.localize('changes', "{0} - {1} of {2} changes", label, providerIndex + 1, providerChanges.length)
 				: nls.localize('change', "{0} - {1} of {2} change", label, providerIndex + 1, providerChanges.length);
+			consoleObservableLogger.debug('<<< Exiting renderTitle()');
 			this.dropdownContainer!.style.display = 'none';
 		} else {
 			detail = this.model.changes.length > 1
@@ -286,11 +318,13 @@ class QuickDiffWidget extends PeekViewWidget {
 	}
 
 	private switchQuickDiff(event?: IQuickDiffSelectItem) {
+		consoleObservableLogger.debug(`>>> Entering switchQuickDiff(event=${event})`);
 		const newProviderId = event?.providerId;
 		if (newProviderId === this.model.changes[this._index].providerId) {
 			return;
 		}
 		let closestGreaterIndex = this._index < this.model.changes.length - 1 ? this._index + 1 : 0;
+		consoleObservableLogger.debug(`switchQuickDiff(event=${event}): closestGreaterIndex → ${closestGreaterIndex}`);
 		for (let i = closestGreaterIndex; i !== this._index; i < this.model.changes.length - 1 ? i++ : i = 0) {
 			if (this.model.changes[i].providerId === newProviderId) {
 				closestGreaterIndex = i;
@@ -298,6 +332,7 @@ class QuickDiffWidget extends PeekViewWidget {
 			}
 		}
 		let closestLesserIndex = this._index > 0 ? this._index - 1 : this.model.changes.length - 1;
+		consoleObservableLogger.debug(`switchQuickDiff(event=${event}): closestLesserIndex → ${closestLesserIndex}`);
 		for (let i = closestLesserIndex; i !== this._index; i > 0 ? i-- : i = this.model.changes.length - 1) {
 			if (this.model.changes[i].providerId === newProviderId) {
 				closestLesserIndex = i;
@@ -307,16 +342,23 @@ class QuickDiffWidget extends PeekViewWidget {
 		const closestIndex = Math.abs(this.model.changes[closestGreaterIndex].change.modifiedEndLineNumber - this.model.changes[this._index].change.modifiedEndLineNumber)
 			< Math.abs(this.model.changes[closestLesserIndex].change.modifiedEndLineNumber - this.model.changes[this._index].change.modifiedEndLineNumber)
 			? closestGreaterIndex : closestLesserIndex;
+			consoleObservableLogger.debug(`switchQuickDiff(event=${event}): closestIndex → ${closestIndex}`);
 		this.showChange(closestIndex, false);
+		consoleObservableLogger.debug(`<<< Exiting switchQuickDiff(event=${event})`);
 	}
 
 	private shouldUseDropdown(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldUseDropdown()');
 		const quickDiffs = this.getQuickDiffsContainingChange();
+		consoleObservableLogger.debug(`shouldUseDropdown(): quickDiffs → ${quickDiffs}`);
+		consoleObservableLogger.debug('<<< Exiting shouldUseDropdown()');
 		return quickDiffs.length > 1;
 	}
 
 	private updateActions(): void {
 		if (!this._actionbarWidget) {
+			consoleObservableLogger.debug('>>> Entering updateActions()');
+			consoleObservableLogger.debug('<<< Exiting updateActions()');
 			return;
 		}
 		const previous = this.instantiationService.createInstance(QuickDiffWidgetEditorAction, this.editor, new ShowPreviousChangeAction(this.editor), ThemeIcon.asClassName(gotoPreviousLocation));
@@ -331,48 +373,60 @@ class QuickDiffWidget extends PeekViewWidget {
 		this.menu = this.menuService.createMenu(MenuId.SCMChangeContext, this.contextKeyService);
 		const actions = getFlatActionBarActions(this.menu.getActions({ shouldForwardArgs: true }));
 		this._actionbarWidget.clear();
+		consoleObservableLogger.debug(`updateActions(): actions → ${actions}`);
 		this._actionbarWidget.push(actions.reverse(), { label: false, icon: true });
 		this._actionbarWidget.push([next, previous], { label: false, icon: true });
 		this._actionbarWidget.push(this._disposables.add(new Action('peekview.close', nls.localize('label.close', "Close"), ThemeIcon.asClassName(Codicon.close), true, () => this.dispose())), { label: false, icon: true });
 	}
 
 	private updateDropdown(): void {
+		consoleObservableLogger.debug('>>> Entering updateDropdown()');
 		const quickDiffs = this.getQuickDiffsContainingChange();
+		consoleObservableLogger.debug(`updateDropdown(): quickDiffs → ${quickDiffs}`);
 		this.dropdown?.setSelection(quickDiffs, this._providerId);
+		consoleObservableLogger.debug('<<< Exiting updateDropdown()');
 	}
 
 	private getQuickDiffsContainingChange(): QuickDiff[] {
+		consoleObservableLogger.debug('>>> Entering getQuickDiffsContainingChange()');
 		const change = this.model.changes[this._index];
 
 		const quickDiffsWithChange = this.model.changes
 			.filter(c => change.change2.modified.intersectsOrTouches(c.change2.modified))
 			.map(c => c.providerId);
 
+		consoleObservableLogger.debug('<<< Exiting getQuickDiffsContainingChange()');
 		return this.model.quickDiffs
 			.filter(quickDiff => quickDiffsWithChange.includes(quickDiff.id) &&
 				this.quickDiffService.isQuickDiffProviderVisible(quickDiff.id));
 	}
 
 	protected override _fillHead(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering _fillHead(container=${container})`);
 		super._fillHead(container, true);
 
 		// Render an empty picker which will be populated later
 		const action = new QuickDiffPickerBaseAction((event?: IQuickDiffSelectItem) => this.switchQuickDiff(event));
+		consoleObservableLogger.debug(`_fillHead(container=${container}): action → ${action}`);
 		this._disposables.add(action);
 
 		this.dropdownContainer = dom.prepend(this._titleElement!, dom.$('.dropdown'));
 		this.dropdown = this.instantiationService.createInstance(QuickDiffPickerViewItem, action);
 		this.dropdown.render(this.dropdownContainer);
+		consoleObservableLogger.debug(`<<< Exiting _fillHead(container=${container})`);
 	}
 
 	protected override _getActionBarOptions(): IActionBarOptions {
 		const actionRunner = new QuickDiffWidgetActionRunner();
+		consoleObservableLogger.debug(`_getActionBarOptions(): actionRunner → ${actionRunner}`);
 		this._disposables.add(actionRunner);
 
 		// close widget on successful action
 		this._disposables.add(actionRunner.onDidRun(e => {
+			consoleObservableLogger.debug('>>> Entering _getActionBarOptions()');
 			if (!(e.action instanceof QuickDiffWidgetEditorAction) && !e.error) {
 				this.dispose();
+			consoleObservableLogger.debug('<<< Exiting _getActionBarOptions()');
 			}
 		}));
 
@@ -383,6 +437,7 @@ class QuickDiffWidget extends PeekViewWidget {
 	}
 
 	protected _fillBody(container: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering _fillBody(container=${container})`);
 		const options: IDiffEditorOptions = {
 			diffAlgorithm: 'advanced',
 			fixedOverflowWidgets: true,
@@ -406,10 +461,13 @@ class QuickDiffWidget extends PeekViewWidget {
 
 		this.diffEditor = this.instantiationService.createInstance(EmbeddedDiffEditorWidget, container, options, {}, this.editor);
 		this._disposables.add(this.diffEditor);
+		consoleObservableLogger.debug(`<<< Exiting _fillBody(container=${container})`);
 	}
 
 	protected override _onWidth(width: number): void {
 		if (typeof this.height === 'undefined') {
+			consoleObservableLogger.debug(`>>> Entering _onWidth(width=${width})`);
+			consoleObservableLogger.debug(`<<< Exiting _onWidth(width=${width})`);
 			return;
 		}
 
@@ -421,13 +479,16 @@ class QuickDiffWidget extends PeekViewWidget {
 		this.diffEditor.layout({ height, width });
 
 		if (typeof this.height === 'undefined' && this.change) {
+			consoleObservableLogger.debug(`>>> Entering _doLayoutBody(height=${height},width=${width})`);
 			this.revealChange(this.change);
 		}
 
 		this.height = height;
+		consoleObservableLogger.debug(`_doLayoutBody(height=${height},width=${width}): height → ${height}`);
 	}
 
 	private revealChange(change: IChange): void {
+		consoleObservableLogger.debug(`>>> Entering revealChange(change=${change})`);
 		let start: number, end: number;
 
 		if (change.modifiedEndLineNumber === 0) { // deletion
@@ -442,9 +503,11 @@ class QuickDiffWidget extends PeekViewWidget {
 		}
 
 		this.diffEditor.revealLinesInCenter(start, end, ScrollType.Immediate);
+		consoleObservableLogger.debug(`<<< Exiting revealChange(change=${change})`);
 	}
 
 	private _applyTheme(theme: IColorTheme) {
+		consoleObservableLogger.debug(`>>> Entering _applyTheme(theme=${theme})`);
 		const borderColor = theme.getColor(peekViewBorder) || Color.transparent;
 		this.style({
 			arrowColor: borderColor,
@@ -453,18 +516,25 @@ class QuickDiffWidget extends PeekViewWidget {
 			primaryHeadingColor: theme.getColor(peekViewTitleForeground),
 			secondaryHeadingColor: theme.getColor(peekViewTitleInfoForeground)
 		});
+		consoleObservableLogger.debug(`<<< Exiting _applyTheme(theme=${theme})`);
 	}
 
 	protected override revealRange(range: Range) {
+		consoleObservableLogger.debug(`>>> Entering revealRange(range=${range})`);
 		this.editor.revealLineInCenterIfOutsideViewport(range.endLineNumber, ScrollType.Smooth);
+		consoleObservableLogger.debug(`<<< Exiting revealRange(range=${range})`);
 	}
 
 	override hasFocus(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasFocus()');
+		consoleObservableLogger.debug('<<< Exiting hasFocus()');
 		return this.diffEditor.hasTextFocus();
 	}
 
 	toggleFocus(): void {
 		if (this.diffEditor.hasTextFocus()) {
+			consoleObservableLogger.debug('>>> Entering toggleFocus()');
+			consoleObservableLogger.debug('<<< Exiting toggleFocus()');
 			this.editor.focus();
 		} else {
 			this.diffEditor.focus();
@@ -472,9 +542,11 @@ class QuickDiffWidget extends PeekViewWidget {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.dropdown?.dispose();
 		this.menu?.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -483,6 +555,8 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 	public static readonly ID = 'editor.contrib.quickdiff';
 
 	static get(editor: ICodeEditor): QuickDiffEditorController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<QuickDiffEditorController>(QuickDiffEditorController.ID);
 	}
 
@@ -518,10 +592,12 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 
 	private onDidChangeGutterAction(): void {
 		const gutterAction = this.configurationService.getValue<'diff' | 'none'>('scm.diffDecorationsGutterAction');
+		consoleObservableLogger.debug(`onDidChangeGutterAction(): gutterAction → ${gutterAction}`);
 
 		this.gutterActionDisposables.clear();
 
 		if (gutterAction === 'diff') {
+			consoleObservableLogger.debug('>>> Entering onDidChangeGutterAction()');
 			this.gutterActionDisposables.add(this.editor.onMouseDown(e => this.onEditorMouseDown(e)));
 			this.gutterActionDisposables.add(this.editor.onMouseUp(e => this.onEditorMouseUp(e)));
 			this.stylesheet.textContent = `
@@ -540,6 +616,7 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 					border-top-width: 0;
 					border-bottom-width: 0;
 				}
+			consoleObservableLogger.debug('<<< Exiting onDidChangeGutterAction()');
 			`;
 		} else {
 			this.stylesheet.textContent = ``;
@@ -547,11 +624,15 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 	}
 
 	canNavigate(): boolean {
+		consoleObservableLogger.debug('>>> Entering canNavigate()');
+		consoleObservableLogger.debug('<<< Exiting canNavigate()');
 		return !this.widget || (this.widget?.index === -1) || (!!this.model && this.model.changes.length > 1);
 	}
 
 	refresh(): void {
+		consoleObservableLogger.debug('>>> Entering refresh()');
 		this.widget?.showChange(this.widget.index, false);
+		consoleObservableLogger.debug('<<< Exiting refresh()');
 	}
 
 	toggleFocus(): void {
@@ -562,6 +643,8 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 
 	next(lineNumber?: number): void {
 		if (!this.assertWidget()) {
+			consoleObservableLogger.debug(`>>> Entering next(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting next(lineNumber=${lineNumber})`);
 			return;
 		}
 		if (!this.widget || !this.model) {
@@ -582,6 +665,8 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 
 	previous(lineNumber?: number): void {
 		if (!this.assertWidget()) {
+			consoleObservableLogger.debug(`>>> Entering previous(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting previous(lineNumber=${lineNumber})`);
 			return;
 		}
 		if (!this.widget || !this.model) {
@@ -601,12 +686,16 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 	}
 
 	close(): void {
+		consoleObservableLogger.debug('>>> Entering close()');
 		this.session.dispose();
 		this.session = Disposable.None;
+		consoleObservableLogger.debug(`close(): this.session → ${this.session}`);
 	}
 
 	private assertWidget(): boolean {
 		if (!this.enabled) {
+			consoleObservableLogger.debug('>>> Entering assertWidget()');
+			consoleObservableLogger.debug('<<< Exiting assertWidget()');
 			return false;
 		}
 
@@ -620,12 +709,14 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 		}
 
 		const editorModel = this.editor.getModel();
+		consoleObservableLogger.debug(`assertWidget(): editorModel → ${editorModel}`);
 
 		if (!editorModel) {
 			return false;
 		}
 
 		const modelRef = this.quickDiffModelService.createQuickDiffModelReference(editorModel.uri);
+		consoleObservableLogger.debug(`assertWidget(): modelRef → ${modelRef}`);
 
 		if (!modelRef) {
 			return false;
@@ -638,9 +729,11 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 
 		this.model = modelRef.object;
 		this.widget = this.instantiationService.createInstance(QuickDiffWidget, this.editor, this.model);
+		consoleObservableLogger.debug(`assertWidget(): this.model → ${this.model}`);
 		this.isQuickDiffVisible.set(true);
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`assertWidget(): disposables → ${disposables}`);
 		disposables.add(Event.once(this.widget.onDidClose)(this.close, this));
 		const onDidModelChange = Event.chain(this.model.onDidChange, $ =>
 			$.filter(e => e.diff.length > 0)
@@ -656,14 +749,17 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 			this.widget = null;
 			this.isQuickDiffVisible.set(false);
 			this.editor.focus();
+			consoleObservableLogger.debug(`assertWidget(): this.widget → ${this.widget}`);
 		}));
 
 		this.session = disposables;
+		consoleObservableLogger.debug(`assertWidget(): this.session → ${this.session}`);
 		return true;
 	}
 
 	private onDidModelChange(splices: ISplice<QuickDiffChange>[]): void {
 		if (!this.model || !this.widget || this.widget.hasFocus()) {
+			consoleObservableLogger.debug(`>>> Entering onDidModelChange(splices=${splices})`);
 			return;
 		}
 
@@ -673,16 +769,21 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 				return;
 			}
 		}
+		const startTime: number = Date.now();
 
 		this.refresh();
+		consoleObservableLogger.info(`onDidModelChange(splices)=${splices}: database operation took ${Date.now() - startTime} ms`);
 	}
 
 	private onEditorMouseDown(e: IEditorMouseEvent): void {
 		this.mouseDownInfo = null;
 
 		const range = e.target.range;
+		consoleObservableLogger.debug(`onEditorMouseDown(e=${e}): this.mouseDownInfo → ${this.mouseDownInfo}`);
 
 		if (!range) {
+			consoleObservableLogger.debug(`>>> Entering onEditorMouseDown(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorMouseDown(e=${e})`);
 			return;
 		}
 
@@ -701,6 +802,7 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 		}
 
 		const data = e.target.detail;
+		consoleObservableLogger.debug(`onEditorMouseDown(e=${e}): data → ${data}`);
 		const offsetLeftInGutter = e.target.element.offsetLeft;
 		const gutterOffsetX = data.offsetX - offsetLeftInGutter;
 
@@ -714,12 +816,15 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 
 	private onEditorMouseUp(e: IEditorMouseEvent): void {
 		if (!this.mouseDownInfo) {
+			consoleObservableLogger.debug(`>>> Entering onEditorMouseUp(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onEditorMouseUp(e=${e})`);
 			return;
 		}
 
 		const { lineNumber } = this.mouseDownInfo;
 		this.mouseDownInfo = null;
 
+		consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): this.mouseDownInfo → ${this.mouseDownInfo}`);
 		const range = e.target.range;
 
 		if (!range || range.startLineNumber !== lineNumber) {
@@ -731,12 +836,14 @@ export class QuickDiffEditorController extends Disposable implements IEditorCont
 		}
 
 		const editorModel = this.editor.getModel();
+		consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): editorModel → ${editorModel}`);
 
 		if (!editorModel) {
 			return;
 		}
 
 		const modelRef = this.quickDiffModelService.createQuickDiffModelReference(editorModel.uri);
+		consoleObservableLogger.debug(`onEditorMouseUp(e=${e}): modelRef → ${modelRef}`);
 
 		if (!modelRef) {
 			return;
@@ -781,6 +888,7 @@ export class ShowPreviousChangeAction extends EditorAction {
 		const outerEditor = this.outerEditor ?? getOuterEditorFromDiffEditor(accessor);
 
 		if (!outerEditor) {
+			consoleObservableLogger.debug(`<<< Exiting getOuterEditorFromDiffEditor(accessor=${accessor})`);
 			return;
 		}
 
@@ -808,12 +916,15 @@ export class ShowNextChangeAction extends EditorAction {
 			precondition: TextCompareEditorActiveContext.toNegated(),
 			kbOpts: { kbExpr: EditorContextKeys.editorTextFocus, primary: KeyMod.Alt | KeyCode.F3, weight: KeybindingWeight.EditorContrib }
 		});
+		consoleObservableLogger.debug('>>> Entering constructor()');
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	run(accessor: ServicesAccessor): void {
 		const outerEditor = this.outerEditor ?? getOuterEditorFromDiffEditor(accessor);
 
 		if (!outerEditor) {
+			consoleObservableLogger.debug(`>>> Entering getOuterEditorFromDiffEditor(accessor=${accessor})`);
 			return;
 		}
 
@@ -868,6 +979,12 @@ export class GotoPreviousChangeAction extends EditorAction {
 		} finally {
 			modelRef?.dispose();
 		}
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accessibilitySignalService → ${accessibilitySignalService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): outerEditor → ${outerEditor}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accessibilityService → ${accessibilityService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickDiffModelService → ${quickDiffModelService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): modelRef → ${modelRef}`);
 	}
 }
 registerEditorAction(GotoPreviousChangeAction);
@@ -907,6 +1024,8 @@ export class GotoNextChangeAction extends EditorAction {
 			setPositionAndSelection(change, outerEditor, accessibilityService, codeEditorService);
 		} finally {
 			modelRef?.dispose();
+			consoleObservableLogger.debug(`>>> Entering playAccessibilitySymbolForChange(change=${change},accessibilitySignalService=${accessibilitySignalService})`);
+			consoleObservableLogger.debug(`<<< Exiting playAccessibilitySymbolForChange(change=${change},accessibilitySignalService=${accessibilitySignalService})`);
 		}
 	}
 }
@@ -974,20 +1093,25 @@ KeybindingsRegistry.registerCommandAndKeybindingRule({
 });
 
 function setPositionAndSelection(change: IChange, editor: ICodeEditor, accessibilityService: IAccessibilityService, codeEditorService: ICodeEditorService) {
+	consoleObservableLogger.debug(`>>> Entering setPositionAndSelection(change=${change},editor=${editor},accessibilityService=${accessibilityService},codeEditorService=${codeEditorService})`);
 	const position = new Position(change.modifiedStartLineNumber, 1);
 	editor.setPosition(position);
+	consoleObservableLogger.debug(`setPositionAndSelection(change=${change},editor=${editor},accessibilityService=${accessibilityService},codeEditorService=${codeEditorService}): position → ${position}`);
 	editor.revealPositionInCenter(position);
 	if (accessibilityService.isScreenReaderOptimized()) {
 		editor.setSelection({ startLineNumber: change.modifiedStartLineNumber, startColumn: 0, endLineNumber: change.modifiedStartLineNumber, endColumn: Number.MAX_VALUE });
 		codeEditorService.getActiveCodeEditor()?.writeScreenReaderContent('diff-navigation');
+		consoleObservableLogger.debug(`<<< Exiting setPositionAndSelection(change=${change},editor=${editor},accessibilityService=${accessibilityService},codeEditorService=${codeEditorService})`);
 	}
 }
 
 async function playAccessibilitySymbolForChange(change: IChange, accessibilitySignalService: IAccessibilitySignalService) {
+	consoleObservableLogger.debug(`>>> Entering playAccessibilitySymbolForChange(change=${change},accessibilitySignalService=${accessibilitySignalService})`);
 	const changeType = getChangeType(change);
 	switch (changeType) {
 		case ChangeType.Add:
 			accessibilitySignalService.playSignal(AccessibilitySignal.diffLineInserted, { allowManyInParallel: true, source: 'quickDiffDecoration' });
+			consoleObservableLogger.debug(`playAccessibilitySymbolForChange(change=${change},accessibilitySignalService=${accessibilitySignalService}): changeType → ${changeType}`);
 			break;
 		case ChangeType.Delete:
 			accessibilitySignalService.playSignal(AccessibilitySignal.diffLineDeleted, { allowManyInParallel: true, source: 'quickDiffDecoration' });
@@ -1000,12 +1124,15 @@ async function playAccessibilitySymbolForChange(change: IChange, accessibilitySi
 
 function getOuterEditorFromDiffEditor(accessor: ServicesAccessor): ICodeEditor | null {
 	const diffEditors = accessor.get(ICodeEditorService).listDiffEditors();
+	consoleObservableLogger.debug(`getOuterEditorFromDiffEditor(accessor=${accessor}): diffEditors → ${diffEditors}`);
 
 	for (const diffEditor of diffEditors) {
+		consoleObservableLogger.debug(`>>> Entering getOuterEditorFromDiffEditor(accessor=${accessor})`);
 		if (diffEditor.hasTextFocus() && diffEditor instanceof EmbeddedDiffEditorWidget) {
 			return diffEditor.getParentEditor();
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting getOuterEditorFromDiffEditor(accessor=${accessor})`);
 	return getOuterEditor(accessor);
 }

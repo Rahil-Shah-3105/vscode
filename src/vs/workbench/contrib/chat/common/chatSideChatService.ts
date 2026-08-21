@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -98,11 +99,14 @@ export class ChatSideChatService extends Disposable implements IChatSideChatServ
 
 	registerProvider(provider: IChatSideChatProvider): IDisposable {
 		if (!this._providers.get().includes(provider)) {
+			consoleObservableLogger.debug(`>>> Entering registerProvider(provider=${provider})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProvider(provider=${provider})`);
 			this._providers.set([...this._providers.get(), provider], undefined);
 		}
 
 		return toDisposable(() => {
 			const providers = this._providers.get();
+			consoleObservableLogger.debug(`registerProvider(provider=${provider}): providers → ${providers}`);
 			const index = providers.indexOf(provider);
 			if (index !== -1) {
 				this._providers.set([...providers.slice(0, index), ...providers.slice(index + 1)], undefined);
@@ -111,12 +115,15 @@ export class ChatSideChatService extends Disposable implements IChatSideChatServ
 	}
 
 	canAskInSideChat(sessionResource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering canAskInSideChat(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting canAskInSideChat(sessionResource=${sessionResource})`);
 		return !!this._findProvider(sessionResource);
 	}
 
 	async askInSideChat(sessionResource: URI, query: string, selection?: IChatSideChatSelection): Promise<void> {
 		const provider = this._findProvider(sessionResource);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering askInSideChat(sessionResource=${sessionResource},query=${query},selection=${selection})`);
 			throw new Error(`No side chat provider for ${sessionResource.toString()}`);
 		}
 		await provider.askInSideChat(sessionResource, query, selection);
@@ -125,9 +132,11 @@ export class ChatSideChatService extends Disposable implements IChatSideChatServ
 	observeSideChatOrigin(sessionResource: URI): IObservable<IChatSideChatOrigin | undefined> {
 		let origin = this._sideChatOrigins.get(sessionResource);
 		if (!origin) {
+			consoleObservableLogger.debug(`>>> Entering observeSideChatOrigin(sessionResource=${sessionResource})`);
 			origin = derived(this, reader => {
 				for (const provider of this._providers.read(reader)) {
 					const providerOrigin = provider.observeSideChatOrigin(sessionResource).read(reader);
+					consoleObservableLogger.debug(`observeSideChatOrigin(sessionResource=${sessionResource}): providerOrigin → ${providerOrigin}`);
 					if (providerOrigin !== undefined) {
 						return providerOrigin;
 					}
@@ -141,8 +150,10 @@ export class ChatSideChatService extends Disposable implements IChatSideChatServ
 
 	async revealSideChatSource(sessionResource: URI): Promise<void> {
 		for (const provider of this._providers.get()) {
+			consoleObservableLogger.debug(`>>> Entering revealSideChatSource(sessionResource=${sessionResource})`);
 			if (provider.observeSideChatOrigin(sessionResource).get() !== undefined) {
 				await provider.revealSideChatSource(sessionResource);
+				consoleObservableLogger.debug(`<<< Exiting revealSideChatSource(sessionResource=${sessionResource})`);
 				return;
 			}
 		}
@@ -150,8 +161,10 @@ export class ChatSideChatService extends Disposable implements IChatSideChatServ
 
 	private _findProvider(sessionResource: URI): IChatSideChatProvider | undefined {
 		for (const provider of this._providers.get()) {
+			consoleObservableLogger.debug(`>>> Entering _findProvider(sessionResource=${sessionResource})`);
 			if (provider.canAskInSideChat(sessionResource)) {
 				return provider;
+			consoleObservableLogger.debug(`<<< Exiting _findProvider(sessionResource=${sessionResource})`);
 			}
 		}
 		return undefined;

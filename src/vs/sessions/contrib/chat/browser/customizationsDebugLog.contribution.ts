@@ -56,12 +56,15 @@ class CustomizationsDebugLogContribution extends Disposable implements IWorkbenc
 
 	private _logSnapshot(): void {
 		if (this._pendingSnapshot) {
+			_logger.debug('>>> Entering _logSnapshot()');
 			this._snapshotDirty = true;
 			return;
 		}
 		this._pendingSnapshot = this._doLogSnapshot().finally(() => {
+			_logger.debug(`_logSnapshot(): this._snapshotDirty → ${this._snapshotDirty}`);
 			this._pendingSnapshot = undefined;
 			if (this._snapshotDirty) {
+				_logger.debug(`_logSnapshot(): this._pendingSnapshot → ${this._pendingSnapshot}`);
 				this._snapshotDirty = false;
 				this._logSnapshot();
 			}
@@ -70,6 +73,7 @@ class CustomizationsDebugLogContribution extends Disposable implements IWorkbenc
 
 	private async _doLogSnapshot(): Promise<void> {
 		const root = this._workspaceService.getActiveProjectRoot()?.fsPath ?? '(none)';
+		_logger.debug('>>> Entering _doLogSnapshot()');
 
 		this._logger.info('');
 		this._logger.info('=== Customizations Snapshot ===');
@@ -94,23 +98,29 @@ class CustomizationsDebugLogContribution extends Disposable implements IWorkbenc
 
 		// MCP Servers
 		this._logMcpServers();
+		_logger.debug('<<< Exiting _doLogSnapshot()');
 	}
 
 	private _logMcpServers(): void {
 		const servers = this._mcpService.servers.get();
+		_logger.debug(`_logMcpServers(): servers → ${servers}`);
 		this._logger.info(`  -- MCP Servers (${servers.length}) --`);
 		if (servers.length === 0) {
+			_logger.debug('>>> Entering _logMcpServers()');
+			_logger.debug('<<< Exiting _logMcpServers()');
 			this._logger.info('     (none registered)');
 		}
 		for (const server of servers) {
 			const state = server.connectionState.get();
 			const stateStr = state?.state ?? 'unknown';
+			_logger.debug(`_logMcpServers(): stateStr → ${stateStr}`);
 			this._logger.info(`     ${server.definition.label} [${stateStr}] id=${server.definition.id}`);
 		}
 		this._logger.info('');
 	}
 
 	private async _logSectionRow(section: AICustomizationManagementSection, type: PromptsType): Promise<void> {
+		_logger.debug(`>>> Entering _logSectionRow(section=${section},type=${type})`);
 		try {
 			const [localFiles, userFiles, extensionFiles] = await Promise.all([
 				this._promptsService.listPromptFilesForStorage(type, PromptsStorage.local, CancellationToken.None),
@@ -126,6 +136,7 @@ class CustomizationsDebugLogContribution extends Disposable implements IWorkbenc
 		} catch {
 			this._logger.info(`  ${section.padEnd(16)}  (error)`);
 		}
+		_logger.debug(`<<< Exiting _logSectionRow(section=${section},type=${type})`);
 	}
 
 	private async _logSectionDetails(section: AICustomizationManagementSection, type: PromptsType): Promise<void> {
@@ -133,10 +144,12 @@ class CustomizationsDebugLogContribution extends Disposable implements IWorkbenc
 			// Source folders - where we look for files
 			const sourceFolders = await this._promptsService.getSourceFolders(type);
 			if (sourceFolders.length > 0) {
+				_logger.debug(`>>> Entering _logSectionDetails(section=${section},type=${type})`);
 				this._logger.info(`  -- ${section} --`);
 				this._logger.info(`     Search paths:`);
 				for (const sf of sourceFolders) {
 					this._logger.info(`       [${sf.storage}] ${sf.uri.fsPath}`);
+				_logger.debug(`<<< Exiting _logSectionDetails(section=${section},type=${type})`);
 				}
 			}
 

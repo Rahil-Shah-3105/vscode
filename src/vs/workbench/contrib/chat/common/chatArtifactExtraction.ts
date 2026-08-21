@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ const MEMORY_TOOL_ID = 'copilot_memory';
 
 export namespace ChatMemoryFileResource {
 	export function createUri(memoryPath: string, sessionResource: URI): URI {
+		consoleObservableLogger.debug(`>>> Entering createUri(memoryPath=${memoryPath},sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting createUri(memoryPath=${memoryPath},sessionResource=${sessionResource})`);
 		return URI.from({
 			scheme: CHAT_MEMORY_FILE_SCHEME,
 			path: memoryPath,
@@ -26,10 +29,14 @@ export namespace ChatMemoryFileResource {
 	}
 
 	export function isChatMemoryFileUri(uri: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering isChatMemoryFileUri(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting isChatMemoryFileUri(uri=${uri})`);
 		return uri.scheme === CHAT_MEMORY_FILE_SCHEME;
 	}
 
 	export function parse(uri: URI): { memoryPath: string; sessionResource: string } {
+		consoleObservableLogger.debug(`>>> Entering parse(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting parse(uri=${uri})`);
 		return {
 			memoryPath: uri.path,
 			sessionResource: uri.query,
@@ -43,6 +50,8 @@ export namespace ChatMemoryFileResource {
  */
 function matchMimeType(pattern: string, mimeType: string): boolean {
 	if (pattern === mimeType) {
+		consoleObservableLogger.debug(`>>> Entering matchMimeType(pattern=${pattern},mimeType=${mimeType})`);
+		consoleObservableLogger.debug(`<<< Exiting matchMimeType(pattern=${pattern},mimeType=${mimeType})`);
 		return true;
 	}
 	const [patternType, patternSubtype] = pattern.split('/');
@@ -82,6 +91,8 @@ function findMimeTypeRule(
 }
 
 function isToolResultOutputDetailsSerialized(obj: unknown): obj is IToolResultOutputDetailsSerialized {
+	consoleObservableLogger.debug(`>>> Entering isToolResultOutputDetailsSerialized(obj=${obj})`);
+	consoleObservableLogger.debug(`<<< Exiting isToolResultOutputDetailsSerialized(obj=${obj})`);
 	return typeof obj === 'object' && obj !== null
 		&& 'output' in obj && typeof (obj as IToolResultOutputDetailsSerialized).output === 'object'
 		&& (obj as IToolResultOutputDetailsSerialized).output?.type === 'data'
@@ -90,9 +101,11 @@ function isToolResultOutputDetailsSerialized(obj: unknown): obj is IToolResultOu
 
 function getMemoryPathFromParams(params: unknown): string | undefined {
 	if (typeof params !== 'object' || params === null) {
+		consoleObservableLogger.debug(`>>> Entering getMemoryPathFromParams(params=${params})`);
 		return undefined;
 	}
 	const path = (params as Record<string, unknown>)['path'];
+	consoleObservableLogger.debug(`getMemoryPathFromParams(params=${params}): path → ${path}`);
 	return typeof path === 'string' ? path : undefined;
 }
 
@@ -100,9 +113,11 @@ const memoryWriteCommands = new Set(['create', 'str_replace', 'insert']);
 
 function isMemoryWriteCommand(params: unknown): boolean {
 	if (typeof params !== 'object' || params === null) {
+		consoleObservableLogger.debug(`>>> Entering isMemoryWriteCommand(params=${params})`);
 		return false;
 	}
 	const command = (params as Record<string, unknown>)['command'];
+	consoleObservableLogger.debug(`isMemoryWriteCommand(params=${params}): command → ${command}`);
 	return typeof command === 'string' && memoryWriteCommands.has(command);
 }
 

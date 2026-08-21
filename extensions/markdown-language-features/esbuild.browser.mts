@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+const logger = new VsCodeOutputLogger();
 import { run } from '../esbuild-extension-common.mts';
 import { updateMarkdownEditorManifestFiles } from './scripts/updateMarkdownEditorPackageJson.mts';
 
@@ -14,8 +15,11 @@ const outDir = path.join(import.meta.dirname, 'dist', 'browser');
  * Copy the language server worker main file to the output directory.
  */
 async function copyServerWorkerMain(outDir: string): Promise<void> {
+	logger.debug(`>>> Entering copyServerWorkerMain(outDir=${outDir})`);
 	const srcPath = path.join(import.meta.dirname, 'node_modules', 'vscode-markdown-languageserver', 'dist', 'browser', 'workerMain.js');
 	const destPath = path.join(outDir, 'serverWorkerMain.js');
+	logger.debug(`copyServerWorkerMain(outDir=${outDir}): srcPath → ${srcPath}`);
+	logger.debug(`copyServerWorkerMain(outDir=${outDir}): destPath → ${destPath}`);
 	await fs.promises.copyFile(srcPath, destPath);
 }
 

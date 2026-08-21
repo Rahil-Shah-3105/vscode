@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export interface ILeadingSlashToken {
  */
 export function extractLeadingSlashToken(text: string, offset: number): ILeadingSlashToken | undefined {
 	if (text.length === 0 || text.charCodeAt(0) !== 0x2f /* / */) {
+		consoleObservableLogger.debug(`>>> Entering extractLeadingSlashToken(text=${text},offset=${offset})`);
 		return undefined;
 	}
 	let end = 1;
@@ -48,6 +50,7 @@ export function extractLeadingSlashToken(text: string, offset: number): ILeading
  */
 export function extractWhitespaceDelimitedSlashToken(text: string, offset: number): ILeadingSlashToken | undefined {
 	if (text.length === 0 || offset < 0 || offset > text.length) {
+		consoleObservableLogger.debug(`>>> Entering extractWhitespaceDelimitedSlashToken(text=${text},offset=${offset})`);
 		return undefined;
 	}
 
@@ -76,11 +79,15 @@ export function extractWhitespaceDelimitedSlashToken(text: string, offset: numbe
  */
 export function matchesSlashCompletion(typed: string, name: string): boolean {
 	if (typed.length === 0 || name.toLowerCase().startsWith(typed.toLowerCase())) {
+		consoleObservableLogger.debug(`>>> Entering matchesSlashCompletion(typed=${typed},name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting matchesSlashCompletion(typed=${typed},name=${name})`);
 		return true;
 	}
 	return typed.length > 1 && matchesFuzzy2(typed, name) !== null;
 }
 
 function isSlashTokenWhitespace(ch: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSlashTokenWhitespace(ch=${ch})`);
+	consoleObservableLogger.debug(`<<< Exiting isSlashTokenWhitespace(ch=${ch})`);
 	return ch === 0x20 /* space */ || ch === 0x09 /* tab */ || ch === 0x0a /* \n */ || ch === 0x0d /* \r */;
 }

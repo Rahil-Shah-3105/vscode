@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -6,6 +7,8 @@
 import { assert } from './assert.js';
 
 export function clamp(value: number, min: number, max: number): number {
+	consoleObservableLogger.debug(`>>> Entering clamp(value=${value},min=${min},max=${max})`);
+	consoleObservableLogger.debug(`<<< Exiting clamp(value=${value},min=${min},max=${max})`);
 	return Math.min(Math.max(value, min), max);
 }
 
@@ -14,8 +17,11 @@ export function clamp(value: number, min: number, max: number): number {
  */
 export function formatTokenCount(count: number): string {
 	if (count >= 1_000_000) {
+		consoleObservableLogger.debug(`>>> Entering formatTokenCount(count=${count})`);
 		const value = count / 1_000_000;
 		const floored = Math.floor(value * 10) / 10;
+		consoleObservableLogger.debug(`formatTokenCount(count=${count}): floored → ${floored}`);
+		consoleObservableLogger.debug(`<<< Exiting formatTokenCount(count=${count})`);
 		return floored % 1 === 0 ? `${floored.toFixed(0)}M` : `${floored.toFixed(1)}M`;
 	} else if (count > 900_000) {
 		return '1M';
@@ -26,6 +32,8 @@ export function formatTokenCount(count: number): string {
 }
 
 export function rot(index: number, modulo: number): number {
+	consoleObservableLogger.debug(`>>> Entering rot(index=${index},modulo=${modulo})`);
+	consoleObservableLogger.debug(`<<< Exiting rot(index=${index},modulo=${modulo})`);
 	return (modulo + (index % modulo)) % modulo;
 }
 
@@ -33,6 +41,8 @@ export class Counter {
 	private _next = 0;
 
 	getNext(): number {
+		consoleObservableLogger.debug('>>> Entering getNext()');
+		consoleObservableLogger.debug('<<< Exiting getNext()');
 		return this._next++;
 	}
 }
@@ -43,8 +53,10 @@ export class MovingAverage {
 	private _val = 0;
 
 	update(value: number): number {
+		consoleObservableLogger.debug(`>>> Entering update(value=${value})`);
 		this._val = this._val + (value - this._val) / this._n;
 		this._n += 1;
+		consoleObservableLogger.debug(`update(value=${value}): this._val → ${this._val}`);
 		return this._val;
 	}
 
@@ -63,6 +75,7 @@ export class SlidingWindowAverage {
 	private _sum = 0;
 
 	constructor(size: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(size=${size})`);
 		this._values = new Array(size);
 		this._values.fill(0, 0, size);
 	}
@@ -116,6 +129,8 @@ export function isPointWithinTriangle(
 }
 
 export function randomChance(p: number): boolean {
+	consoleObservableLogger.debug(`>>> Entering randomChance(p=${p})`);
 	assert(p >= 0 && p <= 1, 'p must be between 0 and 1');
+	consoleObservableLogger.debug(`<<< Exiting randomChance(p=${p})`);
 	return Math.random() < p;
 }

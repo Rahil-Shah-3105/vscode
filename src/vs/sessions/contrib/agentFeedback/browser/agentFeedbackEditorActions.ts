@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -40,20 +41,28 @@ abstract class AgentFeedbackEditorAction extends Action2 {
 			category: CHAT_CATEGORY,
 			...desc,
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
+		consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor): Promise<boolean | void> {
 		const editorService = accessor.get(IEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const agentFeedbackService = accessor.get(IAgentFeedbackService);
 		const codeReviewService = accessor.get(ICodeReviewService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): codeReviewService → ${codeReviewService}`);
 
 		const editorGroupsService = accessor.get(IEditorGroupsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorGroupsService → ${editorGroupsService}`);
 
 		const activePane = editorService.activeEditorPane
 			?? editorGroupsService.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE).find(g => g.activeEditorPane)?.activeEditorPane
 			?? editorService.visibleEditorPanes[0];
 		const candidates = getActiveResourceCandidates(activePane?.input);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): activePane → ${activePane}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): candidates → ${candidates}`);
 		for (const candidate of candidates) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const sessionResource = agentFeedbackService.getFeedbackSessionResource(candidate)
 				?? agentFeedbackService.getMostRecentSessionForResource(candidate);
 			if (!sessionResource) {
@@ -101,7 +110,10 @@ class SubmitFeedbackAction extends AgentFeedbackEditorAction {
 	override async runWithSession(accessor: ServicesAccessor, sessionResource: URI, resource: URI): Promise<boolean> {
 		const agentFeedbackService = accessor.get(IAgentFeedbackService);
 		const planReviewFeedbackService = accessor.get(IPlanReviewFeedbackService);
+		consoleObservableLogger.debug(`runWithSession(accessor=${accessor},sessionResource=${sessionResource},resource=${resource}): planReviewFeedbackService → ${planReviewFeedbackService}`);
 		if (planReviewFeedbackService.isActivePlanReview(resource)) {
+			consoleObservableLogger.debug(`>>> Entering runWithSession(accessor=${accessor},sessionResource=${sessionResource},resource=${resource})`);
+			consoleObservableLogger.debug(`<<< Exiting runWithSession(accessor=${accessor},sessionResource=${sessionResource},resource=${resource})`);
 			return planReviewFeedbackService.submitAllFeedback(resource);
 		}
 		return agentFeedbackService.submitFeedback(sessionResource);
@@ -126,6 +138,7 @@ class NavigateFeedbackAction extends AgentFeedbackEditorAction {
 				when: ContextKeyExpr.and(ChatContextKeys.enabled, hasSessionEditorComments),
 			},
 		});
+		consoleObservableLogger.debug(`<<< Exiting constructor(boolean=${boolean})`);
 	}
 
 	override async runWithSession(accessor: ServicesAccessor, sessionResource: URI): Promise<void> {
@@ -144,6 +157,8 @@ class NavigateFeedbackAction extends AgentFeedbackEditorAction {
 		}
 
 		await agentFeedbackService.revealSessionComment(sessionResource, comment.id, comment.resourceUri, comment.range);
+		consoleObservableLogger.debug(`runWithSession(accessor=${accessor},sessionResource=${sessionResource},resource=${resource}): agentFeedbackService → ${agentFeedbackService}`);
+		consoleObservableLogger.debug(`runWithSession(accessor=${accessor},sessionResource=${sessionResource}): agentFeedbackService → ${agentFeedbackService}`);
 	}
 }
 
@@ -200,6 +215,7 @@ class SubmitActiveSessionFeedbackAction extends Action2 {
 }
 
 export function registerAgentFeedbackEditorActions(): void {
+	consoleObservableLogger.debug('>>> Entering registerAgentFeedbackEditorActions()');
 	registerAction2(SubmitFeedbackAction);
 	registerAction2(SubmitActiveSessionFeedbackAction);
 	registerAction2(class extends NavigateFeedbackAction { constructor() { super(false); } });
@@ -216,4 +232,5 @@ export function registerAgentFeedbackEditorActions(): void {
 		order: -1,
 		when: ContextKeyExpr.and(ChatContextKeys.enabled, hasSessionEditorComments),
 	});
+	consoleObservableLogger.debug('<<< Exiting registerAgentFeedbackEditorActions()');
 }

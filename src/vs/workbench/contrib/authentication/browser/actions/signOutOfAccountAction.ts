@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import Severity from '../../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../../nls.js';
 import { Action2 } from '../../../../../platform/actions/common/actions.js';
 import { IDialogService } from '../../../../../platform/dialogs/common/dialogs.js';
@@ -19,20 +20,29 @@ export class SignOutOfAccountAction extends Action2 {
 			title: localize('signOutOfAccount', "Sign out of account"),
 			f1: false
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(accessor: ServicesAccessor, { providerId, accountLabel }: { providerId: string; accountLabel: string }): Promise<void> {
 		const authenticationService = accessor.get(IAuthenticationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): authenticationService → ${authenticationService}`);
 		const authenticationUsageService = accessor.get(IAuthenticationUsageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): authenticationUsageService → ${authenticationUsageService}`);
 		const authenticationAccessService = accessor.get(IAuthenticationAccessService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): authenticationAccessService → ${authenticationAccessService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 
 		if (!providerId || !accountLabel) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 			throw new Error('Invalid arguments. Expected: { providerId: string; accountLabel: string }');
 		}
 
 		const allSessions = await authenticationService.getSessions(providerId);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): allSessions → ${allSessions}`);
 		const sessions = allSessions.filter(s => s.account.label === accountLabel);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): sessions → ${sessions}`);
 
 		const accountUsages = authenticationUsageService.readAccountUsages(providerId, accountLabel);
 
@@ -44,8 +54,10 @@ export class SignOutOfAccountAction extends Action2 {
 			primaryButton: localize({ key: 'signOut', comment: ['&& denotes a mnemonic'] }, "&&Sign Out")
 		});
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): accountUsages → ${accountUsages}`);
 		if (confirmed) {
 			const removeSessionPromises = sessions.map(session => authenticationService.removeSession(providerId, session.id));
+			consoleObservableLogger.debug(`run(accessor=${accessor}): removeSessionPromises → ${removeSessionPromises}`);
 			await Promise.all(removeSessionPromises);
 			authenticationUsageService.removeAccountUsage(providerId, accountLabel);
 			authenticationAccessService.removeAllowedExtensions(providerId, accountLabel);

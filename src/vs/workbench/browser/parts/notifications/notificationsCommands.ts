@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -67,12 +68,16 @@ export interface INotificationsToastController {
 
 export function getNotificationFromContext(listService: IListService, context?: unknown): INotificationViewItem | undefined {
 	if (isNotificationViewItem(context)) {
+		consoleObservableLogger.debug(`>>> Entering getNotificationFromContext(listService=${listService},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting getNotificationFromContext(listService=${listService},context=${context})`);
 		return context;
 	}
 
 	const list = listService.lastFocusedList;
+	consoleObservableLogger.debug(`getNotificationFromContext(listService=${listService},context=${context}): list → ${list}`);
 	if (list instanceof WorkbenchList) {
 		let element = list.getFocusedElements()[0];
+		consoleObservableLogger.debug(`getNotificationFromContext(listService=${listService},context=${context}): element → ${element}`);
 		if (!isNotificationViewItem(element)) {
 			if (list.isDOMFocused()) {
 				// the notification list might have received focus
@@ -99,7 +104,9 @@ export function registerNotificationCommands(center: INotificationsCenterControl
 		weight: KeybindingWeight.WorkbenchContrib,
 		primary: KeyChord(KeyMod.CtrlCmd | KeyCode.KeyK, KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyN),
 		handler: () => {
+			consoleObservableLogger.debug(`>>> Entering registerNotificationCommands(center=${center},toasts=${toasts},model=${model})`);
 			toasts.hide();
+			consoleObservableLogger.debug(`<<< Exiting registerNotificationCommands(center=${center},toasts=${toasts},model=${model})`);
 			center.show();
 		}
 	});
@@ -134,6 +141,7 @@ export function registerNotificationCommands(center: INotificationsCenterControl
 		},
 		handler: (accessor, args?) => {
 			const accessibilitySignalService = accessor.get(IAccessibilitySignalService);
+			consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): accessibilitySignalService → ${accessibilitySignalService}`);
 			const notification = getNotificationFromContext(accessor.get(IListService), args);
 			if (notification && !notification.hasProgress) {
 				notification.close();
@@ -162,11 +170,13 @@ export function registerNotificationCommands(center: INotificationsCenterControl
 		primary: KeyMod.CtrlCmd | KeyMod.Shift | KeyCode.KeyA,
 		handler: (accessor) => {
 			const actionRunner = accessor.get(IInstantiationService).createInstance(NotificationActionRunner);
+			consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): actionRunner → ${actionRunner}`);
 			const notification = getNotificationFromContext(accessor.get(IListService)) || model.notifications.at(0);
 			if (!notification) {
 				return;
 			}
 			const primaryAction = notification.actions?.primary ? notification.actions.primary.at(0) : undefined;
+			consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): primaryAction → ${primaryAction}`);
 			if (!primaryAction) {
 				return;
 			}
@@ -282,11 +292,15 @@ export function registerNotificationCommands(center: INotificationsCenterControl
 	// Configure Do Not Disturb by Source
 	CommandsRegistry.registerCommand(TOGGLE_DO_NOT_DISTURB_MODE_BY_SOURCE, accessor => {
 		const notificationService = accessor.get(INotificationService);
+		consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): notificationService → ${notificationService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): quickInputService → ${quickInputService}`);
 
 		const sortedFilters = notificationService.getFilters().sort((a, b) => a.label.localeCompare(b.label));
+		consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): sortedFilters → ${sortedFilters}`);
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): disposables → ${disposables}`);
 		const picker = disposables.add(quickInputService.createQuickPick<IQuickPickItem & INotificationSourceFilter>());
 
 		picker.items = sortedFilters.map(source => ({
@@ -296,6 +310,8 @@ export function registerNotificationCommands(center: INotificationsCenterControl
 			filter: source.filter
 		}));
 
+		consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): picker → ${picker}`);
+		consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): picker.canSelectMany → ${picker.canSelectMany}`);
 		picker.canSelectMany = true;
 		picker.placeholder = localize('selectSources', "Select sources to enable all notifications from");
 		picker.selectedItems = picker.items.filter(item => item.filter === NotificationsFilter.OFF);
@@ -319,6 +335,7 @@ export function registerNotificationCommands(center: INotificationsCenterControl
 
 	// Commands for Command Palette
 	const category = localize2('notifications', 'Notifications');
+	consoleObservableLogger.debug(`registerNotificationCommands(center=${center},toasts=${toasts},model=${model}): category → ${category}`);
 	MenuRegistry.appendMenuItem(MenuId.CommandPalette, { command: { id: SHOW_NOTIFICATIONS_CENTER, title: localize2('showNotifications', 'Show Notifications'), category } });
 	MenuRegistry.appendMenuItem(MenuId.CommandPalette, { command: { id: HIDE_NOTIFICATIONS_CENTER, title: localize2('hideNotifications', 'Hide Notifications'), category }, when: NotificationsCenterVisibleContext });
 	MenuRegistry.appendMenuItem(MenuId.CommandPalette, { command: { id: CLEAR_ALL_NOTIFICATIONS, title: localize2('clearAllNotifications', 'Clear All Notifications'), category } });
@@ -356,9 +373,11 @@ registerAction2(class SetNotificationsPositionBottomRight extends Action2 {
 				order: 1
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 	run(accessor: ServicesAccessor): void {
 		accessor.get(IConfigurationService).updateValue(NotificationsSettings.NOTIFICATIONS_POSITION, NotificationsPosition.BOTTOM_RIGHT);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 });
 
@@ -413,7 +432,9 @@ export class NotificationActionRunner extends ActionRunner {
 		try {
 			await super.runAction(action, context);
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 			this.notificationService.error(error);
+			consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 		}
 	}
 }

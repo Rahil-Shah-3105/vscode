@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -42,17 +43,23 @@ export class NotebookGettingStarted extends Disposable implements IWorkbenchCont
 		@IConfigurationService _configurationService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editorService=${_editorService},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_commandService=${_commandService},_configurationService=${_configurationService})`);
 
 		const hasOpenedNotebook = HAS_OPENED_NOTEBOOK.bindTo(_contextKeyService);
+		consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_commandService=${_commandService},_configurationService=${_configurationService}): hasOpenedNotebook → ${hasOpenedNotebook}`);
 		const memento = new Memento<INotebookGettingStartedMemento>('notebookGettingStarted2', _storageService);
+		consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_commandService=${_commandService},_configurationService=${_configurationService}): memento → ${memento}`);
 		const storedValue = memento.getMemento(StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_commandService=${_commandService},_configurationService=${_configurationService}): storedValue → ${storedValue}`);
 		if (storedValue[hasOpenedNotebookKey]) {
 			hasOpenedNotebook.set(true);
 		}
 
 		const needToShowGettingStarted = _configurationService.getValue(NotebookSetting.openGettingStarted) && !storedValue[hasShownGettingStartedKey];
+		consoleObservableLogger.debug(`constructor(_editorService=${_editorService},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_commandService=${_commandService},_configurationService=${_configurationService}): needToShowGettingStarted → ${needToShowGettingStarted}`);
 		if (!storedValue[hasOpenedNotebookKey] || needToShowGettingStarted) {
 			const onDidOpenNotebook = () => {
+				consoleObservableLogger.debug('>>> Entering onDidOpenNotebook()');
 				hasOpenedNotebook.set(true);
 				storedValue[hasOpenedNotebookKey] = true;
 
@@ -62,6 +69,7 @@ export class NotebookGettingStarted extends Disposable implements IWorkbenchCont
 				}
 
 				memento.saveMemento();
+				consoleObservableLogger.debug('<<< Exiting onDidOpenNotebook()');
 			};
 
 			if (_editorService.activeEditor?.typeId === NotebookEditorInput.ID) {
@@ -74,6 +82,7 @@ export class NotebookGettingStarted extends Disposable implements IWorkbenchCont
 				if (_editorService.activeEditor?.typeId === NotebookEditorInput.ID) {
 					listener.dispose();
 					onDidOpenNotebook();
+					consoleObservableLogger.debug(`<<< Exiting constructor(_editorService=${_editorService},_storageService=${_storageService},_contextKeyService=${_contextKeyService},_commandService=${_commandService},_configurationService=${_configurationService})`);
 				}
 			}));
 		}
@@ -93,11 +102,16 @@ registerAction2(class NotebookClearNotebookLayoutAction extends Action2 {
 		});
 	}
 	run(accessor: ServicesAccessor): void {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		const storageService = accessor.get(IStorageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storageService → ${storageService}`);
 		const memento = new Memento<INotebookGettingStartedMemento>('notebookGettingStarted', storageService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): memento → ${memento}`);
 
 		const storedValue = memento.getMemento(StorageScope.PROFILE, StorageTarget.USER);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): storedValue → ${storedValue}`);
 		storedValue[hasOpenedNotebookKey] = undefined;
 		memento.saveMemento();
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 });

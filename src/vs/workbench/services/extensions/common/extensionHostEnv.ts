@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,7 +25,9 @@ export class IPCExtHostConnection {
 	) { }
 
 	public serialize(env: IProcessEnvironment): void {
+		consoleObservableLogger.debug(`>>> Entering serialize(env=${env})`);
 		env[IPCExtHostConnection.ENV_KEY] = this.pipeName;
+		consoleObservableLogger.debug(`<<< Exiting serialize(env=${env})`);
 	}
 }
 
@@ -57,18 +60,22 @@ export class MessagePortExtHostConnection {
 export type ExtHostConnection = IPCExtHostConnection | SocketExtHostConnection | MessagePortExtHostConnection;
 
 function clean(env: IProcessEnvironment): void {
+	consoleObservableLogger.debug(`>>> Entering clean(env=${env})`);
 	delete env[IPCExtHostConnection.ENV_KEY];
 	delete env[SocketExtHostConnection.ENV_KEY];
 	delete env[MessagePortExtHostConnection.ENV_KEY];
+	consoleObservableLogger.debug(`<<< Exiting clean(env=${env})`);
 }
 
 /**
  * Write `connection` into `env` and clean up `env`.
  */
 export function writeExtHostConnection(connection: ExtHostConnection, env: IProcessEnvironment): void {
+	consoleObservableLogger.debug(`>>> Entering writeExtHostConnection(connection=${connection},env=${env})`);
 	// Avoid having two different keys that might introduce amiguity or problems.
 	clean(env);
 	connection.serialize(env);
+	consoleObservableLogger.debug(`<<< Exiting writeExtHostConnection(connection=${connection},env=${env})`);
 }
 
 /**
@@ -76,6 +83,8 @@ export function writeExtHostConnection(connection: ExtHostConnection, env: IProc
  */
 export function readExtHostConnection(env: IProcessEnvironment): ExtHostConnection {
 	if (env[IPCExtHostConnection.ENV_KEY]) {
+		consoleObservableLogger.debug(`>>> Entering readExtHostConnection(env=${env})`);
+		consoleObservableLogger.debug(`<<< Exiting readExtHostConnection(env=${env})`);
 		return cleanAndReturn(env, new IPCExtHostConnection(env[IPCExtHostConnection.ENV_KEY]!));
 	}
 	if (env[SocketExtHostConnection.ENV_KEY]) {
@@ -88,6 +97,8 @@ export function readExtHostConnection(env: IProcessEnvironment): ExtHostConnecti
 }
 
 function cleanAndReturn(env: IProcessEnvironment, result: ExtHostConnection): ExtHostConnection {
+	consoleObservableLogger.debug(`>>> Entering cleanAndReturn(env=${env},result=${result})`);
 	clean(env);
+	consoleObservableLogger.debug(`<<< Exiting cleanAndReturn(env=${env},result=${result})`);
 	return result;
 }

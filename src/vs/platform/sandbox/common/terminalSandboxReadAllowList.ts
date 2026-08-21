@@ -5,6 +5,7 @@
 
 import { OperatingSystem } from '../../../base/common/platform.js';
 import type { ITerminalSandboxCommand } from './terminalSandboxService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { type ITerminalSandboxCommandRule, matchesTerminalSandboxCommandRule } from './terminalSandboxCommandRules.js';
 
 export const enum TerminalSandboxReadAllowListOperation {
@@ -89,6 +90,8 @@ const terminalSandboxReadAllowListKeywordMap: ReadonlyMap<string, TerminalSandbo
 
 function getTerminalSandboxReadAllowListForOperation(operation: TerminalSandboxReadAllowListOperation, os: OperatingSystem): readonly string[] {
 	if (os === OperatingSystem.Windows) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalSandboxReadAllowListForOperation(operation=${operation},os=${os})`);
+		consoleObservableLogger.debug(`<<< Exiting getTerminalSandboxReadAllowListForOperation(operation=${operation},os=${os})`);
 		return [];
 	}
 
@@ -340,7 +343,9 @@ function getTerminalSandboxReadAllowListForOperation(operation: TerminalSandboxR
 
 function getTerminalSandboxReadAllowListForCommandDetails(os: OperatingSystem, commandDetails: readonly ITerminalSandboxCommand[]): readonly string[] {
 	const operations = new Set<TerminalSandboxReadAllowListOperation>();
+	consoleObservableLogger.debug(`getTerminalSandboxReadAllowListForCommandDetails(os=${os},commandDetails=${commandDetails}): operations → ${operations}`);
 	for (const command of commandDetails) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalSandboxReadAllowListForCommandDetails(os=${os},commandDetails=${commandDetails})`);
 		for (const rule of terminalSandboxReadAllowListCommandDetailRules) {
 			if (matchesTerminalSandboxCommandRule(command, rule, { os })) {
 				operations.add(rule.value);
@@ -349,6 +354,7 @@ function getTerminalSandboxReadAllowListForCommandDetails(os: OperatingSystem, c
 	}
 
 	const paths = [...operations].flatMap(operation => getTerminalSandboxReadAllowListForOperation(operation, os));
+	consoleObservableLogger.debug(`getTerminalSandboxReadAllowListForCommandDetails(os=${os},commandDetails=${commandDetails}): paths → ${paths}`);
 	return [...new Set(paths)];
 }
 
@@ -375,10 +381,12 @@ const terminalSandboxReadAllowListCommandDetailRules: readonly ITerminalSandboxC
 
 export function getTerminalSandboxReadAllowListForCommands(os: OperatingSystem, commandKeywords: readonly string[], commandDetails: readonly ITerminalSandboxCommand[] = []): readonly string[] {
 	if (commandKeywords.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering getTerminalSandboxReadAllowListForCommands(os=${os},commandKeywords=${commandKeywords},commandDetails=${commandDetails})`);
 		return getTerminalSandboxReadAllowListForCommandDetails(os, commandDetails);
 	}
 
 	const operations = new Set<TerminalSandboxReadAllowListOperation>();
+	consoleObservableLogger.debug(`getTerminalSandboxReadAllowListForCommands(os=${os},commandKeywords=${commandKeywords},commandDetails=${commandDetails}): operations → ${operations}`);
 	for (const keyword of commandKeywords) {
 		const operation = terminalSandboxReadAllowListKeywordMap.get(keyword.toLowerCase());
 		if (operation) {
@@ -387,5 +395,6 @@ export function getTerminalSandboxReadAllowListForCommands(os: OperatingSystem, 
 	}
 
 	const paths = [...operations].flatMap(operation => getTerminalSandboxReadAllowListForOperation(operation, os));
+	consoleObservableLogger.debug(`getTerminalSandboxReadAllowListForCommands(os=${os},commandKeywords=${commandKeywords},commandDetails=${commandDetails}): paths → ${paths}`);
 	return [...new Set([...paths, ...getTerminalSandboxReadAllowListForCommandDetails(os, commandDetails)])];
 }

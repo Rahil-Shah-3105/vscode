@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,6 +56,7 @@ export class AgentFeedbackOverviewRulerContribution extends Disposable implement
 	private _resolveSession(): void {
 		const model = this._editor.getModel();
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering _resolveSession()');
 			this._sessionResource = undefined;
 			return;
 		}
@@ -63,11 +65,14 @@ export class AgentFeedbackOverviewRulerContribution extends Disposable implement
 
 	private _updateDecorations(): void {
 		if (!this._sessionResource) {
+			consoleObservableLogger.debug('>>> Entering _updateDecorations()');
 			this._decorations.clear();
+			consoleObservableLogger.debug('<<< Exiting _updateDecorations()');
 			return;
 		}
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateDecorations(): model → ${model}`);
 		if (!model) {
 			this._decorations.clear();
 			return;
@@ -93,8 +98,10 @@ export class AgentFeedbackOverviewRulerContribution extends Disposable implement
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._decorations.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 

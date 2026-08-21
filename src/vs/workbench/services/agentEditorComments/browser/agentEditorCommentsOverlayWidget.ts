@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/agentEditorCommentsOverlayWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ActionViewItem, IBaseActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 import { ActionRunner, IAction } from '../../../../base/common/actions.js';
 import { Disposable, DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -31,13 +32,17 @@ class SubmitCommentsActionRunner extends ActionRunner {
 		private readonly _editorGroup: IEditorGroup,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_submitActionId=${_submitActionId},_editorGroup=${_editorGroup})`);
 	}
 
 	protected override async runAction(action: IAction, context?: unknown): Promise<void> {
 		const editorToClose = action.id === this._submitActionId ? this._editorGroup.activeEditor : undefined;
 		const didSubmit = await action.run(context);
+		consoleObservableLogger.debug(`runAction(action=${action},context=${context}): didSubmit → ${didSubmit}`);
 		if (didSubmit === true && editorToClose) {
+			consoleObservableLogger.debug(`>>> Entering runAction(action=${action},context=${context})`);
 			await this._editorGroup.closeEditor(editorToClose);
+			consoleObservableLogger.debug(`<<< Exiting runAction(action=${action},context=${context})`);
 		}
 	}
 }
@@ -52,37 +57,45 @@ class CommentsActionViewItem extends ActionViewItem {
 		private readonly _commentCount: IObservable<number>,
 		editorGroup?: IEditorGroup,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(action=${action},options=${options},_overlayOptions=${_overlayOptions},_keybindingService=${_keybindingService},_commentCount=${_commentCount},editorGroup=${editorGroup})`);
 		const isIconOnly = action.id === _overlayOptions.previousActionId || action.id === _overlayOptions.nextActionId;
 		super(undefined, action, { ...options, icon: isIconOnly, label: !isIconOnly, keybindingNotRenderedWithLabel: true });
 		if (action.id === _overlayOptions.submitActionId && editorGroup) {
 			this.actionRunner = this._register(new SubmitCommentsActionRunner(_overlayOptions.submitActionId, editorGroup));
+			consoleObservableLogger.debug(`<<< Exiting constructor(action=${action},options=${options},_overlayOptions=${_overlayOptions},_keybindingService=${_keybindingService},_commentCount=${_commentCount},editorGroup=${editorGroup})`);
 		}
 	}
 
 	override render(container: HTMLElement): void {
 		super.render(container);
 		if (this._action.id === this._overlayOptions.submitActionId) {
+			consoleObservableLogger.debug(`>>> Entering render(container=${container})`);
 			this.element?.classList.add('primary');
 			this._store.add(autorun(reader => {
 				this._commentCount.read(reader);
 				this.updateLabel();
 				this.updateTooltip();
+				consoleObservableLogger.debug(`<<< Exiting render(container=${container})`);
 			}));
 		}
 	}
 
 	protected override updateLabel(): void {
 		if (this._action.id === this._overlayOptions.submitActionId && this.label) {
+			consoleObservableLogger.debug('>>> Entering updateLabel()');
 			this.label.textContent = localize('agentEditorComments.submitCountShort', 'Submit {0}', this._commentCount.get());
+			consoleObservableLogger.debug('<<< Exiting updateLabel()');
 			return;
 		}
 		super.updateLabel();
 	}
 
 	protected override getTooltip(): string | undefined {
+		consoleObservableLogger.debug('>>> Entering getTooltip()');
 		const value = this._action.id === this._overlayOptions.submitActionId
 			? localize('agentEditorComments.submitCount', 'Submit Feedback ({0})', this._commentCount.get())
 			: super.getTooltip();
+		consoleObservableLogger.debug('<<< Exiting getTooltip()');
 		return value && !this.options.keybinding ? this._keybindingService.appendKeybinding(value, this._action.id) : value;
 	}
 }
@@ -101,13 +114,17 @@ export class AgentEditorCommentsOverlayWidget extends Disposable {
 		@IKeybindingService private readonly _keybindingService: IKeybindingService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_options=${_options},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService})`);
 		this._domNode = document.createElement('div');
 		this._domNode.classList.add('agent-editor-comments-overlay-widget');
 		this._toolbarNode = document.createElement('div');
 		this._toolbarNode.classList.add('agent-editor-comments-overlay-toolbar');
+		consoleObservableLogger.debug(`<<< Exiting constructor(_options=${_options},_instantiationService=${_instantiationService},_keybindingService=${_keybindingService})`);
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
@@ -116,6 +133,8 @@ export class AgentEditorCommentsOverlayWidget extends Disposable {
 		this._navigationBearings.set(navigationBearings, undefined);
 		this._commentCount.set(commentCount, undefined);
 		if (!this._domNode.contains(this._toolbarNode)) {
+			consoleObservableLogger.debug(`>>> Entering show(navigationBearings=${navigationBearings},commentCount=${commentCount},editorGroup=${editorGroup})`);
+			consoleObservableLogger.debug(`<<< Exiting show(navigationBearings=${navigationBearings},commentCount=${commentCount},editorGroup=${editorGroup})`);
 			this._domNode.appendChild(this._toolbarNode);
 		}
 		const toolbar = this._showStore.add(this._instantiationService.createInstance(MenuWorkbenchToolBar, this._toolbarNode, this._options.menuId, {
@@ -152,6 +171,7 @@ export class AgentEditorCommentsOverlayWidget extends Disposable {
 			},
 		}));
 		if (editorGroup) {
+			consoleObservableLogger.debug(`show(navigationBearings=${navigationBearings},commentCount=${commentCount},editorGroup=${editorGroup}): toolbar → ${toolbar}`);
 			const activeEditor = editorGroup.activeEditor;
 			toolbar.context = {
 				groupId: editorGroup.id,
@@ -159,12 +179,15 @@ export class AgentEditorCommentsOverlayWidget extends Disposable {
 			};
 		}
 		this._showStore.add(toDisposable(() => this._toolbarNode.remove()));
+		consoleObservableLogger.debug(`show(navigationBearings=${navigationBearings},commentCount=${commentCount},editorGroup=${editorGroup}): toolbar.context → ${toolbar.context}`);
 	}
 
 	hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._showStore.clear();
 		this._navigationBearings.set({ activeIdx: -1, totalCount: 0 }, undefined);
 		this._commentCount.set(0, undefined);
 		this._toolbarNode.remove();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 }

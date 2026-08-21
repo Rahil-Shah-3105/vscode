@@ -8,6 +8,7 @@ import { IConfigurationService } from '../../../../../platform/configuration/com
 import { ITerminalLogService, TerminalSettingId } from '../../../../../platform/terminal/common/terminal.js';
 import { IXtermTerminal } from '../../../terminal/browser/terminal.js';
 import type { IMarker, Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export class BufferContentTracker extends Disposable {
 	/**
@@ -33,19 +34,24 @@ export class BufferContentTracker extends Disposable {
 	}
 
 	reset(): void {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._lines = [];
 		this._lastCachedMarker = undefined;
 		this.update();
+		consoleObservableLogger.debug(`reset(): this._lines → ${this._lines}`);
 	}
 
 	update(): void {
 		if (this._lastCachedMarker?.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering update()');
 			// the terminal was cleared, reset the cache
 			this._lines = [];
 			this._lastCachedMarker = undefined;
+			consoleObservableLogger.debug(`update(): this._lines → ${this._lines}`);
 		}
 		this._removeViewportContent();
 		this._updateCachedContent();
+		consoleObservableLogger.debug(`update(): this._lastCachedMarker → ${this._lastCachedMarker}`);
 		this._updateViewportContent();
 		this._lastCachedMarker = this._register(this._xterm.raw.registerMarker());
 		this._logService.debug('Buffer content tracker: set ', this._lines.length, ' lines');
@@ -56,7 +62,9 @@ export class BufferContentTracker extends Disposable {
 		const start = this._lastCachedMarker?.line ? this._lastCachedMarker.line - this._xterm.raw.rows + 1 : 0;
 		const end = buffer.baseY;
 		if (start < 0 || start > end) {
+			consoleObservableLogger.debug('>>> Entering _updateCachedContent()');
 			// in the viewport, no need to cache
+			consoleObservableLogger.debug('<<< Exiting _updateCachedContent()');
 			return;
 		}
 
@@ -77,11 +85,13 @@ export class BufferContentTracker extends Disposable {
 		let currentLine: string = '';
 		for (let i = start; i < end; i++) {
 			const line = buffer.getLine(i);
+			consoleObservableLogger.debug(`_updateCachedContent(): line → ${line}`);
 			if (!line) {
 				continue;
 			}
 			this.bufferToEditorLineMapping.set(i, this._lines.length + cachedLines.length);
 			const isWrapped = buffer.getLine(i + 1)?.isWrapped;
+			consoleObservableLogger.debug(`_updateCachedContent(): isWrapped → ${isWrapped}`);
 			currentLine += line.translateToString(!isWrapped);
 			if (currentLine && !isWrapped || i === (buffer.baseY + this._xterm.raw.rows - 1)) {
 				if (line.length) {
@@ -96,6 +106,8 @@ export class BufferContentTracker extends Disposable {
 
 	private _removeViewportContent(): void {
 		if (!this._lines.length) {
+			consoleObservableLogger.debug('>>> Entering _removeViewportContent()');
+			consoleObservableLogger.debug('<<< Exiting _removeViewportContent()');
 			return;
 		}
 		// remove previous viewport content in case it has changed
@@ -114,13 +126,17 @@ export class BufferContentTracker extends Disposable {
 		const buffer = this._xterm.raw.buffer.active;
 		this._priorEditorViewportLineCount = 0;
 		let currentLine: string = '';
+		consoleObservableLogger.debug(`_updateViewportContent(): this._priorEditorViewportLineCount → ${this._priorEditorViewportLineCount}`);
+		consoleObservableLogger.debug('>>> Entering _updateViewportContent()');
 		for (let i = buffer.baseY; i < buffer.baseY + this._xterm.raw.rows; i++) {
 			const line = buffer.getLine(i);
 			if (!line) {
+				consoleObservableLogger.debug(`_updateViewportContent(): line → ${line}`);
 				continue;
 			}
 			this.bufferToEditorLineMapping.set(i, this._lines.length);
 			const isWrapped = buffer.getLine(i + 1)?.isWrapped;
+			consoleObservableLogger.debug(`_updateViewportContent(): isWrapped → ${isWrapped}`);
 			currentLine += line.translateToString(!isWrapped);
 			if (currentLine && !isWrapped || i === (buffer.baseY + this._xterm.raw.rows - 1)) {
 				if (currentLine.length) {
@@ -131,5 +147,6 @@ export class BufferContentTracker extends Disposable {
 			}
 		}
 		this._logService.debug('Viewport content update complete, ', this._lines.length, ' lines in the viewport');
+		consoleObservableLogger.debug(`_updateViewportContent(): currentLine → ${currentLine}`);
 	}
 }

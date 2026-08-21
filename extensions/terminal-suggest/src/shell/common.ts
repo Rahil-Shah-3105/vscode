@@ -6,6 +6,7 @@
 import * as vscode from 'vscode';
 import { exec, spawn, type ExecOptionsWithStringEncoding, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import type { ICompletionResource } from '../types';
+import logger from "../utils/logger.js";
 
 export async function spawnHelper(command: string, args: string[], options: SpawnOptionsWithoutStdio): Promise<string> {
 	// This must be run with interactive, otherwise there's a good chance aliases won't
@@ -13,9 +14,13 @@ export async function spawnHelper(command: string, args: string[], options: Spaw
 	// session, for the same reason this would not include aliases that are created
 	// by simply running `alias ...` in the terminal.
 	return new Promise<string>((resolve, reject) => {
+	logger.debug(`>>> Entering spawnHelper(command=${command},args=${args},options=${options})`);
 		const child = spawn(command, args, options);
+		logger.debug(`<<< Exiting spawnHelper(command=${command},args=${args},options=${options})`);
+		logger.debug(`spawnHelper(command=${command},args=${args},options=${options}): child → ${child}`);
 		let stdout = '';
 		child.stdout.on('data', (data) => {
+			logger.debug(`spawnHelper(command=${command},args=${args},options=${options}): stdout → ${stdout}`);
 			stdout += data;
 		});
 		child.on('close', (code) => {
@@ -39,9 +44,12 @@ export async function spawnHelper2(command: string, args: string[], options: Spa
 	// session, for the same reason this would not include aliases that are created
 	// by simply running `alias ...` in the terminal.
 	return new Promise<ISpawnHelperResult>((resolve, reject) => {
+	logger.debug(`>>> Entering spawnHelper2(command=${command},args=${args},options=${options})`);
 		const stdout: string[] = [];
+		logger.debug(`<<< Exiting spawnHelper2(command=${command},args=${args},options=${options})`);
 		const stderr: string[] = [];
 		const child = spawn(command, args, options);
+		logger.debug(`spawnHelper2(command=${command},args=${args},options=${options}): child → ${child}`);
 		child.stdout.on('data', (data) => stdout.push(data));
 		child.stderr.on('data', (data) => stderr.push(data));
 		child.on('error', (error) => reject(error));
@@ -57,7 +65,9 @@ export async function spawnHelper2(command: string, args: string[], options: Spa
 
 export async function execHelper(commandLine: string, options: ExecOptionsWithStringEncoding): Promise<string> {
 	return new Promise<string>((resolve, reject) => {
+	logger.debug(`>>> Entering execHelper(commandLine=${commandLine},options=${options})`);
 		exec(commandLine, options, (error, stdout) => {
+			logger.debug(`<<< Exiting execHelper(commandLine=${commandLine},options=${options})`);
 			if (error) {
 				reject(error);
 			} else {
@@ -73,14 +83,18 @@ export async function getAliasesHelper(command: string, args: string[], regex: R
 	// session, for the same reason this would not include aliases that are created
 	// by simply running `alias ...` in the terminal.
 	const aliasOutput = await spawnHelper(command, args, options);
+	logger.debug(`getAliasesHelper(command=${command},args=${args},regex=${regex},options=${options}): aliasOutput → ${aliasOutput}`);
 	const result: ICompletionResource[] = [];
 	for (const line of aliasOutput.split('\n')) {
+		logger.debug(`>>> Entering getAliasesHelper(command=${command},args=${args},regex=${regex},options=${options})`);
 		const match = line.match(regex);
 		if (!match?.groups) {
+			logger.debug(`getAliasesHelper(command=${command},args=${args},regex=${regex},options=${options}): match → ${match}`);
 			continue;
 		}
 		let definitionCommand = '';
 		let definitionIndex = match.groups.resolved.indexOf(' ');
+		logger.debug(`getAliasesHelper(command=${command},args=${args},regex=${regex},options=${options}): definitionIndex → ${definitionIndex}`);
 		if (definitionIndex === -1) {
 			definitionIndex = match.groups.resolved.length;
 		}

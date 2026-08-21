@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -37,6 +38,7 @@ export interface ChatImportOptions {
 }
 
 export function registerChatExportActions() {
+	consoleObservableLogger.debug('>>> Entering registerChatExportActions()');
 	registerAction2(class ExportChatAction extends Action2 {
 		constructor() {
 			super({
@@ -48,12 +50,14 @@ export function registerChatExportActions() {
 			});
 		}
 		async run(accessor: ServicesAccessor, outputPath?: URI) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},outputPath=${outputPath})`);
 			const widgetService = accessor.get(IChatWidgetService);
 			const fileDialogService = accessor.get(IFileDialogService);
 			const fileService = accessor.get(IFileService);
 			const chatService = accessor.get(IChatService);
 
 			const widget = widgetService.lastFocusedWidget;
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): widget → ${widget}`);
 			if (!widget || !widget.viewModel) {
 				return;
 			}
@@ -71,6 +75,7 @@ export function registerChatExportActions() {
 			}
 
 			const model = chatService.getSession(widget.viewModel.sessionResource);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): model → ${model}`);
 			if (!model) {
 				return;
 			}
@@ -78,6 +83,7 @@ export function registerChatExportActions() {
 			// Using toJSON on the model
 			const content = VSBuffer.fromString(JSON.stringify(model.toExport(), undefined, 2));
 			await fileService.writeFile(outputPath, content);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},outputPath=${outputPath})`);
 		}
 	});
 
@@ -92,10 +98,17 @@ export function registerChatExportActions() {
 			});
 		}
 		async run(accessor: ServicesAccessor, opts?: ChatImportOptions) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},opts=${opts})`);
 			const fileService = accessor.get(IFileService);
 			const widgetService = accessor.get(IChatWidgetService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): widgetService → ${widgetService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): fileService → ${fileService}`);
 			const chatService = accessor.get(IChatService);
 			const fileDialogService = accessor.get(IFileDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): fileDialogService → ${fileDialogService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): chatService → ${chatService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): fileService → ${fileService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): widgetService → ${widgetService}`);
 
 			let inputPath = opts?.inputPath;
 			if (!inputPath) {
@@ -106,18 +119,27 @@ export function registerChatExportActions() {
 					filters
 				});
 				if (!result) {
+					consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): defaultUri → ${defaultUri}`);
 					return;
 				}
 				inputPath = result[0];
+				consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): result → ${result}`);
 			}
 
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): chatService → ${chatService}`);
 			const content = await fileService.readFile(inputPath);
+			consoleObservableLogger.debug(`run(accessor=${accessor},outputPath=${outputPath}): content → ${content}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): fileDialogService → ${fileDialogService}`);
+			consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): inputPath → ${inputPath}`);
 			try {
 				const data = revive(JSON.parse(content.value.toString()));
 				if (!isExportableSessionData(data)) {
 					throw new Error('Invalid chat session data');
 				}
 				const importedData = extractExportableSessionData(data);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): content → ${content}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): data → ${data}`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): importedData → ${importedData}`);
 
 				let sessionResource: URI;
 				let resolvedTarget: typeof ChatViewPaneTarget | PreferredGroup;
@@ -125,6 +147,7 @@ export function registerChatExportActions() {
 
 				if (opts?.target === 'chatViewPane') {
 					const modelRef = chatService.loadSessionFromData(importedData, 'ChatImportExport#importToChatView');
+					consoleObservableLogger.debug(`run(accessor=${accessor},opts=${opts}): modelRef → ${modelRef}`);
 					try {
 						sessionResource = modelRef.object.sessionResource;
 						resolvedTarget = ChatViewPaneTarget;
@@ -140,8 +163,11 @@ export function registerChatExportActions() {
 					await widgetService.openSession(sessionResource, resolvedTarget, options);
 				}
 			} catch (err) {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor},opts=${opts}): ${(err as Error).message}`, err);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},opts=${opts})`);
 				throw err;
 			}
 		}
 	});
+	consoleObservableLogger.debug('<<< Exiting registerChatExportActions()');
 }

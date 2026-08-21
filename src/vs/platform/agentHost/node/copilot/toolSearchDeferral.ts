@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,9 +21,11 @@ export const NON_DEFERRED_CLIENT_TOOL_NAMES: ReadonlySet<string> = new Set<strin
 /** Mirrors the Copilot extension's string-form `modelSupportsToolSearch`. */
 export function agentHostModelSupportsToolSearch(modelId: string | undefined): boolean {
 	if (!modelId) {
+		consoleObservableLogger.debug(`>>> Entering agentHostModelSupportsToolSearch(modelId=${modelId})`);
 		return false;
 	}
 	const id = modelId.toLowerCase();
+	consoleObservableLogger.debug(`agentHostModelSupportsToolSearch(modelId=${modelId}): id → ${id}`);
 	const normalizedId = id.replace(/\./g, '-');
 	if (normalizedId === 'gpt-5-4' || normalizedId === 'gpt-5-5' || isGpt56Model(id)) {
 		return true;
@@ -36,5 +39,6 @@ export function agentHostModelSupportsToolSearch(modelId: string | undefined): b
 		normalizedId.startsWith('claude-3') ||
 		normalizedId === 'claude-sonnet-4' || normalizedId.startsWith('claude-sonnet-4-2') ||
 		normalizedId === 'claude-opus-4' || normalizedId.startsWith('claude-opus-4-1') || normalizedId.startsWith('claude-opus-4-2');
+	consoleObservableLogger.debug(`agentHostModelSupportsToolSearch(modelId=${modelId}): normalizedId → ${normalizedId}`);
 	return !isPre45;
 }

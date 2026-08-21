@@ -5,6 +5,7 @@
 
 import * as vscode from 'vscode';
 import TelemetryReporter from '@vscode/extension-telemetry';
+import logger from "./utils/logger.js";
 import { Keychain } from './common/keychain';
 import { GitHubServer, IGitHubServer } from './githubServer';
 import { PromiseAdapter, arrayEquals, promiseFromEvent } from './common/utils';
@@ -76,7 +77,9 @@ export class UriEventHandler extends vscode.EventEmitter<vscode.Uri> implements 
 	private readonly _codeExchangePromises = new Map<string, { promise: Promise<string>; cancel: vscode.EventEmitter<void> }>();
 
 	public handleUri(uri: vscode.Uri) {
+		logger.debug(`>>> Entering handleUri(uri=${uri})`);
 		this.fire(uri);
+		logger.debug(`<<< Exiting handleUri(uri=${uri})`);
 	}
 
 	public async waitForCode(logger: Log, scopes: string, nonce: string, token: vscode.CancellationToken) {
@@ -194,14 +197,19 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 	}
 
 	dispose() {
+		logger.debug('>>> Entering dispose()');
 		this._disposable?.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 
 	get onDidChangeSessions() {
+		logger.debug('>>> Entering onDidChangeSessions()');
+		logger.debug('<<< Exiting onDidChangeSessions()');
 		return this._sessionChangeEmitter.event;
 	}
 
 	async getSessions(scopes: string[] | undefined, options?: vscode.AuthenticationProviderSessionOptions): Promise<vscode.AuthenticationSession[]> {
+		logger.debug(`>>> Entering getSessions(scopes=${scopes},options=${options})`);
 		// For GitHub scope list, order doesn't matter so we immediately sort the scopes
 		const sortedScopes = scopes?.sort() || [];
 		this._logger.info(`Getting sessions for ${sortedScopes.length ? sortedScopes.join(',') : 'all scopes'}...`);
@@ -214,18 +222,22 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 			: accountFilteredSessions;
 
 		this._logger.info(`Got ${finalSessions.length} sessions for ${sortedScopes?.join(',') ?? 'all scopes'}...`);
+		logger.debug(`<<< Exiting getSessions(scopes=${scopes},options=${options})`);
 		return finalSessions;
 	}
 
 	private async afterSessionLoad(session: vscode.AuthenticationSession): Promise<void> {
 		// We only want to fire a telemetry if we haven't seen this account yet in this session.
 		if (!this._accountsSeen.has(session.account.id)) {
+			logger.debug(`>>> Entering afterSessionLoad(session=${session})`);
 			this._accountsSeen.add(session.account.id);
 			this._githubServer.sendAdditionalTelemetryInfo(session);
+			logger.debug(`<<< Exiting afterSessionLoad(session=${session})`);
 		}
 	}
 
 	private async checkForUpdates() {
+		logger.debug('>>> Entering checkForUpdates()');
 		const previousSessions = await this._sessionsPromise;
 		this._sessionsPromise = this.readSessions();
 		const storedSessions = await this._sessionsPromise;
@@ -244,6 +256,7 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 
 		previousSessions.forEach(session => {
 			const matchesExisting = storedSessions.some(s => s.id === session.id);
+			logger.debug(`checkForUpdates(): matchesExisting → ${matchesExisting}`);
 			// Another window has logged out, remove from our state
 			if (!matchesExisting) {
 				this._logger.info('Removing session no longer found in keychain');
@@ -253,6 +266,7 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 
 		if (added.length || removed.length) {
 			this._sessionChangeEmitter.fire({ added, removed, changed: [] });
+			logger.debug('<<< Exiting checkForUpdates()');
 		}
 	}
 
@@ -261,6 +275,8 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 		try {
 			this._logger.info('Reading sessions from keychain...');
 			const storedSessions = await this._keychain.getToken();
+			logger.debug(`readSessions(): storedSessions → ${storedSessions}`);
+			logger.debug('>>> Entering readSessions()');
 			if (!storedSessions) {
 				return [];
 			}
@@ -270,6 +286,7 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 				sessionData = JSON.parse(storedSessions);
 			} catch (e) {
 				await this._keychain.deleteToken();
+			logger.debug('<<< Exiting readSessions()');
 				throw e;
 			}
 		} catch (e) {
@@ -286,9 +303,11 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 		let seenAccountUpdate: boolean = false;
 		// TODO: eventually remove this Set because we should only have one session per set of scopes.
 		const scopesSeen = new Set<string>();
+		logger.debug(`readSessions(): scopesSeen → ${scopesSeen}`);
 		const sessionPromises = sessionData.map(async (session: SessionData): Promise<vscode.AuthenticationSession | undefined> => {
 			// For GitHub scope list, order doesn't matter so we immediately sort the scopes
 			const scopesStr = [...session.scopes].sort().join(' ');
+			logger.debug(`readSessions(): scopesStr → ${scopesStr}`);
 			let userInfo: { id: string; accountName: string; avatarUrl: string | undefined } | undefined;
 			if (!session.account) {
 				try {
@@ -339,6 +358,7 @@ export class GitHubAuthenticationProvider implements vscode.AuthenticationProvid
 			.filter(<T>(p?: T): p is T => Boolean(p));
 
 		this._logger.info(`Got ${verifiedSessions.length} verified sessions.`);
+		logger.debug(`readSessions(): sessionPromises → ${sessionPromises}`);
 		if (seenNumberAccountId || seenAccountUpdate || verifiedSessions.length !== sessionData.length) {
 			await this.storeSessions(verifiedSessions);
 		}

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,12 +31,14 @@ export class ConflictDetector {
 	) {
 
 		const _workspaceEditResources = new ResourceMap<boolean>();
+		consoleObservableLogger.debug(`constructor(edits=${edits},fileService=${fileService},modelService=${modelService},logService=${logService}): _workspaceEditResources → ${_workspaceEditResources}`);
 
 		for (const edit of edits) {
 			if (edit instanceof ResourceTextEdit) {
 				_workspaceEditResources.set(edit.resource, true);
 				if (typeof edit.versionId === 'number') {
 					const model = modelService.getModel(edit.resource);
+					consoleObservableLogger.debug(`constructor(edits=${edits},fileService=${fileService},modelService=${modelService},logService=${logService}): model → ${model}`);
 					if (model && model.getVersionId() !== edit.versionId) {
 						this._conflicts.set(edit.resource, true);
 						this._onDidConflict.fire(this);
@@ -74,11 +77,13 @@ export class ConflictDetector {
 
 		// listen to model changes...?
 		const onDidChangeModel = (model: ITextModel) => {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeModel(model=${model})`);
 
 			// conflict
 			if (_workspaceEditResources.has(model.uri)) {
 				this._conflicts.set(model.uri, true);
 				this._onDidConflict.fire(this);
+				consoleObservableLogger.debug(`<<< Exiting onDidChangeModel(model=${model})`);
 			}
 		};
 		for (const model of modelService.getModels()) {
@@ -87,15 +92,21 @@ export class ConflictDetector {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		this._onDidConflict.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	list(): URI[] {
+		consoleObservableLogger.debug('>>> Entering list()');
+		consoleObservableLogger.debug('<<< Exiting list()');
 		return [...this._conflicts.keys()];
 	}
 
 	hasConflicts(): boolean {
+		consoleObservableLogger.debug('>>> Entering hasConflicts()');
+		consoleObservableLogger.debug('<<< Exiting hasConflicts()');
 		return this._conflicts.size > 0;
 	}
 }

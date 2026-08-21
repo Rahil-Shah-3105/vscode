@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -105,6 +106,8 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 	}
 
 	protected getStorageOptions(): IStorageMainOptions {
+		consoleObservableLogger.debug('>>> Entering getStorageOptions()');
+		consoleObservableLogger.debug('<<< Exiting getStorageOptions()');
 		return {
 			useInMemoryStorage: !!this.environmentService.extensionTestsLocationURI // no storage during extension tests!
 		};
@@ -114,9 +117,11 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 
 		// Application Storage: Warmup when any window opens
 		(async () => {
+			consoleObservableLogger.debug('>>> Entering registerListeners()');
 			await this.lifecycleMainService.when(LifecycleMainPhase.AfterWindowOpen);
 
 			this.applicationStorage.init();
+			consoleObservableLogger.debug('<<< Exiting registerListeners()');
 			this.applicationSharedStorage.init();
 		})();
 
@@ -140,6 +145,7 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 			// Remember shutdown reason
 			this.shutdownReason = e.reason;
 
+			consoleObservableLogger.debug(`registerListeners(): this.shutdownReason → ${this.shutdownReason}`);
 			// Application Storage
 			e.join('applicationStorage', this.applicationStorage.close());
 
@@ -169,6 +175,7 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 		// Close the storage of the profile that is being removed
 		this._register(this.userDataProfilesService.onWillRemoveProfile(e => {
 			const storage = this.mapProfileToStorage.get(e.profile.id);
+			consoleObservableLogger.debug(`registerListeners(): storage → ${storage}`);
 			if (storage) {
 				e.join(storage.close());
 			}
@@ -183,8 +190,11 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 		this.logService.trace(`StorageMainService: creating application storage`);
 
 		const applicationStorage = new ApplicationStorageMain(this.getStorageOptions(), this.userDataProfilesService, this.logService, this.fileService);
+		consoleObservableLogger.debug(`createApplicationStorage(): applicationStorage → ${applicationStorage}`);
 
 		this._register(Event.once(applicationStorage.onDidCloseStorage)(() => {
+			consoleObservableLogger.debug('>>> Entering createApplicationStorage()');
+			consoleObservableLogger.debug('<<< Exiting createApplicationStorage()');
 			this.logService.trace(`StorageMainService: closed application storage`);
 		}));
 
@@ -201,14 +211,18 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 		this.logService.info(`StorageMainService: creating application shared storage`);
 
 		const sharedStorageFolderPath = join(this.environmentService.appSharedDataHome.with({ scheme: Schemas.file }).fsPath, 'sharedStorage');
+		consoleObservableLogger.debug(`createApplicationSharedStorage(): sharedStorageFolderPath → ${sharedStorageFolderPath}`);
 
 		// Use the local application storage as fallback for transparent migration
 		// of keys from APPLICATION to APPLICATION_SHARED scope. The agents window is
 		// now part of the same VS Code app, so there is no separate "host" app DB to
 		// fall back to.
 		const applicationSharedStorage = new ApplicationSharedStorageMain(this.getStorageOptions(), sharedStorageFolderPath, this.applicationStorage, this.logService, this.fileService);
+		consoleObservableLogger.debug(`createApplicationSharedStorage(): applicationSharedStorage → ${applicationSharedStorage}`);
 
 		this._register(Event.once(applicationSharedStorage.onDidCloseStorage)(() => {
+			consoleObservableLogger.debug('>>> Entering createApplicationSharedStorage()');
+			consoleObservableLogger.debug('<<< Exiting createApplicationSharedStorage()');
 			this.logService.trace(`StorageMainService: closed application shared storage`);
 		}));
 
@@ -223,6 +237,8 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 
 	profileStorage(profile: IUserDataProfile): IStorageMain {
 		if (isProfileUsingDefaultStorage(profile)) {
+			consoleObservableLogger.debug(`>>> Entering profileStorage(profile=${profile})`);
+			consoleObservableLogger.debug(`<<< Exiting profileStorage(profile=${profile})`);
 			return this.applicationStorage; // for profiles using default storage, use application storage
 		}
 
@@ -254,11 +270,13 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 
 	private createProfileStorage(profile: IUserDataProfile): IStorageMain {
 		if (this.shutdownReason === ShutdownReason.KILL) {
+		consoleObservableLogger.debug(`>>> Entering createProfileStorage(profile=${profile})`);
 
 			// Workaround for native crashes that we see when
 			// SQLite DBs are being created even after shutdown
 			// https://github.com/microsoft/vscode/issues/143186
 
+		consoleObservableLogger.debug(`<<< Exiting createProfileStorage(profile=${profile})`);
 			return new InMemoryStorageMain(this.logService, this.fileService);
 		}
 
@@ -275,6 +293,7 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 	workspaceStorage(workspace: IAnyWorkspaceIdentifier): IStorageMain {
 		let workspaceStorage = this.mapWorkspaceToStorage.get(workspace.id);
 		if (!workspaceStorage) {
+			consoleObservableLogger.debug(`>>> Entering workspaceStorage(workspace=${workspace})`);
 			this.logService.trace(`StorageMainService: creating workspace storage (${workspace.id})`);
 
 			workspaceStorage = this._register(this.createWorkspaceStorage(workspace));
@@ -285,6 +304,7 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 				this.logService.trace(`StorageMainService: closed workspace storage (${workspace.id})`);
 
 				this.mapWorkspaceToStorage.delete(workspace.id);
+			consoleObservableLogger.debug(`<<< Exiting workspaceStorage(workspace=${workspace})`);
 			});
 		}
 
@@ -293,11 +313,13 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 
 	private createWorkspaceStorage(workspace: IAnyWorkspaceIdentifier): IStorageMain {
 		if (this.shutdownReason === ShutdownReason.KILL) {
+		consoleObservableLogger.debug(`>>> Entering createWorkspaceStorage(workspace=${workspace})`);
 
 			// Workaround for native crashes that we see when
 			// SQLite DBs are being created even after shutdown
 			// https://github.com/microsoft/vscode/issues/143186
 
+		consoleObservableLogger.debug(`<<< Exiting createWorkspaceStorage(workspace=${workspace})`);
 			return new InMemoryStorageMain(this.logService, this.fileService);
 		}
 
@@ -308,14 +330,17 @@ export class StorageMainService extends Disposable implements IStorageMainServic
 
 	isUsed(path: string): boolean {
 		const pathUri = URI.file(path);
+		consoleObservableLogger.debug(`isUsed(path=${path}): pathUri → ${pathUri}`);
 
 		for (const storage of [this.applicationStorage, this.applicationSharedStorage, ...this.mapProfileToStorage.values(), ...this.mapWorkspaceToStorage.values()]) {
+			consoleObservableLogger.debug(`>>> Entering isUsed(path=${path})`);
 			if (!storage.path) {
 				continue;
 			}
 
 			if (this.uriIdentityService.extUri.isEqualOrParent(URI.file(storage.path), pathUri)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting isUsed(path=${path})`);
 			}
 		}
 
@@ -382,18 +407,22 @@ export class ApplicationStorageMainService extends AbstractStorageService implem
 		@IStorageMainService private readonly storageMainService: IStorageMainService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(userDataProfilesService=${userDataProfilesService},storageMainService=${storageMainService})`);
 
 		this.whenReady = Promise.all([
 			this.storageMainService.applicationStorage.whenInit,
 			this.storageMainService.applicationSharedStorage.whenInit
 		]).then(() => undefined);
+		consoleObservableLogger.debug(`<<< Exiting constructor(userDataProfilesService=${userDataProfilesService},storageMainService=${storageMainService})`);
 	}
 
 	protected doInitialize(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering doInitialize()');
 
 		// application storage is being initialized as part
 		// of the first window opening, so we do not trigger
 		// it here but can join it
+		consoleObservableLogger.debug('<<< Exiting doInitialize()');
 		return Promise.all([
 			this.storageMainService.applicationStorage.whenInit,
 			this.storageMainService.applicationSharedStorage.whenInit
@@ -402,6 +431,8 @@ export class ApplicationStorageMainService extends AbstractStorageService implem
 
 	protected getStorage(scope: StorageScope): IStorage | undefined {
 		if (scope === StorageScope.APPLICATION) {
+			consoleObservableLogger.debug(`>>> Entering getStorage(scope=${scope})`);
+			consoleObservableLogger.debug(`<<< Exiting getStorage(scope=${scope})`);
 			return this.storageMainService.applicationStorage.storage;
 		}
 
@@ -414,6 +445,8 @@ export class ApplicationStorageMainService extends AbstractStorageService implem
 
 	protected getLogDetails(scope: StorageScope): string | undefined {
 		if (scope === StorageScope.APPLICATION) {
+			consoleObservableLogger.debug(`>>> Entering getLogDetails(scope=${scope})`);
+			consoleObservableLogger.debug(`<<< Exiting getLogDetails(scope=${scope})`);
 			return this.userDataProfilesService.defaultProfile.globalStorageHome.with({ scheme: Schemas.file }).fsPath;
 		}
 
@@ -425,22 +458,32 @@ export class ApplicationStorageMainService extends AbstractStorageService implem
 	}
 
 	protected override shouldFlushWhenIdle(): boolean {
+		consoleObservableLogger.debug('>>> Entering shouldFlushWhenIdle()');
+		consoleObservableLogger.debug('<<< Exiting shouldFlushWhenIdle()');
 		return false; // not needed here, will be triggered from any window that is opened
 	}
 
 	override switch(): never {
+		consoleObservableLogger.debug('>>> Entering switch()');
+		consoleObservableLogger.debug('<<< Exiting switch()');
 		throw new Error('Migrating storage is unsupported from main process');
 	}
 
 	protected switchToProfile(): never {
+		consoleObservableLogger.debug('>>> Entering switchToProfile()');
+		consoleObservableLogger.debug('<<< Exiting switchToProfile()');
 		throw new Error('Switching storage profile is unsupported from main process');
 	}
 
 	protected switchToWorkspace(): never {
+		consoleObservableLogger.debug('>>> Entering switchToWorkspace()');
+		consoleObservableLogger.debug('<<< Exiting switchToWorkspace()');
 		throw new Error('Switching storage workspace is unsupported from main process');
 	}
 
 	hasScope(): never {
+		consoleObservableLogger.debug('>>> Entering hasScope()');
+		consoleObservableLogger.debug('<<< Exiting hasScope()');
 		throw new Error('Main process is never profile or workspace scoped');
 	}
 }

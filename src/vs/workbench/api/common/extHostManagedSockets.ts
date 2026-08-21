@@ -6,6 +6,7 @@
 import { ExtHostManagedSocketsShape, MainContext, MainThreadManagedSocketsShape } from './extHost.protocol.js';
 import { createDecorator } from '../../../platform/instantiation/common/instantiation.js';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Disposable, DisposableStore, toDisposable } from '../../../base/common/lifecycle.js';
 import { IExtHostRpcService } from './extHostRpcService.js';
 import { VSBuffer } from '../../../base/common/buffer.js';
@@ -36,6 +37,8 @@ export class ExtHostManagedSockets implements IExtHostManagedSockets {
 	constructor(
 		@IExtHostRpcService extHostRpc: IExtHostRpcService,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostRpc=${extHostRpc})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostRpc=${extHostRpc})`);
 		this._proxy = extHostRpc.getProxy(MainContext.MainThreadManagedSockets);
 	}
 
@@ -52,10 +55,13 @@ export class ExtHostManagedSockets implements IExtHostManagedSockets {
 
 		this._factory = new ManagedSocketFactory(socketFactoryId, makeConnection);
 		this._proxy.$registerSocketFactory(this._factory.socketFactoryId);
+		consoleObservableLogger.debug('>>> Entering makeConnection()');
+		consoleObservableLogger.debug('<<< Exiting makeConnection()');
 	}
 
 	makeConnection(): Promise<vscode.ManagedMessagePassing> {
 		if (!this._factory) {
+			consoleObservableLogger.debug('>>> Entering makeConnection()');
 			throw new Error('No managed socket factory registered');
 		}
 		return Promise.resolve(this._factory.makeConnection());
@@ -63,12 +69,17 @@ export class ExtHostManagedSockets implements IExtHostManagedSockets {
 
 	async $openRemoteSocket(socketFactoryId: number): Promise<number> {
 		if (!this._factory || this._factory.socketFactoryId !== socketFactoryId) {
+			consoleObservableLogger.debug(`>>> Entering $openRemoteSocket(socketFactoryId=${socketFactoryId})`);
+			consoleObservableLogger.debug(`<<< Exiting $openRemoteSocket(socketFactoryId=${socketFactoryId})`);
 			throw new Error(`No socket factory with id ${socketFactoryId}`);
 		}
 
 		const id = (++this._remoteSocketIdCounter);
+		consoleObservableLogger.debug(`$openRemoteSocket(socketFactoryId=${socketFactoryId}): id → ${id}`);
 		const socket = await this._factory.makeConnection();
+		consoleObservableLogger.debug(`$openRemoteSocket(socketFactoryId=${socketFactoryId}): socket → ${socket}`);
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`$openRemoteSocket(socketFactoryId=${socketFactoryId}): disposable → ${disposable}`);
 		this._managedRemoteSockets.set(id, new ManagedSocket(id, socket, disposable));
 
 		disposable.add(toDisposable(() => this._managedRemoteSockets.delete(id)));
@@ -86,19 +97,26 @@ export class ExtHostManagedSockets implements IExtHostManagedSockets {
 	}
 
 	$remoteSocketWrite(socketId: number, buffer: VSBuffer): void {
+		consoleObservableLogger.debug(`>>> Entering $remoteSocketWrite(socketId=${socketId},buffer=${buffer})`);
 		this._managedRemoteSockets.get(socketId)?.actual.send(buffer.buffer);
+		consoleObservableLogger.debug(`<<< Exiting $remoteSocketWrite(socketId=${socketId},buffer=${buffer})`);
 	}
 
 	$remoteSocketEnd(socketId: number): void {
 		const socket = this._managedRemoteSockets.get(socketId);
+		consoleObservableLogger.debug(`$remoteSocketEnd(socketId=${socketId}): socket → ${socket}`);
 		if (socket) {
+			consoleObservableLogger.debug(`>>> Entering $remoteSocketEnd(socketId=${socketId})`);
 			socket.actual.end();
 			socket.dispose();
+			consoleObservableLogger.debug(`<<< Exiting $remoteSocketEnd(socketId=${socketId})`);
 		}
 	}
 
 	async $remoteSocketDrain(socketId: number): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $remoteSocketDrain(socketId=${socketId})`);
 		await this._managedRemoteSockets.get(socketId)?.actual.drain?.();
+		consoleObservableLogger.debug(`<<< Exiting $remoteSocketDrain(socketId=${socketId})`);
 	}
 }
 

@@ -16,6 +16,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { ActionViewItem, IActionViewItemOptions } from '../../../../base/browser/ui/actionbar/actionViewItems.js';
 import { MarkersContextKeys } from '../common/markers.js';
 import './markersViewActions.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IMarkersFiltersChangeEvent {
 	excludedFiles?: boolean;
@@ -41,6 +42,7 @@ export class MarkersFilters extends Disposable {
 
 	constructor(options: IMarkersFiltersOptions, contextKeyService: IContextKeyService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},contextKeyService=${contextKeyService})`);
 
 		this._excludedFiles = MarkersContextKeys.ShowExcludedFilesFilterContextKey.bindTo(contextKeyService);
 		this._excludedFiles.set(options.excludedFiles);
@@ -58,12 +60,15 @@ export class MarkersFilters extends Disposable {
 		this._showErrors.set(options.showErrors);
 
 		this.filterHistory = options.filterHistory;
+		consoleObservableLogger.debug(`constructor(options=${options},contextKeyService=${contextKeyService}): this.filterHistory → ${this.filterHistory}`);
 	}
 
 	filterHistory: string[];
 
 	private readonly _excludedFiles: IContextKey<boolean>;
 	get excludedFiles(): boolean {
+		consoleObservableLogger.debug(`>>> Entering excludedFiles(filesExclude=${filesExclude})`);
+		consoleObservableLogger.debug(`<<< Exiting excludedFiles(filesExclude=${filesExclude})`);
 		return !!this._excludedFiles.get();
 	}
 	set excludedFiles(filesExclude: boolean) {
@@ -75,6 +80,8 @@ export class MarkersFilters extends Disposable {
 
 	private readonly _activeFile: IContextKey<boolean>;
 	get activeFile(): boolean {
+		consoleObservableLogger.debug(`>>> Entering activeFile(activeFile=${activeFile})`);
+		consoleObservableLogger.debug(`<<< Exiting activeFile(activeFile=${activeFile})`);
 		return !!this._activeFile.get();
 	}
 	set activeFile(activeFile: boolean) {
@@ -86,6 +93,8 @@ export class MarkersFilters extends Disposable {
 
 	private readonly _showWarnings: IContextKey<boolean>;
 	get showWarnings(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showWarnings(showWarnings=${showWarnings})`);
+		consoleObservableLogger.debug(`<<< Exiting showWarnings(showWarnings=${showWarnings})`);
 		return !!this._showWarnings.get();
 	}
 	set showWarnings(showWarnings: boolean) {
@@ -97,6 +106,8 @@ export class MarkersFilters extends Disposable {
 
 	private readonly _showErrors: IContextKey<boolean>;
 	get showErrors(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showErrors(showErrors=${showErrors})`);
+		consoleObservableLogger.debug(`<<< Exiting showErrors(showErrors=${showErrors})`);
 		return !!this._showErrors.get();
 	}
 	set showErrors(showErrors: boolean) {
@@ -108,6 +119,8 @@ export class MarkersFilters extends Disposable {
 
 	private readonly _showInfos: IContextKey<boolean>;
 	get showInfos(): boolean {
+		consoleObservableLogger.debug(`>>> Entering showInfos(showInfos=${showInfos})`);
+		consoleObservableLogger.debug(`<<< Exiting showInfos(showInfos=${showInfos})`);
 		return !!this._showInfos.get();
 	}
 	set showInfos(showInfos: boolean) {
@@ -130,6 +143,7 @@ export class QuickFixAction extends Action {
 
 	private _quickFixes: IAction[] = [];
 	get quickFixes(): IAction[] {
+		consoleObservableLogger.debug(`>>> Entering quickFixes(quickFixes=${quickFixes})`);
 		return this._quickFixes;
 	}
 	set quickFixes(quickFixes: IAction[]) {
@@ -138,7 +152,9 @@ export class QuickFixAction extends Action {
 	}
 
 	autoFixable(autofixable: boolean) {
+		consoleObservableLogger.debug(`>>> Entering autoFixable(autofixable=${autofixable})`);
 		this.class = autofixable ? QuickFixAction.AUTO_FIX_CLASS : QuickFixAction.CLASS;
+		consoleObservableLogger.debug(`<<< Exiting autoFixable(autofixable=${autofixable})`);
 	}
 
 	constructor(

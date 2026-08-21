@@ -8,6 +8,7 @@ import { join } from '../../../base/common/path.js';
 import { TelemetryConfiguration } from '../../telemetry/common/telemetry.js';
 import { AgentHostTelemetryLevelEnvKey } from '../common/agentHostTelemetryEnv.js';
 import type { IWSLDistro } from '../common/wslRemoteAgentHost.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import {
 	buildAgentHostBaseCommand,
 	buildCLIDownloadUrl,
@@ -32,6 +33,7 @@ export { extractAgentHostWebSocketURL };
 export function getWslExePath(): string {
 	const systemRoot = process.env['SystemRoot'];
 	if (!systemRoot) {
+		consoleObservableLogger.debug('>>> Entering getWslExePath()');
 		return 'wsl.exe';
 	}
 	return join(systemRoot, 'System32', 'wsl.exe');
@@ -44,12 +46,19 @@ export function getWslExePath(): string {
  */
 export async function isWSLSupported(): Promise<boolean> {
 	if (process.platform !== 'win32') {
+		consoleObservableLogger.debug('>>> Entering isWSLSupported()');
+		consoleObservableLogger.error('Exception in isWSLSupported()');
+		consoleObservableLogger.debug('<<< Exiting isWSLSupported()');
 		return false;
 	}
 	try {
 		const result = await runWslCommand(['--status'], { timeout: 5_000 });
+		consoleObservableLogger.debug(`isWSLSupported(): result → ${result}`);
 		return result.exitCode === 0;
 	} catch {
+		consoleObservableLogger.debug(`>>> Entering runWslCommand(args=${args},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting runWslCommand(args=${args},options=${options})`);
+		consoleObservableLogger.error(`Exception in runWslCommand(args=${args},options=${options}): (no error binding)`);
 		return false;
 	}
 }
@@ -76,6 +85,7 @@ export interface IRunWslCommandResult {
  */
 export function runWslCommand(args: readonly string[], options?: IRunWslCommandOptions): Promise<IRunWslCommandResult> {
 	return new Promise((resolve, reject) => {
+	consoleObservableLogger.debug(`>>> Entering runWslCommand(args=${args},options=${options})`);
 		const fullArgs = options?.distro ? ['-d', options.distro, ...args] : [...args];
 		const child = cp.spawn(getWslExePath(), fullArgs, {
 			env: { ...process.env, WSL_UTF8: '1' },
@@ -83,9 +93,12 @@ export function runWslCommand(args: readonly string[], options?: IRunWslCommandO
 			stdio: ['ignore', 'pipe', 'pipe'],
 		});
 
+		consoleObservableLogger.debug(`runWslCommand(args=${args},options=${options}): fullArgs → ${fullArgs}`);
+		consoleObservableLogger.debug(`runWslCommand(args=${args},options=${options}): child → ${child}`);
 		const stdoutChunks: Buffer[] = [];
 		const stderrChunks: Buffer[] = [];
 		let settled = false;
+		consoleObservableLogger.debug(`runWslCommand(args=${args},options=${options}): settled → ${settled}`);
 
 		const timeout = setTimeout(() => {
 			if (settled) {
@@ -95,9 +108,11 @@ export function runWslCommand(args: readonly string[], options?: IRunWslCommandO
 			try {
 				child.kill('SIGKILL');
 			} catch { /* ignore */ }
+			consoleObservableLogger.error(`Exception in runWslCommand(args=${args},options=${options}): (no error binding)`);
 			reject(new Error(`wsl.exe ${fullArgs.join(' ')} timed out after ${options?.timeout ?? 30_000}ms`));
 		}, options?.timeout ?? 30_000);
 
+		consoleObservableLogger.debug(`runWslCommand(args=${args},options=${options}): timeout → ${timeout}`);
 		child.stdout?.on('data', chunk => stdoutChunks.push(chunk));
 		child.stderr?.on('data', chunk => stderrChunks.push(chunk));
 
@@ -132,6 +147,7 @@ export function runWslCommand(args: readonly string[], options?: IRunWslCommandO
  */
 export function decodeWslOutput(buffer: Buffer): string {
 	if (buffer.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering decodeWslOutput(buffer=${buffer})`);
 		return '';
 	}
 	// UTF-16LE BOM
@@ -143,9 +159,11 @@ export function decodeWslOutput(buffer: Buffer): string {
 	// remnant). If a clear majority of odd-indexed bytes are zero, treat as
 	// UTF-16LE.
 	const sampleLen = Math.min(buffer.length, 16);
+	consoleObservableLogger.debug(`decodeWslOutput(buffer=${buffer}): sampleLen → ${sampleLen}`);
 	if (sampleLen >= 4) {
 		let zeros = 0;
 		let total = 0;
+		consoleObservableLogger.debug(`decodeWslOutput(buffer=${buffer}): total → ${total}`);
 		for (let i = 1; i < sampleLen; i += 2) {
 			total++;
 			if (buffer[i] === 0) {
@@ -164,6 +182,7 @@ export function decodeWslOutput(buffer: Buffer): string {
 	if (text.charCodeAt(0) === 0xfeff) {
 		text = text.slice(1);
 	}
+	consoleObservableLogger.debug(`decodeWslOutput(buffer=${buffer}): text → ${text}`);
 	return text;
 }
 
@@ -179,14 +198,19 @@ export function decodeWslOutput(buffer: Buffer): string {
  */
 export function parseWslListVerbose(output: string): IWSLDistro[] {
 	if (!output) {
+		consoleObservableLogger.debug(`>>> Entering parseWslListVerbose(output=${output})`);
 		return [];
 	}
 	const stripped = output.charCodeAt(0) === 0xfeff ? output.slice(1) : output;
+	consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): stripped → ${stripped}`);
 	const lines = stripped.split(/\r\n|\r|\n/);
+	consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): lines → ${lines}`);
 	const distros: IWSLDistro[] = [];
 	let headerSeen = false;
+	consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): headerSeen → ${headerSeen}`);
 	for (const rawLine of lines) {
 		const line = rawLine.replace(/\s+$/, '');
+		consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): line → ${line}`);
 		if (!line.trim()) {
 			continue;
 		}
@@ -195,13 +219,16 @@ export function parseWslListVerbose(output: string): IWSLDistro[] {
 		// it once seen; any subsequent NAME-headed row is data.
 		if (!headerSeen) {
 			const upper = line.trim().toUpperCase();
+			consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): upper → ${upper}`);
 			if (upper.startsWith('NAME')) {
 				headerSeen = true;
 				continue;
 			}
 		}
 		let working = line;
+		consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): working → ${working}`);
 		let isDefault = false;
+		consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): isDefault → ${isDefault}`);
 		if (working.startsWith('* ') || working.startsWith('*\t')) {
 			isDefault = true;
 			working = working.slice(2);
@@ -211,10 +238,12 @@ export function parseWslListVerbose(output: string): IWSLDistro[] {
 			working = working.slice(1);
 		}
 		const columns = working.trim().split(/\s+/);
+		consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): columns → ${columns}`);
 		if (columns.length < 3) {
 			continue;
 		}
 		const version = parseInt(columns[columns.length - 1], 10);
+		consoleObservableLogger.debug(`parseWslListVerbose(output=${output}): version → ${version}`);
 		if (version !== 2) {
 			continue;
 		}
@@ -238,9 +267,11 @@ export function parseWslListVerbose(output: string): IWSLDistro[] {
  */
 export function parseRunningDistros(output: string): string[] {
 	if (!output) {
+		consoleObservableLogger.debug(`>>> Entering parseRunningDistros(output=${output})`);
 		return [];
 	}
 	const stripped = output.charCodeAt(0) === 0xfeff ? output.slice(1) : output;
+	consoleObservableLogger.debug(`parseRunningDistros(output=${output}): stripped → ${stripped}`);
 	return stripped
 		.split(/\r\n|\r|\n/)
 		.map(line => line.trim())
@@ -275,14 +306,21 @@ export interface IComposeAgentHostBootstrapScriptArgs {
  */
 export function composeAgentHostBootstrapScript(args: IComposeAgentHostBootstrapScriptArgs): string {
 	const telemetryLevel = validateAgentHostTelemetryLevel(args.telemetryLevel ?? TelemetryConfiguration.OFF);
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): telemetryLevel → ${telemetryLevel}`);
 	if (args.remoteAgentHostCommand) {
+		consoleObservableLogger.debug(`>>> Entering composeAgentHostBootstrapScript(args=${args})`);
 		return `export ${AgentHostTelemetryLevelEnvKey}=${telemetryLevel} && ${args.remoteAgentHostCommand}`;
 	}
 	const installRoot = getRemoteCLIInstallRoot(args.serverDataFolderName);
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): installRoot → ${installRoot}`);
 	const cliBin = getRemoteCLIBin(args.serverDataFolderName, args.quality, args.commit);
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): cliBin → ${cliBin}`);
 	const cliDataDir = getRemoteCLIDataDir(args.serverDataFolderName);
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): cliDataDir → ${cliDataDir}`);
 	const url = buildCLIDownloadUrl(args.os, args.arch, args.quality, args.commit);
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): url → ${url}`);
 	const launch = `exec ${buildAgentHostBaseCommand(cliBin, cliDataDir, telemetryLevel)}`;
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): launch → ${launch}`);
 
 	if (args.commit) {
 		// Pinned-install path. Mirrors SSH's _ensureCLIInstalledPinned: stage
@@ -291,6 +329,7 @@ export function composeAgentHostBootstrapScript(args: IComposeAgentHostBootstrap
 		// reuse-path binary's mtime fresh so it doesn't fall out of that
 		// window.
 		const cleanup = buildCleanupOldCLIsCommand(args.serverDataFolderName, args.quality);
+		consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): cleanup → ${cleanup}`);
 		const installSteps = [
 			`tmpdir=$(mktemp -d ${installRoot}/.cli-install-XXXXXX)`,
 			`(cd "$tmpdir" && curl -fsSL ${shellEscape(url)} | tar xz)`,
@@ -310,6 +349,7 @@ export function composeAgentHostBootstrapScript(args: IComposeAgentHostBootstrap
 	// Loose dev-build path. Matches SSH's _ensureCLIInstalledLoose: single
 	// non-pinned binary, no retention pruning, install on first miss.
 	const installLoose = `curl -fsSL ${shellEscape(url)} | tar xz -C ${installRoot} && chmod +x ${cliBin}`;
+	consoleObservableLogger.debug(`composeAgentHostBootstrapScript(args=${args}): installLoose → ${installLoose}`);
 	return [
 		`mkdir -p ${installRoot}`,
 		`if [ ! -x ${cliBin} ]; then ${installLoose}; fi`,
@@ -324,5 +364,7 @@ export function composeAgentHostBootstrapScript(args: IComposeAgentHostBootstrap
  * matches `[A-Za-z0-9._-]+`. Reject anything else as defense-in-depth.
  */
 export function validateDistroName(name: string): string {
+	consoleObservableLogger.debug(`>>> Entering validateDistroName(name=${name})`);
+	consoleObservableLogger.debug(`<<< Exiting validateDistroName(name=${name})`);
 	return validateShellToken(name, 'WSL distro name');
 }

@@ -4,9 +4,11 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "../utils/logger.js";
 import { assertNoRpc, assertNoRpcFromEntry, disposeAll } from '../utils';
 
 suite('vscode', function () {
+logger.debug('>>> Entering suite()');
 
 	const dispo: vscode.Disposable[] = [];
 
@@ -14,8 +16,10 @@ suite('vscode', function () {
 		assertNoRpc();
 		disposeAll(dispo);
 	});
+	logger.debug('<<< Exiting suite()');
 
 	test('no rpc', function () {
+		logger.debug('>>> Entering test()');
 		assertNoRpc();
 	});
 
@@ -56,8 +60,10 @@ suite('vscode', function () {
 	});
 
 	test('no rpc, createStatusBarItem(...)', function () {
+		logger.debug(`>>> Entering function(rpc=${rpc},treeDataProvider=${treeDataProvider})`);
 		const item = vscode.window.createStatusBarItem();
 		dispo.push(item);
+		logger.debug(`<<< Exiting function(rpc=${rpc},ctrl=${ctrl})`);
 		assertNoRpcFromEntry([item, 'StatusBarItem']);
 	});
 
@@ -82,9 +88,13 @@ suite('vscode', function () {
 	test('no rpc, createTreeView(...)', function () {
 		const treeDataProvider = new class implements vscode.TreeDataProvider<string> {
 			getTreeItem(element: string): vscode.TreeItem | Thenable<vscode.TreeItem> {
+				logger.debug(`>>> Entering getTreeItem(element=${element})`);
+				logger.debug(`<<< Exiting getTreeItem(element=${element})`);
 				return new vscode.TreeItem(element);
 			}
 			getChildren(_element?: string): vscode.ProviderResult<string[]> {
+				logger.debug(`>>> Entering getChildren(_element=${_element})`);
+				logger.debug(`<<< Exiting getChildren(_element=${_element})`);
 				return ['foo', 'bar'];
 			}
 		};
@@ -97,6 +107,7 @@ suite('vscode', function () {
 	test('no rpc, createNotebookController(...)', function () {
 		const ctrl = vscode.notebooks.createNotebookController('foo', 'bar', '');
 		dispo.push(ctrl);
+		logger.debug(`function(rpc=${rpc},ctrl=${ctrl}): ctrl → ${ctrl}`);
 		assertNoRpcFromEntry([ctrl, 'NotebookController']);
 	});
 
@@ -121,6 +132,7 @@ suite('vscode', function () {
 	test('no rpc, createLanguageStatusItem(...)', function () {
 		const item = vscode.languages.createLanguageStatusItem('i', '*');
 		dispo.push(item);
+		logger.debug(`function(rpc=${rpc},item=${item}): item → ${item}`);
 		assertNoRpcFromEntry([item, 'LanguageStatusItem']);
 	});
 });

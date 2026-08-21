@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -35,27 +36,39 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 			}],
 			f1: true
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const languageModelsService = accessor.get(ILanguageModelsService);
 		const authenticationAccessService = accessor.get(IAuthenticationAccessService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): authenticationAccessService → ${authenticationAccessService}`);
 		const dialogService = accessor.get(IDialogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): dialogService → ${dialogService}`);
 		const extensionService = accessor.get(IExtensionService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionService → ${extensionService}`);
 		const extensionsWorkbenchService = accessor.get(IExtensionsWorkbenchService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionsWorkbenchService → ${extensionsWorkbenchService}`);
 		const productService = accessor.get(IProductService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): productService → ${productService}`);
 
 		// Get all registered language models
 		const modelIds = languageModelsService.getLanguageModelIds();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): modelIds → ${modelIds}`);
 
 		// Group models by owning extension and collect all allowed extensions
 		const extensionAuth = new Map<string, AllowedExtension[]>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionAuth → ${extensionAuth}`);
 
 		const ownerToAccountLabel = new Map<string, string>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): ownerToAccountLabel → ${ownerToAccountLabel}`);
 		for (const modelId of modelIds) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			const model = languageModelsService.lookupLanguageModel(modelId);
 			if (!model?.auth) {
+				consoleObservableLogger.debug(`run(accessor=${accessor}): model → ${model}`);
 				continue; // Skip if model is not found
 			}
 			const ownerId = model.extension.value;
@@ -69,14 +82,17 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 				// Use providerLabel as the providerId and accountLabel (or default)
 				const providerId = INTERNAL_AUTH_PROVIDER_PREFIX + ownerId;
 				const accountLabel = model.auth.accountLabel || 'Language Models';
+				consoleObservableLogger.debug(`run(accessor=${accessor}): accountLabel → ${accountLabel}`);
 				ownerToAccountLabel.set(ownerId, accountLabel);
 				const allowedExtensions = authenticationAccessService.readAllowedExtensions(
 					providerId,
 					accountLabel
 				).filter(ext => !ext.trusted); // Filter out trusted extensions because those should not be modified
 
+				consoleObservableLogger.debug(`run(accessor=${accessor}): allowedExtensions → ${allowedExtensions}`);
 				if (productService.trustedExtensionAuthAccess && !Array.isArray(productService.trustedExtensionAuthAccess)) {
 					const trustedExtensions = productService.trustedExtensionAuthAccess[providerId];
+					consoleObservableLogger.debug(`run(accessor=${accessor}): trustedExtensions → ${trustedExtensions}`);
 					// If the provider is trusted, add all trusted extensions to the allowed list
 					for (const ext of trustedExtensions) {
 						const index = allowedExtensions.findIndex(a => a.id === ext);
@@ -84,6 +100,7 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 							allowedExtensions.splice(index, 1);
 						}
 						const extension = await extensionService.getExtension(ext);
+						consoleObservableLogger.debug(`run(accessor=${accessor}): extension → ${extension}`);
 						if (!extension) {
 							continue; // Skip if the extension is not found
 						}
@@ -98,6 +115,7 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 
 				// Only grab extensions that are gettable from the extension service
 				const filteredExtensions = new Array<AllowedExtension>();
+				consoleObservableLogger.debug(`run(accessor=${accessor}): filteredExtensions → ${filteredExtensions}`);
 				for (const ext of allowedExtensions) {
 					if (await extensionService.getExtension(ext.id)) {
 						filteredExtensions.push(ext);
@@ -107,6 +125,7 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 				extensionAuth.set(ownerId, filteredExtensions);
 				// Add all allowed extensions to the set for this owner
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor}): ${(error as Error).message}`, error);
 				// Handle error by ensuring the owner is in the map
 				if (!extensionAuth.has(ownerId)) {
 					extensionAuth.set(ownerId, []);
@@ -144,6 +163,7 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 
 			// Add allowed extensions as checkboxes (visual representation)
 			let addedTrustedSeparator = false;
+			consoleObservableLogger.debug(`run(accessor=${accessor}): addedTrustedSeparator → ${addedTrustedSeparator}`);
 			if (allowedExtensions.length > 0) {
 				for (const allowedExt of allowedExtensions) {
 					if (allowedExt.trusted && !addedTrustedSeparator) {
@@ -182,19 +202,23 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 				canPickMany: true,
 				sortByLabel: true,
 				onDidTriggerSeparatorButton(context) {
+					consoleObservableLogger.debug(`>>> Entering onDidTriggerSeparatorButton(context=${context})`);
 					// Handle separator button clicks
 					const extId = context.separator.id;
 					if (extId) {
 						// Open the extension in the editor
 						void extensionsWorkbenchService.open(extId);
+						consoleObservableLogger.debug(`<<< Exiting onDidTriggerSeparatorButton(context=${context})`);
 					}
 				},
 				onDidTriggerItemButton(context) {
+					consoleObservableLogger.debug(`>>> Entering onDidTriggerItemButton(context=${context})`);
 					// Handle item button clicks
 					const extId = context.item.id;
 					if (extId) {
 						// Open the extension in the editor
 						void extensionsWorkbenchService.open(extId);
+						consoleObservableLogger.debug(`<<< Exiting onDidTriggerItemButton(context=${context})`);
 					}
 				},
 				title: localize('languageModelAuthTitle', 'Manage Language Model Access'),
@@ -202,6 +226,7 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 			}
 		);
 		if (!result) {
+			consoleObservableLogger.debug(`run(accessor=${accessor}): result → ${result}`);
 			return;
 		}
 
@@ -214,6 +239,7 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 				.filter(item => !item.extension?.trusted)
 				.map(item => item.id!));
 
+			consoleObservableLogger.debug(`run(accessor=${accessor}): allowedSet → ${allowedSet}`);
 			for (const allowedExt of allowedExtensions) {
 				allowedExt.allowed = allowedSet.has(allowedExt.id);
 			}
@@ -225,6 +251,8 @@ class ManageLanguageModelAuthenticationAction extends Action2 {
 			);
 		}
 
+	consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},languageModelsProviderGroup=${languageModelsProviderGroup})`);
+	consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -240,6 +268,7 @@ class ConfigureLanguageModelsGroupAction extends Action2 {
 		const languageModelsService = accessor.get(ILanguageModelsService);
 
 		if (!languageModelsProviderGroup) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},languageModelsProviderGroup=${languageModelsProviderGroup})`);
 			throw new Error('Language model group is required');
 		}
 
@@ -258,6 +287,8 @@ class MigrateLanguageModelsGroupAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, languageModelsProviderGroup: ILanguageModelsProviderGroup): Promise<void> {
 		const languageModelsService = accessor.get(ILanguageModelsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): languageModelsService → ${languageModelsService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},languageModelsProviderGroup=${languageModelsProviderGroup}): languageModelsService → ${languageModelsService}`);
 
 		if (!languageModelsProviderGroup) {
 			throw new Error('Language model group is required');
@@ -268,7 +299,9 @@ class MigrateLanguageModelsGroupAction extends Action2 {
 }
 
 export function registerLanguageModelActions() {
+	consoleObservableLogger.debug('>>> Entering registerLanguageModelActions()');
 	registerAction2(ManageLanguageModelAuthenticationAction);
 	registerAction2(ConfigureLanguageModelsGroupAction);
 	registerAction2(MigrateLanguageModelsGroupAction);
+	consoleObservableLogger.debug('<<< Exiting registerLanguageModelActions()');
 }

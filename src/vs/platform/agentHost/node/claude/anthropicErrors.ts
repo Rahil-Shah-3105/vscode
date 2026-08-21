@@ -5,6 +5,7 @@
 
 import type Anthropic from '@anthropic-ai/sdk';
 import type * as http from 'http';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Anthropic-error helpers shared by the proxy. Two shapes:
@@ -24,6 +25,8 @@ import type * as http from 'http';
  * made, or the upstream request didn't supply one).
  */
 export function buildErrorEnvelope(type: Anthropic.ErrorType, message: string): Anthropic.ErrorResponse {
+	consoleObservableLogger.debug(`>>> Entering buildErrorEnvelope(type=${type},message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting buildErrorEnvelope(type=${type},message=${message})`);
 	return {
 		type: 'error',
 		error: { type, message },
@@ -67,5 +70,7 @@ export function writeUpstreamJsonError(
  * — the Anthropic SDK treats `event: error` as terminal.
  */
 export function formatSseErrorFrame(envelope: Anthropic.ErrorResponse): string {
+	consoleObservableLogger.debug(`>>> Entering formatSseErrorFrame(envelope=${envelope})`);
+	consoleObservableLogger.debug(`<<< Exiting formatSseErrorFrame(envelope=${envelope})`);
 	return `event: error\ndata: ${JSON.stringify(envelope)}\n\n`;
 }

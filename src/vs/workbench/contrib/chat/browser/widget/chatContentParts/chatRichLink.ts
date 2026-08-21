@@ -12,6 +12,7 @@ import { localize } from '../../../../../../nls.js';
 import { ILinkPresentation, ILinkPresentationService, ILinkPresentationStatus, ILinkPresentationWatcher, LinkPresentationKind, LinkPresentationStatusKind } from '../../../../../../platform/dataChannel/common/dataChannel.js';
 import { IHoverService } from '../../../../../../platform/hover/browser/hover.js';
 import './media/chatRichLink.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 // Copied and adapted from @vscode/markdown-editor's src/view/content/richLink.ts.
 
@@ -22,6 +23,8 @@ export type IChatLinkPresentation = ILinkPresentation;
 
 export class ChatRichLink implements IDisposable {
 	static mount(element: HTMLElement, authoredLabel: HTMLSpanElement): ChatRichLink {
+		consoleObservableLogger.debug(`>>> Entering mount(element=${element},authoredLabel=${authoredLabel})`);
+		consoleObservableLogger.debug(`<<< Exiting mount(element=${element},authoredLabel=${authoredLabel})`);
 		return new ChatRichLink(element, authoredLabel);
 	}
 
@@ -53,6 +56,7 @@ export class ChatRichLink implements IDisposable {
 		this.authoredLabel.className = 'chat-rich-link-label';
 		this.element.classList.add('chat-rich-link');
 		this._setDefaultOrder();
+		consoleObservableLogger.debug(`<<< Exiting constructor(element=${element},authoredLabel=${authoredLabel})`);
 	}
 
 	update(presentation: IChatLinkPresentation): void {
@@ -74,6 +78,8 @@ export class ChatRichLink implements IDisposable {
 			? [this._status.root, this.authoredLabel, this._title, this._detail, this._reference, this._changes.root, this._secondaryStatus.root]
 			: [this._icon, this.authoredLabel, this._title, this._detail, this._reference, this._changes.root, this._status.root, this._secondaryStatus.root]);
 		if (presentation.ariaLabel) {
+			consoleObservableLogger.debug(`>>> Entering update(presentation=${presentation})`);
+			consoleObservableLogger.debug(`<<< Exiting update(presentation=${presentation})`);
 			this.element.setAttribute('aria-label', presentation.ariaLabel);
 		} else {
 			this.element.removeAttribute('aria-label');
@@ -82,11 +88,14 @@ export class ChatRichLink implements IDisposable {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		disposeRichLinkStatus(this._status);
 		disposeRichLinkStatus(this._secondaryStatus);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private _setDefaultOrder(): void {
+		consoleObservableLogger.debug('>>> Entering _setDefaultOrder()');
 		patchDomNodes(this.element, [
 			this._icon,
 			this.authoredLabel,
@@ -97,6 +106,7 @@ export class ChatRichLink implements IDisposable {
 			this._status.root,
 			this._secondaryStatus.root,
 		]);
+		consoleObservableLogger.debug('<<< Exiting _setDefaultOrder()');
 	}
 }
 
@@ -106,11 +116,15 @@ export class ChatRichLinkDecorator extends Disposable {
 		private readonly _hoverService: IHoverService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_linkPresentationService=${_linkPresentationService},_hoverService=${_hoverService})`);
 	}
 
 	decorate(anchor: HTMLAnchorElement, href: string, store: DisposableStore): boolean {
 		const watcher = this._getLinkPresentationWatcher(href);
+		consoleObservableLogger.debug(`decorate(anchor=${anchor},href=${href},store=${store}): watcher → ${watcher}`);
 		if (watcher) {
+			consoleObservableLogger.debug(`>>> Entering decorate(anchor=${anchor},href=${href},store=${store})`);
+			consoleObservableLogger.debug(`<<< Exiting decorate(anchor=${anchor},href=${href},store=${store})`);
 			store.add(watcher);
 			return this._decorate(anchor, href, store, reader => watcher.presentation.read(reader) ?? createLoadingLinkPresentation(anchor.textContent || href, href));
 		}
@@ -124,12 +138,19 @@ export class ChatRichLinkDecorator extends Disposable {
 		readPresentation: (reader: IReader) => ILinkPresentation,
 	): boolean {
 		const authoredLabel = anchor.ownerDocument.createElement('span');
+		consoleObservableLogger.debug(`_decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation}): authoredLabel → ${authoredLabel}`);
 		authoredLabel.textContent = anchor.textContent || href;
 		const richLink = store.add(ChatRichLink.mount(anchor, authoredLabel));
+		consoleObservableLogger.debug(`_decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation}): richLink → ${richLink}`);
+		consoleObservableLogger.debug(`_decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation}): authoredLabel.textContent → ${authoredLabel.textContent}`);
 		let tooltip = href;
+		consoleObservableLogger.debug(`_decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation}): tooltip → ${tooltip}`);
 		store.add(autorun(reader => {
+			consoleObservableLogger.debug(`>>> Entering _decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation})`);
 			const presentation = readPresentation(reader);
 			tooltip = presentation.tooltip ?? href;
+			consoleObservableLogger.debug(`_decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation}): presentation → ${presentation}`);
+			consoleObservableLogger.debug(`<<< Exiting _decorate(anchor=${anchor},href=${href},store=${store},readPresentation=${readPresentation})`);
 			richLink.update(presentation);
 		}));
 		store.add(this._hoverService.setupManagedHover(getDefaultHoverDelegate('element'), anchor, () => tooltip));
@@ -137,13 +158,17 @@ export class ChatRichLinkDecorator extends Disposable {
 	}
 
 	private _getLinkPresentationWatcher(href: string): ILinkPresentationWatcher | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getLinkPresentationWatcher(href=${href})`);
 		let resource: URI;
 		try {
 			resource = URI.parse(href);
 		} catch {
+			consoleObservableLogger.error(`Exception in _getLinkPresentationWatcher(href=${href}): (no error binding)`);
 			return undefined;
 		}
 		const rule = this._linkPresentationService.getLinkPresentationRule(resource);
+		consoleObservableLogger.debug(`_getLinkPresentationWatcher(href=${href}): rule → ${rule}`);
+		consoleObservableLogger.debug(`<<< Exiting _getLinkPresentationWatcher(href=${href})`);
 		return rule ? this._linkPresentationService.createLinkPresentationWatcher(rule.id, resource) : undefined;
 	}
 }
@@ -188,21 +213,31 @@ function createRichLinkStatusDom(document: Document, className: string): IChatRi
 }
 
 function createRichLinkChangesDom(document: Document): IChatRichLinkChangesDom {
+	consoleObservableLogger.debug(`>>> Entering createRichLinkChangesDom(document=${document})`);
 	const root = document.createElement('span');
+	consoleObservableLogger.warn(`createRichLinkChangesDom(document=${document}): root → ${root}`);
 	root.className = 'chat-rich-link-changes';
 	const insertions = document.createElement('span');
+	consoleObservableLogger.debug(`createRichLinkChangesDom(document=${document}): insertions → ${insertions}`);
+	consoleObservableLogger.debug(`createRichLinkChangesDom(document=${document}): root.className → ${root.className}`);
+	consoleObservableLogger.debug(`createRichLinkChangesDom(document=${document}): insertions.className → ${insertions.className}`);
 	insertions.className = 'chat-rich-link-insertions';
 	const deletions = document.createElement('span');
+	consoleObservableLogger.debug(`createRichLinkChangesDom(document=${document}): deletions → ${deletions}`);
 	deletions.className = 'chat-rich-link-deletions';
 	root.append(insertions, deletions);
+	consoleObservableLogger.debug(`createRichLinkChangesDom(document=${document}): deletions.className → ${deletions.className}`);
+	consoleObservableLogger.debug(`<<< Exiting createRichLinkChangesDom(document=${document})`);
 	return { root, insertions, deletions };
 }
 
 function updateRichLinkChanges(dom: IChatRichLinkChangesDom, changes: IChatLinkPresentation['changes']): void {
 	if (!changes) {
+		consoleObservableLogger.debug(`>>> Entering updateRichLinkChanges(dom=${dom},changes=${changes})`);
 		dom.insertions.textContent = '';
 		dom.deletions.textContent = '';
 		dom.root.hidden = true;
+		consoleObservableLogger.debug(`<<< Exiting updateRichLinkChanges(dom=${dom},changes=${changes})`);
 		return;
 	}
 	dom.insertions.textContent = `+${changes.insertions}`;
@@ -239,20 +274,27 @@ function updateRichLinkStatus(
 }
 
 function resetRichLinkStatus(dom: IChatRichLinkStatusDom): void {
+	consoleObservableLogger.debug(`>>> Entering resetRichLinkStatus(dom=${dom})`);
 	dom.icon.hidden = false;
 	disposePixelSpinner(dom);
 	dom.label.textContent = '';
 	dom.root.hidden = true;
+	consoleObservableLogger.debug(`<<< Exiting resetRichLinkStatus(dom=${dom})`);
 }
 
 function disposeRichLinkStatus(dom: IChatRichLinkStatusDom): void {
+	consoleObservableLogger.debug(`>>> Entering disposeRichLinkStatus(dom=${dom})`);
 	disposePixelSpinner(dom);
+	consoleObservableLogger.debug(`<<< Exiting disposeRichLinkStatus(dom=${dom})`);
 }
 
 function disposePixelSpinner(dom: IChatRichLinkStatusDom): void {
+	consoleObservableLogger.debug(`>>> Entering disposePixelSpinner(dom=${dom})`);
 	dom.pixelSpinner?.element.remove();
 	dom.pixelSpinner?.dispose();
 	dom.pixelSpinner = undefined;
+	consoleObservableLogger.debug(`disposePixelSpinner(dom=${dom}): dom.pixelSpinner → ${dom.pixelSpinner}`);
+	consoleObservableLogger.debug(`disposePixelSpinner(dom=${dom}): dom.spinnerVariant → ${dom.spinnerVariant}`);
 	dom.spinnerVariant = undefined;
 }
 
@@ -278,6 +320,7 @@ function hasLeadingLifecycleStatus(presentation: IChatLinkPresentation): boolean
 		case 'pullRequest':
 			return statusKind === 'open' || statusKind === 'closed' || statusKind === 'merged' || statusKind === 'draft';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting hasLeadingLifecycleStatus(presentation=${presentation})`);
 			return false;
 	}
 }
@@ -312,7 +355,9 @@ function getRichLinkStatusIcon(
 }
 
 function createLoadingLinkPresentation(authoredLabel: string, href: string): ILinkPresentation {
+	consoleObservableLogger.debug(`>>> Entering createLoadingLinkPresentation(authoredLabel=${authoredLabel},href=${href})`);
 	const loading = localize('chat.richLink.loading', "Loading");
+	consoleObservableLogger.debug(`<<< Exiting createLoadingLinkPresentation(authoredLabel=${authoredLabel},href=${href})`);
 	return {
 		kind: 'resource',
 		status: { kind: 'pending', label: loading },
@@ -325,6 +370,7 @@ function patchDomNodes(parent: Node, nodes: readonly Node[]): void {
 	let domCursor: ChildNode | null = parent.firstChild;
 	let index = 0;
 	for (; index < nodes.length; index++) {
+		consoleObservableLogger.debug(`>>> Entering patchDomNodes(parent=${parent},nodes=${nodes})`);
 		if (domCursor !== nodes[index]) {
 			break;
 		}
@@ -345,5 +391,6 @@ function patchDomNodes(parent: Node, nodes: readonly Node[]): void {
 		const toRemove = domCursor;
 		domCursor = domCursor.nextSibling;
 		parent.removeChild(toRemove);
+		consoleObservableLogger.debug(`patchDomNodes(parent=${parent},nodes=${nodes}): domCursor → ${domCursor}`);
 	}
 }

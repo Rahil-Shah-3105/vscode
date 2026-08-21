@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export interface IParsedChatRequest {
 
 export namespace IParsedChatRequest {
 	export function equals(a: IParsedChatRequest, b: IParsedChatRequest): boolean {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
 		return a.text === b.text && arrayEquals(a.parts, b.parts, (p1, p2) =>
 			p1.kind === p2.kind &&
 			OffsetRange.equals(p1.range, p2.range) &&
@@ -43,9 +46,12 @@ export interface IParsedChatRequestPart {
 }
 
 export function getPromptText(request: IParsedChatRequest): { message: string; diff: number } {
+	consoleObservableLogger.debug(`>>> Entering getPromptText(request=${request})`);
 	const message = request.parts.map(r => r.promptText).join('').trimStart();
+	consoleObservableLogger.debug(`getPromptText(request=${request}): message → ${message}`);
 	const diff = request.text.length - message.length;
 
+	consoleObservableLogger.debug(`<<< Exiting getPromptText(request=${request})`);
 	return { message, diff };
 }
 
@@ -55,6 +61,8 @@ export class ChatRequestTextPart implements IParsedChatRequestPart {
 	constructor(readonly range: OffsetRange, readonly editorRange: IRange, readonly text: string) { }
 
 	get promptText(): string {
+		consoleObservableLogger.debug(`>>> Entering constructor(OffsetRange=${OffsetRange},IRange=${IRange},string=${string},displayText=${displayText})`);
+		consoleObservableLogger.debug(`constructor(OffsetRange=${OffsetRange},IRange=${IRange},string=${string},displayText=${displayText}): this.displayText → ${this.displayText}`);
 		return this.text;
 	}
 }
@@ -100,6 +108,8 @@ export class ChatRequestToolPart implements IParsedChatRequestPart {
 	}
 
 	toVariableEntry(): IChatRequestToolEntry {
+		consoleObservableLogger.debug('>>> Entering toVariableEntry()');
+		consoleObservableLogger.debug('<<< Exiting toVariableEntry()');
 		return { kind: 'tool', id: this.toolId, name: this.toolName, range: this.range, value: undefined, icon: ThemeIcon.isThemeIcon(this.icon) ? this.icon : undefined, fullName: this.displayName };
 	}
 }
@@ -235,6 +245,8 @@ export class ChatRequestDynamicVariablePart implements IParsedChatRequestPart {
 }
 
 export function reviveParsedChatRequest(serialized: IParsedChatRequest): IParsedChatRequest {
+	consoleObservableLogger.debug(`>>> Entering reviveParsedChatRequest(serialized=${serialized})`);
+	consoleObservableLogger.debug(`<<< Exiting reviveParsedChatRequest(serialized=${serialized})`);
 	return {
 		text: serialized.text,
 		parts: serialized.parts.map(part => {
@@ -321,16 +333,21 @@ export function reviveParsedChatRequest(serialized: IParsedChatRequest): IParsed
 }
 
 export function extractAgentAndCommand(parsed: IParsedChatRequest): { agentPart: ChatRequestAgentPart | undefined; commandPart: ChatRequestAgentSubcommandPart | undefined } {
+	consoleObservableLogger.debug(`>>> Entering extractAgentAndCommand(parsed=${parsed})`);
 	const agentPart = parsed.parts.find((r): r is ChatRequestAgentPart => r instanceof ChatRequestAgentPart);
+	consoleObservableLogger.debug(`extractAgentAndCommand(parsed=${parsed}): agentPart → ${agentPart}`);
 	const commandPart = parsed.parts.find((r): r is ChatRequestAgentSubcommandPart => r instanceof ChatRequestAgentSubcommandPart);
+	consoleObservableLogger.debug(`extractAgentAndCommand(parsed=${parsed}): commandPart → ${commandPart}`);
 	return { agentPart, commandPart };
 }
 
 export function formatChatQuestion(chatAgentService: IChatAgentService, location: ChatAgentLocation, prompt: string, participant: string | null = null, command: string | null = null): string | undefined {
 	let question = '';
 	if (participant && participant !== chatAgentService.getDefaultAgent(location)?.id) {
+		consoleObservableLogger.debug(`>>> Entering formatChatQuestion(chatAgentService=${chatAgentService},location=${location},prompt=${prompt},participant=${participant},command=${command})`);
 		const agent = chatAgentService.getAgent(participant);
 		if (!agent) {
+			consoleObservableLogger.debug(`formatChatQuestion(chatAgentService=${chatAgentService},location=${location},prompt=${prompt},participant=${participant},command=${command}): agent → ${agent}`);
 			// Refers to agent that doesn't exist
 			return undefined;
 		}

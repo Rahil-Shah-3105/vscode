@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as glob from '../../../../base/common/glob.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { GroupIdentifier, ISaveOptions, IMoveResult, IRevertOptions, EditorInputCapabilities, Verbosity, IUntypedEditorInput, IFileLimitedEditorInputOptions, isResourceEditorInput } from '../../../common/editor.js';
 import { EditorInput } from '../../../common/editor/editorInput.js';
 import { INotebookService, SimpleNotebookProviderInfo } from './notebookService.js';
@@ -47,10 +48,12 @@ export interface NotebookEditorInputOptions {
 export class NotebookEditorInput extends AbstractResourceEditorInput {
 
 	static getOrCreate(instantiationService: IInstantiationService, resource: URI, preferredResource: URI | undefined, viewType: string, options: NotebookEditorInputOptions = {}) {
+		consoleObservableLogger.debug(`>>> Entering getOrCreate(instantiationService=${instantiationService},resource=${resource},preferredResource=${preferredResource},viewType=${viewType},options=${options})`);
 		const editor = instantiationService.createInstance(NotebookEditorInput, resource, preferredResource, viewType, options);
 		if (preferredResource) {
 			editor.setPreferredResource(preferredResource);
 		}
+		consoleObservableLogger.debug(`getOrCreate(instantiationService=${instantiationService},resource=${resource},preferredResource=${preferredResource},viewType=${viewType},options=${options}): editor → ${editor}`);
 		return editor;
 	}
 
@@ -116,6 +119,7 @@ export class NotebookEditorInput extends AbstractResourceEditorInput {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._sideLoadedListener.dispose();
 		this.editorModelReference?.dispose();
 		this.editorModelReference = null;
@@ -170,7 +174,9 @@ export class NotebookEditorInput extends AbstractResourceEditorInput {
 	}
 
 	override isDirty() {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
 		if (!this.editorModelReference) {
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 			return this._defaultDirtyState;
 		}
 		return this.editorModelReference.object.isDirty();
@@ -250,8 +256,11 @@ export class NotebookEditorInput extends AbstractResourceEditorInput {
 	}
 
 	private async _suggestName(provider: NotebookProviderInfo) {
+		consoleObservableLogger.debug(`>>> Entering _suggestName(provider=${provider})`);
 		const resource = await this.ensureAbsolutePath(this.ensureProviderExtension(provider));
 		const remoteAuthority = this.environmentService.remoteAuthority;
+		consoleObservableLogger.debug(`_suggestName(provider=${provider}): resource → ${resource}`);
+		consoleObservableLogger.debug(`_suggestName(provider=${provider}): remoteAuthority → ${remoteAuthority}`);
 		return toLocalResource(resource, remoteAuthority, this.pathService.defaultUriScheme);
 	}
 
@@ -265,10 +274,13 @@ export class NotebookEditorInput extends AbstractResourceEditorInput {
 	}
 
 	private ensureProviderExtension(provider: NotebookProviderInfo) {
+		consoleObservableLogger.debug(`>>> Entering ensureProviderExtension(provider=${provider})`);
 		const firstSelector = provider.selectors[0];
 		let selectorStr = firstSelector && typeof firstSelector === 'string' ? firstSelector : undefined;
+		consoleObservableLogger.debug(`ensureProviderExtension(provider=${provider}): selectorStr → ${selectorStr}`);
 		if (!selectorStr && firstSelector) {
 			const include = (firstSelector as { include?: string }).include;
+			consoleObservableLogger.debug(`ensureProviderExtension(provider=${provider}): include → ${include}`);
 			if (typeof include === 'string') {
 				selectorStr = include;
 			}
@@ -277,6 +289,7 @@ export class NotebookEditorInput extends AbstractResourceEditorInput {
 		const resource = this.resource;
 		if (selectorStr) {
 			const matches = /^\*\.([A-Za-z_-]*)$/.exec(selectorStr);
+			consoleObservableLogger.debug(`ensureProviderExtension(provider=${provider}): matches → ${matches}`);
 			if (matches && matches.length > 1) {
 				const fileExt = matches[1];
 				if (!resource.path.endsWith(fileExt)) {
@@ -285,6 +298,7 @@ export class NotebookEditorInput extends AbstractResourceEditorInput {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting ensureProviderExtension(provider=${provider})`);
 		return resource;
 	}
 

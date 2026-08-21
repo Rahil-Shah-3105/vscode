@@ -9,6 +9,7 @@ import { AgentSession, CODEX_AGENT_PROVIDER_ID } from '../common/agent.js';
 import { toCommandCompletionAttachmentMeta } from '../common/meta/agentCompletionAttachmentMeta.js';
 import { CompletionItem, CompletionItemKind, CompletionsParams } from '../common/state/protocol/commands.js';
 import type { URI } from '../common/state/protocol/common/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { MessageAttachmentKind } from '../common/state/protocol/state.js';
 import { CompletionTriggerCharacter, IAgentHostCompletionItemProvider } from './agentHostCompletions.js';
 import { extractLeadingSlashToken, matchesSlashCompletion } from './agentHostSlashCompletion.js';

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,7 @@ export interface IUpgradeRequestResponse {
  * `undefined` when the current process was not spawned by one.
  */
 export function getAgentHostManagementSocketPath(): string | undefined {
+	consoleObservableLogger.debug('>>> Entering getAgentHostManagementSocketPath()');
 	const value = process.env[VSCODE_AGENT_HOST_MANAGEMENT_SOCKET_ENV];
 	return value && value.length > 0 ? value : undefined;
 }
@@ -52,11 +54,16 @@ export function getAgentHostManagementSocketPath(): string | undefined {
  */
 export async function requestAgentHostUpgrade(socketPath = getAgentHostManagementSocketPath()): Promise<IUpgradeRequestResponse> {
 	const http = await import('http');
+	consoleObservableLogger.debug(`requestAgentHostUpgrade(socketPath=${socketPath}): http → ${http}`);
 
 	if (!socketPath) {
+		consoleObservableLogger.debug(`>>> Entering requestAgentHostUpgrade(socketPath=${socketPath})`);
+		consoleObservableLogger.error(`Exception in requestAgentHostUpgrade(socketPath=${socketPath}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting requestAgentHostUpgrade(socketPath=${socketPath})`);
 		return Promise.reject(new Error(`Cannot request upgrade: ${VSCODE_AGENT_HOST_MANAGEMENT_SOCKET_ENV} is not set.`));
 	}
 	return new Promise<IUpgradeRequestResponse>((resolve, reject) => {
+	const _start = Date.now();
 		const req = http.request({
 			socketPath,
 			method: 'POST',
@@ -84,6 +91,7 @@ export async function requestAgentHostUpgrade(socketPath = getAgentHostManagemen
 			res.on('error', reject);
 		});
 		req.once('error', reject);
+		consoleObservableLogger.info(`requestAgentHostUpgrade(socketPath=${socketPath}): API call took ${Date.now() - _start} ms`);
 		req.end();
 	});
 }

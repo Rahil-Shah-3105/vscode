@@ -14,6 +14,7 @@ import { ITerminalInstance } from '../../terminal/browser/terminal.js';
 import { MarkerSeverity } from '../../../../platform/markers/common/markers.js';
 import { spinningLoading } from '../../../../platform/theme/common/iconRegistry.js';
 import type { IMarker } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { AccessibilitySignal, IAccessibilitySignalService } from '../../../../platform/accessibilitySignal/browser/accessibilitySignalService.js';
 import { ITerminalStatus } from '../../terminal/common/terminal.js';
 
@@ -41,7 +42,9 @@ export class TaskTerminalStatus extends Disposable {
 	private _marker: IMarker | undefined;
 	constructor(@ITaskService taskService: ITaskService, @IAccessibilitySignalService private readonly _accessibilitySignalService: IAccessibilitySignalService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(ITaskService=${ITaskService},IAccessibilitySignalService=${IAccessibilitySignalService})`);
 		this._register(taskService.onDidStateChange((event) => {
+			consoleObservableLogger.debug(`<<< Exiting constructor(ITaskService=${ITaskService},IAccessibilitySignalService=${IAccessibilitySignalService})`);
 			switch (event.kind) {
 				case TaskEventKind.ProcessStarted:
 				case TaskEventKind.Active: this.eventActive(event); break;
@@ -52,9 +55,11 @@ export class TaskTerminalStatus extends Disposable {
 	}
 
 	addTerminal(task: Task, terminal: ITerminalInstance, problemMatcher: AbstractProblemCollector) {
+		consoleObservableLogger.debug(`>>> Entering addTerminal(task=${task},terminal=${terminal},problemMatcher=${problemMatcher})`);
 		const status: ITerminalStatus = { id: TASK_TERMINAL_STATUS_ID, severity: Severity.Info };
 		terminal.statusList.add(status);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`addTerminal(task=${task},terminal=${terminal},problemMatcher=${problemMatcher}): store → ${store}`);
 		store.add(problemMatcher.onDidFindFirstMatch(() => {
 			this._marker = terminal.registerMarker();
 			if (this._marker) {
@@ -71,8 +76,10 @@ export class TaskTerminalStatus extends Disposable {
 			this._marker = undefined;
 		}));
 
+		consoleObservableLogger.debug(`addTerminal(task=${task},terminal=${terminal},problemMatcher=${problemMatcher}): this._marker → ${this._marker}`);
 		store.add(terminal.onDisposed(() => {
 			this.terminalMap.deleteAndDispose(terminal.instanceId);
+			consoleObservableLogger.debug(`<<< Exiting addTerminal(task=${task},terminal=${terminal},problemMatcher=${problemMatcher})`);
 		}));
 
 		this.terminalMap.set(terminal.instanceId, {
@@ -82,24 +89,31 @@ export class TaskTerminalStatus extends Disposable {
 			problemMatcher,
 			taskRunEnded: false,
 			dispose() {
+				consoleObservableLogger.debug('>>> Entering dispose()');
 				store.dispose();
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			},
 		});
 	}
 
 	private terminalFromEvent(event: { terminalId: number | undefined }): ITerminalData | undefined {
 		if (!Object.hasOwn(event, 'terminalId') || !event.terminalId) {
+			consoleObservableLogger.debug(`>>> Entering terminalFromEvent(event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting terminalFromEvent(event=${event})`);
 			return undefined;
 		}
 		return this.terminalMap.get(event.terminalId);
 	}
 
 	private eventEnd(event: ITaskProcessEndedEvent) {
+		consoleObservableLogger.debug(`>>> Entering eventEnd(event=${event})`);
 		const terminalData = this.terminalFromEvent(event);
 		if (!terminalData) {
+			consoleObservableLogger.debug(`eventEnd(event=${event}): terminalData → ${terminalData}`);
 			return;
 		}
 		terminalData.taskRunEnded = true;
+		consoleObservableLogger.debug(`eventEnd(event=${event}): terminalData.taskRunEnded → ${terminalData.taskRunEnded}`);
 		terminalData.terminal.statusList.remove(terminalData.status);
 		if ((event.exitCode === 0) && (!terminalData.problemMatcher.maxMarkerSeverity || terminalData.problemMatcher.maxMarkerSeverity < MarkerSeverity.Warning)) {
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.taskCompleted);
@@ -119,11 +133,14 @@ export class TaskTerminalStatus extends Disposable {
 		} else if (terminalData.problemMatcher.maxMarkerSeverity === MarkerSeverity.Info) {
 			terminalData.terminal.statusList.add(INFO_TASK_STATUS);
 		}
+		consoleObservableLogger.debug(`<<< Exiting eventEnd(event=${event})`);
 	}
 
 	private eventInactive(event: ITaskGeneralEvent) {
+		consoleObservableLogger.debug(`>>> Entering eventInactive(event=${event})`);
 		const terminalData = this.terminalFromEvent(event);
 		if (!terminalData || !terminalData.problemMatcher || terminalData.taskRunEnded) {
+			consoleObservableLogger.debug(`eventInactive(event=${event}): terminalData → ${terminalData}`);
 			return;
 		}
 		terminalData.terminal.statusList.remove(terminalData.status);
@@ -138,18 +155,23 @@ export class TaskTerminalStatus extends Disposable {
 		} else if (terminalData.problemMatcher.maxMarkerSeverity === MarkerSeverity.Info) {
 			terminalData.terminal.statusList.add(INFO_INACTIVE_TASK_STATUS);
 		}
+		consoleObservableLogger.debug(`<<< Exiting eventInactive(event=${event})`);
 	}
 
 	private eventActive(event: ITaskGeneralEvent | ITaskProcessStartedEvent) {
+		consoleObservableLogger.debug(`>>> Entering eventActive(event=${event})`);
 		const terminalData = this.terminalFromEvent(event);
 		if (!terminalData) {
+			consoleObservableLogger.debug(`eventActive(event=${event}): terminalData → ${terminalData}`);
 			return;
 		}
 		terminalData.taskRunEnded = false;
+		consoleObservableLogger.debug(`eventActive(event=${event}): terminalData.taskRunEnded → ${terminalData.taskRunEnded}`);
 		terminalData.terminal.statusList.remove(terminalData.status);
 		// We don't want to show an infinite status for a background task that doesn't have a problem matcher.
 		if ((terminalData.problemMatcher instanceof StartStopProblemCollector) || (terminalData.problemMatcher?.problemMatchers.length > 0) || event.runType === TaskRunType.SingleRun) {
 			terminalData.terminal.statusList.add(ACTIVE_TASK_STATUS);
 		}
+		consoleObservableLogger.debug(`<<< Exiting eventActive(event=${event})`);
 	}
 }

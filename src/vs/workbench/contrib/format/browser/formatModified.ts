@@ -14,6 +14,7 @@ import { IEditorWorkerService } from '../../../../editor/common/services/editorW
 import { ITextModelService } from '../../../../editor/common/services/resolverService.js';
 import { formatDocumentRangesWithSelectedProvider, FormattingMode } from '../../../../editor/contrib/format/browser/format.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { Progress } from '../../../../platform/progress/common/progress.js';
@@ -28,16 +29,21 @@ registerEditorAction(class FormatModifiedAction extends EditorAction {
 			label: nls.localize2('formatChanges', "Format Modified Lines"),
 			precondition: ContextKeyExpr.and(EditorContextKeys.writable, EditorContextKeys.hasDocumentSelectionFormattingProvider),
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> {
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): instaService → ${instaService}`);
 
 		if (!editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 			return;
 		}
 
 		const ranges = await instaService.invokeFunction(getModifiedRanges, editor.getModel());
+		consoleObservableLogger.debug(`run(accessor=${accessor},editor=${editor}): ranges → ${ranges}`);
 		if (isNonEmptyArray(ranges)) {
 			return instaService.invokeFunction(
 				formatDocumentRangesWithSelectedProvider, editor, ranges,
@@ -50,11 +56,17 @@ registerEditorAction(class FormatModifiedAction extends EditorAction {
 
 export async function getModifiedRanges(accessor: ServicesAccessor, modified: ITextModel): Promise<Range[] | undefined | null> {
 	const quickDiffService = accessor.get(IQuickDiffService);
+	consoleObservableLogger.debug(`getModifiedRanges(accessor=${accessor},modified=${modified}): quickDiffService → ${quickDiffService}`);
 	const workerService = accessor.get(IEditorWorkerService);
+	consoleObservableLogger.debug(`getModifiedRanges(accessor=${accessor},modified=${modified}): workerService → ${workerService}`);
 	const modelService = accessor.get(ITextModelService);
+	consoleObservableLogger.debug(`getModifiedRanges(accessor=${accessor},modified=${modified}): modelService → ${modelService}`);
 
 	const original = await getOriginalResource(quickDiffService, modified.uri, modified.getLanguageId(), shouldSynchronizeModel(modified));
+	consoleObservableLogger.debug(`getModifiedRanges(accessor=${accessor},modified=${modified}): original → ${original}`);
 	if (!original) {
+		consoleObservableLogger.debug(`>>> Entering getModifiedRanges(accessor=${accessor},modified=${modified})`);
+		consoleObservableLogger.debug(`<<< Exiting getModifiedRanges(accessor=${accessor},modified=${modified})`);
 		return null; // let undefined signify no changes, null represents no source control (there's probably a better way, but I can't think of one rn)
 	}
 
@@ -65,6 +77,7 @@ export async function getModifiedRanges(accessor: ServicesAccessor, modified: IT
 			return undefined;
 		}
 		const changes = await workerService.computeDirtyDiff(original, modified.uri, false);
+		consoleObservableLogger.debug(`getModifiedRanges(accessor=${accessor},modified=${modified}): changes → ${changes}`);
 		if (!isNonEmptyArray(changes)) {
 			return undefined;
 		}

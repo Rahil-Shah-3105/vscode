@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,6 +14,10 @@ export function es5ClassCompat(target: Function): any {
 	const interceptFunctions = {
 		apply: function (...args: any[]): any {
 			if (args.length === 0) {
+				consoleObservableLogger.debug(`>>> Entering es5ClassCompat(target=${target})`);
+				consoleObservableLogger.debug(`>>> Entering apply(args=${args})`);
+				consoleObservableLogger.debug(`<<< Exiting apply(args=${args})`);
+				consoleObservableLogger.debug(`<<< Exiting es5ClassCompat(target=${target})`);
 				return Reflect.construct(target, []);
 			} else {
 				const argsList = args.length === 1 ? [] : args[1];
@@ -21,6 +26,8 @@ export function es5ClassCompat(target: Function): any {
 		},
 		call: function (...args: any[]): any {
 			if (args.length === 0) {
+				consoleObservableLogger.debug(`>>> Entering call(args=${args})`);
+				consoleObservableLogger.debug(`<<< Exiting call(args=${args})`);
 				return Reflect.construct(target, []);
 			} else {
 				const [thisArg, ...restArgs] = args;

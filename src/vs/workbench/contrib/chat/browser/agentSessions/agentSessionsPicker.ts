@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -30,7 +31,9 @@ export interface IAgentSessionArchiveButtons {
 }
 
 export function createAgentSessionArchiveButtons(configurationService: IConfigurationService): IAgentSessionArchiveButtons {
+	consoleObservableLogger.debug(`>>> Entering createAgentSessionArchiveButtons(configurationService=${configurationService})`);
 	const presentation = getChatSessionArchiveActionPresentation(getChatSessionArchiveActionWording(configurationService));
+	consoleObservableLogger.debug(`<<< Exiting createAgentSessionArchiveButtons(configurationService=${configurationService})`);
 	return {
 		archive: {
 			iconClass: ThemeIcon.asClassName(presentation.archive.icon),
@@ -54,10 +57,15 @@ export const deleteButton: IQuickInputButton = {
 };
 
 export function getSessionDescription(session: IAgentSession): string {
+	consoleObservableLogger.debug(`>>> Entering getSessionDescription(session=${session})`);
 	const descriptionText = typeof session.description === 'string' ? session.description : session.description ? renderAsPlaintext(session.description) : undefined;
+	consoleObservableLogger.debug(`getSessionDescription(session=${session}): descriptionText → ${descriptionText}`);
 	const timeAgo = sessionDateFromNow(session.timing.created);
+	consoleObservableLogger.debug(`getSessionDescription(session=${session}): timeAgo → ${timeAgo}`);
 	const descriptionParts = [descriptionText, session.providerLabel, timeAgo].filter(part => !!part);
+	consoleObservableLogger.debug(`getSessionDescription(session=${session}): descriptionParts → ${descriptionParts}`);
 
+	consoleObservableLogger.debug(`<<< Exiting getSessionDescription(session=${session})`);
 	return descriptionParts.join(' • ');
 }
 
@@ -65,7 +73,9 @@ export function getSessionButtons(session: IAgentSession, archiveButtons: IAgent
 	const buttons: IQuickInputButton[] = [];
 
 	if (isLocalAgentSessionItem(session)) {
+		consoleObservableLogger.debug(`>>> Entering getSessionButtons(session=${session},archiveButtons=${archiveButtons})`);
 		buttons.push(renameButton);
+		consoleObservableLogger.debug(`<<< Exiting getSessionButtons(session=${session},archiveButtons=${archiveButtons})`);
 		buttons.push(deleteButton);
 	} else if (isAgentHostAgentSessionItem(session)) {
 		buttons.push(renameButton);
@@ -76,6 +86,8 @@ export function getSessionButtons(session: IAgentSession, archiveButtons: IAgent
 }
 
 export function shouldShowSessionInPicker(session: IAgentSession, filter: IAgentSessionsFilter): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldShowSessionInPicker(session=${session},filter=${filter})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldShowSessionInPicker(session=${session},filter=${filter})`);
 	return !session.isArchived() && !filter.exclude(session);
 }
 
@@ -99,15 +111,21 @@ export class AgentSessionsPicker {
 
 	async pickAgentSession(): Promise<void> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`pickAgentSession(): disposables → ${disposables}`);
 		const picker = disposables.add(this.quickInputService.createQuickPick<ISessionPickItem>({ useSeparators: true }));
+		consoleObservableLogger.debug(`pickAgentSession(): picker → ${picker}`);
 		const filter = disposables.add(this.instantiationService.createInstance(AgentSessionsFilter, {}));
+		consoleObservableLogger.debug(`pickAgentSession(): filter → ${filter}`);
 
 		picker.anchor = this.anchor;
+		consoleObservableLogger.debug(`pickAgentSession(): picker.anchor → ${picker.anchor}`);
 		picker.items = this.createPickerItems(filter);
 		picker.canAcceptInBackground = true;
+		consoleObservableLogger.debug(`pickAgentSession(): picker.canAcceptInBackground → ${picker.canAcceptInBackground}`);
 		picker.placeholder = localize('chatAgentPickerPlaceholder', "Search agent sessions by name");
 
 		disposables.add(picker.onDidAccept(e => {
+			consoleObservableLogger.debug('>>> Entering pickAgentSession()');
 			const pick = picker.selectedItems[0];
 			if (pick) {
 				const openOptions: ISessionOpenOptions = {
@@ -127,11 +145,13 @@ export class AgentSessionsPicker {
 
 			if (!e.inBackground) {
 				picker.hide();
+			consoleObservableLogger.debug('<<< Exiting pickAgentSession()');
 			}
 		}));
 
 		disposables.add(picker.onDidTriggerItemButton(async e => {
 			const session = e.item.session;
+			consoleObservableLogger.debug(`pickAgentSession(): session → ${session}`);
 
 			let reopenResolved: boolean = false;
 			if (e.button === renameButton) {
@@ -142,6 +162,7 @@ export class AgentSessionsPicker {
 				await this.commandService.executeCommand(AGENT_SESSION_DELETE_ACTION_ID, session);
 			} else {
 				const newArchivedState = !session.isArchived();
+				consoleObservableLogger.debug(`pickAgentSession(): newArchivedState → ${newArchivedState}`);
 				session.setArchived(newArchivedState);
 			}
 
@@ -162,12 +183,15 @@ export class AgentSessionsPicker {
 			.filter(session => shouldShowSessionInPicker(session, filter))
 			.sort(this.sorter.compare.bind(this.sorter));
 		const items: (ISessionPickItem | IQuickPickSeparator)[] = [];
+		consoleObservableLogger.debug(`createPickerItems(filter=${filter}): sessions → ${sessions}`);
 
 		const groupedSessions = groupAgentSessionsByDate(sessions);
 		for (const group of groupedSessions.values()) {
+			consoleObservableLogger.debug(`>>> Entering createPickerItems(filter=${filter})`);
 			if (group.sessions.length > 0) {
 				items.push({ type: 'separator', label: group.label });
 				items.push(...group.sessions.map(session => this.toPickItem(session)));
+			consoleObservableLogger.debug(`<<< Exiting createPickerItems(filter=${filter})`);
 			}
 		}
 
@@ -175,9 +199,12 @@ export class AgentSessionsPicker {
 	}
 
 	private toPickItem(session: IAgentSession): ISessionPickItem {
+		consoleObservableLogger.debug(`>>> Entering toPickItem(session=${session})`);
 		const description = getSessionDescription(session);
+		consoleObservableLogger.debug(`toPickItem(session=${session}): description → ${description}`);
 		const buttons = getSessionButtons(session, createAgentSessionArchiveButtons(this.configurationService));
 
+		consoleObservableLogger.debug(`<<< Exiting toPickItem(session=${session})`);
 		return {
 			id: session.resource.toString(),
 			label: session.label,

@@ -13,6 +13,7 @@ import { ISessionDatabase } from '../../common/sessionDataService.js';
 import { buildSessionDbUri } from '../../common/sessionDbUri.js';
 import { FileEditKind, ToolResultContentType, type ToolResultFileEditContent } from '../../common/state/sessionState.js';
 import type { IAgentHostClientTelemetryContext } from '../../common/agentHostTelemetry.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { extractAiChunks } from './editChunkExtractor.js';
 import { IEditSurvivalReporterFactory } from './editSurvivalReporter.js';
 import { IEditArcReporterService } from './editArcReporter.js';
@@ -61,12 +62,15 @@ export class FileEditTracker {
 	 */
 	async trackEditStart(filePath: string, mode?: string): Promise<void> {
 		const snapshotDone = this._readFileWithExistence(filePath);
+		consoleObservableLogger.debug(`trackEditStart(filePath=${filePath},mode=${mode}): snapshotDone → ${snapshotDone}`);
 		const entry = {
 			beforeContent: VSBuffer.fromString(''),
 			beforeExisted: false,
 			mode,
 			snapshotDone: snapshotDone.then(({ content, existed }) => {
+				consoleObservableLogger.debug(`>>> Entering trackEditStart(filePath=${filePath},mode=${mode})`);
 				entry.beforeContent = content;
+				consoleObservableLogger.debug(`<<< Exiting trackEditStart(filePath=${filePath},mode=${mode})`);
 				entry.beforeExisted = existed;
 			}),
 		};
@@ -83,7 +87,10 @@ export class FileEditTracker {
 	 */
 	async completeEdit(filePath: string): Promise<void> {
 		const pending = this._pendingEdits.get(filePath);
+		consoleObservableLogger.debug(`completeEdit(filePath=${filePath}): pending → ${pending}`);
 		if (!pending) {
+			consoleObservableLogger.debug(`>>> Entering completeEdit(filePath=${filePath})`);
+			consoleObservableLogger.debug(`<<< Exiting completeEdit(filePath=${filePath})`);
 			return;
 		}
 		this._pendingEdits.delete(filePath);
@@ -111,7 +118,11 @@ export class FileEditTracker {
 	 */
 	async takeCompletedEdit(turnId: string, toolCallId: string, filePath: string, toolName: string, toolInput: unknown, modelId: string | undefined, clientContext?: IAgentHostClientTelemetryContext): Promise<ToolResultFileEditContent | undefined> {
 		const edit = this._completedEdits.get(filePath);
+		consoleObservableLogger.debug(`takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): edit → ${edit}`);
 		if (!edit) {
+			consoleObservableLogger.debug(`>>> Entering takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext})`);
+			consoleObservableLogger.error(`Exception in takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): ${(err as Error).message}`, err);
+			consoleObservableLogger.debug(`<<< Exiting takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext})`);
 			return undefined;
 		}
 		this._completedEdits.delete(filePath);
@@ -123,8 +134,11 @@ export class FileEditTracker {
 		const beforeBytes = edit.beforeContent.buffer;
 		const afterBytes = edit.afterContent.buffer;
 		const beforeText = edit.beforeContent.toString();
+		consoleObservableLogger.debug(`takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): beforeText → ${beforeText}`);
 		const afterText = edit.afterContent.toString();
+		consoleObservableLogger.debug(`takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): afterText → ${afterText}`);
 		const completionTime = Date.now();
+		consoleObservableLogger.debug(`takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): completionTime → ${completionTime}`);
 
 		const isCreate = !edit.beforeExisted && afterBytes.length > 0;
 
@@ -133,6 +147,7 @@ export class FileEditTracker {
 		let changes: readonly IOffsetEdit[] = [];
 		try {
 			const counts = await this._diffComputeService.computeDiffCounts(beforeText, afterText);
+			consoleObservableLogger.debug(`takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): counts → ${counts}`);
 			addedLines = counts.added;
 			removedLines = isCreate ? 0 : counts.removed;
 			changes = counts.changes;
@@ -217,6 +232,7 @@ export class FileEditTracker {
 			this._logService.warn(`[FileEditTracker] Failed to start ARC telemetry: ${filePath}`, error);
 		});
 
+		consoleObservableLogger.debug(`takeCompletedEdit(turnId=${turnId},toolCallId=${toolCallId},filePath=${filePath},toolName=${toolName},toolInput=${toolInput},modelId=${modelId},clientContext=${clientContext}): initialEdit → ${initialEdit}`);
 		if (!marker) {
 			return content;
 		}
@@ -228,15 +244,20 @@ export class FileEditTracker {
 	}
 
 	async flushAttribution(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering flushAttribution()');
 		await this._editAttributionService.flushSession(this._sessionUri);
+		consoleObservableLogger.debug('<<< Exiting flushAttribution()');
 	}
 
 	private async _readFile(filePath: string): Promise<VSBuffer> {
 		try {
 			const content = await this._fileService.readFile(URI.file(filePath));
+			consoleObservableLogger.debug(`_readFile(filePath=${filePath}): content → ${content}`);
 			return content.value;
 		} catch (err) {
 			this._logService.trace(`[FileEditTracker] Could not read file for snapshot: ${filePath}`, err);
+			consoleObservableLogger.debug(`>>> Entering _readFile(filePath=${filePath})`);
+			consoleObservableLogger.debug(`<<< Exiting _readFile(filePath=${filePath})`);
 			return VSBuffer.fromString('');
 		}
 	}
@@ -244,9 +265,12 @@ export class FileEditTracker {
 	private async _readFileWithExistence(filePath: string): Promise<{ content: VSBuffer; existed: boolean }> {
 		try {
 			const content = await this._fileService.readFile(URI.file(filePath));
+			consoleObservableLogger.debug(`_readFileWithExistence(filePath=${filePath}): content → ${content}`);
 			return { content: content.value, existed: true };
 		} catch (err) {
+			consoleObservableLogger.debug(`>>> Entering _readFileWithExistence(filePath=${filePath})`);
 			this._logService.trace(`[FileEditTracker] Could not read file for snapshot: ${filePath}`, err);
+			consoleObservableLogger.debug(`<<< Exiting _readFileWithExistence(filePath=${filePath})`);
 			return { content: VSBuffer.fromString(''), existed: false };
 		}
 	}

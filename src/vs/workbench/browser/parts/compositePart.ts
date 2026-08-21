@@ -36,6 +36,7 @@ import { IBaseActionViewItemOptions } from '../../../base/browser/ui/actionbar/a
 import { IHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegate.js';
 import { createInstantHoverDelegate, getDefaultHoverDelegate } from '../../../base/browser/ui/hover/hoverDelegateFactory.js';
 import type { IHoverService } from '../../../platform/hover/browser/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface ICompositeTitleLabel {
 
@@ -112,11 +113,13 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Check if composite already visible and just focus in that case
 		if (this.activeComposite?.getId() === id) {
+			consoleObservableLogger.debug(`>>> Entering openComposite(id=${id},focus=${focus})`);
 			if (focus) {
 				this.activeComposite.focus();
 			}
 
 			// Fullfill promise with composite that is being opened
+			consoleObservableLogger.debug(`<<< Exiting openComposite(id=${id},focus=${focus})`);
 			return this.activeComposite;
 		}
 
@@ -135,8 +138,11 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		const currentCompositeOpenToken = defaultGenerator.nextId();
 		this.currentCompositeOpenToken = currentCompositeOpenToken;
 
+		consoleObservableLogger.debug(`doOpenComposite(id=${id},focus=${focus}): this.currentCompositeOpenToken → ${this.currentCompositeOpenToken}`);
 		// Hide current
 		if (this.activeComposite) {
+			consoleObservableLogger.debug(`>>> Entering doOpenComposite(id=${id},focus=${focus})`);
+			consoleObservableLogger.debug(`<<< Exiting doOpenComposite(id=${id},focus=${focus})`);
 			this.hideActiveComposite();
 		}
 
@@ -145,6 +151,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Create composite
 		const composite = this.createComposite(id, true);
+		consoleObservableLogger.debug(`doOpenComposite(id=${id},focus=${focus}): composite → ${composite}`);
 
 		// Check if another composite opened meanwhile and return in that case
 		if ((this.currentCompositeOpenToken !== currentCompositeOpenToken) || (this.activeComposite && this.activeComposite.getId() !== composite.getId())) {
@@ -179,28 +186,37 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Check if composite is already created
 		const compositeItem = this.instantiatedCompositeItems.get(id);
+		consoleObservableLogger.debug(`createComposite(id=${id},isActive=${isActive}): compositeItem → ${compositeItem}`);
 		if (compositeItem) {
+			consoleObservableLogger.debug(`>>> Entering createComposite(id=${id},isActive=${isActive})`);
+			consoleObservableLogger.debug(`<<< Exiting createComposite(id=${id},isActive=${isActive})`);
 			return compositeItem.composite;
 		}
 
 		// Instantiate composite from registry otherwise
 		const compositeDescriptor = this.registry.getComposite(id);
+		consoleObservableLogger.debug(`createComposite(id=${id},isActive=${isActive}): compositeDescriptor → ${compositeDescriptor}`);
 		if (compositeDescriptor) {
 			const disposable = new DisposableStore();
+			consoleObservableLogger.debug(`createComposite(id=${id},isActive=${isActive}): disposable → ${disposable}`);
 			const that = this;
 			const compositeProgressIndicator = disposable.add(new ScopedProgressIndicator(assertReturnsDefined(this.progressBar), disposable.add(new class extends AbstractProgressScope {
 				constructor() {
 					super(compositeDescriptor!.id, !!isActive);
+					consoleObservableLogger.debug('>>> Entering constructor()');
 					this._register(that.onDidCompositeOpen.event(e => this.onScopeOpened(e.composite.getId())));
 					this._register(that.onDidCompositeClose.event(e => this.onScopeClosed(e.getId())));
+					consoleObservableLogger.debug('<<< Exiting constructor()');
 				}
 			}())));
 			const compositeInstantiationService = disposable.add(this.instantiationService.createChild(new ServiceCollection(
 				[IEditorProgressService, compositeProgressIndicator] // provide the editor progress service for any editors instantiated within the composite
 			)));
 
+			consoleObservableLogger.debug(`createComposite(id=${id},isActive=${isActive}): compositeInstantiationService → ${compositeInstantiationService}`);
 			const composite = compositeDescriptor.instantiate(compositeInstantiationService);
 
+			consoleObservableLogger.debug(`createComposite(id=${id},isActive=${isActive}): composite → ${composite}`);
 			// Remember as Instantiated
 			this.instantiatedCompositeItems.set(id, { composite, disposable, progress: compositeProgressIndicator });
 
@@ -218,9 +234,13 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		// Remember Composite
 		this.activeComposite = composite;
 
+		consoleObservableLogger.debug(`showComposite(composite=${composite}): this.activeComposite → ${this.activeComposite}`);
 		// Store in preferences
 		const id = this.activeComposite.getId();
+		consoleObservableLogger.debug(`showComposite(composite=${composite}): id → ${id}`);
 		if (id !== this.defaultCompositeId) {
+			consoleObservableLogger.debug(`>>> Entering showComposite(composite=${composite})`);
+			consoleObservableLogger.debug(`<<< Exiting showComposite(composite=${composite})`);
 			this.storageService.store(this.activeCompositeSettingsKey, id, StorageScope.WORKSPACE, StorageTarget.MACHINE);
 		} else {
 			this.storageService.remove(this.activeCompositeSettingsKey, StorageScope.WORKSPACE);
@@ -231,6 +251,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Composites created for the first time
 		let compositeContainer = this.mapCompositeToCompositeContainer.get(composite.getId());
+		consoleObservableLogger.debug(`showComposite(composite=${composite}): compositeContainer → ${compositeContainer}`);
 		if (!compositeContainer) {
 
 			// Build Container off-DOM
@@ -262,12 +283,14 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Update title with composite title if it differs from descriptor
 		const descriptor = this.registry.getComposite(composite.getId());
+		consoleObservableLogger.debug(`showComposite(composite=${composite}): descriptor → ${descriptor}`);
 		if (descriptor && descriptor.name !== composite.getTitle()) {
 			this.updateTitle(composite.getId(), composite.getTitle());
 		}
 
 		// Handle Composite Actions
 		let actionsBinding = this.mapActionsBindingToComposite.get(composite.getId());
+		consoleObservableLogger.debug(`showComposite(composite=${composite}): actionsBinding → ${actionsBinding}`);
 		if (!actionsBinding) {
 			actionsBinding = this.collectCompositeActions(composite);
 			this.mapActionsBindingToComposite.set(composite.getId(), actionsBinding);
@@ -308,7 +331,10 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Title
 		const composite = this.instantiatedCompositeItems.get(compositeId);
+		consoleObservableLogger.debug(`onTitleAreaUpdate(compositeId=${compositeId}): composite → ${composite}`);
 		if (composite) {
+			consoleObservableLogger.debug(`>>> Entering onTitleAreaUpdate(compositeId=${compositeId})`);
+			consoleObservableLogger.debug(`<<< Exiting onTitleAreaUpdate(compositeId=${compositeId})`);
 			this.updateTitle(compositeId, composite.composite.getTitle());
 		}
 
@@ -316,6 +342,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		if (this.activeComposite?.getId() === compositeId) {
 			// Actions
 			const actionsBinding = this.collectCompositeActions(this.activeComposite);
+			consoleObservableLogger.debug(`onTitleAreaUpdate(compositeId=${compositeId}): actionsBinding → ${actionsBinding}`);
 			this.mapActionsBindingToComposite.set(this.activeComposite.getId(), actionsBinding);
 			actionsBinding();
 		}
@@ -328,7 +355,10 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 	private updateTitle(compositeId: string, compositeTitle?: string): void {
 		const compositeDescriptor = this.registry.getComposite(compositeId);
+		consoleObservableLogger.debug(`updateTitle(compositeId=${compositeId},compositeTitle=${compositeTitle}): compositeDescriptor → ${compositeDescriptor}`);
 		if (!compositeDescriptor || !this.titleLabel) {
+			consoleObservableLogger.debug(`>>> Entering updateTitle(compositeId=${compositeId},compositeTitle=${compositeTitle})`);
+			consoleObservableLogger.debug(`<<< Exiting updateTitle(compositeId=${compositeId},compositeTitle=${compositeTitle})`);
 			return;
 		}
 
@@ -337,6 +367,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		}
 
 		const keybinding = this.keybindingService.lookupKeybinding(compositeId);
+		consoleObservableLogger.debug(`updateTitle(compositeId=${compositeId},compositeTitle=${compositeTitle}): keybinding → ${keybinding}`);
 
 		this.titleLabel.updateTitle(compositeId, compositeTitle, keybinding?.getLabel() ?? undefined);
 
@@ -347,6 +378,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// From Composite
 		const menuIds = composite?.getMenuIds();
+		consoleObservableLogger.debug(`collectCompositeActions(composite=${composite}): menuIds → ${menuIds}`);
 		const primaryActions: IAction[] = composite?.getActions().slice(0) || [];
 		const secondaryActions: IAction[] = composite?.getSecondaryActions().slice(0) || [];
 
@@ -363,22 +395,31 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 	}
 
 	protected getActiveComposite(): IComposite | undefined {
+		consoleObservableLogger.debug('>>> Entering getActiveComposite()');
+		consoleObservableLogger.debug('<<< Exiting getActiveComposite()');
 		return this.activeComposite;
 	}
 
 	protected getLastActiveCompositeId(): string {
+		consoleObservableLogger.debug('>>> Entering getLastActiveCompositeId()');
+		consoleObservableLogger.debug('<<< Exiting getLastActiveCompositeId()');
 		return this.lastActiveCompositeId;
 	}
 
 	protected hideActiveComposite(): Composite | undefined {
 		if (!this.activeComposite) {
+			consoleObservableLogger.debug('>>> Entering hideActiveComposite()');
+			consoleObservableLogger.debug('<<< Exiting hideActiveComposite()');
 			return undefined; // Nothing to do
 		}
 
 		const composite = this.activeComposite;
+		consoleObservableLogger.debug(`hideActiveComposite(): composite → ${composite}`);
 		this.activeComposite = undefined;
 
 		const compositeContainer = this.mapCompositeToCompositeContainer.get(composite.getId());
+		consoleObservableLogger.debug(`hideActiveComposite(): compositeContainer → ${compositeContainer}`);
+		consoleObservableLogger.debug(`hideActiveComposite(): this.activeComposite → ${this.activeComposite}`);
 
 		// Indicate to Composite
 		composite.setVisible(false);
@@ -403,11 +444,14 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 	protected override createTitleArea(parent: HTMLElement): HTMLElement | undefined {
 		if (!this.options.hasTitle) {
+			consoleObservableLogger.debug(`>>> Entering createTitleArea(parent=${parent})`);
+			consoleObservableLogger.debug(`<<< Exiting createTitleArea(parent=${parent})`);
 			return undefined;
 		}
 
 		// Title Area Container
 		const titleArea = append(parent, $('.composite'));
+		consoleObservableLogger.debug(`createTitleArea(parent=${parent}): titleArea → ${titleArea}`);
 		titleArea.classList.add('title');
 
 		// Left Title Label
@@ -415,6 +459,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Right Actions Container
 		const titleActionsContainer = append(titleArea, $('.title-actions'));
+		consoleObservableLogger.debug(`createTitleArea(parent=${parent}): titleActionsContainer → ${titleActionsContainer}`);
 
 		// Toolbar
 		this.toolBar = this._register(this.instantiationService.createInstance(WorkbenchToolBar, titleActionsContainer, {
@@ -435,15 +480,20 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 	protected createTitleLabel(parent: HTMLElement): ICompositeTitleLabel {
 		const titleContainer = append(parent, $('.title-label'));
+		consoleObservableLogger.debug(`createTitleLabel(parent=${parent}): titleContainer → ${titleContainer}`);
 		const titleLabel = append(titleContainer, $('h2'));
+		consoleObservableLogger.debug(`createTitleLabel(parent=${parent}): titleLabel → ${titleLabel}`);
 		this.titleLabelElement = titleLabel;
 		const hover = this._register(this.hoverService.setupManagedHover(getDefaultHoverDelegate('mouse'), titleLabel, ''));
 
+		consoleObservableLogger.debug(`createTitleLabel(parent=${parent}): hover → ${hover}`);
 		const $this = this;
 		return {
 			updateTitle: (id, title, keybinding) => {
+				consoleObservableLogger.debug(`>>> Entering createTitleLabel(parent=${parent})`);
 				// The title label is shared for all composites in the base CompositePart
 				if (!this.activeComposite || this.activeComposite.getId() === id) {
+					consoleObservableLogger.debug(`createTitleLabel(parent=${parent}): this.titleLabelElement → ${this.titleLabelElement}`);
 					titleLabel.textContent = title;
 					hover.update(keybinding ? localize('titleTooltip', "{0} ({1})", title, keybinding) : title);
 				}
@@ -453,29 +503,40 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 				titleLabel.style.color = $this.titleForegroundColor ? $this.getColor($this.titleForegroundColor) || '' : '';
 				const borderColor = $this.titleBorderColor ? $this.getColor($this.titleBorderColor) : undefined;
 				parent.style.borderBottom = borderColor ? `1px solid ${borderColor}` : '';
+				consoleObservableLogger.debug(`createTitleLabel(parent=${parent}): borderColor → ${borderColor}`);
+				consoleObservableLogger.debug('>>> Entering updateStyles()');
+				consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			}
 		};
 	}
 
 	protected createHeaderArea(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering createHeaderArea()');
+		consoleObservableLogger.debug('<<< Exiting createHeaderArea()');
 		return $('.composite');
 	}
 
 	protected createFooterArea(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering createFooterArea()');
+		consoleObservableLogger.debug('<<< Exiting createFooterArea()');
 		return $('.composite');
 	}
 
 	override updateStyles(): void {
+		consoleObservableLogger.debug('>>> Entering updateStyles()');
 		super.updateStyles();
 
 		// Forward to title label if present
 		this.titleLabel?.updateStyles();
+		consoleObservableLogger.debug('<<< Exiting updateStyles()');
 	}
 
 	protected actionViewItemProvider(action: IAction, options: IBaseActionViewItemOptions): IActionViewItem | undefined {
 
 		// Check Active Composite
 		if (this.activeComposite) {
+			consoleObservableLogger.debug(`>>> Entering actionViewItemProvider(action=${action},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting actionViewItemProvider(action=${action},options=${options})`);
 			return this.activeComposite.getActionViewItem(action, options);
 		}
 
@@ -486,6 +547,8 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Check Active Composite
 		if (this.activeComposite) {
+			consoleObservableLogger.debug('>>> Entering actionsContextProvider()');
+		consoleObservableLogger.debug('<<< Exiting actionsContextProvider()');
 			return this.activeComposite.getActionsContext();
 		}
 
@@ -493,25 +556,34 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 	}
 
 	protected override createContentArea(parent: HTMLElement): HTMLElement {
+		consoleObservableLogger.debug(`>>> Entering createContentArea(parent=${parent})`);
 		const contentContainer = append(parent, $('.content'));
+		consoleObservableLogger.debug(`createContentArea(parent=${parent}): contentContainer → ${contentContainer}`);
 
 		this.progressBar = this._register(new ProgressBar(contentContainer, defaultProgressBarStyles));
 		this.progressBar.hide();
 
+		consoleObservableLogger.debug(`<<< Exiting createContentArea(parent=${parent})`);
 		return contentContainer;
 	}
 
 	getProgressIndicator(id: string): IProgressIndicator | undefined {
+		consoleObservableLogger.debug(`>>> Entering getProgressIndicator(id=${id})`);
 		const compositeItem = this.instantiatedCompositeItems.get(id);
+		consoleObservableLogger.debug(`getProgressIndicator(id=${id}): compositeItem → ${compositeItem}`);
 
+		consoleObservableLogger.debug(`<<< Exiting getProgressIndicator(id=${id})`);
 		return compositeItem ? compositeItem.progress : undefined;
 	}
 
 	protected getTitleAreaDropDownAnchorAlignment(): AnchorAlignment {
+		consoleObservableLogger.debug('>>> Entering getTitleAreaDropDownAnchorAlignment()');
+		consoleObservableLogger.debug('<<< Exiting getTitleAreaDropDownAnchorAlignment()');
 		return AnchorAlignment.RIGHT;
 	}
 
 	override layout(width: number, height: number, top: number, left: number): void {
+		consoleObservableLogger.debug(`>>> Entering layout(width=${width},height=${height},top=${top},left=${left})`);
 		super.layout(width, height, top, left);
 
 		// Layout contents
@@ -519,15 +591,20 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 
 		// Layout composite
 		this.activeComposite?.layout(this.contentAreaSize);
+		consoleObservableLogger.debug(`<<< Exiting layout(width=${width},height=${height},top=${top},left=${left})`);
 	}
 
 	setBoundarySashes?(sashes: IBoundarySashes): void {
+		consoleObservableLogger.debug(`>>> Entering setBoundarySashes(sashes=${sashes})`);
 		this.boundarySashes = sashes;
 		this.activeComposite?.setBoundarySashes(sashes);
+		consoleObservableLogger.debug(`setBoundarySashes(sashes=${sashes}): this.boundarySashes → ${this.boundarySashes}`);
 	}
 
 	protected removeComposite(compositeId: string): boolean {
 		if (this.activeComposite?.getId() === compositeId) {
+			consoleObservableLogger.debug(`>>> Entering removeComposite(compositeId=${compositeId})`);
+			consoleObservableLogger.debug(`<<< Exiting removeComposite(compositeId=${compositeId})`);
 			return false; // do not remove active composite
 		}
 
@@ -540,6 +617,7 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 			this.instantiatedCompositeItems.delete(compositeId);
 		}
 
+		consoleObservableLogger.debug(`removeComposite(compositeId=${compositeId}): compositeItem → ${compositeItem}`);
 		return true;
 	}
 
@@ -548,7 +626,9 @@ export abstract class CompositePart<T extends Composite, MementoType extends obj
 		this.mapActionsBindingToComposite.clear();
 
 		this.instantiatedCompositeItems.forEach(compositeItem => {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			compositeItem.composite.dispose();
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			dispose(compositeItem.disposable);
 		});
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,6 +18,10 @@ export class QuickTreeAccessibilityProvider<T extends IQuickTreeItem> implements
 	constructor(private readonly onCheckedEvent: Event<IQuickTreeCheckboxEvent<T>>) { }
 
 	getWidgetAriaLabel(): string {
+		consoleObservableLogger.debug('>>> Entering getWidgetAriaLabel()');
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(element=${element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetAriaLabel()');
 		return localize('quickTree', "Quick Tree");
 	}
 
@@ -28,6 +33,10 @@ export class QuickTreeAccessibilityProvider<T extends IQuickTreeItem> implements
 	}
 
 	getWidgetRole(): AriaRole {
+		consoleObservableLogger.debug('>>> Entering getWidgetRole()');
+		consoleObservableLogger.debug(`>>> Entering getRole(_element=${_element})`);
+		consoleObservableLogger.debug(`<<< Exiting getRole(_element=${_element})`);
+		consoleObservableLogger.debug('<<< Exiting getWidgetRole()');
 		return 'tree';
 	}
 
@@ -36,6 +45,8 @@ export class QuickTreeAccessibilityProvider<T extends IQuickTreeItem> implements
 	}
 
 	isChecked(element: T): IValueWithChangeEvent<CheckBoxAccessibleState> | undefined {
+		consoleObservableLogger.debug(`>>> Entering isChecked(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting isChecked(element=${element})`);
 		return {
 			get value() { return element.checked === 'mixed' ? 'mixed' : !!element.checked; },
 			onDidChange: e => Event.filter(this.onCheckedEvent, e => e.item === element)(_ => e()),

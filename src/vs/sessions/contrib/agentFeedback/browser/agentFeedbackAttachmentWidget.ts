@@ -9,6 +9,7 @@ import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import * as event from '../../../../base/common/event.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { truncate } from '../../../../base/common/strings.js';
 import { localize } from '../../../../nls.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -50,13 +51,18 @@ export class AgentFeedbackAttachmentWidget extends Disposable {
 		}
 
 		const iconSpan = dom.$('span');
+		consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): iconSpan → ${iconSpan}`);
 		iconSpan.classList.add(...ThemeIcon.asClassNameArray(Codicon.comment));
 		iconSpan.ariaHidden = 'true';
+		consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): iconSpan.ariaHidden → ${iconSpan.ariaHidden}`);
 		const pillIcon = dom.$('div.chat-attached-context-pill', {}, iconSpan);
+		consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): pillIcon → ${pillIcon}`);
 		this.element.appendChild(pillIcon);
 
 		const attachmentLabel = singleFeedback ? truncate(singleFeedback.text, 25) : this._attachment.name;
+		consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): attachmentLabel → ${attachmentLabel}`);
 		const label = dom.$('span.chat-attached-context-custom-text', {}, attachmentLabel);
+		consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): label → ${label}`);
 		this.element.appendChild(label);
 
 		const deletionCurrentlyNotSupported = true;
@@ -64,7 +70,9 @@ export class AgentFeedbackAttachmentWidget extends Disposable {
 		// Clear button
 		if (options.supportsDeletion && !deletionCurrentlyNotSupported) {
 			const clearBtn = dom.append(this.element, dom.$('.chat-attached-context-clear-button'));
+			consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): clearBtn → ${clearBtn}`);
 			const clearIcon = dom.$('span');
+			consoleObservableLogger.debug(`constructor(_attachment=${_attachment},options=${options},container=${container},_instantiationService=${_instantiationService},_agentFeedbackService=${_agentFeedbackService}): clearIcon → ${clearIcon}`);
 			clearIcon.classList.add(...ThemeIcon.asClassNameArray(Codicon.closeCompact));
 			clearBtn.appendChild(clearIcon);
 			clearBtn.title = localize('removeAttachment', "Remove");
@@ -99,6 +107,8 @@ export class AgentFeedbackAttachmentWidget extends Disposable {
 	private _activateAttachment(): void {
 		const feedbackItems = this._attachment.feedbackItems;
 		if (feedbackItems.length === 0) {
+			consoleObservableLogger.debug('>>> Entering _activateAttachment()');
+			consoleObservableLogger.debug('<<< Exiting _activateAttachment()');
 			return;
 		}
 		if (feedbackItems.length === 1) {

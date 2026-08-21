@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,6 +23,7 @@ export function groupIntersect(range: IRange, groups: IRangedGroup[]): IRangedGr
 	const result: IRangedGroup[] = [];
 
 	for (const r of groups) {
+		consoleObservableLogger.debug(`>>> Entering groupIntersect(range=${range},groups=${groups})`);
 		if (range.start >= r.range.end) {
 			continue;
 		}
@@ -31,6 +33,7 @@ export function groupIntersect(range: IRange, groups: IRangedGroup[]): IRangedGr
 		}
 
 		const intersection = Range.intersect(range, r.range);
+		consoleObservableLogger.debug(`groupIntersect(range=${range},groups=${groups}): intersection → ${intersection}`);
 
 		if (Range.isEmpty(intersection)) {
 			continue;
@@ -49,6 +52,8 @@ export function groupIntersect(range: IRange, groups: IRangedGroup[]): IRangedGr
  * Shifts a range by that `much`.
  */
 export function shift({ start, end }: IRange, much: number): IRange {
+	consoleObservableLogger.debug(`>>> Entering shift(start=${start},end=${end},much=${much})`);
+	consoleObservableLogger.debug(`<<< Exiting shift(start=${start},end=${end},much=${much})`);
 	return { start: start + much, end: end + much };
 }
 
@@ -63,6 +68,7 @@ export function consolidate(groups: IRangedGroup[]): IRangedGroup[] {
 	let previousGroup: IRangedGroup | null = null;
 
 	for (const group of groups) {
+		consoleObservableLogger.debug(`>>> Entering consolidate(groups=${groups})`);
 		const start = group.range.start;
 		const end = group.range.end;
 		const size = group.size;
@@ -73,6 +79,7 @@ export function consolidate(groups: IRangedGroup[]): IRangedGroup[] {
 		}
 
 		previousGroup = { range: { start, end }, size };
+		consoleObservableLogger.debug(`<<< Exiting consolidate(groups=${groups})`);
 		result.push(previousGroup);
 	}
 
@@ -84,6 +91,8 @@ export function consolidate(groups: IRangedGroup[]): IRangedGroup[] {
  * collection.
  */
 function concat(...groups: IRangedGroup[][]): IRangedGroup[] {
+	consoleObservableLogger.debug(`>>> Entering concat(groups=${groups})`);
+	consoleObservableLogger.debug(`<<< Exiting concat(groups=${groups})`);
 	return consolidate(groups.reduce((r, g) => r.concat(g), []));
 }
 
@@ -104,6 +113,8 @@ export class RangeMap implements IRangeMap {
 	private _paddingTop = 0;
 
 	get paddingTop() {
+		consoleObservableLogger.debug('>>> Entering paddingTop()');
+		consoleObservableLogger.debug(`paddingTop(paddingTop=${paddingTop}): this._size → ${this._size}`);
 		return this._paddingTop;
 	}
 
@@ -113,13 +124,16 @@ export class RangeMap implements IRangeMap {
 	}
 
 	constructor(topPadding?: number) {
+		consoleObservableLogger.debug(`>>> Entering constructor(topPadding=${topPadding})`);
 		this._paddingTop = topPadding ?? 0;
 		this._size = this._paddingTop;
 	}
 
 	splice(index: number, deleteCount: number, items: IItem[] = []): void {
+		consoleObservableLogger.debug(`>>> Entering splice(index=${index},deleteCount=${deleteCount},items=${items})`);
 		const diff = items.length - deleteCount;
 		const before = groupIntersect({ start: 0, end: index }, this.groups);
+		consoleObservableLogger.debug(`splice(index=${index},deleteCount=${deleteCount},items=${items}): before → ${before}`);
 		const after = groupIntersect({ start: index + deleteCount, end: Number.POSITIVE_INFINITY }, this.groups)
 			.map<IRangedGroup>(g => ({ range: shift(g.range, diff), size: g.size }));
 
@@ -128,8 +142,11 @@ export class RangeMap implements IRangeMap {
 			size: item.size
 		}));
 
+		consoleObservableLogger.debug(`splice(index=${index},deleteCount=${deleteCount},items=${items}): after → ${after}`);
+		consoleObservableLogger.debug(`splice(index=${index},deleteCount=${deleteCount},items=${items}): middle → ${middle}`);
 		this.groups = concat(before, middle, after);
 		this._size = this._paddingTop + this.groups.reduce((t, g) => t + (g.size * (g.range.end - g.range.start)), 0);
+		consoleObservableLogger.debug(`<<< Exiting splice(index=${index},deleteCount=${deleteCount},items=${items})`);
 	}
 
 	/**
@@ -157,6 +174,8 @@ export class RangeMap implements IRangeMap {
 	 */
 	indexAt(position: number): number {
 		if (position < 0) {
+			consoleObservableLogger.debug(`>>> Entering indexAt(position=${position})`);
+			consoleObservableLogger.debug(`<<< Exiting indexAt(position=${position})`);
 			return -1;
 		}
 
@@ -169,7 +188,9 @@ export class RangeMap implements IRangeMap {
 
 		for (const group of this.groups) {
 			const count = group.range.end - group.range.start;
+			consoleObservableLogger.debug(`indexAt(position=${position}): count → ${count}`);
 			const newSize = size + (count * group.size);
+			consoleObservableLogger.debug(`indexAt(position=${position}): newSize → ${newSize}`);
 
 			if (position < newSize) {
 				return index + Math.floor((position - size) / group.size);
@@ -179,6 +200,7 @@ export class RangeMap implements IRangeMap {
 			size = newSize;
 		}
 
+		consoleObservableLogger.debug(`indexAt(position=${position}): size → ${size}`);
 		return index;
 	}
 
@@ -187,6 +209,8 @@ export class RangeMap implements IRangeMap {
 	 * index of the given position.
 	 */
 	indexAfter(position: number): number {
+		consoleObservableLogger.debug(`>>> Entering indexAfter(position=${position})`);
+		consoleObservableLogger.debug(`<<< Exiting indexAfter(position=${position})`);
 		return Math.min(this.indexAt(position) + 1, this.count);
 	}
 
@@ -195,6 +219,8 @@ export class RangeMap implements IRangeMap {
 	 */
 	positionAt(index: number): number {
 		if (index < 0) {
+			consoleObservableLogger.debug(`>>> Entering positionAt(index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting positionAt(index=${index})`);
 			return -1;
 		}
 
@@ -213,6 +239,7 @@ export class RangeMap implements IRangeMap {
 			count = newCount;
 		}
 
+		consoleObservableLogger.debug(`positionAt(index=${index}): count → ${count}`);
 		return -1;
 	}
 }

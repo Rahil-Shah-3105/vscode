@@ -7,6 +7,7 @@ import { Disposable, DisposableStore, IDisposable } from '../../../base/common/l
 import { localize } from '../../../nls.js';
 import { IInstantiationService } from '../../instantiation/common/instantiation.js';
 import type { IChangesetOperationContribution, IChangesetOperationContext, IChangesetOperationRegistry } from '../common/agentHostChangesetOperationService.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAgentHostGitStateService } from '../common/agentHostGitStateService.js';
 import { ChangesetOperationScope, ChangesetOperationStatus, hasSessionPullRequestForBranch, readSessionGitHubState, SessionLifecycle, withMostRecentRelatedSessionPullRequest, type ChangesetOperation } from '../common/state/sessionState.js';
 import { AgentHostPullRequestOperationHandler, type PullRequestCreatedEvent } from './agentHostPullRequestOperationHandler.js';
@@ -25,22 +26,31 @@ export class AgentHostPullRequestOperationContribution extends Disposable implem
 	}
 
 	registerHandlers(registry: IChangesetOperationRegistry): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerHandlers(registry=${registry})`);
 		this._registry = registry;
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): store → ${store}`);
 		const getSessionState = (sessionKey: string) => this._stateManager.getSessionState(sessionKey);
 		const resolveBaseBranchName = (sessionKey: string) => this._gitStateService.resolveSessionBaseBranchName(sessionKey);
 		const onCreated = (event: PullRequestCreatedEvent) => this._onPullRequestCreated(event);
 		const createPrHandler = this._instantiationService.createInstance(AgentHostPullRequestOperationHandler, false, undefined, getSessionState, resolveBaseBranchName, onCreated);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): createPrHandler → ${createPrHandler}`);
 		const createDraftPrHandler = this._instantiationService.createInstance(AgentHostPullRequestOperationHandler, true, undefined, getSessionState, resolveBaseBranchName, onCreated);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): createDraftPrHandler → ${createDraftPrHandler}`);
 		const createAutoMergePrHandler = this._instantiationService.createInstance(AgentHostPullRequestOperationHandler, false, 'MERGE', getSessionState, resolveBaseBranchName, onCreated);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): createAutoMergePrHandler → ${createAutoMergePrHandler}`);
 		const createAutoSquashPrHandler = this._instantiationService.createInstance(AgentHostPullRequestOperationHandler, false, 'SQUASH', getSessionState, resolveBaseBranchName, onCreated);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): createAutoSquashPrHandler → ${createAutoSquashPrHandler}`);
 		const createAutoRebasePrHandler = this._instantiationService.createInstance(AgentHostPullRequestOperationHandler, false, 'REBASE', getSessionState, resolveBaseBranchName, onCreated);
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): createAutoRebasePrHandler → ${createAutoRebasePrHandler}`);
 		store.add(registry.registerChangesetOperationHandler(AgentHostPullRequestOperationHandler.OPERATION_CREATE_PR, createPrHandler));
 		store.add(registry.registerChangesetOperationHandler(AgentHostPullRequestOperationHandler.OPERATION_CREATE_DRAFT_PR, createDraftPrHandler));
+		consoleObservableLogger.debug(`registerHandlers(registry=${registry}): this._registry → ${this._registry}`);
 		store.add(registry.registerChangesetOperationHandler(AgentHostPullRequestOperationHandler.OPERATION_CREATE_PR_AUTO_MERGE, createAutoMergePrHandler));
 		store.add(registry.registerChangesetOperationHandler(AgentHostPullRequestOperationHandler.OPERATION_CREATE_PR_AUTO_SQUASH, createAutoSquashPrHandler));
 		store.add(registry.registerChangesetOperationHandler(AgentHostPullRequestOperationHandler.OPERATION_CREATE_PR_AUTO_REBASE, createAutoRebasePrHandler));
 		store.add({ dispose: () => { this._registry = undefined; } });
+		consoleObservableLogger.debug(`<<< Exiting registerHandlers(registry=${registry})`);
 		return store;
 	}
 
@@ -48,6 +58,8 @@ export class AgentHostPullRequestOperationContribution extends Disposable implem
 		// New Session
 		const state = this._stateManager.getSessionState(sessionKey);
 		if (state?.lifecycle === SessionLifecycle.Creating) {
+			consoleObservableLogger.debug('>>> Entering getOperations()');
+			consoleObservableLogger.debug('<<< Exiting getOperations()');
 			return undefined;
 		}
 
@@ -57,6 +69,7 @@ export class AgentHostPullRequestOperationContribution extends Disposable implem
 		}
 
 		const hasBranchChanges = gitState?.hasBaseBranchChanges ?? (gitState?.outgoingChanges ?? 0) > 0;
+		consoleObservableLogger.debug(`getOperations(): hasBranchChanges → ${hasBranchChanges}`);
 		const uncommittedChanges = gitState?.uncommittedChanges ?? 0;
 		const hasChanges = hasBranchChanges || uncommittedChanges > 0;
 		if (!gitState?.hasGitHubRemote || !hasChanges) {
@@ -106,12 +119,15 @@ export class AgentHostPullRequestOperationContribution extends Disposable implem
 	}
 
 	private _onPullRequestCreated(event: PullRequestCreatedEvent): void {
+		consoleObservableLogger.debug(`>>> Entering _onPullRequestCreated(event=${event})`);
 		const sessionKey = event.sessionKey;
 
 		this._registry?.onDidChangeOperations(sessionKey);
 		this._registry?.refreshSessionGitState(sessionKey);
 
 		const gitHubState = readSessionGitHubState(this._stateManager.getSessionState(sessionKey)?._meta);
+		consoleObservableLogger.debug(`_onPullRequestCreated(event=${event}): gitHubState → ${gitHubState}`);
 		this._gitStateService.setSessionGitHubState(sessionKey, withMostRecentRelatedSessionPullRequest(gitHubState, event.pullRequestUrl, event.branchName));
+		consoleObservableLogger.debug(`<<< Exiting _onPullRequestCreated(event=${event})`);
 	}
 }

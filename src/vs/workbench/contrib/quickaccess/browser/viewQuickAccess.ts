@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -51,6 +52,7 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 
 	protected _getPicks(filter: string): Array<IViewQuickPickItem | IQuickPickSeparator> {
 		const filteredViewEntries = this.doGetViewPickItems().filter(entry => {
+			consoleObservableLogger.debug(`>>> Entering _getPicks(filter=${filter})`);
 			if (!filter) {
 				return true;
 			}
@@ -59,11 +61,13 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 			entry.highlights = { label: matchesFuzzy(filter, entry.label, true) ?? undefined };
 
 			// Return if we have a match on label or container
+			consoleObservableLogger.debug(`<<< Exiting _getPicks(filter=${filter})`);
 			return entry.highlights.label || fuzzyContains(entry.containerLabel, filter);
 		});
 
 		// Map entries to container labels
 		const mapEntryToContainer = new Map<string, string>();
+		consoleObservableLogger.debug(`_getPicks(filter=${filter}): mapEntryToContainer → ${mapEntryToContainer}`);
 		for (const entry of filteredViewEntries) {
 			if (!mapEntryToContainer.has(entry.label)) {
 				mapEntryToContainer.set(entry.label, entry.containerLabel);
@@ -93,6 +97,8 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 			filteredViewEntriesWithSeparators.push(entry);
 		}
 
+		consoleObservableLogger.debug('>>> Entering doGetViewPickItems()');
+		consoleObservableLogger.debug('<<< Exiting doGetViewPickItems()');
 		return filteredViewEntriesWithSeparators;
 	}
 
@@ -101,6 +107,7 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 
 		const getViewEntriesForPaneComposite = (paneComposite: PaneCompositeDescriptor, viewContainer: ViewContainer): IViewQuickPickItem[] => {
 			const viewContainerModel = this.viewDescriptorService.getViewContainerModel(viewContainer);
+			consoleObservableLogger.debug(`>>> Entering getViewEntriesForPaneComposite(paneComposite=${paneComposite},viewContainer=${viewContainer})`);
 			const result: IViewQuickPickItem[] = [];
 			for (const view of viewContainerModel.allViewDescriptors) {
 				if (this.contextKeyService.contextMatchesRules(view.when)) {
@@ -116,8 +123,11 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 		};
 
 		const addPaneComposites = (location: ViewContainerLocation, containerLabel: string) => {
+			consoleObservableLogger.debug(`>>> Entering addPaneComposites(location=${location},containerLabel=${containerLabel})`);
 			const paneComposites = this.paneCompositeService.getPaneComposites(location);
 			const visiblePaneCompositeIds = this.paneCompositeService.getVisiblePaneCompositeIds(location);
+			consoleObservableLogger.debug(`addPaneComposites(location=${location},containerLabel=${containerLabel}): paneComposites → ${paneComposites}`);
+			consoleObservableLogger.debug(`addPaneComposites(location=${location},containerLabel=${containerLabel}): visiblePaneCompositeIds → ${visiblePaneCompositeIds}`);
 
 			paneComposites.sort((a, b) => {
 				let aIndex = visiblePaneCompositeIds.findIndex(id => a.id === id);
@@ -137,7 +147,9 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 			for (const paneComposite of paneComposites) {
 				if (this.includeViewContainer(paneComposite)) {
 					const viewContainer = this.viewDescriptorService.getViewContainerById(paneComposite.id);
+					consoleObservableLogger.debug(`addPaneComposites(location=${location},containerLabel=${containerLabel}): viewContainer → ${viewContainer}`);
 					if (viewContainer) {
+						consoleObservableLogger.debug(`<<< Exiting addPaneComposites(location=${location},containerLabel=${containerLabel})`);
 						viewEntries.push({
 							label: this.viewDescriptorService.getViewContainerModel(viewContainer).title,
 							containerLabel,
@@ -154,11 +166,15 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 		addPaneComposites(ViewContainerLocation.AuxiliaryBar, localize('secondary side bar', "Secondary Side Bar"));
 
 		const addPaneCompositeViews = (location: ViewContainerLocation) => {
+			consoleObservableLogger.debug(`>>> Entering addPaneCompositeViews(location=${location})`);
 			const paneComposites = this.paneCompositeService.getPaneComposites(location);
 			for (const paneComposite of paneComposites) {
+				consoleObservableLogger.debug(`addPaneCompositeViews(location=${location}): paneComposites → ${paneComposites}`);
 				const viewContainer = this.viewDescriptorService.getViewContainerById(paneComposite.id);
+				consoleObservableLogger.debug(`addPaneCompositeViews(location=${location}): viewContainer → ${viewContainer}`);
 				if (viewContainer) {
 					viewEntries.push(...getViewEntriesForPaneComposite(paneComposite, viewContainer));
+					consoleObservableLogger.debug(`<<< Exiting addPaneCompositeViews(location=${location})`);
 				}
 			}
 		};
@@ -216,6 +232,8 @@ export class ViewQuickAccessProvider extends PickerQuickAccessProvider<IViewQuic
 	private includeViewContainer(container: PaneCompositeDescriptor): boolean {
 		const viewContainer = this.viewDescriptorService.getViewContainerById(container.id);
 		if (viewContainer?.hideIfEmpty) {
+			consoleObservableLogger.debug(`>>> Entering includeViewContainer(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting includeViewContainer(container=${container})`);
 			return this.viewDescriptorService.getViewContainerModel(viewContainer).activeViewDescriptors.length > 0;
 		}
 
@@ -240,7 +258,9 @@ export class OpenViewPickerAction extends Action2 {
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 		accessor.get(IQuickInputService).quickAccess.show(ViewQuickAccessProvider.PREFIX);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
 	}
 }
 
@@ -269,9 +289,12 @@ export class QuickAccessViewPickerAction extends Action2 {
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const keybindingService = accessor.get(IKeybindingService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keybindingService → ${keybindingService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 
 		const keys = keybindingService.lookupKeybindings(QuickAccessViewPickerAction.ID);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): keys → ${keys}`);
 
 		quickInputService.quickAccess.show(ViewQuickAccessProvider.PREFIX, { quickNavigateConfiguration: { keybindings: keys }, itemActivation: ItemActivation.FIRST });
 	}

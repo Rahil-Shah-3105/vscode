@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,17 +44,22 @@ export class AgentsVoiceSessionsPicker {
 
 	async show(): Promise<void> {
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`show(): disposables → ${disposables}`);
 		const picker = disposables.add(this.quickInputService.createQuickPick<IVoiceSessionPickItem>({ useSeparators: true }));
+		consoleObservableLogger.debug(`show(): picker → ${picker}`);
 		const filter = disposables.add(this.instantiationService.createInstance(AgentSessionsFilter, {}));
+		consoleObservableLogger.debug(`show(): filter → ${filter}`);
 
 		picker.items = this.createPickerItems(filter);
 		picker.placeholder = localize('voiceSessions.placeholder', "Select a session for voice input");
 
 		disposables.add(picker.onDidAccept(() => {
+			consoleObservableLogger.debug('>>> Entering show()');
 			const pick = picker.selectedItems[0];
 			if (pick) {
 				this.onSelectTarget(pick.session.resource);
 			}
+			consoleObservableLogger.debug('<<< Exiting show()');
 			picker.hide();
 		}));
 
@@ -73,12 +79,15 @@ export class AgentsVoiceSessionsPicker {
 			.filter(session => shouldShowSessionInPicker(session, filter))
 			.sort(this.sorter.compare.bind(this.sorter));
 		const items: (IVoiceSessionPickItem | IQuickPickSeparator)[] = [];
+		consoleObservableLogger.debug(`createPickerItems(filter=${filter}): sessions → ${sessions}`);
 
 		const groupedSessions = groupAgentSessionsByDate(sessions);
 		for (const group of groupedSessions.values()) {
+			consoleObservableLogger.debug(`>>> Entering createPickerItems(filter=${filter})`);
 			if (group.sessions.length > 0) {
 				items.push({ type: 'separator', label: group.label });
 				items.push(...group.sessions.map(session => this.toPickItem(session)));
+			consoleObservableLogger.debug(`<<< Exiting createPickerItems(filter=${filter})`);
 			}
 		}
 
@@ -86,8 +95,10 @@ export class AgentsVoiceSessionsPicker {
 	}
 
 	private toPickItem(session: IAgentSession): IVoiceSessionPickItem {
+		consoleObservableLogger.debug(`>>> Entering toPickItem(session=${session})`);
 		const description = getSessionDescription(session);
 
+		consoleObservableLogger.debug(`<<< Exiting toPickItem(session=${session})`);
 		return {
 			id: session.resource.toString(),
 			label: session.label,

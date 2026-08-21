@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,6 +69,8 @@ export class AgentHostProxyResolver extends Disposable implements IAgentHostProx
 		const hadConnections = this._connections.size > 0;
 		this._connections.set(clientId, connection);
 		if (!hadConnections) {
+			consoleObservableLogger.debug(`>>> Entering register(clientId=${clientId},connection=${connection})`);
+			consoleObservableLogger.debug(`<<< Exiting register(clientId=${clientId},connection=${connection})`);
 			this._onDidRegisterConnection.fire();
 		}
 		return toDisposable(() => {
@@ -78,21 +81,28 @@ export class AgentHostProxyResolver extends Disposable implements IAgentHostProx
 	}
 
 	resolveProxy(url: string): Promise<string | undefined> {
+		consoleObservableLogger.debug(`>>> Entering resolveProxy(url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveProxy(url=${url})`);
 		return this._getProxyResolver().resolveProxyURL(url);
 	}
 
 	fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
 		if (!this._fetch) {
+			consoleObservableLogger.debug(`>>> Entering fetch(input=${input},init=${init})`);
 			const proxyResolver = this._getProxyResolver();
 			this._fetch = createFetchPatch(this._proxyAgentParams!, globalThis.fetch, proxyResolver.resolveProxyURL);
+			consoleObservableLogger.debug(`fetch(input=${input},init=${init}): proxyResolver → ${proxyResolver}`);
 		}
+		consoleObservableLogger.info(`fetch(input=${input}, init=${init}): API call took ${Date.now() - _start} ms`);
 		return this._fetch(input, init);
 	}
 
 	private _getProxyResolver(): ReturnType<typeof createProxyResolver> {
 		if (!this._proxyResolver) {
+			consoleObservableLogger.debug('>>> Entering _getProxyResolver()');
 			// Mirror `workbench/api/node/proxyResolver.ts`.
 			const config = <T>(key: string): T | undefined => this._configurationService.getValue<T>(key);
+			consoleObservableLogger.debug(`_getProxyResolver(): config → ${config}`);
 			const systemCertificatesV2 = () => config<boolean>('http.experimental.systemCertificatesV2') ?? false;
 			const systemCertificates = () => !!config<boolean>('http.systemCertificates');
 			const params: ProxyAgentParams = {
@@ -146,10 +156,13 @@ export class AgentHostProxyResolver extends Disposable implements IAgentHostProx
 
 	private async _hostResolveProxy(url: string): Promise<string | undefined> {
 		for (const connection of this._connections.values()) {
+			consoleObservableLogger.debug(`>>> Entering _hostResolveProxy(url=${url})`);
 			try {
 				return await connection.resolveProxy(url);
 			} catch {
+				consoleObservableLogger.debug(`<<< Exiting _hostResolveProxy(url=${url})`);
 				// This renderer could not serve the lookup; try the next one.
+			consoleObservableLogger.error(`Exception in _hostResolveProxy(url=${url}): (no error binding)`);
 			}
 		}
 		return undefined;
@@ -157,10 +170,12 @@ export class AgentHostProxyResolver extends Disposable implements IAgentHostProx
 
 	private async _hostLookupAuthorization(authInfo: AuthInfo): Promise<Credentials | undefined> {
 		for (const connection of this._connections.values()) {
+			consoleObservableLogger.debug(`>>> Entering _hostLookupAuthorization(authInfo=${authInfo})`);
 			try {
 				return await connection.lookupAuthorization(authInfo);
 			} catch {
 				// This renderer could not serve the lookup; try the next one.
+			consoleObservableLogger.debug(`<<< Exiting _hostLookupAuthorization(authInfo=${authInfo})`);
 			}
 		}
 		return undefined;
@@ -168,10 +183,12 @@ export class AgentHostProxyResolver extends Disposable implements IAgentHostProx
 
 	private async _hostLookupKerberosAuthorization(url: string): Promise<string | undefined> {
 		for (const connection of this._connections.values()) {
+			consoleObservableLogger.debug(`>>> Entering _hostLookupKerberosAuthorization(url=${url})`);
 			try {
 				return await connection.lookupKerberosAuthorization(url);
 			} catch {
 				// This renderer could not serve the lookup; try the next one.
+			consoleObservableLogger.debug(`<<< Exiting _hostLookupKerberosAuthorization(url=${url})`);
 			}
 		}
 		return undefined;

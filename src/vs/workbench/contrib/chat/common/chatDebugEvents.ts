@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,6 +12,8 @@ import { IChatDebugEvent } from './chatDebugService.js';
  */
 export function debugEventMatchesText(event: IChatDebugEvent, term: string): boolean {
 	if (event.kind.toLowerCase().includes(term)) {
+		consoleObservableLogger.debug(`>>> Entering debugEventMatchesText(event=${event},term=${term})`);
+		consoleObservableLogger.debug(`<<< Exiting debugEventMatchesText(event=${event},term=${term})`);
 		return true;
 	}
 	switch (event.kind) {
@@ -50,17 +53,27 @@ const timestampTokenPattern = /\b(?:before|after):\d{4}(?:-\d{2}(?:-\d{2}(?:t\d{
  */
 export function parseTimeToken(text: string, prefix: string): number | undefined {
 	const regex = new RegExp(`${prefix}:(\\d{4})(?:-(\\d{2})(?:-(\\d{2})(?:t(\\d{1,2})(?::(\\d{2})(?::(\\d{2}))?)?)?)?)?(?!\\w)`);
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): regex → ${regex}`);
 	const m = regex.exec(text);
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): m → ${m}`);
 	if (!m) {
+		consoleObservableLogger.debug(`>>> Entering parseTimeToken(text=${text},prefix=${prefix})`);
+		consoleObservableLogger.debug(`<<< Exiting parseTimeToken(text=${text},prefix=${prefix})`);
 		return undefined;
 	}
 
 	const year = parseInt(m[1], 10);
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): year → ${year}`);
 	const month = m[2] !== undefined ? parseInt(m[2], 10) - 1 : undefined;
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): month → ${month}`);
 	const day = m[3] !== undefined ? parseInt(m[3], 10) : undefined;
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): day → ${day}`);
 	const hour = m[4] !== undefined ? parseInt(m[4], 10) : undefined;
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): hour → ${hour}`);
 	const minute = m[5] !== undefined ? parseInt(m[5], 10) : undefined;
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): minute → ${minute}`);
 	const second = m[6] !== undefined ? parseInt(m[6], 10) : undefined;
+	consoleObservableLogger.debug(`parseTimeToken(text=${text},prefix=${prefix}): second → ${second}`);
 
 	if (prefix === 'before') {
 		if (second !== undefined) {
@@ -94,6 +107,8 @@ export function parseTimeToken(text: string, prefix: string): number | undefined
  * returning only the plain text search portion.
  */
 export function stripTimestampTokens(text: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripTimestampTokens(text=${text})`);
+	consoleObservableLogger.debug(`<<< Exiting stripTimestampTokens(text=${text})`);
 	return text.replace(timestampTokenPattern, '').trim();
 }
 
@@ -108,18 +123,27 @@ export function stripTimestampTokens(text: string): string {
  */
 export function filterDebugEventsByText(events: readonly IChatDebugEvent[], filterText: string): readonly IChatDebugEvent[] {
 	const beforeTimestamp = parseTimeToken(filterText, 'before');
+	consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): beforeTimestamp → ${beforeTimestamp}`);
 	const afterTimestamp = parseTimeToken(filterText, 'after');
+	consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): afterTimestamp → ${afterTimestamp}`);
 
 	// Strip timestamp tokens before splitting into text search terms
 	const textOnly = stripTimestampTokens(filterText);
+	consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): textOnly → ${textOnly}`);
 	const terms = textOnly.split(/\s*,\s*/).filter(t => t.length > 0);
+	consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): terms → ${terms}`);
 	const includeTerms = terms.filter(t => !t.startsWith('!')).map(t => t.trim());
+	consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): includeTerms → ${includeTerms}`);
 	const excludeTerms = terms.filter(t => t.startsWith('!')).map(t => t.slice(1).trim()).filter(t => t.length > 0);
+	consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): excludeTerms → ${excludeTerms}`);
 
+	consoleObservableLogger.debug(`>>> Entering filterDebugEventsByText(events=${events},filterText=${filterText})`);
 	return events.filter(e => {
 		// Timestamp bounds
 		const time = e.created.getTime();
 		if (beforeTimestamp !== undefined && time > beforeTimestamp) {
+			consoleObservableLogger.debug(`filterDebugEventsByText(events=${events},filterText=${filterText}): time → ${time}`);
+			consoleObservableLogger.debug(`<<< Exiting filterDebugEventsByText(events=${events},filterText=${filterText})`);
 			return false;
 		}
 		if (afterTimestamp !== undefined && time < afterTimestamp) {
@@ -148,8 +172,11 @@ export interface DebugEventFilterOptions {
  */
 export function filterDebugEvents(events: readonly IChatDebugEvent[], options: DebugEventFilterOptions): readonly IChatDebugEvent[] {
 	let result = events;
+	consoleObservableLogger.debug(`filterDebugEvents(events=${events},options=${options}): result → ${result}`);
 
 	if (options.kind) {
+		consoleObservableLogger.debug(`>>> Entering filterDebugEvents(events=${events},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting filterDebugEvents(events=${events},options=${options})`);
 		result = result.filter(e => e.kind === options.kind);
 	}
 

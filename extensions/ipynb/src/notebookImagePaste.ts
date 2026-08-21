@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+import logger from "./utils/logger.js";
 import { JUPYTER_NOTEBOOK_MARKDOWN_SELECTOR } from './constants';
 import { basename, extname } from 'path';
 
@@ -43,6 +44,8 @@ const imageExtToMime: ReadonlyMap<string, string> = new Map<string, string>([
 ]);
 
 function getImageMimeType(uri: vscode.Uri): string | undefined {
+	logger.debug(`>>> Entering getImageMimeType(uri=${uri})`);
+	logger.debug(`<<< Exiting getImageMimeType(uri=${uri})`);
 	return imageExtToMime.get(extname(uri.fsPath).toLowerCase());
 }
 
@@ -194,12 +197,14 @@ function coalesce<T>(array: ReadonlyArray<T | undefined | null>): T[] {
 
 function getCellFromCellDocument(cellDocument: vscode.TextDocument): vscode.NotebookCell | undefined {
 	for (const notebook of vscode.workspace.notebookDocuments) {
+		logger.debug(`>>> Entering getCellFromCellDocument(cellDocument=${cellDocument})`);
 		if (notebook.uri.path === cellDocument.uri.path) {
 			for (const cell of notebook.getCells()) {
 				if (cell.document === cellDocument) {
 					return cell;
 				}
 			}
+		logger.debug(`<<< Exiting getCellFromCellDocument(cellDocument=${cellDocument})`);
 		}
 	}
 	return undefined;
@@ -209,11 +214,15 @@ function getCellFromCellDocument(cellDocument: vscode.TextDocument): vscode.Note
  *  Taken from https://github.com/microsoft/vscode/blob/743b016722db90df977feecde0a4b3b4f58c2a4c/src/vs/base/common/buffer.ts#L350-L387
  */
 function encodeBase64(buffer: Uint8Array, padded = true, urlSafe = false) {
+	logger.debug(`>>> Entering encodeBase64(buffer=${buffer},padded=${padded},urlSafe=${urlSafe})`);
 	const base64Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 	const base64UrlSafeAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+	logger.debug(`encodeBase64(buffer=${buffer},padded=${padded},urlSafe=${urlSafe}): base64Alphabet → ${base64Alphabet}`);
+	logger.debug(`encodeBase64(buffer=${buffer},padded=${padded},urlSafe=${urlSafe}): base64UrlSafeAlphabet → ${base64UrlSafeAlphabet}`);
 
 	const dictionary = urlSafe ? base64UrlSafeAlphabet : base64Alphabet;
 	let output = '';
+	logger.debug(`encodeBase64(buffer=${buffer},padded=${padded},urlSafe=${urlSafe}): output → ${output}`);
 
 	const remainder = buffer.byteLength % 3;
 
@@ -243,6 +252,7 @@ function encodeBase64(buffer: Uint8Array, padded = true, urlSafe = false) {
 		if (padded) { output += '='; }
 	}
 
+	logger.debug(`<<< Exiting encodeBase64(buffer=${buffer},padded=${padded},urlSafe=${urlSafe})`);
 	return output;
 }
 
@@ -297,7 +307,10 @@ function buildAttachment(
 }
 
 export function notebookImagePasteSetup(): vscode.Disposable {
+	logger.debug('>>> Entering notebookImagePasteSetup()');
 	const provider = new DropOrPasteEditProvider();
+	logger.debug(`notebookImagePasteSetup(): provider → ${provider}`);
+	logger.debug('<<< Exiting notebookImagePasteSetup()');
 	return vscode.Disposable.from(
 		vscode.languages.registerDocumentPasteEditProvider(JUPYTER_NOTEBOOK_MARKDOWN_SELECTOR, provider, {
 			providedPasteEditKinds: [DropOrPasteEditProvider.kind],

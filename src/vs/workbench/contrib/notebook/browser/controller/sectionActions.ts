@@ -11,6 +11,7 @@ import { NotebookOutlineContext } from '../contrib/outline/notebookOutline.js';
 import { FoldingController } from './foldingController.js';
 import { CellEditState, CellFoldingState, ICellViewModel, INotebookEditor } from '../notebookBrowser.js';
 import * as icons from '../notebookIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { OutlineEntry } from '../viewModel/OutlineEntry.js';
 import { CellKind } from '../../common/notebookCommon.js';
 import { OutlineTarget } from '../../../../services/outline/browser/outline.js';
@@ -51,10 +52,13 @@ export class NotebookRunSingleCellInSection extends Action2 {
 				}
 			]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	override async run(_accessor: ServicesAccessor, context: any): Promise<void> {
 		if (!checkOutlineEntryContext(context)) {
+			consoleObservableLogger.debug(`>>> Entering run(_accessor=${_accessor},context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting run(_accessor=${_accessor},context=${context})`);
 			return;
 		}
 
@@ -106,28 +110,35 @@ export class NotebookRunCellsInSection extends Action2 {
 		} else if (checkNotebookCellContext(context)) {
 			cell = context.cell;
 		} else {
+			consoleObservableLogger.debug(`>>> Entering checkNotebookCellContext(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting checkNotebookCellContext(context=${context})`);
 			return;
 		}
 
 		if (cell.getEditState() === CellEditState.Editing) {
 			const foldingController = context.notebookEditor.getContribution<FoldingController>(FoldingController.id);
+			consoleObservableLogger.debug(`run(_accessor=${_accessor},context=${context}): foldingController → ${foldingController}`);
 			foldingController.recompute();
 		}
 
 		const cellIdx = context.notebookEditor.getViewModel()?.getCellIndex(cell);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},context=${context}): cellIdx → ${cellIdx}`);
 		if (cellIdx === undefined) {
 			return;
 		}
 		const sectionIdx = context.notebookEditor.getViewModel()?.getFoldingStartIndex(cellIdx);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},context=${context}): sectionIdx → ${sectionIdx}`);
 		if (sectionIdx === undefined) {
 			return;
 		}
 		const length = context.notebookEditor.getViewModel()?.getFoldedLength(sectionIdx);
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},context=${context}): length → ${length}`);
 		if (length === undefined) {
 			return;
 		}
 
 		const cells = context.notebookEditor.getCellsInRange({ start: sectionIdx, end: sectionIdx + length + 1 });
+		consoleObservableLogger.debug(`run(_accessor=${_accessor},context=${context}): cells → ${cells}`);
 		context.notebookEditor.executeNotebookCells(cells);
 	}
 }
@@ -167,12 +178,14 @@ export class NotebookFoldSection extends Action2 {
 	}
 
 	private toggleFoldRange(entry: OutlineEntry, notebookEditor: INotebookEditor) {
+		consoleObservableLogger.debug(`>>> Entering toggleFoldRange(entry=${entry},notebookEditor=${notebookEditor})`);
 		const foldingController = notebookEditor.getContribution<FoldingController>(FoldingController.id);
 		const index = entry.index;
 		const headerLevel = entry.level;
 		const newFoldingState = CellFoldingState.Collapsed;
 
 		foldingController.setFoldingStateDown(index, newFoldingState, headerLevel);
+		consoleObservableLogger.debug(`<<< Exiting toggleFoldRange(entry=${entry},notebookEditor=${notebookEditor})`);
 	}
 }
 
@@ -213,6 +226,7 @@ export class NotebookExpandSection extends Action2 {
 	private toggleFoldRange(entry: OutlineEntry, notebookEditor: INotebookEditor) {
 		const foldingController = notebookEditor.getContribution<FoldingController>(FoldingController.id);
 		const index = entry.index;
+		consoleObservableLogger.debug(`toggleFoldRange(entry=${entry},notebookEditor=${notebookEditor}): foldingController → ${foldingController}`);
 		const headerLevel = entry.level;
 		const newFoldingState = CellFoldingState.Expanded;
 
@@ -228,6 +242,8 @@ export class NotebookExpandSection extends Action2 {
  * @returns true if context is valid, false otherwise
  */
 function checkOutlineEntryContext(context: any): context is NotebookOutlineEntryArgs {
+	consoleObservableLogger.debug(`>>> Entering checkOutlineEntryContext(context=${context})`);
+	consoleObservableLogger.debug(`<<< Exiting checkOutlineEntryContext(context=${context})`);
 	return !!(context && context.notebookEditor && context.outlineEntry);
 }
 

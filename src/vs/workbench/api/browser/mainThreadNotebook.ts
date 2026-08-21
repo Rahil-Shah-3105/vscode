@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,8 +46,10 @@ export class MainThreadNotebooks implements MainThreadNotebookShape {
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._disposables.dispose();
 		dispose(this._notebookSerializer.values());
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	$registerNotebookSerializer(handle: number, extension: NotebookExtensionDescription, viewType: string, options: TransientOptions, data: INotebookContributionData | undefined): void {
@@ -138,17 +141,23 @@ export class MainThreadNotebooks implements MainThreadNotebookShape {
 			viewType,
 			extensionId: extension.id.value,
 		});
+		consoleObservableLogger.debug(`<<< Exiting $registerNotebookSerializer(handle=${handle},extension=${extension},viewType=${viewType},options=${options},data=${data})`);
 	}
 
 	$unregisterNotebookSerializer(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterNotebookSerializer(handle=${handle})`);
 		this._notebookSerializer.get(handle)?.dispose();
 		this._notebookSerializer.delete(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterNotebookSerializer(handle=${handle})`);
 	}
 
 	$emitCellStatusBarEvent(eventHandle: number): void {
 		const emitter = this._notebookCellStatusBarRegistrations.get(eventHandle);
+		consoleObservableLogger.debug(`$emitCellStatusBarEvent(eventHandle=${eventHandle}): emitter → ${emitter}`);
 		if (emitter instanceof Emitter) {
+			consoleObservableLogger.debug(`>>> Entering $emitCellStatusBarEvent(eventHandle=${eventHandle})`);
 			emitter.fire(undefined);
+			consoleObservableLogger.debug(`<<< Exiting $emitCellStatusBarEvent(eventHandle=${eventHandle})`);
 		}
 	}
 
@@ -156,6 +165,7 @@ export class MainThreadNotebooks implements MainThreadNotebookShape {
 		const that = this;
 		const provider: INotebookCellStatusBarItemProvider = {
 			async provideCellStatusBarItems(uri: URI, index: number, token: CancellationToken) {
+				consoleObservableLogger.debug(`>>> Entering $registerNotebookCellStatusBarItemProvider(handle=${handle},eventHandle=${eventHandle},viewType=${viewType})`);
 				const result = await that._proxy.$provideNotebookCellStatusBarItems(handle, uri, index, token);
 				return {
 					items: result?.items ?? [],
@@ -171,20 +181,27 @@ export class MainThreadNotebooks implements MainThreadNotebookShape {
 
 		if (typeof eventHandle === 'number') {
 			const emitter = new Emitter<void>();
+			consoleObservableLogger.debug(`$registerNotebookCellStatusBarItemProvider(handle=${handle},eventHandle=${eventHandle},viewType=${viewType}): emitter → ${emitter}`);
 			this._notebookCellStatusBarRegistrations.set(eventHandle, emitter);
 			provider.onDidChangeStatusBarItems = emitter.event;
+			consoleObservableLogger.debug(`$registerNotebookCellStatusBarItemProvider(handle=${handle},eventHandle=${eventHandle},viewType=${viewType}): provider.onDidChangeStatusBarItems → ${provider.onDidChangeStatusBarItems}`);
 		}
 
 		const disposable = this._cellStatusBarService.registerCellStatusBarItemProvider(provider);
 		this._notebookCellStatusBarRegistrations.set(handle, disposable);
+		consoleObservableLogger.debug(`$registerNotebookCellStatusBarItemProvider(handle=${handle},eventHandle=${eventHandle},viewType=${viewType}): disposable → ${disposable}`);
 	}
 
 	async $unregisterNotebookCellStatusBarItemProvider(handle: number, eventHandle: number | undefined): Promise<void> {
 		const unregisterThing = (handle: number) => {
+			consoleObservableLogger.debug(`>>> Entering $unregisterNotebookCellStatusBarItemProvider(handle=${handle},eventHandle=${eventHandle})`);
 			const entry = this._notebookCellStatusBarRegistrations.get(handle);
+			consoleObservableLogger.debug(`>>> Entering unregisterThing(handle=${handle})`);
 			if (entry) {
 				this._notebookCellStatusBarRegistrations.get(handle)?.dispose();
 				this._notebookCellStatusBarRegistrations.delete(handle);
+				consoleObservableLogger.debug(`<<< Exiting unregisterThing(handle=${handle})`);
+			consoleObservableLogger.debug(`<<< Exiting $unregisterNotebookCellStatusBarItemProvider(handle=${handle},eventHandle=${eventHandle})`);
 			}
 		};
 		unregisterThing(handle);
@@ -225,6 +242,8 @@ CommandsRegistry.registerCommand('_executeNotebookToData', async (accessor, note
 });
 
 function isFileOperationError(error: unknown): error is FileOperationError {
+	consoleObservableLogger.debug(`>>> Entering isFileOperationError(error=${error})`);
 	const candidate = error as FileOperationError | undefined;
+	consoleObservableLogger.debug(`<<< Exiting isFileOperationError(error=${error})`);
 	return typeof candidate?.fileOperationResult === 'number' && typeof candidate?.message === 'string';
 }

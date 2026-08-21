@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -134,6 +135,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		this.workspaceMcpManagementService = this._register(instantiationService.createInstance(WorkspaceMcpManagementService));
 		const remoteAgentConnection = remoteAgentService.getConnection();
 		if (remoteAgentConnection) {
+			consoleObservableLogger.debug(`constructor(mcpManagementService=${mcpManagementService},allowedMcpServersService=${allowedMcpServersService},logService=${logService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},workspaceContextService=${workspaceContextService},remoteAgentService=${remoteAgentService},userDataProfilesService=${userDataProfilesService},remoteUserDataProfilesService=${remoteUserDataProfilesService},instantiationService=${instantiationService}): remoteAgentConnection → ${remoteAgentConnection}`);
 			this.remoteMcpManagementService = this._register(instantiationService.createInstance(McpManagementChannelClient, remoteAgentConnection.getChannel<IChannel>('mcpManagement')));
 		}
 
@@ -205,6 +207,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 			this._register(this.remoteMcpManagementService.onInstallMcpServer(async e => {
 				this._onInstallMcpServer.fire(e);
 				const remoteMcpResource = await this.getRemoteMcpResource(this.userDataProfileService.currentProfile.mcpResource);
+				consoleObservableLogger.debug(`constructor(mcpManagementService=${mcpManagementService},allowedMcpServersService=${allowedMcpServersService},logService=${logService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},workspaceContextService=${workspaceContextService},remoteAgentService=${remoteAgentService},userDataProfilesService=${userDataProfilesService},remoteUserDataProfilesService=${remoteUserDataProfilesService},instantiationService=${instantiationService}): remoteMcpResource → ${remoteMcpResource}`);
 				if (remoteMcpResource ? uriIdentityService.extUri.isEqual(e.mcpResource, remoteMcpResource) : this.userDataProfileService.currentProfile.isDefault) {
 					this._onInstallMcpServerInCurrentProfile.fire({ ...e, scope: LocalMcpServerScope.RemoteUser });
 				}
@@ -233,6 +236,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		this._register(userDataProfileService.onDidChangeCurrentProfile(e => {
 			if (!this.uriIdentityService.extUri.isEqual(e.previous.mcpResource, e.profile.mcpResource)) {
 				this._onDidChangeProfile.fire();
+				consoleObservableLogger.debug(`<<< Exiting constructor(mcpManagementService=${mcpManagementService},allowedMcpServersService=${allowedMcpServersService},logService=${logService},userDataProfileService=${userDataProfileService},uriIdentityService=${uriIdentityService},workspaceContextService=${workspaceContextService},remoteAgentService=${remoteAgentService},userDataProfilesService=${userDataProfilesService},remoteUserDataProfilesService=${remoteUserDataProfilesService},instantiationService=${instantiationService})`);
 			}
 		}));
 	}
@@ -241,6 +245,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		const mcpServerInstallResult: IWorkbenchMcpServerInstallResult[] = [];
 		const mcpServerInstallResultInCurrentProfile: IWorkbenchMcpServerInstallResult[] = [];
 		for (const result of e) {
+			consoleObservableLogger.debug(`>>> Entering createInstallMcpServerResultsFromEvent(e=${e},scope=${scope})`);
 			const workbenchResult = {
 				...result,
 				local: result.local ? this.toWorkspaceMcpServer(result.local, scope) : undefined
@@ -248,6 +253,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 			mcpServerInstallResult.push(workbenchResult);
 			if (this.uriIdentityService.extUri.isEqual(result.mcpResource, this.userDataProfileService.currentProfile.mcpResource)) {
 				mcpServerInstallResultInCurrentProfile.push(workbenchResult);
+			consoleObservableLogger.debug(`<<< Exiting createInstallMcpServerResultsFromEvent(e=${e},scope=${scope})`);
 			}
 		}
 
@@ -258,7 +264,9 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		const mcpServerInstallResult: IWorkbenchMcpServerInstallResult[] = [];
 		const mcpServerInstallResultInCurrentProfile: IWorkbenchMcpServerInstallResult[] = [];
 		const remoteMcpResource = await this.getRemoteMcpResource(this.userDataProfileService.currentProfile.mcpResource);
+		consoleObservableLogger.debug(`handleRemoteInstallMcpServerResultsFromEvent(e=${e},emitter=${emitter},currentProfileEmitter=${currentProfileEmitter}): remoteMcpResource → ${remoteMcpResource}`);
 		for (const result of e) {
+			consoleObservableLogger.debug(`>>> Entering handleRemoteInstallMcpServerResultsFromEvent(e=${e},emitter=${emitter},currentProfileEmitter=${currentProfileEmitter})`);
 			const workbenchResult = {
 				...result,
 				local: result.local ? this.toWorkspaceMcpServer(result.local, LocalMcpServerScope.RemoteUser) : undefined
@@ -266,6 +274,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 			mcpServerInstallResult.push(workbenchResult);
 			if (remoteMcpResource ? this.uriIdentityService.extUri.isEqual(result.mcpResource, remoteMcpResource) : this.userDataProfileService.currentProfile.isDefault) {
 				mcpServerInstallResultInCurrentProfile.push(workbenchResult);
+			consoleObservableLogger.debug(`<<< Exiting handleRemoteInstallMcpServerResultsFromEvent(e=${e},emitter=${emitter},currentProfileEmitter=${currentProfileEmitter})`);
 			}
 		}
 
@@ -284,6 +293,8 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		]);
 
 		for (const server of userServers) {
+			consoleObservableLogger.debug('>>> Entering getInstalled()');
+			consoleObservableLogger.debug('<<< Exiting getInstalled()');
 			installed.push(this.toWorkspaceMcpServer(server, LocalMcpServerScope.User));
 		}
 		for (const server of remoteServers) {
@@ -297,11 +308,15 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 	}
 
 	private toWorkspaceMcpServer(server: ILocalMcpServer, scope: LocalMcpServerScope): IWorkbenchLocalMcpServer {
+		consoleObservableLogger.debug(`>>> Entering toWorkspaceMcpServer(server=${server},scope=${scope})`);
+		consoleObservableLogger.debug(`<<< Exiting toWorkspaceMcpServer(server=${server},scope=${scope})`);
 		return { ...server, id: `mcp.config.${this.getConfigId(server, scope)}.${server.name}`, scope };
 	}
 
 	private getConfigId(server: ILocalMcpServer, scope: LocalMcpServerScope): string {
 		if (scope === LocalMcpServerScope.User) {
+			consoleObservableLogger.debug(`>>> Entering getConfigId(server=${server},scope=${scope})`);
+			consoleObservableLogger.debug(`<<< Exiting getConfigId(server=${server},scope=${scope})`);
 			return USER_CONFIG_ID;
 		}
 
@@ -311,6 +326,7 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 
 		if (scope === LocalMcpServerScope.Workspace) {
 			const workspace = this.workspaceContextService.getWorkspace();
+			consoleObservableLogger.debug(`getConfigId(server=${server},scope=${scope}): workspace → ${workspace}`);
 			if (workspace.configuration && this.uriIdentityService.extUri.isEqual(workspace.configuration, server.mcpResource)) {
 				return WORKSPACE_CONFIG_ID;
 			}
@@ -330,12 +346,17 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		options = options ?? {};
 
 		if (options.target === ConfigurationTarget.WORKSPACE || isWorkspaceFolder(options.target)) {
+			consoleObservableLogger.debug(`>>> Entering install(server=${server},options=${options})`);
 			const mcpResource = options.target === ConfigurationTarget.WORKSPACE ? this.workspaceContextService.getWorkspace().configuration : options.target.toResource(WORKSPACE_STANDALONE_CONFIGURATIONS[MCP_CONFIGURATION_KEY]);
 			if (!mcpResource) {
+				consoleObservableLogger.debug(`install(server=${server},options=${options}): mcpResource → ${mcpResource}`);
 				throw new Error(`Illegal target: ${options.target}`);
 			}
 			options.mcpResource = mcpResource;
+			consoleObservableLogger.debug(`install(server=${server},options=${options}): options.mcpResource → ${options.mcpResource}`);
 			const result = await this.workspaceMcpManagementService.install(server, options);
+			consoleObservableLogger.debug(`install(server=${server},options=${options}): result → ${result}`);
+			consoleObservableLogger.debug(`<<< Exiting install(server=${server},options=${options})`);
 			return this.toWorkspaceMcpServer(result, LocalMcpServerScope.Workspace);
 		}
 
@@ -361,12 +382,18 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 		options = options ?? {};
 
 		if (options.target === ConfigurationTarget.WORKSPACE || isWorkspaceFolder(options.target)) {
+			consoleObservableLogger.debug(`>>> Entering installFromGallery(server=${server},options=${options})`);
 			const mcpResource = options.target === ConfigurationTarget.WORKSPACE ? this.workspaceContextService.getWorkspace().configuration : options.target.toResource(WORKSPACE_STANDALONE_CONFIGURATIONS[MCP_CONFIGURATION_KEY]);
 			if (!mcpResource) {
+				consoleObservableLogger.debug(`installFromGallery(server=${server},options=${options}): mcpResource → ${mcpResource}`);
 				throw new Error(`Illegal target: ${options.target}`);
 			}
 			options.mcpResource = mcpResource;
+			consoleObservableLogger.debug(`installFromGallery(server=${server},options=${options}): options.mcpResource → ${options.mcpResource}`);
 			const result = await this.workspaceMcpManagementService.installFromGallery(server, options);
+			consoleObservableLogger.debug(`installFromGallery(server=${server},options=${options}): result → ${result}`);
+			consoleObservableLogger.debug(`<<< Exiting installFromGallery(server=${server},options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting installFromGallery(gallery=${gallery},options=${options})`);
 			return this.toWorkspaceMcpServer(result, LocalMcpServerScope.Workspace);
 		}
 
@@ -392,7 +419,11 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 
 	async updateMetadata(local: IWorkbenchLocalMcpServer, server: IGalleryMcpServer, profileLocation: URI): Promise<IWorkbenchLocalMcpServer> {
 		if (local.scope === LocalMcpServerScope.Workspace) {
+			consoleObservableLogger.debug(`>>> Entering updateMetadata(local=${local},server=${server},profileLocation=${profileLocation})`);
 			const result = await this.workspaceMcpManagementService.updateMetadata(local, server, profileLocation);
+			consoleObservableLogger.debug(`updateMetadata(local=${local},server=${server},profileLocation=${profileLocation}): result → ${result}`);
+			consoleObservableLogger.debug(`<<< Exiting updateMetadata(local=${local},server=${server},profileLocation=${profileLocation})`);
+			consoleObservableLogger.debug('<<< Exiting updateMetadata()');
 			return this.toWorkspaceMcpServer(result, LocalMcpServerScope.Workspace);
 		}
 
@@ -410,6 +441,9 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 
 	async uninstall(server: IWorkbenchLocalMcpServer): Promise<void> {
 		if (server.scope === LocalMcpServerScope.Workspace) {
+			consoleObservableLogger.debug(`>>> Entering uninstall(server=${server})`);
+			consoleObservableLogger.debug(`<<< Exiting uninstall(server=${server})`);
+			consoleObservableLogger.debug(`<<< Exiting uninstall(server=${server},options=${options})`);
 			return this.workspaceMcpManagementService.uninstall(server);
 		}
 
@@ -425,10 +459,14 @@ export class WorkbenchMcpManagementService extends AbstractMcpManagementService 
 
 	private async getRemoteMcpResource(mcpResource?: URI): Promise<URI | undefined> {
 		if (!mcpResource && this.userDataProfileService.currentProfile.isDefault) {
+			consoleObservableLogger.debug(`>>> Entering getRemoteMcpResource(mcpResource=${mcpResource})`);
+			consoleObservableLogger.debug(`<<< Exiting getRemoteMcpResource(mcpResource=${mcpResource})`);
 			return undefined;
 		}
 		mcpResource = mcpResource ?? this.userDataProfileService.currentProfile.mcpResource;
 		let profile = this.userDataProfilesService.profiles.find(p => this.uriIdentityService.extUri.isEqual(p.mcpResource, mcpResource));
+		consoleObservableLogger.debug(`getRemoteMcpResource(mcpResource=${mcpResource}): mcpResource → ${mcpResource}`);
+		consoleObservableLogger.debug(`getRemoteMcpResource(mcpResource=${mcpResource}): profile → ${profile}`);
 		if (profile) {
 			profile = await this.remoteUserDataProfilesService.getRemoteProfile(profile);
 		} else {
@@ -498,11 +536,15 @@ class WorkspaceMcpResourceManagementService extends AbstractMcpResourceManagemen
 	}
 
 	protected override installFromUri(): Promise<ILocalMcpServer> {
+		consoleObservableLogger.debug('>>> Entering installFromUri()');
+		consoleObservableLogger.debug('<<< Exiting installFromUri()');
 		throw new Error('Not supported');
 	}
 
 	protected override async getLocalServerInfo(name: string, mcpServerConfig: IMcpServerConfiguration): Promise<ILocalMcpServerInfo | undefined> {
 		if (!mcpServerConfig.gallery) {
+			consoleObservableLogger.debug(`>>> Entering getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig})`);
+			consoleObservableLogger.debug(`<<< Exiting getLocalServerInfo(name=${name},mcpServerConfig=${mcpServerConfig})`);
 			return undefined;
 		}
 
@@ -526,6 +568,8 @@ class WorkspaceMcpResourceManagementService extends AbstractMcpResourceManagemen
 	}
 
 	override canInstall(server: IGalleryMcpServer | IInstallableMcpServer): true | IMarkdownString {
+		consoleObservableLogger.debug(`>>> Entering canInstall(server=${server})`);
+		consoleObservableLogger.debug(`<<< Exiting canInstall(server=${server})`);
 		throw new Error('Not supported');
 	}
 }
@@ -560,7 +604,9 @@ class WorkspaceMcpManagementService extends AbstractMcpManagementService impleme
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super(allowedMcpServersService, logService);
+		consoleObservableLogger.debug(`>>> Entering constructor(allowedMcpServersService=${allowedMcpServersService},uriIdentityService=${uriIdentityService},logService=${logService},workspaceContextService=${workspaceContextService},instantiationService=${instantiationService})`);
 		this.initialize();
+		consoleObservableLogger.debug(`<<< Exiting constructor(allowedMcpServersService=${allowedMcpServersService},uriIdentityService=${uriIdentityService},logService=${logService},workspaceContextService=${workspaceContextService},instantiationService=${instantiationService})`);
 	}
 
 	private async initialize(): Promise<void> {
@@ -570,12 +616,17 @@ class WorkspaceMcpManagementService extends AbstractMcpManagementService impleme
 			this._register(this.workspaceContextService.onDidChangeWorkspaceFolders(e => this.onDidChangeWorkspaceFolders(e)));
 			this._register(this.workspaceContextService.onDidChangeWorkbenchState(e => this.onDidChangeWorkbenchState()));
 		} catch (error) {
+			consoleObservableLogger.debug('>>> Entering initialize()');
 			this.logService.error('Failed to initialize workspace folders', error);
+			consoleObservableLogger.error('Exception in initialize():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting initialize()');
 		}
 	}
 
 	private async onDidChangeWorkbenchState(): Promise<void> {
 		if (this.workspaceConfiguration) {
+			consoleObservableLogger.debug('>>> Entering onDidChangeWorkbenchState()');
+			consoleObservableLogger.debug('<<< Exiting onDidChangeWorkbenchState()');
 			await this.removeWorkspaceService(this.workspaceConfiguration);
 		}
 		this.workspaceConfiguration = this.workspaceContextService.getWorkspace().configuration;
@@ -588,7 +639,10 @@ class WorkspaceMcpManagementService extends AbstractMcpManagementService impleme
 		try {
 			await Promise.allSettled(e.removed.map(folder => this.removeWorkspaceService(folder.toResource(WORKSPACE_STANDALONE_CONFIGURATIONS[MCP_CONFIGURATION_KEY]))));
 		} catch (error) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeWorkspaceFolders(e=${e})`);
 			this.logService.error(error);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeWorkspaceFolders(e=${e})`);
+			consoleObservableLogger.error(`Exception in onDidChangeWorkspaceFolders(e=${e}): ${(error as Error).message}`, error);
 		}
 		try {
 			await Promise.allSettled(e.added.map(folder => this.addWorkspaceService(folder.toResource(WORKSPACE_STANDALONE_CONFIGURATIONS[MCP_CONFIGURATION_KEY]), ConfigurationTarget.WORKSPACE_FOLDER)));
@@ -599,14 +653,20 @@ class WorkspaceMcpManagementService extends AbstractMcpManagementService impleme
 
 	private async addWorkspaceService(mcpResource: URI, target: McpResourceTarget): Promise<void> {
 		if (this.workspaceMcpManagementServices.has(mcpResource)) {
+			consoleObservableLogger.debug(`>>> Entering addWorkspaceService(mcpResource=${mcpResource},target=${target})`);
+			consoleObservableLogger.error(`Exception in addWorkspaceService(mcpResource=${mcpResource},target=${target}): ${(error as Error).message}`, error);
+			consoleObservableLogger.debug(`<<< Exiting addWorkspaceService(mcpResource=${mcpResource},target=${target})`);
 			return;
 		}
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`addWorkspaceService(mcpResource=${mcpResource},target=${target}): disposables → ${disposables}`);
 		const service = disposables.add(this.instantiationService.createInstance(WorkspaceMcpResourceManagementService, mcpResource, target));
+		consoleObservableLogger.debug(`addWorkspaceService(mcpResource=${mcpResource},target=${target}): service → ${service}`);
 
 		try {
 			const installedServers = await service.getInstalled();
+			consoleObservableLogger.debug(`addWorkspaceService(mcpResource=${mcpResource},target=${target}): installedServers → ${installedServers}`);
 			this.allMcpServers.push(...installedServers);
 			if (installedServers.length > 0) {
 				const installResults: InstallMcpServerResult[] = installedServers.map(server => ({
@@ -653,9 +713,12 @@ class WorkspaceMcpManagementService extends AbstractMcpManagementService impleme
 
 	private async removeWorkspaceService(mcpResource: URI): Promise<void> {
 		const serviceItem = this.workspaceMcpManagementServices.get(mcpResource);
+		consoleObservableLogger.debug(`removeWorkspaceService(mcpResource=${mcpResource}): serviceItem → ${serviceItem}`);
 		if (serviceItem) {
+			consoleObservableLogger.debug(`>>> Entering removeWorkspaceService(mcpResource=${mcpResource})`);
 			try {
 				const installedServers = await serviceItem.service.getInstalled();
+				consoleObservableLogger.debug(`removeWorkspaceService(mcpResource=${mcpResource}): installedServers → ${installedServers}`);
 				this.allMcpServers = this.allMcpServers.filter(server => !installedServers.some(uninstalled => this.uriIdentityService.extUri.isEqual(uninstalled.mcpResource, server.mcpResource)));
 				for (const server of installedServers) {
 					this._onDidUninstallMcpServer.fire({
@@ -664,11 +727,15 @@ class WorkspaceMcpManagementService extends AbstractMcpManagementService impleme
 					});
 				}
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in removeWorkspaceService(mcpResource=${mcpResource}): ${(error as Error).message}`, error);
 				this.logService.warn('Failed to get installed servers from', mcpResource.toString(), error);
 			}
 			this.workspaceMcpManagementServices.delete(mcpResource);
 			serviceItem.dispose();
+			consoleObservableLogger.debug(`<<< Exiting removeWorkspaceService(mcpResource=${mcpResource})`);
 		}
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	async getInstalled(): Promise<ILocalMcpServer[]> {

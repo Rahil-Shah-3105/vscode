@@ -5,6 +5,7 @@
 
 import type { Mutable } from '../../../../base/common/types.js';
 import type { AgentCustomization } from '../state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * Well-known typed view over a custom agent's `_meta` bag (see
@@ -29,8 +30,11 @@ export function readAgentCustomizationMeta(agent: AgentCustomization): IAgentCus
 	const meta = agent._meta;
 	const result: Mutable<IAgentCustomizationMeta> = {};
 	if (agent.disableUserInvocation === true) {
+		consoleObservableLogger.debug(`>>> Entering readAgentCustomizationMeta(agent=${agent})`);
+		consoleObservableLogger.debug(`<<< Exiting readAgentCustomizationMeta(agent=${agent})`);
 		result.userInvocable = false;
 	} else if (typeof meta?.['userInvocable'] === 'boolean') {
+		consoleObservableLogger.debug(`readAgentCustomizationMeta(agent=${agent}): result.userInvocable → ${result.userInvocable}`);
 		result.userInvocable = meta['userInvocable'];
 	}
 	return result;
@@ -45,8 +49,10 @@ export function readAgentCustomizationMeta(agent: AgentCustomization): IAgentCus
 export function toAgentCustomizationMeta(meta: IAgentCustomizationMeta): Record<string, unknown> | undefined {
 	const result: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(meta)) {
+		consoleObservableLogger.debug(`>>> Entering toAgentCustomizationMeta(meta=${meta})`);
 		if (value !== undefined) {
 			result[key] = value;
+		consoleObservableLogger.debug(`<<< Exiting toAgentCustomizationMeta(meta=${meta})`);
 		}
 	}
 	return Object.keys(result).length > 0 ? result : undefined;

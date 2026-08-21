@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/extension.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { append, $ } from '../../../../base/browser/dom.js';
 import { IDisposable, dispose, combinedDisposable } from '../../../../base/common/lifecycle.js';
 import { IAction } from '../../../../base/common/actions.js';
@@ -69,27 +70,47 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 
 	renderTemplate(root: HTMLElement): ITemplateData {
 		const recommendationWidget = this.instantiationService.createInstance(RecommendationWidget, append(root, $('.extension-bookmark-container')));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): recommendationWidget → ${recommendationWidget}`);
 		const preReleaseWidget = this.instantiationService.createInstance(PreReleaseBookmarkWidget, append(root, $('.extension-bookmark-container')));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): preReleaseWidget → ${preReleaseWidget}`);
 		const element = append(root, $('.extension-list-item'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): element → ${element}`);
 		const iconContainer = append(element, $('.icon-container'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): iconContainer → ${iconContainer}`);
 		const iconWidget = this.instantiationService.createInstance(ExtensionIconWidget, iconContainer);
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): iconWidget → ${iconWidget}`);
 		const iconRemoteBadgeWidget = this.instantiationService.createInstance(RemoteBadgeWidget, iconContainer, false);
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): iconRemoteBadgeWidget → ${iconRemoteBadgeWidget}`);
 		const extensionPackBadgeWidget = this.instantiationService.createInstance(ExtensionPackBadgeWidget, iconContainer);
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): extensionPackBadgeWidget → ${extensionPackBadgeWidget}`);
 		const details = append(element, $('.details'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): details → ${details}`);
 		const headerContainer = append(details, $('.header-container'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): headerContainer → ${headerContainer}`);
 		const header = append(headerContainer, $('.header'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): header → ${header}`);
 		const name = append(header, $('span.name'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): name → ${name}`);
 		const restartRequired = append(header, $('span.restart-required'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): restartRequired → ${restartRequired}`);
 		const installCount = append(header, $('span.install-count'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): installCount → ${installCount}`);
 		const ratings = append(header, $('span.ratings'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): ratings → ${ratings}`);
 		const syncIgnore = append(header, $('span.sync-ignored'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): syncIgnore → ${syncIgnore}`);
 		const extensionKindIndicator = append(header, $('span'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): extensionKindIndicator → ${extensionKindIndicator}`);
 		const activationStatus = append(header, $('span.activation-status'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): activationStatus → ${activationStatus}`);
 		const description = append(details, $('.description.ellipsis'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): description → ${description}`);
 		const footer = append(details, $('.footer'));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): footer → ${footer}`);
 		const publisherWidget = this.instantiationService.createInstance(PublisherWidget, append(footer, $('.publisher-container')), true);
 		const actionbar = new ActionBar(footer, {
 			actionViewItemProvider: (action: IAction, options: IActionViewItemOptions) => {
+				consoleObservableLogger.debug(`>>> Entering renderTemplate(root=${root})`);
 				if (action instanceof ButtonWithDropDownExtensionAction) {
 					return new ButtonWithDropdownExtensionActionViewItem(
 						action,
@@ -105,14 +126,17 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 				if (action instanceof DropDownExtensionAction) {
 					return action.createActionViewItem(options);
 				}
+				consoleObservableLogger.debug(`<<< Exiting renderTemplate(root=${root})`);
 				return undefined;
 			},
 			focusOnlyEnabledItems: true
 		});
 		actionbar.setFocusable(false);
 		const actionBarListener = actionbar.onDidRun(({ error }) => error && this.notificationService.error(error));
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): actionBarListener → ${actionBarListener}`);
 
 		const extensionStatusIconAction = this.instantiationService.createInstance(ExtensionStatusAction);
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): extensionStatusIconAction → ${extensionStatusIconAction}`);
 		const actions = [
 			this.instantiationService.createInstance(ExtensionStatusLabelAction),
 			this.instantiationService.createInstance(MigrateDeprecatedExtensionAction, true),
@@ -128,6 +152,7 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 			this.instantiationService.createInstance(ManageExtensionAction)
 		];
 		const extensionHoverWidget = this.instantiationService.createInstance(ExtensionHoverWidget, { target: root, position: this.options.hoverOptions.position }, extensionStatusIconAction);
+		consoleObservableLogger.debug(`renderTemplate(root=${root}): extensionHoverWidget → ${extensionHoverWidget}`);
 
 		const widgets = [
 			iconWidget,
@@ -153,12 +178,15 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 			root, element, name, installCount, ratings, description, disposables: [disposable], actionbar,
 			extensionDisposables: [],
 			set extension(extension: IExtension) {
+				consoleObservableLogger.debug(`>>> Entering extension(extension=${extension})`);
 				extensionContainers.extension = extension;
+				consoleObservableLogger.debug(`<<< Exiting extension(extension=${extension})`);
 			}
 		};
 	}
 
 	renderPlaceholder(index: number, data: ITemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderPlaceholder(index=${index},data=${data})`);
 		data.element.classList.add('loading');
 
 		data.root.removeAttribute('aria-label');
@@ -169,6 +197,7 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 		data.installCount.style.display = 'none';
 		data.ratings.style.display = 'none';
 		data.extension = null;
+		consoleObservableLogger.debug(`renderPlaceholder(index=${index},data=${data}): data.extension → ${data.extension}`);
 	}
 
 	renderElement(extension: IExtension, index: number, data: ITemplateData): void {
@@ -176,17 +205,22 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 		data.root.setAttribute('data-extension-id', extension.identifier.id);
 
 		if (extension.state !== ExtensionState.Uninstalled && !extension.server) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(extension=${extension},index=${index},data=${data})`);
 			// Get the extension if it is installed and has no server information
+			consoleObservableLogger.debug(`<<< Exiting renderElement(extension=${extension},index=${index},data=${data})`);
 			extension = this.extensionsWorkbenchService.local.filter(e => e.server === extension.server && areSameExtensions(e.identifier, extension.identifier))[0] || extension;
 		}
 
 		data.extensionDisposables = dispose(data.extensionDisposables);
 
 		const updateEnablement = () => {
+			consoleObservableLogger.debug('>>> Entering updateEnablement()');
 			const disabled = extension.state === ExtensionState.Installed && !!extension.local && !this.extensionEnablementService.isEnabled(extension.local);
 			const deprecated = !!extension.deprecationInfo;
+			consoleObservableLogger.debug(`updateEnablement(): disabled → ${disabled}`);
 			data.element.classList.toggle('deprecated', deprecated);
 			data.root.classList.toggle('disabled', disabled);
+			consoleObservableLogger.debug('<<< Exiting updateEnablement()');
 		};
 		updateEnablement();
 		this.extensionService.onDidChangeExtensions(() => updateEnablement(), this, data.extensionDisposables);
@@ -197,6 +231,7 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 		data.installCount.style.display = '';
 		data.ratings.style.display = '';
 		data.extension = extension;
+		consoleObservableLogger.debug(`renderElement(extension=${extension},index=${index},data=${data}): data.extension → ${data.extension}`);
 
 		if (extension.gallery && extension.gallery.properties && extension.gallery.properties.localizedLanguages && extension.gallery.properties.localizedLanguages.length) {
 			data.description.textContent = extension.gallery.properties.localizedLanguages.map(name => name[0].toLocaleUpperCase() + name.slice(1)).join(', ');
@@ -216,12 +251,16 @@ export class Renderer implements IPagedRenderer<IExtension, ITemplateData> {
 	}
 
 	disposeElement(extension: IExtension, index: number, data: ITemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeElement(extension=${extension},index=${index},data=${data})`);
 		data.extensionDisposables = dispose(data.extensionDisposables);
+		consoleObservableLogger.debug(`<<< Exiting disposeElement(extension=${extension},index=${index},data=${data})`);
 	}
 
 	disposeTemplate(data: ITemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(data=${data})`);
 		data.extensionDisposables = dispose(data.extensionDisposables);
 		data.disposables = dispose(data.disposables);
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(data=${data})`);
 	}
 }
 

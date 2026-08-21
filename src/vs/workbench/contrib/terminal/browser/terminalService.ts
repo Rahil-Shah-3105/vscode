@@ -14,6 +14,7 @@ import { isMacintosh, isWeb } from '../../../../base/common/platform.js';
 import { URI } from '../../../../base/common/uri.js';
 import { IKeyMods } from '../../../../platform/quickinput/common/quickInput.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -109,6 +110,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	private _reconnectedTerminals: Map<string, ITerminalInstance[]> = new Map();
 	getReconnectedTerminals(reconnectionOwner: string): ITerminalInstance[] | undefined {
+		consoleObservableLogger.debug(`>>> Entering getReconnectedTerminals(reconnectionOwner=${reconnectionOwner})`);
+		consoleObservableLogger.debug(`<<< Exiting getReconnectedTerminals(reconnectionOwner=${reconnectionOwner})`);
 		return this._reconnectedTerminals.get(reconnectionOwner);
 	}
 
@@ -235,8 +238,12 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	async showProfileQuickPick(type: 'setDefault' | 'createInstance', cwd?: string | URI): Promise<ITerminalInstance | undefined> {
 		const quickPick = this._instantiationService.createInstance(TerminalProfileQuickpick);
+		consoleObservableLogger.debug(`showProfileQuickPick(type=${type},cwd=${cwd}): quickPick → ${quickPick}`);
 		const result = await quickPick.showAndGetResult(type);
+		consoleObservableLogger.debug(`showProfileQuickPick(type=${type},cwd=${cwd}): result → ${result}`);
 		if (!result) {
+			consoleObservableLogger.debug(`>>> Entering showProfileQuickPick(type=${type},cwd=${cwd})`);
+			consoleObservableLogger.debug(`<<< Exiting showProfileQuickPick(type=${type},cwd=${cwd})`);
 			return;
 		}
 		if (isString(result)) {
@@ -245,7 +252,9 @@ export class TerminalService extends Disposable implements ITerminalService {
 		const keyMods: IKeyMods | undefined = result.keyMods;
 		if (type === 'createInstance') {
 			const activeInstance = this.getDefaultInstanceHost().activeInstance;
+			consoleObservableLogger.debug(`showProfileQuickPick(type=${type},cwd=${cwd}): activeInstance → ${activeInstance}`);
 			const defaultLocation = this._terminalConfigurationService.defaultLocation;
+			consoleObservableLogger.debug(`showProfileQuickPick(type=${type},cwd=${cwd}): defaultLocation → ${defaultLocation}`);
 			let instance;
 
 			if (result.config && hasKey(result.config, { id: true })) {
@@ -275,20 +284,25 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	private async _initializePrimaryBackend() {
+		consoleObservableLogger.debug('>>> Entering _initializePrimaryBackend()');
 		mark('code/terminal/willGetTerminalBackend');
 		this._primaryBackend = await this._terminalInstanceService.getBackend(this._environmentService.remoteAuthority);
 		mark('code/terminal/didGetTerminalBackend');
 		const enableTerminalReconnection = this._terminalConfigurationService.config.enablePersistentSessions;
+		consoleObservableLogger.debug(`_initializePrimaryBackend(): enableTerminalReconnection → ${enableTerminalReconnection}`);
 
 		// Connect to the extension host if it's there, set the connection state to connected when
 		// it's done. This should happen even when there is no extension host.
 		this._connectionState = TerminalConnectionState.Connecting;
 
+		consoleObservableLogger.debug(`_initializePrimaryBackend(): this._connectionState → ${this._connectionState}`);
 		const isPersistentRemote = !!this._environmentService.remoteAuthority && enableTerminalReconnection;
+		consoleObservableLogger.debug(`_initializePrimaryBackend(): isPersistentRemote → ${isPersistentRemote}`);
 
 		if (this._primaryBackend) {
 			this._register(this._primaryBackend.onDidRequestDetach(async (e) => {
 				const instanceToDetach = this.getInstanceFromResource(getTerminalUri(e.workspaceId, e.instanceId));
+				consoleObservableLogger.debug(`_initializePrimaryBackend(): instanceToDetach → ${instanceToDetach}`);
 				if (instanceToDetach) {
 					const persistentProcessId = instanceToDetach?.persistentProcessId;
 					if (persistentProcessId && !instanceToDetach.shellLaunchConfig.isFeatureTerminal && !instanceToDetach.shellLaunchConfig.customPtyImplementation) {
@@ -321,6 +335,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			mark('code/terminal/didReconnect');
 			mark('code/terminal/willReplay');
 			const instances = await this._reconnectedTerminalGroups?.then(groups => groups.map(e => e.terminalInstances).flat()) ?? [];
+			consoleObservableLogger.debug(`_initializePrimaryBackend(): instances → ${instances}`);
 			await Promise.all(instances.map(e => new Promise<void>(r => Event.once(e.onProcessReplayComplete)(r))));
 			mark('code/terminal/didReplay');
 			mark('code/terminal/willGetPerformanceMarks');
@@ -334,17 +349,22 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	getPrimaryBackend(): ITerminalBackend | undefined {
+		consoleObservableLogger.debug('>>> Entering getPrimaryBackend()');
+		consoleObservableLogger.debug('<<< Exiting getPrimaryBackend()');
 		return this._primaryBackend;
 	}
 
 	async setNextCommandId(id: number, commandLine: string, commandId: string): Promise<void> {
 		if (!this._primaryBackend || id <= 0) {
+			consoleObservableLogger.debug(`>>> Entering setNextCommandId(id=${id},commandLine=${commandLine},commandId=${commandId})`);
+			consoleObservableLogger.debug(`<<< Exiting setNextCommandId(id=${id},commandLine=${commandLine},commandId=${commandId})`);
 			return;
 		}
 		await this._primaryBackend.setNextCommandId(id, commandLine, commandId);
 	}
 
 	private _forwardInstanceHostEvents(host: ITerminalInstanceHost) {
+		consoleObservableLogger.debug(`>>> Entering _forwardInstanceHostEvents(host=${host})`);
 		this._register(host.onDidChangeInstances(this._onDidChangeInstances.fire, this._onDidChangeInstances));
 		this._register(host.onDidDisposeInstance(this._onDidDisposeInstance.fire, this._onDidDisposeInstance));
 		this._register(host.onDidChangeActiveInstance(instance => this._evaluateActiveInstance(host, instance)));
@@ -354,11 +374,13 @@ export class TerminalService extends Disposable implements ITerminalService {
 		}));
 		this._register(host.onDidChangeInstanceCapability((instance) => {
 			this._onDidChangeInstanceCapability.fire(instance);
+			consoleObservableLogger.debug(`<<< Exiting _forwardInstanceHostEvents(host=${host})`);
 		}));
 		this._hostActiveTerminals.set(host, undefined);
 	}
 
 	private _evaluateActiveInstance(host: ITerminalInstanceHost, instance: ITerminalInstance | undefined) {
+		consoleObservableLogger.debug(`>>> Entering _evaluateActiveInstance(host=${host},instance=${instance})`);
 		// Track the latest active terminal for each host so that when one becomes undefined, the
 		// TerminalService's active terminal is set to the last active terminal from the other host.
 		// This means if the last terminal editor is closed such that it becomes undefined, the last
@@ -372,10 +394,13 @@ export class TerminalService extends Disposable implements ITerminalService {
 			}
 		}
 		this._activeInstance = instance;
+		consoleObservableLogger.debug(`_evaluateActiveInstance(host=${host},instance=${instance}): this._activeInstance → ${this._activeInstance}`);
 		this._onDidChangeActiveInstance.fire(instance);
+		consoleObservableLogger.debug(`<<< Exiting _evaluateActiveInstance(host=${host},instance=${instance})`);
 	}
 
 	setActiveInstance(value: ITerminalInstance | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setActiveInstance(value=${value})`);
 		// TODO@meganrogge: Is this the right logic for when instance is undefined?
 		if (!value) {
 			return;
@@ -390,10 +415,13 @@ export class TerminalService extends Disposable implements ITerminalService {
 		} else {
 			this._terminalGroupService.setActiveInstance(value);
 		}
+		consoleObservableLogger.debug(`<<< Exiting setActiveInstance(value=${value})`);
 	}
 
 	async focusInstance(instance: ITerminalInstance): Promise<void> {
 		if (this._activeInstance !== instance) {
+			consoleObservableLogger.debug(`>>> Entering focusInstance(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting focusInstance(instance=${instance})`);
 			this.setActiveInstance(instance);
 		}
 		if (instance.target === TerminalLocation.Editor) {
@@ -405,6 +433,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	async focusActiveInstance(): Promise<void> {
 		if (!this._activeInstance) {
+			consoleObservableLogger.debug('>>> Entering focusActiveInstance()');
+		consoleObservableLogger.debug('<<< Exiting focusActiveInstance()');
 			return;
 		}
 		return this.focusInstance(this._activeInstance);
@@ -414,8 +444,12 @@ export class TerminalService extends Disposable implements ITerminalService {
 		await this._extensionService.activateByEvent(`onTerminalProfile:${id}`);
 
 		const profileProvider = this._terminalProfileService.getContributedProfileProvider(extensionIdentifier, id);
+		consoleObservableLogger.debug(`createContributedTerminalProfile(extensionIdentifier=${extensionIdentifier},id=${id},options=${options}): profileProvider → ${profileProvider}`);
 		if (!profileProvider) {
+			consoleObservableLogger.debug(`>>> Entering createContributedTerminalProfile(extensionIdentifier=${extensionIdentifier},id=${id},options=${options})`);
 			this._notificationService.error(`No terminal profile provider registered for id "${id}"`);
+			consoleObservableLogger.error(`Exception in createContributedTerminalProfile(extensionIdentifier=${extensionIdentifier},id=${id},options=${options}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting createContributedTerminalProfile(extensionIdentifier=${extensionIdentifier},id=${id},options=${options})`);
 			return;
 		}
 		try {
@@ -432,9 +466,12 @@ export class TerminalService extends Disposable implements ITerminalService {
 		if (instance.target !== TerminalLocation.Editor &&
 			instance.hasChildProcesses &&
 			(this._terminalConfigurationService.config.confirmOnKill === 'panel' || this._terminalConfigurationService.config.confirmOnKill === 'always')) {
+			consoleObservableLogger.debug(`>>> Entering safeDisposeTerminal(instance=${instance})`);
 			const veto = await this._showTerminalCloseConfirmation(true);
 			if (veto) {
+				consoleObservableLogger.debug(`safeDisposeTerminal(instance=${instance}): veto → ${veto}`);
 				return;
+			consoleObservableLogger.debug(`<<< Exiting safeDisposeTerminal(instance=${instance})`);
 			}
 		}
 		return new Promise<void>(r => {
@@ -444,22 +481,28 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	private _setConnected() {
+		consoleObservableLogger.debug('>>> Entering _setConnected()');
 		this._connectionState = TerminalConnectionState.Connected;
 		this._onDidChangeConnectionState.fire();
 		this._logService.trace('Pty host ready');
+		consoleObservableLogger.debug('<<< Exiting _setConnected()');
 	}
 
 	private async _reconnectToRemoteTerminals(): Promise<void> {
 		const remoteAuthority = this._environmentService.remoteAuthority;
+		consoleObservableLogger.debug(`_reconnectToRemoteTerminals(): remoteAuthority → ${remoteAuthority}`);
+		consoleObservableLogger.debug('>>> Entering _reconnectToRemoteTerminals()');
 		if (!remoteAuthority) {
 			return;
 		}
 		const backend = await this._terminalInstanceService.getBackend(remoteAuthority);
+		consoleObservableLogger.debug(`_reconnectToRemoteTerminals(): backend → ${backend}`);
 		if (!backend) {
 			return;
 		}
 		mark('code/terminal/willGetTerminalLayoutInfo');
 		const layoutInfo = await backend.getTerminalLayoutInfo();
+		consoleObservableLogger.debug(`_reconnectToRemoteTerminals(): layoutInfo → ${layoutInfo}`);
 		mark('code/terminal/didGetTerminalLayoutInfo');
 		backend.reduceConnectionGraceTime();
 		mark('code/terminal/willRecreateTerminalGroups');
@@ -470,21 +513,26 @@ export class TerminalService extends Disposable implements ITerminalService {
 		this._attachProcessLayoutListeners();
 
 		this._logService.trace('Reconnected to remote terminals');
+		consoleObservableLogger.debug('<<< Exiting _reconnectToRemoteTerminals()');
 	}
 
 	private async _reconnectToLocalTerminals(): Promise<void> {
 		const localBackend = await this._terminalInstanceService.getBackend();
+		consoleObservableLogger.debug(`_reconnectToLocalTerminals(): localBackend → ${localBackend}`);
+		consoleObservableLogger.debug('>>> Entering _reconnectToLocalTerminals()');
 		if (!localBackend) {
 			return;
 		}
 		mark('code/terminal/willGetTerminalLayoutInfo');
 		const layoutInfo = await localBackend.getTerminalLayoutInfo();
+		consoleObservableLogger.debug(`_reconnectToLocalTerminals(): layoutInfo → ${layoutInfo}`);
 		mark('code/terminal/didGetTerminalLayoutInfo');
 		if (layoutInfo && (layoutInfo.tabs.length > 0 || layoutInfo?.background?.length)) {
 			mark('code/terminal/willRecreateTerminalGroups');
 			this._reconnectedTerminalGroups = this._recreateTerminalGroups(layoutInfo);
 			const revivedInstances = await this._reviveBackgroundTerminalInstances(layoutInfo.background || []);
 			this._backgroundedTerminalInstances = revivedInstances.map(instance => ({ instance }));
+			consoleObservableLogger.debug(`_reconnectToLocalTerminals(): revivedInstances → ${revivedInstances}`);
 			mark('code/terminal/didRecreateTerminalGroups');
 		}
 		// now that terminals have been restored,
@@ -492,17 +540,20 @@ export class TerminalService extends Disposable implements ITerminalService {
 		this._attachProcessLayoutListeners();
 
 		this._logService.trace('Reconnected to local terminals');
+		consoleObservableLogger.debug('<<< Exiting _reconnectToLocalTerminals()');
 	}
 
 	private _recreateTerminalGroups(layoutInfo?: ITerminalsLayoutInfo): Promise<ITerminalGroup[]> {
 		const groupPromises: Promise<ITerminalGroup | undefined>[] = [];
 		let activeGroup: Promise<ITerminalGroup | undefined> | undefined;
 		if (layoutInfo) {
+			consoleObservableLogger.debug(`>>> Entering _recreateTerminalGroups(layoutInfo=${layoutInfo})`);
 			for (const tabLayout of layoutInfo.tabs) {
 				const terminalLayouts = tabLayout.terminals.filter(t => t.terminal && t.terminal.isOrphan);
 				if (terminalLayouts.length) {
 					this._restoredGroupCount += terminalLayouts.length;
 					const promise = this._recreateTerminalGroup(tabLayout, terminalLayouts);
+					consoleObservableLogger.debug(`_recreateTerminalGroups(layoutInfo=${layoutInfo}): promise → ${promise}`);
 					groupPromises.push(promise);
 					if (tabLayout.isActive) {
 						activeGroup = promise;
@@ -523,11 +574,14 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private async _reviveBackgroundTerminalInstances(bgTerminals: (IPtyHostAttachTarget | null)[]): Promise<ITerminalInstance[]> {
 		const instances: ITerminalInstance[] = [];
 		for (const bg of bgTerminals) {
+			consoleObservableLogger.debug(`>>> Entering _reviveBackgroundTerminalInstances(bgTerminals=${bgTerminals})`);
 			const attachPersistentProcess = bg;
 			if (!attachPersistentProcess) {
 				continue;
 			}
 			const instance = await this.createTerminal({ config: { attachPersistentProcess, hideFromUser: true, forcePersist: true }, location: TerminalLocation.Panel });
+			consoleObservableLogger.debug(`_reviveBackgroundTerminalInstances(bgTerminals=${bgTerminals}): instance → ${instance}`);
+			consoleObservableLogger.debug(`<<< Exiting _reviveBackgroundTerminalInstances(bgTerminals=${bgTerminals})`);
 			instances.push(instance);
 		}
 		return instances;
@@ -536,6 +590,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private async _recreateTerminalGroup(tabLayout: IRawTerminalTabLayoutInfo<IPtyHostAttachTarget | null>, terminalLayouts: IRawTerminalInstanceLayoutInfo<IPtyHostAttachTarget | null>[]): Promise<ITerminalGroup | undefined> {
 		let lastInstance: Promise<ITerminalInstance> | undefined;
 		for (const terminalLayout of terminalLayouts) {
+			consoleObservableLogger.debug(`>>> Entering _recreateTerminalGroup(tabLayout=${tabLayout},terminalLayouts=${terminalLayouts})`);
 			const attachPersistentProcess = terminalLayout.terminal!;
 			if (this._lifecycleService.startupKind !== StartupKind.ReloadedWindow && attachPersistentProcess.type === 'Task') {
 				continue;
@@ -545,6 +600,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 				config: { attachPersistentProcess },
 				location: lastInstance ? { parentTerminal: lastInstance } : TerminalLocation.Panel
 			});
+			consoleObservableLogger.debug(`<<< Exiting _recreateTerminalGroup(tabLayout=${tabLayout},terminalLayouts=${terminalLayouts})`);
 			lastInstance.then(() => mark(`code/terminal/didRecreateTerminal/${attachPersistentProcess.id}-${attachPersistentProcess.pid}`));
 		}
 		const group = lastInstance?.then(instance => {
@@ -556,6 +612,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	private _attachProcessLayoutListeners(): void {
+		consoleObservableLogger.debug('>>> Entering _attachProcessLayoutListeners()');
 		this._register(this.onDidChangeActiveGroup(() => this._saveState()));
 		this._register(this.onDidChangeActiveInstance(() => this._saveState()));
 		this._register(this.onDidChangeInstances(() => this._saveState()));
@@ -564,13 +621,17 @@ export class TerminalService extends Disposable implements ITerminalService {
 		this._register(this.onAnyInstanceProcessIdReady(() => this._saveState()));
 		this._register(this.onAnyInstanceTitleChange(instance => this._updateTitle(instance)));
 		this._register(this.onAnyInstanceIconChange(e => this._updateIcon(e.instance, e.userInitiated)));
+		consoleObservableLogger.debug('<<< Exiting _attachProcessLayoutListeners()');
 	}
 
 	private _handleInstanceContextKeys(): void {
 		const terminalIsOpenContext = TerminalContextKeys.isOpen.bindTo(this._contextKeyService);
 		const updateTerminalContextKeys = () => {
+			consoleObservableLogger.debug('>>> Entering _handleInstanceContextKeys()');
 			terminalIsOpenContext.set(this.instances.length > 0);
+			consoleObservableLogger.debug('>>> Entering updateTerminalContextKeys()');
 			this._terminalCountContextKey.set(this.instances.length);
+			consoleObservableLogger.debug('<<< Exiting updateTerminalContextKeys()');
 		};
 		this._register(this.onDidChangeInstances(() => updateTerminalContextKeys()));
 	}
@@ -579,6 +640,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 		const activeInstance = this.activeInstance;
 		// No instance, create
 		if (!activeInstance) {
+			consoleObservableLogger.debug(`>>> Entering getActiveOrCreateInstance(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting getActiveOrCreateInstance(options=${options})`);
 			return this.createTerminal();
 		}
 		// Active instance, ensure accepts input
@@ -587,6 +650,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 		}
 		// Active instance doesn't accept input, create and focus
 		const instance = await this.createTerminal();
+		consoleObservableLogger.debug(`getActiveOrCreateInstance(options=${options}): instance → ${instance}`);
 		this.setActiveInstance(instance);
 		await this.revealActiveTerminal();
 		return instance;
@@ -594,6 +658,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	async revealTerminal(source: ITerminalInstance, preserveFocus?: boolean): Promise<void> {
 		if (source.target === TerminalLocation.Editor) {
+			consoleObservableLogger.debug(`>>> Entering revealTerminal(source=${source},preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting revealTerminal(source=${source},preserveFocus=${preserveFocus})`);
 			await this._terminalEditorService.revealActiveEditor(preserveFocus);
 		} else {
 			await this._terminalGroupService.showPanel();
@@ -603,6 +669,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 	async revealActiveTerminal(preserveFocus?: boolean): Promise<void> {
 		const instance = this.activeInstance;
 		if (!instance) {
+			consoleObservableLogger.debug(`>>> Entering revealActiveTerminal(preserveFocus=${preserveFocus})`);
+			consoleObservableLogger.debug(`<<< Exiting revealActiveTerminal(preserveFocus=${preserveFocus})`);
 			return;
 		}
 		await this.revealTerminal(instance, preserveFocus);
@@ -612,16 +680,21 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	requestStartExtensionTerminal(proxy: ITerminalProcessExtHostProxy, cols: number, rows: number): Promise<ITerminalLaunchError | undefined> {
 		// The initial request came from the extension host, no need to wait for it
+		consoleObservableLogger.debug(`>>> Entering requestStartExtensionTerminal(proxy=${proxy},cols=${cols},rows=${rows})`);
 		return new Promise<ITerminalLaunchError | undefined>(callback => {
 			this._onDidRequestStartExtensionTerminal.fire({ proxy, cols, rows, callback });
 		});
+		consoleObservableLogger.debug(`<<< Exiting requestStartExtensionTerminal(proxy=${proxy},cols=${cols},rows=${rows})`);
 	}
 
 	private _onBeforeShutdown(reason: ShutdownReason): MaybePromise<boolean> {
 		// Never veto on web as this would block all windows from being closed. This disables
 		// process revive as we can't handle it on shutdown.
 		if (isWeb) {
+			consoleObservableLogger.debug(`>>> Entering _onBeforeShutdown(reason=${reason})`);
 			this._isShuttingDown = true;
+			consoleObservableLogger.debug(`<<< Exiting _onBeforeShutdown(reason=${reason})`);
+			consoleObservableLogger.debug(`_onBeforeShutdown(reason=${reason}): this._isShuttingDown → ${this._isShuttingDown}`);
 			return false;
 		}
 		return this._onBeforeShutdownAsync(reason);
@@ -629,7 +702,9 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	private async _onBeforeShutdownAsync(reason: ShutdownReason): Promise<boolean> {
 		if (this.instances.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering _onBeforeShutdownAsync(reason=${reason})`);
 			// No terminal instances, don't veto
+			consoleObservableLogger.error(`Exception in _onBeforeShutdownAsync(reason=${reason}): ${(err as Error).message}`, err);
 			return false;
 		}
 
@@ -639,6 +714,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			this._shutdownWindowCount = await this._nativeDelegate?.getWindowCount();
 			const shouldReviveProcesses = this._shouldReviveProcesses(reason);
 			if (shouldReviveProcesses) {
+				consoleObservableLogger.debug(`_onBeforeShutdownAsync(reason=${reason}): shouldReviveProcesses → ${shouldReviveProcesses}`);
 				// Attempt to persist the terminal state but only allow 2000ms as we can't block
 				// shutdown. This can happen when in a remote workspace but the other side has been
 				// suspended and is in the process of reconnecting, the message will be put in a
@@ -652,6 +728,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 			// Persist terminal _processes_
 			const shouldPersistProcesses = this._terminalConfigurationService.config.enablePersistentSessions && reason === ShutdownReason.RELOAD;
+			consoleObservableLogger.debug(`_onBeforeShutdownAsync(reason=${reason}): shouldPersistProcesses → ${shouldPersistProcesses}`);
 			if (!shouldPersistProcesses) {
 				const hasDirtyInstances = (
 					(this._terminalConfigurationService.config.confirmOnExit === 'always' && this.foregroundInstances.length > 0) ||
@@ -668,15 +745,20 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 		this._isShuttingDown = true;
 
+		consoleObservableLogger.debug(`_onBeforeShutdownAsync(reason=${reason}): this._isShuttingDown → ${this._isShuttingDown}`);
 		return false;
 	}
 
 	setNativeDelegate(nativeDelegate: ITerminalServiceNativeDelegate): void {
+		consoleObservableLogger.debug(`>>> Entering setNativeDelegate(nativeDelegate=${nativeDelegate})`);
+		consoleObservableLogger.debug(`setNativeDelegate(nativeDelegate=${nativeDelegate}): this._nativeDelegate → ${this._nativeDelegate}`);
 		this._nativeDelegate = nativeDelegate;
 	}
 
 	private _shouldReviveProcesses(reason: ShutdownReason): boolean {
 		if (!this._terminalConfigurationService.config.enablePersistentSessions) {
+			consoleObservableLogger.debug(`>>> Entering _shouldReviveProcesses(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting _shouldReviveProcesses(reason=${reason})`);
 			return false;
 		}
 		switch (this._terminalConfigurationService.config.persistentSessionReviveProcess) {
@@ -695,22 +777,29 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private async _onBeforeShutdownConfirmation(reason: ShutdownReason): Promise<boolean> {
 		// veto if configured to show confirmation and the user chose not to exit
 		const veto = await this._showTerminalCloseConfirmation();
+		consoleObservableLogger.debug(`_onBeforeShutdownConfirmation(reason=${reason}): veto → ${veto}`);
 		if (!veto) {
+			consoleObservableLogger.debug(`>>> Entering _onBeforeShutdownConfirmation(reason=${reason})`);
+			consoleObservableLogger.debug(`<<< Exiting _onBeforeShutdownConfirmation(reason=${reason})`);
 			this._isShuttingDown = true;
 		}
 
+		consoleObservableLogger.debug(`_onBeforeShutdownConfirmation(reason=${reason}): this._isShuttingDown → ${this._isShuttingDown}`);
 		return veto;
 	}
 
 	private _onWillShutdown(e: WillShutdownEvent): void {
 		// Don't touch processes if the shutdown was a result of reload as they will be reattached
 		const shouldPersistTerminals = this._terminalConfigurationService.config.enablePersistentSessions && e.reason === ShutdownReason.RELOAD;
+		consoleObservableLogger.debug(`_onWillShutdown(e=${e}): shouldPersistTerminals → ${shouldPersistTerminals}`);
 
 		for (const instance of [...this._terminalGroupService.instances, ...this._backgroundedTerminalInstances.map(bg => bg.instance)]) {
+			consoleObservableLogger.debug(`>>> Entering _onWillShutdown(e=${e})`);
 			if (shouldPersistTerminals && instance.shouldPersist) {
 				instance.detachProcessAndDispose(TerminalExitReason.Shutdown);
 			} else {
 				instance.dispose(TerminalExitReason.Shutdown);
+			consoleObservableLogger.debug(`<<< Exiting _onWillShutdown(e=${e})`);
 			}
 		}
 
@@ -724,12 +813,15 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private _saveState(): void {
 		// Avoid saving state when shutting down as that would override process state to be revived
 		if (this._isShuttingDown) {
+			consoleObservableLogger.debug('>>> Entering _saveState()');
+			consoleObservableLogger.debug('<<< Exiting _saveState()');
 			return;
 		}
 		if (!this._terminalConfigurationService.config.enablePersistentSessions) {
 			return;
 		}
 		const tabs = this._terminalGroupService.groups.map(g => g.getLayoutInfo(g === this._terminalGroupService.activeGroup));
+		consoleObservableLogger.debug(`_saveState(): tabs → ${tabs}`);
 		const state: ITerminalsLayoutInfoById = { tabs, background: this._backgroundedTerminalInstances.map(bg => bg.instance).filter(i => i.shellLaunchConfig.forcePersist).map(i => i.persistentProcessId).filter((e): e is number => e !== undefined) };
 		this._primaryBackend?.setTerminalLayoutInfo(state);
 	}
@@ -737,6 +829,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 	@debounce(500)
 	private _updateTitle(instance: ITerminalInstance | undefined): void {
 		if (!this._terminalConfigurationService.config.enablePersistentSessions || !instance || instance.shellLaunchConfig.customPtyImplementation || !instance.persistentProcessId || !instance.title || instance.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _updateTitle(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateTitle(instance=${instance})`);
 			return;
 		}
 		if (instance.staticTitle) {
@@ -749,20 +843,27 @@ export class TerminalService extends Disposable implements ITerminalService {
 	@debounce(500)
 	private _updateIcon(instance: ITerminalInstance, userInitiated: boolean): void {
 		if (!this._terminalConfigurationService.config.enablePersistentSessions || !instance || instance.shellLaunchConfig.customPtyImplementation || !instance.persistentProcessId || !instance.icon || instance.isDisposed) {
+			consoleObservableLogger.debug(`>>> Entering _updateIcon(instance=${instance},userInitiated=${userInitiated})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateIcon(instance=${instance},userInitiated=${userInitiated})`);
 			return;
 		}
 		this._primaryBackend?.updateIcon(instance.persistentProcessId, userInitiated, instance.icon, instance.color);
 	}
 
 	refreshActiveGroup(): void {
+		consoleObservableLogger.debug('>>> Entering refreshActiveGroup()');
 		this._onDidChangeActiveGroup.fire(this._terminalGroupService.activeGroup);
+		consoleObservableLogger.debug('<<< Exiting refreshActiveGroup()');
 	}
 
 	getInstanceFromId(terminalId: number): ITerminalInstance | undefined {
 		let bgIndex = -1;
+		consoleObservableLogger.debug(`getInstanceFromId(terminalId=${terminalId}): bgIndex → ${bgIndex}`);
 		this._backgroundedTerminalInstances.forEach((bg, i) => {
+			consoleObservableLogger.debug(`>>> Entering getInstanceFromId(terminalId=${terminalId})`);
 			if (bg.instance.instanceId === terminalId) {
 				bgIndex = i;
+			consoleObservableLogger.debug(`<<< Exiting getInstanceFromId(terminalId=${terminalId})`);
 			}
 		});
 		if (bgIndex !== -1) {
@@ -776,32 +877,44 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	getInstanceFromResource(resource: URI | undefined): ITerminalInstance | undefined {
+		consoleObservableLogger.debug(`>>> Entering getInstanceFromResource(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting getInstanceFromResource(resource=${resource})`);
 		return getInstanceFromResource(this.instances, resource);
 	}
 
 	openResource(resource: URI): void {
 		const instance = this.getInstanceFromResource(resource);
+		consoleObservableLogger.debug(`openResource(resource=${resource}): instance → ${instance}`);
 		if (instance) {
+			consoleObservableLogger.debug(`>>> Entering openResource(resource=${resource})`);
 			this.setActiveInstance(instance);
 			this.revealTerminal(instance);
 			const commands = instance.capabilities.get(TerminalCapability.CommandDetection)?.commands;
+			consoleObservableLogger.debug(`openResource(resource=${resource}): commands → ${commands}`);
 			const params = new URLSearchParams(resource.query);
 			const relevantCommand = commands?.find(c => c.id === params.get('command'));
+			consoleObservableLogger.debug(`openResource(resource=${resource}): relevantCommand → ${relevantCommand}`);
 			if (relevantCommand) {
 				instance.xterm?.markTracker.revealCommand(relevantCommand);
+				consoleObservableLogger.debug(`<<< Exiting openResource(resource=${resource})`);
 			}
 		}
 	}
 
 	isAttachedToTerminal(remoteTerm: IRemoteTerminalAttachTarget): boolean {
+		consoleObservableLogger.debug(`>>> Entering isAttachedToTerminal(remoteTerm=${remoteTerm})`);
+		consoleObservableLogger.debug(`<<< Exiting isAttachedToTerminal(remoteTerm=${remoteTerm})`);
 		return this.instances.some(term => term.processId === remoteTerm.pid);
 	}
 
 	moveToEditor(source: ITerminalInstance, group?: GroupIdentifier | SIDE_GROUP_TYPE | ACTIVE_GROUP_TYPE | AUX_WINDOW_GROUP_TYPE): void {
 		if (source.target === TerminalLocation.Editor) {
+			consoleObservableLogger.debug(`>>> Entering moveToEditor(source=${source},group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting moveToEditor(source=${source},group=${group})`);
 			return;
 		}
 		const sourceGroup = this._terminalGroupService.getGroupForInstance(source);
+		consoleObservableLogger.debug(`moveToEditor(source=${source},group=${group}): sourceGroup → ${sourceGroup}`);
 		if (!sourceGroup) {
 			return;
 		}
@@ -811,14 +924,19 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	moveIntoNewEditor(source: ITerminalInstance): void {
+		consoleObservableLogger.debug(`>>> Entering moveIntoNewEditor(source=${source})`);
 		this.moveToEditor(source, AUX_WINDOW_GROUP);
+		consoleObservableLogger.debug(`<<< Exiting moveIntoNewEditor(source=${source})`);
 	}
 
 	async moveToTerminalView(source?: ITerminalInstance | URI, target?: ITerminalInstance, side?: 'before' | 'after'): Promise<void> {
 		if (URI.isUri(source)) {
+			consoleObservableLogger.debug(`>>> Entering moveToTerminalView(source=${source},target=${target},side=${side})`);
+			consoleObservableLogger.debug(`<<< Exiting moveToTerminalView(source=${source},target=${target},side=${side})`);
 			source = this.getInstanceFromResource(source);
 		}
 
+		consoleObservableLogger.debug(`moveToTerminalView(source=${source},target=${target},side=${side}): source → ${source}`);
 		if (!source) {
 			return;
 		}
@@ -830,6 +948,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			return;
 		}
 		source.target = TerminalLocation.Panel;
+		consoleObservableLogger.debug(`moveToTerminalView(source=${source},target=${target},side=${side}): source.target → ${source.target}`);
 
 		let group: ITerminalGroup | undefined;
 		if (target) {
@@ -856,10 +975,13 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	protected _initInstanceListeners(instance: ITerminalInstance): void {
 		const instanceDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`_initInstanceListeners(instance=${instance}): instanceDisposables → ${instanceDisposables}`);
 		instanceDisposables.add(instance.onDimensionsChanged(() => {
+			consoleObservableLogger.debug(`>>> Entering _initInstanceListeners(instance=${instance})`);
 			this._onDidChangeInstanceDimensions.fire(instance);
 			if (this._terminalConfigurationService.config.enablePersistentSessions && this.isProcessSupportRegistered) {
 				this._saveState();
+			consoleObservableLogger.debug(`<<< Exiting _initInstanceListeners(instance=${instance})`);
 			}
 		}));
 		instanceDisposables.add(instance.onDidFocus(this._onDidChangeActiveInstance.fire, this._onDidChangeActiveInstance));
@@ -878,7 +1000,10 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	private async _addInstanceToGroup(instance: ITerminalInstance, e: IRequestAddInstanceToGroupEvent): Promise<void> {
 		const terminalIdentifier = parseTerminalUri(e.uri);
+		consoleObservableLogger.debug(`_addInstanceToGroup(instance=${instance},e=${e}): terminalIdentifier → ${terminalIdentifier}`);
 		if (terminalIdentifier.instanceId === undefined) {
+			consoleObservableLogger.debug(`>>> Entering _addInstanceToGroup(instance=${instance},e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting _addInstanceToGroup(instance=${instance},e=${e})`);
 			return;
 		}
 
@@ -887,6 +1012,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 		// Terminal from a different window
 		if (!sourceInstance) {
 			const attachPersistentProcess = await this._primaryBackend?.requestDetachInstance(terminalIdentifier.workspaceId, terminalIdentifier.instanceId);
+			consoleObservableLogger.debug(`_addInstanceToGroup(instance=${instance},e=${e}): attachPersistentProcess → ${attachPersistentProcess}`);
 			if (attachPersistentProcess) {
 				sourceInstance = await this.createTerminal({ config: { attachPersistentProcess }, resource: e.uri });
 				this._terminalGroupService.moveInstance(sourceInstance, instance, e.side);
@@ -912,6 +1038,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	registerProcessSupport(isSupported: boolean): void {
 		if (!isSupported) {
+			consoleObservableLogger.debug(`>>> Entering registerProcessSupport(isSupported=${isSupported})`);
+			consoleObservableLogger.debug(`<<< Exiting registerProcessSupport(isSupported=${isSupported})`);
 			return;
 		}
 		this._processSupportContextKey.set(isSupported);
@@ -921,9 +1049,12 @@ export class TerminalService extends Disposable implements ITerminalService {
 	// TODO: Remove this, it should live in group/editor servioce
 	private _getIndexFromId(terminalId: number): number {
 		let terminalIndex = -1;
+		consoleObservableLogger.debug(`_getIndexFromId(terminalId=${terminalId}): terminalIndex → ${terminalIndex}`);
 		this.instances.forEach((terminalInstance, i) => {
+			consoleObservableLogger.debug(`>>> Entering _getIndexFromId(terminalId=${terminalId})`);
 			if (terminalInstance.instanceId === terminalId) {
 				terminalIndex = i;
+			consoleObservableLogger.debug(`<<< Exiting _getIndexFromId(terminalId=${terminalId})`);
 			}
 		});
 		if (terminalIndex === -1) {
@@ -936,6 +1067,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 		let message: string;
 		const foregroundInstances = this.foregroundInstances;
 		if (foregroundInstances.length === 1 || singleTerminal) {
+			consoleObservableLogger.debug(`>>> Entering _showTerminalCloseConfirmation(singleTerminal=${singleTerminal})`);
 			message = nls.localize('terminalService.terminalCloseConfirmationSingular', "Do you want to terminate the active terminal session?");
 		} else {
 			message = nls.localize('terminalService.terminalCloseConfirmationPlural', "Do you want to terminate the {0} active terminal sessions?", foregroundInstances.length);
@@ -945,11 +1077,14 @@ export class TerminalService extends Disposable implements ITerminalService {
 			message,
 			primaryButton: nls.localize({ key: 'terminate', comment: ['&& denotes a mnemonic'] }, "&&Terminate")
 		});
+		consoleObservableLogger.debug(`_showTerminalCloseConfirmation(singleTerminal=${singleTerminal}): message → ${message}`);
 		return !confirmed;
 	}
 
 	getDefaultInstanceHost(): ITerminalInstanceHost {
 		if (this._terminalConfigurationService.defaultLocation === TerminalLocation.Editor) {
+			consoleObservableLogger.debug('>>> Entering getDefaultInstanceHost()');
+		consoleObservableLogger.debug('<<< Exiting getDefaultInstanceHost()');
 			return this._terminalEditorService;
 		}
 		return this._terminalGroupService;
@@ -957,6 +1092,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	async getInstanceHost(location: ITerminalLocationOptions | undefined): Promise<ITerminalInstanceHost> {
 		if (location) {
+			consoleObservableLogger.debug(`>>> Entering getInstanceHost(location=${location})`);
 			if (location === TerminalLocation.Editor) {
 				return this._terminalEditorService;
 			} else if (typeof location === 'object') {
@@ -967,6 +1103,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 				}
 			} else {
 				return this._terminalGroupService;
+			consoleObservableLogger.debug(`<<< Exiting getInstanceHost(location=${location})`);
 			}
 		}
 		return this;
@@ -977,9 +1114,12 @@ export class TerminalService extends Disposable implements ITerminalService {
 		// local terminal in a remote workspace as profile won't be used in those cases and these
 		// terminals need to be launched before remote connections are established.
 		const isLocalInRemoteTerminal = this._remoteAgentService.getConnection() && URI.isUri(options?.cwd) && options?.cwd.scheme === Schemas.file;
+		consoleObservableLogger.debug(`createTerminal(options=${options}): isLocalInRemoteTerminal → ${isLocalInRemoteTerminal}`);
 		if (this._terminalProfileService.availableProfiles.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering createTerminal(options=${options})`);
 			const isPtyTerminal = options?.config && hasKey(options.config, { customPtyImplementation: true });
 			if (!isPtyTerminal && !isLocalInRemoteTerminal) {
+				consoleObservableLogger.debug(`createTerminal(options=${options}): isPtyTerminal → ${isPtyTerminal}`);
 				if (this._connectionState === TerminalConnectionState.Connecting) {
 					mark(`code/terminal/willGetProfiles`);
 				}
@@ -987,13 +1127,17 @@ export class TerminalService extends Disposable implements ITerminalService {
 				if (this._connectionState === TerminalConnectionState.Connecting) {
 					mark(`code/terminal/didGetProfiles`);
 				}
+			consoleObservableLogger.debug(`<<< Exiting createTerminal(options=${options})`);
 			}
 		}
 
 		let config = options?.config;
+		consoleObservableLogger.debug(`createTerminal(options=${options}): config → ${config}`);
 		if (!config && isLocalInRemoteTerminal) {
 			const backend = await this._terminalInstanceService.getBackend(undefined);
+			consoleObservableLogger.debug(`createTerminal(options=${options}): backend → ${backend}`);
 			const executable = await backend?.getDefaultSystemShell();
+			consoleObservableLogger.debug(`createTerminal(options=${options}): executable → ${executable}`);
 			if (executable) {
 				config = { executable };
 			}
@@ -1003,14 +1147,17 @@ export class TerminalService extends Disposable implements ITerminalService {
 			config = this._terminalProfileService.getDefaultProfile();
 		}
 		const shellLaunchConfig = config && hasKey(config, { extensionIdentifier: true }) ? {} : this._terminalInstanceService.convertProfileToShellLaunchConfig(config || {});
+		consoleObservableLogger.debug(`createTerminal(options=${options}): shellLaunchConfig → ${shellLaunchConfig}`);
 
 		// Get the contributed profile if it was provided
 		const contributedProfile = options?.skipContributedProfileCheck ? undefined : await this._getContributedProfile(shellLaunchConfig, options);
+		consoleObservableLogger.debug(`createTerminal(options=${options}): contributedProfile → ${contributedProfile}`);
 
 		const splitActiveTerminal = typeof options?.location === 'object' && hasKey(options.location, { splitActiveTerminal: true })
 			? options.location.splitActiveTerminal
 			: typeof options?.location === 'object' ? hasKey(options.location, { parentTerminal: true }) : false;
 
+		consoleObservableLogger.debug(`createTerminal(options=${options}): splitActiveTerminal → ${splitActiveTerminal}`);
 		await this._resolveCwd(shellLaunchConfig, splitActiveTerminal, options);
 
 		// Launch the contributed profile
@@ -1042,6 +1189,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 		if (!shellLaunchConfig.customPtyImplementation && !this.isProcessSupportRegistered) {
 			const resolvedLocation = await this.resolveLocation(options?.location);
+			consoleObservableLogger.debug(`createTerminal(options=${options}): resolvedLocation → ${resolvedLocation}`);
 			let location: TerminalLocation | { viewColumn: number; preserveState?: boolean } | { splitActiveTerminal: boolean } | undefined;
 			if (splitActiveTerminal) {
 				location = resolvedLocation === TerminalLocation.Editor ? { viewColumn: SIDE_GROUP } : { splitActiveTerminal: true };
@@ -1049,6 +1197,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 				location = typeof options?.location === 'object' && hasKey(options.location, { viewColumn: true }) ? options.location : resolvedLocation;
 			}
 			const instanceHost = resolvedLocation === TerminalLocation.Editor ? this._terminalEditorService : this._terminalGroupService;
+			consoleObservableLogger.debug(`createTerminal(options=${options}): instanceHost → ${instanceHost}`);
 			for (const fallbackProfile of this._terminalProfileService.contributedProfiles) {
 				const instanceCount = instanceHost.instances.length;
 				await this.createContributedTerminalProfile(fallbackProfile.extensionIdentifier, fallbackProfile.id, {
@@ -1081,6 +1230,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 		}
 
 		const parent = await this._getSplitParent(options?.location);
+		consoleObservableLogger.debug(`createTerminal(options=${options}): parent → ${parent}`);
 		this._terminalHasBeenCreated.set(true);
 		this._extensionService.activateByEvent('onTerminal:*');
 		let instance;
@@ -1097,14 +1247,19 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	async createAndFocusTerminal(options?: ICreateTerminalOptions): Promise<ITerminalInstance> {
+		consoleObservableLogger.debug(`>>> Entering createAndFocusTerminal(options=${options})`);
 		const instance = await this.createTerminal(options);
+		consoleObservableLogger.debug(`createAndFocusTerminal(options=${options}): instance → ${instance}`);
 		this.setActiveInstance(instance);
 		await instance.focusWhenReady();
+		consoleObservableLogger.debug(`<<< Exiting createAndFocusTerminal(options=${options})`);
 		return instance;
 	}
 
 	private async _getContributedProfile(shellLaunchConfig: IShellLaunchConfig, options?: ICreateTerminalOptions): Promise<IExtensionTerminalProfile | undefined> {
 		if (options?.config && hasKey(options.config, { extensionIdentifier: true })) {
+			consoleObservableLogger.debug(`>>> Entering _getContributedProfile(shellLaunchConfig=${shellLaunchConfig},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting _getContributedProfile(shellLaunchConfig=${shellLaunchConfig},options=${options})`);
 			return options.config;
 		}
 
@@ -1113,6 +1268,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	async createDetachedTerminal(options: IDetachedXTermOptions): Promise<IDetachedTerminalInstance> {
 		const ctor = await TerminalInstance.getXtermConstructor(this._keybindingService, this._contextKeyService);
+		consoleObservableLogger.debug(`createDetachedTerminal(options=${options}): ctor → ${ctor}`);
 		const capabilities = options.capabilities ?? new TerminalCapabilityStore();
 		const xterm = this._instantiationService.createInstance(XtermTerminal, undefined, ctor, {
 			cols: options.cols,
@@ -1124,10 +1280,13 @@ export class TerminalService extends Disposable implements ITerminalService {
 		}, undefined);
 
 		if (options.readonly) {
+			consoleObservableLogger.debug(`>>> Entering createDetachedTerminal(options=${options})`);
+			consoleObservableLogger.debug(`<<< Exiting createDetachedTerminal(options=${options})`);
 			xterm.raw.attachCustomKeyEventHandler(() => false);
 		}
 
 		const instance = new DetachedTerminal(xterm, { ...options, capabilities }, this._instantiationService);
+		consoleObservableLogger.debug(`createDetachedTerminal(options=${options}): instance → ${instance}`);
 		this._detachedXterms.add(instance);
 		// Ensure centralized theme/config listeners update this detached terminal
 		this._ensureDetachedTerminalListeners();
@@ -1136,6 +1295,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			l.dispose();
 		});
 
+		consoleObservableLogger.debug(`createDetachedTerminal(options=${options}): l → ${l}`);
 		return instance;
 	}
 
@@ -1146,17 +1306,22 @@ export class TerminalService extends Disposable implements ITerminalService {
 	 */
 	private _ensureDetachedTerminalListeners(): void {
 		if (this._detachedListenersRegistered) {
+			consoleObservableLogger.debug('>>> Entering _ensureDetachedTerminalListeners()');
+			consoleObservableLogger.debug('<<< Exiting _ensureDetachedTerminalListeners()');
 			return;
 		}
 		this._detachedListenersRegistered = true;
 		this._register(this._themeService.onDidColorThemeChange(() => {
+			consoleObservableLogger.debug(`_ensureDetachedTerminalListeners(): this._detachedListenersRegistered → ${this._detachedListenersRegistered}`);
 			for (const instance of this._detachedXterms) {
 				instance.xterm.updateTheme();
 			}
 		}));
 		this._register(this._configurationService.onDidChangeConfiguration(e => {
 			const shouldUpdateConfig = e.affectsConfiguration('terminal.integrated') || e.affectsConfiguration('editor.fastScrollSensitivity') || e.affectsConfiguration('editor.mouseWheelScrollSensitivity') || e.affectsConfiguration('editor.multiCursorModifier');
+			consoleObservableLogger.debug(`_ensureDetachedTerminalListeners(): shouldUpdateConfig → ${shouldUpdateConfig}`);
 			const shouldUpdateTheme = e.affectsConfiguration(TerminalSettingId.ShellIntegrationDecorationsEnabled);
+			consoleObservableLogger.debug(`_ensureDetachedTerminalListeners(): shouldUpdateTheme → ${shouldUpdateTheme}`);
 			if (shouldUpdateConfig || shouldUpdateTheme) {
 				for (const instance of this._detachedXterms) {
 					if (shouldUpdateConfig) {
@@ -1178,6 +1343,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private async _resolveCwd(shellLaunchConfig: IShellLaunchConfig, splitActiveTerminal: boolean, options?: ICreateTerminalOptions): Promise<void> {
 		const cwd = shellLaunchConfig.cwd;
 		if (!cwd) {
+			consoleObservableLogger.debug(`>>> Entering _resolveCwd(shellLaunchConfig=${shellLaunchConfig},splitActiveTerminal=${splitActiveTerminal},options=${options})`);
 			if (options?.cwd) {
 				shellLaunchConfig.cwd = options.cwd;
 			} else if (splitActiveTerminal && options?.location) {
@@ -1189,6 +1355,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 					throw new Error('Cannot split without an active instance');
 				}
 				shellLaunchConfig.cwd = await getCwdForSplit(parent, this._workspaceContextService.getWorkspace().folders, this._commandService, this._terminalConfigurationService);
+				consoleObservableLogger.debug(`_resolveCwd(shellLaunchConfig=${shellLaunchConfig},splitActiveTerminal=${splitActiveTerminal},options=${options}): parent → ${parent}`);
 			}
 		}
 	}
@@ -1197,6 +1364,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 		let instance;
 		// Use the URI from the base instance if it exists, this will correctly split local terminals
 		if (typeof shellLaunchConfig.cwd !== 'object' && typeof parent.shellLaunchConfig.cwd === 'object') {
+			consoleObservableLogger.debug(`>>> Entering _splitTerminal(shellLaunchConfig=${shellLaunchConfig},location=${location},parent=${parent})`);
 			let path = shellLaunchConfig.cwd || parent.shellLaunchConfig.cwd.path;
 			if (parent.shellLaunchConfig.cwd.authority && path && path[0] !== '/') {
 				path = '/' + path;
@@ -1211,10 +1379,12 @@ export class TerminalService extends Disposable implements ITerminalService {
 			instance = await this._terminalEditorService.splitInstance(parent, shellLaunchConfig);
 		} else {
 			const group = this._terminalGroupService.getGroupForInstance(parent);
+			consoleObservableLogger.debug(`_splitTerminal(shellLaunchConfig=${shellLaunchConfig},location=${location},parent=${parent}): group → ${group}`);
 			if (!group) {
 				throw new Error(`Cannot split a terminal without a group (instanceId: ${parent.instanceId}, title: ${parent.title})`);
 			}
 			shellLaunchConfig.parentTerminalId = parent.instanceId;
+			consoleObservableLogger.debug(`_splitTerminal(shellLaunchConfig=${shellLaunchConfig},location=${location},parent=${parent}): shellLaunchConfig.parentTerminalId → ${shellLaunchConfig.parentTerminalId}`);
 			instance = group.split(shellLaunchConfig);
 		}
 		return instance;
@@ -1223,21 +1393,25 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private _createTerminal(shellLaunchConfig: IShellLaunchConfig, location: TerminalLocation, options?: ICreateTerminalOptions): ITerminalInstance {
 		let instance;
 		if (location === TerminalLocation.Editor) {
+			consoleObservableLogger.debug(`>>> Entering _createTerminal(shellLaunchConfig=${shellLaunchConfig},location=${location},options=${options})`);
 			instance = this._terminalInstanceService.createInstance(shellLaunchConfig, TerminalLocation.Editor);
 			if (!shellLaunchConfig.hideFromUser) {
 				const editorOptions = this._getEditorOptions(options?.location);
+				consoleObservableLogger.debug(`_createTerminal(shellLaunchConfig=${shellLaunchConfig},location=${location},options=${options}): editorOptions → ${editorOptions}`);
 				this._terminalEditorService.openEditor(instance, editorOptions);
 			}
 		} else {
 			// TODO: pass resource?
 			const group = this._terminalGroupService.createGroup(shellLaunchConfig);
 			instance = group.terminalInstances[0];
+			consoleObservableLogger.debug(`_createTerminal(shellLaunchConfig=${shellLaunchConfig},location=${location},options=${options}): group → ${group}`);
 		}
 		return instance;
 	}
 
 	async resolveLocation(location?: ITerminalLocationOptions): Promise<TerminalLocation | undefined> {
 		if (location && typeof location === 'object') {
+			consoleObservableLogger.debug(`>>> Entering resolveLocation(location=${location})`);
 			if (hasKey(location, { parentTerminal: true })) {
 				// since we don't set the target unless it's an editor terminal, this is necessary
 				const parentTerminal = await location.parentTerminal;
@@ -1247,6 +1421,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			} else if (hasKey(location, { splitActiveTerminal: true })) {
 				// since we don't set the target unless it's an editor terminal, this is necessary
 				return !this._activeInstance?.target ? TerminalLocation.Panel : this._activeInstance?.target;
+			consoleObservableLogger.debug(`<<< Exiting resolveLocation(location=${location})`);
 			}
 		}
 		return location;
@@ -1254,6 +1429,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	private async _getSplitParent(location?: ITerminalLocationOptions): Promise<ITerminalInstance | undefined> {
 		if (location && typeof location === 'object' && hasKey(location, { parentTerminal: true })) {
+			consoleObservableLogger.debug(`>>> Entering _getSplitParent(location=${location})`);
+			consoleObservableLogger.debug(`<<< Exiting _getSplitParent(location=${location})`);
 			return location.parentTerminal;
 		} else if (location && typeof location === 'object' && hasKey(location, { splitActiveTerminal: true })) {
 			return this.activeInstance;
@@ -1263,12 +1440,15 @@ export class TerminalService extends Disposable implements ITerminalService {
 
 	private _getEditorOptions(location?: ITerminalLocationOptions): TerminalEditorLocation | undefined {
 		if (location && typeof location === 'object' && hasKey(location, { viewColumn: true })) {
+			consoleObservableLogger.debug(`>>> Entering _getEditorOptions(location=${location})`);
 			// Terminal-specific workaround to resolve the active group in auxiliary windows to
 			// override the locked editor behavior.
 			if (location.viewColumn === ACTIVE_GROUP && isAuxiliaryWindow(getActiveWindow())) {
 				location.viewColumn = this._editorGroupsService.activeGroup.id;
+				consoleObservableLogger.debug(`_getEditorOptions(location=${location}): location.viewColumn → ${location.viewColumn}`);
 				return location;
 			}
+			consoleObservableLogger.debug(`<<< Exiting _getEditorOptions(location=${location})`);
 			location.viewColumn = columnToEditorGroup(this._editorGroupsService, this._configurationService, location.viewColumn);
 			return location;
 		}
@@ -1276,6 +1456,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	private _evaluateLocalCwd(shellLaunchConfig: IShellLaunchConfig) {
+		consoleObservableLogger.debug(`>>> Entering _evaluateLocalCwd(shellLaunchConfig=${shellLaunchConfig})`);
 		if (this._environmentService.isSessionsWindow) {
 			return;
 		}
@@ -1291,11 +1472,14 @@ export class TerminalService extends Disposable implements ITerminalService {
 				shellLaunchConfig.type = 'Local';
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _evaluateLocalCwd(shellLaunchConfig=${shellLaunchConfig})`);
 	}
 
 	moveToBackground(instance: ITerminalInstance): void {
 		// Already backgrounded
 		if (this._backgroundedTerminalInstances.some(bg => bg.instance === instance)) {
+			consoleObservableLogger.debug(`>>> Entering moveToBackground(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting moveToBackground(instance=${instance})`);
 			return;
 		}
 
@@ -1304,6 +1488,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			this._terminalEditorService.detachInstance(instance);
 		} else {
 			const group = this._terminalGroupService.getGroupForInstance(instance);
+			consoleObservableLogger.debug(`moveToBackground(instance=${instance}): group → ${group}`);
 			if (!group) {
 				return;
 			}
@@ -1322,6 +1507,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 	private _onBackgroundTerminalDisposed(instance: ITerminalInstance): void {
 		const index = this._backgroundedTerminalInstances.findIndex(backgrounded => backgrounded.instance === instance);
 		if (index !== -1) {
+			consoleObservableLogger.debug(`>>> Entering _onBackgroundTerminalDisposed(instance=${instance})`);
+			consoleObservableLogger.debug(`<<< Exiting _onBackgroundTerminalDisposed(instance=${instance})`);
 			this._backgroundedTerminalInstances.splice(index, 1);
 		}
 		this._backgroundedTerminalDisposables.deleteAndDispose(instance.instanceId);
@@ -1331,6 +1518,8 @@ export class TerminalService extends Disposable implements ITerminalService {
 	public async showBackgroundTerminal(instance: ITerminalInstance, suppressSetActive?: boolean): Promise<void> {
 		const index = this._backgroundedTerminalInstances.findIndex(bg => bg.instance === instance);
 		if (index === -1) {
+			consoleObservableLogger.debug(`>>> Entering showBackgroundTerminal(instance=${instance},suppressSetActive=${suppressSetActive})`);
+			consoleObservableLogger.debug(`<<< Exiting showBackgroundTerminal(instance=${instance},suppressSetActive=${suppressSetActive})`);
 			return;
 		}
 		const backgroundTerminal = this._backgroundedTerminalInstances[index];
@@ -1345,6 +1534,7 @@ export class TerminalService extends Disposable implements ITerminalService {
 			}
 		} else {
 			const editorOptions = backgroundTerminal.terminalLocationOptions ? this._getEditorOptions(backgroundTerminal.terminalLocationOptions) : this._getEditorOptions(instance.target);
+			consoleObservableLogger.debug(`showBackgroundTerminal(instance=${instance},suppressSetActive=${suppressSetActive}): editorOptions → ${editorOptions}`);
 			this._terminalEditorService.openEditor(instance, editorOptions);
 		}
 
@@ -1352,8 +1542,10 @@ export class TerminalService extends Disposable implements ITerminalService {
 	}
 
 	async setContainers(panelContainer: HTMLElement, terminalContainer: HTMLElement): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering setContainers(panelContainer=${panelContainer},terminalContainer=${terminalContainer})`);
 		this._terminalConfigurationService.setPanelContainer(panelContainer);
 		this._terminalGroupService.setContainer(terminalContainer);
+		consoleObservableLogger.debug(`<<< Exiting setContainers(panelContainer=${panelContainer},terminalContainer=${terminalContainer})`);
 	}
 
 
@@ -1378,18 +1570,22 @@ class TerminalEditorStyle extends Themable {
 		@IEditorService private readonly _editorService: IEditorService
 	) {
 		super(_themeService);
+		consoleObservableLogger.debug(`>>> Entering constructor(container=${container},_terminalService=${_terminalService},_themeService=${_themeService},_terminalProfileService=${_terminalProfileService},_editorService=${_editorService})`);
 		this._registerListeners();
 		this._styleElement = domStylesheets.createStyleSheet(container);
 		this._register(toDisposable(() => this._styleElement.remove()));
 		this.updateStyles();
+		consoleObservableLogger.debug(`<<< Exiting constructor(container=${container},_terminalService=${_terminalService},_themeService=${_themeService},_terminalProfileService=${_terminalProfileService},_editorService=${_editorService})`);
 	}
 
 	private _registerListeners(): void {
 		this._register(this._terminalService.onAnyInstanceIconChange(() => this.updateStyles()));
 		this._register(this._terminalService.onDidCreateInstance(() => this.updateStyles()));
 		this._register(this._editorService.onDidActiveEditorChange(() => {
+			consoleObservableLogger.debug('>>> Entering _registerListeners()');
 			if (this._editorService.activeEditor instanceof TerminalEditorInput) {
 				this.updateStyles();
+			consoleObservableLogger.debug('<<< Exiting _registerListeners()');
 			}
 		}));
 		this._register(this._editorService.onDidCloseEditor(() => {
@@ -1403,25 +1599,31 @@ class TerminalEditorStyle extends Themable {
 	override updateStyles(): void {
 		super.updateStyles();
 		const colorTheme = this._themeService.getColorTheme();
+		consoleObservableLogger.debug(`updateStyles(): colorTheme → ${colorTheme}`);
 
 		// TODO: add a rule collector to avoid duplication
 		let css = '';
+		consoleObservableLogger.debug(`updateStyles(): css → ${css}`);
 
 		const productIconTheme = this._themeService.getProductIconTheme();
+		consoleObservableLogger.debug(`updateStyles(): productIconTheme → ${productIconTheme}`);
 
 		// Add icons
 		for (const instance of this._terminalService.instances) {
+			consoleObservableLogger.debug('>>> Entering updateStyles()');
 			const icon = instance.icon;
 			if (!icon) {
 				continue;
 			}
 			let uri = undefined;
+			consoleObservableLogger.debug(`updateStyles(): uri → ${uri}`);
 			if (icon instanceof URI) {
 				uri = icon;
 			} else if (icon instanceof Object && hasKey(icon, { light: true, dark: true })) {
 				uri = isDark(colorTheme.type) ? icon.dark : icon.light;
 			}
 			const iconClasses = getUriClasses(instance, colorTheme.type);
+			consoleObservableLogger.debug(`updateStyles(): iconClasses → ${iconClasses}`);
 			if (uri instanceof URI && iconClasses && iconClasses.length > 1) {
 				css += (
 					cssValue.inline`.monaco-workbench .terminal-tab.${cssValue.className(iconClasses[0])}::before
@@ -1430,19 +1632,24 @@ class TerminalEditorStyle extends Themable {
 			}
 			if (ThemeIcon.isThemeIcon(icon)) {
 				const iconRegistry = getIconRegistry();
+				consoleObservableLogger.debug(`updateStyles(): iconRegistry → ${iconRegistry}`);
 				const iconContribution = iconRegistry.getIcon(icon.id);
+				consoleObservableLogger.debug(`updateStyles(): iconContribution → ${iconContribution}`);
 				if (iconContribution) {
 					const def = productIconTheme.getIcon(iconContribution);
+					consoleObservableLogger.debug(`updateStyles(): def → ${def}`);
 					if (def) {
 						css += cssValue.inline`.monaco-workbench .terminal-tab.codicon-${cssValue.className(icon.id)}::before
 							{content: ${cssValue.stringValue(def.fontCharacter)} !important; font-family: ${cssValue.stringValue(def.font?.id ?? 'codicon')} !important;}`;
 					}
 				}
+			consoleObservableLogger.debug('<<< Exiting updateStyles()');
 			}
 		}
 
 		// Add colors
 		const iconForegroundColor = colorTheme.getColor(iconForeground);
+		consoleObservableLogger.debug(`updateStyles(): iconForegroundColor → ${iconForegroundColor}`);
 		if (iconForegroundColor) {
 			css += cssValue.inline`.monaco-workbench .show-file-icons .file-icon.terminal-tab::before { color: ${iconForegroundColor}; }`;
 		}

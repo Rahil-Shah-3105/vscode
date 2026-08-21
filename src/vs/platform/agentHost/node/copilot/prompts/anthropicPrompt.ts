@@ -6,6 +6,7 @@
 import type { SectionOverride, SystemMessageSection } from '@github/copilot-sdk';
 import { CopilotCliConfigKey } from '../../../common/copilotCliConfig.js';
 import type { ModelSelection } from '../../../common/state/protocol/state.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { agentHostPromptRegistry, type IAgentHostPrompt, type IAgentHostPromptContext } from './promptRegistry.js';
 
 /**
@@ -24,6 +25,8 @@ import { agentHostPromptRegistry, type IAgentHostPrompt, type IAgentHostPromptCo
  * after every N tool calls"), so none is added here.
  */
 function opus48SectionOverrides(): Partial<Record<SystemMessageSection, SectionOverride>> {
+	consoleObservableLogger.debug('>>> Entering opus48SectionOverrides()');
+	consoleObservableLogger.debug('<<< Exiting opus48SectionOverrides()');
 	return {
 		tone: {
 			action: 'append',
@@ -43,6 +46,8 @@ function opus48SectionOverrides(): Partial<Record<SystemMessageSection, SectionO
 
 /** Whether `model` is Claude Opus 4.8 — matches the SDK dashed id and the CAPI dotted id. */
 function isOpus48(model: ModelSelection): boolean {
+	consoleObservableLogger.debug(`>>> Entering isOpus48(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting isOpus48(model=${model})`);
 	return model.id.startsWith('claude-opus-4-8') || model.id.startsWith('claude-opus-4.8');
 }
 
@@ -55,10 +60,14 @@ class Claude48OpusPromptResolver implements IAgentHostPrompt {
 	static readonly familyPrefixes: readonly string[] = [];
 
 	static matchesModel(model: ModelSelection): boolean {
+		consoleObservableLogger.debug(`>>> Entering matchesModel(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting matchesModel(model=${model})`);
 		return isOpus48(model);
 	}
 
 	resolveSectionOverrides(_model: ModelSelection, context: IAgentHostPromptContext): Partial<Record<SystemMessageSection, SectionOverride>> | undefined {
+		consoleObservableLogger.debug(`>>> Entering resolveSectionOverrides(_model=${_model},context=${context})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveSectionOverrides(_model=${_model},context=${context})`);
 		return context.getSetting(CopilotCliConfigKey.Opus48Prompt) === true ? opus48SectionOverrides() : undefined;
 	}
 }

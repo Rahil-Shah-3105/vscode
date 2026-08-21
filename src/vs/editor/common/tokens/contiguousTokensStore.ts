@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from '../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Position } from '../core/position.js';
 import { IRange } from '../core/range.js';
 import { ContiguousTokensEditing, EMPTY_LINE_TOKENS, toUint32Array } from './contiguousTokensEditing.js';
@@ -22,14 +23,18 @@ export class ContiguousTokensStore {
 	private readonly _languageIdCodec: ILanguageIdCodec;
 
 	constructor(languageIdCodec: ILanguageIdCodec) {
+		consoleObservableLogger.debug(`>>> Entering constructor(languageIdCodec=${languageIdCodec})`);
 		this._lineTokens = [];
 		this._len = 0;
 		this._languageIdCodec = languageIdCodec;
+		consoleObservableLogger.debug(`constructor(languageIdCodec=${languageIdCodec}): this._languageIdCodec → ${this._languageIdCodec}`);
 	}
 
 	public flush(): void {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		this._lineTokens = [];
 		this._len = 0;
+		consoleObservableLogger.debug(`flush(): this._lineTokens → ${this._lineTokens}`);
 	}
 
 	get hasTokens(): boolean {
@@ -39,6 +44,8 @@ export class ContiguousTokensStore {
 	public getTokens(topLevelLanguageId: string, lineIndex: number, lineText: string): LineTokens {
 		let rawLineTokens: Uint32Array | ArrayBuffer | null = null;
 		if (lineIndex < this._len) {
+			consoleObservableLogger.debug(`>>> Entering getTokens(topLevelLanguageId=${topLevelLanguageId},lineIndex=${lineIndex},lineText=${lineText})`);
+			consoleObservableLogger.debug(`<<< Exiting getTokens(topLevelLanguageId=${topLevelLanguageId},lineIndex=${lineIndex},lineText=${lineText})`);
 			rawLineTokens = this._lineTokens[lineIndex];
 		}
 
@@ -86,13 +93,17 @@ export class ContiguousTokensStore {
 
 	private _ensureLine(lineIndex: number): void {
 		while (lineIndex >= this._len) {
+			consoleObservableLogger.debug(`>>> Entering _ensureLine(lineIndex=${lineIndex})`);
 			this._lineTokens[this._len] = null;
 			this._len++;
+			consoleObservableLogger.debug(`<<< Exiting _ensureLine(lineIndex=${lineIndex})`);
 		}
 	}
 
 	private _deleteLines(start: number, deleteCount: number): void {
 		if (deleteCount === 0) {
+			consoleObservableLogger.debug(`>>> Entering _deleteLines(start=${start},deleteCount=${deleteCount})`);
+			consoleObservableLogger.debug(`<<< Exiting _deleteLines(start=${start},deleteCount=${deleteCount})`);
 			return;
 		}
 		if (start + deleteCount > this._len) {
@@ -104,6 +115,7 @@ export class ContiguousTokensStore {
 
 	private _insertLines(insertIndex: number, insertCount: number): void {
 		if (insertCount === 0) {
+			consoleObservableLogger.debug(`>>> Entering _insertLines(insertIndex=${insertIndex},insertCount=${insertCount})`);
 			return;
 		}
 		const lineTokens: (Uint32Array | ArrayBuffer | null)[] = [];
@@ -127,12 +139,15 @@ export class ContiguousTokensStore {
 	}
 
 	private static _equals(_a: Uint32Array | ArrayBuffer | null, _b: Uint32Array | ArrayBuffer | null) {
+		consoleObservableLogger.debug(`>>> Entering _equals(_a=${_a},_b=${_b})`);
 		if (!_a || !_b) {
 			return !_a && !_b;
 		}
 
 		const a = toUint32Array(_a);
+		consoleObservableLogger.debug(`_equals(_a=${_a},_b=${_b}): a → ${a}`);
 		const b = toUint32Array(_b);
+		consoleObservableLogger.debug(`_equals(_a=${_a},_b=${_b}): b → ${b}`);
 
 		if (a.length !== b.length) {
 			return false;
@@ -142,20 +157,25 @@ export class ContiguousTokensStore {
 				return false;
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting _equals(_a=${_a},_b=${_b})`);
 		return true;
 	}
 
 	//#region Editing
 
 	public acceptEdit(range: IRange, eolCount: number, firstLineLength: number): void {
+		consoleObservableLogger.debug(`>>> Entering acceptEdit(range=${range},eolCount=${eolCount},firstLineLength=${firstLineLength})`);
 		this._acceptDeleteRange(range);
 		this._acceptInsertText(new Position(range.startLineNumber, range.startColumn), eolCount, firstLineLength);
+		consoleObservableLogger.debug(`<<< Exiting acceptEdit(range=${range},eolCount=${eolCount},firstLineLength=${firstLineLength})`);
 	}
 
 	private _acceptDeleteRange(range: IRange): void {
 
 		const firstLineIndex = range.startLineNumber - 1;
 		if (firstLineIndex >= this._len) {
+			consoleObservableLogger.debug(`>>> Entering _acceptDeleteRange(range=${range})`);
+			consoleObservableLogger.debug(`<<< Exiting _acceptDeleteRange(range=${range})`);
 			return;
 		}
 
@@ -187,7 +207,9 @@ export class ContiguousTokensStore {
 	private _acceptInsertText(position: Position, eolCount: number, firstLineLength: number): void {
 
 		if (eolCount === 0 && firstLineLength === 0) {
+			consoleObservableLogger.debug(`>>> Entering _acceptInsertText(position=${position},eolCount=${eolCount},firstLineLength=${firstLineLength})`);
 			// Nothing to insert
+			consoleObservableLogger.debug(`<<< Exiting _acceptInsertText(position=${position},eolCount=${eolCount},firstLineLength=${firstLineLength})`);
 			return;
 		}
 
@@ -245,6 +267,8 @@ export class ContiguousTokensStore {
 }
 
 function getDefaultMetadata(topLevelLanguageId: LanguageId): number {
+	consoleObservableLogger.debug(`>>> Entering getDefaultMetadata(topLevelLanguageId=${topLevelLanguageId})`);
+	consoleObservableLogger.debug(`<<< Exiting getDefaultMetadata(topLevelLanguageId=${topLevelLanguageId})`);
 	return (
 		(topLevelLanguageId << MetadataConsts.LANGUAGEID_OFFSET)
 		| (StandardTokenType.Other << MetadataConsts.TOKEN_TYPE_OFFSET)

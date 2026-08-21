@@ -20,6 +20,7 @@ import { computeIndentLevel } from '../../../common/model/utils.js';
 import { autoFixCommandId, quickFixCommandId } from './codeAction.js';
 import { CodeActionSet, CodeActionTrigger } from '../common/types.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { registerIcon } from '../../../../platform/theme/common/iconRegistry.js';
 import { Range } from '../../../common/core/range.js';
@@ -64,11 +65,14 @@ namespace LightBulbState {
 
 export function computeLightBulbInfo(actions: CodeActionSet, trigger: CodeActionTrigger, preferredKbLabel: string | undefined, quickFixKbLabel: string | undefined, forGutter: boolean = false): LightBulbInfo | undefined {
 	if (actions.validActions.length <= 0) {
+		consoleObservableLogger.debug(`>>> Entering computeLightBulbInfo(actions=${actions},trigger=${trigger},preferredKbLabel=${preferredKbLabel},quickFixKbLabel=${quickFixKbLabel},forGutter=${forGutter})`);
+		consoleObservableLogger.debug(`<<< Exiting computeLightBulbInfo(actions=${actions},trigger=${trigger},preferredKbLabel=${preferredKbLabel},quickFixKbLabel=${quickFixKbLabel},forGutter=${forGutter})`);
 		return undefined;
 	}
 
 	let icon: ThemeIcon;
 	let autoRun = false;
+	consoleObservableLogger.debug(`computeLightBulbInfo(actions=${actions},trigger=${trigger},preferredKbLabel=${preferredKbLabel},quickFixKbLabel=${quickFixKbLabel},forGutter=${forGutter}): autoRun → ${autoRun}`);
 	if (actions.allAIFixes) {
 		icon = forGutter ? GUTTER_SPARKLE_FILLED_ICON : Codicon.sparkleFilled;
 		if (actions.validActions.length === 1) {
@@ -155,6 +159,8 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 
 	private static _computeLightBulbInfo(state: LightBulbState.State, forGutter: boolean, preferredKbLabel: string | undefined, quickFixKbLabel: string | undefined): LightBulbInfo | undefined {
 		if (state.type !== LightBulbState.Type.Showing) {
+			consoleObservableLogger.debug(`>>> Entering _computeLightBulbInfo(state=${state},forGutter=${forGutter},preferredKbLabel=${preferredKbLabel},quickFixKbLabel=${quickFixKbLabel})`);
+		consoleObservableLogger.debug(`<<< Exiting _computeLightBulbInfo(state=${state},forGutter=${forGutter},preferredKbLabel=${preferredKbLabel},quickFixKbLabel=${quickFixKbLabel})`);
 			return undefined;
 		}
 		return computeLightBulbInfo(state.actions, state.trigger, preferredKbLabel, quickFixKbLabel, forGutter);
@@ -165,6 +171,7 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		@IKeybindingService private readonly _keybindingService: IKeybindingService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_keybindingService=${_keybindingService})`);
 
 		this._domNode = dom.$('div.lightBulbWidget');
 		this._domNode.role = 'listbox';
@@ -175,6 +182,7 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		this._register(this._editor.onDidChangeModelContent(_ => {
 			// cancel when the line in question has been removed
 			const editorModel = this._editor.getModel();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService}): editorModel → ${editorModel}`);
 			const state = this._state.get();
 			if (state.type !== LightBulbState.Type.Showing || !editorModel || state.editorPosition.lineNumber >= editorModel.getLineCount()) {
 				this.hide();
@@ -232,6 +240,7 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		// Autorun to update the DOM based on state changes
 		this._register(autorun(reader => {
 			const info = this._combinedInfo.read(reader);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService}): info → ${info}`);
 			this._updateLightBulbTitleAndIcon(info);
 			this._updateGutterDecorationOptions(info);
 		}));
@@ -243,6 +252,7 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 			}
 
 			const gutterState = this._gutterState.get();
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService}): gutterState → ${gutterState}`);
 			if (gutterState.type !== LightBulbState.Type.Showing) {
 				return;
 			}
@@ -254,10 +264,13 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 			// doesn't cover the line-text
 			const { top, height } = dom.getDomNodePagePosition(e.target.element);
 			const lineHeight = this._editor.getOption(EditorOption.lineHeight);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService}): lineHeight → ${lineHeight}`);
 
 			let pad = Math.floor(lineHeight / 3);
+			consoleObservableLogger.debug(`constructor(_editor=${_editor},_keybindingService=${_keybindingService}): pad → ${pad}`);
 			if (gutterState.widgetPosition.position !== null && gutterState.widgetPosition.position.lineNumber < gutterState.editorPosition.lineNumber) {
 				pad += lineHeight;
+				consoleObservableLogger.debug(`<<< Exiting constructor(_editor=${_editor},_keybindingService=${_keybindingService})`);
 			}
 
 			this._onClick.fire({
@@ -273,24 +286,33 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		super.dispose();
 		this._editor.removeContentWidget(this);
 		if (this._gutterDecorationID) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._removeGutterDecoration(this._gutterDecorationID);
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 		}
 	}
 
 	getId(): string {
+		consoleObservableLogger.debug('>>> Entering getId()');
+		consoleObservableLogger.debug('<<< Exiting getId()');
 		return 'LightBulbWidget';
 	}
 
 	getDomNode(): HTMLElement {
+		consoleObservableLogger.debug('>>> Entering getDomNode()');
+		consoleObservableLogger.debug('<<< Exiting getDomNode()');
 		return this._domNode;
 	}
 
 	getPosition(): IContentWidgetPosition | null {
+		consoleObservableLogger.debug('>>> Entering getPosition()');
 		const state = this._state.get();
+		consoleObservableLogger.debug('<<< Exiting getPosition()');
 		return state.type === LightBulbState.Type.Showing ? state.widgetPosition : null;
 	}
 
 	public update(actions: CodeActionSet, trigger: CodeActionTrigger, atPosition: IPosition) {
+		consoleObservableLogger.debug(`>>> Entering update(actions=${actions},trigger=${trigger},atPosition=${atPosition})`);
 		if (actions.validActions.length <= 0) {
 			this.gutterHide();
 			return this.hide();
@@ -302,12 +324,14 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		}
 
 		const hasTextFocus = this._editor.hasTextFocus();
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): hasTextFocus → ${hasTextFocus}`);
 		if (!hasTextFocus) {
 			this.gutterHide();
 			return this.hide();
 		}
 
 		const options = this._editor.getOptions();
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): options → ${options}`);
 		if (options.get(EditorOption.lightbulb).enabled === ShowLightbulbIconMode.Off) {
 			this.gutterHide();
 			return this.hide();
@@ -315,6 +339,7 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): model → ${model}`);
 		if (!model) {
 			this.gutterHide();
 			return this.hide();
@@ -323,17 +348,24 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		const { lineNumber, column } = model.validatePosition(atPosition);
 
 		const tabSize = model.getOptions().tabSize;
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): tabSize → ${tabSize}`);
 		const fontInfo = this._editor.getOptions().get(EditorOption.fontInfo);
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): fontInfo → ${fontInfo}`);
 		const lineContent = model.getLineContent(lineNumber);
 		const indent = computeIndentLevel(lineContent, tabSize);
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): indent → ${indent}`);
 		const lineHasSpace = fontInfo.spaceWidth * indent > 22;
 		const isFolded = (lineNumber: number) => {
+			consoleObservableLogger.debug(`>>> Entering isFolded(lineNumber=${lineNumber})`);
+			consoleObservableLogger.debug(`<<< Exiting isFolded(lineNumber=${lineNumber})`);
 			return lineNumber > 2 && this._editor.getTopForLineNumber(lineNumber) === this._editor.getTopForLineNumber(lineNumber - 1);
 		};
 
 		// Check for glyph margin decorations of any kind
 		const currLineDecorations = this._editor.getLineDecorations(lineNumber);
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): currLineDecorations → ${currLineDecorations}`);
 		let hasDecoration = false;
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): hasDecoration → ${hasDecoration}`);
 		if (currLineDecorations) {
 			for (const decoration of currLineDecorations) {
 				const glyphClass = decoration.options.glyphMarginClassName;
@@ -347,19 +379,26 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 
 		let effectiveLineNumber = lineNumber;
 		let effectiveColumnNumber = 1;
+		consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): effectiveColumnNumber → ${effectiveColumnNumber}`);
 		if (!lineHasSpace) {
 			// Checks if line is empty or starts with any amount of whitespace
 			const isLineEmptyOrIndented = (lineNumber: number): boolean => {
+				consoleObservableLogger.debug(`>>> Entering isLineEmptyOrIndented(lineNumber=${lineNumber})`);
 				const lineContent = model.getLineContent(lineNumber);
+				consoleObservableLogger.debug(`isLineEmptyOrIndented(lineNumber=${lineNumber}): lineContent → ${lineContent}`);
 				return /^\s*$|^\s+/.test(lineContent) || lineContent.length <= effectiveColumnNumber;
 			};
 
 			if (lineNumber > 1 && !isFolded(lineNumber - 1)) {
 				const lineCount = model.getLineCount();
+				consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): lineCount → ${lineCount}`);
 				const endLine = lineNumber === lineCount;
 				const prevLineEmptyOrIndented = lineNumber > 1 && isLineEmptyOrIndented(lineNumber - 1);
+				consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): prevLineEmptyOrIndented → ${prevLineEmptyOrIndented}`);
 				const nextLineEmptyOrIndented = !endLine && isLineEmptyOrIndented(lineNumber + 1);
+				consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): nextLineEmptyOrIndented → ${nextLineEmptyOrIndented}`);
 				const currLineEmptyOrIndented = isLineEmptyOrIndented(lineNumber);
+				consoleObservableLogger.debug(`update(actions=${actions},trigger=${trigger},atPosition=${atPosition}): currLineEmptyOrIndented → ${currLineEmptyOrIndented}`);
 				const notEmpty = !nextLineEmptyOrIndented && !prevLineEmptyOrIndented;
 
 				// check above and below. if both are blocked, display lightbulb in the gutter.
@@ -416,10 +455,13 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		}
 
 		this._editor.layoutContentWidget(this);
+		consoleObservableLogger.debug(`<<< Exiting update(actions=${actions},trigger=${trigger},atPosition=${atPosition})`);
 	}
 
 	public hide(): void {
 		if (this._state.get() === LightBulbState.Hidden) {
+			consoleObservableLogger.debug('>>> Entering hide()');
+			consoleObservableLogger.debug('<<< Exiting hide()');
 			return;
 		}
 
@@ -429,6 +471,8 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 
 	public gutterHide(): void {
 		if (this._gutterState.get() === LightBulbState.Hidden) {
+			consoleObservableLogger.debug('>>> Entering gutterHide()');
+			consoleObservableLogger.debug('<<< Exiting gutterHide()');
 			return;
 		}
 
@@ -443,15 +487,19 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		this._domNode.classList.remove(...this._iconClasses);
 		this._iconClasses = [];
 		if (!info || info.isGutter) {
+			consoleObservableLogger.debug(`>>> Entering _updateLightBulbTitleAndIcon(info=${info})`);
 			return;
 		}
 		this._domNode.title = info.title;
+		consoleObservableLogger.debug(`_updateLightBulbTitleAndIcon(info=${info}): this._iconClasses → ${this._iconClasses}`);
 		this._iconClasses = ThemeIcon.asClassNameArray(info.icon);
 		this._domNode.classList.add(...this._iconClasses);
 	}
 
 	private _updateGutterDecorationOptions(info: LightBulbInfo | undefined): void {
 		if (!info || !info.isGutter) {
+			consoleObservableLogger.debug(`>>> Entering _updateGutterDecorationOptions(info=${info})`);
+			consoleObservableLogger.debug(`<<< Exiting _updateGutterDecorationOptions(info=${info})`);
 			return;
 		}
 
@@ -466,6 +514,8 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 	/* Gutter Helper Functions */
 	private renderGutterLightbub(): void {
 		const selection = this._editor.getSelection();
+		consoleObservableLogger.debug(`renderGutterLightbub(): selection → ${selection}`);
+		consoleObservableLogger.debug('>>> Entering renderGutterLightbub()');
 		if (!selection) {
 			return;
 		}
@@ -475,26 +525,33 @@ export class LightBulbWidget extends Disposable implements IContentWidget {
 		} else {
 			this._updateGutterDecoration(this._gutterDecorationID, selection.startLineNumber);
 		}
+		consoleObservableLogger.debug('<<< Exiting renderGutterLightbub()');
 	}
 
 	private _addGutterDecoration(lineNumber: number) {
+		consoleObservableLogger.debug(`>>> Entering _addGutterDecoration(lineNumber=${lineNumber})`);
 		this._editor.changeDecorations((accessor: IModelDecorationsChangeAccessor) => {
 			this._gutterDecorationID = accessor.addDecoration(new Range(lineNumber, 0, lineNumber, 0), this.gutterDecoration);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _addGutterDecoration(lineNumber=${lineNumber})`);
 	}
 
 	private _removeGutterDecoration(decorationId: string) {
+		consoleObservableLogger.debug(`>>> Entering _removeGutterDecoration(decorationId=${decorationId})`);
 		this._editor.changeDecorations((accessor: IModelDecorationsChangeAccessor) => {
 			accessor.removeDecoration(decorationId);
 			this._gutterDecorationID = undefined;
 		});
+		consoleObservableLogger.debug(`<<< Exiting _removeGutterDecoration(decorationId=${decorationId})`);
 	}
 
 	private _updateGutterDecoration(decorationId: string, lineNumber: number) {
+		consoleObservableLogger.debug(`>>> Entering _updateGutterDecoration(decorationId=${decorationId},lineNumber=${lineNumber})`);
 		this._editor.changeDecorations((accessor: IModelDecorationsChangeAccessor) => {
 			accessor.changeDecoration(decorationId, new Range(lineNumber, 0, lineNumber, 0));
 			accessor.changeDecorationOptions(decorationId, this.gutterDecoration);
 		});
+		consoleObservableLogger.debug(`<<< Exiting _updateGutterDecoration(decorationId=${decorationId},lineNumber=${lineNumber})`);
 	}
 
 

@@ -5,6 +5,7 @@
 
 import Severity from '../../../base/common/severity.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { ILocalizedString } from '../../action/common/action.js';
 import { ExtensionKind } from '../../environment/common/environment.js';
@@ -266,8 +267,10 @@ export type ExtensionVirtualWorkspaceSupport = boolean | { supported: true } | {
 
 export function getWorkspaceSupportTypeMessage(supportType: ExtensionUntrustedWorkspaceSupport | ExtensionVirtualWorkspaceSupport | undefined): string | undefined {
 	if (typeof supportType === 'object' && supportType !== null) {
+		consoleObservableLogger.debug(`>>> Entering getWorkspaceSupportTypeMessage(supportType=${supportType})`);
 		if (supportType.supported !== true) {
 			return supportType.description;
+		consoleObservableLogger.debug(`<<< Exiting getWorkspaceSupportTypeMessage(supportType=${supportType})`);
 		}
 	}
 	return undefined;
@@ -403,11 +406,14 @@ export class ExtensionIdentifier {
 	readonly _lower: string;
 
 	constructor(value: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(value=${value})`);
 		this.value = value;
 		this._lower = value.toLowerCase();
+		consoleObservableLogger.debug(`<<< Exiting constructor(value=${value})`);
 	}
 
 	public static equals(a: ExtensionIdentifier | string | null | undefined, b: ExtensionIdentifier | string | null | undefined) {
+		consoleObservableLogger.debug(`>>> Entering equals(a=${a},b=${b})`);
 		if (typeof a === 'undefined' || a === null) {
 			return (typeof b === 'undefined' || b === null);
 		}
@@ -419,6 +425,7 @@ export class ExtensionIdentifier {
 			// so we have to use the string comparison which ignores case.
 			const aValue = (typeof a === 'string' ? a : a.value);
 			const bValue = (typeof b === 'string' ? b : b.value);
+		consoleObservableLogger.debug(`<<< Exiting equals(a=${a},b=${b})`);
 			return strings.equalsIgnoreCase(aValue, bValue);
 		}
 
@@ -431,6 +438,8 @@ export class ExtensionIdentifier {
 	 */
 	public static toKey(id: ExtensionIdentifier | string): string {
 		if (typeof id === 'string') {
+			consoleObservableLogger.debug(`>>> Entering toKey(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting toKey(id=${id})`);
 			return id.toLowerCase();
 		}
 		return id._lower;
@@ -446,22 +455,31 @@ export class ExtensionIdentifierSet {
 	}
 
 	constructor(iterable?: Iterable<ExtensionIdentifier | string>) {
+		consoleObservableLogger.debug(`>>> Entering constructor(iterable=${iterable})`);
 		if (iterable) {
 			for (const value of iterable) {
 				this.add(value);
+				consoleObservableLogger.debug(`<<< Exiting constructor(iterable=${iterable})`);
 			}
 		}
 	}
 
 	public add(id: ExtensionIdentifier | string): void {
+		consoleObservableLogger.debug(`>>> Entering add(id=${id})`);
 		this._set.add(ExtensionIdentifier.toKey(id));
+		consoleObservableLogger.debug(`<<< Exiting add(id=${id})`);
 	}
 
 	public delete(extensionId: ExtensionIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering delete(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(extensionId=${extensionId})`);
+		consoleObservableLogger.debug(`<<< Exiting delete(id=${id})`);
 		return this._set.delete(ExtensionIdentifier.toKey(extensionId));
 	}
 
 	public has(id: ExtensionIdentifier | string): boolean {
+		consoleObservableLogger.debug(`>>> Entering has(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting has(id=${id})`);
 		return this._set.has(ExtensionIdentifier.toKey(id));
 	}
 }
@@ -471,7 +489,9 @@ export class ExtensionIdentifierMap<T> {
 	private readonly _map = new Map<string, T>();
 
 	public clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this._map.clear();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	public delete(id: ExtensionIdentifier | string): void {
@@ -479,6 +499,8 @@ export class ExtensionIdentifierMap<T> {
 	}
 
 	public get(id: ExtensionIdentifier | string): T | undefined {
+		consoleObservableLogger.debug(`>>> Entering get(id=${id})`);
+		consoleObservableLogger.debug(`<<< Exiting get(id=${id})`);
 		return this._map.get(ExtensionIdentifier.toKey(id));
 	}
 
@@ -487,10 +509,14 @@ export class ExtensionIdentifierMap<T> {
 	}
 
 	public set(id: ExtensionIdentifier | string, value: T): void {
+		consoleObservableLogger.debug(`>>> Entering set(id=${id},value=${value})`);
 		this._map.set(ExtensionIdentifier.toKey(id), value);
+		consoleObservableLogger.debug(`<<< Exiting set(id=${id},value=${value})`);
 	}
 
 	public values(): IterableIterator<T> {
+		consoleObservableLogger.debug('>>> Entering values()');
+		consoleObservableLogger.debug('<<< Exiting values()');
 		return this._map.values();
 	}
 
@@ -511,6 +537,7 @@ export class ExtensionError extends Error {
 	readonly extension: ExtensionIdentifier;
 
 	constructor(extensionIdentifier: ExtensionIdentifier, cause: Error, message?: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extensionIdentifier=${extensionIdentifier},cause=${cause},message=${message})`);
 		const detail = message && cause?.message ? `${message}: ${cause.message}` : (message ?? cause?.message);
 		super(`Error in extension ${ExtensionIdentifier.toKey(extensionIdentifier)}: ${detail}`, { cause });
 		this.name = 'ExtensionError';
@@ -519,6 +546,8 @@ export class ExtensionError extends Error {
 		// failure site inside the extension instead of the generic event-dispatch
 		// frames. Extension attribution relies on `this.extension`, not this stack.
 		if (cause?.stack) {
+			consoleObservableLogger.debug(`constructor(extensionIdentifier=${extensionIdentifier},cause=${cause},message=${message}): this.name → ${this.name}`);
+			consoleObservableLogger.debug(`constructor(extensionIdentifier=${extensionIdentifier},cause=${cause},message=${message}): this.stack → ${this.stack}`);
 			this.stack = cause.stack;
 		}
 	}
@@ -540,26 +569,37 @@ export interface IRelaxedExtensionDescription extends IRelaxedExtensionManifest 
 export type IExtensionDescription = Readonly<IRelaxedExtensionDescription>;
 
 export function isApplicationScopedExtension(manifest: IExtensionManifest): boolean {
+	consoleObservableLogger.debug(`>>> Entering isApplicationScopedExtension(manifest=${manifest})`);
+	consoleObservableLogger.debug(`<<< Exiting isApplicationScopedExtension(manifest=${manifest})`);
 	return isLanguagePackExtension(manifest);
 }
 
 export function isLanguagePackExtension(manifest: IExtensionManifest): boolean {
+	consoleObservableLogger.debug(`>>> Entering isLanguagePackExtension(manifest=${manifest})`);
+	consoleObservableLogger.debug(`<<< Exiting isLanguagePackExtension(manifest=${manifest})`);
 	return manifest.contributes && manifest.contributes.localizations ? manifest.contributes.localizations.length > 0 : false;
 }
 
 export function isAuthenticationProviderExtension(manifest: IExtensionManifest): boolean {
+	consoleObservableLogger.debug(`>>> Entering isAuthenticationProviderExtension(manifest=${manifest})`);
+	consoleObservableLogger.debug(`<<< Exiting isAuthenticationProviderExtension(manifest=${manifest})`);
 	return manifest.contributes && manifest.contributes.authentication ? manifest.contributes.authentication.length > 0 : false;
 }
 
 export function isResolverExtension(manifest: IExtensionManifest, remoteAuthority: string | undefined): boolean {
 	if (remoteAuthority) {
+		consoleObservableLogger.debug(`>>> Entering isResolverExtension(manifest=${manifest},remoteAuthority=${remoteAuthority})`);
 		const activationEvent = `onResolveRemoteAuthority:${getRemoteName(remoteAuthority)}`;
+		consoleObservableLogger.debug(`<<< Exiting isResolverExtension(manifest=${manifest},remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`isResolverExtension(manifest=${manifest},remoteAuthority=${remoteAuthority}): activationEvent → ${activationEvent}`);
 		return !!manifest.activationEvents?.includes(activationEvent);
 	}
 	return false;
 }
 
 export function parseEnabledApiProposalNames(enabledApiProposals: string[]): string[] {
+	consoleObservableLogger.debug(`>>> Entering parseEnabledApiProposalNames(enabledApiProposals=${enabledApiProposals})`);
+	consoleObservableLogger.debug(`<<< Exiting parseEnabledApiProposalNames(enabledApiProposals=${enabledApiProposals})`);
 	return enabledApiProposals.map(proposal => proposal.split('@')[0]);
 }
 

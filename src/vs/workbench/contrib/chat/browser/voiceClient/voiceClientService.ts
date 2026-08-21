@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,22 +59,31 @@ const ASR_SUPPORTED_LANGUAGE_BASES = new Set([
 const DEFAULT_LANGUAGE = 'en-US';
 
 function asOptionalString(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering asOptionalString(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting asOptionalString(value=${value})`);
 	return typeof value === 'string' ? value : undefined;
 }
 
 function asOptionalNonEmptyString(value: unknown): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering asOptionalNonEmptyString(value=${value})`);
 	const result = asOptionalString(value);
+	consoleObservableLogger.debug(`asOptionalNonEmptyString(value=${value}): result → ${result}`);
 	return result && result.length > 0 ? result : undefined;
 }
 
 function canonicalizeSupportedLanguage(value: string | undefined, supportedBases: ReadonlySet<string>): string | undefined {
 	const candidate = value?.trim();
+	consoleObservableLogger.debug(`canonicalizeSupportedLanguage(value=${value},supportedBases=${supportedBases}): candidate → ${candidate}`);
 	if (!candidate || typeof Intl.getCanonicalLocales !== 'function') {
+		consoleObservableLogger.debug(`>>> Entering canonicalizeSupportedLanguage(value=${value},supportedBases=${supportedBases})`);
+		consoleObservableLogger.error(`Exception in canonicalizeSupportedLanguage(value=${value},supportedBases=${supportedBases}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting canonicalizeSupportedLanguage(value=${value},supportedBases=${supportedBases})`);
 		return undefined;
 	}
 
 	try {
 		const canonical = Intl.getCanonicalLocales(candidate)[0];
+		consoleObservableLogger.debug(`canonicalizeSupportedLanguage(value=${value},supportedBases=${supportedBases}): canonical → ${canonical}`);
 		return supportedBases.has(canonical.split('-')[0]) ? canonical : undefined;
 	} catch {
 		return undefined;
@@ -81,16 +91,22 @@ function canonicalizeSupportedLanguage(value: string | undefined, supportedBases
 }
 
 export function resolveAutomaticVoiceLanguage(browserLanguage: string | undefined, displayLanguage: string | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering resolveAutomaticVoiceLanguage(browserLanguage=${browserLanguage},displayLanguage=${displayLanguage})`);
+	consoleObservableLogger.debug(`<<< Exiting resolveAutomaticVoiceLanguage(browserLanguage=${browserLanguage},displayLanguage=${displayLanguage})`);
 	return canonicalizeSupportedLanguage(displayLanguage, ASR_SUPPORTED_LANGUAGE_BASES)
 		?? canonicalizeSupportedLanguage(browserLanguage, ASR_SUPPORTED_LANGUAGE_BASES)
 		?? DEFAULT_LANGUAGE;
 }
 
 function asTranscriptionStatus(value: unknown): IVoiceTranscription['status'] | undefined {
+	consoleObservableLogger.debug(`>>> Entering asTranscriptionStatus(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting asTranscriptionStatus(value=${value})`);
 	return value === 'partial' || value === 'final' ? value : undefined;
 }
 
 function asTranscriptionRevision(value: unknown): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering asTranscriptionRevision(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting asTranscriptionRevision(value=${value})`);
 	return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
 }
 
@@ -214,22 +230,29 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	}
 
 	private _getVoice(): string {
+		consoleObservableLogger.debug('>>> Entering _getVoice()');
+		consoleObservableLogger.debug('<<< Exiting _getVoice()');
 		return normalizeAgentsVoiceId(this._configurationService.getValue<string>('agents.voice.voice'));
 	}
 
 	private _sendSetVoice(): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug('>>> Entering _sendSetVoice()');
 			this._ws.send(JSON.stringify({ type: 'set_voice', voice: this._getVoice() }));
+			consoleObservableLogger.debug('<<< Exiting _sendSetVoice()');
 		}
 	}
 
 	private _getLanguage(): string {
 		const configured = this._configurationService.getValue<string>('agents.voice.language');
 		if (typeof configured === 'string' && configured.trim().toLowerCase() !== 'auto') {
+			consoleObservableLogger.debug('>>> Entering _getLanguage()');
 			const language = canonicalizeSupportedLanguage(configured, TTS_SUPPORTED_LANGUAGE_BASES);
 			if (language) {
+				consoleObservableLogger.debug(`_getLanguage(): language → ${language}`);
 				return language;
 			}
+			consoleObservableLogger.debug('<<< Exiting _getLanguage()');
 			this._logService.warn(`[voice] Unsupported agents.voice.language value '${configured}', falling back to ${DEFAULT_LANGUAGE}`);
 			return DEFAULT_LANGUAGE;
 		}
@@ -239,7 +262,9 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 
 	private _sendSetLanguage(): void {
 		if (this._ws?.readyState === WebSocket.OPEN && this._sessionStartedOnSocket) {
+			consoleObservableLogger.debug('>>> Entering _sendSetLanguage()');
 			this._ws.send(JSON.stringify({ type: 'set_language', language: this._getLanguage() }));
+			consoleObservableLogger.debug('<<< Exiting _sendSetLanguage()');
 		}
 	}
 
@@ -248,7 +273,10 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	 * value, as opposed to falling back to its registered default.
 	 */
 	private _isExplicitlyConfigured(key: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isExplicitlyConfigured(key=${key})`);
 		const inspected = this._configurationService.inspect(key);
+		consoleObservableLogger.debug(`_isExplicitlyConfigured(key=${key}): inspected → ${inspected}`);
+		consoleObservableLogger.debug(`<<< Exiting _isExplicitlyConfigured(key=${key})`);
 		return inspected.userValue !== undefined
 			|| inspected.userLocalValue !== undefined
 			|| inspected.userRemoteValue !== undefined
@@ -272,20 +300,29 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	 */
 	private _getTurnConfig(): IVoiceTurnConfig {
 		const cfg = this._configurationService;
+		consoleObservableLogger.debug(`_getTurnConfig(): cfg → ${cfg}`);
 		const handsFree = cfg.getValue<boolean>('agents.voice.handsFree') === true;
+		consoleObservableLogger.debug(`_getTurnConfig(): handsFree → ${handsFree}`);
 
 		const silenceRaw = cfg.getValue<number>('agents.voice.turn.silenceMs');
+		consoleObservableLogger.debug(`_getTurnConfig(): silenceRaw → ${silenceRaw}`);
+		consoleObservableLogger.debug('>>> Entering _getTurnConfig()');
 		let silenceEnabled = typeof silenceRaw === 'number' && silenceRaw > 0;
+		consoleObservableLogger.debug(`_getTurnConfig(): silenceEnabled → ${silenceEnabled}`);
 		if (!handsFree && !this._isExplicitlyConfigured('agents.voice.turn.silenceMs')) {
 			silenceEnabled = false;
 		}
 		const silence_ms = silenceEnabled ? Math.round(silenceRaw) : 800;
+		consoleObservableLogger.debug(`_getTurnConfig(): silence_ms → ${silence_ms}`);
 
 		const phrasesRaw = cfg.getValue<string[]>('agents.voice.turn.stopPhrases');
+		consoleObservableLogger.debug(`_getTurnConfig(): phrasesRaw → ${phrasesRaw}`);
 		const stop_phrases = Array.isArray(phrasesRaw)
 			? phrasesRaw.map(p => String(p).trim()).filter(p => p.length > 0)
 			: [];
 		let phrasesEnabled = stop_phrases.length > 0;
+		consoleObservableLogger.debug(`_getTurnConfig(): stop_phrases → ${stop_phrases}`);
+		consoleObservableLogger.debug(`_getTurnConfig(): phrasesEnabled → ${phrasesEnabled}`);
 		if (!handsFree && !this._isExplicitlyConfigured('agents.voice.turn.stopPhrases')) {
 			phrasesEnabled = false;
 		}
@@ -296,18 +333,25 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 					: phrasesEnabled ? 'phrase'
 						: 'off';
 
+		consoleObservableLogger.debug('<<< Exiting _getTurnConfig()');
 		return { auto_end_mode, silence_ms, stop_phrases: phrasesEnabled ? stop_phrases : [], vad_gate_asr: true };
 	}
 
 	private _sendSetTurnConfig(): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug('>>> Entering _sendSetTurnConfig()');
 			this._ws.send(JSON.stringify({ type: 'set_turn_config', turn_config: this._getTurnConfig() }));
+			consoleObservableLogger.debug('<<< Exiting _sendSetTurnConfig()');
 		}
 	}
 
 	private _getWsUrl(): string {
+		consoleObservableLogger.debug('>>> Entering _getWsUrl()');
 		const configured = this._configurationService.getValue<string>('agents.voice.backendUrl');
+		consoleObservableLogger.debug(`_getWsUrl(): configured → ${configured}`);
 		const url = typeof configured === 'string' ? configured.trim() : '';
+		consoleObservableLogger.debug(`_getWsUrl(): url → ${url}`);
+		consoleObservableLogger.debug('<<< Exiting _getWsUrl()');
 		return url || this._productService.voiceWsUrl || '';
 	}
 
@@ -321,10 +365,14 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	private _connectWebSocket(): void {
 		const win = this._window;
 		if (!win) {
+			consoleObservableLogger.debug('>>> Entering _connectWebSocket()');
+			consoleObservableLogger.error('Exception in _connectWebSocket()');
+			consoleObservableLogger.debug('<<< Exiting _connectWebSocket()');
 			return;
 		}
 
 		const baseUrl = this._getWsUrl();
+		consoleObservableLogger.debug(`_connectWebSocket(): baseUrl → ${baseUrl}`);
 		if (!baseUrl) {
 			this._logService.error('[voice] No voice WebSocket URL configured (set voiceWsUrl in product.json or agents.voice.backendUrl in settings)');
 			this._onFatalDisconnect.fire({ code: 0, reason: '', kind: 'fatal', clientSide: true });
@@ -335,14 +383,18 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 			? `${baseUrl}?token=${encodeURIComponent(this._authToken)}`
 			: baseUrl;
 		const ws = new win.WebSocket(url);
+		consoleObservableLogger.debug(`_connectWebSocket(): ws → ${ws}`);
 		this._ws = ws;
 		this._sessionStartedOnSocket = false;
 
+		consoleObservableLogger.debug(`_connectWebSocket(): this._ws → ${this._ws}`);
 		ws.onopen = () => {
 			// Does not reset the retry budget: refused connections also fire onopen,
 			// so resetting here would refill the budget on every failing cycle. The
 			// reset happens on session_init/session_resumed instead.
 			this._isResuming = !!this._lastSessionId;
+			consoleObservableLogger.debug(`_connectWebSocket(): this._sessionStartedOnSocket → ${this._sessionStartedOnSocket}`);
+			consoleObservableLogger.debug(`_connectWebSocket(): this._isResuming → ${this._isResuming}`);
 			this._sessionStartedOnSocket = false;
 			this._setConnected(true);
 			this._startPing();
@@ -397,6 +449,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 					// started a fresh session; keeping the old id stalled reconnect (`_isResuming`).
 					this._lastSessionId = msg.session_id;
 					this._isResuming = false;
+					consoleObservableLogger.debug(`_connectWebSocket(): this._lastSessionId → ${this._lastSessionId}`);
 					this._onSessionInit.fire({ sessionId: msg.session_id ?? '' });
 					break;
 				case 'session_resumed':
@@ -447,6 +500,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 					const turnId = msg.turn_id === undefined ? undefined : asOptionalNonEmptyString(msg.turn_id);
 					const revision = msg.revision === undefined ? undefined : asTranscriptionRevision(msg.revision);
 					if (!status || (msg.turn_id !== undefined && !turnId) || (msg.revision !== undefined && (!turnId || revision === undefined))) {
+						consoleObservableLogger.debug(`_connectWebSocket(): status → ${status}`);
 						break;
 					}
 					this._onTranscription.fire({
@@ -520,6 +574,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 				// the reconnecting state.
 				if (isTerminalCloseCode(evt.code)) {
 					const kind = voiceCloseCodeInfo(evt.code)?.kind ?? 'fatal';
+					consoleObservableLogger.debug(`_connectWebSocket(): kind → ${kind}`);
 					this._logService.warn(`[voice] terminal close ${evt.code} (${kind}): ${evt.reason}, not reconnecting`);
 					this._onFatalDisconnect.fire({ code: evt.code, reason: evt.reason ?? '', kind });
 					this._cleanup();
@@ -531,6 +586,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 				}
 
 				const elapsed = Date.now() - this._reconnectStartedAt;
+				consoleObservableLogger.debug(`_connectWebSocket(): elapsed → ${elapsed}`);
 				if (elapsed >= MAX_RECONNECT_DURATION_MS) {
 					this._logService.warn(`[voice] reconnect budget of ${MAX_RECONNECT_DURATION_MS}ms exhausted, giving up`);
 					this._onFatalDisconnect.fire({ code: evt.code, reason: evt.reason ?? '', kind: 'fatal' });
@@ -550,6 +606,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 					this._reconnectTimer = undefined;
 					this._connectWebSocket();
 				}, delay);
+				consoleObservableLogger.debug(`_connectWebSocket(): this._reconnectTimer → ${this._reconnectTimer}`);
 				this._setConnected(false);
 				// Must follow _setConnected: consumers enter the reconnecting state on
 				// that event and only then render this reason.
@@ -561,6 +618,8 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	disconnect(): void {
 		this._logService.trace('[voice] disconnect() called');
 		if (this._ws && this._ws.readyState < WebSocket.CLOSING) {
+			consoleObservableLogger.debug('>>> Entering disconnect()');
+			consoleObservableLogger.debug('<<< Exiting disconnect()');
 			this._ws.close();
 		}
 		this._cleanup();
@@ -570,32 +629,44 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 		this._resetReconnectBudget();
 		this._stopPing();
 		if (this._reconnectTimer) {
+			consoleObservableLogger.debug('>>> Entering _cleanup()');
 			clearTimeout(this._reconnectTimer);
 			this._reconnectTimer = undefined;
 		}
 		if (this._contextSendTimer) {
+			consoleObservableLogger.debug(`_cleanup(): this._reconnectTimer → ${this._reconnectTimer}`);
 			clearTimeout(this._contextSendTimer);
 			this._contextSendTimer = undefined;
 		}
 		this._pendingContext = undefined;
+		consoleObservableLogger.debug(`_cleanup(): this._contextSendTimer → ${this._contextSendTimer}`);
+		consoleObservableLogger.debug(`_cleanup(): this._pendingContext → ${this._pendingContext}`);
 		this._ws = undefined;
 		this._sessionStartedOnSocket = false;
 		this._window = undefined;
+		consoleObservableLogger.debug(`_cleanup(): this._ws → ${this._ws}`);
 		this._lastSessionId = undefined;
 		this._isResuming = false;
+		consoleObservableLogger.debug(`_cleanup(): this._sessionStartedOnSocket → ${this._sessionStartedOnSocket}`);
 		this._lastSentById.clear();
 		this._invalidatedSessionIds.clear();
+		consoleObservableLogger.debug(`_cleanup(): this._window → ${this._window}`);
+		consoleObservableLogger.debug(`_cleanup(): this._lastSessionId → ${this._lastSessionId}`);
 		this._setConnected(false);
 	}
 
 	private _resetReconnectBudget(): void {
+		consoleObservableLogger.debug('>>> Entering _resetReconnectBudget()');
 		this._reconnectAttempts = 0;
 		this._reconnectStartedAt = undefined;
+		consoleObservableLogger.debug(`_resetReconnectBudget(): this._reconnectStartedAt → ${this._reconnectStartedAt}`);
 	}
 
 	private _startPing(): void {
 		this._stopPing();
 		const win = this._window ?? mainWindow;
+		consoleObservableLogger.debug(`_startPing(): win → ${win}`);
+		consoleObservableLogger.debug('>>> Entering _startPing()');
 		this._pingTimer = win.setInterval(() => {
 			if (this._ws?.readyState === WebSocket.OPEN) {
 				this._ws.send(JSON.stringify({ type: 'ping' }));
@@ -605,10 +676,12 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 				}, PONG_TIMEOUT_MS);
 			}
 		}, PING_INTERVAL_MS);
+		consoleObservableLogger.debug('<<< Exiting _startPing()');
 	}
 
 	private _stopPing(): void {
 		if (this._pingTimer) {
+			consoleObservableLogger.debug('>>> Entering _stopPing()');
 			(this._window ?? mainWindow).clearInterval(this._pingTimer);
 			this._pingTimer = undefined;
 		}
@@ -617,53 +690,68 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 
 	private _clearPongTimeout(): void {
 		if (this._pongTimer) {
+			consoleObservableLogger.debug('>>> Entering _clearPongTimeout()');
 			clearTimeout(this._pongTimer);
 			this._pongTimer = undefined;
+			consoleObservableLogger.debug(`_clearPongTimeout(): this._pongTimer → ${this._pongTimer}`);
 		}
 	}
 
 	private _setConnected(connected: boolean): void {
 		if (this._isConnected !== connected) {
+			consoleObservableLogger.debug(`>>> Entering _setConnected(connected=${connected})`);
 			this._isConnected = connected;
 			this._onDidChangeConnectionState.fire(connected);
+			consoleObservableLogger.debug(`_setConnected(connected=${connected}): this._isConnected → ${this._isConnected}`);
 		}
 	}
 
 	sendPttStart(turnId: string, options: IVoicePttStartOptions): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`>>> Entering sendPttStart(turnId=${turnId},options=${options})`);
 			this._ws.send(JSON.stringify({ type: 'ptt_start', turn_id: turnId, has_active_session: options.hasActiveSession, ...(options.passive ? { passive: true } : {}) }));
+			consoleObservableLogger.debug(`<<< Exiting sendPttStart(turnId=${turnId},options=${options})`);
 		}
 	}
 
 	sendPttAudioChunk(audio: string): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`>>> Entering sendPttAudioChunk(audio=${audio})`);
 			this._ws.send(JSON.stringify({ type: 'ptt_audio_chunk', audio }));
+			consoleObservableLogger.debug(`<<< Exiting sendPttAudioChunk(audio=${audio})`);
 		}
 	}
 
 	sendPttEnd(): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug('>>> Entering sendPttEnd()');
 			this._ws.send(JSON.stringify({ type: 'ptt_end' }));
+			consoleObservableLogger.debug('<<< Exiting sendPttEnd()');
 		}
 	}
 
 	sendPttDiagnostic(turnId: string, metrics: Record<string, unknown>): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`>>> Entering sendPttDiagnostic(turnId=${turnId},metrics=${metrics})`);
 			this._ws.send(JSON.stringify({ type: 'ptt_diagnostic', turn_id: turnId, metrics }));
+			consoleObservableLogger.debug(`<<< Exiting sendPttDiagnostic(turnId=${turnId},metrics=${metrics})`);
 		}
 	}
 
 	sendSessionContext(context: IVoiceSessionContext): void {
 		if (!this._isConnected) {
+			consoleObservableLogger.debug(`>>> Entering sendSessionContext(context=${context})`);
 			return;
 		}
 		this._pendingContext = context;
 		if (this._contextSendTimer) {
+			consoleObservableLogger.debug(`sendSessionContext(context=${context}): this._pendingContext → ${this._pendingContext}`);
 			clearTimeout(this._contextSendTimer);
 		}
 		this._contextSendTimer = setTimeout(() => {
 			this._contextSendTimer = undefined;
 			const pending = this._pendingContext;
+			consoleObservableLogger.debug(`sendSessionContext(context=${context}): this._contextSendTimer → ${this._contextSendTimer}`);
 			this._pendingContext = undefined;
 			if (pending && this._ws?.readyState === WebSocket.OPEN) {
 				this._sendDelta(pending);
@@ -673,13 +761,17 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 
 	flushSessionContext(): void {
 		if (!this._contextSendTimer) {
+			consoleObservableLogger.debug('>>> Entering flushSessionContext()');
+			consoleObservableLogger.debug('<<< Exiting flushSessionContext()');
 			return;
 		}
 		clearTimeout(this._contextSendTimer);
 		this._contextSendTimer = undefined;
 		const pending = this._pendingContext;
+		consoleObservableLogger.debug(`flushSessionContext(): this._contextSendTimer → ${this._contextSendTimer}`);
 		this._pendingContext = undefined;
 		if (pending && this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`flushSessionContext(): this._pendingContext → ${this._pendingContext}`);
 			this._sendDelta(pending);
 		}
 	}
@@ -690,19 +782,24 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 
 	private _sendDelta(context: IVoiceSessionContext): void {
 		const currentIds = new Set(context.sessions.map(s => s.id));
+		consoleObservableLogger.debug(`_sendDelta(context=${context}): currentIds → ${currentIds}`);
 		const removes = [...this._lastSentById.keys()].filter(id => !currentIds.has(id));
+		consoleObservableLogger.debug(`_sendDelta(context=${context}): removes → ${removes}`);
 
 		// Compute per-session field-level patches (JSON Merge Patch style)
 		const upserts: Record<string, unknown>[] = [];
 		for (const session of context.sessions) {
+			consoleObservableLogger.debug(`>>> Entering _sendDelta(context=${context})`);
 			const current = session as unknown as Record<string, unknown>;
 			const prev = this._lastSentById.get(session.id);
+			consoleObservableLogger.debug(`_sendDelta(context=${context}): prev → ${prev}`);
 			if (!prev) {
 				// New session — send all fields
 				upserts.push(current);
 			} else {
 				const patch: Record<string, unknown> = { id: session.id };
 				let hasChanges = false;
+				consoleObservableLogger.debug(`_sendDelta(context=${context}): hasChanges → ${hasChanges}`);
 				if (this._invalidatedSessionIds.has(session.id)) {
 					for (const key of Object.keys(current)) {
 						if (key !== 'id') {
@@ -756,6 +853,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 				if (hasChanges) {
 					upserts.push(patch);
 				}
+			consoleObservableLogger.debug(`<<< Exiting _sendDelta(context=${context})`);
 			}
 		}
 
@@ -790,17 +888,21 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 		this._lastSentById.clear();
 		this._invalidatedSessionIds.clear();
 		for (const session of context.sessions) {
+			consoleObservableLogger.debug(`>>> Entering _seedTracking(context=${context})`);
 			const obj: Record<string, unknown> = {};
 			for (const [k, v] of Object.entries(session as unknown as Record<string, unknown>)) {
 				if (v !== undefined) { obj[k] = v; }
 			}
 			this._lastSentById.set(session.id, obj);
+			consoleObservableLogger.debug(`<<< Exiting _seedTracking(context=${context})`);
 		}
 	}
 
 	sendToolResult(callId: string, result: string | IVoiceDispatchResult): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`>>> Entering sendToolResult(callId=${callId},result=${result})`);
 			this._ws.send(JSON.stringify({ type: 'tool_result', call_id: callId, result }));
+			consoleObservableLogger.debug(`<<< Exiting sendToolResult(callId=${callId},result=${result})`);
 		}
 	}
 
@@ -856,6 +958,7 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	}
 
 	stopSpeaking(): void {
+	consoleObservableLogger.debug('>>> Entering stopSpeaking()');
 	}
 
 	/**
@@ -871,34 +974,43 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 	 */
 	sendStartSession(context: IVoiceSessionContext, machineId: string, priorTimeline?: readonly IVoicePriorTimelineEntry[], turnConfigOverride?: IVoiceTurnConfig, voiceInstructions?: string): void {
 		if (this._ws?.readyState === WebSocket.OPEN) {
+			consoleObservableLogger.debug(`>>> Entering sendStartSession(context=${context},machineId=${machineId},priorTimeline=${priorTimeline},turnConfigOverride=${turnConfigOverride},voiceInstructions=${voiceInstructions})`);
 			const sessionContext = { ...context, display_locale: this._getLanguage() };
 			this._seedTracking(sessionContext);
+			consoleObservableLogger.debug(`sendStartSession(context=${context},machineId=${machineId},priorTimeline=${priorTimeline},turnConfigOverride=${turnConfigOverride},voiceInstructions=${voiceInstructions}): sessionContext → ${sessionContext}`);
 			// This client drives narration itself via `requestNarration`, so opt out
 			// of the backend's default context-delta auto-narration to avoid double narration.
 			const payload: Record<string, unknown> = { type: 'start_session', session_context: sessionContext, machine_id: machineId, turn_config: turnConfigOverride ?? this._getTurnConfig(), voice: this._getVoice(), auto_narrate: false };
 			if (priorTimeline && priorTimeline.length > 0) {
 				payload.prior_timeline = priorTimeline;
+				consoleObservableLogger.debug(`sendStartSession(context=${context},machineId=${machineId},priorTimeline=${priorTimeline},turnConfigOverride=${turnConfigOverride},voiceInstructions=${voiceInstructions}): payload.prior_timeline → ${payload.prior_timeline}`);
 			}
 			if (voiceInstructions) {
 				payload.voice_instructions = voiceInstructions;
+				consoleObservableLogger.debug(`sendStartSession(context=${context},machineId=${machineId},priorTimeline=${priorTimeline},turnConfigOverride=${turnConfigOverride},voiceInstructions=${voiceInstructions}): payload.voice_instructions → ${payload.voice_instructions}`);
 			}
 			this._ws.send(JSON.stringify(payload));
 			this._sessionStartedOnSocket = true;
+			consoleObservableLogger.debug(`sendStartSession(context=${context},machineId=${machineId},priorTimeline=${priorTimeline},turnConfigOverride=${turnConfigOverride},voiceInstructions=${voiceInstructions}): this._sessionStartedOnSocket → ${this._sessionStartedOnSocket}`);
 		}
 	}
 
 	sendResumeSession(context: IVoiceSessionContext, machineId: string, voiceInstructions?: string): void {
 		if (this._ws?.readyState === WebSocket.OPEN && this._lastSessionId) {
+			consoleObservableLogger.debug(`>>> Entering sendResumeSession(context=${context},machineId=${machineId},voiceInstructions=${voiceInstructions})`);
 			const sessionContext = { ...context, display_locale: this._getLanguage() };
 			this._seedTracking(sessionContext);
+			consoleObservableLogger.debug(`sendResumeSession(context=${context},machineId=${machineId},voiceInstructions=${voiceInstructions}): sessionContext → ${sessionContext}`);
 			// `auto_narrate: false` for the same reason as start_session: this client
 			// drives narration, so the backend must not also auto-narrate.
 			const payload: Record<string, unknown> = { type: 'resume_session', session_id: this._lastSessionId, session_context: sessionContext, machine_id: machineId, turn_config: this._getTurnConfig(), voice: this._getVoice(), auto_narrate: false };
 			if (voiceInstructions) {
 				payload.voice_instructions = voiceInstructions;
+				consoleObservableLogger.debug(`sendResumeSession(context=${context},machineId=${machineId},voiceInstructions=${voiceInstructions}): payload.voice_instructions → ${payload.voice_instructions}`);
 			}
 			this._ws.send(JSON.stringify(payload));
 			this._sessionStartedOnSocket = true;
+			consoleObservableLogger.debug(`sendResumeSession(context=${context},machineId=${machineId},voiceInstructions=${voiceInstructions}): this._sessionStartedOnSocket → ${this._sessionStartedOnSocket}`);
 		}
 	}
 
@@ -908,7 +1020,10 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 			.replace('ws://', 'http://')
 			.replace(/\/realtime\/voice$/, '/feedback');
 		const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+		consoleObservableLogger.debug(`submitFeedback(payload=${payload}): httpUrl → ${httpUrl}`);
 		if (this._authToken) {
+			consoleObservableLogger.debug(`>>> Entering submitFeedback(payload=${payload})`); const _start = Date.now();
+			consoleObservableLogger.debug(`<<< Exiting submitFeedback(payload=${payload})`);
 			headers['Authorization'] = `Bearer ${this._authToken}`;
 		}
 		try {
@@ -932,23 +1047,29 @@ export class VoiceClientService extends Disposable implements IVoiceClientServic
 				}),
 			});
 			if (!response.ok) {
+				consoleObservableLogger.debug(`submitFeedback(payload=${payload}): response → ${response}`);
 				const text = await response.text();
+				consoleObservableLogger.debug(`submitFeedback(payload=${payload}): text → ${text}`);
 				return { ok: false, error: `HTTP ${response.status}: ${text}` };
 			}
 			return { ok: true };
 		} catch (err) {
+			consoleObservableLogger.info(`submitFeedback(payload=${payload}): API call took ${Date.now() - _start} ms`);
 			return { ok: false, error: String(err) };
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.disconnect();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
 function stableStringify(value: unknown): string {
 	if (value === null || typeof value !== 'object') {
+		consoleObservableLogger.debug(`>>> Entering stableStringify(value=${value})`);
 		return JSON.stringify(value);
 	}
 	if (Array.isArray(value)) {

@@ -52,6 +52,7 @@ import { MonospaceLineBreaksComputerFactory } from '../../../common/viewModel/mo
 import { ViewModel } from '../../../common/viewModel/viewModelImpl.js';
 import { OutgoingViewModelEventKind } from '../../../common/viewModelEventDispatcher.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
 import { ICommandService } from '../../../../platform/commands/common/commands.js';
 import { ContextKeyValue, IContextKey, IContextKeyService } from '../../../../platform/contextkey/common/contextkey.js';
@@ -365,6 +366,8 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 		}
 
 		const isDropIntoEnabled = () => {
+			consoleObservableLogger.debug('>>> Entering isDropIntoEnabled()');
+			consoleObservableLogger.debug('<<< Exiting isDropIntoEnabled()');
 			return !this._configuration.options.get(EditorOption.readOnly)
 				&& this._configuration.options.get(EditorOption.dropIntoEditor).enabled;
 		};
@@ -436,6 +439,7 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 		this._onDidDispose.fire();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public invokeWithinContext<T>(fn: (accessor: ServicesAccessor) => T): T {
@@ -1501,10 +1505,12 @@ export class CodeEditorWidget extends Disposable implements editorBrowser.ICodeE
 	}
 
 	public delegateScrollFromMouseWheelEvent(browserEvent: IMouseWheelEvent) {
+		consoleObservableLogger.debug(`>>> Entering delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 		if (!this._modelData || !this._modelData.hasRealView) {
 			return;
 		}
 		this._modelData.view.delegateScrollFromMouseWheelEvent(browserEvent);
+		consoleObservableLogger.debug(`<<< Exiting delegateScrollFromMouseWheelEvent(browserEvent=${browserEvent})`);
 	}
 
 	public layout(dimension?: IDimension, postponeRendering: boolean = false): void {
@@ -2138,6 +2144,7 @@ class ModelData {
 			this.view.dispose();
 		}
 		this.viewModel.dispose();
+		consoleObservableLogger.debug('>>> Entering dispose()');
 	}
 }
 
@@ -2372,6 +2379,7 @@ export class EditorModeContext extends Disposable {
 	}
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this._contextKeyService.bufferChangeEvents(() => {
 			this._langId.reset();
 			this._hasCompletionItemProvider.reset();
@@ -2391,11 +2399,14 @@ export class EditorModeContext extends Disposable {
 			this._hasSignatureHelpProvider.reset();
 			this._isInEmbeddedEditor.reset();
 		});
+		consoleObservableLogger.debug('<<< Exiting reset()');
 	}
 
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		const model = this._editor.getModel();
 		if (!model) {
+			consoleObservableLogger.debug(`_update(): model → ${model}`);
 			this.reset();
 			return;
 		}
@@ -2421,6 +2432,7 @@ export class EditorModeContext extends Disposable {
 			this._hasMultipleDocumentSelectionFormattingProvider.set(this._languageFeaturesService.documentRangeFormattingEditProvider.all(model).length > 1);
 			this._isInEmbeddedEditor.set(model.uri.scheme === Schemas.walkThroughSnippet || model.uri.scheme === Schemas.vscodeChatCodeBlock);
 		});
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 }
 
@@ -2520,6 +2532,8 @@ const squigglyStart = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg
 const squigglyEnd = encodeURIComponent(`'><polygon points='5.5,0 2.5,3 1.1,3 4.1,0'/><polygon points='4,0 6,2 6,0.6 5.4,0'/><polygon points='0,2 1,3 2.4,3 0,0.6'/></g></svg>`);
 
 function getSquigglySVGData(color: Color) {
+	consoleObservableLogger.debug(`>>> Entering getSquigglySVGData(color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting getSquigglySVGData(color=${color})`);
 	return squigglyStart + encodeURIComponent(color.toString()) + squigglyEnd;
 }
 
@@ -2527,6 +2541,8 @@ const dotdotdotStart = encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/sv
 const dotdotdotEnd = encodeURIComponent(`"><circle cx="1" cy="1" r="1"/><circle cx="5" cy="1" r="1"/><circle cx="9" cy="1" r="1"/></g></svg>`);
 
 function getDotDotDotSVGData(color: Color) {
+	consoleObservableLogger.debug(`>>> Entering getDotDotDotSVGData(color=${color})`);
+	consoleObservableLogger.debug(`<<< Exiting getDotDotDotSVGData(color=${color})`);
 	return dotdotdotStart + encodeURIComponent(color.toString()) + dotdotdotEnd;
 }
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,13 +21,17 @@ export function createInstanceCapabilityEventMultiplexer<T extends TerminalCapab
 	const capabilityListeners = store.add(new DisposableMap<number, DisposableMap<ITerminalCapabilityImplMap[T], IDisposable>>());
 
 	function addCapability(instance: ITerminalInstance, capability: ITerminalCapabilityImplMap[T]) {
+		consoleObservableLogger.debug(`>>> Entering addCapability(instance=${instance},capability=${capability})`);
 		const listener = multiplexer.add(Event.map(getEvent(capability), data => ({ instance, data })));
 		let instanceCapabilityListeners = capabilityListeners.get(instance.instanceId);
+		consoleObservableLogger.debug(`addCapability(instance=${instance},capability=${capability}): listener → ${listener}`);
+		consoleObservableLogger.debug(`addCapability(instance=${instance},capability=${capability}): instanceCapabilityListeners → ${instanceCapabilityListeners}`);
 		if (!instanceCapabilityListeners) {
 			instanceCapabilityListeners = new DisposableMap<ITerminalCapabilityImplMap[T], IDisposable>();
 			capabilityListeners.set(instance.instanceId, instanceCapabilityListeners);
 		}
 		instanceCapabilityListeners.set(capability, listener);
+		consoleObservableLogger.debug(`<<< Exiting addCapability(instance=${instance},capability=${capability})`);
 	}
 
 	// Existing instances

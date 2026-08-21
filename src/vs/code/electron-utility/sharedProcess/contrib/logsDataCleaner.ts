@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class LogsDataCleaner extends Disposable {
 			this.cleanUpOldLogs();
 		}, 10 * 1000 /* after 10s */));
 		scheduler.schedule();
+		consoleObservableLogger.debug(`constructor(environmentService=${environmentService},logService=${logService}): scheduler → ${scheduler}`);
 	}
 
 	private async cleanUpOldLogs(): Promise<void> {
@@ -32,16 +34,25 @@ export class LogsDataCleaner extends Disposable {
 
 		try {
 			const currentLog = basename(this.environmentService.logsHome);
+			consoleObservableLogger.debug(`cleanUpOldLogs(): currentLog → ${currentLog}`);
 			const logsRoot = dirname(this.environmentService.logsHome.with({ scheme: Schemas.file })).fsPath;
+			consoleObservableLogger.debug(`cleanUpOldLogs(): logsRoot → ${logsRoot}`);
 			const logFiles = await Promises.readdir(logsRoot);
+			consoleObservableLogger.debug(`cleanUpOldLogs(): logFiles → ${logFiles}`);
 
 			const allSessions = logFiles.filter(logFile => /^\d{8}T\d{6}$/.test(logFile));
+			consoleObservableLogger.debug(`cleanUpOldLogs(): allSessions → ${allSessions}`);
 			const oldSessions = allSessions.sort().filter(session => session !== currentLog);
+			consoleObservableLogger.debug(`cleanUpOldLogs(): oldSessions → ${oldSessions}`);
 			const sessionsToDelete = oldSessions.slice(0, Math.max(0, oldSessions.length - 9));
+			consoleObservableLogger.debug(`cleanUpOldLogs(): sessionsToDelete → ${sessionsToDelete}`);
 
 			if (sessionsToDelete.length > 0) {
+				consoleObservableLogger.debug('>>> Entering cleanUpOldLogs()');
 				this.logService.trace(`[logs cleanup]: Removing log folders '${sessionsToDelete.join(', ')}'`);
 
+				consoleObservableLogger.error('Exception in cleanUpOldLogs():', (error as Error).message, error);
+				consoleObservableLogger.debug('<<< Exiting cleanUpOldLogs()');
 				await Promise.all(sessionsToDelete.map(sessionToDelete => Promises.rm(join(logsRoot, sessionToDelete))));
 			}
 		} catch (error) {

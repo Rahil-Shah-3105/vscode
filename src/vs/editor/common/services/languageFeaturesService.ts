@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -48,10 +49,14 @@ export class LanguageFeaturesService implements ILanguageFeaturesService {
 	private _notebookTypeResolver?: NotebookInfoResolver;
 
 	setNotebookTypeResolver(resolver: NotebookInfoResolver | undefined) {
+		consoleObservableLogger.debug(`>>> Entering setNotebookTypeResolver(resolver=${resolver})`);
+		consoleObservableLogger.debug(`setNotebookTypeResolver(resolver=${resolver}): this._notebookTypeResolver → ${this._notebookTypeResolver}`);
 		this._notebookTypeResolver = resolver;
 	}
 
 	private _score(uri: URI): NotebookInfo | undefined {
+		consoleObservableLogger.debug(`>>> Entering _score(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _score(uri=${uri})`);
 		return this._notebookTypeResolver?.(uri);
 	}
 

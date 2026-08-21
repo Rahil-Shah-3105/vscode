@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,8 @@ type ChatEditingSnapshotNotebookContentQueryData = { session: UriComponents; req
 export const ChatEditingNotebookSnapshotScheme = 'chat-editing-notebook-snapshot-model';
 
 export function getNotebookSnapshotFileURI(chatSessionResource: URI, requestId: string | undefined, undoStop: string | undefined, path: string, viewType: string): URI {
+	consoleObservableLogger.debug(`>>> Entering getNotebookSnapshotFileURI(chatSessionResource=${chatSessionResource},requestId=${requestId},undoStop=${undoStop},path=${path},viewType=${viewType})`);
+	consoleObservableLogger.debug(`<<< Exiting getNotebookSnapshotFileURI(chatSessionResource=${chatSessionResource},requestId=${requestId},undoStop=${undoStop},path=${path},viewType=${viewType})`);
 	return URI.from({
 		scheme: ChatEditingNotebookSnapshotScheme,
 		path,
@@ -26,12 +29,16 @@ export function getNotebookSnapshotFileURI(chatSessionResource: URI, requestId: 
 }
 
 export function parseNotebookSnapshotFileURI(resource: URI): ChatEditingSnapshotNotebookContentQueryData {
+	consoleObservableLogger.debug(`>>> Entering parseNotebookSnapshotFileURI(resource=${resource})`);
 	const data: ChatEditingSnapshotNotebookContentQueryData = JSON.parse(resource.query);
+	consoleObservableLogger.debug(`<<< Exiting parseNotebookSnapshotFileURI(resource=${resource})`);
 	return { session: data.session, requestId: data.requestId ?? '', undoStop: data.undoStop ?? '', viewType: data.viewType };
 }
 
 export function createSnapshot(notebook: INotebookTextModel, transientOptions: TransientOptions | undefined, outputSizeConfig: IConfigurationService | number): string {
+	consoleObservableLogger.debug(`>>> Entering createSnapshot(notebook=${notebook},transientOptions=${transientOptions},outputSizeConfig=${outputSizeConfig})`);
 	const outputSizeLimit = (typeof outputSizeConfig === 'number' ? outputSizeConfig : outputSizeConfig.getValue<number>(NotebookSetting.outputBackupSizeLimit)) * 1024;
+	consoleObservableLogger.debug(`createSnapshot(notebook=${notebook},transientOptions=${transientOptions},outputSizeConfig=${outputSizeConfig}): outputSizeLimit → ${outputSizeLimit}`);
 	return serializeSnapshot(notebook.createSnapshot({ context: SnapshotContext.Backup, outputSizeLimit, transientOptions }), transientOptions);
 }
 
@@ -41,9 +48,11 @@ export function restoreSnapshot(notebook: INotebookTextModel, snapshot: string):
 		notebook.restoreSnapshot(data, transientOptions);
 		const edits: ICellEditOperation[] = [];
 		data.cells.forEach((cell, index) => {
+			consoleObservableLogger.debug(`>>> Entering restoreSnapshot(notebook=${notebook},snapshot=${snapshot})`);
 			const internalId = cell.internalMetadata?.internalId;
 			if (internalId) {
 				edits.push({ editType: CellEditType.PartialInternalMetadata, index, internalMetadata: { internalId } });
+			consoleObservableLogger.debug(`<<< Exiting restoreSnapshot(notebook=${notebook},snapshot=${snapshot})`);
 			}
 		});
 		notebook.applyEdits(edits, true, undefined, () => undefined, undefined, false);
@@ -57,18 +66,25 @@ export class SnapshotComparer {
 	private readonly data: NotebookData;
 	private readonly transientOptions: TransientOptions | undefined;
 	constructor(initialCotent: string) {
+		consoleObservableLogger.debug(`>>> Entering constructor(initialCotent=${initialCotent})`);
 		const { transientOptions, data } = deserializeSnapshot(initialCotent);
 		this.transientOptions = transientOptions;
+		consoleObservableLogger.debug(`constructor(initialCotent=${initialCotent}): this.transientOptions → ${this.transientOptions}`);
 		this.data = data;
 	}
 
 	isEqual(notebook: NotebookData | NotebookTextModel): boolean {
 		if (notebook.cells.length !== this.data.cells.length) {
+			consoleObservableLogger.debug(`>>> Entering isEqual(notebook=${notebook})`);
+			consoleObservableLogger.debug(`<<< Exiting isEqual(notebook=${notebook})`);
 			return false;
 		}
 		const transientDocumentMetadata = this.transientOptions?.transientDocumentMetadata || {};
+		consoleObservableLogger.debug(`isEqual(notebook=${notebook}): transientDocumentMetadata → ${transientDocumentMetadata}`);
 		const notebookMetadata = filter(notebook.metadata || {}, key => !transientDocumentMetadata[key]);
+		consoleObservableLogger.debug(`isEqual(notebook=${notebook}): notebookMetadata → ${notebookMetadata}`);
 		const comparerMetadata = filter(this.data.metadata || {}, key => !transientDocumentMetadata[key]);
+		consoleObservableLogger.debug(`isEqual(notebook=${notebook}): comparerMetadata → ${comparerMetadata}`);
 		// When comparing ignore transient items.
 		if (JSON.stringify(notebookMetadata) !== JSON.stringify(comparerMetadata)) {
 			return false;
@@ -99,7 +115,9 @@ export class SnapshotComparer {
 				}
 				// When comparing ignore transient items.
 				const cellMetadata = filter(notebookCell.metadata || {}, key => !transientCellMetadata[key]);
+				consoleObservableLogger.debug(`isEqual(notebook=${notebook}): cellMetadata → ${cellMetadata}`);
 				const comparerCellMetadata = filter(comparerCell.metadata || {}, key => !transientCellMetadata[key]);
+				consoleObservableLogger.debug(`isEqual(notebook=${notebook}): comparerCellMetadata → ${comparerCellMetadata}`);
 				if (JSON.stringify(cellMetadata) !== JSON.stringify(comparerCellMetadata)) {
 					return false;
 				}
@@ -111,12 +129,14 @@ export class SnapshotComparer {
 			}
 		}
 
+		consoleObservableLogger.debug(`isEqual(notebook=${notebook}): transientCellMetadata → ${transientCellMetadata}`);
 		return true;
 	}
 }
 
 function sanitizeCellDto2(cell: ICellDto2, ignoreInternalMetadata?: boolean, transientOptions?: TransientOptions): ICellDto2 {
 	const transientCellMetadata = transientOptions?.transientCellMetadata || {};
+	consoleObservableLogger.debug(`>>> Entering sanitizeCellDto2(cell=${cell},ignoreInternalMetadata=${ignoreInternalMetadata},transientOptions=${transientOptions})`);
 	const outputs = transientOptions?.transientOutputs ? [] : cell.outputs.map(output => {
 		// Ensure we're in full control of the data being stored.
 		// Possible we have classes instead of plain objects.
@@ -133,6 +153,7 @@ function sanitizeCellDto2(cell: ICellDto2, ignoreInternalMetadata?: boolean, tra
 	});
 	// Ensure we're in full control of the data being stored.
 	// Possible we have classes instead of plain objects.
+	consoleObservableLogger.debug(`<<< Exiting sanitizeCellDto2(cell=${cell},ignoreInternalMetadata=${ignoreInternalMetadata},transientOptions=${transientOptions})`);
 	return {
 		cellKind: cell.cellKind,
 		language: cell.language,
@@ -154,6 +175,8 @@ function serializeSnapshot(data: NotebookData, transientOptions: TransientOption
 		cells: data.cells.map(cell => sanitizeCellDto2(cell)),
 		metadata: data.metadata,
 	};
+	consoleObservableLogger.debug(`>>> Entering serializeSnapshot(data=${data},transientOptions=${transientOptions})`);
+	consoleObservableLogger.debug(`<<< Exiting serializeSnapshot(data=${data},transientOptions=${transientOptions})`);
 	return JSON.stringify([
 		JSON.stringify(transientOptions)
 		, JSON.stringify(dataDto, (_key, value) => {
@@ -171,10 +194,13 @@ function serializeSnapshot(data: NotebookData, transientOptions: TransientOption
 export function deserializeSnapshot(snapshot: string): { transientOptions: TransientOptions | undefined; data: NotebookData } {
 	const [transientOptionsStr, dataStr] = JSON.parse(snapshot);
 	const transientOptions = transientOptionsStr ? JSON.parse(transientOptionsStr) as TransientOptions : undefined;
+	consoleObservableLogger.debug(`deserializeSnapshot(snapshot=${snapshot}): transientOptions → ${transientOptions}`);
 
 	const data: NotebookData = JSON.parse(dataStr, (_key, value) => {
+		consoleObservableLogger.debug(`>>> Entering deserializeSnapshot(snapshot=${snapshot})`);
 		if (value && value.type === BufferMarker) {
 			return decodeBase64(value.data);
+		consoleObservableLogger.debug(`<<< Exiting deserializeSnapshot(snapshot=${snapshot})`);
 		}
 		return value;
 	});

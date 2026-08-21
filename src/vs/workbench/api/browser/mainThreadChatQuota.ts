@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,6 +20,8 @@ export class MainThreadChatQuota extends Disposable implements MainThreadChatQuo
 	}
 
 	$updateQuotas(quotas: IQuotaSnapshotsDto): void {
+		consoleObservableLogger.debug(`>>> Entering $updateQuotas(quotas=${quotas})`);
 		this._chatEntitlementService.acceptQuotas({ ...this._chatEntitlementService.quotas, ...quotas });
+		consoleObservableLogger.debug(`<<< Exiting $updateQuotas(quotas=${quotas})`);
 	}
 }

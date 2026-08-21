@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,7 @@ registerAction2(class extends Action2 {
 				description: localize2('minWelcomeDescription', 'Opens a Walkthrough to help you get started in VS Code.')
 			}
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	public run(
@@ -60,14 +62,21 @@ registerAction2(class extends Action2 {
 		walkthroughID: string | { category: string; step: string } | undefined,
 		optionsOrToSide: { toSide?: boolean; inactive?: boolean } | boolean | undefined
 	) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide})`);
 		const editorService = accessor.get(IEditorService);
 		const commandService = accessor.get(ICommandService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): editorService → ${editorService}`);
 		const configurationService = accessor.get(IConfigurationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): configurationService → ${configurationService}`);
 		const chatEntitlementService = accessor.get(IChatEntitlementService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): chatEntitlementService → ${chatEntitlementService}`);
 
 		const toSide = typeof optionsOrToSide === 'object' ? optionsOrToSide.toSide : optionsOrToSide;
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): toSide → ${toSide}`);
 		const inactive = typeof optionsOrToSide === 'object' ? optionsOrToSide.inactive : false;
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): inactive → ${inactive}`);
 		const activeEditor = editorService.activeEditor;
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): activeEditor → ${activeEditor}`);
 
 		// If no specific walkthrough is requested and agent sessions welcome is preferred, open that instead
 		if (!walkthroughID && !chatEntitlementService.sentiment.hidden && configurationService.getValue<string>('workbench.startupEditor') === 'agentSessionsWelcomePage') {
@@ -76,16 +85,19 @@ registerAction2(class extends Action2 {
 		} else {
 			if (walkthroughID) {
 				const selectedCategory = typeof walkthroughID === 'string' ? walkthroughID : walkthroughID.category;
+				consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): selectedCategory → ${selectedCategory}`);
 				let selectedStep: string | undefined;
 				if (typeof walkthroughID === 'object' && 'category' in walkthroughID && 'step' in walkthroughID) {
 					selectedStep = `${walkthroughID.category}#${walkthroughID.step}`;
 				} else {
 					selectedStep = undefined;
+					consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): selectedStep → ${selectedStep}`);
 				}
 
 				// If the walkthrough is already open just reveal the step
 				if (selectedStep && activeEditor instanceof GettingStartedInput && activeEditor.selectedCategory === selectedCategory) {
 					activeEditor.showWelcome = false;
+					consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): activeEditor.showWelcome → ${activeEditor.showWelcome}`);
 					commandService.executeCommand('walkthroughs.selectStep', selectedStep);
 					return;
 				}
@@ -97,6 +109,7 @@ registerAction2(class extends Action2 {
 				} else {
 					// Open Welcome page
 					options = { selectedCategory, selectedStep, showWelcome: true, preserveFocus: toSide ?? false, inactive };
+					consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide})`);
 				}
 				editorService.openEditor({
 					resource: GettingStartedInput.RESOURCE,
@@ -146,6 +159,8 @@ registerAction2(class extends Action2 {
 	run(accessor: ServicesAccessor) {
 		const editorService = accessor.get(IEditorService);
 		const editorPane = editorService.activeEditorPane;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorPane → ${editorPane}`);
 		if (editorPane instanceof GettingStartedPage) {
 			editorPane.escape();
 		}
@@ -216,6 +231,7 @@ registerAction2(class extends Action2 {
 		contextService: IContextKeyService,
 		gettingStartedService: IWalkthroughsService
 	): Promise<IQuickPickItem[]> {
+		consoleObservableLogger.debug(`>>> Entering getQuickPickItems(contextService=${contextService},gettingStartedService=${gettingStartedService})`);
 		const categories = await gettingStartedService.getWalkthroughs();
 		return categories
 			.filter(c => contextService.contextMatchesRules(c.when))
@@ -225,18 +241,32 @@ registerAction2(class extends Action2 {
 				detail: x.description,
 				description: x.source,
 			}));
+			consoleObservableLogger.debug(`getQuickPickItems(contextService=${contextService},gettingStartedService=${gettingStartedService}): categories → ${categories}`);
 	}
 
 	async run(accessor: ServicesAccessor) {
 		const commandService = accessor.get(ICommandService);
 		const contextService = accessor.get(IContextKeyService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},walkthroughID=${walkthroughID},optionsOrToSide=${optionsOrToSide}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): contextService → ${contextService}`);
 		const quickInputService = accessor.get(IQuickInputService);
 		const gettingStartedService = accessor.get(IWalkthroughsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},arg=${arg}): gettingStartedService → ${gettingStartedService}`);
 		const extensionService = accessor.get(IExtensionService);
 
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): gettingStartedService → ${gettingStartedService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): extensionService → ${extensionService}`);
 		const disposables = new DisposableStore();
 		const quickPick = disposables.add(quickInputService.createQuickPick());
 		quickPick.canSelectMany = false;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): disposables → ${disposables}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick → ${quickPick}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.matchOnDescription → ${quickPick.matchOnDescription}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.matchOnDetail → ${quickPick.matchOnDetail}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickPick.busy → ${quickPick.busy}`);
 		quickPick.matchOnDescription = true;
 		quickPick.matchOnDetail = true;
 		quickPick.placeholder = localize('pickWalkthroughs', 'Select a walkthrough to open');

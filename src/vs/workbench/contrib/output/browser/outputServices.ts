@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -135,6 +136,7 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 	private _includePatterns: string[] = [];
 	private _excludePatterns: string[] = [];
 	get text(): string {
+		consoleObservableLogger.debug(`>>> Entering text(filterText=${filterText})`);
 		return this._filterText;
 	}
 	set text(filterText: string) {
@@ -220,6 +222,8 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 
 	private readonly _trace: IContextKey<boolean>;
 	get trace(): boolean {
+		consoleObservableLogger.debug(`>>> Entering trace(trace=${trace})`);
+		consoleObservableLogger.debug(`<<< Exiting trace(trace=${trace})`);
 		return !!this._trace.get();
 	}
 	set trace(trace: boolean) {
@@ -231,6 +235,8 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 
 	private readonly _debug: IContextKey<boolean>;
 	get debug(): boolean {
+		consoleObservableLogger.debug(`>>> Entering debug(debug=${debug})`);
+		consoleObservableLogger.debug(`<<< Exiting debug(debug=${debug})`);
 		return !!this._debug.get();
 	}
 	set debug(debug: boolean) {
@@ -242,6 +248,8 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 
 	private readonly _info: IContextKey<boolean>;
 	get info(): boolean {
+		consoleObservableLogger.debug(`>>> Entering info(info=${info})`);
+		consoleObservableLogger.debug(`<<< Exiting info(info=${info})`);
 		return !!this._info.get();
 	}
 	set info(info: boolean) {
@@ -253,6 +261,8 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 
 	private readonly _warning: IContextKey<boolean>;
 	get warning(): boolean {
+		consoleObservableLogger.debug(`>>> Entering warning(warning=${warning})`);
+		consoleObservableLogger.debug(`<<< Exiting warning(warning=${warning})`);
 		return !!this._warning.get();
 	}
 	set warning(warning: boolean) {
@@ -264,6 +274,8 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 
 	private readonly _error: IContextKey<boolean>;
 	get error(): boolean {
+		consoleObservableLogger.debug(`>>> Entering error(error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting error(error=${error})`);
 		return !!this._error.get();
 	}
 	set error(error: boolean) {
@@ -275,6 +287,8 @@ class OutputViewFilters extends Disposable implements IOutputViewFilters {
 
 	private readonly _categories: IContextKey<string>;
 	get categories(): string {
+		consoleObservableLogger.debug(`>>> Entering categories(categories=${categories})`);
+		consoleObservableLogger.debug(`<<< Exiting categories(categories=${categories})`);
 		return this._categories.get() || ',';
 	}
 	set categories(categories: string) {

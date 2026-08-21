@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -55,12 +56,17 @@ export class EditorsObserver extends Disposable {
 	}
 
 	hasEditor(editor: IResourceEditorInputIdentifier): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasEditor(editor=${editor})`);
 		const editors = this.editorsPerResourceCounter.get(editor.resource);
+		consoleObservableLogger.debug(`hasEditor(editor=${editor}): editors → ${editors}`);
 
+		consoleObservableLogger.debug(`<<< Exiting hasEditor(editor=${editor})`);
 		return editors?.has(this.toIdentifier(editor)) ?? false;
 	}
 
 	hasEditors(resource: URI): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasEditors(resource=${resource})`);
+		consoleObservableLogger.debug(`<<< Exiting hasEditors(resource=${resource})`);
 		return this.editorsPerResourceCounter.has(resource);
 	}
 
@@ -68,6 +74,8 @@ export class EditorsObserver extends Disposable {
 	private toIdentifier(editor: IResourceEditorInputIdentifier): string;
 	private toIdentifier(arg1: string | IResourceEditorInputIdentifier, editorId?: string | undefined): string {
 		if (typeof arg1 !== 'string') {
+			consoleObservableLogger.debug(`>>> Entering toIdentifier(arg1=${arg1},editorId=${editorId})`);
+			consoleObservableLogger.debug(`<<< Exiting toIdentifier(arg1=${arg1},editorId=${editorId})`);
 			return this.toIdentifier(arg1.typeId, arg1.editorId);
 		}
 
@@ -96,9 +104,11 @@ export class EditorsObserver extends Disposable {
 	}
 
 	private registerListeners(): void {
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.editorGroupsContainer.onDidAddGroup(group => this.onGroupAdded(group)));
 		this._register(this.editorGroupService.onDidChangeEditorPartOptions(e => this.onDidChangeEditorPartOptions(e)));
 		this._register(this.storageService.onWillSaveState(() => this.saveState()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	private onGroupAdded(group: IEditorGroup): void {
@@ -106,7 +116,10 @@ export class EditorsObserver extends Disposable {
 		// Make sure to add any already existing editor
 		// of the new group into our list in LRU order
 		const groupEditorsMru = group.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE);
+		consoleObservableLogger.debug(`onGroupAdded(group=${group}): groupEditorsMru → ${groupEditorsMru}`);
 		for (let i = groupEditorsMru.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering onGroupAdded(group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting onGroupAdded(group=${group})`);
 			this.addMostRecentEditor(group, groupEditorsMru[i], false /* is not active */, true /* is new */);
 		}
 
@@ -121,7 +134,9 @@ export class EditorsObserver extends Disposable {
 
 	private registerGroupListeners(group: IEditorGroup): void {
 		const groupDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`registerGroupListeners(group=${group}): groupDisposables → ${groupDisposables}`);
 		groupDisposables.add(group.onDidModelChange(e => {
+			consoleObservableLogger.debug(`>>> Entering registerGroupListeners(group=${group})`);
 			switch (e.kind) {
 
 				// Group gets active: put active editor as most recent
@@ -145,6 +160,7 @@ export class EditorsObserver extends Disposable {
 
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting registerGroupListeners(group=${group})`);
 			}
 		}));
 
@@ -167,6 +183,7 @@ export class EditorsObserver extends Disposable {
 
 	private onDidChangeEditorPartOptions(event: IEditorPartOptionsChangeEvent): void {
 		if (!equals(event.newPartOptions.limit, event.oldPartOptions.limit)) {
+			consoleObservableLogger.debug(`>>> Entering onDidChangeEditorPartOptions(event=${event})`);
 			const activeGroup = this.editorGroupsContainer.activeGroup;
 			let exclude: IEditorIdentifier | undefined = undefined;
 			if (activeGroup.activeEditor) {
@@ -174,15 +191,19 @@ export class EditorsObserver extends Disposable {
 			}
 
 			this.ensureOpenedEditorsLimit(exclude);
+			consoleObservableLogger.debug(`<<< Exiting onDidChangeEditorPartOptions(event=${event})`);
 		}
 	}
 
 	private addMostRecentEditor(group: IEditorGroup, editor: EditorInput, isActive: boolean, isNew: boolean): void {
 		const key = this.ensureKey(group, editor);
+		consoleObservableLogger.warn(`addMostRecentEditor(group=${group},editor=${editor},isActive=${isActive},isNew=${isNew}): key → ${key}`);
 		const mostRecentEditor = this.mostRecentEditorsMap.first;
 
 		// Active or first entry: add to end of map
 		if (isActive || !mostRecentEditor) {
+			consoleObservableLogger.debug(`>>> Entering addMostRecentEditor(group=${group},editor=${editor},isActive=${isActive},isNew=${isNew})`);
+			consoleObservableLogger.debug(`<<< Exiting addMostRecentEditor(group=${group},editor=${editor},isActive=${isActive},isNew=${isNew})`);
 			this.mostRecentEditorsMap.set(key, key, mostRecentEditor ? Touch.AsOld /* make first */ : undefined);
 		}
 
@@ -215,8 +236,10 @@ export class EditorsObserver extends Disposable {
 		let typeId: string | undefined = undefined;
 		let editorId: string | undefined = undefined;
 		if (editor instanceof SideBySideEditorInput) {
+			consoleObservableLogger.debug(`>>> Entering updateEditorResourcesMap(editor=${editor},add=${add})`);
 			resource = editor.primary.resource;
 			typeId = editor.primary.typeId;
+			consoleObservableLogger.debug(`<<< Exiting updateEditorResourcesMap(editor=${editor},add=${add})`);
 			editorId = editor.primary.editorId;
 		} else {
 			resource = editor.resource;
@@ -229,6 +252,7 @@ export class EditorsObserver extends Disposable {
 		}
 
 		const identifier = this.toIdentifier(typeId, editorId);
+		consoleObservableLogger.debug(`updateEditorResourcesMap(editor=${editor},add=${add}): identifier → ${identifier}`);
 
 		// Add entry
 		if (add) {
@@ -267,24 +291,29 @@ export class EditorsObserver extends Disposable {
 		// Update in MRU list
 		const key = this.findKey(group, editor);
 		if (key) {
+		consoleObservableLogger.debug(`>>> Entering removeMostRecentEditor(group=${group},editor=${editor})`);
 
 			// Remove from most recent editors
 			this.mostRecentEditorsMap.delete(key);
 
 			// Remove from key map
 			const map = this.keyMap.get(group.id);
+			consoleObservableLogger.debug(`removeMostRecentEditor(group=${group},editor=${editor}): map → ${map}`);
 			if (map?.delete(key.editor) && map.size === 0) {
 				this.keyMap.delete(group.id);
 			}
 
 			// Event
 			this._onDidMostRecentlyActiveEditorsChange.fire();
+			consoleObservableLogger.debug(`<<< Exiting removeMostRecentEditor(group=${group},editor=${editor})`);
 		}
 	}
 
 	private findKey(group: IEditorGroup, editor: EditorInput): IEditorIdentifier | undefined {
 		const groupMap = this.keyMap.get(group.id);
 		if (!groupMap) {
+			consoleObservableLogger.debug(`>>> Entering findKey(group=${group},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting findKey(group=${group},editor=${editor})`);
 			return undefined;
 		}
 
@@ -293,13 +322,17 @@ export class EditorsObserver extends Disposable {
 
 	private ensureKey(group: IEditorGroup, editor: EditorInput): IEditorIdentifier {
 		let groupMap = this.keyMap.get(group.id);
+		consoleObservableLogger.debug(`ensureKey(group=${group},editor=${editor}): groupMap → ${groupMap}`);
 		if (!groupMap) {
+			consoleObservableLogger.debug(`>>> Entering ensureKey(group=${group},editor=${editor})`);
 			groupMap = new Map();
 
+			consoleObservableLogger.debug(`<<< Exiting ensureKey(group=${group},editor=${editor})`);
 			this.keyMap.set(group.id, groupMap);
 		}
 
 		let key = groupMap.get(editor);
+		consoleObservableLogger.warn(`ensureKey(group=${group},editor=${editor}): key → ${key}`);
 		if (!key) {
 			key = { groupId: group.id, editor };
 			groupMap.set(editor, key);
@@ -314,10 +347,13 @@ export class EditorsObserver extends Disposable {
 			typeof this.editorGroupService.partOptions.limit.value !== 'number' ||
 			this.editorGroupService.partOptions.limit.value <= 0
 		) {
+			consoleObservableLogger.debug(`>>> Entering ensureOpenedEditorsLimit(exclude=${exclude},groupId=${groupId})`);
+			consoleObservableLogger.debug(`<<< Exiting ensureOpenedEditorsLimit(exclude=${exclude},groupId=${groupId})`);
 			return; // return early if not enabled or invalid
 		}
 
 		const limit = this.editorGroupService.partOptions.limit.value;
+		consoleObservableLogger.debug(`ensureOpenedEditorsLimit(exclude=${exclude},groupId=${groupId}): limit → ${limit}`);
 
 		// In editor group
 		if (this.editorGroupService.partOptions.limit?.perEditorGroup) {
@@ -325,6 +361,7 @@ export class EditorsObserver extends Disposable {
 			// For specific editor groups
 			if (typeof groupId === 'number') {
 				const group = this.editorGroupsContainer.getGroup(groupId);
+				consoleObservableLogger.debug(`ensureOpenedEditorsLimit(exclude=${exclude},groupId=${groupId}): group → ${group}`);
 				if (group) {
 					await this.doEnsureOpenedEditorsLimit(limit, group.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE).map(editor => ({ editor, groupId })), exclude);
 				}
@@ -349,6 +386,7 @@ export class EditorsObserver extends Disposable {
 		// Editors that opt out of the limit (e.g. the Agents window's managed
 		// docked tabs) never count towards it and are never auto-closed.
 		const mostRecentEditorsCountingForLimit = mostRecentEditors.filter(({ editor }) => {
+			consoleObservableLogger.debug(`>>> Entering doEnsureOpenedEditorsLimit(limit=${limit},mostRecentEditors=${mostRecentEditors},exclude=${exclude})`);
 			if (editor.hasCapability(EditorInputCapabilities.ExcludeFromEditorLimit)) {
 				return false;
 			}
@@ -359,6 +397,7 @@ export class EditorsObserver extends Disposable {
 				return false; // not dirty editors (unless in the process of saving) or scratchpads
 			}
 
+			consoleObservableLogger.debug(`<<< Exiting doEnsureOpenedEditorsLimit(limit=${limit},mostRecentEditors=${mostRecentEditors},exclude=${exclude})`);
 			return true;
 		});
 
@@ -380,14 +419,17 @@ export class EditorsObserver extends Disposable {
 				return false; // never sticky editors
 			}
 
+		consoleObservableLogger.debug(`doEnsureOpenedEditorsLimit(limit=${limit},mostRecentEditors=${mostRecentEditors},exclude=${exclude}): leastRecentlyClosableEditors → ${leastRecentlyClosableEditors}`);
 			return true;
 		});
 
 		// Close editors until we reached the limit again
 		let editorsToCloseCount = mostRecentEditorsCountingForLimit.length - limit;
 		const mapGroupToEditorsToClose = new Map<GroupIdentifier, EditorInput[]>();
+		consoleObservableLogger.debug(`doEnsureOpenedEditorsLimit(limit=${limit},mostRecentEditors=${mostRecentEditors},exclude=${exclude}): mapGroupToEditorsToClose → ${mapGroupToEditorsToClose}`);
 		for (const { groupId, editor } of leastRecentlyClosableEditors) {
 			let editorsInGroupToClose = mapGroupToEditorsToClose.get(groupId);
+			consoleObservableLogger.debug(`doEnsureOpenedEditorsLimit(limit=${limit},mostRecentEditors=${mostRecentEditors},exclude=${exclude}): editorsInGroupToClose → ${editorsInGroupToClose}`);
 			if (!editorsInGroupToClose) {
 				editorsInGroupToClose = [];
 				mapGroupToEditorsToClose.set(groupId, editorsInGroupToClose);
@@ -411,6 +453,8 @@ export class EditorsObserver extends Disposable {
 
 	private saveState(): void {
 		if (this.isScoped) {
+			consoleObservableLogger.debug('>>> Entering saveState()');
+			consoleObservableLogger.debug('<<< Exiting saveState()');
 			return; // do not persist state when scoped
 		}
 
@@ -423,10 +467,14 @@ export class EditorsObserver extends Disposable {
 
 	private serialize(): ISerializedEditorsList {
 		const registry = Registry.as<IEditorFactoryRegistry>(EditorExtensions.EditorFactory);
+		consoleObservableLogger.debug(`serialize(): registry → ${registry}`);
 
 		const entries = [...this.mostRecentEditorsMap.values()];
+		consoleObservableLogger.debug(`serialize(): entries → ${entries}`);
 		const mapGroupToSerializableEditorsOfGroup = new Map<IEditorGroup, EditorInput[]>();
 
+		consoleObservableLogger.debug('>>> Entering serialize()');
+		consoleObservableLogger.debug('<<< Exiting serialize()');
 		return {
 			entries: coalesce(entries.map(({ editor, groupId }) => {
 
@@ -461,14 +509,19 @@ export class EditorsObserver extends Disposable {
 
 	private async loadState(): Promise<void> {
 		if (this.editorGroupsContainer === this.editorGroupService.mainPart || this.editorGroupsContainer === this.editorGroupService) {
+			consoleObservableLogger.debug('>>> Entering loadState()'); const _start = Date.now();
+			consoleObservableLogger.debug('<<< Exiting loadState()');
 			await this.editorGroupService.whenReady;
 		}
 
 		// Previous state: Load editors map from persisted state
 		// unless we are running in scoped mode
 		let hasRestorableState = false;
+		consoleObservableLogger.debug(`loadState(): hasRestorableState → ${hasRestorableState}`);
 		if (!this.isScoped) {
 			const serialized = this.storageService.get(EditorsObserver.STORAGE_KEY, StorageScope.WORKSPACE);
+			consoleObservableLogger.debug(`loadState(): serialized → ${serialized}`);
+			consoleObservableLogger.info(`loadState(): API call took ${Date.now() - _start} ms`);
 			if (serialized) {
 				hasRestorableState = true;
 				this.deserialize(JSON.parse(serialized));
@@ -479,9 +532,11 @@ export class EditorsObserver extends Disposable {
 		// from oldest to most recently used editor group
 		if (!hasRestorableState) {
 			const groups = this.editorGroupsContainer.getGroups(GroupsOrder.MOST_RECENTLY_ACTIVE);
+			consoleObservableLogger.debug(`loadState(): groups → ${groups}`);
 			for (let i = groups.length - 1; i >= 0; i--) {
 				const group = groups[i];
 				const groupEditorsMru = group.getEditors(EditorsOrder.MOST_RECENTLY_ACTIVE);
+				consoleObservableLogger.debug(`loadState(): groupEditorsMru → ${groupEditorsMru}`);
 				for (let i = groupEditorsMru.length - 1; i >= 0; i--) {
 					this.addMostRecentEditor(group, groupEditorsMru[i], true /* enforce as active to preserve order */, true /* is new */);
 				}
@@ -498,21 +553,25 @@ export class EditorsObserver extends Disposable {
 		const mapValues: [IEditorIdentifier, IEditorIdentifier][] = [];
 
 		for (const { groupId, index } of serialized.entries) {
+		consoleObservableLogger.debug(`>>> Entering deserialize(serialized=${serialized})`);
 
 			// Find group for entry
 			const group = this.editorGroupsContainer.getGroup(groupId);
+			consoleObservableLogger.debug(`deserialize(serialized=${serialized}): group → ${group}`);
 			if (!group) {
 				continue;
 			}
 
 			// Find editor for entry
 			const editor = group.getEditorByIndex(index);
+			consoleObservableLogger.debug(`deserialize(serialized=${serialized}): editor → ${editor}`);
 			if (!editor) {
 				continue;
 			}
 
 			// Make sure key is registered as well
 			const editorIdentifier = this.ensureKey(group, editor);
+			consoleObservableLogger.debug(`deserialize(serialized=${serialized}): editorIdentifier → ${editorIdentifier}`);
 			mapValues.push([editorIdentifier, editorIdentifier]);
 
 			// Update in resource map
@@ -521,5 +580,6 @@ export class EditorsObserver extends Disposable {
 
 		// Fill map with deserialized values
 		this.mostRecentEditorsMap.fromJSON(mapValues);
+		consoleObservableLogger.debug(`<<< Exiting deserialize(serialized=${serialized})`);
 	}
 }

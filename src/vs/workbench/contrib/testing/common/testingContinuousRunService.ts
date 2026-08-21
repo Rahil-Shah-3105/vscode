@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as arrays from '../../../../base/common/arrays.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { CancellationTokenSource } from '../../../../base/common/cancellation.js';
 import { Emitter, Event } from '../../../../base/common/event.js';
 import { Disposable, DisposableMap, DisposableStore, toDisposable } from '../../../../base/common/lifecycle.js';
@@ -93,6 +94,8 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 	public readonly onDidChange = this.changeEmitter.event;
 
 	public get lastRunProfileIds() {
+		consoleObservableLogger.debug('>>> Entering lastRunProfileIds()');
+		consoleObservableLogger.debug('<<< Exiting lastRunProfileIds()');
 		return this.lastRun.get(new Set());
 	}
 
@@ -104,6 +107,7 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 	) {
 		super();
 		const isGloballyOn = TestingContextKeys.isContinuousModeOn.bindTo(contextKeyService);
+		consoleObservableLogger.debug(`constructor(testService=${testService},storageService=${storageService},contextKeyService=${contextKeyService},testProfileService=${testProfileService}): isGloballyOn → ${isGloballyOn}`);
 		this._register(this.onDidChange(() => {
 			isGloballyOn.set(!!this.running.root.value);
 		}));
@@ -126,19 +130,25 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 
 	/** @inheritdoc */
 	public isSpecificallyEnabledFor(testId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isSpecificallyEnabledFor(testId=${testId})`);
+		consoleObservableLogger.debug(`<<< Exiting isSpecificallyEnabledFor(testId=${testId})`);
 		return this.running.size > 0 && this.running.hasKey(TestId.fromString(testId).path);
 	}
 
 	/** @inheritdoc */
 	public isEnabledForAParentOf(testId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabledForAParentOf(testId=${testId})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabledForAParentOf(testId=${testId})`);
 		return !!this.running.root.value || (this.running.size > 0 && this.running.hasKeyOrParent(TestId.fromString(testId).path));
 	}
 
 	/** @inheritdoc */
 	public isEnabledForProfile({ profileId, controllerId }: ITestRunProfile): boolean {
 		for (const node of this.running.values()) {
+			consoleObservableLogger.debug('>>> Entering isEnabledForProfile()');
 			if (node.profiles.get().some(p => p.profileId === profileId && p.controllerId === controllerId)) {
 				return true;
+			consoleObservableLogger.debug('<<< Exiting isEnabledForProfile()');
 			}
 		}
 
@@ -147,20 +157,27 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 
 	/** @inheritdoc */
 	public isEnabledForAChildOf(testId: string): boolean {
+		consoleObservableLogger.debug(`>>> Entering isEnabledForAChildOf(testId=${testId})`);
+		consoleObservableLogger.debug(`<<< Exiting isEnabledForAChildOf(testId=${testId})`);
 		return !!this.running.root.value || (this.running.size > 0 && this.running.hasKeyOrChildren(TestId.fromString(testId).path));
 	}
 
 	/** @inheritdoc */
 	public isEnabled(): boolean {
+		consoleObservableLogger.debug('>>> Entering isEnabled()');
+		consoleObservableLogger.debug('<<< Exiting isEnabled()');
 		return !!this.running.root.value || this.running.size > 0;
 	}
 
 	/** @inheritdoc */
 	public start(profiles: ITestRunProfile[] | TestRunProfileBitset, testId?: string): void {
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`start(profiles=${profiles},testId=${testId}): store → ${store}`);
 
 		let actualProfiles: ISettableObservable<ITestRunProfile[]>;
 		if (profiles instanceof Array) {
+			consoleObservableLogger.debug(`>>> Entering start(profiles=${profiles},testId=${testId})`);
+			consoleObservableLogger.debug(`<<< Exiting start(profiles=${profiles},testId=${testId})`);
 			actualProfiles = observableValue('crProfiles', profiles);
 		} else {
 			// restart the continuous run when default profiles change, if we were
@@ -171,6 +188,7 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 			store.add(this.testProfileService.onDidChange(() => {
 				if (ref.autoSetDefault) {
 					const newRelevant = getRelevant();
+					consoleObservableLogger.debug(`getRelevant(): newRelevant → ${newRelevant}`);
 					if (!arrays.equals(newRelevant, actualProfiles.get())) {
 						actualProfiles.set(getRelevant(), undefined);
 					}
@@ -179,14 +197,17 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 		}
 
 		const path = testId ? TestId.fromString(testId).path : [];
+		consoleObservableLogger.debug(`start(profiles=${profiles},testId=${testId}): path → ${path}`);
 		const ref: RunningRef = { profiles: actualProfiles, handle: store, path, autoSetDefault: typeof profiles === 'number' };
 
 		// If we're already running this specific test, then add the profile and turn
 		// off the auto-addition of bitset-based profiles.
 		const existing = this.running.find(path);
+		consoleObservableLogger.debug(`start(profiles=${profiles},testId=${testId}): existing → ${existing}`);
 		if (existing) {
 			store.dispose();
 			ref.autoSetDefault = existing.autoSetDefault = false;
+			consoleObservableLogger.debug(`start(profiles=${profiles},testId=${testId}): ref.autoSetDefault → ${ref.autoSetDefault}`);
 			existing.profiles.set([...new Set([...actualProfiles.get(), ...existing.profiles.get()])], undefined);
 			this.changeEmitter.fire(testId);
 			return;
@@ -195,6 +216,7 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 		this.running.insert(path, ref);
 
 		const cancellationStores = new DisposableMap<ITestRunProfile, CancellationTokenSource>();
+		consoleObservableLogger.debug(`start(profiles=${profiles},testId=${testId}): cancellationStores → ${cancellationStores}`);
 		store.add(toDisposable(() => {
 			for (const cts of cancellationStores.values()) {
 				cts.cancel();
@@ -213,6 +235,7 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 						profileId: profile.profileId
 					}],
 				}, cts.token);
+				consoleObservableLogger.debug(`start(profiles=${profiles},testId=${testId}): cts → ${cts}`);
 				cancellationStores.set(profile, cts);
 			}
 
@@ -231,14 +254,18 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 	stopProfile({ profileId, controllerId }: ITestRunProfile): void {
 		const toDelete: RunningRef[] = [];
 		for (const node of this.running.values()) {
+			consoleObservableLogger.debug('>>> Entering stopProfile()');
 			const profs = node.profiles.get();
 			const filtered = profs.filter(p => p.profileId !== profileId || p.controllerId !== controllerId);
+			consoleObservableLogger.debug(`stopProfile(): profs → ${profs}`);
+			consoleObservableLogger.debug(`stopProfile(): filtered → ${filtered}`);
 			if (filtered.length === profs.length) {
 				continue;
 			} else if (filtered.length === 0) {
 				toDelete.push(node);
 			} else {
 				node.profiles.set(filtered, undefined);
+			consoleObservableLogger.debug('<<< Exiting stopProfile()');
 			}
 		}
 
@@ -253,8 +280,11 @@ export class TestingContinuousRunService extends Disposable implements ITestingC
 	/** @inheritdoc */
 	public stop(testId?: string): void {
 		const cancellations = [...this.running.deleteRecursive(testId ? TestId.fromString(testId).path : [])];
+		consoleObservableLogger.debug(`stop(testId=${testId}): cancellations → ${cancellations}`);
 		// deleteRecursive returns a BFS order, reverse it so children are cancelled before parents
 		for (let i = cancellations.length - 1; i >= 0; i--) {
+			consoleObservableLogger.debug(`>>> Entering stop(testId=${testId})`);
+			consoleObservableLogger.debug(`<<< Exiting stop(testId=${testId})`);
 			cancellations[i].handle.dispose();
 		}
 

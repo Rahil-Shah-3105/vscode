@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -227,6 +228,8 @@ export interface IOpenSettingsOptions extends ISettingsEditorOptions {
 }
 
 export function validateSettingsEditorOptions(options: ISettingsEditorOptions): ISettingsEditorOptions {
+	consoleObservableLogger.debug(`>>> Entering validateSettingsEditorOptions(options=${options})`);
+	consoleObservableLogger.debug(`<<< Exiting validateSettingsEditorOptions(options=${options})`);
 	return {
 		// Inherit provided options
 		...options,

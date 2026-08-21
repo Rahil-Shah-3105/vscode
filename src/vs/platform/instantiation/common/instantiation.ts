@@ -5,6 +5,7 @@
 
 import { DisposableStore } from '../../../base/common/lifecycle.js';
 import * as descriptors from './descriptors.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ServiceCollection } from './serviceCollection.js';
 
 // ------ internal util
@@ -17,6 +18,8 @@ export namespace _util {
 	export const DI_DEPENDENCIES = '$di$dependencies';
 
 	export function getServiceDependencies(ctor: DI_TARGET_OBJ): { id: ServiceIdentifier<any>; index: number }[] {
+		consoleObservableLogger.debug(`>>> Entering getServiceDependencies(ctor=${ctor})`);
+		consoleObservableLogger.debug(`<<< Exiting getServiceDependencies(ctor=${ctor})`);
 		return ctor[DI_DEPENDENCIES] || [];
 	}
 
@@ -96,6 +99,8 @@ export interface ServiceIdentifier<T> {
 
 function storeServiceDependency(id: ServiceIdentifier<unknown>, target: Function, index: number): void {
 	if ((target as _util.DI_TARGET_OBJ)[_util.DI_TARGET] === target) {
+		consoleObservableLogger.debug(`>>> Entering storeServiceDependency(id=${id},target=${target},index=${index})`);
+		consoleObservableLogger.debug(`<<< Exiting storeServiceDependency(id=${id},target=${target},index=${index})`);
 		(target as _util.DI_TARGET_OBJ)[_util.DI_DEPENDENCIES].push({ id, index });
 	} else {
 		(target as _util.DI_TARGET_OBJ)[_util.DI_DEPENDENCIES] = [{ id, index }];
@@ -113,10 +118,12 @@ export function createDecorator<T>(serviceId: string): ServiceIdentifier<T> {
 	}
 
 	const id = function (target: Function, key: string, index: number) {
+		consoleObservableLogger.debug(`>>> Entering function(target=${target},key=${key},index=${index})`);
 		if (arguments.length !== 3) {
 			throw new Error('@IServiceName-decorator can only be used to decorate a parameter');
 		}
 		storeServiceDependency(id, target, index);
+		consoleObservableLogger.debug(`<<< Exiting function(target=${target},key=${key},index=${index})`);
 	} as ServiceIdentifier<T>;
 
 	id.toString = () => serviceId;

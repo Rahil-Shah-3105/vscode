@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,17 +18,22 @@ export class ErrorHandler {
 	private listeners: ErrorListenerCallback[];
 
 	constructor() {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 
 		this.listeners = [];
 
+		consoleObservableLogger.debug(`constructor(): this.listeners → ${this.listeners}`);
 		this.unexpectedErrorHandler = function (e: any) {
+			consoleObservableLogger.debug('<<< Exiting constructor()');
 			setTimeout(() => {
+				consoleObservableLogger.debug(`>>> Entering function(e=${e})`);
 				if (e.stack) {
 					if (ErrorNoTelemetry.isErrorNoTelemetry(e)) {
 						throw new ErrorNoTelemetry(e.message + '\n\n' + e.stack);
 					}
 
 					throw new Error(e.message + '\n\n' + e.stack);
+				consoleObservableLogger.debug(`<<< Exiting function(e=${e})`);
 				}
 
 				throw e;

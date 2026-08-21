@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import type { ResolveSessionConfigResult } from '../../platform/agentHost/common/state/protocol/commands.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 /**
  * When enabled, the Agents window docks the detail panel (auxiliary
@@ -14,5 +15,7 @@ import type { ResolveSessionConfigResult } from '../../platform/agentHost/common
 export const DOCK_DETAIL_PANEL_SETTING = 'sessions.layout.singlePaneDetailPanel';
 
 export function isSessionConfigComplete(config: ResolveSessionConfigResult): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionConfigComplete(config=${config})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionConfigComplete(config=${config})`);
 	return (config.schema.required ?? []).every(property => config.values[property] !== undefined);
 }

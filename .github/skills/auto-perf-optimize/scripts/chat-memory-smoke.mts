@@ -23,6 +23,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { setTimeout as timeout } from 'node:timers/promises';
 import { StopWatch } from '../../../../src/vs/base/common/stopwatch.ts';
 import { prepareUserDataProfile } from './userDataProfile.mts';
@@ -127,8 +128,11 @@ if (options.help) {
 await main();
 
 async function main(): Promise<void> {
+	consoleObservableLogger.debug('>>> Entering main()');
 	const outputDir = path.resolve(options.outputDir);
 	const extensionDir = path.resolve(options.extensionDir ?? path.join(outputDir, 'extensions'));
+	consoleObservableLogger.debug(`main(): outputDir → ${outputDir}`);
+	consoleObservableLogger.debug(`main(): extensionDir → ${extensionDir}`);
 	const ownsCode = !options.reuse;
 	const shouldCloseCode = ownsCode && !options.keepOpen;
 	await mkdir(outputDir, { recursive: true });
@@ -155,15 +159,21 @@ async function main(): Promise<void> {
 
 	try {
 		if (!options.reuse && await isCDPAvailable(options.port)) {
+			consoleObservableLogger.debug(`>>> Entering isCDPAvailable(port=${port})`);
+			consoleObservableLogger.debug(`<<< Exiting isCDPAvailable(port=${port})`);
 			throw new Error(`Port ${options.port} already has a CDP endpoint. Stop that process, pass --port <free port>, or pass --reuse.`);
 		}
 
 		launchedCode = ownsCode ? launchCode({ userDataDir, extensionDir }) : undefined;
 		browser = await connectToCode(options.port, launchedCode?.failedBeforeConnect);
 		launchedCode?.markConnected();
+		consoleObservableLogger.debug(`main(): launchedCode → ${launchedCode}`);
 		const page = await findWorkbenchPage(browser);
+		consoleObservableLogger.debug(`main(): page → ${page}`);
 		session = await page.context().newCDPSession(page);
 		await session.send('Performance.enable');
+		consoleObservableLogger.debug(`main(): browser → ${browser}`);
+		consoleObservableLogger.debug(`main(): session → ${session}`);
 		await session.send('HeapProfiler.enable');
 
 		await page.evaluate(() => globalThis.driver?.whenWorkbenchRestored?.());
@@ -179,11 +189,15 @@ async function main(): Promise<void> {
 
 		for (let i = 1; i <= options.iterations; i++) {
 			const label = String(i).padStart(2, '0');
+			consoleObservableLogger.debug(`main(): label → ${label}`);
 			const message = expandMessage(options.message, i);
+			consoleObservableLogger.debug(`main(): message → ${message}`);
 			const chatTurn = createChatTurn(i, message);
+			consoleObservableLogger.debug(`main(): chatTurn → ${chatTurn}`);
 			chatTurns.push(chatTurn);
 			await sendChatMessage(page, chatTurn, options.skipSend, async () => {
 				chatTurn.screenshot = path.join(outputDir, `03-iteration-${label}-submitted.png`);
+				consoleObservableLogger.debug(`main(): screenshot → ${screenshot}`);
 				await page.screenshot({ path: chatTurn.screenshot });
 				chatTurn.latestResponseText = await getLatestChatResponseText(page);
 				await writeSummary(outputDir, samples, chatTurns);
@@ -193,11 +207,13 @@ async function main(): Promise<void> {
 			await page.screenshot({ path: screenshot });
 			chatTurn.screenshot = screenshot;
 			await waitForChatToSettle(page, chatTurn, options.responseTimeout, options.settleMs);
+			consoleObservableLogger.debug(`main(): chatTurn.screenshot → ${chatTurn.screenshot}`);
 			chatTurn.screenshot = path.join(outputDir, `03-iteration-${label}-settled.png`);
 			await page.screenshot({ path: chatTurn.screenshot });
 			chatTurn.responseCountAfterSettled = await page.locator(chatResponseSelector).count();
 			chatTurn.latestResponseText = await getLatestChatResponseText(page);
 			samples.push(await sampleHeap(session, outputDir, `03-iteration-${label}`));
+			consoleObservableLogger.debug(`<<< Exiting writeSummary(outputDir=${outputDir},samples=${samples},chatTurns=${chatTurns},error=${error})`);
 		}
 
 		await writeSummary(outputDir, samples, chatTurns);
@@ -216,15 +232,21 @@ async function main(): Promise<void> {
 			if (!await waitForChildExit(launchedCode.child, 10000)) {
 				launchedCode.terminate('SIGTERM');
 				await waitForChildExit(launchedCode.child, 5000);
+				consoleObservableLogger.debug(`>>> Entering waitForChildExit(child=${child},timeoutMs=${timeoutMs})`);
+				consoleObservableLogger.debug(`<<< Exiting waitForChildExit(child=${child},timeoutMs=${timeoutMs})`);
 			}
 		}
 		if (ownsUserDataDir) {
 			await rm(userDataDir, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
 		}
+		consoleObservableLogger.debug('<<< Exiting main()');
+		consoleObservableLogger.debug(`>>> Entering writeSummary(outputDir=${outputDir},samples=${samples},chatTurns=${chatTurns},error=${error})`);
+		consoleObservableLogger.debug(`<<< Exiting writeSummary(outputDir=${outputDir},samples=${samples},chatTurns=${chatTurns},error=${error})`);
 	}
 }
 
 function launchCode(dirs: { userDataDir: string; extensionDir: string }): LaunchedCode {
+	consoleObservableLogger.debug(`>>> Entering launchCode(dirs=${dirs})`);
 	const args = [
 		'--enable-smoke-test-driver',
 		'--disable-workspace-trust',
@@ -240,7 +262,9 @@ function launchCode(dirs: { userDataDir: string; extensionDir: string }): Launch
 	let failBeforeConnect: (error: Error) => void = () => undefined;
 	let connected = false;
 	let terminating = false;
+	consoleObservableLogger.debug(`launchCode(dirs=${dirs}): terminating → ${terminating}`);
 	const failedBeforeConnect = new Promise<Error>(resolve => failBeforeConnect = resolve);
+	consoleObservableLogger.debug(`launchCode(dirs=${dirs}): failedBeforeConnect → ${failedBeforeConnect}`);
 	const child = spawn(codeScript, args, {
 		cwd: root,
 		env: options.skipPrelaunch ? { ...process.env, VSCODE_SKIP_PRELAUNCH: '1' } : process.env,
@@ -281,17 +305,20 @@ function launchCode(dirs: { userDataDir: string; extensionDir: string }): Launch
 }
 
 async function connectToCode(port: number, launchFailure?: Promise<Error>): Promise<Browser> {
+	consoleObservableLogger.debug(`>>> Entering connectToCode(port=${port},launchFailure=${launchFailure})`);
 	const endpoint = `http://127.0.0.1:${port}`;
 	for (let i = 0; i < 120; i++) {
 		try {
 			await raceLaunchFailure(waitForCDPEndpoint(port), launchFailure);
 			return await chromium.connectOverCDP(endpoint);
 		} catch {
+			consoleObservableLogger.error(`Exception in connectToCode(port=${port},launchFailure=${launchFailure}): (no error binding)`);
 			await throwIfLaunchFailed(launchFailure);
 			await timeout(500);
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting connectToCode(port=${port},launchFailure=${launchFailure})`);
 	throw new Error(`Timed out waiting for Code to expose CDP on ${endpoint}`);
 }
 
@@ -304,6 +331,8 @@ async function raceLaunchFailure<T>(promise: Promise<T>, launchFailure: Promise<
 		promise,
 		launchFailure.then(error => Promise.reject(error)),
 	]);
+	consoleObservableLogger.debug(`>>> Entering throwIfLaunchFailed(launchFailure=${launchFailure})`);
+	consoleObservableLogger.debug(`<<< Exiting throwIfLaunchFailed(launchFailure=${launchFailure})`);
 }
 
 async function throwIfLaunchFailed(launchFailure: Promise<Error> | undefined): Promise<void> {
@@ -317,6 +346,7 @@ async function throwIfLaunchFailed(launchFailure: Promise<Error> | undefined): P
 }
 
 function waitForChildExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering waitForChildExit(child=${child},timeoutMs=${timeoutMs})`);
 	if (child.exitCode !== null || child.signalCode !== null) {
 		return Promise.resolve(true);
 	}
@@ -325,6 +355,7 @@ function waitForChildExit(child: ChildProcess, timeoutMs: number): Promise<boole
 		const timer = setTimeout(() => resolve(false), timeoutMs);
 		timer.unref();
 		child.once('exit', () => {
+			consoleObservableLogger.debug(`waitForChildExit(child=${child},timeoutMs=${timeoutMs}): timer → ${timer}`);
 			clearTimeout(timer);
 			resolve(true);
 		});
@@ -332,18 +363,26 @@ function waitForChildExit(child: ChildProcess, timeoutMs: number): Promise<boole
 }
 
 async function isCDPAvailable(port: number): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering isCDPAvailable(port=${port})`);
+	consoleObservableLogger.debug(`<<< Exiting isCDPAvailable(port=${port})`);
 	return waitForCDPEndpoint(port).then(() => true, () => false);
 }
 
 async function waitForCDPEndpoint(port: number): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering waitForCDPEndpoint(port=${port})`);
 	await getJson(`http://127.0.0.1:${port}/json/version`);
+	consoleObservableLogger.debug(`<<< Exiting waitForCDPEndpoint(port=${port})`);
 }
 
 async function findWorkbenchPage(browser: Browser): Promise<Page> {
+	consoleObservableLogger.debug(`>>> Entering findWorkbenchPage(browser=${browser})`);
 	for (let i = 0; i < 120; i++) {
 		const pages = browser.contexts().flatMap(context => context.pages());
+		consoleObservableLogger.debug(`findWorkbenchPage(browser=${browser}): pages → ${pages}`);
 		for (const page of pages) {
 			const hasDriver = await page.evaluate(() => !!globalThis.driver?.whenWorkbenchRestored).catch(() => false);
+			consoleObservableLogger.error(`Exception in findWorkbenchPage(browser=${browser}): (no error binding)`);
+			consoleObservableLogger.debug(`findWorkbenchPage(browser=${browser}): hasDriver → ${hasDriver}`);
 			if (hasDriver) {
 				return page;
 			}
@@ -351,43 +390,60 @@ async function findWorkbenchPage(browser: Browser): Promise<Page> {
 		await timeout(500);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting findWorkbenchPage(browser=${browser})`);
+	consoleObservableLogger.debug(`>>> Entering getJson(url=${url})`);
+	consoleObservableLogger.debug(`<<< Exiting getJson(url=${url})`);
 	throw new Error('Timed out waiting for the workbench page and smoke-test driver');
 }
 
 async function openChat(page: Page): Promise<string> {
+	consoleObservableLogger.debug(`>>> Entering openChat(page=${page})`);
 	if (!await hasVisibleChatInputEditor(page)) {
 		const shortcut = process.platform === 'darwin' ? 'Control+Meta+I' : 'Control+Alt+I';
+		consoleObservableLogger.debug(`openChat(page=${page}): shortcut → ${shortcut}`);
 		await page.keyboard.press(shortcut);
 		await waitForVisibleChatInputEditor(page);
+		consoleObservableLogger.debug(`>>> Entering hasVisibleChatInputEditor(page=${page})`);
+		consoleObservableLogger.debug(`<<< Exiting hasVisibleChatInputEditor(page=${page})`);
 	}
 
 	let inputEditor = await markChatInputEditor(page);
+	consoleObservableLogger.debug(`openChat(page=${page}): inputEditor → ${inputEditor}`);
 	await inputEditor.click({ force: true });
 	inputEditor = await markChatInputEditor(page);
 	await inputEditor.locator(chatInputElementSelector).first().waitFor({ state: 'attached', timeout: 30000 });
 	await waitForInputEditorFocus(inputEditor);
 	await markActiveChatInput(inputEditor);
+	consoleObservableLogger.debug(`<<< Exiting openChat(page=${page})`);
+	consoleObservableLogger.debug(`>>> Entering markChatInputEditor(page=${page})`);
+	consoleObservableLogger.debug(`<<< Exiting markChatInputEditor(page=${page})`);
 	return activeChatInputSelector;
 }
 
 async function hasVisibleChatInputEditor(page: Page): Promise<boolean> {
+	consoleObservableLogger.debug(`>>> Entering hasVisibleChatInputEditor(page=${page})`);
+	consoleObservableLogger.debug(`<<< Exiting hasVisibleChatInputEditor(page=${page})`);
 	return page.evaluate(selector => Array.from(document.querySelectorAll(selector)).some(element => {
 		if (!(element instanceof HTMLElement)) {
 			return false;
 		}
 
 		const rect = element.getBoundingClientRect();
+		consoleObservableLogger.debug(`hasVisibleChatInputEditor(page=${page}): rect → ${rect}`);
 		return rect.width > 0 && rect.height > 0;
 	}), chatInputEditorSelector);
 }
 
 async function waitForVisibleChatInputEditor(page: Page): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering waitForVisibleChatInputEditor(page=${page})`);
 	await page.waitForFunction(selector => Array.from(document.querySelectorAll(selector)).some(element => {
 		if (!(element instanceof HTMLElement)) {
 			return false;
 		}
 
 		const rect = element.getBoundingClientRect();
+		consoleObservableLogger.debug(`waitForVisibleChatInputEditor(page=${page}): rect → ${rect}`);
+	consoleObservableLogger.debug(`<<< Exiting waitForVisibleChatInputEditor(page=${page})`);
 		return rect.width > 0 && rect.height > 0;
 	}), chatInputEditorSelector, { timeout: 30000 });
 }
@@ -397,6 +453,7 @@ async function markChatInputEditor(page: Page): Promise<Locator> {
 		document.querySelectorAll(`[${marker}]`).forEach(element => element.removeAttribute(marker));
 
 		const editors = Array.from(document.querySelectorAll(editorSelector)).filter((element): element is HTMLElement => {
+			consoleObservableLogger.debug(`markChatInputEditor(page=${page}): editors → ${editors}`);
 			if (!(element instanceof HTMLElement)) {
 				return false;
 			}
@@ -405,20 +462,24 @@ async function markChatInputEditor(page: Page): Promise<Locator> {
 			return rect.width > 0 && rect.height > 0;
 		});
 		const activeEditor = editors.find(editor => editor.classList.contains('focused') || editor.contains(document.activeElement));
+		consoleObservableLogger.debug(`markChatInputEditor(page=${page}): activeEditor → ${activeEditor}`);
 		const inputEditor = activeEditor ?? editors.toSorted((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).at(-1);
 		if (!inputEditor) {
 			throw new Error('Visible Chat input editor not found');
 		}
 
 		inputEditor.setAttribute(marker, 'true');
+		consoleObservableLogger.debug(`markChatInputEditor(page=${page}): inputEditor → ${inputEditor}`);
 	}, { editorSelector: chatInputEditorSelector, marker: activeChatInputEditorMarker });
 
 	return page.locator(activeChatInputEditorSelector);
 }
 
 async function typeInChat(page: Page, message: string): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering typeInChat(page=${page},message=${message})`);
 	const inputSelector = await openChat(page);
 	await page.evaluate(({ selector, text }) => {
+		consoleObservableLogger.debug(`typeInChat(page=${page},message=${message}): inputSelector → ${inputSelector}`);
 		if (!globalThis.driver) {
 			throw new Error('Smoke-test driver not found');
 		}
@@ -428,21 +489,26 @@ async function typeInChat(page: Page, message: string): Promise<void> {
 		selector: inputSelector,
 		text: message.replace(/\r?\n/g, ' '),
 	});
+	consoleObservableLogger.debug(`<<< Exiting typeInChat(page=${page},message=${message})`);
 }
 
 async function waitForInputEditorFocus(inputEditor: Locator): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering waitForInputEditorFocus(inputEditor=${inputEditor})`);
 	const stopWatch = StopWatch.create();
 	while (stopWatch.elapsed() < 5000) {
+		consoleObservableLogger.debug(`waitForInputEditorFocus(inputEditor=${inputEditor}): stopWatch → ${stopWatch}`);
 		if (await inputEditor.evaluate(editor => editor.classList.contains('focused') || !!editor.querySelector(':focus'))) {
 			return;
 		}
 		await timeout(50);
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting waitForInputEditorFocus(inputEditor=${inputEditor})`);
 	throw new Error('Timed out waiting for Chat input editor focus');
 }
 
 async function markActiveChatInput(inputEditor: Locator): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering markActiveChatInput(inputEditor=${inputEditor})`);
 	await inputEditor.evaluate((editor, { inputSelector, marker }) => {
 		document.querySelectorAll(`[${marker}]`).forEach(element => element.removeAttribute(marker));
 		const input = editor.querySelector(inputSelector);
@@ -451,16 +517,22 @@ async function markActiveChatInput(inputEditor: Locator): Promise<void> {
 		}
 
 		input.setAttribute(marker, 'true');
+		consoleObservableLogger.debug(`markActiveChatInput(inputEditor=${inputEditor}): input → ${input}`);
 	}, { inputSelector: chatInputElementSelector, marker: activeChatInputMarker });
+	consoleObservableLogger.debug(`<<< Exiting markActiveChatInput(inputEditor=${inputEditor})`);
 }
 
 async function clearChatInput(page: Page): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering clearChatInput(page=${page})`);
 	await openChat(page);
 	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
 	await page.keyboard.press('Backspace');
+	consoleObservableLogger.debug(`<<< Exiting clearChatInput(page=${page})`);
 }
 
 function createChatTurn(iteration: number, prompt: string): ChatTurn {
+	consoleObservableLogger.debug(`>>> Entering createChatTurn(iteration=${iteration},prompt=${prompt})`);
+	consoleObservableLogger.debug(`<<< Exiting createChatTurn(iteration=${iteration},prompt=${prompt})`);
 	return {
 		iteration,
 		prompt,
@@ -477,6 +549,9 @@ function createChatTurn(iteration: number, prompt: string): ChatTurn {
 
 async function sendChatMessage(page: Page, chatTurn: ChatTurn, skipSend: boolean, onSubmitted: () => Promise<void>): Promise<void> {
 	const responseCount = await page.locator(chatResponseSelector).count();
+	consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): responseCount → ${responseCount}`);
+	consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): chatTurn.responseCountBefore → ${chatTurn.responseCountBefore}`);
+	consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): chatTurn.responseCountAfterSend → ${chatTurn.responseCountAfterSend}`);
 	chatTurn.responseCountBefore = responseCount;
 	chatTurn.responseCountAfterSend = responseCount;
 	chatTurn.latestResponseTextBefore = await getLatestChatResponseText(page);
@@ -484,6 +559,7 @@ async function sendChatMessage(page: Page, chatTurn: ChatTurn, skipSend: boolean
 	await typeInChat(page, chatTurn.prompt);
 	if (skipSend) {
 		chatTurn.skippedSend = true;
+		consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): chatTurn.skippedSend → ${chatTurn.skippedSend}`);
 		await onSubmitted();
 		return;
 	}
@@ -493,21 +569,31 @@ async function sendChatMessage(page: Page, chatTurn: ChatTurn, skipSend: boolean
 	await onSubmitted();
 	const responseStartReason = await page.waitForFunction(
 		({ responseSelector, loadingSelector, marker, count, textBefore }) => {
+			consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): responseStartReason → ${responseStartReason}`);
 			const getResponseText = (element: Element | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering getResponseText(element=${element})`);
 				const contentElement = element?.querySelector(':scope > .value') ?? element;
+				consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): getResponseText → ${getResponseText}`);
+				consoleObservableLogger.debug(`getResponseText(element=${element}): contentElement → ${contentElement}`);
 				return contentElement instanceof HTMLElement ? contentElement.innerText.trim() : contentElement?.textContent?.trim();
 			};
 			const markResponse = (element: Element | undefined) => {
+				consoleObservableLogger.debug(`>>> Entering markResponse(element=${element})`);
 				document.querySelectorAll(`[${marker}]`).forEach(element => element.removeAttribute(marker));
+				consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): markResponse → ${markResponse}`);
 				element?.setAttribute(marker, 'true');
+				consoleObservableLogger.debug(`<<< Exiting markResponse(element=${element})`);
 			};
 			const responses = Array.from(document.querySelectorAll(responseSelector));
+			consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): responses → ${responses}`);
 			const latestText = getResponseText(responses.at(-1));
+			consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): latestText → ${latestText}`);
 			if (responses.length > count) {
 				markResponse(responses.at(-1));
 				return 'response-count';
 			}
 			const loadingResponse = document.querySelector(loadingSelector);
+			consoleObservableLogger.debug(`sendChatMessage(page=${page},chatTurn=${chatTurn},skipSend=${skipSend},onSubmitted=${onSubmitted}): loadingResponse → ${loadingResponse}`);
 			if (loadingResponse) {
 				markResponse(loadingResponse);
 				return 'loading';
@@ -527,6 +613,7 @@ async function sendChatMessage(page: Page, chatTurn: ChatTurn, skipSend: boolean
 }
 
 async function waitForChatToSettle(page: Page, chatTurn: ChatTurn, responseTimeout: number, settleMs: number): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering waitForChatToSettle(page=${page},chatTurn=${chatTurn},responseTimeout=${responseTimeout},settleMs=${settleMs})`);
 	if (chatTurn.skippedSend) {
 		return;
 	}
@@ -534,21 +621,27 @@ async function waitForChatToSettle(page: Page, chatTurn: ChatTurn, responseTimeo
 	await page.waitForFunction(
 		({ completeSelector, loadingSelector, countBefore, textBefore }) => {
 			const getResponseText = (element: Element | undefined) => {
+				consoleObservableLogger.debug(`waitForChatToSettle(page=${page},chatTurn=${chatTurn},responseTimeout=${responseTimeout},settleMs=${settleMs}): getResponseText → ${getResponseText}`);
 				const contentElement = element?.querySelector(':scope > .value') ?? element;
 				return contentElement instanceof HTMLElement ? contentElement.innerText.trim() : contentElement?.textContent?.trim();
 			};
 			const completedResponses = Array.from(document.querySelectorAll(completeSelector));
+			consoleObservableLogger.debug(`waitForChatToSettle(page=${page},chatTurn=${chatTurn},responseTimeout=${responseTimeout},settleMs=${settleMs}): completedResponses → ${completedResponses}`);
 			const loadingResponses = Array.from(document.querySelectorAll(loadingSelector));
+			consoleObservableLogger.debug(`waitForChatToSettle(page=${page},chatTurn=${chatTurn},responseTimeout=${responseTimeout},settleMs=${settleMs}): loadingResponses → ${loadingResponses}`);
 			const latestText = getResponseText(completedResponses.at(-1));
+			consoleObservableLogger.debug(`waitForChatToSettle(page=${page},chatTurn=${chatTurn},responseTimeout=${responseTimeout},settleMs=${settleMs}): latestText → ${latestText}`);
 			return !!latestText && latestText !== 'Working' && loadingResponses.length === 0 && (completedResponses.length > countBefore || latestText !== textBefore?.trim());
 		},
 		{ completeSelector: chatResponseCompleteSelector, loadingSelector: chatResponseLoadingSelector, countBefore: chatTurn.responseCountBefore, textBefore: chatTurn.latestResponseTextBefore },
 		{ timeout: responseTimeout }
 	);
 	await timeout(settleMs);
+	consoleObservableLogger.debug(`<<< Exiting waitForChatToSettle(page=${page},chatTurn=${chatTurn},responseTimeout=${responseTimeout},settleMs=${settleMs})`);
 }
 
 async function getLatestChatResponseText(page: Page): Promise<string | undefined> {
+	consoleObservableLogger.debug(`>>> Entering getLatestChatResponseText(page=${page})`);
 	return page.evaluate(responseSelector => {
 		const response = Array.from(document.querySelectorAll(responseSelector)).at(-1);
 		const contentElement = response?.querySelector(':scope > .value') ?? response;
@@ -557,14 +650,17 @@ async function getLatestChatResponseText(page: Page): Promise<string | undefined
 }
 
 function validateResponseStartReason(value: unknown): ChatTurn['responseStartReason'] {
+	consoleObservableLogger.debug(`>>> Entering validateResponseStartReason(value=${value})`);
 	if (value === 'response-count' || value === 'loading' || value === 'text-change') {
 		return value;
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting validateResponseStartReason(value=${value})`);
 	throw new Error(`Unexpected response start reason: ${String(value)}`);
 }
 
 async function sampleHeap(session: CDPSession, outputDir: string, label: string): Promise<HeapSample> {
+	consoleObservableLogger.debug(`>>> Entering sampleHeap(session=${session},outputDir=${outputDir},label=${label})`);
 	await forceGarbageCollection(session);
 	const performanceMetrics = await getPerformanceMetrics(session);
 	const runtimeHeapUsage = await getRuntimeHeapUsage(session);
@@ -581,33 +677,46 @@ async function sampleHeap(session: CDPSession, outputDir: string, label: string)
 	};
 
 	console.log(`[heap] ${label}: ${formatBytes(sample.runtimeUsedSize ?? sample.jsHeapUsedSize)} used, ${snapshotBytes === undefined ? 'no snapshot' : `${formatBytes(snapshotBytes)} snapshot`}`);
+	consoleObservableLogger.debug(`<<< Exiting sampleHeap(session=${session},outputDir=${outputDir},label=${label})`);
 	return sample;
 }
 
 async function forceGarbageCollection(session: CDPSession): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering forceGarbageCollection(session=${session})`);
 	await session.send('HeapProfiler.collectGarbage');
 	await session.send('HeapProfiler.collectGarbage');
+	consoleObservableLogger.debug(`<<< Exiting forceGarbageCollection(session=${session})`);
 }
 
 async function getPerformanceMetrics(session: CDPSession): Promise<Map<string, number>> {
+	consoleObservableLogger.debug(`>>> Entering getPerformanceMetrics(session=${session})`);
 	const response = await session.send('Performance.getMetrics');
+	consoleObservableLogger.debug(`getPerformanceMetrics(session=${session}): response → ${response}`);
 	return new Map(response.metrics.map(metric => [metric.name, metric.value]));
 }
 
 async function getRuntimeHeapUsage(session: CDPSession): Promise<HeapUsage | undefined> {
+	consoleObservableLogger.debug(`>>> Entering getRuntimeHeapUsage(session=${session})`);
 	return session.send('Runtime.getHeapUsage').catch(() => undefined);
 }
 
 async function takeHeapSnapshot(session: CDPSession, file: string): Promise<number> {
+	consoleObservableLogger.debug(`>>> Entering takeHeapSnapshot(session=${session},file=${file})`);
 	await mkdir(path.dirname(file), { recursive: true });
 	const stream = createWriteStream(file);
+	consoleObservableLogger.debug(`takeHeapSnapshot(session=${session},file=${file}): stream → ${stream}`);
 	let snapshotBytes = 0;
 	let pendingWrite = Promise.resolve();
+	consoleObservableLogger.debug(`takeHeapSnapshot(session=${session},file=${file}): pendingWrite → ${pendingWrite}`);
 
 	const onChunk = (event: { chunk: string }) => {
+		consoleObservableLogger.debug(`>>> Entering onChunk(event=${event})`);
 		snapshotBytes += Buffer.byteLength(event.chunk);
+		consoleObservableLogger.debug(`takeHeapSnapshot(session=${session},file=${file}): onChunk → ${onChunk}`);
 		pendingWrite = pendingWrite.then(() => new Promise((resolve, reject) => {
+			consoleObservableLogger.debug(`onChunk(event=${event}): pendingWrite → ${pendingWrite}`);
 			stream.write(event.chunk, error => error ? reject(error) : resolve());
+			consoleObservableLogger.debug(`<<< Exiting onChunk(event=${event})`);
 		}));
 	};
 
@@ -623,10 +732,13 @@ async function takeHeapSnapshot(session: CDPSession, file: string): Promise<numb
 		});
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting takeHeapSnapshot(session=${session},file=${file})`);
 	return snapshotBytes;
 }
 
 function shouldTakeHeapSnapshot(label: string): boolean {
+	consoleObservableLogger.debug(`>>> Entering shouldTakeHeapSnapshot(label=${label})`);
+	consoleObservableLogger.debug(`<<< Exiting shouldTakeHeapSnapshot(label=${label})`);
 	return options.heapSnapshots && (!options.heapSnapshotLabels || options.heapSnapshotLabels.has(label));
 }
 
@@ -641,9 +753,11 @@ function printSummary(samples: HeapSample[], outputDir: string): void {
 	if (trend.postFirstTurnUsedBytes !== undefined) {
 		console.log(`Post-first-turn growth: ${formatSignedBytes(trend.postFirstTurnUsedBytes)} (${formatSignedBytes(trend.postFirstTurnUsedBytesPerTurn)}/turn)`);
 	}
+	consoleObservableLogger.debug(`<<< Exiting printSummary(samples=${samples},outputDir=${outputDir})`);
 }
 
 async function writeSummary(outputDir: string, samples: HeapSample[], chatTurns: ChatTurn[], error?: unknown): Promise<void> {
+	consoleObservableLogger.debug(`>>> Entering writeSummary(outputDir=${outputDir},samples=${samples},chatTurns=${chatTurns},error=${error})`);
 	await writeFile(path.join(outputDir, 'summary.json'), JSON.stringify({
 		createdAt: new Date().toISOString(),
 		workspace: options.workspace,
@@ -654,16 +768,25 @@ async function writeSummary(outputDir: string, samples: HeapSample[], chatTurns:
 		analysis: analyzeMemoryTrend(samples),
 		samples,
 	}, undefined, '\t'));
+	consoleObservableLogger.debug(`<<< Exiting writeSummary(outputDir=${outputDir},samples=${samples},chatTurns=${chatTurns},error=${error})`);
 }
 
 function analyzeMemoryTrend(samples: HeapSample[]): MemoryTrend {
+	consoleObservableLogger.debug(`>>> Entering analyzeMemoryTrend(samples=${samples})`);
 	const sizedSamples = samples.map(sample => sample.runtimeUsedSize ?? sample.jsHeapUsedSize);
 	const firstSize = sizedSamples.at(0);
+	consoleObservableLogger.debug(`analyzeMemoryTrend(samples=${samples}): sizedSamples → ${sizedSamples}`);
+	consoleObservableLogger.debug(`analyzeMemoryTrend(samples=${samples}): firstSize → ${firstSize}`);
 	const lastSize = sizedSamples.at(-1);
 	const turnSamples = samples.filter(sample => sample.label.startsWith('03-iteration-'));
+	consoleObservableLogger.debug(`analyzeMemoryTrend(samples=${samples}): lastSize → ${lastSize}`);
+	consoleObservableLogger.debug(`analyzeMemoryTrend(samples=${samples}): turnSamples → ${turnSamples}`);
 	const firstTurnSize = turnSamples.at(0)?.runtimeUsedSize ?? turnSamples.at(0)?.jsHeapUsedSize;
 	const lastTurnSize = turnSamples.at(-1)?.runtimeUsedSize ?? turnSamples.at(-1)?.jsHeapUsedSize;
+	consoleObservableLogger.debug(`analyzeMemoryTrend(samples=${samples}): firstTurnSize → ${firstTurnSize}`);
+	consoleObservableLogger.debug(`analyzeMemoryTrend(samples=${samples}): lastTurnSize → ${lastTurnSize}`);
 	const postFirstTurnUsedBytes = firstTurnSize !== undefined && lastTurnSize !== undefined && turnSamples.length > 1 ? lastTurnSize - firstTurnSize : undefined;
+	consoleObservableLogger.debug(`<<< Exiting analyzeMemoryTrend(samples=${samples})`);
 	return {
 		firstToLastUsedBytes: firstSize !== undefined && lastSize !== undefined && samples.length > 1 ? lastSize - firstSize : undefined,
 		postFirstTurnUsedBytes,
@@ -672,25 +795,32 @@ function analyzeMemoryTrend(samples: HeapSample[]): MemoryTrend {
 }
 
 function expandMessage(template: string, iteration: number): string {
+	consoleObservableLogger.debug(`>>> Entering expandMessage(template=${template},iteration=${iteration})`);
+	consoleObservableLogger.debug(`<<< Exiting expandMessage(template=${template},iteration=${iteration})`);
 	return template.replace(/\{iteration\}/g, String(iteration));
 }
 
 function formatBytes(bytes: number | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering formatBytes(bytes=${bytes})`);
 	if (typeof bytes !== 'number') {
 		return 'unknown';
 	}
 	const units = ['B', 'KB', 'MB', 'GB'];
+	consoleObservableLogger.debug(`formatBytes(bytes=${bytes}): units → ${units}`);
 	let value = bytes;
 	let unitIndex = 0;
 	while (value >= 1024 && unitIndex < units.length - 1) {
 		value /= 1024;
 		unitIndex++;
 	}
+	consoleObservableLogger.debug(`<<< Exiting formatBytes(bytes=${bytes})`);
 	return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
 }
 
 function formatSignedBytes(bytes: number | undefined): string {
+	consoleObservableLogger.debug(`>>> Entering formatSignedBytes(bytes=${bytes})`);
 	if (bytes === undefined) {
+	consoleObservableLogger.debug(`<<< Exiting formatSignedBytes(bytes=${bytes})`);
 		return 'unknown';
 	}
 
@@ -704,6 +834,7 @@ function getJson(url: string): Promise<void> {
 			response.once('end', () => response.statusCode === 200 ? resolve(undefined) : reject(new Error(`HTTP ${response.statusCode}`)));
 		});
 		request.setTimeout(1000, () => {
+			consoleObservableLogger.debug(`getJson(url=${url}): request → ${request}`);
 			request.destroy(new Error('Request timed out'));
 		});
 		request.once('error', reject);
@@ -711,6 +842,7 @@ function getJson(url: string): Promise<void> {
 }
 
 function parseArgs(args: string[]): Options {
+	consoleObservableLogger.debug(`>>> Entering parseArgs(args=${args})`);
 	const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
 	const parsed: Options = {
 		help: false,
@@ -737,6 +869,7 @@ function parseArgs(args: string[]): Options {
 		draftMessage: 'draft message used by chat memory smoke',
 		runtimeArgs: [],
 	};
+	consoleObservableLogger.debug(`parseArgs(args=${args}): timestamp → ${timestamp}`);
 
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
@@ -769,6 +902,7 @@ function parseArgs(args: string[]): Options {
 		} else if (arg.startsWith('--')) {
 			const [key, inlineValue] = splitArg(arg);
 			const value = inlineValue ?? readArgValue(args, ++i, key);
+			consoleObservableLogger.debug(`parseArgs(args=${args}): value → ${value}`);
 			switch (key) {
 				case '--port': parsed.port = parseIntegerArg(key, value, 1); break;
 				case '--iterations': parsed.iterations = parseIntegerArg(key, value, 0); break;
@@ -783,41 +917,54 @@ function parseArgs(args: string[]): Options {
 				case '--message': parsed.message = value; break;
 				case '--draft-message': parsed.draftMessage = value; break;
 				default: throw new Error(`Unknown argument: ${key}`);
+				consoleObservableLogger.debug(`>>> Entering readArgValue(args=${args},index=${index},flag=${flag})`);
+				consoleObservableLogger.debug(`<<< Exiting readArgValue(args=${args},index=${index},flag=${flag})`);
 			}
 		} else {
 			throw new Error(`Unexpected positional argument: ${arg}`);
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting parseArgs(args=${args})`);
 	return parsed;
 }
 
 function addHeapSnapshotLabels(options: Options, value: string): void {
+	consoleObservableLogger.debug(`>>> Entering addHeapSnapshotLabels(options=${options},value=${value})`);
 	options.heapSnapshotLabels ??= new Set();
 	for (const label of value.split(',')) {
 		const trimmedLabel = label.trim();
+		consoleObservableLogger.debug(`addHeapSnapshotLabels(options=${options},value=${value}): trimmedLabel → ${trimmedLabel}`);
 		if (trimmedLabel) {
 			options.heapSnapshotLabels.add(trimmedLabel);
 		}
 	}
+	consoleObservableLogger.debug(`<<< Exiting addHeapSnapshotLabels(options=${options},value=${value})`);
 }
 
 function splitArg(arg: string): [string, string | undefined] {
+	consoleObservableLogger.debug(`>>> Entering splitArg(arg=${arg})`);
 	const index = arg.indexOf('=');
+	consoleObservableLogger.debug(`<<< Exiting splitArg(arg=${arg})`);
 	return index === -1 ? [arg, undefined] : [arg.slice(0, index), arg.slice(index + 1)];
 }
 
 function readArgValue(args: string[], index: number, flag: string): string {
+	consoleObservableLogger.debug(`>>> Entering readArgValue(args=${args},index=${index},flag=${flag})`);
 	const value = args[index];
 	if (typeof value !== 'string') {
+	consoleObservableLogger.debug(`<<< Exiting readArgValue(args=${args},index=${index},flag=${flag})`);
 		throw new Error(`Missing value for ${flag}`);
 	}
 	return value;
 }
 
 function parseIntegerArg(flag: string, value: string, min: number): number {
+	consoleObservableLogger.debug(`>>> Entering parseIntegerArg(flag=${flag},value=${value},min=${min})`);
 	const parsed = Number(value);
 	if (!Number.isInteger(parsed) || parsed < min) {
+		consoleObservableLogger.debug(`parseIntegerArg(flag=${flag},value=${value},min=${min}): parsed → ${parsed}`);
+	consoleObservableLogger.debug(`<<< Exiting parseIntegerArg(flag=${flag},value=${value},min=${min})`);
 		throw new Error(`${flag} must be an integer greater than or equal to ${min}. Got: ${value}`);
 	}
 
@@ -825,6 +972,7 @@ function parseIntegerArg(flag: string, value: string, min: number): number {
 }
 
 function printHelp(): void {
+	consoleObservableLogger.debug('>>> Entering printHelp()');
 	const tmp = path.join(os.tmpdir(), 'vscode-chat-memory-smoke');
 	console.log([
 		'Usage: node .github/skills/auto-perf-optimize/scripts/chat-memory-smoke.mts [options]',
@@ -854,4 +1002,5 @@ function printHelp(): void {
 		'Watch/login/retry example:',
 		'  node .github/skills/auto-perf-optimize/scripts/chat-memory-smoke.mts --keep-open --iterations 1 --no-heap-snapshots',
 	].join('\n'));
+	consoleObservableLogger.debug('<<< Exiting printHelp()');
 }

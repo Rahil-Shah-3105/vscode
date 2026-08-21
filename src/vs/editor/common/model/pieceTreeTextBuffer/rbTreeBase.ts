@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,17 +18,23 @@ export class TreeNode {
 	lf_left: number; // line feeds cnt in the left subtree (not in order)
 
 	constructor(piece: Piece, color: NodeColor) {
+		consoleObservableLogger.debug(`>>> Entering constructor(piece=${piece},color=${color})`);
 		this.piece = piece;
 		this.color = color;
+		consoleObservableLogger.debug(`constructor(piece=${piece},color=${color}): this.piece → ${this.piece}`);
+		consoleObservableLogger.debug(`constructor(piece=${piece},color=${color}): this.color → ${this.color}`);
 		this.size_left = 0;
 		this.lf_left = 0;
 		this.parent = this;
 		this.left = this;
 		this.right = this;
+		consoleObservableLogger.debug(`constructor(piece=${piece},color=${color}): this.size_left → ${this.size_left}`);
 	}
 
 	public next(): TreeNode {
 		if (this.right !== SENTINEL) {
+			consoleObservableLogger.debug('>>> Entering next()');
+			consoleObservableLogger.debug('<<< Exiting next()');
 			return leftest(this.right);
 		}
 
@@ -50,6 +57,8 @@ export class TreeNode {
 
 	public prev(): TreeNode {
 		if (this.left !== SENTINEL) {
+			consoleObservableLogger.debug('>>> Entering prev()');
+			consoleObservableLogger.debug('<<< Exiting prev()');
 			return righttest(this.left);
 		}
 
@@ -71,9 +80,11 @@ export class TreeNode {
 	}
 
 	public detach(): void {
+		consoleObservableLogger.debug('>>> Entering detach()');
 		this.parent = null!;
 		this.left = null!;
 		this.right = null!;
+		consoleObservableLogger.debug(`detach(): this.right → ${this.right}`);
 	}
 }
 
@@ -90,6 +101,8 @@ SENTINEL.color = NodeColor.Black;
 
 export function leftest(node: TreeNode): TreeNode {
 	while (node.left !== SENTINEL) {
+		consoleObservableLogger.debug(`>>> Entering leftest(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting leftest(node=${node})`);
 		node = node.left;
 	}
 	return node;
@@ -97,6 +110,8 @@ export function leftest(node: TreeNode): TreeNode {
 
 export function righttest(node: TreeNode): TreeNode {
 	while (node.right !== SENTINEL) {
+		consoleObservableLogger.debug(`>>> Entering righttest(node=${node})`);
+		consoleObservableLogger.debug(`<<< Exiting righttest(node=${node})`);
 		node = node.right;
 	}
 	return node;
@@ -104,6 +119,8 @@ export function righttest(node: TreeNode): TreeNode {
 
 function calculateSize(node: TreeNode): number {
 	if (node === SENTINEL) {
+		consoleObservableLogger.debug(`>>> Entering calculateSize(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting calculateSize(node=${node})`);
 		return 0;
 	}
 
@@ -112,6 +129,8 @@ function calculateSize(node: TreeNode): number {
 
 function calculateLF(node: TreeNode): number {
 	if (node === SENTINEL) {
+		consoleObservableLogger.debug(`>>> Entering calculateLF(node=${node})`);
+	consoleObservableLogger.debug(`<<< Exiting calculateLF(node=${node})`);
 		return 0;
 	}
 
@@ -119,21 +138,26 @@ function calculateLF(node: TreeNode): number {
 }
 
 function resetSentinel(): void {
+	consoleObservableLogger.debug('>>> Entering resetSentinel()');
+	consoleObservableLogger.debug(`resetSentinel(): SENTINEL.parent → ${SENTINEL.parent}`);
 	SENTINEL.parent = SENTINEL;
 }
 
 export function leftRotate(tree: PieceTreeBase, x: TreeNode) {
+	consoleObservableLogger.debug(`>>> Entering leftRotate(tree=${tree},x=${x})`);
 	const y = x.right;
 
 	// fix size_left
 	y.size_left += x.size_left + (x.piece ? x.piece.length : 0);
 	y.lf_left += x.lf_left + (x.piece ? x.piece.lineFeedCnt : 0);
 	x.right = y.left;
+	consoleObservableLogger.debug(`leftRotate(tree=${tree},x=${x}): x.right → ${x.right}`);
 
 	if (y.left !== SENTINEL) {
 		y.left.parent = x;
 	}
 	y.parent = x.parent;
+	consoleObservableLogger.debug(`leftRotate(tree=${tree},x=${x}): y.parent → ${y.parent}`);
 	if (x.parent === SENTINEL) {
 		tree.root = y;
 	} else if (x.parent.left === x) {
@@ -142,16 +166,21 @@ export function leftRotate(tree: PieceTreeBase, x: TreeNode) {
 		x.parent.right = y;
 	}
 	y.left = x;
+	consoleObservableLogger.debug(`leftRotate(tree=${tree},x=${x}): y.left → ${y.left}`);
+	consoleObservableLogger.debug(`leftRotate(tree=${tree},x=${x}): x.parent → ${x.parent}`);
 	x.parent = y;
 }
 
 export function rightRotate(tree: PieceTreeBase, y: TreeNode) {
+	consoleObservableLogger.debug(`>>> Entering rightRotate(tree=${tree},y=${y})`);
 	const x = y.left;
 	y.left = x.right;
+	consoleObservableLogger.debug(`rightRotate(tree=${tree},y=${y}): y.left → ${y.left}`);
 	if (x.right !== SENTINEL) {
 		x.right.parent = y;
 	}
 	x.parent = y.parent;
+	consoleObservableLogger.debug(`rightRotate(tree=${tree},y=${y}): x.parent → ${x.parent}`);
 
 	// fix size_left
 	y.size_left -= x.size_left + (x.piece ? x.piece.length : 0);
@@ -166,10 +195,13 @@ export function rightRotate(tree: PieceTreeBase, y: TreeNode) {
 	}
 
 	x.right = y;
+	consoleObservableLogger.debug(`rightRotate(tree=${tree},y=${y}): x.right → ${x.right}`);
+	consoleObservableLogger.debug(`rightRotate(tree=${tree},y=${y}): y.parent → ${y.parent}`);
 	y.parent = x;
 }
 
 export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
+	consoleObservableLogger.debug(`>>> Entering rbDelete(tree=${tree},z=${z})`);
 	let x: TreeNode;
 	let y: TreeNode;
 
@@ -186,6 +218,7 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 
 	if (y === tree.root) {
 		tree.root = x;
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): tree.root → ${tree.root}`);
 
 		// if x is null, we are removing the only node
 		x.color = NodeColor.Black;
@@ -197,6 +230,7 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 	}
 
 	const yWasRed = (y.color === NodeColor.Red);
+	consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): yWasRed → ${yWasRed}`);
 
 	if (y === y.parent.left) {
 		y.parent.left = x;
@@ -218,6 +252,10 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 		recomputeTreeMetadata(tree, x);
 
 		y.left = z.left;
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): y.left → ${y.left}`);
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): y.right → ${y.right}`);
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): y.parent → ${y.parent}`);
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): y.color → ${y.color}`);
 		y.right = z.right;
 		y.parent = z.parent;
 		y.color = z.color;
@@ -241,6 +279,8 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 		// update metadata
 		// we replace z with y, so in this sub tree, the length change is z.item.length
 		y.size_left = z.size_left;
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): y.size_left → ${y.size_left}`);
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): y.lf_left → ${y.lf_left}`);
 		y.lf_left = z.lf_left;
 		recomputeTreeMetadata(tree, y);
 	}
@@ -249,7 +289,9 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 
 	if (x.parent.left === x) {
 		const newSizeLeft = calculateSize(x);
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): newSizeLeft → ${newSizeLeft}`);
 		const newLFLeft = calculateLF(x);
+		consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): newLFLeft → ${newLFLeft}`);
 		if (newSizeLeft !== x.parent.size_left || newLFLeft !== x.parent.lf_left) {
 			const delta = newSizeLeft - x.parent.size_left;
 			const lf_delta = newLFLeft - x.parent.lf_left;
@@ -274,6 +316,7 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 
 			if (w.color === NodeColor.Red) {
 				w.color = NodeColor.Black;
+				consoleObservableLogger.debug(`rbDelete(tree=${tree},z=${z}): w.color → ${w.color}`);
 				x.parent.color = NodeColor.Red;
 				leftRotate(tree, x.parent);
 				w = x.parent.right;
@@ -328,9 +371,11 @@ export function rbDelete(tree: PieceTreeBase, z: TreeNode) {
 	}
 	x.color = NodeColor.Black;
 	resetSentinel();
+	consoleObservableLogger.debug(`<<< Exiting rbDelete(tree=${tree},z=${z})`);
 }
 
 export function fixInsert(tree: PieceTreeBase, x: TreeNode) {
+	consoleObservableLogger.debug(`>>> Entering fixInsert(tree=${tree},x=${x})`);
 	recomputeTreeMetadata(tree, x);
 
 	while (x !== tree.root && x.parent.color === NodeColor.Red) {
@@ -340,6 +385,7 @@ export function fixInsert(tree: PieceTreeBase, x: TreeNode) {
 			if (y.color === NodeColor.Red) {
 				x.parent.color = NodeColor.Black;
 				y.color = NodeColor.Black;
+				consoleObservableLogger.debug(`fixInsert(tree=${tree},x=${x}): y.color → ${y.color}`);
 				x.parent.parent.color = NodeColor.Red;
 				x = x.parent.parent;
 			} else {
@@ -364,6 +410,7 @@ export function fixInsert(tree: PieceTreeBase, x: TreeNode) {
 				if (x === x.parent.left) {
 					x = x.parent;
 					rightRotate(tree, x);
+					consoleObservableLogger.debug(`fixInsert(tree=${tree},x=${x}): x → ${x}`);
 				}
 				x.parent.color = NodeColor.Black;
 				x.parent.parent.color = NodeColor.Red;
@@ -373,23 +420,29 @@ export function fixInsert(tree: PieceTreeBase, x: TreeNode) {
 	}
 
 	tree.root.color = NodeColor.Black;
+	consoleObservableLogger.debug(`<<< Exiting fixInsert(tree=${tree},x=${x})`);
 }
 
 export function updateTreeMetadata(tree: PieceTreeBase, x: TreeNode, delta: number, lineFeedCntDelta: number): void {
 	// node length change or line feed count change
 	while (x !== tree.root && x !== SENTINEL) {
+		consoleObservableLogger.debug(`>>> Entering updateTreeMetadata(tree=${tree},x=${x},delta=${delta},lineFeedCntDelta=${lineFeedCntDelta})`);
 		if (x.parent.left === x) {
 			x.parent.size_left += delta;
 			x.parent.lf_left += lineFeedCntDelta;
 		}
 
 		x = x.parent;
+		consoleObservableLogger.debug(`<<< Exiting updateTreeMetadata(tree=${tree},x=${x},delta=${delta},lineFeedCntDelta=${lineFeedCntDelta})`);
 	}
 }
 
 export function recomputeTreeMetadata(tree: PieceTreeBase, x: TreeNode) {
+	consoleObservableLogger.debug(`>>> Entering recomputeTreeMetadata(tree=${tree},x=${x})`);
 	let delta = 0;
 	let lf_delta = 0;
+	consoleObservableLogger.debug(`recomputeTreeMetadata(tree=${tree},x=${x}): delta → ${delta}`);
+	consoleObservableLogger.debug(`recomputeTreeMetadata(tree=${tree},x=${x}): lf_delta → ${lf_delta}`);
 	if (x === tree.root) {
 		return;
 	}
@@ -422,4 +475,6 @@ export function recomputeTreeMetadata(tree: PieceTreeBase, x: TreeNode) {
 
 		x = x.parent;
 	}
+	consoleObservableLogger.debug(`<<< Exiting recomputeTreeMetadata(tree=${tree},x=${x})`);
+	consoleObservableLogger.debug(`recomputeTreeMetadata(tree=${tree},x=${x}): x → ${x}`);
 }

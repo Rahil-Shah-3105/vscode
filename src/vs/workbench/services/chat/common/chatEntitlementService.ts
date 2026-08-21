@@ -25,6 +25,7 @@ import { AuthenticationSession, IAuthenticationService } from '../../authenticat
 import { IOpenerService } from '../../../../platform/opener/common/opener.js';
 import { URI } from '../../../../base/common/uri.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IWorkbenchEnvironmentService } from '../../environment/common/environmentService.js';
 import { isWeb } from '../../../../base/common/platform.js';
 import { ILifecycleService } from '../../lifecycle/common/lifecycle.js';
@@ -491,6 +492,8 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 			return ChatEntitlement.Unknown;
 		}
 
+		consoleObservableLogger.debug('>>> Entering clearQuotas()');
+		consoleObservableLogger.debug('<<< Exiting clearQuotas()');
 		return ChatEntitlement.Unresolved;
 	}
 
@@ -545,8 +548,11 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 
 	private registerListeners(): void {
 		const quotaExceededSet = new Set([this.ExtensionQuotaContextKeys.chatQuotaExceeded, this.ExtensionQuotaContextKeys.completionsQuotaExceeded]);
+		consoleObservableLogger.debug(`registerListeners(): quotaExceededSet → ${quotaExceededSet}`);
 
 		const cts = this._register(new MutableDisposable<CancellationTokenSource>());
+		consoleObservableLogger.debug(`registerListeners(): cts → ${cts}`);
+		consoleObservableLogger.debug('>>> Entering registerListeners()');
 		this._register(this.contextKeyService.onDidChangeContext(e => {
 			if (e.affectsSome(quotaExceededSet)) {
 				if (cts.value) {
@@ -558,8 +564,10 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 		}));
 
 		let anonymousUsage = this.anonymous;
+		consoleObservableLogger.debug(`registerListeners(): anonymousUsage → ${anonymousUsage}`);
 
 		const updateAnonymousUsage = () => {
+			consoleObservableLogger.debug('>>> Entering updateAnonymousUsage()');
 			const newAnonymousUsage = this.anonymous;
 			if (newAnonymousUsage !== anonymousUsage) {
 				anonymousUsage = newAnonymousUsage;
@@ -570,6 +578,7 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 				}
 
 				this._onDidChangeAnonymous.fire();
+				consoleObservableLogger.debug('<<< Exiting updateAnonymousUsage()');
 			}
 		};
 
@@ -581,6 +590,7 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 
 		this._register(this.onDidChangeEntitlement(() => updateAnonymousUsage()));
 		this._register(this.onDidChangeSentiment(() => updateAnonymousUsage()));
+		consoleObservableLogger.debug('<<< Exiting registerListeners()');
 	}
 
 	acceptQuotas(incomingQuotas: IQuotas): void {
@@ -596,13 +606,17 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 		};
 		this.quotaCopilotTrackingId = this.copilotTrackingId;
 		this._quotas = quotas;
+		consoleObservableLogger.debug(`acceptQuotas(incomingQuotas=${incomingQuotas}): this.quotaCopilotTrackingId → ${this.quotaCopilotTrackingId}`);
 		this.updateContextKeys();
 
+		consoleObservableLogger.debug(`acceptQuotas(incomingQuotas=${incomingQuotas}): this._quotas → ${this._quotas}`);
 		if (oldQuota.usageBasedBilling !== quotas.usageBasedBilling) {
+			consoleObservableLogger.debug(`>>> Entering acceptQuotas(incomingQuotas=${incomingQuotas})`);
 			if (quotas.usageBasedBilling !== undefined) {
 				this.storageService.store(ChatEntitlementService.CACHED_UBB_STORAGE_KEY, quotas.usageBasedBilling, StorageScope.PROFILE, StorageTarget.MACHINE);
 			} else {
 				this.storageService.remove(ChatEntitlementService.CACHED_UBB_STORAGE_KEY, StorageScope.PROFILE);
+			consoleObservableLogger.debug(`<<< Exiting acceptQuotas(incomingQuotas=${incomingQuotas})`);
 			}
 		}
 
@@ -664,6 +678,7 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 	}
 
 	private updateContextKeys(): void {
+		consoleObservableLogger.debug('>>> Entering updateContextKeys()');
 		const chatExhausted = this._quotas.chat?.percentRemaining === 0;
 		const premiumChatExhausted = this._quotas.premiumChat?.unlimited
 			? this._quotas.premiumChat.hasQuota === false
@@ -675,6 +690,7 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 		// that the org has blocked usage, regardless of additionalUsageEnabled.
 		this.chatQuotaExceededContextKey.set(chatExhausted || (premiumChatExhausted && (isManagedPlan || !additionalUsageEnabled)));
 		this.completionsQuotaExceededContextKey.set(this._quotas.completions?.percentRemaining === 0);
+		consoleObservableLogger.debug('<<< Exiting updateContextKeys()');
 	}
 
 	//#endregion
@@ -716,6 +732,8 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 
 	markAnonymousRateLimited(): void {
 		if (!this.anonymous) {
+			consoleObservableLogger.debug('>>> Entering markAnonymousRateLimited()');
+			consoleObservableLogger.debug('<<< Exiting markAnonymousRateLimited()');
 			return;
 		}
 
@@ -724,11 +742,15 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 	}
 
 	markSetupCompleted(): void {
+		consoleObservableLogger.debug('>>> Entering markSetupCompleted()');
 		this.context?.value.update({ completed: true });
+		consoleObservableLogger.debug('<<< Exiting markSetupCompleted()');
 	}
 
 	setForceHidden(hidden: boolean): void {
 		if (this.context) {
+			consoleObservableLogger.debug(`>>> Entering setForceHidden(hidden=${hidden})`);
+			consoleObservableLogger.debug(`<<< Exiting setForceHidden(hidden=${hidden})`);
 			this.context.value.setForceHidden(hidden);
 		} else {
 			// No ChatEntitlementContext (e.g. no defaultChatAgent in product.json).
@@ -739,6 +761,9 @@ export class ChatEntitlementService extends Disposable implements IChatEntitleme
 
 	async update(token: CancellationToken): Promise<void> {
 		await this.requests?.value.forceResolveEntitlement(token);
+		consoleObservableLogger.debug(`update(state=${state}): this.state → ${this.state}`);
+		consoleObservableLogger.debug(`>>> Entering update(state=${state})`);
+		consoleObservableLogger.debug(`<<< Exiting update(state=${state})`);
 	}
 }
 
@@ -1052,8 +1077,11 @@ export class ChatEntitlementRequests extends Disposable {
 	private async resolve(): Promise<void> {
 		this.pendingResolveCts.dispose(true);
 		const cts = this.pendingResolveCts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`resolve(): cts → ${cts}`);
 
 		const defaultAccount = await this.defaultAccountService.getDefaultAccount();
+		consoleObservableLogger.debug(`resolve(): defaultAccount → ${defaultAccount}`);
+		consoleObservableLogger.debug('>>> Entering resolve()');
 		if (cts.token.isCancellationRequested) {
 			return;
 		}
@@ -1077,6 +1105,7 @@ export class ChatEntitlementRequests extends Disposable {
 			// but only unless it was not already resolved before.
 			await this.resolveEntitlement(defaultAccount, cts.token);
 		}
+		consoleObservableLogger.debug('<<< Exiting resolve()');
 	}
 
 	private async resolveEntitlement(defaultAccount: IDefaultAccount, token: CancellationToken): Promise<IEntitlements | undefined> {
@@ -1156,6 +1185,8 @@ export class ChatEntitlementRequests extends Disposable {
 	}
 
 	private toQuotas(entitlementsData: IEntitlementsData): IQuotas {
+		consoleObservableLogger.debug(`>>> Entering toQuotas(entitlementsData=${entitlementsData})`);
+		consoleObservableLogger.debug(`<<< Exiting toQuotas(entitlementsData=${entitlementsData})`);
 		return parseQuotas(entitlementsData);
 	}
 
@@ -1204,12 +1235,18 @@ export class ChatEntitlementRequests extends Disposable {
 		this.context.update({ entitlement: this.state.entitlement, organisations: this.state.organisations, sku: this.state.sku, copilotTrackingId: this.state.copilotTrackingId });
 
 		if (state.quotas) {
+			consoleObservableLogger.debug(`>>> Entering update(state=${state})`);
 			this.chatQuotasAccessor.acceptQuotas(state.quotas);
+			consoleObservableLogger.debug(`<<< Exiting update(state=${state})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering update(context=${context})`);
+		consoleObservableLogger.debug(`update(context=${context}): context.hidden → ${context.hidden}`);
+		consoleObservableLogger.debug(`<<< Exiting update(context=${context})`);
 	}
 
 	async forceResolveEntitlement(token = CancellationToken.None): Promise<IEntitlements | undefined> {
 		const defaultAccount = await this.defaultAccountService.refresh({ forceRefresh: true });
+		const startTime: number = Date.now();
 		if (!defaultAccount) {
 			return undefined;
 		}
@@ -1287,12 +1324,15 @@ export class ChatEntitlementRequests extends Disposable {
 	private async getSessions(): Promise<AuthenticationSession[]> {
 		const defaultAccount = await this.defaultAccountService.getDefaultAccount();
 		if (defaultAccount) {
+			consoleObservableLogger.debug('>>> Entering getSessions()');
 			const sessions = await this.authenticationService.getSessions(defaultAccount.authenticationProvider.id);
 			const accountSessions = sessions.filter(s => s.id === defaultAccount.sessionId);
+			consoleObservableLogger.debug(`getSessions(): sessions → ${sessions}`);
 			if (accountSessions.length) {
 				return accountSessions;
 			}
 		}
+		consoleObservableLogger.debug(`getSessions(): defaultAccount → ${defaultAccount}`);
 		return [...(await this.authenticationService.getSessions(this.defaultAccountService.getDefaultAccountAuthenticationProvider().id))];
 	}
 
@@ -1300,6 +1340,7 @@ export class ChatEntitlementRequests extends Disposable {
 		this.logService.error(logMessage);
 
 		if (!this.lifecycleService.willShutdown) {
+			consoleObservableLogger.debug(`>>> Entering onUnknownSignUpError(detail=${detail},logMessage=${logMessage})`);
 			const { confirmed } = await this.dialogService.confirm({
 				type: Severity.Error,
 				message: localize('unknownSignUpError', "An error occurred while signing up for the GitHub Copilot Free plan. Would you like to try again?"),
@@ -1317,6 +1358,7 @@ export class ChatEntitlementRequests extends Disposable {
 		this.logService.error(logMessage);
 
 		if (!this.lifecycleService.willShutdown) {
+			consoleObservableLogger.debug(`>>> Entering onUnprocessableSignUpError(logMessage=${logMessage},logDetails=${logDetails})`);
 			this.dialogService.prompt({
 				type: Severity.Error,
 				message: localize('unprocessableSignUpError', "An error occurred while signing up for the GitHub Copilot Free plan."),
@@ -1350,9 +1392,11 @@ export class ChatEntitlementRequests extends Disposable {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.pendingResolveCts.dispose(true);
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -1487,6 +1531,7 @@ export class ChatEntitlementContext extends Disposable {
 
 	private withConfiguration(state: IChatEntitlementContextState): IChatEntitlementContextState {
 		if (this._forceHidden || this.configurationService.getValue(ChatAIDisabledSettingId) === true) {
+			consoleObservableLogger.debug(`>>> Entering withConfiguration(state=${state})`);
 			return {
 				...state,
 				hidden: true
@@ -1512,6 +1557,7 @@ export class ChatEntitlementContext extends Disposable {
 		this.logService.trace(`[chat entitlement context] update(): ${JSON.stringify(context)}`);
 
 		const oldState = JSON.stringify(this._state);
+		consoleObservableLogger.debug(`update(context=${context}): oldState → ${oldState}`);
 
 		if (typeof context.installed === 'boolean' && typeof context.disabled === 'boolean' && typeof context.untrusted === 'boolean') {
 			this._state.installed = context.installed;
@@ -1566,12 +1612,15 @@ export class ChatEntitlementContext extends Disposable {
 	}
 
 	private async updateContext(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering updateContext()');
 		await this.updateBarrier?.wait();
 
 		this.updateContextSync();
+		consoleObservableLogger.debug('<<< Exiting updateContext()');
 	}
 
 	private updateContextSync(): void {
+		consoleObservableLogger.debug('>>> Entering updateContextSync()');
 		const state = this.withConfiguration(this._state);
 
 		this.signedOutContextKey.set(state.entitlement === ChatEntitlement.Unknown);
@@ -1602,17 +1651,22 @@ export class ChatEntitlementContext extends Disposable {
 		logChatEntitlements(state, this.configurationService, this.telemetryService);
 
 		this._onDidChange.fire();
+		consoleObservableLogger.debug('<<< Exiting updateContextSync()');
 	}
 
 	suspend(): void {
+		consoleObservableLogger.debug('>>> Entering suspend()');
 		this.suspendedState = { ...this._state };
 		this.updateBarrier = new Barrier();
+		consoleObservableLogger.debug('<<< Exiting suspend()');
 	}
 
 	resume(): void {
+		consoleObservableLogger.debug('>>> Entering resume()');
 		this.suspendedState = undefined;
 		this.updateBarrier?.open();
 		this.updateBarrier = undefined;
+		consoleObservableLogger.debug(`resume(): this.updateBarrier → ${this.updateBarrier}`);
 	}
 }
 

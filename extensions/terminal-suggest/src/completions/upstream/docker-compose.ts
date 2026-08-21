@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 const getComposeCommand = (tokens: string[]) =>
 	tokens[0] === "docker" ? ["docker", "compose"] : ["docker-compose"];
 

@@ -21,6 +21,7 @@ import { Dto, SerializableObjectWithBuffers } from '../../services/extensions/co
 import { ExtHostLanguageModelToolsShape, IMainContext, IToolDataDto, IToolDefinitionDto, MainContext, MainThreadLanguageModelToolsShape } from './extHost.protocol.js';
 import { ExtHostLanguageModels } from './extHostLanguageModels.js';
 import * as typeConvert from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 
 class Tool {
@@ -30,13 +31,17 @@ class Tool {
 	private _apiObjectWithChatParticipantAdditions: vscode.LanguageModelToolInformation | undefined;
 
 	constructor(data: IToolDataDto) {
+		consoleObservableLogger.debug(`>>> Entering constructor(data=${data})`);
 		this._data = data;
+		consoleObservableLogger.debug(`<<< Exiting constructor(data=${data})`);
 	}
 
 	update(newData: IToolDataDto): void {
+		consoleObservableLogger.debug(`>>> Entering update(newData=${newData})`);
 		this._data = newData;
 		this._apiObject = undefined;
 		this._apiObjectWithChatParticipantAdditions = undefined;
+		consoleObservableLogger.debug(`update(newData=${newData}): this._apiObjectWithChatParticipantAdditions → ${this._apiObjectWithChatParticipantAdditions}`);
 	}
 
 	get data(): IToolDataDto {
@@ -58,6 +63,7 @@ class Tool {
 	}
 
 	get apiObjectWithChatParticipantAdditions() {
+		consoleObservableLogger.debug('>>> Entering apiObjectWithChatParticipantAdditions()');
 		if (!this._apiObjectWithChatParticipantAdditions) {
 			this._apiObjectWithChatParticipantAdditions = Object.freeze({
 				name: this._data.id,
@@ -68,6 +74,7 @@ class Tool {
 				fullReferenceName: this._data.fullReferenceName
 			});
 		}
+		consoleObservableLogger.debug('<<< Exiting apiObjectWithChatParticipantAdditions()');
 		return this._apiObjectWithChatParticipantAdditions;
 	}
 }
@@ -85,11 +92,13 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 		mainContext: IMainContext,
 		private readonly _languageModels: ExtHostLanguageModels,
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},_languageModels=${_languageModels})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadLanguageModelTools);
 
 		this._proxy.$getTools().then(tools => {
 			for (const tool of tools) {
 				this._allTools.set(tool.id, new Tool(revive(tool)));
+				consoleObservableLogger.debug(`<<< Exiting constructor(mainContext=${mainContext},_languageModels=${_languageModels})`);
 			}
 		});
 	}
@@ -145,14 +154,18 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 	$onDidChangeTools(tools: IToolDataDto[]): void {
 
 		const oldTools = new Set(this._allTools.keys());
+		consoleObservableLogger.debug(`$onDidChangeTools(tools=${tools}): oldTools → ${oldTools}`);
 
 		for (const tool of tools) {
+			consoleObservableLogger.debug(`>>> Entering $onDidChangeTools(tools=${tools})`);
 			oldTools.delete(tool.id);
 			const existing = this._allTools.get(tool.id);
+			consoleObservableLogger.debug(`$onDidChangeTools(tools=${tools}): existing → ${existing}`);
 			if (existing) {
 				existing.update(tool);
 			} else {
 				this._allTools.set(tool.id, new Tool(revive(tool)));
+			consoleObservableLogger.debug(`<<< Exiting $onDidChangeTools(tools=${tools})`);
 			}
 		}
 
@@ -163,10 +176,12 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 
 	getTools(extension: IExtensionDescription): vscode.LanguageModelToolInformation[] {
 		const hasParticipantAdditions = isProposedApiEnabled(extension, 'chatParticipantPrivate');
+		consoleObservableLogger.debug(`getTools(extension=${extension}): hasParticipantAdditions → ${hasParticipantAdditions}`);
 
 		return Array.from(this._allTools.values())
 			.map(tool => hasParticipantAdditions ? tool.apiObjectWithChatParticipantAdditions : tool.apiObject)
 			.filter(tool => {
+				consoleObservableLogger.debug(`>>> Entering getTools(extension=${extension})`);
 				switch (tool.name) {
 					case InternalEditToolId:
 					case ExtensionEditToolId:
@@ -175,6 +190,7 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 						return isProposedApiEnabled(extension, 'chatParticipantPrivate');
 					default:
 						return true;
+				consoleObservableLogger.debug(`<<< Exiting getTools(extension=${extension})`);
 				}
 			});
 	}
@@ -244,6 +260,8 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 	private async getModel(modelId: string, extension: IExtensionDescription): Promise<vscode.LanguageModelChat> {
 		let model: vscode.LanguageModelChat | undefined;
 		if (modelId) {
+			consoleObservableLogger.debug(`>>> Entering getModel(modelId=${modelId},extension=${extension})`);
+			consoleObservableLogger.debug(`<<< Exiting getModel(modelId=${modelId},extension=${extension})`);
 			model = await this._languageModels.getLanguageModelByIdentifier(extension, modelId);
 		}
 		if (!model) {
@@ -346,7 +364,9 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 		this._proxy.$registerTool(id, typeof tool.handleToolStream === 'function');
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerTool(extension=${extension},id=${id},tool=${tool})`);
 			this._registeredTools.delete(id);
+			consoleObservableLogger.debug(`<<< Exiting registerTool(extension=${extension},id=${id},tool=${tool})`);
 			this._proxy.$unregisterTool(id);
 		});
 	}
@@ -355,6 +375,7 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 		checkProposedApiEnabled(extension, 'languageModelToolSupportsModel');
 
 		const id = definition.name;
+		consoleObservableLogger.debug(`registerToolDefinition(extension=${extension},definition=${definition},tool=${tool}): id → ${id}`);
 
 		// Convert the definition to a DTO
 		const dto: IToolDefinitionDto = {
@@ -380,7 +401,9 @@ export class ExtHostLanguageModelTools implements ExtHostLanguageModelToolsShape
 		this._proxy.$registerToolWithDefinition(extension.identifier, dto, typeof tool.handleToolStream === 'function');
 
 		return toDisposable(() => {
+		consoleObservableLogger.debug(`>>> Entering registerToolDefinition(extension=${extension},definition=${definition},tool=${tool})`);
 			this._registeredTools.delete(id);
+			consoleObservableLogger.debug(`<<< Exiting registerToolDefinition(extension=${extension},definition=${definition},tool=${tool})`);
 			this._proxy.$unregisterTool(id);
 		});
 	}

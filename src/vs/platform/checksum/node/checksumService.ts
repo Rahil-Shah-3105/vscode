@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -17,7 +18,9 @@ export class ChecksumService implements IChecksumService {
 
 	async checksum(resource: URI): Promise<string> {
 		const stream = (await this.fileService.readFileStream(resource)).value;
+		consoleObservableLogger.debug(`checksum(resource=${resource}): stream → ${stream}`);
 		return new Promise<string>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering checksum(resource=${resource})`);
 			const hash = createHash('sha256');
 
 			listenStream(stream, {
@@ -25,6 +28,7 @@ export class ChecksumService implements IChecksumService {
 				onError: error => reject(error),
 				onEnd: () => resolve(hash.digest('base64').replace(/=+$/, ''))
 			});
+		consoleObservableLogger.debug(`<<< Exiting checksum(resource=${resource})`);
 		});
 	}
 }

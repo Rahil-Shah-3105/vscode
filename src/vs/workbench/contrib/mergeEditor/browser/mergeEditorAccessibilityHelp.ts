@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,9 +19,12 @@ export class MergeEditorAccessibilityHelpProvider implements IAccessibleViewImpl
 	readonly priority = 125;
 	readonly when = ContextKeyEqualsExpr.create('isMergeEditor', true);
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const codeEditorService = accessor.get(ICodeEditorService);
 
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditorService → ${codeEditorService}`);
 		const codeEditor = codeEditorService.getActiveCodeEditor() || codeEditorService.getFocusedCodeEditor();
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): codeEditor → ${codeEditor}`);
 		if (!codeEditor) {
 			return;
 		}
@@ -33,6 +37,7 @@ export class MergeEditorAccessibilityHelpProvider implements IAccessibleViewImpl
 			localize('msg5', "Toggle between merge editor inputs, incoming and current changes {0}.", '<keybinding:mergeEditor.toggleBetweenInputs>'),
 		];
 
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new AccessibleContentProvider(
 			AccessibleViewProviderId.MergeEditor,
 			{ type: AccessibleViewType.Help },

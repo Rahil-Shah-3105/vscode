@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -289,13 +290,19 @@ export class FetchWebPageTool implements IToolImpl {
 
 	private _parseUris(urls?: string[]): { webUris: Map<string, URI>; fileUris: Map<string, URI>; invalidUris: Set<string>; blockedUris: Set<string> } {
 		const webUris = new Map<string, URI>();
+		consoleObservableLogger.debug(`_parseUris(urls=${urls}): webUris → ${webUris}`);
 		const fileUris = new Map<string, URI>();
+		consoleObservableLogger.debug(`_parseUris(urls=${urls}): fileUris → ${fileUris}`);
 		const invalidUris = new Set<string>();
+		consoleObservableLogger.debug(`_parseUris(urls=${urls}): invalidUris → ${invalidUris}`);
 		const blockedUris = new Set<string>();
+		consoleObservableLogger.debug(`_parseUris(urls=${urls}): blockedUris → ${blockedUris}`);
 
 		urls?.forEach(url => {
+			consoleObservableLogger.debug(`>>> Entering _parseUris(urls=${urls})`);
 			try {
 				const uriObj = URI.parse(url);
+				consoleObservableLogger.debug(`_parseUris(urls=${urls}): uriObj → ${uriObj}`);
 				if (uriObj.scheme === 'http' || uriObj.scheme === 'https') {
 					if (!this._agentNetworkFilterService.isUriAllowed(uriObj)) {
 						blockedUris.add(url);
@@ -307,7 +314,9 @@ export class FetchWebPageTool implements IToolImpl {
 					fileUris.set(url, normalizePath(uriObj));
 				}
 			} catch (e) {
+				consoleObservableLogger.error(`Exception in _parseUris(urls=${urls}): ${(e as Error).message}`, e);
 				invalidUris.add(url);
+			consoleObservableLogger.debug(`<<< Exiting _parseUris(urls=${urls})`);
 			}
 		});
 
@@ -316,8 +325,10 @@ export class FetchWebPageTool implements IToolImpl {
 
 	private _getPromptPartsForResults(urls: string[], results: ResultType[]): (IToolResultTextPart | IToolResultDataPart)[] {
 		return results.map((value, i) => {
+		consoleObservableLogger.debug(`>>> Entering _getPromptPartsForResults(urls=${urls},results=${results})`);
 			const title = results.length > 1 ? localize('fetchWebPage.fetchedFrom', 'Fetched from {0}', urls[i]) : undefined;
 			if (!value) {
+				consoleObservableLogger.debug(`_getPromptPartsForResults(urls=${urls},results=${results}): title → ${title}`);
 				return {
 					kind: 'text',
 					title,
@@ -363,6 +374,7 @@ export class FetchWebPageTool implements IToolImpl {
 			case '.bmp':
 				return ChatImageMimeType.BMP;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _getSupportedImageMimeType(uri=${uri})`);
 				return undefined;
 		}
 	}
@@ -385,6 +397,7 @@ const _schemePrefix = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
 function collectReferencedResources(messages: readonly string[]): ResourceSet {
 	const resources = new ResourceSet();
 	for (const message of messages) {
+		consoleObservableLogger.debug(`>>> Entering collectReferencedResources(messages=${messages})`);
 		for (const rawToken of message.split(/\s+/)) {
 			// Trim common punctuation/brackets a user might type around a URL.
 			const token = rawToken.replace(/^[<("'`[{]+/, '').replace(/[>)"'`\]},.;]+$/, '');
@@ -398,8 +411,10 @@ function collectReferencedResources(messages: readonly string[]): ResourceSet {
 				// tokens (http, https, file, …) are treated as references.
 				resources.add(URI.parse(token, true));
 			} catch {
+				consoleObservableLogger.error(`Exception in collectReferencedResources(messages=${messages}): (no error binding)`);
 				// Scheme-like but not a valid URI; ignore.
 			}
+		consoleObservableLogger.debug(`<<< Exiting collectReferencedResources(messages=${messages})`);
 		}
 	}
 	return resources;

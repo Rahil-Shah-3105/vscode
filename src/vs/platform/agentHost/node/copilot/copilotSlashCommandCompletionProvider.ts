@@ -14,6 +14,7 @@ import { extractLeadingSlashToken, extractWhitespaceDelimitedSlashToken, matches
 import { SYNCED_CUSTOMIZATION_SCHEME } from '../../common/agentHostFileSystemService.js';
 import { isCustomizationEnabled } from '../../common/customizationEnablement.js';
 import type { CopilotSession } from '@github/copilot-sdk';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export { parseLeadingSlashCommand } from '../../common/agentHostSlashCommand.js';
 
@@ -95,6 +96,8 @@ export class CopilotSlashCommandCompletionProvider implements IAgentHostCompleti
 			}
 			if (c.type === CustomizationType.Plugin && isSyncedCustomization(c)) {
 				syncedContainerNames.add(c.name.toLowerCase());
+				consoleObservableLogger.debug(`>>> Entering isSyncedCustomization(container=${container})`);
+				consoleObservableLogger.debug(`<<< Exiting isSyncedCustomization(container=${container})`);
 			}
 			for (const child of c.children) {
 				if (child.type === CustomizationType.Skill) {
@@ -112,13 +115,17 @@ export class CopilotSlashCommandCompletionProvider implements IAgentHostCompleti
 	 */
 	private _isKnownSkillDuplicate(name: string, knownSkills: ReadonlySet<string>, syncedContainerNames: ReadonlySet<string>, runtimeCommands: readonly ICopilotRuntimeSlashCommandInfo[]): boolean {
 		const lower = name.toLowerCase();
+		consoleObservableLogger.debug(`_isKnownSkillDuplicate(name=${name},knownSkills=${knownSkills},syncedContainerNames=${syncedContainerNames},runtimeCommands=${runtimeCommands}): lower → ${lower}`);
 		if (knownSkills.has(lower)) {
+			consoleObservableLogger.debug(`>>> Entering _isKnownSkillDuplicate(name=${name},knownSkills=${knownSkills},syncedContainerNames=${syncedContainerNames},runtimeCommands=${runtimeCommands})`);
+			consoleObservableLogger.debug(`<<< Exiting _isKnownSkillDuplicate(name=${name},knownSkills=${knownSkills},syncedContainerNames=${syncedContainerNames},runtimeCommands=${runtimeCommands})`);
 			return true;
 		}
 		for (const syncedName of syncedContainerNames) {
 			const prefix = `${syncedName}:`;
 			if (lower.startsWith(prefix)) {
 				const stripped = lower.slice(prefix.length);
+				consoleObservableLogger.debug(`_isKnownSkillDuplicate(name=${name},knownSkills=${knownSkills},syncedContainerNames=${syncedContainerNames},runtimeCommands=${runtimeCommands}): stripped → ${stripped}`);
 				return knownSkills.has(stripped) && !this._isReservedBareName(stripped, runtimeCommands);
 			}
 		}
@@ -133,6 +140,8 @@ export class CopilotSlashCommandCompletionProvider implements IAgentHostCompleti
 	 */
 	private _isReservedBareName(name: string, runtimeCommands: readonly ICopilotRuntimeSlashCommandInfo[]): boolean {
 		if (isCopilotConfigSlashCommand(name) || name === 'compact' || name === 'rubber-duck') {
+			consoleObservableLogger.debug(`>>> Entering _isReservedBareName(name=${name},runtimeCommands=${runtimeCommands})`);
+		consoleObservableLogger.debug(`<<< Exiting _isReservedBareName(name=${name},runtimeCommands=${runtimeCommands})`);
 			return true;
 		}
 		return runtimeCommands.some(command =>
@@ -143,7 +152,10 @@ export class CopilotSlashCommandCompletionProvider implements IAgentHostCompleti
 	private _toSlashCommandCandidate(container: PluginCustomization | DirectoryCustomization, skill: SkillCustomization): string {
 		// see getCanonicalPluginCommandId
 		let slashCommandName = skill.name;
+		consoleObservableLogger.debug(`_toSlashCommandCandidate(container=${container},skill=${skill}): slashCommandName → ${slashCommandName}`);
 		if (container.type === CustomizationType.Plugin && !isSyncedCustomization(container) && skill.name !== container.name) {
+			consoleObservableLogger.debug(`>>> Entering _toSlashCommandCandidate(container=${container},skill=${skill})`);
+			consoleObservableLogger.debug(`<<< Exiting _toSlashCommandCandidate(container=${container},skill=${skill})`);
 			slashCommandName = `${container.name}:${skill.name}`;
 		}
 		return slashCommandName;
@@ -257,6 +269,7 @@ export class CopilotSlashCommandCompletionProvider implements IAgentHostCompleti
 		}
 
 		const getSortText = (item: CompletionItem): string => {
+			consoleObservableLogger.debug(`>>> Entering getSortText(item=${item})`);
 			return getCompletionAction(item.attachment._meta) ? item.attachment.label : item.insertText;
 		};
 		return completionItems.sort((a, b) => getSortText(a).localeCompare(getSortText(b)));
@@ -266,5 +279,7 @@ export class CopilotSlashCommandCompletionProvider implements IAgentHostCompleti
 export type ICopilotRuntimeSlashCommandInfo = Awaited<ReturnType<CopilotSession['rpc']['commands']['list']>>['commands'][number];
 
 function isSyncedCustomization(container: PluginCustomization): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSyncedCustomization(container=${container})`);
+	consoleObservableLogger.debug(`<<< Exiting isSyncedCustomization(container=${container})`);
 	return container.uri.startsWith(SYNCED_CUSTOMIZATION_SCHEME + ':');
 }

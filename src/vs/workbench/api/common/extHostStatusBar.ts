@@ -13,6 +13,7 @@ import { IExtensionDescription } from '../../../platform/extensions/common/exten
 import { MarkdownString } from './extHostTypeConverters.js';
 import { isNumber } from '../../../base/common/types.js';
 import * as htmlContent from '../../../base/common/htmlContent.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { checkProposedApiEnabled } from '../../services/extensions/common/extensions.js';
 
 
@@ -70,27 +71,37 @@ export class ExtHostStatusBarEntry implements vscode.StatusBarItem {
 			// this can only happen when an item was contributed by an extension
 			const item = staticItems.get(this._entryId);
 			if (item) {
+				consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): item → ${item}`);
 				alignment = item.alignLeft ? ExtHostStatusBarAlignment.Left : ExtHostStatusBarAlignment.Right;
 				priority = item.priority;
 				this._visible = true;
 				this.name = item.name;
+				consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): this._visible → ${this._visible}`);
 				this.text = item.text;
 				this.tooltip = item.tooltip;
 				this.command = item.command;
+				consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): this.name → ${this.name}`);
 				this.accessibilityInformation = item.accessibilityInformation;
 			}
 		} else {
+			consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): this.text → ${this.text}`);
+			consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): this.tooltip → ${this.tooltip}`);
 			this._entryId = String(ExtHostStatusBarEntry.ID_GEN++);
 		}
 		this._extension = extension;
 
+		consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): this.command → ${this.command}`);
 		this._id = id;
 		this._alignment = alignment;
+		consoleObservableLogger.debug(`constructor(proxy=${proxy},commands=${commands},staticItems=${staticItems},extension=${extension},id=${id},alignment=${alignment},priority=${priority},_onDispose=${_onDispose}): this.accessibilityInformation → ${this.accessibilityInformation}`);
 		this._priority = this.validatePriority(priority);
+		consoleObservableLogger.debug(`<<< Exiting constructor(statusBar=${statusBar})`);
 	}
 
 	private validatePriority(priority?: number): number | undefined {
 		if (!isNumber(priority)) {
+			consoleObservableLogger.debug(`>>> Entering validatePriority(priority=${priority})`);
+			consoleObservableLogger.debug(`<<< Exiting validatePriority(priority=${priority})`);
 			return undefined; // using this method to catch `NaN` too!
 		}
 
@@ -231,18 +242,24 @@ export class ExtHostStatusBarEntry implements vscode.StatusBarItem {
 	}
 
 	public show(): void {
+		consoleObservableLogger.debug('>>> Entering show()');
 		this._visible = true;
 		this.update();
+		consoleObservableLogger.debug(`show(): this._visible → ${this._visible}`);
 	}
 
 	public hide(): void {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		clearTimeout(this._timeoutHandle);
 		this._visible = false;
 		this.#proxy.$disposeEntry(this._entryId);
+		consoleObservableLogger.debug(`hide(): this._visible → ${this._visible}`);
 	}
 
 	private update(): void {
 		if (this._disposed || !this._visible) {
+			consoleObservableLogger.debug('>>> Entering update()');
+			consoleObservableLogger.debug('<<< Exiting update()');
 			return;
 		}
 
@@ -252,6 +269,7 @@ export class ExtHostStatusBarEntry implements vscode.StatusBarItem {
 		this._timeoutHandle = setTimeout(() => {
 			this._timeoutHandle = undefined;
 
+			consoleObservableLogger.debug(`update(): this._timeoutHandle → ${this._timeoutHandle}`);
 			// If the id is not set, derive it from the extension identifier,
 			// otherwise make sure to prefix it with the extension identifier
 			// to get a more unique value across extensions.
@@ -301,11 +319,13 @@ export class ExtHostStatusBarEntry implements vscode.StatusBarItem {
 	}
 
 	public dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.hide();
 		this._staleCommandRegistrations.dispose();
 		this._latestCommandRegistration?.dispose();
 		this._onDispose?.();
 		this._disposed = true;
+		consoleObservableLogger.debug(`dispose(): this._disposed → ${this._disposed}`);
 	}
 }
 
@@ -315,6 +335,7 @@ class StatusBarMessage {
 	private readonly _messages: { message: string }[] = [];
 
 	constructor(statusBar: ExtHostStatusBar) {
+		consoleObservableLogger.debug(`>>> Entering constructor(statusBar=${statusBar})`);
 		this._item = statusBar.createStatusBarEntry(undefined, 'status.extensionMessage', ExtHostStatusBarAlignment.Left, Number.MIN_VALUE);
 		this._item.name = localize('status.extensionMessage', "Extension Status");
 	}
@@ -330,20 +351,25 @@ class StatusBarMessage {
 		this._update();
 
 		return new Disposable(() => {
+		consoleObservableLogger.debug(`>>> Entering setMessage(message=${message})`);
 			const idx = this._messages.indexOf(data);
 			if (idx >= 0) {
+				consoleObservableLogger.debug(`setMessage(message=${message}): idx → ${idx}`);
 				this._messages.splice(idx, 1);
 				this._update();
+				consoleObservableLogger.debug(`<<< Exiting setMessage(message=${message})`);
 			}
 		});
 	}
 
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (this._messages.length > 0) {
 			this._item.text = this._messages[0].message;
 			this._item.show();
 		} else {
 			this._item.hide();
+			consoleObservableLogger.debug('<<< Exiting _update()');
 		}
 	}
 }
@@ -357,6 +383,7 @@ export class ExtHostStatusBar implements ExtHostStatusBarShape {
 	private readonly _existingItems = new Map<string, StatusBarItemDto>();
 
 	constructor(mainContext: IMainContext, commands: CommandsConverter) {
+		consoleObservableLogger.debug(`>>> Entering constructor(mainContext=${mainContext},commands=${commands})`);
 		this._proxy = mainContext.getProxy(MainContext.MainThreadStatusBar);
 		this._commands = commands;
 		this._statusMessage = new StatusBarMessage(this);
@@ -364,13 +391,18 @@ export class ExtHostStatusBar implements ExtHostStatusBarShape {
 
 	$acceptStaticEntries(added: StatusBarItemDto[]): void {
 		for (const item of added) {
+			consoleObservableLogger.debug(`>>> Entering $acceptStaticEntries(added=${added})`);
 			this._existingItems.set(item.entryId, item);
+			consoleObservableLogger.debug(`<<< Exiting $acceptStaticEntries(added=${added})`);
 		}
 	}
 
 	async $provideTooltip(entryId: string, cancellation: vscode.CancellationToken): Promise<string | htmlContent.IMarkdownString | undefined> {
 		const entry = this._entries.get(entryId);
+		consoleObservableLogger.debug(`$provideTooltip(entryId=${entryId},cancellation=${cancellation}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering $provideTooltip(entryId=${entryId},cancellation=${cancellation})`);
+			consoleObservableLogger.debug(`<<< Exiting $provideTooltip(entryId=${entryId},cancellation=${cancellation})`);
 			return undefined;
 		}
 
@@ -381,17 +413,23 @@ export class ExtHostStatusBar implements ExtHostStatusBarShape {
 	createStatusBarEntry(extension: IExtensionDescription | undefined, id: string, alignment?: ExtHostStatusBarAlignment, priority?: number): vscode.StatusBarItem;
 	createStatusBarEntry(extension: IExtensionDescription, id?: string, alignment?: ExtHostStatusBarAlignment, priority?: number): vscode.StatusBarItem;
 	createStatusBarEntry(extension: IExtensionDescription, id: string, alignment?: ExtHostStatusBarAlignment, priority?: number): vscode.StatusBarItem {
+		consoleObservableLogger.debug(`>>> Entering createStatusBarEntry(extension=${extension},id=${id},alignment=${alignment},priority=${priority})`);
 		const entry = new ExtHostStatusBarEntry(this._proxy, this._commands, this._existingItems, extension, id, alignment, priority, () => this._entries.delete(entry.entryId));
+		consoleObservableLogger.debug(`createStatusBarEntry(extension=${extension},id=${id},alignment=${alignment},priority=${priority}): entry → ${entry}`);
 		this._entries.set(entry.entryId, entry);
 
+		consoleObservableLogger.debug(`<<< Exiting createStatusBarEntry(extension=${extension},id=${id},alignment=${alignment},priority=${priority})`);
 		return entry;
 	}
 
 	setStatusBarMessage(text: string, timeoutOrThenable?: number | Thenable<any>): Disposable {
 		const d = this._statusMessage.setMessage(text);
+		consoleObservableLogger.debug(`setStatusBarMessage(text=${text},timeoutOrThenable=${timeoutOrThenable}): d → ${d}`);
 		let handle: Timeout | undefined;
 
 		if (typeof timeoutOrThenable === 'number') {
+			consoleObservableLogger.debug(`>>> Entering setStatusBarMessage(text=${text},timeoutOrThenable=${timeoutOrThenable})`);
+			consoleObservableLogger.debug(`<<< Exiting setStatusBarMessage(text=${text},timeoutOrThenable=${timeoutOrThenable})`);
 			handle = setTimeout(() => d.dispose(), timeoutOrThenable);
 		} else if (typeof timeoutOrThenable !== 'undefined') {
 			timeoutOrThenable.then(() => d.dispose(), () => d.dispose());

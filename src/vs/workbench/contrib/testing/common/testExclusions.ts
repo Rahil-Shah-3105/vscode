@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -16,6 +17,7 @@ export class TestExclusions extends Disposable {
 
 	constructor(@IStorageService private readonly storageService: IStorageService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IStorageService=${IStorageService})`);
 		this.excluded = this._register(
 			MutableObservableValue.stored(new StoredValue<ReadonlySet<string>>({
 				key: 'excludedTestItems',
@@ -28,6 +30,7 @@ export class TestExclusions extends Disposable {
 			}, this.storageService), new Set())
 		);
 		this.onTestExclusionsChanged = this.excluded.onDidChange;
+		consoleObservableLogger.debug(`constructor(IStorageService=${IStorageService}): this.onTestExclusionsChanged → ${this.onTestExclusionsChanged}`);
 	}
 
 	/**
@@ -39,6 +42,8 @@ export class TestExclusions extends Disposable {
 	 * Gets whether there's any excluded tests.
 	 */
 	public get hasAny() {
+		consoleObservableLogger.debug('>>> Entering hasAny()');
+		consoleObservableLogger.debug('<<< Exiting hasAny()');
 		return this.excluded.value.size > 0;
 	}
 
@@ -54,6 +59,8 @@ export class TestExclusions extends Disposable {
 	 */
 	public toggle(test: InternalTestItem, exclude?: boolean): void {
 		if (exclude !== true && this.excluded.value.has(test.item.extId)) {
+			consoleObservableLogger.debug(`>>> Entering toggle(test=${test},exclude=${exclude})`);
+			consoleObservableLogger.debug(`<<< Exiting toggle(test=${test},exclude=${exclude})`);
 			this.excluded.value = new Set(Iterable.filter(this.excluded.value, e => e !== test.item.extId));
 		} else if (exclude !== false && !this.excluded.value.has(test.item.extId)) {
 			this.excluded.value = new Set([...this.excluded.value, test.item.extId]);
@@ -64,6 +71,8 @@ export class TestExclusions extends Disposable {
 	 * Gets whether a test is excluded.
 	 */
 	public contains(test: InternalTestItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering contains(test=${test})`);
+		consoleObservableLogger.debug(`<<< Exiting contains(test=${test})`);
 		return this.excluded.value.has(test.item.extId);
 	}
 
@@ -71,6 +80,8 @@ export class TestExclusions extends Disposable {
 	 * Removes all test exclusions.
 	 */
 	public clear(): void {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		this.excluded.value = new Set();
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 }

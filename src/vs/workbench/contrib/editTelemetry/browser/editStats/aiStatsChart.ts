@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,13 +32,19 @@ export type ChartViewMode = 'days' | 'sessions';
 
 export function aggregateSessionsByDay(sessions: readonly ISessionData[]): IDailyAggregate[] {
 	const dayMap = new Map<string, IDailyAggregate>();
+	consoleObservableLogger.debug(`aggregateSessionsByDay(sessions=${sessions}): dayMap → ${dayMap}`);
 
 	for (const session of sessions) {
+		consoleObservableLogger.debug(`>>> Entering aggregateSessionsByDay(sessions=${sessions})`);
 		const date = new Date(session.startTime);
 		const isoDate = date.toISOString().split('T')[0];
+		consoleObservableLogger.debug(`aggregateSessionsByDay(sessions=${sessions}): date → ${date}`);
+		consoleObservableLogger.debug(`aggregateSessionsByDay(sessions=${sessions}): isoDate → ${isoDate}`);
 		const displayDate = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
+		consoleObservableLogger.debug(`aggregateSessionsByDay(sessions=${sessions}): displayDate → ${displayDate}`);
 		let aggregate = dayMap.get(isoDate);
+		consoleObservableLogger.debug(`aggregateSessionsByDay(sessions=${sessions}): aggregate → ${aggregate}`);
 		if (!aggregate) {
 			aggregate = {
 				date: isoDate,
@@ -56,12 +63,14 @@ export function aggregateSessionsByDay(sessions: readonly ISessionData[]): IDail
 		aggregate.totalTypedChars += session.typedCharacters;
 		aggregate.inlineSuggestions += session.acceptedInlineSuggestions ?? 0;
 		aggregate.chatEdits += session.chatEditCount ?? 0;
+		consoleObservableLogger.debug(`<<< Exiting aggregateSessionsByDay(sessions=${sessions})`);
 		aggregate.sessionCount += 1;
 	}
 
 	// Calculate AI rate for each day
 	for (const aggregate of dayMap.values()) {
 		const total = aggregate.totalAiChars + aggregate.totalTypedChars;
+		consoleObservableLogger.debug(`aggregateSessionsByDay(sessions=${sessions}): total → ${total}`);
 		aggregate.aiRate = total > 0 ? aggregate.totalAiChars / total : 0;
 	}
 
@@ -163,19 +172,26 @@ export function createAiStatsChart(
 	}
 
 	function renderDaysView() {
+		consoleObservableLogger.debug('>>> Entering renderDaysView()');
 		const dailyData = aggregateSessionsByDay(sessionsData);
 		const barCount = dailyData.length;
+		consoleObservableLogger.debug(`renderDaysView(): dailyData → ${dailyData}`);
 		const barWidth = Math.min(20, (innerWidth - (barCount - 1) * 2) / barCount);
+		consoleObservableLogger.debug(`renderDaysView(): barWidth → ${barWidth}`);
 		const gap = 2;
 		const totalBarSpace = barCount * barWidth + (barCount - 1) * gap;
+		consoleObservableLogger.debug(`renderDaysView(): totalBarSpace → ${totalBarSpace}`);
 		const startX = (innerWidth - totalBarSpace) / 2;
+		consoleObservableLogger.debug(`renderDaysView(): startX → ${startX}`);
 
 		// Calculate which labels to show based on available space
 		// Each label needs roughly 40px of space to not overlap
 		const minLabelSpacing = 40;
 		const totalWidth = totalBarSpace;
 		const maxLabels = Math.max(2, Math.floor(totalWidth / minLabelSpacing));
+		consoleObservableLogger.debug(`renderDaysView(): maxLabels → ${maxLabels}`);
 		const labelStep = Math.max(1, Math.ceil(barCount / maxLabels));
+		consoleObservableLogger.debug(`renderDaysView(): labelStep → ${labelStep}`);
 
 		dailyData.forEach((day, i) => {
 			const x = startX + i * (barWidth + gap);
@@ -214,17 +230,23 @@ export function createAiStatsChart(
 				label.setAttribute('fill', asCssVariable(chartsForeground));
 				label.setAttribute('font-size', '8px');
 				label.textContent = day.displayDate;
+				consoleObservableLogger.debug(`renderDaysView(): label.textContent → ${label.textContent}`);
 				g.appendChild(label);
+				consoleObservableLogger.debug('<<< Exiting renderDaysView()');
 			}
 		});
 	}
 
 	function renderSessionsView() {
+		consoleObservableLogger.debug('>>> Entering renderSessionsView()');
 		const sessionCount = sessionsData.length;
 		const barWidth = Math.min(8, (innerWidth - (sessionCount - 1) * 1) / sessionCount);
+		consoleObservableLogger.debug(`renderSessionsView(): barWidth → ${barWidth}`);
 		const gap = 1;
 		const totalBarSpace = sessionCount * barWidth + (sessionCount - 1) * gap;
+		consoleObservableLogger.debug(`renderSessionsView(): totalBarSpace → ${totalBarSpace}`);
 		const startX = (innerWidth - totalBarSpace) / 2;
+		consoleObservableLogger.debug(`renderSessionsView(): startX → ${startX}`);
 
 		sessionsData.forEach((session, i) => {
 			const total = session.aiCharacters + session.typedCharacters;
@@ -256,7 +278,9 @@ export function createAiStatsChart(
 		const firstSession = sessionsData[0];
 		const firstX = startX;
 		const firstDate = new Date(firstSession.startTime);
+		consoleObservableLogger.debug(`renderSessionsView(): firstDate → ${firstDate}`);
 		const firstLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+		consoleObservableLogger.debug(`renderSessionsView(): firstLabel → ${firstLabel}`);
 		firstLabel.setAttribute('x', `${firstX + barWidth / 2}`);
 		firstLabel.setAttribute('y', `${innerHeight + 12}`);
 		firstLabel.setAttribute('text-anchor', 'start');
@@ -269,8 +293,11 @@ export function createAiStatsChart(
 		if (sessionCount > 1 && totalBarSpace >= minLabelSpacing) {
 			const lastSession = sessionsData[sessionCount - 1];
 			const lastX = startX + (sessionCount - 1) * (barWidth + gap);
+			consoleObservableLogger.debug(`renderSessionsView(): lastX → ${lastX}`);
 			const lastDate = new Date(lastSession.startTime);
+			consoleObservableLogger.debug(`renderSessionsView(): lastDate → ${lastDate}`);
 			const lastLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+			consoleObservableLogger.debug(`renderSessionsView(): lastLabel → ${lastLabel}`);
 			lastLabel.setAttribute('x', `${lastX + barWidth / 2}`);
 			lastLabel.setAttribute('y', `${innerHeight + 12}`);
 			lastLabel.setAttribute('text-anchor', 'end');
@@ -279,6 +306,7 @@ export function createAiStatsChart(
 			lastLabel.textContent = lastDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 			g.appendChild(lastLabel);
 		}
+		consoleObservableLogger.debug('<<< Exiting renderSessionsView()');
 	}
 
 	return container;

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -186,6 +187,7 @@ interface Equals { schemas: IJSONSchema[]; id?: string }
 
 export function getCompressedContent(schema: IJSONSchema): string {
 	let hasDups = false;
+	consoleObservableLogger.debug(`getCompressedContent(schema=${schema}): hasDups → ${hasDups}`);
 
 
 	// visit all schema nodes and collect the ones that are equal
@@ -231,6 +233,7 @@ export function getCompressedContent(schema: IJSONSchema): string {
 		return JSON.stringify(root, (_key: string, value: any) => {
 			if (value !== root) {
 				const eq = nodeToEquals.get(value);
+				consoleObservableLogger.debug(`stringify(root=${root}): eq → ${eq}`);
 				if (eq && eq.schemas.length > 1) {
 					if (!eq.id) {
 						eq.id = `_${definitions.length}`;

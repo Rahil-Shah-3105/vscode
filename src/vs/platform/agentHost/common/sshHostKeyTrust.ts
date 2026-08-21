@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,6 +35,8 @@ export interface ISSHTrustedHost {
  * machine and the host key belongs to the machine.
  */
 export function computeHostKeyStoreKey(host: string, port: number): string {
+	consoleObservableLogger.debug(`>>> Entering computeHostKeyStoreKey(host=${host},port=${port})`);
+	consoleObservableLogger.debug(`<<< Exiting computeHostKeyStoreKey(host=${host},port=${port})`);
 	return `${host.toLowerCase()}:${port}`;
 }
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/scm.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService } from '../../../../platform/telemetry/common/telemetry.js';
 import { VIEWLET_ID } from '../common/scm.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
@@ -37,11 +38,15 @@ export class SCMViewPaneContainer extends ViewPaneContainer {
 	}
 
 	override create(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering create(parent=${parent})`);
 		super.create(parent);
 		parent.classList.add('scm-viewlet');
+		consoleObservableLogger.debug(`<<< Exiting create(parent=${parent})`);
 	}
 
 	override getOptimalWidth(): number {
+		consoleObservableLogger.debug('>>> Entering getOptimalWidth()');
+		consoleObservableLogger.debug('<<< Exiting getOptimalWidth()');
 		return 400;
 	}
 }

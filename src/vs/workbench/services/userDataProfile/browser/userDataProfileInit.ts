@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,11 +45,15 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 	}
 
 	async whenInitializationFinished(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering whenInitializationFinished()');
 		await this.initializationFinished.wait();
+		consoleObservableLogger.debug('<<< Exiting whenInitializationFinished()');
 	}
 
 	async requiresInitialization(): Promise<boolean> {
 		if (!this.environmentService.options?.profile?.contents) {
+			consoleObservableLogger.debug('>>> Entering requiresInitialization()');
+			consoleObservableLogger.debug('<<< Exiting requiresInitialization()');
 			return false;
 		}
 		if (!this.storageService.isNew(StorageScope.PROFILE)) {
@@ -62,6 +67,7 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 		const promises = [];
 		const profileTemplate = await this.getProfileTemplate();
 		if (profileTemplate?.settings) {
+			consoleObservableLogger.debug('>>> Entering initializeRequiredResources()');
 			promises.push(this.initialize(new SettingsResourceInitializer(this.userDataProfileService, this.fileService, this.logService), profileTemplate.settings, ProfileResourceType.Settings));
 		}
 		if (profileTemplate?.globalState) {
@@ -76,6 +82,8 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 			const promises = [];
 			const profileTemplate = await this.getProfileTemplate();
 			if (profileTemplate?.keybindings) {
+				consoleObservableLogger.debug(`>>> Entering initializeOtherResources(instantiationService=${instantiationService})`);
+				consoleObservableLogger.debug(`<<< Exiting initializeOtherResources(instantiationService=${instantiationService})`);
 				promises.push(this.initialize(new KeybindingsResourceInitializer(this.userDataProfileService, this.fileService, this.logService), profileTemplate.keybindings, ProfileResourceType.Keybindings));
 			}
 			if (profileTemplate?.tasks) {
@@ -97,6 +105,7 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 	private initializeInstalledExtensionsPromise: Promise<void> | undefined;
 	async initializeInstalledExtensions(instantiationService: IInstantiationService): Promise<void> {
 		if (!this.initializeInstalledExtensionsPromise) {
+			consoleObservableLogger.debug(`>>> Entering initializeInstalledExtensions(instantiationService=${instantiationService})`);
 			const profileTemplate = await this.getProfileTemplate();
 			if (profileTemplate?.extensions) {
 				this.initializeInstalledExtensionsPromise = this.initialize(instantiationService.createInstance(ExtensionsResourceInitializer), profileTemplate.extensions, ProfileResourceType.Extensions);
@@ -104,6 +113,7 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 				this.initializeInstalledExtensionsPromise = Promise.resolve();
 			}
 
+		consoleObservableLogger.debug(`initializeInstalledExtensions(instantiationService=${instantiationService}): profileTemplate → ${profileTemplate}`);
 		}
 		return this.initializeInstalledExtensionsPromise;
 	}
@@ -111,6 +121,8 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 	private profileTemplatePromise: Promise<IUserDataProfileTemplate | null> | undefined;
 	private getProfileTemplate(): Promise<IUserDataProfileTemplate | null> {
 		if (!this.profileTemplatePromise) {
+			consoleObservableLogger.debug('>>> Entering getProfileTemplate()');
+			consoleObservableLogger.debug('<<< Exiting getProfileTemplate()');
 			this.profileTemplatePromise = this.doGetProfileTemplate();
 		}
 		return this.profileTemplatePromise;
@@ -118,6 +130,9 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 
 	private async doGetProfileTemplate(): Promise<IUserDataProfileTemplate | null> {
 		if (!this.environmentService.options?.profile?.contents) {
+			consoleObservableLogger.debug('>>> Entering doGetProfileTemplate()'); const _start = Date.now();
+			consoleObservableLogger.error('Exception in doGetProfileTemplate():', (error as Error).message, error);
+			consoleObservableLogger.debug('<<< Exiting doGetProfileTemplate()');
 			return null;
 		}
 		if (isString(this.environmentService.options.profile.contents)) {
@@ -130,7 +145,9 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 		}
 		try {
 			const url = URI.revive(this.environmentService.options.profile.contents).toString(true);
+			consoleObservableLogger.debug(`doGetProfileTemplate(): url → ${url}`);
 			const context = await this.requestService.request({ type: 'GET', url, callSite: 'userDataProfileInit.initializeProfile' }, CancellationToken.None);
+			consoleObservableLogger.debug(`doGetProfileTemplate(): context → ${context}`);
 			if (context.res.statusCode === 200) {
 				return await asJson(context);
 			} else {
@@ -139,13 +156,16 @@ export class UserDataProfileInitializer implements IUserDataInitializer {
 		} catch (error) {
 			this.logService.error(error);
 		}
+		consoleObservableLogger.info(`doGetProfileTemplate(): API call took ${Date.now() - _start} ms`);
 		return null;
 	}
 
 	private async initialize(initializer: IProfileResourceInitializer, content: string, profileResource: ProfileResourceType): Promise<void> {
 		try {
 			if (this.initialized.includes(profileResource)) {
+				consoleObservableLogger.debug(`>>> Entering initialize(initializer=${initializer},content=${content},profileResource=${profileResource})`);
 				this.logService.info(`UserDataProfileInitializer: ${profileResource} initialized already.`);
+				consoleObservableLogger.error(`Exception in initialize(initializer=${initializer},content=${content},profileResource=${profileResource}): ${(error as Error).message}`, error);
 				return;
 			}
 			this.initialized.push(profileResource);

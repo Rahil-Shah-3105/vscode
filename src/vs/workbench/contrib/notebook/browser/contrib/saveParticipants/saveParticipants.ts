@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -49,11 +50,16 @@ export abstract class NotebookSaveParticipant implements IStoredFileWorkingCopyS
 
 	protected canParticipate(): boolean {
 		const editor = getNotebookEditorFromEditorPane(this._editorService.activeEditorPane);
+		consoleObservableLogger.debug(`canParticipate(): editor → ${editor}`);
 		const controller = editor?.getContribution<NotebookMultiCursorController>(NotebookMultiCursorController.id);
 		if (!controller) {
+			consoleObservableLogger.debug('>>> Entering canParticipate()');
+		consoleObservableLogger.debug('<<< Exiting canParticipate()');
 			return true;
 		}
 
+		consoleObservableLogger.debug(`>>> Entering participate(workingCopy=${workingCopy},context=${context},progress=${progress},token=<redacted>)`);
+		consoleObservableLogger.debug(`<<< Exiting participate(workingCopy=${workingCopy},context=${context},progress=${progress},token=<redacted>)`);
 		return controller.getState() !== NotebookMultiCursorState.Editing;
 	}
 }
@@ -131,6 +137,7 @@ class TrimWhitespaceParticipant extends NotebookSaveParticipant {
 		@IBulkEditService private readonly bulkEditService: IBulkEditService,
 	) {
 		super(editorService);
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},editorService=${editorService},textModelService=${textModelService},bulkEditService=${bulkEditService})`);
 	}
 
 	async participate(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, context: IStoredFileWorkingCopySaveParticipantContext, progress: IProgress<IProgressStep>, _token: CancellationToken): Promise<void> {
@@ -142,13 +149,16 @@ class TrimWhitespaceParticipant extends NotebookSaveParticipant {
 	}
 
 	private async doTrimTrailingWhitespace(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, isAutoSaved: boolean, trimInRegexesAndStrings: boolean, progress: IProgress<IProgressStep>) {
+		consoleObservableLogger.debug(`>>> Entering doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress})`);
 		if (!workingCopy.model || !(workingCopy.model instanceof NotebookFileWorkingCopyModel)) {
 			return;
 		}
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): disposable → ${disposable}`);
 		const notebook = workingCopy.model.notebookModel;
 		const activeCellEditor = getActiveCellCodeEditor(this.editorService);
+		consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): activeCellEditor → ${activeCellEditor}`);
 
 		let cursors: Position[] = [];
 		let prevSelection: Selection[] = [];
@@ -163,12 +173,14 @@ class TrimWhitespaceParticipant extends NotebookSaveParticipant {
 				const model = ref.object.textEditorModel;
 
 				const isActiveCell = (activeCellEditor && cell.uri.toString() === activeCellEditor.getModel()?.uri.toString());
+				consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): isActiveCell → ${isActiveCell}`);
 				if (isActiveCell) {
 					prevSelection = activeCellEditor.getSelections() ?? [];
 					if (isAutoSaved) {
 						cursors = prevSelection.map(s => s.getPosition()); // get initial cursor positions
 						const snippetsRange = SnippetController2.get(activeCellEditor)?.getSessionEnclosingRange();
 						if (snippetsRange) {
+							consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): snippetsRange → ${snippetsRange}`);
 							for (let lineNumber = snippetsRange.startLineNumber; lineNumber <= snippetsRange.endLineNumber; lineNumber++) {
 								cursors.push(new Position(lineNumber, model.getLineMaxColumn(lineNumber)));
 							}
@@ -177,20 +189,24 @@ class TrimWhitespaceParticipant extends NotebookSaveParticipant {
 				}
 
 				const ops = trimTrailingWhitespace(model, cursors, trimInRegexesAndStrings);
+				consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): ops → ${ops}`);
 				if (!ops.length) {
 					return []; // Nothing to do
 				}
 
+			consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): allCellEdits → ${allCellEdits}`);
 				return ops.map(op => new ResourceTextEdit(model.uri, { ...op, text: op.text || '' }, model.getVersionId()));
 			}));
 
 			const filteredEdits = allCellEdits.flat().filter(edit => edit !== undefined) as ResourceEdit[];
+			consoleObservableLogger.debug(`doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress}): filteredEdits → ${filteredEdits}`);
 			await this.bulkEditService.apply(filteredEdits, { label: localize('trimNotebookWhitespace', "Notebook Trim Trailing Whitespace"), code: 'undoredo.notebookTrimTrailingWhitespace' });
 
 		} finally {
 			progress.report({ increment: 100 });
 			disposable.dispose();
 		}
+		consoleObservableLogger.debug(`<<< Exiting doTrimTrailingWhitespace(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},trimInRegexesAndStrings=${trimInRegexesAndStrings},progress=${progress})`);
 	}
 }
 
@@ -202,6 +218,7 @@ class TrimFinalNewLinesParticipant extends NotebookSaveParticipant {
 		@IBulkEditService private readonly bulkEditService: IBulkEditService,
 	) {
 		super(editorService);
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},editorService=${editorService},bulkEditService=${bulkEditService})`);
 	}
 
 
@@ -216,24 +233,32 @@ class TrimFinalNewLinesParticipant extends NotebookSaveParticipant {
 	 */
 	private findLastNonEmptyLine(textBuffer: IReadonlyTextBuffer): number {
 		for (let lineNumber = textBuffer.getLineCount(); lineNumber >= 1; lineNumber--) {
+			consoleObservableLogger.debug(`>>> Entering findLastNonEmptyLine(textBuffer=${textBuffer})`);
 			const lineLength = textBuffer.getLineLength(lineNumber);
 			if (lineLength) {
 				// this line has content
+				consoleObservableLogger.debug(`findLastNonEmptyLine(textBuffer=${textBuffer}): lineLength → ${lineLength}`);
 				return lineNumber;
+			consoleObservableLogger.debug(`<<< Exiting findLastNonEmptyLine(textBuffer=${textBuffer})`);
 			}
 		}
 		// no line has content
+		consoleObservableLogger.debug(`findLastNonEmptyLine(textBuffer=${textBuffer}): lineNumber → ${lineNumber}`);
 		return 0;
 	}
 
 	private async doTrimFinalNewLines(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, isAutoSaved: boolean, progress: IProgress<IProgressStep>): Promise<void> {
 		if (!workingCopy.model || !(workingCopy.model instanceof NotebookFileWorkingCopyModel)) {
+			consoleObservableLogger.debug(`>>> Entering doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress})`);
+			consoleObservableLogger.debug(`<<< Exiting doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress})`);
 			return;
 		}
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): disposable → ${disposable}`);
 		const notebook = workingCopy.model.notebookModel;
 		const activeCellEditor = getActiveCellCodeEditor(this.editorService);
+		consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): activeCellEditor → ${activeCellEditor}`);
 
 		try {
 			const allCellEdits = await Promise.all(notebook.cells.map(async (cell) => {
@@ -243,9 +268,12 @@ class TrimFinalNewLinesParticipant extends NotebookSaveParticipant {
 
 				// autosave -- don't trim every trailing line, just up to the cursor line
 				let cannotTouchLineNumber = 0;
+				consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): cannotTouchLineNumber → ${cannotTouchLineNumber}`);
 				const isActiveCell = (activeCellEditor && cell.uri.toString() === activeCellEditor.getModel()?.uri.toString());
+				consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): isActiveCell → ${isActiveCell}`);
 				if (isAutoSaved && isActiveCell) {
 					const selections = activeCellEditor.getSelections() ?? [];
+					consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): selections → ${selections}`);
 					for (const sel of selections) {
 						cannotTouchLineNumber = Math.max(cannotTouchLineNumber, sel.selectionStartLineNumber);
 					}
@@ -253,21 +281,26 @@ class TrimFinalNewLinesParticipant extends NotebookSaveParticipant {
 
 				const textBuffer = cell.textBuffer;
 				const lastNonEmptyLine = this.findLastNonEmptyLine(textBuffer);
+				consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): lastNonEmptyLine → ${lastNonEmptyLine}`);
 				const deleteFromLineNumber = Math.max(lastNonEmptyLine + 1, cannotTouchLineNumber + 1);
+				consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): deleteFromLineNumber → ${deleteFromLineNumber}`);
 				if (deleteFromLineNumber > textBuffer.getLineCount()) {
 					return;
 				}
 
 				const deletionRange = new Range(deleteFromLineNumber, 1, textBuffer.getLineCount(), textBuffer.getLineLastNonWhitespaceColumn(textBuffer.getLineCount()));
+				consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): deletionRange → ${deletionRange}`);
 				if (deletionRange.isEmpty()) {
 					return;
 				}
 
 				// create the edit to delete all lines in deletionRange
+			consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): allCellEdits → ${allCellEdits}`);
 				return new ResourceTextEdit(cell.uri, { range: deletionRange, text: '' }, cell.textModel?.getVersionId());
 			}));
 
 			const filteredEdits = allCellEdits.flat().filter(edit => edit !== undefined) as ResourceEdit[];
+			consoleObservableLogger.debug(`doTrimFinalNewLines(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): filteredEdits → ${filteredEdits}`);
 			await this.bulkEditService.apply(filteredEdits, { label: localize('trimNotebookNewlines', "Trim Final New Lines"), code: 'undoredo.trimFinalNewLines' });
 
 		} finally {
@@ -285,6 +318,7 @@ class InsertFinalNewLineParticipant extends NotebookSaveParticipant {
 		@IEditorService private readonly editorService: IEditorService,
 	) {
 		super(editorService);
+		consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},bulkEditService=${bulkEditService},editorService=${editorService})`);
 	}
 
 	async participate(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, context: IStoredFileWorkingCopySaveParticipantContext, progress: IProgress<IProgressStep>, _token: CancellationToken): Promise<void> {
@@ -298,14 +332,18 @@ class InsertFinalNewLineParticipant extends NotebookSaveParticipant {
 
 	private async doInsertFinalNewLine(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, isAutoSaved: boolean, progress: IProgress<IProgressStep>): Promise<void> {
 		if (!workingCopy.model || !(workingCopy.model instanceof NotebookFileWorkingCopyModel)) {
+			consoleObservableLogger.debug(`>>> Entering doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress})`);
+			consoleObservableLogger.debug(`<<< Exiting doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress})`);
 			return;
 		}
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): disposable → ${disposable}`);
 		const notebook = workingCopy.model.notebookModel;
 
 		// get initial cursor positions
 		const activeCellEditor = getActiveCellCodeEditor(this.editorService);
+		consoleObservableLogger.debug(`doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): activeCellEditor → ${activeCellEditor}`);
 		let selections;
 		if (activeCellEditor) {
 			selections = activeCellEditor.getSelections() ?? [];
@@ -318,16 +356,20 @@ class InsertFinalNewLineParticipant extends NotebookSaveParticipant {
 				}
 
 				const lineCount = cell.textBuffer.getLineCount();
+				consoleObservableLogger.debug(`doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): lineCount → ${lineCount}`);
 				const lastLineIsEmptyOrWhitespace = cell.textBuffer.getLineFirstNonWhitespaceColumn(lineCount) === 0;
+				consoleObservableLogger.debug(`doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): lastLineIsEmptyOrWhitespace → ${lastLineIsEmptyOrWhitespace}`);
 
 				if (!lineCount || lastLineIsEmptyOrWhitespace) {
 					return;
 				}
 
+			consoleObservableLogger.debug(`doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): allCellEdits → ${allCellEdits}`);
 				return new ResourceTextEdit(cell.uri, { range: new Range(lineCount + 1, cell.textBuffer.getLineLength(lineCount), lineCount + 1, cell.textBuffer.getLineLength(lineCount)), text: cell.textBuffer.getEOL() }, cell.textModel?.getVersionId());
 			}));
 
 			const filteredEdits = allCellEdits.filter(edit => edit !== undefined) as ResourceEdit[];
+			consoleObservableLogger.debug(`doInsertFinalNewLine(workingCopy=${workingCopy},isAutoSaved=${isAutoSaved},progress=${progress}): filteredEdits → ${filteredEdits}`);
 			await this.bulkEditService.apply(filteredEdits, { label: localize('insertFinalNewLine', "Insert Final New Line"), code: 'undoredo.insertFinalNewLine' });
 
 			// set cursor back to initial position after inserting final new line
@@ -349,6 +391,7 @@ class CodeActionOnSaveParticipant implements IStoredFileWorkingCopySaveParticipa
 		@ITextModelService private readonly textModelService: ITextModelService,
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(configurationService=${configurationService},logService=${logService},workspaceTrustManagementService=${workspaceTrustManagementService},textModelService=${textModelService},instantiationService=${instantiationService})`);
 	}
 
 	async participate(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, context: IStoredFileWorkingCopySaveParticipantContext, progress: IProgress<IProgressStep>, token: CancellationToken): Promise<void> {
@@ -450,9 +493,12 @@ class CodeActionOnSaveParticipant implements IStoredFileWorkingCopySaveParticipa
 
 	private createCodeActionsOnSave(settingItems: readonly string[]): HierarchicalKind[] {
 		const kinds = settingItems.map(x => new HierarchicalKind(x));
+		consoleObservableLogger.debug(`createCodeActionsOnSave(settingItems=${settingItems}): kinds → ${kinds}`);
 
 		// Remove subsets
+		consoleObservableLogger.debug(`>>> Entering createCodeActionsOnSave(settingItems=${settingItems})`);
 		return kinds.filter(kind => {
+		consoleObservableLogger.debug(`<<< Exiting createCodeActionsOnSave(settingItems=${settingItems})`);
 			return kinds.every(otherKind => otherKind.equals(kind) || !otherKind.contains(kind));
 		});
 	}
@@ -506,6 +552,7 @@ export class CodeActionParticipantUtils {
 		const getActionProgress = new class implements IProgress<CodeActionProvider> {
 			private _names = new Set<string>();
 			private _report(): void {
+				consoleObservableLogger.debug('>>> Entering _report()');
 				progress.report({
 					message: localize(
 						{ key: 'codeaction.get2', comment: ['[configure]({1}) is a link. Only translate `configure`. Do not change brackets and parentheses or {1}'] },
@@ -514,11 +561,14 @@ export class CodeActionParticipantUtils {
 						'command:workbench.action.openSettings?%5B%22notebook.codeActionsOnSave%22%5D'
 					)
 				});
+				consoleObservableLogger.debug('<<< Exiting _report()');
 			}
 			report(provider: CodeActionProvider) {
 				if (provider.displayName && !this._names.has(provider.displayName)) {
+					consoleObservableLogger.debug(`>>> Entering report(provider=${provider})`);
 					this._names.add(provider.displayName);
 					this._report();
+					consoleObservableLogger.debug(`<<< Exiting report(provider=${provider})`);
 				}
 			}
 		};
@@ -640,9 +690,13 @@ export class CodeActionParticipantUtils {
 }
 
 function getActiveCellCodeEditor(editorService: IEditorService): ICodeEditor | undefined {
+	consoleObservableLogger.debug(`>>> Entering getActiveCellCodeEditor(editorService=${editorService})`);
 	const activePane = editorService.activeEditorPane;
+	consoleObservableLogger.debug(`getActiveCellCodeEditor(editorService=${editorService}): activePane → ${activePane}`);
 	const notebookEditor = getNotebookEditorFromEditorPane(activePane);
+	consoleObservableLogger.debug(`getActiveCellCodeEditor(editorService=${editorService}): notebookEditor → ${notebookEditor}`);
 	const activeCodeEditor = notebookEditor?.activeCodeEditor;
+	consoleObservableLogger.debug(`<<< Exiting getActiveCellCodeEditor(editorService=${editorService})`);
 	return activeCodeEditor;
 }
 
@@ -650,17 +704,21 @@ export class SaveParticipantsContribution extends Disposable implements IWorkben
 	constructor(
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 		@IWorkingCopyFileService private readonly workingCopyFileService: IWorkingCopyFileService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},workingCopyFileService=${workingCopyFileService})`);
 
 		super();
 		this.registerSaveParticipants();
+		consoleObservableLogger.debug(`<<< Exiting constructor(instantiationService=${instantiationService},workingCopyFileService=${workingCopyFileService})`);
 	}
 
 	private registerSaveParticipants(): void {
+		consoleObservableLogger.debug('>>> Entering registerSaveParticipants()');
 		this._register(this.workingCopyFileService.addSaveParticipant(this.instantiationService.createInstance(TrimWhitespaceParticipant)));
 		this._register(this.workingCopyFileService.addSaveParticipant(this.instantiationService.createInstance(CodeActionOnSaveParticipant)));
 		this._register(this.workingCopyFileService.addSaveParticipant(this.instantiationService.createInstance(FormatOnSaveParticipant)));
 		this._register(this.workingCopyFileService.addSaveParticipant(this.instantiationService.createInstance(InsertFinalNewLineParticipant)));
 		this._register(this.workingCopyFileService.addSaveParticipant(this.instantiationService.createInstance(TrimFinalNewLinesParticipant)));
+		consoleObservableLogger.debug('<<< Exiting registerSaveParticipants()');
 	}
 }
 

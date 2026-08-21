@@ -30,6 +30,7 @@ import { IExtHostDocumentsAndEditors } from './extHostDocumentsAndEditors.js';
 import { IExtHostRpcService } from './extHostRpcService.js';
 import { ExtHostTestItemCollection, TestItemImpl, TestItemRootImpl, toItemFromContext } from './extHostTestItem.js';
 import * as Convert from './extHostTypeConverters.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { FileCoverage, TestRunProfileBase, TestRunRequest } from './extHostTypes.js';
 
 interface ControllerInfo {
@@ -74,6 +75,7 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 		@IExtHostDocumentsAndEditors private readonly editors: IExtHostDocumentsAndEditors,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(rpc=${rpc},logService=${logService},commands=${commands},editors=${editors})`);
 		this.proxy = rpc.getProxy(MainContext.MainThreadTesting);
 		this.observer = new TestObservers(this.proxy);
 		this.runTracker = new TestRunCoordinator(this.proxy, logService);
@@ -108,8 +110,11 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 			}>(TestCommandId.GetExplorerSelection);
 
 			const lookup = (i: string) => {
+				consoleObservableLogger.debug(`>>> Entering lookup(i=${i})`);
 				const controller = this.controllers.get(TestId.root(i));
 				if (!controller) { return undefined; }
+				consoleObservableLogger.debug(`lookup(i=${i}): controller → ${controller}`);
+				consoleObservableLogger.debug(`<<< Exiting lookup(i=${i})`);
 				return TestId.isRoot(i) ? controller.controller : controller.collection.tree.get(i)?.actual;
 			};
 
@@ -131,14 +136,19 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 		}
 
 		const disposable = new DisposableStore();
+		consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): disposable → ${disposable}`);
 		const collection = disposable.add(new ExtHostTestItemCollection(controllerId, label, this.editors));
+		consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): collection → ${collection}`);
 		collection.root.label = label;
 
 		const profiles = new Map<number, vscode.TestRunProfile>();
+		consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): profiles → ${profiles}`);
 		const activeProfiles = new Set<number>();
+		consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): activeProfiles → ${activeProfiles}`);
 		const proxy = this.proxy;
 
 		const getCapability = () => {
+			consoleObservableLogger.debug('>>> Entering getCapability()');
 			let cap = 0;
 			if (refreshHandler) {
 				cap |= TestControllerCapability.Refresh;
@@ -152,12 +162,15 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 					cap |= TestControllerCapability.CodeRelatedToTest;
 				}
 			}
+			consoleObservableLogger.debug('<<< Exiting getCapability()');
 			return cap as TestControllerCapability;
 		};
 
 		const controller: vscode.TestController = {
 			items: collection.root.children,
 			get label() {
+				consoleObservableLogger.debug('>>> Entering label()');
+				consoleObservableLogger.debug(`label(label=${label}): this._label → ${this._label}`);
 				return label;
 			},
 			set label(value: string) {
@@ -166,6 +179,8 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 				proxy.$updateController(controllerId, { label });
 			},
 			get refreshHandler() {
+				consoleObservableLogger.debug('>>> Entering refreshHandler()');
+				consoleObservableLogger.debug('<<< Exiting refreshHandler()');
 				return refreshHandler;
 			},
 			set refreshHandler(value: ((token: CancellationToken) => Thenable<void> | void) | undefined) {
@@ -173,20 +188,26 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 				proxy.$updateController(controllerId, { capabilities: getCapability() });
 			},
 			get id() {
+				consoleObservableLogger.debug('>>> Entering id()');
+				consoleObservableLogger.debug('<<< Exiting id()');
 				return controllerId;
 			},
 			get relatedCodeProvider() {
+				consoleObservableLogger.debug('>>> Entering relatedCodeProvider()');
+				consoleObservableLogger.debug('<<< Exiting relatedCodeProvider()');
 				return info.relatedCodeProvider;
 			},
 			set relatedCodeProvider(value: vscode.TestRelatedCodeProvider | undefined) {
 				checkProposedApiEnabled(extension, 'testRelatedCode');
 				info.relatedCodeProvider = value;
 				proxy.$updateController(controllerId, { capabilities: getCapability() });
+				consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): info.relatedCodeProvider → ${info.relatedCodeProvider}`);
 			},
 			createRunProfile: (label, group, runHandler, isDefault, tag?: vscode.TestTag | undefined, supportsContinuousRun?: boolean) => {
 				// Derive the profile ID from a hash so that the same profile will tend
 				// to have the same hashes, allowing re-run requests to work across reloads.
 				let profileId = hash(label);
+				consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): profileId → ${profileId}`);
 				while (profiles.has(profileId)) {
 					profileId++;
 				}
@@ -194,9 +215,13 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 				return new TestRunProfileImpl(this.proxy, profiles, activeProfiles, this.defaultProfilesChangedEmitter.event, controllerId, profileId, label, group, runHandler, isDefault, tag, supportsContinuousRun);
 			},
 			createTestItem(id, label, uri) {
+				consoleObservableLogger.debug(`>>> Entering createTestItem(id=${id},label=${label},uri=${uri})`);
+				consoleObservableLogger.debug(`<<< Exiting createTestItem(id=${id},label=${label},uri=${uri})`);
 				return new TestItemImpl(controllerId, id, label, uri);
 			},
 			createTestRun: (request, name, persist = true) => {
+				consoleObservableLogger.debug(`>>> Entering createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist})`);
+				consoleObservableLogger.debug(`<<< Exiting createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist})`);
 				return this.runTracker.createTestRun(extension, controllerId, collection, request, name, persist);
 			},
 			invalidateTestResults: items => {
@@ -208,7 +233,10 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 				}
 			},
 			set resolveHandler(fn) {
+				consoleObservableLogger.debug(`>>> Entering resolveHandler(fn=${fn})`);
 				collection.resolveHandler = fn;
+				consoleObservableLogger.debug('>>> Entering resolveHandler()');
+				consoleObservableLogger.debug(`<<< Exiting resolveHandler(fn=${fn})`);
 			},
 			get resolveHandler() {
 				return collection.resolveHandler as undefined | ((item?: vscode.TestItem) => void);
@@ -218,6 +246,7 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 			},
 		};
 
+		consoleObservableLogger.debug(`createTestController(extension=${extension},controllerId=${controllerId},label=${label},refreshHandler=${refreshHandler}): collection.resolveHandler → ${collection.resolveHandler}`);
 		const info: ControllerInfo = { controller, collection, profiles, extension, activeProfiles };
 		proxy.$registerTestController(controllerId, label, getCapability());
 		disposable.add(toDisposable(() => proxy.$unregisterTestController(controllerId)));
@@ -234,6 +263,8 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 * Implements vscode.test.createTestObserver
 	 */
 	public createTestObserver() {
+		consoleObservableLogger.debug('>>> Entering createTestObserver()');
+		consoleObservableLogger.debug('<<< Exiting createTestObserver()');
 		return this.observer.checkout();
 	}
 
@@ -268,7 +299,9 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 * Implements vscode.test.registerTestFollowupProvider
 	 */
 	public registerTestFollowupProvider(provider: vscode.TestFollowupProvider): vscode.Disposable {
+		consoleObservableLogger.debug(`>>> Entering registerTestFollowupProvider(provider=${provider})`);
 		this.followupProviders.add(provider);
+		consoleObservableLogger.debug(`<<< Exiting registerTestFollowupProvider(provider=${provider})`);
 		return { dispose: () => { this.followupProviders.delete(provider); } };
 	}
 
@@ -304,6 +337,8 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 			}
 		}));
 
+		consoleObservableLogger.debug('>>> Entering dispose()');
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 		return related;
 	}
 
@@ -330,6 +365,8 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 */
 	$syncTests(): Promise<void> {
 		for (const { collection } of this.controllers.values()) {
+			consoleObservableLogger.debug('>>> Entering $syncTests()');
+			consoleObservableLogger.debug('<<< Exiting $syncTests()');
 			collection.flushDiff();
 		}
 
@@ -348,12 +385,16 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 * @inheritdoc
 	 */
 	async $disposeRun(runId: string) {
+		consoleObservableLogger.debug(`>>> Entering disposeRun(runId=${runId})`);
 		this.runTracker.disposeTestRun(runId);
+		consoleObservableLogger.debug(`<<< Exiting disposeRun(runId=${runId})`);
 	}
 
 	/** @inheritdoc */
 	$configureRunProfile(controllerId: string, profileId: number) {
+		consoleObservableLogger.debug(`>>> Entering configureRunProfile(controllerId=${controllerId},profileId=${profileId})`);
 		this.controllers.get(controllerId)?.profiles.get(profileId)?.configureHandler?.();
+		consoleObservableLogger.debug(`<<< Exiting configureRunProfile(controllerId=${controllerId},profileId=${profileId})`);
 	}
 
 	/** @inheritdoc */
@@ -381,6 +422,7 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 		}
 
 		this.defaultProfilesChangedEmitter.fire(evt);
+		consoleObservableLogger.debug(`<<< Exiting $setDefaultRunProfiles(profiles=${profiles})`);
 	}
 
 	/** @inheritdoc */
@@ -396,11 +438,14 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 		this.results = Object.freeze(
 			results
 				.map(r => {
+					consoleObservableLogger.debug(`>>> Entering $publishTestResults(results=${results})`);
 					const o = Convert.TestResults.to(r);
 					const taskWithCoverage = r.tasks.findIndex(t => t.hasCoverage);
+					consoleObservableLogger.debug(`$publishTestResults(results=${results}): o → ${o}`);
 					if (taskWithCoverage !== -1) {
 						o.getDetailedCoverage = (uri, token = CancellationToken.None) =>
 							this.proxy.$getCoverageDetails(r.id, taskWithCoverage, uri, token).then(r => r.map(Convert.TestCoverage.to));
+							consoleObservableLogger.debug(`$publishTestResults(results=${results}): taskWithCoverage → ${taskWithCoverage}`);
 					}
 
 					testResultInternalIDs.set(o, r.id);
@@ -419,10 +464,13 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 * be treated as infinite.
 	 */
 	public async $expandTest(testId: string, levels: number) {
+		consoleObservableLogger.debug(`>>> Entering expandTest(testId=${testId},levels=${levels})`);
 		const collection = this.controllers.get(TestId.fromString(testId).controllerId)?.collection;
 		if (collection) {
+			consoleObservableLogger.debug(`expandTest(testId=${testId},levels=${levels}): collection → ${collection}`);
 			await collection.expand(testId, levels < 0 ? Infinity : levels);
 			collection.flushDiff();
+			consoleObservableLogger.debug(`<<< Exiting expandTest(testId=${testId},levels=${levels})`);
 		}
 	}
 
@@ -431,7 +479,9 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 * tests change.
 	 */
 	public $acceptDiff(diff: TestsDiffOp.Serialized[]): void {
+		consoleObservableLogger.debug(`>>> Entering $acceptDiff(diff=${diff})`);
 		this.observer.applyDiff(diff.map(d => TestsDiffOp.deserialize({ asCanonicalUri: u => u }, d)));
+		consoleObservableLogger.debug(`<<< Exiting $acceptDiff(diff=${diff})`);
 	}
 
 	/**
@@ -466,6 +516,8 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 		const results = this.results.find(r => testResultInternalIDs.get(r) === req.resultId);
 		const test = results && findTestInResultSnapshot(TestId.fromString(req.extId), results?.results);
 		if (!test) {
+			consoleObservableLogger.debug(`>>> Entering findTestInResultSnapshot(extId=${extId},snapshot=${snapshot})`);
+			consoleObservableLogger.debug(`<<< Exiting findTestInResultSnapshot(extId=${extId},snapshot=${snapshot})`);
 			return [];
 		}
 
@@ -496,6 +548,7 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 		for (const i of id) {
 			this.testFollowups.delete(i);
 		}
+		consoleObservableLogger.debug(`<<< Exiting $disposeTestFollowups(id=${id})`);
 	}
 
 	$executeTestFollowup(id: number): Promise<void> {
@@ -511,23 +564,28 @@ export class ExtHostTesting extends Disposable implements ExtHostTestingShape {
 	 * Cancels an ongoing test run.
 	 */
 	public $cancelExtensionTestRun(runId: string | undefined, taskId: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering cancelExtensionTestRun(runId=${runId},taskId=${taskId})`);
 		if (runId === undefined) {
 			this.runTracker.cancelAllRuns();
 		} else {
 			this.runTracker.cancelRunById(runId, taskId);
+			consoleObservableLogger.debug(`<<< Exiting cancelExtensionTestRun(runId=${runId},taskId=${taskId})`);
 		}
 	}
 
 	//#endregion
 
 	public getMetadataForRun(run: vscode.TestRun) {
+		consoleObservableLogger.debug(`>>> Entering getMetadataForRun(run=${run})`);
 		for (const tracker of this.runTracker.trackers) {
 			const taskId = tracker.getTaskIdForRun(run);
+			consoleObservableLogger.debug(`getMetadataForRun(run=${run}): taskId → ${taskId}`);
 			if (taskId) {
 				return { taskId, runId: tracker.id };
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getMetadataForRun(run=${run})`);
 		return undefined;
 	}
 
@@ -619,6 +677,8 @@ class TestRunTracker extends Disposable {
 	 * Gets whether there are any tests running.
 	 */
 	public get hasRunningTasks() {
+		consoleObservableLogger.debug('>>> Entering hasRunningTasks()');
+		consoleObservableLogger.debug('<<< Exiting hasRunningTasks()');
 		return this.running > 0;
 	}
 
@@ -653,17 +713,20 @@ class TestRunTracker extends Disposable {
 
 	/** Gets the task ID from a test run object. */
 	public getTaskIdForRun(run: vscode.TestRun) {
+		consoleObservableLogger.debug(`>>> Entering getTaskIdForRun(run=${run})`);
 		for (const [taskId, { run: r }] of this.tasks) {
 			if (r === run) {
 				return taskId;
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getTaskIdForRun(run=${run})`);
 		return undefined;
 	}
 
 	/** Requests cancellation of the run. On the second call, forces cancellation. */
 	public cancel(taskId?: string) {
+		consoleObservableLogger.debug(`>>> Entering cancel(taskId=${taskId})`);
 		if (taskId) {
 			this.tasks.get(taskId)?.cts.cancel();
 		} else if (this.state === TestRunTrackerState.Running) {
@@ -671,6 +734,7 @@ class TestRunTracker extends Disposable {
 			this.state = TestRunTrackerState.Cancelling;
 		} else if (this.state === TestRunTrackerState.Cancelling) {
 			this.forciblyEndTasks();
+			consoleObservableLogger.debug(`<<< Exiting cancel(taskId=${taskId})`);
 		}
 	}
 
@@ -712,16 +776,19 @@ class TestRunTracker extends Disposable {
 
 		const guardTestMutation = <Args extends unknown[]>(fn: (test: vscode.TestItem, ...args: Args) => void) =>
 			(test: vscode.TestItem, ...args: Args) => {
+				consoleObservableLogger.debug(`>>> Entering createRun(name=${name})`);
 				if (ended) {
 					this.logService.warn(`Setting the state of test "${test.id}" is a no-op after the run ends.`);
 					return;
 				}
 
 				this.ensureTestIsKnown(test);
+				consoleObservableLogger.debug(`<<< Exiting createRun(name=${name})`);
 				fn(test, ...args);
 			};
 
 		const appendMessages = (test: vscode.TestItem, messages: vscode.TestMessage | readonly vscode.TestMessage[]) => {
+			consoleObservableLogger.debug(`>>> Entering appendMessages(test=${test},messages=${messages})`);
 			const converted = messages instanceof Array
 				? messages.map(Convert.TestMessage.from)
 				: [Convert.TestMessage.from(messages)];
@@ -730,15 +797,20 @@ class TestRunTracker extends Disposable {
 				const defaultLocation: ILocationDto = { range: Convert.Range.from(test.range), uri: test.uri };
 				for (const message of converted) {
 					message.location = message.location || defaultLocation;
+					consoleObservableLogger.debug(`createRun(name=${name}): message.location → ${message.location}`);
 				}
 			}
 
+			consoleObservableLogger.debug(`appendMessages(test=${test},messages=${messages}): message.location → ${message.location}`);
 			this.proxy.$appendTestMessagesInRun(runId, taskId, TestId.fromExtHostTestItem(test, ctrlId).toString(), converted);
+			consoleObservableLogger.debug(`<<< Exiting appendMessages(test=${test},messages=${messages})`);
 		};
 
 		let ended = false;
+		consoleObservableLogger.debug(`createRun(name=${name}): ended → ${ended}`);
 		// tasks are alive for as long as the tracker is alive, so simple this._register is fine:
 		const cts = this._register(new CancellationTokenSource(this.cts.token));
+		consoleObservableLogger.debug(`createRun(name=${name}): cts → ${cts}`);
 
 		// one-off map used to associate test items with incrementing IDs in `addCoverage`.
 		// There's no need to include their entire ID, we just want to make sure they're
@@ -761,6 +833,7 @@ class TestRunTracker extends Disposable {
 				}
 
 				const uriStr = coverage.uri.toString();
+				consoleObservableLogger.debug(`createRun(name=${name}): uriStr → ${uriStr}`);
 				const id = new TestId([runId, taskId, uriStr]).toString();
 				// it's a lil funky, but it's possible for a test item's ID to change after
 				// it's been reported if it's rehomed under a different parent. Record its
@@ -834,19 +907,25 @@ class TestRunTracker extends Disposable {
 	}
 
 	private forciblyEndTasks() {
+		consoleObservableLogger.debug('>>> Entering forciblyEndTasks()');
 		for (const { run } of this.tasks.values()) {
 			run.end();
+			consoleObservableLogger.debug('<<< Exiting forciblyEndTasks()');
 		}
 	}
 
 	private markEnded() {
+		consoleObservableLogger.debug('>>> Entering markEnded()');
 		if (this.state !== TestRunTrackerState.Ended) {
 			this.state = TestRunTrackerState.Ended;
+			consoleObservableLogger.debug(`markEnded(): this.state → ${this.state}`);
 			this.endEmitter.fire();
+			consoleObservableLogger.debug('<<< Exiting markEnded()');
 		}
 	}
 
 	private ensureTestIsKnown(test: vscode.TestItem) {
+		consoleObservableLogger.debug(`>>> Entering ensureTestIsKnown(test=${test})`);
 		if (!(test instanceof TestItemImpl)) {
 			throw new InvalidTestItemError(test.id);
 		}
@@ -859,6 +938,7 @@ class TestRunTracker extends Disposable {
 		const root = this.dto.colllection.root;
 		while (true) {
 			const converted = Convert.TestItem.from(test as TestItemImpl);
+			consoleObservableLogger.debug(`ensureTestIsKnown(test=${test}): converted → ${converted}`);
 			chain.unshift(converted);
 
 			if (this.sharedTestIds.has(converted.extId)) {
@@ -874,6 +954,7 @@ class TestRunTracker extends Disposable {
 		}
 
 		this.proxy.$addTestsToRun(this.dto.controllerId, this.dto.id, chain);
+		consoleObservableLogger.debug(`<<< Exiting ensureTestIsKnown(test=${test})`);
 	}
 
 	public override dispose(): void {
@@ -891,6 +972,8 @@ export class TestRunCoordinator {
 	private readonly trackedById = new Map<string, TestRunTracker>();
 
 	public get trackers() {
+		consoleObservableLogger.debug('>>> Entering trackers()');
+		consoleObservableLogger.debug('<<< Exiting trackers()');
 		return this.tracked.values();
 	}
 
@@ -912,11 +995,13 @@ export class TestRunCoordinator {
 	 * in associated data.
 	 */
 	public disposeTestRun(runId: string) {
+		consoleObservableLogger.debug(`>>> Entering disposeTestRun(runId=${runId})`);
 		this.trackedById.get(runId)?.dispose();
 		this.trackedById.delete(runId);
 		for (const [req, { id }] of this.tracked) {
 			if (id === runId) {
 				this.tracked.delete(req);
+				consoleObservableLogger.debug(`<<< Exiting disposeTestRun(runId=${runId})`);
 			}
 		}
 	}
@@ -934,15 +1019,19 @@ export class TestRunCoordinator {
 	 * Cancels an existing test run via its cancellation token.
 	 */
 	public cancelRunById(runId: string, taskId?: string) {
+		consoleObservableLogger.debug(`>>> Entering cancelRunById(runId=${runId},taskId=${taskId})`);
 		this.trackedById.get(runId)?.cancel(taskId);
+		consoleObservableLogger.debug(`<<< Exiting cancelRunById(runId=${runId},taskId=${taskId})`);
 	}
 
 	/**
 	 * Cancels an existing test run via its cancellation token.
 	 */
 	public cancelAllRuns() {
+		consoleObservableLogger.debug('>>> Entering cancelAllRuns()');
 		for (const tracker of this.tracked.values()) {
 			tracker.cancel();
+			consoleObservableLogger.debug('<<< Exiting cancelAllRuns()');
 		}
 	}
 
@@ -951,13 +1040,16 @@ export class TestRunCoordinator {
 	 */
 	public createTestRun(extension: IExtensionDescription, controllerId: string, collection: ExtHostTestItemCollection, request: vscode.TestRunRequest, name: string | undefined, persist: boolean): vscode.TestRun {
 		const existing = this.tracked.get(request);
+		consoleObservableLogger.debug(`createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist}): existing → ${existing}`);
 		if (existing) {
+			consoleObservableLogger.debug(`>>> Entering createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist})`);
 			return existing.createRun(name);
 		}
 
 		// If there is not an existing tracked extension for the request, start
 		// a new, detached session.
 		const dto = TestRunDto.fromPublic(controllerId, collection, request, persist);
+		consoleObservableLogger.debug(`createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist}): dto → ${dto}`);
 		const profile = tryGetProfileFromTestRunReq(request);
 		this.proxy.$startedExtensionTestRun({
 			controllerId,
@@ -970,11 +1062,14 @@ export class TestRunCoordinator {
 			persist
 		});
 
+		consoleObservableLogger.debug(`createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist}): profile → ${profile}`);
 		const tracker = this.getTracker(request, dto, request.profile, extension);
 		Event.once(tracker.onEnd)(() => {
 			this.proxy.$finishedExtensionTestRun(dto.id);
 		});
 
+		consoleObservableLogger.debug(`createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist}): tracker → ${tracker}`);
+		consoleObservableLogger.debug(`<<< Exiting createTestRun(extension=${extension},controllerId=${controllerId},collection=${collection},request=${request},name=${name},persist=${persist})`);
 		return tracker.createRun(name);
 	}
 
@@ -987,11 +1082,13 @@ export class TestRunCoordinator {
 }
 
 const tryGetProfileFromTestRunReq = (request: vscode.TestRunRequest) => {
+	consoleObservableLogger.debug(`>>> Entering tryGetProfileFromTestRunReq(request=${request})`);
 	if (!request.profile) {
 		return undefined;
 	}
 
 	if (!(request.profile instanceof TestRunProfileImpl)) {
+	consoleObservableLogger.debug(`<<< Exiting tryGetProfileFromTestRunReq(request=${request})`);
 		throw new Error(`TestRunRequest.profile is not an instance created from TestController.createRunProfile`);
 	}
 
@@ -1000,6 +1097,8 @@ const tryGetProfileFromTestRunReq = (request: vscode.TestRunRequest) => {
 
 export class TestRunDto {
 	public static fromPublic(controllerId: string, collection: ExtHostTestItemCollection, request: vscode.TestRunRequest, persist: boolean) {
+		consoleObservableLogger.debug(`>>> Entering fromPublic(controllerId=${controllerId},collection=${collection},request=${request},persist=${persist})`);
+		consoleObservableLogger.debug(`<<< Exiting fromPublic(controllerId=${controllerId},collection=${collection},request=${request},persist=${persist})`);
 		return new TestRunDto(
 			controllerId,
 			generateUuid(),
@@ -1009,6 +1108,8 @@ export class TestRunDto {
 	}
 
 	public static fromInternal(request: IStartControllerTests, collection: ExtHostTestItemCollection) {
+		consoleObservableLogger.debug(`>>> Entering fromInternal(request=${request},collection=${collection})`);
+		consoleObservableLogger.debug(`<<< Exiting fromInternal(request=${request},collection=${collection})`);
 		return new TestRunDto(
 			request.controllerId,
 			request.runId,
@@ -1042,17 +1143,22 @@ class MirroredChangeCollector implements IncrementalChangeCollector<MirroredColl
 	private readonly alreadyRemoved = new Set<string>();
 
 	public get isEmpty() {
+		consoleObservableLogger.debug('>>> Entering isEmpty()');
+		consoleObservableLogger.debug('<<< Exiting isEmpty()');
 		return this.added.size === 0 && this.removed.size === 0 && this.updated.size === 0;
 	}
 
 	constructor(private readonly emitter: Emitter<vscode.TestsChangeEvent>) {
+	consoleObservableLogger.debug('>>> Entering constructor()');
 	}
 
 	/**
 	 * @inheritdoc
 	 */
 	public add(node: MirroredCollectionTestItem): void {
+		consoleObservableLogger.debug(`>>> Entering add(node=${node})`);
 		this.added.add(node);
+		consoleObservableLogger.debug(`<<< Exiting add(node=${node})`);
 	}
 
 	/**
@@ -1061,7 +1167,9 @@ class MirroredChangeCollector implements IncrementalChangeCollector<MirroredColl
 	public update(node: MirroredCollectionTestItem): void {
 		Object.assign(node.revived, Convert.TestItem.toPlain(node.item));
 		if (!this.added.has(node)) {
+			consoleObservableLogger.debug(`>>> Entering update(node=${node})`);
 			this.updated.add(node);
+			consoleObservableLogger.debug(`<<< Exiting update(node=${node})`);
 		}
 	}
 
@@ -1070,12 +1178,15 @@ class MirroredChangeCollector implements IncrementalChangeCollector<MirroredColl
 	 */
 	public remove(node: MirroredCollectionTestItem): void {
 		if (this.added.delete(node)) {
+			consoleObservableLogger.debug(`>>> Entering remove(node=${node})`);
+			consoleObservableLogger.debug(`<<< Exiting remove(node=${node})`);
 			return;
 		}
 
 		this.updated.delete(node);
 
 		const parentId = TestId.parentId(node.item.extId);
+		consoleObservableLogger.debug(`remove(node=${node}): parentId → ${parentId}`);
 		if (parentId && this.alreadyRemoved.has(parentId.toString())) {
 			this.alreadyRemoved.add(node.item.extId);
 			return;
@@ -1088,7 +1199,9 @@ class MirroredChangeCollector implements IncrementalChangeCollector<MirroredColl
 	 * @inheritdoc
 	 */
 	public getChangeEvent(): vscode.TestsChangeEvent {
+		consoleObservableLogger.debug('>>> Entering getChangeEvent()');
 		const { added, updated, removed } = this;
+		consoleObservableLogger.debug('<<< Exiting getChangeEvent()');
 		return {
 			get added() { return [...added].map(n => n.revived); },
 			get updated() { return [...updated].map(n => n.revived); },
@@ -1097,8 +1210,10 @@ class MirroredChangeCollector implements IncrementalChangeCollector<MirroredColl
 	}
 
 	public complete() {
+		consoleObservableLogger.debug('>>> Entering complete()');
 		if (!this.isEmpty) {
 			this.emitter.fire(this.getChangeEvent());
+			consoleObservableLogger.debug('<<< Exiting complete()');
 		}
 	}
 }
@@ -1119,6 +1234,8 @@ class MirroredTestCollection extends AbstractIncrementalTestCollection<MirroredC
 	 * Gets a list of root test items.
 	 */
 	public get rootTests() {
+		consoleObservableLogger.debug('>>> Entering rootTests()');
+		consoleObservableLogger.debug('<<< Exiting rootTests()');
 		return this.roots;
 	}
 
@@ -1127,6 +1244,8 @@ class MirroredTestCollection extends AbstractIncrementalTestCollection<MirroredC
 	 * If the test ID exists, returns its underlying ID.
 	 */
 	public getMirroredTestDataById(itemId: string) {
+		consoleObservableLogger.debug(`>>> Entering getMirroredTestDataById(itemId=${itemId})`);
+		consoleObservableLogger.debug(`<<< Exiting getMirroredTestDataById(itemId=${itemId})`);
 		return this.items.get(itemId);
 	}
 
@@ -1134,6 +1253,7 @@ class MirroredTestCollection extends AbstractIncrementalTestCollection<MirroredC
 	 * If the test item is a mirrored test item, returns its underlying ID.
 	 */
 	public getMirroredTestDataByReference(item: vscode.TestItem) {
+		consoleObservableLogger.debug(`>>> Entering getMirroredTestDataByReference(item=${item})`);
 		return this.items.get(item.id);
 	}
 
@@ -1141,6 +1261,8 @@ class MirroredTestCollection extends AbstractIncrementalTestCollection<MirroredC
 	 * @override
 	 */
 	protected createItem(item: InternalTestItem, parent?: MirroredCollectionTestItem): MirroredCollectionTestItem {
+		consoleObservableLogger.debug(`>>> Entering createItem(item=${item},parent=${parent})`);
+		consoleObservableLogger.debug(`<<< Exiting createItem(item=${item},parent=${parent})`);
 		return {
 			...item,
 			// todo@connor4312: make this work well again with children
@@ -1154,6 +1276,8 @@ class MirroredTestCollection extends AbstractIncrementalTestCollection<MirroredC
 	 * @override
 	 */
 	protected override createChangeCollector() {
+		consoleObservableLogger.debug('>>> Entering createChangeCollector()');
+		consoleObservableLogger.debug('<<< Exiting createChangeCollector()');
 		return new MirroredChangeCollector(this.changeEmitter);
 	}
 }
@@ -1171,12 +1295,16 @@ class TestObservers {
 
 	public checkout(): vscode.TestObserver {
 		if (!this.current) {
+			consoleObservableLogger.debug('>>> Entering checkout()');
+			consoleObservableLogger.debug('<<< Exiting checkout()');
 			this.current = this.createObserverData();
 		}
 
 		const current = this.current;
+		consoleObservableLogger.debug(`checkout(): current → ${current}`);
 		current.observers++;
 
+		consoleObservableLogger.debug(`checkout(): this.current → ${this.current}`);
 		return {
 			onDidChangeTest: current.tests.onDidChangeTests,
 			get tests() { return [...current.tests.rootTests].map(t => t.revived); },
@@ -1200,21 +1328,28 @@ class TestObservers {
 	 * Applies test diffs to the current set of observed tests.
 	 */
 	public applyDiff(diff: TestsDiff) {
+		consoleObservableLogger.debug(`>>> Entering applyDiff(diff=${diff})`);
 		this.current?.tests.apply(diff);
+		consoleObservableLogger.debug(`<<< Exiting applyDiff(diff=${diff})`);
 	}
 
 	private createObserverData() {
+		consoleObservableLogger.debug('>>> Entering createObserverData()');
 		const tests = new MirroredTestCollection({ asCanonicalUri: u => u });
 		this.proxy.$subscribeToDiffs();
+		consoleObservableLogger.debug(`createObserverData(): tests → ${tests}`);
+		consoleObservableLogger.debug('<<< Exiting createObserverData()');
 		return { observers: 0, tests, };
 	}
 }
 
 const updateProfile = (impl: TestRunProfileImpl, proxy: MainThreadTestingShape, initial: ITestRunProfile | undefined, update: Partial<ITestRunProfile>) => {
+	consoleObservableLogger.debug(`>>> Entering updateProfile(impl=${impl},proxy=${proxy},initial=${initial},update=${update})`);
 	if (initial) {
 		Object.assign(initial, update);
 	} else {
 		proxy.$updateTestRunConfig(impl.controllerId, impl.profileId, update);
+		consoleObservableLogger.debug(`<<< Exiting updateProfile(impl=${impl},proxy=${proxy},initial=${initial},update=${update})`);
 	}
 };
 
@@ -1238,6 +1373,8 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 	}
 
 	public get supportsContinuousRun() {
+		consoleObservableLogger.debug('>>> Entering supportsContinuousRun()');
+		consoleObservableLogger.debug(`supportsContinuousRun(supports=${supports}): this._supportsContinuousRun → ${this._supportsContinuousRun}`);
 		return this._supportsContinuousRun;
 	}
 
@@ -1249,6 +1386,8 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 	}
 
 	public get isDefault() {
+		consoleObservableLogger.debug('>>> Entering isDefault()');
+		consoleObservableLogger.debug('<<< Exiting isDefault()');
 		return this.#activeProfiles.has(this.profileId);
 	}
 
@@ -1267,6 +1406,8 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 	}
 
 	public get tag() {
+		consoleObservableLogger.debug('>>> Entering tag()');
+		consoleObservableLogger.debug(`tag(tag=${tag}): this._tag → ${this._tag}`);
 		return this._tag;
 	}
 
@@ -1280,6 +1421,8 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 	}
 
 	public get configureHandler() {
+		consoleObservableLogger.debug('>>> Entering configureHandler()');
+		consoleObservableLogger.debug('<<< Exiting configureHandler()');
 		return this._configureHandler;
 	}
 
@@ -1291,6 +1434,8 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 	}
 
 	public get onDidChangeDefault() {
+		consoleObservableLogger.debug('>>> Entering onDidChangeDefault()');
+		consoleObservableLogger.debug('<<< Exiting onDidChangeDefault()');
 		return Event.chain(this.#onDidChangeDefaultProfiles, $ => $
 			.map(ev => ev.get(this.controllerId)?.get(this.profileId))
 			.filter(isDefined)
@@ -1316,6 +1461,7 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 		this.#proxy = proxy;
 		this.#profiles = profiles;
 		this.#activeProfiles = activeProfiles;
+		consoleObservableLogger.debug(`constructor(rpc=${rpc},logService=${logService},commands=${commands},editors=${editors}): proxy → ${proxy}`);
 		this.#onDidChangeDefaultProfiles = onDidChangeActiveProfiles;
 		profiles.set(profileId, this);
 
@@ -1355,8 +1501,10 @@ export class TestRunProfileImpl extends TestRunProfileBase implements vscode.Tes
 }
 
 function findTestInResultSnapshot(extId: TestId, snapshot: readonly Readonly<vscode.TestResultSnapshot>[]) {
+	consoleObservableLogger.debug(`>>> Entering findTestInResultSnapshot(extId=${extId},snapshot=${snapshot})`);
 	for (let i = 0; i < extId.path.length; i++) {
 		const item = snapshot.find(s => s.id === extId.path[i]);
+		consoleObservableLogger.debug(`findTestInResultSnapshot(extId=${extId},snapshot=${snapshot}): item → ${item}`);
 		if (!item) {
 			return undefined;
 		}

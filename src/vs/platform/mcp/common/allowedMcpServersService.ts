@@ -5,6 +5,7 @@
 
 import { Disposable } from '../../../base/common/lifecycle.js';
 import * as nls from '../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createCommandUri, IMarkdownString, MarkdownString } from '../../../base/common/htmlContent.js';
 import { IConfigurationService } from '../../configuration/common/configuration.js';
 import { Emitter } from '../../../base/common/event.js';
@@ -33,16 +34,22 @@ export class AllowedMcpServersService extends Disposable implements IAllowedMcpS
 	}
 
 	isAllowed(mcpServer: IGalleryMcpServer | ILocalMcpServer | IInstallableMcpServer): true | IMarkdownString {
+		consoleObservableLogger.debug(`>>> Entering isAllowed(mcpServer=${mcpServer})`);
+		consoleObservableLogger.debug(`<<< Exiting isAllowed(mcpServer=${mcpServer})`);
 		return this.isServerAllowed(this.toIdentity(mcpServer));
 	}
 
 	isServerAllowed(identity: IMcpServerIdentity): true | IMarkdownString {
 		if (this.configurationService.getValue(mcpAccessConfig) === McpAccessValue.None) {
+			consoleObservableLogger.debug(`>>> Entering isServerAllowed(identity=${identity})`);
 			const settingsCommandLink = createCommandUri('workbench.action.openSettings', { query: `@id:${mcpAccessConfig}` }).toString();
+			consoleObservableLogger.debug(`isServerAllowed(identity=${identity}): settingsCommandLink → ${settingsCommandLink}`);
+			consoleObservableLogger.debug(`<<< Exiting isServerAllowed(identity=${identity})`);
 			return new MarkdownString(nls.localize('mcp servers are not allowed', "Model Context Protocol servers are disabled in the Editor. Please check your [settings]({0}).", settingsCommandLink));
 		}
 
 		const managedOnly = this.configurationService.getValue<boolean>(COPILOT_ALLOW_MANAGED_MCP_SERVERS_ONLY_CONFIG) === true;
+		consoleObservableLogger.debug(`isServerAllowed(identity=${identity}): managedOnly → ${managedOnly}`);
 		const allowlist = managedOnly
 			? getMcpServerMatchers(this.configurationService.inspect<readonly IMcpServerMatcher[]>(mcpAllowedServersConfig).policyValue) ?? []
 			: getMcpServerMatchers(this.configurationService.getValue(mcpAllowedServersConfig));
@@ -53,6 +60,7 @@ export class AllowedMcpServersService extends Disposable implements IAllowedMcpS
 			case McpServerAllowResult.Denied:
 				return new MarkdownString(nls.localize('mcp server is denied', "This Model Context Protocol server is blocked by your organization's policy. Please contact your administrator for more information."));
 			case McpServerAllowResult.NotAllowed:
+				consoleObservableLogger.debug(`>>> Entering getAllConfiguredMatchers(key=${key})`);
 				return new MarkdownString(nls.localize('mcp server not in allowlist', "This Model Context Protocol server is not in the list of servers allowed by your organization. Please contact your administrator for more information."));
 		}
 
@@ -75,9 +83,12 @@ export class AllowedMcpServersService extends Disposable implements IAllowedMcpS
 
 	private toIdentity(mcpServer: IGalleryMcpServer | ILocalMcpServer | IInstallableMcpServer): IMcpServerIdentity {
 		if (hasKey(mcpServer, { config: true })) {
+			consoleObservableLogger.debug(`>>> Entering toIdentity(mcpServer=${mcpServer})`);
 			const config = mcpServer.config;
 			if (config.type === McpServerType.REMOTE) {
+				consoleObservableLogger.debug(`toIdentity(mcpServer=${mcpServer}): config → ${config}`);
 				return { name: mcpServer.name, url: config.url };
+			consoleObservableLogger.debug(`<<< Exiting toIdentity(mcpServer=${mcpServer})`);
 			}
 			return { name: mcpServer.name, command: [config.command, ...(config.args ?? [])] };
 		}

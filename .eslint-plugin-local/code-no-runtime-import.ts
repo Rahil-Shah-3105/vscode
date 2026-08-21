@@ -7,6 +7,7 @@ import { TSESTree } from '@typescript-eslint/typescript-estree';
 import * as eslint from 'eslint';
 import { dirname, join, relative } from 'path';
 import minimatch from 'minimatch';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { createImportRuleListener } from './utils.ts';
 
 export default new class implements eslint.Rule.RuleModule {
@@ -31,12 +32,16 @@ export default new class implements eslint.Rule.RuleModule {
 
 	create(context: eslint.Rule.RuleContext): eslint.Rule.RuleListener {
 		let fileRelativePath = relative(dirname(import.meta.dirname), context.filename);
+		consoleObservableLogger.debug(`create(context=${context}): fileRelativePath → ${fileRelativePath}`);
 		if (!fileRelativePath.endsWith('/')) {
+			consoleObservableLogger.debug(`>>> Entering create(context=${context})`);
+			consoleObservableLogger.debug(`<<< Exiting create(context=${context})`);
 			fileRelativePath += '/';
 		}
 		const ruleArgs = context.options[0] as Record<string, string[]>;
 
 		const matchingKey = Object.keys(ruleArgs).find(key => fileRelativePath.startsWith(key) || minimatch(fileRelativePath, key));
+		consoleObservableLogger.debug(`create(context=${context}): matchingKey → ${matchingKey}`);
 		if (!matchingKey) {
 			// nothing
 			return {};

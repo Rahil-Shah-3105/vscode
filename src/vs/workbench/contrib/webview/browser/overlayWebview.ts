@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -66,17 +67,23 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 		@IContextKeyService private readonly _baseContextKeyService: IContextKeyService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(initInfo=${initInfo},_layoutService=${_layoutService},_webviewService=${_webviewService},_baseContextKeyService=${_baseContextKeyService})`);
 
 		this.providedViewType = initInfo.providedViewType;
 		this.origin = initInfo.origin ?? generateUuid();
+		consoleObservableLogger.debug(`constructor(initInfo=${initInfo},_layoutService=${_layoutService},_webviewService=${_webviewService},_baseContextKeyService=${_baseContextKeyService}): this.providedViewType → ${this.providedViewType}`);
 
 		this._title = initInfo.title;
 		this._extension = initInfo.extension;
 		this._options = initInfo.options;
+		consoleObservableLogger.debug(`constructor(initInfo=${initInfo},_layoutService=${_layoutService},_webviewService=${_webviewService},_baseContextKeyService=${_baseContextKeyService}): this._title → ${this._title}`);
+		consoleObservableLogger.debug(`constructor(initInfo=${initInfo},_layoutService=${_layoutService},_webviewService=${_webviewService},_baseContextKeyService=${_baseContextKeyService}): this._contentOptions → ${this._contentOptions}`);
 		this._contentOptions = initInfo.contentOptions;
 	}
 
 	public get isFocused() {
+		consoleObservableLogger.debug('>>> Entering isFocused()');
+		consoleObservableLogger.debug('<<< Exiting isFocused()');
 		return !!this._webview.value?.isFocused;
 	}
 
@@ -86,11 +93,14 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 	public readonly onDidDispose = this._onDidDispose.event;
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._isDisposed = true;
 
 		this._overlayLayout?.dispose();
+		consoleObservableLogger.debug(`dispose(): this._isDisposed → ${this._isDisposed}`);
 		this._overlayLayout = undefined;
 
+		consoleObservableLogger.debug(`dispose(): this._overlayLayout → ${this._overlayLayout}`);
 		for (const msg of this._firstLoadPendingMessages) {
 			msg.resolve(false);
 		}
@@ -99,6 +109,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 		this._onDidDispose.fire();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	public get container(): HTMLElement {
@@ -110,6 +121,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 	}
 
 	private get overlayLayout() {
+		consoleObservableLogger.debug('>>> Entering overlayLayout()');
 		if (!this._overlayLayout) {
 			this._overlayLayout = new OverlayLayoutElement();
 			this._overlayLayout.content.style.visibility = 'hidden';
@@ -121,13 +133,16 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			// Webviews cannot be reparented in the dom as it will destroy their contents.
 			// Mount them to a high level node to avoid this depending on the active container.
 			const root = this._layoutService.getContainer(this.window);
+			consoleObservableLogger.warn(`overlayLayout(): root → ${root}`);
 			root.appendChild(this._overlayLayout.root);
 		}
 
+		consoleObservableLogger.debug('<<< Exiting overlayLayout()');
 		return this._overlayLayout;
 	}
 
 	public claim(owner: unknown, targetWindow: CodeWindow, scopedContextKeyService: IContextKeyService | undefined) {
+		consoleObservableLogger.debug(`>>> Entering claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService})`);
 		if (this._isDisposed) {
 			return;
 		}
@@ -144,16 +159,20 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			this._overlayLayout = undefined;
 		}
 
+		consoleObservableLogger.debug(`claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): this._overlayLayout → ${this._overlayLayout}`);
 		this._owner = owner;
 		this._windowId = targetWindow.vscodeWindowId;
+		consoleObservableLogger.debug(`claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): this._owner → ${this._owner}`);
 		this._show(targetWindow);
 
+		consoleObservableLogger.debug(`claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): this._windowId → ${this._windowId}`);
 		if (this._anchorState) {
 			this.overlayLayout.setAnchorElement(this._anchorState.anchorElement, { clippingContainer: this._anchorState.clippingContainer });
 		}
 
 		if (oldOwner !== owner) {
 			const contextKeyService = (scopedContextKeyService || this._baseContextKeyService);
+			consoleObservableLogger.debug(`claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): contextKeyService → ${contextKeyService}`);
 
 			// Explicitly clear before creating the new context.
 			// Otherwise we create the new context while the old one is still around
@@ -161,6 +180,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			this._scopedContextKeyService.value = contextKeyService.createScoped(this.container);
 
 			const wasFindVisible = this._findWidgetVisible?.get();
+			consoleObservableLogger.debug(`claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService}): wasFindVisible → ${wasFindVisible}`);
 			this._findWidgetVisible?.reset();
 			this._findWidgetVisible = KEYBINDING_CONTEXT_WEBVIEW_FIND_WIDGET_VISIBLE.bindTo(contextKeyService);
 			this._findWidgetVisible.set(!!wasFindVisible);
@@ -171,9 +191,11 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 			this._webview.value?.setContextKeyService(this._scopedContextKeyService.value);
 		}
+		consoleObservableLogger.debug(`<<< Exiting claim(owner=${owner},targetWindow=${targetWindow},scopedContextKeyService=${scopedContextKeyService})`);
 	}
 
 	public release(owner: unknown) {
+		consoleObservableLogger.debug(`>>> Entering release(owner=${owner})`);
 		if (this._owner !== owner) {
 			return;
 		}
@@ -182,6 +204,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 		this._owner = undefined;
 		if (this._overlayLayout) {
+			consoleObservableLogger.debug(`release(owner=${owner}): this._owner → ${this._owner}`);
 			this._overlayLayout.content.style.visibility = 'hidden';
 		}
 
@@ -194,6 +217,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			this._webview.clear();
 			this._webviewEvents.clear();
 		}
+		consoleObservableLogger.debug(`<<< Exiting release(owner=${owner})`);
 	}
 
 	public setAnchorElement(anchorElement: HTMLElement, clippingContainer?: HTMLElement) {
@@ -203,6 +227,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 	}
 
 	private _show(targetWindow: CodeWindow) {
+		consoleObservableLogger.debug(`>>> Entering _show(targetWindow=${targetWindow})`);
 		if (this._isDisposed) {
 			throw new Error('OverlayWebview is disposed');
 		}
@@ -217,8 +242,10 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 				extension: this.extension,
 			});
 			this._webview.value = webview;
+			consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): webview → ${webview}`);
 			webview.state = this._state;
 
+			consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): webview.state → ${webview.state}`);
 			if (this._scopedContextKeyService.value) {
 				this._webview.value.setContextKeyService(this._scopedContextKeyService.value);
 			}
@@ -229,6 +256,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 			if (this._options.tryRestoreScrollPosition) {
 				webview.initialScrollProgress = this._initialScrollProgress;
+				consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): webview.initialScrollProgress → ${webview.initialScrollProgress}`);
 			}
 
 			this._findWidgetEnabled?.set(!!this.options.enableFindWidget);
@@ -251,11 +279,13 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			this._webviewEvents.add(webview.onDidScroll(x => {
 				this._initialScrollProgress = x.scrollYPercentage;
 				this._onDidScroll.fire(x);
+				consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): this._initialScrollProgress → ${this._initialScrollProgress}`);
 			}));
 
 			this._webviewEvents.add(webview.onDidUpdateState(state => {
 				this._state = state;
 				this._onDidUpdateState.fire(state);
+				consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): this._state → ${this._state}`);
 			}));
 
 			if (this._isFirstLoad) {
@@ -265,6 +295,7 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			}
 			this._isFirstLoad = false;
 			this._firstLoadPendingMessages.clear();
+			consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): this._isFirstLoad → ${this._isFirstLoad}`);
 		}
 
 		// https://github.com/microsoft/vscode/issues/157424
@@ -274,37 +305,45 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 			this._shouldShowFindWidgetOnRestore = false;
 		}
 
+		consoleObservableLogger.debug(`_show(targetWindow=${targetWindow}): this._shouldShowFindWidgetOnRestore → ${this._shouldShowFindWidgetOnRestore}`);
 		if (this._overlayLayout) {
 			this._overlayLayout.content.style.visibility = 'visible';
+			consoleObservableLogger.debug(`<<< Exiting _show(targetWindow=${targetWindow})`);
 		}
 	}
 
 	public setHtml(html: string) {
+		consoleObservableLogger.debug(`>>> Entering setHtml(html=${html})`);
 		this._html = html;
 		this._withWebview(webview => webview.setHtml(html));
 	}
 
 	public setTitle(title: string) {
+		consoleObservableLogger.debug(`>>> Entering setTitle(title=${title})`);
 		this._title = title;
 		this._withWebview(webview => webview.setTitle(title));
 	}
 
 	public get initialScrollProgress(): number { return this._initialScrollProgress; }
 	public set initialScrollProgress(value: number) {
+		consoleObservableLogger.debug(`>>> Entering initialScrollProgress(value=${value})`);
 		this._initialScrollProgress = value;
 		this._withWebview(webview => webview.initialScrollProgress = value);
 	}
 
 	public get state(): string | undefined { return this._state; }
 	public set state(value: string | undefined) {
+		consoleObservableLogger.debug(`>>> Entering state(value=${value})`);
 		this._state = value;
 		this._withWebview(webview => webview.state = value);
 	}
 
 	public get extension(): WebviewExtensionDescription | undefined { return this._extension; }
 	public set extension(value: WebviewExtensionDescription | undefined) {
+		consoleObservableLogger.debug(`>>> Entering extension(value=${value})`);
 		this._extension = value;
 		this._withWebview(webview => webview.extension = value);
+		consoleObservableLogger.debug(`extension(value=${value}): this._extension → ${this._extension}`);
 	}
 
 	public get options(): WebviewOptions { return this._options; }
@@ -312,12 +351,16 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 	public get contentOptions(): WebviewContentOptions { return this._contentOptions; }
 	public set contentOptions(value: WebviewContentOptions) {
+		consoleObservableLogger.debug(`>>> Entering contentOptions(value=${value})`);
 		this._contentOptions = value;
 		this._withWebview(webview => webview.contentOptions = value);
+		consoleObservableLogger.debug(`contentOptions(value=${value}): this._contentOptions → ${this._contentOptions}`);
 	}
 
 	public set localResourcesRoot(resources: URI[]) {
+		consoleObservableLogger.debug(`>>> Entering localResourcesRoot(resources=${resources})`);
 		this._withWebview(webview => webview.localResourcesRoot = resources);
+		consoleObservableLogger.debug(`<<< Exiting localResourcesRoot(resources=${resources})`);
 	}
 
 	private readonly _onDidFocus = this._register(new Emitter<void>());
@@ -351,12 +394,15 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 
 	public async postMessage(message: unknown, transfer?: readonly ArrayBuffer[]): Promise<boolean> {
 		if (this._webview.value) {
+			consoleObservableLogger.debug(`>>> Entering postMessage(message=${message},transfer=${transfer})`);
+			consoleObservableLogger.debug(`<<< Exiting postMessage(message=${message},transfer=${transfer})`);
 			return this._webview.value.postMessage(message, transfer);
 		}
 
 		if (this._isFirstLoad) {
 			let resolve: (x: boolean) => void;
 			const p = new Promise<boolean>(r => resolve = r);
+			consoleObservableLogger.debug(`postMessage(message=${message},transfer=${transfer}): p → ${p}`);
 			this._firstLoadPendingMessages.add({ message, transfer, resolve: resolve! });
 			return p;
 		}
@@ -374,15 +420,19 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 	redo(): void { this._webview.value?.redo(); }
 
 	showFind(animated = true) {
+		consoleObservableLogger.debug(`>>> Entering showFind(animated=${animated})`);
 		if (this._webview.value) {
 			this._webview.value.showFind(animated);
 			this._findWidgetVisible?.set(true);
+			consoleObservableLogger.debug(`<<< Exiting showFind(animated=${animated})`);
 		}
 	}
 
 	hideFind(animated = true) {
+		consoleObservableLogger.debug(`>>> Entering hideFind(animated=${animated})`);
 		this._findWidgetVisible?.reset();
 		this._webview.value?.hideFind(animated);
+		consoleObservableLogger.debug(`<<< Exiting hideFind(animated=${animated})`);
 	}
 
 	runFindAction(previous: boolean): void { this._webview.value?.runFindAction(previous); }
@@ -394,14 +444,20 @@ export class OverlayWebview extends Disposable implements IOverlayWebview {
 	}
 
 	windowDidDragStart() {
+		consoleObservableLogger.debug('>>> Entering windowDidDragStart()');
 		this._webview.value?.windowDidDragStart();
+		consoleObservableLogger.debug('<<< Exiting windowDidDragStart()');
 	}
 
 	windowDidDragEnd() {
+		consoleObservableLogger.debug('>>> Entering windowDidDragEnd()');
 		this._webview.value?.windowDidDragEnd();
+		consoleObservableLogger.debug('<<< Exiting windowDidDragEnd()');
 	}
 
 	setContextKeyService(contextKeyService: IContextKeyService) {
+		consoleObservableLogger.debug(`>>> Entering setContextKeyService(contextKeyService=${contextKeyService})`);
 		this._webview.value?.setContextKeyService(contextKeyService);
+		consoleObservableLogger.debug(`<<< Exiting setContextKeyService(contextKeyService=${contextKeyService})`);
 	}
 }

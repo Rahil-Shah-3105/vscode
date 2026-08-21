@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -13,5 +14,7 @@ export async function pickRemoteSource(options: PickRemoteSourceOptions = {}): P
 }
 
 export async function getRemoteSourceActions(url: string) {
+	logger.debug(`>>> Entering getRemoteSourceActions(url=${url})`);
+	logger.debug(`<<< Exiting getRemoteSourceActions(url=${url})`);
 	return GitBaseApi.getAPI().getRemoteSourceActions(url);
 }

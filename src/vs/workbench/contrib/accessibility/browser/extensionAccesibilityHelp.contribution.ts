@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,6 +19,7 @@ export class ExtensionAccessibilityHelpDialogContribution extends Disposable {
 	private _viewHelpDialogMap = this._register(new DisposableMap<string, IDisposable>());
 	constructor(@IKeybindingService keybindingService: IKeybindingService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IKeybindingService=${IKeybindingService})`);
 		this._register(Registry.as<IViewsRegistry>(Extensions.ViewsRegistry).onViewsRegistered(e => {
 			for (const view of e) {
 				for (const viewDescriptor of view.views) {
@@ -31,6 +33,7 @@ export class ExtensionAccessibilityHelpDialogContribution extends Disposable {
 			for (const viewDescriptor of e.views) {
 				if (viewDescriptor.accessibilityHelpContent) {
 					this._viewHelpDialogMap.get(viewDescriptor.id)?.dispose();
+					consoleObservableLogger.debug(`<<< Exiting constructor(IKeybindingService=${IKeybindingService})`);
 				}
 			}
 		}));
@@ -39,8 +42,11 @@ export class ExtensionAccessibilityHelpDialogContribution extends Disposable {
 
 function registerAccessibilityHelpAction(keybindingService: IKeybindingService, viewDescriptor: IViewDescriptor): IDisposable {
 	const disposableStore = new DisposableStore();
+	consoleObservableLogger.debug(`registerAccessibilityHelpAction(keybindingService=${keybindingService},viewDescriptor=${viewDescriptor}): disposableStore → ${disposableStore}`);
 	const content = viewDescriptor.accessibilityHelpContent?.value;
 	if (!content) {
+		consoleObservableLogger.debug(`>>> Entering registerAccessibilityHelpAction(keybindingService=${keybindingService},viewDescriptor=${viewDescriptor})`);
+		consoleObservableLogger.debug(`<<< Exiting registerAccessibilityHelpAction(keybindingService=${keybindingService},viewDescriptor=${viewDescriptor})`);
 		throw new Error('No content provided for the accessibility help dialog');
 	}
 	disposableStore.add(AccessibleViewRegistry.register({
@@ -50,6 +56,7 @@ function registerAccessibilityHelpAction(keybindingService: IKeybindingService, 
 		when: FocusedViewContext.isEqualTo(viewDescriptor.id),
 		getProvider: (accessor: ServicesAccessor) => {
 			const viewsService = accessor.get(IViewsService);
+			consoleObservableLogger.debug(`registerAccessibilityHelpAction(keybindingService=${keybindingService},viewDescriptor=${viewDescriptor}): viewsService → ${viewsService}`);
 			return new ExtensionContentProvider(
 				viewDescriptor.id,
 				{ type: AccessibleViewType.Help },

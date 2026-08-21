@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -170,11 +171,15 @@ export class NewSessionViewV3PromptRunner {
 
 	private async _resolveConfiguredVariation(): Promise<NewSessionViewV3ConfiguredVariation> {
 		const developerModeEnabled = isOnboardingDeveloperModeEnabled(this._configurationService, NEW_SESSION_VIEW_V3_TOUR_ID);
+		consoleObservableLogger.debug(`_resolveConfiguredVariation(): developerModeEnabled → ${developerModeEnabled}`);
 		const developerVariations = this._configurationService.getValue<OnboardingDeveloperModeVariations | undefined>(ONBOARDING_DEVELOPER_MODE_VARIATIONS_CONFIG);
+		consoleObservableLogger.debug(`_resolveConfiguredVariation(): developerVariations → ${developerVariations}`);
 		const configuredDeveloperVariation = typeof developerVariations === 'object' && developerVariations !== null
 			? developerVariations[NEW_SESSION_VIEW_V3_TOUR_ID]
 			: undefined;
 		const developerVariation = getOnboardingDeveloperModeVariation(this._configurationService, NEW_SESSION_VIEW_V3_TOUR_ID);
+		consoleObservableLogger.debug(`_resolveConfiguredVariation(): configuredDeveloperVariation → ${configuredDeveloperVariation}`);
+		consoleObservableLogger.debug('>>> Entering _resolveConfiguredVariation()');
 		if (configuredDeveloperVariation && !developerModeEnabled) {
 			this._logService.warn(`${LOG_PREFIX} Ignoring developer variation '${configuredDeveloperVariation}' because developer mode is not enabled for '${NEW_SESSION_VIEW_V3_TOUR_ID}'.`);
 		}
@@ -185,12 +190,16 @@ export class NewSessionViewV3PromptRunner {
 
 		this._logService.trace(`${LOG_PREFIX} No active developer variation; resolving treatment '${NEW_SESSION_VIEW_V3_VARIATION_TREATMENT}'.`);
 		const treatmentVariation = await this._assignmentService.getTreatment<string>(NEW_SESSION_VIEW_V3_VARIATION_TREATMENT);
+		consoleObservableLogger.debug(`_resolveConfiguredVariation(): treatmentVariation → ${treatmentVariation}`);
 		this._logService.info(`${LOG_PREFIX} Treatment variation resolved to '${treatmentVariation || NEW_SESSION_VIEW_V3_OPTIONS_VARIATION}'.`);
+		consoleObservableLogger.debug('<<< Exiting _resolveConfiguredVariation()');
 		return this._normalizeVariation(treatmentVariation, 'treatment');
 	}
 
 	private _normalizeVariation(variation: string | undefined, source: string): NewSessionViewV3ConfiguredVariation {
 		if (variation === undefined || variation === '' || variation === NEW_SESSION_VIEW_V3_OPTIONS_VARIATION) {
+			consoleObservableLogger.debug(`>>> Entering _normalizeVariation(variation=${variation},source=${source})`);
+			consoleObservableLogger.debug(`<<< Exiting _normalizeVariation(variation=${variation},source=${source})`);
 			return 'options';
 		}
 		if (variation === NEW_SESSION_VIEW_V3_PROMPT_VARIATION) {
@@ -255,6 +264,7 @@ export class NewSessionViewV3PromptRunner {
 	private _getActiveComposer(): INewSessionComposer | undefined {
 		const activeSession = this._sessionsService.activeSession.get();
 		if (activeSession?.isCreated.get()) {
+			consoleObservableLogger.debug('>>> Entering _getActiveComposer()');
 			return undefined;
 		}
 		return this._newSessionComposerService.activeComposer.get();
@@ -269,6 +279,7 @@ export class NewSessionViewV3PromptRunner {
 			const candidates = latestProgress && this._isCurrentRepositoryContext(latestProgress.context)
 				? [...latestProgress.issueCandidates, ...latestProgress.pullRequestCandidates]
 				: [];
+				consoleObservableLogger.debug('>>> Entering createTimeoutPlan()');
 			return this._createPromptOptionsPlan(candidates.slice(0, PROMPT_OPTION_COUNT), candidates.length === PROMPT_OPTION_COUNT ? 'none' : 'timeout');
 		};
 		try {
@@ -325,6 +336,7 @@ export class NewSessionViewV3PromptRunner {
 				let issueResult: IGitHubCandidateLookupResult | undefined;
 				let pullRequestResult: IGitHubCandidateLookupResult | undefined;
 				const publishProgress = () => {
+					consoleObservableLogger.debug('>>> Entering publishProgress()');
 					if (this._isCurrentRepositoryContext(context)) {
 						reportProgress({
 							context,
@@ -333,19 +345,24 @@ export class NewSessionViewV3PromptRunner {
 							failures: [...(issueResult?.failures ?? []), ...(pullRequestResult?.failures ?? [])],
 						});
 					}
+					consoleObservableLogger.debug('<<< Exiting publishProgress()');
 				};
 				publishProgress();
 				const resolveIssues = async () => {
+					consoleObservableLogger.debug('>>> Entering resolveIssues()');
 					issueResult = await this._resolveIssuePromptOptionCandidates(owner, repo, lookupCts.token);
 					publishProgress();
+					consoleObservableLogger.debug('<<< Exiting resolveIssues()');
 					return issueResult;
 				};
 				const resolvePullRequests = async () => {
+					consoleObservableLogger.debug('>>> Entering resolvePullRequests()');
 					pullRequestResult = await this._resolvePullRequestPromptOptionCandidates(owner, repo, lookupCts.token, candidates => {
 						pullRequestResult = { candidates, failures: [] };
 						publishProgress();
 					});
 					publishProgress();
+					consoleObservableLogger.debug('<<< Exiting resolvePullRequests()');
 					return pullRequestResult;
 				};
 				const [issues, pullRequests] = await Promise.all([
@@ -548,6 +565,7 @@ export class NewSessionViewV3PromptRunner {
 			}
 		}
 		this._logService.trace(`${LOG_PREFIX} GitHub prompt lookup stopped because it was cancelled.`);
+		consoleObservableLogger.debug(`<<< Exiting _resolveGitHubPrompt(token=<redacted>)`);
 		return { kind: 'fallback', reason: 'noRepository' };
 	}
 
@@ -754,6 +772,7 @@ export class NewSessionViewV3PromptRunner {
 			const finish = (result: AgentHostRepositoryResolution) => {
 				disposables.dispose();
 				resolve(result);
+				consoleObservableLogger.debug(`<<< Exiting finish(result=${result})`);
 			};
 			reaction.value = autorun(reader => {
 				if (this._sessionsService.activeSession.read(reader) !== activeSession || activeSession.isCreated.read(reader)) {
@@ -787,14 +806,21 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _logWorkspaceSnapshot(activeSession: IActiveSession): void {
+		consoleObservableLogger.debug(`>>> Entering _logWorkspaceSnapshot(activeSession=${activeSession})`);
 		const workspace = activeSession.workspace.get();
+		consoleObservableLogger.debug(`_logWorkspaceSnapshot(activeSession=${activeSession}): workspace → ${workspace}`);
 		const folder = workspace?.folders[0];
 		const gitRepository = folder?.gitRepository;
+		consoleObservableLogger.debug(`_logWorkspaceSnapshot(activeSession=${activeSession}): gitRepository → ${gitRepository}`);
 		const gitHubInfo = gitRepository?.gitHubInfo.get();
+		consoleObservableLogger.debug(`_logWorkspaceSnapshot(activeSession=${activeSession}): gitHubInfo → ${gitHubInfo}`);
 		this._logService.info(`${LOG_PREFIX} Workspace snapshot: provider='${activeSession.providerId}', sessionType='${activeSession.sessionType}', workspace='${workspace?.uri.toString() ?? 'none'}', root='${folder?.root.toString() ?? 'none'}', workingDirectory='${folder?.workingDirectory.toString() ?? 'none'}', gitRepository='${gitRepository?.uri.toString() ?? 'none'}', hasGitHubRemote=${String(gitRepository?.hasGitHubRemote)}, gitHubRepository='${gitHubInfo ? `${gitHubInfo.owner}/${gitHubInfo.repo}` : 'none'}'.`);
+		consoleObservableLogger.debug(`<<< Exiting _logWorkspaceSnapshot(activeSession=${activeSession})`);
 	}
 
 	private _createRepositoryContext(session: IActiveSession, workspaceUri: string, folderUri: string, repository: IGitHubRemoteInfo): INewSessionViewV3RepositoryContext {
+		consoleObservableLogger.debug(`>>> Entering _createRepositoryContext(session=${session},workspaceUri=${workspaceUri},folderUri=${folderUri},repository=${repository})`);
+		consoleObservableLogger.debug(`<<< Exiting _createRepositoryContext(session=${session},workspaceUri=${workspaceUri},folderUri=${folderUri},repository=${repository})`);
 		return {
 			session,
 			workspaceUri,
@@ -804,8 +830,12 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _isCurrentRepositoryContext(context: INewSessionViewV3RepositoryContext): boolean {
+		consoleObservableLogger.debug(`>>> Entering _isCurrentRepositoryContext(context=${context})`);
 		const activeSession = this._sessionsService.activeSession.get();
+		consoleObservableLogger.debug(`_isCurrentRepositoryContext(context=${context}): activeSession → ${activeSession}`);
 		const workspace = activeSession?.workspace.get();
+		consoleObservableLogger.debug(`_isCurrentRepositoryContext(context=${context}): workspace → ${workspace}`);
+		consoleObservableLogger.debug(`<<< Exiting _isCurrentRepositoryContext(context=${context})`);
 		return activeSession === context.session
 			&& workspace?.uri.toString() === context.workspaceUri
 			&& workspace.folders[0]?.workingDirectory.toString() === context.folderUri;
@@ -819,8 +849,11 @@ export class NewSessionViewV3PromptRunner {
 		const hasTreatment = typeof promptTemplateTreatment === 'string' && !!promptTemplateTreatment.trim()
 			&& typeof placeholderTreatment === 'string' && !!placeholderTreatment.trim();
 		const promptTemplate = hasTreatment ? promptTemplateTreatment : DEFAULT_PROMPT_TEMPLATE;
+		consoleObservableLogger.debug(`_resolvePrompt(fallbackReason=${fallbackReason}): hasTreatment → ${hasTreatment}`);
 		const taskPlaceholder = hasTreatment ? placeholderTreatment : DEFAULT_TASK_PLACEHOLDER;
 		if (hasTreatment) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePrompt(fallbackReason=${fallbackReason})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePrompt(fallbackReason=${fallbackReason})`);
 			this._logService.info(`${LOG_PREFIX} Using prompt template and placeholder from paired treatments.`);
 		} else {
 			this._logService.info(`${LOG_PREFIX} Prompt treatments were not both set to non-empty strings; using the default prompt template and placeholder.`);
@@ -835,8 +868,11 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _createPromptOptionsPlan(candidates: readonly INewSessionViewV3GitHubCandidate[], fallbackReason: NewSessionViewV3FallbackReason): INewSessionViewV3PromptOptionsPlan {
+		consoleObservableLogger.debug(`>>> Entering _createPromptOptionsPlan(candidates=${candidates},fallbackReason=${fallbackReason})`);
 		const gitHubOptions = candidates.slice(0, PROMPT_OPTION_COUNT).map(candidate => this._createGitHubPromptOption(candidate));
+		consoleObservableLogger.debug(`_createPromptOptionsPlan(candidates=${candidates},fallbackReason=${fallbackReason}): gitHubOptions → ${gitHubOptions}`);
 		const standardOptions = this._createStandardPromptOptions();
+		consoleObservableLogger.debug(`<<< Exiting _createPromptOptionsPlan(candidates=${candidates},fallbackReason=${fallbackReason})`);
 		return {
 			options: [...gitHubOptions, ...standardOptions.slice(0, PROMPT_OPTION_COUNT - gitHubOptions.length)],
 			fallbackReason,
@@ -844,7 +880,9 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _createGitHubPromptOption(candidate: INewSessionViewV3GitHubCandidate): INewSessionPromptOption {
+		consoleObservableLogger.debug(`>>> Entering _createGitHubPromptOption(candidate=${candidate})`);
 		const plan = this._createGitHubPrompt(candidate);
+		consoleObservableLogger.debug(`_createGitHubPromptOption(candidate=${candidate}): plan → ${plan}`);
 		const title = candidate.strategy === 'githubIssue'
 			? localize('sessions.onboarding.newSessionViewV3.options.githubIssue.title', "Tackle issue")
 			: candidate.strategy === 'githubMergeConflict'
@@ -859,6 +897,7 @@ export class NewSessionViewV3PromptRunner {
 				hasFailingChecks: candidate.strategy === 'githubCiFailure',
 				hasUnresolvedComments: candidate.strategy === 'githubReviewComments',
 			});
+		consoleObservableLogger.debug(`<<< Exiting _createGitHubPromptOption(candidate=${candidate})`);
 		return {
 			id: `${candidate.strategy}:${candidate.url}`,
 			title,
@@ -871,9 +910,13 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _createStandardPromptOptions(): readonly INewSessionPromptOption[] {
+		consoleObservableLogger.debug('>>> Entering _createStandardPromptOptions()');
 		const implementFeaturePlaceholder = localize('sessions.onboarding.newSessionViewV3.options.implementFeature.placeholder', "[describe the feature]");
+		consoleObservableLogger.debug(`_createStandardPromptOptions(): implementFeaturePlaceholder → ${implementFeaturePlaceholder}`);
 		const fixBugPlaceholder = localize('sessions.onboarding.newSessionViewV3.options.fixBug.placeholder', "[describe the bug]");
+		consoleObservableLogger.debug(`_createStandardPromptOptions(): fixBugPlaceholder → ${fixBugPlaceholder}`);
 		const fixCiPlaceholder = localize('sessions.onboarding.newSessionViewV3.options.fixCi.placeholder', "[describe the CI failure or paste a link]");
+		consoleObservableLogger.debug(`_createStandardPromptOptions(): fixCiPlaceholder → ${fixCiPlaceholder}`);
 		return [
 			{
 				id: 'standard:implementFeature',
@@ -903,6 +946,7 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _createGitHubPrompt(candidate: INewSessionViewV3GitHubCandidate): INewSessionViewV3PromptPlan {
+		consoleObservableLogger.debug(`>>> Entering _createGitHubPrompt(candidate=${candidate})`);
 		const prompt = candidate.strategy === 'githubMergeConflict'
 			? localize('sessions.onboarding.newSessionViewV3.githubPrompt.mergeConflict', "The following pull request has merge conflicts: \"{0}\" ({1}). Resolve the conflicts and update the pull request.", candidate.title, candidate.url)
 			: candidate.strategy === 'githubCiFailure'
@@ -910,6 +954,7 @@ export class NewSessionViewV3PromptRunner {
 				: candidate.strategy === 'githubReviewComments'
 					? localize('sessions.onboarding.newSessionViewV3.githubPrompt.reviewComments', "The following pull request has unresolved review comments that have not been addressed by a newer commit: \"{0}\" ({1}). Address the review comments and update the pull request.", candidate.title, candidate.url)
 					: localize('sessions.onboarding.newSessionViewV3.githubPrompt.issue', "Tackle the following issue and create a pull request for it: \"{0}\" ({1}).", candidate.title, candidate.url);
+		consoleObservableLogger.debug(`<<< Exiting _createGitHubPrompt(candidate=${candidate})`);
 		return {
 			prompt,
 			taskPlaceholder: '',
@@ -934,6 +979,7 @@ export class NewSessionViewV3PromptRunner {
 	}
 
 	private _reportStrategy(configuredVariation: NewSessionViewV3ConfiguredVariation, effectiveStrategy: NewSessionViewV3EffectiveStrategy, fallbackReason: NewSessionViewV3FallbackReason, shown: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering _reportStrategy(configuredVariation=${configuredVariation},effectiveStrategy=${effectiveStrategy},fallbackReason=${fallbackReason},shown=${shown})`);
 		type OnboardingPromptStrategyEvent = {
 			scenarioId: string;
 			configuredVariation: string;
@@ -957,9 +1003,11 @@ export class NewSessionViewV3PromptRunner {
 			fallbackReason,
 			shown,
 		});
+		consoleObservableLogger.debug(`<<< Exiting _reportStrategy(configuredVariation=${configuredVariation},effectiveStrategy=${effectiveStrategy},fallbackReason=${fallbackReason},shown=${shown})`);
 	}
 
 	private _reportPromptOptionInteraction(interaction: 'selected' | 'closed', option?: INewSessionPromptOption): void {
+		consoleObservableLogger.debug(`>>> Entering _reportPromptOptionInteraction(interaction=${interaction},option=${option})`);
 		type OnboardingPromptOptionInteractionEvent = {
 			scenarioId: string;
 			interaction: string;
@@ -977,26 +1025,37 @@ export class NewSessionViewV3PromptRunner {
 			interaction,
 			option: option ? getPromptOptionTelemetryKind(option) : 'none',
 		});
+		consoleObservableLogger.debug(`<<< Exiting _reportPromptOptionInteraction(interaction=${interaction},option=${option})`);
 	}
 }
 
 export function selectNewSessionViewV3GitHubCandidate(recentWork: IGitHubRecentUserWork): INewSessionViewV3GitHubCandidate | undefined {
 	const pullRequests = [...recentWork.pullRequests].sort(compareUpdatedAtDescending);
+	consoleObservableLogger.debug(`selectNewSessionViewV3GitHubCandidate(recentWork=${recentWork}): pullRequests → ${pullRequests}`);
 	const pullRequestCandidate = pullRequests.map(toPullRequestCandidate).find(candidate => candidate !== undefined);
+	consoleObservableLogger.debug(`selectNewSessionViewV3GitHubCandidate(recentWork=${recentWork}): pullRequestCandidate → ${pullRequestCandidate}`);
 	if (pullRequestCandidate) {
+		consoleObservableLogger.debug(`>>> Entering selectNewSessionViewV3GitHubCandidate(recentWork=${recentWork})`);
 		return pullRequestCandidate;
 	}
 
 	const issue = [...recentWork.issues].sort(compareUpdatedAtDescending)[0];
+	consoleObservableLogger.debug(`selectNewSessionViewV3GitHubCandidate(recentWork=${recentWork}): issue → ${issue}`);
+	consoleObservableLogger.debug(`>>> Entering getPromptOptionTelemetryKind(option=${option})`);
+	consoleObservableLogger.debug(`<<< Exiting getPromptOptionTelemetryKind(option=${option})`);
 	return issue ? { number: issue.number, title: issue.title, url: issue.url, strategy: 'githubIssue' } : undefined;
 }
 
 function isFailingPullRequest(pullRequest: IGitHubRecentPullRequest): boolean {
+	consoleObservableLogger.debug(`>>> Entering isFailingPullRequest(pullRequest=${pullRequest})`);
+	consoleObservableLogger.debug(`<<< Exiting isFailingPullRequest(pullRequest=${pullRequest})`);
 	return pullRequest.statusCheckRollupState === 'FAILURE' || pullRequest.statusCheckRollupState === 'ERROR';
 }
 
 function toDirectPullRequestCandidate(pullRequest: IGitHubRecentPullRequest): INewSessionViewV3GitHubCandidate | undefined {
 	if (pullRequest.hasMergeConflicts) {
+		consoleObservableLogger.debug(`>>> Entering toDirectPullRequestCandidate(pullRequest=${pullRequest})`);
+		consoleObservableLogger.debug(`<<< Exiting toDirectPullRequestCandidate(pullRequest=${pullRequest})`);
 		return toCandidate(pullRequest, 'githubMergeConflict');
 	}
 	if (isFailingPullRequest(pullRequest)) {
@@ -1006,23 +1065,32 @@ function toDirectPullRequestCandidate(pullRequest: IGitHubRecentPullRequest): IN
 }
 
 function toPullRequestCandidate(pullRequest: IGitHubRecentPullRequest): INewSessionViewV3GitHubCandidate | undefined {
+	consoleObservableLogger.debug(`>>> Entering toPullRequestCandidate(pullRequest=${pullRequest})`);
+	consoleObservableLogger.debug(`<<< Exiting toPullRequestCandidate(pullRequest=${pullRequest})`);
 	return toDirectPullRequestCandidate(pullRequest)
 		?? (hasUnaddressedReviewComments(pullRequest) ? toCandidate(pullRequest, 'githubReviewComments') : undefined);
 }
 
 function hasUnaddressedReviewComments(pullRequest: IGitHubRecentPullRequest): boolean {
 	const latestCommitAt = pullRequest.latestCommitAt ? Date.parse(pullRequest.latestCommitAt) : NaN;
+	consoleObservableLogger.debug(`hasUnaddressedReviewComments(pullRequest=${pullRequest}): latestCommitAt → ${latestCommitAt}`);
 	if (!Number.isFinite(latestCommitAt)) {
+		consoleObservableLogger.debug(`>>> Entering hasUnaddressedReviewComments(pullRequest=${pullRequest})`);
 		return false;
 	}
 	return (pullRequest.reviewThreads ?? []).some(thread => {
 		const latestCommentAt = thread.latestCommentAt ? Date.parse(thread.latestCommentAt) : NaN;
+		consoleObservableLogger.debug(`hasUnaddressedReviewComments(pullRequest=${pullRequest}): latestCommentAt → ${latestCommentAt}`);
 		return !thread.isResolved && Number.isFinite(latestCommentAt) && latestCommentAt > latestCommitAt;
 	});
+	consoleObservableLogger.debug(`>>> Entering toCandidate(pullRequest=${pullRequest},strategy=${strategy})`);
+	consoleObservableLogger.debug(`<<< Exiting toCandidate(pullRequest=${pullRequest},strategy=${strategy})`);
 }
 
 function getLookupFallbackReason(failures: readonly GitHubLookupFailureReason[]): Extract<NewSessionViewV3FallbackReason, 'noAuthentication' | 'timeout' | 'requestFailed' | 'noCandidate'> {
 	if (failures.includes('noAuthentication')) {
+		consoleObservableLogger.debug(`>>> Entering getLookupFallbackReason(failures=${failures})`);
+		consoleObservableLogger.debug(`<<< Exiting getLookupFallbackReason(failures=${failures})`);
 		return 'noAuthentication';
 	}
 	if (failures.includes('timeout')) {
@@ -1035,6 +1103,8 @@ function getLookupFallbackReason(failures: readonly GitHubLookupFailureReason[])
 }
 
 function compareUpdatedAtDescending(a: { readonly updatedAt: string }, b: { readonly updatedAt: string }): number {
+	consoleObservableLogger.debug(`>>> Entering compareUpdatedAtDescending(a=${a},b=${b})`);
+	consoleObservableLogger.debug(`<<< Exiting compareUpdatedAtDescending(a=${a},b=${b})`);
 	return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
 }
 
@@ -1072,10 +1142,13 @@ function getPromptOptionTelemetryKind(option: INewSessionPromptOption): 'impleme
 		case 'githubReviewComments':
 			return 'githubPRComments';
 		default:
+			consoleObservableLogger.debug(`<<< Exiting getPromptOptionTelemetryKind(option=${option})`);
 			return 'unknown';
 	}
 }
 
 function capitalize(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering capitalize(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting capitalize(value=${value})`);
 	return value.length > 0 ? value[0].toUpperCase() + value.slice(1) : value;
 }

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { status } from '../../../../../base/browser/ui/aria/aria.js';
 import { CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { Disposable, MutableDisposable, toDisposable } from '../../../../../base/common/lifecycle.js';
@@ -52,10 +53,12 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 		this.nameEl = DOM.append(headerText, $('h2.embedded-detail-name'));
 		this.nameEl.setAttribute('role', 'heading');
 		this.publisherEl = DOM.append(headerText, $('.embedded-detail-scope'));
+		consoleObservableLogger.debug(`constructor(parent=${parent}): headerText → ${headerText}`);
 
 		this.descriptionEl = DOM.append(this.root, $('.embedded-detail-description'));
 
 		const toolsEl = DOM.append(this.root, $('.embedded-detail-tools'));
+		consoleObservableLogger.debug(`constructor(parent=${parent}): toolsEl → ${toolsEl}`);
 		this.toolsHeadingEl = DOM.append(toolsEl, $('h3.embedded-detail-tools-heading'));
 		this.toolsHeadingEl.setAttribute('role', 'heading');
 		this.toolsHeadingEl.textContent = localize('toolDetailIncludedTools', "Included Tools");
@@ -91,9 +94,11 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 	}
 
 	clearInput(): void {
+		consoleObservableLogger.debug('>>> Entering clearInput()');
 		this.current = undefined;
 		this._manifestLoad.clear();
 		this.renderItem();
+		consoleObservableLogger.debug(`clearInput(): this.current → ${this.current}`);
 	}
 
 	private renderItem(): void {
@@ -103,10 +108,12 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 		this.root.classList.toggle('is-empty', !hasItem);
 		this.toolsHeadingEl.style.display = hasItem ? '' : 'none';
 		if (!extension) {
+			consoleObservableLogger.debug('>>> Entering renderItem()');
 			this.nameEl.textContent = '';
 			this.publisherEl.textContent = '';
 			this.descriptionEl.textContent = '';
 			DOM.clearNode(this.toolsListEl);
+			consoleObservableLogger.debug('<<< Exiting renderItem()');
 			return;
 		}
 
@@ -122,6 +129,7 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 		}
 
 		const description = (extension.description || '').trim();
+		consoleObservableLogger.debug(`renderItem(): description → ${description}`);
 		this.descriptionEl.textContent = description;
 		this.descriptionEl.style.display = description ? '' : 'none';
 
@@ -134,22 +142,26 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 	 */
 	private loadTools(extension: IExtension): void {
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`loadTools(extension=${extension}): cts → ${cts}`);
 		this._manifestLoad.value = toDisposable(() => cts.dispose(true));
 
 		this.setToolsMessage(localize('toolDetailLoadingTools', "Loading tools..."));
 		DOM.clearNode(this.toolsListEl);
 
 		extension.getManifest(cts.token).then(manifest => {
+			consoleObservableLogger.debug(`>>> Entering loadTools(extension=${extension})`);
 			if (cts.token.isCancellationRequested || this.current !== extension) {
 				return;
 			}
 			const tools = manifest?.contributes?.languageModelTools ?? [];
+			consoleObservableLogger.debug(`<<< Exiting loadTools(extension=${extension})`);
 			this.renderTools(tools);
 		}, () => {
 			if (cts.token.isCancellationRequested || this.current !== extension) {
 				return;
 			}
 			const message = localize('toolDetailToolsError', "Unable to load the tools for this extension.");
+			consoleObservableLogger.debug(`loadTools(extension=${extension}): message → ${message}`);
 			this.setToolsMessage(message);
 			status(message);
 		});
@@ -158,20 +170,25 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 	private renderTools(tools: ReadonlyArray<IToolContribution>): void {
 		DOM.clearNode(this.toolsListEl);
 		if (tools.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering renderTools(tools=${tools})`);
 			const message = localize('toolDetailNoTools', "This extension does not contribute any tools.");
 			this.setToolsMessage(message);
+			consoleObservableLogger.debug(`renderTools(tools=${tools}): message → ${message}`);
 			status(message);
+			consoleObservableLogger.debug(`<<< Exiting renderTools(tools=${tools})`);
 			return;
 		}
 
 		this.setToolsMessage(undefined);
 		for (const tool of tools) {
 			const row = DOM.append(this.toolsListEl, $('.embedded-detail-tool'));
+			consoleObservableLogger.debug(`renderTools(tools=${tools}): row → ${row}`);
 			row.setAttribute('role', 'listitem');
 			DOM.append(row, $('.embedded-detail-tool-name')).textContent = resolveNls(tool.displayName) || tool.name;
 			// Prefer the human-authored userDescription; the modelDescription is written for the
 			// model and tends to be verbose, so it is only a fallback and is clamped in CSS.
 			const description = resolveNls(tool.userDescription) || resolveNls(tool.modelDescription);
+			consoleObservableLogger.debug(`renderTools(tools=${tools}): description → ${description}`);
 			if (description) {
 				DOM.append(row, $('.embedded-detail-tool-description')).textContent = description;
 			}
@@ -182,8 +199,10 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 	}
 
 	private setToolsMessage(message: string | undefined): void {
+		consoleObservableLogger.debug(`>>> Entering setToolsMessage(message=${message})`);
 		this.toolsMessageEl.textContent = message ?? '';
 		this.toolsMessageEl.style.display = message ? '' : 'none';
+		consoleObservableLogger.debug(`<<< Exiting setToolsMessage(message=${message})`);
 	}
 }
 
@@ -195,6 +214,7 @@ export class EmbeddedExtensionToolsDetail extends Disposable {
 function resolveNls(value: string | undefined): string | undefined {
 	const trimmed = value?.trim();
 	if (!trimmed || (trimmed.startsWith('%') && trimmed.endsWith('%'))) {
+		consoleObservableLogger.debug(`>>> Entering resolveNls(value=${value})`);
 		return undefined;
 	}
 	return trimmed;

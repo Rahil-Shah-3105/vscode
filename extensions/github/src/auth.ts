@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,9 @@ export class AuthenticationError extends Error { }
 
 function getAgent(url: string | undefined = process.env.HTTPS_PROXY): Agent {
 	if (!url) {
+		logger.debug(`>>> Entering getAgent(url=${url})`);
+		logger.error(`Exception in getAgent(url=${url}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting getAgent(url=${url})`);
 		return globalAgent;
 	}
 
@@ -31,6 +35,7 @@ function getAgent(url: string | undefined = process.env.HTTPS_PROXY): Agent {
 const scopes = ['repo', 'workflow', 'user:email', 'read:user'];
 
 export async function getSession(): Promise<AuthenticationSession> {
+	logger.debug('>>> Entering getSession()');
 	return await authentication.getSession('github', scopes, { createIfNone: true });
 }
 
@@ -38,9 +43,11 @@ let _octokit: Promise<Octokit> | undefined;
 
 export function getOctokit(): Promise<Octokit> {
 	if (!_octokit) {
+		logger.debug('>>> Entering getOctokit()');
 		_octokit = getSession().then(async session => {
 			const token = session.accessToken;
 			const agent = getAgent();
+			logger.debug(`getOctokit(): agent → ${agent}`);
 
 			const { Octokit } = await import('@octokit/rest');
 
@@ -50,6 +57,7 @@ export function getOctokit(): Promise<Octokit> {
 				auth: `token ${token}`
 			});
 		}).then(null, async err => {
+		logger.debug('<<< Exiting getOctokit()');
 			_octokit = undefined;
 			throw err;
 		});
@@ -67,6 +75,7 @@ export class OctokitService {
 	private readonly _disposables = new DisposableStore();
 
 	constructor() {
+		logger.debug('>>> Entering constructor()');
 		this._disposables.add(this._onDidChangeSessions);
 		this._disposables.add(authentication.onDidChangeSessions(e => {
 			if (e.provider.id === 'github') {
@@ -79,8 +88,10 @@ export class OctokitService {
 	@sequentialize
 	public async getOctokitGraphql(): Promise<graphql> {
 		if (!this._octokitGraphql) {
+			logger.debug('>>> Entering getOctokitGraphql()');
 			try {
 				const session = await authentication.getSession('github', scopes, { silent: true });
+				logger.debug(`getOctokitGraphql(): session → ${session}`);
 
 				if (!session) {
 					throw new AuthenticationError('No GitHub authentication session available.');
@@ -100,7 +111,10 @@ export class OctokitService {
 
 				return this._octokitGraphql;
 			} catch (err) {
+				logger.error('Exception in getOctokitGraphql():', (err as Error).message, err);
 				this._octokitGraphql = undefined;
+				logger.debug(`getOctokitGraphql(): this._octokitGraphql → ${this._octokitGraphql}`);
+			logger.debug('<<< Exiting getOctokitGraphql()');
 				throw new AuthenticationError(err.message);
 			}
 		}
@@ -109,7 +123,9 @@ export class OctokitService {
 	}
 
 	dispose(): void {
+		logger.debug('>>> Entering dispose()');
 		this._octokitGraphql = undefined;
 		this._disposables.dispose();
+		logger.debug('<<< Exiting dispose()');
 	}
 }

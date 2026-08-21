@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -26,6 +27,7 @@ export class NativeMeteredConnectionService extends AbstractMeteredConnectionSer
 		this._channel = mainProcessService.getChannel(METERED_CONNECTION_CHANNEL);
 
 		const connection = (navigator as NavigatorWithConnection).connection;
+		consoleObservableLogger.debug(`constructor(configurationService=${configurationService},mainProcessService=${mainProcessService}): connection → ${connection}`);
 		if (connection) {
 			const onChange = () => this.setIsBrowserConnectionMetered(getIsBrowserConnectionMetered());
 			connection.addEventListener('change', onChange);
@@ -37,8 +39,10 @@ export class NativeMeteredConnectionService extends AbstractMeteredConnectionSer
 	 * Notify the main process about changes to the navigator connection state.
 	 */
 	protected override onChangeBrowserConnection(): void {
+		consoleObservableLogger.debug('>>> Entering onChangeBrowserConnection()');
 		super.onChangeBrowserConnection();
 		this._channel.call(MeteredConnectionCommand.SetIsBrowserConnectionMetered, this.isBrowserConnectionMetered);
+		consoleObservableLogger.debug('<<< Exiting onChangeBrowserConnection()');
 	}
 }
 

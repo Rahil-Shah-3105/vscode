@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -125,6 +126,8 @@ export interface IOpenerService {
  * component that is not aware of selections.
  */
 export function withSelection(uri: URI, selection: ITextEditorSelection): URI {
+	consoleObservableLogger.debug(`>>> Entering withSelection(uri=${uri},selection=${selection})`);
+	consoleObservableLogger.debug(`<<< Exiting withSelection(uri=${uri},selection=${selection})`);
 	return uri.with({ fragment: `${selection.startLineNumber},${selection.startColumn}${selection.endLineNumber ? `-${selection.endLineNumber}${selection.endColumn ? `,${selection.endColumn}` : ''}` : ''}` });
 }
 
@@ -142,6 +145,7 @@ export function extractSelection(uri: URI): { selection: ITextEditorSelection | 
 	let selection: ITextEditorSelection | undefined = undefined;
 	const match = /^L?(\d+)(?:,(\d+))?(-L?(\d+)(?:,(\d+))?)?/.exec(uri.fragment);
 	if (match) {
+		consoleObservableLogger.debug(`>>> Entering extractSelection(uri=${uri})`);
 		selection = {
 			startLineNumber: parseInt(match[1]),
 			startColumn: match[2] ? parseInt(match[2]) : 1,

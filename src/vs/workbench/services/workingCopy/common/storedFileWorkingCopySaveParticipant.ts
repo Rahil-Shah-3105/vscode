@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,8 +30,11 @@ export class StoredFileWorkingCopySaveParticipant extends Disposable {
 	}
 
 	addSaveParticipant(participant: IStoredFileWorkingCopySaveParticipant): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering addSaveParticipant(participant=${participant})`);
 		const remove = this.saveParticipants.push(participant);
+		consoleObservableLogger.debug(`addSaveParticipant(participant=${participant}): remove → ${remove}`);
 
+		consoleObservableLogger.debug(`<<< Exiting addSaveParticipant(participant=${participant})`);
 		return toDisposable(() => remove());
 	}
 
@@ -90,13 +94,16 @@ export class StoredFileWorkingCopySaveParticipant extends Disposable {
 		cts.dispose();
 
 		if (bubbleCancel) {
+			consoleObservableLogger.debug(`<<< Exiting participate(workingCopy=${workingCopy},context=${context},progress=${progress},token=<redacted>)`);
 			throw new CancellationError();
 		}
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.saveParticipants.clear();
 
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

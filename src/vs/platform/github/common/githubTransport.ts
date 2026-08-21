@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -132,8 +133,10 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 		private readonly _logService?: ILogService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(fetchFn=${fetchFn},_scheduler=${_scheduler},_allowInsecureLoopbackDownloads=${_allowInsecureLoopbackDownloads},_logService=${_logService})`);
 		this._fetch = fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 		this._queue = this._register(new GitHubRequestQueue());
+		consoleObservableLogger.info(`constructor(fetchFn=${fetchFn}, _scheduler=${_scheduler}, _allowInsecureLoopbackDownloads=${_allowInsecureLoopbackDownloads}, _logService=${_logService}): API call took ${Date.now() - _start} ms`);
 		this._rateLimits = this._register(new GitHubRateLimitCoordinator(_scheduler));
 	}
 
@@ -351,15 +354,20 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 
 	invalidateAccount(account: GitHubAccountHandle, reason?: unknown): void {
 		const accountKey = GitHubRequestQueue.accountKey(account);
+		consoleObservableLogger.debug(`invalidateAccount(account=${account},reason=${reason}): accountKey → ${accountKey}`);
 		const restRequests = [...this._inFlight.keys()].filter(key => key.startsWith(`${accountKey}\x00`)).length;
+		consoleObservableLogger.debug(`invalidateAccount(account=${account},reason=${reason}): restRequests → ${restRequests}`);
 		const graphQlRequests = [...this._graphQlInFlight.keys()].filter(key => key.startsWith(`${accountKey}\x00`)).length;
+		consoleObservableLogger.debug(`invalidateAccount(account=${account},reason=${reason}): graphQlRequests → ${graphQlRequests}`);
 		this._logService?.debug(`[GitHubTransport] Invalidating state for ${account.host} (REST requests: ${restRequests}, GraphQL requests: ${graphQlRequests})`);
 		this._queue.cancelAccount(account, reason);
 		this._rateLimits.clearAccount(account);
 		const cacheKeys: string[] = [];
 		for (const [key, entry] of this._restCache) {
+			consoleObservableLogger.debug(`>>> Entering invalidateAccount(account=${account},reason=${reason})`);
 			if (entry.accountKey === accountKey) {
 				cacheKeys.push(key);
+			consoleObservableLogger.debug(`<<< Exiting invalidateAccount(account=${account},reason=${reason})`);
 			}
 		}
 		for (const key of cacheKeys) {
@@ -384,6 +392,8 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 		this._restCache.clear();
 		this._redirects.clear();
 		for (const request of this._inFlight.values()) {
+			consoleObservableLogger.debug('>>> Entering clear()');
+			consoleObservableLogger.debug('<<< Exiting clear()');
 			request.controller.abort(new Error('GitHub transport state was cleared'));
 		}
 		this._inFlight.clear();
@@ -394,8 +404,10 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.clear();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	private async _executeRest<T>(
@@ -534,10 +546,13 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 
 	private async _fetchRestWithRedirects(account: GitHubAccountHandle, initialUrl: string, init: RequestInit, retry: boolean): Promise<Response> {
 		let url = this._redirects.get(initialUrl) ?? initialUrl;
+		consoleObservableLogger.debug(`_fetchRestWithRedirects(account=${account},initialUrl=${initialUrl},init=${init},retry=${retry}): url → ${url}`);
 		const initialOrigin = new URL(url).origin;
 		for (let redirectCount = 0; redirectCount <= maximumRedirects; redirectCount++) {
+			consoleObservableLogger.debug(`>>> Entering _fetchRestWithRedirects(account=${account},initialUrl=${initialUrl},init=${init},retry=${retry})`);
 			const response = await this._fetchWithRetry(url, init, retry);
 			if (![301, 302, 307, 308].includes(response.status)) {
+				consoleObservableLogger.debug(`_fetchRestWithRedirects(account=${account},initialUrl=${initialUrl},init=${init},retry=${retry}): response → ${response}`);
 				if (url !== initialUrl) {
 					this._redirects.set(initialUrl, url);
 				}
@@ -559,8 +574,10 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 	private async _fetchWithRetry(url: string, init: RequestInit, retry: boolean): Promise<Response> {
 		let failure: unknown;
 		for (let attempt = 0; attempt < (retry ? 2 : 1); attempt++) {
+			consoleObservableLogger.debug(`>>> Entering _fetchWithRetry(url=${url},init=${init},retry=${retry})`);
 			try {
 				const response = await this._fetch(url, init);
+				consoleObservableLogger.debug(`_fetchWithRetry(url=${url},init=${init},retry=${retry}): response → ${response}`);
 				if (retry && attempt === 0 && response.status >= 500) {
 					this._logService?.debug(`[GitHubTransport] Retrying ${formatRequestUrl(url)} after HTTP ${response.status}`);
 					await schedulerDelay(this._scheduler, 100 + this._scheduler.jitter(200), init.signal as AbortSignal);
@@ -568,6 +585,7 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 				}
 				return response;
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in _fetchWithRetry(url=${url},init=${init},retry=${retry}): ${(error as Error).message}`, error);
 				if ((init.signal as AbortSignal).aborted) {
 					throw error;
 				}
@@ -578,10 +596,13 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 				}
 			}
 		}
+		consoleObservableLogger.debug(`_fetchWithRetry(url=${url},init=${init},retry=${retry}): attempt → ${attempt}`);
 		throw new GitHubRequestError(`GitHub network request failed: ${String(failure)}`, 'network');
 	}
 
 	private _restCacheKey(account: GitHubAccountHandle, request: GitHubRestRequest, url: string): string {
+		consoleObservableLogger.debug(`>>> Entering _restCacheKey(account=${account},request=${request},url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting _restCacheKey(account=${account},request=${request},url=${url})`);
 		return [
 			GitHubRequestQueue.accountKey(account),
 			request.method,
@@ -593,6 +614,8 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 	}
 
 	private _restCoalescingKey(account: GitHubAccountHandle, request: GitHubRestRequest, url: string): string {
+		consoleObservableLogger.debug(`>>> Entering _restCoalescingKey(account=${account},request=${request},url=${url})`);
+		consoleObservableLogger.debug(`<<< Exiting _restCoalescingKey(account=${account},request=${request},url=${url})`);
 		return [
 			this._restCacheKey(account, request, url),
 			request.etag === false ? 'etag-disabled' : 'etag-enabled',
@@ -602,19 +625,27 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 
 	private _deleteRestRequest(key: string, request: ISharedRequest): void {
 		if (this._inFlight.get(key) === request) {
+			consoleObservableLogger.debug(`>>> Entering _deleteRestRequest(key=${key},request=${request})`);
 			this._inFlight.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting _deleteRestRequest(key=${key},request=${request})`);
 		}
 	}
 
 	private _deleteGraphQLRequest(key: string, request: ISharedGraphQLRequest): void {
 		if (this._graphQlInFlight.get(key) === request) {
+			consoleObservableLogger.debug(`>>> Entering _deleteGraphQLRequest(key=${key},request=${request})`);
 			this._graphQlInFlight.delete(key);
+			consoleObservableLogger.debug(`<<< Exiting _deleteGraphQLRequest(key=${key},request=${request})`);
 		}
 	}
 
 	private _httpError(prefix: string, response: Response, body: string): GitHubRequestError {
+		consoleObservableLogger.debug(`>>> Entering _httpError(prefix=${prefix},response=${response},body=${body})`);
 		const detail = formatErrorBody(body);
+		consoleObservableLogger.debug(`_httpError(prefix=${prefix},response=${response},body=${body}): detail → ${detail}`);
 		const message = `${prefix} - ${response.status} ${response.statusText}${detail ? ` - ${detail}` : ''}`;
+		consoleObservableLogger.debug(`_httpError(prefix=${prefix},response=${response},body=${body}): message → ${message}`);
+		consoleObservableLogger.debug(`<<< Exiting _httpError(prefix=${prefix},response=${response},body=${body})`);
 		return new GitHubRequestError(message, classifyHttpError(response.status, body), response.status, body);
 	}
 
@@ -650,7 +681,9 @@ export class GitHubTransport extends Disposable implements IGitHubTransport {
 	private _logRateLimit(account: GitHubAccountHandle, resource: string): void {
 		const state = this._rateLimits.getState(account, resource);
 		if (state) {
+			consoleObservableLogger.debug(`>>> Entering _logRateLimit(account=${account},resource=${resource})`);
 			this._logService?.trace(`[GitHubTransport] Rate limit ${resource} on ${account.host}: remaining=${state.remaining ?? 'unknown'}, limit=${state.limit ?? 'unknown'}, resetAt=${state.resetAt ?? 'unknown'}, blockedUntil=${state.blockedUntil ?? 'none'}`);
+			consoleObservableLogger.debug(`<<< Exiting _logRateLimit(account=${account},resource=${resource})`);
 		}
 	}
 
@@ -703,12 +736,14 @@ function classifyHttpError(statusCode: number, body: string): GitHubRequestError
 		case 422: return 'validation';
 		case 429: return 'rateLimit';
 		default: return statusCode >= 500 ? 'server' : 'unknown';
+		consoleObservableLogger.debug(`<<< Exiting classifyHttpError(statusCode=${statusCode},body=${body})`);
 	}
 }
 
 function formatErrorBody(body: string): string | undefined {
 	const normalized = body.replace(/\s+/g, ' ').trim();
 	if (!normalized) {
+		consoleObservableLogger.debug(`>>> Entering formatErrorBody(body=${body})`);
 		return undefined;
 	}
 	return normalized.length > maximumErrorBodyLength
@@ -718,9 +753,12 @@ function formatErrorBody(body: string): string | undefined {
 
 function readGraphQLRateLimit(data: unknown): { limit?: number; remaining?: number; used?: number; resetAt?: string } | undefined {
 	if (!data || typeof data !== 'object' || !hasKey(data, { rateLimit: true })) {
+		consoleObservableLogger.debug(`>>> Entering readGraphQLRateLimit(data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting readGraphQLRateLimit(data=${data})`);
 		return undefined;
 	}
 	const rateLimit = Reflect.get(data, 'rateLimit');
+	consoleObservableLogger.debug(`readGraphQLRateLimit(data=${data}): rateLimit → ${rateLimit}`);
 	if (!rateLimit || typeof rateLimit !== 'object') {
 		return undefined;
 	}
@@ -733,17 +771,23 @@ function readGraphQLRateLimit(data: unknown): { limit?: number; remaining?: numb
 }
 
 function readNumber(value: object, key: string): number | undefined {
+	consoleObservableLogger.debug(`>>> Entering readNumber(value=${value},key=${key})`);
 	const property = Reflect.get(value, key);
+	consoleObservableLogger.debug(`readNumber(value=${value},key=${key}): property → ${property}`);
 	return typeof property === 'number' ? property : undefined;
 }
 
 function readString(value: object, key: string): string | undefined {
+	consoleObservableLogger.debug(`>>> Entering readString(value=${value},key=${key})`);
 	const property = Reflect.get(value, key);
+	consoleObservableLogger.debug(`readString(value=${value},key=${key}): property → ${property}`);
 	return typeof property === 'string' ? property : undefined;
 }
 
 function canonicalJson(value: unknown): string {
 	if (Array.isArray(value)) {
+		consoleObservableLogger.debug(`>>> Entering canonicalJson(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting canonicalJson(value=${value})`);
 		return `[${value.map(canonicalJson).join(',')}]`;
 	}
 	if (value && typeof value === 'object') {
@@ -753,28 +797,39 @@ function canonicalJson(value: unknown): string {
 }
 
 function formatRequestUrl(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatRequestUrl(value=${value})`);
 	try {
 		const url = new URL(value);
+		consoleObservableLogger.debug(`formatRequestUrl(value=${value}): url → ${url}`);
 		return `${url.host}${url.pathname}`;
 	} catch {
+		consoleObservableLogger.error(`Exception in formatRequestUrl(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting formatRequestUrl(value=${value})`);
 		return '<invalid-url>';
 	}
 }
 
 function formatDownloadUrl(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering formatDownloadUrl(value=${value})`);
 	try {
 		return new URL(value).host;
 	} catch {
+		consoleObservableLogger.error(`Exception in formatDownloadUrl(value=${value}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting formatDownloadUrl(value=${value})`);
 		return '<invalid-url>';
 	}
 }
 
 function graphQLOperationName(query: string): string {
+	consoleObservableLogger.debug(`>>> Entering graphQLOperationName(query=${query})`);
+	consoleObservableLogger.debug(`<<< Exiting graphQLOperationName(query=${query})`);
 	return /\b(?:query|mutation)\s+(?<name>[_A-Za-z][_0-9A-Za-z]*)/.exec(query)?.groups?.name ?? '<anonymous>';
 }
 
 function transportErrorKind(error: unknown): string {
 	if (error instanceof GitHubRequestError) {
+		consoleObservableLogger.debug(`>>> Entering transportErrorKind(error=${error})`);
+	consoleObservableLogger.debug(`<<< Exiting transportErrorKind(error=${error})`);
 		return `${error.kind}${error.statusCode === undefined ? '' : `:${error.statusCode}`}`;
 	}
 	return error instanceof Error ? error.name : typeof error;
@@ -782,6 +837,8 @@ function transportErrorKind(error: unknown): string {
 
 function validateDownloadUrl(url: URL, allowInsecureLoopback: boolean): void {
 	if (url.protocol === 'https:') {
+		consoleObservableLogger.debug(`>>> Entering validateDownloadUrl(url=${url},allowInsecureLoopback=${allowInsecureLoopback})`);
+		consoleObservableLogger.debug(`<<< Exiting validateDownloadUrl(url=${url},allowInsecureLoopback=${allowInsecureLoopback})`);
 		return;
 	}
 	if (allowInsecureLoopback
@@ -833,9 +890,12 @@ async function readBoundedResponse(
 
 function concatenateBytes(chunks: readonly Uint8Array[], length: number): Uint8Array {
 	const result = new Uint8Array(length);
+	consoleObservableLogger.debug(`concatenateBytes(chunks=${chunks},length=${length}): result → ${result}`);
 	let offset = 0;
 	for (const chunk of chunks) {
+		consoleObservableLogger.debug(`>>> Entering concatenateBytes(chunks=${chunks},length=${length})`);
 		result.set(chunk, offset);
+		consoleObservableLogger.debug(`<<< Exiting concatenateBytes(chunks=${chunks},length=${length})`);
 		offset += chunk.byteLength;
 	}
 	return result;

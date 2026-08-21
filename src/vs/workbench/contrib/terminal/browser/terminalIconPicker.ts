@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,6 +54,7 @@ export class TerminalIconPicker extends Disposable {
 
 	async pickIcons(): Promise<ThemeIcon | undefined> {
 		const dimension = new Dimension(486, 260);
+		consoleObservableLogger.debug('>>> Entering pickIcons()');
 		return new Promise<ThemeIcon | undefined>(resolve => {
 			this._register(this._iconSelectBox.onDidSelect(e => {
 				resolve(e);
@@ -76,6 +78,8 @@ export class TerminalIconPicker extends Disposable {
 				},
 			}, true);
 			if (hoverWidget) {
+				consoleObservableLogger.debug(`pickIcons(): body → ${body}`);
+				consoleObservableLogger.debug(`pickIcons(): bodyRect → ${bodyRect}`);
 				this._register(hoverWidget);
 			}
 			this._iconSelectBox.layout(dimension);

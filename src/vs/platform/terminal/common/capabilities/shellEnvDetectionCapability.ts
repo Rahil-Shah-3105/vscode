@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,8 @@ export class ShellEnvDetectionCapability extends Disposable implements IShellEnv
 
 	setEnvironment(env: { [key: string]: string | undefined }, isTrusted: boolean): void {
 		if (equals(this.env.value, env)) {
+			consoleObservableLogger.debug(`>>> Entering setEnvironment(env=${env},isTrusted=${isTrusted})`);
+			consoleObservableLogger.debug(`<<< Exiting setEnvironment(env=${env},isTrusted=${isTrusted})`);
 			return;
 		}
 
@@ -45,11 +48,13 @@ export class ShellEnvDetectionCapability extends Disposable implements IShellEnv
 
 	startEnvironmentSingleVar(clear: boolean, isTrusted: boolean): void {
 		if (clear) {
+			consoleObservableLogger.debug(`>>> Entering startEnvironmentSingleVar(clear=${clear},isTrusted=${isTrusted})`);
 			this._pendingEnv = {
 				value: new Map(),
 				isTrusted
 			};
 		} else {
+			consoleObservableLogger.debug(`startEnvironmentSingleVar(clear=${clear},isTrusted=${isTrusted}): this._pendingEnv → ${this._pendingEnv}`);
 			this._pendingEnv = {
 				value: new Map(this._env.value),
 				isTrusted: this._env.isTrusted && isTrusted
@@ -60,6 +65,8 @@ export class ShellEnvDetectionCapability extends Disposable implements IShellEnv
 
 	setEnvironmentSingleVar(key: string, value: string | undefined, isTrusted: boolean): void {
 		if (!this._pendingEnv) {
+			consoleObservableLogger.debug(`>>> Entering setEnvironmentSingleVar(key=${key},value=${value},isTrusted=${isTrusted})`);
+			consoleObservableLogger.debug(`<<< Exiting setEnvironmentSingleVar(key=${key},value=${value},isTrusted=${isTrusted})`);
 			return;
 		}
 		if (key !== undefined && value !== undefined) {
@@ -70,6 +77,7 @@ export class ShellEnvDetectionCapability extends Disposable implements IShellEnv
 
 	endEnvironmentSingleVar(isTrusted: boolean): void {
 		if (!this._pendingEnv) {
+			consoleObservableLogger.debug(`>>> Entering endEnvironmentSingleVar(isTrusted=${isTrusted})`);
 			return;
 		}
 		this._pendingEnv.isTrusted &&= isTrusted;
@@ -77,12 +85,16 @@ export class ShellEnvDetectionCapability extends Disposable implements IShellEnv
 		if (envDiffers) {
 			this._env = this._pendingEnv;
 			this._fireEnvChange();
+			consoleObservableLogger.debug(`endEnvironmentSingleVar(isTrusted=${isTrusted}): this._env → ${this._env}`);
 		}
 		this._pendingEnv = undefined;
+		consoleObservableLogger.debug(`endEnvironmentSingleVar(isTrusted=${isTrusted}): envDiffers → ${envDiffers}`);
 	}
 
 	deleteEnvironmentSingleVar(key: string, value: string | undefined, isTrusted: boolean): void {
 		if (!this._pendingEnv) {
+			consoleObservableLogger.debug(`>>> Entering deleteEnvironmentSingleVar(key=${key},value=${value},isTrusted=${isTrusted})`);
+			consoleObservableLogger.debug(`<<< Exiting deleteEnvironmentSingleVar(key=${key},value=${value},isTrusted=${isTrusted})`);
 			return;
 		}
 		if (key !== undefined && value !== undefined) {
@@ -92,10 +104,14 @@ export class ShellEnvDetectionCapability extends Disposable implements IShellEnv
 	}
 
 	private _fireEnvChange(): void {
+		consoleObservableLogger.debug('>>> Entering _fireEnvChange()');
 		this._onDidChangeEnv.fire(this._createStateObject());
+		consoleObservableLogger.debug('<<< Exiting _fireEnvChange()');
 	}
 
 	private _createStateObject(): TerminalShellIntegrationEnvironment {
+		consoleObservableLogger.debug('>>> Entering _createStateObject()');
+		consoleObservableLogger.debug('<<< Exiting _createStateObject()');
 		return {
 			value: Object.fromEntries(this._env.value),
 			isTrusted: this._env.isTrusted

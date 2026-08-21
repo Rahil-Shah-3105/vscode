@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,7 +21,9 @@ class ExtHostNotebookDocumentSaveParticipant implements IStoredFileWorkingCopySa
 	private readonly _proxy: ExtHostNotebookDocumentSaveParticipantShape;
 
 	constructor(extHostContext: IExtHostContext) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext})`);
 		this._proxy = extHostContext.getProxy(ExtHostContext.ExtHostNotebookDocumentSaveParticipant);
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext})`);
 	}
 
 	async participate(workingCopy: IStoredFileWorkingCopy<IStoredFileWorkingCopyModel>, context: IStoredFileWorkingCopySaveParticipantContext, _progress: IProgress<IProgressStep>, token: CancellationToken): Promise<void> {
@@ -57,10 +60,14 @@ export class SaveParticipant {
 		@IInstantiationService instantiationService: IInstantiationService,
 		@IWorkingCopyFileService private readonly workingCopyFileService: IWorkingCopyFileService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(extHostContext=${extHostContext},instantiationService=${instantiationService},workingCopyFileService=${workingCopyFileService})`);
 		this._saveParticipantDisposable = this.workingCopyFileService.addSaveParticipant(instantiationService.createInstance(ExtHostNotebookDocumentSaveParticipant, extHostContext));
+		consoleObservableLogger.debug(`<<< Exiting constructor(extHostContext=${extHostContext},instantiationService=${instantiationService},workingCopyFileService=${workingCopyFileService})`);
 	}
 
 	dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this._saveParticipantDisposable.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -93,8 +94,10 @@ export function findDirectRetainers(
  */
 export function findNodeById(graph: HeapGraph, id: number, name?: string): number {
 	for (let i = 0; i < graph.nodes.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering findNodeById(graph=${graph},id=${id},name=${name})`);
 		if (graph.nodes[i].id === id && (!name || graph.nodes[i].name === name)) {
 			return i;
+		consoleObservableLogger.debug(`<<< Exiting findNodeById(graph=${graph},id=${id},name=${name})`);
 		}
 	}
 	return -1;
@@ -104,6 +107,8 @@ export function findNodeById(graph: HeapGraph, id: number, name?: string): numbe
  * Find all instances of a named class.
  */
 export function findNodesByName(graph: HeapGraph, name: string, type = 'object'): HeapNode[] {
+	consoleObservableLogger.debug(`>>> Entering findNodesByName(graph=${graph},name=${name},type=${type})`);
+	consoleObservableLogger.debug(`<<< Exiting findNodesByName(graph=${graph},name=${name},type=${type})`);
 	return graph.nodes.filter(n => n.name === name && n.type === type);
 }
 
@@ -111,17 +116,22 @@ export function findNodesByName(graph: HeapGraph, name: string, type = 'object')
 
 function bfsToRoot(graph: HeapGraph, startNi: number, maxDepth: number): number[] | null {
 	const visited = new Set<number>();
+	consoleObservableLogger.debug(`bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth}): visited → ${visited}`);
 	// Use parent pointers instead of copying full paths — much faster for large graphs
 	const parent = new Map<number, number>();
+	consoleObservableLogger.debug(`bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth}): parent → ${parent}`);
 	const queue: number[] = [startNi];
 	const depth = new Map<number, number>();
+	consoleObservableLogger.debug(`bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth}): depth → ${depth}`);
 	visited.add(startNi);
 	depth.set(startNi, 0);
 	let head = 0;
 
 	while (head < queue.length) {
+		consoleObservableLogger.debug(`>>> Entering bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth})`);
 		const current = queue[head++];
 		const currentDepth = depth.get(current)!;
+		consoleObservableLogger.debug(`bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth}): currentDepth → ${currentDepth}`);
 
 		if (currentDepth > maxDepth) { continue; }
 
@@ -139,6 +149,7 @@ function bfsToRoot(graph: HeapGraph, startNi: number, maxDepth: number): number[
 		}
 
 		const incoming = graph.reverseEdges.get(current) || [];
+		consoleObservableLogger.debug(`bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth}): incoming → ${incoming}`);
 		for (const edge of incoming) {
 			if (!visited.has(edge.fromNodeIndex)) {
 				visited.add(edge.fromNodeIndex);
@@ -146,6 +157,7 @@ function bfsToRoot(graph: HeapGraph, startNi: number, maxDepth: number): number[
 				depth.set(edge.fromNodeIndex, currentDepth + 1);
 				queue.push(edge.fromNodeIndex);
 			}
+		consoleObservableLogger.debug(`<<< Exiting bfsToRoot(graph=${graph},startNi=${startNi},maxDepth=${maxDepth})`);
 		}
 	}
 
@@ -154,14 +166,18 @@ function bfsToRoot(graph: HeapGraph, startNi: number, maxDepth: number): number[
 
 function printPath(graph: HeapGraph, path: number[]): void {
 	for (let idx = 0; idx < path.length; idx++) {
+		consoleObservableLogger.debug(`>>> Entering printPath(graph=${graph},path=${path})`);
 		const n = graph.nodes[path[idx]];
 		let edgeLabel = '';
 		if (idx > 0) {
 			const prevNi = path[idx - 1];
 			const edges = graph.reverseEdges.get(prevNi) || [];
+			consoleObservableLogger.debug(`printPath(graph=${graph},path=${path}): edges → ${edges}`);
 			const edge = edges.find(e => e.fromNodeIndex === path[idx]);
+			consoleObservableLogger.debug(`printPath(graph=${graph},path=${path}): edge → ${edge}`);
 			edgeLabel = edge ? ` <--[${edge.edgeName}(${edge.edgeType})]-- ` : ' <-- ';
 		}
 		console.log(`  ${edgeLabel}${n.type}::${n.name}(${n.id})`);
+		consoleObservableLogger.debug(`printPath(graph=${graph},path=${path}): edgeLabel → ${edgeLabel}`);
 	}
 }

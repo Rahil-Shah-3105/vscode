@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -11,10 +12,13 @@ import { Range } from '../../../../../editor/common/core/range.js';
 import { URI } from '../../../../../base/common/uri.js';
 export function getDynamicVariablesForWidget(widget: IChatWidget): ReadonlyArray<IDynamicVariable> {
 	if (!widget.viewModel) {
+		consoleObservableLogger.debug(`>>> Entering getDynamicVariablesForWidget(widget=${widget})`);
+		consoleObservableLogger.debug(`<<< Exiting getDynamicVariablesForWidget(widget=${widget})`);
 		return [];
 	}
 
 	const model = widget.getContrib<ChatDynamicVariableModel>(ChatDynamicVariableModel.ID);
+	consoleObservableLogger.debug(`getDynamicVariablesForWidget(widget=${widget}): model → ${model}`);
 	if (!model) {
 		return [];
 	}
@@ -30,7 +34,9 @@ export function getDynamicVariablesForWidget(widget: IChatWidget): ReadonlyArray
 	if (widget.input.attachmentModel.attachments.length > 0 && widget.viewModel.editing) {
 		const references: IDynamicVariable[] = [];
 		const editorModel = widget.inputEditor.getModel();
+		consoleObservableLogger.debug(`getDynamicVariablesForWidget(widget=${widget}): editorModel → ${editorModel}`);
 		const modelTextLength = editorModel?.getValueLength() ?? 0;
+		consoleObservableLogger.debug(`getDynamicVariablesForWidget(widget=${widget}): modelTextLength → ${modelTextLength}`);
 		for (const attachment of widget.input.attachmentModel.attachments) {
 			// If the attachment has a range, it is a dynamic variable
 			if (attachment.range) {
@@ -47,7 +53,9 @@ export function getDynamicVariablesForWidget(widget: IChatWidget): ReadonlyArray
 				}
 
 				const startPos = editorModel.getPositionAt(attachment.range.start);
+				consoleObservableLogger.debug(`getDynamicVariablesForWidget(widget=${widget}): startPos → ${startPos}`);
 				const endPos = editorModel.getPositionAt(attachment.range.endExclusive);
+				consoleObservableLogger.debug(`getDynamicVariablesForWidget(widget=${widget}): endPos → ${endPos}`);
 
 				const referenceObj: IDynamicVariable = {
 					id: attachment.id,
@@ -70,6 +78,8 @@ export function getDynamicVariablesForWidget(widget: IChatWidget): ReadonlyArray
 }
 
 export function getSelectedToolAndToolSetsForWidget(widget: IChatWidget): ToolAndToolSetEnablementMap {
+	consoleObservableLogger.debug(`>>> Entering getSelectedToolAndToolSetsForWidget(widget=${widget})`);
+	consoleObservableLogger.debug(`<<< Exiting getSelectedToolAndToolSetsForWidget(widget=${widget})`);
 	return widget.input.selectedToolsModel.entriesMap.get();
 }
 
@@ -82,7 +92,10 @@ export class ChatVariablesService implements IChatVariablesService {
 
 	getDynamicVariables(sessionResource: URI): ReadonlyArray<IDynamicVariable> {
 		const widget = this.chatWidgetService.getWidgetBySessionResource(sessionResource);
+		consoleObservableLogger.debug(`getDynamicVariables(sessionResource=${sessionResource}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering getDynamicVariables(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getDynamicVariables(sessionResource=${sessionResource})`);
 			return [];
 		}
 		return getDynamicVariablesForWidget(widget);
@@ -90,7 +103,10 @@ export class ChatVariablesService implements IChatVariablesService {
 
 	getSelectedToolAndToolSets(sessionResource: URI): ToolAndToolSetEnablementMap {
 		const widget = this.chatWidgetService.getWidgetBySessionResource(sessionResource);
+		consoleObservableLogger.debug(`getSelectedToolAndToolSets(sessionResource=${sessionResource}): widget → ${widget}`);
 		if (!widget) {
+			consoleObservableLogger.debug(`>>> Entering getSelectedToolAndToolSets(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getSelectedToolAndToolSets(sessionResource=${sessionResource})`);
 			return ToolAndToolSetEnablementMap.fromEntries([]);
 		}
 		return getSelectedToolAndToolSetsForWidget(widget);

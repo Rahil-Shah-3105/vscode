@@ -12,12 +12,14 @@ import { getFlatNode, iterateCSSToken, getCssPropertyFromRule, isStyleSheet, val
 import { HtmlNode, CssToken, HtmlToken, Attribute, Property } from 'EmmetFlatNode';
 import { locateFile } from './locateFile';
 import parseStylesheet from '@emmetio/css-parser';
+import logger from "./utils/logger.js";
 import { getRootNode } from './parseDocument';
 
 /**
  * Updates size of context image in given editor
  */
 export function updateImageSize(): Promise<boolean> | undefined {
+	logger.debug('>>> Entering updateImageSize()');
 	if (!validate() || !window.activeTextEditor) {
 		return;
 	}
@@ -41,6 +43,7 @@ export function updateImageSize(): Promise<boolean> | undefined {
 			});
 		});
 	});
+	logger.debug('<<< Exiting updateImageSize()');
 }
 
 /**

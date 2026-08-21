@@ -20,12 +20,15 @@ import * as nls from '../../../../nls.js';
 import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
 import { InPlaceReplaceCommand } from './inPlaceReplaceCommand.js';
 import './inPlaceReplace.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 class InPlaceReplaceController implements IEditorContribution {
 
 	public static readonly ID = 'editor.contrib.inPlaceReplaceController';
 
 	static get(editor: ICodeEditor): InPlaceReplaceController | null {
+		consoleObservableLogger.debug(`>>> Entering get(editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting get(editor=${editor})`);
 		return editor.getContribution<InPlaceReplaceController>(InPlaceReplaceController.ID);
 	}
 
@@ -44,12 +47,15 @@ class InPlaceReplaceController implements IEditorContribution {
 		editor: ICodeEditor,
 		@IEditorWorkerService editorWorkerService: IEditorWorkerService
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},editorWorkerService=${editorWorkerService})`);
 		this.editor = editor;
 		this.editorWorkerService = editorWorkerService;
 		this.decorations = this.editor.createDecorationsCollection();
+		consoleObservableLogger.debug(`constructor(editor=${editor},editorWorkerService=${editorWorkerService}): this.editor → ${this.editor}`);
 	}
 
 	public dispose(): void {
+	consoleObservableLogger.debug('>>> Entering dispose()');
 	}
 
 	public run(source: string, up: boolean): Promise<void> | undefined {
@@ -58,11 +64,15 @@ class InPlaceReplaceController implements IEditorContribution {
 		this.currentRequest?.cancel();
 
 		const editorSelection = this.editor.getSelection();
+		consoleObservableLogger.debug(`run(source=${source},up=${up}): editorSelection → ${editorSelection}`);
 		const model = this.editor.getModel();
+		consoleObservableLogger.debug(`run(source=${source},up=${up}): model → ${model}`);
 		if (!model || !editorSelection) {
+			consoleObservableLogger.debug(`>>> Entering run(source=${source},up=${up})`);
 			return undefined;
 		}
 		let selection = editorSelection;
+		consoleObservableLogger.debug(`run(source=${source},up=${up}): selection → ${selection}`);
 		if (selection.startLineNumber !== selection.endLineNumber) {
 			// Can't accept multiline selection
 			return undefined;
@@ -101,6 +111,8 @@ class InPlaceReplaceController implements IEditorContribution {
 				endColumn: highlightRange.startColumn + result.value.length
 			};
 			if (diff > 1) {
+				consoleObservableLogger.debug(`run(source=${source},up=${up}): editRange → ${editRange}`);
+				consoleObservableLogger.debug(`run(source=${source},up=${up}): diff → ${diff}`);
 				selection = new Selection(selection.startLineNumber, selection.startColumn, selection.endLineNumber, selection.endColumn + diff - 1);
 			}
 
@@ -123,6 +135,8 @@ class InPlaceReplaceController implements IEditorContribution {
 			this.decorationRemover.then(() => this.decorations.clear()).catch(onUnexpectedError);
 
 		}).catch(onUnexpectedError);
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
+		consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},editor=${editor})`);
 	}
 }
 
@@ -144,6 +158,7 @@ class InPlaceReplaceUp extends EditorAction {
 	public run(accessor: ServicesAccessor, editor: ICodeEditor): Promise<void> | undefined {
 		const controller = InPlaceReplaceController.get(editor);
 		if (!controller) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},editor=${editor})`);
 			return Promise.resolve(undefined);
 		}
 		return controller.run(this.id, false);

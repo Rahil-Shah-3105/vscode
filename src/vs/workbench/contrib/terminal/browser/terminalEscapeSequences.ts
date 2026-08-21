@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -105,16 +106,23 @@ export const enum ITermOscPt {
 }
 
 export function VSCodeSequence(osc: VSCodeOscPt, data?: string | VSCodeOscProperty): string {
+	consoleObservableLogger.debug(`>>> Entering VSCodeSequence(osc=${osc},data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting VSCodeSequence(osc=${osc},data=${data})`);
 	return oscSequence(ShellIntegrationOscPs.VSCode, osc, data);
 }
 
 export function ITermSequence(osc: ITermOscPt, data?: string): string {
+	consoleObservableLogger.debug(`>>> Entering ITermSequence(osc=${osc},data=${data})`);
+	consoleObservableLogger.debug(`<<< Exiting ITermSequence(osc=${osc},data=${data})`);
 	return oscSequence(ShellIntegrationOscPs.ITerm, osc, data);
 }
 
 function oscSequence(ps: number, pt: string, data?: string): string {
 	let result = `\x1b]${ps};${pt}`;
+	consoleObservableLogger.debug(`oscSequence(ps=${ps},pt=${pt},data=${data}): result → ${result}`);
 	if (data) {
+		consoleObservableLogger.debug(`>>> Entering oscSequence(ps=${ps},pt=${pt},data=${data})`);
+		consoleObservableLogger.debug(`<<< Exiting oscSequence(ps=${ps},pt=${pt},data=${data})`);
 		result += `;${data}`;
 	}
 	result += `\x07`;

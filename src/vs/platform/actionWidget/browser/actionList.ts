@@ -23,6 +23,7 @@ import { OS } from '../../../base/common/platform.js';
 import { ThemeIcon } from '../../../base/common/themables.js';
 import { URI } from '../../../base/common/uri.js';
 import './actionWidget.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../nls.js';
 import { IContextViewService } from '../../contextview/browser/contextView.js';
 import { IKeybindingService } from '../../keybinding/common/keybinding.js';
@@ -181,20 +182,26 @@ class HeaderRenderer<T> implements IListRenderer<IActionListItem<T>, IHeaderTemp
 	get templateId(): string { return ActionListItemKind.Header; }
 
 	renderTemplate(container: HTMLElement): IHeaderTemplateData {
+		consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 		container.classList.add('group-header');
 
 		const text = document.createElement('span');
 		container.append(text);
 
+		consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 		return { container, text };
 	}
 
 	renderElement(element: IActionListItem<T>, _index: number, templateData: IHeaderTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 		templateData.text.textContent = element.group?.title ?? element.label ?? '';
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},templateData=${templateData})`);
 	}
 
 	disposeTemplate(_templateData: IHeaderTemplateData): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(_templateData=${_templateData})`);
 		// noop
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(_templateData=${_templateData})`);
 	}
 }
 
@@ -218,10 +225,15 @@ class SeparatorRenderer<T> implements IListRenderer<IActionListItem<T>, ISeparat
 
 	renderElement(element: IActionListItem<T>, _index: number, templateData: ISeparatorTemplateData): void {
 		templateData.text.textContent = element.label ?? '';
+		consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},data=${data})`);
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): data.previousClassName → ${data.previousClassName}`);
+		consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},data=${data})`);
 	}
 
 	disposeTemplate(_templateData: ISeparatorTemplateData): void {
 		// noop
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }
 
@@ -293,6 +305,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 		data.elementDisposables.clear();
 
 		if (element.group?.icon) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(element=${element},_index=${_index},data=${data})`);
 			data.icon.className = ThemeIcon.asClassName(element.group.icon);
 			if (element.group.icon.color) {
 				data.icon.style.color = asCssVariable(element.group.icon.color.id);
@@ -350,6 +363,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 				const rendered = renderMarkdown(element.description, {
 					actionHandler: (content: string) => {
 						const uri = URI.parse(content);
+						consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): uri → ${uri}`);
 						if (this._linkHandler) {
 							this._linkHandler(uri, element);
 						} else {
@@ -368,6 +382,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 
 		// Render group title (shown to the right, separate from description)
 		const groupTitleText = this._groupTitleByIndex.get(_index);
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): groupTitleText → ${groupTitleText}`);
 		if (groupTitleText) {
 			data.groupTitle.textContent = groupTitleText;
 			data.groupTitle.style.display = '';
@@ -390,8 +405,10 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 		const toggleConfig = element.standaloneToggle ?? element.inlineToggle;
 		if (toggleConfig) {
 			const toggleLabel = document.createElement('span');
+			consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): toggleLabel → ${toggleLabel}`);
 			toggleLabel.className = 'action-list-item-inline-toggle-label';
 			toggleLabel.textContent = stripNewlines(toggleConfig.label);
+			consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): toggleLabel.className → ${toggleLabel.className}`);
 			if (!element.standaloneToggle) {
 				data.inlineToggleContainer.append(toggleLabel);
 			}
@@ -408,6 +425,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 				inputActiveOptionBackground: undefined,
 			}));
 			if (toggleConfig.disabled) {
+				consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): toggle → ${toggle}`);
 				toggle.disable();
 			}
 			data.inlineToggleContainer.append(toggle.domNode);
@@ -424,7 +442,9 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 		}
 
 		const actionTitle = this._keybindingService.lookupKeybinding(acceptSelectedActionCommand)?.getLabel();
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): actionTitle → ${actionTitle}`);
 		const previewTitle = this._keybindingService.lookupKeybinding(previewSelectedActionCommand)?.getLabel();
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): previewTitle → ${previewTitle}`);
 		data.container.classList.toggle('option-disabled', !!element.disabled);
 		if (element.hover !== undefined) {
 			// Don't show tooltip when hover content is configured - the rich hover will show instead
@@ -450,6 +470,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 		// Clear and render toolbar actions
 		dom.clearNode(data.toolbar);
 		const toolbarActions = [...(element.toolbarActions ?? [])];
+		consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): toolbarActions → ${toolbarActions}`);
 		if (element.onRemove) {
 			toolbarActions.push(toAction({
 				id: 'actionList.remove',
@@ -464,6 +485,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 		data.container.classList.toggle('has-toolbar', toolbarActions.length > 0);
 		if (toolbarActions.length > 0) {
 			const actionBar = new ActionBar(data.toolbar);
+			consoleObservableLogger.debug(`renderElement(element=${element},_index=${_index},data=${data}): actionBar → ${actionBar}`);
 			data.elementDisposables.add(actionBar);
 			actionBar.push(toolbarActions, { icon: true, label: false });
 		}
@@ -486,6 +508,7 @@ class ActionItemRenderer<T> implements IListRenderer<IActionListItem<T>, IAction
 		} else {
 			data.submenuIndicator.className = 'action-list-submenu-indicator';
 			data.submenuIndicator.style.display = 'none';
+			consoleObservableLogger.debug(`<<< Exiting renderElement(element=${element},_index=${_index},data=${data})`);
 		}
 	}
 
@@ -727,8 +750,10 @@ export class ActionListWidget<T> extends Disposable {
 		@IInstantiationService private readonly _instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService})`);
 		this._initialFocusItemId = this._options?.initialFocusItemId;
 		this.domNode = document.createElement('div');
+		consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): this._initialFocusItemId → ${this._initialFocusItemId}`);
 		this.domNode.classList.add('actionList');
 		if (this._options?.inlineDescription) {
 			this.domNode.classList.add('inline-description');
@@ -741,6 +766,7 @@ export class ActionListWidget<T> extends Disposable {
 		}
 		this._actionLineHeight = 24;
 
+		consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): this._actionLineHeight → ${this._actionLineHeight}`);
 		// Create submenu container appended to domNode
 		this._submenuContainer = document.createElement('div');
 		this._submenuContainer.className = 'action-list-submenu-panel action-widget';
@@ -783,6 +809,7 @@ export class ActionListWidget<T> extends Disposable {
 
 		const reserveSubmenuSpace = this._options?.reserveSubmenuSpace ?? true;
 		const hasAnySubmenuActions = reserveSubmenuSpace && items.some(item => !!item.submenuActions?.length && !item.hover?.content);
+		consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): hasAnySubmenuActions → ${hasAnySubmenuActions}`);
 
 		this._list = this._register(new List(user, this.domNode, virtualDelegate, [
 			new ActionItemRenderer<T>(this._supportsPreview, (item) => this._removeItem(item), (item) => this._showSubmenuForItem(item), hasAnySubmenuActions, this._groupTitleByIndex, this._options?.linkHandler, this._options?.hideDefaultKeybindingTooltip ?? false, (item, toggle) => {
@@ -810,11 +837,13 @@ export class ActionListWidget<T> extends Disposable {
 							label = label + ', ' + stripNewlines(element.ariaDescription);
 						} else if (element.description) {
 							const descText = typeof element.description === 'string' ? element.description : element.description.value;
+							consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): descText → ${descText}`);
 							label = label + ', ' + stripNewlines(descText);
 						}
 						if (element.hover?.content && !element.ariaDescription && !element.description) {
 							const hoverContent = element.hover.content;
 							const hoverText = typeof hoverContent === 'string' ? hoverContent : isMarkdownString(hoverContent) ? hoverContent.value : dom.isHTMLElement(hoverContent) ? hoverContent.textContent ?? undefined : undefined;
+							consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): hoverText → ${hoverText}`);
 							if (hoverText && (!element.detail || stripNewlines(element.detail) !== stripNewlines(hoverText))) {
 								label = label + ', ' + stripNewlines(hoverText);
 							}
@@ -867,11 +896,13 @@ export class ActionListWidget<T> extends Disposable {
 
 		this._allMenuItems = [...items];
 
+		consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): this._allMenuItems → ${this._allMenuItems}`);
 		// Create filter input and/or secondary heading
 		if (this._options?.showFilter || this._options?.secondaryHeading) {
 			this._filterContainer = document.createElement('div');
 			this._filterContainer.className = 'action-list-filter';
 			const filterRow = dom.append(this._filterContainer, dom.$('.action-list-filter-row'));
+			consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): filterRow → ${filterRow}`);
 
 			if (this._options?.showFilter) {
 				this._filterInput = document.createElement('input');
@@ -884,7 +915,9 @@ export class ActionListWidget<T> extends Disposable {
 				const filterActions = this._options?.filterActions ?? [];
 				if (filterActions.length > 0) {
 					const filterActionsContainer = dom.append(filterRow, dom.$('.action-list-filter-actions'));
+					consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): filterActionsContainer → ${filterActionsContainer}`);
 					const filterActionBar = this._register(new ActionBar(filterActionsContainer));
+					consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): filterActionBar → ${filterActionBar}`);
 					filterActionBar.push(filterActions, { icon: true, label: false });
 				}
 
@@ -893,6 +926,7 @@ export class ActionListWidget<T> extends Disposable {
 				// re-layouts the popup, all of which disrupt the composition and the IME candidate window.
 				// Filter once the composition commits instead.
 				const onFilterValueChanged = () => {
+					consoleObservableLogger.debug('>>> Entering onFilterValueChanged()');
 					const value = this._filterInput!.value;
 					// `compositionend` and the `input` event that follows it both land here (and browsers
 					// disagree on their order), so only filter when the text actually changed.
@@ -903,6 +937,7 @@ export class ActionListWidget<T> extends Disposable {
 					this._applyOrUpdateFilter();
 				};
 
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): this._filterText → ${this._filterText}`);
 				this._register(dom.addDisposableListener(this._filterInput, 'compositionstart', () => {
 					this._imeSessionInProgress = true;
 					// A dynamic filter request issued for the previous value can still be in flight.
@@ -910,6 +945,7 @@ export class ActionListWidget<T> extends Disposable {
 					// candidate window - the very disruption this guard exists to prevent. The
 					// committed value starts a fresh request from `compositionend`.
 					this._filterCts.value?.cancel();
+					consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): this._imeSessionInProgress → ${this._imeSessionInProgress}`);
 				}));
 				this._register(dom.addDisposableListener(this._filterInput, 'compositionend', () => {
 					this._imeSessionInProgress = false;
@@ -920,6 +956,7 @@ export class ActionListWidget<T> extends Disposable {
 
 			if (this._options?.secondaryHeading) {
 				const filterLabelEl = dom.append(filterRow, dom.$('.action-list-filter-label'));
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): filterLabelEl → ${filterLabelEl}`);
 				filterLabelEl.textContent = this._options.secondaryHeading;
 			}
 		}
@@ -937,13 +974,16 @@ export class ActionListWidget<T> extends Disposable {
 			this._headerContainer.className = 'action-list-header';
 			if (this._options.headerIcon) {
 				const icon = dom.append(this._headerContainer, dom.$('span.action-list-header-icon'));
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): icon → ${icon}`);
 				icon.classList.add(...ThemeIcon.asClassNameArray(this._options.headerIcon));
 				// Decorative: the header text already conveys the meaning.
 				icon.setAttribute('aria-hidden', 'true');
 			}
 			const text = dom.append(this._headerContainer, dom.$('span.action-list-header-text'));
+			consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): text → ${text}`);
 			text.textContent = this._options.headerText;
 
+			consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): text.textContent → ${text.textContent}`);
 			// The banner is chrome, not an item: pointing at it dismisses a row's hover panel.
 			this._register(dom.addDisposableListener(this._headerContainer, dom.EventType.MOUSE_ENTER, () => this._hideSubmenu()));
 
@@ -957,11 +997,14 @@ export class ActionListWidget<T> extends Disposable {
 			if (this._options.headerDismiss) {
 				const onDismiss = this._options.headerDismiss;
 				const dismissButton = dom.append(this._headerContainer, dom.$('span.action-list-header-dismiss'));
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): dismissButton → ${dismissButton}`);
 				dismissButton.appendChild(dom.$(ThemeIcon.asCSSSelector(Codicon.close)));
 				dismissButton.tabIndex = 0;
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): dismissButton.tabIndex → ${dismissButton.tabIndex}`);
 				dismissButton.setAttribute('role', 'button');
 				dismissButton.setAttribute('aria-label', localize('actionList.header.dismiss', "Dismiss"));
 				const dismiss = () => {
+					consoleObservableLogger.debug('>>> Entering dismiss()');
 					onDismiss();
 					// Refocus the widget first so removing the focused button doesn't trip close-on-blur.
 					this.focus();
@@ -974,6 +1017,7 @@ export class ActionListWidget<T> extends Disposable {
 				// Generic mouse-up maps to pointer events on iOS, so tap/pen activation
 				// works without extra gesture plumbing (raw 'click' is unreliable there).
 				this._register(dom.addDisposableGenericMouseUpListener(dismissButton, () => dismiss()));
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): this._headerContainer → ${this._headerContainer}`);
 				this._register(dom.addDisposableListener(dismissButton, dom.EventType.KEY_DOWN, (e: KeyboardEvent) => {
 					if (e.key === 'Enter' || e.key === ' ') {
 						e.preventDefault();
@@ -993,11 +1037,14 @@ export class ActionListWidget<T> extends Disposable {
 		this._register(dom.addDisposableListener(this.domNode, 'keydown', (e: KeyboardEvent) => {
 			if (e.key === 'ArrowRight' && !e.isComposing) {
 				const focused = this._list.getFocus();
+				consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): focused → ${focused}`);
 				if (focused.length > 0) {
 					const element = this._list.element(focused[0]);
+					consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): element → ${element}`);
 					if (element?.submenuActions?.length) {
 						dom.EventHelper.stop(e, true);
 						const rowElement = this._getRowElement(focused[0]);
+						consoleObservableLogger.debug(`constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService}): rowElement → ${rowElement}`);
 						if (rowElement) {
 							this._showSubmenuForElement(element, rowElement);
 							this._currentSubmenuWidget?.focus();
@@ -1019,6 +1066,7 @@ export class ActionListWidget<T> extends Disposable {
 					this._applyOrUpdateFilter();
 					e.preventDefault();
 					e.stopPropagation();
+					consoleObservableLogger.debug(`<<< Exiting constructor(user=${user},_supportsPreview=${_supportsPreview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},_options=${_options},_keybindingService=${_keybindingService},_openerService=${_openerService},_instantiationService=${_instantiationService})`);
 				}
 			}));
 		}
@@ -1026,6 +1074,8 @@ export class ActionListWidget<T> extends Disposable {
 
 	private _toggleSection(section: string): void {
 		if (this._collapsedSections.has(section)) {
+			consoleObservableLogger.debug(`>>> Entering _toggleSection(section=${section})`);
+			consoleObservableLogger.debug(`<<< Exiting _toggleSection(section=${section})`);
 			this._collapsedSections.delete(section);
 		} else {
 			this._collapsedSections.add(section);
@@ -1036,13 +1086,16 @@ export class ActionListWidget<T> extends Disposable {
 
 	private _applyOrUpdateFilter(): void {
 		if (!this._delegate.onFilter) {
+			consoleObservableLogger.debug('>>> Entering _applyOrUpdateFilter()');
 			this._applyFilter();
+			consoleObservableLogger.error('Exception in _applyOrUpdateFilter()');
 			return;
 		}
 
 		const filterText = this._filterText;
 		this._filterCts.value?.cancel();
 		const cts = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_applyOrUpdateFilter(): cts → ${cts}`);
 		this._filterCts.value = cts;
 		this._delegate.onFilter(filterText, cts.token).then(items => {
 			if (cts.token.isCancellationRequested) {
@@ -1050,18 +1103,22 @@ export class ActionListWidget<T> extends Disposable {
 			}
 			this._allMenuItems = [...items];
 			this._applyFilter(true);
+			consoleObservableLogger.debug(`_applyOrUpdateFilter(): this._allMenuItems → ${this._allMenuItems}`);
 		}).catch(() => { /* best-effort */ });
 	}
 
 	private _applyFilter(skipTextFilter = false, fireLayout = true): void {
 		const filterLower = skipTextFilter ? '' : this._filterText.toLowerCase();
+		consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): filterLower → ${filterLower}`);
 		const isFiltering = !skipTextFilter && filterLower.length > 0;
 		const visible: IActionListItem<T>[] = [];
 
 		// Remember the focused item before splice
 		const focusedIndexes = this._list.getFocus();
+		consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): focusedIndexes → ${focusedIndexes}`);
 		let focusedItem: IActionListItem<T> | undefined;
 		if (focusedIndexes.length > 0) {
+			consoleObservableLogger.debug(`>>> Entering _applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout})`);
 			focusedItem = this._list.element(focusedIndexes[0]);
 		}
 
@@ -1069,8 +1126,10 @@ export class ActionListWidget<T> extends Disposable {
 			let pendingSeparator: IActionListItem<T> | undefined;
 			let filteredSectionItems: IActionListItem<T>[] = [];
 			let hasMatchingActionInSection = false;
+			consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): hasMatchingActionInSection → ${hasMatchingActionInSection}`);
 
 			const flushFilteredSection = () => {
+				consoleObservableLogger.debug('>>> Entering flushFilteredSection()');
 				if (pendingSeparator && hasMatchingActionInSection) {
 					visible.push(pendingSeparator);
 				}
@@ -1078,11 +1137,14 @@ export class ActionListWidget<T> extends Disposable {
 				pendingSeparator = undefined;
 				filteredSectionItems = [];
 				hasMatchingActionInSection = false;
+				consoleObservableLogger.debug(`flushFilteredSection(): filteredSectionItems → ${filteredSectionItems}`);
 			};
 
 			const matchesFilter = (item: IActionListItem<T>) => {
+				consoleObservableLogger.debug(`>>> Entering matchesFilter(item=${item})`);
 				const label = (item.label ?? '').toLowerCase();
 				const descValue = typeof item.description === 'string' ? item.description : (item.description?.value ?? '');
+				consoleObservableLogger.debug(`matchesFilter(item=${item}): label → ${label}`);
 				return label.includes(filterLower) || descValue.toLowerCase().includes(filterLower);
 			};
 
@@ -1135,6 +1197,7 @@ export class ActionListWidget<T> extends Disposable {
 						...item,
 						group: { ...item.group!, icon: collapsed ? Codicon.chevronRight : Codicon.chevronDown },
 					});
+					consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): collapsed → ${collapsed}`);
 					continue;
 				}
 				// Not filtering - check collapsed sections
@@ -1149,6 +1212,7 @@ export class ActionListWidget<T> extends Disposable {
 		// section headers above their following action items.
 		const hasActionBefore: boolean[] = [];
 		let seenAction = false;
+		consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): seenAction → ${seenAction}`);
 		for (let i = 0; i < visible.length; i++) {
 			hasActionBefore[i] = seenAction;
 			if (visible[i].kind === ActionListItemKind.Action) {
@@ -1158,6 +1222,7 @@ export class ActionListWidget<T> extends Disposable {
 
 		const hasActionBeforeNextSeparator: boolean[] = [];
 		let seenActionInSection = false;
+		consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): seenActionInSection → ${seenActionInSection}`);
 		for (let i = visible.length - 1; i >= 0; i--) {
 			if (visible[i].kind === ActionListItemKind.Action) {
 				seenActionInSection = true;
@@ -1190,6 +1255,7 @@ export class ActionListWidget<T> extends Disposable {
 		// Capture whether the filter input currently has focus before splice
 		// which may cause DOM changes that shift focus.
 		const filterInputHasFocus = this._filterInput && dom.isActiveElement(this._filterInput);
+		consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): filterInputHasFocus → ${filterInputHasFocus}`);
 
 		this._list.splice(0, this._list.length, visible);
 
@@ -1209,9 +1275,11 @@ export class ActionListWidget<T> extends Disposable {
 			// Restore focus to the previously focused item
 			if (focusedItem) {
 				const focusedItemId = (focusedItem.item as { id?: string })?.id;
+				consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): focusedItemId → ${focusedItemId}`);
 				if (focusedItemId) {
 					for (let i = 0; i < this._list.length; i++) {
 						const el = this._list.element(i);
+						consoleObservableLogger.debug(`_applyFilter(skipTextFilter=${skipTextFilter},fireLayout=${fireLayout}): el → ${el}`);
 						if ((el.item as { id?: string })?.id === focusedItemId) {
 							this._list.setFocus([i]);
 							this._list.reveal(i);
@@ -1251,11 +1319,14 @@ export class ActionListWidget<T> extends Disposable {
 	}
 
 	private focusCondition(element: IActionListItem<unknown>): boolean {
+		consoleObservableLogger.debug(`>>> Entering focusCondition(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting focusCondition(element=${element})`);
 		return !element.disabled && element.kind === ActionListItemKind.Action;
 	}
 
 	focus(): void {
 		if (this._filterInput && this._options?.focusFilterOnOpen) {
+			consoleObservableLogger.debug('>>> Entering focus()');
 			this._filterInput.focus();
 			// Highlight the first item so Enter works immediately
 			this._focusCheckedOrFirst();
@@ -1266,12 +1337,17 @@ export class ActionListWidget<T> extends Disposable {
 	}
 
 	clearFocus(): void {
+		consoleObservableLogger.debug('>>> Entering clearFocus()');
 		this._list.setFocus([]);
+		consoleObservableLogger.debug('<<< Exiting clearFocus()');
 	}
 
 	getFocusedElement(): IActionListItem<T> | undefined {
 		const focused = this._list.getFocus();
+		consoleObservableLogger.debug(`getFocusedElement(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering getFocusedElement()');
 		if (focused.length > 0) {
+		consoleObservableLogger.debug('<<< Exiting getFocusedElement()');
 			return this._list.element(focused[0]);
 		}
 		return undefined;
@@ -1289,8 +1365,11 @@ export class ActionListWidget<T> extends Disposable {
 		// widget size is unchanged and repositioning could mis-anchor if the
 		// anchor element was re-rendered by the action that triggered this update.
 		this._applyFilter(false, false);
+		consoleObservableLogger.debug(`updateItems(items=${items},focusItemId=${focusItemId}): this._allMenuItems → ${this._allMenuItems}`);
 		if (focusItemId !== undefined) {
+			consoleObservableLogger.debug(`>>> Entering updateItems(items=${items},focusItemId=${focusItemId})`);
 			this.focusItemById(focusItemId);
+			consoleObservableLogger.debug(`<<< Exiting updateItems(items=${items},focusItemId=${focusItemId})`);
 		}
 	}
 
@@ -1301,14 +1380,19 @@ export class ActionListWidget<T> extends Disposable {
 	 */
 	focusItemById(itemId: string): void {
 		const focusItem = () => {
+			consoleObservableLogger.debug(`>>> Entering focusItemById(itemId=${itemId})`);
 			for (let i = 0; i < this._list.length; i++) {
+				consoleObservableLogger.debug('>>> Entering focusItem()');
 				const el = this._list.element(i);
 				if ((el.item as { id?: string })?.id === itemId) {
+					consoleObservableLogger.debug(`focusItem(): el → ${el}`);
 					this._list.setFocus([i]);
 					this._list.reveal(i);
 					this._list.domFocus();
+					consoleObservableLogger.debug('<<< Exiting focusItem()');
 					break;
 				}
+			consoleObservableLogger.debug(`<<< Exiting focusItemById(itemId=${itemId})`);
 			}
 		};
 		focusItem();
@@ -1326,8 +1410,11 @@ export class ActionListWidget<T> extends Disposable {
 		this._suppressHover = true;
 		try {
 			const initialFocusItemId = this._initialFocusItemId;
+			consoleObservableLogger.debug(`_focusCheckedOrFirst(): this._suppressHover → ${this._suppressHover}`);
 			this._initialFocusItemId = undefined;
 			if (initialFocusItemId) {
+				consoleObservableLogger.debug('>>> Entering _focusCheckedOrFirst()');
+				consoleObservableLogger.debug(`_focusCheckedOrFirst(): this._initialFocusItemId → ${this._initialFocusItemId}`);
 				for (let i = 0; i < this._list.length; i++) {
 					const element = this._list.element(i);
 					if (element.kind === ActionListItemKind.Action && (element.item as { id?: string })?.id === initialFocusItemId) {
@@ -1335,11 +1422,13 @@ export class ActionListWidget<T> extends Disposable {
 						this._list.reveal(i);
 						return;
 					}
+				consoleObservableLogger.debug('<<< Exiting _focusCheckedOrFirst()');
 				}
 			}
 			const [focusedIndex] = this._list.getFocus();
 			if (focusedIndex !== undefined) {
 				const focusedElement = this._list.element(focusedIndex);
+				consoleObservableLogger.debug(`_focusCheckedOrFirst(): focusedElement → ${focusedElement}`);
 				if (focusedElement && this.focusCondition(focusedElement)) {
 					this._list.reveal(focusedIndex);
 					return;
@@ -1348,6 +1437,7 @@ export class ActionListWidget<T> extends Disposable {
 			// Try to focus the checked item first
 			for (let i = 0; i < this._list.length; i++) {
 				const element = this._list.element(i);
+				consoleObservableLogger.debug(`_focusCheckedOrFirst(): element → ${element}`);
 				if (element.kind === ActionListItemKind.Action && (element.item as { checked?: boolean })?.checked) {
 					this._list.setFocus([i]);
 					this._list.reveal(i);
@@ -1357,6 +1447,7 @@ export class ActionListWidget<T> extends Disposable {
 			// Set focus on the first focusable item without moving DOM focus
 			this._list.focusFirst(undefined, this.focusCondition);
 			const focused = this._list.getFocus();
+			consoleObservableLogger.debug(`_focusCheckedOrFirst(): focused → ${focused}`);
 			if (focused.length > 0) {
 				this._list.reveal(focused[0]);
 			}
@@ -1366,18 +1457,25 @@ export class ActionListWidget<T> extends Disposable {
 	}
 
 	hide(didCancel?: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering hide(didCancel=${didCancel})`);
 		this._delegate.onHide(didCancel);
 		this.cts.cancel();
 		this._filterCts.value?.cancel();
 		this._filterCts.clear();
 		this._hideSubmenu();
+		consoleObservableLogger.debug(`<<< Exiting hide(didCancel=${didCancel})`);
+		consoleObservableLogger.debug(`>>> Entering hide(didCancel=${didCancel},hideContextView=${hideContextView})`);
+		consoleObservableLogger.debug(`<<< Exiting hide(didCancel=${didCancel},hideContextView=${hideContextView})`);
 	}
 
 	clearFilter(): boolean {
 		if (this._filterInput && this._filterText) {
+			consoleObservableLogger.debug('>>> Entering clearFilter()');
 			this._filterInput.value = '';
 			this._filterText = '';
 			this._applyOrUpdateFilter();
+			consoleObservableLogger.debug('<<< Exiting clearFilter()');
+			consoleObservableLogger.debug(`clearFilter(): this._filterText → ${this._filterText}`);
 			return true;
 		}
 		return false;
@@ -1388,6 +1486,7 @@ export class ActionListWidget<T> extends Disposable {
 	 */
 	get hasDynamicHeight(): boolean {
 		if (this._options?.showFilter) {
+		consoleObservableLogger.debug('<<< Exiting hasDynamicHeight()');
 			return true;
 		}
 		return this._allMenuItems.some(item => item.isSectionToggle);
@@ -1412,6 +1511,7 @@ export class ActionListWidget<T> extends Disposable {
 				return item.label ? this._actionLineHeight : this._separatorLineHeight;
 			default:
 				if (item.inlineToggle) {
+				consoleObservableLogger.debug(`<<< Exiting _getItemHeight(item=${item})`);
 					return this._options?.inlineToggleItemHeight ?? 70;
 				}
 				return item.detail ? (this._options?.detailItemHeight ?? 48) : this._actionLineHeight;
@@ -1424,6 +1524,8 @@ export class ActionListWidget<T> extends Disposable {
 	computeFullHeight(): number {
 		let fullHeight = 0;
 		for (const item of this._allMenuItems) {
+			consoleObservableLogger.debug('>>> Entering computeFullHeight()');
+			consoleObservableLogger.debug('<<< Exiting computeFullHeight()');
 			fullHeight += this._getItemHeight(item);
 		}
 		return fullHeight;
@@ -1436,8 +1538,10 @@ export class ActionListWidget<T> extends Disposable {
 		const visibleCount = this._list.length;
 		let listHeight = 0;
 		for (let i = 0; i < visibleCount; i++) {
+			consoleObservableLogger.debug('>>> Entering computeListHeight()');
 			const element = this._list.element(i);
 			listHeight += this._getItemHeight(element);
+			consoleObservableLogger.debug(`computeListHeight(): element → ${element}`);
 		}
 		return listHeight;
 	}
@@ -1449,23 +1553,37 @@ export class ActionListWidget<T> extends Disposable {
 		this._hasLaidOut = true;
 		this._list.layout(height, width);
 		this.domNode.style.height = `${height}px`;
+		consoleObservableLogger.debug(`layout(height=${height},width=${width}): this._hasLaidOut → ${this._hasLaidOut}`);
 
 		// Place filter container on the preferred side.
 		if (this._filterContainer && this._filterContainer.parentElement) {
+			consoleObservableLogger.debug(`>>> Entering layout(height=${height},width=${width})`);
 			this._filterContainer.parentElement.insertBefore(this._filterContainer, this.domNode);
+			consoleObservableLogger.debug(`<<< Exiting layout(height=${height},width=${width})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering layout(minWidth=${minWidth})`);
+		consoleObservableLogger.debug(`layout(minWidth=${minWidth}): this._hasLaidOut → ${this._hasLaidOut}`);
+		consoleObservableLogger.debug(`layout(minWidth=${minWidth}): listHeight → ${listHeight}`);
+		consoleObservableLogger.debug(`layout(minWidth=${minWidth}): this._lastMinWidth → ${this._lastMinWidth}`);
+		consoleObservableLogger.debug(`layout(minWidth=${minWidth}): this._cachedMaxWidth → ${this._cachedMaxWidth}`);
+		consoleObservableLogger.debug(`<<< Exiting layout(minWidth=${minWidth})`);
 	}
 
 	computeMaxWidth(minWidth: number): number {
 		const visibleCount = this._list.length;
 		const effectiveMinWidth = Math.max(minWidth, this._options?.minWidth ?? 0);
+		consoleObservableLogger.debug(`computeMaxWidth(minWidth=${minWidth}): effectiveMinWidth → ${effectiveMinWidth}`);
 		const rawMaxWidthCap = this._options?.maxWidth ?? Number.POSITIVE_INFINITY;
 		const maxWidthCap = Math.max(rawMaxWidthCap, effectiveMinWidth);
+		consoleObservableLogger.debug(`computeMaxWidth(minWidth=${minWidth}): maxWidthCap → ${maxWidthCap}`);
 		const clamp = (w: number) => Math.min(Math.max(w, effectiveMinWidth), maxWidthCap);
 		let maxWidth = effectiveMinWidth;
+		consoleObservableLogger.debug(`computeMaxWidth(minWidth=${minWidth}): maxWidth → ${maxWidth}`);
 
 		const totalItemCount = this._allMenuItems.length;
 		if (totalItemCount >= 50) {
+			consoleObservableLogger.debug(`>>> Entering computeMaxWidth(minWidth=${minWidth})`);
+			consoleObservableLogger.debug(`<<< Exiting computeMaxWidth(minWidth=${minWidth})`);
 			return clamp(380);
 		}
 
@@ -1500,17 +1618,21 @@ export class ActionListWidget<T> extends Disposable {
 			visibleItems.push(this._list.element(i));
 		}
 		const itemWidths = this._measureItemWidths(visibleItems);
+		consoleObservableLogger.debug(`computeMaxWidth(minWidth=${minWidth}): itemWidths → ${itemWidths}`);
 		return clamp(Math.max(...itemWidths));
 	}
 
 	focusPrevious() {
+		consoleObservableLogger.debug('>>> Entering focusPrevious()');
 		if (this._filterInput && dom.isActiveElement(this._filterInput)) {
 			this._list.domFocus();
 			// An item is already highlighted; advance from it instead of jumping to last
 			const current = this._list.getFocus();
+			consoleObservableLogger.debug(`focusPrevious(): current → ${current}`);
 			if (current.length > 0) {
 				this._list.focusPrevious(1, false, undefined, this.focusCondition);
 				const focused = this._list.getFocus();
+				consoleObservableLogger.debug(`focusPrevious(): focused → ${focused}`);
 				// If we couldn't move (already at first), go to filter
 				if (focused.length > 0 && focused[0] >= current[0]) {
 					this._filterInput.focus();
@@ -1527,6 +1649,7 @@ export class ActionListWidget<T> extends Disposable {
 			return;
 		}
 		const previousFocus = this._list.getFocus();
+		consoleObservableLogger.debug(`focusPrevious(): previousFocus → ${previousFocus}`);
 		this._list.focusPrevious(1, true, undefined, this.focusCondition);
 		const focused = this._list.getFocus();
 		if (focused.length > 0) {
@@ -1538,16 +1661,20 @@ export class ActionListWidget<T> extends Disposable {
 			}
 			this._list.reveal(focused[0]);
 		}
+		consoleObservableLogger.debug('<<< Exiting focusPrevious()');
 	}
 
 	focusNext() {
+		consoleObservableLogger.debug('>>> Entering focusNext()');
 		if (this._filterInput && dom.isActiveElement(this._filterInput)) {
 			this._list.domFocus();
 			// An item is already highlighted; advance from it instead of jumping to first
 			const current = this._list.getFocus();
+			consoleObservableLogger.debug(`focusNext(): current → ${current}`);
 			if (current.length > 0) {
 				this._list.focusNext(1, false, undefined, this.focusCondition);
 				const focused = this._list.getFocus();
+				consoleObservableLogger.debug(`focusNext(): focused → ${focused}`);
 				if (focused.length > 0) {
 					this._list.reveal(focused[0]);
 				}
@@ -1561,6 +1688,7 @@ export class ActionListWidget<T> extends Disposable {
 			return;
 		}
 		const previousFocus = this._list.getFocus();
+		consoleObservableLogger.debug(`focusNext(): previousFocus → ${previousFocus}`);
 		this._list.focusNext(1, true, undefined, this.focusCondition);
 		const focused = this._list.getFocus();
 		if (focused.length > 0) {
@@ -1572,30 +1700,41 @@ export class ActionListWidget<T> extends Disposable {
 			}
 			this._list.reveal(focused[0]);
 		}
+		consoleObservableLogger.debug('<<< Exiting focusNext()');
 	}
 
 	collapseFocusedSection() {
+		consoleObservableLogger.debug('>>> Entering collapseFocusedSection()');
 		const section = this._getFocusedSection();
 		if (section && !this._collapsedSections.has(section)) {
+			consoleObservableLogger.debug(`collapseFocusedSection(): section → ${section}`);
 			this._toggleSection(section);
+			consoleObservableLogger.debug('<<< Exiting collapseFocusedSection()');
 		}
 	}
 
 	expandFocusedSection() {
+		consoleObservableLogger.debug('>>> Entering expandFocusedSection()');
 		const section = this._getFocusedSection();
 		if (section && this._collapsedSections.has(section)) {
+			consoleObservableLogger.debug(`expandFocusedSection(): section → ${section}`);
 			this._toggleSection(section);
+			consoleObservableLogger.debug('<<< Exiting expandFocusedSection()');
 		}
 	}
 
 	toggleFocusedSection(): boolean {
 		const focused = this._list.getFocus();
+		consoleObservableLogger.debug(`toggleFocusedSection(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering toggleFocusedSection()');
 		if (focused.length === 0) {
 			return false;
 		}
 		const element = this._list.element(focused[0]);
+		consoleObservableLogger.debug(`toggleFocusedSection(): element → ${element}`);
 		if (element.isSectionToggle && element.section) {
 			this._toggleSection(element.section);
+		consoleObservableLogger.debug('<<< Exiting toggleFocusedSection()');
 			return true;
 		}
 		return false;
@@ -1603,34 +1742,45 @@ export class ActionListWidget<T> extends Disposable {
 
 	private _getFocusedSection(): string | undefined {
 		const focused = this._list.getFocus();
+		consoleObservableLogger.debug(`_getFocusedSection(): focused → ${focused}`);
+		consoleObservableLogger.debug('>>> Entering _getFocusedSection()');
 		if (focused.length === 0) {
 			return undefined;
 		}
 		const element = this._list.element(focused[0]);
+		consoleObservableLogger.debug(`_getFocusedSection(): element → ${element}`);
 		if (element.isSectionToggle && element.section) {
+		consoleObservableLogger.debug('<<< Exiting _getFocusedSection()');
 			return element.section;
 		}
 		return element.section;
 	}
 
 	acceptSelected(preview?: boolean) {
+		consoleObservableLogger.debug(`>>> Entering acceptSelected(preview=${preview})`);
 		const focused = this._list.getFocus();
 		if (focused.length === 0) {
+			consoleObservableLogger.debug(`acceptSelected(preview=${preview}): focused → ${focused}`);
 			return;
 		}
 
 		const focusIndex = focused[0];
 		const element = this._list.element(focusIndex);
+		consoleObservableLogger.debug(`acceptSelected(preview=${preview}): element → ${element}`);
 		if (!this.focusCondition(element)) {
 			return;
 		}
 
 		const event = preview ? new PreviewSelectedEvent() : new AcceptSelectedEvent();
+		consoleObservableLogger.debug(`acceptSelected(preview=${preview}): event → ${event}`);
 		this._list.setSelection([focusIndex], event);
+		consoleObservableLogger.debug(`<<< Exiting acceptSelected(preview=${preview})`);
 	}
 
 	private onListSelection(e: IListEvent<IActionListItem<T>>): void {
 		if (!e.elements.length) {
+			consoleObservableLogger.debug(`>>> Entering onListSelection(e=${e})`);
+			consoleObservableLogger.debug(`<<< Exiting onListSelection(e=${e})`);
 			return;
 		}
 
@@ -1638,8 +1788,10 @@ export class ActionListWidget<T> extends Disposable {
 		if (element.standaloneToggle) {
 			this._list.setSelection([]);
 			const toggle = this._standaloneToggles.get(element);
+			consoleObservableLogger.debug(`onListSelection(e=${e}): toggle → ${toggle}`);
 			if (toggle?.enabled) {
 				toggle.checked = !toggle.checked;
+				consoleObservableLogger.debug(`onListSelection(e=${e}): toggle.checked → ${toggle.checked}`);
 				element.standaloneToggle.onChange(toggle.checked);
 			}
 			return;
@@ -1686,19 +1838,24 @@ export class ActionListWidget<T> extends Disposable {
 	private _removeItem(item: IActionListItem<T>): void {
 		const index = this._allMenuItems.indexOf(item);
 		if (index >= 0) {
+			consoleObservableLogger.debug(`>>> Entering _removeItem(item=${item})`);
 			this._allMenuItems.splice(index, 1);
 			this._applyFilter();
+			consoleObservableLogger.debug(`<<< Exiting _removeItem(item=${item})`);
 		}
 	}
 
 	private _recomputeGroupTitles(items: readonly IActionListItem<T>[]): void {
 		this._groupTitleByIndex.clear();
 		const seenTitles = new Set<string>();
+		consoleObservableLogger.debug(`_recomputeGroupTitles(items=${items}): seenTitles → ${seenTitles}`);
 		for (let i = 0; i < items.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _recomputeGroupTitles(items=${items})`);
 			const item = items[i];
 			if (item.kind === ActionListItemKind.Action && item.group?.title && !seenTitles.has(item.group.title)) {
 				seenTitles.add(item.group.title);
 				this._groupTitleByIndex.set(i, item.group.title);
+				consoleObservableLogger.debug(`<<< Exiting _recomputeGroupTitles(items=${items})`);
 			}
 		}
 	}
@@ -1706,10 +1863,13 @@ export class ActionListWidget<T> extends Disposable {
 	private _measureItemWidths(items: readonly IActionListItem<T>[]): number[] {
 		const rows: { element: HTMLElement; item: IActionListItem<T> }[] = [];
 		for (let i = 0; i < items.length; i++) {
+			consoleObservableLogger.debug(`>>> Entering _measureItemWidths(items=${items})`);
 			const element = this._getRowElement(i);
 			if (element) {
+				consoleObservableLogger.debug(`_measureItemWidths(items=${items}): element → ${element}`);
 				element.style.width = 'auto';
 				rows.push({ element, item: items[i] });
+			consoleObservableLogger.debug(`<<< Exiting _measureItemWidths(items=${items})`);
 			}
 		}
 
@@ -1725,6 +1885,8 @@ export class ActionListWidget<T> extends Disposable {
 	private _computeToolbarWidth(item: IActionListItem<T>): number {
 		let actionCount = item.toolbarActions?.length ?? 0;
 		if (item.onRemove) {
+			consoleObservableLogger.debug(`>>> Entering _computeToolbarWidth(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeToolbarWidth(item=${item})`);
 			actionCount++;
 		}
 		if (actionCount === 0) {
@@ -1736,12 +1898,16 @@ export class ActionListWidget<T> extends Disposable {
 	}
 
 	private _getRowElement(index: number): HTMLElement | null {
+		consoleObservableLogger.debug(`>>> Entering _getRowElement(index=${index})`);
 		// eslint-disable-next-line no-restricted-syntax
+		consoleObservableLogger.debug(`<<< Exiting _getRowElement(index=${index})`);
 		return this.domNode.ownerDocument.getElementById(this._list.getElementID(index));
 	}
 
 	private _showHoverForElement(element: IActionListItem<T>, index: number): void {
 		if (this._currentSubmenuElement === element) {
+			consoleObservableLogger.debug(`>>> Entering _showHoverForElement(element=${element},index=${index})`);
+			consoleObservableLogger.debug(`<<< Exiting _showHoverForElement(element=${element},index=${index})`);
 			return;
 		}
 
@@ -1750,6 +1916,7 @@ export class ActionListWidget<T> extends Disposable {
 
 		if (hasHoverContent || hasSubmenuActions) {
 			const rowElement = this._getRowElement(index);
+			consoleObservableLogger.debug(`_showHoverForElement(element=${element},index=${index}): rowElement → ${rowElement}`);
 			if (rowElement) {
 				this._showSubmenuForElement(element, rowElement);
 			}
@@ -1764,21 +1931,27 @@ export class ActionListWidget<T> extends Disposable {
 	private _showSubmenuForItem(item: IActionListItem<T>): void {
 		const index = this._list.indexOf(item);
 		if (index >= 0) {
+			consoleObservableLogger.debug(`>>> Entering _showSubmenuForItem(item=${item})`);
 			const rowElement = this._getRowElement(index);
 			if (rowElement) {
+				consoleObservableLogger.debug(`_showSubmenuForItem(item=${item}): rowElement → ${rowElement}`);
 				this._showSubmenuForElement(item, rowElement);
+				consoleObservableLogger.debug(`<<< Exiting _showSubmenuForItem(item=${item})`);
 			}
 		}
 	}
 
 	private _showSubmenuForElement(element: IActionListItem<T>, anchor: HTMLElement): void {
 		if (this._currentSubmenuElement === element) {
+			consoleObservableLogger.debug(`>>> Entering _showSubmenuForElement(element=${element},anchor=${anchor})`);
+			consoleObservableLogger.debug(`<<< Exiting _showSubmenuForElement(element=${element},anchor=${anchor})`);
 			return;
 		}
 
 		this._submenuDisposables.clear();
 		this._currentSubmenuElement = element;
 		this._clearSubmenuContainer();
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): this._currentSubmenuElement → ${this._currentSubmenuElement}`);
 
 		// When the item has hover content, render it as a header
 		let hoverHeader: HTMLElement | undefined;
@@ -1797,10 +1970,12 @@ export class ActionListWidget<T> extends Disposable {
 				}
 			} else {
 				const markdown = typeof hoverContent === 'string' ? new MarkdownString(hoverContent) : hoverContent;
+				consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): markdown → ${markdown}`);
 				const linkHandler = this._options?.linkHandler;
 				const rendered = renderMarkdown(markdown, {
 					actionHandler: (url: string) => {
 						const uri = URI.parse(url);
+						consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): uri → ${uri}`);
 						if (linkHandler) {
 							linkHandler(uri, element);
 						} else {
@@ -1826,17 +2001,24 @@ export class ActionListWidget<T> extends Disposable {
 		this._submenuContainer.removeAttribute('role');
 
 		const anchorRect = anchor.getBoundingClientRect();
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): anchorRect → ${anchorRect}`);
 		const parentRect = this.domNode.getBoundingClientRect();
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): parentRect → ${parentRect}`);
 		const targetWindow = dom.getWindow(this.domNode);
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): targetWindow → ${targetWindow}`);
 
 		let totalHeight = 0;
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): totalHeight → ${totalHeight}`);
 		let maxWidth = hoverHeader ? hoverHeader.offsetWidth : 0;
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): maxWidth → ${maxWidth}`);
 
 		if (hasSubmenuActions) {
 			// Convert submenu actions into ActionListWidget items
 			const submenuItems: IActionListItem<IAction>[] = [];
 			const submenuGroups = element.submenuActions!.filter((a): a is SubmenuAction => a instanceof SubmenuAction);
+			consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): submenuGroups → ${submenuGroups}`);
 			const groupsWithActions = submenuGroups.filter(g => g.actions.length > 0);
+			consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): groupsWithActions → ${groupsWithActions}`);
 			for (let gi = 0; gi < groupsWithActions.length; gi++) {
 				const group = groupsWithActions[gi];
 				if (group.label) {
@@ -1849,6 +2031,7 @@ export class ActionListWidget<T> extends Disposable {
 				for (let ci = 0; ci < group.actions.length; ci++) {
 					const child = group.actions[ci];
 					const extendedChild = child as IAction & { icon?: ThemeIcon; hoverContent?: string; onRemove?: () => void };
+					consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): extendedChild → ${extendedChild}`);
 					const icon = extendedChild.icon
 						?? ThemeIcon.fromId(child.checked ? Codicon.check.id : Codicon.blank.id);
 					const hoverContent = extendedChild.hoverContent;
@@ -1907,8 +2090,10 @@ export class ActionListWidget<T> extends Disposable {
 				undefined,
 			));
 			this._submenuContainer.appendChild(submenuWidget.domNode);
+			consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): submenuWidget → ${submenuWidget}`);
 			this._currentSubmenuWidget = submenuWidget;
 
+			consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): this._currentSubmenuWidget → ${this._currentSubmenuWidget}`);
 			// The submenu widget's constructor focuses its first item by
 			// default; clear that until the user actually navigates into
 			// the submenu (via ArrowRight) so it doesn't render as if
@@ -1918,6 +2103,7 @@ export class ActionListWidget<T> extends Disposable {
 			totalHeight = submenuWidget.computeListHeight();
 			submenuWidget.layout(totalHeight);
 			const submenuMaxWidth = submenuWidget.computeMaxWidth(0);
+			consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): submenuMaxWidth → ${submenuMaxWidth}`);
 			maxWidth = Math.max(maxWidth, submenuMaxWidth);
 			submenuWidget.layout(totalHeight, maxWidth);
 			submenuWidget.domNode.style.width = `${maxWidth}px`;
@@ -1935,6 +2121,7 @@ export class ActionListWidget<T> extends Disposable {
 				} else if (e.key === 'Enter') {
 					dom.EventHelper.stop(e, true);
 					const focused = submenuWidget.getFocusedElement();
+					consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): focused → ${focused}`);
 					if (focused?.item) {
 						focused.item.run();
 						const parentItem = this._currentSubmenuElement?.item;
@@ -1971,6 +2158,7 @@ export class ActionListWidget<T> extends Disposable {
 		const viewportHeight = targetWindow.innerHeight;
 		const anchorHeight = anchorRect.height;
 		let top = anchorRect.top - parentRect.top + (anchorHeight - totalPanelHeight) / 2;
+		consoleObservableLogger.debug(`_showSubmenuForElement(element=${element},anchor=${anchor}): top → ${top}`);
 		const panelBottom = parentRect.top + top + totalPanelHeight;
 		if (panelBottom > viewportHeight) {
 			top -= (panelBottom - viewportHeight + 8);
@@ -1982,13 +2170,16 @@ export class ActionListWidget<T> extends Disposable {
 	}
 
 	private _hideSubmenu(): void {
+		consoleObservableLogger.debug('>>> Entering _hideSubmenu()');
 		this._cancelSubmenuHide();
 		this._cancelSubmenuShow();
 		this._submenuDisposables.clear();
 		this._currentSubmenuWidget = undefined;
 		this._currentSubmenuElement = undefined;
+		consoleObservableLogger.debug(`_hideSubmenu(): this._currentSubmenuWidget → ${this._currentSubmenuWidget}`);
 		this._clearSubmenuContainer();
 		this._submenuContainer.style.display = 'none';
+		consoleObservableLogger.debug(`_hideSubmenu(): this._currentSubmenuElement → ${this._currentSubmenuElement}`);
 	}
 
 	/**
@@ -1999,6 +2190,8 @@ export class ActionListWidget<T> extends Disposable {
 	 */
 	private _clearSubmenuContainer(): void {
 		if (this._submenuContainer.contains(dom.getActiveElement())) {
+			consoleObservableLogger.debug('>>> Entering _clearSubmenuContainer()');
+			consoleObservableLogger.debug('<<< Exiting _clearSubmenuContainer()');
 			this._list.domFocus();
 		}
 		dom.clearNode(this._submenuContainer);
@@ -2007,22 +2200,28 @@ export class ActionListWidget<T> extends Disposable {
 	private _scheduleSubmenuHide(): void {
 		this._cancelSubmenuHide();
 		this._submenuHideTimeout = setTimeout(() => {
+			consoleObservableLogger.debug('>>> Entering _scheduleSubmenuHide()');
+			consoleObservableLogger.debug('<<< Exiting _scheduleSubmenuHide()');
 			this._hideSubmenu();
 		}, 300);
 	}
 
 	private _cancelSubmenuHide(): void {
 		if (this._submenuHideTimeout !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _cancelSubmenuHide()');
 			clearTimeout(this._submenuHideTimeout);
 			this._submenuHideTimeout = undefined;
+			consoleObservableLogger.debug(`_cancelSubmenuHide(): this._submenuHideTimeout → ${this._submenuHideTimeout}`);
 		}
 	}
 
 	private _scheduleSubmenuShow(element: IActionListItem<T>, index: number | undefined): void {
 		this._cancelSubmenuShow();
 		this._submenuShowTimeout = setTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering _scheduleSubmenuShow(element=${element},index=${index})`);
 			this._submenuShowTimeout = undefined;
 			const rowElement = typeof index === 'number' ? this._getRowElement(index) : null;
+			consoleObservableLogger.debug(`_scheduleSubmenuShow(element=${element},index=${index}): this._submenuShowTimeout → ${this._submenuShowTimeout}`);
 			if (rowElement) {
 				this._showSubmenuForElement(element, rowElement);
 			}
@@ -2031,12 +2230,15 @@ export class ActionListWidget<T> extends Disposable {
 
 	private _cancelSubmenuShow(): void {
 		if (this._submenuShowTimeout !== undefined) {
+			consoleObservableLogger.debug('>>> Entering _cancelSubmenuShow()');
 			clearTimeout(this._submenuShowTimeout);
 			this._submenuShowTimeout = undefined;
+			consoleObservableLogger.debug(`_cancelSubmenuShow(): this._submenuShowTimeout → ${this._submenuShowTimeout}`);
 		}
 	}
 
 	private async onListHover(e: IListMouseEvent<IActionListItem<T>>) {
+		consoleObservableLogger.debug(`>>> Entering onListHover(e=${e})`);
 		const element = e.element;
 
 		if (element && element.item && this.focusCondition(element)) {
@@ -2044,6 +2246,7 @@ export class ActionListWidget<T> extends Disposable {
 			// to avoid re-rendering which would destroy the element mid-hover.
 			// But still maintain submenu state for items with submenu actions.
 			const isHoveringToolbar = dom.isHTMLElement(e.browserEvent.target) && e.browserEvent.target.closest('.action-list-item-toolbar') !== null;
+			consoleObservableLogger.debug(`onListHover(e=${e}): isHoveringToolbar → ${isHoveringToolbar}`);
 			if (isHoveringToolbar) {
 				if (!element.submenuActions?.length) {
 					this._cancelSubmenuShow();
@@ -2054,10 +2257,12 @@ export class ActionListWidget<T> extends Disposable {
 
 			// Set focus immediately for responsive hover feedback
 			const hasPanel = !!(element.submenuActions?.length || element.hover?.content);
+			consoleObservableLogger.debug(`onListHover(e=${e}): hasPanel → ${hasPanel}`);
 			if (hasPanel) {
 				this._suppressHover = true;
 			}
 			this._list.setFocus(typeof e.index === 'number' ? [e.index] : []);
+			consoleObservableLogger.debug(`onListHover(e=${e}): this._suppressHover → ${this._suppressHover}`);
 			if (hasPanel) {
 				this._suppressHover = false;
 			}
@@ -2083,9 +2288,11 @@ export class ActionListWidget<T> extends Disposable {
 
 			if (this._delegate.onHover && !element.disabled && element.kind === ActionListItemKind.Action && this._currentSubmenuElement !== element) {
 				const result = await this._delegate.onHover(element.item, this.cts.token);
+				consoleObservableLogger.debug(`onListHover(e=${e}): result → ${result}`);
 				const canPreview = result ? result.canPreview : undefined;
 				if (canPreview !== element.canPreview) {
 					element.canPreview = canPreview;
+					consoleObservableLogger.debug(`onListHover(e=${e}): element.canPreview → ${element.canPreview}`);
 					if (typeof e.index === 'number') {
 						this._list.splice(e.index, 1, [element]);
 						this._list.setFocus([e.index]);
@@ -2102,11 +2309,14 @@ export class ActionListWidget<T> extends Disposable {
 				this._scheduleSubmenuShow(element, e.index);
 			}
 		}
+		consoleObservableLogger.debug(`<<< Exiting onListHover(e=${e})`);
 	}
 
 	private onListClick(e: IListMouseEvent<IActionListItem<T>>): void {
 		if (e.element && this.focusCondition(e.element)) {
+			consoleObservableLogger.debug(`>>> Entering onListClick(e=${e})`);
 			this._list.setFocus([]);
+			consoleObservableLogger.debug(`<<< Exiting onListClick(e=${e})`);
 		}
 	}
 }
@@ -2182,8 +2392,10 @@ export class ActionList<T> extends Disposable {
 		@IInstantiationService instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(user=${user},preview=${preview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},options=${options},anchor=${anchor},_contextViewService=${_contextViewService},_layoutService=${_layoutService},instantiationService=${instantiationService})`);
 		this._anchor = anchor;
 		this._preferredAnchorPosition = options?.anchorPosition;
+		consoleObservableLogger.debug(`constructor(user=${user},preview=${preview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},options=${options},anchor=${anchor},_contextViewService=${_contextViewService},_layoutService=${_layoutService},instantiationService=${instantiationService}): this._anchor → ${this._anchor}`);
 		this._widgetClassName = options?.widgetClassName;
 
 		this._widget = this._register(instantiationService.createInstance(
@@ -2196,10 +2408,13 @@ export class ActionList<T> extends Disposable {
 			options,
 		));
 
+		consoleObservableLogger.debug(`constructor(user=${user},preview=${preview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},options=${options},anchor=${anchor},_contextViewService=${_contextViewService},_layoutService=${_layoutService},instantiationService=${instantiationService}): this._preferredAnchorPosition → ${this._preferredAnchorPosition}`);
+		consoleObservableLogger.debug(`constructor(user=${user},preview=${preview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},options=${options},anchor=${anchor},_contextViewService=${_contextViewService},_layoutService=${_layoutService},instantiationService=${instantiationService}): this._widgetClassName → ${this._widgetClassName}`);
 		this._register(this._widget.onDidRequestLayout(() => {
 			if (this._hasLaidOut) {
 				this.layout(this._lastMinWidth);
 				this._contextViewService.layout();
+				consoleObservableLogger.debug(`<<< Exiting constructor(user=${user},preview=${preview},items=${items},_delegate=${_delegate},accessibilityProvider=${accessibilityProvider},options=${options},anchor=${anchor},_contextViewService=${_contextViewService},_layoutService=${_layoutService},instantiationService=${instantiationService})`);
 			}
 		}));
 	}
@@ -2257,28 +2472,35 @@ export class ActionList<T> extends Disposable {
 
 	private computeActionWidgetVerticalChromeHeight(): number {
 		const widgetContainer = this.domNode.parentElement?.closest('.action-widget');
+		consoleObservableLogger.debug(`computeActionWidgetVerticalChromeHeight(): widgetContainer → ${widgetContainer}`);
+		consoleObservableLogger.debug('>>> Entering computeActionWidgetVerticalChromeHeight()');
 		if (!widgetContainer) {
 			return 0;
 		}
 
 		const style = dom.getWindow(widgetContainer).getComputedStyle(widgetContainer);
 		const toPixels = (value: string): number => Number.parseFloat(value) || 0;
+		consoleObservableLogger.debug('<<< Exiting computeActionWidgetVerticalChromeHeight()');
 		return toPixels(style.paddingTop) + toPixels(style.paddingBottom) + toPixels(style.borderTopWidth) + toPixels(style.borderBottomWidth);
 	}
 
 	private computeHeight(): number {
 		const listHeight = this._widget.computeListHeight();
+		consoleObservableLogger.debug(`computeHeight(): listHeight → ${listHeight}`);
 
 		const filterHeight = this._widget.filterContainer ? 36 : 0;
 		const footerHeight = this._widget.footerContainer ? 32 : 0;
 		const headerHeight = this._widget.headerContainer ? this._widget.headerContainer.offsetHeight || 36 : 0;
 		const chromeHeight = filterHeight + footerHeight + headerHeight;
 		const targetWindow = dom.getWindow(this.domNode);
+		consoleObservableLogger.debug(`computeHeight(): targetWindow → ${targetWindow}`);
 		let availableHeight;
 
 		if (this.hasDynamicHeight() || this._preferredAnchorPosition !== undefined) {
+			consoleObservableLogger.debug('>>> Entering computeHeight()');
 			const viewportHeight = targetWindow.innerHeight;
 			const anchorRect = getAnchorRect(this._anchor);
+			consoleObservableLogger.debug(`computeHeight(): anchorRect → ${anchorRect}`);
 			const anchorTopInViewport = anchorRect.top - targetWindow.pageYOffset;
 			const bottomGap = 30;
 			const spaceBelow = viewportHeight - anchorTopInViewport - anchorRect.height - bottomGap;
@@ -2292,16 +2514,21 @@ export class ActionList<T> extends Disposable {
 					? this._preferredAnchorPosition === AnchorPosition.ABOVE
 					: (chromeHeight + this._widget.computeFullHeight() > spaceBelow && spaceAbove > spaceBelow);
 			}
+			consoleObservableLogger.debug('<<< Exiting computeHeight()');
 			availableHeight = Math.max(0, (this._showAbove ? spaceAbove : spaceBelow) - this.computeActionWidgetVerticalChromeHeight());
 		} else {
 			const padding = 10;
 			const windowHeight = this._layoutService.getContainer(targetWindow).clientHeight;
+			consoleObservableLogger.debug(`computeHeight(): windowHeight → ${windowHeight}`);
 			const widgetTop = this.domNode.getBoundingClientRect().top;
+			consoleObservableLogger.debug(`computeHeight(): widgetTop → ${widgetTop}`);
 			availableHeight = widgetTop > 0 ? windowHeight - widgetTop - padding : windowHeight * 0.7;
 		}
 
+		consoleObservableLogger.debug(`computeHeight(): availableHeight → ${availableHeight}`);
 		const viewportMaxHeight = Math.floor(targetWindow.innerHeight * 0.6);
 		const actionLineHeight = this._widget.lineHeight;
+		consoleObservableLogger.debug(`computeHeight(): viewportMaxHeight → ${viewportMaxHeight}`);
 		if (this._preferredAnchorPosition !== undefined) {
 			const maxHeight = Math.min(availableHeight, viewportMaxHeight);
 			const height = Math.min(listHeight + chromeHeight, Math.max(0, maxHeight));
@@ -2309,6 +2536,7 @@ export class ActionList<T> extends Disposable {
 		}
 		const maxHeight = Math.min(Math.max(availableHeight, actionLineHeight * 3 + chromeHeight), viewportMaxHeight);
 		const height = Math.min(listHeight + chromeHeight, maxHeight);
+		consoleObservableLogger.debug(`computeHeight(): maxHeight → ${maxHeight}`);
 		return height - chromeHeight;
 	}
 
@@ -2320,6 +2548,7 @@ export class ActionList<T> extends Disposable {
 		this._widget.layout(listHeight);
 
 		const computedWidth = this._widget.computeMaxWidth(minWidth);
+		consoleObservableLogger.debug(`layout(minWidth=${minWidth}): computedWidth → ${computedWidth}`);
 		this._cachedMaxWidth = computedWidth;
 		this._widget.layout(listHeight, this._cachedMaxWidth);
 
@@ -2328,5 +2557,7 @@ export class ActionList<T> extends Disposable {
 }
 
 function stripNewlines(str: string): string {
+	consoleObservableLogger.debug(`>>> Entering stripNewlines(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting stripNewlines(str=${str})`);
 	return str.replace(/\r\n|\r|\n/g, ' ');
 }

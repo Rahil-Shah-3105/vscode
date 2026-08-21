@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -46,6 +47,8 @@ export class MultiDiffEditorItem {
 	}
 
 	getKey(): string {
+		consoleObservableLogger.debug('>>> Entering getKey()');
+		consoleObservableLogger.debug('<<< Exiting getKey()');
 		return JSON.stringify([this.modifiedUri?.toString(), this.originalUri?.toString()]);
 	}
 }
@@ -58,6 +61,8 @@ export class MultiDiffSourceResolverService implements IMultiDiffSourceResolverS
 	registerResolver(resolver: IMultiDiffSourceResolver): IDisposable {
 		// throw on duplicate
 		if (this._resolvers.has(resolver)) {
+			consoleObservableLogger.debug(`>>> Entering registerResolver(resolver=${resolver})`);
+			consoleObservableLogger.debug(`<<< Exiting registerResolver(resolver=${resolver})`);
 			throw new BugIndicatingError('Duplicate resolver');
 		}
 		this._resolvers.add(resolver);
@@ -66,8 +71,10 @@ export class MultiDiffSourceResolverService implements IMultiDiffSourceResolverS
 
 	resolve(uri: URI): Promise<IResolvedMultiDiffSource | undefined> {
 		for (const resolver of this._resolvers) {
+			consoleObservableLogger.debug(`>>> Entering resolve(uri=${uri})`);
 			if (resolver.canHandleUri(uri)) {
 				return resolver.resolveDiffSource(uri);
+			consoleObservableLogger.debug(`<<< Exiting resolve(uri=${uri})`);
 			}
 		}
 		return Promise.resolve(undefined);

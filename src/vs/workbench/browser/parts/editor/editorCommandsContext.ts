@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -22,12 +23,15 @@ export interface IResolvedEditorCommandsContext {
 
 export function resolveCommandsContext(commandArgs: unknown[], editorService: IEditorService, editorGroupsService: IEditorGroupsService, listService: IListService): IResolvedEditorCommandsContext {
 	const commandContext = getCommandsContext(commandArgs, editorService, editorGroupsService, listService);
+	consoleObservableLogger.debug(`resolveCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): commandContext → ${commandContext}`);
 	const preserveFocus = commandContext.length ? commandContext[0].preserveFocus || false : false;
 	const resolvedContext: IResolvedEditorCommandsContext = { groupedEditors: [], preserveFocus };
 
 	for (const editorContext of commandContext) {
+		consoleObservableLogger.debug(`>>> Entering resolveCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		const groupAndEditor = getEditorAndGroupFromContext(editorContext, editorGroupsService);
 		if (!groupAndEditor) {
+			consoleObservableLogger.debug(`resolveCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): groupAndEditor → ${groupAndEditor}`);
 			continue;
 		}
 
@@ -35,6 +39,7 @@ export function resolveCommandsContext(commandArgs: unknown[], editorService: IE
 
 		// Find group context if already added
 		let groupContext = undefined;
+		consoleObservableLogger.debug(`resolveCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): groupContext → ${groupContext}`);
 		for (const targetGroupContext of resolvedContext.groupedEditors) {
 			if (targetGroupContext.group.id === group.id) {
 				groupContext = targetGroupContext;
@@ -51,6 +56,7 @@ export function resolveCommandsContext(commandArgs: unknown[], editorService: IE
 		// Add editor to group context
 		if (editor) {
 			groupContext.editors.push(editor);
+		consoleObservableLogger.debug(`<<< Exiting resolveCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		}
 	}
 
@@ -61,21 +67,29 @@ function getCommandsContext(commandArgs: unknown[], editorService: IEditorServic
 
 	// Figure out if command is executed from a list
 	const list = listService.lastFocusedList;
+	consoleObservableLogger.debug(`getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): list → ${list}`);
 	let isListAction = list instanceof List && list.getHTMLElement() === getActiveElement();
+	consoleObservableLogger.debug(`getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): isListAction → ${isListAction}`);
 
 	// Get editor context for which the command was triggered
 	let editorContext = getEditorContextFromCommandArgs(commandArgs, isListAction, editorService, editorGroupsService, listService);
+	consoleObservableLogger.debug(`getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): editorContext → ${editorContext}`);
 
 	// If the editor context can not be determined use the active editor
 	if (!editorContext) {
+		consoleObservableLogger.debug(`>>> Entering getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		const modalEditorPart = editorGroupsService.activeModalEditorPart;
 		const activeGroup = modalEditorPart?.activeGroup ?? editorGroupsService.activeGroup;
+		consoleObservableLogger.debug(`getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): modalEditorPart → ${modalEditorPart}`);
+		consoleObservableLogger.debug(`getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): activeGroup → ${activeGroup}`);
 		const activeEditor = activeGroup.activeEditor;
 		editorContext = { groupId: activeGroup.id, editorIndex: activeEditor ? activeGroup.getIndexOfEditor(activeEditor) : undefined };
+		consoleObservableLogger.debug(`<<< Exiting getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		isListAction = false;
 	}
 
 	const multiEditorContext = getMultiSelectContext(editorContext, isListAction, editorService, editorGroupsService, listService);
+	consoleObservableLogger.debug(`getCommandsContext(commandArgs=${commandArgs},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): multiEditorContext → ${multiEditorContext}`);
 
 	// Make sure the command context is the first one in the list
 	return moveCurrentEditorContextToFront(editorContext, multiEditorContext);
@@ -83,6 +97,8 @@ function getCommandsContext(commandArgs: unknown[], editorService: IEditorServic
 
 function moveCurrentEditorContextToFront(editorContext: IEditorCommandsContext, multiEditorContext: IEditorCommandsContext[]): IEditorCommandsContext[] {
 	if (multiEditorContext.length <= 1) {
+		consoleObservableLogger.debug(`>>> Entering moveCurrentEditorContextToFront(editorContext=${editorContext},multiEditorContext=${multiEditorContext})`);
+		consoleObservableLogger.debug(`<<< Exiting moveCurrentEditorContextToFront(editorContext=${editorContext},multiEditorContext=${multiEditorContext})`);
 		return multiEditorContext;
 	}
 
@@ -107,20 +123,25 @@ function getEditorContextFromCommandArgs(commandArgs: unknown[], isListAction: b
 
 	// We only know how to extraxt the command context from URI and IEditorCommandsContext arguments
 	const filteredArgs = commandArgs.filter(arg => isEditorCommandsContext(arg) || URI.isUri(arg));
+	consoleObservableLogger.debug(`getEditorContextFromCommandArgs(commandArgs=${commandArgs},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): filteredArgs → ${filteredArgs}`);
 
 	// If the command arguments contain an editor context, use it
 	for (const arg of filteredArgs) {
+		consoleObservableLogger.debug(`>>> Entering getEditorContextFromCommandArgs(commandArgs=${commandArgs},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		if (isEditorCommandsContext(arg)) {
 			return arg;
+		consoleObservableLogger.debug(`<<< Exiting getEditorContextFromCommandArgs(commandArgs=${commandArgs},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		}
 	}
 
 	// Otherwise, try to find the editor group by the URI of the resource
 	for (const uri of filteredArgs as URI[]) {
 		const editorIdentifiers = editorService.findEditors(uri);
+		consoleObservableLogger.debug(`getEditorContextFromCommandArgs(commandArgs=${commandArgs},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): editorIdentifiers → ${editorIdentifiers}`);
 		if (editorIdentifiers.length) {
 			const editorIdentifier = editorIdentifiers[0];
 			const group = editorGroupsService.getGroup(editorIdentifier.groupId);
+			consoleObservableLogger.debug(`getEditorContextFromCommandArgs(commandArgs=${commandArgs},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): group → ${group}`);
 			return { groupId: editorIdentifier.groupId, editorIndex: group?.getIndexOfEditor(editorIdentifier.editor) };
 		}
 	}
@@ -129,6 +150,7 @@ function getEditorContextFromCommandArgs(commandArgs: unknown[], isListAction: b
 	// if the action was executed from a list
 	if (isListAction) {
 		const list = listService.lastFocusedList as List<unknown>;
+		consoleObservableLogger.debug(`getEditorContextFromCommandArgs(commandArgs=${commandArgs},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): list → ${list}`);
 		for (const focusedElement of list.getFocusedElements()) {
 			if (isGroupOrEditor(focusedElement)) {
 				return groupOrEditorToEditorContext(focusedElement, undefined, editorGroupsService);
@@ -143,8 +165,11 @@ function getMultiSelectContext(editorContext: IEditorCommandsContext, isListActi
 
 	// If the action was executed from a list, return all selected editors
 	if (isListAction) {
+		consoleObservableLogger.debug(`>>> Entering getMultiSelectContext(editorContext=${editorContext},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		const list = listService.lastFocusedList as List<unknown>;
 		const selection = list.getSelectedElements().filter(isGroupOrEditor);
+		consoleObservableLogger.debug(`getMultiSelectContext(editorContext=${editorContext},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): list → ${list}`);
+		consoleObservableLogger.debug(`getMultiSelectContext(editorContext=${editorContext},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): selection → ${selection}`);
 
 		if (selection.length > 1) {
 			return selection.map(e => groupOrEditorToEditorContext(e, editorContext.preserveFocus, editorGroupsService));
@@ -156,13 +181,17 @@ function getMultiSelectContext(editorContext: IEditorCommandsContext, isListActi
 			// it will be `true` if the active element is a `List` even if it is part of the editor
 			// area. The workaround here is to fallback to `isListAction: false` if the list is not
 			// having any editor or group selected.
+			consoleObservableLogger.debug(`>>> Entering groupOrEditorToEditorContext(element=${element},preserveFocus=${preserveFocus},editorGroupsService=${editorGroupsService})`);
 			return getMultiSelectContext(editorContext, false, editorService, editorGroupsService, listService);
+		consoleObservableLogger.debug(`<<< Exiting getMultiSelectContext(editorContext=${editorContext},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService})`);
 		}
 	}
 	// Check editors selected in the group (tabs)
 	else {
 		const group = editorGroupsService.getGroup(editorContext.groupId);
+		consoleObservableLogger.debug(`getMultiSelectContext(editorContext=${editorContext},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): group → ${group}`);
 		const editor = editorContext.editorIndex !== undefined ? group?.getEditorByIndex(editorContext.editorIndex) : group?.activeEditor;
+		consoleObservableLogger.debug(`getMultiSelectContext(editorContext=${editorContext},isListAction=${isListAction},editorService=${editorService},editorGroupsService=${editorGroupsService},listService=${listService}): editor → ${editor}`);
 		// If the editor is selected, return all selected editors otherwise only use the editors context
 		if (group && editor && group.isSelected(editor)) {
 			return group.selectedEditors.map(editor => groupOrEditorToEditorContext({ editor, groupId: group.id }, editorContext.preserveFocus, editorGroupsService));
@@ -175,20 +204,26 @@ function getMultiSelectContext(editorContext: IEditorCommandsContext, isListActi
 
 function groupOrEditorToEditorContext(element: IEditorIdentifier | IEditorGroup, preserveFocus: boolean | undefined, editorGroupsService: IEditorGroupsService): IEditorCommandsContext {
 	if (isEditorGroup(element)) {
+		consoleObservableLogger.debug(`>>> Entering groupOrEditorToEditorContext(element=${element},preserveFocus=${preserveFocus},editorGroupsService=${editorGroupsService})`);
 		return { groupId: element.id, editorIndex: undefined, preserveFocus };
 	}
 
 	const group = editorGroupsService.getGroup(element.groupId);
+	consoleObservableLogger.debug(`groupOrEditorToEditorContext(element=${element},preserveFocus=${preserveFocus},editorGroupsService=${editorGroupsService}): group → ${group}`);
 	return { groupId: element.groupId, editorIndex: group ? group.getIndexOfEditor(element.editor) : -1, preserveFocus };
 }
 
 function isGroupOrEditor(element: unknown): element is IEditorIdentifier | IEditorGroup {
+	consoleObservableLogger.debug(`>>> Entering isGroupOrEditor(element=${element})`);
+	consoleObservableLogger.debug(`<<< Exiting isGroupOrEditor(element=${element})`);
 	return isEditorGroup(element) || isEditorIdentifier(element);
 }
 
 function getEditorAndGroupFromContext(commandContext: IEditorCommandsContext, editorGroupsService: IEditorGroupsService): { group: IEditorGroup; editor: EditorInput | undefined } | undefined {
 	const group = editorGroupsService.getGroup(commandContext.groupId);
+	consoleObservableLogger.debug(`getEditorAndGroupFromContext(commandContext=${commandContext},editorGroupsService=${editorGroupsService}): group → ${group}`);
 	if (!group) {
+		consoleObservableLogger.debug(`>>> Entering getEditorAndGroupFromContext(commandContext=${commandContext},editorGroupsService=${editorGroupsService})`);
 		return undefined;
 	}
 
@@ -197,5 +232,6 @@ function getEditorAndGroupFromContext(commandContext: IEditorCommandsContext, ed
 	}
 
 	const editor = group.getEditorByIndex(commandContext.editorIndex);
+	consoleObservableLogger.debug(`getEditorAndGroupFromContext(commandContext=${commandContext},editorGroupsService=${editorGroupsService}): editor → ${editor}`);
 	return { group, editor };
 }

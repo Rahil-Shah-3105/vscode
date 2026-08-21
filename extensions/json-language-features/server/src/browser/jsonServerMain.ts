@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -19,10 +20,12 @@ const runtime: RuntimeEnvironment = {
 	timer: {
 		setImmediate(callback: (...args: any[]) => void, ...args: any[]): Disposable {
 			const handle = setTimeout(callback, 0, ...args);
+			logger.debug(`setImmediate(callback=${callback},args=${args}): handle → ${handle}`);
 			return { dispose: () => clearTimeout(handle) };
 		},
 		setTimeout(callback: (...args: any[]) => void, ms: number, ...args: any[]): Disposable {
 			const handle = setTimeout(callback, ms, ...args);
+			logger.debug(`setTimeout(callback=${callback},ms=${ms},args=${args}): handle → ${handle}`);
 			return { dispose: () => clearTimeout(handle) };
 		}
 	}

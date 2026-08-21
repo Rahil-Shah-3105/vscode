@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,23 +21,31 @@ export class SashLayout {
 	private readonly _sashRatio = observableValue<number | undefined>(this, undefined);
 
 	public resetSash(): void {
+		consoleObservableLogger.debug('>>> Entering resetSash()');
 		this._sashRatio.set(undefined, undefined);
+		consoleObservableLogger.debug('<<< Exiting resetSash()');
 	}
 
 	constructor(
 		private readonly _options: DiffEditorOptions,
 		public readonly dimensions: { height: IObservable<number>; width: IObservable<number> },
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(_options=${_options},dimensions=${dimensions})`);
 	}
 
 	/** @pure */
 	private _computeSashLeft(desiredRatio: number, reader: IReader | undefined): number {
 		const contentWidth = this.dimensions.width.read(reader);
+		consoleObservableLogger.debug(`_computeSashLeft(desiredRatio=${desiredRatio},reader=${reader}): contentWidth → ${contentWidth}`);
 		const midPoint = Math.floor(this._options.splitViewDefaultRatio.read(reader) * contentWidth);
+		consoleObservableLogger.debug(`_computeSashLeft(desiredRatio=${desiredRatio},reader=${reader}): midPoint → ${midPoint}`);
 		const sashLeft = this._options.enableSplitViewResizing.read(reader) ? Math.floor(desiredRatio * contentWidth) : midPoint;
+		consoleObservableLogger.debug(`_computeSashLeft(desiredRatio=${desiredRatio},reader=${reader}): sashLeft → ${sashLeft}`);
 
 		const MINIMUM_EDITOR_WIDTH = 100;
 		if (contentWidth <= MINIMUM_EDITOR_WIDTH * 2) {
+			consoleObservableLogger.debug(`>>> Entering _computeSashLeft(desiredRatio=${desiredRatio},reader=${reader})`);
+			consoleObservableLogger.debug(`<<< Exiting _computeSashLeft(desiredRatio=${desiredRatio},reader=${reader})`);
 			return midPoint;
 		}
 		if (sashLeft < MINIMUM_EDITOR_WIDTH) {
@@ -46,6 +55,7 @@ export class SashLayout {
 			return contentWidth - MINIMUM_EDITOR_WIDTH;
 		}
 		return sashLeft;
+	consoleObservableLogger.debug(`<<< Exiting constructor(_domNode=${_domNode},_dimensions=${_dimensions},_enabled=${_enabled},_boundarySashes=${_boundarySashes},sashLeft=${sashLeft},_resetSash=${_resetSash})`);
 	}
 }
 

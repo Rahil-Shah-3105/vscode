@@ -32,6 +32,7 @@ import { IHoverService } from '../../../../../../platform/hover/browser/hover.js
 import { IConfigurationService } from '../../../../../../platform/configuration/common/configuration.js';
 import { HoverPosition } from '../../../../../../base/browser/ui/hover/hoverWidget.js';
 import type { IManagedHoverTooltipMarkdownString } from '../../../../../../base/browser/ui/hover/hover.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 const $ = DOM.$;
 
@@ -91,7 +92,9 @@ export class CellEditorStatusBar extends CellContentPart {
 			}
 
 			onDidHideHover() {
+				consoleObservableLogger.debug('>>> Entering onDidHideHover()');
 				this._lastHoverHideTime = Date.now();
+				consoleObservableLogger.debug('<<< Exiting onDidHideHover()');
 			}
 		};
 
@@ -146,6 +149,7 @@ export class CellEditorStatusBar extends CellContentPart {
 		if (this._editor) {
 			// Focus Mode
 			const updateFocusModeForEditorEvent = () => {
+				consoleObservableLogger.debug('>>> Entering updateFocusModeForEditorEvent()');
 				if (this._editor && (this._editor.hasWidgetFocus() || (this.statusBarContainer.ownerDocument.activeElement && this.statusBarContainer.contains(this.statusBarContainer.ownerDocument.activeElement)))) {
 					element.focusMode = CellFocusMode.Editor;
 				} else {
@@ -156,6 +160,7 @@ export class CellEditorStatusBar extends CellContentPart {
 						element.focusMode = CellFocusMode.Output;
 					} else {
 						element.focusMode = CellFocusMode.Container;
+						consoleObservableLogger.debug('<<< Exiting updateFocusModeForEditorEvent()');
 					}
 				}
 			};
@@ -206,13 +211,17 @@ export class CellEditorStatusBar extends CellContentPart {
 	}
 
 	private getMaxItemWidth() {
+		consoleObservableLogger.debug('>>> Entering getMaxItemWidth()');
+		consoleObservableLogger.debug('<<< Exiting getMaxItemWidth()');
 		return this.width / 2;
 	}
 
 	updateContext(context: INotebookCellActionContext) {
+		consoleObservableLogger.debug(`>>> Entering updateContext(context=${context})`);
 		this.currentContext = context;
 		this.itemsDisposable.clear();
 
+		consoleObservableLogger.debug(`updateContext(context=${context}): this.currentContext → ${this.currentContext}`);
 		if (!this.currentContext) {
 			return;
 		}
@@ -227,6 +236,7 @@ export class CellEditorStatusBar extends CellContentPart {
 		this.updateInternalLayoutNow(this.currentContext.cell);
 		this.updateActiveCell();
 		this.updateRenderedItems();
+		consoleObservableLogger.debug(`<<< Exiting updateContext(context=${context})`);
 	}
 
 	private updateActiveCell(): void {
@@ -245,8 +255,10 @@ export class CellEditorStatusBar extends CellContentPart {
 		const newRightItems = items.filter(item => item.alignment === CellStatusbarAlignment.Right).reverse();
 
 		const updateItems = (renderedItems: CellStatusBarItem[], newItems: INotebookCellStatusBarItem[], container: HTMLElement) => {
+			consoleObservableLogger.debug(`>>> Entering updateItems(renderedItems=${renderedItems},newItems=${newItems},container=${container})`);
 			if (renderedItems.length > newItems.length) {
 				const deleted = renderedItems.splice(newItems.length, renderedItems.length - newItems.length);
+				consoleObservableLogger.debug(`updateItems(renderedItems=${renderedItems},newItems=${newItems},container=${container}): deleted → ${deleted}`);
 				for (const deletedItem of deleted) {
 					deletedItem.container.remove();
 					deletedItem.dispose();
@@ -261,6 +273,7 @@ export class CellEditorStatusBar extends CellContentPart {
 					const item = this._instantiationService.createInstance(CellStatusBarItem, this.currentContext!, this.hoverDelegate, this._editor, newLeftItem, maxItemWidth);
 					renderedItems.push(item);
 					container.appendChild(item.container);
+					consoleObservableLogger.debug(`<<< Exiting updateItems(renderedItems=${renderedItems},newItems=${newItems},container=${container})`);
 				}
 			});
 		};
@@ -270,9 +283,11 @@ export class CellEditorStatusBar extends CellContentPart {
 	}
 
 	override dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 		dispose(this.leftItems);
 		dispose(this.rightItems);
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -281,7 +296,9 @@ class CellStatusBarItem extends Disposable {
 	readonly container = $('.cell-status-item');
 
 	set maxWidth(v: number) {
+		consoleObservableLogger.debug(`>>> Entering maxWidth(v=${v})`);
 		this.container.style.maxWidth = v + 'px';
+		consoleObservableLogger.debug(`<<< Exiting maxWidth(v=${v})`);
 	}
 
 	private _currentItem!: INotebookCellStatusBarItem;
@@ -305,6 +322,7 @@ class CellStatusBarItem extends Disposable {
 	}
 
 	updateItem(item: INotebookCellStatusBarItem, maxWidth: number | undefined) {
+		consoleObservableLogger.debug(`>>> Entering updateItem(item=${item},maxWidth=${maxWidth})`);
 		this._itemDisposables.clear();
 
 		if (!this._currentItem || this._currentItem.text !== item.text) {
@@ -312,6 +330,8 @@ class CellStatusBarItem extends Disposable {
 		}
 
 		const resolveColor = (color: ThemeColor | string) => {
+			consoleObservableLogger.debug(`>>> Entering resolveColor(color=${color})`);
+			consoleObservableLogger.debug(`<<< Exiting resolveColor(color=${color})`);
 			return isThemeColor(color) ?
 				(this._themeService.getColorTheme().getColor(color.id)?.toString() || '') :
 				color;
@@ -327,6 +347,7 @@ class CellStatusBarItem extends Disposable {
 			this.maxWidth = maxWidth;
 		}
 
+		consoleObservableLogger.debug(`updateItem(item=${item},maxWidth=${maxWidth}): this.maxWidth → ${this.maxWidth}`);
 		let ariaLabel: string;
 		let role: string | undefined;
 		if (item.accessibilityInformation) {
@@ -341,6 +362,7 @@ class CellStatusBarItem extends Disposable {
 
 		if (item.tooltip) {
 			const hoverContent = typeof item.tooltip === 'string' ? item.tooltip : { markdown: item.tooltip, markdownNotSupportedFallback: undefined } satisfies IManagedHoverTooltipMarkdownString;
+			consoleObservableLogger.debug(`updateItem(item=${item},maxWidth=${maxWidth}): hoverContent → ${hoverContent}`);
 			this._itemDisposables.add(this._hoverService.setupManagedHover(this._hoverDelegate, this.container, hoverContent));
 		}
 
@@ -353,6 +375,7 @@ class CellStatusBarItem extends Disposable {
 			}));
 			this._itemDisposables.add(DOM.addDisposableListener(this.container, DOM.EventType.KEY_DOWN, e => {
 				const event = new StandardKeyboardEvent(e);
+				consoleObservableLogger.debug(`updateItem(item=${item},maxWidth=${maxWidth}): event → ${event}`);
 				if (event.equals(KeyCode.Space) || event.equals(KeyCode.Enter)) {
 					this.executeCommand();
 				}
@@ -362,6 +385,7 @@ class CellStatusBarItem extends Disposable {
 		}
 
 		this._currentItem = item;
+		consoleObservableLogger.debug(`updateItem(item=${item},maxWidth=${maxWidth}): this._currentItem → ${this._currentItem}`);
 	}
 
 	private async executeCommand(): Promise<void> {

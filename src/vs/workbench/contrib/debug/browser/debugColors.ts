@@ -9,6 +9,7 @@ import { ThemeIcon } from '../../../../base/common/themables.js';
 import { Color } from '../../../../base/common/color.js';
 import { localize } from '../../../../nls.js';
 import * as icons from './debugIcons.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 
 export const debugToolBarBackground = registerColor('debugToolBar.background', {
@@ -28,6 +29,7 @@ export const debugIconStartForeground = registerColor('debugIcon.startForeground
 }, localize('debugIcon.startForeground', "Debug toolbar icon for start debugging."));
 
 export function registerColors() {
+consoleObservableLogger.debug('>>> Entering registerColors()');
 
 	const debugTokenExpressionName = registerColor('debugTokenExpression.name', { dark: '#c586c0', light: '#9b46b0', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token names shown in the debug views (ie. the Variables or Watch view).');
 	const debugTokenExpressionType = registerColor('debugTokenExpression.type', { dark: '#4A90E2', light: '#4A90E2', hcDark: foreground, hcLight: foreground }, 'Foreground color for the token types shown in the debug views (ie. the Variables or Watch view).');
@@ -38,15 +40,24 @@ export function registerColors() {
 	const debugTokenExpressionError = registerColor('debugTokenExpression.error', { dark: '#f48771', light: '#e51400', hcDark: '#f48771', hcLight: '#e51400' }, 'Foreground color for expression errors in the debug views (ie. the Variables or Watch view) and for error logs shown in the debug console.');
 
 	const debugViewExceptionLabelForeground = registerColor('debugView.exceptionLabelForeground', { dark: foreground, light: '#FFF', hcDark: foreground, hcLight: foreground }, 'Foreground color for a label shown in the CALL STACK view when the debugger breaks on an exception.');
+	consoleObservableLogger.debug(`registerColors(): debugViewExceptionLabelForeground → ${debugViewExceptionLabelForeground}`);
 	const debugViewExceptionLabelBackground = registerColor('debugView.exceptionLabelBackground', { dark: '#6C2022', light: '#A31515', hcDark: '#6C2022', hcLight: '#A31515' }, 'Background color for a label shown in the CALL STACK view when the debugger breaks on an exception.');
+	consoleObservableLogger.debug(`registerColors(): debugViewExceptionLabelBackground → ${debugViewExceptionLabelBackground}`);
 	const debugViewStateLabelForeground = registerColor('debugView.stateLabelForeground', foreground, 'Foreground color for a label in the CALL STACK view showing the current session\'s or thread\'s state.');
+	consoleObservableLogger.debug(`registerColors(): debugViewStateLabelForeground → ${debugViewStateLabelForeground}`);
 	const debugViewStateLabelBackground = registerColor('debugView.stateLabelBackground', '#88888844', 'Background color for a label in the CALL STACK view showing the current session\'s or thread\'s state.');
+	consoleObservableLogger.debug(`registerColors(): debugViewStateLabelBackground → ${debugViewStateLabelBackground}`);
 	const debugViewValueChangedHighlight = registerColor('debugView.valueChangedHighlight', '#569CD6', 'Color used to highlight value changes in the debug views (ie. in the Variables view).');
+	consoleObservableLogger.debug(`registerColors(): debugViewValueChangedHighlight → ${debugViewValueChangedHighlight}`);
 
 	const debugConsoleInfoForeground = registerColor('debugConsole.infoForeground', { dark: editorInfoForeground, light: editorInfoForeground, hcDark: foreground, hcLight: foreground }, 'Foreground color for info messages in debug REPL console.');
+	consoleObservableLogger.debug(`registerColors(): debugConsoleInfoForeground → ${debugConsoleInfoForeground}`);
 	const debugConsoleWarningForeground = registerColor('debugConsole.warningForeground', { dark: editorWarningForeground, light: editorWarningForeground, hcDark: '#008000', hcLight: editorWarningForeground }, 'Foreground color for warning messages in debug REPL console.');
+	consoleObservableLogger.debug(`registerColors(): debugConsoleWarningForeground → ${debugConsoleWarningForeground}`);
 	const debugConsoleErrorForeground = registerColor('debugConsole.errorForeground', errorForeground, 'Foreground color for error messages in debug REPL console.');
+	consoleObservableLogger.debug(`registerColors(): debugConsoleErrorForeground → ${debugConsoleErrorForeground}`);
 	const debugConsoleSourceForeground = registerColor('debugConsole.sourceForeground', foreground, 'Foreground color for source filenames in debug REPL console.');
+	consoleObservableLogger.debug(`registerColors(): debugConsoleSourceForeground → ${debugConsoleSourceForeground}`);
 	const debugConsoleInputIconForeground = registerColor('debugConsoleInputIcon.foreground', foreground, 'Foreground color for debug console input marker icon.');
 
 	const debugIconPauseForeground = registerColor('debugIcon.pauseForeground', {
@@ -115,6 +126,7 @@ export function registerColors() {
 	registerThemingParticipant((theme, collector) => {
 		// All these colours provide a default value so they will never be undefined, hence the `!`
 		const badgeBackgroundColor = theme.getColor(badgeBackground)!;
+		consoleObservableLogger.debug(`registerColors(): debugConsoleInputIconForeground → ${debugConsoleInputIconForeground}`);
 		const badgeForegroundColor = theme.getColor(badgeForeground)!;
 		const listDeemphasizedForegroundColor = theme.getColor(listDeemphasizedForeground)!;
 		const debugViewExceptionLabelForegroundColor = theme.getColor(debugViewExceptionLabelForeground)!;
@@ -347,6 +359,7 @@ export function registerColors() {
 		const debugIconStepBackColor = theme.getColor(debugIconStepBackForeground);
 		if (debugIconStepBackColor) {
 			collector.addRule(`.monaco-workbench .part > .title > .title-actions .action-label${ThemeIcon.asCSSSelector(icons.debugStepBack)}, .monaco-workbench ${ThemeIcon.asCSSSelector(icons.debugStepBack)} { color: ${debugIconStepBackColor}; }`);
+			consoleObservableLogger.debug('<<< Exiting registerColors()');
 		}
 	});
 }

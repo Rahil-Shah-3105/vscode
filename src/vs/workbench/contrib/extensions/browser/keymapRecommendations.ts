@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,6 +21,7 @@ export class KeymapRecommendations extends ExtensionRecommendations {
 
 	protected async doActivate(): Promise<void> {
 		if (this.productService.keymapExtensionTips) {
+			consoleObservableLogger.debug('>>> Entering doActivate()');
 			this._recommendations = this.productService.keymapExtensionTips.map(extensionId => ({
 				extension: extensionId.toLowerCase(),
 				reason: {

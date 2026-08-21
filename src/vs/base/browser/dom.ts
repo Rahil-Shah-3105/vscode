@@ -14,6 +14,7 @@ import { KeyCode } from '../common/keyCodes.js';
 import { Disposable, DisposableStore, IDisposable, MutableDisposable, toDisposable } from '../common/lifecycle.js';
 import { RemoteAuthorities } from '../common/network.js';
 import * as platform from '../common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../common/uri.js';
 import { hash } from '../common/hash.js';
 import { CodeWindow, ensureCodeWindow, mainWindow } from './window.js';
@@ -385,7 +386,9 @@ export class WindowIntervalTimer extends IntervalTimer {
 	 */
 	constructor(node?: Node) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(node=${node})`);
 		this.defaultTarget = node && getWindow(node);
+		consoleObservableLogger.debug(`<<< Exiting constructor(node=${node})`);
 	}
 
 	override cancelAndSet(runner: () => void, interval: number, targetWindow?: Window & typeof globalThis): void {
@@ -446,9 +449,11 @@ class AnimationFrameQueueItem implements IDisposable {
 	const inAnimationFrameRunner = new Map<number /* window ID */, boolean>();
 
 	const animationFrameRunner = (targetWindowId: number) => {
+		consoleObservableLogger.debug(`>>> Entering animationFrameRunner(targetWindowId=${targetWindowId})`);
 		animFrameRequested.set(targetWindowId, false);
 
 		const currentQueue = NEXT_QUEUE.get(targetWindowId) ?? [];
+		consoleObservableLogger.debug(`animationFrameRunner(targetWindowId=${targetWindowId}): currentQueue → ${currentQueue}`);
 		CURRENT_QUEUE.set(targetWindowId, currentQueue);
 		NEXT_QUEUE.set(targetWindowId, []);
 
@@ -456,9 +461,11 @@ class AnimationFrameQueueItem implements IDisposable {
 		while (currentQueue.length > 0) {
 			currentQueue.sort(AnimationFrameQueueItem.sort);
 			const top = currentQueue.shift()!;
+			consoleObservableLogger.debug(`animationFrameRunner(targetWindowId=${targetWindowId}): top → ${top}`);
 			top.execute();
 		}
 		inAnimationFrameRunner.set(targetWindowId, false);
+		consoleObservableLogger.debug(`<<< Exiting animationFrameRunner(targetWindowId=${targetWindowId})`);
 	};
 
 	scheduleAtNextAnimationFrame = (targetWindow: Window, runner: () => void, priority: number = 0) => {
@@ -492,6 +499,7 @@ class AnimationFrameQueueItem implements IDisposable {
 			currentQueue.push(item);
 			return item;
 		} else {
+			consoleObservableLogger.debug(`<<< Exiting function(NEXT_QUEUE=${NEXT_QUEUE})`);
 			return scheduleAtNextAnimationFrame(targetWindow, runner, priority);
 		}
 	};
@@ -578,7 +586,9 @@ class TimeoutThrottledDomListener<R, E extends Event> extends Disposable {
 		const timeout = this._register(new TimeoutTimer());
 
 		const invokeHandler = () => {
+			consoleObservableLogger.debug('>>> Entering invokeHandler()');
 			lastHandlerTime = (new Date()).getTime();
+			consoleObservableLogger.debug('<<< Exiting invokeHandler()');
 			handler(<R>lastEvent);
 			lastEvent = null;
 		};
@@ -2437,6 +2447,8 @@ export function svgElem(tag: string, ...args: [] | [attributes: { $: string } & 
 }
 
 function camelCaseToHyphenCase(str: string) {
+	consoleObservableLogger.debug(`>>> Entering camelCaseToHyphenCase(str=${str})`);
+	consoleObservableLogger.debug(`<<< Exiting camelCaseToHyphenCase(str=${str})`);
 	return str.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 }
 
@@ -2508,15 +2520,18 @@ export class SafeTriangle {
 	}
 
 	public contains(x: number, y: number) {
+		consoleObservableLogger.debug(`>>> Entering contains(x=${x},y=${y})`);
 		const { points, originX, originY } = this;
 		for (let i = 0; i < 4; i++) {
 			const p1 = 2 * i;
 			const p2 = 2 * ((i + 1) % 4);
+			consoleObservableLogger.debug(`contains(x=${x},y=${y}): p2 → ${p2}`);
 			if (isPointWithinTriangle(x, y, originX, originY, points[p1], points[p1 + 1], points[p2], points[p2 + 1])) {
 				return true;
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting contains(x=${x},y=${y})`);
 		return false;
 	}
 }
@@ -2560,7 +2575,9 @@ export namespace n {
 		};
 		Object.defineProperty(result, 'element', {
 			get() {
+				consoleObservableLogger.debug('>>> Entering get()');
 				if (!value) {
+				consoleObservableLogger.debug('<<< Exiting get()');
 					throw new BugIndicatingError('Make sure the ref is set before accessing the element. Maybe wrong initialization order?');
 				}
 				return value;

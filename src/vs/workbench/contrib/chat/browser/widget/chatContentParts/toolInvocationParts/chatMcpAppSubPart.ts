@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { Button } from '../../../../../../../base/browser/ui/button/button.js';
 import { Codicon } from '../../../../../../../base/common/codicons.js';
 import { Event } from '../../../../../../../base/common/event.js';
@@ -91,8 +92,10 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 		this.domNode.appendChild(this._downloadContainer);
 
 		const targetWindow = dom.getWindow(this.domNode);
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},onDidRemount=${onDidRemount},context=${context},_renderData=${_renderData},_instantiationService=${_instantiationService},_markdownRendererService=${_markdownRendererService}): targetWindow → ${targetWindow}`);
 		const getMaxHeight = () => maxWebviewHeightPct * targetWindow.innerHeight;
 		const maxHeight = observableValue('mcpAppMaxHeight', getMaxHeight());
+		consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},onDidRemount=${onDidRemount},context=${context},_renderData=${_renderData},_instantiationService=${_instantiationService},_markdownRendererService=${_markdownRendererService}): maxHeight → ${maxHeight}`);
 		dom.addDisposableListener(targetWindow, 'resize', () => maxHeight.set(getMaxHeight(), undefined));
 
 		// Create the model - it will mount the webview to the container
@@ -111,6 +114,7 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 		// Set up load state handling
 		this._register(autorun(reader => {
 			const loadState = this._model.loadState.read(reader);
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},onDidRemount=${onDidRemount},context=${context},_renderData=${_renderData},_instantiationService=${_instantiationService},_markdownRendererService=${_markdownRendererService}): loadState → ${loadState}`);
 			this._handleLoadStateChange(this._webviewContainer, loadState);
 		}));
 
@@ -122,6 +126,7 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 		// Observe download parts and render resource group widget
 		this._register(autorun(reader => {
 			const parts = this._model.downloadParts.read(reader);
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},onDidRemount=${onDidRemount},context=${context},_renderData=${_renderData},_instantiationService=${_instantiationService},_markdownRendererService=${_markdownRendererService}): parts → ${parts}`);
 			if (parts.length === 0) {
 				this._downloadWidget.clear();
 				dom.clearNode(this._downloadContainer);
@@ -130,6 +135,7 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 
 			dom.clearNode(this._downloadContainer);
 			const widget = this._instantiationService.createInstance(ChatResourceGroupWidget, parts);
+			consoleObservableLogger.debug(`constructor(toolInvocation=${toolInvocation},onDidRemount=${onDidRemount},context=${context},_renderData=${_renderData},_instantiationService=${_instantiationService},_markdownRendererService=${_markdownRendererService}): widget → ${widget}`);
 			this._downloadWidget.value = widget;
 			this._downloadContainer.appendChild(widget.domNode);
 		}));
@@ -148,6 +154,8 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 	private _handleLoadStateChange(container: HTMLElement, loadState: McpAppLoadState): void {
 		// Remove any existing loading/error indicators
 		if (this._progressPart.value) {
+			consoleObservableLogger.debug(`>>> Entering _handleLoadStateChange(container=${container},loadState=${loadState})`);
+			consoleObservableLogger.debug(`<<< Exiting _handleLoadStateChange(container=${container},loadState=${loadState})`);
 			this._progressPart.value.domNode.remove();
 		}
 		this._progressPart.clear();
@@ -186,10 +194,13 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 				break;
 			}
 		}
+		consoleObservableLogger.debug(`_handleLoadStateChange(container=${container},loadState=${loadState}): this._errorNode → ${this._errorNode}`);
 	}
 
 	private _updateContainerHeight(): void {
+		consoleObservableLogger.debug('>>> Entering _updateContainerHeight()');
 		this._webviewContainer.style.height = `${this._model.height}px`;
+		consoleObservableLogger.debug('<<< Exiting _updateContainerHeight()');
 	}
 
 	/**
@@ -197,24 +208,31 @@ export class ChatMcpAppSubPart extends BaseChatToolInvocationSubPart {
 	 */
 	private _showError(container: HTMLElement, error: Error): void {
 		const errorNode = dom.$('.mcp-app-error');
+		consoleObservableLogger.debug(`_showError(container=${container},error=${error}): errorNode → ${errorNode}`);
 
 		// Create error message with markdown
 		const errorMessage = new MarkdownString();
+		consoleObservableLogger.debug(`_showError(container=${container},error=${error}): errorMessage → ${errorMessage}`);
 		errorMessage.appendText(localize('mcpAppError', 'Error loading MCP App: {0}', error.message || String(error)));
 
 		// Use ChatErrorWidget for consistent error styling
 		const errorWidget = this._register(new ChatErrorWidget(ChatErrorLevel.Error, errorMessage, this._markdownRendererService));
+		consoleObservableLogger.debug(`_showError(container=${container},error=${error}): errorWidget → ${errorWidget}`);
 		errorNode.appendChild(errorWidget.domNode);
 
 		// Add retry button
 		const buttonContainer = dom.append(errorNode, dom.$('.chat-buttons-container'));
+		consoleObservableLogger.debug(`_showError(container=${container},error=${error}): buttonContainer → ${buttonContainer}`);
 		const retryButton = this._register(new Button(buttonContainer, defaultButtonStyles));
+		consoleObservableLogger.debug(`_showError(container=${container},error=${error}): retryButton → ${retryButton}`);
 		retryButton.label = localize('retry', 'Retry');
 		this._register(retryButton.onDidClick(() => {
+			consoleObservableLogger.debug(`>>> Entering _showError(container=${container},error=${error})`);
 			this._model.retry();
 		}));
 
 		container.appendChild(errorNode);
 		this._errorNode = errorNode;
+		consoleObservableLogger.debug(`_showError(container=${container},error=${error}): this._errorNode → ${this._errorNode}`);
 	}
 }

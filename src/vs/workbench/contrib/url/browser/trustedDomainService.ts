@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,6 +32,8 @@ export class TrustedDomainService extends Disposable implements ITrustedDomainSe
 		super();
 
 		const initStaticDomainsResult = () => {
+			consoleObservableLogger.debug('>>> Entering initStaticDomainsResult()');
+			consoleObservableLogger.debug('<<< Exiting initStaticDomainsResult()');
 			return new WindowIdleValue(mainWindow, () => {
 				const { defaultTrustedDomains, trustedDomains, } = this._instantiationService.invokeFunction(readStaticTrustedDomains);
 				return [

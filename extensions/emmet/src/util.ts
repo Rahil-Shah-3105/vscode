@@ -9,6 +9,7 @@ import parseStylesheet from '@emmetio/css-parser';
 import { Node as FlatNode, HtmlNode as HtmlFlatNode, Property as FlatProperty, Rule as FlatRule, CssToken as FlatCssToken, Stylesheet as FlatStylesheet } from 'EmmetFlatNode';
 import { DocumentStreamReader } from './bufferStream';
 import * as EmmetHelper from '@vscode/emmet-helper';
+import logger from "./utils/logger.js";
 import { TextDocument as LSTextDocument } from 'vscode-languageserver-textdocument';
 import { getRootNode } from './parseDocument';
 
@@ -19,15 +20,19 @@ let _homeDir: vscode.Uri | undefined;
 
 
 export function setHomeDir(homeDir: vscode.Uri) {
+	logger.debug(`>>> Entering setHomeDir(homeDir=${homeDir})`);
 	_homeDir = homeDir;
+	logger.debug(`<<< Exiting setHomeDir(homeDir=${homeDir})`);
 }
 
 export function getEmmetHelper() {
+	logger.debug('>>> Entering getEmmetHelper()');
 	// Lazy load vscode-emmet-helper instead of importing it
 	// directly to reduce the start-up time of the extension
 	if (!_emmetHelper) {
 		_emmetHelper = require('@vscode/emmet-helper');
 	}
+	logger.debug(`getEmmetHelper(): _emmetHelper → ${_emmetHelper}`);
 	return _emmetHelper;
 }
 
@@ -35,8 +40,10 @@ export function getEmmetHelper() {
  * Update Emmet Helper to use user snippets from the extensionsPath setting
  */
 export function updateEmmetExtensionsPath(forceRefresh: boolean = false) {
+	logger.debug(`>>> Entering updateEmmetExtensionsPath(forceRefresh=${forceRefresh})`);
 	const helper = getEmmetHelper();
 	let extensionsPath = vscode.workspace.getConfiguration('emmet').get<string[]>('extensionsPath');
+	logger.debug(`updateEmmetExtensionsPath(forceRefresh=${forceRefresh}): helper → ${helper}`);
 	if (!extensionsPath) {
 		extensionsPath = [];
 	}
@@ -47,6 +54,7 @@ export function updateEmmetExtensionsPath(forceRefresh: boolean = false) {
 		helper.updateExtensionsPath(extensionsPath, fileSystem, rootPaths, _homeDir).catch(err => {
 			if (Array.isArray(extensionsPath) && extensionsPath.length) {
 				vscode.window.showErrorMessage(err.message);
+				logger.debug(`<<< Exiting updateEmmetExtensionsPath(forceRefresh=${forceRefresh})`);
 			}
 		});
 	}
@@ -57,8 +65,10 @@ export function updateEmmetExtensionsPath(forceRefresh: boolean = false) {
  * https://github.com/microsoft/vscode/issues/117517
  */
 export function migrateEmmetExtensionsPath() {
+	logger.debug('>>> Entering migrateEmmetExtensionsPath()');
 	// Get the detail info of emmet.extensionsPath setting
 	const config = vscode.workspace.getConfiguration().inspect('emmet.extensionsPath');
+	logger.debug(`migrateEmmetExtensionsPath(): config → ${config}`);
 
 	// Update Global setting if the value type is string or the value is null
 	if (typeof config?.globalValue === 'string') {
@@ -77,6 +87,7 @@ export function migrateEmmetExtensionsPath() {
 		vscode.workspace.getConfiguration().update('emmet.extensionsPath', [config.workspaceFolderValue]);
 	} else if (config?.workspaceFolderValue === null) {
 		vscode.workspace.getConfiguration().update('emmet.extensionsPath', []);
+		logger.debug('<<< Exiting migrateEmmetExtensionsPath()');
 	}
 }
 
@@ -215,33 +226,40 @@ export function parsePartialStylesheet(document: vscode.TextDocument, position: 
 	}
 
 	function consumeLineCommentBackwards() {
+		logger.debug('>>> Entering consumeLineCommentBackwards()');
 		const posLineNumber = document.positionAt(stream.pos).line;
 		if (!isCSS && currentLine !== posLineNumber) {
 			currentLine = posLineNumber;
 			const startLineComment = document.lineAt(currentLine).text.indexOf('//');
 			if (startLineComment > -1) {
 				stream.pos = document.offsetAt(new vscode.Position(currentLine, startLineComment));
+				logger.debug('<<< Exiting consumeLineCommentBackwards()');
 			}
 		}
 	}
 
 	function consumeBlockCommentBackwards() {
+		logger.debug('>>> Entering consumeBlockCommentBackwards()');
 		if (!stream.sof() && stream.peek() === slash) {
 			if (stream.backUp(1) === star) {
 				stream.pos = findOpeningCommentBeforePosition(stream.pos) ?? startOffset;
 			} else {
 				stream.next();
+				logger.debug('<<< Exiting consumeBlockCommentBackwards()');
 			}
 		}
 	}
 
 	function consumeCommentForwards() {
+		logger.debug('>>> Entering consumeCommentForwards()');
 		if (stream.eat(slash)) {
 			if (stream.eat(slash) && !isCSS) {
 				const posLineNumber = document.positionAt(stream.pos).line;
+				logger.debug(`consumeCommentForwards(): posLineNumber → ${posLineNumber}`);
 				stream.pos = document.offsetAt(new vscode.Position(posLineNumber + 1, 0));
 			} else if (stream.eat(star)) {
 				stream.pos = findClosingCommentAfterPosition(stream.pos) ?? endOffset;
+				logger.debug('<<< Exiting consumeCommentForwards()');
 			}
 		}
 	}

@@ -6,6 +6,7 @@
 import { constants as FSConstants, promises as FSPromises } from 'fs';
 import { createInterface as readLines } from 'readline';
 import * as Platform from '../common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 type ReleaseInfo = {
 	id: string;
@@ -46,19 +47,24 @@ export async function getOSReleaseInfo(errorLogger: (error: string | Error) => v
 			id: 'unknown'
 		};
 
+		consoleObservableLogger.debug(`getOSReleaseInfo(errorLogger=${errorLogger}): osReleaseKeys → ${osReleaseKeys}`);
 		for await (const line of readLines({ input: handle.createReadStream(), crlfDelay: Infinity })) {
 			if (!line.includes('=')) {
 				continue;
 			}
 			const key = line.split('=')[0].toUpperCase().trim();
+			consoleObservableLogger.warn(`getOSReleaseInfo(errorLogger=${errorLogger}): key → ${key}`);
 			if (osReleaseKeys.has(key)) {
 				const value = line.split('=')[1].replace(/"/g, '').toLowerCase().trim();
 				if (key === 'ID' || key === 'DISTRIB_ID') {
+					consoleObservableLogger.debug(`getOSReleaseInfo(errorLogger=${errorLogger}): value → ${value}`);
+					consoleObservableLogger.debug(`getOSReleaseInfo(errorLogger=${errorLogger}): releaseInfo.id → ${releaseInfo.id}`);
 					releaseInfo.id = value;
 				} else if (key === 'ID_LIKE') {
 					releaseInfo.id_like = value;
 				} else if (key === 'VERSION_ID' || key === 'DISTRIB_RELEASE') {
 					releaseInfo.version_id = value;
+					consoleObservableLogger.debug(`getOSReleaseInfo(errorLogger=${errorLogger}): releaseInfo.version_id → ${releaseInfo.version_id}`);
 				}
 			}
 		}

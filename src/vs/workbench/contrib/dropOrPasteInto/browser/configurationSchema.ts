@@ -13,6 +13,7 @@ import { pasteAsCommandId } from '../../../../editor/contrib/dropOrPasteInto/bro
 import { pasteAsPreferenceConfig } from '../../../../editor/contrib/dropOrPasteInto/browser/copyPasteController.js';
 import { dropAsPreferenceConfig } from '../../../../editor/contrib/dropOrPasteInto/browser/dropIntoEditorController.js';
 import * as nls from '../../../../nls.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ConfigurationScope, Extensions, IConfigurationNode, IConfigurationPropertySchema, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IKeybindingService } from '../../../../platform/keybinding/common/keybinding.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -95,6 +96,8 @@ export class DropOrPasteSchemaContribution extends Disposable implements IWorkbe
 	private updateProvidedKinds(): void {
 		// Drop
 		const dropKinds = new Map<string, HierarchicalKind>();
+		consoleObservableLogger.debug(`updateProvidedKinds(): dropKinds → ${dropKinds}`);
+		consoleObservableLogger.debug('>>> Entering updateProvidedKinds()');
 		for (const provider of this.languageFeatures.documentDropEditProvider.allNoModel()) {
 			for (const kind of provider.providedDropEditKinds ?? []) {
 				dropKinds.set(kind.value, kind);
@@ -110,15 +113,20 @@ export class DropOrPasteSchemaContribution extends Disposable implements IWorkbe
 			}
 		}
 		this._allProvidedPasteKinds = Array.from(pasteKinds.values());
+		consoleObservableLogger.debug(`updateProvidedKinds(): pasteKinds → ${pasteKinds}`);
 	}
 
 	private updateConfigurationSchema(): void {
 		pasteEnumValues.length = 0;
 		for (const codeActionKind of this._allProvidedPasteKinds) {
+			consoleObservableLogger.debug('>>> Entering updateConfigurationSchema()');
+			consoleObservableLogger.debug(`updateConfigurationSchema(): pasteEnumValues.length → ${pasteEnumValues.length}`);
+			consoleObservableLogger.debug('<<< Exiting updateConfigurationSchema()');
 			pasteEnumValues.push(codeActionKind.value);
 		}
 
 		dropEnumValues.length = 0;
+		consoleObservableLogger.debug(`updateConfigurationSchema(): dropEnumValues.length → ${dropEnumValues.length}`);
 		for (const codeActionKind of this._allProvidedDropKinds) {
 			dropEnumValues.push(codeActionKind.value);
 		}
@@ -128,6 +136,8 @@ export class DropOrPasteSchemaContribution extends Disposable implements IWorkbe
 	}
 
 	private getKeybindingSchemaAdditions(): IJSONSchema[] {
+		consoleObservableLogger.debug('>>> Entering getKeybindingSchemaAdditions()');
+		consoleObservableLogger.debug('<<< Exiting getKeybindingSchemaAdditions()');
 		return [
 			{
 				if: {

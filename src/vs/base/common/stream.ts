@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -231,6 +232,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	pause(): void {
 		if (this.state.destroyed) {
+			consoleObservableLogger.debug('>>> Entering pause()');
+			consoleObservableLogger.debug('<<< Exiting pause()');
 			return;
 		}
 
@@ -239,6 +242,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	resume(): void {
 		if (this.state.destroyed) {
+			consoleObservableLogger.debug('>>> Entering resume()');
+			consoleObservableLogger.debug('<<< Exiting resume()');
 			return;
 		}
 
@@ -254,6 +259,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	write(data: T): void | Promise<void> {
 		if (this.state.destroyed) {
+			consoleObservableLogger.debug(`>>> Entering write(data=${data})`);
+			consoleObservableLogger.debug(`<<< Exiting write(data=${data})`);
 			return;
 		}
 
@@ -275,6 +282,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	error(error: Error): void {
 		if (this.state.destroyed) {
+			consoleObservableLogger.debug(`>>> Entering error(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting error(error=${error})`);
 			return;
 		}
 
@@ -291,6 +300,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	end(result?: T): void {
 		if (this.state.destroyed) {
+			consoleObservableLogger.debug(`>>> Entering end(result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting end(result=${result})`);
 			return;
 		}
 
@@ -313,11 +324,15 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 	}
 
 	private emitData(data: T): void {
+		consoleObservableLogger.debug(`>>> Entering emitData(data=${data})`);
 		this.listeners.data.slice(0).forEach(listener => listener(data)); // slice to avoid listener mutation from delivering event
+		consoleObservableLogger.debug(`<<< Exiting emitData(data=${data})`);
 	}
 
 	private emitError(error: Error): void {
 		if (this.listeners.error.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering emitError(error=${error})`);
+			consoleObservableLogger.debug(`<<< Exiting emitError(error=${error})`);
 			onUnexpectedError(error); // nobody listened to this error so we log it as unexpected
 		} else {
 			this.listeners.error.slice(0).forEach(listener => listener(error)); // slice to avoid listener mutation from delivering event
@@ -325,7 +340,9 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 	}
 
 	private emitEnd(): void {
+		consoleObservableLogger.debug('>>> Entering emitEnd()');
 		this.listeners.end.slice(0).forEach(listener => listener()); // slice to avoid listener mutation from delivering event
+		consoleObservableLogger.debug('<<< Exiting emitEnd()');
 	}
 
 	on(event: 'data', callback: (data: T) => void): void;
@@ -374,6 +391,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	removeListener(event: string, callback: Function): void {
 		if (this.state.destroyed) {
+			consoleObservableLogger.debug(`>>> Entering removeListener(event=${event},callback=${callback})`);
+			consoleObservableLogger.debug(`<<< Exiting removeListener(event=${event},callback=${callback})`);
 			return;
 		}
 
@@ -404,6 +423,8 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 	private flowData(): void {
 		// if buffer is empty, nothing to do
 		if (this.buffer.data.length === 0) {
+			consoleObservableLogger.debug('>>> Entering flowData()');
+			consoleObservableLogger.debug('<<< Exiting flowData()');
 			return;
 		}
 
@@ -411,6 +432,7 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 		// emit the reduced data
 		if (typeof this.reducer === 'function') {
 			const fullDataBuffer = this.reducer(this.buffer.data);
+			consoleObservableLogger.debug(`flowData(): fullDataBuffer → ${fullDataBuffer}`);
 
 			this.emitData(fullDataBuffer);
 		} else {
@@ -430,16 +452,20 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	private flowErrors(): void {
 		if (this.listeners.error.length > 0) {
+			consoleObservableLogger.debug('>>> Entering flowErrors()');
 			for (const error of this.buffer.error) {
 				this.emitError(error);
 			}
 
 			this.buffer.error.length = 0;
+			consoleObservableLogger.debug('<<< Exiting flowErrors()');
 		}
 	}
 
 	private flowEnd(): boolean {
 		if (this.state.ended) {
+			consoleObservableLogger.debug('>>> Entering flowEnd()');
+			consoleObservableLogger.debug('<<< Exiting flowEnd()');
 			this.emitEnd();
 
 			return this.listeners.end.length > 0;
@@ -450,6 +476,7 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 
 	destroy(): void {
 		if (!this.state.destroyed) {
+			consoleObservableLogger.debug('>>> Entering destroy()');
 			this.state.destroyed = true;
 			this.state.ended = true;
 
@@ -461,6 +488,7 @@ class WriteableStreamImpl<T> implements WriteableStream<T> {
 			this.listeners.end.length = 0;
 
 			this.pendingWritePromises.length = 0;
+			consoleObservableLogger.debug('<<< Exiting destroy()');
 		}
 	}
 }
@@ -640,15 +668,19 @@ export function peekStream<T>(stream: ReadableStream<T>, maxChunks: number): Pro
 
 		// Error Listener
 		const errorListener = (error: Error) => {
+			consoleObservableLogger.debug(`>>> Entering errorListener(error=${error})`);
 			streamListeners.dispose();
 
+			consoleObservableLogger.debug(`<<< Exiting errorListener(error=${error})`);
 			return reject(error);
 		};
 
 		// End Listener
 		const endListener = () => {
+			consoleObservableLogger.debug('>>> Entering endListener()');
 			streamListeners.dispose();
 
+			consoleObservableLogger.debug('<<< Exiting endListener()');
 			return resolve({ stream, buffer, ended: true });
 		};
 
@@ -681,9 +713,12 @@ export function toStream<T>(t: T, reducer: IReducer<T>): ReadableStream<T> {
  * Helper to create an empty stream
  */
 export function emptyStream(): ReadableStream<never> {
+	consoleObservableLogger.debug('>>> Entering emptyStream()');
 	const stream = newWriteableStream<never>(() => { throw new Error('not supported'); });
+	consoleObservableLogger.debug(`emptyStream(): stream → ${stream}`);
 	stream.end();
 
+	consoleObservableLogger.debug('<<< Exiting emptyStream()');
 	return stream;
 }
 

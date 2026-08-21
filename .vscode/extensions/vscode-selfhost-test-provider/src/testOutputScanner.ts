@@ -13,6 +13,7 @@ import {
 import * as styles from 'ansi-styles';
 import { ChildProcessWithoutNullStreams } from 'child_process';
 import * as vscode from 'vscode';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { istanbulCoverageContext, PerTestCoverageTracker } from './coverageProvider';
 import { attachTestMessageMetadata } from './metadata';
 import { snapshotComment } from './snapshot';
@@ -107,23 +108,28 @@ export class TestOutputScanner implements vscode.Disposable {
 	public readonly onRunnerExit = this.onExitEmitter.event;
 
 	constructor(private readonly process: ChildProcessWithoutNullStreams, private args?: string[]) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ChildProcessWithoutNullStreams=${ChildProcessWithoutNullStreams},string=${string})`);
 		process.stdout.pipe(new StreamSplitter(LF)).on('data', this.processData);
 		process.stderr.pipe(new StreamSplitter(LF)).on('data', this.processData);
 		process.on('error', e => this.onExitEmitter.fire(e.message));
 		process.on('exit', code =>
 			this.onExitEmitter.fire(code ? `Test process exited with code ${code}` : undefined)
 		);
+		consoleObservableLogger.debug(`<<< Exiting constructor(ChildProcessWithoutNullStreams=${ChildProcessWithoutNullStreams},string=${string})`);
 	}
 
 	/**
 	 * @override
 	 */
 	public dispose() {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		try {
 			this.process.kill();
 		} catch {
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			// ignored
 		}
+		consoleObservableLogger.error('Exception in dispose()');
 	}
 
 	protected readonly processData = (data: string | Buffer) => {
@@ -161,12 +167,14 @@ export async function scanTestOutput(
 	const store = new SourceMapStore();
 	let outputQueue = Promise.resolve();
 	const enqueueOutput = (fn: QueuedOutput | (() => Promise<QueuedOutput>)) => {
+		consoleObservableLogger.debug(`>>> Entering enqueueOutput(fn=${fn})`);
 		exitBlockers.delete(outputQueue);
 		outputQueue = outputQueue.finally(async () => {
 			const r = typeof fn === 'function' ? await fn() : fn;
 			typeof r === 'string' ? task.appendOutput(r) : task.appendOutput(...r);
 		});
 		exitBlockers.add(outputQueue);
+		consoleObservableLogger.debug(`<<< Exiting enqueueOutput(fn=${fn})`);
 		return outputQueue;
 	};
 	const enqueueExitBlocker = <T>(prom: Promise<T>): Promise<T> => {
@@ -320,6 +328,9 @@ export async function scanTestOutput(
 						break;
 					case MochaEvent.End:
 						// no-op, we wait until the process exits to ensure coverage is written out
+						consoleObservableLogger.debug(`>>> Entering sourcemapStack(store=${store},str=${str})`);
+						consoleObservableLogger.debug(`sourcemapStack(store=${store},str=${str}): str → ${str}`);
+						consoleObservableLogger.debug(`<<< Exiting sourcemapStack(store=${store},str=${str})`);
 						break;
 					case MochaEvent.CoverageInit:
 						perTestCoverage ??= new PerTestCoverageTracker(store);
@@ -382,12 +393,15 @@ const crlf = '\r\n';
 const forceCRLF = (str: string) => str.replace(/(?<!\r)\n/gm, '\r\n');
 
 const sourcemapStack = async (store: SourceMapStore, str: string) => {
+	consoleObservableLogger.debug(`>>> Entering sourcemapStack(store=${store},str=${str})`);
 	locationRe.lastIndex = 0;
 
 	const replacements = await Promise.all(
 		[...str.matchAll(locationRe)].map(async match => {
 			const location = await deriveSourceLocation(store, match);
 			if (!location) {
+				consoleObservableLogger.debug(`>>> Entering deriveSourceLocation(store=${store},parts=${parts})`);
+				consoleObservableLogger.debug(`<<< Exiting deriveSourceLocation(store=${store},parts=${parts})`);
 				return;
 			}
 			return {
@@ -405,6 +419,7 @@ const sourcemapStack = async (store: SourceMapStore, str: string) => {
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting sourcemapStack(store=${store},str=${str})`);
 	return str;
 };
 
@@ -412,14 +427,17 @@ const outputToString = (output: unknown) =>
 	typeof output === 'object' ? JSON.stringify(output, null, 2) : String(output);
 
 const tryMakeMarkdown = (message: string) => {
+	consoleObservableLogger.debug(`>>> Entering tryMakeMarkdown(message=${message})`);
 	const lines = message.split('\n');
 	const start = lines.findIndex(l => l.includes('+ actual'));
+	consoleObservableLogger.debug(`tryMakeMarkdown(message=${message}): lines → ${lines}`);
 	if (start === -1) {
 		return message;
 	}
 
 	lines.splice(start, 1, '```diff');
 	lines.push('```');
+	consoleObservableLogger.debug(`<<< Exiting tryMakeMarkdown(message=${message})`);
 	return new vscode.MarkdownString(lines.join('\n'));
 };
 
@@ -438,7 +456,9 @@ export class SourceMapStore {
 
 	async getSourceLocationMapper(fileUri: string): Promise<SourceLocationMapper> {
 		const sourceMap = await this.loadSourceMap(fileUri);
+		consoleObservableLogger.debug(`getSourceLocationMapper(fileUri=${fileUri}): sourceMap → ${sourceMap}`);
 		return (line, col, strategy) => {
+		consoleObservableLogger.debug(`>>> Entering getSourceLocationMapper(fileUri=${fileUri})`);
 			if (!sourceMap) {
 				return undefined;
 			}
@@ -477,6 +497,7 @@ export class SourceMapStore {
 					continue;
 				}
 
+				consoleObservableLogger.debug(`<<< Exiting getSourceLocationMapper(fileUri=${fileUri})`);
 				return new vscode.Location(
 					this.completeSourceMapUrl(sourceMap, sourceMap.sources[segment[MapField.SOURCES_INDEX]]!),
 					new vscode.Position(segment[MapField.SOURCE_LINE] - 1, segment[MapField.SOURCE_COLUMN])
@@ -489,15 +510,19 @@ export class SourceMapStore {
 
 	/** Gets an original location from a base 0 line and column */
 	async getSourceLocation(fileUri: string, line: number, col = 0) {
+		consoleObservableLogger.debug(`>>> Entering getSourceLocation(fileUri=${fileUri},line=${line},col=${col})`);
 		const sourceMap = await this.loadSourceMap(fileUri);
 		if (!sourceMap) {
+			consoleObservableLogger.debug(`getSourceLocation(fileUri=${fileUri},line=${line},col=${col}): sourceMap → ${sourceMap}`);
 			return undefined;
 		}
 
 		let smLine = line + 1;
+		consoleObservableLogger.debug(`getSourceLocation(fileUri=${fileUri},line=${line},col=${col}): smLine → ${smLine}`);
 
 		// if the range is after the end of mappings, adjust it to the last mapped line
 		const decoded = decodedMappings(sourceMap);
+		consoleObservableLogger.debug(`getSourceLocation(fileUri=${fileUri},line=${line},col=${col}): decoded → ${decoded}`);
 		if (decoded.length <= line) {
 			smLine = decoded.length; // base 1, no -1 needed
 			col = Number.MAX_SAFE_INTEGER;
@@ -505,6 +530,7 @@ export class SourceMapStore {
 
 		for (const bias of sourceMapBiases) {
 			const position = originalPositionFor(sourceMap, { column: col, line: smLine, bias });
+			consoleObservableLogger.debug(`getSourceLocation(fileUri=${fileUri},line=${line},col=${col}): position → ${position}`);
 			if (position.line !== null && position.column !== null && position.source !== null) {
 				return new vscode.Location(
 					this.completeSourceMapUrl(sourceMap, position.source),
@@ -513,12 +539,15 @@ export class SourceMapStore {
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getSourceLocation(fileUri=${fileUri},line=${line},col=${col})`);
 		return undefined;
 	}
 
 	async getSourceFile(compiledUri: string) {
+		consoleObservableLogger.debug(`>>> Entering getSourceFile(compiledUri=${compiledUri})`);
 		const sourceMap = await this.loadSourceMap(compiledUri);
 		if (!sourceMap) {
+			consoleObservableLogger.debug(`getSourceFile(compiledUri=${compiledUri}): sourceMap → ${sourceMap}`);
 			return undefined;
 		}
 
@@ -528,30 +557,36 @@ export class SourceMapStore {
 
 		for (const bias of sourceMapBiases) {
 			const position = originalPositionFor(sourceMap, { column: 0, line: 1, bias });
+			consoleObservableLogger.debug(`getSourceFile(compiledUri=${compiledUri}): position → ${position}`);
 			if (position.source !== null) {
 				return this.completeSourceMapUrl(sourceMap, position.source);
 			}
 		}
 
+		consoleObservableLogger.debug(`<<< Exiting getSourceFile(compiledUri=${compiledUri})`);
 		return undefined;
 	}
 
 	private completeSourceMapUrl(sm: TraceMap, source: string) {
+		consoleObservableLogger.debug(`>>> Entering completeSourceMapUrl(sm=${sm},source=${source})`);
 		if (sm.sourceRoot) {
 			try {
 				return vscode.Uri.parse(new URL(source, sm.sourceRoot).toString());
 			} catch {
+				consoleObservableLogger.error(`Exception in completeSourceMapUrl(sm=${sm},source=${source}): (no error binding)`);
 				// ignored
 			}
 		}
 
 		if (/^[a-zA-Z]:/.test(source) || source.startsWith('/')) {
+		consoleObservableLogger.debug(`<<< Exiting completeSourceMapUrl(sm=${sm},source=${source})`);
 			return vscode.Uri.file(source);
 		}
 		return vscode.Uri.parse(source);
 	}
 
 	private loadSourceMap(fileUri: string) {
+		consoleObservableLogger.debug(`>>> Entering loadSourceMap(fileUri=${fileUri})`);
 		const existing = this.cache.get(fileUri);
 		if (existing) {
 			return existing;
@@ -574,6 +609,7 @@ export class SourceMapStore {
 		})();
 
 		this.cache.set(fileUri, promise);
+		consoleObservableLogger.debug(`<<< Exiting loadSourceMap(fileUri=${fileUri})`);
 		return promise;
 	}
 }
@@ -581,11 +617,14 @@ export class SourceMapStore {
 const locationRe = /(file:\/{3}.+):([0-9]+):([0-9]+)/g;
 
 async function replaceAllLocations(store: SourceMapStore, str: string) {
+	consoleObservableLogger.debug(`>>> Entering replaceAllLocations(store=${store},str=${str})`);
 	const output: (string | Promise<string>)[] = [];
 	let lastIndex = 0;
+	consoleObservableLogger.debug(`replaceAllLocations(store=${store},str=${str}): lastIndex → ${lastIndex}`);
 
 	for (const match of str.matchAll(locationRe)) {
 		const locationPromise = deriveSourceLocation(store, match);
+		consoleObservableLogger.debug(`replaceAllLocations(store=${store},str=${str}): locationPromise → ${locationPromise}`);
 		const startIndex = match.index || 0;
 		const endIndex = startIndex + match[0].length;
 
@@ -610,6 +649,7 @@ async function replaceAllLocations(store: SourceMapStore, str: string) {
 	}
 
 	const values = await Promise.all(output);
+	consoleObservableLogger.debug(`replaceAllLocations(store=${store},str=${str}): values → ${values}`);
 	return values.join('');
 }
 
@@ -648,6 +688,7 @@ async function deriveStackLocations(
 }
 
 async function deriveSourceLocation(store: SourceMapStore, parts: RegExpMatchArray) {
+	consoleObservableLogger.debug(`>>> Entering deriveSourceLocation(store=${store},parts=${parts})`);
 	const [, fileUri, line, col] = parts;
 	return store.getSourceLocation(fileUri, Number(line) - 1, Number(col));
 }

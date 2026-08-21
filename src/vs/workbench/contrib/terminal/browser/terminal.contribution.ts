@@ -29,6 +29,7 @@ import './media/terminal.css';
 import './media/terminalVoice.css';
 import './media/widgets.css';
 import './media/xterm.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { RemoteTerminalBackendContribution } from './remoteTerminalBackend.js';
 import { ITerminalConfigurationService, ITerminalEditingService, ITerminalEditorService, ITerminalGroupService, ITerminalInstanceService, ITerminalService, TerminalDataTransfers, terminalEditorId } from './terminal.js';
 import { registerTerminalActions } from './terminalActions.js';
@@ -83,6 +84,7 @@ Registry.as<IEditorPaneRegistry>(EditorExtensions.EditorPane).registerEditorPane
 Registry.as<IDragAndDropContributionRegistry>(DragAndDropExtensions.DragAndDropContribution).register({
 	dataFormatKey: TerminalDataTransfers.Terminals,
 	getEditorInputs(data) {
+		consoleObservableLogger.debug(`>>> Entering getEditorInputs(data=${data})`);
 		const editors: IDraggedResourceEditorInput[] = [];
 		try {
 			const terminalEditors: string[] = JSON.parse(data);
@@ -90,8 +92,10 @@ Registry.as<IDragAndDropContributionRegistry>(DragAndDropExtensions.DragAndDropC
 				editors.push({ resource: URI.parse(terminalEditor) });
 			}
 		} catch (error) {
+			consoleObservableLogger.error(`Exception in getEditorInputs(data=${data}): ${(error as Error).message}`, error);
 			// Invalid transfer
 		}
+		consoleObservableLogger.debug(`<<< Exiting getEditorInputs(data=${data})`);
 		return editors;
 	},
 	setData(resources, event) {

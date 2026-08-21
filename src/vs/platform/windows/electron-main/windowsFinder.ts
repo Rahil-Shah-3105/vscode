@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,6 +16,7 @@ export async function findWindowOnFile(windows: ICodeWindow[], fileUri: URI, loc
 		const workspace = window.openedWorkspace;
 		if (isWorkspaceIdentifier(workspace)) {
 			const resolvedWorkspace = await localWorkspaceResolver(workspace);
+			consoleObservableLogger.debug(`findWindowOnFile(windows=${windows},fileUri=${fileUri},localWorkspaceResolver=${localWorkspaceResolver}): resolvedWorkspace → ${resolvedWorkspace}`);
 
 			// resolved workspace: folders are known and can be compared with
 			if (resolvedWorkspace) {
@@ -34,6 +36,7 @@ export async function findWindowOnFile(windows: ICodeWindow[], fileUri: URI, loc
 
 	// Then go with single folder windows that are parent of the provided file path
 	const singleFolderWindowsOnFilePath = windows.filter(window => isSingleFolderWorkspaceIdentifier(window.openedWorkspace) && extUriBiasedIgnorePathCase.isEqualOrParent(fileUri, window.openedWorkspace.uri));
+	consoleObservableLogger.debug(`findWindowOnFile(windows=${windows},fileUri=${fileUri},localWorkspaceResolver=${localWorkspaceResolver}): singleFolderWindowsOnFilePath → ${singleFolderWindowsOnFilePath}`);
 	if (singleFolderWindowsOnFilePath.length) {
 		return singleFolderWindowsOnFilePath.sort((windowA, windowB) => -((windowA.openedWorkspace as ISingleFolderWorkspaceIdentifier).uri.path.length - (windowB.openedWorkspace as ISingleFolderWorkspaceIdentifier).uri.path.length))[0];
 	}
@@ -44,6 +47,7 @@ export async function findWindowOnFile(windows: ICodeWindow[], fileUri: URI, loc
 export function findWindowOnWorkspaceOrFolder(windows: ICodeWindow[], folderOrWorkspaceConfigUri: URI): ICodeWindow | undefined {
 
 	for (const window of windows) {
+	consoleObservableLogger.debug(`>>> Entering findWindowOnWorkspaceOrFolder(windows=${windows},folderOrWorkspaceConfigUri=${folderOrWorkspaceConfigUri})`);
 
 		// check for workspace config path
 		if (isWorkspaceIdentifier(window.openedWorkspace) && extUriBiasedIgnorePathCase.isEqual(window.openedWorkspace.configPath, folderOrWorkspaceConfigUri)) {
@@ -56,6 +60,7 @@ export function findWindowOnWorkspaceOrFolder(windows: ICodeWindow[], folderOrWo
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting findWindowOnWorkspaceOrFolder(windows=${windows},folderOrWorkspaceConfigUri=${folderOrWorkspaceConfigUri})`);
 	return undefined;
 }
 
@@ -63,6 +68,9 @@ export function findWindowOnWorkspaceOrFolder(windows: ICodeWindow[], folderOrWo
 export function findWindowOnExtensionDevelopmentPath(windows: ICodeWindow[], extensionDevelopmentPaths: string[]): ICodeWindow | undefined {
 
 	const matches = (uriString: string): boolean => {
+		consoleObservableLogger.debug(`>>> Entering findWindowOnExtensionDevelopmentPath(windows=${windows},extensionDevelopmentPaths=${extensionDevelopmentPaths})`);
+		consoleObservableLogger.debug(`>>> Entering matches(uriString=${uriString})`);
+		consoleObservableLogger.debug(`<<< Exiting findWindowOnExtensionDevelopmentPath(windows=${windows},extensionDevelopmentPaths=${extensionDevelopmentPaths})`);
 		return extensionDevelopmentPaths.some(path => extUriBiasedIgnorePathCase.isEqual(URI.file(path), URI.file(uriString)));
 	};
 

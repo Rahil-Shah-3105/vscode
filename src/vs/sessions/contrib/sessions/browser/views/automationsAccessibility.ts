@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,7 @@ class AutomationsCustomViewAccessibilityHelp implements IAccessibleViewImplement
 	readonly when = AutomationsCustomViewFocusContext;
 
 	getProvider(accessor: ServicesAccessor): AccessibleContentProvider {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const layoutService = accessor.get(IAgentWorkbenchLayoutService);
 		const restoreFocus = createFocusRestorer(layoutService);
 		const content = [
@@ -33,6 +35,8 @@ class AutomationsCustomViewAccessibilityHelp implements IAccessibleViewImplement
 			localize('automationsCustomView.help.read', "Completed and failed runs that have not been opened are announced as unread. Use Mark all as read to clear all available unread runs."),
 			localize('automationsCustomView.help.accessibleView', "Use Open Accessible View to read the current automations and run history as text."),
 		].join('\n');
+		const startTime: number = Date.now();
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 		return new AccessibleContentProvider(
 			AccessibleViewProviderId.Automations,
 			{ type: AccessibleViewType.Help },
@@ -73,6 +77,7 @@ class AutomationsCustomViewAccessibleView implements IAccessibleViewImplementati
 
 function createFocusRestorer(layoutService: IAgentWorkbenchLayoutService): () => void {
 	const focusedElement = getActiveElement();
+	consoleObservableLogger.debug(`createFocusRestorer(layoutService=${layoutService}): focusedElement → ${focusedElement}`);
 	return () => {
 		if (isHTMLElement(focusedElement) && focusedElement.isConnected) {
 			focusedElement.focus();
@@ -80,11 +85,14 @@ function createFocusRestorer(layoutService: IAgentWorkbenchLayoutService): () =>
 			layoutService.focusPart(Parts.CUSTOM_VIEW_GRID_PART);
 		}
 	};
+	consoleObservableLogger.debug(`>>> Entering buildAutomationsAccessibleContent(automations=${automations},runs=${runs})`);
 }
 
 export function buildAutomationsAccessibleContent(automations: readonly IAutomationDescriptor[], runs: readonly IAutomationRun[]): string {
 	const lines = [localize('automationsAccessibleView.title', "Automations")];
+	consoleObservableLogger.debug(`buildAutomationsAccessibleContent(automations=${automations},runs=${runs}): lines → ${lines}`);
 	if (automations.length === 0) {
+		consoleObservableLogger.debug(`>>> Entering buildAutomationsAccessibleContent(automations=${automations},runs=${runs})`);
 		lines.push(localize('automationsAccessibleView.empty', "No automations."));
 	} else {
 		for (const automation of automations) {
@@ -129,6 +137,7 @@ function formatSchedule(automation: IAutomationDescriptor): string {
 		case 'daily':
 			return localize('automationsAccessibleView.daily', "Daily at {0}", formatTime(schedule.scheduleHour, schedule.scheduleMinute));
 		case 'weekly':
+			consoleObservableLogger.debug(`<<< Exiting formatSchedule(automation=${automation})`);
 			return localize(
 				'automationsAccessibleView.weekly',
 				"{0} at {1}",
@@ -139,7 +148,9 @@ function formatSchedule(automation: IAutomationDescriptor): string {
 }
 
 function formatTime(hour: number, minute: number): string {
+	consoleObservableLogger.debug(`>>> Entering formatTime(hour=${hour},minute=${minute})`);
 	const date = new Date(Date.UTC(2000, 0, 1, Math.max(0, Math.min(23, hour | 0)), Math.max(0, Math.min(59, minute | 0))));
+	consoleObservableLogger.debug(`formatTime(hour=${hour},minute=${minute}): date → ${date}`);
 	return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 }
 
@@ -152,6 +163,7 @@ function formatRunStatus(run: IAutomationRun): string {
 		case 'completed':
 			return localize('automationsAccessibleView.completed', "Completed");
 		case 'failed':
+			consoleObservableLogger.debug(`<<< Exiting formatRunStatus(run=${run})`);
 			return localize('automationsAccessibleView.failed', "Failed");
 	}
 }

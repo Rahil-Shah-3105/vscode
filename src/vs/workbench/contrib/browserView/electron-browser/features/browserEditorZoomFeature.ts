@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,7 @@ class BrowserZoomPill extends Disposable {
 
 	constructor() {
 		super();
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		this.element = $('.browser-zoom-pill');
 		// Don't announce this transient element; the zoom level is announced via IAccessibilityService.status()
 		this.element.setAttribute('aria-hidden', 'true');
@@ -50,6 +52,7 @@ class BrowserZoomPill extends Disposable {
 		this._label = $('span');
 		this.element.appendChild(this._icon);
 		this.element.appendChild(this._label);
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	/**
@@ -61,6 +64,8 @@ class BrowserZoomPill extends Disposable {
 		this.element.classList.add('visible');
 		// Reset auto-hide timer so rapid zoom actions extend the display
 		this._timeout.value = disposableTimeout(() => {
+			consoleObservableLogger.debug(`>>> Entering show(zoomLabel=${zoomLabel},isAtOrAboveDefault=${isAtOrAboveDefault})`);
+			consoleObservableLogger.debug(`<<< Exiting show(zoomLabel=${zoomLabel},isAtOrAboveDefault=${isAtOrAboveDefault})`);
 			this.element.classList.remove('visible');
 		}, 750); // Chrome shows the zoom level for 1.5 seconds, but we show it for less because ours is non-interactive
 	}
@@ -81,9 +86,11 @@ export class BrowserEditorZoomSupport extends BrowserEditorContribution {
 		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
 	) {
 		super(editor);
+		consoleObservableLogger.debug(`>>> Entering constructor(editor=${editor},contextKeyService=${contextKeyService},browserZoomService=${browserZoomService},accessibilityService=${accessibilityService})`);
 		this._canZoomInContext = CONTEXT_BROWSER_CAN_ZOOM_IN.bindTo(contextKeyService);
 		this._canZoomOutContext = CONTEXT_BROWSER_CAN_ZOOM_OUT.bindTo(contextKeyService);
 		this._zoomPill = this._register(new BrowserZoomPill());
+		consoleObservableLogger.debug(`<<< Exiting constructor(editor=${editor},contextKeyService=${contextKeyService},browserZoomService=${browserZoomService},accessibilityService=${accessibilityService})`);
 	}
 
 	override get widgets(): readonly IBrowserEditorWidget[] {
@@ -93,44 +100,60 @@ export class BrowserEditorZoomSupport extends BrowserEditorContribution {
 	protected override onModelAttached(model: IBrowserViewModel, store: DisposableStore): void {
 		this._updateZoomContext(model);
 		store.add(model.onDidChangeZoom(() => {
+			consoleObservableLogger.debug(`>>> Entering onModelAttached(model=${model},store=${store})`);
 			this._updateZoomContext(model);
+			consoleObservableLogger.debug(`<<< Exiting onModelAttached(model=${model},store=${store})`);
 		}));
 	}
 
 	override onModelDetached(): void {
+		consoleObservableLogger.debug('>>> Entering onModelDetached()');
 		this._canZoomInContext.reset();
 		this._canZoomOutContext.reset();
+		consoleObservableLogger.debug('<<< Exiting onModelDetached()');
 	}
 
 	async zoomIn(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering zoomIn()');
 		await this.editor.model?.zoomIn();
 		this._showZoomPill();
+		consoleObservableLogger.debug('<<< Exiting zoomIn()');
 	}
 
 	async zoomOut(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering zoomOut()');
 		await this.editor.model?.zoomOut();
 		this._showZoomPill();
+		consoleObservableLogger.debug('<<< Exiting zoomOut()');
 	}
 
 	async resetZoom(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering resetZoom()');
 		await this.editor.model?.resetZoom();
 		this._showZoomPill();
+		consoleObservableLogger.debug('<<< Exiting resetZoom()');
 	}
 
 	private _updateZoomContext(model: IBrowserViewModel): void {
+		consoleObservableLogger.debug(`>>> Entering _updateZoomContext(model=${model})`);
 		this._canZoomInContext.set(model.canZoomIn);
 		this._canZoomOutContext.set(model.canZoomOut);
+		consoleObservableLogger.debug(`<<< Exiting _updateZoomContext(model=${model})`);
 	}
 
 	private _showZoomPill(): void {
 		const model = this.editor.model;
 		if (!model) {
+			consoleObservableLogger.debug('>>> Entering _showZoomPill()');
+			consoleObservableLogger.debug('<<< Exiting _showZoomPill()');
 			return;
 		}
 		const defaultIndex = this.browserZoomService.getEffectiveZoomIndex(undefined, false);
+		consoleObservableLogger.debug(`_showZoomPill(): defaultIndex → ${defaultIndex}`);
 		const defaultFactor = browserZoomFactors[defaultIndex];
 		const currentFactor = model.zoomFactor;
 		const label = browserZoomLabel(currentFactor);
+		consoleObservableLogger.debug(`_showZoomPill(): label → ${label}`);
 		this._zoomPill.show(label, currentFactor >= defaultFactor);
 		// Announce the new zoom level to screen readers (polite, non-interruptive).
 		this.accessibilityService.status(browserZoomAccessibilityLabel(currentFactor));
@@ -172,7 +195,9 @@ class ZoomInAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, browserEditor = accessor.get(IEditorService).activeEditorPane): Promise<void> {
 		if (browserEditor instanceof BrowserEditor) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},browserEditor=${browserEditor})`);
 			await browserEditor.getContribution(BrowserEditorZoomSupport)?.zoomIn();
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},browserEditor=${browserEditor})`);
 		}
 	}
 }
@@ -263,9 +288,11 @@ class WindowZoomSynchronizer extends Disposable implements IWorkbenchContributio
 
 	constructor(@IBrowserZoomService browserZoomService: IBrowserZoomService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(IBrowserZoomService=${IBrowserZoomService})`);
 		browserZoomService.notifyWindowZoomChanged(zoomLevelToZoomFactor(getZoomLevel(mainWindow)));
 		this._register(onDidChangeZoomLevel(() => {
 			browserZoomService.notifyWindowZoomChanged(zoomLevelToZoomFactor(getZoomLevel(mainWindow)));
+			consoleObservableLogger.debug(`<<< Exiting constructor(IBrowserZoomService=${IBrowserZoomService})`);
 		}));
 	}
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,7 @@ export class DiagnosticsMainService implements IDiagnosticsMainService {
 	async getRemoteDiagnostics(options: IRemoteDiagnosticOptions): Promise<(IRemoteDiagnosticInfo | IRemoteDiagnosticError)[]> {
 		const windows = this.windowsMainService.getWindows();
 		const diagnostics: Array<IDiagnosticInfo | IRemoteDiagnosticError | undefined> = await Promise.all(windows.map(async window => {
+			consoleObservableLogger.debug(`>>> Entering getRemoteDiagnostics(options=${options})`);
 			const remoteAuthority = window.remoteAuthority;
 			if (!remoteAuthority) {
 				return undefined;
@@ -70,6 +72,7 @@ export class DiagnosticsMainService implements IDiagnosticsMainService {
 				setTimeout(() => {
 					resolve({ hostName: remoteAuthority, errorMessage: `Connection to '${remoteAuthority}' could not be established` });
 				}, 5000);
+			consoleObservableLogger.debug(`<<< Exiting getRemoteDiagnostics(options=${options})`);
 			});
 		}));
 
@@ -81,11 +84,14 @@ export class DiagnosticsMainService implements IDiagnosticsMainService {
 
 		const windows: IWindowDiagnostics[] = [];
 		for (const window of getAllWindowsExcludingOffscreen()) {
+			consoleObservableLogger.debug('>>> Entering getMainDiagnostics()');
 			const codeWindow = this.windowsMainService.getWindowById(window.id);
 			if (codeWindow) {
+				consoleObservableLogger.debug(`getMainDiagnostics(): codeWindow → ${codeWindow}`);
 				windows.push(await this.codeWindowToInfo(codeWindow));
 			} else {
 				windows.push(this.browserWindowToInfo(window));
+			consoleObservableLogger.debug('<<< Exiting getMainDiagnostics()');
 			}
 		}
 
@@ -116,13 +122,19 @@ export class DiagnosticsMainService implements IDiagnosticsMainService {
 	}
 
 	private async codeWindowToInfo(window: ICodeWindow): Promise<IWindowDiagnostics> {
+		consoleObservableLogger.debug(`>>> Entering codeWindowToInfo(window=${window})`);
 		const folderURIs = await this.getFolderURIs(window);
+		consoleObservableLogger.debug(`codeWindowToInfo(window=${window}): folderURIs → ${folderURIs}`);
 		const win = assertReturnsDefined(window.win);
+		consoleObservableLogger.debug(`codeWindowToInfo(window=${window}): win → ${win}`);
 
+		consoleObservableLogger.debug(`<<< Exiting codeWindowToInfo(window=${window})`);
 		return this.browserWindowToInfo(win, folderURIs, window.remoteAuthority);
 	}
 
 	private browserWindowToInfo(window: BrowserWindow, folderURIs: URI[] = [], remoteAuthority?: string): IWindowDiagnostics {
+		consoleObservableLogger.debug(`>>> Entering browserWindowToInfo(window=${window},folderURIs=${folderURIs},remoteAuthority=${remoteAuthority})`);
+		consoleObservableLogger.debug(`<<< Exiting browserWindowToInfo(window=${window},folderURIs=${folderURIs},remoteAuthority=${remoteAuthority})`);
 		return {
 			id: window.id,
 			pid: window.webContents.getOSProcessId(),
@@ -137,9 +149,12 @@ export class DiagnosticsMainService implements IDiagnosticsMainService {
 
 		const workspace = window.openedWorkspace;
 		if (isSingleFolderWorkspaceIdentifier(workspace)) {
+			consoleObservableLogger.debug(`>>> Entering getFolderURIs(window=${window})`);
+			consoleObservableLogger.debug(`<<< Exiting getFolderURIs(window=${window})`);
 			folderURIs.push(workspace.uri);
 		} else if (isWorkspaceIdentifier(workspace)) {
 			const resolvedWorkspace = await this.workspacesManagementMainService.resolveLocalWorkspace(workspace.configPath); // workspace folders can only be shown for local (resolved) workspaces
+			consoleObservableLogger.debug(`getFolderURIs(window=${window}): resolvedWorkspace → ${resolvedWorkspace}`);
 			if (resolvedWorkspace) {
 				const rootFolders = resolvedWorkspace.folders;
 				rootFolders.forEach(root => {

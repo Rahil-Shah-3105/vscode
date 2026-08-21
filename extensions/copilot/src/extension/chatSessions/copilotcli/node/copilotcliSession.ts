@@ -63,7 +63,9 @@ export const copilotCLICommands: readonly CopilotCLICommand[] = ['compact', 'pla
 export class CopilotCLIQuotaExceededError extends Error {
 	constructor(message: string) {
 		super(message);
+		handled.debug(`>>> Entering constructor(message=${message})`);
 		this.name = 'CopilotCLIQuotaExceededError';
+		handled.debug(`constructor(message=${message}): this.name → ${this.name}`);
 	}
 }
 
@@ -139,33 +141,42 @@ class CopilotCLIResponseStreamRouter {
 	attach(stream: vscode.ChatResponseStream): IDisposable {
 		this._stream = stream;
 		return toDisposable(() => {
+		handled.debug(`>>> Entering attach(stream=${stream})`);
 			if (this._stream === stream) {
 				this._stream = undefined;
+				handled.debug(`<<< Exiting attach(stream=${stream})`);
 			}
 		});
 	}
 
 	private static _isClosedStreamError(error: unknown): boolean {
 		if (!error) {
+			handled.debug(`>>> Entering _isClosedStreamError(error=${error})`);
+			handled.debug(`<<< Exiting _isClosedStreamError(error=${error})`);
 			return false;
 		}
 		const message = error instanceof Error ? error.message : String(error);
+		handled.debug(`_isClosedStreamError(error=${error}): message → ${message}`);
 		return message.toLowerCase().includes(CopilotCLIResponseStreamRouter._closedStreamErrorFragment);
 	}
 
 	private _call(method: string, args: unknown[]): unknown {
 		const stream = this._stream;
 		if (!stream) {
+			handled.debug(`>>> Entering _call(method=${method},args=${args})`);
+			handled.debug(`<<< Exiting _call(method=${method},args=${args})`);
 			return this._fallback(method, args);
 		}
 
 		const fn = (stream as unknown as Record<string, unknown>)[method];
+		handled.debug(`_call(method=${method},args=${args}): fn → ${fn}`);
 		if (typeof fn !== 'function') {
 			return this._fallback(method, args);
 		}
 
 		try {
 			const result = fn.apply(stream, args);
+			handled.debug(`_call(method=${method},args=${args}): result → ${result}`);
 			if (method === 'externalEdit' || method === 'questionCarousel') {
 				return Promise.resolve(result).catch(error => this._handleCallError(error, method, args, stream));
 			}
@@ -177,22 +188,26 @@ class CopilotCLIResponseStreamRouter {
 
 	private _handleCallError(error: unknown, method: string, args: unknown[], stream: vscode.ChatResponseStream): unknown {
 		if (CopilotCLIResponseStreamRouter._isClosedStreamError(error)) {
+			handled.debug(`>>> Entering _handleCallError(error=${error},method=${method},args=${args},stream=${stream})`);
 			if (this._stream === stream) {
 				this._stream = undefined;
 			}
 			this._logService.trace(`[CopilotCLISession] Dropping ${method} for closed response stream in session ${this._sessionId}`);
 			return this._fallback(method, args);
 		}
+		handled.debug(`_handleCallError(error=${error},method=${method},args=${args},stream=${stream}): this._stream → ${this._stream}`);
 		throw error;
 	}
 
 	private _fallback(method: string, args: unknown[]): unknown {
 		if (method === 'externalEdit') {
+			handled.debug(`>>> Entering _fallback(method=${method},args=${args})`);
 			const callback = args[1];
 			if (typeof callback === 'function') {
 				// The callback is the caller's proceed signal; dropping it would stall the tool when only the UI stream is gone.
 				return Promise.resolve().then(() => (callback as () => Thenable<unknown>)()).then(() => '');
 			}
+			handled.debug(`<<< Exiting _fallback(method=${method},args=${args})`);
 			return Promise.resolve('');
 		}
 		if (method === 'questionCarousel') {
@@ -612,11 +627,13 @@ function createQrMatrix(): { modules: boolean[][]; reserved: boolean[][] } {
 	const modules = Array.from({ length: qrSize }, () => new Array<boolean>(qrSize).fill(false));
 	const reserved = Array.from({ length: qrSize }, () => new Array<boolean>(qrSize).fill(false));
 	const setModule = (x: number, y: number, dark: boolean) => {
+		handled.debug(`>>> Entering setModule(x=${x},y=${y},dark=${dark})`);
 		if (x < 0 || y < 0 || x >= qrSize || y >= qrSize) {
 			return;
 		}
 		modules[y][x] = dark;
 		reserved[y][x] = true;
+		handled.debug(`<<< Exiting setModule(x=${x},y=${y},dark=${dark})`);
 	};
 	const addFinder = (x: number, y: number) => {
 		for (let dy = -1; dy <= 7; dy++) {
@@ -624,6 +641,7 @@ function createQrMatrix(): { modules: boolean[][]; reserved: boolean[][] } {
 				const isPattern = dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6
 					&& (dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4));
 				setModule(x + dx, y + dy, isPattern);
+				handled.debug(`<<< Exiting addFinder(x=${x},y=${y})`);
 			}
 		}
 	};
@@ -686,6 +704,7 @@ function setQrFormatInfo(modules: boolean[][], mask: QrMaskPattern): void {
 
 	const setBit = (x: number, y: number, bitIndex: number) => {
 		modules[y][x] = ((format >>> bitIndex) & 1) !== 0;
+		handled.debug(`<<< Exiting setBit(x=${x},y=${y},bitIndex=${bitIndex})`);
 	};
 	for (let i = 0; i <= 5; i++) {
 		setBit(8, i, i);
@@ -707,6 +726,7 @@ function setQrFormatInfo(modules: boolean[][], mask: QrMaskPattern): void {
 function getQrPenalty(modules: boolean[][]): number {
 	let penalty = 0;
 	const scoreRuns = (line: boolean[]) => {
+		handled.debug(`>>> Entering scoreRuns(line=${line})`);
 		let runColor = line[0];
 		let runLength = 1;
 		for (let i = 1; i <= line.length; i++) {
@@ -718,6 +738,7 @@ function getQrPenalty(modules: boolean[][]): number {
 				}
 				runColor = line[i];
 				runLength = 1;
+				handled.debug(`scoreRuns(line=${line}): runColor → ${runColor}`);
 			}
 		}
 	};
@@ -741,11 +762,13 @@ function getQrPenalty(modules: boolean[][]): number {
 	const finderPattern = '10111010000';
 	const reverseFinderPattern = '00001011101';
 	const scoreFinderPattern = (line: boolean[]) => {
+		handled.debug(`>>> Entering scoreFinderPattern(line=${line})`);
 		const text = line.map(bit => bit ? '1' : '0').join('');
 		for (let i = 0; i <= text.length - finderPattern.length; i++) {
 			const slice = text.slice(i, i + finderPattern.length);
 			if (slice === finderPattern || slice === reverseFinderPattern) {
 				penalty += 40;
+				handled.debug(`<<< Exiting scoreFinderPattern(line=${line})`);
 			}
 		}
 	};
@@ -872,12 +895,18 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	private readonly _stream: vscode.ChatResponseStream;
 	private _toolInvocationToken?: ChatParticipantToolToken;
 	public get sdkSession() {
+		handled.debug('>>> Entering sdkSession()');
+		handled.debug('<<< Exiting sdkSession()');
 		return this._sdkSession;
 	}
 	public get workspace() {
+		handled.debug('>>> Entering workspace()');
+		handled.debug('<<< Exiting workspace()');
 		return this._workspaceInfo;
 	}
 	public get additionalWorkspaces() {
+		handled.debug('>>> Entering additionalWorkspaces()');
+		handled.debug('<<< Exiting additionalWorkspaces()');
 		return this._additionalWorkspaces;
 	}
 	private _lastUsedModel: string | undefined;
@@ -901,7 +930,9 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	}
 	/** Set the bridge processor for forwarding SDK spans to the debug panel. */
 	setBridgeProcessor(bridge: CopilotCliBridgeSpanProcessor | undefined): void {
+		handled.debug(`>>> Entering setBridgeProcessor(bridge=${bridge})`);
 		this._bridgeProcessor = bridge;
+		handled.debug(`<<< Exiting setBridgeProcessor(bridge=${bridge})`);
 	}
 	/** Set the SDK OTel trace context updater (pre-bound with sessionId). */
 	setSdkTraceContextUpdater(updater: ((traceparent?: string, tracestate?: string) => void) | undefined): void {
@@ -937,11 +968,15 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	}
 
 	attachStream(stream: vscode.ChatResponseStream): IDisposable {
+		handled.debug(`>>> Entering attachStream(stream=${stream})`);
+		handled.debug(`<<< Exiting attachStream(stream=${stream})`);
 		return this._streamRouter.attach(stream);
 	}
 
 	public setPermissionLevel(level: string | undefined): void {
+		handled.debug(`>>> Entering setPermissionLevel(level=${level})`);
 		this._permissionLevel = level;
+		handled.debug(`<<< Exiting setPermissionLevel(level=${level})`);
 	}
 
 	/** Whether the session was configured with the sandbox enabled. */
@@ -961,7 +996,9 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 		try {
 			this._sdkSession.updateOptions({ sandboxConfig });
 		} catch (error) {
+			handled.debug('>>> Entering _applyEffectiveSandboxConfig()');
 			this.logService.error(error, '[CopilotCLISession] Failed to update sandbox config for request');
+			handled.debug('<<< Exiting _applyEffectiveSandboxConfig()');
 		}
 	}
 
@@ -1159,9 +1196,11 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 		let cancelCancellationAbort: (() => void) | undefined;
 		disposables.add(token.onCancellationRequested(() => {
 			const cancelAbort = () => {
+				handled.debug('>>> Entering cancelAbort()');
 				clearTimeout(abortHandle);
 				if (this._cancelPendingCancellationAbort === cancelAbort) {
 					this._cancelPendingCancellationAbort = undefined;
+					handled.debug('<<< Exiting cancelAbort()');
 				}
 			};
 			const abortHandle = setTimeout(() => {
@@ -1227,7 +1266,9 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 		 */
 		const toolCallWaitingForPermissions: [ChatToolInvocationPart, ToolCall][] = [];
 		const flushPendingInvocationMessages = () => {
+			handled.debug('>>> Entering flushPendingInvocationMessages()');
 			for (const [invocationMessage,] of toolCallWaitingForPermissions) {
+				handled.debug('<<< Exiting flushPendingInvocationMessages()');
 				requestStream?.push(invocationMessage);
 			}
 			toolCallWaitingForPermissions.length = 0;
@@ -1236,6 +1277,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 		// pending tools in the array. This prevents parallel tool calls from being
 		// prematurely pushed to the stream when only one of them has been approved.
 		const flushPendingInvocationMessageForToolCallId = (toolCallId: string | undefined) => {
+			handled.debug(`>>> Entering flushPendingInvocationMessageForToolCallId(toolCallId=${toolCallId})`);
 			if (!toolCallId) {
 				flushPendingInvocationMessages();
 				return;
@@ -1245,6 +1287,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 				const [[invocationMessage]] = toolCallWaitingForPermissions.splice(index, 1);
 				requestStream?.push(invocationMessage);
 			}
+			handled.debug(`<<< Exiting flushPendingInvocationMessageForToolCallId(toolCallId=${toolCallId})`);
 		};
 
 		const chunkMessageIds = new Set<string>();
@@ -1260,6 +1303,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 		// legacy) keep their current behavior.
 		let lastEmittedAssistantMessageId: string | undefined;
 		const maybeEmitMessageSeparator = (incomingMessageId: string | undefined) => {
+			handled.debug(`>>> Entering maybeEmitMessageSeparator(incomingMessageId=${incomingMessageId})`);
 			if (
 				incomingMessageId !== undefined &&
 				lastEmittedAssistantMessageId !== undefined &&
@@ -1269,6 +1313,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 			}
 			if (incomingMessageId !== undefined) {
 				lastEmittedAssistantMessageId = incomingMessageId;
+				handled.debug(`<<< Exiting maybeEmitMessageSeparator(incomingMessageId=${incomingMessageId})`);
 			}
 		};
 		let lastUsageInfo: UsageInfoData | undefined;
@@ -1611,8 +1656,10 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 								}
 								return updateTodoListFromSqlItems(items, this._toolsService, request.toolInvocationToken, token);
 							}).catch(err => {
+								handled.debug(`<<< Exiting query(undefined=${undefined})`);
 								this.logService.error(err, '[CopilotCLISession] Failed to query todos from session database');
 							});
+							handled.debug(`>>> Entering query(undefined=${undefined})`);
 						}
 					} catch (ex) {
 						this.logService.error(ex, `[CopilotCLISession] Failed to process completed sql tool call for todos`);
@@ -1821,8 +1868,10 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	}
 
 	private updateArtifacts() {
+		handled.debug('>>> Entering updateArtifacts()');
 		const shouldHandleExitPlanModeRequests = this.configurationService.getConfig(ConfigKey.Advanced.CLIPlanExitModeEnabled);
 
+		handled.debug(`updateArtifacts(): shouldHandleExitPlanModeRequests → ${shouldHandleExitPlanModeRequests}`);
 		if (!shouldHandleExitPlanModeRequests || !this._toolsService.getTool('setArtifacts') || !this._toolInvocationToken) {
 			return;
 		}
@@ -1837,6 +1886,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 			.catch(error => {
 				this.logService.error(error, '[CopilotCLISession] Failed to update artifacts');
 			});
+			handled.debug('<<< Exiting updateArtifacts()');
 	}
 	/**
 	 * Sends a request to the underlying SDK session.
@@ -1847,9 +1897,11 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	 */
 	private async sendRequestInternal(input: CopilotCLISessionInput, attachments: Attachment[], steering = false, logStartTime: number): Promise<void> {
 		const prompt = getPromptLabel(input);
+		handled.debug(`sendRequestInternal(input=${input},attachments=${attachments},steering=${steering},logStartTime=${logStartTime}): prompt → ${prompt}`);
 		this._logRequest(prompt, this._lastUsedModel || '', attachments, logStartTime);
 
 		if ('command' in input && input.command !== 'plan') {
+			handled.debug(`>>> Entering sendRequestInternal(input=${input},attachments=${attachments},steering=${steering},logStartTime=${logStartTime})`);
 			switch (input.command) {
 				case 'compact': {
 					this._stream?.progress(l10n.t('Compacting conversation...'));
@@ -1871,9 +1923,11 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 					await this._handleRemoteControl(input);
 					break;
 				}
+			handled.debug(`<<< Exiting sendRequestInternal(input=${input},attachments=${attachments},steering=${steering},logStartTime=${logStartTime})`);
 			}
 		} else {
 			const remoteMode = isMissionControlCommandSource(input.source) ? this._mcState?.mcMode : undefined;
+			handled.debug(`sendRequestInternal(input=${input},attachments=${attachments},steering=${steering},logStartTime=${logStartTime}): remoteMode → ${remoteMode}`);
 			if (remoteMode) {
 				this._sdkSession.currentMode = remoteMode;
 			} else if ('command' in input && input.command === 'plan') {
@@ -1911,9 +1965,11 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 		const prompt = 'prompt' in input ? input.prompt : undefined;
 		try {
 			const promise = new Promise<void>((resolve) => {
+				handled.debug(`>>> Entering _startFleetAndWaitForIdle(input=${input})`);
 				const off = this._sdkSession.on('session.idle', () => {
 					resolve();
 					off();
+				handled.debug(`<<< Exiting _startFleetAndWaitForIdle(input=${input})`);
 				});
 			});
 			if (this._permissionLevel === 'autopilot') {
@@ -1923,6 +1979,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 			}
 			this._applyEffectiveSandboxConfig();
 			const result = await this._sdkSession.fleet.start({ prompt });
+			handled.debug(`_startFleetAndWaitForIdle(input=${input}): result → ${result}`);
 			if (!result.started) {
 				this.logService.info('[CopilotCLISession] Fleet mode not started');
 				return;
@@ -1939,11 +1996,14 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	 */
 	private async _handleRemoteControl(input: CopilotCLISessionInput): Promise<void> {
 		if (!this.configurationService.getConfig(ConfigKey.Advanced.CLIRemoteEnabled)) {
+			handled.debug(`>>> Entering _handleRemoteControl(input=${input})`); const _start = Date.now();
 			this._stream?.markdown(l10n.t('The /remote command is not enabled. Set `github.copilot.chat.cli.remote.enabled` to `true` in settings to use it.'));
+			handled.debug(`<<< Exiting _handleRemoteControl(input=${input})`);
 			return;
 		}
 
 		const args = getRemoteControlArgs(input);
+		handled.debug(`_handleRemoteControl(input=${input}): args → ${args}`);
 		const isCurrentlyActive = !!this._mcState;
 		if (!args) {
 			await this._showRemoteControlStatus();
@@ -1973,6 +2033,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 
 			// Step 1: Get GitHub token
 			const session = await this._authenticationService.getGitHubSession('any', { silent: true });
+			handled.debug(`_handleRemoteControl(input=${input}): session → ${session}`);
 			if (!session?.accessToken) {
 				this._stream?.markdown(l10n.t('Unable to enable remote control: no GitHub authentication available.'));
 				return;
@@ -1981,12 +2042,14 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 
 			// Step 2: Resolve git context (owner/repo)
 			const workingDir = getWorkingDirectory(this._workspaceInfo);
+			handled.debug(`_handleRemoteControl(input=${input}): workingDir → ${workingDir}`);
 			if (!workingDir) {
 				this._stream?.markdown(l10n.t('Unable to enable remote control: no workspace folder found.'));
 				return;
 			}
 
 			const nwo = await this._resolveGitHubNwo(workingDir);
+			handled.debug(`_handleRemoteControl(input=${input}): nwo → ${nwo}`);
 			if (!nwo) {
 				this._stream?.markdown(l10n.t('Unable to enable remote control: this workspace is not a GitHub repository.'));
 				return;
@@ -2001,9 +2064,11 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 				return;
 			}
 			const repoData = await repoResponse.json() as { id: number; owner: { id: number } };
+			handled.debug(`_handleRemoteControl(input=${input}): repoData → ${repoData}`);
 
 			// Step 4: Create Mission Control session
 			const agentTaskId = `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
+			handled.debug(`_handleRemoteControl(input=${input}): agentTaskId → ${agentTaskId}`);
 			this.logService.trace('[CopilotCLISession] Creating MC session');
 
 			let mcData: McSessionCreateResult;
@@ -2064,6 +2129,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 			}));
 
 			const sessionTitle = await this._getMissionControlSessionTitle();
+			handled.debug(`_handleRemoteControl(input=${input}): sessionTitle → ${sessionTitle}`);
 			if (sessionTitle) {
 				sharedState.mcEventBuffer.push(this._createMcEvent('session.title_changed', {
 					title: sessionTitle,
@@ -2080,6 +2146,8 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 				'tool.execution_complete',
 			]);
 			const existingEvents = this._sdkSession.getEvents();
+			handled.debug(`_handleRemoteControl(input=${input}): replayableTypes → ${replayableTypes}`);
+			handled.debug(`_handleRemoteControl(input=${input}): existingEvents → ${existingEvents}`);
 			let replayed = 0;
 			for (const event of existingEvents) {
 				const e = event as { type?: string; data?: unknown; id?: string; timestamp?: string; parentId?: string | null };
@@ -2103,11 +2171,14 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 				// Use the static helper instead of this._bufferMcEvent to avoid
 				// relying on the instance that started MC (it may be stale).
 				const eventType = (event as { type?: string }).type ?? 'unknown';
+				handled.debug(`_handleRemoteControl(input=${input}): eventType → ${eventType}`);
 				const e = event as { type?: string; data?: unknown; id?: string; timestamp?: string; parentId?: string | null; ephemeral?: boolean };
 				if (!shouldForwardMissionControlEvent(e)) {
+					handled.info(`_handleRemoteControl(input=${input}): API call took ${Date.now() - _start} ms`);
 					return;
 				}
 				const updatedTitle = getMissionControlSessionTitleFromEvent(e);
+				handled.debug(`_handleRemoteControl(input=${input}): updatedTitle → ${updatedTitle}`);
 				if (updatedTitle) {
 					this._title = updatedTitle;
 				}
@@ -2132,6 +2203,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 						data: getMissionControlEventData(e),
 					});
 					state.mcLastEventId = id;
+					handled.debug(`_handleRemoteControl(input=${input}): id → ${id}`);
 				}
 			});
 
@@ -2154,7 +2226,9 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	private async _showRemoteControlStatus(): Promise<void> {
 		const state = this._mcState;
 		if (!state) {
+			handled.debug('>>> Entering _showRemoteControlStatus()');
 			this._stream?.markdown(l10n.t('Remote control is disabled. Use /remote on to enable it.'));
+			handled.debug('<<< Exiting _showRemoteControlStatus()');
 			return;
 		}
 
@@ -2168,12 +2242,16 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 
 	private async _showRemoteControlEnabled(frontendUrl: string): Promise<void> {
 		const banner = new MarkdownString();
+		handled.debug(`_showRemoteControlEnabled(frontendUrl=${frontendUrl}): banner → ${banner}`);
 		banner.appendMarkdown(`**${l10n.t('Remote control is enabled.')}**\n\n${l10n.t('Use the button below to open in your browser, or scan to steer from the GitHub mobile app.')}\n\n${l10n.t('Use /remote off to disable it.')}\n\n`);
 		try {
 			const qrDataUrl = await renderRemoteControlQrCode(frontendUrl);
+			handled.debug(`_showRemoteControlEnabled(frontendUrl=${frontendUrl}): qrDataUrl → ${qrDataUrl}`);
 			banner.appendMarkdown(`![${l10n.t('QR code to open this remote session in GitHub mobile')}](${qrDataUrl})`);
 		} catch (error) {
+			handled.debug(`>>> Entering _showRemoteControlEnabled(frontendUrl=${frontendUrl})`);
 			this.logService.error(`[CopilotCLISession] Failed to render remote control QR code: ${error instanceof Error ? error.message : String(error)}`);
+			handled.debug(`<<< Exiting _showRemoteControlEnabled(frontendUrl=${frontendUrl})`);
 			banner.appendMarkdown(l10n.t('QR code could not be rendered. Open this session from any device: {0}', frontendUrl));
 		}
 
@@ -2196,7 +2274,9 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 
 		const state = this._mcState;
 		if (!state) {
+			handled.debug('>>> Entering _teardownRemoteControl()');
 			this.logService.info('[CopilotCLISession] No active MC session to tear down');
+			handled.debug('<<< Exiting _teardownRemoteControl()');
 			return;
 		}
 
@@ -2228,6 +2308,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 	 * Parse owner/repo from the git remote URL of a working directory.
 	 */
 	private _resolveGitHubNwo(workingDirectory: vscode.Uri): Promise<{ owner: string; repo: string } | undefined> {
+		handled.debug(`>>> Entering _resolveGitHubNwo(workingDirectory=${workingDirectory})`);
 		return new Promise((resolve) => {
 			cp.execFile('git', ['remote', 'get-url', 'origin'], { cwd: workingDirectory.fsPath, timeout: 5000 }, (_error, stdout) => {
 				if (!stdout) {
@@ -2240,6 +2321,7 @@ export class CopilotCLISession extends DisposableStore implements ICopilotCLISes
 					resolve({ owner: match.groups.owner, repo: match.groups.repo });
 				} else {
 					resolve(undefined);
+					handled.debug(`<<< Exiting _resolveGitHubNwo(workingDirectory=${workingDirectory})`);
 				}
 			});
 		});

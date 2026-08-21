@@ -10,6 +10,7 @@ import { Emitter, Event } from '../../../base/common/event.js';
 import { IDisposable, DisposableStore, Disposable, toDisposable, DisposableMap } from '../../../base/common/lifecycle.js';
 import { LinkedList } from '../../../base/common/linkedList.js';
 import * as strings from '../../../base/common/strings.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { URI } from '../../../base/common/uri.js';
 import { ICodeEditor, IDiffEditor } from '../editorBrowser.js';
 import { ICodeEditorOpenHandler, ICodeEditorService } from './codeEditorService.js';
@@ -58,46 +59,64 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 		@IThemeService private readonly _themeService: IThemeService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_themeService=${_themeService})`);
 		this._codeEditors = Object.create(null);
 		this._diffEditors = Object.create(null);
 		this._globalStyleSheet = null;
+		consoleObservableLogger.debug(`constructor(styleSheet=${styleSheet}): this._styleSheet → ${this._styleSheet}`);
 	}
 
 	willCreateCodeEditor(): void {
+		consoleObservableLogger.debug('>>> Entering willCreateCodeEditor()');
 		this._onWillCreateCodeEditor.fire();
+		consoleObservableLogger.debug('<<< Exiting willCreateCodeEditor()');
 	}
 
 	addCodeEditor(editor: ICodeEditor): void {
+		consoleObservableLogger.debug(`>>> Entering addCodeEditor(editor=${editor})`);
 		this._codeEditors[editor.getId()] = editor;
 		this._onCodeEditorAdd.fire(editor);
+		consoleObservableLogger.debug(`<<< Exiting addCodeEditor(editor=${editor})`);
 	}
 
 	removeCodeEditor(editor: ICodeEditor): void {
 		if (delete this._codeEditors[editor.getId()]) {
+			consoleObservableLogger.debug(`>>> Entering removeCodeEditor(editor=${editor})`);
 			this._onCodeEditorRemove.fire(editor);
+			consoleObservableLogger.debug(`<<< Exiting removeCodeEditor(editor=${editor})`);
 		}
 	}
 
 	listCodeEditors(): ICodeEditor[] {
+		consoleObservableLogger.debug('>>> Entering listCodeEditors()');
+		consoleObservableLogger.debug('<<< Exiting listCodeEditors()');
 		return Object.keys(this._codeEditors).map(id => this._codeEditors[id]);
 	}
 
 	willCreateDiffEditor(): void {
+		consoleObservableLogger.debug('>>> Entering willCreateDiffEditor()');
 		this._onWillCreateDiffEditor.fire();
+		consoleObservableLogger.debug('<<< Exiting willCreateDiffEditor()');
 	}
 
 	addDiffEditor(editor: IDiffEditor): void {
+		consoleObservableLogger.debug(`>>> Entering addDiffEditor(editor=${editor})`);
 		this._diffEditors[editor.getId()] = editor;
 		this._onDiffEditorAdd.fire(editor);
+		consoleObservableLogger.debug(`<<< Exiting addDiffEditor(editor=${editor})`);
 	}
 
 	removeDiffEditor(editor: IDiffEditor): void {
 		if (delete this._diffEditors[editor.getId()]) {
+			consoleObservableLogger.debug(`>>> Entering removeDiffEditor(editor=${editor})`);
 			this._onDiffEditorRemove.fire(editor);
+			consoleObservableLogger.debug(`<<< Exiting removeDiffEditor(editor=${editor})`);
 		}
 	}
 
 	listDiffEditors(): IDiffEditor[] {
+		consoleObservableLogger.debug('>>> Entering listDiffEditors()');
+		consoleObservableLogger.debug('<<< Exiting listDiffEditors()');
 		return Object.keys(this._diffEditors).map(id => this._diffEditors[id]);
 	}
 
@@ -106,6 +125,7 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 
 		const editors = this.listCodeEditors();
 		for (const editor of editors) {
+		consoleObservableLogger.debug('>>> Entering getFocusedCodeEditor()');
 
 			if (editor.hasTextFocus()) {
 				// bingo!
@@ -117,44 +137,57 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 			}
 		}
 
+		consoleObservableLogger.debug(`getFocusedCodeEditor(): editorWithWidgetFocus → ${editorWithWidgetFocus}`);
 		return editorWithWidgetFocus;
 	}
 
 
 	private _getOrCreateGlobalStyleSheet(): GlobalStyleSheet {
 		if (!this._globalStyleSheet) {
+			consoleObservableLogger.debug('>>> Entering _getOrCreateGlobalStyleSheet()');
+			consoleObservableLogger.debug('<<< Exiting _getOrCreateGlobalStyleSheet()');
 			this._globalStyleSheet = this._createGlobalStyleSheet();
 		}
 		return this._globalStyleSheet;
 	}
 
 	protected _createGlobalStyleSheet(): GlobalStyleSheet {
+		consoleObservableLogger.debug('>>> Entering _createGlobalStyleSheet()');
+		consoleObservableLogger.debug('<<< Exiting _createGlobalStyleSheet()');
 		return new GlobalStyleSheet(domStylesheets.createStyleSheet());
 	}
 
 	private _getOrCreateStyleSheet(editor: ICodeEditor | undefined): GlobalStyleSheet | RefCountedStyleSheet {
 		if (!editor) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateStyleSheet(editor=${editor})`);
 			return this._getOrCreateGlobalStyleSheet();
 		}
 		const domNode = editor.getContainerDomNode();
+		consoleObservableLogger.debug(`_getOrCreateStyleSheet(editor=${editor}): domNode → ${domNode}`);
 		if (!dom.isInShadowDOM(domNode)) {
 			return this._getOrCreateGlobalStyleSheet();
 		}
 		const editorId = editor.getId();
+		consoleObservableLogger.debug(`_getOrCreateStyleSheet(editor=${editor}): editorId → ${editorId}`);
 		if (!this._editorStyleSheets.has(editorId)) {
 			const refCountedStyleSheet = new RefCountedStyleSheet(this, editorId, domStylesheets.createStyleSheet(domNode));
 			this._editorStyleSheets.set(editorId, refCountedStyleSheet);
+			consoleObservableLogger.debug(`_getOrCreateStyleSheet(editor=${editor}): refCountedStyleSheet → ${refCountedStyleSheet}`);
 		}
 		return this._editorStyleSheets.get(editorId)!;
 	}
 
 	_removeEditorStyleSheets(editorId: string): void {
+		consoleObservableLogger.debug(`>>> Entering _removeEditorStyleSheets(editorId=${editorId})`);
 		this._editorStyleSheets.delete(editorId);
+		consoleObservableLogger.debug(`<<< Exiting _removeEditorStyleSheets(editorId=${editorId})`);
 	}
 
 	public registerDecorationType(description: string, key: string, options: IDecorationRenderOptions, parentTypeKey?: string, editor?: ICodeEditor): IDisposable {
 		let provider = this._decorationOptionProviders.get(key);
+		consoleObservableLogger.debug(`registerDecorationType(description=${description},key=${key},options=${options},parentTypeKey=${parentTypeKey},editor=${editor}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering registerDecorationType(description=${description},key=${key},options=${options},parentTypeKey=${parentTypeKey},editor=${editor})`);
 			const styleSheet = this._getOrCreateStyleSheet(editor);
 			const providerArgs: ProviderArguments = {
 				styleSheet: styleSheet,
@@ -163,48 +196,64 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 				options: options || Object.create(null)
 			};
 			if (!parentTypeKey) {
+				consoleObservableLogger.debug(`registerDecorationType(description=${description},key=${key},options=${options},parentTypeKey=${parentTypeKey},editor=${editor}): styleSheet → ${styleSheet}`);
 				provider = new DecorationTypeOptionsProvider(description, this._themeService, styleSheet, providerArgs);
 			} else {
 				provider = new DecorationSubTypeOptionsProvider(this._themeService, styleSheet, providerArgs);
 			}
 			this._decorationOptionProviders.set(key, provider);
+			consoleObservableLogger.debug(`<<< Exiting registerDecorationType(description=${description},key=${key},options=${options},parentTypeKey=${parentTypeKey},editor=${editor})`);
 			this._onDecorationTypeRegistered.fire(key);
 		}
 		provider.refCount++;
 		return {
 			dispose: () => {
 				this.removeDecorationType(key);
+				consoleObservableLogger.debug('>>> Entering dispose()');
+				consoleObservableLogger.debug(`dispose(): this._beforeContentRules → ${this._beforeContentRules}`);
+				consoleObservableLogger.debug('<<< Exiting dispose()');
 			}
 		};
 	}
 
 	public listDecorationTypes(): string[] {
+		consoleObservableLogger.debug('>>> Entering listDecorationTypes()');
+		consoleObservableLogger.debug('<<< Exiting listDecorationTypes()');
 		return Array.from(this._decorationOptionProviders.keys());
 	}
 
 	public removeDecorationType(key: string): void {
 		const provider = this._decorationOptionProviders.get(key);
+		consoleObservableLogger.debug(`removeDecorationType(key=${key}): provider → ${provider}`);
 		if (provider) {
+			consoleObservableLogger.debug(`>>> Entering removeDecorationType(key=${key})`);
 			provider.refCount--;
 			if (provider.refCount <= 0) {
 				this._decorationOptionProviders.delete(key);
 				provider.dispose();
 				this.listCodeEditors().forEach((ed) => ed.removeDecorationsByType(key));
+				consoleObservableLogger.debug(`<<< Exiting removeDecorationType(key=${key})`);
 			}
 		}
 	}
 
 	public resolveDecorationOptions(decorationTypeKey: string, writable: boolean): IModelDecorationOptions {
 		const provider = this._decorationOptionProviders.get(decorationTypeKey);
+		consoleObservableLogger.debug(`resolveDecorationOptions(decorationTypeKey=${decorationTypeKey},writable=${writable}): provider → ${provider}`);
 		if (!provider) {
+			consoleObservableLogger.debug(`>>> Entering resolveDecorationOptions(decorationTypeKey=${decorationTypeKey},writable=${writable})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveDecorationOptions(decorationTypeKey=${decorationTypeKey},writable=${writable})`);
 			throw new Error('Unknown decoration type key: ' + decorationTypeKey);
 		}
 		return provider.getOptions(this, writable);
 	}
 
 	public resolveDecorationCSSRules(decorationTypeKey: string) {
+		consoleObservableLogger.debug(`>>> Entering resolveDecorationCSSRules(decorationTypeKey=${decorationTypeKey})`);
 		const provider = this._decorationOptionProviders.get(decorationTypeKey);
 		if (!provider) {
+			consoleObservableLogger.debug(`resolveDecorationCSSRules(decorationTypeKey=${decorationTypeKey}): provider → ${provider}`);
+		consoleObservableLogger.debug('<<< Exiting resolveDecorationCSSRules()');
 			return null;
 		}
 		return provider.resolveDecorationCSSRules();
@@ -215,8 +264,11 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 
 	public setModelProperty(resource: URI, key: string, value: unknown): void {
 		const key1 = resource.toString();
+		consoleObservableLogger.debug(`setModelProperty(resource=${resource},key=${key},value=${value}): key1 → ${key1}`);
 		let dest: Map<string, unknown>;
 		if (this._modelProperties.has(key1)) {
+			consoleObservableLogger.debug(`>>> Entering setModelProperty(resource=${resource},key=${key},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting setModelProperty(resource=${resource},key=${key},value=${value})`);
 			dest = this._modelProperties.get(key1)!;
 		} else {
 			dest = new Map<string, unknown>();
@@ -228,8 +280,12 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 
 	public getModelProperty(resource: URI, key: string): unknown {
 		const key1 = resource.toString();
+		consoleObservableLogger.debug(`getModelProperty(resource=${resource},key=${key}): key1 → ${key1}`);
 		if (this._modelProperties.has(key1)) {
+			consoleObservableLogger.debug(`>>> Entering getModelProperty(resource=${resource},key=${key})`);
 			const innerMap = this._modelProperties.get(key1)!;
+			consoleObservableLogger.debug(`<<< Exiting getModelProperty(resource=${resource},key=${key})`);
+			consoleObservableLogger.debug(`getModelProperty(resource=${resource},key=${key}): innerMap → ${innerMap}`);
 			return innerMap.get(key);
 		}
 		return undefined;
@@ -237,14 +293,19 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 
 	public setTransientModelProperty(model: ITextModel, key: string, value: unknown): void {
 		const uri = model.uri.toString();
+		consoleObservableLogger.debug(`setTransientModelProperty(model=${model},key=${key},value=${value}): uri → ${uri}`);
 
 		let w = this._transientWatchers.get(uri);
+		consoleObservableLogger.debug(`setTransientModelProperty(model=${model},key=${key},value=${value}): w → ${w}`);
 		if (!w) {
+			consoleObservableLogger.debug(`>>> Entering setTransientModelProperty(model=${model},key=${key},value=${value})`);
 			w = new ModelTransientSettingWatcher(uri, model, this);
+			consoleObservableLogger.debug(`<<< Exiting setTransientModelProperty(model=${model},key=${key},value=${value})`);
 			this._transientWatchers.set(uri, w);
 		}
 
 		const previousValue = w.get(key);
+		consoleObservableLogger.debug(`setTransientModelProperty(model=${model},key=${key},value=${value}): previousValue → ${previousValue}`);
 		if (previousValue !== value) {
 			w.set(key, value);
 			this._onDidChangeTransientModelProperty.fire(model);
@@ -253,9 +314,12 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 
 	public getTransientModelProperty(model: ITextModel, key: string): unknown {
 		const uri = model.uri.toString();
+		consoleObservableLogger.debug(`getTransientModelProperty(model=${model},key=${key}): uri → ${uri}`);
 
 		const watcher = this._transientWatchers.get(uri);
 		if (!watcher) {
+			consoleObservableLogger.debug(`>>> Entering getTransientModelProperty(model=${model},key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting getTransientModelProperty(model=${model},key=${key})`);
 			return undefined;
 		}
 
@@ -264,9 +328,12 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 
 	public getTransientModelProperties(model: ITextModel): [string, unknown][] | undefined {
 		const uri = model.uri.toString();
+		consoleObservableLogger.debug(`getTransientModelProperties(model=${model}): uri → ${uri}`);
 
 		const watcher = this._transientWatchers.get(uri);
 		if (!watcher) {
+			consoleObservableLogger.debug(`>>> Entering getTransientModelProperties(model=${model})`);
+		consoleObservableLogger.debug(`<<< Exiting getTransientModelProperties(model=${model})`);
 			return undefined;
 		}
 
@@ -274,23 +341,31 @@ export abstract class AbstractCodeEditorService extends Disposable implements IC
 	}
 
 	_removeWatcher(w: ModelTransientSettingWatcher): void {
+		consoleObservableLogger.debug(`>>> Entering _removeWatcher(w=${w})`);
 		this._transientWatchers.deleteAndDispose(w.uri);
+		consoleObservableLogger.debug(`<<< Exiting _removeWatcher(w=${w})`);
 	}
 
 	abstract getActiveCodeEditor(): ICodeEditor | null;
 
 	async openCodeEditor(input: IResourceEditorInput, source: ICodeEditor | null, sideBySide?: boolean): Promise<ICodeEditor | null> {
 		for (const handler of this._codeEditorOpenHandlers) {
+			consoleObservableLogger.debug(`>>> Entering openCodeEditor(input=${input},source=${source},sideBySide=${sideBySide})`);
 			const candidate = await handler(input, source, sideBySide);
 			if (candidate !== null) {
+				consoleObservableLogger.debug(`openCodeEditor(input=${input},source=${source},sideBySide=${sideBySide}): candidate → ${candidate}`);
 				return candidate;
+			consoleObservableLogger.debug(`<<< Exiting openCodeEditor(input=${input},source=${source},sideBySide=${sideBySide})`);
 			}
 		}
 		return null;
 	}
 
 	registerCodeEditorOpenHandler(handler: ICodeEditorOpenHandler): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerCodeEditorOpenHandler(handler=${handler})`);
 		const rm = this._codeEditorOpenHandlers.unshift(handler);
+		consoleObservableLogger.debug(`registerCodeEditorOpenHandler(handler=${handler}): rm → ${rm}`);
+		consoleObservableLogger.debug(`<<< Exiting registerCodeEditorOpenHandler(handler=${handler})`);
 		return toDisposable(rm);
 	}
 }
@@ -301,21 +376,29 @@ export class ModelTransientSettingWatcher extends Disposable {
 
 	constructor(uri: string, model: ITextModel, owner: AbstractCodeEditorService) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(uri=${uri},model=${model},owner=${owner})`);
 
 		this.uri = uri;
 		this._values = {};
+		consoleObservableLogger.debug(`constructor(uri=${uri},model=${model},owner=${owner}): this.uri → ${this.uri}`);
 		this._register(model.onWillDispose(() => owner._removeWatcher(this)));
 	}
 
 	public set(key: string, value: unknown): void {
+		consoleObservableLogger.debug(`>>> Entering set(key=${key},value=${value})`);
 		this._values[key] = value;
+		consoleObservableLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
 	}
 
 	public get(key: string): unknown {
+		consoleObservableLogger.debug(`>>> Entering get(key=${key})`);
+		consoleObservableLogger.debug(`<<< Exiting get(key=${key})`);
 		return this._values[key];
 	}
 
 	public keys(): string[] {
+		consoleObservableLogger.debug('>>> Entering keys()');
+		consoleObservableLogger.debug('<<< Exiting keys()');
 		return Object.keys(this._values);
 	}
 }
@@ -328,34 +411,47 @@ class RefCountedStyleSheet {
 	private _refCount: number;
 
 	public get sheet() {
+		consoleObservableLogger.debug('>>> Entering sheet()');
+		consoleObservableLogger.debug('<<< Exiting sheet()');
 		return this._styleSheet.sheet as CSSStyleSheet;
 	}
 
 	constructor(parent: AbstractCodeEditorService, editorId: string, styleSheet: HTMLStyleElement) {
+		consoleObservableLogger.debug(`>>> Entering constructor(parent=${parent},editorId=${editorId},styleSheet=${styleSheet})`);
 		this._parent = parent;
 		this._editorId = editorId;
 		this._styleSheet = styleSheet;
+		consoleObservableLogger.debug(`constructor(parent=${parent},editorId=${editorId},styleSheet=${styleSheet}): this._parent → ${this._parent}`);
+		consoleObservableLogger.debug(`constructor(parent=${parent},editorId=${editorId},styleSheet=${styleSheet}): this._refCount → ${this._refCount}`);
 		this._refCount = 0;
 	}
 
 	public ref(): void {
+		consoleObservableLogger.debug('>>> Entering ref()');
 		this._refCount++;
+		consoleObservableLogger.debug('<<< Exiting ref()');
 	}
 
 	public unref(): void {
 		this._refCount--;
 		if (this._refCount === 0) {
+			consoleObservableLogger.debug('>>> Entering unref()');
 			this._styleSheet.remove();
+			consoleObservableLogger.debug('<<< Exiting unref()');
 			this._parent._removeEditorStyleSheets(this._editorId);
 		}
 	}
 
 	public insertRule(selector: string, rule: string): void {
+		consoleObservableLogger.debug(`>>> Entering insertRule(selector=${selector},rule=${rule})`);
 		domStylesheets.createCSSRule(selector, rule, this._styleSheet);
+		consoleObservableLogger.debug(`<<< Exiting insertRule(selector=${selector},rule=${rule})`);
 	}
 
 	public removeRulesContainingSelector(ruleName: string): void {
+		consoleObservableLogger.debug(`>>> Entering removeRulesContainingSelector(ruleName=${ruleName})`);
 		domStylesheets.removeCSSRulesContainingSelector(ruleName, this._styleSheet);
+		consoleObservableLogger.debug(`<<< Exiting removeRulesContainingSelector(ruleName=${ruleName})`);
 	}
 }
 
@@ -367,7 +463,9 @@ export class GlobalStyleSheet {
 	}
 
 	constructor(styleSheet: HTMLStyleElement) {
+		consoleObservableLogger.debug(`>>> Entering constructor(styleSheet=${styleSheet})`);
 		this._styleSheet = styleSheet;
+		consoleObservableLogger.debug(`<<< Exiting constructor(styleSheet=${styleSheet})`);
 	}
 
 	public ref(): void {
@@ -401,18 +499,24 @@ class DecorationSubTypeOptionsProvider implements IModelDecorationOptionsProvide
 	private _afterContentRules: DecorationCSSRules | null;
 
 	constructor(themeService: IThemeService, styleSheet: GlobalStyleSheet | RefCountedStyleSheet, providerArgs: ProviderArguments) {
+		consoleObservableLogger.debug(`>>> Entering constructor(themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs})`);
 		this._styleSheet = styleSheet;
 		this._styleSheet.ref();
 		this._parentTypeKey = providerArgs.parentTypeKey!;
+		consoleObservableLogger.debug(`constructor(themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this._styleSheet → ${this._styleSheet}`);
 		this.refCount = 0;
 
+		consoleObservableLogger.debug(`constructor(themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this._parentTypeKey → ${this._parentTypeKey}`);
 		this._beforeContentRules = new DecorationCSSRules(ModelDecorationCSSRuleType.BeforeContentClassName, providerArgs, themeService);
 		this._afterContentRules = new DecorationCSSRules(ModelDecorationCSSRuleType.AfterContentClassName, providerArgs, themeService);
+		consoleObservableLogger.debug(`<<< Exiting constructor(themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs})`);
 	}
 
 	public getOptions(codeEditorService: AbstractCodeEditorService, writable: boolean): IModelDecorationOptions {
 		const options = codeEditorService.resolveDecorationOptions(this._parentTypeKey, true);
+		consoleObservableLogger.debug(`getOptions(codeEditorService=${codeEditorService},writable=${writable}): options → ${options}`);
 		if (this._beforeContentRules) {
+			consoleObservableLogger.debug(`>>> Entering getOptions(codeEditorService=${codeEditorService},writable=${writable})`);
 			options.beforeContentClassName = this._beforeContentRules.className;
 		}
 		if (this._afterContentRules) {
@@ -427,6 +531,7 @@ class DecorationSubTypeOptionsProvider implements IModelDecorationOptionsProvide
 
 	public dispose(): void {
 		if (this._beforeContentRules) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
 			this._beforeContentRules.dispose();
 			this._beforeContentRules = null;
 		}
@@ -435,6 +540,7 @@ class DecorationSubTypeOptionsProvider implements IModelDecorationOptionsProvide
 			this._afterContentRules = null;
 		}
 		this._styleSheet.unref();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }
 
@@ -471,24 +577,34 @@ class DecorationTypeOptionsProvider implements IModelDecorationOptionsProvider {
 	public afterInjectedText: InjectedTextOptions | undefined;
 
 	constructor(description: string, themeService: IThemeService, styleSheet: GlobalStyleSheet | RefCountedStyleSheet, providerArgs: ProviderArguments) {
+		consoleObservableLogger.debug(`>>> Entering constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs})`);
 		this.description = description;
 
 		this._styleSheet = styleSheet;
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.description → ${this.description}`);
 		this._styleSheet.ref();
 		this.refCount = 0;
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this._styleSheet → ${this._styleSheet}`);
 
 		const createCSSRules = (type: ModelDecorationCSSRuleType) => {
+			consoleObservableLogger.debug(`>>> Entering createCSSRules(type=${type})`);
 			const rules = new DecorationCSSRules(type, providerArgs, themeService);
+			consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.refCount → ${this.refCount}`);
 			this._disposables.add(rules);
+			consoleObservableLogger.debug(`createCSSRules(type=${type}): rules → ${rules}`);
 			if (rules.hasContent) {
+			consoleObservableLogger.debug(`<<< Exiting createCSSRules(type=${type})`);
 				return rules.className;
 			}
 			return undefined;
 		};
 		const createInlineCSSRules = (type: ModelDecorationCSSRuleType) => {
+			consoleObservableLogger.debug(`>>> Entering createInlineCSSRules(type=${type})`);
 			const rules = new DecorationCSSRules(type, providerArgs, themeService);
 			this._disposables.add(rules);
+			consoleObservableLogger.debug(`createInlineCSSRules(type=${type}): rules → ${rules}`);
 			if (rules.hasContent) {
+			consoleObservableLogger.debug(`<<< Exiting createInlineCSSRules(type=${type})`);
 				return { className: rules.className, hasLetterSpacing: rules.hasLetterSpacing };
 			}
 			return null;
@@ -496,15 +612,19 @@ class DecorationTypeOptionsProvider implements IModelDecorationOptionsProvider {
 
 		this.className = createCSSRules(ModelDecorationCSSRuleType.ClassName);
 		const inlineData = createInlineCSSRules(ModelDecorationCSSRuleType.InlineClassName);
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): inlineData → ${inlineData}`);
 		if (inlineData) {
 			this.inlineClassName = inlineData.className;
 			this.inlineClassNameAffectsLetterSpacing = inlineData.hasLetterSpacing;
+			consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.inlineClassName → ${this.inlineClassName}`);
 		}
 		this.beforeContentClassName = createCSSRules(ModelDecorationCSSRuleType.BeforeContentClassName);
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.inlineClassNameAffectsLetterSpacing → ${this.inlineClassNameAffectsLetterSpacing}`);
 		this.afterContentClassName = createCSSRules(ModelDecorationCSSRuleType.AfterContentClassName);
 
 		if (providerArgs.options.beforeInjectedText && providerArgs.options.beforeInjectedText.contentText) {
 			const beforeInlineData = createInlineCSSRules(ModelDecorationCSSRuleType.BeforeInjectedTextClassName);
+			consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): beforeInlineData → ${beforeInlineData}`);
 			this.beforeInjectedText = {
 				content: providerArgs.options.beforeInjectedText.contentText,
 				inlineClassName: beforeInlineData?.className,
@@ -512,8 +632,10 @@ class DecorationTypeOptionsProvider implements IModelDecorationOptionsProvider {
 			};
 		}
 
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.beforeInjectedText → ${this.beforeInjectedText}`);
 		if (providerArgs.options.afterInjectedText && providerArgs.options.afterInjectedText.contentText) {
 			const afterInlineData = createInlineCSSRules(ModelDecorationCSSRuleType.AfterInjectedTextClassName);
+			consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): afterInlineData → ${afterInlineData}`);
 			this.afterInjectedText = {
 				content: providerArgs.options.afterInjectedText.contentText,
 				inlineClassName: afterInlineData?.className,
@@ -521,6 +643,7 @@ class DecorationTypeOptionsProvider implements IModelDecorationOptionsProvider {
 			};
 		}
 
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.afterInjectedText → ${this.afterInjectedText}`);
 		this.glyphMarginClassName = createCSSRules(ModelDecorationCSSRuleType.GlyphMarginClassName);
 
 		const options = providerArgs.options;
@@ -528,16 +651,20 @@ class DecorationTypeOptionsProvider implements IModelDecorationOptionsProvider {
 		this.lineHeight = options.lineHeight;
 		this.fontFamily = options.fontFamily;
 		this.fontSize = options.fontSize;
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.lineHeight → ${this.lineHeight}`);
 		this.fontWeight = options.fontWeight;
 		this.fontStyle = options.fontStyle;
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.fontFamily → ${this.fontFamily}`);
 		this.stickiness = options.rangeBehavior;
 
+		consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.fontSize → ${this.fontSize}`);
 		const lightOverviewRulerColor = options.light && options.light.overviewRulerColor || options.overviewRulerColor;
 		const darkOverviewRulerColor = options.dark && options.dark.overviewRulerColor || options.overviewRulerColor;
 		if (
 			typeof lightOverviewRulerColor !== 'undefined'
 			|| typeof darkOverviewRulerColor !== 'undefined'
 		) {
+			consoleObservableLogger.debug(`constructor(description=${description},themeService=${themeService},styleSheet=${styleSheet},providerArgs=${providerArgs}): this.stickiness → ${this.stickiness}`);
 			this.overviewRuler = {
 				color: lightOverviewRulerColor || darkOverviewRulerColor,
 				darkColor: darkOverviewRulerColor || lightOverviewRulerColor,
@@ -578,6 +705,8 @@ class DecorationTypeOptionsProvider implements IModelDecorationOptionsProvider {
 	public dispose(): void {
 		this._disposables.dispose();
 		this._styleSheet.unref();
+		consoleObservableLogger.debug(`dispose(): this._hasContent → ${this._hasContent}`);
+		consoleObservableLogger.debug(`dispose(): this._themeListener → ${this._themeListener}`);
 	}
 }
 
@@ -634,24 +763,31 @@ class DecorationCSSRules {
 	private _usesThemeColors: boolean;
 
 	constructor(ruleType: ModelDecorationCSSRuleType, providerArgs: ProviderArguments, themeService: IThemeService) {
+		consoleObservableLogger.debug(`>>> Entering constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService})`);
 		this._theme = themeService.getColorTheme();
 		this._ruleType = ruleType;
 		this._providerArgs = providerArgs;
 		this._usesThemeColors = false;
 		this._hasContent = false;
+		consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._ruleType → ${this._ruleType}`);
 		this._hasLetterSpacing = false;
 
+		consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._providerArgs → ${this._providerArgs}`);
 		let className = CSSNameHelper.getClassName(this._providerArgs.key, ruleType);
 		if (this._providerArgs.parentTypeKey) {
 			className = className + ' ' + CSSNameHelper.getClassName(this._providerArgs.parentTypeKey, ruleType);
 		}
 		this._className = className;
+		consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._usesThemeColors → ${this._usesThemeColors}`);
+		consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._hasContent → ${this._hasContent}`);
 
 		this._unThemedSelector = CSSNameHelper.getSelector(this._providerArgs.key, this._providerArgs.parentTypeKey, ruleType);
 
 		this._buildCSS();
+		consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._hasLetterSpacing → ${this._hasLetterSpacing}`);
 
 		if (this._usesThemeColors) {
+			consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._className → ${this._className}`);
 			this._themeListener = themeService.onDidColorThemeChange(theme => {
 				this._theme = themeService.getColorTheme();
 				this._removeCSS();
@@ -659,6 +795,7 @@ class DecorationCSSRules {
 			});
 		} else {
 			this._themeListener = null;
+			consoleObservableLogger.debug(`constructor(ruleType=${ruleType},providerArgs=${providerArgs},themeService=${themeService}): this._themeListener → ${this._themeListener}`);
 		}
 	}
 
@@ -743,10 +880,13 @@ class DecorationCSSRules {
 			hasContent = true;
 		}
 		this._hasContent = hasContent;
+		consoleObservableLogger.debug(`_buildCSS(): hasContent → ${hasContent}`);
 	}
 
 	private _removeCSS(): void {
+		consoleObservableLogger.debug('>>> Entering _removeCSS()');
 		this._providerArgs.styleSheet.removeRulesContainingSelector(this._unThemedSelector);
+		consoleObservableLogger.debug('<<< Exiting _removeCSS()');
 	}
 
 	/**
@@ -754,6 +894,8 @@ class DecorationCSSRules {
 	 */
 	private getCSSTextForModelDecorationClassName(opts: IThemeDecorationRenderOptions | undefined): string {
 		if (!opts) {
+			consoleObservableLogger.debug(`>>> Entering getCSSTextForModelDecorationClassName(opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting getCSSTextForModelDecorationClassName(opts=${opts})`);
 			return '';
 		}
 		const cssTextArr: string[] = [];
@@ -768,6 +910,8 @@ class DecorationCSSRules {
 	 */
 	private getCSSTextForModelDecorationInlineClassName(opts: IThemeDecorationRenderOptions | undefined): string {
 		if (!opts) {
+			consoleObservableLogger.debug(`>>> Entering getCSSTextForModelDecorationInlineClassName(opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting getCSSTextForModelDecorationInlineClassName(opts=${opts})`);
 			return '';
 		}
 		const cssTextArr: string[] = [];
@@ -775,6 +919,7 @@ class DecorationCSSRules {
 		if (opts.letterSpacing) {
 			this._hasLetterSpacing = true;
 		}
+		consoleObservableLogger.debug(`getCSSTextForModelDecorationInlineClassName(opts=${opts}): this._hasLetterSpacing → ${this._hasLetterSpacing}`);
 		return cssTextArr.join('');
 	}
 
@@ -783,6 +928,8 @@ class DecorationCSSRules {
 	 */
 	private getCSSTextForModelDecorationContentClassName(opts: IContentDecorationRenderOptions | undefined): string {
 		if (!opts) {
+			consoleObservableLogger.debug(`>>> Entering getCSSTextForModelDecorationContentClassName(opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting getCSSTextForModelDecorationContentClassName(opts=${opts})`);
 			return '';
 		}
 		const cssTextArr: string[] = [];
@@ -794,6 +941,7 @@ class DecorationCSSRules {
 			}
 			if (typeof opts.contentText === 'string') {
 				const truncated = opts.contentText.match(/^.*$/m)![0]; // only take first line
+				consoleObservableLogger.debug(`getCSSTextForModelDecorationContentClassName(opts=${opts}): truncated → ${truncated}`);
 				const escaped = truncated.replace(/['\\]/g, '\\$&');
 
 				cssTextArr.push(strings.format(_CSS_MAP.contentText, escaped));
@@ -812,6 +960,8 @@ class DecorationCSSRules {
 	 */
 	private getCSSTextForModelDecorationGlyphMarginClassName(opts: IThemeDecorationRenderOptions | undefined): string {
 		if (!opts) {
+			consoleObservableLogger.debug(`>>> Entering getCSSTextForModelDecorationGlyphMarginClassName(opts=${opts})`);
+			consoleObservableLogger.debug(`<<< Exiting getCSSTextForModelDecorationGlyphMarginClassName(opts=${opts})`);
 			return '';
 		}
 		const cssTextArr: string[] = [];
@@ -828,6 +978,8 @@ class DecorationCSSRules {
 
 	private collectBorderSettingsCSSText(opts: unknown, cssTextArr: string[]): boolean {
 		if (this.collectCSSText(opts, ['border', 'borderColor', 'borderRadius', 'borderSpacing', 'borderStyle', 'borderWidth'], cssTextArr)) {
+			consoleObservableLogger.debug(`>>> Entering collectBorderSettingsCSSText(opts=${opts},cssTextArr=${cssTextArr})`);
+			consoleObservableLogger.debug(`<<< Exiting collectBorderSettingsCSSText(opts=${opts},cssTextArr=${cssTextArr})`);
 			cssTextArr.push(strings.format('box-sizing: border-box;'));
 			return true;
 		}
@@ -837,9 +989,12 @@ class DecorationCSSRules {
 	private collectCSSText(opts: unknown, properties: string[], cssTextArr: string[]): boolean {
 		const lenBefore = cssTextArr.length;
 		for (const property of properties) {
+			consoleObservableLogger.debug(`>>> Entering collectCSSText(opts=${opts},properties=${properties},cssTextArr=${cssTextArr})`);
 			const value = this.resolveValue((opts as Record<string, unknown>)[property] as string | ThemeColor);
 			if (typeof value === 'string') {
+				consoleObservableLogger.debug(`collectCSSText(opts=${opts},properties=${properties},cssTextArr=${cssTextArr}): value → ${value}`);
 				cssTextArr.push(strings.format(_CSS_MAP[property], value));
+			consoleObservableLogger.debug(`<<< Exiting collectCSSText(opts=${opts},properties=${properties},cssTextArr=${cssTextArr})`);
 			}
 		}
 		return cssTextArr.length !== lenBefore;
@@ -847,10 +1002,14 @@ class DecorationCSSRules {
 
 	private resolveValue(value: string | ThemeColor): string {
 		if (isThemeColor(value)) {
+			consoleObservableLogger.debug(`>>> Entering resolveValue(value=${value})`);
 			this._usesThemeColors = true;
 			const color = this._theme.getColor(value.id);
+			consoleObservableLogger.debug(`resolveValue(value=${value}): this._usesThemeColors → ${this._usesThemeColors}`);
 			if (color) {
+				consoleObservableLogger.debug(`resolveValue(value=${value}): color → ${color}`);
 				return color.toString();
+			consoleObservableLogger.debug(`<<< Exiting resolveValue(value=${value})`);
 			}
 			return 'transparent';
 		}
@@ -871,12 +1030,17 @@ const enum ModelDecorationCSSRuleType {
 class CSSNameHelper {
 
 	public static getClassName(key: string, type: ModelDecorationCSSRuleType): string {
+		consoleObservableLogger.debug(`>>> Entering getClassName(key=${key},type=${type})`);
+		consoleObservableLogger.debug(`<<< Exiting getClassName(key=${key},type=${type})`);
 		return 'ced-' + key + '-' + type;
 	}
 
 	public static getSelector(key: string, parentKey: string | undefined, ruleType: ModelDecorationCSSRuleType): string {
 		let selector = '.monaco-editor .' + this.getClassName(key, ruleType);
+		consoleObservableLogger.debug(`getSelector(key=${key},parentKey=${parentKey},ruleType=${ruleType}): selector → ${selector}`);
 		if (parentKey) {
+			consoleObservableLogger.debug(`>>> Entering getSelector(key=${key},parentKey=${parentKey},ruleType=${ruleType})`);
+			consoleObservableLogger.debug(`<<< Exiting getSelector(key=${key},parentKey=${parentKey},ruleType=${ruleType})`);
 			selector = selector + '.' + this.getClassName(parentKey, ruleType);
 		}
 		if (ruleType === ModelDecorationCSSRuleType.BeforeContentClassName) {

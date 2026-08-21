@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -15,7 +16,9 @@ import { CustomizationType } from '../../../../common/state/protocol/channels-se
  * variant of skills (folded into the skill set, skills winning conflicts).
  */
 function scopeRoots(scope: URI): { readonly agents: URI; readonly skills: URI; readonly commands: URI } {
+	consoleObservableLogger.debug(`>>> Entering scopeRoots(scope=${scope})`);
 	const base = URI.joinPath(scope, '.claude');
+	consoleObservableLogger.debug(`<<< Exiting scopeRoots(scope=${scope})`);
 	return {
 		agents: URI.joinPath(base, 'agents'),
 		skills: URI.joinPath(base, 'skills'),
@@ -47,6 +50,7 @@ function collectByName<T extends INamedPluginResource>(into: Map<string, T>, ite
  * Copilot layouts and regardless of whether the plugin is enabled.
  */
 async function excludeNativePluginSkills(skills: readonly INamedPluginResource[], fileService: IFileService): Promise<INamedPluginResource[]> {
+	consoleObservableLogger.debug(`>>> Entering excludeNativePluginSkills(skills=${skills},fileService=${fileService})`);
 	const isPluginDir = await Promise.all(skills.map(async skill => {
 		const dir = dirname(skill.uri);
 		const format = await detectPluginFormat(dir, fileService);

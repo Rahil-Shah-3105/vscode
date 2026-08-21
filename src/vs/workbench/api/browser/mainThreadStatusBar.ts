@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -43,6 +44,8 @@ export class MainThreadStatusBar extends Disposable implements MainThreadStatusB
 		}));
 
 		function asDto(entryId: string, item: { entry: IStatusbarEntry; alignment: StatusbarAlignment; priority: number }): StatusBarItemDto {
+			consoleObservableLogger.debug(`>>> Entering asDto(entryId=${entryId},item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting asDto(entryId=${entryId},item=${item})`);
 			return {
 				entryId,
 				name: item.entry.name,
@@ -60,6 +63,7 @@ export class MainThreadStatusBar extends Disposable implements MainThreadStatusB
 		const tooltipOrTooltipProvider = hasTooltipProvider
 			? {
 				markdown: (cancellation: CancellationToken) => {
+					consoleObservableLogger.debug(`>>> Entering $setEntry(entryId=${entryId},id=${id},extensionId=${extensionId},name=${name},text=${text},tooltip=${tooltip},hasTooltipProvider=${hasTooltipProvider},command=${command},color=${color},backgroundColor=${backgroundColor},alignLeft=${alignLeft},priority=${priority},accessibilityInformation=${accessibilityInformation})`);
 					return this._proxy.$provideTooltip(entryId, cancellation);
 				},
 				markdownNotSupportedFallback: undefined
@@ -67,13 +71,17 @@ export class MainThreadStatusBar extends Disposable implements MainThreadStatusB
 			: tooltip;
 
 		const kind = this.statusbarService.setOrUpdateEntry(entryId, id, extensionId, name, text, tooltipOrTooltipProvider, command, color, backgroundColor, alignLeft, priority, accessibilityInformation);
+		consoleObservableLogger.debug(`$setEntry(entryId=${entryId},id=${id},extensionId=${extensionId},name=${name},text=${text},tooltip=${tooltip},hasTooltipProvider=${hasTooltipProvider},command=${command},color=${color},backgroundColor=${backgroundColor},alignLeft=${alignLeft},priority=${priority},accessibilityInformation=${accessibilityInformation}): kind → ${kind}`);
 		if (kind === StatusBarUpdateKind.DidDefine) {
 			const disposable = toDisposable(() => this.statusbarService.unsetEntry(entryId));
 			this._entryDisposables.set(entryId, disposable);
+			consoleObservableLogger.debug(`$setEntry(entryId=${entryId},id=${id},extensionId=${extensionId},name=${name},text=${text},tooltip=${tooltip},hasTooltipProvider=${hasTooltipProvider},command=${command},color=${color},backgroundColor=${backgroundColor},alignLeft=${alignLeft},priority=${priority},accessibilityInformation=${accessibilityInformation}): disposable → ${disposable}`);
 		}
 	}
 
 	$disposeEntry(entryId: string) {
+		consoleObservableLogger.debug(`>>> Entering disposeEntry(entryId=${entryId})`);
 		this._entryDisposables.deleteAndDispose(entryId);
+		consoleObservableLogger.debug(`<<< Exiting disposeEntry(entryId=${entryId})`);
 	}
 }

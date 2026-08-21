@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,10 +25,14 @@ interface IMessageChannelResult {
 export class MessagePortAcquisitionError extends Error {
 	constructor(message: string, readonly fatal: boolean) {
 		super(message);
+		consoleObservableLogger.debug(`>>> Entering constructor(message=${message},boolean=${boolean})`);
+		consoleObservableLogger.debug(`<<< Exiting constructor(message=${message},boolean=${boolean})`);
 	}
 }
 
 function isMessageChannelErrorResponse(response: unknown): response is IMessageChannelErrorResponse {
+	consoleObservableLogger.debug(`>>> Entering isMessageChannelErrorResponse(response=${response})`);
+	consoleObservableLogger.debug(`<<< Exiting isMessageChannelErrorResponse(response=${response})`);
 	return typeof response === 'object'
 		&& response !== null
 		&& 'nonce' in response

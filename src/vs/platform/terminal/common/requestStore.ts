@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -45,6 +46,7 @@ export class RequestStore<T, RequestArgs> extends Disposable {
 	 */
 	createRequest(args: RequestArgs): Promise<T> {
 		return new Promise<T>((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering createRequest(args=${args})`);
 			const requestId = ++this._lastRequestId;
 			this._pendingRequests.set(requestId, resolve);
 			this._onCreateRequest.fire({ requestId, ...args });
@@ -52,6 +54,7 @@ export class RequestStore<T, RequestArgs> extends Disposable {
 			timeout(this._timeout, tokenSource.token).then(() => reject(`Request ${requestId} timed out (${this._timeout}ms)`));
 			this._pendingRequestDisposables.set(requestId, [toDisposable(() => tokenSource.cancel())]);
 		});
+		consoleObservableLogger.debug(`<<< Exiting createRequest(args=${args})`);
 	}
 
 	/**
@@ -60,14 +63,17 @@ export class RequestStore<T, RequestArgs> extends Disposable {
 	 * @param data The reply data.
 	 */
 	acceptReply(requestId: number, data: T) {
+		consoleObservableLogger.debug(`>>> Entering acceptReply(requestId=${requestId},data=${data})`);
 		const resolveRequest = this._pendingRequests.get(requestId);
 		if (resolveRequest) {
+			consoleObservableLogger.debug(`acceptReply(requestId=${requestId},data=${data}): resolveRequest → ${resolveRequest}`);
 			this._pendingRequests.delete(requestId);
 			dispose(this._pendingRequestDisposables.get(requestId) || []);
 			this._pendingRequestDisposables.delete(requestId);
 			resolveRequest(data);
 		} else {
 			this._logService.warn(`RequestStore#acceptReply was called without receiving a matching request ${requestId}`);
+			consoleObservableLogger.debug(`<<< Exiting acceptReply(requestId=${requestId},data=${data})`);
 		}
 	}
 }

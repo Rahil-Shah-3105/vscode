@@ -11,6 +11,7 @@ import { isEqual } from '../../../../base/common/resources.js';
 import { URI } from '../../../../base/common/uri.js';
 import { ServicesAccessor } from '../../../../editor/browser/editorExtensions.js';
 import type { ITextModel } from '../../../../editor/common/model.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IModelService } from '../../../../editor/common/services/model.js';
 import { ILanguageService } from '../../../../editor/common/languages/language.js';
 import { ITextModelContentProvider, ITextModelService } from '../../../../editor/common/services/resolverService.js';
@@ -71,6 +72,8 @@ const syncNowCommand = {
 	title: localize2('sync now', 'Sync Now'),
 	description(userDataSyncService: IUserDataSyncService): string | undefined {
 		if (userDataSyncService.status === SyncStatus.Syncing) {
+			consoleObservableLogger.debug(`>>> Entering description(userDataSyncService=${userDataSyncService})`);
+			consoleObservableLogger.debug(`<<< Exiting description(userDataSyncService=${userDataSyncService})`);
 			return localize('syncing', "syncing");
 		}
 		if (userDataSyncService.lastSyncTime) {
@@ -151,6 +154,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private get turningOnSync(): boolean {
+		consoleObservableLogger.debug(`>>> Entering turningOnSync(turningOn=${turningOn})`);
+		consoleObservableLogger.debug(`<<< Exiting turningOnSync(turningOn=${turningOn})`);
 		return !!this.turningOnSyncContext.get();
 	}
 
@@ -160,11 +165,14 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private toKey({ syncResource: resource, profile }: IUserDataSyncResource): string {
+		consoleObservableLogger.debug('>>> Entering toKey()');
+		consoleObservableLogger.debug('<<< Exiting toKey()');
 		return `${profile.id}:${resource}`;
 	}
 
 	private readonly conflictsDisposables = new Map<string, IDisposable>();
 	private onDidChangeConflicts(conflicts: IUserDataSyncResourceConflicts[]) {
+		consoleObservableLogger.debug(`>>> Entering onDidChangeConflicts(conflicts=${conflicts})`);
 		this.updateGlobalActivityBadge();
 		this.registerShowConflictsAction();
 		if (!this.userDataSyncEnablementService.isEnabled()) {
@@ -181,15 +189,18 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 
 			for (const conflict of this.userDataSyncService.conflicts) {
 				const key = this.toKey(conflict);
+				consoleObservableLogger.warn(`onDidChangeConflicts(conflicts=${conflicts}): key → ${key}`);
 				// Show conflicts notification if not shown before
 				if (!this.conflictsDisposables.has(key)) {
 					const conflictsArea = getSyncAreaLabel(conflict.syncResource);
+					consoleObservableLogger.debug(`onDidChangeConflicts(conflicts=${conflicts}): conflictsArea → ${conflictsArea}`);
 					const handle = this.notificationService.prompt(Severity.Warning, localize('conflicts detected', "Unable to sync due to conflicts in {0}. Please resolve them to continue.", conflictsArea.toLowerCase()),
 						[
 							{
 								label: localize('replace remote', "Replace Remote"),
 								run: () => {
 									this.acceptLocal(conflict, conflict.conflicts[0]);
+									consoleObservableLogger.debug('<<< Exiting run()');
 								}
 							},
 							{
@@ -211,6 +222,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 						}
 					);
 					this.conflictsDisposables.set(key, toDisposable(() => {
+						consoleObservableLogger.debug(`onDidChangeConflicts(conflicts=${conflicts}): handle → ${handle}`);
 						// close the conflicts warning notification
 						handle.close();
 						this.conflictsDisposables.delete(key);
@@ -221,13 +233,17 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			this.conflictsDisposables.forEach(disposable => disposable.dispose());
 			this.conflictsDisposables.clear();
 		}
+		consoleObservableLogger.debug(`<<< Exiting onDidChangeConflicts(conflicts=${conflicts})`);
 	}
 
 	private async acceptRemote(syncResource: IUserDataSyncResource, conflict: IResourcePreview) {
+		consoleObservableLogger.debug(`>>> Entering acceptRemote(syncResource=${syncResource},conflict=${conflict})`);
 		try {
 			await this.userDataSyncService.accept(syncResource, conflict.remoteResource, undefined, this.userDataSyncEnablementService.isEnabled());
 		} catch (e) {
+			consoleObservableLogger.error(`Exception in acceptRemote(syncResource=${syncResource},conflict=${conflict}): ${(e as Error).message}`, e);
 			this.notificationService.error(localize('accept failed', "Error while accepting changes. Please check [logs]({0}) for more details.", `command:${SHOW_SYNC_LOG_COMMAND_ID}`));
+			consoleObservableLogger.debug(`<<< Exiting acceptRemote(syncResource=${syncResource},conflict=${conflict})`);
 		}
 	}
 
@@ -235,7 +251,10 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 		try {
 			await this.userDataSyncService.accept(syncResource, conflict.localResource, undefined, this.userDataSyncEnablementService.isEnabled());
 		} catch (e) {
+			consoleObservableLogger.debug(`>>> Entering acceptLocal(syncResource=${syncResource},conflict=${conflict})`);
 			this.notificationService.error(localize('accept failed', "Error while accepting changes. Please check [logs]({0}) for more details.", `command:${SHOW_SYNC_LOG_COMMAND_ID}`));
+			consoleObservableLogger.error(`Exception in acceptLocal(syncResource=${syncResource},conflict=${conflict}): ${(e as Error).message}`, e);
+			consoleObservableLogger.debug(`<<< Exiting acceptLocal(syncResource=${syncResource},conflict=${conflict})`);
 		}
 	}
 
@@ -271,6 +290,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 				if (error.resource === SyncResource.Keybindings || error.resource === SyncResource.Settings || error.resource === SyncResource.Tasks) {
 					this.disableSync(error.resource);
 					const sourceArea = getSyncAreaLabel(error.resource);
+					consoleObservableLogger.debug(`onAutoSyncError(error=${error}): sourceArea → ${sourceArea}`);
 					this.handleTooLargeError(error.resource, localize('too large', "Disabled syncing {0} because size of the {1} file to sync is larger than {2}. Please open the file and reduce the size and enable sync", sourceArea.toLowerCase(), sourceArea.toLowerCase(), '100kb'), error);
 				}
 				break;
@@ -366,11 +386,13 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 						}
 					});
 				}
+				consoleObservableLogger.debug(`<<< Exiting onAutoSyncError(error=${error})`);
 				return;
 		}
 	}
 
 	private handleTooLargeError(resource: SyncResource, message: string, error: UserDataSyncError): void {
+		consoleObservableLogger.debug(`>>> Entering handleTooLargeError(resource=${resource},message=${message},error=${error})`);
 		const operationId = error.operationId ? localize('operationId', "Operation Id: {0}", error.operationId) : undefined;
 		this.notificationService.notify({
 			severity: Severity.Error,
@@ -383,11 +405,13 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 				})]
 			}
 		});
+		consoleObservableLogger.debug(`<<< Exiting handleTooLargeError(resource=${resource},message=${message},error=${error})`);
 	}
 
 	private readonly invalidContentErrorDisposables = new Map<string, IDisposable>();
 	private onSynchronizerErrors(errors: IUserDataSyncResourceError[]): void {
 		if (errors.length) {
+			consoleObservableLogger.debug(`>>> Entering onSynchronizerErrors(errors=${errors})`);
 			for (const { profile, syncResource: resource, error } of errors) {
 				switch (error.code) {
 					case UserDataSyncErrorCode.LocalInvalidContent:
@@ -398,6 +422,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 						const disposable = this.invalidContentErrorDisposables.get(key);
 						if (disposable) {
 							disposable.dispose();
+							consoleObservableLogger.warn(`onSynchronizerErrors(errors=${errors}): key → ${key}`);
 							this.invalidContentErrorDisposables.delete(key);
 						}
 					}
@@ -406,14 +431,18 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 		} else {
 			this.invalidContentErrorDisposables.forEach(disposable => disposable.dispose());
 			this.invalidContentErrorDisposables.clear();
+			consoleObservableLogger.debug(`onSynchronizerErrors(errors=${errors}): disposable → ${disposable}`);
 		}
 	}
 
 	private handleInvalidContentError({ profile, syncResource: source }: IUserDataSyncResource): void {
 		if (this.userDataProfileService.currentProfile.id !== profile.id) {
+			consoleObservableLogger.debug('>>> Entering handleInvalidContentError()');
+			consoleObservableLogger.debug('<<< Exiting handleInvalidContentError()');
 			return;
 		}
 		const key = `${profile.id}:${source}`;
+		consoleObservableLogger.warn(`handleInvalidContentError(): key → ${key}`);
 		if (this.invalidContentErrorDisposables.has(key)) {
 			return;
 		}
@@ -427,6 +456,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			: source === SyncResource.Keybindings ? this.userDataProfileService.currentProfile.keybindingsResource
 				: this.userDataProfileService.currentProfile.tasksResource;
 		const editorUri = EditorResourceAccessor.getCanonicalUri(this.editorService.activeEditor, { supportSideBySide: SideBySideEditor.PRIMARY });
+		consoleObservableLogger.debug(`handleInvalidContentError(): resource → ${resource}`);
+		consoleObservableLogger.debug(`handleInvalidContentError(): editorUri → ${editorUri}`);
 		if (isEqual(resource, editorUri)) {
 			// Do not show notification if the file in error is active
 			return;
@@ -444,13 +475,17 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			}
 		});
 		this.invalidContentErrorDisposables.set(key, toDisposable(() => {
+			consoleObservableLogger.debug(`handleInvalidContentError(): errorArea → ${errorArea}`);
 			// close the error warning notification
 			handle.close();
+			consoleObservableLogger.debug(`handleInvalidContentError(): handle → ${handle}`);
 			this.invalidContentErrorDisposables.delete(key);
 		}));
 	}
 
 	private getConflictsCount(): number {
+		consoleObservableLogger.debug('>>> Entering getConflictsCount()');
+		consoleObservableLogger.debug('<<< Exiting getConflictsCount()');
 		return this.userDataSyncService.conflicts.reduce((result, { conflicts }) => { return result + conflicts.length; }, 0);
 	}
 
@@ -459,6 +494,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 
 		let badge: IBadge | undefined = undefined;
 		if (this.userDataSyncService.conflicts.length && this.userDataSyncEnablementService.isEnabled()) {
+			consoleObservableLogger.debug('>>> Entering updateGlobalActivityBadge()');
+			consoleObservableLogger.debug('<<< Exiting updateGlobalActivityBadge()');
 			badge = new NumberBadge(this.getConflictsCount(), () => localize('has conflicts', "{0}: Conflicts Detected", SYNC_TITLE.value));
 		} else if (this.turningOnSync) {
 			badge = new ProgressBadge(() => localize('turning on syncing', "Turning on Settings Sync..."));
@@ -475,6 +512,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 		let badge: IBadge | undefined = undefined;
 
 		if (this.userDataSyncService.status !== SyncStatus.Uninitialized && this.userDataSyncEnablementService.isEnabled() && this.userDataSyncWorkbenchService.accountStatus === AccountStatus.Unavailable) {
+			consoleObservableLogger.debug('>>> Entering updateAccountBadge()');
+			consoleObservableLogger.debug('<<< Exiting updateAccountBadge()');
 			badge = new NumberBadge(1, () => localize('sign in to sync', "Sign in to Sync Settings"));
 		}
 
@@ -486,6 +525,9 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	private async turnOn(): Promise<void> {
 		try {
 			if (!this.userDataSyncWorkbenchService.authenticationProviders.length) {
+				consoleObservableLogger.debug('>>> Entering turnOn()');
+				consoleObservableLogger.error('Exception in turnOn():', (e as Error).message, e);
+				consoleObservableLogger.debug('<<< Exiting turnOn()');
 				throw new Error(localize('no authentication providers', "No authentication providers are available."));
 			}
 			const turnOn = await this.askToConfigure();
@@ -542,6 +584,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 					case UserDataSyncErrorCode.Unauthorized:
 					case UserDataSyncErrorCode.Forbidden:
 						this.notificationService.error(localize('auth failed', "Error while turning on Settings Sync: Authentication failed."));
+						consoleObservableLogger.debug('>>> Entering run()');
 						return;
 				}
 				this.notificationService.error(localize('turn on failed with user data sync error', "Error while turning on Settings Sync. Please check [logs]({0}) for more details.", `command:${SHOW_SYNC_LOG_COMMAND_ID}`));
@@ -553,23 +596,34 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 
 	private async askToConfigure(): Promise<boolean> {
 		return new Promise<boolean>((c, e) => {
+		consoleObservableLogger.debug('>>> Entering askToConfigure()');
 			const disposables: DisposableStore = new DisposableStore();
 			const quickPick = this.quickInputService.createQuickPick<ConfigureSyncQuickPickItem>();
+			consoleObservableLogger.debug(`askToConfigure(): quickPick → ${quickPick}`);
 			disposables.add(quickPick);
 			quickPick.title = SYNC_TITLE.value;
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.title → ${quickPick.title}`);
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.ok → ${quickPick.ok}`);
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.customButton → ${quickPick.customButton}`);
 			quickPick.ok = false;
 			quickPick.customButton = true;
 			quickPick.customLabel = localize('sign in and turn on', "Sign in");
 			quickPick.description = localize('configure and turn on sync detail', "Please sign in to backup and sync your data across devices.");
 			quickPick.canSelectMany = true;
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.ignoreFocusOut → ${quickPick.ignoreFocusOut}`);
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.hideInput → ${quickPick.hideInput}`);
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.hideCheckAll → ${quickPick.hideCheckAll}`);
 			quickPick.ignoreFocusOut = true;
 			quickPick.hideInput = true;
 			quickPick.hideCheckAll = true;
 
 			const items = this.getConfigureSyncQuickPickItems();
+			consoleObservableLogger.debug(`askToConfigure(): items → ${items}`);
 			quickPick.items = items;
 			quickPick.selectedItems = items.filter(item => this.userDataSyncEnablementService.isResourceEnabled(item.id, true));
 			let accepted: boolean = false;
+			consoleObservableLogger.debug(`askToConfigure(): quickPick.items → ${quickPick.items}`);
 			disposables.add(Event.any(quickPick.onDidAccept, quickPick.onDidCustom)(() => {
 				accepted = true;
 				quickPick.hide();
@@ -581,6 +635,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 					}
 					c(accepted);
 				} catch (error) {
+					consoleObservableLogger.error('Exception in askToConfigure():', (error as Error).message, error);
 					e(error);
 				} finally {
 					disposables.dispose();
@@ -588,9 +643,11 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			}));
 			quickPick.show();
 		});
+		consoleObservableLogger.debug('<<< Exiting askToConfigure()');
 	}
 
 	private getConfigureSyncQuickPickItems(): ConfigureSyncQuickPickItem[] {
+		consoleObservableLogger.debug('>>> Entering getConfigureSyncQuickPickItems()');
 		const result = [{
 			id: SyncResource.Settings,
 			label: getSyncAreaLabel(SyncResource.Settings)
@@ -621,33 +678,45 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 		}];
 
 
+		consoleObservableLogger.debug('<<< Exiting getConfigureSyncQuickPickItems()');
 		return result;
 	}
 
 	private updateConfiguration(items: ConfigureSyncQuickPickItem[], selectedItems: ReadonlyArray<ConfigureSyncQuickPickItem>): void {
 		for (const item of items) {
+			consoleObservableLogger.debug(`>>> Entering updateConfiguration(items=${items},selectedItems=${selectedItems})`);
 			const wasEnabled = this.userDataSyncEnablementService.isResourceEnabled(item.id);
 			const isEnabled = !!selectedItems.filter(selected => selected.id === item.id)[0];
+			consoleObservableLogger.debug(`updateConfiguration(items=${items},selectedItems=${selectedItems}): wasEnabled → ${wasEnabled}`);
+			consoleObservableLogger.debug(`updateConfiguration(items=${items},selectedItems=${selectedItems}): isEnabled → ${isEnabled}`);
 			if (wasEnabled !== isEnabled) {
 				this.userDataSyncEnablementService.setResourceEnablement(item.id, isEnabled);
+				consoleObservableLogger.debug(`<<< Exiting updateConfiguration(items=${items},selectedItems=${selectedItems})`);
 			}
 		}
 	}
 
 	private async configureSyncOptions(): Promise<void> {
 		return new Promise((c, e) => {
+		consoleObservableLogger.debug('>>> Entering configureSyncOptions()');
 			const disposables: DisposableStore = new DisposableStore();
 			const quickPick = this.quickInputService.createQuickPick<ConfigureSyncQuickPickItem>();
+			consoleObservableLogger.debug(`configureSyncOptions(): quickPick → ${quickPick}`);
 			disposables.add(quickPick);
 			quickPick.title = localize('configure sync title', "{0}: Configure...", SYNC_TITLE.value);
 			quickPick.placeholder = localize('configure sync placeholder', "Choose what to sync");
 			quickPick.canSelectMany = true;
+			consoleObservableLogger.debug(`configureSyncOptions(): quickPick.canSelectMany → ${quickPick.canSelectMany}`);
+			consoleObservableLogger.debug(`configureSyncOptions(): quickPick.ignoreFocusOut → ${quickPick.ignoreFocusOut}`);
+			consoleObservableLogger.debug(`configureSyncOptions(): quickPick.ok → ${quickPick.ok}`);
 			quickPick.ignoreFocusOut = true;
 			quickPick.ok = true;
 			const items = this.getConfigureSyncQuickPickItems();
+			consoleObservableLogger.debug(`configureSyncOptions(): items → ${items}`);
 			quickPick.items = items;
 			quickPick.selectedItems = items.filter(item => this.userDataSyncEnablementService.isResourceEnabled(item.id));
 			disposables.add(quickPick.onDidAccept(async () => {
+				consoleObservableLogger.debug(`configureSyncOptions(): quickPick.items → ${quickPick.items}`);
 				if (quickPick.selectedItems.length) {
 					this.updateConfiguration(items, quickPick.selectedItems);
 					quickPick.hide();
@@ -659,6 +728,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			}));
 			quickPick.show();
 		});
+		consoleObservableLogger.debug('<<< Exiting configureSyncOptions()');
 	}
 
 	private async turnOff(): Promise<void> {
@@ -671,6 +741,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			} : undefined
 		});
 		if (result.confirmed) {
+			consoleObservableLogger.debug('>>> Entering turnOff()');
+			consoleObservableLogger.debug('<<< Exiting turnOff()');
 			return this.userDataSyncWorkbenchService.turnoff(!!result.checkboxChecked);
 		}
 	}
@@ -684,24 +756,33 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			case SyncResource.Extensions: return this.userDataSyncEnablementService.setResourceEnablement(SyncResource.Extensions, false);
 			case SyncResource.GlobalState: return this.userDataSyncEnablementService.setResourceEnablement(SyncResource.GlobalState, false);
 			case SyncResource.Profiles: return this.userDataSyncEnablementService.setResourceEnablement(SyncResource.Profiles, false);
+			consoleObservableLogger.debug(`<<< Exiting disableSync(source=${source})`);
 		}
 	}
 
 	private showSyncActivity(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering showSyncActivity()');
+		consoleObservableLogger.debug('<<< Exiting showSyncActivity()');
 		return this.outputService.showChannel(USER_DATA_SYNC_LOG_ID);
 	}
 
 	private async selectSettingsSyncService(userDataSyncStore: IUserDataSyncStore): Promise<void> {
 		return new Promise<void>((c, e) => {
+		consoleObservableLogger.debug(`>>> Entering selectSettingsSyncService(userDataSyncStore=${userDataSyncStore})`);
 			const disposables: DisposableStore = new DisposableStore();
 			const quickPick = disposables.add(this.quickInputService.createQuickPick<{ id: UserDataSyncStoreType; label: string; description?: string }>());
+			consoleObservableLogger.debug(`selectSettingsSyncService(userDataSyncStore=${userDataSyncStore}): quickPick → ${quickPick}`);
 			quickPick.title = localize('switchSyncService.title', "{0}: Select Service", SYNC_TITLE.value);
 			quickPick.description = localize('switchSyncService.description', "Ensure you are using the same settings sync service when syncing with multiple environments");
 			quickPick.hideInput = true;
+			consoleObservableLogger.debug(`selectSettingsSyncService(userDataSyncStore=${userDataSyncStore}): quickPick.hideInput → ${quickPick.hideInput}`);
+			consoleObservableLogger.debug(`selectSettingsSyncService(userDataSyncStore=${userDataSyncStore}): quickPick.ignoreFocusOut → ${quickPick.ignoreFocusOut}`);
 			quickPick.ignoreFocusOut = true;
 			const getDescription = (url: URI): string | undefined => {
+				consoleObservableLogger.debug(`>>> Entering getDescription(url=${url})`);
 				const isDefault = isEqual(url, userDataSyncStore.defaultUrl);
 				if (isDefault) {
+				consoleObservableLogger.debug(`<<< Exiting getDescription(url=${url})`);
 					return localize('default', "Default");
 				}
 				return undefined;
@@ -721,8 +802,10 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			disposables.add(quickPick.onDidAccept(async () => {
 				try {
 					await this.userDataSyncStoreManagementService.switch(quickPick.selectedItems[0].id);
+					consoleObservableLogger.debug(`selectSettingsSyncService(userDataSyncStore=${userDataSyncStore}): quickPick.items → ${quickPick.items}`);
 					c();
 				} catch (error) {
+					consoleObservableLogger.error(`Exception in selectSettingsSyncService(userDataSyncStore=${userDataSyncStore}): ${(error as Error).message}`, error);
 					e(error);
 				} finally {
 					quickPick.hide();
@@ -735,7 +818,9 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 
 	private registerActions(): void {
 		if (this.userDataSyncEnablementService.canToggleEnablement()) {
+			consoleObservableLogger.debug('>>> Entering registerActions()');
 			this.registerTurnOnSyncAction();
+			consoleObservableLogger.debug('<<< Exiting registerActions()');
 			this.registerTurnOffSyncAction();
 		}
 		this.registerTurningOnSyncAction();
@@ -761,6 +846,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	private registerTurnOnSyncAction(): void {
 		const that = this;
 		const when = ContextKeyExpr.and(CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized), CONTEXT_SYNC_ENABLEMENT.toNegated(), CONTEXT_TURNING_ON_STATE.negate());
+		consoleObservableLogger.debug(`registerTurnOnSyncAction(): when → ${when}`);
+		consoleObservableLogger.debug('>>> Entering registerTurnOnSyncAction()');
 		this._register(registerAction2(class TurningOnSyncAction extends Action2 {
 			constructor() {
 				super({
@@ -786,15 +873,22 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 						order: 2
 					}]
 				});
+				consoleObservableLogger.debug('>>> Entering constructor()');
 			}
 			async run(): Promise<void> {
+				consoleObservableLogger.debug('>>> Entering run()');
+				consoleObservableLogger.debug('<<< Exiting run()');
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor})`);
+				consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},previewResource=${previewResource})`);
 				return that.turnOn();
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerTurnOnSyncAction()');
 	}
 
 	private registerTurningOnSyncAction(): void {
 		const when = ContextKeyExpr.and(CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized), CONTEXT_SYNC_ENABLEMENT.toNegated(), CONTEXT_TURNING_ON_STATE);
+		consoleObservableLogger.debug(`registerTurningOnSyncAction(): when → ${when}`);
 		this._register(registerAction2(class TurningOnSyncAction extends Action2 {
 			constructor() {
 				super({
@@ -835,6 +929,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			}
 			async run(): Promise<void> {
 				return that.userDataSyncWorkbenchService.turnoff(false);
+			consoleObservableLogger.debug('<<< Exiting registerCancelTurnOnSyncAction()');
 			}
 		}));
 	}
@@ -842,7 +937,10 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	private registerSignInAction(): void {
 		const that = this;
 		const id = 'workbench.userData.actions.signin';
+		consoleObservableLogger.debug(`registerSignInAction(): id → ${id}`);
+		consoleObservableLogger.debug('>>> Entering registerSignInAction()');
 		const when = ContextKeyExpr.and(CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized), CONTEXT_SYNC_ENABLEMENT, CONTEXT_ACCOUNT_STATE.isEqualTo(AccountStatus.Unavailable));
+		consoleObservableLogger.debug(`registerSignInAction(): when → ${when}`);
 		this._register(registerAction2(class StopSyncAction extends Action2 {
 			constructor() {
 				super({
@@ -860,6 +958,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 				try {
 					await that.userDataSyncWorkbenchService.signIn();
 				} catch (e) {
+					consoleObservableLogger.error('Exception in registerSignInAction():', (e as Error).message, e);
 					that.notificationService.error(e);
 				}
 			}
@@ -875,6 +974,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private getShowConflictsTitle(): ILocalizedString {
+		consoleObservableLogger.debug('>>> Entering getShowConflictsTitle()');
+		consoleObservableLogger.debug('<<< Exiting getShowConflictsTitle()');
 		return localize2('resolveConflicts_global', "Show Conflicts ({0})", this.getConflictsCount());
 	}
 
@@ -904,6 +1005,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 				});
 			}
 			async run(): Promise<void> {
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 				return that.userDataSyncWorkbenchService.showConflicts();
 			}
 		});
@@ -912,6 +1014,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	private registerManageSyncAction(): void {
 		const that = this;
 		const when = ContextKeyExpr.and(CONTEXT_SYNC_ENABLEMENT, CONTEXT_ACCOUNT_STATE.notEqualsTo(AccountStatus.Unavailable), CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized));
+		consoleObservableLogger.debug(`registerManageSyncAction(): when → ${when}`);
+		consoleObservableLogger.debug('>>> Entering registerManageSyncAction()');
 		this._register(registerAction2(class SyncStatusAction extends Action2 {
 			constructor() {
 				super({
@@ -961,6 +1065,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 						items.push({ id: turnOffSyncCommand.id, label: `${SYNC_TITLE.value}: ${turnOffSyncCommand.title.original}`, description: account ? `${account.accountName} (${that.authenticationService.getProvider(account.authenticationProviderId).label})` : undefined });
 					}
 					quickPick.items = items;
+					consoleObservableLogger.debug(`registerManageSyncAction(): quickPick.items → ${quickPick.items}`);
 					disposables.add(quickPick.onDidAccept(() => {
 						if (quickPick.selectedItems[0] && quickPick.selectedItems[0].id) {
 							commandService.executeCommand(quickPick.selectedItems[0].id);
@@ -980,6 +1085,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	private registerEnableSyncViewsAction(): void {
 		const that = this;
 		const when = ContextKeyExpr.and(CONTEXT_ACCOUNT_STATE.isEqualTo(AccountStatus.Available), CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized));
+		consoleObservableLogger.debug(`registerEnableSyncViewsAction(): when → ${when}`);
+		consoleObservableLogger.debug('>>> Entering registerEnableSyncViewsAction()');
 		this._register(registerAction2(class SyncStatusAction extends Action2 {
 			constructor() {
 				super({
@@ -997,6 +1104,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 				return that.userDataSyncWorkbenchService.showSyncActivity();
 			}
 		}));
+		consoleObservableLogger.debug('<<< Exiting registerEnableSyncViewsAction()');
 	}
 
 	private registerSyncNowAction(): void {
@@ -1015,6 +1123,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			}
 			run(accessor: ServicesAccessor): Promise<void> {
 				return that.userDataSyncWorkbenchService.syncNow();
+			consoleObservableLogger.debug('<<< Exiting registerSyncNowAction()');
 			}
 		}));
 	}
@@ -1037,10 +1146,13 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 				try {
 					await that.turnOff();
 				} catch (e) {
+					consoleObservableLogger.error('Exception in registerTurnOffSyncAction():', (e as Error).message, e);
 					if (!isCancellationError(e)) {
 						that.notificationService.error(localize('turn off failed', "Error while turning off Settings Sync. Please check [logs]({0}) for more details.", `command:${SHOW_SYNC_LOG_COMMAND_ID}`));
 					}
 				}
+				consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},previewResource=${previewResource})`);
+			consoleObservableLogger.debug('<<< Exiting registerTurnOffSyncAction()');
 			}
 		}));
 	}
@@ -1048,6 +1160,8 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	private registerConfigureSyncAction(): void {
 		const that = this;
 		const when = ContextKeyExpr.and(CONTEXT_SYNC_STATE.notEqualsTo(SyncStatus.Uninitialized), CONTEXT_SYNC_ENABLEMENT);
+		consoleObservableLogger.debug(`registerConfigureSyncAction(): when → ${when}`);
+		consoleObservableLogger.debug('>>> Entering registerConfigureSyncAction()');
 		this._register(registerAction2(class ConfigureSyncAction extends Action2 {
 			constructor() {
 				super({
@@ -1110,6 +1224,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			}
 			run(accessor: ServicesAccessor): void {
 				accessor.get(IPreferencesService).openUserSettings({ jsonEditor: false, query: '@tag:sync' });
+			consoleObservableLogger.debug('<<< Exiting registerShowSettingsAction()');
 			}
 		}));
 	}
@@ -1164,6 +1279,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 			private getSyncResource(previewResource: URI): IUserDataSyncResource {
 				const conflict = that.userDataSyncService.conflicts.find(({ conflicts }) => conflicts.some(conflict => isEqual(conflict.previewResource, previewResource)));
 				if (conflict) {
+					consoleObservableLogger.debug(`>>> Entering getSyncResource(previewResource=${previewResource})`);
 					return conflict;
 				}
 				throw new Error(`Unknown resource: ${previewResource.toString()}`);
@@ -1175,6 +1291,7 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 		this._register(registerAction2(class DownloadSyncActivityAction extends Action2 {
 			constructor() {
 				super(DOWNLOAD_ACTIVITY_ACTION_DESCRIPTOR);
+				consoleObservableLogger.debug('>>> Entering registerDownloadSyncActivityAction()');
 			}
 			async run(accessor: ServicesAccessor): Promise<void> {
 				const userDataSyncWorkbenchService = accessor.get(IUserDataSyncWorkbenchService);
@@ -1189,11 +1306,16 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private registerViews(): void {
+		consoleObservableLogger.debug('>>> Entering registerViews()');
 		const container = this.registerViewContainer();
+		consoleObservableLogger.debug(`registerViews(): container → ${container}`);
 		this.registerDataViews(container);
+		consoleObservableLogger.debug('<<< Exiting registerViews()');
 	}
 
 	private registerViewContainer(): ViewContainer {
+		consoleObservableLogger.debug('>>> Entering registerViewContainer()');
+		consoleObservableLogger.debug('<<< Exiting registerViewContainer()');
 		return Registry.as<IViewContainersRegistry>(Extensions.ViewContainersRegistry).registerViewContainer(
 			{
 				id: SYNC_VIEW_CONTAINER_ID,
@@ -1226,7 +1348,9 @@ export class UserDataSyncWorkbenchContribution extends Disposable implements IWo
 	}
 
 	private registerDataViews(container: ViewContainer): void {
+		consoleObservableLogger.debug(`>>> Entering registerDataViews(container=${container})`);
 		this._register(this.instantiationService.createInstance(UserDataSyncDataViews, container));
+		consoleObservableLogger.debug(`<<< Exiting registerDataViews(container=${container})`);
 	}
 
 }
@@ -1238,10 +1362,13 @@ class UserDataRemoteContentProvider implements ITextModelContentProvider {
 		@IModelService private readonly modelService: IModelService,
 		@ILanguageService private readonly languageService: ILanguageService,
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(userDataSyncService=${userDataSyncService},modelService=${modelService},languageService=${languageService})`);
 	}
 
 	provideTextContent(uri: URI): Promise<ITextModel> | null {
 		if (uri.scheme === USER_DATA_SYNC_SCHEME) {
+			consoleObservableLogger.debug(`>>> Entering provideTextContent(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting provideTextContent(uri=${uri})`);
 			return this.userDataSyncService.resolveContent(uri).then(content => this.modelService.createModel(content || '', this.languageService.createById('jsonc'), uri));
 		}
 		return null;

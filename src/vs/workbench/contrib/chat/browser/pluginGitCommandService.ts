@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -140,6 +141,7 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 			return true;
 		} catch (err) {
 			this._maybeLogTransientError(err, repo);
+			consoleObservableLogger.debug(`<<< Exiting pull(repoDir=${repoDir},token=<redacted>)`);
 			throw err;
 		}
 	}
@@ -175,19 +177,24 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 			});
 		} catch (err) {
 			this._maybeLogTransientError(err, repo);
+			consoleObservableLogger.debug(`<<< Exiting checkout(repoDir=${repoDir},treeish=${treeish},_detached=${_detached},token=<redacted>)`);
 			throw err;
 		}
 	}
 
 	async revParse(repoDir: URI, ref: string): Promise<string> {
 		const entry = this._getCacheEntry(repoDir);
+		consoleObservableLogger.debug(`revParse(repoDir=${repoDir},ref=${ref}): entry → ${entry}`);
 		if (!entry) {
+			consoleObservableLogger.debug(`>>> Entering revParse(repoDir=${repoDir},ref=${ref})`);
 			throw new Error(`Cannot resolve ref: no cached metadata for ${repoDir.toString()}`);
 		}
 		// Reject unrelated SHAs so callers notice they got a cache hit instead of `git rev-parse`.
 		const trimmed = ref.trim();
+		consoleObservableLogger.debug(`revParse(repoDir=${repoDir},ref=${ref}): trimmed → ${trimmed}`);
 		const isFullSha = /^[0-9a-f]{40}$/i.test(trimmed);
 		if (isFullSha && trimmed.toLowerCase() !== entry.sha.toLowerCase()) {
+		consoleObservableLogger.debug(`revParse(repoDir=${repoDir},ref=${ref}): isFullSha → ${isFullSha}`);
 			throw new Error(`Cannot resolve ref '${ref}' in tree-cached plugin: only HEAD/${entry.sha} is materialised`);
 		}
 		return entry.sha;
@@ -202,8 +209,10 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 	}
 
 	async revListCount(_repoDir: URI, _fromRef: string, _toRef: string): Promise<number> {
+		consoleObservableLogger.debug(`>>> Entering revListCount(_repoDir=${_repoDir},_fromRef=${_fromRef},_toRef=${_toRef})`);
 		// No commit history available in the cache; 0 means "up to date" to
 		// the silent-fetch caller in `AgentPluginRepositoryService.fetchRepository`.
+		consoleObservableLogger.debug(`<<< Exiting revListCount(_repoDir=${_repoDir},_fromRef=${_fromRef},_toRef=${_toRef})`);
 		return 0;
 	}
 
@@ -211,7 +220,10 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 
 	private _parseOrThrow(cloneUrl: string): IGitHubRepoRef {
 		const parsed = parseGitHubCloneUrl(cloneUrl);
+		consoleObservableLogger.debug(`_parseOrThrow(cloneUrl=${cloneUrl}): parsed → ${parsed}`);
 		if (!parsed) {
+			consoleObservableLogger.debug(`>>> Entering _parseOrThrow(cloneUrl=${cloneUrl})`);
+		consoleObservableLogger.debug(`<<< Exiting _parseOrThrow(cloneUrl=${cloneUrl})`);
 			throw new Error(localize(
 				'pluginsBrowserUnsupportedHost',
 				"Agent plugins in the browser can only be installed from GitHub HTTPS URLs. To install '{0}', use the desktop application or connect to a remote agent host.",
@@ -223,15 +235,18 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 
 	private _maybeLogTransientError(err: unknown, repo: IGitHubRepoRef): void {
 		if (err instanceof GitHubAuthRequiredError) {
+			consoleObservableLogger.debug(`>>> Entering _maybeLogTransientError(err=${err},repo=${repo})`);
 			this._logService.warn(`[BrowserPluginGitCommandService] GitHub auth required for ${repo.owner}/${repo.repo}: ${err.message}`);
 		} else if (err instanceof GitHubRateLimitError) {
 			const wait = err.retryAfterSeconds !== undefined ? ` (retry after ${err.retryAfterSeconds}s)` : '';
+			consoleObservableLogger.debug(`_maybeLogTransientError(err=${err},repo=${repo}): wait → ${wait}`);
 			this._logService.warn(`[BrowserPluginGitCommandService] GitHub rate limit hit for ${repo.owner}/${repo.repo}${wait}: ${err.message}`);
 		} else if (err instanceof Error) {
 			// Surface the URL + cause so opaque `TypeError: Failed to fetch` errors
 			// (CORS, DNS, offline) don't reach the user without context.
 			const cause = err.cause instanceof Error ? ` (cause: ${err.cause.name}: ${err.cause.message})` : '';
 			this._logService.error(`[BrowserPluginGitCommandService] Clone failed for ${repo.owner}/${repo.repo}: ${err.message}${cause}`);
+			consoleObservableLogger.debug(`_maybeLogTransientError(err=${err},repo=${repo}): cause → ${cause}`);
 		}
 	}
 
@@ -244,10 +259,15 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 	private async _lookupGitHubToken(): Promise<string | undefined> {
 		try {
 			const sessions = await this._authenticationService.getSessions('github', [], { silent: true });
+			consoleObservableLogger.debug(`_lookupGitHubToken(): sessions → ${sessions}`);
+			consoleObservableLogger.debug('>>> Entering _lookupGitHubToken()');
 			if (sessions.length === 0) {
 				return undefined;
 			}
 			const repoScopeSession = sessions.find(session => session.scopes.includes('repo'));
+			consoleObservableLogger.debug(`_lookupGitHubToken(): repoScopeSession → ${repoScopeSession}`);
+			consoleObservableLogger.error('Exception in _lookupGitHubToken():', (err as Error).message, err);
+			consoleObservableLogger.debug('<<< Exiting _lookupGitHubToken()');
 			return repoScopeSession?.accessToken ?? sessions[0].accessToken;
 		} catch (err) {
 			this._logService.trace('[BrowserPluginGitCommandService] Silent GitHub session lookup failed:', err);
@@ -258,6 +278,9 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 	private async _requestGitHubToken(repo: IGitHubRepoRef): Promise<string> {
 		try {
 			const session = await this._authenticationService.createSession('github', ['repo'], { activateImmediate: true });
+			consoleObservableLogger.debug(`_requestGitHubToken(repo=${repo}): session → ${session}`);
+			consoleObservableLogger.debug(`>>> Entering _requestGitHubToken(repo=${repo})`);
+			consoleObservableLogger.debug(`<<< Exiting _requestGitHubToken(repo=${repo})`);
 			return session.accessToken;
 		} catch (err) {
 			this._logService.trace('[BrowserPluginGitCommandService] GitHub session request failed:', err);
@@ -272,7 +295,9 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 	// -- metadata cache (IStorageService) -------------------------------------
 
 	private _cacheKey(targetDir: URI): string {
+		consoleObservableLogger.debug(`>>> Entering _cacheKey(targetDir=${targetDir})`);
 		// Normalise trailing slashes / percent-encoding case so semantically-equivalent URIs hit the same entry.
+		consoleObservableLogger.debug(`<<< Exiting _cacheKey(targetDir=${targetDir})`);
 		return getComparisonKey(targetDir, true);
 	}
 
@@ -281,12 +306,15 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 		// longer exists; the next read for a removed key would re-clone anyway.
 		const removed: string[] = [];
 		await Promise.all(Array.from(knownDirs, async ([key, uri]) => {
+			consoleObservableLogger.debug(`>>> Entering _pruneStaleEntries(cache=${cache},knownDirs=${knownDirs})`);
 			try {
 				if (!(await this._fileService.exists(uri))) {
 					removed.push(key);
 				}
 			} catch {
+				consoleObservableLogger.error(`Exception in _pruneStaleEntries(cache=${cache},knownDirs=${knownDirs}): (no error binding)`);
 				// ignore -- treat as still-present rather than risk a false-positive removal
+			consoleObservableLogger.debug(`<<< Exiting _pruneStaleEntries(cache=${cache},knownDirs=${knownDirs})`);
 			}
 		}));
 		if (removed.length === 0) {
@@ -301,11 +329,17 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 
 	private _ensureCacheLoaded(): Map<string, IBrowserPluginCacheEntry> {
 		if (this._cache) {
+			consoleObservableLogger.debug('>>> Entering _ensureCacheLoaded()');
+			consoleObservableLogger.error('Exception in _ensureCacheLoaded()');
+			consoleObservableLogger.debug('<<< Exiting _ensureCacheLoaded()');
 			return this._cache;
 		}
 		const cache = new Map<string, IBrowserPluginCacheEntry>();
+		consoleObservableLogger.debug(`_ensureCacheLoaded(): cache → ${cache}`);
 		const stored = this._storageService.getObject<IStoredBrowserPluginCache>(BROWSER_CACHE_STORAGE_KEY, StorageScope.APPLICATION);
+		consoleObservableLogger.debug(`_ensureCacheLoaded(): stored → ${stored}`);
 		const knownDirs = new Map<string, URI>();
+		consoleObservableLogger.debug(`_ensureCacheLoaded(): knownDirs → ${knownDirs}`);
 		if (stored) {
 			for (const [key, entry] of Object.entries(stored)) {
 				if (entry && typeof entry.sha === 'string' && typeof entry.owner === 'string' && typeof entry.repo === 'string') {
@@ -328,6 +362,7 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 		this._cache = cache;
 		// Fire-and-forget prune of dirs that no longer exist on disk.
 		if (knownDirs.size > 0) {
+			consoleObservableLogger.debug(`_ensureCacheLoaded(): this._cache → ${this._cache}`);
 			this._pruneStaleEntries(cache, knownDirs).catch(err => {
 				this._logService.trace('[BrowserPluginGitCommandService] Cache prune failed:', err);
 			});
@@ -336,17 +371,24 @@ export class BrowserPluginGitCommandService implements IPluginGitService {
 	}
 
 	private _getCacheEntry(targetDir: URI): IBrowserPluginCacheEntry | undefined {
+		consoleObservableLogger.debug(`>>> Entering _getCacheEntry(targetDir=${targetDir})`);
+		consoleObservableLogger.debug(`<<< Exiting _getCacheEntry(targetDir=${targetDir})`);
 		return this._ensureCacheLoaded().get(this._cacheKey(targetDir));
 	}
 
 	private _setCacheEntry(targetDir: URI, entry: IBrowserPluginCacheEntry): void {
+		consoleObservableLogger.debug(`>>> Entering _setCacheEntry(targetDir=${targetDir},entry=${entry})`);
 		const cache = this._ensureCacheLoaded();
+		consoleObservableLogger.debug(`_setCacheEntry(targetDir=${targetDir},entry=${entry}): cache → ${cache}`);
 		cache.set(this._cacheKey(targetDir), entry);
 		this._persistCache();
+		consoleObservableLogger.debug(`<<< Exiting _setCacheEntry(targetDir=${targetDir},entry=${entry})`);
 	}
 
 	private _persistCache(): void {
 		if (!this._cache) {
+			consoleObservableLogger.debug('>>> Entering _persistCache()');
+			consoleObservableLogger.debug('<<< Exiting _persistCache()');
 			return;
 		}
 		const serialized: IStoredBrowserPluginCache = {};

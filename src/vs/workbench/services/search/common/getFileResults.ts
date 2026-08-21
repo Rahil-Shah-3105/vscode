@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -41,12 +42,15 @@ export const getFileResults = (
 
 	if (patternIndices.length) {
 		const contextLinesNeeded = new Set<number>();
+		consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): contextLinesNeeded → ${contextLinesNeeded}`);
 		const resultLines = new Set<number>();
+		consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): resultLines → ${resultLines}`);
 
 		const lineRanges: { start: number; end: number }[] = [];
 		const readLine = (lineNumber: number) => text.slice(lineRanges[lineNumber].start, lineRanges[lineNumber].end);
 
 		let prevLineEnd = 0;
+		consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): prevLineEnd → ${prevLineEnd}`);
 		let lineEndingMatch: RegExpExecArray | null = null;
 		const lineEndRegex = /\r?\n/g;
 		while ((lineEndingMatch = lineEndRegex.exec(text))) {
@@ -76,9 +80,12 @@ export const getFileResults = (
 			}
 
 			let previewText = '';
+			consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): previewText → ${previewText}`);
 			let offset = 0;
+			consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): offset → ${offset}`);
 			for (let matchLine = startLine; matchLine <= endLine; matchLine++) {
 				let previewLine = readLine(matchLine);
+				consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): previewLine → ${previewLine}`);
 				if (options.previewOptions?.charsPerLine && previewLine.length > options.previewOptions.charsPerLine) {
 					offset = Math.max(matchStartIndex - lineRanges[startLine].start - 20, 0);
 					previewLine = previewLine.substr(offset, options.previewOptions.charsPerLine);
@@ -100,6 +107,7 @@ export const getFileResults = (
 				matchStartIndex + matchedText.length - lineRanges[endLine].start - (endLine === startLine ? offset : 0)
 			);
 
+			consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): fileRange → ${fileRange}`);
 			const match: ITextSearchMatch = {
 				rangeLocations: [{
 					source: fileRange,
@@ -108,6 +116,7 @@ export const getFileResults = (
 				previewText: previewText
 			};
 
+			consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): previewRange → ${previewRange}`);
 			results.push(match);
 
 			if (options.surroundingContext) {
@@ -126,5 +135,6 @@ export const getFileResults = (
 			}
 		}
 	}
+	consoleObservableLogger.debug(`getFileResults(bytes=${bytes},pattern=${pattern},options=${options}): contextLine → ${contextLine}`);
 	return results;
 };

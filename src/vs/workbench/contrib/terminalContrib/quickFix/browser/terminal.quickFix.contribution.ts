@@ -15,6 +15,7 @@ import { registerActiveInstanceAction } from '../../../terminal/browser/terminal
 import { registerTerminalContribution, type ITerminalContributionContext } from '../../../terminal/browser/terminalExtensions.js';
 import { TerminalContextKeys } from '../../../terminal/common/terminalContextKey.js';
 import './media/terminalQuickFix.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITerminalQuickFixService } from './quickFix.js';
 import { TerminalQuickFixAddon } from './quickFixAddon.js';
 import { freePort, gitCreatePr, gitFastForwardPull, gitPushSetUpstream, gitSimilar, gitTwoDashes, pwshGeneralError, pwshUnixCommandNotFoundError } from './terminalQuickFixBuiltinActions.js';
@@ -32,6 +33,8 @@ class TerminalQuickFixContribution extends DisposableStore implements ITerminalC
 	static readonly ID = 'quickFix';
 
 	static get(instance: ITerminalInstance): TerminalQuickFixContribution | null {
+		consoleObservableLogger.debug(`>>> Entering get(instance=${instance})`);
+		consoleObservableLogger.debug(`<<< Exiting get(instance=${instance})`);
 		return instance.getContribution<TerminalQuickFixContribution>(TerminalQuickFixContribution.ID);
 	}
 
@@ -55,7 +58,9 @@ class TerminalQuickFixContribution extends DisposableStore implements ITerminalC
 		// Hook up listeners
 		this.add(this._addon.onDidRequestRerunCommand((e) => this._ctx.instance.runCommand(e.command, e.shouldExecute || false)));
 		this.add(this._addon.onDidUpdateQuickFixes(e => {
+			consoleObservableLogger.debug(`>>> Entering xtermReady(xterm=${xterm})`);
 			// Only track the latest command's quick fixes
+			consoleObservableLogger.debug(`<<< Exiting xtermReady(xterm=${xterm})`);
 			this._quickFixMenuItems.value = e.actions ? xterm.decorationAddon.registerMenuItems(e.command, e.actions) : undefined;
 		}));
 

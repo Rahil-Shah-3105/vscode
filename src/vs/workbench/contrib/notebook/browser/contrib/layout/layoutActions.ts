@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,22 +26,29 @@ export class ToggleCellToolbarPositionAction extends Action2 {
 			category: NOTEBOOK_ACTIONS_CATEGORY,
 			f1: false
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor, context: any): Promise<void> {
 		const editor = context && context.ui ? (context as INotebookActionContext).notebookEditor : undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): editor → ${editor}`);
 		if (editor && editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},context=${context})`);
 			// from toolbar
 			const viewType = editor.textModel.viewType;
 			const configurationService = accessor.get(IConfigurationService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): configurationService → ${configurationService}`);
 			const toolbarPosition = configurationService.getValue<string | { [key: string]: string }>(NotebookSetting.cellToolbarLocation);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): toolbarPosition → ${toolbarPosition}`);
 			const newConfig = this.togglePosition(viewType, toolbarPosition);
 			await configurationService.updateValue(NotebookSetting.cellToolbarLocation, newConfig);
+			consoleObservableLogger.debug(`run(accessor=${accessor},context=${context}): newConfig → ${newConfig}`);
 		}
 	}
 
 	togglePosition(viewType: string, toolbarPosition: string | { [key: string]: string }): { [key: string]: string } {
 		if (typeof toolbarPosition === 'string') {
+			consoleObservableLogger.debug(`>>> Entering togglePosition(viewType=${viewType},toolbarPosition=${toolbarPosition})`);
 			// legacy
 			if (['left', 'right', 'hidden'].indexOf(toolbarPosition) >= 0) {
 				// valid position
@@ -57,10 +65,13 @@ export class ToggleCellToolbarPositionAction extends Action2 {
 				};
 				config[viewType] = 'left';
 				return config;
+			consoleObservableLogger.debug(`<<< Exiting togglePosition(viewType=${viewType},toolbarPosition=${toolbarPosition})`);
 			}
 		} else {
 			const oldValue = toolbarPosition[viewType] ?? toolbarPosition['default'] ?? 'right';
+			consoleObservableLogger.debug(`togglePosition(viewType=${viewType},toolbarPosition=${toolbarPosition}): oldValue → ${oldValue}`);
 			const newViewValue = oldValue === 'right' ? 'left' : 'right';
+			consoleObservableLogger.debug(`togglePosition(viewType=${viewType},toolbarPosition=${toolbarPosition}): newViewValue → ${newViewValue}`);
 			const newConfig = {
 				...toolbarPosition
 			};

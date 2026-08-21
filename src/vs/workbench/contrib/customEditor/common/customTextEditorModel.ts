@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,6 +26,7 @@ export class CustomTextEditorModel extends Disposable implements ICustomEditorMo
 		viewType: string,
 		resource: URI
 	): Promise<CustomTextEditorModel> {
+		consoleObservableLogger.debug(`>>> Entering create(instantiationService=${instantiationService},viewType=${viewType},resource=${resource})`);
 		return instantiationService.invokeFunction(async accessor => {
 			const textModelResolverService = accessor.get(ITextModelService);
 			const model = await textModelResolverService.createModelReference(resource);
@@ -71,30 +73,44 @@ export class CustomTextEditorModel extends Disposable implements ICustomEditorMo
 	}
 
 	public get resource() {
+		consoleObservableLogger.debug('>>> Entering resource()');
+		consoleObservableLogger.debug('<<< Exiting resource()');
 		return this._resource;
 	}
 
 	public get name() {
+		consoleObservableLogger.debug('>>> Entering name()');
+		consoleObservableLogger.debug('<<< Exiting name()');
 		return basename(this._labelService.getUriLabel(this._resource));
 	}
 
 	public isReadonly(): boolean | IMarkdownString {
+		consoleObservableLogger.debug('>>> Entering isReadonly()');
+		consoleObservableLogger.debug('<<< Exiting isReadonly()');
 		return this._model.object.isReadonly();
 	}
 
 	public get backupId() {
+		consoleObservableLogger.debug('>>> Entering backupId()');
+		consoleObservableLogger.debug('<<< Exiting backupId()');
 		return undefined;
 	}
 
 	public get canHotExit() {
+		consoleObservableLogger.debug('>>> Entering canHotExit()');
+		consoleObservableLogger.debug('<<< Exiting canHotExit()');
 		return true; // ensured via backups from text file models
 	}
 
 	public isDirty(): boolean {
+		consoleObservableLogger.debug('>>> Entering isDirty()');
+		consoleObservableLogger.debug('<<< Exiting isDirty()');
 		return this.textFileService.isDirty(this.resource);
 	}
 
 	public isOrphaned(): boolean {
+		consoleObservableLogger.debug('>>> Entering isOrphaned()');
+		consoleObservableLogger.debug('<<< Exiting isOrphaned()');
 		return !!this._textFileModel?.hasState(TextFileEditorModelState.ORPHAN);
 	}
 
@@ -105,14 +121,20 @@ export class CustomTextEditorModel extends Disposable implements ICustomEditorMo
 	readonly onDidChangeContent: Event<void> = this._onDidChangeContent.event;
 
 	public async revert(options?: IRevertOptions) {
+		consoleObservableLogger.debug(`>>> Entering revert(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting revert(options=${options})`);
 		return this.textFileService.revert(this.resource, options);
 	}
 
 	public saveCustomEditor(options?: ISaveOptions): Promise<URI | undefined> {
+		consoleObservableLogger.debug(`>>> Entering saveCustomEditor(options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting saveCustomEditor(options=${options})`);
 		return this.textFileService.save(this.resource, options);
 	}
 
 	public async saveCustomEditorAs(resource: URI, targetResource: URI, options?: ISaveOptions): Promise<boolean> {
+		consoleObservableLogger.debug(`>>> Entering saveCustomEditorAs(resource=${resource},targetResource=${targetResource},options=${options})`);
+		consoleObservableLogger.debug(`<<< Exiting saveCustomEditorAs(resource=${resource},targetResource=${targetResource},options=${options})`);
 		return !!await this.textFileService.saveAs(resource, targetResource, options);
 	}
 }

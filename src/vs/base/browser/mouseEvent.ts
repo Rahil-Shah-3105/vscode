@@ -6,6 +6,7 @@
 import * as browser from './browser.js';
 import { IframeUtils } from './iframe.js';
 import * as platform from '../common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 
 export interface IMouseEvent {
 	readonly browserEvent: MouseEvent;
@@ -48,13 +49,16 @@ export class StandardMouseEvent implements IMouseEvent {
 	public readonly defaultPrevented: boolean;
 
 	constructor(targetWindow: Window, e: MouseEvent) {
+		consoleObservableLogger.debug(`>>> Entering constructor(targetWindow=${targetWindow},e=${e})`);
 		this.timestamp = Date.now();
 		this.browserEvent = e;
 		this.leftButton = e.button === 0;
 		this.middleButton = e.button === 1;
 		this.rightButton = e.button === 2;
+		consoleObservableLogger.debug(`constructor(targetWindow=${targetWindow},e=${e}): this.browserEvent → ${this.browserEvent}`);
 		this.buttons = e.buttons;
 		this.defaultPrevented = e.defaultPrevented;
+		consoleObservableLogger.debug(`constructor(targetWindow=${targetWindow},e=${e}): this.buttons → ${this.buttons}`);
 
 		this.target = <HTMLElement>e.target;
 
@@ -74,6 +78,7 @@ export class StandardMouseEvent implements IMouseEvent {
 		const iframeOffsets = IframeUtils.getPositionOfChildWindowRelativeToAncestorWindow(targetWindow, e.view);
 		this.posx -= iframeOffsets.left;
 		this.posy -= iframeOffsets.top;
+		consoleObservableLogger.debug(`<<< Exiting constructor(targetWindow=${targetWindow},e=${e})`);
 	}
 
 	public preventDefault(): void {

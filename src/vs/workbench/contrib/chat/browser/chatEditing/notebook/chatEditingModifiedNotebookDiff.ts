@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,6 +30,7 @@ export class ChatEditingModifiedNotebookDiff {
 		let removed = 0;
 
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`computeDiff(): disposables → ${disposables}`);
 		try {
 			const [modifiedRef, originalRef] = await Promise.all([
 				this.notebookEditorModelService.resolve(this.modified.snapshotUri),
@@ -37,7 +39,10 @@ export class ChatEditingModifiedNotebookDiff {
 			disposables.add(modifiedRef);
 			disposables.add(originalRef);
 			const notebookDiff = await this.notebookEditorWorkerService.computeDiff(this.original.snapshotUri, this.modified.snapshotUri);
+			consoleObservableLogger.debug(`computeDiff(): notebookDiff → ${notebookDiff}`);
+			consoleObservableLogger.debug('>>> Entering computeDiff()');
 			const result = computeDiff(originalRef.object.notebook, modifiedRef.object.notebook, notebookDiff);
+			consoleObservableLogger.debug(`computeDiff(): result → ${result}`);
 			result.cellDiffInfo.forEach(diff => {
 				switch (diff.type) {
 					case 'modified':
@@ -50,6 +55,8 @@ export class ChatEditingModifiedNotebookDiff {
 					default:
 						break;
 				}
+			consoleObservableLogger.error('Exception in computeDiff():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting computeDiff()');
 			});
 		} catch (e) {
 			this.notebookLoggingService.error('Notebook Chat', 'Error computing diff:\n' + e);

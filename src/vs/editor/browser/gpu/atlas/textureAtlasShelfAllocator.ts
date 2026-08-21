@@ -6,6 +6,7 @@
 import { BugIndicatingError } from '../../../../base/common/errors.js';
 import { ensureNonNullable } from '../gpuUtils.js';
 import type { IRasterizedGlyph } from '../raster/raster.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { UsagePreviewColors, type ITextureAtlasAllocator, type ITextureAtlasPageGlyph } from './atlas.js';
 
 /**
@@ -41,6 +42,8 @@ export class TextureAtlasShelfAllocator implements ITextureAtlasAllocator {
 		const glyphWidth = rasterizedGlyph.boundingBox.right - rasterizedGlyph.boundingBox.left + 1;
 		const glyphHeight = rasterizedGlyph.boundingBox.bottom - rasterizedGlyph.boundingBox.top + 1;
 		if (glyphWidth > this._canvas.width || glyphHeight > this._canvas.height) {
+			consoleObservableLogger.debug(`>>> Entering allocate(rasterizedGlyph=${rasterizedGlyph})`);
+			consoleObservableLogger.debug(`<<< Exiting allocate(rasterizedGlyph=${rasterizedGlyph})`);
 			throw new BugIndicatingError('Glyph is too large for the atlas page');
 		}
 
@@ -99,14 +102,19 @@ export class TextureAtlasShelfAllocator implements ITextureAtlasAllocator {
 		const w = this._canvas.width;
 		const h = this._canvas.height;
 		const canvas = new OffscreenCanvas(w, h);
+		consoleObservableLogger.debug(`getUsagePreview(): canvas → ${canvas}`);
 		const ctx = ensureNonNullable(canvas.getContext('2d'));
+		consoleObservableLogger.debug(`getUsagePreview(): ctx → ${ctx}`);
 		ctx.fillStyle = UsagePreviewColors.Unused;
 		ctx.fillRect(0, 0, w, h);
+		consoleObservableLogger.debug(`getUsagePreview(): ctx.fillStyle → ${ctx.fillStyle}`);
 
 		const rowHeight: Map<number, number> = new Map(); // y -> h
 		const rowWidth: Map<number, number> = new Map(); // y -> w
 		for (const g of this._allocatedGlyphs) {
+			consoleObservableLogger.debug('>>> Entering getUsagePreview()');
 			rowHeight.set(g.y, Math.max(rowHeight.get(g.y) ?? 0, g.h));
+			consoleObservableLogger.debug('<<< Exiting getUsagePreview()');
 			rowWidth.set(g.y, Math.max(rowWidth.get(g.y) ?? 0, g.x + g.w));
 		}
 		for (const g of this._allocatedGlyphs) {
@@ -135,7 +143,9 @@ export class TextureAtlasShelfAllocator implements ITextureAtlasAllocator {
 		const rowHeight: Map<number, number> = new Map(); // y -> h
 		const rowWidth: Map<number, number> = new Map(); // y -> w
 		for (const g of this._allocatedGlyphs) {
+			consoleObservableLogger.debug('>>> Entering getStats()');
 			rowHeight.set(g.y, Math.max(rowHeight.get(g.y) ?? 0, g.h));
+			consoleObservableLogger.debug('<<< Exiting getStats()');
 			rowWidth.set(g.y, Math.max(rowWidth.get(g.y) ?? 0, g.x + g.w));
 		}
 		for (const g of this._allocatedGlyphs) {

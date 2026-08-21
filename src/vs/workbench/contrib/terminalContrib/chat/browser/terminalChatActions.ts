@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -315,6 +316,7 @@ registerActiveXtermAction({
 		}
 		const contr = TerminalChatController.activeChatController || TerminalChatController.get(activeInstance);
 		contr?.viewInChat();
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 	}
 });
 
@@ -343,26 +345,39 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 				isHiddenByDefault: true
 			}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	async run(accessor: ServicesAccessor): Promise<void> {
 		const terminalService = accessor.get(ITerminalService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): terminalService → ${terminalService}`);
 		const groupService = accessor.get(ITerminalGroupService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): groupService → ${groupService}`);
 		const editorService = accessor.get(ITerminalEditorService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): editorService → ${editorService}`);
 		const terminalChatService = accessor.get(ITerminalChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): terminalChatService → ${terminalChatService}`);
 		const quickInputService = accessor.get(IQuickInputService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): quickInputService → ${quickInputService}`);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): instantiationService → ${instantiationService}`);
 		const chatService = accessor.get(IChatService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): chatService → ${chatService}`);
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): telemetryService → ${telemetryService}`);
 
 		const visible = new Set<ITerminalInstance>([...groupService.instances, ...editorService.instances]);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): visible → ${visible}`);
 		const toolInstances = terminalChatService.getToolSessionTerminalInstances();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): toolInstances → ${toolInstances}`);
 
 		if (toolInstances.length === 0) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			return;
 		}
 
 		const all = new Map<number, ITerminalInstance>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): all → ${all}`);
 
 		for (const i of toolInstances) {
 			if (!visible.has(i)) {
@@ -403,14 +418,19 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 		const metas: IItemMeta[] = [];
 		for (const instance of all.values()) {
 			const iconId = instantiationService.invokeFunction(getIconId, instance);
+			consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): iconId → ${iconId}`);
 			const label = `$(${iconId}) ${instance.title}`;
+			consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): label → ${label}`);
 			const lastCommand = instance.capabilities.get(TerminalCapability.CommandDetection)?.commands.at(-1)?.command;
+			consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): lastCommand → ${lastCommand}`);
 
 			// Get the chat session title
 			const chatSessionResource = terminalChatService.getChatSessionResourceForInstance(instance);
+			consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): chatSessionResource → ${chatSessionResource}`);
 			let chatSessionTitle: string | undefined;
 			if (chatSessionResource) {
 				const liveTitle = chatService.getSession(chatSessionResource)?.title;
+				consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): liveTitle → ${liveTitle}`);
 				chatSessionTitle = liveTitle ?? chatService.getSessionTitle(chatSessionResource);
 			}
 
@@ -420,8 +440,10 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 			if (lastCommand) {
 				// Take only the first line if the command spans multiple lines
 				const commandLines = lastCommand.split('\n');
+				consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): commandLines → ${commandLines}`);
 				const firstLine = commandLines[0];
 				const displayCommand = firstLine.length > MAX_DETAIL_LENGTH ? firstLine.substring(0, MAX_DETAIL_LENGTH) + '…' : firstLine;
+				consoleObservableLogger.debug(`lastCommandLocalized(command=${command}): displayCommand → ${displayCommand}`);
 				detail = lastCommandLocalized(displayCommand);
 				// If the command was truncated or has multiple lines, provide a tooltip with the full command
 				const wasTruncated = firstLine.length > MAX_DETAIL_LENGTH;
@@ -456,18 +478,25 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 		}
 
 		const qp = quickInputService.createQuickPick<IQuickPickItem>();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp → ${qp}`);
 		qp.placeholder = localize2('selectChatTerminal', 'Select a chat terminal to show and focus').value;
 		qp.items = items;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp.items → ${qp.items}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp.canSelectMany → ${qp.canSelectMany}`);
 		qp.canSelectMany = false;
 		qp.title = localize2('showChatTerminals.title', 'Chat Terminals').value;
 		qp.matchOnDescription = true;
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp.matchOnDescription → ${qp.matchOnDescription}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qp.matchOnDetail → ${qp.matchOnDetail}`);
 		qp.matchOnDetail = true;
 		const qpDisposables = new DisposableStore();
+		consoleObservableLogger.debug(`run(accessor=${accessor}): qpDisposables → ${qpDisposables}`);
 		qpDisposables.add(qp);
 		qpDisposables.add(qp.onDidAccept(async () => {
 			const sel = qp.selectedItems[0];
 			if (sel) {
 				const instance = all.get(Number(sel.id));
+				consoleObservableLogger.debug(`run(accessor=${accessor}): instance → ${instance}`);
 				if (instance) {
 					terminalService.setActiveInstance(instance);
 					await terminalService.revealTerminal(instance);
@@ -489,6 +518,7 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 	}
 
 	private _logRevealHiddenTerminal(telemetryService: ITelemetryService, via: 'single' | 'quickPick'): void {
+		consoleObservableLogger.debug(`>>> Entering _logRevealHiddenTerminal(telemetryService=${telemetryService},via=${via})`);
 		type RevealHiddenChatTerminalEvent = {
 			via: 'single' | 'quickPick';
 		};
@@ -498,6 +528,7 @@ registerAction2(class ShowChatTerminalsAction extends Action2 {
 			via: { classification: 'SystemMetaData'; purpose: 'FeatureInsight'; comment: 'How the terminal was revealed: single (only one hidden terminal) or quickPick (selected from the list).' };
 		};
 		telemetryService.publicLog2<RevealHiddenChatTerminalEvent, RevealHiddenChatTerminalClassification>('terminal.chatRevealHiddenTerminal', { via });
+		consoleObservableLogger.debug(`<<< Exiting _logRevealHiddenTerminal(telemetryService=${telemetryService},via=${via})`);
 	}
 });
 

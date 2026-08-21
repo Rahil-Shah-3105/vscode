@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -33,11 +34,13 @@ registerEditorFeature(DefaultDocumentColorProviderFeature);
 HoverParticipantRegistry.register(HoverColorPickerParticipant);
 
 CommandsRegistry.registerCommand('_executeDocumentColorProvider', function (accessor, ...args) {
+	consoleObservableLogger.debug('>>> Entering registerCommand()');
 	const [resource] = args;
 	if (!(resource instanceof URI)) {
 		throw illegalArgument();
 	}
 	const { model, colorProviderRegistry, defaultColorDecoratorsEnablement } = _setupColorCommand(accessor, resource);
+	consoleObservableLogger.debug('<<< Exiting registerCommand()');
 	return _findColorData<IExtColorData>(new ExtColorDataCollector(), colorProviderRegistry, model, CancellationToken.None, defaultColorDecoratorsEnablement);
 });
 

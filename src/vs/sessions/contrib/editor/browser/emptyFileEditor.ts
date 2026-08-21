@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import './media/emptyFileEditor.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $, append, Dimension } from '../../../../base/browser/dom.js';
 import { Action } from '../../../../base/common/actions.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -31,12 +32,16 @@ class SearchFilesActionViewItem extends CompactButtonActionViewItem {
 	}
 
 	protected override getHoverContent(keybindingLabel: string | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering getHoverContent(keybindingLabel=${keybindingLabel})`);
+		consoleObservableLogger.debug(`<<< Exiting getHoverContent(keybindingLabel=${keybindingLabel})`);
 		return keybindingLabel
 			? localize('emptyFileEditor.searchTooltip', "Search Files ({0})", keybindingLabel)
 			: localize('emptyFileEditor.searchTooltipNoKeybinding', "Search Files");
 	}
 
 	protected override getAriaLabel(keybindingAriaLabel: string | undefined): string {
+		consoleObservableLogger.debug(`>>> Entering getAriaLabel(keybindingAriaLabel=${keybindingAriaLabel})`);
+		consoleObservableLogger.debug(`<<< Exiting getAriaLabel(keybindingAriaLabel=${keybindingAriaLabel})`);
 		return keybindingAriaLabel
 			? localize('emptyFileEditor.searchAria', "Search Files ({0})", keybindingAriaLabel)
 			: localize('emptyFileEditor.searchAriaNoKeybinding', "Search Files");
@@ -59,26 +64,39 @@ export class EmptyFileEditor extends EditorPane {
 	}
 
 	protected override createEditor(parent: HTMLElement): void {
+		consoleObservableLogger.debug(`>>> Entering createEditor(parent=${parent})`);
 		const container = append(parent, $('.empty-file-editor'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): container → ${container}`);
 		const content = append(container, $('.empty-file-editor-content'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): content → ${content}`);
 
 		append(content, $(`.empty-file-editor-icon${ThemeIcon.asCSSSelector(EmptyFileEditorInput.ICON)}`));
 
+		const startTime: number = Date.now();
 		const description = append(content, $('.empty-file-editor-description'));
 		description.textContent = localize('emptyFileEditor.description', "Select a file from the Files view");
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): description → ${description}`);
 
 		const actions = append(content, $('.empty-file-editor-actions'));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): actions → ${actions}`);
 		const action = this._register(this.createSearchAction());
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): action → ${action}`);
 		const actionViewItem = this._register(this.instantiationService.createInstance(SearchFilesActionViewItem, action));
+		consoleObservableLogger.debug(`createEditor(parent=${parent}): actionViewItem → ${actionViewItem}`);
 		actionViewItem.render(actions);
+		consoleObservableLogger.debug(`<<< Exiting createEditor(parent=${parent})`);
 	}
 
 	private createSearchAction(): Action {
+		consoleObservableLogger.debug('>>> Entering createSearchAction()');
+		consoleObservableLogger.debug('<<< Exiting createSearchAction()');
 		return new Action(QUICK_OPEN_COMMAND_ID, localize('emptyFileEditor.search', "Search Files"), undefined, true, () => this.commandService.executeCommand(QUICK_OPEN_COMMAND_ID, ''));
 	}
 
 	override focus(): void {
+		consoleObservableLogger.debug('>>> Entering focus()');
 		// Do not steal focus to the search button when the editor opens.
+		consoleObservableLogger.debug('<<< Exiting focus()');
 	}
 
 	override layout(_dimension: Dimension): void { }

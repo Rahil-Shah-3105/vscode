@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -292,6 +293,8 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 	}
 
 	get continueOn(): string | undefined {
+		consoleObservableLogger.debug(`>>> Entering continueOn(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting continueOn(value=${value})`);
 		return this.args['continueOn'];
 	}
 
@@ -309,19 +312,26 @@ export abstract class AbstractNativeEnvironmentService implements INativeEnviron
 }
 
 export function parseExtensionHostDebugPort(args: NativeParsedArgs, isBuilt: boolean): IExtensionHostDebugParams {
+	consoleObservableLogger.debug(`>>> Entering parseExtensionHostDebugPort(args=${args},isBuilt=${isBuilt})`);
+	consoleObservableLogger.debug(`<<< Exiting parseExtensionHostDebugPort(args=${args},isBuilt=${isBuilt})`);
 	return parseDebugParams(args['inspect-extensions'], args['inspect-brk-extensions'], 5870, isBuilt, args.debugId, args.extensionEnvironment);
 }
 
 export function parseDebugParams(debugArg: string | undefined, debugBrkArg: string | undefined, defaultBuildPort: number, isBuilt: boolean, debugId?: string, environmentString?: string): IExtensionHostDebugParams {
 	const portStr = debugBrkArg || debugArg;
 	const port = Number(portStr) || (!isBuilt ? defaultBuildPort : null);
+	consoleObservableLogger.debug(`parseDebugParams(debugArg=${debugArg},debugBrkArg=${debugBrkArg},defaultBuildPort=${defaultBuildPort},isBuilt=${isBuilt},debugId=${debugId},environmentString=${environmentString}): port → ${port}`);
 	const brk = port ? Boolean(!!debugBrkArg) : false;
+	consoleObservableLogger.debug(`parseDebugParams(debugArg=${debugArg},debugBrkArg=${debugBrkArg},defaultBuildPort=${defaultBuildPort},isBuilt=${isBuilt},debugId=${debugId},environmentString=${environmentString}): brk → ${brk}`);
 	let env: Record<string, string> | undefined;
 	if (environmentString) {
+		consoleObservableLogger.debug(`>>> Entering parseDebugParams(debugArg=${debugArg},debugBrkArg=${debugBrkArg},defaultBuildPort=${defaultBuildPort},isBuilt=${isBuilt},debugId=${debugId},environmentString=${environmentString})`);
 		try {
 			env = JSON.parse(environmentString);
 		} catch {
+			consoleObservableLogger.error(`Exception in parseDebugParams(debugArg=${debugArg},debugBrkArg=${debugBrkArg},defaultBuildPort=${defaultBuildPort},isBuilt=${isBuilt},debugId=${debugId},environmentString=${environmentString}): (no error binding)`);
 			// ignore
+		consoleObservableLogger.debug(`<<< Exiting parseDebugParams(debugArg=${debugArg},debugBrkArg=${debugBrkArg},defaultBuildPort=${defaultBuildPort},isBuilt=${isBuilt},debugId=${debugId},environmentString=${environmentString})`);
 		}
 	}
 

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -68,8 +69,11 @@ export function markChat(sessionResource: URI, name: string): void {
 	const sessionId = chatSessionResourceToId(sessionResource);
 	const fullName = `${chatPerfPrefix}${sessionId}/${name}`;
 	let names = chatMarksBySession.get(sessionId);
+	consoleObservableLogger.debug(`markChat(sessionResource=${sessionResource},name=${name}): names → ${names}`);
 	if (!names) {
+		consoleObservableLogger.debug(`>>> Entering markChat(sessionResource=${sessionResource},name=${name})`);
 		names = new Set();
+		consoleObservableLogger.debug(`<<< Exiting markChat(sessionResource=${sessionResource},name=${name})`);
 		chatMarksBySession.set(sessionId, names);
 	}
 	names.add(fullName);
@@ -83,11 +87,14 @@ export function markChat(sessionResource: URI, name: string): void {
 export function clearChatMarks(sessionResource: URI): void {
 	const sessionId = chatSessionResourceToId(sessionResource);
 	const names = chatMarksBySession.get(sessionId);
+	consoleObservableLogger.debug(`clearChatMarks(sessionResource=${sessionResource}): names → ${names}`);
 	if (names) {
+		consoleObservableLogger.debug(`>>> Entering clearChatMarks(sessionResource=${sessionResource})`);
 		for (const name of names) {
 			clearMarks(name);
 		}
 		chatMarksBySession.delete(sessionId);
+		consoleObservableLogger.debug(`<<< Exiting clearChatMarks(sessionResource=${sessionResource})`);
 	}
 }
 
@@ -109,5 +116,7 @@ export const ChatGlobalPerfMark = {
  * Used for one-time marks like activation that should persist across requests.
  */
 export function markChatGlobal(name: string): void {
+	consoleObservableLogger.debug(`>>> Entering markChatGlobal(name=${name})`);
 	mark(`${chatPerfPrefix}${name}`);
+	consoleObservableLogger.debug(`<<< Exiting markChatGlobal(name=${name})`);
 }

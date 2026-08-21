@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -36,6 +37,7 @@ export function getVisibleState(visibility: boolean | TreeVisibility): TreeVisib
 		case true: return TreeVisibility.Visible;
 		case false: return TreeVisibility.Hidden;
 		default: return visibility;
+		consoleObservableLogger.debug(`<<< Exiting getVisibleState(visibility=${visibility})`);
 	}
 }
 
@@ -86,6 +88,8 @@ interface CollapsedStateUpdate {
 type CollapseStateUpdate = CollapsibleStateUpdate | CollapsedStateUpdate;
 
 function isCollapsibleStateUpdate(update: CollapseStateUpdate): update is CollapsibleStateUpdate {
+	consoleObservableLogger.debug(`>>> Entering isCollapsibleStateUpdate(update=${update})`);
+	consoleObservableLogger.debug(`<<< Exiting isCollapsibleStateUpdate(update=${update})`);
 	return 'collapsible' in update;
 }
 
@@ -192,9 +196,11 @@ export class IndexTreeModel<T extends Exclude<unknown, undefined>, TFilterData =
 
 		const locationPrefix = location.slice(0, -1);
 		const recurseSplice = (fromOriginal: number, fromModified: number, count: number) => {
+			consoleObservableLogger.debug(`>>> Entering recurseSplice(fromOriginal=${fromOriginal},fromModified=${fromModified},count=${count})`);
 			if (recurseLevels > 0) {
 				for (let i = 0; i < count; i++) {
 					fromOriginal--;
+					consoleObservableLogger.debug(`<<< Exiting recurseSplice(fromOriginal=${fromOriginal},fromModified=${fromModified},count=${count})`);
 					fromModified--;
 					this.spliceSmart(
 						identity,
@@ -302,6 +308,7 @@ export class IndexTreeModel<T extends Exclude<unknown, undefined>, TFilterData =
 			const visit = (node: ITreeNode<T, TFilterData>) => {
 				onDidDeleteNode(node);
 				node.children.forEach(visit);
+				consoleObservableLogger.debug(`<<< Exiting visit(node=${node})`);
 			};
 
 			deletedNodes.forEach(visit);

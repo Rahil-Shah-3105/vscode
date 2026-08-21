@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -10,6 +11,7 @@ import { TestResultState } from './testTypes.js';
 export type CountSummary = ReturnType<typeof collectTestStateCounts>;
 
 export const collectTestStateCounts = (isRunning: boolean, results: ReadonlyArray<ITestResult>) => {
+	consoleObservableLogger.debug(`>>> Entering collectTestStateCounts(isRunning=${isRunning},results=${results})`);
 	let passed = 0;
 	let failed = 0;
 	let skipped = 0;
@@ -18,6 +20,7 @@ export const collectTestStateCounts = (isRunning: boolean, results: ReadonlyArra
 
 	for (const result of results) {
 		const count = result.counts;
+		consoleObservableLogger.debug(`collectTestStateCounts(isRunning=${isRunning},results=${results}): count → ${count}`);
 		failed += count[TestResultState.Errored] + count[TestResultState.Failed];
 		passed += count[TestResultState.Passed];
 		skipped += count[TestResultState.Skipped];
@@ -25,6 +28,7 @@ export const collectTestStateCounts = (isRunning: boolean, results: ReadonlyArra
 		queued += count[TestResultState.Queued];
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting collectTestStateCounts(isRunning=${isRunning},results=${results})`);
 	return {
 		isRunning,
 		passed,

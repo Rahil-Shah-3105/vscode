@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -29,14 +30,17 @@ export class PromptCodingAgentActionContribution extends Disposable {
 	}
 	private _updateOverlayWidget(): void {
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_updateOverlayWidget(): model → ${model}`);
 
 		// Remove existing overlay if present
 		this._overlayWidgets.deleteAndDispose(this._editor);
 
 		// Add overlay if this is a prompt file
 		if (model && model.getLanguageId() === PROMPT_LANGUAGE_ID) {
+			consoleObservableLogger.debug('>>> Entering _updateOverlayWidget()');
 			const widget = this._instantiationService.createInstance(PromptCodingAgentActionOverlayWidget, this._editor);
 			this._overlayWidgets.set(this._editor, widget);
+			consoleObservableLogger.debug(`_updateOverlayWidget(): widget → ${widget}`);
 		}
 	}
 }

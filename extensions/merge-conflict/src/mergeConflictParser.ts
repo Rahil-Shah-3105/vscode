@@ -6,6 +6,7 @@ import * as vscode from 'vscode';
 import * as interfaces from './interfaces';
 import { DocumentMergeConflict } from './documentMergeConflict';
 import TelemetryReporter from '@vscode/extension-telemetry';
+import logger from "./utils/logger.js";
 
 const startHeaderMarker = '<<<<<<<';
 const commonAncestorsMarker = '|||||||';
@@ -33,8 +34,10 @@ export class MergeConflictParser {
 		const conflictDescriptors: interfaces.IDocumentMergeConflictDescriptor[] = [];
 
 		for (let i = 0; i < document.lineCount; i++) {
+			logger.debug(`>>> Entering scanDocument(document=${document},telemetryReporter=${telemetryReporter})`);
 			const line = document.lineAt(i);
 
+			logger.debug(`scanDocument(document=${document},telemetryReporter=${telemetryReporter}): line → ${line}`);
 			// Ignore empty lines
 			if (!line || line.isEmptyOrWhitespace) {
 				continue;
@@ -61,14 +64,17 @@ export class MergeConflictParser {
 			// Are we within a conflict block and is this a splitter? =======
 			else if (currentConflict && !currentConflict.splitter && line.text === splitterMarker) {
 				currentConflict.splitter = line;
+				logger.debug(`scanDocument(document=${document},telemetryReporter=${telemetryReporter}): currentConflict.splitter → ${currentConflict.splitter}`);
 			}
 			// Are we within a conflict block and is this a footer? >>>>>>>
 			else if (currentConflict && line.text.startsWith(endFooterMarker)) {
 				currentConflict.endFooter = line;
+				logger.debug(`scanDocument(document=${document},telemetryReporter=${telemetryReporter}): currentConflict.endFooter → ${currentConflict.endFooter}`);
 
 				// Create a full descriptor from the lines that we matched. This can return
 				// null if the descriptor could not be completed.
 				const completeDescriptor = MergeConflictParser.scanItemTolMergeConflictDescriptor(document, currentConflict);
+				logger.debug(`scanDocument(document=${document},telemetryReporter=${telemetryReporter}): completeDescriptor → ${completeDescriptor}`);
 
 				if (completeDescriptor !== null) {
 					conflictDescriptors.push(completeDescriptor);
@@ -77,9 +83,11 @@ export class MergeConflictParser {
 				// Reset the current conflict to be empty, so we can match the next
 				// starting header marker.
 				currentConflict = null;
+			logger.debug(`<<< Exiting scanDocument(document=${document},telemetryReporter=${telemetryReporter})`);
 			}
 		}
 
+		logger.debug(`scanDocument(document=${document},telemetryReporter=${telemetryReporter}): currentConflict → ${currentConflict}`);
 		return conflictDescriptors
 			.filter(Boolean)
 			.map(descriptor => new DocumentMergeConflict(descriptor, telemetryReporter));
@@ -88,6 +96,8 @@ export class MergeConflictParser {
 	private static scanItemTolMergeConflictDescriptor(document: vscode.TextDocument, scanned: IScanMergedConflict): interfaces.IDocumentMergeConflictDescriptor | null {
 		// Validate we have all the required lines within the scan item.
 		if (!scanned.startHeader || !scanned.splitter || !scanned.endFooter) {
+			logger.debug(`>>> Entering scanItemTolMergeConflictDescriptor(document=${document},scanned=${scanned})`);
+			logger.debug(`<<< Exiting scanItemTolMergeConflictDescriptor(document=${document},scanned=${scanned})`);
 			return null;
 		}
 
@@ -144,15 +154,20 @@ export class MergeConflictParser {
 
 	static containsConflict(document: vscode.TextDocument): boolean {
 		if (!document) {
+			logger.debug(`>>> Entering containsConflict(document=${document})`);
+			logger.debug(`<<< Exiting containsConflict(document=${document})`);
 			return false;
 		}
 
 		const text = document.getText();
+		logger.debug(`containsConflict(document=${document}): text → ${text}`);
 		return text.includes(startHeaderMarker) && text.includes(endFooterMarker);
 	}
 
 	private static shiftBackOneCharacter(document: vscode.TextDocument, range: vscode.Position, unlessEqual: vscode.Position): vscode.Position {
 		if (range.isEqual(unlessEqual)) {
+			logger.debug(`>>> Entering shiftBackOneCharacter(document=${document},range=${range},unlessEqual=${unlessEqual})`);
+			logger.debug(`<<< Exiting shiftBackOneCharacter(document=${document},range=${range},unlessEqual=${unlessEqual})`);
 			return range;
 		}
 
@@ -164,6 +179,7 @@ export class MergeConflictParser {
 			character = document.lineAt(line).range.end.character;
 		}
 
+		logger.debug(`shiftBackOneCharacter(document=${document},range=${range},unlessEqual=${unlessEqual}): character → ${character}`);
 		return new vscode.Position(line, character);
 	}
 }

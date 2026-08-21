@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as vscode from 'vscode';
+const logger = new Logger();
 import { isJsConfigOrTsConfigFileName } from '../configuration/languageDescription';
 import { isSupportedLanguageMode } from '../configuration/languageIds';
 import { Disposable } from '../utils/dispose';
@@ -25,12 +26,14 @@ export class ActiveJsTsEditorTracker extends Disposable {
 
 	public constructor() {
 		super();
+		logger.debug('>>> Entering constructor()');
 
 		this._register(vscode.window.onDidChangeActiveTextEditor(_ => this.update()));
 		this._register(vscode.window.onDidChangeVisibleTextEditors(_ => this.update()));
 		this._register(vscode.window.tabGroups.onDidChangeTabGroups(_ => this.update()));
 
 		this.update();
+		logger.debug('<<< Exiting constructor()');
 	}
 
 	public get activeJsTsEditor(): vscode.TextEditor | undefined {
@@ -39,21 +42,28 @@ export class ActiveJsTsEditorTracker extends Disposable {
 
 
 	private update() {
+		logger.debug('>>> Entering update()');
 		// Use tabs to find the active editor.
 		// This correctly handles switching to the output view / debug console, which changes the activeEditor but not
 		// the active tab.
 		const editorCandidates = this.getEditorCandidatesForActiveTab();
+		logger.debug(`update(): editorCandidates → ${editorCandidates}`);
 		const managedEditors = editorCandidates.filter(editor => this.isManagedFile(editor));
+		logger.debug(`update(): managedEditors → ${managedEditors}`);
 		const newActiveJsTsEditor = managedEditors.at(0);
+		logger.debug(`update(): newActiveJsTsEditor → ${newActiveJsTsEditor}`);
 		if (this._activeJsTsEditor !== newActiveJsTsEditor) {
 			this._activeJsTsEditor = newActiveJsTsEditor;
 			this._onDidChangeActiveJsTsEditor.fire(this._activeJsTsEditor);
+			logger.debug(`update(): this._activeJsTsEditor → ${this._activeJsTsEditor}`);
 		}
 	}
 
 	private getEditorCandidatesForActiveTab(): vscode.TextEditor[] {
 		const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
 		if (!tab) {
+			logger.debug('>>> Entering getEditorCandidatesForActiveTab()');
+			logger.debug('<<< Exiting getEditorCandidatesForActiveTab()');
 			return [];
 		}
 
@@ -104,14 +114,20 @@ export class ActiveJsTsEditorTracker extends Disposable {
 	}
 
 	private isManagedFile(editor: vscode.TextEditor): boolean {
+		logger.debug(`>>> Entering isManagedFile(editor=${editor})`);
+		logger.debug(`<<< Exiting isManagedFile(editor=${editor})`);
 		return this.isManagedScriptFile(editor) || this.isManagedConfigFile(editor);
 	}
 
 	private isManagedScriptFile(editor: vscode.TextEditor): boolean {
+		logger.debug(`>>> Entering isManagedScriptFile(editor=${editor})`);
+		logger.debug(`<<< Exiting isManagedScriptFile(editor=${editor})`);
 		return isSupportedLanguageMode(editor.document);
 	}
 
 	private isManagedConfigFile(editor: vscode.TextEditor): boolean {
+		logger.debug(`>>> Entering isManagedConfigFile(editor=${editor})`);
+		logger.debug(`<<< Exiting isManagedConfigFile(editor=${editor})`);
 		return isJsConfigOrTsConfigFileName(editor.document.fileName);
 	}
 }

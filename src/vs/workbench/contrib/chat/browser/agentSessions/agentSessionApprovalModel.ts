@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -38,6 +39,8 @@ export interface IAgentSessionApprovalInfo {
  * A stable identity for a specific pending approval.
  */
 export function agentSessionApprovalId(info: IAgentSessionApprovalInfo): string {
+	consoleObservableLogger.debug(`>>> Entering agentSessionApprovalId(info=${info})`);
+	consoleObservableLogger.debug(`<<< Exiting agentSessionApprovalId(info=${info})`);
 	return info.approvalId;
 }
 
@@ -73,13 +76,18 @@ export class AgentSessionApprovalModel extends Disposable {
 	}
 
 	getApproval(sessionResource: URI): IObservable<IAgentSessionApprovalInfo | undefined> {
+		consoleObservableLogger.debug(`>>> Entering getApproval(sessionResource=${sessionResource})`);
+		consoleObservableLogger.debug(`<<< Exiting getApproval(sessionResource=${sessionResource})`);
 		return this._getOrCreateApproval(sessionResource.toString());
 	}
 
 	private _getOrCreateApproval(key: string): ISettableObservable<IAgentSessionApprovalInfo | undefined> {
 		let obs = this._approvals.get(key);
+		consoleObservableLogger.debug(`_getOrCreateApproval(key=${key}): obs → ${obs}`);
 		if (!obs) {
+			consoleObservableLogger.debug(`>>> Entering _getOrCreateApproval(key=${key})`);
 			obs = observableValue<IAgentSessionApprovalInfo | undefined>(`sessionApproval.${key}`, undefined);
+			consoleObservableLogger.debug(`<<< Exiting _getOrCreateApproval(key=${key})`);
 			this._approvals.set(key, obs);
 		}
 		return obs;
@@ -87,9 +95,12 @@ export class AgentSessionApprovalModel extends Disposable {
 
 	private _trackModel(model: IChatModel): IDisposable {
 		const settable = this._getOrCreateApproval(model.sessionResource.toString());
+		consoleObservableLogger.debug(`_trackModel(model=${model}): settable → ${settable}`);
 
 		const setIfChanged = (value: IAgentSessionApprovalInfo | undefined) => {
+			consoleObservableLogger.debug(`>>> Entering _trackModel(model=${model})`);
 			const current = settable.get();
+			consoleObservableLogger.debug(`>>> Entering setIfChanged(value=${value})`);
 			if (current === value) {
 				return;
 			}
@@ -97,11 +108,14 @@ export class AgentSessionApprovalModel extends Disposable {
 				return;
 			}
 			settable.set(value, undefined);
+			consoleObservableLogger.debug(`<<< Exiting _trackModel(model=${model})`);
+			consoleObservableLogger.debug(`setIfChanged(value=${value}): current → ${current}`);
 		};
 
 		return autorun(reader => {
 			const needsInput = model.requestNeedsInput.read(reader);
 			if (!needsInput) {
+				consoleObservableLogger.debug(`_trackModel(model=${model}): needsInput → ${needsInput}`);
 				setIfChanged(undefined);
 				return;
 			}
@@ -123,6 +137,7 @@ export class AgentSessionApprovalModel extends Disposable {
 					let kind: AgentSessionApprovalKind;
 					if (part.toolSpecificData?.kind === 'terminal') {
 						const terminalData = migrateLegacyTerminalToolSpecificData(part.toolSpecificData);
+						consoleObservableLogger.debug(`_trackModel(model=${model}): terminalData → ${terminalData}`);
 						label = terminalData.presentationOverrides?.commandLine ?? terminalData.commandLine.forDisplay ?? terminalData.commandLine.userEdited ?? terminalData.commandLine.toolEdited ?? terminalData.commandLine.original;
 						languageId = this._languageService.getLanguageIdByLanguageName(terminalData.presentationOverrides?.language ?? terminalData.language) ?? undefined;
 						kind = AgentSessionApprovalKind.Terminal;

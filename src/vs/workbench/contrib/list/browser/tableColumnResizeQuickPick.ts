@@ -6,6 +6,7 @@
 import { Table } from '../../../../base/browser/ui/table/tableWidget.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import Severity from '../../../../base/common/severity.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { IQuickInputService, IQuickPickItem } from '../../../../platform/quickinput/common/quickInput.js';
 
@@ -24,11 +25,13 @@ export class TableColumnResizeQuickPick extends Disposable {
 	async show(): Promise<void> {
 		const items: IColumnResizeQuickPickItem[] = [];
 		this._table.getColumnLabels().forEach((label, index) => {
+			consoleObservableLogger.debug('>>> Entering show()');
 			if (label) {
 				items.push({ label, index });
 			}
 		});
 		const column = await this._quickInputService.pick<IColumnResizeQuickPickItem>(items, { placeHolder: localize('table.column.selection', "Select the column to resize, type to filter.") });
+		consoleObservableLogger.debug(`show(): column → ${column}`);
 		if (!column) {
 			return;
 		}
@@ -38,15 +41,18 @@ export class TableColumnResizeQuickPick extends Disposable {
 			validateInput: (input: string) => this._validateColumnResizeValue(input)
 		});
 		const percentageValue = value ? Number.parseInt(value) : undefined;
+		consoleObservableLogger.debug(`show(): value → ${value}`);
 		if (!percentageValue) {
 			return;
 		}
 		this._table.resizeColumn(column.index, percentageValue);
+		consoleObservableLogger.debug(`show(): percentageValue → ${percentageValue}`);
 	}
 
 	private async _validateColumnResizeValue(input: string): Promise<string | { content: string; severity: Severity } | null | undefined> {
 		const percentage = Number.parseInt(input);
 		if (input && !Number.isInteger(percentage)) {
+			consoleObservableLogger.debug(`>>> Entering _validateColumnResizeValue(input=${input})`);
 			return localize('table.column.resizeValue.invalidType', "Please enter an integer.");
 		} else if (percentage < 0 || percentage > 100) {
 			return localize('table.column.resizeValue.invalidRange', "Please enter a number greater than 0 and less than or equal to 100.");

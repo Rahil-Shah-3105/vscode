@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -355,6 +356,7 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 	private async _resolveGitRepository(): Promise<void> {
 		const repoUri = this.sessionWorkspace.folders[0]?.root;
 		if (repoUri) {
+			consoleObservableLogger.debug('>>> Entering _resolveGitRepository()');
 			try {
 				this._gitRepository = await this.gitService.openRepository(repoUri);
 				if (!this._gitRepository) {
@@ -366,6 +368,7 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 			} catch {
 				// No git repository available
 				this.setIsolationMode('workspace');
+			consoleObservableLogger.error('Exception in _resolveGitRepository()');
 			}
 		}
 		const gitRepository = this._gitRepository;
@@ -384,11 +387,13 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 
 			this._register(autorun(reader => {
 				const isolationMode = this.isolationMode.read(reader);
+				consoleObservableLogger.debug(`_resolveGitRepository(): isolationMode → ${isolationMode}`);
 				if (isolationMode === 'worktree') {
 					return;
 				}
 
 				const currentBranch = currentBranchName.read(reader);
+				consoleObservableLogger.debug(`_resolveGitRepository(): currentBranch → ${currentBranch}`);
 				this.setBranch(currentBranch ?? this._defaultBranch);
 			}));
 		}
@@ -398,8 +403,10 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 	private _loadBranches(repo: IGitRepository): void {
 		this._loadBranchesCts.value?.cancel();
 		const cts = this._loadBranchesCts.value = new CancellationTokenSource();
+		consoleObservableLogger.debug(`_loadBranches(repo=${repo}): cts → ${cts}`);
 
 		repo.getRefs({ pattern: 'refs/heads' }, cts.token).then(refs => {
+			consoleObservableLogger.debug(`>>> Entering _loadBranches(repo=${repo})`);
 			if (cts.token.isCancellationRequested) {
 				return;
 			}
@@ -424,6 +431,7 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 
 			if (defaultBranch && !this._branch) {
 				this.setBranch(defaultBranch);
+			consoleObservableLogger.debug(`<<< Exiting _loadBranches(repo=${repo})`);
 			}
 		}).catch(() => {
 			if (!cts.token.isCancellationRequested) {
@@ -436,6 +444,7 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 
 	setIsolationMode(mode: IsolationMode): void {
 		if (this._isolationMode !== mode) {
+			consoleObservableLogger.debug(`>>> Entering setIsolationMode(mode=${mode})`);
 			this._isolationMode = mode;
 			this._isolationModeObservable.set(mode, undefined);
 			this.setOption(ISOLATION_OPTION_ID, mode);
@@ -446,19 +455,23 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 				// selection to reflect the current branch as that is
 				// what will be used for the folder session
 				const head = this._gitRepository?.state.get().HEAD;
+				consoleObservableLogger.debug(`setIsolationMode(mode=${mode}): head → ${head}`);
 				const currentBranch = head?.commit ? head.name : undefined;
 				this.setBranch(currentBranch ?? this._defaultBranch);
 			} else {
 				this.setBranch(this._defaultBranch);
+				consoleObservableLogger.debug(`<<< Exiting setIsolationMode(mode=${mode})`);
 			}
 		}
 	}
 
 	setBranch(branch: string | undefined): void {
 		if (this._branch !== branch) {
+			consoleObservableLogger.debug(`>>> Entering setBranch(branch=${branch})`);
 			this._branch = branch;
 			this._branchObservable.set(branch, undefined);
 			this.setOption(BRANCH_OPTION_ID, branch ?? '');
+			consoleObservableLogger.debug(`<<< Exiting setBranch(branch=${branch})`);
 		}
 	}
 
@@ -467,37 +480,55 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 		// One update: a model and where it came from are only meaningful as a pair, and an
 		// observer woken by half of it would act on a model credited to the wrong source.
 		transaction(tx => {
+			consoleObservableLogger.debug(`>>> Entering setModelId(modelId=${modelId},source=${source})`);
+			consoleObservableLogger.debug(`setModelId(modelId=${modelId},source=${source}): this._modelId → ${this._modelId}`);
 			this._modelSourceObservable.set(modelId ? source : undefined, tx);
+			consoleObservableLogger.debug(`<<< Exiting setModelId(modelId=${modelId},source=${source})`);
 			this._modelIdObservable.set(modelId, tx);
 		});
 	}
 
 	setModeById(modeId: string, modeKind: string): void {
+		consoleObservableLogger.debug(`>>> Entering setModeById(modeId=${modeId},modeKind=${modeKind})`);
 		this._modeObservable.set({ id: modeId, kind: modeKind }, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setModeById(modeId=${modeId},modeKind=${modeKind})`);
 	}
 
 	setPermissionLevel(level: ChatPermissionLevel): void {
+		consoleObservableLogger.debug(`>>> Entering setPermissionLevel(level=${level})`);
 		this._permissionLevel.set(level, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setPermissionLevel(level=${level})`);
 	}
 
 	setTitle(title: string): void {
+		consoleObservableLogger.debug(`>>> Entering setTitle(title=${title})`);
 		this._title.set(title, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setTitle(title=${title})`);
 	}
 
 	setStatus(status: SessionStatus): void {
+		consoleObservableLogger.debug(`>>> Entering setStatus(status=${status})`);
 		this._status.set(status, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setStatus(status=${status})`);
 	}
 
 	setArchived(archived: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setArchived(archived=${archived})`);
 		this._isArchived.set(archived, undefined);
+		consoleObservableLogger.debug(`<<< Exiting setArchived(archived=${archived})`);
 	}
 
 	setMode(mode: IChatMode | undefined): void {
 		if (this._mode?.id !== mode?.id) {
+			consoleObservableLogger.debug(`>>> Entering setMode(mode=${mode})`);
 			this._mode = mode;
 			const modeName = mode?.isBuiltin ? undefined : mode?.name.get();
+			consoleObservableLogger.debug(`setMode(mode=${mode}): modeName → ${modeName}`);
 			this.setOption(AGENT_OPTION_ID, modeName ?? '');
+			consoleObservableLogger.debug(`<<< Exiting setMode(mode=${mode})`);
 		}
+		consoleObservableLogger.debug(`>>> Entering setMode(_mode=${_mode})`);
+		consoleObservableLogger.debug(`<<< Exiting setMode(_mode=${_mode})`);
 	}
 
 	getAgentHostSessionConfig(): Record<string, unknown> {
@@ -505,12 +536,14 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 			[SessionConfigKey.Isolation]: this._isolationMode === 'worktree' ? 'worktree' : 'folder',
 		};
 		if (this._isolationMode === 'worktree' && this._branch) {
+			consoleObservableLogger.debug('>>> Entering getAgentHostSessionConfig()');
 			config[SessionConfigKey.Branch] = this._branch;
 
 			// Forward the user's `git.branchPrefix` (resource-scoped to the
 			// repository) so the agent host prepends it to the worktree branch
 			// it creates. Omit when unset/empty to preserve the default naming.
 			const branchPrefix = this.configurationService.getValue<string>('git.branchPrefix', { resource: this._repoUri });
+			consoleObservableLogger.debug(`getAgentHostSessionConfig(): branchPrefix → ${branchPrefix}`);
 			if (typeof branchPrefix === 'string' && branchPrefix.length > 0) {
 				config[SessionConfigKey.WorktreeBranchPrefix] = branchPrefix;
 			}
@@ -525,6 +558,8 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 
 	setOption(optionId: string, value: IChatSessionProviderOptionItem | string): void {
 		if (typeof value === 'string') {
+			consoleObservableLogger.debug(`>>> Entering setOption(optionId=${optionId},value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting setOption(optionId=${optionId},value=${value})`);
 			this.selectedOptions.set(optionId, { id: value, name: value });
 		} else {
 			this.selectedOptions.set(optionId, value);
@@ -534,8 +569,10 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 
 	update(agentSession: IAgentSession): void {
 		transaction((tx) => {
+			consoleObservableLogger.debug(`>>> Entering update(agentSession=${agentSession})`);
 			const session = new AgentSessionAdapter(agentSession, this.providerId, this.gitHubService, this.pullRequestIconCache);
 			this._workspaceData.set(session.workspace.get(), tx);
+			consoleObservableLogger.debug(`update(agentSession=${agentSession}): session → ${session}`);
 			this._title.set(session.title.get(), tx);
 			this._status.set(session.status.get(), tx);
 			this._updatedAt.set(session.updatedAt.get(), tx);
@@ -543,6 +580,9 @@ class CopilotCLISession extends Disposable implements ICopilotChatSession {
 			this._checkpoints.set(session.checkpoints.get(), tx);
 			this._description.set(session.description.get(), tx);
 		});
+		consoleObservableLogger.debug(`<<< Exiting update(agentSession=${agentSession})`);
+		consoleObservableLogger.debug(`>>> Entering update(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting update(session=${session})`);
 	}
 }
 
@@ -716,6 +756,8 @@ export class RemoteNewSession extends Disposable implements ICopilotChatSession 
 
 	setMode(_mode: IChatMode | undefined): void {
 		// Intentionally a no-op: remote sessions do not support client-side mode selection.
+		consoleObservableLogger.debug(`>>> Entering setMode(chatMode=${chatMode})`);
+		consoleObservableLogger.debug(`<<< Exiting setMode(chatMode=${chatMode})`);
 	}
 
 	setOption(optionId: string, value: IChatSessionProviderOptionItem | string): void {
@@ -742,6 +784,8 @@ export class RemoteNewSession extends Disposable implements ICopilotChatSession 
 	getOtherOptionGroups(): ISessionOptionGroup[] {
 		const groups = this._getOptionGroups();
 		if (!groups) {
+			consoleObservableLogger.debug('>>> Entering getOtherOptionGroups()');
+		consoleObservableLogger.debug('<<< Exiting getOtherOptionGroups()');
 			return [];
 		}
 		return groups
@@ -750,24 +794,33 @@ export class RemoteNewSession extends Disposable implements ICopilotChatSession 
 	}
 
 	getOptionValue(groupId: string): IChatSessionProviderOptionItem | undefined {
+		consoleObservableLogger.debug(`>>> Entering getOptionValue(groupId=${groupId})`);
+		consoleObservableLogger.debug(`<<< Exiting getOptionValue(groupId=${groupId})`);
 		return this.selectedOptions.get(groupId);
 	}
 
 	setOptionValue(groupId: string, value: IChatSessionProviderOptionItem): void {
+		consoleObservableLogger.debug(`>>> Entering setOptionValue(groupId=${groupId},value=${value})`);
 		this.setOption(groupId, value);
+		consoleObservableLogger.debug(`<<< Exiting setOptionValue(groupId=${groupId},value=${value})`);
 	}
 
 	// --- Internals ---
 
 	private _getOptionGroups(): IChatSessionProviderOptionGroup[] | undefined {
+		consoleObservableLogger.debug('>>> Entering _getOptionGroups()');
+		consoleObservableLogger.debug('<<< Exiting _getOptionGroups()');
 		return this.chatSessionsService.getOptionGroupsForSessionType(this.target);
 	}
 
 	private _isOptionGroupVisible(group: IChatSessionProviderOptionGroup): boolean {
 		if (!group.when) {
+			consoleObservableLogger.debug(`>>> Entering _isOptionGroupVisible(group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting _isOptionGroupVisible(group=${group})`);
 			return true;
 		}
 		const expr = ContextKeyExpr.deserialize(group.when);
+		consoleObservableLogger.debug(`_isOptionGroupVisible(group=${group}): expr → ${expr}`);
 		return !expr || this.contextKeyService.contextMatchesRules(expr);
 	}
 
@@ -775,6 +828,8 @@ export class RemoteNewSession extends Disposable implements ICopilotChatSession 
 		this._whenClauseKeys.clear();
 		const groups = this._getOptionGroups();
 		if (!groups) {
+			consoleObservableLogger.debug('>>> Entering _updateWhenClauseKeys()');
+			consoleObservableLogger.debug('<<< Exiting _updateWhenClauseKeys()');
 			return;
 		}
 		for (const group of groups) {
@@ -791,16 +846,21 @@ export class RemoteNewSession extends Disposable implements ICopilotChatSession 
 
 	private _getValueForGroup(group: IChatSessionProviderOptionGroup): IChatSessionProviderOptionItem | undefined {
 		const selected = this.selectedOptions.get(group.id);
+		consoleObservableLogger.debug(`_getValueForGroup(group=${group}): selected → ${selected}`);
 		if (selected) {
+			consoleObservableLogger.debug(`>>> Entering _getValueForGroup(group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting _getValueForGroup(group=${group})`);
 			return selected;
 		}
 		// Check for extension-set session option
 		const sessionOption = this.chatSessionsService.getSessionOption(this.resource, group.id);
+		consoleObservableLogger.debug(`_getValueForGroup(group=${group}): sessionOption → ${sessionOption}`);
 		if (sessionOption && typeof sessionOption !== 'string') {
 			return sessionOption;
 		}
 		if (typeof sessionOption === 'string') {
 			const item = group.items.find(i => i.id === sessionOption.trim());
+			consoleObservableLogger.debug(`_getValueForGroup(group=${group}): item → ${item}`);
 			if (item) {
 				return item;
 			}
@@ -1028,9 +1088,12 @@ class AgentSessionAdapter implements ICopilotChatSession {
 	 */
 	update(session: IAgentSession): boolean {
 		let changed = false;
+		consoleObservableLogger.debug(`update(session=${session}): changed → ${changed}`);
 		transaction(tx => {
 			const gitHubInfo = this._extractGitHubInfo(session);
 			const pullRequestBranch = this._extractPullRequestBranch(session);
+			consoleObservableLogger.debug(`update(session=${session}): gitHubInfo → ${gitHubInfo}`);
+			consoleObservableLogger.debug(`update(session=${session}): pullRequestBranch → ${pullRequestBranch}`);
 			changed = setIfChanged(this._title, session.label, tx) || changed;
 			changed = setIfChanged(this._workspace, this._buildWorkspace(session), tx, sessionWorkspaceEqual) || changed;
 			const updatedTime = session.timing.lastRequestEnded ?? session.timing.lastRequestStarted ?? session.timing.created;
@@ -1073,12 +1136,15 @@ class AgentSessionAdapter implements ICopilotChatSession {
 			case AgentSessionProviders.Cloud:
 				return CopilotCloudSessionType.icon;
 			default:
+				consoleObservableLogger.debug(`<<< Exiting _getSessionTypeIcon(session=${session})`);
 				return session.icon;
 		}
 	}
 
 	private _extractDescription(session: IAgentSession): IMarkdownString | undefined {
 		if (!session.description) {
+			consoleObservableLogger.debug(`>>> Entering _extractDescription(session=${session})`);
+		consoleObservableLogger.debug(`<<< Exiting _extractDescription(session=${session})`);
 			return undefined;
 		}
 		return typeof session.description === 'string' ? new MarkdownString(session.description) : session.description;
@@ -1086,12 +1152,17 @@ class AgentSessionAdapter implements ICopilotChatSession {
 
 	private _extractGitHubInfo(session: IAgentSession): IGitHubInfo | undefined {
 		const metadata = session.metadata;
+		consoleObservableLogger.debug(`_extractGitHubInfo(session=${session}): metadata → ${metadata}`);
 		if (!metadata) {
+			consoleObservableLogger.debug(`>>> Entering _extractGitHubInfo(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _extractGitHubInfo(session=${session})`);
 			return undefined;
 		}
 
 		const pullRequestUri = this._extractPullRequestUri(session);
+		consoleObservableLogger.debug(`_extractGitHubInfo(session=${session}): pullRequestUri → ${pullRequestUri}`);
 		const pullRequestIdentity = pullRequestUri ? this._extractPullRequestIdentity(pullRequestUri) : undefined;
+		consoleObservableLogger.debug(`_extractGitHubInfo(session=${session}): pullRequestIdentity → ${pullRequestIdentity}`);
 		const { owner, repo } = pullRequestIdentity ?? this._extractOwnerRepo(session);
 		if (!owner || !repo) {
 			return undefined;
@@ -1102,6 +1173,7 @@ class AgentSessionAdapter implements ICopilotChatSession {
 		}
 
 		const icon = this._extractPullRequestStateIcon(session);
+		consoleObservableLogger.debug(`_extractGitHubInfo(session=${session}): icon → ${icon}`);
 
 		const baseRefOid = typeof metadata.baseRefOid === 'string' ? metadata.baseRefOid : undefined;
 		const headRefOid = typeof metadata.headRefOid === 'string' ? metadata.headRefOid : undefined;
@@ -1121,6 +1193,8 @@ class AgentSessionAdapter implements ICopilotChatSession {
 
 	private _extractPullRequestBranch(session: IAgentSession): string | undefined {
 		if (session.providerType !== AgentSessionProviders.Cloud) {
+			consoleObservableLogger.debug(`>>> Entering _extractPullRequestBranch(session=${session})`);
+			consoleObservableLogger.debug(`<<< Exiting _extractPullRequestBranch(session=${session})`);
 			return undefined;
 		}
 		if (typeof session.metadata?.host === 'string' && session.metadata.host.toLowerCase() !== 'github.com') {

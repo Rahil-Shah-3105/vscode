@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,10 +19,14 @@ import {
 type ManualSyncTaskEvent<T> = { manualSyncTaskId: string; data: T };
 
 function reviewSyncResource(syncResource: IUserDataSyncResource, userDataProfilesService: IUserDataProfilesService): IUserDataSyncResource {
+	consoleObservableLogger.debug(`>>> Entering reviewSyncResource(syncResource=${syncResource},userDataProfilesService=${userDataProfilesService})`);
+	consoleObservableLogger.debug(`<<< Exiting reviewSyncResource(syncResource=${syncResource},userDataProfilesService=${userDataProfilesService})`);
 	return { ...syncResource, profile: reviveProfile(syncResource.profile, userDataProfilesService.profilesHome.scheme) };
 }
 
 function reviewSyncResourceHandle(syncResourceHandle: ISyncResourceHandle): ISyncResourceHandle {
+	consoleObservableLogger.debug(`>>> Entering reviewSyncResourceHandle(syncResourceHandle=${syncResourceHandle})`);
+	consoleObservableLogger.debug(`<<< Exiting reviewSyncResourceHandle(syncResourceHandle=${syncResourceHandle})`);
 	return { created: syncResourceHandle.created, uri: URI.revive(syncResourceHandle.uri) };
 }
 

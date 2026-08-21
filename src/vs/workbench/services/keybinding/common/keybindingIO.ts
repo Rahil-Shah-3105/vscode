@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,12 +22,15 @@ export class KeybindingIO {
 
 	public static writeKeybindingItem(out: OutputBuilder, item: ResolvedKeybindingItem): void {
 		if (!item.resolvedKeybinding) {
+			consoleObservableLogger.debug(`>>> Entering writeKeybindingItem(out=${out},item=${item})`);
 			return;
 		}
 		const quotedSerializedKeybinding = JSON.stringify(item.resolvedKeybinding.getUserSettingsLabel());
+		consoleObservableLogger.debug(`writeKeybindingItem(out=${out},item=${item}): quotedSerializedKeybinding → ${quotedSerializedKeybinding}`);
 		out.write(`{ "key": ${rightPaddedString(quotedSerializedKeybinding + ',', 25)} "command": `);
 
 		const quotedSerializedWhen = item.when ? JSON.stringify(item.when.serialize()) : '';
+		consoleObservableLogger.debug(`writeKeybindingItem(out=${out},item=${item}): quotedSerializedWhen → ${quotedSerializedWhen}`);
 		const quotedSerializeCommand = JSON.stringify(item.command);
 		if (quotedSerializedWhen.length > 0) {
 			out.write(`${quotedSerializeCommand},`);
@@ -46,9 +50,11 @@ export class KeybindingIO {
 			out.write(`                                     "systemWide": true`);
 		}
 		out.write(' }');
+		consoleObservableLogger.debug(`writeKeybindingItem(out=${out},item=${item}): quotedSerializeCommand → ${quotedSerializeCommand}`);
 	}
 
 	public static readUserKeybindingItem(input: Object): IUserKeybindingItem {
+		consoleObservableLogger.debug(`>>> Entering readUserKeybindingItem(input=${input})`);
 		const keybinding = 'key' in input && typeof input.key === 'string'
 			? KeybindingParser.parseKeybinding(input.key)
 			: null;
@@ -64,6 +70,7 @@ export class KeybindingIO {
 		const systemWide = 'systemWide' in input && typeof input.systemWide === 'boolean'
 			? input.systemWide
 			: false;
+		consoleObservableLogger.debug(`<<< Exiting readUserKeybindingItem(input=${input})`);
 		return {
 			keybinding,
 			command,
@@ -77,6 +84,8 @@ export class KeybindingIO {
 
 function rightPaddedString(str: string, minChars: number): string {
 	if (str.length < minChars) {
+		consoleObservableLogger.debug(`>>> Entering rightPaddedString(str=${str},minChars=${minChars})`);
+	consoleObservableLogger.debug(`<<< Exiting rightPaddedString(str=${str},minChars=${minChars})`);
 		return str + (new Array(minChars - str.length).join(' '));
 	}
 	return str;
@@ -88,16 +97,22 @@ export class OutputBuilder {
 	private _currentLine: string = '';
 
 	write(str: string): void {
+		consoleObservableLogger.debug(`>>> Entering write(str=${str})`);
 		this._currentLine += str;
+		consoleObservableLogger.debug(`<<< Exiting write(str=${str})`);
 	}
 
 	writeLine(str: string = ''): void {
+		consoleObservableLogger.debug(`>>> Entering writeLine(str=${str})`);
 		this._lines.push(this._currentLine + str);
 		this._currentLine = '';
+		consoleObservableLogger.debug(`writeLine(str=${str}): this._currentLine → ${this._currentLine}`);
 	}
 
 	toString(): string {
+		consoleObservableLogger.debug('>>> Entering toString()');
 		this.writeLine();
+		consoleObservableLogger.debug('<<< Exiting toString()');
 		return this._lines.join('\n');
 	}
 }

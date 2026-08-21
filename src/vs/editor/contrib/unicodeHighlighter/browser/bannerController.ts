@@ -3,6 +3,7 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 import './bannerController.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { localize } from '../../../../nls.js';
 import { $, append, clearNode } from '../../../../base/browser/dom.js';
 import { ActionBar } from '../../../../base/browser/ui/actionbar/actionbar.js';
@@ -26,16 +27,20 @@ export class BannerController extends Disposable {
 		@IInstantiationService private readonly instantiationService: IInstantiationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},instantiationService=${instantiationService})`);
 
 		this.banner = this._register(this.instantiationService.createInstance(Banner));
 	}
 
 	public hide() {
+		consoleObservableLogger.debug('>>> Entering hide()');
 		this._editor.setBanner(null, 0);
 		this.banner.clear();
+		consoleObservableLogger.debug('<<< Exiting hide()');
 	}
 
 	public show(item: IBannerItem) {
+		consoleObservableLogger.debug(`>>> Entering show(item=${item})`);
 		this.banner.show({
 			...item,
 			onClose: () => {
@@ -44,6 +49,7 @@ export class BannerController extends Disposable {
 			}
 		});
 		this._editor.setBanner(this.banner.element, BANNER_ELEMENT_HEIGHT);
+		consoleObservableLogger.debug(`<<< Exiting show(item=${item})`);
 	}
 }
 
@@ -60,13 +66,17 @@ class Banner extends Disposable {
 		@IMarkdownRendererService private readonly markdownRendererService: IMarkdownRendererService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(instantiationService=${instantiationService},markdownRendererService=${markdownRendererService})`);
 
 		this.element = $('div.editor-banner');
 		this.element.tabIndex = 0;
+		consoleObservableLogger.debug(`constructor(instantiationService=${instantiationService},markdownRendererService=${markdownRendererService}): element → ${element}`);
 	}
 
 	private getAriaLabel(item: IBannerItem): string | undefined {
 		if (item.ariaLabel) {
+			consoleObservableLogger.debug(`>>> Entering getAriaLabel(item=${item})`);
+			consoleObservableLogger.debug(`<<< Exiting getAriaLabel(item=${item})`);
 			return item.ariaLabel;
 		}
 		if (typeof item.message === 'string') {
@@ -78,8 +88,12 @@ class Banner extends Disposable {
 
 	private getBannerMessage(message: MarkdownString | string): HTMLElement {
 		if (typeof message === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getBannerMessage(message=${message})`);
 			const element = $('span');
 			element.innerText = message;
+			consoleObservableLogger.debug(`getBannerMessage(message=${message}): element → ${element}`);
+			consoleObservableLogger.debug(`<<< Exiting getBannerMessage(message=${message})`);
+			consoleObservableLogger.debug(`getBannerMessage(message=${message}): element.innerText → ${element.innerText}`);
 			return element;
 		}
 
@@ -87,7 +101,9 @@ class Banner extends Disposable {
 	}
 
 	public clear() {
+		consoleObservableLogger.debug('>>> Entering clear()');
 		clearNode(this.element);
+		consoleObservableLogger.debug('<<< Exiting clear()');
 	}
 
 	public show(item: IBannerItem) {
@@ -96,12 +112,14 @@ class Banner extends Disposable {
 
 		// Banner aria label
 		const ariaLabel = this.getAriaLabel(item);
+		consoleObservableLogger.debug(`show(item=${item}): ariaLabel → ${ariaLabel}`);
 		if (ariaLabel) {
 			this.element.setAttribute('aria-label', ariaLabel);
 		}
 
 		// Icon
 		const iconContainer = append(this.element, $('div.icon-container'));
+		consoleObservableLogger.debug(`show(item=${item}): iconContainer → ${iconContainer}`);
 		iconContainer.setAttribute('aria-hidden', 'true');
 
 		if (item.icon) {
@@ -110,6 +128,7 @@ class Banner extends Disposable {
 
 		// Message
 		const messageContainer = append(this.element, $('div.message-container'));
+		consoleObservableLogger.debug(`show(item=${item}): messageContainer → ${messageContainer}`);
 		messageContainer.setAttribute('aria-hidden', 'true');
 		messageContainer.appendChild(this.getBannerMessage(item.message));
 
@@ -123,6 +142,7 @@ class Banner extends Disposable {
 
 		// Action
 		const actionBarContainer = append(this.element, $('div.action-container'));
+		consoleObservableLogger.debug(`show(item=${item}): actionBarContainer → ${actionBarContainer}`);
 		this.actionBar = this._register(new ActionBar(actionBarContainer));
 		this.actionBar.push(this._register(
 			new Action(

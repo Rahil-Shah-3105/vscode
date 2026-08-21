@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -25,12 +26,16 @@ export function toSessionReferenceModelRepresentation(label: string, sessionReso
 		`Session resource: ${sessionResource.toString()}`,
 	];
 	if (trajectoryPath) {
+		consoleObservableLogger.debug(`>>> Entering toSessionReferenceModelRepresentation(label=${label},sessionResource=${sessionResource},trajectoryPath=${trajectoryPath})`);
+		consoleObservableLogger.debug(`<<< Exiting toSessionReferenceModelRepresentation(label=${label},sessionResource=${sessionResource},trajectoryPath=${trajectoryPath})`);
 		lines.push(`Session events file attached: ${trajectoryPath}`);
 	}
 	return lines.join('\n');
 }
 
 export function toSessionReferenceAttachmentMeta(sessionResource: URI): NonNullable<SimpleMessageAttachment['_meta']> {
+	consoleObservableLogger.debug(`>>> Entering toSessionReferenceAttachmentMeta(sessionResource=${sessionResource})`);
+	consoleObservableLogger.debug(`<<< Exiting toSessionReferenceAttachmentMeta(sessionResource=${sessionResource})`);
 	return {
 		[AgentHostSessionReferenceAttachmentMetadataKey]: {
 			sessionResource: sessionResource.toString(),
@@ -41,10 +46,14 @@ export function toSessionReferenceAttachmentMeta(sessionResource: URI): NonNulla
 
 export function restoreSessionReferenceVariableEntryFromAttachment(attachment: SimpleMessageAttachment): IChatRequestSessionReferenceVariableEntry | undefined {
 	if (attachment.displayKind !== AgentHostSessionReferenceAttachmentDisplayKind) {
+		consoleObservableLogger.debug(`>>> Entering restoreSessionReferenceVariableEntryFromAttachment(attachment=${attachment})`);
+		consoleObservableLogger.error(`Exception in restoreSessionReferenceVariableEntryFromAttachment(attachment=${attachment}): (no error binding)`);
+		consoleObservableLogger.debug(`<<< Exiting restoreSessionReferenceVariableEntryFromAttachment(attachment=${attachment})`);
 		return undefined;
 	}
 
 	const metadata = getSessionReferenceAttachmentMetadata(attachment);
+	consoleObservableLogger.debug(`restoreSessionReferenceVariableEntryFromAttachment(attachment=${attachment}): metadata → ${metadata}`);
 	if (!metadata) {
 		return undefined;
 	}
@@ -66,13 +75,17 @@ export function restoreSessionReferenceVariableEntryFromAttachment(attachment: S
 function getSessionReferenceAttachmentMetadata(attachment: SimpleMessageAttachment): IAgentHostSessionReferenceAttachmentMetadata | undefined {
 	const meta = attachment._meta;
 	if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
+		consoleObservableLogger.debug(`>>> Entering getSessionReferenceAttachmentMetadata(attachment=${attachment})`);
+		consoleObservableLogger.debug(`<<< Exiting getSessionReferenceAttachmentMetadata(attachment=${attachment})`);
 		return undefined;
 	}
 	const metadata = meta[AgentHostSessionReferenceAttachmentMetadataKey];
+	consoleObservableLogger.debug(`getSessionReferenceAttachmentMetadata(attachment=${attachment}): metadata → ${metadata}`);
 	if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
 		return undefined;
 	}
 	const typedMetadata = metadata as Partial<IAgentHostSessionReferenceAttachmentMetadata>;
+	consoleObservableLogger.debug(`getSessionReferenceAttachmentMetadata(attachment=${attachment}): typedMetadata → ${typedMetadata}`);
 	const sessionResource = typedMetadata.sessionResource;
 	if (typeof sessionResource !== 'string') {
 		return undefined;
@@ -88,5 +101,7 @@ function getSessionReferenceAttachmentMetadata(attachment: SimpleMessageAttachme
 }
 
 export function isSessionReferenceTrajectoryAttachment(attachment: { readonly displayKind?: string }): boolean {
+	consoleObservableLogger.debug(`>>> Entering isSessionReferenceTrajectoryAttachment(attachment=${attachment})`);
+	consoleObservableLogger.debug(`<<< Exiting isSessionReferenceTrajectoryAttachment(attachment=${attachment})`);
 	return attachment.displayKind === AgentHostSessionReferenceTrajectoryAttachmentDisplayKind;
 }

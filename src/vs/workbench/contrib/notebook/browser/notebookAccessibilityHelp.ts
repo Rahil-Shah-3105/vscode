@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,11 +21,14 @@ export class NotebookAccessibilityHelp implements IAccessibleViewImplementation 
 	readonly when = ContextKeyExpr.and(NOTEBOOK_EDITOR_FOCUSED, IS_COMPOSITE_NOTEBOOK.negate());
 	readonly type: AccessibleViewType = AccessibleViewType.Help;
 	getProvider(accessor: ServicesAccessor) {
+		consoleObservableLogger.debug(`>>> Entering getProvider(accessor=${accessor})`);
 		const activeEditor = accessor.get(ICodeEditorService).getActiveCodeEditor()
 			|| accessor.get(ICodeEditorService).getFocusedCodeEditor()
 			|| accessor.get(IEditorService).activeEditorPane;
 
+		consoleObservableLogger.debug(`getProvider(accessor=${accessor}): activeEditor → ${activeEditor}`);
 		if (!activeEditor) {
+		consoleObservableLogger.debug(`<<< Exiting getProvider(accessor=${accessor})`);
 			return;
 		}
 		return getAccessibilityHelpProvider(accessor, activeEditor);
@@ -32,6 +36,8 @@ export class NotebookAccessibilityHelp implements IAccessibleViewImplementation 
 }
 
 function getAccessibilityHelpText(): string {
+	consoleObservableLogger.debug('>>> Entering getAccessibilityHelpText()');
+	consoleObservableLogger.debug('<<< Exiting getAccessibilityHelpText()');
 	return [
 		localize('notebook.overview', 'The notebook view is a collection of code and markdown cells. Code cells can be executed and will produce output directly below the cell.'),
 		localize('notebook.cell.edit', 'The Edit Cell command{0} will focus on the cell input.', '<keybinding:notebook.cell.edit>'),
@@ -47,7 +53,9 @@ function getAccessibilityHelpText(): string {
 }
 
 function getAccessibilityHelpProvider(accessor: ServicesAccessor, editor: ICodeEditor | IVisibleEditorPane) {
+	consoleObservableLogger.debug(`>>> Entering getAccessibilityHelpProvider(accessor=${accessor},editor=${editor})`);
 	const helpText = getAccessibilityHelpText();
+	consoleObservableLogger.debug(`<<< Exiting getAccessibilityHelpProvider(accessor=${accessor},editor=${editor})`);
 	return new AccessibleContentProvider(
 		AccessibleViewProviderId.Notebook,
 		{ type: AccessibleViewType.Help },

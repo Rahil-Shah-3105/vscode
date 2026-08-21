@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -137,6 +138,8 @@ export class ContiguousTokensEditing {
 
 export function toUint32Array(arr: Uint32Array | ArrayBuffer): Uint32Array<ArrayBuffer> {
 	if (arr instanceof Uint32Array) {
+		consoleObservableLogger.debug(`>>> Entering toUint32Array(arr=${arr})`);
+		consoleObservableLogger.debug(`<<< Exiting toUint32Array(arr=${arr})`);
 		return arr as Uint32Array<ArrayBuffer>;
 	} else {
 		return new Uint32Array<ArrayBuffer>(arr);

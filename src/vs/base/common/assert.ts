@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -20,17 +21,23 @@ import { BugIndicatingError, onUnexpectedError } from './errors.js';
  * Thus, the `assert(...)` function should be used instead.
  */
 export function ok(value?: unknown, message?: string) {
+	consoleObservableLogger.debug(`>>> Entering ok(value=${value},message=${message})`);
 	if (!value) {
+		consoleObservableLogger.debug(`<<< Exiting ok(value=${value},message=${message})`);
 		throw new Error(message ? `Assertion failed (${message})` : 'Assertion Failed');
 	}
 }
 
 export function assertNever(value: never, message = 'Unreachable'): never {
+	consoleObservableLogger.debug(`>>> Entering assertNever(value=${value},message=${message})`);
+	consoleObservableLogger.debug(`<<< Exiting assertNever(value=${value},message=${message})`);
 	throw new Error(message);
 }
 
 export function softAssertNever(value: never): void {
+	consoleObservableLogger.debug(`>>> Entering softAssertNever(value=${value})`);
 	// no-op
+	consoleObservableLogger.debug(`<<< Exiting softAssertNever(value=${value})`);
 }
 
 /**
@@ -60,7 +67,9 @@ export function assert(
  */
 export function softAssert(condition: boolean, message = 'Soft Assertion Failed'): void {
 	if (!condition) {
+		consoleObservableLogger.debug(`>>> Entering softAssert(condition=${condition},message=${message})`);
 		onUnexpectedError(new BugIndicatingError(message));
+		consoleObservableLogger.debug(`<<< Exiting softAssert(condition=${condition},message=${message})`);
 	}
 }
 

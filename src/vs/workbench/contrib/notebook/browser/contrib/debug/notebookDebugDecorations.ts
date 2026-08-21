@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -34,13 +35,16 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 		@INotebookExecutionStateService private readonly _notebookExecutionStateService: INotebookExecutionStateService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_debugService=${_debugService},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 
 		const delayer = this._register(new Delayer(200));
+		consoleObservableLogger.debug(`constructor(_notebookEditor=${_notebookEditor},_debugService=${_debugService},_notebookExecutionStateService=${_notebookExecutionStateService}): delayer → ${delayer}`);
 		this._register(_debugService.getModel().onDidChangeCallStack(() => this.updateExecutionDecorations()));
 		this._register(_debugService.getViewModel().onDidFocusStackFrame(() => this.updateExecutionDecorations()));
 		this._register(_notebookExecutionStateService.onDidChangeExecution(e => {
 			if (e.type === NotebookExecutionType.cell && this._notebookEditor.textModel && e.affectsNotebook(this._notebookEditor.textModel.uri)) {
 				delayer.trigger(() => this.updateExecutionDecorations());
+				consoleObservableLogger.debug(`<<< Exiting constructor(_notebookEditor=${_notebookEditor},_debugService=${_debugService},_notebookExecutionStateService=${_notebookExecutionStateService})`);
 			}
 		}));
 	}
@@ -54,18 +58,23 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 		let focusedFrameCellAndRange: ICellAndRange | undefined = undefined;
 
 		const getNotebookCellAndRange = (sf: IStackFrame): ICellAndRange | undefined => {
+			consoleObservableLogger.debug('>>> Entering updateExecutionDecorations()');
 			const parsed = CellUri.parse(sf.source.uri);
+			consoleObservableLogger.debug(`>>> Entering getNotebookCellAndRange(sf=${sf})`);
 			if (parsed && parsed.notebook.toString() === this._notebookEditor.textModel?.uri.toString()) {
 				return { handle: parsed.handle, range: sf.range };
 			}
+			consoleObservableLogger.debug('<<< Exiting updateExecutionDecorations()');
 			return undefined;
 		};
 
 		for (const session of this._debugService.getModel().getSessions()) {
 			for (const thread of session.getAllThreads()) {
 				const topFrame = thread.getTopStackFrame();
+				consoleObservableLogger.debug(`updateExecutionDecorations(): topFrame → ${topFrame}`);
 				if (topFrame) {
 					const notebookCellAndRange = getNotebookCellAndRange(topFrame);
+					consoleObservableLogger.debug(`updateExecutionDecorations(): notebookCellAndRange → ${notebookCellAndRange}`);
 					if (notebookCellAndRange) {
 						topFrameCellsAndRanges.push(notebookCellAndRange);
 						exes?.delete(notebookCellAndRange.handle);
@@ -75,10 +84,12 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 		}
 
 		const focusedFrame = this._debugService.getViewModel().focusedStackFrame;
+		consoleObservableLogger.debug(`updateExecutionDecorations(): focusedFrame → ${focusedFrame}`);
 		if (focusedFrame && focusedFrame.thread.stopped) {
 			const thisFocusedFrameCellAndRange = getNotebookCellAndRange(focusedFrame);
 			if (thisFocusedFrameCellAndRange &&
 				!topFrameCellsAndRanges.some(topFrame => topFrame.handle === thisFocusedFrameCellAndRange?.handle && Range.equalsRange(topFrame.range, thisFocusedFrameCellAndRange?.range))) {
+				consoleObservableLogger.debug(`updateExecutionDecorations(): thisFocusedFrameCellAndRange → ${thisFocusedFrameCellAndRange}`);
 				focusedFrameCellAndRange = thisFocusedFrameCellAndRange;
 				exes?.delete(focusedFrameCellAndRange.handle);
 			}
@@ -97,6 +108,7 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 
 	private setTopFrameDecoration(handlesAndRanges: ICellAndRange[]): void {
 		const newDecorations: INotebookDeltaCellDecoration[] = handlesAndRanges.map(({ handle, range }) => {
+			consoleObservableLogger.debug(`>>> Entering setTopFrameDecoration(handlesAndRanges=${handlesAndRanges})`);
 			const options: INotebookCellDecorationOptions = {
 				overviewRuler: {
 					color: topStackFrameColor,
@@ -117,6 +129,7 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 	private setFocusedFrameDecoration(focusedFrameCellAndRange: ICellAndRange | undefined): void {
 		let newDecorations: INotebookDeltaCellDecoration[] = [];
 		if (focusedFrameCellAndRange) {
+			consoleObservableLogger.debug(`>>> Entering setFocusedFrameDecoration(focusedFrameCellAndRange=${focusedFrameCellAndRange})`);
 			const options: INotebookCellDecorationOptions = {
 				overviewRuler: {
 					color: focusedStackFrameColor,
@@ -135,6 +148,7 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 	}
 
 	private setExecutingCellDecorations(handles: number[]): void {
+		consoleObservableLogger.debug(`>>> Entering setExecutingCellDecorations(handles=${handles})`);
 		const newDecorations: INotebookDeltaCellDecoration[] = handles.map(handle => {
 			const options: INotebookCellDecorationOptions = {
 				overviewRuler: {
@@ -151,6 +165,7 @@ export class PausedCellDecorationContribution extends Disposable implements INot
 		});
 
 		this._executingCellDecorations = this._notebookEditor.deltaCellDecorations(this._executingCellDecorations, newDecorations);
+		consoleObservableLogger.debug(`<<< Exiting setExecutingCellDecorations(handles=${handles})`);
 	}
 }
 
@@ -167,16 +182,20 @@ export class NotebookBreakpointDecorations extends Disposable implements INotebo
 		@IConfigurationService private readonly _configService: IConfigurationService,
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(_notebookEditor=${_notebookEditor},_debugService=${_debugService},_configService=${_configService})`);
 		this._register(_debugService.getModel().onDidChangeBreakpoints(() => this.updateDecorations()));
 		this._register(_configService.onDidChangeConfiguration(e => e.affectsConfiguration('debug.showBreakpointsInOverviewRuler') && this.updateDecorations()));
 	}
 
 	private updateDecorations(): void {
 		const enabled = this._configService.getValue('debug.showBreakpointsInOverviewRuler');
+		consoleObservableLogger.debug(`updateDecorations(): enabled → ${enabled}`);
 		const newDecorations = enabled ?
 			this._debugService.getModel().getBreakpoints().map(breakpoint => {
+				consoleObservableLogger.debug('>>> Entering updateDecorations()');
 				const parsed = CellUri.parse(breakpoint.uri);
 				if (!parsed || parsed.notebook.toString() !== this._notebookEditor.textModel!.uri.toString()) {
+					consoleObservableLogger.debug(`updateDecorations(): parsed → ${parsed}`);
 					return null;
 				}
 
@@ -188,6 +207,7 @@ export class NotebookBreakpointDecorations extends Disposable implements INotebo
 						position: NotebookOverviewRulerLane.Left
 					}
 				};
+				consoleObservableLogger.debug('<<< Exiting updateDecorations()');
 				return { handle: parsed.handle, options };
 			}).filter(x => !!x) as INotebookDeltaCellDecoration[]
 			: [];

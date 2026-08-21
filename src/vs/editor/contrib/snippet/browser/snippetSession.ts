@@ -8,6 +8,7 @@ import { CharCode } from '../../../../base/common/charCode.js';
 import { dispose } from '../../../../base/common/lifecycle.js';
 import { getLeadingWhitespace } from '../../../../base/common/strings.js';
 import './snippetSession.css';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IActiveCodeEditor } from '../../../browser/editorBrowser.js';
 import { EditorOption } from '../../../common/config/editorOptions.js';
 import { EditOperation, ISingleEditOperation } from '../../../common/core/editOperation.js';
@@ -45,16 +46,22 @@ export class OneSnippet {
 		private readonly _snippet: TextmateSnippet,
 		private readonly _snippetLineLeadingWhitespace: string
 	) {
+		consoleObservableLogger.debug(`>>> Entering constructor(_editor=${_editor},_snippet=${_snippet},_snippetLineLeadingWhitespace=${_snippetLineLeadingWhitespace})`);
 		this._placeholderGroups = groupBy(_snippet.placeholders, Placeholder.compareByIndex);
 		this._placeholderGroupsIdx = -1;
+		consoleObservableLogger.debug(`constructor(_editor=${_editor},_snippet=${_snippet},_snippetLineLeadingWhitespace=${_snippetLineLeadingWhitespace}): this._placeholderGroupsIdx → ${this._placeholderGroupsIdx}`);
 	}
 
 	initialize(textChange: TextChange): void {
+		consoleObservableLogger.debug(`>>> Entering initialize(textChange=${textChange})`);
+		consoleObservableLogger.debug(`initialize(textChange=${textChange}): this._offset → ${this._offset}`);
 		this._offset = textChange.newPosition;
 	}
 
 	dispose(): void {
 		if (this._placeholderDecorations) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			this._editor.removeDecorations([...this._placeholderDecorations.values()]);
 		}
 		this._placeholderGroups.length = 0;
@@ -63,6 +70,7 @@ export class OneSnippet {
 	private _initDecorations(): void {
 
 		if (this._offset === -1) {
+			consoleObservableLogger.debug('>>> Entering _initDecorations()');
 			throw new Error(`Snippet not initialized!`);
 		}
 
@@ -74,30 +82,37 @@ export class OneSnippet {
 		this._placeholderDecorations = new Map<Placeholder, string>();
 		const model = this._editor.getModel();
 
+		consoleObservableLogger.debug(`_initDecorations(): model → ${model}`);
 		this._editor.changeDecorations(accessor => {
 			// create a decoration for each placeholder
 			for (const placeholder of this._snippet.placeholders) {
 				const placeholderOffset = this._snippet.offset(placeholder);
+				consoleObservableLogger.debug(`_initDecorations(): placeholderOffset → ${placeholderOffset}`);
 				const placeholderLen = this._snippet.fullLen(placeholder);
 				const range = Range.fromPositions(
 					model.getPositionAt(this._offset + placeholderOffset),
 					model.getPositionAt(this._offset + placeholderOffset + placeholderLen)
 				);
 				const options = placeholder.isFinalTabstop ? OneSnippet._decor.inactiveFinal : OneSnippet._decor.inactive;
+				consoleObservableLogger.debug(`_initDecorations(): placeholderLen → ${placeholderLen}`);
 				const handle = accessor.addDecoration(range, options);
 				this._placeholderDecorations!.set(placeholder, handle);
+				consoleObservableLogger.debug(`_initDecorations(): handle → ${handle}`);
 			}
 		});
 	}
 
 	move(fwd: boolean | undefined): Selection[] {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering move(fwd=${fwd})`);
+			consoleObservableLogger.debug(`<<< Exiting move(fwd=${fwd})`);
 			return [];
 		}
 
 		this._initDecorations();
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`move(fwd=${fwd}): model → ${model}`);
 
 		// Transform placeholder text if necessary
 		if (this._placeholderGroupsIdx >= 0) {
@@ -110,7 +125,9 @@ export class OneSnippet {
 					const range = id ? model.getDecorationRange(id) : null;
 					if (range) {
 						const currentValue = model.getValueInRange(range);
+						consoleObservableLogger.debug(`move(fwd=${fwd}): currentValue → ${currentValue}`);
 						const transformedValueLines = placeholder.transform.resolve(currentValue).split(/\r\n|\r|\n/);
+						consoleObservableLogger.debug(`move(fwd=${fwd}): transformedValueLines → ${transformedValueLines}`);
 						// fix indentation for transformed lines
 						for (let i = 1; i < transformedValueLines.length; i++) {
 							transformedValueLines[i] = model.normalizeIndentation(this._snippetLineLeadingWhitespace + transformedValueLines[i]);
@@ -126,6 +143,7 @@ export class OneSnippet {
 		}
 
 		let couldSkipThisPlaceholder = false;
+		consoleObservableLogger.debug(`move(fwd=${fwd}): couldSkipThisPlaceholder → ${couldSkipThisPlaceholder}`);
 		if (fwd === true && this._placeholderGroupsIdx < this._placeholderGroups.length - 1) {
 			this._placeholderGroupsIdx += 1;
 			couldSkipThisPlaceholder = true;
@@ -150,8 +168,10 @@ export class OneSnippet {
 			// Special case #2: placeholders enclosing active placeholders
 			const selections: Selection[] = [];
 			for (const placeholder of this._placeholderGroups[this._placeholderGroupsIdx]) {
+				consoleObservableLogger.debug(`move(fwd=${fwd}): activePlaceholders → ${activePlaceholders}`);
 				const id = this._placeholderDecorations!.get(placeholder);
 				const range = id ? model.getDecorationRange(id) : null;
+				consoleObservableLogger.debug(`move(fwd=${fwd}): range → ${range}`);
 
 				// consider to skip this placeholder index when the decoration
 				// range is empty but when the placeholder wasn't. that's a strong
@@ -168,6 +188,7 @@ export class OneSnippet {
 
 				for (const enclosingPlaceholder of this._snippet.enclosingPlaceholders(placeholder)) {
 					const id = this._placeholderDecorations!.get(enclosingPlaceholder);
+					consoleObservableLogger.debug(`move(fwd=${fwd}): id → ${id}`);
 					if (id) {
 						accessor.changeDecorationOptions(id, enclosingPlaceholder.isFinalTabstop ? OneSnippet._decor.activeFinal : OneSnippet._decor.active);
 						activePlaceholders.add(enclosingPlaceholder);
@@ -194,10 +215,13 @@ export class OneSnippet {
 		// when its tracking decoration is empty. This also applies to all
 		// potential parent placeholders
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`_hasPlaceholderBeenCollapsed(placeholder=${placeholder}): model → ${model}`);
 		let marker: Marker | undefined = placeholder;
 		while (marker) {
+			consoleObservableLogger.debug(`>>> Entering _hasPlaceholderBeenCollapsed(placeholder=${placeholder})`);
 			if (marker instanceof Placeholder) {
 				const id = this._placeholderDecorations!.get(marker);
+				consoleObservableLogger.debug(`_hasPlaceholderBeenCollapsed(placeholder=${placeholder}): id → ${id}`);
 				const range = id ? model.getDecorationRange(id) : null;
 				if ((!range || range.isEmpty()) && marker.toString().length > 0) {
 					return true;
@@ -209,14 +233,20 @@ export class OneSnippet {
 	}
 
 	get isAtFirstPlaceholder() {
+		consoleObservableLogger.debug('>>> Entering isAtFirstPlaceholder()');
+		consoleObservableLogger.debug('<<< Exiting isAtFirstPlaceholder()');
 		return this._placeholderGroupsIdx <= 0 || this._placeholderGroups.length === 0;
 	}
 
 	get isAtLastPlaceholder() {
+		consoleObservableLogger.debug('>>> Entering isAtLastPlaceholder()');
+		consoleObservableLogger.debug('<<< Exiting isAtLastPlaceholder()');
 		return this._placeholderGroupsIdx === this._placeholderGroups.length - 1;
 	}
 
 	get hasPlaceholder() {
+		consoleObservableLogger.debug('>>> Entering hasPlaceholder()');
+		consoleObservableLogger.debug('<<< Exiting hasPlaceholder()');
 		return this._snippet.placeholders.length > 0;
 	}
 
@@ -240,6 +270,7 @@ export class OneSnippet {
 	}
 
 	computePossibleSelections() {
+		consoleObservableLogger.debug('>>> Entering computePossibleSelections()');
 		const result = new Map<number, Range[]>();
 		for (const placeholdersWithEqualIndex of this._placeholderGroups) {
 			let ranges: Range[] | undefined;
@@ -256,7 +287,9 @@ export class OneSnippet {
 				}
 
 				const id = this._placeholderDecorations!.get(placeholder)!;
+				consoleObservableLogger.debug(`computePossibleSelections(): id → ${id}`);
 				const range = this._editor.getModel().getDecorationRange(id);
+				consoleObservableLogger.debug(`computePossibleSelections(): range → ${range}`);
 				if (!range) {
 					// one of the placeholder lost its decoration and
 					// therefore we bail out and pretend the placeholder
@@ -268,6 +301,7 @@ export class OneSnippet {
 				ranges.push(range);
 			}
 		}
+		consoleObservableLogger.debug(`computePossibleSelections(): result → ${result}`);
 		return result;
 	}
 
@@ -306,9 +340,11 @@ export class OneSnippet {
 	merge(others: OneSnippet[]): void {
 
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`merge(others=${others}): model → ${model}`);
 		this._nestingLevel *= 10;
 
 		this._editor.changeDecorations(accessor => {
+		consoleObservableLogger.debug(`>>> Entering merge(others=${others})`);
 
 			// For each active placeholder take one snippet and merge it
 			// in that the placeholder (can be many for `$1foo$1foo`). Because
@@ -316,6 +352,7 @@ export class OneSnippet {
 			// elements from the beginning of the array
 			for (const placeholder of this._placeholderGroups[this._placeholderGroupsIdx]) {
 				const nested = others.shift()!;
+				consoleObservableLogger.debug(`merge(others=${others}): nested → ${nested}`);
 				console.assert(nested._offset !== -1);
 				console.assert(!nested._placeholderDecorations);
 
@@ -336,6 +373,7 @@ export class OneSnippet {
 				// Remove the placeholder at which position are inserting
 				// the snippet and also remove its decoration.
 				const id = this._placeholderDecorations!.get(placeholder)!;
+				consoleObservableLogger.debug(`merge(others=${others}): id → ${id}`);
 				accessor.removeDecoration(id);
 				this._placeholderDecorations!.delete(placeholder);
 
@@ -343,12 +381,15 @@ export class OneSnippet {
 				// how and if it grows/shrinks.
 				for (const placeholder of nested._snippet.placeholders) {
 					const placeholderOffset = nested._snippet.offset(placeholder);
+					consoleObservableLogger.debug(`merge(others=${others}): placeholderOffset → ${placeholderOffset}`);
 					const placeholderLen = nested._snippet.fullLen(placeholder);
 					const range = Range.fromPositions(
 						model.getPositionAt(nested._offset + placeholderOffset),
 						model.getPositionAt(nested._offset + placeholderOffset + placeholderLen)
 					);
 					const handle = accessor.addDecoration(range, OneSnippet._decor.inactive);
+					consoleObservableLogger.debug(`merge(others=${others}): placeholderLen → ${placeholderLen}`);
+					consoleObservableLogger.debug(`merge(others=${others}): handle → ${handle}`);
 					this._placeholderDecorations!.set(placeholder, handle);
 				}
 			}
@@ -362,17 +403,25 @@ export class OneSnippet {
 			// Last, re-create the placeholder groups by sorting placeholders by their index.
 			this._placeholderGroups = groupBy(this._snippet.placeholders, Placeholder.compareByIndex);
 		});
+		consoleObservableLogger.debug(`<<< Exiting merge(others=${others})`);
+		consoleObservableLogger.debug(`>>> Entering merge(template=${template},options=${options})`);
+		const startTime: number = Date.now();
+		consoleObservableLogger.info(`merge(template,options)=${template},${options}: update operation took ${Date.now() - startTime} ms`);
+		consoleObservableLogger.debug(`<<< Exiting merge(template=${template},options=${options})`);
 	}
 
 	private _renormalizePlaceholderIndices(): void {
 		const placeholders = this._snippet.placeholders;
 		const uniqueIndices = new Set<number>();
+		consoleObservableLogger.debug(`_renormalizePlaceholderIndices(): uniqueIndices → ${uniqueIndices}`);
+		consoleObservableLogger.debug('>>> Entering _renormalizePlaceholderIndices()');
 		for (const placeholder of placeholders) {
 			if (!placeholder.isFinalTabstop) {
 				uniqueIndices.add(placeholder.index);
 			}
 		}
 		const sorted = [...uniqueIndices].sort((a, b) => a - b);
+		consoleObservableLogger.debug(`_renormalizePlaceholderIndices(): sorted → ${sorted}`);
 		const remap = new Map<number, number>();
 		for (let i = 0; i < sorted.length; i++) {
 			remap.set(sorted[i], i + 1);
@@ -383,19 +432,24 @@ export class OneSnippet {
 			}
 		}
 		this._nestingLevel = 1;
+		consoleObservableLogger.debug(`_renormalizePlaceholderIndices(): remap → ${remap}`);
 	}
 
 	getEnclosingRange(): Range | undefined {
 		let result: Range | undefined;
 		const model = this._editor.getModel();
+		consoleObservableLogger.debug(`getEnclosingRange(): model → ${model}`);
+		consoleObservableLogger.debug('>>> Entering getEnclosingRange()');
 		for (const decorationId of this._placeholderDecorations!.values()) {
 			const placeholderRange = model.getDecorationRange(decorationId) ?? undefined;
 			if (!result) {
+				consoleObservableLogger.debug(`getEnclosingRange(): placeholderRange → ${placeholderRange}`);
 				result = placeholderRange;
 			} else {
 				result = result.plusRange(placeholderRange!);
 			}
 		}
+		consoleObservableLogger.debug('<<< Exiting getEnclosingRange()');
 		return result;
 	}
 }
@@ -426,12 +480,15 @@ export class SnippetSession {
 
 	static adjustWhitespace(model: ITextModel, position: IPosition, adjustIndentation: boolean, snippet: TextmateSnippet, filter?: Set<Marker>): string {
 		const line = model.getLineContent(position.lineNumber);
+		consoleObservableLogger.debug(`adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter}): line → ${line}`);
 		const lineLeadingWhitespace = getLeadingWhitespace(line, 0, position.column - 1);
+		consoleObservableLogger.debug(`adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter}): lineLeadingWhitespace → ${lineLeadingWhitespace}`);
 
 		// the snippet as inserted
 		let snippetTextString: string | undefined;
 
 		snippet.walk(marker => {
+			consoleObservableLogger.debug(`>>> Entering adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter})`);
 			// all text elements that are not inside choice
 			if (!(marker instanceof Text) || marker.parent instanceof Choice) {
 				return true;
@@ -443,6 +500,7 @@ export class SnippetSession {
 			}
 
 			const lines = marker.value.split(/\r\n|\r|\n/);
+			consoleObservableLogger.debug(`adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter}): lines → ${lines}`);
 
 			if (adjustIndentation) {
 				// adjust indentation of snippet test
@@ -450,6 +508,7 @@ export class SnippetSession {
 				// -all N+1 lines get extra-indented and normalized
 				// -the text start get extra-indented and normalized when following a linebreak
 				const offset = snippet.offset(marker);
+				consoleObservableLogger.debug(`adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter}): offset → ${offset}`);
 				if (offset === 0) {
 					// snippet start
 					lines[0] = model.normalizeIndentation(lines[0]);
@@ -458,6 +517,7 @@ export class SnippetSession {
 					// check if text start is after a linebreak
 					snippetTextString = snippetTextString ?? snippet.toString();
 					const prevChar = snippetTextString.charCodeAt(offset - 1);
+					consoleObservableLogger.debug(`adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter}): prevChar → ${prevChar}`);
 					if (prevChar === CharCode.LineFeed || prevChar === CharCode.CarriageReturn) {
 						lines[0] = model.normalizeIndentation(lineLeadingWhitespace + lines[0]);
 					}
@@ -468,9 +528,11 @@ export class SnippetSession {
 			}
 
 			const newValue = lines.join(model.getEOL());
+			consoleObservableLogger.debug(`adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter}): newValue → ${newValue}`);
 			if (newValue !== marker.value) {
 				marker.parent.replace(marker, [new Text(newValue)]);
 				snippetTextString = undefined;
+			consoleObservableLogger.debug(`<<< Exiting adjustWhitespace(model=${model},position=${position},adjustIndentation=${adjustIndentation},snippet=${snippet},filter=${filter})`);
 			}
 			return true;
 		});
@@ -480,6 +542,7 @@ export class SnippetSession {
 
 	static adjustSelection(model: ITextModel, selection: Selection, overwriteBefore: number, overwriteAfter: number): Selection {
 		if (overwriteBefore !== 0 || overwriteAfter !== 0) {
+			consoleObservableLogger.debug(`>>> Entering adjustSelection(model=${model},selection=${selection},overwriteBefore=${overwriteBefore},overwriteAfter=${overwriteAfter})`);
 			// overwrite[Before|After] is compute using the position, not the whole
 			// selection. therefore we adjust the selection around that position
 			const { positionLineNumber, positionColumn } = selection;
@@ -691,11 +754,15 @@ export class SnippetSession {
 	}
 
 	_logInfo(): string {
+		consoleObservableLogger.debug('>>> Entering _logInfo()');
+		consoleObservableLogger.debug('<<< Exiting _logInfo()');
 		return `template="${this._template}", merged_templates="${this._templateMerges.join(' -> ')}"`;
 	}
 
 	insert(editReason?: TextModelEditSource): void {
 		if (!this._editor.hasModel()) {
+			consoleObservableLogger.debug(`>>> Entering insert(editReason=${editReason})`);
+			consoleObservableLogger.debug(`<<< Exiting insert(editReason=${editReason})`);
 			return;
 		}
 
@@ -706,11 +773,13 @@ export class SnippetSession {
 
 		this._snippets = snippets;
 
+		consoleObservableLogger.debug(`insert(editReason=${editReason}): this._snippets → ${this._snippets}`);
 		this._editor.executeEdits(editReason ?? EditSources.snippet(), edits, _undoEdits => {
 			// Sometimes, the text buffer will remove automatic whitespace when doing any edits,
 			// so we need to look only at the undo edits relevant for us.
 			// Our edits have an identifier set so that's how we can distinguish them
 			const undoEdits = _undoEdits.filter(edit => !!edit.identifier);
+			consoleObservableLogger.debug(`insert(editReason=${editReason}): undoEdits → ${undoEdits}`);
 			for (let idx = 0; idx < snippets.length; idx++) {
 				snippets[idx].initialize(undoEdits[idx].textChange);
 			}
@@ -737,6 +806,7 @@ export class SnippetSession {
 			// so we need to look only at the undo edits relevant for us.
 			// Our edits have an identifier set so that's how we can distinguish them
 			const undoEdits = _undoEdits.filter(edit => !!edit.identifier);
+			consoleObservableLogger.debug(`merge(template=${template},options=${options}): undoEdits → ${undoEdits}`);
 			for (let idx = 0; idx < snippets.length; idx++) {
 				snippets[idx].initialize(undoEdits[idx].textChange);
 			}
@@ -749,10 +819,12 @@ export class SnippetSession {
 			// Cursor normalization or external selection changes can collapse selections, leaving
 			// fewer nested snippets than placeholder occurrences and previously crashing the merge.
 			const canMergeSnippets = snippets.length === this._snippets.reduce((count, snippet) => count + snippet.activePlaceholderCount, 0);
+			consoleObservableLogger.debug(`merge(template=${template},options=${options}): canMergeSnippets → ${canMergeSnippets}`);
 			if (!isTrivialSnippet && canMergeSnippets) {
 				for (const snippet of this._snippets) {
 					snippet.merge(snippets);
 				}
+				consoleObservableLogger.info(`merge(template,options)=${template},${options}: update operation took ${Date.now() - startTime} ms`);
 				console.assert(snippets.length === 0);
 			}
 
@@ -766,25 +838,34 @@ export class SnippetSession {
 
 	next(): void {
 		const newSelections = this._move(true);
+		consoleObservableLogger.debug(`next(): newSelections → ${newSelections}`);
+		consoleObservableLogger.debug('>>> Entering next()');
 		if (newSelections.length > 0) {
 			this._editor.setSelections(newSelections);
 			this._editor.revealPositionInCenterIfOutsideViewport(newSelections[0].getPosition());
+			consoleObservableLogger.debug('<<< Exiting next()');
 		}
 	}
 
 	prev(): void {
 		const newSelections = this._move(false);
+		consoleObservableLogger.debug(`prev(): newSelections → ${newSelections}`);
+		consoleObservableLogger.debug('>>> Entering prev()');
 		if (newSelections.length > 0) {
 			this._editor.setSelections(newSelections);
 			this._editor.revealPositionInCenterIfOutsideViewport(newSelections[0].getPosition());
+			consoleObservableLogger.debug('<<< Exiting prev()');
 		}
 	}
 
 	private _move(fwd: boolean | undefined): Selection[] {
 		const selections: Selection[] = [];
 		for (const snippet of this._snippets) {
+			consoleObservableLogger.debug(`>>> Entering _move(fwd=${fwd})`);
 			const oneSelection = snippet.move(fwd);
 			selections.push(...oneSelection);
+			consoleObservableLogger.debug(`<<< Exiting _move(fwd=${fwd})`);
+			consoleObservableLogger.debug(`_move(fwd=${fwd}): oneSelection → ${oneSelection}`);
 		}
 		return selections;
 	}
@@ -812,10 +893,13 @@ export class SnippetSession {
 	isSelectionWithinPlaceholders(): boolean {
 
 		if (!this.hasPlaceholder) {
+			consoleObservableLogger.debug('>>> Entering isSelectionWithinPlaceholders()');
+			consoleObservableLogger.debug('<<< Exiting isSelectionWithinPlaceholders()');
 			return false;
 		}
 
 		const selections = this._editor.getSelections();
+		consoleObservableLogger.debug(`isSelectionWithinPlaceholders(): selections → ${selections}`);
 		if (selections.length < this._snippets.length) {
 			// this means we started snippet mode with N
 			// selections and have M (N > M) selections.
@@ -824,9 +908,11 @@ export class SnippetSession {
 		}
 
 		const allPossibleSelections = new Map<number, Range[]>();
+		consoleObservableLogger.debug(`isSelectionWithinPlaceholders(): allPossibleSelections → ${allPossibleSelections}`);
 		for (const snippet of this._snippets) {
 
 			const possibleSelections = snippet.computePossibleSelections();
+			consoleObservableLogger.debug(`isSelectionWithinPlaceholders(): possibleSelections → ${possibleSelections}`);
 
 			// for the first snippet find the placeholder (and its ranges)
 			// that contain at least one selection. for all remaining snippets

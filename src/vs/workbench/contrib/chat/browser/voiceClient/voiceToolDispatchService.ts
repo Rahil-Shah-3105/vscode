@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -58,6 +59,8 @@ export interface IVoiceModelSelectionResult {
 }
 
 function voiceModelReference(model: ILanguageModelChatMetadataAndIdentifier): IVoiceModelReference {
+	consoleObservableLogger.debug(`>>> Entering voiceModelReference(model=${model})`);
+	consoleObservableLogger.debug(`<<< Exiting voiceModelReference(model=${model})`);
 	return {
 		identifier: model.identifier,
 		name: model.metadata.name,
@@ -66,17 +69,23 @@ function voiceModelReference(model: ILanguageModelChatMetadataAndIdentifier): IV
 }
 
 function normalizeModelName(value: string): string {
+	consoleObservableLogger.debug(`>>> Entering normalizeModelName(value=${value})`);
+	consoleObservableLogger.debug(`<<< Exiting normalizeModelName(value=${value})`);
 	return value.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 /** Resolve only exact identifiers or unique normalized names; never guess among similar models. */
 export function resolveVoiceModel(models: readonly ILanguageModelChatMetadataAndIdentifier[], requestedModel: string): IVoiceModelSelectionResult & { readonly identifier?: string } {
 	const exactIdentifier = models.find(model => model.identifier === requestedModel);
+	consoleObservableLogger.debug(`resolveVoiceModel(models=${models},requestedModel=${requestedModel}): exactIdentifier → ${exactIdentifier}`);
 	if (exactIdentifier) {
+		consoleObservableLogger.debug(`>>> Entering resolveVoiceModel(models=${models},requestedModel=${requestedModel})`);
+		consoleObservableLogger.debug(`<<< Exiting resolveVoiceModel(models=${models},requestedModel=${requestedModel})`);
 		return { ok: true, identifier: exactIdentifier.identifier, selected_model: voiceModelReference(exactIdentifier) };
 	}
 
 	const normalized = normalizeModelName(requestedModel);
+	consoleObservableLogger.debug(`resolveVoiceModel(models=${models},requestedModel=${requestedModel}): normalized → ${normalized}`);
 	const exactMatches = models.filter(model => [
 		model.metadata.name,
 		model.metadata.id,
@@ -152,11 +161,15 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 	) { }
 
 	setDelegate(delegate: IVoiceToolDispatchDelegate): void {
+		consoleObservableLogger.debug(`>>> Entering setDelegate(delegate=${delegate})`);
+		consoleObservableLogger.debug(`setDelegate(delegate=${delegate}): this._delegate → ${this._delegate}`);
 		this._delegate = delegate;
 	}
 
 	/** Get the action label for a tool call name. */
 	static getActionLabel(name: string): string {
+		consoleObservableLogger.debug(`>>> Entering getActionLabel(name=${name})`);
+		consoleObservableLogger.debug(`<<< Exiting getActionLabel(name=${name})`);
 		return ACTION_LABELS[name] ?? localize('agentsVoice.action.working', "Working...");
 	}
 
@@ -183,13 +196,18 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 
 	async dispatchToolCall(toolCall: IVoiceToolCall): Promise<string> {
 		const delegate = this._delegate;
+		consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): delegate → ${delegate}`);
 		if (!delegate) {
+			consoleObservableLogger.debug(`>>> Entering dispatchToolCall(toolCall=${toolCall})`);
 			return 'error: no delegate set';
 		}
 
 		const args = toolCall.args;
 		const argString = (k: string): string => {
+			consoleObservableLogger.debug(`>>> Entering argString(k=${k})`);
 			const v = args[k];
+			consoleObservableLogger.debug(`<<< Exiting argString(k=${k})`);
+			consoleObservableLogger.debug(`<<< Exiting argString(key=${key})`);
 			return typeof v === 'string' ? v : '';
 		};
 
@@ -200,6 +218,8 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 					if (!delegate.acceptInput(text)) {
 						const resource = await delegate.getCurrentSessionResource();
 						if (resource) {
+							consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): text → ${text}`);
+							consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): resource → ${resource}`);
 							await this.chatService.sendRequest(resource, text, this._agentModeOptions);
 						} else {
 							const ref = this.chatService.startNewLocalSession(ChatAgentLocation.Chat);
@@ -218,6 +238,9 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 					const switched = targetResource.toString() === currentResource?.toString()
 						|| await delegate.switchToSession(targetResource);
 					if (switched) {
+						consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): targetResource → ${targetResource}`);
+						consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): currentResource → ${currentResource}`);
+						consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): switched → ${switched}`);
 						delegate.setTargetSession(targetResource);
 						return JSON.stringify({ ok: true, session_id: targetResource.toString() });
 					}
@@ -227,10 +250,12 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 			case 'set_model': {
 				const requestedModel = argString('model_id') || argString('model');
 				if (!requestedModel) {
+					consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): requestedModel → ${requestedModel}`);
 					return JSON.stringify({ ok: false, reason: 'model_not_found' });
 				}
 				const target = await this._showActionTarget(argString('coding_session_id'));
 				if (!target.ok) {
+					consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): target → ${target}`);
 					return JSON.stringify(target);
 				}
 				return JSON.stringify(await delegate.selectModel(requestedModel));
@@ -243,6 +268,7 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 				const sessionResource = await delegate.getCurrentSessionResource();
 				if (sessionResource) {
 					delegate.removeAutoApprovedSession(sessionResource.toString());
+					consoleObservableLogger.debug(`dispatchToolCall(toolCall=${toolCall}): sessionResource → ${sessionResource}`);
 				}
 				break;
 			}
@@ -317,19 +343,24 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 	async respondToSession(toolCall: IVoiceToolCall): Promise<IVoiceDispatchResult> {
 		const args = toolCall.args;
 		const argString = (key: string): string => {
+			consoleObservableLogger.debug(`>>> Entering respondToSession(toolCall=${toolCall})`);
 			const value = args[key];
+			consoleObservableLogger.debug(`<<< Exiting respondToSession(toolCall=${toolCall})`);
 			return typeof value === 'string' ? value : '';
 		};
 		const response = args['response'];
+		consoleObservableLogger.debug(`respondToSession(toolCall=${toolCall}): response → ${response}`);
 		if (!response || typeof response !== 'object' || Array.isArray(response)) {
 			return { ok: false, reason: 'unsupported' };
 		}
 		const responseType = (response as Record<string, unknown>)['type'];
+		consoleObservableLogger.debug(`respondToSession(toolCall=${toolCall}): responseType → ${responseType}`);
 		if (responseType !== 'approve' && responseType !== 'reject' && responseType !== 'answer' && responseType !== 'skip') {
 			return { ok: false, reason: 'unsupported' };
 		}
 
 		const resolved = await this._resolveModelForResponse(argString('coding_session_id'));
+		consoleObservableLogger.debug(`respondToSession(toolCall=${toolCall}): resolved → ${resolved}`);
 		if (!resolved) {
 			return { ok: false, reason: 'no_session' };
 		}
@@ -403,11 +434,14 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 
 	private _resolvePlanReview(plan: ChatPlanReviewData, approve: boolean): boolean {
 		if (plan.isUsed) {
+			consoleObservableLogger.debug(`>>> Entering _resolvePlanReview(plan=${plan},approve=${approve})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolvePlanReview(plan=${plan},approve=${approve})`);
 			return false;
 		}
 		let result: IChatPlanReviewResult;
 		if (approve) {
 			const action = plan.actions.find(candidate => candidate.default) ?? plan.actions[0];
+			consoleObservableLogger.debug(`_resolvePlanReview(plan=${plan},approve=${approve}): action → ${action}`);
 			if (!action) {
 				return false;
 			}
@@ -420,6 +454,8 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 			result = { rejected: true };
 		}
 		plan.data = result;
+		consoleObservableLogger.debug(`_resolvePlanReview(plan=${plan},approve=${approve}): plan.data → ${plan.data}`);
+		consoleObservableLogger.debug(`_resolvePlanReview(plan=${plan},approve=${approve}): plan.isUsed → ${plan.isUsed}`);
 		plan.isUsed = true;
 		void plan.completion.complete(result);
 		return true;
@@ -533,13 +569,21 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 
 	private async _gatherSessionInfo(): Promise<string> {
 		const agentSessions = this.agentSessionsService.model.sessions.filter(session => !session.isArchived());
+		consoleObservableLogger.debug(`_gatherSessionInfo(): agentSessions → ${agentSessions}`);
+		consoleObservableLogger.debug('>>> Entering _gatherSessionInfo()');
 		const currentResource = await this._delegate?.getCurrentSessionResource();
+		consoleObservableLogger.debug(`_gatherSessionInfo(): currentResource → ${currentResource}`);
 		const activeResource = this._delegate?.getTargetSessionResource() ?? currentResource;
+		consoleObservableLogger.debug(`_gatherSessionInfo(): activeResource → ${activeResource}`);
 		const agentResources = new Set(agentSessions.map(session => session.resource.toString()));
+		consoleObservableLogger.debug(`_gatherSessionInfo(): agentResources → ${agentResources}`);
 		const inputDetails = (model: IChatModel | undefined) => {
 			const state = model?.inputModel?.state?.get();
+			consoleObservableLogger.debug(`>>> Entering inputDetails(model=${model})`);
 			const selected = state?.selectedModel;
 			const attachments = state?.attachments.filter(isExplicitFileOrImageVariableEntry) ?? [];
+			consoleObservableLogger.debug(`inputDetails(model=${model}): attachments → ${attachments}`);
+			consoleObservableLogger.debug(`<<< Exiting inputDetails(model=${model})`);
 			return {
 				...(selected ? { selected_model: voiceModelReference(selected) } : {}),
 				...(attachments.length ? {
@@ -549,17 +593,21 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 			};
 		};
 		const lastResponseSummary = (model: IChatModel | undefined): string | undefined => {
+			consoleObservableLogger.debug(`>>> Entering lastResponseSummary(model=${model})`);
 			const summary = model?.getRequests().at(-1)?.response?.response.value
 				.filter(part => part.kind === 'markdownContent')
 				.map(part => (part as { content: { value: string } }).content.value)
 				.join(' ')
 				.slice(0, 500);
+			consoleObservableLogger.debug(`<<< Exiting lastResponseSummary(model=${model})`);
 			return summary || undefined;
 		};
 
 		const sessionData: Array<Record<string, unknown> & { state: string; is_active: boolean; last_activity: number }> = agentSessions.map(session => {
 			const model = this.chatService.getSession(session.resource);
+			consoleObservableLogger.debug(`_gatherSessionInfo(): model → ${model}`);
 			const changes = getAgentChangesSummary(session.changes);
+			consoleObservableLogger.debug(`_gatherSessionInfo(): changes → ${changes}`);
 			const state = session.status === AgentSessionStatus.InProgress ? 'working'
 				: session.status === AgentSessionStatus.NeedsInput ? 'waiting_for_input'
 					: session.status === AgentSessionStatus.Completed ? 'idle'
@@ -583,11 +631,14 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 		for (const model of this.chatService.chatModels.get()) {
 			const sessionId = model.sessionResource.toString();
 			const isActive = activeResource?.toString() === sessionId;
+			consoleObservableLogger.debug(`_gatherSessionInfo(): isActive → ${isActive}`);
 			if (agentResources.has(sessionId) || (model.getRequests().length === 0 && !isActive)) {
 				continue;
 			}
 			const needsInput = model.requestNeedsInput?.get();
+			consoleObservableLogger.debug(`_gatherSessionInfo(): needsInput → ${needsInput}`);
 			const inProgress = model.hasActiveRequest?.get();
+			consoleObservableLogger.debug(`_gatherSessionInfo(): inProgress → ${inProgress}`);
 			const lastActivity = model.lastMessageDate || 0;
 			sessionData.push({
 				id: sessionId,
@@ -612,6 +663,7 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 			return result;
 		}, { working: 0, waiting_for_input: 0, idle: 0 });
 		const visibleSessions = sessionData.slice(0, 20).map(({ last_activity, ...session }) => session);
+		consoleObservableLogger.debug('<<< Exiting _gatherSessionInfo()');
 		return JSON.stringify({
 			total_sessions: sessionData.length,
 			counts,
@@ -732,7 +784,10 @@ export class VoiceToolDispatchService implements IVoiceToolDispatchService {
 		// Take last 2 segments — enough for the model to identify the file
 		// without dumping full workspace paths into the prompt.
 		const parts = uri.path.split('/').filter(Boolean);
+		consoleObservableLogger.debug(`_formatPath(uri=${uri}): parts → ${parts}`);
 		if (parts.length <= 2) {
+			consoleObservableLogger.debug(`>>> Entering _formatPath(uri=${uri})`);
+		consoleObservableLogger.debug(`<<< Exiting _formatPath(uri=${uri})`);
 			return uri.path.replace(/^\//, '');
 		}
 		return parts.slice(-2).join('/');

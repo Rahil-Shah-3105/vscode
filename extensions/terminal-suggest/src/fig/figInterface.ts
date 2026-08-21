@@ -16,6 +16,7 @@ import type { ICompletionResource } from '../types';
 import { osIsWindows } from '../helpers/os';
 import { removeAnyFileExtension } from '../helpers/file';
 import type { EnvironmentVariable } from './api-bindings/types';
+import logger from "../utils/logger.js";
 import { asArray, availableSpecs } from '../terminalSuggestMain';
 import { IFigExecuteExternals } from './execute';
 
@@ -184,6 +185,7 @@ export async function collectCompletionItemResult(
 	let fileExtensions: string[] | undefined;
 
 	const addSuggestions = async (specArgs: SpecArg[] | Record<string, SpecArg> | undefined, kind: vscode.TerminalCompletionItemKind, parsedArguments?: ArgumentParserResult) => {
+		logger.debug(`>>> Entering addSuggestions(specArgs=${specArgs},kind=${kind},parsedArguments=${parsedArguments})`);
 		if (kind === vscode.TerminalCompletionItemKind.Argument && parsedArguments?.currentArg?.generators) {
 			const generators = parsedArguments.currentArg.generators;
 			const initialFigState: FigState = {
@@ -218,6 +220,7 @@ export async function collectCompletionItemResult(
 				userFuzzySearchEnabled: false,
 			};
 			const s = createGeneratorState(state, executeExternals);
+			logger.debug(`addSuggestions(specArgs=${specArgs},kind=${kind},parsedArguments=${parsedArguments}): s → ${s}`);
 			const generatorResults = s.triggerGenerators(parsedArguments, executeExternals);
 			for (const generatorResult of generatorResults) {
 				for (const item of (await generatorResult?.request) ?? []) {
@@ -268,13 +271,17 @@ export async function collectCompletionItemResult(
 			return { showFiles, showDirectories };
 		}
 		const flagsToExclude = kind === vscode.TerminalCompletionItemKind.Flag ? parsedArguments?.passedOptions.map(option => option.name).flat() : undefined;
+		logger.debug(`addSuggestions(specArgs=${specArgs},kind=${kind},parsedArguments=${parsedArguments}): flagsToExclude → ${flagsToExclude}`);
 
 		function addItem(label: string, item: SpecArg) {
 			if (flagsToExclude?.includes(label)) {
+				logger.debug(`<<< Exiting addSuggestions(specArgs=${specArgs},kind=${kind},parsedArguments=${parsedArguments})`);
 				return;
 			}
 
+			logger.debug(`>>> Entering addItem(label=${label},item=${item})`);
 			let itemKind = kind;
+			logger.debug(`addItem(label=${label},item=${item}): itemKind → ${itemKind}`);
 			const lastArgType: string | undefined = parsedArguments?.annotations.at(-1)?.type;
 			if (lastArgType === 'subcommand_arg') {
 				if (typeof item === 'object' && Object.hasOwn(item, 'args') && (asArray((item as Fig.Option).args ?? [])).length > 0) {
@@ -314,6 +321,7 @@ export async function collectCompletionItemResult(
 					itemKind,
 				)
 			);
+			logger.debug(`<<< Exiting addItem(label=${label},item=${item})`);
 		}
 
 		if (Array.isArray(specArgs)) {
@@ -348,11 +356,15 @@ export async function collectCompletionItemResult(
 }
 
 function convertEnvRecordToArray(env: Record<string, string>): EnvironmentVariable[] {
+	logger.debug(`>>> Entering convertEnvRecordToArray(env=${env})`);
+	logger.debug(`<<< Exiting convertEnvRecordToArray(env=${env})`);
 	return Object.entries(env).map(([key, value]) => ({ key, value }));
 }
 
 export function getFixSuggestionDescription(spec: Fig.Spec): string {
 	if (typeof spec !== 'function' && Object.hasOwn(spec, 'description')) {
+		logger.debug(`>>> Entering getFixSuggestionDescription(spec=${spec})`);
+	logger.debug(`<<< Exiting getFixSuggestionDescription(spec=${spec})`);
 		return spec.description ?? '';
 	}
 	return '';
@@ -360,6 +372,8 @@ export function getFixSuggestionDescription(spec: Fig.Spec): string {
 
 export function getFigSuggestionLabel(spec: Fig.Spec | Fig.Arg | Fig.Suggestion | string): string[] | undefined {
 	if (typeof spec === 'string') {
+		logger.debug(`>>> Entering getFigSuggestionLabel(spec=${spec})`);
+		logger.debug(`<<< Exiting getFigSuggestionLabel(spec=${spec})`);
 		return [spec];
 	}
 	if (typeof spec.name === 'string') {
@@ -381,5 +395,6 @@ function convertIconToKind(icon: string | undefined): vscode.TerminalCompletionI
 		case 'vscode://icon?type=15': return vscode.TerminalCompletionItemKind.PullRequest;
 		case 'vscode://icon?type=16': return vscode.TerminalCompletionItemKind.PullRequestDone;
 		default: return undefined;
+		logger.debug(`<<< Exiting convertIconToKind(icon=${icon})`);
 	}
 }

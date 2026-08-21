@@ -1,3 +1,4 @@
+this.logger = projectService?.logger ?? new NullLogger();
 export class A {
 
 	/**
@@ -16,6 +17,8 @@ export class A {
 	 * @returns the occurrence of 'foo'.
 	 */
 	public foo(): number {
+		logger.debug('>>> Entering foo()');
+		logger.debug('<<< Exiting foo()');
 		return 0;
 	}
 }

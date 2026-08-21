@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as dom from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { $ } from '../../../../../../base/browser/dom.js';
 import { ActionBar } from '../../../../../../base/browser/ui/actionbar/actionbar.js';
 import { IListRenderer, IListVirtualDelegate } from '../../../../../../base/browser/ui/list/list.js';
@@ -157,6 +158,7 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 		this.detailsElement.classList.add('checkpoint-file-changes-disclosure');
 		this.domNode.appendChild(this.detailsElement);
 		const headerDomNode = this.detailsElement.appendChild(document.createElement('summary'));
+		consoleObservableLogger.debug(`constructor(content=${content},context=${context},hoverService=${hoverService},chatService=${chatService},editorService=${editorService},configurationService=${configurationService},instantiationService=${instantiationService},chatResponseFileChangesService=${chatResponseFileChangesService}): headerDomNode → ${headerDomNode}`);
 		headerDomNode.classList.add('checkpoint-file-changes-summary-header');
 
 		// Hide the whole summary when there are no changes to show. The part is
@@ -165,6 +167,7 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 		// only know whether a turn produced edits once the diffs resolve.
 		this._register(autorun(r => {
 			const hasChanges = this.fileChangesDiffsObservable.read(r).length > 0;
+			consoleObservableLogger.debug(`constructor(content=${content},context=${context},hoverService=${hoverService},chatService=${chatService},editorService=${editorService},configurationService=${configurationService},instantiationService=${instantiationService},chatResponseFileChangesService=${chatResponseFileChangesService}): hasChanges → ${hasChanges}`);
 			this.domNode.style.display = hasChanges ? '' : 'none';
 		}));
 
@@ -172,15 +175,18 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 		this._register(this.renderFilesList(this.detailsElement));
 		this._register(dom.addDisposableListener(headerDomNode, 'click', () => {
 			this.domNode.dispatchEvent(new CustomEvent(ChatCollapsibleContentPart.userToggleEvent, { bubbles: true }));
+			consoleObservableLogger.debug(`<<< Exiting constructor(content=${content},context=${context},hoverService=${hoverService},chatService=${chatService},editorService=${editorService},configurationService=${configurationService},instantiationService=${instantiationService},chatResponseFileChangesService=${chatResponseFileChangesService})`);
 		}));
 	}
 
 	private computeFileChangesDiffs({ requestId, sessionResource }: IChatFileChangesSummaryPart) {
+		consoleObservableLogger.debug(`>>> Entering computeFileChangesDiffs(requestId=${requestId},sessionResource=${sessionResource})`);
 		// Prefer a session-type-specific provider (the authoritative source for
 		// session types that own their own change computation); otherwise fall
 		// back to the chat editing session's per-request diffs.
 		const fromProvider = this.chatResponseFileChangesService.getChangesForRequest(sessionResource, requestId);
 		if (fromProvider) {
+		consoleObservableLogger.debug(`computeFileChangesDiffs(requestId=${requestId},sessionResource=${sessionResource}): fromProvider → ${fromProvider}`);
 			return fromProvider;
 		}
 		return this.chatService.chatModels
@@ -191,32 +197,45 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 
 	public getCachedEntryDiffBetweenRequests(editSession: IChatEditingSession, uri: URI, startRequestId: string, stopRequestId: string): IObservable<IEditSessionEntryDiff | undefined> | undefined {
 		const key = `${uri}\0${startRequestId}\0${stopRequestId}`;
+		consoleObservableLogger.warn(`getCachedEntryDiffBetweenRequests(editSession=${editSession},uri=${uri},startRequestId=${startRequestId},stopRequestId=${stopRequestId}): key → ${key}`);
 		let observable = this.diffsBetweenRequests.get(key);
 		if (!observable) {
+			consoleObservableLogger.debug(`>>> Entering getCachedEntryDiffBetweenRequests(editSession=${editSession},uri=${uri},startRequestId=${startRequestId},stopRequestId=${stopRequestId})`);
 			observable = editSession.getEntryDiffBetweenRequests(uri, startRequestId, stopRequestId);
 			this.diffsBetweenRequests.set(key, observable);
+			consoleObservableLogger.debug(`getCachedEntryDiffBetweenRequests(editSession=${editSession},uri=${uri},startRequestId=${startRequestId},stopRequestId=${stopRequestId}): observable → ${observable}`);
 		}
 		return observable;
 	}
 
 	private renderHeader(container: HTMLElement): IDisposable {
 		const filesLabel = container.appendChild($('span.chat-file-changes-label'));
+		consoleObservableLogger.debug(`renderHeader(container=${container}): filesLabel → ${filesLabel}`);
 		const counts = container.appendChild($('span.chat-file-changes-counts', { 'aria-hidden': 'true' }));
+		consoleObservableLogger.debug(`renderHeader(container=${container}): counts → ${counts}`);
 		const addedLabel = counts.appendChild($('span.insertions'));
+		consoleObservableLogger.debug(`renderHeader(container=${container}): addedLabel → ${addedLabel}`);
 		const removedLabel = counts.appendChild($('span.deletions'));
+		consoleObservableLogger.debug(`renderHeader(container=${container}): removedLabel → ${removedLabel}`);
 		const disposables = new DisposableStore();
+		consoleObservableLogger.debug(`renderHeader(container=${container}): disposables → ${disposables}`);
 		disposables.add(this.renderViewAllFileChangesButton(container));
 		const chevron = container.appendChild($('span.chat-file-changes-chevron.chat-collapsible-hover-chevron', { 'aria-hidden': 'true' }));
+		consoleObservableLogger.debug(`renderHeader(container=${container}): chevron → ${chevron}`);
 		chevron.classList.add(...ThemeIcon.asClassNameArray(Codicon.chevronRight));
 
 		this._register(autorun(r => {
+			consoleObservableLogger.debug(`>>> Entering renderHeader(container=${container})`);
 			const diffs = this.fileChangesDiffsObservable.read(r);
 			const fileCountLabel = diffs.length === 1
 				? localize('chat.fileChanges.oneFile', '1 file changed')
 				: localize('chat.fileChanges.manyFiles', '{0} files changed', diffs.length);
 			const additions = diffs.reduce((total, diff) => total + diff.added, 0);
+			consoleObservableLogger.debug(`renderHeader(container=${container}): diffs → ${diffs}`);
+			consoleObservableLogger.debug(`renderHeader(container=${container}): additions → ${additions}`);
 			const deletions = diffs.reduce((total, diff) => total + diff.removed, 0);
 			filesLabel.textContent = fileCountLabel;
+			consoleObservableLogger.debug(`renderHeader(container=${container}): deletions → ${deletions}`);
 			addedLabel.textContent = `+${additions}`;
 			removedLabel.textContent = `-${deletions}`;
 			container.setAttribute('aria-label', localize(
@@ -229,8 +248,10 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 		}));
 
 		const setExpansionState = () => {
+			consoleObservableLogger.debug('>>> Entering setExpansionState()');
 			container.setAttribute('aria-expanded', String(this.detailsElement.open));
 			chevron.classList.toggle('expanded', this.detailsElement.open);
+			consoleObservableLogger.debug('<<< Exiting setExpansionState()');
 		};
 		setExpansionState();
 
@@ -240,15 +261,19 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 
 	private renderViewAllFileChangesButton(container: HTMLElement): IDisposable {
 		const button = container.appendChild(document.createElement('button'));
+		consoleObservableLogger.debug(`renderViewAllFileChangesButton(container=${container}): button → ${button}`);
 		button.classList.add('chat-view-changes-icon');
 		button.type = 'button';
 		const hoverDisposable = this.hoverService.setupDelayedHover(button, () => ({
 			content: localize2('chat.viewFileChangesSummary', 'View All File Changes')
 		}));
 		button.classList.add(...ThemeIcon.asClassNameArray(Codicon.diffMultiple));
+		consoleObservableLogger.debug(`renderViewAllFileChangesButton(container=${container}): hoverDisposable → ${hoverDisposable}`);
+		consoleObservableLogger.debug(`renderViewAllFileChangesButton(container=${container}): button.type → ${button.type}`);
 		button.setAttribute('aria-label', localize('chat.viewFileChangesSummary', 'View All File Changes'));
 
 		return combinedDisposable(hoverDisposable, dom.addDisposableListener(button, 'click', (e) => {
+		consoleObservableLogger.debug(`>>> Entering renderViewAllFileChangesButton(container=${container})`);
 			const resources: { originalUri: URI; modifiedUri?: URI }[] = this.fileChangesDiffsObservable.get().map(diff => ({
 				originalUri: diff.originalURI,
 				modifiedUri: diff.modifiedURI
@@ -269,20 +294,28 @@ export class ChatCheckpointFileChangesSummaryContentPart extends Disposable impl
 				false
 			);
 			this.editorService.openEditor(input);
+			consoleObservableLogger.debug(`renderViewAllFileChangesButton(container=${container}): source → ${source}`);
 			dom.EventHelper.stop(e, true);
+			consoleObservableLogger.debug(`<<< Exiting renderViewAllFileChangesButton(container=${container})`);
 		}));
 	}
 
 	private renderFilesList(container: HTMLElement): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering renderFilesList(container=${container})`);
+		consoleObservableLogger.debug(`<<< Exiting renderFilesList(container=${container})`);
 		return renderChangesSummaryFileList(container, this.fileChangesDiffsObservable, this.instantiationService, this.editorService, this.configurationService);
 	}
 
 	hasSameContent(other: IChatRendererContent, followingContent: IChatRendererContent[], element: ChatTreeItem): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting hasSameContent(other=${other},followingContent=${followingContent},element=${element})`);
 		return other.kind === 'changesSummary' && other.requestId === this.content.requestId;
 	}
 
 	addDisposable(disposable: IDisposable): void {
+		consoleObservableLogger.debug(`>>> Entering addDisposable(disposable=${disposable})`);
 		this._register(disposable);
+		consoleObservableLogger.debug(`<<< Exiting addDisposable(disposable=${disposable})`);
 	}
 }
 
@@ -306,12 +339,16 @@ class CollapsibleChangesSummaryListPool extends Disposable {
 		@IThemeService private readonly themeService: IThemeService
 	) {
 		super();
+		consoleObservableLogger.debug(`>>> Entering constructor(options=${options},columnWidths=${columnWidths},instantiationService=${instantiationService},themeService=${themeService})`);
 		this._resourcePool = this._register(new ResourcePool(() => this.listFactory()));
+		consoleObservableLogger.debug(`<<< Exiting constructor(options=${options},columnWidths=${columnWidths},instantiationService=${instantiationService},themeService=${themeService})`);
 	}
 
 	private listFactory(): IChatFileChangesSummaryListWrapper {
 		const container = $('.chat-summary-list');
+		consoleObservableLogger.debug(`listFactory(): container → ${container}`);
 		const store = new DisposableStore();
+		consoleObservableLogger.debug(`listFactory(): store → ${store}`);
 		store.add(createFileIconThemableTreeContainerScope(container, this.themeService));
 		const resourceLabels = store.add(this.instantiationService.createInstance(ResourceLabels, { onDidChangeVisibility: () => Disposable.None }));
 		const list = store.add(this.instantiationService.createInstance(
@@ -324,6 +361,8 @@ class CollapsibleChangesSummaryListPool extends Disposable {
 				alwaysConsumeMouseWheel: false
 			}
 		));
+		consoleObservableLogger.debug('>>> Entering listFactory()');
+		consoleObservableLogger.debug('<<< Exiting listFactory()');
 		return {
 			list: list,
 			dispose: () => {
@@ -333,6 +372,8 @@ class CollapsibleChangesSummaryListPool extends Disposable {
 	}
 
 	get(): WorkbenchList<IEditSessionEntryDiff> {
+		consoleObservableLogger.debug('>>> Entering get()');
+		consoleObservableLogger.debug('<<< Exiting get()');
 		return this._resourcePool.get().list;
 	}
 }
@@ -347,10 +388,14 @@ interface ICollapsibleChangesSummaryListTemplate extends IDisposable {
 class CollapsibleChangesSummaryListDelegate implements IListVirtualDelegate<IEditSessionEntryDiff> {
 
 	getHeight(element: IEditSessionEntryDiff): number {
+		consoleObservableLogger.debug(`>>> Entering getHeight(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getHeight(element=${element})`);
 		return CHANGES_SUMMARY_ELEMENT_HEIGHT;
 	}
 
 	getTemplateId(element: IEditSessionEntryDiff): string {
+		consoleObservableLogger.debug(`>>> Entering getTemplateId(element=${element})`);
+		consoleObservableLogger.debug(`<<< Exiting getTemplateId(element=${element})`);
 		return CollapsibleChangesSummaryListRenderer.TEMPLATE_ID;
 	}
 }
@@ -370,12 +415,16 @@ class CollapsibleChangesSummaryListRenderer implements IListRenderer<IEditSessio
 
 	renderTemplate(container: HTMLElement): ICollapsibleChangesSummaryListTemplate {
 		const label = this.labels.create(container, { supportHighlights: true, supportIcons: true });
+		consoleObservableLogger.debug(`renderTemplate(container=${container}): label → ${label}`);
 		// Only when a row-action provider is supplied do we add an action bar
 		// between the file label and the trailing change counts.
 		let actionBar: ActionBar | undefined;
 		if (this.options?.getRowActions) {
+			consoleObservableLogger.debug(`>>> Entering renderTemplate(container=${container})`);
 			container.classList.add('chat-summary-list-row-with-actions');
 			const actionsContainer = container.appendChild($('.chat-summary-list-actions'));
+			consoleObservableLogger.debug(`renderTemplate(container=${container}): actionsContainer → ${actionsContainer}`);
+			consoleObservableLogger.debug(`<<< Exiting renderTemplate(container=${container})`);
 			actionBar = new ActionBar(actionsContainer);
 		}
 		return {
@@ -399,17 +448,25 @@ class CollapsibleChangesSummaryListRenderer implements IListRenderer<IEditSessio
 		templateData.changesElement?.remove();
 
 		if (!data.identical && !data.isBusy) {
+			consoleObservableLogger.debug(`>>> Entering renderElement(data=${data},index=${index},templateData=${templateData})`);
 			const changesSummary = templateData.changesContainer.appendChild($(`.${CollapsibleChangesSummaryListRenderer.CHANGES_SUMMARY_CLASS_NAME}`));
 
+			consoleObservableLogger.debug(`renderElement(data=${data},index=${index},templateData=${templateData}): changesSummary → ${changesSummary}`);
 			const added = changesSummary.appendChild($(`.insertions`));
+			consoleObservableLogger.debug(`renderElement(data=${data},index=${index},templateData=${templateData}): added → ${added}`);
 			added.textContent = `+${data.added}`;
 			added.style.width = `${this.columnWidths.insertions}ch`;
+			consoleObservableLogger.debug(`renderElement(data=${data},index=${index},templateData=${templateData}): added.textContent → ${added.textContent}`);
 
 			const removed = changesSummary.appendChild($(`.deletions`));
+			consoleObservableLogger.debug(`renderElement(data=${data},index=${index},templateData=${templateData}): removed → ${removed}`);
 			removed.textContent = `-${data.removed}`;
 			removed.style.width = `${this.columnWidths.deletions}ch`;
+			consoleObservableLogger.debug(`renderElement(data=${data},index=${index},templateData=${templateData}): removed.textContent → ${removed.textContent}`);
 
 			templateData.changesElement = changesSummary;
+			consoleObservableLogger.debug(`<<< Exiting renderElement(data=${data},index=${index},templateData=${templateData})`);
+			consoleObservableLogger.debug(`renderElement(data=${data},index=${index},templateData=${templateData}): templateData.changesElement → ${templateData.changesElement}`);
 		}
 
 		if (templateData.actionBar && this.options?.getRowActions) {
@@ -419,6 +476,8 @@ class CollapsibleChangesSummaryListRenderer implements IListRenderer<IEditSessio
 	}
 
 	disposeTemplate(templateData: ICollapsibleChangesSummaryListTemplate): void {
+		consoleObservableLogger.debug(`>>> Entering disposeTemplate(templateData=${templateData})`);
 		templateData.dispose();
+		consoleObservableLogger.debug(`<<< Exiting disposeTemplate(templateData=${templateData})`);
 	}
 }

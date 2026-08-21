@@ -9,6 +9,7 @@ import { URI, UriComponents } from '../../../base/common/uri.js';
 import { generateUuid } from '../../../base/common/uuid.js';
 import * as Types from '../../../base/common/types.js';
 import * as Platform from '../../../base/common/platform.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { IStringDictionary } from '../../../base/common/collections.js';
 import { Disposable, IDisposable } from '../../../base/common/lifecycle.js';
 
@@ -42,6 +43,10 @@ import { ConfigurationResolverExpression } from '../../services/configurationRes
 
 namespace TaskExecutionDTO {
 	export function from(value: ITaskExecution): ITaskExecutionDTO {
+		consoleObservableLogger.debug(`>>> Entering from(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting from(value=${value})`);
+		consoleObservableLogger.debug(`<<< Exiting from(value=${value},processId=${processId})`);
+		consoleObservableLogger.debug(`<<< Exiting from(task=${task})`);
 		return {
 			id: value.id,
 			task: TaskDTO.from(value.task)
@@ -109,7 +114,9 @@ namespace TaskDefinitionDTO {
 	}
 	export function to(value: ITaskDefinitionDTO, executeOnly: boolean): KeyedTaskIdentifier | undefined {
 		let result = TaskDefinition.createTaskIdentifier(value, console);
+		consoleObservableLogger.debug(`to(value=${value},executeOnly=${executeOnly}): result → ${result}`);
 		if (result === undefined && executeOnly) {
+			consoleObservableLogger.debug(`>>> Entering to(value=${value},executeOnly=${executeOnly})`);
 			result = {
 				_key: generateUuid(),
 				type: '$executeOnly'
@@ -172,7 +179,9 @@ namespace ProcessExecutionOptionsDTO {
 
 namespace ProcessExecutionDTO {
 	export function is(value: IShellExecutionDTO | IProcessExecutionDTO | ICustomExecutionDTO): value is IProcessExecutionDTO {
+		consoleObservableLogger.debug(`>>> Entering is(value=${value})`);
 		const candidate = value as IProcessExecutionDTO;
+		consoleObservableLogger.debug(`<<< Exiting is(value=${value})`);
 		return candidate && !!candidate.process;
 	}
 	export function from(value: ICommandConfiguration): IProcessExecutionDTO {
@@ -476,11 +485,14 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 			const task = event.__task;
 			if (event.kind === TaskEventKind.Start) {
 				const execution = TaskExecutionDTO.from(task.getTaskExecution());
+				consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_taskService=${_taskService},_workspaceContextServer=${_workspaceContextServer},_configurationResolverService=${_configurationResolverService}): execution → ${execution}`);
 				let resolvedDefinition: ITaskDefinitionDTO = execution.task!.definition;
 				if (execution.task?.execution && CustomExecutionDTO.is(execution.task.execution) && event.resolvedVariables) {
 					const expr = ConfigurationResolverExpression.parse(execution.task.definition);
+					consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_taskService=${_taskService},_workspaceContextServer=${_workspaceContextServer},_configurationResolverService=${_configurationResolverService}): expr → ${expr}`);
 					for (const replacement of expr.unresolved()) {
 						const value = event.resolvedVariables.get(replacement.inner);
+						consoleObservableLogger.debug(`constructor(extHostContext=${extHostContext},_taskService=${_taskService},_workspaceContextServer=${_workspaceContextServer},_configurationResolverService=${_configurationResolverService}): value → ${value}`);
 						if (value !== undefined) {
 							expr.resolve(replacement, value);
 						}
@@ -508,6 +520,8 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 
 	public override dispose(): void {
 		for (const value of this._providers.values()) {
+			consoleObservableLogger.debug('>>> Entering dispose()');
+			consoleObservableLogger.debug('<<< Exiting dispose()');
 			value.disposable.dispose();
 		}
 		this._providers.clear();
@@ -516,11 +530,14 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 
 	$createTaskId(taskDTO: ITaskDTO): Promise<string> {
 		return new Promise((resolve, reject) => {
+		consoleObservableLogger.debug(`>>> Entering $createTaskId(taskDTO=${taskDTO})`);
 			const task = TaskDTO.to(taskDTO, this._workspaceContextServer, true);
 			if (task) {
+				consoleObservableLogger.debug(`$createTaskId(taskDTO=${taskDTO}): task → ${task}`);
 				resolve(task._id);
 			} else {
 				reject(new Error('Task could not be created from DTO'));
+				consoleObservableLogger.debug(`<<< Exiting $createTaskId(taskDTO=${taskDTO})`);
 			}
 		});
 	}
@@ -528,6 +545,7 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 	public $registerTaskProvider(handle: number, type: string): Promise<void> {
 		const provider: ITaskProvider = {
 			provideTasks: (validTypes: IStringDictionary<boolean>) => {
+				consoleObservableLogger.debug(`>>> Entering $registerTaskProvider(handle=${handle},type=${type})`);
 				return Promise.resolve(this._proxy.$provideTasks(handle, validTypes)).then((value) => {
 					const tasks: Task[] = [];
 					for (const dto of value.tasks) {
@@ -546,10 +564,12 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 						tasks,
 						extension: processedExtension
 					} satisfies ITaskSet;
+				consoleObservableLogger.debug(`<<< Exiting $registerTaskProvider(handle=${handle},type=${type})`);
 				});
 			},
 			resolveTask: (task: ConfiguringTask) => {
 				const dto = TaskDTO.from(task);
+				consoleObservableLogger.debug(`$registerTaskProvider(handle=${handle},type=${type}): dto → ${dto}`);
 
 				if (dto) {
 					dto.name = ((dto.name === undefined) ? '' : dto.name); // Using an empty name causes the name to default to the one given by the provider.
@@ -565,6 +585,7 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 			}
 		};
 		const disposable = this._taskService.registerTaskProvider(provider, type);
+		consoleObservableLogger.debug(`$registerTaskProvider(handle=${handle},type=${type}): disposable → ${disposable}`);
 		this._providers.set(handle, { disposable, provider });
 		return Promise.resolve(undefined);
 	}
@@ -572,6 +593,7 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 	public $unregisterTaskProvider(handle: number): Promise<void> {
 		const provider = this._providers.get(handle);
 		if (provider) {
+			consoleObservableLogger.debug(`>>> Entering $unregisterTaskProvider(handle=${handle})`);
 			provider.disposable.dispose();
 			this._providers.delete(handle);
 		}
@@ -580,11 +602,14 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 
 	public $fetchTasks(filter?: ITaskFilterDTO): Promise<ITaskDTO[]> {
 		return this._taskService.tasks(TaskFilterDTO.to(filter)).then((tasks) => {
+		consoleObservableLogger.debug(`>>> Entering $fetchTasks(filter=${filter})`);
 			const result: ITaskDTO[] = [];
 			for (const task of tasks) {
 				const item = TaskDTO.from(task);
+				consoleObservableLogger.debug(`$fetchTasks(filter=${filter}): item → ${item}`);
 				if (item) {
 					result.push(item);
+					consoleObservableLogger.debug(`<<< Exiting $fetchTasks(filter=${filter})`);
 				}
 			}
 			return result;
@@ -594,10 +619,14 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 	private getWorkspace(value: UriComponents | string): string | IWorkspace | IWorkspaceFolder | null {
 		let workspace;
 		if (typeof value === 'string') {
+			consoleObservableLogger.debug(`>>> Entering getWorkspace(value=${value})`);
+			consoleObservableLogger.debug(`<<< Exiting getWorkspace(value=${value})`);
 			workspace = value;
 		} else {
 			const workspaceObject = this._workspaceContextServer.getWorkspace();
+			consoleObservableLogger.debug(`getWorkspace(value=${value}): workspaceObject → ${workspaceObject}`);
 			const uri = URI.revive(value);
+			consoleObservableLogger.debug(`getWorkspace(value=${value}): uri → ${uri}`);
 			if (workspaceObject.configuration?.toString() === uri.toString()) {
 				workspace = workspaceObject;
 			} else {
@@ -730,6 +759,7 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 				platform = Platform.Platform.Linux;
 				break;
 			default:
+			consoleObservableLogger.debug(`<<< Exiting $registerTaskSystem(key=${key},info=${info})`);
 				platform = Platform.platform;
 		}
 		this._taskService.registerTaskSystem(key, {
@@ -781,6 +811,8 @@ export class MainThreadTask extends Disposable implements MainThreadTaskShape {
 	}
 
 	async $registerSupportedExecutions(custom?: boolean, shell?: boolean, process?: boolean): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering $registerSupportedExecutions(custom=${custom},shell=${shell},process=${process})`);
+		consoleObservableLogger.debug(`<<< Exiting $registerSupportedExecutions(custom=${custom},shell=${shell},process=${process})`);
 		return this._taskService.registerSupportedExecutions(custom, shell, process);
 	}
 

@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as DOM from '../../../../../../base/browser/dom.js';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { renderLabelWithIcons } from '../../../../../../base/browser/ui/iconLabel/iconLabels.js';
 import { Disposable } from '../../../../../../base/common/lifecycle.js';
 import { localize } from '../../../../../../nls.js';
@@ -39,17 +40,22 @@ export class CollapsedCodeCellExecutionIcon extends Disposable {
 	}
 
 	setVisibility(visible: boolean): void {
+		consoleObservableLogger.debug(`>>> Entering setVisibility(visible=${visible})`);
 		this._visible = visible;
 		this._update();
+		consoleObservableLogger.debug(`setVisibility(visible=${visible}): this._visible → ${this._visible}`);
 	}
 
 	private _update() {
+		consoleObservableLogger.debug('>>> Entering _update()');
 		if (!this._visible) {
 			return;
 		}
 
 		const runState = this._executionStateService.getCellExecution(this._cell.uri);
+		consoleObservableLogger.debug(`_update(): runState → ${runState}`);
 		const item = this._getItemForState(runState, this._cell.model.internalMetadata);
+		consoleObservableLogger.debug(`_update(): item → ${item}`);
 		if (item) {
 			this._element.style.display = '';
 			DOM.reset(this._element, ...renderLabelWithIcons(item.text));
@@ -58,12 +64,14 @@ export class CollapsedCodeCellExecutionIcon extends Disposable {
 			this._element.style.display = 'none';
 			DOM.reset(this._element);
 		}
+		consoleObservableLogger.debug('<<< Exiting _update()');
 	}
 
 	private _getItemForState(runState: INotebookCellExecution | undefined, internalMetadata: NotebookCellInternalMetadata): IExecutionItem | undefined {
 		const state = runState?.state;
 		const { lastRunSuccess } = internalMetadata;
 		if (!state && lastRunSuccess) {
+			consoleObservableLogger.debug(`>>> Entering _getItemForState(runState=${runState},internalMetadata=${internalMetadata})`);
 			return {
 				text: `$(${successStateIcon.id})`,
 				tooltip: localize('notebook.cell.status.success', "Success"),

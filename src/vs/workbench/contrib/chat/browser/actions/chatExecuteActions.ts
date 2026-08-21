@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -53,22 +54,30 @@ export interface IChatExecuteActionContext {
 
 abstract class SubmitAction extends Action2 {
 	async run(accessor: ServicesAccessor, ...args: unknown[]) {
+		consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor},args=${args})`);
 		const context = args[0] as IChatExecuteActionContext | undefined;
 		const telemetryService = accessor.get(ITelemetryService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): telemetryService → ${telemetryService}`);
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widgetService → ${widgetService}`);
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
 
 		// Check if there's a pending delegation target
 		const pendingDelegationTarget = widget?.input.pendingDelegationTarget;
 		if (pendingDelegationTarget && pendingDelegationTarget !== AgentSessionProviders.Local) {
+			consoleObservableLogger.debug(`<<< Exiting run(accessor=${accessor},args=${args})`);
 			return await this.handleDelegation(accessor, widget, pendingDelegationTarget);
 		}
 
 		if (widget?.viewModel?.editing) {
 			const configurationService = accessor.get(IConfigurationService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): configurationService → ${configurationService}`);
 			const dialogService = accessor.get(IDialogService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): dialogService → ${dialogService}`);
 			const chatService = accessor.get(IChatService);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatService → ${chatService}`);
 			const chatModel = chatService.getSession(widget.viewModel.sessionResource);
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatModel → ${chatModel}`);
 			if (!chatModel) {
 				return;
 			}
@@ -82,13 +91,19 @@ abstract class SubmitAction extends Action2 {
 
 			if (requestId) {
 				const chatRequests = chatModel.getRequests();
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatRequests → ${chatRequests}`);
 				const itemIndex = chatRequests.findIndex(request => request.id === requestId);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): itemIndex → ${itemIndex}`);
 				const editsToUndo = chatRequests.length - itemIndex;
 
 				const requestsToRemove = chatRequests.slice(itemIndex);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): requestsToRemove → ${requestsToRemove}`);
 				const requestIdsToRemove = new Set(requestsToRemove.map(request => request.id));
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): requestIdsToRemove → ${requestIdsToRemove}`);
 				const entriesModifiedInRequestsToRemove = session.entries.get().filter((entry) => requestIdsToRemove.has(entry.lastModifyingRequestId)) ?? [];
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): entriesModifiedInRequestsToRemove → ${entriesModifiedInRequestsToRemove}`);
 				const shouldPrompt = entriesModifiedInRequestsToRemove.length > 0 && configurationService.getValue('chat.editing.confirmEditRequestRemoval') === true;
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): shouldPrompt → ${shouldPrompt}`);
 
 				let message: string;
 				if (editsToUndo === 1) {
@@ -102,6 +117,7 @@ abstract class SubmitAction extends Action2 {
 						message = localize('chat.remove.confirmation.message2', "This will remove all subsequent requests and undo edits made to {0}. Do you want to proceed?", basename(entriesModifiedInRequestsToRemove[0].modifiedURI));
 					} else {
 						message = localize('chat.remove.confirmation.multipleEdits.message', "This will remove all subsequent requests and undo edits made to {0} files in your working set. Do you want to proceed?", entriesModifiedInRequestsToRemove.length);
+						consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): message → ${message}`);
 					}
 				}
 
@@ -162,9 +178,11 @@ abstract class SubmitAction extends Action2 {
 
 	private async handleDelegation(accessor: ServicesAccessor, widget: IChatWidget, delegationTarget: Exclude<AgentSessionTarget, AgentSessionProviders.Local>): Promise<void> {
 		const chatSessionsService = accessor.get(IChatSessionsService);
+		consoleObservableLogger.debug(`handleDelegation(accessor=${accessor},widget=${widget},delegationTarget=${delegationTarget}): chatSessionsService → ${chatSessionsService}`);
 
 		// Find the contribution for the delegation target
 		const contributions = chatSessionsService.getAllChatSessionContributions();
+		consoleObservableLogger.debug(`>>> Entering handleDelegation(accessor=${accessor},widget=${widget},delegationTarget=${delegationTarget})`);
 		const targetContribution = contributions.find(contrib => {
 			const providerType = getAgentSessionProvider(contrib.type);
 			return providerType === delegationTarget || contrib.type === delegationTarget;
@@ -175,6 +193,7 @@ abstract class SubmitAction extends Action2 {
 		}
 
 		if (targetContribution.canDelegate === false) {
+		consoleObservableLogger.debug(`<<< Exiting handleDelegation(accessor=${accessor},widget=${widget},delegationTarget=${delegationTarget})`);
 			throw new Error(`The contribution for delegation target: ${delegationTarget} does not support delegation.`);
 		}
 
@@ -189,6 +208,7 @@ export class ChatSubmitAction extends SubmitAction {
 	static readonly ID = 'workbench.action.chat.submit';
 
 	constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		const menuCondition = ChatContextKeys.chatModeKind.isEqualTo(ChatModeKind.Ask);
 		const precondition = ContextKeyExpr.and(
 			ChatContextKeys.inputHasSendableContent,
@@ -242,6 +262,7 @@ export class ChatSubmitAction extends SubmitAction {
 					),
 				}]
 		});
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 }
 
@@ -272,6 +293,8 @@ class ToggleChatModeAction extends Action2 {
 	async run(accessor: ServicesAccessor, ...args: unknown[]) {
 		const commandService = accessor.get(ICommandService);
 		const instaService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): commandService → ${commandService}`);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): instaService → ${instaService}`);
 		const telemetryService = accessor.get(ITelemetryService);
 		const chatWidgetService = accessor.get(IChatWidgetService);
 
@@ -289,15 +312,20 @@ class ToggleChatModeAction extends Action2 {
 
 		const chatSession = widget.viewModel?.model;
 		const requestCount = chatSession?.getRequests().length ?? 0;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): requestCount → ${requestCount}`);
 		const modes = widget.input.currentChatModesObs.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modes → ${modes}`);
 		const switchToMode = (arg && (modes.findModeById(arg.modeId) || modes.findModeByName(arg.modeId))) ?? this.getNextMode(widget, requestCount, modes);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): switchToMode → ${switchToMode}`);
 
 		const currentMode = widget.input.currentModeObs.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): currentMode → ${currentMode}`);
 		if (switchToMode.id === currentMode.id) {
 			return;
 		}
 
 		const chatModeCheck = await instaService.invokeFunction(handleModeSwitch, widget.input.currentModeKind, switchToMode.kind, requestCount, widget.viewModel?.model);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatModeCheck → ${chatModeCheck}`);
 		if (!chatModeCheck) {
 			return;
 		}
@@ -314,6 +342,8 @@ class ToggleChatModeAction extends Action2 {
 	private getNextMode(chatWidget: IChatWidget, requestCount: number, modes: IChatModes): IChatMode {
 		const flat = [
 			...modes.builtin.filter(mode => {
+				consoleObservableLogger.debug(`>>> Entering getNextMode(chatWidget=${chatWidget},requestCount=${requestCount},modes=${modes})`);
+				consoleObservableLogger.debug(`<<< Exiting getNextMode(chatWidget=${chatWidget},requestCount=${requestCount},modes=${modes})`);
 				return mode.kind !== ChatModeKind.Edit || requestCount === 0;
 			}),
 			...(modes.custom ?? []),
@@ -321,6 +351,7 @@ class ToggleChatModeAction extends Action2 {
 
 		const curModeIndex = flat.findIndex(mode => mode.id === chatWidget.input.currentModeObs.get().id);
 		const newMode = flat[(curModeIndex + 1) % flat.length];
+		consoleObservableLogger.debug(`getNextMode(chatWidget=${chatWidget},requestCount=${requestCount},modes=${modes}): curModeIndex → ${curModeIndex}`);
 		return newMode;
 	}
 }
@@ -452,8 +483,10 @@ export class OpenPermissionPickerAction extends Action2 {
 
 	override async run(accessor: ServicesAccessor): Promise<void> {
 		const widgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor}): widgetService → ${widgetService}`);
 		const widget = widgetService.lastFocusedWidget;
 		if (widget) {
+			consoleObservableLogger.debug(`>>> Entering run(accessor=${accessor})`);
 			widget.input.openPermissionPicker();
 		}
 	}
@@ -707,10 +740,12 @@ class ChangeChatModelAction extends Action2 {
 
 	override run(accessor: ServicesAccessor, ...args: unknown[]): void {
 		const modelInfo = args[0] as Pick<ILanguageModelChatMetadata, 'vendor' | 'id' | 'family'>;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modelInfo → ${modelInfo}`);
 		// Type check the arg
 		assertType(typeof modelInfo.vendor === 'string' && typeof modelInfo.id === 'string' && typeof modelInfo.family === 'string');
 		const widgetService = accessor.get(IChatWidgetService);
 		const widgets = widgetService.getAllWidgets();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): widgets → ${widgets}`);
 		for (const widget of widgets) {
 			widget.input.switchModel(modelInfo);
 		}
@@ -823,7 +858,9 @@ export class ChatSubmitWithCodebaseAction extends Action2 {
 		}
 
 		const languageModelToolsService = accessor.get(ILanguageModelToolsService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): languageModelToolsService → ${languageModelToolsService}`);
 		const codebaseTool = languageModelToolsService.getToolByName('codebase');
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): codebaseTool → ${codebaseTool}`);
 		if (!codebaseTool) {
 			return;
 		}
@@ -865,12 +902,14 @@ class SendToNewChatAction extends Action2 {
 		const dialogService = accessor.get(IDialogService);
 		const chatService = accessor.get(IChatService);
 		const instantiationService = accessor.get(IInstantiationService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): instantiationService → ${instantiationService}`);
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
 		if (!widget) {
 			return;
 		}
 
 		const inputBeforeClear = widget.getInput();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): inputBeforeClear → ${inputBeforeClear}`);
 
 		// Cancel any in-progress request before clearing
 		if (widget.viewModel) {
@@ -937,6 +976,7 @@ export class CancelAction extends Action2 {
 		const context = args[0] as IChatExecuteActionContext | undefined;
 		const widgetService = accessor.get(IChatWidgetService);
 		const logService = accessor.get(ILogService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): logService → ${logService}`);
 		const telemetryService = accessor.get(ITelemetryService);
 		const widget = context?.widget ?? widgetService.lastFocusedWidget;
 		if (!widget) {
@@ -1047,6 +1087,7 @@ class GetHandoffsAction extends Action2 {
 	async run(accessor: ServicesAccessor, ...args: unknown[]) {
 		const modeService = accessor.get(IChatModeService);
 		const arg = args.at(0) as IGetHandoffsArgs | undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): modeService → ${modeService}`);
 
 		const { builtin, custom } = await modeService.getLocalModes();
 		let allModes: readonly IChatMode[] = [...builtin, ...custom];
@@ -1105,8 +1146,10 @@ class ExecuteHandoffAction extends Action2 {
 
 	async run(accessor: ServicesAccessor, ...args: unknown[]): Promise<IExecuteHandoffResult> {
 		const chatWidgetService = accessor.get(IChatWidgetService);
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): chatWidgetService → ${chatWidgetService}`);
 
 		const arg = args.at(0) as IExecuteHandoffArgs | undefined;
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): arg → ${arg}`);
 		if (!arg?.id && !arg?.label) {
 			return { success: false, error: 'Either id or label is required' };
 		}
@@ -1118,6 +1161,8 @@ class ExecuteHandoffAction extends Action2 {
 			try {
 				sessionResource = URI.parse(arg.sessionResource);
 			} catch {
+				consoleObservableLogger.error(`Exception in run(accessor=${accessor},args=${args}): (no error binding)`);
+				consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): sessionResource → ${sessionResource}`);
 				return { success: false, error: `Invalid sessionResource URI: '${arg.sessionResource}'` };
 			}
 			widget = chatWidgetService.getWidgetBySessionResource(sessionResource);
@@ -1132,6 +1177,7 @@ class ExecuteHandoffAction extends Action2 {
 		let sourceMode: IChatMode | undefined;
 		if (arg.sourceCustomAgent) {
 			const filterName = arg.sourceCustomAgent.toLowerCase();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): filterName → ${filterName}`);
 			const { builtin, custom } = widget.input.currentChatModesObs.get();
 			sourceMode = [...builtin, ...custom].find(m => m.name.get().toLowerCase() === filterName || m.id.toLowerCase() === filterName);
 		}
@@ -1140,6 +1186,7 @@ class ExecuteHandoffAction extends Action2 {
 		}
 
 		const handoffs = sourceMode?.handOffs?.get();
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): handoffs → ${handoffs}`);
 		if (!handoffs || handoffs.length === 0) {
 			return { success: false, error: `No handoffs available for mode '${sourceMode?.name.get()}'` };
 		}
@@ -1149,8 +1196,10 @@ class ExecuteHandoffAction extends Action2 {
 			? handoffs.find(h => getHandoffId(h) === arg.id)
 			: undefined;
 
+		consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): matchedHandoff → ${matchedHandoff}`);
 		if (!matchedHandoff && arg.label) {
 			const labelLower = arg.label.trim().toLowerCase();
+			consoleObservableLogger.debug(`run(accessor=${accessor},args=${args}): labelLower → ${labelLower}`);
 			matchedHandoff = handoffs.find(h => h.label.trim().toLowerCase() === labelLower);
 		}
 
@@ -1166,7 +1215,9 @@ class ExecuteHandoffAction extends Action2 {
 
 
 export function registerChatExecuteActions(): DisposableStore {
+	consoleObservableLogger.debug('>>> Entering registerChatExecuteActions()');
 	const store = new DisposableStore();
+	consoleObservableLogger.debug(`registerChatExecuteActions(): store → ${store}`);
 	store.add(registerAction2(ChatSubmitAction));
 	store.add(registerAction2(ChatEditingSessionSubmitAction));
 	store.add(registerAction2(SubmitWithoutDispatchingAction));
@@ -1187,5 +1238,6 @@ export function registerChatExecuteActions(): DisposableStore {
 	store.add(registerAction2(CancelEdit));
 	store.add(registerAction2(GetHandoffsAction));
 	store.add(registerAction2(ExecuteHandoffAction));
+	consoleObservableLogger.debug('<<< Exiting registerChatExecuteActions()');
 	return store;
 }

@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -31,10 +32,13 @@ export const ignoreProcessNames: string[] = [];
 export class ChildProcessMonitor extends Disposable {
 	private _hasChildProcesses: boolean = false;
 	private set hasChildProcesses(value: boolean) {
+		consoleObservableLogger.debug(`>>> Entering hasChildProcesses(value=${value})`);
 		if (this._hasChildProcesses !== value) {
 			this._hasChildProcesses = value;
 			this._logService.debug('ChildProcessMonitor: Has child processes changed', value);
+			consoleObservableLogger.debug(`hasChildProcesses(value=${value}): this._hasChildProcesses → ${this._hasChildProcesses}`);
 			this._onDidChangeHasChildProcesses.fire(value);
+			consoleObservableLogger.debug(`<<< Exiting hasChildProcesses(value=${value})`);
 		}
 	}
 	/**
@@ -60,6 +64,8 @@ export class ChildProcessMonitor extends Disposable {
 	 * immediately after spawn (e.g. node-pty deferred conpty connection).
 	 */
 	setPid(pid: number): void {
+		consoleObservableLogger.debug(`>>> Entering setPid(pid=${pid})`);
+		consoleObservableLogger.debug(`setPid(pid=${pid}): this._pid → ${this._pid}`);
 		this._pid = pid;
 	}
 
@@ -74,16 +80,22 @@ export class ChildProcessMonitor extends Disposable {
 	 * Output was triggered on the process.
 	 */
 	handleOutput() {
+		consoleObservableLogger.debug('>>> Entering handleOutput()');
 		this._refreshInactive();
+		consoleObservableLogger.debug('<<< Exiting handleOutput()');
 	}
 
 	@debounce(Constants.ActiveDebounceDuration)
 	private async _refreshActive(): Promise<void> {
 		if (this._store.isDisposed) {
+			consoleObservableLogger.debug('>>> Entering _refreshActive()');
+			consoleObservableLogger.error('Exception in _refreshActive():', (e as Error).message, e);
+			consoleObservableLogger.debug('<<< Exiting _refreshActive()');
 			return;
 		}
 		try {
 			const processItem = await listProcesses(this._pid);
+			consoleObservableLogger.debug(`_refreshActive(): processItem → ${processItem}`);
 			this.hasChildProcesses = this._processContainsChildren(processItem);
 		} catch (e) {
 			this._logService.debug('ChildProcessMonitor: Fetching process tree failed', e);
@@ -92,12 +104,16 @@ export class ChildProcessMonitor extends Disposable {
 
 	@throttle(Constants.InactiveThrottleDuration)
 	private _refreshInactive(): void {
+		consoleObservableLogger.debug('>>> Entering _refreshInactive()');
 		this._refreshActive();
+		consoleObservableLogger.debug('<<< Exiting _refreshInactive()');
 	}
 
 	private _processContainsChildren(processItem: ProcessItem): boolean {
 		// No child processes
 		if (!processItem.children) {
+			consoleObservableLogger.debug(`>>> Entering _processContainsChildren(processItem=${processItem})`);
+			consoleObservableLogger.debug(`<<< Exiting _processContainsChildren(processItem=${processItem})`);
 			return false;
 		}
 
@@ -109,6 +125,7 @@ export class ChildProcessMonitor extends Disposable {
 				cmd = item.cmd.substring(1, item.cmd.indexOf(`"`, 1));
 			} else {
 				const spaceIndex = item.cmd.indexOf(` `);
+				consoleObservableLogger.debug(`_processContainsChildren(processItem=${processItem}): spaceIndex → ${spaceIndex}`);
 				if (spaceIndex === -1) {
 					cmd = item.cmd;
 				} else {

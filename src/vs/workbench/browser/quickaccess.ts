@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -44,6 +45,7 @@ export interface IWorkbenchQuickAccessConfiguration {
 }
 
 export function getQuickNavigateHandler(id: string, next?: boolean): ICommandHandler {
+	consoleObservableLogger.debug(`>>> Entering getQuickNavigateHandler(id=${id},next=${next})`);
 	return accessor => {
 		const keybindingService = accessor.get(IKeybindingService);
 		const quickInputService = accessor.get(IQuickInputService);
@@ -74,10 +76,13 @@ export class PickerEditorState extends Disposable {
 
 	set(): void {
 		if (this.editorViewState) {
+			consoleObservableLogger.debug('>>> Entering set()');
+			consoleObservableLogger.debug('<<< Exiting set()');
 			return; // return early if already done
 		}
 
 		const activeEditorPane = this.editorService.activeEditorPane;
+		consoleObservableLogger.debug(`set(): activeEditorPane → ${activeEditorPane}`);
 		if (activeEditorPane) {
 			this.editorViewState = {
 				group: activeEditorPane.group,
@@ -85,6 +90,7 @@ export class PickerEditorState extends Disposable {
 				state: getIEditor(activeEditorPane.getControl())?.saveViewState() ?? undefined,
 			};
 		}
+		consoleObservableLogger.debug(`set(): this.editorViewState → ${this.editorViewState}`);
 	}
 
 	/**
@@ -94,8 +100,12 @@ export class PickerEditorState extends Disposable {
 	async openTransientEditor(editor: IResourceEditorInput | ITextResourceEditorInput | IUntitledTextResourceEditorInput | IUntypedEditorInput, group?: PreferredGroup): Promise<IEditorPane | undefined> {
 		editor.options = { ...editor.options, transient: true };
 
+		consoleObservableLogger.debug(`openTransientEditor(editor=${editor},group=${group}): editor.options → ${editor.options}`);
 		const editorPane = await this.editorService.openEditor(editor, group);
+		consoleObservableLogger.debug(`openTransientEditor(editor=${editor},group=${group}): editorPane → ${editorPane}`);
 		if (editorPane?.input && editorPane.input !== this.editorViewState?.editor && editorPane.group.isTransient(editorPane.input)) {
+			consoleObservableLogger.debug(`>>> Entering openTransientEditor(editor=${editor},group=${group})`);
+			consoleObservableLogger.debug(`<<< Exiting openTransientEditor(editor=${editor},group=${group})`);
 			this.openedTransientEditors.add(editorPane.input);
 		}
 
@@ -104,6 +114,7 @@ export class PickerEditorState extends Disposable {
 
 	async restore(): Promise<void> {
 		if (this.editorViewState) {
+			consoleObservableLogger.debug('>>> Entering restore()');
 			for (const editor of this.openedTransientEditors) {
 				if (editor.isDirty()) {
 					continue;
@@ -122,17 +133,21 @@ export class PickerEditorState extends Disposable {
 			});
 
 			this.reset();
+			consoleObservableLogger.debug('<<< Exiting restore()');
 		}
 	}
 
 	reset() {
+		consoleObservableLogger.debug('>>> Entering reset()');
 		this.editorViewState = undefined;
 		this.openedTransientEditors.clear();
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		super.dispose();
 
 		this.reset();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 }

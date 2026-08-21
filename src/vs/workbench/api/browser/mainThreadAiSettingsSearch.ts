@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -24,6 +25,8 @@ export class MainThreadAiSettingsSearch extends Disposable implements MainThread
 	$registerAiSettingsSearchProvider(handle: number): void {
 		const provider: IAiSettingsSearchProvider = {
 			searchSettings: (query, option, token) => {
+				consoleObservableLogger.debug(`>>> Entering $registerAiSettingsSearchProvider(handle=${handle})`);
+				consoleObservableLogger.debug(`<<< Exiting $registerAiSettingsSearchProvider(handle=${handle})`);
 				return this._proxy.$startSearch(handle, query, option, token);
 			}
 		};
@@ -31,11 +34,15 @@ export class MainThreadAiSettingsSearch extends Disposable implements MainThread
 	}
 
 	$unregisterAiSettingsSearchProvider(handle: number): void {
+		consoleObservableLogger.debug(`>>> Entering $unregisterAiSettingsSearchProvider(handle=${handle})`);
 		this._registrations.deleteAndDispose(handle);
+		consoleObservableLogger.debug(`<<< Exiting $unregisterAiSettingsSearchProvider(handle=${handle})`);
 	}
 
 	$handleSearchResult(handle: number, result: AiSettingsSearchResult): void {
 		if (!this._registrations.has(handle)) {
+			consoleObservableLogger.debug(`>>> Entering $handleSearchResult(handle=${handle},result=${result})`);
+			consoleObservableLogger.debug(`<<< Exiting $handleSearchResult(handle=${handle},result=${result})`);
 			throw new Error(`No AI settings search provider found`);
 		}
 

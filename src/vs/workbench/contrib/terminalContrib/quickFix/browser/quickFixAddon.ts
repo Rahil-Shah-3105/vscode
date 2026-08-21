@@ -15,6 +15,7 @@ import { IConfigurationService } from '../../../../../platform/configuration/com
 import { IOpenerService } from '../../../../../platform/opener/common/opener.js';
 import { DecorationSelector, updateLayout } from '../../../terminal/browser/xterm/decorationStyles.js';
 import type { IDecoration, Terminal } from '@xterm/xterm';
+consoleObservableLogger = new ConsoleObservableLogger();
 import { ITelemetryService } from '../../../../../platform/telemetry/common/telemetry.js';
 import { CancellationTokenSource } from '../../../../../base/common/cancellation.js';
 import { IExtensionService } from '../../../../services/extensions/common/extensions.js';
@@ -122,11 +123,14 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 	}
 
 	activate(terminal: Terminal): void {
+		consoleObservableLogger.debug(`>>> Entering activate(terminal=${terminal})`);
+		consoleObservableLogger.debug(`activate(terminal=${terminal}): this._terminal → ${this._terminal}`);
 		this._terminal = terminal;
 	}
 
 	showMenu(): void {
 		if (!this._currentRenderContext) {
+			consoleObservableLogger.debug('>>> Entering showMenu()');
 			return;
 		}
 
@@ -149,13 +153,17 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 			},
 		};
 		this._actionWidgetService.show('quickFixWidget', false, toActionWidgetItems(actionSet.validActions, true), delegate, this._currentRenderContext.anchor, this._currentRenderContext.parentElement);
+		consoleObservableLogger.debug(`showMenu(): actions → ${actions}`);
 	}
 
 	registerCommandSelector(selector: ITerminalCommandSelector): void {
 		if (this._registeredSelectors.has(selector.id)) {
+			consoleObservableLogger.debug(`>>> Entering registerCommandSelector(selector=${selector})`);
+			consoleObservableLogger.debug(`<<< Exiting registerCommandSelector(selector=${selector})`);
 			return;
 		}
 		const matcherKey = selector.commandLineMatcher.toString();
+		consoleObservableLogger.debug(`registerCommandSelector(selector=${selector}): matcherKey → ${matcherKey}`);
 		const currentOptions = this._commandListeners.get(matcherKey) || [];
 		currentOptions.push({
 			id: selector.id,
@@ -166,22 +174,28 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 			kind: selector.kind
 		});
 		this._registeredSelectors.add(selector.id);
+		consoleObservableLogger.debug(`registerCommandSelector(selector=${selector}): currentOptions → ${currentOptions}`);
 		this._commandListeners.set(matcherKey, currentOptions);
 	}
 
 	registerCommandFinishedListener(options: ITerminalQuickFixOptions | ITerminalQuickFixResolvedExtensionOptions): void {
+		consoleObservableLogger.debug(`>>> Entering registerCommandFinishedListener(options=${options})`);
 		const matcherKey = options.commandLineMatcher.toString();
+		consoleObservableLogger.debug(`registerCommandFinishedListener(options=${options}): matcherKey → ${matcherKey}`);
 		let currentOptions = this._commandListeners.get(matcherKey) || [];
+		consoleObservableLogger.debug(`registerCommandFinishedListener(options=${options}): currentOptions → ${currentOptions}`);
 		// removes the unresolved options
 		currentOptions = currentOptions.filter(o => o.id !== options.id);
 		currentOptions.push(options);
 		this._commandListeners.set(matcherKey, currentOptions);
+		consoleObservableLogger.debug(`<<< Exiting registerCommandFinishedListener(options=${options})`);
 	}
 
 	private _registerCommandHandlers(): void {
 		const terminal = this._terminal;
 		const commandDetection = this._capabilities.get(TerminalCapability.CommandDetection);
 		if (!terminal || !commandDetection) {
+			consoleObservableLogger.debug('>>> Entering _registerCommandHandlers()');
 			return;
 		}
 		this._register(commandDetection.onCommandFinished(async command => await this._resolveQuickFixes(command, this._aliases)));
@@ -194,6 +208,8 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 	private async _resolveQuickFixes(command: ITerminalCommand, aliases?: string[][]): Promise<void> {
 		const terminal = this._terminal;
 		if (!terminal || command.wasReplayed) {
+			consoleObservableLogger.debug(`>>> Entering _resolveQuickFixes(command=${command},aliases=${aliases})`);
+			consoleObservableLogger.debug(`<<< Exiting _resolveQuickFixes(command=${command},aliases=${aliases})`);
 			return;
 		}
 		if (command.command !== '' && this._lastQuickFixId) {
@@ -201,11 +217,14 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 		}
 
 		const resolver = async (selector: ITerminalQuickFixOptions, lines?: string[]) => {
+			consoleObservableLogger.debug(`>>> Entering resolver(selector=${selector},lines=${lines})`);
 			if (lines === undefined) {
 				return undefined;
 			}
 			const id = selector.id;
+			consoleObservableLogger.debug(`resolver(selector=${selector},lines=${lines}): id → ${id}`);
 			await this._extensionService.activateByEvent(`onTerminalQuickFixRequest:${id}`);
+			consoleObservableLogger.debug(`<<< Exiting resolver(selector=${selector},lines=${lines})`);
 			return this._quickFixService.providers.get(id)?.provideTerminalQuickFixes(command, lines, {
 				type: 'resolved',
 				commandLineMatcher: selector.commandLineMatcher,
@@ -216,18 +235,22 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 			}, new CancellationTokenSource().token);
 		};
 		const result = await getQuickFixesForCommand(aliases, terminal, command, this._commandListeners, this._commandService, this._openerService, this._labelService, this._onDidRequestRerunCommand, resolver);
+		consoleObservableLogger.debug(`_resolveQuickFixes(command=${command},aliases=${aliases}): result → ${result}`);
 		if (!result) {
 			return;
 		}
 
 		this._quickFixes = result;
 		this._lastQuickFixId = this._quickFixes[0].id;
+		consoleObservableLogger.debug(`_resolveQuickFixes(command=${command},aliases=${aliases}): this._quickFixes → ${this._quickFixes}`);
 		this._registerQuickFixDecoration();
 		this._onDidUpdateQuickFixes.fire({ command, actions: this._quickFixes });
+		consoleObservableLogger.debug(`_resolveQuickFixes(command=${command},aliases=${aliases}): this._lastQuickFixId → ${this._lastQuickFixId}`);
 		this._quickFixes = undefined;
 	}
 
 	private _disposeQuickFix(command: ITerminalCommand, id: string): void {
+		consoleObservableLogger.debug(`>>> Entering _disposeQuickFix(command=${command},id=${id})`);
 		type QuickFixResultTelemetryEvent = {
 			quickFixId: string;
 			ranQuickFix: boolean;
@@ -250,6 +273,8 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 		this._onDidUpdateQuickFixes.fire({ command, actions: this._quickFixes });
 		this._quickFixes = undefined;
 		this._lastQuickFixId = undefined;
+		consoleObservableLogger.debug(`_disposeQuickFix(command=${command},id=${id}): this._quickFixes → ${this._quickFixes}`);
+		consoleObservableLogger.debug(`_disposeQuickFix(command=${command},id=${id}): this._didRun → ${this._didRun}`);
 		this._didRun = false;
 	}
 
@@ -258,11 +283,13 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 	 */
 	private _registerQuickFixDecoration(): void {
 		if (!this._terminal) {
+			consoleObservableLogger.debug('>>> Entering _registerQuickFixDecoration()');
 			return;
 		}
 
 		// Check if quick fix decorations are enabled
 		const quickFixEnabled = this._configurationService.getValue<boolean>(TerminalSettingId.ShellIntegrationQuickFixEnabled);
+		consoleObservableLogger.debug(`_registerQuickFixDecoration(): quickFixEnabled → ${quickFixEnabled}`);
 		if (!quickFixEnabled) {
 			return;
 		}
@@ -274,16 +301,19 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 			return;
 		}
 		const marker = this._terminal.registerMarker();
+		consoleObservableLogger.debug(`_registerQuickFixDecoration(): marker → ${marker}`);
 		if (!marker) {
 			return;
 		}
 		const decoration = this._decoration.value = this._terminal.registerDecoration({ marker, width: 2, layer: 'top' });
+		consoleObservableLogger.debug(`_registerQuickFixDecoration(): decoration → ${decoration}`);
 		if (!decoration) {
 			return;
 		}
 		const store = this._decorationDisposables.value = new DisposableStore();
 		store.add(decoration.onRender(e => {
 			const rect = e.getBoundingClientRect();
+			consoleObservableLogger.debug(`_registerQuickFixDecoration(): rect → ${rect}`);
 			const anchor = {
 				x: rect.x,
 				y: rect.y,
@@ -301,6 +331,7 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 
 			e.classList.add(...quickFixClasses);
 			const isExplainOnly = quickFixes.every(e => e.kind === 'explain');
+			consoleObservableLogger.debug(`_registerQuickFixDecoration(): isExplainOnly → ${isExplainOnly}`);
 			if (isExplainOnly) {
 				e.classList.add('explainOnly');
 			}
@@ -310,14 +341,17 @@ export class TerminalQuickFixAddon extends Disposable implements ITerminalAddon,
 			this._accessibilitySignalService.playSignal(AccessibilitySignal.terminalQuickFix);
 
 			const parentElement = e.closest('.xterm')?.parentElement;
+			consoleObservableLogger.debug(`_registerQuickFixDecoration(): parentElement → ${parentElement}`);
 			if (!parentElement) {
 				return;
 			}
 
 			this._currentRenderContext = { quickFixes, anchor, parentElement };
 			this._register(dom.addDisposableListener(e, dom.EventType.CLICK, () => this.showMenu()));
+			consoleObservableLogger.debug(`_registerQuickFixDecoration(): this._currentRenderContext → ${this._currentRenderContext}`);
 		}));
 		store.add(decoration.onDispose(() => this._currentRenderContext = undefined));
+		consoleObservableLogger.debug(`_registerQuickFixDecoration(): store → ${store}`);
 	}
 }
 
@@ -480,6 +514,8 @@ export async function getQuickFixesForCommand(
 }
 
 function convertToQuickFixOptions(selectorProvider: ITerminalQuickFixProviderSelector): ITerminalQuickFixResolvedExtensionOptions {
+	consoleObservableLogger.debug(`>>> Entering convertToQuickFixOptions(selectorProvider=${selectorProvider})`);
+	consoleObservableLogger.debug(`<<< Exiting convertToQuickFixOptions(selectorProvider=${selectorProvider})`);
 	return {
 		id: selectorProvider.selector.id,
 		type: 'resolved',
@@ -500,6 +536,7 @@ class TerminalQuickFixItem {
 		readonly title: string | undefined,
 		readonly kind: 'fix' | 'explain' = 'fix'
 	) {
+	consoleObservableLogger.debug(`>>> Entering constructor(action=${action},type=${type},source=${source},title=${title},kind=${kind})`);
 	}
 }
 
@@ -513,6 +550,7 @@ function toActionWidgetItems(inputQuickFixes: readonly TerminalQuickFixItem[], s
 		}
 	});
 	for (const quickFix of showHeaders ? inputQuickFixes : inputQuickFixes.filter(i => !!i.action)) {
+		consoleObservableLogger.debug(`>>> Entering toActionWidgetItems(inputQuickFixes=${inputQuickFixes},showHeaders=${showHeaders})`);
 		if (!quickFix.disabled && quickFix.action) {
 			menuItems.push({
 				kind: ActionListItemKind.Action,
@@ -525,6 +563,7 @@ function toActionWidgetItems(inputQuickFixes: readonly TerminalQuickFixItem[], s
 				disabled: false,
 				label: quickFix.title
 			});
+		consoleObservableLogger.debug(`<<< Exiting toActionWidgetItems(inputQuickFixes=${inputQuickFixes},showHeaders=${showHeaders})`);
 		}
 	}
 	return menuItems;
@@ -532,12 +571,15 @@ function toActionWidgetItems(inputQuickFixes: readonly TerminalQuickFixItem[], s
 
 function getQuickFixIcon(quickFix: TerminalQuickFixItem): ThemeIcon {
 	if (quickFix.kind === 'explain') {
+		consoleObservableLogger.debug(`>>> Entering getQuickFixIcon(quickFix=${quickFix})`);
+		consoleObservableLogger.debug(`<<< Exiting getQuickFixIcon(quickFix=${quickFix})`);
 		return Codicon.sparkle;
 	}
 	switch (quickFix.type) {
 		case TerminalQuickFixType.Opener:
 			if (quickFix.action.uri) {
 				const isUrl = (quickFix.action.uri.scheme === Schemas.http || quickFix.action.uri.scheme === Schemas.https);
+				consoleObservableLogger.debug(`getQuickFixIcon(quickFix=${quickFix}): isUrl → ${isUrl}`);
 				return isUrl ? Codicon.linkExternal : Codicon.goToFile;
 			}
 		case TerminalQuickFixType.TerminalCommand:

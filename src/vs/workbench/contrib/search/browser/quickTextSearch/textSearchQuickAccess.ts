@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -65,6 +66,8 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 	private readonly editorViewState: PickerEditorState;
 
 	private _getTextQueryBuilderOptions(charsPerLine: number): ITextQueryBuilderOptions {
+		consoleObservableLogger.debug(`>>> Entering _getTextQueryBuilderOptions(charsPerLine=${charsPerLine})`);
+		consoleObservableLogger.debug(`<<< Exiting _getTextQueryBuilderOptions(charsPerLine=${charsPerLine})`);
 		return {
 			...DEFAULT_TEXT_QUERY_BUILDER_OPTIONS,
 			... {
@@ -98,8 +101,10 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 	}
 
 	override dispose(): void {
+		consoleObservableLogger.debug('>>> Entering dispose()');
 		this.searchModel.dispose();
 		super.dispose();
+		consoleObservableLogger.debug('<<< Exiting dispose()');
 	}
 
 	override provide(picker: IQuickPick<ITextSearchQuickAccessItem, { useSeparators: true }>, token: CancellationToken, runOptions?: IQuickAccessProviderRunOptions): IDisposable {
@@ -119,6 +124,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 		}));
 
 		const onDidChangeActive = () => {
+			consoleObservableLogger.debug('>>> Entering onDidChangeActive()');
 			const [item] = picker.activeItems;
 
 			if (item?.match) {
@@ -126,6 +132,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 				this.editorViewState.set();
 				const itemMatch = item.match;
 				this.editorSequencer.queue(async () => {
+					consoleObservableLogger.debug('<<< Exiting onDidChangeActive()');
 					await this.editorViewState.openTransientEditor({
 						resource: itemMatch.parent().resource,
 						options: { preserveFocus: true, revealIfOpened: true, ignoreError: true, selection: itemMatch.range() }
@@ -155,9 +162,11 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 	}
 
 	private get configuration() {
+		consoleObservableLogger.debug('>>> Entering configuration()');
 		const editorConfig = this._configurationService.getValue<IWorkbenchEditorConfiguration>().workbench?.editor;
 		const searchConfig = this._configurationService.getValue<IWorkbenchSearchConfiguration>().search;
 
+		consoleObservableLogger.debug('<<< Exiting configuration()');
 		return {
 			openEditorPinned: !editorConfig?.enablePreviewFromQuickOpen || !editorConfig?.enablePreview,
 			preserveInput: searchConfig.quickAccess.preserveInput,
@@ -195,9 +204,11 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 		const result = this.searchModel.search(query, undefined, token);
 
 		const getAsyncResults = async () => {
+			consoleObservableLogger.debug('>>> Entering getAsyncResults()');
 			this.currentAsyncSearch = result.asyncResults;
 			await result.asyncResults;
 			const syncResultURIs = new ResourceSet(result.syncResults.map(e => e.resource));
+			consoleObservableLogger.debug(`getAsyncResults(): this.currentAsyncSearch → ${this.currentAsyncSearch}`);
 			return this.searchModel.searchResult.matches(false).filter(e => !syncResultURIs.has(e.resource));
 		};
 		return {
@@ -207,6 +218,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 	}
 
 	private async moveToSearchViewlet(currentElem: RenderableMatch | undefined) {
+		consoleObservableLogger.debug(`>>> Entering moveToSearchViewlet(currentElem=${currentElem})`);
 		// this function takes this._searchModel and moves it to the search viewlet's search model.
 		// then, this._searchModel will construct a new (empty) SearchModel.
 		this._viewsService.openView(VIEW_ID, false);
@@ -227,12 +239,14 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 			viewer.reveal(currentElem);
 		} else {
 			viewlet.searchAndReplaceWidget.focus();
+			consoleObservableLogger.debug(`<<< Exiting moveToSearchViewlet(currentElem=${currentElem})`);
 		}
 	}
 
 
 	private _getPicksFromMatches(matches: ISearchTreeFileMatch[], limit: number, firstFile?: URI): (IPickerQuickAccessSeparator | ITextSearchQuickAccessItem)[] {
 		matches = matches.sort((a, b) => {
+			consoleObservableLogger.debug(`>>> Entering _getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile})`);
 			if (firstFile) {
 				if (firstFile === a.resource) {
 					return -1;
@@ -240,10 +254,12 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 					return 1;
 				}
 			}
+			consoleObservableLogger.debug(`<<< Exiting _getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile})`);
 			return searchComparer(a, b, this.configuration.sortOrder);
 		});
 
 		const files = matches.length > limit ? matches.slice(0, limit) : matches;
+		consoleObservableLogger.debug(`_getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile}): files → ${files}`);
 		const picks: Array<ITextSearchQuickAccessItem | IPickerQuickAccessSeparator> = [];
 
 		for (let fileIndex = 0; fileIndex < matches.length; fileIndex++) {
@@ -266,7 +282,9 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 			const iFileInstanceMatch = files[fileIndex];
 
 			const label = basenameOrAuthority(iFileInstanceMatch.resource);
+			consoleObservableLogger.debug(`_getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile}): label → ${label}`);
 			const description = this._labelService.getUriLabel(dirname(iFileInstanceMatch.resource), { relative: true });
+			consoleObservableLogger.debug(`_getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile}): description → ${description}`);
 
 
 			picks.push({
@@ -299,6 +317,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 				}
 
 				const preview = element.preview();
+				consoleObservableLogger.debug(`_getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile}): preview → ${preview}`);
 				const previewText = (preview.before + preview.inside + preview.after).trim().substring(0, 999);
 				const match: IMatch[] = [{
 					start: preview.before.length,
@@ -324,6 +343,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 					},
 					trigger: async (): Promise<TriggerAction> => {
 						await this.moveToSearchViewlet(element);
+						consoleObservableLogger.debug(`_getPicksFromMatches(matches=${matches},limit=${limit},firstFile=${firstFile}): previewText → ${previewText}`);
 						return TriggerAction.CLOSE_PICKER;
 					},
 					match: element
@@ -334,6 +354,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 	}
 
 	private async handleAccept(iFileInstanceMatch: ISearchTreeFileMatch, options: { keyMods?: IKeyMods; selection?: ITextEditorSelection; preserveFocus?: boolean; range?: IRange; forcePinned?: boolean; forceOpenSideBySide?: boolean }): Promise<void> {
+		consoleObservableLogger.debug(`>>> Entering handleAccept(iFileInstanceMatch=${iFileInstanceMatch},options=${options})`);
 		const editorOptions = {
 			preserveFocus: options.preserveFocus,
 			pinned: options.keyMods?.ctrlCmd || options.forcePinned || this.configuration.openEditorPinned,
@@ -347,6 +368,7 @@ export class TextSearchQuickAccess extends PickerQuickAccessProvider<ITextSearch
 			resource: iFileInstanceMatch.resource,
 			options: editorOptions
 		}, targetGroup);
+		consoleObservableLogger.debug(`<<< Exiting handleAccept(iFileInstanceMatch=${iFileInstanceMatch},options=${options})`);
 	}
 
 	protected _getPicks(contentPattern: string, disposables: DisposableStore, token: CancellationToken): Picks<IQuickPickItem> | Promise<Picks<IQuickPickItem> | FastAndSlowPicks<IQuickPickItem>> | FastAndSlowPicks<IQuickPickItem> | null {

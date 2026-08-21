@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -21,6 +22,8 @@ export interface IMcpEditorAgentHostSessionServers {
 }
 
 export function getActiveAgentHostMcpSessionResource(sessionResource: URI | undefined): URI | undefined {
+	consoleObservableLogger.debug(`>>> Entering getActiveAgentHostMcpSessionResource(sessionResource=${sessionResource})`);
+	consoleObservableLogger.debug(`<<< Exiting getActiveAgentHostMcpSessionResource(sessionResource=${sessionResource})`);
 	return sessionResource && isAgentHostTarget(getChatSessionType(sessionResource))
 		? sessionResource
 		: undefined;
@@ -29,6 +32,7 @@ export function getActiveAgentHostMcpSessionResource(sessionResource: URI | unde
 export function countRunningMcpServersInOtherSessions(currentSession: URI, sessions: readonly IMcpEditorAgentHostSessionServers[]): Map<string, number> {
 	const counts = new Map<string, number>();
 	for (const session of sessions) {
+		consoleObservableLogger.debug(`>>> Entering countRunningMcpServersInOtherSessions(currentSession=${currentSession},sessions=${sessions})`);
 		if (isEqual(session.resource, currentSession)) {
 			continue;
 		}

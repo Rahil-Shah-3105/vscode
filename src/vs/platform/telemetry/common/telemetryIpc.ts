@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -18,11 +19,15 @@ export class TelemetryAppenderChannel implements IServerChannel {
 	constructor(private appenders: ITelemetryAppender[]) { }
 
 	listen<T>(_: unknown, event: string): Event<T> {
+		consoleObservableLogger.debug(`>>> Entering listen(_=${_},event=${event})`);
+		consoleObservableLogger.debug(`<<< Exiting listen(_=${_},event=${event})`);
 		throw new Error(`Event not found: ${event}`);
 	}
 
 	call<T>(_: unknown, command: string, { eventName, data }: ITelemetryLog) {
+		consoleObservableLogger.debug(`>>> Entering call(_=${_},command=${command})`);
 		this.appenders.forEach(a => a.log(eventName, data ?? {}));
+		consoleObservableLogger.debug(`<<< Exiting call(_=${_},command=${command})`);
 		return Promise.resolve(null as unknown as T);
 	}
 }
@@ -32,14 +37,18 @@ export class TelemetryAppenderClient implements ITelemetryAppender {
 	constructor(private channel: IChannel) { }
 
 	log(eventName: string, data?: unknown): unknown {
+		consoleObservableLogger.debug(`>>> Entering log(eventName=${eventName},data=${data})`);
 		this.channel.call('log', { eventName, data })
 			.then(undefined, err => `Failed to log telemetry: ${console.warn(err)}`);
 
+		consoleObservableLogger.debug(`<<< Exiting log(eventName=${eventName},data=${data})`);
 		return Promise.resolve(null);
 	}
 
 	flush(): Promise<void> {
+		consoleObservableLogger.debug('>>> Entering flush()');
 		// TODO
+		consoleObservableLogger.debug('<<< Exiting flush()');
 		return Promise.resolve();
 	}
 }

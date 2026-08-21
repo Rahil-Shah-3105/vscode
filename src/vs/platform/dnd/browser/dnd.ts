@@ -1,3 +1,4 @@
+consoleObservableLogger = new ConsoleObservableLogger();
 /*---------------------------------------------------------------------------------------------
  *  Copyright (c) Microsoft Corporation. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -59,13 +60,16 @@ export interface IDraggedResourceEditorInput extends IBaseTextResourceEditorInpu
 export function extractEditorsDropData(e: DragEvent): Array<IDraggedResourceEditorInput> {
 	const editors: IDraggedResourceEditorInput[] = [];
 	if (e.dataTransfer && e.dataTransfer.types.length > 0) {
+	consoleObservableLogger.debug(`>>> Entering extractEditorsDropData(e=${e})`);
 
 		// Data Transfer: Code Editors
 		const rawEditorsData = e.dataTransfer.getData(CodeDataTransfers.EDITORS);
+		consoleObservableLogger.debug(`extractEditorsDropData(e=${e}): rawEditorsData → ${rawEditorsData}`);
 		if (rawEditorsData) {
 			try {
 				editors.push(...parse(rawEditorsData));
 			} catch (error) {
+				consoleObservableLogger.error(`Exception in extractEditorsDropData(e=${e}): ${(error as Error).message}`, error);
 				// Invalid transfer
 			}
 		}
@@ -74,6 +78,7 @@ export function extractEditorsDropData(e: DragEvent): Array<IDraggedResourceEdit
 		else {
 			try {
 				const rawResourcesData = e.dataTransfer.getData(DataTransfers.RESOURCES);
+				consoleObservableLogger.debug(`extractEditorsDropData(e=${e}): rawResourcesData → ${rawResourcesData}`);
 				editors.push(...createDraggedEditorInputFromRawResourcesData(rawResourcesData));
 			} catch (error) {
 				// Invalid transfer
@@ -90,12 +95,15 @@ export function extractEditorsDropData(e: DragEvent): Array<IDraggedResourceEdit
 					} catch (error) {
 						// Invalid URI
 					}
+					consoleObservableLogger.debug(`>>> Entering getPathForFile(file=${file})`);
+					consoleObservableLogger.debug(`<<< Exiting getPathForFile(file=${file})`);
 				}
 			}
 		}
 
 		// Check for CodeFiles transfer
 		const rawCodeFiles = e.dataTransfer.getData(CodeDataTransfers.FILES);
+		consoleObservableLogger.debug(`extractEditorsDropData(e=${e}): rawCodeFiles → ${rawCodeFiles}`);
 		if (rawCodeFiles) {
 			try {
 				const codeFiles: string[] = JSON.parse(rawCodeFiles);
@@ -109,8 +117,10 @@ export function extractEditorsDropData(e: DragEvent): Array<IDraggedResourceEdit
 
 		// Workbench contributions
 		const contributions = Registry.as<IDragAndDropContributionRegistry>(Extensions.DragAndDropContribution).getAll();
+		consoleObservableLogger.debug(`extractEditorsDropData(e=${e}): contributions → ${contributions}`);
 		for (const contribution of contributions) {
 			const data = e.dataTransfer.getData(contribution.dataFormatKey);
+			consoleObservableLogger.debug(`extractEditorsDropData(e=${e}): data → ${data}`);
 			if (data) {
 				try {
 					editors.push(...contribution.getEditorInputs(data));
@@ -127,6 +137,7 @@ export function extractEditorsDropData(e: DragEvent): Array<IDraggedResourceEdit
 
 	const coalescedEditors: IDraggedResourceEditorInput[] = [];
 	const seen = new ResourceMap<boolean>();
+	consoleObservableLogger.debug(`extractEditorsDropData(e=${e}): seen → ${seen}`);
 	for (const editor of editors) {
 		if (!editor.resource) {
 			coalescedEditors.push(editor);
@@ -136,22 +147,32 @@ export function extractEditorsDropData(e: DragEvent): Array<IDraggedResourceEdit
 		}
 	}
 
+	consoleObservableLogger.debug(`<<< Exiting extractEditorsDropData(e=${e})`);
 	return coalescedEditors;
 }
 
 export async function extractEditorsAndFilesDropData(accessor: ServicesAccessor, e: DragEvent): Promise<Array<IDraggedResourceEditorInput>> {
 	const editors = extractEditorsDropData(e);
+	consoleObservableLogger.debug(`extractEditorsAndFilesDropData(accessor=${accessor},e=${e}): editors → ${editors}`);
 
 	// Web: Check for file transfer
 	if (e.dataTransfer && isWeb && containsDragType(e, DataTransfers.FILES)) {
+		consoleObservableLogger.debug(`>>> Entering extractEditorsAndFilesDropData(accessor=${accessor},e=${e})`);
 		const files = e.dataTransfer.items;
 		if (files) {
 			const instantiationService = accessor.get(IInstantiationService);
+			consoleObservableLogger.debug(`extractEditorsAndFilesDropData(accessor=${accessor},e=${e}): instantiationService → ${instantiationService}`);
 			const filesData = await instantiationService.invokeFunction(accessor => extractFilesDropData(accessor, e));
+			consoleObservableLogger.debug(`extractEditorsAndFilesDropData(accessor=${accessor},e=${e}): filesData → ${filesData}`);
 			for (const fileData of filesData) {
 				editors.push({ resource: fileData.resource, contents: fileData.contents?.toString(), isExternal: true, allowWorkspaceOpen: fileData.isDirectory });
+				consoleObservableLogger.debug(`>>> Entering extractFilesDropData(accessor=${accessor},event=${event})`);
+				consoleObservableLogger.debug(`<<< Exiting extractFilesDropData(accessor=${accessor},event=${event})`);
 			}
 		}
+		consoleObservableLogger.debug(`>>> Entering containsDragType(event=${event},dragTypesToFind=${dragTypesToFind})`);
+		consoleObservableLogger.debug(`<<< Exiting extractEditorsAndFilesDropData(accessor=${accessor},e=${e})`);
+		consoleObservableLogger.debug(`<<< Exiting containsDragType(event=${event},dragTypesToFind=${dragTypesToFind})`);
 	}
 
 	return editors;
@@ -161,12 +182,14 @@ export function createDraggedEditorInputFromRawResourcesData(rawResourcesData: s
 	const editors: IDraggedResourceEditorInput[] = [];
 
 	if (rawResourcesData) {
+		consoleObservableLogger.debug(`>>> Entering createDraggedEditorInputFromRawResourcesData(rawResourcesData=${rawResourcesData})`);
 		const resourcesRaw: string[] = JSON.parse(rawResourcesData);
 		for (const resourceRaw of resourcesRaw) {
 			if (resourceRaw.indexOf(':') > 0) { // mitigate https://github.com/microsoft/vscode/issues/124946
 				const { selection, uri } = extractSelection(URI.parse(resourceRaw));
 				editors.push({ resource: uri, options: { selection } });
 			}
+		consoleObservableLogger.debug(`<<< Exiting createDraggedEditorInputFromRawResourcesData(rawResourcesData=${rawResourcesData})`);
 		}
 	}
 
@@ -184,6 +207,7 @@ async function extractFilesDropData(accessor: ServicesAccessor, event: DragEvent
 
 	// Try to extract via `FileSystemHandle`
 	if (WebFileSystemAccess.supported(mainWindow)) {
+		consoleObservableLogger.debug(`>>> Entering extractFilesDropData(accessor=${accessor},event=${event})`);
 		const items = event.dataTransfer?.items;
 		if (items) {
 			return extractFileTransferData(accessor, items);
@@ -193,6 +217,7 @@ async function extractFilesDropData(accessor: ServicesAccessor, event: DragEvent
 	// Try to extract via `FileList`
 	const files = event.dataTransfer?.files;
 	if (!files) {
+	consoleObservableLogger.debug(`<<< Exiting extractFilesDropData(accessor=${accessor},event=${event})`);
 		return [];
 	}
 
@@ -201,8 +226,12 @@ async function extractFilesDropData(accessor: ServicesAccessor, event: DragEvent
 
 async function extractFileTransferData(accessor: ServicesAccessor, items: DataTransferItemList): Promise<IFileTransferData[]> {
 	const fileSystemProvider = accessor.get(IFileService).getProvider(Schemas.file);
+	consoleObservableLogger.debug(`extractFileTransferData(accessor=${accessor},items=${items}): fileSystemProvider → ${fileSystemProvider}`);
 	// eslint-disable-next-line no-restricted-syntax
 	if (!(fileSystemProvider instanceof HTMLFileSystemProvider)) {
+		consoleObservableLogger.debug(`>>> Entering extractFileTransferData(accessor=${accessor},items=${items})`);
+		consoleObservableLogger.error(`Exception in extractFileTransferData(accessor=${accessor},items=${items}): ${(error as Error).message}`, error);
+		consoleObservableLogger.debug(`<<< Exiting extractFileTransferData(accessor=${accessor},items=${items})`);
 		return []; // only supported when running in web
 	}
 
@@ -212,11 +241,13 @@ async function extractFileTransferData(accessor: ServicesAccessor, items: DataTr
 		const file = items[i];
 		if (file) {
 			const result = new DeferredPromise<IFileTransferData | undefined>();
+			consoleObservableLogger.debug(`extractFileTransferData(accessor=${accessor},items=${items}): result → ${result}`);
 			results.push(result);
 
 			(async () => {
 				try {
 					const handle = await file.getAsFileSystemHandle();
+					consoleObservableLogger.debug(`extractFileTransferData(accessor=${accessor},items=${items}): handle → ${handle}`);
 					if (!handle) {
 						result.complete(undefined);
 						return;
@@ -247,12 +278,15 @@ async function extractFileTransferData(accessor: ServicesAccessor, items: DataTr
 
 export async function extractFileListData(accessor: ServicesAccessor, files: FileList): Promise<IFileTransferData[]> {
 	const dialogService = accessor.get(IDialogService);
+	consoleObservableLogger.debug(`extractFileListData(accessor=${accessor},files=${files}): dialogService → ${dialogService}`);
 
 	const results: DeferredPromise<IFileTransferData | undefined>[] = [];
 
 	for (let i = 0; i < files.length; i++) {
+		consoleObservableLogger.debug(`>>> Entering extractFileListData(accessor=${accessor},files=${files})`);
 		const file = files.item(i);
 		if (file) {
+		consoleObservableLogger.debug(`extractFileListData(accessor=${accessor},files=${files}): file → ${file}`);
 
 			// Skip for very large files because this operation is unbuffered
 			if (file.size > 100 * ByteSize.MB) {
@@ -261,9 +295,11 @@ export async function extractFileListData(accessor: ServicesAccessor, files: Fil
 			}
 
 			const result = new DeferredPromise<IFileTransferData | undefined>();
+			consoleObservableLogger.debug(`extractFileListData(accessor=${accessor},files=${files}): result → ${result}`);
 			results.push(result);
 
 			const reader = new FileReader();
+			consoleObservableLogger.debug(`extractFileListData(accessor=${accessor},files=${files}): reader → ${reader}`);
 
 			reader.onerror = () => result.complete(undefined);
 			reader.onabort = () => result.complete(undefined);
@@ -272,6 +308,8 @@ export async function extractFileListData(accessor: ServicesAccessor, files: Fil
 				const name = file.name;
 				const loadResult = event.target?.result ?? undefined;
 				if (typeof name !== 'string' || typeof loadResult === 'undefined') {
+					consoleObservableLogger.debug(`extractFileListData(accessor=${accessor},files=${files}): name → ${name}`);
+					consoleObservableLogger.debug(`extractFileListData(accessor=${accessor},files=${files}): reader.onload → ${reader.onload}`);
 					result.complete(undefined);
 					return;
 				}
@@ -284,6 +322,7 @@ export async function extractFileListData(accessor: ServicesAccessor, files: Fil
 
 			// Start reading
 			reader.readAsArrayBuffer(file);
+		consoleObservableLogger.debug(`<<< Exiting extractFileListData(accessor=${accessor},files=${files})`);
 		}
 	}
 
@@ -368,24 +407,32 @@ class DragAndDropContributionRegistry implements IDragAndDropContributionRegistr
 
 	register(contribution: IDragAndDropContribution): void {
 		if (this._contributions.has(contribution.dataFormatKey)) {
+			consoleObservableLogger.debug(`>>> Entering register(contribution=${contribution})`);
+			consoleObservableLogger.debug(`<<< Exiting register(contribution=${contribution})`);
 			throw new Error(`A drag and drop contributiont with key '${contribution.dataFormatKey}' was already registered.`);
 		}
 		this._contributions.set(contribution.dataFormatKey, contribution);
 	}
 
 	getAll(): IterableIterator<IDragAndDropContribution> {
+		consoleObservableLogger.debug('>>> Entering getAll()');
+		consoleObservableLogger.debug('<<< Exiting getAll()');
 		return this._contributions.values();
 	}
 
 	registerDropHandler(handler: IResourceDropHandler): IDisposable {
+		consoleObservableLogger.debug(`>>> Entering registerDropHandler(handler=${handler})`);
 		this._dropHandlers.add(handler);
+		consoleObservableLogger.debug(`<<< Exiting registerDropHandler(handler=${handler})`);
 		return toDisposable(() => this._dropHandlers.delete(handler));
 	}
 
 	async handleResourceDrop(resource: URI, accessor: ServicesAccessor): Promise<boolean> {
 		for (const handler of this._dropHandlers) {
+			consoleObservableLogger.debug(`>>> Entering handleResourceDrop(resource=${resource},accessor=${accessor})`);
 			if (await handler.handleDrop(resource, accessor)) {
 				return true;
+			consoleObservableLogger.debug(`<<< Exiting handleResourceDrop(resource=${resource},accessor=${accessor})`);
 			}
 		}
 		return false;
@@ -413,26 +460,37 @@ export class LocalSelectionTransfer<T> {
 	private proto?: T;
 
 	private constructor() {
+		consoleObservableLogger.debug('>>> Entering constructor()');
 		// protect against external instantiation
+		consoleObservableLogger.debug('<<< Exiting constructor()');
 	}
 
 	static getInstance<T>(): LocalSelectionTransfer<T> {
+		consoleObservableLogger.debug('>>> Entering getInstance()');
+		consoleObservableLogger.debug('<<< Exiting getInstance()');
 		return LocalSelectionTransfer.INSTANCE as LocalSelectionTransfer<T>;
 	}
 
 	hasData(proto: T): boolean {
+		consoleObservableLogger.debug(`>>> Entering hasData(proto=${proto})`);
+		consoleObservableLogger.debug(`<<< Exiting hasData(proto=${proto})`);
 		return proto && proto === this.proto;
 	}
 
 	clearData(proto: T): void {
 		if (this.hasData(proto)) {
+			consoleObservableLogger.debug(`>>> Entering clearData(proto=${proto})`);
 			this.proto = undefined;
 			this.data = undefined;
+			consoleObservableLogger.debug(`clearData(proto=${proto}): this.data → ${this.data}`);
+			consoleObservableLogger.debug(`clearData(proto=${proto}): this.proto → ${this.proto}`);
 		}
 	}
 
 	getData(proto: T): T[] | undefined {
 		if (this.hasData(proto)) {
+			consoleObservableLogger.debug(`>>> Entering getData(proto=${proto})`);
+		consoleObservableLogger.debug(`<<< Exiting getData(proto=${proto})`);
 			return this.data;
 		}
 
@@ -464,7 +522,9 @@ export interface NotebookCellOutputTransferData {
 }
 
 function setDataAsJSON(e: DragEvent, kind: string, data: unknown) {
+	consoleObservableLogger.debug(`>>> Entering setDataAsJSON(e=${e},kind=${kind},data=${data})`);
 	e.dataTransfer?.setData(kind, JSON.stringify(data));
+	consoleObservableLogger.debug(`<<< Exiting setDataAsJSON(e=${e},kind=${kind},data=${data})`);
 }
 
 function getDataAsJSON<T>(e: DragEvent, kind: string, defaultValue: T): T {
@@ -481,24 +541,34 @@ function getDataAsJSON<T>(e: DragEvent, kind: string, defaultValue: T): T {
 }
 
 export function extractSymbolDropData(e: DragEvent): DocumentSymbolTransferData[] {
+	consoleObservableLogger.debug(`>>> Entering extractSymbolDropData(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting extractSymbolDropData(e=${e})`);
 	return getDataAsJSON(e, CodeDataTransfers.SYMBOLS, []);
 }
 
 export function fillInSymbolsDragData(symbolsData: readonly DocumentSymbolTransferData[], e: DragEvent): void {
+	consoleObservableLogger.debug(`>>> Entering fillInSymbolsDragData(symbolsData=${symbolsData},e=${e})`);
 	setDataAsJSON(e, CodeDataTransfers.SYMBOLS, symbolsData);
+	consoleObservableLogger.debug(`<<< Exiting fillInSymbolsDragData(symbolsData=${symbolsData},e=${e})`);
 }
 
 export type MarkerTransferData = IMarker | { uri: UriComponents };
 
 export function extractMarkerDropData(e: DragEvent): MarkerTransferData[] | undefined {
+	consoleObservableLogger.debug(`>>> Entering extractMarkerDropData(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting extractMarkerDropData(e=${e})`);
 	return getDataAsJSON(e, CodeDataTransfers.MARKERS, undefined);
 }
 
 export function fillInMarkersDragData(markerData: MarkerTransferData[], e: DragEvent): void {
+	consoleObservableLogger.debug(`>>> Entering fillInMarkersDragData(markerData=${markerData},e=${e})`);
 	setDataAsJSON(e, CodeDataTransfers.MARKERS, markerData);
+	consoleObservableLogger.debug(`<<< Exiting fillInMarkersDragData(markerData=${markerData},e=${e})`);
 }
 
 export function extractNotebookCellOutputDropData(e: DragEvent): NotebookCellOutputTransferData | undefined {
+	consoleObservableLogger.debug(`>>> Entering extractNotebookCellOutputDropData(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting extractNotebookCellOutputDropData(e=${e})`);
 	return getDataAsJSON(e, CodeDataTransfers.NOTEBOOK_CELL_OUTPUT, undefined);
 }
 
@@ -556,11 +626,15 @@ export class DraggedChatReferenceIdentifier {
 }
 
 export function extractChatReferenceDropData(e: DragEvent): ChatReferenceTransferData | undefined {
+	consoleObservableLogger.debug(`>>> Entering extractChatReferenceDropData(e=${e})`);
+	consoleObservableLogger.debug(`<<< Exiting extractChatReferenceDropData(e=${e})`);
 	return getDataAsJSON<ChatReferenceTransferData | undefined>(e, CodeDataTransfers.CHAT_REFERENCE, undefined);
 }
 
 export function fillInChatReferenceDragData(data: ChatReferenceTransferData, e: DragEvent): void {
+	consoleObservableLogger.debug(`>>> Entering fillInChatReferenceDragData(data=${data},e=${e})`);
 	setDataAsJSON(e, CodeDataTransfers.CHAT_REFERENCE, data);
+	consoleObservableLogger.debug(`<<< Exiting fillInChatReferenceDragData(data=${data},e=${e})`);
 }
 
 interface IElectronWebUtils {
@@ -577,6 +651,8 @@ interface IElectronWebUtils {
  */
 export function getPathForFile(file: File): string | undefined {
 	if (isNative && typeof (globalThis as IElectronWebUtils).vscode?.webUtils?.getPathForFile === 'function') {
+		consoleObservableLogger.debug(`>>> Entering getPathForFile(file=${file})`);
+	consoleObservableLogger.debug(`<<< Exiting getPathForFile(file=${file})`);
 		return (globalThis as IElectronWebUtils).vscode?.webUtils?.getPathForFile(file);
 	}
 
